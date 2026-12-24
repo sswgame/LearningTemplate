@@ -180,6 +180,20 @@ namespace sw
                 return makeResult( *pPlot, result );
             }
 
+            /** @brief `housing.guest <plot> <guestNumber>` */
+            static DevCommandResult runGuest( const vector<string>& listArgument )
+            {
+                int32 guestNumber = 0;
+                if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, MathUtil::kMaxInt32, guestNumber ) == false )
+                    return DevCommandFailure::invalidArguments();
+                const expected<HousingPlotComponent*> plot = AutomationTarget::findStartedComponentInActiveScene<HousingPlotComponent>( listArgument[0] );
+                if ( plot.has_value() == false )
+                    return DevCommandFailure::make( plot.error() );
+                HousingPlotComponent* const pPlot  = *plot;
+                const HousingPlaceResult    result = pPlot->receiveGuest( static_cast<uint64>( guestNumber ) );
+                return makeResult( *pPlot, result );
+            }
+
             /** @brief 가구 일의 결과 한 줄입니다. Ok 가 아니면 실패다(거절을 보는 시나리오는 expect="Failed" 와 `Housing.LastUse`). */
             static DevCommandResult makeUseResult( HousingUseResult result ) { return DevCommandReply::okOrFailure( result == HousingUseResult::Ok, StringUtil::toString( getEnumName( result ) ) ); }
 
@@ -434,6 +448,7 @@ namespace sw
                     &HousingPlotComponentDevCommandsInternal::runTransfer<&HousingPlotComponent::withdraw> );
     SW_DEV_COMMAND( HousingCraft, "housing.craft", "housing.craft <plot> <placementID> <recipe>", "Craft a recipe at a workbench with the player's bag", &HousingPlotComponentDevCommandsInternal::runCraft );
     SW_DEV_COMMAND( HousingVisit, "housing.visit", "housing.visit <plot> <resident> <activity> [giftItem]", "Talk to or give a gift to a resident living on the plot", &HousingPlotComponentDevCommandsInternal::runVisit );
+    SW_DEV_COMMAND( HousingGuest, "housing.guest", "housing.guest <plot> <guestNumber>", "Count a visit of a guest on a plot that is open to visitors", &HousingPlotComponentDevCommandsInternal::runGuest );
     SW_DEV_COMMAND( HousingSave, "housing.save", "housing.save <plot> <file>", "Write a housing plot's layout and funds to a file", &HousingPlotComponentDevCommandsInternal::runSave );
     SW_DEV_COMMAND( HousingLoad, "housing.load", "housing.load <plot> <file>", "Replace a housing plot's layout and funds from a file and rebuild its parts", &HousingPlotComponentDevCommandsInternal::runLoad );
     SW_AUTOMATION_QUERY_WATCH( housingPlacement, "Housing.Placement", "\"xCm zCm level yawDegrees\" of placement id key on the target housing plot", &HousingPlotComponentDevCommandsInternal::readPlacement, true, true, Simulation );

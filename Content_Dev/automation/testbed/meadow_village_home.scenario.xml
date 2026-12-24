@@ -120,5 +120,17 @@
 	<Expect watch="Housing.Funds" target="VillageState" equals="240"/>
 	<DevCommand line="exec VillageState expand"/>
 	<Expect watch="Housing.LastResult" target="VillageState" is="MaxExpansion"/>
+
+	<!-- ⑤ 방문: 닫힌 부지는 받지 않는다. 연 동안 손님마다 한 번 센다 -->
+	<DevCommand line="housing.guest VillageState 100" expect="Failed"/>
+	<Expect watch="Housing.LastResult" target="VillageState" is="NotOpen"/>
+	<DevCommand line="exec VillageState openVisit"/>
+	<Expect watch="Housing.OpenToVisitors" target="VillageState" equals="1"/>
+	<DevCommand line="housing.guest VillageState 100"/>
+	<DevCommand line="housing.guest VillageState 100"/>
+	<DevCommand line="housing.guest VillageState 101"/>
+	<Expect watch="Housing.VisitCount" target="VillageState" equals="2"/>
+	<DevCommand line="exec VillageState closeVisit"/>
+	<Expect watch="Housing.OpenToVisitors" target="VillageState" equals="0"/>
 	<Pass/>
 </Scenario>

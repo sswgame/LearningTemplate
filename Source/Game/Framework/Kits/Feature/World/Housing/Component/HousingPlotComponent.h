@@ -81,6 +81,19 @@ namespace sw
         /** @brief 다음 확장 단계를 사서 부지를 넓힙니다. */
         FUNCTION( Category = "Edit", Exec )
         HousingPlaceResult expand();
+        /** @brief 방문을 받습니다. */
+        FUNCTION( Category = "Visit", Exec )
+        HousingPlaceResult openVisit();
+        FUNCTION( Category = "Visit", Exec )
+        HousingPlaceResult closeVisit();
+        /** @brief 남의 부지를 방문합니다. 네트워크 클라이언트만 뜻이 있고(`Pending`) 그 밖에는 `NotOwner` 입니다. */
+        HousingPlaceResult visit();
+        /** @brief 혼자 하는 게임 · 서버에서 손님 @p guestID 의 방문을 받습니다. */
+        HousingPlaceResult receiveGuest( uint64 guestID );
+        FUNCTION( Watch = "Housing.OpenToVisitors", Tooltip = "1 when the target housing plot accepts visitors" )
+        bool isOpenToVisitors() const { return _layout.isOpenToVisitors(); }
+        FUNCTION( Watch = "Housing.VisitCount", Tooltip = "Visits counted on the target housing plot" )
+        int32 getVisitCount() const { return _layout.getVisitCount(); }
         FUNCTION( Watch = "Housing.PlotSizeX", Tooltip = "Cells of the target housing plot along X, expansions included" )
         int32 getPlotSizeX() const { return _layout.getSizeX(); }
         FUNCTION( Watch = "Housing.PlotSizeZ", Tooltip = "Cells of the target housing plot along Z, expansions included" )

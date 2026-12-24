@@ -446,6 +446,8 @@ namespace sw
             return _lastResult;
         }
         _layout.bindMaterialBag( findMaterialBag() );
+        if ( request._op == HousingEditOp::Visit )
+            return finishEdit( HousingPlaceResult::NotOwner ); // 남의 부지를 찾아가는 것은 네트워크 클라이언트뿐이다
         if ( request._op != HousingEditOp::Claim )
         {
             const bool bNotBought = _netRole == HousingNetRole::Standalone && isOwnedLocally() == false;
@@ -457,6 +459,31 @@ namespace sw
         if ( result == HousingPlaceResult::Ok )
             _ownerID = HousingOwnerID::kLocal; // 로컬 주체 — 세이브에 실린다
         return finishEdit( result );
+    }
+
+    HousingPlaceResult HousingPlotComponent::openVisit()
+    {
+        uint32 unusedID = 0;
+        return applyEdit( HousingEditRequest{ HousingEditOp::OpenVisit, {}, 0 }, unusedID );
+    }
+
+    HousingPlaceResult HousingPlotComponent::closeVisit()
+    {
+        uint32 unusedID = 0;
+        return applyEdit( HousingEditRequest{ HousingEditOp::CloseVisit, {}, 0 }, unusedID );
+    }
+
+    HousingPlaceResult HousingPlotComponent::visit()
+    {
+        uint32 unusedID = 0;
+        return applyEdit( HousingEditRequest{ HousingEditOp::Visit, {}, 0 }, unusedID );
+    }
+
+    HousingPlaceResult HousingPlotComponent::receiveGuest( uint64 guestID )
+    {
+        if ( _netRole == HousingNetRole::Client )
+            return finishEdit( HousingPlaceResult::NotOwner ); // 방문은 서버가 센다
+        return finishEdit( guestID == _ownerID ? HousingPlaceResult::Ok : _layout.visit( guestID ) );
     }
 
     HousingPlaceResult HousingPlotComponent::expand()

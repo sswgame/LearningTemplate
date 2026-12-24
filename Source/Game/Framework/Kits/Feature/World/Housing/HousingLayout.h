@@ -60,7 +60,9 @@ namespace sw
         NoRoomForRefund,    ///< 돌려받을 재료가 가방에 들어가지 않는다
         InUse,              ///< 쓰고 있는 가구(내용 있는 보관함 · 앉은 좌석)는 치우지 못한다
         MaxExpansion,       ///< 더 넓힐 단계가 없다
-        LandTaken           ///< 넓힐 칸이 공유 땅 밖이거나 다른 키트의 것이다
+        LandTaken,          ///< 넓힐 칸이 공유 땅 밖이거나 다른 키트의 것이다
+        NotOpen,            ///< 방문을 받지 않는 부지다
+        VisitorsFull        ///< 이번에 연 동안 받을 수 있는 방문자가 다 찼다
     };
 
     /** @brief 부지 안의 변환입니다. 자리는 부지 원점 기준 XZ(m, 점유 칸의 가운데), 층은 0 부터, 요는 라디안(0 ~ 2π)입니다. */
@@ -216,6 +218,7 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr FormatDesc kStateFormat{ "HOUS" };
+        static constexpr int32      kMaxVisitors = 64; ///< 한 번 연 동안 세는 방문자 수
 
         HousingLayout();
 
@@ -240,7 +243,17 @@ namespace sw
         [[nodiscard]] HousingPlaceResult buyPlot();
         /** @brief 다음 확장 단계를 사서 부지를 넓힙니다. 공유 땅을 차지한 부지면 새 칸도 차지합니다. */
         [[nodiscard]] HousingPlaceResult expand();
-        int32                            getExpansionLevel() const { return _expansionLevel; }
+        /** @brief 방문을 받거나 그만 받습니다. 그만 받으면 다녀간 사람 목록을 비워 다음에 다시 셉니다. */
+        void setOpenToVisitors( bool bOpen );
+        /**
+         * @brief 주인이 아닌 @p visitorID 의 방문을 셉니다. 연 동안 같은 방문자는 한 번만 셉니다. 주인인지는 부르는 쪽이 봅니다.
+         * @details 방문자 id 는 저장 · 복제하지 않는다(다른 사람의 주체가 클라이언트에 가지 않게 한다).
+         */
+        [[nodiscard]] HousingPlaceResult visit( uint64 visitorID );
+        bool                             isOpenToVisitors() const { return _bOpenToVisitors == SW_TRUE; }
+        int32                            getVisitCount() const { return _visitCount; }
+        /** @brief 배치 델타에 실리지 않는 것(크기 · 방문)이 바뀔 때마다 오릅니다. 복제가 상태를 통째로 보낼 때를 압니다. */
+        uint32 getStateRevision() const { return _stateRevision; }
         /** @brief 지금 부지의 칸 수입니다(확장 단계까지). */
         int32 getSizeX() const { return _settings.computeSize( _expansionLevel )._x; }
         int32 getSizeZ() const { return _settings.computeSize( _expansionLevel )._y; }
@@ -376,7 +389,16 @@ namespace sw
         IDAllocator<uint32> _placementIDAllocator{}; ///< 0 은 상태 코덱이 거절한다(`IDAllocator::serializeState`)
         PROPERTY( RuntimeState, Min = 0 )
         int32 _expansionLevel{ 0 }; ///< 산 확장 단계 수
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _visitCount{ 0 };
+        PROPERTY( Transient )
+        vector<uint64> _listVisitorID{}; ///< 이번에 연 동안 센 방문자
+        PROPERTY( Transient )
+        uint32 _stateRevision{ 0 };
         PROPERTY( Transient )
         uint32 _revision;
+        PROPERTY( RuntimeState )
+        uint8                  _bOpenToVisitors : 1; ///< 방문을 받는다
+        [[maybe_unused]] uint8 _reserved        : 7;
     };
 } // namespace sw

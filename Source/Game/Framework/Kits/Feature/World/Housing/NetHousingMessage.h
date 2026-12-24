@@ -156,7 +156,10 @@ namespace sw
         Move,
         Undo,
         Redo,
-        Expand, ///< 다음 확장 단계를 산다
+        Expand,     ///< 다음 확장 단계를 산다
+        OpenVisit,  ///< 방문을 받는다
+        CloseVisit, ///< 방문을 그만 받는다
+        Visit,      ///< 주인이 아닌 연결의 방문
         Count
     };
 
@@ -289,9 +292,9 @@ namespace sw
             uint64                   _sentOwner{ HousingOwnerID::kNone };
             int64                    _sentFunds{ 0 };
             uint32                   _sentRevision{ 0 };
-            int32                    _sentExpansion{ 0 };    ///< 부지 크기가 바뀌면 델타 대신 상태를 통째로 보낸다
-            uint8                    _bSent             : 1; ///< 상태를 한 번이라도 보냈다
-            uint8                    _bReachErrorLogged : 1; ///< 위치 조회가 없다는 오류를 남겼다(요청마다 남기지 않는다)
+            uint32                   _sentStateRevision{ 0 }; ///< 델타에 없는 것(크기 · 방문)이 바뀌면 상태를 통째로 보낸다
+            uint8                    _bSent             : 1;  ///< 상태를 한 번이라도 보냈다
+            uint8                    _bReachErrorLogged : 1;  ///< 위치 조회가 없다는 오류를 남겼다(요청마다 남기지 않는다)
             [[maybe_unused]] uint8   _reserved          : 6;
 
             PlotEntry()

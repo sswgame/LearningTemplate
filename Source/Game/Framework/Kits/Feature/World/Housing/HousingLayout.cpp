@@ -99,6 +99,8 @@ namespace sw
         , _listEdit{}
         , _editCursor{ 0 }
         , _revision{ 0 }
+        , _bOpenToVisitors{ SW_FALSE }
+        , _reserved{ 0 }
     {
     }
 
@@ -109,7 +111,11 @@ namespace sw
         _pWallet  = &wallet;
         _listPlacement.clear();
         _listLockedID.clear();
-        _expansionLevel = 0;
+        _expansionLevel  = 0;
+        _visitCount      = 0;
+        _bOpenToVisitors = SW_FALSE;
+        _listVisitorID.clear();
+        ++_stateRevision;
         _listCellOwner.assign( MathUtil::multiplySize( kEnumCount<HousingPartLayer>, settings._levelCount, settings._sizeX, settings._sizeZ ), 0u );
         clearHistory();
         _placementIDAllocator.restore( 1 );
@@ -158,6 +164,32 @@ namespace sw
             return HousingPlaceResult::LandTaken;
         (void)_pWallet->trySpend( _pCatalog->getRoot()._currency, price ); // 위에서 낼 수 있음을 봤다
         (void)rebuildOccupancy();                                          // 놓인 것은 그대로고 칸 표만 넓어졌다
+        ++_stateRevision;
+        ++_revision;
+        return HousingPlaceResult::Ok;
+    }
+
+    void HousingLayout::setOpenToVisitors( bool bOpen )
+    {
+        if ( isOpenToVisitors() == bOpen )
+            return;
+        _bOpenToVisitors = bOpen ? SW_TRUE : SW_FALSE;
+        _listVisitorID.clear();
+        ++_stateRevision;
+        ++_revision;
+    }
+
+    HousingPlaceResult HousingLayout::visit( uint64 visitorID )
+    {
+        if ( _bOpenToVisitors == SW_FALSE )
+            return HousingPlaceResult::NotOpen;
+        if ( VectorUtil::contains( _listVisitorID, visitorID ) )
+            return HousingPlaceResult::Ok;
+        if ( static_cast<int32>( _listVisitorID.size() ) >= kMaxVisitors )
+            return HousingPlaceResult::VisitorsFull;
+        _listVisitorID.push_back( visitorID );
+        ++_visitCount;
+        ++_stateRevision;
         ++_revision;
         return HousingPlaceResult::Ok;
     }
@@ -921,6 +953,7 @@ namespace sw
         if ( io.check( validatePlacements() ) == false )
             return;
         clearHistory();
+        ++_stateRevision;
         ++_revision;
     }
 } // namespace sw
