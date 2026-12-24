@@ -6,7 +6,7 @@
 <SequenceAsset _frameMin="0"
                _frameMax="100"
                _note="cinematic scenario: two camera cuts with preroll and a blend back to the game camera"
-               _nextBindingID="4"
+               _nextBindingID="5"
                _whenFinished="RestoreState"
                _cameraBlendIn="0"
                _cameraBlendOut="0.5"
@@ -15,6 +15,7 @@
 		<SequenceBinding _id="1" _name="CutA" />
 		<SequenceBinding _id="2" _name="CutB" />
 		<SequenceBinding _id="3" _name="Actor" />
+		<SequenceBinding _id="4" _name="Marker" />
 	</_listBinding>
 	<_listItem>
 		<SequenceTrackItem _name="CutA" _binding="1" _start="30" _end="59" _kind="CameraCut" />
@@ -25,6 +26,19 @@
 		<SequenceTrackItem _name="Line" _binding="3" _start="72" _end="86" _kind="Subtitle" _text="The warrior wakes." />
 	</_listItem>
 	<_listTrack>
+		<!-- 프로퍼티 트랙: 보이지 않는 Marker 의 위치(벡터 3 채널 중 Y)를 0 → 100 동안 -5 → 5 로 옮긴다(cinematic_playback 이 값으로 본다). -->
+		<SequenceKeyTrack _name="Marker Rise" _propertyPath="SceneComponent._localPosition" _binding="4" _kind="Property">
+			<_listChannel>
+				<FloatCurve><_listKey /></FloatCurve>
+				<FloatCurve>
+					<_listKey>
+						<FloatCurveKey _time="0" _value="-5" _arriveTangent="0" _leaveTangent="0" _interpolation="Linear" _bAutoTangent="true" _easing="Linear" />
+						<FloatCurveKey _time="100" _value="5" _arriveTangent="0" _leaveTangent="0" _interpolation="Linear" _bAutoTangent="true" _easing="Linear" />
+					</_listKey>
+				</FloatCurve>
+				<FloatCurve><_listKey /></FloatCurve>
+			</_listChannel>
+		</SequenceKeyTrack>
 		<SequenceKeyTrack _name="CutA Dolly" _propertyPath="" _binding="1" _kind="Transform">
 			<_listChannel>
 				<FloatCurve>
