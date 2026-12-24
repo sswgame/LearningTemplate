@@ -304,6 +304,28 @@ namespace sw
         return true;
     }
 
+    void PartyComponent::takeOutgoingCommands( vector<PartyCommand>& outListCommand )
+    {
+        outListCommand.insert( outListCommand.end(), _listOutgoing.begin(), _listOutgoing.end() );
+        _listOutgoing.clear();
+    }
+
+    void PartyComponent::applyReplicatedMembers( const vector<PartyMember>& listMember )
+    {
+        _listMember.clear();
+        for ( const PartyMember& member : listMember )
+        {
+            if ( findDefinition( member._id ) != nullptr )
+                _listMember.push_back( member );
+        }
+    }
+
+    const PartyMemberDef* PartyComponent::findDefinitionByName( string_view name ) const
+    {
+        return VectorUtil::findIf( _listDefinition, [name]( const PartyMemberDef& def )
+        { return def._id.view() == name; } );
+    }
+
     bool PartyComponent::hasAuthority() const
     {
         const GameObjectManager* const pManager = findManager();

@@ -19,6 +19,7 @@
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickCueEvent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/IInteractionAuthority.h"
+#include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
@@ -138,7 +139,13 @@ namespace sw
         const GameObject&              owner    = getOwner();
         const GameObjectManager* const pManager = findManager();
         const GameObject* const        pPawn    = pManager != nullptr ? pManager->resolveGameObject( pawn ) : nullptr;
-        return pPawn != nullptr && PawnComponent::findControllerObject( *pManager, *pPawn ) == &owner;
+        if ( pPawn == nullptr )
+            return false;
+        if ( PawnComponent::findControllerObject( *pManager, *pPawn ) == &owner )
+            return true;
+        // 협동 파티의 다른 자리가 한 일도 이 일지가 센다(퀘스트 진행 공유)
+        const CoopGroupComponent* const pGroup = CoopGroupComponent::find( *pManager );
+        return pGroup != nullptr && pGroup->isSharedCredit( owner, *pPawn );
     }
 
     void QuestLogComponent::handleOwnerDied( const AbilityOwnerDiedEvent& event )

@@ -52,6 +52,14 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<!-- 협동 자리를 대신 조종하는 AI — 평소에는 폰이 없다 -->
+		<entity id="12" name="PlayerStandIn">
+			<GameObject _schemaVersion="0" _name="PlayerStandIn" _bActive="true">
+				<_listComponent>
+					<CompanionAIControllerComponent _localID="7402215839506623503" _behaviorTree="guid:48850b20937d4df9a72fe0460452d5d5" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 		<!-- 플레이어 상태 — 조종자 오브젝트가 지갑을 쥔다(디렉터의 _playerState). -->
 		<entity id="9" name="PlayerController">
 			<GameObject _schemaVersion="0" _name="PlayerController" _bActive="true">
@@ -268,6 +276,13 @@
 						</_listAction>
 					</MeadowHomeInputComponent>
 					<HousingNetSessionComponent _localID="9837538470771312631" _componentName="HousingNetSessionComponent" _bActive="true" _maxRequestsPerTick="8" />
+					<!-- 협동 파티 — 자리의 연결이 떠나면 PlayerStandIn 이 폰을 맡는다. 편성은 서버가 정본이고 PartyNetSessionComponent 가 복제한다 -->
+					<CoopGroupComponent _localID="7402215839506623501" _componentName="CoopGroupComponent" _bActive="true" _questShareRange="40">
+						<_listSeatDef>
+							<CoopSeatDef _player="9" _aiController="12" />
+						</_listSeatDef>
+					</CoopGroupComponent>
+					<PartyNetSessionComponent _localID="7402215839506623502" _componentName="PartyNetSessionComponent" _bActive="true" />
 					<!-- 마을 어른 새싹 — 육성 계승의 상대(raise.inherit) -->
 					<RaisingComponent _localID="6630914582207734519" _componentName="RaisingComponent" _bActive="true" />
 				</_listComponent>

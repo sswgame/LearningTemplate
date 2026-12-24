@@ -107,7 +107,7 @@ namespace sw
         void relinkCatalog();
         /** @brief 열린 카탈로그(없이 열었으면 빈 카탈로그)로 새 일지를 만듭니다. 상태를 읽을 때 쓴다. */
         [[nodiscard]] optional<QuestLog> makeQuestLog() const;
-        /** @brief @p pawn 가 이 일지 주인(조종자 오브젝트)이 조종하는 폰이면 true 입니다 — 다른 플레이어 · AI 가 한 일은 세지 않는다. */
+        /** @brief @p pawn 가 이 일지 주인(조종자 오브젝트)이 조종하는 폰이거나, 협동 파티가 진행을 나누는 다른 자리의 폰이면 true 입니다(`CoopGroupComponent::isSharedCredit`). */
         bool isOwnedPawn( GameObjectHandle pawn ) const;
 
     private:

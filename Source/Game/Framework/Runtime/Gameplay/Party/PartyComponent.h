@@ -185,6 +185,12 @@ namespace sw
          * @return 적용했거나 쌓았으면 true 입니다.
          */
         bool submit( const PartyCommand& command );
+        /** @brief `submit` 이 쌓은 요청을 @p outListCommand 뒤에 옮기고 비웁니다(넷 세션). */
+        void takeOutgoingCommands( vector<PartyCommand>& outListCommand );
+        /** @brief 서버가 보낸 일원 목록으로 바꿉니다. 정의에 없는 id 는 버립니다(넷 세션). */
+        void applyReplicatedMembers( const vector<PartyMember>& listMember );
+        /** @brief 이름이 @p name 인 일원 정의입니다. 받은 글을 `hashed_string` 으로 만들지 않고 견줍니다(이름 표가 바깥 입력으로 늘지 않게). */
+        const PartyMemberDef* findDefinitionByName( string_view name ) const;
         /** @brief 편성에 든 일원 @p id 인지입니다. */
         FUNCTION( Watch = "Party.Active", Tooltip = "Whether the member named by key is out" )
         bool isMemberActive( const hashed_string& id ) const;

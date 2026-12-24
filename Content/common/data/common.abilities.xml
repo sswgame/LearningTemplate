@@ -478,6 +478,12 @@
     <Modifier attribute="AttackPower" op="Add" magnitude="2"/>
   </AbilityEffect>
 
+  <!-- 연계 공격: 한 일원이 친 적을 곧이어 다른 일원이 치면 그 적에게 걸린다. -->
+  <AbilityEffect id="GE_LinkStrike" durationPolicy="Instant">
+    <Modifier attribute="IncomingDamage" op="Add" magnitude="6"/>
+    <AssetTag tag="Effect.Damage.Physical"/>
+  </AbilityEffect>
+
   <!-- 협동 스킬: 성소에서 둘이 함께 끝내면 참여한 둘에게 걸린다. -->
   <AbilityEffect id="GE_CoopRally" durationPolicy="HasDuration" duration="8" stacking="AggregateByTarget" stackLimit="1" refreshOnStack="true">
     <Modifier attribute="AttackPower" op="Add" magnitude="3"/>

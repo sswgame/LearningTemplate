@@ -1,0 +1,168 @@
+/**
+ * @file PartyNetSessionComponent.h
+ * @brief 협동 파티의 넷 복제입니다. 서버가 편성의 정본이고, 클라이언트는 요청(`PartyCommand`)만 보냅니다. 씬에 `CoopGroupComponent` 와 함께 둡니다.
+ * @details 서버는 월드에 들어온 연결을 자리에 앉히고(인증 주체로 앞 자리를 되찾는다) 나간 연결의 자리를 AI 에게 넘긴다. 요청은 보낸 연결의 자리에만 적용한다.
+ *          메시지에는 누구의 편성인지 싣지 않는다. 일원 id 는 받은 글을 정의와 견줘 쓰고 `hashed_string` 으로 새로 만들지 않는다.
+ *          상태는 자리마다 일원 목록이고, 바뀌면 모두에게, 새로 들어온 연결에는 늘 보냅니다.
+ */
+#pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
+#include "Core/Container/vector.h"
+#include "Core/Math/Math.h"
+#include "Core/Serialization/BitWriter.h"
+
+#include "Game/Framework/Runtime/Base/Network/NetSessionComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
+
+#include "Foundation/Network/Message/INetMessageHandler.h"
+#include "Foundation/Network/Message/NetMessageTable.h"
+#include "Foundation/Network/Message/NetMessageWriter.h"
+#include "Foundation/Network/NetProtocol.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    class CoopGroupComponent;
+    class INetPeers;
+
+    /** @brief 받은 편성 요청입니다. 일원 id 는 아직 글이다. */
+    struct SW_GAME_API PartyNetCommand
+    {
+        PartyCommandKind _kind{ PartyCommandKind::Count };
+        bool             _bValue{ false };
+        string           _memberName{};
+        float3           _point{};
+
+        static void write( BitWriter& writer, const PartyCommand& command );
+        /** @brief 요청 본문을 읽습니다. 모르는 종류 · 긴 이름 · 유한하지 않은 좌표 · 남는 비트는 false 입니다. */
+        [[nodiscard]] static bool read( BitReader& reader, PartyNetCommand& outCommand );
+    };
+
+    /** @brief 자리 하나의 일원 목록(선 위의 꼴)입니다. */
+    struct SW_GAME_API PartyNetSeat
+    {
+        struct Member
+        {
+            string     _name{};
+            PartyOrder _order{ PartyOrder::Follow };
+            bool       _bActive{ false };
+            bool       _bPosted{ false };
+            float3     _post{};
+
+            bool operator==( const Member& other ) const;
+        };
+
+        vector<Member> _listMember{};
+
+        bool operator==( const PartyNetSeat& other ) const { return _listMember == other._listMember; }
+
+        /** @brief 상태 본문을 씁니다. @p ownSeat 는 받는 연결이 앉은 자리입니다. */
+        static void               write( BitWriter& writer, uint32 ownSeat, const vector<PartyNetSeat>& listSeat );
+        [[nodiscard]] static bool read( BitReader& reader, uint32& outOwnSeat, vector<PartyNetSeat>& outListSeat );
+    };
+
+    /** @brief 편성 복제의 메시지 표 · 본문입니다. 영역은 런타임 영역 바로 아래 한 칸입니다(`NetKitMessageRange.h` 가 겹침을 막는다). */
+    struct PartyNetMessage
+    {
+        static constexpr uint8 kRangeBase = NetMessageRange::kRuntime - NetMessageRange::kSize;
+        using Command                     = NetLimitedMessageDesc<NetMessageDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered>, NetRequestLimit::kCommand>;
+        using State                       = NetMessageDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>;
+        using Table                       = NetWorldMessageTable<kRangeBase, Command, State>;
+
+        static constexpr uint32 kMaxMember     = 32;
+        static constexpr int32  kMaxNameLength = 64;
+        static constexpr int32  kKindBits      = 3;
+        static constexpr int32  kOrderBits     = 2;
+    };
+
+    /** @brief 서버 쪽 — 들어오고 나간 연결과 요청을 쌓고, `update` 가 협동 파티에 적용하고 상태를 보냅니다. */
+    class SW_GAME_API PartyReplicationServer : public NetTableHandler<PartyReplicationServer, PartyNetMessage::Table, PartyNetMessage::Command>
+    {
+    public:
+        static constexpr uint32 kMaxQueuedCommand = 256;
+
+        PartyReplicationServer();
+
+        void initialize( INetPeers* pPeers );
+        /** @brief 쌓인 사건을 @p group 에 적용하고, 바뀌었으면 월드의 모두에게, 새로 들어온 연결에는 늘 상태를 보냅니다(게임 스레드, 틱 밖). */
+        void update( CoopGroupComponent& group );
+
+        NetHandleResult receive( PartyNetMessage::Command, const NetMessageContext& context, BitReader& body );
+        void            onPeerEnteredWorld( int32 connectionID ) override;
+        void            onPeerLeftWorld( int32 connectionID ) override;
+
+    private:
+        enum class EventKind : uint8
+        {
+            Entered = 0,
+            Left,
+            Command
+        };
+
+        struct Event
+        {
+            PartyNetCommand _command{};
+            int32           _connectionID{ 0 };
+            EventKind       _kind{ EventKind::Command };
+        };
+
+        void apply( CoopGroupComponent& group, const Event& event );
+
+    private:
+        vector<Event>        _listEvent;
+        vector<PartyNetSeat> _listSent; ///< 마지막으로 보낸 상태
+        vector<int32>        _listJoining;
+        NetMessageWriter     _writer;
+        INetPeers*           _pPeers;
+    };
+
+    /** @brief 클라이언트 쪽 — 받은 상태를 쥐고, 요청을 서버(연결 0)에 보냅니다. */
+    class SW_GAME_API PartyReplicationClient : public NetTableHandler<PartyReplicationClient, PartyNetMessage::Table, PartyNetMessage::State>
+    {
+    public:
+        PartyReplicationClient();
+
+        void initialize( INetPeers* pPeers );
+        /** @brief 받은 상태를 @p group 의 자리 편성에 입히고, 자리 편성에 쌓인 요청을 보냅니다(게임 스레드, 틱 밖). 자리 0 의 플레이어 오브젝트가 이 기계의 플레이어라, 내 자리의 목록과 바꿔 입힙니다. */
+        void update( CoopGroupComponent& group );
+
+        NetHandleResult receive( PartyNetMessage::State, const NetMessageContext& context, BitReader& body );
+        void            onWorldOpened( uint32 generation ) override;
+
+    private:
+        vector<PartyNetSeat> _listSeat;
+        vector<PartyCommand> _listCommand;
+        NetMessageWriter     _writer;
+        INetPeers*           _pPeers;
+        uint32               _ownSeat;
+        uint8                _bFresh;
+    };
+
+    /**
+     * @class PartyNetSessionComponent
+     * @brief 씬 하나의 협동 파티 복제를 게임 네트워크 세션에 잇습니다.
+     */
+    REFLECT( Category = "Network", DisplayName = "Party Net Session", Tooltip = "Replicates the co-op group's parties over the game's network session" )
+    class SW_GAME_API PartyNetSessionComponent : public NetSessionComponent
+    {
+    public:
+        REFLECT_BODY();
+
+        static constexpr TickGroup kTickGroup = TickGroup::PostUpdate; ///< 편성이 바뀌는 틱(`PostPhysics`) 뒤에 보낸다
+
+        explicit PartyNetSessionComponent( GameObject& owner );
+        ~PartyNetSessionComponent() override = default;
+
+    protected:
+        void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key ) override;
+        void updateNetSession( GameObjectManager& manager ) override;
+
+    private:
+        PROPERTY( Transient )
+        PartyReplicationServer _server;
+        PROPERTY( Transient )
+        PartyReplicationClient _client;
+    };
+} // namespace sw

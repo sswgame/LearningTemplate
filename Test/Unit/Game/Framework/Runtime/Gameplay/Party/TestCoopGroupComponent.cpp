@@ -1,0 +1,169 @@
+// CoopGroupComponentTest — 협동 파티 자리 · 요청 권한 · 전리품 · 진행 나눔 · 대신 조종 · 연계 판정 · 편성 메시지(nogpu, 에셋 없음).
+#include "pch.h"
+
+#include "Core/Serialization/BitWriter.h"
+
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+
+#include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
+#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Party/LinkAttackTracker.h"
+#include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Party/PartyNetSessionComponent.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
+SW_TEST_FILE_BEGIN( TestCoopGroupComponent )
+
+using namespace sw;
+
+namespace
+{
+    struct CoopTestUtil
+    {
+        struct Seats
+        {
+            CoopGroupComponent* _pGroup{ nullptr };
+            GameObject*         _arrPlayer[2]{};
+            GameObject*         _arrStandIn[2]{};
+            PawnComponent*      _arrPawn[2]{};
+        };
+
+        /** @brief 플레이어 조종자가 폰을 쥔 자리 둘입니다. 편성에는 동료 "a" 의 정의가 있습니다. */
+        static Seats spawn( GameObjectManager& manager )
+        {
+            Seats seats;
+            seats._pGroup = manager.createGameObject( hashed_string( "Group" ) )->addComponent<CoopGroupComponent>();
+            vector<CoopSeatDef> listSeat( 2 );
+            for ( uint32 index = 0; index < 2; ++index )
+            {
+                seats._arrPlayer[index]  = manager.createGameObject( hashed_string( index == 0 ? "Player0" : "Player1" ) );
+                seats._arrStandIn[index] = manager.createGameObject( hashed_string( index == 0 ? "StandIn0" : "StandIn1" ) );
+                GameObject* const pBody  = manager.createGameObject( hashed_string( index == 0 ? "Body0" : "Body1" ) );
+                seats._arrPawn[index]    = pBody->addComponent<PawnComponent>();
+                PartyMemberDef def;
+                def._id                      = hashed_string( "a" );
+                PartyComponent* const pParty = seats._arrPlayer[index]->addComponent<PartyComponent>();
+                test::ReflectedFieldRead::edit<vector<PartyMemberDef>>( *pParty, "_listDefinition" ).push_back( def );
+                seats._arrPlayer[index]->addComponent<PlayerControllerComponent>();
+                seats._arrStandIn[index]->addComponent<PlayerControllerComponent>();
+                listSeat[index]._player       = seats._arrPlayer[index]->getHandle();
+                listSeat[index]._aiController = seats._arrStandIn[index]->getHandle();
+            }
+            test::ReflectedFieldRead::edit<vector<CoopSeatDef>>( *seats._pGroup, "_listSeatDef" ) = std::move( listSeat );
+            manager.beginPlay();
+            for ( uint32 index = 0; index < 2; ++index )
+            {
+                seats._arrPlayer[index]->getComponent<PlayerControllerComponent>()->possess( *seats._arrPawn[index] );
+            }
+            return seats;
+        }
+    };
+    using Util = CoopTestUtil;
+} // namespace
+
+/** @brief [CoopGroupComponentTest] 요청은 보낸 연결의 자리에만 적용하고, 자리가 없는 연결은 거절한다. 떠난 주체는 같은 자리를 되찾는다 */
+SW_TEST_CASE( CoopGroupComponentTest, SeatsAuthorizeAndRejoin )
+{
+    GameObjectManager manager;
+    Util::Seats       seats = Util::spawn( manager );
+    SW_EXPECT_TRUE( seats._pGroup->join( 3, 100 ) == optional<uint32>( 0u ) );
+    SW_EXPECT_TRUE( seats._pGroup->join( 4, 200 ) == optional<uint32>( 1u ) );
+    SW_EXPECT_FALSE( seats._pGroup->join( 5, 300 ).has_value() );
+    SW_EXPECT_FALSE( seats._pGroup->join( -1, 100 ).has_value() );
+
+    PartyCommand command;
+    command._kind     = PartyCommandKind::Recruit;
+    command._memberID = hashed_string( "a" );
+    SW_EXPECT_FALSE( seats._pGroup->executeFrom( 5, command ) );
+    SW_EXPECT_TRUE( seats._pGroup->executeFrom( 4, command ) );
+    SW_EXPECT_TRUE( seats._pGroup->findParty( 1 )->getMemberCount() == 1 );
+    SW_EXPECT_TRUE( seats._pGroup->findParty( 0 )->getMemberCount() == 0 );
+
+    seats._pGroup->leave( 4 );
+    seats._pGroup->leave( 3 );
+    SW_EXPECT_TRUE( seats._pGroup->getHumanCount() == 0 );
+    SW_EXPECT_TRUE( seats._pGroup->join( 7, 200 ) == optional<uint32>( 1u ) );
+}
+
+/** @brief [CoopGroupComponentTest] 자리가 비면 AI 조종자가 폰을 맡고, 돌아오면 플레이어가 되찾는다 */
+SW_TEST_CASE( CoopGroupComponentTest, StandInTakesThePawnWhileSeatIsVacant )
+{
+    GameObjectManager manager;
+    Util::Seats       seats = Util::spawn( manager );
+    SW_REQUIRE_TRUE( seats._pGroup->join( 1, 100 ).has_value() );
+    seats._pGroup->leave( 1 );
+    SW_EXPECT_TRUE( PawnComponent::findControllerObject( manager, seats._arrPawn[0]->getOwner() ) == seats._arrStandIn[0] );
+    SW_REQUIRE_TRUE( seats._pGroup->join( 2, 100 ).has_value() );
+    SW_EXPECT_TRUE( PawnComponent::findControllerObject( manager, seats._arrPawn[0]->getOwner() ) == seats._arrPlayer[0] );
+}
+
+/** @brief [CoopGroupComponentTest] 다른 자리의 폰이 한 일은 나누고 자기 폰은 나누지 않는다. 전리품은 차례 규칙이면 사람 자리를 돌아가며 받는다 */
+SW_TEST_CASE( CoopGroupComponentTest, SharesCreditAndRotatesLoot )
+{
+    GameObjectManager manager;
+    Util::Seats       seats = Util::spawn( manager );
+    SW_EXPECT_FALSE( seats._pGroup->isSharedCredit( *seats._arrPlayer[0], seats._arrPawn[1]->getOwner() ) ); // 빈 자리는 AI 조종자가 쥐어야 센다
+    SW_REQUIRE_TRUE( seats._pGroup->join( 1, 0 ).has_value() );
+    SW_REQUIRE_TRUE( seats._pGroup->join( 2, 0 ).has_value() );
+    SW_EXPECT_TRUE( seats._pGroup->isSharedCredit( *seats._arrPlayer[0], seats._arrPawn[1]->getOwner() ) );
+    SW_EXPECT_FALSE( seats._pGroup->isSharedCredit( *seats._arrPlayer[0], seats._arrPawn[0]->getOwner() ) );
+
+    const GameObject& collector = seats._arrPawn[0]->getOwner();
+    SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == &collector ); // 기본 규칙은 주운 사람
+    test::ReflectedFieldRead::write( *seats._pGroup, "_lootRule", CoopLootRule::TakeTurns );
+    SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[0] );
+    SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[1] );
+    seats._pGroup->leave( 2 );
+    SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == &collector );
+}
+
+/** @brief [CoopGroupComponentTest] 다른 일원이 시간 안에 치면 연계가 한 번 서고, 같은 일원 · 늦은 타격은 서지 않는다 */
+SW_TEST_CASE( CoopGroupComponentTest, LinkNeedsAnotherAttackerInTime )
+{
+    GameObjectManager      manager;
+    const GameObjectHandle first  = manager.createGameObject( hashed_string( "First" ) )->getHandle();
+    const GameObjectHandle second = manager.createGameObject( hashed_string( "Second" ) )->getHandle();
+    const GameObjectHandle target = manager.createGameObject( hashed_string( "Target" ) )->getHandle();
+    LinkAttackTracker      tracker;
+    SW_EXPECT_FALSE( tracker.record( target, first ) );
+    SW_EXPECT_FALSE( tracker.record( target, first ) );
+    SW_EXPECT_TRUE( tracker.record( target, second ) );
+    SW_EXPECT_FALSE( tracker.record( target, first ) );
+    tracker.advance( 2.0f, 1.5f );
+    SW_EXPECT_FALSE( tracker.record( target, second ) );
+}
+
+/** @brief [CoopGroupComponentTest] 편성 요청 본문은 왕복하고, 잘린 본문 · 모르는 종류는 거절한다 */
+SW_TEST_CASE( CoopGroupComponentTest, CommandBodyRejectsMalformed )
+{
+    PartyCommand command;
+    command._kind     = PartyCommandKind::SendTo;
+    command._memberID = hashed_string( "a" );
+    command._point    = float3{ 1.0f, 2.0f, 3.0f };
+    BitWriter writer;
+    PartyNetCommand::write( writer, command );
+    const vector<uint8> bytes = writer.releaseBytes();
+
+    PartyNetCommand read;
+    BitReader       whole( bytes.data(), static_cast<int32>( bytes.size() ) );
+    SW_REQUIRE_TRUE( PartyNetCommand::read( whole, read ) );
+    SW_EXPECT_TRUE( read._kind == PartyCommandKind::SendTo && read._memberName == "a" && read._point._z == 3.0f );
+
+    BitReader truncated( bytes.data(), static_cast<int32>( bytes.size() ) - 4 );
+    SW_EXPECT_FALSE( PartyNetCommand::read( truncated, read ) );
+
+    BitWriter badKind;
+    badKind.writeBits( static_cast<uint32>( PartyCommandKind::Count ), PartyNetMessage::kKindBits );
+    badKind.writeBool( false );
+    badKind.writeVarUint( 0 );
+    badKind.writeFloat3( float3{} );
+    const vector<uint8> badBytes = badKind.releaseBytes();
+    BitReader           bad( badBytes.data(), static_cast<int32>( badBytes.size() ) );
+    SW_EXPECT_FALSE( PartyNetCommand::read( bad, read ) );
+}
+
+SW_TEST_FILE_END()

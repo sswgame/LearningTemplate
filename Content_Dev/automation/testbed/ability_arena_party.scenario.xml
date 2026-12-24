@@ -99,5 +99,12 @@
 	<!-- 동료가 빠지면 협동 기술이 거둬진다 -->
 	<WaitUntil watch="Ability.Level" target="ArenaPlayer" key="GA_SquireGuard" equals="0" timeoutFrames="600"/>
 
+	<!-- 연계 공격: 자동 전투 AI 와 동료가 같은 적을 잇달아 치면 연계 피해가 걸린다(플레이어 자리를 옮기므로 끝에 둔다) -->
+	<DevCommand line="party.recruit ArenaPlayerState squire"/>
+	<WaitUntil watch="Object.Exists" target="ArenaCompanion" equals="1" timeoutFrames="600"/>
+	<Variable name="gv_hubAutoPlay" value="1"/>
+	<WaitUntil watch="Arena.LinkCount" atLeast="1" timeoutFrames="3600"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+
 	<Pass/>
 </Scenario>
