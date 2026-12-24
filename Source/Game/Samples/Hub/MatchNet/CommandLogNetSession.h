@@ -124,7 +124,7 @@ namespace sw
             if ( TTraits::isCandidateCommand( command ) )
             {
                 TTraits::setSlot( command, _seatSlot );
-                // shortcut: 버튼 한 번에 기록까지 판을 복사한다, 복사가 프레임에 보이면 판에 `canApply` 를 둔다
+                // shortcut: 후보 하나마다 판을 명령 기록까지 복사한다(기록은 판이 길수록 는다), 복사가 프레임에 보이면 판에 `canApply` 를 둔다
                 Match preview = match;
                 if ( preview.submit( command ) == false )
                     return false;

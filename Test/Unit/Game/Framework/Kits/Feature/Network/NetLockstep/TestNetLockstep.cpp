@@ -42,6 +42,7 @@ namespace
         static int32 getPendingChecksumCount( const LockstepSession& session ) { return test::ReflectedFieldRead::readReference<KeyedRingBuffer<vector<int64>>>( session, kTickChecksumField ).getCount(); }
         static uint64 getRollbackCount( const RollbackSession& session ) { return test::ReflectedFieldRead::readReference<DevCounter>( session, kRollbackCountField ).get(); }
         static int32  getStallCount( const RollbackSession& session ) { return test::ReflectedFieldRead::read<int32>( session, kStallCountField ); }
+        static uint64 getCorrectionCount( const RollbackSession& session ) { return test::ReflectedFieldRead::readReference<DevCounter>( session, "_correctionCount" ).get(); }
 
         /** @brief 서버(포트 4000) + 클라이언트 @p clientCount(4001 부터)를 30 프레임 동안 연결하고, 그 뒤 모든 엔드포인트에 @p conditions 를 겁니다. */
         static void connectLockstepCluster( test::LoopbackCluster& cluster, int32 clientCount, const NetEmulationConditions& conditions )
@@ -102,6 +103,7 @@ namespace
         {
         public:
             DuelGame _game;
+            int32    _faultFrame{ -1 }; ///< 이 프레임을 지나면 자리를 1 어긋나게 한다(한쪽만 다른 판정)
             void     saveState( vector<uint8>& outStateBuffer ) override
             {
                 _game.saveState( outStateBuffer );
@@ -115,7 +117,12 @@ namespace
                 _game._frame = stateBuffer[stateBuffer.size() - 2] | ( stateBuffer[stateBuffer.size() - 1] << 8 );
             }
 
-            void advanceFrame( const vector<uint8>& listInput, bool bResimulating ) override { _game.advanceFrame( listInput, bResimulating ); }
+            void advanceFrame( const vector<uint8>& listInput, bool bResimulating ) override
+            {
+                if ( _game._frame == _faultFrame )
+                    ++_game._arrPosition[0];
+                _game.advanceFrame( listInput, bResimulating );
+            }
         };
 
         static uint8 scriptInput( int32 player, int32 frame )
@@ -325,6 +332,50 @@ SW_TEST_CASE( NetLockstepTest, RollbackPredictsRewindsAndConvergesOnBothSides )
     }
     SW_EXPECT_TRUE( arrSession[0].getFrame() - before <= settings._maxPrediction + 2 );
     SW_EXPECT_TRUE( NetLockstepTestInternal::getStallCount( arrSession[0] ) > 0 );
+}
+
+/** @brief [NetLockstepTest] 클라이언트의 판정이 서버와 갈리면 서버의 확정 상태를 받아 그 값으로 돌아온다 */
+SW_TEST_CASE( NetLockstepTest, RollbackTakesTheHostStateWhenTheClientDiverges )
+{
+    test::LoopbackCluster cluster( 31u );
+    NetLockstepTestInternal::connectLockstepCluster( cluster, 1, NetEmulationConditions{} );
+    SW_REQUIRE_TRUE( cluster.isEveryLoopbackClientConnected() );
+
+    NetLockstepTestInternal::TrackedDuel arrGame[2];
+    RollbackSession                      arrSession[2];
+    arrGame[1]._faultFrame = 100; // 클라이언트만 이 프레임에서 다른 값을 낸다(다시 돌려도 같다)
+    for ( int32 index = 0; index < 2; ++index )
+    {
+        SW_REQUIRE_TRUE( arrSession[index].initialize( &cluster.getEndpoint( index ), &arrGame[index], 2, index, RollbackDesc{} ) );
+    }
+
+    SecretBuffer buffer;
+    int32        arrLocalFrame[2] = { 0, 0 };
+    for ( int32 frame = 0; frame < 60 * 6; ++frame )
+    {
+        cluster.step();
+        for ( int32 index = 0; index < 2; ++index )
+        {
+            int32          connectionID = -1;
+            NetChannelKind channel      = NetChannelKind::Unreliable;
+            while ( cluster.getEndpoint( index ).receiveMessage( connectionID, channel, buffer ) )
+            {
+                SW_EXPECT_TRUE( NetHandleResult::Handled == arrSession[index].handleMessage( connectionID, buffer ) );
+            }
+            if ( arrSession[index].advanceFrame( NetLockstepTestInternal::scriptInput( index, arrLocalFrame[index] ) ) )
+                ++arrLocalFrame[index];
+        }
+    }
+    SW_EXPECT_EQUAL( 0ull, NetLockstepTestInternal::getCorrectionCount( arrSession[0] ) );
+    SW_EXPECT_TRUE( NetLockstepTestInternal::getCorrectionCount( arrSession[1] ) > 0 );
+    const int32 confirmed = std::min( arrSession[0].getConfirmedFrame(), arrSession[1].getConfirmedFrame() );
+    SW_REQUIRE_TRUE( confirmed > 250 );
+    int32 mismatchCount = 0;
+    for ( int32 checkFrame = confirmed - 50; checkFrame < confirmed; ++checkFrame )
+    {
+        mismatchCount += arrGame[0]._game._mapHistory[checkFrame] == arrGame[1]._game._mapHistory[checkFrame] ? 0 : 1;
+    }
+    SW_EXPECT_EQUAL( 0, mismatchCount );
 }
 
 /**

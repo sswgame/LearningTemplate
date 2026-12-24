@@ -117,13 +117,10 @@ namespace sw
         snapshot._frame         = _nextFrame;
         snapshot._setup.reset();
         // 준비 상태도 해시가 견주도록 바이트에 넣는다 — 갈라지면 `rollback` 해시 줄에서 보인다.
-        uint64 arrSetup[4] = { 0, static_cast<uint64>( _pSetup->_pickedStage.getHash() ), static_cast<uint64>( _pSetup->_arrPickedID[0].getHash() ),
-                               static_cast<uint64>( _pSetup->_arrPickedID[1].getHash() ) };
+        uint64 arrSetup[4] = {};
+        computeSetupDigest( arrSetup );
         if ( _pSetup->isActive() )
-        {
             snapshot._setup = *_pSetup;
-            arrSetup[0]     = static_cast<uint64>( _pSetup->findDraft()->getTurnIndex() ) + 1;
-        }
         _pMatch->saveState( _listStateScratch ); // 저장하지 못하면 빈 바이트다(`loadState` 가 거절한다)
         constexpr size_t kHeader = sizeof( int32 ) + sizeof( arrSetup );
         outStateBuffer.resize( kHeader + _listStateScratch.size() );
@@ -149,6 +146,14 @@ namespace sw
         const bool           bSetup   = snapshot._frame == frame && snapshot._setup.has_value();
         if ( bSetup )
             *_pSetup = *snapshot._setup;
+        // 서버의 상태를 받았는데 준비(차례 · 무대 · 캐릭터)가 다르면 판 바이트만으로는 고칠 수 없다.
+        uint64 arrSetup[4] = {};
+        computeSetupDigest( arrSetup );
+        if ( Memory::compare( arrSetup, stateBuffer.data() + sizeof( frame ), sizeof( arrSetup ) ) != 0 )
+        {
+            _bFault = SW_TRUE;
+            return;
+        }
         // 준비가 끝난 판에서 준비 중인 프레임으로 돌아오면 판의 캐릭터도 돌려야 상태 바이트가 읽힌다.
         const bool bOpened = bSetup == false || _pSetup->initializeMatch( *_pMatch );
         if ( bOpened == false || _pMatch->loadState( _listStateScratch ) == false )
@@ -168,6 +173,14 @@ namespace sw
             ++keptCount;
         }
         _listHeldEvent.resize( keptCount );
+    }
+
+    void FightingRollbackSession::computeSetupDigest( uint64 ( &outDigest )[4] )
+    {
+        outDigest[0] = _pSetup->isActive() ? static_cast<uint64>( _pSetup->findDraft()->getTurnIndex() ) + 1 : 0;
+        outDigest[1] = static_cast<uint64>( _pSetup->_pickedStage.getHash() );
+        outDigest[2] = static_cast<uint64>( _pSetup->_arrPickedID[0].getHash() );
+        outDigest[3] = static_cast<uint64>( _pSetup->_arrPickedID[1].getHash() );
     }
 
     void FightingRollbackSession::advanceFrame( const vector<uint8>& listInput, bool /*bResimulating*/ )

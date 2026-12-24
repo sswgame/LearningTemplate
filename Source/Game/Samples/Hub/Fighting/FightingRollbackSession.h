@@ -76,6 +76,8 @@ namespace sw
     private:
         /** @brief 준비(무대 투표 · 밴픽)의 한 프레임입니다. 끝나면 고른 것으로 대전을 엽니다. */
         void advanceSetup( const vector<uint8>& listInput );
+        /** @brief 상태 바이트에 넣는 준비 상태(차례 · 고른 무대 · 두 캐릭터)의 요약입니다. */
+        void computeSetupDigest( uint64 ( &outDigest )[4] );
 
     private:
         /** @brief 프레임 하나를 시작할 때의 준비 사본입니다. 준비가 끝난 프레임은 비웁니다. */

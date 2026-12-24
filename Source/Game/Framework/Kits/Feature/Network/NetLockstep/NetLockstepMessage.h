@@ -85,7 +85,8 @@ namespace sw
         using Checksum      = NetLimitedMessageDesc<NetMessageBodyDesc<1, NetMessageDirection::Both, NetChannelKind::ReliableOrdered, LockstepChecksumBody>, NetRequestLimit::kBurst>;
         using RollbackInput = NetLimitedMessageDesc<NetMessageDesc<2, NetMessageDirection::Both, NetChannelKind::Unreliable>, NetRequestLimit::kBurst>; ///< 판 번호(`RollbackDesc::_matchID`)를 앞에 싣는다
         using Leave         = NetMessageBodyDesc<3, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, LockstepLeaveBody>;                 ///< 서버 → 모두
-        using Table         = NetMessageTable<NetKitMessageRange::kLockstep, Input, Checksum, RollbackInput, Leave>;
+        using RollbackState = NetMessageDesc<4, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>;                                        ///< 서버의 확정 프레임 상태. 판 번호를 앞에 싣는다
+        using Table         = NetMessageTable<NetKitMessageRange::kLockstep, Input, Checksum, RollbackInput, Leave, RollbackState>;
 
         static constexpr uint8 kInput         = Table::getKindOf<Input>();
         static constexpr uint8 kChecksum      = Table::getKindOf<Checksum>();

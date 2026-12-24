@@ -10,5 +10,7 @@
 	<WaitUntil watch="Fighting.Drafting" equals="0" timeoutWall="180"/>
 	<Expect watch="Fighting.StageHalfSize" atLeast="5"/>
 	<WaitUntil watch="FightingRollback.Frame" atLeast="240" timeoutWall="180"/>
+	<!-- 서버의 확정 상태와 한 번도 갈리지 않았다(갈리면 서버 값을 받아 넣고 이 로그를 남긴다) -->
+	<Expect watch="Log.Count" key="Rollback.StateCorrected" equals="0"/>
 	<Pass/>
 </Scenario>
