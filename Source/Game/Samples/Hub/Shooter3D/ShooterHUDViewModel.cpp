@@ -37,4 +37,14 @@ namespace sw
     {
         (void)SW_SET_VIEW_MODEL_SHOWN( _hitMarkerVisibility, bShown );
     }
+
+    void ShooterHUDViewModel::setHeadMarkerShown( bool bShown )
+    {
+        (void)SW_SET_VIEW_MODEL_SHOWN( _headMarkerVisibility, bShown );
+    }
+
+    void ShooterHUDViewModel::setKillMarkerShown( bool bShown )
+    {
+        (void)SW_SET_VIEW_MODEL_SHOWN( _killMarkerVisibility, bShown );
+    }
 } // namespace sw

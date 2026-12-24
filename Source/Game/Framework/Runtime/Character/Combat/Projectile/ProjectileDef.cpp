@@ -157,7 +157,10 @@ namespace sw
 
     float32 ResolvedShot::computeDamage( float32 distance, bool bHeadshot ) const
     {
-        const float32 damage = _damage * computeFalloffScale( distance );
+        float32    damage   = _damage * computeFalloffScale( distance );
+        const bool bInSweet = _sweetEnd > 0.0f && _sweetStart <= distance && distance <= _sweetEnd;
+        if ( bInSweet )
+            damage *= _sweetScale;
         return bHeadshot ? damage * _headshotMultiplier : damage;
     }
 

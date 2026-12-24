@@ -40,7 +40,7 @@ namespace sw
     {
         Ok = 0,
         UnknownCreature, ///< 마을에 살지 않는다
-        AlreadyToday,    ///< 오늘 이미 했다(하루 한 번)
+        LimitReached,    ///< 그 활동의 하루 · 주 횟수나 하루 상한을 채웠다(호감도 데이터 `<Activity>`)
         MissingItem      ///< 줄 아이템이 없다
     };
 
@@ -116,10 +116,6 @@ namespace sw
         uint32 _habitat{ HabitatInstance::kNoHabitat }; ///< 머무는 서식지 번호이다(`HabitatInstance::_id` 이며 사라졌으면 `kNoHabitat`)
         PROPERTY()
         int32 _house{ constant::invalid_index::kInt32 }; ///< 사는 집의 index 이다(없으면 -1 — 집과의 짝은 마을의 `isEveryLinkValid` 가 본다)
-        PROPERTY( Min = -1 )
-        int32 _lastTalkDay{ constant::invalid_index::kInt32 };
-        PROPERTY( Min = -1 )
-        int32 _lastGiftDay{ constant::invalid_index::kInt32 };
         PROPERTY( Min = 0 )
         int32 _arrivalDay{ 0 };
     };
@@ -196,7 +192,7 @@ namespace sw
         /**
          * @brief 크기를 정하고 모든 셀을 비운 마을을 만듭니다. 규칙 수치는 @p catalog 의 `<Rules>` 에서만 받는다(감사 K-4). 평판, 부탁 일지, 시계를 빌립니다.
          * @param reputation 호감도(세력 `creature.<종 id>`)를 쌓을 플레이어 평판, @p questLog 부탁 일지, @p clock 날을 셀 시계 — 빌려 쓰며 마을보다 오래 살아야 한다.
-         * @return @p width 나 @p height 가 1 미만이면 오류를 남기고 nullopt 입니다(조용히 1 로 맞추지 않습니다).
+         * @return @p width 나 @p height 가 1 미만이거나, 어느 종의 호감도 세력에 `talk` · `gift` · `request` 활동이 없으면 오류를 남기고 nullopt 입니다.
          */
         [[nodiscard]] static optional<CreatureTown> make( const CreatureLifeCatalog& catalog, ReputationState& reputation, QuestLog& questLog, const WorldClock& clock, int32 width, int32 height );
 
@@ -218,7 +214,7 @@ namespace sw
         int32 attractVisitorsAt( int32 day, int32 hour, DayPhase phase, const hashed_string& weatherID );
 
         CreatureInteractResult talkTo( const hashed_string& speciesID );
-        /** @brief @p inventory 에서 하나를 빼서 줍니다. 좋아하는 선물, 음식, 그 밖의 아이템에 따라 점수가 다릅니다. */
+        /** @brief @p inventory 에서 하나를 빼서 줍니다. 점수는 그 세력의 취향(`<Taste>`)이며, 취향이 없는 아이템은 `gift` 활동의 점수입니다. 못 주는 날에는 빼지 않습니다. */
         CreatureInteractResult giveGift( const hashed_string& speciesID, const hashed_string& itemID, Inventory& inventory );
         CreatureRequestResult  startRequest( const hashed_string& speciesID, const hashed_string& questID );
         /**
@@ -235,7 +231,7 @@ namespace sw
         /** @brief 집 없는 생물을 온 순서대로, 자리가 남은 가장 가까운 집(서식지 기준 맨해튼 거리이며 같으면 앞 집)에 넣고, 넣은 수를 반환합니다. */
         int32 assignHomeless();
 
-        /** @brief 하루를 넘깁니다. 능력 횟수를 되돌리고 매력도를 다시 봅니다(우정 감쇠는 공유 평판의 주인이 한다, 대화와 선물은 시계의 날로 하루 한 번입니다). 디렉터가 시계의 날 넘김에 맞춰 호출합니다. */
+        /** @brief 하루를 넘깁니다. 능력 횟수를 되돌리고 매력도를 다시 봅니다(우정 감쇠는 공유 평판의 주인이 한다, 대화와 선물의 횟수는 시계의 날로 센다). 디렉터가 시계의 날 넘김에 맞춰 호출합니다. */
         void advanceDay();
         void pollEvents( vector<CreatureTownEvent>& outListEvent );
         /**
@@ -289,8 +285,8 @@ namespace sw
         [[nodiscard]] optional<int32> findCreatureIndex( const hashed_string& speciesID ) const;
         bool                          hasRoom( const HabitatInstance& instance ) const;
         void                          notifyHabitatObjectives();
-        /** @brief 호감도를 바꾸고 단계가 바뀌었으면 알립니다(빌린 평판의 이벤트는 꺼내지 않고, 앞뒤 단계를 비교합니다). */
-        void changeFriendship( const hashed_string& speciesID, int32 delta );
+        /** @brief 호감도 활동을 하고 단계가 바뀌었으면 알립니다(빌린 평판의 이벤트는 꺼내지 않고, 앞뒤 단계를 비교합니다). 횟수를 채웠으면 아무것도 바꾸지 않고 false 입니다. */
+        bool performActivity( const hashed_string& speciesID, const utf8* pActivityID, const hashed_string& giftItemID = {} );
         /** @brief 받은 부탁 중 끝난 것에 보상하고 목록에서 뺍니다(실패와 포기는 보상 없이 뺍니다). 일지 이벤트는 꺼내지 않습니다. */
         void collectCompletedRequests();
         /** @brief 부탁 @p questID 를 하는(마을에 사는) 생물에게 호감도를 줍니다. 준 생물이 있으면 true 를 반환합니다. */

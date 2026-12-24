@@ -14,21 +14,26 @@
 #include "Engine/Diagnostics/Telemetry/TelemetryEvent.h"
 #include "Engine/Diagnostics/Telemetry/TelemetrySubsystem.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/Rendering/Visual/Component/SpotLightComponent.h"
 #include "Engine/World/Character/Hit/CharacterRayHit.h"
 #include "Engine/World/Character/Hit/MeleeHit.h"
 #include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
 #include "Engine/World/Environment/Surface/SurfaceKindTable.h"
 #include "Engine/World/Environment/SurfaceReaction/SurfaceReactionSubsystem.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/DerivedKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
+#include "Engine/World/Physics/PhysicsFieldSample.h"
 #include "Engine/World/Physics/PhysicsSettings.h"
+#include "Engine/World/Physics/PhysicsSubsystem.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/World/Physics/Smoke/SmokeHoleSubsystem.h"
+#include "Engine/World/Physics/Wind/WindComponent.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
@@ -42,6 +47,7 @@
 #include "Game/Framework/Runtime/Character/Combat/HitDecalComponent.h"
 #include "Game/Framework/Runtime/Character/Combat/Killcam/KillcamComponent.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
+#include "Game/Framework/Runtime/Character/Combat/Weapon/Ballistics.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -101,6 +107,59 @@ namespace sw
             static constexpr const utf8* kMuzzleSocket       = "Muzzle";
             static constexpr const utf8* kBodyMuzzleSocket   = "MainHand.Muzzle";
             static constexpr const utf8* kEyesSocket         = "Eyes";
+            static constexpr const utf8* kAimButton          = "Aim";
+            static constexpr const utf8* kHoldBreathButton   = "HoldBreath";
+            static constexpr const utf8* kCycleZeroButton    = "CycleZero";
+            static constexpr const utf8* kFlashlightButton   = "Flashlight";
+            static constexpr const utf8* kThrowButton        = "Throw";
+            static constexpr const utf8* kCycleThrowButton   = "CycleThrow";
+            static constexpr const utf8* kCoverButton        = "Cover";
+            static constexpr const utf8* kFlashlightName     = "Flashlight";
+
+            static constexpr uint32   kThrowPayload     = 16;                                ///< 이 이상의 `_payload` 는 투척물(종류 = 값 − 16), 아래는 쏜 무기 슬롯
+            static constexpr float32  kThrowLift        = 0.17f;                             ///< 던질 때 시선보다 올리는 각(rad)
+            static constexpr float32  kBulletStep       = 1.0f / 60.0f;                      ///< 날아가는 탄의 걸음 — 낙차가 fps 에 덜 매이게 자른다
+            static constexpr float32  kCoverBodyRadius  = 0.35f;                             ///< 엄폐할 때 면에서 떨어지는 몸 반지름(m)
+            static constexpr float32  kCoverMinHeight   = 0.6f;                              ///< 발 위로 이보다 낮은 상자는 몸을 가리지 못한다
+            static constexpr float32  kCoverSlack       = 0.3f;                              ///< 붙은 자리에서 이만큼 멀어지면 엄폐가 풀린다
+            static constexpr float32  kCoverEyeScale    = 0.65f;                             ///< 엄폐 중(조준하지 않을 때)의 눈높이 비율
+            static constexpr float32  kBlindRaise       = 0.15f;                             ///< 블라인드 파이어가 선 눈높이 위로 총을 드는 높이(m)
+            static constexpr float32  kPeekBlend        = 0.5f;                              ///< 정조준이 이만큼 되면 몸을 내민 것으로 본다
+            static constexpr float32  kProbeBack        = 0.2f;                              ///< 맞은 탄의 히트 존을 다시 물을 때 물러서는 거리(m)
+            static constexpr float32  kProbeLength      = 0.4f;                              ///< 그때 쏘는 광선 길이(m)
+            static constexpr float32  kBlastFalloff     = 0.5f;                              ///< 폭발 반경 끝에서 줄어드는 피해 비율
+            static constexpr float32  kBodyCenterHeight = 1.0f;                              ///< 폭발이 거리를 재는 몸 가운데의 발 위 높이(m)
+            static constexpr Duration kFireTick         = Duration::fromMilliseconds( 500 ); ///< 불 지대가 피해를 주는 간격
+
+            /** @brief 광선 @p ray(씬)가 막는 상자 · 바닥에 닿는 거리입니다(닿지 않으면 @p maxDistance). 닿은 면의 밖 법선을 @p outNormal 에 씁니다(닿지 않으면 0). 물리를 묻지 않습니다. */
+            static float32 traceSolid( const ShooterGameModeComponent& gameMode, const Ray& ray, float32 maxDistance, float3& outNormal )
+            {
+                float32 nearest     = maxDistance;
+                Ray     absoluteRay = ray; // 막는 상자 · 바닥은 절대 자리다
+                absoluteRay._origin = gameMode.getOwner().getManager()->getWorldOrigin().toAbsolute( ray._origin );
+                outNormal           = float3{};
+                for ( const ShooterArenaBox& box : gameMode.getBoxes() )
+                {
+                    float32 distance = 0.0f;
+                    float3  normal{};
+                    if ( box.intersectRay( absoluteRay, nearest, distance, normal ) && distance < nearest )
+                    {
+                        nearest   = distance;
+                        outNormal = normal; // 돌린 상자면 돌린 면의 법선이다
+                    }
+                }
+                // 바닥
+                if ( ray._direction._y < -MathUtil::kLooseEpsilon )
+                {
+                    const float32 floorDistance = -absoluteRay._origin._y / ray._direction._y;
+                    if ( floorDistance < nearest )
+                    {
+                        nearest   = floorDistance;
+                        outNormal = float3{ 0.0f, 1.0f, 0.0f };
+                    }
+                }
+                return nearest;
+            }
 
             /**
              * @brief 탄 맞음 줄 @p reaction 의 데칼을 세웁니다. 상자 · 바닥은 맞은 면(밖 법선 @p normal)에 붙이고, 몸(@p bodyID 가 0 이 아님)은 탄 방향 @p direction 뒤,
@@ -154,6 +213,65 @@ namespace sw
                 return pSettings != nullptr ? pSettings->findLayerMask( layer ) : nullopt;
             }
         };
+
+        /** @brief 슈터의 날아가는 탄 · 투척물이 묻는 세계입니다. 탄은 적의 히트박스와 막는 상자 · 바닥을, 투척물은 상자 · 바닥만 맞습니다. */
+        class ShooterShotWorld final : public IProjectileWorld
+        {
+        public:
+            ShooterShotWorld( GameObjectManager& manager, const ShooterGameModeComponent& gameMode, uint32 hitboxMask, uint64 ownerID, const float3& wind )
+                : _manager{ manager }
+                , _gameMode{ gameMode }
+                , _hitboxMask{ hitboxMask }
+                , _ownerID{ ownerID }
+                , _wind{ wind }
+            {
+            }
+
+            bool sweep( const ProjectileState& projectile, const float3& from, const float3& to, ProjectileHit& outHit ) const override
+            {
+                const float3  delta  = to - from;
+                const float32 length = delta.getLength();
+                if ( length <= MathUtil::kEpsilon )
+                    return false;
+                Ray ray;
+                ray._origin    = from;
+                ray._direction = delta * ( 1.0f / length );
+                float3        normal{};
+                const float32 solid = ShooterPlayerComponentInternal::traceSolid( _gameMode, ray, length, normal );
+                if ( projectile._payload < ShooterPlayerComponentInternal::kThrowPayload && _hitboxMask != 0 )
+                {
+                    CharacterRayHit rayHit;
+                    const bool      bFound = CharacterRayHit::raycast3D( _manager, from, ray._direction, solid, _hitboxMask, _ownerID, rayHit ) && rayHit._pObject != nullptr;
+                    if ( bFound && rayHit._pObject->getComponent<ShooterEnemyComponent>() != nullptr )
+                    {
+                        outHit._position = rayHit._point;
+                        outHit._normal   = rayHit._normal;
+                        outHit._objectID = rayHit._pObject->getObjectID();
+                        outHit._kind     = ProjectileHitKind::Target;
+                        return true;
+                    }
+                }
+                if ( normal.getLengthSquared() <= MathUtil::kEpsilon )
+                    return false;
+                outHit._position = ray.getPoint( solid );
+                outHit._normal   = normal;
+                outHit._kind     = ProjectileHitKind::Surface;
+                return true;
+            }
+
+            bool sampleField( const float3& /*position*/, PhysicsFieldSample& outSample ) const override
+            {
+                outSample._acceleration = _wind; // 바람에 밀리는 만큼(`_windInfluence` 를 곱한 값)
+                return outSample.hasEffect();
+            }
+
+        private:
+            GameObjectManager&              _manager;
+            const ShooterGameModeComponent& _gameMode;
+            uint32                          _hitboxMask;
+            uint64                          _ownerID;
+            float3                          _wind;
+        };
     } // namespace
 } // namespace sw
 
@@ -161,6 +279,7 @@ namespace sw
 {
     ShooterPlayerComponent::ShooterPlayerComponent( GameObject& owner )
         : GameComponent{ owner }
+        , _bullets{}
         , _weaponSockets{}
         , _listPendingShot{}
         , _listPendingSwing{}
@@ -189,6 +308,8 @@ namespace sw
         , _bServerOut{ SW_FALSE }
         , _bOut{ SW_FALSE }
         , _bRemoteBody{ SW_FALSE }
+        , _bFlashlight{ SW_FALSE }
+        , _bInCover{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -231,8 +352,12 @@ namespace sw
             setCanEverTick( false ); // 체력 설정이 범위 밖이면 플레이어가 서지 않는다 — 이유는 HealthStateMachine 가 남겼다
             return;
         }
-        _weaponIndex           = 0;
-        _downTimer             = 0.0f;
+        _weaponIndex = 0;
+        _downTimer   = 0.0f;
+        for ( int32& count : _arrThrowCount )
+        {
+            count = _listThrowableID.empty() ? 0 : _throwsPerKind;
+        }
         const bool bFreshSpawn = _restore.open( *this ) == GameStateInitResult::Fresh;
         if ( bFreshSpawn == false && _weaponIndex >= kWeaponCount )
         {
@@ -278,6 +403,9 @@ namespace sw
         ShooterBodyMovementComponent* pMovement = findMovement();
         if ( pMovement != nullptr )
             io.reflected( *pMovement );
+        _bullets.serializeState( io );
+        if ( io.isReading() && io.isOk() )
+            rebindAttachments();
     }
 
     void ShooterPlayerComponent::despawnViews()
@@ -323,6 +451,12 @@ namespace sw
         _healthMachine.update( stepTime );
         _timeSinceShot += step;
         (void)_hitMarkerTimer.update( stepTime );
+        if ( _hitMarkerTimer.isActive() == false )
+            _markerKind = kMarkerNone;
+        (void)_fireZone.update( stepTime );
+        (void)_fireTick.update( stepTime );
+        if ( bNetDriven == false )
+            _bulletElapsed += Duration::fromSeconds( step ); // 죽은 뒤에도 던진 것은 날아간다
         if ( _healthMachine.isAlive() == false )
         {
             // 쓰러짐 클립이 도는 동안 멈춰 있다가 판을 처음부터 다시 시작한다.
@@ -359,6 +493,7 @@ namespace sw
     {
         using Internal = ShooterPlayerComponentInternal;
         applyWeaponIntent( pawn, intent );
+        applyHandlingIntent( gameMode, pawn, intent, step );
         // 발동은 사건마다 누른 순간의 시선 · 보던 시각으로 쏜다(서브틱). 누르고 있는 연사는 이 의도의 시선 · 시각이다.
         const optional<int32> fireButton  = pawn.findButton( hashed_string( Internal::kFireButton ) );
         const optional<int32> meleeButton = pawn.findButton( hashed_string( Internal::kMeleeButton ) );
@@ -370,10 +505,12 @@ namespace sw
             if ( fireButton.has_value() == false || trigger.getButton() != *fireButton )
                 continue;
             bPressed = true;
-            fireWeapon( gameMode, camera, OrientationUtil::computeLookDirection( trigger.getYaw(), trigger.getPitch() ), trigger.getViewTick(), true );
+            if ( _bFlashlight == SW_FALSE )
+                fireWeapon( gameMode, camera, computeAimDirection( trigger.getYaw(), trigger.getPitch() ), trigger.getViewTick(), true );
         }
-        if ( bPressed == false && intent.isDown( fireButton ) )
-            fireWeapon( gameMode, camera, OrientationUtil::computeLookDirection( intent._controlYaw, intent._controlPitch ), intent._viewTick, false );
+        const bool bHeld = bPressed == false && intent.isDown( fireButton );
+        if ( bHeld && _bFlashlight == SW_FALSE )
+            fireWeapon( gameMode, camera, computeAimDirection( intent._controlYaw, intent._controlPitch ), intent._viewTick, false );
         if ( _bMeleeActive == SW_TRUE )
         {
             _meleeElapsed += step;
@@ -414,6 +551,7 @@ namespace sw
         runIntent( *pGameMode, *pCamera, *pPawn, intent, step, commandTick );
         resolveShots( manager );
         resolveMelee( manager );
+        stepBullets( manager, step );
         pCamera->setEyePosition( getEyePosition() ); // 걸음 뒤의 자리로 이번 프레임을 그린다
     }
 
@@ -469,7 +607,13 @@ namespace sw
     void ShooterPlayerComponent::showEnemyHit()
     {
         _hitMarkerTimer.start( ShooterPlayerComponentInternal::kHitMarkerDuration );
+        raiseMarker( kMarkerHit );
         _soundQueue.queueEvent( _hitEnemySound );
+    }
+
+    void ShooterPlayerComponent::raiseMarker( int32 kind )
+    {
+        _markerKind = MathUtil::max( _markerKind, kind );
     }
 
     float64 ShooterPlayerComponent::computeShotAccuracy() const
@@ -508,7 +652,9 @@ namespace sw
     float32 ShooterPlayerComponent::computeEyeHeight() const
     {
         const ShooterBodyMovementComponent* pMovement = findMovement();
-        return chooseEyeHeight( _eyeHeight, _bodyEyeHeight, _bodyLegLift, pMovement != nullptr && pMovement->isNetDriven() );
+        const float32                       height    = chooseEyeHeight( _eyeHeight, _bodyEyeHeight, _bodyLegLift, pMovement != nullptr && pMovement->isNetDriven() );
+        const bool                          bCrouched = _bInCover == SW_TRUE && _handling.getAimBlend() < ShooterPlayerComponentInternal::kPeekBlend;
+        return bCrouched ? height * ShooterPlayerComponentInternal::kCoverEyeScale : height;
     }
 
     float3 ShooterPlayerComponent::computeAimOrigin() const
@@ -620,7 +766,50 @@ namespace sw
             SW_LOG_ERROR_ID( "ShooterPlayer.ProjectileUnknown", "[Shooter] projectile '%#' is not in the projectile catalog", wanted.c_str() );
             return false;
         }
-        return weapon.loadProjectile( *pProjectile, {} ); // 부착물은 아직 없다 — 장전만 바꾼다
+        return weapon.loadProjectile( *pProjectile );
+    }
+
+    bool ShooterPlayerComponent::attach( const hashed_string& attachmentID )
+    {
+        const WeaponCatalog*             pCatalog    = game::findSubsystem<const WeaponCatalog>();
+        const WeaponAttachmentDef* const pAttachment = pCatalog != nullptr ? pCatalog->findAttachment( attachmentID ) : nullptr;
+        if ( pAttachment == nullptr )
+        {
+            SW_LOG_ERROR_ID( "ShooterPlayer.AttachmentUnknown", "[Shooter] 부착물 '%#' 이 무기 표에 없다", attachmentID.c_str() );
+            return false;
+        }
+        if ( _arrWeapon[_weaponIndex].attach( *pAttachment ) == false )
+        {
+            SW_LOG_ERROR_ID( "ShooterPlayer.AttachmentRefused", "[Shooter] 부착물 '%#' 은 '%#' 에 맞지 않는다", attachmentID.c_str(), _arrWeapon[_weaponIndex].getDef()._name.c_str() );
+            return false;
+        }
+        return true;
+    }
+
+    void ShooterPlayerComponent::rebindAttachments()
+    {
+        const WeaponCatalog*     pCatalog     = game::findSubsystem<const WeaponCatalog>();
+        const ProjectileCatalog* pProjectiles = game::findSubsystem<const ProjectileCatalog>();
+        if ( pCatalog == nullptr || pProjectiles == nullptr )
+            return;
+        for ( WeaponState& weapon : _arrWeapon )
+        {
+            const WeaponDef*     pDef        = pCatalog->find( weapon.getDef()._id );
+            const ProjectileDef* pProjectile = pProjectiles->find( weapon.getShot()._id );
+            if ( pDef == nullptr || pProjectile == nullptr )
+                continue;
+            vector<WeaponAttachmentDef> listAttachment;
+            for ( const hashed_string& id : weapon.getAttachmentIDs() )
+            {
+                const WeaponAttachmentDef* pAttachment = pCatalog->findAttachment( id );
+                if ( pAttachment != nullptr )
+                    listAttachment.push_back( *pAttachment );
+                else
+                    SW_LOG_ERROR_ID( "ShooterPlayer.RestoredAttachmentUnknown", "[Shooter] 되살린 총의 부착물 '%#' 이 무기 표에 없다 - 떼고 잇는다", id.c_str() );
+            }
+            if ( weapon.replaceDefinition( *pDef, *pProjectile, listAttachment ) == false )
+                SW_LOG_ERROR_ID( "ShooterPlayer.RestoredWeaponRefused", "[Shooter] 되살린 총 '%#' 을 다시 묶지 못했다", pDef->_name.c_str() );
+        }
     }
 
     int32 ShooterPlayerComponent::chooseWeaponSlot( const PawnComponent& pawn, const ControlIntent& intent, int32 currentSlot )
@@ -651,8 +840,315 @@ namespace sw
     void ShooterPlayerComponent::applyWeaponIntent( const PawnComponent& pawn, const ControlIntent& intent )
     {
         switchWeapon( chooseWeaponSlot( pawn, intent, _weaponIndex ) );
-        if ( intent.wasTriggered( pawn.findButton( hashed_string( ShooterPlayerComponentInternal::kReloadButton ) ) ) && _arrWeapon[_weaponIndex].startReload() )
-            SW_LOG_INFO_ID( "ShooterPlayer.Reloading", "[Shooter] reloading %#", _arrWeapon[_weaponIndex].getDef()._name.c_str() );
+        if ( intent.wasTriggered( pawn.findButton( hashed_string( ShooterPlayerComponentInternal::kReloadButton ) ) ) == false )
+            return;
+        WeaponState& weapon = _arrWeapon[_weaponIndex];
+        switch ( weapon.pressReload() )
+        {
+            case WeaponReloadResult::Started:
+            {
+                SW_LOG_INFO_ID( "ShooterPlayer.Reloading", "[Shooter] reloading %#", weapon.getDef()._name.c_str() );
+                break;
+            }
+            case WeaponReloadResult::Perfect:
+            {
+                SW_LOG_INFO_ID( "ShooterPlayer.ReloadPerfect", "[Shooter] %# 때맞춘 장전", weapon.getDef()._name.c_str() );
+                break;
+            }
+            case WeaponReloadResult::Jammed:
+            {
+                SW_LOG_INFO_ID( "ShooterPlayer.ReloadJammed", "[Shooter] %# 장전이 걸렸다", weapon.getDef()._name.c_str() );
+                break;
+            }
+            case WeaponReloadResult::Ignored:
+            {
+                break;
+            }
+        }
+    }
+
+    void ShooterPlayerComponent::applyHandlingIntent( const ShooterGameModeComponent& gameMode, const PawnComponent& pawn, const ControlIntent& intent, float32 step )
+    {
+        using Internal         = ShooterPlayerComponentInternal;
+        WeaponState& weapon    = _arrWeapon[_weaponIndex];
+        const auto   triggered = [&]( const utf8* pName )
+        { return intent.wasTriggered( pawn.findButton( hashed_string( pName ) ) ); };
+
+        if ( triggered( Internal::kCycleZeroButton ) && weapon.cycleZero() )
+            SW_LOG_INFO_ID( "ShooterPlayer.Zeroed", "[Shooter] 영점 %# m", weapon.getZeroDistance() );
+        if ( triggered( Internal::kFlashlightButton ) )
+            _bFlashlight = _bFlashlight == SW_TRUE ? SW_FALSE : SW_TRUE;
+        if ( triggered( Internal::kCycleThrowButton ) )
+            _throwKind = ( _throwKind + 1 ) % kThrowCount;
+        if ( triggered( Internal::kThrowButton ) )
+            throwItem( OrientationUtil::computeLookDirection( intent._controlYaw, intent._controlPitch + Internal::kThrowLift ) );
+        if ( triggered( Internal::kCoverButton ) )
+            toggleCover( gameMode );
+        updateCover( gameMode );
+
+        WeaponHandlingInput input;
+        input._bAim        = _bFlashlight == SW_FALSE && intent.isDown( pawn.findButton( hashed_string( Internal::kAimButton ) ) );
+        input._bHoldBreath = intent.isDown( pawn.findButton( hashed_string( Internal::kHoldBreathButton ) ) );
+        input._bMoving     = intent._move.getLengthSquared() > MathUtil::kLooseEpsilon;
+        _handling.update( GameSeconds{ step }, weapon.getDef(), input );
+    }
+
+    float3 ShooterPlayerComponent::computeAimDirection( float32 yaw, float32 pitch ) const
+    {
+        const WeaponState&  weapon = _arrWeapon[_weaponIndex];
+        const ResolvedShot& shot   = weapon.getShot();
+        const float2        sway   = _handling.computeSway( weapon.getDef() );
+        float32             lift   = 0.0f;
+        const float32       zero   = weapon.getZeroDistance();
+        float3              launch{};
+        // 영점: 그 거리에서 같은 높이에 맞도록 총구를 든다(광선 탄은 떨어지지 않아 올릴 것이 없다)
+        const bool bZeroed = shot._speed > 0.0f && zero > 0.0f &&
+                             Ballistics::computeLaunchDirection( float3{}, float3{ 0.0f, 0.0f, zero }, shot._speed, shot._gravityScale, false, launch );
+        if ( bZeroed )
+            lift = MathUtil::atan2( launch._y, launch._z );
+        return OrientationUtil::computeLookDirection( yaw + sway._x, pitch + sway._y + lift );
+    }
+
+    void ShooterPlayerComponent::toggleCover( const ShooterGameModeComponent& gameMode )
+    {
+        using Internal = ShooterPlayerComponentInternal;
+        if ( _bInCover == SW_TRUE )
+        {
+            _bInCover = SW_FALSE;
+            return;
+        }
+        ShooterBodyMovementComponent* pMovement = findMovement();
+        if ( pMovement == nullptr )
+            return;
+        const float3 feet    = pMovement->getFeetPosition()._value;
+        float32      nearest = MathUtil::kMaxFloat;
+        float3       best{};
+        for ( const ShooterArenaBox& box : gameMode.getBoxes() )
+        {
+            float3 point{};
+            float3 normal{};
+            if ( box.tryFindCoverFace( feet, Internal::kCoverBodyRadius, _coverReach, feet._y + Internal::kCoverMinHeight, point, normal ) == false )
+                continue;
+            const float32 distance = ( point - feet ).getLength();
+            if ( distance < nearest )
+            {
+                nearest = distance;
+                best    = point;
+            }
+        }
+        if ( nearest == MathUtil::kMaxFloat )
+            return;
+        pMovement->teleport( AbsolutePosition{ best } );
+        _bInCover = SW_TRUE;
+    }
+
+    void ShooterPlayerComponent::updateCover( const ShooterGameModeComponent& gameMode )
+    {
+        using Internal = ShooterPlayerComponentInternal;
+        if ( _bInCover == SW_FALSE )
+            return;
+        const float3 feet = getFeetPosition()._value;
+        for ( const ShooterArenaBox& box : gameMode.getBoxes() )
+        {
+            float3 point{};
+            float3 normal{};
+            if ( box.tryFindCoverFace( feet, Internal::kCoverBodyRadius, Internal::kCoverBodyRadius + Internal::kCoverSlack, feet._y + Internal::kCoverMinHeight, point, normal ) )
+                return;
+        }
+        _bInCover = SW_FALSE;
+    }
+
+    void ShooterPlayerComponent::throwItem( const float3& direction )
+    {
+        using Internal                        = ShooterPlayerComponentInternal;
+        const ProjectileCatalog* pProjectiles = game::findSubsystem<const ProjectileCatalog>();
+        const bool               bCannotThrow = _listThrowableID.size() != static_cast<size_t>( kThrowCount ) || _arrThrowCount[_throwKind] <= 0 || pProjectiles == nullptr;
+        if ( bCannotThrow )
+            return;
+        const ProjectileDef* pDef = pProjectiles->find( _listThrowableID[static_cast<size_t>( _throwKind )].key() );
+        if ( pDef == nullptr || pDef->_speed <= 0.0f )
+        {
+            SW_LOG_ERROR_ID( "ShooterPlayer.ThrowableInvalid", "[Shooter] 투척물 %# 번의 탄 정의가 없거나 속도가 0 이다", _throwKind );
+            return;
+        }
+        const ResolvedShot shot       = ResolvedShot::resolve( *pDef, vector<ShotModifierDef>{}, vector<ShotModifierDef>{} );
+        ProjectileState    projectile = ProjectileState::launch( shot, computeAimOrigin(), direction, PhysicsSubsystem::getConfiguredGravityMagnitude() );
+        projectile._payload           = Internal::kThrowPayload + static_cast<uint32>( _throwKind );
+        (void)_bullets.spawn( projectile );
+        --_arrThrowCount[_throwKind];
+    }
+
+    void ShooterPlayerComponent::stepBullets( GameObjectManager& manager, float32 seconds )
+    {
+        using Internal = ShooterPlayerComponentInternal;
+        burnFireZone( manager );
+        ShooterGameModeComponent* pGameMode = findMutableGameMode<ShooterGameModeComponent>( manager );
+        const bool                bIdle     = pGameMode == nullptr || seconds <= 0.0f || _bullets.getProjectiles().empty();
+        if ( bIdle )
+            return;
+        const optional<uint32> mask = Internal::findLayerMask( manager, _hitboxLayer );
+        float3                 wind{};
+        WindSettings           settings;
+        if ( WindComponent::findWind( manager, settings ) )
+            wind = settings.computeVelocity( getEyePosition(), _timeSinceShot ) * _windInfluence;
+        const ShooterShotWorld   world( manager, *pGameMode, mask.value_or( 0u ), getOwnerObjectID(), wind );
+        ShooterNetPawnComponent* pNetPawn   = findNetPawn( manager );
+        const bool               bPredicted = pNetPawn != nullptr && pNetPawn->isClient();
+        GameObject&              owner      = getOwner();
+        for ( float32 left = seconds; left > 0.0f; left -= Internal::kBulletStep )
+        {
+            for ( const ProjectileEvent& event : _bullets.step( MathUtil::min( left, Internal::kBulletStep ), world ) )
+            {
+                const ProjectileState& projectile = event._projectile;
+                if ( projectile._payload >= Internal::kThrowPayload )
+                {
+                    if ( projectile._bAlive == SW_FALSE )
+                        burst( manager, static_cast<int32>( projectile._payload - Internal::kThrowPayload ), projectile._position );
+                    continue;
+                }
+                const bool bNotAHit = event._kind != ProjectileEvent::Kind::Hit || projectile._payload >= static_cast<uint32>( kWeaponCount );
+                if ( bNotAHit )
+                    continue;
+                const ResolvedShot& shot      = _arrWeapon[projectile._payload].getShot();
+                const float3        direction = float3{ projectile._velocity }.normalize();
+                if ( shot._tracerWidth > 0.0f )
+                    _listPendingTracer.push_back( TracerRequest{ shot._tracerColor, projectile._previousPosition, event._hit._position, shot._tracerWidth } );
+                if ( event._hit._kind == ProjectileHitKind::Surface )
+                {
+                    EffectRequest effect;
+                    effect._position = event._hit._position;
+                    effect._color    = shot._tracerColor;
+                    effect._lifetime = _hitEffectLifetime;
+                    _listPendingEffect.push_back( effect );
+                    _soundQueue.queueEvent( _hitCoverSound );
+                    continue;
+                }
+                CharacterRayHit        rayHit;
+                const float3           probe  = event._hit._position - direction * Internal::kProbeBack; // 맞은 면 바로 앞에서 다시 물어 히트 존을 얻는다
+                const bool             bFound = CharacterRayHit::raycast3D( manager, probe, direction, Internal::kProbeLength, mask.value_or( 0u ), getOwnerObjectID(), rayHit ) && rayHit._pObject != nullptr;
+                ShooterEnemyComponent* pEnemy = bFound ? rayHit._pObject->getComponent<ShooterEnemyComponent>() : nullptr;
+                if ( pEnemy == nullptr || bPredicted )
+                    continue;
+                const bool    bAlive = pEnemy->isAlive();
+                const HitInfo hit    = CharacterRayHit::makeHitInfo( rayHit, &owner, direction, shot.computeDamage( projectile._travelled, false ), _shotImpulse );
+                CharacterRayHit::deliverHit( *rayHit.findMutableObject( manager ), hit );
+                if ( bAlive == false )
+                    continue;
+                ++_hitCount;
+                showEnemyHit();
+                raiseMarker( pEnemy->isDead() ? kMarkerKill : ( hit._damageMultiplier > 1.0f ? kMarkerHead : kMarkerHit ) );
+            }
+        }
+        for ( const ProjectileState& projectile : _bullets.getProjectiles() )
+        {
+            if ( projectile._payload >= static_cast<uint32>( kWeaponCount ) )
+                continue;
+            const ResolvedShot& shot = _arrWeapon[projectile._payload].getShot();
+            if ( shot._tracerWidth > 0.0f )
+                _listPendingTracer.push_back( TracerRequest{ shot._tracerColor, projectile._previousPosition, projectile._position, shot._tracerWidth } );
+        }
+    }
+
+    void ShooterPlayerComponent::burst( GameObjectManager& manager, int32 kind, const float3& position )
+    {
+        const ProjectileCatalog* pProjectiles = game::findSubsystem<const ProjectileCatalog>();
+        const bool               bUnknownKind = kind < 0 || kind >= kThrowCount || _listThrowableID.size() != static_cast<size_t>( kThrowCount ) || pProjectiles == nullptr;
+        if ( bUnknownKind )
+            return;
+        const ProjectileDef* pDef = pProjectiles->find( _listThrowableID[static_cast<size_t>( kind )].key() );
+        if ( pDef == nullptr )
+            return;
+        const float32 radius = pDef->_blastRadius;
+        EffectRequest effect;
+        effect._position = position;
+        effect._color    = pDef->_tracerColor;
+        effect._size     = radius;
+        effect._lifetime = _hitEffectLifetime;
+        if ( kind == kThrowSmoke )
+        {
+            // shortcut: 연막은 보이는 구 하나라 적의 시야를 막지 않는다. 시야 차단이 필요해지면 SmokeCloudComponent 프리팹을 세운다.
+            effect._size     = radius * 2.0f;
+            effect._lifetime = _smokeDuration;
+        }
+        else if ( kind == kThrowFire )
+        {
+            _firePosition = position;
+            _fireZone.start( _fireDuration );
+            _fireTick.clear();
+        }
+        else
+        {
+            SmokeHoleSubsystem::addHole( manager, SmokeHole::makeBlast( position, radius ) );
+            const bool bHit = hurtEnemies( manager, position, radius, pDef->_damage );
+            if ( bHit )
+                recordMeleeHit(); // 쏜 발이 아니라 명중률에서 빠지는 몫이다
+            const float32 selfDistance = ( getEyePosition() - position ).getLength();
+            if ( kind == kThrowFrag && selfDistance < radius )
+                takeDamage( pDef->_damage * ShooterPlayerComponentInternal::kBlastFalloff * ( 1.0f - selfDistance / radius ) );
+        }
+        _listPendingEffect.push_back( effect );
+    }
+
+    bool ShooterPlayerComponent::hurtEnemies( GameObjectManager& manager, const float3& center, float32 radius, float32 damage )
+    {
+        ShooterNetPawnComponent*        pNetPawn  = findNetPawn( manager );
+        const ShooterGameModeComponent* pGameMode = findMutableGameMode<ShooterGameModeComponent>( manager );
+        const bool                      bNoRight  = pGameMode == nullptr || radius <= 0.0f || ( pNetPawn != nullptr && pNetPawn->isClient() ); // 클라이언트는 서버가 정한다
+        if ( bNoRight )
+            return false;
+        bool bHit = false;
+        for ( uint32 index = 0; index < pGameMode->getEnemyCount(); ++index )
+        {
+            GameObject*                  pTarget = manager.resolveGameObject( pGameMode->getEnemyObject( index ) );
+            const ShooterEnemyComponent* pEnemy  = pTarget != nullptr ? pTarget->getComponent<ShooterEnemyComponent>() : nullptr;
+            const SceneComponent*        pScene  = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
+            const bool                   bNoBody = pEnemy == nullptr || pScene == nullptr;
+            if ( bNoBody || pEnemy->isAlive() == false )
+                continue;
+            const float3  body     = pScene->getWorldPosition() + float3{ 0.0f, ShooterPlayerComponentInternal::kBodyCenterHeight, 0.0f };
+            const float32 distance = ( body - center ).getLength();
+            if ( distance > radius )
+                continue;
+            HitInfo hit;
+            hit._pInstigator = &getOwner();
+            hit._point       = body;
+            hit._direction   = distance > MathUtil::kEpsilon ? ( body - center ) * ( 1.0f / distance ) : float3{ 0.0f, 1.0f, 0.0f };
+            hit._damage      = damage * ( 1.0f - ShooterPlayerComponentInternal::kBlastFalloff * distance / radius );
+            hit._impulse     = _shotImpulse;
+            CharacterRayHit::deliverHit( *pTarget, hit );
+            bHit = true;
+            if ( pEnemy->isDead() )
+                raiseMarker( kMarkerKill );
+        }
+        return bHit;
+    }
+
+    void ShooterPlayerComponent::burnFireZone( GameObjectManager& manager )
+    {
+        const bool bNotBurning = _fireZone.isActive() == false || _fireTick.isActive();
+        if ( bNotBurning )
+            return;
+        const ProjectileCatalog* pProjectiles = game::findSubsystem<const ProjectileCatalog>();
+        const ProjectileDef*     pDef         = pProjectiles != nullptr && _listThrowableID.size() == static_cast<size_t>( kThrowCount )
+                                                  ? pProjectiles->find( _listThrowableID[static_cast<size_t>( kThrowFire )].key() )
+                                                  : nullptr;
+        if ( pDef == nullptr )
+            return;
+        _fireTick.start( ShooterPlayerComponentInternal::kFireTick );
+        (void)hurtEnemies( manager, _firePosition, pDef->_blastRadius, pDef->_damage );
+        EffectRequest fire;
+        fire._position = _firePosition;
+        fire._color    = pDef->_tracerColor;
+        fire._size     = pDef->_blastRadius;
+        fire._lifetime = ShooterPlayerComponentInternal::kFireTick;
+        _listPendingEffect.push_back( fire );
+    }
+
+    void ShooterPlayerComponent::applyFlashlight()
+    {
+        SpotLightComponent* pLight = getOwner().findComponentByName<SpotLightComponent>( hashed_string( ShooterPlayerComponentInternal::kFlashlightName ) );
+        if ( pLight != nullptr )
+            pLight->setActive( _bFlashlight == SW_TRUE );
     }
 
     void ShooterPlayerComponent::fireWeapon( const ShooterGameModeComponent& gameMode, FirstPersonCameraComponent& camera, const float3& aimDirection, ControlViewTick viewTick, bool bJustPressed )
@@ -661,9 +1157,20 @@ namespace sw
         Ray          aim;
         aim._origin    = computeAimOrigin();
         aim._direction = aimDirection;
-        WeaponShot             shot;
-        const WeaponFireResult result = weapon.pullTrigger( aim, bJustPressed, shot );
-        if ( result == WeaponFireResult::EmptyMagazine )
+        WeaponShot shot;
+        // 블라인드 파이어: 숨은 채 쏘면 총만 상자 위로 올리고 크게 흩어진다(조준하면 몸을 내민다)
+        const WeaponDef& def         = weapon.getDef();
+        const bool       bBlind      = _bInCover == SW_TRUE && _handling.getAimBlend() < ShooterPlayerComponentInternal::kPeekBlend;
+        float32          spreadScale = _handling.getSpreadScale( def );
+        if ( bBlind )
+        {
+            spreadScale *= def._blindSpreadScale;
+            aim._origin._y += computeEyeHeight() * ( 1.0f / ShooterPlayerComponentInternal::kCoverEyeScale - 1.0f ) + ShooterPlayerComponentInternal::kBlindRaise;
+        }
+        const WeaponFireResult result = weapon.pullTrigger( aim, bJustPressed, shot, spreadScale );
+        if ( result == WeaponFireResult::Overheated && bJustPressed )
+            SW_LOG_INFO_ID( "ShooterPlayer.Overheated", "[Shooter] %# 과열 - 식을 때까지 쏘지 못한다", def._name.c_str() );
+        else if ( result == WeaponFireResult::EmptyMagazine )
             SW_LOG_INFO_ID( "ShooterPlayer.EmptyReloadingReserve", "[Shooter] %# empty - reloading (%# in reserve)", weapon.getDef()._name.c_str(), weapon.getReserveAmmo() );
         else if ( result == WeaponFireResult::OutOfAmmo && bJustPressed )
             SW_LOG_INFO_ID( "ShooterPlayer.OutAmmoSwitchWeapons", "[Shooter] %# is out of ammo - switch weapons", weapon.getDef()._name.c_str() );
@@ -685,18 +1192,31 @@ namespace sw
             _listPendingEffect.push_back( flash );
         }
         // 판정은 눈에서 한다. 상자 · 바닥까지는 여기서 재고, 적(물리 히트박스)은 틱이 끝난 뒤 그 거리 안에서 묻는다(resolveShots).
-        const ResolvedShot& loaded = weapon.getShot();
+        const ResolvedShot&                 loaded    = weapon.getShot();
+        const ShooterBodyMovementComponent* pMovement = findMovement();
+        // shortcut: 네트 걸음에서는 날아가는 탄도 광선으로 판정한다(서버가 탄을 들고 복제하지 않는다). 네트 탄도가 필요해지면 `_bullets` 를 복제한다.
+        const bool    bBallistic = loaded._speed > 0.0f && ( pMovement == nullptr || pMovement->isNetDriven() == false );
+        const float32 gravity    = bBallistic ? PhysicsSubsystem::getConfiguredGravityMagnitude() : 0.0f;
         for ( const Ray& ray : shot._listRay )
         {
+            if ( bBallistic )
+            {
+                ProjectileState projectile = ProjectileState::launch( loaded, ray._origin, ray._direction, gravity );
+                projectile._payload        = static_cast<uint32>( _weaponIndex );
+                projectile._pierceLeft     = 0; // shortcut: 날아가는 탄은 꿰뚫지 · 튕기지 않는다. 그런 탄이 필요해지면 `sweep` 이 `hasHit` 을 건너뛰게 한다
+                projectile._bounceLeft     = 0;
+                (void)_bullets.spawn( projectile );
+                continue;
+            }
             PendingShot pending;
             pending._ray           = ray;
             pending._muzzle        = muzzle;
             pending._projectileID  = loaded._id;
             pending._tracerColor   = loaded._tracerColor;
             pending._tracerWidth   = loaded._tracerWidth;
-            pending._coverDistance = traceCover( gameMode, ray, pending._coverNormal );
+            pending._coverDistance = ShooterPlayerComponentInternal::traceSolid( gameMode, ray, loaded._range, pending._coverNormal );
             pending._range         = loaded._range;
-            pending._damage        = loaded._damage;
+            pending._weaponIndex   = _weaponIndex;
             pending._pierceCount   = loaded._pierceCount;
             pending._volley        = _shotCount;
             pending._viewTick      = viewTick;
@@ -704,37 +1224,7 @@ namespace sw
             _listPendingShot.push_back( pending );
         }
         // 반동은 위로 튀고 옆으로 살짝 흔든다.
-        const float32 kick = weapon.getDef()._recoilPitch.radians();
-        camera.addRecoil( kick, kick * 0.25f * ( ( _shotCount % 2u ) == 0u ? 1.0f : -1.0f ) );
-    }
-
-    float32 ShooterPlayerComponent::traceCover( const ShooterGameModeComponent& gameMode, const Ray& ray, float3& outNormal ) const
-    {
-        float32 nearest     = _arrWeapon[_weaponIndex].getShot()._range;
-        Ray     absoluteRay = ray; // 막는 상자 · 바닥은 절대 자리다
-        absoluteRay._origin = gameMode.getOwner().getManager()->getWorldOrigin().toAbsolute( ray._origin );
-        outNormal           = float3{};
-        for ( const ShooterArenaBox& box : gameMode.getBoxes() )
-        {
-            float32 distance = 0.0f;
-            float3  normal{};
-            if ( box.intersectRay( absoluteRay, nearest, distance, normal ) && distance < nearest )
-            {
-                nearest   = distance;
-                outNormal = normal; // 돌린 상자면 돌린 면의 법선이다
-            }
-        }
-        // 바닥
-        if ( ray._direction._y < -MathUtil::kLooseEpsilon )
-        {
-            const float32 floorDistance = -absoluteRay._origin._y / ray._direction._y;
-            if ( floorDistance < nearest )
-            {
-                nearest   = floorDistance;
-                outNormal = float3{ 0.0f, 1.0f, 0.0f };
-            }
-        }
-        return nearest;
+        camera.addRecoil( shot._recoilPitch.radians(), shot._recoilYaw.radians() );
     }
 
     void ShooterPlayerComponent::resolveShots( GameObjectManager& manager )
@@ -801,6 +1291,7 @@ namespace sw
                         break;
                     }
                     const float32 hitDistance = travelled + rayHit._distance;
+                    const float32 damage      = _arrWeapon[shot._weaponIndex].getShot().computeDamage( hitDistance, false );
                     distance                  = hitDistance;
                     bHitBody                  = true;
                     hitNormal                 = rayHit._normal;
@@ -811,7 +1302,7 @@ namespace sw
                     killcamHit._distance = hitDistance;
                     if ( pVictim != nullptr )
                     {
-                        const bool bHitLanded = strikePlayer( *pVictim, shot._damage );
+                        const bool bHitLanded = strikePlayer( *pVictim, damage );
                         bAnyHit               = bAnyHit || bHitLanded;
                         killcamHit._bKilled   = bHitLanded && pVictim->isAlive() == false ? SW_TRUE : SW_FALSE;
                     }
@@ -819,11 +1310,15 @@ namespace sw
                     {
                         // 쓰러진 적(래그돌)도 맞고 밀린다 — 맞음 수 · 맞음 표시는 산 적만 센다.
                         const bool    bAlive = pEnemy->isAlive();
-                        const HitInfo hit    = CharacterRayHit::makeHitInfo( rayHit, &owner, shot._ray._direction, shot._damage, _shotImpulse );
+                        const HitInfo hit    = CharacterRayHit::makeHitInfo( rayHit, &owner, shot._ray._direction, damage, _shotImpulse );
                         CharacterRayHit::deliverHit( *rayHit.findMutableObject( manager ), hit );
                         bAnyHit             = bAnyHit || bAlive;
                         killcamHit._zone    = hit._zone;
                         killcamHit._bKilled = bAlive && pEnemy->isDead() ? SW_TRUE : SW_FALSE;
+                        if ( killcamHit._bKilled == SW_TRUE )
+                            raiseMarker( kMarkerKill );
+                        else if ( bAlive && hit._damageMultiplier > 1.0f )
+                            raiseMarker( kMarkerHead );
                         // 탄의 맞음 동작은 맞은 적의 태그 문맥으로 부른다(상태 이상 · 표시 같은 탄 고유 반응).
                         const GameObject& enemyObject   = pEnemy->getOwner();
                         const bool        bHasHitAction = pProjectile != nullptr && pProjectile->_listHitAction.empty() == false;
@@ -1060,9 +1555,12 @@ namespace sw
         // HUD 는 클라이언트 전용이다 — 창구가 없으면(전용 서버) 값만 들고 보일 곳이 없다. 같은 뷰모델이면 거는 일은 아무것도 하지 않는다.
         if ( IHUDViewModelBinder* pBinder = game::findSubsystem<IHUDViewModelBinder>() )
             (void)pBinder->bindHUDViewModel( owner, pViewModel );
-        const bool bCrosshair = _bFirstPerson == SW_TRUE && _healthMachine.isAlive() && isServerDown() == false;
-        pViewModel->setCrosshairShown( bCrosshair );
-        pViewModel->setHitMarkerShown( bCrosshair && _hitMarkerTimer.isActive() );
+        const bool bAlive  = _bFirstPerson == SW_TRUE && _healthMachine.isAlive() && isServerDown() == false;
+        const bool bMarker = bAlive && _hitMarkerTimer.isActive();
+        pViewModel->setCrosshairShown( bAlive && _bFlashlight == SW_FALSE );
+        pViewModel->setHitMarkerShown( bMarker );
+        pViewModel->setHeadMarkerShown( bMarker && _markerKind == kMarkerHead );
+        pViewModel->setKillMarkerShown( bMarker && _markerKind == kMarkerKill );
         if ( _bServerHealth == SW_TRUE )
             pViewModel->setHealth( _serverHealth, _maxHealth > 0.0f ? _serverHealth / _maxHealth : 0.0f );
         else
@@ -1086,6 +1584,8 @@ namespace sw
             point = point + delta; // 지난 프레임의 칼날은 씬 자리다
         }
         _bodyMuzzle = _bodyMuzzle + delta; // 지난 틱 뒤에 받은 씬 자리 사본이다
+        _bullets.applyWorldOffset( delta );
+        _firePosition = _firePosition + delta;
     }
 
     void ShooterPlayerComponent::restartRound()
@@ -1151,6 +1651,13 @@ namespace sw
         _bRoundJustRestarted = SW_TRUE;
         _bMeleeActive        = SW_FALSE; // 열린 창이 남으면 쓰러진 자리에서 처음 자리까지 칼날이 쓴다(다음 창이 지난 칼날 · 맞힌 목록을 비운다)
         _listPendingSwing.clear();
+        _bullets.clear();
+        _fireZone.clear();
+        _bInCover = SW_FALSE;
+        for ( int32& count : _arrThrowCount )
+        {
+            count = _listThrowableID.empty() ? 0 : _throwsPerKind;
+        }
         ShooterBodyMovementComponent* pMovement = findMovement();
         if ( pMovement != nullptr )
             pMovement->teleport( AbsolutePosition{ _spawnPosition } );
@@ -1190,6 +1697,9 @@ namespace sw
         // 쏜 광선을 적의 히트박스에 묻고 맞음을 보낸다. 적은 움찔하거나 쓰러지고, 디렉터가 다음 틱에 센다. 탄도선 · 탄착 · 소리도 여기서 쌓인다.
         resolveShots( *pManager );
         resolveMelee( *pManager );
+        stepBullets( *pManager, _bulletElapsed.toSecondsFloat32() );
+        _bulletElapsed = Duration{};
+        applyFlashlight();
         ShooterGameModeComponent* pGameMode = findMutableGameMode<ShooterGameModeComponent>( *pManager );
         if ( pGameMode != nullptr )
         {

@@ -10,6 +10,15 @@
 				<_slot _anchorMin="0.5,0.5" _anchorMax="0.5,0.5" _offsetMin="-24,-24" _offsetMax="24,24" />
 				<_brush _color="1,0.35,0.3,1" />
 			</ImageWidget>
+			<!-- 머리 · 처치 표시는 맞음 표시 위에 더 크게 겹친다 -->
+			<ImageWidget _name="HeadMarker" _visibility="{bind:_headMarkerVisibility}" _imagePath="guid:d6d9d61d89b628e65cb1da67c0252987" _imageSize="64,64">
+				<_slot _anchorMin="0.5,0.5" _anchorMax="0.5,0.5" _offsetMin="-32,-32" _offsetMax="32,32" />
+				<_brush _color="1,0.85,0.2,1" />
+			</ImageWidget>
+			<ImageWidget _name="KillMarker" _visibility="{bind:_killMarkerVisibility}" _imagePath="guid:d6d9d61d89b628e65cb1da67c0252987" _imageSize="80,80">
+				<_slot _anchorMin="0.5,0.5" _anchorMax="0.5,0.5" _offsetMin="-40,-40" _offsetMax="40,40" />
+				<_brush _color="1,0.1,0.1,1" />
+			</ImageWidget>
 			<TextWidget _name="Health" _text="{bind:_health}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
 				<_slot _anchorMin="0,1" _anchorMax="0,1" _offsetMin="48,-120" _offsetMax="368,-84" />
 			</TextWidget>

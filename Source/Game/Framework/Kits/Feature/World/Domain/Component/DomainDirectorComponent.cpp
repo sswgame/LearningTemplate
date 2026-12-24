@@ -253,7 +253,7 @@ namespace sw
                 _tree.removeMember( serial, member._object );
                 continue;
             }
-            const float3 outward = ( position - domain._center ).getHorizontal().normalizeOr( float3{ 0.0f, 0.0f, 0.0f } );
+            const float3 outward = ( position - domain._center ).getHorizontal().normalizeOr( float3{ 0.0f, 0.0f, 0.0f }, MathUtil::kLooseEpsilon );
             float3       inside  = domain._center + outward * ( domain._radius * kClampInside );
             inside._y            = position._y;
             moveTo( manager, *pObject, inside );

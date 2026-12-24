@@ -255,9 +255,9 @@ namespace
             *pType->findProperty( "_healthCore" )->getValuePointer<float32>( &reflected )                        = healthCore;
             *pType->findProperty( "_staminaCore" )->getValuePointer<float32>( &reflected )                       = staminaCore;
             *pType->findProperty( "_hoursSinceBrush" )->getValuePointer<float32>( &reflected )                   = hoursSinceBrush;
-            sw::LevelProgress bond;
-            bond.setLevel( _catalog.getBondCurve(), bondLevel );
-            *pType->findProperty( "_bond" )->getValuePointer<sw::LevelProgress>( &reflected ) = bond;
+            sw::BondValue bond;
+            bond._value                                                                      = static_cast<int32>( _catalog.getBondCurve().computeTotalXP( bondLevel ) );
+            *pType->findProperty( "_bond" )->getValuePointer<sw::BondValue>( &reflected )    = bond;
             *pType->findProperty( "_health" )->getValuePointer<sw::RegenGauge>( &reflected )  = WesternHorseTestAccess::getHealth( _horse );
             *pType->findProperty( "_stamina" )->getValuePointer<sw::RegenGauge>( &reflected ) = _horse.getStamina();
             sw::Archive written;
@@ -278,7 +278,7 @@ namespace
             sw::WesternSurvival       reflected                                                    = requireSurvival( _catalog, _items );
             const sw::TypeInfo* const pType                                                        = sw::WesternSurvival::StaticType();
             *pType->findProperty( "_listMark" )->getValuePointer<sw::vector<uint64>>( &reflected ) = listMark;
-            *pType->findProperty( "_arrCore" )->getValuePointer<float32>( &reflected )             = healthCore; // 고정 배열의 첫 칸이 체력 코어다
+            pType->findProperty( "_needs" )->getValuePointer<sw::NeedSet>( &reflected )->_listValue.front()._value = healthCore; // 첫 수치가 체력 코어다
             *pType->findProperty( "_deadEyeLevel" )->getValuePointer<int32>( &reflected )          = deadEyeLevel;
             *pType->findProperty( "_bDeadEyeActive" )->getValuePointer<uint8>( &reflected )        = bDeadEyeActive;
             sw::RegenGauge* const pGauge                                                           = pType->findProperty( "_arrGauge" )->getValuePointer<sw::RegenGauge>( &reflected ); // 고정 배열의 첫 칸
