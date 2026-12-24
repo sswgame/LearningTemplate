@@ -59,5 +59,11 @@
 	<WaitUntil watch="Significance.Tier" target="Villager.pierre" equals="2" timeoutFrames="10"/>
 	<DevCommand line="teleport Farmer 6 0 -1.2"/>
 	<WaitUntil watch="Significance.Tier" target="Villager.pierre" equals="0" timeoutFrames="10"/>
+	<!-- 점수 함수는 농장 키트가 준다: 말을 나누는(일정이 끼어든) 마을 사람은 거리와 무관하게 0 단계 -->
+	<DevCommand line="teleport Farmer 400 0 0"/>
+	<WaitUntil watch="Significance.Tier" target="Villager.pierre" equals="2" timeoutFrames="10"/>
+	<DevCommand line="village.talk pierre"/>
+	<WaitUntil watch="Significance.Tier" target="Villager.pierre" equals="0" timeoutFrames="10"/>
+	<Expect watch="Schedule.Phase" target="pierre" is="Interrupted"/>
 	<Pass/>
 </Scenario>

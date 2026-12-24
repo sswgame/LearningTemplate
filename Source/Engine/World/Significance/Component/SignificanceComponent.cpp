@@ -5,6 +5,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/Tick/TickTurn.h"
 
 namespace sw
 {
@@ -33,38 +34,41 @@ namespace sw
 
     SignificanceComponent::SignificanceComponent( GameObject& owner )
         : Component{ owner }
+        , _bScored{ SW_FALSE }
+        , _bSimplified{ SW_FALSE }
     {
     }
 
-    void SignificanceComponent::setTable( const hashed_string& tag, const SignificanceTable& table )
+    uint32 SignificanceComponent::findFramePeriod( const GameObject& object )
     {
-        _tag   = tag;
-        _table = table;
+        const SignificanceComponent* const pSignificance = object.getComponent<SignificanceComponent>();
+        return pSignificance != nullptr && pSignificance->isActiveSelf() ? pSignificance->getFramePeriod() : 1u;
     }
 
-    uint32 SignificanceComponent::updateDistanceTier( float32 distance )
+    uint32 SignificanceComponent::updateScoreTier( float32 score, const SignificanceTable& table )
     {
-        _distanceTier = _table.classify( distance, _distanceTier );
-        return _distanceTier;
+        const bool bJumped = _bScored == SW_FALSE || MathUtil::abs( score - _lastScore ) > table._hysteresis;
+        _scoreTier         = bJumped ? table.findTier( score ) : table.classify( score, _scoreTier );
+        _lastScore         = score;
+        _bScored           = SW_TRUE;
+        return _scoreTier;
     }
 
-    void SignificanceComponent::advance( uint32 tier, Duration delta )
+    void SignificanceComponent::advance( uint32 tier, uint32 framePeriod, bool bSimplified, Duration delta, uint64 frameIndex )
     {
         _turnDuration = Duration::zero();
         if ( delta <= Duration::zero() )
-            return; // 멈춘 프레임은 차례를 세지 않는다
-        const uint32 period  = tier < _table._listTier.size() ? MathUtil::max( _table._listTier[tier]._framePeriod, 1u ) : 1u;
-        const bool   bRaised = tier < _tier;
-        // 내려간 오브젝트들의 차례를 id 로 흩는다 — 같은 프레임에 내려가도 한 프레임에 몰리지 않는다
-        if ( tier > _tier )
-            _waitFrameCount = static_cast<uint32>( getComponentID() % period );
-        _tier = tier;
+            return; // 멈춘 프레임은 차례가 없다
+        const bool bRaised = tier < _tier;
+        _tier              = tier;
+        _framePeriod       = MathUtil::max( framePeriod, 1u );
+        _bSimplified       = bSimplified ? SW_TRUE : SW_FALSE;
         _waitDuration += delta;
-        ++_waitFrameCount;
-        if ( bRaised == false && _waitFrameCount < period )
+        // 위상은 오브젝트 이름의 해시다 — 같은 프레임에 내려간 것들이 한 프레임에 몰리지 않는다. id 는 할당 순서를 따라 서버 · 클라이언트 · 다시 연 씬마다 다르다
+        const uint32 phase = static_cast<uint32>( getOwner().getName().getHash() % _framePeriod );
+        if ( bRaised == false && TickTurn::isOnFrame( frameIndex, phase, _framePeriod ) == false )
             return;
-        _turnDuration   = _waitDuration;
-        _waitDuration   = Duration::zero();
-        _waitFrameCount = 0;
+        _turnDuration = _waitDuration;
+        _waitDuration = Duration::zero();
     }
 } // namespace sw

@@ -18,6 +18,7 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Rendering/Visual/Component/DirectionalLightComponent.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
@@ -112,6 +113,7 @@ namespace sw
                 const LODViewSet*           _pViews{ nullptr };
                 const AnimationLODSettings* _pSettings{ nullptr };
                 AnimationLODState*          _pState{ nullptr };
+                float3                      _shadowSweep{}; ///< 그림자를 드리우는 방향광이 가는 벡터(길이 = 그림자 거리). 0 이면 그림자를 보지 않는다
 
                 void runRange( uint32 start, uint32 end ) const
                 {
@@ -131,10 +133,21 @@ namespace sw
                         else if ( pClient->findAnimationLODBounds( center, radius ) )
                         {
                             screenSize = _pViews->computeScreenSize( center, radius );
-                            bVisible   = screenSize > 0.0f;
+                            // 화면 밖이어도 그림자가 화면에 드리우면 보이는 것이다 — 아니면 `AlwaysTickPose` 유닛의 그림자가 멈춘 포즈로 남는다.
+                            const bool bCanCastIntoView = screenSize <= 0.0f && pClient->isShadowCaster() && _shadowSweep.getLengthSquared() > 0.0f;
+                            if ( bCanCastIntoView )
+                                screenSize = _pViews->computeShadowScreenSize( center, center + _shadowSweep, radius );
+                            bVisible = screenSize > 0.0f;
                         }
                         AnimationLODState& state = _pState[clientIndex];
                         state                    = AnimationLODState::makeState( *_pSettings, screenSize, bVisible, pClient->findBoneLOD() );
+                        // 중요도 단계(게임 입력으로 정한다)가 더 긴 주기를 고르면 따른다. 건너뛴 프레임은 보간한다. 등급 · 노드 LOD 는 화면 크기의 것 그대로다.
+                        const uint32 significancePeriod = pClient->getSignificanceFramePeriod();
+                        if ( state._bVisible == SW_TRUE && significancePeriod > state._updateRateDivisor )
+                        {
+                            state._updateRateDivisor = significancePeriod;
+                            state._bInterpolate      = SW_TRUE;
+                        }
                         // 메시가 LOD 를 가지면 본 LOD 는 그 메시 단계를 따른다(화면 크기 임계값의 정본이 메시 단계 하나 — 본은 안 보이는 단계에서 먼저 빠지지 않는다).
                         // 단계 n(1 부터)은 마스크 n - 1 이다 — 메시 LOD n 이 단계 n 이다(예전 `min( n, 단계 수 - 1 )` 은 마지막 본 단계에 닿지 못했다).
                         const optional<uint32> meshLODIndex  = pClient->findMeshLODIndex();
@@ -521,6 +534,14 @@ namespace sw
         job._pViews    = &_lodViews;
         job._pSettings = &_lodSettings;
         job._pState    = _listScratchLODState.data();
+        // shortcut: 점광 · 스포트의 그림자는 보지 않는다. 실내 무대에서 화면 밖 그림자가 멈춰 보이면 빛마다 늘인 범위를 더한다.
+        const DirectionalLightComponent* const pSun = DirectionalLightComponent::findShadowCasting( _pManager );
+        if ( pSun != nullptr )
+        {
+            // 그림자가 화면에 닿는 거리는 카메라 그림자 거리(고정 볼륨이면 그 지름)를 넘지 않는다.
+            const float32 reach = pSun->getShadowViewDistance() > 0.0f ? pSun->getShadowViewDistance() : 2.0f * pSun->getShadowExtent();
+            job._shadowSweep    = pSun->getLightDirection() * reach;
+        }
         engine::parallelFor( static_cast<uint32>( clientCount ), ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationSystemInternal::LODEvaluateJob::runRange, &job ) );
         // 예산은 보이는 것만 센다 — 화면 밖은 포즈를 만들지 않거나(0), 판정 캐릭터(`AlwaysTickPoseAndRefreshBones`)라 예산에 밀리면 안 된다. 순번은 클라이언트 순서다.
         _listScratchBudgetItem.clear();

@@ -73,8 +73,6 @@ namespace sw
          */
         static float32 allocateBudget( AnimationBudgetItem* pItem, uint32 itemCount, float32 costPerEvaluationMicroseconds, Duration budget,
                                        uint32 maxUpdateRateDivisor );
-        /** @brief 주기 · 위상으로 이번 프레임에 포즈를 만드는지입니다. 같은 주기의 유닛들이 같은 프레임에 몰리지 않게 위상을 더합니다. */
-        static bool isOnUpdateFrame( uint64 frameIndex, uint32 phase, uint32 divisor ) { return divisor <= 1 || ( ( frameIndex + phase ) % divisor ) == 0; }
         /**
          * @brief 화면 크기와 표로 상태 하나를 만듭니다(가시성 · 주기 단계 · 보간 · 본 LOD · VAT). 예산은 따로입니다.
          * @details 안 보이면 주기는 `_offscreenUpdateRateDivisor`, 등급 · 본 LOD 는 0(가장 가깝다)이다 — 화면 밖에서 본을 갱신하는 판정 캐릭터

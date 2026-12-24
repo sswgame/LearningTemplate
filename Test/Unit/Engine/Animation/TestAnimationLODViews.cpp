@@ -4,6 +4,8 @@
 #include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Rendering/Graphics/View/LODView.h"
+#include "Engine/Rendering/Visual/Component/DirectionalLightComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -21,14 +23,19 @@ namespace
     public:
         AnimationLODState _lastState{};
         uint32            _applyCount{ 0 };
+        float3            _center{};
+        uint32            _significancePeriod{ 1 };
+        bool              _bShadowCaster{ false };
 
         bool findAnimationLODBounds( float3& outCenter, float32& outRadius ) const override
         {
-            outCenter = float3{};
+            outCenter = _center;
             outRadius = 1.0f;
             return true;
         }
-        bool isRendered() const override { return true; }
+        bool   isRendered() const override { return true; }
+        uint32 getSignificanceFramePeriod() const override { return _significancePeriod; }
+        bool   isShadowCaster() const override { return _bShadowCaster; }
         void applyAnimationLOD( const AnimationLODState& state ) override
         {
             _lastState = state;
@@ -62,6 +69,49 @@ SW_TEST_CASE( AnimationLODViewsTest, EmptyViewListKeepsLastGrade )
     animation.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_EQUAL( 1u, client._applyCount ); // 이 프레임은 판정을 내지 않았다
     SW_EXPECT_TRUE( client._lastState._bVisible == SW_TRUE );
+}
+
+/** @brief [AnimationLODViewsTest] 게임이 낮게 본 오브젝트의 갱신 주기는 화면 크기가 큰 유닛에도 걸리고, 건너뛴 프레임은 보간한다 */
+SW_TEST_CASE( AnimationLODViewsTest, SignificancePeriodLowersTheUpdateRate )
+{
+    GameObjectManager   manager;
+    AnimationSubsystem& animation = manager.getSubsystem<AnimationSubsystem>();
+    CountingLODClient   client;
+    client._significancePeriod      = 4;
+    const Subscription registration = animation.registerLODClient( &client );
+
+    animation.setLODViews( vector<LODView>{ test::LODTestView::make() } );
+    animation.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_REQUIRE_EQUAL( 1u, client._applyCount );
+    SW_EXPECT_TRUE( client._lastState._updateRateDivisor >= 4u );
+    SW_EXPECT_TRUE( client._lastState._bInterpolate == SW_TRUE );
+}
+
+/** @brief [AnimationLODViewsTest] 카메라 뒤에 있어도 그림자가 화면에 드리우는 유닛은 보이는 것으로 친다. 그림자를 드리우지 않으면 화면 밖이다 */
+SW_TEST_CASE( AnimationLODViewsTest, ShadowCasterBehindTheCameraStaysVisible )
+{
+    GameObjectManager          manager;
+    DirectionalLightComponent* pSun = manager.createGameObject( hashed_string( "Sun" ) )->addComponent<DirectionalLightComponent>();
+    SW_REQUIRE_TRUE( pSun != nullptr );
+    pSun->setLocalLightDirection( float3{ 0.0f, 0.0f, 1.0f } );
+    pSun->setShadowViewDistance( 100.0f );
+
+    AnimationSubsystem& animation = manager.getSubsystem<AnimationSubsystem>();
+    CountingLODClient   caster;
+    CountingLODClient   other;
+    caster._center                        = float3{ 0.0f, 0.0f, -30.0f };
+    caster._bShadowCaster                 = true;
+    other._center                         = caster._center;
+    const Subscription casterRegistration = animation.registerLODClient( &caster );
+    const Subscription otherRegistration  = animation.registerLODClient( &other );
+
+    animation.setLODViews( vector<LODView>{ test::LODTestView::make() } );
+    animation.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_REQUIRE_EQUAL( 1u, caster._applyCount );
+    SW_REQUIRE_EQUAL( 1u, other._applyCount );
+    SW_EXPECT_TRUE( caster._lastState._bVisible == SW_TRUE );
+    SW_EXPECT_TRUE( caster._lastState._screenSize > 0.0f );
+    SW_EXPECT_TRUE( other._lastState._bVisible == SW_FALSE );
 }
 
 SW_TEST_FILE_END()

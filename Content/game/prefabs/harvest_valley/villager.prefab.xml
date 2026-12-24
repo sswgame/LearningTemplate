@@ -39,15 +39,7 @@
 			<MoveAnimationComponent _localID="16603661262427416962" _componentName="MoveAnimationComponent"
 			                        _bActive="true"
 			                        _speedParameter="Speed" />
-			<SignificanceComponent _localID="8213650917482236101" _componentName="SignificanceComponent" _bActive="true" _tag="villager">
-				<_table _hysteresis="3">
-					<_listTier>
-						<SignificanceTier _maxDistance="40" _framePeriod="1" />
-						<SignificanceTier _maxDistance="80" _framePeriod="4" />
-						<SignificanceTier _framePeriod="15" />
-					</_listTier>
-				</_table>
-			</SignificanceComponent>
+			<SignificanceComponent _localID="8213650917482236101" _componentName="SignificanceComponent" _bActive="true" _tag="villager" />
 			<FarmVillagerComponent _localID="6119389357955789569" _componentName="FarmVillagerComponent"
 			                       _bActive="true"
 			                       _gameMode="0"

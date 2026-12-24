@@ -25,6 +25,8 @@
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/Tick/TickTurn.h"
+#include "Engine/World/Significance/Component/SignificanceComponent.h"
 
 namespace sw
 {
@@ -129,6 +131,16 @@ namespace sw
     bool SkeletalMeshLODClient::isRendered() const
     {
         return _owner.isVisible();
+    }
+
+    uint32 SkeletalMeshLODClient::getSignificanceFramePeriod() const
+    {
+        return SignificanceComponent::findFramePeriod( _owner.getOwner() );
+    }
+
+    bool SkeletalMeshLODClient::isShadowCaster() const
+    {
+        return _owner.getRenderFlags()._bCastShadow;
     }
 
     const SkeletonBoneLOD* SkeletalMeshLODClient::findBoneLOD() const
@@ -947,7 +959,7 @@ namespace sw
         // 주기는 PROPERTY(하한)와 LOD 판정 중 큰 쪽이고, 위상을 더해 같은 주기의 유닛이 한 프레임에 몰리지 않게 한다.
         const uint32 previousDivisor = _effectiveDivisor;
         _effectiveDivisor            = MathUtil::max( _updateRateDivisor, MathUtil::max( _lodState._updateRateDivisor, 1u ) );
-        const bool bOnRate           = AnimationLODState::isOnUpdateFrame( updateFrame, _updatePhase, _effectiveDivisor );
+        const bool bOnRate           = TickTurn::isOnFrame( updateFrame, _updatePhase, _effectiveDivisor );
         const bool bOnScreen         = _bVisibleHint == SW_TRUE || hasBonesWhenNotRendered();
         const bool bPoseDirty        = _bPoseDirty == SW_TRUE;
         // 화면에 다시 들어왔거나 주기가 짧아진(컷 · 빠른 접근) 프레임은 차례를 기다리지 않는다 — 기다리면 옛 포즈로 보이다가 튄다.

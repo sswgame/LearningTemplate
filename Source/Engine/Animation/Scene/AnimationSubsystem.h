@@ -387,6 +387,10 @@ namespace sw
         virtual optional<uint32> findMeshLODIndex() const { return nullopt; }
         /** @brief 본 LOD 마스크 단계 수입니다(손 표 또는 메시 LOD 에서 지은 것 — `SkeletalMeshComponent::findBoneLODMask`). 메시 LOD n 은 마스크 단계 n 을 씁니다(마지막을 넘으면 마지막). */
         virtual uint32 getBoneLODMaskCount() const { return 0; }
+        /** @brief 중요도 단계(`SignificanceComponent`)의 갱신 주기(프레임)입니다. 화면 크기가 고른 주기보다 길면 이 값을 씁니다. */
+        virtual uint32 getSignificanceFramePeriod() const { return 1; }
+        /** @brief 화면 밖에서도 그림자가 화면에 드리워질 수 있는 것(불투명 메시)이면 true 입니다. 그 유닛은 보이는 것으로 칩니다. */
+        virtual bool isShadowCaster() const { return false; }
         /** @brief 이번 프레임의 판정을 받습니다(게임 스레드). */
         virtual void applyAnimationLOD( const AnimationLODState& state ) = 0;
     };
@@ -735,7 +739,7 @@ namespace sw
         const AnimationComponentPartition& getActiveComponents() const { return _componentActive; }
         /** @brief 평가한 프레임 수입니다. */
         uint64 getFrameIndex() const { return _frameIndex; }
-        /** @brief 시간이 흐른 프레임만 센 수입니다 — 갱신 주기(`AnimationLODState::isOnUpdateFrame`)의 기준이다. 일시 정지한 프레임을 세면 로딩 길이에 따라 먼 캐릭터의 갱신 시점이 갈린다. */
+        /** @brief 시간이 흐른 프레임만 센 수입니다 — 갱신 주기(`TickTurn::isOnFrame`)의 기준이다. 일시 정지한 프레임을 세면 로딩 길이에 따라 먼 캐릭터의 갱신 시점이 갈린다. */
         uint64 getUpdateFrame() const { return _updateFrame; }
         /** @brief 갱신 주기의 위상을 등록한 순서로 하나 냅니다 — 같은 주기의 유닛이 프레임마다 고르게 나뉘고, 같은 씬이면 늘 같은 값이다(핸들 번호는 앞서 돈 씬에 달렸다). */
         uint32 takeUpdatePhase() { return _nextUpdatePhase++; }

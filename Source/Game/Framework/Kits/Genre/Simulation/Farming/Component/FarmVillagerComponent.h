@@ -17,8 +17,6 @@
 
 namespace sw
 {
-    class GameObjectManager;
-
     class GameObjectHandle;
 
     /**
@@ -41,12 +39,10 @@ namespace sw
 
         void onTick( TickContext& context ) override;
 
+        /** @brief 따라가는 일정 NPC 번호입니다. */
+        int32 getNPCIndex() const { return _npcIndex; }
         /** @brief 따라갈 디렉터와 마을 사람 번호를 정합니다(디렉터가 스폰한 뒤 부른다). */
         void assignVillager( GameObjectHandle gameMode, int32 npcIndex );
-
-    private:
-        /** @brief 중요도가 간이 단계를 오가면 디렉터의 일정 계산 곱기를 맞춥니다(틱 뒤). */
-        void applyScheduleLOD( GameObjectManager& manager );
 
     private:
         PROPERTY( Category = "Villager", DisplayName = "NPC Index", Tooltip = "Index of the schedule NPC this body follows" )
@@ -62,7 +58,5 @@ namespace sw
         vector<float3> _listNeighbor; ///< 이번 틱 떨어질 이웃(다른 마을 사람의 일정상 위치)
         PROPERTY( Transient )
         uint8 _bPlaced : 1; ///< 몸을 한 번이라도 일정상 위치에 놓았다
-        PROPERTY( Transient )
-        uint8 _bSimplified : 1; ///< 일정 계산을 간이 단계로 두었다
     };
 } // namespace sw

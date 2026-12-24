@@ -20,23 +20,14 @@ namespace sw
         , _listGoal{ float3{} }
         , _listNeighbor{}
         , _bPlaced{ SW_FALSE }
-        , _bSimplified{ SW_FALSE }
     {
     }
 
     void FarmVillagerComponent::assignVillager( GameObjectHandle gameMode, int32 npcIndex )
     {
         linkGameMode( gameMode );
-        _npcIndex    = npcIndex;
-        _bPlaced     = false;
-        _bSimplified = false; // 디렉터는 새로 낸 마을 사람의 일정을 고운 단계로 둔다
-    }
-
-    void FarmVillagerComponent::applyScheduleLOD( GameObjectManager& manager )
-    {
-        auto* const pGameMode = findMutableGameMode<FarmVillageGameModeComponent>( manager );
-        if ( pGameMode != nullptr )
-            pGameMode->setVillagerSimplified( _npcIndex, _bSimplified == SW_TRUE );
+        _npcIndex = npcIndex;
+        _bPlaced  = false;
     }
 
     void FarmVillagerComponent::onTick( TickContext& context )
@@ -47,15 +38,8 @@ namespace sw
             return;
         float32                            deltaSeconds  = context.getDeltaTime().count();
         const SignificanceComponent* const pSignificance = getOwner().getComponent<SignificanceComponent>();
-        if ( pSignificance != nullptr )
+        if ( pSignificance != nullptr && pSignificance->isActiveSelf() )
         {
-            const bool bSimplified = pSignificance->isSimplified();
-            if ( bSimplified != ( _bSimplified == SW_TRUE ) )
-            {
-                _bSimplified = bSimplified;
-                context.deferPostTickOnComponent( *this, []( FarmVillagerComponent& self, GameObjectManager& manager )
-                { self.applyScheduleLOD( manager ); } );
-            }
             deltaSeconds = pSignificance->getTurnDuration().toSecondsFloat32();
             if ( _bPlaced && deltaSeconds <= 0.0f )
                 return; // 차례가 아니다 — 건너뛴 시간은 다음 차례에 모아 받는다

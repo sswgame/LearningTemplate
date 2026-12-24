@@ -68,6 +68,22 @@ namespace sw
             return true;
         }
 
+        /**
+         * @brief 구를 @p start 에서 @p end 까지 쓸고 간 캡슐이 절두체와 겹치면 true 입니다(그림자를 드리우는 물체처럼 늘인 범위).
+         * @details 한 평면의 바깥에 양 끝이 모두 있어야 바깥입니다. `overlapsBox` 와 같이 보수적입니다.
+         */
+        bool overlapsSweptSphere( const float3& start, const float3& end, float32 radius ) const noexcept
+        {
+            for ( const float4& plane : _arrPlane )
+            {
+                const float32 startDistance = plane._x * start._x + plane._y * start._y + plane._z * start._z + plane._w;
+                const float32 endDistance   = plane._x * end._x + plane._y * end._y + plane._z * end._z + plane._w;
+                if ( startDistance < -radius && endDistance < -radius )
+                    return false;
+            }
+            return true;
+        }
+
     private:
         /** @brief 평면 하나를 정규화합니다. 법선 길이가 0 이면(퇴화한 행렬) 평면 전체를 0 으로 두어, 그 평면은 아무것도 거르지 않습니다. */
         static float4 makePlane( float32 x, float32 y, float32 z, float32 w ) noexcept
