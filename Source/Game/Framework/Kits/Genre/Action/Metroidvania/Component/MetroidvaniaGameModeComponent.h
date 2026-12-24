@@ -38,6 +38,7 @@
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
+#include "Game/Framework/Runtime/Character/Combat/HitStopClock.h"
 #include "Game/Framework/Runtime/Character/Movement/PlatformerMotor2D.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
@@ -422,7 +423,7 @@ namespace sw
         PROPERTY( RuntimeState )
         Countdown _respawnDelay{};
         PROPERTY( RuntimeState )
-        Countdown _hitstop{}; ///< 남아 있는 동안 걸음을 건너뛴다(누름은 멈춤이 끝난 걸음이 쓴다)
+        HitStopClock _hitStop{}; ///< 남아 있는 동안 걸음을 건너뛴다(누름은 멈춤이 끝난 걸음이 쓴다)
         PROPERTY( RuntimeState )
         int32 _parryCount{ 0 };
         PROPERTY( RuntimeState )

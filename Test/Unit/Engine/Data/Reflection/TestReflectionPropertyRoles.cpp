@@ -173,7 +173,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, AssignmentClearsEveryDerivedCache )
     copy.rebuildDerivedCaches();
     copy.computeDerivedFlags( sw::engine::getSubsystem<sw::TypeRegistry>().makeResolver() );
     SW_EXPECT_TRUE( sw::TypeInfoTestAccess::isLookupCacheBuilt( copy ) );
-    SW_EXPECT_EQUAL( pType->getPropertiesWithBase().size(), copy.getPropertiesWithBase().size() );
+    SW_EXPECT_EQUAL( pType->getProperties().size(), copy.getProperties().size() );
     SW_EXPECT_EQUAL( pType->hasSaveGameProperty(), copy.hasSaveGameProperty() );
 }
 
@@ -247,7 +247,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, InterpBlendsNumbersVectorsAndRotations
     SW_EXPECT_FALSE( sw::PropertyRoleUtil::applyInterpolated( *pName, sw::MutableObjectAddress{ &textSubject }, sw::ValueAddress{ &textFrom }, sw::ValueAddress{ &textTo }, 0.5f ) );
 
     size_t interpCount = 0;
-    for ( const sw::PropertyInfo& prop : pType->getPropertiesWithBase() )
+    for ( const sw::PropertyInfo& prop : pType->getProperties() )
     {
         if ( prop._metadata->hasFlag( sw::PropertyMetadataFlag::kInterp ) )
             ++interpCount;
@@ -422,7 +422,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, HandReadPropertiesAreNeverSerialized )
     const sw::SerializeContext saveContext = makeSaveContext();
     uint32                     handReadCount{ 0 };
     uint32                     plainCount{ 0 };
-    for ( const sw::PropertyInfo& prop : pOwner->getPropertiesWithBase() )
+    for ( const sw::PropertyInfo& prop : pOwner->getProperties() )
     {
         const bool bHandRead = prop._metadata->hasFlag( sw::PropertyMetadataFlag::kHandRead );
         SW_EXPECT_EQUAL( bHandRead == false, sw::PropertySerializer::shouldSerializeProperty( *pOwner, prop, saveContext ) );

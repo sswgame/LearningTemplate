@@ -68,7 +68,7 @@ namespace sw
         /** @brief 칸 하나를 받지 못했다고 표시합니다(엄격 읽기의 모르는 키). */
         void markFieldError() { _bFieldError = SW_TRUE; }
 
-        /** @brief 타입의 칸 목록(`getPropertiesWithBase`)에서 @p propIndex 번째 칸을 읽었다고 적습니다. */
+        /** @brief 타입의 칸 목록(`getProperties`)에서 @p propIndex 번째 칸을 읽었다고 적습니다. */
         void markMatched( size_t propIndex );
         /** @brief 읽지 않은 칸을 선언된 기본값으로 채웁니다. 이 목적이 다루지 않는 칸(Transient, 저작의 RuntimeState, 옵트인 세이브의 나머지)은 지금 값 그대로다. */
         void applyDefaultsToUnmatched() const;

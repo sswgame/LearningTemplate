@@ -225,7 +225,7 @@ namespace sw
         static const FunctionInfo* findFunction( const TypeInfo& type, string_view functionName )
         {
             const hashed_string name = hashed_string::findInterned( functionName );
-            return name.empty() ? nullptr : type.findMethodInHierarchy( name );
+            return name.empty() ? nullptr : type.findMethod( name );
         }
 
         /** @brief @p function 의 검증 짝(`validate<이름>`)을 @p type 의 계층에서 찾습니다. 없으면 nullptr 입니다. */

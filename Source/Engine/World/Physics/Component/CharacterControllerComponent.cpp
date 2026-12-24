@@ -383,6 +383,15 @@ namespace sw
         const bool       bNoCharacter = pScene == nullptr || _character.isValid() == false;
         if ( bNoCharacter || _bManualSimulation == SW_TRUE )
             return;
+        // 씬의 고정 스텝을 나눠 쓰므로 오브젝트 배속은 이 캐릭터의 적분 시간에 곱하고 큐에 넣는 속도에 곱한다. 멈춘 시계(0)는 스텝을 돌지 않고, 입력 칸은
+        // 남아 다시 흐를 때 쓴다.
+        const float32 timeScale = getOwner().computeTimeScale();
+        if ( timeScale <= 0.0f )
+        {
+            _previousPosition  = _state._position;
+            _queuedStepSeconds = 0.0f;
+            return;
+        }
         // 입력 칸에서 꺼낸다(잠금 안에서는 복사 · 비우기만). 루트 모션 · 면 속도 · 이동 계수는 프레임의 첫 스텝에만 꺼낸다.
         CharacterCommand3D command{};
         _commandSlot.edit( [&command, stepIndex]( CharacterCommand3D& pending )
@@ -405,13 +414,14 @@ namespace sw
         if ( stepIndex == 0 )
         {
             const float32 frameSeconds = fixedDeltaTime * static_cast<float32>( stepCount > 0 ? stepCount : 1 );
-            _frameRootMotionVelocity   = command._pendingRootMotion * ( 1.0f / frameSeconds );
-            _frameSurfaceVelocity      = command._pendingSurfaceVelocity;
-            _frameMoveScale            = command._pendingMoveScale;
+            // 루트 모션은 애니메이션이 이미 오브젝트 시간으로 낸 거리다 — 아래에서 속도에 배속을 곱하므로 여기서 나눠 둔다.
+            _frameRootMotionVelocity = command._pendingRootMotion * ( 1.0f / ( frameSeconds * timeScale ) );
+            _frameSurfaceVelocity    = command._pendingSurfaceVelocity;
+            _frameMoveScale          = command._pendingMoveScale;
             _reportedMoveScale.store( _frameMoveScale, std::memory_order_relaxed );
         }
         _previousPosition   = _state._position;
-        _queuedStepVelocity = beginStep( command, _frameMoveScale, pScene->getGravity()._y, fixedDeltaTime );
+        _queuedStepVelocity = beginStep( command, _frameMoveScale, pScene->getGravity()._y, fixedDeltaTime * timeScale ) * timeScale;
         _queuedStepSeconds  = fixedDeltaTime;
         // 옮기기는 씬이 모든 캐릭터를 모아 한 번에 한다(이 스텝의 모든 `onPrePhysicsStep` 뒤, 월드 스텝 앞) — 결과는 `onPostPhysicsStep` 이 잇는다.
         physics.queueCharacterMove( _character, _queuedStepVelocity );

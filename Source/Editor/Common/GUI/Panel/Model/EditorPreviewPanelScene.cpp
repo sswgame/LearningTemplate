@@ -23,6 +23,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/ScenePlaySnapshot.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
@@ -263,11 +264,9 @@ namespace sw::editor
         const float32 wanted = _bPreviewPaused && bStep == false ? EditorPreviewPanelInternal::kPausedTimeScale : speed;
         if ( bStep )
             --_stepFramesLeft;
-        if ( pPolicy->_timeScale == wanted )
-            return;
-        ScenePreviewPolicy policy = *pPolicy;
-        policy._timeScale         = wanted;
-        (void)pSceneManager->setPreviewPolicy( pScene, policy ); // 이 창이 만든 미리보기 씬이라 늘 성공한다
+        GameObjectManager* pObjects = Scene::findObjectManager( pScene );
+        if ( pObjects != nullptr && pObjects->getTimeClocks().setScale( SceneTimeClocks::kWorldClock, wanted ) == false )
+            SW_LOG_ERROR_ID( "EditorPreviewPanel.TimeScaleRefused", "미리보기 씬이 시간 배율 %# 을 거절했다", wanted );
     }
 
     bool EditorPreviewPanel::tryGetDocumentIsWatchAsset( float64& outValue ) const

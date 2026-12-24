@@ -33,7 +33,7 @@ namespace
             {
                 if ( prop._name == name )
                     pFound = &prop;
-            }, true );
+            } );
             return pFound;
         }
     };

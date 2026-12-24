@@ -275,7 +275,7 @@ namespace sw
                     const SurfaceReactionDef& step = pManager->getSubsystem<SurfaceFootprintSubsystem>().addFootstep( sample, *pTable, OrientationUtil::computeYawFromWorld( root ), context._owner.getObjectID() );
                     // 튀는 효과는 이 층(표면과 VFX 를 함께 본다)이 튼다 — 표면 층은 VFX 를 include 하지 않는다. 효과마다 동시에 트는 수는 표의 데이터다.
                     if ( step._effect.isSet() )
-                        (void)pManager->getSubsystem<VFXEffectPoolSubsystem>().play( hashed_string( step._effect.get() ), sample._point, pTable->_stepEffectPoolSize );
+                        (void)pManager->getSubsystem<VFXEffectPoolSubsystem>().play( hashed_string( step._effect.get() ), sample._point, pTable->_stepEffectPoolSize, context._owner.getTimeClock() );
                     record( context, sample._pKind->_name, sample._point, sample._objectID, AnimationNotifyPhase::Instant );
                 }
 

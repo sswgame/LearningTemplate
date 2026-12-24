@@ -16,6 +16,7 @@
 #include "Engine/World/Object/GameObject/ObjectIDAllocatorSubsystem.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectValidation.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Object/GameObject/Tick/StructuralChangeBuffer.h"
 #include "Engine/World/Object/GameObject/Tick/TickRegistry.h"
 
@@ -77,7 +78,7 @@ namespace sw
     static_assert( sizeof( GameObject ) <=
                        ( sizeof( uint64 ) + sizeof( hashed_string ) + sizeof( GameObjectManager* ) + sizeof( atomic<bool> ) * 4 + sizeof( uint32 ) +
                          sizeof( small_vector<Component*, 4> ) + sizeof( atomic<Component*> ) + sizeof( unique_ptr<GameObjectEvents> ) + sizeof( TickItemList ) +
-                         sizeof( uint32 ) * TickRegistry::kGroupCount + sizeof( uint32 ) + sizeof( atomic<uint8> ) + sizeof( bool ) + sizeof( uint32 ) + sizeof( bool ) + sizeof( uint16 ) + alignof( GameObject ) - 1 ) /
+                         sizeof( uint32 ) * TickRegistry::kGroupCount + sizeof( uint32 ) + sizeof( atomic<uint8> ) + sizeof( bool ) + sizeof( uint32 ) + sizeof( bool ) + sizeof( uint16 ) * 2 + alignof( GameObject ) - 1 ) /
                            alignof( GameObject ) * alignof( GameObject ),
                    "GameObject has padding between fields (or a field was added without adding its size here)" );
 
@@ -105,6 +106,7 @@ namespace sw
         , _bTransient{ SW_FALSE }
         , _bAlwaysLoaded{ SW_FALSE }
         , _handleGeneration{ 0 }
+        , _timeClock{ SceneTimeClocks::kInheritClock }
     {
     }
 
@@ -359,6 +361,24 @@ namespace sw
         if ( pParentComp == nullptr )
             return nullptr;
         return &pParentComp->getOwner();
+    }
+
+    uint16 GameObject::getTimeClock() const
+    {
+        for ( const GameObject* pObject = this; pObject != nullptr; pObject = pObject->getParent() )
+        {
+            if ( pObject->_timeClock != SceneTimeClocks::kInheritClock )
+                return pObject->_timeClock;
+        }
+        return SceneTimeClocks::kDefaultGroupClock;
+    }
+
+    float32 GameObject::computeTimeScale() const
+    {
+        if ( _pOwnerManager == nullptr )
+            return 1.0f;
+        const SceneTimeClocks& clocks = static_cast<const GameObjectManager*>( _pOwnerManager )->getTimeClocks();
+        return clocks.getRelativeScale( getTimeClock() );
     }
 
     void GameObject::refreshActiveInHierarchy()

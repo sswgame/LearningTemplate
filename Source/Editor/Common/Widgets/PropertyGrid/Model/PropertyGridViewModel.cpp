@@ -303,7 +303,7 @@ namespace sw::editor
                     SceneTarget target;
                     if ( resolveSceneTarget( scope, objectID, componentID, target ) == false )
                         return;
-                    const EventInfo* pEvent = target._pType->findEventInHierarchy( eventName );
+                    const EventInfo* pEvent = target._pType->findEvent( eventName );
                     if ( pEvent != nullptr )
                         (void)ReflectionInvoke::broadcastEvent( *pEvent, target._pInstance, {} );
                 } ) );
@@ -815,7 +815,7 @@ namespace sw::editor
                                 PropertyRowChild::Field, bDisabled || editState == PropertyEditState::Disabled, nullptr );
                 outState._listRow[childRowID]._parentRowID = rowID;
                 _listBinding[childRowID]._parentRowID      = rowID;
-            }, true ); // 구조체의 기반 필드도 그린다(컴포넌트와 같은 규칙)
+            } ); // 구조체의 기반 필드도 그린다(컴포넌트와 같은 규칙)
             return;
         }
 

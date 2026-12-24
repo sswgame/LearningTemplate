@@ -66,7 +66,7 @@ namespace sw
     bool XMLFields::isFieldName( const TypeInfo& typeInfo, const utf8* pName )
     {
         const string_view name{ pName != nullptr ? pName : "" };
-        return ContainerUtil::containsIf( typeInfo.getPropertiesWithBase(), [name]( const PropertyInfo& prop )
+        return ContainerUtil::containsIf( typeInfo.getProperties(), [name]( const PropertyInfo& prop )
         { return hashed_string::matchesWrittenName( name, getAttributeName( prop ) ); } );
     }
 
@@ -86,7 +86,7 @@ namespace sw
 
     string XMLFields::getFieldAttributeName( const void* pInstance, const TypeInfo& typeInfo, const void* pField )
     {
-        for ( const PropertyInfo& prop : typeInfo.getPropertiesWithBase() )
+        for ( const PropertyInfo& prop : typeInfo.getProperties() )
         {
             if ( prop.getRawPointer( pInstance ) == pField )
                 return XMLFields::getAttributeName( prop );
@@ -119,7 +119,7 @@ namespace sw
             element.appendFormat( " id=\"%#\"", pID );
         const utf8* const       pElement         = element.c_str();
         const SerializeContext& serializeContext = SerializeContext::getDefault( SerializePurpose::Authoring );
-        const PropertyListView  listProperty     = typeInfo.getPropertiesWithBase();
+        const PropertyListView  listProperty     = typeInfo.getProperties();
         bool                    bOk              = true;
         // 칸마다의 속성 이름은 한 번만 만든다 — 속성마다 칸 수만큼 글을 새로 만들지 않는다.
         vector<string> listAttributeName;
@@ -258,7 +258,7 @@ namespace sw
     void XMLFields::writeProperties( const XMLNode& node, const void* pInstance, const void* pDefaults, const TypeInfo& typeInfo )
     {
         const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
-        for ( const PropertyInfo& prop : typeInfo.getPropertiesWithBase() )
+        for ( const PropertyInfo& prop : typeInfo.getProperties() )
         {
             // optional 칸은 원소 하나를 속성으로 쓰고, 비었으면 쓰지 않는다(읽기는 없는 속성을 빈 값으로 둔다).
             const bool bOptional = PropertySerializer::findOptional( prop ) != nullptr;

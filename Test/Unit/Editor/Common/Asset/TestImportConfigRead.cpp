@@ -51,7 +51,7 @@ namespace
     template <size_t kRowCount>
     sw::string findUnlistedDigestField( const sw::TypeInfo& type, const DigestFieldRow ( &arrRow )[kRowCount] )
     {
-        const sw::PropertyListView listProperty = type.getPropertiesWithBase();
+        const sw::PropertyListView listProperty = type.getProperties();
         for ( size_t index = 0; index < listProperty.size(); ++index )
         {
             const sw::string_view name    = listProperty[index]._name.view();

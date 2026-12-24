@@ -17,6 +17,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/EvolutionDef.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -97,28 +98,6 @@ namespace sw
 
 namespace sw
 {
-    /**
-     * @brief 진화 분기 하나입니다. 적힌 조건이 모두 맞아야 합니다.
-     * @details 아이템 조건이 있으면 그 아이템을 쓸 때만 보고, 없으면 레벨업할 때만 본다(돌 진화, 레벨 진화, 친밀도 진화).
-     */
-    REFLECT()
-    struct MonsterEvolutionDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Name = "to", Required )
-        hashed_string _targetID{};
-        PROPERTY( Name = "item" )
-        CatalogKey<ItemDef> _itemID{}; ///< 비어 있지 않으면 그 아이템을 썼을 때
-        PROPERTY( Min = 0 )
-        int32 _level{ 0 }; ///< 0이면 레벨 조건이 없다
-        PROPERTY( Min = 0 )
-        int32 _friendship{ 0 }; ///< 0이면 친밀도 조건이 없다
-    };
-} // namespace sw
-
-namespace sw
-{
     /** @brief 종 하나입니다. */
     REFLECT()
     struct SW_KIT_API MonsterSpeciesDef
@@ -130,9 +109,9 @@ namespace sw
         PROPERTY( Required )
         string _name{};
         PROPERTY( Name = "types" )
-        vector<hashed_string>       _listType{};  ///< 1~2개
-        vector<MonsterLearnEntry>   _listLearn{}; ///< 레벨 오름차순
-        vector<MonsterEvolutionDef> _listEvolution{};
+        vector<hashed_string>     _listType{};  ///< 1~2개
+        vector<MonsterLearnEntry> _listLearn{}; ///< 레벨 오름차순
+        vector<EvolutionDef>      _listEvolution{};
         // 능력치 여섯 칸은 `hp,atk,…` 순서 글이라 카탈로그가 손으로 읽는다.
         PROPERTY( HandRead, Name = "stats" )
         int32 _arrBaseStat[kMonsterStatCount]{ 50, 50, 50, 50, 50, 50 };

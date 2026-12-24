@@ -560,8 +560,8 @@ SW_TEST_CASE( RemoteCallTest, FunctionTableIsBuiltOncePerTypeGeneration )
     const uint32                            functionID = hashed_string::computeHash( "attackTarget" );
     const RemoteCallTargets::RemoteFunction attack     = targets.findFunctionByID( type, functionID );
     SW_REQUIRE_NOT_NULL( attack._pFunction );
-    SW_EXPECT_EQUAL( attack._pFunction, type.findMethodInHierarchy( hashed_string( "attackTarget" ) ) );
-    SW_EXPECT_EQUAL( attack._pValidator, type.findMethodInHierarchy( hashed_string( "validateAttackTarget" ) ) );
+    SW_EXPECT_EQUAL( attack._pFunction, type.findMethod( hashed_string( "attackTarget" ) ) );
+    SW_EXPECT_EQUAL( attack._pValidator, type.findMethod( hashed_string( "validateAttackTarget" ) ) );
     SW_EXPECT_TRUE( targets.findFunctionByID( type, hashed_string::computeHash( "noSuchRemoteFunction" ) )._pFunction == nullptr );
 
     // 같은 세대면 지은 색인을 그대로 쓰고(비운 칸이 다시 차지 않는다), 세대가 다르면 다시 짓는다.

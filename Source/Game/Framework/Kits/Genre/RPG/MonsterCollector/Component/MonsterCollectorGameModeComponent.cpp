@@ -19,7 +19,7 @@ namespace sw
     {
         struct MonsterCollectorGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "MCGM", 1 };
+            static constexpr FormatDesc kStateFormat{ "MCGM", 2 };
         };
     } // namespace
 
@@ -79,6 +79,14 @@ namespace sw
             SW_LOG_ERROR_ID( "MonsterCollector.TrainerSpeciesUnknown", "Monster collector game mode: trainer species '%#' is not in the catalog - the outing does not open", foe.c_str() );
             return false;
         }
+        const bool bNoTrade      = _tradeWant.empty() && _tradeGive.empty();
+        const bool bTradeSpecies = _pCatalog->findSpecies( _tradeWant.key() ) != nullptr && _pCatalog->findSpecies( _tradeGive.key() ) != nullptr;
+        if ( bNoTrade == false && bTradeSpecies == false )
+        {
+            SW_LOG_ERROR_ID( "MonsterCollector.TradeSpeciesUnknown", "Monster collector game mode: trade '%#' for '%#' needs two species of the catalog - the outing does not open", _tradeWant.c_str(),
+                             _tradeGive.c_str() );
+            return false;
+        }
         optional<MonsterStorage> storage = makeStorage();
         if ( storage.has_value() == false )
             return false;
@@ -90,6 +98,7 @@ namespace sw
         _remainingBallCount  = _ballCount;
         _remainingStoneCount = _stoneCount;
         _trainerWinCount     = 0;
+        _tradeCount          = 0;
         _pendingMove         = hashed_string{};
         return true;
     }
@@ -240,15 +249,47 @@ namespace sw
         if ( bInExplore == false || _remainingStoneCount <= 0 )
             return false;
         MonsterInstance&    lead     = requireRun()._storage.getParty().front(); // 열린 판의 파티는 비지 않는다
-        const hashed_string targetID = MonsterInstance::findEvolution( *_pCatalog, lead, _stoneItem.key() );
+        const hashed_string targetID = MonsterInstance::findEvolution( *_pCatalog, lead, makeEvolutionContext( _stoneItem.key() ) );
         if ( targetID.empty() || MonsterInstance::evolve( *_pCatalog, lead, targetID ) == false )
         {
             SW_LOG_INFO_ID( "MonsterCollector.StoneRefused", "[MonsterCollector] the stone '%#' does nothing to '%#'", _stoneItem.c_str(), lead._speciesID.c_str() );
             return false;
         }
         --_remainingStoneCount;
+        requireRun()._storage.markCaught( targetID );
         getSoundQueue().queueEvent( _evolvedSound );
         SW_LOG_INFO_ID( "MonsterCollector.StoneEvolved", "[MonsterCollector] the lead evolved into '%#' with the stone '%#' (%# stones left)", targetID.c_str(), _stoneItem.c_str(), _remainingStoneCount );
+        return true;
+    }
+
+    bool MonsterCollectorGameModeComponent::isTradeReady() const
+    {
+        const bool bCanTrade = isMatchInProgress() && _phase == MonsterCollectorPhase::Explore && _tradeGive.empty() == false && _tradeCount == 0 && isNear( _tradePosition );
+        return bCanTrade && getStorage().getParty().front()._speciesID == _tradeWant.key();
+    }
+
+    bool MonsterCollectorGameModeComponent::submitTrade()
+    {
+        if ( isTradeReady() == false )
+            return false;
+        MonsterStorage&  storage = requireRun()._storage;
+        MonsterInstance& lead    = storage.getParty().front(); // 열린 판의 파티는 비지 않는다
+        lead                     = MonsterInstance::createMonster( *_pCatalog, _tradeGive.key(), lead._level, _random );
+        storage.markCaught( lead._speciesID );
+        _pendingMove = hashed_string{}; // 기다리던 개체가 파티를 떠났다
+        ++_tradeCount;
+        SW_LOG_INFO_ID( "MonsterCollector.Traded", "[MonsterCollector] traded '%#' for '%#'", _tradeWant.c_str(), _tradeGive.c_str() );
+
+        // 교환으로 받은 개체만 교환 진화 조건을 본다.
+        EvolutionContext context     = makeEvolutionContext( hashed_string{} );
+        context._bTrade              = true;
+        const hashed_string targetID = MonsterInstance::findEvolution( *_pCatalog, lead, context );
+        if ( targetID.empty() == false && MonsterInstance::evolve( *_pCatalog, lead, targetID ) )
+        {
+            storage.markCaught( targetID );
+            getSoundQueue().queueEvent( _evolvedSound );
+            SW_LOG_INFO_ID( "MonsterCollector.TradeEvolved", "[MonsterCollector] the traded monster evolved into '%#'", targetID.c_str() );
+        }
         return true;
     }
 
@@ -301,6 +342,10 @@ namespace sw
         MonsterCollectorRun& run = requireRun();
         run._battle              = MonsterBattle{ *_pCatalog, *_pChart, DeterministicRandom32::deriveSeed( _seed, static_cast<uint32>( _battleCount ) ) };
         run._battle.start( run._storage.getParty(), listFoe, bWild );
+        for ( const MonsterInstance& foe : listFoe )
+        {
+            run._storage.markSeen( foe._speciesID );
+        }
         _phase = MonsterCollectorPhase::Battle;
         getSoundQueue().queueEvent( _encounterSound );
     }
@@ -404,13 +449,23 @@ namespace sw
             finishGame( MatchResult::Win );
     }
 
+    EvolutionContext MonsterCollectorGameModeComponent::makeEvolutionContext( const hashed_string& itemID ) const
+    {
+        EvolutionContext context{};
+        context._itemID    = itemID;
+        context._timeOfDay = _timeOfDay;
+        context._place     = _area;
+        return context;
+    }
+
     void MonsterCollectorGameModeComponent::evolveParty()
     {
         for ( MonsterInstance& monster : requireRun()._storage.getParty() )
         {
-            const hashed_string targetID = MonsterInstance::findEvolution( *_pCatalog, monster, hashed_string{} );
+            const hashed_string targetID = MonsterInstance::findEvolution( *_pCatalog, monster, makeEvolutionContext( hashed_string{} ) );
             if ( targetID.empty() || MonsterInstance::evolve( *_pCatalog, monster, targetID ) == false )
                 continue;
+            requireRun()._storage.markCaught( targetID );
             getSoundQueue().queueEvent( _evolvedSound );
             SW_LOG_INFO_ID( "MonsterCollector.Evolved", "[MonsterCollector] a party monster evolved into '%#'", targetID.c_str() );
         }

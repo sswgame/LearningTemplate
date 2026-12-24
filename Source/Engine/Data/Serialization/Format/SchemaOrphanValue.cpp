@@ -103,7 +103,7 @@ namespace sw
              */
             static const FunctionInfo* findPairedCtor( const TypeInfo& typeInfo )
             {
-                const FunctionInfo* pCtor   = typeInfo.findMethod( hashed_string( "$ctor" ) );
+                const FunctionInfo* pCtor   = typeInfo.findMethod( hashed_string( "$ctor" ), TypeScope::Own );
                 const bool          bNoCtor = pCtor == nullptr || pCtor->_invoker.isBound() == false;
                 if ( bNoCtor || typeInfo._destroyInstance == nullptr )
                     return nullptr;

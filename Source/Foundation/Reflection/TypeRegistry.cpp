@@ -672,7 +672,7 @@ namespace sw
                 if ( assigned.has_value() == false )
                     clash = string( assigned.error().detail() );
             };
-            const PropertyListView listProp = pType->getPropertiesWithBase();
+            const PropertyListView listProp = pType->getProperties();
             for ( const PropertyInfo& prop : listProp )
             {
                 assignName( prop._name );
