@@ -8,6 +8,8 @@
 
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Physics/Field/ForceFieldSubsystem.h"
 
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
@@ -44,8 +46,12 @@ namespace sw
     {
         if ( deltaTime <= 0.0f || _bNetDriven == SW_TRUE )
             return false;
-        const PawnComponent*   pPawn   = getOwner().getComponent<PawnComponent>();
-        const ShooterMoveInput input   = pPawn != nullptr && isSuspended() == false ? makeInput( pPawn->getIntent() ) : ShooterMoveInput{};
+        const PawnComponent* pPawn = getOwner().getComponent<PawnComponent>();
+        ShooterMoveInput     input = pPawn != nullptr && isSuspended() == false ? makeInput( pPawn->getIntent() ) : ShooterMoveInput{};
+        // 무중력 · 반중력 구역은 캐릭터 · 강체와 같은 중력 필드를 읽는다
+        const GameObjectManager* pManager = findManager();
+        if ( pManager != nullptr )
+            input._gravityScale = pManager->getSubsystem<ForceFieldSubsystem>().computeGravityScale( _position );
         const float3           before  = _position;
         bool                   bLanded = false;
         const ShooterMoveState next    = simulate( listBox, listFloor, getState(), input, deltaTime, bLanded );
@@ -84,7 +90,7 @@ namespace sw
             next._verticalSpeed = _jumpSpeed;
             next._bOnGround     = SW_FALSE;
         }
-        next._verticalSpeed -= _gravity * deltaTime;
+        next._verticalSpeed -= _gravity * input._gravityScale * deltaTime;
         feet._y += next._verticalSpeed * deltaTime;
         const float32 ground = ShooterFloorStep::computeGround( listFloor, feet, start._y );
         if ( feet._y <= ground )

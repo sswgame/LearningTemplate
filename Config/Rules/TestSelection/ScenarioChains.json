@@ -40,6 +40,7 @@
                 "dev/automation/testbed/shooter_3d_slice.scenario.xml",
                 "dev/automation/testbed/shooter_3d_spatial_audio.scenario.xml",
                 "dev/automation/testbed/shooter_3d_stride_warping.scenario.xml",
+                "dev/automation/testbed/shooter_3d_ward.scenario.xml",
                 "dev/automation/testbed/shooter_3d_weapon_switch.scenario.xml"
             ]
         },
