@@ -24,6 +24,8 @@
 		<AudioParameterDef _name="WeatherRain" _minValue="0" _maxValue="1" _defaultValue="0" _seekSpeed="1" />
 		<AudioParameterDef _name="WeatherWind" _minValue="0" _maxValue="1" _defaultValue="0" _seekSpeed="1" />
 		<AudioParameterDef _name="WeatherOpenness" _minValue="0" _maxValue="1" _defaultValue="1" _seekSpeed="2" />
+		<!-- 물의 거친 정도(0 잔잔 .. 1 흰 물) — 급류 · 폭포 자리의 WaterSoundComponent 가 자기 에미터에 건다. -->
+		<AudioParameterDef _name="WaterRapid" _minValue="0" _maxValue="1" _defaultValue="0" _seekSpeed="2" />
 		<!-- 강체 접촉 속도(m/s) — 표면 반응(SurfaceReactionSubsystem)이 끌림 · 구름 반복 소리의 자리마다 건다(EngineConfig _rigidBodyReaction._speedParameter). -->
 		<AudioParameterDef _name="Speed" _minValue="0" _maxValue="10" _defaultValue="0" _seekSpeed="20" />
 	</_listParameter>
@@ -1049,6 +1051,21 @@
 			<_listClip>
 				<AudioClipEntry _path="guid:19cb72af72b42184213684d5c394d2ad" />
 			</_listClip>
+		</AudioEventDef>
+		<!-- 급류 · 폭포의 물소리(WaterSoundComponent + AudioEmitterComponent) — 루프. 잔잔하면 들리지 않고 거칠수록 커진다. 전용 클립이 없어 빗소리(CC0)를 쓴다. -->
+		<AudioEventDef _name="Water.Rapid" _bus="ambient" _attenuation="Default" _priority="30" _maxInstances="4" _steal="Farthest" _volumeDbMin="-8" _volumeDbMax="-8" _loopMode="Loop">
+			<_listClip>
+				<AudioClipEntry _path="guid:5a0c7be1f2e84d8f9b3a6c2d417e90f3" />
+			</_listClip>
+			<_listParameterMap>
+				<AudioParameterMapping _parameter="WaterRapid" _target="Volume">
+					<_curve><_listKey>
+						<FloatCurveKey _interpolation="Linear" _time="0" _value="-60" />
+						<FloatCurveKey _interpolation="Linear" _time="0.2" _value="-20" />
+						<FloatCurveKey _interpolation="Linear" _time="1" _value="0" />
+					</_listKey></_curve>
+				</AudioParameterMapping>
+			</_listParameterMap>
 		</AudioEventDef>
 		<!-- 강체 반응(표면 종류 표의 Impact · Slide · Roll 줄 — 덮어쓰기 층 layers/shooter_3d/surface_reactions). 충돌은 Kenney Impact Sounds(CC0) 원샷이고 자리에서 3D 다.
 		     끌림 · 구름은 반복이고 Speed(접촉 속도 m/s)가 음량 · 음높이를 움직인다. 전용 클립이 없어 바람 소음(끌림) · 발전기 웅웅거림(구름)을 대신 쓴다 — CC0 긁힘 · 구름 루프를 고르면 바꾼다. -->

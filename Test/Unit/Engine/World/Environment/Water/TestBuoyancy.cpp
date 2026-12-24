@@ -256,6 +256,33 @@ SW_TEST_CASE( BuoyancyTest, ShapePontoonsKeepTheShapeVolume )
 }
 
 /**
+ * @brief [BuoyancyTest] 가파른 구간은 빠르고 거칠며 아래로 흐르고, 낙수 발치는 누르며 밀어낸다 — 평평한 구간은 적은 속력 그대로다
+ */
+SW_TEST_CASE( BuoyancyTest, WaterfallFlowIsFasterAndRoughWithAPlungeAtItsFoot )
+{
+    GameObject         owner;
+    WaterBodyComponent river{ owner };
+    river.setShape( WaterBodyShape::River );
+    river.setRiverPath( { float3{ 0.0f, 8.0f, 0.0f }, float3{ 10.0f, 8.0f, 0.0f }, float3{ 14.0f, 4.0f, 0.0f }, float3{ 30.0f, 4.0f, 0.0f } }, 4.0f );
+    river.setFlow( 1.0f, 0.0f );
+
+    WaterFlowSample flat{};
+    WaterFlowSample fall{};
+    WaterFlowSample foot{};
+    SW_REQUIRE_TRUE( river.findRiverFlow( 5.0f, 0.0f, flat ) );
+    SW_REQUIRE_TRUE( river.findRiverFlow( 12.0f, 0.0f, fall ) );
+    SW_REQUIRE_TRUE( river.findRiverFlow( 14.5f, 0.0f, foot ) );
+    SW_EXPECT_NEAR( 1.0f, flat._velocity._x, 1.0e-4f );
+    SW_EXPECT_NEAR( 0.0f, flat._turbulence, 1.0e-4f );
+    SW_EXPECT_NEAR( 3.0f, fall._velocity.getLength(), 1.0e-3f ); // 45° 는 급류 배율 3
+    SW_EXPECT_TRUE( fall._velocity._y < -1.0f );
+    SW_EXPECT_NEAR( 1.0f, fall._turbulence, 1.0e-4f );
+    SW_EXPECT_TRUE( foot._velocity._x > 1.5f );
+    SW_EXPECT_TRUE( foot._velocity._y < 0.0f );
+    SW_EXPECT_TRUE( foot._turbulence > 0.5f );
+}
+
+/**
  * @brief [BuoyancyTest] 부력 컴포넌트 없는 강체 — 사과는 떠서 강을 따라 흘러가 강 끝에서 아래 웅덩이로 떨어지고, 돌은 가라앉는다
  */
 SW_TEST_CASE( BuoyancyTest, BareBodiesFloatDriftAndFallByTheirDensity )

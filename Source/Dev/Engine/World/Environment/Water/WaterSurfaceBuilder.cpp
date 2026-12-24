@@ -39,7 +39,7 @@ namespace sw
                 return MathUtil::max( surfaceY - groundY, 0.0f );
             }
 
-            static MeshVertex makeVertex( const float3& localPosition, const float2& flow, float32 depth )
+            static MeshVertex makeVertex( const float3& localPosition, const float2& flow, float32 turbulence, float32 depth )
             {
                 MeshVertex vertex{};
                 vertex.setPosition( localPosition );
@@ -48,9 +48,10 @@ namespace sw
                 // UV 가 xz 그대로라 평평한 수면(호수)의 탄젠트는 +x, 손잡이 +1 이다(`Mesh::computeTangents` 가 구하는 값). 강은 높이가 변해 다시 구한다.
                 vertex.setTangent( float3{ 1.0f, 0.0f, 0.0f } );
                 vertex._arrTangent[3] = 1.0f;
-                // 색: rg 는 흐름 방향(강), b 는 0, a 는 물 깊이(m)다. water.hlsl 이 읽는다.
+                // 색: rg 는 흐름 방향 × 급류 배율(강), b 는 거친 정도(0..1), a 는 물 깊이(m)다. water.hlsl 이 읽는다.
                 vertex._arrColor[0] = flow._x;
                 vertex._arrColor[1] = flow._y;
+                vertex._arrColor[2] = turbulence;
                 vertex._arrColor[3] = depth;
                 return vertex;
             }
@@ -69,8 +70,9 @@ namespace sw
             /** @brief 경로 위 샘플 하나입니다. 중심(로컬)과 진행 방향(xz)을 담습니다. */
             struct RiverSample
             {
-                float3 _center{};
-                float2 _tangent{ 1.0f, 0.0f };
+                float3  _center{};
+                float2  _tangent{ 1.0f, 0.0f };
+                float32 _steepness{ 0.0f }; ///< 앞뒤 샘플 사이의 가파름(0..1)
             };
 
             /** @brief 경로를 @p spacing 간격으로 다시 뽑습니다. 점이 둘 미만이면 비어 있습니다. */
@@ -107,7 +109,8 @@ namespace sw
                     const float3& previous = outListSample[index > 0 ? index - 1 : index]._center;
                     const float3& next     = outListSample[index + 1 < outListSample.size() ? index + 1 : index]._center;
                     const float2  delta{ next._x - previous._x, next._z - previous._z };
-                    const float32 length = delta.getLength();
+                    const float32 length            = delta.getLength();
+                    outListSample[index]._steepness = WaterBodyComponent::computeSteepness( next - previous );
                     if ( length > MathUtil::kEpsilon )
                         outListSample[index]._tangent = delta * ( 1.0f / length );
                     else if ( index > 0 )
@@ -135,7 +138,7 @@ namespace sw
                     {
                         const float3  local{ -0.5f * size._x + static_cast<float32>( gridX ) * stepX, 0.0f, -0.5f * size._y + static_cast<float32>( gridZ ) * stepZ };
                         const float32 depth = computeDepth( pTerrain, origin._x + local._x, origin._z + local._z, origin._y );
-                        listGrid.push_back( makeVertex( local, float2{}, depth ) );
+                        listGrid.push_back( makeVertex( local, float2{}, 0.0f, depth ) );
                     }
                 }
                 for ( size_t gridZ = 0; gridZ < cellsZ; ++gridZ )
@@ -175,12 +178,19 @@ namespace sw
                 for ( const RiverSample& sample : listSample )
                 {
                     const float2 side{ -sample._tangent._y, sample._tangent._x };
+                    // 가파른 자리는 무늬가 빨리 흐르고 거품이 선다(질의 `findRiverFlow` 와 같은 식). 낙수 발치의 거품은 질의에서 읽는다.
+                    const float32 rapidSpeed = water.computeRapidSpeed( sample._steepness );
+                    const float32 speedScale = water.getFlowSpeed() > 0.0f ? rapidSpeed / water.getFlowSpeed() : 1.0f;
+                    const float32 rapid      = WaterBodyComponent::computeRapidTurbulence( sample._steepness, rapidSpeed );
                     for ( uint32 across = 0; across <= acrossCells; ++across )
                     {
-                        const float32 offset = -halfWidth + width * static_cast<float32>( across ) / static_cast<float32>( acrossCells );
-                        const float3  local{ sample._center._x + side._x * offset, sample._center._y, sample._center._z + side._y * offset };
-                        const float32 depth = computeDepth( pTerrain, origin._x + local._x, origin._z + local._z, origin._y + local._y );
-                        listGrid.push_back( makeVertex( local, sample._tangent, depth ) );
+                        const float32   offset = -halfWidth + width * static_cast<float32>( across ) / static_cast<float32>( acrossCells );
+                        const float3    local{ sample._center._x + side._x * offset, sample._center._y, sample._center._z + side._y * offset };
+                        const float32   depth = computeDepth( pTerrain, origin._x + local._x, origin._z + local._z, origin._y + local._y );
+                        WaterFlowSample flow{};
+                        const bool      bCovered   = water.findRiverFlow( local._x, local._z, flow );
+                        const float32   turbulence = bCovered ? MathUtil::max( rapid, flow._turbulence ) : rapid;
+                        listGrid.push_back( makeVertex( local, sample._tangent * speedScale, turbulence, depth ) );
                     }
                 }
                 for ( size_t sampleIndex = 0; sampleIndex + 1 < listSample.size(); ++sampleIndex )
