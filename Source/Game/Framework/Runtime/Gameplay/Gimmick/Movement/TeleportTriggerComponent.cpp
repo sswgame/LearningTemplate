@@ -36,7 +36,7 @@ namespace sw
         const SceneLinkComponent* const pLink = owner.getComponent<SceneLinkComponent>();
         if ( pLink != nullptr && _destination.isValid() )
             SW_LOG_ERROR_ID( "TeleportTrigger.LinkAndDestination", "텔레포트 볼륨 '%#' 은 Scene Link 가 있으면 Destination 을 비워야 합니다 — 링크의 출구를 씁니다", owner.getName().c_str() );
-        const bool bNoDestination = pLink != nullptr ? pLink->getDestination().isValid() == false : _destination.isValid() == false;
+        const bool bNoDestination = pLink != nullptr ? pLink->hasExit() == false : _destination.isValid() == false;
         if ( bNoDestination )
             SW_LOG_ERROR_ID( "TeleportTrigger.NoDestination", "Teleport trigger '%#' has no destination - nothing is moved", owner.getName().c_str() );
         _listPendingArrival.clear();
@@ -100,7 +100,8 @@ namespace sw
                 continue;
             }
             const float3 position = pRoot->getWorldPosition();
-            if ( link.isCrossing( origin.toLocal( approach._previousPosition ), position ) )
+            // 닫힌 링크는 넘지 않는다 — 열린 뒤 다시 지나야 한다(건너편이 없는데 옮기면 빈 세계에 선다)
+            if ( link.canCross() && link.isCrossing( origin.toLocal( approach._previousPosition ), position ) )
                 _listCrossed.push_back( approach._object );
             approach._previousPosition = origin.toAbsolute( position );
             ++index;
@@ -200,10 +201,11 @@ namespace sw
         }
         GameObjectManager* const pManager = findMutableManager();
         GameObject* const        pTarget  = pManager != nullptr ? pManager->resolveGameObject( handle ) : nullptr;
-        if ( const SceneLinkComponent* const pLink = getOwner().getComponent<SceneLinkComponent>() )
+        if ( SceneLinkComponent* const pLink = getOwner().getComponent<SceneLinkComponent>() )
         {
-            if ( _destination.isValid() || pTarget == nullptr )
-                return false; // 잘못 놓은 것은 시작할 때 알렸다
+            const bool bUnusable = _destination.isValid() || pTarget == nullptr;
+            if ( bUnusable || pLink->canCross() == false )
+                return false; // 잘못 놓은 것은 시작할 때 알렸다. 닫힌 링크는 넘기지 않는다
             if ( pLink->traverse( *pTarget ) )
                 return true;
             SW_LOG_WARNING_ID( "TeleportTrigger.LinkHasNoExit", "텔레포트 볼륨 '%#' 의 링크에 출구가 없어 '%#' 를 넘기지 못했습니다", getOwnerName().c_str(), activator.getName().c_str() );

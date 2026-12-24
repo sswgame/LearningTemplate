@@ -118,6 +118,8 @@ namespace sw
         bool isSubLevelObject( uint64 objectID ) const { return findAnchorObjectID( objectID ).has_value(); }
         /** @brief 오브젝트(또는 그 조상)가 이름 @p name 의 하위 레벨의 앵커 · 멤버면 true 입니다. 그 하위 레벨이 없거나 아직 서지 않았으면 false 입니다. */
         bool isObjectInSubLevel( string_view name, uint64 objectID ) const;
+        /** @brief 오브젝트(또는 그 조상)가 든 하위 레벨의 이름입니다. 하위 레벨에 들지 않았으면(바탕 씬) 빈 글입니다. 돌려준 글은 다음 갱신까지 유효합니다. */
+        string_view findSubLevelName( uint64 objectID ) const;
         /** @brief 오브젝트 자신이 이 서비스의 목록에 들어 있으면 true 입니다(조상은 보지 않는다) — 조상이 다른 묶음에 든 오브젝트를 두 번 뜨지 않게 가린다(`Scene::collectCellGroup`). */
         bool isListedObject( uint64 objectID ) const;
         /** @brief 멤버 @p objectID 를 하위 레벨의 목록에서 뺍니다 — 하위 레벨을 내려도 남습니다(`Scene::releaseFromParts`). 든 적이 없으면 할 일이 없습니다. */

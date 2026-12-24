@@ -19,6 +19,7 @@
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,10,0" _localRotation="0.356582,-2.138715,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,0.95,0.85,1" _intensity="1.2" _ambient="0.5" _shadowExtent="30" _shadowDistance="60" _bCastShadow="false" />
+					<SceneWorldEnvironmentComponent _localID="51927904365891274" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -66,6 +67,7 @@
 							</_listTag>
 						</_tags>
 					</TagComponent>
+					<SignificanceSourceComponent _localID="5249839963692551014" />
 				</_listComponent>
 			</GameObject>
 		</entity>

@@ -60,6 +60,8 @@ namespace sw
         , _objectSlots{}
         , _listExternalSource{}
         , _listCameraSource{}
+        , _listLinkSource{}
+        , _listActiveSource{}
         , _bExternalSources{ SW_FALSE }
         , _floorSerial{ 0 }
         , _changeSerial{ 0 }
@@ -121,6 +123,8 @@ namespace sw
         _listSourceCell = listCell;
         _settings       = settings;
         _listCameraSource.clear(); // 지난 월드의 반경을 지닌 원점을 남기지 않는다
+        _listLinkSource.clear();
+        rebuildActiveSources();
         _contentPath = contentPath;
         _pScene      = &scene;
         // 내려간 셀의 씬 오브젝트는 오브젝트가 없다 — 색인만 읽은 셀은 색인의 파일 id 목록과 머리의 최대값, 메모리 문서의 셀은 내용의 파일 id 를 알린다.
@@ -304,6 +308,7 @@ namespace sw
             source._position = toAbsolute( position );
             _listCameraSource.push_back( source );
         }
+        rebuildActiveSources();
         return true;
     }
 
@@ -315,6 +320,7 @@ namespace sw
             return false;
         _listExternalSource.assign( listSource.begin(), listSource.end() );
         _bExternalSources = SW_TRUE;
+        rebuildActiveSources();
         return true;
     }
 
@@ -322,6 +328,25 @@ namespace sw
     {
         _listExternalSource.clear();
         _bExternalSources = SW_FALSE;
+        rebuildActiveSources();
+    }
+
+    bool SceneStreamingSubsystem::setLinkSources( span<const StreamingSource> listSource )
+    {
+        const bool bAllValid = VectorUtil::allOf( listSource, []( const StreamingSource& source )
+        { return source.validate(); } );
+        if ( bAllValid == false )
+            return false;
+        _listLinkSource.assign( listSource.begin(), listSource.end() );
+        rebuildActiveSources();
+        return true;
+    }
+
+    void SceneStreamingSubsystem::rebuildActiveSources()
+    {
+        const vector<StreamingSource>& listViewer = _bExternalSources ? _listExternalSource : _listCameraSource;
+        _listActiveSource.assign( listViewer.begin(), listViewer.end() );
+        _listActiveSource.insert( _listActiveSource.end(), _listLinkSource.begin(), _listLinkSource.end() );
     }
 
     uint32 SceneStreamingSubsystem::getLoadedCellCount() const
@@ -642,9 +667,7 @@ namespace sw
 
     span<const StreamingSource> SceneStreamingSubsystem::getActiveSources() const
     {
-        if ( _bExternalSources )
-            return span<const StreamingSource>( _listExternalSource.data(), _listExternalSource.size() );
-        return span<const StreamingSource>( _listCameraSource.data(), _listCameraSource.size() );
+        return span<const StreamingSource>( _listActiveSource.data(), _listActiveSource.size() );
     }
 
     float32 SceneStreamingSubsystem::computeNearestSourceDistanceSquared( const StreamingCellBounds& bounds ) const

@@ -56,7 +56,7 @@ namespace sw
         return find( holder )->_priority < pDomain->_priority;
     }
 
-    void DomainTree::claim( uint32 serial, GameObjectHandle object, const float3& returnPosition )
+    void DomainTree::claim( uint32 serial, GameObjectHandle object, const float3& returnPosition, string_view returnWorld )
     {
         const uint32 holder       = findHolder( object );
         const bool   bOtherBranch = holder != 0 && isAncestor( holder, serial ) == false;
@@ -64,7 +64,7 @@ namespace sw
             removeMember( holder, object ); // 우선순위에 졌다. 새 세계 영역의 참가자는 `canClaim` 의 세계 판정이 이미 막았다
         DomainState* const pDomain = find( serial );
         if ( pDomain != nullptr )
-            pDomain->_listMember.push_back( DomainMember{ object, returnPosition } );
+            pDomain->_listMember.push_back( DomainMember{ object, returnPosition, string( returnWorld ) } );
     }
 
     void DomainTree::removeMember( uint32 serial, GameObjectHandle object )

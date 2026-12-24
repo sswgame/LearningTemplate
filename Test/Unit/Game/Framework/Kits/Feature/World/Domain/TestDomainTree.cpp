@@ -31,7 +31,7 @@ namespace
             if ( opened.has_value() == false )
                 return 0;
             if ( tree.canClaim( *opened, caster ) )
-                tree.claim( *opened, caster, float3{ 0.0f, 0.0f, 0.0f } );
+                tree.claim( *opened, caster, float3{ 0.0f, 0.0f, 0.0f }, "" );
             tree.find( *opened )->_phase = DomainPhase::Open;
             return *opened;
         }
@@ -67,7 +67,7 @@ SW_TEST_CASE( DomainTreeTest, HigherPriorityTakesAParticipant )
     const GameObjectHandle high   = DomainTreeFixture::makeHandle( 2 );
     const GameObjectHandle victim = DomainTreeFixture::makeHandle( 3 );
     const uint32           weak   = DomainTreeFixture::openAndEnter( tree, DomainTreeFixture::makeDef( "weak", DomainMode::InPlace, 1 ), low );
-    tree.claim( weak, victim, float3{ 0.0f, 0.0f, 0.0f } );
+    tree.claim( weak, victim, float3{ 0.0f, 0.0f, 0.0f }, "" );
 
     const uint32 lower = DomainTreeFixture::openAndEnter( tree, DomainTreeFixture::makeDef( "lower", DomainMode::InPlace, 0 ), high );
     SW_EXPECT_FALSE( tree.canClaim( lower, victim ) );
@@ -75,7 +75,7 @@ SW_TEST_CASE( DomainTreeTest, HigherPriorityTakesAParticipant )
 
     const uint32 strong = DomainTreeFixture::openAndEnter( tree, DomainTreeFixture::makeDef( "strong", DomainMode::InPlace, 2 ), high );
     SW_REQUIRE_TRUE( tree.canClaim( strong, victim ) );
-    tree.claim( strong, victim, float3{ 0.0f, 0.0f, 0.0f } );
+    tree.claim( strong, victim, float3{ 0.0f, 0.0f, 0.0f }, "" );
     SW_EXPECT_EQUAL( strong, tree.findHolder( victim ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, tree.find( weak )->_listMember.size() );
 }
@@ -122,7 +122,7 @@ SW_TEST_CASE( DomainTreeTest, CasterLeavingItsDomainIsDetected )
     const uint32 weak   = DomainTreeFixture::openAndEnter( tree, DomainTreeFixture::makeDef( "weak", DomainMode::InPlace, 0 ), other );
     const uint32 strong = DomainTreeFixture::openAndEnter( tree, DomainTreeFixture::makeDef( "strong", DomainMode::InPlace, 1 ), hero );
     SW_REQUIRE_TRUE( tree.canClaim( strong, other ) );
-    tree.claim( strong, other, float3{ 0.0f, 0.0f, 0.0f } );
+    tree.claim( strong, other, float3{ 0.0f, 0.0f, 0.0f }, "" );
     SW_EXPECT_FALSE( tree.isCasterInside( weak ) ); // 시전자가 더 높은 우선순위에 끌려갔다
 }
 

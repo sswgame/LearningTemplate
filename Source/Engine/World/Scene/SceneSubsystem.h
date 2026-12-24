@@ -177,10 +177,13 @@ namespace sw
         [[nodiscard]] bool tryGetLoadProgress( float32& outProgress ) const;
         /**
          * @brief 열기 전에 씬 @p path 의 프리로드 목록(`ScenePreloadList`)을 열어 그 씬이 쓸 파일을 미리 읽고 붙듭니다(문 앞 · 로비 — 언리얼 레벨 프리스트리밍, 유니티 `DownloadDependenciesAsync` 자리).
-         * @details 하나만 둔다 — 다른 씬을 미리 읽거나 열면 앞의 것을 놓는다. 이 씬을 열면 로드가 그 세트를 이어받아 처음부터 다시 읽지 않는다. 열지 않고 `gv_scenePreloadAheadFrames` 가 지나면 놓는다.
+         * @details 여러 씬을 함께 든다(링크 여럿) — `gv_scenePreloadAheadCount` 를 넘으면 가장 오래 다시 청하지 않은 것부터 놓는다. 그 가운데 한 씬을 열면 로드가 그 세트를 이어받고 나머지는 놓는다.
+         *          다시 청하지 않은 채 `gv_scenePreloadAheadFrames` 가 지나면 놓는다 — 계속 원하면 프레임마다 다시 부른다.
          * @return 미리 읽는 중이면 true, 목록이 없거나(쿠킹 전 Dev 실행) 비었거나 프리로드를 껐으면 false 입니다(그 씬은 열 때 읽는다).
          */
         [[nodiscard]] bool preloadScene( string_view path );
+        /** @brief 씬 @p path 를 미리 읽는 세트가 없거나 다 읽었으면 true 입니다 — 기다릴 것이 없다(목록 없는 Dev 실행은 늘 true). */
+        bool isScenePreloadDone( string_view path ) const;
         /** @brief 활성 씬을 그 씬이 온 에셋(소스 id)에 저장합니다. 소스가 없으면(새 씬) 쓰지 않고 false 입니다 — `saveActiveSceneAs` 로 자리를 정한다. */
         [[nodiscard]] bool saveActiveScene();
         /**
@@ -351,6 +354,13 @@ namespace sw
     private:
         // 프레임 틱은 엔진 루프만 부른다(`Engine::updateScenes`) — 게임 모듈이 한 프레임에 두 번 틱하는 길이 없다.
         friend class Engine;
+        /** @brief 열기 전에 미리 읽는 씬 하나입니다. */
+        struct AheadPreload
+        {
+            string                 _path;
+            unique_ptr<PreloadJob> _pJob;
+            uint32                 _heldFrames{ 0 }; ///< 마지막으로 청한 뒤 지난 프레임 수
+        };
         struct AsyncLoadSlot
         {
             mutex                    _mutex;
@@ -455,9 +465,7 @@ namespace sw
 
         unique_ptr<PreloadJob>        _pScenePreload;              ///< 로드 중이거나 끝난 지 얼마 안 된 씬의 프리로드. 없으면 nullptr
         uint32                        _preloadHeldFrames;          ///< 로드가 끝난 뒤 프리로드를 붙들고 지난 프레임 수
-        unique_ptr<PreloadJob>        _pAheadPreload;              ///< 열기 전에 미리 읽는 씬의 프리로드(`preloadScene`). 없으면 nullptr
-        string                        _aheadPreloadPath;           ///< 미리 읽는 씬 경로
-        uint32                        _aheadHeldFrames;            ///< 미리 읽기를 시작하고 지난 프레임 수
+        vector<AheadPreload>          _listAheadPreload;           ///< 열기 전에 미리 읽는 씬들(`preloadScene`)
         SceneLoadLeakCheck            _leakCheck;                  ///< 씬 로드 누수 곡선 감시 값(`startLoadLeakCheck`)
         unique_ptr<ScenePlaySnapshot> _heldPlaySnapshot;           ///< 에디터 모듈 리로드 동안 맡은 롤백 스냅샷(`holdPlaySnapshot`). 없으면 nullptr
         uint32                        _activeUpdateHoldCount{ 0 }; ///< 살아 있는 `holdActiveSceneUpdate` 구독 수(게임 스레드)

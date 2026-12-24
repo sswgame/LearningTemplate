@@ -153,7 +153,7 @@ namespace sw
          */
         void requestEnter( string_view name, const optional<SubLevelPlacement>& placement );
         /**
-         * @brief 미니게임 @p name 의 맵이 쓸 파일을 들어가기 전에 미리 읽습니다(`SceneSubsystem::preloadScene` — 하나만 두고, 들어가면 로드가 이어받는다). 게임 상태는 바꾸지 않는다.
+         * @brief 미니게임 @p name 의 맵이 쓸 파일을 들어가기 전에 미리 읽습니다(`SceneSubsystem::preloadScene` — 링크 · 다른 미니게임의 것과 함께 들고, 들어가면 로드가 이어받는다). 게임 상태는 바꾸지 않는다.
          * @return 정의를 읽었으면 true 입니다(쿠킹 전 Dev 실행은 프리로드 목록이 없어 읽을 것이 없다). 정의를 읽지 못했거나 씬 매니저가 없으면 false 입니다.
          */
         [[nodiscard]] bool preload( string_view name );

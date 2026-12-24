@@ -47,6 +47,8 @@ namespace sw
     {
         constexpr int32 kPreloadAheadFrames             = 3600; ///< 열기 전에 미리 읽은 씬을 붙드는 기본 프레임 수(60 fps 1 분)
         constexpr int32 kRegisterBudgetMicrosecondsBase = 4000; ///< 받은 씬의 등록에 프레임마다 쓰는 기본 시간(60 fps 프레임의 4 분의 1)
+        constexpr int32 kPreloadAheadCount              = 4;    ///< 함께 미리 읽어 두는 씬의 기본 수
+        constexpr int32 kMaxPreloadAheadCount           = 64;
     } // namespace
 
     SW_GLOBAL_VARIABLE( bool, gv_scenePreload, true, "씬 로드 요청 때 쿠킹이 구운 프리로드 목록(<씬>.preload.json)의 파일을 미리 읽는다 (끄면 씬이 에셋을 잡을 때 읽는다)" );
@@ -54,6 +56,7 @@ namespace sw
     SW_GLOBAL_VARIABLE_RANGE( int32, gv_scenePreloadPinMegabytes, 256, "씬 프리로드가 캐시에 붙드는 에셋 바이트 합의 상한 (MB, 넘으면 오래 안 쓴 것부터 놓는다)", 0, MathUtil::kMaxInt32 );
     SW_GLOBAL_VARIABLE_RANGE( int32, gv_scenePreloadHoldFrames, 120, "로드가 끝난 뒤 프리로드를 붙들고 있는 프레임 수 (씬이 에셋을 잡을 시간)", 0, MathUtil::kMaxInt32 );
     SW_GLOBAL_VARIABLE_RANGE( int32, gv_scenePreloadAheadFrames, kPreloadAheadFrames, "열기 전에 미리 읽은 씬(preloadScene)을 열지 않고 붙들고 있는 프레임 수 (지나면 놓는다)", 0, MathUtil::kMaxInt32 );
+    SW_GLOBAL_VARIABLE_RANGE( int32, gv_scenePreloadAheadCount, kPreloadAheadCount, "함께 미리 읽어 두는 씬 수의 상한 (씬마다 붙드는 예산은 gv_scenePreloadPinMegabytes)", 1, kMaxPreloadAheadCount );
     // 언리얼 PIE 가 에디터 데이터로 World Partition 을 스트리밍하는 자리 — 셀은 쿠킹본에만 있어 소스 콘텐츠 실행(개발 · 시나리오)은 셀 경계를 밟지 못한다.
     SW_GLOBAL_VARIABLE( bool, gv_sceneStreamSourceCells, false, "스트리밍하는 씬을 소스(XML)로 열 때 쿠커처럼 메모리에서 셀로 나눠 스트리밍한다 (쿠킹본은 이미 셀이 있다)" );
     SW_GLOBAL_VARIABLE( int32, gv_sceneRegisterComponentsPerFrame, 2000, "비동기로 지은 씬을 받을 때 프레임마다 부르는 컴포넌트 등록 · 로드 뒤 처리 수 (0 = 한 프레임에 모두)" );
@@ -90,9 +93,7 @@ namespace sw
         , _netLink{}
         , _pScenePreload{}
         , _preloadHeldFrames{ 0 }
-        , _pAheadPreload{}
-        , _aheadPreloadPath{}
-        , _aheadHeldFrames{ 0 }
+        , _listAheadPreload{}
         , _leakCheck{}
         , _heldPlaySnapshot{}
         , _activeUpdateHolds{ SW_DELEGATE_LAMBDA( SubscriptionList<>::ReleaseFunction, [this]( uint64 )
@@ -165,7 +166,7 @@ namespace sw
             return;
         _bShutDown = SW_TRUE;   // 세운 관리자는 늘 쓸 수 있다(생성자가 다 준비한다) — 초기화를 부르지 않은 관리자도 똑같이 로드를 거두고 씬을 내린다
         _pScenePreload.reset(); // 붙든 에셋을 에셋 매니저가 살아 있는 동안 놓는다
-        _pAheadPreload.reset();
+        _listAheadPreload.clear();
         // 도는 로드를 기다려 거두고 대기열 · 청크 대기의 약속을 빈 핸들로 채운다(기다리는 쪽이 끝나지 않는 future 를 쥐지 않는다). 그 뒤로는 새 로드를 받지 않는다.
         cancelPendingAsyncLoads();
         if ( _asyncLoad != nullptr )
@@ -205,8 +206,7 @@ namespace sw
     void SceneSubsystem::closeLoadedScenes()
     {
         cancelPendingAsyncLoads();
-        _pAheadPreload.reset();
-        _aheadPreloadPath.clear();
+        _listAheadPreload.clear();
         _listPersistentObjectID.clear();
         if ( _listLoadedScene.empty() )
             return;
@@ -439,35 +439,65 @@ namespace sw
     {
         _preloadHeldFrames = 0;
         // 미리 읽던 씬이면 그 세트를 이어받고, 다른 씬이면 놓는다 — 붙든 파일이 새 씬의 몫을 밀어내지 않게.
-        if ( _pAheadPreload != nullptr && _aheadPreloadPath == path )
-            _pScenePreload = std::move( _pAheadPreload );
-        else
+        _pScenePreload.reset();
+        for ( AheadPreload& ahead : _listAheadPreload )
+        {
+            if ( ahead._path == path )
+                _pScenePreload = std::move( ahead._pJob );
+        }
+        if ( _pScenePreload == nullptr )
             _pScenePreload = createScenePreload( path );
-        _pAheadPreload.reset();
+        _listAheadPreload.clear();
     }
 
     bool SceneSubsystem::preloadScene( string_view path )
     {
-        if ( _pAheadPreload == nullptr || _aheadPreloadPath != path )
+        for ( AheadPreload& ahead : _listAheadPreload )
         {
-            _pAheadPreload    = createScenePreload( path );
-            _aheadPreloadPath = string( path );
+            if ( ahead._path != path )
+                continue;
+            ahead._heldFrames = 0;
+            return true;
         }
-        _aheadHeldFrames = 0;
-        return _pAheadPreload != nullptr;
+        unique_ptr<PreloadJob> pJob = createScenePreload( path );
+        if ( pJob == nullptr )
+            return false;
+        if ( _listAheadPreload.size() >= static_cast<size_t>( static_cast<int32>( gv_scenePreloadAheadCount ) ) )
+        {
+            size_t oldest{ 0 };
+            for ( size_t index = 1; index < _listAheadPreload.size(); ++index )
+            {
+                if ( _listAheadPreload[index]._heldFrames > _listAheadPreload[oldest]._heldFrames )
+                    oldest = index;
+            }
+            VectorUtil::removeAtSwap( _listAheadPreload, oldest );
+        }
+        _listAheadPreload.push_back( AheadPreload{ string( path ), std::move( pJob ), 0 } );
+        return true;
+    }
+
+    bool SceneSubsystem::isScenePreloadDone( string_view path ) const
+    {
+        for ( const AheadPreload& ahead : _listAheadPreload )
+        {
+            if ( ahead._path == path )
+                return ahead._pJob->isComplete();
+        }
+        return true;
     }
 
     void SceneSubsystem::updateScenePreload()
     {
-        AssetStreamingQueueSubsystem* const pQueue = engine::findSubsystem<AssetStreamingQueueSubsystem>();
-        if ( _pAheadPreload != nullptr )
+        AssetStreamingQueueSubsystem* const pQueue    = engine::findSubsystem<AssetStreamingQueueSubsystem>();
+        const uint32                        maxFrames = static_cast<uint32>( static_cast<int32>( gv_scenePreloadAheadFrames ) );
+        for ( AheadPreload& ahead : _listAheadPreload )
         {
             if ( pQueue != nullptr )
-                _pAheadPreload->update( *pQueue );
-            ++_aheadHeldFrames;
-            if ( _aheadHeldFrames >= static_cast<uint32>( static_cast<int32>( gv_scenePreloadAheadFrames ) ) )
-                _pAheadPreload.reset();
+                ahead._pJob->update( *pQueue );
+            ++ahead._heldFrames;
         }
+        VectorUtil::removeIf( _listAheadPreload, [maxFrames]( const AheadPreload& ahead )
+        { return ahead._heldFrames >= maxFrames; } );
         if ( _pScenePreload == nullptr )
             return;
         if ( pQueue != nullptr )

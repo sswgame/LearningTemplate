@@ -53,6 +53,10 @@ namespace sw
 
         /** @brief 태그의 정책을 겁니다. 구독을 놓으면 풀립니다. 같은 태그가 이미 있으면 오류를 남기고 빈 구독입니다. */
         [[nodiscard]] Subscription registerPolicy( const SignificancePolicy& policy );
+        /**
+         * @brief 다음 `update` 한 번에만 쓰는 원천 자리를 더합니다. 곧장 잰 거리가 틀리는 곳(링크 경계 너머, `SceneLinkSubsystem`)이며 프레임마다 다시 넣습니다.
+         */
+        void addFrameSource( const float3& position ) { _listFrameSource.push_back( position ); }
 
         void update( GameSeconds deltaTime ) override;
         void onSceneCleared() override;
@@ -82,7 +86,8 @@ namespace sw
     private:
         GameObjectManager&   _manager;
         vector<Registration> _listPolicy;
-        vector<float3>       _listSource; ///< 프레임 안에서만 쓰는 작업 목록
+        vector<float3>       _listSource;      ///< 프레임 안에서만 쓰는 작업 목록
+        vector<float3>       _listFrameSource; ///< `addFrameSource` 로 받아 다음 갱신이 가져간다
         vector<Entry>        _listEntry;
         vector<uint32>       _listTierCount;
         uint64               _nextPolicyID;

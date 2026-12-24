@@ -284,6 +284,28 @@ SW_TEST_CASE( SceneStreamingTest, ReloadedCellKeepsChangedState )
     SW_EXPECT_TRUE( Util::findByFileID( scene, 3 ) != nullptr ); // 다른 셀(반경 안의 (1,0))은 문서 그대로 다시 올랐다
 }
 
+/** @brief [SceneStreamingTest] 링크 원천은 바깥 원천에 더해 먼 셀을 올리고, 비우면 그 셀만 내린다 */
+SW_TEST_CASE( SceneStreamingTest, LinkSourceLoadsFarCellBesideViewer )
+{
+    const test::ScopedDeterministicRunPolicy policy{ false };
+    Scene                                    scene{ "Linked" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument( Util::kWholeBudgetMicroseconds ) ) );
+    SceneStreamingSubsystem& streaming = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
+    const StreamingSource    viewer{ float3{ 2.0f, 0.0f, 5.0f }, 1.0f, Priority::Normal };
+    const StreamingSource    farSide{ float3{ 25.0f, 0.0f, 5.0f }, 1.0f, Priority::High };
+    SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( &viewer, 1 ) ) );
+    SW_REQUIRE_TRUE( streaming.setLinkSources( span<const StreamingSource>( &farSide, 1 ) ) );
+    streaming.update( GameSeconds{ 0.0f } );
+    SW_EXPECT_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
+    SW_EXPECT_FALSE( streaming.isCellLoaded( StreamingCellCoord{ 1, 0 } ) );
+    SW_EXPECT_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 2, 0 } ) );
+
+    SW_REQUIRE_TRUE( streaming.setLinkSources( span<const StreamingSource>() ) );
+    streaming.update( GameSeconds{ 0.0f } );
+    SW_EXPECT_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
+    SW_EXPECT_FALSE( streaming.isCellLoaded( StreamingCellCoord{ 2, 0 } ) );
+}
+
 /**
  * @brief [SceneStreamingTest] 손댄 쿠킹본은 읽을 때 거절한다 — 셀 내용 경계의 무한값, 머리 씬 오브젝트의 겹친 파일 id, 셀 내용의 0 파일 id, 격자 · 내리기 여유의 무한값
  * @details 무한 경계는 덮는 셀을 수십억 칸 모았고, 겹친 · 0 파일 id 는 배치가 부착 · 참조를 엉뚱한 씬 오브젝트에 이었고, 무한 셀 크기는 NaN 셀 경계로 빈 월드를 만들었다.

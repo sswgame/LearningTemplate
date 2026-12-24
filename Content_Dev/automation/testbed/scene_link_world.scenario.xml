@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  링크 너머 세계의 읽기 · 짓기 · 놓기(maps/scene_link_world). 플레이어를 키로 움직인다(Move W/S).
+  ① 문에서 멀면 별관을 올리지 않는다. ② 4 m 안: 읽되 짓지 않는다(Ready). ③ 3 m 안: 지어 연다(Open).
+  ④ 문을 넘으면 별관(x 200)에 서고 문에서 멀어도 별관은 남는다. 배속 0.5 와 별관의 해가 따른다. ⑤ 별관의 문으로 돌아와 8 m 밖으로 걸으면 별관을 놓는다.
+  ⑥ 더 걸어 로딩 전환 문(z -12)을 넘으면 그때 Cellar 를 지어 옮긴다.
+  값으로 판정한다(골든 없음). 실행: App -scenario=dev/automation/testbed/scene_link_world.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.testbed.scene_link_world" fixedDelta="0.0166667" timeoutFrames="2700" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="dev/maps/scene_link_world.scene.xml"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Character.MovementMode" target="Player" is="Walking" timeoutFrames="60"/>
+
+	<!-- ① -->
+	<Expect watch="Scene.SubLevelCount" equals="0"/>
+	<Expect watch="Object.Property" target="Door" key="SceneLinkComponent._state" equals="Closed"/>
+
+	<!-- ② -->
+	<Press slot="Key.W"/>
+	<WaitUntil watch="Object.Z" target="Player" atLeast="1.4" timeoutFrames="120"/>
+	<Release slot="Key.W"/>
+	<WaitUntil watch="Object.Property" target="Door" key="SceneLinkComponent._state" equals="Ready" timeoutFrames="180"/>
+	<Expect watch="Scene.SubLevelCount" equals="1"/>
+	<Expect watch="Object.Property" target="DoorCamera" key="SceneLinkViewComponent._bShown" equals="0"/>
+
+	<!-- ③ -->
+	<Press slot="Key.W"/>
+	<WaitUntil watch="Object.Z" target="Player" atLeast="2.5" timeoutFrames="120"/>
+	<Release slot="Key.W"/>
+	<WaitUntil watch="Object.Property" target="Door" key="SceneLinkComponent._state" equals="Open" timeoutFrames="180"/>
+	<WaitUntil watch="Object.Property" target="DoorCamera" key="SceneLinkViewComponent._bShown" equals="1" timeoutFrames="10"/>
+	<WaitUntil watch="Object.X" target="DoorCamera" near="200" tolerance="2" timeoutFrames="10"/> <!-- 저작 자리는 x 0 — 눈에 맞춰 건너편에 섰다 -->
+
+	<!-- ④ -->
+	<Press slot="Key.W"/>
+	<WaitUntil watch="Object.X" target="Player" atLeast="199" timeoutFrames="300"/>
+	<WaitUntil watch="Object.Z" target="Player" atLeast="1" timeoutFrames="120"/>
+	<Release slot="Key.W"/>
+	<Expect watch="Object.Property" target="Door" key="TeleportTriggerComponent._fireCount" equals="1"/>
+	<Expect watch="Object.Property" target="Player" key="SceneWorldMemberComponent._worldName" equals="Annex"/>
+	<Expect watch="Scene.SubLevelCount" equals="1"/>
+	<Expect watch="Object.X" target="Annex/Exit" near="200" tolerance="0.1"/>
+	<Expect watch="Object.Property" target="Player" key="SceneWorldMemberComponent._timeScale" near="0.5" tolerance="0.001"/>
+	<Expect watch="Object.Property" target="Annex/Sun" key="SceneWorldEnvironmentComponent._bShown" equals="1"/>
+	<Expect watch="Object.Property" target="Sun" key="SceneWorldEnvironmentComponent._bShown" equals="0"/>
+
+	<!-- ⑤ -->
+	<Press slot="Key.S"/>
+	<WaitUntil watch="Object.X" target="Player" atMost="1" timeoutFrames="300"/>
+	<WaitUntil watch="Object.Z" target="Player" atMost="-4" timeoutFrames="300"/>
+	<Release slot="Key.S"/>
+	<Expect watch="Object.Property" target="Player" key="SceneWorldMemberComponent._timeScale" near="1" tolerance="0.001"/>
+	<Expect watch="Object.Property" target="Sun" key="SceneWorldEnvironmentComponent._bShown" equals="1"/>
+	<WaitUntil watch="Scene.SubLevelCount" equals="0" timeoutFrames="60"/>
+	<Expect watch="Object.Property" target="Door" key="SceneLinkComponent._state" equals="Closed"/>
+	<Expect watch="Object.Property" target="DoorCamera" key="SceneLinkViewComponent._bShown" equals="0"/>
+
+	<!-- ⑥ 로딩 전환 -->
+	<Press slot="Key.S"/>
+	<WaitUntil watch="Object.X" target="Player" atLeast="399" timeoutFrames="600"/>
+	<Release slot="Key.S"/>
+	<Expect watch="Object.Property" target="LoadDoor" key="TeleportTriggerComponent._fireCount" equals="1"/>
+	<Expect watch="Object.Property" target="Player" key="SceneWorldMemberComponent._worldName" equals="Cellar"/>
+	<Expect watch="Scene.SubLevelCount" equals="1"/>
+	<Expect watch="Object.X" target="Cellar/Exit" near="400" tolerance="0.1"/>
+	<Pass/>
+</Scenario>
