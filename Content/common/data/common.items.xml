@@ -48,6 +48,18 @@
   <Item id="ammo_light" name="Light Ammo" category="Ammo" maxStack="60" weight="0.1"/>
   <Item id="ammo_shell" name="Shotgun Shells" category="Ammo" maxStack="30" weight="0.2"/>
   <Item id="ammo_rifle" name="Rifle Ammo" category="Ammo" maxStack="90" weight="0.1"/>
+  <!-- 배틀로얄의 투척물 · 부착물 · 소모품 — 쓰임은 data/battle_royale/island.battleroyale.xml 과 *.weapons.xml 의 같은 id 다. 외형이 없다. -->
+  <Item id="br_frag" name="Frag Grenade" category="Tool" maxStack="3" weight="0.5"/>
+  <Item id="br_smoke" name="Smoke Grenade" category="Tool" maxStack="3" weight="0.5"/>
+  <Item id="br_flash" name="Flash Grenade" category="Tool" maxStack="3" weight="0.5"/>
+  <Item id="br_molotov" name="Fire Bottle" category="Tool" maxStack="3" weight="0.7"/>
+  <Item id="br_suppressor" name="Suppressor" category="Tool" weight="0.3"/>
+  <Item id="br_scope" name="Rifle Scope" category="Tool" weight="0.4"/>
+  <Item id="br_extmag" name="Extended Magazine" category="Tool" weight="0.3"/>
+  <Item id="br_flare" name="Flare Gun" category="Tool" weight="1"/>
+  <Item id="br_energy" name="Energy Drink" category="Consumable" maxStack="5" weight="0.3"/>
+  <Item id="br_fuel" name="Fuel Can" category="Tool" maxStack="2" weight="3"/>
+
   <!-- 잠긴 문을 여는 도구(gameminigames/coop_scavenger 의 터미널). 외형이 없다. -->
   <Item id="lockpick" name="Lockpick" category="Tool" weight="0.2" value="10"/>
   <!-- 채집 · 낚시가 주는 재료(gamemaps/outdoors). 외형이 없다. -->

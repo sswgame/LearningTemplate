@@ -17,7 +17,14 @@
 namespace sw
 {
     BattleRoyaleCatalog::BattleRoyaleCatalog()
-        : _lootSpotCatalog{}
+        : _throwableCatalog{}
+        , _consumableCatalog{}
+        , _stance{}
+        , _sense{}
+        , _bombing{}
+        , _vehicle{}
+        , _season{}
+        , _lootSpotCatalog{}
         , _zone{}
         , _flight{}
         , _fall{}
@@ -44,6 +51,13 @@ namespace sw
             Element::of<&BattleRoyaleCatalog::_fall>( "Fall" ),
             Element::of<&BattleRoyaleCatalog::loadZone>( "Zone" ),
             Element::of<&BattleRoyaleCatalog::loadSupplyDrop>( "SupplyDrop" ),
+            Element::of<&BattleRoyaleCatalog::_throwableCatalog>( "Throwable" ),
+            Element::of<&BattleRoyaleCatalog::_consumableCatalog>( "Consumable" ),
+            Element::of<&BattleRoyaleCatalog::_stance>( "Stance" ),
+            Element::of<&BattleRoyaleCatalog::_sense>( "Sense" ),
+            Element::of<&BattleRoyaleCatalog::loadBombing>( "Bombing" ),
+            Element::of<&BattleRoyaleCatalog::_vehicle>( "Vehicle" ),
+            Element::of<&BattleRoyaleCatalog::_season>( "Season" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         if ( _zone._listPhase.empty() )
@@ -68,6 +82,16 @@ namespace sw
             return false;
         VectorUtil::sort( supplyDrop._listTime );
         _supplyDrop = supplyDrop;
+        return true;
+    }
+
+    bool BattleRoyaleCatalog::loadBombing( const XMLNode& node, ValidationContext& context )
+    {
+        auto [bombing, bBombingRead] = XMLFields::readProperties<BattleRoyaleBombingDef>( node, context );
+        if ( bBombingRead == false )
+            return false;
+        VectorUtil::sort( bombing._listTime );
+        _bombing = bombing;
         return true;
     }
 } // namespace sw

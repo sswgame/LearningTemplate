@@ -39,4 +39,17 @@ namespace sw
         (void)SW_SET_VIEW_MODEL_SHOWN( _winVisibility, result == MatchResult::Win );
         (void)SW_SET_VIEW_MODEL_SHOWN( _loseVisibility, isEndedWithoutWin( result ) );
     }
+
+    void BattleRoyaleHUDViewModel::setSense( string_view heard, string_view status )
+    {
+        (void)SW_SET_VIEW_MODEL_FIELD( _heard, heard );
+        (void)SW_SET_VIEW_MODEL_FIELD( _status, status );
+    }
+
+    void BattleRoyaleHUDViewModel::setDeath( int32 killer, bool bBlind )
+    {
+        (void)SW_SET_VIEW_MODEL_FIELD( _killer, killer );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _deathcamVisibility, killer >= 0 );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _blindVisibility, bBlind );
+    }
 } // namespace sw

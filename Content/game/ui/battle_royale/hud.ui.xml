@@ -43,7 +43,26 @@
 				<_slot _anchorMin="0.5,0.5" _anchorMax="0.5,0.5" _offsetMin="-400,-40" _offsetMax="400,20" />
 				<_style _alignment="Center" />
 			</TextWidget>
+			<CanvasPanel _name="Minimap" _visibility="HitTestInvisible">
+				<_slot _anchorMin="1,0" _anchorMax="1,0" _offsetMin="-248,96" _offsetMax="-48,296" />
+			</CanvasPanel>
+			<TextWidget _name="Heard" _text="{bind:_heard}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0.5,0" _anchorMax="0.5,0" _offsetMin="-200,40" _offsetMax="200,76" />
+				<_style _alignment="Center" />
+			</TextWidget>
+			<TextWidget _name="Status" _text="{bind:_status}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,1" _anchorMax="0,1" _offsetMin="48,-120" _offsetMax="648,-84" />
+			</TextWidget>
+			<TextWidget _name="DeathcamText" _text="Killed - watching your killer" _styleClass="hud" _visibility="{bind:_deathcamVisibility}">
+				<_slot _anchorMin="0.5,0" _anchorMax="0.5,0" _offsetMin="-400,88" _offsetMax="400,128" />
+				<_style _alignment="Center" />
+			</TextWidget>
+			<TextWidget _name="BlindText" _text="Flashed - you cannot see" _styleClass="hud" _visibility="{bind:_blindVisibility}">
+				<_slot _anchorMin="0.5,0.5" _anchorMax="0.5,0.5" _offsetMin="-400,-100" _offsetMax="400,-60" />
+				<_style _alignment="Center" />
+			</TextWidget>
 			<TextWidget _name="LoseText" _text="Your squad is out" _styleClass="hud" _visibility="{bind:_loseVisibility}">
+
 				<_slot _anchorMin="0.5,0.5" _anchorMax="0.5,0.5" _offsetMin="-400,-40" _offsetMax="400,20" />
 				<_style _alignment="Center" />
 			</TextWidget>

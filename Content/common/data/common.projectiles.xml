@@ -32,7 +32,8 @@
   <!-- 배틀로얄 미니게임(minigames/battle_royale)의 탄 — 사람은 바디 없는 점이라 사거리 · 피해만 쓴다(명중은 디렉터의 확률). -->
   <Projectile id="br_light_round" tags="Ammo.RoyaleLight" damage="12" range="14" speed="0" headshotMultiplier="1.5"/>
   <Projectile id="br_shell" _base="br_light_round" tags="Ammo.RoyaleShell" damage="9" range="10"/>
-  <Projectile id="br_rifle_round" _base="br_light_round" tags="Ammo.RoyaleRifle" damage="11" range="22"/>
+  <Projectile id="br_rifle_round" _base="br_light_round" tags="Ammo.RoyaleRifle" damage="11" range="22" speed="70" gravityScale="1"/>
+
   <!-- 카트 경기(minigames/kart_racing)의 아이템 탄 — 평면에서 돌아 중력이 없고, 사거리 대신 수명으로 끝난다. 놓인 것(바나나)은 속력 · 수명이 0 이다(반응은 data/kart_racing/circuit.kartitems.xml). -->
   <Projectile id="kart_banana" tags="Ammo.Kart" speed="0" lifetime="0" range="0" radius="1.2" gravityScale="0"/>
   <Projectile id="kart_green" tags="Ammo.Kart" speed="45" lifetime="2" range="0" radius="1.2" gravityScale="0"/>

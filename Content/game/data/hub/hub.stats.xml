@@ -28,4 +28,15 @@
 		<Condition statID="enemies_killed" threshold="25"/>
 		<Condition statID="best_wave" threshold="3"/>
 	</Achievement>
+	<!-- 배틀로얄 전적 · 시즌(배틀 패스) 경험치 — 판이 끝날 때 BattleRoyaleGameModeComponent 가 올린다. -->
+	<Stat id="br_matches" kind="Counter" name="Royale Matches"/>
+	<Stat id="br_wins" kind="Counter" name="Royale Wins"/>
+	<Stat id="br_kills" kind="Counter" name="Royale Kills"/>
+	<Stat id="br_season_xp" kind="Counter" name="Season XP"/>
+	<Achievement id="royale_winner" name="Winner Winner">
+		<Condition statID="br_wins" threshold="1"/>
+	</Achievement>
+	<Achievement id="season_tier_ten" name="Season Tier 10">
+		<Condition statID="br_season_xp" threshold="2000"/>
+	</Achievement>
 </StatCatalog>
