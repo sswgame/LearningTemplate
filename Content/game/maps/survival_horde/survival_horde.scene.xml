@@ -38,6 +38,22 @@
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0.8,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<HordeSpawnerComponent _localID="8802144070180022001" _prefab="guid:d2ebe47cdae04232843a339d03f606b7" _count="0" _batch="3" _interval="1" _spawnRadius="18" _bNightOnly="0" _waveCount="4" _waveGrowth="3" _restDuration="4" _downNeed="health" _recoverAction="recover" />
+					<!-- 전기(음악 상자 · 현관 등)와 수도(수도꼭지)는 처음 30 일 안의 서로 다른 날에 끊긴다 -->
+					<UtilityGridComponent _localID="8802144070180031008" _dayLength="600" _seed="11">
+						<_listUtility>
+							<UtilityDef _id="power" _minDay="1" _maxDay="30">
+								<_listTarget>
+									<item>Jukebox</item>
+									<item>PorchLamp</item>
+								</_listTarget>
+							</UtilityDef>
+							<UtilityDef _id="water" _minDay="1" _maxDay="30">
+								<_listTarget>
+									<item>WaterTap</item>
+								</_listTarget>
+							</UtilityDef>
+						</_listUtility>
+					</UtilityGridComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -64,6 +80,7 @@
 					<SurvivorMeleeComponent _localID="8802144070180031003" _strikeButton="Survival.Strike" _kickButton="Survival.Kick" />
 					<HUDControllerComponent _localID="8802144070180031005" _documentPath="guid:f55d6e52d1a748ad95203c4e0f1ff1dd" />
 					<SurvivalHUDComponent _localID="8802144070180031006" _material="wood_log" />
+					<VisionConeComponent _localID="8802144070180031007" _range="25" _halfAngle="70" _nearRadius="1" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -227,6 +244,56 @@
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0.02,-5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.4,0.03,1.4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 따개 두 개와 그것으로 따는 보급 창고 문 -->
+		<entity id="18" name="LockpickPile">
+			<GameObject _schemaVersion="0" _name="LockpickPile" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-6,0.8,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.6,0" _localRotation="0,0,0" _localScale="0.4,0.2,0.4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<PickupComponent _localID="6323976741138821867" _itemID="lockpick" _count="2" _bPickUpOnTouch="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="19" name="SupplyDoor">
+			<GameObject _schemaVersion="0" _name="SupplyDoor" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-9,0.8,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0.2,0" _localRotation="0,0,0" _localScale="1.2,2,0.2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<LockpickComponent _localID="8802144070180031009" _sweetAngle="-20" _tolerance="8" _pickItem="lockpick" _pickDurability="4" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 전기가 있는 동안 음악이 기분을 올리고, 수돗물이 있는 동안 씻는다 -->
+		<entity id="20" name="Jukebox">
+			<GameObject _schemaVersion="0" _name="Jukebox" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="6,0.8,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.2,0" _localRotation="0,0,0" _localScale="0.8,1.2,0.5" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<NeedStationComponent _localID="8802144070180031010" _action="cheer" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="21" name="WaterTap">
+			<GameObject _schemaVersion="0" _name="WaterTap" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="9,0.8,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.4,0" _localRotation="0,0,0" _localScale="0.3,0.8,0.3" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<NeedStationComponent _localID="8802144070180031011" _action="wash" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="22" name="PorchLamp">
+			<GameObject _schemaVersion="0" _name="PorchLamp" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,2.5,-9" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 				</_listComponent>
 			</GameObject>
 		</entity>

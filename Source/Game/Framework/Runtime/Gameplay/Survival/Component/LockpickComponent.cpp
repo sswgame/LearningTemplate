@@ -1,0 +1,95 @@
+#include "pch.h"
+
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/LockpickComponent.h"
+
+#include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
+
+#include "Engine/World/Object/GameObject/GameObject.h"
+
+#include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
+#include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct LockpickInternal
+        {
+            static constexpr float32 kTurnRange = 180.0f; ///< 이 각도만큼 어긋나면 전혀 돌지 않는다
+        };
+    } // namespace
+
+    float32 LockpickState::computeTurnRatio( float32 angle, float32 sweetAngle, float32 tolerance )
+    {
+        const float32 miss = MathUtil::max( 0.0f, MathUtil::abs( angle - sweetAngle ) - tolerance );
+        return MathUtil::clamp( 1.0f - miss / LockpickInternal::kTurnRange, 0.0f, 1.0f );
+    }
+
+    bool LockpickState::attempt( float32 sweetAngle, float32 tolerance, int32 pickDurability )
+    {
+        if ( _bOpen == SW_TRUE )
+            return false;
+        const float32 ratio = computeTurnRatio( _angle, sweetAngle, tolerance );
+        if ( ratio >= 1.0f )
+        {
+            _lastRatio = ratio;
+            _bOpen     = SW_TRUE;
+            return false;
+        }
+        const bool bWorse = ratio < _lastRatio;
+        if ( bWorse )
+        {
+            _direction = -_direction;
+            _step      = MathUtil::max( tolerance, _step * 0.5f ); // 창(폭 2·tolerance)을 건너뛰지 않는 걸음까지만 줄인다
+        }
+        _lastRatio = ratio;
+        _angle     = MathUtil::clamp( _angle + _direction * _step, -kAngleLimit, kAngleLimit );
+        ++_wear;
+        if ( _wear < pickDurability )
+            return false;
+        _wear = 0;
+        return true;
+    }
+
+    LockpickComponent::LockpickComponent( GameObject& owner )
+        : Component{ owner }
+    {
+        setCanEverTick( false );
+    }
+
+    void LockpickComponent::onBeginPlay()
+    {
+        Component::onBeginPlay();
+        _usedSubscription = InteractableComponent::listenCompleted<&LockpickComponent::handleUsed>( *this );
+        showState();
+    }
+
+    void LockpickComponent::onStateApplied( bool /*bRestored*/ )
+    {
+        showState();
+    }
+
+    bool LockpickComponent::tryPick( const GameObject& user )
+    {
+        if ( _state._bOpen == SW_TRUE )
+            return false;
+        InventoryComponent* const pBag = InventoryComponent::findForUser( user );
+        if ( pBag == nullptr || pBag->countItem( _pickItem ) <= 0 )
+        {
+            SW_LOG_WARNING_ID( "Lockpick.NoPick", "'%#' cannot pick '%#': no '%#' in its bag", user.getName().c_str(), getOwnerName().c_str(), _pickItem.c_str() );
+            return false;
+        }
+        const bool bBroke = _state.attempt( _sweetAngle, _tolerance, _pickDurability );
+        if ( bBroke && InventoryComponent::payFromUser( user, _pickItem, 1 ) == false )
+            SW_LOG_WARNING_ID( "Lockpick.BrokenPickKept", "'%#' keeps a broken pick: it could not be taken from the bag", user.getName().c_str() );
+        showState();
+        return true;
+    }
+
+    void LockpickComponent::showState()
+    {
+        GimmickUtil::setBodyActive( getOwner(), _state._bOpen == SW_FALSE, this );
+    }
+} // namespace sw

@@ -32,7 +32,22 @@
 		<Stress input="underwater" rate="10"/>
 	</Need>
 
+	<!-- 기분 — 혼자 버티면 가라앉고, 물리면 크게 깎인다. 바닥이면 우울해 느려진다(좀보이드의 Depression) -->
+	<Need id="mood" max="100" rate="-0.1">
+		<Stage id="depressed" from="0" to="0.3">
+			<Modifier name="moveSpeed" value="0.85"/>
+		</Stage>
+	</Need>
+
+	<Action id="cheer">
+		<Change need="mood" amount="40"/>
+	</Action>
+	<Action id="wash">
+		<Change need="wound" amount="20"/>
+		<Change need="mood" amount="10"/>
+	</Action>
 	<Action id="bitten">
+		<Change need="mood" amount="-10"/>
 		<Change need="health" amount="-10"/>
 		<Change need="wound" amount="-30"/>
 		<Change need="infection" amount="-10"/>
