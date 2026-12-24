@@ -178,6 +178,7 @@
 	<Field owner="ScavengerGameModeComponent" field="_companyMoon" tag="ScavengerMoonDef"/>
 	<Field owner="ScavengerGameModeComponent" field="_unlockItem" tag="ItemDef"/>
 	<Field owner="ScavengerGameModeComponent" field="_speedItem" tag="ItemDef"/>
+	<Field owner="ScavengerGameModeComponent" field="_radioItem" tag="ItemDef"/>
 	<Field owner="SurvivalHorrorGameModeComponent" field="_ammoItem" tag="ItemDef"/>
 	<CatalogKey tag="AsymmetricHorrorKillerDef" catalog="AsymmetricHorrorRules" entry="Killer"/>
 	<Field owner="AsymmetricHorrorGameModeComponent" field="_killer" tag="AsymmetricHorrorKillerDef"/>

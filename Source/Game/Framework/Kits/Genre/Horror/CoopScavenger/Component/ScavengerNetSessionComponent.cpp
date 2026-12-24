@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/Component/ScavengerNetSessionComponent.h"
 
-#include "Core/Container/VectorUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -128,7 +128,7 @@ namespace sw
             if ( pInput == nullptr || ( mask & ( 1u << seat ) ) == 0 )
                 continue;
             ScavengerCommand command; // 걸음만 — 앞에서 넣은 누름은 남는다
-            command._moveTo = Internal::findAreaID( *pDirector, static_cast<int32>( pInput->_buttonMask ) - 1 );
+            command._moveTo = Internal::findAreaID( *pDirector, static_cast<int32>( pInput->_buttonMask - 1u ) );
             (void)pDirector->submitCrewCommand( seat, command ); // 판이 끝났으면 거절한다
         }
     }
@@ -168,7 +168,12 @@ namespace sw
             return;
         Archive archive( bytes.data(), bytes.size() );
         if ( pDirector->readState( archive ) == false )
+        {
             SW_LOG_WARNING_ID( "Scavenger.BadNetState", "[Scavenger] 서버의 상태 %# 바이트를 읽지 못해 버립니다", bytes.size() );
+            return;
+        }
+        // 상태에는 서버가 아직 쓰지 않은 내 누름이 들어 있다 — 버리지 않으면 다음 프레임에 다시 보낸다
+        (void)pDirector->takeCrewCommand( pDirector->getLocalCrew() );
     }
 
     float32 ScavengerNetSessionComponent::computeVoiceGain( int32 speaker, int32 listener ) const
