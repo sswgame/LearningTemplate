@@ -74,6 +74,8 @@
   <Item id="blade_lantern" name="Lantern Blade" category="Weapon" slot="Weapon" value="30"><Stats attack="20"/></Item>
   <Item id="robe_wick" name="Wick Robe" category="Armor" slot="Armor" value="20"><Stats defense="12" guardWindow="0.25"/></Item>
   <Item id="tome_ember" name="Ember Tome" category="Quest"/>
+  <!-- 끼면 패시브(*.jrpg.xml 의 <Passive item>)를 주고, 싸움에서 익히면 장신구 없이 단다. 능력치는 없다. -->
+  <Item id="charm_gale" name="Gale Charm" category="Armor" slot="Accessory" value="25"/>
   <!-- 항구 식당 미니게임(gamerestaurantsim)의 재료와 요리(장 · 레시피가 이 id 를 가리킨다). 요리의 메뉴 값 · 분류는 그 식당의 *.restaurant.xml <Dish> 다. 외형이 없다. -->
   <Item id="broth_noodle" name="Broth Noodles" category="Food" maxStack="20"><RestaurantIngredient shelfLife="3"/></Item>
   <Item id="harbor_fish" name="Harbor Fish" category="Food" maxStack="20"><RestaurantIngredient shelfLife="1"/></Item>

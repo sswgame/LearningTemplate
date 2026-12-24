@@ -138,6 +138,12 @@ namespace sw
         hashed_string _heroAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Dungeon Action", Tooltip = "InputMap action that enters the instance dungeon at its gate (required)" )
         hashed_string _dungeonAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Skill Action", Tooltip = "InputMap action that casts the resource technique of the command member (required)" )
+        hashed_string _skillAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Sub Job Action", Tooltip = "InputMap action that gives the class change member the next sub job at the inn (required)" )
+        hashed_string _subJobAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Equip Passive Action", Tooltip = "InputMap action that equips every learned passive (required)" )
+        hashed_string _equipPassiveAction{};
         PROPERTY( Category = "Input", DisplayName = "Class Change Member", Tooltip = "Party member whose class the action changes", Min = 0 )
         int32 _classChangeMember{ 0 };
 
@@ -244,6 +250,10 @@ namespace sw
             (void)director.submitNextHero();
         if ( input.wasActionTriggered( _dungeonAction ) )
             (void)director.submitDungeon();
+        if ( input.wasActionTriggered( _subJobAction ) )
+            (void)director.submitSubJob( _classChangeMember );
+        if ( input.wasActionTriggered( _equipPassiveAction ) )
+            (void)director.submitEquipPassive();
     }
 
     void JRPGAvatarComponent::updateTarget( const JRPGGameModeComponent& director, float32 axis )
@@ -339,6 +349,10 @@ namespace sw
         else if ( input.wasActionTriggered( _spellAction ) )
         {
             castFirstSpell( director, *member );
+        }
+        else if ( input.wasActionTriggered( _skillAction ) )
+        {
+            (void)director.submitSkill( _target );
         }
         else if ( input.wasActionTriggered( _comboAction ) )
         {

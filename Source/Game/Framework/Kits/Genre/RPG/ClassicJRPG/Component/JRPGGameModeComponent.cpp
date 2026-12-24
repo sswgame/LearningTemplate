@@ -246,6 +246,148 @@ namespace sw
             (void)_progress._roster.switchTo( _storyRules, _storyRules._listCharacter.front()._id );
         advanceDungeonDay();
         saveProgress();
+        if ( _run.has_value() )
+            applyPassive();
+    }
+
+    PassiveRules JRPGGameModeComponent::makePassiveRules() const
+    {
+        PassiveRules rules = _pCatalog->getPassiveRules();
+        rules._budget      = _passiveBudget;
+        return rules;
+    }
+
+    void JRPGGameModeComponent::applyPassive()
+    {
+        JRPGParty& party = requireRun()._party;
+        for ( int32 memberIndex = 0; memberIndex < party.getMemberCount(); ++memberIndex )
+        {
+            const hashed_string   memberID = party.getMember( memberIndex )._id;
+            vector<hashed_string> listPassive;
+            for ( const PassiveDef& rule : _pCatalog->getPassiveRules()._listPassive )
+            {
+                if ( _progress.editLoadout( memberID ).isEquipped( rule._id ) )
+                    listPassive.push_back( rule._id );
+            }
+            party.setPassive( memberIndex, listPassive );
+        }
+    }
+
+    void JRPGGameModeComponent::trainPassive()
+    {
+        const PassiveRules rules = makePassiveRules();
+        const JRPGParty&   party = getParty();
+        for ( int32 memberIndex = 0; memberIndex < party.getMemberCount(); ++memberIndex )
+        {
+            vector<hashed_string> listWorn;
+            party.collectTrainingPassive( memberIndex, listWorn );
+            _progress.editLoadout( party.getMember( memberIndex )._id ).finishBattle( rules, listWorn );
+        }
+        saveProgress();
+    }
+
+    bool JRPGGameModeComponent::submitEquipPassive()
+    {
+        if ( isMatchInProgress() == false || _phase != JRPGGamePhase::Explore )
+            return false;
+        const PassiveRules rules     = makePassiveRules();
+        const JRPGParty&   party     = getParty();
+        bool               bAnyAdded = false;
+        for ( int32 memberIndex = 0; memberIndex < party.getMemberCount(); ++memberIndex )
+        {
+            PassiveLoadout& loadout = _progress.editLoadout( party.getMember( memberIndex )._id );
+            for ( const PassiveDef& rule : rules._listPassive )
+            {
+                bAnyAdded = loadout.equip( rules, rule._id ) || bAnyAdded; // 못 배웠거나 상한을 넘으면 거절된다
+            }
+        }
+        if ( bAnyAdded == false )
+            return false;
+        applyPassive();
+        saveProgress();
+        SW_LOG_INFO_ID( "JRPG.PassiveEquipped", "[JRPG] 배운 패시브를 끼웠다(끼운 수 %#)", getEquippedPassiveCount() );
+        return true;
+    }
+
+    int32 JRPGGameModeComponent::getLearnedPassiveCount() const
+    {
+        if ( _run.has_value() == false )
+            return 0;
+        const PassiveRules rules = makePassiveRules();
+        int32              count = 0;
+        for ( const JRPGPassiveMastery& mastery : _progress._listMastery )
+        {
+            for ( const PassiveDef& rule : rules._listPassive )
+            {
+                count += mastery._loadout.isLearned( rules, rule._id ) ? 1 : 0;
+            }
+        }
+        return count;
+    }
+
+    int32 JRPGGameModeComponent::getEquippedPassiveCount() const
+    {
+        int32 count = 0;
+        for ( int32 memberIndex = 0; _run.has_value() && memberIndex < getParty().getMemberCount(); ++memberIndex )
+        {
+            count += static_cast<int32>( getParty().getMember( memberIndex )._listPassive.size() );
+        }
+        return count;
+    }
+
+    int32 JRPGGameModeComponent::getSubJobCount() const
+    {
+        int32 count = 0;
+        for ( int32 memberIndex = 0; _run.has_value() && memberIndex < getParty().getMemberCount(); ++memberIndex )
+        {
+            count += getParty().getMember( memberIndex )._subClassID.empty() ? 0 : 1;
+        }
+        return count;
+    }
+
+    bool JRPGGameModeComponent::submitSubJob( int32 memberIndex )
+    {
+        const bool bAtInn = isMatchInProgress() && _phase == JRPGGamePhase::Explore && isNearRest();
+        if ( bAtInn == false )
+            return false;
+        const bool bMember = 0 <= memberIndex && memberIndex < getParty().getMemberCount();
+        if ( bMember == false )
+            return false;
+        vector<hashed_string> listCandidate;
+        for ( const CatalogKey<JRPGClassDef>& hero : _listHero )
+        {
+            listCandidate.push_back( hero.key() );
+        }
+        if ( _restClass.empty() == false )
+            listCandidate.push_back( _restClass.key() );
+        const int32            count   = static_cast<int32>( listCandidate.size() );
+        const optional<size_t> current = VectorUtil::findIndex( listCandidate, getParty().getMember( memberIndex )._subClassID );
+        const int32            first   = current.has_value() ? static_cast<int32>( *current ) + 1 : 0;
+        for ( int32 step = 0; step < count; ++step )
+        {
+            const size_t candidate = static_cast<size_t>( MathUtil::wrapIndex( first + step, count ) );
+            if ( requireRun()._party.setSubClass( memberIndex, listCandidate[candidate] ) != JRPGClassChangeResult::Ok )
+                continue;
+            reportPartyEvents();
+            return true;
+        }
+        return false;
+    }
+
+    bool JRPGGameModeComponent::submitSkill( int32 target )
+    {
+        const optional<int32> member = findCommandMember();
+        if ( member.has_value() == false )
+            return false;
+        const JRPGMember&   caster = getParty().getMember( *member );
+        const JRPGClassDef* pClass = _pCatalog->findClass( caster._classID );
+        for ( const JRPGLearnEntry& learn : pClass->_listLearn )
+        {
+            const JRPGSpellDef* pSpell = _pCatalog->findSpell( learn._spellID );
+            if ( pSpell != nullptr && pSpell->_resourceCost > 0 )
+                return submitCommand( JRPGCommand::makeSpell( learn._spellID, target ) );
+        }
+        return false;
     }
 
     optional<JRPGParty> JRPGGameModeComponent::makeParty()
@@ -292,6 +434,7 @@ namespace sw
         _playerPosition = _startPosition;
         _commandMove    = float2{ 0.0f, 0.0f };
         openProgress();
+        applyPassive();
         return true;
     }
 
@@ -720,6 +863,7 @@ namespace sw
             }
             case MatchResult::Win:
             {
+                trainPassive();
                 if ( _bBossBattle == SW_TRUE )
                 {
                     if ( _progress._roster.completeChapter( _storyRules ).has_value() ) // 챕터 규칙이 없거나 다 마친 주인공은 빈 값이다

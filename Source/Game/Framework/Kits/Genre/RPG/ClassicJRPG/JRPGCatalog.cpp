@@ -62,6 +62,8 @@ namespace sw
         , _enemyCatalog{}
         , _areaCatalog{}
         , _curve{}
+        , _passiveCatalog{}
+        , _passiveRules{}
     {
     }
 
@@ -74,6 +76,8 @@ namespace sw
         _enemyCatalog.clear();
         _areaCatalog.clear();
         _curve = ExperienceCurve{};
+        _passiveCatalog.clear();
+        _passiveRules = PassiveRules{};
     }
 
     XMLElementReadResult JRPGCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
@@ -88,6 +92,7 @@ namespace sw
             Element::of<&JRPGCatalog::loadManual>( "Manual" ),
             Element::of<&JRPGCatalog::loadEnemy>( "Enemy" ),
             Element::of<&JRPGCatalog::loadArea>( "Area" ),
+            Element::of<&JRPGCatalog::loadPassive>( "Passive" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
 
@@ -157,6 +162,22 @@ namespace sw
         };
         bValid = GameDataXML::readChildrenInto( node, "Group", def._listGroup, readGroup ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _areaCatalog );
+    }
+
+    bool JRPGCatalog::loadPassive( const XMLNode& node, ValidationContext& context )
+    {
+        auto [def, bDefRead] = XMLFields::readProperties<JRPGPassiveDef>( node, context );
+        if ( bDefRead == false )
+            return false;
+        if ( def._item.empty() == def._classID.empty() )
+        {
+            context.addError( "JRPGCatalog.PassiveNeedsOneSource", "passive '%#' needs exactly one of item=\"...\" or class=\"...\"", def._id.c_str() );
+            return false;
+        }
+        if ( GameDataXML::addUnique( def, context, _passiveCatalog ) == false )
+            return false;
+        _passiveRules._listPassive.push_back( PassiveDef{ def._id, def._cost, def._battlesToLearn } );
+        return true;
     }
 } // namespace sw
 

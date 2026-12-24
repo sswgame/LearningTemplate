@@ -19,6 +19,7 @@
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/JobTree.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PassiveLoadout.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -117,7 +118,13 @@ namespace sw
         PROPERTY( Name = "requires" )
         CatalogKey<ItemDef> _requiredItem{}; ///< 이 직업으로 바꾸려면 가지고 있어야 하는 아이템(DQ3 현자의 깨달음의 책)
         PROPERTY( Name = "manual" )
-        hashed_string          _manualID{}; ///< 비어 있지 않으면 이 직업이 되는 멤버(처음 만들 때와 전직할 때)가 이 비급을 익힌다(`JRPGParty::learnManual`)
+        hashed_string _manualID{}; ///< 비어 있지 않으면 이 직업이 되는 멤버(처음 만들 때와 전직할 때)가 이 비급을 익힌다(`JRPGParty::learnManual`)
+        PROPERTY( Name = "resourceMax", Min = 0 )
+        int32 _resourceMax{ 0 }; ///< 직업 고유 전투 자원의 최대치(33 원정대의 캐릭터별 기믹). 0 은 자원 없음
+        PROPERTY( Name = "resourceOnAttack", Min = 0 )
+        int32 _resourceOnAttack{ 0 }; ///< 기본 공격 한 번에 얻는 자원
+        PROPERTY( Name = "resourceOnSpell", Min = 0 )
+        int32                  _resourceOnSpell{ 0 }; ///< 자원을 쓰지 않는 주문 한 번에 얻는 자원
         vector<JRPGLearnEntry> _listLearn{};
         vector<JobRequirement> _listRequire{};                 ///< `<Require job="..." level="..."/>` 선행 직업 조건(`JobTree::isMet`)
         JRPGStats              _base{ 20, 0, 5, 5, 5, 5, 5 };  ///< 레벨 1 능력치(원소의 속성)
@@ -151,6 +158,10 @@ namespace sw
         int32 _innerCost{ 0 }; ///< 내공(무협 옵션일 때만 본다)
         PROPERTY( Name = "proficiency", Min = 0 )
         int32 _proficiencyGain{ 0 }; ///< 초식을 쓸 때 오르는 비급 숙련
+        PROPERTY( Name = "resource", Min = 0 )
+        int32 _resourceCost{ 0 }; ///< 쓰는 데 필요한 직업 자원. 0 보다 크면 모은 자원을 모두 쓰는 기술이다
+        PROPERTY( Name = "resourceBonus", Min = 0.0 )
+        float32 _resourceBonus{ 0.0f }; ///< 쓴 자원 하나마다 위력이 느는 비율
         PROPERTY()
         JRPGSpellKind _kind{ JRPGSpellKind::Damage };
         PROPERTY()
@@ -180,6 +191,44 @@ namespace sw
         int32 _power{ 0 };
         PROPERTY()
         JRPGTargetKind _target{ JRPGTargetKind::One };
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 패시브가 전투에서 하는 일입니다. */
+    ENUM()
+    enum class JRPGPassiveEffect : uint8
+    {
+        FollowUp = 0, ///< 제 차례에 적의 실드를 깨면 `_value` 비율의 추가 공격을 한 번 더 한다(붕괴 스타레일의 추가 공격)
+        BoostStart    ///< 전투를 부스트 점수 `_value` 만큼 더 가지고 시작한다(옥토패스 서포트 어빌리티)
+    };
+
+    /**
+     * @brief 패시브 하나입니다. 장비(`item`)가 주는 것은 끼고 있으면 효과가 나고, 직업(`class`)이 주는 것은 배워서 끼워야 효과가 납니다.
+     *        둘 다 `battles` 번 이기면 영구히 배운다(`PassiveLoadout`).
+     */
+    REFLECT()
+    struct JRPGPassiveDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required )
+        string _name{};
+        PROPERTY()
+        JRPGPassiveEffect _effect{ JRPGPassiveEffect::FollowUp };
+        PROPERTY( Min = 0.0 )
+        float32 _value{ 0.0f };
+        PROPERTY( Min = 0 )
+        int32 _cost{ 1 };
+        PROPERTY( Name = "battles", Min = 1 )
+        int32 _battlesToLearn{ 4 };
+        PROPERTY( Name = "item" )
+        CatalogKey<ItemDef> _item{};
+        PROPERTY( Name = "class" )
+        hashed_string _classID{};
     };
 } // namespace sw
 
@@ -349,6 +398,9 @@ namespace sw
         const JRPGEnemyDef*    findEnemy( const hashed_string& id ) const { return _enemyCatalog.find( id ); }
         const JRPGAreaDef*     findArea( const hashed_string& id ) const { return _areaCatalog.find( id ); }
         const ExperienceCurve& getCurve() const { return _curve; }
+        const JRPGPassiveDef*  findPassive( const hashed_string& id ) const { return _passiveCatalog.find( id ); }
+        /** @brief 패시브의 비용 · 숙련 표입니다(적힌 차례). 비용 상한 `_budget` 은 판이 정한다. */
+        const PassiveRules& getPassiveRules() const { return _passiveRules; }
 
     private:
         static constexpr const utf8* kXMLRootName = "JRPGCatalog"; ///< 루트 원소(`XMLCatalog`)
@@ -358,15 +410,18 @@ namespace sw
         [[nodiscard]] bool           loadManual( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadEnemy( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadArea( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadPassive( const XMLNode& node, ValidationContext& context );
 
     private:
-        GameCatalog<JRPGClassDef>  _classCatalog;
-        GameCatalog<JRPGSpellDef>  _spellCatalog;
-        GameCatalog<JRPGComboDef>  _comboCatalog;
-        GameCatalog<JRPGManualDef> _manualCatalog;
-        GameCatalog<JRPGEnemyDef>  _enemyCatalog;
-        GameCatalog<JRPGAreaDef>   _areaCatalog;
-        ExperienceCurve            _curve;
+        GameCatalog<JRPGClassDef>   _classCatalog;
+        GameCatalog<JRPGSpellDef>   _spellCatalog;
+        GameCatalog<JRPGComboDef>   _comboCatalog;
+        GameCatalog<JRPGManualDef>  _manualCatalog;
+        GameCatalog<JRPGEnemyDef>   _enemyCatalog;
+        GameCatalog<JRPGAreaDef>    _areaCatalog;
+        ExperienceCurve             _curve;
+        GameCatalog<JRPGPassiveDef> _passiveCatalog;
+        PassiveRules                _passiveRules;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<JRPGCatalog>::acquire` 로 한 벌을 받습니다. */

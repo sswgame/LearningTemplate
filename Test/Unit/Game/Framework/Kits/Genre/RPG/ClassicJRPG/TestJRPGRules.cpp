@@ -59,6 +59,10 @@ namespace
   <Class id="mage" name="Mage" hp="60" mp="40" str="4" agi="1" vit="4" intellect="100" luck="5" attackType="Blunt"><Learn level="1" spell="flare"/></Class>
   <Class id="sage" name="Sage" hp="50" requires="sagebook"/>
   <Class id="elder" name="Elder" hp="50"><Require job="mage" level="1"/></Class>
+  <Class id="adept" name="Adept" hp="100" mp="20" str="40" agi="60" attackType="Sword" resourceMax="2" resourceOnAttack="1"><Learn level="1" spell="surge"/></Class>
+  <Spell id="surge" name="Surge" power="20" type="Fire" resource="1" resourceBonus="1"/>
+  <Passive id="chase" name="Chase" effect="FollowUp" value="1" cost="3" battles="2" item="charm"/>
+  <Passive id="kindle" name="Kindle" effect="BoostStart" value="2" cost="2" battles="1" class="mage"/>
   <Enemy id="shelled" name="Shelled" hp="1000" str="0" agi="1" vit="0" element="Steel" shield="1"/>
   <Spell id="flare" name="Flare" mp="5" power="100" type="Fire"/>
   <Spell id="blaze" name="Blaze" mp="5" power="100" type="Fire" target="All"/>
@@ -87,6 +91,7 @@ namespace
 
     constexpr const utf8* kItemXML = R"(<ItemCatalog>
   <Item id="sagebook" category="Material" maxStack="1" weight="1"/>
+  <Item id="charm" category="Armor" slot="Accessory" maxStack="1" weight="1"/>
   <Item id="blade" category="Weapon" slot="Weapon" maxStack="1" weight="1"><Stats attack="12"/></Item>
   <Item id="mail" category="Armor" slot="Armor" maxStack="1" weight="1"><Stats defense="4"/></Item>
   <Item id="sash" category="Armor" slot="Armor" maxStack="1" weight="1"><Stats guardWindow="0.5"/></Item>
@@ -164,6 +169,7 @@ namespace
             }
             sw::test::ReflectedFieldRead::edit<sw::vector<int32>>( battle, "_listBoostPoint" ).assign( static_cast<size_t>( _commandCount ), _boostPoint );
             sw::test::ReflectedFieldRead::edit<sw::vector<int32>>( battle, "_listGauge" ).assign( static_cast<size_t>( _commandCount ), 0 );
+            sw::test::ReflectedFieldRead::edit<sw::vector<int32>>( battle, "_listResource" ).assign( static_cast<size_t>( _commandCount ), 0 );
             sw::test::ReflectedFieldRead::edit<int64>( battle, "_rewardExp" )        = _rewardExp;
             sw::test::ReflectedFieldRead::edit<int64>( battle, "_rewardGold" )       = _rewardGold;
             sw::test::ReflectedFieldRead::edit<int32>( battle, "_comboPoints" )      = _comboPoints;
@@ -1524,6 +1530,57 @@ SW_TEST_CASE( JRPGTest, SurvivesSeedEqualToMixConstant )
     const sw::TimingJudge  judge{};
     const sw::JRPGBattle   battle{ catalog, chart, judge, sw::JRPGBattleRules{}, 0x27d4eb2fu };
     SW_EXPECT_TRUE( battle.getResult() == sw::MatchResult::Ongoing );
+}
+
+/** @brief [JRPGTest] 자원 주문은 모자라면 거절하고, 공격으로 모은 것을 모두 쓴다 — 전투 상태 바이트는 직업의 상한을 넘는 자원을 거절한다 */
+SW_TEST_CASE_F( JRPGRulesTest, ResourceSpellSpendsTheWholeGauge )
+{
+    SW_REQUIRE_TRUE( _party.addMember( "adept", "Adept", "adept" ) == 0 );
+    SW_REQUIRE_TRUE( startBattle( "slime" ) );
+    SW_EXPECT_EQUAL( 0, _battle.getResource( 0 ) );
+    SW_EXPECT_FALSE( _battle.setCommand( 0, sw::JRPGCommand::makeSpell( "surge", 0 ) ) );
+    SW_REQUIRE_TRUE( _battle.setCommand( 0, sw::JRPGCommand::makeAttack( 0 ) ) );
+    _battle.resolveRound();
+    SW_EXPECT_EQUAL( 1, _battle.getResource( 0 ) );
+    SW_REQUIRE_TRUE( _battle.setCommand( 0, sw::JRPGCommand::makeSpell( "surge", 0 ) ) );
+    _battle.resolveRound();
+    SW_EXPECT_EQUAL( 0, _battle.getResource( 0 ) );
+
+    sw::test::ReflectedFieldRead::edit<sw::vector<int32>>( _battle, "_listResource" )[0] = 3; // 상한 2
+    sw::Archive written;
+    _battle.writeState( written );
+    SW_EXPECT_FALSE( sw::StateBytesTestUtil::readFrom( written, _battle ) );
+}
+
+/** @brief [JRPGTest] 부직업의 주문을 쓸 수 있고, 장신구 패시브는 낀 동안 · 직업 패시브는 끼운 뒤에 효과가 나며, 모르는 패시브를 끼운 파티 상태는 거절한다 */
+SW_TEST_CASE_F( JRPGRulesTest, SubJobSpellsAndPassives )
+{
+    SW_REQUIRE_TRUE( _party.addMember( "mage", "Mage", "mage" ) == 0 );
+    SW_EXPECT_FALSE( _party.canUseSpell( 0, "surge" ) );
+    SW_EXPECT_TRUE( _party.setSubClass( 0, "mage" ) == sw::JRPGClassChangeResult::SameClass );
+    SW_REQUIRE_TRUE( _party.setSubClass( 0, "adept" ) == sw::JRPGClassChangeResult::Ok );
+    SW_EXPECT_TRUE( _party.canUseSpell( 0, "surge" ) );
+
+    sw::vector<sw::hashed_string> listTraining;
+    _party.collectTrainingPassive( 0, listTraining );
+    SW_REQUIRE_EQUAL( 1u, listTraining.size() ); // mage 의 kindle 만 — 장신구는 끼지 않았다
+    SW_EXPECT_EQUAL( 0.0f, _party.sumPassive( 0, sw::JRPGPassiveEffect::BoostStart ) );
+    _party.setPassive( 0, listTraining );
+    SW_EXPECT_EQUAL( 2.0f, _party.sumPassive( 0, sw::JRPGPassiveEffect::BoostStart ) );
+
+    SW_REQUIRE_TRUE( _inventory.addItem( "charm", 1 ) == 1 );
+    SW_REQUIRE_TRUE( _party.getMember( 0 ).requireEquipment().equipFromInventory( _inventory, 0 ) == sw::EquipResult::Ok );
+    SW_EXPECT_EQUAL( 1.0f, _party.sumPassive( 0, sw::JRPGPassiveEffect::FollowUp ) );
+
+    sw::Archive written;
+    _party.writeState( written );
+    SW_EXPECT_TRUE( sw::StateBytesTestUtil::readFrom( written, _party ) );
+    sw::vector<sw::hashed_string> listUnknown;
+    listUnknown.push_back( "nothing" );
+    _party.setPassive( 0, listUnknown );
+    sw::Archive broken;
+    _party.writeState( broken );
+    SW_EXPECT_FALSE( sw::StateBytesTestUtil::readFrom( broken, _party ) );
 }
 
 SW_TEST_FILE_END()

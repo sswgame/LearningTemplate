@@ -96,6 +96,11 @@ namespace sw
         _listDefending.assign( static_cast<size_t>( party.getMemberCount() ), 0 );
         _listBoostPoint.assign( static_cast<size_t>( party.getMemberCount() ), _settings._boostMax > 0 ? 1 : 0 );
         _listGauge.assign( static_cast<size_t>( party.getMemberCount() ), 0 );
+        _listResource.assign( static_cast<size_t>( party.getMemberCount() ), 0 );
+        for ( int32 memberIndex = 0; _settings._boostMax > 0 && memberIndex < party.getMemberCount(); ++memberIndex )
+        {
+            addBoostPoint( memberIndex, static_cast<int32>( party.sumPassive( memberIndex, JRPGPassiveEffect::BoostStart ) ) );
+        }
         return _listEnemy.empty() == false;
     }
 
@@ -123,6 +128,8 @@ namespace sw
             if ( bSpellUnusable )
                 return false;
             if ( _settings._bWuxia && member._inner < pSpell->_innerCost )
+                return false;
+            if ( getResource( memberIndex ) < pSpell->_resourceCost )
                 return false;
             // 부스트는 위력이 있는 피해 주문에만 건다 — 회복 · 부활에 걸면 점수만 묶인다.
             const bool bBoostUnusable = command._boost > 0 && pSpell->_kind != JRPGSpellKind::Damage;
@@ -188,9 +195,15 @@ namespace sw
             if ( combatant.has_value() == false || _turnOrder.getRound() != roundBefore + 1 )
                 break; // 이번 라운드의 차례가 다 돌았다(남은 큐는 다음 라운드의 restartRound 가 버린다)
             if ( *combatant >= kEnemyCombatantBase )
+            {
                 executeEnemy( *combatant - kEnemyCombatantBase );
+            }
             else
+            {
+                const vector<int32> listBroken = collectBrokenEnemies();
                 executeMember( *combatant );
+                executeFollowUp( *combatant, listBroken );
+            }
             finishIfDecided();
         }
         for ( size_t memberIndex = 0; memberIndex < _listCommand.size(); ++memberIndex )
@@ -352,6 +365,9 @@ namespace sw
         hitEnemy( memberIndex, target, damage, listType );
         addComboPoints( _settings._comboPerHit );
         addInner( memberIndex, _settings._innerPerAttack );
+        const JRPGClassDef* pClass = _pCatalog->findClass( _pParty->getMember( memberIndex )._classID );
+        if ( pClass != nullptr )
+            addResource( memberIndex, pClass->_resourceOnAttack );
 
         // 타이밍 공격(씨 오브 스타즈)이다. 맞으면 추가 타격이 하나 들어가고, 추가 타격도 잠금을 깨며 콤보 포인트를 준다.
         if ( isTimed( JRPGTimingKind::Attack, memberIndex ) && _listEnemy[static_cast<size_t>( target )].isAlive() )
@@ -406,6 +422,46 @@ namespace sw
         return true;
     }
 
+    int32 JRPGBattle::getResource( int32 memberIndex ) const
+    {
+        const int32* const pResource = VectorUtil::findAt( _listResource, memberIndex );
+        return pResource != nullptr ? *pResource : 0;
+    }
+
+    void JRPGBattle::addResource( int32 memberIndex, int32 amount )
+    {
+        const JRPGClassDef* pClass = _pCatalog->findClass( _pParty->getMember( memberIndex )._classID );
+        int32&              value  = _listResource[static_cast<size_t>( memberIndex )];
+        value                      = MathUtil::clamp( value + amount, 0, pClass != nullptr ? pClass->_resourceMax : 0 );
+    }
+
+    vector<int32> JRPGBattle::collectBrokenEnemies() const
+    {
+        vector<int32> listBroken;
+        for ( int32 enemyIndex = 0; enemyIndex < static_cast<int32>( _listEnemy.size() ); ++enemyIndex )
+        {
+            if ( _listEnemy[static_cast<size_t>( enemyIndex )]._brokenTurns > 0 )
+                listBroken.push_back( enemyIndex );
+        }
+        return listBroken;
+    }
+
+    void JRPGBattle::executeFollowUp( int32 memberIndex, const vector<int32>& listBrokenBefore )
+    {
+        const float32 ratio = _pParty->sumPassive( memberIndex, JRPGPassiveEffect::FollowUp );
+        if ( ratio <= 0.0f || _pParty->getMember( memberIndex ).isAlive() == false )
+            return;
+        for ( const int32 enemyIndex : collectBrokenEnemies() )
+        {
+            if ( VectorUtil::contains( listBrokenBefore, enemyIndex ) || _listEnemy[static_cast<size_t>( enemyIndex )].isAlive() == false )
+                continue;
+            pushEvent( JRPGBattleEvent::Kind::Attack, kJRPGPartyTeam, memberIndex, enemyIndex );
+            vector<hashed_string> listType;
+            const int32           damage = rollAttackDamage( memberIndex, enemyIndex, listType );
+            hitEnemy( memberIndex, enemyIndex, static_cast<int32>( static_cast<float32>( damage ) * ratio ), listType );
+        }
+    }
+
     int32 JRPGBattle::getBoostPoint( int32 memberIndex ) const
     {
         const int32* const pPoint = VectorUtil::findAt( _listBoostPoint, memberIndex );
@@ -453,6 +509,11 @@ namespace sw
         const JRPGEnemyDef* pEnemy = _pCatalog->findEnemy( _listEnemy[static_cast<size_t>( enemyIndex )]._enemyID );
         if ( pClass != nullptr && pClass->_attackType.empty() == false )
             outListType.push_back( pClass->_attackType );
+        const hashed_string& subClassID = _pParty->getMember( memberIndex )._subClassID;
+        const JRPGClassDef*  pSubClass  = subClassID.empty() ? nullptr : _pCatalog->findClass( subClassID );
+        const bool           bSubType   = pSubClass != nullptr && pSubClass->_attackType.empty() == false && VectorUtil::contains( outListType, pSubClass->_attackType ) == false;
+        if ( bSubType )
+            outListType.push_back( pSubClass->_attackType ); // 부직업의 무기 유형도 약점 · 잠금을 친다(옥토패스)
         const int32 defense = pEnemy != nullptr ? pEnemy->_stats._vitality / 2 : 0;
         return computePhysicalDamage( _settings, _pParty->computeAttack( memberIndex ), defense, _random );
     }
@@ -477,19 +538,30 @@ namespace sw
             pushEvent( JRPGBattleEvent::Kind::NotEnoughInner, kJRPGPartyTeam, memberIndex, command._target, 0, command._id );
             return;
         }
+        const int32 resource = getResource( memberIndex );
+        if ( resource < pSpell->_resourceCost )
+        {
+            pushEvent( JRPGBattleEvent::Kind::CannotUse, kJRPGPartyTeam, memberIndex, command._target, 0, command._id );
+            return;
+        }
         member._mp -= pSpell->_mpCost;
         if ( bUsesInner )
             member._inner -= pSpell->_innerCost;
+        // 자원 기술은 모은 것을 모두 쓰고, 다른 주문은 자원을 채운다.
+        const int32         spent  = pSpell->_resourceCost > 0 ? resource : 0;
+        const JRPGClassDef* pClass = _pCatalog->findClass( member._classID );
+        addResource( memberIndex, spent > 0 ? -spent : ( pClass != nullptr ? pClass->_resourceOnSpell : 0 ) );
         pushEvent( JRPGBattleEvent::Kind::SpellCast, kJRPGPartyTeam, memberIndex, command._target, 0, command._id );
 
         if ( pSpell->_kind == JRPGSpellKind::Damage )
         {
             // 주문은 지능으로, 초식(비급)은 힘으로 위력이 커진다.
-            const bool  bTechnique = pSpell->_manualID.empty() == false;
-            const int32 scale      = bTechnique ? _pParty->computeAttack( memberIndex ) : member.getStat( JRPGStat::Intellect );
-            const int32 power      = pSpell->_power * ( constant::ratio::kPercent<int32> + scale ) / constant::ratio::kPercent<int32>;
-            const int32 boost      = _listCommand[static_cast<size_t>( memberIndex )]._boost;
-            const int32 base       = static_cast<int32>( static_cast<float32>( power ) * ( 1.0f + static_cast<float32>( boost ) * _settings._boostSpellBonus ) );
+            const bool    bTechnique = pSpell->_manualID.empty() == false;
+            const int32   scale      = bTechnique ? _pParty->computeAttack( memberIndex ) : member.getStat( JRPGStat::Intellect );
+            const int32   power      = pSpell->_power * ( constant::ratio::kPercent<int32> + scale ) / constant::ratio::kPercent<int32>;
+            const int32   boost      = _listCommand[static_cast<size_t>( memberIndex )]._boost;
+            const float32 bonus      = static_cast<float32>( boost ) * _settings._boostSpellBonus + static_cast<float32>( spent ) * pSpell->_resourceBonus;
+            const int32   base       = static_cast<int32>( static_cast<float32>( power ) * ( 1.0f + bonus ) );
             addBoostPoint( memberIndex, -boost );
             vector<hashed_string> listType;
             if ( pSpell->_damageType.empty() == false )
@@ -881,7 +953,7 @@ namespace sw
         // 카탈로그 · 파티 · 칸 사이 검사만 손으로 — 칸마다의 범위는 `PROPERTY( Min · Max )` 가 지킨다
         const size_t memberCount      = _pParty != nullptr ? static_cast<size_t>( _pParty->getMemberCount() ) : 0;
         const bool   bRoundListsMatch = _listCommand.size() == memberCount && _listDefending.size() == memberCount;
-        const bool   bGaugeListsMatch = _listBoostPoint.size() == memberCount && _listGauge.size() == memberCount;
+        const bool   bGaugeListsMatch = _listBoostPoint.size() == memberCount && _listGauge.size() == memberCount && _listResource.size() == memberCount;
         const bool   bListsMatchParty = bRoundListsMatch && bGaugeListsMatch;
         if ( io.check( bListsMatchParty && _comboPoints <= _settings._comboMax ) == false )
             return;
@@ -892,6 +964,11 @@ namespace sw
         for ( const int32 gauge : _listGauge )
         {
             io.check( 0 <= gauge && gauge <= _settings._gaugeMax );
+        }
+        for ( int32 memberIndex = 0; memberIndex < static_cast<int32>( memberCount ); ++memberIndex )
+        {
+            const JRPGClassDef* pClass = _pCatalog->findClass( _pParty->getMember( memberIndex )._classID );
+            io.check( pClass != nullptr && getResource( memberIndex ) <= pClass->_resourceMax );
         }
         for ( const JRPGEnemyState& enemy : _listEnemy )
         {

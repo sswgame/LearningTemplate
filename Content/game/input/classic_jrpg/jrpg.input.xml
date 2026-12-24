@@ -65,4 +65,13 @@
 		<bind source="Key" code="U"/>
 		<bind source="Gamepad" code="DPadRight"/>
 	</action>
+	<action name="JRPG.Skill" layer="JRPG" trigger="Pressed">
+		<bind source="Key" code="N"/>
+	</action>
+	<action name="JRPG.SubJob" layer="JRPG" trigger="Pressed">
+		<bind source="Key" code="O"/>
+	</action>
+	<action name="JRPG.EquipPassive" layer="JRPG" trigger="Pressed">
+		<bind source="Key" code="M"/>
+	</action>
 </InputMap>

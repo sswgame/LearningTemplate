@@ -131,6 +131,27 @@ namespace sw
         [[nodiscard]] FUNCTION( DevCommand = "jrpg.shot", Tooltip = "Aimed shot at the given enemy (costs one boost point)" ) bool submitShot( int32 target );
         /** @brief 게이지가 찬 @p memberIndex 가 차례를 쓰지 않고 궁극기를 씁니다. 명령을 고르던 자리는 그대로입니다. */
         [[nodiscard]] FUNCTION( DevCommand = "jrpg.ultimate", Tooltip = "Fire the ultimate of a member whose gauge is full" ) bool submitUltimate( int32 memberIndex, int32 target );
+        /** @brief 명령을 기다리는 멤버가 모은 직업 자원을 모두 쓰는 기술(`resource` 주문)을 @p target 번 적에게 씁니다. 없거나 자원이 모자라면 false 입니다. */
+        [[nodiscard]] FUNCTION( DevCommand = "jrpg.skill", Tooltip = "Cast the resource technique of the awaited member" ) bool submitSkill( int32 target );
+
+        // ---- 부직업 · 패시브 ----
+        /** @brief 쉼터에서 @p memberIndex 의 부직업을 다음 후보(영웅 직업 · 쉼터 직업 차례)로 바꿉니다. 조건을 채운 후보가 없으면 false 입니다. */
+        [[nodiscard]] FUNCTION( DevCommand = "jrpg.subJob", Tooltip = "Give a member the next eligible sub job at the inn" ) bool submitSubJob( int32 memberIndex );
+        /** @brief 걷는 동안 배운 패시브를 비용 상한 안에서 모두 끼웁니다. 새로 끼운 것이 없으면 false 입니다. */
+        [[nodiscard]] FUNCTION( DevCommand = "jrpg.equipPassive", Tooltip = "Equip every learned passive that fits the budget" ) bool submitEquipPassive();
+        /** @brief 영구히 배운 패시브의 수(멤버 모두 합)입니다. */
+        FUNCTION( Watch = "JRPG.LearnedPassives", Tooltip = "Passives the party learned for good" )
+        int32 getLearnedPassiveCount() const;
+        /** @brief 끼운 패시브의 수(멤버 모두 합)입니다. */
+        FUNCTION( Watch = "JRPG.EquippedPassives", Tooltip = "Learned passives equipped by the party" )
+        int32 getEquippedPassiveCount() const;
+        /** @brief 부직업이 있는 멤버의 수입니다. */
+        FUNCTION( Watch = "JRPG.SubJobs", Tooltip = "Party members with a sub job" )
+        int32 getSubJobCount() const;
+        /** @brief 맨 앞 멤버의 직업 자원입니다. 열린 판에서만 부른다. */
+        int32 getLeaderResource() const { return getBattle().getResource( 0 ); }
+        FUNCTION( Watch = "JRPG.LeaderResource", Tooltip = "Class resource of the first party member in the current or last battle" )
+        optional<int32> findLeaderResource() const { return _run.transformWith( *this, &JRPGGameModeComponent::getLeaderResource ); }
 
         // ---- 챕터 · 인스턴스 던전 ----
         /** @brief 걷는 동안 조종하는 주인공을 바꿉니다. 챕터는 주인공마다 따로 남고, 길 끝의 보스는 그 주인공의 다음 챕터가 정합니다. */
@@ -238,6 +259,12 @@ namespace sw
         void openProgress();
         void saveProgress() const;
         void advanceDungeonDay();
+        /** @brief 카탈로그의 패시브 표에 이 판의 비용 상한을 얹은 것입니다. */
+        PassiveRules makePassiveRules() const;
+        /** @brief 진행에 끼워 둔 패시브를 파티 멤버에게 옮깁니다. 카탈로그에서 빠진 id 는 옮기지 않는다. */
+        void applyPassive();
+        /** @brief 이긴 전투 하나를 패시브 숙련에 셉니다. */
+        void trainPassive();
         /** @brief 길 끝의 보스입니다. 챕터 규칙이 있으면 조종 주인공의 다음 챕터(다 마쳤으면 마지막 챕터)의 것입니다. */
         const vector<CatalogKey<JRPGEnemyDef>>& findTrailBoss() const;
         bool                                    isNear( const float2& target ) const;
@@ -327,6 +354,8 @@ namespace sw
         CatalogKey<JRPGComboDef> _combo{};
         PROPERTY( Category = "Class", DisplayName = "Class Change Level", Tooltip = "Lowest level that may change class", Min = 1 )
         int32 _classChangeLevel{ JRPGParty::kClassChangeMinLevel };
+        PROPERTY( Category = "Class", DisplayName = "Passive Budget", Tooltip = "Cost points a member may spend on learned passives", Min = 0 )
+        int32 _passiveBudget{ 6 };
         PROPERTY( Required, Category = "Sound", DisplayName = "JRPGBattleEventKind Sounds", Tooltip = "Sound event per JRPGBattleEventKind; an empty value is silent (every key must be written)" )
         EnumArray<JRPGBattleEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Hurt Sound", Tooltip = "Sound event when an enemy damages the party" )

@@ -4,28 +4,47 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Container/vector.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Gameplay/Progression/LiveProgress.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PassiveLoadout.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/StoryRoster.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    /** @brief 주인공 진행과 던전 입장 기록입니다. */
+    /** @brief 멤버 하나의 패시브 숙련과 끼운 목록입니다. */
+    REFLECT()
+    struct JRPGPassiveMastery
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _memberID{};
+        PROPERTY()
+        PassiveLoadout _loadout{};
+    };
+
+    /** @brief 주인공 진행, 던전 입장 기록, 패시브 숙련, 끝낸 필드 커맨드입니다. */
     REFLECT()
     struct SW_KIT_API JRPGStoryProgress
     {
         REFLECT_BODY();
 
-        /** @brief 진행을 바이트로 싣습니다. 깨진 바이트는 상태를 바꾸지 않고 false 입니다. */
-        SW_DECLARE_STATE_IO();
-
         PROPERTY( RuntimeState )
         StoryRoster _roster{};
         PROPERTY( RuntimeState )
         LiveProgress _dungeon{};
+        PROPERTY( RuntimeState )
+        vector<JRPGPassiveMastery> _listMastery{};
+
+        /** @brief 진행을 바이트로 싣습니다. 깨진 바이트는 상태를 바꾸지 않고 false 입니다. */
+        SW_DECLARE_STATE_IO();
+
+        /** @brief @p memberID 의 숙련입니다. 없으면 만듭니다. */
+        PassiveLoadout& editLoadout( const hashed_string& memberID );
     };
 } // namespace sw
