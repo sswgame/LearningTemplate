@@ -434,11 +434,8 @@ namespace sw
 
     void ShooterPlayerComponent::onEndPlay()
     {
-        GameObject&          owner   = getOwner();
-        IHUDViewModelBinder* pBinder = game::findSubsystem<IHUDViewModelBinder>();
-        const bool           bBound  = pBinder != nullptr && _hudViewModel != nullptr;
-        if ( bBound )
-            (void)pBinder->bindHUDViewModel( owner, nullptr ); // 뷰모델은 이 컴포넌트와 함께 사라진다 — HUD 에서 먼저 뗀다
+        if ( _hudViewModel != nullptr )
+            IHUDViewModelBinder::bindIfPresent( getOwner(), nullptr ); // 뷰모델은 이 컴포넌트와 함께 사라진다 — HUD 에서 먼저 뗀다
         despawnViews();
         _restore.close();
         Component::onEndPlay();
@@ -1910,8 +1907,7 @@ namespace sw
             _hudViewModel = make_unique<ShooterHUDViewModel>();
         ShooterHUDViewModel* pViewModel = _hudViewModel.get();
         // HUD 는 클라이언트 전용이다 — 창구가 없으면(전용 서버) 값만 들고 보일 곳이 없다. 같은 뷰모델이면 거는 일은 아무것도 하지 않는다.
-        if ( IHUDViewModelBinder* pBinder = game::findSubsystem<IHUDViewModelBinder>() )
-            (void)pBinder->bindHUDViewModel( owner, pViewModel );
+        IHUDViewModelBinder::bindIfPresent( owner, pViewModel );
         const bool bAlive  = _bFirstPerson == SW_TRUE && _healthMachine.isAlive() && isServerDown() == false;
         const bool bMarker = bAlive && _hitMarkerTimer.isActive();
         pViewModel->setCrosshairShown( bAlive && _bFlashlight == SW_FALSE );

@@ -288,8 +288,7 @@ namespace sw
     {
         if ( apply( command ) == false )
             return false;
-        _listLog.push_back( command );
-        _listLog.back()._step = _stepCount;
+        ReplayUtil::record( _listLog, command, _stepCount );
         return true;
     }
 

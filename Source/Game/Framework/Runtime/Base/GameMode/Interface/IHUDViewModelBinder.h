@@ -7,6 +7,9 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Memory/Memory.h"
+
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
 {
@@ -24,5 +27,21 @@ namespace sw
          * @return 오브젝트에 HUD 가 없거나 다른 뷰모델이 이미 걸려 있으면 false 입니다(오류는 HUD 가 남긴다).
          */
         virtual bool bindHUDViewModel( GameObject& owner, UIViewModel* pViewModel ) = 0;
+
+        /** @brief 바인더가 있으면(전용 서버에는 없다) 겁니다. 걸지 못한 까닭은 HUD 가 남긴다. */
+        static void bindIfPresent( GameObject& owner, UIViewModel* pViewModel )
+        {
+            if ( IHUDViewModelBinder* const pBinder = game::findSubsystem<IHUDViewModelBinder>() )
+                (void)pBinder->bindHUDViewModel( owner, pViewModel );
+        }
+
+        /** @brief @p viewModel 이 있으면 HUD 에서 먼저 떼고 지웁니다. 뷰모델을 든 컴포넌트의 `onEndPlay` 가 부른다. */
+        template <typename TViewModel>
+        static void release( GameObject& owner, unique_ptr<TViewModel>& viewModel )
+        {
+            if ( viewModel != nullptr )
+                bindIfPresent( owner, nullptr );
+            viewModel.reset();
+        }
     };
 } // namespace sw

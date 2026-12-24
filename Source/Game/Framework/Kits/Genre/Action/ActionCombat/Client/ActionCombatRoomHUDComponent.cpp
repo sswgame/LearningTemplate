@@ -69,14 +69,10 @@ namespace sw
     void ActionCombatRoomHUDComponent::onEndPlay()
     {
         _notificationLeft.clear();
-        _notification                              = Notification::None;
-        _bGateLocked                               = SW_FALSE;
-        _bHUDStale                                 = SW_TRUE;
-        IHUDViewModelBinder* const pBinder         = game::findSubsystem<IHUDViewModelBinder>();
-        const bool                 bViewModelBound = pBinder != nullptr && _viewModel != nullptr;
-        if ( bViewModelBound )
-            (void)pBinder->bindHUDViewModel( getOwner(), nullptr ); // 뷰모델은 이 컴포넌트와 함께 사라진다 — HUD 에서 먼저 뗀다
-        _viewModel.reset();
+        _notification = Notification::None;
+        _bGateLocked  = SW_FALSE;
+        _bHUDStale    = SW_TRUE;
+        IHUDViewModelBinder::release( getOwner(), _viewModel );
         Component::onEndPlay();
     }
 

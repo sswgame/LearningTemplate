@@ -37,12 +37,6 @@ namespace sw
             static float2 computeRight( const float2& forward ) { return float2{ forward._y, -forward._x }; }
 
             static float2 clampToRadius( const float2& point, float32 radius ) { return point.clampedToLength( radius ); }
-
-            static float2 computeMove( const float2& from, const float2& to )
-            {
-                const float2 delta = to - from;
-                return delta.getLength() > kArriveDistance ? delta.normalize() : float2{ 0.0f, 0.0f };
-            }
         };
     } // namespace
 
@@ -332,7 +326,7 @@ namespace sw
                 }
             }
         }
-        command._move      = Internal::computeMove( member._position, goal );
+        command._move      = ( goal - member._position ).normalizeOr( float2::Zero, Internal::kArriveDistance );
         command._bIdentity = member._identity.isReady( classDef._identity );
         if ( bLeader )
         {
