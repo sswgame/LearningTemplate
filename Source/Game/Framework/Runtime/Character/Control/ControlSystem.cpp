@@ -239,6 +239,17 @@ namespace sw
         queued._pawn          = pawn;
     }
 
+    void ControlSystem::cancelQueuedPossess( const TComponentHandle<ControllerComponent>& controller, const TComponentHandle<PawnComponent>& pawn )
+    {
+        for ( size_t index = _listQueuedPossess.size(); index > 0; --index )
+        {
+            const QueuedPossess& queued   = _listQueuedPossess[index - 1];
+            const bool           bRelease = queued._pawn.isValid() == false && queued._controller == controller;
+            if ( bRelease || queued._pawn == pawn )
+                _listQueuedPossess.erase( _listQueuedPossess.begin() + static_cast<ptrdiff_t>( index - 1 ) );
+        }
+    }
+
     SceneFrameAccess ControlSystem::getFrameAccess() const
     {
         SceneFrameAccess access{};
