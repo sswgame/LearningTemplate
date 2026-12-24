@@ -1,0 +1,54 @@
+<Scene formatVersion="0" name="HandSlot">
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<entities>
+		<entity id="1" name="Camera">
+			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="0,6,-12" _localRotation="0.3,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="50" _nearZ="0.1" _farZ="120" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="2" name="Hands">
+			<GameObject _schemaVersion="0" _name="Hands" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="6811245390127734001" _localPosition="0,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<HandSlotComponent _localID="5517300982044171209" _flashlight="3" _weapon="4" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="3" name="Flashlight">
+			<GameObject _schemaVersion="0" _name="Flashlight" _bActive="true">
+				<_listComponent>
+					<PointLightComponent _localID="2650983300142211713" _localPosition="0,2,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,0.95,0.8,1" _intensity="3" _radius="6" />
+					<BatteryLightComponent _localID="9002810441128830011" _batteryTime="1" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="4" name="Weapon">
+			<GameObject _schemaVersion="0" _name="Weapon" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="6811245390127734001" _localPosition="1,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.2,0.2,0.8" _attachOwner="None" _attachComponent="#5e86679844949cf1" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="5" name="AlwaysOn">
+			<GameObject _schemaVersion="0" _name="AlwaysOn" _bActive="true">
+				<_listComponent>
+					<PointLightComponent _localID="2650983300142211713" _localPosition="3,2,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,0.95,0.8,1" _intensity="3" _radius="6" />
+					<BatteryLightComponent _localID="9002810441128830011" _batteryTime="1" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="6" name="Floor">
+			<GameObject _schemaVersion="0" _name="Floor" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0"><_listShape><PhysicsShapeDesc3D _type="Box" _halfExtents="10,0.5,6" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default"><_listPoint /><_listIndex /></PhysicsShapeDesc3D></_listShape></RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="20,1,12" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+	</entities>
+</Scene>
