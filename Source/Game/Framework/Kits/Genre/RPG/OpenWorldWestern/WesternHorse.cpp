@@ -178,6 +178,26 @@ namespace sw
         return canUseFood( foodID ) && feed( foodID ) ? WesternHorseCare::Feed : WesternHorseCare::None;
     }
 
+    bool WesternHorse::breed( WesternHorse& partner )
+    {
+        const WesternBreedingDef& rule   = _pCatalog->getBreeding();
+        const bool                bLevel = getBondLevel() >= rule._bondLevel && partner.getBondLevel() >= rule._bondLevel;
+        const bool                bLeft  = _breedCount < rule._maxBreed && partner._breedCount < rule._maxBreed;
+        const bool                bPair  = &partner != this && bLevel;
+        if ( bPair == false || bLeft == false )
+            return false;
+        const int32 step = _random.nextChance( rule._upChance ) ? 1 : 0;
+        _generation      = MathUtil::min( rule._maxGeneration, MathUtil::min( _generation, partner._generation ) + step );
+        ++partner._breedCount;
+        _breedCount  = 0;
+        _bond        = BondValue{};
+        _bondXPCarry = 0.0f;
+        _listAbility.clear();
+        _hoursSinceBrush = _pCatalog->getBondExperience()._brushCooldownHours;
+        applyBondLevel( getBondLevel() );
+        return true;
+    }
+
     void WesternHorse::addBondXP( float32 amount )
     {
         if ( amount <= 0.0f )
@@ -282,8 +302,9 @@ namespace sw
                 _eventBuffer.push( event );
             }
         }
-        _stamina.setMaxBonus( staminaBonus );
-        _health.setMaxBonus( healthBonus );
+        const float32 generationRatio = _pCatalog->getBreeding()._bonusPerGeneration * static_cast<float32>( _generation - 1 );
+        _stamina.setMaxBonus( staminaBonus + _pDef->_stamina * generationRatio );
+        _health.setMaxBonus( healthBonus + _pDef->_health * generationRatio );
         WesternHorseEvent event;
         event._kind  = WesternHorseEvent::Kind::BondLevelUp;
         event._value = level;

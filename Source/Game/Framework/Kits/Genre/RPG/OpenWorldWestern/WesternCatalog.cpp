@@ -76,6 +76,7 @@ namespace sw
         , _listGradeScale{}
         , _honorReputation{}
         , _bondExperience{}
+        , _breeding{}
         , _bondCurve{}
         , _survival{}
         , _law{} // 화폐는 루트 `currency` 가 필수다(WesternCatalogRootDef)
@@ -170,6 +171,7 @@ namespace sw
             Element::of<&WesternCatalog::loadHonor>( "Honor" ),
             Element::of<&WesternCatalog::_listBondLevel>( "Bond" ),
             Element::of<&WesternCatalog::_bondExperience>( "BondExperience" ),
+            Element::of<&WesternCatalog::_breeding>( "Breeding" ),
             Element::of<&WesternCatalog::_survival>( "Survival" ),
             Element::of<&WesternCatalog::_listDeadEyeLevel>( "DeadEye" ),
             Element::of<&WesternCatalog::loadPeltGrade>( "PeltGrade" ),

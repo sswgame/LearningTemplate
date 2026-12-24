@@ -24,7 +24,7 @@ namespace sw
     {
         struct JRPGGameModeComponentInternal
         {
-            static constexpr FormatDesc  kStateFormat{ "JRGM", 4 }; ///< 4: 가방 슬롯에 부옵션. 3: 가방 슬롯의 진화 기록과 브레이크 · 부스트 · 게이지 · 거쳐 온 직업 칸. 옛 판은 읽지 않는다
+            static constexpr FormatDesc  kStateFormat{ "JRGM", 5 }; ///< 5: 가방 슬롯에 부옵션 · 강화 실패 누적. 3: 가방 슬롯의 진화 기록과 브레이크 · 부스트 · 게이지 · 거쳐 온 직업 칸. 옛 판은 읽지 않는다
             static constexpr const utf8* kProgressFile          = "classic_jrpg.story";
             static constexpr const utf8* kDungeonAllowance      = "jrpg_dungeon";
             static constexpr int64       kMillisecondsPerSecond = 1000;

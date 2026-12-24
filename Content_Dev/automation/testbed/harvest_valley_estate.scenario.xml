@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  거점 경영 — 기여도로 거점을 잇고, 지식 대화로 친밀도를 쌓아 일꾼을 고용하고, 창고의 물건을 다른 마을로 날라 팔고, 생활 작업을 한다.
+  실행: App -scenario=dev/automation/testbed/harvest_valley_estate.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.harvest_valley_estate" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="harvestvalley"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Object.Exists" target="Villager.pierre" equals="1" timeoutFrames="60"/>
+
+	<!-- 거점: 마을에서 길로 이어진 것만, 기여도 안에서 -->
+	<!-- 화면 줄 선택: 아직 아무것도 잇지 않았을 때 셋째 줄은 pier 잇기다(화면과 같은 길 pickEstateRow). 첫 줄의 herb_field 는 그대로여야 한다 -->
+	<DevCommand line="exec Farmer pickEstateRow 3"/>
+	<Expect watch="Estate.Connected" key="pier" equals="1"/>
+	<Expect watch="Estate.Connected" key="herb_field" equals="0"/>
+	<DevCommand line="estate.connect FarmGameMode herb_field"/>
+	<Expect watch="Estate.Connected" key="herb_field" equals="1"/>
+	<Expect watch="Estate.UsedContribution" equals="2"/>
+	<Expect watch="Estate.Knows" key="herbs" equals="1"/>
+
+	<!-- 지식 대화: 흥미가 차면 친밀도가 오르고, 친밀도가 일꾼 고용을 연다 -->
+	<DevCommand line="estate.talk FarmGameMode pierre"/>
+	<Expect watch="Estate.TalkTurns" equals="3"/>
+	<DevCommand line="estate.topic FarmGameMode herbs"/>
+	<DevCommand line="estate.topic FarmGameMode tides"/>
+	<DevCommand line="estate.topic FarmGameMode harvest"/>
+	<Expect watch="Estate.Affinity" key="pierre" equals="9"/>
+	<Expect watch="Life.Energy" equals="90"/>
+	<DevCommand line="estate.hire FarmGameMode borin herb_field"/>
+	<Expect watch="Estate.WorkerStamina" key="borin" equals="10"/>
+
+	<!-- 일꾼: 빠르기 2 라 2 시간마다 작업 한 번 -->
+	<AdvanceGameTime hours="4"/>
+	<WaitUntil watch="Estate.Stock" key="wild_herb" equals="4" timeoutFrames="10"/>
+	<Expect watch="Estate.WorkerStamina" key="borin" equals="8"/>
+	<DevCommand line="farm.give FarmGameMode fish_stew 1"/>
+	<DevCommand line="estate.feed FarmGameMode borin fish_stew"/>
+	<Expect watch="Estate.WorkerStamina" key="borin" equals="10"/>
+
+	<!-- 연금: 창고에서 꺼낸 약초로 강장제를 만든다 -->
+	<DevCommand line="estate.withdraw FarmGameMode village wild_herb 4"/>
+	<DevCommand line="estate.job FarmGameMode brew_tonic"/>
+	<Expect watch="FarmLife.ItemCount" target="herbal_tonic" equals="1"/>
+	<Expect watch="Life.Level" key="Alchemy" equals="2"/>
+	<Expect watch="Life.Energy" equals="80"/>
+
+	<!-- 무역: 항구까지 10 km 를 2 시간에 나르면 값이 오른다 -->
+	<DevCommand line="farm.give FarmGameMode jam 2"/>
+	<DevCommand line="estate.deposit FarmGameMode village jam 2"/>
+	<DevCommand line="estate.ship FarmGameMode village harbor jam 2"/>
+	<Expect watch="Estate.Shipments" equals="1"/>
+	<AdvanceGameTime hours="3"/>
+	<WaitUntil watch="Estate.TownStock" key="harbor" equals="2" timeoutFrames="10"/>
+	<DevCommand line="estate.sell FarmGameMode harbor jam 2"/>
+	<Expect watch="Estate.LastResult" is="Ok"/>
+	<Expect watch="Estate.Stock" key="jam" equals="0"/>
+
+	<!-- 해고하면 거점을 끊고 기여도를 돌려받는다 -->
+	<DevCommand line="estate.dismiss FarmGameMode borin"/>
+	<DevCommand line="estate.disconnect FarmGameMode herb_field"/>
+	<Expect watch="Estate.UsedContribution" equals="1"/>
+
+	<!-- 화면: 농부의 폰이 연다 -->
+	<Action name="Estate.Open"/>
+	<WaitUntil watch="EstateScreen.Open" target="Farmer" equals="1" timeoutFrames="30"/>
+	<!-- 열린 화면의 셋째 줄은 이제 pier 끊기다 -->
+	<DevCommand line="exec Farmer pickEstateRow 3"/>
+	<Expect watch="Estate.Connected" key="pier" equals="0"/>
+	<Expect watch="Estate.UsedContribution" equals="0"/>
+	<Pass/>
+</Scenario>

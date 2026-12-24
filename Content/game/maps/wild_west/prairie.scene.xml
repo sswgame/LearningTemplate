@@ -256,6 +256,7 @@
 							<item>West.Carry</item>
 							<item>West.DeadEye</item>
 							<item>West.Care</item>
+							<item>West.Breed</item>
 							<item>West.Greet</item>
 							<item>West.Taunt</item>
 							<item>West.Calm</item>
@@ -376,6 +377,7 @@
 							<item>Sprint</item>
 							<item>Interact</item>
 							<item>West.Care</item>
+							<item>West.Breed</item>
 						</_listButton>
 						<_listAnalog />
 					</PawnComponent>
@@ -512,6 +514,7 @@
 							<item>Sprint</item>
 							<item>Interact</item>
 							<item>West.Care</item>
+							<item>West.Breed</item>
 						</_listButton>
 						<_listAnalog />
 					</PawnComponent>
@@ -591,6 +594,7 @@
 					                          _useButton="West.Use"
 					                          _deadEyeButton="West.DeadEye"
 					                          _careButton="West.Care"
+					                          _breedButton="West.Breed"
 					                          _careRange="2.5"
 					                          _horseFood="oats"
 					                          _weatherDataPath="guid:a22d406ba44b947011325e356b55aa55"

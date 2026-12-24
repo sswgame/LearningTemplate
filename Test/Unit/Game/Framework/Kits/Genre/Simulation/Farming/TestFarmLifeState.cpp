@@ -128,18 +128,18 @@ SW_TEST_CASE( FarmLifeTest, MachineAnimalAndProject )
     const hashed_string station( "station" );
     (void)bag.addItem( hashed_string( "berry" ), 1 );
     SW_REQUIRE_TRUE( state.startMachine( data._recipes, station, bag, 100 ) );
-    SW_EXPECT_TRUE( state.collectMachine( data._recipes, station, bag, 219 ) == false );
-    SW_REQUIRE_TRUE( state.collectMachine( data._recipes, station, bag, 220 ) );
+    SW_EXPECT_TRUE( state.collectMachine( data._recipes, station, bag, 219, 0 ) == false );
+    SW_REQUIRE_TRUE( state.collectMachine( data._recipes, station, bag, 220, 0 ) );
     SW_EXPECT_EQUAL( bag.getItemCount( hashed_string( "jam" ) ), 1 );
 
     const FarmAnimalDef* pAnimal = data._life.findAnimal( hashed_string( "chicken" ) );
     SW_REQUIRE_TRUE( pAnimal != nullptr );
     (void)bag.addItem( hashed_string( "hay" ), 1 );
-    SW_EXPECT_TRUE( state.tendAnimal( *pAnimal, reputation, bag, 1 ) == FarmTendResult::Petted );
-    SW_EXPECT_TRUE( state.tendAnimal( *pAnimal, reputation, bag, 1 ) == FarmTendResult::Fed );
+    SW_EXPECT_TRUE( state.tendAnimal( *pAnimal, reputation, bag, 1, 0 ) == FarmTendResult::Petted );
+    SW_EXPECT_TRUE( state.tendAnimal( *pAnimal, reputation, bag, 1, 0 ) == FarmTendResult::Fed );
     state.advanceAnimals( data._life );
     reputation.setValue( hashed_string( "chicken" ), 40 );
-    SW_EXPECT_TRUE( state.tendAnimal( *pAnimal, reputation, bag, 2 ) == FarmTendResult::Collected );
+    SW_EXPECT_TRUE( state.tendAnimal( *pAnimal, reputation, bag, 2, 0 ) == FarmTendResult::Collected );
     SW_EXPECT_EQUAL( bag.getItemCount( hashed_string( "large_egg" ) ), 1 );
 
     const FarmProjectDef* pBridge = data._life.findProject( hashed_string( "bridge" ) );
@@ -151,6 +151,39 @@ SW_TEST_CASE( FarmLifeTest, MachineAnimalAndProject )
     SW_EXPECT_TRUE( state.donate( *pBridge, bag ) );
     SW_EXPECT_TRUE( state.isProjectDone( *pBridge ) );
     SW_EXPECT_EQUAL( bag.getItemCount( hashed_string( "herb" ) ), 4 ); // 모자란 1 만 냈다
+}
+
+/** @brief [FarmLifeTest] 생활 산출 보너스는 가공 산출과 동물 산물의 개수에 한 번씩 더해지고, 다 넣을 자리가 없으면 아무것도 넣지 않는다 */
+SW_TEST_CASE( FarmLifeTest, YieldBonusAddsToMachineAndAnimalOutput )
+{
+    const TestFarmLifeInternal data;
+    SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
+    FarmLifeState   state;
+    ReputationState reputation( data._reputation );
+    Inventory       bag( data._items, 12 );
+
+    const hashed_string station( "station" );
+    (void)bag.addItem( hashed_string( "berry" ), 1 );
+    SW_REQUIRE_TRUE( state.startMachine( data._recipes, station, bag, 100 ) );
+    SW_REQUIRE_TRUE( state.collectMachine( data._recipes, station, bag, 220, 2 ) );
+    SW_EXPECT_EQUAL( bag.getItemCount( hashed_string( "jam" ) ), 3 );
+
+    const FarmAnimalDef* pAnimal = data._life.findAnimal( hashed_string( "chicken" ) );
+    SW_REQUIRE_TRUE( pAnimal != nullptr );
+    (void)bag.addItem( hashed_string( "hay" ), 1 );
+    SW_EXPECT_TRUE( state.tendAnimal( *pAnimal, reputation, bag, 1, 2 ) == FarmTendResult::Petted );
+    SW_EXPECT_TRUE( state.tendAnimal( *pAnimal, reputation, bag, 1, 2 ) == FarmTendResult::Fed );
+    state.advanceAnimals( data._life );
+    SW_EXPECT_TRUE( state.tendAnimal( *pAnimal, reputation, bag, 2, 2 ) == FarmTendResult::Collected );
+    SW_EXPECT_EQUAL( bag.getItemCount( hashed_string( "egg" ) ), 3 );
+
+    Inventory full( data._items, 1 );
+    (void)full.addItem( hashed_string( "berry" ), 1 );
+    SW_REQUIRE_TRUE( state.startMachine( data._recipes, station, full, 300 ) );
+    (void)full.addItem( hashed_string( "jam" ), 98 );
+    SW_EXPECT_FALSE( state.collectMachine( data._recipes, station, full, 420, 2 ) );
+    SW_EXPECT_EQUAL( full.getItemCount( hashed_string( "jam" ) ), 98 );
+    SW_EXPECT_TRUE( state.findMachine( station ) != nullptr );
 }
 
 SW_TEST_CASE( FarmLifeTest, EatingFoodConsumesOneAndReturnsStamina )
