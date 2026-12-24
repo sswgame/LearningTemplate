@@ -507,6 +507,7 @@ namespace sw
             _evaluator.sampleWatches( *this );
             const vector<AutomationStep>& listStep = _scenario.getSteps();
             // `<=` 이므로 스크린샷을 기다리느라 밀린 단계는 다음 프레임에 이어서 돈다.
+            bool bStepsLeftBehindShot = false;
             while ( true )
             {
                 const bool bNextStepDue = _run._nextStepIndex < listStep.size() && listStep[_run._nextStepIndex]._frameIndex <= _run._frameIndex && isActive();
@@ -547,7 +548,10 @@ namespace sw
                     finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, "the step could not run", step.describe() ) );
                 // 사진은 다음 렌더 패킷이 찍는다 — 같은 프레임에 뒤 단계가 돌면 그 변화가 사진에 들어간다. 사진을 요청한 프레임은 여기서 닫고 뒤 단계는 다음 프레임에 돈다.
                 if ( _run._screenshotRequestedCount != requestedBefore )
+                {
+                    bStepsLeftBehindShot = _run._nextStepIndex < listStep.size() && listStep[_run._nextStepIndex]._frameIndex <= _run._frameIndex;
                     break;
+                }
             }
             const bool bExitDeadlineExceeded = isActive() && _run._exitDeadline.has_value() && *_run._exitDeadline < SystemMonotonicClock::get().now();
             if ( bExitDeadlineExceeded )
@@ -558,7 +562,11 @@ namespace sw
             // 언리얼 latent 명령 · 유니티 WaitUntil 도 대기마다 제 시한이고, 전체를 묶는 것은 벽시계(언리얼 Functional Test 의 TimeLimit, 여기서는 `wallTimeout`)다.
             // 시나리오 끝(`<Pass/>`)이 뒤의 일(캡처 파일 쓰기)을 기다리는 프레임은 세지 않는다 - 단계는 이미 다 돌았고 그 대기는 따로 묶인다.
             const bool bScenarioClockRuns = isActive() && _run._bFinishWaiting == false && _run._holdFrameCount == 0;
-            if ( bScenarioClockRuns )
+            // 사진 뒤에 이 프레임의 단계가 남았으면 시나리오 프레임은 그대로이고 뒤 입력을 민다. 프레임을 세면 다음 프레임의 입력(누르기 · 떼기)이
+            // 남은 단계보다 먼저 들어간다(사진 셋 뒤의 `gv_timeScale 1` 보다 `<Release>` 가 먼저 나가 캐릭터가 움직이지 않았다).
+            if ( bScenarioClockRuns && bStepsLeftBehindShot )
+                _inputScript.delayEventsFrom( input.getVirtualFrameIndex( _inputScript ), 1 );
+            else if ( bScenarioClockRuns )
                 ++_run._frameIndex;
             // 창 닫기를 기다리는 동안은 프레임 시한을 보지 않는다(벽시계 시한이 본다). 부하 시나리오는 측정 창이 끝을 정하므로(아래) 벽시계 시한 · 행 감시만 본다.
             const bool bLoad                = _scenario.getTestParams()._load.has_value();
