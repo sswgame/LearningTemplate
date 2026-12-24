@@ -23,5 +23,14 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<entity id="3" name="CourtPorter">
+			<GameObject _schemaVersion="0" _name="CourtPorter" _bActive="true">
+				<_listComponent>
+					<DialogueRunnerComponent _localID="5290000000000000001" _componentName="DialogueRunnerComponent" _bActive="true"
+					                         _graphPath="guid:7b3c9e41d5a24f08b6c1e2a9f4d70835"
+					                         _bPostSubtitles="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 	</entities>
 </Scene>

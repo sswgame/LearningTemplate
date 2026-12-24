@@ -56,6 +56,11 @@ namespace sw
         return true;
     }
 
+    bool CityBuilderGameModeComponent::submitTradeStep()
+    {
+        return isStarted() && requireCity().stepTrade();
+    }
+
     bool CityBuilderGameModeComponent::submitTimeInput( GameSpeedCommand command )
     {
         return _speed.submitCommand( isStarted(), command );

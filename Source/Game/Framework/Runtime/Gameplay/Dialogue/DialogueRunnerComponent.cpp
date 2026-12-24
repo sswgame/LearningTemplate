@@ -212,6 +212,7 @@ namespace sw
         }
 
         _record.resetLostTrust(); // 새 시도
+        _record.setMarkedStatement( 0 );
         executeNode( targetID );
         return true;
     }
@@ -367,6 +368,38 @@ namespace sw
         if ( getTrust() == 0 )
             executeNode( _graph._gameOverNode );
         return false;
+    }
+
+    bool DialogueRunnerComponent::mark()
+    {
+        if ( findCurrentStatement() == nullptr )
+            return false;
+        _record.setMarkedStatement( _currentNodeID );
+        return true;
+    }
+
+    bool DialogueRunnerComponent::contrast()
+    {
+        const DialogueAssetNode* pNode  = findCurrentStatement();
+        const uint32             marked = _record.getMarkedStatement();
+        const bool               bOther = marked != 0 && marked != _currentNodeID;
+        if ( pNode == nullptr || bOther == false )
+            return false;
+        const DialogueAssetNode* pMarked = _graph.findNode( marked );
+        const bool               bHere   = pNode->_conflictNode == marked;
+        const bool               bThere  = pMarked != nullptr && pMarked->_conflictNode == _currentNodeID;
+        if ( bHere == false && bThere == false )
+        {
+            _record.addWrongPresent( pNode->_penalty );
+            if ( getTrust() == 0 )
+                executeNode( _graph._gameOverNode );
+            return false;
+        }
+        _record.setMarkedStatement( 0 );
+        DialogueStepInput input{};
+        input._bPresent = true;
+        executeNode( findNextNode( bHere ? _currentNodeID : marked, input ) );
+        return true;
     }
 
     bool DialogueRunnerComponent::rewind()
