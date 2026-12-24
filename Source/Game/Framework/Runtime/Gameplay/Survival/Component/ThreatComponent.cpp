@@ -24,6 +24,7 @@
 #include "Game/Framework/Runtime/Gameplay/Dismemberment/SkeletalDismembermentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/BarricadeComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/PowerArmorComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/RetryPointComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/TrapComponent.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
@@ -509,6 +510,13 @@ namespace sw
         RetryPointComponent* pRetry = _bSendsBack == SW_TRUE ? victim.getComponent<RetryPointComponent>() : nullptr;
         if ( pRetry != nullptr && pRetry->isDying() )
             return; // 이미 잡힌 몸이다
+        PowerArmorComponent* pArmor = victim.getComponent<PowerArmorComponent>();
+        if ( pArmor != nullptr && pArmor->absorbBite() )
+        {
+            _cooldownLeft = _attackCooldownDuration.toSecondsFloat32(); // 강화복이 받았다
+            ++_attackCount;
+            return;
+        }
         NeedsComponent* pNeeds = victim.getComponent<NeedsComponent>();
         if ( pNeeds != nullptr && _biteAction.empty() == false )
             (void)pNeeds->applyAction( _biteAction ); // 실패는 컴포넌트가 알린다

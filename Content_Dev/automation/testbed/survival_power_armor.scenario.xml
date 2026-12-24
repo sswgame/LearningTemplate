@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  좀비 생존의 착용 강화복. 코어만으로는 못 입고, 강화복을 주우면 V 로 입어 코어 하나를 쓴다. 입은 채 감염체 곁에 서면 물기를 강화복이 받아 몸 상태가 그대로다.
+  실행: App -scenario=dev/automation/testbed/survival_power_armor.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.testbed.survival_power_armor" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="survivalhorde"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+
+	<DevCommand line="object.place Player 7 0.05 -10"/>
+	<DevCommand line="object.turn Player 0"/>
+	<WaitUntil watch="Interaction.Focus" target="Player" is="CoreCrate" timeoutFrames="60"/>
+	<Tap slot="Key.E" hold="1"/>
+	<WaitUntil watch="Inventory.ItemCount" target="Player" key="power_core" equals="2" timeoutFrames="30"/>
+	<Tap slot="Key.V" hold="1"/>
+	<AdvanceSimulation frames="10"/>
+	<Expect watch="Suit.Worn" target="Player" equals="0"/>
+
+	<DevCommand line="object.place Player 4 0.05 -10"/>
+	<WaitUntil watch="Interaction.Focus" target="Player" is="SuitCrate" timeoutFrames="60"/>
+	<Tap slot="Key.E" hold="1"/>
+	<WaitUntil watch="Inventory.ItemCount" target="Player" key="power_suit" equals="1" timeoutFrames="30"/>
+	<Tap slot="Key.V" hold="1"/>
+	<WaitUntil watch="Suit.Worn" target="Player" equals="1" timeoutFrames="30"/>
+	<Expect watch="Inventory.ItemCount" target="Player" key="power_core" equals="1"/>
+	<Expect watch="Movement.SpeedScale" target="Player" near="0.85" tolerance="0.001"/>
+
+	<Expect watch="Needs.ActionCount" target="Player" equals="0"/>
+	<DevCommand line="object.place Player 0 0.05 0.6"/>
+	<WaitUntil watch="Suit.Charge" target="Player" atMost="40" timeoutFrames="300"/>
+	<Expect watch="Needs.ActionCount" target="Player" equals="0"/>
+
+	<Tap slot="Key.V" hold="1"/>
+	<WaitUntil watch="Suit.Worn" target="Player" equals="0" timeoutFrames="30"/>
+	<WaitUntil watch="Needs.ActionCount" target="Player" atLeast="1" timeoutFrames="300"/>
+	<Pass/>
+</Scenario>
