@@ -1,4 +1,4 @@
-// CoopPawnNetSimTest — 협동 파티 여러 사람 플레이를 서버 월드와 클라이언트 월드 둘로 돌린다: 연결의 입력이 자기 자리의 서버 폰만 걷게 하고, 자리마다의 폰이 클라이언트에 선다(nogpu, 루프백).
+// CoopPawnNetSimTest — 협동 파티 여러 사람 플레이를 서버 월드와 클라이언트 월드 둘로 돌린다: 연결의 입력이 자기 자리의 서버 폰만 걷게 하고, 자리마다의 폰이 클라이언트에 서며, 서버에서 사라진 픽업이 클라이언트에서도 사라진다(nogpu, 루프백).
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
@@ -17,6 +17,7 @@
 #include "Game/Framework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/PickupComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/CoopPawnNetSessionComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/PartyNetSessionComponent.h"
@@ -45,11 +46,17 @@ namespace
     {
         string _prefabID{};
 
-        /** @brief 바닥, 자리 둘(0 번은 씬의 플레이어처럼 로컬 조종자가 있고 1 번은 없다), 협동 파티와 그 복제를 세웁니다. 폰 시작 자리는 원점입니다. */
+        /** @brief 바닥, 씬 픽업 둘, 자리 둘(0 번은 씬의 플레이어처럼 로컬 조종자가 있고 1 번은 없다), 협동 파티와 그 복제를 세웁니다. 폰 시작 자리는 원점입니다. */
         unique_ptr<INetSimSession> createSession( NetSimWorld& world ) override
         {
             GameObjectManager& manager = world.getObjectManager();
             (void)test::PhysicsTestBodies::addBox( manager, "Ground", float3{ 0.0f, -0.5f, 0.0f }, float3{ 60.0f, 0.5f, 60.0f }, PhysicsBodyType::Static );
+            for ( const utf8* pName : { "HerbA", "HerbB" } )
+            {
+                GameObject* pHerb = manager.createGameObject( hashed_string( pName ) );
+                pHerb->addComponent<SceneComponent>();
+                pHerb->addComponent<PickupComponent>();
+            }
 
             GameObject* pGroupObject = manager.createGameObject( hashed_string( "Group" ) );
             pGroupObject->addComponent<SceneComponent>();
@@ -88,6 +95,13 @@ namespace
         {
             NetSimWorld* pWorld = harness.findClient( *static_cast<const int32*>( pContext ) );
             return pWorld != nullptr && findObject( *pWorld, "CoopPawn0" ) != nullptr && findObject( *pWorld, "CoopPawn1" ) != nullptr;
+        }
+
+        /** @brief 클라이언트 월드(번호 @p pContext)에서 첫 픽업이 사라졌으면 참입니다. */
+        static bool hasLostFirstHerb( const NetSimHarness& harness, void* pContext )
+        {
+            NetSimWorld* pWorld = harness.findClient( *static_cast<const int32*>( pContext ) );
+            return pWorld != nullptr && findObject( *pWorld, "HerbA" ) == nullptr;
         }
     };
 
@@ -159,7 +173,45 @@ SW_TEST_CASE( CoopPawnNetSimTest, SeatInputDrivesItsOwnPawnAndBodiesReachClients
     SW_EXPECT_TRUE( CoopPawnNetSimGame::findObject( *pSecondClient, "CoopPawn0" ) != nullptr );
 }
 
-/** @brief [CoopPawnNetSimTest] 범위를 벗어난 자리 좌표 · 자리 번호 · 개수를 담은 폰 상태는 읽기를 거절한다 */
+/** @brief [CoopPawnNetSimTest] 서버에서 사라진 씬 픽업은 접속해 있던 클라이언트와 늦게 들어온 클라이언트에서도 사라지고, 남은 픽업은 남는다 */
+SW_TEST_CASE( CoopPawnNetSimTest, ServerPickupRemovalReachesClients, ._timeout = Duration::fromSeconds( 120 ) )
+{
+    constexpr uint32 kWaitTickLimit = 600;
+
+    SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" );
+
+    test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "coop_pawn.prefab.xml" ), string( kPawnPrefab ) ).has_value() );
+
+    CoopPawnNetSimGame game;
+    game._prefabID = test::ScopedScratchDomain::makeID( "coop_pawn.prefab.xml" ).str();
+    NetSimHarness   harness;
+    SceneSubsystem& sceneManager = game::getSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( harness.initialize( sceneManager.getSceneEngineSubsystems(), NetSimDesc{}, &game ) );
+    const expected<int32> first = harness.addClient( NetSimLinkConditions{} );
+    SW_REQUIRE_TRUE( first.has_value() );
+    int32 firstIndex = *first;
+    SW_REQUIRE_TRUE( harness.stepUntil( &CoopPawnNetSimGame::hasFirstBody, &firstIndex, kWaitTickLimit ).has_value() );
+    NetSimWorld* pFirstClient = harness.findClient( firstIndex );
+    SW_REQUIRE_NOT_NULL( pFirstClient );
+    SW_EXPECT_TRUE( CoopPawnNetSimGame::findObject( *pFirstClient, "HerbA" ) != nullptr );
+
+    GameObject* pServerHerb = CoopPawnNetSimGame::findObject( harness.getServer(), "HerbA" );
+    SW_REQUIRE_NOT_NULL( pServerHerb );
+    harness.getServer().getObjectManager().destroyGameObject( pServerHerb );
+    SW_REQUIRE_TRUE( harness.stepUntil( &CoopPawnNetSimGame::hasLostFirstHerb, &firstIndex, kWaitTickLimit ).has_value() );
+    SW_EXPECT_TRUE( CoopPawnNetSimGame::findObject( *pFirstClient, "HerbB" ) != nullptr );
+
+    const expected<int32> second = harness.addClient( NetSimLinkConditions{} );
+    SW_REQUIRE_TRUE( second.has_value() );
+    int32 secondIndex = *second;
+    SW_REQUIRE_TRUE( harness.stepUntil( &CoopPawnNetSimGame::hasLostFirstHerb, &secondIndex, kWaitTickLimit ).has_value() );
+    NetSimWorld* pSecondClient = harness.findClient( secondIndex );
+    SW_REQUIRE_NOT_NULL( pSecondClient );
+    SW_EXPECT_TRUE( CoopPawnNetSimGame::findObject( *pSecondClient, "HerbB" ) != nullptr );
+}
+
+/** @brief [CoopPawnNetSimTest] 범위를 벗어난 자리 좌표 · 자리 번호 · 개수를 담은 폰 상태와 상한을 넘은 픽업 상태는 읽기를 거절한다 */
 SW_TEST_CASE( CoopPawnNetSimTest, StateOutsideItsRangeIsRejected )
 {
     CoopPawnNetState state;
@@ -186,6 +238,13 @@ SW_TEST_CASE( CoopPawnNetSimTest, StateOutsideItsRangeIsRejected )
     CoopPawnNetState manyBodies = state;
     manyBodies._listBody.resize( CoopGroupComponent::kMaxSeat + 1u );
     SW_EXPECT_FALSE( readBack( manyBodies ) );
+
+    CoopPickupNetState manyPickups;
+    manyPickups._listAliveID.resize( CoopPickupNetState::kMaxPickups + 1u, 2u );
+    vector<uint8>      bytes;
+    CoopPickupNetState loaded;
+    SW_REQUIRE_TRUE( StateIO::writeBytes( manyPickups, bytes ) );
+    SW_EXPECT_FALSE( StateIO::readBytes( bytes.data(), bytes.size(), loaded ) );
 }
 
 SW_TEST_FILE_END()
