@@ -95,7 +95,7 @@ namespace sw
 
         PROPERTY( RuntimeState )
         AwarenessState _awareness{};
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, DefaultName )
         hashed_string _stageName{ "Unaware" }; ///< 감시 · 시나리오가 읽는 단계 이름
         PROPERTY( RuntimeState )
         hashed_string _targetName{}; ///< 지금 보는 대상(없으면 빈 이름)

@@ -15,6 +15,8 @@ namespace sw
     {
         optional<int32> _choiceIndex;            /**< `WaitChoice` 노드에서 고른 선택지입니다. 비어 있으면 기본 출력 핀으로 갑니다. */
         bool            _bConditionMet{ false }; /**< `Condition` 노드의 조건식 결과입니다. */
+        bool            _bPress{ false };        /**< Statement 를 추궁했습니다. */
+        bool            _bPresent{ false };      /**< Statement 에 맞는 증거를 내밀었습니다. */
     };
 } // namespace sw
 

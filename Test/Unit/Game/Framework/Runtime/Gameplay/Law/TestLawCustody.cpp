@@ -90,7 +90,7 @@ SW_TEST_CASE( LawCustodyTest, IndefiniteCaptivity )
     Wallet       wallet;
     wallet.setBalance( catalog.getCurrency(), 1000 );
     SW_REQUIRE_TRUE( custody.capture( kPrisonerID, hashed_string{ "keep" } ) ); // 동료 · 몬스터처럼 형기 없이 가둔다
-    SW_REQUIRE_TRUE( custody.imprison( kPrisonerID ) );
+    SW_EXPECT_TRUE( custody.findStage( kPrisonerID ) == CustodyStage::Jailed );
     custody.serveDays( kPrisonerID, 100 );
     SW_EXPECT_TRUE( custody.findStage( kPrisonerID ) == CustodyStage::Jailed );
     SW_EXPECT_TRUE( custody.payBail( kPrisonerID, wallet ) == CustodyBailResult::NoBail );

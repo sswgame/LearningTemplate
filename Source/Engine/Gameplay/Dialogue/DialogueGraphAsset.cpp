@@ -32,6 +32,8 @@ namespace sw
                     return true;
                 if ( pInfo->_output == DialogueNodeOutput::Branch )
                     return pinOffset == DialogueGraphAsset::kPinOffsetTrue || pinOffset == DialogueGraphAsset::kPinOffsetFalse;
+                if ( pInfo->_output == DialogueNodeOutput::Testimony )
+                    return pinOffset == DialogueGraphAsset::kPinOffsetPress || pinOffset == DialogueGraphAsset::kPinOffsetPresent;
                 return pInfo->_output == DialogueNodeOutput::Choice && pinOffset >= DialogueGraphAsset::kPinOffsetChoiceBase && pinOffset - DialogueGraphAsset::kPinOffsetChoiceBase < node._listChoice.size();
             }
 
@@ -211,6 +213,37 @@ namespace sw
         // 기다림(대사 · 선택 · 끝) 없는 고리는 러너가 한 프레임 안에서 끝없이 돈다.
         if ( const optional<uint32> cycleNodeID = DialogueGraphAssetInternal::findInfiniteLoop( *this, mapNode ) )
             context.addError( "Dialogue.InfiniteLoop", "node %# is on a loop of Start, Action and Branch nodes only - add a Dialogue or Choice node to the loop", *cycleNodeID );
+        for ( size_t evidenceIndex = 0; evidenceIndex < _listEvidence.size(); ++evidenceIndex )
+        {
+            const DialogueEvidence& evidence = _listEvidence[evidenceIndex];
+            const bool              bBadID   = evidence._id.empty() || findEvidence( evidence._id ) != &evidence;
+            if ( bBadID || evidence._listDescription.empty() )
+                context.addError( "Dialogue.EvidenceInvalid", "evidence %# needs a unique _id and at least one description", evidenceIndex );
+        }
+        bool bHasStatement = false;
+        for ( const DialogueAssetNode& node : _listNode )
+        {
+            const bool bStatement  = node._type == DialogueAssetNodeKind::Statement;
+            bHasStatement          = bHasStatement || bStatement;
+            const bool bHasPresent = findLinkedNodeID( node._id, kPinOffsetPresent ).has_value();
+            if ( bStatement && bHasPresent != ( node._evidence.empty() == false ) )
+                context.addError( "Dialogue.StatementEvidence", "node %# needs both _evidence and a Present link, or neither", node._id );
+            if ( node._evidence.empty() == false && findEvidence( node._evidence ) == nullptr )
+                context.addError( "Dialogue.EvidenceMissing", "node %# refers to evidence '%#' which is not in _listEvidence", node._id, node._evidence.c_str() );
+            if ( node._grant.empty() == false )
+            {
+                const DialogueEvidence* pGranted  = findEvidence( node._grant );
+                const bool              bRevision = pGranted != nullptr && 0 <= node._grantRevision && static_cast<size_t>( node._grantRevision ) < pGranted->_listDescription.size();
+                if ( bRevision == false )
+                    context.addError( "Dialogue.GrantInvalid", "node %# grants '%#' revision %# which _listEvidence does not have", node._id, node._grant.c_str(), node._grantRevision );
+            }
+            // 제한 시간이 지나면 기본 출력으로 간다 — 핀이 없으면 대화가 말없이 끝난다.
+            const bool bTimed = node._timeLimit > Duration::zero();
+            if ( bTimed && findDefaultNextNodeID( node._id ).has_value() == false )
+                context.addError( "Dialogue.TimeLimitNeedsOut", "node %# has a time limit, so its default Out pin needs a link (silence)", node._id );
+        }
+        if ( bHasStatement && findNode( _gameOverNode ) == nullptr )
+            context.addError( "Dialogue.GameOverNodeMissing", "a graph with Statement nodes needs _gameOverNode (has %#)", _gameOverNode );
         // 화자는 id 로만 가리킨다 — 목록에 없는 id 는 이름으로 찾아 메우지 않고 읽기 오류다.
         for ( const DialogueAssetNode& node : _listNode )
         {
@@ -225,6 +258,11 @@ namespace sw
         if ( speakerID == kDialogueNoSpeaker )
             return nullptr;
         return VectorUtil::findBy<&DialogueSpeaker::_id>( _listSpeaker, speakerID );
+    }
+
+    const DialogueEvidence* DialogueGraphAsset::findEvidence( const hashed_string& evidenceID ) const
+    {
+        return VectorUtil::findBy<&DialogueEvidence::_id>( _listEvidence, evidenceID );
     }
 
     string DialogueGraphAsset::getSpeakerName( uint32 speakerID ) const

@@ -3,6 +3,7 @@
  * @brief 에디터와 런타임이 함께 쓰는 대화 그래프 XML 에셋입니다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -11,10 +12,14 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/MemoryTag.h"
+#include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Audio/Interface/AudioPlayableAsset.h"
 #include "Engine/Base/EngineFwd.h"
+#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/GraphCommentBox.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Gameplay/Behavior/FlagName.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -26,7 +31,7 @@ namespace sw
 
     /**
      * @brief 대화 노드 타입입니다. 파일에는 열거자 이름(`"Choice"`)으로 적힙니다.
-     * @details 종류를 추가하면 `kArrDialogueNodeInfo` 에 항목 하나와 `DialogueRunnerComponent::executeNode` 의 case 하나를 추가한다.
+     * @details 종류를 추가하면 `kArrDialogueNodeInfo` 에 항목 하나와 `DialogueRunnerComponent::runNode` 의 case 하나를 추가한다.
      *          테이블은 static_assert 가, 러너의 switch 는 -Wswitch-enum 오류가 누락을 알려 준다.
      */
     ENUM()
@@ -38,7 +43,18 @@ namespace sw
         Branch,
         Action,
         End,
-        Count /**< 표식입니다. 노드 타입이 아닙니다. */
+        Statement, /**< 증언 한 문장입니다. 추궁(Press)하거나 증거를 내밀(Present) 수 있습니다. */
+        Check,     /**< 주사위 판정입니다. d20 + 능력치 플래그 >= 난이도면 참 핀으로 갑니다. */
+        Count      /**< 표식입니다. 노드 타입이 아닙니다. */
+    };
+
+    /** @brief 주사위 판정의 유리 · 불리입니다(주사위를 두 번 굴려 하나를 고른다). */
+    ENUM()
+    enum class DialogueCheckEdge : uint8
+    {
+        Normal = 0,
+        Advantage,   /**< 큰 눈 */
+        Disadvantage /**< 작은 눈 */
     };
 
     /** @brief 노드가 다음으로 넘어가려면 필요한 조건입니다. 런타임 러너와 에디터 미리보기가 같은 값을 봅니다. */
@@ -56,10 +72,11 @@ namespace sw
     ENUM()
     enum class DialogueNodeOutput : uint8
     {
-        None,   /**< 출력 핀이 없습니다. 다음 노드는 없습니다. */
-        Next,   /**< 기본 출력 핀(`kPinOffsetOut`) 하나입니다. */
-        Branch, /**< 참 핀과 거짓 핀이 있습니다. 연결되지 않은 쪽은 기본 출력 핀으로 갑니다. */
-        Choice  /**< 선택지마다 핀이 하나씩 있습니다. 연결되지 않은 선택지는 기본 출력 핀으로 갑니다. */
+        None,     /**< 출력 핀이 없습니다. 다음 노드는 없습니다. */
+        Next,     /**< 기본 출력 핀(`kPinOffsetOut`) 하나입니다. */
+        Branch,   /**< 참 핀과 거짓 핀이 있습니다. 연결되지 않은 쪽은 기본 출력 핀으로 갑니다. */
+        Choice,   /**< 선택지마다 핀이 하나씩 있습니다. 연결되지 않은 선택지는 기본 출력 핀으로 갑니다. */
+        Testimony /**< 기본 출력(다음 문장) · 추궁 · 제시 성공 핀입니다. 추궁 · 제시 핀은 연결되지 않으면 그 행동이 없습니다. */
     };
 
     /** @brief 노드가 편집하는 본문 필드입니다. */
@@ -95,12 +112,14 @@ namespace sw
      * @details 에셋 이름 해석, 런타임 진행(`DialogueCursor`), 에디터 그리기, 추가 메뉴, 인스펙터가 모두 이 테이블을 읽는다.
      */
     inline constexpr auto kArrDialogueNodeInfo = makeKeyedEnumTable<DialogueAssetNodeKind, DialogueNodeInfo>( {
-        {   DialogueAssetNodeKind::Start,                       { "Start", "", float4( 0.2f, 0.9f, 0.3f, 1.0f ), DialogueNodeFlow::PassThrough, DialogueNodeOutput::Next, DialogueNodeBody::None, false, false, false, 0 }},
-        {DialogueAssetNodeKind::Dialogue, { "Dialogue", "Enter dialogue text...", float4( 0.4f, 0.7f, 1.0f, 1.0f ), DialogueNodeFlow::WaitAdvance, DialogueNodeOutput::Next, DialogueNodeBody::Text, true, true, true, 0 }},
-        {  DialogueAssetNodeKind::Choice,         { "Choice", "Player options", float4( 0.8f, 0.5f, 1.0f, 1.0f ), DialogueNodeFlow::WaitChoice, DialogueNodeOutput::Choice, DialogueNodeBody::Text, true, false, true, 2 }},
-        {  DialogueAssetNodeKind::Branch, { "Branch", "flag(visited) == 1", float4( 1.0f, 0.8f, 0.2f, 1.0f ), DialogueNodeFlow::Condition, DialogueNodeOutput::Branch, DialogueNodeBody::Condition, true, false, true, 0 }},
-        {  DialogueAssetNodeKind::Action,          { "Action", "event(ready)", float4( 0.2f, 0.9f, 0.9f, 1.0f ), DialogueNodeFlow::PassThrough, DialogueNodeOutput::Next, DialogueNodeBody::Action, true, false, true, 0 }},
-        {     DialogueAssetNodeKind::End,                                { "End", "", float4( 0.9f, 0.3f, 0.3f, 1.0f ), DialogueNodeFlow::Finish, DialogueNodeOutput::None, DialogueNodeBody::None, true, false, true, 0 }},
+        {    DialogueAssetNodeKind::Start,                         { "Start", "", float4( 0.2f, 0.9f, 0.3f, 1.0f ), DialogueNodeFlow::PassThrough, DialogueNodeOutput::Next, DialogueNodeBody::None, false, false, false, 0 }},
+        { DialogueAssetNodeKind::Dialogue,   { "Dialogue", "Enter dialogue text...", float4( 0.4f, 0.7f, 1.0f, 1.0f ), DialogueNodeFlow::WaitAdvance, DialogueNodeOutput::Next, DialogueNodeBody::Text, true, true, true, 0 }},
+        {   DialogueAssetNodeKind::Choice,            { "Choice", "Player options", float4( 0.8f, 0.5f, 1.0f, 1.0f ), DialogueNodeFlow::WaitChoice, DialogueNodeOutput::Choice, DialogueNodeBody::Text, true, true, true, 2 }},
+        {   DialogueAssetNodeKind::Branch,   { "Branch", "flag(visited) == 1", float4( 1.0f, 0.8f, 0.2f, 1.0f ), DialogueNodeFlow::Condition, DialogueNodeOutput::Branch, DialogueNodeBody::Condition, true, false, true, 0 }},
+        {   DialogueAssetNodeKind::Action,            { "Action", "event(ready)", float4( 0.2f, 0.9f, 0.9f, 1.0f ), DialogueNodeFlow::PassThrough, DialogueNodeOutput::Next, DialogueNodeBody::Action, true, false, true, 0 }},
+        {      DialogueAssetNodeKind::End,                                  { "End", "", float4( 0.9f, 0.3f, 0.3f, 1.0f ), DialogueNodeFlow::Finish, DialogueNodeOutput::None, DialogueNodeBody::None, true, false, true, 0 }},
+        {DialogueAssetNodeKind::Statement, { "Statement", "Enter testimony...", float4( 1.0f, 0.6f, 0.4f, 1.0f ), DialogueNodeFlow::WaitAdvance, DialogueNodeOutput::Testimony, DialogueNodeBody::Text, true, true, true, 0 }},
+        {    DialogueAssetNodeKind::Check,                           { "Check", "", float4( 0.9f, 0.9f, 0.9f, 1.0f ), DialogueNodeFlow::Condition, DialogueNodeOutput::Branch, DialogueNodeBody::None, true, false, true, 0 }},
     } ); // DialogueAssetNodeKind 을 늘리고 줄을 잊거나 순서를 틀리면 makeKeyedEnumTable 이 컴파일을 멈춘다
 
     /** @brief 노드의 화자 칸이 이 값이면 화자가 없습니다. */
@@ -120,6 +139,24 @@ namespace sw
         uint32 _id{ kDialogueNoSpeaker };
         PROPERTY( Required, Meta = "Localizable", Tooltip = "Display name or localization key (not used to find scene objects)" )
         string _name;
+        PROPERTY( Min = 0, Tooltip = "Typewriter speed in characters per second (0: the whole line at once)" )
+        float32 _charsPerSecond{ 30.0f };
+        PROPERTY( Tooltip = "Sound event played while this speaker's line is being typed" )
+        hashed_string _typeSound{};
+    };
+
+    /** @brief 법정 기록의 증거(또는 인물) 하나입니다. 설명은 개정마다 한 줄이며 다시 얻으면 새 설명이 보입니다. */
+    REFLECT()
+    struct SW_API DialogueEvidence
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "Evidence id, unique in the graph" )
+        hashed_string _id{};
+        PROPERTY( Required, Meta = "Localizable", Tooltip = "Display name or localization key" )
+        string _name;
+        PROPERTY( Required, Meta = "Localizable", Tooltip = "Description per revision; the first is the description when it is first obtained" )
+        vector<string> _listDescription;
     };
 
     /** @brief 대화 그래프 노드입니다. id 와 종류는 파일에 반드시 적습니다(`PROPERTY( Required )`). */
@@ -144,6 +181,34 @@ namespace sw
         /** @brief Choice 노드의 선택지입니다. 순서가 곧 핀 번호입니다. */
         PROPERTY( Tooltip = "Choices of the Choice node; the order is the pin number" )
         vector<string> _listChoice;
+        PROPERTY( Units = s, Tooltip = "Choice node: seconds to answer; when it runs out the default Out pin is taken as silence (0: no limit)" )
+        Duration _timeLimit{};
+        PROPERTY( Tooltip = "Choice node: the speaker remembers what was chosen" )
+        bool _bRemember{ false };
+        PROPERTY( Tooltip = "Statement node: evidence that contradicts this testimony (empty: none)" )
+        hashed_string _evidence{};
+        PROPERTY( Min = 1, Tooltip = "Statement node: trust lost when the wrong evidence is presented here" )
+        int32 _penalty{ 1 };
+        PROPERTY( Tooltip = "Evidence added to the court record when the node is entered (Dialogue and Statement nodes)" )
+        hashed_string _grant{};
+        PROPERTY( Min = 0, Tooltip = "Revision of the granted evidence description" )
+        int32 _grantRevision{ 0 };
+        PROPERTY( Tooltip = "Check node: flag that holds the skill value added to the roll (empty: no modifier)" )
+        FlagName _checkStat{};
+        PROPERTY( Tooltip = "Check node: total (d20 + skill) needed to succeed; 20 on the die always succeeds, 1 always fails" )
+        int32 _checkDifficulty{ 10 };
+        PROPERTY( Tooltip = "Check node: advantage or disadvantage" )
+        DialogueCheckEdge _checkEdge{ DialogueCheckEdge::Normal };
+        PROPERTY( Tooltip = "Check node: a failed check is never retried (off: retried once the skill value has risen)" )
+        bool _bOneShot{ false };
+        PROPERTY( Tooltip = "Pose (portrait) of the speaker while this line shows" )
+        hashed_string _pose{};
+        PROPERTY( Tooltip = "Music asset that starts with this line" )
+        AssetRef<AudioPlayableAsset> _music;
+        PROPERTY( Tooltip = "Sound asset played once with this line (objection shout)" )
+        AssetRef<AudioPlayableAsset> _shoutSound;
+        PROPERTY( Min = 0, Tooltip = "Camera shake amplitude when the line shows (0: none)" )
+        float32 _shake{ 0.0f };
         /** @brief 그래프 에디터에서의 노드 위치입니다. */
         PROPERTY( Tooltip = "Node position in the graph editor" )
         float2 _position{ 40.0f, 40.0f };
@@ -217,6 +282,10 @@ namespace sw
         static constexpr uint32 kPinOffsetTrue = 3;
         /** @brief Branch 거짓 핀의 오프셋입니다. */
         static constexpr uint32 kPinOffsetFalse = 4;
+        /** @brief Statement 추궁 핀의 오프셋입니다. */
+        static constexpr uint32 kPinOffsetPress = 5;
+        /** @brief Statement 제시 성공 핀의 오프셋입니다. */
+        static constexpr uint32 kPinOffsetPresent = 6;
         /** @brief 첫 선택지 핀의 오프셋입니다. 선택지 n 은 여기에 n 을 더한 값입니다. */
         static constexpr uint32 kPinOffsetChoiceBase = 10;
         /** @brief 핀 번호가 uint32 에 담기는 가장 큰 노드 id 입니다(마지막 오프셋까지 더해도 넘지 않는다). */
@@ -254,6 +323,12 @@ namespace sw
         /** @brief 그래프 에디터의 주석 상자입니다(실행에는 쓰지 않는 배치 데이터 — `GraphCommentBox`). */
         PROPERTY( Tooltip = "Comment boxes of the graph editor" )
         vector<GraphCommentBox> _listComment;
+        PROPERTY( Tooltip = "Court record entries nodes can grant and testimony can be contradicted with" )
+        vector<DialogueEvidence> _listEvidence;
+        PROPERTY( Min = 1, Tooltip = "Trust (penalties allowed) of a cross-examination" )
+        int32 _maxTrust{ 5 };
+        PROPERTY( Min = 0, Tooltip = "Node the dialogue goes to when trust runs out (required with Statement nodes)" )
+        uint32 _gameOverNode{ 0 };
 
         /** @brief 빈 그래프를 만듭니다. */
         DialogueGraphAsset() = default;
@@ -275,6 +350,8 @@ namespace sw
         const DialogueAssetNode* findNode( uint32 nodeID ) const;
         /** @brief id 로 화자를 찾습니다. 없거나 0 이면 nullptr 입니다. */
         const DialogueSpeaker* findSpeaker( uint32 speakerID ) const;
+        /** @brief id 로 증거를 찾습니다. 없으면 nullptr 입니다. */
+        const DialogueEvidence* findEvidence( const hashed_string& evidenceID ) const;
         /** @brief 화자 @p speakerID 의 이름(현지화 키이거나 원문 — 그릴 때 풀린다)입니다. 없으면 빈 글입니다. */
         string getSpeakerName( uint32 speakerID ) const;
         /** @brief 아직 쓰지 않은 화자 id 입니다(지금 가장 큰 id + 1). 에디터가 화자를 더할 때 쓴다. */

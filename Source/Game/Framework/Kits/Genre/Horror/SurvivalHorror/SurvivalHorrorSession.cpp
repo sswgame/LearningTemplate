@@ -126,7 +126,6 @@ namespace sw
     SurvivalHorrorSession::SurvivalHorrorSession( const SurvivalHorrorCatalog& catalog, AreaGraph& areaGraph, GameFlags& flags, GridInventory& inventory, Inventory& itemBox )
         : _uniqueSeenMonster{}
         , _uniqueReadDocument{}
-        , _uniqueClue{}
         , _uniqueSolvedPuzzle{}
         , _mapDialAttempt{}
         , _listSequence{}
@@ -533,44 +532,28 @@ namespace sw
 
     void SurvivalHorrorSession::addClue( const hashed_string& clueID )
     {
-        if ( clueID.empty() == false && _uniqueClue.insert( clueID ).second )
+        if ( _clueBoard.addClue( clueID ) )
             pushEvent( SurvivalHorrorEvent::Kind::ClueGained, clueID );
     }
 
     bool SurvivalHorrorSession::hasClue( const hashed_string& clueID ) const
     {
-        return _uniqueClue.count( clueID ) > 0;
+        return _clueBoard.hasClue( clueID );
     }
 
     bool SurvivalHorrorSession::linkClues( const hashed_string& firstClue, const hashed_string& secondClue )
     {
-        const bool bCannotLinkClues = firstClue == secondClue || hasClue( firstClue ) == false || hasClue( secondClue ) == false || isLinked( firstClue, secondClue );
-        if ( bCannotLinkClues )
-            return false;
-        SurvivalHorrorClueLink link;
-        link._first  = firstClue;
-        link._second = secondClue;
-        _listClueLink.push_back( link );
-        return true;
+        return _clueBoard.link( firstClue, secondClue );
     }
 
     bool SurvivalHorrorSession::unlinkClues( const hashed_string& firstClue, const hashed_string& secondClue )
     {
-        for ( size_t linkIndex = 0; linkIndex < _listClueLink.size(); ++linkIndex )
-        {
-            if ( _listClueLink[linkIndex].isSame( firstClue, secondClue ) )
-            {
-                VectorUtil::removeAt( _listClueLink, static_cast<size_t>( linkIndex ) );
-                return true;
-            }
-        }
-        return false;
+        return _clueBoard.unlink( firstClue, secondClue );
     }
 
     bool SurvivalHorrorSession::isLinked( const hashed_string& firstClue, const hashed_string& secondClue ) const
     {
-        return ContainerUtil::containsIf( _listClueLink, [&]( const SurvivalHorrorClueLink& link )
-        { return link.isSame( firstClue, secondClue ); } );
+        return _clueBoard.isLinked( firstClue, secondClue );
     }
 
     SurvivalHorrorPuzzleResult SurvivalHorrorSession::submitDeduction( const hashed_string& deductionID, const hashed_string& answer )
@@ -580,23 +563,15 @@ namespace sw
             return SurvivalHorrorPuzzleResult::Unknown;
         if ( _uniqueSolvedPuzzle.count( deductionID ) > 0 )
             return SurvivalHorrorPuzzleResult::AlreadySolved;
-        for ( const SurvivalHorrorClueLink& required : pDeduction->_listRequiredLink )
-        {
-            if ( hasClue( required._first ) == false || hasClue( required._second ) == false )
-                return SurvivalHorrorPuzzleResult::MissingItem;
-        }
-        bool bCorrect = answer == pDeduction->_answer;
-        for ( const SurvivalHorrorClueLink& required : pDeduction->_listRequiredLink )
-        {
-            if ( bCorrect && isLinked( required._first, required._second ) == false )
-                bCorrect = false;
-        }
-        if ( bCorrect == false )
+        const ClueAnswerResult answerResult = _clueBoard.evaluate( pDeduction->_listRequiredLink, pDeduction->_answer, answer );
+        if ( answerResult == ClueAnswerResult::MissingClue )
+            return SurvivalHorrorPuzzleResult::MissingItem;
+        if ( answerResult == ClueAnswerResult::Wrong )
         {
             ++_wrongDeductionCount;
             loseSanity( pDeduction->_wrongSanity, deductionID );
             if ( _pCatalog->getRules()._bClearLinksOnWrong )
-                _listClueLink.clear();
+                _clueBoard.clearLinks();
             pushEvent( SurvivalHorrorEvent::Kind::DeductionFailed, deductionID );
             return SurvivalHorrorPuzzleResult::Wrong;
         }
@@ -612,11 +587,10 @@ namespace sw
 
     void SurvivalHorrorSession::serializeState( StateIO& io )
     {
-        io.reflected( *this ); // 단서 연결 · 지금 구역 · 체력 · 저장 수 · 틀린 추리 수 · 손전등 · 환각 · 정신력 · 배터리
+        io.reflected( *this ); // 단서 보드 ·지금 구역 · 체력 · 저장 수 · 틀린 추리 수 · 손전등 · 환각 · 정신력 · 배터리
         // 리플렉션 밖 값: 해시 집합 · 맵(리플렉션 시퀀스가 아니다)과 순서 퍼즐 회로
         SurvivalHorrorSessionInternal::serializeSet( io, _uniqueSeenMonster );
         SurvivalHorrorSessionInternal::serializeSet( io, _uniqueReadDocument );
-        SurvivalHorrorSessionInternal::serializeSet( io, _uniqueClue );
         SurvivalHorrorSessionInternal::serializeSet( io, _uniqueSolvedPuzzle );
         SurvivalHorrorSessionInternal::serializeMap( io, _mapDialAttempt );
         serializeSequenceStates( io );
@@ -657,18 +631,8 @@ namespace sw
             if ( bInvalidAttempt )
                 return false;
         }
-        // 보드의 규칙(`linkClues`)과 같다. 가진 단서끼리이고, 자기 자신과 겹침은 없다.
-        for ( size_t linkIndex = 0; linkIndex < _listClueLink.size(); ++linkIndex )
-        {
-            const SurvivalHorrorClueLink& link     = _listClueLink[linkIndex];
-            bool                          bInvalid = link._first == link._second || hasClue( link._first ) == false || hasClue( link._second ) == false;
-            for ( size_t earlier = 0; earlier < linkIndex; ++earlier )
-            {
-                bInvalid = bInvalid || _listClueLink[earlier].isSame( link._first, link._second );
-            }
-            if ( bInvalid )
-                return false;
-        }
+        if ( _clueBoard.isConsistent() == false )
+            return false;
         return _currentArea.empty() || _pAreaGraph->findArea( _currentArea ) != nullptr;
     }
 

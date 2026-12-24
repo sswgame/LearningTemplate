@@ -47,6 +47,7 @@
 		<Tag name="RoyaleRifle" />
 		<Tag name="RoyaleShell" />
 		<Tag name="Shell" />
+		<Tag name="Thrown" />
 	</Tag>
 	<Tag name="Armor">
 		<Tag name="Heavy" />
