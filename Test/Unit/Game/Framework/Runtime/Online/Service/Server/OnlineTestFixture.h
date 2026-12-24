@@ -112,6 +112,7 @@ namespace sw::test
     {
     public:
         const OnlineProtocolEntry& getProtocol() const override { return getTestLoginProtocol(); }
+        void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
         void                       onServicePush( uint16 kind, BitReader& body ) override
         {
             (void)kind;
@@ -383,6 +384,7 @@ namespace sw::test
     {
     public:
         const OnlineProtocolEntry& getProtocol() const override { return TProtocol::kOnlineEntry; }
+        void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
         void                       onServicePush( uint16 kind, BitReader& body ) override
         {
             (void)kind;

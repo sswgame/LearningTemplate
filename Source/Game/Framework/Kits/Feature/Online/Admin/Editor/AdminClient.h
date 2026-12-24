@@ -21,5 +21,8 @@ namespace sw
 
         /** @brief 명령 하나를 보내고 요청 번호를 반환합니다. 상태를 바꾸는 명령에서 @p key 가 비어 있으면 새로 만듭니다. 표에 없는 번호는 보내지 않고 바로 `kInvalidRequest` 로 끝납니다. */
         uint64 sendCommand( uint16 method, const AdminRequest& request, const NetIdempotencyKey& key, const ReplyDelegate& onReply );
+
+        // OnlineClientService
+        void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {} // 계정의 값을 두지 않는다(응답은 호출 콜백이 받는다)
     };
 } // namespace sw

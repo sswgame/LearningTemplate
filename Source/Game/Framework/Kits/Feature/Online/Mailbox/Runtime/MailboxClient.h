@@ -42,6 +42,12 @@ namespace sw
         void onCallSucceeded( MailboxMethod::Delete, const MailboxMailRequest& request, const MailboxResultReply& reply );
         void onCallSucceeded( MailboxMethod::ReturnParcel, const MailboxMailRequest& request, const MailboxResultReply& reply );
         void onPush( MailboxMethod::NewMail, const MailboxNewMail& body ) { _newMailBuffer.push( body ); }
+        // OnlineClientService
+        void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override
+        {
+            _listMail.clear();
+            _newMailBuffer.clear();
+        }
 
     private:
         /** @brief 캐시에서 그 키의 우편 번호입니다. 없으면 음수입니다. */

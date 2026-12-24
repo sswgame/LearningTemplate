@@ -61,6 +61,7 @@ namespace
         vector<string> _listReasonCode{};
 
         const OnlineProtocolEntry& getProtocol() const override { return AccountProtocol::kOnlineEntry; }
+        void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
         void                       onServicePush( uint16 kind, BitReader& body ) override
         {
             AccountRevokedPush push;

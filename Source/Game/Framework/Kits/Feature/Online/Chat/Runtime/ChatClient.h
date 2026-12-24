@@ -32,6 +32,8 @@ namespace sw
 
         // OnlineProtocolClient 의 훅
         void onPush( ChatMethod::Message, const ChatMessage& body ) { _messageBuffer.push( body ); }
+        // OnlineClientService
+        void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override { _messageBuffer.clear(); }
 
     private:
         NotificationBuffer<ChatMessage> _messageBuffer; ///< 서버 푸시라 게임이 꺼내지 않으면 최근 것만 남긴다

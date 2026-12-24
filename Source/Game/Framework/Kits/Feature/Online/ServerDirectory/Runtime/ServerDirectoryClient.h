@@ -25,5 +25,7 @@ namespace sw
         // OnlineProtocolClient 의 훅
         using OnlineProtocolClient::onCallSucceeded;
         void onPush( ServerDirectoryMethod::Status, const ServerDirectoryStatus& body );
+        // OnlineClientService
+        void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {} // 서비스 상태는 계정과 무관하다
     };
 } // namespace sw

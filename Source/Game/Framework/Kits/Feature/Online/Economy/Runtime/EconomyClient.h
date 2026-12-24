@@ -52,6 +52,8 @@ namespace sw
         void onCallSucceeded( EconomyMethod::WithdrawPurchase, const EconomyWithdrawRequest& request, const EconomyWithdrawReply& reply );
         /** @brief 잔액 변경 알림을 받으면 바뀐 잔액을 캐시에 넣습니다. */
         void onPush( EconomyMethod::BalanceChanged, const EconomyBalanceChanged& body );
+        // OnlineClientService
+        void onClientAccountChanged( OnlineServiceClient& client ) override;
 
     private:
         /** @brief 응답이 바뀐 잔액을 실었으면 캐시에 넣습니다(구매 · 영수증 · 회수 응답). */

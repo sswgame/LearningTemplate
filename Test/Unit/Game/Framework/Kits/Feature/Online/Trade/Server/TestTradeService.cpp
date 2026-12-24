@@ -148,6 +148,7 @@ namespace
         vector<TradeNotification> _listReply{};
 
         const OnlineProtocolEntry& getProtocol() const override { return TradeProtocol::kOnlineEntry; }
+        void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
         void                       onServicePush( uint16 kind, BitReader& body ) override
         {
             TradeNotification reply;

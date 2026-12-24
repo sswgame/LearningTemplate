@@ -200,6 +200,7 @@ namespace
         }
 
         const OnlineProtocolEntry& getProtocol() const override { return *_pProtocol; }
+        void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
         void                       onServicePush( uint16 kind, BitReader& body ) override
         {
             (void)body;

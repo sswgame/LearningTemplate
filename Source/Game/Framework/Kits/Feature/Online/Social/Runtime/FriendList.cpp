@@ -33,6 +33,7 @@ namespace sw
         , _pClient{ nullptr }
         , _status{}
         , _pendingRequestCount{ 0 }
+        , _accountRevision{ 0 }
         , _bStale{ SW_FALSE }
     {
     }
@@ -147,7 +148,8 @@ namespace sw
         _pClient = nullptr;
         if ( pClient != nullptr && pClient->acquireNotificationPoller().claim( _consumerLease ) == false )
             return false;
-        _pClient = pClient;
+        _pClient         = pClient;
+        _accountRevision = pClient != nullptr ? pClient->getAccountRevision() : 0;
         return true;
     }
 
@@ -155,6 +157,16 @@ namespace sw
     {
         if ( _pClient == nullptr )
             return;
+        if ( _accountRevision != _pClient->getAccountRevision() ) // 앞 계정의 친구 · 신청 수를 비우고 아직 받지 않은 상태로 돌아간다
+        {
+            _accountRevision = _pClient->getAccountRevision();
+            _listEntry.clear();
+            _pendingRequestCount = 0;
+            _bStale              = SW_FALSE;
+            _status._state       = AsyncLoadState::Idle;
+            _status._errorCode   = OnlineError::kOk;
+            _status.touch();
+        }
         _listPolled.clear();
         _pClient->acquireNotificationPoller().moveAllTo( _consumerLease, _listPolled );
         for ( const SocialNotification& notification : _listPolled )

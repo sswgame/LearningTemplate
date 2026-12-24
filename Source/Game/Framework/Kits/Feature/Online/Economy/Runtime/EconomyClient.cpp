@@ -21,6 +21,12 @@ namespace sw
         applyBalances( body._listBalance, EconomyBalanceUpdate::Changed );
     }
 
+    void EconomyClient::onClientAccountChanged( OnlineServiceClient& /*client*/ )
+    {
+        _listBalance.clear();
+        ++_revision;
+    }
+
     void EconomyClient::applyBalances( const vector<LedgerBalance>& listBalance, EconomyBalanceUpdate update )
     {
         if ( update == EconomyBalanceUpdate::Snapshot )

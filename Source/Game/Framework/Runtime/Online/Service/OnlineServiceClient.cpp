@@ -552,6 +552,15 @@ namespace sw
         pService->onServicePush( kind, reader );
     }
 
+    void OnlineServiceClient::notifyAccountChanged()
+    {
+        for ( OnlineClientService* pService : _listService )
+        {
+            ++pService->_accountRevision;
+        }
+        notifyServices( &OnlineClientService::onClientAccountChanged );
+    }
+
     void OnlineServiceClient::notifyServices( void ( OnlineClientService::*pNotify )( OnlineServiceClient& ) )
     {
         // 콜백이 키트를 파괴하면 소멸자가 _listService 에서 지우므로 사본을 돈다(키트 수는 몇 개뿐).

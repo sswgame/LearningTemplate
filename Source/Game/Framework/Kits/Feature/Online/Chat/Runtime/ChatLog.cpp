@@ -8,6 +8,7 @@ namespace sw
         : _listLine{}
         , _listPolled{}
         , _pClient{ nullptr }
+        , _accountRevision{ 0 }
         , _revision{ 0 }
         , _retryAfter{}
         , _lastResult{ ChatResult::Ok }
@@ -20,7 +21,8 @@ namespace sw
         _pClient = nullptr;
         if ( pClient != nullptr && pClient->acquireMessagePoller().claim( _consumerLease ) == false )
             return false;
-        _pClient = pClient;
+        _pClient         = pClient;
+        _accountRevision = pClient != nullptr ? pClient->getAccountRevision() : 0;
         return true;
     }
 
@@ -28,6 +30,14 @@ namespace sw
     {
         if ( _pClient == nullptr )
             return;
+        if ( _accountRevision != _pClient->getAccountRevision() ) // 앞 계정의 귓속말 · 채널 줄을 새 계정에 보이지 않는다
+        {
+            _accountRevision = _pClient->getAccountRevision();
+            _listLine.clear();
+            _lastResult = ChatServiceResult{ ChatResult::Ok };
+            _retryAfter = Duration::zero();
+            ++_revision;
+        }
         _listPolled.clear();
         _pClient->acquireMessagePoller().moveAllTo( _consumerLease, _listPolled );
         for ( ChatMessage& message : _listPolled )

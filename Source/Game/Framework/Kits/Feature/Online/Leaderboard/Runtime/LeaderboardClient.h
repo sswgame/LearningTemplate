@@ -29,6 +29,8 @@ namespace sw
 
         // OnlineProtocolClient 의 훅
         void onPush( LeaderboardMethod::Achievement, const AchievementState& body ) { _unlockBuffer.push( body ); }
+        // OnlineClientService
+        void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override { _unlockBuffer.clear(); }
 
     private:
         NotificationBuffer<AchievementState> _unlockBuffer; ///< 서버 푸시라 게임이 꺼내지 않으면 최근 것만 남긴다
