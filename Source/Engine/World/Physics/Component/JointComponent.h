@@ -15,6 +15,8 @@
 
 namespace sw
 {
+    class RigidBodyComponent;
+
     /**
      * @class JointComponent
      * @brief 3D 관절입니다(유니티 Joint · 언리얼 PhysicsConstraintComponent). 두 바디를 데이터로 고릅니다 — 다른 오브젝트를 이름으로 가리키지 않습니다.
@@ -34,9 +36,13 @@ namespace sw
         }
         ~JointComponent() override = default;
 
-        /** @brief Hinge 면 지금 각, Slider 면 지금 거리, Distance 면 지금 길이입니다. */
-        FUNCTION( Watch = "Joint.Position", Tooltip = "Hinge angle (rad), slider distance or distance length of the first joint" )
+        /** @brief Hinge 면 지금 각, Slider 면 지금 거리, Distance · Pulley 면 지금 길이(Pulley 는 양쪽 로프의 합)입니다. */
+        FUNCTION( Watch = "Joint.Position", Tooltip = "Hinge angle (rad), slider distance, distance or rope length of the first joint" )
         float32 getJointPosition() const;
+        /** @brief Pulley 의 로프 최대 길이(m)를 바꿉니다(윈치). 관절이 없으면 아무 일도 하지 않습니다 — 다시 지으면 저작 길이라 감는 쪽이 계속 줍니다. */
+        void setRopeLength( float32 length );
+        /** @brief Pulley 의 @p index 번째(0 = A, 1 = B) 짐입니다. 없으면 nullptr 입니다. */
+        const RigidBodyComponent* findPulleyLoad( uint32 index ) const;
         /** @brief 모터를 바꿉니다(Hinge · Slider · Distance). 관절이 있으면 바로 듭니다. */
         void setMotor( PhysicsMotorMode mode, float32 target, float32 maxForce );
         /** @brief Cone 의 스윙 한계를 바꿉니다. */
@@ -57,5 +63,9 @@ namespace sw
         Radians _swingLimitNormal{ Radians::fromRadians( 0.5f ) };
         PROPERTY( Category = "Joint", Min = 0.0, Tooltip = "Cone: swing half angle around the third axis" )
         Radians _swingLimitPlane{ Radians::fromRadians( 0.5f ) };
+        PROPERTY( Category = "Joint", Units = "m", Tooltip = "Pulley: wheel point of load A, in this component's space (scale ignored)" )
+        float3 _pulleyPointA{ -1.0f, 0.0f, 0.0f };
+        PROPERTY( Category = "Joint", Units = "m", Tooltip = "Pulley: wheel point of load B, in this component's space (scale ignored)" )
+        float3 _pulleyPointB{ 1.0f, 0.0f, 0.0f };
     };
 } // namespace sw

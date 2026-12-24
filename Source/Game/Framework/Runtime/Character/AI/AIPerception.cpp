@@ -132,6 +132,14 @@ namespace sw
         return pNearest;
     }
 
+    void AIPerception::remapObjectIDs( const StateIO& io )
+    {
+        for ( AIPerceivedTarget& target : _listTarget )
+        {
+            io.remapObjectID( target._id );
+        }
+    }
+
     void AIPerception::serializeState( StateIO& io )
     {
         // 뜬 때와 되돌릴 때의 월드 원점이 다를 수 있다 — 절대로 싣고, 읽은 기억은 원점 0 기준이다(다음 감지가 지금 원점으로 옮긴다).

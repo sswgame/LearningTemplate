@@ -35,6 +35,19 @@ namespace sw
         requestRebuild();
     }
 
+    void JointComponent::setRopeLength( float32 length )
+    {
+        const ScenePhysicsSubsystem* const pPhysics = getScenePhysics();
+        IPhysicsScene3D* const             pScene   = pPhysics != nullptr ? pPhysics->findScene<PhysicsDimension3D>() : nullptr;
+        if ( pScene != nullptr && getJointHandle().isValid() )
+            pScene->setPulleyLength( getJointHandle(), length );
+    }
+
+    const RigidBodyComponent* JointComponent::findPulleyLoad( uint32 index ) const
+    {
+        return findPulleyLoadBody<RigidBodyComponent>( index );
+    }
+
     void JointComponent::onRegister( GameObjectManager& manager )
     {
         PhysicsComponent::onRegister( manager );
@@ -43,7 +56,7 @@ namespace sw
 
     void JointComponent::onPhysicsFrameBegin( const FixedStepContext& context )
     {
-        updateJoint<PhysicsDimension3D, RigidBodyComponent>( context.getPhysics(), [this]( const float3& position, const quaternion& rotation, const RigidBodyComponent* pBodyB )
+        updateJoint<PhysicsDimension3D, RigidBodyComponent>( context.getPhysics(), [this]( const float3& position, const quaternion& rotation, const RigidBodyComponent* pBodyA, const RigidBodyComponent* pBodyB )
         {
             const PhysicsJointType type = getJointType();
             PhysicsJointDesc3D     desc;
@@ -51,6 +64,14 @@ namespace sw
             desc._anchorB = position;
             if ( type == PhysicsJointType::Distance && pBodyB != nullptr )
                 desc._anchorB = pBodyB->getWorldPosition();
+            if ( type == PhysicsJointType::Pulley )
+            {
+                // 로프는 짐의 중심에서 바퀴 점을 지난다. 짐 B 가 없으면(윈치) B 쪽 로프는 길이 0 이다.
+                desc._fixedPointA = position + float3::transform( _pulleyPointA, rotation );
+                desc._fixedPointB = pBodyB != nullptr ? position + float3::transform( _pulleyPointB, rotation ) : desc._fixedPointA;
+                desc._anchor      = pBodyA->getWorldPosition();
+                desc._anchorB     = pBodyB != nullptr ? pBodyB->getWorldPosition() : desc._fixedPointA;
+            }
             desc._axis = float3::transform( _axis, rotation ).normalize();
             // Cone 기준 축은 비틀림 축에 수직이어야 한다(Jolt 가 두 축과 그 외적으로 기준 회전을 짓는다). 수직 성분만 남기고(그람-슈미트, 언리얼 구속 틀과 같다),
             // 평행해 남는 것이 없으면 0 축을 넘겨 백엔드가 거절한다.

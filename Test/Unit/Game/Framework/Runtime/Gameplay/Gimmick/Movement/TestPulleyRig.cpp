@@ -1,0 +1,140 @@
+// PulleyRigTest — 도르래(Pulley 관절: 짐은 자식 둘) · 윈치 · 체인 궤도. 3D Jolt, 디바이스 없음(nogpu).
+#include "pch.h"
+
+#include "Core/String/Name/hashed_string.h"
+
+#include "Engine/Rendering/Visual/Component/InstancedMeshComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Physics/Component/JointComponent.h"
+#include "Engine/World/Physics/Component/RigidBodyComponent.h"
+
+#include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
+
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
+
+SW_TEST_FILE_BEGIN( TestPulleyRig )
+
+using namespace sw;
+
+namespace
+{
+    struct TestPulleyRigInternal
+    {
+        static constexpr float32 kFrame    = 1.0f / 60.0f;
+        static constexpr float32 kHalf     = 0.25f;
+        static constexpr float32 kPulleyY  = 5.0f;
+        static constexpr float32 kSideDist = 1.0f; // 관절의 기본 바퀴 점(±1) 바로 아래
+
+        static void run( GameObjectManager& manager, uint32 frameCount )
+        {
+            for ( uint32 frame = 0; frame < frameCount; ++frame )
+            {
+                manager.update( GameSeconds{ kFrame } );
+            }
+        }
+
+        /** @brief (0, 5, 0) 의 도르래 관절 오브젝트입니다. */
+        static JointComponent* addPulley( GameObjectManager& manager )
+        {
+            GameObject* pObject = manager.createGameObject( hashed_string( "Pulley" ) );
+            if ( pObject == nullptr )
+                return nullptr;
+            JointComponent* pJoint = pObject->addComponent<JointComponent>();
+            if ( pJoint == nullptr )
+                return nullptr;
+            pJoint->setLocalPosition( float3{ 0.0f, kPulleyY, 0.0f } );
+            pJoint->setJointType( PhysicsJointType::Pulley );
+            return pJoint;
+        }
+
+        /** @brief 도르래의 자식 동적 상자(질량 @p mass)를 월드 @p position 에 답니다. */
+        static RigidBodyComponent* addLoad( GameObjectManager& manager, JointComponent& joint, const utf8* pName, const float3& position, float32 mass )
+        {
+            RigidBodyComponent* pBody =
+                test::PhysicsTestBodies::addBox( manager, pName, position, float3{ kHalf, kHalf, kHalf }, PhysicsBodyType::Dynamic );
+            if ( pBody == nullptr )
+                return nullptr;
+            pBody->setMass( mass );
+            const bool bAttached = pBody->getOwner().attachToParent( &joint.getOwner(), AttachRule::KeepWorld );
+            return bAttached ? pBody : nullptr;
+        }
+    };
+} // namespace
+
+/** @brief [PulleyRigTest] 무거운 짐이 내려가며 가벼운 짐을 올리고, 로프 길이(양쪽의 합)는 그대로다 */
+SW_TEST_CASE( PulleyRigTest, HeavyLoadLiftsLightLoad )
+{
+    using Internal = TestPulleyRigInternal;
+    GameObjectManager manager;
+    JointComponent*   pJoint = Internal::addPulley( manager );
+    SW_REQUIRE_NOT_NULL( pJoint );
+    RigidBodyComponent* pHeavy = Internal::addLoad( manager, *pJoint, "Heavy", float3{ -Internal::kSideDist, 3.0f, 0.0f }, 20.0f );
+    RigidBodyComponent* pLight = Internal::addLoad( manager, *pJoint, "Light", float3{ Internal::kSideDist, 1.0f, 0.0f }, 5.0f );
+    SW_REQUIRE_NOT_NULL( pHeavy );
+    SW_REQUIRE_NOT_NULL( pLight );
+    manager.beginPlay();
+    Internal::run( manager, 30 );
+
+    SW_REQUIRE_TRUE( pJoint->getJointHandle().isValid() );
+    SW_EXPECT_TRUE( pHeavy->getWorldPosition()._y < 2.8f );
+    SW_EXPECT_TRUE( pLight->getWorldPosition()._y > 1.2f );
+    SW_EXPECT_NEAR( 6.0f, pJoint->getJointPosition(), 0.1f ); // 2 m + 4 m
+}
+
+/** @brief [PulleyRigTest] 짐이 하나면 윈치다 — 로프를 줄이면 짐이 올라온다 */
+SW_TEST_CASE( PulleyRigTest, ShorterRopeLiftsSingleLoad )
+{
+    using Internal = TestPulleyRigInternal;
+    GameObjectManager manager;
+    JointComponent*   pJoint = Internal::addPulley( manager );
+    SW_REQUIRE_NOT_NULL( pJoint );
+    const PropertyInfo* pPoint = pJoint->getTypeInfo()->findProperty( hashed_string( "_pulleyPointA" ) );
+    SW_REQUIRE_NOT_NULL( pPoint );
+    pPoint->setValue<float3>( static_cast<void*>( pJoint ), float3{} );
+    RigidBodyComponent* pLoad = Internal::addLoad( manager, *pJoint, "Load", float3{ 0.0f, 1.0f, 0.0f }, 10.0f );
+    SW_REQUIRE_NOT_NULL( pLoad );
+    manager.beginPlay();
+    Internal::run( manager, 30 );
+    SW_REQUIRE_TRUE( pJoint->getJointHandle().isValid() );
+    SW_EXPECT_NEAR( 1.0f, pLoad->getWorldPosition()._y, 0.05f ); // 지을 때 길이 4 m 에 매달려 있다
+
+    pJoint->setRopeLength( 2.0f );
+    Internal::run( manager, 120 );
+    SW_EXPECT_NEAR( 3.0f, pLoad->getWorldPosition()._y, 0.15f );
+}
+
+/** @brief [PulleyRigTest] 체인 궤도는 스플라인 길이를 간격으로 나눈 수의 링크를 놓고 흐른 거리를 간격으로 감는다 */
+SW_TEST_CASE( PulleyRigTest, ChainTrackFlowsLinks )
+{
+    using Internal = TestPulleyRigInternal;
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Track" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    SplineComponent* pSpline = pObject->addComponent<SplineComponent>();
+    SW_REQUIRE_NOT_NULL( pSpline );
+    const vector<float3> listPoint{
+        float3{ 0.0f, 0.0f, 0.0f },
+        float3{ 4.0f, 0.0f, 0.0f },
+        float3{ 4.0f, 1.0f, 0.0f },
+        float3{ 0.0f, 1.0f, 0.0f }
+    };
+    pSpline->setControlPoints( listPoint, SplineKind::Linear, true );
+    InstancedMeshComponent* pLinks = pObject->addComponent<InstancedMeshComponent>();
+    SW_REQUIRE_NOT_NULL( pLinks );
+    pLinks->setInstances( "Cube", "guid:0e23c2ee4018be638b51655cf03239d2", hashed_string{}, {} ); // 링크 메시 · 머티리얼은 씬 데이터 자리
+    Component* pChain = manager.addComponentByName( pObject, hashed_string( "ChainTrackComponent" ) );
+    SW_REQUIRE_NOT_NULL( pChain );
+    const float32* pTravel = pChain->getTypeInfo()->requireCodeProperty( hashed_string( "_travel" ) ).getValuePointer<float32>( static_cast<void*>( pChain ) );
+    manager.beginPlay();
+    Internal::run( manager, 15 ); // 1 m/s 로 0.25 초
+
+    SW_REQUIRE_TRUE( pLinks->getInstances().size() == 20 ); // 둘레 10 m ÷ 0.5 m
+    SW_EXPECT_NEAR( 0.25f, *pTravel, 0.02f );
+    SW_EXPECT_NEAR( 0.25f, pLinks->getInstances().front()._position._x, 0.02f );
+}
+
+SW_TEST_FILE_END()

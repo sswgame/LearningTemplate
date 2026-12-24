@@ -553,6 +553,13 @@
 							<item>Weapon2</item>
 							<item>Weapon3</item>
 							<item>Melee</item>
+							<item>Aim</item>
+							<item>HoldBreath</item>
+							<item>CycleZero</item>
+							<item>Flashlight</item>
+							<item>Throw</item>
+							<item>CycleThrow</item>
+							<item>Cover</item>
 						</_listButton>
 						<_listAnalog>
 							<item>SwitchWeapon</item>
@@ -613,7 +620,24 @@
 							<item>shotgun</item>
 							<item>pistol</item>
 						</_listWeaponID>
+						<_listThrowableID>
+							<item>frag_grenade</item>
+							<item>flash_grenade</item>
+							<item>incendiary_grenade</item>
+							<item>smoke_grenade</item>
+						</_listThrowableID>
 					</ShooterPlayerComponent>
+					<!-- 손전등 — 카메라를 따라간다. 꺼 둔 채 시작하고 Flashlight 버튼이 켠다 -->
+					<SpotLightComponent _localID="6201458930112233441" _componentName="Flashlight"
+					                    _bActive="false"
+					                    _localPosition="0.2,-0.1,0.2"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="#f5c571168b1146be"
+					                    _intensity="30"
+					                    _radius="25" />
 				</_listComponent>
 			</GameObject>
 		</entity>

@@ -7,6 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
@@ -15,6 +16,7 @@ namespace sw
 {
     struct CanvasTransform;
     struct UIActionGlyphSource;
+    struct UIPaintLayoutBatch;
     struct WidgetGeometry;
 
     class CanvasPainter;
@@ -33,11 +35,17 @@ namespace sw
      * @details z 순서 패널의 그리기 순서 목록을 깊이마다 하나씩 둔다 — 자식이 z 순서 패널이면 `paintWidget` 이 재귀하므로 목록 하나를 나눠 쓸 수 없다.
      *          소유자가 사라질 때 함께 사라지므로, 스레드 지역으로 두었을 때처럼 종료 때 따로 비울 일이 없다(스레드 소멸은 종료 누수 보고 뒤다).
      */
-    struct UIPaintScratch
+    struct SW_API UIPaintScratch
     {
-        vector<vector<uint32>> _listPaintOrderByDepth{}; ///< 깊이마다의 그리기 순서(자식 인덱스)
-        uint32                 _paintOrderDepth{ 0 };    ///< 지금 칠하는 z 순서 패널의 깊이
-        vector<WidgetID>       _listGlyphRetryWidget{};  ///< 래스터화 예산 때문에 글리프를 미룬 위젯입니다. 순회가 끝나면 `paint` 가 이 위젯을 다시 무효화한다.
+        vector<vector<uint32>>         _listPaintOrderByDepth; ///< 깊이마다의 그리기 순서(자식 인덱스)
+        uint32                         _paintOrderDepth;       ///< 지금 칠하는 z 순서 패널의 깊이
+        vector<WidgetID>               _listGlyphRetryWidget;  ///< 래스터화 예산 때문에 글리프를 미룬 위젯입니다. 순회가 끝나면 `paint` 가 이 위젯을 다시 무효화한다.
+        unique_ptr<UIPaintLayoutBatch> _pLayoutBatch;          ///< 병렬 글 배치의 요청 목록과 스레드 칸마다의 배치기입니다(처음 쓸 때 만든다).
+
+        UIPaintScratch();
+        ~UIPaintScratch();
+        UIPaintScratch( UIPaintScratch&& ) noexcept;
+        UIPaintScratch& operator=( UIPaintScratch&& ) noexcept;
     };
 } // namespace sw
 
@@ -75,6 +83,11 @@ namespace sw
         static CanvasTransform makeWidgetTransform( const WidgetGeometry& geometry );
 
     private:
+        /**
+         * @brief 순회에 앞서, 바뀐 텍스트 위젯 중 보이는 것의 배치를 나눠 돕니다. 순회는 배치가 유효한 위젯을 건너뛰므로 결과는 직렬과 같고, 여기서 빠진 위젯은 순회가 그 자리에서 배치합니다.
+         * @details 글리프 캐시와 그리기 목록은 호출 순서에 결과가 달려 있어 나누지 않습니다. 바뀐 위젯이 적으면 아무것도 하지 않습니다.
+         */
+        static void layoutDirtyText( const WidgetTree& tree, const UIPaintContext& context, CanvasPainter& painter );
         /**
          * @brief 위젯 하나와 그 아래를 칠합니다. @p bForce 면 이 위젯과 자손을 모두 다시 칠하며, 다시 칠한 수를 반환합니다.
          * @param parentOpacity 조상 불투명도의 곱입니다. 캐시를 이어 붙일 때 곱한다(`CanvasDrawList::appendDrawList`).

@@ -228,6 +228,30 @@
   </AbilitySet>
 
   <!-- ===================================================================== -->
+  <!-- 장비 — 낀 동안 걸고 벗으면 거두는 이펙트(common.items.xml 의 wornEffects · appearance.equipmentsets.xml 의 Bonus).
+       무한 지속 · 쌓지 않음이어야 한다. 어빌리티는 GrantAbility 로 준다. -->
+  <!-- ===================================================================== -->
+  <!-- 낀 장비 능력치의 틀 — 모디파이어는 CharacterEquipmentComponent 가 채우고, 세이브는 이 id 로 다시 찾는다. -->
+  <AbilityEffect id="GE_EquipmentStats" durationPolicy="Infinite"/>
+  <AbilityEffect id="GE_WardenVigor" durationPolicy="Infinite">
+    <Modifier attribute="MaxHealth" op="Add" magnitude="10"/>
+  </AbilityEffect>
+  <AbilityEffect id="GE_WardenStride" durationPolicy="Infinite">
+    <Modifier attribute="MoveSpeedScale" op="Multiply" magnitude="1.2"/>
+    <GrantedTag tag="State.Hasted"/>
+  </AbilityEffect>
+  <AbilityEffect id="GE_WardenOath" durationPolicy="Infinite">
+    <Modifier attribute="MaxHealth" op="Add" magnitude="20"/>
+    <GrantAbility id="GA_Heal"/>
+  </AbilityEffect>
+  <AbilityEffect id="GE_GemNova" durationPolicy="Infinite">
+    <GrantAbility id="GA_ZoneNova"/>
+  </AbilityEffect>
+  <AbilityEffect id="GE_GemWard" durationPolicy="Infinite">
+    <GrantedTag tag="State.Fireproof"/>
+  </AbilityEffect>
+
+  <!-- ===================================================================== -->
   <!-- 아레나 미니게임(minigames/ability_arena) — AbilityArena 키트 유닛의 이펙트 · 어빌리티 · 세트(ArenaPlayer · ArenaGrunt · ArenaCaster).
        클래스 ArenaMeleeStrike · ArenaProjectile · ArenaDash 는 게임 기능 AbilityArena 가 미니게임에 있는 동안 등록한다.
        _base 는 다른 칸만 적는 부모 항목이다(docs/agents/DataInheritance.md). 태그 · 매개변수는 이름으로 합치고 _op="Remove" 로 뺀다. -->

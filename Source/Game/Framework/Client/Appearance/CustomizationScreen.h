@@ -3,10 +3,10 @@
  * @brief 게임 안 캐릭터 꾸미기 화면입니다(심즈 · 소울 계열의 외형 편집, 언리얼 Mutable 의 매개변수 화면 자리).
  * @details 착용한 외형의 꾸미기 스키마(`*.customization.xml`)가 줄을 정한다 — 고르기 · 부착은 좌우 선택기(`RotatorWidget`), 값은 슬라이더, 견본이 있는 색은 선택기, 자유 색은
  *          R · G · B 슬라이더 셋이다. 줄 위젯의 이름은 매개변수 이름(색 채널은 `이름.r`)이다. 값은 바꾸는 즉시 외형 컴포넌트에 걸려 캐릭터에 보이고(`applyOptionValue` 류),
- *          `Apply` 는 그대로 닫고 `Cancel` · 뒤로는 열 때의 선택을 다시 걸고 닫는다. 선택은 외형 컴포넌트 상태로 게임 세이브에 실린다.
+ *          `Apply` 는 그대로 닫고, 그 밖의 닫기(`Cancel` · 뒤로 · 옷장이 끝남 · 게임 인스턴스 끝)는 열 때의 선택을 다시 건다. 선택은 외형 컴포넌트 상태로 게임 세이브에 실린다.
+ *          열려 있는 동안 외형에는 미리보기 값이 걸려 있어 세이브를 막는다(`SaveLock` 까닭 `customization`).
  *          문서가 갖출 것: 줄을 담을 패널 `Rows`, 명령 `Apply` · `Cancel` 단추(`Content/common/ui/appearance/customization.ui.xml`).
  *          매개변수 · 항목의 보일 글은 현지화 키 `Customization.Param.<이름>` · `Customization.Option.<이름>` 이다.
- *          shortcut: 열려 있는 동안의 자동 저장은 미리보기 값을 싣는다, 저장을 적용 뒤로 미뤄야 하면 화면이 미리보기 길(`previewSelection` 류)을 따로 받는다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -64,8 +64,8 @@ namespace sw
         [[nodiscard]] bool bind( WardrobeComponent& wardrobe, GameObjectHandle user );
 
         bool onCommand( const hashed_string& command, Widget& source ) override;
-        /** @brief 취소합니다 — 바꾼 것이 있으면 열 때의 선택을 다시 걸고 닫습니다. */
-        bool onBack() override;
+        /** @brief 적용하지 않고 닫히면 바꾼 선택을 열 때의 값으로 되돌리고, 세이브 막기를 풉니다. */
+        void onClosing() override;
 
     private:
         /** @brief 색 채널이 아닌 줄의 채널 번호입니다. */
@@ -90,6 +90,8 @@ namespace sw
         CustomizationValueSet readValues( const CharacterAppearanceComponent& appearance, const CustomizationSchemaDef& schema ) const;
         /** @brief 조건이 꺼진 매개변수의 줄을 끕니다. */
         void refreshEnabled();
+        /** @brief 적용하지 않은 변경을 되돌리고 세이브 막기를 풉니다. */
+        void endPreview();
 
     private:
         vector<Row>                _listRow;
@@ -97,6 +99,7 @@ namespace sw
         WeakRef<WardrobeComponent> _wardrobe;         ///< 씬 소유 — 먼저 사라지면 아무것도 걸지 않는다
         AppearanceSelection        _baseline;         ///< 열 때의 선택(취소가 돌아갈 값)
         GameObjectHandle           _user;
+        Subscription               _saveBlock; ///< 화면이 열린 동안의 세이브 막기
         uint8                      _bEdited;
     };
 } // namespace sw

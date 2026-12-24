@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 표면 셰이더 쇼케이스의 홍조 마스크 검사용 살 — 라이브러리 피부에 마스크(_maskMap)를 걸지 않는다. -->
+<MaterialDef formatVersion="0" name="SurfaceShowcaseSkin" _base="guid:05c14bb3dad0f968b4caf8540baa7dbb">
+	<_properties>
+		<item name="_surfaceFlush" defaultValue="0" />
+	</_properties>
+</MaterialDef>

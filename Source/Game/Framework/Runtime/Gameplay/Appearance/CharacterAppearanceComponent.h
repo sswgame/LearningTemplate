@@ -57,6 +57,7 @@ namespace sw
     class FitPartDef;
     class FitTables;
     class GameObjectManager;
+    class Material;
     class MeshSectionComponent;
     class SceneComponent;
     class SkeletalMeshComponent;
@@ -259,9 +260,11 @@ namespace sw
         };
         /**
          * @brief 광선(@p origin, 단위 @p direction)이 지금 포즈의 표면과 @p maxDistance 안에서 처음 맞는 부품 · UV 를 찾습니다. 탄착 · 근접 타격을 마스크에 찍는 쪽이 씁니다.
-         * @param bClothing 참이면 몸이 아닌 부품(옷 · 신발)만, 거짓이면 몸 부품만 봅니다 — 옷을 뚫은 탄은 두 번 찾아 옷과 살에 따로 찍는다.
+         * @param bClothing 참이면 옷(몸 부품도 살 머티리얼도 아닌 구간 — 옷 · 신발)만, 거짓이면 살(몸 부품과 살 머티리얼 구간 — 옷에 딸린 드러난 팔 · 손)만 봅니다. 옷을 뚫은 탄은 두 번 찾아 옷과 살에 따로 찍는다.
          */
         [[nodiscard]] optional<SurfaceSpot> traceSurface( const float3& origin, const float3& direction, float32 maxDistance, bool bClothing );
+        /** @brief 살을 그리는 머티리얼(산란 엽, 눈 · 그물 아래층 제외)이면 true 입니다. 스타킹은 살 위의 옷이다. */
+        [[nodiscard]] static bool isSkinMaterial( const Material& material );
         /** @brief 표면 상태가 채널을 가지고 있으면 true 입니다. */
         bool hasSurfaceState() const { return _surface.getChannels().empty() == false; }
         /** @brief 몸 표면 채널 @p channel 의 모든 영역 가운데 가장 큰 값입니다(머티리얼 스칼라와 같은 값). 표면 상태가 꺼졌거나 모르는 채널이면 값이 없다. */

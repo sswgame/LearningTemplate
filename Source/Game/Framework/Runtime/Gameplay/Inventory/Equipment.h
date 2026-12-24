@@ -45,13 +45,15 @@ namespace sw
         ConditionNotMet,    ///< 아이템의 장착 조건(`<Requires>`)이 맞지 않는다
         RefusedByDependent, ///< 이 변화가 다른 장비의 조건을 깨는데 그 장비가 벗기를 거부한다(`EquipBreakPolicy::RefuseUnequip`)
         EmptySlot,          ///< 벗을 것이 없다
+        Excluded,           ///< 다른 칸의 장비와 함께 낄 수 없는 조합이다(`<Exclusive>`)
         Count
     };
 
     /**
      * @class Equipment
      * @brief 한 캐릭터의 장비입니다. 슬롯 구성은 장르마다 다르므로 데이터로 받습니다. 예를 들어 `"Head,Body,MainHand,Ring1:Ring,Ring2:Ring"` 처럼 "이름:받는 종류" 로 적고, 종류를 생략하면 이름과 같습니다.
-     * @details 능력치 합(`computeStats`)은 낀 아이템 중 숨김이 아닌 것의 `ItemDef::_stats` 를 더한 값이다. 어빌리티 시스템에는 게임이 무한 이펙트 하나로 넘긴다.
+     * @details 능력치 합(`computeStats`)은 낀 아이템 중 숨김이 아닌 것의 `ItemDef::_stats` 와 강화 단계의 능력치를 더한 값이다. 착용 효과(`collectWornEffects`)와 함께
+     *          `CharacterEquipmentComponent` 가 어빌리티 시스템에 건다.
      *
      *          장착 조건: 끼기는 "끼운 뒤의 상태" 에서 그 아이템의 조건을 판정한다. 끼기, 벗기, 캐릭터 태그 변경, 체형 변경 같은 모든 변화 뒤에는 다른 장비의 조건을
      *          다시 검사하고, 깨진 것을 아이템의 정책대로 처리한다. 정책은 함께 벗기(@p outListRemoved 로 돌려줌), 낀 채 숨기기, 거부하기 중 하나이다.
@@ -88,6 +90,10 @@ namespace sw
         void restoreWorn( const vector<EquipmentSlot>& listWorn, Inventory& inventory );
         /** @brief 낀 아이템의 인스턴스 상태(피해, 떨어져 나간 부품, 꾸미기 값)를 바꿉니다. 슬롯이 비어 있으면 false 입니다. */
         [[nodiscard]] bool setEquippedInstance( const hashed_string& slot, const InventorySlot& item );
+        /** @brief 칸의 장비를 없앱니다(강화 파괴). 조건이 깨진 다른 장비는 @p inventory 로 가고 자리가 없으면 넘침 목록으로 간다. 비었으면 false 입니다. */
+        [[nodiscard]] bool destroyEquipped( const hashed_string& slot, Inventory& inventory );
+        /** @brief 낀 장비가 주는 지속 이펙트를 모읍니다. 숨김이 아닌 장비의 `wornEffects`, 끼운 아이템의 `wornEffects`, 채운 세트 효과입니다. */
+        void collectWornEffects( vector<EquipmentWornEffect>& outListEffect ) const;
 
         /** @brief 끼기의 결과를 상태를 바꾸지 않고 미리 확인합니다. 슬롯 종류, 장착 조건, 다른 장비의 거부까지 검사합니다. */
         EquipResult evaluateEquip( const hashed_string& slot, const hashed_string& itemID ) const;
@@ -98,7 +104,7 @@ namespace sw
         /** @brief 슬롯의 아이템이 조건이 깨져 숨김 상태이면 true 입니다. */
         bool isSuppressed( const hashed_string& slot ) const;
         void computeStats( StatBlock& outStats ) const;
-        /** @brief 낀 아이템 중 숨김이 아닌 것의 `ItemDef::_stats` 에서 @p name 한 칸의 합입니다. `computeStats` 와 같은 값을 `StatBlock` 할당 없이 구하니 프레임마다 읽는 값(HUD)이 쓴다. */
+        /** @brief 낀 아이템 중 숨김이 아닌 것의 능력치(강화 포함)에서 @p name 한 칸의 합입니다. `computeStats` 와 같은 값을 `StatBlock` 할당 없이 구하니 프레임마다 읽는 값(HUD)이 쓴다. */
         float32                      sumStat( const hashed_string& name ) const;
         const vector<EquipmentSlot>& getSlots() const { return _listSlot; }
         bool                         hasSlot( const hashed_string& slot ) const { return findSlotIndex( slot ).has_value(); }
@@ -113,6 +119,8 @@ namespace sw
         /** @brief 능력치를 주는 슬롯의 정의입니다. 비었거나 숨김이거나 모르는 아이템이면 nullptr 입니다(`computeStats` · `sumStat` 이 함께 쓴다). */
         const ItemDef* findStatDef( const EquipmentSlot& slot ) const;
         bool           isEveryConditionMet( const ItemDef& def, const vector<EquipmentSlot>& listSlot, int32 slotIndex ) const;
+        /** @brief @p itemID 가 @p selfSlotIndex 밖의 낀 장비와 함께 못 끼는 조합인지입니다(숨김 칸도 낀 것이다). */
+        bool isExcludedByWorn( const hashed_string& itemID, const vector<EquipmentSlot>& listSlot, int32 selfSlotIndex ) const;
         /**
          * @brief @p inoutListSlot 의 깨진 조건을 정책대로 정리합니다. @p bAllowRefuse 가 true 이면 거부 정책이 결과를 `RefusedByDependent` 로 만듭니다.
          * @details 조건이 다시 맞으면 숨김을 해제하는 것도 여기서 한다.

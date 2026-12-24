@@ -36,6 +36,11 @@ namespace sw
 
             static constexpr int32 kRotationCount = 4;
 
+            // 마을이 하는 호감도 활동이다(점수 · 횟수는 호감도 데이터의 `<Activity id>`)
+            static constexpr const utf8* kTalkActivity    = "talk";
+            static constexpr const utf8* kGiftActivity    = "gift";
+            static constexpr const utf8* kRequestActivity = "request";
+
             /** @brief 회전한 패턴의 가로와 세로를 반환합니다(홀수 회전이면 서로 바뀝니다). */
             static int2 computeRotatedSize( const HabitatDef& habitat, int32 rotation )
             {
@@ -90,6 +95,17 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "CreatureTown.CreatureTownRefusedTownSize", "CreatureTown: refused town size %#x%# (needs >= 1 in both)", width, height );
             return nullopt;
+        }
+        for ( const CreatureSpeciesDef& species : catalog.getSpecies() )
+        {
+            const hashed_string factionID = CreatureTownInternal::makeFactionID( species._id );
+            for ( const utf8* pActivityID : { CreatureTownInternal::kTalkActivity, CreatureTownInternal::kGiftActivity, CreatureTownInternal::kRequestActivity } )
+            {
+                if ( reputation.canPerform( factionID, hashed_string( pActivityID ), clock.getDay() ) != BondResult::UnknownActivity )
+                    continue;
+                SW_LOG_ERROR_ID( "CreatureTown.FriendshipActivityMissing", "[CreatureTown] 호감도 데이터의 세력 '%#' 에 활동 '%#' 이 없습니다", factionID.c_str(), pActivityID );
+                return nullopt;
+            }
         }
         return CreatureTown{ catalog, reputation, questLog, clock, width, height };
     }
@@ -214,32 +230,21 @@ namespace sw
         // 부탁의 `Talk` 목표는 하루 호감도와 따로 센다 — 오늘 이미 말을 걸었어도 세인다
         if ( _pQuestLog->notify( hashed_string{ "Talk" }, speciesID, 1 ) > 0 )
             collectCompletedRequests();
-        TownCreature& creature = _listCreature[static_cast<size_t>( *foundCreature )];
-        if ( creature._lastTalkDay == getDay() )
-            return CreatureInteractResult::AlreadyToday;
-        creature._lastTalkDay = getDay();
-        changeFriendship( speciesID, _settings._talkPoints );
-        return CreatureInteractResult::Ok;
+        const bool bDone = performActivity( speciesID, CreatureTownInternal::kTalkActivity );
+        return bDone ? CreatureInteractResult::Ok : CreatureInteractResult::LimitReached;
     }
 
     CreatureInteractResult CreatureTown::giveGift( const hashed_string& speciesID, const hashed_string& itemID, Inventory& inventory )
     {
-        const optional<int32> foundCreature = findCreatureIndex( speciesID );
-        if ( foundCreature.has_value() == false )
+        if ( findCreatureIndex( speciesID ).has_value() == false )
             return CreatureInteractResult::UnknownCreature;
-        TownCreature& creature = _listCreature[static_cast<size_t>( *foundCreature )];
-        if ( creature._lastGiftDay == getDay() )
-            return CreatureInteractResult::AlreadyToday;
+        // 아이템을 빼기 전에 오늘 줄 수 있는지 본다
+        const hashed_string giftActivity{ CreatureTownInternal::kGiftActivity };
+        if ( _pReputation->canPerform( CreatureTownInternal::makeFactionID( speciesID ), giftActivity, getDay() ) != BondResult::Ok )
+            return CreatureInteractResult::LimitReached;
         if ( inventory.consumeItem( itemID, 1 ) == false )
             return CreatureInteractResult::MissingItem;
-        creature._lastGiftDay              = getDay();
-        const CreatureSpeciesDef* pSpecies = _pCatalog->findSpecies( speciesID );
-        int32                     points   = _settings._giftPoints;
-        if ( pSpecies != nullptr && pSpecies->isFavoriteGift( itemID ) )
-            points = _settings._likedGiftPoints;
-        else if ( pSpecies != nullptr && pSpecies->isFavoriteFood( itemID ) )
-            points = _settings._foodPoints;
-        changeFriendship( speciesID, points );
+        (void)performActivity( speciesID, CreatureTownInternal::kGiftActivity, itemID ); // 위에서 Ok 를 확인했다
         return CreatureInteractResult::Ok;
     }
 
@@ -614,14 +619,16 @@ namespace sw
         }
     }
 
-    void CreatureTown::changeFriendship( const hashed_string& speciesID, int32 delta )
+    bool CreatureTown::performActivity( const hashed_string& speciesID, const utf8* pActivityID, const hashed_string& giftItemID )
     {
         const hashed_string   factionID  = CreatureTownInternal::makeFactionID( speciesID );
         const optional<int32> tierBefore = _pReputation->getTierIndex( factionID );
-        (void)_pReputation->changeValue( factionID, delta );
+        if ( _pReputation->perform( factionID, hashed_string( pActivityID ), getDay(), giftItemID ) != BondResult::Ok )
+            return false;
         if ( _pReputation->getTierIndex( factionID ) != tierBefore )
             _eventBuffer.push( CreatureTownEvent{ speciesID, _pReputation->getTierName( factionID ), _pReputation->getValue( factionID ), CreatureTownEvent::Kind::FriendshipTierChanged } );
         updateAppealTier();
+        return true;
     }
 
     void CreatureTown::collectCompletedRequests()
@@ -654,7 +661,7 @@ namespace sw
             if ( pSpecies == nullptr || pSpecies->canOfferRequest( questID ) == false )
                 continue;
             _eventBuffer.push( CreatureTownEvent{ creature._speciesID, questID, 0, CreatureTownEvent::Kind::RequestCompleted } );
-            changeFriendship( creature._speciesID, _settings._requestPoints );
+            (void)performActivity( creature._speciesID, CreatureTownInternal::kRequestActivity ); // 상한을 채운 날의 보상은 호감도를 더하지 않는다
             return true;
         }
         return false;

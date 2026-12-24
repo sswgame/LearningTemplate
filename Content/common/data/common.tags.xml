@@ -122,6 +122,7 @@
 	<Tag name="Shield" />
 	<Tag name="Showcase">
 		<Tag name="SectionGilded" />
+		<Tag name="Surface" />
 	</Tag>
 	<Tag name="Stage" />
 	<Tag name="State">

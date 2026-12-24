@@ -250,6 +250,11 @@ namespace sw
         void copyTuning( const CharacterControllerComponent& source );
         /** @brief 보간하는 두 자리와 백엔드 캐릭터를 옮깁니다. */
         void onWorldOriginShifted( const float3& delta ) override;
+        /**
+         * @brief 자기 오브젝트가 링크를 넘었으면 몸을 곧게 세우고, 이어받은 속도 · 대기 요청을 돌리고, 백엔드 캐릭터를 새 자리에 놓습니다.
+         * @details 기운 링크(바닥 · 벽 · 천장 사이)는 전체 속도를 돌려 수직 속도와 공중 관성으로 다시 나누고 디딤을 끕니다(디딘 걸음은 공중 관성을 지운다).
+         */
+        void onLinkTraversed( const GameObject& traveler, const SceneLinkTransform& link ) override;
 
     protected:
         /** @brief `stopMovementImmediately` 입니다(`TeleportType::ResetPhysics`). */

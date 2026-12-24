@@ -52,6 +52,18 @@ namespace sw
         return SmokeHoleInternal::makeHole( start, end, radius, SmokeHoleInternal::kWakeHoldTime, SmokeHoleInternal::kWakeRefill );
     }
 
+    bool SmokeHole::isOrderedBefore( const SmokeHole& lhs, const SmokeHole& rhs )
+    {
+        const float32 arrLeft[]  = { lhs._start._x, lhs._start._y, lhs._start._z, lhs._end._x, lhs._end._y, lhs._end._z, lhs._radius, lhs._age, lhs._holdTime, lhs._refillTime };
+        const float32 arrRight[] = { rhs._start._x, rhs._start._y, rhs._start._z, rhs._end._x, rhs._end._y, rhs._end._z, rhs._radius, rhs._age, rhs._holdTime, rhs._refillTime };
+        for ( size_t index = 0; index < SW_COUNT_OF( arrLeft ); ++index )
+        {
+            if ( arrLeft[index] != arrRight[index] )
+                return arrLeft[index] < arrRight[index];
+        }
+        return false;
+    }
+
     float32 SmokeHole::computeStrength() const
     {
         if ( _age <= _holdTime )

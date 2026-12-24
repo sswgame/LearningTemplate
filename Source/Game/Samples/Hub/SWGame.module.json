@@ -35,6 +35,9 @@
             "_name": "Game_Housing"
         },
         {
+            "_name": "Game_Domain"
+        },
+        {
             "_name": "Game_ModSupport"
         },
         {

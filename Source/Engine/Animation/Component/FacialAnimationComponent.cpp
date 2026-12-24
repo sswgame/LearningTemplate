@@ -656,20 +656,14 @@ namespace sw
             if ( bNoWrinkle || _pushedWrinkleInstance.lock() == skeletalMesh.getMaterialInstance() )
                 return;
         }
-        // 외형의 표면 상태(`CharacterSurfaceBinding::getOrCreateMaterialInstance`)와 같은 인스턴스를 나눈다 — 있으면 그것, 없으면 메시 머티리얼로 하나 만든다.
         // 메시 컴포넌트는 머티리얼 하나다(구간 머티리얼이 없다) — 얼굴이 따로 머티리얼이면 따로 메시 컴포넌트이고, 그 메시가 이 컴포넌트가 모프를 모는 얼굴 메시다.
-        shared_ptr<MaterialInstance> instance = skeletalMesh.getMaterialInstance();
-        if ( instance == nullptr && skeletalMesh.getMaterial() != nullptr )
-        {
-            instance = MaterialInstance::create( skeletalMesh.getMaterial() );
-            skeletalMesh.setMaterialInstance( instance );
-        }
-        if ( instance == nullptr )
+        MaterialInstance* pInstance = skeletalMesh.getOrCreateMaterialInstance();
+        if ( pInstance == nullptr )
             return;
-        instance->setVectorParameter( hashed_string( WrinkleMap::kMaskAParameter ), _wrinkleWeights._maskA );
-        instance->setVectorParameter( hashed_string( WrinkleMap::kMaskBParameter ), _wrinkleWeights._maskB );
+        pInstance->setVectorParameter( hashed_string( WrinkleMap::kMaskAParameter ), _wrinkleWeights._maskA );
+        pInstance->setVectorParameter( hashed_string( WrinkleMap::kMaskBParameter ), _wrinkleWeights._maskB );
         _pushedWrinkleWeights  = _wrinkleWeights;
-        _pushedWrinkleInstance = instance;
+        _pushedWrinkleInstance = skeletalMesh.getMaterialInstance();
     }
 
     void FacialAnimationComponent::applyFace( SkeletalMeshComponent& skeletalMesh )

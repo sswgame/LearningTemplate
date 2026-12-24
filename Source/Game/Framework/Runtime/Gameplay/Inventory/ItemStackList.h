@@ -17,6 +17,8 @@
 namespace sw
 {
     class Archive;
+    class ValidationContext;
+    class XMLNode;
     struct ItemDef;
 
     /**
@@ -72,6 +74,8 @@ namespace sw
         /** @brief 가지고 있는 아이템 id 목록입니다. 처음 추가한 순서입니다. */
         void                     getItemIDs( vector<hashed_string>& outListItem ) const;
         const vector<ItemStack>& getItems() const { return _listStack; }
+        /** @brief @p node 의 자식 `<pChildName item count/>`(`ItemStackParams`)를 더합니다. 깨진 줄은 넣지 않고 오류는 @p context 에 남으며 false 입니다. */
+        [[nodiscard]] bool readLines( const XMLNode& node, const utf8* pChildName, ValidationContext& context );
 
         /**
          * @brief 아이템을 이름 순으로 씁니다. 같은 목록이면 추가한 순서와 상관없이 같은 바이트가 나옵니다.

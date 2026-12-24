@@ -158,6 +158,42 @@ SW_TEST_CASE( MaterialLibraryTest, RootDeclaresSkinLayerSurfaceMap )
     SW_EXPECT_TRUE( bDeclared );
 }
 
+/** @brief [MaterialLibraryTest] UBC 외형 머티리얼은 임포트 머티리얼의 표면(ORM 맵 · 거칠기 · 금속도 · 차폐 무게)을 그대로 옮긴다 — 빠지면 몸 · 옷이 단색 거칠기의 플라스틱으로 보인다 */
+SW_TEST_CASE( MaterialLibraryTest, UbcAppearanceKeepsTheImportedSurface )
+{
+    static constexpr const utf8* kArrPair[][2] = {
+        {             "ubc_peasant", "f6881878f7776fd5" },
+        {              "ubc_ranger", "435537a9cd9f0206" },
+        {           "ubc_male_skin", "0666e224d0b4c19c" },
+        {         "ubc_female_skin", "36f18126e018f741" },
+        { "ubc_regular_female_skin", "dbc0b60193413c96" },
+        {   "ubc_regular_male_skin", "5b4770671cfbc91f" },
+    };
+    for ( const auto& pair : kArrPair )
+    {
+        StringBuilder<constant::buffer::kMax256> appearancePath;
+        appearancePath.appendFormat( "common/materials/appearance/%#.material", pair[0] );
+        StringBuilder<constant::buffer::kMax256> importedPath;
+        importedPath.appendFormat( "common/materials/imported/%#.material", pair[1] );
+        const shared_ptr<Material> appearance = Material::create();
+        const shared_ptr<Material> imported   = Material::create();
+        SW_REQUIRE_TRUE_MSG( appearance->loadFromAsset( AssetID{ appearancePath.view() } ), pair[0] );
+        SW_REQUIRE_TRUE_MSG( imported->loadFromAsset( AssetID{ importedPath.view() } ), pair[1] );
+        const MaterialProperty* pOrm         = appearance->findProperty( hashed_string( "_ormMap" ) );
+        const MaterialProperty* pImportedOrm = imported->findProperty( hashed_string( "_ormMap" ) );
+        SW_REQUIRE_TRUE_MSG( pOrm != nullptr && pImportedOrm != nullptr, pair[0] );
+        SW_EXPECT_TRUE_MSG( pImportedOrm->_assetPath.empty() == false && pOrm->_assetPath == pImportedOrm->_assetPath, pair[0] );
+        for ( const utf8* pName : { "_roughness", "_metallic", "_occlusionStrength" } )
+        {
+            float32 value         = -1.0f;
+            float32 importedValue = -2.0f;
+            SW_EXPECT_TRUE_MSG( appearance->getScalarParameter( hashed_string( pName ), value ), pair[0] );
+            SW_EXPECT_TRUE_MSG( imported->getScalarParameter( hashed_string( pName ), importedValue ), pair[1] );
+            SW_EXPECT_TRUE_MSG( value == importedValue, pair[0] );
+        }
+    }
+}
+
 /**
  * @brief [MaterialLibraryTest] 환경 표면의 셰이딩 모델 선택 — 코트 값이 있으면 Clear Coat(MATERIAL_LOBE_COAT), 비등방 값이 있으면 Anisotropic(MATERIAL_LOBE_ANISOTROPY), 둘 다면 포워드 전용
  * @details 셰이더는 define 만 보고 값은 보지 못한다 — define 없이 값만 넣은 프리셋은 엽이 꺼진 채 기본 PBR 로 조용히 그려진다. 코트 + 비등방은 G버퍼 번호 하나에 들지 않아

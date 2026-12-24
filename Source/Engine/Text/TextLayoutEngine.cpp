@@ -524,6 +524,17 @@ namespace sw
     {
     }
 
+    void TextLayoutEngine::openFaces( const TextLayoutStyle& style, const vector<RichTextSpan>* pListSpan )
+    {
+        (void)_fontService.getFaceChain( style._font ); // 연쇄는 서비스가 들고 있다 — 다음 조회는 읽기만 한다
+        if ( pListSpan == nullptr )
+            return;
+        for ( const RichTextSpan& span : *pListSpan )
+        {
+            (void)_fontService.getFaceChain( TextLayoutInternal::makeSpanFont( style._font, span ) );
+        }
+    }
+
     void TextLayoutEngine::shapeSegment( string_view text, size_t segmentStart, size_t segmentEnd, const TextLayoutStyle& style, const FontFaceChain& chain,
                                          const RichTextSpan* pSpan )
     {

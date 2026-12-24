@@ -60,7 +60,7 @@ namespace sw
 
             static void serializeRecord( StateIO& io, CaptureBodyRecord& record )
             {
-                io.value( record._objectID );
+                io.objectID( record._objectID );
                 io.enumValue( record._bodyType, PhysicsBodyType::Dynamic );
             }
         };
@@ -173,7 +173,14 @@ namespace sw
         io.value( held );
         io.value( released );
         if ( io.isWriting() )
+        {
+            for ( CaptureSeat& seat : listSeat )
+            {
+                if ( seat._sourceIndex != kProjectileSource )
+                    io.remapObjectID( seat._key ); // 쓰기에서는 기록만 한다
+            }
             return;
+        }
         io.end();
         if ( io.isOk() == false )
             return;
@@ -181,6 +188,8 @@ namespace sw
         {
             if ( io.check( seat._sourceIndex < kSourceCount ) == false )
                 return;
+            if ( seat._sourceIndex != kProjectileSource )
+                io.remapObjectID( seat._key ); // 탄의 열쇠는 탄 번호고 그 밖은 오브젝트 id 다
             seat._position = origin.toLocal( seat._position );
         }
         held.applyWorldOffset( origin.toLocal( float3{} ) );
@@ -320,7 +329,10 @@ namespace sw
         TurretShotWorld                world{ _listShotTarget, _hitRadius, sceneQuery, getOwner().getObjectID() };
         if ( _surfaceTableRef != nullptr )
             world.setSurfaceContext( manager, *_surfaceTableRef, _releasedShotTags );
-        for ( const ProjectileEvent& event : released.step( constant::time::kDefaultFixedStepSeconds, world ) )
+        // shortcut: 놓아 보낸 탄의 폭발은 바람이 없다(속도는 쏜 포탑의 것이고 탄 상태에 실리지 않는다). 필요하면 `ProjectileState` 에 싣는다.
+        const vector<ProjectileEvent>& listEvent = released.step( constant::time::kDefaultFixedStepSeconds, world );
+        TurretShotWorld::publishSmokeHoles( manager, released, listEvent );
+        for ( const ProjectileEvent& event : listEvent )
         {
             _hitCount += static_cast<int32>( world.applyEvent( manager, getOwner(), event, CaptureFieldComponentInternal::getDamageKind() ) );
         }

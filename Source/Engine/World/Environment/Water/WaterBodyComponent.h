@@ -174,12 +174,8 @@ namespace sw
         void setShape( WaterBodyShape shape ) { _shape = shape; }
         void setSize( const float2& size ) { _size = size; }
         void setWaves( const vector<GerstnerWave>& listWave ) { _listWave = listWave; }
-        /** @brief 흐름을 정합니다. @p direction 은 호수만 읽습니다(라디안, +x 에서 +z 쪽으로). */
-        void setFlow( float32 speed, float32 direction )
-        {
-            _flowSpeed     = speed;
-            _flowDirection = Radians::fromRadians( direction );
-        }
+        /** @brief 흐름을 정하고 머티리얼에 바로 싣습니다. @p direction 은 호수만 읽습니다(라디안, +x 에서 +z 쪽으로). */
+        void setFlow( float32 speed, float32 direction );
         void setRiverPath( const vector<float3>& listPoint, float32 width );
         /**
          * @brief 강 경로를 다른 곳(스플라인 어댑터, GameFramework `SplineRiverPathComponent`)이 정한 값으로 덮고 수면을 다시 만듭니다.

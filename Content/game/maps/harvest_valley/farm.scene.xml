@@ -1340,6 +1340,14 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<entity id="900" name="Neighbor">
+			<GameObject _schemaVersion="0" _name="Neighbor" _bActive="true">
+				<_listComponent>
+					<NeedsComponent _localID="7310452964017823001" _componentName="NeedsComponent" _bActive="true"
+					                _catalog="guid:c8a1974153cc4aa1ab600a3ba368587c" _secondsPerUnit="6" _bAutonomy="1" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 		<entity id="36" name="Cc0.cart">
 			<GameObject _schemaVersion="0" _name="Cc0.cart" _bActive="true">
 				<_listComponent>

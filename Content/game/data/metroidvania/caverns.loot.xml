@@ -4,4 +4,8 @@
 	<Table id="husk" rolls="1">
 		<Entry item="husk_charm" weight="1"/>
 	</Table>
+	<!-- 허물 꼬리 갈무리(<Strike> 의 carveTable) -->
+	<Table id="husk_tail" rolls="1">
+		<Entry currency="geo" weight="1" min="7" max="7"/>
+	</Table>
 </LootCatalog>

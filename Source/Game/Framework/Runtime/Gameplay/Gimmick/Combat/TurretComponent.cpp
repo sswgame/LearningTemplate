@@ -62,7 +62,24 @@ namespace sw
         , _pShotTags{ nullptr }
         , _ownerID{ ownerID }
         , _hitRadius{ hitRadius }
+        , _blastWindSpeed{ 0.0f }
     {
+    }
+
+    void TurretShotWorld::publishSmokeHoles( const GameObjectManager& manager, const ProjectileSimulation& simulation, const vector<ProjectileEvent>& listEvent )
+    {
+        // shortcut: 걸음마다 구멍 하나라 오래 나는 탄의 앞 구간은 구름의 상한(`kMaxHoleCount`)에 밀린다. 눈에 띄면 구간을 이어 붙인다.
+        for ( const ProjectileState& projectile : simulation.getProjectiles() )
+        {
+            if ( projectile._bStuck == SW_FALSE )
+                SmokeHoleSubsystem::addHole( manager, SmokeHole::makeTracer( projectile._previousPosition, projectile._position ) );
+        }
+        for ( const ProjectileEvent& event : listEvent )
+        {
+            // 끝난 탄은 목록에서 빠졌다. 마지막 구간은 사건에 실려 온다.
+            if ( event._projectile._bAlive == SW_FALSE && event._projectile._bStuck == SW_FALSE )
+                SmokeHoleSubsystem::addHole( manager, SmokeHole::makeTracer( event._projectile._previousPosition, event._projectile._position ) );
+        }
     }
 
     void TurretShotWorld::setSurfaceContext( const GameObjectManager& manager, const SurfaceKindTable& table, const TagContainer& shotTags )
@@ -244,7 +261,10 @@ namespace sw
         TurretShotWorld                world{ _listShotTarget, _hitRadius, sceneQuery, owner.getObjectID() };
         if ( _surfaceTableRef != nullptr )
             world.setSurfaceContext( *pManager, *_surfaceTableRef, _shotTags );
-        for ( const ProjectileEvent& event : _projectiles.step( constant::time::kDefaultFixedStepSeconds, world ) )
+        world.setBlastWindSpeed( _projectileBlastWindSpeed );
+        const vector<ProjectileEvent>& listEvent = _projectiles.step( constant::time::kDefaultFixedStepSeconds, world );
+        TurretShotWorld::publishSmokeHoles( *pManager, _projectiles, listEvent );
+        for ( const ProjectileEvent& event : listEvent )
         {
             handleProjectileEvent( owner, world, event );
         }
@@ -323,6 +343,10 @@ namespace sw
         const float32 blastRadius = event._projectile._blastRadius;
         if ( event._projectile._bAlive == SW_TRUE || blastRadius <= 0.0f )
             return hitCount;
+        const float3  center    = event._hit._position;
+        const float32 windSpeed = _blastWindSpeed;
+        manager.executeOrDeferPostTickOnScene( [center, blastRadius, windSpeed]( GameObjectManager& sceneManager )
+        { GimmickUtil::publishBlast( sceneManager, center, blastRadius, windSpeed ); } );
         for ( const TurretShotTarget& target : _listTarget )
         {
             if ( float3::getDistanceSquared( target._position, event._hit._position ) > blastRadius * blastRadius )

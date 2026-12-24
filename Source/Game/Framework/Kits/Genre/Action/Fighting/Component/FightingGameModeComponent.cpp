@@ -20,7 +20,7 @@ namespace sw
     {
         struct FightingGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "FGHT" };
+            static constexpr FormatDesc kStateFormat{ "FGHT", 1 }; ///< 1: 가드 자세 타입이 DefenseStance(반사 직렬화가 타입 이름 해시를 싣는다). 옛 판은 읽지 않는다
 
             // 넘패드 방향 표기다(격투 게임 공용).
             static constexpr uint8 kNeutral = 5;

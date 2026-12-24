@@ -162,6 +162,16 @@ namespace sw
             else
                 *_pArchive << static_cast<const T&>( inoutValue );
         }
+        /**
+         * @brief 게임 오브젝트 id 입니다. 바이트는 `value` 와 같고, 읽을 때 아카이브의 표(`Archive::setObjectIDRemap`)로 지금 id 로 옮깁니다.
+         * @details 다른 실행의 세이브는 id 를 새로 매긴다. 오브젝트 id 를 `value` 로 실으면 남의 오브젝트를 가리킨다.
+         */
+        void objectID( uint64& inoutObjectID );
+        /**
+         * @brief `value` 로 실은 id 를 알립니다. id 인지가 뒤 칸에 달린 자리(`CaptureSeat::_key` · 감지 대상)가 부릅니다.
+         * @details 읽기에서는 표로 지금 id 로 옮기고, 쓰기에서는 값을 바꾸지 않고 아카이브의 기록(`Archive::setObjectIDRecord`)에 더합니다. 읽는 쪽과 쓰는 쪽에서 모두 불러야 합니다.
+         */
+        void remapObjectID( uint64& inoutObjectID ) const;
         /** @brief 이름입니다. 길이가 붙은 글자로 놓입니다. */
         void value( hashed_string& inoutName );
         /** @brief 태그입니다(`declaredName`). */
@@ -582,6 +592,7 @@ namespace sw
                     fail();
                     return;
                 }
+                sectionBody.setObjectIDRemap( _pSourceArchive->getObjectIDRemap() ); // 구간 본문은 새 아카이브라 표를 물려준다
                 bool bBodyRead = false;
                 {
                     StateIO bodyIO( sectionBody );
@@ -592,6 +603,7 @@ namespace sw
                 return;
             }
             Archive sectionBody;
+            sectionBody.setObjectIDRecord( _pSourceArchive->getObjectIDRecord() );
             StateIO bodyIO( sectionBody );
             body( bodyIO );
             writeSection( *_pArchive, format, sectionBody );
@@ -610,9 +622,10 @@ namespace sw
          *          빈 바이트와 실패를 가르는 것은 반환값이다(상태가 없어 0 바이트인 성공과 한도를 넘은 실패가 같은 모양이 되지 않는다).
          */
         template <typename T>
-        [[nodiscard]] static bool writeBytes( const T& object, vector<uint8>& outBytes )
+        [[nodiscard]] static bool writeBytes( const T& object, vector<uint8>& outBytes, vector<uint64>* pObjectIDRecord = nullptr )
         {
             Archive archive;
+            archive.setObjectIDRecord( pObjectIDRecord ); // 실은 오브젝트 id 를 모은다(셀 상태 뜨기)
             writeObject( object, archive );
             if ( archive.isOk() == false )
             {

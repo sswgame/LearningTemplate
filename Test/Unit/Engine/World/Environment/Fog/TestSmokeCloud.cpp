@@ -112,4 +112,29 @@ SW_TEST_CASE( SmokeCloudTest, HoleListIsBounded )
     SW_EXPECT_NEAR( 1.008f, pCloud->getHoles().front()._radius, 1.0e-4f );
 }
 
+/** @brief [SmokeCloudTest] 같은 걸음에 낸 구멍은 낸 차례가 달라도 같은 목록이 된다(병렬 틱의 순서와 무관) */
+SW_TEST_CASE( SmokeCloudTest, HoleOrderDoesNotDependOnSubmitOrder )
+{
+    constexpr uint32  kCount = SmokeCloudComponent::kMaxHoleCount + 8u;
+    GameObjectManager arrManager[2];
+    float32           arrFrontRadius[2]{};
+    float32           arrBackRadius[2]{};
+    for ( uint32 order = 0; order < 2u; ++order )
+    {
+        SmokeCloudComponent* pCloud = Util::addCloud( arrManager[order] );
+        SW_REQUIRE_NOT_NULL( pCloud );
+        for ( uint32 index = 0; index < kCount; ++index )
+        {
+            const uint32 step = order == 0u ? index : kCount - 1u - index;
+            SmokeHoleSubsystem::addHole( arrManager[order], SmokeHole::makeBlast( float3{ 0.0f, 0.0f, 5.0f }, 1.0f + static_cast<float32>( step ) * 0.001f ) );
+        }
+        Util::step( arrManager[order], 0.01f );
+        SW_REQUIRE_EQUAL( SmokeCloudComponent::kMaxHoleCount, pCloud->getHoleCount() );
+        arrFrontRadius[order] = pCloud->getHoles().front()._radius;
+        arrBackRadius[order]  = pCloud->getHoles().back()._radius;
+    }
+    SW_EXPECT_EQUAL( arrFrontRadius[0], arrFrontRadius[1] );
+    SW_EXPECT_EQUAL( arrBackRadius[0], arrBackRadius[1] );
+}
+
 SW_TEST_FILE_END()

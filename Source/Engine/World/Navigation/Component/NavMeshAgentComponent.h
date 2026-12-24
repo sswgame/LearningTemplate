@@ -131,6 +131,12 @@ namespace sw
         const hashed_string& getOffMeshLinkType() const { return _linkType; }
         /** @brief 공통 이동 창구입니다. */
         INavMover& getMover() { return _mover; }
+        /** @brief 자기 오브젝트가 링크를 넘었으면 멈춥니다 — 목적지는 떠난 쪽 세계의 자리다. 다음 목적지는 조종자가 새로 정한다. */
+        void onLinkTraversed( const GameObject& traveler, const SceneLinkTransform& /*link*/ ) override
+        {
+            if ( &traveler == &getOwner() )
+                _mover.stopMoving();
+        }
 
         // 스트리밍 월드의 먼 경로(`NavStreamRoute`) — 목적지 쪽 타일이 아직 오르지 않았을 때.
         /** @brief 군중이 목적지 대신 앞선 타일 가장자리의 중간 목표(`getRouteTarget`)로 가는 중이면 true 입니다. */

@@ -98,6 +98,7 @@
 			<Field name="_shape"/>
 			<Field name="_force"/>
 			<Field name="_rotation"/>
+			<Field name="_boids"/>
 		</Field>
 		<Field name="_listUserParameter" key="_name"/>
 	</Document>
@@ -291,6 +292,21 @@
 	<Catalog root="WeaponCatalog">
 		<Entry name="Weapon" key="id">
 			<Field name="Modifier" key="field"/>
+		</Entry>
+		<Entry name="Attachment" key="id">
+			<Field name="Modifier" key="field"/>
+		</Entry>
+	</Catalog>
+	<Catalog root="NeedCatalog">
+		<Entry name="Need" key="id">
+			<Field name="Stage" key="id">
+				<Field name="Modifier" key="name"/>
+				<Field name="Drift" key="need"/>
+			</Field>
+			<Field name="Stress" key="input"/>
+		</Entry>
+		<Entry name="Action" key="id">
+			<Field name="Change" key="need"/>
 		</Entry>
 	</Catalog>
 	<Catalog root="UIStyleSheet">

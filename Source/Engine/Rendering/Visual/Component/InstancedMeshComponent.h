@@ -92,6 +92,8 @@ namespace sw
 
         /** @brief 메시 · 머티리얼 · 구간 · 인스턴스를 한 번에 정합니다(쿠커가 묶을 때). 등록되어 있으면 배치를 다시 짓습니다. */
         void setInstances( string_view meshID, string_view materialPath, hashed_string sectionName, vector<InstancedMeshTransform> listInstance );
+        /** @brief 인스턴스 자리만 바꿉니다(매 프레임 흐르는 체인). 개수가 같으면 배치를 두고 항목 행렬만 다시 쓰고, 다르면 다시 짓습니다(유니티 `RenderMeshInstanced` 자리). */
+        void moveInstances( vector<InstancedMeshTransform> listInstance );
         /** @brief 인스턴스 모두의 패스 · 레이어 값입니다(메시 컴포넌트와 같은 형식). 편집하면 배치를 다시 짓는다(`onPropertyChanged`). */
         const PrimitiveRenderFlags& getRenderFlags() const { return _renderFlags; }
         /** @brief 인스턴스 목록입니다. */

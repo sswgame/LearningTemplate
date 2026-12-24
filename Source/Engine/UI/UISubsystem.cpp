@@ -407,8 +407,8 @@ namespace sw
         UIScreen* pScreen = findScreen( handle );
         if ( pScreen == nullptr || pScreen->_bClosing == SW_TRUE )
             return;
-        pScreen->_bClosing = SW_TRUE;
-        _bPendingClose     = SW_TRUE;
+        pScreen->markClosing();
+        _bPendingClose = SW_TRUE;
         // 닫기 애니메이션은 끝날 때까지 지우지 않는다(`applyPendingCloses`). 여는 애니메이션은 멈춘다.
         UIAnimationPlayer& player = pScreen->_animationPlayer;
         if ( player.findAnimation( hashed_string( UIAnimation::kCloseName ) ) != nullptr )
@@ -652,7 +652,7 @@ namespace sw
             const bool    bGameOwned = layer != UILayer::Overlay && layer != UILayer::Loading;
             if ( bGameOwned == false && screen->_bClosing == SW_FALSE )
                 continue;
-            screen->_bClosing = SW_TRUE;
+            screen->markClosing();
             screen->_animationPlayer.stopAll();
             _bPendingClose = SW_TRUE;
         }
@@ -691,6 +691,7 @@ namespace sw
     {
         completePaint(); // 그리기가 읽는 트리를 지우지 않는다
         unique_ptr<UIScreen> screen = _screens->removeAt( index );
+        screen->markClosing();           // 닫기를 거치지 않고 지우는 길(`shutdown`)
         _input->removeScreen( *screen ); // 포인터와 포커스가 트리를 놓는다(트리가 지워질 때 포커스 매니저에게 알릴 일이 없다)
         screen->_pUISystem = nullptr;
     }

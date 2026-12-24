@@ -116,6 +116,8 @@ namespace sw
         bool computeStreamingBounds( AABB& outBox ) const override;
         /** @brief 보간하는 두 자세와 키네마틱 목표를 옮깁니다 — 바디는 물리 씬이 옮긴다(`ScenePhysicsSubsystem::onWorldOriginShifted`). */
         void onWorldOriginShifted( const float3& delta ) override { _motion.shiftOrigin( delta ); }
+        /** @brief 자기 오브젝트가 링크를 넘었으면 동적 바디의 선속도 · 각속도를 돌립니다(자리는 순간이동이 옮긴다). */
+        void onLinkTraversed( const GameObject& traveler, const SceneLinkTransform& link ) override;
 
     protected:
         /** @brief 동적 바디면 선속도 · 각속도를 0 으로 줍니다(정적 · 키네마틱은 트랜스폼이 운동이다). */

@@ -19,6 +19,7 @@ namespace sw
      * @class JointBaseComponent
      * @brief 관절 종류 · 한계 · 모터 · 바디 고르기와 관절 핸들입니다. 축 · 스윙 한계처럼 차원 형식인 값은 각 컴포넌트에 있습니다.
      * @details 바디 A 는 이 오브젝트의 강체, 바디 B 는 부모 사슬에서 가장 가까운 강체를 가진 오브젝트입니다(`_bConnectToWorld` 면 월드).
+     *          Pulley 만 다릅니다 — 바디 A · B 는 강체를 가진 첫 · 둘째 자식이고, 자식이 하나면 B 는 월드(윈치)입니다.
      *          두 바디가 생긴 뒤 첫 물리 프레임에 만들고, 어느 바디든 바뀌거나 사라지면 다시 짓습니다. 백엔드가 거절한 값은 값 · 바디가 바뀔 때까지 다시 짓지 않습니다.
      */
     REFLECT( Abstract, Category = "Physics", DisplayName = "Joint Base", Tooltip = "Base of the 3D and 2D joint components" )
@@ -50,10 +51,13 @@ namespace sw
         void destroyJoint( ScenePhysicsSubsystem& physics );
         /**
          * @brief 물리 프레임 시작의 관절 갱신입니다. 시뮬레이션 밖이면 놓고, 바디가 바뀌었으면 다시 짓습니다.
-         * @param makeDesc `( position, rotation, pBodyB ) -> 차원 관절 서술자` — 자리 · 축만 채운다. 바디 · 종류 · 한계 · 모터는 여기서 채운다.
+         * @param makeDesc `( position, rotation, pBodyA, pBodyB ) -> 차원 관절 서술자` — 자리 · 축만 채운다. 바디 · 종류 · 한계 · 모터는 여기서 채운다.
          */
         template <typename TDimension, typename TBody, typename TMakeDesc>
         void updateJoint( ScenePhysicsSubsystem& physics, TMakeDesc&& makeDesc );
+        /** @brief 도르래의 @p index 번째(0 = A, 1 = B) 짐입니다. 강체 @p TBody 를 가진 자식을 차례로 센다. 없으면 nullptr 입니다. */
+        template <typename TBody>
+        const TBody* findPulleyLoadBody( uint32 index ) const;
 
     private:
         /** @brief 바디 B — 부모 사슬에서 가장 가까운 강체 @p TBody 입니다. 없거나 월드에 이으면 nullptr 입니다. */
@@ -61,7 +65,7 @@ namespace sw
         const TBody* findConnectedBody() const;
 
     private:
-        PROPERTY( Category = "Joint", Tooltip = "Fixed, Hinge, Cone (swing-twist, 3D only), Distance or Slider" )
+        PROPERTY( Category = "Joint", Tooltip = "Fixed, Hinge, Cone (swing-twist, 3D only), Distance, Slider or Pulley (3D only, loads are children)" )
         PhysicsJointType _jointType{ PhysicsJointType::Hinge };
         PROPERTY( Category = "Joint", Tooltip = "Hinge angle (-pi..0) / slider distance / distance length / cone twist lower limit (-pi..pi)" )
         float32 _minLimit{ 0.0f };

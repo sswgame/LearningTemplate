@@ -4,11 +4,11 @@
 
 	App -gv_scenario=automation/testbed/ability_arena_party.scenario.xml -gv_windowVisible=false
 -->
-<Scenario version="1">
+<Scenario name="game.testbed.ability_arena_party" fixedDelta="0.0166667" timeoutFrames="14000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="abilityarena"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 
-	<WaitUntil watch="Object.Exists" target="ArenaGrunt[1]" equals="true" timeoutFrames="6000"/>
+	<WaitUntil watch="Object.Exists" target="ArenaGrunt[1]" equals="1" timeoutFrames="6000"/>
 	<Expect watch="Party.MemberCount" target="ArenaPlayerState" equals="0"/>
 
 	<!-- 평판 조건이 거짓이라 거절 -->
@@ -18,42 +18,42 @@
 	<DevCommand line="party.recruit ArenaPlayerState squire"/>
 	<DevCommand line="party.invite ArenaPlayerState"/> <!-- 정의 차례에서 다음으로 들 수 있는 pup -->
 	<Expect watch="Party.ActiveCount" target="ArenaPlayerState" equals="2"/>
-	<WaitUntil watch="Object.Exists" target="ArenaCompanion" equals="true" timeoutFrames="600"/>
-	<WaitUntil watch="Object.Exists" target="ArenaPet" equals="true" timeoutFrames="600"/>
+	<WaitUntil watch="Object.Exists" target="ArenaCompanion" equals="1" timeoutFrames="600"/>
+	<WaitUntil watch="Object.Exists" target="ArenaPet" equals="1" timeoutFrames="600"/>
 
 	<!-- 펫이 주인에게 효과를 걸고 놓인 것(sword_iron)을 가져온다 -->
 	<WaitUntil watch="Ability.StackCount" target="ArenaPlayer" key="GE_PetCheer" equals="1" timeoutFrames="600"/>
 	<WaitUntil watch="Inventory.ItemCount" target="ArenaPlayerState" key="sword_iron" equals="1" timeoutFrames="3600"/>
 
 	<!-- 동료가 적에게 닿아 때린다 -->
-	<WaitUntil watch="AI.State" target="ArenaCompanionAI" equals="Strike" timeoutFrames="3600"/>
+	<WaitUntil watch="AI.State" target="ArenaCompanionAI" is="Strike" timeoutFrames="3600"/>
 	<!-- 플레이어는 아직 아무것도 누르지 않았으므로 처치는 동료의 공격이다 -->
 	<WaitUntil watch="Arena.KillCount" atLeast="1" timeoutFrames="3600"/>
 
 	<!-- 명령 바꾸기: 따라와 → 공격 → 대기 -->
 	<DevCommand line="party.cycle ArenaPlayerState"/>
-	<Expect watch="Party.Order" target="ArenaPlayerState" key="squire" equals="Attack"/>
+	<Expect watch="Party.Order" target="ArenaPlayerState" key="squire" is="Attack"/>
 	<DevCommand line="party.cycle ArenaPlayerState"/>
-	<WaitUntil watch="AI.State" target="ArenaCompanionAI" equals="Wait" timeoutFrames="600"/>
+	<WaitUntil watch="AI.State" target="ArenaCompanionAI" is="Wait" timeoutFrames="600"/>
 
 	<!-- 함께 하기: 성소의 한 자리에서 누른다. 대기 명령이면 동료가 돕지 않고, 따라와로 바꾸면 빈 자리를 맡아 끝낸다 -->
 	<ActionPress name="Arena.Assist"/>
 	<WaitUntil watch="Coop.FilledRoles" target="ArenaShrine" equals="1" timeoutFrames="120"/>
-	<Expect watch="Coop.Completed" target="ArenaShrine" equals="false"/>
+	<Expect watch="Coop.Completed" target="ArenaShrine" equals="0"/>
 	<DevCommand line="party.cycle ArenaPlayerState"/>
-	<WaitUntil watch="Coop.Completed" target="ArenaShrine" equals="true" timeoutFrames="1200"/>
+	<WaitUntil watch="Coop.Completed" target="ArenaShrine" equals="1" timeoutFrames="1200"/>
 	<Expect watch="Ability.StackCount" target="ArenaPlayer" key="GE_CoopRally" equals="1"/>
 	<Expect watch="Ability.StackCount" target="ArenaCompanion" key="GE_CoopRally" equals="1"/>
 	<ActionRelease name="Arena.Assist"/>
 
 	<!-- 편성에서 빼면 몸이 사라지고, 다시 넣으면 나온다 -->
 	<DevCommand line="party.deactivate ArenaPlayerState squire"/>
-	<WaitUntil watch="Object.Exists" target="ArenaCompanion" equals="false" timeoutFrames="600"/>
+	<WaitUntil watch="Object.Exists" target="ArenaCompanion" equals="0" timeoutFrames="600"/>
 	<DevCommand line="party.activate ArenaPlayerState squire"/>
-	<WaitUntil watch="Object.Exists" target="ArenaCompanion" equals="true" timeoutFrames="600"/>
+	<WaitUntil watch="Object.Exists" target="ArenaCompanion" equals="1" timeoutFrames="600"/>
 
 	<DevCommand line="party.dismiss ArenaPlayerState squire"/>
-	<WaitUntil watch="Object.Exists" target="ArenaCompanion" equals="false" timeoutFrames="600"/>
+	<WaitUntil watch="Object.Exists" target="ArenaCompanion" equals="0" timeoutFrames="600"/>
 	<Expect watch="Party.ActiveCount" target="ArenaPlayerState" equals="1"/>
 
 	<Pass/>

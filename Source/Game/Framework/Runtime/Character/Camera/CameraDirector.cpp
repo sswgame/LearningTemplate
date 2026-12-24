@@ -9,6 +9,7 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/Component/SceneLinkTransform.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 
@@ -300,6 +301,64 @@ namespace sw
             if ( layer._def._view._mode != CameraPresetMode::Fixed && _bHasPose == SW_TRUE )
                 _bCutQueued = SW_TRUE;
         }
+    }
+
+    void CameraDirector::onTargetTraversedLink( const SceneLinkTransform& link )
+    {
+        const auto mapPose = [&link]( CameraPose& pose )
+        {
+            pose._position = link.mapPoint( pose._position );
+            pose._rotation = link.mapRotation( pose._rotation );
+        };
+        const float32 turnedYaw   = link.mapYaw( 0.0f );
+        bool          bMoveOutput = false;
+        for ( Layer& layer : _listLayer )
+        {
+            CameraModeState& state  = layer._state;
+            state._previousFocus    = link.mapPoint( state._previousFocus );
+            state._bobPreviousFocus = link.mapPoint( state._bobPreviousFocus );
+            state._lookAhead        = link.mapDirection( state._lookAhead );
+            bMoveOutput             = false;
+            switch ( layer._def._view._mode )
+            {
+                case CameraPresetMode::Fixed:
+                {
+                    break;
+                }
+                case CameraPresetMode::Orbit:
+                {
+                    state._yawOffset = MathUtil::wrapAngle( state._yawOffset + turnedYaw );
+                    state._aimYaw    = MathUtil::wrapAngle( state._aimYaw + turnedYaw );
+                    state._panOffset = link.mapDirection( state._panOffset );
+                    mapPose( layer._dampedPose );
+                    mapPose( layer._pose );
+                    bMoveOutput = true;
+                    break;
+                }
+                case CameraPresetMode::FirstPerson:
+                case CameraPresetMode::ThirdPerson:
+                case CameraPresetMode::Follow:
+                {
+                    state._aimYaw = MathUtil::wrapAngle( state._aimYaw + turnedYaw );
+                    mapPose( layer._dampedPose );
+                    mapPose( layer._pose );
+                    bMoveOutput = true;
+                    break;
+                }
+                case CameraPresetMode::OrthoTopDown:
+                case CameraPresetMode::FollowXY:
+                case CameraPresetMode::Dolly:
+                {
+                    layer._bFresh = SW_TRUE;
+                    if ( _bHasPose == SW_TRUE )
+                        _bCutQueued = SW_TRUE;
+                    break;
+                }
+            }
+        }
+        // 낸 포즈는 맨 위 층이 움직이는 모드일 때만 옮긴다.
+        if ( bMoveOutput )
+            mapPose( _outputPose );
     }
 
     bool CameraDirector::consumeCut()

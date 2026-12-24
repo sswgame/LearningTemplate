@@ -258,6 +258,19 @@ SW_TEST_CASE( CharacterGrowthTest, UsingAbilityRaisesItsProficiencyLevel )
     SW_EXPECT_FALSE( pGrowth->addAbilityExperience( hashed_string( "GA_Tough" ), 10 ) ); // 숙련 대상이 아니다
 }
 
+/** @brief [CharacterGrowthTest] 랭크 0 인 트리 어빌리티를 다른 경로로 배웠으면 숙련 레벨이 올라도 남고 레벨만 맞춘다 */
+SW_TEST_CASE( CharacterGrowthTest, ProficiencyKeepsAnAbilityLearnedOutsideTheTree )
+{
+    Rig                             rig;
+    AbilitySystemComponent* const   pHero   = rig.makeHero( "Hero" );
+    CharacterGrowthComponent* const pGrowth = rig.addGrowth( *pHero );
+    SW_REQUIRE_TRUE( pHero->learnAbility( hashed_string( "GA_Wait" ) ).isValid() );
+
+    SW_REQUIRE_TRUE( pGrowth->addAbilityExperience( hashed_string( "GA_Wait" ), 10 ) );
+    SW_EXPECT_EQUAL( 2, pGrowth->findProficiencyLevel( hashed_string( "GA_Wait" ) ) );
+    SW_EXPECT_EQUAL( 2, pHero->findAbilityLevel( hashed_string( "GA_Wait" ) ) );
+}
+
 SW_TEST_CASE( CharacterGrowthTest, SaveRoundTripGivesTheSameBytesAndAttributes )
 {
     Rig                             rig;

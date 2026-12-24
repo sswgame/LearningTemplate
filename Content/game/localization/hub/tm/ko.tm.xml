@@ -45,6 +45,7 @@
 		<entry source="Commander" text="지휘관" />
 		<entry source="Cook level" text="요리사 레벨" />
 		<entry source="Credits" text="크레딧" />
+		<entry source="Cursed Blade" text="저주받은 검" />
 		<entry source="CutA" text="컷 A" />
 		<entry source="CutB" text="컷 B" />
 		<entry source="Dark rooms" text="어두운 방" />
@@ -109,6 +110,7 @@
 		       text="궤도 - 이동으로 고르고 사용으로 구매, 레버로 착륙" />
 		<entry source="In orbit - pull the lever to land" text="궤도 - 레버를 당겨 착륙하세요" />
 		<entry source="Ink Ribbon" text="잉크 리본" />
+		<entry source="Iron Shard" text="쇳조각" />
 		<entry source="Iron Sword" text="철검" />
 		<entry source="It is too dark to see" text="너무 어두워 보이지 않습니다" />
 		<entry source="Item ready" text="아이템 있음" />
@@ -143,6 +145,7 @@
 		<entry source="M4 Rifle" text="M4 소총" />
 		<entry source="M9 Pistol" text="M9 권총" />
 		<entry source="MP" text="마력" />
+		<entry source="Masterwork Blade" text="명장의 검" />
 		<entry source="Mech destroyed - special picks the next mech"
 		       text="기체 격추 - 특수기로 다음 기체를 고릅니다" />
 		<entry source="Mind the pond - nobody swims in it."
@@ -156,7 +159,9 @@
 		<entry source="Next day (Enter)" text="다음 날 (Enter)" />
 		<entry source="No one wins" text="비겼습니다" />
 		<entry source="Notched Blade" text="이 빠진 칼" />
+		<entry source="Nova Gem" text="파동 보석" />
 		<entry source="Nudge" text="툭 치기" />
+		<entry source="Oath Sigil" text="맹세의 인장" />
 		<entry source="Oats" text="귀리" />
 		<entry source="Oil" text="오일" />
 		<entry source="People left" text="남은 인원" />
@@ -195,6 +200,7 @@
 		<entry source="Round Shield" text="둥근 방패" />
 		<entry source="Round Shield (Merged)" text="둥근 방패(병합)" />
 		<entry source="Round score" text="라운드 점수" />
+		<entry source="Runed Blade" text="룬 검" />
 		<entry source="Rusted Helm" text="녹슨 투구" />
 		<entry source="S" text="스킵" />
 		<entry source="Sacrificed" text="희생되었습니다" />
@@ -266,6 +272,9 @@
 		<entry source="W" text="와일드" />
 		<entry source="W+4" text="와일드+4" />
 		<entry source="Walk the glade to meet wild monsters" text="풀밭을 걸어 야생 몬스터를 만나세요" />
+		<entry source="Ward Gem" text="수호 보석" />
+		<entry source="Warden Boots" text="파수꾼 장화" />
+		<entry source="Warden Helm" text="파수꾼 투구" />
 		<entry source="Wear gear (Q)" text="장비 끼기 (Q)" />
 		<entry source="Welcome to Dry Gulch." text="드라이 걸치에 온 것을 환영하네." />
 		<entry source="Welcome to Pixel Town, traveller." text="픽셀 마을에 온 것을 환영하네, 여행자여." />

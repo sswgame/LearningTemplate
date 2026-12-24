@@ -83,9 +83,39 @@
   <Item id="edge" name="Keen Edge" category="Trinket"><Stats damage="5"/><MetroidvaniaTrinket cost="2"/></Item>
   <!-- 허물이 떨어뜨리는 부적(game/data/metroidvania/caverns.loot.xml). 슬롯 하나를 쓴다. -->
   <Item id="husk_charm" name="Husk Charm" category="Trinket"><Stats damage="1"/><MetroidvaniaTrinket cost="1"/></Item>
+  <!-- 파수꾼 장비(시연 maps/equipment_demo) — 낀 동안의 효과(wornEffects) · 어빌리티 칸(sockets) · 강화(enhance) · 분해(<Salvage>) · 귀속(bound).
+       투구와 장화는 세트 Warden 이다(appearance.equipmentsets.xml). -->
+  <Item id="helm_warden" name="Warden Helm" category="Armor" slot="Head" visual="helmet_knight_gilded" tags="Armor.Heavy" wornEffects="GE_WardenVigor" sockets="Gem" enhance="ForgeArmor"><Stats armor="3"/><Salvage item="iron_shard" count="1"/></Item>
+  <Item id="boots_warden" name="Warden Boots" category="Armor" slot="Feet" visual="boots_low" tags="Cloth" wornEffects="GE_WardenStride"><Stats armor="1"/></Item>
+  <Item id="blade_rune" name="Runed Blade" category="Weapon" slot="Weapon" visual="blade_skeleton" sockets="Gem,Gem" enhance="ForgeWeapon"><Stats attack="6"/><Salvage item="iron_shard" count="2"/></Item>
+  <Item id="blade_master" name="Masterwork Blade" category="Weapon" slot="Weapon" visual="blade_skeleton" sockets="Gem,Gem" enhance="ForgeWeapon"><Stats attack="10"/><Salvage item="iron_shard" count="3"/></Item>
+  <Item id="blade_cursed" name="Cursed Blade" category="Weapon" slot="Weapon" visual="blade_skeleton" enhance="Cursed"><Stats attack="4"/></Item>
+  <Item id="sigil_oath" name="Oath Sigil" category="Quest" bound="true"/>
+  <Item id="gem_nova" name="Nova Gem" category="Material" socketKind="Gem" wornEffects="GE_GemNova"/>
+  <Item id="gem_ward" name="Ward Gem" category="Material" socketKind="Gem" wornEffects="GE_GemWard"/>
+  <Item id="iron_shard" name="Iron Shard" category="Material" maxStack="20" weight="0.1"/>
+  <!-- 강화 표 — Level 의 Stats 는 그 단계에서 더하는 전체 값(누적이 아니다). 비용은 게임 안 통화다. -->
+  <EnhanceTable id="ForgeArmor">
+    <Level success="1" gold="10"><Stats armor="2"/><Material item="iron_shard" count="1"/><Salvage item="iron_shard" count="1"/></Level>
+    <Level success="1" gold="20"><Stats armor="4"/><Material item="iron_shard" count="1"/><Salvage item="iron_shard" count="2"/></Level>
+  </EnhanceTable>
+  <EnhanceTable id="ForgeWeapon">
+    <Level success="1" gold="10"><Stats attack="3"/><Material item="iron_shard" count="1"/><Salvage item="iron_shard" count="1"/></Level>
+    <Level success="0.6" fail="Downgrade" gold="30"><Stats attack="8"/><Material item="iron_shard" count="2"/><Salvage item="iron_shard" count="2"/></Level>
+  </EnhanceTable>
+  <!-- 저주받은 검 — 거의 실패하고 실패하면 부서진다. -->
+  <EnhanceTable id="Cursed">
+    <Level success="0.01" fail="Destroy"><Stats attack="40"/><Material item="iron_shard" count="1"/></Level>
+  </EnhanceTable>
+  <!-- 낀 장비 능력치가 얹히는 어트리뷰트(AbilitySystemComponent). 여기 없는 능력치는 키트가 직접 읽는다. -->
+  <StatAttribute id="armor" attribute="Armor"/>
+  <StatAttribute id="attack" attribute="AttackPower"/>
   <!-- 벨모라 야영지 요리(*.cooking.xml · *.recipes.xml). 불씨 도깨비가 단단이풀을 떨어뜨리고, 단단이풀 둘이 단단이 스튜가 된다(Sturdy 효과 — 받는 피해를 줄인다). 일반 요리 · 수상한 요리는 규칙의 기본 이름이다. -->
   <Item id="herb_sturdy" name="Sturdy Herb" category="Food" maxStack="20"><AdventureIngredient effect="Sturdy" potency="2" duration="120" hearts="1"/></Item>
   <Item id="sturdy_stew" name="Sturdy Stew" category="Food" maxStack="10"/>
   <Item id="simmeredDish" name="Simmered Dish" category="Food" maxStack="10"/>
   <Item id="dubiousFood" name="Dubious Food" category="Food" maxStack="10"/>
+  <!-- 테이밍(*.taming.xml 의 food · tool)의 먹이와 도구. 외형이 없다. -->
+  <Item id="taming_meat" name="Raw Meat" category="Food" maxStack="10" weight="0.5"/>
+  <Item id="taming_rope" name="Taming Rope" category="Tool" weight="1"/>
 </ItemCatalog>

@@ -64,6 +64,7 @@ SW_TEST_CASE( PartyComponentTest, RecruitHonorsSlotsAndConditions )
     SW_EXPECT_TRUE( pParty->recruit( hashed_string( "b" ) ) == PartyResult::Reserved );
     SW_EXPECT_TRUE( pParty->recruit( hashed_string( "pet" ) ) == PartyResult::Joined );
     SW_EXPECT_TRUE( pParty->recruit( hashed_string( "guild" ) ) == PartyResult::ConditionFailed );
+    SW_EXPECT_LOG( "Party.UnknownMember" );
     SW_EXPECT_TRUE( pParty->recruit( hashed_string( "nobody" ) ) == PartyResult::Unknown );
     SW_EXPECT_TRUE( pParty->getActiveCount() == 2 && pParty->getMemberCount() == 3 );
     SW_EXPECT_FALSE( pParty->setMemberActive( hashed_string( "b" ), true ) );
@@ -117,6 +118,46 @@ SW_TEST_CASE( PartyComponentTest, ConditionsOpenRecruitAndDriveLeave )
     (void)pReputation->requireReputation().changeValue( hashed_string( "town" ), 4 );
     SW_EXPECT_EQUAL( 1, pParty->evaluateLeave() );
     SW_EXPECT_TRUE( pParty->findMember( hashed_string( "rival" ) ) == nullptr );
+    SW_EXPECT_TRUE( pParty->recruit( hashed_string( "rival" ) ) == PartyResult::ConditionFailed ); // 이탈 조건이 참인 동안은 받지 않는다
+}
+
+/** @brief [PartyComponentTest] 선행 퀘스트를 끝내야 영입하고, 실패는 재도전 정책이 없으면 영영 놓친다. 함께 지낸 날은 호감으로 쌓인다 */
+SW_TEST_CASE( PartyComponentTest, RecruitQuestAndSharedDays )
+{
+    QuestCatalog quests;
+    SW_REQUIRE_TRUE( quests.loadFromDetachedText(
+        R"(<QuestCatalog>
+  <Quest id="vow" retry="Never"><Stage id="a" next="b"><Objective kind="Talk" target="x"/></Stage><Stage id="b" complete="true"/></Quest>
+  <Quest id="errand"><Stage id="a" next="b"><Objective kind="Talk" target="y"/></Stage><Stage id="b" complete="true"/></Quest>
+</QuestCatalog>)",
+        "PartyQuestTest" ) );
+    ReputationCatalog friendship;
+    SW_REQUIRE_TRUE( friendship.loadFromDetachedText( R"(<ReputationCatalog><Faction id="a" name="A"><Activity id="together" points="4" perDay="1"/></Faction></ReputationCatalog>)",
+                                                      "PartyFriendshipTest" ) );
+    GameObjectManager manager;
+    PartyComponent*   pParty = Util::spawnParty( manager );
+    vector<PartyMemberDef>& listDefinition = test::ReflectedFieldRead::edit<vector<PartyMemberDef>>( *pParty, Util::kDefinitionField );
+    listDefinition[0]._recruitQuest        = CatalogKey<QuestDef>( hashed_string( "vow" ) );
+    listDefinition[1]._recruitQuest        = CatalogKey<QuestDef>( hashed_string( "errand" ) );
+    ReputationComponent* pReputation = pParty->getOwner().addComponent<ReputationComponent>();
+    QuestLogComponent*   pQuestLog   = pParty->getOwner().addComponent<QuestLogComponent>();
+    (void)pReputation->initialize( friendship );
+    (void)pQuestLog->initialize( quests );
+    QuestLog& log = pQuestLog->requireQuestLog();
+
+    SW_EXPECT_TRUE( pParty->recruit( hashed_string( "a" ) ) == PartyResult::QuestRequired );
+    SW_REQUIRE_TRUE( log.start( "vow", 1 ) == QuestStartResult::Ok );
+    SW_REQUIRE_TRUE( log.start( "errand", 1 ) == QuestStartResult::Ok );
+    SW_REQUIRE_TRUE( log.fail( "vow" ) );
+    SW_REQUIRE_TRUE( log.fail( "errand" ) );
+    SW_EXPECT_TRUE( pParty->recruit( hashed_string( "a" ) ) == PartyResult::QuestLost );
+    SW_EXPECT_TRUE( pParty->recruit( hashed_string( "b" ) ) == PartyResult::QuestRequired );
+
+    listDefinition[0]._recruitQuest = CatalogKey<QuestDef>();
+    SW_REQUIRE_TRUE( pParty->recruit( hashed_string( "a" ) ) == PartyResult::Joined );
+    pParty->shareDay( 1 );
+    pParty->shareDay( 1 ); // 하루 한 번
+    SW_EXPECT_EQUAL( 4, pReputation->requireReputation().getValue( hashed_string( "a" ) ) );
 }
 
 SW_TEST_FILE_END()

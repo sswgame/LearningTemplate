@@ -95,6 +95,9 @@ namespace sw
         , _driftIndex{}
         , _boostIndex{}
         , _jumpIndex{}
+        , _lastInput{}
+        , _autoInput{}
+        , _driveModifier{}
         , _bUsePhysicsGround{ SW_TRUE }
         , _bReady{ SW_FALSE }
     {
@@ -232,6 +235,14 @@ namespace sw
         _motor.setPosition( _motor.getPosition() + delta );
     }
 
+    void KinematicVehicleComponent::carryBy( const float3& offset )
+    {
+        _motor.setPosition( _motor.getPosition() + offset );
+        SceneComponent* pRoot = findOwnerScene();
+        if ( pRoot != nullptr )
+            pRoot->setWorldPosition( _motor.getPosition() );
+    }
+
     void KinematicVehicleComponent::onTick( TickContext& context )
     {
         using Internal = KinematicVehicleComponentInternal;
@@ -251,9 +262,12 @@ namespace sw
                 _motor.setPosition( pRoot->getWorldPosition() );
         }
         const ControlIntent         intent = pPawn != nullptr ? pPawn->getIntent() : ControlIntent{};
-        const KinematicVehicleInput input  = toVehicleInput( intent, _motor.getYaw(), _driftIndex, _boostIndex, _jumpIndex );
+        const KinematicVehicleInput input  = _autoInput.has_value() ? *_autoInput : toVehicleInput( intent, _motor.getYaw(), _driftIndex, _boostIndex, _jumpIndex );
         _ground._probeTop                  = _motor.getPosition()._y + Internal::kProbeAbove;
-        (void)_motor.advance( input, context.getDeltaTime() );
+        _lastInput                         = input;
+        KinematicVehicleInput driven       = input;
+        _driveModifier.apply( driven._throttle, driven._steer, _motor.getForwardSpeed() );
+        (void)_motor.advance( driven, context.getDeltaTime() );
         _motor.pollEvents( _listFrameEvent );
 
         pRoot->setWorldPosition( _motor.getPosition() );

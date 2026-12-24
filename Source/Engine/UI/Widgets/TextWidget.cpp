@@ -236,11 +236,11 @@ namespace sw
         return context._pTextLayout->measure( getPlainText(), style, maxWidth, getSpans() );
     }
 
-    void TextWidget::paint( CanvasPainter& painter, const UIPaintContext& context ) const
+    bool TextWidget::prepareTextLayout( const UIPaintContext& context, UITextLayoutRequest& outRequest ) const
     {
         const bool bNothingToPaintText = context._pTextLayout == nullptr || context._pGlyphCache == nullptr || _text.empty();
         if ( bNothingToPaintText )
-            return;
+            return false;
         resolveDisplayText( context._pLocalization, context._textRevision, context._pActionGlyphs );
         const UIComputedStyle* pStyle       = getComputedStyle();
         const TextLayoutStyle  style        = makeLayoutStyle( UIComputedStyle::pick<UIStyleField::Font>( pStyle, _style._font ), UIComputedStyle::pick<UIStyleField::FontSize>( pStyle, _style._fontSize ),
@@ -248,21 +248,35 @@ namespace sw
         const float32          width        = getGeometry()._size._x;
         const bool             bRTL         = style._paragraphDirection == TextDirection::RightToLeft;
         const bool             bLayoutStale = _bLayoutValid == false || _layoutWidth != width || _layoutFontSize != style._fontSize || _bLayoutRTL != bRTL || _pLayoutStyle != pStyle;
-        if ( bLayoutStale )
-        {
-            // 픽셀 맞춤(UILayoutPass)은 양 끝을 반올림해 원하는 너비에 놓인 텍스트를 물리 픽셀 하나까지 줄인다. 그만큼은 넘쳐도 한 줄로 둔다
-            // (상자 줄의 버튼 텍스트가 끝 글자를 다음 줄로 넘기지 않게 하기 위해서다).
-            const float32 snapSlack = computeSnapSlack( width, context._uiScale );
-            context._pTextLayout->layout( getPlainText(), style, width + snapSlack, _layoutCache, getSpans() );
-            _layoutWidth    = width;
-            _layoutFontSize = style._fontSize;
-            _bLayoutRTL     = bRTL;
-            _pLayoutStyle   = pStyle;
-            _bLayoutValid   = true;
-        }
+        if ( bLayoutStale == false )
+            return false;
+        // 픽셀 맞춤(UILayoutPass)은 양 끝을 반올림해 원하는 너비에 놓인 텍스트를 물리 픽셀 하나까지 줄인다. 그만큼은 넘쳐도 한 줄로 둔다
+        // (상자 줄의 버튼 텍스트가 끝 글자를 다음 줄로 넘기지 않게 하기 위해서다).
+        outRequest._text      = getPlainText();
+        outRequest._style     = style;
+        outRequest._maxWidth  = width + computeSnapSlack( width, context._uiScale );
+        outRequest._pListSpan = getSpans();
+        outRequest._pOutput   = &_layoutCache;
+        _layoutWidth          = width;
+        _layoutFontSize       = style._fontSize;
+        _bLayoutRTL           = bRTL;
+        _pLayoutStyle         = pStyle;
+        _bLayoutValid         = true;
+        return true;
+    }
 
-        const float4&    color = UIComputedStyle::pick<UIStyleField::TextColor>( pStyle, _color );
-        CanvasGlyphStyle glyphStyle{};
+    void TextWidget::paint( CanvasPainter& painter, const UIPaintContext& context ) const
+    {
+        const bool bNothingToPaintText = context._pTextLayout == nullptr || context._pGlyphCache == nullptr || _text.empty();
+        if ( bNothingToPaintText )
+            return;
+        UITextLayoutRequest request{};
+        if ( prepareTextLayout( context, request ) ) // 병렬 배치(`UIPaintContext`)가 이미 했으면 건너뛴다
+            request.run( *context._pTextLayout );
+
+        const UIComputedStyle* pStyle = getComputedStyle();
+        const float4&          color  = UIComputedStyle::pick<UIStyleField::TextColor>( pStyle, _color );
+        CanvasGlyphStyle       glyphStyle{};
         glyphStyle._outlineColor = UIComputedStyle::pick<UIStyleField::TextOutlineColor>( pStyle, _outlineColor );
         glyphStyle._outlineWidth = UIComputedStyle::pick<UIStyleField::TextOutlineWidth>( pStyle, _outlineWidth );
         for ( const LaidOutGlyph& glyph : _layoutCache._listGlyph )

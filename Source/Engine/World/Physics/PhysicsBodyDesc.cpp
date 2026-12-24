@@ -261,7 +261,7 @@ namespace sw
     {
         if ( TDimension::supportsJoint( _type ) == false )
         {
-            SW_LOG_ERROR_ID( "PhysicsScene.CreateJointUnsupportedType", "createJoint: this dimension cannot make joint type %# (2D has no Cone joint - use Hinge)", static_cast<uint32>( _type ) );
+            SW_LOG_ERROR_ID( "PhysicsScene.CreateJointUnsupportedType", "createJoint: this dimension cannot make joint type %# (2D has no Cone or Pulley joint)", static_cast<uint32>( _type ) );
             return false;
         }
         using Internal         = PhysicsDescInternal;
@@ -294,6 +294,12 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "PhysicsScene.JointSliderInvalid", "createJoint: slider axis length %# with limits [%#, %#] - the axis needs a direction and limits lower <= 0 <= upper with lower < upper",
                              _axis.getLength(), _minLimit, _maxLimit );
+            return false;
+        }
+        if ( isPulleyUsable() == false )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.JointPulleyInvalid", "createJoint: 도르래 로프 길이 %# · 한계 [%#, %#] 를 쓸 수 없다 — 바퀴 점은 유한하고 길이는 0 보다 크며 0 <= 아래 <= 위",
+                             ( _anchor - _fixedPointA ).getLength() + ( _anchorB - _fixedPointB ).getLength(), _minLimit, _maxLimit );
             return false;
         }
         if ( isDistanceUsable() == false )
@@ -343,8 +349,9 @@ namespace sw
 
     bool PhysicsWheeledVehicleDesc::validate() const
     {
-        const bool bHasDrivenAxle = _listDrivenAxle.size() >= 2 && ( _listDrivenAxle.size() % 2 ) == 0;
-        if ( _listWheel.empty() || bHasDrivenAxle == false )
+        using Internal     = PhysicsDescInternal;
+        const bool bPaired = ( _listDrivenAxle.size() % 2 ) == 0;
+        if ( _listWheel.empty() || bPaired == false )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.WheeledVehicleNeedsWheels", "Wheeled vehicle needs wheels and driven axle pairs (%# wheels, %# driven axle entries)", _listWheel.size(), _listDrivenAxle.size() );
             return false;
@@ -355,16 +362,45 @@ namespace sw
             return false;
         }
         const int32 wheelCount = static_cast<int32>( _listWheel.size() );
-        for ( const int32 wheelIndex : _listDrivenAxle )
+        for ( size_t pairStart = 0; pairStart < _listDrivenAxle.size(); pairStart += 2 )
         {
-            if ( wheelIndex < 0 || wheelCount <= wheelIndex )
+            const int32 left        = _listDrivenAxle[pairStart];
+            const int32 right       = _listDrivenAxle[pairStart + 1];
+            const bool  bBelow      = left < kPhysicsNoWheel || right < kPhysicsNoWheel;
+            const bool  bAbove      = wheelCount <= left || wheelCount <= right;
+            const bool  bNamesNoOne = left == kPhysicsNoWheel && right == kPhysicsNoWheel;
+            const bool  bOutOfRange = bBelow || bAbove;
+            if ( bOutOfRange || bNamesNoOne )
             {
-                SW_LOG_ERROR_ID( "PhysicsScene.WheeledVehicleDrivenAxle", "Wheeled vehicle driven axle names wheel %# of %#", wheelIndex, wheelCount );
+                SW_LOG_ERROR_ID( "PhysicsScene.WheeledVehicleDrivenAxle", "Wheeled vehicle driven axle names wheels %#, %# of %#", left, right, wheelCount );
                 return false;
             }
         }
+        const bool bHasGear = _listGearRatio.empty() == false && _listReverseGearRatio.empty() == false;
+        const bool bDrive   = Internal::isNonNegative( _finalDriveRatio ) && _finalDriveRatio > 0.0f;
+        const bool bSwitch  = Internal::isNonNegative( _gearSwitchTime );
+        bool       bGearbox = bHasGear && bDrive;
+        bGearbox            = bGearbox && bSwitch;
+        for ( const float32 ratio : _listGearRatio )
+        {
+            bGearbox = bGearbox && Internal::isFiniteValue( ratio ) && ratio > 0.0f;
+        }
+        for ( const float32 ratio : _listReverseGearRatio )
+        {
+            bGearbox = bGearbox && Internal::isFiniteValue( ratio ) && ratio < 0.0f;
+        }
+        if ( bGearbox == false )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.WheeledVehicleGearbox", "차량 변속 값이 틀렸습니다(전진 %# 단, 후진 %# 단, 감속비 %#)", _listGearRatio.size(), _listReverseGearRatio.size(), _finalDriveRatio );
+            return false;
+        }
+        const bool bOneWheelLean = _maxLeanAngle > 0.0f && _listWheel.size() < 2;
+        if ( Internal::isNonNegative( _maxLeanAngle ) == false || bOneWheelLean )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.WheeledVehicleLean", "이륜차 기울임 값이 틀렸습니다(%# 라디안, 바퀴 %# 개)", _maxLeanAngle, _listWheel.size() );
+            return false;
+        }
         // 백엔드는 아래 값을 Debug 단언으로만 본다.
-        using Internal     = PhysicsDescInternal;
         const bool bEngine = Internal::isNonNegative( _engineMaxTorque ) && Internal::isNonNegative( _engineMinRpm ) && Internal::isNonNegative( _engineMaxRpm ) &&
                              _engineMinRpm <= _engineMaxRpm && Internal::isNonNegative( _maxPitchRollAngle );
         if ( bEngine == false )

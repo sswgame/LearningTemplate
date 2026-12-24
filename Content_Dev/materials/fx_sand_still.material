@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 시나리오 testbed/fx_3d 의 골든용 — 흐름을 끈 모래(gimmick_sand 의 자식). -->
+<MaterialDef formatVersion="0" name="SandStill" _base="guid:ea6841dfdce71923d283e1300ce309ec">
+	<_properties>
+		<item name="_flowSpeed" defaultValue="0"/>
+	</_properties>
+</MaterialDef>

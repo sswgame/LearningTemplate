@@ -25,6 +25,9 @@
 		<Reference owner="AbilitySet/Ability" attribute="id" target="Ability"/>
 		<Reference owner="AbilitySet/Effect" attribute="id" target="AbilityEffect"/>
 	</Catalog>
+	<Catalog root="ItemCatalog">
+		<Reference owner="Item" attribute="enhance" target="EnhanceTable"/>
+	</Catalog>
 	<Catalog root="QuestCatalog">
 		<Reference owner="Quest/Stage" attribute="next" target="Stage" inEntry="true"/>
 		<Reference owner="Quest/Stage/Branch" attribute="next" target="Stage" inEntry="true"/>
@@ -184,6 +187,7 @@
 	<Field owner="MetroidvaniaSitePlacement" field="_siteID" tag="MetroidvaniaSiteDef"/>
 	<CatalogKey tag="WeaponDef" catalog="WeaponCatalog" entry="Weapon"/>
 	<Field owner="ShooterPlayerComponent" field="_listWeaponID" tag="WeaponDef"/>
+	<Field owner="ShooterPlayerComponent" field="_listThrowableID" tag="ProjectileDef"/>
 	<Field owner="BattleRoyaleGameModeComponent" field="_listWeaponID" tag="WeaponDef"/>
 	<CatalogKey tag="RTSUnitDef" catalog="RTSCatalog" entry="Unit"/>
 	<Field owner="FrontierSkirmishGameModeComponent" field="_workerUnit" tag="RTSUnitDef"/>
@@ -240,6 +244,7 @@
 	<Field owner="CharacterGrowthComponent" field="_levelEffect" tag="AbilityEffectDef"/>
 	<Field owner="GrowthStatDef" field="_effect" tag="AbilityEffectDef"/>
 	<Field owner="PartyMemberDef" field="_buffEffect" tag="AbilityEffectDef"/>
+	<Field owner="PartyMemberDef" field="_recruitQuest" tag="QuestDef"/>
 	<Field owner="CoopActionComponent" field="_rewardEffect" tag="AbilityEffectDef"/>
 	<CatalogKey tag="WeatherDef" catalog="WeatherCatalog" entry="Weather"/>
 	<Field owner="WeatherDirectorComponent" field="_startWeather" tag="WeatherDef"/>
@@ -272,6 +277,9 @@
 	<Field owner="WesternDeedComponent" field="_food" tag="ItemDef"/>
 	<Field owner="WesternDeedComponent" field="_clothing" tag="ItemDef"/>
 	<Field owner="PickupComponent" field="_itemID" tag="ItemDef"/>
+	<Element type="TamingSpeciesDef" catalog="Taming" path="Species"/>
+	<Field owner="TamingSpeciesDef" field="food" tag="ItemDef"/>
+	<Field owner="TamingSpeciesDef" field="tool" tag="ItemDef"/>
 	<Field owner="ItemBoxChoice" field="_item" tag="ItemDef"/>
 	<Field owner="RestaurantGameModeComponent" field="_listIngredient" tag="ItemDef"/>
 	<Field owner="SurvivalHorrorSpot" field="_item" tag="ItemDef"/>
@@ -294,14 +302,17 @@
 	<Field owner="CreatureTownViewComponent" field="_ability" tag="CreatureAbilityDef"/>
 	<Element type="CreatureTileRule" catalog="CreatureLifeCatalog" path="Ability/Rule"/>
 	<Field owner="CreatureTileRule" field="yield" tag="ItemDef"/>
-	<Element type="CreatureSpeciesDef" catalog="CreatureLifeCatalog" path="Species"/>
-	<Field owner="CreatureSpeciesDef" field="foods" tag="ItemDef"/>
-	<Field owner="CreatureSpeciesDef" field="gifts" tag="ItemDef"/>
+	<Element type="BondTasteDef" catalog="ReputationCatalog" path="Faction/Taste"/>
+	<Field owner="BondTasteDef" field="item" tag="ItemDef"/>
 	<!-- 카탈로그 정의 사이의 키 칸(무기 → 탄 · 아이템, 메크 무기 → 무기 · 탄 · 기술 등). 정의는 형식 이름이 아니라 원소 이름으로 적혀 <Element> 가 정의 형식과 원소 경로를 잇는다.
 	     field 는 리플렉션 칸 이름이다 — PROPERTY( Name = "projectile" ) 으로 바꾼 칸은 그 이름(멤버 이름이 아니다). 카탈로그 속성 이름도 같은 이름이다. -->
 	<CatalogKey tag="ItemDef" catalog="ItemCatalog" entry="Item"/>
 	<Element type="ItemDef" catalog="ItemCatalog" path="Item"/>
 	<Field owner="ItemDef" field="_useEffect" tag="AbilityEffectDef"/>
+	<Field owner="ItemDef" field="wornEffects" tag="AbilityEffectDef"/>
+	<Element type="ItemStackParams" catalog="ItemCatalog" path="Item/Salvage"/>
+	<Element type="ItemStackParams" catalog="ItemCatalog" path="EnhanceTable/Level/Material"/>
+	<Element type="ItemStackParams" catalog="ItemCatalog" path="EnhanceTable/Level/Salvage"/>
 	<CatalogKey tag="ProjectileDef" catalog="ProjectileCatalog" entry="Projectile"/>
 	<CatalogKey tag="MonsterDef" catalog="MonsterCatalog" entry="Monster"/>
 	<CatalogKey tag="MoveFrameData" catalog="MoveCatalog" entry="Move"/>
@@ -402,11 +413,13 @@
 	<Cooked root="CreatureLifeCatalog"/>
 	<Cooked root="CropCatalog"/>
 	<Cooked root="CurrencyCatalog"/>
+	<Cooked root="DomainCatalog"/>
 	<Cooked root="ElementChart"/>
 	<Cooked root="ElementRules"/>
 	<Cooked root="FighterCatalog"/>
 	<Cooked root="GhostHunt"/>
 	<Cooked root="HousingPartCatalog"/>
+	<Cooked root="NeedCatalog"/>
 	<Cooked root="Interactions"/>
 	<Cooked root="ItemCatalog"/>
 	<Cooked root="JRPGCatalog"/>
@@ -440,6 +453,7 @@
 	<Cooked root="SpawnTable"/>
 	<Cooked root="StatCatalog"/>
 	<Cooked root="SurvivalHorrorCatalog"/>
+	<Cooked root="Taming"/>
 	<Cooked root="VoxelBlockCatalog"/>
 	<Cooked root="WeaponCatalog"/>
 	<Cooked root="WeatherCatalog"/>

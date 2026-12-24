@@ -71,7 +71,15 @@ namespace sw
             return false;
         } ) && bValid;
         VectorUtil::sort<SortStability::Stable>( faction._listTier, Ascending<&ReputationTier::_minValue>{} );
-        bValid = GameDataXML::readChildrenInto( node, "Link", context, faction._listLink ) && bValid; // 연결은 상대 세력과 비율을 반드시 적는다 — 빠진 비율을 0 으로 두지 않는다
+        bValid                = GameDataXML::readChildrenInto( node, "Link", context, faction._listLink ) && bValid; // 연결은 상대 세력과 비율을 반드시 적는다 — 빠진 비율을 0 으로 두지 않는다
+        bValid                = GameDataXML::readChildrenInto( node, "Activity", context, faction._listActivity ) && bValid;
+        bValid                = GameDataXML::readChildrenInto( node, "Taste", context, faction._listTaste ) && bValid;
+        const bool bDuplicate = VectorUtil::findDuplicateBy<&BondActivityDef::_id>( faction._listActivity ) != nullptr || VectorUtil::findDuplicateBy<&BondTasteDef::_itemID>( faction._listTaste ) != nullptr;
+        if ( bDuplicate )
+        {
+            context.addError( "Reputation.FactionDuplicateRow", "faction '%#' has duplicate <Activity> or <Taste>", pID );
+            bValid = false;
+        }
         if ( bValid == false )
         {
             context.addError( "Reputation.FactionInvalidFieldsSkipped", "faction '%#' has invalid fields - skipped", pID );
@@ -98,7 +106,9 @@ namespace sw
         if ( pEntry != nullptr )
             return *pEntry;
         const FactionDef* pFaction = findFaction( factionID );
-        _listEntry.push_back( Entry{ factionID, pFaction != nullptr ? pFaction->_startValue : 0 } );
+        _listEntry.push_back( Entry{} );
+        _listEntry.back()._factionID   = factionID;
+        _listEntry.back()._bond._value = pFaction != nullptr ? pFaction->_startValue : 0;
         return _listEntry.back();
     }
 
@@ -114,15 +124,7 @@ namespace sw
 
     optional<int32> ReputationState::computeTierIndex( const FactionDef* pFaction, int32 value )
     {
-        if ( pFaction == nullptr || pFaction->_listTier.empty() )
-            return nullopt;
-        int32 tierIndex = 0;
-        for ( size_t index = 0; index < pFaction->_listTier.size(); ++index )
-        {
-            if ( value >= pFaction->_listTier[index]._minValue )
-                tierIndex = static_cast<int32>( index );
-        }
-        return tierIndex;
+        return pFaction != nullptr ? pFaction->computeTierIndex( value ) : optional<int32>{};
     }
 
     int64 ReputationState::applyDelta( const hashed_string& factionID, int64 delta )
@@ -131,21 +133,20 @@ namespace sw
         Entry&                entry    = getOrCreateEntry( factionID );
         const int32           minValue = pFaction != nullptr ? pFaction->_minValue : ReputationInternal::kUnknownMin;
         const int32           maxValue = pFaction != nullptr ? pFaction->_maxValue : ReputationInternal::kUnknownMax;
-        const int32           oldValue = entry._value;
-        const optional<int32> oldTier  = computeTierIndex( pFaction, oldValue );
-        // 64 비트로 더한 뒤 자른다 — 미니게임 보상은 int32 끝값까지 넘기고, 읽은 값은 세력 범위 밖일 수 있다.
-        entry._value                  = static_cast<int32>( MathUtil::clamp<int64>( static_cast<int64>( oldValue ) + delta, minValue, maxValue ) );
-        const optional<int32> newTier = computeTierIndex( pFaction, entry._value );
+        const optional<int32> oldTier  = computeTierIndex( pFaction, entry._bond._value );
+        // 64 비트로 더한다(`BondValue::add`) — 미니게임 보상은 int32 끝값까지 넘기고, 읽은 값은 세력 범위 밖일 수 있다.
+        const int64           changed = entry._bond.add( delta, minValue, maxValue );
+        const optional<int32> newTier = computeTierIndex( pFaction, entry._bond._value );
         if ( newTier != oldTier )
         {
             ReputationEvent event;
             event._factionID = factionID;
             event._oldTier   = getTierNameAt( pFaction, oldTier );
             event._newTier   = getTierNameAt( pFaction, newTier );
-            event._value     = entry._value;
+            event._value     = entry._bond._value;
             _eventBuffer.push( event );
         }
-        return static_cast<int64>( entry._value ) - oldValue;
+        return changed;
     }
 
     int32 ReputationState::changeValue( const hashed_string& factionID, int32 delta )
@@ -169,15 +170,44 @@ namespace sw
         (void)applyDelta( factionID, static_cast<int64>( value ) - getValue( factionID ) ); // 바뀐 양은 쓰지 않는다. 범위 밖이면 경계에서 멈춘다
     }
 
+    BondResult ReputationState::canPerform( const hashed_string& factionID, const hashed_string& activityID, int32 day ) const
+    {
+        const FactionDef* pFaction = findFaction( factionID );
+        if ( pFaction == nullptr )
+            return BondResult::UnknownActivity;
+        const Entry*    pEntry = VectorUtil::findBy<&Entry::_factionID>( _listEntry, factionID );
+        const BondValue untouched{}; // 아직 값이 없는 세력은 아무 활동도 하지 않은 상태다
+        return pFaction->canPerform( pEntry != nullptr ? pEntry->_bond : untouched, activityID, day );
+    }
+
+    BondResult ReputationState::perform( const hashed_string& factionID, const hashed_string& activityID, int32 day, const hashed_string& giftItemID )
+    {
+        const BondResult result = canPerform( factionID, activityID, day );
+        if ( result != BondResult::Ok )
+            return result;
+        int32 points = 0;
+        (void)findFaction( factionID )->consume( getOrCreateEntry( factionID )._bond, activityID, day, giftItemID, points ); // 위에서 Ok 를 확인했다
+        (void)changeValue( factionID, points );                                                                              // 바뀐 양은 쓰지 않는다
+        return BondResult::Ok;
+    }
+
     void ReputationState::advanceDay()
     {
         for ( const FactionDef& faction : _pCatalog->getAll() )
         {
             if ( faction._dailyDecay <= 0 )
                 continue;
+            const Entry* pEntry     = VectorUtil::findBy<&Entry::_factionID>( _listEntry, faction._id );
+            const bool   bUsedToday = pEntry != nullptr && pEntry->_bond._bActive;
+            if ( faction._bDecayWhenIdle && bUsedToday )
+                continue;
             const int64 gap = static_cast<int64>( faction._startValue ) - getValue( faction._id );
             if ( gap != 0 )
                 (void)applyDelta( faction._id, MathUtil::clamp<int64>( gap, -faction._dailyDecay, faction._dailyDecay ) ); // 바뀐 양은 쓰지 않는다
+        }
+        for ( Entry& entry : _listEntry )
+        {
+            entry._bond._bActive = false;
         }
     }
 
@@ -185,7 +215,7 @@ namespace sw
     {
         const Entry* pEntry = VectorUtil::findBy<&Entry::_factionID>( _listEntry, factionID );
         if ( pEntry != nullptr )
-            return pEntry->_value;
+            return pEntry->_bond._value;
         const FactionDef* pFaction = findFaction( factionID );
         return pFaction != nullptr ? pFaction->_startValue : 0;
     }

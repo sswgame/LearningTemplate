@@ -148,6 +148,15 @@ namespace sw
         virtual bool needsUIActions() const { return true; }
         /** @brief 핫 리로드가 문서로 트리를 새로 만든 뒤 불립니다. 코드로 덧붙인 위젯(옵션 메뉴의 행)을 다시 만드는 곳입니다. 기본은 아무것도 하지 않습니다. */
         virtual void onTreeRebuilt();
+        /**
+         * @brief 화면이 닫히기 시작할 때 한 번 불립니다. 닫는 길(`close` · 연 쪽의 `UIOwnedScreen` · 게임 인스턴스 끝 · UI 시스템 종료)을 가리지 않습니다.
+         * @details 화면이 떠 있는 동안만 유지할 것(미리보기 되돌리기 · 세이브 막기)을 푸는 곳입니다(언리얼 `NativeDestruct`, 유니티 `OnDisable` 자리). 여기서 화면을 올리거나 닫지 않습니다. 기본은 아무것도 하지 않습니다.
+         */
+        virtual void onClosing();
+
+    private:
+        /** @brief 닫는 중으로 적고 처음이면 `onClosing` 을 부릅니다. `_bClosing` 을 세우는 길은 모두 여기를 지납니다. */
+        void markClosing();
 
     private:
         friend class UISubsystem;

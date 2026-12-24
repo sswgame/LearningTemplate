@@ -220,7 +220,7 @@ namespace sw
                 }
                 case BlackboardValueKind::Object:
                 {
-                    io.value( value._object );
+                    io.objectID( value._object );
                     break;
                 }
             }

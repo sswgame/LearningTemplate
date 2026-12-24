@@ -249,7 +249,8 @@ namespace sw
         }
         _timeSincePoiseDamage += deltaTime;
         const float32 poiseRegenTime = computeRegenTime( _timeSincePoiseDamage, _settings._poiseRegenDelay, deltaTime );
-        _poise                       = MathUtil::min( _settings._poiseMax, _poise + _settings._poiseRegenRate * poiseRegenTime );
+        const float32 regenScale     = _settings._poiseRegenLowHealthScale + ( 1.0f - _settings._poiseRegenLowHealthScale ) * getHealthRatio();
+        _poise                       = MathUtil::min( _settings._poiseMax, _poise + _settings._poiseRegenRate * regenScale * poiseRegenTime );
     }
 
     bool HealthStateMachine::startRevive( int32 reviverID, float32 speedScale )

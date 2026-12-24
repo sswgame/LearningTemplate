@@ -66,16 +66,20 @@ namespace sw::editor
         uint8                                   _bLocked{ SW_FALSE };         ///< 자물쇠 토글이 켜져 있다(뷰포트 선택 잠금)
         uint8                                   _bRenaming{ SW_FALSE };       ///< 이 행에서 이름을 바꾸는 중이다(화면 밖이어도 그린다 — 입력 칸이 살아 있어야 확정된다)
         uint8                                   _bScrollTo{ SW_FALSE };       ///< 선택 따라가기: 이 행으로 스크롤한다(화면 밖이어도 그린다)
+        uint64                                  _textKey{ 0 };                ///< `_label` · `_badge` 를 지은 입력의 해시 — 같으면 다시 짓지 않는다
 
         /** @brief 세부 없이 높이만 차지하는 묶음이면 true 입니다. */
         bool isSkippedRun() const { return _skippedObjectRows != 0 || _skippedComponentRows != 0; }
-        /** @brief 모든 칸을 처음 값으로 되돌립니다. 라벨 글의 저장 공간은 남겨 프레임마다 행 수만큼 할당하지 않는다(칸이 늘면 위 선언의 기본값이 그대로 정본이다). */
+        /** @brief 지어 둔 글(`_label` · `_badge` · `_textKey`) 말고 모든 칸을 처음 값으로 되돌립니다(칸이 늘면 위 선언의 기본값이 그대로 정본이다). */
         void reset()
         {
-            string label = std::move( _label );
-            *this        = HierarchyRowEntry{};
-            _label       = std::move( label );
-            _label.clear();
+            string                                        label   = std::move( _label );
+            const fixed_string<constant::buffer::kMax256> badge   = _badge;
+            const uint64                                  textKey = _textKey;
+            *this                                                 = HierarchyRowEntry{};
+            _label                                                = std::move( label );
+            _badge                                                = badge;
+            _textKey                                              = textKey;
         }
     };
 
