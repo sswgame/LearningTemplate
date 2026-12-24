@@ -87,11 +87,16 @@ namespace sw
          * @details 먼저 `ControlSystem::acceptCommand` 를 거친다. 리플레이를 트는 중이면 아무것도 바꾸지 않고 비어 있다(재생 중 화면은 읽기 전용).
          *          기록 중이면 명령이 리플레이에 실려 재생이 같은 틱에 같은 명령을 낸다. 버리기가 꺼낸 조각은 캐릭터 앞에 줍는 아이템(`PickupComponent::spawn`)으로 놓고,
          *          세우지 못한 조각은 가방에 돌려준다. 시작 전이면 `InvalidSlot` 입니다.
-         *          가방 · 장비를 바꾸는 공개 길은 이것과 증표를 받는 `getMutableBag` 뿐이다(언리얼 GAS 가 상태 변경을 서버 RPC 하나로 모으는 자리). 시뮬레이션 안의 주기(`IItemCollector` — 상자 · 채집 · 제작 결과)만 포트로 따로 간다.
+         *          가방 · 장비를 바꾸는 공개 길은 이것과 증표를 받는 `getMutableBag` 뿐이다(언리얼 GAS 가 상태 변경을 서버 RPC 하나로 모으는 자리). 시뮬레이션 안의 주기(`IItemCollector` — 상자 · 채집 · 제작 결과, `wearFrom`)만 따로 간다.
          *          `SetCustomization` 는 칸에 낀 인스턴스의 값을 스키마로 올린 뒤 넣고(`CustomizationSchemaDef::applyValue`), 스키마가 없거나 모르는 값이면 `Refused` 다.
          *          `PickUp` 은 이 캐릭터의 오브젝트 관리자에서 `_pickupName` 의 `PickupComponent` 를 찾아 통째로 줍는다. 없으면 `InvalidSlot`, 다 들어가지 않으면 `NoRoom` 이다.
          */
         [[nodiscard]] optional<InventoryCommandResult> applyCommand( const InventoryCommand& command );
+        /**
+         * @brief 다른 가방 @p source 의 @p item 하나를 개체 상태(부옵션 · 내구도)째 꺼내 받는 칸에 낍니다. 벗은 것은 @p source 로 돌아갑니다.
+         * @details 행동 `equipment.wear(item)` 의 몸통이다. 시뮬레이션이 낸 일이라 명령을 기록하지 않는다(재생은 행동을 다시 내므로 기록하면 두 번 낀다).
+         */
+        [[nodiscard]] bool wearFrom( Inventory& source, const hashed_string& item );
 
         /** @brief 장비입니다. 한 번도 시작하지 않았으면 오류를 남기고 멈춥니다(`isStarted` 로 먼저 본다. 끝난 뒤에는 마지막 장비가 남는다). */
         const Equipment& requireEquipment() const

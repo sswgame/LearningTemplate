@@ -79,6 +79,8 @@
 							<ArcanaSupply _item="soul_gem_common" />
 						</_listSupply>
 					</ArcanaComponent>
+					<!-- InventoryComponent 뒤에 둔다: 아이템 받기 포트는 앞의 것이 받는다(재료 · 물약은 그 가방) -->
+					<CharacterEquipmentComponent _localID="7441209963178254014" />
 				</_listComponent>
 			</GameObject>
 		</entity>

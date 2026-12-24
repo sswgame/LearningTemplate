@@ -55,4 +55,11 @@
 	<DevCommand line="dialogue.choose Altar 10"/>
 	<WaitUntil watch="Ability.Attribute" target="Player" key="Mana" near="93.7" tolerance="0.3" timeoutFrames="30"/>
 	<Expect watch="Inventory.ItemCount" target="Player" key="potion_vigor" equals="0"/>
+
+	<!-- ⑻ 건 검을 낀다: 가방에서 나가고, 마법(attack 4 x 영혼석 2)이 장비 능력치에 든다. -->
+	<Expect watch="Equipment.Stat" target="Player" key="attack" equals="0"/>
+	<DevCommand line="dialogue.choose Altar 11"/>
+	<WaitUntil watch="Equipment.Worn" target="Player" key="MainHand" is="sword_knight_merged" timeoutFrames="30"/>
+	<Expect watch="Equipment.Stat" target="Player" key="attack" equals="8"/>
+	<Expect watch="Inventory.ItemCount" target="Player" key="sword_knight_merged" equals="0"/>
 </Scenario>
