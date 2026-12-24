@@ -4,11 +4,14 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/FollowOwnerAIControllerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Taming/TameableComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Taming/TamingCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Taming/TamingRosterComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -51,11 +54,12 @@ SW_TEST_CASE( TamingTest, RejectionOrderAndChance )
     if ( pSpecies == nullptr )
         return;
 
-    SW_EXPECT_TRUE( pSpecies->findRejection( 0.0f, false, false ) == TamingResult::Dead );
-    SW_EXPECT_TRUE( pSpecies->findRejection( 0.8f, false, false ) == TamingResult::TooHealthy );
-    SW_EXPECT_TRUE( pSpecies->findRejection( 0.5f, false, false ) == TamingResult::NoTool );
-    SW_EXPECT_TRUE( pSpecies->findRejection( 0.5f, true, false ) == TamingResult::NoFood );
-    SW_EXPECT_FALSE( pSpecies->findRejection( 0.5f, true, true ).has_value() );
+    SW_EXPECT_TRUE( pSpecies->findRejection( 0.0f, 9.0f, false, false ) == TamingResult::Dead );
+    SW_EXPECT_TRUE( pSpecies->findRejection( 0.8f, 1.0f, false, false ) == TamingResult::TooHealthy );
+    SW_EXPECT_TRUE( pSpecies->findRejection( 0.5f, 1.0f, false, false ) == TamingResult::NoTool );
+    SW_EXPECT_TRUE( pSpecies->findRejection( 0.5f, 1.0f, true, false ) == TamingResult::NoFood );
+    SW_EXPECT_FALSE( pSpecies->findRejection( 0.5f, 1.0f, true, true ).has_value() );
+    SW_EXPECT_TRUE( pSpecies->findRejection( 0.5f, 4.5f, true, true ) == TamingResult::TooFar ); // reach 기본 4 m
 
     SW_EXPECT_TRUE( pSpecies->computeChance( 0 ) == 0.25f );
     SW_EXPECT_TRUE( pSpecies->computeChance( 50 ) == 0.75f );
@@ -102,6 +106,42 @@ SW_TEST_CASE( TamingTest, WildCreatureRefusesOrder )
     GameObjectManager        manager;
     TameableComponent* const pTameable = manager.createGameObject( hashed_string( "Wolf" ) )->addComponent<TameableComponent>();
     SW_EXPECT_FALSE( pTameable->cycleOrder() );
+    SW_EXPECT_TRUE( pTameable->getOrder() == PartyOrder::Attack );
+}
+
+/** @brief [TamingTest] 상태를 정하지 않는 월드(서버의 사본)는 길들이기 · 먹이 · 명령 · 보관을 판정하지 않고 값이 그대로다 */
+SW_TEST_CASE( TamingTest, WorldWithoutAuthorityDoesNotJudge )
+{
+    GameObjectManager        manager;
+    GameObject* const        pOwner    = manager.createGameObject( hashed_string( "Owner" ) );
+    GameObject* const        pCreature = manager.createGameObject( hashed_string( "Creature" ) );
+    TameableComponent* const pTameable = pCreature->addComponent<TameableComponent>();
+    TamingRosterComponent* const pRoster = pOwner->addComponent<TamingRosterComponent>();
+    pTameable->restoreTamed( pOwner->getHandle(), 10, 50, 1.0f, PartyOrder::Attack );
+    manager.getSubsystem<SceneNetLinkSubsystem>().markServerWorld();
+
+    SW_EXPECT_FALSE( pTameable->tame( *pOwner ) );
+    SW_EXPECT_FALSE( pTameable->feed( *pOwner ) );
+    SW_EXPECT_TRUE( pTameable->describeLastResult() == "NotAuthorized" );
+    SW_EXPECT_FALSE( pTameable->cycleOrder( *pOwner ) );
+    SW_EXPECT_FALSE( pRoster->store( *pCreature ) );
+    SW_EXPECT_TRUE( pTameable->getOrder() == PartyOrder::Attack );
+    SW_EXPECT_TRUE( pTameable->getLoyalty() == 50 );
+    SW_EXPECT_TRUE( pRoster->getStoredCount() == 0 );
+}
+
+/** @brief [TamingTest] 주인이 아니면 먹이 · 명령을 할 수 없다 */
+SW_TEST_CASE( TamingTest, OnlyOwnerFeedsAndOrders )
+{
+    GameObjectManager        manager;
+    GameObject* const        pOwner    = manager.createGameObject( hashed_string( "Owner" ) );
+    GameObject* const        pStranger = manager.createGameObject( hashed_string( "Stranger" ) );
+    TameableComponent* const pTameable = manager.createGameObject( hashed_string( "Creature" ) )->addComponent<TameableComponent>();
+    pTameable->restoreTamed( pOwner->getHandle(), 0, 50, 1.0f, PartyOrder::Attack );
+
+    SW_EXPECT_FALSE( pTameable->feed( *pStranger ) );
+    SW_EXPECT_TRUE( pTameable->describeLastResult() == "NotTamed" );
+    SW_EXPECT_FALSE( pTameable->cycleOrder( *pStranger ) );
     SW_EXPECT_TRUE( pTameable->getOrder() == PartyOrder::Attack );
 }
 

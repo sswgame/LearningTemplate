@@ -22,10 +22,12 @@ namespace sw
         return MathUtil::clamp( _baseChance + _chancePerAffinity * static_cast<float32>( affinity ), 0.0f, 1.0f );
     }
 
-    optional<TamingResult> TamingSpeciesDef::findRejection( float32 healthRatio, bool bHasTool, bool bHasFood ) const
+    optional<TamingResult> TamingSpeciesDef::findRejection( float32 healthRatio, float32 distance, bool bHasTool, bool bHasFood ) const
     {
         if ( healthRatio <= 0.0f )
             return TamingResult::Dead;
+        if ( distance > _reach )
+            return TamingResult::TooFar;
         if ( healthRatio > _maxHealthRatio )
             return TamingResult::TooHealthy;
         if ( _tool.empty() == false && bHasTool == false )

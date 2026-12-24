@@ -45,7 +45,9 @@ namespace sw
         Dead,         ///< 쓰러졌다
         TooHealthy,   ///< 아직 충분히 약해지지 않았다
         NoTool,       ///< 도구가 없다
-        NoFood        ///< 먹이가 없다
+        NoFood,       ///< 먹이가 없다
+        TooFar,       ///< 종의 `reach` 밖이다
+        NotAuthorized ///< 상태를 정하는 월드가 아니다(접속한 클라이언트는 의도만 보낸다)
     };
 
     /** @brief 종 하나의 테이밍 규칙입니다. */
@@ -64,6 +66,10 @@ namespace sw
         CatalogKey<ItemDef> _food{};
         PROPERTY( Name = "tool", Tooltip = "Item the tamer must carry (not consumed); empty = none" )
         CatalogKey<ItemDef> _tool{};
+        PROPERTY( Min = 0.0, Units = m, Tooltip = "Taming, feeding and orders work only within this horizontal distance" )
+        float32 _reach{ 4.0f };
+        PROPERTY( Min = 0, Max = 100, Tooltip = "Loyalty lost each time the tamed creature is downed" )
+        int32 _loyaltyLossOnDown{ 10 };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Attempts are possible at or below this health ratio" )
         float32 _maxHealthRatio{ 0.5f };
         PROPERTY( Min = 0.0, Max = 1.0 )
@@ -82,7 +88,7 @@ namespace sw
         /** @brief 호감 @p affinity 일 때의 성공 확률(0..1)입니다. */
         float32 computeChance( int32 affinity ) const;
         /** @brief 난수를 쓰기 전의 조건 판정입니다. 모두 맞으면 비어 있습니다 — 거절은 난수와 먹이를 쓰지 않는다. */
-        [[nodiscard]] optional<TamingResult> findRejection( float32 healthRatio, bool bHasTool, bool bHasFood ) const;
+        [[nodiscard]] optional<TamingResult> findRejection( float32 healthRatio, float32 distance, bool bHasTool, bool bHasFood ) const;
     };
 } // namespace sw
 

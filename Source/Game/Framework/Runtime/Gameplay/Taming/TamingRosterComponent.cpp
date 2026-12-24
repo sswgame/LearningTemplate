@@ -6,6 +6,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
 #include "Game/Framework/Runtime/Gameplay/Taming/TameableComponent.h"
@@ -25,19 +26,26 @@ namespace sw
     {
     }
 
-    bool TamingRosterComponent::store( const hashed_string& creatureName )
+    bool TamingRosterComponent::storeByName( const hashed_string& creatureName )
     {
-        GameObjectManager* const      pManager  = findMutableManager();
-        GameObject* const             pCreature = pManager != nullptr ? pManager->findGameObjectByName( creatureName ) : nullptr;
-        TameableComponent* const      pTameable = pCreature != nullptr ? pCreature->getComponent<TameableComponent>() : nullptr;
-        const bool                    bMine     = pTameable != nullptr && pTameable->isTamed() && pTameable->getTamer() == getOwner().getHandle();
-        const auto                    pCatalog  = _catalogPath.acquire();
-        const TamingSpeciesDef* const pSpecies  = bMine && pCatalog != nullptr ? pCatalog->findSpecies( pTameable->getSpeciesID() ) : nullptr;
-        const optional<float32>       ratio     = pSpecies != nullptr ? pTameable->findHealthRatio() : nullopt;
-        const bool                    bDead     = ratio.has_value() == false || *ratio <= 0.0f;
+        GameObjectManager* const pManager  = findMutableManager();
+        GameObject* const        pCreature = pManager != nullptr ? pManager->findGameObjectByName( creatureName ) : nullptr;
+        return pCreature != nullptr && store( *pCreature );
+    }
+
+    bool TamingRosterComponent::store( GameObject& creature )
+    {
+        GameObjectManager* const      pManager   = findMutableManager();
+        const bool                    bAuthority = pManager != nullptr && pManager->getSubsystem<SceneNetLinkSubsystem>().hasAuthority();
+        TameableComponent* const      pTameable  = bAuthority ? creature.getComponent<TameableComponent>() : nullptr;
+        const bool                    bMine      = pTameable != nullptr && pTameable->isTamed() && pTameable->getTamer() == getOwner().getHandle();
+        const auto                    pCatalog   = _catalogPath.acquire();
+        const TamingSpeciesDef* const pSpecies   = bMine && pCatalog != nullptr ? pCatalog->findSpecies( pTameable->getSpeciesID() ) : nullptr;
+        const optional<float32>       ratio      = pSpecies != nullptr ? pTameable->findHealthRatio() : nullopt;
+        const bool                    bDead      = ratio.has_value() == false || *ratio <= 0.0f;
         if ( bDead || getStoredCount() >= _capacity )
         {
-            SW_LOG_WARNING_ID( "Taming.StoreRefused", "'%#' 은 '%#' 를 보관할 수 없다(자기 것이 아니거나 쓰러졌거나 자리가 없다)", getOwner().getName().c_str(), creatureName.c_str() );
+            SW_LOG_WARNING_ID( "Taming.StoreRefused", "'%#' 은 '%#' 를 보관할 수 없다(자기 것이 아니거나 쓰러졌거나 자리가 없다)", getOwner().getName().c_str(), creature.getName().c_str() );
             return false;
         }
         TamedCreatureRecord record;
@@ -48,15 +56,16 @@ namespace sw
         record._order       = pTameable->getOrder();
         _listRecord.push_back( record );
         pTameable->releaseControl( *pManager );
-        pManager->destroyGameObject( pCreature );
+        pManager->destroyGameObject( &creature );
         return true;
     }
 
     bool TamingRosterComponent::summon( int32 index )
     {
-        GameObjectManager* const pManager = findMutableManager();
-        const bool               bInRange = 0 <= index && index < getStoredCount();
-        if ( pManager == nullptr || bInRange == false )
+        GameObjectManager* const pManager   = findMutableManager();
+        const bool               bInRange   = 0 <= index && index < getStoredCount();
+        const bool               bAuthority = pManager != nullptr && pManager->getSubsystem<SceneNetLinkSubsystem>().hasAuthority();
+        if ( bAuthority == false || bInRange == false )
             return false;
         const TamedCreatureRecord&    record    = _listRecord[static_cast<size_t>( index )];
         const auto                    pCatalog  = _catalogPath.acquire();
