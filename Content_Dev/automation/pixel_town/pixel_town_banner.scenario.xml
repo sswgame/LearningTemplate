@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  도트 마을의 깃발 — 2D 골격 메시(PlanarSkinComponent)의 본 끝이 좌우로 흔들리고, 화면의 깃발 모양도 함께 바뀐다(셰이더가 스킨 결과를 읽지 않으면 두 사진이 같다).
+  실행: App -scenario=dev/automation/pixel_town/pixel_town_banner.scenario.xml -unattended
+-->
+<Scenario name="game.pixel_town.pixel_town_banner" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="pixeltown"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="PlanarSkin.TipOffsetX" target="Banner" atLeast="0.2" timeoutFrames="360"/>
+	<Variable name="gv_timeScale" value="0"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="town_banner_right.ppm"/>
+	<Variable name="gv_timeScale" value="1"/>
+	<WaitUntil watch="PlanarSkin.TipOffsetX" target="Banner" atMost="-0.2" timeoutFrames="360"/>
+	<Variable name="gv_timeScale" value="0"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="town_banner_left.ppm"/>
+	<Variable name="gv_timeScale" value="1"/>
+
+	<ExpectImagesDiffer first="town_banner_right.ppm" second="town_banner_left.ppm" region="0.65,0.15,0.2,0.45" minDiffering="0.01"/>
+	<Pass/>
+</Scenario>

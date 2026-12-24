@@ -134,6 +134,23 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<!-- 마을 깃발 — 그림 한 장을 본 사슬로 휘는 2D 골격 메시(PlanarSkinComponent). 컴포넌트 차례를 바꾸지 않는다. -->
+		<entity id="8" name="Banner">
+			<GameObject _schemaVersion="0" _name="Banner" _bActive="true">
+				<_listComponent>
+					<SkeletalMeshComponent _localID="4470911365220184931" _localPosition="15,-6,-0.08" _materialPath="guid:b01f08d2ec93202f4ecd166389d811ef" _customData0="0.8,0.2,0.2,1" />
+					<SkeletalAnimatorComponent _localID="7741820035126630517" _bPlayOnBegin="false" />
+					<PlanarSkinComponent _localID="2906355114780912045" _size="1.2,2.5" _boneCount="5" _segmentsPerBone="3" _boneDelay="0.15">
+						<_listKey>
+							<PlanarSkinKey _time="0" _sway="0" />
+							<PlanarSkinKey _time="0.5" _sway="10" />
+							<PlanarSkinKey _time="1.5" _sway="-10" />
+							<PlanarSkinKey _time="2" _sway="0" />
+						</_listKey>
+					</PlanarSkinComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
 		<entity id="6" name="TownGameMode">
 			<GameObject _schemaVersion="0" _name="TownGameMode" _bActive="true">
 				<_listComponent>
