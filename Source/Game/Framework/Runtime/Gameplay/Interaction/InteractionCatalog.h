@@ -107,10 +107,9 @@ namespace sw
         PROPERTY( Required )
         hashed_string              _id{};
         vector<InteractionStepDef> _listStep;
-        // 태그 목록은 계층 이름 검사와 함께 카탈로그가 손으로 읽는다(`readTags`).
-        PROPERTY( HandRead )
+        PROPERTY()
         TagContainer _requiredTags{}; ///< 하는 쪽이 모두 가져야 하는 태그(열쇠, 능력)
-        PROPERTY( HandRead )
+        PROPERTY()
         TagContainer _forbiddenTags{}; ///< 하는 쪽이 하나라도 가지면 안 되는 태그(기절)
         PROPERTY( Name = "alignment" )
         hashed_string _alignmentMarker{}; ///< 하는 쪽이 맞춰 설 마커 이름. 모션 워핑에 쓰며 소켓과 마커 에셋의 이름이다
@@ -151,8 +150,8 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
-        PROPERTY( HandRead )
-        TagContainer _tags{}; ///< 슬롯이 하는 일(Activity.Sit, Cover.Low). 카탈로그가 손으로 읽는다(`readTags`)
+        PROPERTY()
+        TagContainer _tags{}; ///< 슬롯이 하는 일(Activity.Sit, Cover.Low)
         PROPERTY( Units = m )
         float3 _offset{}; ///< 오브젝트 로컬 위치
         PROPERTY( Min = -360.0, Max = 360.0 )

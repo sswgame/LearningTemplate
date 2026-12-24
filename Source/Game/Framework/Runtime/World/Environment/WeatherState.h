@@ -7,6 +7,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/Name/hashed_string.h"
@@ -38,8 +39,8 @@ namespace sw
 
         PROPERTY()
         hashed_string _season{};
-        PROPERTY()
-        float32 _weight{ 0.0f };
+        PROPERTY( Min = 0.0 )
+        optional<float32> _weight{}; ///< 비면 그 날씨의 `weight`
     };
 } // namespace sw
 
@@ -53,8 +54,8 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
-        PROPERTY( HandRead, Name = "seasons" )
-        vector<WeatherSeasonWeight> _listSeasonWeight{}; ///< 비면 모든 계절에 `_weight` — `seasons="Spring:3,Summer:1"` 은 `계절:가중치` 목록 글이라 손으로 푼다
+        PROPERTY( Name = "seasons" )
+        vector<WeatherSeasonWeight> _listSeasonWeight{}; ///< `seasons="Spring:3,Summer:1"`(`계절:가중치`). 비면 모든 계절에 `_weight`
         StatBlock                   _values{};           ///< `<Values wetness="1" wind="0.6" fog="0.2"/>` . 렌더러와 게임 규칙이 읽는다
         PROPERTY( Min = 0.0 )
         float32 _weight{ 1.0f };

@@ -71,7 +71,8 @@ SW_TEST_CASE( WeatherStateTest, SeasonWeightsDecideWhatIsPossible )
 
 SW_TEST_CASE( WeatherStateTest, InvalidSeasonWeightSkipsTheWeather )
 {
-    SW_EXPECT_LOG( "WeatherState.WeatherInvalidSeasonWeight" );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "WeatherState.WeatherInvalidFieldsSkipped" );
     WeatherCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<WeatherCatalog>

@@ -5,13 +5,11 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/Rendering/Graphics/Material/MaterialParameterCollection.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
@@ -26,7 +24,7 @@ namespace sw
         if ( _listSeasonWeight.empty() )
             return _weight;
         const WeatherSeasonWeight* const pSeasonWeight = VectorUtil::findBy<&WeatherSeasonWeight::_season>( _listSeasonWeight, season );
-        return pSeasonWeight != nullptr ? pSeasonWeight->_weight : 0.0f;
+        return pSeasonWeight != nullptr ? pSeasonWeight->_weight.value_or( _weight ) : 0.0f;
     }
 
     WeatherCatalogRootParams::WeatherCatalogRootParams() = default;
@@ -51,30 +49,13 @@ namespace sw
 
     bool WeatherCatalog::loadWeather( const XMLNode& node, ValidationContext& context )
     {
-        PropertyReadResult<WeatherDef> weatherRead = XMLFields::readProperties<WeatherDef>( node, context ); // 칸 · 범위는 WeatherDef 의 PROPERTY
-        WeatherDef&                    weather     = weatherRead._value;                                     // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
-        bool                           bValid      = weatherRead._bValid;
-        const utf8*                    pID         = weather._id.c_str();
+        auto [weather, bValid] = XMLFields::readProperties<WeatherDef>( node, context ); // 칸 · 범위는 WeatherDef 의 PROPERTY
+        const utf8* pID        = weather._id.c_str();
         if ( bValid && weather._maxDuration < weather._minDuration )
         {
             context.addError( "WeatherState.WeatherDurationOrder", "weather '%#' needs maxDuration >= minDuration", pID );
             bValid = false;
         }
-        // "Spring:3,Summer:1" — 계절:가중치(가중치를 빼면 그 날씨의 `weight`). 읽히지 않거나 음수인 가중치는 오류다.
-        XMLReadUtil::forEachNamedNumber( node.getAttributeText( "seasons" ), weather._weight, XMLReadUtil::MissingValue::UseDefault,
-                                         [&]( string_view token, string_view seasonName, float32 weight, bool bNumberValid )
-        {
-            if ( bNumberValid == false || weight < 0.0f )
-            {
-                context.addError( "WeatherState.WeatherInvalidSeasonWeight", "weather '%#' has an invalid season weight '%#'", pID, token );
-                bValid = false;
-                return;
-            }
-            WeatherSeasonWeight seasonWeight;
-            seasonWeight._season = hashed_string( seasonName );
-            seasonWeight._weight = weight;
-            weather._listSeasonWeight.push_back( seasonWeight );
-        } );
         if ( bValid == false )
         {
             context.addError( "WeatherState.WeatherInvalidFieldsSkipped", "weather '%#' has invalid fields - skipped", pID );

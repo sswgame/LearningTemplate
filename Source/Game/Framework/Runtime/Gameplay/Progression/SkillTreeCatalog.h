@@ -33,7 +33,7 @@ namespace sw
 
         PROPERTY()
         hashed_string _skillID{};
-        PROPERTY()
+        PROPERTY( Min = 1 )
         int32 _rank{ 1 };
     };
 } // namespace sw
@@ -66,8 +66,8 @@ namespace sw
         hashed_string _ability{}; ///< 랭크 1 부터 주는 어빌리티 id. 게임이 `AbilitySystemComponent` 에 부여한다
         PROPERTY()
         string _name{}; ///< 적지 않으면 id
-        PROPERTY( HandRead, Name = "requires" )
-        vector<SkillRequirement> _listRequirement{}; ///< `requires="basic:2,stance"` 는 `스킬:랭크` 목록 글이라 카탈로그가 손으로 푼다
+        PROPERTY( Name = "requires" )
+        vector<SkillRequirement> _listRequirement{}; ///< `requires="basic:2,stance"`(`스킬:랭크`, 랭크를 빼면 1)
         StatBlock                _statsPerRank{};    ///< `<Stats …/>`
         /** @brief `<Evolve to="어빌리티 id" …/>` 분기입니다. 배운 스킬이 `_ability` 대신 그 어빌리티를 줍니다. 조건의 레벨은 `_ability` 의 숙련 레벨이다. */
         vector<EvolutionDef> _listEvolution{};
