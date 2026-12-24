@@ -9,6 +9,7 @@
 #include "Core/Math/Math.h"
 
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -41,5 +42,7 @@ namespace sw
 
         PROPERTY( Transient )
         optional<float3> _spawnScale; ///< 줄이기 시작할 때의 크기. 줄이지 않았으면 비어 있다
+
+        SceneTransformSlotRef _transform; ///< 자기 메시
     };
 } // namespace sw

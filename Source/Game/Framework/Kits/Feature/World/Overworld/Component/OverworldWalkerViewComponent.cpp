@@ -50,11 +50,14 @@ namespace sw
 
         PROPERTY( Transient )
         int32 _playingKey; ///< 마지막으로 튼 애니메이션의 `방향 * 2 + 걷는 중`(같으면 다시 틀지 않는다). `kNoPlayingKey` 면 아직 튼 것이 없다
+
+        SceneTransformSlotRef _transform; ///< 자기 루트
     };
 
     OverworldWalkerViewComponent::OverworldWalkerViewComponent( GameObject& owner )
         : GameComponent{ owner }
         , _playingKey{ kNoPlayingKey }
+        , _transform{}
     {
     }
 
@@ -67,15 +70,14 @@ namespace sw
     void OverworldWalkerViewComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        GameObject&     owner  = getOwner();
-        SceneComponent* pScene = findOwnerScene();
-        if ( pScene == nullptr )
+        GameObject& owner = getOwner();
+        if ( _transform.isTargetAlive() == false && _transform.tryLink( findOwnerScene() ) == false )
             return;
         const OverworldGameModeComponent* pGameMode = findGameMode<OverworldGameModeComponent>();
         if ( pGameMode == nullptr || pGameMode->isStarted() == false )
             return;
         const float3& feet = pGameMode->getHeroPosition();
-        pScene->setLocalPosition( float3{ feet._x + _spriteOffset._x, feet._y + _spriteOffset._y, feet._y * _depthPerUnitY } );
+        _transform.setLocalPosition( float3{ feet._x + _spriteOffset._x, feet._y + _spriteOffset._y, feet._y * _depthPerUnitY } );
 
         SpriteAnimatorComponent* pAnimator = owner.getComponent<SpriteAnimatorComponent>();
         if ( pAnimator == nullptr )

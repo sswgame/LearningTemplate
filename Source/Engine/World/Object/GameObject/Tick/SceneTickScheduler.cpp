@@ -36,12 +36,12 @@ namespace sw
             static void dispatch( uint32 count, const ParallelBlockDelegate& body ) { engine::parallelFor( count, ParallelSchedule::serialBelow( kParallelThreshold ), body ); }
 
             /** @brief 항목 하나를 일괄 길과 같은 검사(`tickElement`)로 돌립니다. 소유 오브젝트는 보지 않습니다(레지스트리 칸 설명). */
-            static void runTickItemIfLive( const TickDispatch& dispatch, const TickItem& item )
+            static void runTickItemIfLive( const TickDispatch& dispatch, const TickItem& item, const uint16 clock )
             {
                 Component* const pComp = item._pComponent;
                 if ( pComp == nullptr )
                     return;
-                (void)tickElement<ReflectAccess<ComponentTickAccessTag>>( *pComp, pComp->getOwner(),
+                (void)tickElement<ReflectAccess<ComponentTickAccessTag>>( *pComp, pComp->getOwner(), clock,
                                                                           TickBatchCall{ dispatch._time, item._subTickID, item._interval, dispatch._clockTimes } );
             }
 
@@ -58,7 +58,7 @@ namespace sw
                 threadState._pTickWriter    = entry._pObject;
                 for ( uint32 index = 0; index < entry._itemCount; ++index )
                 {
-                    runTickItemIfLive( dispatch, entry._pItem[index] );
+                    runTickItemIfLive( dispatch, entry._pItem[index], entry._clock );
                 }
             }
 

@@ -90,6 +90,51 @@ namespace sw
         }
     };
 
+    /** @brief 자기 오브젝트 루트의 자리를 컴포넌트 → 오브젝트 → 씬 컴포넌트로 따라가 씁니다(`TestTickDispatchOrderBench.cpp` 의 가장 흔한 틱 모양). */
+    REFLECT( HideInMenu )
+    struct TickOrderBenchTestComponent : public Component
+    {
+        REFLECT_BODY();
+        float32 _elapsed = 0.0f;
+
+        explicit TickOrderBenchTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
+
+        void onTick( TickContext& context ) override
+        {
+            _elapsed += context.getDeltaTime().count();
+            SceneComponent* pRoot = getOwner().getPrimarySceneComponent();
+            if ( pRoot != nullptr )
+                pRoot->setLocalPosition( float3{ _elapsed, 0.0f, 0.0f } );
+        }
+    };
+
+    /** @brief `TickOrderBenchTestComponent` 와 같은 값을 칸 참조(`SceneTransformSlotRef`)로 씁니다. 대상은 테스트가 `_target.link` 로 정한다. */
+    REFLECT( HideInMenu )
+    struct TickSlotWriteTestComponent : public Component
+    {
+        REFLECT_BODY();
+        float32               _elapsed = 0.0f;
+        SceneTransformSlotRef _target{};
+        uint8                 _bWritesRotation : 1; ///< 회전도 쓴다(벤치는 위치만 쓰는 모양이다)
+
+        explicit TickSlotWriteTestComponent( GameObject& owner )
+            : Component{ owner }
+            , _bWritesRotation{ SW_FALSE }
+        {
+        }
+
+        void onTick( TickContext& context ) override
+        {
+            _elapsed += context.getDeltaTime().count();
+            _target.setLocalPosition( float3{ _elapsed, 0.0f, 0.0f } );
+            if ( _bWritesRotation == SW_TRUE )
+                _target.setLocalRotation( float3{ 0.0f, _elapsed, 0.0f } );
+        }
+    };
+
     /** @brief 리더의 주 틱을 선행 조건으로 기다리는 서브틱 하나로, 같은 프레임에 리더가 옮긴 자리를 읽는 컴포넌트입니다(선행 조건 스테이지). */
     REFLECT( HideInMenu )
     struct TickModeFollowerTestComponent : public Component

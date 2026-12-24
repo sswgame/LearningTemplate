@@ -36,8 +36,11 @@
  * - Task — 오브젝트 칸: 그 오브젝트의 항목을 한 태스크가 순서대로 돕니다(`_arrListEntry`). 파도 장벽에 묶이지 않습니다(언리얼 TickFunction · Godot
  *   `process_thread_group`). 일괄 경로를 끈 레지스트리(`setBatchPathEnabled( false )` — 동등성 테스트의 기준 길)는 모든 오브젝트가 여기로 갑니다.
  * - Main(메인 칸): 게임 스레드에서 차례로 돕니다(`_arrListMainEntry`, 입력 · UI · 렌더 큐를 만지는 틱. 언리얼 기본 틱 · 유니티 `Update`).
- * 오브젝트의 그룹 항목 중 하나라도 Main 이면 Main, Task 면 Task 입니다(오브젝트 안 순서를 한 스레드가 지키게). 칸 목록의 위치는 `_arrTickIndex`, 파도 목록의
- * 위치는 항목의 `_batchIndex` 가 듭니다.
+ * 오브젝트의 그룹 항목 중 하나라도 Main 이면 Main, Task 면 Task 입니다(오브젝트 안 순서를 한 스레드가 지키게). 칸 목록의 위치는 `_arrTickIndex` 가 듭니다.
+ *
+ * 파도의 일괄 목록은 (타입 등록 번호, 컴포넌트 풀 블록 번호) 순입니다 — 워커가 컴포넌트 메모리를 앞으로만 읽고, 빠졌다 다시 드는 오브젝트가 끝으로 가지 않습니다.
+ * 항목은 위치 대신 이 키(`_batchKey`)를 들고, `refresh` 안의 빼기는 자리만 비우고 더하기는 따로 모았다가 끝에 목록마다 한 번 병합합니다.
+ * 주소가 아니라 블록 번호라 같은 순서로 만들고 지운 씬은 실행마다 같은 순서입니다.
  *
  * `PrimitiveRegistry`, `SceneTransformHierarchy` 와 같은 구조입니다. 기능은 별도 타입이 가지고, 매니저는 순서만 정합니다.
  */
@@ -88,8 +91,12 @@ namespace sw
      */
     struct TickBatchElement
     {
+        /** @brief @p object 의 시계를 읽어 담습니다. 디스패치는 오브젝트의 부모 사슬을 걷지 않습니다(`GameObject::markTimeClockDirty` 가 다시 짓게 한다). */
+        [[nodiscard]] SW_API static TickBatchElement make( Component& component, GameObject& object );
+
         Component*  _pComponent{ nullptr };
         GameObject* _pObject{ nullptr };
+        uint16      _clock{ constant::invalid_index::kUint16 }; ///< `SceneTimeClocks` 번호. 범위 밖이면 세계 시간(`TickBatchCall::computeTurn`)
     };
 
     /**
@@ -133,14 +140,22 @@ namespace sw
      */
     struct TickObjectEntry
     {
-        GameObject*     _pObject{ nullptr }; ///< 이 항목의 오브젝트다. 틱 중에는 "지금 이 스레드가 틱하는 오브젝트"로 기록된다
-        const TickItem* _pItem{ nullptr };   ///< 이 그룹 항목들의 시작(오브젝트의 항목 버퍼 안)
-        uint32          _itemCount{ 0 };     ///< 이 그룹 항목 수(1 이상)
+        GameObject*     _pObject{ nullptr };                        ///< 이 항목의 오브젝트다. 틱 중에는 "지금 이 스레드가 틱하는 오브젝트"로 기록된다
+        const TickItem* _pItem{ nullptr };                          ///< 이 그룹 항목들의 시작(오브젝트의 항목 버퍼 안)
+        uint32          _itemCount{ 0 };                            ///< 이 그룹 항목 수(1 이상)
+        uint16          _clock{ constant::invalid_index::kUint16 }; ///< 오브젝트의 시계(`TickBatchElement::_clock` 과 같다)
     };
 } // namespace sw
 
 namespace sw
 {
+    /** @struct PendingTickElement @brief 이번 `refresh` 가 파도 목록에 더하려고 모은 원소와 그 정렬 키입니다. */
+    struct PendingTickElement
+    {
+        uint64           _sortKey{ 0 };
+        TickBatchElement _element{};
+    };
+
     /**
      * @struct TickBatchList
      * @brief 한 파도에서 같은 (타입 함수, 서브틱 id, 주기) 의 일괄 틱 원소 목록입니다(`TickBatchRegistrySubsystem`). 디스패치는 구간 하나를 그 함수에 넘깁니다.
@@ -152,6 +167,11 @@ namespace sw
         Duration                 _interval{};           ///< 목록 키의 셋째 칸 — 주기, 0 은 매 프레임
         vector<TickBatchElement> _listElement;          ///< 계층에서 켜진 Batch 모드 오브젝트의 그 항목
         ProfileScopeID           _scopeID{};            ///< 구간 `GT.Scene.tick.type.<타입>`(파도 목록을 만들 때 받는다). 스테이지 목록은 비어 있어 재지 않는다
+
+        // 아래 셋은 파도 목록만 쓴다(파일 머리말). 스테이지 목록은 자리 키 순이라 비어 있다.
+        vector<uint64>             _listSortKey;       ///< `_listElement` 와 같은 자리의 정렬 키(오름차순)
+        vector<PendingTickElement> _listPending;       ///< `refresh` 끝의 병합을 기다리는 원소
+        uint32                     _removedCount{ 0 }; ///< 자리만 비운(컴포넌트 nullptr) 원소 수
 
         /** @brief @p item 을 함수 @p pFunction 으로 돌 때의 키가 이 목록의 키와 같으면 true 입니다. 파도와 스테이지가 같은 키를 씁니다. */
         bool isKeyOf( TickBatchFunction pFunction, const TickItem& item ) const { return _pFunction == pFunction && _subTickID == item._subTickID && _interval == item._interval; }
@@ -296,8 +316,10 @@ namespace sw
         void addMembership( TickBatchRegistrySubsystem* pBatchRegistry, GameObject* pObject, uint32 group, uint32 begin, uint32 end );
         /** @brief 칸 목록에서 오브젝트 칸을 뺍니다(끝 칸을 그 자리로 옮기고 옮긴 오브젝트의 위치를 고친다). */
         static void removeEntry( vector<TickObjectEntry>& listEntry, uint32 group, uint32 index );
-        /** @brief 파도 원소 하나를 뺍니다(끝 원소를 그 자리로 옮기고 옮긴 오브젝트 항목의 위치를 고친다). */
+        /** @brief 파도 원소 하나를 뺍니다(자리만 비운다 — `commitBatchLists` 가 메운다). */
         void removeWaveElement( GameObject* pObject, TickItem& item );
+        /** @brief 빈 자리를 순서를 지켜 메우고 모은 원소를 키 순으로 병합합니다. 디스패치는 이 뒤의 목록만 봅니다. */
+        void commitBatchLists();
         /** @brief 이 그룹의 파도 키 (@p orderKey, @p ordinal) 파도입니다. 없으면 키 순 자리에 만듭니다. */
         TickWave& getOrCreateWave( uint32 group, uint8 orderKey, uint8 ordinal );
         /** @brief 빈 일괄 목록 · 빈 파도를 걷습니다(모듈이 내려간 타입의 함수를 들고 있지 않게). 목록 안의 위치는 바뀌지 않는다. */
@@ -315,6 +337,7 @@ namespace sw
         SpinLock                          _dirtyLock;                     ///< `_listDirtyObjectID` 의 잠금이다. 워커에서 표시할 수 있다 — 넣기 하나뿐이라 스핀(`NavTileRebaker::_dirtyLock` 과 같은 모양)
         atomic<uint8>                     _bAllDirty;                     ///< 전부 다시 훑을지 여부
         uint32                            _prerequisiteCount;             ///< 등록된 틱(주 틱 · 서브틱) 선행 조건의 총수
+        uint8                             _bBatchListDirty;               ///< 빈 자리나 병합을 기다리는 원소가 있다
         unique_ptr<TickStageGraph>        _pStageGraph;                   ///< 선행 조건을 가진 항목의 스테이지(늘 있다 — 생성자가 만든다)
     };
 } // namespace sw

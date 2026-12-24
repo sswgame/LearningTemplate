@@ -8,6 +8,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
@@ -95,6 +96,7 @@ namespace sw
         uint8           _arrFlag[kSlotCount];             ///< `SlotFlag` 조합
         uint8           _arrMoveInterest[kSlotCount];     ///< 움직임을 듣는 구독자 비트(`SceneMoveConsumer`). 게임 스레드가 플러시 밖에서만 쓴다
         uint8           _arrMoveQueued[kSlotCount];       ///< 줄에 선 구독자 비트. 그 칸을 합성하는 스레드와, 플러시 밖의 게임 스레드만 쓴다
+        uint32          _arrGeneration[kSlotCount];       ///< 칸을 놓을 때마다 오른다. 칸 번호를 오래 든 쪽(`SceneTransformSlotRef`)이 파괴된 대상을 가려낸다
 
         /** @brief 받은 칸을 기본값(항등 로컬, 항등 월드, 소유자 알림 켬)으로 채웁니다(`ComponentDataPool` 페이지 계약). */
         void initializeSlot( uint32 pageIndex, SceneComponent* pOwner );
@@ -125,6 +127,26 @@ namespace sw
             if ( bSameBits )
                 return false;
             current = value;
+            return true;
+        }
+
+        /**
+         * @brief 틱 중에 칸의 대기 자리에 값을 씁니다. 칸의 주인 오브젝트를 틱하는 스레드만 부릅니다.
+         * @details 칸이 처음 대기에 들 때만 @p pPendingSlotList(틱 디스패치가 청크마다 스레드 상태에 넣어 둔 목록)에 번호를 올린다. 목록이 없으면
+         *          (도우미 칸이 다 찬 드문 경우, 틱 청크 밖) 쓰지 않고 false 를 돌려 부른 쪽이 쓰기 큐나 세터로 간다.
+         */
+        [[nodiscard]] bool tryWritePending( uint32 slot, uint8 bit, const float3& value, vector<uint32>* pPendingSlotList )
+        {
+            const uint32 pageIndex   = slot & kSlotMask;
+            uint8&       pendingMask = _arrPendingMask[pageIndex];
+            if ( pendingMask == 0 )
+            {
+                if ( pPendingSlotList == nullptr )
+                    return false;
+                pPendingSlotList->push_back( slot );
+            }
+            pendingMask |= bit;
+            getPendingValueRef( pageIndex, bit ) = value;
             return true;
         }
     };

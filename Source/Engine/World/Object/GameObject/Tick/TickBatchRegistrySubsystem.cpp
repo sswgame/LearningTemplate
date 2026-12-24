@@ -78,7 +78,7 @@ namespace sw
             const TickBatchElement& element = pElement[index];
             threadState._pTickingObject     = element._pObject;
             threadState._pTickWriter        = element._pObject;
-            if ( tickElement<ReflectAccess<ComponentTickAccessTag>>( *element._pComponent, *element._pObject, call ) )
+            if ( tickElement<ReflectAccess<ComponentTickAccessTag>>( *element._pComponent, *element._pObject, element._clock, call ) )
                 ++tickCount;
         }
         SW_PROFILE_COUNT_VERBOSE( "GT.Scene.tick.virtualTicks", tickCount );

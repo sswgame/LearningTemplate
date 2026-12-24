@@ -197,11 +197,11 @@ namespace sw
      * @details 일괄 함수(정확한 타입, `ReflectAccess<TickAccessTag>`) · 가상 일괄 함수 · 칸 길(`ReflectAccess<ComponentTickAccessTag>`)이 함께 쓰는 한 벌이다.
      */
     template <typename TAccess, typename TComponent>
-    bool tickElement( TComponent& comp, GameObject& owner, const TickBatchCall& call )
+    bool tickElement( TComponent& comp, GameObject& owner, const uint16 clock, const TickBatchCall& call )
     {
         if ( shouldRunTickElement( comp, call._subTickID ) == false )
             return false;
-        const TickTurn turn = call.computeTurn( comp.getComponentID(), owner.getTimeClock() );
+        const TickTurn turn = call.computeTurn( comp.getComponentID(), clock );
         if ( turn._intervalCount == 0 )
             return false;
         TickContext context{ owner, turn };
@@ -228,7 +228,7 @@ namespace sw
                 const TickBatchElement& element = pElement[index];
                 threadState._pTickingObject     = element._pObject;
                 threadState._pTickWriter        = element._pObject;
-                (void)tickElement<ReflectAccess<TickAccessTag>>( *static_cast<TComponent*>( element._pComponent ), *element._pObject, call );
+                (void)tickElement<ReflectAccess<TickAccessTag>>( *static_cast<TComponent*>( element._pComponent ), *element._pObject, element._clock, call );
             }
         }
     };

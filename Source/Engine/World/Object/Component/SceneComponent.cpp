@@ -17,6 +17,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
 
@@ -168,25 +169,9 @@ namespace sw
         // 이 스레드 하나다. 틱 뒤 적용은 칸 번호 목록을 따라 배열만 읽는다.
         const GameObject&      owner       = getOwner();
         const TickThreadState& threadState = StructuralChangeBuffer::getThreadState();
-        if ( threadState._pTickingObject == &owner )
-        {
-            const uint32 pageIndex   = getPageIndex();
-            uint8&       pendingMask = _pTransformPage->_arrPendingMask[pageIndex];
-            // 칸이 처음 대기에 들 때만 번호를 올린다. 목록은 틱 디스패치가 청크마다 스레드 상태에 넣어 둔 것이다(세터마다 스레드 슬롯을 묻지
-            // 않는다). 없으면(도우미 칸이 다 찬 드문 경우) 아래 큐로 간다.
-            bool bPending = pendingMask != 0;
-            if ( bPending == false && threadState._pPendingSlotList != nullptr )
-            {
-                threadState._pPendingSlotList->push_back( _transformSlot );
-                bPending = true;
-            }
-            if ( bPending )
-            {
-                pendingMask |= bit;
-                _pTransformPage->getPendingValueRef( pageIndex, bit ) = value;
-                return;
-            }
-        }
+        const bool             bOwnTick    = threadState._pTickingObject == &owner;
+        if ( bOwnTick && _pTransformPage->tryWritePending( _transformSlot, bit, value, threadState._pPendingSlotList ) )
+            return;
 
         // 다른 오브젝트의 컴포넌트에 쓰는 것은 두 스레드가 한 칸에 쓸 수 있으므로 쓰기 큐로 간다.
         SceneTransformWrite write{};
@@ -276,6 +261,73 @@ namespace sw
     {
         const GameObjectManager* const pManager = _pParent == nullptr ? findManager() : nullptr;
         setLocalPosition( pManager != nullptr ? pManager->getWorldOrigin().toLocal( position ) : position );
+    }
+
+    SceneTransformSlotRef::SceneTransformSlotRef()
+        : _pPage{ nullptr }
+        , _pOwner{ nullptr }
+        , _pWorldOrigin{ nullptr }
+        , _slot{ 0 }
+        , _generation{ 0 }
+    {
+    }
+
+    void SceneTransformSlotRef::link( SceneComponent& target )
+    {
+        const GameObjectManager* const pManager = target.findManager();
+        _pPage                                  = target._pTransformPage;
+        _pOwner                                 = &target.getOwner();
+        _pWorldOrigin                           = pManager != nullptr ? &pManager->getWorldOrigin() : nullptr;
+        _slot                                   = target._transformSlot;
+        _generation                             = _pPage->_arrGeneration[target.getPageIndex()];
+    }
+
+    bool SceneTransformSlotRef::tryLink( SceneComponent* pTarget )
+    {
+        if ( pTarget == nullptr )
+            return false;
+        link( *pTarget );
+        return true;
+    }
+
+    void SceneTransformSlotRef::setLocalPosition( const float3& position ) const
+    {
+        write( SceneTransformPage::kLocalPosition, position );
+    }
+
+    void SceneTransformSlotRef::setLocalRotation( const float3& rotation ) const
+    {
+        write( SceneTransformPage::kLocalRotation, rotation );
+    }
+
+    void SceneTransformSlotRef::setLocalScale( const float3& scale ) const
+    {
+        write( SceneTransformPage::kLocalScale, scale );
+    }
+
+    void SceneTransformSlotRef::setZeroOriginPosition( const float3& position ) const
+    {
+        if ( isTargetAlive() == false )
+            return;
+        const bool bRoot = ( _pPage->_arrFlag[_slot & SceneTransformPage::kSlotMask] & SceneTransformPage::kHasParent ) == 0;
+        setLocalPosition( bRoot && _pWorldOrigin != nullptr ? _pWorldOrigin->toLocal( position ) : position );
+    }
+
+    bool SceneTransformSlotRef::isTargetAlive() const
+    {
+        return _pPage != nullptr && _pPage->_arrGeneration[_slot & SceneTransformPage::kSlotMask] == _generation;
+    }
+
+    void SceneTransformSlotRef::write( uint8 bit, const float3& value ) const
+    {
+        if ( isTargetAlive() == false )
+            return;
+        const TickThreadState& threadState = StructuralChangeBuffer::getThreadState();
+        // 유한하지 않은 값은 세터로 보내 NaN 진단을 한 곳에 둔다.
+        const bool bOwnTick = threadState._pTickingObject == _pOwner && value.isFinite();
+        if ( bOwnTick && _pPage->tryWritePending( _slot, bit, value, threadState._pPendingSlotList ) )
+            return;
+        _pPage->_arrOwner[_slot & SceneTransformPage::kSlotMask]->setLocalValue( bit, value );
     }
 
     void SceneComponent::teleportTo( const float3& worldPosition, TeleportType type )
@@ -529,8 +581,9 @@ namespace sw
         detachFromComponent();
 
         _unresolvedAttach.reset(); // 부모가 정해졌다 — 남겨 둔 참조는 이제 뜻이 없다
-        _pParent    = pParent;
-        _childIndex = static_cast<uint32>( pParent->_listChild.size() );
+        const uint16 clockBefore = getOwner().getTimeClock();
+        _pParent                 = pParent;
+        _childIndex              = static_cast<uint32>( pParent->_listChild.size() );
         pParent->_listChild.push_back( this );
         // 칸의 계층 비트는 틱 뒤 적용이 컴포넌트를 거치지 않고 "잎 루트인가" 를 묻는 데 쓴다.
         setTransformFlag( SceneTransformPage::kHasParent, true );
@@ -540,7 +593,7 @@ namespace sw
             _pManager->getTransformHierarchy().unregisterRoot( this );
 
         markTransformDirty();
-        refreshOwnerActiveInHierarchy();
+        refreshOwnerActiveInHierarchy( clockBefore );
         if ( bKeepWorld )
             setWorldTransform( worldBefore );
         return true;
@@ -575,22 +628,29 @@ namespace sw
         if ( listSibling.empty() )
             _pParent->setTransformFlag( SceneTransformPage::kHasChildren, false );
         setTransformFlag( SceneTransformPage::kHasParent, false );
-        _pParent = nullptr;
+        // 부모가 죽는 중이면 그쪽 사슬을 읽지 않고 "바뀌었다" 로 친다(`getTimeClock` 은 `kInheritClock` 을 돌려주지 않는다).
+        const bool   bReadClock  = getOwner().isPendingDestroy() == false && _pParent->getOwner().isPendingDestroy() == false;
+        const uint16 clockBefore = bReadClock ? getOwner().getTimeClock() : SceneTimeClocks::kInheritClock;
+        _pParent                 = nullptr;
 
         if ( _pManager != nullptr )
             _pManager->getTransformHierarchy().registerRoot( this );
 
         markTransformDirty();
-        refreshOwnerActiveInHierarchy();
+        refreshOwnerActiveInHierarchy( clockBefore );
     }
 
-    void SceneComponent::refreshOwnerActiveInHierarchy()
+    void SceneComponent::refreshOwnerActiveInHierarchy( const uint16 clockBefore )
     {
         // 부모가 바뀌는 곳은 모두 여기(붙이기 · 떼기)를 지난다 — 컴포넌트를 직접 붙이기 · 상태를 되돌리는 로드 · 부모 컴포넌트의 소멸자가
         // 자식을 떼기까지. 그래서 계층 활성은 값이 그대로면 멈출 수 있다. primary 가 아닌 컴포넌트면 오브젝트의 부모가 그대로라 O(1) 로 끝난다.
         GameObject& owner = getOwner();
         if ( owner.isPendingDestroy() == false )
+        {
             owner.refreshActiveInHierarchy();
+            if ( owner.getTimeClock() != clockBefore )
+                owner.markTimeClockDirty();
+        }
         // 부모가 바뀌는 길이 모두 여기를 지나므로 구조 세대도 여기 한 곳에서 올린다(`GameObjectManager::getStructureGeneration`).
         if ( _pManager != nullptr )
             _pManager->notifyStructureChanged();

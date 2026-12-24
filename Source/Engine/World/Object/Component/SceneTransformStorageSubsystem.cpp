@@ -41,6 +41,7 @@ namespace sw
         _arrFlag[pageIndex]           = 0;
         _arrMoveInterest[pageIndex]   = 0;
         _arrMoveQueued[pageIndex]     = 0;
+        ++_arrGeneration[pageIndex];
     }
 
     void SceneTransformPage::initializeSlot( uint32 pageIndex, SceneComponent* pOwner )

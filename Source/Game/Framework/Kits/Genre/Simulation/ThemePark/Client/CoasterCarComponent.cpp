@@ -16,6 +16,7 @@ namespace sw
 {
     CoasterCarComponent::CoasterCarComponent( GameObject& owner )
         : GameComponent{ owner }
+        , _transform{}
     {
     }
 
@@ -29,16 +30,16 @@ namespace sw
     void CoasterCarComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        MeshComponent* pMesh              = getOwner().getComponent<MeshComponent>();
-        const bool     bMissingCarContext = pMesh == nullptr || _carIndex < 0;
-        if ( bMissingCarContext )
+        if ( _carIndex < 0 )
+            return;
+        if ( _transform.isTargetAlive() == false && _transform.tryLink( getOwner().getComponent<MeshComponent>() ) == false )
             return;
         const ParkGameModeComponent* pGameMode = findGameMode<ParkGameModeComponent>();
         const CoasterTrain*          pTrain    = pGameMode != nullptr ? pGameMode->findCoasterTrain( _coasterIndex ) : nullptr;
         if ( pTrain == nullptr )
             return;
         const CoasterTrackFrame frame = pTrain->getCarFrame( static_cast<uint32>( _carIndex ), _carSpacing );
-        pMesh->setZeroOriginPosition( frame._position );
-        pMesh->setLocalRotation( OrientationUtil::computeEulerFromForwardUp( frame._forward, frame._up ) );
+        _transform.setZeroOriginPosition( frame._position );
+        _transform.setLocalRotation( OrientationUtil::computeEulerFromForwardUp( frame._forward, frame._up ) );
     }
 } // namespace sw

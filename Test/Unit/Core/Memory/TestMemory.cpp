@@ -178,6 +178,29 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorMultiChunkStress )
 }
 
 /**
+ * @brief [MemoryTest] 반납 순서와 무관하게 번호가 가장 낮은 빈 블록부터 내준다 — 청크를 건너서도
+ * @details 변이: LIFO 자유 목록이면 마지막에 반납한 블록(번호 6)부터 돌아온다.
+ */
+SW_TEST_CASE( MemoryTest, PoolAllocatorHandsOutTheLowestFreeBlock )
+{
+    sw::PoolAllocator pool{ 32, 4 };
+    sw::vector<void*> listBlock;
+    for ( uint32 index = 0; index < 10; ++index )
+    {
+        listBlock.push_back( pool.allocate() );
+        SW_REQUIRE_NOT_NULL( listBlock.back() );
+        SW_EXPECT_EQUAL( index, pool.getBlockIndex( listBlock.back() ) );
+    }
+    pool.free( listBlock[1] );
+    pool.free( listBlock[9] );
+    pool.free( listBlock[6] );
+
+    SW_EXPECT_EQUAL( listBlock[1], pool.allocate() );
+    SW_EXPECT_EQUAL( listBlock[6], pool.allocate() );
+    SW_EXPECT_EQUAL( listBlock[9], pool.allocate() );
+}
+
+/**
  * @brief [MemoryTest] 풀이 내주는 블록은 16바이트 정렬이다 (문서가 말하는 그 값)
  * @details 블록 크기도, 청크 헤더도, 기반 할당도 전부 16 이다. 이 값은 SSE 타입을 담아도 되는가를
  *          가르므로(읽는 사람이 직접 패딩을 붙이거나 아예 못 쓴다고 판단한다) 계약으로 못박는다.
