@@ -539,7 +539,7 @@ UNCHECKED_PROPERTY_CHAIN = re.compile(r"(?:\bpType|(?:StaticType|getTypeInfo)\(\
 
 def find_unchecked_property_chain_problems(code: str) -> list[tuple[int, str]]:
     """`findProperty` 결과를 검사 없이 따라가면 칸 이름이 바뀐 날 null 접근으로 죽는다 — 이름을 알리고 지는 `requireCodeProperty` 를 쓴다."""
-    message = "`findProperty(...)->` 는 이름이 틀리면 null 접근이다 — requireProperty · requireCodeProperty(테스트는 ReflectedFieldRead)를 쓴다"
+    message = "`findProperty(...)->` 는 이름이 틀리면 null 접근이다 — requireCodeProperty(테스트는 ReflectedFieldRead)를 쓴다"
     return [(get_line_of(code, match.start()), message) for match in UNCHECKED_PROPERTY_CHAIN.finditer(code)]
 
 
