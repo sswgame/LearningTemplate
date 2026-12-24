@@ -68,6 +68,8 @@ namespace sw
         void setOcclusion( bool bOcclusion ) { _bOcclusion = bOcclusion; }
         /** @brief 시작할 때 낼지 정합니다. */
         void setPlayOnBeginPlay( bool bPlay ) { _bPlayOnBeginPlay = bPlay; }
+        /** @brief 마지막 가림 측정에서 링크 너머로 문 쪽에서 들리게 했는지 적습니다. `SceneAudioSubsystem` 만 씁니다. */
+        void setHeardThroughLink( bool bThrough ) { _bHeardThroughLink = bThrough; }
 
         /** @brief 엔진에 넣을 소리의 자리입니다. 점 에미터는 월드 위치이고, 넓은 앰비언트는 리스너 쪽 가장 가까운 점입니다. */
         virtual float3 computeAudioPosition( const float3& listenerPosition ) const;
@@ -94,6 +96,8 @@ namespace sw
         uint8 _bStopOnEndPlay : 1;
         PROPERTY( Category = "Audio", DisplayName = "Occlusion", Tooltip = "Raycast between listener and emitter to muffle sound behind walls" )
         uint8 _bOcclusion : 1;
+        PROPERTY( Transient, ReadOnly )
+        uint8 _bHeardThroughLink : 1;
         /** @brief 씬 오디오 등록 구독입니다(`onRegister` 가 받고 `onUnregister` 가 놓는다 — 놓으면 엔진의 에미터도 지운다). */
         Subscription _sceneAudioSubscription;
     };

@@ -8,7 +8,7 @@
 	<Expect watch="Hands.Flashlight" target="Hands" equals="0"/>
 	<WaitUntil watch="Object.Property" target="AlwaysOn" key="BatteryLightComponent._emptyCount" atLeast="1" timeoutFrames="180"/>
 	<Expect watch="Object.Property" target="Flashlight" key="BatteryLightComponent._emptyCount" atMost="0"/>
-	<DevCommand line="hands.swap"/>
+	<DevCommand line="hands.swap Hands"/>
 	<Expect watch="Hands.Flashlight" target="Hands" equals="1"/>
 	<WaitUntil watch="Object.Property" target="Flashlight" key="BatteryLightComponent._emptyCount" atLeast="1" timeoutFrames="180"/>
 	<Pass/>

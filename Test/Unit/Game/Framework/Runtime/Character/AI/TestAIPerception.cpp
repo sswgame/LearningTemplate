@@ -4,6 +4,7 @@
 
 #include "Engine/World/Environment/Fog/FogComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/Component/SceneLinkComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -15,6 +16,7 @@
 #include "Game/Framework/Runtime/Character/Navigation/NavGrid.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <cstring>
 #include <limits>
@@ -108,6 +110,33 @@ SW_TEST_CASE( AIPerceptionTest, SharedQueryFindsRegisteredSources )
     pTarget = perception.findTarget( nearID );
     SW_REQUIRE_NOT_NULL( pTarget ); // 기억은 남는다
     SW_EXPECT_TRUE( pTarget->_bSeen == SW_FALSE );
+}
+
+/** @brief [AIPerceptionTest] 열린 링크 너머의 원천은 문 너머의 겉보기 자리로 보이고, 닫힌 문 너머는 잡히지 않는다 */
+SW_TEST_CASE( AIPerceptionTest, SeesSourcesThroughAnOpenLink )
+{
+    GameObjectManager          manager;
+    AIStimulusSourceComponent* pSource = Util::makeSource( manager, "Beyond", float3{ 20.0f, 0.0f, 3.0f } );
+    SceneLinkComponent*        pLink   = manager.createGameObject( hashed_string( "Door" ) )->addComponent<SceneLinkComponent>();
+    GameObject*                pExit   = manager.createGameObject( hashed_string( "Exit" ) );
+    pExit->addComponent<SceneComponent>()->setLocalPosition( float3{ 20.0f, 0.0f, 0.0f } );
+    pLink->setDestination( pExit->getHandle() );
+    const uint64 id = pSource->getOwner().getObjectID();
+    const float3 eye{ 0.0f, 0.0f, 2.0f };
+    const float3 forward{ 0.0f, 0.0f, -1.0f };
+
+    AIPerception closed;
+    closed.sense( manager, 1, eye, forward, nullptr, 0.1f );
+    SW_EXPECT_NULL( closed.findTarget( id ) );
+
+    test::ReflectedFieldRead::write( *pLink, "_state", SceneLinkState::Open );
+    AIPerception open;
+    open.sense( manager, 1, eye, forward, nullptr, 0.1f );
+    const AIPerceivedTarget* pTarget = open.findTarget( id );
+    SW_REQUIRE_NOT_NULL( pTarget );
+    SW_EXPECT_TRUE( pTarget->_bSeen != SW_FALSE );
+    SW_EXPECT_NEAR( -3.0f, pTarget->_lastKnownPosition._z, 1.0e-3f );
+    SW_EXPECT_NEAR( 0.0f, pTarget->_lastKnownPosition._x, 1.0e-3f );
 }
 
 /** @brief [AIPerceptionTest] 안개의 시야 배율(날씨 — 모래폭풍)이 씬 판 감각의 시야 거리를 줄인다 */

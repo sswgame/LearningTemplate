@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 링크 너머 화면 — SceneLinkViewComponent 를 단 캡처 카메라가 rendertarget/scene_link_box_view 에 그린 것을 상자 옆면에 뒤집지 않고 낸다.
+     셰이더는 주사선을 0 으로 둔 cctv_monitor.hlsl 이다(렌더 텍스처를 빛 없이 그대로 내는 화면). maps/scene_link_world 가 쓴다. -->
+<MaterialDef formatVersion="0" name="SceneLinkBoxView" shaderPath="guid:b159cb0ae1510b97de6f5c501bd12f9e" surfaceModel="Unlit" alphaMode="Opaque">
+	<_properties>
+		<item name="_color" type="Color" defaultValue="1.0 1.0 1.0 1.0" displayName="Screen Tint" group="Surface" bHdr="0" bSrgb="1"/>
+		<item name="_albedoMap" type="Texture2D" assetPath="rendertarget/scene_link_box_view" displayName="Screen" group="Surface" bSrgb="1"/>
+		<item name="_scanlineCount" type="Range" defaultValue="90.0" min="1.0" max="400.0" displayName="Scanline Count" group="Screen"/>
+		<item name="_scanlineStrength" type="Range" defaultValue="0.0" min="0.0" max="1.0" displayName="Scanline Strength" group="Screen"/>
+	</_properties>
+	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
+		<_alwaysDefines>
+			<item>MATERIAL_DOMAIN_SURFACE</item>
+		</_alwaysDefines>
+		<_multiCompiles>
+			<item name="FogMode" selected="FOG_OFF">
+				<_options>
+					<item>FOG_OFF</item>
+					<item>FOG_LINEAR</item>
+					<item>FOG_EXP</item>
+				</_options>
+			</item>
+		</_multiCompiles>
+	</_permutations>
+</MaterialDef>

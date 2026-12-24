@@ -263,7 +263,7 @@ namespace sw
     void ScenePhysicsSubsystem::updateStreamingHolds()
     {
         const SceneStreamingSubsystem& streaming  = _manager.getSubsystem<SceneStreamingSubsystem>();
-        const bool                     bStreaming = streaming.isStreaming();
+        const bool                     bStreaming = streaming.hasStreamingCells();
         FloorTracking&                 floor      = *_pFloor;
         if ( bStreaming == false )
         {

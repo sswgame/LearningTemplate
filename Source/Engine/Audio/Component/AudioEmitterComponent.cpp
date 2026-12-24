@@ -17,6 +17,7 @@ namespace sw
         , _bPlayOnBeginPlay{ SW_TRUE }
         , _bStopOnEndPlay{ SW_TRUE }
         , _bOcclusion{ SW_TRUE }
+        , _bHeardThroughLink{ SW_FALSE }
         , _sceneAudioSubscription{}
     {
     }

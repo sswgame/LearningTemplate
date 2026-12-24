@@ -55,6 +55,8 @@ namespace sw
         DataPath _scene; ///< 새 세계의 씬 에셋 id(`NewWorld` 만)
         PROPERTY()
         bool _bExitAllowed{ false }; ///< 경계를 넘어 스스로 나갈 수 있다
+        PROPERTY( Min = 0.0 )
+        float32 _timeScale{ 1.0f }; ///< 새 세계의 배속(세계 시계 기준, `NewWorld` 만)
     };
 } // namespace sw
 

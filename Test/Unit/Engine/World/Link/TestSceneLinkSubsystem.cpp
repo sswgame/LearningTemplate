@@ -20,6 +20,7 @@
 #include "Engine/World/Scene/SceneSubLevelSubsystem.h"
 #include "Engine/World/Significance/Component/SignificanceComponent.h"
 #include "Engine/World/Significance/SignificanceSubsystem.h"
+#include "Engine/World/Link/SceneLinkStraddleComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
@@ -186,6 +187,37 @@ SW_TEST_CASE( SceneLinkSubsystemTest, WorldFollowsSourceDistanceAndOccupancy )
     SW_EXPECT_TRUE( pDoor->getState() == SceneLinkState::Closed );
 }
 
+/** @brief [SceneLinkSubsystemTest] 게임 신호를 켠 링크는 원천이 멀어도 읽고(짓지 않고), 끄면 놓는다 */
+SW_TEST_CASE( SceneLinkSubsystemTest, PreloadSignalReadsAheadOfDistance )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+    Util::writeScenes( domain, "Seamless" );
+    SceneDocument host{};
+    SW_REQUIRE_TRUE( host.load( test::ScopedScratchDomain::makeID( "host.scene.xml" ), SerializeFormat::XML ) );
+    Scene scene{ "Host" };
+    SW_REQUIRE_TRUE( scene.instantiate( host ) );
+    GameObjectManager&      objects   = *scene.getObjectManager();
+    SceneLinkSubsystem&     links     = objects.getSubsystem<SceneLinkSubsystem>();
+    SceneSubLevelSubsystem& subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+    SceneLinkComponent*     pDoor     = Util::findLink( objects, "Door" );
+    SW_REQUIRE_NOT_NULL( pDoor );
+
+    Util::step( scene ); // 보는 자는 100 m — 원하지 않는다
+    SW_EXPECT_EQUAL( 0u, links.getHeldWorldCount() );
+
+    pDoor->setPreloadSignal( true );
+    Util::step( scene );
+    Util::step( scene );
+    SW_EXPECT_EQUAL( 1u, links.getHeldWorldCount() );
+    SW_EXPECT_TRUE( subLevels.isBuildHeld( "Annex" ) );
+    SW_EXPECT_TRUE( pDoor->getState() == SceneLinkState::Ready );
+
+    pDoor->setPreloadSignal( false );
+    Util::step( scene );
+    SW_EXPECT_EQUAL( 0u, links.getHeldWorldCount() );
+}
+
 /** @brief [SceneLinkSubsystemTest] 열린 링크 너머의 중요도는 문까지 간 거리로 재고, 그 원천은 한 번만 쓴다 */
 SW_TEST_CASE( SceneLinkSubsystemTest, SignificanceReachesThroughOpenLink )
 {
@@ -257,6 +289,39 @@ SW_TEST_CASE( SceneLinkSubsystemTest, EnvironmentFollowsViewerWithoutLinks )
     SW_EXPECT_FALSE( pSun->isActiveSelf() );
 }
 
+/** @brief [SceneLinkSubsystemTest] 링크 없이 연 세계에 적은 배속은 그 하위 레벨이 서 있는 동안 소속 오브젝트의 시계에 걸린다 */
+SW_TEST_CASE( SceneLinkSubsystemTest, DeclaredWorldScaleFollowsTheSubLevel )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+    Util::writeScenes( domain, "Seamless" );
+    SceneDocument host{};
+    SW_REQUIRE_TRUE( host.load( test::ScopedScratchDomain::makeID( "host.scene.xml" ), SerializeFormat::XML ) );
+    Scene scene{ "Host" };
+    SW_REQUIRE_TRUE( scene.instantiate( host ) );
+    GameObjectManager&                      objects   = *scene.getObjectManager();
+    SceneLinkSubsystem&                     links     = objects.getSubsystem<SceneLinkSubsystem>();
+    SceneSubLevelSubsystem&                 subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+    const SceneSubLevelSubsystem::Placement placement{ float3{ 0.0f, 0.0f, 500.0f }, float3{} };
+    SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Domain_1", test::ScopedScratchDomain::makeID( "annex.scene.xml" ).str(), placement ) );
+    Util::step( scene );
+    Util::step( scene );
+    GameObject* pViewer = objects.findGameObjectByName( hashed_string( "Viewer" ) );
+    SW_REQUIRE_NOT_NULL( pViewer );
+    SceneWorldMemberComponent::assign( *pViewer, "Domain_1" );
+    objects.mergePendingAdds();
+
+    links.setWorldTimeScale( "Domain_1", 0.5f );
+    Util::step( scene );
+    SW_EXPECT_NEAR( 0.5f, pViewer->computeTimeScale(), 1.0e-3f );
+
+    SW_REQUIRE_TRUE( subLevels.removeSubLevel( "Domain_1" ) );
+    SceneWorldMemberComponent::assign( *pViewer, "" );
+    Util::step( scene );
+    Util::step( scene );
+    SW_EXPECT_NEAR( 1.0f, pViewer->computeTimeScale(), 1.0e-3f );
+}
+
 /** @brief [SceneLinkSubsystemTest] 링크 밖에서 선 세계(세이브 복원)를 이어받아 멀어지면 놓는다 */
 SW_TEST_CASE( SceneLinkSubsystemTest, RestoredWorldIsAdopted )
 {
@@ -321,6 +386,84 @@ SW_TEST_CASE( SceneLinkSubsystemTest, TravelerLeavingItsWorldSurvivesUnload )
     Util::step( scene );
     SW_EXPECT_EQUAL( 1u, subLevels.getLoadedSubLevelCount() );
     SW_EXPECT_EQUAL( size_t{ 1 }, objects.getComponentRegistry().getAll<SignificanceComponent>().size() );
+}
+
+/** @brief [SceneLinkSubsystemTest] 중첩 세계를 놓을 때 드는 배속은 바깥 세계 배속까지 곱한 값이다 */
+SW_TEST_CASE( SceneLinkSubsystemTest, HeldNestedWorldKeepsEffectiveTimeScale )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+    Util::writeNestedScenes( domain );
+    SceneDocument host{};
+    SW_REQUIRE_TRUE( host.load( test::ScopedScratchDomain::makeID( "host.scene.xml" ), SerializeFormat::XML ) );
+    Scene scene{ "Host" };
+    SW_REQUIRE_TRUE( scene.instantiate( host ) );
+    GameObjectManager&      objects   = *scene.getObjectManager();
+    SceneSubLevelSubsystem& subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+
+    Util::moveTo( objects, "Viewer", float3{ 3.0f, 0.0f, 0.0f } );
+    Util::step( scene );
+    Util::step( scene );
+    SceneLinkComponent* pDoor   = Util::findLink( objects, "Door" );
+    GameObject*         pViewer = objects.findGameObjectByName( hashed_string( "Viewer" ) );
+    SW_REQUIRE_TRUE( pDoor != nullptr && pViewer != nullptr );
+    SW_REQUIRE_TRUE( pDoor->traverse( *pViewer ) );
+    objects.mergePendingAdds();
+    Util::step( scene );
+    Util::step( scene );
+    SW_REQUIRE_EQUAL( 2u, subLevels.getLoadedSubLevelCount() );
+    objects.getTimeClocks().beginFrame( GameSeconds{ 1.0f } );
+
+    Util::moveTo( objects, "Viewer", float3{ 200.0f, 0.0f, 100.0f } );
+    Util::step( scene );
+    SceneSubLevelSubsystem::SaveState saved;
+    SW_REQUIRE_TRUE( subLevels.captureSaveState( saved ) );
+    bool bFound{ false };
+    for ( const SceneSubLevelSubsystem::SavedSubLevel& entry : saved._listSubLevel )
+    {
+        if ( entry._name != "Deep" )
+            continue;
+        bFound = true;
+        SW_EXPECT_TRUE( entry._bHeld );
+        SW_EXPECT_NEAR( 0.5f, entry._timeScale, 0.001f );
+    }
+    SW_EXPECT_TRUE( bFound );
+}
+
+/** @brief [SceneLinkSubsystemTest] 열린 문에 걸친 몸만 건너편에 물리 없는 사본을 두고, 물러나면 끈다 */
+SW_TEST_CASE( SceneLinkSubsystemTest, StraddlingBodyIsMirroredBeyondTheDoor )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+    Util::writeScenes( domain, "Seamless" );
+    SceneDocument host{};
+    SW_REQUIRE_TRUE( host.load( test::ScopedScratchDomain::makeID( "host.scene.xml" ), SerializeFormat::XML ) );
+    Scene scene{ "Host" };
+    SW_REQUIRE_TRUE( scene.instantiate( host ) );
+    GameObjectManager& objects = *scene.getObjectManager();
+    GameObject*        pViewer = objects.findGameObjectByName( hashed_string( "Viewer" ) );
+    SW_REQUIRE_TRUE( pViewer != nullptr );
+    SW_REQUIRE_NOT_NULL( pViewer->addComponent<SceneLinkStraddleComponent>() );
+    objects.mergePendingAdds();
+
+    Util::moveTo( objects, "Viewer", float3{ 3.0f, 0.0f, 0.0f } );
+    Util::step( scene );
+    Util::step( scene );
+    SW_EXPECT_TRUE( objects.findGameObjectByName( hashed_string( "Viewer_Through" ) ) == nullptr ); // 문 밖에서는 만들지 않는다
+
+    // 문(0,0,0)에 0.2 m 걸친다. 출구(200,0,0)는 반 바퀴 돌아 좌우 · 앞뒤가 뒤집힌다
+    Util::moveTo( objects, "Viewer", float3{ 0.5f, 0.0f, 0.2f } );
+    Util::step( scene );
+    const GameObject* pCopy = objects.findGameObjectByName( hashed_string( "Viewer_Through" ) );
+    SW_REQUIRE_TRUE( pCopy != nullptr );
+    SW_EXPECT_TRUE( pCopy->isActiveSelf() );
+    const float3 copyPosition = pCopy->getPrimarySceneComponent()->getWorldPosition();
+    SW_EXPECT_NEAR( 199.5f, copyPosition._x, 0.01f );
+    SW_EXPECT_NEAR( -0.2f, copyPosition._z, 0.01f );
+
+    Util::moveTo( objects, "Viewer", float3{ 3.0f, 0.0f, 0.0f } );
+    Util::step( scene );
+    SW_EXPECT_FALSE( pCopy->isActiveSelf() );
 }
 
 /** @brief [SceneLinkSubsystemTest] 로딩 전환은 미리 읽지 않고, 넘은 몸들을 건너편이 선 뒤에 넘은 자리에서 옮긴다 */
@@ -517,6 +660,39 @@ SW_TEST_CASE( SceneLinkSubsystemTest, LinkViewShowsWhileOpenAndFitsTheExit )
     Util::step( scene );
     SW_EXPECT_FALSE( pCamera->isActiveSelf() );
     SW_EXPECT_FALSE( pScreen->isActiveSelf() );
+}
+
+/** @brief [SceneLinkSubsystemTest] 상자 경계의 옆면마다 그 면을 창으로 본다 — 눈이 그 면 바깥일 때만이다 */
+SW_TEST_CASE( SceneLinkSubsystemTest, BoxLinkViewLooksThroughTheFacingSide )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+    Util::writeScenes( domain, "Seamless" );
+    SceneDocument host{};
+    SW_REQUIRE_TRUE( host.load( test::ScopedScratchDomain::makeID( "host.scene.xml" ), SerializeFormat::XML ) );
+    Scene scene{ "Host" };
+    SW_REQUIRE_TRUE( scene.instantiate( host ) );
+    GameObjectManager& objects = *scene.getObjectManager();
+    GameObject*        pExit   = objects.findGameObjectByName( hashed_string( "Home" ) );
+    GameObject*        pBox    = objects.createGameObject( hashed_string( "Box" ) );
+    SW_REQUIRE_TRUE( pExit != nullptr && pBox != nullptr );
+    SceneLinkComponent* pLink = pBox->addComponent<SceneLinkComponent>();
+    SW_REQUIRE_NOT_NULL( pLink );
+    pLink->setBoundary( SceneLinkBoundary::Box );
+    pLink->setHalfExtents( float3{ 0.5f, 1.0f, 2.0f } );
+    pLink->setDestination( pExit->getHandle() );
+
+    // 출구(0,0,3) 는 상자(0,0,0)를 회전 없이 옮긴다 — 뒷면(-Z, 반 깊이 2) 앞 3 m 의 눈은 (0,0,-2)에 선다
+    const optional<CameraWindowView> back = SceneLinkViewComponent::computeView( *pLink, float3{ 0.0f, 0.0f, -5.0f }, SceneLinkViewFace::Back );
+    SW_REQUIRE_TRUE( back.has_value() );
+    SW_EXPECT_NEAR( -2.0f, back->_eye._z, 0.001f );
+    SW_EXPECT_NEAR( 3.0f, back->_planeDistance, 0.001f );
+    SW_EXPECT_NEAR( 0.5f, back->_aspect, 0.001f );
+    SW_EXPECT_FALSE( SceneLinkViewComponent::computeView( *pLink, float3{ 0.0f, 0.0f, -5.0f }, SceneLinkViewFace::Front ).has_value() );
+    const optional<CameraWindowView> right = SceneLinkViewComponent::computeView( *pLink, float3{ 2.5f, 0.0f, 0.0f }, SceneLinkViewFace::Right );
+    SW_REQUIRE_TRUE( right.has_value() );
+    SW_EXPECT_NEAR( 2.0f, right->_planeDistance, 0.001f );
+    SW_EXPECT_NEAR( 2.0f, right->_aspect, 0.001f );
 }
 
 SW_TEST_FILE_END()

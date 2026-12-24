@@ -45,6 +45,8 @@ namespace sw
 
         /** @brief 월드 점을 옮깁니다. */
         [[nodiscard]] float3 mapPoint( const float3& position ) const { return _exitPosition + _rotation.rotateVector( position - _entryPosition ); }
+        /** @brief `mapPoint` 의 반대 — 출구 쪽 점이 입구 너머로 보이는 자리입니다. */
+        [[nodiscard]] float3 mapPointFromExit( const float3& position ) const { return _entryPosition + _rotation.conjugate().rotateVector( position - _exitPosition ); }
         /** @brief 방향 · 속도 · 힘을 옮깁니다(길이는 그대로). */
         [[nodiscard]] float3 mapDirection( const float3& direction ) const { return _rotation.rotateVector( direction ); }
         /** @brief 월드 회전을 옮깁니다. */

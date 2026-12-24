@@ -12,12 +12,14 @@
 #include "Engine/Audio/Scene/SceneAudioSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/System/Config/EngineConfig.h"
+#include "Engine/World/Object/Component/SceneLinkComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Audio/OfflineAudioEngine.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestSceneAudioOcclusionBudget )
 
@@ -129,6 +131,51 @@ SW_TEST_CASE( SceneAudioOcclusionBudgetTest, MeasuresEmittersInComponentIDOrder 
         {
             SW_EXPECT_EQUAL( static_cast<float32>( index + 1 ), query._listEmitterX[index] );
         }
+
+        sceneAudio.setOcclusionQuery( nullptr );
+        sceneAudio.setAudioEngine( nullptr );
+    }
+}
+
+/**
+ * @brief [SceneAudioOcclusionBudgetTest] 열린 링크 너머의 에미터는 리스너 → 입구, 출구 → 에미터 두 구간을 잰다
+ * @details 변이: `findShortestPath` 갈래를 빼면 측정이 한 번이고 에미터 X 는 20 하나다.
+ */
+SW_TEST_CASE( SceneAudioOcclusionBudgetTest, OcclusionThroughALinkMeasuresBothSides )
+{
+    EngineConfig        config{};
+    SubsystemCollection scope{ engine::getEngineSubsystems() };
+    config._audio._occlusionChecksPerFrame = 1;
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &config ) );
+    SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
+    services._pEngineSubsystems    = &scope;
+
+    test::OfflineAudioEngine offline;
+    CountingOcclusionQuery   query;
+    {
+        GameObjectManager    manager{ services };
+        SceneAudioSubsystem& sceneAudio = manager.getSubsystem<SceneAudioSubsystem>();
+        sceneAudio.setAudioEngine( &offline.getEngine() );
+        sceneAudio.setOcclusionQuery( &query );
+
+        SceneLinkComponent* pLink = manager.createGameObject( hashed_string( "Door" ) )->addComponent<SceneLinkComponent>();
+        pLink->setLocalPosition( float3{ 0.0f, 0.0f, -2.0f } );
+        GameObject* pExit = manager.createGameObject( hashed_string( "Exit" ) );
+        pExit->addComponent<SceneComponent>()->setLocalPosition( float3{ 20.0f, 0.0f, 0.0f } );
+        pLink->setDestination( pExit->getHandle() );
+        test::ReflectedFieldRead::write( *pLink, "_state", SceneLinkState::Open );
+
+        AudioEmitterComponent* pEmitter = manager.createGameObject( hashed_string( "Emitter" ) )->addComponent<AudioEmitterComponent>();
+        pEmitter->setOcclusion( true );
+        pEmitter->setWorldPosition( float3{ 20.0f, 0.0f, 3.0f } );
+        manager.mergePendingAdds();
+        manager.beginPlay();
+        manager.flushSceneTransforms();
+
+        sceneAudio.update( 0.016f, nullptr, nullptr );
+        SW_REQUIRE_EQUAL( 2u, query._callCount );
+        SW_EXPECT_NEAR( 0.0f, query._listEmitterX[0], 1.0e-3f );  // 입구
+        SW_EXPECT_NEAR( 20.0f, query._listEmitterX[1], 1.0e-3f ); // 에미터
 
         sceneAudio.setOcclusionQuery( nullptr );
         sceneAudio.setAudioEngine( nullptr );

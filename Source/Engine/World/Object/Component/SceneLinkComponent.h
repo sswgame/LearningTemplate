@@ -22,6 +22,7 @@
 namespace sw
 {
     class GameObject;
+    class GameObjectManager;
     class SceneLinkSubsystem;
 
     /** @brief 링크 경계의 모양입니다. 컴포넌트의 로컬 축이며 배율은 따르지 않습니다. */
@@ -63,6 +64,18 @@ namespace sw
     };
 
     /**
+     * @struct SceneLinkPath
+     * @brief 열린 링크 너머의 점까지 소리 · 시야가 도는 길입니다(입구 쪽 자리와 출구 쪽 자리가 모두 월드 좌표).
+     */
+    struct SceneLinkPath
+    {
+        float3  _apparentPosition{}; ///< 링크 너머 점이 보는 쪽에서 있어 보이는 자리(문 너머로 곧게 이은 점)
+        float3  _entryPoint{};       ///< 길이 입구 경계를 지나는 점
+        float3  _exitPoint{};        ///< 출구 쪽에서 그 점
+        float32 _length{ 0.0f };     ///< 보는 점 → 링크 → 대상의 길이(m)
+    };
+
+    /**
      * @class SceneLinkComponent
      * @brief 경계와 출구를 드는 씬 컴포넌트입니다.
      * @details 출구는 같은 씬의 오브젝트(`_destination`)이거나 이름(`_exitName` — `_worldName` 세계 안, 비면 바탕 씬)이다. 다른 씬(`_worldScene`)이면 그 씬을
@@ -95,6 +108,10 @@ namespace sw
         bool           canCross() const { return needsLoad() == false || _transition == SceneLinkTransition::Loading || _state == SceneLinkState::Open; }
         SceneLinkState getState() const { return _state; }
 
+        /** @brief 게임 신호(스킬 장착 · 퀘스트 단계)로 거리와 상관없이 건너편을 미리 읽습니다. 짓고 여는 것은 여전히 거리가 정한다. 끄면 거리 판정만 남는다. */
+        FUNCTION( DevCommand = "link.preload", Tooltip = "on(bool): read the other side ahead of time, regardless of distance" )
+        void setPreloadSignal( bool bOn ) { _bPreloadSignal = bOn ? SW_TRUE : SW_FALSE; }
+
         /** @brief 지금 이 링크의 변환입니다. 출구가 없거나 사라졌으면 nullopt 입니다. */
         [[nodiscard]] optional<SceneLinkTransform> computeTransform() const;
         /** @brief 월드 점이 @p previous 에서 @p current 로 가며 경계를 넘었으면 true 입니다. */
@@ -106,8 +123,18 @@ namespace sw
          */
         [[nodiscard]] bool traverse( GameObject& traveler );
 
+        /**
+         * @brief @p from 에서 이 링크 너머의 @p target 까지의 길입니다. 곧게 본 자리가 경계를 넘지 않거나 곧장 가는 것보다 길면 nullopt 입니다.
+         * @details 소리 · AI 시야가 문 너머를 같은 값으로 읽는다. 문의 열림(`getState`)은 보지 않는다 — `findShortestPath` 가 본다.
+         */
+        [[nodiscard]] optional<SceneLinkPath> findPath( const float3& from, const float3& target ) const;
+        /** @brief 매니저의 열린 링크 가운데 @p from 에서 @p target 까지 가장 짧은 길입니다. 곧장 가는 것이 더 짧으면 nullopt 입니다. */
+        [[nodiscard]] static optional<SceneLinkPath> findShortestPath( const GameObjectManager& manager, const float3& from, const float3& target );
+
         /** @brief `isCrossing` 의 링크 로컬 판정입니다. */
         [[nodiscard]] static bool isCrossingLocal( SceneLinkBoundary boundary, const float3& halfExtents, const float3& previous, const float3& current );
+        /** @brief 경계를 넘는 선분이면 넘는 자리의 비율(0 = @p previous, 1 = @p current)입니다. */
+        [[nodiscard]] static optional<float32> findCrossingLocal( SceneLinkBoundary boundary, const float3& halfExtents, const float3& previous, const float3& current );
 
     private:
         friend class SceneLinkSubsystem; ///< 상태 · 풀린 출구 · 기다리는 몸을 쓴다
@@ -152,6 +179,9 @@ namespace sw
         int32 _streamingPriority{ 3 };
         PROPERTY( Category = "Preload", DisplayName = "Exit Position", Tooltip = "Where to stream before the exit object is loaded (absolute, meters)", Units = m )
         float3 _exitPosition{};
+
+        PROPERTY( RuntimeState, Category = "Preload", DisplayName = "Preload Signal", Tooltip = "Runtime: the game asked to read the other side" )
+        uint8 _bPreloadSignal : 1;
 
         PROPERTY( RuntimeState, ReadOnly )
         SceneLinkState _state{ SceneLinkState::Closed }; ///< 지난 갱신의 값을 다음 요청(이력 구간)과 넘기 판정이 읽는다

@@ -6,8 +6,8 @@
 <Scenario name="game.testbed.fizzler" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="dev/maps/fizzler.scene.xml"/>
 	<WaitUntil watch="Object.Property" target="Fizzler" key="PortalFizzlerComponent._dissolvedCount" atLeast="1" timeoutFrames="180"/>
-	<DevCommand line="portalgun.shoot 0 0 -90"/>
-	<DevCommand line="portalgun.shoot 1 90 0"/>
+	<DevCommand line="portalgun.shoot Gun 0 0 -90"/>
+	<DevCommand line="portalgun.shoot Gun 1 90 0"/>
 	<Expect watch="Object.Property" target="Gun" key="PortalGunComponent._placedMask" atLeast="3"/>
 	<DevCommand line="object.place Gun 6 1 0"/>
 	<WaitUntil watch="Object.Property" target="Gun" key="PortalGunComponent._placedMask" atMost="0" timeoutFrames="60"/>

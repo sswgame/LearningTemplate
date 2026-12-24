@@ -43,6 +43,14 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<entity id="5" name="Stranger">
+			<GameObject _schemaVersion="0" _name="Stranger" _bActive="true">
+				<_listComponent>
+					<AudioEmitterComponent _localID="6301528874120931013" _localPosition="0,1,3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _event="" />
+					<AIStimulusSourceComponent _localID="6301528874120931014" _team="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 		<entity id="4" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="false">
 				<_listComponent>

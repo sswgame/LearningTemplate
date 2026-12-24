@@ -61,9 +61,12 @@
 	<WaitUntil watch="Domain.OpenCount" target="DomainDirector" equals="1" timeoutWall="30"/>
 	<WaitUntil watch="Object.Z" target="Player" near="500" tolerance="1" timeoutFrames="10"/>
 	<WaitUntil watch="Character.MovementMode" target="Player" is="Walking" timeoutFrames="60"/>
+	<!-- bubble 은 배속 0.5 인 세계다 -->
+	<WaitUntil watch="Object.Property" target="Player" key="SceneWorldMemberComponent._timeScale" near="0.5" tolerance="0.001" timeoutFrames="10"/>
 	<Press slot="Key.W"/>
 	<WaitUntil watch="Domain.OpenCount" target="DomainDirector" equals="0" timeoutFrames="300"/>
 	<Release slot="Key.W"/>
+	<WaitUntil watch="Object.Property" target="Player" key="SceneWorldMemberComponent._timeScale" near="1" tolerance="0.001" timeoutFrames="10"/>
 	<Expect watch="Object.Z" target="Player" near="0" tolerance="1.5"/>
 	<WaitUntil watch="Scene.SubLevelCount" equals="0" timeoutFrames="30"/>
 

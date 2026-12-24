@@ -69,7 +69,7 @@ namespace sw
         const bool                  bCannot  = pManager == nullptr || pSelf == nullptr || portal < 0 || portal > 1;
         if ( bCannot )
             return false;
-        const float3 origin = pSelf->getWorldPosition();
+        const float3 origin = pSelf->getWorldPosition() + float3{ 0.0f, _muzzleHeight, 0.0f };
         WorldRayHit  hit;
         if ( ScenePhysicsRaycastQuery{ *pManager }.raycast( origin, origin + direction * _range, getOwnerObjectID(), hit ) == false )
             return false;

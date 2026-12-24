@@ -7,7 +7,7 @@
 	<Launch variable="gv_firstMinigame" value="emberkeep"/>
 	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="BossRaid.Preparing" equals="1" timeoutFrames="120"/>
-	<DevCommand line="bossraid.reset"/>
+	<DevCommand line="bossraid.reset Director"/>
 	<Expect watch="BossRaid.Gold" equals="0"/>
 	<Expect watch="BossRaid.ItemLevel" equals="1300"/>
 	<ActionAxis name="Move" x="1" holdTime="0.1"/>

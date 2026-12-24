@@ -58,6 +58,47 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<entity id="12" name="Straddler">
+			<GameObject _schemaVersion="0" _name="Straddler" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903320" _localPosition="0.75,0.3,5" _localRotation="0,0,0" _localScale="0.3,0.3,0.6" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.6" />
+					<SceneLinkStraddleComponent _localID="163493842152903321" _halfDepth="0.3" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="13" name="BoxExit">
+			<GameObject _schemaVersion="0" _name="BoxExit" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="6301528874120931030" _localPosition="0,1,3" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="14" name="PocketBox">
+			<GameObject _schemaVersion="0" _name="PocketBox" _bActive="true">
+				<_listComponent>
+					<SceneLinkComponent _localID="6301528874120931031" _localPosition="-4,1,0" _boundary="Box" _halfExtents="0.5,0.5,0.5" _destination="13" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="15" name="BoxScreen">
+			<GameObject _schemaVersion="0" _name="BoxScreen" _bActive="false">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903330" _localPosition="-4,1,-0.5" _localScale="1,1,1" _meshID="Sprite" _materialPath="guid:7c2e5a91d3f44b6e8a0c1d5b9e6f2a47" _boundsRadius="0.8">
+						<_renderFlags _bRenderInCapture="false" />
+					</MeshComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="16" name="BoxCamera">
+			<GameObject _schemaVersion="0" _name="BoxCamera" _bActive="false">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340728010" _localPosition="-4,1,-3" _fovY="43.6" _nearZ="0.1" _farZ="100" _priority="0" _role="Capture">
+						<_renderOutput _screenRect="0,0,1,1" _renderTexture="rendertarget/scene_link_box_view" _renderTextureWidth="256" _renderTextureHeight="256" _resolutionScale="1" _updateRate="0" _visibilityObject="15" _target="RenderTexture" _bShadows="true" _bPostProcess="false" />
+					</CameraComponent>
+					<SceneLinkViewComponent _localID="6301528874120931032" _linkObject="14" _screenObject="15" _face="Back" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 		<entity id="9" name="DoorScreen">
 			<GameObject _schemaVersion="0" _name="DoorScreen" _bActive="false">
 				<_listComponent>
@@ -91,6 +132,14 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,1.3,0" _localRotation="0,0,0" _localScale="2.2,0.1,0.1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="2" />
 					<SceneLinkComponent _localID="6301528874120931001" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _boundary="Rectangle" _halfExtents="1,1.2,1" _transition="Loading" _worldName="Cellar" _worldScene="guid:4ab0610ea9094531902d27357fbb4758" _worldPosition="400,0,0" _exitName="Exit" />
 					<TeleportTriggerComponent _localID="4021243564544822838" _activatorTag="Player" _bOnce="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="11" name="Guard">
+			<GameObject _schemaVersion="0" _name="Guard" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="6301528874120931011" _localPosition="0.9,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<StealthObserverComponent _localID="6301528874120931012" _team="1" _moveSpeed="0" />
 				</_listComponent>
 			</GameObject>
 		</entity>

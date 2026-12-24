@@ -169,6 +169,14 @@ namespace sw
                 pollOpening( manager, *pDomain );
                 continue;
             }
+            const DomainDef* const pDef = _pCatalog != nullptr ? _pCatalog->findEntry( pDomain->_defID ) : nullptr;
+            if ( pDef != nullptr && pDomain->_mode == DomainMode::NewWorld )
+            {
+                // 세이브를 되돌린 뒤에도 배속이 서도록 프레임마다 적는다
+                fixed_string<constant::buffer::kMax64> name;
+                formatSubLevelName( serial, name );
+                manager.getSubsystem<SceneLinkSubsystem>().setWorldTimeScale( name.c_str(), pDef->_timeScale );
+            }
             const bool bTimeUp = pDomain->_bTimed && pDomain->_remaining.update( GameSeconds{ _pendingDelta } );
             if ( bTimeUp == false )
                 keepInside( manager, *pDomain );

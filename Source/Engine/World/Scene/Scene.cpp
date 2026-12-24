@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Duration.h"
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Diagnostics/ScopedTimer.h"
@@ -21,6 +22,7 @@
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
+#include "Engine/World/Object/Component/ITimeCatchUp.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
@@ -29,6 +31,7 @@
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/World/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 #include "Engine/World/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
@@ -734,6 +737,30 @@ namespace sw
             GameObject* pGo = _objectManager->findGameObjectByID( objectID );
             if ( pGo != nullptr )
                 _objectManager->destroyGameObject( pGo );
+        }
+    }
+
+    Duration Scene::getWorldTime() const
+    {
+        return Duration::fromSeconds( getObjectManager()->getTimeClocks().getElapsedSeconds( SceneTimeClocks::kWorldClock ) );
+    }
+
+    void Scene::catchUpObjects( const vector<uint64>& listObjectID, const GameSeconds away ) const
+    {
+        if ( away <= GameSeconds{} )
+            return;
+        vector<ITimeCatchUp*> listTarget;
+        for ( const uint64 objectID : listObjectID )
+        {
+            GameObject* const pObject = getObjectManager()->findGameObjectByID( objectID );
+            if ( pObject == nullptr )
+                continue;
+            listTarget.clear();
+            pObject->findInterfaces<ITimeCatchUp>( listTarget );
+            for ( ITimeCatchUp* pTarget : listTarget )
+            {
+                pTarget->catchUpTime( away );
+            }
         }
     }
 
@@ -1583,7 +1610,7 @@ namespace sw
         _objectManager->collectFrameViews( getActiveGameCamera() );
         // 스트리밍 원점은 지난 프레임 끝의 뷰 자리들이다(분할 화면 · PiP 둘레도 올라 있다) — 셀은 프레임 끝(`DestroyPost`)에 오르내린다. 바깥 원점(서버의 접속자)을 쓰면 넣지 않는다.
         SceneStreamingSubsystem& streaming = _objectManager->getSubsystem<SceneStreamingSubsystem>();
-        if ( streaming.isStreaming() && streaming.usesExternalSources() == false )
+        if ( streaming.hasStreamingCells() && streaming.usesExternalSources() == false )
         {
             small_vector<float3, 4> listPosition;
             for ( uint32 index = 0; index < _objectManager->getFrameViewCount(); ++index )
