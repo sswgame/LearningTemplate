@@ -260,8 +260,16 @@ SW_TEST_CASE( FrameViewResourcesTest, CloudFarMapBakesOnlyWhenCloudInputsChange 
     SW_EXPECT_EQUAL( fixture.selectCloudFarBakeCount( sceneState, float4x4::makeRotationY( 1.0f ) ), 0u );
     SW_EXPECT_TRUE( fixture.has( "CloudFarMap" ) );
 
+    SW_EXPECT_EQUAL( fixture._view._cloudFarDrawSlice, CloudFarInputs::kColumnSliceCount ); // 맵이 없던 프레임은 통째로
+
+    // 값이 바뀌면 열 묶음을 한 프레임에 하나씩, 한 바퀴만 굽는다
     sceneState._cloudFarInputs._shape._x = 0.7f;
-    SW_EXPECT_EQUAL( fixture.selectCloudFarBakeCount( sceneState, float4x4::Identity ), 1u );
+    for ( uint32 slice = 0; slice < CloudFarInputs::kColumnSliceCount; ++slice )
+    {
+        SW_EXPECT_EQUAL( fixture.selectCloudFarBakeCount( sceneState, float4x4::Identity ), 1u );
+        SW_EXPECT_EQUAL( fixture._view._cloudFarDrawSlice, slice );
+    }
+    SW_EXPECT_EQUAL( fixture.selectCloudFarBakeCount( sceneState, float4x4::Identity ), 0u );
 
     fixture._settings._bCloudFarBake = SW_FALSE;
     SW_EXPECT_EQUAL( fixture.selectCloudFarBakeCount( sceneState, float4x4::Identity ), 0u );
@@ -278,11 +286,11 @@ SW_TEST_CASE( FrameViewResourcesTest, CloudFarKeyQuantizesWindAndIgnoresHistoryW
     sky._cloudVolume = float4{ 1.5f, 18.0f, 0.9f, 48.0f };
     const float4         lightColor{ 1.0f, 1.0f, 1.0f, 0.0f };
     const float4         light{ 0.0f, -1.0f, 0.0f, 3.0f };
-    const CloudFarInputs first = CloudFarInputs::make( sky, lightColor, light, Duration{} );
+    const CloudFarInputs first = CloudFarInputs::make( sky, lightColor, light, Duration{}, 1024u );
     sky._cloudVolume._z        = 0.1f;
-    const CloudFarInputs soon  = CloudFarInputs::make( sky, lightColor, light, Duration::fromSeconds( 1 ) ); // 10 m — 텍셀 폭(약 37 m) 안
+    const CloudFarInputs soon  = CloudFarInputs::make( sky, lightColor, light, Duration::fromSeconds( 1 ), 1024u ); // 10 m — 텍셀 폭(약 37 m) 안
     SW_EXPECT_EQUAL( Memory::compare( &first, &soon, sizeof( CloudFarInputs ) ), 0 );
-    const CloudFarInputs later = CloudFarInputs::make( sky, lightColor, light, Duration::fromSeconds( 10 ) ); // 100 m
+    const CloudFarInputs later = CloudFarInputs::make( sky, lightColor, light, Duration::fromSeconds( 10 ), 1024u ); // 100 m
     SW_EXPECT_TRUE( Memory::compare( &first, &later, sizeof( CloudFarInputs ) ) != 0 );
 }
 

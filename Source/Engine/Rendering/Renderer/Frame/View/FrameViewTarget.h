@@ -93,6 +93,9 @@ namespace sw
      */
     struct CloudFarInputs
     {
+        /// @brief 값이 바뀌면 맵을 이 수의 열 묶음으로 나눠 한 프레임에 하나씩 굽는다(언리얼 실시간 스카이 캡처의 시간 분할). 맵이 없던 프레임은 통째로 굽는다.
+        static constexpr uint32 kColumnSliceCount = 8;
+
         float4 _shape{};           ///< g_SkyCloudShape
         float4 _wind{};            ///< g_SkyCloudWind
         float4 _color{};           ///< g_SkyCloudColor
@@ -104,8 +107,11 @@ namespace sw
         float4 _keyLight{};        ///< g_KeyLightDirIntensity
         float4 _windStepAndMode{}; ///< x 바람이 흘린 칸 번호, y 대기 모드 값(g_SkyAtmosphereRayleigh.w), zw 0
 
-        /** @brief 이 프레임의 값을 모읍니다. @p materialClock 은 셰이더의 `g_SwMaterialTime` 과 같은 머티리얼 시계입니다. */
-        [[nodiscard]] static SW_API CloudFarInputs make( const FrameSkyState& sky, const float4& keyLightColor, const float4& keyLight, Duration materialClock );
+        /**
+         * @brief 이 프레임의 값을 모읍니다. @p materialClock 은 셰이더의 `g_SwMaterialTime` 과 같은 머티리얼 시계입니다.
+         * @param mapWidth 파이프라인 XML 이 정한 맵 첨부의 폭입니다(방위 텍셀 하나의 폭이 바람의 다시 굽기 칸이다). 맵이 없는 파이프라인은 0 입니다.
+         */
+        [[nodiscard]] static SW_API CloudFarInputs make( const FrameSkyState& sky, const float4& keyLightColor, const float4& keyLight, Duration materialClock, uint32 mapWidth );
     };
 
     /**
@@ -231,7 +237,12 @@ namespace sw
         float4x4     _skyLUTViewProj{};
         /// @brief 먼 구름 맵을 마지막으로 구운 값입니다(`_listPassCacheValid` 와 함께 본다).
         CloudFarInputs _cloudFarInputs{};
-        vector<uint8>  _listPassCacheValid;
+        /// @brief 이번 프레임에 구울 열 묶음입니다. `CloudFarInputs::kColumnSliceCount` 면 통째로 굽는다.
+        uint32 _cloudFarDrawSlice{ CloudFarInputs::kColumnSliceCount };
+        /// @brief 다음에 구울 열 묶음(돌려 가며 굽는다)과, 값이 바뀐 뒤 아직 굽지 않은 묶음 수입니다.
+        uint32        _cloudFarSliceCursor{ 0 };
+        uint32        _cloudFarPendingSlices{ 0 };
+        vector<uint8> _listPassCacheValid;
         /**
          * @brief FSR 1 의 중간 RT(EASU 출력 = Present 뷰포트 크기, RGBA8)입니다. 이 뷰가 FSR 로 키울 때만 있다(`prepareUpscale`).
          * @details 크기는 Present 뷰포트(화면 사각형 · 자기 출력)다 — 풀(배율 크기)과 다르고 출력이 바뀌면 다시 만든다.

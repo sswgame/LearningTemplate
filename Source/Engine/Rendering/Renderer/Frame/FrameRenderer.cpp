@@ -975,7 +975,11 @@ namespace sw
         sceneState._skyLUTInputs._arrAtmosphere[3] = _state._frameSky._groundIntensity;
         sceneState._skyLUTInputs._toLight          = float4{ lightDir._x, lightDir._y, lightDir._z, 0.0f };
         const Duration materialClock               = Duration::fromSeconds( _state._gpuScene.getVertexAnimationTime() ); // 셰이더의 g_SwMaterialTime 과 같은 값
-        sceneState._cloudFarInputs                 = CloudFarInputs::make( _state._frameSky, _state._frameLight._colorAmbient, lightDir, materialClock );
+        // 먼 구름 맵의 폭은 파이프라인 XML 의 첨부가 정본이다. 패스가 없는 파이프라인은 0(맵을 굽지 않는다).
+        const RenderGraphPassDesc*  pCloudFarPass = _pipelineResource.findUniquePass<RenderPassKind::CloudFarBake>();
+        const RenderPassAttachment* pCloudFarMap  = pCloudFarPass != nullptr ? _pipelineResource.getDesc().findAttachment( pCloudFarPass->_listOutput[0] ) : nullptr;
+        const uint32                cloudFarWidth = pCloudFarMap != nullptr ? pCloudFarMap->_width : 0u;
+        sceneState._cloudFarInputs                = CloudFarInputs::make( _state._frameSky, _state._frameLight._colorAmbient, lightDir, materialClock, cloudFarWidth );
         // 볼륨 안개 — 파이프라인의 froxel 패스와 그 PSO 가 있어야 켠다(없으면 상태가 이유를 낸다). 추가 뷰는 고르기에서 뺀다(`prepareExtraView`).
         const RenderGraphPassDesc* pFogVolumePass = _pipelineResource.findUniquePass<RenderPassKind::VolumetricFog>();
         const bool                 bFogPassReady  = pFogVolumePass != nullptr && _psoManager.getPassPSO( *pFogVolumePass ) != nullptr;

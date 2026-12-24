@@ -19,7 +19,7 @@
  * 같은 파일의 `SW_PASS_CLOUD_SHADOW` 퍼뮤테이션이 같은 밀도로 구름 그림자 맵을, `SW_PASS_CLOUD_FAR_BAKE` 퍼뮤테이션이 먼 구름 맵을 굽는다(파일 끝).
  * 먼 구름 맵(원본 역할, 켠 뷰만): 층까지가 SW_CLOUD_FAR_START_KM 보다 먼 낮은 시선(y < 층 고도 / 거리)은 방위(u) × 높이(v, 지평선 쪽이 촘촘) 맵을 읽고 걷지 않는다. 층은 카메라를 따라오므로
  *     맵은 시선 방향과 구름 · 빛 값만의 함수다(언리얼이 먼 구름을 스카이 캡처에, 호라이즌 제로 던이 파노라마에 굽는 것과 같은 갈래). 걸음 시작을 고정해 굽고 걸음을 늘린다(한 번 구워 여러 프레임이 읽는다).
- *     shortcut: 한 프레임에 통째로 굽는다. 다시 굽는 프레임의 스파이크가 보이면 열 단위로 나눠 굽는다.
+ *     값이 바뀌면 열 묶음(`CloudFarInputs::kColumnSliceCount`)을 한 프레임에 하나씩 가위로 굽는다. 값이 계속 바뀌는 동안 묶음마다 다른 프레임의 값이다(한 바퀴 안의 차이).
  */
 
 static const float kCloudHorizonFadeStart   = SW_CLOUD_HORIZON_FADE_START; // sky.hlsl 과 같은 값 — 이 y 아래는 구름이 없다

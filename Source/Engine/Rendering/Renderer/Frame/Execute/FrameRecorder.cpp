@@ -3250,8 +3250,27 @@ namespace sw
         // PSO 가 0이면 `drawFullscreen` 이 파이프라인 설정을 건너뛴다. 대체할 PSO 는 테이블이 정한 것만 쓴다(Tonemap 은 Present).
         const RHIPipelineStateHandle pso = _psoManager.getPassPSO( input._passDesc );
 
+        // 먼 구름 맵은 이번 프레임의 열 묶음만 가위로 칠한다(첨부가 Load 라 나머지 열은 남는다). 통째로 굽는 프레임은 아래 길이다.
+        if ( input._passType == RenderPassKind::CloudFarBake && _pActiveView->_cloudFarDrawSlice < CloudFarInputs::kColumnSliceCount )
+        {
+            executeFullscreenColumnSlice( context, pso, *pTarget, _pActiveView->_cloudFarDrawSlice, CloudFarInputs::kColumnSliceCount );
+            return;
+        }
+
         // 클리어 색은 타깃 첨부의 선언이다(SSAO 의 흰색 = 가림 없음도 AOColor 선언에 있다).
         executeFullscreenInto( context, pso, *pTarget );
+    }
+
+    void FrameRecorder::executeFullscreenColumnSlice( FramePassContext& context, RHIPipelineStateHandle pso, const hashed_string& targetName, uint32 slice, uint32 sliceCount )
+    {
+        const TransientAttachmentPool::Attachment& target     = findTransientAttachment( targetName );
+        const uint32                               sliceWidth = ( target._width + sliceCount - 1 ) / sliceCount;
+        const uint32                               height     = target._height;
+        if ( beginColorPass( context, targetName, hashed_string{}, getColorLoadFor( targetName ), RHIRenderPassLoadOp::Load ) == false )
+            return;
+        context._pCmd->setScissorRect( RHIScissorRect{ slice * sliceWidth, 0, sliceWidth, height } );
+        drawFullscreen( context, pso, 0 );
+        context.endRenderPass();
     }
 
     bool FrameRecorder::isTiledLightingReady( const FrameViewTarget& view ) const
