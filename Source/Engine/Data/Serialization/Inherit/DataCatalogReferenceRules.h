@@ -40,6 +40,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class ValidationContext;
@@ -47,45 +49,95 @@ namespace sw
 
     /**
      * @struct DataCatalogReferenceRule
-     * @brief 참조 규칙 한 줄입니다(표의 `<Reference>`).
+     * @brief 참조 규칙 한 줄입니다(표의 `<Reference>`). 속성 이름은 PROPERTY 이름이다(`XMLFields`).
      */
-    struct DataCatalogReferenceRule
+    REFLECT()
+    struct SW_API DataCatalogReferenceRule
     {
-        string         _rootName;           ///< 카탈로그 루트 원소 이름
-        vector<string> _listOwnerPath;      ///< 루트의 자식(항목)에서 값을 적은 원소까지의 원소 이름들(`Class/Learn`)
-        string         _attribute;          ///< id 를 적은 속성
-        string         _target;             ///< 가리키는 원소 이름(루트의 자식). 겹침 규칙(`<Unique>`)은 비어 있다
-        string         _targetKey;          ///< 가리키는 원소의 id 속성(기본 `id`)
-        string         _defaultAttribute;   ///< `_attribute` 를 적지 않았으면 이 속성의 값을 id 로 본다(기술의 `frames` 가 없으면 자기 `id`). 비면 없음
-        string         _fileAttribute;      ///< 가리키는 원소를 이 파일이 아니라 루트의 이 속성이 적은 에셋(루트의 자식)에서 찾는다. 루트가 적지 않았으면 보지 않는다(필수는 읽는 코드가 본다)
-        bool           _bNamed{ false };    ///< 값이 `id:수` 꼴이다(콜론 앞이 id)
-        bool           _bOptional{ false }; ///< 깨져도 경고만 한다
-        bool           _bInEntry{ false };  ///< 가리키는 원소를 루트가 아니라 같은 항목(owner 경로의 첫 원소)의 자식에서 찾는다(퀘스트 안의 단계 · 트리 안의 스킬)
-        bool           _bAbsent{ false };   ///< 값이 가리키는 원소가 없어야 한다(`absent="true"` — 지운 항목의 id 를 이어받는 칸, 부품의 `replaces`)
-        bool           _bUnique{ false };   ///< 겹침 규칙(`<Unique owner attribute>`) — owner 원소의 attribute 값이 한 파일 안에서 겹치면 오류다
+        REFLECT_BODY();
+
+        string         _rootName;      ///< 카탈로그 루트 원소 이름
+        vector<string> _listOwnerPath; ///< 루트의 자식(항목)에서 값을 적은 원소까지의 원소 이름들(`_owner` 를 '/' 로 나눈 것)
+        PROPERTY( Required )
+        string _owner; ///< 값을 적은 원소 경로 글(`Class/Learn`)
+        PROPERTY( Required )
+        string _attribute; ///< id 를 적은 속성
+        PROPERTY( Required )
+        string _target; ///< 가리키는 원소 이름(루트의 자식). 겹침 규칙(`<Unique>`)은 비어 있다
+        PROPERTY()
+        string _targetKey{ "id" }; ///< 가리키는 원소의 id 속성
+        PROPERTY()
+        string _defaultAttribute; ///< `_attribute` 를 적지 않았으면 이 속성의 값을 id 로 본다(기술의 `frames` 가 없으면 자기 `id`). 비면 없음
+        PROPERTY( Name = "file" )
+        string _fileAttribute; ///< 가리키는 원소를 이 파일이 아니라 루트의 이 속성이 적은 에셋(루트의 자식)에서 찾는다. 루트가 적지 않았으면 보지 않는다(필수는 읽는 코드가 본다)
+        PROPERTY()
+        bool _bNamed{ false }; ///< 값이 `id:수` 꼴이다(콜론 앞이 id)
+        PROPERTY()
+        bool _bOptional{ false }; ///< 깨져도 경고만 한다
+        PROPERTY()
+        bool _bInEntry{ false }; ///< 가리키는 원소를 루트가 아니라 같은 항목(owner 경로의 첫 원소)의 자식에서 찾는다(퀘스트 안의 단계 · 트리 안의 스킬)
+        PROPERTY()
+        bool _bAbsent{ false }; ///< 값이 가리키는 원소가 없어야 한다(`absent="true"` — 지운 항목의 id 를 이어받는 칸, 부품의 `replaces`)
+        bool _bUnique{ false }; ///< 겹침 규칙(`<Unique owner attribute>`) — owner 원소의 attribute 값이 한 파일 안에서 겹치면 오류다
+    };
+
+    /** @brief 겹침 줄(`<Unique>`)의 칸입니다. `<Reference>` 와 달리 owner · attribute 만 받는다. */
+    REFLECT()
+    struct SW_API DataCatalogUniqueRow
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _owner;
+        PROPERTY( Required )
+        string _attribute;
+    };
+
+    /** @brief 루트 이름 한 칸을 받는 줄입니다(`<Catalog root>` · `<Cooked root>`). */
+    REFLECT()
+    struct SW_API DataCatalogRootRow
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _root;
     };
 
     /**
      * @struct DataCatalogKeyTarget
      * @brief 항목 종류 한 줄입니다(표의 `<CatalogKey tag catalog entry>`) — `CatalogKey<Tag>` 의 `Tag` 이름이 가리키는 카탈로그 루트와 항목 원소.
      */
-    struct DataCatalogKeyTarget
+    REFLECT()
+    struct SW_API DataCatalogKeyTarget
     {
-        string _tag;       ///< 항목 종류 이름(이름공간 없는 C++ 형식 이름 — 프로퍼티 메타 `_catalogKeyTag`)
-        string _catalog;   ///< 카탈로그 루트 원소 이름
-        string _entry;     ///< 항목 원소 경로 — 루트의 자식부터 '/' 로 잇는다(`Honor/Action` · 서식지 키 `Habitat/Key`)
-        string _targetKey; ///< 항목의 id 속성(기본 `id`)
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _tag; ///< 항목 종류 이름(이름공간 없는 C++ 형식 이름 — 프로퍼티 메타 `_catalogKeyTag`)
+        PROPERTY( Required )
+        string _catalog; ///< 카탈로그 루트 원소 이름
+        PROPERTY( Required )
+        string _entry; ///< 항목 원소 경로 — 루트의 자식부터 '/' 로 잇는다(`Honor/Action` · 서식지 키 `Habitat/Key`)
+        PROPERTY()
+        string _targetKey{ "id" }; ///< 항목의 id 속성
     };
 
     /**
      * @struct DataCatalogKeyField
      * @brief 카탈로그 키 칸 한 줄입니다(표의 `<Field owner field tag>`) — 씬 · 프리팹에서 원소 `owner` 의 속성 · 목록 원소 `field` 가 항목 종류 `tag` 의 id 다.
      */
-    struct DataCatalogKeyField
+    REFLECT()
+    struct SW_API DataCatalogKeyField
     {
-        string _owner;     ///< 칸을 가진 리플렉션 형식 이름(씬 · 프리팹의 원소 이름 — 컴포넌트 · 구조체, 또는 `<Element>` 줄이 카탈로그 원소로 이은 정의 형식)
-        string _field;     ///< 리플렉션 칸 이름(`PropertyInfo::_name` — `PROPERTY( Name )` 으로 바꿨으면 그 이름이지 멤버 이름이 아니다). 씬의 속성, 또는 `<item>` · `<entry>` 를 품은 자식 원소
-        string _tag;       ///< 항목 종류 이름(`<CatalogKey tag>`)
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _owner; ///< 칸을 가진 리플렉션 형식 이름(씬 · 프리팹의 원소 이름 — 컴포넌트 · 구조체, 또는 `<Element>` 줄이 카탈로그 원소로 이은 정의 형식)
+        PROPERTY( Required )
+        string _field; ///< 리플렉션 칸 이름(`PropertyInfo::_name` — `PROPERTY( Name )` 으로 바꿨으면 그 이름이지 멤버 이름이 아니다). 씬의 속성, 또는 `<item>` · `<entry>` 를 품은 자식 원소
+        PROPERTY( Required )
+        string _tag; ///< 항목 종류 이름(`<CatalogKey tag>`)
+        PROPERTY()
         string _attribute; ///< 카탈로그 원소에서 이 칸을 적은 속성(`PROPERTY( Name )` 철자). 비면 칸 이름에서 `_` 를 뗀 것(`XMLFields::getAttributeName` 과 같다)
     };
 
@@ -106,11 +158,17 @@ namespace sw
      * @brief 구조체 칸 한 줄입니다(표의 `<Struct owner field type>`) — 씬 · 프리팹에서 구조체 칸 하나는 형식 이름이 아니라 칸 이름의 원소로 적혀(`<_eliteEnemyKind>`)
      *        쿠커가 원소 이름으로 주인을 찾을 수 없다. 이 줄이 "`owner` 원소 아래 `field` 원소는 `type` 이다" 를 알린다.
      */
-    struct DataCatalogKeyStruct
+    REFLECT()
+    struct SW_API DataCatalogKeyStruct
     {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
         string _owner; ///< 칸을 가진 리플렉션 형식 이름
+        PROPERTY( Required )
         string _field; ///< 구조체 칸 이름(자식 원소 이름)
-        string _type;  ///< 칸의 구조체 형식 이름(그 형식의 `<Field>` · `<Struct>` 줄이 다시 걸린다)
+        PROPERTY( Required )
+        string _type; ///< 칸의 구조체 형식 이름(그 형식의 `<Field>` · `<Struct>` 줄이 다시 걸린다)
     };
 
     /**
@@ -118,20 +176,31 @@ namespace sw
      * @brief 정의 형식 ↔ 카탈로그 원소 연결 한 줄입니다(표의 `<Element type catalog path>`) — 카탈로그 정의(`MechPartDef`)는 카탈로그 글에 형식 이름이 아니라 원소 이름(`<Part>`)으로
      *        적혀, 정의의 카탈로그 키 칸(무기 → 탄)을 쿠커가 찾으려면 이 연결이 필요하다. 정의의 칸은 속성으로 적히고 목록은 쉼표 목록이다(`XMLFields`).
      */
-    struct DataCatalogKeyElement
+    REFLECT()
+    struct SW_API DataCatalogKeyElement
     {
-        string _type;    ///< 정의 형식 이름(`<Field owner>`)
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _type; ///< 정의 형식 이름(`<Field owner>`)
+        PROPERTY( Required )
         string _catalog; ///< 카탈로그 루트 원소 이름
-        string _path;    ///< 원소 경로 — 루트의 자식부터 '/' 로 잇는다
+        PROPERTY( Required )
+        string _path; ///< 원소 경로 — 루트의 자식부터 '/' 로 잇는다
     };
 
     /**
      * @struct DataCatalogKeyDerived
      * @brief 물려받은 형식 한 줄입니다(표의 `<Derived type base>`) — 씬 · 프리팹의 원소 이름은 가장 아래 형식이라, 바탕의 키 칸 줄(`<Field owner>` · `<Struct owner>`)을 찾으려면 이 연결이 필요하다.
      */
-    struct DataCatalogKeyDerived
+    REFLECT()
+    struct SW_API DataCatalogKeyDerived
     {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
         string _type; ///< 물려받은 리플렉션 형식 이름
+        PROPERTY( Required )
         string _base; ///< 바탕 형식 이름(다시 물려받은 형식일 수 있다)
     };
 
