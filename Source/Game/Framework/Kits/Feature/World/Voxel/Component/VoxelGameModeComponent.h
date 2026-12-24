@@ -15,6 +15,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
@@ -44,6 +45,7 @@ namespace sw
 {
     struct AbsolutePosition;
     class GameObjectManager;
+    struct LocalStoreCompletion;
     struct VoxelBlockDef;
 
     /**
@@ -117,6 +119,22 @@ namespace sw
         FUNCTION( Watch = "Voxel.PoweredCells", Tooltip = "Switched-on levers, sensors, wires and pistons" )
         uint32 getPoweredCellCount() const { return _signal.getPoweredCount(); }
 
+        // ---- 만든 섬. 게임 세이브와 따로 두는 슬롯 하나다(포트나이트 크리에이티브의 섬 저장) ----
+        /** @brief 지금 섬을 지형 시드와 함께 로컬 저장에 씁니다. 틱이 끝난 뒤에만 부릅니다. */
+        FUNCTION( Category = "Voxel", Exec )
+        void saveIsland();
+        /** @brief 저장한 섬을 읽어 옵니다. 읽기가 끝난 뒤의 걸음에 적용합니다. */
+        FUNCTION( Category = "Voxel", Exec )
+        void loadIsland();
+        FUNCTION( Watch = "Voxel.IslandSaves", Tooltip = "Islands written to the local store" )
+        int32 getIslandSaveCount() const { return _islandSaveCount; }
+        FUNCTION( Watch = "Voxel.IslandLoads", Tooltip = "Saved islands applied to the world" )
+        int32 getIslandLoadCount() const { return _islandLoadCount; }
+        /** @brief 섬 바이트(시드 + 월드 상태)를 @p outBytes 에 씁니다. */
+        static void writeIsland( const VoxelWorld& world, uint32 seed, vector<uint8>& outBytes );
+        /** @brief 섬 바이트를 읽습니다. 시드가 다르거나 바이트가 맞지 않으면 false 이고 월드는 그대로입니다. */
+        [[nodiscard]] static bool readIsland( const vector<uint8>& bytes, uint32 seed, VoxelWorld& inoutWorld );
+
     protected:
         /** @brief 시드로 지형을 생성합니다. 블록 카탈로그가 없거나 블록 이름 PROPERTY 가 카탈로그에 없으면 오류를 남기고 false 를 반환합니다. */
         [[nodiscard]] bool startGame() override;
@@ -137,6 +155,10 @@ namespace sw
 
         /** @brief 유체 블록을 카탈로그 번호로 풀어 `_fluid` 에 넣습니다. 없는 블록이면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool resolveFluidBlocks();
+        /** @brief 섬 버튼을 읽고, 읽어 온 섬이 있으면 적용합니다. */
+        void updateIsland();
+        void onIslandWritten( const LocalStoreCompletion& completion );
+        void onIslandRead( const LocalStoreCompletion& completion );
 
     private:
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Auto Play Controller", Tooltip = "AI controller (with its behavior tree) that takes the player pawn while auto play is on" )
@@ -200,5 +222,18 @@ namespace sw
         int32 _centerChunkX; ///< 상주 범위의 가운데 청크입니다(몸이 든 청크).
         PROPERTY( Transient )
         int32 _centerChunkZ;
+
+        PROPERTY( Category = "Island", DisplayName = "Save Island Button", Tooltip = "Player pawn button that saves the island (empty: code only)" )
+        hashed_string _saveIslandButton{};
+        PROPERTY( Category = "Island", DisplayName = "Load Island Button", Tooltip = "Player pawn button that loads the saved island (empty: code only)" )
+        hashed_string _loadIslandButton{};
+        PROPERTY( Transient )
+        vector<uint8> _listLoadedByte{};
+        PROPERTY( Transient )
+        int32 _islandSaveCount{ 0 };
+        PROPERTY( Transient )
+        int32        _islandLoadCount{ 0 };
+        Subscription _islandReadRequest{};
+        Subscription _islandWriteRequest{};
     };
 } // namespace sw

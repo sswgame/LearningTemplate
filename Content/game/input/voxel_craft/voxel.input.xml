@@ -38,6 +38,14 @@
 		<bind source="Key" code="B"/>
 	</action>
 
+	<action name="Voxel.SaveIsland" layer="Voxel" trigger="Pressed">
+		<bind source="Key" code="K"/>
+	</action>
+
+	<action name="Voxel.LoadIsland" layer="Voxel" trigger="Pressed">
+		<bind source="Key" code="L"/>
+	</action>
+
 	<action name="Voxel.Mode" layer="Voxel" trigger="Pressed">
 		<bind source="Key" code="M"/>
 	</action>
