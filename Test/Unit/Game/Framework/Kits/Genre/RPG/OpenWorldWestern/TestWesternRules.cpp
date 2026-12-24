@@ -73,6 +73,7 @@ namespace
   <Bond level="1" xp="0"/>
   <Bond level="2" xp="10" unlocks="rear" stamina="10" fearResist="0.1"/>
   <Bond level="3" xp="30" unlocks="drift,piaffe" stamina="20" health="5" fearResist="0.3"/>
+  <Breeding bondLevel="2" maxBreed="1" upChance="1" bonusPerGeneration="0.1"/>
   <BondExperience ride="0.1" brush="15" feed="10" calm="5" brushCooldown="6"/>
   <Survival comfortMin="5" comfortMax="30" coreDrain="1.5" temperatureDrain="0.5" minRegenScale="0.2" staminaRegen="15" deadEyeDrain="20" deadEyeMinimum="10" healthRegenDelay="4" staminaRegenDelay="1" deadEyeRegenDelay="2" exhaustRatio="0.2"/>
   <DeadEye level="2" timeScale="0.4" marks="3" hunts="2"/>
@@ -1281,3 +1282,27 @@ SW_TEST_CASE( WesternAuthorityTest, OnlyTheAuthorityWorldMountsAndThrowsTheRider
 }
 
 SW_TEST_FILE_END()
+
+SW_TEST_CASE( WesternRulesTest, BondedHorsesBreedANextGeneration )
+{
+    sw::WesternCatalog catalog;
+    sw::ItemCatalog    items;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kWesternXML, "WesternTest" ) );
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kWesternItemsXML, "WesternTest" ) );
+    sw::optional<sw::WesternHorse> horse = sw::WesternHorse::make( catalog, items, sw::hashed_string( "steady" ), 1 );
+    sw::optional<sw::WesternHorse> partner = sw::WesternHorse::make( catalog, items, sw::hashed_string( "steady" ), 2 );
+    SW_REQUIRE_TRUE( horse.has_value() && partner.has_value() );
+
+    SW_EXPECT_FALSE( horse->breed( *partner ) ); // 유대 1 단계
+    horse->addBondXP( 10.0f );
+    partner->addBondXP( 10.0f );
+    SW_EXPECT_FALSE( horse->breed( *horse ) );
+    SW_REQUIRE_TRUE( horse->breed( *partner ) );
+    SW_EXPECT_EQ( 2, horse->getGeneration() );
+    SW_EXPECT_EQ( 1, horse->getBondLevel() );
+    SW_EXPECT_EQ( 1, partner->getBreedCount() );
+    SW_EXPECT_NEAR( 110.0f, horse->getStamina().getMax(), 0.01f ); // 세대 하나에 10%
+
+    horse->addBondXP( 10.0f );
+    SW_EXPECT_FALSE( horse->breed( *partner ) ); // 상대의 교배 횟수가 찼다
+}

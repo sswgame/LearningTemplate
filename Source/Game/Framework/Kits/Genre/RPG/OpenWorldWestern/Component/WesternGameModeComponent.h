@@ -162,6 +162,8 @@ namespace sw
         void toggleDeadEye();
         /** @brief 탄 말이 있으면 그 말을, 아니면 기수 곁의 가장 가까운 말(`_careRange` 안)을 돌봅니다(달래기 · 솔질 · 먹이 — `WesternHorse::care`, 탄 채로는 솔질하지 않는다). 곁에 말이 없으면 아무것도 하지 않습니다. 틱 뒤에 돕니다. */
         void careForHorse();
+        /** @brief 탄 말(없으면 곁의 말)을 그 곁의 다른 말과 교배합니다. */
+        void breedHorse();
         /** @brief 기수 폰이 선 자리(오브젝트의 장면 루트)입니다. 폰이나 장면이 없으면 nullptr 입니다. */
         const SceneComponent* findPlayerScene() const;
         /** @brief 기수 곁의 가장 가까운 말(`_careRange` 안)입니다. 없으면 nullptr 입니다. */
@@ -211,6 +213,8 @@ namespace sw
         hashed_string _deadEyeButton{};
         PROPERTY( Category = "Control", DisplayName = "Care Button", Tooltip = "Intent button on the rider pawn and on every horse pawn that calms, brushes or feeds the nearest horse (the ridden one while mounted)" )
         hashed_string _careButton{};
+        PROPERTY( Category = "Input", DisplayName = "Breed Button", Tooltip = "Button that breeds the horse in use with the other horse beside it" )
+        hashed_string _breedButton{};
         PROPERTY( Category = "Control", DisplayName = "Care Range", Min = 0.1, Tooltip = "How near the rider must be to a horse to care for it", Units = m )
         float32 _careRange{ 2.5f };
         // shortcut: 먹이는 가방이 아니라 정한 먹이 하나를 값없이 준다(프레리 플레이어에게 가방이 없다). 코어가 비어야 먹으므로 모을 수는 없다. 가방이 붙으면 가방에서 덜어 내는 쪽으로 올린다.
