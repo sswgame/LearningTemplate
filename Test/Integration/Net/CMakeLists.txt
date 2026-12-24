@@ -14,7 +14,7 @@ endif()
 
 file(GLOB list_net_script CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Scripts/network_sessions/*.py")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${list_net_script})
-include("${CMAKE_BINARY_DIR}/intermediate/config/NetworkTestItems.cmake")   # run-generators 가 낸 SW_NETWORK_TEST_ITEMS
+include("${SW_CONFIG_TABLE_DIR}/NetworkTestItems.cmake")   # run-generators 가 낸 SW_NETWORK_TEST_ITEMS
 
 get_filename_component(net_preset "${CMAKE_BINARY_DIR}" NAME)   # build/<프리셋> — 실행기가 build/<프리셋>/Bin 의 실행 파일을 쓴다
 foreach(net_line IN LISTS SW_NETWORK_TEST_ITEMS)

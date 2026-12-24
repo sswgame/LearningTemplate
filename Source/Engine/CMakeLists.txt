@@ -77,7 +77,7 @@ endif()
 # 1-1) 층 — 파일마다 층(Config/Rules/Layers/EngineLayers.toml → configure 가 EngineLayers.cmake 로)을 정하고, 층의 .cpp 는 아래 11) 의
 #      층 부분(`EngineLayer<N>`)이 짓는다. Engine 타깃 자신은 헤더 · 리플렉션 산출물 · Core/Jolt 오브젝트만 든다.
 # ------------------------------------------------------------------------------
-include("${CMAKE_BINARY_DIR}/intermediate/config/EngineLayers.cmake")
+include("${SW_CONFIG_TABLE_DIR}/EngineLayers.cmake")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Config/Rules/Layers/EngineLayers.toml")
 set(list_engine_layer_source "")
 foreach(layer IN LISTS SW_ENGINE_LAYER_LIST)
@@ -110,7 +110,7 @@ sw_enable_undefined_template_error(Engine) # `.inl` 누락을 링크가 아니�
 # 핫 리로드 ABI 다이제스트 — Engine 이 자기 헤더 지문을 박는다(`Engine/Base/Module/EngineABIDigest.cpp`). 모듈도 같은 값을 박는다.
 sw_define_engine_abi_digest()
 add_dependencies(Engine SwEngineABIDigest)
-target_include_directories(Engine PRIVATE "${CMAKE_BINARY_DIR}/generated/engineabi")
+target_include_directories(Engine PRIVATE "${SW_GENERATED_DIR}/engineabi")
 set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/Base/Module/EngineABIDigest.cpp" PROPERTIES
 	OBJECT_DEPENDS "${SW_ENGINE_ABI_DIGEST_HEADER}"
 )
@@ -130,7 +130,7 @@ sw_glob_source_tree(cook_code_inputs RECURSE
 	"${CMAKE_SOURCE_DIR}/Source/Dev/Tools/Cook/*.h" # 쿠커는 DevTools 에 있다 — 지문은 소스 글만 읽는다
 	"${CMAKE_SOURCE_DIR}/Source/Dev/Tools/Cook/*.cpp"
 )
-set(cook_code_header "${CMAKE_BINARY_DIR}/generated/engineabi/CookCodeDigest.gen.h")
+set(cook_code_header "${SW_GENERATED_DIR}/engineabi/CookCodeDigest.gen.h")
 # 쿠커 도구 판은 쿠킹하는 쪽의 vcpkg 기록이다 — 교차 빌드는 호스트 빌드의 것(HostTools.cmake), 아니면 이 빌드의 것.
 if(CMAKE_CROSSCOMPILING)
 	set(cook_vcpkg_status "${SW_HOST_VCPKG_STATUS}")
@@ -144,7 +144,7 @@ add_custom_command(
 	COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" cook-code-digest
 		--root "${CMAKE_SOURCE_DIR}" --inputs "${CMAKE_SOURCE_DIR}/Config/Dev/CookCodeInputs.json"
 		--vcpkg-status "${cook_vcpkg_status}" --vcpkg-triplet "${cook_vcpkg_triplet}" --out "${cook_code_header}"
-		--cache "${CMAKE_BINARY_DIR}/intermediate/engineabi/CookCodeDigest.cache.json" # 파일 지문 캐시 — 바뀐 소스만 다시 읽는다
+		--cache "${SW_INTERMEDIATE_DIR}/EngineABI/CookCodeDigest.cache.json" # 파일 지문 캐시 — 바뀐 소스만 다시 읽는다
 	DEPENDS ${cook_code_inputs} "${CMAKE_SOURCE_DIR}/Config/Dev/CookCodeInputs.json" "${cook_vcpkg_status}"
 		"${CMAKE_SOURCE_DIR}/Scripts/generators/cook_code_digest.py" "${CMAKE_SOURCE_DIR}/Scripts/generators/vcpkg_status.py"
 	COMMENT "Hashing cooker code"
@@ -187,11 +187,11 @@ if(NOT SW_TARGET_TYPE STREQUAL "Client")
 		list(REMOVE_ITEM list_client_only_header ${list_plain_source})
 	endif()
 endif()
-set(client_only_header_list "${CMAKE_BINARY_DIR}/intermediate/ClientOnlyTypeHeaders.list")
+set(client_only_header_list "${SW_INTERMEDIATE_DIR}/Reflection/ClientOnlyTypeHeaders.list")
 string(REPLACE ";" "\n" client_only_header_text "${list_client_only_header}")
 sw_write_file_if_changed("${client_only_header_list}" "${client_only_header_text}
 ")
-set(client_only_names_header "${CMAKE_BINARY_DIR}/generated/engineabi/ClientOnlyTypeNames.gen.h")
+set(client_only_names_header "${SW_GENERATED_DIR}/engineabi/ClientOnlyTypeNames.gen.h")
 add_custom_command(
 	OUTPUT "${client_only_names_header}"
 	COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" client-only-types --headers "${client_only_header_list}" --output "${client_only_names_header}"
@@ -419,7 +419,7 @@ foreach(layer IN LISTS SW_ENGINE_LAYER_LIST)
 		SOURCES ${engine_layer_source_${layer}}
 		LINK_OWNER
 	)
-	target_include_directories(EngineLayer${layer} PRIVATE "${CMAKE_BINARY_DIR}/generated/engineabi")
+	target_include_directories(EngineLayer${layer} PRIVATE "${SW_GENERATED_DIR}/engineabi")
 	add_dependencies(EngineLayer${layer} SwCookCodeDigest SwClientOnlyTypeNames)
 endforeach()
 

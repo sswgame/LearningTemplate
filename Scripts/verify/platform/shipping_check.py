@@ -147,6 +147,10 @@ def build_preset(project_root: Path, preset: str) -> bool:
         if run_cmake(command, cwd=project_root, capture=False).return_code != 0:
             print(f"[shipping-check] FAILED cmake {' '.join(command)}", flush=True)
             return False
+    layout_check = ["cmake", f"-DBUILD_DIR={get_build_dir(preset, project_root)}", "-P", str(project_root / "cmake" / "ScriptMode" / "CheckBuildFolders.cmake")]
+    if run_process(layout_check, cwd=project_root, capture=False).return_code != 0:
+        print(f"[shipping-check] FAILED build layout of {preset}", flush=True)
+        return False
     return True
 
 

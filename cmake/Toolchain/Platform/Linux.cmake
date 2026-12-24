@@ -94,7 +94,7 @@ if(NOT SW_TARGET_TYPE STREQUAL "Server")
 			"unstable/relative-pointer/relative-pointer-unstable-v1.xml" # 잠긴 동안의 상대 이동
 			"unstable/text-input/text-input-unstable-v3.xml" # 입력기(`zwp_text_input_v3`)
 		)
-		set(wayland_gen_dir "${CMAKE_BINARY_DIR}/generated/wayland")
+		set(wayland_gen_dir "${SW_GENERATED_DIR}/wayland")
 		file(MAKE_DIRECTORY "${wayland_gen_dir}")
 		set(wayland_gen_files "")
 		foreach(protocol_rel_xml IN LISTS wayland_protocol_xmls)

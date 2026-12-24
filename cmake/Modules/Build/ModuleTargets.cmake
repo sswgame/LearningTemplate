@@ -18,7 +18,7 @@ function(sw_deploy_module_runtime_dlls_internal TARGET_NAME)
 	add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
 		COMMAND "${CMAKE_COMMAND}"
 			"-DMODULE_FILE=$<TARGET_FILE:${TARGET_NAME}>"
-			"-DSTAGE_DIR=${CMAKE_BINARY_DIR}/ModuleRuntimeStage/${TARGET_NAME}"
+			"-DSTAGE_DIR=${SW_INTERMEDIATE_DIR}/ModuleRuntimeStage/${TARGET_NAME}"
 			"-DBIN_DIR=${CMAKE_BINARY_DIR}/Bin/${SW_THIRD_PARTY_FOLDER_NAME}"
 			"-DVCPKG_EXECUTABLE=${Z_VCPKG_EXECUTABLE}"
 			"-DINSTALLED_BIN_DIR=${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}$<$<CONFIG:Debug>:/debug>/bin"
@@ -33,7 +33,7 @@ function(sw_set_module_bin_output TARGET_NAME MODULE_NAME)
 	set_target_properties(${TARGET_NAME} PROPERTIES
 		RUNTIME_OUTPUT_DIRECTORY "${output_dir}$<0:>"
 		LIBRARY_OUTPUT_DIRECTORY "${output_dir}$<0:>"
-		ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Lib/${group}$<0:>"
+		ARCHIVE_OUTPUT_DIRECTORY "${SW_LINK_LIBRARY_DIR}/${group}$<0:>"
 	)
 	# 링크 PDB 도 같은 이름의 하위 폴더다(OutputLayout.cmake). 구성별 변수가 구성별 속성을 채우므로 그 속성까지 덮는다.
 	if(CMAKE_PDB_OUTPUT_DIRECTORY)
@@ -286,7 +286,7 @@ function(sw_add_module_part PART_NAME)
 	if(ARG_LINK_OWNER AND SW_ENABLE_PCH)
 		set(part_pch_owner ${ARG_OWNER}PartPch)
 		if(NOT TARGET ${part_pch_owner})
-			set(part_pch_source "${CMAKE_BINARY_DIR}/generated/sw/pch/${part_pch_owner}.cpp")
+			set(part_pch_source "${SW_GENERATED_DIR}/sw/pch/${part_pch_owner}.cpp")
 			file(GENERATE OUTPUT "${part_pch_source}" CONTENT "// ${part_pch_owner}: PCH shared by the parts of ${ARG_OWNER} (no code)\n")
 			add_library(${part_pch_owner} OBJECT "${part_pch_source}")
 			set_target_properties(${part_pch_owner} PROPERTIES FOLDER "${owner_folder}" EXCLUDE_FROM_ALL ON POSITION_INDEPENDENT_CODE ${part_pic} SW_MODULE_PART_OWNER ${ARG_OWNER})

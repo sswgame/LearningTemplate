@@ -67,7 +67,7 @@ class ImportedAssets(Prerequisite):
 class CookedPacks(Prerequisite):
     """이 커밋 App 이 구운 `Bin/Packs` — 팩 형식이 바뀐 커밋 뒤 옛 팩이 남으면 그 팩을 스테이징하는 시나리오(`editor.packaging` 의 Skip cook)가 `cook first` 로 진다.
     ctest 는 `Pack.CookedContent` 를 시나리오 앞에 두지만(`SW_CPU_HEAVY_TEST` 의 DEPENDS) changed 는 ctest 를 거치지 않아 그 앞 단계가 없다(`IMPORTED` 와 같은 까닭).
-    굽기는 입력이 같으면 건너뛴다(`<빌드>/Cooked` 스테이징). 그 항목이 없는 구성(Linux)에서는 ctest 가 돌 항목 없이 끝난다."""
+    굽기는 입력이 같으면 건너뛴다(`<빌드>/Intermediate/Cook/Cooked` 스테이징). 그 항목이 없는 구성(Linux)에서는 ctest 가 돌 항목 없이 끝난다."""
 
     def prepare(self, shell: StageContext) -> None:
         if not shell.run_tests(RELEASE.preset, "cook", "-R", make_ctest_name_regex(("Pack.CookedContent",))):

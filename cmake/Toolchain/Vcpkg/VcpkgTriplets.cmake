@@ -53,7 +53,7 @@ endfunction()
 # 3) sw_write_vcpkg_overlay_triplets — 오버레이 triplet 폴더를 만든다. OUT_DIR 에 그 폴더 경로
 # ------------------------------------------------------------------------------
 function(sw_write_vcpkg_overlay_triplets OUT_DIR)
-	set(dir "${CMAKE_BINARY_DIR}/vcpkg_triplets")
+	set(dir "${SW_INTERMEDIATE_DIR}/vcpkg_triplets")
 	file(MAKE_DIRECTORY "${dir}")
 
 	# OpenGLRHI 는 core 4.6 컨텍스트를 쓰므로 glad 도 core 로 생성한다(GLAD_PROFILE).

@@ -36,12 +36,12 @@ endif()
 
 
 # ------------------------------------------------------------------------------
-# 출력 경로 — 산출물은 구성과 무관하게 `Bin/` · `Lib/` 에 놓인다(HotReload · 테스트의 작업 폴더가 이 경로를 안다).
+# 출력 경로 — 산출물은 구성과 무관하게 `Bin/` · `Intermediate/Lib/` 에 놓인다(HotReload · 테스트의 작업 폴더가 이 경로를 안다).
 # ------------------------------------------------------------------------------
 # `$<0:>`(빈 생성기 식)는 다중 구성 생성기가 구성 하위 폴더를 붙이지 않게 한다 — 구성마다 `*_DEBUG` · `*_RELEASE` 를 따로 적지 않는다.
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Bin$<0:>")
-set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Lib$<0:>")
-set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Lib$<0:>")
+set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${SW_LINK_LIBRARY_DIR}$<0:>")
+set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${SW_LINK_LIBRARY_DIR}$<0:>")
 # 이 빌드의 소스 트리 — 개발 구성의 실행 파일은 소스 트리와 제 `Bin` 을 굽고, 그 폴더에서 뜬 실행만 소스 트리를 읽는다(`ProcessRoots::findSourceTreeRoot`).
 # 배포본과 교차 빌드(Android · 웹)는 패키지라 둘 다 빈 글이다. 위쪽 폴더의 빌드 파일 이름으로 짐작하지 않는다(언리얼 에디터도 프로젝트 루트를 `.uproject` 경로로 받는다).
 set(SW_BUILD_SOURCE_ROOT "")
@@ -52,7 +52,7 @@ if(NOT SW_SHIPPING_BUILD AND NOT CMAKE_CROSSCOMPILING)
 	set(SW_BUILD_BINARY_FOLDER "${sw_real_binary_dir}/Bin")
 	unset(sw_real_binary_dir)
 endif()
-file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/generated/sw/config/BuildTree.gen.h" CONTENT [[#pragma once
+file(CONFIGURE OUTPUT "${SW_GENERATED_DIR}/sw/config/BuildTree.gen.h" CONTENT [[#pragma once
 #include "Core/Base/TypeAliases.h"
 
 namespace sw::config
@@ -62,16 +62,12 @@ namespace sw::config
 } // namespace sw::config
 ]] @ONLY)
 
-# 링크 PDB 는 실행 파일 · DLL 옆에 두지 않는다. Shipping 은 배포 폴더(Bin) 밖 `Symbols/`,
-# Dev(Release 포함)는 `Bin/Symbols/` 다. 모듈의 PDB 는 그 아래 성격 폴더다(`sw_set_module_bin_output`) — 디버거는 이미지에 박힌 PDB 절대 경로로 찾고, 핫 리로드는 `ModuleShadowCopy::findBuiltDebugSymbolPath` 로
+# 링크 PDB 는 실행 파일 · DLL 옆에 두지 않고 `Bin/Symbols/` 에 둔다(패키징은 `Symbols/` 를 담지 않는다 — Scripts/packaging/build_package.py. 언리얼도 PDB 는 `Binaries` 다). 모듈의 PDB 는 그 아래 성격 폴더다(`sw_set_module_bin_output`) — 디버거는 이미지에 박힌 PDB 절대 경로로 찾고, 핫 리로드는 `ModuleShadowCopy::findBuiltDebugSymbolPath` 로
 # 찾아 섀도 복사본 옆에 복사한다.
 # `Bin` 최상위에는 실행 파일만 둔다. 이 트리의 DLL(모듈 · 프로그램 모듈 · Engine 계열 · 호스트 코드 이미지)은 `Bin/Modules/<성격>/`(`sw_get_module_output_dir`),
 # 서드파티 DLL 은 `Bin/ThirdParty/`(`sw_deploy_module_runtime_dlls_internal` · `sw_deploy_runtime_dependencies`)다 — 배치 규칙은 ModuleOutputs.cmake 머리말.
 # 검증 레이어(DLL + JSON)는 `Bin/ThirdParty/VulkanLayers/` 다. `Bin` 최상위에 JSON 을 두지 않는다.
-if(SW_SHIPPING_BUILD)
-	set(CMAKE_PDB_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Symbols")
-	set(CMAKE_PDB_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/Symbols")
-elseif(WIN32)
+if(WIN32)
 	set(CMAKE_PDB_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Bin/Symbols")
 	set(CMAKE_PDB_OUTPUT_DIRECTORY_DEBUG "${CMAKE_BINARY_DIR}/Bin/Symbols")
 	set(CMAKE_PDB_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/Bin/Symbols")
@@ -181,7 +177,7 @@ if(SW_ENABLE_LTO AND SW_SHIPPING_BUILD AND CMAKE_BUILD_TYPE STREQUAL "Release") 
 		# 크기 상한 · 만료는 아래 정책이 정한다(lld 기본은 남은 디스크의 75 % · 만료 1 주일 · 정리 간격 1 시간 — 크기만 8 GB 로 조인다).
 		# clang 은 LLD 가 필수라(`Clang.cmake`) 이 옵션을 알아듣는다. 다른 컴파일러(IPO 가 되더라도)에는 주지 않는다.
 		if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-			set(SW_LTO_CACHE_DIR "${CMAKE_BINARY_DIR}/LTOCache")
+			set(SW_LTO_CACHE_DIR "${SW_INTERMEDIATE_DIR}/LTOCache")
 			set(SW_LTO_CACHE_POLICY "cache_size_bytes=8g:prune_after=168h")
 
 			# 링크 풀(`BuildOptions.cmake` 5 — 코어 수 / 4, 2 ~ 4 개)이 동시에 여는 링크 수를 정한다. ThinLTO 백엔드는 링크마다 코어 수만큼 스레드를 띄우므로

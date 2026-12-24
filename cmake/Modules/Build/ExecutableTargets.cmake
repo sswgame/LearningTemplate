@@ -161,7 +161,7 @@ function(sw_add_host_executable TARGET_NAME OUT_CODE_TARGET)
 	configure_file("${CMAKE_SOURCE_DIR}/cmake/Templates/WindowsHostBootstrap.cpp.in" "${bootstrap_source}" @ONLY)
 	set(VCPKG_APPLOCAL_DEPS OFF) # 부트스트랩은 시스템 DLL 과 VC++ 런타임만 import 한다 — 옆에 복사할 서드파티가 없다
 	add_executable(${TARGET_NAME} "${bootstrap_source}" "${CMAKE_SOURCE_DIR}/cmake/Templates/WindowsProcess.manifest")
-	# sw_global_options: 계측 구성(ASan)에서 부트스트랩도 같은 런타임으로 계측한다. 헤더(Core/Module/HostEntry.h · 생성된 ProcessExitCodes.gen.h)는 `Source/` · `generated/` 기준 경로다.
+	# sw_global_options: 계측 구성(ASan)에서 부트스트랩도 같은 런타임으로 계측한다. 헤더(Core/Module/HostEntry.h · 생성된 ProcessExitCodes.gen.h)는 `Source/` · `Intermediate/Generated/` 기준 경로다.
 	target_link_libraries(${TARGET_NAME} PRIVATE sw_public_source_includes sw_global_options)
 	add_dependencies(${TARGET_NAME} ${code_target}) # 실행 파일을 지으면 올릴 이미지도 선다
 	set_target_properties(${TARGET_NAME} PROPERTIES SW_HOST_CODE_TARGET ${code_target})
@@ -177,14 +177,14 @@ function(sw_get_host_code_target_internal TARGET_NAME OUT_VAR)
 	set(${OUT_VAR} ${code_target} PARENT_SCOPE)
 endfunction()
 
-# sw_split_shipping_debug_info — 리눅스 · Android Shipping(웹은 -gseparate-dwarf): 디버그 정보를 `Symbols/<이름>.debug` 로 떼고 실행 파일에는 `.gnu_debuglink` 만 남긴다
+# sw_split_shipping_debug_info — 리눅스 · Android Shipping(웹은 -gseparate-dwarf): 디버그 정보를 `Bin/Symbols/<이름>.debug` 로 떼고 실행 파일에는 `.gnu_debuglink` 만 남긴다
 #   (배포물에 정보가 실리지 않는다). Windows 는 PDB 가 원래 따로다(`CMAKE_PDB_OUTPUT_DIRECTORY`).
 # ------------------------------------------------------------------------------
 function(sw_split_shipping_debug_info TARGET_NAME)
 	if(NOT SW_SHIPPING_BUILD OR WIN32 OR SW_RELEASE_DEBUG_INFO STREQUAL "none")
 		return()
 	endif()
-	set(symbols_dir "${CMAKE_BINARY_DIR}/Symbols")
+	set(symbols_dir "${CMAKE_BINARY_DIR}/Bin/Symbols")
 	if(EMSCRIPTEN)
 		# wasm 에는 objcopy 가 없다 — Emscripten 링커가 DWARF 를 따로 쓴다(-gseparate-dwarf). 배포 .wasm 에는 그 파일 이름만 남는다.
 		file(MAKE_DIRECTORY "${symbols_dir}")
@@ -198,6 +198,6 @@ function(sw_split_shipping_debug_info TARGET_NAME)
 		COMMAND ${CMAKE_COMMAND} -E make_directory "${symbols_dir}"
 		COMMAND ${CMAKE_OBJCOPY} --only-keep-debug "$<TARGET_FILE:${TARGET_NAME}>" "${symbols_dir}/$<TARGET_FILE_NAME:${TARGET_NAME}>.debug"
 		COMMAND ${CMAKE_OBJCOPY} --strip-debug "--add-gnu-debuglink=${symbols_dir}/$<TARGET_FILE_NAME:${TARGET_NAME}>.debug" "$<TARGET_FILE:${TARGET_NAME}>"
-		COMMENT "Splitting debug info of ${TARGET_NAME} into Symbols/"
+		COMMENT "Splitting debug info of ${TARGET_NAME} into Bin/Symbols/"
 		VERBATIM)
 endfunction()

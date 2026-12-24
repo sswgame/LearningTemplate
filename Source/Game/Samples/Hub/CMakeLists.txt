@@ -10,6 +10,6 @@ sw_add_game_module(SWGame)
 # 시나리오가 판 100 을 지어 갈아 끼웠다(2026-11-29 골든 기록 실행). 판 머리 주인은 시나리오 실행기 하나다.
 sw_require_json_value(sw_probe_header "${CMAKE_SOURCE_DIR}/Config/Dev/DevConfig.json" _moduleRebuildVariants _baseline _header)
 sw_require_json_value(sw_probe_baseline "${CMAKE_SOURCE_DIR}/Config/Dev/DevConfig.json" _moduleRebuildVariants _baseline _text)
-if(NOT EXISTS "${CMAKE_BINARY_DIR}/generated/${sw_probe_header}")
-	file(WRITE "${CMAKE_BINARY_DIR}/generated/${sw_probe_header}" "${sw_probe_baseline}")
+if(NOT EXISTS "${SW_GENERATED_DIR}/${sw_probe_header}")
+	file(WRITE "${SW_GENERATED_DIR}/${sw_probe_header}" "${sw_probe_baseline}")
 endif()

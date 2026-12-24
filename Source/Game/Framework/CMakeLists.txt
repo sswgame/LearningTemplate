@@ -30,7 +30,7 @@ list(FILTER list_game_framework_header INCLUDE REGEX "${reflection_input_regex}"
 # 1-1) 층 — Runtime 의 파일마다 층(Config/Rules/Layers/GameFrameworkLayers.toml → configure 가 GameFrameworkLayers.cmake 로)을 정하고, 층의 .cpp 는
 #      아래 2) 의 층 부분(`GameFrameworkLayer<N>`)이 짓는다. GameFramework 타깃 자신은 헤더 · 리플렉션 산출물 · Runtime 밖(Client · 루트) 소스만 든다.
 # ------------------------------------------------------------------------------
-include("${CMAKE_BINARY_DIR}/intermediate/config/GameFrameworkLayers.cmake")
+include("${SW_CONFIG_TABLE_DIR}/GameFrameworkLayers.cmake")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Config/Rules/Layers/GameFrameworkLayers.toml")
 set(list_game_framework_layer_source "")
 foreach(layer IN LISTS SW_GAMEFRAMEWORK_LAYER_LIST)

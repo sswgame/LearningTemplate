@@ -175,7 +175,7 @@ class CodeGenerator(abc.ABC):
 
     @abc.abstractmethod
     def generate(self, header_dir: Path, table_dir: Path) -> None:
-        """C++ 헤더는 `header_dir`(`<빌드>/generated/sw/config`), CMake 표는 `table_dir`(`<빌드>/intermediate/config`)에 쓴다. 입력이 틀리면 `GeneratorError`."""
+        """C++ 헤더는 `header_dir`(`<빌드>/Intermediate/Generated/sw/config`), CMake 표는 `table_dir`(`<빌드>/Intermediate/Config`)에 쓴다. 입력이 틀리면 `GeneratorError`."""
 
 
 def find_generators() -> list[CodeGenerator]:

@@ -36,8 +36,8 @@ endif()
 # 꾸미기 스키마와 상태 배치(굽는 실행 파일이 쓴다)를 출시 스냅숏과 먼저 견준다(Scripts/build_checks/serialization_compat_check.py) — 출시 뒤에는 옛 세이브 · 공유 코드를 올릴 단계가 빠진 바뀜을 굽지 않는다.
 # 빌드는 검사만 한다 — 소스 트리에 쓰지 않는다(빌드 뒤 작업 트리가 깨끗해야 검증한 커밋이 곧 지은 것이다). 추론할 수 있는 것(매개변수 제거)은
 # 오류가 `py -3 -m Scripts serialization-compat-check --fix` 를 안내하고(그 명령이 Remove 단계 · 판 올림을 적는다), 이름 · 종류 바꾸기는 적을 줄을 안내하고 멈춘다.
-set(format_release_check "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" serialization-compat-check check --layouts "${CMAKE_BINARY_DIR}/StateLayouts.json")
-set(cook_args --cook-all "--cooked-dir=${CMAKE_BINARY_DIR}/Cooked" "--pack-dir=${pack_output_dir}" "-log-file=${CMAKE_BINARY_DIR}/Testing/Logs/Cook.log")
+set(format_release_check "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" serialization-compat-check check --layouts "${SW_COOK_DIR}/StateLayouts.json")
+set(cook_args --cook-all "--cooked-dir=${SW_COOK_DIR}/Cooked" "--pack-dir=${pack_output_dir}" "-log-file=${CMAKE_BINARY_DIR}/Testing/Logs/Cook.log")
 # 배포 팩은 시나리오를 담지 않는다. 정적 개발 구성(웹 · Android)은 담는다 — 그 빌드의 자동화 실행기가 `-scenario` 로 돌린다(감사 P-9).
 if(SW_SHIPPING_BUILD)
 	list(APPEND cook_args --pack-for-shipping)
@@ -57,10 +57,10 @@ function(sw_cook_command_prefix_internal COOKER_DIR OUT_VAR)
 		list(APPEND list_binary_argument --binaries "${COOKER_DIR}/${SW_MODULE_FOLDER_NAME}/${group}")
 	endforeach()
 	set(${OUT_VAR} "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" cook-if-inputs-changed
-		--stamp "${CMAKE_BINARY_DIR}/CookAssets.inputs"
+		--stamp "${SW_COOK_DIR}/CookAssets.inputs"
 		--input "${CMAKE_SOURCE_DIR}/Content" --input "${CMAKE_SOURCE_DIR}/Content_Dev" --input "${CMAKE_SOURCE_DIR}/Config"
 		${list_binary_argument}
-		--output "${CMAKE_BINARY_DIR}/Cooked" --output "${pack_output_dir}"
+		--output "${SW_COOK_DIR}/Cooked" --output "${pack_output_dir}"
 		-- PARENT_SCOPE)
 endfunction()
 
@@ -104,7 +104,7 @@ if(CMAKE_CROSSCOMPILING OR SW_SHIPPING_BUILD)
 	sw_cook_command_prefix_internal("${SW_HOST_BUILD_DIR}/Bin" cook_prefix)
 	add_custom_target(CookAssets
 		COMMAND "${CMAKE_COMMAND}" --build "${SW_HOST_BUILD_DIR}"
-		COMMAND "${host_cooker}" "--write-state-layouts=${CMAKE_BINARY_DIR}/StateLayouts.json"
+		COMMAND "${host_cooker}" "--write-state-layouts=${SW_COOK_DIR}/StateLayouts.json"
 		COMMAND ${format_release_check}
 		COMMAND ${cook_prefix} ${import_steps} "${host_cooker}" ${cook_args} ${shipping_backend_flag}
 		WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
@@ -120,7 +120,7 @@ else()
 	set(SW_COOK_HOST_TARGET ${cook_host_name})
 	sw_cook_command_prefix_internal("$<TARGET_FILE_DIR:${SW_COOK_HOST_TARGET}>" cook_prefix)
 	add_custom_target(CookAssets
-		COMMAND "$<TARGET_FILE:${SW_COOK_HOST_TARGET}>" "--write-state-layouts=${CMAKE_BINARY_DIR}/StateLayouts.json"
+		COMMAND "$<TARGET_FILE:${SW_COOK_HOST_TARGET}>" "--write-state-layouts=${SW_COOK_DIR}/StateLayouts.json"
 		COMMAND ${format_release_check}
 		COMMAND ${cook_prefix} "$<TARGET_FILE:${SW_COOK_HOST_TARGET}>" ${cook_args}
 		WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"

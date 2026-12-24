@@ -133,10 +133,10 @@ if(MSVC OR SW_IS_CLANG_CL)
 		# ASan 런타임은 **실행 파일 옆**에 있어야 한다 — 계측한 실행 파일(부트스트랩 포함)이 import 하고, OS 는 실행 파일의 import 를 그 폴더 · 시스템 폴더에서만 찾는다.
 		# `Bin` 최상위에 남는 유일한 DLL 이다(ModuleOutputs.cmake `SW_BIN_TOP_LEVEL_DLL_REGEX`). 실행 파일이 나가는 곳이 두 군데다:
 		#   Bin/        — App · Server · OnlineLoadBot
-		#   BuildTools/ — ReflectionParser (libclang.dll 때문에 따로 나간다)
+		#   Intermediate/BuildTools/ — ReflectionParser (libclang.dll 때문에 따로 나간다)
 		# BuildTools 를 빼먹으면 ASan 빌드가 **빌드 도중에** 죽는다. 코드젠이 빌드 단계에서
 		# ReflectionParser 를 실행하는데, 그게 DLL 을 못 찾아 0xc0000135 로 뜨지 못한다.
-		foreach(SW_ASAN_DEST "Bin" "BuildTools")
+		foreach(SW_ASAN_DEST "Bin" "${SW_BUILD_TOOL_SUBDIR}")
 			file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/${SW_ASAN_DEST}")
 			file(COPY "${SW_CLANG_ASAN_RUNTIME}.dll" DESTINATION "${CMAKE_BINARY_DIR}/${SW_ASAN_DEST}")
 		endforeach()

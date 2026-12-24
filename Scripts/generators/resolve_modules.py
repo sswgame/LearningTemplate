@@ -2,7 +2,7 @@
 Scripts/generators/resolve_modules.py
 
 모듈 해석 한 벌. 매니페스트(`common/module_manifest.py` 가 읽고 검사한 모델)를 이 구성(플랫폼 · 구성 · 빌드 타깃 · 정적 RHI)으로 해석해
-CMake 가 include 하는 `ModuleResolution.cmake` 와 실행 파일에 드는 모듈 표(`generated/sw/config/ModuleTable.gen.h`)를 쓴다. 런타임(`Engine/System/Module/ModuleCatalog`)은 표를 읽을 뿐
+CMake 가 include 하는 `ModuleResolution.cmake` 와 실행 파일에 드는 모듈 표(`Intermediate/Generated/sw/config/ModuleTable.gen.h`)를 쓴다. 런타임(`Engine/System/Module/ModuleCatalog`)은 표를 읽을 뿐
 다시 해석하지 않는다. 에디터 모듈 창의 켜기 / 끄기 미리 보기는 표의 `resolve` 줄에 `--preview` 를 붙여 이 생성기를 다시 부른다.
 
 모듈 표는 탭으로 나눈 UTF-8 줄이다(C++ 읽기: `ModuleCatalog::parseTable`). 정적 모듈 구성(배포 · 웹 · Android)은 빈 표다.
@@ -12,7 +12,7 @@ CMake 가 include 하는 `ModuleResolution.cmake` 와 실행 파일에 드는 �
 
 configure 의 구성 값은 project() 뒤에 정해지므로 run-generators(project() 앞)와 따로 `sw_resolve_module_manifests` 가 부른다.
 
-  python -m Scripts resolve-modules --output <빌드>/intermediate/config/ModuleResolution.cmake --header <빌드>/generated/sw/config/ModuleTable.gen.h --platform Windows --configuration Dev --target-type Game --game-name Hub
+  python -m Scripts resolve-modules --output <빌드>/Intermediate/Config/ModuleResolution.cmake --header <빌드>/Intermediate/Generated/sw/config/ModuleTable.gen.h --platform Windows --configuration Dev --target-type Game --game-name Hub
 """
 
 from __future__ import annotations
@@ -270,8 +270,8 @@ class ResolveModulesCommand(Command):
     help = "모듈 매니페스트를 이 구성으로 해석해 ModuleResolution.cmake 와 모듈 표를 쓴다(sw_resolve_module_manifests 와 에디터 모듈 창이 부른다)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("--output", type=Path, help="쓸 파일(<빌드>/intermediate/config/ModuleResolution.cmake). 옆에 읽은 입력 목록 .deps 를 쓴다")
-        parser.add_argument("--header", type=Path, help="쓸 모듈 표 헤더(<빌드>/generated/sw/config/ModuleTable.gen.h)")
+        parser.add_argument("--output", type=Path, help="쓸 파일(<빌드>/Intermediate/Config/ModuleResolution.cmake). 옆에 읽은 입력 목록 .deps 를 쓴다")
+        parser.add_argument("--header", type=Path, help="쓸 모듈 표 헤더(<빌드>/Intermediate/Generated/sw/config/ModuleTable.gen.h)")
         parser.add_argument("--preview", default="", help="<모듈>=on|off 를 덮어 해석한 `module` 줄만 표준 출력에 낸다(파일을 쓰지 않는다)")
         parser.add_argument("--platform", required=True, help="SW_PLATFORM_NAME")
         parser.add_argument("--configuration", required=True, help="SW_CONFIGURATION_NAME")

@@ -27,7 +27,7 @@ endif()
 # setup 실행 (설정 파일 변경 및 도구 경로 갱신을 항상 정확하게 반영).
 # 필수다 — 실패하면 아래가 낡은 ToolchainConfig.json 이나 빈 값으로 지나가 다른 컴파일러를 집는다.
 # 같은 프로세스가 아래 2) 의 ToolchainVars.cmake 도 쓴다(`--cmake-vars` — 파이썬을 한 번 덜 띄운다).
-set(SW_GENERATED_TOOLCHAIN_VARS "${CMAKE_BINARY_DIR}/intermediate/config/ToolchainVars.cmake")
+set(SW_GENERATED_TOOLCHAIN_VARS "${SW_CONFIG_TABLE_DIR}/ToolchainVars.cmake")
 sw_run_scripts_command(
 	setup
 	ARGS --cmake-vars "${SW_GENERATED_TOOLCHAIN_VARS}"
