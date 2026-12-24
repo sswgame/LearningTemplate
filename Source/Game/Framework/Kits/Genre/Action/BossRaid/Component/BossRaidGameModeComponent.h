@@ -124,6 +124,9 @@ namespace sw
 
         FUNCTION( DevCommand = "bossraid.reset", Tooltip = "Forget weekly clears, gold and item level" )
         void resetProgress();
+        /** @brief 고른 관문을 깬 것으로 적습니다(보상 포함). 시나리오 · 확인이 뒤 관문을 바로 열 때 씁니다. */
+        FUNCTION( DevCommand = "bossraid.clear_gate", Tooltip = "Settle the selected gate as cleared this week" )
+        void clearSelectedGate();
 
     protected:
         [[nodiscard]] bool startGame() override;

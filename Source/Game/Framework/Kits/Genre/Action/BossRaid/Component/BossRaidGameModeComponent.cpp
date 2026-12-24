@@ -279,6 +279,12 @@ namespace sw
         saveProgress();
     }
 
+    void BossRaidGameModeComponent::clearSelectedGate()
+    {
+        if ( hasRun() && _progress.settleClear( *_pCatalog, _gateIndex ) )
+            saveProgress();
+    }
+
     void BossRaidGameModeComponent::startRaid()
     {
         if ( _progress.getEntry( *_pCatalog, _gateIndex ) != BossRaidEntry::Open )

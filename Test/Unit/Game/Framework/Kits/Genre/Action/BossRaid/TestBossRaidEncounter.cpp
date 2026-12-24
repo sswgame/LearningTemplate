@@ -156,6 +156,27 @@ SW_TEST_CASE( BossRaidEncounterTest, StandingStillFailsTheGimmickAndWipes )
     SW_EXPECT_TRUE( raid._encounter.getBossHealth().isAlive() );
 }
 
+SW_TEST_CASE( BossRaidEncounterTest, ColorGimmickPassesOnOwnColorAndWipesElsewhere )
+{
+    constexpr const utf8* kColorGate = R"(<Gate id="g" turnRate="2" enrageTime="300" patternInterval="1">
+        <Health maxHealth="200"/>
+        <Strike/>
+        <Pattern id="slam" aim="Front" shape="Sector" radius="6" halfAngle="55" windup="1.4" damage="0"/>
+        <Gimmick id="hues" kind="Color" healthBelow="0.99" duration="9" radius="1.8"/>
+    </Gate>)";
+    Raid moving;
+    SW_REQUIRE_TRUE( moving.open( kColorGate ) );
+    moving.run( 30.0f, true, [&moving]()
+    { return moving._encounter.getPassedGimmickCount() > 0; } );
+    SW_EXPECT_EQUAL( 1, moving._encounter.getPassedGimmickCount() );
+
+    Raid standing;
+    SW_REQUIRE_TRUE( standing.open( kColorGate ) );
+    standing.run( 30.0f, false, [&standing]()
+    { return standing._encounter.getStage() == BossRaidStage::Wiped; } );
+    SW_EXPECT_TRUE( standing._encounter.getStage() == BossRaidStage::Wiped );
+}
+
 SW_TEST_CASE( BossRaidEncounterTest, BombBreaksThePartAndItsAttackStops )
 {
     constexpr const utf8* kPartGate = R"(<Gate id="g" turnRate="0" enrageTime="300" patternInterval="1">
