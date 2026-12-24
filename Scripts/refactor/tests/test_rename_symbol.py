@@ -10,6 +10,7 @@
 - `keep-old-name` 표지가 있는 줄은 그대로 둔다.
 - 쌍의 `paths` 범위는 그 접두 아래만 바꾸고, 흔한 이름도 받고, 옛 이름을 막지 않는다.
 - 뒤에 `/` 가 오는 낱말(경로의 폴더 이름)은 바꾸지 않는다.
+- 리플렉션 칸의 개명은 데이터에서 그 형식의 원소만 바꾸고, 형식을 정할 수 없거나 바꾼 뒤 읽는 곳이 없는 이름이 남으면 아무것도 바꾸지 않는다.
 - 셰이더 코드의 같은 철자는 멈추고(`--include-shader-code` · `"shaders": true` 면 바꾼다), 셰이더 주석과 공유 선언 헤더는 바꾼다.
 
 실행: python -X utf8 Scripts/refactor/tests/test_rename_symbol.py (CTest `Scripts.RenameSymbol`). 저장소를 읽지 않는다(임시 git 저장소를 테스트가 만든다).
@@ -32,7 +33,8 @@ from common.fixture_files import write_fixture_file  # noqa: E402
 from common.git import run_git_or_raise  # noqa: E402
 from lint.rules.naming_words.naming_words import BANNED_NAMES_END_TEXT, find_banned_names_cycle_problem, find_banned_names_end_problem  # noqa: E402
 from refactor.rename_scan import BANNED_NAMES_PATH, dump_naming_table, rewrite_rename_target, rewrite_unmarked_lines  # noqa: E402
-from refactor.serialized_rename import collect_reflected_properties, make_serialized_name, plan_serialized_rename, replace_serialized_name  # noqa: E402
+from refactor.reflection_schema import make_serialized_name, read_schema  # noqa: E402
+from refactor.serialized_rename import make_field_rename, replace_serialized_name  # noqa: E402
 from refactor import rename_symbol  # noqa: E402
 from environment_setup import toolchain_detect  # noqa: E402
 
@@ -107,51 +109,34 @@ class RenameRuleTest(unittest.TestCase):
         assert rewrite_rename_target("Config/Rules/Lint/NamingWords.json", '{"_keep": {"OldName": "y"}}', rename) == '{"_keep": {"NewName": "y"}}'
         assert rewrite_rename_target("Scripts/lint/rules/code_patterns/CodePatterns.json", "OldName", rename) == "NewName"
 
-    def test_serialized_names_follow(self) -> None:
-        """실제 사례(e15f47d876): 사진 단계의 `_b` 멤버로 옮긴 개명이 시나리오 13 개의 옛 속성 이름을 남겼다(그 멤버는 뒤에 `stability` 글 칸이 되었다)."""
+    def test_schema_reads_declarations(self) -> None:
+        """실제 사례(e15f47d876): 사진 단계의 `_b` 멤버로 옮긴 개명이 시나리오 13 개의 옛 속성 이름을 남겼다. 선언에서 읽은 칸이 이전 · 검사의 바탕이다."""
         assert make_serialized_name("_bRequiresForeground") == "requiresForeground" and make_serialized_name("_fileName") == "fileName"
         assert make_serialized_name("_bias") == "bias" and make_serialized_name("_b") == "b" and make_serialized_name("clips") == "clips"
-        header = (
+        schema = read_schema({"Source/Shot.h": (
             "#define PROPERTY( ... )\n"
-            "struct Shot\n{\n"
+            "REFLECT()\nstruct SW_API Shot final : public Base<int>, IStep\n{\n"
             "    // PROPERTY() 설명 속 _notAField;\n"
             "    PROPERTY( Required )\n    string _fileName;\n"
             "    PROPERTY( Min = min( 0, 1 ) )\n    bool32 _bHoldFrame : 1;\n"
-            "    PROPERTY( Name = \"clips\" )\n    vector<string> _listClipName{};\n"
-            "    PROPERTY()\n    AssetRef<Texture>* _pMainTexture{ nullptr };\n"
-            "    PROPERTY( Transient )\n    uint32 _cacheStamp;\n    PROPERTY( CustomState )\n    uint32 _stepIndex;\n"   # 칸 없는 상태 선언 — 데이터에 이름이 없다
+            "    PROPERTY( Name = \"clips\", Alias = \"clip\" )\n    vector<Clip> _listClipName{};\n"
+            "    PROPERTY( Transient )\n    uint32 _cacheStamp;\n"   # 칸 없는 상태 선언 — 데이터에 이름이 없다
             "    float32 _plainField;\n};\n"
-            "struct Other\n{\n    PROPERTY()\n    float32 _holdFrame;\n};\n"
-        )
-        properties = collect_reflected_properties({"Shot.h": header})
-        assert properties == {"_fileName": [("Shot.h", "fileName")], "_bHoldFrame": [("Shot.h", "holdFrame")], "clips": [("Shot.h", "clips")],
-                          "_pMainTexture": [("Shot.h", "pMainTexture")], "_holdFrame": [("Shot.h", "holdFrame")]}, properties
-        data = {"a.scenario.xml": '<Shot fileName="a.ppm" holdFrame="true" otherFileName="x"><fileName>b</fileName></Shot>',
-                "Steps.cpp": 'find( "fileName" ); parse( "Shot fileName=a" ); string fileName = "a"; if ( fileName == b )',
-                "notes.md": "the fileName of a shot"}
-        pair, problems = plan_serialized_rename(properties, data, "_fileName", "_outputPath")
-        assert pair == ("fileName", "outputPath") and not problems, (pair, problems)
-        assert replace_serialized_name(data["a.scenario.xml"], *pair) == ('<Shot outputPath="a.ppm" holdFrame="true" otherFileName="x"><outputPath>b</outputPath></Shot>', 3)
-        assert replace_serialized_name(data["Steps.cpp"], *pair) == ('find( "outputPath" ); parse( "Shot outputPath=a" ); string fileName = "a"; if ( fileName == b )', 2)
-        assert replace_serialized_name(data["notes.md"], *pair) == (data["notes.md"], 0), "글 속 낱말은 남긴다"
-        # XML 은 `=` 둘레를 띄워도 속성이다 — 코드의 `string fileName = "a"` 는 변수라 바꾸지 않는다
-        assert replace_serialized_name('<Shot fileName = "a.ppm"/>', *pair, path="a.scenario.xml") == ('<Shot outputPath = "a.ppm"/>', 1)
-        assert replace_serialized_name('string fileName = "a";', *pair, path="Steps.cpp") == ('string fileName = "a";', 0)
-        assert plan_serialized_rename(properties, {"b.xml": '<Shot fileName ="x"/>'}, "_fileName", "_outputPath") == (("fileName", "outputPath"), [])
-        # 병합 뒤 다시 돌리기: 선언은 이미 새 이름이다
-        renamed = collect_reflected_properties({"Shot.h": header.replace("_fileName", "_outputPath")})
-        assert plan_serialized_rename(renamed, data, "_fileName", "_outputPath") == (("fileName", "outputPath"), [])
-        # 겹침: `_bHoldFrame` 과 `_holdFrame` 이 같은 속성 이름이다 — 조용히 바꾸지 않고 멈춘다
-        pair, problems = plan_serialized_rename(properties, data, "_bHoldFrame", "_bFreezeFrame")
-        assert pair is None and len(problems) == 1 and "_holdFrame(Shot.h)" in problems[0] and "a.scenario.xml" in problems[0], problems
-        # 데이터에 쓰인 곳이 없거나, 이름을 직접 적었거나(`Name =`), 리플렉션 칸이 아니면 할 일이 없다
-        assert plan_serialized_rename(properties, {"notes.md": "holdFrame"}, "_bHoldFrame", "_bFreezeFrame") == (None, [])
-        assert plan_serialized_rename(properties, {"a.xml": '<A clips="x" listClipName="y" plainField="1"/>'}, "_listClipName", "_listClipTitle") == (None, [])
-        assert plan_serialized_rename(properties, {"a.xml": '<A plainField="1"/>'}, "_plainField", "_simpleField") == (None, [])
-        # 흔한 낱말(한 낱말 · 짧은 이름)은 손으로 읽는 속성과 가릴 수 없다
-        common = collect_reflected_properties({"T.h": "PROPERTY()\nfloat32 _tolerance;"})
-        pair, problems = plan_serialized_rename(common, {"a.xml": '<Expect tolerance="1"/>'}, "_tolerance", "_errorMargin")
-        assert pair is None and len(problems) == 1, problems
+            "ENUM()\nenum class Mode : uint8\n{\n    Fast ENUMERATOR( Meta = \"a, b\" ) = 1,\n    Slow,\n};\n")})
+        shot = schema.types["Shot"]
+        assert shot.bases == ["Base", "IStep"], shot
+        assert [item.data_names for item in shot.fields] == [("_fileName", "fileName"), ("_bHoldFrame", "holdFrame"), ("clips", "clips", "clip")], shot.fields
+        assert shot.fields[2].is_container and shot.fields[2].item_type == "Clip"
+        assert schema.enums["Mode"].values == ["Fast", "Slow"], schema.enums
+        # `Name =` 을 적은 칸 · 리플렉션이 아닌 멤버의 개명은 데이터에 할 일이 없다
+        assert make_field_rename(schema, "_listClipName", "_listClipTitle") is None and make_field_rename(schema, "_plainField", "_simpleField") is None
+
+    def test_serialized_names_in_code_text(self) -> None:
+        """코드 · 문서 글은 직렬화 이름이 적히는 꼴만 바꾼다."""
+        pair = ("fileName", "outputPath")
+        assert replace_serialized_name('find( "fileName" ); parse( "Shot fileName=a" ); string fileName = "a"; if ( fileName == b )', *pair) == (
+            'find( "outputPath" ); parse( "Shot outputPath=a" ); string fileName = "a"; if ( fileName == b )', 2)
+        assert replace_serialized_name("the fileName of a shot", *pair) == ("the fileName of a shot", 0), "글 속 낱말은 남긴다"
 
 
 class RenameSymbolTest(unittest.TestCase):
@@ -329,6 +314,99 @@ class RenameSymbolTest(unittest.TestCase):
         self.assertEqual(run_rename(self.root, ["--pairs", pairs]), 0)
         self.assertEqual(self.read("Source/Editor/Digest.cpp"), "struct Digest { int _digest; };\n")
         self.assertEqual(self.read("Content/a.xml"), '<Store stamp="1"/>\n')
+
+    # ── 데이터 이전 ──
+
+    def write_catalogs(self) -> None:
+        """칸 이름 `_radius` · `_speed` 를 함께 쓰는 형식 셋 — 씬에 저장되는 컴포넌트, 손으로 읽는 카탈로그 둘(칸은 include 한 헤더에만 있다)."""
+        self.write("Source/Engine/Light.h", "REFLECT()\nclass LightComponent : public Component\n{\n    PROPERTY()\n    float32 _radius{};\n    PROPERTY()\n    Falloff _falloff{};\n"
+                                            "    PROPERTY()\n    vector<Ring> _listRing{};\n};\n"
+                                            "ENUM()\nenum class Falloff\n{\n    Linear,\n    Sharp,\n};\n"
+                                            "REFLECT()\nstruct Ring\n{\n    PROPERTY()\n    float32 _radius{};\n};\n")
+        self.write("Source/Game/MonsterDef.h", "REFLECT()\nstruct MonsterDef\n{\n    PROPERTY()\n    float32 _radius{};\n    PROPERTY()\n    float32 _speed{};\n};\n")
+        self.write("Source/Game/MonsterCatalog.cpp", '#include "Game/MonsterDef.h"\nElement::of<&MonsterCatalog::_monster>( "Monster" );\n')
+        self.write("Source/Game/Trap.cpp", 'REFLECT()\nstruct TrapDef\n{\n    PROPERTY()\n    float32 _radius{};\n    PROPERTY()\n    int32 _damage{};\n};\nread<TrapDef>( "Trap" );\n')
+        self.write("Content/a.scene.xml", '<!-- radius 설명 -->\n<Scene>\n  <LightComponent _radius="1"   _falloff="Sharp"><_listRing><item _radius="2"/></_listRing></LightComponent>\n'
+                                          "</Scene>\n")
+        self.write("Content/a.monsters.xml", '<MonsterCatalog>\n  <Monster id="wolf" radius="3" speed="4"/>\n</MonsterCatalog>\n')
+        self.write("Content/a.traps.xml", '<TrapCatalog><Trap radius="5" damage="6"/></TrapCatalog>\n')
+        run_git_or_raise(["add", "-A"], cwd=self.root)
+
+    def read_tree(self) -> dict[Path, bytes]:
+        return {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and path.relative_to(self.root).parts[0] not in (".git", "build")}
+
+    def test_field_rename_changes_only_its_type(self) -> None:
+        """같은 이름의 칸을 가진 형식이 여럿이어도 그 형식의 원소만 바뀐다 — 저장된 컴포넌트, 그 안의 목록 원소, 손으로 읽는 카탈로그."""
+        self.write_catalogs()
+        self.assertEqual(run_rename(self.root, ["LightComponent._radius=_range"]), 0)
+        self.assertEqual(self.read("Content/a.scene.xml"), '<!-- radius 설명 -->\n<Scene>\n  <LightComponent _range="1"   _falloff="Sharp"><_listRing><item _radius="2"/></_listRing></LightComponent>\n'
+                                                           "</Scene>\n", "주석 · 서식 · 다른 형식의 원소는 그대로다")
+        self.assertIn('radius="3"', self.read("Content/a.monsters.xml"))
+        self.assertEqual(self.read("Source/Engine/Light.h").count("_radius"), 1, "같은 파일의 다른 형식 칸은 그대로다")
+        # 손으로 읽는 원소: 칸의 형식을 원소 이름을 적은 파일이 아니라 include 한 헤더가 적는다
+        self.assertEqual(run_rename(self.root, ["MonsterDef._radius=_bodyRadius"]), 0)
+        self.assertEqual(self.read("Content/a.monsters.xml"), '<MonsterCatalog>\n  <Monster id="wolf" bodyRadius="3" speed="4"/>\n</MonsterCatalog>\n')
+        self.assertEqual(self.read("Content/a.traps.xml"), '<TrapCatalog><Trap radius="5" damage="6"/></TrapCatalog>\n')
+        self.assertEqual(run_rename(self.root, ["--verify"]), 0)
+
+    def test_pairs_in_one_header_and_enum_value(self) -> None:
+        """한 헤더의 두 형식을 한 표로 바꿔도 앞선 쌍이 민 본문 자리를 다시 찾고, 열거형 값은 그 열거형 칸에서만 바뀐다."""
+        self.write_catalogs()
+        pairs = self.write_pairs([{"old": "LightComponent._radius", "new": "_attenuationRange"}, {"old": "Ring._radius", "new": "_ringSize"}, {"old": "Falloff.Sharp", "new": "Steep"}])
+        self.assertEqual(run_rename(self.root, ["--pairs", pairs]), 0)
+        header = self.read("Source/Engine/Light.h")
+        self.assertIn("float32 _attenuationRange{};", header)
+        self.assertIn("struct Ring\n{\n    PROPERTY()\n    float32 _ringSize{};", header)
+        self.assertIn("    Steep,", header)
+        self.assertIn('<LightComponent _attenuationRange="1"   _falloff="Steep"><_listRing><item _ringSize="2"/>', self.read("Content/a.scene.xml"))
+
+    def test_unresolved_element_changes_nothing_until_bound(self) -> None:
+        """한 파일이 두 형식을 알고 원소가 어느 쪽인지 말해 주지 않으면 자리를 알리고 멈춘다. `--bind` 가 정해 준다."""
+        self.write_catalogs()
+        self.write("Source/Game/Zone.cpp", '#include "Game/MonsterDef.h"\nREFLECT()\nstruct ZoneDef\n{\n    PROPERTY()\n    float32 _radius{};\n};\nread<ZoneDef, MonsterDef>( "Zone" );\n')
+        self.write("Content/a.zones.xml", '<ZoneCatalog><Zone radius="7"/></ZoneCatalog>\n')
+        run_git_or_raise(["add", "-A"], cwd=self.root)
+        before = self.read_tree()
+        with mock.patch("sys.stderr", new_callable=io.StringIO) as stderr:
+            self.assertNotEqual(run_rename(self.root, ["ZoneDef._radius=_extent"]), 0)
+        self.assertIn("Content/a.zones.xml:1", stderr.getvalue())
+        self.assertEqual(before, self.read_tree())
+        self.assertEqual(run_rename(self.root, ["ZoneDef._radius=_extent", "--bind", "ZoneCatalog/Zone=ZoneDef"]), 0)
+        self.assertIn('<Zone extent="7"/>', self.read("Content/a.zones.xml"))
+
+    def test_orphaned_data_name_is_refused(self) -> None:
+        """이전하지 못한 이름이 남으면(여기서는 `--bind =-` 로 잘못 두었다) 바꾼 뒤의 전수 검사가 멈춘다. `--verify` 는 손으로 고친 선언 · 데이터의 어긋남을 찾는다."""
+        self.write_catalogs()
+        before = self.read_tree()
+        with mock.patch("sys.stderr", new_callable=io.StringIO) as stderr:
+            self.assertNotEqual(run_rename(self.root, ["MonsterDef._speed=_walkSpeed", "--bind", "MonsterCatalog/Monster=-"]), 0)
+        self.assertIn("Content/a.monsters.xml:2", stderr.getvalue())
+        self.assertEqual(before, self.read_tree())
+        self.assertEqual(run_rename(self.root, ["--verify"]), 0)
+        self.write("Source/Game/MonsterDef.h", self.read("Source/Game/MonsterDef.h").replace("_radius", "_bodyRadius"))   # 도구 없이 바꿨다
+        self.write("Content/b.scene.xml", '<Scene><LightComponent _falloff="Blurry"/></Scene>\n')
+        run_git_or_raise(["add", "-A"], cwd=self.root)
+        with mock.patch("sys.stderr", new_callable=io.StringIO) as stderr:
+            self.assertNotEqual(run_rename(self.root, ["--verify"]), 0)
+        self.assertIn("'radius'", stderr.getvalue())   # 다른 형식(TrapDef)이 같은 이름을 가져도 이 원소가 읽는 이름이 아니다
+        self.assertIn("'Blurry'", stderr.getvalue())
+
+    def test_config_json_and_binding_follow(self) -> None:
+        """파일 이름이 형식 이름이 아닌 설정 JSON 은 키로 뿌리 형식을 정하고, UI 바인딩 식의 칸 이름도 함께 바뀐다."""
+        self.write("Source/Engine/ServerConfig.h", "REFLECT()\nstruct ServerConfig\n{\n    PROPERTY()\n    int32 _maxPlayer{};\n    PROPERTY()\n    Limits _limits{};\n};\n"
+                                                   "REFLECT()\nstruct Limits\n{\n    PROPERTY()\n    int32 _retryCount{};\n};\n"
+                                                   "REFLECT()\nstruct OtherLimits\n{\n    PROPERTY()\n    int32 _retryCount{};\n};\n")
+        self.write("Config/Server/Hub.json", '{\n    "_maxPlayer": 8, // 한 판\n    "_limits": { "_retryCount": 3 }\n}\n')
+        self.write("Content/hud.ui.xml", '<Canvas text="{bind:_maxPlayer}"/>\n')
+        self.write("Source/Engine/Canvas.cpp", 'read( "Canvas", "text" );\n')
+        run_git_or_raise(["add", "-A"], cwd=self.root)
+        self.assertEqual(run_rename(self.root, ["Limits._retryCount=_attemptCount", "ServerConfig._maxPlayer=_playerLimit"]), 0)
+        self.assertEqual(self.read("Config/Server/Hub.json"), '{\n    "_playerLimit": 8, // 한 판\n    "_limits": { "_attemptCount": 3 }\n}\n')
+        self.assertEqual(self.read("Content/hud.ui.xml"), '<Canvas text="{bind:_playerLimit}"/>\n')
+        self.write("Content/hud.ui.xml", '<Canvas text="{bind:_maxPlayer}"/>\n')
+        with mock.patch("sys.stderr", new_callable=io.StringIO) as stderr:
+            self.assertNotEqual(run_rename(self.root, ["--verify"]), 0)
+        self.assertIn("바인딩 '_maxPlayer'", stderr.getvalue())
 
     def test_reapply_finishes_after_a_merge(self) -> None:
         self.write("Source/Engine/Merged.cpp", "NewWidgetPanel a; OldWidgetPanel b;\n")

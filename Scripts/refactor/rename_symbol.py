@@ -6,6 +6,8 @@
   py -3 -m Scripts rename-symbol isCursorCaptured=shouldShowCursor --why "실제 값은 UI 가 커서를 보이길 바란다" [--dry-run]  # keep-old-name
   py -3 -m Scripts rename-symbol --pairs <scratchpad>/<표>.json   # 쌍 표는 저장소 밖(scratchpad · 임시 파일)에만 둔다
   py -3 -m Scripts rename-symbol --reapply                         # 옛 바탕 갈래를 합친 뒤: 금지 이름 표의 안내로 남은 옛 이름을 바꾼다
+  py -3 -m Scripts rename-symbol MonsterStatsDef._radius=_bodyRadius   # 한 형식의 칸(또는 `열거형.값=새값`)만 — 다른 형식의 같은 이름은 둔다
+  py -3 -m Scripts rename-symbol --verify                          # 바꾸지 않고 데이터 문서 전부의 이름이 선언과 맞는지만 본다(CTest `Scripts.DataNames`)
 
 안전 규칙(기본은 안전한 쪽, 풀려면 옵션):
 - 낱말 경계로만 바꾼다(부분 일치 없음). 옛 이름을 일부러 적은 줄은 `keep-old-name` 표지로 남고, 금지 이름 표의 키 · 이름 기준선은 지킨다(`refactor/rename_scan.py`).
@@ -18,8 +20,11 @@
   색인은 `build/rename-symbol/` 에 캐시하고 헤더 내용 해시가 바뀌면 다시 만든다.
 - 짧거나 흔한 이름(낱말 하나 · 6 글자 미만, 멤버는 4 글자 미만)은 거절한다 — 낱말 치환이 엉뚱한 식별자를 바꾼다(`--allow-common-name`).
 - 새 이름이 코드에 이미 있으면 겹친 파일을 알리고 멈춘다(`--force`, 쌍 표는 `"allowExisting": true`). `--reapply` 는 병합 뒤 다시 돌리기라 겹침을 보지 않는다.
-- 리플렉션 프로퍼티(`PROPERTY` 가 붙은 `_` 멤버)는 데이터의 직렬화 이름(`_b<이름>` → `<이름>`)도 함께 바꾸고, 그 이름을 다른 멤버도 쓰거나 흔한 낱말이면 멈춘다
-  (`--force`, 쌍 표는 데이터를 손으로 옮긴 뒤 `"serializedName": false`).
+- 리플렉션 칸(`PROPERTY`)의 개명은 데이터 문서를 형식 정보로 걸어 그 형식의 칸만 고친다(`refactor/serialized_rename.py`).
+  원소의 형식을 정할 수 없는 자리가 있으면 `파일:줄` 을 알리고 아무것도 바꾸지 않는다(`--bind 루트/원소=형식`, 리플렉션 칸이 아니면 `=-`).
+- 바꾼 글로 데이터 문서 전부의 이름을 선언과 견주고, 이 개명이 읽는 곳을 없앤 이름이 있으면 아무 파일도 바꾸지 않는다.
+- `형식.칸=새칸` · `열거형.값=새값`(쌍 표는 `"old": "형식.칸"`)은 그 형식 하나만 바꾼다. 코드는 선언 본문 · 짝 .cpp · `형식::칸` · `paths` 만 고치고 남은 `.칸` · `->칸` 자리를
+  알린다(컴파일이 확인한다). 흔한 이름도 받고 금지 이름 표에 올리지 않는다.
 - 옛 이름을 `_bannedNames`(`rename_scan.BANNED_NAMES_PATH`)에 올려 다른 갈래 · 붙여 넣은 코드가 되살리지 못하게 하고 이름 기준선을 줄인다(`--no-ban`, 쌍 표는 `"ban": false`).
   새 이름이 표의 옛 이름이면 거절한다. 그 줄이 옛 이름을 가리키면(되돌리기) 받고 그 줄을 지운다 — 남기면 A → B → A 고리가 된다.
   개명이 저장소에 남기는 것은 이 줄(옛 이름 → 새 이름 안내)뿐이다 — 쌍 표는 끝난 일의 기록이라 저장소 밖에 두고, 기록은 git 이 갖는다.
@@ -54,12 +59,16 @@ from common.project_constants import SHADER_SOURCE_EXTENSIONS
 from common.project_paths import CODE_ROOTS
 from common.git import move_tracked_file
 from common.module_manifest import MANIFEST_SUFFIX
+from common.parallel import map_in_threads
 from refactor.rename_scan import (
     BANNED_NAMES_PATH, C_LIKE_SUFFIX, CPP_SUFFIX, KEEP_OLD_NAME_MARKER, TEXT_SUFFIX, dump_naming_table, is_rename_table, list_tracked_text, read_text, rewrite_rename_target,
     write_naming_table, write_text,
 )
-from refactor.serialized_rename import collect_reflected_properties, plan_serialized_rename, replace_serialized_name
-from common.cpp_text import CPP_COMMENT_PATTERN, CPP_IDENTIFIER, CPP_LITERAL_PATTERN, get_line_of, is_reflection_input
+from refactor.reflection_schema import Schema, make_serialized_name, read_schema
+from refactor.serialized_rename import (
+    MigrationResult, DataMigration, Rename, find_data_name_problems, group_places, is_data_path, make_field_rename, make_serialized_pattern, migrate_texts, replace_serialized_name,
+)
+from common.cpp_text import CPP_COMMENT_PATTERN, CPP_IDENTIFIER, CPP_LITERAL_PATTERN, get_line_of
 from lint.rules.naming_words.naming_words import get_banned_new_name
 
 TAG = "[rename-symbol]"
@@ -68,6 +77,7 @@ RENAME_TEXT_SUFFIX = TEXT_SUFFIX | {".material", ".ini", ".yaml", ".yml"}
 #: 새 이름이 이미 있는지 보는 코드 파일(문서는 새 이름을 미리 적을 수 있어 보지 않는다).
 CLASH_SUFFIX = CPP_SUFFIX | {".xxx", ".natvis", ".txt", ".cmake"}
 CMAKE_SCOPE = "cmake"
+FILE_READ_WORKERS = 32
 MIN_LENGTH = 6
 MIN_MEMBER_LENGTH = 4
 WORD_SPLIT = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z0-9]+")
@@ -104,6 +114,69 @@ PYTHON_LITERAL_TOKEN = {tokenize.STRING, tokenize.COMMENT} | ({tokenize.FSTRING_
 
 def count_words(name: str) -> int:
     return len([part for chunk in name.strip("_").split("_") for part in WORD_SPLIT.findall(chunk)])
+
+
+def split_pair(pair: dict) -> tuple[str, str, str]:
+    """(형식, 옛 이름, 새 이름). `형식.칸=새칸` · `열거형.값=새값` 꼴이 아니면 형식은 빈 글이다."""
+    owner, _, old = pair.get("old", "").rpartition(".")
+    new = pair.get("new", "")
+    return owner, old, new.removeprefix(f"{owner}.") if owner else new
+
+
+def make_owner_rename(schema: Schema, owner: str, old: str, new: str) -> Rename | str:
+    """`형식.칸` · `열거형.값` 개명이 데이터에서 바꿀 것. 못 하면 그 까닭이다. 선언을 이미 새 이름으로 고친 뒤에도 같은 결과다."""
+    if CPP_IDENTIFIER.fullmatch(old) is None or CPP_IDENTIFIER.fullmatch(new) is None or old == new:
+        return "식별자가 아니거나 같은 이름이다"
+    if owner in schema.enums:
+        if not {old, new} & set(schema.enums[owner].values):
+            return f"열거형 {owner} 에 값 {old} 이 없다"
+        return Rename(frozenset({owner}), {old: new}, enum=True, member=old)
+    if owner not in schema.types:
+        return f"{owner} 는 리플렉션 형식 · 열거형이 아니다"
+    rename = make_field_rename(schema, old, new, {owner})
+    return rename or f"{owner} 가 {old} 칸을 선언하지 않는다(바탕 형식의 칸이면 그 형식을 적는다. `Name =` 을 적은 칸은 데이터 이름이 그대로다)"
+
+
+def split_name_users(schema: Schema, rename: Rename, owner: str) -> tuple[set[str], set[str]]:
+    """@p owner 의 칸을 물려받는 형식(자신 포함)과, 같은 이름의 칸을 따로 선언한 다른 형식."""
+    if rename.enum:
+        return {owner}, set()
+    family = {name for name in schema.types if any(item.name == owner for item in schema.chain(name))}
+    return family, {name for name, reflected in schema.types.items() if name not in family and any(item.member == rename.member for item in reflected.fields)}
+
+
+def rename_owned_in_code(path: Path, relative: str, text: str, schema: Schema, rename: Rename, owner: str, name_users: tuple[set[str], set[str]],
+                         include_strings: bool, in_paths: bool) -> tuple[str, int]:
+    """
+    `형식.칸` · `열거형.값` 개명의 코드 · 문서. 선언 본문, `형식::칸`, 그 형식만 아는 파일(같은 이름의 칸을 가진 다른 형식을 적지 않은 C 계열),
+    짝 .cpp 의 이름만 적은 자리, `paths` 아래를 고친다. (바꾼 글, 형식을 적은 파일에 남긴 자리 수).
+    shortcut: C++ 를 글로 읽어 다른 파일의 `.칸` · `->칸` 은 남을 수 있다(컴파일이 잡는다). 잦으면 clangd rename 으로 바꾼다.
+    """
+    old = rename.member
+    if old not in text:
+        return text, 0
+    new = rename.names[old]
+    family, others = name_users
+    words = set(re.findall(r"[A-Za-z_]\w*", text))
+    declared = (schema.enums if rename.enum else schema.types)[owner]
+    is_code = path.suffix.lower() in C_LIKE_SUFFIX
+    is_exclusive = bool(words & family) and not words & others
+    changed = text
+    if in_paths or (is_code and is_exclusive and not rename.enum):
+        changed = rename_in_text(path, relative, changed, old, new, include_strings)[0]
+    elif relative == declared.path:
+        # 같은 파일을 앞선 쌍이 고쳤으면 본문 자리가 밀렸다 — 지금 글에서 다시 읽는다
+        current = read_schema({relative: text})
+        start, end = (current.enums if rename.enum else current.types)[owner].body
+        changed = changed[:start] + rename_in_text(path, relative, changed[start:end], old, new, include_strings)[0] + changed[end:]
+    elif not rename.enum and relative == str(Path(declared.path).with_suffix(".cpp").as_posix()):
+        changed = rename_in_text(path, relative, changed, old, new, include_strings, keep_member_access=True)[0]
+        changed = re.sub(rf"\bthis->{re.escape(old)}(?![A-Za-z0-9_])", f"this->{new}", changed)
+    changed = re.sub(rf"(?<![A-Za-z0-9_]){re.escape(owner)}(::|\.){re.escape(old)}(?![A-Za-z0-9_])", lambda match: f"{owner}{match.group(1)}{new}", changed)
+    serialized = (make_serialized_name(old), make_serialized_name(new))
+    if not rename.enum and is_exclusive and serialized[0] != serialized[1] and not is_data_path(relative):
+        changed = replace_serialized_name(changed, *serialized, relative)[0]
+    return changed, replace_word(changed, old, old)[1] if is_code and words & family else 0
 
 
 def validate_pair(old: str, new: str, scope: str | None = None, allow_common_name: bool = False) -> str | None:
@@ -382,8 +455,8 @@ def format_changed(root: Path, list_path: list[Path]) -> int:
 
 
 def validate_pairs(root: Path, list_pair: Sequence[dict], map_text: dict[Path, str], options: argparse.Namespace,
-                   external: dict[str, str]) -> tuple[int, dict[str, tuple[str, str]]]:
-    """쌍마다 안전 규칙을 본다. (문제 수, 옛 멤버 이름 → 함께 바꿀 직렬화 이름 쌍)."""
+                   external: dict[str, str], schema: Schema) -> tuple[int, dict[str, Rename]]:
+    """쌍마다 안전 규칙을 본다. (문제 수, 쌍의 old → 데이터 이전). 리플렉션 칸 · 열거형 값의 개명만 이전이 있다."""
     problems = 0
     banned: dict[str, str] = require_table(root / BANNED_NAMES_PATH)["_bannedNames"]
     for pair in list_pair:
@@ -399,29 +472,32 @@ def validate_pairs(root: Path, list_pair: Sequence[dict], map_text: dict[Path, s
             print(f"{TAG} 거절 {pair['old']} → {pair.get('new')}: 바깥 헤더 {header} 에 같은 철자의 식별자가 있다 — 바깥 형식의 필드 · 함수를 쓰는 자리까지 바뀐다. "
                   "paths 로 좁히면 멤버 접근(.x · ->x) 자리는 두고 바꾸고, 우리 이름뿐임을 확인했으면 쌍 표에 \"externalName\": true", file=sys.stderr)
             problems += 1
-    map_relative = {path.relative_to(root).as_posix(): text for path, text in map_text.items()}
-    # 리플렉션 입력(헤더 · .cpp — 생성 단계와 같은 판정)만 본다. 헤더만 보면 .cpp 안 형식의 칸을 바꿀 때 데이터의 직렬화 이름이 남는다.
-    properties = collect_reflected_properties({relative: text for relative, text in map_relative.items() if relative.startswith(CODE_ROOTS) and is_reflection_input(relative, text)})
-    serialized_pairs: dict[str, tuple[str, str]] = {}
+    plans: dict[str, Rename] = {}
     for pair in list_pair:
         old, new = pair.get("old", ""), pair.get("new", "")
+        owner, bare_old, bare_new = split_pair(pair)
+        if owner:   # 한 형식의 칸 · 열거형 값 — 흔한 이름도 받고, 셰이더 · 저장소 전체의 새 이름 겹침은 보지 않는다
+            planned = make_owner_rename(schema, owner, bare_old, bare_new) if pair.get("scope") is None else "scope 와 함께 쓸 수 없다"
+            if isinstance(planned, str):
+                print(f"{TAG} 거절 {old} → {new}: {planned}", file=sys.stderr)
+                problems += 1
+                continue
+            plans[old] = planned
+            taken = schema.enums[owner].values if planned.enum else [item.member for reflected in schema.chain(owner) for item in reflected.fields]
+            if bare_new in taken and not (options.reapply or options.force or pair.get("allowExisting") is True):
+                print(f"{TAG} 거절 {old} → {new}: {owner} 에 '{bare_new}' 이 이미 있다", file=sys.stderr)
+                problems += 1
+            continue
         reason = validate_pair(old, new, pair.get("scope"), options.allow_common_name or bool(pair.get("paths")))   # paths 범위는 좁혀서 흔한 이름도 받는다
         if reason is not None:
             print(f"{TAG} 거절 {old} → {new}: {reason}", file=sys.stderr)
             problems += 1
             continue
-        if pair.get("scope") is None and pair.get("serializedName", True):
-            # paths 범위면 그 아래에서 선언한 리플렉션 칸만 본다 — 다른 형식의 같은 이름 칸(`_stamp`)은 이 개명과 상관없다
-            in_scope = properties if not pair.get("paths") else {member: [entry for entry in list_entry if entry[0].startswith(tuple(pair["paths"]))] for member, list_entry in properties.items()}
-            serialized, list_reason = plan_serialized_rename({member: list_entry for member, list_entry in in_scope.items() if list_entry}, map_relative, old, new)
-            for reason in list_reason if not options.force else []:
-                print(f"{TAG} 거절 {old} → {new}: {reason}. 데이터를 손으로 옮긴 뒤 --force(쌍 표는 \"serializedName\": false)", file=sys.stderr)
-                problems += 1
-            if serialized is not None and pair.get("paths"):
-                print(f"{TAG} 거절 {old} → {new}: 리플렉션 칸의 직렬화 이름은 데이터 전체에 있다 — paths 범위를 빼고 바꾼다", file=sys.stderr)
-                problems += 1
-            elif serialized is not None:
-                serialized_pairs[old] = serialized
+        if pair.get("scope") is None:
+            # paths 범위면 그 아래에서 선언한 형식의 칸만 대상이다 — 다른 형식의 같은 이름 칸(`_stamp`)은 데이터에서 그대로 둔다
+            owners = {name for name, reflected in schema.types.items() if is_in_scope(root / reflected.path, reflected.path, pair)} if pair.get("paths") else None
+            if (rename := make_field_rename(schema, old, new, owners)) is not None:
+                plans[old] = rename
         if pair.get("scope") is None and not (options.include_shader_code or pair.get("shaders") is True):
             list_shader = [f"{path.relative_to(root).as_posix()}:{line}" for path, text in map_text.items() if is_in_scope(path, path.relative_to(root).as_posix(), pair)
                            for line in find_shader_code_lines(path, text, old)]
@@ -437,7 +513,28 @@ def validate_pairs(root: Path, list_pair: Sequence[dict], map_text: dict[Path, s
             print(f"{TAG} 거절 '{new}' 이 이미 쓰인다: " + ", ".join(path.relative_to(root).as_posix() for path in list_clash[:5])
                   + " — 겹치는 이름이면 다른 이름을, 일부러 합치는 것이면 --force(쌍 표는 \"allowExisting\": true)", file=sys.stderr)
             problems += 1
-    return problems, serialized_pairs
+    return problems, plans
+
+
+def migrate_data(root: Path, map_text: dict[Path, str], schema: Schema, plans: dict[str, Rename], map_bind: dict[str, str]) -> MigrationResult:
+    """리플렉션 이름의 개명을 데이터 문서에 형식 정보로 적용한다. 낱말 치환 전의 글을 본다."""
+    if not plans:
+        return MigrationResult()
+    map_relative = {path.relative_to(root).as_posix(): text for path, text in map_text.items()}
+    data_migration = DataMigration(schema, {relative: text for relative, text in map_relative.items() if relative.startswith(CODE_ROOTS)}, map_relative, map_bind)
+    return migrate_texts(data_migration, {relative: text for relative, text in map_relative.items() if is_data_path(relative) and not is_rename_table(relative)},
+                         list(plans.values()))
+
+
+def find_new_data_problems(root: Path, map_before: dict[Path, str], map_after: dict[Path, str]) -> list[str]:
+    """이 개명 뒤 읽는 곳이 없는 데이터 이름 가운데 전에는 없던 것."""
+    def find_problems(map_text: dict[Path, str]) -> list[str]:
+        map_relative = {path.relative_to(root).as_posix(): text for path, text in map_text.items()}
+        return find_data_name_problems(read_schema({relative: text for relative, text in map_relative.items() if relative.startswith(CODE_ROOTS)}), map_relative)
+
+    list_problem = find_problems(map_after)
+    set_before = set(find_problems(map_before)) if list_problem else set()
+    return [problem for problem in list_problem if problem not in set_before]
 
 
 def find_pair_shape_problem(list_pair: object) -> str | None:
@@ -479,6 +576,11 @@ def apply_plan(root: Path, list_move: Sequence[tuple[Path, Path]], map_write: di
     return ExitCode.PASSED
 
 
+def read_texts(list_file: Sequence[Path]) -> dict[Path, str]:
+    """저장소 글을 스레드로 읽는다 — 디스크 캐시가 식은 채 차례로 열면 파일 1 만여 개에 100 초가 넘는다(백신 검사를 기다린다)."""
+    return dict(zip(list_file, map_in_threads(read_text, list_file, FILE_READ_WORKERS)))
+
+
 def rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespace, external: dict[str, str]) -> int:
     """
     두 단계로 바꾼다. 계획(메모리에서 글을 바꾸고 옮길 자리 · 금지 이름 표 · 쓰기 권한을 모두 본다)이 하나라도 어긋나면 아무 파일도 건드리지 않는다.
@@ -488,12 +590,21 @@ def rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespac
         print(f"{TAG} 거절: {shape_problem}", file=sys.stderr)
         return ExitCode.FAILURE
     list_file = list_tracked_text(root, RENAME_TEXT_SUFFIX)
-    map_text = {path: read_text(path) for path in list_file}
-    problems, serialized_pairs = validate_pairs(root, list_pair, map_text, options, external)
+    map_text = read_texts(list_file)
+    schema = read_schema({relative: text for path, text in map_text.items() if (relative := path.relative_to(root).as_posix()).startswith(CODE_ROOTS)})
+    problems, plans = validate_pairs(root, list_pair, map_text, options, external, schema)
     if problems:
         return ExitCode.FAILURE
 
     map_original = dict(map_text)
+    map_bind = dict(item.partition("=")[::2] for item in options.bind)
+    migration = migrate_data(root, map_text, schema, plans, map_bind)
+    if migration.list_unresolved:
+        for line in group_places(migration.list_unresolved):
+            print(f"    {line}", file=sys.stderr)
+        print(f"{TAG} 거절: 형식을 정할 수 없는 자리 {len(migration.list_unresolved)} 곳 — 아무 파일도 바꾸지 않았다. "
+              "--bind 루트/원소=형식 으로 알려 주거나, 리플렉션 칸이 아니면 --bind 루트/원소=-", file=sys.stderr)
+        return ExitCode.FAILURE
     map_origin: dict[Path, Path] = {}   # 옮긴 뒤 경로 → 원래 경로
     set_moved_away: set[Path] = set()
     list_move: list[tuple[Path, Path]] = []
@@ -502,33 +613,62 @@ def rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespac
     naming_table: dict | None = None
     set_changed: set[Path] = set()
     list_skipped: list[str] = []
+    for relative, text in migration.changed.items():
+        map_text[root / relative] = text
+        set_changed.add(root / relative)
+    if plans:
+        print(f"{TAG} 데이터 이전: 파일 {len(migration.changed)} · 다른 형식의 것이라 둔 자리 {migration.skipped}")
+    if migration.list_mention:
+        print(f"{TAG} 데이터에 옛 이름을 남긴 자리 {len(migration.list_mention)} 곳(이 개명의 것이면 손으로):")
+        for line in group_places(migration.list_mention):
+            print(f"    {line}")
     for pair in list_pair:
         old, new = pair["old"], pair["new"]
+        owner = split_pair(pair)[0]
+        rename = plans.get(old)
+        name_users = split_name_users(schema, rename, owner) if owner else (set(), set())
         touched: list[Path] = []
         header = external.get(old)
         list_kept: list[str] = []
+        list_remaining: list[str] = []
         for path in list_file:
             relative = path.relative_to(root).as_posix()
-            if not is_in_scope(path, relative, pair):
+            if owner:   # 데이터는 위에서 옮겼다. `paths` 는 코드를 더 넓게 고칠 곳이다
+                changed, remaining = map_text[path], 0
+                if not is_data_path(relative) and not is_rename_table(relative) and not relative.startswith(THIRD_PARTY_ROOT):
+                    in_paths = bool(pair.get("paths")) and is_in_scope(path, relative, pair)
+                    changed, remaining = rename_owned_in_code(path, relative, changed, schema, rename, owner, name_users, options.include_strings, in_paths)
+                if remaining:
+                    list_remaining.append(f"{relative}({remaining})")
+                if changed != map_text[path]:
+                    map_text[path] = changed
+                    touched.append(path)
+                continue
+            if not is_in_scope(path, relative, pair) or (rename is not None and is_data_path(relative) and not is_rename_table(relative)):
                 continue
             keep_member_access = header is not None and pair.get("externalName") is not True and path.suffix.lower() in C_LIKE_SUFFIX
             changed, skipped = rename_in_text(path, relative, map_text[path], old, new, options.include_strings, keep_member_access)
             if keep_member_access and (kept := replace_word(changed, old, old)[1]):
                 list_kept.append(f"{relative}({kept})")
-            if old in serialized_pairs:   # 직렬화 이름은 문자열 · 데이터 안에 산다 — 문자열 건너뛰기와 따로 건다
-                changed = rewrite_rename_target(relative, changed, lambda part, relative=relative: replace_serialized_name(part, *serialized_pairs[old], relative)[0])
+            if rename is not None:   # 직렬화 이름은 코드 문자열 · 문서에도 산다 — 흔한 이름은 대상 형식을 적은 파일만 바꾼다
+                serialized = (make_serialized_name(old), make_serialized_name(new))
+                is_distinctive = len(serialized[0]) >= MIN_LENGTH and count_words(serialized[0]) >= 2
+                if serialized[0] != serialized[1] and (is_distinctive or any(name in changed for name in rename.targets)):
+                    changed = rewrite_rename_target(relative, changed, lambda part, relative=relative: replace_serialized_name(part, *serialized, relative)[0])
+                elif serialized[0] != serialized[1] and (found := len(make_serialized_pattern(serialized[0]).findall(changed))):
+                    list_remaining.append(f"{relative}({found})")
             if skipped:
                 list_skipped.append(f"{relative}({skipped})")
             if changed != map_text[path]:
                 map_text[path] = changed
                 touched.append(path)
-        data = [path for path in touched if path.relative_to(root).as_posix().startswith(("Content/", "Content_Dev/"))]
-        print(f"{TAG} {old} → {new}: 파일 {len(touched)}" + (f" · 데이터 {len(data)}" if data else "")
-              + (" · 직렬화 이름 {} → {}".format(*serialized_pairs[old]) if old in serialized_pairs else "") + (" (dry-run)" if options.dry_run else ""))
+        print(f"{TAG} {old} → {new}: 코드 · 설정 · 문서 {len(touched)}" + (" (dry-run)" if options.dry_run else ""))
+        if list_remaining:
+            print("    고치지 않은 같은 철자(이 개명의 것이면 손으로): " + ", ".join(list_remaining))
         if list_kept:
             print(f"    바깥 헤더 {header} 와 같은 철자라 멤버 접근 · 문자열 · 바깥 이름공간 자리는 두었다(우리 형식 필드면 손으로): " + ", ".join(list_kept[:10]))
         set_changed.update(touched)
-        for path in find_files_named(list_file, root, old) if pair.get("scope") is None and not pair.get("paths") else []:
+        for path in find_files_named(list_file, root, old) if pair.get("scope") is None and not pair.get("paths") and not owner else []:
             target = path.with_name(path.name.replace(old, new, 1))
             # 옮길 자리에 파일이 있으면 멈춘다. 앞선 쌍이 비운 자리는 빈 자리로 본다(Windows 경로 비교는 대소문자를 가리지 않아 대소문자만 바꾸면 target == path).
             if target != path and (target in map_text or (target.exists() and target not in set_moved_away)):
@@ -543,7 +683,7 @@ def rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespac
             set_changed.discard(path)
             set_changed.add(target)
             print(f"    파일 {path.relative_to(root).as_posix()} → {target.name}")
-        ban = pair.get("ban", not pair.get("paths")) is not False and not options.no_ban   # paths 범위의 옛 이름은 다른 곳에서 다른 뜻으로 쓰인다
+        ban = pair.get("ban", not pair.get("paths")) is not False and not options.no_ban and not owner   # paths 범위 · `형식.칸` 의 옛 이름은 다른 곳에서 계속 쓴다
         if ban and header is not None:   # 바깥 철자를 막으면 naming-words 가 바깥 형식의 필드 · 함수를 쓰는 자리까지 잡는다
             print(f"    {old} 는 바깥 헤더 {header} 와 같은 철자라 금지 이름 표에 올리지 않는다")
             ban = False
@@ -569,6 +709,11 @@ def rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespac
         print(f"{TAG} 문자열 안은 건너뛰었다 — 데이터 · 바깥 이름이면 그대로 두고, 우리 이름이면 손으로 고치거나 --include-strings: "
               + ", ".join(list_skipped[:20]) + (" …" if len(list_skipped) > 20 else ""))
     map_write = {path: map_text[path] for path in sorted(set_changed) if map_text[path] != map_original.get(map_origin.get(path, path))}
+    if not problems and (list_data_problem := find_new_data_problems(root, map_original, map_text)):
+        print(f"{TAG} 거절: 바꾸면 읽는 곳이 없어지는 데이터 이름 {len(list_data_problem)} 곳", file=sys.stderr)
+        for line in list_data_problem:
+            print(f"    {line}", file=sys.stderr)
+        problems += len(list_data_problem)
     list_locked = [path for path in map_write if not os.access(map_origin.get(path, path), os.W_OK)]
     for path in list_locked:
         print(f"{TAG} 거절: {path.relative_to(root).as_posix()} 에 쓸 수 없다", file=sys.stderr)
@@ -587,18 +732,26 @@ class RenameSymbolCommand(Command):
     help = "식별자 이름을 코드 · 데이터 · 설정 · 문서에서 한 번에 바꾼다(Old=New 또는 --pairs 표, --reapply) — 문자열 안 · 흔한 이름 · 이미 있는 새 이름은 멈추고, 옛 이름은 금지 이름 표에 올린다"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("pair", nargs="*", help="Old=New")
-        parser.add_argument("--pairs", help="쌍 표(저장소 밖 JSON 목록: old · new · why[, scope · paths · ban · serializedName · allowExisting · shaders])")
+        parser.add_argument("pair", nargs="*", help="Old=New, 형식.칸=새칸, 열거형.값=새값")
+        parser.add_argument("--bind", action="append", default=[], help="데이터 원소의 형식을 알려 준다: 루트/원소=형식(리플렉션 칸이 아니면 -)")
+        parser.add_argument("--pairs", help="쌍 표(저장소 밖 JSON 목록: old · new · why[, scope · paths · ban · allowExisting · shaders])")
         parser.add_argument("--why", default="", help="금지 이름 표에 적을 까닭(Old=New 쌍)")
         parser.add_argument("--dry-run", action="store_true")
         parser.add_argument("--reapply", action="store_true", help="병합 뒤 다시 돌린다(새 이름이 이미 있어도 옛 이름을 마저 바꾼다) — 쌍이 없으면 금지 이름 표의 안내로")
-        parser.add_argument("--force", action="store_true", help="새 이름이 이미 쓰이거나 직렬화 이름을 가를 수 없어도 바꾼다")
+        parser.add_argument("--force", action="store_true", help="새 이름이 이미 쓰여도 바꾼다")
         parser.add_argument("--include-strings", action="store_true", help="C 계열 · 파이썬 소스의 문자열 리터럴 안도 바꾼다")
         parser.add_argument("--allow-common-name", action="store_true", help="짧거나 흔한 이름도 바꾼다")
         parser.add_argument("--include-shader-code", action="store_true", help="셰이더(.hlsl · .hlsli) 코드의 같은 철자도 C++ 와 같은 이름으로 보고 바꾼다")
+        parser.add_argument("--verify", action="store_true", help="바꾸지 않고 데이터 문서 전부의 이름이 선언과 맞는지만 본다")
         parser.add_argument("--no-ban", action="store_true", help="옛 이름을 금지 이름 표에 올리지 않는다(지역 변수 — 옛 철자가 다른 뜻으로 다시 쓰일 수 있다)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
+        if args.verify:
+            list_problem = find_new_data_problems(context.root, {}, read_texts(list_tracked_text(context.root, RENAME_TEXT_SUFFIX)))
+            for line in list_problem:
+                print(f"    {line}", file=sys.stderr)
+            print(f"{TAG} 선언과 맞지 않는 데이터 이름 {len(list_problem)} 곳")
+            return ExitCode.FAILURE if list_problem else ExitCode.PASSED
         list_pair: list[dict] = read_pair_table(Path(args.pairs), [context.root, context.main_root]) if args.pairs else []
         for text in args.pair:
             old, separator, new = text.partition("=")

@@ -36,8 +36,6 @@
 		       text="3D 뷰(XZ 평면 그리드)입니다. 클릭하면 2D 로 바뀝니다." />
 		<entry source="&lt;ComponentType>.&lt;Path> - a number, vector, color, bool or enum value (for example LightComponent._color, MeshComponent.material.tint)"
 		       text="&lt;컴포넌트 타입>.&lt;경로> — 수 · 벡터 · 색 · bool · 열거 값(예: LightComponent._color, MeshComponent.material.tint)" />
-		<entry source="&lt;ComponentType>.&lt;Property> - a float32 or int32 property (for example CameraComponent._fov)"
-		       text="&lt;컴포넌트 타입>.&lt;프로퍼티> — float32 · int32 프로퍼티(예: CameraComponent._fov)" />
 		<entry source="> command or gv_name [value] (Tab completes, Up/Down history, help)"
 		       text="> 명령 또는 gv_name [value] (Tab 자동 완성, 위/아래 기록, help)" />
 		<entry source="A command used by self-tests and scenarios - writes one log line"
