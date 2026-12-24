@@ -44,8 +44,16 @@ namespace sw
             CompiledRule& rule     = _listRule.emplace_back();
             const bool    bRecruit = ConditionExpr::compile( def._recruitWhen, def._id.view(), rule._recruitCondition, names );
             const bool    bLeave   = ConditionExpr::compile( def._leaveWhen, def._id.view(), rule._leaveCondition, names );
-            rule._bValid           = bRecruit && bLeave;
+            const bool    bCoop    = ConditionExpr::compile( def._coopWhen, def._id.view(), rule._coopCondition, names );
+            rule._bValid           = bRecruit && bLeave && bCoop;
         }
+    }
+
+    bool PartyComponent::isCoopReady( const hashed_string& id ) const
+    {
+        const PartyMemberDef* pDef      = findDefinition( id );
+        const size_t          ruleIndex = pDef != nullptr ? static_cast<size_t>( pDef - _listDefinition.data() ) : _listRule.size();
+        return ruleIndex < _listRule.size() && _listRule[ruleIndex]._bValid && evaluateRule( _listRule[ruleIndex]._coopCondition );
     }
 
     void PartyComponent::onTick( TickContext& context )
