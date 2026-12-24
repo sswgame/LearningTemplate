@@ -172,6 +172,8 @@ namespace sw
          *          shortcut: 여러 플레이어가 한 월드를 나누는 온라인 판이면 한 명의 데드아이가 모두를 늦추므로 플레이어별 효과(그 폰의 이동 · 애니메이션 배율)로 내려야 한다 — 서부극 키트에는 네트워크가 없다.
          */
         void applyOutlawToWorld();
+        /** @brief 보안관(`LawResponderComponent`)을 걷게 합니다. 수배가 있을 때만 마지막 확인 위치를 넘깁니다(목격 · 신고가 있어야 움직인다). */
+        void moveLawmen();
         /** @brief 사냥 수가 데드아이 다음 단계를 열었으면 단계를 올립니다(내리지 않는다). */
         void raiseDeadEyeLevel();
         /** @brief 쓴 행동 자리의 총소리 · 소동이 닿는 거리 안의 말을 놀라게 합니다(세기 0 이면 아무것도 하지 않는다). */
@@ -254,6 +256,8 @@ namespace sw
         PROPERTY( Transient )
         vector<LawWitness>   _listWitness;   ///< `updateLawSight` 가 프레임마다 다시 채우는 목격자 목록(용량을 다시 쓴다 — 상태가 아니다)
         optional<SocialVerb> _requestedVerb; ///< 이번 프레임에 누른 말 걸기(틱 뒤에 쓴다)
+        PROPERTY( Transient )
+        float32 _frameSeconds{ 0.0f }; ///< 이번 프레임의 게임 시간(초, 틱 뒤의 보안관 걷기가 읽는다)
         PROPERTY( Transient )
         uint8                  _bAutoMountRequested : 1; ///< 자동 플레이가 기수를 태우라고 한 번 청했다
         uint8                  _bGoodsDirty         : 1; ///< 진열 메시를 다시 맞춰야 한다

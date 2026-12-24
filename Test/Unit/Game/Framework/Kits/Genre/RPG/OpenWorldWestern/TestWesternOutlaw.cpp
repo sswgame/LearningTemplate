@@ -194,6 +194,15 @@ SW_TEST_CASE( WesternOutlawTest, WitnessedCrimeReportsAfterItsTime )
 }
 
 /** @brief [WesternOutlawTest] 아무도 안 본 범죄도 명예는 깎이지만 현상금은 없다, 모르는 범죄는 거절한다 */
+SW_TEST_CASE( WesternOutlawTest, OnlySeenCrimesTellTheLawWhereToGo )
+{
+    OutlawRig rig;
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft" ) );
+    SW_EXPECT_FALSE( rig._outlaw->getLastKnownPosition().has_value() );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft", { OutlawRig::makeWitness( 1, false ) } ) );
+    SW_EXPECT_TRUE( rig._outlaw->getLastKnownPosition().has_value() );
+}
+
 SW_TEST_CASE( WesternOutlawTest, UnseenCrimeCostsOnlyHonor )
 {
     OutlawRig rig;

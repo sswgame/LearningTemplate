@@ -26,6 +26,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/GoodsDisplayComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Law/LawResponderComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawWitnessComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
@@ -264,6 +265,7 @@ namespace sw
     {
         const WesternHorseComponent* pMount = findMountedHorse();
         requireOutlaw().update( frameTime, pMount != nullptr );
+        _frameSeconds = frameTime.count();
         reportEvents();
         const PawnComponent* pPlayerPawn = findPlayerPawn();
         GameObjectManager*   pManager    = findMutableManager();
@@ -360,11 +362,25 @@ namespace sw
             pHorse->addGameHours( outlaw.getFrameGameHours() ); // 말도 월드 시계로 산다
         }
         updateStore();
+        moveLawmen();
         if ( outlaw.getFrameMountDamage() <= 0.0f )
             return; // 총상이 없는 프레임(거의 전부)은 탄 말을 찾지 않는다
         WesternHorseComponent* pMount = findMountedHorse();
         if ( pMount != nullptr )
             (void)pMount->applyDamage( outlaw.getFrameMountDamage() ); // 쓰러지면 말이 기수를 떨어뜨리는 일은 말 컴포넌트가 한다
+    }
+
+    void WesternGameModeComponent::moveLawmen()
+    {
+        GameObjectManager* pManager = findMutableManager();
+        if ( pManager == nullptr )
+            return;
+        const WesternOutlaw&   outlaw   = requireOutlaw();
+        const optional<float3> incident = outlaw.getWantedLevel() > 0 ? outlaw.getLastKnownPosition() : optional<float3>{};
+        for ( LawResponderComponent* pResponder : pManager->getComponentRegistry().getAll<LawResponderComponent>() )
+        {
+            pResponder->advance( incident, _frameSeconds );
+        }
     }
 
     void WesternGameModeComponent::raiseDeadEyeLevel()

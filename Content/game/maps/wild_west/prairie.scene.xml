@@ -1884,5 +1884,18 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<entity id="209" name="Deputy">
+			<GameObject _schemaVersion="0" _name="Deputy" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-40,0,40" _localRotation="0,-1.5707964,0" _localScale="1,1,1"
+					                _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.8,1.8,0.8"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Capsule" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<LawWitnessComponent _localID="4364234661719889896" _componentName="LawWitnessComponent" _bActive="true" _bLawman="true" />
+					<LawResponderComponent _localID="7812340559001220003" _componentName="LawResponderComponent" _bActive="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 	</entities>
 </Scene>
