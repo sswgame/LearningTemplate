@@ -10,6 +10,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlockCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/QuickSlot/QuickSlotBar.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -17,7 +18,7 @@ namespace sw
 {
     class Archive;
 
-    /** @brief 핫바 슬롯 하나입니다. 개수가 0이면 빈 슬롯입니다. */
+    /** @brief 핫바 슬롯 하나를 읽은 값입니다. 개수가 0이면 빈 슬롯입니다. */
     struct VoxelHotbarSlot
     {
         VoxelBlockIndex _block{ kVoxelAirBlock };
@@ -32,7 +33,7 @@ namespace sw
     /**
      * @class VoxelHotbar
      * @brief 핫바 전체입니다. 블록을 넣으면 같은 블록이 든 슬롯부터 64개까지 채우고, 남으면 앞쪽 빈 슬롯에 넣습니다. 놓을 때는 고른 슬롯에서 하나씩 꺼냅니다.
-     * @details 카탈로그는 빌려 쓴다(`VoxelWorld` 와 같다). 세이브에 블록을 id 로 적고 읽을 때 번호로 되돌리는 데 쓴다.
+     * @details 칸은 공용 퀵슬롯(`QuickSlotBar`)의 아이템 칸(블록 id)이고 개수만 이 형식이 든다. 카탈로그는 빌려 쓰며(`VoxelWorld` 와 같다) 블록 번호 ↔ id 를 바꾼다.
      */
     REFLECT()
     class SW_KIT_API VoxelHotbar
@@ -46,7 +47,7 @@ namespace sw
 
         VoxelHotbar();
 
-        /** @brief 핫바를 비우고 세이브의 블록 id ↔ 번호에 쓸 카탈로그를 빌립니다(핫바보다 오래 산다). */
+        /** @brief 핫바를 비우고 블록 번호 ↔ id 에 쓸 카탈로그를 빌립니다(핫바보다 오래 산다). */
         void initialize( const VoxelBlockCatalog& catalog );
 
         /** @brief 블록을 넣습니다. 넣지 못한 개수를 반환하며, 가득 찼을 때 0보다 큽니다. */
@@ -57,10 +58,10 @@ namespace sw
         /** @brief 휠 입력을 받아 고른 슬롯을 @p offset 만큼 돌립니다. 끝에 닿으면 반대쪽으로 이어집니다. */
         void selectRelative( int32 offset );
 
-        int32                  getSelectedIndex() const { return _selectedIndex; }
-        const VoxelHotbarSlot& getSlot( int32 slotIndex ) const;
-        const VoxelHotbarSlot& getSelectedSlot() const { return getSlot( _selectedIndex ); }
-        int32                  countBlock( VoxelBlockIndex block ) const;
+        int32           getSelectedIndex() const { return _selectedIndex; }
+        VoxelHotbarSlot getSlot( int32 slotIndex ) const;
+        VoxelHotbarSlot getSelectedSlot() const { return getSlot( _selectedIndex ); }
+        int32           countBlock( VoxelBlockIndex block ) const;
 
         /**
          * @brief 슬롯마다 블록 id 와 개수, 그리고 고른 슬롯을 씁니다. 핫 리로드와 세이브에 씁니다.
@@ -70,8 +71,14 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
+        /** @brief 블록 번호의 id 입니다. 카탈로그가 없거나 모르는 번호면 빈 이름입니다. */
+        hashed_string findBlockID( VoxelBlockIndex block ) const;
+
+    private:
         PROPERTY( CustomState )
-        VoxelHotbarSlot          _arrSlot[kSlotCount];
+        QuickSlotBar _bar;
+        PROPERTY( CustomState )
+        int32                    _arrCount[kSlotCount];
         const VoxelBlockCatalog* _pCatalog;
         PROPERTY( RuntimeState, Min = 0 )
         int32 _selectedIndex{ 0 }; ///< 위 끝(칸 수)은 열린 경계라 손 본문이 본다

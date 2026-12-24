@@ -11,7 +11,8 @@
 namespace sw
 {
     VoxelHotbar::VoxelHotbar()
-        : _arrSlot{}
+        : _bar{}
+        , _arrCount{}
         , _pCatalog{ nullptr }
     {
     }
@@ -24,26 +25,26 @@ namespace sw
 
     void VoxelHotbar::serializeState( StateIO& io )
     {
-        io.header( kStateFormat ); // 판 1(머리표 없음 · 카탈로그 순서 번호)은 거절한다
+        io.header( kStateFormat );
         if ( io.isReading() && io.check( _pCatalog != nullptr ) == false )
             return;
-        io.reflected( *this ); // 고른 칸(아래 경계는 `PROPERTY( Min )`). 칸은 블록 번호 ↔ id 를 바꾸는 손 본문이다
-        for ( VoxelHotbarSlot& slot : _arrSlot )
+        io.reflected( *this ); // 고른 칸(아래 경계는 `PROPERTY( Min )`). 칸은 손 본문이다
+        for ( int32 index = 0; index < kSlotCount; ++index )
         {
-            // 번호는 실행 중에만 쓰고 세이브에는 id 를 적는다(`VoxelWorld` 팔레트와 같은 까닭 — 마인크래프트 인벤토리도 아이템 이름을 적는다).
-            const VoxelBlockDef* pBlock  = io.isWriting() && _pCatalog != nullptr ? _pCatalog->findBlock( slot._block ) : nullptr;
-            hashed_string        blockID = pBlock != nullptr ? pBlock->_id : hashed_string{};
+            // 세이브에는 번호가 아니라 id 를 적는다(`VoxelWorld` 팔레트와 같은 까닭 — 마인크래프트 인벤토리도 아이템 이름을 적는다).
+            hashed_string blockID = _bar.getEntry( index )._id;
+            int32&        count   = _arrCount[index];
             io.value( blockID );
-            io.value( slot._count );
+            io.value( count );
             if ( io.isReading() )
             {
-                const optional<VoxelBlockIndex> found = blockID.empty() ? optional<VoxelBlockIndex>{ kVoxelAirBlock } : _pCatalog->findBlockIndex( blockID );
-                if ( io.check( found.has_value() ) == false ) // 지금 카탈로그에 없는 블록은 비우지 않고 거절한다
+                const bool bKnown = blockID.empty() || _pCatalog->findBlockIndex( blockID ).has_value();
+                if ( io.check( bKnown ) == false ) // 지금 카탈로그에 없는 블록은 비우지 않고 거절한다
                     return;
-                slot._block = *found;
-                io.check( blockID.empty() == false || slot._count == 0 ); // 블록 없이 개수만 있는 칸은 손상이다
+                io.check( blockID.empty() == false || count == 0 ); // 블록 없이 개수만 있는 칸은 손상이다
+                (void)_bar.assign( index, QuickSlotEntry{ QuickSlotKind::Item, blockID } );
             }
-            io.check( 0 <= slot._count && slot._count <= kMaxStack );
+            io.check( 0 <= count && count <= kMaxStack );
         }
         io.check( _selectedIndex < kSlotCount );
     }
@@ -52,26 +53,25 @@ namespace sw
     {
         if ( block == kVoxelAirBlock || count <= 0 )
             return 0;
+        const hashed_string blockID = findBlockID( block );
+        if ( blockID.empty() )
+            return count;
         int32 remaining = count;
-        for ( VoxelHotbarSlot& slot : _arrSlot )
+        for ( int32 index = 0; index < kSlotCount && remaining > 0; ++index )
         {
-            if ( remaining == 0 )
-                break;
-            if ( slot.isEmpty() || slot._block != block )
+            if ( _arrCount[index] == 0 || _bar.getEntry( index )._id != blockID )
                 continue;
-            const int32 moved = MathUtil::min( remaining, kMaxStack - slot._count );
-            slot._count += moved;
+            const int32 moved = MathUtil::min( remaining, kMaxStack - _arrCount[index] );
+            _arrCount[index] += moved;
             remaining -= moved;
         }
-        for ( VoxelHotbarSlot& slot : _arrSlot )
+        for ( int32 index = 0; index < kSlotCount && remaining > 0; ++index )
         {
-            if ( remaining == 0 )
-                break;
-            if ( slot.isEmpty() == false )
+            if ( _arrCount[index] != 0 )
                 continue;
             const int32 moved = MathUtil::min( remaining, kMaxStack );
-            slot._block       = block;
-            slot._count       = moved;
+            (void)_bar.assign( index, QuickSlotEntry{ QuickSlotKind::Item, blockID } );
+            _arrCount[index] = moved;
             remaining -= moved;
         }
         return remaining;
@@ -79,13 +79,12 @@ namespace sw
 
     bool VoxelHotbar::consumeSelected( VoxelBlockIndex& outBlock )
     {
-        VoxelHotbarSlot& slot = _arrSlot[_selectedIndex];
+        const VoxelHotbarSlot slot = getSelectedSlot();
         if ( slot.isEmpty() )
             return false;
         outBlock = slot._block;
-        --slot._count;
-        if ( slot._count == 0 )
-            slot._block = kVoxelAirBlock;
+        if ( --_arrCount[_selectedIndex] == 0 )
+            (void)_bar.assign( _selectedIndex, QuickSlotEntry{} );
         return true;
     }
 
@@ -99,19 +98,35 @@ namespace sw
         _selectedIndex = MathUtil::wrapIndex( _selectedIndex + offset, kSlotCount );
     }
 
-    const VoxelHotbarSlot& VoxelHotbar::getSlot( int32 slotIndex ) const
+    VoxelHotbarSlot VoxelHotbar::getSlot( int32 slotIndex ) const
     {
-        return _arrSlot[MathUtil::clamp( slotIndex, 0, kSlotCount - 1 )];
+        const int32          index = MathUtil::clamp( slotIndex, 0, kSlotCount - 1 );
+        const QuickSlotEntry entry = _bar.getEntry( index );
+        if ( entry.isEmpty() || _pCatalog == nullptr )
+            return VoxelHotbarSlot{};
+        const optional<VoxelBlockIndex> block = _pCatalog->findBlockIndex( entry._id );
+        if ( block.has_value() == false )
+            return VoxelHotbarSlot{};
+        return VoxelHotbarSlot{ *block, _arrCount[index] };
     }
 
     int32 VoxelHotbar::countBlock( VoxelBlockIndex block ) const
     {
+        const hashed_string blockID = findBlockID( block );
+        if ( blockID.empty() )
+            return 0;
         int32 count = 0;
-        for ( const VoxelHotbarSlot& slot : _arrSlot )
+        for ( int32 index = 0; index < kSlotCount; ++index )
         {
-            if ( slot.isEmpty() == false && slot._block == block )
-                count += slot._count;
+            if ( _bar.getEntry( index )._id == blockID )
+                count += _arrCount[index];
         }
         return count;
+    }
+
+    hashed_string VoxelHotbar::findBlockID( VoxelBlockIndex block ) const
+    {
+        const VoxelBlockDef* const pBlock = _pCatalog != nullptr ? _pCatalog->findBlock( block ) : nullptr;
+        return pBlock != nullptr ? pBlock->_id : hashed_string{};
     }
 } // namespace sw
