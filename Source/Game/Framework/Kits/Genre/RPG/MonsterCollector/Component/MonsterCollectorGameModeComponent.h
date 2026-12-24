@@ -158,6 +158,12 @@ namespace sw
             return _run.transformWith( *this, []( const MonsterCollectorGameModeComponent& mode )
             { return mode.getStorage().getCaughtCount(); } );
         }
+        FUNCTION( Watch = "MonsterCollector.LeaderFriendship", Tooltip = "Friendship of the first party monster" )
+        optional<int32> findLeaderFriendship() const
+        {
+            return _run.transformWith( *this, []( const MonsterCollectorGameModeComponent& mode )
+            { return mode.getStorage().getParty().front()._friendship._value; } );
+        }
         AbsolutePosition getPlayerPosition() const { return AbsolutePosition::fromGround( _playerPosition ); }
         AbsolutePosition getRestPosition() const { return AbsolutePosition::fromGround( _restPosition ); }
         FUNCTION( Watch = "MonsterCollector.PlayerX", Tooltip = "Absolute ground-plane X (m) of the player" )
