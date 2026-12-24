@@ -12,6 +12,7 @@
 	<Launch variable="gv_firstMinigame" value="classicjrpg"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="JRPG.Gold" equals="10" timeoutFrames="120"/>
+	<Expect watch="Object.Property" target="LanternWest" key="MeshComponent._meshID" isAsset="guid:2246b2737e3c00aee471875cce5963ad"/>
 	<Expect watch="JRPG.Phase" is="Explore"/>
 	<!-- 앞 실행의 챕터 기록을 지운다 — 첫 장의 보스는 hollow_stag -->
 	<DevCommand line="jrpg.resetStory Director"/>

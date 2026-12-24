@@ -40,9 +40,10 @@
 		<entity id="5" name="LanternWest">
 			<GameObject _schemaVersion="0" _name="LanternWest" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="4,0.6,2.2" _localRotation="0,0,0" _localScale="0.4,1.2,0.4" _attachOwner="None" _attachComponent="None"
-					               _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" _bVisible="true" />
-					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="#0244d8c8807cd288"
+					<SceneComponent _localID="12574257654564749349" _localPosition="4,0.6,2.2" _localRotation="0,0,0" _localScale="0.4,1.2,0.4" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1.562,0.521,1.562" _attachOwner="None" _attachComponent="#ae80bcb72e918025"
+					               _meshID="guid:2246b2737e3c00aee471875cce5963ad" _materialPath="guid:e5d1f198c53b359e15bf4f83fbe191a3" _boundsRadius="1.03" _bVisible="true" />
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025"
 					                    _bodyType="Static" _layer="Static" _material="None" _mass="0">
 						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
@@ -57,9 +58,10 @@
 		<entity id="6" name="LanternEast">
 			<GameObject _schemaVersion="0" _name="LanternEast" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="8,0.6,-2.2" _localRotation="0,0,0" _localScale="0.4,1.2,0.4" _attachOwner="None" _attachComponent="None"
-					               _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" _bVisible="true" />
-					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="#0244d8c8807cd288"
+					<SceneComponent _localID="12574257654564749349" _localPosition="8,0.6,-2.2" _localRotation="0,0,0" _localScale="0.4,1.2,0.4" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1.562,0.521,1.562" _attachOwner="None" _attachComponent="#ae80bcb72e918025"
+					               _meshID="guid:2246b2737e3c00aee471875cce5963ad" _materialPath="guid:e5d1f198c53b359e15bf4f83fbe191a3" _boundsRadius="1.03" _bVisible="true" />
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025"
 					                    _bodyType="Static" _layer="Static" _material="None" _mass="0">
 						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">

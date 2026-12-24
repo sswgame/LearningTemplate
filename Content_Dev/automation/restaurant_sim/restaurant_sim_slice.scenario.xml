@@ -11,6 +11,7 @@
 	<Launch variable="gv_firstMinigame" value="restaurantsim"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Restaurant.Gold" equals="200" timeoutFrames="120"/>
+	<Expect watch="Object.Property" target="KitchenCounter" key="MeshComponent._meshID" isAsset="guid:445d18888eb6f8c0786ac717dfcb6310"/>
 	<Expect watch="Restaurant.Phase" is="Prepare"/>
 	<Expect watch="Restaurant.Day" equals="1"/>
 	<!-- 장보기 — 첫 줄 국수, 오른쪽 줄 생선. 가격은 첫 요리를 한 단계 올린다 -->

@@ -1464,17 +1464,18 @@
 		<entity id="44" name="MineEntrance">
 			<GameObject _schemaVersion="0" _name="MineEntrance" _bActive="true">
 				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="15.5,0.2,8.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
-					               _localPosition="15.5,0.2,8.5"
+					               _localPosition="0.015,-0.2,0.062"
 					               _localRotation="0,0,0"
-					               _localScale="0.7,0.4,0.7"
+					               _localScale="1.042,1.042,1.042"
 					               _attachOwner="None"
 					               _attachOwnerID="0"
-					               _attachComponent="None"
-					               _meshID="Cube"
-					               _materialPath="guid:9468d91b8166e08eac164caf547c6d95"
-					               _boundsRadius="0.866"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="guid:009bb4a52efed7875c8acbf9b4e1be2b"
+					               _materialPath="guid:407602a47206e37eafa06b574ff724fa"
+					               _boundsRadius="1.732"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmSpotComponent _localID="7400000000000000044" _componentName="FarmSpotComponent"
@@ -1485,17 +1486,18 @@
 		<entity id="45" name="Furnace">
 			<GameObject _schemaVersion="0" _name="Furnace" _bActive="true">
 				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="12.8,0.2,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
-					               _localPosition="12.8,0.2,-3"
+					               _localPosition="0,-0.2,-0.045"
 					               _localRotation="0,0,0"
-					               _localScale="0.7,0.4,0.7"
+					               _localScale="0.393,0.393,0.393"
 					               _attachOwner="None"
 					               _attachOwnerID="0"
-					               _attachComponent="None"
-					               _meshID="Cube"
-					               _materialPath="guid:9468d91b8166e08eac164caf547c6d95"
-					               _boundsRadius="0.866"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="guid:798e3b67728fe9d00afe549e786db1e1"
+					               _materialPath="guid:33d4f2fc072ce8277b58c8a812a63f05"
+					               _boundsRadius="2.01"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmSpotComponent _localID="7400000000000000045" _componentName="FarmSpotComponent"
@@ -1506,17 +1508,18 @@
 		<entity id="46" name="PreserveJar">
 			<GameObject _schemaVersion="0" _name="PreserveJar" _bActive="true">
 				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="11,0.2,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
-					               _localPosition="11,0.2,-3"
+					               _localPosition="0,-0.2,0"
 					               _localRotation="0,0,0"
-					               _localScale="0.7,0.4,0.7"
+					               _localScale="1.067,1.067,1.067"
 					               _attachOwner="None"
 					               _attachOwnerID="0"
-					               _attachComponent="None"
-					               _meshID="Cube"
-					               _materialPath="guid:9468d91b8166e08eac164caf547c6d95"
-					               _boundsRadius="0.866"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="guid:6c074abe5221b087e99b954bf87d1685"
+					               _materialPath="guid:33d4f2fc072ce8277b58c8a812a63f05"
+					               _boundsRadius="0.829"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmSpotComponent _localID="7400000000000000046" _componentName="FarmSpotComponent"
@@ -1527,17 +1530,18 @@
 		<entity id="47" name="MayonnaiseMachine">
 			<GameObject _schemaVersion="0" _name="MayonnaiseMachine" _bActive="true">
 				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-2,0.2,-4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
-					               _localPosition="-2,0.2,-4"
+					               _localPosition="0,-0.2,0"
 					               _localRotation="0,0,0"
-					               _localScale="0.7,0.4,0.7"
+					               _localScale="1.067,1.067,1.067"
 					               _attachOwner="None"
 					               _attachOwnerID="0"
-					               _attachComponent="None"
-					               _meshID="Cube"
-					               _materialPath="guid:9468d91b8166e08eac164caf547c6d95"
-					               _boundsRadius="0.866"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="guid:5d9874204c2871780e7ba708c50acf37"
+					               _materialPath="guid:33d4f2fc072ce8277b58c8a812a63f05"
+					               _boundsRadius="0.829"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmSpotComponent _localID="7400000000000000047" _componentName="FarmSpotComponent"
@@ -1590,17 +1594,18 @@
 		<entity id="50" name="BridgeBoard">
 			<GameObject _schemaVersion="0" _name="BridgeBoard" _bActive="true">
 				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="14,0.2,4.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
-					               _localPosition="14,0.2,4.5"
+					               _localPosition="0,0.067,0"
 					               _localRotation="0,0,0"
-					               _localScale="0.7,0.4,0.7"
+					               _localScale="0.35,2.667,0.35"
 					               _attachOwner="None"
 					               _attachOwnerID="0"
-					               _attachComponent="None"
-					               _meshID="Cube"
-					               _materialPath="guid:9468d91b8166e08eac164caf547c6d95"
-					               _boundsRadius="0.866"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="guid:4dd56cce4fa791ec0a930af3c5443a29"
+					               _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc"
+					               _boundsRadius="1.418"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmSpotComponent _localID="7400000000000000050" _componentName="FarmSpotComponent"
@@ -1611,17 +1616,18 @@
 		<entity id="51" name="HayStall">
 			<GameObject _schemaVersion="0" _name="HayStall" _bActive="true">
 				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="3.5,0.2,-4.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
-					               _localPosition="3.5,0.2,-4.5"
+					               _localPosition="0.002,-0.195,0.051"
 					               _localRotation="0,0,0"
-					               _localScale="0.7,0.4,0.7"
+					               _localScale="0.889,0.889,0.889"
 					               _attachOwner="None"
 					               _attachOwnerID="0"
-					               _attachComponent="None"
-					               _meshID="Cube"
-					               _materialPath="guid:9468d91b8166e08eac164caf547c6d95"
-					               _boundsRadius="0.866"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="guid:e40ab2f62fdcaa897bee6c2236a4f4e1"
+					               _materialPath="guid:407602a47206e37eafa06b574ff724fa"
+					               _boundsRadius="1.509"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmSpotComponent _localID="7400000000000000051" _componentName="FarmSpotComponent"
@@ -1632,17 +1638,18 @@
 		<entity id="52" name="FlowerStall">
 			<GameObject _schemaVersion="0" _name="FlowerStall" _bActive="true">
 				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="1.5,0.2,-4.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
-					               _localPosition="1.5,0.2,-4.5"
+					               _localPosition="0.002,-0.195,0.051"
 					               _localRotation="0,0,0"
-					               _localScale="0.7,0.4,0.7"
+					               _localScale="0.889,0.889,0.889"
 					               _attachOwner="None"
 					               _attachOwnerID="0"
-					               _attachComponent="None"
-					               _meshID="Cube"
-					               _materialPath="guid:9468d91b8166e08eac164caf547c6d95"
-					               _boundsRadius="0.866"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="guid:cd5224efcbfdded5866c9a90978aad57"
+					               _materialPath="guid:407602a47206e37eafa06b574ff724fa"
+					               _boundsRadius="1.509"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmSpotComponent _localID="7400000000000000052" _componentName="FarmSpotComponent"
@@ -1653,17 +1660,18 @@
 		<entity id="53" name="RingStall">
 			<GameObject _schemaVersion="0" _name="RingStall" _bActive="true">
 				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-0.5,0.2,-4.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
-					               _localPosition="-0.5,0.2,-4.5"
+					               _localPosition="0.002,-0.195,0.051"
 					               _localRotation="0,0,0"
-					               _localScale="0.7,0.4,0.7"
+					               _localScale="0.889,0.889,0.889"
 					               _attachOwner="None"
 					               _attachOwnerID="0"
-					               _attachComponent="None"
-					               _meshID="Cube"
-					               _materialPath="guid:9468d91b8166e08eac164caf547c6d95"
-					               _boundsRadius="0.866"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="guid:0088c30ceac7ccf20746cbc84d1757a0"
+					               _materialPath="guid:407602a47206e37eafa06b574ff724fa"
+					               _boundsRadius="1.509"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmSpotComponent _localID="7400000000000000053" _componentName="FarmSpotComponent"
@@ -1674,17 +1682,18 @@
 		<entity id="54" name="Kitchen">
 			<GameObject _schemaVersion="0" _name="Kitchen" _bActive="true">
 				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="8.4,0.2,-4.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
-					               _localPosition="8.4,0.2,-4.5"
+					               _localPosition="0,-0.2,-0.05"
 					               _localRotation="0,0,0"
-					               _localScale="0.7,0.4,0.7"
+					               _localScale="0.437,0.437,0.437"
 					               _attachOwner="None"
 					               _attachOwnerID="0"
-					               _attachComponent="None"
-					               _meshID="Cube"
-					               _materialPath="guid:9468d91b8166e08eac164caf547c6d95"
-					               _boundsRadius="0.866"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="guid:80506f1d128a1ac7a4f01b9686ccbdf8"
+					               _materialPath="guid:33d4f2fc072ce8277b58c8a812a63f05"
+					               _boundsRadius="2.006"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmSpotComponent _localID="7400000000000000054" _componentName="FarmSpotComponent"
@@ -1695,17 +1704,18 @@
 		<entity id="55" name="SmithyWateringCan">
 			<GameObject _schemaVersion="0" _name="SmithyWateringCan" _bActive="true">
 				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="10.5,0.2,-4.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
-					               _localPosition="10.5,0.2,-4.5"
+					               _localPosition="-0,-0.2,0"
 					               _localRotation="0,0,0"
-					               _localScale="0.7,0.4,0.7"
+					               _localScale="4.286,4.286,4.286"
 					               _attachOwner="None"
 					               _attachOwnerID="0"
-					               _attachComponent="None"
-					               _meshID="Cube"
-					               _materialPath="guid:9468d91b8166e08eac164caf547c6d95"
-					               _boundsRadius="0.866"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="guid:b0ee6834343265eadf2b71108bbc62db"
+					               _materialPath="guid:407602a47206e37eafa06b574ff724fa"
+					               _boundsRadius="0.144"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmSpotComponent _localID="7400000000000000055" _componentName="FarmSpotComponent"
@@ -1716,17 +1726,18 @@
 		<entity id="56" name="SmithyPickaxe">
 			<GameObject _schemaVersion="0" _name="SmithyPickaxe" _bActive="true">
 				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="12.6,0.2,-4.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
-					               _localPosition="12.6,0.2,-4.5"
+					               _localPosition="-0,-0.2,0.021"
 					               _localRotation="0,0,0"
-					               _localScale="0.7,0.4,0.7"
+					               _localScale="4.167,4.167,4.167"
 					               _attachOwner="None"
 					               _attachOwnerID="0"
-					               _attachComponent="None"
-					               _meshID="Cube"
-					               _materialPath="guid:9468d91b8166e08eac164caf547c6d95"
-					               _boundsRadius="0.866"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="guid:32085c2ba74a19ef4243a73b420fc4b5"
+					               _materialPath="guid:407602a47206e37eafa06b574ff724fa"
+					               _boundsRadius="0.269"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmSpotComponent _localID="7400000000000000056" _componentName="FarmSpotComponent"

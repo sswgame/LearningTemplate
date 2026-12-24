@@ -7,6 +7,9 @@
 	<Launch variable="gv_firstMinigame" value="harvestvalley"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Farm.FarmerControllerKind" is="Player" timeoutFrames="60"/>
+	<Expect watch="Object.Property" target="Furnace" key="MeshComponent._meshID" isAsset="guid:798e3b67728fe9d00afe549e786db1e1"/>
+	<Expect watch="Object.Property" target="HayStall" key="MeshComponent._meshID" isAsset="guid:e40ab2f62fdcaa897bee6c2236a4f4e1"/>
+	<Expect watch="Object.Property" target="MineEntrance" key="MeshComponent._meshID" isAsset="guid:009bb4a52efed7875c8acbf9b4e1be2b"/>
 	<Expect watch="Farm.FarmerX" near="6" tolerance="0.01"/>
 	<Expect watch="Farm.FarmerTool" is="Hoe"/>
 	<Expect watch="Object.Property" target="ForageBush" key="MeshComponent._meshID" isAsset="common/models/quaternius/nature/bush_common.mesh"/>
