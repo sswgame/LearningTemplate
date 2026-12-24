@@ -32,7 +32,7 @@ from common.exit_code import ExitCode
 from common.git import list_worktree_roots
 from common.project_constants import DEBUG_PRESET
 from common.script_command import Command, CommandError, ScriptContext
-from common.shared_file_update import replace_text_atomically
+from generators.generator_output import write_generated_file
 
 #: 워크트리들의 부모 폴더에 쓰는 clangd 설정. clangd 는 상위 `.clangd` 도 합치므로 워크트리마다 3000 개를 배경 색인해 빌드와 CPU 를 다투지 않는다.
 PARENT_CONFIG_MARKER = "# py -3 -m Scripts clangd-db 가 쓴다"
@@ -41,9 +41,7 @@ PARENT_CONFIG = f"{PARENT_CONFIG_MARKER} — 워크트리는 열린 파일만 �
 
 def write_if_changed(path: Path, text: str) -> None:
     """같으면 쓰지 않는다 — clangd 는 DB · 설정 파일이 바뀔 때마다 다시 읽는다."""
-    if not path.is_file() or path.read_text(encoding="utf-8") != text:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        replace_text_atomically(path, text)
+    write_generated_file(path, text, tag="clangd-db", newline="\n", quiet=True)
 
 
 def format_database(list_entry: list[dict]) -> str:

@@ -131,10 +131,11 @@ def rewrite_golden_meta_scenario(text: str, list_rule: list[tuple[str, str, bool
     return META_SCENARIO_LINE.sub(replace, text), count
 
 
-def rewrite_scenario_name(text: str, rename: ScenarioRename) -> tuple[str, int]:
-    """글 속 시나리오 이름(골든 id 접두 포함)을 새 이름으로. 더 긴 이름(`game.x.mountain`)은 두지 않는다."""
-    pattern = re.compile(r"(?<![A-Za-z0-9_.])" + re.escape(rename.old_name) + r"(?![A-Za-z0-9_])")
-    return pattern.subn(rename.new_name, text)
+def make_scenario_name_rewrite(list_rename: list[ScenarioRename]) -> Callable[[str], tuple[str, int]]:
+    """글 속 시나리오 이름(골든 id 접두 포함)을 새 이름으로 바꾸는 함수. 더 긴 이름(`game.x.mountain`)은 두지 않는다. @p list_rename 은 비지 않는다."""
+    map_name = {rename.old_name: rename.new_name for rename in list_rename}
+    pattern = re.compile(r"(?<![A-Za-z0-9_.])(?:" + "|".join(map(re.escape, sorted(map_name, key=len, reverse=True))) + r")(?![A-Za-z0-9_])")
+    return lambda text: pattern.subn(lambda match: map_name[match.group(0)], text)
 
 
 def is_scenario_name_file(relative_path: str) -> bool:
@@ -390,15 +391,6 @@ def make_plan(root: Path, config: FieldConfig, list_pair: list[tuple[str, str]],
     return plan
 
 
-def find_pairs_problem(root: Path, config: FieldConfig, list_pair: list[tuple[str, str]], resume: bool) -> str | None:
-    """표를 옮길 수 없는 까닭(옮길 수 있으면 None). 디스크를 읽기만 한다."""
-    try:
-        make_plan(root, config, list_pair, resume)
-    except ValueError as problem:
-        return str(problem)
-    return None
-
-
 def apply_file_moves(root: Path, list_move: list[tuple[str, str]]) -> None:
     """디스크에서 옮기고 색인에 한 번에 올린다(파일마다 `git mv` 를 띄우지 않는다). 임시 폴더를 거쳐 서로 자리를 바꾸는 표도 된다."""
     tracked = set(list_tracked_files(root))
@@ -460,15 +452,11 @@ def find_gltf_problems(root: Path) -> list[str]:
 def rewrite_tracked_files(root: Path, config: FieldConfig, plan: MovePlan, dry_run: bool) -> None:
     """추적 파일을 한 번만 돌며 참조 칸 · 코드 리터럴 · 골든 메타 · 시나리오 이름을 고친다."""
     rules = RewriteRules(plan.list_rule)
-    map_scenario_name = {scenario.old_name: scenario.new_name for scenario in plan.list_scenario}
-    scenario_pattern = None
-    if map_scenario_name:
-        list_name = sorted(map_scenario_name, key=len, reverse=True)
-        scenario_pattern = re.compile(r"(?<![A-Za-z0-9_.])(?:" + "|".join(map(re.escape, list_name)) + r")(?![A-Za-z0-9_])")
+    rewrite_scenario_names = make_scenario_name_rewrite(plan.list_scenario) if plan.list_scenario else None
     fixed_count = 0
     for relative_path in list_tracked_files(root):
         is_field_file = is_referrer(relative_path, config)
-        is_string_file = scenario_pattern is not None and is_scenario_name_file(relative_path)
+        is_string_file = rewrite_scenario_names is not None and is_scenario_name_file(relative_path)
         is_code_file = is_rewrite_only_code_file(relative_path)
         is_golden_meta = is_golden_path(relative_path) and relative_path.endswith(META_SUFFIX)
         if not (is_field_file or is_string_file or is_code_file or is_golden_meta) or not (root / relative_path).is_file():
@@ -485,8 +473,8 @@ def rewrite_tracked_files(root: Path, config: FieldConfig, plan: MovePlan, dry_r
             edit_count += pattern_count
         elif is_code_file:
             rewritten, edit_count = rewrite_code_literals(relative_path, text, rules)
-        if is_string_file and scenario_pattern is not None:
-            rewritten, count = scenario_pattern.subn(lambda match: map_scenario_name[match.group(0)], rewritten)
+        if is_string_file and rewrite_scenario_names is not None:
+            rewritten, count = rewrite_scenario_names(rewritten)
             edit_count += count
         if rewritten == text:
             continue

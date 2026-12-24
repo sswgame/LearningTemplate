@@ -60,7 +60,7 @@ class ClangdDbTest(unittest.TestCase):
             self.assertEqual(sorted(path.name for path in target.parent.iterdir() if path.is_file()), ["compile_commands.json"])
             self.assertIn("항목 1 → 2", output)
             self.assertIn("DB 에 없는 것 1 개", output)
-            with mock.patch.object(clangd_db, "replace_text_atomically") as replace:
+            with mock.patch("generators.generator_output.replace_text_atomically") as replace:
                 self.run_command(root, "X")
             replace.assert_not_called()
 

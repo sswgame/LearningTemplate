@@ -174,6 +174,11 @@ namespace sw
         return false;
     }
 
+    // 빌드의 `__FILE__` 꼴은 저장소 루트 기준 상대 경로다(Windows 는 `\`). 절대 경로 사례는 뿌리를 어디서 찾는지 보는 것이다.
+    static_assert( isDevelopmentSourcePath( "Source\\Editor\\SelfTest\\EditorWatchState.h" ) );
+    static_assert( isDevFolderSourcePath( "Source/Dev/Tools/DebugDraw/VisualLoggerSubsystem.cpp" ) );
+    static_assert( isTestSourcePath( "Test\\Unit\\Engine\\Audio\\TestMixer.cpp" ) );
+    static_assert( isDevelopmentSourcePath( "Source/Engine/Audio/AudioEngine.cpp" ) == false );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Dev/Tools/Network/NetEmulationSubsystem.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:\\Repo\\Source\\Editor\\SelfTest\\EditorWatchState.h" ) );
     static_assert( isDevelopmentSourcePath( "/home/u/Repo/Source/Game/Samples/Hub/Dev/HubDevCommands.cpp" ) );

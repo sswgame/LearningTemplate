@@ -18,11 +18,12 @@ import re
 from typing import AbstractSet, Any, Mapping
 
 from assets.asset_guid import (
-    ASSET_FOLDERS, CONTENT_FOLDERS, CONTENT_ROOTS, GUID_LENGTH, IMPORT_SOURCE_DOMAIN, RULES_PATH, add_identity_redirect, collect_issues, create_guid, find_asset_id, find_staged_asset_guid_problems,
+    ASSET_FOLDERS, CONTENT_FOLDERS, CONTENT_ROOTS, GUID_LENGTH, IMPORT_SOURCE_DOMAIN, META_EXTENSION, RULES_PATH, add_identity_redirect, collect_issues, create_guid, find_asset_id, find_staged_asset_guid_problems,
     is_guid, iterate_imported_sources, list_worktree_ids, load_rules, make_meta_text, make_output_guid, make_output_id, make_source_disk_path, open_index_guid_rows, open_index_outputs, parse_meta,
     read_output_ids, read_worktree_texts,
 )
 from common.content_roots import DEVELOPMENT
+from common.cpp_text import get_line_of
 from common.project_constants import CONTENT_FOLDERS_FILE, DIR_CONFIG
 from assets.asset_reference_scan import (CONFIG_PATH, MISSING_TABLE_MESSAGE, Reference, collect_pattern_problems, collect_reference_problems, collect_undeclared_problems,
                                          extract_config_patterns, extract_references, find_undeclared_path_values, is_checked_path, is_config_referrer, list_pattern_files,
@@ -157,7 +158,7 @@ def find_opened_folder_references(relative_path: str, text: str) -> list[Referen
         tag = step.group(1)
         if tag is None:
             continue   # 주석
-        line = text.count("\n", 0, step.start()) + 1
+        line = get_line_of(text, step.start())
         for attribute in STEP_ATTRIBUTE.finditer(step.group(2)):
             name, value = attribute.group(1), attribute.group(2)
             if tag == "DevCommand" and name == "line" and value.startswith(CONTENT_OPEN):
@@ -239,7 +240,7 @@ def find_placement_problem(path: str, table: Mapping[str, Any]) -> str | None:
     이중 접미사가 표에 없으면 표에 줄을 더하라고 막는다.
     """
     asset_id = find_asset_id(path)
-    if asset_id is None or path.endswith(".meta"):
+    if asset_id is None or path.endswith(META_EXTENSION):
         return None
     is_raw = asset_id.startswith(RAW_PREFIX)   # 원본 트리는 같은 상대 경로의 임포트 종류 폴더(`_rawFolders`)에만 둔다
     segments = asset_id.removeprefix(RAW_PREFIX).split("/")
@@ -305,7 +306,6 @@ class PlacementPart(RulePart):
         assert all(find_placement_problem(path, table) for path in list_fail), [(path, find_placement_problem(path, table)) for path in list_fail]
 
 
-META_SUFFIX = ".meta"
 SETTINGS_PREFIX = "Content/engine/settings/"   # 설정 표 — 파일 이름이 코드의 표 이름이다
 JOINED_WORD_LENGTH = 3   # 이보다 짧은 낱말은 아무 이름이나 나누므로 `SHORT_WORDS` 만 본다
 SHORT_WORDS = ("ui", "2d", "3d")
@@ -322,7 +322,7 @@ def find_joined_words(meta_path: str, set_single: AbstractSet[str], joined: re.P
     곁 `.meta` @p meta_path 의 에셋 이름에서 붙여 쓴 토막들. `.meta` 가 있는 것만 보면 임포트 산출물이 빠진다 — 산출물 이름은 원본이 정한다.
     형식 접미사(첫 `.` 뒤)는 이름이 아니다.
     """
-    if not meta_path.endswith(META_SUFFIX) or meta_path.startswith(SETTINGS_PREFIX):
+    if not meta_path.endswith(META_EXTENSION) or meta_path.startswith(SETTINGS_PREFIX):
         return []
     list_segment = meta_path.split("/")[1:]
     list_segment[-1] = list_segment[-1].split(".", 1)[0]
@@ -336,13 +336,13 @@ class SnakeCasePart(RulePart):
     key = "snakeCase"
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
-        list_path = [path for path in scope.select(CONTENT_FOLDERS) if path.endswith(META_SUFFIX)]
+        list_path = [path for path in scope.select(CONTENT_FOLDERS) if path.endswith(META_EXTENSION)]
         if not list_path:
             return []
         set_word = {word for key, list_word in read_table(self.root, NAMING_WORDS_FILE)["_words"].items() if key != "_comment" for word in list_word}
         set_single = {word for key, list_word in read_table(self.root, CONTENT_FOLDERS_FILE)["_singleWords"].items() if key != "_comment" for word in list_word}
         joined = make_joined_pattern(set_word)
-        return [f"{path.removesuffix(META_SUFFIX)}: 이름의 '{token}' 은 붙여 쓴 낱말이다 — `move-asset` 으로 낱말을 `_` 로 나눈다(한 낱말이면 {CONTENT_FOLDERS_FILE} 의 _singleWords)"
+        return [f"{path.removesuffix(META_EXTENSION)}: 이름의 '{token}' 은 붙여 쓴 낱말이다 — `move-asset` 으로 낱말을 `_` 로 나눈다(한 낱말이면 {CONTENT_FOLDERS_FILE} 의 _singleWords)"
                 for path in list_path for token in find_joined_words(path, set_word | set_single, joined)]
 
     def self_check(self) -> None:

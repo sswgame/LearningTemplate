@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import re
 from typing import Mapping, Sequence
+from common.cpp_text import get_line_of
 from common.host_platform import list_platform_folders
 from common.project_paths import CODE_ROOTS
 from common.project_constants import ENGINE_CPP_SUFFIXES
@@ -184,7 +185,7 @@ def find_shell_problems_in_text(path: str, text: str) -> list[str]:
 def find_cmake_git_problems_in_text(path: str, text: str) -> list[str]:
     """CMake 글 하나가 git 을 띄우는 자리."""
     code = "\n".join(line.split("#")[0] for line in text.split("\n"))
-    return [f"{path}:{code.count(chr(10), 0, match.start()) + 1}: CMake 가 git 을 띄운다 — 파이썬 Scripts 의 runGit 을 부르는 단계로 옮긴다({GIT_HINT})"
+    return [f"{path}:{get_line_of(code, match.start())}: CMake 가 git 을 띄운다 — 파이썬 Scripts 의 runGit 을 부르는 단계로 옮긴다({GIT_HINT})"
             for match in CMAKE_DIRECT_GIT.finditer(code)]
 
 
