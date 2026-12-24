@@ -45,7 +45,7 @@ namespace sw
 
             static CameraComponent* findDebugCamera( const GameObjectManager& manager )
             {
-                const GameObject* const pObject = manager.resolveGameObject( manager.findGameObjectByName( hashed_string( kCameraName ) ) );
+                const GameObject* const pObject = manager.findGameObjectByName( hashed_string( kCameraName ) );
                 return pObject != nullptr ? pObject->getComponent<CameraComponent>() : nullptr;
             }
 

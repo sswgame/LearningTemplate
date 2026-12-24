@@ -173,7 +173,7 @@ namespace sw
         return bAllowed;
     }
 
-    void RenderDebugRegistrySubsystem::recordMeshBatch( uint32 meshHash, string_view meshName, uint64 triangleCount )
+    void RenderDebugRegistrySubsystem::recordMeshBatch( uint64 meshHash, string_view meshName, uint64 triangleCount )
     {
         ScopedLock<mutex> lock{ _frameMutex };
         RenderMeshStats&  mesh = _mapMesh[meshHash];

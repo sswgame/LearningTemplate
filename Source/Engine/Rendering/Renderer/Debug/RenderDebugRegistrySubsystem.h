@@ -171,7 +171,7 @@ namespace sw
          * @brief 낸 드로우의 배치 하나를 메시별 합에 더합니다(멀티 드로우는 배치마다 메시가 달라 배치마다 부른다).
          * @param meshHash 원본 에셋 id 의 해시(코드로 만든 메시는 0)
          */
-        void recordMeshBatch( uint32 meshHash, string_view meshName, uint64 triangleCount );
+        void recordMeshBatch( uint64 meshHash, string_view meshName, uint64 triangleCount );
         /** @brief 프레임을 끝내고 기록 · 통계를 공개합니다(렌더 스레드). */
         void endFrame();
 
@@ -257,7 +257,7 @@ namespace sw
             uint64           _triangleCount{ 0 };
         };
         unordered_map<hashed_string, PassFrame> _mapPass                       SW_GUARDED_BY( _frameMutex );
-        unordered_map<uint32, RenderMeshStats> _mapMesh                        SW_GUARDED_BY( _frameMutex ); ///< 키는 원본 에셋 id 해시
+        unordered_map<uint64, RenderMeshStats> _mapMesh                        SW_GUARDED_BY( _frameMutex ); ///< 키는 원본 에셋 id 해시
         unordered_map<uint64, shared_ptr<const vector<string>>> _mapPSOBinding SW_GUARDED_BY( _frameMutex ); ///< PSO 마다 바인딩 글(한 프레임 안 재사용, 이벤트가 나눠 든다)
         vector<FrameDebugDrawEvent> _listFrameEvent                            SW_GUARDED_BY( _frameMutex );
         optional<uint32> _stopOrder                                            SW_GUARDED_BY( _frameMutex ); ///< 멈춤 패스의 실행 순서(없으면 건너뛰지 않는다)
