@@ -103,10 +103,7 @@ namespace sw
     }};
 
     using {name}ServiceResult = OnlineServiceResult<{name}Result>;
-}} // namespace sw
 
-namespace sw
-{{
     /** @brief `Echo` 의 요청입니다. */
     REFLECT()
     struct SW_KIT_API {name}EchoRequest
@@ -126,10 +123,7 @@ namespace sw
         PROPERTY()
         {name}Result _result{{ {name}Result::Ok }};
     }};
-}} // namespace sw
 
-namespace sw
-{{
     /** @brief {name} 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝은 서술자가 정합니다. */
     struct {name}Method : OnlineMethodTable<{name}MethodName, OnlineMethodRange::k{name}, {name}PushName>
     {{
@@ -313,10 +307,7 @@ namespace sw
             {name}Service _service;
         }};
     }} // namespace
-}} // namespace sw
 
-namespace sw
-{{
     SW_REGISTER_ONLINE_SERVER_KIT( {name}OnlineServerKit, OnlineServerKitName::k{name} );
 }} // namespace sw
 '''

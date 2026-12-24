@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from common.project_constants import CPP_PAIR_SUFFIXES  # noqa: E402
 from common.compile_database import QUOTED_INCLUDE  # noqa: E402
 from common.cpp_text import CPP_COMMENT_PATTERN, CPP_IDENTIFIER, CPP_LITERAL_PATTERN  # noqa: E402
+from common.namespace_blocks import merge_text  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 
 PCH = "Engine/pch.h"   # GameFramework 모듈이 쓰는 pch
@@ -92,6 +93,11 @@ def find_problems(map_file: dict[str, str], include_path: str, tag: str, set_own
             if name not in KEYWORDS | set_own and tag not in name and tag[0].lower() + tag[1:] not in name and name not in set_known:
                 list_problem.append(f"{relative}: '{name}' 이 include 한 어느 헤더에도 없다")
     return sorted(set(list_problem))
+
+
+def find_split_namespace_files(map_file: dict[str, str]) -> list[str]:
+    """합칠 수 있는 `namespace sw` 블록이 남은 뼈대 파일(CppStyle.md — 파일마다 블록 하나). 뼈대 글은 저장소에 없어 `cpp-style` 린트가 보지 못한다."""
+    return sorted(relative for relative, text in map_file.items() if relative.endswith(CPP_PAIR_SUFFIXES) and merge_text(text)[1])
 
 
 def find_naming_problems(map_file: dict[str, str], kit_root: str, tag: str) -> list[str]:
