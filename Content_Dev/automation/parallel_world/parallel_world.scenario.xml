@@ -35,6 +35,9 @@
 	<!-- 문이 있는 동안 현재에서 앞으로 걸으면 막힌다 -->
 	<DevCommand line="parallel.shift Player"/>
 	<DevCommand line="teleport Player 100 0.05 1"/>
+	<!-- 문이 아직 있다: 여기서 지면 Fuse 가 일찍 닿은 것이고, 통과한 뒤 거리 판정만 지면 문의 충돌체다 -->
+	<Expect watch="Object.Property" target="Fuse" key="ParallelSwitchComponent._fireCount" equals="0"/>
+	<Expect watch="Object.Property" target="GateRule" key="ParallelEchoComponent._bEchoActive" equals="1"/>
 	<Press slot="Key.W"/>
 	<AdvanceSimulation frames="90"/> <!-- 누른 채 시간이 흘러야 한다(넘지 못함은 그 시간 뒤의 값) -->
 	<Release slot="Key.W"/>
