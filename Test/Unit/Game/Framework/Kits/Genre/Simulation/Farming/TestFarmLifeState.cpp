@@ -12,6 +12,8 @@
 
 SW_TEST_FILE_BEGIN( TestFarmLifeState )
 
+using namespace sw;
+
 namespace
 {
     struct TestFarmLifeInternal
@@ -31,6 +33,7 @@ namespace
             <Animal id="chicken" feed="hay" product="egg" largeProduct="large_egg" produceDays="1" largeAffinity="40"/>
             <Project id="bridge" flag="farmTestBridge"><Need item="herb" count="3"/></Project>
             <Stock item="hay" price="20"/>
+            <Food item="jam" stamina="25"/>
             <Family bouquet="bouquet" ring="ring" datingAffinity="10" marriageAffinity="20" childDays="3" spouseWaterCount="2"/>
         </FarmLifeCatalog>)";
 
@@ -148,6 +151,25 @@ SW_TEST_CASE( FarmLifeTest, MachineAnimalAndProject )
     SW_EXPECT_TRUE( state.donate( *pBridge, bag ) );
     SW_EXPECT_TRUE( state.isProjectDone( *pBridge ) );
     SW_EXPECT_EQUAL( bag.getItemCount( hashed_string( "herb" ) ), 4 ); // 모자란 1 만 냈다
+}
+
+SW_TEST_CASE( FarmLifeTest, EatingFoodConsumesOneAndReturnsStamina )
+{
+    const TestFarmLifeInternal data;
+    SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
+    Inventory           bag( data._items, 12 );
+    const hashed_string food( "jam" );
+    const hashed_string herb( "herb" );
+    (void)bag.addItem( food, 1 );
+    (void)bag.addItem( herb, 1 );
+
+    SW_EXPECT_TRUE( FarmLifeState::eat( data._life, herb, bag ).has_value() == false ); // 음식이 아니면 남는다
+    SW_EXPECT_EQUAL( bag.getItemCount( herb ), 1 );
+    const optional<int32> stamina = FarmLifeState::eat( data._life, food, bag );
+    SW_REQUIRE_TRUE( stamina.has_value() );
+    SW_EXPECT_EQUAL( *stamina, 25 );
+    SW_EXPECT_EQUAL( bag.getItemCount( food ), 0 );
+    SW_EXPECT_TRUE( FarmLifeState::eat( data._life, food, bag ).has_value() == false );
 }
 
 SW_TEST_CASE( FarmLifeTest, DatingMarriageAndChild )

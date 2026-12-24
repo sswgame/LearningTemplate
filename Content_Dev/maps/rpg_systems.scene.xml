@@ -21,8 +21,8 @@
 								<AllowanceDef _id="Dungeon" _limit="1" _period="Weekly" />
 							</_listAllowance>
 							<_listMission>
-								<MissionDef _id="DailyKill" _stat="kill" _goal="3" _period="Daily" />
-								<MissionDef _id="Slayer" _stat="kill" _title="Slayer" _goal="5" _period="Once" />
+								<MissionDef _id="DailyKill" _statID="kill" _goal="3" _period="Daily" />
+								<MissionDef _id="Slayer" _statID="kill" _title="Slayer" _goal="5" _period="Once" />
 							</_listMission>
 							<_listAttendanceReward>
 								<item>potion</item>

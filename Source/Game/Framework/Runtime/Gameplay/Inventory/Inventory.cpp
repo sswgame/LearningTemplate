@@ -445,6 +445,35 @@ namespace sw
         return true;
     }
 
+    bool Inventory::restoreSlotDurability( int32 slot, float32 amount )
+    {
+        const bool bRepairing = _bDurability == SW_TRUE && amount > 0.0f;
+        if ( bRepairing == false || VectorUtil::isValidIndex( _listSlot, slot ) == false )
+            return false;
+        InventorySlot& stack = _listSlot[static_cast<size_t>( slot )];
+        const ItemDef* pDef  = stack.isEmpty() ? nullptr : getCatalog().find( stack._itemID );
+        if ( pDef == nullptr || stack._durability >= pDef->_maxDurability )
+            return false;
+        stack._durability = MathUtil::min( pDef->_maxDurability, stack._durability + amount );
+        ++_revision;
+        return true;
+    }
+
+    bool Inventory::consumeForAction( const hashed_string& itemID, const Delegate<bool()>& action )
+    {
+        vector<InventorySlot> listTaken;
+        if ( takeItem( itemID, 1, listTaken ) == false )
+            return false;
+        if ( action() )
+            return true;
+        for ( const InventorySlot& taken : listTaken )
+        {
+            if ( addStack( taken ) == false ) // 방금 뺀 자리라 들어가야 한다
+                SW_LOG_ERROR_ID( "Inventory.RefundFailed", "Item '%#' could not be returned after the action failed", itemID.c_str() );
+        }
+        return false;
+    }
+
     void Inventory::clear()
     {
         for ( InventorySlot& slot : _listSlot )

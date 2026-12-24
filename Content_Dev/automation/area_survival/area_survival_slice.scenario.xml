@@ -12,6 +12,7 @@
 	<Expect watch="Save.Blocked" equals="1"/>
 	<WaitUntil watch="AreaSurvival.Alive" equals="8" timeoutFrames="600"/>
 	<WaitUntil watch="AreaSurvival.PlayerItems" atLeast="1" timeoutFrames="1800"/>
+	<Expect watch="AreaSurvival.HUD" equals="1"/>
 	<WaitUntil watch="AreaSurvival.Restricted" atLeast="1" timeoutFrames="4000"/>
 	<ExpectLog id="AreaSurvival.Restricted" count="1"/>
 	<WaitUntil watch="AreaSurvival.PlayerRank" atLeast="1" timeoutFrames="14000"/>

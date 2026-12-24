@@ -18,8 +18,8 @@ SW_TEST_CASE( PlanarSkinTest, MeshIsSkinnedToAVerticalChainAndFacesTheCamera )
     const shared_ptr<Skeleton> skeleton = PlanarSkinComponent::makeSkeleton( 2.0f, 4u );
     const shared_ptr<Mesh>     mesh     = PlanarSkinComponent::makeMesh( float2{ 1.0f, 2.0f }, 4u, 3u );
     SW_REQUIRE_TRUE( skeleton != nullptr && mesh != nullptr );
-    SW_EXPECT_EQ( 4u, skeleton->getBoneCount() );
-    SW_EXPECT_EQ( 4u, mesh->getSkinBoneCount() );
+    SW_EXPECT_EQUAL( 4u, skeleton->getBoneCount() );
+    SW_EXPECT_EQUAL( 4u, mesh->getSkinBoneCount() );
     SW_REQUIRE_TRUE( mesh->hasSkin() );
     for ( const MeshSkinVertex& skin : mesh->getSkinVertices() )
     {

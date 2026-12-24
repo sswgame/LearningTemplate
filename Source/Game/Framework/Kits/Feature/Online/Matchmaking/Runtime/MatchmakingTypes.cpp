@@ -25,45 +25,33 @@ namespace sw
 
     bool LobbySnapshot::isBanned( AccountID accountID ) const
     {
-        return VectorUtil::contains( _listBannedID, accountID );
+        return _kickBallot.isBanned( accountID );
     }
 
     bool LobbySnapshot::removeMember( AccountID accountID )
     {
         if ( VectorUtil::removeSingleBy<&LobbyMember::_accountID>( _listMember, accountID ) == 0 )
             return false;
-        VectorUtil::removeIf( _listKickVote, [accountID]( const LobbyKickVote& vote )
-        { return vote._voterID == accountID || vote._targetID == accountID; } );
+        _kickBallot.removeVote( accountID );
         return true;
     }
 
-    bool LobbySnapshot::kickMember( AccountID accountID )
+    bool LobbySnapshot::kickMember( AccountID accountID, int32 maxBanCount )
     {
         if ( removeMember( accountID ) == false )
             return false;
-        if ( static_cast<int32>( _listBannedID.size() ) >= PartyLobbyLimit::kMaxLobbyBan )
-            _listBannedID.erase( _listBannedID.begin() );
-        _listBannedID.push_back( accountID );
+        _kickBallot.ban( accountID, maxBanCount );
         return true;
     }
 
-    bool LobbySnapshot::castKickVote( AccountID voterID, AccountID targetID )
+    bool LobbySnapshot::castKickVote( AccountID voterID, AccountID targetID, int32 minVoteCount )
     {
-        VectorUtil::removeIf( _listKickVote, [voterID]( const LobbyKickVote& vote )
-        { return vote._voterID == voterID; } );
-        _listKickVote.push_back( LobbyKickVote{ voterID, targetID } );
-        int32 voteCount = 0;
-        for ( const LobbyKickVote& vote : _listKickVote )
-        {
-            voteCount += vote._targetID == targetID ? 1 : 0;
-        }
-        const int32 majority = static_cast<int32>( _listMember.size() - 1 ) / 2 + 1;
-        return voteCount >= MathUtil::max( majority, PartyLobbyLimit::kMinKickVote );
+        return _kickBallot.cast( voterID, targetID, static_cast<int32>( _listMember.size() ) - 1, minVoteCount );
     }
 
     bool LobbySnapshot::isEveryoneReady() const
     {
-        if ( _listMember.size() < 2 )
+        if ( static_cast<int32>( _listMember.size() ) < _minStartMemberCount )
             return false;
         for ( size_t index = 1; index < _listMember.size(); ++index )
         {

@@ -31,6 +31,7 @@
 #include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeClient.h"
 #include "Game/Framework/Runtime/Base/Minigame/IMinigameMatchmaking.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolClient.h"
+#include "Game/Samples/Hub/Moderation/HubSessionKickServer.h"
 #include "Game/Samples/Hub/Online/HubGuildModel.h"
 
 #include "Foundation/Network/NetAddress.h"
@@ -56,6 +57,7 @@ namespace sw
         Leaving,      ///< 판이 끝났다 — 허브 씬이 서기를 기다린다
         HubLost,      ///< 허브 서버를 잃었다 — 씬의 처리기가 내려간 다음 프레임에 다시 붙거나 세션 전 자리로 돌아간다
         HubTicket,    ///< 허브 씬이 섰다 — 허브 서버의 접속 티켓을 기다린다
+        RoomQueued,   ///< 방 설정을 바꿔 로비를 만들었다 — 로비 경기의 배정을 기다린다(허브에 그대로 있다)
     };
 
     /**
@@ -94,8 +96,41 @@ namespace sw
         const TradeServiceResult& getLastTradeRefusal() const { return _lastTradeRefusal; }
         /** @brief 정산된 거래 수입니다(서버 원장이 한 번에 옮겼다). */
         int32 getTradeSettledCount() const { return _tradeSettledCount; }
-        void  requestMailList( OnlineSessionSubsystem& session );
-        void  requestClaimAll( OnlineSessionSubsystem& session );
+        // 허브 로비(매칭 키트) — 만들기 · 들어가기 · 내보내기(방장, 투표) · 나가기. 개발 명령은 `Dev/OnlinePeopleWatches.cpp` 다.
+        /** @brief 매칭 모드 @p modeID 의 정원 @p maxMemberCount 로비를 만듭니다(모드 정원을 넘으면 서버가 거절한다). @p minigame 은 로비 경기가 배정되면 들어갈 매치형 미니게임입니다(비면 로비만). */
+        void requestCreateLobby( OnlineSessionSubsystem& session, string_view modeID, int32 maxMemberCount, string_view minigame );
+        /** @brief 모드 @p modeID 의 로비 목록에서 첫 로비에 들어갑니다. 목록이 비었으면 거절로 셉니다(`getLastLobbyResult`). @p minigame 은 만들기와 같습니다. */
+        void requestJoinFirstLobby( OnlineSessionSubsystem& session, string_view modeID, string_view minigame );
+        /** @brief 지금 로비에서 준비를 알립니다. */
+        void requestReadyLobby( OnlineSessionSubsystem& session );
+        /** @brief 지금 로비를 시작합니다(방장). 배정은 멤버마다 알림으로 옵니다. */
+        void requestStartLobby( OnlineSessionSubsystem& session );
+        /** @brief 지금 로비의 멤버 @p memberIndex(0 이 방장)를 내보냅니다. @p bVote 면 투표 추방의 한 표입니다. 그 번호의 멤버가 없으면 false 입니다. */
+        [[nodiscard]] bool requestKickMember( OnlineSessionSubsystem& session, int32 memberIndex, KickReason reason, bool bVote );
+        void               requestLeaveLobby( OnlineSessionSubsystem& session );
+        /** @brief 지금 든 로비입니다. 멤버가 비어 있으면 로비에 없습니다. */
+        const LobbySnapshot& getLobby() const { return _lobby; }
+        /** @brief 마지막으로 로비에서 빠지며 받은 사유입니다. 내보내진 것이 아니면 None 입니다. */
+        KickReason getLobbyRemovedReason() const { return _lobbyRemovedReason; }
+        /** @brief 마지막 로비 요청의 결과입니다(업무 결과 또는 공통 범주). */
+        const MatchmakingServiceResult& getLastLobbyResult() const { return _lastLobbyResult; }
+
+        // 제재 — 조회 · 이의 신청(계정 키트). 정지로 로그인을 거절당한 연결에서도 보낸다. 개발 명령은 `Dev/HubOnlineDevCommands.cpp` 다.
+        void requestSanctions( OnlineSessionSubsystem& session );
+        void requestSubmitAppeal( OnlineSessionSubsystem& session, ServiceSanctionKind kind, string_view text );
+        /** @brief 마지막 계정 요청(로그인 · 재접속 · 이의 신청 …)의 결과입니다. */
+        const LoginServiceResult& getLastAccountResult() const { return _lastAccountResult; }
+        /** @brief 마지막으로 받은 걸린 제재입니다. */
+        const vector<AccountSanctionView>& getSanctions() const { return _listSanction; }
+
+        // 게임 서버 세션의 추방 — 투표(방장이면 바로). 명단과 내보낸 사유는 씬을 떠난 뒤에도 남는다. 개발 명령은 `Dev/HubOnlineDevCommands.cpp` 다.
+        /** @brief 세션 명단(자기를 뺀 멤버, 계정 번호 차례)의 @p memberIndex 번째를 내보내 달라고 청합니다. 그런 멤버가 없으면 false 입니다. */
+        [[nodiscard]] bool requestSessionKick( int32 memberIndex, KickReason reason );
+        /** @brief 세션 명단과 마지막으로 내보내진 사유입니다. */
+        const HubSessionKickClient& getSessionKick() const { return _sessionKick; }
+
+        void requestMailList( OnlineSessionSubsystem& session );
+        void requestClaimAll( OnlineSessionSubsystem& session );
         /** @brief 표시 이름 @p recipientName 의 계정에 소프트 재화 @p amount 를 소포로 보냅니다. 요금 · 도착 · 분실은 서버가 정한다. */
         void requestSendParcel( OnlineSessionSubsystem& session, string_view recipientName, int64 amount, bool bCashOnDelivery );
         /** @brief 첫 우편 목록의 첫 소포를 받습니다(모두 받기가 건너뛰는 착불 소포는 이 길이다). 소포가 없으면 거절로 센다. */
@@ -178,14 +213,22 @@ namespace sw
         void            onLinksToAccept( const OnlineResult<SocialLinksReply>& result );
         /** @brief 친구 알림을 모델에 반영하고 거래의 답 · 알림을 꺼냅니다. */
         void updatePeople( OnlineSessionSubsystem& session );
+        void onLobbyReply( const OnlineResult<MatchmakingLobbyReply>& result );
+        void onLobbyList( const OnlineResult<MatchmakingLobbyListReply>& result );
+        /** @brief 로비 알림을 꺼냅니다. 처음 부를 때 알림 표를 받습니다. */
+        void pollLobby( OnlineSessionSubsystem& session );
+        /** @brief 서버가 보낸 로비 스냅샷(응답 · 알림)을 반영합니다. 내 계정이 빠졌으면 로비를 비우고 사유를 적습니다. */
+        void applyLobby( const LobbySnapshot& lobby );
         void onQueueJoined( const OnlineResult<MatchmakingTicketReply>& result );
-        /** @brief 방 만들기의 걸음입니다 — 만들기 → 준비 → 시작. 배정은 대기열과 같은 알림(`pollMatches`)으로 온다. */
-        void onLobbyCreated( const OnlineResult<MatchmakingLobbyReply>& result );
-        void onLobbyReady( const OnlineResult<MatchmakingLobbyReply>& result );
-        void onLobbyStarted( const OnlineResult<MatchmakingLobbyReply>& result );
+        /** @brief 지금 허브를 떠나 매치 @p minigame 에 갈 수 있는지입니다. 갈 수 없으면 까닭을 남기고 false 입니다. */
+        [[nodiscard]] bool canLeaveForMatch( OnlineSessionSubsystem& session, string_view minigame ) const;
+        /** @brief 방 설정을 바꾼 판의 걸음입니다 — 로비 만들기 → 시작(방장의 준비는 서버가 보지 않는다). 배정은 대기열과 같은 알림(`pollMatches`)으로 온다. */
+        void onRoomLobbyCreated( const OnlineResult<MatchmakingLobbyReply>& result );
+        void onRoomLobbyStarted( const OnlineResult<MatchmakingLobbyReply>& result );
+        /** @brief 방을 만들거나 시작하지 못했습니다 — 알리고 방 대기를 끝냅니다. */
         void failRoomMatch( const OnlineResult<MatchmakingLobbyReply>& result );
-        /** @brief 만든 방이 남아 있으면 나갑니다. */
-        void leaveRoomLobby( OnlineSessionSubsystem& session );
+        /** @brief 계정이 바뀌면 앞 계정의 로비 · 제재 · 대기를 버립니다(키트 클라이언트의 `onClientAccountChanged` 와 같은 때). */
+        void clearAccountState();
         /** @brief 매칭 클라이언트의 배정 알림을 꺼냅니다. 처음 부를 때 알림 표를 받습니다. */
         void pollMatches( OnlineSessionSubsystem& session );
         /** @brief 배정된 매치로 옮기기 시작합니다 — 지금 허브를 적어 두고 매치 서버의 티켓을 청합니다. */
@@ -215,6 +258,9 @@ namespace sw
         vector<AccountClientReply>              _listReplyScratch;
         vector<MatchAssignment>                 _listAssignmentScratch;
         vector<LeaderboardEntry>                _listTopKills;
+        vector<AccountSanctionView>             _listSanction;
+        HubSessionKickClient                    _sessionKick; ///< 게임 서버 세션의 명단 · 내보낸 사유
+        LoginServiceResult                      _lastAccountResult;
         shared_ptr<const OfferCatalog>          _offers;       ///< 상점 상품(처음 상점을 열 때 읽는다)
         unique_ptr<EconomyShopPurchaseProvider> _shopProvider; ///< 상점 화면의 온라인 공급자(`findShopProvider`)
         FriendList                              _friends;      ///< 친구 목록 모델(`update` 가 친구 클라이언트에 붙인다)
@@ -222,15 +268,21 @@ namespace sw
         vector<TradeClientReply>                _listTradeReplyScratch;
         vector<TradeClientUpdate>               _listTradeUpdateScratch;
         vector<MailboxNewMail>                  _listNewMailScratch;
-        ConsumerLease                           _mailLease;           ///< 우편 클라이언트의 새 우편 알림 표
-        ConsumerLease                           _matchLease;          ///< 매칭 클라이언트의 알림 표(세션의 클라이언트가 먼저 사라지면 게이트가 표를 놓는다)
+        ConsumerLease                           _mailLease;  ///< 우편 클라이언트의 새 우편 알림 표
+        ConsumerLease                           _matchLease; ///< 매칭 클라이언트의 알림 표(세션의 클라이언트가 먼저 사라지면 게이트가 표를 놓는다)
+        vector<LobbySnapshot>                   _listLobbyScratch;
+        ConsumerLease                           _lobbyLease; ///< 매칭 클라이언트의 로비 알림 표
+        LobbySnapshot                           _lobby;      ///< 지금 든 로비(멤버가 비어 있으면 없다)
+        MatchmakingServiceResult                _lastLobbyResult;
+        KickReason                              _lobbyRemovedReason;
         MatchAssignment                         _assignment;          ///< 받은 배정(`_matchID` 가 0 이면 없다)
         optional<NetGameTicket>                 _pendingTicket;       ///< 받은 접속 티켓 — 앞 세션의 처리기가 내려간 다음 프레임에 연다
         hashed_string                           _matchMinigame;       ///< 줄에 선 매치형 미니게임
+        hashed_string                           _lobbyMinigame;       ///< 만들거나 들어간 로비의 매치형 미니게임(로비 경기 배정이 오면 여기로 간다)
         NetAddress                              _hubAddress;          ///< 매치로 옮기며 떠나온 허브 서버(혼자 하는 허브면 빈 주소)
         MonotonicNanoseconds                    _reconnectDeadline;   ///< 허브에 다시 붙기를 그만둘 시각(엔진 시계). 다시 붙는 중이 아니면 기준점(틱 0)
-        uint64                                  _roomLobbyID;         ///< 만든 방(로비). 0 이면 없다
         uint64                                  _shownFriendRevision; ///< 로그에 남긴 친구 목록의 판
+        uint32                                  _accountRevision;     ///< 마지막으로 본 `AccountClient::getAccountRevision`
         int32                                   _submittedScoreCount;
         int32                                   _refusedScoreCount;
         int32                                   _peopleRefusedCount;

@@ -27,6 +27,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -38,6 +39,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/AuctionHouse.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/BankAccount.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/DeliveryBoard.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/PlayerStall.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShopCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShoppingBasket.h"
@@ -996,6 +998,12 @@ namespace sw
 
     void CommerceDemoComponent::runOpenBox( Inventory& bag )
     {
+        static const hashed_string s_lootboxRule( "commerce.lootbox" );
+        if ( ContentRatingSubsystem::isAllowed( s_lootboxRule ) == false )
+        {
+            _lastResult = hashed_string( "AgeRestricted" ); // 확률형 상자는 나이를 확인한 기기만
+            return;
+        }
         if ( _boxesToday >= _boxDailyLimit )
         {
             _lastResult = hashed_string( "SoldOut" );

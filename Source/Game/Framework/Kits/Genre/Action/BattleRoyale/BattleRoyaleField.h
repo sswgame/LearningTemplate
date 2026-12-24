@@ -16,7 +16,7 @@
 
 namespace sw
 {
-    class DeterministicRandom32;
+    struct DeterministicRandom32;
 
     /** @brief 위험 지대 하나입니다. `_delay` 가 남은 동안은 날아가는 중(폭격은 경고)이고, 그 뒤 `_lifetime` 동안 남습니다. */
     REFLECT()

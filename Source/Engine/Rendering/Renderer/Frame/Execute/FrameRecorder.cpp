@@ -2313,7 +2313,6 @@ namespace sw
             if ( bMissing )
                 return false;
         }
-#endif
 
         const EngineConstantRing::SlotBytes* pUploadBytes = bCbUpToDate || passBytes.has_value() == false ? nullptr : &*passBytes;
         ShaderParameterBinder::bindGraphics( *context._pCmd, *pLayout, context._resourceRegistry, engineBuffers, materialCb,
@@ -2608,6 +2607,7 @@ namespace sw
             if ( bRecording && recordDrawGroup( context, inoutState, headIndex, group ) == false )
                 return false;
         }
+#endif
         if ( inoutState._listShadowTile.empty() )
         {
             drawGroupArgs( context, inoutState._argsBuffer, inoutState._argsBase, argumentIndex, groupCount );
@@ -2644,7 +2644,7 @@ namespace sw
         {
             const GPUMeshBatch& batch        = state._batches[headIndex + groupIndex];
             string_view         materialName = "(none)";
-    #if defined( SW_DO_CHECKS )
+#if defined( SW_DO_CHECKS )
             const vector<GPUMaterialGroup>& listMaterialGroup = _state._gpuScene.getMaterialGroups();
             const bool                      bHasMaterial      = batch._materialGroup < listMaterialGroup.size() && batch._materialIndex < listMaterialGroup[batch._materialGroup]._listEntry.size();
             if ( bHasMaterial )
@@ -2653,7 +2653,7 @@ namespace sw
                 if ( data != nullptr && data->_debugName.empty() == false )
                     materialName = data->_debugName.c_str();
             }
-    #endif
+#endif
             debug.recordBatch( batch._mesh->getSourceAssetHash(), batch._mesh->getSourceAsset().view(), materialName,
                                static_cast<uint64>( batch._indexCount / 3u ) * batch._visibleCapacity );
         }

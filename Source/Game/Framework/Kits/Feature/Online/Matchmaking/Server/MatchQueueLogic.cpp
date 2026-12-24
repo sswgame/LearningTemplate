@@ -9,6 +9,7 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
+#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchSanctionSource.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/PartyLobbyLogic.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IAccountStatSource.h"
 #include "Game/Framework/Runtime/Online/Bus/MixedBuildCodec.h"
@@ -39,6 +40,7 @@ namespace sw
         , _mapAccountToTicket{}
         , _partyLookupTable{}
         , _listRatingWait{}
+        , _listBanWait{}
         , _mapTicketToReservation{}
         , _completionBuffer{}
         , _notificationBuffer{}
@@ -169,6 +171,11 @@ namespace sw
             SW_LOG_ERROR_ID( "MatchQueueLogic.MatchQueueNoSeatReservation", "MatchQueue: the seat reservation window is missing (_seatReservation in the online config)" );
             return false;
         }
+        if ( dependencies._pMatchSanction == nullptr )
+        {
+            SW_LOG_ERROR_ID( "MatchQueueLogic.MatchQueueNoSanctionSource", "MatchQueue: the match sanction source is missing (sanctioned accounts would queue)" );
+            return false;
+        }
         for ( const MatchModeDef& mode : listMode )
         {
             if ( mode._ratingStat.empty() == false && dependencies._pStatSource == nullptr )
@@ -223,6 +230,7 @@ namespace sw
         }
         _mapModeState.clear();
         _partyLookupTable.discardAll();
+        _listBanWait.clear();            // 늦게 온 확인 답은 태그를 찾지 못하고 버려진다
         _listRatingWait.clear();         // 통계 창은 내리지 않는다 — 먼저 내려갔을 수 있고, 내려갈 때 메모리를 비운다
         _mapTicketToReservation.clear(); // 늦게 온 잡기 답은 찾지 못하고 버려진다. 기록의 티켓은 멤버가 빠지기로 푼다(`applyLeaveParty`)
         _dependencies._pRouter = nullptr;
@@ -267,6 +275,12 @@ namespace sw
                 return MatchmakingServiceResult::fail( OnlineError::kInvalidRequest );
         }
         return MatchmakingResult::Ok;
+    }
+
+    void MatchQueueLogic::applyModeRules( LobbySnapshot& inoutLobby ) const
+    {
+        const MatchModeDef* pMode       = findMode( inoutLobby._modeID );
+        inoutLobby._minStartMemberCount = pMode != nullptr ? pMode->_minStartMemberCount : PartyLobbyLimit::kMinLobbySize; // 모르는 모드는 `validateLobby` 가 거절했다
     }
 
     MatchQueueLogic::ModeState* MatchQueueLogic::findModeState( string_view modeID )
@@ -416,7 +430,7 @@ namespace sw
         join._now        = now;
         if ( _dependencies._pPartyLobby == nullptr )
         {
-            prepareTicket( join, vector<AccountID>{ accountID }, 0 );
+            requestMatchBan( join, vector<AccountID>{ accountID }, 0 );
             return;
         }
         // 파티장이면 파티 전체를 넣는다. 파티 기록을 읽은 뒤(onPartyFound)에 처리한다
@@ -440,7 +454,7 @@ namespace sw
     {
         if ( result == MatchmakingResult::NotInParty )
         {
-            prepareTicket( join, vector<AccountID>{ join._accountID }, 0 );
+            requestMatchBan( join, vector<AccountID>{ join._accountID }, 0 );
             return;
         }
         if ( result != MatchmakingResult::Ok )
@@ -463,12 +477,40 @@ namespace sw
             _completionBuffer.push( MatchQueueCompletion{ join._requestTag, 0, MatchmakingResult::AlreadyQueued } );
             return;
         }
-        prepareTicket( join, party._listMemberID, party._partyID );
+        requestMatchBan( join, party._listMemberID, party._partyID );
+    }
+
+    void MatchQueueLogic::requestMatchBan( const PendingJoin& join, const vector<AccountID>& listAccount, uint64 partyID )
+    {
+        const uint64 checkTag = _lookupTagAllocator.allocate();
+        _listBanWait.push_back( BanWait{ join, listAccount, partyID, checkTag } ); // 답이 부른 자리에서 올 수 있어 먼저 넣는다
+        _dependencies._pMatchSanction->requestMatchBan( checkTag, listAccount, join._now,
+                                                        SW_DELEGATE_METHOD( IMatchSanctionSource::ReadDelegate, &MatchQueueLogic::onMatchBanRead, this ) );
+    }
+
+    void MatchQueueLogic::onMatchBanRead( uint64 checkTag, MatchmakingServiceResult result )
+    {
+        for ( size_t index = 0; index < _listBanWait.size(); ++index )
+        {
+            if ( _listBanWait[index]._checkTag != checkTag )
+                continue;
+            const BanWait wait = std::move( _listBanWait[index] );
+            VectorUtil::removeAt( _listBanWait, index );
+            if ( result == MatchmakingResult::Ok )
+                prepareTicket( wait._join, wait._listAccount, wait._partyID );
+            else
+                _completionBuffer.push( MatchQueueCompletion{ wait._join._requestTag, 0, result } );
+            return;
+        }
     }
 
     bool MatchQueueLogic::isJoinPending( AccountID accountID ) const
     {
         if ( _partyLookupTable.hasOwnedBy( accountID ) )
+            return true;
+        const bool bBanWait = ContainerUtil::containsIf( _listBanWait, [accountID]( const BanWait& wait )
+        { return VectorUtil::contains( wait._listAccount, accountID ); } );
+        if ( bBanWait )
             return true;
         const bool bRatingWait = ContainerUtil::containsIf( _listRatingWait, [accountID]( const RatingWait& wait )
         { return VectorUtil::contains( wait._listAccount, accountID ); } );
@@ -804,6 +846,7 @@ namespace sw
         MatchFormed match;
         match._modeID      = lobby._modeID;
         match._matchID     = allocateID();
+        match._ownerID     = lobby.getOwnerID();
         match._listSetting = lobby._listSetting;
         match._listTeam.resize( static_cast<size_t>( PartyLobbyLimit::kLobbyTeamCount ) );
         const MatchModeDef* pMode       = findMode( lobby._modeID );
@@ -968,6 +1011,14 @@ namespace sw
         if ( _partyLookupTable.hasOwnedBy( accountID ) )
         {
             _partyLookupTable.cancelOwnedBy( accountID );
+            return true;
+        }
+        for ( size_t index = 0; index < _listBanWait.size(); ++index )
+        {
+            if ( VectorUtil::contains( _listBanWait[index]._listAccount, accountID ) == false )
+                continue;
+            _completionBuffer.push( MatchQueueCompletion{ _listBanWait[index]._join._requestTag, 0, MatchmakingResult::NotQueued } );
+            VectorUtil::removeAt( _listBanWait, index );
             return true;
         }
         for ( size_t index = 0; index < _listRatingWait.size(); ++index )

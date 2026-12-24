@@ -76,6 +76,12 @@ namespace sw
         /** @brief 서버가 낸 외부 로그인 nonce 의 수명(초)입니다. 이 안에 제공자 로그인을 마쳐야 합니다(감사 O-13). 0 이면 nonce 를 내지 못한다(Unavailable). */
         PROPERTY( Required, Min = 1, Max = 3600, Units = s )
         Duration _loginNonceLifetime{};
+        /** @brief 제재 하나(종류별)에 받는 이의 신청 수입니다. */
+        PROPERTY( Required, Min = 1, Max = 100 )
+        int32 _maxAppealCount{ 0 };
+        /** @brief 정지라 로그인을 거절당한 연결이 이의 신청 · 조회를 할 수 있는 시간입니다. 지나면 다시 로그인을 시도해야 한다. */
+        PROPERTY( Required, Min = 1, Units = ms )
+        Duration _appealSessionLifetime{};
     };
 
     /** @brief 접속 상태 기록의 운영 값입니다. 코드 기본값이 없다. */

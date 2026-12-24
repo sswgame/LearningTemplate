@@ -21,6 +21,7 @@ namespace sw
             Element::of<&FarmLifeCatalog::_listFish>( "Fish" ),
             Element::of<&FarmLifeCatalog::_listOre>( "Ore" ),
             Element::of<&FarmLifeCatalog::_listStock>( "Stock" ),
+            Element::of<&FarmLifeCatalog::_listFood>( "Food" ),
             Element::of<&FarmLifeCatalog::_animalCatalog>( "Animal" ),
             Element::of<&FarmLifeCatalog::loadProject>( "Project" ),
         };

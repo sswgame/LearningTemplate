@@ -181,6 +181,10 @@ namespace sw
         void syncStatEffect( AbilitySystemComponent& ability, vector<ActiveEffectHandle>& inoutListKept );
         /** @brief 걸어 둔 효과가 거둬졌습니다(세이브 불러오기 · 태그로 지우기) — 다음 틱에 다시 건다. */
         void handleEffectRemoved( const ActiveGameplayEffect& effect );
+        /** @brief 연령 기록이 바뀌었습니다 — 다음 틱에 낀 것을 다시 봅니다. */
+        void handleRatingChanged();
+        /** @brief 연령 규칙(`ItemDef::_contentRule`)이 꺼진 낀 장비를 벗겨 가방에 넣습니다. */
+        void unequipRestrictedItems();
         /** @brief `Enhance` 명령의 적용입니다. 돈이 모자라면 `Refused` 이고 아무것도 바뀌지 않습니다. */
         [[nodiscard]] InventoryCommandResult enhanceItem( const InventoryCommand& command );
         /** @brief `Reroll` 명령의 적용입니다. 돈이 모자라면 `Refused` 이고 아무것도 바뀌지 않습니다. */
@@ -227,6 +231,7 @@ namespace sw
         PROPERTY( Transient )
         uint8        _bSyncingEffects; ///< 효과를 맞추는 동안 우리가 거두는 것은 `handleEffectRemoved` 가 무시한다
         Subscription _effectRemovedSubscription;
+        Subscription _ratingSubscription;
         PROPERTY( CustomState )
         DeterministicRandom32 _enhanceRandom{}; ///< 강화 · 부옵션 재설정 굴림. 상태째 저장해 불러오기로 다시 굴리지 못한다
         PROPERTY( Category = "Equipment", DisplayName = "Enhance Seed", Min = 1, Tooltip = "Seed of the enhancement rolls (a server world draws its own)" )

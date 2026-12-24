@@ -8,6 +8,7 @@
   <Data kind="autosave" asset="70b60a0f20789631bcbc0f534d22af0f"/>
   <Data kind="minigame" owner="cardtable" asset="8a4d650cc32c4ea58d520cfe08f6e2fd"/>
   <Data kind="minigame" owner="abilityarena" asset="6dabb0809e4d40539a82207002a3b3e1"/>
+  <Data kind="minigame" owner="areasurvival" asset="c7edf7a622654a72b73ac63b3130b293"/>
   <Data kind="MonsterCatalog" owner="abilityarena" asset="8fb6a2ad5ddb48888694c863a59ad8d0"/>
   <Data kind="AsymmetricHorrorRulesCatalog" owner="asymmetrichorror" asset="ea5780d3c44840f7861fa902cde7ca21"/>
   <Data kind="minigame" owner="asymmetrichorror" asset="b99cbb139c1d4f1f9f91b7a2500729ed"/>
@@ -27,6 +28,7 @@
   <Data kind="minigame" owner="bombmission" asset="b4bb16c102d6e093eaae491ebbdc76cc"/>
   <Data kind="JRPGCatalog" owner="classicjrpg" asset="88fd79e4364c4ce9bc3b60ba874b33da"/>
   <Data kind="minigame" owner="classicjrpg" asset="00572bcfedee4f2eabd3c77f1b4c2542"/>
+  <Data kind="minigame" owner="cloudstep" asset="3717427306a54ea2b2dd4c90e79eee0d"/>
   <Data kind="ScavengerCatalog" owner="coopscavenger" asset="eac9fde6ab3d48da96484a047b0fa5ed"/>
   <Data kind="minigame" owner="coopscavenger" asset="bd16db3ade924659a3d3f3889e107330"/>
   <Data kind="flags" owner="coopscavenger" asset="e70d93cc6551a451b6ebd55de4fcbb72"/>
@@ -44,16 +46,21 @@
   <Data kind="minigame" owner="harvestvalley" asset="59863fdef4924e9db8e584591409f9d0"/>
   <Data kind="tags" owner="harvestvalley" asset="42ea6e516e597ed0495b2b8afc4b6036"/>
   <Data kind="flags" owner="harvestvalley" asset="077a0b5d9fdfc31faf31bd77f261e555"/>
-  <Data kind="KartTrackCatalog" owner="kartgrandtour" asset="7a2e95d4c61b4f0a8d3e5f1b9c04a6d1"/>
+  <Data kind="minigame" owner="kartbattle" asset="a221e2edaee344e0826af953df265653"/>
   <Data kind="minigame" owner="kartgrandtour" asset="e8b50c2d7f9a41e3b64a1d0c5f87239b"/>
-  <Data kind="KartTrackCatalog" owner="kartracing" asset="a2b0fe3e1f234b3280bad759e5aa93d1"/>
   <Data kind="minigame" owner="kartracing" asset="b93160e205ee61841ee5cba45696c9bb"/>
+  <Data kind="minigame" owner="kartreef" asset="a0bb2dfa4a0c42828e06b56cc5adabda"/>
+  <Data kind="minigame" owner="kartsplit" asset="08d8f69c521a4b918a48776b3545e190"/>
   <Data kind="minigame" owner="kitdemo_actioncombat" asset="51353f719c94494d8f847854d6bd6b5a"/>
   <Data kind="minigame" owner="kitdemo_actionplatformer" asset="6df081e8b0d94aa09569a06750e2477a"/>
+  <Data kind="minigame" owner="kitdemo_hook" asset="559e01eb9ea86d52a6b594940ca54188"/>
   <Data kind="minigame" owner="kitdemo_platformercombat" asset="61265a22138d47cfa0071edfe20d617f"/>
   <Data kind="minigame" owner="kitdemo_respawn" asset="9ce338fb7f0b48db99f31d0f16b6431a"/>
+  <Data kind="minigame" owner="kitdemo_rogue" asset="63b839da13ca583df47d87bc55d96d9e"/>
   <Data kind="minigame" owner="kitdemo_tactics" asset="1d265fa1386949848034b8a14484af53"/>
+  <Data kind="minigame" owner="lanebattle" asset="6f40f6fcb376443d99850446f3b333e7"/>
   <Data kind="ActionPlatformerCatalog" asset="21fb73da8f7ef2799860863c50eee37b"/>
+  <Data kind="KartTrackCatalog" asset="a2b0fe3e1f234b3280bad759e5aa93d1"/>
   <Data kind="SRPGCatalog" asset="4f1f6edd7e6e281918eb8d1426f35d1c"/>
   <Data kind="MonsterCatalog" owner="kitdemo_actioncombat" asset="2d8239c0234a97a081b630eb393519e0"/>
   <Data kind="housingparts" owner="meadowvillage" asset="3a76103b058845fba223c0152243544f"/>
@@ -97,6 +104,7 @@
   <Data kind="minigame" owner="sidescrollconquest" asset="59d3f8610949ce4ff1ed688278d3f283"/>
   <Data kind="rtsunits" owner="starskirmish" asset="7fc7857ebaa1d14af919f348c2c71d2d"/>
   <Data kind="minigame" owner="starskirmish" asset="e1bc8ef1daa8bee8c0310c1f3c62b87f"/>
+  <Data kind="minigame" owner="survivalhorde" asset="b3b7e90987be4c7b876978ccf7dcedf2"/>
   <Data kind="SurvivalHorrorCatalog" owner="survivalhorror" asset="5f686ca24dc648d59771a5d1c1bf01ac"/>
   <Data kind="minigame" owner="survivalhorror" asset="b2ad1b3876e9482d91d5d67c0ed3de7a"/>
   <Data kind="flags" owner="survivalhorror" asset="3ab5383d98d0c9c6765b1e14bc1d0f46"/>

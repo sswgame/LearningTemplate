@@ -29,16 +29,15 @@ namespace sw
     {
         Unit = 0, ///< 움직이는 정의이다
         Building, ///< 격자 셀을 막는다
-        Resource  ///< 광물이나 가스이며 주인이 없다
+        Resource, ///< 광물이나 가스이며 주인이 없다
+        Research  ///< 건물이 연구하는 업그레이드 · 시대 발전이다. 판에 놓이지 않고 끝나면 플레이어에게 남는다
     };
 
-    /** @brief 자원의 종류입니다. */
-    ENUM()
-    enum class RTSResourceKind : uint8
+    /** @brief 값 한 줄(`cost="Minerals:400,Gas:100"` 의 한 항목)입니다. 자원 id 는 `<Rules resources="…">` 가 선언한 지갑 통화입니다. */
+    struct RTSResourceAmount
     {
-        Minerals = 0,
-        Gas,
-        None
+        hashed_string _resource{};
+        int32         _amount{ 0 };
     };
 
     /** @brief 공격할 수 있는 대상입니다(`<Unit targets="Ground,Air">`). */
@@ -83,10 +82,9 @@ namespace sw
         Duration _cooldown{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = 0.1, Units = s )
         Duration _gatherTime{ Duration::fromSeconds( 2.8 ) };
-        PROPERTY( Min = 0 )
-        int32 _minerals{ 50 };
-        PROPERTY( Min = 0 )
-        int32 _gas{ 0 };
+        PROPERTY( Name = "cost" )
+        string                    _costText{}; ///< 값(`자원:양` 목록). 읽기가 아래 목록을 만든다. 비면 공짜다
+        vector<RTSResourceAmount> _listCost{};
         PROPERTY( Name = "supply", Min = 0 )
         int32 _supplyCost{ 0 };
         PROPERTY( Name = "provides", Min = 0 )
@@ -100,20 +98,71 @@ namespace sw
         PROPERTY()
         RTSUnitKind _kind{ RTSUnitKind::Unit };
         PROPERTY( Name = "resource" )
-        RTSResourceKind _resourceType{ RTSResourceKind::None }; ///< 자원이면 무엇을 주는지, 건물(정제소)이면 무엇을 뽑아 올리는지를 나타낸다
+        hashed_string _resource{}; ///< 자원 칸: 캐면 쌓이는 자원 id
+        PROPERTY()
+        bool _bNeedsExtractor{ false }; ///< 자원 칸: 그 위에 정제소를 지어야 캘 수 있다(가스 간헐천)
+        PROPERTY()
+        bool _bMarket{ false }; ///< 건물: 자원을 다른 자원으로 바꾼다(교역)
         PROPERTY()
         bool _bWorker{ false };
         PROPERTY()
         bool _bDepot{ false }; ///< 일꾼이 자원을 내려놓는 곳이다
         PROPERTY()
         bool _bAir{ false };
+        PROPERTY()
+        bool _bNaval{ false }; ///< 유닛: 물 위에서만 다닌다. 이 유닛을 만드는 건물은 물에 닿은 곳에만 짓는다
         PROPERTY( Name = "targets" )
         vector<RTSAttackTarget> _listTarget{}; ///< 적었으면 그것만 공격한다(비면 지상). 읽기가 아래 두 깃발을 만든다
         bool                    _bTargetsGround{ true };
         bool                    _bTargetsAir{ false };
         PROPERTY()
         bool _bExtractor{ false }; ///< 가스 간헐천 위에 짓는다
+        PROPERTY()
+        hashed_string _faction{}; ///< 적었으면 그 진영만 만든다(비면 모두). 진영 id 와 같은 Research 는 그 진영의 시작 보너스다
+        PROPERTY( Name = "affects" )
+        vector<hashed_string> _listAffects{}; ///< Research 가 바꾸는 유닛 · 건물 id(비면 그 플레이어의 모든 것)
+        PROPERTY( Min = 0.0 )
+        float32 _damageBonus{ 0.0f }; ///< Research: 공격력에 더한다
+        PROPERTY( Min = 0.0 )
+        float32 _armorBonus{ 0.0f }; ///< Research: 방어력에 더한다
+        PROPERTY( Min = 0.0 )
+        float32 _rangeBonus{ 0.0f }; ///< Research: 사거리에 더한다
+        PROPERTY( Min = 0.0 )
+        float32 _sightBonus{ 0.0f }; ///< Research: 시야에 더한다
+        PROPERTY( Min = 0.0 )
+        float32 _speedBonus{ 0.0f }; ///< Research: 이동 속도에 더하는 비율(0.2 = 20% 빠름)
+        PROPERTY()
+        bool _bAge{ false }; ///< Research: 시대 발전이다. 끝낸 수가 플레이어의 시대이고, 다음 시대 유닛은 `requires` 로 이 id 를 적는다(AoE)
+        PROPERTY()
+        int32 _power{ 0 }; ///< 건물: 양수는 전력을 내고 음수는 쓴다(레드얼렛). 쓰는 건물은 전력이 모자라면 방어 · 충전이 멈춘다
+        PROPERTY( Min = 0.0 )
+        float32 _blastDamage{ 0.0f }; ///< 건물: 0 보다 크면 초무기다(충전 뒤 지점 하나를 친다. 방어 무시, 아군 포함)
+        PROPERTY( Min = 0.0 )
+        float32 _blastRadius{ 0.0f }; ///< 초무기의 폭발 반지름(칸)
+        PROPERTY( Min = 0.1, Units = s )
+        Duration _chargeTime{ Duration::fromSeconds( 90 ) }; ///< 초무기 충전 시간(전장에 알린다)
 
+        PROPERTY()
+        bool _bHero{ false }; ///< 플레이어마다 하나만(살아 있거나 생산 중) 만든다
+        PROPERTY( Min = 0.0 )
+        float32 _auraRadius{ 0.0f }; ///< 영웅: 이 반지름 안 아군의 피해가 오른다
+        PROPERTY( Min = 0.0 )
+        float32 _auraDamageBonus{ 0.0f }; ///< 영웅: 피해 비율 가산
+
+        PROPERTY( Name = "garrison", Min = 0 )
+        int32 _garrisonCapacity{ 0 }; ///< 건물 · 수송 유닛: 안에 태우는 보병 수
+        PROPERTY()
+        bool _bInfantry{ false }; ///< 건물 · 수송에 탈 수 있다
+        PROPERTY()
+        bool _bWall{ false }; ///< 성벽 · 성문: 승패와 AI 의 마지막 소탕에 세지 않고, 자동 목표에서 가장 뒤다
+        PROPERTY()
+        bool _bGate{ false }; ///< 성문: 열면 걸을 수 있다(양쪽 모두)
+        PROPERTY()
+        bool _bCapturer{ false }; ///< 보병: 적 건물에 들어가면 그 건물을 빼앗고 사라진다(공병)
+        PROPERTY()
+        bool _bSpy{ false }; ///< 보병: 적 본진에서 자원을 훔치고, 다른 건물이면 전력을 끊고 사라진다(첩보)
+
+        bool isSuperweapon() const { return _blastDamage > 0.0f; }
         bool canAttack() const { return _damage > 0.0f; }
         bool isMobile() const { return _kind == RTSUnitKind::Unit; }
     };
@@ -155,16 +204,36 @@ namespace sw
         int32 _flowFieldGroupSize{}; ///< 이 수 이상을 한 곳으로 보내면 A* 대신 흐름장 하나를 쓴다
         PROPERTY( Required, Min = 1 )
         int32 _bucketSize{}; ///< 이웃 탐색 버킷의 한 변 길이(셀 수)
-        PROPERTY( Required )
-        hashed_string _mineralCurrency{}; ///< 플레이어 지갑에서 광물로 쓰는 통화
-        PROPERTY( Required )
-        hashed_string _gasCurrency{}; ///< 플레이어 지갑에서 가스로 쓰는 통화
+        PROPERTY( Required, Name = "resources" )
+        vector<hashed_string> _listResource{}; ///< 판의 자원(지갑 통화). 첫 줄이 기본 자원(시작 자원 · AI 채취)이다
+        PROPERTY( Min = 0 )
+        int32 _tradeSellAmount{ 0 }; ///< 교역 한 번에 파는 양(0 은 교역 없음)
+        PROPERTY( Min = 0 )
+        int32 _tradeBuyAmount{ 0 }; ///< 교역 한 번에 받는 양
         PROPERTY( Min = 0 )
         int32 _veteranKills{ 0 }; ///< 진급 한 단계에 드는 처치 수(0 은 진급 없음)
         PROPERTY( Min = 0 )
         int32 _veteranMaxRank{ 0 }; ///< 최고 계급
         PROPERTY( Min = 0.0 )
         float32 _veteranDamageBonus{ 0.0f }; ///< 계급 하나마다 늘어나는 피해 비율
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _lowPowerProductionScale{ 1.0f }; ///< 전력이 모자랄 때 생산 · 연구 속도의 배율(1 은 영향 없음)
+        PROPERTY( Min = 0.5 )
+        float32 _formationSpacing{ 1.2f }; ///< 대형 자리 사이 거리(칸)
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _spyStealRatio{ 0.5f }; ///< 첩보원이 적 본진에서 훔치는 광물 · 가스 비율
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _spyBlackoutDuration{ Duration::fromSeconds( 30 ) }; ///< 첩보원이 끊은 전력이 돌아오기까지
+
+        bool hasResource( const hashed_string& resource ) const
+        {
+            for ( const hashed_string& known : _listResource )
+            {
+                if ( known == resource )
+                    return true;
+            }
+            return false;
+        }
 
         /** @brief 처치 수 @p kills 의 계급(0 = 신병)입니다. 레드얼렛의 진급과 같고, 값은 처치 수에서 바로 나오므로 따로 저장하지 않는다. */
         int32 computeVeteranRank( int32 kills ) const
@@ -214,6 +283,17 @@ namespace sw
         int32 getSupplyMax() const { return _supplyMax; }
         /** @brief 규칙(`<Rules>`)입니다. 로드에 성공한 카탈로그는 반드시 한 줄을 가진다. */
         const RTSRules& getRules() const { return _rules; }
+
+        /** @brief @p buildingID 가 해상 유닛을 뽑는 건물이면 true 입니다 — 물가에만 놓는다(판 · 지도 편집이 같은 규칙). */
+        [[nodiscard]] bool needsCoast( const hashed_string& buildingID ) const
+        {
+            for ( const RTSUnitDef& def : getAll() )
+            {
+                if ( def._bNaval && def._producedBy == buildingID )
+                    return true;
+            }
+            return false;
+        }
 
     private:
         static constexpr const utf8* kXMLRootName = "RTSCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)

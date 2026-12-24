@@ -2,6 +2,8 @@
     "_listenAddress": "127.0.0.1",
     "_gamePort": 17790,
     "_servicePort": 17793,
+    "_adminServicePort": 17794,
+    "_adminListenAddress": "127.0.0.1",
     "_bGameConnectTicket": true,
     "_bOnlineServices": true,
     "_mapStore": {

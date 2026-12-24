@@ -196,7 +196,7 @@ namespace sw
             }
 
             /** @brief 가구 일의 결과 한 줄입니다. Ok 가 아니면 실패다(거절을 보는 시나리오는 expect="Failed" 와 `Housing.LastUse`). */
-            static DevCommandResult makeUseResult( HousingUseResult result ) { return DevCommandReply::okOrFailure( result == HousingUseResult::Ok, StringUtil::toString( getEnumName( result ) ) ); }
+            static DevCommandResult makeUseResult( HousingUseResult result ) { return DevCommandReply::okOrFailure( result == HousingUseResult::Ok, string( getEnumName( result ) ) ); }
 
             /** @brief `<plot> <placementID>` 를 읽어 시작한 부지와 배치 id 를 냅니다. */
             [[nodiscard]] static expected<HousingPlotComponent*, DevCommandFailure> readFurniture( const vector<string>& listArgument, uint32& outPlacementID )

@@ -210,6 +210,18 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 룸의 적 하나를 읽은 값입니다. 번호는 `collectLockCandidates` 와 같은 순번이고 싸움이 끝날 때까지 바뀌지 않는다. */
+    struct ActionCombatRoomEnemy
+    {
+        float2  _position{};
+        float32 _healthRatio{ 0.0f };
+        float32 _radius{ 0.0f };
+        uint32  _index{ 0 };
+        bool    _bAlive{ false };
+        bool    _bHeld{ false };    ///< 붙잡혀 멈춰 있다(`holdEnemy`)
+        bool    _bDormant{ false }; ///< 아직 알아채지 못했다(`setEnemyDormant`)
+    };
+
     /**
      * @brief 적과 보스의 투사체를 스폰하고, 클리어하면 클리어 게이트를 엽니다.
      * @details 상태가 바뀔 때마다 "game" 채널에 룸 이벤트를 낸다(언리얼 GameMode 의 브로드캐스트에 해당하며 `GameEventUtil::send` 를 쓴다).
@@ -269,6 +281,17 @@ namespace sw
          * @details 순번은 싸움이 끝날 때까지 바뀌지 않는다(죽은 적도 목록에 남는다). 싸움을 다시 시작하면 번호가 다시 매겨진다.
          */
         void collectLockCandidates( vector<LockOnCandidate>& outListCandidate ) const;
+        /** @brief 쓰러진 적까지 모든 적을 @p outListEnemy 에 순번대로 채웁니다(앞의 내용은 지운다). */
+        void collectEnemies( vector<ActionCombatRoomEnemy>& outListEnemy ) const;
+        /**
+         * @brief 근접 공격 상자 밖의 타격(던진 무기 · 처형 · 늘어나는 팔)을 적 @p index 에 줍니다. 방어 공식은 근접 공격과 같고 맞은 뒤 무적은 보지 않는다.
+         * @details 쓰러지면 종 id 를 @p outResult 에 더합니다(보상은 근접 처치와 같이 부르는 쪽이 준다). 클리어 판정은 다음 `update` 가 한다. 없거나 죽은 적이면 false 입니다.
+         */
+        [[nodiscard]] bool strikeEnemy( uint32 index, float32 damage, ActionCombatRoomFrameResult& outResult );
+        /** @brief 적 @p index 를 @p duration 동안 멈춥니다(걷지도 쏘지도 않는다). 이미 더 길면 그대로입니다. */
+        void holdEnemy( uint32 index, Duration duration );
+        /** @brief 적 @p index 가 알아챘는지 정합니다. 알아채지 못한 적은 걷지도 쏘지도 않는다(닿은 피해는 든다). 스폰한 적은 알아챈 상태입니다. */
+        void setEnemyDormant( uint32 index, bool bDormant );
         /** @brief 이번 걸음(@p frameTime)의 쿨다운이 흐른 뒤 공격 입력이 먹으면 true 입니다. `update` 가 쿨다운을 먼저 흘리므로, 무기를 닳게 하는 쪽이 `update` 앞에서 이 걸음의 공격 여부를 미리 안다. */
         bool isAttackReadyAfter( GameSeconds frameTime ) const { return _attackCooldown.getRemaining() <= frameTime.count(); }
         /** @brief 대시 쿨다운 게이지(0~1)를 반환합니다. */
@@ -322,14 +345,19 @@ namespace sw
             PROPERTY()
             Countdown _invulnerableTimer{}; ///< 맞은 뒤 무적이 남은 시간(`MonsterStatsDef::_invincibility`). 남아 있는 동안 플레이어 공격이 닿지 않는다
             PROPERTY()
+            Countdown _holdTimer{}; ///< 붙잡혀 멈춘 남은 시간
+            PROPERTY()
             uint16 _defIndex{ 0 }; ///< `_listMonsterDef` 의 인덱스
             PROPERTY()
-            uint8                  _bAlive   : 1;
-            [[maybe_unused]] uint8 _reserved : 7;
+            uint8 _bAlive : 1;
+            PROPERTY()
+            uint8                  _bDormant : 1;
+            [[maybe_unused]] uint8 _reserved : 6;
 
             /** @brief 살아 있는 상태로 초기화합니다. */
             Combatant()
                 : _bAlive{ SW_TRUE }
+                , _bDormant{ SW_FALSE }
                 , _reserved{ 0 }
             {
             }

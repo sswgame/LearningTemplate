@@ -31,6 +31,8 @@ namespace sw
             static constexpr float32  kSpawnHealRate     = 0.15f; ///< 초마다 최대 체력의 비율
             static constexpr float32  kArriveDistance    = 0.01f;
             static constexpr float32  kAimMinLength      = 0.001f;
+            static constexpr float32  kAimReachMaps      = 4.0f;   ///< 겨눔 좌표가 닿을 수 있는 거리(판 크기의 배수)
+            static constexpr float32  kClampInside       = 0.999f; ///< 당긴 지점이 반올림으로 사거리를 넘지 않게 두는 안쪽 비율
             static constexpr float32  kCampRespawn       = 30.0f;
             static constexpr float32  kBotLowHealth      = 0.3f;
             static constexpr float32  kBotDangerRange    = 10.0f;
@@ -72,6 +74,7 @@ namespace sw
         draft._seatsPerTeam = rules._teamSize;
         draft._turnDuration = Duration::fromSeconds( rules._draftTime );
         draft._bBlind       = rules._bBlind != 0;
+        draft._swapDuration = Duration::fromSeconds( rules._swapTime );
         if ( draft._bBlind == false && draft.parseTurns( string_view( rules._draft.c_str(), rules._draft.size() ) ) == false )
             return false;
         vector<hashed_string> listPool;
@@ -82,12 +85,20 @@ namespace sw
         DraftState opened;
         if ( opened.start( draft, listPool, seed ) == false )
             return false;
+        // 레벨 L → L+1 은 `_experiencePerLevel` × L 이다(공식의 linear 항만)
+        ExperienceCurveParams curve;
+        curve._linear   = static_cast<float32>( rules._experiencePerLevel );
+        curve._maxLevel = rules._maxLevel;
+        ExperienceCurve experienceCurve;
+        if ( experienceCurve.setFormula( curve ) == false )
+            return false;
 
-        *this     = LaneBattleMatch{};
-        _pCatalog = &catalog;
-        _draft    = opened;
-        _seed     = seed;
-        _random   = DeterministicRandom32( seed );
+        *this            = LaneBattleMatch{};
+        _experienceCurve = experienceCurve;
+        _pCatalog        = &catalog;
+        _draft           = opened;
+        _seed            = seed;
+        _random          = DeterministicRandom32( seed );
         _listChampion.resize( static_cast<size_t>( rules._teamSize * kTeamCount ) );
         for ( int32 index = 0; index < static_cast<int32>( _listChampion.size() ); ++index )
         {
@@ -201,7 +212,7 @@ namespace sw
         if ( unit._kind != LaneUnitKind::Champion )
             return findUnitDef( unit )._attack;
         const LaneChampion& champion = _listChampion[static_cast<size_t>( unit._champion )];
-        float32             attack   = champion._pDef->_attack + champion._pDef->_growthAttack * static_cast<float32>( champion._level - 1 );
+        float32             attack   = champion._pDef->_attack + champion._pDef->_growthAttack * static_cast<float32>( champion._progress.getLevel() - 1 );
         for ( const ItemStack& item : champion._items.getItems() )
         {
             const LaneItemDef* pItem = _pCatalog->getItems().find( item._itemID );
@@ -213,7 +224,7 @@ namespace sw
 
     float32 LaneBattleMatch::computeMaxHealth( const LaneChampion& champion ) const
     {
-        float32 health = champion._pDef->_health + champion._pDef->_growthHealth * static_cast<float32>( champion._level - 1 );
+        float32 health = champion._pDef->_health + champion._pDef->_growthHealth * static_cast<float32>( champion._progress.getLevel() - 1 );
         for ( const ItemStack& item : champion._items.getItems() )
         {
             const LaneItemDef* pItem = _pCatalog->getItems().find( item._itemID );
@@ -237,6 +248,29 @@ namespace sw
             return nullptr;
         const hashed_string* arrSkill[LaneChampion::kSkillSlots] = { &pDef->_q, &pDef->_w, &pDef->_e, &pDef->_r };
         return _pCatalog->getAbilities().find( *arrSkill[slot] );
+    }
+
+    LaneAreaFootprint LaneBattleMatch::makeFootprint( const LaneAbilityDef& ability, const float2& origin, const float2& point )
+    {
+        LaneAreaFootprint footprint;
+        const bool        bAtPoint = ability._aim == LaneAimKind::Point;
+        footprint._center          = bAtPoint ? point : origin;
+        const float32 length       = Internal::computeDistance( origin, point );
+        if ( length > Internal::kAimMinLength && bAtPoint == false )
+            footprint._forward = float2{ ( point._x - origin._x ) / length, ( point._y - origin._y ) / length };
+        footprint._shape._kind   = ability._shape;
+        footprint._shape._radius = ability._shape == AreaShapeKind::Line ? ability._range : ability._radius;
+        footprint._shape._width  = ability._width;
+        return footprint;
+    }
+
+    float2 LaneBattleMatch::clampCastPoint( const LaneAbilityDef& ability, const float2& origin, const float2& point )
+    {
+        const float32 length = Internal::computeDistance( origin, point );
+        if ( ability._aim != LaneAimKind::Point || length <= ability._range )
+            return point;
+        const float32 ratio = ability._range * Internal::kClampInside / length;
+        return float2{ origin._x + ( point._x - origin._x ) * ratio, origin._y + ( point._y - origin._y ) * ratio };
     }
 
     int32 LaneBattleMatch::computePrice( int32 champion, const hashed_string& item ) const
@@ -278,9 +312,14 @@ namespace sw
         }
         if ( _phase == LanePhase::Draft )
         {
+            const int32 seat = command._champion % _pCatalog->getRules()._teamSize;
+            // 자리 바꾸기는 자기 자리에서만 시작한다(남의 두 자리를 바꿀 수 없다).
             if ( command._kind == LaneCommandKind::DraftSwap )
-                return _draft.swapSeats( champion._team, command._slot, command._value );
-            return command._kind == LaneCommandKind::Draft && _draft.submit( champion._team, command._id ) == DraftResult::Ok;
+                return command._slot == seat && _draft.swapSeats( champion._team, command._slot, command._value );
+            // 차례는 팀 안 한 자리의 것이다. 블라인드(차례 없음)는 누구나 고른다.
+            const bool bMySeat  = _draft.findTurn() == nullptr || _draft.findTurnSeat() == seat;
+            const bool bAllowed = command._kind == LaneCommandKind::Draft && bMySeat;
+            return bAllowed && _draft.submit( champion._team, command._id ) == DraftResult::Ok;
         }
 
         LaneUnit&  unit    = _listUnit[static_cast<size_t>( champion._unit )];
@@ -293,7 +332,8 @@ namespace sw
             {
                 if ( bAlive == false )
                     return false;
-                champion._destination = command._point;
+                const float32 mapSize = _pCatalog->getRules()._mapSize; // 판 밖 목적지는 가장자리까지다
+                champion._destination = float2{ MathUtil::clamp( command._point._x, 0.0f, mapSize ), MathUtil::clamp( command._point._y, 0.0f, mapSize ) };
                 champion._bMoving     = true;
                 champion._recall      = 0.0f;
                 unit._target          = kNoLaneIndex;
@@ -324,7 +364,8 @@ namespace sw
                 {
                     spent += rank;
                 }
-                if ( spent >= champion._level || champion._rank[command._slot] >= Internal::computeRankCap( command._slot, champion._level ) )
+                const int32 level = champion._progress.getLevel();
+                if ( spent >= level || champion._rank[command._slot] >= Internal::computeRankCap( command._slot, level ) )
                     return false;
                 ++champion._rank[command._slot];
                 return true;
@@ -393,7 +434,6 @@ namespace sw
         const float32 amount = pAbility->_amount + pAbility->_amountPerRank * static_cast<float32>( bSkill ? champion._rank[slot] - 1 : 0 );
         const int32   self   = champion._unit;
         const float2  origin = _listUnit[static_cast<size_t>( self )]._position;
-        const float2  offset{ command._point._x - origin._x, command._point._y - origin._y };
         const float32 length = Internal::computeDistance( origin, command._point );
 
         if ( pAbility->_aim == LaneAimKind::Unit )
@@ -414,10 +454,16 @@ namespace sw
                 return false;
             if ( pAbility->_aim == LaneAimKind::Direction && length <= Internal::kAimMinLength )
                 return false;
+            // 겨눔은 화면에서 판 밖을 가리킬 수 있지만 판의 몇 배를 넘는 좌표는 거절한다 — 거리가 무한대가 되면 방향이 0 이 되어 모두가 맞는다.
+            const float32 mapSize = _pCatalog->getRules()._mapSize;
+            const float32 reach   = mapSize * Internal::kAimReachMaps;
+            if ( MathUtil::abs( command._point._x ) > reach || MathUtil::abs( command._point._y ) > reach )
+                return false;
+            const float2 landing{ MathUtil::clamp( command._point._x, 0.0f, mapSize ), MathUtil::clamp( command._point._y, 0.0f, mapSize ) }; // 서는 자리는 판 안이다
             if ( pAbility->_effect == LaneAbilityEffect::Blink )
             {
-                _listUnit[static_cast<size_t>( self )]._position = command._point;
-                champion._destination                            = command._point;
+                _listUnit[static_cast<size_t>( self )]._position = landing;
+                champion._destination                            = landing;
                 champion._bMoving                                = false;
             }
             else if ( pAbility->_effect == LaneAbilityEffect::Heal )
@@ -427,30 +473,23 @@ namespace sw
             }
             else if ( pAbility->_effect == LaneAbilityEffect::Ward )
             {
-                const int32 ward                                 = spawnUnit( LaneUnitKind::Ward, hashed_string( "ward" ), champion._team, command._point );
+                const int32 ward                                 = spawnUnit( LaneUnitKind::Ward, hashed_string( "ward" ), champion._team, landing );
                 _listUnit[static_cast<size_t>( ward )]._lifetime = _pCatalog->getRules()._wardTime;
             }
             else
             {
-                // 범위 판정은 바닥 범위 표시와 같은 모양(`AreaShape`, 앞 +Z)이다.
-                const bool   bAtPoint = pAbility->_aim == LaneAimKind::Point;
-                const float2 center   = bAtPoint ? command._point : origin;
-                float2       forward{ 0.0f, 1.0f };
-                if ( length > Internal::kAimMinLength && bAtPoint == false )
-                    forward = float2{ offset._x / length, offset._y / length };
-                AreaShape shape;
-                shape._kind       = pAbility->_shape;
-                shape._radius     = pAbility->_shape == AreaShapeKind::Line ? pAbility->_range : pAbility->_radius;
-                shape._width      = pAbility->_width;
-                const int32 count = static_cast<int32>( _listUnit.size() );
+                // 범위 판정은 바닥 범위 표시와 같은 모양(`makeFootprint`, 앞 +Z)이다.
+                const LaneAreaFootprint footprint = makeFootprint( *pAbility, origin, command._point );
+                const float2            forward   = footprint._forward;
+                const int32             count     = static_cast<int32>( _listUnit.size() );
                 for ( int32 target = 0; target < count; ++target )
                 {
                     if ( canDamage( champion._team, target ) == false )
                         continue;
                     const float2  position = _listUnit[static_cast<size_t>( target )]._position;
-                    const float32 dx       = position._x - center._x;
-                    const float32 dy       = position._y - center._y;
-                    if ( shape.contains( dx * forward._y - dy * forward._x, dx * forward._x + dy * forward._y ) )
+                    const float32 dx       = position._x - footprint._center._x;
+                    const float32 dy       = position._y - footprint._center._y;
+                    if ( footprint._shape.contains( dx * forward._y - dy * forward._x, dx * forward._x + dy * forward._y ) )
                         damage( target, amount, self );
                 }
             }
@@ -504,18 +543,13 @@ namespace sw
 
     void LaneBattleMatch::addExperience( LaneChampion& champion, int32 amount )
     {
-        const LaneRulesDef& rules = _pCatalog->getRules();
-        champion._experience += amount;
-        while ( champion._level < rules._maxLevel && champion._experience >= rules._experiencePerLevel * champion._level )
-        {
-            champion._experience -= rules._experiencePerLevel * champion._level;
-            ++champion._level;
-            LaneUnit&     unit      = _listUnit[static_cast<size_t>( champion._unit )];
-            const float32 maxHealth = computeMaxHealth( champion );
-            if ( unit.isAlive() )
-                unit._health += maxHealth - unit._maxHealth;
-            unit._maxHealth = maxHealth;
-        }
+        if ( champion._progress.addXP( _experienceCurve, amount ) == 0 )
+            return;
+        LaneUnit&     unit      = _listUnit[static_cast<size_t>( champion._unit )];
+        const float32 maxHealth = computeMaxHealth( champion );
+        if ( unit.isAlive() )
+            unit._health += maxHealth - unit._maxHealth;
+        unit._maxHealth = maxHealth;
     }
 
     void LaneBattleMatch::kill( int32 target, int32 attacker )
@@ -535,15 +569,21 @@ namespace sw
         {
             LaneChampion& victim = _listChampion[static_cast<size_t>( unit._champion )];
             ++victim._deaths;
-            victim._respawn = rules._respawnBase + rules._respawnPerLevel * static_cast<float32>( victim._level );
+            victim._respawn = rules._respawnBase + rules._respawnPerLevel * static_cast<float32>( victim._progress.getLevel() );
             victim._recall  = 0.0f;
             victim._bMoving = false;
             if ( pKiller != nullptr )
             {
-                const int32 bounty = rules._bountyGold * MathUtil::min( victim._streak, rules._bountyCap );
+                const int32 bounty      = rules._bountyGold * MathUtil::min( victim._streak, rules._bountyCap );
+                int32       killsBefore = 0;
+                for ( const LaneChampion& other : _listChampion )
+                {
+                    killsBefore += other._kills;
+                }
+                const int32 firstBonus = killsBefore == 0 ? rules._firstKillGold : 0;
                 ++pKiller->_kills;
                 ++pKiller->_streak;
-                pKiller->_gold += static_cast<float32>( rules._killGold + bounty );
+                pKiller->_gold += static_cast<float32>( rules._killGold + bounty + firstBonus );
                 addExperience( *pKiller, rules._killExperience );
             }
             victim._streak = 0;
@@ -958,13 +998,16 @@ namespace sw
     void LaneBattleMatch::stepDraft()
     {
         // 봇 차례는 1 초 기다린 뒤 고른다. 블라인드는 봇이 매초 한 자리씩 채운다.
-        if ( _stepCount % static_cast<uint32>( 1.0f / kStep ) == 0 )
+        if ( _stepCount % static_cast<uint32>( 1.0f / kStep ) == 0 && _draft.isPicked() == false )
         {
-            const DraftTurn* pTurn = _draft.findTurn();
-            for ( const LaneChampion& champion : _listChampion )
+            const DraftTurn* pTurn    = _draft.findTurn();
+            const int32      turnSeat = _draft.findTurnSeat();
+            const int32      teamSize = _pCatalog->getRules()._teamSize;
+            for ( int32 index = 0; index < static_cast<int32>( _listChampion.size() ); ++index )
             {
-                const bool bOtherTeam = pTurn != nullptr && champion._team != pTurn->_team;
-                if ( champion._bBot == false || bOtherTeam )
+                const LaneChampion& champion   = _listChampion[static_cast<size_t>( index )];
+                const bool          bOtherSeat = pTurn != nullptr && ( champion._team != pTurn->_team || index % teamSize != turnSeat );
+                if ( champion._bBot == false || bOtherSeat )
                     continue;
                 const vector<LaneChampionDef>& listDef = _pCatalog->getChampions().getAll();
                 const int32                    count   = static_cast<int32>( listDef.size() );
@@ -1019,7 +1062,7 @@ namespace sw
         }
         for ( const LaneChampion& champion : _listChampion )
         {
-            hasher.add( champion._gold ).add( champion._level ).add( champion._kills ).add( champion._deaths );
+            hasher.add( champion._gold ).add( champion._progress.getLevel() ).add( champion._kills ).add( champion._deaths );
         }
         return hasher.finish();
     }

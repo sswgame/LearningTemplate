@@ -83,6 +83,13 @@ namespace sw
 
         AreaShape makeShape() const;
         /**
+         * @brief 피해 · 차오름 없이 @p shape 를 바닥에 보입니다(조준 미리보기). 틱 뒤 게임 스레드에서 부릅니다.
+         * @details 모양이나 오브젝트 자리 · 방향이 바뀐 때만 바닥을 다시 찾습니다. 차오르는 중(`activate`)이면 아무것도 하지 않습니다.
+         */
+        void showPreview( GameObjectManager& manager, const AreaShape& shape );
+        /** @brief 미리보기를 끕니다. */
+        void hidePreview( GameObjectManager& manager );
+        /**
          * @brief 격자 점(`kPointCount` 개, 행 우선)으로 앞 @p rowCount 행을 삼각형 목록(양면, `kRowCount * kVerticesPerRow` 개)으로 만듭니다. 남는 행은 첫 점에 접습니다.
          */
         static void buildVertices( const vector<float3>& listPoint, uint32 rowCount, vector<MeshVertex>& outListVertex );
@@ -143,5 +150,9 @@ namespace sw
         GameObjectHandle _baseObject;
         PROPERTY( Transient )
         GameObjectHandle _fillObject;
+        PROPERTY( Transient )
+        float3 _previewOrigin{}; ///< 미리보기 바닥 점을 찾은 때의 자리와 앞 점
+        PROPERTY( Transient )
+        float3 _previewAhead{};
     };
 } // namespace sw

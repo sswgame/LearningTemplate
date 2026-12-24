@@ -870,6 +870,41 @@ msgstr "ゲームパッド感度"
 #. Context: Options menu label
 #. Max length: 32
 #: engine/settings/engine.settings.xml
+msgctxt "settings.controls.gyroAim"
+msgid "Gyro Aiming"
+msgstr "ジャイロ照準"
+
+#. Context: Options menu choice
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.controls.gyroAim.aiming"
+msgid "While Aiming"
+msgstr "照準中のみ"
+
+#. Context: Options menu choice
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.controls.gyroAim.always"
+msgid "Always"
+msgstr "常に"
+
+#. Context: Options menu choice
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.controls.gyroAim.off"
+msgid "Off"
+msgstr "オフ"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.controls.gyroSensitivity"
+msgid "Gyro Sensitivity"
+msgstr "ジャイロ感度"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
 msgctxt "settings.controls.hold"
 msgid "Hold"
 msgstr "長押し"
@@ -1222,6 +1257,19 @@ msgstr "ローカルに保存"
 msgctxt "settings.privacy.crashReports.send"
 msgid "Send Automatically"
 msgstr "自動で送信"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.privacy.microphone"
+msgid "Microphone Input"
+msgstr "マイク入力"
+
+#. Context: Options menu description
+#: engine/settings/engine.settings.xml
+msgctxt "settings.privacy.microphone.description"
+msgid "Let the game listen for breath input. Sound is not saved or sent."
+msgstr "ゲームが息の入力を聞き取ることを許可します。音声は保存も送信もしません。"
 
 #. Context: Options menu label
 #. Max length: 32

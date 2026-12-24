@@ -58,7 +58,8 @@ namespace sw
      * @brief 엔진 핸들러 모음입니다. `UserSettingsSubsystem` 가 하나 가지고 레지스트리에 등록합니다.
      * @details 이름(스키마의 `target="handler:…"`):
      *          - `input.mouseSensitivity`, `input.gamepadSensitivity`, `input.invertX`, `input.invertY`, `input.stickDeadzone`,
-     *            `input.toggleMode`(param 은 액션, 값은 `hold`/`toggle`), `input.keyBinding`(키 바인딩 설정의 기본 대상)
+     *            `input.toggleMode`(param 은 액션, 값은 `hold`/`toggle`), `input.keyBinding`(키 바인딩 설정의 기본 대상),
+     *            `input.gyroAim`(`GyroAimMode` 이름), `input.gyroSensitivity`
      *          - `localization.language`(빈 값은 게임 기본 언어 그대로)
      *          - `display.windowMode`(`windowed`/`borderless`), `display.resolution`(`<너비>x<높이>`), `display.vsync`
      *          - `asset.tag`(param 은 에셋 태그 축 — `graphics.quality` 가 `quality` 축을 켠다. 에셋의 `<_when _if="quality.low">` 가 읽는다)
@@ -97,6 +98,8 @@ namespace sw
     private:
         [[nodiscard]] bool applyMouseSensitivity( const UserSettingApplyParams& context ) const;
         [[nodiscard]] bool applyGamepadSensitivity( const UserSettingApplyParams& context ) const;
+        [[nodiscard]] bool applyGyroAim( const UserSettingApplyParams& context ) const;
+        [[nodiscard]] bool applyGyroSensitivity( const UserSettingApplyParams& context ) const;
         [[nodiscard]] bool applyInvertX( const UserSettingApplyParams& context ) const;
         [[nodiscard]] bool applyInvertY( const UserSettingApplyParams& context ) const;
         [[nodiscard]] bool applyStickDeadzone( const UserSettingApplyParams& context ) const;

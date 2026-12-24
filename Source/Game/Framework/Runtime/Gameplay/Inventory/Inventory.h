@@ -8,6 +8,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/IdentityToken.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -163,6 +164,11 @@ namespace sw
          * @details 되돌릴 수 있는 거래(제작 대기열의 취소)는 이 조각을 `addStack` 으로 그대로 돌려준다 — id 로 다시 넣으면 닳은 장비가 새것이 된다(Lyra 는 아이템 인스턴스를 옮긴다).
          */
         [[nodiscard]] bool takeItem( const hashed_string& itemID, int32 count, vector<InventorySlot>& outListTaken );
+        /**
+         * @brief @p itemID 하나를 먼저 쓰고 @p action 을 부릅니다. @p action 이 false 면 돌려놓습니다. 아이템이 없으면 부르지 않습니다.
+         * @details 아이템을 써야 하는 저장(킹덤 컴의 구원의 슈납스, 잉크 리본): 저장 내용에 이미 빠진 상태가 실려야 하므로 먼저 쓴다.
+         */
+        [[nodiscard]] bool consumeForAction( const hashed_string& itemID, const Delegate<bool()>& action );
         /** @brief 슬롯에서 @p count 개까지 빼고 뺀 것을 반환합니다. */
         InventorySlot takeFromSlot( int32 slot, int32 count );
         /** @brief 슬롯을 옮깁니다. 같은 아이템이면 합치고(넘치면 남김), 다른 아이템이면 서로 바꿉니다. */
@@ -173,6 +179,8 @@ namespace sw
         void sortSlots();
         /** @brief 슬롯의 내구도를 깎습니다. 0 이 되어 부서졌으면 true 이고, 그 슬롯은 비워집니다. */
         bool reduceSlotDurability( int32 slot, float32 amount );
+        /** @brief 슬롯의 내구도를 아이템의 최대(`ItemDef::_maxDurability`)까지 채웁니다(숫돌 · 수리). 늘었으면 true 입니다. */
+        bool restoreSlotDurability( int32 slot, float32 amount );
         /** @brief 슬롯과 넘침 목록을 비웁니다. */
         void clear();
 

@@ -43,6 +43,13 @@
 	<DevCommand line="party.cycle ArenaPlayerState"/>
 	<WaitUntil watch="AI.State" target="ArenaCompanionAI" is="Wait" timeoutFrames="600"/>
 
+	<!-- 보내기(P): 바라보는 앞자리로 가서 기다린다 -->
+	<ActionPress name="Arena.Send"/>
+	<WaitUntil watch="AI.State" target="ArenaCompanionAI" is="Move" timeoutFrames="120"/>
+	<ActionRelease name="Arena.Send"/>
+	<WaitUntil watch="AI.State" target="ArenaCompanionAI" is="Wait" timeoutFrames="900"/>
+	<Expect watch="Party.Order" target="ArenaPlayerState" key="squire" is="Wait"/>
+
 	<!-- 함께 하기: 성소의 한 자리에서 누른다. 대기 명령이면 동료가 돕지 않고, 따라와로 바꾸면 빈 자리를 맡아 끝낸다 -->
 	<ActionPress name="Arena.Assist"/>
 	<WaitUntil watch="Coop.FilledRoles" target="ArenaShrine" equals="1" timeoutFrames="120"/>

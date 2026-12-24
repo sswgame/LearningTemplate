@@ -7,6 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
@@ -95,6 +96,10 @@ namespace sw
         PartyOrder _order{ PartyOrder::Follow };
         PROPERTY()
         bool _bActive{ true }; ///< 편성에 들었다(게임 모드가 몸을 세운다)
+        PROPERTY()
+        bool _bPosted{ false }; ///< `Wait` 명령에 갈 자리가 있다(`sendTo`)
+        PROPERTY()
+        float3 _post{}; ///< 갈 자리(절대 좌표 — 월드 원점이 옮겨져도 같은 곳)
     };
 
     /**
@@ -138,6 +143,8 @@ namespace sw
         /** @brief 모두의 명령을 다음 것(따라와 → 공격 → 대기)으로 바꿉니다. 첫 일원의 명령이 기준이다. */
         FUNCTION( DevCommand = "party.cycle", Tooltip = "Cycle the order of the members: follow, attack, wait" )
         void cycleOrder();
+        /** @brief 모두를 절대 좌표 @p point 로 보냅니다(하프라이프 2 의 분대 이동 명령). 명령은 대기이고, 가서 기다립니다. `cycleOrder` 가 거둡니다. */
+        void sendTo( const float3& point );
         /** @brief 정의 차례에서 첫 번째로 영입할 수 있는 일원을 영입합니다. 없으면 false. */
         FUNCTION( DevCommand = "party.invite", Tooltip = "Recruit the first member definition whose condition holds" )
         bool recruitNext();

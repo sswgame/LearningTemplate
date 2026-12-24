@@ -1,4 +1,4 @@
-// MatchmakingTypesTest — 매칭 공유 타입의 순수 규칙: 모드 id 의 글자 · 길이 경계, 로비 준비 판정(방장 빼고 · 둘 이상), 티켓 평균 실력(빈 티켓 · 넘침 없음),
+// MatchmakingTypesTest — 매칭 공유 타입의 순수 규칙: 모드 id 의 글자 · 길이 경계, 로비 준비 판정(방장 빼고 · 시작 인원 이상), 티켓 평균 실력(빈 티켓 · 넘침 없음),
 // 파티 · 로비 멤버 찾기. 대기열 · 로비 서비스는 Matchmaking/Server 테스트가 본다.
 #include "pch.h"
 
@@ -54,6 +54,17 @@ SW_TEST_CASE( MatchmakingTypesTest, LobbyIsReadyWhenEveryGuestIsReady )
     SW_EXPECT_EQUAL( AccountID( 1 ), lobby.getOwnerID() );
 
     lobby._listMember[2]._bReady = SW_FALSE;
+    SW_EXPECT_FALSE( lobby.isEveryoneReady() );
+}
+
+/** @brief [MatchmakingTypesTest] 시작 인원이 1 인 방은 방장 혼자 준비됐다. 손님이 들어오면 그 손님이 준비해야 한다 */
+SW_TEST_CASE( MatchmakingTypesTest, SoloRoomIsReadyWhenTheStartMinimumIsOne )
+{
+    LobbySnapshot lobby;
+    lobby._minStartMemberCount = 1;
+    lobby._listMember.push_back( Util::makeMember( 1, false ) );
+    SW_EXPECT_TRUE( lobby.isEveryoneReady() );
+    lobby._listMember.push_back( Util::makeMember( 2, false ) );
     SW_EXPECT_FALSE( lobby.isEveryoneReady() );
 }
 

@@ -138,6 +138,11 @@
 				<item>Source/Game/Framework/Runtime/Online/Directory/ServerRecord.h</item>
 			</origins>
 		</entry>
+		<entry key="Enum.ShopPurchaseStatus.AgeRestricted" source="Not available for your age.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
+			</origins>
+		</entry>
 		<entry key="Enum.ShopPurchaseStatus.Busy" source="A purchase is still in progress.">
 			<origins>
 				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>

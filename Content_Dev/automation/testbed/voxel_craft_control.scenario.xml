@@ -24,11 +24,11 @@
 
 	<!-- 시선: 마우스 오른쪽 100 px — 조종 요가 시작 0.6 에서 100 × 0.0022 만큼 돈다. -->
 	<MouseDelta x="100" y="0"/>
-	<WaitUntil watch="Voxel.ControlYaw" near="0.82" tolerance="0.01" timeoutFrames="30"/>
+	<WaitUntil watch="Pawn.ControlYaw" target="Player" near="0.82" tolerance="0.01" timeoutFrames="30"/>
 
 	<!-- 부수기: 아래를 보고 왼쪽 버튼을 4 초 — 블록이 하나 넘게 부서진다. -->
 	<MouseDelta x="0" y="400"/>
-	<WaitUntil watch="Voxel.ControlPitch" atMost="-0.5" timeoutFrames="30"/> <!-- 시선이 아래로 돌았다 -->
+	<WaitUntil watch="Pawn.ControlPitch" target="Player" atMost="-0.5" timeoutFrames="30"/> <!-- 시선이 아래로 돌았다 -->
 	<Press slot="Mouse.Left"/>
 	<WaitUntil watch="Voxel.BrokenCount" atLeast="1" timeout="6"/> <!-- 누른 채 블록이 부서질 때까지 -->
 	<Release slot="Mouse.Left"/>

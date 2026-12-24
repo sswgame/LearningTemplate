@@ -179,7 +179,7 @@ namespace sw
             }
             case SurvivalCommandKind::Craft:
             {
-                return applyCraft( survivor, command._id );
+                return tryCraft( survivor._bag, command._id );
             }
             case SurvivalCommandKind::Equip:
             {
@@ -217,12 +217,12 @@ namespace sw
         }
     }
 
-    bool AreaSurvivalMatch::applyCraft( Survivor& survivor, const hashed_string& recipe )
+    bool AreaSurvivalMatch::tryCraft( ItemStackList& inoutBag, const hashed_string& recipe ) const
     {
         const RecipeDef* pRecipe = _pRecipes->find( recipe );
         if ( pRecipe == nullptr )
             return false;
-        ItemStackList bag = survivor._bag;
+        ItemStackList bag = inoutBag;
         for ( const ItemStack& input : pRecipe->_inputs.getItems() )
         {
             if ( bag.removeItem( input._itemID, input._count ) == false )
@@ -233,7 +233,7 @@ namespace sw
             if ( bag.addItem( output._itemID, output._count ) == false )
                 return false;
         }
-        survivor._bag = bag;
+        inoutBag = bag;
         return true;
     }
 

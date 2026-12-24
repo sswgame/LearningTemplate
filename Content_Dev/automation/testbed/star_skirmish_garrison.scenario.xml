@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  RTS 매치 미니게임(starskirmish)의 주둔 · 성문 · 점령 · 첩보 시나리오.
+  판 꾸미기와 명령은 개발 명령(skirmish.spawn · spawnEnemy · command)이고 명령 값(RTSCommandKind)으로 월드에 들어간다.
+  실행: App -scenario=dev/automation/testbed/star_skirmish_garrison.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.star_skirmish_garrison" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="starskirmish"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Skirmish.GarrisonCount" equals="0" timeoutFrames="120"/> <!-- 판이 열리면 값이 생긴다 -->
+	<Expect watch="Skirmish.OwnedBuildingCount" equals="1"/>
+	<!-- 벙커에 태우고 내린다. -->
+	<DevCommand line="skirmish.spawn bunker 18 18"/>
+	<DevCommand line="skirmish.spawn marine 18 21"/>
+	<DevCommand line="skirmish.command smart marine 18.5 18.5"/>
+	<WaitUntil watch="Skirmish.GarrisonCount" equals="1" timeoutFrames="300"/>
+	<DevCommand line="skirmish.command unload bunker 18.5 18.5"/>
+	<WaitUntil watch="Skirmish.GarrisonCount" equals="0" timeoutFrames="30"/>
+	<!-- 성문 여닫기. -->
+	<DevCommand line="skirmish.spawn gate 24 18"/>
+	<DevCommand line="skirmish.command gate gate 24.5 18.5"/>
+	<WaitUntil watch="Skirmish.OpenGateCount" equals="1" timeoutFrames="30"/>
+	<DevCommand line="skirmish.command gate gate 24.5 18.5"/>
+	<WaitUntil watch="Skirmish.OpenGateCount" equals="0" timeoutFrames="30"/>
+	<Expect watch="Skirmish.OwnedBuildingCount" equals="3"/>
+	<!-- 공병이 적 보급고를 빼앗는다. -->
+	<DevCommand line="skirmish.spawnEnemy supply_depot 18 26"/>
+	<DevCommand line="skirmish.spawn engineer 18 29"/>
+	<DevCommand line="skirmish.command smart engineer 18.5 26.5"/>
+	<WaitUntil watch="Skirmish.OwnedBuildingCount" equals="4" timeoutFrames="300"/>
+	<!-- 첩보원이 적 발전소의 전력을 끊는다. -->
+	<Expect watch="Skirmish.BlackoutCount" equals="0"/>
+	<DevCommand line="skirmish.spawnEnemy power_plant 24 26"/>
+	<DevCommand line="skirmish.spawn spy 24 29"/>
+	<DevCommand line="skirmish.command smart spy 24.5 26.5"/>
+	<WaitUntil watch="Skirmish.BlackoutCount" equals="1" timeoutFrames="300"/>
+	<Pass/>
+</Scenario>

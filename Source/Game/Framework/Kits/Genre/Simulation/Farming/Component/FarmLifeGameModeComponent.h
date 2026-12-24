@@ -12,6 +12,7 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Gameplay/Behavior/FlagName.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/FarmLifeCatalog.h"
 #include "Game/Framework/Kits/Genre/Simulation/Farming/FarmLifeState.h"
@@ -43,7 +44,7 @@ namespace sw
 
         /** @brief @p position 에서 가장 가까운 지점을 씁니다. 한 일이 있으면 true 입니다. */
         bool interact( const float3& position );
-        /** @brief 가까운 마을 사람에게 손에 든 것을 줍니다. */
+        /** @brief 가까운 마을 사람에게 손에 든 것을 줍니다. 곁에 아무도 없으면 음식은 먹습니다. */
         bool gift( const float3& position );
         /** @brief 손에 든 것을 가방의 다음 아이템으로 바꿉니다. */
         void cycleHeld();
@@ -76,6 +77,9 @@ namespace sw
         /** @brief 개발 명령 `farm.give <object> <item> <count>` — 가방에 넣습니다. */
         FUNCTION( DevCommand = "farm.give", Tooltip = "Put items into the bag" )
         bool giveItem( const hashed_string& itemID, int32 count );
+        /** @brief 개발 명령 `farm.hold <object> <item>` — 가방의 아이템을 손에 듭니다. */
+        FUNCTION( DevCommand = "farm.hold", Tooltip = "Hold an item of the bag" )
+        bool holdItem( const hashed_string& itemID );
         /** @brief 개발 명령 `farm.goto <object> <spot id>` — 농부를 그 지점에 세웁니다. */
         FUNCTION( DevCommand = "farm.goto", Tooltip = "Move the farmer onto a spot" )
         bool gotoSpot( const hashed_string& spotID );
@@ -94,6 +98,7 @@ namespace sw
         void                     advanceDay( int32 day );
         bool                     useMine( const hashed_string& spotID, int32 day, Inventory& bag );
         bool                     buyFromStall( const hashed_string& itemID, Inventory& bag );
+        bool                     eatHeld( Inventory& bag );
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Life Data", Tooltip = "Farm life catalog XML (forage, fish, mine, animals, projects, stall, family)" )
@@ -106,6 +111,8 @@ namespace sw
         float32 _spotReach{ 1.2f };
         PROPERTY( Category = "Life", DisplayName = "Seed", Tooltip = "Seed of the forage, fish, ore and ladder rolls", Min = 1 )
         uint32 _seed{ 20261224 };
+        PROPERTY( Category = "Life", DisplayName = "Sharp Pickaxe Flag", Tooltip = "Game flag of the upgraded pickaxe, which halves the mine stamina cost; empty means no upgrade" )
+        FlagName _sharpPickaxeFlag{};
 
         BoundAssetRef<FarmLifeCatalog> _pLife;
         BoundAssetRef<RecipeCatalog>   _pRecipes;

@@ -18,7 +18,14 @@ namespace sw
         return role < AdminRole::Count ? kArrName[role] : "unknown";
     }
 
-    AdminRole AdminProtocol::getRequiredRole( uint16 method, ServiceSanctionKind sanctionKind )
+    AdminRole AdminProtocol::getRequiredRole( uint16 method, ServiceSanctionKind sanctionKind, const AdminSanctionRoleTable& table )
+    {
+        if ( method != AdminMethod::SetSanction::kID )
+            return getRequiredRole( method );
+        return sanctionKind < ServiceSanctionKind::Count ? table[sanctionKind] : AdminRole::Super;
+    }
+
+    AdminRole AdminProtocol::getRequiredRole( uint16 method )
     {
         switch ( method )
         {
@@ -32,12 +39,6 @@ namespace sw
             case AdminMethod::ResolveReport::kID:
             {
                 return AdminRole::Support;
-            }
-            case AdminMethod::SetSanction::kID:
-            {
-                if ( sanctionKind == ServiceSanctionKind::ChatMute )
-                    return AdminRole::Support;
-                return sanctionKind == ServiceSanctionKind::Suspend ? AdminRole::Operator : AdminRole::Super;
             }
             case AdminMethod::AdjustAsset::kID:
             case AdminMethod::SendMail::kID:
@@ -56,6 +57,7 @@ namespace sw
             {
                 return AdminRole::Super;
             }
+            case AdminMethod::SetSanction::kID:
             default:
             {
                 return AdminRole::Count; // 모르는 메서드이므로 누구도 가질 수 없는 등급이다

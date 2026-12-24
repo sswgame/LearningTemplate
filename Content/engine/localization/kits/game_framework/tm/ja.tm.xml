@@ -42,6 +42,7 @@
 		<entry source="Name" text="名前" />
 		<entry source="No enhancement yet." text="まだ強化していません。" />
 		<entry source="No hood" text="フードなし" />
+		<entry source="Not available for your age." text="年齢制限により利用できません。" />
 		<entry source="Not enough money." text="お金が足りません。" />
 		<entry source="Outfit" text="衣装" />
 		<entry source="Pause" text="一時停止" />

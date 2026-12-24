@@ -4,7 +4,7 @@
   맵은 80 m 정사각형이다. 팀 0 은 아래(y 8), 팀 1 은 위(y 72)이고 공격로 하나(가운데) · 정글 캠프 둘 · 수풀 둘이 있다.
   미니게임이라 레벨 · 골드가 빨리 쌓이고 본진이 약해 몇 분 안에 끝난다.
 -->
-<LaneBattleCatalog teamSize="2" mapSize="80" draft="b0 b1 p0 p1 p1 p0" draftTime="3" firstWave="3" waveTime="15" waveSize="3" respawnBase="4" respawnPerLevel="1" recallTime="4" startGold="600" goldPerSecond="4" killGold="300" assistGold="150" turretGold="200" killExperience="200" experiencePerLevel="100" wardTime="45" spell="blink" trinket="totem">
+<LaneBattleCatalog teamSize="2" mapSize="80" draft="b0 b1 p0 p1 p1 p0" draftTime="3" swapTime="4" firstWave="3" waveTime="15" waveSize="3" respawnBase="4" respawnPerLevel="1" recallTime="4" startGold="600" goldPerSecond="4" killGold="300" firstKillGold="100" assistGold="150" turretGold="200" killExperience="200" experiencePerLevel="100" wardTime="45" spell="blink" trinket="totem">
 	<Champion id="ember" health="560" attack="52" range="7" attackTime="1.1" speed="6" sight="16" growthHealth="70" growthAttack="4" q="ember_bolt" w="ember_burst" e="ember_cone" r="ember_storm"/>
 	<Champion id="tide" health="620" attack="48" range="6" attackTime="1.1" speed="6" sight="16" growthHealth="85" growthAttack="3" q="tide_lance" w="tide_mend" e="tide_ring" r="tide_wave"/>
 	<Champion id="gale" health="540" attack="66" range="2.2" attackTime="0.8" speed="7" sight="15" growthHealth="75" growthAttack="6" q="gale_slash" w="gale_step" e="gale_spin" r="gale_cut"/>

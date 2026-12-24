@@ -92,6 +92,9 @@ namespace sw
              */
             static constexpr const utf8* kArrDeclaredFragment[] = {
                 "GridShape",            // GameFramework(ItemGridShape)
+                "ArmorLayer",           // GameFramework(ArmorLayerFragment)
+                "HandCraft",            // GameFramework(HandCraftFragment)
+                "Readable",             // GameFramework(ReadableFragment)
                 "AdventureIngredient",  // Game_ActionAdventure
                 "BattleRoyaleArmor",    // Game_BattleRoyale
                 "BattleRoyaleBackpack", // Game_BattleRoyale

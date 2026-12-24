@@ -60,7 +60,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 임무 하나입니다. `_stat` 이 `_goal` 만큼 쌓이면 받을 수 있고, `_title` 이 있으면 받을 때 칭호가 붙습니다. */
+    /** @brief 임무 하나입니다. `_statID` 가`_goal` 만큼 쌓이면 받을 수 있고, `_title` 이 있으면 받을 때 칭호가 붙습니다. */
     REFLECT()
     struct SW_GAME_API MissionDef
     {
@@ -69,7 +69,7 @@ namespace sw
         PROPERTY()
         hashed_string _id{};
         PROPERTY()
-        hashed_string _stat{};
+        hashed_string _statID{}; ///< `_stat` 은 Windows CRT 매크로다
         PROPERTY()
         hashed_string _title{};
         PROPERTY( Min = 1 )

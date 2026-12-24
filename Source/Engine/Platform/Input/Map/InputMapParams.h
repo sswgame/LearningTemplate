@@ -234,6 +234,26 @@ namespace sw
         hashed_string _layer{};
     };
 
+    /** @brief `<gyro>` 입니다. 패드 자이로가 돈 각(도)에 `scale` 을 곱해 2D 이동량을 냅니다. */
+    REFLECT()
+    struct SW_API InputMapGyroParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        float32 _scale{ 1.0f };
+        /** @brief 이 각속도(도/초)보다 느린 움직임은 버립니다. */
+        PROPERTY( Min = 0.0 )
+        float32 _deadzone{ 1.0f };
+        /** @brief 조준 중을 판정할 패드 버튼입니다. 적지 않으면 늘 읽습니다. */
+        PROPERTY()
+        optional<GamepadButton> _hold{};
+        PROPERTY( Min = 0, Max = kMaxGamepadPadIndex )
+        int32 _pad{ 0 };
+        PROPERTY()
+        hashed_string _layer{};
+    };
+
     /** @brief `<virtualJoystick>` 입니다. 마우스 버튼을 누른 채 끌면 가상 스틱이 된다(온스크린 스틱 프로토타이핑). */
     REFLECT()
     struct SW_API InputMapVirtualJoystickParams

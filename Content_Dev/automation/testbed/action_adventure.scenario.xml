@@ -87,6 +87,14 @@
 	<WaitUntil watch="Object.Property" target="Barrel" key="ExplosiveBarrelComponent._bExploded" equals="1" timeoutFrames="120"/>
 	<WaitUntil watch="Object.DistanceTo" target="Scrap00" key="Barrel" atLeast="2.5" timeoutFrames="180"/>
 
+	<!-- 마이크: 동의가 기본 꺼짐이고, 켜도 14 세 미만이면 안 된다. 실제 장치는 열지 않는다 -->
+	<Expect watch="Cine.MicrophoneAllowed" target="Director" equals="0"/>
+	<Variable name="gv_microphoneConsent" value="1"/>
+	<Expect watch="Cine.MicrophoneAllowed" target="Director" equals="1"/>
+	<DevCommand line="exec Director setAgeLimits 11 -1"/>
+	<Expect watch="Cine.MicrophoneAllowed" target="Director" equals="0"/>
+	<Variable name="gv_microphoneConsent" value="0"/>
+
 	<!-- 입김: 장치 없이 세기를 넣어 바람이 작은 물체를 민다 -->
 	<DevCommand line="object.place Hero 10 0 9.3"/>
 	<Expect watch="Object.DistanceTo" target="Feather" key="FeatherMark" atMost="0.15"/>

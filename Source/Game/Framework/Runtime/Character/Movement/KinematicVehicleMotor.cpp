@@ -450,7 +450,7 @@ namespace sw
                 return;
             }
         }
-        const float32 fallGravity = air._bEnabled ? air._fallGravity : _settings._inertia._gravity;
+        const float32 fallGravity = ( air._bEnabled ? air._fallGravity : _settings._inertia._gravity ) * sampleSurface()._gravityScale;
         _velocity._y -= ( _glideGravity > 0.0f ? _glideGravity : fallGravity ) * deltaTime;
         _position._y += _velocity._y * deltaTime;
         if ( _position._y <= groundHeight && _velocity._y <= 0.0f )

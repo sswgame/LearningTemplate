@@ -219,6 +219,52 @@ namespace sw
         }
     }
 
+    void ActionCombatRoom::collectEnemies( vector<ActionCombatRoomEnemy>& outListEnemy ) const
+    {
+        outListEnemy.clear();
+        for ( size_t index = 0; index < _listCombatant.size(); ++index )
+        {
+            const Combatant&       combatant = _listCombatant[index];
+            const MonsterStatsDef& stats     = _listMonsterDef[combatant._defIndex]._stats;
+            ActionCombatRoomEnemy  enemy;
+            enemy._position    = combatant._position;
+            enemy._healthRatio = combatant._bAlive == SW_TRUE && stats._maxHP > 0 ? combatant._hp / static_cast<float32>( stats._maxHP ) : 0.0f;
+            enemy._radius      = stats._radius;
+            enemy._index       = static_cast<uint32>( index );
+            enemy._bAlive      = combatant._bAlive == SW_TRUE;
+            enemy._bHeld       = combatant._holdTimer.isActive();
+            enemy._bDormant    = combatant._bDormant == SW_TRUE;
+            outListEnemy.push_back( enemy );
+        }
+    }
+
+    bool ActionCombatRoom::strikeEnemy( uint32 index, float32 damage, ActionCombatRoomFrameResult& outResult )
+    {
+        const bool bHit = index < _listCombatant.size() && _listCombatant[index]._bAlive == SW_TRUE && damage > 0.0f;
+        if ( bHit == false )
+            return false;
+        Combatant&    combatant = _listCombatant[index];
+        const float32 defense   = static_cast<float32>( _listMonsterDef[combatant._defIndex]._stats._def );
+        ++outResult._hitCount;
+        if ( DepletingValue::take( combatant._hp, DamageMath::applyArmor( damage, defense, 0.0f, 1.0f ) )._bDepleted == SW_FALSE )
+            return true;
+        combatant._bAlive = SW_FALSE;
+        outResult._listDefeatedMonster.push_back( _listMonsterDef[combatant._defIndex]._id );
+        return true;
+    }
+
+    void ActionCombatRoom::holdEnemy( uint32 index, Duration duration )
+    {
+        if ( index < _listCombatant.size() )
+            _listCombatant[index]._holdTimer.extendTo( duration );
+    }
+
+    void ActionCombatRoom::setEnemyDormant( uint32 index, bool bDormant )
+    {
+        if ( index < _listCombatant.size() )
+            _listCombatant[index]._bDormant = bDormant ? SW_TRUE : SW_FALSE;
+    }
+
     ActionCombatRoomFrameResult ActionCombatRoom::update( GameSeconds frameTime, const ActionCombatRoomFrameInput& input )
     {
         const float32               deltaTime = frameTime.count();
@@ -341,6 +387,9 @@ namespace sw
             if ( combatant._bAlive == SW_FALSE )
                 continue;
             const MonsterDef& def = _listMonsterDef[combatant._defIndex];
+            (void)combatant._holdTimer.update( frameTime );
+            if ( combatant._holdTimer.isActive() || combatant._bDormant == SW_TRUE )
+                continue;
 
             if ( ActionCombatRoomInternal::shouldChasePlayer( def._archetype ) )
             {

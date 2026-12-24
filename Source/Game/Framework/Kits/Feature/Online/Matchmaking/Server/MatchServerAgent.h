@@ -52,7 +52,8 @@ namespace sw
     {
         string               _modeID{};
         uint64               _matchID{ 0 };
-        uint64               _ticketID{ 0 }; ///< 이 자리를 준 티켓이다(로비 경기는 0). 같은 경기에 백필로 다시 들어온 사람은 티켓이 다르다
+        uint64               _ticketID{ 0 };                ///< 이 자리를 준 티켓이다(로비 경기는 0). 같은 경기에 백필로 다시 들어온 사람은 티켓이 다르다
+        AccountID            _ownerID{ kInvalidAccountID }; ///< 이 자리를 준 명단의 방장이다(`MatchFormed::_ownerID`)
         UnixMilliseconds     _expires{};
         UnixMilliseconds     _placed{}; ///< 이 자리를 준 명단의 배정 시각(`MatchFormed::_placed`)이다. 버스와 기록은 순서 없이 온다 — 더 오래된 명단은 자리를 바꾸지 않는다
         int32                _team{ 0 };
@@ -107,6 +108,8 @@ namespace sw
         int32 getSeatCount( uint64 matchID ) const;
         /** @brief 계정 @p accountID 의 자리를 꺼냅니다(한 번만 — 같은 사람이 두 번 나가도 자리 하나). 꺼낸 뒤에는 그 계정을 받지 않습니다. 명단에 없거나 이미 꺼냈으면 false 입니다. 서버 루프에서 부릅니다. */
         [[nodiscard]] bool takeSeat( AccountID accountID, MatchSeat& outSeat );
+        /** @brief @p callerID 가 @p targetID 와 같은 경기에 앉아 있고 그 경기의 방장이면 true 입니다. 다른 경기의 사람 · 자리를 내놓은 방장은 false 입니다. 서버 루프에서 부릅니다. */
+        bool isMatchOwner( AccountID callerID, AccountID targetID ) const;
         /** @brief 계정 @p accountID 의 자리입니다. 명단에 없으면 nullptr 입니다. 서버 루프에서 부릅니다. */
         const MatchSeat* findSeat( AccountID accountID ) const;
 

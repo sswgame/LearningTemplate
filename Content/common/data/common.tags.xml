@@ -14,6 +14,7 @@
 		</Tag>
 		<Tag name="Passive">
 			<Tag name="Thorns" />
+			<Tag name="SquireGuard" />
 		</Tag>
 		<Tag name="Skill">
 			<Tag name="Fireball" />

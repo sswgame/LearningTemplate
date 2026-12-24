@@ -52,6 +52,12 @@ namespace sw
         FlagName _flag{}; ///< 적으면 적용 값을 이 월드 플래그에도 적어 조건식 `flag(...)` 이 읽는다
         PROPERTY()
         vector<ContentAgeLimit> _listAgeLimit{};
+        /** @brief 게임의 지역 등급이 아니라 플레이어의 나이(확인한 구간 · 보호자 상한)로 누릅니다. 채팅 · 거래 · 결제 · 확률형 · 이용 시간처럼 사람에게 걸리는 규칙입니다. */
+        PROPERTY()
+        bool                   _bPlayerAge{ false };
+        static constexpr int32 kNoUnknownAge = -1; ///< `_ageWhenUnknown` 을 적지 않았다(나이를 몰라도 제한 없음)
+        PROPERTY()
+        int32 _ageWhenUnknown{ kNoUnknownAge }; ///< `_bPlayerAge` 규칙에서 나이를 모를 때 치는 나이
 
         /** @brief 고른 값 @p chosen 에 선언 범위와 나이 @p allowedAge 의 제한을 건 적용 값입니다. */
         int32 limitValue( int32 chosen, int32 allowedAge ) const;
@@ -77,5 +83,48 @@ namespace sw
          * @details 모르는 지역은 선언한 등급 가운데 가장 낮은 것을 쓴다(넓게 푸는 쪽으로 틀리지 않는다). 등급 표가 비면 등급으로는 막지 않는다.
          */
         static int32 computeAllowedAge( const vector<ContentRegionRating>& listRating, const hashed_string& region, int32 playerAge, int32 lockAge );
+    };
+
+    /** @brief 저장하는 나이 구간 하나의 시작 나이입니다(`<Band _minAge="14"/>`). 생년월일은 버리고 이 값만 남깁니다. */
+    REFLECT()
+    struct SW_GAME_API ContentAgeBand
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0, Required )
+        int32 _minAge{ 0 };
+    };
+
+    /** @brief 연령 확인 · 보호자 PIN · 지역 선택의 정책 값입니다(`<Policy .../>`). */
+    REFLECT()
+    struct SW_GAME_API ContentRatingPolicy
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _defaultRegion{}; ///< 이 빌드의 지역
+        PROPERTY( Min = 4, Max = 8 )
+        int32 _pinDigits{ 4 };
+        PROPERTY( Min = 1 )
+        int32 _maxPinAttempts{ 5 };
+        PROPERTY( Min = 1 )
+        int32 _pinLockoutSeconds{ 900 };
+        PROPERTY( Min = 1 )
+        int32 _playTimeExtensionMinutes{ 30 }; ///< 보호자 PIN 으로 늘리는 분
+        /** @brief 규칙 화면의 보호자 상한이 누를 때마다 도는 두 나이입니다(없음 → 높은 값 → 낮은 값 → 없음). */
+        PROPERTY( Min = 0 )
+        int32 _parentalLimitHigh{ 15 };
+        PROPERTY( Min = 0 )
+        int32 _parentalLimitLow{ 12 };
+    };
+
+    /** @brief 가릴 말 하나입니다(`<Profanity _word="damn"/>`, ASCII 는 대소문자 무시). */
+    REFLECT()
+    struct SW_GAME_API ContentProfanityWord
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _word{};
     };
 } // namespace sw

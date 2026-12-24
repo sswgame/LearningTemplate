@@ -3,6 +3,7 @@
 #include "Game/Samples/Hub/FeatureDemo/CinematicActionDemoComponent.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/String/Name/TagID.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Platform/Input/Devices/GamepadDevice.h"
@@ -12,7 +13,9 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
@@ -526,13 +529,21 @@ namespace sw
     bool CinematicActionDemoComponent::useMicrophone( float32 on )
     {
         if ( on != 0.0f )
-            return _microphone.open();
+            return canUseMicrophone() && _microphone.open();
         _microphone.close();
         return true;
     }
 
+    bool CinematicActionDemoComponent::canUseMicrophone() const
+    {
+        return MicrophoneDevice::hasConsent() && ContentRulesComponent::isMicrophoneAllowed( getOwner().getManager() );
+    }
+
     void CinematicActionDemoComponent::updateBreath( GameSeconds frameTime, const float3& playerPosition )
     {
+        // 연 뒤에 동의를 거두거나 연령 제한이 걸리면 닫는다.
+        if ( _microphone.isOpen() && canUseMicrophone() == false )
+            _microphone.close();
         const float32 level = _fedBreath > 0.0f ? _fedBreath : _microphone.pollLevel();
         if ( _breathDetector.update( _breathRules, frameTime, level ) == false )
             return;

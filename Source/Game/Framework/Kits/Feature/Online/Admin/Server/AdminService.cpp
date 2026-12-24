@@ -34,7 +34,7 @@ namespace sw
     {
         if ( settings._roleLimit.isSet() == false )
         {
-            SW_LOG_ERROR_ID( "AdminService.AdminServiceNeedsSanctionLimit", "AdminService needs the per-role limits (_supportMaxSanctionDays, _operatorMaxSanctionDays, _operatorMaxGrantAmount, _superMaxGrantAmount)" );
+            SW_LOG_ERROR_ID( "AdminService.AdminServiceNeedsSanctionLimit", "AdminService needs the per-role limits (_supportMaxSanctionDays, _operatorMaxSanctionDays, _operatorMaxMatchBanHours, _chatMuteRole, _suspendRole, _banRole, _matchBanRole (Support or higher), _operatorMaxGrantAmount, _superMaxGrantAmount)" );
             return false;
         }
         _store.linkStore( &store );
@@ -191,7 +191,7 @@ namespace sw
             return false;
         const AdminRequest& request = pending._request;
         // 등급 확인을 쓰는 저장 일 안에서 다시 한다(라이브 운영 전달과 같다) — 앞 일의 확인과 쓰기 사이에 강등되면 쓰기가 Forbidden 이고 거절 감사 줄이 남는다.
-        const ServiceOperator instigator{ pending._adminID, AdminStoreLogic::makeRoleGuard( pending._adminID, AdminProtocol::getRequiredRole( pending._method, request._sanctionKind ) ) };
+        const ServiceOperator instigator{ pending._adminID, AdminStoreLogic::makeRoleGuard( pending._adminID, AdminProtocol::getRequiredRole( pending._method ) ) };
         switch ( pending._method )
         {
             case AdminMethod::SetMaintenance::kID:
@@ -257,7 +257,7 @@ namespace sw
             return false;
         }
         // 등급 확인을 쓰는 저장 일 안에서 다시 한다 — 앞 일(AdminStoreLogic::execute)의 확인과 쓰기 사이에 강등되면 쓰기 커밋이 진다.
-        const ServiceOperator instigator{ pending._adminID, AdminStoreLogic::makeRoleGuard( pending._adminID, AdminProtocol::getRequiredRole( pending._method, request._sanctionKind ) ) };
+        const ServiceOperator instigator{ pending._adminID, AdminStoreLogic::makeRoleGuard( pending._adminID, AdminProtocol::getRequiredRole( pending._method ) ) };
         if ( pending._method == AdminMethod::SetLiveEvent::kID )
             pControl->setEventJSON( request._eventJSON, instigator, request._memo, pending._now, callID );
         else

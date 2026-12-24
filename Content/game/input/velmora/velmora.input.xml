@@ -50,4 +50,36 @@
 		<bind source="Key" code="X"/>
 		<bind source="Gamepad" code="DPadDown"/>
 	</action>
+	<!-- 영웅(VelmoraHeroViewComponent): 던지기 · 회수, 분노, 처형, 동행 부르기, 장치 갈아 끼우기 · 쓰기, 만들기 · 개조, 듣기 -->
+	<action name="Velmora.Throw" layer="Velmora" trigger="Pressed">
+		<bind source="Key" code="T"/>
+		<bind source="Gamepad" code="RightThumb"/>
+	</action>
+	<action name="Velmora.Rage" layer="Velmora" trigger="Pressed">
+		<bind source="Key" code="G"/>
+		<bind source="Gamepad" code="LeftThumb"/>
+	</action>
+	<action name="Velmora.Finish" layer="Velmora" trigger="Pressed">
+		<bind source="Key" code="V"/>
+		<bind source="Gamepad" code="Back"/>
+	</action>
+	<action name="Velmora.Assist" layer="Velmora" trigger="Pressed">
+		<bind source="Key" code="Z"/>
+		<bind source="Gamepad" code="DPadLeft"/>
+	</action>
+	<action name="Velmora.GadgetSwap" layer="Velmora" trigger="Pressed">
+		<bind source="Key" code="B"/>
+	</action>
+	<action name="Velmora.Gadget" layer="Velmora" trigger="Pressed">
+		<bind source="Key" code="Space"/>
+	</action>
+	<action name="Velmora.GadgetHold" layer="Velmora" trigger="Down">
+		<bind source="Key" code="Space"/>
+	</action>
+	<action name="Velmora.Craft" layer="Velmora" trigger="Pressed">
+		<bind source="Key" code="N"/>
+	</action>
+	<action name="Velmora.Listen" layer="Velmora" trigger="Down">
+		<bind source="Key" code="L"/>
+	</action>
 </InputMap>

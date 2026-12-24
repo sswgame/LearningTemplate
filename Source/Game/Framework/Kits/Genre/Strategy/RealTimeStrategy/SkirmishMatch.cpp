@@ -35,6 +35,13 @@ namespace sw
             return false;
         _listEvent.clear();
         _listFrameEvent.clear();
+        _listTrigger = map._listTrigger;
+        _listReplay.clear();
+        _replayCursor  = 0;
+        _stepIndex     = 0;
+        _bReplaying    = SW_FALSE;
+        _bLogComplete  = SW_TRUE;
+        _firedTriggers = 0;
         _statusTimer.start( _settings._statusInterval ); // 첫 로그 · 첫 사냥도 한 간격 뒤다
         _huntTimer.start( _settings._huntInterval );
         _bReportedOver = SW_FALSE;
@@ -49,6 +56,16 @@ namespace sw
                     getWorld().setTerrainBlocked( x, y, true );
             }
         }
+        const optional<uint32> waterLayer = tileMap.findDataLayer( SkirmishMap::kWaterLayer ); // 물 층은 없어도 된다(뭍뿐인 지도)
+        for ( int32 y = 0; waterLayer.has_value() && y < tileMap._height; ++y )
+        {
+            for ( int32 x = 0; x < tileMap._width; ++x )
+            {
+                int32 water = 0;
+                if ( tileMap.getCellData( static_cast<int32>( *waterLayer ), x, y, water ) && water != 0 )
+                    getWorld().setWater( x, y );
+            }
+        }
 
         const RTSRules& settings = getWorld().getSettings();
         _listPlayer.clear();
@@ -58,8 +75,8 @@ namespace sw
         {
             Player& player = _listPlayer[index];
             player._start  = map._listPlayerStart[index];
-            player._wallet.add( settings._mineralCurrency, startMinerals );
-            (void)getWorld().addPlayer( player._start._team, player._wallet, float3::fromHorizontal( player._start._position ) );
+            player._wallet.add( settings._listResource.front(), startMinerals );
+            (void)getWorld().addPlayer( player._start._team, player._wallet, float3::fromHorizontal( player._start._position ), player._start._faction );
         }
         if ( placeUnits( map ) == false )
             return false;
@@ -77,7 +94,7 @@ namespace sw
                                                                                                                                        : _settings._macroAI;
             SW_ASSERT( pCommanderTree != nullptr && "the game mode must read the commander behavior tree before starting a match with a computer opponent" );
             state._pAI = make_unique<RTSCommanderAI>();
-            state._pAI->initialize( &getWorld(), player, style, _settings._units, pCommanderTree->getTree() );
+            state._pAI->initialize( &getWorld(), player, style, _settings.findUnitsOf( state._start._faction ), pCommanderTree->getTree() );
         }
         SW_LOG_INFO_ID( "SkirmishMatch.MatchStart", "[Skirmish] match start - %# players, human mask %#", getPlayerCount(), static_cast<uint32>( _humanMask ) );
         return true;
@@ -110,6 +127,28 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "SkirmishMatch.MapPlacementsMissing", "[Skirmish] the map places nothing - the match cannot start" );
             bValid = false;
+        }
+        if ( map._listTrigger.size() > static_cast<size_t>( kMaxTriggerCount ) )
+        {
+            SW_LOG_ERROR_ID( "SkirmishMatch.MapTooManyTriggers", "[Skirmish] the map has %# triggers (at most %#) - the match cannot start", map._listTrigger.size(), kMaxTriggerCount );
+            bValid = false;
+        }
+        for ( const SkirmishTrigger& trigger : map._listTrigger )
+        {
+            const bool bCounts    = trigger._condition != SkirmishTriggerCondition::Elapsed;
+            const bool bBadUnit   = bCounts && catalog.find( trigger._unitID ) == nullptr;
+            const bool bBadPlayer = trigger._player < 0 || trigger._player >= playerCount;
+            bool       bBadSpawn  = false;
+            for ( const SkirmishUnitPlacement& spawn : trigger._listSpawn )
+            {
+                bBadSpawn |= catalog.find( spawn._unitID ) == nullptr || spawn._owner >= playerCount;
+            }
+            const bool bBadReference = bBadUnit || bBadSpawn;
+            if ( bBadReference || bBadPlayer )
+            {
+                SW_LOG_ERROR_ID( "SkirmishMatch.MapTriggerInvalid", "[Skirmish] trigger '%#' names a unit or player the match does not have - the match cannot start", trigger._id.c_str() );
+                bValid = false;
+            }
         }
         // 놓는 유닛이 카탈로그에 없거나 주인이 없는 플레이어면 조용히 건너뛰지 않고 판을 열지 않는다.
         for ( const SkirmishUnitPlacement& placement : map._listPlacement )
@@ -144,13 +183,67 @@ namespace sw
         return bPlaced;
     }
 
+    int32 SkirmishMatch::countFiredTriggers() const
+    {
+        int32 count = 0;
+        for ( size_t index = 0; index < _listTrigger.size(); ++index )
+        {
+            count += ( _firedTriggers & ( 1ull << index ) ) != 0 ? 1 : 0;
+        }
+        return count;
+    }
+
+    void SkirmishMatch::updateTriggers()
+    {
+        if ( isHumanPlayer( 0 ) == false )
+            return;
+        for ( size_t index = 0; index < _listTrigger.size(); ++index )
+        {
+            const uint64 bit = 1ull << index;
+            if ( ( _firedTriggers & bit ) != 0 || isTriggerMet( _listTrigger[index] ) == false )
+                continue;
+            _firedTriggers |= bit;
+            fireTrigger( _listTrigger[index] );
+        }
+    }
+
+    bool SkirmishMatch::isTriggerMet( const SkirmishTrigger& trigger ) const
+    {
+        if ( trigger._condition == SkirmishTriggerCondition::Elapsed )
+            return getWorld().getElapsed().count() >= trigger._delay.toSecondsFloat32();
+        const float3 center = float3::fromHorizontal( trigger._position );
+        int32        count  = 0;
+        getWorld().forEachUnit( [&trigger, &center, &count]( const RTSUnit& unit )
+        {
+            const bool bCounted = unit._owner == trigger._player && unit._pDef->_id == trigger._unitID.key() && unit.isConstructed();
+            if ( bCounted == false )
+                return;
+            const bool bInArea = trigger._radius <= 0.0f || float3::getHorizontalDistance( unit._position, center ) <= trigger._radius;
+            count += bInArea ? 1 : 0;
+        } );
+        return trigger._condition == SkirmishTriggerCondition::AtLeast ? count >= trigger._count : count <= trigger._count;
+    }
+
+    void SkirmishMatch::fireTrigger( const SkirmishTrigger& trigger )
+    {
+        SW_LOG_INFO_ID( "SkirmishMatch.Trigger", "[Skirmish] mission '%#': %#", trigger._id.c_str(), trigger._message.c_str() );
+        for ( const SkirmishUnitPlacement& spawn : trigger._listSpawn )
+        {
+            const float3 position{ static_cast<float32>( spawn._cell._x ) + 0.5f, 0.0f, static_cast<float32>( spawn._cell._y ) + 0.5f };
+            if ( getWorld().spawnUnit( spawn._unitID.key(), spawn._owner, position ).isValid() == false )
+                SW_LOG_WARNING_ID( "SkirmishMatch.TriggerSpawnBlocked", "[Skirmish] mission '%#' cannot place '%#' at (%#, %#)", trigger._id.c_str(), spawn._unitID.c_str(), spawn._cell._x, spawn._cell._y );
+        }
+        if ( trigger._winningTeam != kNoTeam )
+            getWorld().declareWinner( trigger._winningTeam );
+    }
+
     void SkirmishMatch::sendWorkersToMinerals( int32 player )
     {
         const RTSPlayer* const pPlayer = getWorld().findPlayer( player );
         vector<RTSUnitID>      listWorker;
         getWorld().collectUnits( [player]( const RTSUnit& unit )
         { return unit._owner == player && unit._pDef->_bWorker != SW_FALSE; }, listWorker );
-        const RTSUnitID mineralID = getWorld().findNearestResource( pPlayer->_startPosition, RTSResourceKind::Minerals, _settings._startMineralRadius ); // 일꾼마다 같은 물음이다
+        const RTSUnitID mineralID = getWorld().findNearestResource( pPlayer->_startPosition, getWorld().getSettings()._listResource.front(), _settings._startMineralRadius ); // 일꾼마다 같은 물음이다
         if ( mineralID.isValid() == false )
             return;
         for ( const RTSUnitID workerID : listWorker )
@@ -181,6 +274,34 @@ namespace sw
         {
             _listEvent.clear();
             _listFrameEvent.clear();
+            // 읽은 판은 앞부분의 명령이 없어 리플레이할 수 없다.
+            _listReplay.clear();
+            _bReplaying   = SW_FALSE;
+            _bLogComplete = SW_FALSE;
+        }
+    }
+
+    int32 SkirmishMatch::applyCommand( int32 player, const RTSCommand& command )
+    {
+        if ( isReplaying() )
+            return 0;
+        _listReplay.push_back( SkirmishReplayEntry{ _stepIndex, player, command } );
+        return getWorld().applyCommand( player, command );
+    }
+
+    void SkirmishMatch::playReplay( vector<SkirmishReplayEntry>&& listEntry )
+    {
+        _listReplay   = std::move( listEntry );
+        _replayCursor = 0;
+        _bReplaying   = SW_TRUE;
+    }
+
+    void SkirmishMatch::applyReplayEntries()
+    {
+        for ( ; _replayCursor < _listReplay.size() && _listReplay[_replayCursor]._step <= _stepIndex; ++_replayCursor )
+        {
+            const SkirmishReplayEntry& entry = _listReplay[_replayCursor];
+            (void)getWorld().applyCommand( entry._player, entry._command ); // 받은 수는 쓰지 않는다
         }
     }
 
@@ -191,7 +312,10 @@ namespace sw
         const int32 stepCount = getWorld().beginFrame( frameTime, timeScale );
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
+            if ( isReplaying() )
+                applyReplayEntries();
             getWorld().stepOnce();
+            ++_stepIndex;
             updateAfterWorldStep( getWorld().getStep() );
         }
     }
@@ -217,6 +341,8 @@ namespace sw
                 SW_LOG_INFO_ID( "SkirmishMatch.TPlayerLostEvery", "[Skirmish] t=%#s player %# lost every building and is defeated", static_cast<int32>( getWorld().getElapsed().count() ), *event._player );
         }
         _listEvent.insert( _listEvent.end(), _listFrameEvent.begin(), _listFrameEvent.end() );
+        if ( isMatchEnded() == false )
+            updateTriggers();
 
         if ( isMatchEnded() )
         {
@@ -283,7 +409,8 @@ namespace sw
         NearestTracker<float3, NearestTie::First> nearest; // 같은 거리면 유닛 슬롯이 앞선 쪽
         getWorld().forEachUnit( [&]( const RTSUnit& unit )
         {
-            if ( unit._owner != enemy || unit.isBuilding() == false )
+            const bool bNotGoal = unit.isBuilding() == false || unit._pDef->_bWall;
+            if ( unit._owner != enemy || bNotGoal )
                 return;
             nearest.offer( float3::getHorizontalDistance( unit._position, groupPosition ), unit._position );
         } );
@@ -318,10 +445,9 @@ namespace sw
         const RTSPlayer* pPlayer = getWorld().findPlayer( player );
         if ( pPlayer != nullptr )
         {
-            summary._minerals   = static_cast<int32>( getWorld().getMinerals( player ) );
-            summary._gas        = static_cast<int32>( getWorld().getGas( player ) );
-            summary._supplyUsed = pPlayer->_supplyUsed;
-            summary._supplyCap  = pPlayer->_supplyCap;
+            summary._primaryBalance = static_cast<int32>( getWorld().getBalance( player, getWorld().getSettings()._listResource.front() ) );
+            summary._supplyUsed     = pPlayer->_supplyUsed;
+            summary._supplyCap      = pPlayer->_supplyCap;
         }
         return summary;
     }
@@ -333,7 +459,7 @@ namespace sw
         {
             const SkirmishPlayerSummary summary = makeSummary( player );
             SW_LOG_INFO_ID( "SkirmishMatch.PlayerStatus", "[Skirmish] t=%#s p%# workers %# army %# buildings %# minerals %# supply %#/%#", static_cast<int32>( getWorld().getElapsed().count() ), player, summary._workers,
-                            summary._army, summary._buildings, summary._minerals, summary._supplyUsed, summary._supplyCap );
+                            summary._army, summary._buildings, summary._primaryBalance, summary._supplyUsed, summary._supplyCap );
         }
 #endif
     }

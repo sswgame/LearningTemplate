@@ -32,7 +32,7 @@ namespace sw
             static int32 computeLookCategory( const RTSUnit& unit )
             {
                 if ( unit.isResource() )
-                    return unit._pDef->_resourceType == RTSResourceKind::Gas ? 4 : 3;
+                    return unit._pDef->_bNeedsExtractor ? 4 : 3;
                 if ( unit._owner == 0 || unit._owner == 1 )
                     return unit._owner;
                 return 2;
@@ -131,7 +131,10 @@ namespace sw
         }
         const RTSSimulation& world = director.getWorld();
         if ( _bCliffsSpawned == SW_FALSE )
+        {
             spawnCliffs( manager, world );
+            spawnWater( manager, world );
+        }
 
         // 보일 유닛은 사람 쪽 화면이 안 보이는 적을 그리지 않게 정한다(자원은 항상 보인다). 슬롯의 유닛이 바뀌었거나 이번에 못 본 슬롯(죽음, 안개)만 쌓인다.
         const bool  bFog        = director.isLocalPlayerHuman();
@@ -140,7 +143,8 @@ namespace sw
         world.forEachUnit( [this, &world, bFog, localPlayer]( const RTSUnit& unit )
         {
             const bool bHiddenByFog = bFog && unit._owner != localPlayer && unit._owner != RTSSimulation::kNoOwner && world.isVisibleTo( localPlayer, unit ) == false;
-            if ( bHiddenByFog || _shownUnitModels->find( unit._pDef->_id ) == nullptr ) // 모든 유닛에 모델 줄이 있음은 처음에 보았다 — 없는 것은 다시 읽힌 카탈로그의 새 유닛이다
+            const bool bNotShown    = bHiddenByFog || unit.isContained();            // 탄 유닛은 판 위에 없다
+            if ( bNotShown || _shownUnitModels->find( unit._pDef->_id ) == nullptr ) // 모든 유닛에 모델 줄이 있음은 처음에 보았다 — 없는 것은 다시 읽힌 카탈로그의 새 유닛이다
                 return;
             _unitViews.show( static_cast<size_t>( unit._id.index() ), unit._id );
         } );
@@ -167,7 +171,8 @@ namespace sw
         // 모델 표와 유닛 카탈로그는 서로 같은 id 를 가져야 한다. 모델이 없는 유닛은 조용히 그려지지 않으므로 처음에 막는다.
         for ( const RTSUnitDef& def : director.findCatalog()->getAll() ) // 열린 판은 카탈로그를 쥐고 있다
         {
-            if ( _pUnitModelCatalog->find( def._id ) != nullptr )
+            const bool bNeverShown = def._kind == RTSUnitKind::Research; // 연구는 판에 놓이지 않는다
+            if ( bNeverShown || _pUnitModelCatalog->find( def._id ) != nullptr )
                 continue;
             SW_LOG_ERROR_ID( "RTSBattlefieldView.UnitNoRow", "%#: unit '%#' of the game mode's unit catalog has no row in %#", kOwner, def._id.c_str(), _unitModelPath.c_str() );
             bValid = false;
@@ -217,6 +222,40 @@ namespace sw
                     continue;
                 pRoot->setZeroOriginPosition( float3{ static_cast<float32>( x ) + 0.5f, 0.0f, static_cast<float32>( y ) + 0.5f } ); // RTS 월드는 절대 자리다
                 pRoot->setLocalRotation( float3{ 0.0f, DeterministicRandom32::toUnit24( hash ) * MathUtil::kTwoPi, 0.0f } );
+            }
+        }
+    }
+
+    void RTSBattlefieldViewComponent::spawnWater( GameObjectManager& manager, const RTSSimulation& world )
+    {
+        // 상자 높이의 절반만큼 내려 윗면이 땅 바로 위에 오게 한다.
+        static constexpr float32 kWaterHeight  = 0.1f;
+        static constexpr float32 kWaterCenterY = -0.04f;
+        const int32              width         = world.getGrid().getWidth();
+        const int32              height        = world.getGrid().getHeight();
+        for ( int32 y = 0; y < height; ++y )
+        {
+            for ( int32 x = 0; x < width; ++x )
+            {
+                if ( world.isWater( x, y ) == false )
+                    continue;
+                if ( _waterPrefab.empty() )
+                {
+                    SW_LOG_ERROR_ID( "RTSBattlefieldView.WaterPrefabEmpty", "RTSBattlefieldViewComponent: the map has water but _waterPrefab is empty" );
+                    return;
+                }
+                GameObject* const pWater = PrefabCache::spawnInScene( manager, _waterPrefab.path(), SpawnLifetime::Derived, "RTSWater" );
+                if ( pWater == nullptr )
+                    continue;
+                _listCliff.push_back( pWater->getHandle() );
+                MeshComponent* const pMesh = pWater->getComponent<MeshComponent>();
+                if ( pMesh != nullptr && pMesh->getMaterial() != nullptr )
+                    pMesh->setMaterialInstance( _tintCache.acquire( pMesh->getMaterial(), _waterColor ) );
+                SceneComponent* const pRoot = pWater->getComponent<SceneComponent>();
+                if ( pRoot == nullptr )
+                    continue;
+                pRoot->setZeroOriginPosition( float3{ static_cast<float32>( x ) + 0.5f, kWaterCenterY, static_cast<float32>( y ) + 0.5f } );
+                pRoot->setLocalScale( float3{ 1.0f, kWaterHeight, 1.0f } );
             }
         }
     }

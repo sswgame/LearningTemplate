@@ -15,9 +15,11 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
@@ -192,6 +194,11 @@ namespace sw
         _bStarted = SW_TRUE;          // 위 `setCharacterSpec` 은 시작 전이라 효과를 맞추지 않는다 — 빈 차림에 맞추면 불러온 장비 효과가 거둬진다
         (void)_restore.open( *this ); // 카탈로그가 선 뒤라야 칸을 id 로 찾는다
         handleEquipmentChanged();
+        if ( ContentRatingSubsystem* const pRating = ContentRatingSubsystem::find() )
+        {
+            _ratingSubscription = pRating->registerProfileChanged( SW_DELEGATE_METHOD( Delegate<void()>, &CharacterEquipmentComponent::handleRatingChanged, this ) );
+            handleRatingChanged();
+        }
     }
 
     void CharacterEquipmentComponent::onEndPlay()
@@ -199,6 +206,7 @@ namespace sw
         // 외형이 빌린 장비를 놓게 한다 — 이 컴포넌트가 먼저 사라지면 외형이 해제된 장비를 본다.
         _bStarted = SW_FALSE;
         _effectRemovedSubscription.reset();
+        _ratingSubscription.reset();
         setCanEverTick( false );
         handleEquipmentChanged(); // 시작하지 않은 상태는 장비를 nullptr 로 빌려 주고 걸어 둔 효과를 거둔다
         Component::onEndPlay();
@@ -209,6 +217,31 @@ namespace sw
         Component::onTick( context );
         setCanEverTick( false ); // 맞출 일이 남으면 `syncEquipmentEffects` 가 다시 켠다
         syncEquipmentEffects();
+        // 벗기기는 명령(외형 · 리플레이 기록)이라 병렬 틱 밖에서 한다
+        context.deferPostTickOnComponent( *this, []( CharacterEquipmentComponent& component )
+        { component.unequipRestrictedItems(); } );
+    }
+
+    void CharacterEquipmentComponent::handleRatingChanged()
+    {
+        setCanEverTick( true );
+    }
+
+    void CharacterEquipmentComponent::unequipRestrictedItems()
+    {
+        if ( _bStarted == SW_FALSE )
+            return;
+        vector<hashed_string> listSlot;
+        for ( const EquipmentSlot& slot : _equipment->getSlots() )
+        {
+            const ItemDef* const pDef = slot._item.isEmpty() ? nullptr : _equipment->getCatalog().find( slot._item._itemID );
+            if ( pDef != nullptr && ContentRatingSubsystem::isAllowed( pDef->_contentRule ) == false )
+                listSlot.push_back( slot._name );
+        }
+        for ( const hashed_string& slot : listSlot )
+        {
+            (void)unequipToBag( slot ); // shortcut: 가방이 차면 낀 채로 남는다. 늘어나면 외형 조립에서 가린다
+        }
     }
 
     void CharacterEquipmentComponent::setCharacterSpec( const ExpandedAppearance& spec )
@@ -453,12 +486,20 @@ namespace sw
         // 쓰임 이펙트는 아이템을 꺼내기 전에 찾는다 — 걸 수 없으면 소비하지 않는다.
         AbilitySystemComponent*            pAbility = nullptr;
         shared_ptr<const AbilityEffectDef> pUseEffect;
-        if ( command._kind == InventoryCommandKind::Use )
+        const ItemDef*                     pDef   = nullptr;
+        const bool                         bUsing = command._kind == InventoryCommandKind::Use || command._kind == InventoryCommandKind::Equip;
+        if ( bUsing )
         {
             const InventoryCommandResult checked = command.validate( *_bag, *_equipment );
             if ( checked != InventoryCommandResult::Ok )
                 return checked;
-            const ItemDef* pDef            = _equipment->getCatalog().find( _bag->getSlot( command._fromSlot )._itemID );
+            pDef = _equipment->getCatalog().find( _bag->getSlot( command._fromSlot )._itemID );
+            // 이미 낀 것은 `unequipRestrictedItems` 가 벗긴다. 외형 프리셋이 입힌 옷은 아이템이 아니라 여기 닿지 않는다
+            if ( pDef != nullptr && ContentRatingSubsystem::isAllowed( pDef->_contentRule ) == false )
+                return InventoryCommandResult::Refused;
+        }
+        if ( command._kind == InventoryCommandKind::Use )
+        {
             pAbility                       = getOwner().getComponent<AbilitySystemComponent>();
             const AbilityCatalog* pCatalog = pAbility != nullptr ? pAbility->findCatalog() : nullptr;
             pUseEffect                     = pCatalog != nullptr ? pCatalog->findEffect( pDef->_useEffect.key() ) : nullptr;
@@ -652,7 +693,9 @@ namespace sw
 
     void CharacterEquipmentComponent::onStateApplied( bool bRestored )
     {
-        if ( bRestored )
-            handleEquipmentChanged();
+        if ( bRestored == false )
+            return;
+        handleEquipmentChanged();
+        setCanEverTick( true ); // 세이브가 입힌 것도 지금 연령 규칙으로 다시 본다
     }
 } // namespace sw
