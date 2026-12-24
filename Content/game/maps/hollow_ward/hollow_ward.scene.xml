@@ -1,6 +1,7 @@
 <Scene formatVersion="0" name="HollowWard">
 	<!-- 빈 병동(minigames/hollow_ward). +X 로 나아가는 2.5D 무대, 말 없이 구조물이 이야기한다. 카메라는 레일(cameras/hollow_ward), 해는 뒤에서 비춰 앞면이 실루엣이다.
-	     x=8 숨는 곳과 감시자, x=34 저장 지점, x=46~54 추격자, x=76 등불에 굳는 그림자, x=94 낭떠러지(즉사), x=104 정신 조종하는 몸 둘, x=124 덩어리와 판자 벽. -->
+	     x=8 숨는 곳과 감시자, x=34 저장 지점, x=46~54 추격자, x=76 등불에 굳는 그림자, x=94 낭떠러지(즉사), x=104 정신 조종하는 몸 둘, x=124 덩어리와 판자 벽,
+	     x=150 저장 지점, x=156~165 구덩이를 머리 위 보에 로프(Q)를 걸어 그네로 건너고, x=170 레버가 x=173 문을 올린다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
@@ -30,10 +31,19 @@
 					<PawnComponent _localID="11149290121538025405" _moveAction="Move" _lookAction="None" _upAction="None" _autoPossess="Player0" _bLockMouse="false">
 						<_listButton>
 							<item>Interact</item>
+							<item>Traversal.Rope</item>
 						</_listButton>
 						<_listAnalog />
+						<_listInputLayer>
+							<item>Movement</item>
+							<item>Interaction</item>
+							<item>Traversal</item>
+							<item>TraversalModes</item>
+						</_listInputLayer>
 					</PawnComponent>
-					<CharacterMovementComponent _localID="14594004469458933705" _sprintButton="None" _jumpButton="None" _walkSpeed="3.5" _sprintSpeed="3.5" _acceleration="30" _deceleration="40" _turnRate="12" _facingMode="MoveDirection" />
+					<CharacterMovementComponent _localID="14594004469458933705" _sprintButton="None" _jumpButton="None" _walkSpeed="3.5" _sprintSpeed="3.5" _acceleration="30" _deceleration="40" _turnRate="12" _facingMode="MoveDirection" _ropeButton="Traversal.Rope">
+						<_traversalDef _bAimAlongFacing="true" />
+					</CharacterMovementComponent>
 					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
 					<InteractorComponent _localID="8802144070180031001" _interactButton="Interact" />
 					<RetryPointComponent _localID="8802144070180031002" _deathDuration="0.8" />
@@ -46,15 +56,15 @@
 		<entity id="4" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
 				<_listComponent>
-					<RigidBodyComponent _localID="12574257654564749349" _localPosition="70,-0.5,0" _bodyType="Static" _layer="Default" _material="Default">
+					<RigidBodyComponent _localID="12574257654564749349" _localPosition="73,-0.5,0" _bodyType="Static" _layer="Default" _material="Default">
 						<_listShape>
-							<PhysicsShapeDesc3D _type="Box" _halfExtents="80,0.5,10" _material="Default">
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="83,0.5,10" _material="Default">
 								<_listPoint />
 								<_listIndex />
 							</PhysicsShapeDesc3D>
 						</_listShape>
 					</RigidBodyComponent>
-					<MeshComponent _localID="163493842152903304" _localScale="160,1,20" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localScale="166,1,20" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -62,7 +72,7 @@
 		<entity id="5" name="Backdrop">
 			<GameObject _schemaVersion="0" _name="Backdrop" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="70,4,9" _localScale="160,8,0.5" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="90,4,9" _localScale="200,8,0.5" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -266,6 +276,109 @@
 						</_listShape>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localScale="0.3,0.5,2" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 그네 퍼즐 — 구덩이(x=156~165.2)는 걸어서 못 건넌다. 보에 로프를 걸고 매달려 몸을 굴려 건넌다. -->
+		<entity id="50" name="FarGround">
+			<GameObject _schemaVersion="0" _name="FarGround" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="12574257654564749349" _localPosition="175.1,-0.5,0" _bodyType="Static" _layer="Default" _material="Default">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="9.9,0.5,10" _material="Default">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localScale="19.8,1,20" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="51" name="SwingBeam">
+			<GameObject _schemaVersion="0" _name="SwingBeam" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="12574257654564749349" _localPosition="160.5,5.5,0" _bodyType="Static" _layer="Default" _material="Default">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="1,0.15,2" _material="Default">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localScale="2,0.3,4" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="52" name="PitDeath">
+			<GameObject _schemaVersion="0" _name="PitDeath" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="160.6,-10,0" />
+					<TriggerComponent _localID="8802144070180055002" _radius="5" _activator="3" _onEnter="survival.die" _bOnce="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="53" name="PitCheckpoint">
+			<GameObject _schemaVersion="0" _name="PitCheckpoint" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="150,0.05,0" />
+					<TriggerComponent _localID="8802144070180055002" _radius="1.5" _activator="3" _onEnter="survival.checkpoint" _bOnce="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="54" name="PlayerRope">
+			<GameObject _schemaVersion="0" _name="PlayerRope" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _attachOwner="Player" _attachOwnerID="3" _attachComponent="#19b3407eb1f9cd74" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="1" />
+					<RopeLineComponent _localID="3030" _thickness="0.03" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 레버(x=170)를 당기면 걸쇠가 잠기고 문(x=173)이 올라간 채로 있다. -->
+		<entity id="55" name="Lever">
+			<GameObject _schemaVersion="0" _name="Lever" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="170.5,0.5,0.5" />
+					<MeshComponent _localID="163493842152903304" _localScale="0.3,1,0.3" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<GimmickTriggerComponent _localID="5906677949702648734" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="56" name="LeverGate">
+			<GameObject _schemaVersion="0" _name="LeverGate" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="12574257654564749349" _localPosition="173,1.5,0" _bodyType="Kinematic" _layer="Default" _material="Default">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.25,1.5,10" _material="Default">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localScale="0.5,3,20" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="57" name="LeverLogic">
+			<GameObject _schemaVersion="0" _name="LeverLogic" _bActive="true">
+				<_listComponent>
+					<GimmickComponent _localID="12667660158642495557">
+						<_listNode>
+							<GimmickNodeDesc _id="lever" _kind="Interaction" _params="" />
+							<GimmickNodeDesc _id="latch" _kind="Latch" _params="" />
+							<GimmickNodeDesc _id="gate" _kind="Door" _params="openTime=1; openOffset=0 3.5 0" />
+						</_listNode>
+						<_listNodeTarget>
+							<item>55</item>
+							<item>0</item>
+							<item>56</item>
+						</_listNodeTarget>
+						<_listWire>
+							<GimmickWireDesc _from="lever.OnUsed" _to="latch.Set" />
+							<GimmickWireDesc _from="latch.Out" _to="gate.Open" />
+						</_listWire>
+					</GimmickComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>

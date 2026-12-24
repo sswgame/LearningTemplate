@@ -163,12 +163,13 @@ namespace sw
             {
                 const CharacterTraversalDef& tuning = context._tuning;
                 const float3                 origin = context._body._position + makeUp( tuning._handHeight );
+                const float32                aimYaw = tuning._bAimAlongFacing ? context._body._facingYaw : context._input._yaw;
                 for ( const float32 pitchOffset : kArrAimPitch )
                 {
                     for ( const float32 yawOffset : kArrAimYaw )
                     {
                         const float32 pitch = MathUtil::clamp( context._input._pitch + pitchOffset, -kMaxAimPitch, kMaxAimPitch );
-                        const float32 yaw   = context._input._yaw + yawOffset;
+                        const float32 yaw   = aimYaw + yawOffset;
                         const float3  flat  = makeForward( yaw ) * MathUtil::cos( pitch );
                         const float3  aim{ flat._x, MathUtil::sin( pitch ), flat._z };
                         TraversalHit  hit;
