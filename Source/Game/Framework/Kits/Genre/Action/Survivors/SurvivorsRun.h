@@ -146,7 +146,7 @@ namespace sw
 
     /**
      * @brief 한 판(죽음과 영구 강화를 넘어 이어지는)의 상태와 규칙입니다. 카탈로그 · 설정은 부르는 쪽이 넘깁니다.
-     * @details 선택은 모두 `choose(자리)` 하나다: 준비는 [시작, 난이도 조건 …, 영구 강화 …], 레벨 업은 뽑은 선택지, 갈림길은 노드, 죽음 · 승리는 [계속].
+     * @details 선택은 모두 `choose(자리)` 하나다: 준비는 [시작, 인연 장신구 …, 난이도 조건 …, 영구 강화 …], 레벨 업은 뽑은 선택지, 갈림길은 노드, 죽음 · 승리는 [계속].
      */
     REFLECT()
     class SW_KIT_API SurvivorsRun
@@ -190,6 +190,8 @@ namespace sw
         const RunBuild&               getBuild() const { return _build; }
         const RunBuild&               getConditions() const { return _conditions; }
         const RunBuild&               getPermanent() const { return _permanent; }
+        /** @brief 지금 건 인연 장신구의 랭크입니다. 걸지 않았으면 0 입니다. */
+        int32 getKeepsakeRank() const { return _bondBuild.getRank( _keepsakeID ); }
 
         SW_DECLARE_STATE_IO();
 
@@ -207,8 +209,8 @@ namespace sw
         void moveEnemies( const SurvivorsRules& rules );
         void collectGems( const SurvivorsRules& rules );
         void removeDeadEnemies( const SurvivorsRules& rules );
-        /** @brief 판을 끝낼 때 처치 · 열기 · 탐욕으로 번 금화를 더합니다. */
-        void earnGold( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules );
+        /** @brief 판을 끝낼 때 처치 · 열기 · 탐욕으로 번 금화를 더하고 지닌 장신구의 인연을 올립니다. */
+        void settleRun( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules );
 
     private:
         PROPERTY( RuntimeState )
@@ -219,6 +221,10 @@ namespace sw
         RunBuild _conditions{}; ///< 판마다 이어 쓰는 난이도 조건
         PROPERTY( RuntimeState )
         RunBuild _permanent{}; ///< 죽음을 넘는 영구 강화
+        PROPERTY( RuntimeState )
+        RunBuild _bondBuild{}; ///< 인연 장신구마다 쌓은 랭크
+        PROPERTY( RuntimeState )
+        hashed_string _keepsakeID{}; ///< 건 장신구(비면 없음)
         PROPERTY( RuntimeState )
         StatBlock _stats{}; ///< 고른 것 모두의 합(고를 때마다 다시 센다)
         PROPERTY( RuntimeState )

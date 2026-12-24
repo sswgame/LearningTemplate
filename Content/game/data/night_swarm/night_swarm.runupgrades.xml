@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   밤 떼 몰이(서바이버 로그라이트) 의 선택지. 자동 공격 무기 값: damage · cooldown(초) · range(m) · count. 패시브 · 축복 값: might · haste · maxHP · speed · magnet · greed.
+  인연 장신구(Keepsake)는 준비에서 하나 걸고, 지니고 끝낸 판마다 랭크가 오른다.
   난이도 조건 값: enemyHealth · enemyDamage · enemySpeed · spawnRate(비율). 저주 축복은 구간 curseRooms 개 동안 <Curse> 만 걸리고 지나면 <Stats> 가 된다.
 -->
 <RunUpgradeCatalog>
@@ -53,6 +54,14 @@
 	<Upgrade id="deep_pockets" name="깊은 주머니" kind="Permanent" maxRank="3" price="30">
 		<Stats greed="0.2"/>
 		<PerRank greed="0.2"/>
+	</Upgrade>
+	<Upgrade id="warden_bell" name="등지기의 방울" kind="Keepsake" maxRank="3">
+		<Stats maxHP="10"/>
+		<PerRank maxHP="10"/>
+	</Upgrade>
+	<Upgrade id="ferry_coin" name="뱃삯 동전" kind="Keepsake" maxRank="3">
+		<Stats greed="0.15"/>
+		<PerRank greed="0.15"/>
 	</Upgrade>
 	<Line text="등지기: 벌써 돌아왔나. 불씨는 내가 지켰네."/>
 	<Line text="등지기: 지난번보다 멀리 갔군. 옷에 다른 동네 흙이 묻었어."/>

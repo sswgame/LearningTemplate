@@ -7,8 +7,15 @@
 	<Launch variable="gv_firstMinigame" value="nightswarm"/>
 	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Survivors.Phase" is="Prepare" timeoutFrames="120"/>
-	<Expect watch="Survivors.Choices" equals="5"/>
+	<Expect watch="Survivors.Choices" equals="7"/>
 	<Expect watch="Survivors.SelectedSlot" equals="0"/>
+	<!-- 첫 장신구를 건 뒤 시작 자리로 돌아온다 -->
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<WaitUntil watch="Survivors.SelectedSlot" equals="1" timeoutFrames="30"/>
+	<Action name="Swarm.Confirm"/>
+	<WaitUntil watch="Survivors.Keepsake" equals="1" timeoutFrames="30"/>
+	<ActionAxis name="Move" x="-1" holdTime="0.1"/>
+	<WaitUntil watch="Survivors.SelectedSlot" equals="0" timeoutFrames="30"/>
 	<Action name="Swarm.Confirm"/>
 	<WaitUntil watch="Survivors.Phase" is="Playing" timeoutFrames="30"/>
 	<WaitUntil watch="Survivors.Enemies" atLeast="3" timeoutFrames="300"/>
