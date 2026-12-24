@@ -63,6 +63,7 @@
                      _shaderFullscreenBlit="guid:33892e5750df2266b0ca305ebed6f2a7"
                      _shaderLayerBake="guid:c1c7b33b1970d3c78ca6cdb2fcf610a7"
                      _shaderGPUCull="guid:97dc25821507179d235f46b1841a0af7"
+                     _shaderMeshletCull="guid:85d88b64f768494b8465507ccc5c0617"
                      _shaderInstanceAnimation="guid:f36091c0756cdf6dc1857dad62daa73b"
                      _shaderMeshMorph="guid:d57c984cc67b23a7ac87864fd5e74214"
                      _shaderMeshSkin="guid:c1678a177a2d8855c8cf7766c31aa3a9"

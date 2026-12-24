@@ -2507,8 +2507,13 @@ namespace sw
         const bool           bOverlayDraw   = RenderViewModeInfo::find( viewMode )._bOverlay && RenderPassKindInfo::find( state._passType ).shouldApplyViewMode();
         const RenderViewMode arrDrawMode[]  = { bOverlayDraw ? RenderViewMode::Lit : viewMode, viewMode };
         const uint32         drawRoundCount = bOverlayDraw ? 2u : 1u;
+        // meshlet 인자는 주 시점이 뒷면 컬링으로 그릴 때만 쓴다 — 원뿔 판정이 뒷면 삼각형을 뺀다(앞면 컬링 외곽선 · 컬 없는 보기 모드는 배치 인자).
+        const bool bMainViewCull   = context._cullViewIndex == _state.getMainView()._cullSlot && bTransparentPass == false && listShadowTile.empty();
+        const bool bBackCulledPass = context._pPassDesc != nullptr && context._pPassDesc->_cullMode == CullMode::Back;
+        const bool bMeshletPass    = bMainViewCull && bBackCulledPass && _framePassRecorder.hasMeshletDrawArgs();
         for ( uint32 drawRound = 0; drawRound < drawRoundCount; ++drawRound )
         {
+            state._bMeshletDraws = bMeshletPass && arrDrawMode[drawRound] == RenderViewMode::Lit;
             if ( _psoManager.findBatchPSORow( pso, bTransparentPass, arrDrawMode[drawRound], state._pBatchPSO, state._listVariant ) == false )
             {
                 SW_LOG_ERROR_ONCE_ID( "FrameRecorder.NoBatchPSORow", "Pass '%#' draws scene batches with a PSO that the frame PSO table does not have (view mode %#) - the batches are not drawn", context._passName,
@@ -2531,6 +2536,10 @@ namespace sw
         const bool                 bOtherBatchNotDrawable = otherBinding.hasGeometry() == false || other.hasDrawSlots() == false || shouldDrawBatchInPass( *state._pMaterialFilter, other, otherBinding ) == false;
         if ( bOtherBatchNotDrawable )
             return DrawGroupBreak::Excluded;
+        // meshlet 인자로 그리는 배치는 자기 개수 버퍼 드로우 하나다.
+        const bool bMeshletBatch = headBinding._meshletJob != constant::invalid_index::kUint32 || otherBinding._meshletJob != constant::invalid_index::kUint32;
+        if ( state._bMeshletDraws && bMeshletBatch )
+            return DrawGroupBreak::Meshlet;
         // 정점 · 인덱스 버퍼는 짝이다(풀의 둘, 아니면 메시의 둘) — 정점 버퍼가 같으면 인덱스 버퍼도 같다.
         const GPUMeshBatchPSO& headPSO  = state.getBatchPSO( headIndex );
         const GPUMeshBatchPSO& otherPSO = state.getBatchPSO( otherIndex );
@@ -2608,6 +2617,15 @@ namespace sw
                 return false;
         }
 #endif
+        if ( inoutState._bMeshletDraws && headBinding._meshletJob != constant::invalid_index::kUint32 )
+        {
+            // 개수 원소 하나 + (인스턴스 × meshlet) 인자가 meshlet 구간에 있다(`GPUMeshletCulling`).
+            constexpr uint32         kStride      = static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) );
+            const GPUMeshletDrawJob& job          = _state._gpuScene.getMeshletCulling().getJobs()[headBinding._meshletJob];
+            const uint32             countElement = _state._gpuScene.getMeshletArgsBase() + job._argsOffset;
+            context._pCmd->drawIndexedIndirect( inoutState._argsBuffer, ( countElement + 1u ) * kStride, job.getMaxDrawCount(), inoutState._argsBuffer, countElement * kStride );
+            return true;
+        }
         if ( inoutState._listShadowTile.empty() )
         {
             drawGroupArgs( context, inoutState._argsBuffer, inoutState._argsBase, argumentIndex, groupCount );

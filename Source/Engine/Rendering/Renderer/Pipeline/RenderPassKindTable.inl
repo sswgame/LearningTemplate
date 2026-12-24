@@ -668,6 +668,12 @@ namespace sw
                     .passDefine( kPassIndirectArgsCompactDefine )
                     .compute<GPUCullShader>()
                     .flags( Flag::kRequiresGPUCulling ),
+                // 컬링이 압축한 가시 목록을 읽고 간접 인자를 쓴다 — 컬링과 같은 조건(간접 인자 능력)이다. 그리기는 개수 버퍼까지 있어야 한다(`GPUScene::setMeshletCulling`).
+                Row( RenderPassKind::MeshletCull )
+                    .scope( Scope::Internal )
+                    .shader( &EngineDefaultAssets::_shaderMeshletCull )
+                    .compute<MeshletCullShader>()
+                    .flags( Flag::kRequiresGPUCulling ),
                 // 부동소수 출력 텍스처를 엔진 텍스처(bindless)로 읽는 컴퓨트 — 샘플 텍스처를 컴퓨트에서 읽을 수 없는 에뮬 백엔드(DX11 · GL)에는 만들지 않는다.
                 Row( RenderPassKind::NanCheck )
                     .scope( Scope::Internal )

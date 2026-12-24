@@ -82,6 +82,29 @@ struct GPUMorphParams
     uint  _vertexCount;
 };
 
+/**
+ * 메시렛 하나(meshlet_cull.hlsl t1) — 메시 그릴 인덱스 흐름의 이어진 삼각형 구간과 메시 공간 경계. C++ MeshletSet 이 만든다.
+ * 원뿔은 meshopt_computeClusterBounds 의 값이다: dot(중심 - 눈, 축) >= 값 × 거리 + 반지름이면 모든 삼각형이 뒷면이다(퇴화 메시렛은 값 1, 축 0).
+ */
+struct GPUMeshlet
+{
+    float3 _center;
+    float  _radius;
+    float3 _coneAxis;
+    float  _coneCutoff;
+    uint   _firstIndex; // 메시의 그릴 인덱스 흐름(LOD 0 뒤에 낮은 단계) 안 첫 인덱스
+    uint   _indexCount;
+    uint2  _pad;
+};
+
+/** 메시렛 컬링 디스패치 상수(meshlet_cull.hlsl `MeshletCullParams`, b0). 주 시점 컬링 슬롯의 인자를 읽는다. */
+struct GPUMeshletCullParams
+{
+    float4 _frustumPlanes[6];
+    float4 _eyePosition; // xyz 월드 눈 위치, w 원근이면 1 · 직교면 0(원뿔 판정을 끈다)
+    uint4  _control;     // x 1 이면 빠진 메시렛을 센다, y 통계 원소, z 주 시점 컬링 슬롯의 인자 시작 원소
+};
+
 /** 메시 스킨 디스패치 상수(mesh_skin.hlsl `SkinParams`, b0). */
 struct GPUSkinParams
 {

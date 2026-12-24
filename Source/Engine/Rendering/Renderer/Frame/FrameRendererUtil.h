@@ -26,6 +26,7 @@ namespace sw
     using shadermath::GPUAnimationParams;
     using shadermath::GPUCullParams;
     using shadermath::GPUCullView;
+    using shadermath::GPUMeshletCullParams;
     using shadermath::GPUMorphParams;
     using shadermath::GPUSkinParams;
     using shadermath::GPUSortParams;

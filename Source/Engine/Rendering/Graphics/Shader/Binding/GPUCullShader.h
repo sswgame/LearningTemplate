@@ -59,6 +59,28 @@ namespace sw
         } );
     };
 
+    /** @brief meshlet_cull.hlsl — 가시 인스턴스 ID 는 컬링이 방금 쓴 UAV 를 그대로 읽는다(전이 없음). */
+    struct MeshletCullShader
+    {
+        ENUM()
+        enum Parameter : uint8
+        {
+            MeshletCullParams,
+            Instances,
+            Meshlets,
+            IndirectArgs,
+            VisibleInstanceIDs,
+            Count
+        };
+        static constexpr auto kParameters = makeKeyedEnumTable<Parameter, ComputeShaderParameterInfo>( {
+            { MeshletCullParams, { "MeshletCullParams", computeshader::Kind::ConstantBuffer }},
+            {         Instances,               { "g_Instances", computeshader::Kind::Buffer }},
+            {          Meshlets,                { "g_Meshlets", computeshader::Kind::Buffer }},
+            {      IndirectArgs,               { "g_IndirectArgs", computeshader::Kind::UAV }},
+            {VisibleInstanceIDs,         { "g_VisibleInstanceIDs", computeshader::Kind::UAV }},
+        } );
+    };
+
     /** @brief instance_sort.hlsl — 그룹 정렬(`InstanceSort`)과 여러 단계 정렬(`InstanceSortMultiPass`)이 같은 표를 쓴다. */
     struct InstanceSortShader
     {

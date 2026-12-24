@@ -83,13 +83,14 @@ namespace sw
         stats._candidateInstances = meta._candidateInstances;
         stats._batchCount         = meta._batchCount;
         stats._bValid             = SW_TRUE;
-        // 컬링이 센 빠진 수(gpu_cull.hlsl `countCulled` — `_indexCountPerInstance` 절두체 밖, `_instanceCount` 가림)
+        // 컬링이 센 빠진 수(gpu_cull.hlsl `countCulled` — `_indexCountPerInstance` 절두체 밖, `_instanceCount` 가림, meshlet_cull.hlsl — `_startIndexLocation` meshlet)
         const bool bCullReasons = meta._bCullReasons != SW_FALSE && bytes.size() >= ( static_cast<size_t>( meta._statsArgumentIndex ) + 1 ) * Internal::kArgsSize;
         if ( bCullReasons )
         {
             const RHIDrawIndexedIndirectCommand command = Internal::readArguments( bytes, meta._statsArgumentIndex );
             stats._frustumCulled                        = command._indexCountPerInstance;
             stats._occluded                             = command._instanceCount;
+            stats._meshletCulled                        = command._startIndexLocation;
             stats._bCullReasonsValid                    = SW_TRUE;
         }
         publishStats( stats );

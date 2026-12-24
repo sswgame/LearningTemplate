@@ -358,6 +358,11 @@ namespace sw
          *        종이 흰색 휘도의 출력 신호로 옮겨 장면 출력 RT 위에 섞는다(언리얼 `r.HDR.UI.CompositeMode`). 인코딩 바로 앞에 돈다. 모니터가 HDR 을 받을 때만 PSO 가 있다.
          */
         DisplayCompositeUI,
+        /**
+         * @brief 메시렛 컬링 컴퓨트입니다(meshlet_cull.hlsl — 언리얼 Nanite 의 클러스터 컬링 · 유니티 GPU Resident Drawer 의 메시렛 컬링 자리). 컬링이 남긴 주 뷰 인스턴스마다
+         *        메시의 메시렛을 절두체 · 뒷면 원뿔로 걸러 메시렛 하나당 간접 인자 하나를 쓴다. 간접 인자 압축 다음 디스패치다.
+         */
+        MeshletCull,
         /** @brief 끝 표식(패스 종류의 수)이라 패스 종류가 아닙니다. */
         Count,
     };

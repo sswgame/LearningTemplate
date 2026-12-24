@@ -87,6 +87,12 @@ namespace sw
                 { return stats._occluded; } );
             }
 
+            [[nodiscard]] static bool tryGetMeshletsCulled( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                return tryGetCullStats( outValue, []( const RenderCullStats& stats )
+                { return stats._meshletCulled; } );
+            }
+
             [[nodiscard]] static bool tryGetCullReasonGap( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 // 후보 - 그린 수 - (절두체 밖 + 가림). LOD 크로스페이드 · GPU 메시 입자 빈 칸이 없으면 0 이다.
@@ -213,6 +219,10 @@ namespace sw
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedOcclusionTwoPhase>, Render );
     SW_AUTOMATION_WATCH( renderOcclusionLatePhase, "Render.OcclusionLatePhase", "1 when the main view recorded the two-phase late occlusion cull last frame (after the depth prepass)",
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedOcclusionLatePhase>, Render );
+    SW_AUTOMATION_WATCH( renderMeshletBatches, "Render.MeshletBatches", "Main view batches drawn from meshlet cull arguments last frame (0 = off, unsupported backend or no eligible mesh)",
+                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedMeshletBatches>, Render );
+    SW_AUTOMATION_WATCH( renderMeshletsCulled, "Render.MeshletsCulled", "Main view (instance, meshlet) pairs the meshlet cull dropped (read back a few frames late; reading asks the cull to count)",
+                         &RendererWatchesInternal::tryGetMeshletsCulled, Render );
     SW_AUTOMATION_WATCH( renderViewOverflowCount, "RenderView.OverflowCount", "Extra views that got no view slot last frame (more cameras than EngineConfig _render._maxExtraViewCount)",
                          &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getLastOverflowViewCount>, Render );
     SW_AUTOMATION_WATCH( renderViewHiddenCount, "RenderView.HiddenCount", "Extra views the visibility test rested last frame (monitor off screen, behind a wall or too small)",

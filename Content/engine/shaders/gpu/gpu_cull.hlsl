@@ -469,6 +469,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
     {
         g_IndirectArgs.Store( slotArgsAddress( viewIndex, g_Cull._views[viewIndex]._cullStats.y, kSceneDrawArgsIndexCountOffset ), 0u );
         g_IndirectArgs.Store( slotArgsAddress( viewIndex, g_Cull._views[viewIndex]._cullStats.y, kSceneDrawArgsInstanceCountOffset ), 0u );
+        g_IndirectArgs.Store( slotArgsAddress( viewIndex, g_Cull._views[viewIndex]._cullStats.y, kSceneDrawArgsStartIndexOffset ), 0u ); // 빠진 메시렛(meshlet_cull.hlsl)
     }
 }
 #elif defined( SW_CULL_BLOCK_OFFSETS )

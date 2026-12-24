@@ -21,6 +21,7 @@
 #include "Engine/Rendering/Renderer/Scene/GPUInstanceMotionHistory.h"
 #include "Engine/Rendering/Renderer/Scene/GPUMeshBatchBinding.h"
 #include "Engine/Rendering/Renderer/Scene/GPUMeshVertexPool.h"
+#include "Engine/Rendering/Renderer/Scene/GPUMeshletCulling.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSlotBuffer.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 
@@ -439,6 +440,14 @@ namespace sw
          *          처리하는 것이다(binding.hlsli MorphPool::computeElement 의 API 차이 참고).
          */
         void setVertexPoolEnabled( bool bEnabled );
+        /** @brief meshlet 컬링을 쓸지 정합니다(설정 `gv_meshletCulling`). 일은 GPU 가 개수를 만들고 개수 버퍼 간접 드로우가 있을 때만 생깁니다. */
+        void setMeshletCulling( bool bEnabled );
+        /** @brief 이번 배치 표의 meshlet 컬링 일입니다. 일이 있는 배치는 `GPUMeshBatchBinding::_meshletJob` 이 그 번호를 가리킨다. */
+        const GPUMeshletCulling& getMeshletCulling() const { return _meshletCulling; }
+        /** @brief 모은 meshlet 구조 버퍼입니다(`meshlet_cull.hlsl` `g_Meshlets`). */
+        const RHIStructuredBuffer& getMeshletBuffer() const { return _meshletBuffer; }
+        /** @brief 간접 인자 버퍼에서 meshlet 인자 구간이 시작하는 원소입니다(모든 슬롯 구간 뒤). */
+        uint32 getMeshletArgsBase() const { return _cullLayout.getArgsCount(); }
         /**
          * @brief 간접 인자의 인스턴스 개수를 CPU 가 채울지, 컴퓨트가 만들지 정합니다.
          * @details true 면 배치 표가 바뀐 업로드에서 개수를 0으로 올리고, 그 뒤 프레임마다의 0 되돌리기는 컬링 앞의 GPU 커널이 한다(CPU 는 올리지 않는다).
@@ -576,6 +585,15 @@ namespace sw
          * @return 버퍼를 못 만들었으면 `Rejected`, 아니면 업로드 결과입니다. `Accepted` 가 아니면 `upload` 가 표를 더티로 남긴다.
          */
         [[nodiscard]] RHISubmitResult uploadIndirectArgs( const RHIUploadPhase& phase, uint32 argsCount );
+        /**
+         * @brief meshlet 컬링의 일을 지금 배치 표로 다시 정하고 meshlet 버퍼를 올립니다(배치 표를 올릴 때, 인자를 올리기 전).
+         * @return 버퍼를 못 만들었으면 `Rejected`(일을 비운다), 아니면 업로드 결과입니다.
+         */
+        [[nodiscard]] RHISubmitResult rebuildMeshletJobs( const RHIUploadPhase& phase );
+        /** @brief 배치 값에 일 번호를 다시 적습니다. 스냅샷마다 배치 값을 새로 깔므로 `upload` 마다 부른다. */
+        void applyMeshletJobs();
+        /** @brief 배치 @p batchIndex 를 meshlet 단위로 걸러도 되는지입니다(불투명 · 정적 · 머티리얼 define · 올라간 meshlet). */
+        bool isMeshletBatch( uint32 batchIndex ) const;
         /** @brief 한 슬롯의 인자(`_listScratchIndirectCommand`)를 슬롯 수만큼 이어 `_listScratchSlotArgs` 에 깝니다. GPU 가 개수를 채우면 시작 인스턴스에 슬롯의 가시 구간 시작을 더한다. */
         void fillSlotArgs();
         /** @brief 컬링이 없는 길이면 슬롯별 목록(`_cpuFiltered`)을 다시 거르고 올립니다. GPU 가 개수를 채우면 비운다(그 길은 컬링이 거른다). */
@@ -663,6 +681,11 @@ namespace sw
         /// @brief 컬링이 없는 길에서 슬롯의 패스 · 레이어가 바뀌어 다음 업로드가 목록을 다시 걸러야 하면 1 입니다.
         uint8               _bCPUFilteredListsDirty{ SW_TRUE };
         RHIStructuredBuffer _batchInfo;
+        GPUMeshletCulling   _meshletCulling; ///< `rebuildMeshletJobs`
+        RHIStructuredBuffer _meshletBuffer;  ///< `_meshletCulling.getMeshlets` 를 올린 버퍼
+        uint8               _bMeshletCulling{ SW_FALSE };
+        /// @brief meshlet 을 아직 못 올린 대상 배치가 있으면 1 입니다(업로드 큐가 올리는 중). 다음 `upload` 가 배치 표를 다시 짓는다.
+        uint8 _bMeshletPending{ SW_FALSE };
         /**
          * @brief 씬 메시 정점을 모은 풀입니다(RT 소유) — 정점 형식마다 하나(속성 원소 크기가 다르다). 배치는 자기 형식의 풀 버퍼와 자기 시작 오프셋으로 그립니다.
          * @details 메시 집합이 바뀔 때만 다시 만든다. 풀에 들어가지 못한 메시는 자기 정점 버퍼로 그린다(멀티 드로우로는 묶이지 않는다).

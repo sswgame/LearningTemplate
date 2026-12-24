@@ -1,0 +1,29 @@
+<Scene formatVersion="0" name="Meshlet_ground">
+	<!-- 시나리오 automation/testbed/meshlet_culling 의 무대 — 카메라가 60 m 바닥(32768 삼각형, meshlet 512)의 가운데에 서서 앞을 본다. 뒤쪽 절반의 meshlet 은 절두체 밖이다. -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<entities>
+		<entity id="1" name="GameCamera">
+			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="12904118377451200913" _localPosition="0,3,0" _localRotation="0.35,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="40.107045" _nearZ="0.1" _farZ="100" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="2" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="6120938471209384712" _localPosition="0,0,0" _localRotation="0.628882,-2.16998,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,1,1,1" _intensity="1.2" _ambient="0.4" _shadowExtent="8" _shadowDistance="20" _bCastShadow="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="3" name="Plate">
+			<GameObject _schemaVersion="0" _name="Plate" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="9038471209384712903" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="60,1,60" _attachOwner="None" _attachComponent="None" _meshID="PlaneDense" _materialPath="guid:bbda88294daba4fe40dd5c0856299d89" _boundsRadius="45" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+	</entities>
+</Scene>

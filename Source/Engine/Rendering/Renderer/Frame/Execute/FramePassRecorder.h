@@ -111,6 +111,8 @@ namespace sw
         bool hasLatePhaseRun() const { return _bLatePhaseRan != 0; }
         /** @brief 이번 프레임에 컬링 컴퓨트가 실제로 돌았는지입니다 — 드로우가 가시 목록을 바인딩할지 정한다(돌지 않았는데 묶으면 갱신되지 않은 목록을 읽는다). */
         bool isGPUCullingActive() const { return _bGPUCullingActive != 0; }
+        /** @brief 이번 프레임 주 시점의 meshlet 간접 인자(`GPUScene::getMeshletArgsBase`)를 컴퓨트가 썼는지입니다 — 아니면 그 배치들은 배치 단위 인자로 그린다. */
+        bool hasMeshletDrawArgs() const { return _bMeshletArgsReady != 0; }
         /** @brief 메시 드로우가 선언 없이 읽는 버퍼(인스턴스 · 변형 정점)를 @p frameGraph 의 비동기 묶음이 아직 쓰고 있는지입니다 — 그러면 드로우 전에 조인한다. */
         [[nodiscard]] static bool isMeshInputPending( const RenderGraph& frameGraph );
         /** @brief 주 시점 가림 타일을 몇 프레임 늦게 되읽은 가장 최근 사본입니다. 어느 스레드에서 불러도 됩니다. */
@@ -229,6 +231,14 @@ namespace sw
         void dispatchArgsCompact( IRHIPassCommandList& cmd, const RHIConstantBuffer& cullConstants, uint32 batchCount, uint32 viewCount ) const;
         /** @brief 워크그룹 하나에 담기지 않는 투명 배치(`GPUScene::getMultiPassSortBatches`)를 배치마다 여러 디스패치로 정렬합니다. 보통 할 일이 없다. 슬롯 구간은 @p renderView 의 정렬 상수에 있다. */
         void dispatchMultiPassSort( const RenderGraphPassContext& graphContext, const RenderView& renderView, RHIBufferSRVIndex rankSRV );
+        /**
+         * @brief 주 시점 meshlet 컬링입니다(meshlet_cull.hlsl) — 배치 컬링이 낸 보이는 인스턴스마다 meshlet 을 절두체 · 원뿔로 거르고 meshlet 인자를 씁니다.
+         * @details 부르는 쪽이 배치 컬링 · 압축 뒤의 UAV 배리어를 냈다.
+         * @param constants 이 디스패치의 상수 버퍼(앞 단계 · 뒤 단계가 따로 — 한 버퍼는 프레임에 한 번 쓴다)
+         * @param bCountCulled 빠진 meshlet 수를 통계 원소에 더할지입니다(그 프레임의 마지막 디스패치만).
+         * @return 인자를 썼으면 true 입니다.
+         */
+        [[nodiscard]] bool dispatchMeshletCull( IRHIPassCommandList& cmd, const RHIConstantBuffer& constants, bool bCountCulled ) const;
         /** @brief 이번 프레임의 LOD 전환 진행량(`_lodFadeStep`)을 렌더러 시계의 프레임 간격(`FrameRenderState::_frameClock`)에서 정합니다. 컬링 디스패치 앞에서 한 번 부른다. */
         void computeLODFadeStep();
         /** @brief GPU 생산자로 뷰마다의 라이트 그리드를 채웁니다(light_grid.hlsl, 그룹 하나 = 뷰 하나). 생산자가 GPU 가 아니면 아무것도 하지 않습니다. */
@@ -292,6 +302,9 @@ namespace sw
         HZBOcclusion _occlusion;
         /// @brief 2 단계 가림 뒤 단계의 컬링 상수입니다 — 주 시점 슬롯의 상수 버퍼는 앞 단계가 이미 이번 프레임에 썼다(한 버퍼는 프레임에 한 번만 쓴다).
         RHIConstantBuffer _lateCullCb{};
+        /// @brief meshlet 컬링 상수입니다(앞 단계 · 뒤 단계). 두 디스패치의 통계 세기가 달라 버퍼를 나눈다.
+        RHIConstantBuffer _meshletCullCb{};
+        RHIConstantBuffer _meshletLateCullCb{};
         /// @brief 2 단계 가림의 가려진 차례 목록(uint — 머리 넷 + 앞 단계가 가려 빠뜨린 차례, gpu_cull.hlsl u3 · binding_slots.hlsli SW_OCCLUDED_ORDERS_*)입니다. 주 시점 하나만 쓴다.
         RHIStructuredBuffer _occludedOrders{};
         /// @brief 뒤 단계 간접 디스패치 인자(되돌리기 커널이 목록 머리의 그룹 수를 옮겨 받는다)입니다. 뒤 단계 커널이 목록을 UAV 로 묶으므로 같은 버퍼를 간접 인자로 읽을 수 없다
@@ -321,5 +334,7 @@ namespace sw
         uint8 _bCullJobsCoverAllViews{ 0 };
         /// @brief 이번 프레임 2 단계 가림 차례 표시 버퍼를 갖췄는지입니다(`collectCullJobs` — 표 등록이 본다).
         uint8 _bOccludedOrdersReady{ 0 };
+        /// @brief 이번 프레임 주 시점 meshlet 인자를 썼는지입니다(`hasMeshletDrawArgs`).
+        uint8 _bMeshletArgsReady{ 0 };
     };
 } // namespace sw

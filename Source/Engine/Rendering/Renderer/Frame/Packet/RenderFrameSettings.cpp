@@ -48,6 +48,8 @@ namespace sw
          *          그림은 같고 비용만 다른 성능 설정이라 배포본에도 둔다(언리얼 `r.Shadow.*` cvar 와 같은 자리).
          */
         SW_GLOBAL_VARIABLE( bool, gv_shadowCascadeCulling, kDefaultSettings._bShadowCascadeCulling != SW_FALSE, "방향광 그림자를 캐스케이드마다 따로 컬링한다(0 이면 모든 타일을 덮는 상자 하나 — 전/후 비교용)" );
+        /** @brief `-gv_meshletCulling=0`: `MATERIAL_MESHLET_CULLING` 배치도 배치 단위 간접 인자로 그립니다(그림은 같다). 개수 버퍼 간접 드로우가 없는 백엔드는 늘 배치 단위입니다. */
+        SW_GLOBAL_VARIABLE( bool, gv_meshletCulling, kDefaultSettings._bMeshletCulling != SW_FALSE, "큰 정적 메시의 meshlet 컬링 (MATERIAL_MESHLET_CULLING 머티리얼, 개수 버퍼 간접 드로우가 있는 백엔드 — 그림은 같다)" );
         /**
          * @brief `-gv_shadowRadiusThreshold=<값>` · `-gv_viewRadiusThreshold=<값>`: GPU 컬링이 화면 반지름(경계 구, NDC 세로)이 문턱보다 작은 인스턴스를 뺍니다(0 = 끔, 컬링이 있는 백엔드만).
          * @details 그림자와 시점의 문턱은 따로다(언리얼 `r.Shadow.RadiusThreshold`, 기본 0.01 — https://indxzero.github.io/ue544cvarwiki/articles/r.shadow.radiusthreshold 가 옮긴 ShadowSetup.cpp).
@@ -108,6 +110,7 @@ namespace sw
         settings._bOcclusionCulling     = gv_occlusionCulling ? SW_TRUE : SW_FALSE;
         settings._bShadowCache          = gv_shadowCache ? SW_TRUE : SW_FALSE;
         settings._bShadowCascadeCulling = gv_shadowCascadeCulling ? SW_TRUE : SW_FALSE;
+        settings._bMeshletCulling       = gv_meshletCulling ? SW_TRUE : SW_FALSE;
         settings._bMotionBlur           = gv_motionBlur ? SW_TRUE : SW_FALSE;
         settings._antiAliasing          = gv_antiAliasing;
         settings._bCloudShadows         = gv_cloudShadows ? SW_TRUE : SW_FALSE;

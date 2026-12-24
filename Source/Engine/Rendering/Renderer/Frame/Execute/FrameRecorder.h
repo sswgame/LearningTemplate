@@ -285,7 +285,8 @@ namespace sw
             uint32                                             _batchOffset{ 0 };                        ///< 간접 인자 슬롯의 시작(불투명 다음 투명)
             uint32                                             _particleSlotCursor{ 0 };
             uint32                                             _drawCallCount{ 0 };
-            bool                                               _bMerge{ false }; ///< 연속 배치를 멀티 드로우 한 번으로 묶는지
+            bool                                               _bMerge{ false };        ///< 연속 배치를 멀티 드로우 한 번으로 묶는지
+            bool                                               _bMeshletDraws{ false }; ///< 지금 바퀴가 meshlet 배치를 meshlet 인자로 그리는지(주 시점 · 뒷면 컬링 패스 · Lit)
 
             /** @brief @p batchIndex 배치를 그릴 PSO 입니다. */
             const GPUMeshBatchPSO& getBatchPSO( uint32 batchIndex ) const;

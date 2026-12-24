@@ -396,6 +396,15 @@ SW_TEST_CASE( MaterialRenderStateTest, UnsupportedFeatureCombinationsAreLoadErro
     SW_EXPECT_FALSE( RenderStateTestUtil::load( *Material::create(), "alphaMode=\"Mask\"", kPostProcess ) );
     SW_EXPECT_FALSE( RenderStateTestUtil::load( *Material::create(), "", kMixedDomain ) );
 
+    // meshlet 컬링은 뒷면 컬링 불투명 · 마스크만 받는다(변이: 표의 _bNeedsBackCull 을 빼면 두 cullMode 단언이 진다).
+    const utf8* const kMeshlet      = "<_permutations><_alwaysDefines><item>MATERIAL_MESHLET_CULLING</item></_alwaysDefines></_permutations>";
+    const utf8* const kBlendMeshlet = "<_permutations><_alwaysDefines><item>MATERIAL_BLEND_TRANSLUCENT</item><item>MATERIAL_MESHLET_CULLING</item></_alwaysDefines></_permutations>";
+    SW_EXPECT_TRUE( RenderStateTestUtil::load( *Material::create(), "", kMeshlet ) );
+    SW_EXPECT_TRUE( RenderStateTestUtil::load( *Material::create(), "cullMode=\"Back\"", kMeshlet ) );
+    SW_EXPECT_FALSE( RenderStateTestUtil::load( *Material::create(), "cullMode=\"None\"", kMeshlet ) );
+    SW_EXPECT_FALSE( RenderStateTestUtil::load( *Material::create(), "cullMode=\"Front\"", kMeshlet ) );
+    SW_EXPECT_FALSE( RenderStateTestUtil::load( *Material::create(), "alphaMode=\"Blend\"", kBlendMeshlet ) );
+
     // 판정은 옮기기 전에 돈다. 진 다시 읽기 뒤에도 쓰던 정의 · 프로퍼티 · 세대가 그대로다(변이: 적용 뒤 판정이면 왜곡 define 이 남고 변위 맵이 빠진다).
     shared_ptr<Material> material = Material::create();
     SW_REQUIRE_TRUE( RenderStateTestUtil::load( *material, "", kDisplacementMap ) );

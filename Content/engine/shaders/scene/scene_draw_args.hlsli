@@ -13,9 +13,11 @@
 #define SW_ENGINE_SCENEDRAWARGS_HLSLI
 
 /// 원소 하나의 바이트 수와 칸의 바이트 자리. 8 startIndexLocation, 12 baseVertexLocation(int), 16 startInstanceLocation 은 컴퓨트가 옮기기만 한다.
+/// 메시렛 컬링(meshlet_cull)만 자기 인자 구간에 다섯 칸을 모두 쓰고, 통계 원소의 8 번 칸에 빠진 메시렛을 센다.
 static const uint kSceneDrawArgsStride              = 20u;
 static const uint kSceneDrawArgsIndexCountOffset    = 0u; // indexCountPerInstance
 static const uint kSceneDrawArgsInstanceCountOffset = 4u; // instanceCount
+static const uint kSceneDrawArgsStartIndexOffset    = 8u; // startIndexLocation
 
 struct SceneDrawArgs
 {

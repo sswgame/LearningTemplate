@@ -86,6 +86,17 @@ struct InstanceSortRootConstants
     uint _span  SW_SHADER_SHARED_VALUE_INIT; // 뒤집기 합치기의 블록 칸 수 · 펼치기의 거리
 };
 
+/** meshlet_cull.hlsl — 메시렛 컬링 대상 배치 하나. C++ FramePassRecorder::dispatchMeshletCull. */
+struct MeshletCullRootConstants
+{
+    uint _batch             SW_SHADER_SHARED_VALUE_INIT; // 배치(주 시점 슬롯 인자 안 원소)
+    uint _meshletBase       SW_SHADER_SHARED_VALUE_INIT; // t1 안 첫 메시렛
+    uint _meshletCount      SW_SHADER_SHARED_VALUE_INIT;
+    uint _capacity          SW_SHADER_SHARED_VALUE_INIT; // 배치의 그리는 칸 상한
+    uint _argsElement       SW_SHADER_SHARED_VALUE_INIT; // 개수 원소. 그리기 인자는 다음 원소부터 _capacity × _meshletCount 개다
+    uint _sectionFirstIndex SW_SHADER_SHARED_VALUE_INIT; // 배치 구간의 첫 인덱스(메시 그릴 인덱스 흐름)
+};
+
 /** canvas.hlsl — C++ CanvasRenderer. 텍스처 넷을 맨 앞 uint4 에 둬 16 바이트 칸 하나에 든다. */
 struct CanvasRootConstants
 {

@@ -247,6 +247,7 @@ namespace sw
                     case RenderPassKind::DisplayEncodeHDR10:
                     case RenderPassKind::DisplayEncodeScRGB:
                     case RenderPassKind::DisplayCompositeUI:
+                    case RenderPassKind::MeshletCull:
                     case RenderPassKind::Count:
                         break;
                 }

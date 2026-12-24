@@ -1080,6 +1080,8 @@ namespace sw
             { cbname::kSort, sizeof( shadermath::GPUSortParams ) },
             { "MorphParams", sizeof( shadermath::GPUMorphParams ) },
             { "SkinParams", sizeof( shadermath::GPUSkinParams ) },
+            { "MeshletCullParams", sizeof( shadermath::GPUMeshletCullParams ) },
+            { "g_Meshlets", sizeof( shadermath::GPUMeshlet ) }, // meshlet_cull
             // 루트 상수 블록(셰이더마다 SW_ROOT_CONSTANTS_BEGIN 의 마지막 멤버 끝, root_constant_blocks.hlsli 두 언어 공유 선언)
             { cbname::kRootConstants, sizeof( shadermath::FSRRootConstants ), "engine/shaders/fsr1.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::AutoExposureRootConstants ), "engine/shaders/auto_exposure.hlsl" },
@@ -1091,6 +1093,7 @@ namespace sw
             { cbname::kRootConstants, sizeof( shadermath::ParticleRootConstants ), "engine/shaders/particle.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::VFXSimulateRootConstants ), "engine/shaders/vfx/vfx_simulate.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::NanCheckRootConstants ), "engine/shaders/gpu/gpu_nan_check.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::MeshletCullRootConstants ), "engine/shaders/gpu/meshlet_cull.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::RHIContractRootConstants ), "engine/shaders/rhi_contract.hlsl" },
             // 숫자 줄 — C++ 쪽 static_assert 가 본다(단어 하나 · 단어 배열 패커 · 에디터 셰이더)
             { cbname::kRootConstants, 4, "engine/shaders/depth_history.hlsl" }, // FramePassRecorder::drawDepthCopy

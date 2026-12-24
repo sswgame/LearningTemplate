@@ -167,6 +167,8 @@ namespace sw
         PROPERTY( Required )
         DataPath _shaderGPUCull; ///< GPU 컬링 · 드로우 커맨드 생성(컴퓨트)
         PROPERTY( Required )
+        DataPath _shaderMeshletCull; ///< 메시렛 컬링 · 메시렛마다의 간접 인자(컴퓨트)
+        PROPERTY( Required )
         DataPath _shaderInstanceAnimation; ///< 인스턴스 애니메이션(컴퓨트)
         PROPERTY( Required )
         DataPath _shaderMeshMorph; ///< 모프 타깃(컴퓨트)
