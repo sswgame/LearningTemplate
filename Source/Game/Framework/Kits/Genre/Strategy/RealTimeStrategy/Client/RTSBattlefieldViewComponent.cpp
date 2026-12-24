@@ -167,7 +167,8 @@ namespace sw
         // 모델 표와 유닛 카탈로그는 서로 같은 id 를 가져야 한다. 모델이 없는 유닛은 조용히 그려지지 않으므로 처음에 막는다.
         for ( const RTSUnitDef& def : director.findCatalog()->getAll() ) // 열린 판은 카탈로그를 쥐고 있다
         {
-            if ( _pUnitModelCatalog->find( def._id ) != nullptr )
+            const bool bNeverShown = def._kind == RTSUnitKind::Research; // 연구는 판에 놓이지 않는다
+            if ( bNeverShown || _pUnitModelCatalog->find( def._id ) != nullptr )
                 continue;
             SW_LOG_ERROR_ID( "RTSBattlefieldView.UnitNoRow", "%#: unit '%#' of the game mode's unit catalog has no row in %#", kOwner, def._id.c_str(), _unitModelPath.c_str() );
             bValid = false;

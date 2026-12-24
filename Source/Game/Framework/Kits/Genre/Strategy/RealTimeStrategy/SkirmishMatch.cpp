@@ -59,7 +59,7 @@ namespace sw
             Player& player = _listPlayer[index];
             player._start  = map._listPlayerStart[index];
             player._wallet.add( settings._mineralCurrency, startMinerals );
-            (void)getWorld().addPlayer( player._start._team, player._wallet, float3::fromHorizontal( player._start._position ) );
+            (void)getWorld().addPlayer( player._start._team, player._wallet, float3::fromHorizontal( player._start._position ), player._start._faction );
         }
         if ( placeUnits( map ) == false )
             return false;
@@ -77,7 +77,7 @@ namespace sw
                                                                                                                                        : _settings._macroAI;
             SW_ASSERT( pCommanderTree != nullptr && "the game mode must read the commander behavior tree before starting a match with a computer opponent" );
             state._pAI = make_unique<RTSCommanderAI>();
-            state._pAI->initialize( &getWorld(), player, style, _settings._units, pCommanderTree->getTree() );
+            state._pAI->initialize( &getWorld(), player, style, _settings.findUnitsOf( state._start._faction ), pCommanderTree->getTree() );
         }
         SW_LOG_INFO_ID( "SkirmishMatch.MatchStart", "[Skirmish] match start - %# players, human mask %#", getPlayerCount(), static_cast<uint32>( _humanMask ) );
         return true;

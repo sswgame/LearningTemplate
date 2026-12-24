@@ -222,15 +222,17 @@ namespace sw
     /** @brief 플레이어 하나입니다. */
     struct RTSPlayer
     {
-        float3            _startPosition{};
-        Wallet*           _pWallet{ nullptr }; ///< 빌린 지갑이다(`addPlayer` 뒤 늘 있다). `RTSRules` 의 통화(광물, 가스)를 담는다. 지역 플레이어는 공유 지갑을 쓰고, AI 의 지갑은 게임이 가지고 있다
-        int32             _supplyUsed{ 0 };
-        int32             _supplyCap{ 0 };
-        int32             _team{ 0 };
-        optional<RTSStep> _lastUnderAttackAlert{}; ///< "공격받고 있다" 를 마지막으로 알린 걸음(알린 적 없으면 비어 있다)
-        vector<RTSUnitID> _listDepot{};            ///< 걸음 시작에 `computeSupply` 가 모은 본진 후보(슬롯 순서). 저장하지 않는 캐시다
-        uint8             _bDefeated{ SW_FALSE };
-        uint8             _bHadBuilding{ SW_FALSE }; ///< 건물을 가진 적이 있다(시작 전에는 패배하지 않는다)
+        float3                _startPosition{};
+        Wallet*               _pWallet{ nullptr }; ///< 빌린 지갑이다(`addPlayer` 뒤 늘 있다). `RTSRules` 의 통화(광물, 가스)를 담는다. 지역 플레이어는 공유 지갑을 쓰고, AI 의 지갑은 게임이 가지고 있다
+        int32                 _supplyUsed{ 0 };
+        int32                 _supplyCap{ 0 };
+        int32                 _team{ 0 };
+        optional<RTSStep>     _lastUnderAttackAlert{}; ///< "공격받고 있다" 를 마지막으로 알린 걸음(알린 적 없으면 비어 있다)
+        vector<RTSUnitID>     _listDepot{};            ///< 걸음 시작에 `computeSupply` 가 모은 본진 후보(슬롯 순서). 저장하지 않는 캐시다
+        vector<hashed_string> _listResearch{};         ///< 끝낸 연구 · 시대 · 진영 보너스 id(끝낸 순서)
+        hashed_string         _faction{};              ///< 진영 id(비면 진영 없음)
+        uint8                 _bDefeated{ SW_FALSE };
+        uint8                 _bHadBuilding{ SW_FALSE }; ///< 건물을 가진 적이 있다(시작 전에는 패배하지 않는다)
     };
 } // namespace sw
 
@@ -250,8 +252,9 @@ namespace sw
             ResourcesDeposited, ///< _value 가 양이다
             SupplyBlocked,
             UnderAttack,
-            PlayerDefeated, ///< 한 플레이어의 탈락이다. 판의 끝은 알림이 아니라 상태(`RTSSimulation::isMatchEnded` · `getWinningTeam`)이고, 디렉터가 그것을 보고 `finishMatch` 한다
-            Promoted        ///< 유닛이 진급했다. `_value` 가 새 계급이다
+            PlayerDefeated,  ///< 한 플레이어의 탈락이다. 판의 끝은 알림이 아니라 상태(`RTSSimulation::isMatchEnded` · `getWinningTeam`)이고, 디렉터가 그것을 보고 `finishMatch` 한다
+            Promoted,        ///< 유닛이 진급했다. `_value` 가 새 계급이다
+            ResearchComplete ///< 연구 · 시대 발전이 끝났다(`_defID`). `_value` 는 플레이어의 시대다
         };
         hashed_string   _defID{};
         float3          _position{};
@@ -314,7 +317,20 @@ namespace sw
          */
         void claimLand( LandRegistry& land, const int2& origin );
         /** @brief 플레이어를 추가하고 플레이어 번호를 반환합니다. 자원은 빌린 지갑 @p pWallet 에서 쓰며, 지갑은 월드보다 오래 살아야 합니다. nullptr 이면 아무것도 살 수 없습니다. */
-        int32 addPlayer( int32 team, Wallet& wallet, const float3& startPosition );
+        int32 addPlayer( int32 team, Wallet& wallet, const float3& startPosition, const hashed_string& faction = {} );
+        /** @brief 연구 · 진영 보너스 @p researchID 를 바로 끝낸 것으로 만듭니다(생산 대기열의 끝 · 진영 시작 · 임무 보상). 카탈로그의 Research 가 아니면 false 입니다. */
+        bool grantResearch( int32 player, const hashed_string& researchID );
+        bool hasResearched( int32 player, const hashed_string& researchID ) const;
+        /** @brief 선행 조건(`requires`)이 끝났는지입니다 — 끝낸 연구이거나 다 지은 건물입니다. */
+        bool hasRequirement( int32 player, const hashed_string& requiredID ) const;
+        /** @brief 끝낸 시대 연구 수입니다(0 = 첫 시대). */
+        int32 computeAge( int32 player ) const;
+        // 연구 보너스를 더한 값
+        float32 computeDamage( const RTSUnit& unit ) const { return unit._pDef->_damage + computeBonus( unit, &RTSUnitDef::_damageBonus ); }
+        float32 computeArmor( const RTSUnit& unit ) const { return unit._pDef->_armor + computeBonus( unit, &RTSUnitDef::_armorBonus ); }
+        float32 computeRange( const RTSUnit& unit ) const { return unit._pDef->_range + computeBonus( unit, &RTSUnitDef::_rangeBonus ); }
+        float32 computeSight( const RTSUnit& unit ) const { return unit._pDef->_sight + computeBonus( unit, &RTSUnitDef::_sightBonus ); }
+        float32 computeSpeed( const RTSUnit& unit ) const { return unit._pDef->_speed * ( 1.0f + computeBonus( unit, &RTSUnitDef::_speedBonus ) ); }
         /** @brief 유닛, 건물(건설이 끝난 상태), 자원을 놓습니다. 건물과 자원은 @p position 이 속한 셀이 왼쪽 아래가 됩니다. 놓을 수 없으면 무효 id 를 반환합니다. */
         RTSUnitID spawnUnit( const hashed_string& defID, int32 owner, const float3& position );
 
@@ -484,9 +500,12 @@ namespace sw
         void      killUnit( RTSUnit& unit, RTSUnitID killerID );
         void      placeFootprint( const RTSUnit& unit, bool bBlocked );
         /** @brief 땅 격자를 지형, 남이 막은 땅, 서 있는 건물과 자원의 발자국으로 다시 칠합니다. */
-        void               repaintGrid();
-        void               startConstruction( RTSUnit& worker, RTSOrder& order );
-        void               completeProduction( RTSUnit& building );
+        void    repaintGrid();
+        void    startConstruction( RTSUnit& worker, RTSOrder& order );
+        void    completeProduction( RTSUnit& building );
+        float32 computeBonus( const RTSUnit& unit, float32 RTSUnitDef::* bonus ) const;
+        /** @brief 길찾기 에이전트의 반지름 · 최고 속도를 정의와 연구 보너스로 맞춥니다(놓기 · 복원 · 연구 완료). */
+        void               applyAgentSettings( RTSUnit& unit );
         [[nodiscard]] bool findSpawnPosition( const RTSUnit& building, float3& outPosition ) const;
         RTSCommandResult   evaluateCost( int32 player, const RTSUnitDef& def ) const;
         void               payCost( RTSPlayer& player, const RTSUnitDef& def ) const;

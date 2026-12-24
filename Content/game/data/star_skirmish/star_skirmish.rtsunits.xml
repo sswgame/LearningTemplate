@@ -24,6 +24,11 @@
   <Unit id="bunker" name="Bunker" kind="Building" hp="350" armor="1" footprint="2" damage="12" range="5" cooldown="1" targets="Ground,Air" producedBy="worker" minerals="100" buildTime="25" requires="barracks" sight="8"/>
   <Unit id="missile_turret" name="Missile Turret" kind="Building" hp="200" footprint="2" damage="20" range="7" cooldown="1.2" targets="Air" producedBy="worker" minerals="75" buildTime="25" requires="academy" sight="11"/>
 
+  <!-- 연구 · 시대(판에 놓이지 않는다). 아카데미의 Q · W · E 가 보병 업그레이드, 사령부의 W 가 시대 발전이다 -->
+  <Unit id="infantry_weapons" name="Infantry Weapons" kind="Research" producedBy="academy" minerals="100" gas="100" buildTime="60" damageBonus="1" affects="marine,firebat"/>
+  <Unit id="infantry_armor" name="Infantry Armor" kind="Research" producedBy="academy" minerals="100" gas="100" buildTime="60" armorBonus="1" affects="marine,firebat"/>
+  <Unit id="u238_shells" name="U-238 Shells" kind="Research" producedBy="academy" minerals="150" gas="150" buildTime="45" rangeBonus="1" affects="marine" requires="infantry_weapons"/>
+
   <!-- 유닛 -->
   <Unit id="worker" name="Worker" hp="60" speed="2.8" radius="0.35" damage="5" range="0.2" cooldown="1.1" worker="true" producedBy="command_center" minerals="50" supply="1" buildTime="13" gatherTime="2.8" cargo="8" sight="7"/>
   <Unit id="marine" name="Marine" hp="40" speed="2.25" radius="0.35" damage="6" range="4" cooldown="0.86" targets="Ground,Air" producedBy="barracks" minerals="50" supply="1" buildTime="18" sight="7"/>

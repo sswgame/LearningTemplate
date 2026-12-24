@@ -27,7 +27,7 @@ namespace sw
     {
         struct SkirmishGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "RTMS", 1 };
+            static constexpr FormatDesc kStateFormat{ "RTMS", 2 };
         };
     } // namespace
 } // namespace sw
@@ -140,9 +140,15 @@ namespace sw
         if ( acquireRequired( _commanderTreePath, _pCommanderTree ) == false )
             return false;
         // AI · 맵 배치가 쓰는 유닛 id 는 유닛 카탈로그에 있어야 한다.
-        const RTSCommanderUnits& units = _matchSettings._units;
-        if ( hasUnits( { &units._workerID, &units._depotID, &units._supplyID, &units._productionID, &units._armyUnitID } ) == false )
+        const auto hasAIUnits = [this]( const RTSCommanderUnits& units )
+        { return hasUnits( { &units._workerID, &units._depotID, &units._supplyID, &units._productionID, &units._armyUnitID } ); };
+        if ( hasAIUnits( _matchSettings._units ) == false )
             return false;
+        for ( const SkirmishFactionUnits& faction : _matchSettings._listFactionUnits )
+        {
+            if ( hasAIUnits( faction._units ) == false )
+                return false;
+        }
         if ( _speed.initialize( _speedRange ) == false )
             return false; // 까닭은 남았다
         const bool bAIStylesSet = _matchSettings._rushAI.isSet() && _matchSettings._macroAI.isSet() && _matchSettings._opponentAI.isSet();

@@ -525,6 +525,12 @@ namespace sw
                     SW_LOG_INFO_ID( "RTSCommandInput.WeUnderAttack", "[Skirmish] we are under attack at (%#, %#)", static_cast<int32>( event._position._x ), static_cast<int32>( event._position._z ) );
                     break;
                 }
+                case RTSEvent::Kind::ResearchComplete:
+                {
+                    SW_LOG_INFO_ID( "RTSCommandInput.ResearchComplete", "[Skirmish] research %# complete (age %#)", pName, event._value );
+                    (void)GameSound::postEvent( _builtSound ); // 소리가 없는 구성이면 내지 않는다
+                    break;
+                }
                 case RTSEvent::Kind::Promoted:
                 {
                     SW_LOG_INFO_ID( "RTSCommandInput.Promoted", "[Skirmish] %# promoted to rank %#", pName, event._value );

@@ -110,7 +110,7 @@ namespace sw
                 }
             }
 
-            static void serializePlayer( StateIO& io, RTSPlayer& player )
+            static void serializePlayer( StateIO& io, const RTSCatalog* pCatalog, RTSPlayer& player )
             {
                 io.value( player._startPosition );
                 io.value( player._supplyUsed );
@@ -119,6 +119,16 @@ namespace sw
                 io.value( player._lastUnderAttackAlert );
                 io.value( player._bDefeated );
                 io.value( player._bHadBuilding );
+                io.value( player._faction );
+                io.list( player._listResearch, sizeof( uint32 ), [&io, pCatalog]( hashed_string& researchID )
+                {
+                    io.value( researchID );
+                    if ( io.isReading() )
+                    {
+                        const RTSUnitDef* pDef = pCatalog->find( researchID );
+                        io.check( pDef != nullptr && pDef->_kind == RTSUnitKind::Research );
+                    }
+                } );
             }
 
             /**
@@ -275,15 +285,90 @@ namespace sw
         }
     }
 
-    int32 RTSSimulation::addPlayer( int32 team, Wallet& wallet, const float3& startPosition )
+    int32 RTSSimulation::addPlayer( int32 team, Wallet& wallet, const float3& startPosition, const hashed_string& faction )
     {
         RTSPlayer player;
         player._team          = MathUtil::max( 0, team );
         player._pWallet       = &wallet;
         player._startPosition = startPosition;
+        player._faction       = faction;
         _listPlayer.push_back( player );
         _vision.ensureTeamCount( player._team + 1 );
-        return static_cast<int32>( _listPlayer.size() ) - 1;
+        const int32 index = static_cast<int32>( _listPlayer.size() ) - 1;
+        if ( faction.empty() == false )
+            (void)grantResearch( index, faction ); // 진영 이름의 Research 가 있으면 시작 보너스다(AoE 문명 보너스). 없으면 유닛 제한만 쓴다
+        return index;
+    }
+
+    // ------------------------------------------------------------------------------
+    // 연구 · 시대
+    // ------------------------------------------------------------------------------
+    bool RTSSimulation::grantResearch( int32 player, const hashed_string& researchID )
+    {
+        const RTSUnitDef* pDef        = _pCatalog->find( researchID );
+        const bool        bIsResearch = pDef != nullptr && pDef->_kind == RTSUnitKind::Research;
+        if ( bIsResearch == false || findPlayer( player ) == nullptr )
+            return false;
+        if ( hasResearched( player, researchID ) )
+            return true;
+        _listPlayer[static_cast<size_t>( player )]._listResearch.push_back( researchID );
+        for ( RTSUnit& unit : _listUnit )
+        {
+            const bool bOwnedMobile = unit._bAlive != SW_FALSE && unit._owner == player && unit.isMobile();
+            if ( bOwnedMobile )
+                applyAgentSettings( unit );
+        }
+        return true;
+    }
+
+    bool RTSSimulation::hasResearched( int32 player, const hashed_string& researchID ) const
+    {
+        const RTSPlayer* pPlayer = findPlayer( player );
+        return pPlayer != nullptr && VectorUtil::contains( pPlayer->_listResearch, researchID );
+    }
+
+    bool RTSSimulation::hasRequirement( int32 player, const hashed_string& requiredID ) const
+    {
+        return hasResearched( player, requiredID ) || hasConstructed( player, requiredID );
+    }
+
+    int32 RTSSimulation::computeAge( int32 player ) const
+    {
+        const RTSPlayer* pPlayer = findPlayer( player );
+        if ( pPlayer == nullptr )
+            return 0;
+        int32 age = 0;
+        for ( const hashed_string& researchID : pPlayer->_listResearch )
+        {
+            const RTSUnitDef* pDef = _pCatalog->find( researchID );
+            age += pDef != nullptr && pDef->_bAge ? 1 : 0;
+        }
+        return age;
+    }
+
+    float32 RTSSimulation::computeBonus( const RTSUnit& unit, float32 RTSUnitDef::* bonus ) const
+    {
+        const RTSPlayer* pPlayer = findPlayer( unit._owner );
+        float32          total   = 0.0f;
+        if ( pPlayer == nullptr )
+            return total;
+        for ( const hashed_string& researchID : pPlayer->_listResearch )
+        {
+            const RTSUnitDef* pResearch = _pCatalog->find( researchID );
+            if ( pResearch == nullptr )
+                continue;
+            if ( pResearch->_listAffects.empty() || VectorUtil::contains( pResearch->_listAffects, unit._pDef->_id ) )
+                total += pResearch->*bonus;
+        }
+        return total;
+    }
+
+    void RTSSimulation::applyAgentSettings( RTSUnit& unit )
+    {
+        NavAgentSettings agentSettings;
+        agentSettings._radius   = unit._pDef->_radius;
+        agentSettings._maxSpeed = MathUtil::max( 0.01f, computeSpeed( unit ) );
+        unit._agent.setSettings( agentSettings );
     }
 
     // ------------------------------------------------------------------------------
@@ -360,7 +445,8 @@ namespace sw
     {
         const RTSUnitDef* pDef          = _pCatalog->find( defID );
         const bool        bUnknownOwner = owner != kNoOwner && findPlayer( owner ) == nullptr;
-        if ( pDef == nullptr || bUnknownOwner )
+        const bool        bNotPlaceable = pDef == nullptr || pDef->_kind == RTSUnitKind::Research; // 연구는 판에 놓이지 않는다
+        if ( bNotPlaceable || bUnknownOwner )
             return RTSUnitID{};
         int2      cell = _grid.computeCell( position );
         RTSUnitID linkedResource{};
@@ -407,10 +493,7 @@ namespace sw
         {
             const bool bSnapped = pDef->_bAir == SW_FALSE && _grid.isWalkable( _grid.computeCell( position ) ) == false;
             unit._position      = bSnapped ? _grid.computeCellCenter( cell ) : float3{ position._x, 0.0f, position._z };
-            NavAgentSettings agentSettings;
-            agentSettings._radius   = pDef->_radius;
-            agentSettings._maxSpeed = MathUtil::max( 0.01f, pDef->_speed );
-            unit._agent.setSettings( agentSettings );
+            applyAgentSettings( unit );
             unit._agent.setPosition( unit._position );
         }
         else
@@ -431,7 +514,9 @@ namespace sw
         const RTSPlayer* pPlayer = findPlayer( player );
         if ( pPlayer == nullptr )
             return RTSCommandResult::NotOwner;
-        if ( def._requires.empty() == false && hasConstructed( player, def._requires ) == false )
+        const bool bWrongFaction = def._faction.empty() == false && def._faction != pPlayer->_faction;
+        const bool bMissingTech  = def._requires.empty() == false && hasRequirement( player, def._requires ) == false;
+        if ( bWrongFaction || bMissingTech )
             return RTSCommandResult::TechRequired;
         if ( def._minerals > 0 && pPlayer->_pWallet->canAfford( _settings._mineralCurrency, def._minerals ) == false )
             return RTSCommandResult::NotEnoughMinerals;
@@ -919,9 +1004,13 @@ namespace sw
         if ( pBuilding == nullptr )
             return RTSCommandResult::InvalidUnit;
         const RTSUnitDef* pDef         = _pCatalog->find( unitID );
-        const bool        bCannotTrain = pDef == nullptr || pDef->isMobile() == false || pBuilding->isBuilding() == false || pBuilding->isConstructed() == false ||
-                                  pDef->_producedBy != pBuilding->_pDef->_id;
+        const bool        bTrainable   = pDef != nullptr && ( pDef->isMobile() || pDef->_kind == RTSUnitKind::Research );
+        const bool        bCannotTrain = bTrainable == false || pBuilding->isBuilding() == false || pBuilding->isConstructed() == false || pDef->_producedBy != pBuilding->_pDef->_id;
         if ( bCannotTrain )
+            return RTSCommandResult::CannotDo;
+        // 연구는 한 번뿐이다 — 끝냈거나 어느 건물의 대기열에 있으면 거절한다.
+        const bool bDuplicateResearch = pDef->_kind == RTSUnitKind::Research && ( hasResearched( pBuilding->_owner, unitID ) || countPlanned( pBuilding->_owner, unitID ) > 0 );
+        if ( bDuplicateResearch )
             return RTSCommandResult::CannotDo;
         if ( static_cast<int32>( pBuilding->_listProduction.size() ) >= _settings._productionQueueMax )
             return RTSCommandResult::QueueFull;
@@ -1190,8 +1279,17 @@ namespace sw
 
     void RTSSimulation::completeProduction( RTSUnit& building )
     {
-        const hashed_string defID = building._listProduction.front();
-        float3              position{};
+        const hashed_string defID     = building._listProduction.front();
+        const RTSUnitDef*   pFinished = _pCatalog->find( defID );
+        if ( pFinished != nullptr && pFinished->_kind == RTSUnitKind::Research )
+        {
+            building._listProduction.pop_front();
+            building._productionTimer = 0.0f;
+            (void)grantResearch( building._owner, defID );
+            pushEvent( RTSEvent::Kind::ResearchComplete, building._owner, building._id, defID, computeAge( building._owner ) );
+            return;
+        }
+        float3 position{};
         if ( findSpawnPosition( building, position ) == false )
             position = building._position;
         const RTSUnitDef* pDef = _pCatalog->find( defID );
@@ -1445,7 +1543,7 @@ namespace sw
             if ( unit._pDef->canAttack() )
             {
                 if ( findUnit( unit._attackTarget ) == nullptr )
-                    unit._attackTarget = findAutoTarget( unit, unit._pDef->_range );
+                    unit._attackTarget = findAutoTarget( unit, computeRange( unit ) );
                 updateCombat( unit );
             }
             return;
@@ -1549,7 +1647,7 @@ namespace sw
         if ( unit._listOrder.empty() )
         {
             if ( bAutoAcquire && findUnit( unit._attackTarget ) == nullptr )
-                unit._attackTarget = findAutoTarget( unit, unit._pDef->_sight );
+                unit._attackTarget = findAutoTarget( unit, computeSight( unit ) );
             return;
         }
         RTSOrder& order = unit._listOrder.front();
@@ -1561,7 +1659,7 @@ namespace sw
                 if ( order._type == RTSOrderKind::AttackMove )
                 {
                     if ( findUnit( unit._attackTarget ) == nullptr )
-                        unit._attackTarget = findAutoTarget( unit, unit._pDef->_sight );
+                        unit._attackTarget = findAutoTarget( unit, computeSight( unit ) );
                     if ( unit._attackTarget.isValid() )
                     {
                         unit._bOrderStarted = SW_FALSE; // 싸운 뒤에는 경로를 다시 구한다
@@ -1605,8 +1703,8 @@ namespace sw
                 const RTSUnit* pTarget = findUnit( unit._attackTarget );
                 if ( unit._pDef->canAttack() == false )
                     return;
-                if ( pTarget == nullptr || computeEdgeDistance( unit, *pTarget ) > unit._pDef->_range )
-                    unit._attackTarget = findAutoTarget( unit, unit._pDef->_range );
+                if ( pTarget == nullptr || computeEdgeDistance( unit, *pTarget ) > computeRange( unit ) )
+                    unit._attackTarget = findAutoTarget( unit, computeRange( unit ) );
                 return;
             }
             case RTSOrderKind::Gather:
@@ -1637,7 +1735,7 @@ namespace sw
         const float32   distance = computeEdgeDistance( unit, *pTarget );
         const RTSOrder* pOrder   = unit.findOrder();
         const bool      bHold    = pOrder != nullptr && pOrder->_type == RTSOrderKind::Hold;
-        if ( distance <= unit._pDef->_range )
+        if ( distance <= computeRange( unit ) )
         {
             if ( unit.isMobile() && unit._agent.isMoving() )
                 unit._agent.stop();
@@ -1650,7 +1748,7 @@ namespace sw
             return;
         }
         const bool bOrdered    = pOrder != nullptr && pOrder->_type == RTSOrderKind::Attack;
-        const bool bLostTarget = unit.isMobile() == false || bHold || ( bOrdered == false && distance > unit._pDef->_sight * _settings._autoTargetLeashScale );
+        const bool bLostTarget = unit.isMobile() == false || bHold || ( bOrdered == false && distance > computeSight( unit ) * _settings._autoTargetLeashScale );
         if ( bLostTarget )
         {
             unit._attackTarget = RTSUnitID{}; // 목표를 놓쳤다. 자동으로 고른 목표에만 해당하며, 명령한 목표는 끝까지 쫓는다
@@ -1662,7 +1760,7 @@ namespace sw
     void RTSSimulation::dealDamage( RTSUnit& attacker, RTSUnit& target )
     {
         const float32 rankScale = 1.0f + _settings._veteranDamageBonus * static_cast<float32>( _settings.computeVeteranRank( attacker._kills ) );
-        const float32 damage    = MathUtil::max( _settings._minimumDamage, attacker._pDef->_damage * rankScale - target._pDef->_armor );
+        const float32 damage    = MathUtil::max( _settings._minimumDamage, computeDamage( attacker ) * rankScale - computeArmor( target ) );
         const bool    bDepleted = DepletingValue::take( target._hp, damage )._bDepleted == SW_TRUE;
         if ( target._owner != kNoOwner )
         {
@@ -1718,7 +1816,7 @@ namespace sw
         {
             if ( unit._bAlive == SW_FALSE || unit._owner == kNoOwner )
                 continue;
-            const float32 sight = unit._pDef->_sight + ( unit.isMobile() ? 0.0f : static_cast<float32>( unit._pDef->_footprint ) * 0.5f );
+            const float32 sight = computeSight( unit ) + ( unit.isMobile() ? 0.0f : static_cast<float32>( unit._pDef->_footprint ) * 0.5f );
             _vision.reveal( _listPlayer[static_cast<size_t>( unit._owner )]._team, _grid.computeCell( unit._position ), sight );
         }
     }
@@ -1834,7 +1932,7 @@ namespace sw
         vector<RTSPlayer>& listPlayer = io.isWriting() ? _listPlayer : restoredPlayer;
         for ( RTSPlayer& player : listPlayer )
         {
-            Internal::serializePlayer( io, player );
+            Internal::serializePlayer( io, _pCatalog, player );
         }
         // 시야는 사본에 읽는다 — 뒤가 깨졌으면 상태를 그대로 둬야 한다.
         FogOfWar restoredVision;
@@ -1893,10 +1991,7 @@ namespace sw
         {
             if ( unit._bAlive != SW_FALSE && unit.isMobile() )
             {
-                NavAgentSettings agentSettings;
-                agentSettings._radius   = unit._pDef->_radius;
-                agentSettings._maxSpeed = MathUtil::max( 0.01f, unit._pDef->_speed );
-                unit._agent.setSettings( agentSettings );
+                applyAgentSettings( unit );
                 unit._agent.setPosition( unit._position );
             }
             for ( RTSOrder& order : unit._listOrder )

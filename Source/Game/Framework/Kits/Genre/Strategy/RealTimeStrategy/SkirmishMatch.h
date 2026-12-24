@@ -66,6 +66,8 @@ namespace sw
         float2 _position{ 0.0f, 0.0f };
         PROPERTY( Required, Tooltip = "AI style of the player when every player is AI" )
         SkirmishAIRole _aiRole{ SkirmishAIRole::Rush };
+        PROPERTY( Tooltip = "Faction of the player (units with a faction attribute; a Research with this id is the start bonus); empty = none" )
+        hashed_string _faction{};
     };
 
     /** @brief 처음 놓이는 유닛 · 건물 · 자원 하나입니다. 목록의 순서대로 놓습니다(유닛 id 가 그 순서다). */
@@ -105,6 +107,17 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 진영 하나의 컴퓨터 상대가 쓰는 유닛입니다(비대칭 진영 — 진영마다 일꾼 · 병영 · 병력이 다르다). */
+    REFLECT()
+    struct SW_KIT_API SkirmishFactionUnits
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Tooltip = "Faction id of the player starts" )
+        hashed_string _faction{};
+        PROPERTY( Required, DisplayName = "AI Units" )
+        RTSCommanderUnits _units{};
+    };
+
     /** @brief 한 판의 규칙 수치입니다. 값은 데이터(디렉터의 `_matchSettings`)에 있고 코드에는 기본값이 없다 — 디렉터가 그대로 넘긴다. */
     REFLECT()
     struct SW_KIT_API SkirmishMatchRules
@@ -120,6 +133,8 @@ namespace sw
         Duration _statusInterval{}; ///< 판 상황 로그 주기
         PROPERTY( Required, DisplayName = "AI Units" )
         RTSCommanderUnits _units{};
+        PROPERTY( DisplayName = "Faction AI Units", Tooltip = "AI units of factions that build other things than AI Units" )
+        vector<SkirmishFactionUnits> _listFactionUnits;
         // 컴퓨터 상대의 성향 — 모두 AI 면 시작 지점이 적은 성향(러시 · 운영), 사람과 붙으면 상대 성향이다.
         PROPERTY( Required, DisplayName = "Rush AI", Tooltip = "Player 0 when both players are AI: few workers, early small attacks" )
         RTSCommanderAIRules _rushAI{};
@@ -127,6 +142,16 @@ namespace sw
         RTSCommanderAIRules _macroAI{};
         PROPERTY( Required, DisplayName = "Opponent AI", Tooltip = "The computer player against a human" )
         RTSCommanderAIRules _opponentAI{};
+        /** @brief 진영 @p faction 의 컴퓨터 상대가 쓰는 유닛입니다. 진영 줄이 없으면 `_units` 입니다. */
+        const RTSCommanderUnits& findUnitsOf( const hashed_string& faction ) const
+        {
+            for ( const SkirmishFactionUnits& entry : _listFactionUnits )
+            {
+                if ( entry._faction == faction )
+                    return entry._units;
+            }
+            return _units;
+        }
     };
 } // namespace sw
 

@@ -309,6 +309,8 @@ namespace
                 written << *_lastUnderAttackAlert;
             written << static_cast<uint8>( SW_FALSE );
             written << static_cast<uint8>( SW_FALSE );
+            sw::StateIO::writeName( written, sw::hashed_string{} ); // 진영
+            written << static_cast<uint32>( 0 );                    // 끝낸 연구
             written << static_cast<uint32>( 1 );
             written << sw::vector<uint8>( kSize * kSize, _visibility );
             written << 0.0f;
@@ -904,6 +906,49 @@ SW_TEST_CASE( RTSSimulationTest, WorldDeterminism )
         }
     };
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::isDeterministic<ScriptedMatch>( setup, step, kStepCount ) );
+}
+
+/**
+ * @brief [RTSSimulationTest] 연구는 건물이 한 번만 하고 끝나면 지정한 유닛의 공격 · 방어에 더해지며, 시대 연구를 끝내야 다음 시대 유닛을 만든다. 다른 진영의 유닛은 만들지 못한다.
+ */
+SW_TEST_CASE( RTSSimulationTest, ResearchAgesAndFactionsGateProduction )
+{
+    constexpr const utf8* kTechXML = R"(<RTSCatalog supplyMax="200">
+  <Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" mineralCurrency="Minerals" gasCurrency="Gas"/>
+  <Unit id="hall" name="hall" kind="Building" hp="1000" footprint="3" provides="20" buildTime="10" producedBy="worker"/>
+  <Unit id="marine" name="marine" hp="40" speed="2" damage="6" range="4" producedBy="hall" minerals="50" buildTime="1" supply="1"/>
+  <Unit id="knight" name="knight" hp="80" speed="3" damage="10" producedBy="hall" minerals="50" buildTime="1" supply="1" requires="castle_age"/>
+  <Unit id="zealot" name="zealot" hp="80" speed="2" damage="10" producedBy="hall" minerals="50" buildTime="1" supply="1" faction="protoss"/>
+  <Unit id="weapons" name="weapons" kind="Research" producedBy="hall" minerals="100" buildTime="2" damageBonus="2" armorBonus="1" affects="marine"/>
+  <Unit id="castle_age" name="castle_age" kind="Research" producedBy="hall" minerals="100" buildTime="2" age="true"/>
+  <Unit id="protoss" name="protoss" kind="Research" speedBonus="0.5"/>
+</RTSCatalog>)";
+    sw::RTSCatalog        catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kTechXML, "RTSSimulationTest" ) );
+    sw::optional<sw::RTSSimulation> world;
+    SW_REQUIRE_TRUE( sw::RTSSimulation::tryEmplace( world, catalog, 32, 32 ) );
+    sw::Wallet wallet;
+    wallet.add( world->getSettings()._mineralCurrency, 1000 );
+    const int32         player = world->addPlayer( 0, wallet, sw::float3{}, sw::hashed_string( "protoss" ) );
+    const sw::RTSUnitID hall   = world->spawnUnit( sw::hashed_string( "hall" ), player, sw::float3{ 4.5f, 0.0f, 4.5f } );
+    const sw::RTSUnitID marine = world->spawnUnit( sw::hashed_string( "marine" ), player, sw::float3{ 12.5f, 0.0f, 12.5f } );
+    SW_REQUIRE_TRUE( hall.isValid() && marine.isValid() );
+    SW_EXPECT_TRUE( world->hasResearched( player, sw::hashed_string( "protoss" ) ) ); // 진영 시작 보너스
+    SW_EXPECT_TRUE( world->train( hall, sw::hashed_string( "knight" ) ) == sw::RTSCommandResult::TechRequired );
+    SW_EXPECT_TRUE( world->train( hall, sw::hashed_string( "zealot" ) ) == sw::RTSCommandResult::Ok );
+    SW_EXPECT_TRUE( world->cancelTrain( hall ) );
+    SW_EXPECT_TRUE( world->train( hall, sw::hashed_string( "weapons" ) ) == sw::RTSCommandResult::Ok );
+    SW_EXPECT_TRUE( world->train( hall, sw::hashed_string( "weapons" ) ) == sw::RTSCommandResult::CannotDo ); // 대기 중인 연구는 다시 못 넣는다
+    SW_EXPECT_TRUE( world->train( hall, sw::hashed_string( "castle_age" ) ) == sw::RTSCommandResult::Ok );
+    for ( int32 tick = 0; tick < 300; ++tick )
+    {
+        (void)world->update( sw::GameSeconds{ 1.0f / 30.0f }, 1.0f );
+    }
+    SW_EXPECT_EQ( world->computeAge( player ), 1 );
+    SW_EXPECT_NEAR( world->computeDamage( *world->findUnit( marine ) ), 8.0f, 0.001f );
+    SW_EXPECT_NEAR( world->computeArmor( *world->findUnit( marine ) ), 1.0f, 0.001f );
+    SW_EXPECT_NEAR( world->computeSpeed( *world->findUnit( marine ) ), 3.0f, 0.001f );
+    SW_EXPECT_TRUE( world->train( hall, sw::hashed_string( "knight" ) ) == sw::RTSCommandResult::Ok );
 }
 
 SW_TEST_FILE_END()

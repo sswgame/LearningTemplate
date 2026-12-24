@@ -29,7 +29,8 @@ namespace sw
     {
         Unit = 0, ///< 움직이는 정의이다
         Building, ///< 격자 셀을 막는다
-        Resource  ///< 광물이나 가스이며 주인이 없다
+        Resource, ///< 광물이나 가스이며 주인이 없다
+        Research  ///< 건물이 연구하는 업그레이드 · 시대 발전이다. 판에 놓이지 않고 끝나면 플레이어에게 남는다
     };
 
     /** @brief 자원의 종류입니다. */
@@ -113,6 +114,22 @@ namespace sw
         bool                    _bTargetsAir{ false };
         PROPERTY()
         bool _bExtractor{ false }; ///< 가스 간헐천 위에 짓는다
+        PROPERTY()
+        hashed_string _faction{}; ///< 적었으면 그 진영만 만든다(비면 모두). 진영 id 와 같은 Research 는 그 진영의 시작 보너스다
+        PROPERTY( Name = "affects" )
+        vector<hashed_string> _listAffects{}; ///< Research 가 바꾸는 유닛 · 건물 id(비면 그 플레이어의 모든 것)
+        PROPERTY( Min = 0.0 )
+        float32 _damageBonus{ 0.0f }; ///< Research: 공격력에 더한다
+        PROPERTY( Min = 0.0 )
+        float32 _armorBonus{ 0.0f }; ///< Research: 방어력에 더한다
+        PROPERTY( Min = 0.0 )
+        float32 _rangeBonus{ 0.0f }; ///< Research: 사거리에 더한다
+        PROPERTY( Min = 0.0 )
+        float32 _sightBonus{ 0.0f }; ///< Research: 시야에 더한다
+        PROPERTY( Min = 0.0 )
+        float32 _speedBonus{ 0.0f }; ///< Research: 이동 속도에 더하는 비율(0.2 = 20% 빠름)
+        PROPERTY()
+        bool _bAge{ false }; ///< Research: 시대 발전이다. 끝낸 수가 플레이어의 시대이고, 다음 시대 유닛은 `requires` 로 이 id 를 적는다(AoE)
 
         bool canAttack() const { return _damage > 0.0f; }
         bool isMobile() const { return _kind == RTSUnitKind::Unit; }
