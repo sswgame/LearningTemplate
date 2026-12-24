@@ -3,11 +3,11 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/SpellbookComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Duration.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
+#include "Engine/Gameplay/Behavior/ConditionExpr.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -37,8 +37,8 @@ namespace sw
         hashed_string _ingredient{};
         PROPERTY( Required, Tooltip = "Strength of the effect" )
         float32 _magnitude{ 0.0f };
-        PROPERTY( Min = 0.0, Tooltip = "How long a lasting effect stays (seconds); instant effects ignore it" )
-        float32 _seconds{ 0.0f };
+        PROPERTY( Units = s, Tooltip = "How long a lasting effect stays; instant effects ignore it" )
+        Duration _duration{ Duration::zero() };
     };
 
     namespace
@@ -59,7 +59,7 @@ namespace sw
             static ActionResult runCompose( ActionContext& context, const SpellComposeActionParams& params )
             {
                 SpellbookComponent* const pBook = findTargetSpellbook( context );
-                return pBook != nullptr && pBook->compose( params._ingredient, params._magnitude, params._seconds ) ? ActionResult::Succeeded : ActionResult::Failed;
+                return pBook != nullptr && pBook->compose( params._ingredient, params._magnitude, params._duration ) ? ActionResult::Succeeded : ActionResult::Failed;
             }
 
             static ActionResult runCommit( ActionContext& context, const EmptyParams& )
@@ -101,10 +101,10 @@ namespace sw
         } );
     }
 
-    float32 SpellbookComponent::computeCost( float32 baseCost, float32 magnitude, float32 seconds )
+    float32 SpellbookComponent::computeCost( float32 baseCost, float32 magnitude, Duration duration )
     {
         const float32 power = MathUtil::pow( MathUtil::max( 1.0f, magnitude ), SpellbookComponentInternal::kMagnitudeExponent );
-        return baseCost * power * MathUtil::max( 1.0f, seconds ) * SpellbookComponentInternal::kCostScale;
+        return baseCost * power * MathUtil::max( 1.0f, duration.toSecondsFloat32() ) * SpellbookComponentInternal::kCostScale;
     }
 
     const SpellIngredient* SpellbookComponent::findIngredient( const hashed_string& ingredientID ) const
@@ -112,18 +112,18 @@ namespace sw
         return VectorUtil::findBy<&SpellIngredient::_id>( _listIngredient, ingredientID );
     }
 
-    bool SpellbookComponent::compose( const hashed_string& ingredientID, float32 magnitude, float32 seconds )
+    bool SpellbookComponent::compose( const hashed_string& ingredientID, float32 magnitude, Duration duration )
     {
         const bool bRoom     = static_cast<int32>( _listDraft.size() ) < _maxParts;
         const bool bNew      = VectorUtil::findBy<&SpellPart::_ingredient>( _listDraft, ingredientID ) == nullptr;
-        const bool bUsable   = findIngredient( ingredientID ) != nullptr && magnitude > 0.0f && seconds >= 0.0f;
+        const bool bUsable   = findIngredient( ingredientID ) != nullptr && magnitude > 0.0f && duration >= Duration::zero();
         const bool bAccepted = bRoom && bNew && bUsable;
         if ( bAccepted == false )
             return false;
         SpellPart part;
         part._ingredient = ingredientID;
         part._magnitude  = magnitude;
-        part._seconds    = seconds;
+        part._duration   = duration;
         _listDraft.push_back( part );
         return true;
     }
@@ -144,7 +144,7 @@ namespace sw
         {
             const SpellIngredient* const pIngredient = findIngredient( part._ingredient );
             if ( pIngredient != nullptr )
-                cost += computeCost( pIngredient->_baseCost, part._magnitude, part._seconds );
+                cost += computeCost( pIngredient->_baseCost, part._magnitude, part._duration );
         }
         return cost;
     }
@@ -196,7 +196,7 @@ namespace sw
             if ( spec.isValid() == false )
                 return false;
             spec.setSetByCallerMagnitude( pIngredient->_setByCaller, pIngredient->_valueBase + part._magnitude * pIngredient->_valueScale );
-            spec._durationOverride = Duration::fromSeconds( part._seconds );
+            spec._durationOverride = part._duration;
             listSpec.push_back( std::move( spec ) );
             listTarget.push_back( pTarget );
         }

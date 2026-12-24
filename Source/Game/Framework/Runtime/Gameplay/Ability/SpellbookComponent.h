@@ -3,6 +3,7 @@
  * @brief 재료 효과를 조합해 주문을 만들고(크기 · 시간) 마나를 내고 쓰는 주문책입니다(오블리비언의 주문 제작 제단).
  */
 #pragma once
+#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
@@ -50,8 +51,8 @@ namespace sw
         hashed_string _ingredient{};
         PROPERTY()
         float32 _magnitude{ 0.0f };
-        PROPERTY()
-        float32 _seconds{ 0.0f };
+        PROPERTY( Units = s )
+        Duration _duration{ Duration::zero() };
     };
 
     /**
@@ -77,12 +78,12 @@ namespace sw
         SW_DECLARE_STATE_IO_OR_REVERT();
 
         /** @brief 효과 하나의 마나 비용입니다. */
-        static float32 computeCost( float32 baseCost, float32 magnitude, float32 seconds );
+        static float32 computeCost( float32 baseCost, float32 magnitude, Duration duration );
 
         /** @brief 재료 목록에 하나 더합니다(코드 · 테스트). 데이터는 `_listIngredient` 에 적습니다. */
         void addIngredient( const SpellIngredient& ingredient ) { _listIngredient.push_back( ingredient ); }
-        /** @brief 초안에 효과를 더합니다. 모르는 재료, 이미 든 재료, `_maxParts` 초과, 0 이하 크기, 음수 시간은 false 입니다. */
-        bool compose( const hashed_string& ingredientID, float32 magnitude, float32 seconds );
+        /** @brief 초안에 효과를 더합니다. 모르는 재료, 이미 든 재료, `_maxParts` 초과, 0 이하 크기, 음수 시간은 false 입니다. 시간은 지속 효과만 씁니다. */
+        bool compose( const hashed_string& ingredientID, float32 magnitude, Duration duration );
         /** @brief 초안을 주문으로 새깁니다. 초안이 비었으면 false 입니다. */
         bool commitDraft();
         /** @brief 초안을 버립니다. */

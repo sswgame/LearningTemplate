@@ -1,6 +1,8 @@
 // SpellbookTest — 재료를 조합한 주문의 비용 · 초안 · 새기기 · 쓰기(마나 차감 · 시간 덮기 · 모자라면 아무것도 안 쓰기).
 #include "pch.h"
 
+#include "Core/Base/Duration.h"
+
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
@@ -66,18 +68,18 @@ namespace
 
 SW_TEST_CASE( SpellbookTest, CostFollowsMagnitudeAndDuration )
 {
-    SW_EXPECT_NEAR( 22.4f, SpellbookComponent::computeCost( 1.0f, 50.0f, 10.0f ), 0.1f );
-    SW_EXPECT_NEAR( 13.9f, SpellbookComponent::computeCost( 20.0f, 20.0f, 0.0f ), 0.1f ); // 즉시 효과는 시간 1 로 본다
+    SW_EXPECT_NEAR( 22.4f, SpellbookComponent::computeCost( 1.0f, 50.0f, Duration::fromSeconds( 10.0f ) ), 0.1f );
+    SW_EXPECT_NEAR( 13.9f, SpellbookComponent::computeCost( 20.0f, 20.0f, Duration::zero() ), 0.1f ); // 즉시 효과는 시간 1 로 본다
 }
 
 SW_TEST_CASE( SpellbookTest, ComposeRejectsUnknownAndRepeatedEffects )
 {
     SpellbookFixture rig;
-    SW_EXPECT_TRUE( rig._pBook->compose( hashed_string( "nothing" ), 10.0f, 1.0f ) == false );
-    SW_EXPECT_TRUE( rig._pBook->compose( hashed_string( "shield" ), 0.0f, 1.0f ) == false );
+    SW_EXPECT_TRUE( rig._pBook->compose( hashed_string( "nothing" ), 10.0f, Duration::fromSeconds( 1.0f ) ) == false );
+    SW_EXPECT_TRUE( rig._pBook->compose( hashed_string( "shield" ), 0.0f, Duration::fromSeconds( 1.0f ) ) == false );
     SW_EXPECT_TRUE( rig._pBook->commitDraft() == false ); // 초안이 비었다
-    SW_REQUIRE_TRUE( rig._pBook->compose( hashed_string( "shield" ), 40.0f, 5.0f ) );
-    SW_EXPECT_TRUE( rig._pBook->compose( hashed_string( "shield" ), 10.0f, 1.0f ) == false );
+    SW_REQUIRE_TRUE( rig._pBook->compose( hashed_string( "shield" ), 40.0f, Duration::fromSeconds( 5.0f ) ) );
+    SW_EXPECT_TRUE( rig._pBook->compose( hashed_string( "shield" ), 10.0f, Duration::fromSeconds( 1.0f ) ) == false );
     SW_REQUIRE_TRUE( rig._pBook->commitDraft() );
     SW_EXPECT_NEAR( 0.0f, rig._pBook->getDraftCount(), 1.0e-4f );
     SW_EXPECT_NEAR( 1.0f, rig._pBook->getSpellCount(), 1.0e-4f );
@@ -86,7 +88,7 @@ SW_TEST_CASE( SpellbookTest, ComposeRejectsUnknownAndRepeatedEffects )
 SW_TEST_CASE( SpellbookTest, CastPaysManaAndKeepsComposedDuration )
 {
     SpellbookFixture rig;
-    SW_REQUIRE_TRUE( rig._pBook->compose( hashed_string( "shield" ), 40.0f, 5.0f ) );
+    SW_REQUIRE_TRUE( rig._pBook->compose( hashed_string( "shield" ), 40.0f, Duration::fromSeconds( 5.0f ) ) );
     SW_REQUIRE_TRUE( rig._pBook->commitDraft() );
     const float32 cost = rig._pBook->getSpellCost();
 
@@ -102,7 +104,7 @@ SW_TEST_CASE( SpellbookTest, CastPaysManaAndKeepsComposedDuration )
 SW_TEST_CASE( SpellbookTest, CastWithoutEnoughManaSpendsNothing )
 {
     SpellbookFixture rig;
-    SW_REQUIRE_TRUE( rig._pBook->compose( hashed_string( "shield" ), 100.0f, 30.0f ) );
+    SW_REQUIRE_TRUE( rig._pBook->compose( hashed_string( "shield" ), 100.0f, Duration::fromSeconds( 30.0f ) ) );
     SW_REQUIRE_TRUE( rig._pBook->commitDraft() );
     SW_REQUIRE_TRUE( rig._pBook->getSpellCost() > 100.0f );
 
