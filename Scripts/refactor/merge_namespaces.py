@@ -16,7 +16,7 @@ from pathlib import Path
 from common.cpp_text import is_our_cpp
 from common.exit_code import ExitCode
 from common.namespace_blocks import find_gap_list, merge_text
-from common.script_command import Command, ScriptContext
+from common.script_command import Command, CommandError, ScriptContext
 
 BRACE_MISMATCH = "괄호 짝을 못 찾음(전처리 갈래)"
 
@@ -54,7 +54,10 @@ class MergeNamespacesCommand(Command):
                 continue
             if not list_gap:
                 continue
-            merged, merged_count = merge_text(text)
+            try:
+                merged, merged_count = merge_text(text)
+            except ValueError as error:
+                raise CommandError(f"{relative}: {error}") from error
             left = [gap.reason for gap in find_gap_list(merged) or []]
             merged_gaps += merged_count
             gap_reasons.update(left)
