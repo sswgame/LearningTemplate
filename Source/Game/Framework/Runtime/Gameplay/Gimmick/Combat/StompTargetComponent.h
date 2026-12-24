@@ -1,0 +1,38 @@
+/**
+ * @file StompTargetComponent.h
+ * @brief 위에서 밟으면 쓰러지는 적의 머리 볼륨입니다(슈퍼 마리오). 내려오는 몸만 밟기로 치고, 밟은 몸은 위로 튕깁니다.
+ */
+#pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+
+#include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    /**
+     * @class StompTargetComponent
+     * @brief 한 번 밟히면 같은 오브젝트의 메시를 끕니다. 서버가 판정합니다.
+     */
+    REFLECT( Category = "Gimmick", DisplayName = "Stomp Target", Tooltip = "Defeated when a falling body lands on it; the stomper bounces" )
+    class SW_GAME_API StompTargetComponent : public TriggerComponent
+    {
+    public:
+        REFLECT_BODY();
+
+        explicit StompTargetComponent( GameObject& owner );
+        ~StompTargetComponent() override = default;
+
+    protected:
+        [[nodiscard]] bool onVolumeActivated( const GameObject& activator ) override;
+
+    private:
+        PROPERTY( Category = "Stomp", DisplayName = "Bounce Speed", Min = 0.0, Units = "m/s" )
+        float32 _bounceSpeed{ 7.0f };
+
+        PROPERTY( RuntimeState, Category = "Stomp", DisplayName = "Stomp Count", Tooltip = "Runtime" )
+        int32 _stompCount{ 0 };
+    };
+} // namespace sw
