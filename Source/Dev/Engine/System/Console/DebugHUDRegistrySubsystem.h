@@ -40,6 +40,7 @@ namespace sw
         string            _label;
         string            _value;
         DebugHUDLineStyle _style{ DebugHUDLineStyle::Neutral };
+        GameObjectHandle  _object{}; ///< 줄이 가리키는 오브젝트(목록에서 눌러 대상으로 지정한다, 없으면 무효)
     };
 } // namespace sw
 
@@ -71,6 +72,8 @@ namespace sw
          */
         template <typename... Args>
         void addLineFormat( string_view label, string_view format, Args&&... args );
+        /** @brief 오브젝트 @p object 를 가리키는 줄을 더합니다. 상한을 넘어 적지 않은 줄에는 걸지 않는다. */
+        void addObjectLine( string_view label, string_view value, GameObjectHandle object );
         /** @brief 이번 갱신의 @p index 번 줄을 경고색으로 바꿉니다(예산 초과 — `DebugHUDRegistrySubsystem::isOverBudget`). */
         void markWarning( uint32 index ) { _listLine[index]._style = DebugHUDLineStyle::Warning; }
         /** @brief 막대 그래프를 겁니다(섹션마다 하나 — 다시 부르면 바꾼다). 값은 복사합니다. @p maxValue 가 막대 높이의 끝입니다. */

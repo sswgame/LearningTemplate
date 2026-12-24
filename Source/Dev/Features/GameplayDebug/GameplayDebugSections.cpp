@@ -5,6 +5,8 @@
  */
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/vector.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
@@ -74,6 +76,21 @@ namespace sw
                 return pFound;
             }
 
+            /** @brief @p TComponent 를 가진 오브젝트마다 누르면 대상이 되는 줄을 적습니다(번호순 — 순회 차례는 실행마다 다르다). */
+            template <typename TComponent>
+            static void writeObjects( DebugHUDSectionWriter& writer, const GameObjectManager& manager, string_view kind )
+            {
+                vector<const GameObject*> listObject;
+                manager.forEachComponentOfType<TComponent>( writer.getSceneIterationKey(), [&listObject]( const TComponent* pComponent )
+                { listObject.push_back( &pComponent->getOwner() ); } );
+                VectorUtil::sort( listObject, []( const GameObject* pLhs, const GameObject* pRhs )
+                { return pLhs->getObjectID() < pRhs->getObjectID(); } );
+                for ( const GameObject* const pObject : listObject )
+                {
+                    writer.addObjectLine( pObject->getName().c_str(), kind, pObject->getHandle() );
+                }
+            }
+
             static void writeGameplay( DebugHUDSectionWriter& writer )
             {
                 const GameObjectManager* const pManager = engine::findActiveObjectManager();
@@ -90,6 +107,9 @@ namespace sw
                 writeCount<RagdollComponent>( writer, *pManager, "ragdolls" );
                 writeCount<LightComponent>( writer, *pManager, "lights" );
                 writeCount<VFXComponent>( writer, *pManager, "effects" );
+                writer.setRemainingLineLimit( GameplayDebugTarget::kMaxLines );
+                writeObjects<PawnComponent>( writer, *pManager, "pawn" );
+                writeObjects<GimmickComponent>( writer, *pManager, "gimmick" );
 
                 const AIControllerComponent* const pController = findTargetController( writer.getSceneIterationKey(), *pManager );
                 if ( pController == nullptr )

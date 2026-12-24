@@ -87,6 +87,37 @@ namespace sw
                 return reply;
             }
 
+            /** @brief `hud.sort <섹션> <label|value> <asc|desc> [거르기]` — 개발 창과 같은 정렬 · 거르기 결과를 로그로 냅니다. */
+            static DevCommandResult runSort( const SceneIterationKey& key, const vector<string>& listArgument )
+            {
+                const DebugHUDRegistrySubsystem* const pRegistry = engine::findSubsystem<DebugHUDRegistrySubsystem>();
+                if ( pRegistry == nullptr )
+                    return DevCommandFailure::make( "hud.sort: no debug HUD registry" );
+                const DebugHUDSectionRegistration* const pSection = pRegistry->findSection( listArgument[0] );
+                if ( pSection == nullptr )
+                    return DevCommandFailure::makeFormat( "hud.sort: no section '%#' (hud list)", listArgument[0] );
+                const bool bByLabel   = listArgument[1] == "label";
+                const bool bAscending = listArgument[2] == "asc";
+                const bool bBadSort   = bByLabel == false && listArgument[1] != "value";
+                const bool bBadOrder  = bAscending == false && listArgument[2] != "desc";
+                if ( bBadSort || bBadOrder )
+                    return DevCommandFailure::invalidArguments();
+
+                const string_view     filter = listArgument.size() > 3 ? string_view( listArgument[3] ) : string_view{};
+                DebugHUDSectionWriter writer{ key };
+                DebugHUDSectionLines::write( *pSection, writer );
+                const DebugHUDRowSort     sort    = bByLabel ? DebugHUDRowSort::Label : DebugHUDRowSort::Value;
+                const vector<DebugHUDRow> listRow = DebugHUDSectionLines::makeRows( writer, filter, sort, bAscending ? SortOrder::Ascending : SortOrder::Descending );
+                DevCommandReply           reply   = DevCommandReply::ok();
+                for ( uint32 index = 0; index < static_cast<uint32>( listRow.size() ); ++index )
+                {
+                    const DebugHUDRow& row = listRow[index];
+                    SW_LOG_INFO_ID( "DebugStats.Row", "[%#] row %# %#: %#", pSection->_pName, index, row._label, row._value );
+                    reply.appendFormat( "\n  %#: %#", row._label, row._value );
+                }
+                return reply;
+            }
+
             /** @brief `hud.csv <섹션> <파일> [거르기]` — 섹션 줄을 CSV 로 `DebugStats/` 아래에 씁니다. */
             static DevCommandResult runCSV( const SceneIterationKey& key, const vector<string>& listArgument )
             {
@@ -142,6 +173,8 @@ namespace sw
 
     SW_DEV_SCENE_COMMAND( DebugHUDPrint, "hud.print", "hud.print <section> [filter]", "Run one debug HUD section once and print its lines to the log (no HUD needed; Output Log and scenarios read it)",
                           &DebugHUDSectionLinesInternal::runPrint );
+    SW_DEV_SCENE_COMMAND( DebugHUDSort, "hud.sort", "hud.sort <section> <label|value> <asc|desc> [filter]", "Print one debug HUD section sorted and filtered like the Debug Stats window",
+                          &DebugHUDSectionLinesInternal::runSort );
     SW_DEV_SCENE_COMMAND( DebugHUDCSV, "hud.csv", "hud.csv <section> <file> [filter]", "Write one debug HUD section to a CSV file under DebugStats/", &DebugHUDSectionLinesInternal::runCSV );
     SW_DEV_COMMAND( DebugHUDBudget, "hud.budget", "hud.budget <section|clear> [line] [max]", "Warn when a HUD line value exceeds a limit", &DebugHUDSectionLinesInternal::runBudget );
 
@@ -154,6 +187,53 @@ namespace sw
     {
         const bool bHasSeparator = fileName.find_first_of( "/\\:" ) != string_view::npos;
         return fileName.empty() == false && fileName[0] != '.' && bHasSeparator == false;
+    }
+
+    vector<DebugHUDRow> DebugHUDSectionLines::makeRows( const DebugHUDSectionWriter& writer, string_view filter, DebugHUDRowSort sort, SortOrder order )
+    {
+        vector<DebugHUDRow> listRow;
+        for ( uint32 index = 0; index < writer.getLineCount(); ++index )
+        {
+            const DebugHUDLine& line = writer.getLineAt( index );
+            if ( matchesFilter( line._label, filter ) == false )
+                continue;
+            const uint8 bWarning = line._style == DebugHUDLineStyle::Warning ? SW_TRUE : SW_FALSE;
+            listRow.push_back( { line._label, line._value, line._object, index, bWarning } );
+        }
+        if ( sort == DebugHUDRowSort::None )
+            return listRow;
+        const bool bAscending = order == SortOrder::Ascending;
+        VectorUtil::sort( listRow, [sort, bAscending]( const DebugHUDRow& lhs, const DebugHUDRow& rhs )
+        {
+            if ( sort == DebugHUDRowSort::Label )
+            {
+                const int32 compared = StringUtil::compare( lhs._label, rhs._label, TextCase::IgnoreCase );
+                if ( compared != 0 )
+                    return bAscending ? compared < 0 : compared > 0;
+                return lhs._sourceIndex < rhs._sourceIndex;
+            }
+            float32    lhsValue   = 0.0f;
+            float32    rhsValue   = 0.0f;
+            const bool bLhsNumber = StringUtil::parseFloat( string_view( lhs._value ).substr( 0, lhs._value.find( ' ' ) ), lhsValue );
+            const bool bRhsNumber = StringUtil::parseFloat( string_view( rhs._value ).substr( 0, rhs._value.find( ' ' ) ), rhsValue );
+            if ( bLhsNumber != bRhsNumber )
+                return bLhsNumber;
+            if ( bLhsNumber && lhsValue != rhsValue )
+                return bAscending ? lhsValue < rhsValue : lhsValue > rhsValue;
+            return lhs._sourceIndex < rhs._sourceIndex;
+        } );
+        return listRow;
+    }
+
+    GameObjectHandle DebugHUDSectionLines::findLineObject( const DebugHUDSectionWriter& writer, string_view label )
+    {
+        for ( uint32 index = 0; index < writer.getLineCount(); ++index )
+        {
+            const DebugHUDLine& line = writer.getLineAt( index );
+            if ( line._object.isValid() && StringUtil::equals( line._label, label, TextCase::IgnoreCase ) )
+                return line._object;
+        }
+        return GameObjectHandle{};
     }
 
     CSVTable DebugHUDSectionLines::makeTable( string_view sectionName, const DebugHUDSectionWriter& writer, string_view filter )

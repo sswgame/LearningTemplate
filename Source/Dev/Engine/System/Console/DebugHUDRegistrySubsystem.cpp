@@ -91,6 +91,13 @@ namespace sw
         storeLine( "...", more.view(), DebugHUDLineStyle::Neutral );
     }
 
+    void DebugHUDSectionWriter::addObjectLine( string_view label, string_view value, GameObjectHandle object )
+    {
+        addLine( label, value );
+        if ( _skippedLineCount == 0 && _lineCount > 0 )
+            _listLine[_lineCount - 1]._object = object;
+    }
+
     void DebugHUDSectionWriter::storeLine( string_view label, string_view value, DebugHUDLineStyle style )
     {
         if ( _lineCount == _listLine.size() )
@@ -98,7 +105,8 @@ namespace sw
         DebugHUDLine& line = _listLine[_lineCount];
         line._label.assign( label.data(), label.size() );
         line._value.assign( value.data(), value.size() );
-        line._style = style;
+        line._style  = style;
+        line._object = GameObjectHandle{};
         ++_lineCount;
     }
 

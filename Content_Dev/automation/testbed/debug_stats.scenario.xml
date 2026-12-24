@@ -60,6 +60,15 @@
 	<DevCommand line="hud.print gameplay"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[gameplay] gimmicks: " atLeast="1"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[gameplay] gimmicks: 0" count="0"/>
+	<!-- 개발 창과 같은 정렬 · 거르기, 줄을 누른 것과 같은 고르기(대상 지정 + 디버그 카메라) -->
+	<DevCommand line="hud.sort gameplay label asc Platform"/>
+	<ExpectLog id="DebugStats.Row" contains="[gameplay] row 0 LiftPlatform:" count="0"/>
+	<ExpectLog id="DebugStats.Row" contains="[gameplay] row 0 MovingPlatform: gimmick" count="1"/>
+	<ExpectLog id="DebugStats.Row" contains="[gameplay] row 1 RotatingPlatform: gimmick" count="1"/>
+	<DevCommand line="debug.select gameplay RotatingPlatform"/>
+	<ExpectLog id="DebugGoto.Result" contains="debug.goto: RotatingPlatform" atLeast="1"/>
+	<DevCommand line="debug.goto off"/>
+	<DevCommand line="debug.target clear"/>
 
 	<!-- 예산: 오브젝트 상한 1 을 넘으므로 그 줄만 경고 -->
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="(warning)" count="0"/>

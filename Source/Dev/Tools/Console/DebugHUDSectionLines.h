@@ -4,8 +4,12 @@
  * @details 감시 값 층(`Dev/Engine/Diagnostics/Automation`)이 HUD 레지스트리(`Dev/Engine/System/Console`)보다 위라 둘을 잇는 곳이 여기다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {
@@ -13,6 +17,24 @@ namespace sw
 
     struct CSVTable;
     struct DebugHUDSectionRegistration;
+
+    /** @brief 개발 창 · `hud.sort` 가 거르고 정렬하는 줄 하나입니다. */
+    struct DebugHUDRow
+    {
+        string           _label{};
+        string           _value{};
+        GameObjectHandle _object{};
+        uint32           _sourceIndex{ 0 }; ///< 섹션이 적은 차례
+        uint8            _bWarning{ SW_FALSE };
+    };
+
+    /** @brief 줄을 무엇으로 정렬할지입니다(`None` 은 섹션이 적은 차례). */
+    enum class DebugHUDRowSort : uint8
+    {
+        None,
+        Label,
+        Value
+    };
 
     /** @struct DebugHUDSectionLines @brief 파일 머리말 참고. */
     struct SW_DEV_TOOLS_API DebugHUDSectionLines
@@ -25,6 +47,13 @@ namespace sw
         static bool isPlainFileName( string_view fileName );
         /** @brief @p writer 의 줄을 CSV 표(Section · Line · Value · Warning)로 바꿉니다. */
         static CSVTable makeTable( string_view sectionName, const DebugHUDSectionWriter& writer, string_view filter );
+        /**
+         * @brief @p writer 의 줄에서 @p filter 에 맞는 것을 @p sort · @p order 로 늘어놓습니다.
+         * @details 값 정렬은 값 첫 낱말의 수로 견준다. 수가 아닌 값은 방향과 상관없이 뒤에 섹션 차례로 둔다.
+         */
+        static vector<DebugHUDRow> makeRows( const DebugHUDSectionWriter& writer, string_view filter, DebugHUDRowSort sort, SortOrder order );
+        /** @brief 줄 이름이 @p label(대소문자 무시)이고 오브젝트를 가리키는 첫 줄의 핸들입니다(없으면 무효). */
+        static GameObjectHandle findLineObject( const DebugHUDSectionWriter& writer, string_view label );
 
     private:
         static void writeWatches( const DebugHUDSectionRegistration& section, DebugHUDSectionWriter& writer );

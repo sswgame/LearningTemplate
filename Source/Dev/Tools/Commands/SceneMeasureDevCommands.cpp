@@ -15,6 +15,7 @@
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Engine/System/Console/GameplayDebugTarget.h"
 #include "Dev/Tools/Commands/SceneMeasure.h"
+#include "Dev/Tools/Console/DebugHUDSectionLines.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/GameTimeScaleSubsystem.h"
@@ -174,6 +175,24 @@ namespace sw
                 return DevCommandReply::okFormat( "debug.pick: %# #%#", pBest->getName().c_str(), pBest->getObjectID() );
             }
 
+            /** @brief `debug.select <섹션> <줄 이름>` — 개발 창에서 줄을 누른 것과 같다: 그 줄의 오브젝트를 대상으로 잡고 디버그 카메라를 옮깁니다. */
+            static DevCommandResult runSelect( const SceneIterationKey& key, const vector<string>& listArgument )
+            {
+                const DebugHUDRegistrySubsystem* const   pRegistry = engine::findSubsystem<DebugHUDRegistrySubsystem>();
+                const DebugHUDSectionRegistration* const pSection  = pRegistry != nullptr ? pRegistry->findSection( listArgument[0] ) : nullptr;
+                if ( pSection == nullptr )
+                    return DevCommandFailure::makeFormat( "debug.select: no section '%#' (hud list)", listArgument[0] );
+                DebugHUDSectionWriter writer{ key };
+                DebugHUDSectionLines::write( *pSection, writer );
+                const GameObjectHandle object = DebugHUDSectionLines::findLineObject( writer, listArgument[1] );
+                if ( object.isValid() == false )
+                    return DevCommandFailure::makeFormat( "debug.select: no object line '%#' in '%#'", listArgument[1], listArgument[0] );
+                GameplayDebugTarget::setTarget( object );
+                fixed_string<constant::buffer::kMax32> argument;
+                formatstring( argument, "#%#", object.objectID() );
+                return runGoto( vector<string>{ string( argument.view() ) } );
+            }
+
             /**
              * @brief `debug.goto <오브젝트>` 는 디버그 카메라를 그 오브젝트 뒤 위에 세워 보게 하고, `debug.goto off` 는 지웁니다. 게임은 멈추지 않습니다.
              * @details 우선순위가 가장 높은 게임 카메라라 고르기에서 이긴다. shortcut: 컷 카메라(시네마틱)가 있으면 그것이 그린다 — 컷 중에도 보려면 `setCutCamera` 자리를 쥔다.
@@ -209,6 +228,8 @@ namespace sw
                     &SceneMeasureDevCommandsInternal::runMeasure );
     SW_DEV_COMMAND( DebugGoto, "debug.goto", "debug.goto <object|#id|off>", "Look at an object with a debug camera while the game keeps running", &SceneMeasureDevCommandsInternal::runGoto );
     SW_DEV_SCENE_COMMAND( DebugPick, "debug.pick", "debug.pick", "Make the object nearest to the view center the debug target", &SceneMeasureDevCommandsInternal::runPick );
+    SW_DEV_SCENE_COMMAND( DebugSelect, "debug.select", "debug.select <section> <line>", "Target the object of a debug HUD line and look at it with the debug camera",
+                          &SceneMeasureDevCommandsInternal::runSelect );
     SW_DEBUG_HUD_CATEGORY( debugcamera, "debugcamera", "Debug camera (numpad fly)", SceneMeasureDevCommandsInternal::kCameraSectionOrder, DebugHUDSectionFlag::kDrawsWhileHidden,
                            &SceneMeasureDevCommandsInternal::writeCamera, &SceneMeasureDevCommandsInternal::flyCamera, nullptr );
 } // namespace sw
