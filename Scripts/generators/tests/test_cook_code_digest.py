@@ -13,7 +13,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from generators.cook_code_digest import _make_header_text, _make_tool_version_text  # noqa: E402
+from generators.cook_code_digest import _compute_digest, _make_header_text, _make_tool_version_text  # noqa: E402
+from generators.file_digest_cache import FileDigestCache  # noqa: E402
 
 TRIPLET = "x64-windows"
 STATUS_TEXT = (
@@ -55,6 +56,19 @@ class CookCodeDigestTest(unittest.TestCase):
                 _make_tool_version_text(status_path, TRIPLET)
             with self.assertRaises(ValueError):   # 다른 트리플릿에만 깔렸으면 없는 것이다
                 _make_tool_version_text(write_status(folder, STATUS_TEXT), "arm64-android")
+
+    def test_compile_flags_change_every_digest(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            flags_path = root / "cmake" / "Toolchain" / "Compiler" / "Clang.cmake"
+            flags_path.parent.mkdir(parents=True)
+            flags_path.write_text("-ffp-contract=fast\n", encoding="utf-8")
+            (root / "vcpkg.json").write_text("{}\n", encoding="utf-8")
+            (root / "cooker.cpp").write_text("int x;\n", encoding="utf-8")
+            before = _compute_digest(root, ["cooker.cpp"], FileDigestCache(root / "cache_before.json"))
+            flags_path.write_text("-ffp-contract=off\n", encoding="utf-8")
+            after = _compute_digest(root, ["cooker.cpp"], FileDigestCache(root / "cache_after.json"))
+        self.assertNotEqual(before, after)
 
 
 if __name__ == "__main__":

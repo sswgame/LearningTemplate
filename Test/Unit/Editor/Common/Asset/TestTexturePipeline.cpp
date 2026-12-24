@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Editor/Common/Asset/Texture/HeightfieldImporter.h"
 #include "Editor/Common/Asset/Texture/RawImageData.h"
@@ -358,6 +359,51 @@ SW_TEST_CASE( EditorTexturePipelineTest, NormalVarianceRaisesMipRoughness )
     rule._normalRoughnessSource = "../crate_normal.tga";
     SW_EXPECT_LOG( "TextureImporter.NormalRoughnessSourceMalformed" );
     SW_EXPECT_FALSE( TextureImporter::importTexture( rawFolder.join( "crate_orm.tga" ), root.join( "Content/textures/crate_orm.dds" ), rule ) );
+
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
+}
+
+/**
+ * @brief [EditorTexturePipelineTest] 같은 입력은 같은 DDS 바이트다(임포트 산출물을 커밋한다) — 노멀 분산 거칠기 · 밉 · 블록 압축 경로, 작업 시스템이 있든 없든
+ * @details 원본 높이 160 이면 맨 위 밉이 띠(64 행) 셋으로 나뉜다. 노멀이 평평하면 분산이 0 이라 거칠기 계산을 지나지 않으므로 잡음을 쓴다.
+ */
+SW_TEST_CASE( EditorTexturePipelineTest, SameInputImportsToTheSameBytes )
+{
+    constexpr uint32   kSize     = 160;
+    const AbsolutePath root      = test::makeScratchPath( "TextureDeterminism" );
+    const AbsolutePath rawFolder = root.join( "Content_Raw/textures" );
+    vector<uint8>      normal( MathUtil::multiplySize( kSize, kSize, 4 ), 255 );
+    vector<uint8>      orm( normal.size(), 255 );
+    uint32             seed = 12345;
+    for ( size_t index = 0; index < normal.size(); ++index )
+    {
+        if ( index % 4 == 3 )
+            continue;
+        seed          = seed * 1664525u + 1013904223u;
+        normal[index] = static_cast<uint8>( 64u + ( seed >> 8 ) % 128u );
+        orm[index]    = static_cast<uint8>( seed >> 16 );
+    }
+    SW_REQUIRE_TRUE( writeUncompressedImage( rawFolder.join( "noise_normal.tga" ), kSize, kSize, normal, 4 ) );
+    SW_REQUIRE_TRUE( writeUncompressedImage( rawFolder.join( "noise_orm.tga" ), kSize, kSize, orm, 4 ) );
+
+    TextureImportRule rule;
+    rule._format                = TextureImportFormat::BC1;
+    rule._bSRGB                 = SW_FALSE;
+    rule._normalRoughnessSource = "noise_normal.tga";
+
+    TaskSubsystem taskSubsystem;
+    SW_REQUIRE_TRUE( taskSubsystem.initialize( 4 ) );
+    const AbsolutePath serialPath   = root.join( "Content/textures/serial.dds" );
+    const AbsolutePath parallelPath = root.join( "Content/textures/parallel.dds" );
+    SW_EXPECT_TRUE( TextureImporter::importTexture( rawFolder.join( "noise_orm.tga" ), serialPath, rule ) );
+    SW_EXPECT_TRUE( TextureImporter::importTexture( rawFolder.join( "noise_orm.tga" ), parallelPath, rule, &taskSubsystem ) );
+    taskSubsystem.shutdown();
+
+    vector<uint8> serialBytes;
+    vector<uint8> parallelBytes;
+    SW_REQUIRE_TRUE( FileUtil::readFile( serialPath, serialBytes ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::readFile( parallelPath, parallelBytes ).has_value() );
+    SW_EXPECT_TRUE( serialBytes == parallelBytes );
 
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
