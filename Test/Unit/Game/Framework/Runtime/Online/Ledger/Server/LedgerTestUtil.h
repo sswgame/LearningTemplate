@@ -3,6 +3,7 @@
  * @brief 온라인 서버 테스트가 원장 잔액을 읽는 도우미입니다(Tests 폴더라 배포에 없다).
  */
 #pragma once
+#include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
 
 #include "Framework/TestCaseRegistration.h"

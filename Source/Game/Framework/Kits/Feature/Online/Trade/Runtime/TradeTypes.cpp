@@ -29,6 +29,8 @@ namespace sw
                 return TradeServiceResult::fail( OnlineError::kInsufficientFunds );
             case TradeCloseReason::CapExceeded:
                 return TradeServiceResult::fail( OnlineError::kCapExceeded );
+            case TradeCloseReason::NotTradable:
+                return TradeResult::NotTradable;
             case TradeCloseReason::PartyLeft:
                 return TradeServiceResult::fail( OnlineError::kNotFound ); // 정산 중 상대가 탈퇴로 지워졌다
             case TradeCloseReason::None:

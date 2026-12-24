@@ -288,7 +288,9 @@ namespace sw
         /** @brief 최근 것부터 분개를 읽습니다. @p cursor 는 앞 쪽이 반환한 @p outNextCursor 이며 처음은 빈 글입니다. 다 읽었으면 @p outNextCursor 가 빕니다. */
         [[nodiscard]] static ServiceStoreResult listHistory( IServiceStoreConnection& connection, const LedgerHolder& holder, string_view cursor, int32 maxCount,
                                                              vector<LedgerJournalEntry>& outListEntry, string& outNextCursor );
-        [[nodiscard]] static ServiceStoreResult findJournal( IServiceStoreConnection& connection, string_view journalKey, LedgerJournalEntry& outEntry );
+        /** @brief 분개 하나를 읽습니다. 없으면 `NotFound`, 키가 규칙 밖이면 `Invalid` 입니다. @p pOutListHolderBalance 를 주면 그 이동 뒤의 보유자 잔액도 채웁니다(재시도의 재생 답). */
+        [[nodiscard]] static ServiceStoreResult findJournal( IServiceStoreConnection& connection, string_view journalKey, LedgerJournalEntry& outEntry,
+                                                             vector<LedgerTransferResult::HolderBalance>* pOutListHolderBalance = nullptr );
         /** @brief `listHistory` 가 @p before 보다 앞선 분개부터 읽게 하는 첫 커서입니다. 보유자 키를 만들 수 없으면 없음입니다. */
         [[nodiscard]] static optional<string> tryMakeHistoryCursor( const LedgerHolder& holder, UnixMilliseconds before );
 

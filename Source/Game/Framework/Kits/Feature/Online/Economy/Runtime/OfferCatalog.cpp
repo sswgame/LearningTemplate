@@ -233,21 +233,33 @@ namespace sw
             const ItemDef* pDef = assetID.getKind() == LedgerAssetKind::Item && pItems != nullptr ? pItems->find( hashed_string( assetID.getName() ) ) : nullptr;
             return pDef != nullptr && pDef->hasInstanceData() ? pDef : nullptr;
         };
+        // 원장이 거절하는 개체(`LedgerItemState::isValid`)를 파는 상품은 구매마다 진다 — 기동 때 거른다
+        const auto isGrantAllowed = []( const ItemDef& item, const LedgerAssetID& assetID )
+        {
+            bool bShape = item._optionCount <= LedgerItemState::kMaxOptionLines && item._maxDurability <= LedgerItemState::kMaxDurability;
+            for ( const ItemOptionDef& option : item._listOption )
+            {
+                bShape = bShape && string_view( option._id.c_str() ).size() <= static_cast<size_t>( LedgerItemOption::kMaxIDSize );
+            }
+            return bShape && LedgerAssetID::makeItemInstance( assetID.getName(), 1 ).has_value();
+        };
         int64 grantedCount = 0;
         int64 dropCount    = 0;
         bool  bEncodable   = true;
         for ( const LedgerAssetAmount& grant : def._listGrant )
         {
-            if ( findEquipment( grant._assetID ) == nullptr )
+            const ItemDef* const pItem = findEquipment( grant._assetID );
+            if ( pItem == nullptr )
                 continue;
-            bEncodable = bEncodable && LedgerAssetID::makeItemInstance( grant._assetID.getName(), 1 ).has_value();
+            bEncodable = bEncodable && isGrantAllowed( *pItem, grant._assetID );
             grantedCount += MathUtil::min( grant._amount, kMaxEquipmentPerPurchase + 1 );
         }
         for ( const OfferDrop& drop : def._listDrop )
         {
-            if ( findEquipment( drop._assetID ) == nullptr )
+            const ItemDef* const pItem = findEquipment( drop._assetID );
+            if ( pItem == nullptr )
                 continue;
-            bEncodable = bEncodable && LedgerAssetID::makeItemInstance( drop._assetID.getName(), 1 ).has_value();
+            bEncodable = bEncodable && isGrantAllowed( *pItem, drop._assetID );
             dropCount  = MathUtil::max( dropCount, MathUtil::min( drop._amount, kMaxEquipmentPerPurchase + 1 ) );
         }
         if ( grantedCount == 0 && dropCount == 0 )
@@ -286,7 +298,7 @@ namespace sw
             if ( pUndefined == nullptr && isEquipmentShapeValid( def, pItems ) == false )
             {
                 StringBuilder<constant::buffer::kMax256> refusal;
-                refusal.appendFormat( "offer '%#' grants equipment it cannot issue (only a virtual-price offer without refundDays or giftable may, at most %# per purchase, id up to %# characters)", def._id,
+                refusal.appendFormat( "offer '%#' grants equipment it cannot issue (only a virtual-price offer without refundDays or giftable may, at most %# per purchase, id up to %# characters, options and durability within the ledger limits)", def._id,
                                       kMaxEquipmentPerPurchase, LedgerAssetID::kMaxItemDefIDSize );
                 return refusal.toString();
             }

@@ -66,10 +66,10 @@ namespace sw
             static constexpr uint64 kSettleAuditUnique = 0x5E771Eull; ///< 정산 감사 기록은 거래당 하나이다. 재시도가 둘을 만들지 않게 한다
             static constexpr int32  kRecoverPageSize   = 256;
             /**
-             * @brief 정산 트랜잭션의 쓰기 상한입니다. 원장: 잔액(두 계정 × 양쪽 항목 자산) + 묘비 조건 2 + 분개 · 분개 TTL 색인 · 내역 2,
+             * @brief 정산 트랜잭션의 쓰기 상한입니다. 원장: 잔액(두 계정 × 양쪽 항목 자산) + 장비 개체 레코드(항목마다 하나) + 묘비 조건 2 + 분개 · 분개 TTL 색인 · 내역 2,
              *        거래: 레코드 · TTL 색인 · 활성 2 · 주인, 감사: 줄 · TTL 색인. 원장 상한 64 를 넘으면 정산이 Invalid 로 진다.
              */
-            static constexpr int32 kMaxSettleWriteCount = 2 * TradeConstant::kMaxLegsOnWire + 2 + 1 + 1 + 2 + 5 + 2;
+            static constexpr int32 kMaxSettleWriteCount = 3 * TradeConstant::kMaxLegsOnWire + 2 + 1 + 1 + 2 + 5 + 2;
             static_assert( kMaxSettleWriteCount <= ServiceTransaction::kMaxWriteCount, "거래 정산 트랜잭션이 쓰기 상한을 넘을 수 있다 - 항목 상한을 줄이거나 쓰기를 나눈다" );
 
             /** @brief 거래 레코드를 써 @p inoutTransaction 에 넣습니다. 못 쓰면 오류 로그를 남기고 false 이며 아무것도 넣지 않습니다. */
@@ -512,6 +512,12 @@ namespace sw
             TradeStateMachine::close( inoutNext, TradeState::Failed, TradeCloseReason::PartyLeft, now );
             return TradeResult::Ok;
         }
+        if ( staged == LedgerResult::Invalid )
+        {
+            inoutTransaction.clear(); // 올린 뒤 다른 길로 넘긴 장비의 이전 횟수가 바닥났다 — 다시 확정해도 같은 답이라 열어 두지 않고 실패로 닫는다
+            TradeStateMachine::close( inoutNext, TradeState::Failed, TradeCloseReason::NotTradable, now );
+            return TradeResult::Ok;
+        }
         if ( staged != LedgerResult::Ok )
             return Ledger::toRequestResult<TradeResult>( staged );
         outStage._bStaged = outLedger._bReplayed == SW_FALSE;
@@ -579,7 +585,7 @@ namespace sw
             const ServiceStoreResult read = Ledger::readItem( attempt, leg._assetID, item._state );
             if ( read != ServiceStoreResult::Ok && read != ServiceStoreResult::NotFound )
                 return TradeServiceResult::fail( OnlineError::kUnavailable );
-            if ( read == ServiceStoreResult::NotFound || item._state._bBound == SW_TRUE )
+            if ( read == ServiceStoreResult::NotFound || item._state.isTransferable() == false )
                 return TradeResult::NotTradable;
             inoutSide._listItem.push_back( std::move( item ) );
         }

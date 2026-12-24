@@ -410,21 +410,20 @@ namespace sw
 
             /**
              * @brief 같은 분개 키의 분개가 이미 있으면 그 결과를 돌려주고(재생이면 Ok 이고 @p outReply 에 잔액을 넣는다, 다른 구매의 키이면 `kInvalidRequest`) 없으면 빈 값입니다.
-             * @details 지금 잔액으로 분개 항목을 다시 짤 수 없다. 재원이 비었을 수 있기 때문이다. 그래서 저장된 분개의 항목으로 재생한다.
+             * @details 지금 잔액 · 새 난수로는 처음 분개를 다시 짤 수 없다(재원이 비었거나 다른 개체를 뽑는다). 그래서 사유 · 메모로 같은 구매인지 보고 저장된 분개의 답을 그대로 돌려준다.
              */
             template <typename TReply>
             [[nodiscard]] static optional<EconomyServiceResult> findReplay( IServiceStoreConnection& connection, const LedgerTransferRequest& request, uint64 accountID, TReply& outReply )
             {
-                LedgerJournalEntry entry;
-                if ( Ledger::findJournal( connection, request._journalKey, entry ) != ServiceStoreResult::Ok )
+                LedgerJournalEntry       entry;
+                LedgerTransferResult     replay;
+                const ServiceStoreResult found = Ledger::findJournal( connection, request._journalKey, entry, &replay._listHolderBalance );
+                if ( found == ServiceStoreResult::Unavailable )
+                    return EconomyServiceResult::fail( OnlineError::kUnavailable ); // 이미 산 것인지 모른다
+                if ( found != ServiceStoreResult::Ok )
                     return nullopt;
                 if ( entry._reason != request._reason || entry._memo != request._memo )
                     return EconomyServiceResult::fail( OnlineError::kInvalidRequest ); // 다른 구매에 쓴 멱등 키이다
-                LedgerTransferRequest stored = request;
-                stored._listPosting          = std::move( entry._listPosting );
-                LedgerTransferResult replay;
-                if ( Ledger::resolveConflict( connection, stored, replay ) != LedgerResult::Ok )
-                    return EconomyServiceResult::fail( OnlineError::kInvalidRequest );
                 EconomyStoreLogic::collectAccountBalances( replay, accountID, outReply._listBalance );
                 outReply._bReplayed = SW_TRUE;
                 return EconomyServiceResult{ EconomyResult::Ok };

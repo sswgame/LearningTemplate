@@ -486,6 +486,12 @@ namespace sw
                 const AdminServiceResult checked = validateTargets( connection, command );
                 if ( checked != AdminResult::Ok )
                     return checked;
+                // 장비를 수량으로 붙인 발행 우편 · 캠페인은 받을 때마다 원장이 거절해 함께 든 것까지 못 받는다 — 만들 때 거절한다
+                for ( const LedgerAssetAmount& attachment : request._listAttachment )
+                {
+                    if ( command._policy.needsInstance( attachment._assetID.getText() ) )
+                        return AdminServiceResult::fail( OnlineError::kInvalidRequest );
+                }
                 ServiceAuditEntry audit;
                 audit._instigator         = ServiceAuditLog::makeOperatorInstigator( command._adminID );
                 audit._subject            = ServiceAuditLog::makeAccountInstigator( request._accountID );

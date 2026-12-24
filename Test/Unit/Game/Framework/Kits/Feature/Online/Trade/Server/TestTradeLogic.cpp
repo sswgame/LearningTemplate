@@ -666,6 +666,70 @@ SW_TEST_CASE( TradeLogicTest, EquipmentMovedAfterLockFailsTheSettlement )
     SW_EXPECT_EQUAL( int64( 0 ), world.getBalanceOf( kBob, kSocketedBlade ) );
 }
 
+/** @brief [TradeLogicTest] 이전 횟수가 바닥난 장비: 올릴 때 NotTradable 이고, 잠근 뒤 남에게 넘겨 바닥났으면 확정이 거래를 실패로 닫는다(열린 채 묶이지 않는다) */
+SW_TEST_CASE( TradeLogicTest, EquipmentWithoutTransfersLeftClosesTheTrade )
+{
+    TradeWorld      world;
+    TradeFixture&   rig = world._rig;
+    LedgerItemState spent;
+    spent._transferLeft  = 0;
+    LedgerItemState last = spent;
+    last._transferLeft   = 1;
+    SW_REQUIRE_TRUE( mintEquipment( world, kAlice, kBoundBlade, &spent, "test/mint/spent" ) == LedgerResult::Ok );
+    SW_REQUIRE_TRUE( mintEquipment( world, kAlice, kSocketedBlade, &last, "test/mint/last" ) == LedgerResult::Ok );
+    const uint64 tradeID = rig.invite( kAlice, kBob )._snapshot._tradeID;
+    SW_REQUIRE_TRUE( rig.respond( kBob, tradeID )._result == TradeResult::Ok );
+    SW_EXPECT_TRUE( rig.offer( kAlice, tradeID, kBoundBlade, 1 )._result == TradeResult::NotTradable );
+    SW_REQUIRE_TRUE( rig.offer( kAlice, tradeID, kSocketedBlade, 1 )._result == TradeResult::Ok );
+    SW_REQUIRE_TRUE( rig.offer( kBob, tradeID, "cur.gem", 20 )._result == TradeResult::Ok );
+    SW_REQUIRE_TRUE( rig.lock( kAlice, tradeID )._result == TradeResult::Ok );
+    const TradeCompletion locked = rig.lock( kBob, tradeID );
+    SW_REQUIRE_TRUE( locked._result == TradeResult::Ok );
+    const TradeCompletion first = rig.confirm( kAlice, locked._snapshot );
+
+    LedgerTransferRequest handOver = LedgerTransferRequest::makeWithoutPolicy();
+    handOver.addPosting( LedgerHolder::makeAccount( kAlice ), LedgerHolder::makeAccount( kCarol ), LedgerAssetID::parseOrEmpty( kSocketedBlade ), 1 );
+    handOver._journalKey = "test/move/last";
+    handOver._reason     = "test.move";
+    LedgerTransferResult moved;
+    SW_REQUIRE_TRUE( Ledger::executeTransfer( world._database, handOver, moved ) == LedgerResult::Ok );
+
+    const TradeCompletion failed = rig.confirm( kBob, first._snapshot );
+    SW_EXPECT_TRUE( failed._result == TradeResult::NotTradable );
+    SW_EXPECT_TRUE( failed._snapshot._state == TradeState::Failed );
+    SW_EXPECT_EQUAL( int64( 50 ), world.getBalanceOf( kBob, "cur.gem" ) );
+    SW_EXPECT_TRUE( rig.invite( kBob, kCarol )._result == TradeResult::Ok ); // 두 사람이 풀렸다
+}
+
+/** @brief [TradeLogicTest] 계정의 장비 개체 수 상한: 상한까지는 받고 하나 더는 CapExceeded 다(지갑 응답 하나에 다 싣는다) */
+SW_TEST_CASE( TradeLogicTest, EquipmentCountIsCappedPerAccount )
+{
+    TradeWorld world;
+    uint64     nextID   = 1;
+    const auto mintMany = [&]( int32 count )
+    {
+        LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy();
+        for ( int32 index = 0; index < count; ++index )
+        {
+            const LedgerAssetID asset = LedgerAssetID::makeItemInstance( "blade_rune", nextID++ ).value();
+            request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( kAlice ), asset, 1 );
+            request._listMintItem.push_back( LedgerItem{ asset, LedgerItemState{} } );
+        }
+        StringBuilder<constant::buffer::kMax64> journalKey;
+        journalKey.appendFormat( "test/mint/many.%#", nextID );
+        request._journalKey = journalKey.toString();
+        request._reason     = "test.mint";
+        LedgerTransferResult result;
+        return Ledger::executeTransfer( world._database, request, result );
+    };
+    static_assert( LedgerConstant::kMaxItemInstancesPerAccount % LedgerConstant::kMaxPostingCount == 0, "한 요청에 다리 상한만큼 발행해 상한에 딱 맞춘다" );
+    for ( int32 issued = 0; issued < LedgerConstant::kMaxItemInstancesPerAccount; issued += LedgerConstant::kMaxPostingCount )
+    {
+        SW_REQUIRE_TRUE( mintMany( LedgerConstant::kMaxPostingCount ) == LedgerResult::Ok );
+    }
+    SW_EXPECT_TRUE( mintMany( 1 ) == LedgerResult::CapExceeded );
+}
+
 /** @brief [TradeLogicTest] 장비 개체 발행: 상태 없이 · 같은 id 를 다시 · 한 요청에 두 번은 거절하고, 같은 분개 키는 재생이며 내용이 다르면 거절이다. 귀속은 계정 사이를 건너지 못한다 */
 SW_TEST_CASE( TradeLogicTest, EquipmentIsMintedOnceWithState )
 {

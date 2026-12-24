@@ -770,6 +770,29 @@ SW_TEST_CASE( AdminServiceTest, MailAttachmentsAreCappedPerAsset )
     SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::BulkMail::kID, bulk )._serviceResult == AdminResult::Ok );
 }
 
+/** @brief [AdminServiceTest] 장비를 수량으로 붙인 우편 · 일괄 우편 · 캠페인은 만들 때 거절한다 — 받을 때마다 원장이 거절해 영영 못 받는 우편이 남지 않는다 */
+SW_TEST_CASE( AdminServiceTest, EquipmentStackCannotBeMailed )
+{
+    AdminFixture rig;
+    AdminRequest mail = makeRequest();
+    mail._accountID   = kPlayer;
+    mail._batchID     = 9;
+    mail._listAccountID.push_back( kPlayer );
+    mail._start = kNow;
+    mail._end   = kNow + kDay;
+    mail._listAttachment.push_back( makeAttachment( "cur.gold", 10 ) );
+    for ( const uint16 method : { AdminMethod::SendMail::kID, AdminMethod::BulkMail::kID, AdminMethod::CreateCampaign::kID } )
+    {
+        SW_EXPECT_TRUE( rig.call( kSuper, method, mail )._serviceResult == AdminResult::Ok );
+    }
+    mail._batchID = 10;
+    mail._listAttachment.push_back( makeAttachment( test::OpenLedgerPolicy::kInstanceOnlyAsset, 1 ) );
+    for ( const uint16 method : { AdminMethod::SendMail::kID, AdminMethod::BulkMail::kID, AdminMethod::CreateCampaign::kID } )
+    {
+        SW_EXPECT_TRUE( rig.call( kSuper, method, mail )._serviceResult.hasError( OnlineError::kInvalidRequest ) );
+    }
+}
+
 /**
  * @brief [AdminServiceTest] GM 우편 키는 멱등 키의 낮은 절반만 쓴다: 같은 키의 재전송은 같은 답이고, 낮은 절반만 같은 다른 명령은 우편 하나로 합쳐지지 않고 InvalidRequest 다
  * @details 변이: 합침을 거절하지 않으면 두 번째 우편이 Ok 로 답하고 보내지지 않는다.

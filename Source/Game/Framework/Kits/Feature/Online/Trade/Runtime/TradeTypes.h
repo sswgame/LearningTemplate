@@ -41,7 +41,7 @@ namespace sw
         Invited = 0, ///< 신청했다. 상대가 받으면 Open 이 된다
         Open,        ///< 제시, 잠금, 확정을 진행 중이다
         Settled,     ///< 정산했다. 분개 하나로 처리한다
-        Failed,      ///< 정산할 때 잔액이 모자라거나 상한을 넘었다. 아무것도 움직이지 않았다
+        Failed,      ///< 정산할 때 잔액이 모자라거나 상한을 넘었거나 넘길 수 없는 장비가 있었다. 아무것도 움직이지 않았다
         Cancelled    ///< 취소, 거절, 떠남, 시한, 재시작으로 닫혔다. 아무것도 움직이지 않았다
     };
 
@@ -57,7 +57,8 @@ namespace sw
         ServerRestart,
         Sanctioned,
         InsufficientFunds,
-        CapExceeded
+        CapExceeded,
+        NotTradable ///< 올린 뒤 장비의 이전 횟수가 바닥났다
     };
 
     /** @brief 거래 호출의 결과입니다. 와이어 값입니다. */
