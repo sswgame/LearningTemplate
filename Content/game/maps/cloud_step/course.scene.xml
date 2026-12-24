@@ -294,7 +294,7 @@
 		<entity id="21" name="IslandPipeMouth">
 			<GameObject _schemaVersion="0" _name="IslandPipeMouth" _bActive="true">
 				<_listComponent>
-					<RigidBodyComponent _localID="7198733165449302788" _localPosition="20,0.5,-5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="20,4.5,-5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
 						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.6,0.4,0.6" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
 								<_listPoint />
@@ -310,7 +310,7 @@
 		<entity id="22" name="Star3">
 			<GameObject _schemaVersion="0" _name="Star3" _bActive="true">
 				<_listComponent>
-					<SceneComponent _localID="12574257654564749349" _localPosition="23,0.8,-5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<SceneComponent _localID="12574257654564749349" _localPosition="23,4.8,-5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.4,0.4,0.4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
 				</_listComponent>
 			</GameObject>
@@ -337,7 +337,7 @@
 							<GimmickNodeDesc _id="got2" _kind="Latch" _params="" />
 							<GimmickNodeDesc _id="left2" _kind="Not" _params="" />
 							<GimmickNodeDesc _id="show2" _kind="Enable" _params="" />
-							<GimmickNodeDesc _id="near3" _kind="Proximity" _params="radius=0.8; tag=Player; planar=1" />
+							<GimmickNodeDesc _id="near3" _kind="Proximity" _params="radius=1.2; tag=Player" />
 							<GimmickNodeDesc _id="got3" _kind="Latch" _params="" />
 							<GimmickNodeDesc _id="left3" _kind="Not" _params="" />
 							<GimmickNodeDesc _id="show3" _kind="Enable" _params="" />
@@ -424,6 +424,21 @@
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.2,0.5,0.1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
 					<SizePowerItemComponent _localID="3391175520117733807" _bGrantsGlide="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="27" name="CloudIsland">
+			<GameObject _schemaVersion="0" _name="CloudIsland" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="22,3.75,-5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="4,0.25,2.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="8,0.5,5" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="4.8" />
 				</_listComponent>
 			</GameObject>
 		</entity>

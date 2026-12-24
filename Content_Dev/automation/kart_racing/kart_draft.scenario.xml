@@ -10,5 +10,7 @@
 	<Tap slot="Key.W" hold="240"/>
 	<WaitUntil watch="KartRacing.StartBoostCount" atLeast="1" timeoutFrames="90"/>
 	<WaitUntil watch="KartRacing.SlipstreamCount" atLeast="1" timeoutFrames="900"/>
+	<Expect watch="KartRacing.StartBoostCount" atLeast="1"/>
+	<Expect watch="KartRacing.SlipstreamCount" atLeast="1"/>
 	<Pass/>
 </Scenario>

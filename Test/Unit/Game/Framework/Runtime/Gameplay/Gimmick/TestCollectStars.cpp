@@ -4,6 +4,8 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickDef.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickNodeRegistry.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestCollectStars )

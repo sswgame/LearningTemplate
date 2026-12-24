@@ -9,6 +9,8 @@
 	<Tap slot="Key.S" hold="90"/>
 	<WaitUntil watch="Object.Property" target="Player" key="SizePowerComponent._growCount" atLeast="1" timeoutFrames="120"/>
 	<WaitUntil watch="Object.Property" target="Player" key="SizePowerComponent._shrinkCount" atLeast="1" timeoutFrames="180"/>
+	<Expect watch="Object.Property" target="Player" key="SizePowerComponent._growCount" equals="1"/>
+	<Expect watch="Object.Property" target="Player" key="SizePowerComponent._shrinkCount" equals="1"/>
 	<Expect watch="Object.Z" target="Player" atMost="-9"/>
 	<Pass/>
 </Scenario>
