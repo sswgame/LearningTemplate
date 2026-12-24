@@ -38,6 +38,9 @@
             "_name": "Game_Domain"
         },
         {
+            "_name": "Game_Parallel"
+        },
+        {
             "_name": "Game_ModSupport"
         },
         {

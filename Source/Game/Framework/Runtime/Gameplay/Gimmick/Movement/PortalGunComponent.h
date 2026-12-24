@@ -62,6 +62,8 @@ namespace sw
         hashed_string _surfaceMaterial{};
         PROPERTY( Category = "Portal Gun", DisplayName = "Range", Min = 0.0, Units = m )
         float32 _range{ 50.0f };
+        PROPERTY( Category = "Portal Gun", DisplayName = "Muzzle Height", Tooltip = "Height of the ray origin above the object position (a pawn's position is at its feet)", Units = m )
+        float32 _muzzleHeight{ 0.0f };
         // shortcut: 벽에 구멍을 내지 않으므로 경계를 면에서 띄운다(몸 중심이 경계를 넘어야 옮긴다). 면 충돌을 뚫는 일이 생기면 0 으로.
         PROPERTY( Category = "Portal Gun", DisplayName = "Surface Offset", Min = 0.0, Units = m )
         float32 _surfaceOffset{ 0.5f };
