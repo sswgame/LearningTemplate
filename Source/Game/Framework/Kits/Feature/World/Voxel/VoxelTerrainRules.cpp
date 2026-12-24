@@ -37,6 +37,12 @@ namespace sw
         {
             static constexpr uint32 kTreeSalt    = 0x5bd1e995u;
             static constexpr uint32 kOreSalt     = 0x27d4eb2fu;
+            static constexpr uint32 kBiomeSalt   = 0x9e3779b9u;
+            static constexpr uint32 kCaveSalt    = 0x85ebca6bu;
+            static constexpr uint32 kCaveYSalt   = 0xc2b2ae35u;
+            static constexpr uint32 kRuinSalt    = 0x165667b1u;
+            static constexpr uint32 kDungeonSalt = 0xd3a2646cu;
+            static constexpr int32  kRoomSize    = 5; ///< 폐허 · 지하 방의 한 변. 청크 안에 온전히 놓아 생성 순서와 상관없다
             static constexpr int32  kTreeMargin  = 2; ///< 월드 가장자리에서 나무 줄기까지의 거리이자 잎 덩어리의 반경 — 이웃 청크의 이만큼 안 나무가 이 청크에 잎을 걸친다
             static constexpr int32  kTreeSpacing = 3; ///< 이 거리(체비쇼프) 안에는 나무가 둘 서지 않는다
 
@@ -54,6 +60,8 @@ namespace sw
                 if ( roll >= settings._treeChance )
                     return nullopt;
                 const int32 groundY = VoxelTerrainRules::computeSurfaceHeight( x, z, settings );
+                if ( VoxelTerrainRules::computeBiome( x, z, settings ) == VoxelBiome::Desert )
+                    return nullopt;
                 if ( isBeachHeight( groundY, settings ) || groundY + 8 >= kVoxelChunkHeight )
                     return nullopt; // 모래 위 · 하늘에 닿는 자리에는 서지 않는다
                 return treeHash;
@@ -155,6 +163,60 @@ namespace sw
                     }
                 }
             }
+
+            /** @brief 청크에 온전히 드는 방의 모서리(청크 안 좌표)를 해시로 고릅니다. */
+            static int32 computeRoomOffset( uint32 hash ) { return 1 + static_cast<int32>( hash % static_cast<uint32>( kVoxelChunkSize - kRoomSize - 2 ) ); }
+
+            /** @brief 지면의 폐허: 두 칸 벽(문 하나)과 바닥입니다. */
+            static void placeRuin( VoxelTerrainChunk& chunk, const VoxelTerrainRules& settings, const VoxelTerrainPalette& blocks, int32 chunkX, int32 chunkZ )
+            {
+                const uint32 hash = RandomMix::hashCoord( chunkX, chunkZ, settings._seed ^ kRuinSalt );
+                if ( RandomMix::toUnitFloat( hash ) >= settings._ruinChance )
+                    return;
+                const int32 x0     = chunk._originX + computeRoomOffset( hash >> 8 );
+                const int32 z0     = chunk._originZ + computeRoomOffset( hash >> 16 );
+                const int32 floorY = VoxelTerrainRules::computeSurfaceHeight( x0 + kRoomSize / 2, z0 + kRoomSize / 2, settings );
+                if ( isBeachHeight( floorY, settings ) || floorY + 4 >= kVoxelChunkHeight )
+                    return;
+                for ( int32 dz = 0; dz < kRoomSize; ++dz )
+                {
+                    for ( int32 dx = 0; dx < kRoomSize; ++dx )
+                    {
+                        const bool bWall = dx == 0 || dz == 0 || dx == kRoomSize - 1 || dz == kRoomSize - 1;
+                        const bool bDoor = dz == 0 && dx == kRoomSize / 2;
+                        chunk.place( x0 + dx, floorY, z0 + dz, blocks._ruinFloor );
+                        for ( int32 dy = 1; dy <= 2; ++dy )
+                        {
+                            chunk.place( x0 + dx, floorY + dy, z0 + dz, bWall && bDoor == false ? blocks._ruinWall : kVoxelAirBlock );
+                        }
+                    }
+                }
+            }
+
+            /** @brief 지하 방: 벽 껍질 안이 빈 상자입니다(마인크래프트의 던전 방). */
+            static void placeDungeon( VoxelTerrainChunk& chunk, const VoxelTerrainRules& settings, const VoxelTerrainPalette& blocks, int32 chunkX, int32 chunkZ )
+            {
+                const uint32 hash = RandomMix::hashCoord( chunkX, chunkZ, settings._seed ^ kDungeonSalt );
+                if ( RandomMix::toUnitFloat( hash ) >= settings._dungeonChance )
+                    return;
+                const int32 x0      = chunk._originX + computeRoomOffset( hash >> 8 );
+                const int32 z0      = chunk._originZ + computeRoomOffset( hash >> 16 );
+                const int32 surface = VoxelTerrainRules::computeSurfaceHeight( x0 + kRoomSize / 2, z0 + kRoomSize / 2, settings );
+                const int32 floorY  = surface - VoxelTerrainRules::kCaveDepth - kRoomSize;
+                if ( floorY < 2 )
+                    return;
+                for ( int32 dz = 0; dz < kRoomSize; ++dz )
+                {
+                    for ( int32 dx = 0; dx < kRoomSize; ++dx )
+                    {
+                        for ( int32 dy = 0; dy < kRoomSize; ++dy )
+                        {
+                            const bool bShell = dx == 0 || dz == 0 || dy == 0 || dx == kRoomSize - 1 || dz == kRoomSize - 1 || dy == kRoomSize - 1;
+                            chunk.place( x0 + dx, floorY + dy, z0 + dz, bShell ? blocks._ruinWall : kVoxelAirBlock );
+                        }
+                    }
+                }
+            }
         };
     } // namespace
 } // namespace sw
@@ -168,6 +230,33 @@ namespace sw
         // 제곱을 취해 낮은 땅을 넓히고 산을 드물게 만든다. 그래서 평지와 물가가 생긴다.
         const int32 height = settings._baseHeight + MathUtil::roundToInt<int32>( noise * noise * 1.6f * static_cast<float32>( settings._heightAmplitude ) );
         return MathUtil::clamp( height, 1, kVoxelChunkHeight - 10 );
+    }
+
+    VoxelBiome VoxelTerrainRules::computeBiome( int32 x, int32 z, const VoxelTerrainRules& settings )
+    {
+        if ( settings._biomeScale <= 0.0f )
+            return VoxelBiome::Plains;
+        const float32 noise = ValueNoise::sampleFractal( static_cast<float32>( x ) * settings._biomeScale, static_cast<float32>( z ) * settings._biomeScale,
+                                                         settings._seed ^ VoxelTerrainInternal::kBiomeSalt, 2 );
+        if ( noise < settings._desertBelow )
+            return VoxelBiome::Desert;
+        return noise > settings._snowyAbove ? VoxelBiome::Snowy : VoxelBiome::Plains;
+    }
+
+    bool VoxelTerrainRules::isCaveCell( int32 x, int32 y, int32 z, int32 surfaceHeight, const VoxelTerrainRules& settings )
+    {
+        const bool bInsideBand = 2 <= y && y <= surfaceHeight - kCaveDepth;
+        if ( settings._caveScale <= 0.0f || bInsideBand == false )
+            return false;
+        // 굴은 평면 노이즈의 등고선(0.5 근처)을 따라 흐르고, 굴의 높이는 다른 노이즈가 정한다. 3D 노이즈 없이 이어진 굴이 나온다.
+        const float32 sampleX = static_cast<float32>( x ) * settings._caveScale;
+        const float32 sampleZ = static_cast<float32>( z ) * settings._caveScale;
+        const float32 path    = ValueNoise::sampleFractal( sampleX, sampleZ, settings._seed ^ VoxelTerrainInternal::kCaveSalt, 2 );
+        if ( MathUtil::abs( path - 0.5f ) >= settings._caveWidth )
+            return false;
+        const float32 level  = ValueNoise::sampleFractal( sampleX * 0.5f, sampleZ * 0.5f, settings._seed ^ VoxelTerrainInternal::kCaveYSalt, 2 );
+        const int32   center = 2 + MathUtil::roundToInt<int32>( level * static_cast<float32>( MathUtil::max( surfaceHeight - kCaveDepth - 2, 0 ) ) );
+        return MathUtil::abs( y - center ) <= 1;
     }
 
     VoxelTerrainReport VoxelTerrainRules::fillChunk( const VoxelWorld& world, const VoxelTerrainRules& settings, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outBlocks )
@@ -190,19 +279,23 @@ namespace sw
         {
             for ( int32 x = chunk._originX; x < chunk._originX + kVoxelChunkSize; ++x )
             {
-                const int32 height = computeSurfaceHeight( x, z, settings );
-                report._minHeight  = MathUtil::min( report._minHeight, height );
-                report._maxHeight  = MathUtil::max( report._maxHeight, height );
-                const bool bBeach  = VoxelTerrainInternal::isBeachHeight( height, settings );
+                const int32 height      = computeSurfaceHeight( x, z, settings );
+                report._minHeight       = MathUtil::min( report._minHeight, height );
+                report._maxHeight       = MathUtil::max( report._maxHeight, height );
+                const bool       bBeach = VoxelTerrainInternal::isBeachHeight( height, settings );
+                const VoxelBiome biome  = computeBiome( x, z, settings );
+                const bool       bSandy = bBeach || biome == VoxelBiome::Desert;
                 for ( int32 y = 0; y <= height; ++y )
                 {
                     VoxelBlockIndex block = blocks._stone;
                     if ( y == 0 )
                         block = blocks._bedrock;
                     else if ( y == height )
-                        block = bBeach ? blocks._sand : blocks._grass;
+                        block = bSandy ? blocks._sand : ( biome == VoxelBiome::Snowy ? blocks._snow : blocks._grass );
                     else if ( y > height - settings._dirtDepth )
-                        block = bBeach ? blocks._sand : blocks._dirt;
+                        block = bSandy ? blocks._sand : blocks._dirt;
+                    if ( isCaveCell( x, y, z, height, settings ) )
+                        block = kVoxelAirBlock;
                     chunk.place( x, y, z, block );
                 }
                 for ( int32 y = height + 1; y < settings._waterLevel; ++y )
@@ -231,6 +324,8 @@ namespace sw
             }
         }
         VoxelTerrainInternal::decorate( chunk, *pCatalog, settings, blocks );
+        VoxelTerrainInternal::placeRuin( chunk, settings, blocks, chunkX, chunkZ );
+        VoxelTerrainInternal::placeDungeon( chunk, settings, blocks, chunkX, chunkZ );
         return report;
     }
 
@@ -246,7 +341,12 @@ namespace sw
             bAllKnown = false;
             return kVoxelAirBlock;
         };
-        VoxelTerrainPalette palette{ resolve( settings._grassBlock ), resolve( settings._dirtBlock ), resolve( settings._stoneBlock ), resolve( settings._sandBlock ), resolve( settings._waterBlock ), resolve( settings._bedrockBlock ), resolve( settings._logBlock ), resolve( settings._leavesBlock ), resolve( settings._snowBlock ), {} };
+        VoxelTerrainPalette palette{ resolve( settings._grassBlock ), resolve( settings._dirtBlock ), resolve( settings._stoneBlock ), resolve( settings._sandBlock ), resolve( settings._waterBlock ), resolve( settings._bedrockBlock ), resolve( settings._logBlock ), resolve( settings._leavesBlock ), resolve( settings._snowBlock ), kVoxelAirBlock, kVoxelAirBlock, {} };
+        if ( settings._ruinChance > 0.0f || settings._dungeonChance > 0.0f )
+        {
+            palette._ruinWall  = resolve( settings._ruinWallBlock );
+            palette._ruinFloor = resolve( settings._ruinFloorBlock );
+        }
         palette._listOre.reserve( settings._listOreLayer.size() );
         for ( const VoxelOreLayer& layer : settings._listOreLayer )
         {

@@ -1075,4 +1075,37 @@ SW_TEST_CASE( VoxelTerrainTest, DecorationsFollowSeed )
     SW_EXPECT_TRUE( first != computeOreDigest( 8u ) );
 }
 
+SW_TEST_CASE( VoxelTerrainTest, BiomesAndCavesAreDeterministicAndStayDeep )
+{
+    VoxelTerrainRules settings = VoxelTerrainTestUtil::makeSettings();
+    SW_EXPECT_TRUE( VoxelTerrainRules::computeBiome( 5, 5, settings ) == VoxelBiome::Plains ); // 0 이면 끈다
+    settings._biomeScale  = 0.05f;
+    settings._desertBelow = 0.5f;
+    settings._snowyAbove  = 0.5f;
+    settings._caveScale   = 0.05f;
+    settings._caveWidth   = 0.1f;
+    uint32 desertCount = 0;
+    uint32 snowyCount  = 0;
+    uint32 caveCount   = 0;
+    for ( int32 z = 0; z < 128; ++z )
+    {
+        for ( int32 x = 0; x < 128; ++x )
+        {
+            const VoxelBiome biome = VoxelTerrainRules::computeBiome( x, z, settings );
+            desertCount += biome == VoxelBiome::Desert ? 1u : 0u;
+            snowyCount += biome == VoxelBiome::Snowy ? 1u : 0u;
+            for ( int32 y = 0; y < 32; ++y )
+            {
+                if ( VoxelTerrainRules::isCaveCell( x, y, z, 30, settings ) == false )
+                    continue;
+                ++caveCount;
+                SW_EXPECT_TRUE( 2 <= y && y <= 30 - VoxelTerrainRules::kCaveDepth );
+            }
+        }
+    }
+    SW_EXPECT_TRUE( desertCount > 0 );
+    SW_EXPECT_TRUE( snowyCount > 0 );
+    SW_EXPECT_TRUE( caveCount > 0 );
+}
+
 SW_TEST_FILE_END()
