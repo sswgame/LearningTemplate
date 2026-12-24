@@ -308,14 +308,20 @@ namespace sw
             {
                 // A 다음 선택(왼쪽 클릭)이면 선택한 병력을 그 위치로 공격 이동시킨다.
                 _bAttackMovePending = SW_FALSE;
-                RTSCommand command;
-                command._kind        = RTSCommandKind::GroupMove;
+                // 초무기 건물을 골랐으면 같은 조준이 발사다(레드얼렛의 초무기 커서).
+                const RTSUnit* const pAiming = world.findUnit( _selection.getPrimary() );
+                const bool           bLaunch = pAiming != nullptr && pAiming->_pDef->isSuperweapon();
+                RTSCommand           command;
+                command._kind        = bLaunch ? RTSCommandKind::Launch : RTSCommandKind::GroupMove;
                 command._listUnit    = _selection.getSelected();
                 command._target      = point;
                 command._bAttackMove = SW_TRUE;
                 command._bQueue      = bShift ? SW_TRUE : SW_FALSE;
                 const int32 count    = director.submitCommand( std::move( command ) );
-                SW_LOG_INFO_ID( "RTSCommandInput.UnitsAttackMove", "[Skirmish] %# units attack-move to (%#, %#)", count, static_cast<int32>( point._x ), static_cast<int32>( point._z ) );
+                if ( bLaunch )
+                    SW_LOG_INFO_ID( "RTSCommandInput.Launch", "[Skirmish] launch at (%#, %#): %#", static_cast<int32>( point._x ), static_cast<int32>( point._z ), RTSCommandInputComponentInternal::describeSubmit( count ) );
+                else
+                    SW_LOG_INFO_ID( "RTSCommandInput.UnitsAttackMove", "[Skirmish] %# units attack-move to (%#, %#)", count, static_cast<int32>( point._x ), static_cast<int32>( point._z ) );
                 return;
             }
             _bDragging = SW_TRUE;
@@ -497,10 +503,20 @@ namespace sw
         // 이 화면의 사람에게 알릴 것만 다룬다. 나머지는 판이 로그로 남긴다.
         for ( const RTSEvent& event : director.getStepEvents() )
         {
-            if ( event._player != director.getLocalPlayer() )
-                continue;
             const RTSUnitDef* pDef  = director.findCatalog()->find( event._defID );
             const utf8*       pName = pDef != nullptr ? pDef->_name.c_str() : "?";
+            // 초무기는 전장의 모두에게 알린다(적의 것도).
+            const bool bSuperweaponEvent = event._kind == RTSEvent::Kind::SuperweaponReady || event._kind == RTSEvent::Kind::SuperweaponLaunched;
+            const bool bSuperweaponBuilt = event._kind == RTSEvent::Kind::ConstructionComplete && pDef != nullptr && pDef->isSuperweapon();
+            if ( bSuperweaponEvent || bSuperweaponBuilt )
+            {
+                const utf8* pState = event._kind == RTSEvent::Kind::SuperweaponReady ? "ready" : ( event._kind == RTSEvent::Kind::SuperweaponLaunched ? "launched" : "built" );
+                SW_LOG_INFO_ID( "RTSCommandInput.Superweapon", "[Skirmish] %# %# by player %# (charge %#s)", pName, pState, event._player.value_or( RTSSimulation::kNoOwner ),
+                                static_cast<int32>( pDef != nullptr ? pDef->_chargeTime.toSecondsFloat32() : 0.0f ) );
+                (void)GameSound::postEvent( _blockedSound ); // 경보. 소리가 없는 구성이면 내지 않는다
+            }
+            if ( event._player != director.getLocalPlayer() )
+                continue;
             switch ( event._kind )
             {
                 case RTSEvent::Kind::ConstructionComplete:
@@ -536,6 +552,8 @@ namespace sw
                     SW_LOG_INFO_ID( "RTSCommandInput.Promoted", "[Skirmish] %# promoted to rank %#", pName, event._value );
                     break;
                 }
+                case RTSEvent::Kind::SuperweaponReady:
+                case RTSEvent::Kind::SuperweaponLaunched:
                 case RTSEvent::Kind::UnitCreated:
                 case RTSEvent::Kind::UnitDied:
                 case RTSEvent::Kind::ResourceDepleted:

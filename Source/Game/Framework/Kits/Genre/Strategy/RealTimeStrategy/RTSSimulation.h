@@ -200,6 +200,7 @@ namespace sw
         uint8                                    _bHasRally{ SW_FALSE };
         uint8                                    _bOrderStarted{ SW_FALSE }; ///< 맨 앞 명령의 경로를 이미 구했다
         uint8                                    _bSupplyBlocked{ SW_FALSE };
+        float32                                  _charge{ 0.0f }; ///< 초무기 건물의 충전 시간(초)
 
         bool isConstructed() const { return _buildProgress >= 1.0f; }
         bool isBuilding() const { return _pDef != nullptr && _pDef->_kind == RTSUnitKind::Building; }
@@ -226,6 +227,8 @@ namespace sw
         Wallet*               _pWallet{ nullptr }; ///< 빌린 지갑이다(`addPlayer` 뒤 늘 있다). `RTSRules` 의 통화(광물, 가스)를 담는다. 지역 플레이어는 공유 지갑을 쓰고, AI 의 지갑은 게임이 가지고 있다
         int32                 _supplyUsed{ 0 };
         int32                 _supplyCap{ 0 };
+        int32                 _powerProduced{ 0 }; ///< 걸음 시작에 `computeSupply` 가 다시 센다(저장하지 않는다)
+        int32                 _powerUsed{ 0 };     ///< 위와 같다
         int32                 _team{ 0 };
         optional<RTSStep>     _lastUnderAttackAlert{}; ///< "공격받고 있다" 를 마지막으로 알린 걸음(알린 적 없으면 비어 있다)
         vector<RTSUnitID>     _listDepot{};            ///< 걸음 시작에 `computeSupply` 가 모은 본진 후보(슬롯 순서). 저장하지 않는 캐시다
@@ -252,9 +255,11 @@ namespace sw
             ResourcesDeposited, ///< _value 가 양이다
             SupplyBlocked,
             UnderAttack,
-            PlayerDefeated,  ///< 한 플레이어의 탈락이다. 판의 끝은 알림이 아니라 상태(`RTSSimulation::isMatchEnded` · `getWinningTeam`)이고, 디렉터가 그것을 보고 `finishMatch` 한다
-            Promoted,        ///< 유닛이 진급했다. `_value` 가 새 계급이다
-            ResearchComplete ///< 연구 · 시대 발전이 끝났다(`_defID`). `_value` 는 플레이어의 시대다
+            PlayerDefeated,     ///< 한 플레이어의 탈락이다. 판의 끝은 알림이 아니라 상태(`RTSSimulation::isMatchEnded` · `getWinningTeam`)이고, 디렉터가 그것을 보고 `finishMatch` 한다
+            Promoted,           ///< 유닛이 진급했다. `_value` 가 새 계급이다
+            ResearchComplete,   ///< 연구 · 시대 발전이 끝났다(`_defID`). `_value` 는 플레이어의 시대다
+            SuperweaponReady,   ///< 초무기 충전이 끝났다(모두에게 알린다)
+            SuperweaponLaunched ///< 초무기를 쐈다. `_position` 이 착탄점이다(모두에게 알린다)
         };
         hashed_string   _defID{};
         float3          _position{};
@@ -325,6 +330,12 @@ namespace sw
         bool hasRequirement( int32 player, const hashed_string& requiredID ) const;
         /** @brief 끝낸 시대 연구 수입니다(0 = 첫 시대). */
         int32 computeAge( int32 player ) const;
+        /** @brief 쓰는 전력이 내는 전력보다 많으면 true 입니다. 마지막 걸음 시작에 센 값입니다. */
+        bool isLowPower( int32 player ) const;
+        /** @brief 전력을 쓰지 않거나 전력이 모자라지 않으면 true 입니다(방어 · 충전 조건). */
+        bool isPowered( const RTSUnit& unit ) const { return unit._pDef->_power >= 0 || isLowPower( unit._owner ) == false; }
+        /** @brief 충전이 끝난 초무기 건물로 @p target 을 칩니다. 반지름 안의 자원이 아닌 모든 것이 방어를 무시한 피해를 받습니다(아군 포함). */
+        RTSCommandResult launchSuperweapon( RTSUnitID buildingID, const float3& target );
         // 연구 보너스를 더한 값
         float32 computeDamage( const RTSUnit& unit ) const { return unit._pDef->_damage + computeBonus( unit, &RTSUnitDef::_damageBonus ); }
         float32 computeArmor( const RTSUnit& unit ) const { return unit._pDef->_armor + computeBonus( unit, &RTSUnitDef::_armorBonus ); }
@@ -497,8 +508,11 @@ namespace sw
         /** @brief 반경 안의 가장 먼저 칠 목표입니다. 후보는 `_listQueryScratch` 에 모은다(프레임마다 유닛마다 불려 지역 목록이면 그만큼 할당한다). */
         RTSUnitID findAutoTarget( const RTSUnit& unit, float32 radius );
         void      dealDamage( RTSUnit& attacker, RTSUnit& target );
-        void      killUnit( RTSUnit& unit, RTSUnitID killerID );
-        void      placeFootprint( const RTSUnit& unit, bool bBlocked );
+        /** @brief 이미 계산한 피해를 넣고 알림 · 반격 · 처치 수 · 진급을 처리합니다. */
+        void applyDamage( RTSUnit& attacker, RTSUnit& target, float32 damage );
+        void updateCharge( RTSUnit& building, float32 deltaTime );
+        void killUnit( RTSUnit& unit, RTSUnitID killerID );
+        void placeFootprint( const RTSUnit& unit, bool bBlocked );
         /** @brief 땅 격자를 지형, 남이 막은 땅, 서 있는 건물과 자원의 발자국으로 다시 칠합니다. */
         void    repaintGrid();
         void    startConstruction( RTSUnit& worker, RTSOrder& order );

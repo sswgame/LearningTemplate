@@ -56,6 +56,12 @@ namespace sw
             context.addError( "RTSCatalog.TargetsEmpty", "'%#' has an empty targets list (Ground, Air)", def._id.c_str() );
             bValid = false;
         }
+        const bool bSuperweaponBroken = def.isSuperweapon() && ( def._kind != RTSUnitKind::Building || def._blastRadius <= 0.0f );
+        if ( bValid && bSuperweaponBroken )
+        {
+            context.addError( "RTSCatalog.SuperweaponInvalid", "'%#' has blastDamage but is not a building with a blastRadius", def._id.c_str() );
+            bValid = false;
+        }
         if ( def._listTarget.empty() == false )
         {
             def._bTargetsGround = VectorUtil::contains( def._listTarget, RTSAttackTarget::Ground );

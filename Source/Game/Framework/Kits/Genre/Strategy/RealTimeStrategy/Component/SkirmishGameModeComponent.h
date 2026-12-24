@@ -66,6 +66,15 @@ namespace sw
         /** @brief 한 단계 넘게 진급한 살아 있는 유닛 수입니다. 판이 열리기 전이면 값이 없다. */
         FUNCTION( Watch = "Skirmish.VeteranCount", Tooltip = "Living units with at least one veteran rank" )
         optional<uint32> findVeteranCount() const;
+        /** @brief 이 화면 플레이어의 모자란 전력(쓰는 양 - 내는 양, 넉넉하면 0)입니다. */
+        FUNCTION( Watch = "Skirmish.PowerShortage", Tooltip = "Power the local player is short of (0 when powered)" )
+        optional<uint32> findPowerShortage() const;
+        /** @brief 이 화면 플레이어가 끝낸 연구 · 시대 · 진영 보너스 수입니다. */
+        FUNCTION( Watch = "Skirmish.ResearchCount", Tooltip = "Researches the local player finished" )
+        optional<uint32> findResearchCount() const;
+        /** @brief 이 화면 플레이어의 충전이 끝난 초무기 수입니다. */
+        FUNCTION( Watch = "Skirmish.SuperweaponReadyCount", Tooltip = "Charged superweapons of the local player" )
+        optional<uint32> findSuperweaponReadyCount() const;
         /** @brief 컴퓨터가 맡은 플레이어 수입니다.자동 플레이로 열렸으면 지도의 플레이어 수다. */
         FUNCTION( Watch = "Skirmish.AIPlayerCount", Tooltip = "Players the AI commander plays - every player of the map when the match opened in autoplay" )
         int32 countAIPlayers() const;

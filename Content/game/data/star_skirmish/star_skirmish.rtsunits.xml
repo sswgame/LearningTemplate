@@ -7,7 +7,7 @@
      AI 가 쓰는 유닛과 판을 열 때 놓이는 유닛 · 자원은 맵의 디렉터(maps/skirmish.scene.xml 의 SkirmishGameMode — 유닛 칸 · _map)가 이 id 로 적는다. -->
 <RTSCatalog supplyMax="200">
 	<!-- 규칙(RTSRules) — 모든 칸이 필수다. 걸음 20 Hz, 시간은 게임 초 -->
-	<Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" mineralCurrency="Minerals" gasCurrency="Gas" veteranKills="2" veteranMaxRank="3" veteranDamageBonus="0.2"/>
+	<Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" mineralCurrency="Minerals" gasCurrency="Gas" veteranKills="2" veteranMaxRank="3" veteranDamageBonus="0.2" lowPowerProductionScale="0.5"/>
   <!-- 자원 -->
   <Unit id="minerals" name="Mineral Field" kind="Resource" resource="Minerals" amount="1500" footprint="1"/>
   <Unit id="rich_minerals" _base="minerals" name="Rich Mineral Field" amount="900"/>
@@ -23,6 +23,10 @@
   <Unit id="starport" _base="factory" name="Starport" hp="1300" minerals="150" buildTime="55" requires="factory"/>
   <Unit id="bunker" name="Bunker" kind="Building" hp="350" armor="1" footprint="2" damage="12" range="5" cooldown="1" targets="Ground,Air" producedBy="worker" minerals="100" buildTime="25" requires="barracks" sight="8"/>
   <Unit id="missile_turret" name="Missile Turret" kind="Building" hp="200" footprint="2" damage="20" range="7" cooldown="1.2" targets="Air" producedBy="worker" minerals="75" buildTime="25" requires="academy" sight="11"/>
+  <!-- 전력(레드얼렛) · 초무기. 발전소 하나(100)로는 사일로(60)와 레이저 포탑(50)을 함께 돌리지 못한다 -->
+  <Unit id="power_plant" name="Power Plant" kind="Building" hp="500" armor="1" footprint="2" power="100" producedBy="worker" minerals="100" buildTime="30" requires="barracks"/>
+  <Unit id="laser_turret" name="Laser Turret" kind="Building" hp="300" armor="1" footprint="2" damage="16" range="6" cooldown="0.8" power="-50" producedBy="worker" minerals="100" buildTime="30" requires="barracks" sight="9"/>
+  <Unit id="missile_silo" name="Missile Silo" kind="Building" hp="800" armor="1" footprint="3" power="-60" blastDamage="250" blastRadius="4" chargeTime="45" producedBy="worker" minerals="300" gas="200" buildTime="60" requires="atomic_age"/>
 
   <!-- 연구 · 시대(판에 놓이지 않는다). 아카데미의 Q · W · E 가 보병 업그레이드, 사령부의 W 가 시대 발전이다 -->
   <Unit id="infantry_weapons" name="Infantry Weapons" kind="Research" producedBy="academy" minerals="100" gas="100" buildTime="60" damageBonus="1" affects="marine,firebat"/>
@@ -37,4 +41,7 @@
   <Unit id="tank" name="Siege Tank" hp="150" armor="1" speed="2.0" radius="0.6" damage="30" range="7" cooldown="2.2" producedBy="factory" minerals="150" gas="100" supply="2" buildTime="38" sight="10"/>
   <Unit id="goliath" name="Goliath" hp="125" armor="1" speed="2.2" radius="0.55" damage="12" range="5" cooldown="1.0" targets="Ground,Air" producedBy="factory" minerals="100" gas="50" supply="2" buildTime="30" requires="academy" sight="8"/>
   <Unit id="wraith" name="Wraith" air="true" hp="120" speed="4" radius="0.5" damage="8" range="5" cooldown="1.5" targets="Ground,Air" producedBy="starport" minerals="150" gas="100" supply="2" buildTime="40" sight="7"/>
+
+  <!-- 시대 발전 — 생산 목록 순서가 단축키라 일꾼(Q) 뒤에 둔다(W) -->
+  <Unit id="atomic_age" name="Atomic Age" kind="Research" age="true" producedBy="command_center" minerals="300" gas="200" buildTime="80" requires="factory" sightBonus="1"/>
 </RTSCatalog>

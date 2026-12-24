@@ -264,6 +264,7 @@ namespace
             outArchive << bAlive;
             outArchive << static_cast<uint8>( SW_FALSE );
             outArchive << static_cast<uint8>( SW_FALSE );
+            outArchive << 0.0f; // 초무기 충전
         }
 
         bool readInto( sw::RTSSimulation& inoutWorld ) const
@@ -949,6 +950,45 @@ SW_TEST_CASE( RTSSimulationTest, ResearchAgesAndFactionsGateProduction )
     SW_EXPECT_NEAR( world->computeArmor( *world->findUnit( marine ) ), 1.0f, 0.001f );
     SW_EXPECT_NEAR( world->computeSpeed( *world->findUnit( marine ) ), 3.0f, 0.001f );
     SW_EXPECT_TRUE( world->train( hall, sw::hashed_string( "knight" ) ) == sw::RTSCommandResult::Ok );
+}
+
+/**
+ * @brief [RTSSimulationTest] 전력이 모자라면 초무기가 충전되지 않고, 발전소를 더하면 충전이 끝나며, 발사는 범위 안의 적을 치고 다시 충전을 요구한다.
+ */
+SW_TEST_CASE( RTSSimulationTest, PowerGatesSuperweaponCharge )
+{
+    constexpr const utf8* kSiloXML = R"(<RTSCatalog supplyMax="200">
+  <Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" mineralCurrency="Minerals" gasCurrency="Gas"/>
+  <Unit id="silo" name="silo" kind="Building" hp="800" footprint="2" power="-60" blastDamage="100" blastRadius="3" chargeTime="1" producedBy="worker"/>
+  <Unit id="plant" name="plant" kind="Building" hp="500" footprint="2" power="100" producedBy="worker"/>
+  <Unit id="marine" name="marine" hp="40" speed="2" producedBy="silo"/>
+</RTSCatalog>)";
+    sw::RTSCatalog        catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSiloXML, "RTSSimulationTest" ) );
+    sw::optional<sw::RTSSimulation> world;
+    SW_REQUIRE_TRUE( sw::RTSSimulation::tryEmplace( world, catalog, 32, 32 ) );
+    sw::Wallet          arrWallet[2];
+    const int32         owner = world->addPlayer( 0, arrWallet[0], sw::float3{} );
+    const int32         enemy = world->addPlayer( 1, arrWallet[1], sw::float3{} );
+    const sw::RTSUnitID silo  = world->spawnUnit( sw::hashed_string( "silo" ), owner, sw::float3{ 4.5f, 0.0f, 4.5f } );
+    const sw::RTSUnitID foe   = world->spawnUnit( sw::hashed_string( "marine" ), enemy, sw::float3{ 25.0f, 0.0f, 25.0f } );
+    SW_REQUIRE_TRUE( silo.isValid() && foe.isValid() );
+    const auto run = [&world]()
+    {
+        for ( int32 tick = 0; tick < 60; ++tick )
+        {
+            (void)world->update( sw::GameSeconds{ 1.0f / 30.0f }, 1.0f );
+        }
+    };
+    run();
+    SW_EXPECT_TRUE( world->isLowPower( owner ) );
+    SW_EXPECT_TRUE( world->launchSuperweapon( silo, sw::float3{ 25.0f, 0.0f, 25.0f } ) == sw::RTSCommandResult::CannotDo );
+    SW_REQUIRE_TRUE( world->spawnUnit( sw::hashed_string( "plant" ), owner, sw::float3{ 10.5f, 0.0f, 4.5f } ).isValid() );
+    run();
+    SW_EXPECT_TRUE( world->isLowPower( owner ) == false );
+    SW_EXPECT_TRUE( world->launchSuperweapon( silo, sw::float3{ 25.0f, 0.0f, 25.0f } ) == sw::RTSCommandResult::Ok );
+    SW_EXPECT_TRUE( world->findUnit( foe ) == nullptr );
+    SW_EXPECT_TRUE( world->launchSuperweapon( silo, sw::float3{ 25.0f, 0.0f, 25.0f } ) == sw::RTSCommandResult::CannotDo );
 }
 
 SW_TEST_FILE_END()

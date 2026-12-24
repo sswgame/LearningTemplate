@@ -35,6 +35,7 @@ namespace sw
         Train,       ///< 첫 유닛(건물)이 `_defID` 를 생산 대기열에 넣는다
         Rally,       ///< 건물마다 집결지를 `_target` 으로 둔다
         CancelTrain, ///< 첫 유닛(건물)이 생산 대기열의 마지막 한 줄을 취소하고 비용을 돌려받는다
+        Launch,      ///< 초무기 건물마다 `_target` 을 친다
         Count,
     };
 
@@ -44,7 +45,7 @@ namespace sw
      */
     struct SW_KIT_API RTSCommand
     {
-        static constexpr FormatDesc kFormat{ "RTSC", 1 };
+        static constexpr FormatDesc kFormat{ "RTSC", 2 };
         static constexpr int32      kMaxUnitCount = 64; ///< 명령 하나가 담는 유닛 상한(락스텝 입력 한 틱 상한 `NetLockstepMessage::kMaxInputBytes` 안에 든다)
 
         vector<RTSUnitID> _listUnit{};

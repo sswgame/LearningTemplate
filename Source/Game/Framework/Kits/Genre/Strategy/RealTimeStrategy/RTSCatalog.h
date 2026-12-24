@@ -130,7 +130,16 @@ namespace sw
         float32 _speedBonus{ 0.0f }; ///< Research: 이동 속도에 더하는 비율(0.2 = 20% 빠름)
         PROPERTY()
         bool _bAge{ false }; ///< Research: 시대 발전이다. 끝낸 수가 플레이어의 시대이고, 다음 시대 유닛은 `requires` 로 이 id 를 적는다(AoE)
+        PROPERTY()
+        int32 _power{ 0 }; ///< 건물: 양수는 전력을 내고 음수는 쓴다(레드얼렛). 쓰는 건물은 전력이 모자라면 방어 · 충전이 멈춘다
+        PROPERTY( Min = 0.0 )
+        float32 _blastDamage{ 0.0f }; ///< 건물: 0 보다 크면 초무기다(충전 뒤 지점 하나를 친다. 방어 무시, 아군 포함)
+        PROPERTY( Min = 0.0 )
+        float32 _blastRadius{ 0.0f }; ///< 초무기의 폭발 반지름(칸)
+        PROPERTY( Min = 0.1, Units = s )
+        Duration _chargeTime{ Duration::fromSeconds( 90 ) }; ///< 초무기 충전 시간(전장에 알린다)
 
+        bool isSuperweapon() const { return _blastDamage > 0.0f; }
         bool canAttack() const { return _damage > 0.0f; }
         bool isMobile() const { return _kind == RTSUnitKind::Unit; }
     };
@@ -182,6 +191,8 @@ namespace sw
         int32 _veteranMaxRank{ 0 }; ///< 최고 계급
         PROPERTY( Min = 0.0 )
         float32 _veteranDamageBonus{ 0.0f }; ///< 계급 하나마다 늘어나는 피해 비율
+        PROPERTY( Required, Min = 0.0, Max = 1.0 )
+        float32 _lowPowerProductionScale{}; ///< 전력이 모자랄 때 생산 · 연구 속도의 배율
 
         /** @brief 처치 수 @p kills 의 계급(0 = 신병)입니다. 레드얼렛의 진급과 같고, 값은 처치 수에서 바로 나오므로 따로 저장하지 않는다. */
         int32 computeVeteranRank( int32 kills ) const

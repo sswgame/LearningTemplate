@@ -18,6 +18,9 @@
   <View id="starport" mesh="guid:834c2142b09500e82848b1504a0e8c61" width="2.0"/>
   <View id="bunker" mesh="guid:9ca166d4ab8467db1bf1d8c89d2b6023" width="0.9"/>
   <View id="missile_turret" mesh="guid:145ca1976496a42d47e1890f463b02f1" width="0.72"/>
+  <View id="power_plant" mesh="guid:10e627e924d16b31fb8e69a5d8a88c83" width="0.7"/>
+  <View id="laser_turret" mesh="guid:145ca1976496a42d47e1890f463b02f1" width="0.72"/>
+  <View id="missile_silo" mesh="guid:834c2142b09500e82848b1504a0e8c61" width="2.0"/>
 
   <!-- 유닛 -->
   <View id="worker" mesh="guid:f4885382ce9e08ebbe6b436e4bfaaa7b" width="2.6"/>

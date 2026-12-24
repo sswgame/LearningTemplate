@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Component/SkirmishGameModeComponent.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/Math/SecureRandom.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -27,7 +28,7 @@ namespace sw
     {
         struct SkirmishGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "RTMS", 2 };
+            static constexpr FormatDesc kStateFormat{ "RTMS", 3 };
         };
     } // namespace
 } // namespace sw
@@ -109,6 +110,36 @@ namespace sw
         getWorld().forEachUnit( [&]( const RTSUnit& unit )
         {
             count += rules.computeVeteranRank( unit._kills ) > 0 ? 1u : 0u;
+        } );
+        return count;
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findPowerShortage() const
+    {
+        const RTSPlayer* const pPlayer = _match.isOpen() ? getWorld().findPlayer( getLocalPlayer() ) : nullptr;
+        if ( pPlayer == nullptr )
+            return nullopt;
+        return static_cast<uint32>( MathUtil::max( 0, pPlayer->_powerUsed - pPlayer->_powerProduced ) );
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findResearchCount() const
+    {
+        const RTSPlayer* const pPlayer = _match.isOpen() ? getWorld().findPlayer( getLocalPlayer() ) : nullptr;
+        if ( pPlayer == nullptr )
+            return nullopt;
+        return static_cast<uint32>( pPlayer->_listResearch.size() );
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findSuperweaponReadyCount() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        const int32 player = getLocalPlayer();
+        uint32      count  = 0;
+        getWorld().forEachUnit( [player, &count]( const RTSUnit& unit )
+        {
+            const bool bReady = unit._owner == player && unit._pDef->isSuperweapon() && unit._charge >= unit._pDef->_chargeTime.toSecondsFloat32();
+            count += bReady ? 1u : 0u;
         } );
         return count;
     }

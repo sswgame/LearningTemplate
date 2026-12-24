@@ -101,6 +101,7 @@ namespace sw
                 io.value( unit._bAlive );
                 io.value( unit._bHasRally );
                 io.value( unit._bSupplyBlocked );
+                io.value( unit._charge );
                 io.check( unit._bAlive == SW_FALSE || unit._pDef != nullptr );
                 if ( io.isReading() )
                 {
@@ -146,7 +147,7 @@ namespace sw
                     return true;
                 const bool bIDValid       = unit._id.isValid() && unit._id.index() == slot && unit._id.generation() == generation;
                 const bool bHPValid       = 0.0f <= unit._hp && unit._hp <= unit._pDef->_hp;
-                const bool bProgressValid = 0.0f <= unit._buildProgress && unit._buildProgress <= 1.0f && 0.0f <= unit._productionTimer && 0.0f <= unit._gatherTimer;
+                const bool bProgressValid = 0.0f <= unit._buildProgress && unit._buildProgress <= 1.0f && 0.0f <= unit._productionTimer && 0.0f <= unit._gatherTimer && 0.0f <= unit._charge;
                 const bool bAmountValid   = 0 <= unit._resourceLeft && 0 <= unit._cargoAmount && 0 <= unit._supplyReserved && 0 <= unit._kills;
                 const bool bCellValid     = unit.isMobile() || grid.isInside( unit._cell );
                 return bIDValid && bHPValid && bProgressValid && bAmountValid && bCellValid;
@@ -344,6 +345,66 @@ namespace sw
             age += pDef != nullptr && pDef->_bAge ? 1 : 0;
         }
         return age;
+    }
+
+    // ------------------------------------------------------------------------------
+    // 전력 · 초무기
+    // ------------------------------------------------------------------------------
+    bool RTSSimulation::isLowPower( int32 player ) const
+    {
+        const RTSPlayer* pPlayer = findPlayer( player );
+        return pPlayer != nullptr && pPlayer->_powerUsed > pPlayer->_powerProduced;
+    }
+
+    void RTSSimulation::updateCharge( RTSUnit& building, float32 deltaTime )
+    {
+        const float32 full = building._pDef->_chargeTime.toSecondsFloat32();
+        if ( building._charge >= full || isPowered( building ) == false )
+            return;
+        building._charge = MathUtil::min( full, building._charge + deltaTime );
+        if ( building._charge >= full )
+            pushEvent( RTSEvent::Kind::SuperweaponReady, building._owner, building._id, building._pDef->_id );
+    }
+
+    RTSCommandResult RTSSimulation::launchSuperweapon( RTSUnitID buildingID, const float3& target )
+    {
+        RTSUnit* pSilo = findUnitMutable( buildingID );
+        if ( pSilo == nullptr )
+            return RTSCommandResult::InvalidUnit;
+        const RTSUnitDef& def    = *pSilo->_pDef;
+        const bool        bReady = def.isSuperweapon() && pSilo->isConstructed() && pSilo->_charge >= def._chargeTime.toSecondsFloat32();
+        if ( bReady == false || _grid.isInside( _grid.computeCell( target ) ) == false )
+            return RTSCommandResult::CannotDo;
+        pSilo->_charge             = 0.0f;
+        const int32         owner  = pSilo->_owner;
+        const float32       damage = def._blastDamage;
+        const float32       radius = def._blastRadius;
+        const hashed_string weapon = def._id;
+        // 착탄 시점의 범위 안 유닛을 먼저 모은다 — 피해를 주는 동안 버킷 · 목록이 바뀌지 않게.
+        vector<RTSUnitID> listHit;
+        for ( const RTSUnit& unit : _listUnit )
+        {
+            if ( unit._bAlive == SW_FALSE || unit.isResource() )
+                continue;
+            const float32 distance = unit.isMobile() ? float3::getHorizontalDistance( target, unit._position ) - unit._pDef->_radius
+                                                     : computeRectDistance( target, unit._cell, unit._pDef->_footprint );
+            if ( distance <= radius )
+                listHit.push_back( unit._id );
+        }
+        RTSEvent event;
+        event._kind     = RTSEvent::Kind::SuperweaponLaunched;
+        event._player   = owner;
+        event._unit     = buildingID;
+        event._defID    = weapon;
+        event._position = target;
+        _eventBuffer.push( event );
+        for ( const RTSUnitID unitID : listHit )
+        {
+            RTSUnit* pVictim = findUnitMutable( unitID );
+            if ( pVictim != nullptr )
+                applyDamage( *pSilo, *pVictim, damage ); // 사일로가 범위 안이어도 주소는 걸음 끝까지 유효하다(`PagedArray`)
+        }
+        return RTSCommandResult::Ok;
     }
 
     float32 RTSSimulation::computeBonus( const RTSUnit& unit, float32 RTSUnitDef::* bonus ) const
@@ -1239,6 +1300,7 @@ namespace sw
         if ( pBuilding->isConstructed() )
         {
             pBuilding->_builder = RTSUnitID{};
+            pBuilding->_charge  = 0.0f;
             pushEvent( RTSEvent::Kind::ConstructionComplete, pBuilding->_owner, pBuilding->_id, def._id );
             finishOrder( unit );
         }
@@ -1272,7 +1334,7 @@ namespace sw
             building._bSupplyBlocked = SW_FALSE;
             player._supplyUsed += pDef->_supplyCost;
         }
-        building._productionTimer += deltaTime;
+        building._productionTimer += deltaTime * ( isLowPower( building._owner ) ? _settings._lowPowerProductionScale : 1.0f );
         if ( building._productionTimer >= pDef->_buildTime.toSecondsFloat32() )
             completeProduction( building );
     }
@@ -1493,8 +1555,10 @@ namespace sw
     {
         for ( RTSPlayer& player : _listPlayer )
         {
-            player._supplyUsed = 0;
-            player._supplyCap  = 0;
+            player._supplyUsed    = 0;
+            player._supplyCap     = 0;
+            player._powerProduced = 0;
+            player._powerUsed     = 0;
             player._listDepot.clear();
         }
         for ( const RTSUnit& unit : _listUnit )
@@ -1505,7 +1569,11 @@ namespace sw
             if ( unit._pDef->_bDepot )
                 player._listDepot.push_back( unit._id );
             if ( unit.isConstructed() )
+            {
                 player._supplyCap += unit._pDef->_supplyProvided;
+                player._powerProduced += MathUtil::max( 0, unit._pDef->_power );
+                player._powerUsed += MathUtil::max( 0, -unit._pDef->_power );
+            }
             player._supplyUsed += unit._pDef->_supplyCost + unit._supplyReserved;
         }
         for ( RTSPlayer& player : _listPlayer )
@@ -1540,7 +1608,9 @@ namespace sw
             if ( unit.isConstructed() == false )
                 return;
             updateProduction( unit, deltaTime );
-            if ( unit._pDef->canAttack() )
+            if ( unit._pDef->isSuperweapon() )
+                updateCharge( unit, deltaTime );
+            if ( unit._pDef->canAttack() && isPowered( unit ) )
             {
                 if ( findUnit( unit._attackTarget ) == nullptr )
                     unit._attackTarget = findAutoTarget( unit, computeRange( unit ) );
@@ -1760,8 +1830,12 @@ namespace sw
     void RTSSimulation::dealDamage( RTSUnit& attacker, RTSUnit& target )
     {
         const float32 rankScale = 1.0f + _settings._veteranDamageBonus * static_cast<float32>( _settings.computeVeteranRank( attacker._kills ) );
-        const float32 damage    = MathUtil::max( _settings._minimumDamage, computeDamage( attacker ) * rankScale - computeArmor( target ) );
-        const bool    bDepleted = DepletingValue::take( target._hp, damage )._bDepleted == SW_TRUE;
+        applyDamage( attacker, target, MathUtil::max( _settings._minimumDamage, computeDamage( attacker ) * rankScale - computeArmor( target ) ) );
+    }
+
+    void RTSSimulation::applyDamage( RTSUnit& attacker, RTSUnit& target, float32 damage )
+    {
+        const bool bDepleted = DepletingValue::take( target._hp, damage )._bDepleted == SW_TRUE;
         if ( target._owner != kNoOwner )
         {
             RTSPlayer& owner        = _listPlayer[static_cast<size_t>( target._owner )];
@@ -2057,6 +2131,12 @@ namespace sw
                 break;
             case RTSCommandKind::CancelTrain:
                 count = cancelTrain( listOwned.front() ) ? 1 : 0;
+                break;
+            case RTSCommandKind::Launch:
+                for ( const RTSUnitID unitID : listOwned )
+                {
+                    count += launchSuperweapon( unitID, command._target ) == RTSCommandResult::Ok ? 1 : 0;
+                }
                 break;
             case RTSCommandKind::Count:
                 break;
