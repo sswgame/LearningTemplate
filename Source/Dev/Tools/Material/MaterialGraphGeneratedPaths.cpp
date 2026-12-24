@@ -338,4 +338,10 @@ namespace sw
         }
         return bAllRefreshed;
     }
+
+    bool MaterialGraphGeneratedPaths::refreshForChangedSource( const AssetPaths& assetPaths, string_view /*relativePath*/ )
+    {
+        (void)refreshAll( assetPaths, assetPaths.getRootFolderPath(), WriteMode::Apply, nullptr ); // 실패는 refreshAll 이 오류로 남겼다
+        return true;
+    }
 } // namespace sw

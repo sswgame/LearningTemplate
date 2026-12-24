@@ -103,6 +103,7 @@ namespace sw
         , _reflectionManifests{}
         , _mapCache{}
         , _mapLoading{}
+        , _mapFailedDesc{}
         , _mutexCache{}
         , _enginePolicy{}
         , _replaceCount{ 0 }
@@ -395,9 +396,13 @@ namespace sw
             return pCached;
         }
         shared_ptr<const ShaderCompileResult> pResult = sw::make_shared<const ShaderCompileResult>( std::move( result ) );
+        ScopedLock<mutex>                     lock{ _mutexCache };
         if ( pResult->_bSuccess == false )
+        {
+            _mapFailedDesc.insert_or_assign( std::move( cacheKey ), desc );
             return pResult;
-        ScopedLock<mutex> lock{ _mutexCache };
+        }
+        _mapFailedDesc.erase( cacheKey );
         // 읽는 동안 재컴파일이 바꾼 항목은 덮지 않는다(답은 `ShaderLoadOperation::runLoad` 가 그 항목으로 바꾼다).
         const auto iter = _mapCache.find( cacheKey );
         if ( iter != _mapCache.end() && iter->second._replaceSerial > replaceCountAtStart )
@@ -440,6 +445,7 @@ namespace sw
         unordered_map<string, ShaderCacheEntry> retired; // 바이트코드는 잠금을 놓은 뒤 푼다
         ScopedLock<mutex>                       lock{ _mutexCache };
         std::swap( retired, _mapCache );
+        _mapFailedDesc.clear();
     }
 
     void ShaderCacheSubsystem::collectCompiledDescs( vector<ShaderCompileDesc>& outListDesc ) const
@@ -459,6 +465,12 @@ namespace sw
             const bool                            bListed    = pOperation == nullptr || pOperation->_desc._source.isEmpty() || _mapCache.find( cacheKey ) != _mapCache.end();
             if ( bListed == false )
                 outListDesc.push_back( pOperation->_desc );
+        }
+        for ( const auto& [cacheKey, desc] : _mapFailedDesc )
+        {
+            const bool bListed = desc._source.isEmpty() || _mapCache.find( cacheKey ) != _mapCache.end() || _mapLoading.find( cacheKey ) != _mapLoading.end();
+            if ( bListed == false )
+                outListDesc.push_back( desc );
         }
     }
 
@@ -491,6 +503,7 @@ namespace sw
         entry._replaceSerial = ++_replaceCount;
         if ( _requestLogPath.empty() == false )
             (void)_requestLog.add( desc, result._record._key ); // 이미 적은 요청이면 의존 키만 바꾼다
+        _mapFailedDesc.erase( cacheKey );
         _mapCache.insert_or_assign( std::move( cacheKey ), std::move( entry ) );
         return true;
     }

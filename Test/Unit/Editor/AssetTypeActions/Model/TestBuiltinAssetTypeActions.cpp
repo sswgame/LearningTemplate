@@ -107,6 +107,16 @@ SW_TEST_CASE( BuiltinAssetTypesTest, ReloadRoutesNameTheCacheAndImporter )
     }
 }
 
+/** @brief [BuiltinAssetTypesTest] 머티리얼 그래프의 입력(그래프 · 붙여 넣는 `.hlsli` · 팩 노드 선언)은 바뀌면 같은 재생성으로 다시 읽고, 손으로 쓴 `.hlsl` 은 감시 재생성이 없다(Ctrl+F8) */
+SW_TEST_CASE( BuiltinAssetTypesTest, MaterialGraphInputsRegenerateOnChange )
+{
+    const AssetSourceImporterFunc pfnRefresh = EditorAssetTypeRegistry::findReloadRoute( "game/x/materials/rock.matgraph.xml" )._pfnImportSource;
+    SW_REQUIRE_TRUE( pfnRefresh != nullptr );
+    SW_EXPECT_TRUE( EditorAssetTypeRegistry::findReloadRoute( "game/x/shaders/custom/wave.hlsli" )._pfnImportSource == pfnRefresh );
+    SW_EXPECT_TRUE( EditorAssetTypeRegistry::findReloadRoute( "game/x/materials/testbed.matnodes.xml" )._pfnImportSource == pfnRefresh );
+    SW_EXPECT_TRUE( EditorAssetTypeRegistry::findReloadRoute( "engine/shaders/pbr_lit.hlsl" )._pfnImportSource == nullptr );
+}
+
 /**
  * @brief [BuiltinAssetTypesTest] 임포트하는 원본의 확장자는 정체성 규칙(`Config/Dev/AssetIdentity.json`) 하나에서 온다 — 규칙의 모든 원본 확장자가 임포터를 가진 종류로 풀리고, 규칙 밖의 확장자는 아니다
  */

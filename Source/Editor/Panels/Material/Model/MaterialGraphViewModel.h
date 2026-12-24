@@ -159,6 +159,11 @@ namespace sw::editor
         /** @brief 읽은 그래프를 사본으로 받고 고름 · 쌓인 편집 · 미리보기를 새 문서에 맞춥니다. */
         void applyDocument( string_view path, MaterialGraphDocument&& staged, ToolAssetLoadResult result ) noexcept override;
 
+        /** @brief 핫 리로드가 에셋을 다시 읽은 횟수입니다(`HotReloadTrackerSubsystem`, 없으면 0). */
+        [[nodiscard]] static uint32 getAssetReloadCount();
+        /** @brief 에셋이 다시 읽혔으면 팩 선언 · 붙여 넣는 파일을 새로 읽고 컴파일 · 미리보기 · 생성물을 다시 맞춥니다. */
+        void applyChangedSources( string_view documentPath );
+
         void recordEdit( const utf8* pLabel, bool bChangesShader );
         void rebuildPins();
         /** @brief 노드 하나의 핀 표만 다시 만듭니다. 핀은 그 노드의 정의로 정해지고 노드 id 는 이름을 따르므로 값 · 에셋 편집은 이것으로 족하다. */
@@ -184,6 +189,7 @@ namespace sw::editor
         string                          _previewPath;           ///< 구에 건 미리보기 머티리얼
         MaterialGraphEdit               _pendingEdit;
         uint32                          _previewFramesLeft;
+        uint32                          _seenAssetReloadCount; ///< 마지막으로 선언을 읽을 때의 `getAssetReloadCount`
         ListSelection                   _selectedNode;
         int32                           _pendingPlacedNode;
         int32                           _placingNode;

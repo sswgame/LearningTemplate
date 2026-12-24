@@ -43,6 +43,9 @@ namespace sw::editor
         static constexpr string_view kTextureSampleKindName = "TextureSample";
         /** @brief 미리보기의 세로 / 가로 비율입니다. */
         static constexpr float32 kPreviewAspect = 0.75f;
+        /** @brief Custom 노드의 함수 본문 설정 이름과 그 여러 줄 칸의 줄 수입니다. */
+        static constexpr string_view kCustomBodyValueName = "Body";
+        static constexpr uint32      kCustomBodyLineCount = 8;
 
         /** @brief 형식의 핀 색 번호입니다. `any` 는 색 표 밖이라 글자색이다. */
         [[nodiscard]] static uint32 toPinColorIndex( MaterialGraphValueKind type )
@@ -355,8 +358,10 @@ namespace sw::editor
         if ( bRead == false )
         {
             // 글 칸: 이름 설정이거나, 형식대로 읽지 못한 값이다 — 0 으로 메우지 않고 원문을 보여 고치게 한다.
-            string edited = text;
-            if ( EditorWidgets::drawTextField( pName, edited ) )
+            string     edited   = text;
+            const bool bCode    = string_view{ pName } == kCustomBodyValueName; // 함수 본문은 여러 줄 칸이다(언리얼 Custom 노드의 Code)
+            const bool bChanged = bCode ? EditorWidgets::drawTextFieldMultiline( pName, edited, kCustomBodyLineCount ) : EditorWidgets::drawTextField( pName, edited );
+            if ( bChanged )
                 _model.setValue( nodeIndex, pName, edited );
         }
     }
@@ -391,16 +396,17 @@ namespace sw::editor
             if ( bChanged )
                 _model.setAssetPath( nodeIndex, assetPath );
         }
-        // 잇지 않은 입력 핀의 상수 — 언리얼 노드의 인라인 값과 같은 자리다.
-        for ( uint32 slot = 0; slot < pKind->getInputCount(); ++slot )
+        // 잇지 않은 입력 핀의 상수 — 언리얼 노드의 인라인 값과 같은 자리다. 핀은 노드의 것을 쓴다: Custom · CustomFunction 의 핀은 등록이 아니라 `Inputs` 값이 정한다.
+        if ( pKind->getRole() == MaterialGraphNodeRole::Subgraph )
+            return;
+        const vector<MaterialGraphPinInfo> listPin = _model.getInputPins( nodeIndex ); // 사본 — 값을 고치면 모델이 핀 목록을 다시 짓는다
+        for ( const MaterialGraphPinInfo& pin : listPin )
         {
-            const MaterialGraphInputInfo& pin = pKind->getInput( slot );
             if ( node.findLink( pin._name ) != nullptr )
                 continue;
-            const string name{ pin._name };
             // `any` 핀은 float 로 시작한다. 기본값이 식이면(메시 UV 등) 글 칸이 그 식을 보인다.
             const MaterialGraphValueKind rowType = pin._type == MaterialGraphValueKind::Any ? MaterialGraphValueKind::Float : pin._type;
-            drawValueRow( nodeIndex, name.c_str(), rowType, pin._default.empty() ? string_view{ "0" } : pin._default, false );
+            drawValueRow( nodeIndex, pin._name.c_str(), rowType, pin._default.empty() ? string_view{ "0" } : string_view{ pin._default }, false );
         }
     }
 

@@ -62,6 +62,7 @@ namespace sw
     {
         string                 _name;
         MaterialGraphValueKind _type{ MaterialGraphValueKind::Invalid };
+        string                 _default; ///< 잇지 않았을 때의 선언 기본값(입력 핀만). 비면 없다
     };
 
     /** @brief 컴파일 결과입니다. `_listIssue` 가 비어야 `_hlsl` 을 쓸 수 있습니다. */

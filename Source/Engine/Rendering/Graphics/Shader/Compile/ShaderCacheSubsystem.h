@@ -160,6 +160,7 @@ namespace sw
          * @details "이 실행에서 실제로 쓰이는 셰이더"의 기준이 여기입니다. 수동 리로드는 따로 등록 목록을
          *          두지 않고 이것을 씁니다(따로 채우는 목록은 채우는 쪽을 빠뜨리면 리로드 단축키가 빈 목록을 돕니다).
          *          컴파일 중인 요청도 든다 — 편집 앞의 소스를 읽은 컴파일이 편집 뒤에 끝나면 옛 바이트코드가 캐시에 남는다. 목록에 들어야 다시 컴파일해 견준다.
+         *          한 번도 성공하지 못한 요청도 든다 — 빠지면 처음부터 틀린 셰이더는 고친 뒤 리로드해도 그려지지 않는다(언리얼 `RecompileShaders` 는 진 것도 다시 컴파일한다).
          */
         void collectCompiledDescs( vector<ShaderCompileDesc>& outListDesc ) const;
 
@@ -261,6 +262,7 @@ namespace sw
         ShaderReflectionManifestCache                                    _reflectionManifests; ///< 읽은 리플렉션 매니페스트(`ShaderReflectionLibrary` 의 조회가 찾는다)
         unordered_map<string, ShaderCacheEntry> _mapCache                SW_GUARDED_BY( _mutexCache );
         unordered_map<string, weak_ptr<ShaderLoadOperation>> _mapLoading SW_GUARDED_BY( _mutexCache ); ///< 읽거나 컴파일 중인 로드(같은 요청은 같은 로드 작업). `_mutexCache` 로 지킨다
+        unordered_map<string, ShaderCompileDesc> _mapFailedDesc          SW_GUARDED_BY( _mutexCache ); ///< 성공 판 없이 진 요청 — 캐시 항목이 없어도 수동 리로드가 다시 컴파일한다(`collectCompiledDescs`)
         mutable mutex                                                    _mutexCache;
         optional<ShaderEnginePolicy> _enginePolicy                       SW_GUARDED_BY( _mutexCache );       ///< 요청에 싣는 엔진 설정 사본(`findEnginePolicy`) — 워커가 설정을 직접 읽지 않게 요청을 받는 자리에서 싣는다
         uint64 _replaceCount                                             SW_GUARDED_BY( _mutexCache );       ///< `replaceCompiled` 수. 로드가 시작할 때의 값보다 뒤에 바뀐 항목을 가린다

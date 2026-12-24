@@ -283,6 +283,10 @@ namespace sw
                         return "Inputs must be 'Name:type' entries split by '|' with type float, float2, float3 or float4";
                     if ( isFreeName( pin._name ) == false )
                         return "an input name is not an identifier, is an HLSL word or 'context', or starts with sw_custom_";
+                    // 잇지 않은 핀의 상수와 설정은 같은 `_listValue` 를 이름으로 읽는다 — 겹치면 핀이 본문 · 파일 글을 값으로 읽는다.
+                    const bool bSettingName = pin._name == "Inputs" || pin._name == "Output" || pin._name == "Body" || pin._name == "File" || pin._name == "Function";
+                    if ( bSettingName )
+                        return "an input name is taken by a node setting (Inputs, Output, Body, File or Function)";
                     if ( ContainerUtil::containsIf( outListPin, [&pin]( const MaterialGraphInputInfo& existing )
                     { return existing._name == pin._name; } ) )
                         return "two inputs have the same name";
@@ -681,7 +685,7 @@ namespace sw
                             continue;
                         const MaterialGraphValueKind type = role == MaterialGraphNodeRole::GraphInput ? MaterialGraphNodeRegistry::parseValueType( readSettingText( *pKind, inner, "Type" ) ) : MaterialGraphValueKind::Any;
                         listPin.push_back( SubgraphPin{
-                            &inner, MaterialGraphPinInfo{ readSettingText( *pKind, inner, "Name" ), type }
+                            &inner, MaterialGraphPinInfo{ readSettingText( *pKind, inner, "Name" ), type, {} }
                         } );
                     }
                     return listPin;
@@ -1596,7 +1600,7 @@ namespace sw
         }
         if ( pKind->getRole() == MaterialGraphNodeRole::GraphInput )
         {
-            outListOutput.push_back( MaterialGraphPinInfo{ string{ "Out" }, MaterialGraphNodeRegistry::parseValueType( MaterialGraphCompileResultInternal::Session::readSettingText( *pKind, node, "Type" ) ) } );
+            outListOutput.push_back( MaterialGraphPinInfo{ string{ "Out" }, MaterialGraphNodeRegistry::parseValueType( MaterialGraphCompileResultInternal::Session::readSettingText( *pKind, node, "Type" ) ), {} } );
             return true;
         }
         if ( pKind->getRole() == MaterialGraphNodeRole::Custom )
@@ -1608,19 +1612,20 @@ namespace sw
             {
                 for ( const MaterialGraphInputInfo& pin : listPin )
                 {
-                    outListInput.push_back( MaterialGraphPinInfo{ string{ pin._name }, pin._type } );
+                    outListInput.push_back( MaterialGraphPinInfo{ string{ pin._name }, pin._type, string{ pin._default } } );
                 }
             }
-            outListOutput.push_back( MaterialGraphPinInfo{ string{ "Out" }, MaterialGraphNodeRegistry::parseValueType( MaterialGraphCompileResultInternal::Session::readSettingText( *pKind, node, "Output" ) ) } );
+            outListOutput.push_back( MaterialGraphPinInfo{ string{ "Out" }, MaterialGraphNodeRegistry::parseValueType( MaterialGraphCompileResultInternal::Session::readSettingText( *pKind, node, "Output" ) ), {} } );
             return true;
         }
         for ( uint32 index = 0; index < pKind->getInputCount(); ++index )
         {
-            outListInput.push_back( MaterialGraphPinInfo{ string{ pKind->getInput( index )._name }, pKind->getInput( index )._type } );
+            const MaterialGraphInputInfo& pin = pKind->getInput( index );
+            outListInput.push_back( MaterialGraphPinInfo{ string{ pin._name }, pin._type, string{ pin._default } } );
         }
         for ( uint32 index = 0; index < pKind->getOutputCount(); ++index )
         {
-            outListOutput.push_back( MaterialGraphPinInfo{ string{ pKind->getOutput( index )._name }, pKind->getOutput( index )._type } );
+            outListOutput.push_back( MaterialGraphPinInfo{ string{ pKind->getOutput( index )._name }, pKind->getOutput( index )._type, {} } );
         }
         return true;
     }

@@ -191,6 +191,32 @@ SW_TEST_CASE( ShaderCacheTest, BrokenEditKeepsLastGoodVersion )
 }
 
 /**
+ * @brief [ShaderCacheTest] 처음부터 진 셰이더도 수동 리로드 목록에 남고, 새 바이트를 받으면 항목 하나가 된다
+ * @details 예전에는 목록이 캐시 항목과 진행 중인 로드뿐이라, 처음부터 틀린 셰이더는 고친 뒤 Ctrl+F8 을 눌러도 다시 컴파일되지 않았다.
+ */
+SW_TEST_CASE( ShaderCacheTest, FailedFirstLoadStaysInReloadList )
+{
+    ShaderCacheSubsystem             cache;
+    unique_ptr<EditableFakeProvider> pOwnedProvider = make_unique<EditableFakeProvider>();
+    pOwnedProvider->_bBroken                        = SW_TRUE;
+    SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pOwnedProvider ) ) );
+
+    const ShaderCompileDesc desc = makeDesc( "PSMain" );
+    SW_EXPECT_FALSE( cache.getOrCompile( desc )->_bSuccess );
+    vector<ShaderCompileDesc> listDesc;
+    cache.collectCompiledDescs( listDesc );
+    SW_REQUIRE_TRUE( listDesc.size() == 1 );
+    SW_EXPECT_TRUE( listDesc[0]._entryPoint == desc._entryPoint );
+
+    ShaderCompileResult recompiled;
+    recompiled._bytecode = { 2 };
+    recompiled._bSuccess = true;
+    SW_REQUIRE_TRUE( cache.replaceCompiled( listDesc[0], recompiled ) );
+    cache.collectCompiledDescs( listDesc );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listDesc.size() );
+}
+
+/**
  * @brief [ShaderCacheTest] define 차례만 다른 같은 조합은 같은 캐시 항목이다 — 둘째 요청이 메모리 캐시에 맞고 정본 목록 · 퍼뮤테이션 해시가 같다
  * @details 예전에는 메모리 캐시 키와 셰이더 DDC 키가 define 을 받은 차례로 적어, 같은 조합이 차례만 달라 헛 미스가 나고 DDC 에 두 벌이 쌓였다(쿠킹 파일 이름의 해시만 정렬했다).
  */

@@ -65,5 +65,20 @@
 	<WaitUntil watch="Shader.RecompilePassCount" increaseFrom="passFixed" increaseBy="1" timeoutFrames="600"/>
 	<EditorWaitStable/>
 	<Expect watch="Reload.StaleCount" equals="0"/>
+	<Screenshot file="before_edit.ppm"/>
+
+	<!-- 본문의 값을 고치면 실행 중인 화면이 바뀐다 -->
+	<DevCommand line="asset.overwriteScratch scratch/shaderreload/shaders/glow_edited.hlsl scratch/shaderreload/shaders/glow.hlsl"/>
+	<EditorWaitStable/>
+	<Store watch="Shader.RecompilePassCount" as="passEdited"/>
+	<Press slot="Key.LeftControl"/>
+	<AdvanceSimulation frames="1"/>
+	<Tap slot="Key.F8"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.LeftControl"/>
+	<WaitUntil watch="Shader.RecompilePassCount" increaseFrom="passEdited" increaseBy="1" timeoutFrames="600"/>
+	<EditorWaitStable/>
+	<Screenshot file="after_edit.ppm"/>
+	<ExpectImagesDiffer first="before_edit.ppm" second="after_edit.ppm" minDiffering="0.005" maxDiffering="1"/>
 	<Pass/>
 </Scenario>

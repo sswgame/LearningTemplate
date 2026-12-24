@@ -63,6 +63,12 @@ namespace sw
          * @return 하나라도 실패하면 false 입니다(나머지는 계속 본다). 쿠킹은 이것을 실패로 센다. 낡음은 실패가 아니다(부르는 쪽이 센 값으로 정한다).
          */
         [[nodiscard]] static bool refreshAll( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, WriteMode mode, uint32* pOutChangedCount );
+        /**
+         * @brief 그래프 생성물의 입력(그래프 `.matgraph.xml` · 붙여 넣는 `.hlsli` · 팩 노드 선언 `.matnodes.xml`)이 바뀌었을 때 콘텐츠의 생성물을 다시 맞춥니다(`AssetSourceImporterFunc` 서명).
+         * @details 어느 그래프가 그 파일을 쓰는지 따로 적지 않으므로 전부 봅니다(바뀌지 않은 생성물은 쓰지 않는다). 실패는 노드 이름과 함께 오류로 남고 앞 생성물이 그려집니다.
+         * @return 늘 true 입니다 — 다시 맞추는 것이 그 파일의 리로드다.
+         */
+        static bool refreshForChangedSource( const AssetPaths& assetPaths, string_view relativePath );
 
     private:
         /** @brief 생성물 @p assetID 를 쓸 자리입니다(`DevToolsAssetWriteAccess`). 풀지 못하면 빈 값입니다. */
