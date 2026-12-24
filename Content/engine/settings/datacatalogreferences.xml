@@ -429,6 +429,8 @@
 	<Field owner="FarmAnimalDef" field="_feed" tag="ItemDef"/>
 	<Field owner="FarmAnimalDef" field="_product" tag="ItemDef"/>
 	<Field owner="FarmAnimalDef" field="_largeProduct" tag="ItemDef"/>
+	<Element type="FarmFoodDef" catalog="FarmLifeCatalog" path="Food"/>
+	<Field owner="FarmFoodDef" field="_item" tag="ItemDef"/>
 	<Element type="FarmStockDef" catalog="FarmLifeCatalog" path="Stock"/>
 	<Field owner="FarmStockDef" field="_item" tag="ItemDef"/>
 	<Element type="FarmFamilyDef" catalog="FarmLifeCatalog" path="Family"/>

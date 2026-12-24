@@ -5,4 +5,6 @@
 <Flags>
 	<Flag name="metLinus" />
 	<Flag name="harvestBridgeRepaired" />
+	<Flag name="harvestWateringCanUpgraded" />
+	<Flag name="harvestPickaxeUpgraded" />
 </Flags>

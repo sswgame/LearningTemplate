@@ -159,6 +159,8 @@ namespace sw
         const GridTopology& getTopology() const { return _topology; }
         /** @brief 간 타일 수를 반환합니다. */
         uint32 getTilledCount() const;
+        /** @brief 오늘 물을 받은 타일 수를 반환합니다. */
+        uint32 getWateredCount() const;
         /** @brief 작물이 있는 타일 수를 반환합니다(시든 것 포함). */
         uint32 getCropCount() const;
         /** @brief 거둘 수 있는 타일 수를 반환합니다. */

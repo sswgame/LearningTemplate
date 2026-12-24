@@ -1287,6 +1287,7 @@
 					                       _farmer="33"
 					                       _autoFarmerPrefab="guid:d364a28c2d0555ef306c1a5c42fbae52"
 					                       _playerStart="6,0,-1.2"
+					                       _wideWateringFlag="harvestWateringCanUpgraded"
 					                       _bAutoPlay="false" _toolSelectSound="FarmToolSelect" _plantSound="FarmPlant" _harvestSound="FarmHarvest" _shipSound="FarmShip">
 						<_stateSettings>
 							<_clock _dayLength="144" _startHour="6" _daysPerSeason="28">
@@ -1357,6 +1358,7 @@
 					                           _playerState="40"
 					                           _lifeDataPath="guid:9e4b7c1a2f5d4860b3a7c9d0e1f26b85"
 					                           _recipeDataPath="guid:2d8a6e1f4b3c4d97a5e02f7b1c6d8a43"
+					                           _sharpPickaxeFlag="harvestPickaxeUpgraded"
 					                           _bAutoPlay="false">
 						<_listSpot>
 							<item>41</item>
@@ -1372,8 +1374,14 @@
 							<item>51</item>
 							<item>52</item>
 							<item>53</item>
+							<item>54</item>
+							<item>55</item>
+							<item>56</item>
 						</_listSpot>
 					</FarmLifeGameModeComponent>
+					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent"
+					                        _bActive="true"
+					                        _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -1647,6 +1655,69 @@
 					               _bVisible="true" />
 					<FarmSpotComponent _localID="7400000000000000053" _componentName="FarmSpotComponent"
 					                   _bActive="true" _kind="Stall" _spotID="ring" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="54" name="Kitchen">
+			<GameObject _schemaVersion="0" _name="Kitchen" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="8.4,0.2,-4.5"
+					               _localRotation="0,0,0"
+					               _localScale="0.7,0.4,0.7"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="Cube"
+					               _materialPath="guid:9468d91b8166e08eac164caf547c6d95"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FarmSpotComponent _localID="7400000000000000054" _componentName="FarmSpotComponent"
+					                   _bActive="true" _kind="Machine" _spotID="kitchen" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="55" name="SmithyWateringCan">
+			<GameObject _schemaVersion="0" _name="SmithyWateringCan" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="10.5,0.2,-4.5"
+					               _localRotation="0,0,0"
+					               _localScale="0.7,0.4,0.7"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="Cube"
+					               _materialPath="guid:9468d91b8166e08eac164caf547c6d95"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FarmSpotComponent _localID="7400000000000000055" _componentName="FarmSpotComponent"
+					                   _bActive="true" _kind="Project" _spotID="watering_can_upgrade" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="56" name="SmithyPickaxe">
+			<GameObject _schemaVersion="0" _name="SmithyPickaxe" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="12.6,0.2,-4.5"
+					               _localRotation="0,0,0"
+					               _localScale="0.7,0.4,0.7"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="Cube"
+					               _materialPath="guid:9468d91b8166e08eac164caf547c6d95"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FarmSpotComponent _localID="7400000000000000056" _componentName="FarmSpotComponent"
+					                   _bActive="true" _kind="Project" _spotID="pickaxe_upgrade" />
 				</_listComponent>
 			</GameObject>
 		</entity>

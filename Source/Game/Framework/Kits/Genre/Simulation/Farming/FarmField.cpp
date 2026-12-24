@@ -221,6 +221,11 @@ namespace sw
         return static_cast<uint32>( VectorUtil::countBy<&FarmTile::_bTilled>( _listTile, SW_TRUE ) );
     }
 
+    uint32 FarmField::getWateredCount() const
+    {
+        return static_cast<uint32>( VectorUtil::countBy<&FarmTile::_bWatered>( _listTile, SW_TRUE ) );
+    }
+
     uint32 FarmField::getCropCount() const
     {
         return static_cast<uint32>( VectorUtil::countBy<&FarmTile::hasCrop>( _listTile, true ) );
