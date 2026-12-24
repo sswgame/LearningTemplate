@@ -217,12 +217,12 @@ namespace sw
 
     TurretComponent::TurretComponent( GameObject& owner )
         : Component{ owner }
+        , _bFireForward{ SW_FALSE }
         , _listCandidate{}
         , _listTagged{}
         , _listShotTarget{}
         , _projectiles{}
         , _targetTeleport{}
-        , _bFireForward{ SW_FALSE }
         , _previousTargetPosition{}
     {
     }
