@@ -420,8 +420,8 @@
 						<_listDrill>
 							<TrainingDrillDef _id="spar" _duration="0.5" _cost="0" _fatigue="10" _trialDummy="PracticeDummy" _trialCombo="2" _bPromote="true" />
 							<TrainingDrillDef _id="lesson" _duration="0.5" _cost="10" _fatigue="10" _requiresRank="1" _experience="100" _ability="GA_HeroFocus" _abilityExperience="10" _trainer="GrowthReset" />
-								<TrainingDrillDef _id="bout" _duration="4" _cost="0" _fatigue="10" _trialDummy="SparringPartner" _trialHitLimit="20" />
-								<TrainingDrillDef _id="meditate" _duration="60" _cost="0" _fatigue="10" _skill="focus" />
+							<TrainingDrillDef _id="bout" _duration="8" _cost="0" _fatigue="10" _trialDummy="SparringPartner" _trialHitLimit="3" />
+							<TrainingDrillDef _id="meditate" _duration="60" _cost="0" _fatigue="10" _skill="focus" />
 						</_listDrill>
 					</TrainingComponent>
 					<TrainingPanelComponent _localID="7306141945205823122" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" />
