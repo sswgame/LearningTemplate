@@ -6,6 +6,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Platform/Input/Devices/MicrophoneDevice.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
@@ -122,6 +123,11 @@ namespace sw
     {
         static const hashed_string s_microphoneRule( "content.microphone" );
         return readRule( pManager, s_microphoneRule ).value_or( 0 ) != 0;
+    }
+
+    bool ContentRulesComponent::canUseMicrophone( const GameObjectManager* pManager )
+    {
+        return MicrophoneDevice::hasConsent() && isMicrophoneAllowed( pManager );
     }
 
     const ContentRuleDef* ContentRulesComponent::findRule( const hashed_string& id ) const
