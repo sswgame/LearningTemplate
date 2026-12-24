@@ -318,6 +318,7 @@ namespace sw
     {
         _skeleton = SharedAssetRef<Skeleton>{ ( skeleton != nullptr ) ? std::move( skeleton ) : SkeletalMeshComponentInternal::getImplicitSkeleton() };
         resetPoseBuffers();
+        refreshSkinnedBounds();
     }
 
     const Skeleton& SkeletalMeshComponent::getSkeleton() const
@@ -545,10 +546,26 @@ namespace sw
         leaveCrowd();
         _skinSourceMesh      = source;
         _skinSourceContentID = source->getContentID();
-        setBoundsRadius( source->getBoundingRadius() * MeshLODSettings::getDefault()._skinnedBoundsScale ); // 포즈가 바인드 포즈 밖으로 정점을 옮겨도 컬링에 잘리지 않게
+        refreshSkinnedBounds();
         if ( current != source )
             setMesh( std::move( source ) );
         refreshDrawnSkinSlot();
+    }
+
+    void SkeletalMeshComponent::refreshSkinnedBounds()
+    {
+        if ( _skinSourceMesh == nullptr )
+            return;
+        float32 radius = _skinSourceMesh->getBoundingRadius();
+        if ( hasDataSkeleton() )
+        {
+            const float3 center = _skinSourceMesh->getLocalBoundsCenter();
+            for ( const float4x4& bone : _skeleton->getReferenceModel() )
+            {
+                radius = MathUtil::max( radius, ( float3{ bone._41, bone._42, bone._43 } - center ).getLength() );
+            }
+        }
+        setBoundsRadius( radius * MeshLODSettings::getDefault()._skinnedBoundsScale ); // 포즈가 레퍼런스 밖으로 정점을 옮겨도 컬링에 잘리지 않게
     }
 
     void SkeletalMeshComponent::refreshDrawnSkinSlot()

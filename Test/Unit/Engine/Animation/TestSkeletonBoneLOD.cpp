@@ -2,10 +2,14 @@
 
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Animation/Skeletal/SkeletonBoneLOD.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Visual/MeshLODSettings.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
@@ -243,6 +247,24 @@ SW_TEST_CASE( SkeletonBoneLODTest, VariantInheritsParentCoreBones )
     SW_REQUIRE_TRUE( capeBone.has_value() );
     SW_EXPECT_TRUE( requiredMask[*capeBone] == SW_TRUE );
     SW_EXPECT_TRUE( requiredMask[SkeletonBoneLODTestUtil::kHead] == SW_FALSE );
+}
+
+/** @brief [SkeletonBoneLODTest] 결함: 메시 공간 정점이 작고 본 배율로 키우는 모델(FBX 아마추어)은 컬링 반지름이 정점 경계뿐이라 작은 인스턴스 컬링이 말 그림자를 뺐다 — 레퍼런스 포즈의 본 자리까지 덮는다 */
+SW_TEST_CASE( SkeletonBoneLODTest, SkinnedBoundsCoverTheReferenceBones )
+{
+    shared_ptr<Skeleton> skeleton = make_shared<Skeleton>();
+    (void)skeleton->addBone( hashed_string( "root" ), -1, BoneTransform{} );
+    BoneTransform farPose{};
+    farPose._translation = float3{ 0.0f, 100.0f, 0.0f };
+    (void)skeleton->addBone( hashed_string( "head" ), 0, farPose );
+
+    GameObjectManager      manager;
+    GameObject*            pObject = manager.createGameObject( hashed_string( "Unit" ) );
+    SkeletalMeshComponent* pUnit   = pObject->addComponent<SkeletalMeshComponent>();
+    SW_REQUIRE_TRUE( pUnit != nullptr );
+    pUnit->setSkinSourceMesh( SkeletonBoneLODTestUtil::makeMesh() ); // 정점은 원점에서 몇 m 안이다
+    pUnit->setSkeleton( skeleton );
+    SW_EXPECT_TRUE( pUnit->getBoundsRadius() >= 97.0f * MeshLODSettings::getDefault()._skinnedBoundsScale );
 }
 
 SW_TEST_FILE_END()
