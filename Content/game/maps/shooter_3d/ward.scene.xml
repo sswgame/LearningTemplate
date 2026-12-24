@@ -40,6 +40,7 @@
 			<GameObject _schemaVersion="0" _name="Terminal" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="2,0.6,-1" _localRotation="0,0,0" _localScale="0.6,1.2,0.4" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<VoiceLogComponent _localID="6603118840027719555" _speaker="병동 기록"><_listLine><item>격리 문은 단말에서만 열린다.</item><item>아이 곁의 그것을 먼저 건드리지 마라.</item></_listLine></VoiceLogComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -55,6 +56,7 @@
 			<GameObject _schemaVersion="0" _name="Guardian" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,1.1,7.5" _localRotation="0,0,0" _localScale="0.9,2.2,0.9" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Team.Enemy</item></_listTag></_tags></TagComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -293,7 +295,9 @@
 							<item>pistol</item>
 						</_listWeaponID>
 					</ShooterPlayerComponent>
-					<ShooterWardComponent _localID="6917529027641081856" _componentName="ShooterWardComponent" _bActive="true" _gameMode="51" _ally="60" _guardian="63" _child="64" _terminal="61" _door="62" _realWall="67" _otherWall="68">
+					<PointLightComponent _localID="5108273946153820477" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#f5c571168b1146be" _radius="3" />
+					<ProximityStaticComponent _localID="3904817265108827341" _range="12" _peakIntensity="1"><_threatTags><_listTag><item>Team.Enemy</item></_listTag></_threatTags></ProximityStaticComponent>
+					<ShooterWardComponent _localID="6917529027641081856" _componentName="ShooterWardComponent" _bActive="true" _gameMode="51" _ally="60" _guardian="63" _child="64" _terminal="61" _door="62" _realWall="67" _otherWall="68" _guardianDamage="30">
 						<_listElementObject>
 							<item>65</item>
 							<item>66</item>

@@ -28,7 +28,7 @@ SW_TEST_CASE( ShooterWardRulesTest, HackSolvesWhenDialsMatchAndFailsOnTime )
     SW_EXPECT_TRUE( puzzle.getState() == ShooterHackState::Failed );
 }
 
-SW_TEST_CASE( ShooterWardRulesTest, GuardianAggroBodyGaugeAndStatic )
+SW_TEST_CASE( ShooterWardRulesTest, GuardianAggroAndBodyGauge )
 {
     SW_EXPECT_TRUE( ShooterWardRules::shouldTurnHostile( 2.0f, 2.0f, false ) );
     SW_EXPECT_FALSE( ShooterWardRules::shouldTurnHostile( 2.5f, 2.0f, false ) );
@@ -36,8 +36,6 @@ SW_TEST_CASE( ShooterWardRulesTest, GuardianAggroBodyGaugeAndStatic )
     SW_EXPECT_TRUE( ShooterWardRules::computeLitSegments( 1.0f, 4 ) == 4 );
     SW_EXPECT_TRUE( ShooterWardRules::computeLitSegments( 0.01f, 4 ) == 1 );
     SW_EXPECT_TRUE( ShooterWardRules::computeLitSegments( 0.0f, 4 ) == 0 );
-    SW_EXPECT_TRUE( ShooterWardRules::computeStaticLevel( 6.0f, 12.0f ) == 0.5f );
-    SW_EXPECT_TRUE( ShooterWardRules::computeStaticLevel( 20.0f, 12.0f ) == 0.0f );
 }
 
 SW_TEST_FILE_END()

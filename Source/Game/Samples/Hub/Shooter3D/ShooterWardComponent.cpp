@@ -13,7 +13,9 @@
 
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Dialogue/VoiceLogComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Element/ElementStatusComponent.h"
+#include "Game/Samples/Hub/Shooter3D/ShooterBlockerComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
 
@@ -30,7 +32,6 @@ namespace sw
             static constexpr float32 kGaugeSide         = 0.3f;
             static constexpr float32 kGaugeDrop         = 0.3f;
             static constexpr float32 kGaugeSpacing      = 0.045f; ///< 체력 칸 사이(m)
-            static constexpr float32 kStaticRange       = 12.0f;  ///< 라디오 잡음이 들리는 거리(m)
             static constexpr float32 kFollowGap         = 1.5f;   ///< 따라가는 쪽이 두는 간격(m)
             static constexpr float32 kHiddenDepth       = 10.0f;  ///< 치운 상자를 바닥 아래로 내리는 깊이(m)
             static constexpr float32 kDialBase          = 1.0f;   ///< 눈금판 자리 0 의 높이(m)
@@ -203,6 +204,9 @@ namespace sw
         {
             _bDoorOpen = SW_TRUE;
             moveBlocker( _door, -Internal::kHiddenDepth );
+            VoiceLogComponent* pLog = pTerminal->getOwner().getComponent<VoiceLogComponent>();
+            if ( pLog != nullptr )
+                pLog->play();
         }
     }
 
@@ -276,6 +280,7 @@ namespace sw
         if ( _finisher.canFinish( ratio, _guardianHealth.isPoiseBroken(), distance ) == false )
             return;
         _guardianHealth.kill();
+        pGuardian->getOwner().setActive( false ); // 태그로 세는 라디오 잡음(ProximityStaticComponent)이 함께 멎는다
         ++_finisherCount;
     }
 
@@ -304,7 +309,6 @@ namespace sw
         GameObjectManager* pManager  = findMutableManager();
         SceneComponent*    pGuardian = pManager != nullptr ? Internal::findScene( *pManager, _guardian ) : nullptr;
         SceneComponent*    pChild    = pManager != nullptr ? Internal::findScene( *pManager, _child ) : nullptr;
-        _staticLevel                 = 0.0f;
         _bFinisherReady              = SW_FALSE;
         const bool bNoPair           = pGuardian == nullptr || pChild == nullptr;
         if ( bNoPair || _guardianHealth.isAlive() == false )
@@ -314,7 +318,6 @@ namespace sw
         const float3  eye      = player.getEyePosition();
         const float32 distance = Internal::computeGroundDistance( eye, pGuardian->getWorldPosition() );
         const float32 ratio    = _guardianHealth.getHealth() / _guardianHealth.getSettings()._maxHealth;
-        _staticLevel           = ShooterWardRules::computeStaticLevel( distance, Internal::kStaticRange );
         _bFinisherReady        = _finisher.canFinish( ratio, _guardianHealth.isPoiseBroken(), distance );
         if ( ShooterWardRules::shouldTurnHostile( Internal::computeGroundDistance( eye, pChild->getWorldPosition() ), _aggroRadius, player.isFlashlightOut() ) )
             _bHostile = SW_TRUE;
@@ -370,6 +373,9 @@ namespace sw
         if ( pScene == nullptr )
             return;
         pScene->setWorldPosition( pScene->getWorldPosition() + float3{ 0.0f, height, 0.0f } );
+        ShooterBlockerComponent* pBlocker = pScene->getOwner().getComponent<ShooterBlockerComponent>();
+        if ( pBlocker != nullptr )
+            pBlocker->syncBody();
         ShooterGameModeComponent* pGameMode = findMutableGameMode<ShooterGameModeComponent>( *pManager );
         if ( pGameMode != nullptr )
             pGameMode->collectBoxes();

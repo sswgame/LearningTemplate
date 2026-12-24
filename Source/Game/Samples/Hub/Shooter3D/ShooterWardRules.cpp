@@ -65,9 +65,4 @@ namespace sw
         const float32 lit = MathUtil::ceil( MathUtil::clamp( ratio, 0.0f, 1.0f ) * static_cast<float32>( segmentCount ) );
         return static_cast<int32>( lit );
     }
-
-    float32 ShooterWardRules::computeStaticLevel( float32 distance, float32 range )
-    {
-        return range > 0.0f ? MathUtil::clamp( 1.0f - distance / range, 0.0f, 1.0f ) : 0.0f;
-    }
 } // namespace sw

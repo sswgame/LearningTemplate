@@ -90,8 +90,6 @@ namespace sw
         bool isOtherworld() const { return _bOtherworld == SW_TRUE; }
         FUNCTION( Watch = "Ward.SpineLit", Tooltip = "Lit health segments worn on the body" )
         int32 getSpineLit() const { return _spineLit; }
-        FUNCTION( Watch = "Ward.Static", Tooltip = "Radio static level near the guardian (0..1)" )
-        float32 getStaticLevel() const { return _staticLevel; }
         FUNCTION( Watch = "Ward.Fate", Tooltip = "0 undecided, 1 the child was rescued, 2 harvested" )
         int32 getFate() const { return _fate; }
 
@@ -165,8 +163,6 @@ namespace sw
         ShooterHackPuzzle _hack{};
         PROPERTY( RuntimeState )
         Countdown _guardianCooldown{};
-        PROPERTY( RuntimeState )
-        float32 _staticLevel{ 0.0f };
         PROPERTY( RuntimeState )
         int32 _charges{ 0 };
         PROPERTY( RuntimeState )

@@ -73,7 +73,5 @@ namespace sw
         static bool shouldTurnHostile( float32 distance, float32 aggroRadius, bool bFlashlight );
         /** @brief 체력 비율 @p ratio 에 켜지는 몸 UI 칸 수(올림)입니다. */
         static int32 computeLitSegments( float32 ratio, int32 segmentCount );
-        /** @brief 라디오 잡음 세기(0..1)입니다. 수호자가 @p range 밖이면 0 입니다(사일런트 힐의 라디오). */
-        static float32 computeStaticLevel( float32 distance, float32 range );
     };
 } // namespace sw
