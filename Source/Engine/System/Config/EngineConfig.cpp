@@ -6,6 +6,8 @@
 #include "Core/Memory/MemoryTag.h"
 #include "Core/String/StringBuilder.h"
 
+#include "sw/config/ScriptReadMembers/EngineConfig.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
+
 #include "Foundation/Network/Security/NetSecurityConstant.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 

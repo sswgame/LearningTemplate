@@ -36,6 +36,7 @@ from common.stage_report import PASSED_RESULTS, read_stage_runs
 NET_LISTENING_ID = "NetSessionSubsystem.NetSessionListeningUDP"  # 서버(리슨 호스트)가 게임 UDP 포트를 열었다
 DEFAULT_PRESET = RELEASE_PRESET  # 손으로 부를 때의 build/<프리셋>/Bin (ctest 는 제 빌드 폴더를 준다 — Test/Integration/Net)
 PAIR_SCENARIO_FOLDER = "dev/automation/testbed/net_pair"  # 서버 · 클라이언트 짝 세션이 함께 쓰는 시나리오 폴더
+HUB_SERVER_CONFIG = "Config/Server/Online/Hub.json"  # 온라인 서버 세션이 사본을 뜨는 서버 설정(옆 `.online.json` 과 한 벌)
 MATCH_MINIGAME = "shooter3d_match"  # 매치 서버의 첫 씬이자 클라이언트가 줄을 서는 매치형 미니게임
 SESSION_EVENT_SECONDS = read_script_time_limit("_sessionEventWaitSeconds")  # 서버 기동 · 로그 사건을 기다리는 최대 초
 SESSION_SCENARIO_SECONDS = read_script_time_limit("_sessionScenarioSeconds")  # 시나리오 하나가 끝나기를 기다리는 최대 초

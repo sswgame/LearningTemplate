@@ -20,6 +20,8 @@
 #include "Engine/World/Object/GameObject/Tick/StructuralChangeBuffer.h"
 #include "Engine/World/Object/GameObject/Tick/TickRegistry.h"
 
+#include "sw/config/ScriptReadMembers/GameObject.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
+
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/TypeInfo.h"
 

@@ -7,6 +7,7 @@ shader-syntax-check 의 회귀 검사 — 계획 읽기, include 닫힘으로 �
 from __future__ import annotations
 
 import io
+import json
 import sys
 import tempfile
 import unittest
@@ -19,7 +20,7 @@ from common.exit_code import ExitCode  # noqa: E402
 from common.fixture_files import write_fixture_file as write  # noqa: E402
 from common.git import get_main_working_tree  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
-from common.script_read_keys import ShaderPlanKey  # noqa: E402
+from common.script_read_keys import DevConfigSection, ScriptMember, ShaderPlanKey  # noqa: E402
 from verify.preflight.shader_syntax_check import (DXC_TOOL_PATH, ShaderSyntaxCommand, ShaderVariant, cover_variants, find_disallowed_warnings, is_standalone_header,  # noqa: E402
                                   make_compile_command, read_dependency_dump, read_variants, select_variants, write_header_probes)
 
@@ -135,7 +136,7 @@ class ResultCacheTest(unittest.TestCase):
                 ShaderPlanKey.stages: {"vs": {ShaderPlanKey.macro: "SW_SHADER_STAGE_VERTEX", ShaderPlanKey.entry: "VSMain"}}, ShaderPlanKey.formats: {"vk": {"vs": ["dxc", "-T", "vs_6_0", "-spirv"]}}}
         with tempfile.TemporaryDirectory() as temporary:
             content = Path(temporary).resolve() / "Content"
-            write(Path(temporary) / "Config/Dev/DevConfig.json", '{ "_comment": "시험 표", "_shaderWarning": { "_listAllowed": [] } }\n')
+            write(Path(temporary) / "Config/Dev/DevConfig.json", json.dumps({"_comment": "테스트 표", DevConfigSection._shaderWarning: {ScriptMember.ShaderWarningPolicy._listAllowed: []}}))
             header = write(content / "shaders/inc.hlsli", "float4 f() { return 1; }\n")
             write(content / "shaders/unused.hlsli", "\n")
             source = write(content / "shaders/a.hlsl", '#include "inc.hlsli"\nfloat4 VSMain() : SV_Position { return f(); }\n')

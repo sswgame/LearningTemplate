@@ -17,6 +17,8 @@
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
+#include "sw/config/ScriptReadMembers/AccountKitConfig.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
+
 // 계정 키트의 게임 서버 조립(`gameConnect`, OnlineKits F5) — 전용 게임 서버의 UDP 게임 포트가 로그인 서버가 낸 접속 티켓만 받게 한다.
 // 로그인 서버와 같은 주 키로 티켓 확인기(`LoginTicketAuthority`)만 세우고(저장소 없음), 접속 인증기를 엔진의 자리(`GameConnectSecurity`)에 묶는다.
 // 서버 설정 `_bGameConnectTicket` 이 게임 포트를 그 자리에 잇는다. 설정에 있는 키트가 낸 받아들이기 정책을 모두 지난 계정만 받는다

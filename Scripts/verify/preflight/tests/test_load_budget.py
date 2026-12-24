@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))   # Scripts
 
 from common.config_file import require_table  # noqa: E402
 from common.script_command import CommandError  # noqa: E402
-from common.script_read_keys import FrameProfileMemoryTagKey as TagField, FrameProfileReportKey as ReportField  # noqa: E402
+from common.script_read_keys import ScriptMember  # noqa: E402
 from verify.preflight.load_budget import (  # noqa: E402
     BUDGETS_PATH, LoadScenario, LoadSample, collect_samples, find_budget_problems, list_load_scenarios, make_filled_table, read_engine_tags,
 )
@@ -25,6 +25,8 @@ from common.project_paths import get_project_root  # noqa: E402
 
 REPO_ROOT = get_project_root()
 TAGS = ["Mesh", "Texture"]
+ReportField = ScriptMember.FrameProfileReport
+TagField = ScriptMember.FrameProfileMemoryTag
 CONDITION = ("Release", "Windows", "DX12")
 SCENARIO = LoadScenario("game.testbed.load.characters", "characters")
 

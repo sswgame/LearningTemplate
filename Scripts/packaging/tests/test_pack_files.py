@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from common.config_file import ConfigError  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.project_constants import DIR_RUNTIME_GAME_PRESET  # noqa: E402
+from common.script_read_keys import ScriptMember  # noqa: E402
 from packaging.pack_files import (BUILD_RECORD_FILE_NAME, PackageError, list_pack_name_of_game, make_manifest_path, read_pack_list_manifests,  # noqa: E402
                                   select_staged_packs)
 
@@ -29,7 +30,7 @@ class PackFilesTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             (root / DIR_RUNTIME_GAME_PRESET).mkdir(parents=True)
-            (root / DIR_RUNTIME_GAME_PRESET / "Sample.json").write_text('{ "_packRoot": "game" }', encoding="utf-8")
+            (root / DIR_RUNTIME_GAME_PRESET / "Sample.json").write_text(json.dumps({ScriptMember.GameConfig._packRoot: "game"}), encoding="utf-8")
             with self.assertRaises(ConfigError):   # 매니페스트가 없으면 함께 담을 팩을 모른다
                 list_pack_name_of_game(root, "Sample", include_automation=False)
             for pack, text in (("game", '<ContentPack><Depends pack="common"/><Depends pack="dlc/arena"/><Depends pack="dev" automationOnly="true"/></ContentPack>'),

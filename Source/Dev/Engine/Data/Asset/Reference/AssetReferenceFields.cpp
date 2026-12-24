@@ -27,6 +27,7 @@
 #include "Engine/System/Config/EngineDefaultSettings.h"
 
 #include "sw/config/ConfigConstants.h"
+#include "sw/config/ScriptReadMembers/AssetReferenceFields.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

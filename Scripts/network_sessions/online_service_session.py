@@ -32,12 +32,12 @@ from common import app_arguments
 from common.exit_code import ExitCode
 from common.log_lines import SERVER_ON_SHARED_HOST_LOG_IDS
 from common.project_paths import get_project_root
-from network_sessions.process_session import (DEFAULT_PRESET, MATCH_MINIGAME, PAIR_SCENARIO_FOLDER, SESSION_EVENT_SECONDS, SESSION_SCENARIO_SECONDS, ChildProcess, MultiProcessSession,
-                                              finish_session, report)
+from common.script_read_keys import ScriptMember
+from network_sessions.process_session import (DEFAULT_PRESET, HUB_SERVER_CONFIG, MATCH_MINIGAME, PAIR_SCENARIO_FOLDER, SESSION_EVENT_SECONDS, SESSION_SCENARIO_SECONDS, ChildProcess,
+                                              MultiProcessSession, finish_session, report)
 from common.http_server import free_port
 from network_sessions.network_test_items import CtestItem
 
-_DEFAULT_CONFIG = "Config/Server/Online/Hub.json"
 _RUN_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/online_run.scenario.xml"
 _PEOPLE_SCENARIOS = (f"{PAIR_SCENARIO_FOLDER}/people_first.scenario.xml", f"{PAIR_SCENARIO_FOLDER}/people_second.scenario.xml")
 # 로비의 세 계정(방장 · 투표자 · 대상, 비밀번호는 `<계정>_pw_1`) — 실행기가 서버 설정 사본의 개발 계정 시드에만 더한다. 저장소 설정에는 넣지 않는다.
@@ -71,26 +71,27 @@ CTEST_ITEMS = (_RUN_ITEM, _PEOPLE_ITEM, _LOBBY_ITEM, _APPEAL_ITEM, _ROOM_ITEM, _
 
 def write_server_config(out_dir: Path, server_config: Path, extra_accounts: tuple[str, ...] = (), request_burst: int = 0, server_kind: str = "") -> tuple[Path, int]:
     """@p server_config 와 옆 `.online.json` 을 @p out_dir 에 베끼며 게임 · 서비스 포트를 빈 것으로 바꾸고 사본의 개발 계정 시드에 @p extra_accounts 를 더한다. @p request_burst 가 0 이 아니면 사본의 로그인 전 요청 · 로그인 시도 버스트를 그 값으로 올린다. @p server_kind 가 비지 않으면 사본의 서버 종류를 바꾼다(전용 인스턴스). (사본 경로, 서비스 포트)."""
+    field, online_field, account_field, seed_field = ScriptMember.ServerConfig, ScriptMember.OnlineServerConfig, ScriptMember.AccountKitConfig, ScriptMember.AccountSeedEntry
     config = require_config(server_config)
-    config["_gamePort"] = free_port(socket.SOCK_DGRAM)
-    config["_servicePort"] = free_port(socket.SOCK_STREAM)
-    if config.get("_adminServicePort", 0) > 0:
-        config["_adminServicePort"] = free_port(socket.SOCK_STREAM)
+    config[field._gamePort] = free_port(socket.SOCK_DGRAM)
+    config[field._servicePort] = free_port(socket.SOCK_STREAM)
+    if config.get(field._adminServicePort, 0) > 0:
+        config[field._adminServicePort] = free_port(socket.SOCK_STREAM)
     copied = out_dir / server_config.name
     copied.write_text(json.dumps(config, indent=4), encoding="utf-8")
     online = server_config.with_suffix(".online.json")
     if extra_accounts or server_kind:
         kits = require_config(online)
         if server_kind:
-            kits["_serverKind"] = server_kind
-        kits["_mapKit"]["account"]["_listSeedTestAccount"].extend({"_loginName": name, "_password": f"{name}_pw_1"} for name in extra_accounts)
+            kits[online_field._serverKind] = server_kind
+        kits[online_field._mapKit]["account"][account_field._listSeedTestAccount].extend({seed_field._loginName: name, seed_field._password: f"{name}_pw_1"} for name in extra_accounts)
         if request_burst:
-            kits["_requestBurstPerRemote"] = request_burst
-            kits["_mapKit"]["account"]["_login"]["_attemptBurst"] = request_burst
+            kits[online_field._requestBurstPerRemote] = request_burst
+            kits[online_field._mapKit]["account"][account_field._login][ScriptMember.LoginPolicy._attemptBurst] = request_burst
         (out_dir / online.name).write_text(json.dumps(kits, indent=4), encoding="utf-8")
     else:
         (out_dir / online.name).write_bytes(online.read_bytes())
-    return copied, config["_servicePort"]
+    return copied, config[field._servicePort]
 
 
 def _start_server(group: MultiProcessSession, server_exe: Path, server_config: str, *extra: str, extra_accounts: tuple[str, ...] = (),
@@ -327,7 +328,7 @@ class OnlineServiceSessionCommand(Command):
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("mode", choices=("run", "people", "lobby", "appeal", "room", "channels", "channelkick", "raid", "world_boss"),
                             help="run: 로그인 → 우편 목록 → 매칭 → 순위표, people: 클라이언트 둘의 친구 · 거래, lobby: 클라이언트 셋의 로비 추방, appeal: 정지 계정의 이의 신청, room: 방 설정으로 방을 만들어 매치 서버가 적용, channels: 게임 채널 목록 · 이동 · 거절, channelkick: 채널 운영자의 추방, raid: 다른 채널의 둘이 전용 레이드 인스턴스에 다녀온다, world_boss: 월드 보스 · 채널 경험치 일정의 닫힘 · 열림")
-        parser.add_argument("--server-config", default=_DEFAULT_CONFIG, help="서버 설정(옆 .online.json 과 함께) — 저장소 · 키트 · 제공자를 고른다(people 은 시드 계정 둘이 있어야 한다)")
+        parser.add_argument("--server-config", default=HUB_SERVER_CONFIG, help="서버 설정(옆 .online.json 과 함께) — 저장소 · 키트 · 제공자를 고른다(people 은 시드 계정 둘이 있어야 한다)")
         parser.add_argument("--preset", default=DEFAULT_PRESET, help="빌드 프리셋(build/<프리셋>/Bin 의 Server · App 을 쓴다)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:

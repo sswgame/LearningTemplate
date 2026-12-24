@@ -8,7 +8,7 @@
   py -3 -m Scripts login-connect-session kick --preset Ninja-Release     # 허브 세션 투표 추방: 두 표 → 사유와 함께 내보냄 → 재입장 거절 → 다른 계정은 들어온다(서버 둘 · 클라이언트 넷)
   py -3 -m Scripts login-connect-session room --preset Ninja-Release     # 게임 서버의 방장 추방: 로비 → 매치 서버 → 방장이 상대를 내보냄 → 상대는 허브로(서버 둘 · 클라이언트 둘)
 
-준비(`<Bin>/Saved/NetPairRun/` 아래에 쓴다): 서버 설정(빈 게임 포트 · 서비스 포트 · `_bGameConnectTicket`)과 옆 온라인 설정(계정 키트의 개발용 시드 계정 설정 `_listSeedTestAccount`, 게임 접속 조립 `gameConnect`).
+준비(`<Bin>/Saved/NetPairRun/` 아래에 쓴다): 저장소의 허브 서버 설정(`Config/Server/Online/Hub.json` 과 옆 `.online.json`)의 사본. 세션이 바꾸는 칸(빈 포트 · 저장소 · 시드 계정 · 티켓 키 · 서버 신원)과 쓰는 키트만 다르다.
 서버는 `-server-config=<경로>` 로 그 설정을 읽고, 클라이언트 시나리오는 주소를 `{gv_onlineServerAddress}`(로그인) · `{gv_gameServerAddress}`(게임)로 받는다.
 계정 시드는 서버 명령줄 인자가 아니라 온라인 설정의 옵션이다(설정이 정본 — 인자를 하나 더 두면 같은 값이 둘이 된다). Shipping 은 그 옵션을 거절하므로 시드 시설은 Dev 에만 있다.
 
@@ -29,15 +29,28 @@ from pathlib import Path
 
 from common.script_command import Command, ScriptContext
 from common import app_arguments
+from common.config_file import require_config
 from common.exit_code import ExitCode
 from common.project_constants import ENV_SW_USER_DATA_ROOT
-from network_sessions.process_session import (DEFAULT_PRESET, MATCH_MINIGAME, NET_LISTENING_ID, PAIR_SCENARIO_FOLDER, SESSION_EVENT_SECONDS, SESSION_SCENARIO_SECONDS, ChildProcess,
-                                              MultiProcessSession, finish_session, report)
+from common.project_paths import get_project_root
+from common.script_read_keys import ScriptMember
+from network_sessions.process_session import (DEFAULT_PRESET, HUB_SERVER_CONFIG, MATCH_MINIGAME, NET_LISTENING_ID, PAIR_SCENARIO_FOLDER, SESSION_EVENT_SECONDS, SESSION_SCENARIO_SECONDS,
+                                              ChildProcess, MultiProcessSession, finish_session, report)
 from common.http_server import free_port
 from network_sessions.network_test_items import CtestItem
 
+# 서버 설정의 칸 이름(C++ 멤버)
+_ServerField = ScriptMember.ServerConfig
+_StoreField = ScriptMember.ServerStoreEntry
+_CacheField = ScriptMember.ServerCacheEntry
+_OnlineField = ScriptMember.OnlineServerConfig
+_AccountField = ScriptMember.AccountKitConfig
+_SeedField = ScriptMember.AccountSeedEntry
+_GameConnectField = ScriptMember.AccountGameConnectKitConfig
+
 _TICKET_KEY_ENVIRONMENT = "SW_NETPAIR_TICKET_KEY"
 _TICKET_KEY = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"  # 시나리오 전용 임시 키(32 B) — 개발용 키 경고를 피한다
+_SHARED_ATTEMPT_LIMIT = 1000  # 클라이언트가 모두 한 주소에서 로그인한다 - 저장소 설정의 상한(60)이 세션을 막지 않게 한다
 _FLOOR_TOLERANCE = 0.3  # 바닥 위에 선 자리(m) - 절대 자리로 보내면 보간 지연만큼 어긋난다
 # 서버 사건의 로그 id
 _CONNECTED_ID = "Net.ClientConnected"
@@ -52,78 +65,33 @@ def _scenario(name: str) -> str:
     return f"{PAIR_SCENARIO_FOLDER}/{name}.scenario.xml"
 
 
-def make_online_config(list_kit: list[dict], server_id: int = 1, topology: str = "SingleServer") -> dict:
-    """온라인 설정의 공통 칸(짧은 짝 실행이라 기반 표를 지우지 않는다)에 키트 목록을 더한다. 서버 여럿이 한 저장소 · 캐시를 나누면 `MultiServer` 와 서로 다른 @p server_id 를 준다."""
-    return {
-        "_topology": topology,
-        "_serverID": server_id,
-        "_storeName": "local",
-        "_cacheName": "local",
-        "_serverKind": "game",
-        "_region": "local",
-        "_capacity": 100,
-        "_maxConnections": 4096,
-        "_ioThreadCount": 2,
-        "_storeWorkerCount": 4,
-        "_requestBurstPerRemote": 10,
-        "_requestBurstPerAccount": 30,
-        "_maxConnectionsPerRemote": 64,
-        "_handshakeTimeout": 10,
-        # 기반 표 TTL 은 필수다(코드에 기본값이 없다). 짧은 짝 실행이라 지우지 않는다(기간 0).
-        **{name: {"_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1}
-           for name in ("_auditRetention", "_ledgerRetention", "_closedReportTTL", "_mailSentTTL", "_scheduleRunTTL")},
-        "_ttlSweepMinuteOfDay": 300,
-        "_backfillRolloutHours": 0,
-        "_maxPendingCallsPerService": 1024,
-        "_maxDecompressRatio": 256,
-        "_maxPingsPerSecond": 4,
-        "_maxOutstandingPings": 4,
-        "_maxRequestTimeout": 300,
-        "_maxReadsPerEvent": 16,
-        "_maxReadBytesPerEvent": 262144,
-        "_maxHTTP2ControlRepliesPerSecond": 32,
-        "_listTrustedProxy": [],
-        "_seatReservation": 30,
-        "_mapKit": {kit["_name"]: kit["_settings"] for kit in list_kit},  # 키트 이름 -> 설정 객체
-    }
-
-
-def make_account_kit(accounts: tuple[tuple[str, str], ...]) -> dict:
-    """계정 키트 설정(@p accounts 는 시드 계정의 이름 · 비밀번호)."""
-    return {"_name": "account", "_settings": {
-        "_login": {"_sessionLifetime": 43200000, "_reconnectGrace": 120000, "_tombstoneLifetime": 600000, "_ticketLifetime": 60000, "_lockout": 300000, "_attemptRefill": 2000, "_deletionGrace": 2592000000, "_revocationScan": 60000, "_revocationBatchSize": 16, "_maxFailedCount": 5, "_accountLockout": 900000, "_maxAccountFailedCount": 20, "_familiarLocationLifetime": 2592000000,
-                   "_addressLockout": 3600000, "_maxAddressAttemptCount": 300, "_attemptBurst": 10, "_maxConcurrentPasswordHashes": 2, "_maxQueuedPasswordHashes": 64, "_sharedAttemptLimit": 1000, "_sharedAttemptSpan": 60, "_loginNonceLifetime": 300, "_maxAppealCount": 3, "_appealSessionLifetime": 600000},
-        "_server": {"_deleteInterval": 60000, "_refreshInterval": 10000, "_refreshCount": 64, "_deleteCount": 32, "_presence": {"_ttl": 60000, "_refreshInterval": 30000}},
-        "_expiredSessionTTL": {"_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500},
-        "_ticketKeySecretEnvironment": _TICKET_KEY_ENVIRONMENT,
-        "_bLightPasswordHash": True,
-        "_listSeedTestAccount": [{"_loginName": account, "_password": password} for account, password in accounts],
-    }}
-
-
-def make_game_connect_kit(server_name: str) -> dict:
-    return {"_name": "gameConnect", "_settings": {"_ticketKeySecretEnvironment": _TICKET_KEY_ENVIRONMENT, "_serverName": server_name}}
+def make_online_config(kits: tuple[str, ...], accounts: tuple[tuple[str, str], ...], server_name: str) -> dict:
+    """저장소의 허브 온라인 설정에서 @p kits 만 남긴 사본. @p accounts 는 시드 계정의 이름 · 비밀번호, @p server_name 은 게임 접속 티켓이 가리키는 서버다. 배정받는 주소는 비운다."""
+    config = require_config((get_project_root() / HUB_SERVER_CONFIG).with_suffix(".online.json"))
+    del config[_OnlineField._publicAddress]
+    config[_OnlineField._backfillRolloutHours] = 0  # 옛 판의 서버가 없다
+    map_kit = config[_OnlineField._mapKit] = {name: config[_OnlineField._mapKit][name] for name in kits}
+    account = map_kit["account"]
+    account[_AccountField._ticketKeySecretEnvironment] = _TICKET_KEY_ENVIRONMENT
+    account[_AccountField._listSeedTestAccount] = [{_SeedField._loginName: name, _SeedField._password: password} for name, password in accounts]
+    account[_AccountField._login][ScriptMember.LoginPolicy._sharedAttemptLimit] = _SHARED_ATTEMPT_LIMIT
+    map_kit["gameConnect"].update({_GameConnectField._ticketKeySecretEnvironment: _TICKET_KEY_ENVIRONMENT, _GameConnectField._serverName: server_name})
+    return config
 
 
 def write_server(out_dir: Path, name: str, game_port: int, service_port: int, online_config: dict, store: dict, cache: dict) -> Path:
-    """서버 설정 `<name>.json` 과 옆 온라인 설정을 쓴다. 서버 설정 경로를 돌려준다."""
-    server_config = {
-        "_listenAddress": "127.0.0.1",
-        "_gamePort": game_port,
-        "_servicePort": service_port,
-        "_bGameConnectTicket": True,
-        "_bOnlineServices": True,  # 옆 온라인 설정을 쓴다 - 끄면 서버가 기동을 멈춘다
-        "_bConsoleInput": True,  # 표준 입력 `quit` 로 드레인 없이 정상 종료한다
-        "_mapStore": {"local": store},  # 드라이버는 필수다 - 메모리도 적는다
-        "_mapCache": {"local": cache},
-        # 운영 정책 칸은 필수다(ServerConfig 의 _ops · _admin) - 저장소의 서버 설정과 같은 값
-        "_ops": {"_maxConnections": 64, "_idleTimeout": 10, "_requestTimeout": 5000, "_processSampleInterval": 1000, "_minFrameDumpInterval": 10000,
-                 "_loadWarningInterval": 60000, "_crashTailTicks": 40, "_livenessTimeout": 10000},
-        "_admin": {"_idleTimeout": 300},
-    }
+    """저장소의 허브 서버 설정에서 포트 · 저장소 · 캐시를 바꾼 사본 `<name>.json` 과 옆 온라인 설정을 쓴다. 서버 설정 경로를 돌려준다."""
+    server_config = require_config(get_project_root() / HUB_SERVER_CONFIG)
+    del server_config[_ServerField._adminServicePort]  # 관리 서비스를 열지 않는다 - 고정 포트는 나란히 도는 서버와 겹친다
+    server_config.update({
+        _ServerField._gamePort: game_port,
+        _ServerField._servicePort: service_port,
+        _ServerField._mapStore: dict.fromkeys(server_config[_ServerField._mapStore], store),
+        _ServerField._mapCache: dict.fromkeys(server_config[_ServerField._mapCache], cache),
+    })
     server_path = out_dir / f"{name}.json"
     server_path.write_text(json.dumps(server_config, indent=4), encoding="utf-8")
-    (out_dir / f"{name}.online.json").write_text(json.dumps(online_config, indent=4), encoding="utf-8")
+    server_path.with_suffix(".online.json").write_text(json.dumps(online_config, indent=4), encoding="utf-8")
     return server_path
 
 
@@ -167,8 +135,8 @@ def _run_mmo(argument: argparse.Namespace) -> int:
         server_exe, client_exe = list_exe
         game_port, service_port = free_port(socket.SOCK_DGRAM), free_port(socket.SOCK_STREAM)
         accounts = (_MMO_ACCOUNT, *((account, f"{account}_pw_1") for _, account in _MMO_PAWN_CLIENTS))
-        online_config = make_online_config([make_account_kit(accounts), make_game_connect_kit(_MMO_SERVER_NAME)])
-        server_config = write_server(group.out_dir, "Hub", game_port, service_port, online_config, {"_driver": "memory"}, {"_driver": "memory"})
+        online_config = make_online_config(("account", "gameConnect"), accounts, _MMO_SERVER_NAME)
+        server_config = write_server(group.out_dir, "Hub", game_port, service_port, online_config, {_StoreField._driver: "memory"}, {_CacheField._driver: "memory"})
         # 서버 진행 저장소는 서버 설정의 온라인 저장소(`_mapStore` 의 memory — 저장소 계약 `ServiceStore`)라 실행마다 새 진행으로 시작한다
         # (한 서버 실행 안의 저장 → 재접속 읽기는 같은 저장소를 지난다). 사용자 데이터 폴더도 실행마다 빈 폴더로 옮겨 다른 서버 파일이 섞이지 않게 한다.
         server_user_data = group.out_dir / "server_userdata"
@@ -214,6 +182,7 @@ def _run_mmo(argument: argparse.Namespace) -> int:
 # 계정 · 허브 이름은 온라인 흐름의 개발 계정 · gamesettings onlineHubServerID 와 같아야 한다.
 _MATCH_ACCOUNTS = (("hub_dev", "hub_dev_pw"), ("hub_dev2", "hub_dev2_pw"))
 _MATCH_SERVER_ID = 2
+_MATCH_KITS = ("account", "gameConnect", "directory", "leaderboard", "matchmaking")
 _MATCH_SCENARIO = _scenario("match_round_trip")
 _FLOOR_MINIGAME = "shooter3d_floormatch"  # 움직이는 바닥 맵의 매치 - 매칭 모드(floor_solo)의 서버 종류가 아레나와 다르다
 _FLOOR_SERVER_KIND = "floor"
@@ -427,31 +396,25 @@ class _CacheServer(socketserver.ThreadingTCPServer):
         super().__exit__(*exc)
 
 
+def make_match_online_configs(accounts: tuple[tuple[str, str], ...], server_kind: str) -> tuple[dict, dict]:
+    """저장소 · 캐시를 나눠 가지는 (허브 서버, 매치 서버)의 온라인 설정. 허브는 배정받는 서버가 아니다(`_publicAddress` 없음) - 매치 서버만 디렉터리에 선다."""
+    hub, match = make_online_config(_MATCH_KITS, accounts, _MMO_SERVER_NAME), make_online_config(_MATCH_KITS, (), f"{_MATCH_SERVER_ID:016x}")
+    for config, is_game_server in ((hub, False), (match, True)):
+        config[_OnlineField._topology] = "MultiServer"
+        del config[_OnlineField._mapKit]["directory"][ScriptMember.ServerDirectoryKitConfig._channel]  # 채널을 쓰지 않는다
+        config[_OnlineField._mapKit]["matchmaking"][ScriptMember.MatchmakingKitConfig._bGameServer] = is_game_server
+    match.update({_OnlineField._serverID: _MATCH_SERVER_ID, _OnlineField._publicAddress: "127.0.0.1", _OnlineField._serverKind: server_kind})
+    return hub, match
+
+
 def _start_match_servers(group: MultiProcessSession, server_exe: Path, cache_server: _CacheServer, accounts: tuple[tuple[str, str], ...], match_arguments: tuple[str, ...] = (),
                          minigame: str = MATCH_MINIGAME, server_kind: str = "game") -> tuple[list[ChildProcess], dict[str, str]] | None:
     """허브 서버와 매치 서버를 띄운다(저장소 SQLite 파일 하나 · 캐시 하나를 나눠 가진다). (서버들, 클라이언트에 줄 주소 변수)이고, 게임 포트를 열지 못하면 까닭을 찍고 None."""
-    store = {"_driver": "sqlite", "_connection": (group.out_dir / "match.sqlite").as_posix()}
-    cache = {"_driver": "resp", "_endpoint": f"127.0.0.1:{cache_server.server_address[1]}?prefix=netpair:"}
-    content = "game/data/hub/hub"
-    directory = {"_name": "directory", "_settings": {"_refresh": {"_reloadPeriod": 30000, "_registryRefreshPeriod": 2000, "_stale": 15000}, "_endedAnnouncementTTL": {"_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500}}}
-    leaderboard = {"_name": "leaderboard", "_settings": {
-        "_pastScoreTTL": {"_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500},
-        "_seasonResultTTL": {"_expireAfterDays": 365, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500},
-        "_catalog": f"{content}.leaderboards.xml", "_maxAroundRadius": 25, "_nameCacheTTL": 2592000000}}
-
-    def matchmaking(game_server: bool) -> dict:
-        return {"_name": "matchmaking", "_settings": {"_catalog": f"{content}.matchmodes.xml", "_maxPartySize": 4, "_reconnectGrace": 60000, "_cancelConfirmWait": 3000, "_bGameServer": game_server,
-                                                       "_partyLobby": {"_partyTTL": 1800000, "_lobbyTTL": 7200000, "_inviteTTL": 300000,
-                                                                       "_minKickVote": 2, "_maxLobbyBan": 64},
-                                                       "_queue": {"_leaseTTL": 10000, "_leaseRenew": 3000, "_noServerGiveUp": 30000, "_resultGrace": 10000, "_ratingWait": 3000},
-                                                       "_agent": {"_expectTTL": 120000, "_recordRefresh": 1000, "_maxRecordCount": 256}}}
-
+    store = {_StoreField._driver: "sqlite", _StoreField._connection: (group.out_dir / "match.sqlite").as_posix()}
+    cache = {_CacheField._driver: "resp", _CacheField._endpoint: f"127.0.0.1:{cache_server.server_address[1]}?prefix=netpair:"}
     hub_port, hub_service_port = free_port(socket.SOCK_DGRAM), free_port(socket.SOCK_STREAM)
-    # 허브는 배정받는 서버가 아니다(`_publicAddress` 없음) - 매치 서버만 디렉터리에 선다.
-    hub_online = make_online_config([make_account_kit(accounts), make_game_connect_kit(_MMO_SERVER_NAME), directory, leaderboard, matchmaking(False)], topology="MultiServer")
+    hub_online, match_online = make_match_online_configs(accounts, server_kind)
     hub_config = write_server(group.out_dir, "Hub", hub_port, hub_service_port, hub_online, store, cache)
-    match_online = make_online_config([make_account_kit(()), make_game_connect_kit(f"{_MATCH_SERVER_ID:016x}"), directory, leaderboard, matchmaking(True)], _MATCH_SERVER_ID, "MultiServer")
-    match_online.update({"_publicAddress": "127.0.0.1", "_serverKind": server_kind})
     match_config = write_server(group.out_dir, "Match", free_port(socket.SOCK_DGRAM), free_port(socket.SOCK_STREAM), match_online, store, cache)
     list_server = []
     for name, config, list_extra in (("hub", hub_config, []), ("match", match_config, [app_arguments.variable("gv_firstMinigame", minigame), *match_arguments])):

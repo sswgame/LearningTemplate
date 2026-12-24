@@ -16,6 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from assets.asset_guid import make_meta_text, make_output_guid, parse_meta  # noqa: E402
+from common.script_read_keys import ScriptMember  # noqa: E402
 from content_baking import make_sky_hdri_prefabs as sky  # noqa: E402
 
 
@@ -46,7 +47,7 @@ class SkyPrefabTest(unittest.TestCase):
             self.assertEqual((meta[0], meta[1]), (guid, "new.radiancemap"))
             self.assertEqual(sky.ensure_radiance_map_guid(radiance_map), guid, "있던 .meta 의 GUID 를 지킨다")
             self.assertIsNone(sky.read_local_id(root / "new.prefab.xml"))
-            self.assertNotIn("_localID", sky.make_prefab_text("new", [0.0] * 27, "a" * 32, guid, None))
+            self.assertNotIn(ScriptMember.Component._localID, sky.make_prefab_text("new", [0.0] * 27, "a" * 32, guid, None))
             with self.assertRaises(sky.CommandError):
                 sky.read_texture_guid(root / "missing.hdr.meta")
 

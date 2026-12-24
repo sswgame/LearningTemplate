@@ -18,6 +18,7 @@ from common.host_platform import list_platform_names
 from common.project_constants import DIR_RUNTIME_GAME_PRESET, DIR_RUNTIME_PLATFORM_CONFIG, GAME_NAME, FILE_RUNTIME_ENGINE_CONFIG, FILE_RUNTIME_RENDER_QUALITY
 from generators.generator_output import CodeGenerator, GeneratorError, write_generated_file
 from common.project_paths import get_project_root
+from common.script_read_keys import ScriptMember
 
 TAG = "ShippingHostDefaults"
 
@@ -55,7 +56,7 @@ def load_render_quality(project_root: Path) -> str:
     path = project_root / FILE_RUNTIME_RENDER_QUALITY
     data = require_config(path)
     if not data or not all(isinstance(tier, dict) for tier in data.values()):
-        raise GeneratorError(path, "단계 이름 → `_render` 덮어쓰기 객체의 JSON 객체여야 한다")
+        raise GeneratorError(path, f"단계 이름 → `{ScriptMember.EngineConfig._render}` 덮어쓰기 객체의 JSON 객체여야 한다")
     return path.read_text(encoding="utf-8").strip()
 
 
@@ -99,7 +100,7 @@ def generate_shipping_host_defaults(output_path: Path, game_output_path: Path, g
     engine_json = engine_path.read_text(encoding="utf-8").strip()
     # 프리셋의 꼴은 C++ `GameConfig` 의 엄격 읽기 하나가 정한다(`TestConfigFileSchema` 가 `Config/Game/` 을 `loadStrict`). 여기서는 굽는 칸 둘만 읽는다(`_cookRules` 는 쿠킹만 읽는다).
     game_config = require_config(game_path)
-    baked_config = {key: require_value(game_config, key, str, game_path) for key in ("_packRoot", "_gameName")}
+    baked_config = {key: require_value(game_config, key, str, game_path) for key in (ScriptMember.GameConfig._packRoot, ScriptMember.GameConfig._gameName)}
 
     platform_lines = _platform_override_lines(collect_platform_overrides(project_root))
     render_quality_json = load_render_quality(project_root)

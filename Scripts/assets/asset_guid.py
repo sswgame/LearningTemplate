@@ -32,10 +32,18 @@ from common.config_file import require_config
 from common.content_roots import SOURCE as SOURCE_ROOT, load_content_roots, make_content_path
 from common.git import read_blobs, run_git_bytes_or_raise, run_git_in_hook_repository
 from common.project_paths import get_project_root
+from common.script_read_keys import ScriptMember
 from lint.index_cache import Facts, decode_text, get_dirty_files, get_index_keys, open_facts, read_index_blobs
 from lint.lint_scope import LintScope, read_checkout_changes, read_index_keys, read_text
 
 RULES_PATH = "Config/Dev/AssetIdentity.json"
+# 규칙 파일과 `.meta` 의 칸 이름 — C++ `AssetDatabase.h` 의 멤버
+RulesField = ScriptMember.AssetIdentityRules
+FolderField = ScriptMember.AssetImportedFolder
+MetaField = ScriptMember.AssetMeta
+OverrideField = ScriptMember.AssetImportOverride
+OutputField = ScriptMember.AssetImportOutput
+RemapField = ScriptMember.AssetMaterialRemap
 # 콘텐츠 뿌리 셋(폴더 · 종류 · id 도메인)은 `Config/Rules/Lint/ContentFolders.json` 의 `_roots` 하나다 — C++ `AssetPaths`(`ContentRootKind`)가 같은 표를 생성 헤더로 읽는다.
 CONTENT_ROOTS = load_content_roots(get_project_root())
 CONTENT_FOLDER = CONTENT_ROOTS[0].folder         # 사람이 적는 뿌리(맨 id)
@@ -140,22 +148,22 @@ class Issue:
 
 def load_rules(project_root: Path) -> Rules:
     document = require_config(project_root / RULES_PATH)
-    list_skip = document.get("_listSkipPattern")
+    list_skip = document.get(RulesField._listSkipPattern)
     if not isinstance(list_skip, list) or not list_skip or not all(isinstance(item, str) and item for item in list_skip):
-        raise ValueError(f"{RULES_PATH}: '_listSkipPattern' 는 빈 글이 없는 목록이어야 한다")
+        raise ValueError(f"{RULES_PATH}: '{RulesField._listSkipPattern}' 는 빈 글이 없는 목록이어야 한다")
     list_imported = []
-    for entry in document.get("_listImportedFolder") or []:
-        required = {"_folder", "_listSourceExtension", "_listOutputSuffix", "_bGeneratedReferrers"}
-        packed = entry.get("_bPackedSource", False) if isinstance(entry, dict) else False
-        format_suffix, format_folder = (entry.get("_formatFolderSuffix", ""), entry.get("_formatFolder", "")) if isinstance(entry, dict) else ("", "")
-        if not (isinstance(entry, dict) and required <= set(entry) <= required | {"_bPackedSource", "_formatFolderSuffix", "_formatFolder"}
+    for entry in document.get(RulesField._listImportedFolder) or []:
+        required = {FolderField._folder, FolderField._listSourceExtension, FolderField._listOutputSuffix, FolderField._bGeneratedReferrers}
+        packed = entry.get(FolderField._bPackedSource, False) if isinstance(entry, dict) else False
+        format_suffix, format_folder = (entry.get(FolderField._formatFolderSuffix, ""), entry.get(FolderField._formatFolder, "")) if isinstance(entry, dict) else ("", "")
+        if not (isinstance(entry, dict) and required <= set(entry) <= required | {FolderField._bPackedSource, FolderField._formatFolderSuffix, FolderField._formatFolder}
                 and isinstance(format_suffix, str) and isinstance(format_folder, str) and bool(format_suffix) == bool(format_folder)
-                and isinstance(entry["_bGeneratedReferrers"], bool) and isinstance(packed, bool)
-                and all(isinstance(text, str) and text for text in (entry["_folder"], *entry["_listSourceExtension"], *entry["_listOutputSuffix"]))):
-            raise ValueError(f"{RULES_PATH}: _listImportedFolder 의 원소가 틀렸다: {entry}")
-        list_imported.append(ImportedFolder(entry["_folder"], tuple(entry["_listSourceExtension"]), tuple(entry["_listOutputSuffix"]), entry["_bGeneratedReferrers"], packed, format_suffix, format_folder))
+                and isinstance(entry[FolderField._bGeneratedReferrers], bool) and isinstance(packed, bool)
+                and all(isinstance(text, str) and text for text in (entry[FolderField._folder], *entry[FolderField._listSourceExtension], *entry[FolderField._listOutputSuffix]))):
+            raise ValueError(f"{RULES_PATH}: {RulesField._listImportedFolder} 의 원소가 틀렸다: {entry}")
+        list_imported.append(ImportedFolder(entry[FolderField._folder], tuple(entry[FolderField._listSourceExtension]), tuple(entry[FolderField._listOutputSuffix]), entry[FolderField._bGeneratedReferrers], packed, format_suffix, format_folder))
     if not list_imported:
-        raise ValueError(f"{RULES_PATH}: _listImportedFolder 가 없다")
+        raise ValueError(f"{RULES_PATH}: {RulesField._listImportedFolder} 가 없다")
     return Rules(tuple(item.lower() for item in list_skip), tuple(list_imported))
 
 
@@ -342,19 +350,19 @@ def make_meta_text(source_id: str, guid: str, overrides: Overrides = (), old_sou
         return f'"{escape_xml(value, True)}"'   # C++ 처럼 늘 큰따옴표다(`saxutils.quoteattr` 는 값에 `"` 가 있으면 작은따옴표를 써 바이트가 갈렸다)
 
     address = split_source(old_source) if old_source else None
-    head =f"<AssetMeta _guid={quote_attribute(guid)} _source={quote_attribute((address[0] if address else '') + source_id.rsplit('/', 1)[-1])}"
+    head =f"<AssetMeta {MetaField._guid}={quote_attribute(guid)} {MetaField._source}={quote_attribute((address[0] if address else '') + source_id.rsplit('/', 1)[-1])}"
     if not overrides and not outputs and not remaps:
         return head + " />"
     blocks = ""
     if overrides:
-        items = "".join(f"\t\t<AssetImportOverride _key={quote_attribute(key)} _value={quote_attribute(value)} />\n" for key, value in overrides)
-        blocks += f"\t<_listImportOverride>\n{items}\t</_listImportOverride>\n"
+        items = "".join(f"\t\t<AssetImportOverride {OverrideField._key}={quote_attribute(key)} {OverrideField._value}={quote_attribute(value)} />\n" for key, value in overrides)
+        blocks += f"\t<{MetaField._listImportOverride}>\n{items}\t</{MetaField._listImportOverride}>\n"
     if outputs:
-        items = "".join(f"\t\t<AssetImportOutput _name={quote_attribute(name)} _guid={quote_attribute(output_guid)} />\n" for name, output_guid in outputs)
-        blocks += f"\t<_listOutput>\n{items}\t</_listOutput>\n"
+        items = "".join(f"\t\t<AssetImportOutput {OutputField._name}={quote_attribute(name)} {OutputField._guid}={quote_attribute(output_guid)} />\n" for name, output_guid in outputs)
+        blocks += f"\t<{MetaField._listOutput}>\n{items}\t</{MetaField._listOutput}>\n"
     if remaps:
-        items = "".join(f"\t\t<AssetMaterialRemap _slot={quote_attribute(slot)} _material={quote_attribute(material)} />\n" for slot, material in remaps)
-        blocks += f"\t<_listMaterialRemap>\n{items}\t</_listMaterialRemap>\n"
+        items = "".join(f"\t\t<AssetMaterialRemap {RemapField._slot}={quote_attribute(slot)} {RemapField._material}={quote_attribute(material)} />\n" for slot, material in remaps)
+        blocks += f"\t<{MetaField._listMaterialRemap}>\n{items}\t</{MetaField._listMaterialRemap}>\n"
     return "\n".join(wrap_long_line(line) for line in f"{head}>\n{blocks}</AssetMeta>".split("\n"))
 
 
@@ -365,10 +373,10 @@ def parse_meta(text: str) -> tuple[str, str, Overrides, Outputs, Remaps] | None:
         root = ElementTree.fromstring(text)
     except ElementTree.ParseError:
         return None
-    if root.tag != "AssetMeta" or set(root.attrib) != {"_guid", "_source"} or not is_guid(root.attrib["_guid"]) or split_source(root.attrib["_source"]) is None:
+    if root.tag != "AssetMeta" or set(root.attrib) != {MetaField._guid, MetaField._source} or not is_guid(root.attrib[MetaField._guid]) or split_source(root.attrib[MetaField._source]) is None:
         return None
     list_block = list(root)
-    order = ("_listImportOverride", "_listOutput", "_listMaterialRemap")   # C++ 칸 순서
+    order = (MetaField._listImportOverride, MetaField._listOutput, MetaField._listMaterialRemap)   # C++ 칸 순서
     list_tag = [block.tag for block in list_block]
     if any(tag not in order for tag in list_tag) or list_tag != sorted(set(list_tag), key=order.index) or any(block.attrib for block in list_block):
         return None
@@ -376,24 +384,24 @@ def parse_meta(text: str) -> tuple[str, str, Overrides, Outputs, Remaps] | None:
     outputs: Outputs = ()
     remaps: Remaps = ()
     for block in list_block:
-        if block.tag == "_listImportOverride":
-            if any(item.tag != "AssetImportOverride" or set(item.attrib) != {"_key", "_value"} or len(item) for item in block):
+        if block.tag == MetaField._listImportOverride:
+            if any(item.tag != "AssetImportOverride" or set(item.attrib) != {OverrideField._key, OverrideField._value} or len(item) for item in block):
                 return None
-            overrides = tuple((item.attrib["_key"], item.attrib["_value"]) for item in block)
-        elif block.tag == "_listOutput":
-            if any(item.tag != "AssetImportOutput" or set(item.attrib) != {"_name", "_guid"} or len(item) or not item.attrib["_name"] or not is_guid(item.attrib["_guid"]) for item in block):
+            overrides = tuple((item.attrib[OverrideField._key], item.attrib[OverrideField._value]) for item in block)
+        elif block.tag == MetaField._listOutput:
+            if any(item.tag != "AssetImportOutput" or set(item.attrib) != {OutputField._name, OutputField._guid} or len(item) or not item.attrib[OutputField._name] or not is_guid(item.attrib[OutputField._guid]) for item in block):
                 return None
-            outputs = tuple((item.attrib["_name"], item.attrib["_guid"]) for item in block)
+            outputs = tuple((item.attrib[OutputField._name], item.attrib[OutputField._guid]) for item in block)
             if len({name.lower() for name, _ in outputs}) != len(outputs):
                 return None
         else:
-            if any(item.tag != "AssetMaterialRemap" or set(item.attrib) != {"_slot", "_material"} or len(item) or not item.attrib["_slot"]
-                   or not item.attrib["_material"].startswith(GUID_REFERENCE_PREFIX) or not is_guid(item.attrib["_material"][len(GUID_REFERENCE_PREFIX):]) for item in block):
+            if any(item.tag != "AssetMaterialRemap" or set(item.attrib) != {RemapField._slot, RemapField._material} or len(item) or not item.attrib[RemapField._slot]
+                   or not item.attrib[RemapField._material].startswith(GUID_REFERENCE_PREFIX) or not is_guid(item.attrib[RemapField._material][len(GUID_REFERENCE_PREFIX):]) for item in block):
                 return None
-            remaps = tuple((item.attrib["_slot"], item.attrib["_material"]) for item in block)
+            remaps = tuple((item.attrib[RemapField._slot], item.attrib[RemapField._material]) for item in block)
             if len({slot for slot, _ in remaps}) != len(remaps):
                 return None
-    return root.attrib["_guid"], root.attrib["_source"], overrides, outputs, remaps
+    return root.attrib[MetaField._guid], root.attrib[MetaField._source], overrides, outputs, remaps
 
 
 def read_identity(asset_id: str, text: str | None, rules: Rules) -> str | None:

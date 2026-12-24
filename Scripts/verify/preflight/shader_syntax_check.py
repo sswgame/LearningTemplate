@@ -43,7 +43,7 @@ from assets.asset_guid import ASSET_FOLDERS, make_source_disk_path
 from common.app_arguments import flag, option
 from common.project_constants import DEV_CONFIG_FILE, DIR_DERIVED_DATA, PUSHED_BASE, RELEASE_PRESET, SHADER_SOURCE_EXTENSIONS
 from common.script_command import Command, ScriptContext
-from common.script_read_keys import ShaderPlanKey
+from common.script_read_keys import DevConfigSection, ScriptMember, ShaderPlanKey
 from common.compile_database import find_change_base, lower_priority
 from common.config_file import read_json, require_table, require_value
 from common.exit_code import ExitCode
@@ -312,8 +312,8 @@ class ShaderSyntaxCommand(Command):
         # fxc 변형의 의존 목록은 파이썬 IncludeClosure 가 푼다. 푸는 규칙이 바뀌면 옛 목록(파일을 덜 담았을 수 있다)을 믿지 않게 그 소스 해시를 키에 넣는다.
         closure_digest = cache.digest(inspect.getfile(IncludeClosure)) or "-"
         closure = IncludeClosure()
-        warning_policy = require_value(require_table(tree_root / DEV_CONFIG_PATH), "_shaderWarning", dict, DEV_CONFIG_PATH)
-        list_allowed_warning = [require_value(entry, "_pattern", str, DEV_CONFIG_PATH) for entry in require_value(warning_policy, "_listAllowed", list, DEV_CONFIG_PATH)]
+        warning_policy = require_value(require_table(tree_root / DEV_CONFIG_PATH), DevConfigSection._shaderWarning, dict, DEV_CONFIG_PATH)
+        list_allowed_warning = [require_value(entry, ScriptMember.ShaderAllowedWarning._pattern, str, DEV_CONFIG_PATH) for entry in require_value(warning_policy, ScriptMember.ShaderWarningPolicy._listAllowed, list, DEV_CONFIG_PATH)]
 
         def find_dependencies(tool: str, command: list[str]) -> list[str] | None:
             """통과한 변형이 읽은 셰이더 파일. 의존 목록을 얻지 못하면 None(적지 않는다)."""
@@ -346,7 +346,7 @@ class ShaderSyntaxCommand(Command):
                 return read_problems(result.stdout + result.stderr), False
             list_warning = find_disallowed_warnings(result.stdout + result.stderr, list_allowed_warning)
             if list_warning:
-                return [f"경고(목록 {DEV_CONFIG_PATH.as_posix()}:_shaderWarning 밖 — 엔진에서 컴파일 실패): {line}" for line in list_warning[:MAX_ERRORS_PER_VARIANT]], False
+                return [f"경고(목록 {DEV_CONFIG_PATH.as_posix()}:{DevConfigSection._shaderWarning} 밖 — 엔진에서 컴파일 실패): {line}" for line in list_warning[:MAX_ERRORS_PER_VARIANT]], False
             if is_wgsl:
                 # WGSL 은 쿠커처럼 SPIR-V 를 Tint 로 옮겨 본다(Dawn 의 WGSL 규칙은 SPIR-V 에 없다).
                 translated = run_process([tint, *plan[ShaderPlanKey.tint], "-o", work_folder / f"{index}.wgsl", output])

@@ -8,7 +8,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-#include "sw/config/ScriptReadMembers.gen.h"
+#include "sw/config/ScriptReadMembers/FrameProfileReport.gen.h"
 
 SW_TEST_FILE_BEGIN( TestFrameProfileReport )
 

@@ -9,6 +9,8 @@
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/System/Module/ModuleCatalog.h"
 
+#include "sw/config/ScriptReadKeys.gen.h"
+
 #include <algorithm>
 
 namespace sw::editor
@@ -22,7 +24,7 @@ namespace sw::editor
         // 원소는 리플렉션 형식 `ModuleOverride` 로 읽고 쓴다. 칸 이름을 손으로 적지 않는다.
         const TypeInfo&        overrideType = *ModuleOverride::StaticType();
         vector<ModuleOverride> listOverride;
-        const JSONValue        listOld = root.get( "_listModuleOverride" );
+        const JSONValue        listOld = root.get( ModuleManifestKey::kListModuleOverride );
         if ( listOld.isValid() && listOld.isArray() )
         {
             for ( size_t index = 0; index < listOld.size(); ++index )
@@ -43,7 +45,7 @@ namespace sw::editor
             listOverride.push_back( std::move( added ) );
         }
 
-        const JSONValue listNew = root.set( "_listModuleOverride" );
+        const JSONValue listNew = root.set( ModuleManifestKey::kListModuleOverride );
         listNew.setArray();
         for ( const ModuleOverride& entry : listOverride )
         {

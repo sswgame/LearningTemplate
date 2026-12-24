@@ -31,11 +31,13 @@ from common.project_constants import RELEASE_PRESET
 from common.project_paths import get_bin_dir, get_build_dir
 from common.run_process import run_process
 from common.script_command import Command, CommandError, ScriptContext
-from common.script_read_keys import FrameProfileMemoryTagKey as TagField, FrameProfileReportKey as ReportField
+from common.script_read_keys import ScriptMember
 
 BUDGETS_PATH = Path("Config/Dev/LoadBudgets.json")
 ENGINE_CONFIG_PATH = Path("Config/Engine/EngineConfig.json")
 REPORT_NAME = "profile.report.json"
+ReportField = ScriptMember.FrameProfileReport     # 보고의 칸 이름
+TagField = ScriptMember.FrameProfileMemoryTag
 OVER_BUDGET_LINE = "LOAD_OVER_BUDGET="
 # 부하 시나리오 자리 — Test/Integration/Scenario/CMakeLists.txt 의 `sw_add_load_scenario_internal` 가 줍는 폴더와 같다.
 LOAD_SCENARIO_GLOBS = ("dev/automation/*/load/*.scenario.xml", "dev/automation/engine/editor/load/*.scenario.xml")
@@ -85,10 +87,10 @@ def list_load_scenarios(project_root: Path) -> list[LoadScenario]:
 def read_engine_tags(root: Path) -> list[str]:
     """엔진 설정 `_memoryBudget._mapBudget` 의 태그 이름. 예산 표가 볼 메모리 범주의 정본이라 여기에 사본을 두지 않는다."""
     path = root / ENGINE_CONFIG_PATH
-    budget = require_value(require_config(path), "_memoryBudget", dict, path)
-    tags = require_value(budget, "_mapBudget", dict, path)
+    budget = require_value(require_config(path), ScriptMember.EngineConfig._memoryBudget, dict, path)
+    tags = require_value(budget, ScriptMember.MemoryBudgetSettings._mapBudget, dict, path)
     if not tags:
-        raise ConfigError(path, "`_memoryBudget._mapBudget` 이 비었다")
+        raise ConfigError(path, f"`{ScriptMember.EngineConfig._memoryBudget}.{ScriptMember.MemoryBudgetSettings._mapBudget}` 이 비었다")
     return sorted(tags)
 
 
@@ -179,7 +181,7 @@ def find_budget_problems(table: Mapping[str, Any], list_scenario: Sequence[LoadS
                 list_problem.append(Problem(name, f"{tag} 최고치 {peak:.1f} MB > 예산 {float(peak_budget[tag]):.1f} MB 의 허용 {allowed:.1f} MB", True))
             engine_budget = current.budget_megabytes.get(tag, 0.0)
             if engine_budget > 0 and peak > engine_budget:
-                list_problem.append(Problem(name, f"{tag} 최고치 {peak:.1f} MB > 엔진 예산(_memoryBudget) {engine_budget:.1f} MB", True))
+                list_problem.append(Problem(name, f"{tag} 최고치 {peak:.1f} MB > 엔진 예산({ScriptMember.EngineConfig._memoryBudget}) {engine_budget:.1f} MB", True))
     return list_problem
 
 

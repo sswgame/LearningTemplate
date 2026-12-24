@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Sequence
 from common.script_command import Command, CommandError, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
+from common.script_read_keys import SchemaKey, ScriptMember  # noqa: E402
 from assets.asset_guid import (GUID_REFERENCE_PREFIX, META_EXTENSION, create_guid, make_meta_text, make_output_guid,  # noqa: E402
                                parse_meta, write_with_identity)
 
@@ -37,7 +38,11 @@ _RADIANCE_MAGIC = b"SWRM"
 _RADIANCE_VERSION = 0
 # 원본 .hdr 에서 임포트가 내는 텍스처 산출물의 이름(원본 .meta `_listOutput` 줄)
 _TEXTURE_OUTPUT_NAME = ".dds"
-_LOCAL_ID = re.compile(r'<SkyComponent _localID="(\d+)"')
+# 프리팹에 쓰는 칸 이름(C++ 멤버)
+_ObjectField = ScriptMember.GameObject
+_ComponentField = ScriptMember.Component
+_SkyField = ScriptMember.SkyComponent
+_LOCAL_ID = re.compile(rf'<SkyComponent {_ComponentField._localID}="(\d+)"')
 
 
 def _read_hdr(path: Path) -> np.ndarray:
@@ -160,17 +165,17 @@ def ensure_radiance_map_guid(radiance_map: Path) -> str:
 def make_prefab_text(name: str, list_coefficient: Sequence[float], texture_guid: str, radiance_map_guid: str, local_id: str | None) -> str:
     """하늘 프리팹 글(`write_with_identity` 가 없는 .meta 를 함께 쓴다). @p local_id 는 있던 컴포넌트의 `_localID`(처음이면 None)."""
     items = "\n".join(f"\t\t\t\t\t<item>{value:.6f}</item>" for value in list_coefficient)
-    local_id_attribute = f' _localID="{local_id}"' if local_id else ""
+    local_id_attribute = f' {_ComponentField._localID}="{local_id}"' if local_id else ""
     return f"""<!-- Scripts/content_baking/make_sky_hdri_prefabs.py 가 지었다 — 손으로 고치지 않는다. 그림은 텍스처, 간접 조명은 원본을 투영한 SH9 계수, 반사는 곁의 .radiancemap 을 거른 것이다. -->
 <Prefab formatVersion="0" name="Sky_{name}">
-	<GameObject _schemaVersion="0" _name="Sky_{name}" _bActive="true">
-		<_listComponent>
-			<SkyComponent{local_id_attribute} _intensity="1" _mode="Hdri" _hdriTexture="{GUID_REFERENCE_PREFIX}{texture_guid}" _hdriRotation="0" _hdriRadianceMap="{GUID_REFERENCE_PREFIX}{radiance_map_guid}">
-				<_listHdriAmbient>
+	<GameObject {SchemaKey._schemaVersion}="0" {_ObjectField._name}="Sky_{name}" {_ObjectField._bActive}="true">
+		<{_ObjectField._listComponent}>
+			<SkyComponent{local_id_attribute} {_SkyField._intensity}="1" {_SkyField._mode}="Hdri" {_SkyField._hdriTexture}="{GUID_REFERENCE_PREFIX}{texture_guid}" {_SkyField._hdriRotation}="0" {_SkyField._hdriRadianceMap}="{GUID_REFERENCE_PREFIX}{radiance_map_guid}">
+				<{_SkyField._listHdriAmbient}>
 {items}
-				</_listHdriAmbient>
+				</{_SkyField._listHdriAmbient}>
 			</SkyComponent>
-		</_listComponent>
+		</{_ObjectField._listComponent}>
 	</GameObject>
 </Prefab>
 """
