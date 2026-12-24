@@ -22,9 +22,13 @@
 	<DevCommand line="debug.target clear"/>
 	<!-- 감시 값 묶음을 그대로 보이는 섹션 -->
 	<DevCommand line="hud.print renderstats"/>
-	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[renderstats] passes: " atLeast="1"/>
-	<DevCommand line="hud.print levels spawned"/>
-	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] spawned last frame: " atLeast="1"/>
+	<DevCommand line="profile.trace on"/>
+	<AdvanceSimulation frames="5"/> <!-- 첫 출력이 원한 패스 통계와 프로파일러가 접은 프레임이 내용 -->
+	<DevCommand line="hud.print renderstats"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains=" draws, " atLeast="1"/>
+	<DevCommand line="hud.print tickcost"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[tickcost] tick " atLeast="1"/>
+	<DevCommand line="profile.trace off"/>
 	<DevCommand line="hud.print navstream"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[navstream] Nav.AgentCount: " atLeast="1"/>
 	<!-- 프레임 기록: HUD 를 켜지 않아도 쌓인다 -->

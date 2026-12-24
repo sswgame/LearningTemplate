@@ -652,7 +652,7 @@ namespace sw::editor
         HierarchyViewModel::get().toggleIsolateSelection();
     }
 
-    SW_EDITOR_COMMAND( SceneViewIsolateSelection, "scene.view.isolateSelection", &HierarchyCommands::toggleIsolateSelection, nullptr, SceneUnrecorded, nullptr );
+    SW_EDITOR_COMMAND( SceneViewIsolateSelection, "scene.view.isolateSelection", &HierarchyCommands::toggleIsolateSelection, nullptr, NoScene, nullptr );
     SW_EDITOR_COMMAND( SceneMoveSiblingUp, "scene.moveSiblingUp", &HierarchyViewModelInternal::runMoveUp, nullptr, Scene, nullptr );
     SW_EDITOR_COMMAND( SceneMoveSiblingDown, "scene.moveSiblingDown", &HierarchyViewModelInternal::runMoveDown, nullptr, Scene, nullptr );
     SW_EDITOR_COMMAND( SceneCreateFolder, "scene.createFolder", &HierarchyViewModelInternal::runCreateFolder, nullptr, Scene, nullptr );
