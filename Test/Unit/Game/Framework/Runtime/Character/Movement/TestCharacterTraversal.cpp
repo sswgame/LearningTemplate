@@ -245,6 +245,52 @@ SW_TEST_CASE( CharacterTraversalTest, SlideJumpCarriesBoostedSpeed )
     SW_EXPECT_NEAR( rig._body._jumpSpeed, rig._state._velocity._y, 0.001f );
 }
 
+// 모래 비탈에서는 단추 없이 서 있다가 미끄러지고, 다른 재질 비탈에서는 그대로 선다.
+SW_TEST_CASE( CharacterTraversalTest, SandSlopeSlidesWithoutTheButton )
+{
+    class SandSlopeWorld final : public sw::ITraversalWorld
+    {
+    public:
+        sw::hashed_string _surface{ "sand" };
+
+        [[nodiscard]] bool tryRaycast( const sw::float3& origin, const sw::float3& direction, float32 maxDistance, sw::TraversalHit& outHit ) const override
+        {
+            if ( direction._y > -0.5f )
+                return false;
+            outHit._distance = sw::MathUtil::min( maxDistance, origin._y );
+            outHit._point    = sw::float3{ origin._x, 0.0f, origin._z };
+            outHit._normal   = sw::float3{ 0.0f, 0.8f, 0.6f };
+            outHit._surface  = _surface;
+            return true;
+        }
+    };
+
+    sw::CharacterTraversalDef tuning;
+    sw::SurfaceGripDef        sand;
+    sand._surface       = sw::hashed_string( "sand" );
+    sand._frictionScale = 0.1f;
+    tuning._listSlipSurface.push_back( sand );
+
+    SandSlopeWorld    world;
+    sw::TraversalBody body;
+    body._bGrounded = true;
+    sw::CharacterTraversalState state;
+    for ( int32 stepIndex = 0; stepIndex < 30; ++stepIndex )
+    {
+        const sw::TraversalOutput output = tuning.step( world, sw::TraversalInput{}, body, state, kStep );
+        if ( output._bDrive )
+            body._velocity = output._velocity;
+    }
+    SW_REQUIRE_TRUE( state._mode == sw::TraversalMode::Slide );
+    SW_EXPECT_TRUE( state._velocity._z > 1.0f );
+
+    state          = sw::CharacterTraversalState{};
+    body._velocity = sw::float3{};
+    world._surface = sw::hashed_string( "stone" );
+    (void)tuning.step( world, sw::TraversalInput{}, body, state, kStep );
+    SW_EXPECT_TRUE( state._mode == sw::TraversalMode::None );
+}
+
 // 낮고 얇은 벽으로 달려가면 넘어서 반대편에 선다.
 SW_TEST_CASE( CharacterTraversalTest, VaultClearsALowWall )
 {

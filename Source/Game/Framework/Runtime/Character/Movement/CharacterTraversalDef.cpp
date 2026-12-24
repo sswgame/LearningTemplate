@@ -473,6 +473,22 @@ namespace sw
                 return ground._normal;
             }
 
+            /** @brief 딛은 땅이 미끄럼 재질이고 충분히 가파르면 그 마찰 배율을 냅니다. */
+            [[nodiscard]] static bool tryFindSlipFriction( const CharacterTraversalDef& tuning, const float3& normal, const hashed_string& surface, float32& outScale )
+            {
+                if ( normal._y > MathUtil::cos( tuning._slipSlopeAngle ) )
+                    return false;
+                for ( const SurfaceGripDef& grip : tuning._listSlipSurface )
+                {
+                    if ( grip._surface == surface )
+                    {
+                        outScale = grip._frictionScale;
+                        return true;
+                    }
+                }
+                return false;
+            }
+
             static float3 slowDown( const float3& velocity, float32 amount )
             {
                 const float32 speed = velocity.getLength();
@@ -485,8 +501,11 @@ namespace sw
             {
                 const CharacterTraversalDef& tuning = context._tuning;
                 hashed_string                surface{};
-                const float3                 normal   = readGroundNormal( context, surface );
-                const float3                 slowed   = slowDown( flatten( context._state._velocity ), tuning._slideFriction * context._body._friction * context._deltaTime );
+                const float3                 normal = readGroundNormal( context, surface );
+                float32                      slipScale{ 1.0f };
+                const bool                   bOnSlip  = tryFindSlipFriction( tuning, normal, surface, slipScale );
+                const float32                drag     = tuning._slideFriction * slipScale * context._body._friction * context._deltaTime;
+                const float3                 slowed   = slowDown( flatten( context._state._velocity ), drag );
                 float3                       velocity = applySlope( context, slowed, normal, 1.0f );
                 velocity                              = clipAgainstWall( context, velocity );
                 if ( context._input._bJumpPressed )
@@ -497,7 +516,8 @@ namespace sw
                     leave( context, velocity, Duration::zero() );
                     return;
                 }
-                const bool bStopped = context._input._bSlideHeld == false || velocity.getLength() < kSlideExitSpeed;
+                // 비탈 위의 미끄럼 재질은 단추를 놓거나 느려도 이어진다(막 시작해 속도가 0 일 때도)
+                const bool bStopped = bOnSlip == false && ( context._input._bSlideHeld == false || velocity.getLength() < kSlideExitSpeed );
                 if ( bStopped || context._body._bGrounded == false )
                 {
                     leave( context, velocity, Duration::zero() );
@@ -816,6 +836,18 @@ namespace sw
                     state._trickCount = 0;
                     drive( context, flat );
                     return;
+                }
+                if ( tuning._listSlipSurface.empty() == false )
+                {
+                    hashed_string surface{};
+                    const float3  normal = readGroundNormal( context, surface );
+                    float32       slipScale{ 1.0f };
+                    if ( tryFindSlipFriction( tuning, normal, surface, slipScale ) )
+                    {
+                        state.enter( TraversalMode::Slide );
+                        drive( context, flat );
+                        return;
+                    }
                 }
                 if ( tuning._bParkour == false )
                     return;
