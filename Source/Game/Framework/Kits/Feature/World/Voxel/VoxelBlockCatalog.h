@@ -9,6 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Spatial/GridTopology.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
@@ -64,6 +65,12 @@ namespace sw
         int32 _x{ 0 };
         int32 _y{ 0 };
         int32 _z{ 0 };
+
+        /** @brief 월드 위치 @p position 이 든 블록입니다. */
+        static VoxelCoord fromPosition( const float3& position )
+        {
+            return VoxelCoord{ GridTopology::floorToCoordinate( position._x ), GridTopology::floorToCoordinate( position._y ), GridTopology::floorToCoordinate( position._z ) };
+        }
 
         constexpr bool       operator==( const VoxelCoord& other ) const { return _x == other._x && _y == other._y && _z == other._z; }
         constexpr bool       operator!=( const VoxelCoord& other ) const { return ( *this == other ) == false; }

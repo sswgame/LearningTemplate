@@ -5,7 +5,6 @@
 #include "Core/Base/expected.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Ray.h"
-#include "Core/Spatial/GridTopology.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -25,11 +24,6 @@ namespace sw
             static constexpr float32 kStopRatio     = 0.7f; ///< 공격 거리의 이 비율까지 다가간다
             static constexpr float32 kFeetOffset    = 0.01f;
             static constexpr float32 kCellCenter    = 0.5f;
-
-            static VoxelCoord toCell( const float3& position )
-            {
-                return VoxelCoord{ GridTopology::floorToCoordinate( position._x ), GridTopology::floorToCoordinate( position._y ), GridTopology::floorToCoordinate( position._z ) };
-            }
 
             static bool isOpenToSky( const VoxelWorld& world, const VoxelCoord& cell )
             {
@@ -88,7 +82,7 @@ namespace sw
             const float32    angle    = _random.nextRange( 0.0f, MathUtil::kTwoPi );
             const float32    distance = _random.nextRange( _rules._spawnMinDistance, _rules._spawnMaxDistance );
             const float3     offset{ MathUtil::cos( angle ) * distance, 0.0f, MathUtil::sin( angle ) * distance };
-            const VoxelCoord column = VoxelMobInternal::toCell( target + offset );
+            const VoxelCoord column = VoxelCoord::fromPosition( target + offset );
             if ( world.isInside( column._x, 0, column._z ) == false || world.isAwaitingChunk( column._x, column._z ) )
                 continue;
             const optional<int32> topY = world.findTopSolidY( column._x, column._z );
@@ -128,7 +122,7 @@ namespace sw
             VoxelMob&    mob  = _listMob[index - 1];
             const float3 feet = mob._body.getPosition();
             // 선 몸의 발은 몸 상자 여유만큼 바닥 아래일 수 있다 — 발 오프셋만큼 올려야 바닥 블록이 발 칸이 되지 않는다
-            const VoxelCoord cell     = VoxelMobInternal::toCell( feet + float3{ 0.0f, VoxelMobInternal::kFeetOffset, 0.0f } );
+            const VoxelCoord cell     = VoxelCoord::fromPosition( feet + float3{ 0.0f, VoxelMobInternal::kFeetOffset, 0.0f } );
             const bool       bDay     = skyLevel == VoxelLight::kMaxLevel;
             const bool       bExposed = bDay && VoxelMobInternal::isOpenToSky( world, cell );
             if ( bExposed || feet._y < 0.0f )

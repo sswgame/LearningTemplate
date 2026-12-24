@@ -24,9 +24,7 @@ namespace sw
             {
                 if ( other._team == member._team || other._bAlive == false )
                     continue;
-                float3 offset = other._position - member._position;
-                offset._y     = 0.0f;
-                if ( offset.getLength() <= radius )
+                if ( float3::getHorizontalDistance( member._position, other._position ) <= radius )
                     return true;
             }
             return false;
