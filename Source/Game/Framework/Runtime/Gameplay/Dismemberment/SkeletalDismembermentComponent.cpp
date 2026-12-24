@@ -556,7 +556,7 @@ namespace sw
         }
         const bool bCannotSever = pManager == nullptr || pUnit == nullptr || pUnit->getMesh() == nullptr || pUnit->getMesh()->hasSkin() == false;
         // 연령 설정은 모습만 막는다 — 다리 부서짐 · 죽음 같은 규칙은 부르는 쪽이 그대로 정한다.
-        if ( bCannotSever || static_cast<bool>( gv_gore ) == false )
+        if ( bCannotSever || GameplayUserSettingVariables::isGoreEnabled() == false )
             return false;
         if ( VectorUtil::contains( _listSeveredRegion, region ) )
             return false;

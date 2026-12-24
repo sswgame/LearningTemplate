@@ -5,11 +5,13 @@
 #pragma once
 #include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/string.h"
 
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"

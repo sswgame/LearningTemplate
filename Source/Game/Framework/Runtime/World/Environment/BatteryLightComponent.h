@@ -37,7 +37,7 @@ namespace sw
         PROPERTY( Category = "Battery Light", DisplayName = "Battery Time", Min = 0.01, Units = s, Tooltip = "How long a full battery lasts" )
         Duration _batteryTime{ Duration::fromSeconds( 120 ) };
 
-        PROPERTY( RuntimeState, Category = "Battery Light", DisplayName = "Used Time", Tooltip = "Runtime" )
+        PROPERTY( RuntimeState, Category = "Battery Light", DisplayName = "Used Time", Tooltip = "Runtime", Units = s )
         Duration _usedTime{};
         PROPERTY( RuntimeState, Category = "Battery Light", DisplayName = "Empty Count", Tooltip = "Runtime, times the battery ran out" )
         int32 _emptyCount{ 0 };

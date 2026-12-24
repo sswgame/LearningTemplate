@@ -557,7 +557,7 @@ namespace sw
         /** @brief @p unit 이 @p target 에 들어갈 수 있는지(태우기 · 점령 · 첩보)입니다. */
         bool               canEnter( const RTSUnit& unit, const RTSUnit& target ) const;
         void               updateEnter( RTSUnit& unit, RTSOrder& order );
-        void               updateContained( RTSUnit& unit, StepSeconds step );
+        void               updateContained( RTSUnit& unit );
         [[nodiscard]] bool unload( RTSUnit& passenger, const RTSUnit& container );
         void               captureBuilding( RTSUnit& building, int32 newOwner );
         void               infiltrate( RTSUnit& building, int32 spyOwner );

@@ -101,7 +101,7 @@ namespace sw::editor
 
         int32 owner = _viewState._owner;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginRTSMap", "Owner" ) );
-        if ( EditorWidgets::inputInt( SW_WIDGET_ID( "##RTSMapOwner" ), owner ) )
+        if ( EditorWidgets::inputInt( SW_WIDGET_ID( "##RTSMapOwner" ), &owner ) )
             _viewModel.setOwner( MathUtil::clamp( owner, 0, MathUtil::max( 0, static_cast<int32>( _viewState._listStart.size() ) - 1 ) ) );
     }
 

@@ -3,6 +3,7 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "Game/Samples/Hub/MatchNet/LaneBattleNetSession.h"
+#include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestLaneBattleNetSession )
 

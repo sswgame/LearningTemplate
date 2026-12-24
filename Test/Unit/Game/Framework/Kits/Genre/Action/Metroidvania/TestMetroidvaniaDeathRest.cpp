@@ -249,7 +249,7 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, DeathWithoutPenaltyKeepsCurrencyAndCorp
 SW_TEST_CASE( MetroidvaniaDeathRestTest, DifficultyRuleSelectsTheDamageScale )
 {
     sw::GameObjectManager         manager;
-    const sw::vector<sw::float32> listScale{ 0.5f, 1.0f, 1.5f };
+    const sw::vector<float32> listScale{ 0.5f, 1.0f, 1.5f };
     SW_EXPECT_NEAR( 1.0f, sw::ContentRulesComponent::computeDifficultyScale( &manager, listScale ), kDuelTolerance );
 
     sw::ContentRulesComponent* const pRules = manager.createGameObject( sw::hashed_string( "Rules" ) )->addComponent<sw::ContentRulesComponent>();

@@ -12,6 +12,7 @@
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 
+#include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -98,6 +99,7 @@ namespace sw
 
         PROPERTY( Transient )
         vector<GameObject*> _listTagged; ///< 태그 색인의 답을 받는 버퍼(용량 재사용)
-        vector<uint64>      _listInside; ///< 지금 닿아 있는 것 — 새로 닿은 것만 센다
+        PROPERTY( RuntimeState, Category = "Shell", DisplayName = "Touching", Tooltip = "Runtime" )
+        vector<GameObjectHandle> _listInside{}; ///< 지금 닿아 있는 것 — 새로 닿은 것만 센다
     };
 } // namespace sw

@@ -3,6 +3,8 @@
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeekState.h"
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeekUserMap.h"
 
+#include "Framework/TestCaseRegistration.h"
+
 SW_TEST_FILE_BEGIN( TestHideSeekState )
 
 /** @brief [HideSeekTest] 모두 잡히면 술래 편, 시간이 다 되면 숨는 편이 이기고 한 번 정해진 승자는 바뀌지 않는다 */
