@@ -122,6 +122,7 @@ namespace sw
         void setSoftBodyPinnedTransform( PhysicsSoftBodyHandle, const float3&, const quaternion& ) override {}
         void setSoftBodySkinningPose( PhysicsSoftBodyHandle, const vector<float4x4>&, bool ) override {}
         void setSoftBodyIterationCount( PhysicsSoftBodyHandle, uint32 ) override {}
+        void setSoftBodyGravityFactor( PhysicsSoftBodyHandle, float32 ) override {}
         void applySoftBodyWind( PhysicsSoftBodyHandle, const float3&, float32, float32 ) override {}
 
         [[nodiscard]] bool applyBuoyancy( PhysicsBodyHandle, const PhysicsBuoyancyDesc&, float32 ) override { return false; }

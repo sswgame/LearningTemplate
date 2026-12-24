@@ -251,6 +251,31 @@ SW_TEST_CASE( PhysicsSoftBodyTest, FreeSheetRestsOnTheFloor )
     }
 }
 
+/** @brief [PhysicsSoftBodyTest] 중력 배율을 0 으로 바꾼 천은 떠 있고, 되돌리면 다시 떨어진다(반중력 지역 필드의 길) */
+SW_TEST_CASE( PhysicsSoftBodyTest, GravityFactorFollowsTheSetter )
+{
+    const unique_ptr<IPhysicsScene3D> pScene = Internal::createScene();
+    SW_REQUIRE_NOT_NULL( pScene.get() );
+    const PhysicsSoftBodyHandle softBody = pScene->createSoftBody( Internal::makeSheet( float3{ 0.0f, 5.0f, 0.0f }, false ) );
+    SW_REQUIRE_TRUE( softBody.isValid() );
+    vector<float3> listVertex;
+    pScene->setSoftBodyGravityFactor( softBody, 0.0f );
+    for ( int32 step = 0; step < 60; ++step )
+    {
+        pScene->step( 1.0f / 60.0f );
+    }
+    SW_REQUIRE_TRUE( pScene->getSoftBodyVertices( softBody, listVertex ) );
+    SW_EXPECT_NEAR( 5.0f, listVertex.front()._y, 0.05f );
+
+    pScene->setSoftBodyGravityFactor( softBody, 1.0f );
+    for ( int32 step = 0; step < 60; ++step )
+    {
+        pScene->step( 1.0f / 60.0f );
+    }
+    SW_REQUIRE_TRUE( pScene->getSoftBodyVertices( softBody, listVertex ) );
+    SW_EXPECT_TRUE( listVertex.front()._y < 3.0f );
+}
+
 /** @brief [PhysicsSoftBodyTest] 뼈 스킨 구속 정점(최대 거리 0)은 준 뼈 자세를 따르고, 뼈 수가 다른 자세는 오류와 함께 무시한다 */
 SW_TEST_CASE( PhysicsSoftBodyTest, SkinnedVerticesFollowTheJoint )
 {

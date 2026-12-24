@@ -51,7 +51,7 @@ namespace sw
         /** @brief 게시자 @p ownerID 의 지역 필드를 지웁니다. */
         void removeFieldList( uint64 ownerID ) { publishFieldList( ownerID, {} ); }
         /**
-         * @brief @p center 반지름 @p radius 안에 바깥쪽 속도 @p speed(m/s, 음수면 흡인)를 줍니다. 가장자리로 갈수록 직선으로 줄어듭니다. 반지름 · 속도가 0 이면 아무것도 하지 않습니다.
+         * @brief @p center 반지름 @p radius 안에 바깥쪽 속도 @p speed(m/s, 음수면 흡인)를 다음 `update` 부터 줍니다. 가장자리로 갈수록 직선으로 줄어듭니다. 반지름 · 속도가 0 이면 아무것도 하지 않습니다.
          * @details @p bPushBodies 가 false 면 이펙트 · 천만 읽는다(속도를 이미 직접 받은 강체가 두 번 밀리지 않는다).
          */
         void addRadialImpulse( const float3& center, float32 radius, float32 speed, bool bPushBodies = true );
@@ -63,6 +63,8 @@ namespace sw
          * @details 지역 필드는 1 초 동안의 속도 변화를, 충격은 `addRadialImpulse` 의 속도를 그대로 더합니다.
          */
         float3 computeAirVelocity( const float3& position, const float3& airVelocity ) const;
+        /** @brief @p position 을 덮은 지역 필드의 중력 배율입니다(바디와 같은 `PhysicsFieldSample::combine` 규칙). 속도로 옮길 수 없어 천이 따로 읽습니다. 없으면 1 입니다. */
+        float32 computeGravityScale( const float3& position ) const;
         /** @brief 지금 바람의 @p position 속도(m/s)입니다. 바람 컴포넌트가 없으면 0 입니다. */
         float3 computeWindVelocity( const float3& position ) const;
         /** @brief 바디 · 캐릭터가 @p position 에서 받을 바람 · 충격 표본입니다(지역 필드는 뺀다). 없으면 중립입니다. */

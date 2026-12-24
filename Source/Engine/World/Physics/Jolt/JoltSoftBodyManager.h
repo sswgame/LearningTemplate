@@ -50,6 +50,7 @@ namespace sw
         void                                setPinnedTransform( PhysicsSoftBodyHandle softBody, const float3& position, const quaternion& rotation );
         void                                setSkinningPose( PhysicsSoftBodyHandle softBody, const vector<float4x4>& listJointWorld, bool bHardSkinAll );
         void                                setIterationCount( PhysicsSoftBodyHandle softBody, uint32 iterationCount );
+        void                                setGravityFactor( PhysicsSoftBodyHandle softBody, float32 factor );
         void                                applyWind( PhysicsSoftBodyHandle softBody, const float3& windVelocity, float32 dragDensity, float32 seconds );
         /** @brief 소프트 바디마다 늘어남 구속을 선으로 냅니다(씬의 `drawDebug`). */
         void drawDebug( IPhysicsDebugRenderer& renderer ) const;

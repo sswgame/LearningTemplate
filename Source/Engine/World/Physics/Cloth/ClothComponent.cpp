@@ -354,21 +354,26 @@ namespace sw
     {
         const GameObjectManager* const pManager = findManager();
         IPhysicsScene3D* const         pScene   = context.getPhysics().getScene3D();
-        const bool                     bNoAir   = _windDrag <= 0.0f || _softBody.isValid() == false || pScene == nullptr || pManager == nullptr;
-        if ( bNoAir )
+        const bool                     bNoCloth = _softBody.isValid() == false || pScene == nullptr || pManager == nullptr;
+        if ( bNoCloth )
+            return;
+        // shortcut: 천 자리 한 점만 잰다. 천이 힘장 가장자리에 걸쳐 일부만 날려야 하면 면마다 재는 물리 씬 함수를 둔다.
+        const ForceFieldSubsystem& forceField = pManager->getSubsystem<ForceFieldSubsystem>();
+        const float3               position   = getWorldPosition();
+        // 지역 필드의 중력 배율(반중력)은 공기 속도로 옮길 수 없다 — 항력이 0 인 천도 받는다.
+        pScene->setSoftBodyGravityFactor( _softBody, _gravityFactor * forceField.computeGravityScale( position ) );
+        if ( _windDrag <= 0.0f )
             return;
         // 바람 컴포넌트가 없으면 바람이 없다 — 식생 · 돛의 엔진 기본 바람은 쓰지 않는다(실내 커튼이 저절로 날리지 않게).
         WindSettings wind;
         const bool   bHasWind = WindComponent::findWind( *pManager, wind );
-        const float3 position = getWorldPosition();
         float3       airVelocity{};
         if ( bHasWind )
         {
             _windTime += context.getFixedDeltaTime().count();
             airVelocity = wind.computeVelocity( position, _windTime );
         }
-        // shortcut: 천 중심 한 점만 재고 중력 배율은 보지 않는다. 천이 힘장 가장자리에 걸쳐 일부만 날려야 하면 면마다 재는 물리 씬 함수를 둔다.
-        airVelocity          = pManager->getSubsystem<ForceFieldSubsystem>().computeAirVelocity( position, airVelocity );
+        airVelocity          = forceField.computeAirVelocity( position, airVelocity );
         const bool bStillAir = bHasWind == false && airVelocity.getLengthSquared() <= 0.0f;
         if ( bStillAir )
             return; // 공기가 없는 씬의 천에는 항력도 걸지 않는다(이제까지와 같다)

@@ -243,6 +243,23 @@ namespace sw
         JoltSoftBodyManagerInternal::getMotion( lock.GetBody() )->SetNumIterations( iterationCount ); // 다음 스텝부터다
     }
 
+    void JoltSoftBodyManager::setGravityFactor( PhysicsSoftBodyHandle softBody, float32 factor )
+    {
+        const Record* pRecord = _softBodies.find( softBody.getSlot() );
+        if ( pRecord == nullptr )
+            return;
+        {
+            JPH::BodyLockWrite lock( _system.GetBodyLockInterface(), pRecord->_bodyID );
+            if ( lock.Succeeded() == false )
+                return;
+            JPH::SoftBodyMotionProperties* pMotion = JoltSoftBodyManagerInternal::getMotion( lock.GetBody() );
+            if ( MathUtil::abs( pMotion->GetGravityFactor() - factor ) <= MathUtil::kEpsilon )
+                return; // 걸음마다 불린다 — 그대로면 자는 천을 깨우지 않는다
+            pMotion->SetGravityFactor( factor );
+        }
+        _system.GetBodyInterface().ActivateBody( pRecord->_bodyID );
+    }
+
     void JoltSoftBodyManager::applyWind( PhysicsSoftBodyHandle softBody, const float3& windVelocity, float32 dragDensity, float32 seconds )
     {
         const Record* pRecord = _softBodies.find( softBody.getSlot() );
