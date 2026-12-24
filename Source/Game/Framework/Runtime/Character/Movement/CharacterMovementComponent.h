@@ -15,6 +15,8 @@
 #include "Engine/World/Object/Component/SceneTeleportCursor.h"
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 
+#include "Game/Framework/Runtime/Character/Movement/CharacterTraversalDef.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -54,8 +56,8 @@ namespace sw
         PROPERTY( Replicated, Min = -3.2, Max = 3.2 )
         float32 _facingYaw{ 0.0f }; ///< 몸의 요([-π, π] 로 감은 값)
 
-        PROPERTY( Replicated, Min = 0, Max = 1 )
-        uint8 _bClimbing{ SW_FALSE };
+        PROPERTY( Replicated )
+        CharacterTraversalState _traversal{}; ///< 매달림 · 활강 · 로프 · 파쿠르 · 보드 상태
     };
 } // namespace sw
 
@@ -67,7 +69,8 @@ namespace sw
      *        NPC 와 플레이어의 움직임이 같은 코드로 움직이게 하는 곳입니다. 언리얼 `UCharacterMovementComponent` 를 플레이어 입력과 경로 따라가기가 함께 쓰는 것과 같습니다.
      * @details 이동 방식은 컨트롤러의 방식(`CharacterMovementMode`)을 따른다 — 언리얼 `UCharacterMovementComponent` 가 방식마다 속도를 고르는 자리다. 헤엄칠 때는 `_swimSpeed` 로, 위아래(의도의 `_moveUp`,
      *          점프 누름은 위)로도 간다. 오르기 구역(`ClimbZoneComponent`)에 겹친 채 벽 쪽으로 밀거나 위를 누르면 오르고, 점프로 벽을 차고 놓는다. 수면에서 점프하면 물 밖으로 뛰어오른다.
-     *          입력은 의도뿐이고 방식 상태(`_bClimbing` · `_climbReleaseLeft`)는 상태 칸이라 되감기 · 예측이 같은 의도 열로 같은 궤적을 낸다.
+     *          활강 · 낙하산 · 로프 · 파쿠르 · 보드는 `CharacterTraversalDef::step` 이 광선으로만 세계를 보며 계산하고, 그동안 컨트롤러는 속도를 통째로 받는다(`_driveVelocity`).
+     *          입력은 의도뿐이고 방식 상태(`_traversal` · `_climbReleaseLeft`)는 상태 칸이라 되감기 · 예측이 같은 의도 열로 같은 궤적을 낸다.
      *          PrePhysics 틱에서 폰의 의도를 읽고 `setMoveVelocity` · `jump` 를 부릅니다(컨트롤러 요청은 틱 안에서 불러도 된다). 수평 속도는 목표 속도로
      *          `_acceleration`(목표가 있을 때) · `_deceleration`(멈출 때)만큼 다가갑니다. 그래서 의도가 0/1 로 끊겨도 부드럽게 움직입니다.
      *          컨트롤러가 멈춰 있으면(`CharacterControllerComponent::suspend` — 탑승 · 래그돌) 걷지 않습니다(이어 오던 속도와 컨트롤러 요청을 0 으로 둔다).
@@ -90,7 +93,19 @@ namespace sw
         void onTick( TickContext& context ) override;
 
         /** @brief 지난 틱에 오르기 구역에 매달려 있었으면 true 입니다. */
-        bool isClimbing() const { return _bClimbing; }
+        bool isClimbing() const { return _traversal._mode == TraversalMode::ZoneClimb; }
+        /** @brief 지금 이동 방식(활강 · 로프 · 파쿠르 · 보드)의 상태입니다. */
+        const CharacterTraversalState& getTraversalState() const { return _traversal; }
+        /** @brief 이동 방식의 조절 값입니다(저작 칸). */
+        const CharacterTraversalDef& getTraversalTuning() const { return _traversalDef; }
+        /** @brief 이동 방식의 조절 값을 바꿉니다(게임 스레드, 틱 밖). */
+        void setTraversalTuning( const CharacterTraversalDef& tuning ) { _traversalDef = tuning; }
+        FUNCTION( Watch = "Traversal.Mode", Tooltip = "Traversal mode of the character (None, Swing, Glide, Ride ...)" )
+        string describeTraversalMode() const;
+        FUNCTION( Watch = "Traversal.TrickCount", Tooltip = "Tricks landed since the gear was mounted" )
+        int32 getTraversalTrickCount() const { return _traversal._trickCount; }
+        FUNCTION( Watch = "Traversal.Speed", Tooltip = "Speed of the active traversal mode in m/s (0 while walking)" )
+        float32 getTraversalSpeed() const { return _traversal._mode == TraversalMode::None ? 0.0f : _traversal._velocity.getLength(); }
         /** @brief 지금 수평 속도입니다(애니메이션 · 감시 값이 읽는다). */
         const float3& getHorizontalVelocity() const { return _velocity; }
         /** @brief 몸의 요입니다(라디안). */
@@ -99,6 +114,8 @@ namespace sw
         void setFacingYaw( float32 facingYaw );
         /** @brief 자기 오브젝트가 링크를 넘었으면 걷는 속도와 몸 요를 돌리고 매달림을 놓습니다(속도는 지우지 않는다 — 운동량을 잇는다). */
         void onLinkTraversed( const GameObject& traveler, const SceneLinkTransform& link ) override;
+        /** @brief 잡은 고정점 · 난간을 원점 이동만큼 옮깁니다. */
+        void onWorldOriginShifted( const float3& delta ) override;
 
         float32        getWalkSpeed() const { return _walkSpeed; }
         void           setWalkSpeed( float32 speed ) { _walkSpeed = speed; }
@@ -133,6 +150,9 @@ namespace sw
          * @details 벽 쪽으로 미는 의도 + 위아래 의도가 오르는 세기다. 땅에 선 채 내려가는 쪽이면 매달리지 않는다(걸어 나간다). 점프는 벽을 차고 놓으며(밧줄은 가는 쪽으로) `_climbRelease` 동안 다시 잡지 않는다.
          */
         [[nodiscard]] bool advanceClimb( CharacterMoveState& inoutState, const ControlIntent& intent, const MovementConstraint& constraint, float32 deltaTime, CharacterMotionInput& outInput ) const;
+        /** @brief 이동 방식 계산(`CharacterTraversalDef::step`)을 한 걸음 나아가고, 그 방식이 몸을 움직이면 @p outInput 에 지정 속도를 채우고 true 를 반환합니다. */
+        [[nodiscard]] bool advanceTraversal( CharacterMoveState& inoutState, const ControlIntent& intent, const MovementConstraint& constraint, const CharacterControllerComponent& controller,
+                                             float32 deltaTime, CharacterMotionInput& outInput ) const;
         /** @brief 몸 요 @p facingYaw 를 @p targetYaw 쪽으로 `_turnRate` 만큼 돌린 값입니다. 거의 같으면 그대로입니다. */
         float32 turnToward( float32 facingYaw, float32 targetYaw, float32 deltaTime ) const;
         /** @brief 이미 찾은 컨트롤러(nullptr 이면 운동 없이)로 지금 이동 상태를 만듭니다. 틱이 형제 컴포넌트를 두 번 찾지 않게 한다. */
@@ -167,6 +187,16 @@ namespace sw
         float32 _turnRate{ 12.0f };
         PROPERTY( Category = "Movement", DisplayName = "Facing", Tooltip = "Body faces the control yaw (shooter) or the move direction (third person, NPC)" )
         PawnFacingMode _facingMode{ PawnFacingMode::MoveDirection };
+        PROPERTY( Category = "Traversal", DisplayName = "Rope Button", Tooltip = "Intent button that fires and holds the rope (empty: no rope)" )
+        hashed_string _ropeButton{};
+        PROPERTY( Category = "Traversal", DisplayName = "Zip Button", Tooltip = "Intent button that pulls the body to the aimed point (empty: no zip)" )
+        hashed_string _zipButton{};
+        PROPERTY( Category = "Traversal", DisplayName = "Slide Button", Tooltip = "Intent button held to slide (empty: no slide)" )
+        hashed_string _slideButton{};
+        PROPERTY( Category = "Traversal", DisplayName = "Ride Button", Tooltip = "Intent button that mounts and dismounts the ride gear (empty: no gear)" )
+        hashed_string _rideButton{};
+        PROPERTY( Category = "Traversal", DisplayName = "Traversal", Tooltip = "Parkour, parachute, glider, rope and ride gear values" )
+        CharacterTraversalDef _traversalDef{};
 
         PROPERTY( RuntimeState, Category = "Movement", DisplayName = "Velocity", Tooltip = "Runtime: horizontal velocity" )
         float3 _velocity{}; ///< 지금 수평 속도 — 상태 칸이라 스냅샷에서 돌아와도 같은 가감속을 잇는다
@@ -182,9 +212,17 @@ namespace sw
         PROPERTY( Transient )
         optional<int32> _jumpIndex;
         PROPERTY( Transient )
-        uint8 _bNetDriven : 1; ///< 고정 넷 틱이 움직인다(`setNetDriven`)
-        PROPERTY( RuntimeState, Category = "Movement", DisplayName = "Climbing", Tooltip = "Runtime" )
-        uint8                  _bClimbing : 1;
-        [[maybe_unused]] uint8 _reserved  : 6;
+        optional<int32> _ropeIndex;
+        PROPERTY( Transient )
+        optional<int32> _zipIndex;
+        PROPERTY( Transient )
+        optional<int32> _slideIndex;
+        PROPERTY( Transient )
+        optional<int32> _rideIndex;
+        PROPERTY( RuntimeState, Category = "Traversal", DisplayName = "Traversal State", Tooltip = "Runtime" )
+        CharacterTraversalState _traversal{};
+        PROPERTY( Transient )
+        uint8                  _bNetDriven : 1; ///< 고정 넷 틱이 움직인다(`setNetDriven`)
+        [[maybe_unused]] uint8 _reserved   : 7;
     };
 } // namespace sw

@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  3D 이동 방식(maps/traversal). 플레이어를 키로 움직인다(Move W/A/S/D · Jump Space · Sprint LeftShift · 로프 Q · 슬라이드 LeftControl · 보드 V).
+  ① 슬라이드 ② 낮은 담 넘기 ③ 벽 타기 → 난간 → 올라서기 ④ 로프 진자 ⑤ 보드 반 바퀴 트릭 ⑥ 레일 타기 ⑦ 자유 낙하 → 낙하산 → 착지.
+  감시 값 Traversal.Mode · Speed · TrickCount 로 판정한다(골든 없음). 실행: App -scenario=dev/automation/testbed/traversal.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.traversal" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="dev/maps/traversal.scene.xml"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Character.MovementMode" target="Player" is="Walking" timeoutFrames="60"/>
+	<Expect watch="Traversal.Mode" target="Player" is="None"/>
+
+	<!-- ① 슬라이드 -->
+	<Press slot="Key.LeftShift"/>
+	<Press slot="Key.W"/>
+	<WaitUntil watch="Object.Z" target="Player" atLeast="4" timeoutFrames="120"/>
+	<Press slot="Key.LeftControl"/>
+	<WaitUntil watch="Traversal.Mode" target="Player" is="Slide" timeoutFrames="20"/>
+	<Expect watch="Traversal.Speed" target="Player" atLeast="5"/>
+	<WaitUntil watch="Traversal.Mode" target="Player" is="None" timeoutFrames="120"/>
+	<Release slot="Key.LeftControl"/>
+	<Release slot="Key.W"/>
+
+	<!-- ② 낮은 담 넘기 -->
+	<DevCommand line="object.place Player 10 0.05 0"/>
+	<Press slot="Key.W"/>
+	<WaitUntil watch="Traversal.Mode" target="Player" is="Vault" timeoutFrames="120"/>
+	<WaitUntil watch="Object.Z" target="Player" atLeast="6.5" timeoutFrames="90"/>
+	<WaitUntil watch="Traversal.Mode" target="Player" is="None" timeoutFrames="60"/>
+	<Release slot="Key.W"/>
+	<Release slot="Key.LeftShift"/>
+
+	<!-- ③ 벽 타기 → 난간 → 올라서기 -->
+	<DevCommand line="object.place Player 20 0.05 4"/>
+	<Press slot="Key.W"/>
+	<WaitUntil watch="Object.Z" target="Player" atLeast="5.4" timeoutFrames="90"/>
+	<Tap slot="Key.Space" hold="2"/>
+	<WaitUntil watch="Traversal.Mode" target="Player" is="WallClimb" timeoutFrames="30"/>
+	<WaitUntil watch="Object.Y" target="Player" atLeast="3.9" timeoutFrames="240"/>
+	<WaitUntil watch="Traversal.Mode" target="Player" is="None" timeoutFrames="90"/>
+	<Release slot="Key.W"/>
+
+	<!-- ④ 로프 진자 — 발판 끝에서 들보에 건다 -->
+	<DevCommand line="object.place Player -10 6.05 0.8"/>
+	<WaitUntil watch="Character.MovementMode" target="Player" is="Walking" timeoutFrames="60"/>
+	<Press slot="Key.Q"/>
+	<WaitUntil watch="Traversal.Mode" target="Player" is="Swing" timeoutFrames="20"/>
+	<WaitUntil watch="Object.Z" target="Player" atLeast="5" timeoutFrames="180"/>
+	<Expect watch="Traversal.Speed" target="Player" atLeast="3"/>
+	<Release slot="Key.Q"/>
+	<WaitUntil watch="Traversal.Mode" target="Player" is="None" timeoutFrames="10"/>
+	<WaitUntil watch="Character.MovementMode" target="Player" is="Walking" timeoutFrames="240"/>
+
+	<!-- ⑤ 보드 — 뛰어 반 바퀴 돌고 착지 -->
+	<DevCommand line="object.place Player -30 0.05 0"/>
+	<Press slot="Key.W"/>
+	<AdvanceSimulation frames="30"/>
+	<Tap slot="Key.V" hold="2"/>
+	<WaitUntil watch="Traversal.Mode" target="Player" is="Ride" timeoutFrames="20"/>
+	<WaitUntil watch="Traversal.Speed" target="Player" atLeast="5" timeoutFrames="180"/>
+	<Release slot="Key.W"/>
+	<Tap slot="Key.Space" hold="2"/>
+	<Press slot="Key.D"/>
+	<AdvanceSimulation frames="27"/> <!-- 반 바퀴(π / spinRate 7 ≈ 27 걸음) -->
+	<Release slot="Key.D"/>
+	<WaitUntil watch="Traversal.TrickCount" target="Player" equals="1" timeoutFrames="90"/>
+	<Expect watch="Traversal.Mode" target="Player" is="Ride"/>
+	<Tap slot="Key.V" hold="2"/>
+	<WaitUntil watch="Traversal.Mode" target="Player" is="None" timeoutFrames="20"/>
+
+	<!-- ⑥ 레일 — 걸어 방향을 잡고 타서 뛰어오른다 -->
+	<DevCommand line="object.place Player -20 0.05 0"/>
+	<Press slot="Key.W"/>
+	<AdvanceSimulation frames="30"/>
+	<Tap slot="Key.V" hold="2"/>
+	<WaitUntil watch="Object.Z" target="Player" atLeast="3.5" timeoutFrames="90"/>
+	<Tap slot="Key.Space" hold="2"/>
+	<WaitUntil watch="Traversal.Mode" target="Player" is="Grind" timeoutFrames="90"/>
+	<Release slot="Key.W"/>
+	<Tap slot="Key.Space" hold="2"/>
+	<WaitUntil watch="Traversal.Mode" target="Player" is="Ride" timeoutFrames="20"/>
+	<Tap slot="Key.V" hold="2"/>
+	<WaitUntil watch="Traversal.Mode" target="Player" is="None" timeoutFrames="120"/>
+
+	<!-- ⑦ 자유 낙하 → 낙하산 → 착지 -->
+	<DevCommand line="object.place Player 40 60 0"/>
+	<WaitUntil watch="Traversal.Mode" target="Player" is="FreeFall" timeoutFrames="200"/>
+	<Tap slot="Key.Space" hold="2"/>
+	<WaitUntil watch="Traversal.Mode" target="Player" is="Parachute" timeoutFrames="10"/>
+	<WaitUntil watch="Traversal.Mode" target="Player" is="None" timeoutFrames="900"/>
+	<Pass/>
+</Scenario>

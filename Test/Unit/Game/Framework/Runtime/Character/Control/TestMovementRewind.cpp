@@ -78,7 +78,8 @@ namespace
                                  left._motion._fieldVelocity == right._motion._fieldVelocity && left._motion._airVelocity == right._motion._airVelocity &&
                                  left._motion._verticalSpeed == right._motion._verticalSpeed && left._motion._movementMode == right._motion._movementMode &&
                                  left._motion._bGrounded == right._motion._bGrounded;
-            return bMotion && left._velocity == right._velocity && left._climbReleaseLeft._remaining == right._climbReleaseLeft._remaining && left._facingYaw == right._facingYaw && left._bClimbing == right._bClimbing;
+            const bool bTraversal = left._traversal._mode == right._traversal._mode && left._traversal._velocity == right._traversal._velocity && left._traversal._anchor == right._traversal._anchor;
+            return bMotion && bTraversal && left._velocity == right._velocity && left._climbReleaseLeft._remaining == right._climbReleaseLeft._remaining && left._facingYaw == right._facingYaw;
         }
     };
 } // namespace

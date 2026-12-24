@@ -1,6 +1,6 @@
 /**
  * @file SkydiveBody.h
- * @brief 낙하(자유 낙하 → 낙하산 → 착지)의 공용 계산입니다. 3D 캐릭터 이동 상태(`CharacterTraversal`)와 배틀로얄 낙하가 같은 수치 형식 · 같은 속도 계산을 씁니다.
+ * @brief 낙하(자유 낙하 → 낙하산 → 착지)의 공용 계산입니다. 3D 캐릭터 이동 상태(`CharacterTraversalDef::step`)와 배틀로얄 낙하가 같은 수치 형식 · 같은 속도 계산을 씁니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
