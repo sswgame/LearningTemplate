@@ -1266,6 +1266,16 @@ SW_TEST_CASE( SequencePlaybackTest, TweenComponentEasesAndChains )
     ramp._group            = hashed_string( "ramp" );
     ramp._bAutoPlay        = false;
     listTween.push_back( ramp );
+    uint32             finishedCount = 0;
+    const Subscription finished      = pTween->registerFinished( OnTweenFinishedDelegate( [&finishedCount]( const TweenDesc& )
+    { ++finishedCount; } ) );
+    TweenDesc          blink{};
+    blink._path             = "PointLightComponent._bUseTemperature";
+    blink._to               = float4{ 1.0f, 0.0f, 0.0f, 0.0f };
+    blink._timing._duration = Duration::fromSeconds( 8 );
+    blink._timing._loopMode = LoopMode::Loop;
+    pLight->setUseTemperature( false );
+
     manager.beginPlay();
     SW_REQUIRE_EQUAL( 1u, pTween->getActiveCount() );
 
@@ -1292,6 +1302,14 @@ SW_TEST_CASE( SequencePlaybackTest, TweenComponentEasesAndChains )
     step( 4.0f );
     SW_EXPECT_NEAR( 8.0f, read( "_intensity" ), 1e-3f );
     SW_EXPECT_EQUAL( 0u, pTween->getActiveCount() );
+    SW_EXPECT_EQUAL( 2u, finishedCount );
+
+    // 반복하는 bool 은 바퀴 가운데에서 켜진다
+    pTween->play( blink );
+    step( 2.0f );
+    SW_EXPECT_EQUAL( 0.0f, read( "_bUseTemperature" ) );
+    step( 4.0f );
+    SW_EXPECT_EQUAL( 1.0f, read( "_bUseTemperature" ) );
 }
 
 SW_TEST_FILE_END()

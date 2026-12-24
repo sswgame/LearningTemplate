@@ -14,7 +14,7 @@ namespace sw
     class Component;
     class GameObject;
     class hashed_string;
-    class TypeInfo;
+    struct TypeInfo;
     enum class ReflectBuiltinIndex : uint8;
 
     /** @brief 움직이는 값 하나입니다. 성분(벡터 · 색은 3 ~ 4 개)마다 커브 채널 하나가 붙습니다. */

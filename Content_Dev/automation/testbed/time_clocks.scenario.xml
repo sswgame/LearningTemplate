@@ -31,7 +31,7 @@
 	<Expect watch="Time.Scale" target="Crate" near="0" tolerance="0.001"/>
 	<AdvanceSimulation frames="120"/>
 	<Expect watch="Object.Y" target="Slow" atLeast="7"/>
-	<!-- 멈추지 않았다면 밝기는 이 2 초에 2 넘게 더 올라 3 을 넘는다 -->
+	<!-- 멈추지 않았다면 밝기는 이 2 초에 2 더 올라 2.7 쯤이 된다 -->
 	<Expect watch="Object.Property" target="Lamp" key="PointLightComponent._intensity" atMost="2"/>
 	<DevCommand line="time.stop Hero false"/>
 	<AdvanceSimulation frames="2"/>

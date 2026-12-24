@@ -9,6 +9,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -20,6 +21,8 @@
 
 namespace sw
 {
+    class Subscription;
+
     /** @brief 트윈 하나의 데이터입니다. */
     REFLECT()
     struct SW_API TweenDesc
@@ -39,6 +42,9 @@ namespace sw
         PROPERTY( Tooltip = "Starts when play begins" )
         bool _bAutoPlay{ true };
     };
+
+    /** @brief 트윈 하나가 끝날 때 그 데이터를 받습니다. */
+    using OnTweenFinishedDelegate = Delegate<void( const TweenDesc& )>;
 } // namespace sw
 
 namespace sw
@@ -46,7 +52,8 @@ namespace sw
     /**
      * @class TweenComponent
      * @brief `_listTween` 의 트윈을 돌립니다. 틱은 시간만 밀고, 값은 틱 뒤에 씁니다.
-     * @details 시작 값은 지연이 끝난 때의 지금 값입니다. 같은 경로의 트윈을 틀면 앞의 것을 대신합니다. bool · 정수 · 열거는 바퀴의 끝에서 바뀝니다.
+     * @details 시작 값은 지연이 끝난 때의 지금 값입니다. 같은 경로의 트윈을 틀면 앞의 것을 대신합니다. bool · 정수 · 열거는 `Once` 면 끝에서, 반복이면 바퀴 가운데에서 바뀝니다.
+     * shortcut: 도는 트윈의 진행은 상태 코덱에 싣지 않아 복원하면 지금 값에서 처음부터 다시 돈다, 세이브 · 되감기 대상에 트윈이 붙으면 싣는다.
      */
     REFLECT( Category = "Gameplay", DisplayName = "Tween", Tooltip = "Eases component properties of this object without a sequence asset", Meta = "Icon=Sequence" )
     class SW_API TweenComponent : public Component
@@ -67,6 +74,9 @@ namespace sw
         void play( const TweenDesc& desc );
         /** @brief `_listTween` 에서 묶음 @p group 을 모두 돌립니다. 튼 수를 반환합니다. 게임 스레드, 틱 밖. */
         uint32 playGroup( const hashed_string& group );
+
+        /** @brief 트윈이 끝날 때마다 알립니다(끝없는 반복은 끝나지 않는다). 구독이 사라지면 풀립니다. */
+        [[nodiscard]] Subscription registerFinished( const OnTweenFinishedDelegate& delegate );
 
         /** @brief 지금 도는(지연 중 포함) 트윈 수입니다. */
         FUNCTION( Watch = "Tween.ActiveCount", Tooltip = "Tweens running or waiting on the target" )
@@ -90,6 +100,7 @@ namespace sw
         PROPERTY( Category = "Tween", Tooltip = "Tweens of this object" )
         vector<TweenDesc> _listTween{};
 
-        vector<ActiveTween> _listActive{};
+        vector<ActiveTween>                         _listActive{};
+        MulticastDelegate<void( const TweenDesc& )> _finishedMulticast;
     };
 } // namespace sw
