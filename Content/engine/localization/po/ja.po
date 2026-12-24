@@ -870,6 +870,41 @@ msgstr "ゲームパッド感度"
 #. Context: Options menu label
 #. Max length: 32
 #: engine/settings/engine.settings.xml
+msgctxt "settings.controls.gyroAim"
+msgid "Gyro Aiming"
+msgstr "ジャイロ照準"
+
+#. Context: Options menu choice
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.controls.gyroAim.aiming"
+msgid "While Aiming"
+msgstr "照準中のみ"
+
+#. Context: Options menu choice
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.controls.gyroAim.always"
+msgid "Always"
+msgstr "常に"
+
+#. Context: Options menu choice
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.controls.gyroAim.off"
+msgid "Off"
+msgstr "オフ"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.controls.gyroSensitivity"
+msgid "Gyro Sensitivity"
+msgstr "ジャイロ感度"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
 msgctxt "settings.controls.hold"
 msgid "Hold"
 msgstr "長押し"

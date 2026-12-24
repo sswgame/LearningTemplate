@@ -7,6 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/CoreFwd.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Platform/Input/Core/GamepadButton.h"
@@ -112,6 +113,9 @@ namespace sw
             RightY,
             LeftTrigger,
             RightTrigger,
+            GyroPitch, ///< 각속도(도/초). 고개를 드는 쪽이 +
+            GyroYaw,   ///< 오른쪽으로 도는 쪽이 +
+            GyroRoll,  ///< 플레이어 쪽 축에서 반시계가 +
         };
 
         /** @brief 칸 @p deviceIndex 의 패드입니다. @p pBackend 가 비면 폴링할 하드웨어가 없다(서버 · 이벤트로 밀어 주는 Android). */
@@ -155,6 +159,8 @@ namespace sw
         float2  getRightStick() const { return _rightStick; }
         float32 getLeftTrigger() const { return _leftTrigger; }
         float32 getRightTrigger() const { return _rightTrigger; }
+        /** @brief 자이로 각속도(도/초)입니다. x = 피치(들기 +), y = 요(오른쪽 +), z = 롤. 모션 센서가 없으면 0 입니다. */
+        float3 getGyro() const { return _gyro; }
 
         /** @brief 두 모터(왼쪽 저주파 · 오른쪽 고주파)의 세기를 지금 값으로 둡니다. 하드웨어가 연결돼 있으면 백엔드가 장치에 보냅니다. */
         bool setVibration( float32 leftMotor, float32 rightMotor );
@@ -182,6 +188,12 @@ namespace sw
         /** @brief 버튼 전체를 한 번에 둡니다(`1 << GamepadButton` 비트). 상태를 통째로 읽는 백엔드(XInput · 웹)가 씁니다. */
         void setButtonMask( uint32 mask ) { _buttonMask = mask; }
         void setAxis( Axis axis, float32 value );
+        /**
+         * @brief 센서 좌표의 각속도(도/초)를 자이로 축에 넣습니다. 부호를 바꾸는 곳은 여기 하나입니다.
+         * @details 센서 좌표는 +X 오른쪽 · +Y 위 · +Z 플레이어 쪽, 반시계가 + 입니다(DualSense 입력 보고 · evdev 모션 노드의 RX · RY · RZ 순서).
+         *          출처: https://wiki.libsdl.org/SDL3/SDL_SensorType
+         */
+        void setSensorGyro( const float3& sensorRate );
         void setConnectionCallback( GamepadConnectionDelegate callback ) { _onConnectionChanged = std::move( callback ); }
         /**
          * @brief 실제 장치가 붙었거나(true) 떨어졌습니다(false). 바뀌었을 때만 연결 콜백을 부릅니다.
@@ -212,6 +224,7 @@ namespace sw
         float2                      _rightStick;             /**< 오른쪽 스틱 [-1.0, 1.0] 입니다. */
         float32                     _leftTrigger;            /**< 왼쪽 트리거 압력 [0.0, 1.0] 입니다. 모든 입력 경로가 `setAxis` 로 넣어 _triggerDeadzone 을 거칩니다. */
         float32                     _rightTrigger;           /**< 오른쪽 트리거 압력 [0.0, 1.0] 입니다. */
+        float3                      _gyro;                   /**< 자이로 각속도(도/초, `getGyro`)입니다. */
         float32                     _previousLeftTrigger;    /**< 직전 프레임의 왼쪽 트리거 값입니다. wasControlPressed/Released 의 눌림 문턱 판정에 씁니다. */
         float32                     _previousRightTrigger;   /**< 직전 프레임의 오른쪽 트리거 값입니다. */
         float32                     _leftMotorSpeed;         /**< 마지막으로 설정한 왼쪽(저주파) 진동 모터 세기 [0.0, 1.0] 입니다. */

@@ -41,6 +41,7 @@
 		<entry source="Aim" text="조준" />
 		<entry source="Alias" text="별칭" />
 		<entry source="Already used by" text="이미 사용 중:" />
+		<entry source="Always" text="항상" />
 		<entry source="Ambient Occlusion" text="앰비언트 오클루전" />
 		<entry source="Ambient Volume" text="환경음 음량" />
 		<entry source="Amount" text="양" />
@@ -241,6 +242,8 @@
 		<entry source="Graphics" text="그래픽" />
 		<entry source="Graphics Quality" text="그래픽 품질" />
 		<entry source="Groups" text="묶음" />
+		<entry source="Gyro Aiming" text="자이로 조준" />
+		<entry source="Gyro Sensitivity" text="자이로 감도" />
 		<entry source="HDR" text="HDR" />
 		<entry source="HDR Paper White" text="HDR 페이퍼 화이트" />
 		<entry source="HDR Peak Brightness" text="HDR 최대 밝기" />
@@ -758,6 +761,7 @@
 		       text="이 키가 곡선의 시간 축에서 놓인 위치입니다. 이웃한 키 사이에만 둘 수 있습니다." />
 		<entry source="Which screen corner the Debug HUD is anchored to."
 		       text="디버그 HUD 를 붙여 둘 화면 모서리입니다." />
+		<entry source="While Aiming" text="조준하는 동안" />
 		<entry source="Why does it look like this? (rules)" text="왜 이렇게 보이나(규칙)" />
 		<entry source="Why this activity now" text="지금 왜 이 행동인가" />
 		<entry source="Window Mode" text="창 모드" />

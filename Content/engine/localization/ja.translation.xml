@@ -200,6 +200,11 @@
 		<entry key="settings.controls.aimMode" text="エイム" sourceHash="f9a3e0199ffcbd16" />
 		<entry key="settings.controls.crouchMode" text="しゃがみ" sourceHash="cd7743f6969479eb" />
 		<entry key="settings.controls.gamepadSensitivity" text="ゲームパッド感度" sourceHash="524014273006eb8b" />
+		<entry key="settings.controls.gyroAim" text="ジャイロ照準" sourceHash="862235a763bc53c1" />
+		<entry key="settings.controls.gyroAim.aiming" text="照準中のみ" sourceHash="2b3acda9754af199" />
+		<entry key="settings.controls.gyroAim.always" text="常に" sourceHash="314a4f7685c8e824" />
+		<entry key="settings.controls.gyroAim.off" text="オフ" sourceHash="302cbb19bf9a174a" />
+		<entry key="settings.controls.gyroSensitivity" text="ジャイロ感度" sourceHash="37f10c0526dc0f99" />
 		<entry key="settings.controls.hold" text="長押し" sourceHash="6ab6f7d87fdbe998" />
 		<entry key="settings.controls.invertY" text="上下の視点を反転" sourceHash="e9c878ae44ea1e14" />
 		<entry key="settings.controls.mouseSensitivity" text="マウス感度" sourceHash="67b03bcb89cd52cf" />

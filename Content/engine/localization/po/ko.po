@@ -870,6 +870,41 @@ msgstr "게임패드 감도"
 #. Context: Options menu label
 #. Max length: 32
 #: engine/settings/engine.settings.xml
+msgctxt "settings.controls.gyroAim"
+msgid "Gyro Aiming"
+msgstr "자이로 조준"
+
+#. Context: Options menu choice
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.controls.gyroAim.aiming"
+msgid "While Aiming"
+msgstr "조준하는 동안"
+
+#. Context: Options menu choice
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.controls.gyroAim.always"
+msgid "Always"
+msgstr "항상"
+
+#. Context: Options menu choice
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.controls.gyroAim.off"
+msgid "Off"
+msgstr "끔"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.controls.gyroSensitivity"
+msgid "Gyro Sensitivity"
+msgstr "자이로 감도"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
 msgctxt "settings.controls.hold"
 msgid "Hold"
 msgstr "누르고 있기"

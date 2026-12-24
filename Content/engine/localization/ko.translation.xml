@@ -186,6 +186,11 @@
 		<entry key="settings.controls.aimMode" text="조준" sourceHash="f9a3e0199ffcbd16" />
 		<entry key="settings.controls.crouchMode" text="앉기" sourceHash="cd7743f6969479eb" />
 		<entry key="settings.controls.gamepadSensitivity" text="게임패드 감도" sourceHash="524014273006eb8b" />
+		<entry key="settings.controls.gyroAim" text="자이로 조준" sourceHash="862235a763bc53c1" />
+		<entry key="settings.controls.gyroAim.aiming" text="조준하는 동안" sourceHash="2b3acda9754af199" />
+		<entry key="settings.controls.gyroAim.always" text="항상" sourceHash="314a4f7685c8e824" />
+		<entry key="settings.controls.gyroAim.off" text="끔" sourceHash="302cbb19bf9a174a" />
+		<entry key="settings.controls.gyroSensitivity" text="자이로 감도" sourceHash="37f10c0526dc0f99" />
 		<entry key="settings.controls.hold" text="누르고 있기" sourceHash="6ab6f7d87fdbe998" />
 		<entry key="settings.controls.invertY" text="상하 시점 반전" sourceHash="e9c878ae44ea1e14" />
 		<entry key="settings.controls.mouseSensitivity" text="마우스 감도" sourceHash="67b03bcb89cd52cf" />
