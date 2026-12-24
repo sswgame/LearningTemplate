@@ -54,6 +54,7 @@ namespace sw
             case AdminMethod::BulkMail::kID:
             case AdminMethod::CreateCampaign::kID:
             case AdminMethod::SetRole::kID:
+            case AdminMethod::SetChannelOperator::kID:
             {
                 return AdminRole::Super;
             }

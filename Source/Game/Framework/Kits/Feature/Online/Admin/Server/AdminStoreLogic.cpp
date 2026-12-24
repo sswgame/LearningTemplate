@@ -217,6 +217,74 @@ namespace sw
                 return AdminResult::Ok;
             }
 
+            static bool isScoped( const AdminCommand& command )
+            {
+                return command._method == AdminMethod::SetSanction::kID && command._request._sanctionScope.empty() == false;
+            }
+
+            /** @brief 범위 제재(서버 · 채널 · 대화방)를 붙입니다. 위계와 상한 규칙은 전체 제재(`stageSanction`)와 같습니다. */
+            static AdminServiceResult stageScopedSanction( IServiceStoreConnection& connection, const AdminCommand& command, AdminRole instigatorRole, ServiceTransaction& inoutTransaction,
+                                                           AdminReply& outReply, ServiceAuditEntry& inoutAudit )
+            {
+                const AdminRequest&      request   = command._request;
+                const AdminServiceResult roleCheck = validateTargetRole( connection, command, instigatorRole, outReply );
+                if ( roleCheck != AdminResult::Ok )
+                    return roleCheck;
+                ServiceSanctionState state;
+                if ( ServiceSanction::readState( connection, request._accountID, state ) != ServiceStoreResult::Ok )
+                    return AdminServiceResult::fail( OnlineError::kUnavailable );
+                inoutAudit._before             = formatScoped( state, request );
+                const UnixMilliseconds current = ServiceSanction::getScopedUntil( state, request._scopedKind, request._sanctionScope, {}, command._now );
+                if ( instigatorRole < AdminRole::Super && current > command._now + command._roleLimit.getMaxScopedSanction( instigatorRole, request._scopedKind ) )
+                    return rejectForRole( connection, command, "role-limit", outReply );
+                if ( ServiceSanction::setScoped( state, request._scopedKind, request._sanctionScope, request._until, command._now ) == false )
+                    return AdminServiceResult::fail( OnlineError::kCapExceeded );
+                if ( request._reasonCode.empty() == false )
+                    state._reasonCode = request._reasonCode;
+                ServiceSanction::stageWrite( inoutTransaction, request._accountID, state );
+                inoutAudit._action = "admin.sanction.scoped";
+                inoutAudit._after  = formatScoped( state, request );
+                outReply._sanction = state;
+                // 서버 범위 입장 금지는 로그인을 막으므로 지금 세션도 끊는다
+                const bool bServerBan     = request._scopedKind == ServiceScopedSanctionKind::EntryBan && request._sanctionScope.compare( 0, 7, "server." ) == 0;
+                outReply._bRevokeSessions = bServerBan && request._until > command._now ? SW_TRUE : SW_FALSE;
+                return AdminResult::Ok;
+            }
+
+            static string formatScoped( const ServiceSanctionState& state, const AdminRequest& request )
+            {
+                StringBuilder<constant::buffer::kMax256> text;
+                const UnixMilliseconds                   until = ServiceSanction::getScopedUntil( state, request._scopedKind, request._sanctionScope, {}, UnixMilliseconds{} );
+                text.appendFormat( "scope=%# kind=%# until=%#", request._sanctionScope, static_cast<uint32>( request._scopedKind ), until.count() );
+                return text.toString();
+            }
+
+            static AdminServiceResult stageSetChannelOperator( IServiceStoreConnection& connection, const AdminCommand& command, ServiceTransaction& inoutTransaction, ServiceAuditEntry& inoutAudit )
+            {
+                const AdminRequest&          request = command._request;
+                ServiceChannelOperatorRecord record;
+                uint64                       version = 0;
+                if ( ServiceSanction::readOperator( connection, request._accountID, record, version ) != ServiceStoreResult::Ok )
+                    return AdminServiceResult::fail( OnlineError::kUnavailable );
+                const bool bHas = VectorUtil::contains( record._listChannel, request._channelNumber );
+                if ( request._bAssign == SW_TRUE && bHas == false )
+                {
+                    if ( static_cast<int32>( record._listChannel.size() ) >= ServiceChannelOperatorRecord::kMaxChannelCount )
+                        return AdminServiceResult::fail( OnlineError::kCapExceeded );
+                    record._listChannel.push_back( request._channelNumber );
+                }
+                else if ( request._bAssign == SW_FALSE )
+                {
+                    VectorUtil::removeValue( record._listChannel, request._channelNumber );
+                }
+                ServiceSanction::stageOperator( inoutTransaction, request._accountID, record, version );
+                inoutAudit._action = "admin.channel.operator";
+                StringBuilder<constant::buffer::kMax64> after;
+                after.appendFormat( "channel=%# assign=%#", request._channelNumber, static_cast<uint32>( request._bAssign ) );
+                inoutAudit._after = after.toString();
+                return AdminResult::Ok;
+            }
+
             static AdminServiceResult stageBulkMail( IServiceStoreConnection& connection, const AdminCommand& command, ServiceTransaction& inoutTransaction, AdminReply& outReply,
                                                      ServiceAuditEntry& inoutAudit )
             {
@@ -290,10 +358,12 @@ namespace sw
             /** @brief @p role 이 거는 제재가 등급의 최대 길이 안이면 true 입니다. 풀기(지난 시각 · 0)는 늘 된다. 저장할 값으로 본다(영구 정지는 요청 시각이 지났어도 영구다). */
             static bool isSanctionWithinLimit( const AdminCommand& command, AdminRole role )
             {
-                const UnixMilliseconds until = getStoredUntil( command._request );
+                const bool             bScoped = isScoped( command );
+                const UnixMilliseconds until   = bScoped ? command._request._until : getStoredUntil( command._request );
                 if ( role >= AdminRole::Super || until <= command._now )
                     return true;
-                const Duration maxLength = command._roleLimit.getMaxSanction( role, command._request._sanctionKind );
+                const Duration maxLength = bScoped ? command._roleLimit.getMaxScopedSanction( role, command._request._scopedKind )
+                                                   : command._roleLimit.getMaxSanction( role, command._request._sanctionKind );
                 return until <= command._now + maxLength; // 상한이 없으면(0) 어떤 기한도 넘는다 — 설정이 빠진 조립은 기한 있는 제재를 걸지 못한다
             }
 
@@ -387,6 +457,7 @@ namespace sw
                     case AdminMethod::SetSanction::kID:
                     case AdminMethod::SendMail::kID:
                     case AdminMethod::SetRole::kID:
+                    case AdminMethod::SetChannelOperator::kID:
                     {
                         return validateTargetExists( connection, command, command._request._accountID );
                     }
@@ -429,7 +500,13 @@ namespace sw
                     }
                     case AdminMethod::SetSanction::kID:
                     {
-                        staged = stageSanction( connection, command, instigatorRole, inoutTransaction, outReply, audit );
+                        staged = isScoped( command ) ? stageScopedSanction( connection, command, instigatorRole, inoutTransaction, outReply, audit )
+                                                     : stageSanction( connection, command, instigatorRole, inoutTransaction, outReply, audit );
+                        break;
+                    }
+                    case AdminMethod::SetChannelOperator::kID:
+                    {
+                        staged = stageSetChannelOperator( connection, command, inoutTransaction, audit );
                         break;
                     }
                     case AdminMethod::SendMail::kID:
@@ -505,30 +582,63 @@ namespace sw
                 switch ( command._method )
                 {
                     case AdminMethod::AdjustAsset::kID:
+                    {
                         return bHasAccount && request._amount != 0 && request._amount != std::numeric_limits<int64>::min() && LedgerAssetID::isValid( request._assetID.getText() ); // 최솟값은 부호를 뒤집지 못한다
+                    }
                     case AdminMethod::SetSanction::kID:
-                        return bHasAccount && request._until.count() >= 0;
+                    {
+                        if ( bHasAccount == false || request._until.count() < 0 )
+                            return false;
+                        if ( request._sanctionScope.empty() )
+                            return true;
+                        // 입장 금지는 들어가는 곳(서버 · 채널)에만 건다. 대화방 범위는 채팅 금지뿐이다
+                        const bool bPlace = request._sanctionScope.compare( 0, 7, "server." ) == 0 || request._sanctionScope.compare( 0, 8, "channel." ) == 0;
+                        const bool bKind  = request._scopedKind == ServiceScopedSanctionKind::ChatMute || ( request._scopedKind == ServiceScopedSanctionKind::EntryBan && bPlace );
+                        return ServiceSanction::isValidScope( request._sanctionScope ) && bKind;
+                    }
+                    case AdminMethod::SetChannelOperator::kID:
+                    {
+                        return bHasAccount && request._channelNumber != 0;
+                    }
                     case AdminMethod::SendMail::kID:
+                    {
                         return bHasAccount;
+                    }
                     case AdminMethod::BulkMail::kID:
+                    {
                         return request._listAccountID.empty() == false && static_cast<int32>( request._listAccountID.size() ) <= AdminProtocol::kMaxBulkCount &&
                                request._batchID != 0;
+                    }
                     case AdminMethod::SetRole::kID:
+                    {
                         return bHasAccount;
+                    }
                     case AdminMethod::ResolveReport::kID:
+                    {
                         return request._reportKey.empty() == false && request._reportStatus != ServiceReportStatus::Open;
+                    }
                     case AdminMethod::SetMaintenance::kID:
                     case AdminMethod::ClearMaintenance::kID:
+                    {
                         return request._scope.empty() == false;
+                    }
                     case AdminMethod::PostAnnouncement::kID:
                     case AdminMethod::RemoveAnnouncement::kID:
+                    {
                         return request._announcementID != 0;
+                    }
                     case AdminMethod::SetLiveEvent::kID:
+                    {
                         return request._eventJSON.empty() == false;
+                    }
                     case AdminMethod::RemoveLiveEvent::kID:
+                    {
                         return request._eventID.empty() == false;
+                    }
                     default:
+                    {
                         return true;
+                    }
                 }
             }
 
@@ -597,6 +707,7 @@ namespace sw
     {
         ServiceTransaction transaction;
         transaction.erase( getRoleTable(), AdminRoleKey{ accountID }.view() );
+        transaction.erase( ServiceSanction::getOperatorTable(), AdminRoleKey{ accountID }.view() ); // 키 모양이 같다(`<계정 16진>`)
         const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
         if ( committed != ServiceStoreResult::Ok )
             return committed;
@@ -667,7 +778,9 @@ namespace sw
         uint64    version = 0;
         if ( readRole( connection, command._adminID, role, version ) != ServiceStoreResult::Ok )
             return AdminStoreLogicInternal::finish( outReply, AdminServiceResult::fail( OnlineError::kUnavailable ) );
-        const AdminRole required = AdminProtocol::getRequiredRole( command._method, command._request._sanctionKind, command._roleLimit._sanctionRole );
+        AdminRole required = AdminProtocol::getRequiredRole( command._method, command._request._sanctionKind, command._roleLimit._sanctionRole );
+        if ( AdminStoreLogicInternal::isScoped( command ) )
+            required = command._request._scopedKind < ServiceScopedSanctionKind::Count ? command._roleLimit._scopedRole[command._request._scopedKind] : AdminRole::Super;
         if ( AdminProtocol::isRoleAllowed( role, required ) == false )
             return AdminStoreLogicInternal::rejectForRole( connection, command, "role", outReply );
         if ( AdminStoreLogicInternal::isWellFormed( command ) == false )

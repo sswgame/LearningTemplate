@@ -53,10 +53,25 @@ namespace sw
                     _pService->removeGroupMember( accountID, makeChannelID( kind, groupID ) ); // 그 계정이 다른 서버에 접속해 있어도 빠진다
             }
 
+            void refreshSanction( AccountID accountID ) override
+            {
+                if ( _pService != nullptr )
+                    _pService->refreshSanction( accountID );
+            }
+
         private:
             static string makeChannelID( GroupChannelKind kind, uint64 groupID )
             {
-                return kind == GroupChannelKind::Guild ? ChatChannelID::makeGuild( groupID ) : ChatChannelID::makeParty( groupID );
+                switch ( kind )
+                {
+                    case GroupChannelKind::Guild:
+                        return ChatChannelID::makeGuild( groupID );
+                    case GroupChannelKind::Party:
+                        return ChatChannelID::makeParty( groupID );
+                    case GroupChannelKind::Channel:
+                        return ChatChannelID::makeChannel( groupID );
+                }
+                return {};
             }
 
             ChatLogic* _pService;

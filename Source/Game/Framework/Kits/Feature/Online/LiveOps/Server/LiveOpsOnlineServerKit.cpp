@@ -5,6 +5,7 @@
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/LiveOpsService.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/PushNotificationDispatcher.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/PushProviderConfig.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ILiveEventQuery.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IOfflinePushSink.h"
@@ -42,6 +43,29 @@ namespace sw
             PushNotificationDispatcher* _pDispatcher;
         };
 
+        /** @brief 이벤트 열림 조회를 일정에 따라 열리는 기능의 키트에 내놓는 창입니다. */
+        class LiveOpsEventQuery final : public ILiveEventQuery
+        {
+        public:
+            explicit LiveOpsEventQuery( const LiveOpsLogic* pService )
+                : _region{}
+                , _pService{ pService }
+            {
+            }
+
+            void setRegion( string_view region ) { _region = string( region ); }
+
+            bool isLiveEventOpen( string_view eventID, AccountID accountID, UnixMilliseconds now ) const override
+            {
+                // 서버가 여는 기능이라 클라이언트 빌드 하한(`_minBuildVersion`)으로 닫지 않는다
+                return _pService->isEventActive( eventID, accountID, _region, ~uint32{ 0 }, now );
+            }
+
+        private:
+            string              _region;
+            const LiveOpsLogic* _pService;
+        };
+
         /**
          * @class LiveOpsOnlineServerKit
          * @brief 라이브 운영 키트의 서버 조립입니다. 발송기는 맡긴 저장 일이 끝날 때까지(저장소를 내린 뒤) 살아 있어야 하므로 키트와 수명이 같습니다.
@@ -54,6 +78,7 @@ namespace sw
                 , _server{}
                 , _dispatcher{}
                 , _offlinePush{ &_dispatcher }
+                , _eventQuery{ &_service }
                 , _providerSet{}
                 , _accountDeletionHook{ &_dispatcher }
             {
@@ -76,6 +101,8 @@ namespace sw
                                                .and_then( [&]
                 { return exposeInterface<ILiveEventControl>( context, entry, _service ); } )
                                                .and_then( [&]
+                { return exposeInterface<ILiveEventQuery>( context, entry, _eventQuery ); } )
+                                               .and_then( [&]
                 { return addTTLRule( context, entry, PushNotificationDispatcher::makeTopicClaimTTLRule( kitConfig._pushClaimTTL.getExpireAfter() ), kitConfig._pushClaimTTL ); } );
                 if ( assembled.has_value() == false )
                     shutdown(); // 초기화에 실패한 키트는 shutdown 을 받지 않는다 — 만든 제공자를 여기서 내린다
@@ -92,6 +119,7 @@ namespace sw
                 dependencies._pBus          = context._pBus;
                 dependencies._pRemoteConfig = context._pRemoteConfig;
                 _service.initialize( dependencies );
+                _eventQuery.setRegion( context._serverDescriptor._region );
                 _server.initialize( &_service, &_dispatcher, context._metricRegistry );
                 return {};
             }

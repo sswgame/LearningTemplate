@@ -161,6 +161,32 @@ namespace sw::editor
         send( { AdminMethod::SetSanction::kID, std::move( request ) } );
     }
 
+    void AdminToolSubsystem::requestScopedSanction( AccountID accountID, string_view scope, ServiceScopedSanctionKind kind, int64 durationSeconds, string_view reasonCode, string_view memo )
+    {
+        AdminRequest request;
+        request._accountID     = accountID;
+        request._sanctionScope = string( scope );
+        request._scopedKind    = kind;
+        request._reasonCode    = string( reasonCode );
+        request._memo          = string( memo );
+        if ( AdminToolSubsystem::tryMakeEnd( WallClock::nowUnixMilliseconds(), durationSeconds, request._until ) == false )
+        {
+            rejectLocally( AdminMethod::SetSanction::kID );
+            return;
+        }
+        send( { AdminMethod::SetSanction::kID, std::move( request ) } );
+    }
+
+    void AdminToolSubsystem::requestChannelOperator( AccountID accountID, uint32 channelNumber, bool bAssign, string_view memo )
+    {
+        AdminRequest request;
+        request._accountID     = accountID;
+        request._channelNumber = channelNumber;
+        request._bAssign       = bAssign ? SW_TRUE : SW_FALSE;
+        request._memo          = string( memo );
+        send( { AdminMethod::SetChannelOperator::kID, std::move( request ) } );
+    }
+
     void AdminToolSubsystem::requestAudit( string_view subjectPrefix )
     {
         AdminRequest request;

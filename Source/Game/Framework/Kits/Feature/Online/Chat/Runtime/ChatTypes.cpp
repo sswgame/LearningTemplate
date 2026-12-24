@@ -8,6 +8,7 @@
 
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 
+#include "Game/Framework/Runtime/Online/Sanction/ServiceSanctionState.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 namespace sw
@@ -79,11 +80,12 @@ namespace sw
         using Internal = ChatTypesInternal;
         // 종류마다 그 모양을 읽는 함수다. 줄 순서는 `ChatChannelKind` 열거자 순서이고, 종류를 더하면 줄 수가 어긋나 컴파일이 멈춘다.
         static constexpr auto kArrMatch = makeKeyedEnumTable<ChatChannelKind, Internal::MatchFunction>( {
-            {  ChatChannelKind::World,    &Internal::isNamed<ChatWorldChannelShape>},
-            {  ChatChannelKind::Guild, &Internal::isNumbered<ChatGuildChannelShape>},
-            {  ChatChannelKind::Party, &Internal::isNumbered<ChatPartyChannelShape>},
-            { ChatChannelKind::Custom,   &Internal::isNamed<ChatCustomChannelShape>},
-            {ChatChannelKind::Whisper,                         &Internal::isWhisper},
+            {  ChatChannelKind::World,       &Internal::isNamed<ChatWorldChannelShape>},
+            {  ChatChannelKind::Guild,    &Internal::isNumbered<ChatGuildChannelShape>},
+            {  ChatChannelKind::Party,    &Internal::isNumbered<ChatPartyChannelShape>},
+            { ChatChannelKind::Custom,      &Internal::isNamed<ChatCustomChannelShape>},
+            {ChatChannelKind::Whisper,                            &Internal::isWhisper},
+            {ChatChannelKind::Channel, &Internal::isNumbered<ServiceChannelScopeShape>},
         } );
         return tryFindEnumIf( [channelID]( ChatChannelKind kind )
         { return kArrMatch[kind]( channelID ); }, outKind );
@@ -109,6 +111,11 @@ namespace sw
     string ChatChannelID::makeParty( uint64 partyID )
     {
         return ServiceKey<ChatPartyChannelShape>{ partyID }.str();
+    }
+
+    string ChatChannelID::makeChannel( uint64 channelNumber )
+    {
+        return ServiceKey<ServiceChannelScopeShape>{ channelNumber }.str();
     }
 
     string ChatChannelID::makeWhisper( AccountID first, AccountID second )

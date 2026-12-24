@@ -29,7 +29,7 @@ namespace sw
 
     /**
      * @class HubOnlineCounterComponent
-     * @brief `_kind` 가 `Post` 면 소포 받기 · 반송 · 보내기, `Stash` 면 계정 공유 창고, `Guild` 면 길드(찾기 · 가입 · 멤버 · 창고 · 퀘스트 · 버프 · 거점) 화면을 엽니다.
+     * @brief `_kind` 가 `Post` 면 소포 받기 · 반송 · 보내기, `Stash` 면 계정 공유 창고, `Guild` 면 길드(찾기 · 가입 · 멤버 · 창고 · 퀘스트 · 버프 · 거점), `Channel` 이면 게임 채널 고르기 화면을 엽니다.
      */
     REFLECT( Category = "FeatureDemo", DisplayName = "Hub Online Counter", Tooltip = "Online mail, account stash or guild counter" )
     class HubOnlineCounterComponent : public Component
@@ -89,7 +89,8 @@ namespace sw
             GuildInvite,
             GuildAnnounce,
             GuildGrant,
-            GuildRevoke
+            GuildRevoke,
+            ChannelMove
         };
 
     private:
@@ -98,6 +99,7 @@ namespace sw
         void handleRow( int32 row );
         void buildPostRows( OnlineSessionSubsystem& session );
         void buildStashRows( OnlineSessionSubsystem& session );
+        void buildChannelRows( OnlineSessionSubsystem& session );
         void buildGuildRows( OnlineSessionSubsystem& session, const HubGuildModel& model );
         void handleGuildRow( OnlineSessionSubsystem& session, HubGuildModel& model, Verb verb, size_t argument );
         void addRow( string label, Verb verb, int32 argument );
@@ -107,11 +109,12 @@ namespace sw
         uint64             computeRevision() const;
         void               requestRefresh( OnlineSessionSubsystem& session, HubOnlineFlow& flow ) const;
         [[nodiscard]] bool isPost() const;
+        [[nodiscard]] bool isChannelDesk() const;
 
     private:
         PROPERTY( Category = "UI", DisplayName = "Panel Document", Tooltip = "RowPanelScreen document of the counter screen" )
         AssetRef<UIDocumentAsset> _panelDocument{};
-        PROPERTY( Category = "Counter", DisplayName = "Kind", Tooltip = "Post, Stash or Guild" )
+        PROPERTY( Category = "Counter", DisplayName = "Kind", Tooltip = "Post, Stash, Guild or Channel" )
         hashed_string _kind{};
         PROPERTY( Category = "Counter", DisplayName = "Guild Name", Tooltip = "Name of the guild the Guild counter creates" )
         string _guildName{};
