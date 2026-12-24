@@ -6,7 +6,7 @@
   감시 값: CameraDirector.ActivePreset(대상 GameCamera) · Scavenger.Credits · .Phase · .PlayerInShip · .LightOn · .Noise · .Warned · .Threats.
   실행: App -scenario=dev/automation/testbed/coop_scavenger_facility.scenario.xml -unattended
 -->
-<Scenario name="game.testbed.coop_scavenger_facility" fixedDelta="0.0166667" timeoutFrames="7000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.coop_scavenger_facility" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="coopscavenger"/>
 	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Scavenger.Quota" equals="30" timeoutFrames="120"/>
@@ -38,9 +38,10 @@
 	<ActionAxis name="Move" x="1" holdTime="0.05"/>
 	<WaitUntil watch="CameraDirector.ActivePreset" target="GameCamera" is="facility" timeoutFrames="30"/>
 	<Expect watch="Scavenger.Noise" atLeast="1"/>
-	<!-- 손전등 · 말 -->
+	<!-- 손전등 -->
 	<Action name="CoopScavenger.Light"/>
 	<WaitUntil watch="Scavenger.LightOn" equals="1" timeoutFrames="10"/>
+	<AdvanceSimulation frames="40"/> <!-- 걸음 하나(0.5 초)가 끝나야 다음 걸음이 든다(시간이 내용) -->
 	<!-- 1인칭의 뒷걸음은 보던 쪽의 반대 칸(바깥)이다 -->
 	<ActionAxis name="Move" y="-1" holdTime="0.05"/>
 	<WaitUntil watch="CameraDirector.ActivePreset" target="GameCamera" is="surface" timeoutFrames="30"/>
@@ -49,9 +50,10 @@
 	<AdvanceSimulation frames="40"/>
 	<ActionAxis name="Move" x="-1" holdTime="0.05"/>
 	<WaitUntil watch="Scavenger.PlayerInShip" equals="1" timeoutFrames="30"/>
-	<!-- 실내 · 실외 괴물이 하나씩 나오면 우주선에서 알린다. 바깥 괴물은 어느 방에서든 길이 있어 동료에게 경고가 남는다 -->
+	<!-- 실내 · 실외 괴물이 하나씩 나오면 우주선의 봇이 무전으로 먼저 알려 플레이어에게 경고가 남고(안내 역할), 플레이어가 말하면 봇에게도 남는다 -->
 	<WaitUntil watch="Scavenger.Threats" atLeast="2" timeout="80"/>
+	<WaitUntil watch="Scavenger.Warned" atLeast="1" timeout="30"/>
 	<Action name="CoopScavenger.Talk"/>
-	<WaitUntil watch="Scavenger.Warned" atLeast="1" timeoutFrames="30"/>
+	<WaitUntil watch="Scavenger.Warned" atLeast="2" timeoutFrames="30"/>
 	<Pass/>
 </Scenario>

@@ -208,6 +208,8 @@ namespace sw
         const ScavengerCrewMember* pMember = crew.findCrewMember( player );
         // 1인칭은 화면을 가진 사용자 0 이 자기 눈으로 볼 때만이다 — 앞뒤는 걷고 좌우는 돈다. 그 밖은 지도 방향으로 걷는다.
         const bool bFirstPerson = user == kTerminalUser && _viewCrew == player && isIndoor( pMember );
+        // 들어올 때 이미 누르고 있던 좌우가 새 누름으로 읽히지 않게 1인칭 밖에서도 먹는다.
+        const int32 turn = user == kTerminalUser ? _turnEdge.consume( axis._x, kTerminalAxis ) : 0;
         if ( bFirstPerson )
         {
             const float2 facing = pMember->_facing;
@@ -220,7 +222,6 @@ namespace sw
                 command._moveTo = director.findNeighborToward( player, float2{ -facing._x, -facing._y } );
                 command._face   = facing; // 마주 본 채 물러난다(Coil-Head)
             }
-            const int32 turn = _turnEdge.consume( axis._x, kTerminalAxis );
             if ( turn != 0 )
                 command._face = crew.getFacility().computeTurnedFacing( pMember->_areaID, facing, turn );
         }
