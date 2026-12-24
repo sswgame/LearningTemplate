@@ -2,10 +2,10 @@
 
 #include "Game/Samples/Hub/Shooter3D/ShooterAutoAimControllerComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
-#include "Core/Math/Ray.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -39,29 +39,6 @@ namespace sw
             static constexpr BlackboardKey<int32>   kShotgunAmmoKey{ "ShotgunAmmo" };
             /** @brief 겨눌 적을 찾는 거리(m)입니다. 아레나보다 커서 모든 적이 후보다. */
             static constexpr float32 kSearchRadius = 1000.0f;
-
-            /**
-             * @brief 눈에서 점까지 막는 상자가 없으면 true 입니다(시야). 상자는 디렉터가 모은 막는 상자 — 그 상자로 정적 강체를 만들므로 물리 질의와 같은 벽이다.
-             * @details 생각은 틱(워커)에서 돌아 물리 씬을 묻지 않는다(물리 씬은 게임 스레드만). 같은 상자 목록을 기하로 본다.
-             */
-            static bool isVisible( const float3& eye, const float3& point, const vector<ShooterArenaBox>& listBox )
-            {
-                const float3  toPoint  = point - eye;
-                const float32 distance = toPoint.getLength();
-                if ( distance <= MathUtil::kLooseEpsilon )
-                    return true;
-                Ray ray;
-                ray._origin    = eye;
-                ray._direction = toPoint * ( 1.0f / distance );
-                for ( const ShooterArenaBox& box : listBox )
-                {
-                    float32 hitDistance = 0.0f;
-                    float3  normal{};
-                    if ( box.intersectRay( ray, distance, hitDistance, normal ) && hitDistance < distance )
-                        return false;
-                }
-                return true;
-            }
         };
     } // namespace
 } // namespace sw
@@ -112,22 +89,14 @@ namespace sw
         blackboard.set( Internal::kCirclePointKey, origin.toLocal( float3{ feet._x + circle._x, 0.0f, feet._z + circle._z } ) );
 
         // 보이는 적 가운데 가장 가까운 가슴. 보이는 적이 없으면 가장 가까운 적을 겨누되 쏘지 않는다(엄폐물에 탄을 버리지 않는다 — 트리가 TargetVisible 을 본다).
-        const float3                    eye      = origin.toAbsolute( pPlayer->getEyePosition() );
-        const vector<ShooterEnemyView>& listView = pGameMode->getEnemyViews();
-        const ShooterEnemyView*         pView    = listView.data();
-        vector<LockOnCandidate>         listCandidate;
-        listCandidate.reserve( listView.size() );
-        for ( size_t viewIndex = 0; viewIndex < listView.size(); ++viewIndex )
-        {
-            const float3 chest    = pView[viewIndex].computeAimPoint( _chestHeight );
-            const bool   bVisible = Internal::isVisible( eye, chest, pGameMode->getBoxes() );
-            listCandidate.push_back( LockOnCandidate{ chest, static_cast<uint64>( viewIndex ) + 1u, 0.0f, bVisible ? SW_TRUE : SW_FALSE } );
-        }
+        const float3            eye = origin.toAbsolute( pPlayer->getEyePosition() );
+        vector<LockOnCandidate> listCandidate;
+        pGameMode->collectAimCandidates( eye, _chestHeight, listCandidate );
         const uint64 bestID = LockOnSelector::findBest( LockOnRules::makeNearest( Internal::kSearchRadius ), eye, float3{ 0.0f, 0.0f, 1.0f }, listCandidate );
         blackboard.set( Internal::kHasEnemyKey, bestID != 0 );
         if ( bestID == 0 )
             return;
-        const LockOnCandidate& best         = listCandidate[static_cast<size_t>( bestID - 1u )];
+        const LockOnCandidate& best         = *VectorUtil::findBy<&LockOnCandidate::_id>( listCandidate, bestID );
         const float3           aimPoint     = best._position;
         const bool             bVisible     = best._bVisible == SW_TRUE;
         const float32          bestDistance = float3::getDistance( eye, aimPoint );
