@@ -79,6 +79,14 @@
 		<bind source="Key" code="M"/>
 	</action>
 
+	<action name="Skirmish.Build.Market" layer="Skirmish" trigger="Pressed">
+		<bind source="Key" code="Comma"/>
+	</action>
+
+	<action name="Skirmish.Trade" layer="Skirmish" trigger="Pressed">
+		<bind source="Key" code="P"/>
+	</action>
+
 	<action name="Skirmish.Replay" layer="Skirmish" trigger="Pressed">
 		<bind source="Key" code="Z"/>
 	</action>

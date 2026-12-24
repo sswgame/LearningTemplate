@@ -185,6 +185,18 @@ namespace sw
         return count;
     }
 
+    optional<uint32> SkirmishGameModeComponent::findOwnedResourceCount() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        uint32 count = 0;
+        for ( const hashed_string& resource : getWorld().getSettings()._listResource )
+        {
+            count += getWorld().getBalance( getLocalPlayer(), resource ) > 0 ? 1u : 0u;
+        }
+        return count;
+    }
+
     optional<uint32> SkirmishGameModeComponent::findIdleShipCount() const
     {
         if ( _match.isOpen() == false )

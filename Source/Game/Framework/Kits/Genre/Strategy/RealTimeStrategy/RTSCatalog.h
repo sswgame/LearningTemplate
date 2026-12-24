@@ -33,13 +33,11 @@ namespace sw
         Research  ///< 건물이 연구하는 업그레이드 · 시대 발전이다. 판에 놓이지 않고 끝나면 플레이어에게 남는다
     };
 
-    /** @brief 자원의 종류입니다. */
-    ENUM()
-    enum class RTSResourceKind : uint8
+    /** @brief 값 한 줄(`cost="Minerals:400,Gas:100"` 의 한 항목)입니다. 자원 id 는 `<Rules resources="…">` 가 선언한 지갑 통화입니다. */
+    struct RTSResourceAmount
     {
-        Minerals = 0,
-        Gas,
-        None
+        hashed_string _resource{};
+        int32         _amount{ 0 };
     };
 
     /** @brief 공격할 수 있는 대상입니다(`<Unit targets="Ground,Air">`). */
@@ -84,10 +82,9 @@ namespace sw
         Duration _cooldown{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = 0.1, Units = s )
         Duration _gatherTime{ Duration::fromSeconds( 2.8 ) };
-        PROPERTY( Min = 0 )
-        int32 _minerals{ 50 };
-        PROPERTY( Min = 0 )
-        int32 _gas{ 0 };
+        PROPERTY( Name = "cost" )
+        string                    _costText{}; ///< 값(`자원:양` 목록). 읽기가 아래 목록을 만든다. 비면 공짜다
+        vector<RTSResourceAmount> _listCost{};
         PROPERTY( Name = "supply", Min = 0 )
         int32 _supplyCost{ 0 };
         PROPERTY( Name = "provides", Min = 0 )
@@ -101,7 +98,11 @@ namespace sw
         PROPERTY()
         RTSUnitKind _kind{ RTSUnitKind::Unit };
         PROPERTY( Name = "resource" )
-        RTSResourceKind _resourceType{ RTSResourceKind::None }; ///< 자원이면 무엇을 주는지, 건물(정제소)이면 무엇을 뽑아 올리는지를 나타낸다
+        hashed_string _resource{}; ///< 자원 칸: 캐면 쌓이는 자원 id
+        PROPERTY()
+        bool _bNeedsExtractor{ false }; ///< 자원 칸: 그 위에 정제소를 지어야 캘 수 있다(가스 간헐천)
+        PROPERTY()
+        bool _bMarket{ false }; ///< 건물: 자원을 다른 자원으로 바꾼다(교역)
         PROPERTY()
         bool _bWorker{ false };
         PROPERTY()
@@ -203,10 +204,12 @@ namespace sw
         int32 _flowFieldGroupSize{}; ///< 이 수 이상을 한 곳으로 보내면 A* 대신 흐름장 하나를 쓴다
         PROPERTY( Required, Min = 1 )
         int32 _bucketSize{}; ///< 이웃 탐색 버킷의 한 변 길이(셀 수)
-        PROPERTY( Required )
-        hashed_string _mineralCurrency{}; ///< 플레이어 지갑에서 광물로 쓰는 통화
-        PROPERTY( Required )
-        hashed_string _gasCurrency{}; ///< 플레이어 지갑에서 가스로 쓰는 통화
+        PROPERTY( Required, Name = "resources" )
+        vector<hashed_string> _listResource{}; ///< 판의 자원(지갑 통화). 첫 줄이 기본 자원(시작 자원 · AI 채취)이다
+        PROPERTY( Min = 0 )
+        int32 _tradeSellAmount{ 0 }; ///< 교역 한 번에 파는 양(0 은 교역 없음)
+        PROPERTY( Min = 0 )
+        int32 _tradeBuyAmount{ 0 }; ///< 교역 한 번에 받는 양
         PROPERTY( Min = 0 )
         int32 _veteranKills{ 0 }; ///< 진급 한 단계에 드는 처치 수(0 은 진급 없음)
         PROPERTY( Min = 0 )
@@ -221,6 +224,16 @@ namespace sw
         float32 _spyStealRatio{ 0.5f }; ///< 첩보원이 적 본진에서 훔치는 광물 · 가스 비율
         PROPERTY( Min = 0.0, Units = s )
         Duration _spyBlackoutDuration{ Duration::fromSeconds( 30 ) }; ///< 첩보원이 끊은 전력이 돌아오기까지
+
+        bool hasResource( const hashed_string& resource ) const
+        {
+            for ( const hashed_string& known : _listResource )
+            {
+                if ( known == resource )
+                    return true;
+            }
+            return false;
+        }
 
         /** @brief 처치 수 @p kills 의 계급(0 = 신병)입니다. 레드얼렛의 진급과 같고, 값은 처치 수에서 바로 나오므로 따로 저장하지 않는다. */
         int32 computeVeteranRank( int32 kills ) const

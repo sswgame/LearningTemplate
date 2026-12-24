@@ -16,6 +16,7 @@ namespace sw
         io.value( _target );
         io.value( _targetID );
         io.value( _defID );
+        io.value( _boughtResource );
         io.value( _cell );
         io.flag( _bQueue );
         io.flag( _bAttackMove );

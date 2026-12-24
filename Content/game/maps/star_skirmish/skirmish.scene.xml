@@ -156,6 +156,10 @@
 								<SkirmishUnitPlacement _unitID="rich_minerals" _owner="-1" _cell="60,21" />
 								<SkirmishUnitPlacement _unitID="geyser" _owner="-1" _cell="6,45" />
 								<SkirmishUnitPlacement _unitID="geyser" _owner="-1" _cell="56,17" />
+								<SkirmishUnitPlacement _unitID="crystal" _owner="-1" _cell="14,4" />
+								<SkirmishUnitPlacement _unitID="crystal" _owner="-1" _cell="14,5" />
+								<SkirmishUnitPlacement _unitID="crystal" _owner="-1" _cell="49,59" />
+								<SkirmishUnitPlacement _unitID="crystal" _owner="-1" _cell="49,58" />
 							</_listPlacement>
 							<!-- 임무(0 번을 사람이 맡을 때만): 적 사령부를 부수면 이긴다. 아카데미를 지으면 화염병 둘이 온다. -->
 							<_listTrigger>
@@ -190,6 +194,7 @@
 							                          _unloadAction="Skirmish.Unload"
 							                          _gateAction="Skirmish.Gate"
 							                          _replayAction="Skirmish.Replay"
+							                          _tradeAction="Skirmish.Trade"
 					                          _fasterAction="Faster"
 					                          _slowerAction="Slower"
 					                          _pauseAction="Pause"
@@ -231,6 +236,7 @@
 							<item>Skirmish.Build.Wall</item>
 							<item>Skirmish.Build.Gate</item>
 							<item>Skirmish.Build.Shipyard</item>
+							<item>Skirmish.Build.Market</item>
 						</_listBuildAction>
 						<_listBuildUnitID>
 							<item>supply_depot</item>
@@ -246,6 +252,7 @@
 							<item>wall</item>
 							<item>gate</item>
 							<item>shipyard</item>
+							<item>market</item>
 						</_listBuildUnitID>
 					</RTSCommandInputComponent>
 					<RTSBattlefieldViewComponent _localID="14406087344678571906" _componentName="RTSBattlefieldViewComponent"

@@ -32,7 +32,7 @@ namespace sw
             static int32 computeLookCategory( const RTSUnit& unit )
             {
                 if ( unit.isResource() )
-                    return unit._pDef->_resourceType == RTSResourceKind::Gas ? 4 : 3;
+                    return unit._pDef->_bNeedsExtractor ? 4 : 3;
                 if ( unit._owner == 0 || unit._owner == 1 )
                     return unit._owner;
                 return 2;

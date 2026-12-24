@@ -6,6 +6,7 @@
   <!-- 자원 -->
   <View id="minerals" mesh="guid:9668340d974716f2cafd3193e676d92a" width="0.85"/>
   <View id="rich_minerals" mesh="guid:9668340d974716f2cafd3193e676d92a" width="0.85"/>
+  <View id="crystal" mesh="guid:9668340d974716f2cafd3193e676d92a" width="0.85"/>
   <View id="geyser" mesh="guid:d117ab416e077478560f5bbdcbc7c03c" width="0.83"/>
 
   <!-- 건물 -->
@@ -23,6 +24,7 @@
   <View id="missile_silo" mesh="guid:834c2142b09500e82848b1504a0e8c61" width="2.0"/>
 
   <View id="wall" mesh="guid:10e627e924d16b31fb8e69a5d8a88c83" width="0.7"/>
+  <View id="market" mesh="guid:926106397615ab451a341c7361381600" width="0.75"/>
   <View id="gate" mesh="guid:55d72dff35fb1cce7d6c708033448fe9" width="2.0"/>
   <View id="shipyard" mesh="guid:4ce10a96d4126ff39741aeba31a32329" width="3.27"/>
 

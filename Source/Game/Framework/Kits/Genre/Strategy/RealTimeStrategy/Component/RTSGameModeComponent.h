@@ -52,7 +52,7 @@ namespace sw
         [[nodiscard]] bool acquireCatalog();
         /** @brief 씬 데이터가 준 유닛 id 가 모두 카탈로그에 있으면 true 입니다. 비었거나 없는 것을 모두 오류로 남긴다 — C++ 에 기본 id 가 없다. `acquireCatalog` 뒤에 부른다. */
         [[nodiscard]] bool hasUnits( std::initializer_list<const CatalogKey<RTSUnitDef>*> listUnitID ) const;
-        /** @brief 새 판이 시작할 때의 광물입니다(카탈로그 규칙의 `mineralCurrency`). */
+        /** @brief 새 판이 시작할 때의 기본 자원(카탈로그 규칙 `resources` 의 첫 줄) 양입니다. */
         int32 getStartMinerals() const { return _startMinerals; }
 
     private:

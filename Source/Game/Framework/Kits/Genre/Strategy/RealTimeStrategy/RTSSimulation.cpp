@@ -98,7 +98,8 @@ namespace sw
                 io.value( unit._cargoAmount );
                 io.value( unit._supplyReserved );
                 io.value( unit._kills );
-                io.enumValue( unit._cargoType, RTSResourceKind::None );
+                io.value( unit._cargoResource );
+                io.check( unit._cargoResource.empty() || pCatalog->getRules().hasResource( unit._cargoResource ) );
                 io.enumValue( unit._gatherPhase, RTSGatherPhase::Returning );
                 io.value( unit._bAlive );
                 io.value( unit._bHasRally );
@@ -613,8 +614,8 @@ namespace sw
                     return RTSUnitID{};
                 for ( const RTSUnit& other : _listUnit )
                 {
-                    const bool bGasAtCell = other._bAlive && other.isResource() && other._pDef->_resourceType == RTSResourceKind::Gas && other._cell == cell;
-                    if ( bGasAtCell )
+                    const bool bNodeAtCell = other._bAlive && other.isResource() && other._pDef->_bNeedsExtractor && other._cell == cell;
+                    if ( bNodeAtCell )
                         linkedResource = other._id;
                 }
             }
@@ -675,10 +676,11 @@ namespace sw
         const bool bMissingTech  = def._requires.empty() == false && hasRequirement( player, def._requires ) == false;
         if ( bWrongFaction || bMissingTech )
             return RTSCommandResult::TechRequired;
-        if ( def._minerals > 0 && pPlayer->_pWallet->canAfford( _settings._mineralCurrency, def._minerals ) == false )
-            return RTSCommandResult::NotEnoughMinerals;
-        if ( def._gas > 0 && pPlayer->_pWallet->canAfford( _settings._gasCurrency, def._gas ) == false )
-            return RTSCommandResult::NotEnoughGas;
+        for ( const RTSResourceAmount& cost : def._listCost )
+        {
+            if ( pPlayer->_pWallet->canAfford( cost._resource, cost._amount ) == false )
+                return RTSCommandResult::NotEnoughResources;
+        }
         return RTSCommandResult::Ok;
     }
 
@@ -926,16 +928,48 @@ namespace sw
         _eventBuffer.push( event );
     }
 
-    int64 RTSSimulation::getMinerals( int32 player ) const
+    int64 RTSSimulation::getBalance( int32 player, const hashed_string& resource ) const
     {
         const RTSPlayer* pPlayer = findPlayer( player );
-        return pPlayer != nullptr ? pPlayer->_pWallet->getBalance( _settings._mineralCurrency ) : 0;
+        return pPlayer != nullptr ? pPlayer->_pWallet->getBalance( resource ) : 0;
     }
 
-    int64 RTSSimulation::getGas( int32 player ) const
+    bool RTSSimulation::tryFindTradeOffer( int32 player, hashed_string& outSell, hashed_string& outBuy ) const
     {
-        const RTSPlayer* pPlayer = findPlayer( player );
-        return pPlayer != nullptr ? pPlayer->_pWallet->getBalance( _settings._gasCurrency ) : 0;
+        outSell = hashed_string{};
+        outBuy  = hashed_string{};
+        for ( const hashed_string& resource : _settings._listResource )
+        {
+            const int64 balance = getBalance( player, resource );
+            const bool  bMore   = outSell.empty() || balance > getBalance( player, outSell );
+            if ( balance >= _settings._tradeSellAmount && bMore )
+                outSell = resource;
+        }
+        for ( const hashed_string& resource : _settings._listResource )
+        {
+            const bool bLower = outBuy.empty() || getBalance( player, resource ) < getBalance( player, outBuy );
+            if ( resource != outSell && bLower )
+                outBuy = resource;
+        }
+        const bool bPairFound = outSell.empty() == false && outBuy.empty() == false;
+        return _settings._tradeSellAmount > 0 && bPairFound;
+    }
+
+    RTSCommandResult RTSSimulation::trade( RTSUnitID marketID, const hashed_string& sell, const hashed_string& buy )
+    {
+        const RTSUnit* pMarket = findUnit( marketID );
+        if ( pMarket == nullptr )
+            return RTSCommandResult::InvalidUnit;
+        const bool bMarket  = pMarket->_pDef->_bMarket && pMarket->isConstructed();
+        const bool bPair    = sell != buy && _settings.hasResource( sell ) && _settings.hasResource( buy );
+        const bool bNoTrade = bPair == false || _settings._tradeSellAmount <= 0;
+        if ( bMarket == false || bNoTrade )
+            return RTSCommandResult::CannotDo;
+        RTSPlayer& player = _listPlayer[static_cast<size_t>( pMarket->_owner )];
+        if ( player._pWallet->trySpend( sell, _settings._tradeSellAmount ) == false )
+            return RTSCommandResult::NotEnoughResources;
+        player._pWallet->add( buy, _settings._tradeBuyAmount );
+        return RTSCommandResult::Ok;
     }
 
     // ------------------------------------------------------------------------------
@@ -1057,9 +1091,9 @@ namespace sw
             return RTSCommandResult::InvalidUnit;
         if ( pUnit->_pDef->_bWorker == SW_FALSE )
             return RTSCommandResult::CannotDo;
-        const bool bMinerals  = pTarget->isResource() && pTarget->_pDef->_resourceType == RTSResourceKind::Minerals;
+        const bool bOpenNode  = pTarget->isResource() && pTarget->_pDef->_bNeedsExtractor == false;
         const bool bExtractor = pTarget->_pDef->_bExtractor && pTarget->_owner == pUnit->_owner && pTarget->isConstructed();
-        if ( bMinerals == false && bExtractor == false )
+        if ( bOpenNode == false && bExtractor == false )
             return RTSCommandResult::CannotDo;
         RTSOrder order;
         order._type       = RTSOrderKind::Gather;
@@ -1221,13 +1255,13 @@ namespace sw
         if ( building._pDef->_bDepot )
         {
             RTSPlayer& spy = _listPlayer[static_cast<size_t>( spyOwner )];
-            for ( const hashed_string* pCurrency : { &_settings._mineralCurrency, &_settings._gasCurrency } )
+            for ( const hashed_string& resource : _settings._listResource )
             {
-                const int32 amount = static_cast<int32>( static_cast<float32>( victim._pWallet->getBalance( *pCurrency ) ) * _settings._spyStealRatio );
-                if ( amount <= 0 || victim._pWallet->trySpend( *pCurrency, amount ) == false )
+                const int32 amount = static_cast<int32>( static_cast<float32>( victim._pWallet->getBalance( resource ) ) * _settings._spyStealRatio );
+                if ( amount <= 0 || victim._pWallet->trySpend( resource, amount ) == false )
                     continue;
-                spy._pWallet->add( *pCurrency, amount );
-                stolen += *pCurrency == _settings._mineralCurrency ? amount : 0;
+                spy._pWallet->add( resource, amount );
+                stolen += resource == _settings._listResource.front() ? amount : 0;
             }
         }
         else
@@ -1520,11 +1554,11 @@ namespace sw
         }
         unit._agent.stop();
         RTSPlayer& player = _listPlayer[static_cast<size_t>( unit._owner )];
-        player._pWallet->add( unit._cargoType == RTSResourceKind::Gas ? _settings._gasCurrency : _settings._mineralCurrency, unit._cargoAmount );
+        player._pWallet->add( unit._cargoResource, unit._cargoAmount );
         pushEvent( RTSEvent::Kind::ResourcesDeposited, unit._owner, unit._id, unit._pDef->_id, unit._cargoAmount );
-        unit._cargoAmount = 0;
-        unit._cargoType   = RTSResourceKind::None;
-        unit._gatherPhase = RTSGatherPhase::ToResource;
+        unit._cargoAmount   = 0;
+        unit._cargoResource = hashed_string{};
+        unit._gatherPhase   = RTSGatherPhase::ToResource;
         unit._repathTimer.clear();
     }
 
@@ -1535,9 +1569,9 @@ namespace sw
             return;
         const int32 amount = MathUtil::min( unit._pDef->_cargo, source._resourceLeft );
         source._resourceLeft -= amount;
-        unit._cargoAmount = amount;
-        unit._cargoType   = source._pDef->_resourceType;
-        unit._gatherPhase = RTSGatherPhase::Returning;
+        unit._cargoAmount   = amount;
+        unit._cargoResource = source._pDef->_resource;
+        unit._gatherPhase   = RTSGatherPhase::Returning;
         unit._repathTimer.clear();
         target._harvester = RTSUnitID{};
         if ( source._resourceLeft > 0 )
@@ -1560,7 +1594,9 @@ namespace sw
         if ( pTarget == nullptr )
         {
             // 다 캔 광물이면 둘레의 다른 광물로 옮긴다. 정제소가 부서졌으면 끝낸다.
-            const RTSUnitID nextID = findNearestResource( order._target, RTSResourceKind::Minerals, _settings._resourceSearchRadius );
+            // 마지막에 나른 자원과 같은 것을 찾는다(아직 못 날랐으면 기본 자원).
+            const hashed_string& wanted = unit._cargoResource.empty() ? _settings._listResource.front() : unit._cargoResource;
+            const RTSUnitID      nextID = findNearestResource( order._target, wanted, _settings._resourceSearchRadius );
             if ( nextID.isValid() == false )
             {
                 finishOrder( unit );
@@ -1603,7 +1639,7 @@ namespace sw
                 {
                     const RTSUnit* pOther       = findUnit( otherID );
                     const bool     bFreeMineral = pOther != nullptr && pOther != pTarget && pOther->isResource() &&
-                                              pOther->_pDef->_resourceType == RTSResourceKind::Minerals && findUnit( pOther->_harvester ) == nullptr;
+                                              pOther->_pDef->_resource == pTarget->_pDef->_resource && pOther->_pDef->_bNeedsExtractor == false && findUnit( pOther->_harvester ) == nullptr;
                     if ( bFreeMineral )
                     {
                         order._targetUnit = otherID;
@@ -1766,14 +1802,19 @@ namespace sw
     void RTSSimulation::payCost( RTSPlayer& player, const RTSUnitDef& def ) const
     {
         // evaluateCost 가 둘 다 된다고 판단한 뒤에만 호출한다. 한쪽만 빠지는 일이 없게 하려는 것이다.
-        if ( player._pWallet->trySpend( _settings._mineralCurrency, def._minerals ) == false || player._pWallet->trySpend( _settings._gasCurrency, def._gas ) == false )
-            SW_LOG_WARNING_ID( "RTSSimulation.RTSSimulationCostCheckedBut", "RTSSimulation: '%#' cost was checked but could not be paid", def._id.c_str() );
+        for ( const RTSResourceAmount& cost : def._listCost )
+        {
+            if ( player._pWallet->trySpend( cost._resource, cost._amount ) == false )
+                SW_LOG_WARNING_ID( "RTSSimulation.RTSSimulationCostCheckedBut", "RTSSimulation: '%#' cost was checked but could not be paid", def._id.c_str() );
+        }
     }
 
     void RTSSimulation::refundCost( RTSPlayer& player, const RTSUnitDef& def ) const
     {
-        player._pWallet->add( _settings._mineralCurrency, def._minerals );
-        player._pWallet->add( _settings._gasCurrency, def._gas );
+        for ( const RTSResourceAmount& cost : def._listCost )
+        {
+            player._pWallet->add( cost._resource, cost._amount );
+        }
     }
 
     // ------------------------------------------------------------------------------
@@ -1834,7 +1875,7 @@ namespace sw
             // 같은 셀 위치에 같은 크기의 빈 가스 간헐천이 있을 때만 놓을 수 있다.
             for ( const RTSUnit& unit : _listUnit )
             {
-                const bool bNotMatchingGas = unit._bAlive == SW_FALSE || unit.isResource() == false || unit._pDef->_resourceType != RTSResourceKind::Gas || unit._cell != cell ||
+                const bool bNotMatchingGas = unit._bAlive == SW_FALSE || unit.isResource() == false || unit._pDef->_bNeedsExtractor == false || unit._cell != cell ||
                                              unit._pDef->_footprint != footprint;
                 if ( bNotMatchingGas )
                     continue;
@@ -1872,7 +1913,7 @@ namespace sw
             bool    bFound       = false;
             for ( const RTSUnit& unit : _listUnit )
             {
-                const bool bNotGasResource = unit._bAlive == SW_FALSE || unit.isResource() == false || unit._pDef->_resourceType != RTSResourceKind::Gas;
+                const bool bNotGasResource = unit._bAlive == SW_FALSE || unit.isResource() == false || unit._pDef->_bNeedsExtractor == false;
                 if ( bNotGasResource )
                     continue;
                 const float32 distance = float3::getHorizontalDistance( nearPosition, unit._position );
@@ -1913,12 +1954,12 @@ namespace sw
         return false;
     }
 
-    RTSUnitID RTSSimulation::findNearestResource( const float3& position, RTSResourceKind type, float32 maxDistance ) const
+    RTSUnitID RTSSimulation::findNearestResource( const float3& position, const hashed_string& resource, float32 maxDistance ) const
     {
         NearestTracker<RTSUnitID, NearestTie::Last> nearest( maxDistance ); // 같은 거리면 슬롯이 뒤인 쪽
         for ( const RTSUnit& unit : _listUnit )
         {
-            const bool bNotUsableResource = unit._bAlive == SW_FALSE || unit.isResource() == false || unit._pDef->_resourceType != type || unit._resourceLeft <= 0;
+            const bool bNotUsableResource = unit._bAlive == SW_FALSE || unit.isResource() == false || unit._pDef->_bNeedsExtractor || unit._pDef->_resource != resource || unit._resourceLeft <= 0;
             if ( bNotUsableResource )
                 continue;
             nearest.offer( float3::getHorizontalDistance( position, unit._position ), unit._id );
@@ -2568,6 +2609,12 @@ namespace sw
                 for ( const RTSUnitID unitID : listOwned )
                 {
                     count += unloadAll( unitID );
+                }
+                break;
+            case RTSCommandKind::Trade:
+                for ( const RTSUnitID unitID : listOwned )
+                {
+                    count += trade( unitID, command._defID, command._boughtResource ) == RTSCommandResult::Ok ? 1 : 0;
                 }
                 break;
             case RTSCommandKind::Gate:

@@ -160,8 +160,7 @@ namespace sw
         InvalidUnit,
         NotOwner,
         CannotDo, ///< 그 유닛이 할 수 없는 일이다(일꾼이 아니거나 그 건물이 만들 수 없는 유닛 등)
-        NotEnoughMinerals,
-        NotEnoughGas,
+        NotEnoughResources,
         NotEnoughSupply,
         TechRequired,
         QueueFull,
@@ -206,7 +205,7 @@ namespace sw
         int32                                    _cargoAmount{ 0 };
         int32                                    _supplyReserved{ 0 }; ///< 건물이 쓴다. 생산 중인 유닛이 쓸 보급
         int32                                    _kills{ 0 };          ///< 죽인 적 유닛 · 건물 수. 계급은 `RTSRules::computeVeteranRank`
-        RTSResourceKind                          _cargoType{ RTSResourceKind::None };
+        hashed_string                            _cargoResource{};     ///< 나르는 자원(빈 손이면 빈 이름)
         RTSGatherPhase                           _gatherPhase{ RTSGatherPhase::ToResource };
         uint8                                    _bAlive{ SW_TRUE };
         uint8                                    _bHasRally{ SW_FALSE };
@@ -430,8 +429,7 @@ namespace sw
         const RTSPlayer* findPlayer( int32 player ) const;
         int32            getPlayerCount() const { return static_cast<int32>( _listPlayer.size() ); }
         /** @brief 그 플레이어 지갑의 광물과 가스를 반환합니다. 지갑이 없으면 0 입니다. */
-        int64 getMinerals( int32 player ) const;
-        int64 getGas( int32 player ) const;
+        int64 getBalance( int32 player, const hashed_string& resource ) const;
         /** @brief 살아 있는 유닛마다 @p function 을 호출합니다. */
         template <typename TFunction>
         void forEachUnit( TFunction&& function ) const
@@ -468,7 +466,11 @@ namespace sw
         /** @brief @p nearPosition 둘레에서 건물을 놓을 자리를 찾습니다. 건물 둘레 한 셀은 비워 둡니다(AI 와 자동 배치용). 정제소는 가까운 빈 간헐천을 고릅니다. */
         [[nodiscard]] bool findBuildSite( const hashed_string& buildingID, const float3& nearPosition, int32 minRadius, int32 maxRadius, int2& outCell ) const;
         /** @brief @p position 에서 가장 가까운 그 종류의 자원을 반환합니다. @p maxDistance 밖이면 무효 id 입니다. */
-        RTSUnitID findNearestResource( const float3& position, RTSResourceKind type, float32 maxDistance ) const;
+        RTSUnitID findNearestResource( const float3& position, const hashed_string& resource, float32 maxDistance ) const;
+        /** @brief 가장 많은 자원(팔 양 이상)을 팔아 가장 적은 자원을 사는 거래를 고릅니다. 고를 것이 없으면 false 입니다. */
+        [[nodiscard]] bool tryFindTradeOffer( int32 player, hashed_string& outSell, hashed_string& outBuy ) const;
+        /** @brief 교역소 @p marketID 에서 @p sell 을 정한 양만큼 팔고 @p buy 를 받습니다. */
+        RTSCommandResult trade( RTSUnitID marketID, const hashed_string& sell, const hashed_string& buy );
         /** @brief 그 플레이어의 가장 가까운, 건설이 끝난 본진을 반환합니다. */
         RTSUnitID findNearestDepot( int32 player, const float3& position ) const;
 

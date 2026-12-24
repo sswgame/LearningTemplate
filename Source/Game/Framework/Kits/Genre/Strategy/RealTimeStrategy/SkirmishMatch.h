@@ -40,8 +40,7 @@ namespace sw
         int32 _workers{ 0 };
         int32 _army{ 0 };
         int32 _buildings{ 0 };
-        int32 _minerals{ 0 };
-        int32 _gas{ 0 };
+        int32 _primaryBalance{ 0 }; ///< 기본 자원(첫 줄) 잔액
         int32 _supplyUsed{ 0 };
         int32 _supplyCap{ 0 };
     };

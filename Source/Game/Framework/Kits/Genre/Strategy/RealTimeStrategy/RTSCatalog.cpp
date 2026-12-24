@@ -6,6 +6,7 @@
 
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
@@ -72,6 +73,24 @@ namespace sw
         if ( bValid && bRoleBroken )
         {
             context.addError( "RTSCatalog.RoleInvalid", "'%#' has infantry, capturer, spy, wall, gate, garrison or naval on the wrong kind of unit", def._id.c_str() );
+            bValid = false;
+        }
+        XMLReadUtil::forEachNamedNumber( def._costText, 0, XMLReadUtil::MissingValue::Reject, [&]( string_view token, string_view name, int32 amount, bool bAmountRead )
+        {
+            const hashed_string resource( name );
+            const bool          bBadAmount = bAmountRead == false || amount < 0;
+            if ( bBadAmount || _rules.hasResource( resource ) == false )
+            {
+                context.addError( "RTSCatalog.CostInvalid", "'%#' has a cost '%#' that is not 'resource:amount' of the rules' resources", def._id.c_str(), token );
+                bValid = false;
+                return;
+            }
+            def._listCost.push_back( RTSResourceAmount{ resource, amount } );
+        } );
+        const bool bResourceUnknown = def._kind == RTSUnitKind::Resource && _rules.hasResource( def._resource ) == false;
+        if ( bValid && bResourceUnknown )
+        {
+            context.addError( "RTSCatalog.ResourceUnknown", "resource node '%#' names a resource the rules do not declare", def._id.c_str() );
             bValid = false;
         }
         if ( def._listTarget.empty() == false )

@@ -200,6 +200,8 @@ namespace sw
         hashed_string _unloadAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Gate", Tooltip = "Opens or closes the selected gates" )
         hashed_string _gateAction{};
+        PROPERTY( Category = "Input Actions", DisplayName = "Trade", Tooltip = "The selected markets sell the most plentiful resource for the scarcest" )
+        hashed_string _tradeAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Replay", Tooltip = "Restarts the match and plays the commands again" )
         hashed_string _replayAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Jump To Selection", Tooltip = "Moves the camera to the primary selected unit" )

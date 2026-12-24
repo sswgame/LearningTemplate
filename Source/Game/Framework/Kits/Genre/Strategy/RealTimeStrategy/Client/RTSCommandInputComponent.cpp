@@ -221,7 +221,7 @@ namespace sw
         bValid                   = inputMap.hasAllActions( { &_selectAction, &_orderAction, &_addToSelectionAction, &_groupModifierAction, &_attackMoveAction, &_holdAction,
                                                              &_stopAction, &_cancelTrainAction, &_jumpToSelectionAction, &_fasterAction, &_slowerAction, &_pauseAction, &_statusAction,
                                                              &_playerPanAction, &_spectatorPanAction, &_patrolAction, &_stanceAction, &_formationAction,
-                                                             &_unloadAction, &_gateAction, &_replayAction },
+                                                             &_unloadAction, &_gateAction, &_tradeAction, &_replayAction },
                                                            kOwner ) &&
                  bValid;
         bValid = inputMap.hasAllActions( _listGroupAction, static_cast<size_t>( RTSSelection::kGroupCount ), kOwner ) && bValid;
@@ -293,6 +293,19 @@ namespace sw
                     SW_LOG_INFO_ID( "RTSCommandInput.Unload", "[Skirmish] unloaded %# units", count );
                 else
                     SW_LOG_INFO_ID( "RTSCommandInput.Gate", "[Skirmish] toggled %# gates", count );
+            }
+            if ( inputMap.wasActionTriggered( _tradeAction ) )
+            {
+                RTSCommand command;
+                command._kind     = RTSCommandKind::Trade;
+                command._listUnit = _selection.getSelected();
+                if ( director.getWorld().tryFindTradeOffer( director.getLocalPlayer(), command._defID, command._boughtResource ) )
+                {
+                    const hashed_string sold   = command._defID;
+                    const hashed_string bought = command._boughtResource;
+                    const int32         count  = director.submitCommand( std::move( command ) );
+                    SW_LOG_INFO_ID( "RTSCommandInput.Trade", "[Skirmish] %# markets sold %# for %#", count, sold.c_str(), bought.c_str() );
+                }
             }
             const bool bHold = inputMap.wasActionTriggered( _holdAction );
             if ( bHold || inputMap.wasActionTriggered( _stopAction ) )

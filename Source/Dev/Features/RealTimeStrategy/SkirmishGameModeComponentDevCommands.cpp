@@ -15,6 +15,7 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Component/SkirmishGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommand.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
 namespace sw
 {
@@ -86,6 +87,22 @@ namespace sw
                 return DevCommandReply::okFormat( "skirmish: placed %# at (%#, %#)", listArgument[0].c_str(), x, z );
             }
 
+            static DevCommandResult runGrant( const vector<string>& listArgument )
+            {
+                int32 amount = 0;
+                if ( StringUtil::parseInt( listArgument[1], amount ) == false || amount <= 0 )
+                    return DevCommandFailure::invalidArguments();
+                const expected<SkirmishGameModeComponent*, DevCommandFailure> director = findOpenDirector();
+                if ( director.has_value() == false )
+                    return DevCommandFailure::make( director.error() );
+                const hashed_string    currency( listArgument[0].c_str() );
+                const RTSPlayer* const pPlayer = ( *director )->getWorld().findPlayer( ( *director )->getLocalPlayer() );
+                if ( pPlayer == nullptr || ( *director )->getWorld().getSettings().hasResource( currency ) == false )
+                    return DevCommandFailure::make( "skirmish: no such resource or player" );
+                pPlayer->_pWallet->add( currency, amount );
+                return DevCommandReply::okFormat( "skirmish: granted %# %#", amount, listArgument[0].c_str() );
+            }
+
             static DevCommandResult runResearch( const vector<string>& listArgument )
             {
                 const expected<SkirmishGameModeComponent*, DevCommandFailure> director = findOpenDirector();
@@ -155,7 +172,8 @@ namespace sw
                 const bool bPointRead = StringUtil::parseFloat( listArgument[2], x ) && StringUtil::parseFloat( listArgument[3], z );
                 const bool bSmart     = listArgument[0] == "smart";
                 const bool bUnload    = listArgument[0] == "unload";
-                const bool bKindKnown = bSmart || bUnload || listArgument[0] == "gate";
+                const bool bTrade     = listArgument[0] == "trade";
+                const bool bKindKnown = bSmart || bUnload || bTrade || listArgument[0] == "gate";
                 if ( bPointRead == false || bKindKnown == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<SkirmishGameModeComponent*, DevCommandFailure> director = findOpenDirector();
@@ -164,7 +182,13 @@ namespace sw
                 const int32         player = ( *director )->getLocalPlayer();
                 const hashed_string defID( listArgument[1].c_str() );
                 RTSCommand          command;
-                command._kind     = bSmart ? RTSCommandKind::Smart : ( bUnload ? RTSCommandKind::Unload : RTSCommandKind::Gate );
+                command._kind = bSmart ? RTSCommandKind::Smart : ( bUnload ? RTSCommandKind::Unload : RTSCommandKind::Gate );
+                if ( bTrade )
+                {
+                    command._kind = RTSCommandKind::Trade;
+                    if ( ( *director )->getWorld().tryFindTradeOffer( player, command._defID, command._boughtResource ) == false )
+                        return DevCommandFailure::make( "skirmish: nothing to trade" );
+                }
                 command._target   = float3{ x, 0.0f, z };
                 command._targetID = ( *director )->getWorld().pickUnit( command._target );
                 ( *director )->getWorld().forEachUnit( [player, &defID, &command]( const RTSUnit& unit )
@@ -183,8 +207,10 @@ namespace sw
                     &SkirmishGameModeComponentDevCommandsInternal::runSpawn );
     SW_DEV_COMMAND( SkirmishSpawnEnemy, "skirmish.spawnEnemy", "skirmish.spawnEnemy <unit> <x> <z>", "Place a finished unit or building for the opponent (single screen only)",
                     &SkirmishGameModeComponentDevCommandsInternal::runSpawnEnemy );
-    SW_DEV_COMMAND( SkirmishCommand, "skirmish.command", "skirmish.command <smart|unload|gate> <unit> <x> <z>", "Order every unit of one kind of this screen's player; the target is the unit at the point",
+    SW_DEV_COMMAND( SkirmishCommand, "skirmish.command", "skirmish.command <smart|unload|gate|trade> <unit> <x> <z>", "Order every unit of one kind of this screen's player; the target is the unit at the point",
                     &SkirmishGameModeComponentDevCommandsInternal::runUnitCommand );
+    SW_DEV_COMMAND( SkirmishGrant, "skirmish.grant", "skirmish.grant <resource> <amount>", "Add a resource to this screen's player (single screen only)",
+                    &SkirmishGameModeComponentDevCommandsInternal::runGrant );
     SW_DEV_COMMAND( SkirmishReplay, "skirmish.replay", "skirmish.replay", "Restart the match and play this screen's commands again",
                     &SkirmishGameModeComponentDevCommandsInternal::runReplay );
     SW_DEV_COMMAND( SkirmishResearch, "skirmish.research", "skirmish.research <id>", "Finish a research for this screen's player (single screen only)",

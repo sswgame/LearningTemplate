@@ -40,6 +40,7 @@ namespace sw
         Stance,      ///< 유닛마다 태세를 `_stance` 로 둔다
         Unload,      ///< 건물 · 수송마다 태운 유닛을 내린다
         Gate,        ///< 성문마다 여닫는다
+        Trade,       ///< 교역소마다 `_defID` 자원을 팔고 `_boughtResource` 를 산다
         Count,
     };
 
@@ -49,13 +50,14 @@ namespace sw
      */
     struct SW_KIT_API RTSCommand
     {
-        static constexpr FormatDesc kFormat{ "RTSC", 4 };
+        static constexpr FormatDesc kFormat{ "RTSC", 5 };
         static constexpr int32      kMaxUnitCount = 64; ///< 명령 하나가 담는 유닛 상한(락스텝 입력 한 틱 상한 `NetLockstepMessage::kMaxInputBytes` 안에 든다)
 
         vector<RTSUnitID> _listUnit{};
         float3            _target{};
         RTSUnitID         _targetID{};
-        hashed_string     _defID{}; ///< Build 는 건물, Train 은 유닛 카탈로그 id
+        hashed_string     _defID{};          ///< Build 는 건물, Train 은 유닛 카탈로그 id, Trade 는 파는 자원
+        hashed_string     _boughtResource{}; ///< Trade 가 사는 자원
         int2              _cell{ constant::invalid_index::kInt32, constant::invalid_index::kInt32 };
         RTSCommandKind    _kind{ RTSCommandKind::Smart };
         uint8             _bQueue{ SW_FALSE };              ///< 명령 대기열 뒤에 붙인다(쉬프트)

@@ -75,7 +75,7 @@ namespace sw
         {
             Player& player = _listPlayer[index];
             player._start  = map._listPlayerStart[index];
-            player._wallet.add( settings._mineralCurrency, startMinerals );
+            player._wallet.add( settings._listResource.front(), startMinerals );
             (void)getWorld().addPlayer( player._start._team, player._wallet, float3::fromHorizontal( player._start._position ), player._start._faction );
         }
         if ( placeUnits( map ) == false )
@@ -243,7 +243,7 @@ namespace sw
         vector<RTSUnitID>      listWorker;
         getWorld().collectUnits( [player]( const RTSUnit& unit )
         { return unit._owner == player && unit._pDef->_bWorker != SW_FALSE; }, listWorker );
-        const RTSUnitID mineralID = getWorld().findNearestResource( pPlayer->_startPosition, RTSResourceKind::Minerals, _settings._startMineralRadius ); // 일꾼마다 같은 물음이다
+        const RTSUnitID mineralID = getWorld().findNearestResource( pPlayer->_startPosition, getWorld().getSettings()._listResource.front(), _settings._startMineralRadius ); // 일꾼마다 같은 물음이다
         if ( mineralID.isValid() == false )
             return;
         for ( const RTSUnitID workerID : listWorker )
@@ -445,10 +445,9 @@ namespace sw
         const RTSPlayer* pPlayer = getWorld().findPlayer( player );
         if ( pPlayer != nullptr )
         {
-            summary._minerals   = static_cast<int32>( getWorld().getMinerals( player ) );
-            summary._gas        = static_cast<int32>( getWorld().getGas( player ) );
-            summary._supplyUsed = pPlayer->_supplyUsed;
-            summary._supplyCap  = pPlayer->_supplyCap;
+            summary._primaryBalance = static_cast<int32>( getWorld().getBalance( player, getWorld().getSettings()._listResource.front() ) );
+            summary._supplyUsed     = pPlayer->_supplyUsed;
+            summary._supplyCap      = pPlayer->_supplyCap;
         }
         return summary;
     }
@@ -460,7 +459,7 @@ namespace sw
         {
             const SkirmishPlayerSummary summary = makeSummary( player );
             SW_LOG_INFO_ID( "SkirmishMatch.PlayerStatus", "[Skirmish] t=%#s p%# workers %# army %# buildings %# minerals %# supply %#/%#", static_cast<int32>( getWorld().getElapsed().count() ), player, summary._workers,
-                            summary._army, summary._buildings, summary._minerals, summary._supplyUsed, summary._supplyCap );
+                            summary._army, summary._buildings, summary._primaryBalance, summary._supplyUsed, summary._supplyCap );
         }
 #endif
     }
