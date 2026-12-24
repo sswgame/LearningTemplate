@@ -17,12 +17,14 @@ namespace sw
     ScavengerCatalog::ScavengerCatalog()
         : _moonCatalog{}
         , _scrapCatalog{}
+        , _threatCatalog{}
         , _listBuyRate{}
         , _quota{}
         , _day{}
         , _carry{}
         , _penalty{}
         , _facility{}
+        , _senses{}
         , _terminalShopID{ ScavengerRootDef{}._terminalShopID }
         , _currency{ ScavengerRootDef{}._currency }
         , _crewHealth{ ScavengerRootDef{}._crewHealth }
@@ -68,6 +70,8 @@ namespace sw
             Element::of<&ScavengerCatalog::_facility>( "Facility" ),
             Element::of<&ScavengerCatalog::_scrapCatalog>( "Scrap" ),
             Element::of<&ScavengerCatalog::_moonCatalog>( "Moon" ),
+            Element::of<&ScavengerCatalog::_threatCatalog>( "Threat" ),
+            Element::of<&ScavengerCatalog::_senses>( "Senses" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
 

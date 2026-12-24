@@ -25,11 +25,11 @@
 
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerCatalog.h"
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerExpedition.h"
+#include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerThreat.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 #include "Game/Framework/Runtime/Character/AI/SpawnDirector.h"
-#include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShopCatalog.h"
@@ -54,44 +54,35 @@ namespace sw
         PROPERTY()
         hashed_string _toggleDoorID{}; ///< 우주선에서 원격으로 여닫을 보안 문의 방(비면 조작하지 않는다)
         PROPERTY()
+        float2 _face{}; ///< 볼 방향(0 이면 걸은 쪽을 본다)
+        PROPERTY()
         uint8 _bUseTriggered : 1; ///< 줍기 · 싣기 · 팔기 · 잠긴 문 열기
         PROPERTY()
-        uint8                  _bLeverTriggered : 1; ///< 착륙 · 이륙
-        [[maybe_unused]] uint8 _reserved        : 6;
+        uint8 _bLeverTriggered : 1; ///< 착륙 · 이륙
+        PROPERTY()
+        uint8 _bLightTriggered : 1; ///< 손전등 켜고 끄기
+        PROPERTY()
+        uint8 _bHitTriggered : 1; ///< 삽 휘두르기
+        PROPERTY()
+        uint8                  _bTalkTriggered : 1; ///< 근접 음성 · 무전 한 마디
+        [[maybe_unused]] uint8 _reserved       : 3;
 
         ScavengerCommand()
             : _bUseTriggered{ SW_FALSE }
             , _bLeverTriggered{ SW_FALSE }
+            , _bLightTriggered{ SW_FALSE }
+            , _bHitTriggered{ SW_FALSE }
+            , _bTalkTriggered{ SW_FALSE }
             , _reserved{ 0 }
         {
         }
 
         bool isIdle() const
         {
-            const bool bNoTarget = _moveTo.empty() && _buyItemID.empty() && _toggleDoorID.empty();
-            return bNoTarget && _bUseTriggered == SW_FALSE && _bLeverTriggered == SW_FALSE;
+            const bool bNoTarget = _moveTo.empty() && _buyItemID.empty() && _toggleDoorID.empty() && _face._x == 0.0f && _face._y == 0.0f;
+            const bool bNoPress  = _bUseTriggered == SW_FALSE && _bLeverTriggered == SW_FALSE && _bLightTriggered == SW_FALSE;
+            return bNoTarget && bNoPress && _bHitTriggered == SW_FALSE && _bTalkTriggered == SW_FALSE;
         }
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 위성 위의 위협 하나입니다. 원정의 스폰 감독이 낸 번호로 묶입니다. */
-    REFLECT()
-    struct ScavengerThreat
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        hashed_string _areaID{};
-        PROPERTY()
-        uint32 _spawnID{ 0 };
-        PROPERTY()
-        Countdown _stepRemaining{};
-        PROPERTY()
-        Countdown _lifeRemaining{};
-        PROPERTY( Min = 0, Max = 1 )
-        uint8 _bIndoor{ SW_FALSE };
     };
 } // namespace sw
 
@@ -111,8 +102,7 @@ namespace sw
         explicit ScavengerGameModeComponent( GameObject& owner );
         ~ScavengerGameModeComponent() override;
 
-        void               collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
-        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
+        void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
 
         // ---- 명령(게임 스레드) ----
         /**
@@ -172,6 +162,18 @@ namespace sw
         int32         getOpenDoorCount() const { return requireExpedition().getFacility().getOpenDoorCount(); }
         FUNCTION( Watch = "Scavenger.OpenDoors", Tooltip = "Security doors that are open" )
         optional<int32> findOpenDoorCount() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::getOpenDoorCount ); }
+        /** @brief 승무원 0 의 손전등이 켜졌으면 true 입니다. */
+        bool isPlayerLightOn() const;
+        FUNCTION( Watch = "Scavenger.LightOn", Tooltip = "1 while crew member 0 has the flashlight on" )
+        optional<bool> findPlayerLightOn() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::isPlayerLightOn ); }
+        /** @brief 동료의 경고를 기억하는 산 승무원 수입니다. */
+        int32 countWarned() const;
+        FUNCTION( Watch = "Scavenger.Warned", Tooltip = "Living crew who remember a warning about a threat" )
+        optional<int32> findWarned() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::countWarned ); }
+        FUNCTION( Watch = "Scavenger.PlayerWarningSteps", Tooltip = "Areas between crew member 0 and the warned threat; no value without a warning" )
+        optional<int32> findPlayerWarningSteps() const;
+        FUNCTION( Watch = "Scavenger.Noise", Tooltip = "Sounds that threats can still hear" )
+        int32 getNoiseCount() const { return static_cast<int32>( _listNoise.size() ); }
         /** @brief 우주선에 자물쇠 따개가 있으면 true 입니다(잠긴 문을 열 수 있다). */
         FUNCTION( Watch = "Scavenger.CanUnlock", Tooltip = "1 while the ship holds a lockpick" )
         bool canUnlockDoor() const { return _storage.has_value() && _storage->hasItem( _unlockItem.key() ); }
@@ -213,6 +215,12 @@ namespace sw
         void use( int32 player );
         /** @brief 레버 — 궤도면 (마감 날이면 회사로 잡고) 내리고, 우주선 안이면 이륙합니다. */
         void pullLever( int32 player );
+        /** @brief 삽이 있으면 곁의 괴물을 치고, 친 괴물이 있으면 true 입니다. 죽은 괴물은 감독에 알립니다. */
+        [[nodiscard]] bool hit( int32 player );
+        /** @brief 말 한 마디 — 말한 이가 보는 위협을 들리는 동료에게 알립니다. 우주선의 사람은 모든 위협을 봅니다(지도 · 카메라 안내). */
+        void talk( int32 player );
+        /** @brief @p areaID 에서 @p reach 칸까지 들리는 소리를 냅니다. */
+        void emitNoise( const hashed_string& areaID, int32 reach );
         /** @brief 사람이 없는 승무원의 명령입니다. */
         ScavengerCommand decideBot( int32 player ) const;
         /** @brief @p player 에서 @p targetID 로 가는 길의 다음 칸입니다. 길이 없거나 이미 그곳이면 빈 이름입니다. */
@@ -236,6 +244,12 @@ namespace sw
         CatalogKey<ItemDef> _speedItem{};
         PROPERTY( Category = "Terminal", DisplayName = "Speed Item Step Scale", Tooltip = "Step time scale with the speed item on the ship", Min = 0.01, Max = 1.0 )
         float32 _speedItemStepScale{ 1.0f };
+        PROPERTY( Category = "Terminal", DisplayName = "Flashlight Item", Tooltip = "Item that lets the crew switch a light on while it is on the ship" )
+        CatalogKey<ItemDef> _lightItem{};
+        PROPERTY( Category = "Terminal", DisplayName = "Weapon Item", Tooltip = "Item that lets the crew hit threats while it is on the ship" )
+        CatalogKey<ItemDef> _weaponItem{};
+        PROPERTY( Category = "Terminal", DisplayName = "Radio Item", Tooltip = "Item that carries talk to every crew member, however far" )
+        CatalogKey<ItemDef> _radioItem{};
         PROPERTY( Category = "Expedition", DisplayName = "Seed", Min = 1 )
         uint32 _seed{ 11 };
         PROPERTY( Category = "Expedition", DisplayName = "Crew", Min = 1, Max = 8 )
@@ -248,12 +262,8 @@ namespace sw
         Duration _step{ Duration::fromSeconds( 0.6 ) };
         PROPERTY( Category = "Crew", DisplayName = "Area Spacing", Tooltip = "Distance between neighbouring areas of the layout", Min = 0.1, Units = m )
         float32 _areaSpacing{ 6.0f };
-        PROPERTY( Category = "Threat", DisplayName = "Threat Step Time", Min = 0.01, Units = s )
-        Duration _threatStep{ Duration::fromSeconds( 2 ) };
         PROPERTY( Category = "Threat", DisplayName = "Threat Life Time", Min = 0.01, Units = s )
         Duration _threatLife{ Duration::fromSeconds( 60 ) };
-        PROPERTY( Category = "Threat", DisplayName = "Threat Damage", Tooltip = "Health a crew member loses when a threat steps into the same area", Min = 0.0 )
-        float32 _threatDamage{ 25.0f };
         PROPERTY( Required, Category = "Sound", DisplayName = "ScavengerEventKind Sounds", Tooltip = "Sound event per ScavengerEventKind; an empty value is silent (every key must be written)" )
         EnumArray<ScavengerEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Pickup Sound" )
@@ -266,6 +276,16 @@ namespace sw
         hashed_string _boughtSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Refused Sound" )
         hashed_string _refusedSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Talk Sound", Tooltip = "Line without a walkie-talkie" )
+        hashed_string _talkSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Radio Sound", Tooltip = "Line carried by the walkie-talkie" )
+        hashed_string _radioSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Light Sound" )
+        hashed_string _lightSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Hit Sound" )
+        hashed_string _hitSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Kill Sound" )
+        hashed_string _killSound;
 
         BoundAssetRef<ScavengerCatalog>  _pCatalog;
         BoundAssetRef<SpawnTable>        _pThreatTable;
@@ -288,12 +308,10 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<ScavengerThreat> _listThreat{};
         PROPERTY( RuntimeState )
+        vector<ScavengerNoise> _listNoise{}; ///< 아직 들리는 소리
+        PROPERTY( RuntimeState )
         uint32 _humanMask{ 0 }; ///< 사람이 잡은 승무원의 비트(승무원 0 은 늘 사람이라 넣지 않는다)
         PROPERTY( RuntimeState )
         vector<Countdown> _listStep{}; ///< 승무원마다 다음 걸음까지. 수는 승무원 수와 같다(손 본문이 본다)
-
-    private:
-        PROPERTY( Interface = ICameraFocusSource )
-        CameraFocusPort<ScavengerGameModeComponent> _cameraFocusPort{ *this };
     };
 } // namespace sw

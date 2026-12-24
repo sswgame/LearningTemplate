@@ -22,4 +22,21 @@
 		<bind source="Key" code="F"/>
 		<bind source="Gamepad" code="X"/>
 	</action>
+	<!-- 손전등 · 삽 · 근접 음성(무전) · 보는 승무원 바꾸기(관전 · 안내) -->
+	<action name="CoopScavenger.Light" layer="CoopScavenger" trigger="Pressed">
+		<bind source="Key" code="G"/>
+		<bind source="Gamepad" code="LeftShoulder"/>
+	</action>
+	<action name="CoopScavenger.Hit" layer="CoopScavenger" trigger="Pressed">
+		<bind source="Key" code="R"/>
+		<bind source="Gamepad" code="RightShoulder"/>
+	</action>
+	<action name="CoopScavenger.Talk" layer="CoopScavenger" trigger="Pressed">
+		<bind source="Key" code="T"/>
+		<bind source="Gamepad" code="DPadUp"/>
+	</action>
+	<action name="CoopScavenger.View" layer="CoopScavenger" trigger="Pressed">
+		<bind source="Key" code="V"/>
+		<bind source="Gamepad" code="DPadDown"/>
+	</action>
 </InputMap>

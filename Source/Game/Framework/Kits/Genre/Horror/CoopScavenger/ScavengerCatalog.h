@@ -203,6 +203,60 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 괴물이 승무원을 찾는 방법입니다. */
+    ENUM()
+    enum class ScavengerHunt : uint8
+    {
+        Nearest, ///< 가장 가까운 산 승무원에게 간다
+        Sight,   ///< 손전등을 켰거나 움직이는 승무원만 본다. 불을 끄고 서 있으면 지나친다(메카 카멜레온의 숨기)
+        Noise,   ///< 눈이 없다. 들은 소리 쪽으로만 간다(리썰 컴퍼니의 Eyeless Dog)
+    };
+
+    /** @brief 괴물 한 종류(`<Threat>`)입니다. id 는 위협 표(`SpawnTable`)의 항목 id 와 같다. */
+    REFLECT()
+    struct ScavengerThreatDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY()
+        ScavengerHunt _hunt{ ScavengerHunt::Nearest };
+        PROPERTY( Name = "step", Min = 0.05, Units = s )
+        Duration _step{ Duration::fromSeconds( 2 ) }; ///< 한 칸 가는 시간
+        PROPERTY( Min = 0.0 )
+        float32 _damage{ 25.0f };
+        PROPERTY( Min = 0 )
+        int32 _health{ 0 }; ///< 삽으로 이만큼 치면 죽는다(0 이면 죽지 않는다). 맞으면 걸음이 처음으로 돌아간다(옥토패스의 브레이크)
+        PROPERTY( Name = "freezeWatched" )
+        bool _bFreezeWatched{ false }; ///< 누가 보고 있으면 움직이지 않는다(Coil-Head)
+    };
+
+    /** @brief 소리 · 시야가 닿는 칸 수와 시간(`<Senses>`)입니다. 칸 수는 지도에서 이어진 길의 걸음 수다. */
+    REFLECT()
+    struct ScavengerSensesDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "voiceRange", Min = 0 )
+        int32 _voiceRange{ 1 }; ///< 무전기 없이 말이 들리는 거리
+        PROPERTY( Name = "sightRange", Min = 0 )
+        int32 _sightRange{ 2 }; ///< 켠 손전등이 보이는 거리
+        PROPERTY( Name = "stepNoise", Min = 0 )
+        int32 _stepNoise{ 1 }; ///< 걸음 소리가 닿는 칸 수
+        PROPERTY( Name = "talkNoise", Min = 0 )
+        int32 _talkNoise{ 2 };
+        PROPERTY( Name = "hitNoise", Min = 0 )
+        int32 _hitNoise{ 2 };
+        PROPERTY( Name = "noiseTime", Min = 0.05, Units = s )
+        Duration _noiseTime{ Duration::fromSeconds( 4 ) }; ///< 소리가 남는 시간
+        PROPERTY( Name = "warnTime", Min = 0.05, Units = s )
+        Duration _warnTime{ Duration::fromSeconds( 8 ) }; ///< 들은 경고를 기억하는 시간
+    };
+} // namespace sw
+
+namespace sw
+{
     /** @brief `<ScavengerCatalog>` 루트 속성의 스키마입니다. */
     REFLECT()
     struct ScavengerRootDef
@@ -249,6 +303,8 @@ namespace sw
         const vector<ScavengerMoonDef>&  getMoons() const { return _moonCatalog.getAll(); }
         const ScavengerScrapDef*         findScrap( const hashed_string& id ) const { return _scrapCatalog.find( id ); }
         const vector<ScavengerScrapDef>& getScraps() const { return _scrapCatalog.getAll(); }
+        const ScavengerThreatDef*        findThreat( const hashed_string& id ) const { return _threatCatalog.find( id ); }
+        const ScavengerSensesDef&        getSensesSettings() const { return _senses; }
         /** @brief 마감까지 @p daysLeft 일 남았을 때의 매입률을 계산합니다. 점 사이는 선형으로 보간하고, 끝 밖은 끝 값을 쓰며, 점이 없으면 1 입니다. */
         float32                     computeBuyRate( int32 daysLeft ) const;
         const ScavengerQuotaDef&    getQuotaSettings() const { return _quota; }
@@ -265,17 +321,19 @@ namespace sw
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
 
     private:
-        GameCatalog<ScavengerMoonDef>  _moonCatalog;
-        GameCatalog<ScavengerScrapDef> _scrapCatalog;
-        vector<ScavengerBuyRatePoint>  _listBuyRate; ///< 남은 날 오름차순이다
-        ScavengerQuotaDef              _quota;
-        ScavengerDayDef                _day;
-        ScavengerCarryDef              _carry;
-        ScavengerPenaltyDef            _penalty;
-        ScavengerFacilityDef           _facility;
-        hashed_string                  _terminalShopID;
-        hashed_string                  _currency;
-        float32                        _crewHealth; ///< 사람 하나의 체력
+        GameCatalog<ScavengerMoonDef>   _moonCatalog;
+        GameCatalog<ScavengerScrapDef>  _scrapCatalog;
+        GameCatalog<ScavengerThreatDef> _threatCatalog;
+        vector<ScavengerBuyRatePoint>   _listBuyRate; ///< 남은 날 오름차순이다
+        ScavengerQuotaDef               _quota;
+        ScavengerDayDef                 _day;
+        ScavengerCarryDef               _carry;
+        ScavengerPenaltyDef             _penalty;
+        ScavengerFacilityDef            _facility;
+        ScavengerSensesDef              _senses;
+        hashed_string                   _terminalShopID;
+        hashed_string                   _currency;
+        float32                         _crewHealth; ///< 사람 하나의 체력
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<ScavengerCatalog>::acquire` 로 한 벌을 받습니다. */

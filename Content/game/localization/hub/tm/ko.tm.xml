@@ -173,6 +173,7 @@
 		<entry source="Flare Gun" text="신호탄 총" />
 		<entry source="Flash Grenade" text="섬광탄" />
 		<entry source="Flashed - you cannot see" text="섬광에 맞아 앞이 보이지 않는다" />
+		<entry source="Flashlight on" text="손전등 켜짐" />
 		<entry source="Flasks" text="물약" />
 		<entry source="Follow the lantern path to the old bridge." text="등불 길을 따라 옛 다리로 가세요." />
 		<entry source="Follow the lantern trail to its end" text="등불 길의 끝까지 가세요" />
@@ -431,6 +432,7 @@
 		<entry source="Served" text="계산" />
 		<entry source="Sexton" text="종지기" />
 		<entry source="Shield" text="방패" />
+		<entry source="Ship monitor - crew member" text="우주선 화면 - 승무원" />
 		<entry source="Shop lantern" text="가게 랜턴" />
 		<entry source="Shotgun Shells" text="산탄" />
 		<entry source="Show all listings" text="모든 등록 보기" />
@@ -527,6 +529,7 @@
 		<entry source="There!" text="거기!" />
 		<entry source="Thorn Burst" text="가시 폭발" />
 		<entry source="Threat in this weather (%)" text="이 날씨의 위협(%)" />
+		<entry source="Threat warning - areas away" text="위협 경고 - 남은 칸" />
 		<entry source="Threaten him." text="을러댄다." />
 		<entry source="Time left" text="남은 시간" />
 		<entry source="Torch" text="횃불" />
@@ -593,6 +596,7 @@
 		<entry source="You are down - wait for your squad" text="기절했습니다 - 동료를 기다리세요" />
 		<entry source="You are welcome to look at my hands." text="내 손을 얼마든지 보시오." />
 		<entry source="You died" text="죽었습니다" />
+		<entry source="You died - watching crew member" text="사망 - 관전 중인 승무원" />
 		<entry source="You fell - your geo lies where you died"
 		       text="쓰러졌습니다 - 지오는 죽은 자리에 남습니다" />
 		<entry source="You got out" text="빠져나왔습니다" />

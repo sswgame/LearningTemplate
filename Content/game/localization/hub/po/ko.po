@@ -841,6 +841,12 @@ msgid "Flashed - you cannot see"
 msgstr "섬광에 맞아 앞이 보이지 않는다"
 
 #. Context: TextWidget._text
+#: game/ui/coop_scavenger/hud.ui.xml
+msgctxt "Flashlight on"
+msgid "Flashlight on"
+msgstr "손전등 켜짐"
+
+#. Context: TextWidget._text
 #: game/ui/metroidvania/hud.ui.xml
 msgctxt "Flasks"
 msgid "Flasks"
@@ -2284,6 +2290,12 @@ msgctxt "Shield"
 msgid "Shield"
 msgstr "방패"
 
+#. Context: TextWidget._text
+#: game/ui/coop_scavenger/hud.ui.xml
+msgctxt "Ship monitor - crew member"
+msgid "Ship monitor - crew member"
+msgstr "우주선 화면 - 승무원"
+
 #. Context: Dialogue evidence name
 #: game/dialogue/court/trial.dialogue.xml
 msgctxt "Shop lantern"
@@ -2802,6 +2814,12 @@ msgctxt "Threat in this weather (%)"
 msgid "Threat in this weather (%)"
 msgstr "이 날씨의 위협(%)"
 
+#. Context: TextWidget._text
+#: game/ui/coop_scavenger/hud.ui.xml
+msgctxt "Threat warning - areas away"
+msgid "Threat warning - areas away"
+msgstr "위협 경고 - 남은 칸"
+
 #. Context: Dialogue choice
 #: game/dialogue/court/porter.dialogue.xml
 msgctxt "Threaten him."
@@ -3097,6 +3115,12 @@ msgstr "내 손을 얼마든지 보시오."
 msgctxt "You died"
 msgid "You died"
 msgstr "죽었습니다"
+
+#. Context: TextWidget._text
+#: game/ui/coop_scavenger/hud.ui.xml
+msgctxt "You died - watching crew member"
+msgid "You died - watching crew member"
+msgstr "사망 - 관전 중인 승무원"
 
 #. Context: TextWidget._text
 #: game/ui/metroidvania/hud.ui.xml

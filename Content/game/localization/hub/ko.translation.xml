@@ -186,6 +186,7 @@
 		<entry key="Flashed - you cannot see"
 		       text="섬광에 맞아 앞이 보이지 않는다"
 		       sourceHash="8e859d1c2f7bd25c" />
+		<entry key="Flashlight on" text="손전등 켜짐" sourceHash="180c43943fbab594" />
 		<entry key="Flasks" text="물약" sourceHash="75a3f0cc809b1eb9" />
 		<entry key="Follow the lantern trail to its end"
 		       text="등불 길의 끝까지 가세요"
@@ -498,6 +499,7 @@
 		<entry key="Served" text="계산" sourceHash="5afcb4918bbba2b0" />
 		<entry key="Sexton" text="종지기" sourceHash="c9e810c1b01e9bb4" />
 		<entry key="Shield" text="방패" sourceHash="516fa640d794ded0" />
+		<entry key="Ship monitor - crew member" text="우주선 화면 - 승무원" sourceHash="9a74dee28f7ddbdf" />
 		<entry key="Shop lantern" text="가게 랜턴" sourceHash="821baaa0da12d67d" />
 		<entry key="Shop.GiftMailTitle" text="선물이 도착했습니다" sourceHash="cd33df5eafdbd90e" />
 		<entry key="Shotgun Shells" text="산탄" sourceHash="c27d7c643a7aea30" />
@@ -624,6 +626,7 @@
 		<entry key="There!" text="거기!" sourceHash="ce3b0b69104c0014" />
 		<entry key="Thorn Burst" text="가시 폭발" sourceHash="80c15e802f700dd4" />
 		<entry key="Threat in this weather (%)" text="이 날씨의 위협(%)" sourceHash="8bff0544ec0aa97a" />
+		<entry key="Threat warning - areas away" text="위협 경고 - 남은 칸" sourceHash="f0d9a3500ec0fa86" />
 		<entry key="Threaten him." text="을러댄다." sourceHash="1c874ca7c260c1c2" />
 		<entry key="Time left" text="남은 시간" sourceHash="ab77d17fb8dfa0bd" />
 		<entry key="Torch" text="횃불" sourceHash="2333d7e3e52b61c1" />
@@ -697,6 +700,7 @@
 		       text="내 손을 얼마든지 보시오."
 		       sourceHash="5d06184ba451e3d1" />
 		<entry key="You died" text="죽었습니다" sourceHash="52251b2b9e12b2da" />
+		<entry key="You died - watching crew member" text="사망 - 관전 중인 승무원" sourceHash="5b2f7ed62c88810b" />
 		<entry key="You fell - your geo lies where you died"
 		       text="쓰러졌습니다 - 지오는 죽은 자리에 남습니다"
 		       sourceHash="fe7253fea05f4d7f" />

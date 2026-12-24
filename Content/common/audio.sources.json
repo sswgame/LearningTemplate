@@ -1542,6 +1542,102 @@
           "sha256": "1b09914d50077b2fe8f60f36b6894523ee58883ad17ffd8fe48553d21c791050"
         }
       ]
+    },
+    {
+      "folder": "sounds/rubber_duck_sfx100v2",
+      "page": "https://opengameart.org/content/100-cc0-sfx-2",
+      "page_license_marker": "license-name'>CC0<",
+      "download": "https://opengameart.org/sites/default/files/sfx_100_v2.zip",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "License(s): CC0",
+      "files": [
+        {
+          "name": "sfx100v2_switch_01.ogg",
+          "member": "sfx100v2_switch_01.ogg",
+          "sha256": "fa2c8ebd6361394762e9964698a0be2e31ae62dc91510f81c716c0ef8cf5741d"
+        },
+        {
+          "name": "sfx100v2_switch_02.ogg",
+          "member": "sfx100v2_switch_02.ogg",
+          "sha256": "4ea2e80d7b9bee89dcb878233ae6bd3a18c1cf960885ec844b3d43dfbf8d700b"
+        },
+        {
+          "name": "sfx100v2_metal_hit_01.ogg",
+          "member": "sfx100v2_metal_hit_01.ogg",
+          "sha256": "ad7167446b3d2fe0f5bb9009c4c4c6bca583107d4525549239782a22d84a5db0"
+        },
+        {
+          "name": "sfx100v2_metal_hit_02.ogg",
+          "member": "sfx100v2_metal_hit_02.ogg",
+          "sha256": "5ea1f077585fb655220a19bcd5cfaf44d60151652339cdcecc86b1fc3b4fe94d"
+        }
+      ]
+    },
+    {
+      "folder": "sounds/rubber_duck_creature_sfx",
+      "page": "https://opengameart.org/content/80-cc0-creature-sfx",
+      "page_license_marker": "license-name'>CC0<",
+      "download": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "License(s): CC0",
+      "files": [
+        {
+          "name": "monster_01.ogg",
+          "member": "monster_01.ogg",
+          "sha256": "e8bb5c9d3d25172666c60ed302d354144b67e66170bdf039ec88f4b6b0cd879f"
+        },
+        {
+          "name": "monster_02.ogg",
+          "member": "monster_02.ogg",
+          "sha256": "2f590aec7086b2327a141ec71d5e8b8e83524a30e6b9baf3be2784f4adb153b3"
+        },
+        {
+          "name": "roar_02.ogg",
+          "member": "roar_02.ogg",
+          "sha256": "ceb532ee0fe775d6f86a821099b75f1790ab8022b963cb837c8c1fa4fffee5c2"
+        },
+        {
+          "name": "scream_01.ogg",
+          "member": "scream_01.ogg",
+          "sha256": "54da7bba4c4272b0b77dc3fe26a91d0a26d9280797fecb8197d716b47745eb85"
+        },
+        {
+          "name": "ooh.ogg",
+          "member": "ooh.ogg",
+          "sha256": "6e2323960b6eaa931a75e4f75e3f13926cf3b67d4c21767cae88f2b2f7c83613"
+        }
+      ]
+    },
+    {
+      "folder": "sounds/bretbernhoft_static",
+      "page": "https://opengameart.org/content/frequency-static-sound-effects",
+      "page_license_marker": "license-name'>CC0<",
+      "download": "https://opengameart.org/sites/default/files/static5.wav",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "Every file is released into the public domain under CC0, so you can use, modify and redistribute them freely in personal and commercial projects without attribution.",
+      "files": [
+        {
+          "name": "radio_static_01.ogg",
+          "member": "static5.wav",
+          "source_sha256": "1a83efe25841d5108cc071c86253c9c210eb522ddb519b7f5ab4cce9f3e7a0f7",
+          "sha256": "61bafbbf4fc6e5d69f8e27c3257f5f59f146565902d01d3de0dfa676e4589d59"
+        }
+      ],
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6,
+        "clip_start_seconds": 1.0,
+        "clip_seconds": 0.4,
+        "fade_seconds": 0.01,
+        "peak": 0.6
+      }
     }
   ]
 }

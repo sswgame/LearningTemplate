@@ -11,6 +11,7 @@
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerExpedition.h"
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerFacility.h"
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerQuota.h"
+#include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerThreat.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Character/AI/SpawnDirector.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -48,6 +49,11 @@ namespace
   <Moon id="far" name="Far" cost="50" scrap="1" scrapMax="1"/>
   <Moon id="dear" name="Dear" cost="1000"/>
   <Moon id="company" name="Company" company="true"/>
+  <Senses voiceRange="1" sightRange="2"/>
+  <Threat id="lurker" step="1" health="2"/>
+  <Threat id="statue" step="1" freezeWatched="true"/>
+  <Threat id="blind" hunt="Noise" step="1"/>
+  <Threat id="seer" hunt="Sight" step="1"/>
 </ScavengerCatalog>)";
 
     constexpr const utf8* kScavengerLockedXML = R"(<ScavengerCatalog>
@@ -251,7 +257,12 @@ namespace
                 _expedition->findCrewMember( player )->_healthMachine.writeState( written );
                 ( player == 0 ? carry : _expedition->findCrewMember( player )->_carry ).writeState( written );
                 sw::StateIO::writeName( written, "ship" );
-                written << static_cast<uint8>( SW_FALSE );
+                written << static_cast<uint8>( SW_FALSE ); // 시신 회수
+                written << static_cast<uint8>( SW_FALSE ); // 손전등
+                written << _expedition->findCrewMember( player )->_facing._x;
+                written << _expedition->findCrewMember( player )->_facing._y;
+                sw::StateIO::writeName( written, sw::hashed_string{} ); // 경고 받은 곳
+                sw::StateIO::writeCountdown( written, _expedition->findCrewMember( player )->_warnRemaining );
             }
             sw::StateIO::writeName( written, "rust" );
             director.writeState( written );
@@ -1009,6 +1020,113 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, StateRoundTripsWhileLanded )
     SW_REQUIRE_TRUE( solo.has_value() );
     sw::Archive readingAgain( written.getData(), written.getSize() );
     SW_EXPECT_FALSE( solo->readState( readingAgain ) );
+}
+
+/**
+ * @brief [ScavengerExpeditionTest] 보면 멈추는 괴물 · 소리만 듣는 괴물 · 보는 것만 아는 괴물은 저마다 다르게 걷는다
+ */
+SW_TEST_CASE_F( ScavengerExpeditionTest, ThreatKindsHuntDifferently )
+{
+    SW_REQUIRE_EQUAL( sw::ScavengerActionResult::Ok, _expedition->land() );
+    SW_REQUIRE_TRUE( walk( *_expedition, 0, "entrance" ) );
+    sw::ScavengerThreat threat;
+    threat._areaID  = "room1"; // 방 1 의 부모는 늘 정문 방이다
+    threat._bIndoor = SW_TRUE;
+    sw::vector<sw::ScavengerNoise> listNoise;
+    const auto                     next = [&]( const utf8* pKind, uint32 movingMask )
+    { return threat.computeNextArea( *_catalog.findThreat( pKind ), *_expedition, listNoise, movingMask ); };
+
+    // 어두운 시설에서는 보고 있어도 멈추지 않고, 손전등으로 마주 보면 멈춘다.
+    const float2 facing = _expedition->getFacility().computeDirection( "entrance", "room1" );
+    _expedition->setFacing( 0, facing );
+    SW_EXPECT_TRUE( next( "statue", 0 ) == sw::hashed_string( "entrance" ) );
+    _expedition->toggleLight( 0 );
+    SW_EXPECT_TRUE( next( "statue", 0 ) == threat._areaID );
+    _expedition->setFacing( 0, float2{ -facing._x, -facing._y } );
+    SW_EXPECT_TRUE( next( "statue", 0 ) == sw::hashed_string( "entrance" ) );
+    _expedition->toggleLight( 0 );
+
+    // 눈먼 괴물은 소리가 닿을 때만 간다.
+    SW_EXPECT_TRUE( next( "blind", 0 ) == threat._areaID );
+    sw::ScavengerNoise noise;
+    noise._areaID = "entrance";
+    noise._remaining.start( sw::Duration::fromSeconds( 1 ) );
+    listNoise.push_back( noise );
+    SW_EXPECT_TRUE( next( "blind", 0 ) == threat._areaID ); // 닿는 칸 0
+    listNoise[0]._reach = 1;
+    SW_EXPECT_TRUE( next( "blind", 0 ) == sw::hashed_string( "entrance" ) );
+
+    // 불을 끄고 서 있으면 지나치고, 걷거나 켜면 보인다.
+    SW_EXPECT_TRUE( next( "seer", 0 ) == threat._areaID );
+    SW_EXPECT_TRUE( next( "seer", 1u ) == sw::hashed_string( "entrance" ) );
+    _expedition->toggleLight( 0 );
+    SW_EXPECT_TRUE( next( "seer", 0 ) == sw::hashed_string( "entrance" ) );
+}
+
+/**
+ * @brief [ScavengerExpeditionTest] 삽은 죽을 수 있는 괴물만 치고, 체력이 다하면 목록에서 뺀다
+ */
+SW_TEST_CASE_F( ScavengerExpeditionTest, ShovelKillsMortalThreats )
+{
+    sw::vector<sw::ScavengerThreat> listThreat( 2 );
+    listThreat[0]._entryID = "statue";
+    listThreat[0]._areaID  = "entrance";
+    listThreat[1]._entryID = "lurker";
+    listThreat[1]._areaID  = "entrance";
+    listThreat[1]._health  = 2;
+    sw::optional<sw::ScavengerThreat> killed;
+    SW_EXPECT_TRUE( sw::ScavengerThreat::strike( listThreat, _catalog, "entrance", killed ) );
+    SW_EXPECT_FALSE( killed.has_value() );
+    SW_EXPECT_TRUE( sw::ScavengerThreat::strike( listThreat, _catalog, "entrance", killed ) );
+    SW_EXPECT_TRUE( killed.has_value() );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( listThreat.size() ) );
+    SW_EXPECT_FALSE( sw::ScavengerThreat::strike( listThreat, _catalog, "entrance", killed ) ); // 죽지 않는 괴물만 남았다
+}
+
+/**
+ * @brief [ScavengerExpeditionTest] 말은 옆 칸까지, 무전은 어디서나 들리고, 화면은 우주선에서는 고른 사람 · 죽으면 산 사람을 보인다
+ */
+SW_TEST_CASE_F( ScavengerExpeditionTest, RadioReachAndViewCrew )
+{
+    SW_REQUIRE_EQUAL( sw::ScavengerActionResult::Ok, _expedition->land() );
+    SW_EXPECT_EQUAL( 1, _expedition->findViewCrew( 0, 1 ) ); // 우주선에서 안내
+    SW_REQUIRE_TRUE( walk( *_expedition, 0, "entrance" ) );
+    SW_EXPECT_EQUAL( 0, _expedition->findViewCrew( 0, 1 ) );
+    const sw::vector<sw::hashed_string> listThreat{ "room1" };
+    SW_EXPECT_EQUAL( 0, _expedition->warnCrew( 0, listThreat, false ) ); // 우주선은 두 칸 밖이다
+    SW_EXPECT_EQUAL( 1, _expedition->warnCrew( 0, listThreat, true ) );
+    SW_EXPECT_TRUE( _expedition->findCrewMember( 1 )->_warnedAreaID == sw::hashed_string( "room1" ) );
+    // HUD 의 경고: 들은 이에게만, 기억한 위협까지의 칸 수다
+    SW_EXPECT_FALSE( _expedition->computeWarningSteps( 0 ).has_value() );
+    const sw::optional<int32> warningSteps = _expedition->computeWarningSteps( 1 );
+    const sw::optional<int32> pathSteps    = _expedition->getFacility().computeStepDistance( "ship", "room1" );
+    SW_REQUIRE_TRUE( warningSteps.has_value() && pathSteps.has_value() );
+    SW_EXPECT_EQUAL( *pathSteps, *warningSteps );
+
+    _expedition->toggleLight( 1 );
+    sw::Archive written;
+    _expedition->writeState( written );
+    sw::optional<sw::ScavengerExpedition> restored;
+    SW_REQUIRE_TRUE( open( restored, _catalog, 99 ) );
+    sw::Archive reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( restored->readState( reading ) );
+    SW_EXPECT_EQUAL( SW_TRUE, restored->findCrewMember( 1 )->_bLightOn );
+    SW_EXPECT_TRUE( restored->findCrewMember( 1 )->_warnRemaining.isActive() );
+    SW_EXPECT_TRUE( restored->findCrewMember( 1 )->_warnedAreaID == sw::hashed_string( "room1" ) );
+
+    // 죽은 사람에게는 경고가 없다 — 0 번이 살아 있어 원정은 내려 있는 채다
+    SW_EXPECT_TRUE( restored->computeWarningSteps( 1 ).has_value() );
+    restored->killPlayer( 1 );
+    SW_EXPECT_EQUAL( sw::ScavengerPhase::Landed, restored->getPhase() );
+    SW_EXPECT_FALSE( restored->computeWarningSteps( 1 ).has_value() );
+
+    // 경고는 `warnTime`(기본 8 초)이 지나면 사라진다
+    _expedition->update( sw::GameSeconds{ 9.0f } );
+    SW_EXPECT_EQUAL( sw::ScavengerPhase::Landed, _expedition->getPhase() );
+    SW_EXPECT_FALSE( _expedition->computeWarningSteps( 1 ).has_value() );
+
+    _expedition->killPlayer( 0 );
+    SW_EXPECT_EQUAL( 1, _expedition->findViewCrew( 0, 0 ) ); // 관전
 }
 
 /**

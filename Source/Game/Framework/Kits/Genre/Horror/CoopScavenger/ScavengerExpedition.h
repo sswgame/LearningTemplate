@@ -11,7 +11,10 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Math/DeterministicRandom32.h"
+#include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -28,6 +31,7 @@
 namespace sw
 {
     struct ScavengerMoonDef;
+    struct ScavengerSensesDef;
 
     class Archive;
     class GameFlags;
@@ -69,8 +73,14 @@ namespace sw
         ScavengerCarry     _carry{};
         hashed_string      _areaID{};                   ///< 있는 곳이다(`ship`, `outside`, 시설 방)
         uint8              _bBodyRecovered{ SW_FALSE }; ///< 죽었고 시신이 우주선에 실렸다
+        uint8              _bLightOn{ SW_FALSE };       ///< 손전등을 켰다
+        float2             _facing{ 0.0f, 1.0f };       ///< 보는 방향(x, y = 월드 x, z)
+        hashed_string      _warnedAreaID{};             ///< 동료가 위협이 있다고 알린 곳이다(`_warnRemaining` 동안)
+        Countdown          _warnRemaining{};
 
         bool isDead() const { return _healthMachine.isDead(); }
+        /** @brief @p targetID 를 보고 있으면 true 입니다. 같은 곳이거나 열린 길로 이어진 곳을 마주 봅니다. 실내는 손전등이 있어야 보입니다. */
+        bool isWatching( const ScavengerFacility& facility, const hashed_string& targetID ) const;
     };
 } // namespace sw
 
@@ -182,6 +192,22 @@ namespace sw
         void    killPlayer( int32 player );
         /** @brief 게임 쪽 위협이 사라졌음을 알립니다. */
         void notifyThreatDespawned( bool bIndoor, uint32 spawnID );
+        /** @brief 산 승무원이 보는 방향을 바꿉니다. 0 벡터는 무시합니다. */
+        void setFacing( int32 player, const float2& facing );
+        /** @brief 산 승무원의 손전등을 켜고 끕니다(손전등이 있는지는 게임이 판단합니다). */
+        void toggleLight( int32 player );
+        /**
+         * @brief @p speaker 가 @p listThreatArea 의 위협을 말로 알립니다. 들은 사람은 가장 가까운 위협의 자리를 `warnTime` 동안 기억합니다.
+         * @details 무전기(@p bRadio)가 있으면 거리와 상관없이, 없으면 `voiceRange` 안의 산 사람만 듣습니다.
+         * @return 들은 사람 수입니다.
+         */
+        int32 warnCrew( int32 speaker, const vector<hashed_string>& listThreatArea, bool bRadio );
+        /** @brief @p player 가 기억하는 경고의 위협 자리까지 칸 수입니다(0 은 같은 칸). 내려 있지 않거나 죽었거나 경고가 없으면 없음입니다. */
+        optional<int32> computeWarningSteps( int32 player ) const;
+        /** @brief @p viewer 의 화면이 보이는 승무원입니다. 죽었으면 @p selected(죽었으면 다음 산 사람, 관전), 우주선에 있으면 고른 산 사람(지도 · 카메라 안내), 아니면 자신입니다. */
+        int32 findViewCrew( int32 viewer, int32 selected ) const;
+        /** @brief @p after 다음의 산 승무원입니다. 아무도 살아 있지 않으면 @p after 입니다. */
+        int32 findNextLivingCrew( int32 after ) const;
 
         /** @brief 회사에서 우주선 고철을 모두 팔고 받은 크레딧을 반환합니다(회사가 아니면 0 이고 @p outResult 에 사유를 담습니다). */
         int32 sellAllShipScrap( ScavengerActionResult& outResult );
@@ -198,11 +224,13 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
 
-        ScavengerPhase           getPhase() const { return _phase; }
-        const ScavengerMoonDef*  getMoon() const { return _pMoon; }
-        const ScavengerQuota&    getQuota() const { return _quota; }
-        int64                    getCredits() const;
-        const ScavengerFacility& getFacility() const { return _facility; }
+        ScavengerPhase          getPhase() const { return _phase; }
+        const ScavengerMoonDef* getMoon() const { return _pMoon; }
+        const ScavengerQuota&   getQuota() const { return _quota; }
+        /** @brief 카탈로그의 `<Senses>` 입니다. */
+        const ScavengerSensesDef& getSensesSettings() const;
+        int64                     getCredits() const;
+        const ScavengerFacility&  getFacility() const { return _facility; }
         /** @brief 터미널 상점(값 · 재고 · 살 수 있는지)입니다. 가게 id 는 카탈로그의 `getTerminalShopID` 입니다. */
         const ShopManager&            getShop() const { return _shop; }
         const vector<ScavengerScrap>& getShipScrap() const { return _listShipScrap; }
