@@ -99,6 +99,8 @@
 						</_listButton>
 						<_listAnalog />
 					</PawnComponent>
+					<ReputationComponent _localID="3720458819265507101" _componentName="ReputationComponent" _bActive="true" _bOpenAtBeginPlay="true"
+					                     _catalogPath="guid:c07a5d3e1f2b4968a4d1e8357b90cf2a" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -125,12 +127,54 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<!-- 연습 허수아비 — 상호작용(Interact)으로 치면 하얗게 번쩍인다(SpriteFlashComponent). -->
+		<entity id="7" name="Scarecrow">
+			<GameObject _schemaVersion="0" _name="Scarecrow" _bActive="true">
+				<_listComponent>
+					<SpriteComponent _localID="9079621422701466312" _localPosition="7.5,-8.3,-0.085" _localScale="1,1.6,1" _clipPath="guid:7f7cd6b4d4ad6a9df44f8dd87631a8d1" _materialPath="guid:fc92c1367e380a5e52809d5824e9bdbf" _sortingLayer="Default" _orderInLayer="0" _tint="0.75,0.55,0.25,1" />
+					<SpriteFlashComponent _localID="7137138597366102499" _color="1,1,1" _duration="0.5" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 마을 깃발 — 그림 한 장을 본 사슬로 휘는 2D 골격 메시(PlanarSkinComponent). 컴포넌트 차례를 바꾸지 않는다. -->
+		<entity id="8" name="Banner">
+			<GameObject _schemaVersion="0" _name="Banner" _bActive="true">
+				<_listComponent>
+					<SkeletalMeshComponent _localID="4470911365220184931" _localPosition="15,-6,-0.08" _materialPath="guid:36ecd2126b372061c9df0fa34067153e" />
+					<SkeletalAnimatorComponent _localID="7741820035126630517" _bPlayOnBegin="false" />
+					<PlanarSkinComponent _localID="2906355114780912045" _size="1.2,2.5" _boneCount="5" _segmentsPerBone="3" _boneDelay="0.15">
+						<_listKey>
+							<PlanarSkinKey _time="0" _sway="0" />
+							<PlanarSkinKey _time="0.5" _sway="10" />
+							<PlanarSkinKey _time="1.5" _sway="-10" />
+							<PlanarSkinKey _time="2" _sway="0" />
+						</_listKey>
+					</PlanarSkinComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
 		<entity id="6" name="TownGameMode">
 			<GameObject _schemaVersion="0" _name="TownGameMode" _bActive="true">
 				<_listComponent>
 					<OverworldGameModeComponent _localID="5813994512679157748" _ground="2" _props="3" _hero="4" _interactButton="Interact">
 						<_moverSettings _moveDeadZone="0.5" _encounterRate="0" _step="0.18" />
 					</OverworldGameModeComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 도트 마을은 브라운관 화면으로 보인다. -->
+		<entity id="201" name="CrtScreen">
+			<GameObject _schemaVersion="0" _name="CrtScreen" _bActive="true">
+				<_listComponent>
+					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0" _blendRadius="0" _blendWeight="1" _priority="0">
+						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
+						<_values>
+							<_listBlendable>
+								<PostProcessBlendable _materialPath="guid:1069137e37e5a6fc19edf660183d0d06" _weight="1" _location="BeforeTonemap" />
+							</_listBlendable>
+						</_values>
+						<_overrides _bListBlendable="true" />
+					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>

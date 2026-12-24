@@ -25,6 +25,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( SpriteFlashComponent ); ///< 오버월드가 타격 표적을 모은다
 
         static constexpr TickGroup kTickGroup = TickGroup::PrePhysics;
         explicit SpriteFlashComponent( GameObject& owner );
@@ -39,6 +40,7 @@ namespace sw
         void flash();
 
         /** @brief 지금 세기입니다(0..1). */
+        FUNCTION( Watch = "SpriteFlash.Amount", Tooltip = "Strength (0..1) of the target object's sprite hit flash" )
         float32 getAmount() const;
         /** @brief 지난 시간 @p elapsed 초의 세기입니다. @p duration 이 0 이하면 계속 1 입니다(순수 함수 — 테스트가 직접 부릅니다). */
         static float32 computeAmount( float32 elapsed, Duration duration );

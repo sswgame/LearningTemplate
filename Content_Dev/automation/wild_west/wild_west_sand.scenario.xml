@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  서부 초원의 흘러내리는 · 반짝이는 모래(시작 화면에 보이는지는 계산값). 시간을 멈추고 오브젝트(SandDrift)를 켜고 끈 두 장을 견준다.
+  실행: App -scenario=dev/automation/wild_west/wild_west_sand.scenario.xml -unattended
+-->
+<Scenario name="game.wild_west.wild_west_sand" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/maps/wild_west/prairie.scene.xml"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Variable name="gv_timeScale" value="0"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="wild_west_sand_on.ppm"/>
+	<DevCommand line="object.active SandDrift 0"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="wild_west_sand_off.ppm"/>
+	<Variable name="gv_timeScale" value="1"/>
+
+	<ExpectImagesDiffer first="wild_west_sand_on.ppm" second="wild_west_sand_off.ppm" region="0,0,1,1" minDiffering="0.002"/>
+	<Pass/>
+</Scenario>

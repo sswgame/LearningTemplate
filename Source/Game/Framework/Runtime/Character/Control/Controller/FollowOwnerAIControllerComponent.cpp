@@ -115,4 +115,16 @@ namespace sw
         blackboard.set( Internal::kFollowPositionKey, float3{ ownerPosition._x, pawnPosition._y, ownerPosition._z } );
         blackboard.set( Internal::kOwnerDistanceKey, float3::getHorizontalDistance( pawnPosition, ownerPosition ) );
     }
+
+    void FollowOwnerAIControllerComponent::holdPosition( const PawnComponent& pawn )
+    {
+        using Internal                  = FollowOwnerAIControllerComponentInternal;
+        const SceneComponent* pPawnRoot = pawn.findOwnerScene();
+        if ( pPawnRoot == nullptr )
+            return;
+        Blackboard& blackboard = getBlackboard();
+        blackboard.set( Internal::kFollowPositionKey, pPawnRoot->getWorldPosition() );
+        blackboard.set( Internal::kOwnerDistanceKey, 0.0f );
+        blackboard.clearValue( Internal::kCalledKey );
+    }
 } // namespace sw

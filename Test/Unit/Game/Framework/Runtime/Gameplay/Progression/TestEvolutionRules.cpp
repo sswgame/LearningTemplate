@@ -102,4 +102,16 @@ SW_TEST_CASE( EvolutionRulesTest, PendingWaitsForChoiceOrShowTime )
     SW_EXPECT_FALSE( pending.isActive() );
 }
 
+/** @brief [EvolutionRulesTest] 물리친 레벨까지는 자동 진화를 묻지 않고, 성장이 없는 대상(0)도 물리치면 막힌다 */
+SW_TEST_CASE( EvolutionRulesTest, DeclinedLevelBlocksUntilGrown )
+{
+    sw::EvolutionRecord record{};
+    SW_EXPECT_FALSE( record.isDeclined( 0 ) );
+    record.decline( 5 );
+    SW_EXPECT_TRUE( record.isDeclined( 5 ) );
+    SW_EXPECT_FALSE( record.isDeclined( 6 ) );
+    record.decline( 0 );
+    SW_EXPECT_TRUE( record.isDeclined( 0 ) );
+}
+
 SW_TEST_FILE_END()

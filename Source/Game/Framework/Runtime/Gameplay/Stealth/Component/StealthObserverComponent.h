@@ -53,20 +53,27 @@ namespace sw
         /** @brief 끕니다(카메라 해킹 · 차단기 · 제압). 끄면 감각 기억과 단계를 잊습니다. */
         void                  disable();
         const AwarenessState& getAwareness() const { return _awareness; }
-        /** @brief 씬에 발각한 관찰자가 있으면 true 입니다(법 · 전투 음악이 묻는다). */
-        static bool isAnyAlerted( const GameObjectManager& manager );
+        /** @brief 꺼진 눈입니다. 범죄의 목격자(`LawWitnessComponent`)도 되지 못합니다. */
+        bool isDisabled() const { return _bDisabled != SW_FALSE; }
+        /**
+         * @brief 추적 세력이 쫓을 자리를 알립니다. 수색 · 발각 중이 아니면 수색을 시작합니다.
+         * @details 수색 중에는 자리만 새로 적습니다(매 프레임 불려도 의심도가 되돌아가지 않아 직접 보면 발각까지 오릅니다).
+         */
+        void chase( const float3& position );
 
         /** @brief 순찰 시작점 · 마지막 감지 자리를 절대 자리로 싣습니다(저장한 때와 불러온 때의 월드 원점이 다를 수 있다). */
         SW_DECLARE_STATE_IO_IN_PLACE();
 
     private:
         /** @brief 한 걸음입니다(틱 뒤 — 남의 오브젝트를 읽고 고친다). */
+        FUNCTION( DevOnly )
         void observe( GameObjectManager& manager );
         /** @brief 감지한 것 가운데 이번 걸음의 입력을 고릅니다. 벽 너머와 변장에 속은 것은 보지 못한 것입니다. */
         AwarenessInput gatherInput( const GameObjectManager& manager, const float3& eye );
         /** @brief 쓰러진 몸을 찾고, 수색 중이면 가까운 은신처를 뒤집니다. */
         void searchNearby( GameObjectManager& manager, const float3& eye, const float3& forward );
         /** @brief 같은 팀의 가까운 관찰자를 마지막 자리로 부릅니다. */
+        FUNCTION( DevOnly )
         void raiseAlarm( GameObjectManager& manager, const float3& eye ) const;
         void move( SceneComponent& scene, float32 deltaTime );
         /** @brief 단계가 바뀌었으면 몸의 외곽선을 바꿉니다(의심 · 수색은 노랑, 발각은 빨강 — 잠입 상태 표시). */

@@ -7,6 +7,8 @@ export interface Host {
     request<T>(method: string, params: unknown): Promise<T>;
     /** 문서를 열고(clangd 에 didOpen) 지금 글을 준다. textDocument/ast 는 열린 문서에만 답한다. */
     open(uri: string): Promise<string>;
+    /** clangd 에 열지 않고 글만 읽는다(작업 영역 전체를 훑을 때). */
+    read(uri: string): Promise<string>;
     /**
      * 같은 파일의 URI 를 한 가지 꼴로. clangd 와 VS Code 는 Windows 드라이브를 다르게 적고(`file:///C:/…` · `file:///c%3A/…`),
      * clangd 는 열린 문서를 글자 그대로 찾으므로 요청에도 이 꼴을 쓴다.
@@ -18,7 +20,8 @@ export interface Host {
 
 export interface Location { uri: string; range: Range }
 export interface DocumentSymbol { name: string; detail?: string; kind: number; range: Range; selectionRange: Range; children?: DocumentSymbol[] }
-export interface AstNode { role: string; kind: string; detail?: string; range?: Range; children?: AstNode[] }
+export interface AstNode { role: string; kind: string; detail?: string; arcana?: string; range?: Range; children?: AstNode[] }
+export interface SymbolInfo { name: string; containerName: string; usr?: string }
 
 /** https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#symbolKind */
 export const SymbolKind = { Namespace: 3, Class: 5, Method: 6, Field: 8, Constructor: 9, Enum: 10, Interface: 11, Function: 12, Struct: 23 } as const;
@@ -35,6 +38,8 @@ export interface FeatureResult {
     /** uri → 겹치지 않는 편집(원문 오프셋) */
     edits: Map<string, { text: string; edits: OffsetEdit[] }>;
     unresolved: Unresolved[];
+    /** 편집을 적용한 뒤 옮길 파일(URI) */
+    rename?: { from: string; to: string };
     /** 아무것도 하지 않은 까닭 */
     message?: string;
 }
@@ -66,6 +71,33 @@ export class Session {
     async locations(method: string, uri: string, position: Position, extra: object = {}): Promise<Location[]> {
         const result = await this.host.request<Location | Location[] | null>(method, { textDocument: { uri }, position, ...extra });
         return result ? ([] as Location[]).concat(result) : [];
+    }
+
+    /** 참조. clangd 가 상한에서 잘랐을 수 있으면 던진다 — 잘린 목록으로는 아무것도 바꾸지 않는다. */
+    async references(uri: string, position: Position, includeDeclaration: boolean): Promise<Location[]> {
+        const found = await this.locations('textDocument/references', uri, position, { context: { includeDeclaration } });
+        const limit = this.host.referenceLimit;
+        if (limit > 0 && found.length >= limit) {
+            throw new Error(`참조가 ${limit} 곳 이상이라 목록이 잘렸을 수 있습니다. clangd.arguments 에 --limit-references=0 을 넣고 clangd 를 다시 시작하세요.`);
+        }
+        // clangd 는 같은 자리를 두 번 주기도 한다(별칭 · 지운 함수)
+        return [...new Map(found.map(l => [`${this.host.canonical(l.uri)}:${l.range.start.line}:${l.range.start.character}`, l])).values()];
+    }
+
+    async symbolInfo(uri: string, position: Position): Promise<SymbolInfo | undefined> {
+        return (await this.host.request<SymbolInfo[] | null>('textDocument/symbolInfo', { textDocument: { uri }, position }))?.[0];
+    }
+
+    private readonly asts = new Map<string, Promise<AstNode | null>>();
+
+    /** 파일 전체의 AST(그 파일의 선언만) */
+    ast(uri: string): Promise<AstNode | null> {
+        let found = this.asts.get(uri);
+        if (!found) {
+            found = this.host.request<AstNode | null>('textDocument/ast', { textDocument: { uri } });
+            this.asts.set(uri, found);
+        }
+        return found;
     }
 }
 

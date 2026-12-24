@@ -7,6 +7,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
@@ -25,12 +26,13 @@ namespace sw
     ENUM()
     enum class MountResult : uint8
     {
-        Mounted = 0,  ///< 탔다
-        SeatTaken,    ///< 누가 앉아 있거나, 탑승자가 이미 어딘가에 앉아 있다
-        TooFar,       ///< 좌석의 타는 거리 밖이다
-        NoSocket,     ///< 탈것 외형에 좌석 소켓이 없거나 붙일 수 없다
-        NotPossessed, ///< 운전석인데 탑승자를 쥔 조종자가 없다. 넘겨줄 빙의가 없는 경우이다
-        NoVehiclePawn ///< 운전석인데 탈것에 폰이 없다
+        Mounted = 0,   ///< 탔다
+        SeatTaken,     ///< 누가 앉아 있거나, 탑승자가 이미 어딘가에 앉아 있다
+        TooFar,        ///< 좌석의 타는 거리 밖이다
+        NoSocket,      ///< 탈것 외형에 좌석 소켓이 없거나 붙일 수 없다
+        NotPossessed,  ///< 운전석인데 탑승자를 쥔 조종자가 없다. 넘겨줄 빙의가 없는 경우이다
+        NoVehiclePawn, ///< 운전석인데 탈것에 폰이 없다
+        NotAllowed     ///< 다른 탑승자에게 내준 좌석이다(`setReservedRider`)
     };
 } // namespace sw
 
@@ -138,15 +140,21 @@ namespace sw
         bool                    isDriverSeat() const { return _bDriverSeat; }
         void                    setDriverSeat( bool bDriverSeat ) { _bDriverSeat = bDriverSeat; }
         bool                    isFree() const { return _occupant.isValid() == false; }
-        const hashed_string&    getSocketName() const { return _socketName; }
-        void                    setSocketName( const hashed_string& socketName ) { _socketName = socketName; }
-        const float3&           getSeatOffset() const { return _seatOffset; }
-        void                    setSeatOffset( const float3& offset ) { _seatOffset = offset; }
-        const float3&           getExitOffset() const { return _exitOffset; }
-        void                    setExitOffset( const float3& offset ) { _exitOffset = offset; }
-        const hashed_string&    getRiderPoseParameter() const { return _riderPoseParameter; }
-        float32                 getEnterDistance() const { return _enterDistance; }
-        void                    setEnterDistance( float32 distance ) { _enterDistance = distance; }
+        /**
+         * @brief 이 좌석을 @p rider 에게만 내줍니다. 무효 핸들이면 아무도 못 앉습니다. 부르지 않은 좌석은 누구나 앉습니다.
+         * @details 누가 앉을 수 있는지의 규칙은 이 좌석을 가진 오브젝트의 다른 컴포넌트가 정한다(길들인 생물은 주인만).
+         */
+        void                 setReservedRider( const GameObjectHandle& rider ) { _reservedRider = rider; }
+        bool                 allowsRider( const GameObjectHandle& rider ) const { return _reservedRider.has_value() == false || *_reservedRider == rider; }
+        const hashed_string& getSocketName() const { return _socketName; }
+        void                 setSocketName( const hashed_string& socketName ) { _socketName = socketName; }
+        const float3&        getSeatOffset() const { return _seatOffset; }
+        void                 setSeatOffset( const float3& offset ) { _seatOffset = offset; }
+        const float3&        getExitOffset() const { return _exitOffset; }
+        void                 setExitOffset( const float3& offset ) { _exitOffset = offset; }
+        const hashed_string& getRiderPoseParameter() const { return _riderPoseParameter; }
+        float32              getEnterDistance() const { return _enterDistance; }
+        void                 setEnterDistance( float32 distance ) { _enterDistance = distance; }
         /** @brief 핸들 · 발판의 가운데(탈것 기준)와 두 손 · 두 발의 좌우 간격 절반을 정합니다. 간격 0 은 그 쪽이 없는 좌석입니다. */
         void setLimbPoints( const float3& handPoint, float32 handSpread, const float3& footPoint, float32 footSpread );
         /** @brief 탈것 월드 변환 @p vehicleWorld 에서 앉은 사람의 손 · 발이 닿을 점입니다. */
@@ -213,6 +221,8 @@ namespace sw
         PROPERTY( Category = "Seat", DisplayName = "Ride Feel", Tooltip = "How the seat acceleration leans the rider, kicks the camera and drives the ride sounds" )
         RideFeelSettings _rideFeel{};
 
+        PROPERTY( Transient )
+        optional<GameObjectHandle> _reservedRider{}; ///< 비어 있으면 누구나. 값은 좌석을 내준 쪽이 다시 세운다(세이브에 없다)
         PROPERTY( Transient )
         GameObjectHandle _indexSource{}; ///< 색인에 적는 이 좌석의 오브젝트 핸들(`onRegister` 가 받는다 — `onUnregister` 때는 소유자가 이미 끊겼을 수 있다)
         PROPERTY( RuntimeState )

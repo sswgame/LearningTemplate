@@ -5,6 +5,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/DelegateSlot.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Time/Countdown.h"
 
@@ -147,6 +148,15 @@ namespace sw
         /** @brief 증언의 앞 문장으로 돌아갑니다. */
         FUNCTION( DevCommand = "dialogue.rewind", Tooltip = "Go back to the previous testimony statement" )
         bool rewind();
+        /** @brief 지금 증언 문장을 다른 배심원의 문장과 맞대려고 붙잡습니다. */
+        FUNCTION( DevCommand = "dialogue.mark", Tooltip = "Hold the current testimony statement for a comparison" )
+        bool mark();
+        /**
+         * @brief 붙잡은 문장과 지금 문장을 맞댑니다. 어느 한쪽의 `_conflictNode` 가 다른 쪽이면 그 노드의 제시 핀으로 가고 true 입니다.
+         * @details 어긋나지 않는 짝은 신뢰를 잃고 false, 붙잡은 것이 없거나 같은 문장이면 벌 없이 false 입니다.
+         */
+        FUNCTION( DevCommand = "dialogue.contrast", Tooltip = "Compare the held statement with the current one" )
+        bool contrast();
         /** @brief 넘기기 방식을 `Manual` · `Auto` · `Skip` 이름으로 정합니다. 모르는 이름은 false 입니다. */
         FUNCTION( DevCommand = "dialogue.mode", Tooltip = "Playback mode: Manual, Auto or Skip" )
         bool                 setPlaybackMode( string_view modeName );
@@ -164,6 +174,8 @@ namespace sw
         const hashed_string& getCurrentPose() const { return _currentPose; }
         FUNCTION( Watch = "Dialogue.Trust", Tooltip = "Trust left in the cross-examination" )
         int32 getTrust() const;
+        FUNCTION( Watch = "Dialogue.Marked", Tooltip = "Node id of the held testimony statement (0: none)" )
+        uint32 getMarkedStatement() const { return _record.getMarkedStatement(); }
         FUNCTION( Watch = "Dialogue.ChoiceRemaining", Tooltip = "Seconds left to answer the choice" )
         float32 getChoiceRemaining() const { return _choiceTimer.getRemaining(); }
         FUNCTION( Watch = "Dialogue.Backlog", Tooltip = "Number of lines in the dialogue log" )
@@ -194,6 +206,8 @@ namespace sw
         void setFlags( GameFlags* pFlags );
         /** @brief 조건 · 동작이 쓸 문맥의 바탕입니다(태그 · 달력 칸 등). 값을 복사합니다. 플래그는 `setFlags` 가 얹습니다. */
         void setGameplayContext( const GameplayContext& context );
+        /** @brief 말을 거는 플레이어입니다. 조건 · 동작(`reputationTier` · `reputation.act` · `questDone`)이 그 오브젝트의 평판 · 일지를 읽고 씁니다. 저장하지 않으니 대화를 잇는 쪽이 다시 정합니다. */
+        void setListener( GameObjectHandle listener ) { _listener = listener; }
         /** @brief `_bPostSubtitles` 가 줄을 보낼 곳입니다. 테스트가 정하며 nullptr 이면 엔진 서비스(`ISubtitleSink`, 전용 서버는 없다)를 씁니다. 빌려 씁니다. */
         void setSubtitleSink( ISubtitleSink* pSubtitleSink ) { _pSubtitleSinkOverride = pSubtitleSink; }
 
@@ -217,7 +231,9 @@ namespace sw
     private:
         /** @brief `_graph` 의 Branch · Action 노드를 컴파일합니다. 틀린 글이 하나라도 있으면(오류는 로그에 남는다) 그래프를 비우고 false 입니다. 대화가 틀린 분기를 타지 않게 로드에서 멈춘다. */
         [[nodiscard]] bool compileGraph();
-        /** @brief 쓸 플래그입니다(`setFlags` 로 준 것, 없으면 씬의 월드 플래그). 둘 다 없으면 nullptr 입니다. */
+        /** @brief 같은 오브젝트의 상호작용이 끝났을 때 @p user 를 듣는 이로 두고 대화를 처음부터 엽니다. 이미 사람을 기다리는 중이면 그대로 둡니다. */
+        void handleUsed( const GameObject& user );
+        /** @brief 쓸 플래그입니다(`setFlags` 로 준 것,없으면 씬의 월드 플래그). 둘 다 없으면 nullptr 입니다. */
         GameFlags* findFlags() const;
         /** @brief 노드 @p nodeID 를 평가할 문맥입니다. 씨앗은 (진행 번호, 노드)입니다. */
         GameplayContext makeWorld( uint32 nodeID ) const;
@@ -281,7 +297,9 @@ namespace sw
         GameFlags*                   _pFlags;
         PROPERTY( Transient )
         GameplayContext _world;
-        ISubtitleSink*  _pSubtitleSinkOverride; ///< 자막을 보낼 곳(테스트), nullptr 이면 엔진 서비스
+        PROPERTY( Category = "Dialogue", DisplayName = "Listener", Tooltip = "Player object whose reputation and quests the conditions read; a game mode may set it at talk time" )
+        GameObjectHandle _listener{};
+        ISubtitleSink*   _pSubtitleSinkOverride; ///< 자막을 보낼 곳(테스트), nullptr 이면 엔진 서비스
         PROPERTY( Transient )
         string _currentSpeaker;
         PROPERTY( Transient )
@@ -332,6 +350,7 @@ namespace sw
         PROPERTY( Transient )
         Countdown _autoTimer{};
         PROPERTY( Transient )
-        float32 _tickDeltaSeconds{ 0.0f }; ///< 이번 틱의 시간(틱 뒤 `update` 가 읽는다)
+        float32      _tickDeltaSeconds{ 0.0f }; ///< 이번 틱의 시간(틱 뒤 `update` 가 읽는다)
+        Subscription _usedSubscription{};       ///< 같은 오브젝트의 상호작용 완료 구독(말 걸기)
     };
 } // namespace sw

@@ -85,6 +85,10 @@ namespace sw
         PROPERTY( Replicated, Min = 0, Max = 1 )
         uint8 _bGrounded{ SW_FALSE };
 
+        /// 위 방향이 +Y 인 중력 좌표 → 월드 회전(행성 중력). 걷는 · 필드 · 공중 · 수직 속도는 이 좌표의 값이다. 걸음마다 최단 회전을 쌓으므로 상태에 싣는다
+        PROPERTY( Replicated, Min = -2, Max = 2 )
+        quaternion _gravityFrame{};
+
         CharacterMovementMode getMovementMode() const { return _movementMode; }
     };
 } // namespace sw
@@ -111,7 +115,7 @@ namespace sw
         /** @brief 입력 칸을 놓습니다. */
         ~CharacterControllerComponent() override;
 
-        /** @brief 원하는 수평 이동 속도(월드, 미터/초)입니다. 다시 부를 때까지 유지합니다. Y 는 보지 않습니다(중력 · 점프가 정한다). */
+        /** @brief 원하는 수평 이동 속도(미터/초)입니다. 다시 부를 때까지 유지합니다. 중력 좌표(`getGravityFrame`, 평지에서는 월드)의 XZ 이고 Y 는 보지 않습니다(중력 · 점프가 정한다). */
         void setMoveVelocity( const float3& velocity );
         /**
          * @brief 헤엄칠 때 위(+) · 아래(-)로 가려는 속도(미터/초)입니다. 다시 부를 때까지 유지하며, 이동 방식이 `Swimming` 인 스텝만 씁니다(걷기 · 낙하의 수직은 중력 · 점프가 정한다).
@@ -171,6 +175,13 @@ namespace sw
         void applyPhysicsField( const PhysicsFieldSample& sample );
         /** @brief 지난 물리 프레임에 쓴 필드입니다(진단 · 감시 값). */
         const PhysicsFieldSample& getPhysicsField() const { return _frameField; }
+        /** @brief 위가 +Y 인 중력 좌표를 월드로 옮기는 회전입니다. 지역 필드의 `_gravityUp` 을 따라 돌고, 그런 지역을 만난 적이 없으면 항등입니다. */
+        const quaternion& getGravityFrame() const { return _gravityFrame; }
+        /** @brief 지금 몸의 위 방향(월드 단위 벡터)입니다. */
+        float3 getUpDirection() const { return float3::transform( float3{ 0.0f, 1.0f, 0.0f }, _gravityFrame ); }
+        /** @brief 위 방향의 Y 성분입니다(감시 값 — 평지 1, 행성 아랫면 -1). */
+        FUNCTION( Watch = "Gravity.UpY", Tooltip = "Y of the character's up direction: 1 on flat ground, -1 on the underside of a planet" )
+        float32 getUpY() const { return getUpDirection()._y; }
         /** @brief 마지막 스텝에 바닥을 딛고 있었는지입니다. */
         bool isGrounded() const { return _bGrounded; }
         /** @brief 마지막 스텝의 바닥 법선입니다. */
@@ -191,6 +202,7 @@ namespace sw
         static constexpr float32 kSpotGroundClearance = 0.05f; ///< 빈 자리를 볼 때 발을 바닥에서 띄우는 높이(m) — 바닥과 겹치지 않게
         static constexpr int32   kSpotDirectionCount  = 8;     ///< 빈 자리를 찾을 때 고리마다 보는 방향 수
         static constexpr float32 kBodyDensity         = 1.0f;  ///< 캐릭터 몸의 밀도(물 = 1) — 유체 밀도가 이보다 크면 떠오른다
+        static constexpr float32 kGravityTurnRate     = 6.0f;  ///< 중력 방향이 바뀔 때 몸이 도는 빠르기(rad/s)
 
         /** @brief 상태 해시에 트랜스폼과 속도 · 접지를 접습니다. */
         void foldStateHash( Hasher& inoutBuilder ) const override;
@@ -285,6 +297,13 @@ namespace sw
         void discardPendingCommands();
         /** @brief 옮긴 결과(`_state`)에서 이동 방식 · 수직 속도 · 공중 관성 · 바닥 회전을 잇습니다. */
         void finishStep( float32 fixedDeltaTime );
+        /** @brief 중력 좌표를 @p fieldUp(0 이면 월드 위) 쪽으로 돌립니다. 떠 있으면 공중 속도 · 수직 속도의 월드 값을 지킨다. */
+        void turnGravityFrame( const float3& fieldUp, float32 fixedDeltaTime );
+        /** @brief 월드 벡터 @p world 를 중력 좌표로 옮깁니다. 항등이면 그대로다(평지의 걸음이 비트까지 같다). */
+        float3 toGravityLocal( const float3& world ) const { return _gravityFrame == quaternion{} ? world : float3::transform( world, _gravityFrame.inverse() ); }
+        float3 toGravityWorld( const float3& local ) const { return _gravityFrame == quaternion{} ? local : float3::transform( local, _gravityFrame ); }
+        /** @brief 트랜스폼에서 읽은 회전이 지난번에 쓴 중력 좌표를 얹은 것이면 벗깁니다(두 번 얹히지 않게). */
+        void stripGravityFrame( quaternion& inoutRotation ) const;
 
     private:
         /** @brief `isSpotFree` 의 몸통입니다. 겹침 결과를 받는 그릇 @p scratch 를 부르는 쪽이 쥐어 `findFreeSpot` 의 고리 탐색이 자리마다 할당하지 않는다. */
@@ -306,6 +325,10 @@ namespace sw
         float3 _fieldVelocity{}; ///< 필드의 가속 · 흐름이 쌓은 수평 속도(당김 · 해류) — 디디면 접지만큼 줄어든다
         PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: horizontal velocity kept in the air (launch, leaving a moving floor)" )
         float3 _airVelocity{}; ///< 발사 · 떠난 바닥의 수평 속도 — 땅에 다시 닿으면 0
+        PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: rotation from the gravity frame (up = +Y) to the world" )
+        quaternion _gravityFrame{};
+        PROPERTY( Transient )
+        quaternion _writtenGravityFrame{}; ///< 트랜스폼에 마지막으로 얹은 중력 좌표
 
         PROPERTY( Transient )
         PhysicsCharacterState3D                _state;

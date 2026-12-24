@@ -102,7 +102,7 @@ namespace sw
     void CharacterControllerComponent::addRootMotionDisplacement( const float3& worldDisplacement )
     {
         _commandSlot.edit( [&worldDisplacement]( CharacterCommand3D& command )
-        { command._pendingRootMotion += float3{ worldDisplacement._x, 0.0f, worldDisplacement._z }; } );
+        { command._pendingRootMotion += worldDisplacement; } ); // Y 는 걸음이 중력 좌표로 옮긴 뒤 버린다
     }
 
     void CharacterControllerComponent::launch( const float3& velocity )
@@ -132,7 +132,7 @@ namespace sw
     void CharacterControllerComponent::addSurfaceVelocity( const float3& velocity )
     {
         _commandSlot.edit( [&velocity]( CharacterCommand3D& command )
-        { command._pendingSurfaceVelocity += float3{ velocity._x, 0.0f, velocity._z }; } );
+        { command._pendingSurfaceVelocity += velocity; } );
     }
 
     void CharacterControllerComponent::applyMoveScale( float32 scale )
@@ -322,6 +322,7 @@ namespace sw
             releasePhysics( physics ); // 배율 0 — 캡슐을 지을 수 없다(`readWorldPose` 가 알렸다). 배율이 돌아오면 다시 만든다
             return;
         }
+        stripGravityFrame( _worldRotation );
         // 캡슐은 지을 때 배율을 굽는다. 배율이 바뀌면 캐릭터는 두고 크기만 간다(속 바디의 접촉 · 세로 속도가 이어진다. 강체 `applyScaledShape` 와 같다, 감사 S-4).
         // 줄인 키도 같은 길이다 — 캐릭터를 두고 크기만 바꾼다(언리얼 `SetCapsuleHalfHeight`).
         _appliedHeightReduction  = requestedReduction;
@@ -423,6 +424,7 @@ namespace sw
         _previousPosition   = _state._position;
         _queuedStepVelocity = beginStep( command, _frameMoveScale, pScene->getGravity()._y, fixedDeltaTime * timeScale ) * timeScale;
         _queuedStepSeconds  = fixedDeltaTime;
+        pScene->setCharacterUp( _character, getUpDirection() );
         // 옮기기는 씬이 모든 캐릭터를 모아 한 번에 한다(이 스텝의 모든 `onPrePhysicsStep` 뒤, 월드 스텝 앞) — 결과는 `onPostPhysicsStep` 이 잇는다.
         physics.queueCharacterMove( _character, _queuedStepVelocity );
     }
@@ -437,38 +439,44 @@ namespace sw
             _fieldVelocity = float3{};
             _airVelocity   = float3{};
         }
+        turnGravityFrame( _frameField._gravityUp, fixedDeltaTime );
         float32 jumpSpeed = command._pendingJumpSpeed;
         bool    bLaunched = false;
         if ( command._pendingLaunch.getLengthSquared() > 0.0f )
         {
-            jumpSpeed    = command._pendingLaunch._y;
-            _airVelocity = float3{ command._pendingLaunch._x, 0.0f, command._pendingLaunch._z };
-            bLaunched    = true;
+            const float3 launch = toGravityLocal( command._pendingLaunch );
+            jumpSpeed           = launch._y;
+            _airVelocity        = float3{ launch._x, 0.0f, launch._z };
+            bLaunched           = true;
         }
         // 이동 계수는 걷는 몫(요청 · 루트 모션)에만 든다 — 면이 나르는 속도와 공중 관성은 환경 저항과 상관없다.
         const PhysicsFieldSample& field         = _frameField;
-        const float3              requestedWalk = ( command._moveVelocity + _frameRootMotionVelocity ) * moveScale;
+        const float3              rootMotion    = toGravityLocal( _frameRootMotionVelocity );
+        const float3              surface       = toGravityLocal( _frameSurfaceVelocity );
+        const float3              acceleration  = toGravityLocal( field._acceleration );
+        const float3              flow          = toGravityLocal( field._flowVelocity );
+        const float3              requestedWalk = ( command._moveVelocity + float3{ rootMotion._x, 0.0f, rootMotion._z } ) * moveScale;
         // 접지(빙판): 디딘 채로 접지가 보통보다 낮으면 걷는 속도가 요청으로 천천히 간다(미끄러진다). 보통 접지 · 공중은 요청 그대로다(필드가 없을 때와 같다).
         const bool bSlippery = _state._bGrounded && field._friction < 1.0f;
         _walkVelocity        = bSlippery ? float3::lerp( _walkVelocity, requestedWalk, MathUtil::saturate( field._friction * kFrictionResponse * fixedDeltaTime ) ) : requestedWalk;
         // 필드의 가속 · 흐름이 쌓는 수평 속도(당김 · 해류). 저항은 흐름으로 끌고, 디디면 접지만큼 줄어든다.
-        _fieldVelocity = _fieldVelocity + float3{ field._acceleration._x, 0.0f, field._acceleration._z } * fixedDeltaTime;
+        _fieldVelocity = _fieldVelocity + float3{ acceleration._x, 0.0f, acceleration._z } * fixedDeltaTime;
         if ( field._drag > 0.0f )
-            _fieldVelocity = _fieldVelocity + ( float3{ field._flowVelocity._x, 0.0f, field._flowVelocity._z } - _fieldVelocity ) * MathUtil::saturate( field._drag * fixedDeltaTime );
+            _fieldVelocity = _fieldVelocity + ( float3{ flow._x, 0.0f, flow._z } - _fieldVelocity ) * MathUtil::saturate( field._drag * fixedDeltaTime );
         if ( _state._bGrounded )
             _fieldVelocity = _fieldVelocity * ( 1.0f - MathUtil::saturate( kFieldGroundDamping * field._friction * fixedDeltaTime ) );
         // 직전 스텝을 디딘 채 끝냈으면 이번 스텝은 바닥이 실어 나른다(`moveCharacter` 가 바닥 속도를 더한다) — 떠날 때 이은 공중 관성을 함께 쓰면 두 번 실린다.
         // 흔들리는 갑판에서 떴다 내렸다 할 때마다 그렇게 앞서 나가 선원이 배보다 빨리 가 떨어졌다(boat). 이번 스텝의 발사만 남긴다.
         if ( _state._bGrounded && bLaunched == false )
             _airVelocity = float3{};
-        float3 moveVelocity = _walkVelocity + _fieldVelocity + _frameSurfaceVelocity + _airVelocity;
+        float3 moveVelocity = _walkVelocity + _fieldVelocity + surface + _airVelocity;
         // 서 있으면 떨어지는 속도를 지우고, 떠 있으면 중력을 쌓는다(필드의 중력 배율 · 부력 · 가속 · 저항). 점프는 그 위에 덮는다.
         if ( _state._bGrounded && _verticalSpeed < 0.0f )
             _verticalSpeed = 0.0f;
         _verticalSpeed += gravityY * _gravityScale * field._gravityScale * fixedDeltaTime;
-        _verticalSpeed += ( field.computeBuoyancy( MathUtil::abs( gravityY ), kBodyDensity ) + field._acceleration._y ) * fixedDeltaTime;
+        _verticalSpeed += ( field.computeBuoyancy( MathUtil::abs( gravityY ), kBodyDensity ) + acceleration._y ) * fixedDeltaTime;
         if ( field._drag > 0.0f )
-            _verticalSpeed += ( field._flowVelocity._y - _verticalSpeed ) * MathUtil::saturate( field._drag * fixedDeltaTime );
+            _verticalSpeed += ( flow._y - _verticalSpeed ) * MathUtil::saturate( field._drag * fixedDeltaTime );
         // 헤엄: 손발이 낼 수 있는 속도까지만 끈다 — 부력 · 흐름 · 뛰어오름이 이미 더 빠르면 그대로다(걷기 요청과 같이 바로 든다).
         if ( _movementMode == CharacterMovementMode::Swimming && command._verticalMoveSpeed != 0.0f )
             _verticalSpeed = command._verticalMoveSpeed > 0.0f ? MathUtil::max( _verticalSpeed, command._verticalMoveSpeed ) : MathUtil::min( _verticalSpeed, command._verticalMoveSpeed );
@@ -479,24 +487,55 @@ namespace sw
         _bStepClimb       = bClimb ? SW_TRUE : SW_FALSE;
         if ( bClimb )
         {
-            _walkVelocity  = float3{};
-            _fieldVelocity = float3{};
-            _airVelocity   = float3{};
-            moveVelocity   = float3{ _frameClimbVelocity._x, 0.0f, _frameClimbVelocity._z };
-            _verticalSpeed = _frameClimbVelocity._y;
+            _walkVelocity      = float3{};
+            _fieldVelocity     = float3{};
+            _airVelocity       = float3{};
+            const float3 climb = toGravityLocal( _frameClimbVelocity );
+            moveVelocity       = float3{ climb._x, 0.0f, climb._z };
+            _verticalSpeed     = climb._y;
         }
         // 이동기 지정 속도: 걷기 · 필드 없이 준 속도만 쓴다. 공중 관성 · 수직 속도에 넣어 두므로 그 상태를 놓으면 운동량이 그대로 이어진다(두 칸은 복제 상태다).
         const bool bImpulse = bLaunched || jumpSpeed > 0.0f;
         const bool bDrive   = _bFrameDrive == SW_TRUE && bImpulse == false;
         if ( bDrive && bClimb == false )
         {
-            _walkVelocity  = float3{};
-            _fieldVelocity = float3{};
-            _airVelocity   = float3{ _frameDriveVelocity._x, 0.0f, _frameDriveVelocity._z };
-            _verticalSpeed = _frameDriveVelocity._y;
-            moveVelocity   = _airVelocity + _frameSurfaceVelocity;
+            _walkVelocity      = float3{};
+            _fieldVelocity     = float3{};
+            const float3 drive = toGravityLocal( _frameDriveVelocity );
+            _airVelocity       = float3{ drive._x, 0.0f, drive._z };
+            _verticalSpeed     = drive._y;
+            moveVelocity       = _airVelocity + surface;
         }
-        return float3{ moveVelocity._x, _verticalSpeed, moveVelocity._z };
+        return toGravityWorld( float3{ moveVelocity._x, _verticalSpeed, moveVelocity._z } );
+    }
+
+    void CharacterControllerComponent::turnGravityFrame( const float3& fieldUp, float32 fixedDeltaTime )
+    {
+        const bool bNoFieldUp = fieldUp.getLengthSquared() <= MathUtil::kEpsilon;
+        if ( bNoFieldUp && _gravityFrame == quaternion{} )
+            return; // 평지
+        const float3     targetUp = bNoFieldUp ? float3{ 0.0f, 1.0f, 0.0f } : fieldUp.normalize();
+        const quaternion full     = quaternion::fromToRotation( getUpDirection(), targetUp );
+        const quaternion turn     = quaternion::rotateTowards( quaternion{}, full, kGravityTurnRate * fixedDeltaTime );
+        if ( turn == quaternion{} )
+            return;
+        const float3 airWorld = toGravityWorld( float3{ _airVelocity._x, _verticalSpeed, _airVelocity._z } );
+        _gravityFrame         = quaternion::concatenate( _gravityFrame, turn ).normalize();
+        if ( _bGrounded )
+            return; // 디딘 걸음은 새 바닥면을 따라 그대로 걷는다
+        const float3 air = toGravityLocal( airWorld );
+        _airVelocity     = float3{ air._x, 0.0f, air._z };
+        _verticalSpeed   = air._y;
+    }
+
+    void CharacterControllerComponent::stripGravityFrame( quaternion& inoutRotation ) const
+    {
+        constexpr float32 kSameUpDot = 0.999f;
+        if ( _writtenGravityFrame == quaternion{} )
+            return;
+        const float3 up = float3{ 0.0f, 1.0f, 0.0f };
+        if ( float3::transform( up, inoutRotation ).dot( float3::transform( up, _writtenGravityFrame ) ) > kSameUpDot )
+            inoutRotation = quaternion::concatenate( inoutRotation, _writtenGravityFrame.inverse() ).normalize();
     }
 
     void CharacterControllerComponent::onPostPhysicsStep( const FixedStepContext& context )
@@ -523,8 +562,11 @@ namespace sw
         _pendingGroundYaw += _state._groundYawRate * fixedDeltaTime;
         _bGrounded = _state._bGrounded;
         if ( _bStepClimb == SW_TRUE )
-            _verticalSpeed = 0.0f; // 오르던 속도는 잇지 않는다 — 구역을 벗어나면 그 자리에서 떨어지기 시작한다
-        inheritStepMotion( _state, float3{ _state._carriedVelocity._x, 0.0f, _state._carriedVelocity._z }, _airVelocity );
+            _verticalSpeed = 0.0f;              // 오르던 속도는 잇지 않는다 — 구역을 벗어나면 그 자리에서 떨어지기 시작한다
+        PhysicsCharacterState3D local = _state; // 천장 · 바닥 판정은 중력 좌표의 Y 를 본다
+        local._velocity               = toGravityLocal( _state._velocity );
+        local._carriedVelocity        = toGravityLocal( _state._carriedVelocity );
+        inheritStepMotion( local, float3{ local._carriedVelocity._x, 0.0f, local._carriedVelocity._z }, _airVelocity );
     }
 
     void CharacterControllerComponent::onPhysicsFrameEnd( const FixedStepContext& context )
@@ -537,15 +579,20 @@ namespace sw
         const float3 position = float3::lerp( _previousPosition, _state._position, alpha ) + ( bManual ? _motionDisplayOffset : float3{} );
         // 회전 · 배율은 트랜스폼의 것이다. 이 프레임 시작 뒤에 누가 옮겼을 때만 다시 읽는다(자리는 아래에서 캐릭터 자리로 덮는다 — 전에도 그랬다).
         float3 current{};
-        if ( consumeTransformChange().hasChanged() && PhysicsComponent::readWorldPose( *this, current, _worldRotation, _worldScale ) == false )
-            return; // 배율 0 — 트랜스폼을 덮어쓰지 않는다(다음 프레임 시작 훅이 캐릭터를 놓는다)
+        if ( consumeTransformChange().hasChanged() )
+        {
+            if ( PhysicsComponent::readWorldPose( *this, current, _worldRotation, _worldScale ) == false )
+                return; // 배율 0 — 트랜스폼을 덮어쓰지 않는다(다음 프레임 시작 훅이 캐릭터를 놓는다)
+            stripGravityFrame( _worldRotation );
+        }
         if ( _pendingGroundYaw != 0.0f )
         {
             _worldRotation    = quaternion::concatenate( _worldRotation, quaternion::makeFromAxisAngle( float3{ 0.0f, 1.0f, 0.0f }, _pendingGroundYaw ) ).normalize();
             _pendingGroundYaw = 0.0f;
         }
         // 강체와 같이 모아 한 번에 쓴다 — 적용 · 변경 번호 맞추기는 `ScenePhysicsSubsystem::queuePoseWrite` 가 한다.
-        physics.queuePoseWrite( *this, position, _worldRotation, _worldScale );
+        _writtenGravityFrame = _gravityFrame;
+        physics.queuePoseWrite( *this, position, _gravityFrame == quaternion{} ? _worldRotation : quaternion::concatenate( _worldRotation, _gravityFrame ), _worldScale );
     }
 
     void CharacterControllerComponent::setManualSimulation( bool bManual )
@@ -575,6 +622,7 @@ namespace sw
         state._verticalSpeed = _verticalSpeed;
         state._movementMode  = _movementMode;
         state._bGrounded     = _bGrounded ? SW_TRUE : SW_FALSE;
+        state._gravityFrame  = _gravityFrame;
         return state;
     }
 
@@ -586,6 +634,7 @@ namespace sw
         _verticalSpeed                        = state._verticalSpeed;
         _movementMode                         = state.getMovementMode();
         _bGrounded                            = state._bGrounded == SW_TRUE;
+        _gravityFrame                         = state._gravityFrame.normalize();
         ScenePhysicsSubsystem* const pPhysics = getScenePhysics();
         IPhysicsScene3D* const       pScene   = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
         if ( pScene == nullptr || _character.isValid() == false )
@@ -594,6 +643,7 @@ namespace sw
             return;
         }
         pScene->setCharacterPosition( _character, state._position );
+        pScene->setCharacterUp( _character, getUpDirection() );
         pScene->refreshCharacterContacts( _character );
         (void)pScene->getCharacterState( _character, _state ); // 핸들은 위에서 살아 있음을 봤다
         _state._bGrounded = _bGrounded;                        // 걸음 계산의 "디딤" 은 앞 걸음의 결과다(찾은 접촉은 백엔드의 붙기 · 바닥 속도만 쓴다)
@@ -640,8 +690,9 @@ namespace sw
         _frameDriveVelocity      = input._driveVelocity;
         _queuedStepVelocity      = beginStep( command, MathUtil::min( _frameMoveScale, MathUtil::max( input._moveScale, 0.0f ) ), pScene->getGravity()._y, deltaTime );
         _frameRootMotionVelocity = frameRootMotion;
-        _state                   = pass == CharacterMotionPass::Live ? pScene->moveCharacter( _character, _queuedStepVelocity, deltaTime )
-                                                                     : pScene->replayCharacterMove( _character, _queuedStepVelocity, deltaTime );
+        pScene->setCharacterUp( _character, getUpDirection() );
+        _state = pass == CharacterMotionPass::Live ? pScene->moveCharacter( _character, _queuedStepVelocity, deltaTime )
+                                                   : pScene->replayCharacterMove( _character, _queuedStepVelocity, deltaTime );
         finishStep( deltaTime );
         return getMotionState();
     }
@@ -764,6 +815,7 @@ namespace sw
         _airVelocity   = float3{};
         _verticalSpeed = 0.0f;
         _bGrounded     = false;
+        _gravityFrame  = quaternion{};
     }
 } // namespace sw
 

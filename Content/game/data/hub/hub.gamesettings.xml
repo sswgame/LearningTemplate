@@ -38,6 +38,8 @@
   <inputMap path="guid:571a8d2965e699bc57a96a8e7be01bd4"/>
   <!-- 몸 이동(점프 · 달리기) — 서부 평원의 질주와 야외 활동 장소(maps/outdoors)의 점프가 함께 쓴다. Traversal 레이어라 시연 점프(Gameplay) · 상호작용(Interaction)의 Space 와 겹치지 않는다. -->
   <inputMap path="guid:822cfbe204ffa909045f4e7b99be6b7a"/>
+  <!-- 새긴 주문을 쓰는 V(SpellbookComponent, 시나리오 testbed/spell_altar). -->
+  <inputMap path="guid:8a914ff6790f4021aca3a28d2b7427d3"/>
   <!-- 항공기의 스로틀 · 콜렉티브 · 방향타(maps/aircraft). -->
   <inputMap path="guid:d2a6c81f4e7b4a0395cd1f60b8e24973"/>
   <!-- 야외 활동 장소의 위아래(헤엄 · 사다리) · 이모트. -->
@@ -104,6 +106,8 @@
   <inputMap path="guid:6daddf826b0f060c7432f01d06267673"/>
   <!-- 퀵슬롯 휠 열기 · 쪽 넘기기(maps/inventory_rules_demo 의 폰) -->
   <inputMap path="guid:7f2b91c04d5e4a86b3c19a5d60e8f417"/>
+  <!-- 테이밍(maps/taming_demo · taming_growth 의 TamerComponent) -->
+  <inputMap path="guid:5e0a7c93d1b84f26a3c9e4b17f6d02a8"/>
   <!-- 표식(핑) 휠 · 이동 표식 -->
   <inputMap path="guid:c9a35e1d7b2f4068a4d9136e8f50b2a3"/>
   <!-- 온라인 세션(OnlineSessionSubsystem) — 연결은 게임이 connect 로 연다(접속하지 않으면 혼자 하는 허브다). 서버 설정은 Config/Server/Online/Hub.json.

@@ -9,14 +9,14 @@
 // *.material 의 프로퍼티 순서 · 타입과 1:1 이다.
 SW_MATERIAL_BEGIN
 {
-    float4 _tint;       ///< 방울 색(알파 = 색 덮임. 물은 낮게, 피는 높게)
-    float  _cells;      ///< 화면 세로의 격자 칸 수(방울 크기의 역수)
-    float  _density;    ///< 칸에 방울이 생길 비율(0..1)
-    float  _refraction; ///< 굴절 세기(칸 대비)
-    float  _flowSpeed;  ///< 흘러내리는 속도(칸/초, 0 = 붙어 있다)
-    float  _trail;      ///< 흘러내린 자국 길이(칸, 0 = 없음)
-    float  _edgeBias;   ///< 0 화면 전체 · 1 가장자리에만
-    SW_MATERIAL_PADDING( 0 );
+    float4 _tint;         ///< 방울 색(알파 = 색 덮임. 물은 낮게, 피는 높게)
+    float  _cells;        ///< 화면 세로의 격자 칸 수(방울 크기의 역수)
+    float  _density;      ///< 칸에 방울이 생길 비율(0..1)
+    float  _refraction;   ///< 굴절 세기(칸 대비)
+    float  _flowSpeed;    ///< 흘러내리는 속도(칸/초, 0 = 붙어 있다)
+    float  _trail;        ///< 흘러내린 자국 길이(칸, 0 = 없음)
+    float  _edgeBias;     ///< 0 화면 전체 · 1 가장자리에만
+    float  _rainResponse; ///< 1 이면 전역 비 세기(g_MaterialGlobalRain.x)를 덮임에 곱한다(맑으면 안 보인다)
     SW_MATERIAL_PADDING( 1 );
 }
 SW_MATERIAL_END
@@ -80,6 +80,8 @@ float4 computePostProcessMaterial( PixelContext context )
     float              coverage = LensDrops::computeCoverage( float2( context._uv.x * aspect, context._uv.y ) * cells, material, g_MaterialGlobalEnvironment.w, pull );
 
     coverage *= lerp( 1.0f, smoothstep( 0.4f, 1.1f, length( context._uv * 2.0f - 1.0f ) ), saturate( material._edgeBias ) );
+
+    coverage *= lerp( 1.0f, saturate( g_MaterialGlobalRain.x ), saturate( material._rainResponse ) );
 
     const float2 refracted = context._uv + pull * material._refraction / cells;
     float3       color     = PostProcessInput::sampleSceneColor( saturate( refracted ) );

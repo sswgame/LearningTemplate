@@ -70,6 +70,17 @@ namespace sw
         PROPERTY( Name = "paths", Min = 1 )
         int32 _pathCount{ 6 }; ///< 아래에서 위로 그을 길의 수. 길이 지나간 노드만 남는다
 
+        /** @brief 층 하나를 종류 하나로 고정합니다(음수 번호는 끝에서 센다). `_floorCount` 밖이면 false 이고 바뀌지 않습니다. */
+        [[nodiscard]] bool forceFloor( const RunForcedFloorDef& forced )
+        {
+            const int32 index = forced._index < 0 ? forced._index + _floorCount : forced._index;
+            if ( index < 0 || index >= _floorCount )
+                return false;
+            _listForcedFloor.resize( static_cast<size_t>( _floorCount ) );
+            _listForcedFloor[static_cast<size_t>( index )] = forced._kind;
+            return true;
+        }
+
         /** @brief @p floor 층을 고정한 종류입니다. 고정하지 않았거나 표 밖이면 빈 이름입니다. */
         hashed_string getForcedKind( int32 floor ) const { return static_cast<size_t>( floor ) < _listForcedFloor.size() ? _listForcedFloor[static_cast<size_t>( floor )] : hashed_string{}; }
     };

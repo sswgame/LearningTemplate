@@ -205,7 +205,7 @@ namespace sw
             const float32 horizontal = float3::getHorizontalDistance( position, _focusPoint );
             if ( horizontal > Internal::kMinMoveLength )
                 yaw = OrientationUtil::turnTowardAngle( yaw, OrientationUtil::computeYaw( toFocus ), maxStep );
-            const float32 targetPitch = MathUtil::clamp( MathUtil::atan2( toFocus._y, horizontal ), -pawn.getMaxPitch(), pawn.getMaxPitch() );
+            const float32 targetPitch = MathUtil::clamp( OrientationUtil::computePitch( toFocus ), -pawn.getMaxPitch(), pawn.getMaxPitch() );
             pitch                     = OrientationUtil::turnTowardAngle( pitch, targetPitch, maxStep );
         }
         else if ( moveLength > Internal::kMinMoveLength )

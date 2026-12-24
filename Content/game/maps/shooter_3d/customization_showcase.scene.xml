@@ -62,5 +62,35 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<!-- 긴 머리(hair_2)를 흔드는 바람. 풍속 0 이라 천 · 돛은 밀지 않는다. -->
+		<entity id="7" name="Wind">
+			<GameObject _schemaVersion="0" _name="Wind" _bActive="true">
+				<_listComponent>
+					<WindComponent _localID="486898894148715097" _direction="0">
+						<_settings _strength="0.25" _gustStrength="0" _gustFrequency="0.25" _swayFrequency="1.2" _speed="0" />
+					</WindComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 꾸미기 거울(평면 반사) — 캐릭터 옆에 서 뒷모습을 비춘다. -->
+		<entity id="8" name="DressingMirror">
+			<GameObject _schemaVersion="0" _name="DressingMirror" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="4.5,1.2,2" _localRotation="0,0.72,0" _localScale="1.6,2.4,1" _attachOwner="None" _attachComponent="None" _meshID="Sprite" _materialPath="guid:0fe69db543badbcb17039bcc426ca248" _boundsRadius="0.866">
+						<_renderFlags _bRenderInCapture="false" />
+					</MeshComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="9" name="MirrorCamera">
+			<GameObject _schemaVersion="0" _name="MirrorCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="4.5,1.2,12" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="40" _nearZ="0.1" _farZ="60" _orthoHeight="10" _priority="0" _role="Capture" _bOrthographic="false">
+						<_renderOutput _screenRect="0,0,1,1" _renderTexture="rendertarget/planar_mirror" _renderTextureWidth="256" _renderTextureHeight="384" _resolutionScale="1" _updateRate="0" _target="RenderTexture" _bShadows="true" _bPostProcess="false" />
+					</CameraComponent>
+					<PlanarReflectionComponent _localID="5173920648811260419" _mirrorObject="8" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 	</entities>
 </Scene>

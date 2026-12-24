@@ -17,6 +17,8 @@
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 
 namespace sw
 {
@@ -26,9 +28,10 @@ namespace sw
         {
             static constexpr FormatDesc kStateFormat{ "MAGM", 1 };
 
-            static constexpr uint32  kBotSalt      = 1; ///< 판 씨앗에서 컴퓨터 손놀림의 수열을 뽑는 소금
-            static constexpr float32 kEvenChance   = 0.5f;
-            static constexpr float32 kMinDirection = 1.0e-3f;
+            static constexpr uint32      kBotSalt      = 1; ///< 판 씨앗에서 컴퓨터 손놀림의 수열을 뽑는 소금
+            static constexpr float32     kEvenChance   = 0.5f;
+            static constexpr float32     kMinDirection = 1.0e-3f;
+            static constexpr const utf8* kHangarFile   = "mecharena.hangar"; ///< 플랫폼 클라우드 저장의 파일 이름
         };
     } // namespace
 
@@ -38,6 +41,9 @@ namespace sw
         , _pWeapons{}
         , _pProjectiles{}
         , _pMoves{}
+        , _pHangarCatalog{}
+        , _hangar{}
+        , _listSortie{}
         , _world{}
         , _listEvent{}
     {
@@ -57,9 +63,9 @@ namespace sw
 
     optional<MechArenaSimulation> MechArenaGameModeComponent::makeWorld() const
     {
-        if ( _listEnemyPlacement.empty() || _listPlayerMech.empty() )
+        if ( _listEnemyPlacement.empty() || _listSortie.empty() )
         {
-            SW_LOG_ERROR_ID( "MechArena.TeamEmpty", "Mech arena game mode: the player deck (%#) and the enemies (%#) must not be empty - the match does not open", _listPlayerMech.size(),
+            SW_LOG_ERROR_ID( "MechArena.TeamEmpty", "Mech arena game mode: the player deck (%#) and the enemies (%#) must not be empty - the match does not open", _listSortie.size(),
                              _listEnemyPlacement.size() );
             return nullopt;
         }
@@ -72,10 +78,7 @@ namespace sw
         (void)outWorld.addTeam( hashed_string( "Player" ) ); // 팀 번호는 더한 순서다(kPlayerTeam · kEnemyTeam)
         (void)outWorld.addTeam( hashed_string( "Enemy" ) );
         MechPilotDesc player;
-        for ( const CatalogKey<MechDef>& mech : _listPlayerMech )
-        {
-            player._listMechID.push_back( mech.key() );
-        }
+        player._listMechID = _listSortie;
         for ( const CatalogKey<MechSkillDef>& skill : _listPlayerSkill )
         {
             player._listSkillID.push_back( skill.key() );
@@ -105,6 +108,8 @@ namespace sw
         if ( bCatalogsBound == false || acquireRequired( _moveDataPath, _pMoves ) == false )
             return false;
         _world.reset(); // 못 연 판은 앞 판을 남기지 않는다
+        if ( openHangar() == false )
+            return false;
         optional<MechArenaSimulation> opened = makeWorld();
         if ( opened.has_value() == false )
             return false;
@@ -114,6 +119,58 @@ namespace sw
         _random = DeterministicRandom32( DeterministicRandom32::deriveSeed( _rules._seed, MechArenaGameModeComponentInternal::kBotSalt ) );
         _listAIState.assign( static_cast<size_t>( requireWorld().getPilotCount() ), MechArenaAIState{} );
         _command = MechInput{};
+        return true;
+    }
+
+    bool MechArenaGameModeComponent::openHangar()
+    {
+        _hangar = MechHangar{};
+        _pHangarCatalog.reset();
+        if ( _hangarTreePath.path().empty() == false )
+        {
+            if ( acquireRequiredSnapshot( _hangarTreePath.path(), _pHangarCatalog ) == false )
+                return false;
+            const SkillTreeDef* const pTree = _pHangarCatalog->find( _hangarTreeID );
+            if ( pTree == nullptr )
+            {
+                SW_LOG_ERROR_ID( "MechArena.HangarTreeMissing", "Mech arena game mode: '%#' has no development tree '%#' - the match does not open", _hangarTreePath.path(),
+                                 _hangarTreeID.c_str() );
+                return false;
+            }
+            _hangar.initialize( pTree );
+            PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
+            vector<uint8>               bytes;
+            const bool                  bSaved = pStats != nullptr && pStats->readProgressFile( MechArenaGameModeComponentInternal::kHangarFile, bytes );
+            if ( bSaved && _hangar.fromText( string_view( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() ) ) == false )
+            {
+                SW_LOG_ERROR_ID( "MechArena.HangarSaveRefused", "Mech arena game mode: the saved hangar '%#' does not fit the development tree - it starts empty",
+                                 MechArenaGameModeComponentInternal::kHangarFile );
+            }
+        }
+        _listSortie.clear();
+        for ( const CatalogKey<MechDef>& mech : _listPlayerMech )
+        {
+            if ( _hangar.isOwned( mech.key() ) )
+                _listSortie.push_back( mech.key() );
+        }
+        return true;
+    }
+
+    void MechArenaGameModeComponent::saveHangar() const
+    {
+        const string                text   = _hangar.toText();
+        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
+        if ( pStats == nullptr || pStats->writeProgressFile( MechArenaGameModeComponentInternal::kHangarFile, vector<uint8>( text.begin(), text.end() ) ) == false )
+            SW_LOG_WARNING_ID( "MechArena.HangarNotSaved", "Mech arena game mode: the hangar could not be saved - it is lost when this game ends" );
+    }
+
+    bool MechArenaGameModeComponent::developNextMech()
+    {
+        const optional<hashed_string> developed = _hangar.developNext();
+        if ( developed.has_value() == false )
+            return false;
+        saveHangar();
+        SW_LOG_INFO_ID( "MechArena.Developed", "[MechArena] '%#' developed, %# points left", developed->c_str(), _hangar.getPoints() );
         return true;
     }
 
@@ -282,6 +339,11 @@ namespace sw
                 else if ( requireWorld().getMatch().getWinningTeam() == kEnemyTeam )
                     result = MatchResult::Lose;
                 finishMatch( result );
+                if ( _pHangarCatalog != nullptr )
+                {
+                    _hangar.earn( result == MatchResult::Win ? _developPointsWin : _developPointsLoss );
+                    saveHangar();
+                }
                 SW_LOG_INFO_ID( "MechArena.MatchEnd", "[MechArena] the match ends - winning team %# (-1 = draw)", requireWorld().getMatch().getWinningTeam().value_or( constant::invalid_index::kInt32 ) );
             }
         }

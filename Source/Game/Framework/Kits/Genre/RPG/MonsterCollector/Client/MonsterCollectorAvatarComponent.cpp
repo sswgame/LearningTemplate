@@ -41,6 +41,7 @@ namespace sw
         static constexpr float3  kRestSize      = float3( 1.2f, 0.3f, 1.2f );
         static constexpr float3  kLeadOffset    = float3( 1.0f, 0.0f, 0.6f );
         static constexpr float3  kFoeOffset     = float3( 3.0f, 0.0f, 0.0f );
+        static constexpr float3  kSlotOffset    = float3( 0.0f, 0.0f, -1.6f ); ///< 2:2 둘째 자리
         static constexpr float3  kPlayerScale   = float3( 1.2f, 1.2f, 1.2f );
         static constexpr float3  kMonsterScale  = float3( 1.4f, 0.8f, 1.4f );
         static constexpr float32 kMoveThreshold = 0.5f; ///< 축이 이보다 기울어야 고른 기술을 옮긴다(스틱 떨림을 고르기로 읽지 않게)
@@ -77,6 +78,8 @@ namespace sw
         /** @brief 기다리는 진화의 분기를 `Move` 축으로 고릅니다. */
         void updateBranch( int32 branchCount, float32 axis );
         void updateHUD( const MonsterCollectorGameModeComponent& director );
+        /** @brief 고른 상대 자리입니다. 그 자리가 비었으면 남은 상대 자리입니다. */
+        int32 findTargetPosition( const MonsterBattle& battle ) const;
         /** @brief 쉼터 · 플레이어 · 상대를 그립니다. */
         void draw( const MonsterCollectorGameModeComponent& director, GameObjectManager& manager );
 
@@ -85,6 +88,8 @@ namespace sw
         hashed_string _moveAction{ CommonInputActions::kMove };
         PROPERTY( Required, Category = "Input", DisplayName = "Attack Action", Tooltip = "InputMap action that uses the chosen move (required)" )
         hashed_string _attackAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Target Action", Tooltip = "InputMap action that aims the next move at the other opposing monster in a double battle (required)" )
+        hashed_string _targetAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Ball Action", Tooltip = "InputMap action that throws a ball (required)" )
         hashed_string _ballAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Switch Action", Tooltip = "InputMap action that brings in the next usable monster (required)" )
@@ -107,8 +112,12 @@ namespace sw
         hashed_string _replaceMoveAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Devolve Action", Tooltip = "InputMap action that sends the lead back to its earlier species at the camp (required)" )
         hashed_string _devolveAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Give Item Action", Tooltip = "InputMap action that hands the next held item to the lead at the camp (required)" )
+        hashed_string _giveItemAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Trade Action", Tooltip = "InputMap action that trades the lead with the trading partner (required)" )
         hashed_string _tradeAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Breed Action", Tooltip = "InputMap action that asks the first two party monsters for an egg at the camp (required)" )
+        hashed_string _breedAction{};
 
         PROPERTY( Required, Category = "View", DisplayName = "Body Prefab", Tooltip = "Prefab with one mesh, feet at its origin and one metre tall, spawned for every body the view shows" )
         AssetRef<PrefabAsset> _bodyPrefab{};
@@ -133,6 +142,8 @@ namespace sw
         int32 _moveSlot; ///< 고른 기술 슬롯
         PROPERTY( Transient )
         AxisStepEdge _moveSlotEdge; ///< 놓아야 다음 기술을 고른다
+        PROPERTY( Transient )
+        int32 _targetSlot; ///< 2:2 에서 노리는 상대 자리
     };
 
     MonsterCollectorAvatarComponent::MonsterCollectorAvatarComponent( GameObject& owner )
@@ -142,6 +153,7 @@ namespace sw
         , _hudViewModel{}
         , _moveSlot{ 0 }
         , _moveSlotEdge{}
+        , _targetSlot{ 0 }
     {
     }
 
@@ -150,7 +162,8 @@ namespace sw
     void MonsterCollectorAvatarComponent::onBeginPlay()
     {
         GameModeViewComponent::onBeginPlay();
-        _moveSlot = 0;
+        _moveSlot   = 0;
+        _targetSlot = 0;
         _moveSlotEdge.reset();
     }
 
@@ -193,6 +206,8 @@ namespace sw
         const float2 move = input.getVector2D( _moveAction );
         _moveSlotEdge.hold( move._x, kMoveThreshold );
         (void)director.submitMove( move );
+        if ( input.wasActionTriggered( _ballAction ) )
+            (void)director.submitThrowBall();
         if ( input.wasActionTriggered( _restAction ) )
             (void)director.submitRest();
         if ( input.wasActionTriggered( _depositAction ) )
@@ -207,6 +222,10 @@ namespace sw
             (void)director.submitUseStone();
         if ( input.wasActionTriggered( _tradeAction ) )
             (void)director.submitTrade();
+        if ( input.wasActionTriggered( _giveItemAction ) )
+            (void)director.submitGiveItem();
+        if ( input.wasActionTriggered( _breedAction ) )
+            (void)director.submitBreed();
         if ( input.wasActionTriggered( _replaceMoveAction ) )
             (void)director.submitReplaceMove( _moveSlot );
     }
@@ -232,9 +251,11 @@ namespace sw
     {
         updateMoveSlot( director, input.getVector2D( _moveAction )._x );
         // 쓸 수 없는 명령(빈 볼 · 교체 대기 중의 기술)은 디렉터가 거절하고 판은 그대로다.
+        if ( input.wasActionTriggered( _targetAction ) )
+            _targetSlot = MathUtil::wrapIndex( _targetSlot + 1, director.getBattle().getSlotCount() );
         if ( input.wasActionTriggered( _attackAction ) )
         {
-            (void)director.submitAttack( _moveSlot );
+            (void)director.submitAttack( _moveSlot, _targetSlot < director.getBattle().getSlotCount() ? _targetSlot : 0 );
         }
         else if ( input.wasActionTriggered( _ballAction ) )
         {
@@ -246,7 +267,7 @@ namespace sw
         }
         else if ( input.wasActionTriggered( _switchAction ) )
         {
-            const int32 active    = director.getBattle().getActiveIndex( MonsterBattle::kPlayerTeam );
+            const int32 active    = director.getBattle().getActiveIndex( director.getCommandPosition() );
             const int32 partySize = static_cast<int32>( director.getBattle().getParty( MonsterBattle::kPlayerTeam ).size() );
             for ( int32 offset = 1; offset < partySize; ++offset )
             {
@@ -273,10 +294,17 @@ namespace sw
         _hudViewModel->setTradeShown( director.isTradeReady() );
         if ( bBattle == false )
             return;
-        const MonsterInstance& foe = director.getBattle().getActive( MonsterBattle::kFoeTeam );
+        const MonsterInstance& foe = director.getBattle().getActive( findTargetPosition( director.getBattle() ) );
         _hudViewModel->setFoe( findSpeciesName( *pCatalog, foe ), foe._level, foe._hp );
         const MonsterMoveDef* const pMove = pCatalog->findMove( pLead->_arrMove[_moveSlot]._moveID );
         _hudViewModel->setMoveName( pMove != nullptr ? string_view{ pMove->_name } : string_view{} );
+    }
+
+    int32 MonsterCollectorAvatarComponent::findTargetPosition( const MonsterBattle& battle ) const
+    {
+        const int32 slot     = _targetSlot < battle.getSlotCount() ? _targetSlot : 0;
+        const int32 position = MonsterBattle::computePosition( MonsterBattle::kFoeTeam, slot );
+        return battle.isStanding( position ) ? position : MonsterBattle::computePosition( MonsterBattle::kFoeTeam, battle.getSlotCount() - 1 - slot );
     }
 
     void MonsterCollectorAvatarComponent::draw( const MonsterCollectorGameModeComponent& director, GameObjectManager& manager )
@@ -284,10 +312,19 @@ namespace sw
         _markers.showStanding( manager, _markerPrefab, director.getRestPosition(), kRestSize, _restColor );
         const AbsolutePosition player = director.getPlayerPosition();
         (void)_bodies.show( manager, _bodyPrefab, player, kPlayerScale, 0.0f, _playerColor ); // 실패는 배치가 한 번 알린다
+        if ( director.getPhase() == MonsterCollectorPhase::Explore && director.getFieldMonsterCount() > 0 )
+            (void)_bodies.show( manager, _bodyPrefab, director.getFieldMonsterPosition(), kMonsterScale, 0.0f, _foeColor );
         if ( director.getPhase() != MonsterCollectorPhase::Battle )
             return;
-        (void)_bodies.show( manager, _bodyPrefab, player + kLeadOffset, kMonsterScale, 0.0f, _leadColor );
-        (void)_bodies.show( manager, _bodyPrefab, player + kFoeOffset, kMonsterScale, 0.0f, _foeColor );
+        const MonsterBattle& battle = director.getBattle();
+        for ( int32 slot = 0; slot < battle.getSlotCount(); ++slot )
+        {
+            const float3 slotOffset = kSlotOffset * static_cast<float32>( slot );
+            if ( battle.isStanding( MonsterBattle::computePosition( MonsterBattle::kPlayerTeam, slot ) ) )
+                (void)_bodies.show( manager, _bodyPrefab, player + ( kLeadOffset + slotOffset ), kMonsterScale, 0.0f, _leadColor );
+            if ( battle.isStanding( MonsterBattle::computePosition( MonsterBattle::kFoeTeam, slot ) ) )
+                (void)_bodies.show( manager, _bodyPrefab, player + ( kFoeOffset + slotOffset ), kMonsterScale, 0.0f, _foeColor );
+        }
     }
 } // namespace sw
 

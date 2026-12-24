@@ -55,6 +55,7 @@ namespace
     }
 
     constexpr const utf8* kMonsterXML = R"(<MonsterCollectorCatalog>
+  <Friendship><Activity id="levelUp" points="5"/></Friendship>
   <Move id="tackle" name="Tackle" type="Normal" power="40" accuracy="0" pp="2"/>
   <Move id="strike" name="Strike" type="Normal" power="40" accuracy="0" pp="30"/>
   <Move id="ember" name="Ember" type="Fire" category="Special" power="40" accuracy="0" pp="25"/>
@@ -72,10 +73,15 @@ namespace
   <Weather id="Rain" boost="Water" weaken="Fire" turns="2"/>
   <Weather id="Sand" chip="16" immune="Rock" turns="5"/>
   <StatusImmunity status="Burn" types="Fire"/>
-  <Species id="flamo" name="Flamo" types="Fire" stats="50 50 50 50 50 50" evYield="0 2 0 0 0 1" catchRate="255" baseExp="70">
+  <Species id="flamo" name="Flamo" eggGroups="Field" types="Fire"stats="50 50 50 50 50 50" evYield="0 2 0 0 0 1" catchRate="255" baseExp="70">
     <Learn level="1" move="strike"/><Learn level="3" move="growl"/><Evolve to="flamor" level="3"/><Evolve to="flamox" item="stone"/>
   </Species>
-  <Species id="flamor" name="Flamor" types="Fire" stats="80 80 80 80 80 80"/>
+  <Trait id="veil" effect="TypeImmunity" type="Fire"/>
+  <Trait id="charm" effect="EnterStatChange" stat="Attack" stages="-1" item="true"/>
+  <Trait id="snack" effect="EndOfRoundHeal" value="16" item="true"/>
+  <Trait id="berry" effect="LowHPHeal" value="4" item="true"/>
+  <Species id="warded" name="Warded" types="Normal" stats="50 50 50 50 50 50" trait="veil"/>
+  <Species id="flamor" name="Flamor" eggGroups="Field"types="Fire" stats="80 80 80 80 80 80"/>
   <Species id="flamox" name="Flamox" types="Fire,Rock" stats="60 60 60 60 60 60"/>
   <Species id="pal" name="Pal" types="Normal" stats="50 50 50 50 50 50"><Evolve to="flamor" friendship="220"/></Species>
   <Species id="normie" name="Normie" types="Normal" stats="50 50 50 50 50 50" evYield="0 2 0 0 0 1" baseExp="70">
@@ -110,11 +116,13 @@ namespace
             // 양쪽 · 난수 · 잡은 개체 · 턴 순서 · 판 수 칸은 리플렉션 상태 칸이다(턴 순서는 기본값 그대로 쓴다). 머리 · 칸 순서 · 열거 폭을 베끼지 않게 전투 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
             sw::MonsterBattle                   reflected{ catalog, chart, 7 };
             sw::MonsterBattle::TeamState* const pTeam = &sw::test::ReflectedFieldRead::edit<sw::MonsterBattle::TeamState>( reflected, "_arrTeam" );
+            sw::MonsterBattle::PositionState* const pPosition = &sw::test::ReflectedFieldRead::edit<sw::MonsterBattle::PositionState>( reflected, "_arrPosition" );
             pTeam[0]._listMonster                     = _listPlayer;
-            pTeam[0]._arrStage[0]                     = _stage;
-            pTeam[0]._action                          = sw::MonsterAction{ _ballMultiplier, _actionIndex, static_cast<sw::MonsterActionKind>( _actionKind ) };
-            pTeam[0]._activeIndex                     = _activeIndex;
+            pPosition[0]._arrStage[0]                 = _stage;
+            pPosition[0]._action                      = sw::MonsterAction{ _ballMultiplier, _actionIndex, static_cast<sw::MonsterActionKind>( _actionKind ), 0 };
+            pPosition[0]._activeIndex                 = _activeIndex;
             pTeam[1]._listMonster.push_back( _foe );
+            pPosition[1]._activeIndex = 0;
             sw::test::ReflectedFieldRead::edit<sw::DeterministicRandom32>( reflected, "_random" ).setSeed( 3 );
             sw::test::ReflectedFieldRead::edit<sw::MonsterInstance>( reflected, "_captured" ) = _captured;
             sw::test::ReflectedFieldRead::edit<sw::hashed_string>( reflected, "_weatherID" )  = _weatherID;
@@ -123,7 +131,7 @@ namespace
             sw::test::ReflectedFieldRead::edit<sw::MatchResult>( reflected, "_result" )       = _result;
             const auto writeReflected                                                               = [&]( bool bNeedsSwitch )
             {
-                pTeam[0]._bNeedsSwitch = bNeedsSwitch;
+                pPosition[0]._bNeedsSwitch = bNeedsSwitch;
                 sw::Archive bytes;
                 sw::StateIO io( bytes );
                 io.reflected( reflected );
@@ -169,7 +177,10 @@ namespace
             sw::MonsterInstance          monster;
             monster._speciesID = speciesID;
             monster._level     = level;
-            monster._nickname  = pSpecies != nullptr ? pSpecies->_name : sw::string{};
+
+            monster._friendship._value = _catalog.getFriendshipRules()._startValue;
+
+            monster._nickname = pSpecies != nullptr ? pSpecies->_name : sw::string{};
             monster._exp       = pSpecies != nullptr ? _catalog.getXPCurve( pSpecies->_expGroup ).computeTotalXP( level ) : 0;
             sw::MonsterInstance::computeStats( _catalog, monster );
             if ( moveA.empty() == false )
@@ -207,7 +218,7 @@ namespace
         {
             _battle.pollEvents( _listEvent );
             const sw::MonsterBattleEvent* pEvent = sw::VectorUtil::findBy<&sw::MonsterBattleEvent::_kind>( _listEvent, sw::MonsterBattleEvent::Kind::MoveUsed );
-            const int32                   team   = pEvent != nullptr ? pEvent->_team : -1;
+            const int32                   team   = pEvent != nullptr ? pEvent->_position : -1;
             _listEvent.clear();
             return team;
         }
@@ -386,6 +397,28 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, GainExp )
 }
 
 /**
+ * @brief [MonsterCollectorRulesTest] 친밀도: 시작값 · 범위 · 레벨업 점수는 카탈로그의 `<Friendship>` 이 정한다
+ */
+SW_TEST_CASE( MonsterCollectorRulesTest, FriendshipRulesFromData )
+{
+    sw::MonsterCollectorCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCollectorCatalog>
+  <Friendship max="100" start="90"><Activity id="levelUp" points="8"/></Friendship>
+  <Move id="tap" name="Tap" type="Normal" power="10" pp="5"/>
+  <Species id="pip" name="Pip" types="Normal" stats="10 10 10 10 10 10"><Learn level="1" move="tap"/></Species>
+</MonsterCollectorCatalog>)",
+                                                   "MonsterCollectorRulesTest" ) );
+    sw::DeterministicRandom32 random{ 1 };
+    sw::MonsterInstance       monster = sw::MonsterInstance::createMonster( catalog, "pip", 2, random );
+    SW_EXPECT_EQUAL( 90, monster._friendship._value );
+    sw::vector<sw::MonsterGrowthEvent> listEvent;
+    SW_EXPECT_EQUAL( 1, sw::MonsterInstance::addXP( catalog, monster, 19, listEvent ) );
+    SW_EXPECT_EQUAL( 98, monster._friendship._value );
+    SW_EXPECT_TRUE( sw::MonsterInstance::addXP( catalog, monster, 100, listEvent ) > 0 );
+    SW_EXPECT_EQUAL( 100, monster._friendship._value ); // 상한
+}
+
+/**
  * @brief [MonsterCollectorRulesTest] 기술 배우기: 빈 슬롯, 찬 슬롯의 교체 번호, 이미 아는 기술 · 모르는 기술 거절, 교체하면 PP 가 찬다
  */
 SW_TEST_CASE_F( MonsterCollectorRulesTest, LearnMove )
@@ -407,7 +440,34 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, LearnMove )
 }
 
 /**
- * @brief [MonsterCollectorRulesTest] 노력치: 능력치 하나 252, 합 510 에서 멈추고 능력치를 다시 계산한다
+ * @brief [MonsterCollectorRulesTest] 알: 알 그룹이 겹치는 둘만 낳고, 첫 부모의 진화 전 형태가 레벨 1 로 개체값 셋 이상을 물려받는다
+ */
+SW_TEST_CASE_F( MonsterCollectorRulesTest, Breed )
+{
+    sw::DeterministicRandom32 random{};
+    random.setSeed( 11 );
+    sw::MonsterInstance first  = make( "flamor", 20 );
+    sw::MonsterInstance second = make( "flamo", 20 );
+    for ( int32 index = 0; index < sw::kMonsterStatCount; ++index )
+    {
+        first._arrIv[index]  = 31;
+        second._arrIv[index] = 31;
+    }
+    const sw::optional<sw::MonsterInstance> egg = sw::MonsterInstance::breed( _catalog, first, second, random );
+    SW_EXPECT_TRUE( egg.has_value() );
+    SW_EXPECT_TRUE( egg->_speciesID == sw::hashed_string( "flamo" ) );
+    SW_EXPECT_EQUAL( 1, egg->_level );
+    int32 inherited = 0;
+    for ( int32 index = 0; index < sw::kMonsterStatCount; ++index )
+    {
+        inherited += egg->_arrIv[index] == 31 ? 1 : 0;
+    }
+    SW_EXPECT_TRUE( inherited >= sw::MonsterInstance::kInheritedIvCount );
+    SW_EXPECT_FALSE( sw::MonsterInstance::breed( _catalog, first, make( "rocky", 20 ), random ).has_value() );
+}
+
+/**
+ * @brief [MonsterCollectorRulesTest] 노력치:능력치 하나 252, 합 510 에서 멈추고 능력치를 다시 계산한다
  */
 SW_TEST_CASE_F( MonsterCollectorRulesTest, EffortValueCaps )
 {
@@ -532,10 +592,6 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, InstanceStateRange )
     SW_EXPECT_TRUE( bad( []( sw::MonsterInstance& monster )
     { monster._level = sw::MonsterCollectorCatalog::kMaxLevel + 1; } ) );
     SW_EXPECT_TRUE( bad( []( sw::MonsterInstance& monster )
-    { monster._friendship._value = -1; } ) );
-    SW_EXPECT_TRUE( bad( []( sw::MonsterInstance& monster )
-    { monster._friendship._value = sw::MonsterInstance::kMaxFriendship + 1; } ) );
-    SW_EXPECT_TRUE( bad( []( sw::MonsterInstance& monster )
     { monster._statusTurns = -1; } ) );
     SW_EXPECT_TRUE( bad( []( sw::MonsterInstance& monster )
     { monster._statusTurns = sw::MonsterInstance::kMaxStatusTurns + 1; } ) );
@@ -545,7 +601,12 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, InstanceStateRange )
     { monster._status = static_cast<sw::MonsterStatus>( 9 ); } ) );
 
     SW_EXPECT_TRUE( keeps.isKnownTo( _catalog ) );
-    keeps._natureID = "nope";
+    keeps._friendship._value = -1;
+    SW_EXPECT_FALSE( keeps.isKnownTo( _catalog ) );
+    keeps._friendship._value = 256; // 기본 상한 255
+    SW_EXPECT_FALSE( keeps.isKnownTo( _catalog ) );
+    keeps._friendship._value = 70;
+    keeps._natureID          = "nope";
     SW_EXPECT_FALSE( keeps.isKnownTo( _catalog ) );
     keeps._natureID           = sw::hashed_string{};
     keeps._arrMove[2]._moveID = "nope";
@@ -1603,6 +1664,108 @@ SW_TEST_CASE( MonsterCollectorTest, SurvivesSeedEqualToMixConstant )
     const sw::ElementChart            chart{};
     const sw::MonsterBattle           battle{ catalog, chart, 0x5bd1e995u };
     SW_EXPECT_TRUE( battle.getResult() == sw::MatchResult::Ongoing );
+}
+
+/**
+ * @brief [MonsterCollectorRulesTest] 특성 · 지닌 물건: 타입 면역은 실제 피해와 기대 피해가 같고, 나설 때 효과 · 턴 끝 회복 · 절반 이하 회복(한 번)이 돈다
+ */
+SW_TEST_CASE_F( MonsterCollectorRulesTest, TraitsAndHeldItemsTakeEffect )
+{
+    const int32 player = sw::MonsterBattle::kPlayerTeam;
+    const int32 foe    = sw::MonsterBattle::kFoeTeam;
+
+    sw::MonsterInstance holder = make( "normie", 50, "ember" );
+    holder._heldItemID         = "charm";
+    open( holder, make( "warded", 50 ) );
+    SW_EXPECT_EQUAL( -1, _battle.getStage( foe, sw::MonsterStat::Attack ) );
+    SW_EXPECT_NEAR( 0.0, _battle.computeExpectedDamage( player, _battle.getActive( player ), "ember", foe, _battle.getActive( foe ) ), 1.0e-5 );
+    SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeMove( 0 ) ) );
+    _battle.resolveRound();
+    SW_EXPECT_EQUAL( 110, _battle.getActive( foe )._hp );
+
+    sw::MonsterInstance lowHolder = make( "normie", 50 );
+    lowHolder._heldItemID         = "berry";
+    lowHolder._hp                 = 56;
+    open( lowHolder, make( "normie", 50, "strike" ) );
+    SW_EXPECT_TRUE( _battle.setAction( foe, sw::MonsterAction::makeMove( 0 ) ) );
+    _battle.resolveRound();
+    SW_EXPECT_TRUE( _battle.getActive( player )._heldItemID.empty() ); // 한 번 먹고 사라진다
+    SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Kind::TraitTriggered ) );
+
+    sw::MonsterInstance healHolder = make( "normie", 50 );
+    healHolder._heldItemID         = "snack";
+    healHolder._hp                 = 50;
+    open( healHolder, make( "normie", 50 ) );
+    _battle.resolveRound();
+    SW_EXPECT_EQUAL( 56, _battle.getActive( player )._hp ); // 110 / 16 = 6
+}
+
+/**
+ * @brief [MonsterCollectorRulesTest] 2:2: 자리마다 명령을 받고, 쓰러진 상대를 노린 기술은 남은 상대에게 가며, 서 있는 둘이 경험치를 받는다
+ */
+SW_TEST_CASE_F( MonsterCollectorRulesTest, DoubleBattleTakesOneCommandPerSlot )
+{
+    using Battle       = sw::MonsterBattle;
+    const int32 player = Battle::kPlayerTeam;
+    const int32 second = Battle::computePosition( player, 1 );
+    _battle.start( { make( "normie", 50, "strike" ), make( "normie", 50, "strike" ) }, { make( "normie", 5 ), make( "normie", 5 ) }, false, 2 );
+    SW_EXPECT_EQUAL( 2, _battle.countStanding( player ) );
+    SW_EXPECT_EQUAL( 2, _battle.countStanding( Battle::kFoeTeam ) );
+
+    SW_EXPECT_TRUE( _battle.findCommandPosition( player ) == player );
+    SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeMove( 0, 0 ) ) );
+    SW_EXPECT_TRUE( _battle.findCommandPosition( player ) == second );
+    SW_EXPECT_TRUE( _battle.setAction( second, sw::MonsterAction::makeMove( 0, 0 ) ) ); // 같은 상대를 노린다
+    SW_EXPECT_FALSE( _battle.findCommandPosition( player ).has_value() );
+    _battle.resolveRound();
+    SW_EXPECT_EQUAL( sw::MatchResult::Win, _battle.getResult() );
+    SW_EXPECT_EQUAL( 4, countEvents( sw::MonsterBattleEvent::Kind::ExpGained ) );
+}
+
+/**
+ * @brief [MonsterCollectorRulesTest] 2:2 에서 두 자리가 함께 쓰러지면 남은 개체 수만큼만 교체를 기다린다(0 은 패배, 1 은 한 자리만, 2 는 두 자리 — 같은 개체를 두 번 부를 수 없다)
+ */
+SW_TEST_CASE_F( MonsterCollectorRulesTest, DoubleBattleFaintsWaitOnlyForRemainingReserves )
+{
+    using Battle       = sw::MonsterBattle;
+    const int32 player = Battle::kPlayerTeam;
+    const int32 foe    = Battle::kFoeTeam;
+    const int32 second = Battle::computePosition( player, 1 );
+    for ( int32 reserveCount = 0; reserveCount <= 2; ++reserveCount )
+    {
+        sw::vector<sw::MonsterInstance> listPlayer;
+        for ( int32 index = 0; index < 2 + reserveCount; ++index )
+        {
+            listPlayer.push_back( make( "normie", 5 ) );
+        }
+        _battle.start( listPlayer, { make( "normie", 50, "strike" ), make( "normie", 50, "strike" ) }, false, 2 );
+        SW_EXPECT_TRUE( _battle.setAction( foe, sw::MonsterAction::makeMove( 0, 0 ) ) );
+        SW_EXPECT_TRUE( _battle.setAction( Battle::computePosition( foe, 1 ), sw::MonsterAction::makeMove( 0, 1 ) ) );
+        _battle.resolveRound();
+        if ( reserveCount == 0 )
+        {
+            SW_EXPECT_EQUAL( sw::MatchResult::Lose, _battle.getResult() );
+            continue;
+        }
+        SW_EXPECT_EQUAL( sw::MatchResult::Ongoing, _battle.getResult() );
+        SW_EXPECT_EQUAL( reserveCount, static_cast<int32>( _battle.needsSwitch( player ) ) + static_cast<int32>( _battle.needsSwitch( second ) ) );
+
+        // 빈 자리와 교체 대기가 있는 2:2 상태도 왕복한다.
+        sw::Archive written;
+        _battle.writeState( written );
+        Battle restored{ _catalog, _chart, 99 };
+        SW_EXPECT_TRUE( sw::StateBytesTestUtil::readFrom( written, restored ) );
+
+        const int32 firstWaiting = _battle.findSwitchPosition( player ).value_or( second );
+        SW_EXPECT_TRUE( _battle.switchFainted( firstWaiting, 2 ) );
+        if ( reserveCount == 2 )
+        {
+            SW_EXPECT_FALSE( _battle.switchFainted( second, 2 ) ); // 이미 나갔다
+            SW_EXPECT_TRUE( _battle.switchFainted( second, 3 ) );
+        }
+        SW_EXPECT_FALSE( _battle.findSwitchPosition( player ).has_value() );
+        SW_EXPECT_EQUAL( reserveCount, _battle.countStanding( player ) );
+    }
 }
 
 SW_TEST_FILE_END()

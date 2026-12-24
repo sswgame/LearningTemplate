@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RTS 유닛의 팀 색 마스크(forward_lit.hlsl MATERIAL_TEAM_MASK). 뷰(RTSBattlefieldViewComponent)가 `_color` 에 팀 색을 넣는다.
+     Kenney Space Kit 의 강조 파트(머티리얼 metalRed)는 팀 색으로 덮고, 나머지는 원래 색에 팀 색을 섞는다. -->
+<MaterialDef formatVersion="0" name="RTSUnitTeam" _base="guid:0e23c2ee4018be638b51655cf03239d2">
+	<_properties>
+		<item name="_neutralColor" type="Color" defaultValue="1.0 1.0 1.0 1.0" displayName="Neutral Color" group="Team" bHdr="0" bSrgb="1"/>
+		<item name="_teamKeyColor" type="Vector4" defaultValue="1.0 0.628524 0.202830 1.0" displayName="Team Part Color (linear)" group="Team"/>
+		<item name="_teamMaskMap" type="Texture2D" displayName="Team Mask (r)" group="Team" bSrgb="0"/>
+		<item name="_teamKeyTolerance" type="Range" defaultValue="0.1" min="0.0" max="2.0" displayName="Team Part Tolerance" group="Team"/>
+		<item name="_teamBaseWeight" type="Range" defaultValue="0.45" min="0.0" max="1.0" displayName="Tint Of Other Parts" group="Team"/>
+	</_properties>
+	<_permutations>
+		<_alwaysDefines>
+			<item>MATERIAL_TEAM_MASK</item>
+		</_alwaysDefines>
+	</_permutations>
+</MaterialDef>

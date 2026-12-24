@@ -32,6 +32,7 @@ namespace sw
     class AbilitySystemComponent;
     class Inventory;
     struct AbilityEffectDef;
+    class PlayerStats;
 
     /** @brief 점수를 쓸 수 있는 스탯 하나입니다. 걸 이펙트의 레벨이 `쓴 점수 + 1` 입니다(레벨 1 의 값은 0 으로 적는다). */
     REFLECT()
@@ -43,6 +44,25 @@ namespace sw
         hashed_string _statID{}; ///< `_stat` 은 Windows CRT 매크로다
         PROPERTY( Required )
         CatalogKey<AbilityEffectDef> _effect{};
+    };
+
+    /**
+     * @brief 계정의 다른 캐릭터가 키운 레벨에서 받는 연계 기술 하나입니다(메이플스토리의 링크 스킬에서 따온 규칙).
+     * @details 연계 레벨은 `min( 기록 / _levelStep, _maxLevel )` 이고 걸 이펙트의 레벨은 연계 레벨 + 1 입니다(레벨 1 의 값은 0).
+     */
+    REFLECT()
+    struct SW_GAME_API GrowthLinkDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _statID{}; ///< 기부 캐릭터가 최고 레벨을 적는 `Max` 통계
+        PROPERTY( Required )
+        CatalogKey<AbilityEffectDef> _effect{};
+        PROPERTY( Min = 1 )
+        int32 _levelStep{ 30 }; ///< 연계 레벨 하나에 드는 기부 캐릭터 레벨
+        PROPERTY( Min = 1 )
+        int32 _maxLevel{ 2 };
     };
 
     /** @brief 스탯 하나에 쓴 점수입니다. */
@@ -171,6 +191,13 @@ namespace sw
         /** @brief 어빌리티 숙련 경험치를 더합니다(사용 · 아이템). 숙련 대상(`_listProficiencyAbility`)이 아니면 false 입니다. */
         bool addAbilityExperience( const hashed_string& abilityID, int64 amount );
 
+        /**
+         * @brief 다른 캐릭터의 계정 기록을 읽어 연계 이펙트를 맞춥니다. `onBeginPlay`(캐릭터가 들어올 때)와 명시적인 명령에서만 부릅니다.
+         * @details 통계 서브시스템은 시뮬레이션 상태가 아니라(`presentation`) 플레이 중 변화를 따라가지 않는다. 걸린 이펙트는 어빌리티 상태가 싣는다.
+         */
+        FUNCTION( Category = "Growth", Exec )
+        void refreshLinks();
+
         FUNCTION( Watch = "Growth.Level", Tooltip = "Character level of the target" )
         int32 getLevel() const { return _state._level.getLevel(); }
         FUNCTION( Watch = "Growth.StatPoints", Tooltip = "Unspent stat points of the target" )
@@ -194,6 +221,13 @@ namespace sw
                        const vector<GrowthStatDef>& listStat );
         void setSkillTreeID( const hashed_string& treeID ) { _skillTree = CatalogKey<SkillTreeDef>( treeID ); }
         void addExtraSkillTreeID( const hashed_string& treeID ) { _listExtraSkillTree.push_back( CatalogKey<SkillTreeDef>( treeID ) ); }
+        /** @brief 계정 기록을 직접 정합니다(테스트). nullptr 이면 `PlayerStatsSubsystem` 의 통계를 씁니다. `onBeginPlay` 앞에 부릅니다. */
+        void setStats( PlayerStats* pStats ) { _pStatsOverride = pStats; }
+        void setLinkRules( const hashed_string& record, const vector<GrowthLinkDef>& listLink )
+        {
+            _linkRecord = record;
+            _listLink   = listLink;
+        }
         void setProficiencyRules( const vector<hashed_string>& listAbility, const ExperienceCurveParams& proficiencyCurve, int32 experiencePerUse );
 
     private:
@@ -205,6 +239,10 @@ namespace sw
         /** @brief 레벨 · 스탯 이펙트를 맞춥니다. */
         void syncAttributes();
         void handleAbilityEnded( const Ability& ability, bool bWasCancelled );
+        /** @brief 계정 통계입니다. 통계를 쓰지 않는 호스트면 nullptr 입니다. */
+        PlayerStats* findStats() const;
+        /** @brief 내 레벨을 계정 기록(`_linkRecord`)에 올립니다. 최고 기록만 남습니다. */
+        void submitLinkRecord();
         /** @brief 스킬 @p skillID 를 가진 트리의 번호입니다. */
         [[nodiscard]] optional<int32> acquireSkillTreeIndex( const hashed_string& skillID );
         /** @brief 트리 상태의 랭크 · 남은 점수를 상태에 적습니다(다른 트리의 랭크는 그대로). */
@@ -254,6 +292,10 @@ namespace sw
         ExperienceCurveParams _proficiencyCurve{ 100.0f, 1.0f, 0.0f, 10 };
         PROPERTY( Min = 0 )
         int32 _proficiencyExperiencePerUse{ 1 };
+        PROPERTY()
+        hashed_string _linkRecord{}; ///< 내 레벨을 적는 통계(비면 기부하지 않는다). 같은 id 의 연계는 받지 않는다
+        PROPERTY()
+        vector<GrowthLinkDef> _listLink{};
 
         PROPERTY( Transient )
         SharedAssetRef<SkillTreeCatalog> _pSkillTreeShared{};
@@ -261,6 +303,8 @@ namespace sw
         const SkillTreeCatalog* _pCatalogOverride{ nullptr };
         PROPERTY( Transient )
         Subscription _abilityEndedSubscription{};
+        PROPERTY( Transient )
+        PlayerStats* _pStatsOverride{ nullptr };
     };
 
     /** @brief `growth.addExperience` 의 칸입니다. */

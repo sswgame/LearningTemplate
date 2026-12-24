@@ -13,6 +13,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 
@@ -55,6 +57,10 @@ namespace sw
         void update();
         /** @brief 통계와 푼 업적을 플랫폼 클라우드 파일로 씁니다. 실패하면 false 입니다(경고). */
         bool save();
+        /** @brief 게임의 진행 파일 하나(기체 격납고 등)를 플랫폼 클라우드 파일로 씁니다. 플랫폼이 서지 않았거나 이름이 틀리면 false 입니다. */
+        [[nodiscard]] bool writeProgressFile( string_view fileName, vector<uint8> bytes );
+        /** @brief 진행 파일을 읽습니다. 플랫폼이 서지 않았거나 파일이 없으면 false 이고 @p outBytes 는 비어 있습니다. */
+        [[nodiscard]] bool readProgressFile( string_view fileName, vector<uint8>& outBytes );
 
         /** @brief 통계 카탈로그를 적은 게임이고 이 호스트에서 섰으며 카탈로그가 열려 있으면 true 입니다. 아니면 `requireStats` · `requireAchievements` 는 멈춥니다(먼저 이것을 본다). */
         bool isActive() const { return _stats.has_value(); }

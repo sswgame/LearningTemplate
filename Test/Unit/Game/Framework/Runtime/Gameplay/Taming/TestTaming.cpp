@@ -1,13 +1,20 @@
 // TamingTest — 테이밍의 거절 차례 · 확률 · 카탈로그 읽기, 등록된 자극 원천의 팀 옮기기, 조종자의 주인 바꾸기(nogpu).
 #include "pch.h"
 
+#include "Core/String/fixed_string.h"
+
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/FollowOwnerAIControllerComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Taming/TameableComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Taming/TamingCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Taming/TamingRosterComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -22,6 +29,14 @@ namespace
         static constexpr const utf8* kCatalogText =
             "<Taming><Species id=\"wolf\" creaturePrefab=\"dev/prefabs/taming_wolf.prefab.xml\" controllerPrefab=\"dev/prefabs/tamed_controller.prefab.xml\" "
             "food=\"taming_meat\" tool=\"taming_rope\" maxHealthRatio=\"0.5\" baseChance=\"0.25\" chancePerAffinity=\"0.01\"/></Taming>";
+
+        static TamedCreatureRecord makeRecord( int32 affinity, int32 loyalty )
+        {
+            TamedCreatureRecord record;
+            record._affinity = affinity;
+            record._loyalty  = loyalty;
+            return record;
+        }
 
         /** @brief @p ownTeam 이 아닌 팀의 원천 수입니다(원점 둘레). */
         static size_t countStimuli( const GameObjectManager& manager, uint8 ownTeam )
@@ -50,19 +65,20 @@ SW_TEST_CASE( TamingTest, RejectionOrderAndChance )
     if ( pSpecies == nullptr )
         return;
 
-    SW_EXPECT_TRUE( pSpecies->findRejection( 0.0f, false, false ) == TamingResult::Dead );
-    SW_EXPECT_TRUE( pSpecies->findRejection( 0.8f, false, false ) == TamingResult::TooHealthy );
-    SW_EXPECT_TRUE( pSpecies->findRejection( 0.5f, false, false ) == TamingResult::NoTool );
-    SW_EXPECT_TRUE( pSpecies->findRejection( 0.5f, true, false ) == TamingResult::NoFood );
-    SW_EXPECT_FALSE( pSpecies->findRejection( 0.5f, true, true ).has_value() );
+    SW_EXPECT_TRUE( pSpecies->findRejection( 0.0f, 9.0f, false, false ) == TamingResult::Dead );
+    SW_EXPECT_TRUE( pSpecies->findRejection( 0.8f, 1.0f, false, false ) == TamingResult::TooHealthy );
+    SW_EXPECT_TRUE( pSpecies->findRejection( 0.5f, 1.0f, false, false ) == TamingResult::NoTool );
+    SW_EXPECT_TRUE( pSpecies->findRejection( 0.5f, 1.0f, true, false ) == TamingResult::NoFood );
+    SW_EXPECT_FALSE( pSpecies->findRejection( 0.5f, 1.0f, true, true ).has_value() );
+    SW_EXPECT_TRUE( pSpecies->findRejection( 0.5f, 4.5f, true, true ) == TamingResult::TooFar ); // reach 기본 4 m
 
     SW_EXPECT_TRUE( pSpecies->computeChance( 0 ) == 0.25f );
     SW_EXPECT_TRUE( pSpecies->computeChance( 50 ) == 0.75f );
     SW_EXPECT_TRUE( pSpecies->computeChance( 100 ) == 1.0f );
 }
 
-/** @brief [TamingTest] 진화 분기를 읽고, 길든 생물에게 없는 조건(레벨)은 로드 실패다 */
-SW_TEST_CASE( TamingTest, CatalogReadsEvolutionAndRefusesLevel )
+/** @brief [TamingTest] 진화 분기를 읽고(재료 분기는 저절로 진화하지 않는다), 길든 생물에게 없는 조건(시간대)은 로드 실패다 */
+SW_TEST_CASE( TamingTest, CatalogReadsEvolutionAndRefusesTime )
 {
     TamingCatalog catalog;
     SW_EXPECT_TRUE( catalog.loadFromDetachedText(
@@ -71,12 +87,13 @@ SW_TEST_CASE( TamingTest, CatalogReadsEvolutionAndRefusesLevel )
         "test" ) );
     const TamingSpeciesDef* pSpecies = catalog.findSpecies( hashed_string( "wolf" ) );
     SW_EXPECT_TRUE( pSpecies != nullptr && pSpecies->_listEvolution.size() == 1 );
+    SW_EXPECT_TRUE( pSpecies != nullptr && pSpecies->findEvolution( 1, 100 ) == nullptr );
 
     SW_EXPECT_LOG( "TamingCatalog.EvolutionConditionUnsupported" );
     TamingCatalog refused;
     SW_EXPECT_FALSE( refused.loadFromDetachedText(
         "<Taming><Species id=\"wolf\" creaturePrefab=\"dev/prefabs/taming_wolf.prefab.xml\" controllerPrefab=\"dev/prefabs/tamed_controller.prefab.xml\" food=\"taming_meat\">"
-        "<Evolve to=\"wolf\" level=\"5\"/></Species></Taming>",
+        "<Evolve to=\"wolf\" time=\"Night\"/></Species></Taming>",
         "test" ) );
 }
 
@@ -112,6 +129,97 @@ SW_TEST_CASE( TamingTest, OwnerChangeMovesFollowIndex )
     pFollower->setOwnerObject( ownerB );
     SW_EXPECT_TRUE( FollowOwnerAIControllerComponent::recallFollowers( manager, ownerA ) == 0 );
     SW_EXPECT_TRUE( FollowOwnerAIControllerComponent::recallFollowers( manager, ownerB ) == 1 );
+}
+
+/** @brief [TamingTest] 길들지 않은 생물은 명령을 듣지 않는다 */
+SW_TEST_CASE( TamingTest, WildCreatureRefusesOrder )
+{
+    GameObjectManager        manager;
+    GameObject* const        pOwner    = manager.createGameObject( hashed_string( "Owner" ) );
+    TameableComponent* const pTameable = manager.createGameObject( hashed_string( "Wolf" ) )->addComponent<TameableComponent>();
+    SW_EXPECT_FALSE( pTameable->cycleOrder( *pOwner ) );
+    SW_EXPECT_TRUE( pTameable->getOrder() == PartyOrder::Attack );
+}
+
+/** @brief [TamingTest] 상태를 정하지 않는 월드(서버의 사본)는 길들이기 · 먹이 · 명령 · 보관을 판정하지 않고 값이 그대로다 */
+SW_TEST_CASE( TamingTest, WorldWithoutAuthorityDoesNotJudge )
+{
+    GameObjectManager        manager;
+    GameObject* const        pOwner    = manager.createGameObject( hashed_string( "Owner" ) );
+    GameObject* const        pCreature = manager.createGameObject( hashed_string( "Creature" ) );
+    TameableComponent* const pTameable = pCreature->addComponent<TameableComponent>();
+    TamingRosterComponent* const pRoster = pOwner->addComponent<TamingRosterComponent>();
+    pTameable->restoreTamed( pOwner->getHandle(), Util::makeRecord( 10, 50 ) );
+    manager.getSubsystem<SceneNetLinkSubsystem>().markServerWorld();
+
+    SW_EXPECT_FALSE( pTameable->tame( *pOwner ) );
+    SW_EXPECT_FALSE( pTameable->feed( *pOwner ) );
+    SW_EXPECT_TRUE( pTameable->describeLastResult() == "NotAuthorized" );
+    SW_EXPECT_FALSE( pTameable->cycleOrder( *pOwner ) );
+    SW_EXPECT_FALSE( pRoster->store( *pCreature ) );
+    SW_EXPECT_TRUE( pTameable->getOrder() == PartyOrder::Attack );
+    SW_EXPECT_TRUE( pTameable->getLoyalty() == 50 );
+    SW_EXPECT_TRUE( pRoster->getStoredCount() == 0 );
+}
+
+/** @brief [TamingTest] 주인이 아니면 먹이 · 명령을 할 수 없다 */
+SW_TEST_CASE( TamingTest, OnlyOwnerFeedsAndOrders )
+{
+    GameObjectManager        manager;
+    GameObject* const        pOwner    = manager.createGameObject( hashed_string( "Owner" ) );
+    GameObject* const        pStranger = manager.createGameObject( hashed_string( "Stranger" ) );
+    TameableComponent* const pTameable = manager.createGameObject( hashed_string( "Creature" ) )->addComponent<TameableComponent>();
+    pTameable->restoreTamed( pOwner->getHandle(), Util::makeRecord( 0, 50 ) );
+
+    SW_EXPECT_FALSE( pTameable->feed( *pStranger ) );
+    SW_EXPECT_TRUE( pTameable->describeLastResult() == "NotTamed" );
+    SW_EXPECT_FALSE( pTameable->cycleOrder( *pStranger ) );
+    SW_EXPECT_TRUE( pTameable->getOrder() == PartyOrder::Attack );
+}
+
+/** @brief [TamingTest] 진화 분기는 레벨 · 친밀도를 모두 채운 첫 줄이고, 모르는 대상 종 · 받지 않는 조건은 카탈로그 읽기가 진다 */
+SW_TEST_CASE( TamingTest, EvolutionSelectionAndRejectedData )
+{
+    const auto makeText = []( const utf8* pEvolve )
+    {
+        static constexpr const utf8* kPrefabs = "creaturePrefab=\"dev/prefabs/taming_wolf.prefab.xml\" controllerPrefab=\"dev/prefabs/tamed_controller.prefab.xml\" food=\"taming_meat\"";
+        fixed_string<1024> text;
+        (void)formatTruncated( text, "<Taming><Species id=\"cub\" %#>%#</Species><Species id=\"grown\" %#/></Taming>", kPrefabs, pEvolve, kPrefabs );
+        return text;
+    };
+
+    TamingCatalog catalog;
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( makeText( "<Evolve to=\"grown\" level=\"2\" friendship=\"60\"/>" ).c_str(), "test" ) );
+    const TamingSpeciesDef* pYoung = catalog.findSpecies( hashed_string( "cub" ) );
+    SW_EXPECT_TRUE( pYoung != nullptr );
+    if ( pYoung == nullptr )
+        return;
+    SW_EXPECT_TRUE( pYoung->findEvolution( 1, 100 ) == nullptr );
+    SW_EXPECT_TRUE( pYoung->findEvolution( 2, 59 ) == nullptr );
+    SW_EXPECT_TRUE( pYoung->findEvolution( 2, 60 ) != nullptr );
+
+    TamingCatalog unknown;
+    SW_EXPECT_FALSE( unknown.loadFromDetachedText( makeText( "<Evolve to=\"dragon\" level=\"2\"/>" ).c_str(), "test" ) );
+    TamingCatalog unsupported;
+    SW_EXPECT_FALSE( unsupported.loadFromDetachedText( makeText( "<Evolve to=\"grown\" trade=\"true\"/>" ).c_str(), "test" ) );
+}
+
+/** @brief [TamingTest] 야생 생물의 좌석에는 아무도 못 앉고, 길든 뒤에는 주인만 앉는다 */
+SW_TEST_CASE( TamingTest, SeatsBelongToTheOwner )
+{
+    GameObjectManager           manager;
+    const GameObjectHandle      owner     = manager.createGameObject( hashed_string( "Owner" ) )->getHandle();
+    const GameObjectHandle      stranger  = manager.createGameObject( hashed_string( "Stranger" ) )->getHandle();
+    GameObject* const           pCreature = manager.createGameObject( hashed_string( "Creature" ) );
+    VehicleSeatComponent* const pSeat     = pCreature->addComponent<VehicleSeatComponent>();
+    TameableComponent* const    pTameable = pCreature->addComponent<TameableComponent>();
+    manager.beginPlay();
+    SW_EXPECT_FALSE( pSeat->allowsRider( owner ) );
+
+    pTameable->restoreTamed( owner, Util::makeRecord( 0, 50 ) );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_TRUE( pSeat->allowsRider( owner ) );
+    SW_EXPECT_FALSE( pSeat->allowsRider( stranger ) );
 }
 
 SW_TEST_FILE_END()

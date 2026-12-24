@@ -24,6 +24,8 @@
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeFqn.h"
@@ -77,6 +79,15 @@ namespace sw
         if ( _graph._listNode.empty() )
             loadGraphFromPath();
         (void)_restore.open( *this );
+        _usedSubscription = InteractableComponent::listenCompleted<&DialogueRunnerComponent::handleUsed>( *this ); // 상호작용이 없는 러너는 코드 · 콘솔이 연다
+    }
+
+    void DialogueRunnerComponent::handleUsed( const GameObject& user )
+    {
+        if ( isWaiting() )
+            return;
+        setListener( user.getHandle() );
+        (void)startDialogue(); // 그래프가 비었으면 startDialogue 가 경고한다
     }
 
     void DialogueRunnerComponent::serializeState( StateIO& io )
@@ -182,8 +193,15 @@ namespace sw
 
     GameplayContext DialogueRunnerComponent::makeWorld( uint32 nodeID ) const
     {
-        GameplayContext world  = _world;
-        GameFlags*      pFlags = findFlags();
+        GameplayContext          world    = _world;
+        GameObjectManager* const pManager = findMutableManager();
+        GameObject* const        pPlayer  = pManager != nullptr && _listener.isValid() ? pManager->resolveGameObject( _listener ) : nullptr;
+        if ( pPlayer != nullptr )
+        {
+            PlayerConditions::fillForActions( *pPlayer, pManager, world );
+            world.set<ActionTargetSlot>( pPlayer ); // 대화의 동작(`ability.*` · `spell.*`)은 듣는 이에게 한다
+        }
+        GameFlags* pFlags = findFlags(); // 러너에 준 플래그(`setFlags`)가 플레이어 문맥의 것을 덮는다
         world.set<GameFlagsSlot>( pFlags );
         world.set<GameFlagsWriteSlot>( pFlags );
         world.setSeed( GameConditions::makeSeed( static_cast<int32>( _transitionSerial ), static_cast<int32>( nodeID ) ) );
@@ -212,6 +230,7 @@ namespace sw
         }
 
         _record.resetLostTrust(); // 새 시도
+        _record.setMarkedStatement( 0 );
         executeNode( targetID );
         return true;
     }
@@ -367,6 +386,38 @@ namespace sw
         if ( getTrust() == 0 )
             executeNode( _graph._gameOverNode );
         return false;
+    }
+
+    bool DialogueRunnerComponent::mark()
+    {
+        if ( findCurrentStatement() == nullptr )
+            return false;
+        _record.setMarkedStatement( _currentNodeID );
+        return true;
+    }
+
+    bool DialogueRunnerComponent::contrast()
+    {
+        const DialogueAssetNode* pNode  = findCurrentStatement();
+        const uint32             marked = _record.getMarkedStatement();
+        const bool               bOther = marked != 0 && marked != _currentNodeID;
+        if ( pNode == nullptr || bOther == false )
+            return false;
+        const DialogueAssetNode* pMarked = _graph.findNode( marked );
+        const bool               bHere   = pNode->_conflictNode == marked;
+        const bool               bThere  = pMarked != nullptr && pMarked->_conflictNode == _currentNodeID;
+        if ( bHere == false && bThere == false )
+        {
+            _record.addWrongPresent( pNode->_penalty );
+            if ( getTrust() == 0 )
+                executeNode( _graph._gameOverNode );
+            return false;
+        }
+        _record.setMarkedStatement( 0 );
+        DialogueStepInput input{};
+        input._bPresent = true;
+        executeNode( findNextNode( bHere ? _currentNodeID : marked, input ) );
+        return true;
     }
 
     bool DialogueRunnerComponent::rewind()

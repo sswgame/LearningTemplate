@@ -19,6 +19,17 @@
 					<GameStateComponent _localID="6673597520240684436" _componentName="GameStateComponent" _bActive="true" _bOpenAtBeginPlay="true" />
 					<DialogueRunnerComponent _localID="9113502774608215301" _componentName="DialogueRunnerComponent" _bActive="true"
 					                         _graphPath="guid:cd602a6f8311e9d4c90652dd4a59969d"
+					                         _bPostSubtitles="true" _listener="2" />
+					<ReputationComponent _localID="3720458819265507102" _componentName="ReputationComponent" _bActive="true" _bOpenAtBeginPlay="true"
+					                     _catalogPath="guid:4b1e7c20a95d4f0c8e63b2d917f5a061" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="3" name="CourtPorter">
+			<GameObject _schemaVersion="0" _name="CourtPorter" _bActive="true">
+				<_listComponent>
+					<DialogueRunnerComponent _localID="5290000000000000001" _componentName="DialogueRunnerComponent" _bActive="true"
+					                         _graphPath="guid:7b3c9e41d5a24f08b6c1e2a9f4d70835"
 					                         _bPostSubtitles="true" />
 				</_listComponent>
 			</GameObject>

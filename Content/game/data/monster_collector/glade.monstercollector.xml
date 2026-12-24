@@ -7,6 +7,10 @@
 <MonsterCollectorCatalog>
 	<!-- 전투 규칙의 수치(MonsterBattleRules) — 적지 않은 칸은 초기값이다. 야생 만남이 짧은 판이라 급소는 1.5 배, 도망은 시도마다 30 씩 쉬워진다. -->
 	<Rules critDivisor="24,8,2" critPercent="150" stabPercent="150" rollMinPercent="85" escapePerAttempt="30" captureShakeCount="4"/>
+	<!-- 개체 친밀도(BondRules). 짧은 판이라 조금 친한 90 에서 시작하고 레벨업마다 5 오른다 -->
+	<Friendship max="255" start="90">
+		<Activity id="levelUp" points="5"/>
+	</Friendship>
 	<Move id="leafslap" name="Leaf Slap" type="Moss" power="40" accuracy="0" pp="30" useSound="MonsterCollectorMove"/>
 	<Move id="rootgrip" name="Root Grip" type="Moss" category="Status" pp="20" stat="Speed" stages="-1" target="Foe" useSound="MonsterCollectorStatusMove"/>
 	<Move id="nudge" name="Nudge" type="Spark" power="10" accuracy="0" pp="30" useSound="MonsterCollectorMove"/>
@@ -14,7 +18,13 @@
 	<Move id="thorn_burst" name="Thorn Burst" type="Moss" power="55" accuracy="0" pp="15" useSound="MonsterCollectorMove"/>
 	<Nature id="brisk" up="Speed" down="SpecialDefense" upPercent="110" downPercent="90"/>
 	<Nature id="stout" up="SpecialDefense" down="SpecialAttack" upPercent="110" downPercent="90"/>
-	<Species id="fernling" name="Fernling" types="Moss" stats="50 90 50 50 50 100" catchRate="45" baseExp="64">
+	<!-- 특성(종의 trait)과 지닌 물건(item="true", 쉼터에서 들린다)은 같은 효과 표다 -->
+	<Trait id="tide_veil" effect="TypeImmunity" type="Tide"/>
+	<Trait id="keen_current" effect="PowerBoost" type="Spark" value="120"/>
+	<Trait id="sun_bask" effect="EndOfRoundHeal" value="16"/>
+	<Trait id="glade_charm" effect="EnterStatChange" stat="Attack" stages="-1" item="true"/>
+	<Trait id="glade_berry" effect="LowHPHeal" value="4" item="true"/>
+	<Species id="fernling" eggGroups="Field" name="Fernling" types="Moss" stats="50 90 50 50 50 100" catchRate="45" baseExp="64">
 		<Learn level="1" move="leafslap"/>
 		<Learn level="5" move="rootgrip"/>
 		<Learn level="7" move="nudge"/>
@@ -23,21 +33,21 @@
 		<Evolve to="fernwarden" level="16"/>
 		<Evolve to="fernwarden" item="leaf_stone" revertible="true"/>
 	</Species>
-	<Species id="fernwarden" name="Fernwarden" types="Moss" stats="70 110 70 60 70 100" catchRate="45" baseExp="140">
+	<Species id="fernwarden" trait="sun_bask" eggGroups="Field" name="Fernwarden" types="Moss" stats="70 110 70 60 70 100" catchRate="45" baseExp="140">
 		<Learn level="1" move="leafslap"/>
 	</Species>
-	<Species id="glintbug" name="Glintbug" types="Spark" stats="40 30 30 30 30 30" catchRate="255" baseExp="56">
+	<Species id="glintbug" eggGroups="Bug" name="Glintbug" types="Spark" stats="40 30 30 30 30 30" catchRate="255" baseExp="56">
 		<Learn level="1" move="nudge"/>
 	</Species>
-	<Species id="ripplet" name="Ripplet" types="Tide" stats="40 30 30 30 30 30" catchRate="255" baseExp="56">
+	<Species id="ripplet" trait="tide_veil" eggGroups="Bug" name="Ripplet" types="Tide" stats="40 30 30 30 30 30" catchRate="255" baseExp="56">
 		<Learn level="1" move="splash_jab"/>
 	</Species>
 	<!-- 교환 상대만 주는 종. 교환하면 바로 진화한다 -->
-	<Species id="ambermite" name="Ambermite" types="Spark" stats="50 40 40 40 40 40" catchRate="45" baseExp="60">
+	<Species id="ambermite" eggGroups="Bug" name="Ambermite" types="Spark" stats="50 40 40 40 40 40" catchRate="45" baseExp="60">
 		<Learn level="1" move="nudge"/>
 		<Evolve to="amberwing" trade="true"/>
 	</Species>
-	<Species id="amberwing" name="Amberwing" types="Spark" stats="70 80 60 60 60 90" catchRate="45" baseExp="130">
+	<Species id="amberwing" trait="keen_current" eggGroups="Bug" name="Amberwing" types="Spark" stats="70 80 60 60 60 90" catchRate="45" baseExp="130">
 		<Learn level="1" move="nudge"/>
 	</Species>
 	<Encounter id="glade_day" area="glade" time="Day">

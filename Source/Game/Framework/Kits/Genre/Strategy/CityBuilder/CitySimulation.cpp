@@ -998,7 +998,7 @@ namespace sw
             _pWallet->add( _settings._currency, income - wages );
         else if ( income < wages )
             _pWallet->charge( _settings._currency, wages - income );
-        _monthIncome = income - wages;
+        _monthIncome = income - wages + settleTrades();
         _eventBuffer.push( CityEvent{ _monthIncome, nullopt, CityEvent::Kind::MonthEnded } );
 
         if ( bNewYear )
@@ -1007,6 +1007,67 @@ namespace sw
             _floodFertility = _random.nextRange( _settings._floodFertilityMin, _settings._floodFertilityMax );
             _eventBuffer.push( CityEvent{ static_cast<int32>( _floodFertility * constant::ratio::kPercent<float32> ), nullopt, CityEvent::Kind::Flood } );
         }
+    }
+
+    bool CitySimulation::stepTrade()
+    {
+        const vector<CityTradeDef>& listTrade = _pCatalog->getTrades();
+        for ( const CityTradeDef& trade : listTrade )
+        {
+            if ( VectorUtil::contains( _listOpenTrade, trade._id ) )
+                continue;
+            _listOpenTrade.push_back( trade._id );
+            return true;
+        }
+        _listOpenTrade.clear();
+        return listTrade.empty() == false;
+    }
+
+    int32 CitySimulation::settleTrades()
+    {
+        int32 money = 0;
+        for ( const CityTradeDef& trade : _pCatalog->getTrades() )
+        {
+            if ( VectorUtil::contains( _listOpenTrade, trade._id ) == false )
+                continue;
+            const bool bExport   = trade._direction == CityTradeDirection::Export;
+            int32      remaining = trade._amount;
+            for ( CityBuilding& storage : _listBuilding )
+            {
+                const bool bUsable = remaining > 0 && storage._bAlive != SW_FALSE && storage._pDef->_kind == CityBuildingKind::Storage &&
+                                     VectorUtil::contains( storage._pDef->_listGood, trade._good );
+                if ( bUsable == false )
+                    continue;
+                int32 moved = 0;
+                if ( bExport )
+                {
+                    moved = MathUtil::min( remaining, storage._stock.getItemCount( trade._good ) );
+                    if ( moved > 0 && storage._stock.removeItem( trade._good, moved ) == false )
+                        moved = 0;
+                }
+                else
+                {
+                    // 수입은 빚을 지지 않는다 — 지갑이 낼 수 있는 만큼만 받는다.
+                    const int64 balance    = _pWallet->getBalance( _settings._currency );
+                    const int64 affordable = trade._price > 0 ? MathUtil::max( balance, int64{ 0 } ) / trade._price : remaining;
+                    moved                  = MathUtil::min( remaining, computeStorageFree( storage ) );
+                    moved                  = static_cast<int32>( MathUtil::min( static_cast<int64>( moved ), affordable ) );
+                    if ( moved > 0 )
+                        storage._stock.addItem( trade._good, moved );
+                }
+                if ( moved <= 0 )
+                    continue;
+                remaining -= moved;
+                _tradeUnitCount += moved;
+                const int32 value = moved * trade._price;
+                if ( value > 0 && bExport )
+                    _pWallet->add( _settings._currency, value );
+                else if ( value > 0 )
+                    _pWallet->charge( _settings._currency, value );
+                money += bExport ? value : -value;
+            }
+        }
+        return money;
     }
 
     // ------------------------------------------------------------------------------

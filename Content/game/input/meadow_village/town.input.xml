@@ -6,6 +6,7 @@
 <InputMap>
 	<layers>
 		<layer name="CreatureTown" enabled="0" blockLower="0"/>
+		<layer name="Housing" enabled="0" blockLower="0"/>
 	</layers>
 	<action name="CreatureTown.Talk" layer="CreatureTown" trigger="Pressed">
 		<bind source="Key" code="E"/>
@@ -31,7 +32,47 @@
 	<action name="CreatureTown.Nap" layer="CreatureTown" trigger="Pressed">
 		<bind source="Key" code="N"/>
 	</action>
+	<action name="CreatureTown.Feed" layer="CreatureTown" trigger="Pressed">
+		<bind source="Key" code="H"/>
+	</action>
+	<action name="CreatureTown.Inherit" layer="CreatureTown" trigger="Pressed">
+		<bind source="Key" code="O"/>
+	</action>
 	<action name="CreatureTown.Invite" layer="CreatureTown" trigger="Pressed">
 		<bind source="Key" code="I"/>
+	</action>
+	<!-- 집(HousingPlot): 부지 · 방문 · 가구 · 입주 NPC. 무엇에 쓰는지는 맵의 MeadowHomeInputComponent 표가 정한다 -->
+	<action name="Housing.Claim" layer="Housing" trigger="Pressed">
+		<bind source="Key" code="C"/>
+	</action>
+	<action name="Housing.Expand" layer="Housing" trigger="Pressed">
+		<bind source="Key" code="X"/>
+	</action>
+	<action name="Housing.Open" layer="Housing" trigger="Pressed">
+		<bind source="Key" code="V"/>
+	</action>
+	<action name="Housing.Light" layer="Housing" trigger="Pressed">
+		<bind source="Key" code="L"/>
+	</action>
+	<action name="Housing.Sit" layer="Housing" trigger="Pressed">
+		<bind source="Key" code="J"/>
+	</action>
+	<action name="Housing.Rest" layer="Housing" trigger="Pressed">
+		<bind source="Key" code="Z"/>
+	</action>
+	<action name="Housing.Deposit" layer="Housing" trigger="Pressed">
+		<bind source="Key" code="K"/>
+	</action>
+	<action name="Housing.Withdraw" layer="Housing" trigger="Pressed">
+		<bind source="Key" code="U"/>
+	</action>
+	<action name="Housing.Craft" layer="Housing" trigger="Pressed">
+		<bind source="Key" code="M"/>
+	</action>
+	<action name="Housing.Talk" layer="Housing" trigger="Pressed">
+		<bind source="Key" code="Q"/>
+	</action>
+	<action name="Housing.Gift" layer="Housing" trigger="Pressed">
+		<bind source="Key" code="P"/>
 	</action>
 </InputMap>

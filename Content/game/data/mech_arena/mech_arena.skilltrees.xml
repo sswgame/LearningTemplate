@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 기체 대전 미니게임의 기체 개발 트리 — 스킬 id 가 *.mechs.xml 의 기체 id 다. 트리에 없는 기체(trooper · duelist)는 처음부터 가진다.
+     판이 끝나면 받는 개발 포인트(씬 _developPointsWin · _developPointsLoss)로 앞에서부터 연다. -->
+<SkillTreeCatalog>
+	<Tree id="mecharena">
+		<Skill id="vanguard" cost="50"/>
+		<Skill id="bulwark" cost="150" requires="vanguard"/>
+	</Tree>
+</SkillTreeCatalog>

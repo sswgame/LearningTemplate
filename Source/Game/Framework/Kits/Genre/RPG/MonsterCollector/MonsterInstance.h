@@ -63,6 +63,8 @@ namespace sw
         PROPERTY( RuntimeState )
         string _nickname{};
         PROPERTY( RuntimeState )
+        hashed_string _heldItemID{}; ///< 지닌 물건(`<Trait item="true">`). 비면 없음
+        PROPERTY( RuntimeState )
         MonsterMoveSlot _arrMove[kMoveSlotCount]{};
         PROPERTY( RuntimeState, Min = 0, Max = MonsterInstance::kMaxIv )
         int32 _arrIv[kMonsterStatCount]{ 0, 0, 0, 0, 0, 0 };
@@ -77,7 +79,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _hp{ 1 };
         PROPERTY( RuntimeState )
-        BondValue _friendship{ kStartFriendship, {}, 0, 0, false }; ///< 0..`kMaxFriendship`(`isStateConsistent` 가 본다)
+        BondValue _friendship{}; ///< 범위와 시작값은 카탈로그의 `getFriendshipRules`(범위는 `isKnownTo` 가 본다)
         PROPERTY( RuntimeState, Min = 0, Max = MonsterInstance::kMaxStatusTurns )
         int32 _statusTurns{ 0 }; ///< 수면의 남은 턴, 맹독의 n
         PROPERTY( RuntimeState )
@@ -102,18 +104,15 @@ namespace sw
         [[nodiscard]] bool isStateConsistent() const;
         /** @brief 칸 사이 규칙(`isStateConsistent`)을 어기면 오류를 적어 읽기를 거절합니다(`REFLECT( ReadValidate )`). 이 개체를 안쪽 구조체 칸으로 싣는 보관함 · 전투에서도 원소마다 돈다. */
         void validateRead( ValidationContext& context ) const;
-        /** @brief 종, 성격, 기술이 모두 카탈로그에 있는지입니다. 카탈로그를 가진 쪽이 읽은 뒤에 봅니다. */
+        /** @brief 종, 성격, 기술, 지닌 물건이 모두 카탈로그에 있고 친밀도가 카탈로그 범위 안인지입니다. 카탈로그를 가진 쪽이 읽은 뒤에 봅니다. */
         [[nodiscard]] bool isKnownTo( const MonsterCollectorCatalog& catalog ) const;
 
         // 개체에 대한 규칙입니다(상태 없음).
         // 능력치 공식(3세대 이후)은 다음과 같다.
-        static constexpr int32 kMaxIv              = 31;
-        static constexpr int32 kMaxEvPerStat       = 252;
-        static constexpr int32 kMaxEvTotal         = 510;
-        static constexpr int32 kMaxFriendship      = 255;
-        static constexpr int32 kStartFriendship    = 70;
-        static constexpr int32 kFriendshipPerLevel = 5;  ///< 레벨업마다 오르는 친밀도
-        static constexpr int32 kMaxStatusTurns     = 16; ///< `_statusTurns` 의 상한이다(맹독의 n 이 15 에서 멈추고 다음 값으로 16 을 둔다. 수면은 3 까지)
+        static constexpr int32 kMaxIv          = 31;
+        static constexpr int32 kMaxEvPerStat   = 252;
+        static constexpr int32 kMaxEvTotal     = 510;
+        static constexpr int32 kMaxStatusTurns = 16; ///< `_statusTurns` 의 상한이다(맹독의 n 이 15 에서 멈추고 다음 값으로 16 을 둔다. 수면은 3 까지)
 
         /** @brief 능력치 하나를 위 공식으로 계산합니다. */
         static int32 computeStat( MonsterStat stat, int32 baseStat, int32 iv, int32 ev, int32 level, int32 naturePercent );
@@ -145,6 +144,14 @@ namespace sw
         [[nodiscard]] static bool evolve( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const hashed_string& targetSpeciesID );
         /** @brief HP, PP, 상태이상을 모두 회복합니다(포켓몬 센터). */
         static void restore( MonsterInstance& inoutMonster );
+
+        static constexpr int32 kInheritedIvCount = 3; ///< 부모에게서 물려받는 개체값 수(포켓몬 X · Y 이후의 기본)
+        /**
+         * @brief 두 개체의 알입니다(포켓몬 육아집). 알 그룹(`eggGroups`)이 겹치는 종끼리만 되고, 첫 부모 종의 진화 전 형태가 레벨 1 로 태어납니다.
+         * @details 개체값 `kInheritedIvCount` 칸은 부모 가운데 하나에게서 받고 나머지는 새로 굴린다. 성격은 부모 하나의 것이다. 맞지 않으면 빈 값입니다.
+         */
+        [[nodiscard]] static optional<MonsterInstance> breed( const MonsterCollectorCatalog& catalog, const MonsterInstance& first, const MonsterInstance& second,
+                                                              DeterministicRandom32& random );
     };
 } // namespace sw
 

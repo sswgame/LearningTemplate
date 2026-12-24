@@ -207,6 +207,7 @@
 		<entry source="Finished" text="終了" />
 		<entry source="Fit check (view only)" text="フィットチェック(表示のみ)" />
 		<entry source="Fit to Bounds" text="境界に合わせる" />
+		<entry source="Flash Intensity" text="閃光の強さ" />
 		<entry source="Fluid paths" text="体液の経路" />
 		<entry source="Focus gate" text="正門を表示" />
 		<entry source="Foliage Density" text="植生の密度" />

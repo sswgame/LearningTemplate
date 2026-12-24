@@ -5,4 +5,10 @@
 	<_properties>
 		<item name="_albedoMap" assetPath="guid:5979a10c842dc2e389f456e857b47ebd" />
 	</_properties>
+	<!-- 긴 머리(hair_long · hair_buns)만 끝이 씬 바람에 흔들린다(hair.hlsl). 짧은 머리 · 수염(hair_1)은 가닥이 두피에서 미끄러져 뺀다. -->
+	<_permutations>
+		<_alwaysDefines>
+			<item>MATERIAL_VERTEX_DEFORM</item>
+		</_alwaysDefines>
+	</_permutations>
 </MaterialDef>

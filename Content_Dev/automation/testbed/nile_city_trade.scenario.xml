@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  나일 도시 이웃 거래 — 자동 계획으로 곡물 창고가 선 도시에서 거래(Nile.Trade)를 열고 첫 달 결산에 물자가 실제로 들어오는지 본다.
+  실행: App -scenario=dev/automation/testbed/nile_city_trade.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.nile_city_trade" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="nilecity"/>
+	<Variable name="gv_hubAutoPlay" value="1"/>
+	<AdvanceSimulation frames="20"/>
+	<Expect watch="City.OpenTrades" equals="0"/>
+	<Action name="Nile.Trade"/>
+	<WaitUntil watch="City.OpenTrades" equals="1" timeoutFrames="10"/>
+	<ExpectLog id="City.TradeChanged" count="1"/>
+	<WaitUntil watch="City.TradeUnits" atLeast="1" timeoutFrames="1600"/> <!-- 첫 달(20 초)이 끝나면 무화과가 창고에 들어온다 -->
+	<Pass/>
+</Scenario>

@@ -16,6 +16,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
@@ -23,6 +24,7 @@
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
+#include "Engine/World/Significance/Component/SignificanceComponent.h"
 
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
@@ -42,6 +44,7 @@ namespace sw
     class Archive;
     struct CharacterAppearanceDef;
     class GameObjectManager;
+    struct SignificanceScoreInput;
     class WorldClock;
 
     /**
@@ -66,8 +69,12 @@ namespace sw
         void           collectNeighborPositions( int32 npcIndex, vector<float3>& outListPosition ) const;
         const NavGrid& getNavGrid() const { return _navGrid; }
         float32        getBodySnapDistance() const { return _bodySnapDistance; }
-        /** @brief 마을 사람 @p npcIndex 의 일정 계산을 간이(지역 단위) 또는 고운 단계로 둡니다. 틱 밖에서 부릅니다. */
-        void setVillagerSimplified( int32 npcIndex, bool bSimplified );
+        /**
+         * @brief @p position(절대)에서 `_talkRadius` 안의 가장 가까운 마을 사람에게 말을 겁니다(일정의 끼어들기 `Talk`). 말을 나누는 동안 그 마을 사람은 거리와 무관하게 가장 중요합니다.
+         *        플레이어 평판이 있으면 그 NPC 세력(id 가 NPC id)에 `talk` 활동도 합니다(하루 횟수는 평판이 센다).
+         * @return 가까이에 사람이 없으면 false 입니다.
+         */
+        bool talkToVillager( const float3& position );
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -82,6 +89,12 @@ namespace sw
         [[nodiscard]] bool initializeSchedule( const WorldClock& clock );
         /** @brief NPC 를 모두 가까운 단계로 두고 일정상 자리를 적습니다. */
         void showAllNPCs();
+        /** @brief 마을 사람의 중요도 정책(태그 `villager`)을 겁니다 — 점수 함수와 단계를 받아 일정 계산의 곱기를 맞추는 곳입니다. */
+        void registerSignificancePolicy( GameObjectManager& manager );
+        /** @brief 말을 나누는(일정이 끼어든) 마을 사람은 유효 거리 0, 그 밖은 거리 그대로입니다. */
+        float32 computeVillagerScore( const SignificanceScoreInput& input ) const;
+        /** @brief 마을 사람의 중요도가 마지막 단계면 일정 계산을 간이 단계(Far)로 둡니다. 틱 앞 게임 스레드에서 불립니다. */
+        void applyVillagerSignificance( SignificanceComponent& significance );
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Schedule Data", Tooltip = "Schedule catalog XML (places, routines, NPCs)" )
@@ -90,6 +103,8 @@ namespace sw
         AssetRef<PrefabAsset> _villagerPrefab;
         PROPERTY( Category = "Prefabs", DisplayName = "Villager Presets", Tooltip = "Appearance preset per NPC (cycled by NPC index, seeded by it); empty keeps the prefab's preset" )
         vector<CatalogKey<CharacterAppearanceDef>> _listVillagerPreset{};
+        PROPERTY( Category = "Significance", DisplayName = "Villager Significance", Tooltip = "Update rate tiers of the villagers by effective distance; the last tier simplifies their schedule" )
+        SignificanceTable _villagerSignificance{};
         PROPERTY( Category = "Navigation", DisplayName = "Nav Origin", Tooltip = "World corner of cell (0, 0) of the village nav grid", Units = m )
         float3 _navOrigin{};
         PROPERTY( Category = "Navigation", DisplayName = "Nav Width", Tooltip = "Cells along X (required)", Min = 0 )
@@ -112,6 +127,10 @@ namespace sw
         PROPERTY( Category = "Navigation", DisplayName = "Body Slow Distance", Tooltip = "The body starts slowing this close to its scheduled spot (lag is about this / catch up scale)",
                   Min = 0.0, Units = m )
         float32 _bodySlowDistance{ 1.0f };
+        PROPERTY( Category = "Friendship", DisplayName = "Talk Radius", Tooltip = "The farmer can talk to a villager scheduled within this distance", Min = 0.0, Units = m )
+        float32 _talkRadius{ 3.0f };
+        PROPERTY( Transient, ReadOnly, Watch = "Village.TalkCount", Tooltip = "Times the farmer talked to a villager since the scene started" )
+        int32 _talkCount{ 0 };
 
         BoundAssetRef<ScheduleCatalog> _pCatalog;
         PROPERTY( Transient )
@@ -129,6 +148,7 @@ namespace sw
         PROPERTY( Transient )
         vector<float3> _listPosition; ///< 마을 사람마다 이번 틱의 일정상 위치(뷰가 읽는다)
         PROPERTY( Transient )
-        vector<float32> _listBodySpeed; ///< 마을 사람마다 이번 틱 몸의 최고 속도(m/s)
+        vector<float32> _listBodySpeed;      ///< 마을 사람마다 이번 틱 몸의 최고 속도(m/s)
+        Subscription    _significancePolicy; ///< 맨 끝에 둔다 — 디렉터가 사라질 때 먼저 풀려 점수 함수가 산 멤버만 본다
     };
 } // namespace sw

@@ -19,6 +19,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
+#include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
@@ -229,6 +230,16 @@ namespace sw
     {
         const FactionDef* pFaction = findFaction( factionID );
         return getTierNameAt( pFaction, computeTierIndex( pFaction, getValue( factionID ) ) );
+    }
+
+    void ReputationState::writeScheduleAffinity( ScheduleSimulation& schedule ) const
+    {
+        for ( int32 npcIndex = 0; npcIndex < schedule.getNPCCount(); ++npcIndex )
+        {
+            const optional<int32> tier = getTierIndex( schedule.getNPCID( npcIndex ) );
+            if ( tier.has_value() )
+                schedule.setNPCAffinity( npcIndex, *tier ); // 값이 같으면 일정이 아무 일도 하지 않는다
+        }
     }
 
     void ReputationState::pollEvents( vector<ReputationEvent>& outListEvent )

@@ -48,6 +48,10 @@
 	<action name="Farm.Sleep" layer="Farming" trigger="Pressed">
 		<bind source="Key" code="Z"/>
 	</action>
+
+	<action name="Farm.Talk" layer="Farming" trigger="Pressed">
+		<bind source="Key" code="R"/>
+	</action>
 	<!-- 현황은 Tab 이다(F1 이 아니다) — 공통 메뉴 레이어에 남는다. -->
 	<override name="Status" trigger="Pressed">
 		<bind source="Key" code="Tab"/>

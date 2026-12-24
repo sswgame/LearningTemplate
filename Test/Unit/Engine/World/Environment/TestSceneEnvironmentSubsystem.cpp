@@ -7,6 +7,7 @@
 #include "Engine/World/Environment/Sky/SkyGradient.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Physics/Wind/WindComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Engine/Rendering/Graphics/Material/MaterialGlobals.h"
@@ -67,6 +68,30 @@ SW_TEST_CASE( SceneEnvironmentTest, EnvironmentTimeFlowsWithTheScene )
     SW_EXPECT_NEAR( 0.75f, environment.collectMaterialGlobals()._environment._w, 1.0e-6f );
     manager.clear();
     SW_EXPECT_NEAR( 0.0f, environment.collectMaterialGlobals()._environment._w, 1.0e-6f );
+}
+
+/**
+ * @brief [SceneEnvironmentTest] 전역 머티리얼 바람은 씬의 `WindComponent` 값이고, 없으면 0 이다 — 헤어 카드가 풀 · 천과 같은 바람을 읽는다
+ */
+SW_TEST_CASE( SceneEnvironmentTest, MaterialGlobalWindComesFromTheWindComponent )
+{
+    GameObjectManager          manager;
+    SceneEnvironmentSubsystem& environment = manager.getSubsystem<SceneEnvironmentSubsystem>();
+    SW_EXPECT_NEAR( 0.0f, environment.collectMaterialGlobals()._wind._w, 1.0e-6f );
+
+    GameObject*    pObject = manager.createGameObject( hashed_string( "Wind" ) );
+    WindComponent* pWind   = pObject != nullptr ? pObject->addComponent<WindComponent>() : nullptr;
+    SW_EXPECT_TRUE( pWind != nullptr );
+    if ( pWind == nullptr )
+        return;
+    pWind->setDirection( 0.0f );
+    pWind->setStrength( 0.5f );
+    pWind->setSpeed( 3.0f );
+    const float4 wind = environment.collectMaterialGlobals()._wind;
+    SW_EXPECT_NEAR( 1.0f, wind._x, 1.0e-5f );
+    SW_EXPECT_NEAR( 0.0f, wind._y, 1.0e-5f );
+    SW_EXPECT_NEAR( 3.0f, wind._z, 1.0e-6f );
+    SW_EXPECT_NEAR( 0.5f, wind._w, 1.0e-6f );
 }
 
 /**

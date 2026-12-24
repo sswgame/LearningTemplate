@@ -18,10 +18,13 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/FixedStepTimer.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/ActionCombatRoom.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
+#include "Game/Framework/Runtime/Character/Combat/AwakeningGauge.h"
+#include "Game/Framework/Runtime/Character/Combat/CommandMoveRunner.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -60,6 +63,8 @@ namespace sw
          * @return 판이 열렸고 승패가 나지 않아 입력을 받으면 true 입니다(`isAcceptingInput`). 아니면 받지 않고 false 입니다.
          */
         [[nodiscard]] bool submitPlayerInput( float2 move, bool bAttackPressed, bool bDashPressed );
+        /** @brief 무기 교체 누름을 넘깁니다. 커맨드 버튼 3 이라 교체 기술(`CommandMoveEffect::SwapWeapon`)이 받습니다. 받는 조건은 `submitPlayerInput` 과 같습니다. */
+        [[nodiscard]] bool submitWeaponSwap();
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 판이 열렸고 승패가 나지 않아 입력 명령을 받으면 true 입니다. */
@@ -75,6 +80,12 @@ namespace sw
         const float2& getPlayerPosition() const { return _playerPosition; }
         FUNCTION( Watch = "ActionCombat.PlayerX", Tooltip = "Player room-plane X (m) in the action combat run" )
         float32 getPlayerX() const { return _playerPosition._x; }
+        FUNCTION( Watch = "ActionCombat.Cancels", Tooltip = "Recovery cancels done with command moves" )
+        int32 getCancelCount() const { return _moveRunner.getCancelCount(); }
+        FUNCTION( Watch = "ActionCombat.Awakened", Tooltip = "Whether the awakening state is on" )
+        bool isAwakened() const { return _awakening.isActive(); }
+        FUNCTION( Watch = "ActionCombat.AwakeningFill", Tooltip = "Awakening gauge 0 to 1" )
+        float32 getAwakeningFill() const { return _awakening.getFill( _awakeningRules ); }
         /** @brief 승리면 결과 값 `heal`(`_victoryHeal`)을 냅니다. 패배는 넘길 값이 없다. */
         void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
 
@@ -87,6 +98,8 @@ namespace sw
     private:
         /** @brief 받아 둔 입력 명령으로 플레이어를 움직이고 룸 입력을 만듭니다. 모은 누름은 여기서 비운다. */
         ActionCombatRoomFrameInput consumeInput( float32 deltaTime );
+        /** @brief 커맨드 기술이 있으면 공격 누름 대신 60 Hz 걸음의 커맨드 결과로 @p inoutInput 의 공격을 정합니다. 각성 배율도 여기서 곱합니다. */
+        void applyCommandMoves( GameSeconds frameTime, ActionCombatRoomFrameInput& inoutInput );
         /** @brief 룸 결과(피해 · 클리어)로 단계를 넘깁니다. */
         void applyResult( const ActionCombatRoomFrameResult& result );
         /** @brief 씬의 룸 설정 · 자리와 스폰 목록(입구 · 홀 · 보스)을 @p room 에 겁니다. 시작과 상태 복원이 같은 룸을 세운다. */
@@ -101,6 +114,12 @@ namespace sw
         vector<ActionCombatRoomSpawnDef> _listBossSpawn{};
         PROPERTY( Required, Category = "Player", DisplayName = "Room", Tooltip = "Dash, invulnerability, attack cooldown and damage of the player; every value is required" )
         ActionCombatRoomRules _roomSettings{};
+        PROPERTY( Category = "Player", DisplayName = "Command Moves", Tooltip = "Attacks by command with recovery cancel windows; empty keeps the single cooldown attack" )
+        vector<CommandMoveDef> _listCommandMove{};
+        PROPERTY( Category = "Player", DisplayName = "Weapon Damage Scales", Tooltip = "Damage multiplier per weapon; a swap move cycles them" )
+        vector<float32> _listWeaponDamageScale{};
+        PROPERTY( Category = "Player", DisplayName = "Awakening", Tooltip = "Awakening gauge rules; zero capacity turns it off" )
+        AwakeningRules _awakeningRules{};
         PROPERTY( Category = "Room", DisplayName = "Zone ID", Tooltip = "Zone whose clear gate the room locks (ClearGateStateChangedEvent); the room HUD of that zone follows it" )
         string _zoneID{};
         PROPERTY( Category = "Room", DisplayName = "Map Path", Tooltip = "Map of this room (RoomClearedEvent)" )
@@ -128,6 +147,16 @@ namespace sw
         int32 _playerHP{ 100 };
         PROPERTY( RuntimeState )
         ActionCombatPhase _phase{ ActionCombatPhase::Hall };
+        PROPERTY( RuntimeState )
+        AwakeningGauge _awakening{};
+        PROPERTY( RuntimeState, Watch = "ActionCombat.Weapon", Tooltip = "Index of the held weapon (Weapon Damage Scales)" )
+        int32 _weaponIndex{ 0 };
+        PROPERTY( Transient )
+        CommandMoveRunner _moveRunner{}; ///< shortcut: 복원(되감기)하면 입력 버퍼 · 진행 기술이 빈다. 리플레이 판이 커맨드를 쓰면 상태 칸으로 올린다
+        PROPERTY( Transient )
+        FixedStepTimer _moveTimer{}; ///< 커맨드 걸음(60 Hz)
+        PROPERTY( Transient )
+        uint16 _pendingButtons{ 0 }; ///< 아직 커맨드 걸음에 싣지 않은 누름(비트 0 공격, 1 대시, 2 무기 교체)
         PROPERTY( Transient )
         float2 _commandMove; ///< 마지막 입력 명령의 이동 축 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
         PROPERTY( Transient )

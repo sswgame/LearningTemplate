@@ -1,0 +1,393 @@
+/**
+ * @file AdventureRelicState.h
+ * @brief 액션 어드벤처의 유물 능력과 환경 퍼즐 규칙입니다 — 자석 · 시간 정지 · 되돌리기 · 얼음 기둥 · 원격 폭탄 · 무기 합치기 · 조립해 타기 · 베껴 불러내기 · 곡 · 가면 · 천장 오르기 · 방패 타기.
+ * @details 엔진 오브젝트를 모르는 보통 클래스다. 세계의 물체 · 발판은 지역 표(`*.regions.xml` 의 `<Prop>` · `<Plate>`)가 놓고, 판 상태(자리 · 손에 든 것 · 시각)는 반사 칸으로 저장한다.
+ *          화학 격자 · 물 · 피해 · 깃발처럼 판 밖의 것은 결과(`AdventureRelicUseResult` · `AdventureRelicTick`)로 돌려주고 디렉터가 적용한다.
+ *          같은 입력 열이면 같은 결과다(난수 없음).
+ */
+#pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
+#include "Core/Math/Math.h"
+#include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Countdown.h"
+
+#include "Engine/Gameplay/Behavior/FlagName.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    class AdventureRegionCatalog;
+
+    /** @brief 지금 고른 능력입니다. 열거 순서가 넘기는 순서다. */
+    ENUM()
+    enum class AdventurePower : uint8
+    {
+        Magnet = 0, ///< 금속을 들어 옮긴다
+        Stasis,     ///< 물체를 멈추고 때려 모은 힘으로 날린다
+        Recall,     ///< 물체가 온 길을 되돌린다
+        IcePillar,  ///< 물 위에 얼음 기둥을 세운다
+        Bomb,       ///< 원격 폭탄을 놓고 터뜨린다
+        Fuse,       ///< 곁의 재료를 무기에 합친다
+        Attach,     ///< 두 물체를 붙여 장치를 만들고 올라탄다
+        Copy,       ///< 본 물체를 베껴 불러낸다
+        Song,       ///< 악기 곡 — 해질녘 · 새벽 · 폭풍 · 귀환을 차례로 연주한다
+        Mask,       ///< 가면을 바꿔 쓴다
+        Ascend,     ///< 천장을 뚫고 오른다(다시 쓰면 내려온다)
+        ShieldSurf  ///< 방패를 타고 미끄러진다
+    };
+
+    /** @brief 놓인 물체의 재질입니다. */
+    ENUM()
+    enum class AdventurePropKind : uint8
+    {
+        Metal = 0, ///< 자석이 든다. 벼락이 친다
+        Rock,      ///< 길을 막고 폭탄에 부서진다
+        Wood,      ///< 붙이고 합치는 재료
+        Ice,       ///< 얼음 기둥 — 길을 막고 폭탄에 부서진다
+        Ceiling    ///< 아래에서 뚫고 오르는 천장. 움직이지 않는다
+    };
+
+    /** @brief 악기 곡입니다. 연주할 때마다 다음 곡으로 넘어간다. */
+    ENUM()
+    enum class AdventureSong : uint8
+    {
+        Dusk = 0,
+        Sunrise,
+        Storm, ///< 폭풍을 부르거나 걷는다
+        Homeward
+    };
+
+    /** @brief 가면입니다. */
+    ENUM()
+    enum class AdventureMask : uint8
+    {
+        None = 0,
+        Swift, ///< 빨라진다
+        Stone  ///< 발판을 누를 만큼 무겁고 피해가 준다
+    };
+
+    /** @brief 능력 한 번의 결과입니다. */
+    ENUM()
+    enum class AdventureRelicResult : uint8
+    {
+        NothingInReach = 0,
+        Grabbed,
+        Dropped,
+        Froze,
+        Struck,
+        Recalling,
+        IceRequested, ///< 앞 자리가 물이면 디렉터가 `raisePillar` 를 부른다
+        BombPlaced,
+        BombBurst,
+        Fused,
+        Attached,
+        Boarded,
+        Left,
+        Remembered,
+        Summoned,
+        CopyLimit,
+        SongPlayed,
+        MaskChanged,
+        Ascended,
+        Descended,
+        Surfing,
+        ShieldWorn
+    };
+
+    /** @brief `<Prop id at kind/>` 한 줄입니다. */
+    REFLECT()
+    struct AdventurePropDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required, Name = "at" )
+        float2 _position{ 0.0f, 0.0f };
+        PROPERTY( Required )
+        AdventurePropKind _kind{ AdventurePropKind::Metal };
+    };
+
+    /** @brief 작은 퍼즐을 푸는 조건입니다. */
+    ENUM()
+    enum class AdventurePlateKind : uint8
+    {
+        Weight = 0, ///< 물체 · 돌 가면으로 누른다
+        Burn,       ///< 그 자리의 풀밭 칸을 태운다
+        Charge,     ///< 그 자리의 풀밭 칸에 전기가 닿는다(벼락이 친 금속에서 금속 · 물을 따라 온다)
+        Race        ///< 여기서 떠나 `time` 안에 `end` 에 닿는다
+    };
+
+    /** @brief `<Plate id at radius flag gold high kind end time/>` 한 줄 — 작은 퍼즐과 보상입니다. */
+    REFLECT()
+    struct AdventurePlateDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required, Name = "at" )
+        float2 _position{ 0.0f, 0.0f };
+        PROPERTY( Min = 0.1, Units = m )
+        float32 _radius{ 1.0f };
+        PROPERTY( Required )
+        FlagName _flag{};
+        PROPERTY( Min = 0 )
+        int32 _gold{ 0 };
+        PROPERTY( Name = "high" )
+        bool _bHigh{ false }; ///< 천장 위의 발판 — 오른 플레이어만 누른다
+        PROPERTY()
+        AdventurePlateKind _kind{ AdventurePlateKind::Weight };
+        PROPERTY( Name = "end" )
+        float2 _end{ 0.0f, 0.0f }; ///< 달리기의 끝 자리
+        PROPERTY( Name = "time", Min = 0.0, Units = s )
+        Duration _timeLimit{}; ///< 달리기의 제한 시간
+    };
+
+    /** @brief 유물 능력의 수치입니다. */
+    REFLECT()
+    struct AdventureRelicRules
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0.1, Units = m )
+        float32 _reach{ 4.0f };
+        PROPERTY( Min = 0.1, Units = m )
+        float32 _holdDistance{ 1.5f };
+        PROPERTY( Min = 0.1, Units = s )
+        Duration _stasisDuration{ Duration::fromSeconds( 4 ) };
+        PROPERTY( Min = 0.0, Units = "m/s" )
+        float32 _strikeSpeed{ 4.0f }; ///< 멈춘 물체를 한 번 때릴 때 모이는 속도
+        PROPERTY( Min = 0.1 )
+        float32 _drag{ 2.0f }; ///< 날아간 물체가 초당 잃는 속도 비율
+        PROPERTY( Min = 0.1, Units = m )
+        float32 _bombRadius{ 2.5f };
+        PROPERTY( Min = 0 )
+        int32 _bombDamageQuarters{ 2 };
+        PROPERTY( Min = 0.1, Units = m )
+        float32 _attachDistance{ 2.0f };
+        PROPERTY( Min = 1.0 )
+        float32 _rideSpeedScale{ 1.8f };
+        PROPERTY( Min = 1.0 )
+        float32 _surfSpeedScale{ 1.6f };
+        PROPERTY( Min = 0.1, Units = s )
+        Duration _surfDuration{ Duration::fromSeconds( 3 ) };
+        PROPERTY( Min = 0 )
+        int32 _surfCharges{ 3 }; ///< 방패가 버티는 타기 횟수
+        PROPERTY( Min = 1.0 )
+        float32 _swiftSpeedScale{ 1.3f };
+        PROPERTY( Min = 0 )
+        int32 _stoneGuardQuarters{ 1 };
+        PROPERTY( Min = 0 )
+        int32 _maxCopyCount{ 3 };
+        PROPERTY( Min = 1.0, Units = s )
+        Duration _dayLength{ Duration::fromSeconds( 240 ) };
+        PROPERTY( Min = 1 )
+        int32 _loopDayCount{ 3 }; ///< 이 날수가 지나면 물체가 처음 자리로 돌아간다
+        PROPERTY( Min = 0.1, Units = s )
+        Duration _strikeInterval{ Duration::fromSeconds( 4 ) }; ///< 폭풍의 벼락 간격
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _strikeWarning{ Duration::fromMilliseconds( 1500 ) }; ///< 금속을 지니면 벼락 이만큼 전부터 불꽃이 튄다(넣을 시간)
+        PROPERTY( Min = 0 )
+        int32 _lightningQuarters{ 4 };
+        PROPERTY( Min = 0 )
+        int32 _metalFuseBonus{ 20 };
+        PROPERTY( Min = 0 )
+        int32 _rockFuseBonus{ 14 };
+        PROPERTY( Min = 0 )
+        int32 _woodFuseBonus{ 8 };
+    };
+
+    /** @brief 판의 물체 하나입니다. 부서지거나 합쳐진 것은 `_bGone` 으로 남는다(되감기 · 저장이 순서를 잃지 않는다). */
+    REFLECT()
+    struct AdventurePropState
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _id{};
+        PROPERTY()
+        float2 _position{ 0.0f, 0.0f };
+        PROPERTY()
+        float2 _velocity{ 0.0f, 0.0f };
+        PROPERTY()
+        float2 _offset{ 0.0f, 0.0f }; ///< 붙은 물체가 뿌리에서 떨어진 만큼
+        PROPERTY()
+        hashed_string _root{}; ///< 붙은 뿌리 물체. 비면 혼자다
+        PROPERTY()
+        vector<float2> _listTrail{}; ///< 지나온 자리(되돌리기). 맨 앞이 가장 옛 자리
+        PROPERTY()
+        AdventurePropKind _kind{ AdventurePropKind::Metal };
+        PROPERTY()
+        uint8 _bGone{ SW_FALSE };
+    };
+
+    /** @brief 능력 한 번의 결과와 그 자리입니다. */
+    struct AdventureRelicUseResult
+    {
+        float2               _point{ 0.0f, 0.0f };
+        hashed_string        _propID{};
+        AdventureRelicResult _result{ AdventureRelicResult::NothingInReach };
+    };
+
+    /** @brief 걸음 하나에 일어난 일입니다. */
+    struct AdventureRelicTick
+    {
+        float2 _groundStrikePoint{ 0.0f, 0.0f };
+        bool   _bStruckPlayer{ false }; ///< 금속을 지닌 플레이어에게 벼락이 쳤다
+        bool   _bStruckGround{ false }; ///< 놓인 금속에 벼락이 쳤다
+        bool   _bLooped{ false };       ///< 시간이 처음 날로 돌아갔다
+    };
+
+    /**
+     * @class AdventureRelicState
+     * @brief 한 판의 유물 능력 상태와 규칙입니다.
+     */
+    REFLECT()
+    class SW_KIT_API AdventureRelicState
+    {
+    public:
+        REFLECT_BODY();
+
+        /** @brief 지역 표의 물체를 처음 자리에 놓고 상태를 새 판으로 되돌립니다. */
+        void reset( const AdventureRegionCatalog& regions, const AdventureRelicRules& rules );
+        /** @brief 다음 능력으로 넘깁니다. 베껴 둔 것은 잊습니다. */
+        void cyclePower();
+        /** @brief 고른 능력을 @p position 에서 @p forward(단위 벡터)를 보고 씁니다. */
+        AdventureRelicUseResult usePower( const AdventureRelicRules& rules, const float2& position, const float2& forward );
+        /** @brief 걸음 하나 — 든 물체 · 탄 장치가 따라오고, 날아가고, 되돌아가고, 시각이 흐릅니다. @p bMetalGear 는 가방에 금속 장비가 있는지입니다. */
+        AdventureRelicTick update( const AdventureRelicRules& rules, const AdventureRegionCatalog& regions, const float2& position, const float2& forward, float32 deltaTime,
+                                   bool bMetalGear );
+        /** @brief 지닌 장비를 넣거나 꺼냅니다. 넣은 동안은 벼락이 장비를 치지 않고 맨손으로 싸운다. */
+        void toggleStow() { _bStowed = _bStowed == SW_TRUE ? SW_FALSE : SW_TRUE; }
+        /** @brief 달리기 퍼즐 @p plate 를 이번 자리 @p position 으로 진행합니다. 시간 안에 끝에 닿은 걸음에 true 입니다. */
+        [[nodiscard]] bool updateRace( const AdventurePlateDef& plate, const float2& position );
+        /** @brief @p point(물 위)에 얼음 기둥을 세웁니다. 셋을 넘으면 가장 오래된 것이 녹습니다. */
+        void raisePillar( const float2& point );
+
+        /** @brief 발판이 지금 눌렸는지입니다(놓인 물체, 돌 가면 · 천장 위의 플레이어). */
+        bool isPlateWeighed( const AdventurePlateDef& plate, const float2& playerPosition ) const;
+        /** @brief 바위 · 얼음 기둥이 @p from 에서 @p to 로 가는 걸음을 막는지입니다. 이미 겹친 것(날아와 덮친 바위)과 타고 있는 장치는 막지 않는다. */
+        bool isBlocked( const float2& from, const float2& to ) const;
+
+        float32 computeSpeedScale( const AdventureRelicRules& rules ) const;
+        int32   computeGuardQuarters( const AdventureRelicRules& rules ) const;
+        /** @brief 합친 재료가 더하는 무기 피해입니다. */
+        int32 computeFuseBonus( const AdventureRelicRules& rules ) const;
+
+        const AdventurePropState*         findProp( const hashed_string& id ) const;
+        const vector<AdventurePropState>& getProps() const { return _listProp; }
+        AdventurePower                    getPower() const { return _power; }
+        AdventureMask                     getMask() const { return _mask; }
+        const hashed_string&              getHeldProp() const { return _heldProp; }
+        const hashed_string&              getFrozenProp() const { return _frozenProp; }
+        const float2*                     findBomb() const { return _bBombSet == SW_TRUE ? &_bomb : nullptr; }
+        int32                             countBroken() const;
+        int32                             countPillar() const;
+        int32                             getCopyCount() const { return _copyCount; }
+        int32                             getSurfCharges() const { return _surfCharges; }
+        int32                             getDay() const { return _day; }
+        int32                             getLoopCount() const { return _loopCount; }
+        bool                              isNight( const AdventureRelicRules& rules ) const { return _clock >= rules._dayLength.toSecondsFloat32() * 0.5f; }
+        bool                              isStorming() const { return _bStorm == SW_TRUE; }
+        bool                              isRiding() const { return _ridingProp.empty() == false; }
+        bool                              isHigh() const { return _bHigh == SW_TRUE; }
+        bool                              isStowed() const { return _bStowed == SW_TRUE; }
+        bool                              isSparking() const { return _bSparking == SW_TRUE; }
+        /** @brief 주민 일정(`ScheduleSimulation`)에 줄 시각(0 일 0:00 부터 센 분)입니다. 날은 6:00 에 시작하고, 시간 순환을 지나도 줄지 않는다. */
+        int32 computeScheduleMinute( const AdventureRelicRules& rules ) const;
+
+    private:
+        static constexpr float32  kBlockRadius    = 0.6f;
+        static constexpr float32  kStillSpeed     = 0.1f;  ///< 이보다 느리면 멈춘 것이다(m/s)
+        static constexpr float32  kTrailSpacing   = 0.05f; ///< 지나온 자리를 적는 최소 거리(m)
+        static constexpr Duration kTrailInterval  = Duration::fromSeconds( 0.1 );
+        static constexpr float32  kRewindStep     = 0.05f; ///< 되돌리기가 자리 하나를 거슬러 가는 시간
+        static constexpr int32    kMaxTrail       = 64;
+        static constexpr int32    kMaxPillarCount = 3;
+        static constexpr int32    kDayStartHour   = 6;
+
+        /** @brief 물체를 없앱니다. 그것을 들거나 멈추거나 타거나 되돌리던 것과 붙어 있던 것을 함께 놓는다. */
+        void                removeProp( AdventurePropState& prop );
+        void                placeProps( const AdventureRegionCatalog& regions );
+        AdventurePropState* findMutableProp( const hashed_string& id );
+        /** @brief 손이 닿는 가장 가까운 물체입니다. 천장 · 사라진 것은 뺀다. */
+        template <typename TAccept>
+        AdventurePropState*     findNearest( const float2& position, float32 reach, const TAccept& accept );
+        AdventureRelicUseResult useAttach( const AdventureRelicRules& rules, const float2& position );
+        AdventureRelicUseResult useCopy( const AdventureRelicRules& rules, const float2& position, const float2& forward );
+        AdventureRelicUseResult useBomb( const AdventureRelicRules& rules, const float2& position );
+        AdventureRelicUseResult useSong( const AdventureRelicRules& rules );
+        void                    recordTrail();
+
+    private:
+        PROPERTY( RuntimeState )
+        vector<AdventurePropState> _listProp{};
+        PROPERTY( RuntimeState )
+        hashed_string _heldProp{};
+        PROPERTY( RuntimeState )
+        hashed_string _frozenProp{};
+        PROPERTY( RuntimeState )
+        hashed_string _recallProp{};
+        PROPERTY( RuntimeState )
+        hashed_string _ridingProp{};
+        PROPERTY( RuntimeState )
+        float2 _momentum{ 0.0f, 0.0f };
+        PROPERTY( RuntimeState )
+        float2 _bomb{ 0.0f, 0.0f };
+        PROPERTY( RuntimeState )
+        Countdown _stasisRemaining{};
+        PROPERTY( RuntimeState )
+        Countdown _surfRemaining{};
+        PROPERTY( RuntimeState )
+        float32 _clock{ 0.0f }; ///< 오늘 지난 시간(s)
+        PROPERTY( RuntimeState )
+        float32 _trailElapsed{ 0.0f };
+        PROPERTY( RuntimeState )
+        float32 _rewindElapsed{ 0.0f };
+        PROPERTY( RuntimeState )
+        float32 _strikeElapsed{ 0.0f };
+        PROPERTY( RuntimeState )
+        int32 _day{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _loopCount{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _copyCount{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _pillarSerial{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _surfCharges{ 0 };
+        PROPERTY( RuntimeState )
+        AdventurePower _power{ AdventurePower::Magnet };
+        PROPERTY( RuntimeState )
+        AdventureSong _song{ AdventureSong::Dusk };
+        PROPERTY( RuntimeState )
+        AdventureMask _mask{ AdventureMask::None };
+        PROPERTY( RuntimeState )
+        AdventurePropKind _copiedKind{ AdventurePropKind::Metal };
+        PROPERTY( RuntimeState )
+        AdventurePropKind _fusedKind{ AdventurePropKind::Metal };
+        PROPERTY( RuntimeState )
+        uint8 _bCopied{ SW_FALSE };
+        PROPERTY( RuntimeState )
+        uint8 _bFused{ SW_FALSE };
+        PROPERTY( RuntimeState )
+        uint8 _bBombSet{ SW_FALSE };
+        PROPERTY( RuntimeState )
+        uint8 _bStorm{ SW_FALSE };
+        PROPERTY( RuntimeState )
+        uint8 _bHigh{ SW_FALSE };
+        PROPERTY( RuntimeState )
+        uint8 _bStowed{ SW_FALSE };
+        PROPERTY( RuntimeState )
+        uint8 _bSparking{ SW_FALSE };
+        PROPERTY( RuntimeState )
+        hashed_string _racePlate{}; ///< 지금 달리는 퍼즐
+        PROPERTY( RuntimeState )
+        Countdown _raceRemaining{};
+    };
+} // namespace sw

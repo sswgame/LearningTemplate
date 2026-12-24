@@ -17,8 +17,9 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/CharacterGrowthComponent.h"
-#include "Game/Framework/Runtime/Gameplay/QuickSlot/QuickSlotComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PlayerStats.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/SkillTreeCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/QuickSlot/QuickSlotComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
@@ -91,9 +92,12 @@ namespace
             return pAbility;
         }
 
-        CharacterGrowthComponent* addGrowth( AbilitySystemComponent& ability ) const
+        CharacterGrowthComponent* addGrowth( AbilitySystemComponent& ability, PlayerStats* pStats = nullptr, const hashed_string& linkRecord = hashed_string{},
+                                             const vector<GrowthLinkDef>& listLink = {} ) const
         {
             CharacterGrowthComponent* const pGrowth = ability.getOwner().addComponent<CharacterGrowthComponent>();
+            pGrowth->setStats( pStats );
+            pGrowth->setLinkRules( linkRecord, listLink );
             pGrowth->setSkillTreeCatalog( &_skills );
             pGrowth->setRules( ExperienceCurveParams{ 100.0f, 0.0f, 0.0f, 10 }, 3, 2, hashed_string( "GE_Grow" ),
                                { GrowthStatDef{ hashed_string( "strength" ), CatalogKey<AbilityEffectDef>( hashed_string( "GE_Strength" ) ) } } );
@@ -428,6 +432,32 @@ SW_TEST_CASE( CharacterGrowthTest, GrantedSkillDoesNotFarmPoints )
     SW_REQUIRE_TRUE( pGrowth->grantSkill( hashed_string( "toughness" ) ) );
     SW_REQUIRE_TRUE( pGrowth->rankDownSkill( hashed_string( "toughness" ) ) == SkillResult::Ok );
     SW_EXPECT_EQUAL( points, pGrowth->getSkillPoints() );
+}
+
+/** @brief [CharacterGrowthTest] 한 캐릭터의 레벨이 계정 기록을 거쳐 다른 캐릭터의 연계 기술을 올린다. 받는 쪽은 들어올 때와 명령 때만 읽고, 이펙트는 쌓이지 않고 상한에서 멈춘다 */
+SW_TEST_CASE( CharacterGrowthTest, LinkSkillFollowsAnotherCharactersLevel )
+{
+    StatCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="link_donor" kind="Max" name="Donor"/></StatCatalog>)", "growth test stats" ) );
+    PlayerStats                 stats( catalog ); // 컴포넌트가 빌려 쓰므로 무대보다 먼저 선언한다
+    const vector<GrowthLinkDef> listLink{ GrowthLinkDef{ hashed_string( "link_donor" ), CatalogKey<AbilityEffectDef>( hashed_string( "GE_Strength" ) ), 3, 2 } };
+
+    Rig                             rig;
+    AbilitySystemComponent* const   pDonor       = rig.makeHero( "Donor" );
+    CharacterGrowthComponent* const pDonorGrowth = rig.addGrowth( *pDonor, &stats, hashed_string( "link_donor" ), listLink );
+    (void)pDonorGrowth->addExperience( 200 ); // 레벨 3 = 연계 1
+    AbilitySystemComponent* const   pReceiver   = rig.makeHero( "Receiver" );
+    const float32                   baseAttack  = Rig::attack( *pReceiver );
+    CharacterGrowthComponent* const pLinkGrowth = rig.addGrowth( *pReceiver, &stats, hashed_string{}, listLink );
+    SW_EXPECT_NEAR( baseAttack + 2.0f, Rig::attack( *pReceiver ), 1.0e-4f );
+    const uint32 effectCount = static_cast<uint32>( pReceiver->getActiveEffectCount() );
+
+    (void)pDonorGrowth->addExperience( 700 ); // 레벨 10 = 연계 3 → 상한 2
+    SW_EXPECT_NEAR( baseAttack + 2.0f, Rig::attack( *pReceiver ), 1.0e-4f ); // 플레이 중에는 따라가지 않는다
+    pLinkGrowth->refreshLinks();
+    SW_EXPECT_NEAR( baseAttack + 4.0f, Rig::attack( *pReceiver ), 1.0e-4f );
+    SW_EXPECT_EQUAL( effectCount, static_cast<uint32>( pReceiver->getActiveEffectCount() ) );
+    SW_EXPECT_NEAR( baseAttack, Rig::attack( *pDonor ), 1.0e-4f ); // 제 기록은 제게 걸지 않는다
 }
 
 SW_TEST_FILE_END()

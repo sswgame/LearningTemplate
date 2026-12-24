@@ -284,6 +284,52 @@ SW_TEST_CASE_F( CityReadStateTest, CityDeterminism )
 }
 
 /**
+ * @brief [CitySimulationTest] 연 거래만 달 결산에서 움직인다. 수입은 창고에 받고 값을 내며, 수출은 재고를 팔아 값을 받고, 모두 열면 다음 누름이 닫는다
+ */
+SW_TEST_CASE( CitySimulationTest, NeighbourTradeMovesGoodsAndMoney )
+{
+    constexpr const utf8* kTradeCatalogXML = R"(<CityCatalog roadCost="1">
+  <Rules walkerSpeed="2.5" workerRatio="0.4" serviceDuration="30" immigrationInterval="1.5" immigrationJobMargin="4" immigrationMaxIdleRatio="0.25" floodFertilityStart="0.8" floodFertilityMin="0.4" floodFertilityMax="1" evolveDelay="3" wagePerWorkerPerMonth="0.5" fixedStep="0.25" serviceReach="2" goodsPerFourPeople="1" randomSeed="3100" currency="Deben"/>
+  <Terrain id="Grass" name="Grass" color="0.45,0.62,0.3,1"/>
+  <Good id="grain" name="Grain"/>
+  <Trade id="buy" neighbor="Reed Delta" good="grain" direction="Import" amount="6" price="12"/>
+  <Trade id="sell" neighbor="Stone Ford" good="grain" direction="Export" amount="4" price="9"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" kind="House" size="1" cost="1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="yard" name="Yard" kind="Storage" goods="grain" capacity="100" size="1" cost="1"/>
+  <HouseLevel name="Hut" population="5"/>
+</CityCatalog>)";
+    sw::CityCatalog       catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kTradeCatalogXML, "CitySimulationTest" ) );
+    sw::Wallet wallet;
+    wallet.add( catalog.getRules()._currency, 100 );
+    sw::optional<sw::CitySimulation> cityMade = sw::CitySimulation::make( catalog, 4, 4, wallet );
+    SW_REQUIRE_TRUE( cityMade.has_value() );
+    sw::CitySimulation& city = *cityMade;
+    SW_REQUIRE_TRUE( city.placeBuilding( "yard", 0, 0 ) == sw::CityPlaceResult::Ok );
+
+    city.settleMonth( false );
+    SW_EXPECT_EQUAL( 0, city.getTradeUnitCount() );
+
+    SW_REQUIRE_TRUE( city.stepTrade() ); // 수입만 연다
+    city.settleMonth( false );
+    const sw::CityBuilding* pStorage = city.findBuildingAt( 0, 0 );
+    SW_REQUIRE_TRUE( pStorage != nullptr );
+    SW_EXPECT_EQUAL( 6, pStorage->_stock.getItemCount( sw::hashed_string( "grain" ) ) );
+    SW_EXPECT_EQUAL( 6, city.getTradeUnitCount() );
+    SW_EXPECT_EQUAL( int64{ 100 - 1 - 72 }, wallet.getBalance( city.getCurrency() ) );
+
+    SW_REQUIRE_TRUE( city.stepTrade() ); // 수출도 연다
+    city.settleMonth( false );
+    // 남은 27 로 2 개를 들여오고(빚을 지지 않는다) 8 개 가운데 4 개를 36 에 판다
+    SW_EXPECT_EQUAL( 4, city.findBuildingAt( 0, 0 )->_stock.getItemCount( sw::hashed_string( "grain" ) ) );
+    SW_EXPECT_EQUAL( 12, city.getTradeUnitCount() );
+    SW_EXPECT_EQUAL( int64{ 27 - 24 + 36 }, wallet.getBalance( city.getCurrency() ) );
+
+    SW_REQUIRE_TRUE( city.stepTrade() ); // 모두 열려 있어 닫는다
+    SW_EXPECT_EQUAL( 0, city.getOpenTradeCount() );
+}
+
+/**
  * @brief [CitySimulationTest] 결함: 허문 창고로 가던 수레를 지울 때 생산자의 일꾼 수를 내리지 않아, 창고를 다시 지어도 생산자가 수레를 다시는 내보내지 않았다
  */
 SW_TEST_CASE( CitySimulationTest, DemolishedStorageFreesProducerCart )

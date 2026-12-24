@@ -322,6 +322,31 @@ SW_TEST_CASE( ActionPlatformerBodyTest, GrappleKeepsRopeLengthAndHandsVelocityBa
 }
 
 /**
+ * @brief [ActionPlatformerBodyTest] 지점이 없을 때 벽 겉면 걸기를 켠 몸은 머리 위 벽에 걸고, 끈 몸은 걸지 않는다
+ */
+SW_TEST_CASE( ActionPlatformerBodyTest, GrappleHooksAnySolidSurfaceWhenTheBodyAllowsIt )
+{
+    for ( const bool bAnySurface : { false, true } )
+    {
+        sw::string catalogXML( kBodyCatalogXML );
+        if ( bAnySurface )
+            catalogXML.insert( catalogXML.find( "<Grading>" ), "<Body grappleAnySurface=\"true\"/>" );
+        sw::ActionPlatformerCatalog catalog;
+        SW_REQUIRE_TRUE( catalog.loadFromDetachedText( catalogXML, "ActionPlatformerBodyTest" ) );
+        sw::PlatformTileMap   map;
+        sw::ActionTerrainGrid terrain;
+        SW_REQUIRE_TRUE( terrain.loadFromDetachedText( kOpenRoom, 1.0f, sw::float2{}, map ) );
+        sw::ActionPlatformerBody body;
+        body.initialize( catalog );
+        body.setPosition( sw::float2{ 2.0f, 5.5f } ); // 갈고리 지점은 6 m 밖, 위 벽은 5.5 m 위
+        body.update( map, terrain, ActionPlatformerBodyTestUtil::makeGrappleInput( true, true ), sw::GameSeconds{ kBodyStep } );
+        SW_EXPECT_TRUE( ( body.getMode() == sw::ActionMoveMode::Grapple ) == bAnySurface );
+        if ( bAnySurface )
+            SW_EXPECT_NEAR( 11.0f, ActionPlatformerBodyTestUtil::getAnchor( body )._y, 0.26f );
+    }
+}
+
+/**
  * @brief [ActionPlatformerBodyTest] 활공 중에 걸면 활공 설정이 풀리고, 누르자마자 뗀 틱은 걸고 바로 놓는다
  */
 SW_TEST_CASE( ActionPlatformerBodyTest, GrappleFromGlideRestoresSettings )
@@ -595,6 +620,68 @@ SW_TEST_CASE( ActionPlatformerBodyTest, CatalogWithoutMotorIsRefused )
     SW_EXPECT_FALSE( bare.loadFromDetachedText( R"(<ActionPlatformer><Grading><Grade id="S" min="90"/></Grading></ActionPlatformer>)", "ActionPlatformerBodyTest" ) );
     sw::ActionPlatformerCatalog partial;
     SW_EXPECT_FALSE( partial.loadFromDetachedText( R"(<ActionPlatformer><Motor runSpeed="7"/><Grading><Grade id="S" min="90"/></Grading></ActionPlatformer>)", "ActionPlatformerBodyTest" ) );
+}
+
+/** @brief [ActionPlatformerBodyTest] 걸린 채 점프를 누르면 줄이 감겨 지점 쪽으로 당겨 붙고, 최소 길이에서 멈춘다 */
+SW_TEST_CASE( ActionPlatformerBodyTest, GrappleReelPullsTowardTheAnchor )
+{
+    sw::string xml = kBodyCatalogXML;
+    const size_t at = xml.find( "  <Grading>" );
+    xml.insert( at, "  <Body grappleReelSpeed=\"6\"/>\n" );
+    sw::ActionPlatformerCatalog catalog;
+    SW_ASSERT_TRUE( catalog.loadFromDetachedText( xml, "ActionPlatformerBodyTest" ) );
+    sw::PlatformTileMap   map;
+    sw::ActionTerrainGrid terrain;
+    SW_ASSERT_TRUE( terrain.loadFromDetachedText( kOpenRoom, 1.0f, sw::float2{ 0.0f, 0.0f }, map ) );
+    sw::ActionPlatformerBody body;
+    body.initialize( catalog );
+    body.setPosition( sw::float2{ 6.5f, 4.5f } );
+    body.update( map, terrain, ActionPlatformerBodyTestUtil::makeGrappleInput( true, true ), sw::GameSeconds{ kBodyStep } );
+    SW_ASSERT_TRUE( body.getMode() == sw::ActionMoveMode::Grapple );
+    const float32       startHeight = body.getPosition()._y;
+    sw::ActionBodyInput reel        = ActionPlatformerBodyTestUtil::makeGrappleInput( false, true );
+    reel._motor._bJumpHeld          = SW_TRUE;
+    for ( int32 step = 0; step < 120; ++step )
+    {
+        body.update( map, terrain, reel, sw::GameSeconds{ kBodyStep } );
+    }
+    SW_EXPECT_TRUE( body.getPosition()._y > startHeight + 2.0f );
+    SW_EXPECT_NEAR( catalog.getBodySettings()._grappleMinLength, ActionPlatformerBodyTestUtil::getRopeLength( body ), kBodyTolerance );
+}
+
+/** @brief [ActionPlatformerBodyTest] 벽 쪽을 누른 채 점프를 누르고 있으면 점프 끝에서 벽을 더 달려 오른다. 손을 떼면 기반 몸으로 돌아간다 */
+SW_TEST_CASE( ActionPlatformerBodyTest, WallRunClimbsAfterTheJump )
+{
+    sw::string xml = kBodyCatalogXML;
+    xml.insert( xml.find( "  <Grading>" ), "  <Body wallRunSpeed=\"6\" wallRunTime=\"0.6\"/>\n" );
+    sw::ActionPlatformerCatalog catalog;
+    SW_ASSERT_TRUE( catalog.loadFromDetachedText( xml, "ActionPlatformerBodyTest" ) );
+    sw::PlatformTileMap   map;
+    sw::ActionTerrainGrid terrain;
+    SW_ASSERT_TRUE( terrain.loadFromDetachedText( kOpenRoom, 1.0f, sw::float2{ 0.0f, 0.0f }, map ) );
+    sw::ActionPlatformerBody body;
+    body.initialize( catalog );
+    body.setPosition( sw::float2{ 10.6f, 1.46f } ); // 오른쪽 벽(x 11) 바로 앞
+    sw::ActionBodyInput input;
+    body.update( map, terrain, input, sw::GameSeconds{ kBodyStep } ); // 바닥에 선다(서지 않으면 첫 점프가 벽 점프가 된다)
+    input._motor._move         = sw::float2{ 1.0f, 0.0f };
+    input._motor._bJumpHeld    = SW_TRUE;
+    input._motor._bJumpPressed = SW_TRUE;
+    body.update( map, terrain, input, sw::GameSeconds{ kBodyStep } );
+    input._motor._bJumpPressed = SW_FALSE;
+    bool    bRan               = false;
+    float32 highest            = 0.0f;
+    for ( int32 step = 0; step < 90; ++step )
+    {
+        body.update( map, terrain, input, sw::GameSeconds{ kBodyStep } );
+        bRan    = bRan || body.getMode() == sw::ActionMoveMode::WallRun;
+        highest = sw::MathUtil::max( highest, body.getPosition()._y );
+    }
+    SW_EXPECT_TRUE( bRan );
+    SW_EXPECT_TRUE( highest > 6.0f ); // 점프 높이 3.2 만으로는 닿지 않는다
+    input._motor._bJumpHeld = SW_FALSE;
+    body.update( map, terrain, input, sw::GameSeconds{ kBodyStep } );
+    SW_EXPECT_TRUE( body.getMode() == sw::ActionMoveMode::Normal );
 }
 
 SW_TEST_FILE_END()

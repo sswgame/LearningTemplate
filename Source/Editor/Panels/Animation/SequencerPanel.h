@@ -138,6 +138,8 @@ namespace sw::editor
         void drawSelectedTrack( SequenceKeyTrack& track );
         /** @brief 트랙 텍스트 필드 하나입니다. 손을 놓으며 바뀌었으면 편집으로 기록하고, @p bPreviewOnEdit 이면 현재 프레임을 다시 미리 봅니다. */
         void drawTrackTextField( const utf8* pLabel, string& inoutText, const utf8* pTooltip, bool bPreviewOnEdit );
+        /** @brief 프로퍼티 트랙의 채널 수가 대상 값의 성분 수와 다르면 맞추는 단추를 그립니다. */
+        void drawPropertyChannelFit( SequenceKeyTrack& track );
         /** @brief 키 추가 · 삭제 · 이전 · 다음 키 이동 단추와 대상을 못 찾았다는 안내입니다. @p pArrCurrent 는 대상의 지금 채널 값입니다. */
         void drawKeyButtons( SequenceKeyTrack& track, float32 frame, const float32* pArrCurrent, bool bTargetFound );
         /** @brief 채널마다 키 표식 · 값 드래그 필드 · 곡선 열기 단추 한 줄을 그립니다. */

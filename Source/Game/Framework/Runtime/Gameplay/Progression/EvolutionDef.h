@@ -120,6 +120,9 @@ namespace sw
         /** @brief 앞 형태를 꺼냅니다. 되돌릴 것이 없으면 없음입니다. 재료는 돌려주지 않습니다. */
         optional<hashed_string> revert();
         bool                    canRevert() const { return _listPastForm.empty() == false; }
+        /** @brief @p level 까지는 자동 진화를 다시 묻지 않습니다(취소 · 되돌리기 · 진화 직후). 성장이 없는 대상(0)도 막히게 1 로 적습니다. */
+        void decline( int32 level ) { _declinedLevel = level > 1 ? level : 1; }
+        bool isDeclined( int32 level ) const { return _declinedLevel > 0 && level <= _declinedLevel; }
     };
 
     /**

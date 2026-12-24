@@ -387,6 +387,10 @@ namespace sw
         virtual optional<uint32> findMeshLODIndex() const { return nullopt; }
         /** @brief 본 LOD 마스크 단계 수입니다(손 표 또는 메시 LOD 에서 지은 것 — `SkeletalMeshComponent::findBoneLODMask`). 메시 LOD n 은 마스크 단계 n 을 씁니다(마지막을 넘으면 마지막). */
         virtual uint32 getBoneLODMaskCount() const { return 0; }
+        /** @brief 중요도 단계(`SignificanceComponent`)의 갱신 주기(프레임)입니다. 화면 크기가 고른 주기보다 길면 이 값을 씁니다. */
+        virtual uint32 getSignificanceFramePeriod() const { return 1; }
+        /** @brief 화면 밖에서도 그림자가 화면에 드리워질 수 있는 것(불투명 메시)이면 true 입니다. 그 유닛은 보이는 것으로 칩니다. */
+        virtual bool isShadowCaster() const { return false; }
         /** @brief 이번 프레임의 판정을 받습니다(게임 스레드). */
         virtual void applyAnimationLOD( const AnimationLODState& state ) = 0;
     };
@@ -539,6 +543,15 @@ namespace sw
     {
         uint32 _upstream;  ///< 위 유닛 번호다
         uint32 _dependent; ///< 아래 유닛 번호다
+    };
+
+    /** @brief 그림자를 드리우는 점광 · 스포트 하나의 닿는 범위입니다(화면 밖 유닛의 그림자가 화면에 닿는지 판정). */
+    struct AnimationShadowLight
+    {
+        float3  _position;
+        float3  _direction;     ///< 스포트 원뿔 축
+        float32 _radius;        ///< 빛이 닿는 거리 — 그림자도 여기까지다
+        float32 _coneHalfAngle; ///< 스포트 바깥 원뿔 반각(라디안). 점광은 π 라 모든 방향이다
     };
 } // namespace sw
 
@@ -735,7 +748,7 @@ namespace sw
         const AnimationComponentPartition& getActiveComponents() const { return _componentActive; }
         /** @brief 평가한 프레임 수입니다. */
         uint64 getFrameIndex() const { return _frameIndex; }
-        /** @brief 시간이 흐른 프레임만 센 수입니다 — 갱신 주기(`AnimationLODState::isOnUpdateFrame`)의 기준이다. 일시 정지한 프레임을 세면 로딩 길이에 따라 먼 캐릭터의 갱신 시점이 갈린다. */
+        /** @brief 시간이 흐른 프레임만 센 수입니다 — 갱신 주기(`TickTurn::isOnFrame`)의 기준이다. 일시 정지한 프레임을 세면 로딩 길이에 따라 먼 캐릭터의 갱신 시점이 갈린다. */
         uint64 getUpdateFrame() const { return _updateFrame; }
         /** @brief 갱신 주기의 위상을 등록한 순서로 하나 냅니다 — 같은 주기의 유닛이 프레임마다 고르게 나뉘고, 같은 씬이면 늘 같은 값이다(핸들 번호는 앞서 돈 씬에 달렸다). */
         uint32 takeUpdatePhase() { return _nextUpdatePhase++; }
@@ -763,6 +776,8 @@ namespace sw
     private:
         /** @brief LOD 판정(가시성, 화면 크기, 주기, 본 LOD, 예산)을 하고 클라이언트에 알립니다. */
         void updateLOD();
+        /** @brief 빛이 닿는 구가 어느 뷰에든 걸리는 그림자 점광 · 스포트를 `_listScratchShadowLight` 에 모읍니다(게임 스레드). */
+        void collectShadowLights();
         /**
          * @brief 의존을 해석해 성분을 다시 만듭니다. 간선을 모아 위상 정렬(Kahn)하고, 같은 간선으로 유닛을 성분으로 묶은 뒤(union-find) 성분마다 위상 순서대로 유닛을 놓습니다.
          *        임시 버퍼(`_listScratch*`)와 성분 벡터의 용량을 재사용합니다.
@@ -834,6 +849,7 @@ namespace sw
         LODViewSet                                  _lodViews;                   ///< 판정에 쓰는 뷰들과 대기 뷰(`setLODViews` · `setPendingLODView`)
         vector<AnimationLODState>                   _listScratchLODState;        ///< 판정 중 클라이언트별 상태다(재사용)
         vector<AnimationBudgetItem>                 _listScratchBudgetItem;      ///< 예산 배분 입력(재사용)
+        vector<AnimationShadowLight>                _listScratchShadowLight;     ///< 어느 뷰에든 닿는 그림자 점광 · 스포트(재사용)
         vector<AnimationDependencyEdge>             _listScratchEdge;            ///< 성분을 지을 때 모은 의존 간선이다(재사용)
         vector<uint32>                              _listScratchPendingCount;    ///< 유닛마다 아직 놓이지 않은 위 유닛 수다(재사용)
         vector<uint32>                              _listScratchDependentStart;  ///< 위 유닛마다 `_listScratchDependent` 안의 아래 유닛 구간 시작이다(끝 하나 더, 재사용)

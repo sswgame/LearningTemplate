@@ -84,6 +84,7 @@ namespace sw
         _lostTrust         = 0;
         _pressCount        = 0;
         _wrongPresentCount = 0;
+        _markedStatement   = 0;
     }
 
     bool DialogueRecord::isConsistent() const

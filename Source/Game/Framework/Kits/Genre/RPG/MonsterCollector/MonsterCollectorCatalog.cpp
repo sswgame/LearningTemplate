@@ -24,6 +24,19 @@ namespace sw
     {
         struct MonsterCollectorCatalogInternal
         {
+            static constexpr int32 kFriendshipMax   = 255;
+            static constexpr int32 kFriendshipStart = 70;
+
+            /** @brief `<Friendship>` 가 적지 않은 칸의 값입니다(3 세대 이후의 범위와 잡은 개체의 시작값). */
+            static BondRules makeFriendshipRules()
+            {
+                BondRules rules{};
+                rules._minValue   = 0;
+                rules._maxValue   = kFriendshipMax;
+                rules._startValue = kFriendshipStart;
+                return rules;
+            }
+
             /** @brief 능력치 여섯 칸(HP 공격 방어 특공 특방 스피드 순)을 @p minValue 이상의 정수로 읽습니다. 규칙은 `XMLReadUtil::readIntArray` 입니다. */
             [[nodiscard]] static bool readStats( const XMLNode& node, const utf8* pName, Requirement requirement, int32 minValue, ValidationContext& context,
                                                  int32 ( &inoutArrValue )[kMonsterStatCount] )
@@ -80,8 +93,10 @@ namespace sw
         , _natureCatalog{}
         , _weatherCatalog{}
         , _encounterCatalog{}
+        , _traitCatalog{}
         , _listStatusImmunity{}
         , _battleRules{}
+        , _friendshipRules{ MonsterCollectorCatalogInternal::makeFriendshipRules() }
         , _arrExpCurve{}
     {
         // 그룹마다 레벨 n 까지의 총 경험치(빠름 4n³/5 · 보통 n³ · 느림 5n³/4, 레벨 1 은 0)를 레벨 사이 차이의 표 곡선으로 둔다.
@@ -111,8 +126,10 @@ namespace sw
         _natureCatalog.clear();
         _weatherCatalog.clear();
         _encounterCatalog.clear();
+        _traitCatalog.clear();
         _listStatusImmunity.clear();
-        _battleRules = MonsterBattleRules{};
+        _battleRules     = MonsterBattleRules{};
+        _friendshipRules = MonsterCollectorCatalogInternal::makeFriendshipRules();
     }
 
     bool MonsterCollectorCatalog::parseStat( string_view text, MonsterStat& outStat )
@@ -162,17 +179,34 @@ namespace sw
         using Element                          = XMLCatalogElement<MonsterCollectorCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&MonsterCollectorCatalog::_battleRules>( "Rules" ),
+            Element::of<&MonsterCollectorCatalog::loadFriendship>( "Friendship" ),
             Element::of<&MonsterCollectorCatalog::loadStatusImmunity>( "StatusImmunity" ),
             Element::of<&MonsterCollectorCatalog::loadMove>( "Move" ),
             Element::of<&MonsterCollectorCatalog::loadSpecies>( "Species" ),
             Element::of<&MonsterCollectorCatalog::_natureCatalog>( "Nature" ), // up 과 down 이 같으면(적지 않으면 둘 다 Attack) 보정이 없는 성격이다
             Element::of<&MonsterCollectorCatalog::_weatherCatalog>( "Weather" ),
             Element::of<&MonsterCollectorCatalog::loadEncounter>( "Encounter" ),
+            Element::of<&MonsterCollectorCatalog::loadTrait>( "Trait" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
 
         // 서로 가리키는 id 는 데이터 표(`engine/settings/datacatalogreferences.xml`)가 정하고 카탈로그 읽기가 이 뒤에 본다 — 쿠커도 같은 표로 본다.
         return result;
+    }
+
+    bool MonsterCollectorCatalog::loadFriendship( const XMLNode& node, ValidationContext& context )
+    {
+        BondRules  rules           = MonsterCollectorCatalogInternal::makeFriendshipRules();
+        const bool bPropertiesRead = XMLFields::overlayProperties( node, rules, context );
+        if ( GameDataXML::readChildrenInto( node, "Activity", context, rules._listActivity ) == false || bPropertiesRead == false )
+            return false;
+        if ( rules.findActivity( kLevelUpActivity ) == nullptr )
+        {
+            context.addError( "MonsterCollectorCatalog.FriendshipNeedsLevelUp", "<Friendship> needs <Activity id=\"levelUp\">" );
+            return false;
+        }
+        _friendshipRules = std::move( rules );
+        return true;
     }
 
     bool MonsterCollectorCatalog::loadStatusImmunity( const XMLNode& node, ValidationContext& context )
@@ -207,6 +241,48 @@ namespace sw
             return false;
         }
         return GameDataXML::addUnique( def, context, _moveCatalog );
+    }
+
+    bool MonsterCollectorCatalog::loadTrait( const XMLNode& node, ValidationContext& context )
+    {
+        auto [def, bDefRead] = XMLFields::readProperties<MonsterTraitDef>( node, context );
+        if ( bDefRead == false )
+            return false;
+        bool bComplete = false;
+        switch ( def._effect )
+        {
+            case MonsterTraitEffect::PowerBoost:
+            {
+                bComplete = def._value > 0;
+                break;
+            }
+            case MonsterTraitEffect::TypeImmunity:
+            {
+                bComplete = def._type.empty() == false;
+                break;
+            }
+            case MonsterTraitEffect::EnterStatChange:
+            {
+                bComplete = def._stages != 0 && def._stat != MonsterStat::HP;
+                break;
+            }
+            case MonsterTraitEffect::EndOfRoundHeal:
+            {
+                bComplete = def._value > 0;
+                break;
+            }
+            case MonsterTraitEffect::LowHPHeal:
+            {
+                bComplete = def._value > 0 && def._bItem;
+                break;
+            }
+        }
+        if ( bComplete == false )
+        {
+            context.addError( "MonsterCollectorCatalog.TraitIncomplete", "trait '%#' lacks what its effect %# needs", def._id.c_str(), getEnumName( def._effect ) );
+            return false;
+        }
+        return GameDataXML::addUnique( def, context, _traitCatalog );
     }
 
     bool MonsterCollectorCatalog::loadSpecies( const XMLNode& node, ValidationContext& context )

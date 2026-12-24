@@ -16,6 +16,7 @@ namespace sw
     HousingPartCatalog::HousingPartCatalog()
         : _catalog{}
         , _root{}
+        , _listResident{}
     {
     }
 
@@ -55,6 +56,16 @@ namespace sw
                 bValid = false;
             }
         }
+        // 기능마다 필수 칸이 있다 — 없으면 쓸 때 조용히 아무 일도 하지 않는 가구가 된다.
+        const bool bLightIncomplete     = part._function == HousingFurnitureFunction::Light && part._switchedOnPrefabPath.empty();
+        const bool bWorkbenchIncomplete = part._function == HousingFurnitureFunction::Workbench && part._station.empty();
+        const bool bStorageIncomplete   = part._function == HousingFurnitureFunction::Storage && part._storageSlots == 0;
+        const bool bPlacedIncomplete    = bLightIncomplete || bWorkbenchIncomplete;
+        if ( bPlacedIncomplete || bStorageIncomplete )
+        {
+            context.addError( "HousingPartCatalog.PartInvalid", "part '%#' lacks the field its function needs (Light: prefabOn, Workbench: station, Storage: storageSlots)", part._id.c_str() );
+            bValid = false;
+        }
         if ( part._snapKind.empty() == false )
         {
             const bool bKnownKind = ContainerUtil::containsIf( getParts(), [&part]( const HousingPartDef& other )
@@ -77,6 +88,7 @@ namespace sw
         using Element                          = XMLCatalogElement<HousingPartCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&HousingPartCatalog::loadPart>( "Part" ),
+            Element::of<&HousingPartCatalog::loadResident>( "Resident" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         // 스냅 지점 · 판은 모든 부품을 읽은 뒤에 본다(앞 부품이 뒤 부품의 소켓 종류를 가리킬 수 있다). 이어받기(`replaces`)는 참조 표(`datacatalogreferences.xml`)가 본다. 하나라도 틀리면 파일 전체를 거절한다 — 틀린 부품을 빼고 쓰면 그 부품의 세이브가 조용히 사라진다.
@@ -92,7 +104,20 @@ namespace sw
     {
         auto [part, bValid] = XMLFields::readProperties<HousingPartDef>( node, context );
         bValid              = GameDataXML::readChildrenInto( node, "Socket", context, part._listSocket ) && bValid;
+        bValid              = part._materials.readLines( node, "Material", context ) && bValid;
         return bValid && addPart( part );
+    }
+
+    bool HousingPartCatalog::loadResident( const XMLNode& node, ValidationContext& context )
+    {
+        auto [resident, bValid] = XMLFields::readProperties<HousingResidentDef>( node, context );
+        const bool bDuplicate   = VectorUtil::containsBy<&HousingResidentDef::_id>( _listResident, resident._id );
+        if ( bDuplicate )
+            context.addError( "HousingPartCatalog.ResidentDuplicate", "resident '%#' is listed twice", resident._id.c_str() );
+        if ( bValid == false || bDuplicate )
+            return false;
+        _listResident.push_back( std::move( resident ) );
+        return true;
     }
 } // namespace sw
 

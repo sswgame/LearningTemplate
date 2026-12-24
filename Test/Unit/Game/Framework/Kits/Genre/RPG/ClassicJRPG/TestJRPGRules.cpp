@@ -57,6 +57,8 @@ namespace
   </Class>
   <Class id="mage" name="Mage" hp="60" mp="40" str="4" agi="1" vit="4" intellect="100" luck="5" attackType="Blunt"><Learn level="1" spell="flare"/></Class>
   <Class id="sage" name="Sage" hp="50" requires="sagebook"/>
+  <Class id="elder" name="Elder" hp="50"><Require job="mage" level="1"/></Class>
+  <Enemy id="shelled" name="Shelled" hp="1000" str="0" agi="1" vit="0" weak="Sword" shield="1"/>
   <Spell id="flare" name="Flare" mp="5" power="100" type="Fire"/>
   <Spell id="blaze" name="Blaze" mp="5" power="100" type="Fire" target="All"/>
   <Spell id="mend" name="Mend" kind="Heal" mp="3" power="20"/>
@@ -122,6 +124,7 @@ namespace
         int32               _lockTotal{ 0 };
         int32               _turnsTaken{ 0 };
         int32               _commandCount{ 1 };
+        int32               _boostPoint{ 0 };
         int32               _comboPoints{ 0 };
         int32               _round{ 0 };
         int32               _fleeAttempts{ 0 };
@@ -156,6 +159,8 @@ namespace
                 listCommand.push_back( command );
                 listDefending.push_back( _defending );
             }
+            sw::test::ReflectedFieldRead::edit<sw::vector<int32>>( battle, "_listBoostPoint" ).assign( static_cast<size_t>( _commandCount ), _boostPoint );
+            sw::test::ReflectedFieldRead::edit<sw::vector<int32>>( battle, "_listGauge" ).assign( static_cast<size_t>( _commandCount ), 0 );
             sw::test::ReflectedFieldRead::edit<int64>( battle, "_rewardExp" )        = _rewardExp;
             sw::test::ReflectedFieldRead::edit<int64>( battle, "_rewardGold" )       = _rewardGold;
             sw::test::ReflectedFieldRead::edit<int32>( battle, "_comboPoints" )      = _comboPoints;
@@ -365,7 +370,7 @@ SW_TEST_CASE_F( JRPGRulesTest, GearWidensTheGuardWindow )
     sw::vector<sw::InventorySlot> listRemoved;
     SW_REQUIRE_TRUE( _party.getMember( 0 ).requireEquipment().equip( "Armor", belt, listRemoved ) == sw::EquipResult::Ok );
     SW_EXPECT_EQUAL( 0, resolveAndMeasureHeroLoss() ); // 창 1.5 배(±0.15)
-    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::JRPGBattleEvent::_kind>( _listBattleEvent, sw::JRPGBattleEvent::Kind::Parried ) );
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::Parried ) );
 }
 
 /**
@@ -600,7 +605,92 @@ SW_TEST_CASE_F( JRPGRulesTest, BreakingEveryLockCancelsTheCast )
 }
 
 /**
- * @brief [JRPGRulesTest] 도망: 민첩 차이 · 시도 횟수의 확률, 상한 0.95, 보스는 0 이고 실패하면 적만 움직인다
+ * @brief [JRPGRulesTest] 부스트: 가진 점수까지만 걸고, 점수마다 한 타가 늘고, 쓴 라운드에는 새 점수가 없다
+ */
+SW_TEST_CASE_F( JRPGRulesTest, BoostSpendsPointsForExtraHits )
+{
+    _settings._boostMax = 3;
+    SW_REQUIRE_TRUE( _party.addMember( "hero", "Hero", "hero" ) == 0 );
+    SW_REQUIRE_TRUE( startBattle( "slime" ) );
+    SW_EXPECT_EQUAL( 1, _battle.getBoostPoint( 0 ) );
+    sw::JRPGCommand command = sw::JRPGCommand::makeAttack( 0 );
+    command._boost          = 2;
+    SW_EXPECT_FALSE( _battle.setCommand( 0, command ) );
+    command._boost = 1;
+    SW_EXPECT_TRUE( _battle.setCommand( 0, command ) );
+    _battle.resolveRound();
+    SW_EXPECT_EQUAL( 2, static_cast<int32>( collectMemberDamage().size() ) );
+    SW_EXPECT_EQUAL( 0, _battle.getBoostPoint( 0 ) );
+    _battle.resolveRound();
+    SW_EXPECT_EQUAL( 1, _battle.getBoostPoint( 0 ) );
+
+    command        = sw::JRPGCommand::makeSpell( "mend", 0 );
+    command._boost = 1;
+    SW_EXPECT_FALSE( _battle.setCommand( 0, command ) );
+
+    JRPGFixtureBattle fixture;
+    fixture._boostPoint = 99;
+    SW_EXPECT_FALSE( readFixture( fixture ) );
+}
+
+/**
+ * @brief [JRPGRulesTest] 브레이크: 약점 타격이 방패를 깨면 적은 제 차례를 잃고 회복한다
+ */
+SW_TEST_CASE_F( JRPGRulesTest, WeaknessBreaksShieldAndSkipsTurn )
+{
+    SW_REQUIRE_TRUE( _party.addMember( "hero", "Hero", "hero" ) == 0 );
+    SW_REQUIRE_TRUE( startBattle( "shelled" ) );
+    SW_EXPECT_TRUE( _battle.setCommand( 0, sw::JRPGCommand::makeAttack( 0 ) ) );
+    _battle.resolveRound();
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::WeaknessRevealed ) );
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::Broken ) );
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::Recovered ) );
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::Attack ) ); // 내 공격 하나뿐이고 적은 차례를 잃었다
+}
+
+/**
+ * @brief [JRPGRulesTest] 조준 사격은 부스트 점수 하나를 쓰고 조준에 맞으면 급소 배율, 게이지가 차야 궁극기를 쓴다
+ */
+SW_TEST_CASE_F( JRPGRulesTest, AimedShotAndUltimateGauge )
+{
+    _settings._boostMax    = 3;
+    _settings._gaugeMax    = 25;
+    _settings._gaugePerHit = 25;
+    SW_REQUIRE_TRUE( _party.addMember( "hero", "Hero", "hero" ) == 0 );
+    SW_REQUIRE_TRUE( startBattle( "slime" ) );
+    SW_EXPECT_FALSE( _battle.useUltimate( 0, 0 ) );
+
+    _timing._blockOffset = 0.0f; // 조준 판정은 방어와 같은 누름 값을 받는다
+    SW_EXPECT_TRUE( _battle.setCommand( 0, sw::JRPGCommand::makeShot( 0 ) ) );
+    _battle.resolveRound();
+    const int32 shot = 1000 - _battle.getEnemies()[0]._hp;
+    SW_EXPECT_TRUE( 20 <= shot && shot <= 28 );
+    SW_EXPECT_EQUAL( 0, _battle.getBoostPoint( 0 ) );
+
+    SW_EXPECT_EQUAL( 25, _battle.getGauge( 0 ) );
+    SW_EXPECT_TRUE( _battle.useUltimate( 0, 0 ) );
+    SW_EXPECT_EQUAL( 0, _battle.getGauge( 0 ) );
+    SW_EXPECT_TRUE( 1000 - _battle.getEnemies()[0]._hp - shot >= 51 );
+}
+
+/**
+ * @brief [JRPGRulesTest] 선행 직업: 거치지 않은 직업의 레벨 조건은 못 넘고, 거친 뒤에는 넘는다
+ */
+SW_TEST_CASE_F( JRPGRulesTest, ClassRequiresPastClassLevel )
+{
+    SW_REQUIRE_TRUE( _party.addMember( "hero", "Hero", "hero", 20 ) == 0 );
+    SW_EXPECT_EQUAL( sw::JRPGClassChangeResult::MissingRequirement, _party.changeClass( 0, "elder" ) );
+    SW_EXPECT_EQUAL( sw::JRPGClassChangeResult::Ok, _party.changeClass( 0, "mage" ) );
+    SW_EXPECT_EQUAL( sw::JRPGClassChangeResult::Ok, _party.changeClass( 0, "elder", 1 ) );
+
+    const sw::JRPGMember& hero = _party.getMember( 0 );
+    SW_EXPECT_TRUE( hero.isStateValid( _catalog ) );
+    _party.getMember( 0 )._listPastClass.push_back( sw::NamedCount{ "nope", 1 } );
+    SW_EXPECT_FALSE( hero.isStateValid( _catalog ) );
+}
+
+/**
+ * @brief [JRPGRulesTest] 도망:민첩 차이 · 시도 횟수의 확률, 상한 0.95, 보스는 0 이고 실패하면 적만 움직인다
  */
 SW_TEST_CASE_F( JRPGRulesTest, Flee )
 {

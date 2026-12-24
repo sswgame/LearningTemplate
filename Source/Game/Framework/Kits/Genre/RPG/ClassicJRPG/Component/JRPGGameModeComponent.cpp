@@ -20,7 +20,7 @@ namespace sw
     {
         struct JRPGGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "JRGM", 2 }; ///< 2: 가방 슬롯에 진화 기록. 옛 판은 읽지 않는다
+            static constexpr FormatDesc kStateFormat{ "JRGM", 3 }; ///< 3: 가방 슬롯의 진화 기록과 브레이크 · 부스트 · 게이지 · 거쳐 온 직업 칸. 옛 판은 읽지 않는다
         };
     } // namespace
 
@@ -49,7 +49,7 @@ namespace sw
 
         bool findPressOffset( JRPGTimingKind kind, int32 memberIndex, float32& outOffset ) const override
         {
-            const size_t step = static_cast<size_t>( kind == JRPGTimingKind::Attack ? memberIndex : _owner.getParty().getMemberCount() ); // 막기는 라운드에 한 번 누른다
+            const size_t step = static_cast<size_t>( kind != JRPGTimingKind::Block ? memberIndex : _owner.getParty().getMemberCount() ); // 막기는 라운드에 한 번 누른다
             if ( step >= _owner._listTimingPressed.size() || _owner._listTimingPressed[step] == SW_FALSE )
                 return false;
             outOffset = _owner._listTimingOffset[step];
@@ -243,7 +243,9 @@ namespace sw
         const JRPGParty& party = getParty();
         if ( step >= party.getMemberCount() )
             return step < computeTimingStepCount();
-        return party.getMember( step ).isAlive() && getBattle().getCommands()[static_cast<size_t>( step )]._kind == JRPGCommandKind::Attack;
+        const JRPGCommandKind kind   = getBattle().getCommands()[static_cast<size_t>( step )]._kind;
+        const bool            bSwing = kind == JRPGCommandKind::Attack || kind == JRPGCommandKind::Shot;
+        return party.getMember( step ).isAlive() && bSwing;
     }
 
     int32 JRPGGameModeComponent::computeTimingStepCount() const
@@ -380,6 +382,30 @@ namespace sw
             if ( bParticipant == false || submitCommand( JRPGCommand{} ) == false )
                 break;
         }
+        return true;
+    }
+
+    bool JRPGGameModeComponent::submitBoostAttack( int32 target, int32 boost )
+    {
+        JRPGCommand command = JRPGCommand::makeAttack( target );
+        command._boost      = boost;
+        return submitCommand( command );
+    }
+
+    bool JRPGGameModeComponent::submitShot( int32 target )
+    {
+        return submitCommand( JRPGCommand::makeShot( target ) );
+    }
+
+    bool JRPGGameModeComponent::submitUltimate( int32 memberIndex, int32 target )
+    {
+        const bool bCommandPhase = findCommandMember().has_value();
+        if ( bCommandPhase == false || requireRun()._battle.useUltimate( memberIndex, target ) == false )
+            return false;
+        const int32 commandMember = _commandMember;
+        settleBattle();
+        if ( _phase == JRPGGamePhase::Battle )
+            _commandMember = commandMember; // 궁극기는 차례를 쓰지 않아 고르던 자리가 그대로다
         return true;
     }
 
@@ -528,6 +554,8 @@ namespace sw
             queueBattleSound( event );
             _timedCount += event._kind == JRPGBattleEvent::Kind::TimedHit || event._kind == JRPGBattleEvent::Kind::TimedBlock ? 1 : 0;
             _counterCount += event._kind == JRPGBattleEvent::Kind::CounterAttack ? 1 : 0;
+            _breakCount += event._kind == JRPGBattleEvent::Kind::Broken ? 1 : 0;
+            _ultimateCount += event._kind == JRPGBattleEvent::Kind::Ultimate ? 1 : 0;
             if ( event._kind == JRPGBattleEvent::Kind::Defeated )
                 SW_LOG_INFO_ID( "JRPG.Defeated", "[JRPG] '%#' is down", event._id.c_str() );
         }
@@ -613,6 +641,8 @@ namespace sw
         }
         else if ( _phase == JRPGGamePhase::Battle )
         {
+            if ( submitUltimate( getCommandMember(), 0 ) )
+                return;
             const vector<JRPGEnemyState>& listEnemy = getBattle().getEnemies();
             for ( size_t enemyIndex = 0; enemyIndex < listEnemy.size(); ++enemyIndex )
             {
