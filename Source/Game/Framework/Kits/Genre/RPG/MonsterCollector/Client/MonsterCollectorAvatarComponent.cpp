@@ -74,6 +74,8 @@ namespace sw
         void submitBattleInput( MonsterCollectorGameModeComponent& director, const GameModeInput& input );
         /** @brief 고른 기술을 나선 개체의 빈 슬롯이 아닌 것으로 맞추고, `Move` 축을 한 번 기울였으면 다음 기술로 옮깁니다. */
         void updateMoveSlot( const MonsterCollectorGameModeComponent& director, float32 axis );
+        /** @brief 기다리는 진화의 분기를 `Move` 축으로 고릅니다. */
+        void updateBranch( int32 branchCount, float32 axis );
         void updateHUD( const MonsterCollectorGameModeComponent& director );
         /** @brief 쉼터 · 플레이어 · 상대를 그립니다. */
         void draw( const MonsterCollectorGameModeComponent& director, GameObjectManager& manager );
@@ -103,6 +105,8 @@ namespace sw
         hashed_string _stoneAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Replace Move Action", Tooltip = "InputMap action that makes the monster forget the move slot picked in the last battle and learn the move it could not (required)" )
         hashed_string _replaceMoveAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Devolve Action", Tooltip = "InputMap action that sends the lead back to its earlier species at the camp (required)" )
+        hashed_string _devolveAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Trade Action", Tooltip = "InputMap action that trades the lead with the trading partner (required)" )
         hashed_string _tradeAction{};
 
@@ -173,6 +177,18 @@ namespace sw
 
     void MonsterCollectorAvatarComponent::submitExploreInput( MonsterCollectorGameModeComponent& director, const GameModeInput& input )
     {
+        // 진화를 기다리면 좌우로 분기를 고르고 공격이 확인, 도망이 취소다.
+        if ( director.getPendingBranchCount() > 0 )
+        {
+            updateBranch( director.getPendingBranchCount(), input.getVector2D( _moveAction )._x );
+            if ( input.wasActionTriggered( _attackAction ) )
+                (void)director.submitEvolve( _moveSlot );
+            else if ( input.wasActionTriggered( _runAction ) )
+                (void)director.submitCancelEvolution();
+            return;
+        }
+        if ( input.wasActionTriggered( _devolveAction ) )
+            (void)director.submitDevolve();
         // 쉼터 밖은 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
         const float2 move = input.getVector2D( _moveAction );
         _moveSlotEdge.hold( move._x, kMoveThreshold );
@@ -193,6 +209,13 @@ namespace sw
             (void)director.submitTrade();
         if ( input.wasActionTriggered( _replaceMoveAction ) )
             (void)director.submitReplaceMove( _moveSlot );
+    }
+
+    void MonsterCollectorAvatarComponent::updateBranch( int32 branchCount, float32 axis )
+    {
+        // 분기는 기술 슬롯 고르기와 같은 칸(`_moveSlot`)을 쓴다 — 진화를 기다리는 동안은 전투가 없다.
+        _moveSlotEdge.hold( axis, kMoveThreshold );
+        _moveSlot = MathUtil::wrapIndex( _moveSlot + _moveSlotEdge.consume( axis, kMoveThreshold ), branchCount );
     }
 
     void MonsterCollectorAvatarComponent::updateMoveSlot( const MonsterCollectorGameModeComponent& director, float32 axis )
