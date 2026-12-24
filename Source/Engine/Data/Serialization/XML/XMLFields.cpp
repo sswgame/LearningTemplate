@@ -71,7 +71,7 @@ namespace sw
                     return PropertySerializer::readKeyUnitDuration( prop, MutableValueAddress{ pElement }, text );
                 if ( ValueSerializer::parseTextValue( MutableValueAddress{ pElement }, prop._container._elementTypeName, text, context, prop.findElementBinding() ) == false )
                     return false;
-                // 빈 이름의 철자(`none`)가 이름 목록에 조용히 빈 이름으로 들어가지 않게 한다(`XMLReadUtil::appendNameList` 와 같은 판정).
+                // 빈 이름의 철자(`none`)가 이름 목록에 조용히 빈 이름으로 들어가지 않게 한다(`XMLReadUtil::readAttribute` 의 이름 목록과 같은 판정).
                 return ReflectBuiltinInfo::findBuiltinIndex( prop._container._elementTypeName ) != ReflectBuiltinIndex::khashed_string ||
                        static_cast<const hashed_string*>( pElement )->empty() == false;
             }

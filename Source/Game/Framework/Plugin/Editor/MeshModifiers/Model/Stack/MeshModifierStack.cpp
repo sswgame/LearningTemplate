@@ -26,18 +26,32 @@
 
 namespace sw::editor
 {
+    /** @brief 스택 문서(`modifiers.json`)의 머리입니다. */
+    REFLECT()
+    struct MeshModifierStackParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        uint32 _version{ 0 };
+        PROPERTY()
+        bool _bRecomputeNormals{ false };
+        PROPERTY( HandRead )
+        string _modifiers{}; ///< 칸마다 `type` 이 고른 클래스가 읽는 배열이다(`MeshModifierEntryParams`)
+    };
+
     /**
-     * @brief 스택 문서(`modifiers.json`)의 모디파이어 한 칸에서 공통 키(이름 · 켬 · 기준 공간 · 기즈모)를 읽는 리플렉션 구조체입니다(`JSONFields`).
-     * @details 적지 않은 칸은 만든 모디파이어의 지금 값을 둔다(`JSONFields::overlayProperties`).
+     * @brief 스택 문서의 모디파이어 한 칸에서 공통 키(종류 · 이름 · 켬 · 기준 공간 · 기즈모)를 읽는 리플렉션 구조체입니다(`JSONFields`).
+     * @details 종류를 읽어 모디파이어를 만든 뒤 그 값 위에 겹쳐 읽는다. 적지 않은 칸은 만든 모디파이어의 지금 값을 둔다(`JSONFields::overlayProperties`).
      */
     REFLECT()
     struct MeshModifierEntryParams
     {
         REFLECT_BODY();
 
-        // 모디파이어 종류와 종류마다 다른 매개변수 · 덧붙임 객체는 스택이 종류를 고른 뒤 손으로 읽는다.
-        PROPERTY( HandRead )
+        PROPERTY( Required )
         string _type{};
+        // 키 이름 · 값 모양을 고른 종류의 매개변수 표(`MeshModifierParamDef`)와 클래스(`readExtraJSON`)가 실행 중에 정해 고정된 칸으로 적을 수 없다.
         PROPERTY( HandRead )
         string _params{};
         PROPERTY( HandRead )
@@ -344,8 +358,11 @@ namespace sw::editor
              */
             [[nodiscard]] static bool readModifier( const JSONValue& object, unique_ptr<MeshModifier>& outModifier )
             {
-                const string typeID = object.get( "type" ).asString();
-                outModifier         = MeshModifierRegistry::create( typeID );
+                const auto [entryHead, bEntryRead] = JSONFields::readProperties<MeshModifierEntryParams>( object, "mesh modifier" );
+                if ( bEntryRead == false )
+                    return false;
+                const string& typeID = entryHead._type;
+                outModifier          = MeshModifierRegistry::create( typeID );
                 if ( outModifier == nullptr )
                 {
                     SW_LOG_WARNING_ID( "MeshModifierStack.UnknownMeshModifierType", "Unknown mesh modifier type '%#' is skipped", typeID.c_str() );
@@ -522,15 +539,12 @@ namespace sw::editor
             if ( document.parse( jsonText, "modifiers.json" ) == false )
                 return false;
             const JSONValue root         = document.getRoot();
-            uint32          version      = 0;
-            const bool      bVersionRead = root.isObject() && root.readMember( "version", Requirement::Required, version );
-            if ( bVersionRead == false || version != kVersion )
+            const auto [head, bHeadRead] = JSONFields::readProperties<MeshModifierStackParams>( root, "modifiers.json" );
+            const JSONValue modifiers    = root.get( "modifiers" );
+            const bool      bValidHead   = bHeadRead && head._version == kVersion && modifiers.isArray();
+            if ( bValidHead == false )
                 return false;
-            bool            bRecomputeNormals = false; // 없으면 스택의 초기값(다시 세지 않음)이다
-            const JSONValue modifiers         = root.get( "modifiers" );
-            if ( root.readMember( "recomputeNormals", Requirement::Optional, bRecomputeNormals ) == false || modifiers.isArray() == false )
-                return false;
-            staged._bRecomputeNormals = bRecomputeNormals;
+            staged._bRecomputeNormals = head._bRecomputeNormals ? SW_TRUE : SW_FALSE;
             for ( size_t index = 0; index < modifiers.size(); ++index )
             {
                 const JSONValue          object = modifiers.at( index );

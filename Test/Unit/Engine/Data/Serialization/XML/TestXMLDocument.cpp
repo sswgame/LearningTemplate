@@ -122,33 +122,20 @@ SW_TEST_CASE( XMLDocumentTest, FloatListRules )
 }
 
 /**
- * @brief [XMLDocumentTest] 목록 읽기는 모두 한 구분자(`kListSeparators`)로 가른다 — 이름 목록 · "이름:숫자" 목록 · 실수 묶음이 같은 글을 같은 낱말로 나눈다
+ * @brief [XMLDocumentTest] 목록 읽기는 모두 한 구분자(`kListSeparators`)로 가른다 — 이름 목록 · 실수 묶음이 같은 글을 같은 낱말로 나눈다
  * @details 변이: 어느 읽기든 제 구분자로 돌리면(예전 `", "` · `",; "`) 세미콜론 · 세로줄 · 줄바꿈 줄이 진다.
  */
 SW_TEST_CASE( XMLDocumentTest, ListReadsShareOneSeparatorSet )
 {
+    sw::XMLDocument document;
+    SW_REQUIRE_TRUE( document.parse( "<Root names=\"a, b;c|d&#9;e&#13;&#10;f\"/>" ) );
     sw::ValidationContext         context( "list.xml" );
     sw::vector<sw::hashed_string> listName;
-    sw::XMLReadUtil::parseNameList( "a, b;c|d\te\r\nf", context, listName );
+    SW_EXPECT_TRUE( sw::XMLReadUtil::readAttribute( document.getRoot(), "names", sw::Requirement::Required, context, listName ) );
     SW_REQUIRE_EQUAL( 6u, static_cast<uint32>( listName.size() ) );
     SW_EXPECT_TRUE( listName[2] == sw::hashed_string( "c" ) );
     SW_EXPECT_TRUE( listName[5] == sw::hashed_string( "f" ) );
-    sw::XMLReadUtil::appendNameList( " ;; g ", context, listName );
-    SW_REQUIRE_EQUAL( 7u, static_cast<uint32>( listName.size() ) );
-    sw::XMLReadUtil::parseNameList( "", context, listName );
-    SW_EXPECT_TRUE( listName.empty() );
     SW_EXPECT_TRUE( context.getIssues().empty() );
-
-    int32 sum   = 0;
-    int32 count = 0;
-    sw::XMLReadUtil::forEachNamedNumber( "x:1; y:2|z:3\nw:4", 0, sw::XMLReadUtil::MissingValue::Reject,
-                                         [&]( sw::string_view, sw::string_view, int32 value, bool bValid )
-    {
-        sum += bValid ? value : 100;
-        ++count;
-    } );
-    SW_EXPECT_EQUAL( 4, count );
-    SW_EXPECT_EQUAL( 10, sum );
 
     float32 arrValue[3]{};
     SW_EXPECT_TRUE( sw::XMLReadUtil::readFloatList( "1;2|3", arrValue, 3 ) );

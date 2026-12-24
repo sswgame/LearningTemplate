@@ -14,6 +14,7 @@
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/JSON/JSONFields.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -27,6 +28,22 @@
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    /** @brief 온라인 설정의 시드 계정 한 칸입니다. 칸의 정본은 서버 키트의 `AccountSeedEntry` 이고, 클라이언트는 서버 헤더를 볼 수 없어 같은 키를 읽습니다. */
+    REFLECT()
+    struct HubSeedAccountParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, ExternalKey = "_loginName" )
+        string _loginName{};
+        PROPERTY( Required, ExternalKey = "_password" )
+        string _password{};
+    };
+} // namespace sw
 
 namespace sw
 {
@@ -44,10 +61,14 @@ namespace sw
                 JSONDocument document;
                 if ( document.loadFromFile( ConfigSubsystem::resolveConfigPath( kSeedConfigPath ) ) == false )
                     return unexpected( Error{ ErrorKind::NotFound, "cannot read the seed account config", document.getLastError() } );
-                const JSONValue account    = document.getRoot().get( "_mapKit" ).get( "account" ).get( "_listSeedTestAccount" ).at( static_cast<size_t>( number - 1 ) );
-                const bool      bLoginRead = account.isObject() && account.readMember( "_loginName", Requirement::Required, outLoginName );
-                if ( bLoginRead == false || account.readMember( "_password", Requirement::Required, outPassword ) == false )
+                const JSONValue account = document.getRoot().get( "_mapKit" ).get( "account" ).get( "_listSeedTestAccount" ).at( static_cast<size_t>( number - 1 ) );
+                if ( account.isObject() == false )
                     return unexpected( Error{ ErrorKind::NotFound, "the config has no such seed account (_mapKit.account._listSeedTestAccount)", kSeedConfigPath } );
+                PropertyReadResult<HubSeedAccountParams> read = JSONFields::readProperties<HubSeedAccountParams>( account, kSeedConfigPath );
+                if ( read._bValid == false )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the seed account entry is broken (_mapKit.account._listSeedTestAccount)", kSeedConfigPath } );
+                outLoginName = std::move( read._value._loginName );
+                outPassword  = std::move( read._value._password );
                 return {};
             }
 
@@ -487,3 +508,5 @@ namespace sw
     SW_AUTOMATION_WATCH( hubOnlineTopKillsCount, "Hub.OnlineTopKillsCount", "Entries in the last arena_kills top list", &HubOnlineDevCommandsInternal::readTopKillsCount, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineSelfMailSent, "Hub.OnlineSelfMailSent", "Development mails the in-process server's store has written", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getSelfMailSentCount>, Simulation );
 } // namespace sw
+
+#include "HubOnlineDevCommands.cpp.gen.inl"

@@ -12,11 +12,45 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/JSON/JSONFields.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/ModifierGizmoLogic.h"
 
 #include "mesh/mesh_modifier_math.hlsli" // 격자 상자 좌표 식(GPU mesh_modifier.hlsli 와 한 벌)
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw::editor
+{
+    /** @brief 격자 추가 상태(`extra`)의 상자입니다. `valid` 가 거짓이면 입력 정점의 상자를 쓰므로 모서리를 적지 않습니다. */
+    REFLECT()
+    struct LatticeBoxParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        bool _bValid{ false };
+        PROPERTY()
+        float3 _min{ 0.0f, 0.0f, 0.0f };
+        PROPERTY()
+        float3 _max{ 0.0f, 0.0f, 0.0f };
+    };
+
+    /** @brief 격자 모디파이어의 추가 상태(`extra`)입니다. 제어점은 x · y · z 를 이어 적은 수 목록이고 수는 해상도 셋의 곱 × 3 입니다. */
+    REFLECT()
+    struct LatticeExtraParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        LatticeBoxParams _box{};
+        PROPERTY( Required, Name = "resolution" )
+        int32 _arrResolution[3]{ 0, 0, 0 };
+        PROPERTY( Required, Name = "controlPoints" )
+        vector<float32> _listControlPoint{};
+    };
+} // namespace sw::editor
 
 namespace sw::editor
 {
@@ -97,12 +131,15 @@ namespace sw::editor
         const JSONValue box = object.set( "box" );
         box.setObject();
         box.set( "valid" ).setBool( _box.isValid() );
-        const JSONValue boxMin = box.set( "min" );
-        boxMin.setArray();
-        boxMin.appendFloat3( _box._min );
-        const JSONValue boxMax = box.set( "max" );
-        boxMax.setArray();
-        boxMax.appendFloat3( _box._max );
+        if ( _box.isValid() )
+        {
+            const JSONValue boxMin = box.set( "min" );
+            boxMin.setArray();
+            boxMin.appendFloat3( _box._min );
+            const JSONValue boxMax = box.set( "max" );
+            boxMax.setArray();
+            boxMax.appendFloat3( _box._max );
+        }
 
         const JSONValue resolution = object.set( "resolution" );
         resolution.setArray();
@@ -120,51 +157,25 @@ namespace sw::editor
 
     bool LatticeModifier::readExtraJSON( const JSONValue& object )
     {
-        const JSONValue box = object.get( "box" );
-        _box                = AABB::empty();
-        bool bBoxValid      = false;
-        if ( box.isObject() && box.readMember( "valid", Requirement::Optional, bBoxValid ) == false )
+        // 다 읽고 크기까지 맞을 때만 옮긴다 — 실패하면 쓰던 격자 그대로다.
+        const auto [extra, bExtraRead] = JSONFields::readProperties<LatticeExtraParams>( object, "lattice extra" );
+        const int32 countX             = extra._arrResolution[0];
+        const int32 countY             = extra._arrResolution[1];
+        const int32 countZ             = extra._arrResolution[2];
+        const bool  bValidSize         = clampResolution( countX ) == countX && clampResolution( countY ) == countY && clampResolution( countZ ) == countZ;
+        if ( bExtraRead == false || bValidSize == false )
             return false;
-        if ( bBoxValid )
-        {
-            const JSONValue boxMin    = box.get( "min" );
-            const JSONValue boxMax    = box.get( "max" );
-            const bool      bValidBox = boxMin.isArray() && boxMin.size() == 3 && boxMax.isArray() && boxMax.size() == 3 && boxMin.readFloat3( 0, _box._min ) &&
-                                   boxMax.readFloat3( 0, _box._max );
-            if ( bValidBox == false )
-            {
-                _box = AABB::empty();
-                return false;
-            }
-        }
-
-        const JSONValue resolution          = object.get( "resolution" );
-        const JSONValue points              = object.get( "controlPoints" );
-        const bool      bInvalidLatticeData = resolution.isArray() == false || resolution.size() != 3 || points.isArray() == false;
-        if ( bInvalidLatticeData )
+        if ( extra._listControlPoint.size() != MathUtil::multiplySize( countX, countY, countZ, 3 ) )
             return false;
-        const optional<int32> countX     = resolution.at( 0 ).read<int32>();
-        const optional<int32> countY     = resolution.at( 1 ).read<int32>();
-        const optional<int32> countZ     = resolution.at( 2 ).read<int32>();
-        const bool            bCountRead = countX.has_value() && countY.has_value() && countZ.has_value();
-        const bool            bValidSize = bCountRead && kMinResolution <= *countX && *countX <= kMaxResolution && kMinResolution <= *countY && *countY <= kMaxResolution &&
-                                kMinResolution <= *countZ && *countZ <= kMaxResolution;
-        if ( bValidSize == false || points.size() != MathUtil::multiplySize( *countX, *countY, *countZ, 3 ) )
+        _box    = extra._box._bValid ? AABB{ extra._box._min, extra._box._max } : AABB::empty();
+        _countX = countX;
+        _countY = countY;
+        _countZ = countZ;
+        _listControlPoint.clear();
+        _listControlPoint.reserve( MathUtil::multiplySize( countX, countY, countZ ) );
+        for ( size_t index = 0; index < extra._listControlPoint.size(); index += 3 )
         {
-            resetToIdentity();
-            return false;
-        }
-        _countX = *countX;
-        _countY = *countY;
-        _countZ = *countZ;
-        _listControlPoint.assign( MathUtil::multiplySize( _countX, _countY, _countZ ), float3{ 0.0f, 0.0f, 0.0f } );
-        for ( size_t index = 0; index < _listControlPoint.size(); ++index )
-        {
-            if ( points.readFloat3( index * 3, _listControlPoint[index] ) == false )
-            {
-                resetToIdentity();
-                return false;
-            }
+            _listControlPoint.push_back( float3{ extra._listControlPoint[index], extra._listControlPoint[index + 1], extra._listControlPoint[index + 2] } );
         }
         syncResolutionParams();
         return true;
@@ -536,3 +547,5 @@ namespace sw::editor
 
     SW_MESH_MODIFIER( FFD2DModifier, "ffd2d", "FFD 2D (Sprite)", "Lattice", SW_MODIFIER_FFD2D );
 } // namespace sw::editor
+
+#include "LatticeModifier.cpp.gen.inl"

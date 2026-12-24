@@ -42,7 +42,7 @@ namespace sw
         Tags,
         Chance,
         Week,      ///< 계절의 몇째 주인지(`weeks`). 1 부터 세며 1 ~ 7 일이 첫째 주다
-        DateRange, ///< 계절을 넘나드는 날짜 범위(`from`, `to`)
+        DateRange, ///< 계절을 넘나드는 날짜 범위(`fromSeason` · `fromDay`, `toSeason` · `toDay`)
         Affinity,  ///< NPC 의 호감도(관계 단계) 범위(`minAffinity`, `maxAffinity`)
         Count
     };
@@ -116,9 +116,21 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 날 · 주 목록의 한 구간입니다(`12` 는 하루, `5:9` 는 5 부터 9 까지). */
+    REFLECT()
+    struct ScheduleDayRange
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Min = 1 )
+        int32 _first{ 0 };
+        PROPERTY( Min = 0 )
+        int32 _last{ 0 }; ///< 적지 않으면(0) `_first` 하나다
+    };
+
     /**
      * @brief 조건 속성의 칸입니다(`ScheduleCondition::load`). 조건을 든 원소의 칸 구조체를 읽는 쪽은 이 이름들을 `&XMLFields::isFieldName<ScheduleConditionParams>` 로 넘깁니다.
-     * @details 날 목록 · 날짜 · 때 이름 · 플래그 식은 고유 문법이라 글로 받아 `load` 가 풉니다.
+     * @details `flags` 만 식(`ConditionExpr`)이라 글로 받아 `load` 가 번역합니다.
      */
     REFLECT()
     struct SW_GAME_API ScheduleConditionParams
@@ -131,16 +143,20 @@ namespace sw
         vector<hashed_string> _seasons{};
         PROPERTY()
         vector<hashed_string> _weathers{};
-        PROPERTY()
-        string _daysOfSeason{};
+        PROPERTY( Name = "daysOfSeason" )
+        vector<ScheduleDayRange> _listDayOfSeason{};
         PROPERTY( Name = "weeks" )
-        string _week{};
+        vector<ScheduleDayRange> _listWeek{};
         PROPERTY()
-        string _from{};
+        hashed_string _fromSeason{}; ///< 날짜 범위의 시작이다. 계절과 날은 함께 적는다
+        PROPERTY( Min = 0 )
+        int32 _fromDay{ 0 };
         PROPERTY()
-        string _to{};
-        PROPERTY()
-        string _phases{};
+        hashed_string _toSeason{};
+        PROPERTY( Min = 0 )
+        int32 _toDay{ 0 };
+        PROPERTY( Name = "phases" )
+        vector<DayPhase> _listPhase{};
         PROPERTY()
         string _flags{};
         PROPERTY()
@@ -205,8 +221,8 @@ namespace sw
      * @struct ScheduleCondition
      * @brief 일정 조건 하나입니다. 모든 절이 참이어야 참이고, 적지 않은 절은 늘 참입니다.
      * @code
-     *     <Routine id="rainy" priority="10" weathers="rain,storm" days="Sat,Sun" seasons="Spring" daysOfSeason="1,2,5-9" weeks="1,3"
-     *              from="Spring 20" to="Summer 5" phases="Day" flags="bridgeFixed && !festival" tags="Relationship.Player.Friend" notTags="Quest.Missing"
+     *     <Routine id="rainy" priority="10" weathers="rain,storm" days="Sat,Sun" seasons="Spring" daysOfSeason="1,2,5:9" weeks="1,3"
+     *              fromSeason="Spring" fromDay="20" toSeason="Summer" toDay="5" phases="Day" flags="bridgeFixed && !festival" tags="Relationship.Player.Friend" notTags="Quest.Missing"
      *              minAffinity="4" maxAffinity="7" chance="0.5"/>
      * @endcode
      * @details 확률은 날과 키의 해시로 굴립니다. 그래서 시드가 같으면 같은 날 같은 답이 나오고, 저장, 재생, 화면 밖 시뮬레이션이 같은 결과를 냅니다.
