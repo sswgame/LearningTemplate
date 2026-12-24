@@ -781,6 +781,18 @@ namespace sw
         return AbilitySpecHandle{};
     }
 
+    AbilitySpecHandle AbilitySystemComponent::findAbilitySpecHandleByInput( int32 inputID ) const
+    {
+        if ( inputID == AbilitySpecHandle::kNoInputID )
+            return AbilitySpecHandle{};
+        for ( const unique_ptr<AbilitySpec>& pSpec : _abilitySpecs )
+        {
+            if ( pSpec->_bPendingRemove == SW_FALSE && pSpec->_inputID == inputID )
+                return pSpec->_handle;
+        }
+        return AbilitySpecHandle{};
+    }
+
     Ability* AbilitySystemComponent::findAbility( AbilitySpecHandle handle ) const
     {
         const AbilitySpec* pSpec = findAbilitySpec( handle );

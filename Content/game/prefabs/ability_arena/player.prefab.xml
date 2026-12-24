@@ -72,7 +72,7 @@
 			                    _facingMode="MoveDirection">
 				<_listAbilityButton>
 					<ArenaAbilityButton _button="Arena.Melee" _inputID="1" />
-					<ArenaAbilityButton _button="Arena.Fireball" _inputID="2" />
+					<ArenaAbilityButton _button="Arena.Fireball" _inputID="2" _bAimOnHold="true" />
 					<ArenaAbilityButton _button="Arena.Heal" _inputID="3" />
 					<ArenaAbilityButton _button="Arena.Dash" _inputID="4" />
 				</_listAbilityButton>
@@ -80,6 +80,11 @@
 			<ArenaDeathSquashComponent _localID="13332575997216625941" _componentName="ArenaDeathSquashComponent"
 			                           _bActive="true"
 			                           _minSquashRatio="0.05" />
+			<AreaIndicatorComponent _localID="6214890753312047581" _componentName="AreaIndicatorComponent"
+			                        _bActive="true"
+			                        _materialPath="guid:b01f08d2ec93202f4ecd166389d811ef">
+				<_targetTags><_listTag><item>Team.Enemy</item></_listTag></_targetTags>
+			</AreaIndicatorComponent>
 			<NavMeshModifierComponent _localID="7476001263293725082" _componentName="NavMeshModifierComponent"
 			                          _bActive="true"
 			                          _areaName=""

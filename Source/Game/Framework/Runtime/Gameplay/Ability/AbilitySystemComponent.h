@@ -425,6 +425,8 @@ namespace sw
         [[nodiscard]] bool tryActivateAbilitiesByTag( const TagContainer& tags );
         /** @brief 카탈로그 id(`AbilityDef::_id`)로 부여된 어빌리티의 핸들을 찾습니다. 없으면 무효 핸들입니다. */
         AbilitySpecHandle findAbilitySpecHandle( const hashed_string& abilityID ) const;
+        /** @brief 입력 번호 @p inputID 로 부여된 첫 어빌리티의 핸들입니다. 없거나 번호가 없음이면 무효 핸들입니다(조준 미리보기가 씁니다). */
+        AbilitySpecHandle findAbilitySpecHandleByInput( int32 inputID ) const;
         /** @brief 부여된 어빌리티를 찾습니다. 없거나 제거하는 중이면 nullptr 입니다. */
         Ability* findAbility( AbilitySpecHandle handle ) const;
         /** @brief 어빌리티가 실행 중이면 true 입니다. */

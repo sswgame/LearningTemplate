@@ -131,19 +131,33 @@ namespace sw
         return AreaShape{ _shapeKind, _radius, _innerRadius, _halfAngle, _width };
     }
 
+    bool AreaIndicatorComponent::tryComputeShapeAxes( float3& outOrigin, float3& outRight, float3& outUp, float3& outAhead ) const
+    {
+        const SceneComponent* const pRoot = getOwner().getPrimarySceneComponent();
+        if ( pRoot == nullptr )
+            return false;
+        const float4x4& world = pRoot->getWorldMatrix();
+        outOrigin             = float3::transform( float3{}, world );
+        outRight              = float3::transformVector( float3{ 1.0f, 0.0f, 0.0f }, world ).normalize();
+        outUp                 = float3::transformVector( float3{ 0.0f, 1.0f, 0.0f }, world ).normalize();
+        outAhead              = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world ).normalize();
+        return true;
+    }
+
     void AreaIndicatorComponent::showPreview( GameObjectManager& manager, const AreaShape& shape )
     {
-        const SceneComponent* pRoot = getOwner().getPrimarySceneComponent();
-        if ( _bActive == SW_TRUE || pRoot == nullptr )
+        float3 origin{};
+        float3 right{};
+        float3 up{};
+        float3 forward{};
+        if ( _bActive == SW_TRUE || tryComputeShapeAxes( origin, right, up, forward ) == false )
             return;
-        const float4x4 world      = pRoot->getWorldMatrix();
-        const float3   origin     = float3::transform( float3{}, world );
-        const float3   ahead      = float3::transform( float3{ 0.0f, 0.0f, 1.0f }, world );
-        const bool     bSameShape = shape._kind == _shapeKind && shape._radius == _radius && shape._innerRadius == _innerRadius && shape._width == _width;
-        const bool     bSamePlace = float3::getDistance( origin, _previewOrigin ) < MathUtil::kCoarseEpsilon && float3::getDistance( ahead, _previewAhead ) < MathUtil::kCoarseEpsilon;
-        const bool     bSameAngle = shape._halfAngle.radians() == _halfAngle.radians();
-        const bool     bSameLook  = bSameShape && bSameAngle;
-        const bool     bBuilt     = bSamePlace && _listPoint.empty() == false;
+        const float3 ahead      = origin + forward;
+        const bool   bSameShape = shape._kind == _shapeKind && shape._radius == _radius && shape._innerRadius == _innerRadius && shape._width == _width;
+        const bool   bSamePlace = float3::getDistance( origin, _previewOrigin ) < MathUtil::kCoarseEpsilon && float3::getDistance( ahead, _previewAhead ) < MathUtil::kCoarseEpsilon;
+        const bool   bSameAngle = shape._halfAngle.radians() == _halfAngle.radians();
+        const bool   bSameLook  = bSameShape && bSameAngle;
+        const bool   bBuilt     = bSamePlace && _listPoint.empty() == false;
         if ( bSameLook && bBuilt )
             return;
         _shapeKind     = shape._kind;
@@ -191,10 +205,12 @@ namespace sw
 
     void AreaIndicatorComponent::computeGroundPoints( const GameObjectManager& manager )
     {
-        const SceneComponent* pRoot = getOwner().getPrimarySceneComponent();
-        if ( pRoot == nullptr )
+        float3 origin{};
+        float3 right{};
+        float3 up{};
+        float3 ahead{};
+        if ( tryComputeShapeAxes( origin, right, up, ahead ) == false )
             return;
-        const float4x4                 world = pRoot->getWorldMatrix();
         const AreaShape                shape = makeShape();
         const ScenePhysicsRaycastQuery query{ manager };
         const float3                   reach{ 0.0f, _height, 0.0f };
@@ -204,7 +220,7 @@ namespace sw
             for ( uint32 column = 0; column <= kColumnCount; ++column )
             {
                 const float2 local = shape.computePoint( static_cast<float32>( column ) / kColumnCount, static_cast<float32>( row ) / kRowCount );
-                float3       point = float3::transform( float3{ local._x, 0.0f, local._y }, world );
+                float3       point = origin + right * local._x + ahead * local._y;
                 (void)tryFindGround( manager, query, point + reach, point - reach, point._y );
                 point._y += kGroundLift;
                 _listPoint.push_back( point );
@@ -257,11 +273,13 @@ namespace sw
 
     void AreaIndicatorComponent::applyHits( GameObjectManager& manager )
     {
-        const SceneComponent* pRoot = getOwner().getPrimarySceneComponent();
-        if ( pRoot == nullptr )
+        float3 origin{};
+        float3 right{};
+        float3 up{};
+        float3 ahead{};
+        if ( tryComputeShapeAxes( origin, right, up, ahead ) == false )
             return;
-        const float4x4      worldToLocal = pRoot->getWorldMatrix().inverse();
-        const AreaShape     shape        = makeShape();
+        const AreaShape     shape = makeShape();
         vector<GameObject*> listTarget;
         manager.getTagIndex().findObjectsWithTags( _targetTags, listTarget );
         for ( const GameObject* pTarget : listTarget )
@@ -269,8 +287,8 @@ namespace sw
             const SceneComponent* pScene = pTarget->getPrimarySceneComponent();
             if ( pScene == nullptr || pTarget == &getOwner() )
                 continue;
-            const float3 local   = float3::transform( pScene->getWorldPosition(), worldToLocal );
-            const bool   bInside = MathUtil::abs( local._y ) <= _height && shape.contains( local._x, local._z );
+            const float3 offset  = pScene->getWorldPosition() - origin;
+            const bool   bInside = MathUtil::abs( offset.dot( up ) ) <= _height && shape.contains( offset.dot( right ), offset.dot( ahead ) );
             if ( bInside == false )
                 continue;
             ++_hitCount;

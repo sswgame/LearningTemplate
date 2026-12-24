@@ -16,9 +16,13 @@
 	<Release slot="Key.D"/>
 	<WaitUntil watch="Arena.PlayerX" atLeast="2" timeoutFrames="30"/>
 	<Expect watch="Arena.PlayerZ" near="0" tolerance="0.01"/>
-	<!-- K 한 번 = 화염구 하나. -->
-	<Tap slot="Key.K" hold="1"/>
+	<!-- K 를 누르는 동안 화염구 범위 직선이 보이고, 떼면 하나 쏜다. -->
+	<Press slot="Key.K"/>
+	<WaitUntil watch="Object.Property" target="ArenaPlayer" key="ArenaUnitComponent._aimingInputID" equals="2" timeoutFrames="30"/>
+	<Expect watch="Arena.PlayerShotCount" equals="0"/>
+	<Release slot="Key.K"/>
 	<WaitUntil watch="Arena.PlayerShotCount" equals="1" timeoutFrames="30"/>
+	<Expect watch="Object.Property" target="ArenaPlayer" key="ArenaUnitComponent._aimingInputID" equals="0"/>
 	<!-- 자동 플레이를 켜면 자동 전투 AI 가 플레이어 폰을 쥐고 싸운다. -->
 	<Variable name="gv_hubAutoPlay" value="1"/>
 	<WaitUntil watch="Arena.PlayerControllerKind" is="AI" timeoutFrames="30"/>
