@@ -45,6 +45,7 @@ namespace sw
         PROPERTY( Category = "Car", DisplayName = "Car Spacing", Tooltip = "Track distance between cars", Min = 0.1, Units = m )
         float32 _carSpacing{ 2.4f };
 
+        PROPERTY( Transient )
         SceneTransformSlotRef _transform; ///< 자기 메시
     };
 } // namespace sw

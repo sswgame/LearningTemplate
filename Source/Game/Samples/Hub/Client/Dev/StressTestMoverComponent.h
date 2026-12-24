@@ -37,6 +37,7 @@ namespace sw
         void onTick( TickContext& context ) override;
 
     private:
+        PROPERTY( Transient )
         SceneTransformSlotRef _target;
         PROPERTY( Transient )
         float3 _basePosition;

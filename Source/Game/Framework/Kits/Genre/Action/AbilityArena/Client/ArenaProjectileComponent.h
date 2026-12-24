@@ -55,7 +55,8 @@ namespace sw
         PROPERTY( Transient )
         uint32 _projectileID; ///< 디렉터 시뮬레이션의 탄 id(0 = 아직 없다)
         PROPERTY( Transient )
-        uint32                _indexHint; ///< 탄 목록에서 지난번 찾은 번호(`findProjectile` 의 힌트)
+        uint32 _indexHint; ///< 탄 목록에서 지난번 찾은 번호(`findProjectile` 의 힌트)
+        PROPERTY( Transient )
         SceneTransformSlotRef _transform; ///< 자기 메시
         PROPERTY( Transient )
         uint8                  _bFinished : 1;

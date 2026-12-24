@@ -404,7 +404,8 @@ namespace sw
         PROPERTY( Category = "Contract", DisplayName = "Seed", Min = 1 )
         uint32 _seed{ 7 };
         PROPERTY( Category = "Contract", DisplayName = "Fatigue Rules", Tooltip = "Daily allowance 'hunt_fatigue' the contracts spend; needed when the contract costs fatigue" )
-        LiveProgressRules   _fatigueRules{};
+        LiveProgressRules _fatigueRules{};
+        PROPERTY( Transient )
         MonsterHuntProgress _progress{};
         PROPERTY( Required, Category = "Sound", DisplayName = "MonsterHuntInvestigationEventKind Sounds", Tooltip = "Sound event per MonsterHuntInvestigationEventKind; an empty value is silent (every key must be written)" )
         EnumArray<MonsterHuntInvestigationEventKind, hashed_string> _arrInvestigationSound;

@@ -43,6 +43,7 @@ namespace sw
         PROPERTY( Transient )
         optional<float3> _spawnScale; ///< 줄이기 시작할 때의 크기. 줄이지 않았으면 비어 있다
 
+        PROPERTY( Transient )
         SceneTransformSlotRef _transform; ///< 자기 메시
     };
 } // namespace sw

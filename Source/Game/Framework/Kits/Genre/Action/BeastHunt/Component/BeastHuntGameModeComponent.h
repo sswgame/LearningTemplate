@@ -228,7 +228,8 @@ namespace sw
         BeastHuntBuild _build;
         PROPERTY( CustomState )
         BeastHuntBoard _board;
-        BeastHuntCamp  _camp; ///< 플랫폼 저장 파일이 정본이라 판 상태 바이트에 싣지 않는다
+        PROPERTY( Transient )
+        BeastHuntCamp _camp; ///< 플랫폼 저장 파일이 정본이라 판 상태 바이트에 싣지 않는다
         PROPERTY( RuntimeState )
         Countdown _autoPlayTimer{};
         PROPERTY( Transient )

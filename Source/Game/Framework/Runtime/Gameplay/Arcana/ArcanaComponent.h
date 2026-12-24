@@ -43,7 +43,7 @@ namespace sw
         hashed_string _drinkEffect{};
     };
 
-    /** @brief 마법 하나입니다. `_sourceItem` 을 분해하면 배우고, 장비에는 부옵션 `_stat` 으로 걸립니다. */
+    /** @brief 마법 하나입니다. `_sourceItem` 을 분해하면 배우고, 장비에는 부옵션 `_statID` 으로 걸립니다. */
     REFLECT()
     struct SW_GAME_API ArcanaEnchantment
     {
@@ -54,7 +54,7 @@ namespace sw
         PROPERTY( Required, Tooltip = "Item that teaches the enchantment when disenchanted" )
         hashed_string _sourceItem{};
         PROPERTY( Required, Tooltip = "Stat the enchanted piece gains" )
-        hashed_string _stat{};
+        hashed_string _statID{};
         PROPERTY( Min = 1, Tooltip = "Value with a soul gem of scale 1" )
         int32 _value{ 1 };
     };

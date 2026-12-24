@@ -46,6 +46,7 @@ namespace sw
         PROPERTY( Transient )
         float32 _angle;
 
+        PROPERTY( Transient )
         SceneTransformSlotRef _transform; ///< 자기 메시
     };
 } // namespace sw

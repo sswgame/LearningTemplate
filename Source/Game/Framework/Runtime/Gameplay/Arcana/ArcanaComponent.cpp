@@ -230,7 +230,7 @@ namespace sw
                 continue;
             InventorySlot updated = *pSlot;
             RolledOption  option;
-            option._id    = pEnchantment->_stat;
+            option._id    = pEnchantment->_statID;
             option._value = MathUtil::max( 1, static_cast<int32>( static_cast<float32>( pEnchantment->_value ) * pGem->_scale ) );
             updated._listOption.push_back( option );
             ScopedRollback<Inventory> rollback{ bag };

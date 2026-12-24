@@ -243,8 +243,9 @@ namespace sw
         PROPERTY( RuntimeState )
         ShooterEnemyPhase _phase{ ShooterEnemyPhase::Rising };
         PROPERTY( Transient )
-        PawnAutoPossess       _autoPossessBeforeReplica; ///< 복제 모습이 끄기 전의 폰 자동 빙의(`launchReplica` — 풀 반환이 되돌린다)
-        SceneTransformSlotRef _transform;                ///< 자기 루트
+        PawnAutoPossess _autoPossessBeforeReplica; ///< 복제 모습이 끄기 전의 폰 자동 빙의(`launchReplica` — 풀 반환이 되돌린다)
+        PROPERTY( Transient )
+        SceneTransformSlotRef _transform; ///< 자기 루트
         PROPERTY( Transient )
         uint8 _bLaunched : 1; ///< 판에 나섰다(`launch` · `launchReplica`). 런타임은 `isAlive` · `isDead` 로 읽고 테스트는 반사 칸으로 읽는다
         PROPERTY( RuntimeState )

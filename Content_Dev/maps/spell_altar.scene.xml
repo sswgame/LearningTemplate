@@ -66,7 +66,7 @@
 							<ArcanaPotion _effect="vigor" _item="potion_vigor" _drinkEffect="GE_PotionVigor" />
 						</_listPotion>
 						<_listEnchantment>
-							<ArcanaEnchantment _id="might" _sourceItem="amulet_ember" _stat="attack" _value="4" />
+							<ArcanaEnchantment _id="might" _sourceItem="amulet_ember" _statID="attack" _value="4" />
 						</_listEnchantment>
 						<_listSoulGem>
 							<ArcanaSoulGem _item="soul_gem_common" _scale="2" />

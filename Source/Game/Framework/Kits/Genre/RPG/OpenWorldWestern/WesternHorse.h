@@ -152,8 +152,9 @@ namespace sw
         const WesternCatalog* _pCatalog;
         const ItemCatalog*    _pItemCatalog; ///< 먹이 조각
         PROPERTY( Transient )
-        const WesternHorseDef* _pDef;      ///< 개발 구성의 칸은 테스트가 읽는다
-        NeedCatalog            _coreNeeds; ///< 코어 둘의 수치 표(품종의 감소 속도로 만든다)
+        const WesternHorseDef* _pDef; ///< 개발 구성의 칸은 테스트가 읽는다
+        PROPERTY( Transient )
+        NeedCatalog _coreNeeds; ///< 코어 둘의 수치 표(품종의 감소 속도로 만든다)
         PROPERTY( RuntimeState )
         NeedSet _needs{}; ///< 코어 값
         PROPERTY( RuntimeState )
