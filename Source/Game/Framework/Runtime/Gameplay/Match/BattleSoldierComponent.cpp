@@ -15,7 +15,7 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/KillStreak.h"
-#include "Game/Framework/Runtime/Gameplay/Match/SquadMemberState.h"
+#include "Game/Framework/Runtime/Gameplay/Match/SquadSpawnMember.h"
 
 namespace sw
 {
@@ -184,13 +184,13 @@ namespace sw
 
     void BattleSoldierComponent::respawn( GameObjectManager& manager )
     {
-        vector<SquadMemberState> listSoldier;
+        vector<SquadSpawnMember> listSoldier;
         int32                    selfIndex = 0;
         manager.forEachActiveRegistered<BattleSoldierComponent>( _listSoldierScratch, [this, &listSoldier, &selfIndex]( BattleSoldierComponent& other )
         {
             if ( &other == this )
                 selfIndex = static_cast<int32>( listSoldier.size() );
-            SquadMemberState state;
+            SquadSpawnMember state;
             state._position = other.getPosition();
             state._team     = other._team;
             state._squad    = other._squad;
@@ -199,7 +199,7 @@ namespace sw
         } );
 
         vector<int32> listCandidate;
-        SquadMemberState::collectSpawnCandidates( listSoldier, selfIndex, _engagedRadius, listCandidate );
+        SquadSpawnMember::collectSpawnCandidates( listSoldier, selfIndex, _engagedRadius, listCandidate );
 
         // 분대원이 있으면 그 곁만, 없으면 시작 자리(본진)다
         vector<RespawnSpawnPoint> listPoint;
