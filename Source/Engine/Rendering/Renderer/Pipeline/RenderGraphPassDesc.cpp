@@ -177,6 +177,12 @@ namespace sw
         return bNativeBindless && _implementation == RenderPassExecutionMode::Compute && RenderPassKindInfo::find( _type ).hasComputeImplementation();
     }
 
+    bool RenderGraphPassDesc::hasOptionalStage() const
+    {
+        const bool bTessellates = _hullEntryPoint.empty() == false || _domainEntryPoint.empty() == false;
+        return bTessellates || _geometryEntryPoint.empty() == false;
+    }
+
     bool RenderGraphPassDesc::usesUAVOutputs( bool bNativeBindless ) const
     {
         return RenderPassKindInfo::find( _type ).isComputePass() || usesComputeImplementation( bNativeBindless );

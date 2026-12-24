@@ -207,17 +207,16 @@ namespace sw
                                                   bDisplayHDR ? RHIFormat::R16G16B16A16_FLOAT : RHIFormat::Unknown };
             for ( uint32 typeIndex = 0; typeIndex < kRenderPassKindCount; ++typeIndex )
             {
-                const RenderPassKind      passType       = static_cast<RenderPassKind>( typeIndex );
-                const RenderPassKindInfo& info           = RenderPassKindInfo::find( passType );
-                const bool                bDirectTonemap = passType == RenderPassKind::Tonemap && _pipeline.findUniquePass( passType ) != nullptr;
+                const RenderPassKind       passType       = static_cast<RenderPassKind>( typeIndex );
+                const RenderPassKindInfo&  info           = RenderPassKindInfo::find( passType );
+                const RenderGraphPassDesc* pTonemap       = passType == RenderPassKind::Tonemap ? _pipeline.findUniquePass( passType ) : nullptr;
+                const bool                 bDirectTonemap = pTonemap != nullptr && pTonemap->hasOptionalStage() == false;
                 if ( info.isOutputPass() == false && bDirectTonemap == false )
                     continue;
                 for ( const RHIFormat format : arrTargetFormat )
                 {
-                    // Tonemap 은 파이프라인마다 셰이더 · 퍼뮤테이션이 다르다 — 캐시에 있어도 지금 파이프라인 것으로 다시 만든다.
                     RHIPipelineStateHandle existing{ 0 };
-                    const bool             bCached = bDirectTonemap == false && _pCache->findOutputPSO( passType, format, existing );
-                    if ( format == RHIFormat::Unknown || bCached )
+                    if ( format == RHIFormat::Unknown || _pCache->findOutputPSO( passType, format, existing ) )
                         continue;
                     // 백버퍼 포맷과 캡처 포맷이 같을 수 있다 — 같은 변형을 두 번 만들지 않는다.
                     bool bQueued{ false };

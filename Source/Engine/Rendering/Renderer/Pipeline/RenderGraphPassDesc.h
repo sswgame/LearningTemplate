@@ -962,6 +962,8 @@ namespace sw
          * @details PSO 생성(`FramePSOManager`) · 실행(`executeGenericFullscreenPass`) · 그래프 접근 · 첨부 RW 생성이 이 답 하나를 본다. 하나만 컴퓨트로 보면 UAV 용도 없는 첨부를 RW 로 묶는다.
          */
         [[nodiscard]] bool usesComputeImplementation( bool bNativeBindless ) const;
+        /** @brief 지오메트리 · 헐 · 도메인 진입점이 하나라도 있는지 반환합니다. 그런 패스의 그림은 풀스크린 삼각형 하나라고 볼 수 없다. */
+        [[nodiscard]] bool hasOptionalStage() const;
         /** @brief 이 패스가 컬러 출력을 컴퓨트로 쓰는지(그래프 접근 UAV · 첨부를 RW 로 만든다) 반환합니다. 컴퓨트 종류이거나 컴퓨트 구현으로 도는 패스다. */
         [[nodiscard]] bool usesUAVOutputs( bool bNativeBindless ) const;
         /**

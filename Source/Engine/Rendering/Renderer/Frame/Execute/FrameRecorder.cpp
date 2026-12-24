@@ -3211,7 +3211,9 @@ namespace sw
         const bool bCompute          = pTonemap->usesComputeImplementation( _pDevice->supportsNativeBindlessSampling() );
         // 톤맵 셰이더에는 메시지 변형(`gpu.inspect`)이 없다 — Present 의 fullscreen_blit 만 갖는다.
         const bool bNeedsPresent = bDrawsOverTonemap || bUpscale || _state._gpuMessages.isActive();
-        const bool bNeedsSource  = bCompute || output._historyResource.empty() == false;
+        // 선택 스테이지가 있는 톤맵은 화면을 다 덮는다는 보장도 화면 회전(루트 상수)도 없다.
+        const bool bCustomShape = bCompute || pTonemap->hasOptionalStage();
+        const bool bNeedsSource = bCustomShape || output._historyResource.empty() == false;
         if ( bNeedsPresent || bNeedsSource )
             return false;
         // 그래프 밖에서 첨부를 읽는 쪽(캡처 · NaN 검사)은 첨부를 써야 하고, gpu.show 는 Present 의 원본을 바꾼다.

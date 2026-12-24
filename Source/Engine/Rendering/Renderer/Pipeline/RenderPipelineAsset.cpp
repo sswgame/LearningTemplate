@@ -1030,7 +1030,7 @@ namespace sw
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassNamedTexturesFull", "[%#] pass '%#': output history and inputs do not fit the material texture band (MATERIAL_TEXTURE_COUNT)", sourcePath, pass._name );
                         ++issueCount;
                     }
-                    const bool bHasOptionalStage = pass._geometryEntryPoint.empty() == false || pass._hullEntryPoint.empty() == false || pass._domainEntryPoint.empty() == false;
+                    const bool bHasOptionalStage = pass.hasOptionalStage();
                     if ( pass._hullEntryPoint.empty() != pass._domainEntryPoint.empty() )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassHullNeedsDomain", "[%#] pass '%#': _hullEntryPoint and _domainEntryPoint go together", sourcePath, pass._name );
