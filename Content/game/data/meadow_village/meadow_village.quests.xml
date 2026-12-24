@@ -5,6 +5,11 @@
     <Stage id="plant" next="done"><Objective kind="Habitat" target="orchard" count="1"/></Stage>
     <Stage id="done" complete="true"/>
   </Quest>
+  <!-- 두 사람이 앉으면 받는다(CoopGroupComponent 의 Shared Quests). 약초 묶음 둘을 주우면 끝나고 다른 자리가 주운 것도 센다 -->
+  <Quest id="meadow_forage">
+    <Stage id="gather" next="done"><Objective kind="Interact" target="PickUpItem" count="2"/></Stage>
+    <Stage id="done" complete="true"/>
+  </Quest>
   <!-- 약초 하나를 가방에서 건네면 끝난다(CreatureTown.Deliver) -->
   <Quest id="meadow_herbs">
     <Stage id="bring" next="done"><Objective kind="Deliver" item="herb_wild" count="1"/></Stage>

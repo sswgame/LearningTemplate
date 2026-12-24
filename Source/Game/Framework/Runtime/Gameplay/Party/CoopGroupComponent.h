@@ -10,8 +10,11 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/DeterministicRandom32.h"
+#include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -39,7 +42,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Tooltip = "Object holding the seat's party, bag and quest log; a controller object here hands its pawn to the AI" )
+        PROPERTY( Tooltip = "Object holding the seat's party, bag and quest log (empty: spawned from the group's Player Prefab when a connection joins); a controller object here hands its pawn to the AI" )
         GameObjectHandle _player{};
         PROPERTY( Tooltip = "AI controller that takes the seat's pawn while no player holds the seat" )
         GameObjectHandle _aiController{};
@@ -88,8 +91,14 @@ namespace sw
          * @details 쥔 조종자가 다른 자리의 것이고, `_questShareRange` 가 0 이거나 그 거리 안이어야 한다. 일지마다 따로 세므로 다시 나누는 일은 없다.
          */
         [[nodiscard]] bool isSharedCredit( const GameObject& logOwner, const GameObject& pawnObject ) const;
-        /** @brief @p collector 가 주운 전리품을 받을 오브젝트입니다. 자리가 아니거나 사람이 둘보다 적으면 @p collector 입니다(게임 스레드). */
+        /** @brief @p collector 가 주운 전리품을 받을 오브젝트입니다. 자리가 아니거나 사람이 둘보다 적으면 @p collector 입니다(게임 스레드). 차례는 `commitLootTurn` 이 넘긴다. */
         [[nodiscard]] const GameObject& chooseLootRecipient( const GameObject& collector );
+        /** @brief 지급에 성공했을 때 차례를 넘깁니다(`TakeTurns`). 가방이 차서 못 받으면 차례가 그대로다. */
+        void commitLootTurn() { ++_lootCursor; }
+        /** @brief 이 월드가 전리품을 지급해도 되는지입니다. 규칙이 받는 사람을 바꾸는 협동 파티의 넷 월드는 권위만 지급합니다(클라이언트가 자기에게 주면 서버와 갈린다). */
+        [[nodiscard]] bool canGrantLoot() const;
+        /** @brief 자리 @p seat 의 플레이어 오브젝트입니다. 씬에 적은 것, 없으면 접속이 세운 것입니다(둘 다 없으면 무효 핸들). */
+        [[nodiscard]] GameObjectHandle findPlayerHandle( uint32 seat ) const;
 
         uint32 getSeatCount() const { return static_cast<uint32>( _listSeatDef.size() < kMaxSeat ? _listSeatDef.size() : kMaxSeat ); }
 
@@ -100,24 +109,44 @@ namespace sw
         bool joinByNumber( int32 connectionID ) { return join( connectionID, 0 ).has_value(); }
         FUNCTION( DevCommand = "coop.leave", Tooltip = "Free the seat of a connection" )
         void leaveByNumber( int32 connectionID ) { leave( connectionID ); }
+        /** @brief 개발 명령 `coop.use <object> <connection> <target>` — 그 연결의 폰이 @p targetName 의 상호작용을 끝냅니다. 입력을 서버로 보내는 길 없이 둘째 사람의 행동을 시나리오가 만든다. */
+        FUNCTION( DevCommand = "coop.use", Tooltip = "Make the pawn of a connection finish the interaction of the named object" )
+        bool useByConnection( int32 connectionID, const hashed_string& targetName );
 
     private:
         struct Seat
         {
-            uint64 _principal{ 0 };
-            int32  _connectionID{ kNoConnection };
-            bool   _bClaimed{ false }; ///< 누가 앉은 적이 있다
+            GameObjectHandle _spawnedPlayer{}; ///< 씬에 플레이어 오브젝트가 없는 자리에 접속이 세운 것
+            uint64           _principal{ 0 };
+            int32            _connectionID{ kNoConnection };
+            bool             _bClaimed{ false }; ///< 누가 앉은 적이 있다
         };
 
         void ensureSeats();
         /** @brief 자리 @p seat 를 지금 쥔 조종자(사람이면 플레이어, 아니면 AI)의 오브젝트입니다. */
-        const GameObjectHandle& findControllerOf( uint32 seat ) const;
-        void                    handOver( uint32 seat, bool bToPlayer );
-        optional<uint32>        findSeatOfController( const GameObject& object ) const;
+        GameObjectHandle findControllerOf( uint32 seat ) const;
+        void             handOver( uint32 seat, bool bToPlayer );
+        optional<uint32> findSeatOfController( const GameObject& object ) const;
+        /** @brief 권위 월드에서 자리의 플레이어 오브젝트(상태)와 원격 조종자를 세웁니다. */
+        void preparePlayer( GameObjectManager& manager, uint32 seat, int32 connectionID );
+        /** @brief 사람이 둘 이상이면 `_listSharedQuest` 를 앉은 자리의 일지마다 받게 합니다. 한 자리에 진행이 있으면 그 퀘스트의 진행만 가져옵니다. */
+        void shareQuests( const GameObjectManager& manager ) const;
+        /** @brief 새로 세운 플레이어 오브젝트의 일지 · 가방을 먼저 열린 자리의 것과 같은 정의로 엽니다(진행 · 내용은 비어 있다). */
+        void openPlayerState( const GameObjectManager& manager, const GameObject& player ) const;
+        /** @brief 자리의 조종자가 폰이 없고 AI 도 쥔 폰이 없으면 `_pawnPrefab` 을 세워 쥐게 합니다. */
+        void ensurePawn( GameObjectManager& manager, uint32 seat );
 
     private:
         PROPERTY( Category = "Co-op", DisplayName = "Seats" )
         vector<CoopSeatDef> _listSeatDef{};
+        PROPERTY( Category = "Co-op", DisplayName = "Player Prefab", Tooltip = "Player state object (bag, quest log, party) spawned for a seat that has no player object in the scene" )
+        AssetRef<PrefabAsset> _playerPrefab{};
+        PROPERTY( Category = "Co-op", DisplayName = "Pawn Prefab", Tooltip = "Body spawned for a joined seat whose controller and AI stand-in hold no pawn (empty: none)" )
+        AssetRef<PrefabAsset> _pawnPrefab{};
+        PROPERTY( Category = "Co-op", DisplayName = "Pawn Start", Tooltip = "Where Pawn Prefab bodies are placed (empty: this object)" )
+        GameObjectHandle _pawnStart{};
+        PROPERTY( Category = "Co-op", DisplayName = "Shared Quests", Tooltip = "Quests every seated player receives once two or more players are seated" )
+        vector<hashed_string> _listSharedQuest{};
         PROPERTY( Category = "Co-op", DisplayName = "Quest Share Range", Tooltip = "A seat shares the progress of another seat's pawn within this distance; 0 is any distance", Min = 0.0, Units = m )
         float32 _questShareRange{ 0.0f };
         PROPERTY( Category = "Co-op", DisplayName = "Loot Rule" )

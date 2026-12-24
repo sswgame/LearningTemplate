@@ -1,17 +1,27 @@
 // CoopGroupComponentTest — 협동 파티 자리 · 요청 권한 · 전리품 · 진행 나눔 · 대신 조종 · 연계 판정 · 편성 메시지(nogpu, 에셋 없음).
 #include "pch.h"
 
+#include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Interaction/IInteractionAuthority.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/PickupComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/LinkAttackTracker.h"
 #include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/PartyNetSessionComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
@@ -252,9 +262,85 @@ SW_TEST_CASE( CoopGroupComponentTest, SharesCreditAndRotatesLoot )
     SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == &collector ); // 기본 규칙은 주운 사람
     test::ReflectedFieldRead::write( *seats._pGroup, "_lootRule", CoopLootRule::TakeTurns );
     SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[0] );
+    SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[0] ); // 넣지 못한 줍기는 차례를 쓰지 않는다
+    seats._pGroup->commitLootTurn();
     SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[1] );
     seats._pGroup->leave( 2 );
     SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == &collector );
+}
+
+/** @brief [CoopGroupComponentTest] 둘째 자리 폰의 상호작용은 두 일지가 함께 세고, 줍기(`PickupComponent::giveTo`)는 차례대로 자리의 가방에 들어간다. 가득 찬 가방은 차례를 넘기지 않는다 */
+SW_TEST_CASE( CoopGroupComponentTest, QuestAndPickupGoThroughComponents )
+{
+    SW_EXPECT_LOG( "Pickup.NotGranted" );
+    SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
+    EventDispatcherSubsystem dispatcher;
+    SubsystemCollection      scope;
+    SW_REQUIRE_TRUE( scope.registerBorrowed<EventDispatcherSubsystem>( &dispatcher ) );
+    game::ScopedGameScope scopedScope( scope );
+
+    QuestCatalog quests;
+    SW_REQUIRE_TRUE( quests.loadFromDetachedText( R"(<QuestCatalog>
+  <Quest id="forage"><Stage id="gather" next="done"><Objective kind="Interact" target="PickUpItem" count="2"/></Stage><Stage id="done" complete="true"/></Quest>
+  <Quest id="solo"><Stage id="wait" next="done" time="10"><Objective kind="Interact" target="pray"/></Stage><Stage id="done" complete="true"/></Quest>
+</QuestCatalog>)",
+                                                  "CoopGroupComponentTest" ) );
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="gem" name="Gem" category="Loot" maxStack="1" value="1"/></ItemCatalog>)", "CoopGroupComponentTest" ) );
+
+    GameObjectManager manager;
+    Util::Seats       seats = Util::spawn( manager );
+    test::ReflectedFieldRead::write( *seats._pGroup, "_lootRule", CoopLootRule::TakeTurns );
+    test::ReflectedFieldRead::write( *seats._pGroup, "_questShareRange", 0.0f );
+    QuestLogComponent*  arrLog[2]{};
+    InventoryComponent* arrBag[2]{};
+    for ( uint32 index = 0; index < 2; ++index )
+    {
+        arrLog[index] = seats._arrPlayer[index]->addComponent<QuestLogComponent>();
+        arrBag[index] = seats._arrPlayer[index]->addComponent<InventoryComponent>();
+    }
+    InventoryDesc bagDesc;
+    bagDesc._slotCount = 1;
+    SW_REQUIRE_TRUE( arrLog[0]->initialize( quests ) == GameStateInitResult::Fresh );
+    SW_REQUIRE_TRUE( arrBag[0]->initialize( items, bagDesc ) == GameStateInitResult::Fresh );
+    SW_REQUIRE_TRUE( arrLog[0]->requireQuestLog().start( hashed_string( "solo" ), 1 ) == QuestStartResult::Ok );
+    SW_REQUIRE_TRUE( arrLog[1]->initializeLike( *arrLog[0] ) == GameStateInitResult::Fresh );
+    SW_REQUIRE_TRUE( arrBag[1]->initializeLike( *arrBag[0] ) == GameStateInitResult::Fresh );
+    test::ReflectedFieldRead::edit<vector<hashed_string>>( *seats._pGroup, "_listSharedQuest" ).push_back( hashed_string( "forage" ) );
+    SW_REQUIRE_TRUE( seats._pGroup->join( 1, 100 ).has_value() );
+    SW_EXPECT_TRUE( arrLog[0]->requireQuestLog().getStatus( hashed_string( "forage" ) ) == QuestStatus::NotStarted ); // 혼자서는 받지 않는다
+    SW_REQUIRE_TRUE( seats._pGroup->join( 2, 200 ).has_value() );
+    SW_EXPECT_TRUE( arrLog[1]->requireQuestLog().getStatus( hashed_string( "forage" ) ) == QuestStatus::Active );
+    SW_EXPECT_TRUE( arrLog[1]->requireQuestLog().getStatus( hashed_string( "solo" ) ) == QuestStatus::NotStarted ); // 함께 하지 않는 퀘스트는 옮기지 않는다
+
+    InteractionCompletedEvent completed;
+    completed._request._interactor  = seats._arrPawn[1]->getOwner().getHandle();
+    completed._request._interaction = hashed_string( "PickUpItem" );
+    GameEventUtil::send( completed );
+    GameEventUtil::send( completed );
+    SW_EXPECT_TRUE( arrLog[0]->requireQuestLog().getStatus( hashed_string( "forage" ) ) == QuestStatus::Completed );
+    SW_EXPECT_TRUE( arrLog[1]->requireQuestLog().getStatus( hashed_string( "forage" ) ) == QuestStatus::Completed );
+
+    const hashed_string gem( "gem" );
+    const auto          spawnPickup = [&manager, &gem]( const utf8* pName )
+    {
+        PickupComponent* const pPickup = manager.createGameObject( hashed_string( pName ) )->addComponent<PickupComponent>();
+        InventorySlot          item;
+        item._itemID = gem;
+        item._count  = 1;
+        pPickup->setItem( item );
+        return pPickup;
+    };
+    const GameObject& collector = seats._arrPawn[1]->getOwner();
+    SW_EXPECT_TRUE( spawnPickup( "GemA" )->giveTo( collector ) );
+    SW_EXPECT_TRUE( arrBag[0]->countItem( gem ) == 1 && arrBag[1]->countItem( gem ) == 0 );
+    SW_EXPECT_TRUE( spawnPickup( "GemB" )->giveTo( collector ) );
+    SW_EXPECT_TRUE( arrBag[1]->countItem( gem ) == 1 );
+    SW_EXPECT_FALSE( spawnPickup( "GemC" )->giveTo( collector ) ); // 첫 자리 차례인데 가방이 가득 찼다
+    SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[0] );
+
+    const SceneNetLinkTestBinding clientLink{ manager, NetPeerRole::Client };
+    SW_EXPECT_FALSE( spawnPickup( "GemD" )->giveTo( collector ) ); // 서버가 아닌 월드는 받는 사람을 정하지 않는다
 }
 
 /** @brief [CoopGroupComponentTest] 다른 일원이 시간 안에 치면 연계가 한 번 서고, 같은 일원 · 늦은 타격은 서지 않는다 */

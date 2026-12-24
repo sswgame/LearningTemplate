@@ -24,6 +24,7 @@
 #include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
@@ -122,6 +123,11 @@ namespace sw
         _interactionCompletedSubscription = Subscription{};
         _cueSubscription                  = Subscription{};
         Component::onUnregister( manager );
+    }
+
+    string QuestLogComponent::describeStatus( const hashed_string& questID ) const
+    {
+        return _questLog.has_value() ? string( getEnumName( _questLog->getStatus( questID ) ) ) : string{};
     }
 
     void QuestLogComponent::onBeginPlay()
