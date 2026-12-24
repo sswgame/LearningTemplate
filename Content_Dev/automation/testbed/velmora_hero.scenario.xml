@@ -98,12 +98,10 @@
 	<Expect watch="Inventory.ItemCount" target="PlayerController" key="iron_shard" equals="0"/>
 	<Expect watch="Inventory.ItemCount" target="PlayerController" key="potion_health" equals="1"/>
 
-	<!-- 폭발 통: 북쪽을 보고 던지면 파편이 흩어진다 -->
+	<!-- 폭발 통: 통과 같은 줄의 동쪽에서 서쪽을 보고 던지면 파편이 흩어진다(어드벤처의 바라보기는 좌우뿐이라 위아래 걸음은 바꾸지 않는다) -->
 	<Expect watch="Object.DistanceTo" target="Scrap00" key="Barrel" atMost="1.6"/>
-	<ActionAxis name="Move" x="-1" holdTime="0.3333"/>
-	<WaitUntil watch="Adventure.PlayerX" near="-8" tolerance="0.15" timeout="1"/>
-	<ActionAxis name="Move" y="1" holdTime="0.0833"/>
-	<WaitUntil watch="Adventure.PlayerZ" near="12" tolerance="0.15" timeout="1"/>
+	<ActionAxis name="Move" y="1" holdTime="0.25"/>
+	<WaitUntil watch="Adventure.PlayerZ" near="13" tolerance="0.15" timeout="1"/>
 	<Action name="Velmora.Throw"/>
 	<WaitUntil watch="Object.Property" target="Barrel" key="ExplosiveBarrelComponent._bExploded" equals="1" timeoutFrames="90"/>
 	<WaitUntil watch="Object.DistanceTo" target="Scrap00" key="Barrel" atLeast="2.5" timeoutFrames="180"/>
