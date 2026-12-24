@@ -94,6 +94,51 @@ SW_TEST_CASE( ShooterServerCommandTest, EachTriggerIsJudgedAtTheTimeItSaw )
     }
 }
 
+/** @brief [ShooterServerCommandTest] 날아가는 탄은 쏜 사람이 보던 지연만큼 비행 내내 되감아 맞힌다 — 같은 조준이라도 지금을 보고 쏘면 이미 지나간 자리라 빗나간다 */
+SW_TEST_CASE( ShooterServerCommandTest, FlyingBulletKeepsTheDelayTheShooterSaw )
+{
+    ShooterServerTestWorld::expectHitSound();
+    constexpr bool kArrSeenPast[] = { true, false };
+    for ( const bool bSeenPast : kArrSeenPast )
+    {
+        SW_EXPECT_LOG( "PrefabPool.PrefabPoolCannotSpawn" );
+        World                 world{ World::WeaponTable::Present };
+        game::ScopedGameScope scopedScope( world._scope );
+        world._manager.beginPlay();
+        Client target{ world, 3, 11 };
+        world.advance();
+        Client shooter{ world, 5, 22 };
+        world.advance();
+        ShooterPlayerComponent* pTarget  = world.findPlayer( 0 );
+        ShooterPlayerComponent* pShooter = world.findPlayer( 1 );
+        SW_REQUIRE_TRUE( pTarget != nullptr && pShooter != nullptr );
+        SW_REQUIRE_TRUE( pShooter->loadProjectile( hashed_string( "slow_round" ) ) );
+        world.advance();
+        world.advance();
+        const float64 seenTick = static_cast<float64>( world.computeServerTick() ) - 10.0; // 비행이 끝날 때까지도 표적이 서 있던 때다
+        const float3  before   = pTarget->getFeetPosition()._value;
+        const float32 yaw      = MathUtil::atan2( before._x - 4.0f, before._z + 16.0f );
+        for ( int32 command = 0; command < 8; ++command )
+        {
+            (void)target.send( makeWalkIntent() );
+            world.advanceFrame();
+        }
+        SW_REQUIRE_TRUE( pTarget->getFeetPosition()._value._x > before._x + 3.0f );
+
+        (void)shooter.send( makeFireIntent( float2{}, yaw, bSeenPast ? ControlViewTick::makeSeen( seenTick ) : ControlViewTick::makePresent() ) );
+        world.advanceFrame();
+        SW_EXPECT_EQUAL( 0u, pShooter->getHitCount() ); // 첫 걸음에는 아직 닿지 않았다
+        for ( int32 command = 0; command < 4; ++command )
+        {
+            (void)shooter.send( ControlIntent{} );
+            world.advanceFrame();
+        }
+        SW_EXPECT_EQUAL( 1u, pShooter->getShotCount() );
+        SW_EXPECT_EQUAL( bSeenPast ? 1u : 0u, pShooter->getHitCount() );
+        SW_EXPECT_EQUAL( bSeenPast, pTarget->isAlive() == false );
+    }
+}
+
 /** @brief [ShooterServerCommandTest] 쓰러진 몸이 보낸 명령은 걷지도 쏘지도 않는다 */
 SW_TEST_CASE( ShooterServerCommandTest, CommandsOfADownedBodyAreRefused )
 {

@@ -1219,15 +1219,30 @@ namespace sw
     bool ShooterNetPawnComponent::raycastRewound( const GameObjectManager& manager, const GameObject& shooter, const Ray& ray, float32 maxDistance, uint32 layerMask, uint64 ignoreObjectID, ControlViewTick viewTick,
                                                   CharacterRayHit& outHit )
     {
+        if ( findServerPawn( shooter.getHandle() ) == nullptr || findGameMode() == nullptr )
+            return false; // 자리가 없는 몸은 쏘지 않는다
+        ++_rewoundShotCount;
+        _lastRewindTicks = computeRewindTicks( viewTick );
+        const bool bHit  = traceRewound( manager, shooter, ray, maxDistance, layerMask, ignoreObjectID, _lastRewindTicks, outHit );
+        _rewoundHitCount += bHit ? 1u : 0u;
+        return bHit;
+    }
+
+    float64 ShooterNetPawnComponent::computeRewindTicks( ControlViewTick viewTick ) const
+    {
+        const float64 presentTick = static_cast<float64>( _tick );
+        return presentTick - viewTick.getServerTick( presentTick );
+    }
+
+    bool ShooterNetPawnComponent::traceRewound( const GameObjectManager& manager, const GameObject& shooter, const Ray& ray, float32 maxDistance, uint32 layerMask, uint64 ignoreObjectID, float64 rewindTicks,
+                                                CharacterRayHit& outHit )
+    {
         const ServerPawn* const         pShooter  = findServerPawn( shooter.getHandle() );
         const ShooterGameModeComponent* pGameMode = findGameMode();
         if ( pShooter == nullptr || pGameMode == nullptr )
-            return false; // 자리가 없는 몸은 쏘지 않는다
-        ++_rewoundShotCount;
-        const float64 presentTick = static_cast<float64>( _tick );
-        const float64 seenTick    = viewTick.getServerTick( presentTick );
-        _lastRewindTicks          = presentTick - seenTick;
-        Ray absoluteRay           = ray;
+            return false;
+        const float64 seenTick    = static_cast<float64>( _tick ) - rewindTicks;
+        Ray           absoluteRay = ray;
         absoluteRay._origin       = manager.getWorldOrigin().toAbsolute( ray._origin );
         vector<LagRecord> listPast;
         collectRewoundBodies( *pShooter, seenTick, listPast );
@@ -1260,7 +1275,6 @@ namespace sw
             outHit = hit;
             bHit   = true;
         }
-        _rewoundHitCount += bHit ? 1u : 0u;
         return bHit;
     }
 

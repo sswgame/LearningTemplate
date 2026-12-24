@@ -66,7 +66,8 @@ namespace sw
         /** @brief 퍼짐 없는 한 방 무기(피해 200) 하나의 표를 읽습니다. */
         [[nodiscard]] static bool loadWeapons( WeaponCatalog& outWeapons, ProjectileCatalog& outProjectiles )
         {
-            constexpr const utf8* kProjectileXML = R"(<ProjectileCatalog><Projectile id="round" tags="Ammo.Rifle" damage="200" speed="0" range="60"/></ProjectileCatalog>)";
+            constexpr const utf8* kProjectileXML = R"(<ProjectileCatalog><Projectile id="round" tags="Ammo.Rifle" damage="200" speed="0" range="60"/>)"
+                                                   R"(<Projectile id="slow_round" tags="Ammo.Rifle" damage="200" speed="60" range="60" gravityScale="0"/></ProjectileCatalog>)"; // 60 m/s — 6 m 를 세 걸음에 난다
             constexpr const utf8* kWeaponXML     = R"xml(<WeaponCatalog><Weapon id="rifle" item="scifi_rifle" projectile="round" accepts="tag(Ammo.Rifle)" fireInterval="0.01" minSpread="0" maxSpread="0" spreadPerShot="0" recoilPitch="0"/></WeaponCatalog>)xml";
             return outProjectiles.loadFromDetachedText( kProjectileXML, "ShooterServerTest" ) && outWeapons.loadFromDetachedText( kWeaponXML, "ShooterServerTest" );
         }
