@@ -1,10 +1,11 @@
 /**
  * @file NetLaneBattleGameModeComponent.cpp
  * @brief 공격로 대전 미니게임(lanebattle)의 디렉터 — 혼자 하면 키트의 디렉터 그대로이고, 넷 세션이 열려 있으면 서버(리슨 호스트)가 판의 정본입니다(가드 · 패리 판정 포함).
- * @details 호스트는 0 번, 원격 클라이언트는 서버가 앉힌 자리(`findSeatChampion`)를 몬다. 클라이언트의 명령은 서버가 검사해 받아들인 것만 양쪽 판에 들어간다(`LaneBattleNetSession`).
+ * @details 호스트는 0 번, 원격 클라이언트는 서버가 앉힌 자리(`findSeat`)를 몬다. 클라이언트의 명령은 서버가 검사해 받아들인 것만 양쪽 판에 들어간다(`LaneBattleNetSession`).
  */
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Time/TimeSeconds.h"
@@ -45,7 +46,6 @@ namespace sw
 
     private:
         void advanceServer( GameSeconds frameTime );
-        void advanceClient( GameSeconds frameTime );
 
     private:
         PROPERTY( Transient )
@@ -73,20 +73,20 @@ namespace sw
     {
         if ( _session.isClient() == false )
             return LaneBattleGameModeComponent::getLocalPlayer();
-        const int32 seat = _session.getSeatChampion();
-        if ( seat != kNoLaneIndex )
+        const int32 seat = _session.getSeatSlot();
+        if ( seat != constant::invalid_index::kInt32 )
             return seat;
         // 자리를 받기 전에는 첫 원격 자리를 보여 준다(명령은 `submitPlayerCommand` 가 막는다).
         const LaneBattleCatalog* const pCatalog = getMatch().getCatalog();
-        return pCatalog != nullptr ? LaneBattleNetSession::findSeatChampion( 0, pCatalog->getRules()._teamSize ) : 0;
+        return pCatalog != nullptr ? LaneBattleNetTraits::findSeat( *pCatalog, 0 ) : 0;
     }
 
     bool NetLaneBattleGameModeComponent::submitPlayerCommand( LaneCommand command )
     {
         if ( _session.isClient() == false )
             return LaneBattleGameModeComponent::submitPlayerCommand( command );
-        const bool bSeated = _session.getSeatChampion() != kNoLaneIndex;
-        return bSeated && isAcceptingInput() && _session.sendCommand( command ); // 판에는 서버가 받아들인 뒤에 들어온다
+        const bool bSeated = _session.getSeatSlot() != constant::invalid_index::kInt32;
+        return bSeated && isAcceptingInput() && _session.sendCommand( getMatch(), command ); // 판에는 서버가 받아들인 뒤에 들어온다
     }
 
     int32 NetLaneBattleGameModeComponent::countRemoteCommands() const
@@ -112,7 +112,7 @@ namespace sw
     void NetLaneBattleGameModeComponent::advanceMatch( GameSeconds frameTime )
     {
         if ( _session.isClient() )
-            advanceClient( frameTime );
+            _session.advanceClient( editMatch(), frameTime.count() );
         else
             advanceServer( frameTime );
     }
@@ -120,49 +120,9 @@ namespace sw
     void NetLaneBattleGameModeComponent::advanceServer( GameSeconds frameTime )
     {
         if ( _session.isServer() )
-        {
-            // 원격 자리가 비면 봇이 몬다(0 번은 호스트다)
-            for ( int32 champion = 1; champion < static_cast<int32>( getMatch().getChampions().size() ); ++champion )
-            {
-                const bool bBot = _session.isSeated( champion ) == false;
-                if ( getMatch().getChampions()[static_cast<size_t>( champion )]._bBot == bBot )
-                    continue;
-                LaneCommand command;
-                command._champion = champion;
-                command._kind     = LaneCommandKind::SetBot;
-                command._value    = bBot ? 1 : 0;
-                (void)editMatch().submit( command ); // 끝난 판만 거절한다
-            }
-            vector<LaneCommand> listRequest;
-            _session.takeCommands( listRequest );
-            for ( const LaneCommand& request : listRequest )
-            {
-                (void)editMatch().submit( request ); // 챔피언 번호는 세션이 자리로 정했다. 지금 할 수 없는 요청은 판이 거절한다
-            }
-        }
+            _session.applyRequests( editMatch() );
         LaneBattleGameModeComponent::advanceMatch( frameTime );
         _session.sendProgress( getMatch().getCommandLog(), getMatch().getStepCount() );
-    }
-
-    void NetLaneBattleGameModeComponent::advanceClient( GameSeconds frameTime )
-    {
-        _session.requestJoin( frameTime.count() );
-        LaneBattleMatch&    match = editMatch();
-        vector<LaneCommand> listApplied;
-        _session.takeCommands( listApplied );
-        for ( const LaneCommand& command : listApplied )
-        {
-            while ( match.getStepCount() < command._step && match.getPhase() != LanePhase::Ended )
-            {
-                match.step();
-            }
-            if ( match.submit( command ) == false )
-                SW_LOG_ERROR_ID( "LaneBattleNet.Desync", "[LaneBattleNet] the server's command of step %# does not apply here - the matches diverged", command._step );
-        }
-        while ( match.getStepCount() < _session.getServerStep() && match.getPhase() != LanePhase::Ended )
-        {
-            match.step();
-        }
     }
 } // namespace sw
 

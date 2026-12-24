@@ -2,18 +2,7 @@
 
 #include "Game/Samples/Hub/MatchNet/LaneBattleNetSession.h"
 
-#include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
-#include "Core/Serialization/BitWriter.h"
-
-#include "Engine/Net/Network/NetSessionSubsystem.h"
-
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-
-#include "Foundation/Network/Connection/NetEndpoint.h"
-
-#include <utility>
 
 namespace sw
 {
@@ -21,10 +10,7 @@ namespace sw
     {
         struct LaneBattleNetSessionInternal
         {
-            static constexpr int32    kKindBits      = 4;
-            static constexpr Duration kJoinInterval  = Duration::fromMilliseconds( 1000 );
-            static constexpr uint32   kNoStepSent    = 0xFFFFFFFFu;
-            static constexpr int32    kServerAddress = 0; ///< 클라이언트가 보는 서버의 연결 번호
+            static constexpr int32 kKindBits = 4;
 
             /** @brief 종류마다 `_id` 가 가리키는 목록의 번호 + 1 입니다. 목록이 없는 종류 · 없는 id 는 0 입니다. */
             template <typename TDef>
@@ -51,23 +37,7 @@ namespace sw
         };
     } // namespace
 
-    LaneBattleNetSession::LaneBattleNetSession()
-        : _handlerSubscription{}
-        , _pNetSession{ nullptr }
-        , _pCatalog{ nullptr }
-        , _writer{}
-        , _listReceived{}
-        , _listSeat{}
-        , _serverStep{ 0 }
-        , _seatChampion{ kNoLaneIndex }
-        , _sinceJoin{ LaneBattleNetSessionInternal::kJoinInterval.toSecondsFloat32() }
-        , _bStepReceived{ SW_FALSE }
-    {
-    }
-
-    LaneBattleNetSession::~LaneBattleNetSession() = default;
-
-    void LaneBattleNetSession::writeCommand( BitWriter& writer, const LaneBattleCatalog& catalog, const LaneCommand& command )
+    void LaneBattleNetTraits::writeCommand( BitWriter& writer, const LaneBattleCatalog& catalog, const LaneCommand& command )
     {
         uint32 code = 0;
         if ( command._kind == LaneCommandKind::Draft )
@@ -84,7 +54,7 @@ namespace sw
         writer.writeUint32( command._step );
     }
 
-    bool LaneBattleNetSession::readCommand( BitReader& reader, const LaneBattleCatalog& catalog, LaneCommand& outCommand )
+    bool LaneBattleNetTraits::readCommand( BitReader& reader, const LaneBattleCatalog& catalog, LaneCommand& outCommand )
     {
         LaneCommand  command;
         const uint32 kind   = reader.readBits( LaneBattleNetSessionInternal::kKindBits );
@@ -110,51 +80,7 @@ namespace sw
         return true;
     }
 
-    bool LaneBattleNetSession::open( const LaneBattleCatalog& catalog )
-    {
-        close();
-        _pCatalog                              = &catalog;
-        NetSessionSubsystem* const pNetSession = game::findSubsystem<NetSessionSubsystem>();
-        if ( pNetSession == nullptr || pNetSession->isActive() == false )
-            return true; // 혼자 하는 판이다
-        _handlerSubscription = pNetSession->getRouter().registerHandler( this );
-        if ( _handlerSubscription.isActive() == false )
-        {
-            SW_LOG_ERROR_ID( "LaneBattleNet.HandlerTaken", "[LaneBattleNet] the lane battle message range is taken by another handler - the network match cannot start" );
-            return false;
-        }
-        _pNetSession = pNetSession;
-        return true;
-    }
-
-    void LaneBattleNetSession::close()
-    {
-        _handlerSubscription.reset();
-        _pNetSession = nullptr;
-        reset();
-    }
-
-    void LaneBattleNetSession::reset()
-    {
-        _listReceived.clear();
-        _listSeat.clear();
-        _serverStep    = 0;
-        _seatChampion  = kNoLaneIndex;
-        _sinceJoin     = LaneBattleNetSessionInternal::kJoinInterval.toSecondsFloat32();
-        _bStepReceived = SW_FALSE;
-    }
-
-    bool LaneBattleNetSession::isServer() const
-    {
-        return _pNetSession != nullptr && _pNetSession->getPeers().isServer();
-    }
-
-    bool LaneBattleNetSession::isClient() const
-    {
-        return _pNetSession != nullptr && _pNetSession->getPeers().isServer() == false;
-    }
-
-    int32 LaneBattleNetSession::findSeatChampion( int32 order, int32 teamSize )
+    int32 LaneBattleNetTraits::findSeatChampion( int32 order, int32 teamSize )
     {
         // 0 번은 호스트다. 원격 자리는 팀 1 첫 챔피언부터 두 팀을 번갈아 채운다.
         if ( order < 0 || order >= teamSize * LaneBattleMatch::kTeamCount - 1 )
@@ -162,153 +88,47 @@ namespace sw
         return order % 2 == 0 ? teamSize + order / 2 : ( order + 1 ) / 2;
     }
 
-    bool LaneBattleNetSession::isSeated( int32 champion ) const
+    int32 LaneBattleNetTraits::findSeat( const LaneBattleCatalog& catalog, int32 order )
     {
-        for ( const Seat& seat : _listSeat )
-        {
-            if ( seat._champion == champion )
-                return true;
-        }
-        return false;
+        return findSeatChampion( order, catalog.getRules()._teamSize );
     }
 
-    void LaneBattleNetSession::sendProgress( const vector<LaneCommand>& listLog, uint32 stepCount )
+    int32 LaneBattleNetTraits::countSlots( const LaneBattleCatalog& catalog )
     {
-        if ( isServer() == false )
-            return;
-        for ( Seat& seat : _listSeat )
-        {
-            const NetSendTarget target = NetSendTarget::connection( seat._connection );
-            if ( seat._bAnnounced == SW_FALSE )
-            {
-                _writer.beginMessage<LaneBattleNetMessage::Table, LaneBattleNetMessage::Seat>().writeUint32( static_cast<uint32>( seat._champion ) );
-                if ( _writer.send( _pNetSession->getPeers(), target, NetSendMode::failOnFull() ) == 0 )
-                    continue;
-                seat._bAnnounced = SW_TRUE;
-            }
-            // 명령을 모두 보낸 뒤에만 걸음을 알린다 — 걸음이 앞서면 클라이언트가 명령 없이 지나친다. 창이 차면 다음 갱신에 이어 보낸다.
-            bool bSentAll = true;
-            while ( bSentAll && seat._sentCount < listLog.size() )
-            {
-                writeCommand( _writer.beginMessage<LaneBattleNetMessage::Table, LaneBattleNetMessage::Applied>(), *_pCatalog, listLog[seat._sentCount] );
-                bSentAll = _writer.send( _pNetSession->getPeers(), target, NetSendMode::failOnFull() ) != 0;
-                seat._sentCount += bSentAll ? 1 : 0;
-            }
-            if ( bSentAll == false || stepCount == seat._sentStep )
-                continue;
-            _writer.beginMessage<LaneBattleNetMessage::Table, LaneBattleNetMessage::Step>().writeUint32( stepCount );
-            if ( _writer.send( _pNetSession->getPeers(), target, NetSendMode::failOnFull() ) != 0 )
-                seat._sentStep = stepCount;
-        }
+        return catalog.getRules()._teamSize * LaneBattleMatch::kTeamCount;
     }
 
-    void LaneBattleNetSession::requestJoin( float32 deltaSeconds )
+    bool LaneBattleNetTraits::isBot( const LaneBattleMatch& match, int32 champion )
     {
-        if ( isClient() == false || _bStepReceived == SW_TRUE )
-            return;
-        _sinceJoin += deltaSeconds;
-        if ( _sinceJoin < LaneBattleNetSessionInternal::kJoinInterval.toSecondsFloat32() )
-            return;
-        (void)_writer.beginMessage<LaneBattleNetMessage::Table, LaneBattleNetMessage::Join>();
-        if ( _writer.send( _pNetSession->getPeers(), NetSendTarget::connection( LaneBattleNetSessionInternal::kServerAddress ) ) != 0 )
-            _sinceJoin = 0.0f;
+        return match.getChampions()[static_cast<size_t>( champion )]._bBot;
     }
 
-    bool LaneBattleNetSession::sendCommand( const LaneCommand& command )
-    {
-        if ( isClient() == false )
-            return false;
-        writeCommand( _writer.beginMessage<LaneBattleNetMessage::Table, LaneBattleNetMessage::Command>(), *_pCatalog, command );
-        return _writer.send( _pNetSession->getPeers(), NetSendTarget::connection( LaneBattleNetSessionInternal::kServerAddress ) ) != 0;
-    }
-
-    void LaneBattleNetSession::takeCommands( vector<LaneCommand>& outListCommand )
-    {
-        outListCommand = std::move( _listReceived );
-        _listReceived.clear();
-    }
-
-    NetHandleResult LaneBattleNetSession::receive( LaneBattleNetMessage::Join, const NetMessageContext& context, BitReader& body )
-    {
-        if ( body.readEnd() == false )
-            return NetHandleResult::Malformed;
-        for ( const Seat& seat : _listSeat )
-        {
-            if ( seat._connection == context._connectionID )
-                return NetHandleResult::Handled; // 다시 온 요청이다
-        }
-        const int32 teamSize = _pCatalog->getRules()._teamSize;
-        for ( int32 order = 0; findSeatChampion( order, teamSize ) != kNoLaneIndex; ++order )
-        {
-            const int32 champion = findSeatChampion( order, teamSize );
-            if ( isSeated( champion ) )
-                continue;
-            Seat seat;
-            seat._connection = context._connectionID;
-            seat._champion   = champion;
-            seat._sentStep   = LaneBattleNetSessionInternal::kNoStepSent;
-            _listSeat.push_back( seat );
-            SW_LOG_INFO_ID( "LaneBattleNet.PeerJoined", "[LaneBattleNet] connection %# took the remote seat of champion %#", context._connectionID, champion );
-            break;
-        }
-        return NetHandleResult::Handled; // 자리가 다 찼으면 앉히지 않는다
-    }
-
-    NetHandleResult LaneBattleNetSession::receive( LaneBattleNetMessage::Command, const NetMessageContext& context, BitReader& body )
+    LaneCommand LaneBattleNetTraits::makeBotCommand( int32 champion, bool bBot )
     {
         LaneCommand command;
-        if ( readCommand( body, *_pCatalog, command ) == false || body.readEnd() == false )
-            return NetHandleResult::Malformed;
-        // 자리 없는 연결의 명령과 봇 전환(클라이언트가 시킬 일이 아니다)은 버린다. 챔피언 번호는 연결의 자리로 정하고 받은 값은 버린다.
-        for ( const Seat& seat : _listSeat )
-        {
-            if ( seat._connection != context._connectionID || command._kind == LaneCommandKind::SetBot )
-                continue;
-            command._champion = seat._champion;
-            _listReceived.push_back( command );
-        }
-        return NetHandleResult::Handled;
+        command._champion = champion;
+        command._kind     = LaneCommandKind::SetBot;
+        command._value    = bBot ? 1 : 0;
+        return command;
     }
 
-    NetHandleResult LaneBattleNetSession::receive( LaneBattleNetMessage::Seat, const NetMessageContext& /*context*/, BitReader& body )
+    void LaneBattleNetTraits::reportHandlerTaken()
     {
-        const uint32 champion = body.readUint32();
-        if ( body.readEnd() == false || champion >= static_cast<uint32>( _pCatalog->getRules()._teamSize * LaneBattleMatch::kTeamCount ) )
-            return NetHandleResult::Malformed;
-        _seatChampion = static_cast<int32>( champion );
-        return NetHandleResult::Handled;
+        SW_LOG_ERROR_ID( "LaneBattleNet.HandlerTaken", "[LaneBattleNet] the command log message range is taken by another handler - the network match cannot start" );
     }
 
-    NetHandleResult LaneBattleNetSession::receive( LaneBattleNetMessage::Applied, const NetMessageContext& /*context*/, BitReader& body )
+    void LaneBattleNetTraits::reportSeated( int32 connectionID, int32 champion )
     {
-        LaneCommand command;
-        const bool  bRead = readCommand( body, *_pCatalog, command ) && body.readEnd();
-        if ( bRead == false || command._step > kMaxStep )
-            return NetHandleResult::Malformed;
-        _listReceived.push_back( command );
-        return NetHandleResult::Handled;
+        SW_LOG_INFO_ID( "LaneBattleNet.PeerJoined", "[LaneBattleNet] connection %# took the remote seat of champion %#", connectionID, champion );
     }
 
-    NetHandleResult LaneBattleNetSession::receive( LaneBattleNetMessage::Step, const NetMessageContext& /*context*/, BitReader& body )
+    void LaneBattleNetTraits::reportPeerLeft( int32 connectionID )
     {
-        const uint32 stepCount = body.readUint32();
-        if ( body.readEnd() == false || stepCount > kMaxStep )
-            return NetHandleResult::Malformed;
-        _serverStep    = stepCount;
-        _bStepReceived = SW_TRUE;
-        return NetHandleResult::Handled;
+        SW_LOG_INFO_ID( "LaneBattleNet.PeerLeft", "[LaneBattleNet] connection %# left the match world", connectionID );
     }
 
-    void LaneBattleNetSession::onWorldOpened( uint32 /*generation*/ )
+    void LaneBattleNetTraits::reportDesync( uint32 step )
     {
-        reset();
-    }
-
-    void LaneBattleNetSession::onPeerLeftWorld( int32 connectionID )
-    {
-        const auto isGone = [connectionID]( const Seat& seat )
-        { return seat._connection == connectionID; };
-        if ( VectorUtil::removeIf( _listSeat, isGone ) > 0 )
-            SW_LOG_INFO_ID( "LaneBattleNet.PeerLeft", "[LaneBattleNet] connection %# left the match world", connectionID );
+        SW_LOG_ERROR_ID( "LaneBattleNet.Desync", "[LaneBattleNet] the server's command of step %# does not apply here - the matches diverged", step );
     }
 } // namespace sw
