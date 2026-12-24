@@ -1902,11 +1902,11 @@
 					               _boundsRadius="1.501" _gpuSpinSeed="0" _bVisible="true" />
 					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="PickGoods" _goods="stetson" _reach="1.5" />
 					<GoodsDisplayComponent _localID="720000000000000001" _componentName="GoodsDisplayComponent" _bActive="true" />
-					<MeshComponent _localID="710000000000000001" _componentName="stetson_1" _bActive="true" _localPosition="-0.28,1.05,0" _localRotation="0,0,0" _localScale="0.4,0.4,0.4"
-					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:431bdb466ad97446f148566580747a12" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					<MeshComponent _localID="710000000000000001" _componentName="stetson_1" _bActive="true" _localPosition="-0.28,1.05,0" _localRotation="0,0,0" _localScale="0.4,0.14,0.4"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:431bdb466ad97446f148566580747a12" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
-					<MeshComponent _localID="710000000000000002" _componentName="stetson_2" _bActive="true" _localPosition="0.28,1.05,0" _localRotation="0,0,0" _localScale="0.4,0.4,0.4"
-					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:431bdb466ad97446f148566580747a12" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					<MeshComponent _localID="710000000000000002" _componentName="stetson_2" _bActive="true" _localPosition="0.28,1.05,0" _localRotation="0,0,0" _localScale="0.4,0.14,0.4"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:431bdb466ad97446f148566580747a12" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
 				</_listComponent>
 			</GameObject>

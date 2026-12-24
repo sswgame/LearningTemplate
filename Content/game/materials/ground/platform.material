@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 움직이는 발판 · 문 — 메시 UV 를 쓴다(월드 좌표 반복이면 물체가 움직일 때 무늬가 표면에서 미끄러진다). 콘크리트 맵은 shooter_3d 바닥과 같다. -->
+<MaterialDef formatVersion="0" name="MovingPlatform" _base="guid:027f22b2a80340535c5b72aeb67190a7">
+	<_properties>
+		<item name="_albedoMap" assetPath="guid:89a6329de80c6b0446d30123da8c1138" />
+		<item name="_normalMap" assetPath="guid:9d3b182f3840a3b49f77fa1cb88aceef" />
+		<item name="_ormMap" assetPath="guid:481ca81d63cb83e9fe3876f845a7fe69" />
+	</_properties>
+</MaterialDef>
