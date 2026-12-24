@@ -10,9 +10,13 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Engine/Data/Asset/AssetRef.h"
+
+#include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
 #include "Game/Framework/Runtime/Character/Combat/SquadBurst.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemOptionDef.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/DrawHistory.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/JobTree.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LiveProgress.h"
@@ -61,7 +65,7 @@ namespace sw
         FUNCTION( DevCommand = "rpg.reroll", Tooltip = "Reroll the gear options, keeping the first locked ones" )
         void reroll( int32 lockedCount ) { ItemOptionDef::reroll( _listOptionDef, _optionCount, lockedCount, _optionRandom, _listOption ); }
         FUNCTION( DevCommand = "rpg.element", Tooltip = "Hit the target with an element; reports the reaction" )
-        void hitElement( const hashed_string& element ) { _lastReaction = _chart.applyElement( _aura, element )._reaction; }
+        void hitElement( const hashed_string& element ) { _lastReaction = _pChart->applyElement( _aura, element )._reaction; }
         [[nodiscard]] FUNCTION( DevCommand = "rpg.burst", Tooltip = "Use a squad burst stage (1, 2, 3 in order)" ) bool burst( int32 stage ) { return _burst.tryBurst( stage, _fullBurstDuration ); }
         FUNCTION( DevCommand = "rpg.fire", Tooltip = "1 leaves cover and fires, 0 takes cover" )
         void setFiring( int32 firing ) { _cover._bFiring = firing != 0; }
@@ -124,17 +128,14 @@ namespace sw
         vector<ItemOptionDef> _listOptionDef{};
         PROPERTY( Category = "RPG", DisplayName = "Option Count", Min = 1 )
         int32 _optionCount{ 2 };
-        PROPERTY( Category = "RPG", DisplayName = "Elements" )
-        vector<hashed_string> _listElement{};
-        PROPERTY( Category = "RPG", DisplayName = "Reactions" )
-        vector<ElementReactionParams> _listReaction{};
+        PROPERTY( Category = "RPG", DisplayName = "Element Chart", Tooltip = "Shared affinity table (required)" )
+        AssetRef<ElementChart> _elementChart{};
         PROPERTY( Category = "RPG", DisplayName = "Full Burst", Units = s )
         Duration _fullBurstDuration{ Duration::fromSeconds( 10 ) };
         PROPERTY( Category = "RPG", DisplayName = "Seed", Min = 1 )
         uint32 _seed{ 7 };
 
-        PROPERTY( Transient )
-        ElementChart _chart{}; ///< `_listElement` · `_listReaction` 으로 시작 때 세운다
+        BoundAssetRef<ElementChart> _pChart{};
 
         PROPERTY( RuntimeState )
         LiveProgress _live{};

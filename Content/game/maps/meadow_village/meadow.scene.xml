@@ -270,6 +270,7 @@
 							<MeadowHomeAction _action="Housing.Rest" _command="Use" _part="bed" />
 							<MeadowHomeAction _action="Housing.Deposit" _command="Deposit" _part="chest" _item="wood_log" />
 							<MeadowHomeAction _action="Housing.Withdraw" _command="Withdraw" _part="chest" _item="wood_log" />
+							<MeadowHomeAction _action="Housing.Collect" _command="Use" _part="chest" />
 							<MeadowHomeAction _action="Housing.Craft" _command="Craft" _part="workbench" _targetID="wood_plank" />
 							<MeadowHomeAction _action="Housing.Talk" _command="Resident" _targetID="resident.willow" _activity="talk" />
 							<MeadowHomeAction _action="Housing.Gift" _command="Resident" _targetID="resident.willow" _activity="gift" _item="herb_wild" />

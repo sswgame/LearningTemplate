@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  대형 괴물 수렵 — 준비 칸 넘기기 → 꼬리 절단 · 갈무리 → 상처 터뜨리기 · 머리 파괴 · 분노 → 무뎌진 날이 튕김 → 숫돌 → 토벌 · 갈무리 → 승리.
+  공격 · 갈무리 · 갈기는 플레이어 입력(BeastHunt.*)이고, 자리 잡기와 긴 싸움은 개발 명령(beasthunt.*)으로 건너뛴다.
+  괴물 · 무기 수치는 data/beast_hunt/fen.beasthunt.xml. 누름 사이의 고정 걸음은 무기 동작(앞동작 + 뒷동작)이 끝나는 시간이다.
+-->
+<Scenario name="game.beast_hunt.beast_hunt_carve" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="beasthunt"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="BeastHunt.Preparing" equals="1" timeoutFrames="120"/>
+	<!-- 무기는 셋을 돌아 처음(톱날 대검)으로 온다 -->
+	<Action name="BeastHunt.Weapon"/>
+	<WaitUntil watch="BeastHunt.Weapon" equals="1" timeoutFrames="30"/>
+	<Action name="BeastHunt.Weapon"/>
+	<WaitUntil watch="BeastHunt.Weapon" equals="2" timeoutFrames="30"/>
+	<Action name="BeastHunt.Weapon"/>
+	<WaitUntil watch="BeastHunt.Weapon" equals="0" timeoutFrames="30"/>
+	<Action name="BeastHunt.Start"/>
+	<WaitUntil watch="BeastHunt.Stage" is="Hunt" timeoutFrames="30"/>
+	<DevCommand line="beasthunt.pacify Director 1"/>
+	<Expect watch="BeastHunt.Members" equals="1"/>
+	<Expect watch="BeastHunt.QuarryMaxHealth" equals="1500"/>
+	<Expect watch="BeastHunt.HunterMaxHealth" equals="100"/>
+	<Expect watch="BeastHunt.Sharpness" equals="16"/>
+	<!-- 등 뒤에서 베기 두 번이면 꼬리가 잘리고, 잘린 꼬리를 갈무리한다 -->
+	<DevCommand line="beasthunt.stance Director 1"/>
+	<Action name="BeastHunt.Attack"/>
+	<AdvanceSimulation frames="40"/> <!-- 첫 마디가 끝나는 시간(시간이 내용) -->
+	<Action name="BeastHunt.Attack"/>
+	<WaitUntil watch="BeastHunt.Severed" equals="1" timeoutFrames="60"/>
+	<AdvanceSimulation frames="30"/> <!-- 뒷동작(시간이 내용) -->
+	<Action name="BeastHunt.Carve"/>
+	<WaitUntil watch="BeastHunt.Carves" equals="1" timeoutFrames="30"/>
+	<Expect watch="BeastHunt.Haul" equals="1"/>
+	<!-- 정면: 강타로 상처를 내고, 머리를 부수고, 다시 강타로 상처를 터뜨린다. 그동안 받은 피해로 괴물이 분노한다 -->
+	<DevCommand line="beasthunt.stance Director 0"/>
+	<Action name="BeastHunt.Attack"/>
+	<AdvanceSimulation frames="60"/> <!-- 강타(시간이 내용) -->
+	<Action name="BeastHunt.Attack"/>
+	<WaitUntil watch="BeastHunt.Broken" equals="1" timeoutFrames="60"/>
+	<AdvanceSimulation frames="30"/> <!-- 뒷동작(시간이 내용) -->
+	<Action name="BeastHunt.Attack"/>
+	<AdvanceSimulation frames="40"/> <!-- 둘째 마디(시간이 내용) -->
+	<Action name="BeastHunt.Attack"/>
+	<WaitUntil watch="BeastHunt.WoundBursts" equals="1" timeoutFrames="60"/>
+	<Expect watch="BeastHunt.Rages" equals="1"/>
+	<AdvanceSimulation frames="40"/> <!-- 뒷동작(시간이 내용) -->
+	<!-- 예리도가 노랑으로 내려가 머리(육질 1.0 < 1.1)에서 튕긴다 -->
+	<Action name="BeastHunt.Attack"/>
+	<WaitUntil watch="BeastHunt.Bounces" equals="1" timeoutFrames="60"/>
+	<AdvanceSimulation frames="40"/> <!-- 튕긴 뒤의 긴 뒷동작(시간이 내용) -->
+	<Action name="BeastHunt.Sharpen"/>
+	<WaitUntil watch="BeastHunt.Sharpens" equals="1" timeoutFrames="200"/>
+	<Expect watch="BeastHunt.Sharpness" equals="16"/>
+	<!-- 토벌 → 몸 갈무리 둘 → 승리 -->
+	<DevCommand line="beasthunt.weaken Director 0"/>
+	<Action name="BeastHunt.Attack"/>
+	<WaitUntil watch="BeastHunt.Stage" is="Carve" timeoutFrames="90"/>
+	<AdvanceSimulation frames="40"/> <!-- 뒷동작(시간이 내용) -->
+	<Action name="BeastHunt.Carve"/>
+	<WaitUntil watch="BeastHunt.Carves" equals="2" timeoutFrames="30"/>
+	<Action name="BeastHunt.Carve"/>
+	<WaitUntil watch="BeastHunt.Stage" is="Slain" timeoutFrames="30"/>
+	<Expect watch="BeastHunt.Haul" equals="3"/>
+	<Expect watch="BeastHunt.Faints" equals="0"/>
+	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="30"/>
+	<ExpectLog id="BeastHunt.Result" count="1"/>
+	<Pass/>
+</Scenario>

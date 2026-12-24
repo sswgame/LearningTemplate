@@ -9,6 +9,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/WallClock.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
@@ -216,6 +217,20 @@ namespace sw
                 if ( plot.has_value() == false )
                     return DevCommandFailure::make( plot.error() );
                 return makeUseResult( ( *plot )->use( placementID ) );
+            }
+
+            /** @brief `housing.idle <plot> <hours>` — @p hours 시간 뒤의 시각으로 방치 보상을 받는다(기다리지 않고 쌓인 양을 본다). */
+            static DevCommandResult runIdle( const vector<string>& listArgument )
+            {
+                int32 hours = 0;
+                if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, MathUtil::kMaxInt32 / LiveProgress::kSecondsPerHour, hours ) == false )
+                    return DevCommandFailure::invalidArguments();
+                const expected<HousingPlotComponent*> plot = AutomationTarget::findStartedComponentInActiveScene<HousingPlotComponent>( listArgument[0] );
+                if ( plot.has_value() == false )
+                    return DevCommandFailure::make( plot.error() );
+                const int64 later  = WallClock::nowUnixMilliseconds().toSeconds() + static_cast<int64>( hours ) * LiveProgress::kSecondsPerHour;
+                const int32 amount = ( *plot )->claimIdleReward( later );
+                return DevCommandReply::okFormat( "idle %# funds %#", amount, ( *plot )->getFunds() );
             }
 
             /** @brief `housing.deposit <plot> <placementID> <item> <count>` · `housing.withdraw …` */
@@ -442,6 +457,7 @@ namespace sw
     SW_DEV_COMMAND( HousingRemove, "housing.remove", "housing.remove <plot> <placementID>", "Remove a placement from a housing plot and refund it", &HousingPlotComponentDevCommandsInternal::runRemove );
     SW_DEV_COMMAND( HousingMove, "housing.move", "housing.move <plot> <placementID> <x> <z> <level> <yawDegrees> [free]", "Move a placement on a housing plot", &HousingPlotComponentDevCommandsInternal::runMove );
     SW_DEV_COMMAND( HousingUse, "housing.use", "housing.use <plot> <placementID>", "Use a piece of furniture: light on/off, sit/stand, rest in a bed, open storage or workbench", &HousingPlotComponentDevCommandsInternal::runUse );
+    SW_DEV_COMMAND( HousingIdle, "housing.idle", "housing.idle <plot> <hours>", "Claim the idle reward of a housing plot as if that many hours had passed", &HousingPlotComponentDevCommandsInternal::runIdle );
     SW_DEV_COMMAND( HousingDeposit, "housing.deposit", "housing.deposit <plot> <placementID> <item> <count>", "Put bag items into a storage furniture",
                     &HousingPlotComponentDevCommandsInternal::runTransfer<&HousingPlotComponent::deposit> );
     SW_DEV_COMMAND( HousingWithdraw, "housing.withdraw", "housing.withdraw <plot> <placementID> <item> <count>", "Take items out of a storage furniture",

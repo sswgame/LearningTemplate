@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  늪지 대형 괴물 수렵(minigames/beast_hunt). 무기의 <Move> 는 적힌 순서가 연속 동작이고 bJump 는 점프 공격이다.
+  육질(<Part damageScale>)이 지금 예리도 단계의 minHitzone 보다 낮으면 근접 무기가 튕긴다. 전리품 표는 fen.loot.xml 이다.
+-->
+<BeastHuntCatalog faints="2" carveTime="30" hunterHealth="100" hunterSpeed="5" traps="1" tranqBombs="3" tranqNeeded="2" tranqRange="8" potions="3" potionHeal="50" maxAllies="3">
+	<Weapon id="cleaver" name="톱날 대검" kind="Slash" reach="3" moveScale="0.4">
+		<Move id="slash" windup="0.2" recovery="0.2" damage="40" poise="10"/>
+		<Move id="backslash" windup="0.2" recovery="0.2" damage="40" poise="10"/>
+		<Move id="crush" windup="0.4" recovery="0.4" damage="60" poise="20" bHeavy="true"/>
+		<Move id="leap" windup="0.2" recovery="0.2" damage="30" poise="5" mount="20" bJump="true"/>
+		<Sharpness points="6" scale="1" minHitzone="0.2"/>
+		<Sharpness points="6" scale="0.85" minHitzone="1.1"/>
+		<Sharpness points="4" scale="0.6" minHitzone="1.5"/>
+	</Weapon>
+	<Weapon id="maul" name="바위 망치" kind="Blunt" reach="3" moveScale="0.3">
+		<Move id="swing" windup="0.4" recovery="0.4" damage="55" poise="35"/>
+		<Move id="smash" windup="0.6" recovery="0.4" damage="80" poise="50" bHeavy="true"/>
+		<Move id="drop" windup="0.3" recovery="0.3" damage="40" poise="20" mount="15" bJump="true"/>
+		<Sharpness points="10" scale="1" minHitzone="0.2"/>
+		<Sharpness points="8" scale="0.85" minHitzone="0.9"/>
+	</Weapon>
+	<Weapon id="crossbow" name="갈대 쇠뇌" kind="Pierce" reach="14" moveScale="0.5" magazine="3" reserve="30" reload="1.5">
+		<Move id="bolt" windup="0.2" recovery="0.2" damage="30" poise="5"/>
+		<Move id="hopshot" windup="0.2" recovery="0.2" damage="20" mount="10" bJump="true"/>
+	</Weapon>
+
+	<Skill id="attack" perLevel="2" maxLevel="3" value="0.1"/>
+	<Skill id="guard" perLevel="2" maxLevel="3" value="0.1"/>
+	<Skill id="sharpness" perLevel="2" maxLevel="3" value="0.2"/>
+	<Skill id="trapper" perLevel="2" maxLevel="3" value="0.25"/>
+	<Skill id="health" perLevel="2" maxLevel="3" value="25"/>
+	<Skill id="carve" perLevel="3" maxLevel="1" value="1"/>
+
+	<Armor id="mire_helm" name="늪가죽 투구" set="mire"><Stats attack="1" carve="1"/></Armor>
+	<Armor id="mire_mail" name="늪가죽 갑옷" set="mire"><Stats attack="1" carve="1"/></Armor>
+	<Armor id="mire_boots" name="늪가죽 장화" set="mire"><Stats attack="1" carve="1"/></Armor>
+	<Armor id="scale_helm" name="비늘 투구" set="scale"><Stats guard="1" sharpness="1"/></Armor>
+	<Armor id="scale_mail" name="비늘 갑옷" set="scale"><Stats guard="1" sharpness="1"/></Armor>
+	<Armor id="scale_boots" name="비늘 장화" set="scale"><Stats guard="1" sharpness="1"/></Armor>
+	<SetBonus set="mire" pieces="3"><Stats attack="1"/></SetBonus>
+	<SetBonus set="scale" pieces="3"><Stats guard="1" trapper="2"/></SetBonus>
+	<Loadout id="plain" name="평복"/>
+	<Loadout id="mire" name="늪가죽 한 벌"><Piece armor="mire_helm"/><Piece armor="mire_mail"/><Piece armor="mire_boots"/></Loadout>
+	<Loadout id="scale" name="비늘 한 벌"><Piece armor="scale_helm"/><Piece armor="scale_mail"/><Piece armor="scale_boots"/></Loadout>
+
+	<Meal id="bread" name="딱딱한 빵"/>
+	<Meal id="stew" name="늪 스튜"><Stats health="4"/></Meal>
+	<Meal id="roast" name="구운 고기"><Stats attack="2"/></Meal>
+
+	<Party members="1" healthScale="1"/>
+	<Party members="2" healthScale="1.5"/>
+	<Party members="3" healthScale="2"/>
+	<Party members="4" healthScale="2.5"/>
+
+	<Monster id="fen_tyrant" name="늪의 폭군" speed="3" turnRate="2" startX="8" startZ="0" nestX="0" nestZ="14" fleeBelow="0.3" captureBelow="0.3"
+	         nestRegen="30" nestWakeRatio="0.5" wakeDamageScale="2" mountNeed="30" mountAttacks="3" shakeInterval="2" shakeDamage="20" trapDuration="8"
+	         carveTable="fen_body" carveCount="2" captureTable="fen_capture" captureRolls="3">
+		<Health maxHealth="1500" poiseMax="200" poiseBreakDuration="3"/>
+		<Strike brokenDamageScale="1.2">
+			<Part name="head" zone="Front" breakHealth="100" woundHealth="60" woundDamageScale="1.5"/>
+			<Part name="tail" zone="Back" damageScale="0.8" severHealth="60" carveTable="fen_tail" carveCount="1"/>
+			<Part name="back" zone="High" damageScale="0.6"/>
+		</Strike>
+		<Rage capacity="200" gainPerDamageTaken="1" duration="10" damageScale="1.3"/>
+		<Rival id="moss_stalker" delay="40" fightDuration="4" damage="150" speed="5" range="3" startX="16" startZ="8"/>
+		<Attack id="bite" damage="20" reach="3" halfAngle="50" windup="0.8" interval="2"/>
+		<Attack id="tail_sweep" damage="15" reach="3.5" halfAngle="180" windup="1" interval="2.5"/>
+	</Monster>
+</BeastHuntCatalog>

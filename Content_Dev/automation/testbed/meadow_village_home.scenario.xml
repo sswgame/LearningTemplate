@@ -133,6 +133,16 @@
 	<DevCommand line="exec VillageState closeVisit"/>
 	<Expect watch="Housing.OpenToVisitors" target="VillageState" equals="0"/>
 
+	<!-- 방치 보상: 보관함을 처음 열면 시각만 적고(쉼표 키), 그 뒤에는 쌓인 만큼(시간당 20, 최대 8 시간)을 받는다 -->
+	<DevCommand line="housing.use VillageState 1" expect="Failed"/> <!-- LastUse 를 Ok 가 아닌 값으로 두어 아래 기다림이 키 처리를 본다 -->
+	<Action name="Housing.Collect"/>
+	<WaitUntil watch="Housing.LastUse" target="VillageState" is="Ok" timeoutFrames="10"/>
+	<Expect watch="Housing.Funds" target="VillageState" equals="240"/>
+	<DevCommand line="housing.idle VillageState 3"/>
+	<Expect watch="Housing.Funds" target="VillageState" equals="300"/>
+	<DevCommand line="housing.idle VillageState 100"/>
+	<Expect watch="Housing.Funds" target="VillageState" equals="460"/>
+
 	<!-- ⑥ 플레이어 입력: 켜 둔 등을 끄고, 통나무 하나를 보관함에 넣고, 방문을 연다 -->
 	<Action name="Housing.Light"/>
 	<WaitUntil watch="Housing.LitCount" target="VillageState" equals="0" timeoutFrames="10"/>

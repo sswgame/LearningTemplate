@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/WallClock.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -133,7 +134,8 @@ namespace sw
         }
         _wallet.clear();
         _wallet.setBalance( _pCatalog->getRoot()._currency, _startingFunds );
-        _lastResult = HousingPlaceResult::Ok;
+        _idleProgress = LiveProgress{};
+        _lastResult   = HousingPlaceResult::Ok;
         return true;
     }
 
@@ -233,7 +235,27 @@ namespace sw
                              _settings._plotID.c_str() );
             return finishUse( HousingUseResult::Refused );
         }
-        return finishUse( _furnitureState.use( _layout, placementID, *today ) );
+        const HousingUseResult result = _furnitureState.use( _layout, placementID, *today );
+        // 보관함을 열면 그동안 쌓인 방치 보상을 지갑에 받는다(처음 열면 시각만 적는다).
+        const HousingPlacement* pPlacement = result == HousingUseResult::Ok ? _layout.findPlacement( placementID ) : nullptr;
+        const HousingPartDef*   pPart      = pPlacement != nullptr ? _pCatalog->findPart( pPlacement->_partID ) : nullptr;
+        if ( pPart != nullptr && pPart->_function == HousingFurnitureFunction::Storage )
+            (void)claimIdleReward( WallClock::nowUnixMilliseconds().toSeconds() ); // 받은 양은 지갑에 남는다
+        return finishUse( result );
+    }
+
+    int32 HousingPlotComponent::claimIdleReward( int64 unixSeconds )
+    {
+        if ( _netRole == HousingNetRole::Client || _pCatalog == nullptr )
+            return 0;
+        const HousingPartCatalogRootDef& root = _pCatalog->getRoot();
+        LiveProgressRules                rules;
+        rules._idlePerHour  = root._idlePerHour;
+        rules._idleCapHours = root._idleCapHours;
+        const int32 amount  = _idleProgress.claimIdle( rules, unixSeconds );
+        if ( amount > 0 )
+            _wallet.add( root._currency, amount );
+        return amount;
     }
 
     void HousingPlotComponent::computeResidents( vector<const HousingResidentDef*>& outListResident ) const
