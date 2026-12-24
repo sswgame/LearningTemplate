@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from common.dds import DXGI_R8_UNORM, make_dds  # noqa: E402
-from content_baking.bake_face_masks import FEMALE_CHEEKS, MALE_CHEEKS, SIZE, bake_blush, bake_flush_mask, bake_freckles  # noqa: E402
+from content_baking.bake_face_masks import FEMALE_CHEEKS, FEMALE_EYES, FEMALE_LIPS, MALE_CHEEKS, SIZE, bake_blush, bake_flush_mask, bake_freckles, bake_spots  # noqa: E402
 
 _CHARACTERS = Path(__file__).resolve().parents[3] / "Content" / "common" / "models" / "quaternius" / "characters"
 
@@ -61,6 +61,19 @@ class BakeFaceMasksTest(unittest.TestCase):
             texels = bake_blush(cheeks)
             for u, v in cheeks:
                 self.assertGreater(_value(texels, u, v), 200)
+
+    def test_lips_and_eyes_are_on_the_female_face(self) -> None:
+        vertices = _read_vertices("superhero_female_full_body")
+        top = max(position[1] for position, _ in vertices)
+        for spots in (FEMALE_LIPS, FEMALE_EYES):
+            texels = bake_spots(spots)
+            for u, v, _, _ in spots:
+                position, uv = min(vertices, key=lambda vertex: (vertex[1][0] - u) ** 2 + (vertex[1][1] - v) ** 2)
+                with self.subTest(u=u, v=v):
+                    self.assertLess((uv[0] - u) ** 2 + (uv[1] - v) ** 2, 0.02**2)
+                    self.assertTrue(top - 0.22 < position[1] < top - 0.07, position)  # 눈에서 입까지 높이
+                    self.assertLess(position[2], -0.06)  # 앞면
+                    self.assertGreater(_value(texels, u, v), 100)
 
     def test_freckles_are_deterministic_and_stay_on_the_female_cheeks(self) -> None:
         texels = bake_freckles()

@@ -84,7 +84,7 @@
   </CharacterAppearance>
 
   <!-- 마을 사람 — 씨앗마다 머리 모양 · 옷을 뽑는다(허브 농장의 villager 프리팹이 NPC 번호를 씨앗으로 준다). 농부는 고정된 차림이다. -->
-  <CharacterAppearance id="TownsfolkMale" schema="TownsfolkMale" bodyType="Male" bodyShape="Average" body="body_ubc_male" bodyProfile="HumanoidFluids" tags="Race.Human">
+  <CharacterAppearance id="TownsfolkMale" schema="TownsfolkMale" bodyType="Male" bodyShape="Average" body="body_ubc_male" bodyProfile="HumanoidFluidsMale" tags="Race.Human">
     <Value name="Hair" option="SimpleParted,Buzzed,Bearded"/>
     <Value name="Outfit" option="Peasant,Ranger"/>
   </CharacterAppearance>

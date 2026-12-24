@@ -9,9 +9,15 @@
 <BodyProfileCatalog>
   <!-- 눈물 · 침만 — 지글 노드가 없는 리그(마을 사람 · 플레이어)가 쓴다 -->
   <BodyProfile id="HumanoidFluids">
-    <Fluid name="TearL" channel="Teardrop" residueChannel="TearSalt" trigger="Cry" path="0.43 0.38; 0.42 0.45; 0.41 0.53; 0.42 0.62" ratePerSecond="0.8" speed="0.06" radius="0.008" effect="guid:484d954994d5e51a477462c253a4c446" socket="Chin" drip="0.6"/>
-    <Fluid name="TearR" channel="Teardrop" residueChannel="TearSalt" trigger="Cry" path="0.57 0.38; 0.58 0.45; 0.59 0.53; 0.58 0.62" ratePerSecond="0.8" speed="0.06" radius="0.008" effect="guid:484d954994d5e51a477462c253a4c446" socket="Chin" drip="0.6"/>
-    <Fluid name="Drool" channel="Saliva" trigger="Drool" path="0.52 0.70; 0.52 0.76; 0.53 0.82" ratePerSecond="0.4" speed="0.03" radius="0.006" residueValue="0" effect="guid:f4e11084aa557cb9ad5b1d521b630c49" socket="Mouth" strand="true"/>
+    <Fluid name="TearL" channel="Teardrop" residueChannel="TearSalt" trigger="Cry" path="0.280 0.443; 0.280 0.452; 0.288 0.461; 0.296 0.479" ratePerSecond="0.8" speed="0.06" radius="0.008" effect="guid:484d954994d5e51a477462c253a4c446" socket="Chin" drip="0.6"/>
+    <Fluid name="TearR" channel="Teardrop" residueChannel="TearSalt" trigger="Cry" path="0.438 0.381; 0.438 0.391; 0.432 0.401; 0.430 0.421" ratePerSecond="0.8" speed="0.06" radius="0.008" effect="guid:484d954994d5e51a477462c253a4c446" socket="Chin" drip="0.6"/>
+    <Fluid name="Drool" channel="Saliva" trigger="Drool" path="0.960 0.212; 0.962 0.206; 0.972 0.200" ratePerSecond="0.4" speed="0.03" radius="0.006" residueValue="0" effect="guid:f4e11084aa557cb9ad5b1d521b630c49" socket="Mouth" strand="true"/>
+  </BodyProfile>
+  <!-- UBC 남성은 얼굴 UV 섬 자리가 여성과 달라 흐름 길만 바꾼다(위 값은 UBC 여성). -->
+  <BodyProfile id="HumanoidFluidsMale" _base="HumanoidFluids">
+    <Fluid name="TearL" path="0.221 0.470; 0.221 0.481; 0.229 0.500; 0.233 0.514"/>
+    <Fluid name="TearR" path="0.373 0.422; 0.373 0.433; 0.368 0.453; 0.366 0.467"/>
+    <Fluid name="Drool" path="0.766 0.263; 0.767 0.271; 0.775 0.271"/>
   </BodyProfile>
   <BodyProfile id="HumanoidBase" _base="HumanoidFluids">
     <Jiggle group="Torso" stiffness="0.35" damping="0.25" gravityScale="0.2" maxSwingDegrees="8" impulseScale="1"/>
