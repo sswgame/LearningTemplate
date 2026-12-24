@@ -29,9 +29,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr BlackboardKey<float3>  kSelfPositionKey{ "SelfPosition" };
-        static constexpr BlackboardKey<float3>  kTargetPositionKey{ "TargetPosition" };
-        static constexpr BlackboardKey<float32> kTargetDistanceKey{ "TargetDistance" };
+        static constexpr BlackboardKey<float3> kSelfPositionKey{ "SelfPosition" };
 
         explicit ArenaEnemyAIComponent( GameObject& owner );
         ~ArenaEnemyAIComponent() override = default;

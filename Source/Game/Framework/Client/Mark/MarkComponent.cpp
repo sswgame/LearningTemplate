@@ -12,7 +12,6 @@
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/Rendering/Visual/Component/OcclusionSilhouetteComponent.h"
 #include "Engine/UI/UISubsystem.h"
-#include "Engine/World/Character/Hit/IHittable.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -27,7 +26,6 @@
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Camera/FirstPersonCameraComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -112,7 +110,12 @@ namespace sw
         _screen                           = UIOwnedScreen{};
         GameObjectManager* const pManager = findMutableManager();
         if ( pManager != nullptr )
+        {
             destroyMarkers( *pManager );
+            CoopGroupComponent* const pGroup = CoopGroupComponent::find( *pManager );
+            if ( pGroup != nullptr && _board.getMarks().empty() == false )
+                pGroup->setHostMarks( {} );
+        }
         Component::onEndPlay();
     }
 
@@ -125,8 +128,11 @@ namespace sw
         // 협동 파티의 표식은 남의 컴포넌트를 읽으므로 틱 뒤에서 견준다
         context.deferPostTickOnComponent( *this, []( MarkComponent& component, GameObjectManager& manager )
         { component.refreshTeamMarks( manager ); } );
-        if ( VectorUtil::findIf( _board.getMarks(), []( const Mark& mark )
-        { return mark._target.isValid(); } ) != nullptr )
+        const bool bFollowsOwn  = VectorUtil::findIf( _board.getMarks(), []( const Mark& mark )
+         { return mark._target.isValid(); } ) != nullptr;
+        const bool bFollowsTeam = VectorUtil::findIf( _listTeamMark, []( const CoopMark& mark )
+        { return mark._target.isValid(); } ) != nullptr;
+        if ( bFollowsOwn || bFollowsTeam )
         {
             // 남의 오브젝트를 읽고 마커를 옮기는 일은 틱 뒤에서 한다.
             context.deferPostTickOnComponent( *this, []( MarkComponent& component, GameObjectManager& manager )
@@ -150,7 +156,18 @@ namespace sw
         if ( wasPressed( _wheelIndex, _wheelButton ) )
             (void)openMarkWheel();
         if ( wasPressed( _pingIndex, _pingButton ) )
-            (void)placeAhead( MarkKind::Move );
+            (void)pingAhead();
+    }
+
+    bool MarkComponent::pingAhead()
+    {
+        // 상황 핑(에이펙스): 단추 하나의 뜻을 조준한 것이 정한다. 아군이 아닌 전투원이면 적 지목, 아니면 이동
+        GameObjectHandle               target;
+        const optional<float3>         position = findAimPoint( target );
+        const GameObjectManager* const pManager = findManager();
+        const GameObject* const        pTarget  = pManager != nullptr && target.isValid() ? pManager->resolveGameObject( target ) : nullptr;
+        const bool                     bEnemy   = pTarget != nullptr && CoopGroupComponent::isAlly( getOwner(), *pTarget ) == false;
+        return position.has_value() && markAt( bEnemy ? MarkKind::Enemy : MarkKind::Move, *position, bEnemy ? target : GameObjectHandle{} );
     }
 
     bool MarkComponent::isSpotHeld() const
@@ -201,8 +218,19 @@ namespace sw
 
     void MarkComponent::refreshTeamMarks( GameObjectManager& manager )
     {
-        const CoopGroupComponent* const pGroup   = CoopGroupComponent::find( manager );
-        vector<CoopMark>                listMark = pGroup != nullptr ? pGroup->gatherVisibleMarks() : vector<CoopMark>{};
+        CoopGroupComponent* const pGroup = CoopGroupComponent::find( manager );
+        // 이 기계의 표식은 협동 파티의 다른 사람에게 보낼 목록으로 넘긴다(클라이언트의 `_board` 는 비어 있다 — 요청은 `_sentBoard` 에 든다).
+        // shortcut: 협동 월드의 MarkComponent 는 하나라고 본다, 둘 이상 두는 맵이 생기면 주인별로 넘긴다
+        if ( pGroup != nullptr && GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, manager ) )
+        {
+            vector<CoopMark> listOwn;
+            for ( const Mark& mark : _board.getMarks() )
+            {
+                listOwn.push_back( CoopMark{ mark._position, mark._kind, mark._target } );
+            }
+            pGroup->setHostMarks( std::move( listOwn ) );
+        }
+        vector<CoopMark> listMark = pGroup != nullptr ? pGroup->gatherVisibleMarks() : vector<CoopMark>{};
         if ( listMark == _listTeamMark )
             return;
         _listTeamMark = std::move( listMark );
@@ -247,7 +275,22 @@ namespace sw
                 pScene->setWorldPosition( *position );
         }
         if ( bRemoved )
+        {
             rebuildMarkers( manager );
+            return;
+        }
+        // 팀 표식의 마커는 자기 표식 뒤에 있다(`rebuildMarkers`)
+        for ( size_t index = 0; index < _listTeamMark.size(); ++index )
+        {
+            const GameObjectHandle      target  = _listTeamMark[index]._target;
+            const GameObject* const     pTarget = target.isValid() ? manager.resolveGameObject( target ) : nullptr;
+            const SceneComponent* const pRoot   = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
+            const size_t                slot    = _board.getMarks().size() + index;
+            GameObject* const           pMarker = slot < _listMarker.size() ? manager.resolveGameObject( _listMarker[slot] ) : nullptr;
+            SceneComponent* const       pScene  = pMarker != nullptr ? pMarker->getPrimarySceneComponent() : nullptr;
+            if ( pRoot != nullptr && pScene != nullptr )
+                pScene->setWorldPosition( pRoot->getWorldPosition() );
+        }
     }
 
     optional<float3> MarkComponent::findAimPoint( GameObjectHandle& outTarget ) const
@@ -267,13 +310,8 @@ namespace sw
             if ( query.raycast( eye, eye + pCamera->getCameraForward() * _rules._aimDistance, getOwner().getObjectID(), hit ) )
             {
                 const GameObject* const pHit = pManager->findGameObjectByID( hit._objectID );
-                if ( pHit != nullptr )
-                {
-                    const bool bFighter  = pHit->getComponent<AbilitySystemComponent>() != nullptr;
-                    const bool bHittable = pHit->findInterface<IHittable>() != nullptr;
-                    if ( bFighter || bHittable )
-                        outTarget = pHit->getHandle();
-                }
+                if ( pHit != nullptr && CoopGroupComponent::canTag( *pHit ) )
+                    outTarget = pHit->getHandle();
                 return hit._point;
             }
         }
@@ -286,20 +324,24 @@ namespace sw
 
     bool MarkComponent::markAt( MarkKind kind, const float3& position, const GameObjectHandle& target )
     {
-        // 협동 파티의 클라이언트는 서버에 청하고, 돌아온 팀 표식을 그린다
+        // 협동 파티의 클라이언트는 서버에 청하고, 돌아온 팀 표식을 그린다. 서버(리슨 서버의 호스트)는 제 보드를 팀에 넘기고 제 동료에게 명령한다
         const GameObjectManager* const pManager = findManager();
         CoopGroupComponent* const      pGroup   = pManager != nullptr ? CoopGroupComponent::find( *pManager ) : nullptr;
         const bool                     bClient  = pGroup != nullptr && GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager ) == false;
         // 클라이언트도 서버 규칙으로 보드에 먼저 적는다: 서버가 버릴 요청은 보내지 않고, 쌍안경 · 발견 표시가 매 틱 다시 청해 거두지 않는다.
-        // shortcut: 팀 표식은 대상을 싣지 않아 서버는 자리로 토글한다(1.5 m 안의 둘째 적이 첫째를 거둔다), 협동 맵에 쌍안경을 둘 때 요청에 복제 대상 id 를 싣는다
-        MarkBoard&       board = bClient ? _sentBoard : _board;
-        const MarkRules& rules = bClient ? pGroup->getMarkRules() : _rules;
-        if ( board.place( kind, position, rules, target ) == MarkResult::TooSoon )
+        MarkBoard&       board  = bClient ? _sentBoard : _board;
+        const MarkRules& rules  = bClient ? pGroup->getMarkRules() : _rules;
+        const MarkResult result = board.place( kind, position, rules, target );
+        if ( result == MarkResult::TooSoon )
             return false;
         if ( bClient )
-            pGroup->submitMark( kind, position );
-        else
-            syncMarkers();
+        {
+            pGroup->submitMark( kind, position, target );
+            return true;
+        }
+        if ( pGroup != nullptr && result == MarkResult::Placed )
+            pGroup->commandHostParty( kind, position, target );
+        syncMarkers();
         return true;
     }
 
@@ -373,11 +415,15 @@ namespace sw
         for ( const Mark& mark : _board.getMarks() )
         {
             createMarker( manager, mark._kind, mark._position );
-            outlineTarget( manager, mark );
+            outlineTarget( manager, mark._kind, mark._target );
         }
         for ( const CoopMark& mark : _listTeamMark )
         {
-            createMarker( manager, mark._kind, mark._position );
+            // 대상이 있으면 보낸 때의 자리가 아니라 대상의 지금 자리에 선다
+            const GameObject* const     pTarget = mark._target.isValid() ? manager.resolveGameObject( mark._target ) : nullptr;
+            const SceneComponent* const pRoot   = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
+            createMarker( manager, mark._kind, pRoot != nullptr ? pRoot->getWorldPosition() : mark._position );
+            outlineTarget( manager, mark._kind, mark._target );
         }
     }
 
@@ -404,19 +450,19 @@ namespace sw
         _listMarker.push_back( pObject->getHandle() );
     }
 
-    void MarkComponent::outlineTarget( GameObjectManager& manager, const Mark& mark )
+    void MarkComponent::outlineTarget( GameObjectManager& manager, MarkKind kind, const GameObjectHandle& target )
     {
-        const GameObject* const pTarget = mark._target.isValid() ? manager.resolveGameObject( mark._target ) : nullptr;
-        if ( pTarget == nullptr )
+        const GameObject* const pTarget = target.isValid() ? manager.resolveGameObject( target ) : nullptr;
+        // 자기 표식과 팀 표식이 같은 대상을 가리키면 한 번만 건다
+        if ( pTarget == nullptr || VectorUtil::addUnique( _listOutlined, target ) == false )
             return;
         // 태그한 대상은 벽 너머에서도 윤곽이 보인다(에이펙스 · 배틀필드의 스팟). shortcut: 태그 뒤에 붙는 메시는 다음 표식 변화 때 받는다
-        const float4      color = MarkComponentInternal::getColor( mark._kind );
+        const float4      color = MarkComponentInternal::getColor( kind );
         InstanceHighlight highlight{};
         highlight._style   = InstanceHighlightStyle::OccludedOutline;
         highlight._color   = Color::decodeSRGB( float3{ color._x, color._y, color._z } );
         highlight._opacity = color._w;
         pTarget->forEachComponentOfType<MeshComponent>( [&highlight]( MeshComponent* pMesh )
         { pMesh->setSilhouette( highlight ); } );
-        _listOutlined.push_back( mark._target );
     }
 } // namespace sw

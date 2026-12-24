@@ -38,16 +38,18 @@ namespace sw
         Count
     };
 
-    /** @brief 팀이 함께 보는 표식 하나입니다(월드 핸들은 싣지 않는다). */
+    /** @brief 팀이 함께 보는 표식 하나입니다. 대상 핸들은 이 월드의 것이고, 넷 메시지에는 네트 번호(`NetObjectTableSubsystem`)로 싣습니다. */
     struct CoopMark
     {
-        float3   _position{};
-        MarkKind _kind{ MarkKind::Move };
+        float3           _position{};
+        MarkKind         _kind{ MarkKind::Move };
+        GameObjectHandle _target{}; ///< 따라가는 대상(적 태그). 비면 자리에 선다
 
         bool operator==( const CoopMark& other ) const
         {
+            // 대상이 있으면 자리는 견주지 않는다: 움직이는 대상마다 다시 보내지 않는다(받는 쪽이 대상을 따라간다)
             const bool bSamePlace = _position._x == other._position._x && _position._y == other._position._y && _position._z == other._position._z;
-            return bSamePlace && _kind == other._kind;
+            return _kind == other._kind && _target == other._target && ( _target.isValid() || bSamePlace );
         }
     };
 
@@ -88,19 +90,30 @@ namespace sw
         /** @brief 자리마다의 표식 수명 · 도배 제한을 흘립니다. */
         void onTick( TickContext& context ) override;
 
+        /** @brief 표식을 달고 따라갈 수 있는 대상(전투원 · 맞을 수 있는 것)이면 true 입니다. */
+        [[nodiscard]] static bool canTag( const GameObject& object );
+        /** @brief 두 오브젝트의 자극 원천(`AIStimulusSourceComponent`) 팀이 같으면 true 입니다. 원천이 없으면 편을 몰라 false 입니다. */
+        [[nodiscard]] static bool isAlly( const GameObject& self, const GameObject& other );
+
         /**
-         * @brief 연결 @p connectionID 의 표식을 서버가 판정해 자기 자리에 세웁니다(같은 자리면 거둔다). `Move` · `Item` 이면 그 자리의 동료를 그곳으로 보냅니다.
+         * @brief 연결 @p connectionID 의 표식을 서버가 판정해 자기 자리에 세웁니다(같은 자리 · 대상이면 거둔다). 새로 세웠으면 그 자리의 동료에게 명령합니다
+         *        (`Move` · `Item` 은 그곳으로, 대상이 있는 `Enemy` 는 공격, `Help` 는 따라와).
          * @details 권위 월드만, 자리가 있고 폰이 있고 자리가 `MarkRules::_aimDistance` 안이고 좌표가 유한해야 한다. 도배 제한 · 개수 상한은 `MarkBoard` 가 건다.
+         *          @p target 이 있으면 `canTag` 여야 하고, 자리와 거리는 이 월드의 대상 자리로 잽니다(보낸 자리를 믿지 않는다).
          */
-        [[nodiscard]] bool placeMark( int32 connectionID, MarkKind kind, const float3& position );
+        [[nodiscard]] bool placeMark( int32 connectionID, MarkKind kind, const float3& position, const GameObjectHandle& target = GameObjectHandle{} );
         /** @brief 클라이언트 월드의 표식 요청입니다. `PartyReplicationClient` 가 서버에 보냅니다. */
-        void submitMark( MarkKind kind, const float3& position ) { _listOutgoingMark.push_back( CoopMark{ position, kind } ); }
+        void submitMark( MarkKind kind, const float3& position, const GameObjectHandle& target = GameObjectHandle{} ) { _listOutgoingMark.push_back( CoopMark{ position, kind, target } ); }
+        /** @brief 권위 월드의 이 기계 플레이어(리슨 서버 호스트 — 연결이 없어 자리가 없다)의 표식입니다. `MarkComponent` 가 자기 보드를 그대로 싣고, 앉은 연결에 팀 표식으로 갑니다. */
+        void setHostMarks( vector<CoopMark> listMark ) { _listHostMark = std::move( listMark ); }
+        /** @brief 호스트가 새로 세운 표식으로 자리 0 의 동료에게 명령합니다. 연결이 자리 0 에 앉아 있으면 그 편성은 그 연결의 것이라 아무것도 하지 않습니다. */
+        void commandHostParty( MarkKind kind, const float3& position, const GameObjectHandle& target );
         void takeOutgoingMarks( vector<CoopMark>& outListMark );
         /** @brief 팀 표식 규칙입니다. 클라이언트가 서버의 거절을 미리 가릴 때 읽습니다. */
         const MarkRules& getMarkRules() const { return _markRules; }
-        /** @brief 권위 월드에서 모든 자리의 표식입니다(자리 · 세운 차례). */
+        /** @brief 권위 월드에서 팀의 모든 표식입니다(자리 · 세운 차례, 끝에 호스트의 것). 대상이 사라진 표식은 뺍니다. */
         [[nodiscard]] vector<CoopMark> gatherMarks() const;
-        /** @brief 이 월드에서 보이는 팀 표식입니다(권위면 자리의 것, 클라이언트면 받은 것). */
+        /** @brief 이 월드의 `MarkComponent` 가 자기 보드 밖에서 그릴 팀 표식입니다(권위면 자리의 것 — 호스트 것은 자기 보드에 있다, 클라이언트면 받은 것). */
         [[nodiscard]] vector<CoopMark> gatherVisibleMarks() const;
         /** @brief 서버가 보낸 팀의 표식입니다(클라이언트 월드). */
         const vector<CoopMark>& getReplicatedMarks() const { return _listReplicatedMark; }
@@ -164,6 +177,8 @@ namespace sw
             bool             _bClaimed{ false }; ///< 누가 앉은 적이 있다
         };
 
+        /** @brief 자리마다의 표식 가운데 대상이 살아 있는 것을 @p outListMark 뒤에 더합니다. */
+        void appendSeatMarks( vector<CoopMark>& outListMark ) const;
         void ensureSeats();
         /** @brief 첫 굴림 앞에 씨앗을 한 번 넣습니다. 플레이 시작에 넣으면 되살린 난수 상태를 덮는다. */
         void ensureSeeded();
@@ -205,6 +220,8 @@ namespace sw
         // 보낼 요청과 서버에서 받은 표식은 연결에 딸려 있어 싣지 않는다.
         PROPERTY( Transient )
         vector<CoopMark> _listOutgoingMark{};
+        PROPERTY( Transient )
+        vector<CoopMark> _listHostMark{};
         PROPERTY( Transient )
         vector<CoopMark> _listReplicatedMark{};
         PROPERTY( RuntimeState )

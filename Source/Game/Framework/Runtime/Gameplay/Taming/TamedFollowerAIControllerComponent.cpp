@@ -16,26 +16,15 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct TamedFollowerAIControllerComponentInternal
-        {
-            static constexpr BlackboardKey<float3>  kTargetPositionKey{ "TargetPosition" };
-            static constexpr BlackboardKey<float32> kTargetDistanceKey{ "TargetDistance" };
-        };
-    } // namespace
-
     TamedFollowerAIControllerComponent::TamedFollowerAIControllerComponent( GameObject& owner )
         : FollowOwnerAIControllerComponent{ owner }
         , _perception{}
     {
-        using Internal = TamedFollowerAIControllerComponentInternal;
-        getBlackboard().declare( Internal::kTargetPositionKey, Internal::kTargetDistanceKey );
+        getBlackboard().declare( kTargetPositionKey, kTargetDistanceKey );
     }
 
     void TamedFollowerAIControllerComponent::updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn )
     {
-        using Internal = TamedFollowerAIControllerComponentInternal;
         FollowOwnerAIControllerComponent::updateBlackboard( context, pawn );
         const GameObjectManager* const         pManager    = pawn.findManager();
         const SceneComponent* const            pRoot       = pawn.findOwnerScene();
@@ -88,12 +77,12 @@ namespace sw
         Blackboard& blackboard = getBlackboard();
         if ( pNearest == nullptr )
         {
-            blackboard.clearValue( Internal::kTargetPositionKey );
-            blackboard.clearValue( Internal::kTargetDistanceKey );
+            blackboard.clearValue( kTargetPositionKey );
+            blackboard.clearValue( kTargetDistanceKey );
             return;
         }
         const float3 feet = pRoot->getWorldPosition();
-        blackboard.set( Internal::kTargetPositionKey, float3{ pNearest->_lastKnownPosition._x, feet._y, pNearest->_lastKnownPosition._z } );
-        blackboard.set( Internal::kTargetDistanceKey, float3::getHorizontalDistance( feet, pNearest->_lastKnownPosition ) );
+        blackboard.set( kTargetPositionKey, float3{ pNearest->_lastKnownPosition._x, feet._y, pNearest->_lastKnownPosition._z } );
+        blackboard.set( kTargetDistanceKey, float3::getHorizontalDistance( feet, pNearest->_lastKnownPosition ) );
     }
 } // namespace sw

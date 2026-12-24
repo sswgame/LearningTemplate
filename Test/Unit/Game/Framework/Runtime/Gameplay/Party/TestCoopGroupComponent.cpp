@@ -9,11 +9,15 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Party/CompanionAIControllerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/IInteractionAuthority.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
@@ -27,6 +31,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
+#include "Unit/Engine/World/Object/GameObject/SceneIterationTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
@@ -78,6 +83,16 @@ namespace
         }
     };
     using Util = CoopTestUtil;
+
+    /** @brief 동료 조종자의 감각을 직접 부르는 창구입니다. */
+    struct CompanionSenseProbeComponent : CompanionAIControllerComponent
+    {
+        explicit CompanionSenseProbeComponent( GameObject& owner )
+            : CompanionAIControllerComponent{ owner }
+        {
+        }
+        using CompanionAIControllerComponent::updateBlackboard;
+    };
 
     /** @brief 서버 월드 하나와 클라이언트 월드 하나를 가짜 상대로 잇습니다. 클라이언트는 서버의 연결 `_clientID` 입니다. */
     struct CoopNetRig
@@ -248,6 +263,134 @@ SW_TEST_CASE( CoopGroupComponentTest, TeamMarksReachOnlySeatedConnections )
     // 편성은 그대로라 이번에 나가는 것은 표식뿐이고, 자리 없는 셋째 연결은 받지 않는다
     const vector<int32> listTarget = rig.updateServer();
     SW_EXPECT_TRUE( listTarget.size() == 2 && VectorUtil::contains( listTarget, 3 ) == false );
+}
+
+/** @brief [CoopGroupComponentTest] 호스트의 표식은 자리에 앉은 연결에 가고, 대상이 움직인 것만으로는 다시 보내지 않는다 */
+SW_TEST_CASE( CoopGroupComponentTest, HostMarksReachSeatedConnections )
+{
+    SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
+    CoopNetRig rig;
+    rig._clientID = 1;
+    rig.enter( 1, 100 );
+    (void)rig.updateServer();
+    GameObject* const pFoe = rig._serverManager.createGameObject( hashed_string( "Foe" ) );
+    pFoe->addComponent<SceneComponent>();
+    rig._serverManager.mergePendingAdds();
+
+    rig._serverSeats._pGroup->setHostMarks( { CoopMark{ float3{ 3.0f, 0.0f, 0.0f }, MarkKind::Enemy, pFoe->getHandle() } } );
+    const vector<int32> listTarget = rig.updateServer();
+    SW_EXPECT_TRUE( VectorUtil::contains( listTarget, 1 ) );
+    SW_REQUIRE_TRUE( rig._clientSeats._pGroup->getReplicatedMarks().size() == 1 );
+    SW_EXPECT_NEAR( 3.0f, rig._clientSeats._pGroup->getReplicatedMarks()[0]._position._x, 0.01f );
+
+    rig._serverSeats._pGroup->setHostMarks( { CoopMark{ float3{ 4.0f, 0.0f, 0.0f }, MarkKind::Enemy, pFoe->getHandle() } } );
+    SW_EXPECT_TRUE( rig.updateServer().empty() );
+}
+
+/** @brief [CoopGroupComponentTest] 요청의 대상은 두 월드를 씬 번호로 잇고 동료에게 공격 · 따라와를 내린다. 서버가 모르는 번호와 태그할 수 없는 대상은 버린다 */
+SW_TEST_CASE( CoopGroupComponentTest, TaggedMarkCarriesTargetAndCommandsAllies )
+{
+    SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
+    CoopNetRig rig;
+    rig._clientID = 1;
+    rig.enter( 1, 100 );
+    rig.enter( 2, 200 );
+    (void)rig.updateServer();
+    PartyCommand recruit;
+    recruit._kind     = PartyCommandKind::Recruit;
+    recruit._memberID = hashed_string( "a" );
+    SW_REQUIRE_TRUE( rig._serverSeats._pGroup->executeFrom( 1, recruit ) );
+    SW_REQUIRE_TRUE( rig._serverSeats._pGroup->executeFrom( 2, recruit ) );
+
+    const auto spawnFighter = []( GameObjectManager& manager, const utf8* pName )
+    {
+        GameObject* const pObject = manager.createGameObject( hashed_string( pName ) );
+        pObject->addComponent<SceneComponent>();
+        pObject->addComponent<AbilitySystemComponent>();
+        return pObject;
+    };
+    GameObject* const pServerFoe   = spawnFighter( rig._serverManager, "Foe" );
+    GameObject* const pClientFoe   = spawnFighter( rig._clientManager, "Foe" );
+    GameObject* const pClientGhost = spawnFighter( rig._clientManager, "Ghost" ); // 서버에 없다
+    rig._serverManager.mergePendingAdds();
+    rig._clientManager.mergePendingAdds();
+    rig._serverManager.getSubsystem<NetObjectTableSubsystem>().captureSceneObjects( SceneIterationTestAccess::getKey() );
+    rig._clientManager.getSubsystem<NetObjectTableSubsystem>().captureSceneObjects( SceneIterationTestAccess::getKey() );
+
+    rig._clientSeats._pGroup->submitMark( MarkKind::Enemy, float3{}, pClientGhost->getHandle() );
+    rig._client.update( *rig._clientSeats._pGroup );
+    rig.deliverCommands( 1 );
+    (void)rig.updateServer();
+    SW_EXPECT_TRUE( rig._serverSeats._pGroup->gatherMarks().empty() );
+
+    rig._clientSeats._pGroup->submitMark( MarkKind::Enemy, float3{}, pClientFoe->getHandle() );
+    rig._client.update( *rig._clientSeats._pGroup );
+    rig.deliverCommands( 1 );
+    (void)rig.updateServer();
+    PartyComponent* const pParty = rig._serverSeats._pGroup->findParty( 0 );
+    SW_EXPECT_TRUE( pParty->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Attack ) );
+    SW_REQUIRE_NOT_NULL( pParty->findMember( hashed_string( "a" ) ) );
+    SW_EXPECT_TRUE( pParty->findMember( hashed_string( "a" ) )->_attackTarget == pServerFoe->getHandle() );
+    SW_REQUIRE_TRUE( rig._clientSeats._pGroup->getReplicatedMarks().size() == 1 );
+    SW_EXPECT_TRUE( rig._clientSeats._pGroup->getReplicatedMarks()[0]._target == pClientFoe->getHandle() );
+
+    GameObject* const pRock = rig._serverManager.createGameObject( hashed_string( "Rock" ) );
+    pRock->addComponent<SceneComponent>();
+    rig._serverManager.mergePendingAdds();
+    SW_EXPECT_FALSE( rig._serverSeats._pGroup->placeMark( 2, MarkKind::Enemy, float3{}, pRock->getHandle() ) );
+
+    PartyComponent* const pOther = rig._serverSeats._pGroup->findParty( 1 );
+    pOther->orderAttack( pServerFoe->getHandle() );
+    SW_EXPECT_TRUE( rig._serverSeats._pGroup->placeMark( 2, MarkKind::Help, float3{} ) );
+    SW_EXPECT_TRUE( pOther->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Follow ) );
+    SW_REQUIRE_NOT_NULL( pOther->findMember( hashed_string( "a" ) ) );
+    SW_EXPECT_FALSE( pOther->findMember( hashed_string( "a" ) )->_attackTarget.isValid() );
+}
+
+/** @brief [CoopGroupComponentTest] 지목 공격을 받은 동료는 그 대상을 대상 칸으로 감각하고, 따라와를 받으면 비운다 */
+SW_TEST_CASE( CoopGroupComponentTest, CompanionSensesMarkedTarget )
+{
+    GameObjectManager     manager;
+    GameObject* const     pPlayer = manager.createGameObject( hashed_string( "Player" ) );
+    PartyComponent* const pParty  = pPlayer->addComponent<PartyComponent>();
+    PartyMemberDef        def;
+    def._id = hashed_string( "a" );
+    test::ReflectedFieldRead::edit<vector<PartyMemberDef>>( *pParty, "_listDefinition" ).push_back( def );
+    GameObject* const pBody = manager.createGameObject( hashed_string( "Body" ) );
+    pBody->addComponent<SceneComponent>();
+    PawnComponent* const pPawn = pBody->addComponent<PawnComponent>();
+    GameObject* const    pFoe  = manager.createGameObject( hashed_string( "Foe" ) );
+    SceneComponent*      pAt   = pFoe->addComponent<SceneComponent>();
+    GameObject* const    pController = manager.createGameObject( hashed_string( "Controller" ) );
+    pBody->addComponent<AIStimulusSourceComponent>()->setTeam( 1 );
+    AIStimulusSourceComponent* const pFoeSource = pFoe->addComponent<AIStimulusSourceComponent>();
+    pFoeSource->setTeam( 2 );
+    manager.mergePendingAdds();
+    manager.beginPlay();
+    pAt->setWorldPosition( float3{ 3.0f, 0.0f, 4.0f } );
+    PartyCommand recruit;
+    recruit._kind     = PartyCommandKind::Recruit;
+    recruit._memberID = hashed_string( "a" );
+    SW_REQUIRE_TRUE( pParty->execute( recruit ) );
+
+    CompanionSenseProbeComponent probe{ *pController };
+    probe.bind( pPlayer->getHandle(), hashed_string( "a" ) );
+    const ControlFrameContext context{};
+    pParty->orderAttack( pFoe->getHandle() );
+    probe.updateBlackboard( context, *pPawn );
+    const optional<float32> distance = probe.getBlackboard().get( CompanionSenseProbeComponent::kTargetDistanceKey );
+    SW_REQUIRE_TRUE( distance.has_value() );
+    SW_EXPECT_NEAR( 5.0f, *distance, 0.01f );
+
+    pParty->orderFollow();
+    probe.updateBlackboard( context, *pPawn );
+    SW_EXPECT_FALSE( probe.getBlackboard().isSet( CompanionSenseProbeComponent::kTargetPositionKey ) );
+
+    // 같은 편은 지목해도 노리지 않는다
+    pFoeSource->setTeam( 1 );
+    pParty->orderAttack( pFoe->getHandle() );
+    probe.updateBlackboard( context, *pPawn );
+    SW_EXPECT_FALSE( probe.getBlackboard().isSet( CompanionSenseProbeComponent::kTargetPositionKey ) );
 }
 
 /** @brief [CoopGroupComponentTest] 요청은 보낸 연결의 자리에만 적용하고, 자리가 없는 연결은 거절한다. 떠난 주체는 같은 자리를 되찾는다 */
