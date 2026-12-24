@@ -241,7 +241,7 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         for ( Budget& budget : _listBudget )
         {
-            if ( string_view( budget._section ) == section && string_view( budget._label ) == label )
+            if ( string_view( budget._section ) == section && StringUtil::equals( budget._label, label, TextCase::IgnoreCase ) )
             {
                 budget._maxValue = maxValue;
                 return;

@@ -21,10 +21,8 @@
 	<DevCommand line="debug.goto off"/>
 	<DevCommand line="debug.target clear"/>
 	<!-- 감시 값 묶음을 그대로 보이는 섹션 -->
-	<DevCommand line="hud.print scenestats"/>
-	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[scenestats] Scene.ObjectCount: " atLeast="1"/>
-	<DevCommand line="hud.print navstats"/>
-	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[navstats] Nav.AgentCount: " atLeast="1"/>
+	<DevCommand line="hud.print navstream"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[navstream] Nav.AgentCount: " atLeast="1"/>
 	<!-- 프레임 기록: HUD 를 켜지 않아도 쌓인다 -->
 	<DevCommand line="hud.print fps"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[fps] frame: " atLeast="1"/>

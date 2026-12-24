@@ -33,8 +33,6 @@ namespace sw
             static constexpr int32   kLevelSectionOrder     = 41;
             static constexpr int32   kComponentSectionOrder = 42;
             static constexpr int32   kRenderSectionOrder    = 43;
-            static constexpr int32   kSceneSectionOrder     = 44;
-            static constexpr int32   kNavSectionOrder       = 45;
             static constexpr int32   kLabelSectionOrder     = 225;
             static constexpr size_t  kMaxComponentTypes     = 12;
             static constexpr float32 kLabelHeight           = 2.0f; ///< 대상 자리 위(m)에 글을 띄운다
@@ -217,6 +215,4 @@ namespace sw
                            &SceneStatDebugSectionsInternal::drawLabels, nullptr );
     // 줄 본문 없이 감시 값 묶음만 보인다(묶음에 값이 늘면 섹션에도 는다)
     SW_DEBUG_HUD_CATEGORY( renderstats, "renderstats", "Renderer counters", SceneStatDebugSectionsInternal::kRenderSectionOrder, DebugHUDSectionFlag::kNone, nullptr, nullptr, "Render" );
-    SW_DEBUG_HUD_CATEGORY( scenestats, "scenestats", "Scene counters", SceneStatDebugSectionsInternal::kSceneSectionOrder, DebugHUDSectionFlag::kNone, nullptr, nullptr, "Scene" );
-    SW_DEBUG_HUD_CATEGORY( navstats, "navstats", "Navigation counters", SceneStatDebugSectionsInternal::kNavSectionOrder, DebugHUDSectionFlag::kNone, nullptr, nullptr, "Nav" );
 } // namespace sw
