@@ -336,6 +336,39 @@ SW_TEST_CASE( AudioVoiceTest, FractionalRateInterpolates )
     SW_EXPECT_TRUE( fast.isFinished() );
 }
 
+/**
+ * @brief [AudioVoiceTest] 속도 0 은 자리를 지키고, 음수는 거꾸로 읽는다 — 루프는 처음에서 끝으로 감기고 한 번 소리는 처음을 지나면 끝난다
+ * @details 변이: `wrapPosition` 이 음수 자리를 두면 루프 · 끝남 단언이 진다.
+ */
+SW_TEST_CASE( AudioVoiceTest, NegativeRatePlaysBackwards )
+{
+    AudioBlockBuffer buffer;
+    buffer.allocate( AudioChannelLayout::Stereo );
+    const float32* pLeft = Util::getLeft( buffer );
+
+    AudioVoice loop;
+    loop.start( Util::makeStereoFrom( { 0.0f, 1.0f, 2.0f, 3.0f } ), LoopMode::Loop, 0, false, 0 );
+    loop.setPlaybackRate( 0.0 );
+    Util::mixCenter( loop, buffer );
+    SW_EXPECT_NEAR( 0.0, loop.getPosition(), 0.000001 );
+    loop.setPlaybackRate( -1.0 );
+    Util::mixCenter( loop, buffer );
+    SW_EXPECT_NEAR( 0.0f, pLeft[0], Util::kTolerance );
+    SW_EXPECT_NEAR( 3.0f, pLeft[1], Util::kTolerance );
+    SW_EXPECT_NEAR( 2.0f, pLeft[2], Util::kTolerance );
+    SW_EXPECT_FALSE( loop.isFinished() );
+
+    AudioVoice once;
+    once.start( Util::makeStereoFrom( { 0.0f, 1.0f, 2.0f, 3.0f } ), LoopMode::Once, 0, false, 0 );
+    once.setPosition( 2.0 );
+    once.setPlaybackRate( -1.0 );
+    Util::mixCenter( once, buffer );
+    SW_EXPECT_NEAR( 2.0f, pLeft[0], Util::kTolerance );
+    SW_EXPECT_NEAR( 0.0f, pLeft[2], Util::kTolerance );
+    SW_EXPECT_NEAR( 0.0f, pLeft[3], 0.0f );
+    SW_EXPECT_TRUE( once.isFinished() );
+}
+
 /** @brief [AudioVoiceTest] 위치 옮기기: 음수는 0 으로, 끝 이상은 루프면 감고 아니면 끝낸다. 클립이 없으면 아무것도 하지 않는다 */
 SW_TEST_CASE( AudioVoiceTest, SetPositionBoundaries )
 {

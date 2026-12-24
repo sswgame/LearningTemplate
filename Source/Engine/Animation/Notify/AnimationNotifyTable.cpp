@@ -186,7 +186,7 @@ namespace sw
                     const float3               position = context._component.findSocketWorldPosition( context._entry.getNameParam( s_socket ) );
                     ISoundPlayer*              pSound   = findSoundPlayer( context );
                     if ( pSound != nullptr )
-                        (void)pSound->play( AssetID{ sound }, hashed_string{} );
+                        (void)pSound->play( AssetID{ sound }, hashed_string{}, &context._owner );
                     record( context, hashed_string( sound ), position, 0, AnimationNotifyPhase::Instant );
                 }
 

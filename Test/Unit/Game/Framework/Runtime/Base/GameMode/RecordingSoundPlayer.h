@@ -17,7 +17,7 @@ namespace sw
     class RecordingSoundPlayer final : public ISoundPlayer
     {
     public:
-        SoundPlayingID     play( const AssetID&, const hashed_string& ) override { return SoundPlayingID{ ++_playCount }; }
+        SoundPlayingID     play( const AssetID&, const hashed_string&, const GameObject* ) override { return SoundPlayingID{ ++_playCount }; }
         bool               playMusic( const AssetID& ) override { return false; }
         [[nodiscard]] bool playAdaptiveMusic( const AssetID& ) override { return false; }
         void               stopMusic() override {}

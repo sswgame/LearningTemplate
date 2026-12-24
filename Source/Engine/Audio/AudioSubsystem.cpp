@@ -23,6 +23,7 @@
 #include "Engine/Audio/Component/AudioEmitterComponent.h"
 #include "Engine/Audio/Graph/AudioGraphDef.h"
 #include "Engine/Audio/IAudioRenderListener.h"
+#include "Engine/Audio/Scene/SceneAudioSubsystem.h"
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
@@ -34,6 +35,8 @@
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 namespace sw
@@ -490,7 +493,7 @@ namespace sw
         retryOpenOutput( deltaSeconds );
     }
 
-    SoundPlayingID AudioSubsystem::play( const AssetID& assetID, const hashed_string& bus )
+    SoundPlayingID AudioSubsystem::play( const AssetID& assetID, const hashed_string& bus, AudioEmitterID emitterID )
     {
         const string_view     path = assetID.view();
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
@@ -501,7 +504,9 @@ namespace sw
             SW_LOG_ERROR_ID( "AudioSubsystem.AudioAssetNotFound", "Audio asset not found: %#", path );
             return SoundPlayingID{};
         }
-        return _pEngine->playClip( hashed_string( path ), bus, AudioClipPlayParams{} );
+        AudioClipPlayParams params{};
+        params._emitterID = emitterID; // 감쇠가 없어 공간화하지 않는다
+        return _pEngine->playClip( hashed_string( path ), bus, params );
     }
 
     bool AudioSubsystem::preload( string_view path )
@@ -762,9 +767,35 @@ namespace sw
     {
     }
 
-    SoundPlayingID AudioSoundPlayer::play( const AssetID& assetID, const hashed_string& bus )
+    SoundPlayingID AudioSoundPlayer::play( const AssetID& assetID, const hashed_string& bus, const GameObject* pClockSource )
     {
-        return _audio.isInitialized() ? _audio.play( assetID, bus ) : SoundPlayingID{};
+        AudioEngine* const pEngine = findEngine();
+        if ( pEngine == nullptr )
+            return SoundPlayingID{};
+        if ( pClockSource == nullptr )
+            return _audio.play( assetID, bus );
+        const AudioEmitterID emitterID = createOneShotEmitter( *pEngine, float3{}, pClockSource );
+        const SoundPlayingID playingID = _audio.play( assetID, bus, emitterID );
+        finishOneShot( *pEngine, playingID, emitterID, float3{}, pClockSource );
+        return playingID;
+    }
+
+    AudioEmitterID AudioSoundPlayer::createOneShotEmitter( AudioEngine& engine, const float3& position, const GameObject* pClockSource )
+    {
+        const AudioEmitterID           emitterID{ kOneShotEmitterBase + _oneShotEmitterIDs.allocate() };
+        const GameObjectManager* const pManager = pClockSource != nullptr ? pClockSource->getManager() : nullptr;
+        const float32                  rate     = pManager != nullptr ? pManager->getTimeClocks().computeScale( pClockSource->getTimeClock() ) : 1.0f;
+        engine.setEmitter( emitterID, position, float3{}, rate );
+        return emitterID;
+    }
+
+    void AudioSoundPlayer::finishOneShot( AudioEngine& engine, SoundPlayingID playingID, AudioEmitterID emitterID, const float3& position, const GameObject* pClockSource )
+    {
+        GameObjectManager* const pManager = pClockSource != nullptr ? pClockSource->getMutableManager() : nullptr;
+        if ( pManager != nullptr && playingID.isValid() )
+            pManager->getSubsystem<SceneAudioSubsystem>().followObjectClock( playingID, emitterID, position, *pClockSource );
+        else
+            engine.removeEmitter( emitterID );
     }
 
     bool AudioSoundPlayer::playMusic( const AssetID& assetID )
@@ -841,10 +872,9 @@ namespace sw
         if ( desc._position.has_value() == false )
             return pEngine->postEvent( desc._eventName );
         // 한 번 쓰는 에미터 — 자리를 두고 내고 바로 지운다. 엔진은 그 자리의 소리가 끝날 때까지 자리를 남긴다.
-        const AudioEmitterID emitterID{ kOneShotEmitterBase + _oneShotEmitterIDs.allocate() };
-        pEngine->setEmitter( emitterID, *desc._position, float3{} );
+        const AudioEmitterID emitterID = createOneShotEmitter( *pEngine, *desc._position, desc._pClockSource );
         const AudioPlayingID playingID = pEngine->postEvent( desc._eventName, emitterID );
-        pEngine->removeEmitter( emitterID );
+        finishOneShot( *pEngine, playingID, emitterID, *desc._position, desc._pClockSource );
         return playingID;
     }
 

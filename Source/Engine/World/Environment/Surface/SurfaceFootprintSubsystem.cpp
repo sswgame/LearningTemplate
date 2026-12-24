@@ -92,8 +92,8 @@ namespace sw
         // 젖은 땅(비)에서는 젖은 자국이 보이지 않는다 — 젖은 발은 마른 땅에서만 자국을 남긴다.
         updateWetFeet( table, step, bGroundWet, sample._point, yaw, ownerObjectID );
         if ( build::kWithClientCode && step._sound.empty() == false )
-            playSound( step._sound, sample._point ); // 소리는 들리는 것뿐이다
-        return step;                                 // 반응은 표 안에 있다 — 부르는 쪽이 표를 쥔 동안만 쓴다
+            playSound( step._sound, sample._point, ownerObjectID != 0 ? _pManager->findGameObjectByID( ownerObjectID ) : nullptr ); // 소리는 들리는 것뿐이다
+        return step;                                                                                                                // 반응은 표 안에 있다 — 부르는 쪽이 표를 쥔 동안만 쓴다
     }
 
     const SurfaceFootstepRecord* SurfaceFootprintSubsystem::findObjectRecord( uint64 objectID ) const
@@ -127,10 +127,10 @@ namespace sw
             --feet._remainingSteps;
     }
 
-    void SurfaceFootprintSubsystem::playSound( const hashed_string& sound, const float3& point ) const
+    void SurfaceFootprintSubsystem::playSound( const hashed_string& sound, const float3& point, const GameObject* pSource ) const
     {
         ISoundPlayer* pSound = findSubsystemFrom<ISoundPlayer>( _pManager->getSceneEngineSubsystems()._pEngineSubsystems );
         if ( pSound != nullptr )
-            (void)pSound->postEvent( PostEventDesc{ sound, point } );
+            (void)pSound->postEvent( PostEventDesc{ sound, point, nullptr, pSource } );
     }
 } // namespace sw

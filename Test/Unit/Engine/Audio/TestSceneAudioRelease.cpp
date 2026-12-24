@@ -18,6 +18,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/ScenePreviewPolicy.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Audio/OfflineAudioEngine.h"
@@ -45,6 +46,12 @@ namespace
         static float3 getListenerPosition( const AudioEngine& audioEngine, uint32 listenerIndex )
         {
             return test::ReflectedFieldRead::readReference<array<AudioListenerState, AudioEngine::kMaxListenerCount>>( audioEngine, kListenerField )[listenerIndex]._position;
+        }
+        static float32 getEmitterRate( const AudioEngine& audioEngine, AudioEmitterID emitterID )
+        {
+            const auto& mapEmitter = test::ReflectedFieldRead::readReference<unordered_map<AudioEmitterID, AudioEngine::EmitterRecord>>( audioEngine, kEmitterMapField );
+            const auto  it         = mapEmitter.find( emitterID );
+            return it != mapEmitter.end() ? it->second._state._playbackRate : 0.0f;
         }
         static float32 getSnapshotIntensity( const AudioEngine& audioEngine, const hashed_string& snapshot )
         {
@@ -218,6 +225,37 @@ SW_TEST_CASE( SceneAudioReleaseTest, ListenersFollowTheFrameViews )
     sceneAudio.update( 0.016f, arrCamera[0], nullptr, nullptr );
     offline.renderBlocks( 1 );
     SW_EXPECT_TRUE( ( AudioEngineTestAccess::getListenerPosition( offline.getEngine(), 1 ) == float3{} ) );
+    sceneAudio.setAudioEngine( nullptr );
+}
+
+/**
+ * @brief [SceneAudioReleaseTest] 맡긴 원샷 에미터는 낸 뒤에 바뀐 원본 시계의 배속(되감기 음수)을 따른다
+ * @details 변이: 낸 순간의 배속으로 두거나 음수를 0 으로 자르면 진다.
+ */
+SW_TEST_CASE( SceneAudioReleaseTest, FollowedOneShotTakesTheSourceClock )
+{
+    test::OfflineAudioEngine offline;
+    GameObjectManager        manager;
+    SceneAudioSubsystem&     sceneAudio = manager.getSubsystem<SceneAudioSubsystem>();
+    sceneAudio.setAudioEngine( &offline.getEngine() );
+    GameObject* const pObject = manager.createGameObject( hashed_string( "Walker" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    const uint16 clock = manager.getTimeClocks().addClock( pObject->getTimeClock() );
+    pObject->setTimeClock( clock );
+    manager.mergePendingAdds();
+    manager.beginPlay();
+
+    constexpr AudioEmitterID kEmitter{ 9 };
+    offline.getEngine().setEmitter( kEmitter, float3{}, float3{} );
+    // 렌더하지 않은 동안 재생 번호는 "재생 중" 이다.
+    const AudioPlayingID playingID = offline.getEngine().playClip( hashed_string( "test/clip" ), hashed_string{}, AudioClipPlayParams{} );
+    sceneAudio.followObjectClock( playingID, kEmitter, float3{}, *pObject );
+
+    SW_EXPECT_TRUE( manager.getTimeClocks().setScale( clock, -1.0f ) );
+    manager.update( GameSeconds{ 0.016f } );
+    sceneAudio.update( 0.016f, nullptr, nullptr );
+    offline.renderBlocks( 1 );
+    SW_EXPECT_EQUAL( -1.0f, AudioEngineTestAccess::getEmitterRate( offline.getEngine(), kEmitter ) );
     sceneAudio.setAudioEngine( nullptr );
 }
 

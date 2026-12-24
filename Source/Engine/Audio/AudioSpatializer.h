@@ -165,7 +165,7 @@ namespace sw
         float32 _occlusion{ 0.0f };         ///< 엔진이 따라간 값이다.
         float32 _diffractionTarget{ 0.0f }; ///< 게임이 넣은 회절(0..1)이다.
         float32 _diffraction{ 0.0f };       ///< 엔진이 따라간 회절이다.
-        float32 _playbackRate{ 1.0f };      ///< 에미터 오브젝트의 시간 배율이다(피치에 곱하고, 0 이면 들리지 않는다).
+        float32 _playbackRate{ 1.0f };      ///< 에미터 오브젝트의 시간 배율이다(피치에 곱하고, 0 이면 들리지 않고 음수면 거꾸로 재생한다).
         bool    _bRedirected{ false };      ///< 방향 · 거리를 `_apparentPosition` 으로 정한다.
     };
 } // namespace sw

@@ -20,8 +20,11 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Audio/AudioMath.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {
@@ -30,6 +33,7 @@ namespace sw
     class AudioListenerComponent;
     class AudioSubsystem;
     class CameraComponent;
+    class GameObject;
     struct EngineConfig;
     class GameObjectManager;
     class IAudioOcclusionQuery;
@@ -89,6 +93,11 @@ namespace sw
         uint32 getActiveListenerCount() const;
         /** @brief 지난 프레임에 리버브 존들이 스냅샷 @p snapshot 에 건 세기(0..1)입니다. 거는 존이 없으면 0 입니다. */
         float32 getZoneIntensity( const hashed_string& snapshot ) const;
+        /**
+         * @brief 한 번 쓰는 에미터 @p emitterID 가 @p source 의 시계를 따르게 맡깁니다(원샷 · 소켓 소리). 소리 @p playingID 가 끝나면 에미터를 지웁니다.
+         * @details 낸 순간의 배속으로 굳히면 시간을 멈춘 동안 낸 소리가 영영 남는다 — 프레임마다 다시 넣는다. 오브젝트가 사라지면 배속 1 로 마저 냅니다.
+         */
+        void followObjectClock( SoundPlayingID playingID, AudioEmitterID emitterID, const float3& position, const GameObject& source );
 
         // 두 등록은 구독을 돌려준다. 구독이 사라지면 뺀다. 거절(nullptr · 이미 올라 있음)이면 빈 구독이다. 리버브 존은 컴포넌트 레지스트리에서 찾는다(후처리 볼륨과 같은 볼륨 규칙).
         /** @brief 리스너 컴포넌트를 올립니다. */
@@ -117,6 +126,18 @@ namespace sw
             float3 _velocity{};
         };
 
+        /** @brief 시계를 따라가는 한 번 소리 하나입니다(`followObjectClock`). */
+        struct FollowedOneShot
+        {
+            SoundPlayingID   _playingID{};
+            AudioEmitterID   _emitterID{};
+            float3           _position{};
+            GameObjectHandle _source{};
+        };
+
+        /** @brief 따라가는 한 번 소리에 원본의 배속을 넣고, 끝난 것은 에미터를 지우고 뺍니다. */
+        void updateFollowedOneShots( AudioEngine& audioEngine ) SW_REQUIRES_LOCK( _mutex );
+
         // 등록 구독이 풀렸습니다 — 목록마다 해제 함수 하나. 주소로만 찾고 역참조하지 않는다(컴포넌트가 소멸 중에 놓는다).
         /** @brief 리스너를 뺍니다. */
         void releaseListener( AudioListenerComponent* pListener );
@@ -143,6 +164,7 @@ namespace sw
         vector<EmitterMotion>                              _listEmitterMotion;       /**< 사본과 같은 순서의 이번 프레임 자리 · 속도(재사용)입니다. 워커는 자기 칸에만 쓴다. */
         vector<ZoneValue> _listZoneValue                   SW_GUARDED_BY( _mutex );  /**< 지난 프레임의 스냅샷 세기입니다. */
         vector<ZoneValue>                                  _listZoneCurrent;         /**< 이번 프레임의 스냅샷 세기(작업 목록)입니다. */
+        vector<FollowedOneShot> _listFollowedOneShot       SW_GUARDED_BY( _mutex );  /**< 오브젝트의 시계를 따라가는 한 번 소리들입니다. */
         GameObjectManager&                                 _manager;                 /**< 이 서비스를 가진 씬의 매니저입니다(카메라 · 물리 서비스를 찾는다). */
         AudioSubsystem*                                    _pAudioSubsystem;         /**< 생성자로 받은 오디오 서비스(빌림)입니다. */
         AudioEngine*                                       _pEngineOverride;         /**< 테스트가 정한 엔진입니다. */

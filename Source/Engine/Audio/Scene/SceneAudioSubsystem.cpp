@@ -20,6 +20,7 @@
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/World/Object/GameObject/Subsystem/ScenePreviewPolicy.h"
@@ -75,6 +76,7 @@ namespace sw
         , _listEmitterMotion{}
         , _listZoneValue{}
         , _listZoneCurrent{}
+        , _listFollowedOneShot{}
         , _manager{ manager }
         , _pAudioSubsystem{ findSubsystemFrom<AudioSubsystem>( manager.getSceneEngineSubsystems()._pEngineSubsystems ) }
         , _pEngineOverride{ nullptr }
@@ -110,6 +112,15 @@ namespace sw
             if ( pEngine != nullptr )
                 pEngine->setSnapshotIntensity( value._snapshot, 0.0f );
         }
+        // 남은 한 번 소리는 배속 1 로 마저 낸다.
+        for ( const FollowedOneShot& sound : _listFollowedOneShot )
+        {
+            if ( pEngine == nullptr )
+                break;
+            pEngine->setEmitter( sound._emitterID, sound._position, float3{}, 1.0f );
+            pEngine->removeEmitter( sound._emitterID );
+        }
+        _listFollowedOneShot.clear();
         _activeListenerMask = 0;
         _listZoneValue.clear();
         _listCameraPosition.clear();
@@ -213,7 +224,29 @@ namespace sw
         }
         updateOcclusion( *pEngine, pScene3D, pScene2D );
         ScopedLock<mutex> lock{ _mutex };
+        updateFollowedOneShots( *pEngine );
         updateReverbZones( *pEngine );
+    }
+
+    void SceneAudioSubsystem::followObjectClock( SoundPlayingID playingID, AudioEmitterID emitterID, const float3& position, const GameObject& source )
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        _listFollowedOneShot.push_back( FollowedOneShot{ playingID, emitterID, position, source.getHandle() } );
+    }
+
+    void SceneAudioSubsystem::updateFollowedOneShots( AudioEngine& audioEngine )
+    {
+        VectorUtil::removeIf( _listFollowedOneShot, [this, &audioEngine]( const FollowedOneShot& sound )
+        {
+            const GameObject* const pSource   = _manager.resolveGameObject( sound._source );
+            const bool              bFinished = audioEngine.isPlaying( sound._playingID ) == false;
+            const float32           rate      = pSource != nullptr ? static_cast<const GameObjectManager&>( _manager ).getTimeClocks().computeScale( pSource->getTimeClock() ) : 1.0f;
+            audioEngine.setEmitter( sound._emitterID, sound._position, float3{}, rate );
+            const bool bDrop = bFinished || pSource == nullptr;
+            if ( bDrop )
+                audioEngine.removeEmitter( sound._emitterID );
+            return bDrop;
+        } );
     }
 
     void SceneAudioSubsystem::onWorldOriginShifted( const float3& delta )
@@ -222,6 +255,10 @@ namespace sw
             pEngine->shiftWorldOrigin( delta );
         ScopedLock<mutex> lock{ _mutex };
         _primaryListenerPosition += delta;
+        for ( FollowedOneShot& sound : _listFollowedOneShot )
+        {
+            sound._position += delta;
+        }
         for ( optional<float3>& position : _listCameraPosition )
         {
             if ( position.has_value() )
