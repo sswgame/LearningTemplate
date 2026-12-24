@@ -68,6 +68,8 @@
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] persistent draws: 0" count="0"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] persistent triangles: 0" count="0"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] persistent validation errors: " atLeast="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] persistent load ms: " atLeast="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] persistent texture KiB: " atLeast="1"/>
 	<DevCommand line="hud.print levels Shop"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] Shop load ms: " atLeast="1"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] Shop draws: " atLeast="1"/>
@@ -112,7 +114,10 @@
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[physics] components: " atLeast="1"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="Physics.SleepingBodies" atLeast="1"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="Physics.AwakeBodies" atLeast="1"/>
-	<Expect watch="Physics.SleepingBodies" atLeast="0"/>
+	<!-- 그림자 뷰 수는 렌더 통계를 켠 뒤의 프레임부터 찬다 -->
+	<AdvanceSimulation frames="5"/> <!-- 통계를 원한 뒤의 프레임이 내용 -->
+	<DevCommand line="hud.print world"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[world] shadow views: " atLeast="1"/>
 
 	<!-- 게임플레이 종류별 수(DevFeature_GameplayDebug) — 무대의 기믹은 0 이 아니다 -->
 	<DevCommand line="hud.print gameplay"/>

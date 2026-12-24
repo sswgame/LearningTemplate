@@ -112,9 +112,10 @@ namespace sw
             }
             _mapPSOBinding.clear();
             _listFrameEvent.clear();
-            _frameDrawCount     = 0;
-            _frameTriangleCount = 0;
-            _stopOrder          = nullopt;
+            _frameDrawCount       = 0;
+            _frameTriangleCount   = 0;
+            _frameShadowViewCount = 0;
+            _stopOrder            = nullopt;
             if ( settings._bEnabled != SW_FALSE )
             {
                 for ( uint32 order = 0; order < static_cast<uint32>( listPassOrder.size() ); ++order )
@@ -201,6 +202,12 @@ namespace sw
         ++_arrGroupBreak[static_cast<uint32>( reason )];
     }
 
+    void RenderDebugRegistrySubsystem::recordShadowViews( uint32 viewCount )
+    {
+        ScopedLock<mutex> lock{ _frameMutex };
+        _frameShadowViewCount = viewCount;
+    }
+
     void RenderDebugRegistrySubsystem::endFrame()
     {
         if ( _bRecording.exchange( SW_FALSE, std::memory_order_relaxed ) == SW_FALSE )
@@ -216,8 +223,9 @@ namespace sw
         bool                        bPublishEvents = false;
         {
             ScopedLock<mutex> lock{ _frameMutex };
-            stats._drawCount     = _frameDrawCount;
-            stats._triangleCount = _frameTriangleCount;
+            stats._drawCount       = _frameDrawCount;
+            stats._triangleCount   = _frameTriangleCount;
+            stats._shadowViewCount = _frameShadowViewCount;
             for ( const auto& [passName, pass] : _mapPass )
             {
                 if ( pass._issuedCount > 0 )

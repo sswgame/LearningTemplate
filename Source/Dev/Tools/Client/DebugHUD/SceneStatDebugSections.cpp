@@ -105,7 +105,7 @@ namespace sw
                         level._componentCount += componentCount;
                     }
                     pObject->forEachComponent( []( const Component* pComponent )
-                    { addType( s_count._listType, pComponent->getTypeInfo()->_name ); } );
+                    { addType( s_count._listType, pComponent->getTypeInfo()->_name, pComponent->canEverTick() ); } );
                 } );
                 // 순회 차례는 실행마다 다르다 — 많은 것 먼저, 같으면 이름순으로 고정한다.
                 VectorUtil::sort( s_count._listType, []( const DebugSceneTypeCount& left, const DebugSceneTypeCount& right )
@@ -117,17 +117,19 @@ namespace sw
                 return s_count;
             }
 
-            static void addType( vector<DebugSceneTypeCount>& listType, const hashed_string& name )
+            static void addType( vector<DebugSceneTypeCount>& listType, const hashed_string& name, bool bTicking )
             {
+                const uint32 ticking = bTicking ? 1u : 0u;
                 for ( DebugSceneTypeCount& type : listType )
                 {
                     if ( type._name == name )
                     {
                         ++type._count;
+                        type._tickingCount += ticking;
                         return;
                     }
                 }
-                listType.push_back( DebugSceneTypeCount{ name, 1 } );
+                listType.push_back( DebugSceneTypeCount{ name, 1, ticking } );
             }
 
             /** @brief 렌더러가 머티리얼을 넘어 배치를 묶는가입니다(`RenderPacketSceneCollector` 가 빌더에 주는 값). 장치가 없으면 아닙니다. */
@@ -152,6 +154,25 @@ namespace sw
                 writer.addLineFormat( "components", "%#", count._componentCount );
                 writer.addLineFormat( "sublevels loaded", "%#", subLevels.getLoadedSubLevelCount() );
                 writer.addLineFormat( "sublevels total", "%#", subLevels.getSubLevelCount() );
+                // 영속 레벨은 어느 하위 레벨에도 들지 않은 것이다.
+                uint32 persistentObjectCount    = count._objectCount;
+                uint32 persistentComponentCount = count._componentCount;
+                for ( const LevelCount& level : count._listLevel )
+                {
+                    persistentObjectCount -= level._objectCount;
+                    persistentComponentCount -= level._componentCount;
+                }
+                writer.addLineFormat( "persistent objects", "%#", persistentObjectCount );
+                writer.addLineFormat( "persistent components", "%#", persistentComponentCount );
+#if defined( SW_DO_CHECKS )
+                const SceneSubsystem* const pScenes = engine::findSubsystem<SceneSubsystem>();
+                if ( pScenes != nullptr )
+                {
+                    const optional<Duration> persistentDuration = pScenes->findActiveSceneLoadDuration();
+                    if ( persistentDuration.has_value() )
+                        writer.addLineFormat( "persistent load ms", "%.1f", persistentDuration->toSeconds() * constant::time::kMillisecondsPerSecond );
+                }
+#endif
                 for ( const LevelCount& level : count._listLevel )
                 {
                     SubLevelState state{};
@@ -219,9 +240,19 @@ namespace sw
                 }
                 const SceneCount& count = countScene( writer.getSceneIterationKey(), *pManager );
                 writer.addLineFormat( "types", "%#", static_cast<uint32>( count._listType.size() ) );
-                for ( size_t index = 0; index < count._listType.size() && index < kMaxComponentTypes; ++index )
+                uint32 tickingCount = 0;
+                for ( const DebugSceneTypeCount& type : count._listType )
                 {
-                    writer.addLineFormat( count._listType[index]._name.c_str(), "%#", count._listType[index]._count );
+                    tickingCount += type._tickingCount;
+                }
+                writer.addLineFormat( "ticking components", "%#", tickingCount );
+                for ( size_t index = 0; index < writer.getShownCount( count._listType.size(), kMaxComponentTypes ); ++index )
+                {
+                    const DebugSceneTypeCount& type = count._listType[index];
+                    if ( type._tickingCount > 0 )
+                        writer.addLineFormat( type._name.c_str(), "%# (%# ticking)", type._count, type._tickingCount );
+                    else
+                        writer.addLineFormat( type._name.c_str(), "%#", type._count );
                 }
 #if defined( SW_DO_CHECKS )
                 // 풀 사용량은 쓰는 바이트가 큰 차례다
@@ -233,7 +264,7 @@ namespace sw
                         return left._bytes > right._bytes;
                     return left._name < right._name;
                 } );
-                for ( size_t index = 0; index < listUsage.size() && index < kMaxComponentTypes; ++index )
+                for ( size_t index = 0; index < writer.getShownCount( listUsage.size(), kMaxComponentTypes ); ++index )
                 {
                     const ObjectPoolUsage&                  pool = listUsage[index];
                     fixed_string<constant::buffer::kMax256> label;
@@ -261,19 +292,19 @@ namespace sw
                 pDebug->requestStats();
                 const RenderFrameStats stats = pDebug->getStats();
                 writer.addLineFormat( "passes", "%#", static_cast<uint32>( stats._listPass.size() ) );
-                for ( size_t index = 0; index < stats._listPass.size() && index < kMaxPasses; ++index )
+                for ( size_t index = 0; index < writer.getShownCount( stats._listPass.size(), kMaxPasses ); ++index )
                 {
                     const RenderPassStats& pass = stats._listPass[index];
                     writer.addLineFormat( pass._passName, "%# draws, %# tris", pass._drawCount, pass._triangleCount );
                 }
-                for ( size_t index = 0; index < stats._listMesh.size() && index < kMaxMeshes; ++index )
+                for ( size_t index = 0; index < writer.getShownCount( stats._listMesh.size(), kMaxMeshes ); ++index )
                 {
                     const RenderBatchStats&                 mesh = stats._listMesh[index];
                     fixed_string<constant::buffer::kMax256> label;
                     formatTruncated( label, "mesh %#", mesh._name.c_str() );
                     writer.addLineFormat( label.view(), "%# tris in %# batches", mesh._triangleCount, mesh._batchCount );
                 }
-                for ( size_t index = 0; index < stats._listMaterial.size() && index < kMaxMeshes; ++index )
+                for ( size_t index = 0; index < writer.getShownCount( stats._listMaterial.size(), kMaxMeshes ); ++index )
                 {
                     const RenderBatchStats&                 material = stats._listMaterial[index];
                     fixed_string<constant::buffer::kMax256> label;

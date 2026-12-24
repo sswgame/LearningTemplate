@@ -62,5 +62,6 @@ namespace sw
         vector<RenderBatchStats> _listMaterial;       ///< 낸 배치의 머티리얼별 합, 같은 순서
         /** @brief 까닭(`DrawGroupBreak` 번호)마다, 앞 묶음에 붙지 못하고 새 멀티 드로우가 시작된 횟수입니다. */
         uint32 _arrGroupBreak[static_cast<uint32>( DrawGroupBreak::Count )]{};
+        uint32 _shadowViewCount{ 0 }; ///< 주 시점이 그린 그림자 뷰 수(캐스케이드 + 점광 · 스폿 타일)
     };
 } // namespace sw

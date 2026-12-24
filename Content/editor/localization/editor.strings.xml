@@ -6776,6 +6776,26 @@
 				<item>Source/Editor/Panels/DataTable/DataTablePanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorDebugStats.Export" source="Export CSV">
+			<origins>
+				<item>Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDebugStats.ExportHistory" source="Export history">
+			<origins>
+				<item>Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDebugStats.ExportHistoryTooltip" source="Write the values of the last minute, one row per sample, to DebugStats/">
+			<origins>
+				<item>Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDebugStats.ExportTooltip" source="Write the rows shown here to DebugStats/">
+			<origins>
+				<item>Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorDebugStats.FilterHint" source="Filter by line">
 			<origins>
 				<item>Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp</item>

@@ -3,6 +3,7 @@
 #include "Dev/Tools/Client/DebugHUD/DebugSceneStatLines.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
@@ -11,8 +12,14 @@
 #include "Dev/Engine/World/Object/GameObject/Serialization/SceneValidationIssuesSubsystem.h"
 
 #include "Engine/Audio/AudioPublishedState.h"
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Rendering/Graphics/Material/Material.h"
+#include "Engine/Rendering/Graphics/Material/MaterialPacking.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 #include "Engine/Rendering/Renderer/Debug/FrameDebugDrawEvent.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneBuilder.h"
 #include "Engine/Rendering/VFX/VFXComponent.h"
@@ -46,7 +53,20 @@ namespace sw
                 string              _name;
                 vector<const Mesh*> _listMesh; ///< 메모리를 세기 전에 겹침을 걷는다
                 uint32              _errorCount{ 0 };
+                vector<string>      _listTextureKey{}; ///< 머티리얼이 적은 텍스처의 캐시 키(겹침은 세기 전에 걷는다)
             };
+
+            /** @brief @p pMaterial 이 적은 텍스처의 캐시 키를 더합니다. 인스턴스가 덮어쓴 텍스처는 세지 않는다. */
+            static void appendTextureKeys( const Material* pMaterial, vector<string>& outListKey )
+            {
+                if ( pMaterial == nullptr )
+                    return;
+                for ( const MaterialProperty& property : pMaterial->getProperties() )
+                {
+                    if ( MaterialPacking::isTextureType( property._type ) && property._assetPath.empty() == false )
+                        outListKey.push_back( AssetIndex::toCacheKey( property._assetPath ) );
+                }
+            }
 
             /** @brief 이름이 @p name 인 프로파일러 구간의 번호입니다. */
             static optional<uint32> findScope( const FrameProfilerSubsystem& profiler, string_view name )
@@ -106,6 +126,7 @@ namespace sw
         writer.addLineFormat( "shadow casting lights", "%#", shadowCount );
         if ( pStats == nullptr )
             return;
+        writer.addLineFormat( "shadow views", "%#", pStats->_shadowViewCount );
         uint32 passCount = 0;
         uint64 drawCount = 0;
         for ( const RenderPassStats& pass : pStats->_listPass )
@@ -195,7 +216,7 @@ namespace sw
                 continue;
             const uint64 nanos = DebugSceneStatLinesInternal::findLastFrameNanos( profiler, scopeName.view() );
             if ( nanos > 0 )
-                listCost.push_back( DebugSceneStatLinesInternal::TickCost{ type._name, nanos, type._count } );
+                listCost.push_back( DebugSceneStatLinesInternal::TickCost{ type._name, nanos, type._tickingCount } );
         }
         VectorUtil::sort( listCost, []( const DebugSceneStatLinesInternal::TickCost& left, const DebugSceneStatLinesInternal::TickCost& right )
         {
@@ -203,7 +224,7 @@ namespace sw
                 return left._nanos > right._nanos;
             return string_view( left._name.c_str() ) < string_view( right._name.c_str() );
         } );
-        for ( size_t index = 0; index < listCost.size() && index < maxTypes; ++index )
+        for ( size_t index = 0; index < writer.getShownCount( listCost.size(), maxTypes ); ++index )
         {
             const DebugSceneStatLinesInternal::TickCost& cost = listCost[index];
             fixed_string<constant::buffer::kMax256>      label;
@@ -251,9 +272,24 @@ namespace sw
         pManager->forEachComponentOfType<MeshComponent>( writer.getSceneIterationKey(), [&subLevels, &listCost]( const MeshComponent* pComponent )
         {
             const Mesh* const pMesh = pComponent->getRawMesh();
-            if ( pMesh != nullptr )
-                listCost[DebugSceneStatLinesInternal::findLevelIndex( subLevels, listCost, pComponent->getOwner().getObjectID() )]._listMesh.push_back( pMesh );
+            if ( pMesh == nullptr )
+                return;
+            DebugSceneStatLinesInternal::LevelCost& cost = listCost[DebugSceneStatLinesInternal::findLevelIndex( subLevels, listCost, pComponent->getOwner().getObjectID() )];
+            cost._listMesh.push_back( pMesh );
+            DebugSceneStatLinesInternal::appendTextureKeys( pComponent->getDrawMaterial(), cost._listTextureKey );
         } );
+        // 텍스처 크기는 캐시가 계산한 논리 바이트를 그대로 쓴다(메모리 스냅숏과 같은 수).
+        unordered_map<string, uint64> mapTextureBytes;
+        AssetManager* const           pAssets = engine::findSubsystem<AssetManager>();
+        if ( pAssets != nullptr )
+        {
+            vector<AssetMemoryEntry> listEntry;
+            pAssets->getAssetCache<TextureCache>().collectMemoryEntries( listEntry );
+            for ( const AssetMemoryEntry& entry : listEntry )
+            {
+                mapTextureBytes.emplace( entry._path, entry._gpuBytes );
+            }
+        }
         const SceneValidationIssuesSubsystem* const pIssues = pManager->getSceneScope().find<SceneValidationIssuesSubsystem>();
         if ( pIssues != nullptr )
         {
@@ -291,6 +327,15 @@ namespace sw
             DebugSceneStatLinesInternal::addLevelLine( writer, cost._name, " triangles", listDrawCost[index]._triangleCount );
 #endif
             DebugSceneStatLinesInternal::addLevelLine( writer, cost._name, " mesh KiB", meshBytes / constant::memory::kBytesPerKilobyte );
+            VectorUtil::sortUnique( cost._listTextureKey );
+            uint64 textureBytes = 0;
+            for ( const string& key : cost._listTextureKey )
+            {
+                const auto found = mapTextureBytes.find( key );
+                if ( found != mapTextureBytes.end() )
+                    textureBytes += found->second;
+            }
+            DebugSceneStatLinesInternal::addLevelLine( writer, cost._name, " texture KiB", textureBytes / constant::memory::kBytesPerKilobyte );
             DebugSceneStatLinesInternal::addLevelLine( writer, cost._name, " validation errors", cost._errorCount );
         }
     }

@@ -183,6 +183,7 @@ namespace sw
                 if ( pSection == nullptr )
                     return DevCommandFailure::makeFormat( "debug.select: no section '%#' (hud list)", listArgument[0] );
                 DebugHUDSectionWriter writer{ key };
+                writer.showAllLines();
                 DebugHUDSectionLines::write( *pSection, writer );
                 const GameObjectHandle object = DebugHUDSectionLines::findLineObject( writer, listArgument[1] );
                 if ( object.isValid() == false )

@@ -262,6 +262,9 @@ namespace sw
         if ( role == SceneRole::Loaded )
             return pScene;
 
+#if defined( SW_DO_CHECKS )
+        _activeLoadDuration = nullopt; // 비동기 읽기로 바꾼 씬은 부른 쪽이 다시 적는다
+#endif
         broadcastSceneObjectsInvalidated();
         if ( pPrevious != nullptr )
         {
@@ -370,8 +373,11 @@ namespace sw
         _asyncLoad->_promise             = std::move( promise );
         _asyncLoad->_typeTableGeneration = _services._pTypeRegistry->getGeneration();
         _asyncLoad->_stop                = StopSource{}; // 앞 로드가 밀려나며 올린 중단을 물려받지 않는다
-        _inFlightPath                    = path;
-        _inFlightKind                    = kind;
+#if defined( SW_DO_CHECKS )
+        _loadStartTime = MonotonicClock::now();
+#endif
+        _inFlightPath = path;
+        _inFlightKind = kind;
         SW_LOG_TRACE_ID( "SceneSubsystem.DispatchLoad", "dispatchLoad: %#", path );
 
         shared_ptr<AsyncLoadSlot> slot = _asyncLoad;
@@ -864,6 +870,9 @@ namespace sw
 
         // 활성 교체 · 이전 씬 언로드 · 에셋 정리는 `applyScene` 이 한다. 약속은 교체가 끝난 뒤에 채운다.
         Scene* const pActivated = applyScene( std::move( pendingScene ), SceneRole::Active );
+#if defined( SW_DO_CHECKS )
+        _activeLoadDuration = MonotonicClock::now() - _loadStartTime;
+#endif
         SW_LOG_INFO_ID( "SceneSubsystem.ActiveSceneSwapped", "Active scene swapped to '%#'", pActivated->getName() );
         if ( _asyncLoad != nullptr )
             _asyncLoad->_promise.setValue( SceneHandle{ pActivated->getHandleSerial() } );

@@ -2990,6 +2990,13 @@ namespace sw
         const bool           bLocalShadow = input._passDesc._resolvedDepthRole == EngineTextureRole::LocalShadowMap;
         const bool           bCacheLayer  = bShadows && bLocalShadow && prepareShadowCacheLayer( context, passDepth, input._bTransparentBatch );
         beginDepthOnlyPass( context, passDepth, getColorLoadFor( passDepth ) );
+#if defined( SW_DO_CHECKS )
+        RenderDebugRegistrySubsystem* const pDebug     = _state._pRenderDebug;
+        const bool                          bRecording = pDebug != nullptr && pDebug->isRecording();
+        const bool                          bCounted   = bRecording && isRenderingExtraView() == false; // 주 시점만 센다
+        if ( bShadows && bCounted )
+            pDebug->recordShadowViews( computeShadowTileCountPerView() );
+#endif
         // 그림자를 끈 뷰는 지우기만 한다. 깊이 1(가장 멀다)이면 모두 빛을 받는다.
         if ( bShadows && bLocalShadow )
             drawLocalShadowTiles( context, input._bTransparentBatch, bCacheLayer );
