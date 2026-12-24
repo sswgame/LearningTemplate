@@ -149,6 +149,11 @@ SW_TEST_CASE( MathTest, Float2FullTest )
     SW_EXPECT_NEAR( 1.0f, sw::float2::getDistanceSquaredToSegment( sw::float2( 5.0f, 0.0f ), sw::float2( 0.0f, 0.0f ), sw::float2( 4.0f, 0.0f ) ), 1e-4f );
     SW_EXPECT_NEAR( 25.0f, sw::float3::getDistanceSquaredToSegment( sw::float3( 3.0f, 4.0f, 0.0f ), sw::float3::Zero, sw::float3::Zero ), 1e-4f );
     SW_EXPECT_NEAR( 1.0f, sw::float2::getClosestPointOnSegment( sw::float2( 1.0f, 2.0f ), sw::float2( 0.0f, 0.0f ), sw::float2( 4.0f, 0.0f ) )._x, 1e-4f );
+    // 두 선분: 엇갈려 지남 · 끝점끼리 · 나란함 · 한쪽이 점
+    SW_EXPECT_NEAR( 4.0f, sw::float3::getDistanceSquaredBetweenSegments( sw::float3( -1.0f, 0.0f, 0.0f ), sw::float3( 1.0f, 0.0f, 0.0f ), sw::float3( 0.0f, -1.0f, 2.0f ), sw::float3( 0.0f, 1.0f, 2.0f ) ), 1e-4f );
+    SW_EXPECT_NEAR( 2.0f, sw::float2::getDistanceSquaredBetweenSegments( sw::float2( 0.0f, 0.0f ), sw::float2( 1.0f, 0.0f ), sw::float2( 2.0f, 1.0f ), sw::float2( 3.0f, 1.0f ) ), 1e-4f );
+    SW_EXPECT_NEAR( 1.0f, sw::float2::getDistanceSquaredBetweenSegments( sw::float2( 0.0f, 0.0f ), sw::float2( 4.0f, 0.0f ), sw::float2( 1.0f, 1.0f ), sw::float2( 3.0f, 1.0f ) ), 1e-4f );
+    SW_EXPECT_NEAR( 4.0f, sw::float2::getDistanceSquaredBetweenSegments( sw::float2( 1.0f, 2.0f ), sw::float2( 1.0f, 2.0f ), sw::float2( 0.0f, 0.0f ), sw::float2( 4.0f, 0.0f ) ), 1e-4f );
 
     sw::float2 minV = sw::float2::min( sw::float2( 1.0f, 5.0f ), sw::float2( 2.0f, 3.0f ) );
     SW_EXPECT_NEAR( 1.0f, minV._x, 1e-4f );

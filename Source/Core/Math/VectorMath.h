@@ -65,6 +65,34 @@ namespace sw
         {
             return getDistanceSquared( point, getClosestPointOnSegment( point, from, to ) );
         }
+        /** @brief 두 선분 @p fromA → @p toA, @p fromB → @p toB 의 최단 거리 제곱입니다. 길이가 거의 0 인 선분은 점입니다(언리얼 `FMath::SegmentDistToSegment`). */
+        static TScalar getDistanceSquaredBetweenSegments( const TVector& fromA, const TVector& toA, const TVector& fromB, const TVector& toB ) noexcept
+        {
+            const TVector alongA      = toA - fromA;
+            const TVector alongB      = toB - fromB;
+            const TVector between     = fromA - fromB;
+            const TScalar lengthA     = alongA.getLengthSquared();
+            const TScalar lengthB     = alongB.getLengthSquared();
+            const TScalar projectionB = alongB.dot( between );
+            const TScalar kEpsilon    = TScalar( MathUtil::kEpsilon );
+            TScalar       ratioA      = TScalar( 0 );
+            TScalar       ratioB      = TScalar( 0 );
+            if ( lengthA > kEpsilon )
+            {
+                const TScalar projectionA = alongA.dot( between );
+                const TScalar crossing    = alongA.dot( alongB );
+                const TScalar determinant = lengthA * lengthB - crossing * crossing;
+                // 나란하면 A 의 시작점에서 시작한다
+                ratioA = determinant > kEpsilon ? MathUtil::clamp( ( crossing * projectionB - projectionA * lengthB ) / determinant, TScalar( 0 ), TScalar( 1 ) ) : TScalar( 0 );
+                ratioB = lengthB > kEpsilon ? MathUtil::clamp( ( crossing * ratioA + projectionB ) / lengthB, TScalar( 0 ), TScalar( 1 ) ) : TScalar( 0 );
+                ratioA = MathUtil::clamp( ( crossing * ratioB - projectionA ) / lengthA, TScalar( 0 ), TScalar( 1 ) ); // 자른 B 에 가장 가까운 A 의 점
+            }
+            else if ( lengthB > kEpsilon )
+            {
+                ratioB = MathUtil::clamp( projectionB / lengthB, TScalar( 0 ), TScalar( 1 ) );
+            }
+            return ( fromA + alongA * ratioA - fromB - alongB * ratioB ).getLengthSquared();
+        }
 
         /** @brief 성분별 최솟값으로 된 벡터를 반환합니다. */
         static TVector min( const TVector& lhs, const TVector& rhs ) noexcept

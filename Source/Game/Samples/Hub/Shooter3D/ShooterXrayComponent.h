@@ -35,7 +35,7 @@ namespace sw
     /**
      * @class ShooterXrayComponent
      * @brief 킬캠 오브젝트에 함께 붙어, 멈춤 구간마다 맞은 몸의 메시를 숨기고 기록한 뼈대(`KillcamHit::_listBoneSegment`)와 장기를 그립니다.
-     * @details 판정 결과를 다시 셈하지 않는다 — 뼈대는 쓰러뜨린 순간에 기록한 값이고, 탄이 지난 자리 가까운 뼈가 부서진 색이다.
+     * @details 판정 결과를 다시 셈하지 않는다 — 뼈대는 쓰러뜨린 순간에 기록한 값이고, 탄이 지난 길 가까운 뼈가 부서진 색이다.
      */
     REFLECT( Category = "Shooter", DisplayName = "Shooter X-Ray", Tooltip = "Skeleton and organ view while the killcam holds on a hit" )
     class ShooterXrayComponent : public GameComponent
@@ -50,10 +50,10 @@ namespace sw
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
-        /** @brief 탄이 지난 자리 @p hit 에서 @p radius 안의 뼈(두 점 @p from · @p to)가 부서진 것으로 보이는지입니다. */
-        [[nodiscard]] static bool isBroken( const float3& hit, const float3& from, const float3& to, float32 radius )
+        /** @brief 탄이 지난 길(@p entry → @p exit)에서 @p radius 안의 뼈(두 점 @p from · @p to)가 부서진 것으로 보이는지입니다. */
+        [[nodiscard]] static bool isBroken( const float3& entry, const float3& exit, const float3& from, const float3& to, float32 radius )
         {
-            return float3::getDistanceSquaredToSegment( hit, from, to ) <= radius * radius;
+            return float3::getDistanceSquaredBetweenSegments( entry, exit, from, to ) <= radius * radius;
         }
 
         FUNCTION( Watch = "Shooter.XrayBoneCount", Tooltip = "Bones the X-ray view shows now (0 when it is not shown)" )
@@ -64,7 +64,7 @@ namespace sw
     private:
         /** @brief 멈춘 명중을 다시 맞춥니다(틱 뒤) — 앞 연출을 걷고 새 명중을 그립니다. */
         void flushView();
-        void show( GameObjectManager& manager, const KillcamHit& hit, Duration lifetime );
+        void show( GameObjectManager& manager, const KillcamHit& hit, const float3& direction, Duration lifetime );
         /** @brief 숨긴 몸을 다시 보입니다. */
         void hide( GameObjectManager& manager );
 
@@ -75,8 +75,10 @@ namespace sw
         float4 _brokenColor{ 8.0f, 1.0f, 0.2f, 1.0f };
         PROPERTY( Category = "X-Ray", DisplayName = "Bone Width", Min = 0.001, Units = m, Tooltip = "Thickness of a drawn bone" )
         float32 _boneWidth{ 0.03f };
-        PROPERTY( Category = "X-Ray", DisplayName = "Break Radius", Min = 0.0, Units = m, Tooltip = "Bones this close to the hit are shown broken" )
-        float32 _breakRadius{ 0.25f }; ///< 맞은 자리는 히트박스 겉면이라 몸통 뼈축에서 0.2 m 쯤 떨어진다
+        PROPERTY( Category = "X-Ray", DisplayName = "Break Radius", Min = 0.0, Units = m, Tooltip = "Bones this close to the bullet path are shown broken" )
+        float32 _breakRadius{ 0.25f };
+        PROPERTY( Category = "X-Ray", DisplayName = "Break Depth", Min = 0.0, Units = m, Tooltip = "How far past the entry point the bullet path breaks bones" )
+        float32 _breakDepth{ 1.5f }; ///< 맞은 자리는 히트박스 겉면이다. 큰 몸(QuadShell 몸 상자 0.9 ~ 1.3 m)의 뼈는 안쪽에 있다
         PROPERTY( Category = "X-Ray", DisplayName = "Organs", Tooltip = "Organ drawn at a hit in a zone (zones without one show bones only)" )
         vector<ShooterXrayOrgan> _listOrgan{};
 
