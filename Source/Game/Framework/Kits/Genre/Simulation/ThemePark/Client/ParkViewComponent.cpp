@@ -14,6 +14,7 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/Rendering/Visual/Component/MeshImpostorComponent.h"
 #include "Engine/Rendering/Visual/Component/PostProcessVolumeComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -51,12 +52,11 @@ namespace sw
             static constexpr float32 kOrbitMinSpin      = 0.5f; ///< 돌지 않는 놀이기구의 시승 시점이 도는 빠르기(rad/s)
             static constexpr float32 kOrbitRadiusScale  = 0.3f; ///< 시승 시점의 반지름(놀이기구 가로 크기에 곱한다)
             static constexpr float32 kAnimalRingScale   = 0.3f; ///< 동물이 서는 고리의 반지름(우리 가로 크기에 곱한다)
-            static constexpr float32 kStaffLift         = 0.6f;
             static constexpr float32 kAnimalLift        = 0.6f;
             static constexpr float32 kLitterLift        = 0.3f;
 
             // 표식은 손님 · 길 프리팹을 크기와 색만 바꿔 쓴다
-            inline static const float3 kStaffScale{ 0.7f, 1.0f, 0.7f };
+            inline static const float3 kStaffScale{ 1.2f, 1.2f, 1.2f }; ///< 손님 프리팹과 같은 크기
             inline static const float3 kLitterScale{ 0.5f, 0.3f, 0.5f };
             inline static const float3 kAnimalScale{ 1.0f, 0.6f, 1.4f };
 
@@ -518,9 +518,26 @@ namespace sw
         vector<float3>             listPosition;
         for ( const ParkStaff& staff : simulation.getStaff() )
         {
-            listPosition.push_back( staff._position + float3{ 0.0f, Internal::kStaffLift, 0.0f } );
+            listPosition.push_back( staff._position ); // 사람 메시의 원점은 발밑이다(손님 프리팹과 같다)
         }
-        placeMarkers( manager, _listStaffView, listPosition, _markerPrefab, Internal::kStaffScale, _staffColor, "ParkStaff" );
+        placeMarkers( manager, _listStaffView, listPosition, _staffPrefab, Internal::kStaffScale, _staffColor, "ParkStaff" );
+        _staffModelCount = 0;
+        for ( size_t index = 0; index < simulation.getStaff().size() && index < _listStaffView.size(); ++index )
+        {
+            GameObject* const    pObject = manager.resolveGameObject( _listStaffView[index] );
+            MeshComponent* const pMesh   = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
+            if ( pMesh == nullptr )
+                continue;
+            if ( pObject->getComponent<MeshImpostorComponent>() != nullptr )
+                ++_staffModelCount;
+            // 걷는 쪽을 본다(손님과 같다). 서 있으면 마지막 방향을 지킨다.
+            const ParkStaff& staff = simulation.getStaff()[index];
+            if ( staff._listRoute.empty() )
+                continue;
+            const float3 move{ staff._listRoute.front()._x - staff._position._x, 0.0f, staff._listRoute.front()._z - staff._position._z };
+            if ( move._x * move._x + move._z * move._z > MathUtil::kEpsilon )
+                pMesh->setLocalRotation( float3{ 0.0f, OrientationUtil::computeYaw( move ), 0.0f } );
+        }
 
         listPosition.clear();
         for ( const float3& litter : simulation.getLitter() )
@@ -559,6 +576,9 @@ namespace sw
                 return;
             pMesh->setLocalScale( scale );
             (void)_tintCache.apply( *pMesh, color ); // 머티리얼 없는 프리팹은 제 색 그대로다
+            MeshImpostorComponent* const pImpostor = pObject->getComponent<MeshImpostorComponent>();
+            if ( pImpostor != nullptr )
+                pImpostor->setTint( color ); // 멀리서 그리는 카드도 같은 색이다
             inoutListPool.push_back( pObject->getHandle() );
         }
         for ( size_t index = 0; index < inoutListPool.size(); ++index )

@@ -112,7 +112,9 @@ namespace sw
     private:
         PROPERTY( Category = "Prefabs" )
         AssetRef<PrefabAsset> _guestPrefab;
-        PROPERTY( Category = "Prefabs", Tooltip = "Placeholder for staff and animals; scale and colour are set by this view" )
+        PROPERTY( Category = "Prefabs", Tooltip = "Person mesh for staff; scale and colour are set by this view" )
+        AssetRef<PrefabAsset> _staffPrefab;
+        PROPERTY( Category = "Prefabs", Tooltip = "Placeholder for animals; scale and colour are set by this view" )
         AssetRef<PrefabAsset> _markerPrefab;
         PROPERTY( Category = "Prefabs" )
         AssetRef<PrefabAsset> _carFrontPrefab;
@@ -234,6 +236,8 @@ namespace sw
         uint8 _bTiltShift : 1;
         PROPERTY( Transient )
         vector<GameObjectHandle> _listStaffView{};
+        PROPERTY( Transient, ReadOnly, Watch = "ThemePark.StaffModelCount" )
+        uint32 _staffModelCount{ 0 }; ///< 사람 메시로 그리는 직원 수(자리 표시 캡슐이면 0)
         PROPERTY( Transient )
         vector<GameObjectHandle> _listLitterView{};
         PROPERTY( Transient )
