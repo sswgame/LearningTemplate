@@ -116,10 +116,12 @@ SW_TEST_CASE( SeaVoyageSimTest, AnchorAllowsDiveForTreasure )
 {
     sw::SeaShipDef ship;
     sw::SeaSiteDef wreck;
-    wreck._depth    = 3.0f;
     wreck._treasure = 40;
+    sw::SeaIslandDef island; // 물가가 난파선 옆이라 바닥이 3 m 다
+    island._x      = -16.0f;
+    island._radius = 10.0f;
     sw::SeaVoyageSim sim;
-    sim.initialize( ship, ship, { wreck } );
+    sim.initialize( ship, ship, { wreck }, { island } );
     sim.setPose( sw::SeaVoyageSim::kEnemyShip, SeaVoyageTestInternal::makePose( 500.0f, 0.0f ) );
     sw::SeaOrders dive;
     dive._bDive = SW_TRUE;
@@ -135,6 +137,105 @@ SW_TEST_CASE( SeaVoyageSimTest, AnchorAllowsDiveForTreasure )
     SW_EXPECT_TRUE( sim.getBreath() < 1.0f );
     sim.step( dive, SeaVoyageTestInternal::kStep );
     SW_EXPECT_FALSE( sim.isDiving() );
+}
+
+/**
+ * @brief [SeaVoyageSimTest] 깊은 바다에서는 닻이 닿지 않고, 흘수보다 얕은 곳에서 밀면 선수가 긁힌다
+ */
+SW_TEST_CASE( SeaVoyageSimTest, SeabedDecidesAnchorAndGrounding )
+{
+    sw::SeaShipDef   ship;
+    sw::SeaIslandDef island;
+    island._radius = 10.0f;
+    sw::SeaVoyageSim sim;
+    sim.initialize( ship, ship, {}, { island } );
+    sim.setAnchorDown( true );
+    sim.setPose( sw::SeaVoyageSim::kPlayerShip, SeaVoyageTestInternal::makePose( 100.0f, 0.0f ) );
+    SW_EXPECT_FALSE( sim.doesAnchorHold() );
+    SW_EXPECT_FALSE( sim.isAground( sw::SeaVoyageSim::kPlayerShip ) );
+
+    sw::SeaPose shoal = SeaVoyageTestInternal::makePose( 11.0f, 0.0f ); // 물가에서 1 m — 수심 0.5 m
+    shoal._speed      = 2.0f;
+    sim.setPose( sw::SeaVoyageSim::kPlayerShip, shoal );
+    sim.step( sw::SeaOrders{}, SeaVoyageTestInternal::kStep );
+    SW_EXPECT_TRUE( sim.doesAnchorHold() );
+    SW_EXPECT_TRUE( sim.isAground( sw::SeaVoyageSim::kPlayerShip ) );
+    SW_EXPECT_TRUE( sim.getShip( sw::SeaVoyageSim::kPlayerShip ).computeHull() < 1.0f );
+}
+
+/**
+ * @brief [SeaVoyageSimTest] 선원이 많은 적은 내 갑판으로 건너오고, 막아 내면 이긴다
+ */
+SW_TEST_CASE( SeaVoyageSimTest, LargerCrewRaidsPlayerDeck )
+{
+    sw::SeaShipDef ship;
+    ship._crewCount        = 2;
+    ship._crewDamage       = 30.0f;
+    sw::SeaShipDef raider  = ship;
+    raider._crewCount      = 3;
+    raider._crewHealth     = 5.0f;
+    raider._crewDamage     = 1.0f;
+    raider._cannonsPerSide = 0;
+    sw::SeaVoyageSim sim;
+    sim.initialize( ship, raider, {} );
+    sim.setPose( sw::SeaVoyageSim::kEnemyShip, SeaVoyageTestInternal::makePose( 4.0f, 0.0f ) );
+    sim.step( sw::SeaOrders{}, SeaVoyageTestInternal::kStep );
+    SW_REQUIRE_TRUE( sim.isRaided() );
+    SW_EXPECT_TRUE( sim.getPlayerDeck() == sw::SeaVoyageSim::kPlayerShip );
+    SW_EXPECT_TRUE( sim.getBoarders().size() == 3 );
+    SeaVoyageTestInternal::run( sim, sw::SeaOrders{}, 80 );
+    SW_EXPECT_TRUE( sim.isCaptured() );
+    SW_EXPECT_FALSE( sim.isBoarding() );
+}
+
+/**
+ * @brief [SeaVoyageSimTest] 입질 때 챈 것만 잡히고, 항구에 닻을 내리고 정박하면 수리한다
+ */
+SW_TEST_CASE( SeaVoyageSimTest, FishesOnBiteAndDocksAtAnchor )
+{
+    sw::SeaShipDef   ship;
+    sw::SeaSiteDef   port;
+    sw::SeaIslandDef island;
+    island._x      = 20.0f;
+    island._radius = 10.0f;
+    sw::SeaVoyageSim sim;
+    sim.initialize( ship, ship, { port }, { island } );
+    sim.setPose( sw::SeaVoyageSim::kEnemyShip, SeaVoyageTestInternal::makePose( 500.0f, 0.0f ) );
+
+    sw::SeaOrders fish;
+    fish._bFish = SW_TRUE;
+    sim.step( fish, SeaVoyageTestInternal::kStep );
+    sim.step( fish, SeaVoyageTestInternal::kStep ); // 입질 전에 채면 놓친다
+    SW_EXPECT_TRUE( sim.getFishCount() == 0 );
+    sim.step( fish, SeaVoyageTestInternal::kStep );
+    SeaVoyageTestInternal::run( sim, sw::SeaOrders{}, 35 );
+    SW_REQUIRE_TRUE( sim.isBiting() );
+    sim.step( fish, SeaVoyageTestInternal::kStep );
+    SW_EXPECT_TRUE( sim.getFishCount() == 1 );
+
+    sw::SeaOrders dock;
+    dock._bDock = SW_TRUE;
+    sim.step( dock, SeaVoyageTestInternal::kStep );
+    SW_EXPECT_TRUE( sim.getDockCount() == 0 ); // 닻 없이는 정박하지 않는다
+    sim.setAnchorDown( true );
+    sim.step( dock, SeaVoyageTestInternal::kStep );
+    SW_EXPECT_TRUE( sim.getDockCount() == 1 );
+}
+
+/**
+ * @brief [SeaVoyageSimTest] 적 조타는 멀면 뱃머리를 돌려 다가가고, 가까우면 현측을 돌린다
+ */
+SW_TEST_CASE( SeaVoyageSimTest, HelmApproachesThenTurnsBroadside )
+{
+    const sw::SeaPose self = SeaVoyageTestInternal::makePose( 0.0f, 0.0f );
+    sw::float32       rudder{};
+    sw::float32       throttle{};
+    sw::SeaVoyageSim::computeHelm( self, SeaVoyageTestInternal::makePose( 30.0f, 30.0f ), 40.0f, rudder, throttle );
+    SW_EXPECT_TRUE( rudder > 0.0f );
+    SW_EXPECT_TRUE( throttle == 1.0f );
+    sw::SeaVoyageSim::computeHelm( self, SeaVoyageTestInternal::makePose( 1.0f, 10.0f ), 40.0f, rudder, throttle );
+    SW_EXPECT_TRUE( rudder < 0.0f );
+    SW_EXPECT_TRUE( throttle < 1.0f );
 }
 
 SW_TEST_FILE_END()

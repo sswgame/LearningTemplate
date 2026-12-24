@@ -54,7 +54,7 @@ namespace sw
             SW_LOG_ERROR_ID( "SeaVoyage.UnknownShip", "[SeaVoyage] ship kind '%#' or '%#' is not in the catalog", _playerShipKind.c_str(), _enemyShipKind.c_str() );
             return false;
         }
-        _sim.initialize( *pPlayer, *pEnemy, _pCatalog->getSites() );
+        _sim.initialize( *pPlayer, *pEnemy, _pCatalog->getSites(), _pCatalog->getIslands() );
         _bReady = SW_TRUE;
         return true;
     }
@@ -117,11 +117,13 @@ namespace sw
             helm._rudder                    = bSteeredByPlayer ? _helm._x : state._rudder;
             helm._throttle                  = bSteeredByPlayer ? _helm._y : state._throttle;
             const bool bNoHelm              = state.isSunk() || ( ship == SeaVoyageSim::kEnemyShip && _sim.isCaptured() );
+            if ( _sim.isAground( ship ) )
+                helm._throttle = MathUtil::min( helm._throttle, 0.0f ); // 얹히면 앞으로는 못 가고 후진으로 뺀다
             pBoat->setHelmInput( bNoHelm ? BoatHelmInput{} : helm );
             if ( ship == SeaVoyageSim::kPlayerShip )
             {
                 pBoat->setSailTrim( _sailTrim );
-                pBoat->setAnchorDown( _bAnchored == SW_TRUE );
+                pBoat->setAnchorDown( _sim.doesAnchorHold() );
             }
             if ( BuoyancyComponent* const pBuoyancy = pObject->getComponent<BuoyancyComponent>() )
             {
@@ -197,6 +199,41 @@ namespace sw
             return nullopt;
         const size_t count = _sim.getShip( SeaVoyageSim::kPlayerShip )._listWake.size() + _sim.getShip( SeaVoyageSim::kEnemyShip )._listWake.size();
         return optional<int32>{ static_cast<int32>( count ) };
+    }
+
+    optional<int32> SeaVoyageGameModeComponent::findGold() const
+    {
+        if ( hasVoyage() == false )
+            return nullopt;
+        return optional<int32>{ _sim.getGold() };
+    }
+
+    optional<int32> SeaVoyageGameModeComponent::findFishCount() const
+    {
+        if ( hasVoyage() == false )
+            return nullopt;
+        return optional<int32>{ _sim.getFishCount() };
+    }
+
+    optional<int32> SeaVoyageGameModeComponent::findBiting() const
+    {
+        if ( hasVoyage() == false )
+            return nullopt;
+        return optional<int32>{ _sim.isBiting() ? 1 : 0 };
+    }
+
+    optional<float32> SeaVoyageGameModeComponent::findDeckForward() const
+    {
+        if ( hasVoyage() == false )
+            return nullopt;
+        return optional<float32>{ _sim.getPlayer()._deck._y };
+    }
+
+    optional<float32> SeaVoyageGameModeComponent::findDepth() const
+    {
+        if ( hasVoyage() == false )
+            return nullopt;
+        return optional<float32>{ _sim.computeDepth( _sim.getShip( SeaVoyageSim::kPlayerShip )._pose._position ) };
     }
 
     void SeaVoyageGameModeComponent::serializeGameState( StateIO& io )

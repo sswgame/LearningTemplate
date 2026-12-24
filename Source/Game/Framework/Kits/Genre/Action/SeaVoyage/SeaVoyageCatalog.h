@@ -59,6 +59,26 @@ namespace sw
         float32 _deckHalfWidth{ 0.9f };
         PROPERTY( Min = 0.1, Units = m, Tooltip = "Half length of the deck people walk on" )
         float32 _deckHalfLength{ 2.8f };
+        PROPERTY( Min = 0.1, Units = m, Tooltip = "The hull touches the sea floor where the water is shallower than this" )
+        float32 _draft{ 1.2f };
+    };
+
+    /** @brief 섬 하나 — 물가(수심 0)에서 바깥으로 갈수록 깊어진다. 해안 · 수심 · 좌초 · 닻 · 잠수가 이 값에서 나온다. */
+    REFLECT()
+    struct SeaIslandDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY()
+        float32 _x{ 0.0f };
+        PROPERTY()
+        float32 _z{ 0.0f };
+        PROPERTY( Min = 0.0, Units = m, Tooltip = "Radius of the shore line" )
+        float32 _radius{ 10.0f };
+        PROPERTY( Min = 0.01, Tooltip = "Metres of depth gained per metre away from the shore" )
+        float32 _slope{ 0.5f };
     };
 
     /** @brief 해도의 한 지점입니다. 보물이 있으면 잠수하는 난파선, 없으면 항구입니다. */
@@ -77,8 +97,6 @@ namespace sw
         float32 _z{ 0.0f };
         PROPERTY( Min = 1.0, Units = m, Tooltip = "Radius the ship has to be in; the site is charted from six times as far" )
         float32 _radius{ 12.0f };
-        PROPERTY( Min = 0.0, Units = m, Tooltip = "Sea depth there: the anchor holds only if the rode reaches, and a dive takes as long as it is deep" )
-        float32 _depth{ 6.0f };
         PROPERTY( Min = 0, Tooltip = "Gold in the wreck (0: a port)" )
         int32 _treasure{ 0 };
     };
@@ -101,16 +119,18 @@ namespace sw
 
         SeaVoyageCatalog();
 
-        const SeaShipDef*         findShip( const hashed_string& id ) const { return _ships.find( CatalogKey<SeaShipDef>( id ) ); }
-        const vector<SeaSiteDef>& getSites() const { return _sites.getAll(); }
+        const SeaShipDef*           findShip( const hashed_string& id ) const { return _ships.find( CatalogKey<SeaShipDef>( id ) ); }
+        const vector<SeaSiteDef>&   getSites() const { return _sites.getAll(); }
+        const vector<SeaIslandDef>& getIslands() const { return _islands.getAll(); }
 
     private:
         static constexpr const utf8* kXMLRootName = "SeaVoyageCatalog"; ///< 루트 요소(`XMLCatalog`)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
 
     private:
-        GameCatalog<SeaShipDef> _ships;
-        GameCatalog<SeaSiteDef> _sites;
+        GameCatalog<SeaShipDef>   _ships;
+        GameCatalog<SeaSiteDef>   _sites;
+        GameCatalog<SeaIslandDef> _islands;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 `SharedAssetCache<SeaVoyageCatalog>::acquire` 로 한 벌을 받습니다. */

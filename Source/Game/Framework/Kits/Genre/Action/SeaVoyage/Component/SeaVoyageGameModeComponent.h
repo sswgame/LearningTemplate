@@ -59,6 +59,7 @@ namespace sw
         void requestFire() { _orders._bFire = SW_TRUE; }
         void requestDock() { _orders._bDock = SW_TRUE; }
         void requestDive() { _orders._bDive = SW_TRUE; }
+        void requestFish() { _orders._bFish = SW_TRUE; }
         void toggleAnchor() { _bAnchorToggled = SW_TRUE; }
         /** @brief 돛 활대를 @p delta 만큼 더 풉니다(0..1 안). */
         void adjustSailTrim( float32 delta );
@@ -80,6 +81,16 @@ namespace sw
         optional<int32> findChartedCount() const;
         FUNCTION( Watch = "SeaVoyage.Wake", Tooltip = "Wake points behind both ships" )
         optional<int32> findWakeCount() const;
+        FUNCTION( Watch = "SeaVoyage.Gold", Tooltip = "Gold salvaged from wrecks" )
+        optional<int32> findGold() const;
+        FUNCTION( Watch = "SeaVoyage.Fish", Tooltip = "Fish caught from the deck" )
+        optional<int32> findFishCount() const;
+        FUNCTION( Watch = "SeaVoyage.Biting", Tooltip = "1 while a fish is on the hook and can be pulled" )
+        optional<int32> findBiting() const;
+        FUNCTION( Watch = "SeaVoyage.DeckForward", Tooltip = "Player position along the deck toward the bow, in metres" )
+        optional<float32> findDeckForward() const;
+        FUNCTION( Watch = "SeaVoyage.Depth", Tooltip = "Sea depth under the player ship, in metres" )
+        optional<float32> findDepth() const;
 
     protected:
         [[nodiscard]] bool startGame() override;

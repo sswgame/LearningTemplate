@@ -11,6 +11,7 @@ namespace sw
     SeaVoyageCatalog::SeaVoyageCatalog()
         : _ships{}
         , _sites{}
+        , _islands{}
     {
     }
 
@@ -20,6 +21,7 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&SeaVoyageCatalog::_ships>( "Ship" ),
             Element::of<&SeaVoyageCatalog::_sites>( "Site" ),
+            Element::of<&SeaVoyageCatalog::_islands>( "Island" ),
         };
         return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement ); // 틀린 항목이 하나라도 있으면 로드 실패다
     }

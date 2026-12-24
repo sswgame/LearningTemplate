@@ -66,7 +66,7 @@
 			<GameObject _schemaVersion="0" _name="SeaVoyageGameMode" _bActive="true">
 				<_listComponent>
 					<SeaVoyageGameModeComponent _localID="11840725591330984021" _playerShip="6" _enemyShip="7" _playerShipKind="brig" _enemyShipKind="raider" _resultHold="5" _winReward="60" />
-					<SeaVoyageViewComponent _localID="3052718846619750137" _helmAction="SeaVoyage.Helm" _fireAction="SeaVoyage.Fire" _attackAction="SeaVoyage.Attack" _anchorAction="SeaVoyage.Anchor" _dockAction="SeaVoyage.Dock" _diveAction="SeaVoyage.Dive" _trimAction="SeaVoyage.Trim" _camera="1" _boxPrefab="guid:d2d9056c68a15eabd00a04317606c0de" _playerColor="0.95,0.85,0.45,1" _crewColor="0.3,0.55,0.95,1" _enemyColor="0.85,0.25,0.2,1" _ballColor="0.1,0.1,0.1,1" _foamColor="0.95,0.97,1,1" _portColor="0.2,0.7,0.3,1" _wreckColor="0.6,0.45,0.2,1" />
+					<SeaVoyageViewComponent _localID="3052718846619750137" _helmAction="SeaVoyage.Helm" _fireAction="SeaVoyage.Fire" _attackAction="SeaVoyage.Attack" _anchorAction="SeaVoyage.Anchor" _dockAction="SeaVoyage.Dock" _diveAction="SeaVoyage.Dive" _trimAction="SeaVoyage.Trim" _fishAction="SeaVoyage.Fish" _islandColor="0.8,0.72,0.5,1" _camera="1" _boxPrefab="guid:d2d9056c68a15eabd00a04317606c0de" _playerColor="0.95,0.85,0.45,1" _crewColor="0.3,0.55,0.95,1" _enemyColor="0.85,0.25,0.2,1" _ballColor="0.1,0.1,0.1,1" _foamColor="0.95,0.97,1,1" _portColor="0.2,0.7,0.3,1" _wreckColor="0.6,0.45,0.2,1" />
 					<HUDControllerComponent _localID="6035712984471520913" _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />
 				</_listComponent>
 			</GameObject>

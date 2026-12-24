@@ -26,6 +26,7 @@ namespace sw
             static constexpr float32 kBoarderSpeedRatio = 0.6f; ///< 싸우며 걷는 속력(걷기의 비율)
             static constexpr float32 kCloseRatio        = 0.8f; ///< 칼이 닿는 거리의 이 비율까지 다가간다
             static constexpr float32 kStrikeReach       = 0.5f; ///< 플레이어 칼이 선원보다 더 닿는 거리(m)
+            static constexpr float32 kGroundDamageRate  = 0.1f; ///< 얹힌 채 밀 때 선수 칸이 초당 입는 피해
 
             static float32 computeLength( const float2& value ) { return MathUtil::sqrt( value._x * value._x + value._y * value._y ); }
             static float32 computeDistance( const float2& a, const float2& b ) { return computeLength( float2{ b._x - a._x, b._y - a._y } ); }
@@ -168,7 +169,63 @@ namespace sw
         return tasks;
     }
 
-    void SeaVoyageSim::initialize( const SeaShipDef& playerShip, const SeaShipDef& enemyShip, const vector<SeaSiteDef>& listSite )
+    float32 SeaVoyageSim::computeDepth( const float2& position ) const
+    {
+        float32 depth = kOpenDepth;
+        for ( const SeaIslandDef& island : _listIsland )
+        {
+            const float32 offshore = SeaVoyageSimInternal::computeDistance( position, float2{ island._x, island._z } ) - island._radius;
+            depth                  = MathUtil::min( depth, MathUtil::max( 0.0f, offshore * island._slope ) );
+        }
+        return depth;
+    }
+
+    bool SeaVoyageSim::isAground( int32 ship ) const
+    {
+        const SeaShip& state = _arrShip[ship];
+        return state._pDef != nullptr && computeDepth( state._pose._position ) < state._pDef->_draft;
+    }
+
+    void SeaVoyageSim::stepFishing( const SeaOrders& orders, float32 deltaTime )
+    {
+        const bool bStill   = MathUtil::abs( _arrShip[kPlayerShip]._pose._speed ) <= kDockSpeed;
+        const bool bCanFish = bStill && isBoarding() == false && isDiving() == false;
+        if ( bCanFish == false )
+        {
+            _bFishing = SW_FALSE;
+            _bBiting  = SW_FALSE;
+            return;
+        }
+        (void)_fishTimer.update( GameSeconds{ deltaTime } ); // 끝난 걸음인지는 isActive 로 본다
+        if ( _bFishing == SW_FALSE )
+        {
+            if ( orders._bFish == SW_TRUE )
+            {
+                _bFishing = SW_TRUE;
+                _fishTimer.start( kBiteDelay );
+            }
+            return;
+        }
+        if ( orders._bFish == SW_TRUE )
+        {
+            _fishCount += isBiting() ? 1 : 0; // 입질 전에 채면 놓친다
+            _bFishing = SW_FALSE;
+            _bBiting  = SW_FALSE;
+            return;
+        }
+        if ( _fishTimer.isActive() )
+            return;
+        if ( isBiting() )
+        {
+            _bFishing = SW_FALSE;
+            _bBiting  = SW_FALSE;
+            return;
+        }
+        _bBiting = SW_TRUE;
+        _fishTimer.start( kBiteWindow );
+    }
+
+    void SeaVoyageSim::initialize( const SeaShipDef& playerShip, const SeaShipDef& enemyShip, const vector<SeaSiteDef>& listSite, const vector<SeaIslandDef>& listIsland )
     {
         *this                       = SeaVoyageSim{};
         _arrShip[kPlayerShip]._pDef = &playerShip;
@@ -177,7 +234,8 @@ namespace sw
         {
             SeaVoyageSimInternal::placeCrew( ship );
         }
-        _listSite = listSite;
+        _listSite   = listSite;
+        _listIsland = listIsland;
         _listCharted.resize( listSite.size(), SW_FALSE );
         _listLooted.resize( listSite.size(), SW_FALSE );
         _player._health = kPlayerHealth;
@@ -203,15 +261,22 @@ namespace sw
         const bool    bCanGrapple = bBothAfloat && bGrapple && bOnDeck;
         if ( bCanGrapple && bMayBoard )
         {
-            // 갈고리를 걸면 선원과 플레이어가 적선의 맞닿은 현으로 건너간다.
-            const float32 side = toDeck( enemy._pose, player._pose._position )._x >= 0.0f ? 1.0f : -1.0f;
-            _bBoarding         = SW_TRUE;
-            _listBoarder       = player._listCrew;
+            // 갈고리를 걸면 선원이 많은 쪽이 상대 배의 맞닿은 현으로 건너간다. 내가 건너가면 플레이어도 함께 간다.
+            const bool     bRaid = enemy._listCrew.size() > player._listCrew.size();
+            SeaShip&       deck  = bRaid ? player : enemy;
+            const SeaShip& from  = bRaid ? enemy : player;
+            const float32  side  = toDeck( deck._pose, from._pose._position )._x >= 0.0f ? 1.0f : -1.0f;
+            _bBoarding           = SW_TRUE;
+            _bRaided             = bRaid ? SW_TRUE : SW_FALSE;
+            _listBoarder         = from._listCrew;
             for ( SeaFighter& boarder : _listBoarder )
             {
-                boarder._deck._x = side * enemy._pDef->_deckHalfWidth;
+                boarder._deck._x = side * deck._pDef->_deckHalfWidth;
             }
-            _player._deck = float2{ side * enemy._pDef->_deckHalfWidth, 0.0f };
+            if ( bRaid )
+                enemy._listCrew.clear();
+            else
+                _player._deck = float2{ side * enemy._pDef->_deckHalfWidth, 0.0f };
         }
 
         if ( isBoarding() )
@@ -234,6 +299,7 @@ namespace sw
         computeHelm( player._pose, enemy._pose, player._pDef->_cannonRange, player._rudder, player._throttle );
         stepBalls( deltaTime );
         stepSites( orders, deltaTime );
+        stepFishing( orders, deltaTime );
     }
 
     void SeaVoyageSim::stepShip( SeaShip& ship, float32 deltaTime )
@@ -255,6 +321,12 @@ namespace sw
             ship._arrDamage[section] -= fixed;
             repair -= fixed;
             ship._arrWater[section] = MathUtil::min( 1.0f, ship._arrWater[section] + def._leakRate * ship._arrDamage[section] * deltaTime );
+        }
+        const bool bScraping = computeDepth( ship._pose._position ) < def._draft && MathUtil::abs( ship._pose._speed ) > SeaVoyageSimInternal::kWakeMinSpeed;
+        if ( bScraping )
+        {
+            ship._arrDamage[0] = MathUtil::min( 1.0f, ship._arrDamage[0] + SeaVoyageSimInternal::kGroundDamageRate * deltaTime );
+            ship._arrDamage[1] = MathUtil::min( 1.0f, ship._arrDamage[1] + SeaVoyageSimInternal::kGroundDamageRate * deltaTime );
         }
         float32 bail = def._bailRate * static_cast<float32>( ship._tasks._bail ) * deltaTime;
         for ( float32& water : ship._arrWater )
@@ -344,43 +416,51 @@ namespace sw
         using Internal  = SeaVoyageSimInternal;
         SeaShip& player = _arrShip[kPlayerShip];
         SeaShip& enemy  = _arrShip[kEnemyShip];
-        walkPlayer( orders._move, *enemy._pDef, deltaTime );
+        walkPlayer( orders._move, isRaided() ? *player._pDef : *enemy._pDef, deltaTime );
+        // 방어하는 갑판이 어느 쪽이든 아군과 적의 목록만 바뀐다.
+        vector<SeaFighter>& listAlly = isRaided() ? player._listCrew : _listBoarder;
+        vector<SeaFighter>& listFoe  = isRaided() ? _listBoarder : enemy._listCrew;
         (void)_strikeCooldown.update( GameSeconds{ deltaTime } ); // 끝난 걸음인지는 아래 isActive 로 본다
         if ( orders._bAttack == SW_TRUE && _strikeCooldown.isActive() == false )
         {
-            const int32 foe = Internal::findNearest( enemy._listCrew, _player._deck );
-            if ( foe >= 0 && Internal::computeDistance( _player._deck, enemy._listCrew[foe]._deck ) <= kMeleeRange + Internal::kStrikeReach )
-                (void)DepletingValue::take( enemy._listCrew[foe]._health, kPlayerStrike ); // 쓰러진 사람은 아래에서 뺀다
+            const int32 foe = Internal::findNearest( listFoe, _player._deck );
+            if ( foe >= 0 && Internal::computeDistance( _player._deck, listFoe[foe]._deck ) <= kMeleeRange + Internal::kStrikeReach )
+                (void)DepletingValue::take( listFoe[foe]._health, kPlayerStrike ); // 쓰러진 사람은 아래에서 뺀다
             _strikeCooldown.start( kStrikeTime );
         }
         const float32 stepLength = kWalkSpeed * Internal::kBoarderSpeedRatio * deltaTime;
-        for ( SeaFighter& boarder : _listBoarder )
+        for ( SeaFighter& ally : listAlly )
         {
-            const int32 foe = Internal::findNearest( enemy._listCrew, boarder._deck );
+            const int32 foe = Internal::findNearest( listFoe, ally._deck );
             if ( foe < 0 )
                 break;
-            Internal::approach( boarder._deck, enemy._listCrew[foe]._deck, stepLength, kMeleeRange * Internal::kCloseRatio );
-            if ( Internal::computeDistance( boarder._deck, enemy._listCrew[foe]._deck ) <= kMeleeRange )
-                (void)DepletingValue::take( enemy._listCrew[foe]._health, player._pDef->_crewDamage * deltaTime );
+            Internal::approach( ally._deck, listFoe[foe]._deck, stepLength, kMeleeRange * Internal::kCloseRatio );
+            if ( Internal::computeDistance( ally._deck, listFoe[foe]._deck ) <= kMeleeRange )
+                (void)DepletingValue::take( listFoe[foe]._health, player._pDef->_crewDamage * deltaTime );
         }
-        for ( SeaFighter& defender : enemy._listCrew )
+        for ( SeaFighter& attacker : listFoe )
         {
-            // 방어 선원은 플레이어와 건너온 선원 가운데 가까운 쪽에 붙는다.
-            const int32 boarder = Internal::findNearest( _listBoarder, defender._deck );
-            const bool  bPlayer = boarder < 0 || Internal::computeDistance( defender._deck, _player._deck ) < Internal::computeDistance( defender._deck, _listBoarder[boarder]._deck );
-            SeaFighter& foe     = bPlayer ? _player : _listBoarder[boarder];
-            Internal::approach( defender._deck, foe._deck, stepLength, kMeleeRange * Internal::kCloseRatio );
-            if ( Internal::computeDistance( defender._deck, foe._deck ) <= kMeleeRange )
-                (void)DepletingValue::take( foe._health, enemy._pDef->_crewDamage * deltaTime );
+            // 적 선원은 플레이어와 아군 선원 가운데 가까운 쪽에 붙는다.
+            const int32 ally    = Internal::findNearest( listAlly, attacker._deck );
+            const bool  bPlayer = ally < 0 || Internal::computeDistance( attacker._deck, _player._deck ) < Internal::computeDistance( attacker._deck, listAlly[ally]._deck );
+            SeaFighter& target  = bPlayer ? _player : listAlly[ally];
+            Internal::approach( attacker._deck, target._deck, stepLength, kMeleeRange * Internal::kCloseRatio );
+            if ( Internal::computeDistance( attacker._deck, target._deck ) <= kMeleeRange )
+                (void)DepletingValue::take( target._health, enemy._pDef->_crewDamage * deltaTime );
         }
-        Internal::removeFallen( _listBoarder );
-        Internal::removeFallen( enemy._listCrew );
-        if ( enemy._listCrew.empty() )
+        Internal::removeFallen( listAlly );
+        Internal::removeFallen( listFoe );
+        if ( listFoe.empty() )
         {
-            _bCaptured       = SW_TRUE;
-            _bBoarding       = SW_FALSE;
-            player._listCrew = _listBoarder;
-            _player._deck    = float2{};
+            // 적 선원이 모두 쓰러졌다 — 건너가서 이겼든 막아 냈든 적선에는 싸울 사람이 없다.
+            _bCaptured = SW_TRUE;
+            _bBoarding = SW_FALSE;
+            if ( isRaided() == false )
+            {
+                player._listCrew = _listBoarder;
+                _player._deck    = float2{};
+            }
+            _listBoarder.clear();
         }
     }
 
@@ -423,9 +503,10 @@ namespace sw
             const int32 wreck = findSiteAround( 1.0f );
             if ( wreck >= 0 )
             {
-                const SeaSiteDef& site = _listSite[wreck];
-                _diveDepth             = MathUtil::min( site._depth, _diveDepth + kDiveSpeed * deltaTime );
-                if ( _diveDepth >= site._depth && _listLooted[wreck] == SW_FALSE )
+                const SeaSiteDef& site  = _listSite[wreck];
+                const float32     floor = computeDepth( float2{ site._x, site._z } );
+                _diveDepth              = MathUtil::min( floor, _diveDepth + kDiveSpeed * deltaTime );
+                if ( _diveDepth >= floor && _listLooted[wreck] == SW_FALSE )
                 {
                     _listLooted[wreck] = SW_TRUE;
                     _gold += site._treasure;
@@ -449,7 +530,7 @@ namespace sw
             return;
         const SeaSiteDef& site    = _listSite[here];
         const bool        bStill  = MathUtil::abs( _arrShip[kPlayerShip]._pose._speed ) <= kDockSpeed;
-        const bool        bMoored = _bAnchorDown == SW_TRUE && site._depth <= kRodeDepth && bStill;
+        const bool        bMoored = doesAnchorHold() && bStill;
         if ( bMoored == false )
             return;
         if ( site._treasure > 0 )

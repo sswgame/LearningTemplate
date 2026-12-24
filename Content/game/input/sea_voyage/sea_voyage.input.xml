@@ -31,4 +31,8 @@
 		<bind source="Key" code="Q"/>
 		<bind source="Gamepad" code="B"/>
 	</action>
+	<action name="SeaVoyage.Fish" layer="SeaVoyage" trigger="Pressed">
+		<bind source="Key" code="R"/>
+		<bind source="Gamepad" code="LeftShoulder"/>
+	</action>
 </InputMap>

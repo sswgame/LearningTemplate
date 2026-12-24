@@ -68,6 +68,7 @@ namespace sw
         uint8  _bFire   : 1; ///< 겨눠지는 현측을 쏜다
         uint8  _bDock   : 1; ///< 항구에 정박한다
         uint8  _bDive   : 1; ///< 잠수하거나 올라온다
+        uint8  _bFish   : 1; ///< 낚싯줄을 던지거나 챈다
 
         SeaOrders()
             : _move{}
@@ -75,6 +76,7 @@ namespace sw
             , _bFire{ SW_FALSE }
             , _bDock{ SW_FALSE }
             , _bDive{ SW_FALSE }
+            , _bFish{ SW_FALSE }
         {
         }
     };
@@ -124,33 +126,46 @@ namespace sw
         static constexpr float32  kDiveSpeed    = 1.0f; ///< 내려가는 속력(m/s)
         static constexpr float32  kWakeSpacing  = 1.5f;
         static constexpr Duration kWakeLife     = Duration::fromSeconds( 6 );
+        static constexpr float32  kOpenDepth    = 30.0f; ///< 섬에서 먼 바다의 수심(m)
+        static constexpr Duration kBiteDelay    = Duration::fromSeconds( 3 );
+        static constexpr Duration kBiteWindow   = Duration::fromMilliseconds( 1500 ); ///< 입질 뒤 챌 수 있는 시간
 
         static constexpr int32 kNone = -1; ///< 겨누는 현 · 지점이 없다
 
         /** @brief 두 배와 해도를 놓습니다. 선원은 갑판에 고르게 선다. */
-        void initialize( const SeaShipDef& playerShip, const SeaShipDef& enemyShip, const vector<SeaSiteDef>& listSite );
+        void initialize( const SeaShipDef& playerShip, const SeaShipDef& enemyShip, const vector<SeaSiteDef>& listSite, const vector<SeaIslandDef>& listIsland = {} );
+        /** @brief 그 자리의 수심(m)입니다. 섬 안은 0 입니다. */
+        float32 computeDepth( const float2& position ) const;
+        /** @brief 배 @p ship 이 흘수보다 얕은 곳에 얹혔습니다. */
+        bool isAground( int32 ship ) const;
+        /** @brief 닻을 내렸고 닻줄이 바닥에 닿습니다. */
+        bool doesAnchorHold() const { return _bAnchorDown == SW_TRUE && computeDepth( _arrShip[kPlayerShip]._pose._position ) <= kRodeDepth; }
         /** @brief 물리 배에서 읽은 자세를 넣습니다. */
         void setPose( int32 ship, const SeaPose& pose ) { _arrShip[ship]._pose = pose; }
         void setAnchorDown( bool bDown ) { _bAnchorDown = bDown ? SW_TRUE : SW_FALSE; }
         /** @brief 규칙을 한 걸음 진행합니다. */
         void step( const SeaOrders& orders, float32 deltaTime );
 
-        const SeaShip&            getShip( int32 ship ) const { return _arrShip[ship]; }
-        const vector<SeaBall>&    getBalls() const { return _listBall; }
-        const SeaFighter&         getPlayer() const { return _player; }
-        int32                     getPlayerDeck() const { return isBoarding() ? kEnemyShip : kPlayerShip; } ///< 플레이어가 선 갑판의 배(승선 중이면 적선)
-        const vector<SeaFighter>& getBoarders() const { return _listBoarder; }                              ///< 적선에 건너간 아군(적선 로컬)
-        bool                      isBoarding() const { return _bBoarding == SW_TRUE; }
-        bool                      isCaptured() const { return _bCaptured == SW_TRUE; }
-        bool                      isDiving() const { return _bDiving == SW_TRUE; }
-        float32                   getBreath() const { return _breath; }
-        float32                   getDiveDepth() const { return _diveDepth; }
-        int32                     getGold() const { return _gold; }
-        int32                     getHitCount() const { return _hitCount; }
-        int32                     getDockCount() const { return _dockCount; }
-        bool                      isCharted( size_t site ) const { return site < _listCharted.size() && _listCharted[site] != 0; }
-        int32                     getChartedCount() const;
-        const vector<SeaSiteDef>& getSites() const { return _listSite; }
+        const SeaShip&              getShip( int32 ship ) const { return _arrShip[ship]; }
+        const vector<SeaBall>&      getBalls() const { return _listBall; }
+        const SeaFighter&           getPlayer() const { return _player; }
+        int32                       getPlayerDeck() const { return isBoarding() && isRaided() == false ? kEnemyShip : kPlayerShip; } ///< 플레이어가 선 갑판의 배
+        const vector<SeaFighter>&   getBoarders() const { return _listBoarder; }                                                     ///< 건너간 쪽(도착한 갑판의 로컬)
+        bool                        isBoarding() const { return _bBoarding == SW_TRUE; }
+        bool                        isRaided() const { return _bRaided == SW_TRUE; } ///< 적이 내 배로 넘어왔다
+        bool                        isBiting() const { return _bBiting == SW_TRUE; }
+        int32                       getFishCount() const { return _fishCount; }
+        const vector<SeaIslandDef>& getIslands() const { return _listIsland; }
+        bool                        isCaptured() const { return _bCaptured == SW_TRUE; }
+        bool                        isDiving() const { return _bDiving == SW_TRUE; }
+        float32                     getBreath() const { return _breath; }
+        float32                     getDiveDepth() const { return _diveDepth; }
+        int32                       getGold() const { return _gold; }
+        int32                       getHitCount() const { return _hitCount; }
+        int32                       getDockCount() const { return _dockCount; }
+        bool                        isCharted( size_t site ) const { return site < _listCharted.size() && _listCharted[site] != 0; }
+        int32                       getChartedCount() const;
+        const vector<SeaSiteDef>&   getSites() const { return _listSite; }
         /** @brief 플레이어 배에서 반경의 @p radiusScale 곱 안인 가장 가까운 지점입니다. 없으면 -1 입니다. */
         int32 findSiteAround( float32 radiusScale ) const;
 
@@ -173,24 +188,31 @@ namespace sw
         void stepBoarding( const SeaOrders& orders, float32 deltaTime );
         void stepSites( const SeaOrders& orders, float32 deltaTime );
         void walkPlayer( const float2& move, const SeaShipDef& deck, float32 deltaTime );
+        void stepFishing( const SeaOrders& orders, float32 deltaTime );
 
     private:
-        SeaShip            _arrShip[2]{};
-        vector<SeaBall>    _listBall{};
-        vector<SeaFighter> _listBoarder{};
-        vector<SeaSiteDef> _listSite{};
-        vector<uint8>      _listCharted{};
-        vector<uint8>      _listLooted{};
-        SeaFighter         _player{};
-        Countdown          _strikeCooldown{};
-        float32            _breath{ 1.0f };
-        float32            _diveDepth{ 0.0f };
-        int32              _gold{ 0 };
-        int32              _hitCount{ 0 };
-        int32              _dockCount{ 0 };
-        uint8              _bBoarding{ SW_FALSE };
-        uint8              _bCaptured{ SW_FALSE };
-        uint8              _bDiving{ SW_FALSE };
-        uint8              _bAnchorDown{ SW_FALSE };
+        SeaShip              _arrShip[2]{};
+        vector<SeaBall>      _listBall{};
+        vector<SeaFighter>   _listBoarder{};
+        vector<SeaSiteDef>   _listSite{};
+        vector<uint8>        _listCharted{};
+        vector<uint8>        _listLooted{};
+        vector<SeaIslandDef> _listIsland{};
+        SeaFighter           _player{};
+        Countdown            _strikeCooldown{};
+        Countdown            _fishTimer{}; ///< 입질까지, 입질 중이면 챌 수 있는 남은 시간
+        int32                _fishCount{ 0 };
+        uint8                _bRaided{ SW_FALSE };
+        uint8                _bFishing{ SW_FALSE };
+        uint8                _bBiting{ SW_FALSE };
+        float32              _breath{ 1.0f };
+        float32              _diveDepth{ 0.0f };
+        int32                _gold{ 0 };
+        int32                _hitCount{ 0 };
+        int32                _dockCount{ 0 };
+        uint8                _bBoarding{ SW_FALSE };
+        uint8                _bCaptured{ SW_FALSE };
+        uint8                _bDiving{ SW_FALSE };
+        uint8                _bAnchorDown{ SW_FALSE };
     };
 } // namespace sw

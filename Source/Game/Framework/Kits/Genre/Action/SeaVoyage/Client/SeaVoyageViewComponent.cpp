@@ -57,6 +57,9 @@ namespace sw
         static constexpr float32 kFullTurnDegrees  = 360.0f;
         static constexpr float32 kBallBaseHeight   = 1.0f; ///< 포탄이 나가고 떨어지는 높이(m)
         static constexpr float32 kDiveHeadroom     = 1.0f; ///< 잠수 카메라가 수면 아래로 먼저 들어가는 깊이(m)
+        static constexpr float32 kIslandHeight     = 2.0f;
+        static constexpr float32 kIslandSink       = 1.2f; ///< 섬 상자가 수면 아래로 잠기는 깊이(m)
+        static constexpr float32 kIslandWidthRatio = 1.6f; ///< 물가 반지름에 대한 상자 한 변(원과 넓이가 비슷하다)
 
     public:
         REFLECT_BODY();
@@ -92,6 +95,8 @@ namespace sw
         hashed_string _dockAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Dive Action" )
         hashed_string _diveAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Fish Action" )
+        hashed_string _fishAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Trim Action", Tooltip = "InputMap 2D action: y lets the sail boom out or hauls it in" )
         hashed_string _trimAction{};
         PROPERTY( Required, Category = "Scene", DisplayName = "Camera", Tooltip = "Camera object carried by the ship" )
@@ -112,6 +117,8 @@ namespace sw
         SRGBColor _portColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Wreck Color" )
         SRGBColor _wreckColor{};
+        PROPERTY( Required, Category = "View", DisplayName = "Island Color" )
+        SRGBColor _islandColor{};
 
         PROPERTY( Transient )
         PrefabViewBatch _boxViews;
@@ -160,6 +167,8 @@ namespace sw
             director.requestDock();
         if ( input.wasActionTriggered( _diveAction ) )
             director.requestDive();
+        if ( input.wasActionTriggered( _fishAction ) )
+            director.requestFish();
     }
 
     void SeaVoyageViewComponent::showPerson( GameObjectManager& manager, const SeaShipFrame& frame, const float2& deck, float32 height, const SRGBColor& color )
@@ -176,7 +185,7 @@ namespace sw
             const SeaShip&               state  = sim.getShip( ship );
             const bool                   bOwn   = ship == SeaVoyageSim::kPlayerShip;
             const optional<SeaShipFrame> frame  = director.findShipFrame( manager, ship );
-            const bool                   bAway  = bOwn && sim.isBoarding(); // 건너간 선원은 적선에 그린다
+            const bool                   bAway  = bOwn && sim.isBoarding() && sim.isRaided() == false; // 건너간 선원은 적선에 그린다
             const bool                   bShown = frame.has_value() && bAway == false;
             if ( bShown )
             {
@@ -201,7 +210,7 @@ namespace sw
             for ( const SeaFighter& boarder : sim.getBoarders() )
             {
                 if ( sim.isBoarding() )
-                    showPerson( manager, *deckFrame, boarder._deck, kBodyHeight, _crewColor );
+                    showPerson( manager, *deckFrame, boarder._deck, kBodyHeight, sim.isRaided() ? _enemyColor : _crewColor );
             }
         }
         for ( const SeaBall& ball : sim.getBalls() )
@@ -209,6 +218,13 @@ namespace sw
             const float32 ratio = MathUtil::saturate( ball._time / ball._flightTime );
             const float3  position{ ball._from._x + ( ball._to._x - ball._from._x ) * ratio, kBallBaseHeight + kBallArc * 4 * ratio * ( 1.0f - ratio ), ball._from._y + ( ball._to._y - ball._from._y ) * ratio };
             (void)_boxViews.show( manager, _boxPrefab, AbsolutePosition{ position }, float3{ kBallSize, kBallSize, kBallSize }, 0.0f, _ballColor );
+        }
+        for ( const SeaIslandDef& island : sim.getIslands() )
+        {
+            _boxViews.showStanding( manager, _boxPrefab, AbsolutePosition{
+                                                             float3{ island._x, -kIslandSink, island._z }
+            },
+                                    float3{ island._radius * kIslandWidthRatio, kIslandHeight, island._radius * kIslandWidthRatio }, _islandColor );
         }
         for ( size_t index = 0; index < sim.getSites().size(); ++index )
         {
@@ -280,11 +296,22 @@ namespace sw
 
         StringBuilder line;
         if ( sim.isDiving() )
+        {
             line.append( "BREATH " ).append( static_cast<int32>( sim.getBreath() * kPercent ) ).append( "%  DEPTH " ).append( static_cast<int32>( sim.getDiveDepth() ) );
+        }
         else if ( sim.isBoarding() )
-            line.append( "BOARDING  FOES " ).append( static_cast<int32>( enemy._listCrew.size() ) );
+        {
+            const size_t foeCount = sim.isRaided() ? sim.getBoarders().size() : enemy._listCrew.size();
+            line.append( "BOARDING  FOES " ).append( static_cast<int32>( foeCount ) );
+        }
         else
-            line.append( "CREW " ).append( static_cast<int32>( player._listCrew.size() ) );
+        {
+            line.append( "CREW " ).append( static_cast<int32>( player._listCrew.size() ) ).append( "  FISH " ).append( sim.getFishCount() );
+            if ( sim.isBiting() )
+                line.append( "  BITE!" );
+            if ( sim.isAground( SeaVoyageSim::kPlayerShip ) )
+                line.append( "  AGROUND" );
+        }
         hud.setLines( status.toString(), chart.toString(), line.toString() );
     }
 } // namespace sw

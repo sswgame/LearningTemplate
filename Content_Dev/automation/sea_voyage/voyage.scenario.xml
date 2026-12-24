@@ -9,7 +9,7 @@
 	<WaitUntil watch="SeaVoyage.Charted" atLeast="1" timeoutFrames="120"/>
 	<Action name="SeaVoyage.Fire"/>
 	<WaitUntil watch="SeaVoyage.Hits" atLeast="1" timeoutFrames="300"/>
-	<Expect watch="SeaVoyage.EnemyHull" atLeast="0.2"/>
+	<Expect watch="SeaVoyage.EnemyHull" atMost="0.999"/>
 	<WaitUntil watch="SeaVoyage.PlayerFlood" atLeast="0.001" timeoutFrames="600"/>
 	<WaitUntil watch="SeaVoyage.Wake" atLeast="3" timeoutFrames="600"/>
 	<Expect watch="Match.Result" is="Ongoing"/>
