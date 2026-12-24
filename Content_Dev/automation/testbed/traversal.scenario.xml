@@ -73,6 +73,22 @@
 	<Tap slot="Key.V" hold="2"/>
 	<WaitUntil watch="Traversal.Mode" target="Player" is="None" timeoutFrames="20"/>
 
+	<!-- ⑤-2 장비 바꾸기(G) — 스노우보드를 지나 인라인은 바퀴가 신발이라 발 들림이 0 이다. 한 바퀴 돌아 스케이트보드로 돌아온다 -->
+	<WaitUntil watch="Traversal.Mode" target="Player" is="None" timeoutFrames="60"/>
+	<Tap slot="Key.G" hold="2"/>
+	<WaitUntil watch="Traversal.Gear" target="Player" equals="1" timeoutFrames="20"/>
+	<Tap slot="Key.G" hold="2"/>
+	<WaitUntil watch="Traversal.Gear" target="Player" equals="2" timeoutFrames="20"/>
+	<Tap slot="Key.V" hold="2"/>
+	<WaitUntil watch="Traversal.Mode" target="Player" is="Ride" timeoutFrames="20"/>
+	<Expect watch="Traversal.FootLift" target="Player" atMost="0.02"/>
+	<Tap slot="Key.V" hold="2"/>
+	<WaitUntil watch="Traversal.Mode" target="Player" is="None" timeoutFrames="60"/>
+	<Tap slot="Key.G" hold="2"/>
+	<WaitUntil watch="Traversal.Gear" target="Player" equals="3" timeoutFrames="20"/>
+	<Tap slot="Key.G" hold="2"/>
+	<WaitUntil watch="Traversal.Gear" target="Player" equals="0" timeoutFrames="20"/>
+
 	<!-- ⑥ 레일 — 걸어 방향을 잡고 타서 뛰어오른다 -->
 	<DevCommand line="object.place Player -20 0.05 0"/>
 	<Press slot="Key.W"/>

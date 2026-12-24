@@ -460,7 +460,7 @@ namespace sw
 
             static void stepRide( Context& context )
             {
-                const RideGearDef&       gear  = context._tuning._rideGear;
+                const RideGearDef&       gear  = context._tuning.getRideGear( context._state._gearIndex );
                 const TraversalInput&    input = context._input;
                 CharacterTraversalState& state = context._state;
                 if ( input._bRidePressed )
@@ -548,7 +548,7 @@ namespace sw
 
             static void stepGrind( Context& context )
             {
-                const RideGearDef&       gear     = context._tuning._rideGear;
+                const RideGearDef&       gear     = context._tuning.getRideGear( context._state._gearIndex );
                 CharacterTraversalState& state    = context._state;
                 const float3             flat     = flatten( state._velocity );
                 const float32            speed    = flat.getLength();
@@ -835,6 +835,12 @@ namespace sw
         _airTime     = 0.0f;
     }
 
+    const RideGearDef& CharacterTraversalDef::getRideGear( int32 index ) const
+    {
+        const bool bListed = 0 < index && index < getRideGearCount();
+        return bListed ? _listRideGear[static_cast<size_t>( index - 1 )] : _rideGear;
+    }
+
     TraversalOutput CharacterTraversalDef::step( const ITraversalWorld& world, const TraversalInput& input, const TraversalBody& body, CharacterTraversalState& inoutState,
                                                  float32 deltaTime ) const
     {
@@ -846,6 +852,8 @@ namespace sw
         Internal::Context context{ *this, world, input, body, inoutState, output, deltaTime };
         inoutState._releaseLeft = MathUtil::max( 0.0f, inoutState._releaseLeft - deltaTime );
         inoutState._elapsed += deltaTime;
+        if ( input._bGearPressed && inoutState._mode == TraversalMode::None )
+            inoutState._gearIndex = ( inoutState._gearIndex + 1 ) % getRideGearCount();
         const bool bResting = inoutState._mode == TraversalMode::None && body._bGrounded;
         if ( bResting || body._wind._y > 0.0f )
             inoutState._staminaSpent = MathUtil::max( 0.0f, inoutState._staminaSpent - _staminaRecovery * deltaTime );
@@ -990,10 +998,11 @@ namespace sw
             case TraversalMode::Grind:
             {
                 // 두 발은 딛은 경사를 따라 놓는다. 높이는 발 디딤이 올린 만큼이라 IK 가 다시 내리지 않는다.
-                const float3 slope     = forward - state._normal * forward.dot( state._normal );
-                const float3 along     = slope.getLengthSquared() > MathUtil::kEpsilon ? slope.normalize() : forward;
-                const float3 footShift = along * _rideGear._stanceLength + right * _rideGear._stanceWidth;
-                setFeet( feet + Internal::makeUp( _rideGear._footLift ), footShift );
+                const float3       slope     = forward - state._normal * forward.dot( state._normal );
+                const float3       along     = slope.getLengthSquared() > MathUtil::kEpsilon ? slope.normalize() : forward;
+                const RideGearDef& gear      = getRideGear( state._gearIndex );
+                const float3       footShift = along * gear._stanceLength + right * gear._stanceWidth;
+                setFeet( feet + Internal::makeUp( gear._footLift ), footShift );
                 break;
             }
             case TraversalMode::Parachute:

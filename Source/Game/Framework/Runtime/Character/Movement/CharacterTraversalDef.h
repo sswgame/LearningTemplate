@@ -197,10 +197,17 @@ namespace sw
 
         PROPERTY( DisplayName = "Ride Gear" )
         RideGearDef _rideGear{};
+        PROPERTY( DisplayName = "More Ride Gear" )
+        vector<RideGearDef> _listRideGear{}; ///< 장비 버튼이 `_rideGear` 다음에 차례로 고르는 것(스노우보드 · 인라인 · 아이스 스케이트)
         PROPERTY( DisplayName = "Recovery Time", Min = 0.0, Units = "s" )
         float32 _fallenTime{ 1.2f };
         PROPERTY( DisplayName = "Release Cooldown", Min = 0.0, Units = s )
         Duration _releaseCooldown{ Duration::fromSeconds( 0.3 ) }; ///< 벽 · 난간 · 로프를 놓은 뒤 다시 잡지 않는 시간
+
+        /** @brief 고를 수 있는 장비 수입니다(`_rideGear` 포함). */
+        int32 getRideGearCount() const { return 1 + static_cast<int32>( _listRideGear.size() ); }
+        /** @brief @p index 번째 장비입니다(0 = `_rideGear`). 범위 밖이면 `_rideGear` 입니다. */
+        const RideGearDef& getRideGear( int32 index ) const;
 
         /** @brief 상태 @p inoutState 를 한 걸음(@p deltaTime) 나아가고 몸에 줄 속도를 냅니다. 상태 밖을 바꾸지 않습니다. */
         TraversalOutput step( const ITraversalWorld& world, const TraversalInput& input, const TraversalBody& body, CharacterTraversalState& inoutState, float32 deltaTime ) const;
@@ -241,6 +248,8 @@ namespace sw
         float32 _balance{ 0.0f }; ///< 레일 균형(±1 을 넘으면 떨어진다)
         PROPERTY( Replicated, Min = 0, Max = 1000000 )
         int32 _trickCount{ 0 };
+        PROPERTY( Replicated, Min = 0, Max = 255 )
+        int32 _gearIndex{ 0 }; ///< 장비 버튼으로 고른 타는 장비(`CharacterTraversalDef::getRideGear`)
 
         /** @brief 방식을 바꾸고 방식 안의 시계 · 균형 · 트릭 각을 지웁니다. */
         void enter( TraversalMode mode );
@@ -283,6 +292,7 @@ namespace sw
         bool    _bZipPressed{ false };
         bool    _bSlideHeld{ false };
         bool    _bRidePressed{ false };
+        bool    _bGearPressed{ false }; ///< 타지 않을 때 다음 장비를 고른다
     };
 
     /** @brief 이번 걸음 앞의 몸입니다. */

@@ -125,6 +125,7 @@
 							<item>Traversal.Zip</item>
 							<item>Traversal.Slide</item>
 							<item>Traversal.Ride</item>
+							<item>Traversal.Gear</item>
 						</_listButton>
 						<_listAnalog />
 						<_listInputLayer>
@@ -133,10 +134,23 @@
 							<item>TraversalModes</item>
 						</_listInputLayer>
 					</PawnComponent>
-					<CharacterMovementComponent _localID="16355992322027375659" _sprintButton="Sprint" _jumpButton="Jump" _walkSpeed="4" _sprintSpeed="7" _acceleration="30" _deceleration="40" _jumpSpeed="5" _swimSpeed="2.5" _climbPushOffSpeed="3" _climbRelease="0.3" _turnRate="12" _facingMode="MoveDirection" _ropeButton="Traversal.Rope" _zipButton="Traversal.Zip" _slideButton="Traversal.Slide" _rideButton="Traversal.Ride">
+					<CharacterMovementComponent _localID="16355992322027375659" _sprintButton="Sprint" _jumpButton="Jump" _walkSpeed="4" _sprintSpeed="7" _acceleration="30" _deceleration="40" _jumpSpeed="5" _swimSpeed="2.5" _climbPushOffSpeed="3" _climbRelease="0.3" _turnRate="12" _facingMode="MoveDirection" _ropeButton="Traversal.Rope" _zipButton="Traversal.Zip" _slideButton="Traversal.Slide" _rideButton="Traversal.Ride" _gearButton="Traversal.Gear">
 						<_traversalDef _bParkour="true" _bParachute="true">
 							<_skydive _autoOpenHeight="10" />
-						<_rideGear _footLift="0.1" />
+							<_rideGear name="Skateboard" footLift="0.1">
+								<surfaces><item surface="Sand" friction="6" /><item surface="Ice" friction="0.6" /></surfaces>
+							</_rideGear>
+							<_listRideGear>
+								<item name="Snowboard" footLift="0.08" friction="3" slope="1.2" turnRate="1.8" grip="5" push="2" brake="6" maxSpeed="28" stanceLength="0.28">
+									<surfaces><item surface="Snow" friction="0.15" /><item surface="Ice" friction="0.1" /></surfaces>
+								</item>
+								<item name="Inline" footLift="0" friction="0.8" turnRate="3" grip="12" push="8" pushAcceleration="6" stanceLength="0" stanceWidth="0.12">
+									<surfaces><item surface="Sand" friction="8" /></surfaces>
+								</item>
+								<item name="IceSkate" footLift="0.05" friction="4" turnRate="3" grip="3" stanceLength="0" stanceWidth="0.12" grind="false">
+									<surfaces><item surface="Ice" friction="0.05" /></surfaces>
+								</item>
+							</_listRideGear>
 						</_traversalDef>
 					</CharacterMovementComponent>
 				</_listComponent>

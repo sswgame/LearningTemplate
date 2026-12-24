@@ -76,7 +76,38 @@ namespace
         sw::vector<TraversalTestBox> _listBox;
     };
 
-    /** @brief 컨트롤러 자리를 흉내 냅니다 — 방식이 낸 속도로 몸을 옮깁니다. */
+    /**
+ * @brief [CharacterTraversalTest] 장비 버튼은 타지 않을 때만 다음 장비를 고르고 끝에서 처음으로 돌며, 고른 장비의 값이 쓰인다
+ */
+SW_TEST_CASE( CharacterTraversalTest, GearButtonCyclesWhileNotRiding )
+{
+    TraversalTestRig rig;
+    rig.addFloor();
+    rig._body._bGrounded = true;
+    sw::RideGearDef inlineRide;
+    inlineRide._footLift = 0.0f;
+    rig._tuning._listRideGear.push_back( inlineRide );
+
+    sw::TraversalInput pick;
+    pick._bGearPressed = true;
+    (void)rig.step( pick );
+    SW_EXPECT_EQUAL( 1, rig._state._gearIndex );
+
+    sw::TraversalInput mount;
+    mount._bRidePressed = true;
+    (void)rig.step( mount );
+    SW_REQUIRE_TRUE( rig._state._mode == sw::TraversalMode::Ride );
+    const sw::TraversalContacts contacts = rig._tuning.computeContacts( rig._state, sw::float3{}, 0.0f );
+    SW_EXPECT_NEAR( 0.0f, contacts._leftFoot._y, 0.0001f );
+    (void)rig.step( pick );
+    SW_EXPECT_EQUAL( 1, rig._state._gearIndex );
+
+    rig._state._mode = sw::TraversalMode::None;
+    (void)rig.step( pick );
+    SW_EXPECT_EQUAL( 0, rig._state._gearIndex );
+}
+
+/** @brief 컨트롤러 자리를 흉내 냅니다 — 방식이 낸 속도로 몸을 옮깁니다. */
     struct TraversalTestRig
     {
         sw::CharacterTraversalDef   _tuning;
