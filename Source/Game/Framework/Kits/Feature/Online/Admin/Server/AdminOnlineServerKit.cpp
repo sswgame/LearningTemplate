@@ -25,9 +25,8 @@
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 // GM 키트의 서버 조립 — GM 서비스를 만든다. 표시 이름 · 접속 여부와 세션 끊기는 계정 키트, 지급 상한은 경제 키트의 원장 정책(필수 의존), 제재 알림은 버스를 쓴다.
-// GM 포트는 플레이어 포트와 따로 사설망에 둔다 — 서버 설정 `_adminServicePort` · `_adminListenAddress` 를 주면 GM 서비스는 그 리슨의 연결만 받는다(`AdminService::getExposure`).
-// 0 이면 서비스 포트 하나가 GM 서비스도 받는다. 그때 격리하려면 GM 키트와 경제 키트만 적은 온라인 설정으로 서버를 하나 더 띄운다.
-// 설정은 `AdminKitConfig` 이다.
+// GM 포트는 플레이어 포트와 따로 사설망에 둔다 — GM 서비스는 서버 설정 `_adminServicePort` · `_adminListenAddress` 의 리슨으로 들어온 연결만 받는다(`AdminService::getExposure`).
+// 0 이면 GM 리슨이 없어 이 키트를 켠 서버가 기동을 멈춘다(`OnlineServiceHost` 의 노출 검사). 설정은 `AdminKitConfig` 이다.
 
 namespace sw
 {

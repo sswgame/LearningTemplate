@@ -269,6 +269,26 @@ namespace
 } // namespace
 
 /**
+ * @brief [OnlineServerConfigTest] 저장소의 GM 키트 설정은 첫 관리자 목록이 비어 있고, 그 서버 설정은 GM 리슨을 루프백에 연다
+ * @details 관리자 계정은 배포하는 쪽의 서버 설정에만 적는다. 저장소 설정에 계정이 들어가면 그 설정으로 뜬 서버마다 같은 GM 이 생긴다.
+ */
+SW_TEST_CASE( OnlineServerConfigTest, RepositoryAdminKitHasNoSeedAdmin )
+{
+    const sw::AbsolutePath root = sw::ProcessRoots::get()._project;
+    for ( const utf8* pName : { "Config/Server/Online/Hub.json", "Config/Server/Online/Hub.external.json" } )
+    {
+        sw::ConfigSubsystem manager;
+        SW_REQUIRE_TRUE_MSG( manager.loadConfig<sw::ServerConfig>( pName ), pName );
+        SW_EXPECT_TRUE_MSG( manager.getConfig<sw::ServerConfig>()->_adminServicePort > 0, pName );
+        sw::OnlineServerConfig onlineConfig;
+        SW_REQUIRE_TRUE_MSG( sw::OnlineServerConfig::readFile( onlineConfig, sw::FileUtil::toDiskPath( sw::OnlineServerConfig::makeConfigPath( root.join( pName ).str() ) ) ) == sw::ReadResult::Read, pName );
+        sw::JSONDocument adminKit;
+        SW_REQUIRE_TRUE_MSG( parseKitSettings( onlineConfig, "admin", adminKit ), pName );
+        SW_EXPECT_EQUAL( size_t( 0 ), adminKit.getRoot().get( "_listSeedAdmin" ).size() );
+    }
+}
+
+/**
  * @brief [OnlineServerConfigTest] `_base` 위에 덮으면 키트 설정이 키 단위로 합쳐진다 — 덮는 파일이 적은 키만 바뀌고 나머지 바탕 키 · 키트는 남는다
  * @details 저장소의 바깥 판(`Hub.external.online.json`)이 바탕 판의 차이만 적는다. 바탕의 개발 칸(시드 계정 · 가벼운 해시)은 덮는 쪽이 빈 값으로 끈다.
  */

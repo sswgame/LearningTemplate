@@ -48,6 +48,18 @@
                 }
             ]
         },
+        "admin": {
+            "_listSeedAdmin": [],
+            "_supportMaxSanctionDays": 7,
+            "_operatorMaxSanctionDays": 30,
+            "_operatorMaxMatchBanHours": 24,
+            "_chatMuteRole": "Support",
+            "_suspendRole": "Operator",
+            "_banRole": "Super",
+            "_matchBanRole": "Operator",
+            "_operatorMaxGrantAmount": 10000,
+            "_superMaxGrantAmount": 1000000
+        },
         "chat": {
             "_maxQueuedHistory": 4096,
             "_maxPendingSendPerMember": 4,

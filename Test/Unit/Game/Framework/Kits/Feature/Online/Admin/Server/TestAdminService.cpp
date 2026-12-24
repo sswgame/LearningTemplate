@@ -322,6 +322,18 @@ namespace
     }
 } // namespace
 
+/** @brief [AdminServiceTest] 등급 기록이 없는 계정(첫 관리자 목록이 빈 서버의 모든 계정)은 어떤 GM 명령도 쓰지 못한다 */
+SW_TEST_CASE( AdminServiceTest, AccountWithoutRoleGetsNoCommand )
+{
+    AdminFixture rig;
+    for ( int32 index = 0; index < static_cast<int32>( AdminMethodName::Count ); ++index )
+    {
+        const uint16 method = static_cast<uint16>( AdminMethod::LookupAccount::kID + index );
+        SW_EXPECT_TRUE( rig.call( kPlayer, method, makeRequest() )._serviceResult.hasError( OnlineError::kForbidden ) );
+    }
+    SW_EXPECT_TRUE( rig._directoryControl._listTag.empty() );
+}
+
 /** @brief [AdminServiceTest] 입구: 로그인 전은 NotSignedIn, 모르는 명령은 Forbidden, 저장소 없이 시작하면 서지 않고 Unavailable 이다 */
 SW_TEST_CASE( AdminServiceTest, EntryRules )
 {

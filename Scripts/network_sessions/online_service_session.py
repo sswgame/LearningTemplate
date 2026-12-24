@@ -52,6 +52,8 @@ def write_server_config(out_dir: Path, server_config: Path, extra_accounts: tupl
     config = require_config(server_config)
     config["_gamePort"] = free_port(socket.SOCK_DGRAM)
     config["_servicePort"] = free_port(socket.SOCK_STREAM)
+    if config.get("_adminServicePort", 0) > 0:
+        config["_adminServicePort"] = free_port(socket.SOCK_STREAM)
     copied = out_dir / server_config.name
     copied.write_text(json.dumps(config, indent=4), encoding="utf-8")
     online = server_config.with_suffix(".online.json")
