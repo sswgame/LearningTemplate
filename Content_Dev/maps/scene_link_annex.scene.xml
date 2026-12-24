@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="SceneLinkAnnex">
-	<!-- 링크 너머 세계(하위 레벨). maps/scene_link_world 의 문이 (200,0,0)에 올린다. 바닥 · 출구 · 돌아가는 문만 있고 해는 바탕 씬 것을 쓴다. -->
+	<!-- 링크 너머 세계(하위 레벨). maps/scene_link_world 의 문이 (200,0,0)에 올린다. 바닥 · 출구 · 돌아가는 문 · 제 해(푸른빛, 별관에 든 동안만 켠다). -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
@@ -40,6 +40,14 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,1.3,0" _localRotation="0,0,0" _localScale="2.2,0.1,0.1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="2" />
 					<SceneLinkComponent _localID="6301528874120931001" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _boundary="Rectangle" _halfExtents="1,1.2,1" _exitName="Home" />
 					<TeleportTriggerComponent _localID="4021243564544822838" _activatorTag="Player" _bOnce="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="4" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="false">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891272" _localPosition="0,10,0" _localRotation="0.356582,-2.138715,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="0.55,0.7,1,1" _intensity="1.2" _ambient="0.5" _shadowExtent="30" _shadowDistance="60" _bCastShadow="false" />
+					<SceneWorldEnvironmentComponent _localID="51927904365891273" />
 				</_listComponent>
 			</GameObject>
 		</entity>

@@ -102,6 +102,8 @@ namespace sw
         uint16 getTimeClock() const;
         /** @brief 자기 시계를 정합니다(`SceneTimeClocks::kInheritClock` 이면 물려받습니다). 게임 스레드, 틱 밖에서 부릅니다. */
         void setTimeClock( uint16 clock ) { _timeClock = clock; }
+        /** @brief `setTimeClock` 으로 정한 자기 시계입니다(정하지 않았으면 `kInheritClock`) — 남의 것을 덮지 않으려는 쪽이 본다. */
+        uint16 getOwnTimeClock() const { return _timeClock; }
         /** @brief 세계 시계에 대한 이 오브젝트의 배속입니다(멈춘 · 되감는 시계면 0). 세계 시계의 고정 스텝을 나눠 쓰는 물리가 곱합니다. */
         float32 computeTimeScale() const;
         /**

@@ -131,6 +131,8 @@ namespace sw
         float3 _worldRotation{};
         PROPERTY( Category = "World", DisplayName = "Exit Name", Tooltip = "Exit object name inside that world; used instead of Destination" )
         string _exitName{};
+        PROPERTY( Category = "World", DisplayName = "World Time Scale", Tooltip = "Clock speed of the world behind the link, relative to the world this link is in (0 = frozen)", Min = 0.0 )
+        float32 _worldTimeScale{ 1.0f };
 
         PROPERTY( Category = "Preload", DisplayName = "Preload Distance", Tooltip = "The other side is read when a significance source comes this close", Min = 0.0, Units = m )
         float32 _preloadDistance{ 30.0f };

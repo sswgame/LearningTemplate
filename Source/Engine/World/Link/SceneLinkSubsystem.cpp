@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
@@ -11,12 +12,14 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/World/Object/Component/SceneLinkComponent.h"
+#include "Engine/World/Object/Component/SceneWorldEnvironmentComponent.h"
 #include "Engine/World/Object/Component/SceneWorldMemberComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/World/Scene/SceneStreamingSubsystem.h"
@@ -48,6 +51,7 @@ namespace sw
         , _listRequest{}
         , _listLink{}
         , _listStreamingSource{}
+        , _listClock{}
         , _bFedSources{ SW_FALSE }
     {
     }
@@ -74,6 +78,11 @@ namespace sw
         _listRequest.clear();
         _listLink.clear();
         _listStreamingSource.clear();
+        for ( const WorldClock& entry : _listClock )
+        {
+            _manager.getTimeClocks().removeClock( entry._clock );
+        }
+        _listClock.clear();
         _bFedSources = SW_FALSE;
     }
 
@@ -93,6 +102,8 @@ namespace sw
         collectRequests();
         applyRequests( scene );
         updateLinks();
+        applyWorldClocks();
+        applyWorldEnvironment();
     }
 
     string SceneLinkSubsystem::findWorld( const GameObject& object ) const
@@ -218,6 +229,7 @@ namespace sw
             if ( isHeld( source._world ) )
                 addRequest( WorldRequest{ source._world, nullptr, 0.0f, false, true } );
         }
+        keepReturnWorlds();
 
         VectorUtil::sort( _listRequest, []( const WorldRequest& left, const WorldRequest& right )
         {
@@ -231,6 +243,108 @@ namespace sw
         while ( _listRequest.size() > budget && _listRequest.back()._bKeep == false )
         {
             _listRequest.pop_back();
+        }
+    }
+
+    void SceneLinkSubsystem::keepReturnWorlds()
+    {
+        vector<string> listKept;
+        for ( const WorldRequest& request : _listRequest )
+        {
+            if ( request._bKeep )
+                listKept.push_back( request._name );
+        }
+        for ( size_t index = 0; index < listKept.size(); ++index ) // 돌아갈 곳의 돌아갈 곳까지 — 새로 든 것도 훑는다
+        {
+            const string world = listKept[index];
+            for ( const LinkFrame& frame : _listLink )
+            {
+                const SceneLinkComponent& link    = *frame._pLink;
+                const bool                bReturn = link.isWorldLink() == false && isHeld( link._worldName );
+                if ( bReturn == false || findWorld( link.getOwner() ) != world )
+                    continue;
+                if ( VectorUtil::addUnique( listKept, link._worldName ) )
+                    addRequest( WorldRequest{ link._worldName, nullptr, 0.0f, false, true } );
+            }
+        }
+    }
+
+    void SceneLinkSubsystem::applyWorldClocks()
+    {
+        SceneTimeClocks& clocks    = _manager.getTimeClocks();
+        const auto       findClock = [this]( const string& world ) -> uint16
+        {
+            const WorldClock* const pEntry = VectorUtil::findBy<&WorldClock::_world>( _listClock, world );
+            return pEntry != nullptr && isHeld( world ) ? pEntry->_clock : SceneTimeClocks::kInheritClock;
+        };
+
+        // 앵커를 먼저 잇는다 — 새 시계의 부모는 링크가 앵커에게서 물려받는 시계다
+        const SceneSubLevelSubsystem& subLevels = _manager.getSubsystem<SceneSubLevelSubsystem>();
+        for ( const WorldClock& entry : _listClock )
+        {
+            GameObject* const pAnchor = _manager.findGameObjectByName( hashed_string( entry._world.c_str() ) );
+            if ( pAnchor != nullptr && subLevels.isObjectInSubLevel( entry._world, pAnchor->getObjectID() ) )
+                pAnchor->setTimeClock( findClock( entry._world ) );
+        }
+
+        for ( const WorldRequest& request : _listRequest )
+        {
+            if ( request._pLink == nullptr || isHeld( request._name ) == false )
+                continue;
+            const float32     scale  = request._pLink->_worldTimeScale;
+            const WorldClock* pEntry = VectorUtil::findBy<&WorldClock::_world>( _listClock, request._name );
+            if ( pEntry == nullptr )
+            {
+                // 배속은 링크가 선 세계에 대한 값이다. 앵커는 그 세계의 자식이 아니라 시계를 물려받지 못하므로, 부모가 기본 묶음이 아니면 1 배속도 시계를 둔다
+                const uint16 parent    = request._pLink->getOwner().getTimeClock();
+                const bool   bSameRate = MathUtil::abs( scale - 1.0f ) <= MathUtil::kEpsilon;
+                if ( bSameRate && parent == SceneTimeClocks::kDefaultGroupClock )
+                    continue;
+                _listClock.push_back( WorldClock{ request._name, clocks.addClock( parent ) } );
+                pEntry = &_listClock.back();
+            }
+            if ( clocks.setScale( pEntry->_clock, scale ) == false )
+                SW_LOG_ERROR_ONCE_ID( "SceneLinks.WorldTimeScaleRefused", "세계 '%#' 의 배속 %# 은 시계가 받지 않는 값입니다", request._name, scale );
+        }
+
+        for ( SceneWorldMemberComponent* pMember : _manager.getComponentRegistry().getAll<SceneWorldMemberComponent>() )
+        {
+            // 자기 시계(`TimeClockComponent`)를 든 오브젝트는 그대로 둔다
+            GameObject&  object = pMember->getOwner();
+            const uint16 own    = object.getOwnTimeClock();
+            if ( own == SceneTimeClocks::kInheritClock || VectorUtil::containsBy<&WorldClock::_clock>( _listClock, own ) )
+                object.setTimeClock( findClock( pMember->getWorldName() ) );
+            pMember->_timeScale = object.computeTimeScale();
+        }
+
+        // 놓는 세계의 시계는 앵커와 오브젝트를 뗀 뒤에 지운다
+        for ( const WorldClock& entry : _listClock )
+        {
+            if ( isHeld( entry._world ) == false )
+                clocks.removeClock( entry._clock );
+        }
+        VectorUtil::removeIf( _listClock, [this]( const WorldClock& entry )
+        { return isHeld( entry._world ) == false; } );
+    }
+
+    void SceneLinkSubsystem::applyWorldEnvironment()
+    {
+        const auto listEnvironment = _manager.getComponentRegistry().getAll<SceneWorldEnvironmentComponent>();
+        string     viewWorld       = _listSource.empty() ? string{} : _listSource[0]._world;
+        bool       bOwnEnvironment{ false };
+        for ( const SceneWorldEnvironmentComponent* pEnvironment : listEnvironment )
+        {
+            bOwnEnvironment = bOwnEnvironment || findWorld( pEnvironment->getOwner() ) == viewWorld;
+        }
+        if ( bOwnEnvironment == false )
+            viewWorld.clear(); // 제 환경이 없는 세계는 바탕 씬의 것을 쓴다
+        for ( SceneWorldEnvironmentComponent* pEnvironment : listEnvironment )
+        {
+            GameObject& object = pEnvironment->getOwner();
+            const bool  bShow  = findWorld( object ) == viewWorld;
+            if ( object.isActiveSelf() != bShow )
+                object.setActive( bShow );
+            pEnvironment->_bShown = bShow ? SW_TRUE : SW_FALSE;
         }
     }
 

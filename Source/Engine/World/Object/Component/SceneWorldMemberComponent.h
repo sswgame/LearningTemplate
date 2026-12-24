@@ -37,7 +37,11 @@ namespace sw
         void          setWorldName( string_view worldName ) { _worldName = string( worldName ); }
 
     private:
+        friend class SceneLinkSubsystem; ///< 든 세계의 배속을 적는다
+
         PROPERTY( Category = "World", DisplayName = "World", Tooltip = "Sub-level name of the world the object is in (empty = base scene)" )
         string _worldName{};
+        PROPERTY( Transient, ReadOnly )
+        float32 _timeScale{ 1.0f }; ///< 지금 따르는 시계의 배속(세계 시계 기준, 감시용)
     };
 } // namespace sw

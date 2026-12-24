@@ -12,6 +12,7 @@
 #include "Engine/World/Object/Component/SceneWorldMemberComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/World/Scene/SceneSubLevelSubsystem.h"
@@ -29,12 +30,40 @@ namespace
 {
     struct SceneLinkSubsystemTestUtil
     {
-        static string makeObject( const utf8* pID, const utf8* pName, string_view components )
+        static string makeObject( const utf8* pID, const utf8* pName, string_view components, const utf8* pActive = "true" )
         {
             StringBuilder<constant::buffer::kMax1024> builder;
-            builder.appendFormat( "<entity id=\"%#\" name=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_listComponent>%#</_listComponent></GameObject></entity>",
-                                  pID, pName, pName, components );
+            builder.appendFormat( "<entity id=\"%#\" name=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"%#\"><_listComponent>%#</_listComponent></GameObject></entity>",
+                                  pID, pName, pName, pActive, components );
             return string( builder.view() );
+        }
+
+        /** @brief 바탕(문 · 보는 자 · `Home` · 해) → 별관(배속 0.5, 제 해, 더 깊은 문) → 깊은 곳(별관의 `Exit` 로 돌아가는 문). */
+        static void writeNestedScenes( const test::ScopedScratchDomain& domain )
+        {
+            const string environment = "<SceneComponent _localID=\"1\" /><SceneWorldEnvironmentComponent _localID=\"2\" />";
+            StringBuilder<constant::buffer::kMax1024> door;
+            door.appendFormat( "<SceneLinkComponent _localID=\"1\" _localPosition=\"0,0,0\" _worldName=\"Annex\" _worldScene=\"%#\" _worldPosition=\"200,0,0\" _exitName=\"Exit\" "
+                               "_worldTimeScale=\"0.5\" _preloadDistance=\"10\" _openDistance=\"5\" _releaseDistance=\"15\" />",
+                               test::ScopedScratchDomain::makeID( "annex.scene.xml" ).str() );
+            StringBuilder<constant::buffer::kMax1024> toDeep;
+            toDeep.appendFormat( "<SceneLinkComponent _localID=\"1\" _localPosition=\"0,0,-1\" _worldName=\"Deep\" _worldScene=\"%#\" _worldPosition=\"400,0,0\" _exitName=\"Exit\" "
+                                 "_preloadDistance=\"10\" _openDistance=\"5\" _releaseDistance=\"15\" />",
+                                 test::ScopedScratchDomain::makeID( "deep.scene.xml" ).str() );
+            const string deep  = test::makeSceneObjectsXML(
+                "Deep", { makeObject( "1", "Exit", "<SceneComponent _localID=\"1\" />" ),
+                          makeObject( "2", "Back", "<SceneLinkComponent _localID=\"1\" _localPosition=\"0,0,1\" _worldName=\"Annex\" _exitName=\"Exit\" />" ) } );
+            const string middle = test::makeSceneObjectsXML(
+                "Annex", { makeObject( "1", "Exit", "<SceneComponent _localID=\"1\" />" ),
+                           makeObject( "2", "Back", "<SceneLinkComponent _localID=\"1\" _localPosition=\"0,0,1\" _exitName=\"Home\" />" ),
+                           makeObject( "3", "ToDeep", toDeep.view() ), makeObject( "4", "Sun", environment, "false" ) } );
+            const string host  = test::makeSceneObjectsXML(
+                "Host", { makeObject( "1", "Door", door.view() ),
+                          makeObject( "2", "Viewer", "<SceneComponent _localID=\"1\" _localPosition=\"100,0,0\" /><SignificanceSourceComponent _localID=\"2\" />" ),
+                          makeObject( "3", "Home", "<SceneComponent _localID=\"1\" _localPosition=\"0,0,3\" />" ), makeObject( "4", "Sun", environment ) } );
+            SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( "deep.scene.xml" ), deep ).has_value() );
+            SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( "annex.scene.xml" ), middle ).has_value() );
+            SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( "host.scene.xml" ), host ).has_value() );
         }
 
         /** @brief 문(0,0,0) → 별관의 `Exit`, 보는 자, 돌아올 자리 `Home`. 별관은 (200,0,0)에 놓는다. */
@@ -275,6 +304,67 @@ SW_TEST_CASE( SceneLinkSubsystemTest, FailedWorldDropsPendingCrossing )
     SW_EXPECT_EQUAL( 0u, links.getHeldWorldCount() );
     SW_EXPECT_TRUE( pViewer->getComponent<SceneWorldMemberComponent>() == nullptr );
     SW_EXPECT_NEAR( 100.0f, pViewer->getPrimarySceneComponent()->getWorldPosition()._x, 0.01f );
+}
+
+/** @brief [SceneLinkSubsystemTest] 별관 안의 문으로 더 들어간 세계에서 돌아올 별관 · 바탕을 잃지 않고, 세계의 배속과 환경이 넘어간 자를 따른다 */
+SW_TEST_CASE( SceneLinkSubsystemTest, NestedWorldKeepsReturnPathClockAndEnvironment )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+    Util::writeNestedScenes( domain );
+    SceneDocument host{};
+    SW_REQUIRE_TRUE( host.load( test::ScopedScratchDomain::makeID( "host.scene.xml" ), SerializeFormat::XML ) );
+    Scene scene{ "Host" };
+    SW_REQUIRE_TRUE( scene.instantiate( host ) );
+    GameObjectManager&  objects = *scene.getObjectManager();
+    SceneLinkSubsystem& links   = objects.getSubsystem<SceneLinkSubsystem>();
+    SceneLinkComponent* pDoor   = Util::findLink( objects, "Door" );
+    GameObject*         pViewer = objects.findGameObjectByName( hashed_string( "Viewer" ) );
+    const GameObject*   pSun    = objects.findGameObjectByName( hashed_string( "Sun" ) );
+    SW_REQUIRE_TRUE( pDoor != nullptr && pViewer != nullptr && pSun != nullptr );
+
+    const auto stepTwice = [&scene]()
+    {
+        Util::step( scene );
+        Util::step( scene );
+    };
+    const auto cross = [&objects, pViewer]( SceneLinkComponent* pLink )
+    {
+        SW_EXPECT_TRUE( pLink != nullptr && pLink->traverse( *pViewer ) );
+        objects.mergePendingAdds();
+    };
+    const auto computeViewerScale = [&objects, pViewer]()
+    {
+        objects.getTimeClocks().beginFrame( GameSeconds{ 0.1f } );
+        return pViewer->computeTimeScale();
+    };
+
+    Util::moveTo( objects, "Viewer", float3{ 3.0f, 0.0f, 0.0f } );
+    stepTwice();
+    SW_EXPECT_TRUE( pSun->isActiveSelf() );
+    cross( pDoor );
+    stepTwice();
+    const GameObject* pMiddleSun = objects.findGameObjectByName( hashed_string( "Annex/Sun" ) );
+    SW_REQUIRE_TRUE( pMiddleSun != nullptr );
+    SW_EXPECT_TRUE( pMiddleSun->isActiveSelf() );
+    SW_EXPECT_FALSE( pSun->isActiveSelf() );
+    SW_EXPECT_NEAR( 0.5f, computeViewerScale(), 0.001f );
+
+    cross( Util::findLink( objects, "Annex/ToDeep" ) );
+    stepTwice();
+    SW_EXPECT_EQUAL( 2u, links.getHeldWorldCount() ); // 돌아가는 링크가 별관을 남긴다
+    SW_EXPECT_TRUE( pSun->isActiveSelf() );           // 제 환경이 없는 세계는 바탕의 것
+    SW_EXPECT_NEAR( 0.5f, computeViewerScale(), 0.001f ); // 별관 시계 아래
+
+    cross( Util::findLink( objects, "Deep/Back" ) );
+    stepTwice();
+    cross( Util::findLink( objects, "Annex/Back" ) );
+    stepTwice();
+    SW_EXPECT_TRUE( pViewer->getTimeClock() == SceneTimeClocks::kDefaultGroupClock );
+    SW_EXPECT_TRUE( pSun->isActiveSelf() );
+    Util::moveTo( objects, "Viewer", float3{ 100.0f, 0.0f, 0.0f } );
+    stepTwice();
+    SW_EXPECT_EQUAL( 0u, links.getHeldWorldCount() );
 }
 
 SW_TEST_FILE_END()
