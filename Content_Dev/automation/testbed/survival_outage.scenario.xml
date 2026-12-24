@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   좀비 물결 생존(minigames/survival_horde)의 시야 원뿔 · 자물쇠 따기 · 우울 · 끊기는 전기와 수도.
-  자리 옮기기와 날 건너뛰기는 준비 단계이고, 줍기 · 따기 · 음악 상자는 E 입력으로 판정한다.
+  자리 옮기기 · 기분 낮추기 · 날 건너뛰기는 준비 단계이고, 줍기 · 따기 · 음악 상자는 E 입력으로 판정한다.
   자물쇠는 맞는 각도가 -20 이라 다섯 번째에 열리고, 네 번째에 따개 하나가 부러진다.
   실행: App -scenario=dev/automation/testbed/survival_outage.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
@@ -15,7 +15,7 @@
 	<DevCommand line="object.turn Player 90"/>
 	<WaitUntil watch="Vision.HiddenCount" target="Player" equals="2" timeoutFrames="30"/>
 
-	<!-- 따개를 줍고 창고 문을 딴다 -->
+	<!-- 따개를 줍고 창고 문을 딴다. 안에는 통나무 6 개가 있다 -->
 	<DevCommand line="object.place Player -6 0.05 -7"/>
 	<DevCommand line="object.turn Player 0"/>
 	<WaitUntil watch="Interaction.Focus" target="Player" is="LockpickPile" timeoutFrames="60"/>
@@ -38,21 +38,25 @@
 	<AdvanceSimulation frames="30"/>
 	<Tap slot="Key.E" hold="1"/>
 	<WaitUntil watch="Lock.Open" target="SupplyDoor" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="Inventory.ItemCount" target="Player" key="wood_log" equals="6" timeoutFrames="30"/>
+	<WaitUntil watch="Interaction.Focus" target="Player" is="none" timeoutFrames="60"/>
 
-	<!-- 우울: 기분은 저절로 가라앉고, 전기가 있는 동안 음악 상자가 올린다 -->
-	<Expect watch="Needs.Ratio" target="Player" key="mood" atMost="0.999"/>
+	<!-- 우울: 기분이 바닥이면 느려지고, 전기가 있는 동안 음악 상자가 올린다 -->
+	<Expect watch="Movement.SpeedScale" target="Player" near="1" tolerance="0.001"/>
+	<DevCommand line="needs.set Player mood 10"/>
+	<WaitUntil watch="Movement.SpeedScale" target="Player" near="0.85" tolerance="0.001" timeoutFrames="30"/>
 	<Expect watch="Utility.On" target="Shelter" key="power" equals="1"/>
 	<Expect watch="Utility.On" target="Shelter" key="water" equals="1"/>
 	<DevCommand line="object.place Player 6 0.05 -7"/>
 	<WaitUntil watch="Interaction.Focus" target="Player" is="Jukebox" timeoutFrames="60"/>
 	<Tap slot="Key.E" hold="1"/>
-	<WaitUntil watch="Needs.Ratio" target="Player" key="mood" near="1" tolerance="0.002" timeoutFrames="30"/>
+	<WaitUntil watch="Movement.SpeedScale" target="Player" near="1" tolerance="0.001" timeoutFrames="60"/>
 
-	<!-- 30 일 안에 전기와 수도가 끊긴다. 음악 상자는 더 고를 수 없다 -->
-	<DevCommand line="utility.advance 31"/>
-	<WaitUntil watch="Utility.Day" target="Shelter" atLeast="31" timeoutFrames="30"/>
+	<!-- 닷새를 건너뛰면 전기와 수도가 모두 끊긴다. 음악 상자는 더 고를 수 없다 -->
+	<AdvanceGameTime hours="120"/>
+	<WaitUntil watch="Utility.Day" target="Shelter" atLeast="5" timeoutFrames="30"/>
 	<WaitUntil watch="Utility.On" target="Shelter" key="power" equals="0" timeoutFrames="30"/>
 	<Expect watch="Utility.On" target="Shelter" key="water" equals="0"/>
-	<WaitUntil watch="Interaction.Focus" target="Player" is="" timeoutFrames="60"/>
+	<WaitUntil watch="Interaction.Focus" target="Player" is="none" timeoutFrames="60"/>
 	<Pass/>
 </Scenario>

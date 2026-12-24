@@ -112,6 +112,8 @@ namespace sw
         float32 getTraversalHandContact() const;
         FUNCTION( Watch = "Traversal.FootLift", Tooltip = "Foot lift in m the rig's foot placement uses (shoes plus ride gear, 0 without a rig)" )
         float32 getTraversalFootLift() const;
+        FUNCTION( Watch = "Movement.SpeedScale", Tooltip = "Move speed multiplier from every constraint source on target (effects, needs)" )
+        float32 getSpeedScale() const;
         /** @brief 지금 수평 속도입니다(애니메이션 · 감시 값이 읽는다). */
         const float3& getHorizontalVelocity() const { return _velocity; }
         /** @brief 몸의 요입니다(라디안). */

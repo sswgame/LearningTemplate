@@ -9,6 +9,8 @@
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/IItemCollector.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 
 namespace sw
@@ -74,7 +76,13 @@ namespace sw
     bool LockpickComponent::tryPick( const GameObject& user )
     {
         if ( _state._bOpen == SW_TRUE )
-            return false;
+        {
+            const bool bPending = _state._bRewarded == SW_FALSE;
+            if ( bPending )
+                giveReward( user );
+            showState();
+            return bPending;
+        }
         InventoryComponent* const pBag = InventoryComponent::findForUser( user );
         if ( pBag == nullptr || pBag->countItem( _pickItem ) <= 0 )
         {
@@ -84,12 +92,38 @@ namespace sw
         const bool bBroke = _state.attempt( _sweetAngle, _tolerance, _pickDurability );
         if ( bBroke && InventoryComponent::payFromUser( user, _pickItem, 1 ) == false )
             SW_LOG_WARNING_ID( "Lockpick.BrokenPickKept", "'%#' keeps a broken pick: it could not be taken from the bag", user.getName().c_str() );
+        if ( _state._bOpen == SW_TRUE )
+            giveReward( user );
         showState();
         return true;
+    }
+
+    void LockpickComponent::giveReward( const GameObject& user )
+    {
+        if ( _rewardItem.empty() )
+        {
+            _state._bRewarded = SW_TRUE;
+            return;
+        }
+        InventorySlot reward{};
+        reward._itemID                  = _rewardItem;
+        reward._count                   = _rewardCount;
+        IItemCollector* const pReceiver = IItemCollector::findForTarget( user );
+        if ( pReceiver == nullptr || pReceiver->receiveStack( reward ) != ItemGrantResult::Granted )
+        {
+            SW_LOG_WARNING_ID( "Lockpick.RewardKept", "'%#' keeps its reward: '%#' could not take %# x%#", getOwnerName().c_str(), user.getName().c_str(), _rewardItem.c_str(), _rewardCount );
+            return;
+        }
+        _state._bRewarded = SW_TRUE;
     }
 
     void LockpickComponent::showState()
     {
         GimmickUtil::setBodyActive( getOwner(), _state._bOpen == SW_FALSE, this );
+        // 더 할 일이 없으면 상호작용을 끈다(열렸지만 보상이 남았으면 켜 둔다).
+        InteractableComponent* const pInteractable = getOwner().getComponent<InteractableComponent>();
+        const bool                   bSpent        = _state._bOpen == SW_TRUE && _state._bRewarded == SW_TRUE;
+        if ( pInteractable != nullptr && bSpent )
+            pInteractable->setEnabled( false );
     }
 } // namespace sw

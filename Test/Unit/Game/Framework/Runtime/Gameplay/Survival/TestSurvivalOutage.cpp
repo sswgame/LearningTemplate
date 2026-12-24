@@ -1,5 +1,11 @@
 #include "pch.h"
 
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+
+#include "Game/Framework/Runtime/Character/Movement/MovementConstraint.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/LockpickComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/UtilityGridComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/VisionConeComponent.h"
@@ -57,6 +63,21 @@ SW_TEST_CASE( SurvivalOutageTest, UtilityShutoffDayIsSeededInsideItsRange )
     const int32 first = UtilityGridComponent::computeShutoffDay( 11, 0, def );
     SW_EXPECT_TRUE( 1 <= first && first <= 30 );
     SW_EXPECT_EQUAL( first, UtilityGridComponent::computeShutoffDay( 11, 0, def ) );
+}
+
+/** @brief [SurvivalOutageTest] 기분 단계의 `moveSpeed` 수치가 이동 제약 창구를 지나 이동 컴포넌트에 닿습니다. */
+SW_TEST_CASE( SurvivalOutageTest, DepressedMoodSlowsMovement )
+{
+    NeedCatalog needs;
+    SW_REQUIRE_TRUE( needs.loadFromDetachedText( R"(<NeedCatalog><Need id="mood" max="100"><Stage id="depressed" from="0" to="0.2"><Modifier name="moveSpeed" value="0.85"/></Stage></Need></NeedCatalog>)", "NeedTest" ) );
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Survivor" ) );
+    NeedsComponent*   pNeeds  = pObject->addComponent<NeedsComponent>();
+    pNeeds->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &needs ) );
+    SW_EXPECT_NEAR( 1.0f, MovementConstraint::read( *pObject )._speedScale, 1.0e-3f );
+
+    pNeeds->setNeedValue( hashed_string( "mood" ), 10.0f );
+    SW_EXPECT_NEAR( 0.85f, MovementConstraint::read( *pObject )._speedScale, 1.0e-3f );
 }
 
 SW_TEST_FILE_END()

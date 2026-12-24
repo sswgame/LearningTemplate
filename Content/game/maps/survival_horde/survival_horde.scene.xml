@@ -38,22 +38,33 @@
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0.8,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<HordeSpawnerComponent _localID="8802144070180022001" _prefab="guid:d2ebe47cdae04232843a339d03f606b7" _count="0" _batch="3" _interval="1" _spawnRadius="18" _bNightOnly="0" _waveCount="4" _waveGrowth="3" _restDuration="4" _downNeed="health" _recoverAction="recover" />
-					<!-- 전기(음악 상자 · 현관 등)와 수도(수도꼭지)는 처음 30 일 안의 서로 다른 날에 끊긴다 -->
-					<UtilityGridComponent _localID="8802144070180031008" _dayLength="600" _seed="11">
+					<!-- 전기(음악 상자 · 현관 등)와 수도(수도꼭지)는 판 시계의 1 ~ 4 일 사이에 끊긴다(World 의 하루는 3 분) -->
+					<UtilityGridComponent _localID="8802144070180031008" _seed="11">
 						<_listUtility>
-							<UtilityDef _id="power" _minDay="1" _maxDay="30">
+							<UtilityDef _id="power" _minDay="1" _maxDay="4">
 								<_listTarget>
 									<item>Jukebox</item>
 									<item>PorchLamp</item>
 								</_listTarget>
 							</UtilityDef>
-							<UtilityDef _id="water" _minDay="1" _maxDay="30">
+							<UtilityDef _id="water" _minDay="1" _maxDay="4">
 								<_listTarget>
 									<item>WaterTap</item>
 								</_listTarget>
 							</UtilityDef>
 						</_listUtility>
 					</UtilityGridComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="23" name="World">
+			<GameObject _schemaVersion="0" _name="World" _bActive="true">
+				<_listComponent>
+					<GameStateComponent _localID="8802144070180031013" _bOpenAtBeginPlay="true">
+						<_openSettings>
+							<_clock _dayLength="180" _startHour="6" />
+						</_openSettings>
+					</GameStateComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -264,7 +275,7 @@
 					<SceneComponent _localID="12574257654564749349" _localPosition="-9,0.8,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.2,0" _localRotation="0,0,0" _localScale="1.2,2,0.2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
-					<LockpickComponent _localID="8802144070180031009" _sweetAngle="-20" _tolerance="8" _pickItem="lockpick" _pickDurability="4" />
+					<LockpickComponent _localID="8802144070180031009" _sweetAngle="-20" _tolerance="8" _pickItem="lockpick" _pickDurability="4" _rewardItem="wood_log" _rewardCount="6" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -294,6 +305,7 @@
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,2.5,-9" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<PointLightComponent _localID="8802144070180031012" _localPosition="0,-0.3,0" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _color="1,0.85,0.6,1" _intensity="6" _radius="6" />
 				</_listComponent>
 			</GameObject>
 		</entity>
