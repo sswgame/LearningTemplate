@@ -24,9 +24,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( RuntimeState )
+        PROPERTY()
         GameObjectHandle _object{};
-        PROPERTY( RuntimeState )
+        PROPERTY()
         float3 _previousPosition{}; ///< 지난번에 본 자리(월드 원점과 무관한 절대 자리)
     };
 

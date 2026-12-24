@@ -21,6 +21,8 @@
 #include "Game/Framework/Kits/Genre/Simulation/CreatureLife/Component/CreatureTownGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/SimulationViewSync.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/RaisingComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -63,6 +65,17 @@ namespace sw
         CatalogKey<CreatureSpeciesDef> _species{};
         PROPERTY( Tooltip = "Prefab spawned for it; its root scene component is placed on the town grid" )
         AssetRef<PrefabAsset> _prefab{};
+    };
+
+    /** @brief 입력 액션 하나가 부르는 육성 활동입니다. */
+    REFLECT()
+    struct CreatureTownRaisingInput
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Tooltip = "InputMap action" )
+        hashed_string _action{};
+        PROPERTY( Required, Tooltip = "Raising activity on the player state object" )
+        hashed_string _activity{};
     };
 
     /**
@@ -116,6 +129,8 @@ namespace sw
         /** @brief 틱 뒤 게임 스레드: 대화 입력을 넘기고, 마을이 바뀌었으면 모습을 맞춥니다. */
         void updateView( GameObjectManager& manager, CreatureTownGameModeComponent& director );
         void submitInput( const GameModeInput& input, CreatureTownGameModeComponent& director );
+        /** @brief 육성 · 합류 입력을 플레이어 상태 오브젝트의 `RaisingComponent` · `PartyComponent` 에 넘깁니다. 컴포넌트가 없으면 아무것도 하지 않습니다. */
+        void submitCompanionInput( const GameModeInput& input, const CreatureTownGameModeComponent& director ) const;
         /** @brief 카탈로그의 서식지 오브젝트 · 종이 모두 뷰 표에 있는지 봅니다. 빠진 것마다 오류를 남기고 false 입니다(모습을 세우지 않는다). */
         [[nodiscard]] bool validateViews( const CreatureLifeCatalog& catalog ) const;
         /** @brief 지금 마을의 오브젝트 · 생물과 세운 모습을 견줘 바뀐 슬롯만 다시 세웁니다. */
@@ -160,6 +175,10 @@ namespace sw
         int32 _houseY{ 0 };
         PROPERTY( Category = "Input", DisplayName = "House Capacity", Tooltip = "Residents the house takes", Min = 1 )
         int32 _houseCapacity{ 1 };
+        PROPERTY( Category = "Input", DisplayName = "Raising Inputs", Tooltip = "Actions that spend a raising schedule slot; empty when the town raises nothing" )
+        vector<CreatureTownRaisingInput> _listRaisingInput{};
+        PROPERTY( Category = "Input", DisplayName = "Invite Action", Tooltip = "InputMap action that invites the next party member whose conditions hold; empty is none" )
+        hashed_string _inviteAction{};
 
         PROPERTY( Transient )
         SimulationViewSync<hashed_string> _objectViews; ///< 타일 번호(y × 너비 + x) → 오브젝트 id(빈 셀이면 빈 id)
@@ -227,6 +246,24 @@ namespace sw
             (void)director.submitUseAbility( _talkSpecies.key(), _ability.key(), _abilityX, _abilityY );
         if ( input.wasActionTriggered( _buildAction ) )
             (void)director.submitBuildHouse( _houseX, _houseY, _houseCapacity );
+        submitCompanionInput( input, director );
+    }
+
+    void CreatureTownViewComponent::submitCompanionInput( const GameModeInput& input, const CreatureTownGameModeComponent& director ) const
+    {
+        GameObject* const pPlayer = const_cast<GameObject*>( director.findPlayerState() ); // 플레이어의 컴포넌트를 바꾼다(틱 뒤 게임 스레드)
+        if ( pPlayer == nullptr )
+            return;
+        RaisingComponent* const pRaising = pPlayer->getComponent<RaisingComponent>();
+        for ( const CreatureTownRaisingInput& raisingInput : _listRaisingInput )
+        {
+            if ( pRaising != nullptr && input.wasActionTriggered( raisingInput._action ) )
+                (void)pRaising->perform( raisingInput._activity ); // 거절은 상태로 보인다(칸 · 부상)
+        }
+        PartyComponent* const pParty  = pPlayer->getComponent<PartyComponent>();
+        const bool            bInvite = _inviteAction.empty() == false && input.wasActionTriggered( _inviteAction );
+        if ( pParty != nullptr && bInvite )
+            (void)pParty->recruitNext();
     }
 
     bool CreatureTownViewComponent::validateViews( const CreatureLifeCatalog& catalog ) const

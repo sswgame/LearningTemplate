@@ -13,32 +13,12 @@
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternGameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionView.h"
+#include "Game/Framework/Runtime/Gameplay/Law/LawWitnessComponent.h"
 
 #include <algorithm>
 
 namespace sw
 {
-    void WesternWitnessComponent::collect( const GameObjectManager& manager, vector<WesternWitness>& outListWitness )
-    {
-        outListWitness.clear();
-        for ( const WesternWitnessComponent* pWitness : manager.getComponentRegistry().getAll<WesternWitnessComponent>() )
-        {
-            const GameObject&     owner      = pWitness->getOwner();
-            const SceneComponent* pScene     = pWitness->findOwnerScene();
-            const bool            bCannotSee = pScene == nullptr || owner.isActiveInHierarchy() == false || owner.getTags().hasTag( TargetFilter::getDeadTag(), TagMatch::Exact );
-            if ( bCannotSee )
-                continue; // 쓰러진 목격자는 보지도 신고하지도 못한다
-            WesternWitness witness;
-            witness._id       = owner.getObjectID();
-            witness._position = pScene->getWorldPosition();
-            witness._forward  = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pScene->getWorldMatrix() );
-            witness._bLawman  = pWitness->_bLawman ? SW_TRUE : SW_FALSE;
-            outListWitness.push_back( witness );
-        }
-        VectorUtil::sort( outListWitness, []( const WesternWitness& lhs, const WesternWitness& rhs )
-        { return lhs._id < rhs._id; } );
-    }
-
     WesternDeed WesternDeedComponent::makeDeed( const float3& position ) const
     {
         WesternDeed deed;
@@ -86,8 +66,8 @@ namespace sw
 
     bool WesternDeedComponent::perform( GameObjectManager& manager, WesternOutlaw& outlaw )
     {
-        vector<WesternWitness> listWitness;
-        WesternWitnessComponent::collect( manager, listWitness );
+        vector<LawWitness> listWitness;
+        LawWitnessComponent::collect( manager, listWitness );
         if ( outlaw.commitDeed( makeDeed( getOwner().getPrimarySceneComponent()->getWorldPosition() ), listWitness ) == false )
             return false;
         markUsed();

@@ -14,6 +14,7 @@
     ],
     "_formatFolders": {
         ".input.xml": "input",
+        ".law.xml": "data",
         ".haptic.xml": "input",
         ".ui.xml": "ui",
         ".uistyle.xml": "ui",
@@ -92,6 +93,7 @@
         ".chart.xml": "data",
         ".music.xml": "data",
         ".elementchart.xml": "data",
+        ".needs.xml": "data",
         ".elements.xml": "data",
         ".kartitems.xml": "data",
         ".loot.xml": "data",
@@ -100,6 +102,7 @@
         ".shops.xml": "data",
         ".skilltrees.xml": "data",
         ".spawns.xml": "data",
+        ".runupgrades.xml": "data",
         ".views.xml": "data",
         ".interactions.xml": "data",
         ".taming.xml": "data",

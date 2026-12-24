@@ -32,6 +32,8 @@
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
 #include "Game/Framework/Runtime/World/Environment/IHourOfDaySource.h"
 #include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 
@@ -131,8 +133,10 @@ namespace sw
         /** @brief 밭이 바뀔 때(판 열기 · 도구 사용 · 하루 넘김 · 복원)마다 오릅니다. 밭 뷰가 이 값이 같으면 칸을 다시 맞추지 않는다(`FarmPlotGameModeComponent::getFieldRevision` 과 같은 몫). */
         uint32 getFieldRevision() const { return _fieldRevision; }
         /** @brief 마지막으로 끝낸 도구 사용의 도구입니다. */
-        FarmTool                     getLastUsedTool() const { return _lastUsedTool; }
-        int32                        getStamina() const { return _stamina; }
+        FarmTool getLastUsedTool() const { return _lastUsedTool; }
+        /** @brief 농부의 남은 기력(욕구 수치 "stamina")입니다. 판이 열리기 전에는 0 입니다. */
+        FUNCTION( Watch = "Farm.Stamina", Tooltip = "Stamina the farmer has left" )
+        int32                        getStamina() const;
         int32                        getDayStarted() const { return _dayStarted; }
         int32                        getSelectedSeedIndex() const { return _selectedSeedIndex; }
         const vector<hashed_string>& getSeeds() const { return _listSeed; }
@@ -278,8 +282,10 @@ namespace sw
         AbsolutePosition _shopPosition;
         PROPERTY( Transient )
         AutoPlayPossession _autoPlay; ///< 자동 농부 AI 조종자(켜 있는 동안 산다)와 농부 폰의 빙의
+        PROPERTY( Transient )
+        NeedCatalog _staminaCatalog; ///< `_maxStamina` 로 판을 열 때 짓는다(싣지 않는다)
         PROPERTY( RuntimeState )
-        int32 _stamina;
+        NeedSet _needs{};
         PROPERTY( RuntimeState )
         int32 _selectedSeedIndex{ 0 };
         PROPERTY( Transient )

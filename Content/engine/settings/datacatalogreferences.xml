@@ -100,6 +100,15 @@
 	</Catalog>
 	<Catalog root="CardBattleCatalog">
 		<Reference owner="Deck" attribute="cards" target="Card"/>
+		<Reference owner="Run" attribute="deck" target="Deck"/>
+		<Reference owner="Run" attribute="rewards" target="Card"/>
+		<Reference owner="Run/Encounter" attribute="enemy" target="Enemy"/>
+	</Catalog>
+	<!-- 선택지의 선행(이름:랭크) · 배타 · 진화가 대신하는 것은 같은 카탈로그의 선택지다. -->
+	<Catalog root="RunUpgradeCatalog">
+		<Reference owner="Upgrade" attribute="requires" target="Upgrade" named="true"/>
+		<Reference owner="Upgrade" attribute="excludes" target="Upgrade"/>
+		<Reference owner="Upgrade" attribute="replaces" target="Upgrade"/>
 	</Catalog>
 	<!-- 적 패턴의 시작 · 이어지는 상태는 같은 패턴 안의 상태다. 한 패턴 안의 같은 상태 id 는 읽는 코드(ActionPlatformerCatalog::loadPattern)가 본다 — 패턴마다 이름 공간이 따로라 <Unique> 로 적을 수 없다. -->
 	<Catalog root="ActionPlatformer">
@@ -153,6 +162,8 @@
 	<CatalogKey tag="CardBattleEnemyDef" catalog="CardBattleCatalog" entry="Enemy"/>
 	<Field owner="CardBattleGameModeComponent" field="_deckID" tag="CardBattleDeckDef"/>
 	<Field owner="CardBattleGameModeComponent" field="_enemyID" tag="CardBattleEnemyDef"/>
+	<CatalogKey tag="CardRunDef" catalog="CardBattleCatalog" entry="Run"/>
+	<Field owner="CardRunGameModeComponent" field="_runID" tag="CardRunDef"/>
 	<CatalogKey tag="ConquestBuildingDef" catalog="ConquestCatalog" entry="Building"/>
 	<CatalogKey tag="ConquestSiteDef" catalog="ConquestCatalog" entry="Site"/>
 	<CatalogKey tag="ConquestUnitDef" catalog="ConquestCatalog" entry="Unit"/>
@@ -176,6 +187,7 @@
 	<Field owner="MetroidvaniaSitePlacement" field="_siteID" tag="MetroidvaniaSiteDef"/>
 	<CatalogKey tag="WeaponDef" catalog="WeaponCatalog" entry="Weapon"/>
 	<Field owner="ShooterPlayerComponent" field="_listWeaponID" tag="WeaponDef"/>
+	<Field owner="ShooterPlayerComponent" field="_listThrowableID" tag="ProjectileDef"/>
 	<Field owner="BattleRoyaleGameModeComponent" field="_listWeaponID" tag="WeaponDef"/>
 	<CatalogKey tag="RTSUnitDef" catalog="RTSCatalog" entry="Unit"/>
 	<Field owner="FrontierSkirmishGameModeComponent" field="_workerUnit" tag="RTSUnitDef"/>
@@ -207,10 +219,10 @@
 	<Field owner="FarmPlotGameModeComponent" field="_crop" tag="CropDef"/>
 	<CatalogKey tag="HousingPartDef" catalog="HousingPartCatalog" entry="Part"/>
 	<Field owner="MeadowBuildStep" field="_partID" tag="HousingPartDef"/>
-	<CatalogKey tag="WesternRegionDef" catalog="WesternCatalog" entry="Region"/>
+	<CatalogKey tag="LawRegionDef" catalog="WesternCatalog" entry="Region"/>
 	<CatalogKey tag="WesternHorseDef" catalog="WesternCatalog" entry="Horse"/>
 	<CatalogKey tag="WesternHitZoneDef" catalog="WesternCatalog" entry="HitZone"/>
-	<Field owner="WesternGameModeComponent" field="_regionID" tag="WesternRegionDef"/>
+	<Field owner="WesternGameModeComponent" field="_regionID" tag="LawRegionDef"/>
 	<Field owner="WesternGameModeComponent" field="_horseFood" tag="ItemDef"/>
 	<Field owner="WesternHorseComponent" field="_breed" tag="WesternHorseDef"/>
 	<Field owner="WesternDeedComponent" field="_weapon" tag="ItemDef"/>
@@ -232,6 +244,7 @@
 	<Field owner="CharacterGrowthComponent" field="_levelEffect" tag="AbilityEffectDef"/>
 	<Field owner="GrowthStatDef" field="_effect" tag="AbilityEffectDef"/>
 	<Field owner="PartyMemberDef" field="_buffEffect" tag="AbilityEffectDef"/>
+	<Field owner="PartyMemberDef" field="_recruitQuest" tag="QuestDef"/>
 	<Field owner="CoopActionComponent" field="_rewardEffect" tag="AbilityEffectDef"/>
 	<CatalogKey tag="WeatherDef" catalog="WeatherCatalog" entry="Weather"/>
 	<Field owner="WeatherDirectorComponent" field="_startWeather" tag="WeatherDef"/>
@@ -255,17 +268,18 @@
 	<Field owner="ShooterEnemyKind" field="_preset" tag="CharacterAppearanceDef"/>
 	<!-- 구조체 칸 하나는 칸 이름의 원소로 적힌다(<_eliteEnemyKind>) — 그 원소의 형식을 알린다. 목록 원소(<ShooterEnemyKind>)는 형식 이름으로 적혀 줄이 필요 없다. -->
 	<Struct owner="ShooterGameModeComponent" field="_eliteEnemyKind" type="ShooterEnemyKind"/>
-	<CatalogKey tag="WesternCrimeDef" catalog="WesternCatalog" entry="Crime"/>
+	<CatalogKey tag="LawCrimeDef" catalog="WesternCatalog" entry="Crime"/>
 	<CatalogKey tag="WesternHonorActionDef" catalog="WesternCatalog" entry="Honor/Action"/>
 	<CatalogKey tag="WesternAnimalDef" catalog="WesternCatalog" entry="Animal"/>
-	<Field owner="WesternDeedComponent" field="_crime" tag="WesternCrimeDef"/>
+	<Field owner="WesternDeedComponent" field="_crime" tag="LawCrimeDef"/>
 	<Field owner="WesternDeedComponent" field="_honorAction" tag="WesternHonorActionDef"/>
 	<Field owner="WesternDeedComponent" field="_animal" tag="WesternAnimalDef"/>
 	<Field owner="WesternDeedComponent" field="_food" tag="ItemDef"/>
 	<Field owner="WesternDeedComponent" field="_clothing" tag="ItemDef"/>
 	<Field owner="PickupComponent" field="_itemID" tag="ItemDef"/>
-	<Field owner="TamingSpeciesDef" field="_food" tag="ItemDef"/>
-	<Field owner="TamingSpeciesDef" field="_tool" tag="ItemDef"/>
+	<Element type="TamingSpeciesDef" catalog="Taming" path="Species"/>
+	<Field owner="TamingSpeciesDef" field="food" tag="ItemDef"/>
+	<Field owner="TamingSpeciesDef" field="tool" tag="ItemDef"/>
 	<Field owner="ItemBoxChoice" field="_item" tag="ItemDef"/>
 	<Field owner="RestaurantGameModeComponent" field="_listIngredient" tag="ItemDef"/>
 	<Field owner="SurvivalHorrorSpot" field="_item" tag="ItemDef"/>
@@ -288,9 +302,8 @@
 	<Field owner="CreatureTownViewComponent" field="_ability" tag="CreatureAbilityDef"/>
 	<Element type="CreatureTileRule" catalog="CreatureLifeCatalog" path="Ability/Rule"/>
 	<Field owner="CreatureTileRule" field="yield" tag="ItemDef"/>
-	<Element type="CreatureSpeciesDef" catalog="CreatureLifeCatalog" path="Species"/>
-	<Field owner="CreatureSpeciesDef" field="foods" tag="ItemDef"/>
-	<Field owner="CreatureSpeciesDef" field="gifts" tag="ItemDef"/>
+	<Element type="BondTasteDef" catalog="ReputationCatalog" path="Faction/Taste"/>
+	<Field owner="BondTasteDef" field="item" tag="ItemDef"/>
 	<!-- 카탈로그 정의 사이의 키 칸(무기 → 탄 · 아이템, 메크 무기 → 무기 · 탄 · 기술 등). 정의는 형식 이름이 아니라 원소 이름으로 적혀 <Element> 가 정의 형식과 원소 경로를 잇는다.
 	     field 는 리플렉션 칸 이름이다 — PROPERTY( Name = "projectile" ) 으로 바꾼 칸은 그 이름(멤버 이름이 아니다). 카탈로그 속성 이름도 같은 이름이다. -->
 	<CatalogKey tag="ItemDef" catalog="ItemCatalog" entry="Item"/>
@@ -392,6 +405,7 @@
 	<Cooked root="BehaviorTree"/>
 	<Cooked root="CameraPresetCatalog"/>
 	<Cooked root="CardBattleCatalog"/>
+	<Cooked root="RunUpgradeCatalog"/>
 	<Cooked root="Chart"/>
 	<Cooked root="CityCatalog"/>
 	<Cooked root="CoasterLayoutCatalog"/>
@@ -405,11 +419,13 @@
 	<Cooked root="FighterCatalog"/>
 	<Cooked root="GhostHunt"/>
 	<Cooked root="HousingPartCatalog"/>
+	<Cooked root="NeedCatalog"/>
 	<Cooked root="Interactions"/>
 	<Cooked root="ItemCatalog"/>
 	<Cooked root="JRPGCatalog"/>
 	<Cooked root="KartItemCatalog"/>
 	<Cooked root="KartTrackCatalog"/>
+	<Cooked root="LawCatalog"/>
 	<Cooked root="LeaderboardCatalog"/>
 	<Cooked root="LootCatalog"/>
 	<Cooked root="MatchModeCatalog"/>

@@ -25,6 +25,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( HidingSpotComponent );
 
         static constexpr TickGroup kTickGroup = TickGroup::PostPhysics; ///< 이번 프레임에 움직인 자리로 본다(상호작용과 같다)
 
@@ -43,6 +44,8 @@ namespace sw
         bool exit( GameObject& who );
         /** @brief 숨음 태그를 가지고 있으면 true 입니다. AI 감각이 이 값을 묻습니다. */
         static bool isHidden( const GameObject& object );
+        /** @brief 지금 안에 숨은 쪽입니다(수색하는 적이 끌어낼 때 씁니다). */
+        const vector<GameObjectHandle>& getOccupants() const { return _listOccupant; }
 
     private:
         /** @brief 상호작용(Hide)을 끝낸 쪽이 숨었으면 나오고, 아니면 들어갑니다. */

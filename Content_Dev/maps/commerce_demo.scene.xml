@@ -1,0 +1,95 @@
+<Scene formatVersion="0" name="CommerceDemo">
+	<!-- 상점 · 은행 · 창고 · 택배 · 배달 의뢰 · 노점 시연(시나리오 automation/testbed/commerce). 선반 오브젝트 Shelf_<아이템>_<번호> 는 가게 재고에서 바구니 몫을 뺀 수만큼 보이고,
+	     PaperBag 은 바구니에 든 것이 있으면 보인다. 조작은 exec CommerceDemo <함수>. -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<entities>
+		<entity id="1" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0.310517,-2.045455,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _color="1,0.95,0.9,1" _intensity="1.8" _ambient="0.45" _shadowExtent="8" _shadowDistance="16" _bCastShadow="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="2" name="ViewCamera">
+			<GameObject _schemaVersion="0" _name="ViewCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent" _bActive="true" _localPosition="0,1.1,-4.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _fovY="51.5662" _nearZ="0.05" _farZ="60" _orthoHeight="10" _priority="10" _role="Game" _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="3" name="Player">
+			<GameObject _schemaVersion="0" _name="Player" _bActive="true">
+				<_listComponent>
+					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,3.1415927,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="" _materialPath="" _boundsRadius="2" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="" _updateRateDivisor="1" _bFollowParentPose="false" _visibilityBasedTickOption="AlwaysTickPose" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _componentName="CharacterAppearanceComponent" _bActive="true" _presetID="CustomizeTownsfolk" _seed="0" _bMergeParts="true" />
+					<CharacterEquipmentComponent _localID="14928403153068946980" _componentName="CharacterEquipmentComponent" _bActive="true" _bagSlotCount="4" _bagMaxWeight="3" _pickupPrefab="guid:035aa9cc6dce4590b4c25dd89d9d9e67" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="10" name="Shelf_potion_health_0">
+			<GameObject _schemaVersion="0" _name="Shelf_potion_health_0" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="-1.4,1.0,1.0" _localRotation="0,0,0" _localScale="0.2,0.2,0.2" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="Cube" _materialPath="" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="11" name="Shelf_potion_health_1">
+			<GameObject _schemaVersion="0" _name="Shelf_potion_health_1" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="-1.1,1.0,1.0" _localRotation="0,0,0" _localScale="0.2,0.2,0.2" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="Cube" _materialPath="" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="12" name="Shelf_potion_health_2">
+			<GameObject _schemaVersion="0" _name="Shelf_potion_health_2" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="-0.8,1.0,1.0" _localRotation="0,0,0" _localScale="0.2,0.2,0.2" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="Cube" _materialPath="" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="13" name="Shelf_boots_low_0">
+			<GameObject _schemaVersion="0" _name="Shelf_boots_low_0" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="-0.3,1.0,1.0" _localRotation="0,0,0" _localScale="0.2,0.2,0.2" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="Cube" _materialPath="" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="14" name="Shelf_cape_rogue_0">
+			<GameObject _schemaVersion="0" _name="Shelf_cape_rogue_0" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0.2,1.0,1.0" _localRotation="0,0,0" _localScale="0.2,0.2,0.2" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="Cube" _materialPath="" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="15" name="Shelf_helmet_knight_0">
+			<GameObject _schemaVersion="0" _name="Shelf_helmet_knight_0" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0.7,1.0,1.0" _localRotation="0,0,0" _localScale="0.2,0.2,0.2" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="Cube" _materialPath="" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="20" name="Counter">
+			<GameObject _schemaVersion="0" _name="Counter" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="-0.3,0.6,1.0" _localRotation="0,0,0" _localScale="2.6,0.1,0.5" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="Cube" _materialPath="" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="21" name="PaperBag">
+			<GameObject _schemaVersion="0" _name="PaperBag" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="1.3,0.9,0.6" _localRotation="0,0,0" _localScale="0.25,0.35,0.2" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="Cube" _materialPath="" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="30" name="CommerceDemo">
+			<GameObject _schemaVersion="0" _name="CommerceDemo" _bActive="true">
+				<_listComponent>
+					<CommerceDemoComponent _localID="9136475520817364021" _componentName="CommerceDemoComponent" _bActive="true" _shopsPath="guid:a9deacc61bcc434997c51450dc00b4a0" _shopID="shelf" _characterName="Player" _startingGold="100" _loanLimit="100" _depositRate="100" _loanRate="200" _slotsPerTab="4" _maxTabs="3" _tabPrice="5" _baseFee="5" _feePerDistance="1" _distancePerDay="1" _depotName="Town" _routeDistance="2" _jobDestination="Harbor" _jobReward="20" _jobDays="3" _maxListings="2" _commissionPercent="10" _expiryDays="3" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+	</entities>
+</Scene>
