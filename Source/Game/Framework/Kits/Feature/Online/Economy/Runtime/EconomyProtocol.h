@@ -78,7 +78,7 @@ namespace sw
         NotTransferable,   ///< 계정 사이로 옮길 수 없는 자산(유료 재화)이라 창고에 넣을 수 없다
         NotRefundable,     ///< 환불할 수 없는 구매이다(확률 상품 · 환불 기한이 없는 상품 · 상점 구매가 아닌 기록)
         RefundExpired,     ///< 상품의 환불 기한이 지났다
-        RecipientNotFound, ///< 선물 받을 이름의 접속한 계정이 없다
+        RecipientNotFound, ///< 선물 받을 이름이 계정 이름 색인에 없다
         NotGiftable,       ///< 선물할 수 없는 상품이거나 자기 자신에게 선물했다
         ListingGone,       ///< 거래소 등록이 팔렸거나 거뒀거나 다른 판매처의 것이다
         ListingExpired,    ///< 판매 기간이 끝난 등록이다. 판 사람만 거둘 수 있다
@@ -115,7 +115,6 @@ namespace sw
     struct EconomyListingLimit
     {
         static constexpr int32 kMaxListingIDSize = 48; ///< 등록 id 는 판 사람 id 와 멱등 키 128 비트의 16 진이다
-        static constexpr int32 kMaxCursorSize    = 512;
         static constexpr int32 kMaxPageCount     = 100;
     };
 } // namespace sw
@@ -227,7 +226,7 @@ namespace sw
     struct EconomyMarketRequest
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = EconomyListingLimit::kMaxCursorSize )
+        PROPERTY( MaxCount = EconomyProtocol::kMaxCursorSize )
         string _cursor{};
         PROPERTY( Min = 1, Max = EconomyListingLimit::kMaxPageCount )
         int32 _maxCount{ 20 };
@@ -348,7 +347,7 @@ namespace sw
         REFLECT_BODY();
         PROPERTY( MaxCount = EconomyListingLimit::kMaxPageCount )
         vector<EconomyListingView> _listListing{};
-        PROPERTY( MaxCount = EconomyListingLimit::kMaxCursorSize )
+        PROPERTY( MaxCount = EconomyProtocol::kMaxCursorSize )
         string _nextCursor{};
         PROPERTY()
         EconomyResult _result{ EconomyResult::Ok };

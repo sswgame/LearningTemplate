@@ -92,7 +92,7 @@ namespace sw
         OfferLimitPeriod  _limitPeriod{ OfferLimitPeriod::None };
         vector<OfferDrop> _listDrop{}; ///< `<Drop>` 자식에서 읽는다. 있으면 확률 상품(한 번에 하나)입니다
         PROPERTY( Name = "category" )
-        string _category{}; ///< 캐시 상점의 진열 분류(현지화 키). 비면 진열하지 않는다
+        string _category{}; ///< 캐시 상점의 진열 분류 이름. 비면 진열하지 않는다
         PROPERTY( Name = "tryOnSlot" )
         string _tryOnSlot{}; ///< 입어 보기가 끼우는 외형 슬롯. `_tryOnItem` 과 함께 적는다
         PROPERTY( Name = "tryOnItem" )

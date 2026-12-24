@@ -172,8 +172,9 @@ namespace sw
         outListOffer.clear();
         for ( const OfferDef& def : _state->_pOffers->getOffers() )
         {
+            // 분류가 있는 상품은 캐시 상점 화면이 진열한다(입어 보기 · 선물 · 환불)
             ShopOffer offer{};
-            if ( makeOffer( def, offer ) )
+            if ( def._category.empty() && makeOffer( def, offer ) )
                 outListOffer.push_back( std::move( offer ) );
         }
     }

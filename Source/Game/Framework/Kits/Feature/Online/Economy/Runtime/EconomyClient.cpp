@@ -15,6 +15,8 @@ namespace sw
         , _listStash{}
         , _listListing{}
         , _monthPaid{}
+        , _listHistory{}
+        , _lastTradeResult{}
         , _stashSlotCount{ 0 }
         , _revision{ 0 }
     {
@@ -31,6 +33,8 @@ namespace sw
         _listStash.clear();
         _listListing.clear();
         _monthPaid.reset();
+        _listHistory.clear();
+        _lastTradeResult.reset();
         _stashSlotCount = 0;
         ++_revision;
     }
@@ -109,6 +113,21 @@ namespace sw
 
     void EconomyClient::onCallSucceeded( EconomyMethod::Purchase, const EconomyPurchaseRequest&, const EconomyPurchaseReply& reply )
     {
+        applyTradeReply( reply );
+    }
+
+    void EconomyClient::onCallSucceeded( EconomyMethod::GetHistory, const EconomyHistoryRequest& request, const EconomyHistoryReply& reply )
+    {
+        if ( request._cursor.empty() == false )
+            return; // 화면은 첫 쪽만 든다
+        _listHistory = reply._listHistory;
+        ++_revision;
+    }
+
+    void EconomyClient::applyTradeReply( const EconomyPurchaseReply& reply )
+    {
+        _lastTradeResult = reply._result;
+        ++_revision;
         applyChangedBalances( reply._listBalance );
     }
 
