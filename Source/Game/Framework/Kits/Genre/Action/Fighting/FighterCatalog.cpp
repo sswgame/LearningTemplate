@@ -104,6 +104,39 @@ namespace sw
                 outMove = move;
                 return true;
             }
+
+            /** @brief `<Weapon combo>` 하나를 읽어 @p fighter 에 더합니다. 기술을 다 읽은 뒤에 부릅니다. 오류면 false 이고 더하지 않습니다. */
+            [[nodiscard]] static bool readWeapon( const XMLNode& node, const MoveCatalog& moveCatalog, ValidationContext& context, FighterDef& fighter )
+            {
+                const string_view         comboID = node.getAttributeText( "combo" );
+                const MoveComboDef* const pCombo  = moveCatalog.findCombo( hashed_string( comboID ) );
+                if ( pCombo == nullptr )
+                {
+                    context.addError( "FighterCatalog.WeaponUnknownCombo", "<Weapon combo=\"%#\"> names no <Combo> of the MoveCatalog", comboID );
+                    return false;
+                }
+                if ( pCombo->_switchMove.empty() )
+                {
+                    context.addError( "FighterCatalog.WeaponNeedsSwitchMove", "<Weapon combo=\"%#\"> needs a combo with switchMove=\"...\" - it is the only way to equip it", comboID );
+                    return false;
+                }
+                vector<hashed_string> listName = pCombo->_listMove;
+                listName.push_back( pCombo->_switchMove );
+                for ( const hashed_string& moveID : listName )
+                {
+                    if ( fighter.findMoveIndex( moveID ).has_value() )
+                        continue;
+                    context.addError( "FighterCatalog.WeaponMoveNotOwned", "<Weapon combo=\"%#\"> names move '%#' that the fighter has no <Move> for", comboID, moveID.c_str() );
+                    return false;
+                }
+                if ( fighter.findWeaponEnteredBy( pCombo->_switchMove ).has_value() )
+                {
+                    context.addError( "FighterCatalog.WeaponRepeatedSwitchMove", "<Weapon combo=\"%#\"> repeats the switchMove of another weapon", comboID );
+                    return false;
+                }
+                fighter._listWeapon.push_back( *pCombo );
+                return true;
+            }
         };
     } // namespace
 
@@ -123,6 +156,33 @@ namespace sw
     optional<int32> FighterDef::findStanceIndex( const hashed_string& stance ) const
     {
         return VectorUtil::findIndex<int32>( _listStance, stance );
+    }
+
+    optional<int32> FighterDef::findWeaponEnteredBy( const hashed_string& moveID ) const
+    {
+        for ( size_t index = 0; index < _listWeapon.size(); ++index )
+        {
+            if ( _listWeapon[index]._switchMove == moveID )
+                return static_cast<int32>( index );
+        }
+        return nullopt;
+    }
+
+    bool FighterDef::allowsWeaponMove( int32 weaponIndex, const hashed_string& moveID, bool bSwitchReady ) const
+    {
+        const optional<int32> entered = findWeaponEnteredBy( moveID );
+        if ( entered.has_value() )
+            return *entered != weaponIndex && bSwitchReady;
+        bool bAnyWeaponOwns = false;
+        for ( size_t index = 0; index < _listWeapon.size(); ++index )
+        {
+            if ( VectorUtil::contains( _listWeapon[index]._listMove, moveID ) == false )
+                continue;
+            if ( static_cast<int32>( index ) == weaponIndex )
+                return true;
+            bAnyWeaponOwns = true;
+        }
+        return bAnyWeaponOwns == false;
     }
 
     // ------------------------------------------------------------------------------
@@ -224,6 +284,16 @@ namespace sw
                 if ( bMovesRead == false )
                 {
                     context.addError( "FighterCatalog.FighterMoveNotRead", "fighter '%#' has a move that was not read - not added", fighter._id.c_str() );
+                    return false;
+                }
+                bool bWeaponsRead = true;
+                for ( const XMLNode child : node.children( "Weapon" ) )
+                {
+                    bWeaponsRead = Internal::readWeapon( child, _moveCatalog, context, fighter ) && bWeaponsRead;
+                }
+                if ( bWeaponsRead == false )
+                {
+                    context.addError( "FighterCatalog.FighterWeaponNotRead", "fighter '%#' has a weapon that was not read - not added", fighter._id.c_str() );
                     return false;
                 }
                 if ( fighter._listMove.empty() )

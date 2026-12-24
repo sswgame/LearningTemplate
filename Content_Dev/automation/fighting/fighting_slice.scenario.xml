@@ -19,6 +19,18 @@
 	<Action name="Fighting.Hand"/>
 	<WaitUntil watch="Fighting.Drafting" equals="0" timeoutFrames="240"/>
 	<Expect watch="Fighting.OpponentHealth" equals="150"/>
+	<!-- 장비 전환: 뒤(A)를 누른 채 손 = 봉을 드는 진입 기술, 쿨다운(45 프레임) 뒤 같은 입력으로 되돌아온다 -->
+	<WaitUntil watch="Fighting.PlayerState" is="Neutral" timeoutFrames="300"/>
+	<Expect watch="Fighting.PlayerWeapon" is="fists"/>
+	<Press slot="Key.A"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="Fighting.Hand"/>
+	<WaitUntil watch="Fighting.PlayerWeapon" is="staff" timeoutFrames="30"/>
+	<AdvanceSimulation frames="60"/>
+	<WaitUntil watch="Fighting.PlayerState" is="Neutral" timeoutFrames="300"/>
+	<Action name="Fighting.Hand"/>
+	<WaitUntil watch="Fighting.PlayerWeapon" is="fists" timeoutFrames="30"/>
+	<Release slot="Key.A"/>
 	<!-- 하단 버튼 한 번 = 공격 상태에 든다(중립이 아니면 선입력이 잊힐 수 있어 중립에서 누른다 — 상대는 아직 걸어오는 중이다) -->
 	<WaitUntil watch="Fighting.PlayerState" is="Neutral" timeoutFrames="300"/>
 	<Action name="Fighting.Low"/>

@@ -133,22 +133,24 @@ namespace sw
         fighter._health            = fighter._pDef != nullptr ? fighter._pDef->_health : 1;
         fighter._stateFrames       = 0;
         fighter._hitStop.clear();
-        fighter._moveIndex       = constant::invalid_index::kInt32;
-        fighter._bufferedMove    = constant::invalid_index::kInt32;
-        fighter._bufferedAge     = 0;
-        fighter._stanceIndex     = constant::invalid_index::kInt32;
-        fighter._stanceFrames    = 0;
-        fighter._heatFrames      = 0;
-        fighter._sidestepSign    = 0;
-        fighter._breakButtons    = 0;
-        fighter._state           = FighterState::Neutral;
-        fighter._posture         = FighterPosture::Standing;
-        fighter._guard           = DefenseStance::Standing;
-        fighter._bAirborne       = SW_FALSE;
-        fighter._bRage           = SW_FALSE;
-        fighter._bRageUsed       = SW_FALSE;
-        fighter._bHeatUsed       = SW_FALSE;
-        fighter._bThrowAttempted = SW_FALSE;
+        fighter._moveIndex            = constant::invalid_index::kInt32;
+        fighter._bufferedMove         = constant::invalid_index::kInt32;
+        fighter._bufferedAge          = 0;
+        fighter._stanceIndex          = constant::invalid_index::kInt32;
+        fighter._stanceFrames         = 0;
+        fighter._heatFrames           = 0;
+        fighter._weaponIndex          = 0;
+        fighter._switchCooldownFrames = 0;
+        fighter._sidestepSign         = 0;
+        fighter._breakButtons         = 0;
+        fighter._state                = FighterState::Neutral;
+        fighter._posture              = FighterPosture::Standing;
+        fighter._guard                = DefenseStance::Standing;
+        fighter._bAirborne            = SW_FALSE;
+        fighter._bRage                = SW_FALSE;
+        fighter._bRageUsed            = SW_FALSE;
+        fighter._bHeatUsed            = SW_FALSE;
+        fighter._bThrowAttempted      = SW_FALSE;
         resetCombo( player );
     }
 
@@ -232,6 +234,8 @@ namespace sw
             return;
         if ( fighter._heatFrames > 0 )
             --fighter._heatFrames;
+        if ( fighter._switchCooldownFrames > 0 )
+            --fighter._switchCooldownFrames;
 
         switch ( fighter._state )
         {
@@ -501,6 +505,8 @@ namespace sw
                     return false;
             }
         }
+        if ( fighter._pDef->allowsWeaponMove( fighter._weaponIndex, move._frame._id, fighter._switchCooldownFrames == 0 ) == false )
+            return false;
         if ( move._bGroundHit && other._state != FighterState::Down )
             return false;
         if ( move._bNearWall && isNearWall( 1 - player ) == false )
@@ -553,6 +559,14 @@ namespace sw
         }
         aimAtOpponent( player ); // 공격 방향은 여기서 고정한다(추적 기술만 다시 겨눈다)
         pushEvent( FightingEvent::Kind::MoveStarted, player, moveIndex, move._frame._id );
+        const optional<int32> enteredWeapon = fighter._pDef->findWeaponEnteredBy( move._frame._id );
+        if ( enteredWeapon.has_value() )
+        {
+            const MoveComboDef& weapon    = fighter._pDef->_listWeapon[static_cast<size_t>( *enteredWeapon )];
+            fighter._weaponIndex          = *enteredWeapon;
+            fighter._switchCooldownFrames = weapon._switchCooldownFrames;
+            pushEvent( FightingEvent::Kind::WeaponSwitched, player, *enteredWeapon, weapon._id );
+        }
         if ( move._bRageArt )
         {
             fighter._bRage     = SW_FALSE;
@@ -1176,6 +1190,9 @@ namespace sw
             const bool  bBadIndex   = fighter._moveIndex >= moveCount || fighter._bufferedMove >= moveCount || fighter._stanceIndex >= stanceCount;
             if ( bBadIndex )
                 context.addError( "move or stance index is outside the fighter definition" );
+            const int32 weaponCount = static_cast<int32>( fighter._pDef->_listWeapon.size() );
+            if ( fighter._weaponIndex >= MathUtil::max( 1, weaponCount ) )
+                context.addError( "weapon index is outside the fighter definition" );
             FighterInstance relinked = fighter; // 붙여 볼 수 있는지만 본다
             if ( FightingMatchInternal::relinkTimeline( relinked ) == false )
                 context.addError( "playing timeline does not fit the current move" );

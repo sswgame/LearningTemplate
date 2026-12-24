@@ -109,6 +109,16 @@ namespace sw
         optional<int32> findRound() const { return _match.transform( &FightingMatch::getRound ); }
         /** @brief 대전 결과입니다(0 플레이어, 1 상대, 2 무승부, −1 끝나지 않음). */
         int32 getMatchWinner() const { return requireMatch().getMatchWinner(); }
+        FUNCTION( Watch = "Fighting.PlayerWeapon", Tooltip = "Combo id of the weapon the player fighter holds (no value for a fighter without weapons)" )
+        optional<hashed_string> findPlayerWeapon() const
+        {
+            if ( _match.has_value() == false )
+                return nullopt;
+            const FighterInstance& fighter = _match->getFighter( kPlayer );
+            if ( fighter._pDef == nullptr || fighter._pDef->_listWeapon.empty() )
+                return nullopt;
+            return fighter._pDef->_listWeapon[static_cast<size_t>( fighter._weaponIndex )]._id;
+        }
         FUNCTION( Watch = "Fighting.PlayerState", Tooltip = "FighterState name of the player fighter" )
         optional<FighterState> findPlayerState() const
         {

@@ -52,6 +52,7 @@ namespace
     <entry key="TimeOut">FightingRoundEnd</entry>
     <entry key="RoundEnd"></entry>
     <entry key="MatchEnd"></entry>
+    <entry key="WeaponSwitched"></entry>
   </_arrEventSound>
   <_rules _roundsToWin="1" _startDistance="1.2" />
 </FightingGameModeComponent>)";
@@ -131,6 +132,7 @@ SW_TEST_CASE( FightingGameModeTest, UnknownFighterDoesNotOpen )
     <entry key="TimeOut">FightingRoundEnd</entry>
     <entry key="RoundEnd"></entry>
     <entry key="MatchEnd"></entry>
+    <entry key="WeaponSwitched"></entry>
   </_arrEventSound>
 </FightingGameModeComponent>)" ) );
     game::ScopedGameScope scopedScope( test._scope );

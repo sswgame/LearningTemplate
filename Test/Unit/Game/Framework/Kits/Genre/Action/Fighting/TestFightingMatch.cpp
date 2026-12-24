@@ -25,7 +25,7 @@ namespace
     int32 getFrame( const FightingMatch& match ) { return test::ReflectedFieldRead::read<int32>( match, "_frame" ); }
 
     constexpr const utf8* kFightingMoveXML = R"(<MoveCatalog>
-  <Move id="jab" startup="3" active="2" recovery="6" damage="10" chip="2" hitstun="12" blockstun="6" height="Mid"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/><Cancel moves="jab2" from="5" to="10"/></Move>
+  <Move id="jab" startup="3" active="2" recovery="6" damage="10" chip="2" hitstun="12" blockstun="6" height="Mid"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/><Cancel moves="jab2,draw" from="5" to="10"/></Move>
   <Move id="jab2" startup="3" active="2" recovery="6" damage="10" hitstun="12" blockstun="6" height="Mid"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
   <Move id="low" startup="3" active="2" recovery="6" damage="10" chip="1" hitstun="12" blockstun="6" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
   <Move id="high" startup="3" active="2" recovery="6" damage="10" hitstun="12" blockstun="6" height="High"><Hitbox x="0.6" y="1.6" w="1.4" h="0.2"/></Move>
@@ -38,6 +38,10 @@ namespace
   <Move id="slow" startup="14" active="2" recovery="2" damage="10" hitstun="12" height="Mid"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
   <Move id="burst" startup="3" active="2" recovery="6" damage="0" hitstun="12" height="Mid"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
   <Move id="art" startup="3" active="2" recovery="6" damage="40" hitstun="12" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
+  <Move id="draw" startup="3" active="2" recovery="6" damage="10" hitstun="12" height="Mid"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
+  <Move id="stow" startup="3" active="2" recovery="6" damage="10" hitstun="12" height="Mid"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
+  <Combo id="fists" moves="low" switchMove="stow" switchCooldown="30"/>
+  <Combo id="blade" moves="high" switchMove="draw" switchCooldown="30"/>
 </MoveCatalog>)";
 
     // 버튼 이름 1, 2, 3, 4 가 비트 0 .. 3 이다.
@@ -69,6 +73,15 @@ namespace
   <Fighter id="stancer" name="Stancer" sidestep="u" sidestepDown="d,n" jump="u/f">
     <Move id="enter" frames="jab" command="1" enterStance="crane"/>
     <Move id="crane" frames="low" command="2" stance="crane"/>
+  </Fighter>
+  <Fighter id="armed" name="Armed" sidestep="u" sidestepDown="d,n" jump="u/f">
+    <Move id="jab" command="1"/>
+    <Move id="low" command="3"/>
+    <Move id="high" command="4"/>
+    <Move id="draw" command="b+2"/>
+    <Move id="stow" command="b+2"/>
+    <Weapon combo="fists"/>
+    <Weapon combo="blade"/>
   </Fighter>
 </FighterCatalog>)";
 
@@ -161,6 +174,15 @@ namespace
                 count += event._kind == kind ? 1 : 0;
             }
             return count;
+        }
+
+        /** @brief 0 번이 뒤(4)를 넣으며 @p buttons 를 누릅니다(장비 전환의 진입 기술). 그 프레임에만 넣습니다. */
+        void pressBack( uint16 buttons )
+        {
+            InputFrame input0 = _arrHold[0];
+            input0._direction = kFightingLeft;
+            input0._buttons   = buttons;
+            _match.advanceFrame( input0, _arrHold[1] );
         }
 
         vector<uint8> saveBytes() const
@@ -1080,3 +1102,75 @@ SW_TEST_CASE_F( FightingRulesTest, MatchDeterminism )
 }
 
 SW_TEST_FILE_END()
+
+/**
+ * @brief [FightingRulesTest] 장비는 진입 기술로 바꾸고, 든 장비의 기술만 나가며, 전환 쿨다운 동안은 다시 바꾸지 못한다
+ */
+SW_TEST_CASE_F( FightingRulesTest, WeaponSwitchChangesTheUsableMovesAndCoolsDown )
+{
+    SW_REQUIRE_TRUE( open( "armed", "basic" ) );
+    press( 0, kFightingButton4 ); // high 는 blade 의 기술이라 fists 로는 나가지 않는다
+    SW_EXPECT_TRUE( isState( 0, FighterState::Neutral ) );
+
+    pressBack( kFightingButton2 );
+    SW_EXPECT_TRUE( isState( 0, FighterState::Attacking ) );
+    SW_EXPECT_EQUAL( 1, fighter( 0 )._weaponIndex );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::WeaponSwitched ) );
+
+    run( 12 ); // 진입 기술이 끝났고 쿨다운은 남았다
+    pressBack( kFightingButton2 );
+    SW_EXPECT_TRUE( isState( 0, FighterState::Neutral ) );
+    SW_EXPECT_EQUAL( 1, fighter( 0 )._weaponIndex );
+
+    run( 30 );
+    pressBack( kFightingButton2 );
+    SW_EXPECT_EQUAL( 0, fighter( 0 )._weaponIndex );
+    SW_EXPECT_EQUAL( 2, countEvents( FightingEvent::Kind::WeaponSwitched ) );
+}
+
+/**
+ * @brief [FightingRulesTest] 지금 기술의 캔슬 창에서 진입 기술이 나가며 장비가 바뀐다
+ */
+SW_TEST_CASE_F( FightingRulesTest, WeaponSwitchCancelsInsideTheCancelWindow )
+{
+    SW_REQUIRE_TRUE( open( "armed", "basic" ) );
+    press( 0, kFightingButton1 ); // jab: 캔슬 창 5 .. 10
+    run( 4 );
+    pressBack( kFightingButton2 );
+    const optional<int32> drawIndex = def( "armed" ).findMoveIndex( hashed_string( "draw" ) );
+    SW_REQUIRE_TRUE( drawIndex.has_value() );
+    SW_EXPECT_EQUAL( *drawIndex, fighter( 0 )._moveIndex );
+    SW_EXPECT_EQUAL( 1, fighter( 0 )._weaponIndex );
+}
+
+/**
+ * @brief [FightingRulesTest] 든 장비와 전환 쿨다운은 롤백 상태에 실린다
+ */
+SW_TEST_CASE_F( FightingRulesTest, WeaponStateSurvivesARollback )
+{
+    SW_REQUIRE_TRUE( open( "armed", "basic" ) );
+    pressBack( kFightingButton2 );
+    const int32         cooldown = fighter( 0 )._switchCooldownFrames;
+    const vector<uint8> listByte = saveBytes();
+    run( 40 );
+    SW_REQUIRE_TRUE( _match.loadState( listByte ) );
+    SW_EXPECT_EQUAL( 1, fighter( 0 )._weaponIndex );
+    SW_EXPECT_EQUAL( cooldown, fighter( 0 )._switchCooldownFrames );
+}
+
+/**
+ * @brief [FightingRulesTest] 캐릭터에게 없는 기술을 든 장비는 캐릭터를 넣지 않는 오류다
+ */
+SW_TEST_CASE_F( FightingRulesTest, WeaponNamingAMissingMoveRejectsTheFighter )
+{
+    SW_EXPECT_LOG( "FighterCatalog.WeaponMoveNotOwned" );
+    SW_EXPECT_LOG( "FighterCatalog.FighterWeaponNotRead" );
+    FighterCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<FighterCatalog buttons="1,2,3,4">
+  <Fighter id="broken" name="Broken" sidestep="u" sidestepDown="d,n" jump="u/f">
+    <Move id="draw" command="1"/>
+    <Weapon combo="blade"/>
+  </Fighter>
+</FighterCatalog>)",
+                                                   _moves, "FightingWeaponTest" ) );
+}

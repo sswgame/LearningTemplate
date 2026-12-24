@@ -109,6 +109,12 @@ namespace sw
         InputCommand          _sidestepUp{};   ///< 화면 안쪽 횡이동(속성 `sidestep`, 반드시 적는다 — 보통 "u")
         InputCommand          _sidestepDown{}; ///< 화면 바깥쪽 횡이동(속성 `sidestepDown`, 반드시 적는다 — 보통 "d,n")
         InputCommand          _jump{};         ///< 앞 점프(속성 `jump`, 반드시 적는다 — 보통 "u/f")
+        /**
+         * @brief 바꿔 드는 장비(`<Weapon combo="…"/>`)입니다. 기술 카탈로그의 콤보를 복사해 오며, 첫 장비로 라운드를 시작합니다.
+         * @details 콤보의 `moves` 는 그 장비를 들었을 때만 나가고(어느 장비에도 없는 기술은 늘 나간다), `switchMove` 는 그 장비로 바꾸는 진입 기술이라
+         *          다른 장비를 들었고 전환 쿨다운(`switchCooldown`)이 끝났을 때 나갑니다. 지금 기술의 캔슬 창에 진입 기술이 있으면 전환으로 캔슬합니다.
+         */
+        vector<MoveComboDef> _listWeapon{};
         // 세 이동 커맨드는 반사 형식이 아닌 `InputCommand` 에 손으로 읽는다. 아래 칸은 그 속성 이름의 선언이다.
         PROPERTY( HandRead, Name = "sidestep" )
         string _sidestepUpNotation{};
@@ -143,6 +149,10 @@ namespace sw
         [[nodiscard]] optional<int32> findMoveIndex( const hashed_string& moveID ) const;
         /** @brief 고유 자세 이름의 인덱스를 반환합니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<int32> findStanceIndex( const hashed_string& stance ) const;
+        /** @brief 기술 @p moveID 가 진입 기술인 장비의 인덱스를 반환합니다. 진입 기술이 아니면 비어 있습니다. */
+        [[nodiscard]] optional<int32> findWeaponEnteredBy( const hashed_string& moveID ) const;
+        /** @brief 장비 @p weaponIndex 를 들고 기술 @p moveID 를 낼 수 있는지 반환합니다. 진입 기술은 다른 장비를 들고 @p bSwitchReady 일 때만 냅니다. */
+        [[nodiscard]] bool allowsWeaponMove( int32 weaponIndex, const hashed_string& moveID, bool bSwitchReady ) const;
     };
 } // namespace sw
 
@@ -168,7 +178,7 @@ namespace sw
      *        jumpFrames="40" jumpHeight="1" jumpDistance="0.8">
      *        <Move id="jab" command="1" priority="0" maxGap="10" from="Standing,Crouching" stance="" enterStance="" stringOnly="false" tracking="false"
      *        screw="false" bound="false" groundHit="false" nearWall="false" rageArt="false" heatBurst="false" breakButtons="1" pushback="0.1"/>
-     *        </Fighter></FighterCatalog>`
+     *        <Weapon combo="fists"/></Fighter></FighterCatalog>`
      * @details 기술의 프레임 데이터는 기반 `MoveCatalog` 에서 같은 id 로 복사해 온다(`frames="다른id"` 로 다른 id 를 지정할 수 있다).
      *          파일에서 읽는 길은 공유 캐시 하나다(`SharedAssetCache<FighterCatalog>::acquire`) — 경로만으로 나눠 주므로 기반은 루트의 `moves`(기술 카탈로그 경로)가 정하고,
      *          로더가 그 카탈로그를 공유 캐시에서 받는다(호출하는 쪽이 문맥을 넘기지 않는다). 테스트 · 에디터 미리 보기는 `loadFromDetachedText` 에 기반을 넘긴다.

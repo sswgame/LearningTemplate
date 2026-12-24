@@ -131,6 +131,7 @@
 	<!-- 격투 캐릭터의 기술은 루트 moves 가 가리키는 기술 카탈로그(MoveCatalog)의 프레임 데이터다 — frames 를 적지 않으면 자기 id. -->
 	<Catalog root="FighterCatalog">
 		<Reference owner="Fighter/Move" attribute="frames" defaultAttribute="id" target="Move" file="moves"/>
+		<Reference owner="Fighter/Weapon" attribute="combo" target="Combo" file="moves"/>
 	</Catalog>
 	<!-- 부수면 얻는 블록은 같은 카탈로그의 블록이다. -->
 	<Catalog root="VoxelBlockCatalog">
