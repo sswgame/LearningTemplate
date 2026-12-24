@@ -88,28 +88,32 @@
 		<entity id="8" name="LiftHall">
 			<GameObject _schemaVersion="0" _name="LiftHall" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="5.5,1.6,0.6" _localRotation="0,0,0" _localScale="0.6,1.2,0.4" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+					<SceneComponent _localID="12574257654564749349" _localPosition="5.5,1.6,0.6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.6,0" _localRotation="0,0,0" _localScale="0.15,0.3,0.4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:324b655c78a369890de15390fe88f0ec" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="4.5" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="9" name="LiftThrone">
 			<GameObject _schemaVersion="0" _name="LiftThrone" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="27.5,1.6,0.6" _localRotation="0,0,0" _localScale="0.6,1.2,0.4" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+					<SceneComponent _localID="12574257654564749349" _localPosition="27.5,1.6,0.6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.6,0" _localRotation="0,0,0" _localScale="0.15,0.3,0.4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:324b655c78a369890de15390fe88f0ec" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="4.5" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="28" name="QuestBoard">
 			<GameObject _schemaVersion="0" _name="QuestBoard" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="4,1.7,0.6" _localRotation="0,0,0" _localScale="0.8,1,0.2" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+					<SceneComponent _localID="12574257654564749349" _localPosition="4,1.7,0.6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1.6,1.25,0.667" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:d1c604a7f6c47cf2cce00c745c9b04fd" _materialPath="guid:33d4f2fc072ce8277b58c8a812a63f05" _boundsRadius="0.851" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="29" name="RushAltar">
 			<GameObject _schemaVersion="0" _name="RushAltar" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="7.2,1.3,0.6" _localRotation="0,0,0" _localScale="0.8,0.6,0.6" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+					<SceneComponent _localID="12574257654564749349" _localPosition="7.2,1.3,0.6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.3,0" _localRotation="0,0,0" _localScale="0.267,0.6,0.3" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:b3fe38b2d3ca339230132664c9124877" _materialPath="guid:013d461677af91548a619d5234951063" _boundsRadius="2.062" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>

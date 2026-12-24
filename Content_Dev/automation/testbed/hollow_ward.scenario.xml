@@ -9,6 +9,8 @@
 <Scenario name="game.testbed.hollow_ward" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="hollowward"/>
 	<WaitUntil watch="Minigame.Active" is="hollowward" timeoutWall="60"/>
+	<Expect watch="Object.Property" target="Warden" key="CharacterAppearanceComponent._presetID" is="SkeletonWarrior"/>
+	<Expect watch="Object.Property" target="HuskA" key="CharacterAppearanceComponent._presetID" is="TownsfolkMale"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<AdvanceSimulation frames="10"/>
 	<Expect watch="Object.Property" target="Locker" key="MeshComponent._meshID" isAsset="guid:d8dc30a73a75d213a13e0734beeb7289"/>

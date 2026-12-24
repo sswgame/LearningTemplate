@@ -7,6 +7,9 @@
 	<Launch variable="gv_firstMinigame" value="shooter3d_ward"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Object.Y" target="Player" near="1.69" tolerance="0.05" timeoutFrames="30"/>
+	<Expect watch="Object.Property" target="Door" key="MeshComponent._meshID" isAsset="guid:65518f4f3edc25160392107e8f6069c5"/>
+	<Expect watch="Object.Property" target="RealWall" key="MeshComponent._meshID" isAsset="guid:1c1b37dd678fbd61b745135b7ce96a09"/>
+	<Expect watch="Object.Property" target="Guardian" key="CharacterAppearanceComponent._presetID" is="TownsfolkMale"/>
 	<Expect watch="Ward.AllyState" is="Downed"/>
 	<Expect watch="Ward.GuardianHostile" equals="0"/>
 	<Expect watch="Ward.DoorOpen" equals="0"/>

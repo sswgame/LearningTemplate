@@ -128,17 +128,18 @@
 		<entity id="5" name="ShippingBin">
 			<GameObject _schemaVersion="0" _name="ShippingBin" _bActive="true">
 				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="13.4,0.4,1" _localRotation="0,0,0" _localScale="1.2,0.8,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
-					               _localPosition="13.4,0.4,1"
+					               _localPosition="-0,-0.5,0"
 					               _localRotation="0,0,0"
-					               _localScale="1.2,0.8,1"
+					               _localScale="1.481,2.065,1.714"
 					               _attachOwner="None"
 					               _attachOwnerID="0"
-					               _attachComponent="None"
-					               _meshID="Cube"
-					               _materialPath="guid:9468d91b8166e08eac164caf547c6d95"
-					               _boundsRadius="0.866"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="guid:435a04dd99c124bff6bd531a837d1dc0"
+					               _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc"
+					               _boundsRadius="0.659"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
@@ -148,7 +149,7 @@
 					                    _localScale="1,1,1"
 					                    _attachOwner="None"
 					                    _attachOwnerID="0"
-					                    _attachComponent="#0244d8c8807cd288"
+					                    _attachComponent="#ae80bcb72e918025"
 					                    _bodyType="Static"
 					                    _layer="Static"
 					                    _material="None"

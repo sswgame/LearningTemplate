@@ -7,6 +7,9 @@
 <Scenario name="game.hub.battlefield" fixedDelta="0.0166667" timeoutFrames="4200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="battlefield"/>
 	<WaitUntil watch="Minigame.Active" is="battlefield" timeoutWall="60"/>
+	<Expect watch="Object.Property" target="TowerPillarL" key="MeshComponent._meshID" isAsset="guid:d687e9ad1468083b43a5853e622571bf"/>
+	<Expect watch="Object.Property" target="Cart" key="MeshComponent._meshID" isAsset="guid:fcf5995a170542fcb13dfef77727314c"/>
+	<Expect watch="Object.Property" target="AceA" key="CharacterAppearanceComponent._presetID" is="TownsfolkMale"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Object.Property" target="ForceCrate" key="MeshComponent._meshID" isAsset="guid:276e6d2c0f3c31ac0780b75026feb5db"/>
 	<!-- 에너지 검: 탄을 맞다가 가드를 올리면 되받아치고, 휘두르는 검끼리 맞부딪친다 -->

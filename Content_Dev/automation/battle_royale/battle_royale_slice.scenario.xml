@@ -10,6 +10,7 @@
 	<Launch variable="gv_firstMinigame" value="battleroyale"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Minigame.Active" is="battleroyale" timeoutWall="60"/>
+	<Expect watch="Object.Property" target="Building0" key="MeshComponent._meshID" isAsset="guid:ecfee57df61e013bf69e9dad61bc5c8a"/>
 	<Expect watch="Save.Blocked" equals="1"/>
 	<WaitUntil watch="BattleRoyale.Remaining" equals="6" timeoutFrames="120"/>
 	<Expect watch="BattleRoyale.Phase" is="Drop"/>

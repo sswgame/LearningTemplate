@@ -27,7 +27,10 @@
 			<GameObject _schemaVersion="0" _name="Player" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="0,0.05,0" _radius="0.3" _halfHeight="0.6" _layer="Character" />
-					<MeshComponent _localID="163493842152903304" _localPosition="0,0.9,0" _localScale="0.6,0.9,0.6" _attachComponent="#19b3407eb1f9cd74" _meshID="Capsule" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="3" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
+					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
 					<PawnComponent _localID="11149290121538025405" _moveAction="Move" _lookAction="None" _upAction="None" _autoPossess="Player0" _bLockMouse="false">
 						<_listButton>
 							<item>Interact</item>
@@ -93,7 +96,9 @@
 			<GameObject _schemaVersion="0" _name="Warden" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="18.5,0.8,0" _localRotation="0,-1.5708,0" />
-					<MeshComponent _localID="163493842152903304" _localScale="0.7,1.8,0.7" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-0.9,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationSetPath="guid:f16f0881b585be5590c84b56aa39346f" _initialState="Idle_Combat" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="SkeletonWarrior" _seed="7" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<ThreatComponent _localID="8802144070180021001" _moveSpeed="2" _bSendsBack="true" _bResetsOnCatch="true" _resetPosition="18.5,0.8,0" />
 				</_listComponent>
 			</GameObject>
@@ -110,7 +115,9 @@
 			<GameObject _schemaVersion="0" _name="Chaser" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="54,0.8,0" _localRotation="0,-1.5708,0" />
-					<MeshComponent _localID="163493842152903304" _localScale="1.2,2.4,1.2" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-1.2,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationSetPath="guid:f16f0881b585be5590c84b56aa39346f" _initialState="Idle_Combat" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="SkeletonWarrior" _seed="5" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<ThreatComponent _localID="8802144070180021001" _moveSpeed="5" _bSendsBack="true" _bResetsOnCatch="true" _resetPosition="54,0.8,0" />
 				</_listComponent>
 			</GameObject>
@@ -120,7 +127,9 @@
 			<GameObject _schemaVersion="0" _name="Shade" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="76,0.8,0" _localRotation="0,-1.5708,0" />
-					<MeshComponent _localID="163493842152903304" _localScale="0.6,1.6,0.6" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-0.8,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationSetPath="guid:f16f0881b585be5590c84b56aa39346f" _initialState="Idle_Combat" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="SkeletonWarrior" _seed="4" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<ThreatComponent _localID="8802144070180021001" _moveSpeed="3" _freezeLight="1.5" _bSendsBack="true" _bResetsOnCatch="true" _resetPosition="76,0.8,0" />
 				</_listComponent>
 			</GameObject>
@@ -146,7 +155,10 @@
 			<GameObject _schemaVersion="0" _name="HuskA" _bActive="true">
 				<_listComponent>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="104,0.05,2.5" _radius="0.3" _halfHeight="0.6" _layer="Character" />
-					<MeshComponent _localID="163493842152903304" _localPosition="0,0.9,0" _localScale="0.6,0.9,0.6" _attachComponent="#19b3407eb1f9cd74" _meshID="Capsule" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="1" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
+					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
 					<PawnComponent _localID="11149290121538025405" _moveAction="None" _lookAction="None" _upAction="None" _autoPossess="None" _bLockMouse="false">
 						<_listButton>
 							<item>Interact</item>
@@ -161,7 +173,10 @@
 			<GameObject _schemaVersion="0" _name="HuskB" _bActive="true">
 				<_listComponent>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="105,0.05,-2.5" _radius="0.3" _halfHeight="0.6" _layer="Character" />
-					<MeshComponent _localID="163493842152903304" _localPosition="0,0.9,0" _localScale="0.6,0.9,0.6" _attachComponent="#19b3407eb1f9cd74" _meshID="Capsule" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="0" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
+					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
 					<PawnComponent _localID="11149290121538025405" _moveAction="None" _lookAction="None" _upAction="None" _autoPossess="None" _bLockMouse="false">
 						<_listButton>
 							<item>Interact</item>

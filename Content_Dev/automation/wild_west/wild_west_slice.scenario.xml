@@ -7,6 +7,9 @@
 	<Launch variable="gv_firstScene" value="game/maps/wild_west/prairie.scene.xml"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
+	<Expect watch="Object.Property" target="TradingPost" key="MeshComponent._meshID" isAsset="guid:e40ab2f62fdcaa897bee6c2236a4f4e1"/>
+	<Expect watch="Object.Property" target="JailDoor" key="MeshComponent._meshID" isAsset="guid:324b655c78a369890de15390fe88f0ec"/>
+	<Expect watch="Object.Property" target="BailClerk" key="CharacterAppearanceComponent._presetID" is="TownsfolkMale"/>
 	<Expect watch="Western.OutlawStatus" target="Ranch" is=""/>
 	<Expect watch="Western.Honor" target="Ranch" equals="0"/>
 	<Expect watch="Western.Money" target="Ranch" equals="20"/>

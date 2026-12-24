@@ -170,7 +170,7 @@
 							</PhysicsShapeDesc3D>
 						</_listShape>
 					</RigidBodyComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="6,3,4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-1.693,-0.207" _localRotation="0,0,0" _localScale="4.972,1.935,2.759" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:ecfee57df61e013bf69e9dad61bc5c8a" _materialPath="guid:b00079d9e2298b73d3a4ad02a2b10a4d" _boundsRadius="1.93" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -185,7 +185,7 @@
 							</PhysicsShapeDesc3D>
 						</_listShape>
 					</RigidBodyComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="5,2.5,8" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-1.411,0" _localRotation="0,1.5708,0" _localScale="4.979,1.613,3.846" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:bc9ca3c514a91e54acbf99d4d52459da" _materialPath="guid:b00079d9e2298b73d3a4ad02a2b10a4d" _boundsRadius="1.947" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -200,7 +200,7 @@
 							</PhysicsShapeDesc3D>
 						</_listShape>
 					</RigidBodyComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="8,3,5" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-1.633,0" _localRotation="0,0,0" _localScale="6.629,1.333,3.846" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:1b999290bacba3438a6cd61d19687a40" _materialPath="guid:b00079d9e2298b73d3a4ad02a2b10a4d" _boundsRadius="2.512" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -215,7 +215,7 @@
 							</PhysicsShapeDesc3D>
 						</_listShape>
 					</RigidBodyComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="6,4,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-2.178,0" _localRotation="0,0,0" _localScale="3.734,1.778,4.615" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:171581d1e74f922744c0c59dd61bfffe" _materialPath="guid:b00079d9e2298b73d3a4ad02a2b10a4d" _boundsRadius="2.567" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -230,7 +230,7 @@
 							</PhysicsShapeDesc3D>
 						</_listShape>
 					</RigidBodyComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,1.5,4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.817,-0.207" _localRotation="0,0,0" _localScale="1.993,0.667,2.759" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:9caf9339235fb235465069885633d9f9" _materialPath="guid:b00079d9e2298b73d3a4ad02a2b10a4d" _boundsRadius="2.678" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -245,7 +245,7 @@
 							</PhysicsShapeDesc3D>
 						</_listShape>
 					</RigidBodyComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="3,2,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-1.089,0" _localRotation="0,1.5708,0" _localScale="2.99,0.889,2.308" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:ea77d4c445624495fa234199735114ea" _materialPath="guid:b00079d9e2298b73d3a4ad02a2b10a4d" _boundsRadius="2.637" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -260,7 +260,7 @@
 							</PhysicsShapeDesc3D>
 						</_listShape>
 					</RigidBodyComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="10,2,3" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-1.089,-0.155" _localRotation="0,0,0" _localScale="4.983,0.889,2.069" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:a39ffd23510dcd960d1a94336506e5a2" _materialPath="guid:b00079d9e2298b73d3a4ad02a2b10a4d" _boundsRadius="2.678" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
