@@ -24,6 +24,8 @@ Scripts/verify/platform/shipping_check.py
 개발 등록(`SW_DEV_COMMAND` · `SW_AUTOMATION_*WATCH` · `SW_DEBUG_HUD_*`)의 이름 글도 같은 방식으로 본다. 런타임 소스가 같은 글을 쓰는 이름은 뺀다.
 남았다면 개발 코드가 배포 링크에 든 것이다(Dev · Editor 종류 판정은 `Config/Rules/Build/DevFolders.json`).
 
+이름 검사와 경로 검사는 우리가 지은 이미지(실행 파일 + `Bin/Modules`)를 본다. 그 이미지에 빌드 기계의 저장소 경로 글이 있으면 실패다.
+
 배포 도메인(engine · common · 활성 게임)의 리다이렉트 표(`Content/<도메인>/redirects.xml`)가 그 도메인의 팩에 들어 있는지도 본다 — 빠지면 다른 에셋으로 대신한 GUID 가
 배포본에서만 풀리지 않고, 색인은 표가 없는 도메인을 정상으로 본다.
 
@@ -94,6 +96,8 @@ DEV_REGISTRATION_PATTERN = re.compile(r'\b(?:SW_DEV_(?:SCENE_|SECRET_|RENDER_STA
 STRING_LITERAL_PATTERN = re.compile(r'"((?:[^"\\\n]|\\.)*)"')   # 빈 글 `""` 도 먹어야 다음 글의 여는 따옴표를 닫는 따옴표로 읽지 않는다
 #: 번역 키(`SW_LOCALIZED_MESSAGE( "Western", "Money" )` 는 `"Western" "." "Money"` 로 이어 붙인 글 `Western.Money` 다) — 감시 값 이름과 같은 꼴이라 런타임 글로 센다.
 LOCALIZATION_KEY_PATTERN = re.compile(r'\bSW_LOC\w*\(\s*"([^"\\]+)"\s*,\s*"([^"\\]+)"')
+#: 소스에 문자열 글이 없어도 배포 이미지에 있는 개발 등록 이름 — 이름 → 까닭.
+NAMES_REFLECTION_ALSO_USES = {"movement": "`FUNCTION` 매개변수 이름(`CommerceDemoComponent::moveCargo( int32 movement )`)을 리플렉션이 글로 싣는다"}
 #: 이름을 훑는 소스(X 매크로 표 `.xxx` 도 런타임 글을 담는다).
 NAME_SOURCE_SUFFIXES = (".cpp", ".h", ".inl", ".xxx")
 
@@ -382,8 +386,7 @@ class AbsentNames:
 def collect_absent_names(project_root: Path) -> AbsentNames:
     """
     배포 구성은 개발 등록 매크로를 짓지 않으니 등록 이름 글도 배포 실행 파일에 없어야 한다. 다만 런타임 소스(Dev · Editor 종류 밖, DevFolders.json)가
-    같은 글을 쓰면(`"object.destroy"` 게임 액션 · `"pause"` 기믹 인자) 실행 파일에 있어도 등록이 남은 것이 아니라 뺀다. 테스트 폴더는 배포 구성이 짓지 않는다.
-    """
+    같은 글을 쓰면(`"object.destroy"` 게임 액션 · `"pause"` 기믹 인자) 실행 파일에 있어도 등록이 남은 것이 아니라 뺀다. 테스트 폴더는 배포 구성이 짓지 않는다.    """
     tables = load_tables(project_root)
     set_test: set[str] = set()
     set_dev: set[str] = set()
@@ -398,7 +401,7 @@ def collect_absent_names(project_root: Path) -> AbsentNames:
         if not is_dev_kind_path(path.relative_to(project_root).as_posix(), tables):
             set_runtime_literal.update(STRING_LITERAL_PATTERN.findall(text))
             set_runtime_literal.update(f"{namespace}.{key}" for namespace, key in LOCALIZATION_KEY_PATTERN.findall(text))
-    return AbsentNames(sorted(set_test), sorted(set_dev - set_runtime_literal))
+    return AbsentNames(sorted(set_test), sorted(set_dev - set_runtime_literal - NAMES_REFLECTION_ALSO_USES.keys()))
 
 
 #: 실행 파일 안의 C 문자열 하나(앞이 글자가 아니고 NUL 로 끝나는 두 바이트 이상의 글). UTF-8 이름도 맞게 0x80 위 바이트를 글자로 센다.
@@ -418,16 +421,48 @@ def find_names_left(data: bytes, list_name: list[str], whole_string: bool) -> li
     return sorted({match.decode("utf-8") for match in name_pattern.findall(data)})
 
 
-def validate_names_absent(project_root: Path, smoke_name: str, label: str, list_name: list[str], whole_string: bool) -> SmokeResult:
-    """배포 실행 파일(App · Server)에 @p list_name 의 이름이 하나도 남지 않았는지 본다."""
-    list_left: list[str] = []
+def list_shipping_binaries(project_root: Path) -> list[Path]:
+    """배포 프리셋 둘에서 우리가 지은 이미지 — 실행 파일과 `Bin/Modules` 의 라이브러리(Windows 는 코드가 거기 있고 `App.exe` 는 부트스트랩이다).
+    `Bin/ThirdParty` 는 vcpkg 산출물이라 뺀다. 없는 실행 파일도 목록에 남겨 부르는 쪽이 진다."""
+    list_binary: list[Path] = []
     for preset, stem in zip(SHIPPING_PRESETS, ("App", "Server")):
-        executable = get_bin_dir(preset, project_root) / executable_name(stem)
-        if executable.is_file() is False:
-            return SmokeResult(smoke_name, executable, False, f"{executable} is missing")
-        list_left += [f"{stem}:{name}" for name in find_names_left(executable.read_bytes(), list_name, whole_string)]
-    reason = f"{len(list_name)} {label} checked" if not list_left else f"left in the shipping binaries: {', '.join(list_left[:20])}"
+        bin_dir = get_bin_dir(preset, project_root)
+        list_binary.append(bin_dir / executable_name(stem))
+        list_binary += sorted(path for path in (bin_dir / "Modules").rglob("*") if path.suffix in (".dll", ".so"))
+    return list_binary
+
+
+def validate_binaries(project_root: Path, smoke_name: str, passed_reason: str, find: Callable[[bytes], list[str]]) -> SmokeResult:
+    """배포 이미지마다 @p find 가 남은 것을 하나도 찾지 않는지 본다."""
+    list_left: list[str] = []
+    for binary in list_shipping_binaries(project_root):
+        if binary.is_file() is False:
+            return SmokeResult(smoke_name, binary, False, f"{binary} is missing")
+        list_left += [f"{binary.name}:{text}" for text in find(binary.read_bytes())]
+    reason = passed_reason if not list_left else f"{len(list_left)} left in the shipping binaries: {', '.join(list_left[:20])}"
     return SmokeResult(smoke_name, get_bin_dir(SHIPPING_CLIENT_PRESET, project_root), not list_left, reason)
+
+
+def find_root_paths(data: bytes, root: str) -> list[str]:
+    """@p data 에 남은 저장소 루트 @p root 아래 경로 글(종류마다 하나씩). 구분자는 `/` · `\\`(겹친 것 포함), 대소문자는 무시하고, 좁은 글 · UTF-16LE(`_CRT_WIDE`)를 본다."""
+    list_part = [part for part in re.split(r"[\\/]+", root) if part]
+    set_found: set[str] = set()
+    for encoding, separator, tail, end in (("utf-8", rb"[\\/]+", rb"[^\x00-\x1f\"]{0,80}", rb"(?![\w.-])"),
+                                           ("utf-16-le", rb"(?:[\\/]\x00)+", rb"(?:[^\x00-\x1f\"]\x00){0,80}", rb"(?![\w.-]\x00)")):
+        pattern = re.compile(separator.join(re.escape(part.encode(encoding)) for part in list_part) + end + tail, re.IGNORECASE)
+        set_found.update(match.decode(encoding, errors="replace") for match in pattern.findall(data))
+    return sorted(set_found)
+
+
+def validate_no_build_paths(project_root: Path) -> SmokeResult:
+    """배포 이미지에 빌드 기계의 저장소 경로가 없는지 본다(`__FILE__` · `__builtin_FILE` 은 cmake 의 -fmacro-prefix-map 이 상대 경로로 적는다)."""
+    root = str(project_root.resolve())
+    return validate_binaries(project_root, "NoBuildMachinePaths", "no repository path in the shipping binaries", lambda data: find_root_paths(data, root))
+
+
+def validate_names_absent(project_root: Path, smoke_name: str, label: str, list_name: list[str], whole_string: bool) -> SmokeResult:
+    """배포 이미지에 @p list_name 의 이름이 하나도 남지 않았는지 본다."""
+    return validate_binaries(project_root, smoke_name, f"{len(list_name)} {label} checked", lambda data: find_names_left(data, list_name, whole_string))
 
 
 def validate_absent_names(project_root: Path) -> list[SmokeResult]:
@@ -534,7 +569,7 @@ def run_shipping_check(project_root: Path, skip_build: bool) -> int:
             return ExitCode.FAILURE
 
     all_passed = True
-    for result in [*validate_absent_names(project_root), validate_redirect_tables(project_root)]:
+    for result in [*validate_absent_names(project_root), validate_no_build_paths(project_root), validate_redirect_tables(project_root)]:
         print(f"[shipping-check] {result.name}: {'PASS' if result.passed else 'FAIL'} - {result.reason}", flush=True)
         all_passed = all_passed and result.passed
     list_failed_preset: list[str] = []
