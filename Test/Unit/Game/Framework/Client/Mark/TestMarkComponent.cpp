@@ -66,4 +66,26 @@ SW_TEST_CASE( MarkComponentTest, CoopClientAsksTheServerAndDrawsTeamMarks )
     SW_EXPECT_TRUE( manager.findGameObjectByName( hashed_string( "PingMark" ) ) != nullptr );
 }
 
+/** @brief [MarkComponentTest] 협동 파티의 클라이언트는 청한 대상을 기억하고, 도배 간격 안의 요청은 보내지 않는다 */
+SW_TEST_CASE( MarkComponentTest, CoopClientRemembersWhatItAskedFor )
+{
+    GameObjectManager             manager;
+    const SceneNetLinkTestBinding clientLink{ manager, NetPeerRole::Client };
+    CoopGroupComponent* const     pGroup  = manager.createGameObject( hashed_string( "Group" ) )->addComponent<CoopGroupComponent>();
+    MarkComponent* const          pMarks  = manager.createGameObject( hashed_string( "Owner" ) )->addComponent<MarkComponent>();
+    GameObject* const             pTarget = manager.createGameObject( hashed_string( "Target" ) );
+    SW_REQUIRE_NOT_NULL( pGroup );
+    SW_REQUIRE_NOT_NULL( pMarks );
+    SW_REQUIRE_NOT_NULL( pTarget );
+    manager.mergePendingAdds();
+    manager.beginPlay();
+
+    SW_REQUIRE_TRUE( pMarks->markAt( MarkKind::Enemy, float3{}, pTarget->getHandle() ) );
+    SW_EXPECT_TRUE( pMarks->hasTargetMark( pTarget->getHandle() ) );
+    SW_EXPECT_TRUE( pMarks->markAt( MarkKind::Danger, float3{} ) == false );
+    vector<CoopMark> listSent;
+    pGroup->takeOutgoingMarks( listSent );
+    SW_EXPECT_TRUE( listSent.size() == 1 );
+}
+
 SW_TEST_FILE_END()

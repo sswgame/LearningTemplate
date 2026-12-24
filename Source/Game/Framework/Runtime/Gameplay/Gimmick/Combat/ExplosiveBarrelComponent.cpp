@@ -36,8 +36,30 @@ namespace sw
     ExplosiveBarrelComponent::ExplosiveBarrelComponent( GameObject& owner )
         : Component{ owner }
         , _bExploded{ SW_FALSE }
+        , _bBlastConsumed{ SW_FALSE }
         , _blastCenter{}
     {
+    }
+
+    void ExplosiveBarrelComponent::restore()
+    {
+        GimmickTriggerComponent* pTrigger = getOwner().getComponent<GimmickTriggerComponent>();
+        if ( pTrigger != nullptr )
+            (void)pTrigger->consumeDamage(); // 아직 읽지 않은 피해는 앞 판의 것이다
+        _damageTaken    = 0.0f;
+        _bExploded      = SW_FALSE;
+        _bBlastConsumed = SW_FALSE;
+        _fuseStepsLeft  = constant::invalid_index::kInt32;
+        _instigator     = GameObjectHandle{};
+        onStateApplied( true );
+    }
+
+    bool ExplosiveBarrelComponent::consumeBlast()
+    {
+        if ( _bExploded == SW_FALSE || _bBlastConsumed == SW_TRUE )
+            return false;
+        _bBlastConsumed = SW_TRUE;
+        return true;
     }
 
     void ExplosiveBarrelComponent::onStateApplied( bool /*bRestored*/ )
@@ -141,12 +163,18 @@ namespace sw
             const Component* const pHealth = healthView.getComponent( index );
             consider( &pHealth->getOwner(), pHealth->getOwner().getComponent<FractureBaseComponent>() );
         }
+        const GameObject* pInstigator = manager.resolveGameObject( _instigator );
+        const GameObject* pSource     = pInstigator != nullptr ? pInstigator : &owner;
         for ( const BlastTarget& target : listTarget )
         {
             if ( target._pFracture != nullptr )
                 target._pFracture->applyRadialDamageAtWorld( center, radius, _fractureStrain, _blastImpulse );
-            if ( target._distance <= radius )
-                GimmickUtil::applyDamage( *target._pObject, &owner, ExplosiveBarrelComponentInternal::getBlastKind(), _damage * ( 1.0f - target._distance / radius ) );
+            if ( target._distance > radius )
+                continue;
+            ExplosiveBarrelComponent* pChained = target._pObject->getComponent<ExplosiveBarrelComponent>();
+            if ( pChained != nullptr )
+                pChained->setInstigator( _instigator );
+            GimmickUtil::applyDamage( *target._pObject, pSource, ExplosiveBarrelComponentInternal::getBlastKind(), _damage * ( 1.0f - target._distance / radius ) );
         }
     }
 } // namespace sw

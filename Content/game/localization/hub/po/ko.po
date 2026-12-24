@@ -433,6 +433,12 @@ msgid "Double K.O. - the bout is a draw"
 msgstr "더블 K.O. 시합이 무승부입니다"
 
 #. Context: TextWidget._text
+#: game/ui/battlefield/hud.ui.xml
+msgctxt "Downed"
+msgid "Downed"
+msgstr "쓰러진 아군"
+
+#. Context: TextWidget._text
 #: game/ui/card_game/hud.ui.xml
 msgctxt "Draw pile"
 msgid "Draw pile"
@@ -515,6 +521,12 @@ msgstr "상대 체력"
 msgctxt "Enemy intent"
 msgid "Enemy intent"
 msgstr "상대가 할 일"
+
+#. Context: TextWidget._text
+#: game/ui/shooter_3d/hud.ui.xml
+msgctxt "Enemy sniper incoming"
+msgid "Enemy sniper incoming"
+msgstr "적 저격수가 다가옵니다"
 
 #. Context: TextWidget._text
 #: game/ui/mech_arena/hud.ui.xml
@@ -613,6 +625,12 @@ msgid "Follow the lantern trail to its end"
 msgstr "등불 길의 끝까지 가세요"
 
 #. Context: TextWidget._text
+#: game/ui/battlefield/hud.ui.xml
+msgctxt "G: order - H: squad - J: target - F: support - R: rescue - V: spot - N: guard - B: swing - Z: push - X: pull"
+msgid "G: order - H: squad - J: target - F: support - R: rescue - V: spot - N: guard - B: swing - Z: push - X: pull"
+msgstr "G: 명령 - H: 분대 - J: 목표 - F: 지원 - R: 구조 - V: 적 발견 - N: 가드 - B: 베기 - Z: 밀기 - X: 당기기"
+
+#. Context: TextWidget._text
 #: game/ui/asymmetric_horror/hud.ui.xml
 msgctxt "Generators left"
 msgid "Generators left"
@@ -673,6 +691,12 @@ msgstr "녹색 허브"
 msgctxt "Green Shell"
 msgid "Green Shell"
 msgstr "초록 껍데기"
+
+#. Context: TextWidget._text
+#: game/ui/battlefield/hud.ui.xml
+msgctxt "Guard"
+msgid "Guard"
+msgstr "가드"
 
 #. Context: TextWidget._text
 #: game/ui/classic_jrpg/hud.ui.xml
@@ -1699,6 +1723,12 @@ msgctxt "Splash Jab"
 msgid "Splash Jab"
 msgstr "물보라 찌르기"
 
+#. Context: TextWidget._text
+#: game/ui/battlefield/hud.ui.xml
+msgctxt "Spotted"
+msgid "Spotted"
+msgstr "발견한 적"
+
 #. Context: Item name
 #: common/data/common.items.xml
 msgctxt "Spring"
@@ -1706,6 +1736,7 @@ msgid "Spring"
 msgstr "스프링"
 
 #. Context: TextWidget._text
+#: game/ui/battlefield/hud.ui.xml
 #: game/ui/side_scroll_conquest/hud.ui.xml
 msgctxt "Squad"
 msgid "Squad"
@@ -1784,12 +1815,19 @@ msgid "Movement on the ridge. Stay low."
 msgstr "능선에 움직임이 있다. 몸을 낮춰."
 
 #. Context: TextWidget._text
+#: game/ui/battlefield/hud.ui.xml
+msgctxt "Support wait"
+msgid "Support wait"
+msgstr "지원 대기"
+
+#. Context: TextWidget._text
 #: game/ui/monster_hunt_rpg/hud.ui.xml
 msgctxt "Take the offer (J)   Ask for more (K)"
 msgid "Take the offer (J)   Ask for more (K)"
 msgstr "제안 받기 (J)   더 부르기 (K)"
 
 #. Context: TextWidget._text
+#: game/ui/battlefield/hud.ui.xml
 #: game/ui/classic_jrpg/hud.ui.xml
 msgctxt "Target"
 msgid "Target"

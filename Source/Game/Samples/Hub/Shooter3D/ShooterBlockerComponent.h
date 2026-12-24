@@ -26,6 +26,7 @@ namespace sw
         float3 _halfSize{};
         float3 _axisX{ 1.0f, 0.0f, 0.0f }; ///< 상자 +X 의 월드 방향(수평 단위)
         float3 _axisZ{ 0.0f, 0.0f, 1.0f }; ///< 상자 +Z 의 월드 방향(수평 단위, `_axisX` × 위)
+        uint64 _ownerID{ 0 };              ///< 상자를 낸 오브젝트 — 탄이 막힌 것이 부서지는 소품인지 묻는다(바닥은 0)
 
         /** @brief 윗면 높이입니다. */
         float32 getTop() const { return _center._y + _halfSize._y; }
@@ -103,7 +104,9 @@ namespace sw
 
         /** @brief 오브젝트의 월드 자리를 가운데로 하고 그 요를 따른 상자입니다. */
         ShooterArenaBox computeBox() const;
-        void            setHalfSize( const float3& halfSize ) { _halfSize = halfSize; }
+        /** @brief 지금 막는지입니다. 몸(주 씬 컴포넌트)이 꺼진 소품(터진 드럼통)은 막지 않습니다. */
+        bool isBlocking() const;
+        void setHalfSize( const float3& halfSize ) { _halfSize = halfSize; }
 
     private:
         PROPERTY( Category = "Blocker", DisplayName = "Half Size", Tooltip = "Half extents of the box around the object position", Units = m )

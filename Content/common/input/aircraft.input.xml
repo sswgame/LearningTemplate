@@ -11,4 +11,11 @@
 	<action name="Aircraft.Rudder" layer="Aircraft">
 		<axis1d negative="Q" positive="E"/>
 	</action>
+	<!-- 우주선(6DOF)의 기수 · 기울임. 항공기는 읽지 않는다 -->
+	<action name="Aircraft.Pitch" layer="Aircraft">
+		<axis1d negative="Down" positive="Up"/>
+	</action>
+	<action name="Aircraft.Roll" layer="Aircraft">
+		<axis1d negative="Left" positive="Right"/>
+	</action>
 </InputMap>

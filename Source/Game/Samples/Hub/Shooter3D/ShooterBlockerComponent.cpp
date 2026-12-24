@@ -78,12 +78,19 @@ namespace sw
         pBody->setWorldTransform( world );
     }
 
+    bool ShooterBlockerComponent::isBlocking() const
+    {
+        const SceneComponent* pScene = findOwnerScene();
+        return pScene == nullptr || pScene->isActiveInHierarchy();
+    }
+
     ShooterArenaBox ShooterBlockerComponent::computeBox() const
     {
         const GameObject&     owner  = getOwner();
         const SceneComponent* pScene = findOwnerScene();
         ShooterArenaBox       box{};
         box._halfSize = _halfSize;
+        box._ownerID  = owner.getObjectID();
         if ( pScene == nullptr )
             return box;
         box._center = owner.getManager()->getWorldOrigin().toAbsolute( pScene->getWorldPosition() );

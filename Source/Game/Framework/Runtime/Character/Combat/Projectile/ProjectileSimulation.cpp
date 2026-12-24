@@ -404,6 +404,27 @@ namespace sw
     {
     }
 
+    optional<float3> ProjectileSimulation::predictImpact( const ProjectileState& projectile, Duration step, Duration horizon, const IProjectileWorld& world )
+    {
+        const float32 stepSeconds = step.toSecondsFloat32();
+        if ( stepSeconds <= 0.0f )
+            return nullopt;
+        ProjectileState probe = projectile;
+        probe._pierceLeft     = 0;
+        probe._bounceLeft     = 0;
+        ProjectileSimulation simulation;
+        (void)simulation.spawn( probe );
+        for ( float32 left = horizon.toSecondsFloat32(); left > 0.0f && simulation.getProjectiles().empty() == false; left -= stepSeconds )
+        {
+            for ( const ProjectileEvent& event : simulation.step( stepSeconds, world ) )
+            {
+                if ( event._kind == ProjectileEvent::Kind::Hit )
+                    return event._hit._position;
+            }
+        }
+        return nullopt;
+    }
+
     void ProjectileSimulation::setPlaneNormal( const float3& normal )
     {
         _planeNormal = normal.normalizeOr( float3{}, ProjectileSimulationInternal::kTiny );

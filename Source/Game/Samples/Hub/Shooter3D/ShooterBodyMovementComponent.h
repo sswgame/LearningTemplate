@@ -73,9 +73,10 @@ namespace sw
     /** @brief 몸 이동 한 걸음의 입력입니다. 폰 의도에서 만드는 모터 형식이다(`ShooterBodyMovementComponent::makeInput`) — 선에는 의도(`ControlIntent`)가 간다. */
     struct ShooterMoveInput
     {
-        float3 _move{ 0.0f, 0.0f, 0.0f }; ///< 월드 XZ 이동(길이 1 이하)
-        uint8  _bSprint{ SW_FALSE };
-        uint8  _bJump{ SW_FALSE };
+        float3  _move{ 0.0f, 0.0f, 0.0f }; ///< 월드 XZ 이동(길이 1 이하)
+        uint8   _bSprint{ SW_FALSE };
+        uint8   _bJump{ SW_FALSE };
+        float32 _speedScale{ 1.0f }; ///< 걷기 빠르기 배율(시체를 옮기는 동안 느리다)
         /** @brief 발 자리의 중력 배율입니다(중력 필드 구역). 씬 없이 도는 네트 걸음은 1 그대로입니다(shortcut: 무중력 구역을 온라인 무대에 둘 때 명령에 싣는다). */
         float32 _gravityScale{ 1.0f };
     };

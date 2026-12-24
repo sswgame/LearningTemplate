@@ -81,6 +81,21 @@
 	<action name="SwitchWeapon" layer="Shooter" trigger="Pressed">
 		<axis1d negative="Q" positive="E"/>
 	</action>
+	<!-- 발밑에 지뢰 · 인계철선을 놓는다(`ShooterDeployComponent`). 곁에 적의 시체가 있으면 시체에 건다. 4 · 5 · K 는 병동이 쓴다(한 레이어의 같은 키는 시작이 거절한다). -->
+	<action name="PlaceMine" layer="Shooter" trigger="Pressed">
+		<bind source="Key" code="Digit6"/>
+	</action>
+	<action name="PlaceTripwire" layer="Shooter" trigger="Pressed">
+		<bind source="Key" code="Digit7"/>
+	</action>
+	<!-- 곁의 시체를 들고, 들고 있으면 발밑에 내려놓는다(`ShooterDeployComponent`). -->
+	<action name="CarryBody" layer="Shooter" trigger="Pressed">
+		<bind source="Key" code="Digit8"/>
+	</action>
+	<!-- 누르고 있는 동안 쌍안경(`MarkComponent`) — 확대하고 시선에 든 적에 표식을 단다. -->
+	<action name="Spot" layer="Shooter" trigger="Down">
+		<bind source="Key" code="T"/>
+	</action>
 	<action name="Weapon1" layer="Shooter" trigger="Pressed">
 		<bind source="Key" code="Digit1"/>
 	</action>

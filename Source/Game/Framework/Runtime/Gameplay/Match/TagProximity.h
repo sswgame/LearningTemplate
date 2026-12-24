@@ -14,6 +14,8 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/TagIndex.h"
 
+#include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
+
 namespace sw
 {
     /** @brief 수평 거리로 가까움을 봅니다. 씬 컴포넌트가 없는 오브젝트는 어디에도 가깝지 않습니다. */
@@ -31,13 +33,14 @@ namespace sw
             return offset.getLength() <= radius;
         }
 
-        /** @brief @p tags 를 가진 켜진 오브젝트 가운데 @p center(자신은 뺀다)에서 @p radius 안의 것을 @p outListObject 에 담습니다. */
+        /** @brief @p tags 를 가진 켜진 오브젝트 가운데 @p center(자신은 뺀다)에서 @p radius 안의 것을 @p outListObject 에 담습니다. 쓰러진 것은 세지 않습니다. */
         static void collectWithin( const GameObjectManager& manager, const TagContainer& tags, const GameObject& center, float32 radius, vector<GameObject*>& outListObject )
         {
             manager.getTagIndex().findObjectsWithTags( tags, outListObject );
             VectorUtil::removeIf( outListObject, [&center, radius]( const GameObject* pObject )
             {
-                const bool bSelfOrOff = pObject->getObjectID() == center.getObjectID() || pObject->isActiveInHierarchy() == false;
+                const bool bDown      = pObject->getTags().hasTag( TargetFilter::getDeadTag(), TagMatch::Exact );
+                const bool bSelfOrOff = pObject->getObjectID() == center.getObjectID() || pObject->isActiveInHierarchy() == false || bDown;
                 return bSelfOrOff || isWithin( center, *pObject, radius ) == false;
             } );
         }

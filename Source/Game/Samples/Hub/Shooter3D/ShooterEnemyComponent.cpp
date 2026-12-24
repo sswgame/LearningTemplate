@@ -9,6 +9,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Character/Hit/CharacterRayHit.h"
 #include "Engine/World/Character/Hit/RagdollComponent.h"
 #include "Engine/World/Character/Socket/SocketBindingComponent.h"
@@ -59,6 +60,7 @@ namespace sw
         : GameComponent{ owner }
         , _notifySubscription{}
         , _bodySuspension{}
+        , _positionHold{}
         , _restore{}
         , _replicaVelocity{ 0.0f, 0.0f, 0.0f }
         , _netObjectID{ 0 }
@@ -135,6 +137,8 @@ namespace sw
         _bLaunched        = SW_TRUE;
         GameObject& owner = getOwner();
         syncSceneTransform();
+        if ( _corpseGrip == ShooterCorpseGrip::Carried )
+            setMeshesVisible( false ); // 메시의 보임은 상태에 싣지 않는다 — 든 시체를 되살리면 다시 감춘다
         IHealthSource::notifyHealthChanged( _healthSourcePort, &getOwner(), true );
         // 걷기는 몸 이동(플레이어와 같은 코드)이 의도로 한다 — 빠르기는 웨이브마다 달라 걷기 빠르기로 넣는다. 내비메시 에이전트(SteerOnly)는 속도만 낸다:
         // 최고 속도가 걷기 빠르기와 같아야 AI 조종자가 낸 이동 축(속도 / 최고 속도)이 그 빠르기로 걷는다.
@@ -192,8 +196,12 @@ namespace sw
         _attackCooldown = Countdown{};
         _netObjectID    = 0;
         _restore.reset();
-        _phase                    = ShooterEnemyPhase::Rising;
-        _bLaunched                = SW_FALSE;
+        _phase     = ShooterEnemyPhase::Rising;
+        _bLaunched = SW_FALSE;
+        if ( _corpseGrip == ShooterCorpseGrip::Carried )
+            setMeshesVisible( true ); // 풀에 돌아가는 몸은 감춘 메시를 되돌린다
+        _corpseGrip               = ShooterCorpseGrip::Free;
+        _bCorpseFound             = SW_FALSE;
         _bHitPending              = SW_FALSE;
         _bAttackLanded            = SW_FALSE;
         _bAttackStarting          = SW_FALSE;
@@ -201,7 +209,54 @@ namespace sw
         _bHitEventMissingReported = SW_FALSE;
         _bReplica                 = SW_FALSE;
         _bodySuspension.reset();
+        _positionHold.reset();
         return SpawnStateReset::Reset;
+    }
+
+    void ShooterEnemyComponent::holdPosition()
+    {
+        ShooterBodyMovementComponent* pMovement = getOwner().getComponent<ShooterBodyMovementComponent>();
+        if ( pMovement != nullptr )
+            _positionHold = pMovement->suspend();
+    }
+
+    void ShooterEnemyComponent::releaseTrap()
+    {
+        if ( _corpseGrip == ShooterCorpseGrip::Trapped )
+            _corpseGrip = ShooterCorpseGrip::Free;
+    }
+
+    void ShooterEnemyComponent::pickUpCorpse()
+    {
+        _corpseGrip = ShooterCorpseGrip::Carried;
+        setMeshesVisible( false );
+    }
+
+    void ShooterEnemyComponent::setMeshesVisible( bool bVisible )
+    {
+        getOwner().forEachComponentOfType<MeshComponent>( [bVisible]( MeshComponent* pMesh )
+        { pMesh->setVisible( bVisible ); } );
+    }
+
+    void ShooterEnemyComponent::dropCorpse( const AbsolutePosition& position )
+    {
+        if ( _corpseGrip != ShooterCorpseGrip::Carried )
+            return;
+        _corpseGrip                             = ShooterCorpseGrip::Free;
+        _phaseTime                              = 0.0f;
+        _position                               = position._value;
+        ShooterBodyMovementComponent* pMovement = getOwner().getComponent<ShooterBodyMovementComponent>();
+        if ( pMovement != nullptr )
+            pMovement->teleport( position );
+        syncSceneTransform();
+        setMeshesVisible( true );
+        // 래그돌의 바디는 쓰러진 자리에 남아 있다 — 되돌리면 새 자리의 포즈로 다시 서고, 그대로 다시 넘어뜨린다.
+        RagdollComponent* pRagdoll = getOwner().getComponent<RagdollComponent>();
+        if ( pRagdoll != nullptr )
+        {
+            (void)pRagdoll->resetToSpawnState();
+            pRagdoll->startRagdoll( float3{}, nullopt );
+        }
     }
 
     void ShooterEnemyComponent::setReplicatedPose( const AbsolutePosition& position, const float3& velocity, float32 yaw, ShooterEnemyPhase phase )

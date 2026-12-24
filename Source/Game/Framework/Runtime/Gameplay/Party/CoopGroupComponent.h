@@ -96,6 +96,8 @@ namespace sw
         /** @brief 클라이언트 월드의 표식 요청입니다. `PartyReplicationClient` 가 서버에 보냅니다. */
         void submitMark( MarkKind kind, const float3& position ) { _listOutgoingMark.push_back( CoopMark{ position, kind } ); }
         void takeOutgoingMarks( vector<CoopMark>& outListMark );
+        /** @brief 팀 표식 규칙입니다. 클라이언트가 서버의 거절을 미리 가릴 때 읽습니다. */
+        const MarkRules& getMarkRules() const { return _markRules; }
         /** @brief 권위 월드에서 모든 자리의 표식입니다(자리 · 세운 차례). */
         [[nodiscard]] vector<CoopMark> gatherMarks() const;
         /** @brief 이 월드에서 보이는 팀 표식입니다(권위면 자리의 것, 클라이언트면 받은 것). */

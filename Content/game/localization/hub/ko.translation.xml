@@ -104,6 +104,7 @@
 		<entry key="Double K.O. - the bout is a draw"
 		       text="더블 K.O. 시합이 무승부입니다"
 		       sourceHash="2f4f1c8b2a8b8859" />
+		<entry key="Downed" text="쓰러진 아군" sourceHash="f85eb06c6be9f77c" />
 		<entry key="Draw pile" text="뽑을 더미" sourceHash="73e96b4125f82831" />
 		<entry key="Drawer" text="서랍" sourceHash="cd0ddab5a7a0f930" />
 		<entry key="Dubious Food" text="수상한 음식" sourceHash="e42b8223b773fa8c" />
@@ -120,6 +121,7 @@
 		<entry key="Ember Tome" text="잉걸의 책" sourceHash="093cdb520ac886e7" />
 		<entry key="Enemy health" text="상대 체력" sourceHash="0d8b794c5bf4bf63" />
 		<entry key="Enemy intent" text="상대가 할 일" sourceHash="edcc8c6379d35fef" />
+		<entry key="Enemy sniper incoming" text="적 저격수가 다가옵니다" sourceHash="64f72719201bb396" />
 		<entry key="Enemy strength" text="적군 전력" sourceHash="b5143e5e2a708834" />
 		<entry key="Enemy strength broken - you win"
 		       text="적군 전력이 바닥났습니다 - 승리"
@@ -146,6 +148,9 @@
 		<entry key="Follow the lantern trail to its end"
 		       text="등불 길의 끝까지 가세요"
 		       sourceHash="0929e78693e66e6f" />
+		<entry key="G: order - H: squad - J: target - F: support - R: rescue - V: spot - N: guard - B: swing - Z: push - X: pull"
+		       text="G: 명령 - H: 분대 - J: 목표 - F: 지원 - R: 구조 - V: 적 발견 - N: 가드 - B: 베기 - Z: 밀기 - X: 당기기"
+		       sourceHash="ac38fb408e0100b0" />
 		<entry key="Generators left" text="남은 발전기" sourceHash="91d6d40e5ad59434" />
 		<entry key="Geo" text="지오" sourceHash="eaeb8c19986395a2" />
 		<entry key="Get ready!" text="준비!" sourceHash="c8e029afe946a77f" />
@@ -156,6 +161,7 @@
 		<entry key="Gotcha!" text="잡았다!" sourceHash="a14c1333d4b1dc2c" />
 		<entry key="Green Herb" text="녹색 허브" sourceHash="fa210701720426b3" />
 		<entry key="Green Shell" text="초록 껍데기" sourceHash="3c69f5695c4bc6c6" />
+		<entry key="Guard" text="가드" sourceHash="c1031d83daff6d4e" />
 		<entry key="HP" text="체력" sourceHash="09276807b5bba505" />
 		<entry key="Handgun Bullets" text="권총 탄약" sourceHash="3010f59aaf89b573" />
 		<entry key="Harbor Fish" text="항구 생선" sourceHash="43ee415e2cee7e37" />
@@ -385,6 +391,7 @@
 		<entry key="Spark" text="불씨" sourceHash="02f9e3f12431edaa" />
 		<entry key="Speed (km/h)" text="속도(km/h)" sourceHash="79ceb8ade5d6db5e" />
 		<entry key="Splash Jab" text="물보라 찌르기" sourceHash="3e3d6e1bc6b99c8b" />
+		<entry key="Spotted" text="발견한 적" sourceHash="0d306096ce5f4e4a" />
 		<entry key="Spring" text="스프링" sourceHash="f3b64c24b260f5ec" />
 		<entry key="Squad" text="부대" sourceHash="ec07a2f760550a91" />
 		<entry key="Stained cloth" text="얼룩진 천" sourceHash="61dc69e1cbf19957" />
@@ -403,6 +410,7 @@
 		       sourceHash="7c1819fcaa99eaf9" />
 		<entry key="Subtitle.Scout" text="정찰병" sourceHash="7d573c625719c1a5" />
 		<entry key="Subtitle.ScoutLine" text="능선에 움직임이 있다. 몸을 낮춰." sourceHash="f5effb26f2446842" />
+		<entry key="Support wait" text="지원 대기" sourceHash="8ffdab6cc24c1449" />
 		<entry key="Take the offer (J)   Ask for more (K)"
 		       text="제안 받기 (J)   더 부르기 (K)"
 		       sourceHash="22b913e96a5e5501" />

@@ -61,6 +61,7 @@ namespace sw
     class Archive;
     class GameObjectManager;
     class MaterialInstance;
+    class ExplosiveBarrelComponent;
     class MeshComponent;
     class ShooterPlayerComponent;
     struct LockOnCandidate;
@@ -176,8 +177,9 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( ShooterGameModeComponent );
 
-        static constexpr uint32 kMaxFloor       = 8;   ///< 씬에 둘 수 있는 움직이는 바닥 수(`ShooterPawnNetState::_floorNumber` 의 Max)
-        static constexpr uint8  kEliteKindIndex = 255; ///< `ShooterEnemyView::_kindIndex` 의 정예 표시
+        static constexpr uint32 kMaxFloor         = 8;   ///< 씬에 둘 수 있는 움직이는 바닥 수(`ShooterPawnNetState::_floorNumber` 의 Max)
+        static constexpr uint8  kEliteKindIndex   = 255; ///< `ShooterEnemyView::_kindIndex` 의 정예 표시
+        static constexpr uint8  kInvaderKindIndex = 254; ///< `ShooterEnemyView::_kindIndex` 의 난입 저격수 표시
 
         /**
          * @brief 감독 프로필의 항목이 고르는 일(`effect`)이 모두 이 게임이 아는 낱말인지 봅니다(조우: 빈 글 · Elite, 보상: Ammo · Repair).
@@ -207,7 +209,14 @@ namespace sw
         /** @brief 탄도선 하나(@p from 에서 @p to 까지, 굵기 @p width 의 길쭉한 상자)를 풀에서 꺼내 보입니다(게임 스레드). 에디터 없이도 보입니다. 색은 `spawnEffect` 처럼 선형 HDR 이다. */
         void spawnTracer( const float3& from, const float3& to, float32 width, const float4& linearColor, Duration lifetimeSeconds );
 
-        /** @brief 씬의 상자(`ShooterBlockerComponent`)를 다시 모읍니다. 플레이 시작과, 상자를 옮긴 쪽(병동의 문 · 이면 세계 벽)이 게임 스레드에서 부릅니다. */
+        /**
+         * @brief 난입 저격수(`_invaderKind`)를 @p watcherEye(절대)가 보이는 가장 먼 스폰 자리에 세웁니다(틱 뒤). 감독 예산 밖이고 처치 수에는 듭니다.
+         * @return 세운 오브젝트입니다. 종류를 정하지 않았거나 세우지 못하면 빈 핸들입니다.
+         */
+        [[nodiscard]] GameObjectHandle spawnInvader( GameObjectManager& manager, const AbsolutePosition& watcherEye, float32 health, float32 speed );
+        /** @brief 두 점(절대) 사이에 막는 상자가 없으면 true 입니다. */
+        [[nodiscard]] bool hasClearLine( const float3& from, const float3& to ) const;
+        /** @brief 씬의 막는 상자(`ShooterBlockerComponent`)를 다시 모읍니다. 플레이 시작, 터진 소품(`refreshBoxes`), 상자를 옮긴 쪽(병동의 문 · 이면 세계 벽)이 게임 스레드에서 부릅니다. */
         void collectBoxes();
 
         // ---- 다른 컴포넌트가 읽는 것(PrePhysics 뒤의 그룹) ----
@@ -313,6 +322,10 @@ namespace sw
             float3           _halfSize{};
         };
 
+        /** @brief 방금 터진 드럼통은 섬광을 내고 반경의 플레이어를 때리고, 막는 소품이 사라졌거나 돌아왔으면 상자를 다시 모읍니다(게임 스레드). */
+        void refreshBoxes();
+        /** @brief 터진 드럼통 · 설치물 @p barrel 의 섬광을 보이고 반경 안의 플레이어에게 거리 감쇠 피해를 줍니다(틱 뒤). */
+        void presentBlast( const ExplosiveBarrelComponent& barrel );
         /** @brief 씬의 움직이는 바닥(`InterpToMovementComponent` 를 가진 상자 강체)을 이름 차례로 모읍니다 — 차례가 곧 복제하는 바닥 번호라 서버 · 클라이언트가 같아야 한다. */
         void collectFloors();
         /** @brief 이번 프레임의 바닥 걸음을 냅니다(`getFloorSteps`). */
@@ -326,12 +339,23 @@ namespace sw
         /** @brief 풀에서 효과 하나를 꺼냅니다. 모두 쓰고 있으면 가장 먼저 꺼낸 것을 다시 씁니다. 프리팹을 읽지 못하면 nullptr 을 반환합니다. */
         MeshComponent* acquirePooledMesh( GameObjectManager& manager, PrefabPool& inoutPool, int32 poolSize, const utf8* pName, Duration lifetimeSeconds );
         void           spawnEnemy( GameObjectManager& manager, const EnemyRequest& request );
+        /** @brief 종류 @p kindIndex 의 적을 @p position(절대)에 세워 기록에 더합니다. 세우지 못하면 예산 슬롯(@p spawnID)을 돌려주고 빈 핸들입니다. */
+        GameObjectHandle standEnemy( GameObjectManager& manager, uint8 kindIndex, uint32 seed, const float3& position, float32 health, float32 speed, uint32 spawnID );
+        /** @brief 스폰 자리 @p index 의 위치(절대)입니다. */
+        float3 findSpawnPoint( const GameObjectManager& manager, uint32 index ) const;
+        /** @brief 이 씬에 있는 적 종류의 번호면 true 입니다(상태 · 스냅샷 검사). */
+        bool isKnownKind( uint8 kindIndex ) const { return kindIndex == kEliteKindIndex || kindIndex == kInvaderKindIndex || kindIndex < _listEnemyKind.size(); }
         /** @brief 종류 @p kindIndex 의 적 오브젝트를 짝 열쇠 @p netObjectID 로 세우고 외형(@p seed)을 입힙니다. 규칙 컴포넌트가 없으면 오브젝트를 걷고 nullptr 입니다. */
         ShooterEnemyComponent* spawnEnemyObject( GameObjectManager& manager, uint8 kindIndex, uint32 seed, uint32 netObjectID );
         /** @brief 상태에서 읽은 적 하나를 다시 세웁니다. 세우지 못하면 오류를 남기고 감독의 예산 슬롯을 돌려줍니다(새 판의 적으로 대신 서지 않는다). */
         void spawnRestoredEnemy( GameObjectManager& manager, const RestoredEnemy& restored );
-        /** @brief 적 종류입니다(`kEliteKindIndex` 는 정예). */
-        const ShooterEnemyKind& findKind( uint8 kindIndex ) const { return kindIndex == kEliteKindIndex ? _eliteEnemyKind : _listEnemyKind[kindIndex]; }
+        /** @brief 적 종류입니다(`kEliteKindIndex` 는 정예, `kInvaderKindIndex` 는 난입 저격수). */
+        const ShooterEnemyKind& findKind( uint8 kindIndex ) const
+        {
+            if ( kindIndex == kEliteKindIndex )
+                return _eliteEnemyKind;
+            return kindIndex == kInvaderKindIndex ? _invaderKind : _listEnemyKind[kindIndex];
+        }
         /** @brief 적 하나를 걷습니다 — 종류의 풀 정책이 있으면 풀에 돌려주고(스폰 상태로 되돌린다), 없으면 외형 부품을 쉬게 한 뒤 지웁니다. @p inoutHandle 을 비웁니다. */
         void retireEnemy( GameObjectManager& manager, uint8 kindIndex, GameObjectHandle& inoutHandle );
         /** @brief 스냅샷의 적 하나를 복제 모습으로 세웁니다(네트 클라이언트, 틱 뒤). */
@@ -351,6 +375,8 @@ namespace sw
         void                 clearEnemies();
 
     private:
+        PROPERTY( Category = "Prefabs", Tooltip = "Linear HDR color of the flash when an explosive barrel goes off" )
+        float4 _blastFlashColor{ 8.0f, 3.0f, 0.5f, 1.0f };
         PROPERTY( Category = "Prefabs", Tooltip = "Pooled sphere for hits and muzzle flashes" )
         AssetRef<PrefabAsset> _effectPrefab;
         PROPERTY( Category = "Prefabs", Tooltip = "Pooled box stretched along each shot" )
@@ -361,6 +387,8 @@ namespace sw
         vector<ShooterEnemyKind> _listEnemyKind{};
         PROPERTY( Category = "Enemies", DisplayName = "Elite Enemy", Tooltip = "Enemy kind of the elite encounter" )
         ShooterEnemyKind _eliteEnemyKind{};
+        PROPERTY( Category = "Enemies", DisplayName = "Invading Sniper", Tooltip = "Enemy kind of the sniper that invades the round" )
+        ShooterEnemyKind _invaderKind{};
         PROPERTY( Required, Category = "Enemies", DisplayName = "Enemy Growth", Tooltip = "How enemy health and speed grow each wave (rule data)" )
         ShooterEnemyWaveRules _enemyGrowth{};
         PROPERTY( Category = "Scene", DisplayName = "Player", Tooltip = "Object with the ShooterPlayerComponent" )

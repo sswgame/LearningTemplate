@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Gameplay/Match/KillStreak.h"
 #include "Game/Framework/Runtime/Gameplay/Match/ReplayUtil.h"
 
 namespace sw
@@ -569,12 +570,13 @@ namespace sw
         {
             LaneChampion& victim = _listChampion[static_cast<size_t>( unit._champion )];
             ++victim._deaths;
-            victim._respawn = rules._respawnBase + rules._respawnPerLevel * static_cast<float32>( victim._progress.getLevel() );
-            victim._recall  = 0.0f;
-            victim._bMoving = false;
+            victim._respawn         = rules._respawnBase + rules._respawnPerLevel * static_cast<float32>( victim._progress.getLevel() );
+            victim._recall          = 0.0f;
+            victim._bMoving         = false;
+            const int32 endedStreak = KillStreak::endStreak( victim._streak );
             if ( pKiller != nullptr )
             {
-                const int32 bounty      = rules._bountyGold * MathUtil::min( victim._streak, rules._bountyCap );
+                const int32 bounty      = KillStreak::computeBounty( endedStreak, rules._bountyGold, rules._bountyCap );
                 int32       killsBefore = 0;
                 for ( const LaneChampion& other : _listChampion )
                 {
@@ -582,11 +584,10 @@ namespace sw
                 }
                 const int32 firstBonus = killsBefore == 0 ? rules._firstKillGold : 0;
                 ++pKiller->_kills;
-                ++pKiller->_streak;
+                (void)KillStreak::addKill( pKiller->_streak );
                 pKiller->_gold += static_cast<float32>( rules._killGold + bounty + firstBonus );
                 addExperience( *pKiller, rules._killExperience );
             }
-            victim._streak = 0;
             for ( int32 index = 0; index < static_cast<int32>( _listChampion.size() ); ++index )
             {
                 LaneChampion& helper       = _listChampion[static_cast<size_t>( index )];

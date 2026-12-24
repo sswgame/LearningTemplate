@@ -238,6 +238,23 @@ SW_TEST_CASE( ProjectileTest, HitActionsUseTheTargetContext )
     SW_EXPECT_EQUAL( 1, flags.getFlag( sw::test::declareTestFlag( "armorBurns" ) ) );
 }
 
+/** @brief [ProjectileTest] 예상 탄착은 낙차를 풀어 처음 맞는 자리를 준다(관통탄도 첫 대상에서 멎는다). 내다보는 시간 안에 닿는 것이 없으면 없다 */
+SW_TEST_CASE( ProjectileTest, ImpactIsPredictedWithDrop )
+{
+    LineWorld world;
+    world._wallX           = 10.0f;
+    ProjectileState bullet = Util::makeBullet( 20.0f );
+    bullet._gravity        = 10.0f;
+    bullet._pierceLeft     = 1;
+
+    const Duration         step   = Duration::fromSeconds( 1.0 / 60.0 );
+    const optional<float3> impact = ProjectileSimulation::predictImpact( bullet, step, Duration::fromSeconds( 1.0 ), world );
+    SW_REQUIRE_TRUE( impact.has_value() );
+    SW_EXPECT_NEAR( 10.0f, impact.value()._x, kProjectileTolerance );
+    SW_EXPECT_TRUE( impact.value()._y < -1.0f ); // 0.5 초 비행에 약 1.3 m 떨어진다
+    SW_EXPECT_FALSE( ProjectileSimulation::predictImpact( bullet, step, Duration::fromMilliseconds( 100 ), world ).has_value() );
+}
+
 /** @brief [ProjectileTest] 관통 수가 남으면 첫 대상을 지나 다음 대상에서 끝난다. 같은 대상은 다시 맞지 않는다 */
 SW_TEST_CASE( ProjectileTest, PierceHitsTheNextTarget )
 {

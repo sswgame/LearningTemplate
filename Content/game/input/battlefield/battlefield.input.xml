@@ -1,0 +1,35 @@
+<InputMap>
+	<layers>
+		<layer name="Battlefield" enabled="0" blockLower="0"/>
+	</layers>
+	<action name="BattleOrder" layer="Battlefield" trigger="Pressed">
+		<bind source="Key" code="G"/>
+	</action>
+	<action name="BattleNextSquad" layer="Battlefield" trigger="Pressed">
+		<bind source="Key" code="H"/>
+	</action>
+	<action name="BattleNextTarget" layer="Battlefield" trigger="Pressed">
+		<bind source="Key" code="J"/>
+	</action>
+	<action name="BattleSupport" layer="Battlefield" trigger="Pressed">
+		<bind source="Key" code="F"/>
+	</action>
+	<action name="BattleRescue" layer="Battlefield" trigger="Pressed">
+		<bind source="Key" code="R"/>
+	</action>
+	<action name="BattleSpot" layer="Battlefield" trigger="Pressed">
+		<bind source="Key" code="V"/>
+	</action>
+	<action name="BladeSwing" layer="Battlefield" trigger="Pressed">
+		<bind source="Key" code="B"/>
+	</action>
+	<action name="ForcePush" layer="Battlefield" trigger="Pressed">
+		<bind source="Key" code="Z"/>
+	</action>
+	<action name="ForcePull" layer="Battlefield" trigger="Pressed">
+		<bind source="Key" code="X"/>
+	</action>
+	<action name="BladeGuard" layer="Battlefield" trigger="Down">
+		<bind source="Key" code="N"/>
+	</action>
+</InputMap>

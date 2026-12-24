@@ -183,11 +183,9 @@ namespace sw
             const SceneComponent* pScene = pTrap->getOwner().getPrimarySceneComponent();
             if ( pScene == nullptr || pTrap->isArmed() == false )
                 continue;
-            const float3  center = pScene->getWorldPosition();
-            const float32 before = float3{ center._x - from._x, 0.0f, center._z - from._z }.getLength();
-            const float32 after  = float3{ center._x - to._x, 0.0f, center._z - to._z }.getLength();
+            const float4x4 world = pScene->getWorldMatrix();
             // 들어서는 걸음만 밟은 것이다 — 안에 서 있는 동안 횟수를 다 쓰지 않는다.
-            const bool bEntered = before > pTrap->getRadius() && after <= pTrap->getRadius();
+            const bool bEntered = pTrap->isTouching( world, from ) == false && pTrap->isTouching( world, to );
             if ( bEntered && pTrap->trigger() )
                 damage( manager, pTrap->getDamage(), pTrap->getLegDamage() );
         }

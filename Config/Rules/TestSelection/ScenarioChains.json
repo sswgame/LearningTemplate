@@ -14,12 +14,16 @@
                 "dev/automation/testbed/shooter_3d_body_views.scenario.xml",
                 "dev/automation/testbed/shooter_3d_camera_occlusion.scenario.xml",
                 "dev/automation/testbed/shooter_3d_cape.scenario.xml",
+                "dev/automation/testbed/shooter_3d_carry.scenario.xml",
+                "dev/automation/testbed/shooter_3d_binoculars.scenario.xml",
                 "dev/automation/testbed/shooter_3d_cctv_monitor.scenario.xml",
                 "dev/automation/testbed/shooter_3d_crowd.scenario.xml",
                 "dev/automation/testbed/shooter_3d_dev_commands.scenario.xml",
+                "dev/automation/testbed/shooter_3d_deploy.scenario.xml",
                 "dev/automation/testbed/shooter_3d_dismemberment.scenario.xml",
                 "dev/automation/testbed/shooter_3d_effect_pool.scenario.xml",
                 "dev/automation/testbed/shooter_3d_enemy_death.scenario.xml",
+                "dev/automation/testbed/shooter_3d_environment.scenario.xml",
                 "dev/automation/testbed/shooter_3d_fire_look.scenario.xml",
                 "dev/automation/testbed/shooter_3d_foot_placement.scenario.xml",
                 "dev/automation/testbed/shooter_3d_gun_handling.scenario.xml",
@@ -27,6 +31,7 @@
                 "dev/automation/testbed/shooter_3d_hair_shading.scenario.xml",
                 "dev/automation/testbed/shooter_3d_hit_decal_body.scenario.xml",
                 "dev/automation/testbed/shooter_3d_hit_decals.scenario.xml",
+                "dev/automation/testbed/shooter_3d_invasion.scenario.xml",
                 "dev/automation/testbed/shooter_3d_killcam.scenario.xml",
                 "dev/automation/testbed/shooter_3d_moving_floor.scenario.xml",
                 "dev/automation/testbed/shooter_3d_online_match.scenario.xml",
@@ -41,7 +46,8 @@
                 "dev/automation/testbed/shooter_3d_spatial_audio.scenario.xml",
                 "dev/automation/testbed/shooter_3d_stride_warping.scenario.xml",
                 "dev/automation/testbed/shooter_3d_ward.scenario.xml",
-                "dev/automation/testbed/shooter_3d_weapon_switch.scenario.xml"
+                "dev/automation/testbed/shooter_3d_weapon_switch.scenario.xml",
+                "dev/automation/testbed/shooter_3d_xray.scenario.xml"
             ]
         },
         {

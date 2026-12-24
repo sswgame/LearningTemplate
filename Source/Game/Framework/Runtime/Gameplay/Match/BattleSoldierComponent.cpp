@@ -1,0 +1,378 @@
+#include "pch.h"
+
+#include "Game/Framework/Runtime/Gameplay/Match/BattleSoldierComponent.h"
+
+#include "Core/Math/MathUtil.h"
+#include "Core/Time/TimeSeconds.h"
+
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
+#include "Engine/World/Object/Prefab/PrefabCache.h"
+
+#include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Match/KillStreak.h"
+#include "Game/Framework/Runtime/Gameplay/Match/SquadMemberState.h"
+
+namespace sw
+{
+    namespace
+    {
+        constexpr const utf8* kBattleDamageKind = "bullet";
+        /** @brief 분대원과 겹쳐 서지 않게 비켜서는 거리(m)입니다. */
+        constexpr float32 kSquadSpawnOffset = 1.0f;
+    } // namespace
+
+    BattleSoldierComponent::BattleSoldierComponent( GameObject& owner )
+        : Component{ owner }
+        , _bHasOrder{ SW_FALSE }
+    {
+    }
+
+    void BattleSoldierComponent::onBeginPlay()
+    {
+        Component::onBeginPlay();
+        _basePosition = getPosition();
+
+        RespawnPolicyEntry entry;
+        entry._kind = RespawnPolicyKind::NearestSpawnPoint;
+        RespawnRules rules;
+        rules._listPolicy.push_back( entry );
+        rules._delay            = _respawnDelay;
+        rules._invulnerableTime = _spawnProtection;
+        (void)_respawn.initialize( rules ); // 거절되면 initialize 가 까닭을 남긴다
+        (void)_health.initialize( _healthRules );
+
+        const LoadoutPreset* const pPreset = findPreset( _classID );
+        if ( pPreset == nullptr )
+        {
+            SW_LOG_ERROR_ID( "BattleSoldier.UnknownClass", "BattleSoldierComponent: class '%#' is not in the class list", _classID.c_str() );
+            return;
+        }
+        grantItems( *pPreset );
+    }
+
+    void BattleSoldierComponent::onTick( TickContext& context )
+    {
+        Component::onTick( context );
+        context.forEachStep( *this, &BattleSoldierComponent::queueStep );
+        context.deferPostTickOnComponent( *this, []( BattleSoldierComponent& soldier, GameObjectManager& manager )
+        { soldier.advance( manager ); } );
+    }
+
+    void BattleSoldierComponent::advance( GameObjectManager& manager )
+    {
+        for ( ; _pendingStepCount > 0; --_pendingStepCount )
+        {
+            advanceStep( manager );
+        }
+        spawnRewards( manager );
+    }
+
+    void BattleSoldierComponent::advanceStep( GameObjectManager& manager )
+    {
+        const float32     stepSeconds = kTickInterval.toSecondsFloat32();
+        const GameSeconds stepTime{ stepSeconds };
+        if ( _health.isDead() )
+        {
+            respawn( manager );
+            return;
+        }
+        if ( _health.isDowned() )
+        {
+            advanceDowned( manager, stepTime );
+            return;
+        }
+        _health.update( stepTime );
+        if ( _fireWait.isActive() )
+            (void)_fireWait.update( stepTime );
+
+        const LoadoutPreset* const pPreset = findPreset( _classID );
+        if ( pPreset == nullptr )
+            return;
+
+        const float3            position = getPosition();
+        BattleSoldierComponent* pTarget  = nullptr;
+        float32                 nearest  = pPreset->_range;
+        manager.forEachActiveRegistered<BattleSoldierComponent>( _listSoldierScratch, [this, &position, &pTarget, &nearest]( BattleSoldierComponent& other )
+        {
+            if ( other._team == _team || other.isAlive() == false )
+                return;
+            float3 offset = other.getPosition() - position;
+            offset._y     = 0.0f;
+            if ( offset.getLength() <= nearest )
+            {
+                nearest = offset.getLength();
+                pTarget = &other;
+            }
+        } );
+
+        if ( pTarget != nullptr )
+        {
+            if ( _fireWait.isActive() == false )
+            {
+                GimmickUtil::applyDamage( pTarget->getOwner(), &getOwner(), hashed_string{ kBattleDamageKind }, pPreset->_damage );
+                _fireWait.start( pPreset->_fireInterval );
+            }
+            return;
+        }
+        if ( _bHasOrder == SW_FALSE )
+            return;
+        float3 offset          = _orderPosition - position;
+        offset._y              = 0.0f;
+        const float32 distance = offset.getLength();
+        if ( distance <= MathUtil::kCoarseEpsilon )
+        {
+            _bHasOrder = SW_FALSE;
+            return;
+        }
+        const float32 moved = MathUtil::min( distance, pPreset->_moveSpeed * stepSeconds );
+        setPosition( position + offset * ( moved / distance ) );
+    }
+
+    void BattleSoldierComponent::receiveHit( const HitInfo& hit )
+    {
+        if ( _health.isAlive() == false )
+            return;
+        BattleSoldierComponent* const pAttacker = hit._pInstigator != nullptr ? hit._pInstigator->getComponent<BattleSoldierComponent>() : nullptr;
+        if ( pAttacker != nullptr && pAttacker->_team == _team )
+            return; // 같은 편의 총알은 지나간다
+        applyHit( hit._damage, pAttacker );
+    }
+
+    void BattleSoldierComponent::applyHit( float32 damage, BattleSoldierComponent* pAttacker )
+    {
+        const HealthDamageResult result = _health.applyDamage( damage );
+        if ( result._bDied )
+            die( pAttacker );
+        else if ( result._bDowned )
+            fall( pAttacker );
+        else
+            IHealthSource::notifyHealthChanged( _healthSourcePort, &getOwner(), false );
+    }
+
+    void BattleSoldierComponent::fall( BattleSoldierComponent* pKiller )
+    {
+        IHealthSource::notifyHealthChanged( _healthSourcePort, &getOwner(), false ); // 쓰러짐 태그 — 포탑 · 거점이 뺀다
+        (void)KillStreak::endStreak( _streak );
+        _bHasOrder = SW_FALSE;
+        if ( pKiller != nullptr )
+            pKiller->creditKill( getPosition() ); // 처치는 쓰러뜨린 때 센다(살아나도 남는다 — 배틀필드)
+    }
+
+    void BattleSoldierComponent::die( BattleSoldierComponent* pKiller )
+    {
+        _health.kill();
+        fall( pKiller );
+        ++_deaths;
+        (void)_respawn.notifyDied( getPosition(), 0.0f );
+        GimmickUtil::setBodyActive( getOwner(), false, this );
+    }
+
+    void BattleSoldierComponent::advanceDowned( GameObjectManager& manager, GameSeconds stepTime )
+    {
+        const float3 position = getPosition();
+        bool         bNear    = false;
+        manager.forEachActiveRegistered<BattleSoldierComponent>( _listSoldierScratch, [this, &position, &bNear]( BattleSoldierComponent& other )
+        {
+            const bool bAlly = &other != this && other._team == _team;
+            if ( bAlly == false || other.isAlive() == false )
+                return;
+            float3 offset = other.getPosition() - position;
+            offset._y     = 0.0f;
+            bNear         = bNear || offset.getLength() <= _reviveRadius;
+        } );
+        if ( bNear )
+            (void)_health.startRevive( 0 );
+        else
+            _health.stopRevive();
+        _health.update( stepTime );
+        if ( _health.isDead() )
+        {
+            die( nullptr ); // 출혈사 — 처치는 쓰러뜨릴 때 이미 셌다
+        }
+        else if ( _health.isAlive() )
+        {
+            ++_revives;
+            IHealthSource::notifyHealthChanged( _healthSourcePort, &getOwner(), true );
+        }
+    }
+
+    void BattleSoldierComponent::creditKill( const float3& victimPosition )
+    {
+        ++_kills;
+        const int32 streak = KillStreak::addKill( _streak );
+        for ( int32 index = 0; index < static_cast<int32>( _listReward.size() ); ++index )
+        {
+            const KillStreakReward& reward = _listReward[static_cast<size_t>( index )];
+            if ( reward._kills != streak )
+                continue;
+            _listPendingReward.push_back( index );
+            _listPendingRewardPosition.push_back( reward._bAtTarget ? victimPosition : getPosition() );
+        }
+    }
+
+    void BattleSoldierComponent::spawnRewards( GameObjectManager& manager )
+    {
+        for ( size_t index = 0; index < _listPendingReward.size(); ++index )
+        {
+            const KillStreakReward& reward  = _listReward[static_cast<size_t>( _listPendingReward[index] )];
+            GameObject* const       pObject = PrefabCache::spawnInScene( manager, reward._prefab.path(), SpawnLifetime::Persistent );
+            SceneComponent* const   pScene  = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
+            if ( pScene != nullptr )
+                pScene->setWorldPosition( _listPendingRewardPosition[index] );
+        }
+        _listPendingReward.clear();
+        _listPendingRewardPosition.clear();
+    }
+
+    void BattleSoldierComponent::respawn( GameObjectManager& manager )
+    {
+        vector<SquadMemberState> listSoldier;
+        int32                    selfIndex = 0;
+        manager.forEachActiveRegistered<BattleSoldierComponent>( _listSoldierScratch, [this, &listSoldier, &selfIndex]( BattleSoldierComponent& other )
+        {
+            if ( &other == this )
+                selfIndex = static_cast<int32>( listSoldier.size() );
+            SquadMemberState state;
+            state._position = other.getPosition();
+            state._team     = other._team;
+            state._squad    = other._squad;
+            state._bAlive   = other.isAlive();
+            listSoldier.push_back( state );
+        } );
+
+        vector<int32> listCandidate;
+        SquadMemberState::collectSpawnCandidates( listSoldier, selfIndex, _engagedRadius, listCandidate );
+
+        // 분대원이 있으면 그 곁만, 없으면 시작 자리(본진)다
+        vector<RespawnSpawnPoint> listPoint;
+        for ( const int32 candidate : listCandidate )
+        {
+            RespawnSpawnPoint point;
+            point._position = listSoldier[static_cast<size_t>( candidate )]._position + float3{ kSquadSpawnOffset, 0.0f, 0.0f };
+            point._team     = _team;
+            listPoint.push_back( point );
+        }
+        if ( listPoint.empty() )
+        {
+            RespawnSpawnPoint base;
+            base._position = _basePosition;
+            base._team     = _team;
+            listPoint.push_back( base );
+        }
+
+        RespawnContext context;
+        context._pSpawnPoints              = &listPoint;
+        context._pHealth                   = &_health;
+        context._team                      = _team;
+        const optional<RespawnSpawn> spawn = _respawn.update( GameSeconds{ kTickInterval.toSecondsFloat32() }, context );
+        if ( spawn.has_value() == false )
+            return;
+        setPosition( spawn->_position );
+        GimmickUtil::setBodyActive( getOwner(), true, this );
+        IHealthSource::notifyHealthChanged( _healthSourcePort, &getOwner(), true );
+        if ( listCandidate.empty() == false )
+            ++_squadSpawns;
+        const LoadoutPreset* const pPreset = findPreset( _classID );
+        if ( pPreset != nullptr )
+        {
+            takeItems( *pPreset );
+            grantItems( *pPreset );
+        }
+    }
+
+    HealthReading BattleSoldierComponent::getHealthReading() const
+    {
+        HealthReading reading;
+        reading._health    = _health.getHealth();
+        reading._maxHealth = _health.getSettings()._maxHealth;
+        reading._bDead     = _health.isAlive() ? SW_FALSE : SW_TRUE;
+        return reading;
+    }
+
+    bool BattleSoldierComponent::selectClass( const string& classID )
+    {
+        const LoadoutPreset* const pNext = findPreset( hashed_string{ classID.c_str() } );
+        if ( pNext == nullptr )
+            return false;
+        const LoadoutPreset* const pPrevious = findPreset( _classID );
+        if ( pPrevious != nullptr )
+            takeItems( *pPrevious );
+        _classID = pNext->_id;
+        grantItems( *pNext );
+        return true;
+    }
+
+    bool BattleSoldierComponent::eliminate()
+    {
+        if ( _health.isDead() )
+            return false;
+        die( nullptr );
+        return true;
+    }
+
+    bool BattleSoldierComponent::wound()
+    {
+        if ( _health.isAlive() == false || _health.shouldIgnoreDamage() )
+            return false;
+        applyHit( _health.getSettings()._maxHealth + _health.getSettings()._maxShield, nullptr );
+        return true;
+    }
+
+    void BattleSoldierComponent::orderMove( const float3& position )
+    {
+        _orderPosition = position;
+        _bHasOrder     = SW_TRUE;
+    }
+
+    void BattleSoldierComponent::grantItems( const LoadoutPreset& preset )
+    {
+        InventoryComponent* const pBag = getOwner().getComponent<InventoryComponent>();
+        if ( pBag == nullptr )
+            return; // 가방이 없는 병사는 병과의 수치만 쓴다
+        for ( const LoadoutItem& item : preset._listItem )
+        {
+            if ( pBag->receiveItem( item._item, item._count ) != ItemGrantResult::Granted )
+                SW_LOG_WARNING_ID( "BattleSoldier.LoadoutRefused", "BattleSoldierComponent: the bag refused %# x %#", item._item.c_str(), item._count );
+        }
+    }
+
+    void BattleSoldierComponent::takeItems( const LoadoutPreset& preset )
+    {
+        InventoryComponent* const pBag = getOwner().getComponent<InventoryComponent>();
+        if ( pBag == nullptr || pBag->isOpen() == false )
+            return;
+        for ( const LoadoutItem& item : preset._listItem )
+        {
+            const int32 held = MathUtil::min( item._count, pBag->countItem( item._item ) );
+            (void)pBag->requireInventory().consumeItem( item._item, held );
+        }
+    }
+
+    const LoadoutPreset* BattleSoldierComponent::findPreset( const hashed_string& classID ) const
+    {
+        for ( const LoadoutPreset& preset : _listPreset )
+        {
+            if ( preset._id == classID )
+                return &preset;
+        }
+        return nullptr;
+    }
+
+    float3 BattleSoldierComponent::getPosition() const
+    {
+        const SceneComponent* const pScene = getOwner().getPrimarySceneComponent();
+        return pScene != nullptr ? pScene->getWorldPosition() : float3{};
+    }
+
+    void BattleSoldierComponent::setPosition( const float3& position )
+    {
+        SceneComponent* const pScene = getOwner().getPrimarySceneComponent();
+        if ( pScene != nullptr )
+            pScene->setWorldPosition( position );
+    }
+} // namespace sw

@@ -12,6 +12,7 @@
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/Rendering/Visual/Component/OcclusionSilhouetteComponent.h"
 #include "Engine/UI/UISubsystem.h"
+#include "Engine/World/Character/Hit/IHittable.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -24,6 +25,7 @@
 #include "Game/Framework/Client/Wheel/RadialMenuScreen.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
+#include "Game/Framework/Runtime/Character/Camera/FirstPersonCameraComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
@@ -78,12 +80,16 @@ namespace sw
     MarkComponent::MarkComponent( GameObject& owner )
         : Component{ owner }
         , _screen{}
+        , _spotIndex{}
         , _wheelIndex{}
         , _pingIndex{}
         , _board{}
+        , _sentBoard{}
         , _listMarker{}
         , _listOutlined{}
         , _listTeamMark{}
+        , _bSpotting{ SW_FALSE }
+        , _reserved{ 0 }
     {
         setCanEverTick( true );
     }
@@ -97,6 +103,8 @@ namespace sw
             _wheelIndex = PawnComponent::findOwnerButton( *this, _wheelButton );
         if ( _pingButton.empty() == false )
             _pingIndex = PawnComponent::findOwnerButton( *this, _pingButton );
+        if ( _spotButton.empty() == false )
+            _spotIndex = PawnComponent::findOwnerButton( *this, _spotButton );
     }
 
     void MarkComponent::onEndPlay()
@@ -113,6 +121,7 @@ namespace sw
         Component::onTick( context );
         if ( _board.advance( context.getDeltaTime() ) )
             syncMarkers();
+        (void)_sentBoard.advance( context.getDeltaTime() ); // 그리지 않는 목록이라 만료돼도 할 일이 없다
         // 협동 파티의 표식은 남의 컴포넌트를 읽으므로 틱 뒤에서 견준다
         context.deferPostTickOnComponent( *this, []( MarkComponent& component, GameObjectManager& manager )
         { component.refreshTeamMarks( manager ); } );
@@ -122,6 +131,11 @@ namespace sw
             // 남의 오브젝트를 읽고 마커를 옮기는 일은 틱 뒤에서 한다.
             context.deferPostTickOnComponent( *this, []( MarkComponent& component, GameObjectManager& manager )
             { component.followTargets( manager ); } );
+        }
+        if ( isSpotHeld() || isSpotting() )
+        {
+            context.deferPostTickOnComponent( *this, []( MarkComponent& component, GameObjectManager& )
+            { component.applySpot(); } );
         }
         const bool bPressed = wasPressed( _wheelIndex, _wheelButton ) || wasPressed( _pingIndex, _pingButton );
         if ( bPressed == false )
@@ -137,6 +151,40 @@ namespace sw
             (void)openMarkWheel();
         if ( wasPressed( _pingIndex, _pingButton ) )
             (void)placeAhead( MarkKind::Move );
+    }
+
+    bool MarkComponent::isSpotHeld() const
+    {
+        const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
+        return pPawn != nullptr && pPawn->isButtonDown( _spotIndex );
+    }
+
+    void MarkComponent::applySpot()
+    {
+        const bool bHeld = isSpotHeld();
+        if ( bHeld != isSpotting() )
+        {
+            _bSpotting                                = bHeld ? SW_TRUE : SW_FALSE;
+            FirstPersonCameraComponent* const pCamera = getOwner().getComponent<FirstPersonCameraComponent>();
+            if ( pCamera != nullptr )
+                pCamera->setMagnification( bHeld ? _spotMagnification : 1.0f );
+        }
+        if ( bHeld == false )
+            return;
+        GameObjectHandle       target;
+        const optional<float3> position = findAimPoint( target );
+        const bool             bNothing = position.has_value() == false || target.isValid() == false;
+        // 같은 대상을 다시 세우면 거두므로(핑의 토글) 이미 단 적은 건너뛴다.
+        if ( bNothing || hasTargetMark( target ) )
+            return;
+        (void)markAt( MarkKind::Enemy, *position, target ); // 도배 제한이면 다음 틱에 다시 본다
+    }
+
+    bool MarkComponent::hasTargetMark( const GameObjectHandle& target ) const
+    {
+        const auto isTarget = [target]( const Mark& mark )
+        { return mark._target == target; };
+        return VectorUtil::findIf( _board.getMarks(), isTarget ) != nullptr || VectorUtil::findIf( _sentBoard.getMarks(), isTarget ) != nullptr;
     }
 
     bool MarkComponent::wasPressed( optional<int32> button, const hashed_string& action ) const
@@ -219,8 +267,13 @@ namespace sw
             if ( query.raycast( eye, eye + pCamera->getCameraForward() * _rules._aimDistance, getOwner().getObjectID(), hit ) )
             {
                 const GameObject* const pHit = pManager->findGameObjectByID( hit._objectID );
-                if ( pHit != nullptr && pHit->getComponent<AbilitySystemComponent>() != nullptr )
-                    outTarget = pHit->getHandle();
+                if ( pHit != nullptr )
+                {
+                    const bool bFighter  = pHit->getComponent<AbilitySystemComponent>() != nullptr;
+                    const bool bHittable = pHit->findInterface<IHittable>() != nullptr;
+                    if ( bFighter || bHittable )
+                        outTarget = pHit->getHandle();
+                }
                 return hit._point;
             }
         }
@@ -237,15 +290,16 @@ namespace sw
         const GameObjectManager* const pManager = findManager();
         CoopGroupComponent* const      pGroup   = pManager != nullptr ? CoopGroupComponent::find( *pManager ) : nullptr;
         const bool                     bClient  = pGroup != nullptr && GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager ) == false;
-        if ( bClient )
-        {
-            pGroup->submitMark( kind, position );
-            return true;
-        }
-        const MarkResult result = _board.place( kind, position, _rules, target );
-        if ( result == MarkResult::TooSoon )
+        // 클라이언트도 서버 규칙으로 보드에 먼저 적는다: 서버가 버릴 요청은 보내지 않고, 쌍안경 · 발견 표시가 매 틱 다시 청해 거두지 않는다.
+        // shortcut: 팀 표식은 대상을 싣지 않아 서버는 자리로 토글한다(1.5 m 안의 둘째 적이 첫째를 거둔다), 협동 맵에 쌍안경을 둘 때 요청에 복제 대상 id 를 싣는다
+        MarkBoard&       board = bClient ? _sentBoard : _board;
+        const MarkRules& rules = bClient ? pGroup->getMarkRules() : _rules;
+        if ( board.place( kind, position, rules, target ) == MarkResult::TooSoon )
             return false;
-        syncMarkers();
+        if ( bClient )
+            pGroup->submitMark( kind, position );
+        else
+            syncMarkers();
         return true;
     }
 

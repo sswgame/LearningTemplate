@@ -58,6 +58,9 @@ namespace sw
         FUNCTION( Watch = "Killcam.Phase", Tooltip = "KillcamPhase name of the first killcam replay" )
         KillcamPhase           getPhase() const { return _pose._phase; }
         const KillcamSettings& getSettings() const { return _settings; }
+        /** @brief 재생 중인 발과 이 순간의 자세입니다(재생 중이 아니면 마지막 값) — 명중 연출(X선)이 읽는다. */
+        const KillcamShot& getPlayingShot() const { return _playing; }
+        const KillcamPose& getPose() const { return _pose; }
 
         /** @brief 씬의 킬캠(씬에 하나, 쏘는 쪽이 기록을 넣을 곳)입니다. 없으면 nullptr 입니다. 킬캠이 없는 씬은 기록하지 않는다. 둘 이상이면 오류를 남기고 nullptr 이다(어느 쪽에 기록할지 등록 순서로 고르지 않는다). 레지스트리를 읽어 씬을 훑지 않는다. */
         static KillcamComponent* findInScene( const GameObjectManager& manager );
