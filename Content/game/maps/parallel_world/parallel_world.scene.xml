@@ -40,7 +40,7 @@
 			<GameObject _schemaVersion="0" _name="Player" _bActive="true">
 				<_listComponent>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="0,0.05,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
-					<MeshComponent _localID="163493842152903304" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.6,1.8,0.6" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="1.5" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="1.8,1.8,1.8" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="guid:72168e686dbb6a3d54029a9d19d54f27" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.627" />
 					<PawnComponent _localID="11149290121538025405" _moveAction="Move" _lookAction="Look" _upAction="" _aiControllerPrefab="" _maxPitch="80.21409" _autoPossess="Player0" _bLockMouse="false"><_listButton><item>Jump</item><item>Interact</item><item>Fire</item><item>Aim</item></_listButton><_listAnalog /><_listInputLayer><item>Movement</item><item>Traversal</item><item>Interaction</item><item>Shooter</item></_listInputLayer></PawnComponent>
 					<CharacterMovementComponent _localID="16355992322027375659" _sprintButton="None" _jumpButton="Jump" _walkSpeed="3.5" _sprintSpeed="3.5" _acceleration="30" _deceleration="40" _jumpSpeed="5" _swimSpeed="2.5" _climbPushOffSpeed="3" _climbRelease="0.3" _turnRate="12" _facingMode="MoveDirection" />
 					<ParallelShiftComponent _localID="7420116390012877001" _offset="100,0,0" _shiftButton="Interact" />
@@ -77,7 +77,7 @@
 			<GameObject _schemaVersion="0" _name="CrateSource" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-2,0.4,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="Default" _mass="5"><_listShape><PhysicsShapeDesc3D _type="Box" _halfExtents="0.4,0.4,0.4" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default"><_listPoint /><_listIndex /></PhysicsShapeDesc3D></_listShape></RigidBodyComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.4,0" _localRotation="0,0,0" _localScale="3.81,3.81,3.81" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.21" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -85,7 +85,7 @@
 			<GameObject _schemaVersion="0" _name="CrateEcho" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="98,0.4,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Kinematic" _layer="Default" _material="Default" _mass="0"><_listShape><PhysicsShapeDesc3D _type="Box" _halfExtents="0.4,0.4,0.4" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default"><_listPoint /><_listIndex /></PhysicsShapeDesc3D></_listShape></RigidBodyComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.4,0" _localRotation="0,0,0" _localScale="3.81,3.81,3.81" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.21" />
 				</_listComponent>
 			</GameObject>
 		</entity>

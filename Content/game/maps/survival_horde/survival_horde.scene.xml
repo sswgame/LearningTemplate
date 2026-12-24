@@ -349,7 +349,7 @@
 			<GameObject _schemaVersion="0" _name="LockpickPile" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-6,0.8,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.6,0" _localRotation="0,0,0" _localScale="0.4,0.2,0.4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.7,0" _localRotation="0,0,0" _localScale="0.45,0.45,0.45" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:89313d7f1b8e868a117b6e2e9aa43f5e" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="0.729" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<PickupComponent _localID="6323976741138821867" _itemID="lockpick" _count="2" _bPickUpOnTouch="false" />
 				</_listComponent>
@@ -380,7 +380,7 @@
 			<GameObject _schemaVersion="0" _name="WaterTap" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="9,0.8,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.4,0" _localRotation="0,0,0" _localScale="0.3,0.8,0.3" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.8,0" _localRotation="0,0,0" _localScale="3.5,3.5,3.5" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:b0ee6834343265eadf2b71108bbc62db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.149" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<NeedStationComponent _localID="8802144070180031011" _action="wash" />
 				</_listComponent>
