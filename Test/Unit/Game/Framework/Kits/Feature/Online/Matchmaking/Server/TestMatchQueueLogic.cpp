@@ -442,6 +442,25 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbyNeedsARegisteredModeAndFittingCapacity )
     SW_EXPECT_TRUE( queue.validateLobby( lobby ).hasError( OnlineError::kInvalidRequest ) );
 }
 
+/** @brief [MatchQueueLogicTest] 시작 인원은 모드 데이터가 정한다 — 클라이언트가 보낸 값은 버린다 */
+SW_TEST_CASE( MatchQueueLogicTest, LobbyStartMinimumComesFromTheMode )
+{
+    MatchModeDef solo         = MatchQueueTestUtil::makeMode( "solo", 1 );
+    solo._minStartMemberCount = 1;
+
+    SoloWorld world;
+    world._server.start( vector<MatchModeDef>{ solo, MatchQueueTestUtil::makeMode( "duel", 1 ) } );
+    const MatchQueueLogic& queue = world._server._queue;
+    LobbySnapshot          lobby;
+    lobby._modeID              = "solo";
+    lobby._minStartMemberCount = PartyLobbyLimit::kMaxLobbySize;
+    queue.applyModeRules( lobby );
+    SW_EXPECT_EQUAL( 1, lobby._minStartMemberCount );
+    lobby._modeID = "duel";
+    queue.applyModeRules( lobby );
+    SW_EXPECT_EQUAL( PartyLobbyLimit::kMinLobbySize, lobby._minStartMemberCount );
+}
+
 /** @brief [MatchQueueLogicTest] 방 설정은 모드가 선언한 규칙의 범위 안 정수만 받는다 — 선언이 없는 모드 · 모르는 키 · 겹친 키 · 정수가 아닌 값 · 범위 밖 값은 거절한다 */
 SW_TEST_CASE( MatchQueueLogicTest, LobbySettingsMustMatchTheDeclaredRoomRules )
 {

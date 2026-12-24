@@ -110,15 +110,18 @@ namespace sw
                     return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
                 const string& verb          = listArgument[0];
                 const bool    bRemoveMember = verb == "kick" || verb == "vote";
-                const bool    bEnterLobby   = listArgument.size() == 2 || listArgument.size() == 3; // 셋째는 로비 경기의 미니게임
-                const string  minigame      = listArgument.size() == 3 ? listArgument[2] : string{};
-                if ( verb == "create" && bEnterLobby )
+                const bool    bCreateShape  = listArgument.size() == 3 || listArgument.size() == 4; // 만들기는 정원, 넷째는 로비 경기의 미니게임
+                const bool    bJoinShape    = listArgument.size() == 2 || listArgument.size() == 3; // 들어가기의 셋째는 로비 경기의 미니게임
+                if ( verb == "create" && bCreateShape )
                 {
-                    pFlow->requestCreateLobby( *pSession, listArgument[1], minigame );
+                    int32 maxMemberCount = 0;
+                    if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[2], PartyLobbyLimit::kMinLobbySize, PartyLobbyLimit::kMaxLobbySize, maxMemberCount ) == false )
+                        return DevCommandFailure::invalidArguments();
+                    pFlow->requestCreateLobby( *pSession, listArgument[1], maxMemberCount, listArgument.size() == 4 ? listArgument[3] : string{} );
                 }
-                else if ( verb == "join" && bEnterLobby )
+                else if ( verb == "join" && bJoinShape )
                 {
-                    pFlow->requestJoinFirstLobby( *pSession, listArgument[1], minigame );
+                    pFlow->requestJoinFirstLobby( *pSession, listArgument[1], listArgument.size() == 3 ? listArgument[2] : string{} );
                 }
                 else if ( verb == "ready" && listArgument.size() == 1 )
                 {
@@ -276,7 +279,7 @@ namespace sw
                     &OnlinePeopleInternal::runFriend );
     SW_DEV_COMMAND( HubOnlineTrade, "hub.online.trade", "hub.online.trade invite <display name> | accept | offer <gold> | lock | confirm | cancel", "Run one step of a gold trade with a player who is online",
                     &OnlinePeopleInternal::runTrade );
-    SW_DEV_COMMAND( HubOnlineLobby, "hub.online.lobby", "hub.online.lobby create <mode> [minigame] | join <mode> [minigame] | ready | start | leave | kick <member> <reason> | vote <member> <reason>",
+    SW_DEV_COMMAND( HubOnlineLobby, "hub.online.lobby", "hub.online.lobby create <mode> <max members> [minigame] | join <mode> [minigame] | ready | start | leave | kick <member> <reason> | vote <member> <reason>",
                     "Create or join a lobby, get ready, start its match, leave it, or remove a member as its owner or by vote", &OnlinePeopleInternal::runLobby );
 
     SW_AUTOMATION_WATCH( hubLobbyMemberCount, "Hub.LobbyMemberCount", "Members of the lobby this player is in (0 when in none)", &OnlinePeopleInternal::tryGetLobbyMemberCount, Simulation );

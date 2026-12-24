@@ -5,4 +5,4 @@
   허브의 게임 규칙(일시 정지 메뉴)에서 방 설정을 바꾸고 들어가면 대기열 대신 roomMode 로 방을 만든다.
   시나리오 automation/shooter3d_onlinematch 와 online-service-session run · room 이 본다.
 -->
-<Minigame name="shooter3d_match" map="guid:12d39350b79eb1e5903098fceef6374f" entry="SceneSwitch" portalSlot="10" saveAllowed="false" matchMode="arena_solo" roomMode="arena_room"matchBoard="arena_kills" matchScore="kills" inputContexts="Movement,Traversal,Look,Camera,CameraOrbit,Shooter"/>
+<Minigame name="shooter3d_match" map="guid:12d39350b79eb1e5903098fceef6374f" entry="SceneSwitch" portalSlot="10" saveAllowed="false" matchMode="arena_solo" roomMode="arena_room" matchBoard="arena_kills" matchScore="kills" inputContexts="Movement,Traversal,Look,Camera,CameraOrbit,Shooter"/>

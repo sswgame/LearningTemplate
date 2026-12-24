@@ -51,7 +51,7 @@ namespace sw
 
     bool LobbySnapshot::isEveryoneReady() const
     {
-        if ( _listMember.size() < 2 )
+        if ( static_cast<int32>( _listMember.size() ) < _minStartMemberCount )
             return false;
         for ( size_t index = 1; index < _listMember.size(); ++index )
         {

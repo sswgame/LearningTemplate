@@ -55,6 +55,24 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 파티와 로비의 상한 값들입니다. */
+    struct PartyLobbyLimit
+    {
+        static constexpr int32 kMaxPartySize        = 8;
+        static constexpr int32 kMinPartySize        = 2; ///< 서버 설정 파티 최대 인원(`PartyLobbyLogic::initialize`)의 하한
+        static constexpr int32 kMaxLobbySize        = 32;
+        static constexpr int32 kMinLobbySize        = 2;
+        static constexpr int32 kLobbyTeamCount      = 2; ///< 로비는 두 팀이며, 들어오면 인원이 적은 팀에 들어간다
+        static constexpr int32 kMaxLobbySetting     = 8;
+        static constexpr int32 kMaxSettingKeySize   = 16;
+        static constexpr int32 kMaxSettingValueSize = 64;
+        static constexpr int32 kMaxLobbyNameSize    = 48;
+        static constexpr int32 kMaxLobbyList        = 50;
+    };
+} // namespace sw
+
+namespace sw
+{
     /**
      * @brief 모드 하나의 규칙입니다. 게임이 등록하는 데이터입니다. 범위는 칸의 `PROPERTY( Min · Max )` 이고, 벗어난 모드는 `MatchMaker::initialize` 가 오류로 거절합니다(`ConfigRangeUtil`).
      * @details 예전에는 팀 수와 팀 인원을 조용히 1 ~ 16 으로 맞췄다(폴백 금지 원칙). `Max` 는 `MatchmakingLimit` 상수 이름이라 상한과 어긋나지 않는다.
@@ -77,6 +95,8 @@ namespace sw
         int32 _teamCount{ 2 }; ///< 1 ~ `MatchmakingLimit::kMaxTeamCount`
         PROPERTY( Min = 1, Max = MatchmakingLimit::kMaxTeamSize )
         int32 _teamSize{ 3 }; ///< 1 ~ `MatchmakingLimit::kMaxTeamSize`
+        PROPERTY( Min = 1, Max = PartyLobbyLimit::kMaxLobbySize )
+        int32 _minStartMemberCount{ PartyLobbyLimit::kMinLobbySize }; ///< 로비 경기를 시작하는 최소 인원이다. 혼자 여는 방 전용 모드는 1 이다
         // 실력 칸의 상한은 넓힘 × 최대 대기 초(3600)가 int32 안에 들게 둔다. 음수 넓힘은 창을 좁혀 매칭이 끝내 안 된다.
         PROPERTY( Min = 0, Max = 100000 )
         int32 _baseRatingWindow{ 100 }; ///< 실력 허용 범위는 기본값에 초당 넓힘을 기다린 초만큼 곱해 더한 값이며 상한이 있다
@@ -133,24 +153,6 @@ namespace sw
 
         /** @brief 멤버 실력의 평균입니다. 멤버가 없으면 0입니다. */
         int32 computeAverageRating() const;
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 파티와 로비의 상한 값들입니다. */
-    struct PartyLobbyLimit
-    {
-        static constexpr int32 kMaxPartySize        = 8;
-        static constexpr int32 kMinPartySize        = 2; ///< 서버 설정 파티 최대 인원(`PartyLobbyLogic::initialize`)의 하한
-        static constexpr int32 kMaxLobbySize        = 32;
-        static constexpr int32 kMinLobbySize        = 2;
-        static constexpr int32 kLobbyTeamCount      = 2; ///< 로비는 두 팀이며, 들어오면 인원이 적은 팀에 들어간다
-        static constexpr int32 kMaxLobbySetting     = 8;
-        static constexpr int32 kMaxSettingKeySize   = 16;
-        static constexpr int32 kMaxSettingValueSize = 64;
-        static constexpr int32 kMaxLobbyNameSize    = 48;
-        static constexpr int32 kMaxLobbyList        = 50;
     };
 } // namespace sw
 
@@ -360,11 +362,14 @@ namespace sw
         /** @brief 빠진 계정에게 보내는 알림에만 적는 내보낸 사유입니다. */
         PROPERTY()
         KickReason _removedReason{ KickReason::None };
+        /** @brief 시작에 필요한 인원입니다(`MatchModeDef::_minStartMemberCount`). 만들 때 서버가 모드의 값으로 덮어 클라이언트가 보낸 값은 버립니다. */
+        PROPERTY( Min = 1, Max = PartyLobbyLimit::kMaxLobbySize )
+        int32 _minStartMemberCount{ PartyLobbyLimit::kMinLobbySize };
 
         AccountID getOwnerID() const { return _listMember.empty() ? kInvalidAccountID : _listMember.front()._accountID; }
         bool      hasMember( AccountID accountID ) const;
         bool      isBanned( AccountID accountID ) const;
-        /** @brief 방장을 뺀 모두가 준비했고 인원이 둘 이상이면 true 입니다. */
+        /** @brief 방장을 뺀 모두가 준비했고 인원이 `_minStartMemberCount` 이상이면 true 입니다. */
         bool isEveryoneReady() const;
         /** @brief 멤버를 빼고 그 사람이 던진 표 · 그 사람을 겨눈 표도 지웁니다. 멤버가 아니면 false 입니다. */
         [[nodiscard]] bool removeMember( AccountID accountID );

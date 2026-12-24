@@ -385,12 +385,13 @@ namespace sw
         (void)session.get<AccountClient>().submitAppeal( kind, text );
     }
 
-    void HubOnlineFlow::requestCreateLobby( OnlineSessionSubsystem& session, string_view modeID, string_view minigame )
+    void HubOnlineFlow::requestCreateLobby( OnlineSessionSubsystem& session, string_view modeID, int32 maxMemberCount, string_view minigame )
     {
         _lobbyMinigame = hashed_string( minigame );
         LobbySnapshot request;
-        request._name   = "hub";
-        request._modeID = string( modeID );
+        request._name           = "hub";
+        request._modeID         = string( modeID );
+        request._maxMemberCount = maxMemberCount;
         (void)session.get<MatchmakingClient>().call<MatchmakingMethod::LobbyCreate>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::LobbyCreate>, &HubOnlineFlow::onLobbyReply, this ),
                                                                                      NetIdempotencyKey::create() );
     }

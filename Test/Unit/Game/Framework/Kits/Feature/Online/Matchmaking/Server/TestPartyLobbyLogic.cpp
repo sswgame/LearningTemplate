@@ -615,6 +615,21 @@ SW_TEST_CASE( PartyLobbyLogicTest, StartRequiresReadyAndReopens )
     SW_EXPECT_TRUE( rig.start( kAlice, lobbyID ) == MatchmakingResult::Ok );
 }
 
+/** @brief [PartyLobbyLogicTest] 시작 인원이 1 인 방은 방장 혼자 시작한다 — 값은 캐시 기록을 거쳐 남는다 */
+SW_TEST_CASE( PartyLobbyLogicTest, SoloRoomStartsWhenTheModeAllowsOneMember )
+{
+    PartyFixture  rig;
+    LobbySnapshot request;
+    request._name                = "Room";
+    request._modeID              = "duel";
+    request._maxMemberCount      = 2;
+    request._minStartMemberCount = 1;
+    rig._service.createLobby( kAlice, request, kNow, 4 );
+    const PartyLobbyCompletion created = rig.take( 4 );
+    SW_REQUIRE_TRUE( created._result == MatchmakingResult::Ok );
+    SW_EXPECT_TRUE( rig.start( kAlice, created._lobby._lobbyID ) == MatchmakingResult::Ok );
+}
+
 /** @brief [PartyLobbyLogicTest] 떠나기: 방장이 떠나면 다음 사람이 방장이다. 마지막 사람이 떠나면 목록에서도 사라진다 */
 SW_TEST_CASE( PartyLobbyLogicTest, LobbyOwnerLeavingPromotesAndLastLeavingRemoves )
 {

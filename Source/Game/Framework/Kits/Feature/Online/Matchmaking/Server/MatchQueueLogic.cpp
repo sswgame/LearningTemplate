@@ -277,6 +277,12 @@ namespace sw
         return MatchmakingResult::Ok;
     }
 
+    void MatchQueueLogic::applyModeRules( LobbySnapshot& inoutLobby ) const
+    {
+        const MatchModeDef* pMode       = findMode( inoutLobby._modeID );
+        inoutLobby._minStartMemberCount = pMode != nullptr ? pMode->_minStartMemberCount : PartyLobbyLimit::kMinLobbySize; // 모르는 모드는 `validateLobby` 가 거절했다
+    }
+
     MatchQueueLogic::ModeState* MatchQueueLogic::findModeState( string_view modeID )
     {
         const auto stateIt = ContainerUtil::find( _mapModeState, modeID );

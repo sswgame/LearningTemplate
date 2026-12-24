@@ -151,7 +151,9 @@ namespace sw
             (void)completeByMethod( call._callID, refused );
             return;
         }
-        requestLobbyEntry( call._callID, LobbyEntry{ request, 0, context._accountID, context._now } );
+        LobbySnapshot lobby = request;
+        _pQueue->applyModeRules( lobby );
+        requestLobbyEntry( call._callID, LobbyEntry{ std::move( lobby ), 0, context._accountID, context._now } );
     }
 
     void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::LobbyList> call, const OnlineCallContext& /*context*/, const MatchmakingModeRequest& request )

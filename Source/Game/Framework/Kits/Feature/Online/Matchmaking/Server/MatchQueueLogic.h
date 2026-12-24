@@ -171,6 +171,8 @@ namespace sw
          * @details 막지 않으면 아무 모드 id 마다 로비 목록 캐시 키가 생기고, 시작하면 경기 명단이 팀 상한을 넘어 배정이 늘 실패한다.
          */
         [[nodiscard]] MatchmakingServiceResult validateLobby( const LobbySnapshot& lobby ) const;
+        /** @brief 만들기 요청에 모드의 규칙(시작 인원)을 적습니다. 클라이언트가 보낸 값은 버립니다. `validateLobby` 를 통과한 요청에 부릅니다. */
+        void applyModeRules( LobbySnapshot& inoutLobby ) const;
 
         /** @brief 모드 하나의 권한 임대 캐시 키 `mm/lease/<모드>` 입니다. */
         struct LeaseKeyShape
