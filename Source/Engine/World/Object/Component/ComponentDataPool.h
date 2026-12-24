@@ -8,10 +8,13 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Container/IDAllocator.h"
 #include "Core/Container/PagedArray.h"
+#include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
+
+#include <algorithm>
+#include <functional>
 
 namespace sw
 {
@@ -48,7 +51,7 @@ namespace sw
         /** @brief 페이지는 `_pageTable` 이 소멸 때 모두 해제합니다. 남은 칸 경고는 쓰는 쪽(서비스)이 자기 이름으로 낸다(`getLiveSlotCount`). */
         ComponentDataPool()
             : _pageTable{}
-            , _freeSlot{}
+            , _listFreeSlot{}
             , _nextSlot{ 0 }
             , _liveSlotCount{ 0 }
             , _mutex{}
@@ -59,7 +62,7 @@ namespace sw
         ComponentDataPool& operator=( const ComponentDataPool& ) = delete;
 
         /**
-         * @brief 빈 칸 하나를 받아 페이지의 기본값으로 채웁니다. 어느 스레드에서 불러도 됩니다.
+         * @brief 번호가 가장 낮은 빈 칸을 받아 페이지의 기본값으로 채웁니다. 어느 스레드에서 불러도 됩니다. 파괴 · 재생성 뒤에도 살아 있는 칸이 앞 페이지에 모인다.
          * @param pOwner   칸을 쓸 컴포넌트
          * @param pOutPage 칸이 들어 있는 페이지. 컴포넌트가 들고 있다가 표 없이 찾습니다
          * @return 칸 번호
@@ -70,7 +73,13 @@ namespace sw
             TPage* pPage = nullptr;
             {
                 ScopedLock<mutex> lock{ _mutex };
-                if ( _freeSlot.tryPop( slot ) == false )
+                if ( _listFreeSlot.empty() == false )
+                {
+                    std::pop_heap( _listFreeSlot.begin(), _listFreeSlot.end(), std::greater<>{} );
+                    slot = _listFreeSlot.back();
+                    _listFreeSlot.pop_back();
+                }
+                else
                 {
                     // 닿지 않는 한계다(`kMaxPageCount`). 닿았다면 칸 없이 컴포넌트를 만들 방법이 없다 — 알리고 멈춘다.
                     if ( _nextSlot >= kMaxPageCount * TPage::kSlotCount )
@@ -91,7 +100,7 @@ namespace sw
 
         /**
          * @brief 칸을 반환합니다. 어느 스레드에서 불러도 됩니다. `kInvalidSlot` 이면 아무것도 하지 않습니다.
-         * @details 이미 놓은 칸(주인이 nullptr)은 단언하고 무시한다. 받아 주면 빈 칸 스택에 같은 번호가 둘 올라 다음 두 컴포넌트가 한 칸을 나눠 쓴다.
+         * @details 이미 놓은 칸(주인이 nullptr)은 단언하고 무시한다. 받아 주면 빈 칸 힙에 같은 번호가 둘 올라 다음 두 컴포넌트가 한 칸을 나눠 쓴다.
          */
         void freeSlot( uint32 slot )
         {
@@ -108,7 +117,8 @@ namespace sw
             pPage->releaseSlot( pageIndex );
 
             ScopedLock<mutex> lock{ _mutex };
-            _freeSlot.push( slot );
+            _listFreeSlot.push_back( slot );
+            std::push_heap( _listFreeSlot.begin(), _listFreeSlot.end(), std::greater<>{} );
             --_liveSlotCount;
         }
 
@@ -128,8 +138,8 @@ namespace sw
     private:
         /** @brief 페이지 표입니다(청크 하나가 페이지 하나). 한 번 발행한 페이지는 저장소가 소멸할 때까지 그 위치에 있고, 읽기는 락이 없습니다. `findPage` 가 const 이면서 페이지를 비const 로 내주므로 mutable 입니다(페이지는 이 저장소가 아니라 칸 주인이 쓴다). */
         mutable PagedArray<TPage, PagedArrayIndexed<1, kMaxPageCount>> _pageTable;
-        /** @brief 반환된 칸입니다. 나중에 반환된 것부터 다시 씁니다. */
-        IDAllocator<uint32, IDPolicy::Reuse> _freeSlot SW_GUARDED_BY( _mutex );
+        /** @brief 반환된 칸의 최소 힙입니다. 가장 낮은 번호부터 다시 씁니다. */
+        vector<uint32> _listFreeSlot SW_GUARDED_BY( _mutex );
         /** @brief 한 번도 쓰지 않은 칸의 첫 번호입니다. */
         uint32 _nextSlot SW_GUARDED_BY( _mutex );
         /** @brief 지금 쓰이는 칸 수입니다. */
