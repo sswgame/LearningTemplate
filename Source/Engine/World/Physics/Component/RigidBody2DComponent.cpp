@@ -7,6 +7,8 @@
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
+#include "Engine/World/Object/Component/SceneLinkTransform.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
 
@@ -52,6 +54,17 @@ namespace sw
     {
         RigidBodyBaseComponent::foldStateHash( inoutBuilder );
         _motion.foldStateHash( inoutBuilder );
+    }
+
+    void RigidBody2DComponent::onLinkTraversed( const GameObject& traveler, const SceneLinkTransform& link )
+    {
+        if ( &traveler != &getOwner() || getBodyType() != PhysicsBodyType::Dynamic )
+            return;
+        const float2 velocity = _motion.getLinearVelocity();
+        const float3 linear   = link.mapDirection( float3{ velocity._x, velocity._y, 0.0f } );
+        _motion.setLinearVelocity( float2{ linear._x, linear._y } );
+        // Z 축 둘레 각속도 — 앞뒤를 뒤집는 링크에서는 부호가 바뀐다
+        _motion.setAngularVelocity( link.mapDirection( float3{ 0.0f, 0.0f, _motion.getAngularVelocity() } )._z );
     }
 
     void RigidBody2DComponent::onRegister( GameObjectManager& manager )
