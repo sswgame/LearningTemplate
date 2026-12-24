@@ -139,10 +139,20 @@ namespace sw
         ItemStackList _salvage{};   ///< 이 단계 장비를 분해하면 아이템의 분해 결과에 더 나오는 것
         PROPERTY( Required, Min = 0.0, Max = 1.0 )
         float32 _success{ 0.0f };
+        /** @brief 이 단계에서 한 번 실패할 때마다 다음 시도의 성공 확률에 더하는 값입니다(검은사막 강화 스택을 장비가 든다). */
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _pity{ 0.0f };
         PROPERTY()
         EnhanceFailResult _fail{ EnhanceFailResult::Keep };
         PROPERTY( Min = 0 )
         int32 _gold{ 0 }; ///< 게임 안 통화(`Wallet::getDefaultCurrency`) 비용. 유료 재화와 잇지 않는다
+
+        /** @brief 지금까지 @p failCount 번 실패한 장비의 성공 확률(0..1)입니다. 굴림과 화면 표시가 이것 하나를 봅니다. */
+        float32 computeChance( int32 failCount ) const
+        {
+            const float32 chance = _success + _pity * static_cast<float32>( failCount );
+            return chance < 1.0f ? chance : 1.0f;
+        }
     };
 
     /** @brief 강화 표(`<EnhanceTable id><Level/>…</EnhanceTable>`)입니다. 아이템의 `enhance` 가 가리킨다. */

@@ -1642,7 +1642,7 @@ SW_TEST_CASE( GuildLogicTest, BaseWarGoesToTheHigherScoreThenIsProtected )
     SW_EXPECT_TRUE( rig.act( GuildOperation::ClaimBase, kMaster, "harbor" )._result == SocialResult::AlreadyHoldsBase );
     const GuildCompletion declared = rig.act( GuildOperation::ClaimBase, kOutside, "harbor" );
     SW_REQUIRE_TRUE( declared._result == SocialResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 2 ), declared._activity._listBase.size() );
+    SW_REQUIRE_EQUAL( size_t( 3 ), declared._activity._listBase.size() );
     SW_EXPECT_EQUAL( guildID, declared._activity._listBase[0]._ownerGuildID );
     SW_EXPECT_EQUAL( otherID, declared._activity._listBase[0]._attackerGuildID );
 
@@ -1660,6 +1660,52 @@ SW_TEST_CASE( GuildLogicTest, BaseWarGoesToTheHigherScoreThenIsProtected )
     SW_REQUIRE_TRUE( rig.act( GuildOperation::ClaimBase, kMaster, "harbor", later )._result == SocialResult::Ok );
     const GuildCompletion tied = rig.act( GuildOperation::ViewActivity, kMaster, "", later + Duration::fromSeconds( 11 ) );
     SW_EXPECT_EQUAL( otherID, tied._activity._listBase[0]._ownerGuildID ); // 아무도 점수를 못 냈다
+}
+
+/** @brief [GuildLogicTest] 성은 거점을 가진 길드만 노리고, 거점과 성은 함께 가진다 */
+SW_TEST_CASE( GuildLogicTest, CastleNeedsAHeldNode )
+{
+    GuildFixture rig;
+    const uint64 guildID = rig.makeGuild();
+    rig.grant( kMaster, 200 );
+    SW_REQUIRE_TRUE( rig.donate( kMaster, 120, "test/siege.a" )._result == SocialResult::Ok );
+
+    SW_EXPECT_TRUE( rig.act( GuildOperation::ClaimBase, kMaster, "castle" )._result == SocialResult::NodeRequired );
+    SW_REQUIRE_TRUE( rig.act( GuildOperation::ClaimBase, kMaster, "harbor" )._result == SocialResult::Ok );
+    const GuildCompletion both = rig.act( GuildOperation::ClaimBase, kMaster, "castle" );
+    SW_REQUIRE_TRUE( both._result == SocialResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 3 ), both._activity._listBase.size() );
+    SW_EXPECT_EQUAL( guildID, both._activity._listBase[0]._ownerGuildID );
+    SW_EXPECT_EQUAL( guildID, both._activity._listBase[2]._ownerGuildID );
+}
+
+/** @brief [GuildLogicTest] 거점전과 공성전에 함께 끼인 길드의 납품은 두 전쟁의 점수에 모두 더한다 */
+SW_TEST_CASE( GuildLogicTest, DonationScoresBothNodeAndSiegeWar )
+{
+    GuildFixture rig;
+    const uint64 guildID = rig.makeGuild();
+    const uint64 otherID = rig.makeOtherGuild();
+    rig.grant( kMaster, 200 );
+    rig.grant( kOutside, 300 );
+    SW_REQUIRE_TRUE( rig.donate( kMaster, 120, "test/both.a1" )._result == SocialResult::Ok );
+    SW_REQUIRE_TRUE( rig.donate( kOutside, 120, "test/both.b1" )._result == SocialResult::Ok );
+    SW_REQUIRE_TRUE( rig.act( GuildOperation::ClaimBase, kMaster, "harbor" )._result == SocialResult::Ok );
+    SW_REQUIRE_TRUE( rig.act( GuildOperation::ClaimBase, kMaster, "castle" )._result == SocialResult::Ok );
+    SW_REQUIRE_TRUE( rig.act( GuildOperation::ClaimBase, kOutside, "harbor" )._result == SocialResult::Ok );
+    SW_REQUIRE_TRUE( rig.donate( kOutside, 50, "test/both.b2" )._result == SocialResult::Ok );
+
+    // 거점을 뺏은 길드가 성을 공격하고, 성 주인은 거점을 되찾으려 선전포고한다
+    const UnixMilliseconds later = kNow + Duration::fromHours( 2 );
+    SW_REQUIRE_TRUE( rig.act( GuildOperation::ClaimBase, kOutside, "castle", later )._result == SocialResult::Ok );
+    SW_REQUIRE_TRUE( rig.act( GuildOperation::ClaimBase, kMaster, "harbor", later )._result == SocialResult::Ok );
+    const GuildCompletion scored = rig.donate( kMaster, 40, "test/both.a2", later );
+    SW_REQUIRE_TRUE( scored._result == SocialResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 3 ), scored._activity._listBase.size() );
+    SW_EXPECT_EQUAL( otherID, scored._activity._listBase[0]._ownerGuildID );
+    SW_EXPECT_EQUAL( guildID, scored._activity._listBase[0]._attackerGuildID );
+    SW_EXPECT_EQUAL( int64( 40 ), scored._activity._listBase[0]._attackerScore );
+    SW_EXPECT_EQUAL( otherID, scored._activity._listBase[2]._attackerGuildID );
+    SW_EXPECT_EQUAL( int64( 40 ), scored._activity._listBase[2]._ownerScore );
 }
 
 /** @brief [GuildLogicTest] 해산한 길드의 거점은 빈 거점이 된다 */

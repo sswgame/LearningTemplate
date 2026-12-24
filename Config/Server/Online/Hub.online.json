@@ -156,7 +156,8 @@
                     ],
                     "_listBase": [
                         { "_id": "harbor", "_effect": "FundsBonus", "_percent": 10, "_cost": 50, "_minLevel": 1 },
-                        { "_id": "quarry", "_effect": "ExperienceBonus", "_percent": 10, "_cost": 200, "_minLevel": 2 }
+                        { "_id": "quarry", "_effect": "ExperienceBonus", "_percent": 10, "_cost": 200, "_minLevel": 2 },
+                        { "_id": "castle", "_effect": "WarScoreBonus", "_percent": 20, "_cost": 50, "_minLevel": 1, "_tier": "Castle" }
                     ]
                 }
             },
