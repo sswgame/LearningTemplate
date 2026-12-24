@@ -21,10 +21,11 @@ import math
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-import numpy as np
-
 from common.script_command import Command, CommandError, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
+
+# numpy 는 common 뒤에 — common 이 `setup --install` 이 깐 패키지 폴더를 sys.path 에 올린다
+import numpy as np  # noqa: E402
 
 TABLE_SIZE = 64                      # C++ LTCTable::kSize · 셰이더 SW_LTC_TABLE_SIZE 와 같다
 MIN_ALPHA = 0.045 * 0.045            # lighting.hlsli kMinRoughness 의 제곱. 더 매끈한 표면은 셰이더가 만들지 않는다

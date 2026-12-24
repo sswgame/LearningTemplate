@@ -4,8 +4,9 @@ Scripts/common — 공용 라이브러리 층(층 0). 위 층(lint · 명령)을
 패키지는 아무 이름도 다시 내보내지 않는다. 쓰는 쪽은 모듈을 이름으로 부른다(`from common.run_process import run_process`) — 어느 모듈에 기대는지가
 import 줄에 보이고, 프로세스마다 쓰지 않는 모듈까지 읽지 않는다. 모듈마다 하는 일은 그 파일 머리말에 있다.
 
-이 파일이 하는 일은 다섯이다: 콘솔 인코딩을 UTF-8 로 맞추고, 파이썬 최소 버전을 확인하고, 바이트코드 캐시를 `build/DerivedData/PyCache` 한 곳에 모으고, 물려받은 git 저장소
-환경 변수를 떼어 두고, 읽기만 하는 git 이 색인 잠금을 잡지 않게 한다. 진입점은 모듈 수준에서 `common` 을 import 해 이것들을 받는다.
+이 파일이 하는 일은 일곱이다: 콘솔 인코딩을 UTF-8 로 맞추고, 파이썬 최소 버전을 확인하고, 바이트코드 캐시를 `build/DerivedData/PyCache` 한 곳에 모으고, 물려받은 git 저장소
+환경 변수를 떼어 두고, 읽기만 하는 git 이 색인 잠금을 잡지 않게 하고, 멈춘 git 내려받기가 끊기게 하고, `setup --install` 이 깐 패키지 폴더를 `sys.path` 에 올린다.
+진입점은 모듈 수준에서 `common` 을 import 해 이것들을 받는다.
 """
 
 from __future__ import annotations
@@ -38,6 +39,11 @@ HOOK_GIT_ENVIRONMENT: dict[str, str] = {_name: _os.environ.pop(_name) for _name 
 
 # 읽기만 하는 git(status · diff)도 색인을 새로 쓰려고 `index.lock` 을 잡는다 — 그때 강제로 끝나면(시한 · 중단) 빈 잠금이 남아 다음 커밋 · 병합이 멈춘다(`verify/preflight/find_git_locks.py`).
 _os.environ["GIT_OPTIONAL_LOCKS"] = "0"
+
+# git 의 HTTP 전송에는 기본 시한이 없어 멈춘 clone · fetch 가 끝나지 않는다. 초당 1 바이트 미만이 300 초 이어지면 끊는다(서버가 팩을 만드는 동안의 keepalive 는 지난다).
+# 환경 변수라 vcpkg 처럼 자식이 띄우는 git 도 받는다. https://git-scm.com/docs/git-config 의 http.lowSpeedLimit · http.lowSpeedTime
+_os.environ.setdefault("GIT_HTTP_LOW_SPEED_LIMIT", "1")
+_os.environ.setdefault("GIT_HTTP_LOW_SPEED_TIME", "300")
 
 # ------------------------------------------------------------------------------
 # 콘솔 인코딩 — 이 저장소의 스크립트 메시지는 한국어다
@@ -73,3 +79,7 @@ if _sys.version_info[:2] < _MINIMUM_PYTHON_VERSION:
         f"[Scripts] Python {_MINIMUM_PYTHON_VERSION[0]}.{_MINIMUM_PYTHON_VERSION[1]} 이상이 필요합니다. "
         f"지금 인터프리터는 {_sys.version.split()[0]} 입니다 ({_sys.executable})."
     )
+
+from .python_packages import add_package_path as _add_package_path
+
+_add_package_path()

@@ -1,5 +1,5 @@
 {
-    "_comment": "*_sha256 · *_git_commit 는 받은 것과 대조하는 고정 값이다(다르면 멈춘다). 판을 올리면 함께 바꾼다. ninja_sha256 은 공식 해시가 없어 공식 릴리스 주소에서 받은 파일로 계산한 값이다. renderdoc_sha256 도 공식 해시가 없다(renderdoc.org/builds 는 .sig 만 낸다). 받은 파일을 공식 키(지문 1B03 9DB9 A471 8A2D 699D E031 AC61 2C31 20C3 4695)로 gpg --verify 한 뒤 계산했다. RenderDoc 은 Windows 판만 받는다(Linux 는 배포판 꾸러미의 librenderdoc.so 를 동적 링커가 찾는다). emsdk_git_commit 은 emsdk_version 태그의 커밋, vcpkg_git_commit 은 vcpkg.json builtin-baseline 과 같아야 한다.",
+    "_comment": "*_sha256 · *_git_commit 는 받은 것과 대조하는 고정 값이다(다르면 멈춘다). 판을 올리면 함께 바꾼다. ninja_sha256 은 공식 해시가 없어 공식 릴리스 주소에서 받은 파일로 계산한 값이다. renderdoc_sha256 도 공식 해시가 없다(renderdoc.org/builds 는 .sig 만 낸다). 받은 파일을 공식 키(지문 1B03 9DB9 A471 8A2D 699D E031 AC61 2C31 20C3 4695)로 gpg --verify 한 뒤 계산했다. numpy 휠은 파이썬 판마다 고정한다(cp311 은 2.4.6, cp312 부터 2.5.5 — 3.11 과 3.15 를 함께 내는 판이 없다). 판을 올리면 파일 이름과 해시를 함께 바꾼다. RenderDoc 은 Windows 판만 받는다(Linux 는 배포판 꾸러미의 librenderdoc.so 를 동적 링커가 찾는다). emsdk_git_commit 은 emsdk_version 태그의 커밋, vcpkg_git_commit 은 vcpkg.json builtin-baseline 과 같아야 한다.",
     "ninja_tools_subdir": "Tools/Ninja",
     "ninja_download_urls": {
         "windows": "https://github.com/ninja-build/ninja/releases/download/v${ninja_version}/ninja-win.zip",
@@ -44,6 +44,28 @@
         "clang_format-20.1.8-py2.py3-none-win32.whl": "635b57361fa3caeb9449aa62584d7cd38fbee81dbf3addd6b1d7c377eb34e766",
         "clang_format-20.1.8-py2.py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl": "7c6bcb7e01ba4f05a4c980fda147b330f7e4833c2aea8c92a0c2df9573ae7afe",
         "clang_format-20.1.8-py2.py3-none-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl": "34de32fe53452a07497793d5faf3fd03f7cf8b960b915417471ae81227461a39"
+    },
+    "numpy_wheel_sha256": {
+        "numpy-2.4.6-cp311-cp311-win_amd64.whl": "1e254a00cdf42b1e4d5b3d68d33af63268d41340d8885df2ab6470f2e1500147",
+        "numpy-2.4.6-cp311-cp311-win_arm64.whl": "ed9749eef4cbd126da3dc1d6bcb3a57f5eb7ac6a6484146bdbf743f552dfc577",
+        "numpy-2.4.6-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl": "89cd468399cfd2504718f0ba50e410dca55a170b61a02ad92bb18c8a65186e93",
+        "numpy-2.4.6-cp311-cp311-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl": "0ab0a9c4ffb1a6d95ef519fe4247dba8eb6b18ad93999f76b7f657039acabd47",
+        "numpy-2.5.5-cp312-cp312-win_amd64.whl": "919eb420662b0b4ba34889df503f3d5329775b0c1d5f7e5f5af4fba8315b1e30",
+        "numpy-2.5.5-cp312-cp312-win_arm64.whl": "f6622e32cb46c60bee3b2c7dd7f5c22bdc86fcb8630336b4822ec81c3986111a",
+        "numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl": "704d819265e5d1064d932968e9ee85fff2103ccc78c05b878c06943ba27b8507",
+        "numpy-2.5.5-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl": "a0750f2156d53446caca85663d0b65d67214e1664b9050454a731ea1418d176a",
+        "numpy-2.5.5-cp313-cp313-win_amd64.whl": "e0608d1585557b68dcb6a70a41654f7536567960afad79d91752d2863b242b68",
+        "numpy-2.5.5-cp313-cp313-win_arm64.whl": "e0b87886bb45621d9279dad4ab9f2d154b5db0b019d378c107b8f71527b06a4a",
+        "numpy-2.5.5-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl": "824025655df929268bfe6b47ed91a00d14209a6f760847cf150be446829e1ce4",
+        "numpy-2.5.5-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl": "ae2b8285d0b4eed24739c3ca9ec0fa424a0247489c01e1d5fe2815a599e11d33",
+        "numpy-2.5.5-cp314-cp314-win_amd64.whl": "20145b11776d2f7570cd61351b156a51d3a341822282095baa819d87272bc710",
+        "numpy-2.5.5-cp314-cp314-win_arm64.whl": "2abd39cfbb3d2af11e9bc8cc92b08cd089b0975fe9b1a30c8b7c740c67d397ce",
+        "numpy-2.5.5-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl": "c48960d420e90cf305cb1fde0d4e6082cc90512cda87a9acf0b6e04e91cf4abe",
+        "numpy-2.5.5-cp314-cp314-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl": "cc6eb7502facce90349b4097a26821af224aaa0ab36e78304711cdb544352882",
+        "numpy-2.5.5-cp315-cp315-win_amd64.whl": "ae9cfe4e985139c5f2db69d4310de7348bd0abc02cfdc06991c4419065f6fdca",
+        "numpy-2.5.5-cp315-cp315-win_arm64.whl": "08f1b9abf1707fa89c125aaa17e78389c063fb20ce37a141b47821e996f4a1db",
+        "numpy-2.5.5-cp315-cp315-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl": "9c3e1ac3cd5d3329f4d38709ff4c21f0621bbe8779c094d6de8ec8347246fcdc",
+        "numpy-2.5.5-cp315-cp315-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl": "a207eb88a18e30add597c366c1db7e79f48fc94084b8e7dbd0eefb95a645db12"
     },
     "llvm_version": "22.1.8",
     "ninja_version": "1.12.1",

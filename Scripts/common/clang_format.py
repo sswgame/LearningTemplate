@@ -15,16 +15,16 @@ toolchain 이 시스템 LLVM(21.x)을 가리키는 PC 는 고정 버전(`Tools/L
 
 from __future__ import annotations
 
-import json
 import shutil
 import sys
 from pathlib import Path
 
-from .tool_download import ensure_cached_download, resolve_tools_subdir, tools_cache_dir
+from .pypi_wheel import download_pinned_wheel, find_pinned_wheel, host_wheel_tags
+from .tool_download import resolve_tools_subdir
 from .toolchain_config import load_search_paths, load_toolchain_config
 from .project_constants import KEY_CLANG_FORMAT_VERSION, KEY_CLANG_FORMAT_WHEEL_SHA256, KEY_LLVM_PATH, KEY_LLVM_TOOLS_SUBDIR
 from .project_paths import normalize_path
-from .host_platform import host_machine, is_windows_host
+from .host_platform import is_windows_host
 from .run_process import run_process
 
 _CLANG_FORMAT_WIN = "clang-format.exe"
@@ -74,9 +74,9 @@ def find_clang_format_path(llvm_path: str = "") -> str:
     return ""
 
 
-def _resolve_clang_format_wheel_url(version: str) -> str:
+def _download_clang_format_wheel(version: str) -> Path:
     """
-    PyPI 에서 이 플랫폼용 clang-format 휠 URL 을 찾습니다.
+    이 플랫폼용 고정 clang-format 휠을 받습니다.
 
     LLVM 공식 릴리스는 전체 배포판만 올린다 — clang-format 하나를 얻자고 335 MB(리눅스 18) 나
     2 GB(20.1.8 의 `LLVM-*-Linux-X64.tar.xz`) 를 받아야 했고, 게다가 그 바이너리는 빌드된 배포판의
@@ -86,33 +86,9 @@ def _resolve_clang_format_wheel_url(version: str) -> str:
     URL 에는 저장소 경로 해시가 들어 있어 손으로 적어 둘 수 없으므로 URL 은 여기서 받아 오고, 받은 휠은 설정의
     `clang_format_wheel_sha256`(PyPI 가 밝힌 값)과 대조한다. 판을 올리면 그 해시도 함께 바꾼다.
     """
-    import urllib.request  # PyPI 를 물을 때만(ToolDownload.downloadUrl 과 같은 이유)
-    if not version:
-        return ""
-
-    machine = host_machine()
-    arm = machine in ("arm64", "aarch64")
-    if is_windows_host():
-        # `arm64` 도 64 로 끝난다 — 아키텍처를 먼저 가르지 않으면 ARM64 Windows 가 x64 휠을 받는다
-        list_tag = ["win_arm64"] if arm else ["win_amd64"] if machine.endswith("64") else ["win32"]
-    else:
-        list_tag = ["manylinux", "aarch64"] if arm else ["manylinux", "x86_64"]
-
-    url = f"https://pypi.org/pypi/clang-format/{version}/json"
-    try:
-        with urllib.request.urlopen(url, timeout=30) as response:
-            payload = json.loads(response.read().decode("utf-8"))
-    except (OSError, ValueError) as error:
-        sys.stderr.write(f"[ClangFormat] PyPI 조회 실패 ({url}): {error}\n")
-        return ""
-
-    for entry in payload["urls"]:
-        file_name = str(entry["filename"])
-        if not file_name.endswith(".whl"):
-            continue
-        if all(tag in file_name for tag in list_tag):
-            return str(entry["url"])
-    return ""
+    hash_by_name = load_search_paths()[KEY_CLANG_FORMAT_WHEEL_SHA256]
+    wheel_name = find_pinned_wheel(hash_by_name, [f"clang_format-{version}-", *host_wheel_tags()])   # 해시는 휠 이름마다 있다(x86_64 · aarch64 휠이 다르다)
+    return download_pinned_wheel(wheel_name, hash_by_name[wheel_name], label="ClangFormat")
 
 
 def _install_clang_format_from_wheel(wheel: Path, dest_bin: Path) -> bool:
@@ -155,16 +131,10 @@ def ensure_clang_format(llvm_path: str = "", *, allow_download: bool = True) -> 
 
     if allow_download:
         dest_bin = resolve_tools_subdir(KEY_LLVM_TOOLS_SUBDIR, load_search_paths()) / "bin"
-        if url := _resolve_clang_format_wheel_url(version):
-            wheel_name = Path(url).name   # 해시는 휠 이름마다 있다(같은 OS 라도 x86_64 · aarch64 휠이 다르다). 표에 없는 휠이면 require_sha256 이 멈춘다
-            wheel = ensure_cached_download(url, tools_cache_dir() / wheel_name, load_search_paths()[KEY_CLANG_FORMAT_WHEEL_SHA256].get(wheel_name),
-                                           label=f"clang-format {wheel_name}")
-            if _install_clang_format_from_wheel(wheel, dest_bin):
-                if found := find_clang_format_path(llvm_path):
-                    return found
-                sys.stderr.write(f"[ClangFormat] 설치한 clang-format 이 {version} 이 아닙니다.\n")
-        else:
-            sys.stderr.write(f"[ClangFormat] clang-format {version} 휠을 이 플랫폼에서 찾지 못했습니다.\n")
+        if _install_clang_format_from_wheel(_download_clang_format_wheel(version), dest_bin):
+            if found := find_clang_format_path(llvm_path):
+                return found
+            sys.stderr.write(f"[ClangFormat] 설치한 clang-format 이 {version} 이 아닙니다.\n")
 
     raise RuntimeError(f"[ClangFormat] 고정 버전 clang-format {version} 을 찾지도 설치하지도 못했습니다 "
                        f"(위 줄이 이유다) — 'py -3 -m Scripts setup' 으로 설치하십시오")

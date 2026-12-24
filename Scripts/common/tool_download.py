@@ -19,6 +19,10 @@ from .project_constants import DIR_TOOLS_CACHE
 from .project_paths import get_project_root
 
 
+#: 소켓 연산 하나의 시한(초). 전체 시간이 아니라 멈춤 시한이라 큰 압축본을 느린 회선으로 받아도 끊지 않는다.
+DOWNLOAD_STALL_TIMEOUT_SECONDS = 60
+
+
 def tools_cache_dir() -> Path:
     """
     외부 도구 다운로드 아카이브를 보관할 캐시 디렉터리(Tools/_cache) 경로를 반환합니다.
@@ -44,26 +48,27 @@ def resolve_tools_subdir(subdir_key: str,
 def download_url(url: str, dest_path: Path, *, label: str = "Download") -> None:
     """
     지정된 URL에서 파일을 다운로드하여 대상 경로에 저장하고 진행률(%)을 콘솔에 표시합니다.
+
+    서버가 `DOWNLOAD_STALL_TIMEOUT_SECONDS` 동안 답이 없으면 TimeoutError, Content-Length 보다 짧게 끝나면 RuntimeError 다.
     """
     import urllib.request  # 받을 때만 — 모듈 머리에 두면 상수 하나 읽는 스크립트도 http · email 까지 불러온다(45 ms)
     dest_path.parent.mkdir(parents=True, exist_ok=True)
     print(f"[{label}] Downloading {url}")
     last_percent = -1
+    received = 0
 
-    def _hook(block_number: int, block_size: int, total_size: int) -> None:
-        nonlocal last_percent
-        if total_size <= 0:
-            return
-        downloaded_bytes = block_number * block_size
-        percent = min(100, int(downloaded_bytes * 100 / total_size))
-        if percent >= last_percent + 5 or percent == 100:
-            last_percent = percent
-            print(
-                f"[{label}]   {percent}% "
-                f"({downloaded_bytes // (1024 * 1024)} / {total_size // (1024 * 1024)} MiB)"
-            )
-
-    urllib.request.urlretrieve(url, dest_path, reporthook=_hook)
+    # urlretrieve 는 시한을 받지 않는다. https://docs.python.org/3/library/urllib.request.html 의 urlopen(timeout=)
+    with urllib.request.urlopen(url, timeout=DOWNLOAD_STALL_TIMEOUT_SECONDS) as response, open(dest_path, "wb") as out_file:
+        total = int(response.headers.get("Content-Length") or 0)
+        while chunk := response.read(1024 * 1024):
+            out_file.write(chunk)
+            received += len(chunk)
+            percent = received * 100 // total if total else 0
+            if total and (percent >= last_percent + 5 or percent == 100):
+                last_percent = percent
+                print(f"[{label}]   {percent}% ({received // (1024 * 1024)} / {total // (1024 * 1024)} MiB)")
+    if received < total:   # read(n) 은 중간에 끊긴 응답을 예외 없이 끝낸다
+        raise RuntimeError(f"[{label}] download of {url} ended at {received} of {total} bytes")
 
 
 def _require_inside(path: Path, dest_root: Path, name: str) -> Path:

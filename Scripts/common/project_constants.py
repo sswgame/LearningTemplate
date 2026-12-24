@@ -147,6 +147,7 @@ SHADER_SOURCE_EXTENSIONS: set[str] = {".hlsl", ".hlsli"}
 MINIMUM_PYTHON_VERSION: tuple[int, int] = (3, 11)
 
 DIR_TOOLS_CACHE = "Tools/_cache"
+DIR_PYTHON_PACKAGES = "Tools/Python"   # `setup --install` 이 고정 휠을 인터프리터 판마다 푸는 자리(common/python_packages.py)
 
 # =============================================================================
 # --- 4. JSON Schema Keys & Environment Variables (JSON 필드명 및 환경변수 심볼) -
@@ -175,6 +176,7 @@ KEY_LLVM_DOWNLOAD_URLS = "llvm_download_urls"
 KEY_LLVM_SHA256 = "llvm_sha256"
 KEY_CLANG_FORMAT_VERSION = "clang_format_version"
 KEY_CLANG_FORMAT_WHEEL_SHA256 = "clang_format_wheel_sha256"
+KEY_NUMPY_WHEEL_SHA256 = "numpy_wheel_sha256"
 KEY_LLVM_AUTO_BOOTSTRAP = "llvm_auto_bootstrap"
 # Windows lldb 의 liblldb.dll 이 import 하는 python3XX.dll 과 같은 판(임베드 패키지)이어야 한다 — `llvm.py` 의 `_ensure_debugger`.
 KEY_LLDB_ARCHIVE_URL = "lldb_archive_url"

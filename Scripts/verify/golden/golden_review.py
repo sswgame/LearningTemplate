@@ -19,8 +19,6 @@ import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass
 from pathlib import Path
 
-import numpy as np
-
 from common.project_constants import RELEASE_PRESET
 from common.script_command import Command, CommandError, ScriptContext
 from common.exit_code import ExitCode
@@ -30,6 +28,9 @@ from common.golden_names import (
 )
 from common.project_paths import get_build_dir
 from verify.preflight.verify_record import FAILURES_TABLE
+
+# numpy 는 common 뒤에 — common 이 `setup --install` 이 깐 패키지 폴더를 sys.path 에 올린다
+import numpy as np
 
 ROWS_PER_SHEET = 5
 DIFF_GAIN = 6
