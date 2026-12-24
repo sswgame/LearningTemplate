@@ -160,7 +160,7 @@ namespace sw
             /** @brief 눈에서 겨눌 곳까지의 방향 @p toTarget 을 시점의 요 · 피치(위가 +)로 돌립니다. */
             static void aimCameraAlong( FirstPersonCameraComponent& camera, const float3& toTarget )
             {
-                camera.setAngles( OrientationUtil::computeYaw( toTarget ), MathUtil::atan2( toTarget._y, float3{ toTarget._x, 0.0f, toTarget._z }.getLength() ) );
+                camera.setAngles( OrientationUtil::computeYaw( toTarget ), OrientationUtil::computePitch( toTarget ) );
             }
 
             /** @brief `cheat.shooter.face` —가장 가까운 남의 몸 가운데를 바라봅니다(접속한 클라이언트). 두 사람이 서로 쏘는 시나리오의 손입니다. */

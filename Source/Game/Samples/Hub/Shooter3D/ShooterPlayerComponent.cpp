@@ -11,9 +11,11 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Diagnostics/Telemetry/TelemetryEvent.h"
 #include "Engine/Diagnostics/Telemetry/TelemetrySubsystem.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/Rendering/Visual/Component/SpotLightComponent.h"
 #include "Engine/World/Character/Hit/CharacterRayHit.h"
@@ -46,6 +48,7 @@
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/FirstPersonCameraComponent.h"
+#include "Game/Framework/Runtime/Character/Combat/AimAssistComponent.h"
 #include "Game/Framework/Runtime/Character/Combat/HitDecalComponent.h"
 #include "Game/Framework/Runtime/Character/Combat/Killcam/KillcamComponent.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
@@ -111,6 +114,7 @@ namespace sw
             static constexpr const utf8* kBodyMuzzleSocket   = "MainHand.Muzzle";
             static constexpr const utf8* kEyesSocket         = "Eyes";
             static constexpr const utf8* kAimButton          = "Aim";
+            static constexpr const utf8* kAimSwitchButton    = "AimSwitch"; // 축: 음수는 왼쪽 대상, 양수는 오른쪽 대상
             static constexpr const utf8* kHoldBreathButton   = "HoldBreath";
             static constexpr const utf8* kCycleZeroButton    = "CycleZero";
             static constexpr const utf8* kFlashlightButton   = "Flashlight";
@@ -474,6 +478,13 @@ namespace sw
         (void)_fireTick.update( stepTime );
         if ( bNetDriven == false )
             _bulletElapsed += Duration::fromSeconds( step ); // 죽은 뒤에도 던진 것은 날아간다
+        // 쓰러진 틱에도 부른다. 쥔 대상은 조준 보조가 놓는다.
+        if ( owner.getComponent<AimAssistComponent>() != nullptr )
+        {
+            _aimAssistStep = step;
+            context.deferPostTickOnComponent( *this, []( ShooterPlayerComponent& player )
+            { player.applyAimAssist(); } );
+        }
         if ( _healthMachine.isAlive() == false )
         {
             // 쓰러짐 클립이 도는 동안 멈춰 있다가 판을 처음부터 다시 시작한다.
@@ -496,6 +507,52 @@ namespace sw
         _arrWeapon[_weaponIndex].queueSound( _soundQueue ); // 무기 표의 소리 — 플레이어 자신의 총이라 2D 다
         // HUD 는 틱이 끝난 뒤 넣는다(위젯은 게임 스레드만 고친다). 탄약, 체력, 맞음 표시가 거의 매 프레임 바뀐다.
         scheduleFlush();
+    }
+
+    void ShooterPlayerComponent::applyAimAssist()
+    {
+        using Internal                            = ShooterPlayerComponentInternal;
+        AimAssistComponent*       pAssist         = getOwner().getComponent<AimAssistComponent>();
+        PawnComponent*            pPawn           = getOwner().getComponent<PawnComponent>();
+        GameObjectManager*        pManager        = findMutableManager();
+        ShooterGameModeComponent* pGameMode       = pManager != nullptr ? findMutableGameMode<ShooterGameModeComponent>( *pManager ) : nullptr;
+        const bool                bMissingContext = pAssist == nullptr || pPawn == nullptr || pManager == nullptr || pGameMode == nullptr;
+        if ( bMissingContext )
+            return;
+        const ControlIntent& intent = pPawn->getIntent();
+        AimAssistFrame       frame;
+        frame._eye   = pManager->getWorldOrigin().toAbsolute( getEyePosition() );
+        frame._yaw   = intent._controlYaw;
+        frame._pitch = intent._controlPitch;
+        frame._step  = _aimAssistStep;
+        // 사람이 쥔 폰만 보조한다. AI · 재생 · 원격 조종은 제 시선을 그대로 낸다.
+        const bool bHumanAlive = findControllerKind() == PawnControllerKind::Player && isAlive();
+        frame._bAim            = bHumanAlive && _bFlashlight == SW_FALSE && intent.isDown( pPawn->findButton( hashed_string( Internal::kAimButton ) ) );
+
+        const hashed_string   switchName( Internal::kAimSwitchButton );
+        const optional<int32> analogIndex     = pPawn->findAnalog( switchName );
+        const bool            bSwitchHasSign  = analogIndex.has_value() && 0 <= *analogIndex && *analogIndex < ControlIntent::kAnalogCount;
+        const bool            bSwitchRequired = bSwitchHasSign && intent.wasTriggered( pPawn->findButton( switchName ) );
+        if ( bSwitchRequired )
+            frame._switchDirection = intent._arrAnalog[*analogIndex] > 0.0f ? 1 : -1;
+
+        const InputSubsystem* pInput = engine::findSubsystem<InputSubsystem>();
+        frame._bGamepad              = pInput != nullptr && pInput->getActiveGlyphStyle() != InputGlyphStyle::KeyboardMouse;
+
+        vector<LockOnCandidate> listCandidate;
+        if ( frame._bAim )
+            pGameMode->collectAimCandidates( frame._eye, pAssist->getTargetHeight(), listCandidate );
+        const uint64 previousTarget = pAssist->getTarget();
+        const float2 delta          = pAssist->update( frame, listCandidate );
+        pPawn->addControlRotationOffset( delta._x, delta._y );
+        // 새로 잡거나 넘긴 대상 위에 표시 구를 잠깐 띄운다. 끌어당기지 않는 마우스도 누구를 쥐었는지 보인다.
+        if ( pAssist->getTarget() == previousTarget )
+            return;
+        const LockOnCandidate* pHeld = VectorUtil::findBy<&LockOnCandidate::_id>( listCandidate, pAssist->getTarget() );
+        if ( pHeld == nullptr )
+            return;
+        const float3 markerPoint = pManager->getWorldOrigin().toLocal( pHeld->_position + float3{ 0.0f, pAssist->getMarkerLift(), 0.0f } );
+        pGameMode->spawnEffect( markerPoint, pAssist->getMarkerSize(), pAssist->getMarkerColor(), pAssist->getMarkerDuration() );
     }
 
     void ShooterPlayerComponent::advanceWeapons( GameSeconds frameTime )

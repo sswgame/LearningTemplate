@@ -392,8 +392,10 @@ namespace sw
         void finishDown( GameObjectManager& manager, ShooterGameModeComponent* pGameMode );
         /** @brief 이 씬의 네트 세션입니다(씬의 플레이어 오브젝트에 있다 — 서버가 세운 몸도 같은 것을 쓴다). 없으면 nullptr 입니다. */
         ShooterNetPawnComponent* findNetPawn( GameObjectManager& manager ) const;
-        void                     scheduleFlush();
-        void                     flushPending();
+        /** @brief 조준 보조(`AimAssistComponent`)를 사람이 쥔 폰의 이번 의도에 적용합니다. 적의 자리를 읽고 조종 회전을 더하므로 틱 뒤(게임 스레드)에 부릅니다. */
+        void applyAimAssist();
+        void scheduleFlush();
+        void flushPending();
         /** @brief 몸을 스폰합니다(게임 스레드, 틱 밖). */
         void spawnBody();
         /** @brief 1인칭인지 아닌지에 따라 손에 든 총과 몸의 가시성을 맞춥니다(게임 스레드). 조준선은 `updateHUD` 가 맞춥니다. */
@@ -544,6 +546,8 @@ namespace sw
         float3 _bodyMuzzle; ///< 몸 외형의 총구 소켓 월드 위치(지난 틱 뒤 사본, `_bBodyMuzzleFound` 일 때만 뜻이 있다)
         PROPERTY( RuntimeState )
         float32 _lookYaw{ 0.0f }; ///< 몸이 다음 틱까지 읽는 요
+        PROPERTY( Transient )
+        float32 _aimAssistStep{ 0.0f }; ///< 틱 뒤 조준 보조가 쓰는 이번 틱의 게임 시간
         // 감시 값만 읽는 칸이라 getter 없이 올린다. 저장하지 않는다(다음 탄도선이 다시 쓴다). 쏜 적이 없으면 0 이다.
         PROPERTY( Transient, ReadOnly, Watch = "Shooter.TracerWidth", Tooltip = "Width of the last tracer the first shooter player drew (the projectile's trail)" )
         float32 _lastTracerWidth{ 0.0f };

@@ -6405,6 +6405,12 @@
 							<entry key="Pet">1,0.85,0.3,1</entry>
 						</_arrUnitTint>
 					</ArenaViewComponent>
+					<AutoHuntComponent _localID="5205000000000000334" _componentName="AutoHuntComponent"
+					                   _bActive="true"
+					                   _toggleAction="AutoHunt.Toggle"
+					                   _leashRadius="14"
+					                   _pickupReach="1"
+					                   _manualMoveThreshold="0.2" />
 				</_listComponent>
 			</GameObject>
 		</entity>
