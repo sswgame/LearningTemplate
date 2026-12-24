@@ -1,6 +1,6 @@
 #include "binding/binding.hlsli"
 #include "fullscreen.hlsli"
-#include "hash.hlsli"
+#include "shared/hash.hlsli"
 
 /**
  * volumetric_clouds.hlsl — 볼륨 구름 패스(RenderPassKind::VolumetricClouds).

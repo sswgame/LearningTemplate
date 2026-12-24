@@ -3,7 +3,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Rendering/Graphics/Lighting/ShadingMath.h"
+#include "shared/shading_math.hlsli"
 
 #include "Framework/TestCaseRegistration.h"
 

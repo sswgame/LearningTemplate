@@ -17,8 +17,8 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 
-#include "binding/binding_slots.hlsli"
-#include "scene/scene_compute_params.hlsli"
+#include "shared/binding/binding_slots.hlsli"
+#include "shared/scene/scene_compute_params.hlsli"
 
 namespace sw
 {

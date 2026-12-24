@@ -27,7 +27,7 @@
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/Rendering/VFX/GPUParticle.h"
 
-#include "binding/binding_slots.hlsli"
+#include "shared/binding/binding_slots.hlsli"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

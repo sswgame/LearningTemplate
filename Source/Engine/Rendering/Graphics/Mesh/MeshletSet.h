@@ -11,7 +11,7 @@
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 
-#include "scene/scene_compute_params.hlsli"
+#include "shared/scene/scene_compute_params.hlsli"
 
 namespace sw
 {

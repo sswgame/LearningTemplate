@@ -20,10 +20,10 @@
  * 바인딩: CB b0, 루트 상수(배치 하나), 인스턴스 t0, 메시렛 t1, HZB t2, 간접 인자 u0, 가시 ID u1(읽기만 — 압축 뒤의 그리는 칸).
  */
 
-#include "instance/instance_data.hlsli"
-#include "root_constant_blocks.hlsli"
-#include "scene/scene_compute_params.hlsli"
 #include "scene/scene_draw_args.hlsli"
+#include "shared/instance/instance_data.hlsli"
+#include "shared/root_constant_blocks.hlsli"
+#include "shared/scene/scene_compute_params.hlsli"
 
 SW_DECLARE_CBUFFER( MeshletCullParams, SW_SLOT_COMPUTE_CB )
 {

@@ -9,7 +9,7 @@
 
 #include "Engine/World/Environment/Terrain/HeightfieldAsset.h"
 
-#include "terrain_layer_math.hlsli"
+#include "shared/terrain_layer_math.hlsli"
 
 namespace sw
 {

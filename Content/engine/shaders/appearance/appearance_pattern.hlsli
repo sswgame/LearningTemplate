@@ -21,7 +21,7 @@
 #ifndef SW_ENGINE_APPEARANCEPATTERN_HLSLI
 #define SW_ENGINE_APPEARANCEPATTERN_HLSLI
 
-#include "hash.hlsli"
+#include "shared/hash.hlsli"
 
 /** @brief 무늬의 잡음 — 해시 · 값 잡음 · fbm · 세포. 결정적이다(같은 좌표 같은 값). */
 struct AppearanceNoise

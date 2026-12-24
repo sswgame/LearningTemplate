@@ -19,7 +19,7 @@
     #error "MATERIAL_TEXTURE_COUNT from the compile defines differs from this shader's material texture slots"
 #endif
 #include "binding/binding.hlsli"
-#include "decal_data.hlsli"
+#include "shared/decal_data.hlsli"
 
 static const uint  kDecalChannelAlbedo   = SW_DECAL_CHANNEL_ALBEDO;   // C++ DecalChannels::Albedo
 static const uint  kDecalChannelNormal   = SW_DECAL_CHANNEL_NORMAL;   // C++ DecalChannels::Normal

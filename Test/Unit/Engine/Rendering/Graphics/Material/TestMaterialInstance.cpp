@@ -202,9 +202,7 @@ SW_TEST_CASE( MaterialInstanceTest, FloatOverridesKeepTextForm )
 
 /**
  * @brief [MaterialInstanceTest] 텍스처 칸 수(빈 칸 포함)가 셰이더 define MATERIAL_TEXTURE_COUNT 로 가고 인스턴스도 같은 값이다 — 웹 에뮬 셰이더 변형이 그 칸만 선언한다
- * @details 칸 셋 머티리얼의 웹 변형은 머티리얼 칸 t16..t18 만 남긴다(binding_texture.hlsli SW_MATERIAL_TEXTURE_SLOT_LIMIT). 텍스처 없는 머티리얼은 0 칸이다.
- *          웹 머티리얼 칸 예산과 패스 엔진 텍스처 몫의 합은 단계 텍스처 한도 안이다(넘는 머티리얼은 쿠킹이 #error 로 멈춘다).
- */
+ * @details 칸 셋 머티리얼의 웹 변형은 머티리얼 칸 t16..t18 만 남긴다(binding_texture.hlsli SW_MATERIAL_TEXTURE_SLOT_LIMIT). 텍스처 없는 머티리얼은 0 칸이다. */
 SW_TEST_CASE( MaterialInstanceTest, TextureSlotCountReachesShaderDefine )
 {
     shared_ptr<Material> textured = Material::create();
@@ -229,9 +227,6 @@ SW_TEST_CASE( MaterialInstanceTest, TextureSlotCountReachesShaderDefine )
     formatTruncated( expectedPlain, "%#=0", kMaterialTextureCountDefine );
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( plain->getCachedShaderDefines(), expectedPlain ) );
     SW_EXPECT_TRUE( plain->getPermutationHash() != textured->getPermutationHash() );
-
-    SW_EXPECT_TRUE( textured->getTextureSlotCount() <= shaderslot::wgpu::kMaterialTextureBudget );
-    SW_EXPECT_TRUE( shaderslot::wgpu::kMaterialTextureBudget + shaderslot::wgpu::kMaterialStageEngineTextureReserve <= shaderslot::wgpu::kStageTextureBudget );
 }
 
 /**

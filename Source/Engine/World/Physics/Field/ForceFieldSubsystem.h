@@ -17,7 +17,7 @@
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/World/Physics/Wind/WindComponent.h"
 
-#include "vfx/vfx_module_math.hlsli"
+#include "shared/vfx/vfx_module_math.hlsli"
 
 namespace sw
 {

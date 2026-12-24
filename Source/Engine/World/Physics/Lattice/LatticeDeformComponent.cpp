@@ -16,7 +16,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Physics/Field/ForceFieldSubsystem.h"
 
-#include "mesh/mesh_modifier_math.hlsli" // SW_MODIFIER_LATTICE(GPU 실행기와 한 벌)
+#include "shared/mesh/mesh_modifier_math.hlsli" // SW_MODIFIER_LATTICE(GPU 실행기와 한 벌)
 
 namespace sw
 {

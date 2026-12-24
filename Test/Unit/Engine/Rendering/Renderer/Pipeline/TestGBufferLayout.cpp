@@ -5,7 +5,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Content/AssetIO.h"
-#include "Engine/Rendering/Graphics/Lighting/ShadingMath.h"
+#include "shared/shading_math.hlsli"
 #include "Engine/Rendering/Renderer/Pipeline/GBufferLayout.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
 
@@ -103,7 +103,7 @@ SW_TEST_CASE( GBufferLayoutTest, ShadingModelRoundTripsThroughUnorm8 )
 SW_TEST_CASE( GBufferLayoutTest, ShaderShadingModelTableMatchesTheEnum )
 {
     string text;
-    SW_REQUIRE_TRUE( AssetIO::readTextAsset( AssetID{ "engine/shaders/shading_model_ids.hlsli" }, text ) );
+    SW_REQUIRE_TRUE( AssetIO::readTextAsset( AssetID{ "engine/shaders/shared/shading_model_ids.hlsli" }, text ) );
     uint32                defineCount = 0;
     constexpr string_view kPrefix     = "#define SW_SHADING_MODEL_ID_";
     for ( size_t at = text.find( kPrefix.data(), 0, kPrefix.size() ); at != string::npos; at = text.find( kPrefix.data(), at + 1, kPrefix.size() ) )

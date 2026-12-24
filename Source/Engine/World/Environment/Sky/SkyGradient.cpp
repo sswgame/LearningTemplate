@@ -8,7 +8,7 @@
 
 #include "Engine/System/Config/EngineConfig.h"
 
-#include "sky_atmosphere_math.hlsli"
+#include "shared/sky_atmosphere_math.hlsli"
 
 namespace sw
 {

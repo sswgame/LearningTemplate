@@ -1,5 +1,5 @@
-#include "batch_data.hlsli"
 #include "common.hlsli"
+#include "shared/batch_data.hlsli"
 
 /**
  * instance_sort.hlsl — 배치 안의 **가시 인스턴스를 CPU 정렬 순서로 되돌린다** (컴퓨트).
@@ -31,7 +31,7 @@
 #include "bitonic_sort.hlsli"
 
 // 인스턴스 원소(InstanceData)는 그래픽스와 같은 정의 하나를 쓴다(베낀 구조체는 계약 검사가 보지 않는다).
-#include "instance/instance_data.hlsli"
+#include "shared/instance/instance_data.hlsli"
 
 // 간접 인자 원소(SceneDrawArgs)의 바이트 배치도 같은 정의 하나다 — C++ RHIDrawIndexedIndirectCommand 와 같다. 버퍼는 원시 버퍼다(그 파일 머리말).
 #include "scene/scene_draw_args.hlsli"
@@ -39,7 +39,7 @@
 // 배치 표 원소는 binding.hlsli 와 같은 BatchData(batch_data.hlsli) 다.
 
 // 디스패치 상수(GPUSortParams)는 C++ 가 함께 컴파일하는 선언 하나다.
-#include "scene/scene_compute_params.hlsli"
+#include "shared/scene/scene_compute_params.hlsli"
 
 SW_DECLARE_CBUFFER( SortParams, SW_SLOT_COMPUTE_CB )
 {
@@ -60,7 +60,7 @@ uint loadVisibleCount( uint batchIndex )
 }
 
 #if defined( SW_SORT_MULTI_PASS )
-    #include "root_constant_blocks.hlsli"
+    #include "shared/root_constant_blocks.hlsli"
 SW_ROOT_CONSTANTS_BEGIN
 {
     InstanceSortRootConstants g_Root;

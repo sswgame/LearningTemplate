@@ -211,7 +211,7 @@ SW_TEST_CASE( GPUInstanceFlagsTest, LayerMaskHidesFromCamera )
  */
 SW_TEST_CASE( GPUInstanceFlagsTest, CullShaderChecksMaskBeforeFrustum )
 {
-    const string instanceText = test::EngineShaderText::read( "instance/instance_data.hlsli" );
+    const string instanceText = test::EngineShaderText::read( "shared/instance/instance_data.hlsli" );
     const string cullText     = test::EngineShaderText::read( "gpu/gpu_cull.hlsl" );
     SW_REQUIRE_FALSE( instanceText.empty() || cullText.empty() );
     SW_EXPECT_TRUE( instanceText.find( "kInstanceFlagShadow   = SW_INSTANCE_FLAG_SHADOW;" ) != string::npos );
@@ -253,7 +253,7 @@ SW_TEST_CASE( GPUInstanceFlagsTest, LightingChannelsMatchTheInstanceChannelBits 
     SW_EXPECT_EQUAL( GPUInstance::kAllLayers, shaderslot::kInstanceLayerAllMask );
     SW_EXPECT_EQUAL( GPUInstance::kLayerCount, shaderslot::kInstanceLayerCount );
 
-    const string instanceText = test::EngineShaderText::read( "instance/instance_data.hlsli" );
+    const string instanceText = test::EngineShaderText::read( "binding/binding.hlsli" ); // InstanceData 의 칸 풀기 정의
     const string lightingText = test::EngineShaderText::read( "lighting.hlsli" );
     const string deferredText = test::EngineShaderText::read( "deferred_lighting.hlsl" );
     const string materialText = test::EngineShaderText::read( "material/material_shader_main.hlsli" );

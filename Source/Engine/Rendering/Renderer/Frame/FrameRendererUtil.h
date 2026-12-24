@@ -18,7 +18,7 @@
 #include "Engine/Rendering/Renderer/Frame/AttachmentNames.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderGraphPassDesc.h"
 
-#include "scene/scene_compute_params.hlsli"
+#include "shared/scene/scene_compute_params.hlsli"
 
 namespace sw
 {

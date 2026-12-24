@@ -16,7 +16,7 @@
 #include "Engine/Rendering/Visual/StrandHairShape.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 
-#include "scene/scene_compute_params.hlsli"
+#include "shared/scene/scene_compute_params.hlsli"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

@@ -1,7 +1,7 @@
 /**
  * @file GPUSpriteInstanceData.h
  * @brief 인스턴스마다 다른 스프라이트 값(UV 사각형, 색, 픽셀 스냅)을 셰이더 레이아웃 그대로 묶은 16바이트입니다.
- * @details 칸은 셰이더와 함께 컴파일하는 `Content/engine/shaders/instance/instance_data.hlsli` 의 `SpriteInstanceData` 하나에 선언하고 이 형식이 물려받는다.
+ * @details 칸은 셰이더와 함께 컴파일하는 `Content/engine/shaders/shared/instance/instance_data.hlsli` 의 `SpriteInstanceData` 하나에 선언하고 이 형식이 물려받는다.
  *          셰이더에서 해석하는 함수는 `InstanceData::computeUvRect` 와 `InstanceData::computeTint` 입니다. 이 값은 `GPUInstance::_sprite` 에 그대로 실립니다.
  *          메시 컴포넌트와 인스턴스 배치 항목은 담기 전 값(`InstanceSpriteFrame`)을 들고, 렌더러의 인스턴스 수집(`GPUSceneBuilder`)이 `make` 로 담습니다.
  */
@@ -13,7 +13,7 @@
 
 #include "Engine/Rendering/Renderer/Interface/InstanceSpriteFrame.h"
 
-#include "instance/instance_data.hlsli"
+#include "shared/instance/instance_data.hlsli"
 
 namespace sw
 {

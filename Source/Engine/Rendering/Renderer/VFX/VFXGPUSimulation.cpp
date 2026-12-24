@@ -23,7 +23,7 @@
 #include "Engine/Rendering/Renderer/Scene/GPUTransparentSorter.h"
 #include "Engine/Rendering/VFX/VFXEffectDef.h"
 
-#include "vfx/vfx_simulate.hlsli"
+#include "shared/vfx/vfx_simulate.hlsli"
 
 namespace sw
 {

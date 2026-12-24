@@ -33,7 +33,7 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshVertexAnimation.h"
 #include "Engine/Rendering/Graphics/RHI/RHIMeshVertexStreams.h"
 
-#include "impostor_math.hlsli"
+#include "shared/impostor_math.hlsli"
 
 namespace sw
 {

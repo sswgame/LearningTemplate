@@ -1,6 +1,6 @@
 #include "common.hlsli"
+#include "shared/vfx/vfx_simulate.hlsli"
 #include "vfx/vfx_args.hlsli"
-#include "vfx/vfx_simulate.hlsli"
 
 /**
  * vfx_particle_sort.hlsl — GPU 방출기 안 입자의 그리는 순서를 만든다(컴퓨트, VFXSortMode). 언리얼 나이아가라 GPU 정렬(`FGPUSortManager`)의 작은 판이다.

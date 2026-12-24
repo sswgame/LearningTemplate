@@ -18,9 +18,9 @@
 #include "binding/binding.hlsli"
 
 // 씬 라이트 한 개(LightData)의 정의는 light_data.hlsli 하나다 — 컴퓨트(light_grid.hlsl)도 같은 파일을 쓴다. float4 로만 채운 이유는 그 파일 머리 주석.
-#include "light_data.hlsli"
-// 셰이딩 모델의 스칼라 식(GGX · 프레넬 · 시엔 …) 한 벌 — C++ 단위 테스트도 같은 파일을 읽는다(Engine/Rendering/Graphics/Lighting/ShadingMath.h).
-#include "shading_math.hlsli"
+#include "shared/light_data.hlsli"
+// 셰이딩 모델의 스칼라 식(GGX · 프레넬 · 시엔 …) 한 벌 — C++ 단위 테스트도 같은 파일을 읽는다(shared/shading_math.hlsli).
+#include "shared/shading_math.hlsli"
 
 SW_DECLARE_STRUCTURED_BUFFER( LightData, g_SwLights, SW_SLOT_LIGHT_SRV );
 

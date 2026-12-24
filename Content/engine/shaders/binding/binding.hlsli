@@ -78,13 +78,76 @@
 #define SW_ENGINE_BINDING_HLSLI
 
 #include "common.hlsli"
-#include "instance/instance_data.hlsli"
-#include "light_grid_common.hlsli"
 #include "octahedral.hlsli"
+#include "shared/instance/instance_data.hlsli"
+#include "shared/light_grid_common.hlsli"
+
+// ------------------------------------------------------------------------------
+// 0-0) InstanceData 의 칸 풀기(선언은 shared/instance/instance_data.hlsli). PackUtil 을 쓰므로 C++ 가 함께 읽는 선언 파일에 두지 않는다.
+// ------------------------------------------------------------------------------
+/** @brief 받는 쪽 조명 채널입니다(C++ PrimitiveRenderFlags::_lightingChannels, 채널 0 이 비트 0). 카메라가 거르는 렌더 레이어와 다른 비트다. */
+uint InstanceData::getLightingChannels()
+{
+    return ( _instanceFlags >> SW_INSTANCE_CHANNEL_SHIFT ) & SW_LIGHTING_CHANNEL_ALL_MASK;
+}
+
+/** @brief 인스턴스 강조의 방식입니다(`SW_HIGHLIGHT_STYLE_*`). */
+uint InstanceData::getHighlightStyle()
+{
+    return ( _highlight >> SW_HIGHLIGHT_STYLE_SHIFT ) & SW_HIGHLIGHT_STYLE_MASK;
+}
+
+/** @brief 인스턴스 강조의 색(RGB, 0..1)입니다. */
+float3 InstanceData::getHighlightColor()
+{
+    return PackUtil::unpackUnorm8x4( _highlight ).rgb;
+}
+
+/** @brief 인스턴스 강조의 불투명도(0..1)입니다. 5 비트라 `SW_HIGHLIGHT_OPACITY_MAX` 로 나눈다. */
+float InstanceData::getHighlightOpacity()
+{
+    return float( _highlight >> SW_HIGHLIGHT_OPACITY_SHIFT ) / float( SW_HIGHLIGHT_OPACITY_MAX );
+}
+
+/**
+ * @brief 인스턴스의 UV 사각형 (u, v, 폭, 높이) — 머티리얼 uvRect 와 같은 꼴이다. 기본값(0, 0)–(1, 1)은 (0, 0, 1, 1) 이다.
+ * @details 폭 · 높이는 음수일 수 있다(뒤집힌 프레임). 사각형 UV 에 아핀으로 적용하므로 정점에서 해도 픽셀에서 한 것과 같다.
+ */
+float4 InstanceData::computeUvRect()
+{
+    const float2 uvStart = PackUtil::unpackUnorm16x2( _sprite._uvStart );
+    const float2 uvEnd   = PackUtil::unpackUnorm16x2( _sprite._uvEnd );
+    return float4( uvStart, uvEnd - uvStart );
+}
+
+/** @brief 인스턴스 색 (r, g, b, a) — RGBA8 을 [0, 1] 로 푼다. 기본값은 흰색 불투명이다. */
+float4 InstanceData::computeTint()
+{
+    return PackUtil::unpackUnorm8x4( _sprite._tint );
+}
+
+/** @brief 픽셀 스냅: 인스턴스 원점의 X · Y 를 자산 픽셀 격자(1 / PPU)에 붙이는 월드 오프셋입니다. 정점마다가 아니라 원점을 붙여 사각형이 찌그러지지 않는다. 스냅이 꺼졌으면 0 입니다. */
+float3 InstanceData::computePixelSnapOffset()
+{
+    float3 offset = float3( 0.0f, 0.0f, 0.0f );
+    if ( _sprite._pixelSnap > 0.0f )
+    {
+        const float2 origin  = mul( float4( 0.0f, 0.0f, 0.0f, 1.0f ), _world ).xy;
+        const float2 snapped = floor( origin / _sprite._pixelSnap + 0.5f ) * _sprite._pixelSnap;
+        offset.xy            = snapped - origin;
+    }
+    return offset;
+}
+
+/** @brief 인스턴스 사용자 값 @p index (0 또는 1)입니다. 정점 단계에서 읽어 보간 칸으로 넘긴다. */
+float4 InstanceData::getCustomData( uint index )
+{
+    return index == 0u ? _customData0 : _customData1;
+}
 
 // ------------------------------------------------------------------------------
 // 0-1) 이 헤더가 내놓는 함수의 묶음 — 선언만 둔다. 정의는 각 절에 있다(리소스 선언과 백엔드 분기 사이에 두어야 해서 밖에 정의한다).
-//      정의도 `static` 을 붙인다(FXC 가 선언과 정의의 static 이 다르면 거절한다). 인스턴스 · 배치 원소의 함수는 그 구조체(instance_data · batch_data)에 있다.
+//      정의도 `static` 을 붙인다(FXC 가 선언과 정의의 static 이 다르면 거절한다). 인스턴스 · 배치 원소의 함수는 그 구조체(instance_data · batch_data)에 선언이 있다.
 // ------------------------------------------------------------------------------
 /** @brief 정점 위치 · 노멀을 공간 사이로 옮긴다(7 절). 깊이에서 월드 위치를 되짚는 식은 lighting.hlsli 다. */
 struct Transform
@@ -632,7 +695,7 @@ SW_DECLARE_STRUCTURED_BUFFER( InstanceData, g_SwInstances, SW_SLOT_INSTANCE_SRV 
 //    배치마다 다른 값은 전부 여기 있다. 정점은 인스턴스(InstanceData::load)의 meshBatchIndex 로 자기 배치를 찾는다.
 // ------------------------------------------------------------------------------
 // 원소 정의는 batch_data.hlsli 하나다(컬링 컴퓨트도 같은 파일을 쓴다).
-#include "batch_data.hlsli"
+#include "shared/batch_data.hlsli"
 
 SW_DECLARE_STRUCTURED_BUFFER( BatchData, g_SwBatches, SW_SLOT_BATCH_SRV );
 

@@ -4,7 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Rendering/Graphics/Lighting/ShadingMath.h"
+#include "shared/shading_math.hlsli"
 #include "Engine/Rendering/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/World/Object/GameObject/GameObject.h"

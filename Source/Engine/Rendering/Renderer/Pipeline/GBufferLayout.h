@@ -19,7 +19,7 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassInputSignature.h"
 
-#include "shading_model_ids.hlsli"
+#include "shared/shading_model_ids.hlsli"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 

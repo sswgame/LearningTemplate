@@ -292,12 +292,11 @@ SW_DECLARE_ENGINE_TEXTURE( 31 );
     //   씬 메시 패스 PSO(머티리얼 없는 배치)는 패스 define 이 0 을 적는다(RenderPassKindInfo::selectShader) — 머티리얼 변형은 같은 이름을 칸 수로 바꾼다.
     //   웹에서 칸 수가 없으면 칸 분기 함수를 정의하지 않는다(아래 SW_MATERIAL_TEXTURE_SLOTS_DECLARED) — 기본 칸 수로 대신 그리지 않는다.
     // 데스크톱 에뮬(DX11 128 · GL 32 단위)은 16 칸 그대로 넉넉하다. 이 갈래는 단계 텍스처 한도가 16 이하인 형식에만 둔다.
+    // 머티리얼 칸 + 패스 엔진 텍스처가 한도 안인지는 여기서 어림하지 않고 쿠킹이 단계마다 남은 수를 센다
+    // (ShaderBindingValidatorIssue::validateStageTextureUnitLimit). 고정 몫을 빼 두면 그 텍스처를 읽지 않는 셰이더(깊이 · 강조 외곽선)까지 막힌다.
     #if defined( SW_STAGE_TEXTURE_LIMIT_16 )
         #if defined( MATERIAL_TEXTURE_COUNT )
             #define SW_MATERIAL_TEXTURE_SLOT_LIMIT MATERIAL_TEXTURE_COUNT
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT + SW_MATERIAL_STAGE_ENGINE_TEXTURE_RESERVE > SW_STAGE_TEXTURE_UNIT_LIMIT
-                #error "MATERIAL_TEXTURE_COUNT + SW_MATERIAL_STAGE_ENGINE_TEXTURE_RESERVE exceeds SW_STAGE_TEXTURE_UNIT_LIMIT - the stage texture limit also holds the engine textures of the pass; use fewer material textures"
-            #endif
         #endif
     #else
         #define SW_MATERIAL_TEXTURE_SLOT_LIMIT SW_MATERIAL_TEXTURE_SLOT_COUNT

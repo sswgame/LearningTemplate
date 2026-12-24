@@ -4,7 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "binding/binding_slots.hlsli" // SW_MODIFIER_RECORD_FLOAT4(GPU 실행기와 한 벌)
+#include "shared/binding/binding_slots.hlsli" // SW_MODIFIER_RECORD_FLOAT4(GPU 실행기와 한 벌)
 
 namespace sw
 {

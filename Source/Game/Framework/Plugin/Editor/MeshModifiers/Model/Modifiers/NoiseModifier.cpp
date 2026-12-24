@@ -9,8 +9,8 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
-#include "hash.hlsli"                    // GPU 판(mesh_modifier.hlsli)이 쓰는 값 노이즈 축 이동
-#include "mesh/mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
+#include "shared/hash.hlsli"                    // GPU 판(mesh_modifier.hlsli)이 쓰는 값 노이즈 축 이동
+#include "shared/mesh/mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {

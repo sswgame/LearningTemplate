@@ -30,7 +30,7 @@
 #include "Game/Framework/Runtime/Gameplay/Zone/IZoneModuleProcessor.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneCompiledModule.h"
 
-#include "vfx/vfx_module_math.hlsli"
+#include "shared/vfx/vfx_module_math.hlsli"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

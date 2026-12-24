@@ -1,6 +1,6 @@
 #include "common.hlsli"
-#include "light_data.hlsli"
-#include "light_grid_common.hlsli"
+#include "shared/light_data.hlsli"
+#include "shared/light_grid_common.hlsli"
 
 /**
  * light_grid.hlsl — 라이트 그리드의 GPU 생산자 (컴퓨트). 클러스터드 라이팅의 빛 목록을 뷰마다 만든다(언리얼 LightGridInjection, 유니티 Forward+ 의 라이트 컬링 컴퓨트).

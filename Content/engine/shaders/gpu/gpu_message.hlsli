@@ -40,7 +40,7 @@
 #ifndef SW_ENGINE_GPUMESSAGE_HLSLI
 #define SW_ENGINE_GPUMESSAGE_HLSLI
 
-#include "gpu/gpu_message_ids.hlsli"
+#include "shared/gpu/gpu_message_ids.hlsli"
 
 #if defined( SW_GPU_MESSAGES_ENABLED ) && !defined( SW_GPU_MESSAGE_TARGET )
     #error "SW_GPU_MESSAGES_ENABLED without SW_GPU_MESSAGE_TARGET - only kGPUMessageTarget passes get the message variant (RenderPassKindInfo::selectShader)"

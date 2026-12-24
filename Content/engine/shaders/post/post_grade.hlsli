@@ -11,8 +11,8 @@
 
 #include "color_vision.hlsli"
 #include "display_encode.hlsli" // applyScreenBuffer 가 DisplayEncode 를 부른다 — include 하는 쪽(post_fxaa.hlsli 등)이 먼저 넣어 주기를 기대하지 않는다
-#include "hash.hlsli"
-#include "post/post_grade_math.hlsli"
+#include "shared/hash.hlsli"
+#include "shared/post/post_grade_math.hlsli"
 
 struct CameraGrade
 {

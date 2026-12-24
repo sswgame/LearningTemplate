@@ -12,7 +12,7 @@
  * C++: GPUNanCheck::scan — dispatchCompute( ceil(너비 / 8), ceil(높이 / 8), 1 ).
  */
 
-#include "root_constant_blocks.hlsli"
+#include "shared/root_constant_blocks.hlsli"
 SW_ROOT_CONSTANTS_BEGIN
 {
     NanCheckRootConstants g_Root;

@@ -1,9 +1,9 @@
 #include "common.hlsli"
-#include "hash.hlsli"
-#include "light_data.hlsli"
 #include "octahedral.hlsli"
 #include "pack.hlsli"
-#include "shading_math.hlsli"
+#include "shared/hash.hlsli"
+#include "shared/light_data.hlsli"
+#include "shared/shading_math.hlsli"
 
 /**
  * probe_update.hlsl — 실시간 라이트 프로브 갱신 컴퓨트(RenderPassKind::ProbeUpdate, RealtimeGlobalIllumination.md R6). 유니티 APV 의 갱신, 언리얼 Lumen 의 프로브 갱신 자리다.

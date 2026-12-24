@@ -8,7 +8,7 @@
  *          원소 배치는 GPUStrandHairParams(scene_compute_params.hlsli)에 있다.
  */
 #include "common.hlsli"
-#include "scene/scene_compute_params.hlsli"
+#include "shared/scene/scene_compute_params.hlsli"
 
 SW_DECLARE_CBUFFER( StrandHairParams, SW_SLOT_COMPUTE_CB )
 {

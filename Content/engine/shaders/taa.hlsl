@@ -12,7 +12,7 @@
 // 스칼라 식은 temporal_math.hlsli(C++ TemporalMath.h 가 같은 파일을 읽어 단위 테스트한다) 하나다.
 #include "binding/binding.hlsli"
 #include "fullscreen.hlsli"
-#include "temporal_math.hlsli"
+#include "shared/temporal_math.hlsli"
 
 // 값은 Config/Engine/EngineConfig.json `_render._taa*` 가 정본이고 엔진이 모든 컴파일에 define 으로 넣는다(ShaderCompiler::appendEngineDefines).
 #if !defined( SW_TAA_HISTORY_WEIGHT ) || !defined( SW_TAA_MIN_HISTORY_WEIGHT ) || !defined( SW_TAA_VARIANCE_CLIP_GAMMA ) || !defined( SW_TAA_VELOCITY_REJECT_PIXELS )

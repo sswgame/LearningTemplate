@@ -14,7 +14,6 @@
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
-#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
@@ -124,7 +123,8 @@ SW_TEST_CASE( ShaderCookCoverageTest, DisplacementRequestsSkipFormatsWithoutMate
     vector<ShaderCookRequest> listRequest;
     const AbsolutePath        displacementRoot = AssetPaths::joinContentPath( engine::getSubsystem<AssetPaths>().getRootFolderPath(), "dev/materials/displacement" );
     SW_REQUIRE_TRUE( ShaderCookRequestCollector::collectAllRequests( displacementRoot, listRequest ) );
-    uint32 tessellatedVertexCount = 0;
+    uint32         tessellatedVertexCount = 0;
+    vector<string> listTessellatedShader;
     for ( const ShaderCookRequest& request : listRequest )
     {
         // 레이아웃 리플렉션 변형(파이프라인 스테이지 없음)의 VS 도 뺀다 — 그 VS 도 Tint 가 옮기지 못한다.
@@ -140,8 +140,16 @@ SW_TEST_CASE( ShaderCookCoverageTest, DisplacementRequestsSkipFormatsWithoutMate
         SW_EXPECT_FALSE( RHIBackendInfoTable::canCreatePipeline( RHIBackend::WebGPU, stages, true ) );
         if ( request._stage == ShaderStage::Vertex )
             ++tessellatedVertexCount;
+        VectorUtil::addUnique( listTessellatedShader, request._shaderPath );
     }
     SW_EXPECT_TRUE( tessellatedVertexCount > 0u );
+    // 같은 머티리얼 셰이더의 변위 VS 는 리플렉션용 레이아웃 변형까지 모두 표시를 든다.
+    for ( const ShaderCookRequest& request : listRequest )
+    {
+        const bool bDisplacementVertex = request._stage == ShaderStage::Vertex && MaterialPermutation::hasDefineName( request._listPermutation, kMaterialDisplacementDefine );
+        if ( bDisplacementVertex && VectorUtil::contains( listTessellatedShader, request._shaderPath ) )
+            SW_EXPECT_TRUE( request._bMaterialTessellation != SW_FALSE );
+    }
 }
 
 /**
@@ -192,23 +200,6 @@ SW_TEST_CASE( ShaderCookCoverageTest, MaterialRequestsCarryTextureCount )
         SW_EXPECT_TRUE_MSG( bVertexTessellated, materialFile.str().c_str() );
     }
     SW_EXPECT_TRUE( displacementLayoutCount > 0u );
-}
-
-/**
- * @brief [ShaderCookCoverageTest] 엔진 머티리얼의 텍스처 칸 수는 모두 웹 예산(`kMaterialTextureBudget`) 안이다.
- * @details 넘으면 그 머티리얼의 웹 변형이 모두 #error 로 지는데 웹 쿠킹 전에는 드러나지 않는다(툰이 램프 · 얼굴 그림자 지도로 9 칸에서 11 칸이 됐다).
- */
-SW_TEST_CASE( ShaderCookCoverageTest, EngineMaterialsFitWebTextureBudget )
-{
-    vector<AbsolutePath> listMaterialFile;
-    SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( engine::getSubsystem<AssetPaths>().getRootFolderPath().join( "engine" ), ".material", listMaterialFile ) );
-    SW_REQUIRE_TRUE( listMaterialFile.empty() == false );
-    for ( const AbsolutePath& materialFile : listMaterialFile )
-    {
-        const shared_ptr<Material> material = Material::create();
-        SW_REQUIRE_TRUE_MSG( material->loadFromDiskFile( materialFile ), materialFile.str().c_str() );
-        SW_EXPECT_TRUE_MSG( material->getTextureSlotCount() <= shaderslot::wgpu::kMaterialTextureBudget, materialFile.str().c_str() );
-    }
 }
 
 SW_TEST_FILE_END()

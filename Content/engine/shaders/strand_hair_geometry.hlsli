@@ -6,7 +6,7 @@
 #define SW_ENGINE_STRAND_HAIR_GEOMETRY_HLSLI
 
 #include "binding/binding.hlsli"
-#include "scene/scene_compute_params.hlsli" // SW_STRAND_HAIR_HEADER_COUNT
+#include "shared/scene/scene_compute_params.hlsli" // SW_STRAND_HAIR_HEADER_COUNT
 
 SW_DECLARE_STRUCTURED_BUFFER( float4, g_StrandHairState, SW_SLOT_PASS_SRV );
 

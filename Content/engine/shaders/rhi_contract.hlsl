@@ -5,7 +5,7 @@
 
 SW_DECLARE_STRUCTURED_BUFFER( float4, g_RHIContractValues, SW_SLOT_PASS_SRV );
 
-#include "root_constant_blocks.hlsli"
+#include "shared/root_constant_blocks.hlsli"
 SW_ROOT_CONSTANTS_BEGIN
 {
     RHIContractRootConstants g_Root;

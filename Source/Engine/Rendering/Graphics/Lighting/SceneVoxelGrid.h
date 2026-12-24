@@ -12,7 +12,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 
-#include "binding/binding_slots.hlsli"
+#include "shared/binding/binding_slots.hlsli"
 
 namespace sw
 {

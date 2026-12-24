@@ -10,8 +10,8 @@
  * (언리얼 Impostor Baker 의 그림자와 같은 방식). 먼 셀도 그림자 거리 안에 들 수 있어 끄면 땅 그림자와 수관의 자기 그늘이 빠지고 메시 LOD 보다 밝아진다.
  */
 #include "foliage_common.hlsli"
-#include "impostor_math.hlsli"
 #include "lighting.hlsli"
+#include "shared/impostor_math.hlsli"
 
 // impostor.material 의 프로퍼티와 같은 이름 · 타입 · 순서다.
 SW_MATERIAL_BEGIN

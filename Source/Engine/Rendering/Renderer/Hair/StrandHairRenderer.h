@@ -16,7 +16,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIStructuredBuffer.h"
 #include "Engine/Rendering/Visual/Component/StrandHairComponent.h"
 
-#include "scene/scene_compute_params.hlsli"
+#include "shared/scene/scene_compute_params.hlsli"
 
 namespace sw
 {

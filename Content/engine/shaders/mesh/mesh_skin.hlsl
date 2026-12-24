@@ -22,7 +22,7 @@
 #define SW_SKIN_MAX_DELTAS_PER_VERTEX 64u
 
 // 디스패치 상수(GPUSkinParams)는 C++ 가 함께 컴파일하는 선언 하나다.
-#include "scene/scene_compute_params.hlsli"
+#include "shared/scene/scene_compute_params.hlsli"
 
 SW_DECLARE_CBUFFER( SkinParams, SW_SLOT_COMPUTE_CB )
 {

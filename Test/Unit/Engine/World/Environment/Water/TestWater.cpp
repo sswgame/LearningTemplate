@@ -19,7 +19,7 @@
 
 SW_TEST_FILE_BEGIN( TestWater )
 
-// 물 — 거스트너 변위 · 노멀 · 수면 높이 질의(부력의 기반) · 호수 · 강 · 물속 판정. GPU 는 같은 식(gerstner.hlsli, 두 언어 공유 헤더)을 함께 컴파일한다.
+// 물 — 거스트너 변위 · 노멀 · 수면 높이 질의(부력의 기반) · 호수 · 강 · 물속 판정. GPU 는 같은 식(gerstner_math.hlsli, 두 언어 공유 헤더)을 함께 컴파일한다.
 
 using namespace sw;
 

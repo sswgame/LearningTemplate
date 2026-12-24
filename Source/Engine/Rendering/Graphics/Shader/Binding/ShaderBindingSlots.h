@@ -1,6 +1,6 @@
 /**
  * @file ShaderBindingSlots.h
- * @brief 셰이더 바인딩 계약의 C++ 쪽입니다. `Content/engine/shaders/binding/binding_slots.hlsli` 를 그대로 include 합니다.
+ * @brief 셰이더 바인딩 계약의 C++ 쪽입니다. `Content/engine/shaders/shared/binding/binding_slots.hlsli` 를 그대로 include 합니다.
  * @details 번호는 이 파일에 없다. HLSL 과 C++ 가 같은 파일을 읽으므로 "수동 동기" 가 없다.
  *          백엔드 4개는 여기 constexpr 로만 바인딩 위치를 정하고, ShaderBindingValidatorIssue 가 쿠킹된 바이너리의
  *          리플렉션을 이 값과 대조한다(런타임 로드 시와 테스트).
@@ -15,17 +15,17 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
 
-#include "batch_data.hlsli"
-#include "binding/binding_slots.hlsli"
-#include "canvas_quad.hlsli"
-#include "decal_data.hlsli"
-#include "instance/instance_data.hlsli"
-#include "lens_flare_sprite.hlsli"
-#include "light_data.hlsli"
-#include "local_fog_volume_data.hlsli"
-#include "root_constant_blocks.hlsli"
-#include "scene/scene_compute_params.hlsli"
-#include "vfx/vfx_simulate.hlsli"
+#include "shared/batch_data.hlsli"
+#include "shared/binding/binding_slots.hlsli"
+#include "shared/canvas_quad.hlsli"
+#include "shared/decal_data.hlsli"
+#include "shared/instance/instance_data.hlsli"
+#include "shared/lens_flare_sprite.hlsli"
+#include "shared/light_data.hlsli"
+#include "shared/local_fog_volume_data.hlsli"
+#include "shared/root_constant_blocks.hlsli"
+#include "shared/scene/scene_compute_params.hlsli"
+#include "shared/vfx/vfx_simulate.hlsli"
 
 #include "sw/config/CookContract.gen.h"
 
@@ -784,15 +784,6 @@ namespace sw
     #error "Config/Engine/CookContract.json: the WebGPU row needs stage_storage_buffer_limit (maxStorageBuffersPerShaderStage the cooked shaders fit in)"
 #endif
             inline constexpr uint32 kStageStorageBufferBudget = SW_STAGE_STORAGE_BUFFER_LIMIT_WebGPU;
-            /**
-             * @brief 웹에서 머티리얼 변형 하나가 가질 수 있는 텍스처 칸 수입니다. 단계 텍스처 예산에서 패스 엔진 텍스처 몫을 뺀 값이고, 셰이더도 같은 식으로 넘는 변형을 #error 로 멈춘다(binding_texture.hlsli).
-             * @details 웹 에뮬 셰이더는 머티리얼 변형이 가진 칸(MATERIAL_TEXTURE_COUNT)만 선언하고, 같은 단계에 패스의 엔진 텍스처(그림자 아틀라스 둘, 접촉 그림자,
-             *          장면 색, 깊이 사본, 2D 쿠키 — binding_slots.hlsli SW_MATERIAL_STAGE_ENGINE_TEXTURE_RESERVE)가 함께 든다.
-             */
-            inline constexpr uint32 kMaterialStageEngineTextureReserve = SW_MATERIAL_STAGE_ENGINE_TEXTURE_RESERVE;
-            static_assert( kMaterialStageEngineTextureReserve < kStageTextureBudget, "패스 엔진 텍스처 몫이 단계 텍스처 예산을 다 먹는다" );
-            inline constexpr uint32 kMaterialTextureBudget = kStageTextureBudget - kMaterialStageEngineTextureReserve;
-            static_assert( kMaterialTextureBudget <= kMaterialTextureCount, "웹 머티리얼 칸 예산이 머티리얼 칸 수보다 크다" );
         } // namespace wgpu
 
         /// @brief 엔진 예약 CB 이름입니다(리플렉션 매칭 키).

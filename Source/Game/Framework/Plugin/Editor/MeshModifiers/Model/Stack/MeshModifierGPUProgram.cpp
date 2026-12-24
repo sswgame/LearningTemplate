@@ -12,7 +12,7 @@
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierStack.h"
 
-#include "mesh/mesh_modifier_math.hlsli" // 종류 번호 SW_MODIFIER_*(GPU 실행기와 한 벌)
+#include "shared/mesh/mesh_modifier_math.hlsli" // 종류 번호 SW_MODIFIER_*(GPU 실행기와 한 벌)
 
 namespace sw::editor
 {
