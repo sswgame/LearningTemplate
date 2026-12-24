@@ -420,6 +420,22 @@ SW_TEST_CASE( ShaderCacheTest, RetryDialogRecompilesFailedShader )
     SW_EXPECT_EQUAL( 2u, pProvider->_brokenLoadCount );
 }
 
+/** @brief [ShaderCacheTest] 작업 도메인 소스(그래프 창의 미리보기)의 실패는 창이 걸려 있어도 묻지 않는다 — 본문을 치는 글자마다 창이 뜨지 않게 */
+SW_TEST_CASE( ShaderCacheTest, RetryDialogSkipsScratchSources )
+{
+    ShaderCacheSubsystem             cache;
+    unique_ptr<FixedOnRetryProvider> pOwnedProvider = make_unique<FixedOnRetryProvider>();
+    FixedOnRetryProvider* const      pProvider      = pOwnedProvider.get();
+    SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pOwnedProvider ) ) );
+    const ShaderCompileRetrySubscription registration = cache.registerCompileRetryDialog( &fakeRetryDialog );
+    SW_REQUIRE_TRUE( registration.isActive() );
+
+    ShaderCompileDesc preview = makeDesc( "PSMain" );
+    preview._source           = ShaderSourceID{ "scratch/shaders/matgraph/preview.hlsl" };
+    SW_EXPECT_FALSE( cache.getOrCompile( preview )->_bSuccess );
+    SW_EXPECT_EQUAL( 1u, pProvider->_fixableLoadCount );
+}
+
 /**
  * @brief [ShaderCacheTest] 디스크 IO 가 금지된 스레드(렌더 스레드의 패킷)의 동기 요청은 공급자를 로드 스레드에서 돌린다 — 답은 같다
  * @details 공급자는 소스 지문 · DDC · 팩을 읽는다. 변이: `getOrCompile` · `acquireReflection` 이 부른 스레드에서 공급자를 부르면 금지 수가 0 이 아니다.

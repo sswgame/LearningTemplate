@@ -22,6 +22,7 @@
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Debug/RenderDiagnostics.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/IShaderBytecodeProvider.h"
@@ -384,7 +385,9 @@ namespace sw
             if constexpr ( build::kShipping == false )
             {
                 const bool bNoLastSuccess = bCached == false || pCached->_bSuccess == false;
-                if ( result._bSuccess == false && bNoLastSuccess )
+                // 작업 도메인(그래프 창의 미리보기)은 치는 중인 본문이라 묻지 않는다 — 글자마다 창이 뜨고, 오류 글은 그래프 창이 보인다.
+                const bool bNeedsDialog = bNoLastSuccess && AssetPaths::isScratchAssetID( desc._source.str() ) == false;
+                if ( result._bSuccess == false && bNeedsDialog )
                     result = retryFailedCompile( provider, desc, cacheKey, std::move( result ) );
             }
         }
