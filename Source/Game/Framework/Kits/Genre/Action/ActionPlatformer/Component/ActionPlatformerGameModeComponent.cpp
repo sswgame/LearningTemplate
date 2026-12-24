@@ -15,6 +15,7 @@
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionStageRun.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -24,7 +25,7 @@ namespace sw
     {
         struct ActionPlatformerGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "KDAP", 3 }; ///< 3: 전투 시뮬레이션의 이어 낸 기술 수 · 전환 쿨다운. 옛 판은 읽지 않는다
+            static constexpr FormatDesc kStateFormat{ "KDAP", 4 }; ///< 4: 던져진 적의 속도 · 남은 거리. 옛 판은 읽지 않는다
 
             static constexpr const utf8* kStartPointID = "start";
 
@@ -122,6 +123,7 @@ namespace sw
         _listSpawnPoint.clear();
         _listSpawnPoint.push_back( startPoint );
         placeBody( _startPosition );
+        _hook.reset( _pCatalog->getHookSettings() );
         _command     = ActionPlatformerPlayerCommand{};
         _combatTimer = FixedStepTimer{ ActionPlatformerCombatSimulation::kFrameTime, constant::time::kDefaultMaxFrameSeconds };
         _combat.reset(); // 싸움을 쓰지 않는 판이나 못 연 판은 앞 판을 남기지 않는다
@@ -336,12 +338,22 @@ namespace sw
         _bJumpHeldLastFrame        = bJumpHeld ? SW_TRUE : SW_FALSE;
         _bGrappleHeldLastFrame     = _command._bGrappleHeld == SW_TRUE ? SW_TRUE : SW_FALSE;
 
-        _body.update( _map, _terrain, input, frameTime );
         if ( _command._moveX != 0.0f )
             _playerFacing = _command._moveX < 0.0f ? ActionPlatformerGameModeComponentInternal::kFacingLeft : ActionPlatformerGameModeComponentInternal::kFacingRight;
+        // 조준(감속 키를 누르거나 걸어 쥔 채)하는 동안 세상만 느려진다. 진행 시간(점수)은 그대로 흐른다.
+        const ActionHookDef& hookDef = _pCatalog->getHookSettings();
+        _timeScale                   = 1.0f;
+        if ( _combat.has_value() && hookDef._range > 0.0f )
+        {
+            updateHook( input, deltaTime );
+            const bool bAimActive = _command._bAimHeld == SW_TRUE || _hook.getTarget() != ActionHookTarget::None;
+            _timeScale            = _hook.updateAim( bAimActive, hookDef, deltaTime );
+        }
+        const GameSeconds worldTime = frameTime * _timeScale;
+        _body.update( _map, _terrain, input, worldTime );
         if ( _combat.has_value() )
         {
-            const int32 stepCount = _combatTimer.consume( frameTime );
+            const int32 stepCount = _combatTimer.consume( worldTime );
             for ( int32 step = 0; step < stepCount; ++step )
             {
                 stepCombat();
@@ -364,9 +376,9 @@ namespace sw
         SW_LOG_INFO_ID( "ActionPlatformer.PlayerHit", "[ActionPlatformer] the player was hit - %# hits", requireRun().computeResult()._hitCount );
     }
 
-    void ActionPlatformerGameModeComponent::hurtEnemy( ActionPlatformerEnemy& enemy )
+    void ActionPlatformerGameModeComponent::hurtEnemy( ActionPlatformerEnemy& enemy, int32 damage )
     {
-        --enemy._health;
+        (void)DepletingValue::take( enemy._health, damage );
         if ( enemy._health > 0 )
         {
             (void)enemy._brain.notifyHit(); // 맞은 상태가 없는 패턴은 그대로 걷는다
@@ -405,10 +417,19 @@ namespace sw
     {
         ActionPlatformerCombatSimulation& combat         = *_combat;
         const float2                      playerPosition = _body.getPosition();
-        for ( ActionPlatformerEnemy& enemy : _listEnemy )
+        for ( size_t enemyIndex = 0; enemyIndex < _listEnemy.size(); ++enemyIndex )
         {
+            ActionPlatformerEnemy& enemy = _listEnemy[enemyIndex];
             if ( enemy._bAlive == SW_FALSE )
                 continue;
+            if ( enemy._throwSpeed != 0.0f )
+            {
+                stepThrownEnemy( enemy );
+                continue;
+            }
+            const bool bHooked = _hook.getTarget() == ActionHookTarget::Enemy && _hook.getEnemyIndex() == static_cast<int32>( enemyIndex );
+            if ( bHooked )
+                continue; // 끌려오는 적은 두뇌를 쉰다
             // 패턴의 `moveX` 는 플레이어 쪽이 양수다(다가가기 · 물러나기를 데이터가 정한다). shortcut: 적은 중력 · 벽 충돌 없이 제 높이로 걷는다 — 평지 졸개용, 보스가 필요하면 몸을 붙인다.
             enemy._brain.setFacing( playerPosition._x < enemy._position._x ? ActionPlatformerGameModeComponentInternal::kFacingLeft : ActionPlatformerGameModeComponentInternal::kFacingRight );
             const float32           distance = float2::getDistance( enemy._position, playerPosition );
@@ -422,6 +443,135 @@ namespace sw
             const bool bStrike = action._bAttack == SW_TRUE && action._bStateChanged == SW_TRUE && distance <= _enemyReach; // 근접은 공격 상태에 들어선 프레임에 한 번
             if ( bStrike )
                 hurtPlayer();
+        }
+    }
+
+    void ActionPlatformerGameModeComponent::updateHook( ActionBodyInput& input, float32 deltaTime )
+    {
+        ActionPlatformerCombatSimulation& combat = *_combat;
+        const ActionHookDef&              def    = _pCatalog->getHookSettings();
+        const float2                      player = _body.getPosition();
+        if ( _hook.getTarget() == ActionHookTarget::None && input._bGrapplePressed == SW_TRUE )
+        {
+            // 눈앞의 적 탄, 다음으로 적. 둘 다 없으면 몸이 지점 · 벽에 건다.
+            vector<float2> listTarget;
+            vector<int32>  listEnemyIndex;
+            for ( size_t index = 0; index < _listEnemy.size(); ++index )
+            {
+                if ( _listEnemy[index]._bAlive == SW_FALSE )
+                    continue;
+                listTarget.push_back( _listEnemy[index]._position );
+                listEnemyIndex.push_back( static_cast<int32>( index ) );
+            }
+            const optional<ProjectileState> shot  = findShotInReach();
+            const optional<int32>           enemy = ActionHook::findTarget( player, _playerFacing, def, listTarget );
+            if ( shot.has_value() )
+            {
+                const float2 position{ shot->_position._x, shot->_position._y };
+                _hook.attachShot( position, shot->_damage );
+                vector<ProjectileState> listTaken;
+                (void)combat.takeProjectileHits( ActionPlatformerCombatSimulation::kEnemyTeam, position, MathUtil::kCoarseEpsilon, listTaken );
+                SW_LOG_INFO_ID( "ActionPlatformer.HookedShot", "[ActionPlatformer] chain caught a shot" );
+            }
+            else if ( enemy.has_value() )
+            {
+                const int32 enemyIndex = listEnemyIndex[static_cast<size_t>( *enemy )];
+                _hook.attachEnemy( enemyIndex, listTarget[static_cast<size_t>( *enemy )] );
+                _listEnemy[static_cast<size_t>( enemyIndex )]._throwSpeed = 0.0f;
+                SW_LOG_INFO_ID( "ActionPlatformer.Hooked", "[ActionPlatformer] chain caught an enemy" );
+            }
+        }
+        if ( _hook.getTarget() == ActionHookTarget::None )
+            return;
+        input._bGrapplePressed = SW_FALSE;
+        input._bGrappleHeld    = SW_FALSE;
+        (void)_hook.pull( player, _playerFacing, def, deltaTime );
+        if ( _hook.getTarget() == ActionHookTarget::Enemy )
+        {
+            ActionPlatformerEnemy& enemy = _listEnemy[static_cast<size_t>( _hook.getEnemyIndex() )];
+            if ( enemy._bAlive == SW_FALSE )
+            {
+                _hook.release();
+                return;
+            }
+            enemy._position = _hook.getPosition();
+            if ( _command._bAttackPressed == SW_TRUE )
+            {
+                // shortcut: 돌진은 적 앞으로 한 번에 옮기고 지나는 길의 벽은 보지 않는다(끌려온 적과의 사이라 비어 있다). 돌진 연출을 넣으면 몸의 이동 모드로 올린다.
+                _command._bAttackPressed = SW_FALSE;
+                _body.setPosition( enemy._position - float2{ static_cast<float32>( _playerFacing ) * def._holdDistance * 0.5f, 0.0f } );
+                SW_LOG_INFO_ID( "ActionPlatformer.HookDash", "[ActionPlatformer] dashed along the chain" );
+                _hook.release();
+                hurtEnemy( enemy, def._dashDamage );
+                return;
+            }
+        }
+        if ( _command._bGrappleHeld == SW_FALSE )
+            throwHooked();
+    }
+
+    optional<ProjectileState> ActionPlatformerGameModeComponent::findShotInReach() const
+    {
+        if ( _combat.has_value() == false )
+            return nullopt;
+        vector<float2>                 listPosition;
+        vector<const ProjectileState*> listShot;
+        for ( const ProjectileState& projectile : _combat->getProjectiles() )
+        {
+            if ( projectile._team != ActionPlatformerCombatSimulation::kEnemyTeam )
+                continue;
+            listPosition.push_back( float2{ projectile._position._x, projectile._position._y } );
+            listShot.push_back( &projectile );
+        }
+        const optional<int32> picked = ActionHook::findTarget( _body.getPosition(), _playerFacing, _pCatalog->getHookSettings(), listPosition );
+        if ( picked.has_value() == false )
+            return nullopt;
+        return *listShot[static_cast<size_t>( *picked )];
+    }
+
+    void ActionPlatformerGameModeComponent::throwHooked()
+    {
+        const ActionHookDef& def      = _pCatalog->getHookSettings();
+        const float32        velocity = static_cast<float32>( _playerFacing ) * def._throwSpeed;
+        if ( _hook.getTarget() == ActionHookTarget::Enemy )
+        {
+            ActionPlatformerEnemy& enemy = _listEnemy[static_cast<size_t>( _hook.getEnemyIndex() )];
+            enemy._throwSpeed            = velocity;
+            enemy._throwLeft             = def._throwRange;
+        }
+        else
+        {
+            (void)_combat->spawnProjectile( ActionPlatformerCombatSimulation::makeProjectile( _hook.getPosition(), float2{ velocity, 0.0f }, ActionPlatformerCombatSimulation::kPlayerTeam,
+                                                                                              _hook.getShotDamage(), _enemyShotLifetime ) );
+        }
+        SW_LOG_INFO_ID( "ActionPlatformer.Thrown", "[ActionPlatformer] chain threw what it held" );
+        _hook.release();
+    }
+
+    void ActionPlatformerGameModeComponent::stepThrownEnemy( ActionPlatformerEnemy& enemy )
+    {
+        const ActionHookDef& def  = _pCatalog->getHookSettings();
+        const float32        step = enemy._throwSpeed * ActionPlatformerCombatSimulation::kFrameTime;
+        const float2         next{ enemy._position._x + step, enemy._position._y };
+        for ( ActionPlatformerEnemy& other : _listEnemy )
+        {
+            const bool bOther = &other != &enemy && other._bAlive == SW_TRUE;
+            if ( bOther == false || float2::getDistance( other._position, next ) > _enemyRadius * 2.0f )
+                continue;
+            enemy._throwSpeed = 0.0f;
+            hurtEnemy( other, def._throwDamage );
+            hurtEnemy( enemy, def._throwDamage );
+            return;
+        }
+        const float32 front = next._x + ( step > 0.0f ? _enemyRadius : -_enemyRadius );
+        const bool    bWall = _map.getTile( _map.computeTileX( front ), _map.computeTileY( next._y ) ) == PlatformTile::Solid;
+        if ( bWall == false )
+            enemy._position = next;
+        enemy._throwLeft -= MathUtil::abs( step );
+        if ( bWall || enemy._throwLeft <= 0.0f )
+        {
+            enemy._throwSpeed = 0.0f;
+            hurtEnemy( enemy, def._throwDamage );
         }
     }
 
@@ -552,6 +702,8 @@ namespace sw
                 io.value( enemy._position );
                 io.value( enemy._health );
                 io.flag( enemy._bAlive );
+                io.value( enemy._throwSpeed );
+                io.value( enemy._throwLeft );
                 io.check( enemy._health >= 0 );
                 if ( io.isOk() == false )
                     return;

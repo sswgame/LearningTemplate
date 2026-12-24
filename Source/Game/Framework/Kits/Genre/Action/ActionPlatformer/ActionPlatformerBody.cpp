@@ -317,6 +317,9 @@ namespace sw
             _events |= ActionBodyEvent::kGrappleReleased;
             return;
         }
+        // 점프를 누르고 있으면 줄을 감는다 — 아래의 줄 길이 제약이 몸을 지점 쪽으로 당긴다(당겨 붙기).
+        if ( input._motor._bJumpHeld == SW_TRUE )
+            _ropeLength = MathUtil::max( _settings._grappleMinLength, _ropeLength - _settings._grappleReelSpeed * deltaTime );
         float2 velocity = _velocity;
         velocity._y -= _motor.getGravity() * deltaTime;
         const float2  rope   = _position - _anchor;

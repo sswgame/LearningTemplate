@@ -622,4 +622,31 @@ SW_TEST_CASE( ActionPlatformerBodyTest, CatalogWithoutMotorIsRefused )
     SW_EXPECT_FALSE( partial.loadFromDetachedText( R"(<ActionPlatformer><Motor runSpeed="7"/><Grading><Grade id="S" min="90"/></Grading></ActionPlatformer>)", "ActionPlatformerBodyTest" ) );
 }
 
+/** @brief [ActionPlatformerBodyTest] 걸린 채 점프를 누르면 줄이 감겨 지점 쪽으로 당겨 붙고, 최소 길이에서 멈춘다 */
+SW_TEST_CASE( ActionPlatformerBodyTest, GrappleReelPullsTowardTheAnchor )
+{
+    sw::string xml = kBodyCatalogXML;
+    const size_t at = xml.find( "  <Grading>" );
+    xml.insert( at, "  <Body grappleReelSpeed=\"6\"/>\n" );
+    sw::ActionPlatformerCatalog catalog;
+    SW_ASSERT_TRUE( catalog.loadFromDetachedText( xml, "ActionPlatformerBodyTest" ) );
+    sw::PlatformTileMap   map;
+    sw::ActionTerrainGrid terrain;
+    SW_ASSERT_TRUE( terrain.loadFromDetachedText( kOpenRoom, 1.0f, sw::float2{ 0.0f, 0.0f }, map ) );
+    sw::ActionPlatformerBody body;
+    body.initialize( catalog );
+    body.setPosition( sw::float2{ 6.5f, 4.5f } );
+    body.update( map, terrain, ActionPlatformerBodyTestUtil::makeGrappleInput( true, true ), sw::GameSeconds{ kBodyStep } );
+    SW_ASSERT_TRUE( body.getMode() == sw::ActionMoveMode::Grapple );
+    const float32       startHeight = body.getPosition()._y;
+    sw::ActionBodyInput reel        = ActionPlatformerBodyTestUtil::makeGrappleInput( false, true );
+    reel._motor._bJumpHeld          = SW_TRUE;
+    for ( int32 step = 0; step < 120; ++step )
+    {
+        body.update( map, terrain, reel, sw::GameSeconds{ kBodyStep } );
+    }
+    SW_EXPECT_TRUE( body.getPosition()._y > startHeight + 2.0f );
+    SW_EXPECT_NEAR( catalog.getBodySettings()._grappleMinLength, ActionPlatformerBodyTestUtil::getRopeLength( body ), kBodyTolerance );
+}
+
 SW_TEST_FILE_END()

@@ -27,6 +27,7 @@ namespace sw
         , _patternCatalog{}
         , _grading{}
         , _bodySettings{}
+        , _hook{}
         , _defense{}
         , _motorSettings{}
         , _motorCount{ 0 }
@@ -45,6 +46,7 @@ namespace sw
             Element::of<&ActionPlatformerCatalog::_bodySettings>( "Body" ),
             Element::of<&ActionPlatformerCatalog::loadDefense>( "Defense" ),
             Element::of<&ActionPlatformerCatalog::loadMotor>( "Motor" ),
+            Element::of<&ActionPlatformerCatalog::loadHook>( "Hook" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         // 등급표는 점수를 등급으로 바꾸는 유일한 근거다 — 코드가 대신 정한 표를 쓰지 않는다.
@@ -68,6 +70,15 @@ namespace sw
         if ( defense.load( node, context ) == false )
             return false;
         _defense = std::move( defense ); // 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다
+        return true;
+    }
+
+    bool ActionPlatformerCatalog::loadHook( const XMLNode& node, ValidationContext& context )
+    {
+        auto [hook, bHookRead] = XMLFields::readProperties<ActionHookDef>( node, context );
+        if ( bHookRead == false )
+            return false;
+        _hook = hook;
         return true;
     }
 

@@ -25,6 +25,7 @@
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionEnemyBrain.h"
+#include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionHook.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerBody.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCombatSimulation.h"
@@ -80,6 +81,8 @@ namespace sw
         uint8 _bParryPressed{ SW_FALSE };
         PROPERTY()
         uint8 _bSwitchPressed{ SW_FALSE };
+        PROPERTY()
+        uint8 _bAimHeld{ SW_FALSE };
 
         /** @brief 앞 입력 @p queued 가 아직 쓰이지 않은 누름을 이 입력의 누름에 합칩니다(이동 · 든 상태는 이 입력이 이긴다). */
         void mergeQueuedPresses( const ActionPlatformerPlayerCommand& queued )
@@ -97,6 +100,8 @@ namespace sw
         float2           _position{ 0.0f, 0.0f };
         int32            _health{ 1 };
         uint8            _bAlive{ SW_TRUE };
+        float32          _throwSpeed{ 0.0f }; ///< 던져져 나는 가로 속도(0 이면 던져지지 않았다)
+        float32          _throwLeft{ 0.0f };  ///< 떨어지기까지 남은 비행 거리
 
         explicit ActionPlatformerEnemy( ActionEnemyBrain&& brain )
             : _brain{ std::move( brain ) }
@@ -171,6 +176,12 @@ namespace sw
         int32 getInPlaceUses() const { return _respawn.getPolicyUses( RespawnPolicyKind::InPlace ); }
         FUNCTION( Watch = "ActionPlatformer.MoveMode", Tooltip = "ActionMoveMode name of the body (Normal, Glide, Grapple, Drill)" )
         ActionMoveMode getMoveMode() const { return _body.getMode(); }
+        FUNCTION( Watch = "ActionPlatformer.Hooked", Tooltip = "ActionHookTarget name of what the chain holds (None, Enemy, Shot)" )
+        ActionHookTarget  getHookTarget() const { return _hook.getTarget(); }
+        const ActionHook& getHook() const { return _hook; }
+        /** @brief 눈앞에 걸 수 있는 적 탄이 있으면 1 입니다. */
+        FUNCTION( Watch = "ActionPlatformer.ShotInReach", Tooltip = "1 while the chain could catch an enemy shot" )
+        int32 getShotInReach() const { return findShotInReach().has_value() ? 1 : 0; }
         /** @brief 아래 감시 값 둘은 판이 열리기 전이면 빈 값입니다. */
         FUNCTION( Watch = "ActionPlatformer.Hits", Tooltip = "Hits the player took (they cost grade points)" )
         optional<int32> findHitCount() const
@@ -221,11 +232,19 @@ namespace sw
         /** @brief 씬 배치로 적을 세웁니다. 모르는 패턴이면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool populateEnemies();
         /** @brief 규칙 걸음(60 Hz) 하나만큼 싸움을 진행합니다 — 입력, 근접, 탄, 적 두뇌, 맞음. */
+        /** @brief 사슬로 걸기 · 끌어오기 · 던지기 · 돌진 처치를 처리합니다. 사슬이 쥐면 @p input 의 갈고리 입력을 몸에 주지 않는다. */
+        void updateHook( ActionBodyInput& input, float32 deltaTime );
+        /** @brief 눈앞에 걸 수 있는 가장 가까운 적 탄입니다. */
+        [[nodiscard]] optional<ProjectileState> findShotInReach() const;
+        /** @brief 쥔 것을 눈앞 쪽으로 던집니다. */
+        void throwHooked();
+        /** @brief 던져진 적을 날립니다. 다른 적 · 벽에 부딪히거나 거리를 다 날면 다친다. */
+        void stepThrownEnemy( ActionPlatformerEnemy& enemy );
         void stepCombat();
         void stepMelee();
         void stepEnemies();
-        /** @brief 적 하나가 한 대 맞습니다. 쓰러지면 로그를 남깁니다. */
-        void hurtEnemy( ActionPlatformerEnemy& enemy );
+        /** @brief 적 하나가 @p damage 만큼 맞습니다. 쓰러지면 로그를 남깁니다. */
+        void hurtEnemy( ActionPlatformerEnemy& enemy, int32 damage = 1 );
         /** @brief 플레이어가 한 대 맞습니다(점수의 피격 감점, 목숨은 그대로). */
         void hurtPlayer();
         /** @brief 싸움 알림을 로그로 남깁니다(시나리오가 로그 id 로 확인한다). */
@@ -311,6 +330,10 @@ namespace sw
         vector<ActionPlatformerCombatEvent> _listCombatEvent;
         PROPERTY( RuntimeState )
         int32 _playerFacing{ 1 };
+        PROPERTY( RuntimeState )
+        ActionHook _hook{}; ///< 사슬이 쥔 것과 조준 감속의 남은 양
+        PROPERTY( Transient, ReadOnly, Watch = "ActionPlatformer.TimeScale", Tooltip = "World time scale of the last tick (aim slow motion)" )
+        float32 _timeScale{ 1.0f };
         PROPERTY( Transient )
         ActionPlatformerPlayerCommand _command{}; ///< 마지막 입력 명령 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
         PROPERTY( RuntimeState )

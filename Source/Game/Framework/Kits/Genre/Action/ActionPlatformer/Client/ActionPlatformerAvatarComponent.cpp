@@ -33,7 +33,8 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
+        static constexpr TickGroup kTickGroup      = TickGroup::PostUpdate;
+        static constexpr int32     kChainLinkCount = 6;
 
         explicit ActionPlatformerAvatarComponent( GameObject& owner );
         ~ActionPlatformerAvatarComponent() override;
@@ -70,6 +71,8 @@ namespace sw
         hashed_string _parryAction{};
         PROPERTY( Category = "Input", DisplayName = "Switch Weapon Action", Tooltip = "InputMap action that swaps between the two combos; empty = no switch input" )
         hashed_string _switchAction{};
+        PROPERTY( Category = "Input", DisplayName = "Aim Action", Tooltip = "InputMap action held to slow time while aiming; empty = no aim input" )
+        hashed_string _aimAction{};
         PROPERTY( Category = "Input", DisplayName = "Fire Action", Tooltip = "InputMap action held to fire the gun; empty = no gun input" )
         hashed_string _fireAction{};
         PROPERTY( Category = "View", DisplayName = "Cube Prefab", Required, Tooltip = "1 m cube stretched into the tiles, the player and the goal post" )
@@ -148,6 +151,7 @@ namespace sw
         command._bAttackPressed = getTriggered( input, _attackAction );
         command._bParryPressed  = getTriggered( input, _parryAction );
         command._bSwitchPressed = getTriggered( input, _switchAction );
+        command._bAimHeld       = getHeld( input, _aimAction );
         // 판이 끝났으면 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
         (void)director.submitPlayerInput( command );
     }
@@ -207,6 +211,18 @@ namespace sw
             if ( enemy._bAlive == SW_FALSE )
                 continue;
             (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3::fromPlanar( enemy._position ) }, _enemyHalfExtent * 2.0f, 0.0f, _enemyColor );
+        }
+
+        const ActionHook& hook = director.getHook();
+        if ( hook.getTarget() != ActionHookTarget::None )
+        {
+            // 사슬은 고리 점 몇 개로 그린다(쥔 탄은 마지막 점이 그 자리다).
+            for ( int32 link = 1; link <= kChainLinkCount; ++link )
+            {
+                const float32 ratio = static_cast<float32>( link ) / static_cast<float32>( kChainLinkCount );
+                const float2  point = position + ( hook.getPosition() - position ) * ratio;
+                (void)_secretViews.show( manager, _spherePrefab, AbsolutePosition{ float3::fromPlanar( point ) }, float3{ _projectileRadius }, 0.0f, _projectileColor );
+            }
         }
 
         const ActionStageRun& run            = director.getRun();

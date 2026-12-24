@@ -40,6 +40,10 @@
 	<action name="KitDemo.Grapple" layer="Gameplay" trigger="Down">
 		<bind source="Key" code="F"/>
 	</action>
+	<action name="KitDemo.Aim" layer="Gameplay" trigger="Down">
+		<bind source="Key" code="V"/>
+		<bind source="Gamepad" code="Y"/>
+	</action>
 	<action name="KitDemo.Drill" layer="Gameplay" trigger="Down">
 		<bind source="Key" code="R"/>
 	</action>

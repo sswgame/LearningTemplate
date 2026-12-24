@@ -95,6 +95,8 @@ namespace sw
         float32 _grappleMaxSpeed{ 24.0f };
         PROPERTY()
         bool _bGrappleAnySurface{ false }; ///< 갈고리 지점이 없으면 겨눈 쪽(입력 좌우 + 위)의 벽 타일 겉면에 건다
+        PROPERTY( Min = 0.0 )
+        float32 _grappleReelSpeed{ 0.0f }; ///< 걸린 채 점프를 누르고 있으면 이 속도로 줄을 감아 당겨 붙는다(0 은 끔)
         PROPERTY( Min = 0.1 )
         float32 _drillSpeed{ 11.0f }; ///< 흙 속에서 굴착하는 속도
         PROPERTY( Min = 0.0 )
@@ -103,6 +105,39 @@ namespace sw
         float32 _drillJumpSpeed{ 16.0f }; ///< 튀어나올 때 점프를 누르고 있으면 적용하는 위쪽 속도(페퍼 그라인더의 도약)
         PROPERTY( Min = 0.0, Units = s )
         Duration _drillEntryTime{ Duration::fromSeconds( 0.2 ) }; ///< 흙에 닿지 못한 채 이 시간이 지나면 드릴을 그만둔다
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 적 · 탄을 거는 사슬(`<Hook>`)입니다. `range` 0 은 끔입니다. */
+    REFLECT()
+    struct ActionHookDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0.0 )
+        float32 _range{ 0.0f }; ///< 이 거리 안의 적 · 적 탄에 건다(0 은 끔)
+        PROPERTY( Min = 0.0 )
+        float32 _height{ 1.5f }; ///< 걸 수 있는 높이 차
+        PROPERTY( Min = 0.1 )
+        float32 _pullSpeed{ 18.0f };
+        PROPERTY( Min = 0.0 )
+        float32 _holdDistance{ 0.9f }; ///< 끌려온 것이 머무는 눈앞 거리
+        PROPERTY( Min = 0.1 )
+        float32 _throwSpeed{ 18.0f };
+        PROPERTY( Min = 0.1 )
+        float32 _throwRange{ 8.0f }; ///< 던진 적이 이만큼 날면 떨어져 다친다
+        PROPERTY( Min = 1 )
+        int32 _throwDamage{ 1 }; ///< 던진 적과 맞은 적이 받는 피해
+        PROPERTY( Min = 1 )
+        int32 _dashDamage{ 3 }; ///< 건 채 공격으로 돌진해 베는 피해
+        PROPERTY( Min = 0.05, Max = 1.0 )
+        float32 _aimScale{ 0.35f }; ///< 조준 중 세상 시간 배율
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _aimTime{ Duration::fromSeconds( 1.5 ) }; ///< 감속을 이어 쓸 수 있는 시간
+        PROPERTY( Min = 0.0 )
+        float32 _aimRecover{ 0.5f }; ///< 쓰지 않는 1 초에 다시 차는 초
     };
 } // namespace sw
 
@@ -212,6 +247,7 @@ namespace sw
         const ActionPatternDef*   findPattern( const hashed_string& id ) const { return _patternCatalog.find( id ); }
         const ActionGradingRules& getGrading() const { return _grading; }
         const ActionBodyDef&      getBodySettings() const { return _bodySettings; }
+        const ActionHookDef&      getHookSettings() const { return _hook; }
         /** @brief 몸의 움직임 규칙(`<Motor>`)입니다. 로드에 성공한 카탈로그는 반드시 한 줄을 가진다. */
         const PlatformerSettings& getMotorSettings() const { return _motorSettings; }
         const DefenseRules&       getDefenseRules() const { return _defense; }
@@ -225,6 +261,7 @@ namespace sw
         [[nodiscard]] bool           loadCombo( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadPattern( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadDefense( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadHook( const XMLNode& node, ValidationContext& context );
         /** @brief `<Motor>` 한 줄을 읽습니다. 칸이 빠졌거나 범위 밖이면 false 입니다. */
         [[nodiscard]] bool loadMotor( const XMLNode& node, ValidationContext& context );
 
@@ -234,6 +271,7 @@ namespace sw
         GameCatalog<ActionPatternDef> _patternCatalog;
         ActionGradingRules            _grading;
         ActionBodyDef                 _bodySettings;
+        ActionHookDef                 _hook;
         DefenseRules                  _defense;
         PlatformerSettings            _motorSettings;
         int32                         _motorCount; ///< 읽은 `<Motor>` 줄 수(1 이상이어야 로드가 성공한다)
