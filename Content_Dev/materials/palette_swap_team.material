@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 팔레트 교체 장면의 오른쪽 스프라이트 — 빨강 → 청록, 초록 → 자홍, 파랑 → 노랑, 흰색은 그대로(2D 진영 색). -->
+<MaterialDef formatVersion="0" name="PaletteSwapTeam" _base="guid:5e903dd9a401eb1bd11df704baeaa1c6">
+	<_properties>
+		<item name="_swapFrom0" defaultValue="1 0 0 0.1" />
+		<item name="_swapTo0" defaultValue="0 1 1 1" />
+		<item name="_swapFrom1" defaultValue="0 1 0 0.1" />
+		<item name="_swapTo1" defaultValue="1 0 1 1" />
+		<item name="_swapFrom2" defaultValue="0 0 1 0.1" />
+		<item name="_swapTo2" defaultValue="1 1 0 1" />
+	</_properties>
+</MaterialDef>

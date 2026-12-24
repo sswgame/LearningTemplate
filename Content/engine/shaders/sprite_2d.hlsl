@@ -10,6 +10,14 @@ SW_MATERIAL_BEGIN
 {
     float4 _color;
     float4 _uvRect;
+    float4 _swapFrom0; ///< 팔레트 교체: rgb 원본 색 · a 허용 거리
+    float4 _swapFrom1;
+    float4 _swapFrom2;
+    float4 _swapFrom3;
+    float4 _swapTo0; ///< rgb 바꿀 색 · a 가 0 이면 그 칸은 꺼짐
+    float4 _swapTo1;
+    float4 _swapTo2;
+    float4 _swapTo3;
     uint   _albedoMap;
     uint   _pointFilter;
     uint   _premultipliedTexture;
@@ -52,7 +60,8 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     if ( material._albedoMap != kInvalidIndex )
     {
         // 프리멀티플라이 텍스처(월드 공간 UI 의 렌더 텍스처 — 캔버스가 프리멀티플라이로 그린다)는 곧은 알파로 되돌려 받는다 — 투명 블렌드가 SrcAlpha 를 다시 곱한다.
-        textureColor = SpriteFrame::sampleColor( material, material._albedoMap, uv, context._user._frameRect, material._premultipliedTexture != 0u );
+        textureColor     = SpriteFrame::sampleColor( material, material._albedoMap, uv, context._user._frameRect, material._premultipliedTexture != 0u );
+        textureColor.rgb = SpriteFrame::applyPaletteSwap( material, textureColor.rgb );
     }
 
     MaterialSurface surface;

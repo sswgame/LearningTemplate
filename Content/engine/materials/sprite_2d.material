@@ -3,6 +3,14 @@
 	<_properties>
 		<item name="_color" type="Color" defaultValue="1.0 1.0 1.0 1.0" displayName="Tint Color" group="Sprite"/>
 		<item name="_uvRect" type="Vector4" defaultValue="0.0 0.0 1.0 1.0" displayName="UV Rect" group="Sprite"/>
+		<item name="_swapFrom0" type="Color" defaultValue="0 0 0 0.1" displayName="Swap 0 Source (a = tolerance)" group="Palette Swap" bSrgb="1"/>
+		<item name="_swapFrom1" type="Color" defaultValue="0 0 0 0.1" displayName="Swap 1 Source (a = tolerance)" group="Palette Swap" bSrgb="1"/>
+		<item name="_swapFrom2" type="Color" defaultValue="0 0 0 0.1" displayName="Swap 2 Source (a = tolerance)" group="Palette Swap" bSrgb="1"/>
+		<item name="_swapFrom3" type="Color" defaultValue="0 0 0 0.1" displayName="Swap 3 Source (a = tolerance)" group="Palette Swap" bSrgb="1"/>
+		<item name="_swapTo0" type="Color" defaultValue="0 0 0 0" displayName="Swap 0 Target (a = 0 off)" group="Palette Swap" bSrgb="1"/>
+		<item name="_swapTo1" type="Color" defaultValue="0 0 0 0" displayName="Swap 1 Target (a = 0 off)" group="Palette Swap" bSrgb="1"/>
+		<item name="_swapTo2" type="Color" defaultValue="0 0 0 0" displayName="Swap 2 Target (a = 0 off)" group="Palette Swap" bSrgb="1"/>
+		<item name="_swapTo3" type="Color" defaultValue="0 0 0 0" displayName="Swap 3 Target (a = 0 off)" group="Palette Swap" bSrgb="1"/>
 		<item name="_albedoMap" type="Texture2D" displayName="Sprite Texture" group="Sprite"/>
 		<item name="_pointFilter" type="Bool" defaultValue="0" displayName="Point Filter (pixel art)" group="Sprite"/>
 		<item name="_premultipliedTexture" type="Bool" defaultValue="0" displayName="Premultiplied Texture (world UI render target)" group="Sprite"/>

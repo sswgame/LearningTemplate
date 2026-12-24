@@ -35,6 +35,8 @@ SW_MATERIAL_BEGIN
     float4 _rimColor;                 // 프레넬 림 색(parametricRimColorFactor · 0.x _RimColor)
     float4 _matcapColor;              // 맷캡에 곱하는 색(matcapFactor). 맷캡 텍스처가 없으면 맷캡이 없다
     float4 _outlineColor;             // 외곽선 색(outlineColorFactor · 0.x _OutlineColor)
+    float4 _hairBandColor;            // 머리카락 띠 하이라이트(천사 고리) 색. a 가 세기이고 0 이면 띠가 없다
+    float4 _faceForward;              // 얼굴 그림자 지도의 앞 방향(물체 공간 xyz)
     float  _shadingShift;             // 계단 위치(shadingShiftFactor). 음수일수록 빛 쪽이 넓다
     float  _shadingToony;             // 계단의 날카로움(shadingToonyFactor). 1 이면 칼같이, 0 이면 램버트처럼 부드럽다
     float  _shadowReceive;            // 그림자 맵을 얼마나 받는가(0.x _ReceiveShadowRate). 1.0 은 늘 1
@@ -61,9 +63,13 @@ SW_MATERIAL_BEGIN
     float  _uvAnimationScrollSpeedY;  // UV 스크롤 v 속도(uvAnimationScrollYSpeedFactor, glTF UV — v 는 아래가 +)
     float  _uvAnimationRotationSpeed; // UV 회전 속도(uvAnimationRotationSpeedFactor, 라디안 / 초, 중심 (0.5, 0.5))
     uint   _uvAnimationMaskMap;       // UV 애니메이션 마스크(uvAnimationMaskTexture · 0.x _UvAnimMaskTexture) — b 를 쓴다. 없으면 흰색이라 전체가 움직인다
+    float  _hairBandHeight;           // 띠 중심 — 시선 공간 노멀의 세로 성분(-1 ~ 1)
+    float  _hairBandWidth;            // 띠 반폭(같은 단위)
+    float  _faceShadowSoftness;       // 얼굴 그림자 경계의 반폭
+    uint   _rampMap;                  // 램프 텍스처 — 있으면 그늘색 대신 u = 셰이딩 값으로 읽은 색을 기본색에 곱한다
+    uint   _faceShadowMap;            // 얼굴 그림자 문턱 지도(r) — 있으면 노멀 대신 빛의 수평 각으로 계단을 정한다. 오른쪽(+X)에서 오는 빛 기준으로 그린다
     // 원소 크기를 16 의 배수로 — DX 의 촘촘한 간격과 GL std430 배열 간격이 같아야 한다(ShaderBindingValidator::validateStructuredElementLayouts). 머티리얼 속성이 아니다
     SW_MATERIAL_PADDING( 0 );
-    SW_MATERIAL_PADDING( 1 );
 }
 SW_MATERIAL_END
 
@@ -81,6 +87,15 @@ struct MaterialVaryings
     nointerpolation float4 _outlineColor : TEXCOORD8; // rgb 색 · a 빛 섞기
     nointerpolation float4 _alphaParams : TEXCOORD9;  // x 기본색 알파 · y 컷오프
     nointerpolation uint   _baseColorMap : TEXCOORD10;
+};
+#elif !defined( MATERIAL_DISPLACEMENT )
+    #define SW_MATERIAL_CUSTOM_VARYINGS
+// 얼굴 그림자 지도가 물체의 방향을 알아야 한다. 변위 머티리얼은 사용자 보간 칸을 나르지 못해 지도가 꺼진다.
+// shortcut: 물체 행렬만 본다 — 스킨 뼈로만 돌린 머리는 따라가지 않는다. 고개를 크게 돌리는 연출이 생기면 머리 뼈 방향을 인스턴스에 싣는다.
+struct MaterialVaryings
+{
+    nointerpolation float3 _axisX : TEXCOORD8; // 물체 공간 x 축의 월드 방향
+    nointerpolation float3 _axisZ : TEXCOORD9; // 물체 공간 z 축의 월드 방향
 };
 #else
     #define SW_MATERIAL_DEFAULT_VARYINGS
@@ -106,18 +121,42 @@ float3 computeAmbient()
     return g_KeyLightColor.rgb * g_KeyLightColor.a;
 }
 
+/** @brief 램프 · 얼굴 그림자 지도의 입력입니다. 번호가 kInvalidIndex 면 그 기능이 꺼진다. */
+struct ToonShading
+{
+    uint   _rampMap;
+    uint   _faceShadowMap;
+    float  _faceShadowSoftness;
+    float2 _uv;
+    float3 _faceForward; // 월드 수평면의 단위 벡터
+    float3 _faceRight;
+};
+
+/** @brief 빛 하나의 계단 값(0 = 그늘 · 1 = 빛)입니다. 얼굴 그림자 지도가 있으면 노멀 대신 빛의 수평 각으로 정합니다. */
+float computeToonStep( ToonShading toon, float3 normal, float3 toLight, float shadingShift, float shadingToony )
+{
+    if ( toon._faceShadowMap == kInvalidIndex )
+        return linearStep( -1.0f + shadingToony, 1.0f - shadingToony, dot( normal, toLight ) + shadingShift );
+    const float2 flat      = toLight.xz;
+    const float  flatScale = 1.0f / max( length( flat ), 1e-4f );
+    const float  front     = dot( flat, toon._faceForward.xz ) * flatScale;
+    const float  side      = dot( flat, toon._faceRight.xz ) * flatScale;
+    // 왼쪽에서 오는 빛은 지도를 좌우로 뒤집어 읽는다.
+    const float2 faceUv    = ( side < 0.0f ) ? float2( 1.0f - toon._uv.x, toon._uv.y ) : toon._uv;
+    const float  threshold = 1.0f - MaterialTexture::sampleLevel( toon._faceShadowMap, faceUv, 0.0f ).r;
+    return smoothstep( threshold - toon._faceShadowSoftness, threshold + toon._faceShadowSoftness + 1e-4f, front * 0.5f + 0.5f + shadingShift );
+}
+
 /**
  * @brief 빛 목록 전부의 툰 셰이딩 합과 직접광의 합을 구합니다.
  * @param outDirectLighting 빛마다의 색 × 세기 × 감쇠 합(그림자 · 노멀과 무관) — 림 · 외곽선이 빛을 섞을 때 쓴다
  * @details 빛은 커서(lighting.hlsli LightCursor::begin)로 돈다. 3D 빛이 없으면 0 이다(Lighting::shadeLights 와 같은 규칙 — 키라이트로 대신하지 않는다).
  */
-float3 shadeToonLights( float3 litColor, float3 shadeColor, float3 worldPosition, float3 normal, float shadingShift, float shadingToony,
+float3 shadeToonLights( ToonShading toon, float3 litColor, float3 shadeColor, float3 worldPosition, float3 normal, float shadingShift, float shadingToony,
                         float shadowReceive, uint receiverChannels, out float3 outDirectLighting )
 {
     float3      color             = float3( 0.0f, 0.0f, 0.0f );
     float3      directLighting    = float3( 0.0f, 0.0f, 0.0f );
-    const float lower             = -1.0f + shadingToony;
-    const float upper             = 1.0f - shadingToony;
     const float directionalShadow = Shadow::sampleBeforeLightLoop( worldPosition, normal );
     LightCursor cursor            = LightCursor::begin( worldPosition, receiverChannels );
     LightData   light;
@@ -130,9 +169,12 @@ float3 shadeToonLights( float3 litColor, float3 shadeColor, float3 worldPosition
 
         // 그림자는 그것을 받는 빛(params.x)마다다 — 방향광은 캐스케이드, 점광 · 스폿은 자기 타일(LightData::computeShadow). 계단을 지난 뒤에 곱한다(MToon 1.0) — 그림자 경계도 그림자색으로 떨어진다.
         const float  shadowTerm = lerp( 1.0f, light.computeShadow( worldPosition, normal, directionalShadow ), shadowReceive );
-        const float  shading    = linearStep( lower, upper, dot( normal, toLight ) + shadingShift ) * shadowTerm;
+        const float  shading    = computeToonStep( toon, normal, toLight, shadingShift, shadingToony ) * shadowTerm;
         const float3 radiance   = light.computeRadiance( worldPosition, attenuation );
-        color += lerp( shadeColor, litColor, shading ) * radiance;
+        float3       tone       = lerp( shadeColor, litColor, shading );
+        if ( toon._rampMap != kInvalidIndex )
+            tone = litColor * MaterialTexture::sampleLevel( toon._rampMap, float2( clamp( shading, 0.004f, 0.996f ), 0.5f ), 0.0f ).rgb; // 양 끝 텍셀을 감아 읽지 않는다
+        color += tone * radiance;
         directLighting += radiance;
     }
     outDirectLighting = directLighting;
@@ -263,6 +305,36 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
 
 #else
 
+    #if defined( SW_MATERIAL_CUSTOM_VARYINGS )
+MaterialVaryings computeMaterialVaryings( VertexContext context )
+{
+    MaterialVaryings varyings;
+    varyings._axisX = mul( float4( 1.0f, 0.0f, 0.0f, 0.0f ), context._instance._world ).xyz;
+    varyings._axisZ = mul( float4( 0.0f, 0.0f, 1.0f, 0.0f ), context._instance._world ).xyz;
+    return varyings;
+}
+    #endif
+
+/** @brief 머티리얼과 물체 방향으로 ToonShading 을 채웁니다. */
+ToonShading makeToonShading( PixelContext context, MaterialData material, float2 uv )
+{
+    ToonShading toon;
+    toon._rampMap            = material._rampMap;
+    toon._faceShadowMap      = kInvalidIndex;
+    toon._faceShadowSoftness = material._faceShadowSoftness;
+    toon._uv                 = uv;
+    toon._faceForward        = float3( 0.0f, 0.0f, 1.0f );
+    toon._faceRight          = float3( 1.0f, 0.0f, 0.0f );
+    #if defined( SW_MATERIAL_CUSTOM_VARYINGS )
+    const float3 forward = context._user._axisX * material._faceForward.x + context._user._axisZ * material._faceForward.z;
+    const float2 flat    = forward.xz / max( length( forward.xz ), 1e-4f );
+    toon._faceShadowMap  = material._faceShadowMap;
+    toon._faceForward    = float3( flat.x, 0.0f, flat.y );
+    toon._faceRight      = float3( flat.y, 0.0f, -flat.x ); // cross( 위, 앞 )
+    #endif
+    return toon;
+}
+
 MaterialSurface computeMaterialSurface( PixelContext context )
 {
     // UV 애니메이션(MToon uvAnimation*)은 모든 머티리얼 텍스처에 같은 UV 로 적용한다 — 맷캡만 시선 UV 다.
@@ -308,8 +380,8 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
     const float3 shadeColor = computeShadeColor( context, material, uv );
 
     float3       directLighting;
-    float3       color   = shadeToonLights( litColor.rgb, shadeColor, context._worldPosition, surface._normal, shadingShift, material._shadingToony,
-                                            material._shadowReceive, context._lightingChannels, directLighting );
+    float3       color   = shadeToonLights( makeToonShading( context, material, uv ), litColor.rgb, shadeColor, context._worldPosition, surface._normal,
+                                            shadingShift, material._shadingToony, material._shadowReceive, context._lightingChannels, directLighting );
     const float3 ambient = computeAmbient();
     color += litColor.rgb * ambient;
 
@@ -321,6 +393,14 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
         rim += material._matcapColor.rgb * MaterialTexture::sampleIndex( material._matcapMap, computeMatcapUv( surface._normal, viewDirection ) ).rgb;
     rim *= MaterialTexture::sampleIndex( material._rimMultiplyMap, uv ).rgb; // 림 곱 텍스처(rimMultiplyTexture) — 없으면 흰색이라 그대로
     color += rim * lerp( float3( 1.0f, 1.0f, 1.0f ), directLighting + ambient, material._rimLightingMix );
+
+    // 머리카락 띠 — 시선 공간 노멀의 세로 성분이 같은 높이인 자리를 밝혀 카메라를 돌려도 고리가 따라온다(셀 애니메이션의 천사 고리).
+    if ( material._hairBandColor.a > 0.0f )
+    {
+        const float height = 1.0f - 2.0f * computeMatcapUv( surface._normal, viewDirection ).y;
+        const float band   = 1.0f - smoothstep( material._hairBandWidth * 0.5f, material._hairBandWidth + 1e-4f, abs( height - material._hairBandHeight ) );
+        color += material._hairBandColor.rgb * ( material._hairBandColor.a * band ) * ( directLighting + ambient );
+    }
 
     color += material._emissiveColor.rgb * material._emissiveStrength * MaterialTexture::sampleIndex( material._emissiveMap, uv ).rgb;
     return float4( color, litColor.a );

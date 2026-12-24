@@ -1697,8 +1697,8 @@ namespace sw
         const ResolvedPart*       pBody    = _bodyPart >= 0 ? &resolved._listPart[static_cast<size_t>( _bodyPart )] : nullptr;
         for ( const ResolvedMaterialValue& value : resolved._listMaterialValue )
         {
-            if ( value._target != ResolvedMaterialTarget::Parameter )
-                continue; // 염색 마스크 채널과 팔레트 슬롯은 그것을 읽는 머티리얼이 생기면 적용한다
+            if ( value._target == ResolvedMaterialTarget::DyeChannel )
+                continue; // 염색 마스크 채널은 그것을 읽는 머티리얼이 생기면 적용한다. 팔레트 칸(`_swapTo0` 류)은 값 그대로 매개변수다
             // 구간을 적은 값은 그 구간을 그리는 메시에만 건다(@p source 는 그 메시가 그리는 원본 구간 이름) — 부품마다, 구간마다 셰이더 효과를 달리한다.
             const auto applyToMesh = [&value]( MeshComponent& mesh, const hashed_string& source )
             {

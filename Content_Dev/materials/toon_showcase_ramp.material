@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 툰 기능 장면(toon_features.scene.xml)의 램프 · 머리카락 띠 구 — 3 단 램프(보라 그늘 · 분홍 경계 · 밝은 면)와 흰 고리. -->
+<MaterialDef formatVersion="0" name="ToonShowcaseRamp" _base="guid:79b3c3894614cf93ad65e9c8600b588f">
+	<_properties>
+		<item name="_rampMap" assetPath="guid:c9cfccab3aebe01bb63b2c72ce5d7c19" />
+		<item name="_hairBandColor" defaultValue="1.0 0.95 0.9 0.6" />
+		<item name="_hairBandHeight" defaultValue="0.55" />
+	</_properties>
+</MaterialDef>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 툰 기능 장면(toon_features.scene.xml)의 얼굴 그림자 구 — 계단이 노멀이 아니라 문턱 지도와 빛의 수평 각을 따른다. -->
+<MaterialDef formatVersion="0" name="ToonShowcaseFace" _base="guid:79b3c3894614cf93ad65e9c8600b588f">
+	<_properties>
+		<item name="_faceShadowMap" assetPath="guid:801e4de39250a1deef388e8dfa7bfe2b" />
+		<item name="_faceForward" defaultValue="0 0 -1 0" />
+	</_properties>
+</MaterialDef>
