@@ -129,6 +129,28 @@ namespace sw
         return _pCatalog->getRules()._overcharmDamageTakenScale;
     }
 
+    float32 MetroidvaniaTrinketLoadout::computeSynergyDamageScale() const
+    {
+        float32 scale = 1.0f;
+        for ( const MetroidvaniaSynergyDef& synergy : _pCatalog->getSynergies() )
+        {
+            if ( isEquipped( synergy._first ) && isEquipped( synergy._second ) )
+                scale *= synergy._damageScale;
+        }
+        return scale;
+    }
+
+    bool MetroidvaniaTrinketLoadout::hasCompass() const
+    {
+        for ( const hashed_string& charmID : _listEquipped )
+        {
+            const MetroidvaniaTrinketFragment* pCharm = findTrinket( charmID );
+            if ( pCharm != nullptr && pCharm->_bCompass )
+                return true;
+        }
+        return false;
+    }
+
     bool MetroidvaniaTrinketLoadout::isOwned( const hashed_string& charmID ) const
     {
         return VectorUtil::contains( _listOwned, charmID );

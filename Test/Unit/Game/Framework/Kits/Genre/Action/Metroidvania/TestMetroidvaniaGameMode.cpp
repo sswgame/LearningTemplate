@@ -256,6 +256,37 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, DownSlashBouncesOffTheEnemy )
     test._manager.endPlay();
 }
 
+/** @brief [MetroidvaniaGameModeTest] 문장의 도구는 바라보는 쪽 적을 맞히고 수가 줄며, 속마음은 곁의 적에게서 듣고 잠시 뒤 지워진다 */
+SW_TEST_CASE( MetroidvaniaGameModeTest, CrestToolHitsAheadAndListeningReadsAThought )
+{
+    MetroidvaniaDirectorTest test;
+    string                   directorXML( kMetroidvaniaDirectorXML );
+    directorXML.insert( directorXML.find( "_enemyStartup=" ), "_enemyReach=\"0.1\" " );
+    SW_REQUIRE_TRUE( test.open( directorXML.c_str() ) );
+    string catalogXML( kMetroidvaniaDirectorCatalogXML );
+    catalogXML.insert( catalogXML.find( "boss=\"true\"" ), "thought=\"the bell\" " );
+    catalogXML.insert( catalogXML.find( "</Metroidvania>" ), "<Crest id=\"wanderer\" tool=\"needle\"/><Tool id=\"needle\" damage=\"1\" range=\"30\" ammo=\"2\"/>" );
+    SW_REQUIRE_TRUE( test._catalog.loadFromDetachedText( catalogXML, "MetroidvaniaGameModeTest" ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    SW_EXPECT_EQUAL( 2, test._pGameMode->getToolAmmo() );
+    test.run( 2 );
+
+    MetroidvaniaPlayerCommand command;
+    command._bToolPressed   = SW_TRUE;
+    command._bListenPressed = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( command ) );
+    test.run( 3 );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getToolAmmo() );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getToolHitCount() );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getThoughtCount() );
+    SW_EXPECT_TRUE( test._pGameMode->getThought() == "the bell" );
+    test.run( 200 ); // 3 초가 지나면 글이 지워진다
+    SW_EXPECT_TRUE( test._pGameMode->getThought().empty() );
+    test._manager.endPlay();
+}
+
 /** @brief [MetroidvaniaGameModeTest] 보스에게 맞아 죽으면 기다린 뒤 쉰 곳에서 되살아나고 보스는 그대로 서 있다 */
 SW_TEST_CASE( MetroidvaniaGameModeTest, DeathReturnsToTheRestedSite )
 {

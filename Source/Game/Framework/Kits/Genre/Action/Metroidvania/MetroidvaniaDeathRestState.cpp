@@ -161,6 +161,12 @@ namespace sw
         return VectorUtil::containsBy<&MetroidvaniaKillRecord::_spawnID>( _listKill, spawnID ) == false;
     }
 
+    void MetroidvaniaDeathRestState::reviveSpawn( const hashed_string& spawnID )
+    {
+        VectorUtil::removeIf( _listKill, [&spawnID]( const MetroidvaniaKillRecord& record )
+        { return record._spawnID == spawnID; } );
+    }
+
     void MetroidvaniaDeathRestState::pollEvents( vector<MetroidvaniaDeathRestEvent>& outListEvent )
     {
         _eventBuffer.moveAllTo( outListEvent );

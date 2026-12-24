@@ -73,8 +73,12 @@ namespace sw
         bool  isOvercharmed() const { return computeUsedNotches() > _notchCount; }
         /** @brief 넘겨 끼었으면 규칙의 배율을, 아니면 1을 반환합니다. */
         float32 computeDamageTakenScale() const;
-        bool    isOwned( const hashed_string& charmID ) const;
-        bool    isEquipped( const hashed_string& charmID ) const;
+        /** @brief 함께 낀 조합(`<Synergy>`)의 주는 피해 배율 곱입니다. 조합이 없으면 1 입니다. */
+        float32 computeSynergyDamageScale() const;
+        /** @brief 낀 부적 가운데 나침반(`compass`)이 있으면 true 입니다. */
+        bool hasCompass() const;
+        bool isOwned( const hashed_string& charmID ) const;
+        bool isEquipped( const hashed_string& charmID ) const;
 
         int32                        getNotchCount() const { return _notchCount; }
         const vector<hashed_string>& getEquipped() const { return _listEquipped; }

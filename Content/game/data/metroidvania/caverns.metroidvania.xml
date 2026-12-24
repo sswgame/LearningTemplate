@@ -23,6 +23,16 @@
 	<Site id="bench" area="hall" rest="true"/>
 	<Site id="lift_hall" area="hall" fastTravel="true"/>
 	<Site id="lift_throne" area="throne" fastTravel="true"/>
+	<Site id="board" area="hall" quest="cull_husk"/>
+	<Site id="altar" area="hall" rush="husk_trial"/>
+	<!-- 문장(실크송의 Crest): 첫 줄로 판을 시작하고 쉬는 곳에서 V 로 갈아 낀다. 방랑자는 배율이 모두 1, 수확자는 세고 길지만 느리고 공중에서도 집중한다. -->
+	<Crest id="wanderer" tool="needle"/>
+	<Crest id="reaper" damageScale="1.3" reachScale="1.2" intervalScale="1.5" airFocus="true" tool="disc"/>
+	<Tool id="needle" damage="25" range="7" ammo="3"/>
+	<Tool id="disc" damage="45" range="4" ammo="2"/>
+	<Synergy id="keen_husk" first="edge" second="husk_charm" damageScale="1.2"/>
+	<Quest id="cull_husk" enemy="husk" count="1" reward="10" charm="compass"/>
+	<Rush id="husk_trial" enemy="husk" rounds="2" reward="20"/>
 	<Pickup id="wings" area="gallery" ability="wings"/>
 	<Pickup id="edge" area="throne" charm="edge"/>
 	<Pickup id="vessel" area="hall" flaskChargeUpgrades="1"/>
@@ -30,12 +40,12 @@
 	<Pickup id="draught" area="gallery" flaskPotencyUpgrades="1"/>
 	<!-- 허물의 타격 규칙(공용 StrikeState): 준비 동작의 마지막 0.2 초에 정면에서 치면 카운터(게이지 4 배), 게이지가 무너지면 다음 공격이 일격 처치.
 	     머리는 위에서, 꼬리는 등 뒤에서 맞는다. 꼬리는 베어 자르거나 시체에서 갈무리한다(E). -->
-	<Enemy id="husk" currency="5" loot="husk">
+	<Enemy id="husk" currency="5" loot="husk" thought="The bell... I was to ring the bell.">
 		<Strike backDamageScale="1.5" backPoiseScale="2" brokenDamageScale="1.5" counterWindow="0.2" counterPoiseScale="4" hitstop="0.08" executionMarks="1" breakNeedsHeavy="true">
 			<Part name="head" zone="High" damageScale="1.3" poiseScale="2" breakHealth="40" woundHealth="30" woundDamageScale="1.5"/>
 			<Part name="tail" zone="Back" severHealth="30" carveTable="husk_tail" carveCount="1"/>
 		</Strike>
 	</Enemy>
-	<Enemy id="sentry" guard="true" guardCostScale="0.25"/>
+	<Enemy id="sentry" guard="true" guardCostScale="0.25" thought="None may pass while the warden sleeps."/>
 	<Enemy id="warden" boss="true" flag="boss_warden" currency="60"/>
 </Metroidvania>

@@ -118,7 +118,13 @@ namespace sw
         PROPERTY()
         uint8 _bCharmPressed{ SW_FALSE }; ///< 쉬는 곳 곁에서 부적을 모두 끼거나 벗는다
         PROPERTY()
-        uint8 _bFocusHeld{ SW_FALSE }; ///< 영혼으로 집중 회복(땅에서 누른 채)
+        uint8 _bFocusHeld{ SW_FALSE }; ///< 영혼으로 집중 회복(땅에서 누른 채, 문장이 허락하면 공중에서도)
+        PROPERTY()
+        uint8 _bToolPressed{ SW_FALSE }; ///< 문장의 도구를 던진다
+        PROPERTY()
+        uint8 _bCrestPressed{ SW_FALSE }; ///< 쉬는 곳 곁에서 다음 문장으로 갈아 낀다
+        PROPERTY()
+        uint8 _bListenPressed{ SW_FALSE }; ///< 곁의 적의 속마음을 듣는다
 
         /** @brief 앞 입력 @p queued 가 아직 쓰이지 않은 누름을 이 입력의 누름에 합칩니다(이동 · 든 상태는 이 입력이 이긴다). */
         void mergeQueuedPresses( const MetroidvaniaPlayerCommand& queued )
@@ -130,6 +136,9 @@ namespace sw
             _bUsePressed    = static_cast<uint8>( _bUsePressed | queued._bUsePressed );
             _bFlaskPressed  = static_cast<uint8>( _bFlaskPressed | queued._bFlaskPressed );
             _bCharmPressed  = static_cast<uint8>( _bCharmPressed | queued._bCharmPressed );
+            _bToolPressed   = static_cast<uint8>( _bToolPressed | queued._bToolPressed );
+            _bCrestPressed  = static_cast<uint8>( _bCrestPressed | queued._bCrestPressed );
+            _bListenPressed = static_cast<uint8>( _bListenPressed | queued._bListenPressed );
         }
     };
 
@@ -312,6 +321,28 @@ namespace sw
             return _run.transform( []( const MetroidvaniaRun& run )
             { return static_cast<int32>( run._loadout.getEquipped().size() ); } );
         }
+        /** @brief 지금 문장입니다. 문장이 없는 카탈로그면 nullptr 입니다. */
+        const MetroidvaniaCrestDef* findCurrentCrest() const;
+        FUNCTION( Watch = "Metroidvania.Crest", Tooltip = "Index of the crest worn" )
+        int32 getCrestIndex() const { return _crest; }
+        FUNCTION( Watch = "Metroidvania.ToolAmmo", Tooltip = "Tools left to throw" )
+        int32 getToolAmmo() const { return _toolAmmo; }
+        FUNCTION( Watch = "Metroidvania.ToolHits", Tooltip = "Thrown tools that hit an enemy" )
+        int32 getToolHitCount() const { return _toolHitCount; }
+        FUNCTION( Watch = "Metroidvania.QuestsDone", Tooltip = "Board quests rewarded" )
+        int32 getQuestDoneCount() const { return static_cast<int32>( _listQuestDone.size() ); }
+        FUNCTION( Watch = "Metroidvania.RushRound", Tooltip = "Enemies beaten in the running boss-rush; 0 when none runs" )
+        int32 getRushRound() const { return _rushRound; }
+        FUNCTION( Watch = "Metroidvania.RushesCleared", Tooltip = "Rush challenges won" )
+        int32 getRushClearCount() const { return _rushClearCount; }
+        FUNCTION( Watch = "Metroidvania.Thoughts", Tooltip = "Thoughts heard" )
+        int32 getThoughtCount() const { return _thoughtCount; }
+        /** @brief 지금 HUD 에 뜬 속마음입니다. 없으면 빈 글입니다. */
+        const string& getThought() const { return _thought; }
+        /** @brief 나침반을 끼고 지금 방의 지역 지도를 샀으면 방 이름입니다. 아니면 빈 이름입니다. */
+        hashed_string findCompassRoom() const;
+        FUNCTION( Watch = "Metroidvania.CompassShows", Tooltip = "1 when the compass shows the current room on the HUD" )
+        int32 getCompassShows() const { return findCompassRoom().empty() ? 0 : 1; }
         /** @brief 가진 통화를 결과 값 `money` 로 냅니다. */
         void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
 
@@ -330,9 +361,21 @@ namespace sw
         [[nodiscard]] bool populateTerrain();
         /** @brief 씬 배치로 적을 세웁니다. 카탈로그 체력 규칙이 거절되면 false 입니다. */
         [[nodiscard]] bool populateEnemies( vector<MetroidvaniaEnemy>& outListEnemy ) const;
-        void               stepExplore( StepSeconds step );
-        void               stepMovement( StepSeconds step );
-        void               stepPlayerCombat( StepSeconds step );
+        /** @brief 씬 배치 @p index 의 적 하나를 세웁니다. */
+        [[nodiscard]] optional<MetroidvaniaEnemy> makeEnemy( size_t index ) const;
+        /** @brief 문장 · 도구 · 게시판 · 도전 · 귀 기울이기 입력을 처리합니다. */
+        void stepSideInputs( StepSeconds step );
+        void switchCrest();
+        void refillTool();
+        void throwTool();
+        void listen();
+        /** @brief 게시판: 걸린 의뢰를 받거나, 다 채웠으면 보상을 줍니다. */
+        void useBoard( const hashed_string& questID );
+        /** @brief 연속 도전에서 쓰러진 적을 다시 세우거나 끝냅니다. */
+        void stepRush();
+        void stepExplore( StepSeconds step );
+        void stepMovement( StepSeconds step );
+        void stepPlayerCombat( StepSeconds step );
         /** @brief 강공을 누르는 동안 모으고, 떼면 스태미나를 쓰고 칩니다. */
         void stepHeavyAttack( StepSeconds step );
         void stepEnemies( StepSeconds step );
@@ -480,6 +523,32 @@ namespace sw
         int32 _focusCount{ 0 };
         PROPERTY( RuntimeState )
         int32 _pogoCount{ 0 };
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _crest{ 0 }; ///< 카탈로그 `<Crest>` 순번
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _toolAmmo{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _toolHitCount{ 0 };
+        PROPERTY( RuntimeState )
+        hashed_string _quest{}; ///< 받은 의뢰(비어 있으면 없음)
+        PROPERTY( RuntimeState )
+        int32 _questKills{ 0 };
+        PROPERTY( RuntimeState )
+        vector<hashed_string> _listQuestDone{};
+        PROPERTY( RuntimeState )
+        hashed_string _rush{}; ///< 도는 연속 도전(비어 있으면 없음)
+        PROPERTY( RuntimeState )
+        int32 _rushRound{ 0 };
+        PROPERTY( RuntimeState )
+        hashed_string _rushRevive{}; ///< 다음 걸음 끝에 다시 세울 배치 id
+        PROPERTY( RuntimeState )
+        int32 _rushClearCount{ 0 };
+        PROPERTY( RuntimeState )
+        string _thought{};
+        PROPERTY( RuntimeState )
+        Countdown _thoughtShow{};
+        PROPERTY( RuntimeState )
+        int32 _thoughtCount{ 0 };
         /// 읽는 중 씬의 적 생성점에서 다시 채우고(`populateEnemies`) 수를 `expect` 로 맞추므로 손 본문이 싣는다.
         PROPERTY( CustomState )
         vector<MetroidvaniaEnemy> _listEnemy;

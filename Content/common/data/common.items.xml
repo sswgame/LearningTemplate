@@ -86,6 +86,8 @@
   <Item id="edge" name="Keen Edge" category="Trinket"><Stats damage="5"/><MetroidvaniaTrinket cost="2"/></Item>
   <!-- 허물이 떨어뜨리는 부적(game/data/metroidvania/caverns.loot.xml). 슬롯 하나를 쓴다. -->
   <Item id="husk_charm" name="Husk Charm" category="Trinket"><Stats damage="1"/><MetroidvaniaTrinket cost="1"/></Item>
+  <!-- 게시판 의뢰 보상(caverns.metroidvania.xml 의 <Quest charm>). 끼고 그 지역 지도를 사면 HUD 가 지금 방을 보인다. -->
+  <Item id="compass" name="Wayward Compass" category="Trinket"><MetroidvaniaTrinket cost="1" compass="true"/></Item>
   <!-- 파수꾼 장비(시연 maps/equipment_demo) — 낀 동안의 효과(wornEffects) · 어빌리티 칸(sockets) · 강화(enhance) · 분해(<Salvage>) · 귀속(bound).
        투구와 장화는 세트 Warden 이다(appearance.equipmentsets.xml). -->
   <Item id="helm_warden" name="Warden Helm" category="Armor" slot="Head" visual="helmet_knight_gilded" tags="Armor.Heavy" wornEffects="GE_WardenVigor" sockets="Gem" enhance="ForgeArmor"><Stats armor="3"/><Salvage item="iron_shard" count="1"/></Item>
