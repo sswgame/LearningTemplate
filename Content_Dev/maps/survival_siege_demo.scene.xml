@@ -1,6 +1,6 @@
 <Scene formatVersion="0" name="SurvivalSiegeDemo">
 	<!-- 감염체의 벽 · 문 · 종류 규칙 시나리오(automation/testbed/survival_siege)의 무대. 감염체(팀 1)가 팀 0 의 표적을 쫓는다. 표적과 감염체는 60 m 씩 떨어진 줄에 선다.
-	     x=0 정적 충돌체를 가진 문, x=60 혼자서는 못 넘는 벽과 벽타기 둘, x=120 탱커와 바리케이드, x=180 침 뱉는 종류. -->
+	     x=0 정적 충돌체를 가진 문, x=60 혼자서는 못 넘는 벽과 벽타기 둘, x=120 탱커와 바리케이드, x=180 침 뱉는 종류, x=240 등과 빛에 모이는 감염체, x=300 발소리와 눈먼 감염체. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
@@ -135,6 +135,61 @@
 					<SceneComponent _localID="12574257654564749349" _localPosition="180,0,7" _localRotation="0,3.14159,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.5,1.8,0.5" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<ThreatComponent _localID="8802144070180014008" _moveSpeed="1.5" _spitRange="12" _poolRadius="2" _poolDuration="3" _poolAction="acid" _poolEffect="guid:33fcdf06a30b4593ad8c78e306cdc568" _attackCooldownDuration="5" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- x=240: 빛 — 꺼진 등. 켜면(상호작용) 아무것도 못 느낀 감염체가 온다 -->
+		<entity id="15" name="Lamp">
+			<GameObject _schemaVersion="0" _name="Lamp" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="240,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.2,1.2,0.2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<GimmickTriggerComponent _localID="5906677949702648734" />
+					<PointLightComponent _localID="6048688584444471341" _localPosition="0,1.4,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _color="1,0.85,0.6,1" _intensity="2" _radius="6" />
+					<GimmickComponent _localID="12667660158642495557" _stepTime="0.016666668">
+						<_listNode>
+							<GimmickNodeDesc _id="switch" _kind="Interaction" _params="" />
+							<GimmickNodeDesc _id="light" _kind="Light" _params="startOn=0; intensity=1" />
+						</_listNode>
+						<_listNodeTarget>
+							<item>0</item>
+							<item>0</item>
+						</_listNodeTarget>
+						<_listWire>
+							<GimmickWireDesc _from="switch.OnUsed" _to="light.Toggle" _bInvert="false" />
+						</_listWire>
+					</GimmickComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="16" name="LightSeeker">
+			<GameObject _schemaVersion="0" _name="LightSeeker" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="240,0,10" _localRotation="0,3.14159,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,1.6,0.6" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<ThreatComponent _localID="8802144070180014009" _moveSpeed="2" _lightRange="15" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- x=300: 소음 — 살금살금 움직이면 눈먼 감염체가 모르고, 뛰면 듣고 온다 -->
+		<entity id="17" name="Runner">
+			<GameObject _schemaVersion="0" _name="Runner" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="300,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="false" />
+					<NoiseEmitterComponent _localID="8802144070180018001" _radiusPerSpeed="3" _silentSpeed="1.5" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="18" name="BlindListener">
+			<GameObject _schemaVersion="0" _name="BlindListener" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="300,0,10" _localRotation="0,3.14159,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,1.6,0.6" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<ThreatComponent _localID="8802144070180014010" _moveSpeed="2">
+						<_senses _sightRange="0" _loseSightRange="0" _sightHalfAngle="60" _peripheralRange="0" _hearingScale="1" _memoryDuration="3" />
+					</ThreatComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>

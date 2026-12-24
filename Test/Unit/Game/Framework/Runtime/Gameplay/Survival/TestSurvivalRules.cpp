@@ -1,11 +1,14 @@
 #include "pch.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Rendering/Visual/Component/PointLightComponent.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/NoiseEmitterComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Stealth/Component/StealthObserverComponent.h"
@@ -211,6 +214,59 @@ SW_TEST_CASE( SurvivalRulesTest, AcidPoolPulsesUntilItDries )
     const hashed_string wound( "wound" );
     SW_EXPECT_NEAR( 0.4f, arrNeeds[0]->getRatio( wound ), kSurvivalTolerance );
     SW_EXPECT_NEAR( 1.0f, arrNeeds[1]->getRatio( wound ), kSurvivalTolerance );
+}
+
+/** @brief [SurvivalRulesTest] 아무것도 못 느끼면 켜진 등으로 가고, 끄면 그 자리에 선다 */
+SW_TEST_CASE( SurvivalRulesTest, LampLuresUntilSwitchedOff )
+{
+    GameObjectManager manager;
+    GameObject*       pLamp      = manager.createGameObject( hashed_string( "Lamp" ) );
+    SceneComponent*   pLampScene = pLamp->addComponent<SceneComponent>();
+    pLampScene->setLocalPosition( float3{ 0.0f, 0.0f, 8.0f } );
+    PointLightComponent* pLight = pLamp->addComponent<PointLightComponent>();
+    pLight->setWorldPosition( float3{ 0.0f, 0.0f, 8.0f } );
+    pLight->setIntensity( 2.0f );
+    pLight->setRadius( 6.0f );
+
+    GameObject*      pThreatObject = manager.createGameObject( hashed_string( "Zombie" ) );
+    SceneComponent*  pScene        = pThreatObject->addComponent<SceneComponent>();
+    ThreatComponent* pThreat       = pThreatObject->addComponent<ThreatComponent>();
+    test::ReflectedFieldRead::write( *pThreat, "_lightRange", 15.0f );
+    test::ReflectedFieldRead::write( *pThreat, "_moveSpeed", 1.0f );
+    test::ReflectedFieldRead::write( *pThreat, "_frameTime", 1.0f );
+
+    pThreat->update( manager );
+    SW_EXPECT_NEAR( 1.0f, pScene->getWorldPosition()._z, kSurvivalTolerance );
+    pLight->setIntensity( 0.0f );
+    pThreat->update( manager );
+    SW_EXPECT_NEAR( 1.0f, pScene->getWorldPosition()._z, kSurvivalTolerance );
+}
+
+/** @brief [SurvivalRulesTest] 살금살금은 조용하고, 빨리 움직이면 소리를 낸다 */
+SW_TEST_CASE( SurvivalRulesTest, FootstepsAreLoudOnlyWhenFast )
+{
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Runner" ) );
+    SceneComponent*   pScene  = pObject->addComponent<SceneComponent>();
+    (void)pObject->addComponent<AIStimulusSourceComponent>();
+    NoiseEmitterComponent* pNoise = pObject->addComponent<NoiseEmitterComponent>();
+    test::ReflectedFieldRead::write( *pNoise, "_radiusPerSpeed", 3.0f );
+    test::ReflectedFieldRead::write( *pNoise, "_silentSpeed", 1.5f );
+
+    const auto stride = [pNoise]()
+    {
+        for ( int32 step = 0; step < 30; ++step )
+        {
+            pNoise->stepOnce();
+        }
+    };
+    stride();
+    pScene->setLocalPosition( float3{ 0.2f, 0.0f, 0.0f } );
+    stride();
+    SW_EXPECT_EQ( 0, pNoise->getEmitCount() );
+    pScene->setLocalPosition( float3{ 3.2f, 0.0f, 0.0f } );
+    stride();
+    SW_EXPECT_EQ( 1, pNoise->getEmitCount() );
 }
 
 SW_TEST_FILE_END()

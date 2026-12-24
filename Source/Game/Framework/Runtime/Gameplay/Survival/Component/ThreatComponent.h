@@ -8,6 +8,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
@@ -74,6 +75,8 @@ namespace sw
         GameObject* pickGoal( GameObjectManager& manager, const float3& eye );
         /** @brief 감지한 대상 가운데 나를 보고 있는 것이 있으면 true 입니다. */
         bool isWatched( const GameObjectManager& manager, const float3& eye ) const;
+        /** @brief `_lightRange` 안에서 눈에 보이는 가장 가까운 켜진 점 · 원뿔 조명 자리입니다. */
+        optional<float3> findLight( const GameObjectManager& manager, const float3& eye ) const;
         /** @brief 다음 걸음이 서 있는 바리케이드에 막히면 기어오르기 시작하거나 치고 true 를 반환합니다. */
         bool attackBarrier( GameObjectManager& manager, const float3& position, const float3& next );
         /** @brief 기어오르는 중이면 벽 위에 머물다 시간이 다 되면 벽 너머에 내리고 true 를 반환합니다. */
@@ -103,6 +106,8 @@ namespace sw
         Radians _watchHalfAngle{ Radians::fromDegrees( 45.0f ) };
         PROPERTY( Category = "Rule", DisplayName = "Freeze Above Light", Min = 0.0, Tooltip = "Light exposure at or above which it cannot move or bite; 0 ignores light" )
         float32 _freezeLight{ 0.0f };
+        PROPERTY( Category = "Senses", DisplayName = "Light Range", Min = 0.0, Units = m, Tooltip = "With nothing else to chase it walks to a lit lamp this close; 0 ignores lamps" )
+        float32 _lightRange{ 0.0f };
         PROPERTY( Category = "Attack", DisplayName = "Attack Range", Min = 0.0, Units = m )
         float32 _attackRange{ 1.2f };
         PROPERTY( Category = "Attack", DisplayName = "Attack Cooldown", Min = 0.1, Units = s )

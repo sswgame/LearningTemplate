@@ -9,6 +9,8 @@
 #include "Engine/Rendering/VFX/VFXEffectDef.h"
 #include "Engine/Rendering/VFX/VFXEffectPoolSubsystem.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/Rendering/Visual/Component/PointLightComponent.h"
+#include "Engine/Rendering/Visual/Component/SpotLightComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -191,7 +193,7 @@ namespace sw
         const bool bLit     = _freezeLight > 0.0f && LightExposure::computeExposure( manager, eye, true, getOwner().getObjectID() ) >= _freezeLight;
         const bool bWatched = _bFreezeWhenWatched == SW_TRUE && isWatched( manager, eye );
         _bFrozen            = bLit || bWatched ? SW_TRUE : SW_FALSE;
-        if ( _bFrozen == SW_TRUE || _bHasGoal == SW_FALSE )
+        if ( _bFrozen == SW_TRUE )
             return;
 
         if ( pVictim != nullptr )
@@ -202,7 +204,15 @@ namespace sw
         }
         if ( trySpit( manager, *pScene, eye ) )
             return;
-        const float3  toGoal{ _goal._x - eye._x, 0.0f, _goal._z - eye._z };
+        float3 goal = _goal;
+        if ( _bHasGoal == SW_FALSE )
+        {
+            const optional<float3> light = findLight( manager, eye ); // 기억하지 않는다 — 끄면 그 자리에 선다
+            if ( light.has_value() == false )
+                return;
+            goal = *light;
+        }
+        const float3  toGoal{ goal._x - eye._x, 0.0f, goal._z - eye._z };
         const float32 distance = toGoal.getLength();
         if ( distance <= _attackRange )
         {
@@ -280,6 +290,38 @@ namespace sw
         const bool  bClear  = pObject != nullptr &&
                             ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( eye, _goal, getOwner().getObjectID(), pObject->getObjectID() );
         return bClear ? pObject : nullptr;
+    }
+
+    optional<float3> ThreatComponent::findLight( const GameObjectManager& manager, const float3& eye ) const
+    {
+        if ( _lightRange <= 0.0f )
+            return nullopt;
+        optional<float3> found{};
+        float32          nearest  = _lightRange;
+        const auto       consider = [&]( const LightComponent& light, float32 radius )
+        {
+            const bool bLit = light.isPendingDestroy() == false && light.isActiveInHierarchy() && light.getIntensity() > 0.0f && radius > 0.0f;
+            if ( bLit == false )
+                return;
+            const float3  position = light.getLightPosition();
+            const float32 distance = float3{ position._x - eye._x, 0.0f, position._z - eye._z }.getLength();
+            const bool    bSeen    = distance <= nearest && ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( eye, position, getOwner().getObjectID(), light.getOwner().getObjectID() );
+            if ( bSeen )
+            {
+                nearest = distance;
+                found   = position;
+            }
+        };
+        const ComponentRegistry& registry = manager.getComponentRegistry();
+        for ( const LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( LightKind::Point ) ) )
+        {
+            consider( *pLight, static_cast<const PointLightComponent*>( pLight )->getRadius() );
+        }
+        for ( const LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( LightKind::Spot ) ) )
+        {
+            consider( *pLight, static_cast<const SpotLightComponent*>( pLight )->getRadius() );
+        }
+        return found;
     }
 
     bool ThreatComponent::isWatched( const GameObjectManager& manager, const float3& eye ) const
