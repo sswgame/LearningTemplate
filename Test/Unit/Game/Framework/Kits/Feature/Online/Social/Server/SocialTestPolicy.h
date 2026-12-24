@@ -28,6 +28,9 @@ namespace sw::test
             policy._maxMember           = 100;
             policy._maxApplication      = 50;
             policy._maxStorageGrant     = 32;
+            policy._minRecruitRole      = GuildRole::Officer;
+            policy._minAnnouncementRole = GuildRole::Officer;
+            policy._minStorageRole      = GuildRole::Officer;
             policy._inviteLifetime      = kWeek;
             policy._applicationLifetime = kWeek;
             policy._activity            = makeActivity();

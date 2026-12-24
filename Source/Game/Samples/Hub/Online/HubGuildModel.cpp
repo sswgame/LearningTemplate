@@ -15,6 +15,7 @@ namespace sw
         , _activity{}
         , _listApplication{}
         , _listStorage{}
+        , _listGrant{}
         , _accountID{ kInvalidAccountID }
         , _revision{ 0 }
         , _doneCount{ 0 }
@@ -32,6 +33,7 @@ namespace sw
         _activity  = GuildActivityInfo{};
         _listApplication.clear();
         _listStorage.clear();
+        _listGrant.clear();
         ++_revision;
     }
 
@@ -49,6 +51,16 @@ namespace sw
             amount += item._amount;
         }
         return amount;
+    }
+
+    int64 HubGuildModel::getGrantRemaining() const
+    {
+        int64 remaining = 0;
+        for ( const GuildStorageGrant& grant : _listGrant )
+        {
+            remaining += grant._remaining;
+        }
+        return remaining;
     }
 
     int32 HubGuildModel::countOwnedBases() const
@@ -149,6 +161,7 @@ namespace sw
             _activity = GuildActivityInfo{};
             _listApplication.clear();
             _listStorage.clear();
+            _listGrant.clear();
             return;
         }
         using GetReply          = OnlineReplyDelegate<SocialMethod::GuildGet>;
@@ -186,8 +199,10 @@ namespace sw
     void HubGuildModel::onStorage( const OnlineResult<GuildStorageReply>& result )
     {
         ++_revision;
-        if ( result.isOk() )
-            _listStorage = result._reply._listStorage;
+        if ( result.isOk() == false )
+            return;
+        _listStorage = result._reply._listStorage;
+        _listGrant   = result._reply._listGrant;
     }
 
     // `send` 가 부르는 답 형식이다

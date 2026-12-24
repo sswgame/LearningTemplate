@@ -749,7 +749,7 @@ namespace sw
                     }
                     case GuildOperation::SetAnnouncement:
                     {
-                        if ( selfMember._role < GuildRole::Officer )
+                        if ( selfMember._role < _policy._minAnnouncementRole )
                             return fail( SocialResult::NotAllowed );
                         if ( _request._text.size() > static_cast<size_t>( GuildLimit::kMaxAnnouncementSize ) )
                             return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) );
@@ -764,7 +764,7 @@ namespace sw
                     }
                     case GuildOperation::SetJoinPolicy:
                     {
-                        if ( selfMember._role < GuildRole::Officer )
+                        if ( selfMember._role < _policy._minRecruitRole )
                             return fail( SocialResult::NotAllowed );
                         info._bOpenToApply = _request._bOpen == SW_TRUE ? SW_TRUE : SW_FALSE;
                         transaction.put( GuildLogic::getGuildTable(), guildKey, Internal::encodeGuild( info ), guildRecord._version );
@@ -774,7 +774,7 @@ namespace sw
                     case GuildOperation::Approve:
                     case GuildOperation::Reject:
                     {
-                        if ( selfMember._role < GuildRole::Officer )
+                        if ( selfMember._role < _policy._minRecruitRole )
                             return fail( SocialResult::NotAllowed );
                         return runApplication( connection, guildID, info, guildRecord );
                     }
@@ -802,34 +802,40 @@ namespace sw
                 }
             }
 
-            /** @brief 임원이 다른 계정을 길드에 초대합니다. 다시 보내면 초대를 덮어씁니다. */
+            /** @brief 모집 역할 이상이 다른 계정(id 또는 표시 이름)을 길드에 초대합니다. 다시 보내면 초대를 덮어씁니다. */
             ServiceStoreResult runInvite( ServiceCommitAttempt& connection, uint64 guildID, const GuildMember& selfMember )
             {
                 using Internal = GuildLogicInternal;
-                if ( selfMember._role < GuildRole::Officer )
+                if ( selfMember._role < _policy._minRecruitRole )
                     return fail( SocialResult::NotAllowed );
-                if ( _request._targetID == kInvalidAccountID || _request._targetID == _request._accountID )
+                const bool bByName = _request._targetID == kInvalidAccountID;
+                if ( bByName && _request._text.empty() )
                     return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) );
                 // 없는 계정 앞으로 쓴 초대는 탈퇴 정리가 돌 계정이 없어 TTL 쓸기까지 남고, 임원이 아무 id 로나 줄을 쌓을 수 있다. 읽기는 시도의 커밋 조건이 된다.
-                AccountIdentity          target;
-                const ServiceStoreResult targetFound = _pNameIndex != nullptr ? _pNameIndex->readIdentity( connection, _request._targetID, target ) : ServiceStoreResult::NotFound;
+                AccountIdentity    target;
+                ServiceStoreResult targetFound = ServiceStoreResult::NotFound;
+                if ( _pNameIndex != nullptr )
+                    targetFound = bByName ? _pNameIndex->readIdentityByDisplayName( connection, _request._text, target ) : _pNameIndex->readIdentity( connection, _request._targetID, target );
                 if ( targetFound == ServiceStoreResult::NotFound )
                     return fail( SocialServiceResult::fail( OnlineError::kNotFound ) );
                 if ( targetFound != ServiceStoreResult::Ok )
                     return ServiceStoreResult::Unavailable;
+                const AccountID targetID = target._accountID;
+                if ( targetID == _request._accountID )
+                    return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) );
                 // 차단은 친구 신청과 같은 규칙이다(SocialCounts::decide). 내가 막은 상대는 YouBlocked, 나를 막은 상대에게는 쓰지도 알리지도 않고 성공처럼 답한다(막음을 드러내지 않는다).
                 // 두 줄 모두 시도 연결로 읽어 커밋 조건이 된다.
                 AccountBlockState selfBlock   = AccountBlockState::Unknown;
                 AccountBlockState targetBlock = AccountBlockState::Unknown;
-                const bool        bBlockRead  = SocialLogic::readBlockState( connection, _request._accountID, _request._targetID, selfBlock ) == ServiceStoreResult::Ok &&
-                                        SocialLogic::readBlockState( connection, _request._targetID, _request._accountID, targetBlock ) == ServiceStoreResult::Ok;
+                const bool        bBlockRead  = SocialLogic::readBlockState( connection, _request._accountID, targetID, selfBlock ) == ServiceStoreResult::Ok &&
+                                        SocialLogic::readBlockState( connection, targetID, _request._accountID, targetBlock ) == ServiceStoreResult::Ok;
                 if ( bBlockRead == false )
                     return ServiceStoreResult::Unavailable;
                 if ( selfBlock == AccountBlockState::Blocked )
                     return fail( SocialResult::YouBlocked );
                 uint64                   targetGuildID = 0;
                 ServiceRecord            targetRecord;
-                const ServiceStoreResult targetRead = readAccountGuild( connection, _request._targetID, targetGuildID, targetRecord );
+                const ServiceStoreResult targetRead = readAccountGuild( connection, targetID, targetGuildID, targetRecord );
                 if ( targetRead == ServiceStoreResult::Unavailable )
                     return ServiceStoreResult::Unavailable;
                 if ( targetRead == ServiceStoreResult::Ok )
@@ -837,11 +843,11 @@ namespace sw
                 if ( targetBlock == AccountBlockState::Blocked )
                     return ServiceStoreResult::Ok; // 막지 않은 사람이 볼 수 있는 답(AlreadyInGuild)을 모두 지난 뒤라야 답으로 막음을 알아내지 못한다
                 ServiceTransaction     transaction;
-                const GuildInviteKey   inviteKey{ _request._targetID, guildID };
+                const GuildInviteKey   inviteKey{ targetID, guildID };
                 const UnixMilliseconds expires = _request._now + _policy._inviteLifetime;
                 transaction.put( GuildLogic::getInviteTable(), inviteKey.view(), Internal::encodeInvite( _request._accountID, expires ) ); // 다시 보내면 덮어쓴다
                 transaction.put( GuildLogic::getInviteExpiryTable(), ServiceTTLRule::makeTTLIndexKey( expires, inviteKey.view() ), ServiceRecord::kAnyVersion );
-                _serviceResult._invitedID = _request._targetID;
+                _serviceResult._invitedID = targetID;
                 return connection.commit( transaction );
             }
 
@@ -1077,6 +1083,28 @@ namespace sw
                     const GuildStorageItem& last      = _serviceResult._listStorage.back();
                     _serviceResult._storageNextCursor = GuildStorageCursor{ last._assetID, last._depositorID };
                 }
+                return cursor.isEnd() ? appendOwnGrants( connection, guildID ) : ServiceStoreResult::Ok;
+            }
+
+            /** @brief 요청한 계정이 준 꺼내기 허용을 결과에 담습니다. */
+            ServiceStoreResult appendOwnGrants( IServiceStoreConnection& connection, uint64 guildID )
+            {
+                vector<ServiceRecord> listRecord;
+                const string          prefix = GuildGrantKey::makePrefix( guildID, _request._accountID );
+                if ( ServiceRecordReader::readPage( connection, GuildLogic::getGrantTable(), prefix, "", GuildLimit::kMaxStorageGrant, SortOrder::Ascending, listRecord )._result != ServiceStoreResult::Ok )
+                    return ServiceStoreResult::Unavailable;
+                for ( const ServiceRecord& record : listRecord )
+                {
+                    uint64                        keyGuildID  = 0;
+                    AccountID                     depositorID = kInvalidAccountID;
+                    AccountID                     granteeID   = kInvalidAccountID;
+                    string_view                   assetID;
+                    int64                         remaining = 0;
+                    const bool                    bRead     = GuildGrantKey::tryParse( record._key, keyGuildID, depositorID, granteeID, assetID ) && GuildLogicInternal::decodeGrant( record, remaining );
+                    const optional<LedgerAssetID> parsed    = bRead ? LedgerAssetID::tryParse( assetID ) : nullopt;
+                    if ( parsed.has_value() )
+                        _serviceResult._listGrant.push_back( GuildStorageGrant{ granteeID, *parsed, remaining } );
+                }
                 return ServiceStoreResult::Ok;
             }
 
@@ -1286,7 +1314,7 @@ namespace sw
             }
 
             /**
-             * @brief 꺼내기 권한을 봅니다. 공용 창고는 임원 이상, 맡긴 사람별 몫은 본인이거나 그가 준 허용의 남은 한도 안일 때만이며, 허용을 쓰면 한도를 줄이는 쓰기를
+             * @brief 꺼내기 권한을 봅니다. 공용 창고는 `_minStorageRole` 이상, 맡긴 사람별 몫은 본인이거나 그가 준 허용의 남은 한도 안일 때만이며, 허용을 쓰면 한도를 줄이는 쓰기를
              *        @p inoutTransaction 에 붙입니다(원장 이동과 같은 트랜잭션 — 그사이 회수 · 다른 꺼내기가 끼면 버전 충돌로 다시 읽는다).
              * @details 권한이 없어도 같은 분개 키의 이동이 이미 적용돼 있으면 통과시켜 원장이 처음 결과를 돌려주게 한다 — 한도를 다 쓴 뒤 다시 온 요청도 같은 답을 받는다.
              *          분개 키는 요청한 계정 범위(`makeAccountScope`)라 다른 계정이 만들 수 없다.
@@ -1295,7 +1323,7 @@ namespace sw
                                                      ServiceTransaction& inoutTransaction )
             {
                 using Internal = GuildLogicInternal;
-                bool bAllowed  = bShare ? _request._depositorID == _request._accountID : selfMember._role >= GuildRole::Officer;
+                bool bAllowed  = bShare ? _request._depositorID == _request._accountID : selfMember._role >= _policy._minStorageRole;
                 if ( bShare && bAllowed == false )
                 {
                     ServiceRecord            grantRecord;
@@ -1530,7 +1558,9 @@ namespace sw
                             return committed;
                     }
                 }
-                _serviceResult._activity = Activity::makeView( rules, state, inoutInfo, role, _levelCurve.computeLevel( inoutInfo._experience ) );
+                _serviceResult._activity               = Activity::makeView( rules, state, inoutInfo, role, _levelCurve.computeLevel( inoutInfo._experience ) );
+                _serviceResult._activity._bMayRecruit  = role >= _policy._minRecruitRole ? SW_TRUE : SW_FALSE;
+                _serviceResult._activity._bMayAnnounce = role >= _policy._minAnnouncementRole ? SW_TRUE : SW_FALSE;
                 return ServiceStoreResult::Ok;
             }
 
@@ -2091,6 +2121,7 @@ namespace sw
             completion._listStorage       = std::move( serviceResult._listStorage );
             completion._storageNextCursor = std::move( serviceResult._storageNextCursor );
             completion._listApplication   = std::move( serviceResult._listApplication );
+            completion._listGrant         = std::move( serviceResult._listGrant );
             completion._activity          = std::move( serviceResult._activity );
             completion._browse            = std::move( serviceResult._browse );
             _completionBuffer.push( std::move( completion ) );

@@ -36,6 +36,15 @@ namespace sw
         const GuildActivityInfo&        getActivity() const { return _activity; }
         const vector<GuildApplication>& getApplications() const { return _listApplication; }
         const vector<GuildStorageItem>& getStorage() const { return _listStorage; }
+        /** @brief 내가 준 창고 꺼내기 허용입니다. */
+        const vector<GuildStorageGrant>& getGrants() const { return _listGrant; }
+        AccountID                        getAccountID() const { return _accountID; }
+        /** @brief 받은 길드 초대 수입니다. */
+        int32 getInviteCount() const { return static_cast<int32>( _browse._listInvite.size() ); }
+        /** @brief 공지의 UTF-8 바이트 수입니다. */
+        int32 getAnnouncementSize() const { return static_cast<int32>( _guild._announcement.size() ); }
+        /** @brief 내가 준 허용의 남은 한도 합입니다. */
+        int64 getGrantRemaining() const;
 
         uint64 getGuildID() const { return _browse._myGuildID; }
         int32  getMemberCount() const { return _guild._memberCount; }
@@ -74,14 +83,15 @@ namespace sw
         void onStorage( const OnlineResult<GuildStorageReply>& result );
 
     private:
-        GuildBrowseInfo          _browse;
-        GuildInfo                _guild;
-        GuildActivityInfo        _activity;
-        vector<GuildApplication> _listApplication;
-        vector<GuildStorageItem> _listStorage;
-        AccountID                _accountID;
-        uint64                   _revision;
-        int32                    _doneCount;
-        int32                    _refusedCount;
+        GuildBrowseInfo           _browse;
+        GuildInfo                 _guild;
+        GuildActivityInfo         _activity;
+        vector<GuildApplication>  _listApplication;
+        vector<GuildStorageItem>  _listStorage;
+        vector<GuildStorageGrant> _listGrant;
+        AccountID                 _accountID;
+        uint64                    _revision;
+        int32                     _doneCount;
+        int32                     _refusedCount;
     };
 } // namespace sw

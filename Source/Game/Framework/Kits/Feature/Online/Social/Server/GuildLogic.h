@@ -12,12 +12,13 @@
  *            TTL 규칙(`makeApplicationTTLRule`, 기간은 `SocialKitConfig::_expiredApplicationTTL`)이 지운다. 신청은 받아들이기 권한일 뿐이다 — 멤버 · 계정의 길드는
  *            "없어야 함" 조건으로 따로 쓰고, 정원은 길드 레코드가 센다. 그래서 지워도 합 · 멱등이 깨지지 않는다.
  *          - 한 계정은 한 길드에만 들어간다. 계정의 길드를 "없어야 함" 조건으로 쓰기 때문이다. 정원은 100명이다.
+ *            아래의 모집 · 공지 · 꺼내기 역할은 서버 설정 `GuildPolicy::_minRecruitRole` · `_minAnnouncementRole` · `_minStorageRole` 이다.
  *            길드장은 혼자일 때만 떠날 수 있고 그때 길드가 해산되며 이름도 지운다. 내보내기는 더 높은 역할만 할 수 있다.
  *          - 변경한 뒤 멤버 목록을 한 번 더 읽어 `GuildChanged` 알림을 보낸다. 받는 사람이 오프라인이면 호스트가 버린다.
  *          - 채팅 길드 채널은 이벤트(`GuildEvent`)로 친구 키트 서버 조립이 연결한다(`registerEventDelegate` → 기반 `IGroupChannelMembership`). 이벤트는 가입, 떠남, 로그인한 멤버이며 키트끼리는 서로 모른다.
  *            로그인한 계정의 길드는 바인딩(`SocialService::onAccountJoined`)이 다음 틱에 `attachAccount` 를 불러 `MemberAttached` 로 받는다.
  *
- *          - 길드 창고는 원장의 맡김(`esc/guild/<길드 16진>`)이다. 맡기기는 멤버 누구나, 꺼내기는 임원 이상이 하며 둘 다 클라이언트 멱등 키로 만든 분개 키가 필수이다.
+ *          - 길드 창고는 원장의 맡김(`esc/guild/<길드 16진>`)이다. 맡기기는 멤버 누구나, 꺼내기는 꺼내기 역할 이상이 하며 둘 다 클라이언트 멱등 키로 만든 분개 키가 필수이다.
  *            이동은 멤버 레코드의 버전 조건과 한 트랜잭션에 들어가므로 그사이 내보내지거나 역할이 바뀌면 충돌로 다시 읽는다.
  *            맡기기는 길드 레코드를 다시 써서 해산과 겹치지 않게 하며, 창고에 남은 것이 있으면 해산(혼자 남은 길드장의 떠나기)은 `StorageNotEmpty` 이다.
  *          - 이전 불가 자산(원장 정책 `isTransferable` 이 false — 유료 재화)은 공용 창고가 아니라 맡긴 사람별 보유자(`esc/guild/<길드 16진>.<계정 16진>`)에 든다.
@@ -31,7 +32,7 @@
  *          - 활동(`social_guild_activity` · `social_guild_activity_account` · `social_guild_base`)은 서버가 아는 일만 센다 — 클라이언트가 점수 · 진행을 보고하는 요청은 없다.
  *            납품은 재화를 태우고(원장 sink) 길드 경험치 · 자금 · 퀘스트 · 전쟁 점수를 같은 트랜잭션에서 올린다. 창고 맡기기는 되돌려 받을 수 있어 세지 않는다.
  *            거점의 점유 · 전쟁은 거점 레코드 하나가 정본이고, 끝난 전쟁은 다음에 읽는 요청이 정산한다(동점은 방어 승). 해산한 길드의 거점은 읽을 때 빈 거점으로 본다.
- *          - 공개 길드(`_bOpenToApply`)에는 누구나 가입 신청을 내고 임원 이상이 받아들이거나 지운다. 신청은 `social_guild_application`(키 `<길드>/<계정>`)이며 7일 뒤 죽는다.
+ *          - 공개 길드(`_bOpenToApply`)에는 누구나 가입 신청을 내고 모집 역할 이상이 받아들이거나 지운다. 신청은 `social_guild_application`(키 `<길드>/<계정>`)이며 7일 뒤 죽는다.
  *            길드마다 살아 있는 신청은 50개까지이고, 새 신청을 받을 때 죽은 신청을 같은 트랜잭션에서 지운다.
  */
 #pragma once
@@ -84,13 +85,13 @@ namespace sw
         Get,
         Attach,           ///< 로그인한 계정의 길드를 찾는다. 완료는 없고 이벤트만 발생한다
         Deposit,          ///< 내 계정에서 길드 창고로 옮긴다
-        Withdraw,         ///< 길드 창고에서 내 계정으로 옮긴다. 공용 창고는 임원 이상, 맡긴 사람별 몫은 본인이나 허용을 받은 멤버
+        Withdraw,         ///< 길드 창고에서 내 계정으로 옮긴다. 공용 창고는 꺼내기 역할 이상, 맡긴 사람별 몫은 본인이나 허용을 받은 멤버
         ListStorage,      ///< 길드 창고의 잔액 목록이다
-        SetJoinPolicy,    ///< 공개 길드를 켜고 끈다. 임원 이상
+        SetJoinPolicy,    ///< 공개 길드를 켜고 끈다. 모집 역할 이상
         Apply,            ///< 공개 길드에 가입 신청을 낸다. 길드가 없는 계정만
-        ListApplications, ///< 살아 있는 신청 목록이다. 임원 이상
-        Approve,          ///< 신청을 받아들인다. 임원 이상
-        Reject,           ///< 신청을 지운다. 임원 이상
+        ListApplications, ///< 살아 있는 신청 목록이다. 모집 역할 이상
+        Approve,          ///< 신청을 받아들인다. 모집 역할 이상
+        Reject,           ///< 신청을 지운다. 모집 역할 이상
         AddExperience,    ///< 서버 시스템이 길드 경험치를 늘린다(`addExperience`). 완료는 없다
         GrantWithdrawal,  ///< 내 몫(이전 불가 자산)을 다른 멤버가 한도까지 꺼내도록 허용한다. 한도는 덮어쓴다
         RevokeWithdrawal, ///< 내가 준 꺼내기 허용을 거둔다
@@ -240,6 +241,15 @@ namespace sw
         /** @brief 맡긴 사람 한 명이 남겨 둘 수 있는 꺼내기 허용(받는 계정 · 자산 쌍) 수입니다. */
         PROPERTY( Required, Min = 1, Max = GuildLimit::kMaxStorageGrant )
         int32 _maxStorageGrant{ 0 };
+        /** @brief 초대 · 가입 신청 처리 · 공개 여부를 다룰 수 있는 가장 낮은 역할입니다. */
+        PROPERTY( Required )
+        GuildRole _minRecruitRole{ GuildRole::Officer };
+        /** @brief 공지를 바꿀 수 있는 가장 낮은 역할입니다. */
+        PROPERTY( Required )
+        GuildRole _minAnnouncementRole{ GuildRole::Officer };
+        /** @brief 공용 창고에서 꺼낼 수 있는 가장 낮은 역할입니다. 맡긴 사람별 몫은 역할과 무관하게 본인 · 허용만 봅니다. */
+        PROPERTY( Required )
+        GuildRole _minStorageRole{ GuildRole::Officer };
         /** @brief 초대가 살아 있는 시간입니다. */
         PROPERTY( Required, Min = 1, Units = ms )
         Duration _inviteLifetime{};
@@ -257,7 +267,7 @@ namespace sw
     /** @brief 길드 요청 하나입니다. */
     struct GuildRequest
     {
-        string             _text{};                           ///< 이름이나 공지이다
+        string             _text{};                           ///< 길드 이름, 공지, 이름으로 초대할 때(`_targetID` 없음)의 표시 이름이다
         LedgerAssetID      _assetID{};                        ///< Deposit · Withdraw · 꺼내기 허용의 자산이다. 와이어 칸(`LedgerAssetID`)을 그대로 옮긴다
         string             _journalKey{};                     ///< 창고 이동 · 몫을 돌려주는 떠나기와 내보내기의 분개 키이다. `LedgerJournalKey::makeFromIdempotency( makeAccountScope( 계정 ), 멱등 키 )`
         AccountID          _accountID{ kInvalidAccountID };   ///< 요청한 사람이다
@@ -280,14 +290,15 @@ namespace sw
     /** @brief 요청 하나의 완료입니다. */
     struct GuildCompletion
     {
-        GuildInfo                _info{};              ///< Create 에서는 id 와 이름이고 Get 에서는 멤버까지 담는다
-        vector<GuildStorageItem> _listStorage{};       ///< ListStorage 는 창고 한 쪽, Deposit · Withdraw 는 옮긴 자산의 창고 잔액 하나이다
-        vector<GuildApplication> _listApplication{};   ///< ListApplications 의 결과이다
-        GuildStorageCursor       _storageNextCursor{}; ///< ListStorage 의 쪽이 가득 찼으면 다음 쪽의 커서이다. 비면 끝
-        GuildActivityInfo        _activity{};          ///< 활동 요청(ViewActivity · CheckIn · Donate · ActivateBuff · ClaimBase)의 결과이다
-        GuildBrowseInfo          _browse{};            ///< Browse 의 결과이다
-        uint64                   _requestTag{ 0 };
-        SocialServiceResult      _result{ SocialResult::Ok };
+        GuildInfo                 _info{};              ///< Create 에서는 id 와 이름이고 Get 에서는 멤버까지 담는다
+        vector<GuildStorageItem>  _listStorage{};       ///< ListStorage 는 창고 한 쪽, Deposit · Withdraw 는 옮긴 자산의 창고 잔액 하나이다
+        vector<GuildApplication>  _listApplication{};   ///< ListApplications 의 결과이다
+        vector<GuildStorageGrant> _listGrant{};         ///< ListStorage 첫 쪽의 내가 준 허용이다
+        GuildStorageCursor        _storageNextCursor{}; ///< ListStorage 의 쪽이 가득 찼으면 다음 쪽의 커서이다. 비면 끝
+        GuildActivityInfo         _activity{};          ///< 활동 요청(ViewActivity · CheckIn · Donate · ActivateBuff · ClaimBase)의 결과이다
+        GuildBrowseInfo           _browse{};            ///< Browse 의 결과이다
+        uint64                    _requestTag{ 0 };
+        SocialServiceResult       _result{ SocialResult::Ok };
     };
 } // namespace sw
 
@@ -296,19 +307,20 @@ namespace sw
     /** @brief 작업 하나가 정한 결과입니다. 서비스가 완료, 알림, 이벤트로 나눕니다. */
     struct GuildResult
     {
-        GuildInfo                _info{};
-        vector<GuildStorageItem> _listStorage{};
-        vector<GuildApplication> _listApplication{};
-        vector<AccountID>        _listNotifyMember{};  ///< GuildChanged 를 받을 멤버이다
-        GuildStorageCursor       _storageNextCursor{}; ///< ListStorage 의 다음 쪽 커서이다
-        GuildActivityInfo        _activity{};
-        GuildBrowseInfo          _browse{};
-        AccountID                _invitedID{ kInvalidAccountID };
-        AccountID                _joinedID{ kInvalidAccountID };
-        AccountID                _leftID{ kInvalidAccountID };
-        AccountID                _attachedID{ kInvalidAccountID };
-        uint64                   _guildID{ 0 };
-        SocialServiceResult      _result{ SocialResult::Ok };
+        GuildInfo                 _info{};
+        vector<GuildStorageItem>  _listStorage{};
+        vector<GuildApplication>  _listApplication{};
+        vector<GuildStorageGrant> _listGrant{};
+        vector<AccountID>         _listNotifyMember{};  ///< GuildChanged 를 받을 멤버이다
+        GuildStorageCursor        _storageNextCursor{}; ///< ListStorage 의 다음 쪽 커서이다
+        GuildActivityInfo         _activity{};
+        GuildBrowseInfo           _browse{};
+        AccountID                 _invitedID{ kInvalidAccountID };
+        AccountID                 _joinedID{ kInvalidAccountID };
+        AccountID                 _leftID{ kInvalidAccountID };
+        AccountID                 _attachedID{ kInvalidAccountID };
+        uint64                    _guildID{ 0 };
+        SocialServiceResult       _result{ SocialResult::Ok };
     };
 } // namespace sw
 

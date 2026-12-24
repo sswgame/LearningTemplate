@@ -104,6 +104,13 @@ namespace sw
         submitGuild( call._callID, context, GuildOperation::Invite, guildRequest );
     }
 
+    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildInviteByName> call, const OnlineCallContext& context, const SocialTextRequest& request )
+    {
+        GuildRequest guildRequest;
+        guildRequest._text = request._text;
+        submitGuild( call._callID, context, GuildOperation::Invite, guildRequest );
+    }
+
     void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildAccept> call, const OnlineCallContext& context, const GuildIDRequest& request )
     {
         GuildRequest guildRequest;
@@ -330,6 +337,7 @@ namespace sw
     {
         reply._listStorage = std::move( completion._listStorage );
         reply._nextCursor  = std::move( completion._storageNextCursor );
+        reply._listGrant   = std::move( completion._listGrant );
         reply._result      = completion._result._result;
     }
 
