@@ -352,6 +352,9 @@ namespace sw
         int32 getCompassShows() const { return findCompassRoom().empty() ? 0 : 1; }
         /** @brief 가진 통화를 결과 값 `money` 로 냅니다. */
         void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
+        /** @brief 플레이어를 죽입니다(지형 · 체력 0 의 처리와 콘솔 `exec` 가 같이 부른다). 판이 열려 탐험 중이 아니면 false 입니다. */
+        FUNCTION( Category = "Metroidvania", Exec )
+        bool killPlayer();
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -405,11 +408,10 @@ namespace sw
         bool grantCharm( const hashed_string& itemID );
         /** @brief 적이 전리품 표를 하나라도 적었는지 반환합니다(그러면 `_lootDataPath` 가 필수다). */
         bool needsLootCatalog() const;
-        /** @brief 쉬는 곳 곁에서만 부적을 모두 끼거나 벗습니다(쉬지 않는다 — 쉬면 적이 다시 나온다). */
+        /** @brief 쉬는 곳 곁에서만 다음 부적을 고르거나 고른 부적을 끼고 벗습니다(쉬지 않는다 — 쉬면 적이 다시 나온다). */
         void stepCharms();
         /** @brief 공격 간격(문장 배율 포함)을 겁니다. */
         void startAttackCooldown();
-        void killPlayer();
         /** @brief 되살아날 지점(없으면 시작 자리)에 몸을 세웁니다. */
         void            respawnPlayer();
         optional<int32> findSiteInReach() const;
@@ -459,6 +461,8 @@ namespace sw
         float32 _bossDamage{ 15.0f };
         PROPERTY( Category = "Enemy", DisplayName = "Boss Damage Taken Scale", Min = 0.01, Max = 1.0 )
         float32 _bossDamageTakenScale{ 0.4f };
+        PROPERTY( Category = "Enemy", DisplayName = "Difficulty Scale", Tooltip = "Player damage taken per value of the content rule difficulty (empty: difficulty has no effect)" )
+        vector<float32> _listDifficultyScale{};
         PROPERTY( Category = "Enemy", DisplayName = "Reach", Min = 0.1, Units = m )
         float32 _enemyReach{ 1.8f };
         PROPERTY( Category = "Enemy", DisplayName = "Startup", Tooltip = "Seconds from the attack pose to the hit (the parry window)", Min = 0.05, Units = s )

@@ -3,13 +3,17 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Game/Framework/Runtime/Base/Save/Local/FileLocalStoreBackend.h"
+#include "Game/Framework/Runtime/Base/Save/Local/ThreadedLocalStore.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/AchievementTracker.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStats.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
+#include "Game/Framework/Runtime/Online/Platform/LocalPlatformServices.h"
 #include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Base/Save/Local/LocalStoreContract.h"
 
 #include <cmath>
 
@@ -44,7 +48,7 @@ SW_TEST_CASE( ProgressionCatalogsTest, StatCatalogRefusesDuplicateIDs )
     {
         SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
         SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="kills" kind="Counter"/>
-            <Achievement id="first" statID="kills" threshold="1"/><Achievement id="first" statID="kills" threshold="9"/></StatCatalog>)",
+            <Achievement id="first"><Condition statID="kills" threshold="1"/></Achievement><Achievement id="first"><Condition statID="kills" threshold="9"/></Achievement></StatCatalog>)",
                                                        "stats" ) );
     }
     SW_EXPECT_TRUE( catalog.getAchievements().empty() );
@@ -76,12 +80,29 @@ SW_TEST_CASE( ProgressionCatalogsTest, AchievementValidateRefusesUnknownStat )
 {
     static_assert( std::is_default_constructible_v<AchievementTracker> == false, "카탈로그 없는 추적기는 형식으로 만들 수 없다" );
     StatCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="kills" kind="Counter"/><Achievement id="first" statID="kills" threshold="1"/></StatCatalog>)", "stats" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="kills" kind="Counter"/><Achievement id="first"><Condition statID="kills" threshold="1"/></Achievement></StatCatalog>)", "stats" ) );
     SW_EXPECT_TRUE( AchievementTracker::validate( catalog ) );
     StatCatalog orphan;
-    SW_REQUIRE_TRUE( orphan.loadFromDetachedText( R"(<StatCatalog><Achievement id="first" statID="missing" threshold="1"/></StatCatalog>)", "stats" ) );
-    SW_EXPECT_LOG( "AchievementTracker.UnknownStat" );
-    SW_EXPECT_FALSE( AchievementTracker::validate( orphan ) );
+    SW_REQUIRE_TRUE( orphan.loadFromDetachedText( R"(<StatCatalog><Achievement id="first"><Condition statID="missing" threshold="1"/></Achievement></StatCatalog>)", "stats" ) );
+    {
+        SW_EXPECT_LOG( "AchievementTracker.UnknownStat" );
+        SW_EXPECT_FALSE( AchievementTracker::validate( orphan ) );
+    }
+    StatCatalog loop;
+    SW_REQUIRE_TRUE( loop.loadFromDetachedText( R"(<StatCatalog><Stat id="kills" kind="Counter"/>
+        <Achievement id="a" previous="b"><Condition statID="kills" threshold="1"/></Achievement>
+        <Achievement id="b" previous="a"><Condition statID="kills" threshold="2"/></Achievement></StatCatalog>)",
+                                                "stats" ) );
+    SW_EXPECT_LOG( "AchievementTracker.BadPrevious" );
+    SW_EXPECT_FALSE( AchievementTracker::validate( loop ) );
+}
+
+/** @brief [ProgressionCatalogsTest] 업적에 조건이 없으면 읽기를 거절한다 */
+SW_TEST_CASE( ProgressionCatalogsTest, AchievementWithoutConditionRefused )
+{
+    StatCatalog catalog;
+    SW_EXPECT_LOG( "PlayerStats.AchievementNoCondition" );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<StatCatalog><Achievement id="first"/></StatCatalog>)", "stats" ) );
 }
 
 /** @brief [ProgressionCatalogsTest] 경험치 곡선 — 공식의 빠진 칸은 생성자 값, 표의 xp 는 1 이상이어야 한다 */
@@ -194,6 +215,28 @@ SW_TEST_CASE( ProgressionCatalogsTest, ReputationExtremeDeltaClampsWithoutOverfl
     SW_EXPECT_EQUAL( -50, state.getValue( linked ) );
     state.setValue( hashed_string( "Stranger" ), MathUtil::kMaxInt32 ); // 카탈로그에 없는 id 는 0..1000
     SW_EXPECT_EQUAL( 1000, state.getValue( hashed_string( "Stranger" ) ) );
+}
+
+/** @brief [ProgressionCatalogsTest] 업적 추적기 — 조건이 모두 닿아야 풀리고, 기록 없는 최소 통계는 닿지 않은 것이며, 다음 단계는 앞 단계가 풀릴 때 이어서 풀린다 */
+SW_TEST_CASE( ProgressionCatalogsTest, AchievementTrackerNeedsAllConditionsAndPreviousStage )
+{
+    StatCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="kills" kind="Counter"/><Stat id="lap" kind="Min"/>
+        <Achievement id="stage2" previous="stage1"><Condition statID="kills" threshold="2"/></Achievement>
+        <Achievement id="stage1"><Condition statID="kills" threshold="2"/><Condition statID="lap" threshold="60"/></Achievement></StatCatalog>)",
+                                                   "stats" ) );
+    SW_REQUIRE_TRUE( AchievementTracker::validate( catalog ) );
+    test::LocalStoreSealParts seal;
+    LocalPlatformServices     platform{ make_unique<ThreadedLocalStore>( make_unique<FileLocalStoreBackend>( test::makeScratchPath( "achievement_tracker" ) ), seal.makeSealContext() ) };
+    PlayerStats               stats{ catalog };
+    AchievementTracker        tracker{ catalog, stats, platform };
+
+    SW_EXPECT_TRUE( stats.increment( hashed_string( "kills" ), 2 ) );
+    SW_EXPECT_EQUAL( uint32{ 0 }, tracker.getUnlockedCount() ); // lap 기록이 없고(0 <= 60 으로 읽지 않는다), stage2 는 앞 단계를 기다린다
+    SW_EXPECT_NEAR( 0.5, tracker.computeProgress( *catalog.findAchievement( hashed_string( "stage1" ) ) ), 1e-9 );
+    SW_EXPECT_TRUE( stats.submit( hashed_string( "lap" ), 55.0 ) );
+    SW_EXPECT_TRUE( tracker.isUnlocked( hashed_string( "stage1" ) ) );
+    SW_EXPECT_TRUE( tracker.isUnlocked( hashed_string( "stage2" ) ) );
 }
 
 SW_TEST_FILE_END()

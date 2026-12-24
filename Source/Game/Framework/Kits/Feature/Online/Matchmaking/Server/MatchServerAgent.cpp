@@ -100,6 +100,8 @@ namespace sw
                     continue; // 늦게 읽은 옛 명단이다(목록은 새 기록부터 나온다) — 받는지는 새 자리가 정했다
                 if ( seat._matchID != match._matchID || seat._ticketID != ticketID )
                     seat._bTaken = SW_FALSE; // 새 자리다
+                if ( match._listSetting.empty() == false || seat._matchID != match._matchID )
+                    seat._listSetting = match._listSetting; // 백필 명단은 방 설정을 싣지 않는다
                 seat._modeID        = match._modeID;
                 seat._matchID       = match._matchID;
                 seat._ticketID      = ticketID;
@@ -165,6 +167,12 @@ namespace sw
             const MatchSeat& seat = seatEntry.second;
             return seat._matchID == matchID && seat._bTaken == SW_FALSE && seat._expires > _now;
         } );
+    }
+
+    const MatchSeat* MatchServerAgent::findSeat( AccountID accountID ) const
+    {
+        const auto seatIt = _mapAccountToSeat.find( accountID );
+        return seatIt == _mapAccountToSeat.end() ? nullptr : &seatIt->second;
     }
 
     bool MatchServerAgent::takeSeat( AccountID accountID, MatchSeat& outSeat )

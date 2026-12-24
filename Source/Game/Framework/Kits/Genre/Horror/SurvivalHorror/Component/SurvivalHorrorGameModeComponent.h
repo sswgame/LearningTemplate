@@ -122,6 +122,8 @@ namespace sw
         bool              isFlashlightOn() const { return requireSession().isFlashlightOn(); }
         FUNCTION( Watch = "SurvivalHorror.Flashlight", Tooltip = "1 while the flashlight is on" )
         optional<bool> findFlashlightOn() const { return _session.transform( &SurvivalHorrorSession::isFlashlightOn ); }
+        FUNCTION( Watch = "SurvivalHorror.BagRows", Tooltip = "Rows of the bag grid" )
+        int32 getBagRows() const { return _bag.getHeight(); }
         FUNCTION( Watch = "SurvivalHorror.Items", Tooltip = "Stacks in the bag" )
         int32 getItemCount() const { return static_cast<int32>( _bag.getItems().size() ); }
         /** @brief 아직 쓰러뜨리지 않은 괴물 수입니다. */

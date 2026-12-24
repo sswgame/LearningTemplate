@@ -5,10 +5,14 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
+#include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/RaisingComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestRaising )
 
@@ -117,6 +121,33 @@ SW_TEST_CASE( RaisingTest, InheritanceCarriesPartOfBothParents )
     SW_EXPECT_EQUAL( 1, pFirst->findStat( hashed_string( "int" ) ) );
     SW_EXPECT_EQUAL( 1, pFirst->getGeneration() );
     SW_EXPECT_EQUAL( 0, pFirst->getFatigue() );
+}
+
+/** @brief [RaisingTest] 콘텐츠 규칙의 `_flag` 를 읽는 형태 조건은 규칙을 끈 판에서 열리지 않고, 켠 뒤의 다음 활동에서 열린다 */
+SW_TEST_CASE( RaisingTest, ContentRuleGatesForm )
+{
+    GameObjectManager         manager;
+    GameStateComponent* const pState = manager.createGameObject( hashed_string( "Town" ) )->addComponent<GameStateComponent>();
+    SW_REQUIRE_TRUE( pState->initialize( GameStateDesc{} ) == GameStateInitResult::Fresh );
+    ContentRulesComponent* const pRules = manager.createGameObject( hashed_string( "Rules" ) )->addComponent<ContentRulesComponent>();
+    ContentRuleDef               rule;
+    rule._id           = hashed_string( "evolution" );
+    rule._defaultValue = 0;
+    rule._flag         = test::declareTestFlag( "rules.evolution" );
+    test::ReflectedFieldRead::edit<vector<ContentRuleDef>>( *pRules, "_listRule" ).push_back( rule );
+    test::ReflectedMethod<void()>::call( *pRules, "mirrorFlags" );
+
+    RaisingComponent* const pSubject = Util::spawn( manager, "Pupil" );
+    test::ReflectedFieldRead::edit<vector<RaisingFormDef>>( *pSubject, Util::kFormField ) =
+        vector<RaisingFormDef>{ Util::makeForm( "warrior", "", "raisingStat(str) >= 5 && flag(rules.evolution)" ) };
+    manager.beginPlay();
+
+    SW_REQUIRE_TRUE( pSubject->perform( hashed_string( "lift" ) ) == RaisingResult::Done );
+    SW_EXPECT_FALSE( pSubject->isForm( hashed_string( "warrior" ) ) );
+    SW_REQUIRE_TRUE( pRules->setRule( rule._id, 1 ) );
+    test::ReflectedMethod<void()>::call( *pRules, "mirrorFlags" );
+    SW_REQUIRE_TRUE( pSubject->perform( hashed_string( "study" ) ) == RaisingResult::Done );
+    SW_EXPECT_TRUE( pSubject->isForm( hashed_string( "warrior" ) ) );
 }
 
 SW_TEST_FILE_END()

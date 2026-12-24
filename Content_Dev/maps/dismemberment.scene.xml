@@ -5,6 +5,18 @@
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
 	<entities>
+		<!-- 콘텐츠 규칙: 절단(0 끔) -->
+		<entity id="90" name="Rules">
+			<GameObject _schemaVersion="0" _name="Rules" _bActive="true">
+				<_listComponent>
+					<ContentRulesComponent _localID="7310147000000000003">
+						<_listRule>
+							<ContentRuleDef _id="content.dismemberment" _name="Dismemberment" _category="Content" _minValue="0" _maxValue="1" _defaultValue="1" />
+						</_listRule>
+					</ContentRulesComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
 		<entity id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
 				<_listComponent>

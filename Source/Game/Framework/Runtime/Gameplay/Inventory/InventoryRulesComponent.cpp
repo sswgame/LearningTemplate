@@ -7,6 +7,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
@@ -61,8 +62,25 @@ namespace sw
         return pInventory != nullptr && pInventory->isOpen() ? &pInventory->requireInventory() : nullptr;
     }
 
+    InventoryRules InventoryRulesComponent::makeAppliedRules() const
+    {
+        InventoryRules                 rules    = _rules;
+        const GameObjectManager* const pManager = getOwner().getManager();
+        const auto                     apply    = [pManager]( const utf8* pOptionID, bool& inoutRule )
+        {
+            const optional<int32> value = ContentRulesComponent::readRule( pManager, hashed_string( pOptionID ) );
+            if ( value.has_value() )
+                inoutRule = *value != 0;
+        };
+        apply( kSlotLimitOption, rules._bSlotLimit );
+        apply( kWeightLimitOption, rules._bWeightLimit );
+        apply( kDurabilityOption, rules._bDurability );
+        return rules;
+    }
+
     void InventoryRulesComponent::applyBag()
     {
+        const InventoryRules               rules      = makeAppliedRules();
         CharacterEquipmentComponent* const pEquipment = getOwner().getComponent<CharacterEquipmentComponent>();
         if ( pEquipment != nullptr )
         {
@@ -70,14 +88,14 @@ namespace sw
                 return; // 시작 전이면 다음 틱에 건다
             // 낀 가방(배낭)의 칸은 누적하지 않고 매번 낀 것에서 다시 센다 — 바꿔 끼기 · 불러오기에서 어긋나지 않는다.
             const int32 wornSlots = static_cast<int32>( pEquipment->requireEquipment().sumStat( hashed_string( kBagSlotStat ) ) );
-            (void)pEquipment->applyBagRules( _rules, pEquipment->getBaseBagSlotCount() + _bonusSlots + wornSlots );
+            (void)pEquipment->applyBagRules( rules, pEquipment->getBaseBagSlotCount() + _bonusSlots + wornSlots );
             return;
         }
         InventoryComponent* const pInventory = getOwner().getComponent<InventoryComponent>();
         if ( pInventory == nullptr || pInventory->isOpen() == false )
             return;
         Inventory& bag = pInventory->requireInventory();
-        bag.applyRules( _rules );
+        bag.applyRules( rules );
         (void)bag.resize( pInventory->getOpenedSlotCount() + _bonusSlots ); // `addBagSlots` 가 음수 칸 수를 거른다
     }
 
@@ -98,7 +116,7 @@ namespace sw
             }
         }
         const float32 maxWeight      = pBag->getMaxWeight();
-        const bool    bWeightCounted = _rules._bWeightLimit && maxWeight > 0.0f;
+        const bool    bWeightCounted = makeAppliedRules()._bWeightLimit && maxWeight > 0.0f;
         _tier                        = bWeightCounted ? _rules.findTier( carried / maxWeight ) : 0;
         syncEffect();
     }

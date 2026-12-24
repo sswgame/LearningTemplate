@@ -21,6 +21,7 @@
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -329,9 +330,13 @@ namespace sw
         onViewsDespawned();
     }
 
-    bool GameModeComponent::isAutoPlayOn() const
+    bool GameModeComponent::isAutoPlayOn( bool bPlayerRequested ) const
     {
-        if ( _bAutoPlay )
+        // 콘텐츠 규칙이 끄면 씬 값 · 개발 스위치와 상관없이 AI 는 플레이어를 몰지 않는다(서버 · 방의 규칙이 클라이언트 스위치보다 앞선다).
+        static const hashed_string s_autoPlayRule( "auto_play" );
+        if ( ContentRulesComponent::isRuleOn( getOwner().getManager(), s_autoPlayRule ) == false )
+            return false;
+        if ( bPlayerRequested || _bAutoPlay )
             return true;
         // 개발 스위치는 개발 구성에만 있다(Dev/ 의 서브시스템이 칸을 채운다) — 배포본은 칸이 비어 씬 데이터만 본다.
         const IGameAutoplayQuery* pDevSwitch = game::findSubsystem<IGameAutoplayQuery>();

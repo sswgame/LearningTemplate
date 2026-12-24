@@ -122,13 +122,22 @@ namespace sw
             state._committedValue = state._defaultValue;
             _listState.push_back( state );
         }
-
         // 품질 번들의 기본 프리셋이 묶인 설정의 기본값이다. 두 곳에 적은 기본값이 어긋나 첫 화면이 Custom 이 되는 일이 없게 한다.
         for ( const ScalabilityGroupDef& group : _schema.getScalabilityGroups() )
         {
             const optional<uint32> groupFound = findIndex( group._settingID );
             if ( groupFound.has_value() )
                 applyPresetDefaults( group, hashed_string( _listState[*groupFound]._defaultValue ) );
+        }
+        // 뒤에 덧붙인 `<Override>` 가 범위를 좁히면 앞서 만든 값(프리셋이 넣은 것 포함)도 그 안으로 옮긴다.
+        for ( size_t settingIndex = 0; settingIndex < _listState.size(); ++settingIndex )
+        {
+            SettingState& state = _listState[settingIndex];
+            string        normalized;
+            if ( UserSettingsSchema::normalizeValue( listSetting[settingIndex], state._defaultValue, normalized ) == UserSettingSetResult::Clamped )
+                state._defaultValue = normalized;
+            if ( UserSettingsSchema::normalizeValue( listSetting[settingIndex], state._committedValue, normalized ) == UserSettingSetResult::Clamped )
+                state._committedValue = normalized;
         }
         return true;
     }
@@ -379,7 +388,8 @@ namespace sw
         const vector<UserSettingDef>& listSetting = _schema.getSettings();
         for ( uint32 settingIndex = 0; settingIndex < static_cast<uint32>( listSetting.size() ); ++settingIndex )
         {
-            if ( listSetting[settingIndex]._category == categoryID && isAvailableAt( settingIndex ) )
+            const bool bShown = isAvailableAt( settingIndex ) && _schema.isHidden( listSetting[settingIndex]._id ) == false;
+            if ( bShown && listSetting[settingIndex]._category == categoryID )
                 outListSetting.push_back( &listSetting[settingIndex] );
         }
     }

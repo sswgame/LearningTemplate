@@ -37,6 +37,10 @@ namespace sw
         static constexpr const utf8* kEffectSource = "Encumbrance";
         /** @brief 낀 장비가 가방 칸을 늘리는 능력치 이름입니다(`<Stats bagSlots="4"/>`). */
         static constexpr const utf8* kBagSlotStat = "bagSlots";
+        /** @brief 콘텐츠 규칙(`ContentRulesComponent`)이 이 id 를 선언하면 그 값(0 끔)이 규칙의 켜고 끄기를 대신합니다. */
+        static constexpr const utf8* kSlotLimitOption   = "inventory.slotLimit";
+        static constexpr const utf8* kWeightLimitOption = "inventory.weightLimit";
+        static constexpr const utf8* kDurabilityOption  = "inventory.durability";
 
         explicit InventoryRulesComponent( GameObject& owner );
         ~InventoryRulesComponent() override;
@@ -68,6 +72,8 @@ namespace sw
     private:
         /** @brief 같은 오브젝트의 시작한 가방입니다. 없으면 nullptr 입니다. */
         const Inventory* findBag() const;
+        /** @brief 데이터 규칙에 게임 옵션의 켜고 끄기를 덮은 규칙입니다. */
+        InventoryRules makeAppliedRules() const;
         /** @brief 가방에 규칙과 칸 수를 겁니다. */
         void applyBag();
         /** @brief 지금 단계의 이펙트만 걸려 있게 합니다. */
