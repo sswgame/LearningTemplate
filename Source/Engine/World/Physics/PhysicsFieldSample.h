@@ -4,7 +4,7 @@
  * @details 무중력 · 저중력 · 바다 · 바람 · 소용돌이 · 빙판이 같은 칸의 다른 값이다. 표본을 만드는 쪽(GameFramework 지역 효과의 `PhysicsField` 모듈)은 바디를 모르고,
  *          받는 쪽(`CharacterControllerComponent` · `RigidBodyComponent`)은 지역을 모른다 — 엔진 층은 값만 안다. 언리얼 `APhysicsVolume`(유체 저항 · 물 · 중력)과
  *          캐릭터 중력 방향, 유니티 `AreaEffector` · `BuoyancyEffector` 의 자리다(기억).
- *          여러 지역이 겹치면 `combine` 이 합친다: 중력 배율은 작은 쪽(무중력이 이긴다), 가속 · 흐름은 합, 저항 · 유체 밀도 · 잠긴 비율은 큰 쪽, 마찰은 작은 쪽(빙판이 이긴다).
+ *          여러 지역이 겹치면 `combine` 이 합친다: 중력 배율은 작은 쪽(무중력이 이긴다), 가속 · 흐름 · 위 방향은 합, 저항 · 유체 밀도 · 잠긴 비율은 큰 쪽, 마찰은 작은 쪽(빙판이 이긴다).
  *          받는 쪽은 프레임마다 다시 받아야 이어진다(`applyPhysicsField`) — 지역을 나가면 다음 물리 프레임부터 중립이다.
  */
 #pragma once
@@ -41,6 +41,7 @@ namespace sw
         float32 _fluidDensity{ 0.0f }; ///< 유체 밀도(물 = 1). 0 이면 부력이 없다. 바디는 자기 밀도와 견줘 뜨거나 가라앉는다
         float32 _friction{ 1.0f };     ///< 디딘 면의 접지(1 = 보통, 0 에 가까우면 빙판 — 걷는 속도가 천천히 바뀐다)
         float32 _immersion{ 0.0f };    ///< 유체에 잠긴 비율(0..1)
+        float3  _gravityUp{};          ///< 중력이 당기는 반대 쪽(지역의 단위 벡터 합, 0 = 장면 중력 그대로) — 행성 · 둥근 지형
 
         /** @brief 다른 지역의 표본을 얹습니다(규칙은 파일 머리말). */
         void combine( const PhysicsFieldSample& other )
@@ -52,12 +53,13 @@ namespace sw
             _fluidDensity = MathUtil::max( _fluidDensity, other._fluidDensity );
             _friction     = MathUtil::min( _friction, other._friction );
             _immersion    = MathUtil::max( _immersion, other._immersion );
+            _gravityUp    = _gravityUp + other._gravityUp; // 합이라 지역을 도는 차례와 상관없다
         }
 
         /** @brief 중립(아무것도 바꾸지 않음)이 아니면 true 입니다 — 받는 쪽이 힘 계산 · 바디 깨우기를 건너뛴다. */
         bool hasEffect() const
         {
-            const bool bGravity = _gravityScale != 1.0f;
+            const bool bGravity = _gravityScale != 1.0f || _gravityUp.getLengthSquared() > 0.0f;
             const bool bMotion  = _acceleration.getLengthSquared() > 0.0f || _flowVelocity.getLengthSquared() > 0.0f || _drag > 0.0f;
             return bGravity || bMotion || ( _fluidDensity > 0.0f && _immersion > 0.0f ) || _friction < 1.0f;
         }

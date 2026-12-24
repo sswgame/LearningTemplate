@@ -260,8 +260,12 @@ namespace sw
         const float32             gravityLength = gravity.getLength();
         const float3              up            = gravityLength > 0.0f ? gravity * ( -1.0f / gravityLength ) : float3{ 0.0f, 1.0f, 0.0f };
         // 백엔드가 이미 중력 × `_gravityFactor` 를 준다 — 필드 배율의 차이만 더한다. 부력은 잠긴 비율 × 유체 밀도 ÷ 바디 밀도만큼 위로 민다.
-        float3 acceleration = gravity * ( getGravityFactor() * ( field._gravityScale - 1.0f ) ) + field._acceleration;
-        acceleration        = acceleration + up * field.computeBuoyancy( gravityLength, computeRelativeDensity( physics ) );
+        float3       acceleration = gravity * ( getGravityFactor() * ( field._gravityScale - 1.0f ) ) + field._acceleration;
+        const bool   bOwnUp       = field._gravityUp.getLengthSquared() > MathUtil::kEpsilon;
+        const float3 fieldUp      = bOwnUp ? field._gravityUp.normalize() : up;
+        if ( bOwnUp ) // 백엔드가 준 장면 중력을 지우고 지역의 방향으로 당긴다
+            acceleration = field._acceleration - ( gravity + fieldUp * ( gravityLength * field._gravityScale ) ) * getGravityFactor();
+        acceleration = acceleration + fieldUp * field.computeBuoyancy( gravityLength, computeRelativeDensity( physics ) );
         // 저항은 흐름과의 속도 차를 줄인다. 한 스텝에 차이를 넘겨 줄이지 않게 1/dt 로 자른다(진동하지 않는다).
         if ( field._drag > 0.0f && fixedDeltaTime > 0.0f )
             acceleration = acceleration + ( field._flowVelocity - scene.getLinearVelocity( getBodyHandle() ) ) * MathUtil::min( field._drag, 1.0f / fixedDeltaTime );

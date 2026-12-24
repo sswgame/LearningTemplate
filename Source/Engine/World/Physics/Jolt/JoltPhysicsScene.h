@@ -365,6 +365,7 @@ namespace sw
         PhysicsCharacterState3D replayCharacterMove( PhysicsCharacterHandle character, const float3& velocity, float32 deltaTime ) override;
         void                    setCharacterPosition( PhysicsCharacterHandle character, const float3& position ) override;
         void                    refreshCharacterContacts( PhysicsCharacterHandle character ) override;
+        void                    setCharacterUp( PhysicsCharacterHandle character, const float3& up ) override;
         /** @brief @p bodyID 가 캐릭터의 속 바디인지입니다(캐릭터 이동이 속 바디에 막히지 않게 거른다). 청크가 함께 읽는다. */
         bool isCharacterInnerBody( const JPH::BodyID& bodyID ) const;
 

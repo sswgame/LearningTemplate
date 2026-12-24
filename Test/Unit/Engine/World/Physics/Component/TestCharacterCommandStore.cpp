@@ -352,4 +352,59 @@ SW_TEST_CASE( CharacterCommandStoreTest, VerticalMoveSpeedOnlySwims )
     SW_EXPECT_NEAR( pFall->getSimulatedPosition()._y, pAir->getSimulatedPosition()._y, 1.0e-4f );
 }
 
+/**
+ * @brief [CharacterCommandStoreTest] 지역이 위 방향을 정하면(행성) 옆면 · 아랫면에서도 표면에 서고, 뛰면 같은 면으로 돌아온다
+ * @details 원점의 반지름 4 m 정적 구. 지역 볼륨 대신 걸음마다 중심에서 바깥을 향한 `_gravityUp` 을 싣는다(`ZoneModules` 의 FromCenter 와 같은 값).
+ */
+SW_TEST_CASE( CharacterCommandStoreTest, RadialGravityWalksAroundAPlanet )
+{
+    using Internal = TestCharacterCommandStoreInternal;
+    constexpr float32 kPlanetRadius = 4.0f;
+
+    GameObjectManager manager;
+    GameObject*       pPlanet = manager.createGameObject( hashed_string( "Planet" ) );
+    SW_REQUIRE_NOT_NULL( pPlanet );
+    RigidBodyComponent* pBody = pPlanet->addComponent<RigidBodyComponent>();
+    SW_REQUIRE_NOT_NULL( pBody );
+    PhysicsShapeDesc3D sphere;
+    sphere._type   = PhysicsShapeType3D::Sphere;
+    sphere._radius = kPlanetRadius;
+    pBody->setShape( sphere );
+    pBody->setBodyType( PhysicsBodyType::Static );
+
+    CharacterControllerComponent* pSide  = Internal::addCharacter( manager, "Side", float3{ 6.0f, 0.0f, 0.0f } );
+    CharacterControllerComponent* pUnder = Internal::addCharacter( manager, "Under", float3{ 0.0f, -7.0f, 0.0f } );
+    SW_REQUIRE_NOT_NULL( pSide );
+    SW_REQUIRE_NOT_NULL( pUnder );
+    manager.beginPlay();
+
+    const auto step = [&]( uint32 frameCount )
+    {
+        for ( uint32 frame = 0; frame < frameCount; ++frame )
+        {
+            for ( CharacterControllerComponent* pCharacter : { pSide, pUnder } )
+            {
+                PhysicsFieldSample planet;
+                planet._gravityUp = pCharacter->getSimulatedPosition().normalize();
+                pCharacter->applyPhysicsField( planet );
+            }
+            manager.update( GameSeconds{ Internal::kFrame } );
+        }
+    };
+    step( 120 );
+    SW_EXPECT_TRUE( pSide->isGrounded() );
+    SW_EXPECT_TRUE( pUnder->isGrounded() );
+    SW_EXPECT_NEAR( kPlanetRadius, pSide->getSimulatedPosition()._x, 0.2f );
+    SW_EXPECT_NEAR( -kPlanetRadius, pUnder->getSimulatedPosition()._y, 0.2f );
+    SW_EXPECT_NEAR( 1.0f, pSide->getUpDirection()._x, 0.02f );
+    SW_EXPECT_NEAR( -1.0f, pUnder->getUpDirection()._y, 0.02f );
+
+    pSide->jump( 5.0f );
+    step( 15 );
+    SW_EXPECT_TRUE( pSide->getSimulatedPosition()._x > kPlanetRadius + 0.5f );
+    step( 90 );
+    SW_EXPECT_TRUE( pSide->isGrounded() );
+    SW_EXPECT_NEAR( kPlanetRadius, pSide->getSimulatedPosition()._x, 0.2f );
+}
+
 SW_TEST_FILE_END()

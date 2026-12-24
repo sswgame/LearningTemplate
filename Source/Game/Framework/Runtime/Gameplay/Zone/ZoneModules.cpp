@@ -57,6 +57,14 @@ namespace sw
         Flow         ///< 대상 자리의 흐름 방향
     };
 
+    /** @brief 지역이 정하는 중력의 위 방향입니다. */
+    ENUM()
+    enum class ZoneGravityUp : uint8
+    {
+        Scene = 0, ///< 장면 중력 그대로(월드 위)
+        FromCenter ///< 지역 중심에서 바깥 — 행성 · 둥근 지형. 캐릭터 · 강체가 중심 쪽으로 떨어지고 표면을 걷는다
+    };
+
     /** @brief 표면 도장 모듈(`SurfaceStamp`)이 찍는 자리입니다(칸 `at`). */
     ENUM()
     enum class ZoneStampAnchor : uint8
@@ -195,6 +203,7 @@ namespace sw
                 outListInfo[Drag]         = ZoneParamInfo{ "drag", ZoneParamKind::Number, "0" };
                 outListInfo[FluidDensity] = ZoneParamInfo{ "fluidDensity", ZoneParamKind::Number, "0" };
                 outListInfo[Friction]     = ZoneParamInfo{ "friction", ZoneParamKind::Number, "1" };
+                outListInfo[Up]           = ZoneParamInfo::makeEnum( "up", ZoneGravityUp::Scene );
             }
             void onStay( ZoneEventContext& context, float32 /*deltaTime*/ ) const override
             {
@@ -211,6 +220,8 @@ namespace sw
                 field._fluidDensity = MathUtil::max( 0.0f, module.evaluateNumber( FluidDensity, world ) );
                 field._friction     = MathUtil::saturate( module.evaluateNumber( Friction, world ) );
                 field._immersion    = context._pSample->_immersion;
+                if ( module.getEnum<ZoneGravityUp>( Up ) == ZoneGravityUp::FromCenter )
+                    field._gravityUp = ( context._pSample->_position - context._pSample->_center ).normalize(); // 중심에 있으면 0 = 장면 중력
                 if ( CharacterControllerComponent* pController = context._pTarget->getComponent<CharacterControllerComponent>() )
                     pController->applyPhysicsField( field );
                 if ( RigidBodyComponent* pBody = context._pTarget->getComponent<RigidBodyComponent>() )
@@ -296,6 +307,7 @@ namespace sw
                 Drag,
                 FluidDensity,
                 Friction,
+                Up,
                 SlotCount
             };
 

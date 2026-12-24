@@ -21,6 +21,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
@@ -678,6 +679,16 @@ namespace sw
         }
         setHeadHiddenTarget( bHideHead ? _target : GameObjectHandle{} );
         CameraPose pose = _director.getPose();
+        // 행성 중력: 프리셋은 평지 좌표로 계산하고, 대상의 중력 좌표만큼 대상 발 둘레로 통째로 돌린다(언리얼 `SpringArm` 의 Inherit 회전 자리).
+        // shortcut: 암 충돌 쓸기는 돌리기 전 자리에서 한다, 행성에서 카메라가 지형을 뚫는 콘텐츠가 생기면 프리셋 계산 안으로 옮긴다.
+        const CharacterControllerComponent* const pTargetController = pTarget != nullptr ? pTarget->getComponent<CharacterControllerComponent>() : nullptr;
+        if ( pTargetController != nullptr && pTargetController->getGravityFrame() != quaternion{} )
+        {
+            const quaternion& frame = pTargetController->getGravityFrame();
+            const float3      feet  = pTargetController->getWorldPosition();
+            pose._position          = feet + float3::transform( pose._position - feet, frame );
+            pose._rotation          = quaternion::concatenate( pose._rotation, frame );
+        }
         updateOcclusion( deltaTime, target, pProbe, pManager, pose );
         _channelImpulse.step( deltaTime );
         // 매니저가 보는 카메라의 흔들림은 매니저가 얹는다. 충격이 있을 때만 어느 매니저가 보는지 훑는다(프레임마다 매니저 전체를 도는 일을 피한다).
