@@ -38,13 +38,13 @@ namespace sw
         ~HideSeekComponent() override = default;
 
         void onTick( TickContext& context ) override;
+        void onRegister( GameObjectManager& manager ) override;
+        void onUnregister( GameObjectManager& manager ) override;
+        /** @brief 쌓인 걸음만큼 판을 흘립니다. 게임 스레드, 틱 밖(프레임 시스템이 부른다). */
+        void advancePending( GameObjectManager& manager );
 
     private:
         void queueStep() { ++_pendingStepCount; }
-        /** @brief 쌓인 걸음만큼 판을 흘립니다. 게임 스레드, 틱 밖. */
-        void advance( GameObjectManager& manager );
-        /** @brief @p tags 를 가진 켜진 오브젝트 가운데 판 반지름 안의 것을 오브젝트 번호 차례로 모읍니다. */
-        void collectInArena( const GameObjectManager& manager, const TagContainer& tags, vector<GameObject*>& outListObject );
         /** @brief 술래 편 누군가의 잡는 반지름 안이면 true 입니다. */
         bool isNearSeeker( const GameObject& target ) const;
         /** @brief 한 걸음입니다. 잡기 · 벌점 · 끝 판정 차례입니다. */

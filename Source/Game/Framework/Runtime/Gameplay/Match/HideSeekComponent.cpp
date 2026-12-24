@@ -3,34 +3,21 @@
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeekComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Math/Math.h"
 
-#include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
-#include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/World/Object/GameObject/Registry/TagIndex.h"
+#include "Engine/World/Object/GameObject/Tick/ComponentFrameSystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
+
+#include "Game/Framework/Runtime/Gameplay/Match/TagProximity.h"
 
 namespace sw
 {
-    namespace
+    class HideSeekSystem final : public ComponentFrameSystem<HideSeekSystem, HideSeekComponent, &HideSeekComponent::advancePending>
     {
-        struct HideSeekComponentInternal
-        {
-            /** @brief 두 오브젝트의 수평 거리가 @p radius 안이면 true 입니다. 씬 컴포넌트가 없으면 false 입니다. */
-            static bool isWithin( const GameObject& from, const GameObject& to, float32 radius )
-            {
-                const SceneComponent* pFrom = from.getPrimarySceneComponent();
-                const SceneComponent* pTo   = to.getPrimarySceneComponent();
-                if ( pFrom == nullptr || pTo == nullptr )
-                    return false;
-                float3 offset = pTo->getWorldPosition() - pFrom->getWorldPosition();
-                offset._y     = 0.0f;
-                return offset.getLength() <= radius;
-            }
-        };
-    } // namespace
+    public:
+        /** @brief 매니저의 프레임 시스템 키입니다. */
+        static constexpr const utf8* kFrameSystemKey = "HideSeekSystem";
+    };
 } // namespace sw
 
 namespace sw
@@ -44,17 +31,18 @@ namespace sw
     {
         Component::onTick( context );
         context.forEachStep( *this, &HideSeekComponent::queueStep );
-        context.deferPostTickOnComponent( *this, []( HideSeekComponent& game, GameObjectManager& manager )
-        { game.advance( manager ); } );
     }
 
-    void HideSeekComponent::collectInArena( const GameObjectManager& manager, const TagContainer& tags, vector<GameObject*>& outListObject )
+    void HideSeekComponent::onRegister( GameObjectManager& manager )
     {
-        manager.getTagIndex().findObjectsWithTags( tags, outListObject );
-        VectorUtil::removeIf( outListObject, [this]( const GameObject* pObject )
-        { return pObject->isActiveInHierarchy() == false || HideSeekComponentInternal::isWithin( getOwner(), *pObject, _arenaRadius ) == false; } );
-        VectorUtil::sort( outListObject, []( const GameObject* pLeft, const GameObject* pRight )
-        { return pLeft->getObjectID() < pRight->getObjectID(); } );
+        Component::onRegister( manager );
+        (void)HideSeekSystem::getOrCreate( manager );
+    }
+
+    void HideSeekComponent::onUnregister( GameObjectManager& manager )
+    {
+        Component::onUnregister( manager );
+        HideSeekSystem::releaseIfUnused( manager );
     }
 
     bool HideSeekComponent::isNearSeeker( const GameObject& target ) const
@@ -62,7 +50,7 @@ namespace sw
         for ( const GameObject* pPlayer : _listPlayer )
         {
             const bool bSeeker = VectorUtil::contains( _listSeeker, pPlayer->getObjectID() );
-            if ( bSeeker && HideSeekComponentInternal::isWithin( *pPlayer, target, _catchRadius ) )
+            if ( bSeeker && TagProximity::isWithin( *pPlayer, target, _catchRadius ) )
                 return true;
         }
         return false;
@@ -114,17 +102,23 @@ namespace sw
             _listPickedDecoy.push_back( id );
             state.addWrongPick( _wrongPenalty.toSecondsFloat32() );
         }
-        state.advance( _seekTime.toSecondsFloat32(), _listSeeker.size() >= _listPlayer.size(), StepSeconds{ step } );
+        // 판 밖으로 나간 술래는 목록에 남으므로 수를 견주지 않고 남은 숨는 사람을 센다.
+        const bool bAllCaught = ContainerUtil::containsIf( _listPlayer, [this]( const GameObject* pPlayer )
+        { return VectorUtil::contains( _listSeeker, pPlayer->getObjectID() ) == false; } ) == false;
+        state.advance( _seekTime.toSecondsFloat32(), bAllCaught, StepSeconds{ step } );
         _elapsed        = state._elapsed;
         _wrongPickCount = state._wrongPickCount;
         _winner         = state._winner;
         _seekerCount    = static_cast<int32>( _listSeeker.size() );
     }
 
-    void HideSeekComponent::advance( GameObjectManager& manager )
+    void HideSeekComponent::advancePending( GameObjectManager& manager )
     {
-        collectInArena( manager, _playerTags, _listPlayer );
-        collectInArena( manager, _decoyTags, _listDecoy );
+        TagProximity::collectWithin( manager, _playerTags, getOwner(), _arenaRadius, _listPlayer );
+        TagProximity::collectWithin( manager, _decoyTags, getOwner(), _arenaRadius, _listDecoy );
+        // 술래 차례는 오브젝트 번호 차례다.
+        VectorUtil::sort( _listPlayer, []( const GameObject* pLeft, const GameObject* pRight )
+        { return pLeft->getObjectID() < pRight->getObjectID(); } );
         // 술래 하나와 숨는 사람 하나가 있어야 판이 선다.
         if ( _listPlayer.size() < 2 )
         {

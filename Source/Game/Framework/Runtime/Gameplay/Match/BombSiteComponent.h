@@ -41,11 +41,13 @@ namespace sw
 
         void onBeginPlay() override;
         void onTick( TickContext& context ) override;
+        void onRegister( GameObjectManager& manager ) override;
+        void onUnregister( GameObjectManager& manager ) override;
+        /** @brief 쌓인 걸음만큼 라운드를 흘립니다. 게임 스레드, 틱 밖(프레임 시스템이 부른다). */
+        void advancePending( GameObjectManager& manager );
 
     private:
         void queueStep() { ++_pendingStepCount; }
-        /** @brief 쌓인 걸음만큼 라운드를 흘립니다. 게임 스레드, 틱 밖. */
-        void advance( GameObjectManager& manager );
         /** @brief 한 걸음입니다. 라운드 중이면 지점 규칙을, 대기 중이면 대기를 흘립니다. */
         void advanceStep( bool bAttackerTagged, bool bDefenderTagged );
         /** @brief @p tags 를 가진 켜진 오브젝트가 지점 안에 하나라도 있으면 true 입니다. */

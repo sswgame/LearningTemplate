@@ -100,6 +100,8 @@ namespace sw
 
         /** @brief 설정을 받고 `Waiting` 상태로 초기화합니다. 설정이 선언된 범위 밖이면 오류를 남기고 false 를 반환하며, 상태는 그대로입니다. */
         [[nodiscard]] bool initialize( const RoundSeriesRules& settings );
+        /** @brief 설정만 다시 받습니다(상태는 그대로). 상태를 읽어 만든 시리즈는 설정이 실리지 않아 이것으로 다시 붙입니다. 범위 밖이면 false 입니다. */
+        [[nodiscard]] bool applySettings( const RoundSeriesRules& settings );
         /** @brief @p participantCount 명으로 총점을 비우고 첫 라운드(0)를 엽니다. 1 명보다 적으면 false 입니다. */
         [[nodiscard]] bool start( int32 participantCount );
         /** @brief 한 스텝 진행합니다. 라운드 중이면 라운드 시간을, 대기 중이면 대기 시간을 셉니다. */

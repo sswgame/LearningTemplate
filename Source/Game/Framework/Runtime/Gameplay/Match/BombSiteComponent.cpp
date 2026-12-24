@@ -4,12 +4,21 @@
 
 #include "Core/Math/Math.h"
 
-#include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
-#include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/World/Object/GameObject/Registry/TagIndex.h"
+#include "Engine/World/Object/GameObject/Tick/ComponentFrameSystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
+
+#include "Game/Framework/Runtime/Gameplay/Match/TagProximity.h"
+
+namespace sw
+{
+    class BombSiteSystem final : public ComponentFrameSystem<BombSiteSystem, BombSiteComponent, &BombSiteComponent::advancePending>
+    {
+    public:
+        /** @brief 매니저의 프레임 시스템 키입니다. */
+        static constexpr const utf8* kFrameSystemKey = "BombSiteSystem";
+    };
+} // namespace sw
 
 namespace sw
 {
@@ -22,32 +31,27 @@ namespace sw
     {
         Component::onTick( context );
         context.forEachStep( *this, &BombSiteComponent::queueStep );
-        context.deferPostTickOnComponent( *this, []( BombSiteComponent& site, GameObjectManager& manager )
-        { site.advance( manager ); } );
+    }
+
+    void BombSiteComponent::onRegister( GameObjectManager& manager )
+    {
+        Component::onRegister( manager );
+        (void)BombSiteSystem::getOrCreate( manager );
+    }
+
+    void BombSiteComponent::onUnregister( GameObjectManager& manager )
+    {
+        Component::onUnregister( manager );
+        BombSiteSystem::releaseIfUnused( manager );
     }
 
     bool BombSiteComponent::pollPresence( const GameObjectManager& manager, const TagContainer& tags )
     {
-        const SceneComponent* pCenter = getOwner().getPrimarySceneComponent();
-        if ( pCenter == nullptr )
-            return false;
-        const float3 origin = pCenter->getWorldPosition();
-        manager.getTagIndex().findObjectsWithTags( tags, _listTagged );
-        for ( const GameObject* pObject : _listTagged )
-        {
-            const SceneComponent* pOther = pObject->getPrimarySceneComponent();
-            const bool            bSkip  = pOther == nullptr || pObject->getObjectID() == getOwner().getObjectID() || pObject->isActiveInHierarchy() == false;
-            if ( bSkip )
-                continue;
-            float3 offset = pOther->getWorldPosition() - origin;
-            offset._y     = 0.0f;
-            if ( offset.getLength() <= _radius )
-                return true;
-        }
-        return false;
+        TagProximity::collectWithin( manager, tags, getOwner(), _radius, _listTagged );
+        return _listTagged.empty() == false;
     }
 
-    void BombSiteComponent::advance( GameObjectManager& manager )
+    void BombSiteComponent::advancePending( GameObjectManager& manager )
     {
         const bool bAttackerTagged = pollPresence( manager, _attackerTags );
         const bool bDefenderTagged = pollPresence( manager, _defenderTags );
@@ -102,13 +106,13 @@ namespace sw
     void BombSiteComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        // 저장에서 이어 여는 판은 실린 상태를 그대로 쓴다.
-        if ( _series.isRunning() || _series.isFinished() )
-            return;
         RoundSeriesRules rules;
         rules._winScore          = _roundsToWin;
         rules._intermissionTicks = MathUtil::roundToInt<int32>( _intermission.toSecondsFloat32() / kTickInterval.toSecondsFloat32() );
-        if ( _series.initialize( rules ) )
+        // 저장에서 이어 여는 판은 실린 상태를 두고 설정만 다시 붙인다(설정은 실리지 않는다).
+        if ( _series.isRunning() || _series.isFinished() )
+            (void)_series.applySettings( rules ); // 범위 밖이면 함수가 오류를 남긴다
+        else if ( _series.initialize( rules ) )
             (void)_series.start( 2 ); // 팀은 둘이라 실패하지 않는다
     }
 } // namespace sw

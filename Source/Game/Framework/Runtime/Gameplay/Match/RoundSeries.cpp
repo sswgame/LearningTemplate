@@ -15,11 +15,18 @@ namespace sw
     {
     }
 
-    bool RoundSeries::initialize( const RoundSeriesRules& settings )
+    bool RoundSeries::applySettings( const RoundSeriesRules& settings )
     {
         if ( ConfigRangeUtil::acceptRanges( settings, "RoundSeries" ) == false )
             return false;
         _settings = settings;
+        return true;
+    }
+
+    bool RoundSeries::initialize( const RoundSeriesRules& settings )
+    {
+        if ( applySettings( settings ) == false )
+            return false;
         _listTotal.clear();
         _roundIndex                 = 0;
         _roundTicksRemaining        = 0;

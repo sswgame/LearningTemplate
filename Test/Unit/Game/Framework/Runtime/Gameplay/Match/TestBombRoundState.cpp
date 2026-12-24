@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Game/Framework/Runtime/Gameplay/Match/BombRoundState.h"
+#include "Game/Framework/Runtime/Gameplay/Match/RoundSeries.h"
 
 SW_TEST_FILE_BEGIN( TestBombRoundState )
 
@@ -68,6 +69,20 @@ SW_TEST_CASE( BombRoundTest, SidesSwapAfterRounds )
     SW_EXPECT_EQUAL( 0, sw::BombSides::toTeam( 1, true ) );
     SW_EXPECT_EQUAL( 1, sw::BombSides::toTeam( 1, false ) );
     SW_EXPECT_EQUAL( sw::kNoTeam, sw::BombSides::toTeam( sw::kNoTeam, true ) );
+}
+
+/** @brief [BombRoundTest] 설정만 다시 붙여도 쌓인 승수는 남고 새 목표로 끝난다 */
+SW_TEST_CASE( BombRoundTest, SeriesSettingsReappliedWithoutReset )
+{
+    sw::RoundSeriesRules rules;
+    rules._winScore = 2;
+    sw::RoundSeries series;
+    SW_EXPECT_TRUE( series.initialize( rules ) );
+    SW_EXPECT_TRUE( series.start( 2 ) );
+    SW_EXPECT_TRUE( series.reportRoundWinner( 0 ) == sw::RoundSeriesResult::NextRound );
+    SW_EXPECT_TRUE( series.applySettings( rules ) );
+    SW_EXPECT_EQUAL( 1, series.getTotal( 0 ) );
+    SW_EXPECT_TRUE( series.reportRoundWinner( 0 ) == sw::RoundSeriesResult::Finished );
 }
 
 SW_TEST_FILE_END()
