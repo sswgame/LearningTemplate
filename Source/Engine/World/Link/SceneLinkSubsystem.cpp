@@ -546,7 +546,7 @@ namespace sw
             const SceneComponent* const pExitRoot = pExit != nullptr ? pExit->getPrimarySceneComponent() : nullptr;
             const float3                exitLocal = pExitRoot != nullptr ? pExitRoot->getWorldPosition() : origin.toLocal( link._exitPosition );
             bool                        bCellsUp  = true;
-            if ( link._streamingRadius > 0.0f && streaming.isStreaming() )
+            if ( link._streamingRadius > 0.0f && streaming.hasStreamingCells() )
             {
                 if ( frame._bWanted )
                 {
@@ -626,9 +626,9 @@ namespace sw
 
         const bool bHasSources = _listStreamingSource.empty() == false;
         const bool bFeed       = bHasSources || _bFedSources == SW_TRUE; // 비운 것도 한 번은 알린다
-        if ( streaming.needsSources() && bFeed )
+        if ( streaming.hasStreamingCells() && bFeed )
             (void)streaming.setLinkSources( span<const StreamingSource>( _listStreamingSource.data(), _listStreamingSource.size() ) ); // 거절은 오류로 남는다
-        _bFedSources = streaming.needsSources() && bHasSources ? SW_TRUE : SW_FALSE;
+        _bFedSources = streaming.hasStreamingCells() && bHasSources ? SW_TRUE : SW_FALSE;
 
         // 옮기기는 컴포넌트를 더할 수 있어 링크 순회 뒤에 한다
         for ( SceneLinkComponent* pLink : listArrived )

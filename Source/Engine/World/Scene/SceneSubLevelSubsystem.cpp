@@ -189,7 +189,7 @@ namespace sw
     void SceneSubLevelSubsystem::holdState( SubLevel& subLevel )
     {
         HeldSubLevel held{ subLevel._name, subLevel._scenePath, subLevel._placement, {}, {}, subLevel._timeScale, {}, false };
-        held._bHasCells = subLevel._listCell.empty() == false || subLevel._cellState._listCell.empty() == false;
+        held._bHasCells = subLevel._listCell.empty() == false || subLevel._cellState._listCell.empty() == false || subLevel._bKeepNodes;
         if ( held._bHasCells && captureCells( subLevel, held._cells ) == false )
             held._cells = {}; // 까닭은 뜨는 쪽이 남겼다 — 셀은 문서 상태로 다시 선다
         const bool bBuilt = subLevel._pBuild == nullptr && subLevel._listObjectID.empty() == false;
@@ -408,7 +408,8 @@ namespace sw
     {
         if ( subLevel._listCell.empty() )
             return;
-        SceneStreamingSubsystem&           streaming = _pManager->getSubsystem<SceneStreamingSubsystem>();
+        SceneStreamingSubsystem& streaming = _pManager->getSubsystem<SceneStreamingSubsystem>();
+        // shortcut: 셀의 따라잡기 배속은 떠 둔 적이 있는 세계만 안다(처음 연 세계는 1). 링크가 연 배속 세계의 셀에 따라잡는 컴포넌트가 생기면 세계 시계의 배속을 넘긴다
         SceneStreamingSubsystem::WorldDesc desc{ subLevel._name, subLevel._contentPath, subLevel._cellSettings, subLevel._listCell, subLevel._placement._position,
                                                  subLevel._anchorFileID, subLevel._anchorObjectID, subLevel._timeScale };
         if ( streaming.addWorld( *_pScene, std::move( desc ) ) == false )
@@ -674,7 +675,7 @@ namespace sw
             saved._scenePath     = pSubLevel->_scenePath;
             saved._placement     = pSubLevel->_placement;
             saved._bRead         = pSubLevel->_state != SubLevelState::Loading || pSubLevel->_bKeepNodes; // 읽는 중이면 지을 씬 오브젝트가 아직 없다 — 복원이 문서를 다시 읽는다
-            saved._bHasCells     = pSubLevel->_listCell.empty() == false || pSubLevel->_cellState._listCell.empty() == false;
+            saved._bHasCells     = pSubLevel->_listCell.empty() == false || pSubLevel->_cellState._listCell.empty() == false || pSubLevel->_bKeepNodes;
             if ( saved._bHasCells && captureCells( *pSubLevel, saved._cells ) == false )
             {
                 state = SaveState{};

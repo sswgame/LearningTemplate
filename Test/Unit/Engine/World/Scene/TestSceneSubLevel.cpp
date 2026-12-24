@@ -88,6 +88,50 @@ namespace
             return test::ScopedScratchDomain::makeID( "shop.scene.xml" ).str();
         }
 
+        /** @brief 셀 (0,0) 의 "Near" 와 셀 (3,0) 의 "Far" 를 가진 쿠킹본 꼴의 문서. */
+        static SceneDocument makeCellDocument( const utf8* pName )
+        {
+            SceneDocument doc{};
+            doc._name                                   = pName;
+            doc._sceneSettings._bStreaming              = true;
+            doc._sceneSettings._cellGrid._cellSize      = 10.0f;
+            doc._sceneSettings._cellGrid._loadingRadius = 6.0f;
+            doc._sceneSettings._maxCellLoadsPerFrame    = 4;
+            doc._bValid                                 = true;
+            for ( int32 index = 0; index < 2; ++index )
+            {
+                SceneDocument::StreamingCell cell{};
+                cell._cell = StreamingCellCoord{ index * 3, 0 };
+                cell._listSceneObjectNode.push_back( test::SceneTestNode::make( static_cast<uint64>( index + 1 ), index == 0 ? "Near" : "Far", index == 0 ? "2,0,5" : "32,0,5" ) );
+                doc._listStreamingCell.push_back( std::move( cell ) );
+            }
+            return doc;
+        }
+
+        /** @brief 셀 문서를 쿠킹본으로 써 (100,0,0)의 하위 레벨 "Annex" 로 더한다. */
+        static void addCellSubLevel( const test::ScopedScratchDomain& domain, Scene& scene )
+        {
+            SW_EXPECT_TRUE( makeCellDocument( "Cells" ).save( domain.makeDiskPath( "cells.scene.bin" ), SerializeFormat::Binary ) );
+            SceneSubLevelSubsystem& subLevels = scene.getObjectManager()->getSubsystem<SceneSubLevelSubsystem>();
+            SW_EXPECT_TRUE( subLevels.addSubLevel( scene, "Annex", test::ScopedScratchDomain::makeID( "cells.scene.bin" ).str(),
+                                                   SceneSubLevelSubsystem::Placement{ float3{ 100.0f, 0.0f, 0.0f }, float3{} } ) );
+        }
+
+        /** @brief 원점 @p viewer 하나로 몇 프레임 올리고 내린다. */
+        static void stream( Scene& scene, const float3& viewer )
+        {
+            GameObjectManager&       objects   = *scene.getObjectManager();
+            SceneStreamingSubsystem& streaming = objects.getSubsystem<SceneStreamingSubsystem>();
+            const StreamingSource    source{ viewer, 6.0f, Priority::Normal };
+            SW_EXPECT_TRUE( streaming.setExternalSources( span<const StreamingSource>( &source, 1 ) ) );
+            for ( uint32 frame = 0; frame < 8; ++frame )
+            {
+                objects.getSubsystem<SceneSubLevelSubsystem>().update( GameSeconds{ 0.0f } );
+                streaming.update( GameSeconds{ 0.0f } );
+                objects.mergePendingAdds();
+            }
+        }
+
         static uint32 countNamed( GameObjectManager& objects, const utf8* pName ) { return test::GameObjectTestCount::countLiveNamed( objects, pName ); }
 
         static float3 worldPosition( GameObjectManager& objects, const utf8* pName )
@@ -605,55 +649,75 @@ SW_TEST_CASE( SceneSubLevelTest, UpdateAccessDeclaresTransformWrite )
     SW_EXPECT_TRUE( access._writes.contains( SceneDataKind::Transform ) );
 }
 
-/** @brief [SceneSubLevelTest] 셀을 나눈 하위 레벨은 제 격자로 올리고(원점은 놓은 자리만큼 옮겨 잰다), 빼면 셀 오브젝트도 내려간다 */
+/** @brief [SceneSubLevelTest] 셀을 나눈 하위 레벨은 제 격자로 올리고(원점은 놓은 자리만큼 옮겨 잰다), 호스트의 같은 좌표 셀과 섞이지 않으며, 빼면 셀 오브젝트도 내려간다 */
 SW_TEST_CASE( SceneSubLevelTest, CellSubLevelStreamsOnItsOwnGrid )
 {
     const test::ScopedScratchDomain          domain;
     const test::ScopedDeterministicRunPolicy finishJobs{ true };
-
-    SceneDocument doc{};
-    doc._name                                   = "Cells";
-    doc._sceneSettings._bStreaming              = true;
-    doc._sceneSettings._cellGrid._cellSize      = 10.0f;
-    doc._sceneSettings._cellGrid._loadingRadius = 6.0f;
-    doc._sceneSettings._maxCellLoadsPerFrame    = 4;
-    doc._bValid                                 = true;
-    for ( int32 x = 0; x < 2; ++x )
-    {
-        SceneDocument::StreamingCell cell{};
-        cell._cell = StreamingCellCoord{ x * 3, 0 };
-        cell._listSceneObjectNode.push_back( test::SceneTestNode::make( static_cast<uint64>( x + 1 ), x == 0 ? "Near" : "Far", x == 0 ? "2,0,5" : "32,0,5" ) );
-        doc._listStreamingCell.push_back( std::move( cell ) );
-    }
-    SW_REQUIRE_TRUE( doc.save( domain.makeDiskPath( "cells.scene.bin" ), SerializeFormat::Binary ) );
-
-    Scene scene{ "Host" };
-    SW_REQUIRE_TRUE( scene.instantiate( Util::makeHostDocument() ) );
-    GameObjectManager&      objects   = *scene.getObjectManager();
-    SceneSubLevelSubsystem& subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+    Scene                                    scene{ "Host" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeCellDocument( "Host" ) ) );
+    GameObjectManager&       objects   = *scene.getObjectManager();
+    SceneSubLevelSubsystem&  subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
     SceneStreamingSubsystem& streaming = objects.getSubsystem<SceneStreamingSubsystem>();
-    const SceneSubLevelSubsystem::Placement placement{ float3{ 100.0f, 0.0f, 0.0f }, float3{} };
-    SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Annex", test::ScopedScratchDomain::makeID( "cells.scene.bin" ).str(), placement ) );
-    const StreamingSource source{ float3{ 102.0f, 0.0f, 5.0f }, 6.0f, Priority::Normal };
-    SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( &source, 1 ) ) );
-    for ( uint32 frame = 0; frame < 8; ++frame )
-    {
-        subLevels.update( GameSeconds{ 0.0f } );
-        streaming.update( GameSeconds{ 0.0f } );
-        objects.mergePendingAdds();
-    }
+    Util::addCellSubLevel( domain, scene );
+    Util::stream( scene, float3{ 102.0f, 0.0f, 5.0f } );
+
     GameObject* const pNear = objects.findGameObjectByName( hashed_string( "Annex/Near" ) );
     SW_REQUIRE_NOT_NULL( pNear );
-    SW_EXPECT_NEAR( 102.0f, pNear->getPrimarySceneComponent()->getWorldPosition()._x, 0.01f );
-    SW_EXPECT_TRUE( objects.findGameObjectByName( hashed_string( "Annex/Far" ) ) == nullptr );
+    SW_EXPECT_NEAR( 102.0f, Util::worldPosition( objects, "Annex/Near" )._x, 0.01f );
+    SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Annex/Far" ) );
+    SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Near" ) ); // 호스트의 같은 좌표 셀은 원점이 멀다
     SW_EXPECT_TRUE( streaming.isCellObject( pNear->getObjectID() ) );
     SW_EXPECT_TRUE( streaming.isFloorMissing( float3{ 132.0f, 0.0f, 5.0f } ) );
     SW_EXPECT_FALSE( streaming.isFloorMissing( float3{ 102.0f, 0.0f, 5.0f } ) );
 
+    Util::stream( scene, float3{ 132.0f, 0.0f, 5.0f } );
+    SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Annex/Far" ) );
+    SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Annex/Near" ) );
+
     SW_REQUIRE_TRUE( subLevels.removeSubLevel( "Annex" ) );
     subLevels.update( GameSeconds{ 0.0f } );
     SW_EXPECT_TRUE( streaming.findWorld( "Annex" ) == nullptr );
+    SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Annex/Far" ) );
+}
+
+/** @brief [SceneSubLevelTest] 셀 오브젝트의 상태는 떠 두었다 다시 더해도, 세이브 바이트를 거쳐 복원해도 남는다 */
+SW_TEST_CASE( SceneSubLevelTest, CellSubLevelKeepsCellState )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+    Scene                                    scene{ "Host" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeHostDocument() ) );
+    GameObjectManager&      objects   = *scene.getObjectManager();
+    SceneSubLevelSubsystem& subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+    const float3            viewer{ 102.0f, 0.0f, 5.0f };
+    Util::addCellSubLevel( domain, scene );
+    Util::stream( scene, viewer );
+
+    GameObject* pNear = objects.findGameObjectByName( hashed_string( "Annex/Near" ) );
+    SW_REQUIRE_NOT_NULL( pNear );
+    pNear->getPrimarySceneComponent()->setLocalPosition( float3{ 4.0f, 0.0f, 5.0f } );
+
+    SW_REQUIRE_TRUE( subLevels.holdSubLevel( "Annex", 1.0f ) );
+    subLevels.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Annex/Near" ) );
+    Util::addCellSubLevel( domain, scene );
+    Util::stream( scene, viewer );
+    SW_EXPECT_NEAR( 104.0f, Util::worldPosition( objects, "Annex/Near" )._x, 0.01f );
+
+    vector<uint8>                     bytes;
+    SceneSubLevelSubsystem::SaveState written;
+    SW_REQUIRE_TRUE( subLevels.captureSaveState( written ) );
+    SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
+    SceneSubLevelSubsystem::SaveState state;
+    SW_REQUIRE_TRUE( SceneSubLevelSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
+    objects.clear();
+    scene.rebindRestoredFileIDs( {} );
+    subLevels.applySaveState( scene, std::move( state ) );
+    subLevels.buildRestoredSubLevels();
+    Util::stream( scene, viewer );
+    SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Annex/Near" ) );
+    SW_EXPECT_NEAR( 104.0f, Util::worldPosition( objects, "Annex/Near" )._x, 0.01f );
 }
 
 SW_TEST_FILE_END()

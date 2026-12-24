@@ -163,8 +163,8 @@ namespace sw
         void clearWorlds();
         /** @brief 하위 레벨의 격자입니다. 없으면 nullptr 입니다. */
         SceneStreamingSubsystem* findWorld( string_view name );
-        /** @brief 원점을 받아야 하면 true 입니다(셀을 받았거나 하위 레벨 격자가 있다). */
-        bool needsSources() const { return _pScene != nullptr || _listWorld.empty() == false; }
+        /** @brief 올리고 내릴 셀이 어디든 있으면 true 입니다(셀을 받았거나 하위 레벨 격자가 있다) — 원점을 넣는 쪽 · 바닥을 쥐는 쪽이 봅니다. */
+        bool hasStreamingCells() const { return _pScene != nullptr || _listWorld.empty() == false; }
 
         /** @brief 셀을 올리고 내립니다(파일 머리말의 갱신). */
         void update( GameSeconds deltaTime ) override;
