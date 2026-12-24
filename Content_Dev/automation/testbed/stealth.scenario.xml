@@ -23,7 +23,10 @@
 	<AdvanceSimulation frames="30"/> <!-- 앞에 Intruder 가 있어도 꺼진 채다 -->
 	<Expect watch="Object.Property" target="Camera" key="StealthObserverComponent._stageName" is="Unaware"/>
 
-	<!-- ② 수배 -->
+	<!-- ② 수배: 다른 진영(Guild) 관할의 죄는 Keep 의 현상금 · 추적에 닿지 않는다 -->
+	<DevCommand line="stealth.crime Stealth theft Guild"/>
+	<Expect watch="Object.Property" target="Stealth" key="StealthDemoComponent._bounty" equals="0"/>
+	<Expect watch="Object.Property" target="Stealth" key="StealthDemoComponent._wantedLevel" equals="0"/>
 	<DevCommand line="stealth.crime Stealth theft"/>
 	<Expect watch="Object.Property" target="Stealth" key="StealthDemoComponent._bounty" equals="50"/>
 	<Expect watch="Object.Property" target="Stealth" key="StealthDemoComponent._wantedLevel" equals="1"/>

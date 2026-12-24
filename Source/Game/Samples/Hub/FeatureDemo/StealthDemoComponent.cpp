@@ -134,7 +134,7 @@ namespace sw
         return pPlayer != nullptr ? pPlayer->getObjectID() : 0;
     }
 
-    bool StealthDemoComponent::commitCrime( const hashed_string& crimeID )
+    bool StealthDemoComponent::commitCrime( const hashed_string& crimeID, const hashed_string& regionID )
     {
         const GameObjectManager* pManager = findManager();
         const GameObject*        pPlayer  = pManager != nullptr ? pManager->findGameObjectByName( _playerName ) : nullptr;
@@ -143,7 +143,8 @@ namespace sw
             return false;
         LawWitnessComponent::collect( *pManager, _listWitness );
         const LawPerceptionSight sight{ AIPerceptionSettings{}, nullptr };
-        const bool               bCommitted = _pLaw->commitCrime( crimeID, _regionID, pScene->getWorldPosition(), _listWitness, sight, false ) != 0;
+        const hashed_string&     crimeRegionID = regionID.empty() ? _regionID : regionID;
+        const bool               bCommitted    = _pLaw->commitCrime( crimeID, crimeRegionID, pScene->getWorldPosition(), _listWitness, sight, false ) != 0;
         refreshRecord();
         return bCommitted;
     }

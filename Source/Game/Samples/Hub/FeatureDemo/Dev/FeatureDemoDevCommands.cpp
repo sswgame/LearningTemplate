@@ -281,7 +281,8 @@ namespace sw
                 const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( listArgument[0] );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
-                return reply( ( *demo )->commitCrime( hashed_string{ listArgument[1] } ), "unknown crime or not punishable there" );
+                const hashed_string regionID = listArgument.size() > 2 ? hashed_string{ listArgument[2] } : hashed_string{};
+                return reply( ( *demo )->commitCrime( hashed_string{ listArgument[1] }, regionID ), "unknown crime or not punishable there" );
             }
 
             static DevCommandResult runSurrender( const vector<string>& listArgument )
@@ -373,7 +374,7 @@ namespace sw
         };
     } // namespace
 
-    SW_DEV_COMMAND( StealthCrime, "stealth.crime", "stealth.crime <demo object> <crime>", "Commit a crime at the player in a stealth demo", &StealthDemoDevCommandsInternal::runCrime );
+    SW_DEV_COMMAND( StealthCrime, "stealth.crime", "stealth.crime <demo object> <crime> [region]", "Commit a crime at the player in a stealth demo (region defaults to the demo's)", &StealthDemoDevCommandsInternal::runCrime );
     SW_DEV_COMMAND( StealthSurrender, "stealth.surrender", "stealth.surrender <demo object>", "Surrender (arrest)", &StealthDemoDevCommandsInternal::runSurrender );
     SW_DEV_COMMAND( StealthEscort, "stealth.escort", "stealth.escort <demo object> <cell object>", "Walk the arrested player to the cell, jail there and confiscate the bag", &StealthDemoDevCommandsInternal::runEscort );
     SW_DEV_COMMAND( StealthConfine, "stealth.confine", "stealth.confine <demo object> <captive object> <cell object>", "Capture a character or a monster into a cell", &StealthDemoDevCommandsInternal::runConfine );

@@ -38,8 +38,8 @@ namespace sw
         explicit StealthDemoComponent( GameObject& owner );
         ~StealthDemoComponent() override;
 
-        /** @brief 플레이어 자리에서 범죄를 저지릅니다. 씬의 목격자가 보면 신고합니다. */
-        [[nodiscard]] bool commitCrime( const hashed_string& crimeID );
+        /** @brief 플레이어 자리에서 범죄를 저지릅니다. 씬의 목격자가 보면 신고합니다. @p regionID 가 비면 이 시연의 지역이고, 다른 지역(진영)의 죄는 그 관할에만 쌓입니다. */
+        [[nodiscard]] bool commitCrime( const hashed_string& crimeID, const hashed_string& regionID );
         /** @brief 항복합니다(체포). 현상금이 형기가 됩니다. 감옥에 닿기(`escort`)까지는 압송 중입니다. */
         [[nodiscard]] bool surrender();
         /** @brief 체포된 플레이어를 감옥 @p cellName 으로 압송합니다. 닿으면 가두고 소지품을 압수합니다. */

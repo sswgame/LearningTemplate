@@ -153,9 +153,19 @@ namespace sw
         const int32       days           = _custody.getRemainingDays( kPlayerPrisoner );
         if ( days <= 0 )
             return false;
-        // 시계만 옮긴다. 코어 · 사체 · 현상금은 다음 `update` 가 흐른 시간으로 흘린다(잠과 같은 길).
         _pClock->advanceMinutes( static_cast<float32>( days ) * kMinutesPerDay );
         (void)_custody.serveDays( kPlayerPrisoner, days );
+        // 감옥은 먹여 준다 — 다음 `update` 가 그 시간을 코어에서 깎지 않게 시계를 여기서 맞추고, 사체와 현상금만 흘린다.
+        _lastClockHours = WesternOutlawInternal::readClockHours( *_pClock );
+        _bClockSeen     = SW_TRUE;
+        for ( WesternCarcass& carcass : _listCarcass )
+        {
+            WesternCarcass::ageCarcass( carcass, static_cast<float32>( days ) * static_cast<float32>( WesternOutlawInternal::kHoursPerDay ) );
+        }
+        for ( int32 dayIndex = 0; dayIndex < days; ++dayIndex )
+        {
+            _law.advanceDay();
+        }
         return true;
     }
 

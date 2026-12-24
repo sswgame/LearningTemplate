@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -229,16 +231,20 @@ SW_TEST_CASE( WesternOutlawTest, SurrenderServeBailAndEscape )
     SW_REQUIRE_EQUAL( 2, rig._outlaw->getSentenceDays() );
     Archive written;
     rig._outlaw->writeState( written );
-    Archive reading( written.getData(), written.getSize() );
+    ObjectIDRemap remap; // 빈 표 — 플레이어의 구금 열쇠는 오브젝트 id 가 아니라 옮기지 않는다
+    Archive       reading( written.getData(), written.getSize() );
+    reading.setObjectIDRemap( &remap );
     SW_REQUIRE_TRUE( rig._outlaw->readState( reading ) );
     SW_EXPECT_EQUAL( 2, rig._outlaw->getSentenceDays() );
 
-    const int32 dayBefore = rig._outlaw->getDay();
+    const float32 staminaBefore = rig._outlaw->getSurvival().getCore( WesternCore::Stamina );
+    const int32   dayBefore     = rig._outlaw->getDay();
     SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::ServeSentence ) );
     SW_EXPECT_EQUAL( dayBefore + 2, rig._outlaw->getDay() );
     SW_EXPECT_EQUAL( 0, rig._outlaw->getSentenceDays() );
 
     rig._outlaw->update( GameSeconds{ 0.0f } );
+    SW_EXPECT_NEAR( staminaBefore, rig._outlaw->getSurvival().getCore( WesternCore::Stamina ), MathUtil::kLooseEpsilon ); // 형기 동안 코어는 깎이지 않는다
     commitAndReport();
     SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Surrender ) );
     SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::PayBail ) ); // 돈이 없다

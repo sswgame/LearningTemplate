@@ -47,6 +47,8 @@ SW_TEST_CASE( LawCustodyTest, RegionLawAndDirectReport )
     SW_EXPECT_EQUAL( 0u, law.reportCrime( hashed_string{ "poaching" }, hashed_string{ "wild" } ) ); // 그 지역에서는 죄가 아니다
     SW_EXPECT_TRUE( law.reportCrime( hashed_string{ "poaching" }, hashed_string{ "keep" } ) != 0 );
     SW_EXPECT_EQUAL( 10, law.getBounty( hashed_string{ "keep" } ) );
+    SW_EXPECT_EQUAL( 0, law.getBounty( hashed_string{ "wild" } ) ); // 관할(진영 · 지역)마다 따로 쌓인다
+    SW_EXPECT_EQUAL( 0, law.getWantedLevel( hashed_string{ "wild" } ) );
     law.clearRecord( hashed_string{ "keep" } );
     SW_EXPECT_EQUAL( 0, law.getBounty( hashed_string{ "keep" } ) );
     SW_EXPECT_EQUAL( 0, law.getWantedLevel( hashed_string{ "keep" } ) );
