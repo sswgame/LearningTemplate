@@ -42,7 +42,8 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr TickGroup kTickGroup = TickGroup::PostUpdate; ///< 이번 프레임의 물리 · 포즈가 나온 뒤에 기록한다
+        static constexpr bool      kStateBytesRoot = true;
+        static constexpr TickGroup kTickGroup      = TickGroup::PostUpdate; ///< 이번 프레임의 물리 · 포즈가 나온 뒤에 기록한다
 
         explicit RewindComponent( GameObject& owner );
         ~RewindComponent() override = default;

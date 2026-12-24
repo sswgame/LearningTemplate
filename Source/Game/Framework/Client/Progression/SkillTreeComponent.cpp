@@ -52,8 +52,8 @@ namespace sw
 
     SkillTreeComponent::SkillTreeComponent( GameObject& owner )
         : Component{ owner }
-        , _screen{}
         , _openIndex{}
+        , _screen{}
     {
         setCanEverTick( false );
     }

@@ -92,9 +92,10 @@ namespace sw::editor
             }
 
             /** @brief 섞임 길이 칸입니다(0..@p maxFrames). 끌기를 놓거나 친 값을 확정할 때 true 입니다(끌기 한 번이 되돌리기 한 단계). */
-            [[nodiscard]] static bool drawEaseField( const utf8* pLabel, int32& frames, int32 maxFrames, const utf8* pTooltip, const utf8* pMark )
+            [[nodiscard]] static bool drawEaseField( EditorWidgetID id, const utf8* pLabel, int32& frames, int32 maxFrames, const utf8* pTooltip, const utf8* pMark )
             {
-                (void)EditorWidgets::dragInt( pLabel, &frames, kEaseDragSpeed, 0, maxFrames );
+                EditorWidgets::drawInlineLabel( pLabel, pTooltip );
+                (void)EditorWidgets::dragInt( id, &frames, kEaseDragSpeed, 0, maxFrames );
                 const bool bEdited = ImGui::IsItemDeactivatedAfterEdit();
                 // 최소 = 최대 = 0 은 ImGui 가 "범위 없음" 으로 읽고, 친 값은 범위를 넘을 수 있다.
                 frames = MathUtil::clamp( frames, 0, MathUtil::max( maxFrames, 0 ) );
@@ -715,10 +716,10 @@ namespace sw::editor
             if ( pKindInfo->_bUsesEase )
             {
                 const int32 maxFrames = edit.getMaxEaseFrames();
-                bEdited               = SequencerPanelInternal::drawEaseField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EditorSequencer", "EaseInLabel" ), "Ease In" ), edit._easeInFrames,
+                bEdited               = SequencerPanelInternal::drawEaseField( SW_WIDGET_ID( "##easeIn" ), SW_LOCKEY( "EditorSequencer", "EaseInLabel" ), edit._easeInFrames,
                                                                                maxFrames, SW_LOCKEY( "EditorSequencer", "EaseInTip" ), "sequencer.item.easeIn" ) ||
                           bEdited;
-                bEdited = SequencerPanelInternal::drawEaseField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EditorSequencer", "EaseOutLabel" ), "Ease Out" ), edit._easeOutFrames,
+                bEdited = SequencerPanelInternal::drawEaseField( SW_WIDGET_ID( "##easeOut" ), SW_LOCKEY( "EditorSequencer", "EaseOutLabel" ), edit._easeOutFrames,
                                                                  maxFrames, SW_LOCKEY( "EditorSequencer", "EaseOutTip" ), "sequencer.item.easeOut" ) ||
                           bEdited;
             }

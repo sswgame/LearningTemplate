@@ -911,7 +911,7 @@ namespace sw
             if ( bEnemy == false || body._target != champion._unit )
                 continue;
             const bool bSoon  = body._attackCooldown <= Duration::fromSeconds( Internal::kBotThink );
-            const bool bReach = Internal::computeDistance( body._position, unit._position ) <= other._pDef->_range;
+            const bool bReach = float2::getDistance( body._position, unit._position ) <= other._pDef->_range;
             const bool bDue   = bSoon && bReach;
             if ( bDue && command( LaneCommandKind::Guard, 0, 0, float2{}, hashed_string{} ) )
                 return;

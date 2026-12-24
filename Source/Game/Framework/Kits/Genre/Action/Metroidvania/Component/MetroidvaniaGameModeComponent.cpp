@@ -532,9 +532,8 @@ namespace sw
 
     void MetroidvaniaGameModeComponent::swing( const MetroidvaniaSwing& strength )
     {
-        const MetroidvaniaRun& run      = requireRun();
-        const float2           position = _motor.getPosition();
-        const float32          facing   = static_cast<float32>( _motor.getFacing() );
+        const float2  position = _motor.getPosition();
+        const float32 facing   = static_cast<float32>( _motor.getFacing() );
         // 공중에서 아래를 누르고 치면 아래 베기다: 발밑의 적을 치고 닿으면 튀어 오른다.
         const bool                  bDownSlash = _command._move._y < -0.5f && _motor.isGrounded() == false;
         bool                        bBounced   = false;

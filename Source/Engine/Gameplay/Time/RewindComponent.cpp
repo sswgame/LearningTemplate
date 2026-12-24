@@ -484,7 +484,7 @@ namespace sw
             for ( size_t index = 0; index < listAfter.size() && index < listBefore.size(); ++index )
             {
                 if ( listAfter[index]._bytes != listBefore[index]._bytes )
-                    pTarget->onPropertyChanged( listAfter[index]._name );
+                    pTarget->onPropertyChanged( PropertyName::fromData( listAfter[index]._name ) );
             }
         }
     }

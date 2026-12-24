@@ -109,7 +109,8 @@ namespace sw
         reward._itemID                  = _rewardItem;
         reward._count                   = _rewardCount;
         IItemCollector* const pReceiver = IItemCollector::findForTarget( user );
-        if ( pReceiver == nullptr || pReceiver->receiveStack( reward ) != ItemGrantResult::Granted )
+        DestroyUndo           takeBack; // 자물쇠는 보상을 준 뒤 파괴되지 않아 되돌릴 일이 없다
+        if ( pReceiver == nullptr || pReceiver->receiveStack( reward, takeBack ) != ItemGrantResult::Granted )
         {
             SW_LOG_WARNING_ID( "Lockpick.RewardKept", "'%#' keeps its reward: '%#' could not take %# x%#", getOwnerName().c_str(), user.getName().c_str(), _rewardItem.c_str(), _rewardCount );
             return;

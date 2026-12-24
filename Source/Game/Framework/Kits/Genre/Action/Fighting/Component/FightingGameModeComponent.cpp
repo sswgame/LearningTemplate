@@ -120,7 +120,7 @@ namespace sw
     bool FightingGameModeComponent::submitPlayerInput( uint8 direction, uint16 pressedButtons )
     {
         const bool bDirectionValid = FightingGameModeComponentInternal::kFirst <= direction && direction <= FightingGameModeComponentInternal::kLast;
-        const bool bFighting       = isAcceptingInput() && _draft.has_value() == false;
+        const bool bFighting       = isAcceptingInput() && _setup.isActive() == false;
         if ( bFighting == false || bDirectionValid == false )
             return false;
         _commandDirection = direction;

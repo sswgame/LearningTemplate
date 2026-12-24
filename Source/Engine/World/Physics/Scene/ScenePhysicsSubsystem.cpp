@@ -434,8 +434,8 @@ namespace sw
         {
             io.value( _accumulator );
             io.value( _stepCount );
-            io.value( _listClock );
-            io.value( _listClockAccumulator );
+            io.list( _listClock );
+            io.list( _listClockAccumulator );
             io.value( _bytes3D );
             io.end();
         }

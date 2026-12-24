@@ -121,9 +121,9 @@ namespace sw
             [[nodiscard]] static bool mayReadDrawnResult( const AutomationStep& step )
             {
                 const AutomationStepRegistration*  pRegistration = AutomationStepRegistry::find( step._kind );
-                const string*                      pWatchName    = step.findAttribute( "watch" );
+                const bool                         bNamesWatch   = step.readPart<AutomationRecordParams>().has_value();
                 const AutomationWatchRegistration* pWatch        = AutomationWatchRegistry::findRegistrationForStep( step );
-                const bool                         bUnknown      = pRegistration == nullptr || ( pWatchName != nullptr && pWatch == nullptr );
+                const bool                         bUnknown      = pRegistration == nullptr || ( bNamesWatch && pWatch == nullptr );
                 if ( bUnknown )
                     return true;
                 return pRegistration->_source == AutomationReadSource::Render || ( pWatch != nullptr && pWatch->_source == AutomationReadSource::Render );
@@ -848,7 +848,7 @@ namespace sw
         // 부하 시나리오는 측정 창이 끝낸다 — `<Pass/>` 가 있으면 창이 닫히기 전에 프로세스가 끝나 보고가 없다.
         for ( const AutomationStep& step : _listStep )
         {
-            if ( step.hasValueContaining( string( kAutomationOutputFolder ) + "/" ) ) // 시나리오 글 안의 직접 표기를 찾는다. 폴더 이름만 있는 값(열거 글)은 경로가 아니다
+            if ( step.hasValueContaining( string{ kAutomationOutputFolder }.append( "/" ) ) ) // 시나리오 글 안의 직접 표기를 찾는다. 폴더 이름만 있는 값(열거 글)은 경로가 아니다
             {
                 return unexpected( Error{ ErrorKind::InvalidArgument,
                                           "write the run's output folder as {out} (kAutomationOutputToken) - a literal path has no process suffix, so runs side by side (one per backend) "

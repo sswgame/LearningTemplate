@@ -34,8 +34,8 @@ namespace sw
             static constexpr uint32 kGridCellCount    = SW_STRAND_HAIR_GRID_SIZE * SW_STRAND_HAIR_GRID_SIZE * SW_STRAND_HAIR_GRID_SIZE;
 
             /** @brief 그룸 하나의 디스패치 하나입니다. 상수 버퍼만 종류마다 다르고 나머지 바인딩은 같다. */
-            static bool dispatch( IRHICommandList& cmd, const ComputePipeline& pipeline, RHIDescriptorIndex paramsCb, RHIDescriptorIndex rest,
-                                  RHIDescriptorIndex state, RHIDescriptorIndex density, uint32 threadCount )
+            static bool dispatch( IRHICommandList& cmd, const ComputePipeline& pipeline, RHIBufferSRVIndex paramsCb, RHIBufferSRVIndex rest,
+                                  RHIUnorderedAccessIndex state, RHIUnorderedAccessIndex density, uint32 threadCount )
             {
                 ComputeShaderParameters<StrandHairSimulateShader> parameters;
                 parameters.set( StrandHairSimulateShader::StrandHairParams, paramsCb );

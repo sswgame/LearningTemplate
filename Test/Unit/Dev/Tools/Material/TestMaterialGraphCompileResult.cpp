@@ -1130,7 +1130,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SavedBodyEditRegeneratesTheShader )
     const auto readContent = [&]( string_view assetID ) -> string
     {
         string                       text;
-        const optional<AbsolutePath> diskPath = assetPaths.toDiskPath( assetID );
+        const optional<DiskPath> diskPath = assetPaths.toDiskPath( assetID );
         const bool                   bExists  = diskPath.has_value() && FileUtil::exists( *diskPath );
         if ( bExists == false || FileUtil::readTextFile( *diskPath, text ).has_value() == false )
             return {};

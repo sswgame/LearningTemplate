@@ -377,13 +377,8 @@ namespace sw
     void MonsterHuntGameModeComponent::openProgress()
     {
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        vector<uint8>               bytes;
-        if ( pStats != nullptr && pStats->readProgressFile( MonsterHuntGameModeComponentInternal::kProgressFile, bytes ) )
-        {
-            Archive archive( bytes.data(), bytes.size() );
-            if ( _progress.readState( archive ) == false )
-                SW_LOG_ERROR_ID( "MonsterHunt.ProgressRefused", "[MonsterHunt] 저장한 진행 '%#' 을 읽지 못해 지금 값을 둔다", MonsterHuntGameModeComponentInternal::kProgressFile );
-        }
+        if ( pStats != nullptr && pStats->readProgress( MonsterHuntGameModeComponentInternal::kProgressFile, _progress ) == false )
+            SW_LOG_ERROR_ID( "MonsterHunt.ProgressRefused", "[MonsterHunt] 저장한 진행 '%#' 을 읽지 못해 지금 값을 둔다", MonsterHuntGameModeComponentInternal::kProgressFile );
         advanceFatigueDay();
     }
 
@@ -392,9 +387,7 @@ namespace sw
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
         if ( pStats == nullptr )
             return; // 플랫폼 저장이 없는 실행(전용 서버 · 테스트)은 컴포넌트가 사는 동안만 남긴다
-        Archive archive;
-        _progress.writeState( archive );
-        if ( pStats->writeProgressFile( MonsterHuntGameModeComponentInternal::kProgressFile, vector<uint8>( archive.getData(), archive.getData() + archive.getSize() ) ) == false )
+        if ( pStats->writeProgress( MonsterHuntGameModeComponentInternal::kProgressFile, _progress ) == false )
             SW_LOG_WARNING_ID( "MonsterHunt.ProgressNotSaved", "[MonsterHunt] 진행을 저장하지 못했다 — 게임을 끄면 사라진다" );
     }
 

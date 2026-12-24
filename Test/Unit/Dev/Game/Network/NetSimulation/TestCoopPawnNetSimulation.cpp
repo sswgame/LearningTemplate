@@ -1,4 +1,5 @@
 // CoopPawnNetSimulationTest — 협동 파티 여러 사람 플레이를 서버 월드와 클라이언트 월드 둘로 돌린다: 연결의 입력이 자기 자리의 서버 폰만 걷게 하고, 자리마다의 폰이 클라이언트에 서며, 서버에서 사라진 픽업이 클라이언트에서도 사라진다(nogpu, 루프백).
+#define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"

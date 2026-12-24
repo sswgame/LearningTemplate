@@ -118,7 +118,7 @@ namespace sw
         float32 _pendingStep{ 0.0f };
         PROPERTY( Transient )
         float32 _currentRefillSpeed{ 0.0f };
-        PROPERTY( Transient, ReadOnly, Watch = "DeepGround.FootSink" )
+        PROPERTY( Transient, ReadOnly, Watch = "DeepGround.FootSink", Tooltip = "Pressed depth under the feet of the deepest target of the first deep ground component, in metres" )
         float32 _currentFootSink{ 0.0f }; ///< 마지막 틱에 대상 발밑에 건 눌린 깊이(m, 가장 깊은 대상)
     };
 } // namespace sw

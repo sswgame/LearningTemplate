@@ -241,7 +241,7 @@ namespace
             if ( snapshot.beginCapture() == false || snapshot.writeEnvelope( SerializePurpose::SaveGame, nullptr, nullptr, 0.0, vector<uint8>{}, bytes ) == false )
                 return false;
             bytes[8] = static_cast<uint8>( bytes[8] ^ 0xFFu ); // 머리의 프로세스 토큰 첫 바이트(형식 머리 4 + 4 바이트 뒤)
-            if ( snapshot.readEnvelope( SerializePurpose::SaveGame, nullptr, nullptr, bytes.data(), static_cast<uint32>( bytes.size() ) ) == false )
+            if ( snapshot.readEnvelope( SerializePurpose::SaveGame, nullptr, nullptr, bytes.data(), static_cast<uint32>( bytes.size() ) ).has_value() == false )
                 return false;
             _pGroup = CoopGroupComponent::find( *_pManager );
             return _pGroup != nullptr;

@@ -72,7 +72,7 @@ namespace
                     uint32 missingCount = 0;
                     for ( const string& tag : listTag )
                     {
-                        const string goldenID = AutomationGoldenUtil::makeGoldenID( goldenFolder, scenario.getName(), *pGolden, tag, "" );
+                        const string goldenID = AutomationGoldenUtil::makeGoldenID( goldenFolder, scenario.getName(), image->_golden, tag, "" );
                         if ( AssetIO::hasAsset( AssetID{ goldenID } ) )
                         {
                             ++foundCount;

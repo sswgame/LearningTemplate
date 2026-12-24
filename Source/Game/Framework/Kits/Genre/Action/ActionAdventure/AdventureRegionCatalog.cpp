@@ -36,7 +36,7 @@ namespace sw
 
                 bool readBarrier( const XMLNode& node, ValidationContext& context )
                 {
-                    if ( readEntry( node, context, _region._listBarrier ) == false )
+                    if ( GameDataXML::readInto( node, context, _region._listBarrier ) == false )
                         return false;
                     const AdventureBarrierDef& barrier = _region._listBarrier.back();
                     return validateInside( _region, barrier._min, "barrier min", context ) && validateInside( _region, barrier._max, "barrier max", context );

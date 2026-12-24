@@ -175,31 +175,13 @@ namespace sw::editor
                     viewModel.setExpanded( entry._kind, entry._id, node.isOpen() );
                 return EditorTreeNodeScope( std::move( node ) );
             }
-
-            /** @brief 이름 바꾸기를 요청합니다(맥락 메뉴 · F2 — `scene.object.rename`). 계층 창이 다음 프레임에 그 행의 입력 칸을 엽니다. */
-            static void requestRename( const EditorCommandTarget& target )
-            {
-                const uint64          objectID = HierarchyCommands::findTargetObjectID( target );
-                HierarchyPanel* const pPanel   = EditorPanelRegistrySubsystem::findPanelInEditorScope<HierarchyPanel>();
-                if ( objectID != 0 && pPanel != nullptr )
-                    pPanel->editViewModel().requestRename( objectID );
-            }
-
-            /** @brief 선택한 것만 보기를 켜고 끕니다(`scene.view.isolateSelection`). */
-            static void toggleIsolateSelection( const EditorCommandTarget& /*target*/ )
-            {
-                if ( HierarchyPanel* const pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<HierarchyPanel>() )
-                    pPanel->editViewModel().toggleIsolateSelection();
-            }
         };
     } // namespace
 
     SW_EDITOR_PANEL( HierarchyPanel, HierarchyPanel::kPanelID, EditorPanelCategory::Core, Hierarchy );
-    // 계층 창이 그리는 오브젝트 메뉴의 하위 메뉴 — 같은 종류(GameObject)의 메뉴라 씬 뷰에서 열어도 나온다(R5). 창이 든 ViewModel 을 고치는 명령(이름 바꾸기 · 선택한 것만 보기)도 여기 두고, 형제 순서 · 폴더는 `Model/HierarchyViewModel.cpp` 에 있다.
+    // 계층 창이 그리는 오브젝트 메뉴의 하위 메뉴 — 같은 종류(GameObject)의 메뉴라 씬 뷰에서 열어도 나온다(R5). 동작이 있는 명령(이름 바꾸기 · 선택한 것만 보기 · 형제 순서 · 폴더)은 `Model/HierarchyViewModel.cpp` 에 있다.
     SW_EDITOR_COMMAND( ObjectAddComponent, "scene.object.addComponent", nullptr, &HierarchyCommands::hasSingleTargetObject, SceneUnrecorded, &HierarchyPanelInternal::drawAddComponentSubmenu ); // 하위 메뉴 — 고른 항목이 기록한다
     SW_EDITOR_COMMAND( ObjectSelectAllWith, "scene.object.selectAllWith", nullptr, &HierarchyCommands::hasSingleTargetObject, NoScene, &HierarchyPanelInternal::drawSelectSameSubmenu );
-    SW_EDITOR_COMMAND( SceneViewIsolateSelection, "scene.view.isolateSelection", &HierarchyPanelInternal::toggleIsolateSelection, nullptr, NoScene, nullptr );
-    SW_EDITOR_COMMAND( ObjectRename, "scene.object.rename", &HierarchyPanelInternal::requestRename, &HierarchyCommands::hasSingleTargetObject, SceneUnrecorded, nullptr ); // 이름 칸을 열고 확정할 때 기록한다
 
     HierarchyPanel::HierarchyPanel()
         : _viewModel{}

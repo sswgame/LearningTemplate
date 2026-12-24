@@ -1102,7 +1102,6 @@ SW_TEST_CASE_F( FightingRulesTest, MatchDeterminism )
     SW_EXPECT_TRUE( StateBytesTestUtil::isDeterministic<FightingMatch>( setup, step, 240 ) );
 }
 
-SW_TEST_FILE_END()
 
 /**
  * @brief [FightingRulesTest] 장비는 진입 기술로 바꾸고, 든 장비의 기술만 나가며, 전환 쿨다운 동안은 다시 바꾸지 못한다
@@ -1183,3 +1182,5 @@ SW_TEST_CASE_F( FightingRulesTest, WeaponNamingAMissingMoveRejectsTheFighter )
 </FighterCatalog>)",
                                                    _moves, "FightingWeaponTest" ) );
 }
+
+SW_TEST_FILE_END()

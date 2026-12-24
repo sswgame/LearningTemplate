@@ -314,7 +314,6 @@ SW_TEST_CASE( AdventureVitalsTest, ReadRejectsValuesAboveTheirMax )
     sw::AdventureVitals source;
     sw::Archive         written;
     source.writeState( written );
-    const size_t size = static_cast<size_t>( written.getSize() );
     // 체력 · 하트 칸은 머리 뒤의 정해진 자리를 덮는다(하트 수 4, 조각 4, 두 배 마법 1, 체력 값 4).
     const size_t header   = sw::StateIO::kReflectedHeaderBytes;
     const size_t healthAt = header + 9;

@@ -107,8 +107,24 @@ namespace sw::editor
             static void runMoveUp( EditorTransaction& /*transaction*/ ) { EditorSceneObjectCommands::moveTargetStep( EditorCommandTarget{}, StepDirection::Previous ); }
             static void runMoveDown( EditorTransaction& /*transaction*/ ) { EditorSceneObjectCommands::moveTargetStep( EditorCommandTarget{}, StepDirection::Next ); }
             static void runCreateFolder( EditorTransaction& /*transaction*/ ) { HierarchyCommands::createFolder(); }
+
+            /** @brief 이름 바꾸기를 요청합니다(맥락 메뉴 · F2). 계층 창이 다음 프레임에 그 행의 입력 칸을 엽니다. */
+            static void runRename( const EditorCommandTarget& target )
+            {
+                const uint64 objectID = HierarchyCommands::findTargetObjectID( target );
+                if ( objectID != 0 )
+                    HierarchyViewModel::requestRename( objectID );
+            }
+
+            static void runToggleIsolateSelection( const EditorCommandTarget& /*target*/ ) { HierarchyViewModel::toggleIsolateSelection(); }
         };
     } // namespace
+
+    void HierarchyRequestSubsystem::resetToFreshEditor()
+    {
+        _pendingRenameID = 0;
+        _listIsolatedID.clear();
+    }
 
     HierarchyViewModel::HierarchyViewModel()
         : _rowModel{}
@@ -117,9 +133,7 @@ namespace sw::editor
         , _anchorObjectID{ 0 }
         , _revealObjectID{ 0 }
         , _lastPrimaryID{ 0 }
-        , _pendingRenameID{ 0 }
         , _renamingObjectID{ 0 }
-        , _listIsolatedID{}
         , _addComponentSearch{}
         , _bClickedThisFrame{ SW_FALSE }
     {
@@ -173,16 +187,17 @@ namespace sw::editor
         _rowModel.refresh( *pManager, filterText, pEditorCamera != nullptr ? pEditorCamera->getObjectID() : 0 );
 
         // 이름 바꾸기 명령(맥락 메뉴 · F2)이 남긴 요청을 그 행의 입력 칸으로 연다.
-        if ( _pendingRenameID != 0 )
+        uint64& pendingRenameID = editor::getSubsystem<HierarchyRequestSubsystem>()._pendingRenameID;
+        if ( pendingRenameID != 0 )
         {
-            const GameObject* pRenamed = pManager->findGameObjectByID( _pendingRenameID );
+            const GameObject* pRenamed = pManager->findGameObjectByID( pendingRenameID );
             if ( pRenamed != nullptr )
             {
-                _renamingObjectID         = _pendingRenameID;
+                _renamingObjectID         = pendingRenameID;
                 outState._renameStartText = pRenamed->getName().view();
                 outState._bRenameStarted  = SW_TRUE;
             }
-            _pendingRenameID = 0;
+            pendingRenameID = 0;
         }
         // 이름 칸은 행이 그려질 때만 확정 · 취소를 받는다. 필터 · 접힘 · 지움으로 행이 없어지면 끝내야 나중에 행이 돌아올 때 옛 칸이 다시 열리지 않는다.
         if ( _renamingObjectID != 0 && _rowModel.findRowOfObject( _renamingObjectID ).has_value() == false )
@@ -353,6 +368,17 @@ namespace sw::editor
         HierarchyViewModelInternal::formatRowLabel( outEntry._label, "%###c%#", pName, treeRow._id );
     }
 
+    void HierarchyViewModel::requestRename( uint64 objectID )
+    {
+        editor::getSubsystem<HierarchyRequestSubsystem>()._pendingRenameID = objectID;
+    }
+
+    void HierarchyViewModel::endRename()
+    {
+        _renamingObjectID = 0;
+        requestRename( 0 );
+    }
+
     void HierarchyViewModel::focusMainSelection()
     {
         editor::setFocusedSelection( nullptr );
@@ -370,13 +396,14 @@ namespace sw::editor
         GameObjectManager* const pManager = editor::getActiveObjectManager();
         if ( pManager == nullptr )
             return;
-        if ( _listIsolatedID.empty() == false )
+        vector<uint64>& listIsolatedID = editor::getSubsystem<HierarchyRequestSubsystem>()._listIsolatedID;
+        if ( listIsolatedID.empty() == false )
         {
-            for ( const uint64 objectID : _listIsolatedID )
+            for ( const uint64 objectID : listIsolatedID )
             {
                 EditorSceneCommands::setHiddenInEditor( editor::findActiveObject( objectID ), false, EditorHiddenScope::ObjectOnly );
             }
-            _listIsolatedID.clear();
+            listIsolatedID.clear();
             return;
         }
         vector<uint64> listSelectedID;
@@ -396,7 +423,7 @@ namespace sw::editor
             if ( bKept )
                 continue;
             EditorSceneCommands::setHiddenInEditor( pObject, true, EditorHiddenScope::ObjectOnly );
-            _listIsolatedID.push_back( pObject->getObjectID() );
+            listIsolatedID.push_back( pObject->getObjectID() );
         }
     }
 
@@ -639,4 +666,6 @@ namespace sw::editor
     SW_EDITOR_COMMAND( SceneMoveSiblingUp, "scene.moveSiblingUp", &HierarchyViewModelInternal::runMoveUp, nullptr, Scene, nullptr );
     SW_EDITOR_COMMAND( SceneMoveSiblingDown, "scene.moveSiblingDown", &HierarchyViewModelInternal::runMoveDown, nullptr, Scene, nullptr );
     SW_EDITOR_COMMAND( SceneCreateFolder, "scene.createFolder", &HierarchyViewModelInternal::runCreateFolder, nullptr, Scene, nullptr );
+    SW_EDITOR_COMMAND( SceneViewIsolateSelection, "scene.view.isolateSelection", &HierarchyViewModelInternal::runToggleIsolateSelection, nullptr, NoScene, nullptr );
+    SW_EDITOR_COMMAND( ObjectRename, "scene.object.rename", &HierarchyViewModelInternal::runRename, &HierarchyCommands::hasSingleTargetObject, SceneUnrecorded, nullptr ); // 이름 칸을 열고 확정할 때 기록한다
 } // namespace sw::editor

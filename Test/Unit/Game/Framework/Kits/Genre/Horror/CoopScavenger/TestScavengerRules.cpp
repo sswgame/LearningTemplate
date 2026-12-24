@@ -1034,15 +1034,15 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, ThreatKindsHuntDifferently )
     threat._bIndoor = SW_TRUE;
     sw::vector<sw::ScavengerNoise> listNoise;
     const auto                     next = [&]( const utf8* pKind, uint32 movingMask )
-    { return threat.computeNextArea( *_catalog.findThreat( pKind ), *_expedition, listNoise, movingMask ); };
+    { return threat.computeNextArea( *_catalog.findThreat( sw::hashed_string( pKind ) ), *_expedition, listNoise, movingMask ); };
 
     // 어두운 시설에서는 보고 있어도 멈추지 않고, 손전등으로 마주 보면 멈춘다.
-    const float2 facing = _expedition->getFacility().computeDirection( "entrance", "room1" );
+    const sw::float2 facing = _expedition->getFacility().computeDirection( "entrance", "room1" );
     _expedition->setFacing( 0, facing );
     SW_EXPECT_TRUE( next( "statue", 0 ) == sw::hashed_string( "entrance" ) );
     _expedition->toggleLight( 0 );
     SW_EXPECT_TRUE( next( "statue", 0 ) == threat._areaID );
-    _expedition->setFacing( 0, float2{ -facing._x, -facing._y } );
+    _expedition->setFacing( 0, sw::float2{ -facing._x, -facing._y } );
     SW_EXPECT_TRUE( next( "statue", 0 ) == sw::hashed_string( "entrance" ) );
     _expedition->toggleLight( 0 );
 

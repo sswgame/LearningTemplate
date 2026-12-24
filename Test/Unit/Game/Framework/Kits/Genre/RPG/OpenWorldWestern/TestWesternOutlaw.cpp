@@ -756,17 +756,17 @@ SW_TEST_CASE( WesternOutlawTest, FouledWeaponLowersTheCarcassUntilCleaned )
     {
         SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Hunt, "deer" ) );
     }
-    SW_EXPECT_EQ( 100, rig._outlaw->getFouling( hashed_string( "rifle" ) ) );
+    SW_EXPECT_EQUAL( 100, rig._outlaw->getFouling( hashed_string( "rifle" ) ) );
     SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::SellCarcasses ) );
-    SW_EXPECT_EQ( 40, rig._outlaw->getMoney() ); // 3 성 네 마리
+    SW_EXPECT_EQUAL( 40, rig._outlaw->getMoney() ); // 3 성 네 마리
 
     SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Hunt, "deer" ) );
     SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::SellCarcasses ) );
-    SW_EXPECT_EQ( 46, rig._outlaw->getMoney() ); // 2 성 = 10 × 0.6
+    SW_EXPECT_EQUAL( 46, rig._outlaw->getMoney() ); // 2 성 = 10 × 0.6
 
     SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::CleanWeapon ) );
-    SW_EXPECT_EQ( 43, rig._outlaw->getMoney() );
-    SW_EXPECT_EQ( 0, rig._outlaw->getWorstFouling() );
+    SW_EXPECT_EQUAL( 43, rig._outlaw->getMoney() );
+    SW_EXPECT_EQUAL( 0, rig._outlaw->getWorstFouling() );
 }
 
 /** @brief [WesternOutlawTest] 주인이 정해진 사업은 그 주인공만 사고, 산 뒤 주기마다 한 번씩 수입이 들어온다(여러 날을 건너뛰어도). 수배 중에는 주인공을 바꾸지 못한다 */
@@ -781,19 +781,19 @@ SW_TEST_CASE( WesternOutlawTest, BusinessPaysPerPeriodAndOnlyItsOwnerBuysIt )
     SW_REQUIRE_TRUE( rig._outlaw->switchProtagonist( hashed_string( "john" ) ) );
     SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::BuyProperty, "saloon" ) );
     SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::BuyProperty, "saloon" ) );
-    SW_EXPECT_EQ( 10, rig._outlaw->getMoney() );
+    SW_EXPECT_EQUAL( 10, rig._outlaw->getMoney() );
 
     rig._clock.advanceMinutes( 5.0f * 24.0f * 60.0f );
     rig._outlaw->update( GameSeconds{ 0.0f } );
-    SW_EXPECT_EQ( 18, rig._outlaw->getMoney() ); // 5 일 = 두 주기
+    SW_EXPECT_EQUAL( 18, rig._outlaw->getMoney() ); // 5 일 = 두 주기
     rig._outlaw->update( GameSeconds{ 0.0f } );
-    SW_EXPECT_EQ( 18, rig._outlaw->getMoney() );
+    SW_EXPECT_EQUAL( 18, rig._outlaw->getMoney() );
 
     SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft", { OutlawRig::makeWitness( 71, false ) } ) );
     rig._outlaw->update( GameSeconds{ 1.1f } );
     SW_REQUIRE_TRUE( rig._outlaw->getWantedLevel() > 0 );
     SW_EXPECT_FALSE( rig._outlaw->switchProtagonist( hashed_string( "arthur" ) ) );
-    SW_EXPECT_EQ( hashed_string( "john" ), rig._outlaw->getProtagonist() );
+    SW_EXPECT_EQUAL( hashed_string( "john" ), rig._outlaw->getProtagonist() );
 }
 
 SW_TEST_FILE_END()

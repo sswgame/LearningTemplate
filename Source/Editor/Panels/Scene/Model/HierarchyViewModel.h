@@ -2,7 +2,7 @@
  * @file HierarchyViewModel.h
  * @brief 계층 창의 ViewModel — 행 트리(`HierarchyRowTree`)에서 화면에 보이는 범위의 행만 세부 값으로 모으고(`gather`), 선택 · 펼침 · 이름 바꾸기 · 끌어 놓기 · 눈 · 자물쇠를 id 명령으로 받습니다.
  *        ImGui 를 모릅니다(`docs/agents/EditorUI.md` MVVM 계약).
- * @details `HierarchyPanel` 이 소유한다. 맥락 메뉴 명령(이름 바꾸기 요청 · 하위 메뉴 검색어)은 창을 찾아 닿는다(`EditorPanelRegistrySubsystem::findPanelInEditorScope`).
+ * @details `HierarchyPanel` 이 소유한다. 명령(이름 바꾸기 · 선택한 것만 보기)이 남기는 값은 창이 아니라 `HierarchyRequestSubsystem` 이 들고, 하위 메뉴 검색어만 창을 찾아 닿는다(`EditorPanelRegistrySubsystem::findPanelInEditorScope`).
  *          화면 밖의 행은 세부(라벨 · 배지 · 선택 · 프리팹 판정)를 만들지 않고 높이만 묶어 넘긴다(`HierarchyRowEntry::_skippedObjectRows`). 큐브 8000 개 루트 씬에서 프레임의 일은
  *          보이는 행 수에 비례하고 전체 행 수에 비례하지 않는다(언리얼 `STreeView` 의 가상화와 같은 몫).
  */
@@ -17,6 +17,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Commands/EditorCommandTarget.h"
+#include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 #include "Editor/Panels/Scene/Model/HierarchyRowTree.h"
 
@@ -124,6 +125,21 @@ namespace sw::editor
     };
 
     /**
+     * @class HierarchyRequestSubsystem
+     * @brief 계층 창 명령과 창 사이에 오가는 값(이름 바꾸기 요청 · 선택한 것만 보기가 숨긴 목록)의 주인입니다. 에디터 범위 서브시스템이고 UI 스레드에서만 쓴다.
+     * @details 명령은 Model 에 있어 창 인스턴스를 모른다(`ContentBrowserRequestSubsystem` 과 같은 자리). 창이 닫혀 있어도 요청과 숨긴 목록이 남는다.
+     */
+    class HierarchyRequestSubsystem final : public EditorSubsystem
+    {
+    public:
+        uint64         _pendingRenameID{ 0 }; ///< 이름 바꾸기 명령이 고른 오브젝트. 다음 gather 가 입력 칸을 연다
+        vector<uint64> _listIsolatedID{};     ///< 선택한 것만 보기가 숨긴 오브젝트(비었으면 꺼짐)
+
+        SW_SUBSYSTEM_NAME( "HierarchyRequestSubsystem" );
+        void resetToFreshEditor() override;
+    };
+
+    /**
      * @class HierarchyViewModel
      * @brief 계층 창의 ViewModel 입니다. 파일 머리말 참고.
      */
@@ -158,13 +174,9 @@ namespace sw::editor
         /** @brief 행을 펼치거나 접습니다(트리 노드의 결과). */
         void setExpanded( HierarchyRowKind kind, uint64 id, bool bExpanded ) { _rowModel.setExpanded( kind, id, bExpanded ); }
         /** @brief 이름 바꾸기를 요청합니다(맥락 메뉴 · F2). 다음 gather 가 그 행의 입력 칸을 엽니다. */
-        void requestRename( uint64 objectID ) { _pendingRenameID = objectID; }
+        static void requestRename( uint64 objectID );
         /** @brief 이름 바꾸기를 끝냅니다(확정 · 취소 뒤, 편집이 막힐 때). 아직 열지 않은 요청도 버린다. */
-        void endRename()
-        {
-            _renamingObjectID = 0;
-            _pendingRenameID  = 0;
-        }
+        void endRename();
         /** @brief "Add Component" 메뉴의 검색 칸 글입니다(메뉴를 닫았다 열어도 남는다). */
         fixed_string<constant::buffer::kMax64>& editAddComponentSearch() { return _addComponentSearch; }
         /** @brief 메인 월드를 보여 주는 이 창이 포커스다 — 인스펙터 · 전역 명령이 다시 메인 선택을 겨눈다(미리보기 창이 등록해 둔 것을 해제한다). */
@@ -175,7 +187,7 @@ namespace sw::editor
          * @brief 선택한 것만 보기를 켜고 끕니다(언리얼 `Show Only Selected` · 유니티 Isolation). 켜면 선택과 그 자손 밖을 숨기고, 끄면 그때 숨긴 것만 되돌린다.
          * @details 이미 눈을 끈 오브젝트는 건드리지 않으므로 끈 뒤에도 숨은 채다. 선택이 없으면 켜지 않는다.
          */
-        void toggleIsolateSelection();
+        static void toggleIsolateSelection();
         /** @brief 자물쇠 토글 — 뷰포트에서 선택하지 못하게 한다(계층에서는 고를 수 있다). 저장하지 않는다. */
         void setObjectLocked( uint64 objectID, bool bLocked );
 
@@ -242,9 +254,7 @@ namespace sw::editor
         uint64                                 _anchorObjectID;        ///< 범위 선택의 시작 행. 마지막으로 그냥 클릭하거나 Ctrl 을 누르고 클릭한 행이다
         uint64                                 _revealObjectID;        ///< 따라갈 오브젝트. 뷰포트에서 선택했다
         uint64                                 _lastPrimaryID;         ///< 지난 gather 의 주 선택. 외부에서 바뀌었는지 구분하는 데 쓴다
-        uint64                                 _pendingRenameID;       ///< 이름 바꾸기 명령이 고른 오브젝트. 다음 gather 가 입력 칸을 연다
         uint64                                 _renamingObjectID;      ///< 이름을 바꾸는 중인 오브젝트(0 이면 없음)
-        vector<uint64>                         _listIsolatedID;        ///< 선택한 것만 보기가 숨긴 오브젝트(비었으면 꺼짐)
         fixed_string<constant::buffer::kMax64> _addComponentSearch;    ///< "Add Component" 메뉴의 검색 칸 글(메뉴를 닫았다 열어도 남는다)
         uint8                                  _bClickedThisFrame : 1; ///< 이 창에서 고른 선택이다(따라가기 대상이 아니다)
     };

@@ -72,11 +72,11 @@ SW_TEST_CASE( ArcanaTest, BrewSpendsIngredientsAndRevealsSharedEffect )
     (void)bag.addItem( hashed_string( "moonbell" ), 2 );
     (void)bag.addItem( hashed_string( "snowroot" ), 1 );
     SW_EXPECT_TRUE( pArcana->brew( bag, hashed_string( "moonbell" ), hashed_string( "snowroot" ) ) );
-    SW_EXPECT_EQ( bag.getItemCount( hashed_string( "potion" ) ), 1 );
-    SW_EXPECT_EQ( bag.getItemCount( hashed_string( "moonbell" ) ), 1 );
-    SW_EXPECT_EQ( pArcana->getRevealedCount(), 2.0f );
+    SW_EXPECT_EQUAL( bag.getItemCount( hashed_string( "potion" ) ), 1 );
+    SW_EXPECT_EQUAL( bag.getItemCount( hashed_string( "moonbell" ) ), 1 );
+    SW_EXPECT_EQUAL( pArcana->getRevealedCount(), 2.0f );
     SW_EXPECT_TRUE( pArcana->taste( bag, hashed_string( "moonbell" ) ) );
-    SW_EXPECT_EQ( pArcana->getRevealedCount(), 3.0f );
+    SW_EXPECT_EQUAL( pArcana->getRevealedCount(), 3.0f );
 }
 
 SW_TEST_CASE( ArcanaTest, DrinkAppliesTheEffectAndSpendsThePotion )
@@ -100,14 +100,14 @@ SW_TEST_CASE( ArcanaTest, DrinkAppliesTheEffectAndSpendsThePotion )
     (void)bag.addItem( hashed_string( "potion" ), 1 );
     // 걸 곳이 없으면 물약을 쓰지 않는다.
     SW_EXPECT_FALSE( pArcana->drink( bag, hashed_string( "potion" ) ) );
-    SW_EXPECT_EQ( bag.getItemCount( hashed_string( "potion" ) ), 1 );
+    SW_EXPECT_EQUAL( bag.getItemCount( hashed_string( "potion" ) ), 1 );
 
     AbilitySystemComponent* const pAbility = pMage->addComponent<AbilitySystemComponent>();
     pAbility->setCatalog( &abilities );
     (void)pAbility->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() );
     (void)pAbility->setAttributeBaseValue( CombatAttributes::mana(), 10.0f );
     SW_EXPECT_TRUE( pArcana->drink( bag, hashed_string( "potion" ) ) );
-    SW_EXPECT_EQ( bag.getItemCount( hashed_string( "potion" ) ), 0 );
+    SW_EXPECT_EQUAL( bag.getItemCount( hashed_string( "potion" ) ), 0 );
     SW_EXPECT_NEAR( 40.0f, pAbility->getAttributeBaseValue( CombatAttributes::mana() ).value_or( 0.0f ), 0.01f );
 }
 
@@ -124,9 +124,9 @@ SW_TEST_CASE( ArcanaTest, EnchantNeedsDisenchantedKnowledgeAndSoulGem )
     (void)bag.addItem( hashed_string( "gem" ), 2 );
     SW_EXPECT_FALSE( pArcana->enchant( bag, hashed_string( "sword" ), hashed_string( "might" ), hashed_string( "gem" ) ) );
     SW_EXPECT_TRUE( pArcana->disenchant( bag, hashed_string( "amulet" ) ) );
-    SW_EXPECT_EQ( bag.getItemCount( hashed_string( "amulet" ) ), 0 );
+    SW_EXPECT_EQUAL( bag.getItemCount( hashed_string( "amulet" ) ), 0 );
     SW_EXPECT_TRUE( pArcana->enchant( bag, hashed_string( "sword" ), hashed_string( "might" ), hashed_string( "gem" ) ) );
-    SW_EXPECT_EQ( bag.getItemCount( hashed_string( "gem" ) ), 1 );
+    SW_EXPECT_EQUAL( bag.getItemCount( hashed_string( "gem" ) ), 1 );
     // 이미 마법이 걸린 검에는 다시 못 건다.
     SW_EXPECT_FALSE( pArcana->enchant( bag, hashed_string( "sword" ), hashed_string( "might" ), hashed_string( "gem" ) ) );
     int32 attack = 0;
@@ -136,7 +136,7 @@ SW_TEST_CASE( ArcanaTest, EnchantNeedsDisenchantedKnowledgeAndSoulGem )
         if ( pSlot != nullptr && pSlot->_listOption.empty() == false )
             attack = pSlot->_listOption.front()._value;
     }
-    SW_EXPECT_EQ( attack, 8 );
+    SW_EXPECT_EQUAL( attack, 8 );
 
     // 검을 끼면 마법의 값이 장비 능력치에 든다.
     Equipment equipment{ catalog, "Weapon", nullptr, nullptr };
@@ -146,7 +146,7 @@ SW_TEST_CASE( ArcanaTest, EnchantNeedsDisenchantedKnowledgeAndSoulGem )
         if ( pSlot != nullptr && pSlot->_itemID == hashed_string( "sword" ) )
             SW_EXPECT_TRUE( equipment.equipFromInventory( bag, slot ) == EquipResult::Ok );
     }
-    SW_EXPECT_EQ( equipment.sumStat( hashed_string( "attack" ) ), 8.0f );
+    SW_EXPECT_EQUAL( equipment.sumStat( hashed_string( "attack" ) ), 8.0f );
 }
 
 SW_TEST_FILE_END()

@@ -47,6 +47,7 @@
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserViewModel.h"
 #include "Editor/Panels/Inspector/Model/IComponentInspector.h"
 #include "Editor/Panels/Inspector/Model/InspectorComponentSubsystem.h"
+#include "Editor/Panels/Scene/Model/HierarchyViewModel.h"
 #include "Editor/Panels/Scene/Model/SceneViewSubsystem.h"
 #include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 #include "Editor/Viewport/Model/SceneViewOverlayLayoutSubsystem.h"
@@ -102,6 +103,7 @@ namespace sw::editor
         scope.emplaceSubsystem<EditorViewportToolSubsystem>();
         scope.emplaceSubsystem<SceneViewSubsystem>();
         scope.emplaceSubsystem<ContentBrowserRequestSubsystem>();
+        scope.emplaceSubsystem<HierarchyRequestSubsystem>();
         scope.emplaceSubsystem<EditorExtensionHostSubsystem>( scope ); // 확장이 기여한 서브시스템(SW_EDITOR_SUBSYSTEM) — 프레임 앞 syncExtensionRegistrations 가 만든다
         // 확장 모듈이 언로드되기 전에 그 모듈의 등록 줄로 만든 인스턴스를 지운다 — 훑는 매니저들에 의존하므로 그들보다 먼저 종료된다.
         scope.emplaceSubsystem<EditorModuleUnloadSubsystem>();

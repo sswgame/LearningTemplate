@@ -30,7 +30,7 @@ namespace sw::editor
                 return unexpected( Error{ ErrorKind::Unsupported, "needs the editor (no editor context to queue the wheel - run with -EnableEditor)" } );
             }
 
-            static bool run( IAutomationStepContext& runner, const AutomationStep& step )
+            static bool run( IAutomationStepContext& /*runner*/, const AutomationStep& step )
             {
                 EditorAutomationInput::scrollMouseWheel( step.readValidatedProperties<EditorWheelParams>()._dy );
                 return true;
