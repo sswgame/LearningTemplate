@@ -6,7 +6,11 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/WorldOrigin.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 
 #include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
@@ -32,17 +36,22 @@ namespace sw
                 return true;
             }
 
-            static void writeMark( BitWriter& writer, const CoopMark& mark )
+            /** @brief 표식을 선 위의 꼴로 씁니다. 자리는 절대 자리, 대상은 복제 id(번호가 없으면 0 — 자리만 간다)입니다. */
+            static void writeMark( BitWriter& writer, const CoopMark& mark, GameObjectManager& manager )
             {
+                const GameObject* const pTarget  = mark._target.isValid() ? manager.resolveGameObject( mark._target ) : nullptr;
+                const NetObjectID       targetID = pTarget != nullptr ? manager.getSubsystem<NetObjectTableSubsystem>().findID( *pTarget ) : NetObjectID{ 0 };
                 writer.writeBits( static_cast<uint32>( mark._kind ), PartyNetMessage::kMarkKindBits );
-                writer.writeFloat3( mark._position );
+                writer.writeFloat3( manager.getWorldOrigin().toAbsolute( mark._position ) );
+                writer.writeVarUint( targetID );
             }
 
-            static CoopMark readMark( BitReader& reader )
+            static PartyNetMark readMark( BitReader& reader )
             {
-                CoopMark mark;
+                PartyNetMark mark;
                 mark._kind     = reader.readEnum<MarkKind>( PartyNetMessage::kMarkKindBits );
                 mark._position = reader.readFiniteFloat3();
+                mark._targetID = reader.readVarUint<uint64>();
                 return mark;
             }
 
@@ -222,7 +231,19 @@ namespace sw
         }
         if ( event._kind == EventKind::Mark )
         {
-            (void)group.placeMark( event._connectionID, event._mark._kind, event._mark._position ); // 거절은 조용히 버린다
+            GameObjectManager* const pManager = group.findMutableManager();
+            if ( pManager == nullptr )
+                return;
+            GameObjectHandle target{};
+            if ( event._mark._targetID != 0 )
+            {
+                const GameObject* const pTarget = pManager->getSubsystem<NetObjectTableSubsystem>().findObject( event._mark._targetID );
+                if ( pTarget == nullptr )
+                    return; // 서버가 모르는 대상 번호
+                target = pTarget->getHandle();
+            }
+            // 거절은 조용히 버린다. 태그할 수 있는 대상인지 · 거리는 `placeMark` 가 서버의 자리로 판정한다.
+            (void)group.placeMark( event._connectionID, event._mark._kind, pManager->getWorldOrigin().toLocal( event._mark._position ), target );
             return;
         }
         const optional<uint32>      seat   = group.findSeatOf( event._connectionID );
@@ -245,7 +266,8 @@ namespace sw
 
     void PartyReplicationServer::update( CoopGroupComponent& group )
     {
-        if ( _pPeers == nullptr )
+        GameObjectManager* const pManager = group.findMutableManager();
+        if ( _pPeers == nullptr || pManager == nullptr )
             return;
         for ( const Event& event : _listEvent )
         {
@@ -270,7 +292,7 @@ namespace sw
             writer.writeVarUint( listMark.size() );
             for ( const CoopMark& mark : listMark )
             {
-                PartyNetInternal::writeMark( writer, mark );
+                PartyNetInternal::writeMark( writer, mark, *pManager );
             }
             (void)_writer.send( *_pPeers, NetSendTarget::connection( connectionID ) );
         }
@@ -310,9 +332,9 @@ namespace sw
 
     NetHandleResult PartyReplicationClient::receive( PartyNetMessage::MarkState, const NetMessageContext& /*context*/, BitReader& body )
     {
-        const uint32     count = body.readCount( PartyNetMessage::kMaxMark );
-        vector<CoopMark> listMark( count );
-        for ( CoopMark& mark : listMark )
+        const uint32         count = body.readCount( PartyNetMessage::kMaxMark );
+        vector<PartyNetMark> listMark( count );
+        for ( PartyNetMark& mark : listMark )
         {
             mark = PartyNetInternal::readMark( body );
         }
@@ -350,7 +372,8 @@ namespace sw
 
     void PartyReplicationClient::update( CoopGroupComponent& group )
     {
-        if ( _pPeers == nullptr )
+        GameObjectManager* const pManager = group.findMutableManager();
+        if ( _pPeers == nullptr || pManager == nullptr )
             return;
         _listCommand.clear();
         for ( uint32 seat = 0; seat < group.getSeatCount(); ++seat )
@@ -381,12 +404,22 @@ namespace sw
         }
         _bFresh = SW_FALSE;
         if ( _bFreshMark == SW_TRUE )
-            group.setReplicatedMarks( _listMark );
+        {
+            const NetObjectTableSubsystem& table = pManager->getSubsystem<NetObjectTableSubsystem>();
+            vector<CoopMark>               listMark;
+            for ( const PartyNetMark& wire : _listMark )
+            {
+                const GameObject* const pTarget = table.findObject( wire._targetID ); // 번호가 없거나 모르면 자리만 그린다
+                const GameObjectHandle  target  = pTarget != nullptr ? pTarget->getHandle() : GameObjectHandle{};
+                listMark.push_back( CoopMark{ pManager->getWorldOrigin().toLocal( wire._position ), wire._kind, target } );
+            }
+            group.setReplicatedMarks( listMark );
+        }
         _bFreshMark = SW_FALSE;
         group.takeOutgoingMarks( _listOutgoingMark );
         for ( const CoopMark& mark : _listOutgoingMark )
         {
-            PartyNetInternal::writeMark( _writer.beginMessage<PartyNetMessage::Table, PartyNetMessage::MarkRequest>(), mark );
+            PartyNetInternal::writeMark( _writer.beginMessage<PartyNetMessage::Table, PartyNetMessage::MarkRequest>(), mark, *pManager );
             (void)_writer.send( *_pPeers, NetSendTarget::connection( 0 ) );
         }
         for ( const PartyCommand& command : _listCommand )
@@ -403,8 +436,11 @@ namespace sw
     {
     }
 
-    void PartyNetSessionComponent::onNetSessionBegin( const NetLinkValue& link, GameObjectManager& /*manager*/, const SceneIterationKey& /*key*/ )
+    void PartyNetSessionComponent::onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key )
     {
+        // 표식의 대상은 두 쪽이 같은 이름에서 만드는 씬 번호로 잇는다.
+        // shortcut: 실행 중에 세운 오브젝트는 번호가 없어 동료 화면에 자리만 간다, 생성 복제가 편성 씬에 붙으면 `registerSpawned` 번호를 받는다
+        manager.getSubsystem<NetObjectTableSubsystem>().captureSceneObjects( key );
         INetMessageHandler* pHandler = &_client;
         if ( isServer() )
         {

@@ -26,7 +26,6 @@ namespace sw
             static constexpr BlackboardKey<bool>    kHasEnemyKey{ "HasEnemy" };
             static constexpr BlackboardKey<float3>  kAimPointKey{ "AimPoint" };
             static constexpr BlackboardKey<bool>    kTargetVisibleKey{ "TargetVisible" };
-            static constexpr BlackboardKey<float32> kTargetDistanceKey{ "TargetDistance" };
             static constexpr BlackboardKey<float32> kAimErrorKey{ "AimError" };
             static constexpr BlackboardKey<float32> kAimToleranceKey{ "AimTolerance" };
             static constexpr BlackboardKey<float32> kEngageDistanceKey{ "EngageDistance" };
@@ -68,7 +67,7 @@ namespace sw
         setTurnRate( 3.0f );
         requireBehaviorTree();
         using Internal = ShooterAutoAimControllerComponentInternal;
-        getBlackboard().declare( Internal::kCirclePointKey, Internal::kHasEnemyKey, Internal::kAimPointKey, Internal::kTargetVisibleKey, Internal::kTargetDistanceKey,
+        getBlackboard().declare( Internal::kCirclePointKey, Internal::kHasEnemyKey, Internal::kAimPointKey, Internal::kTargetVisibleKey, kTargetDistanceKey,
                                  Internal::kAimErrorKey, Internal::kAimToleranceKey, Internal::kEngageDistanceKey, Internal::kCloseRangeDistanceKey, Internal::kMeleeReachKey,
                                  Internal::kMeleeKey, Internal::kMeleeOnlyKey, Internal::kWeaponIndexKey, Internal::kRifleAmmoKey, Internal::kShotgunAmmoKey );
     }
@@ -110,7 +109,7 @@ namespace sw
         const float32 targetYaw = OrientationUtil::computeYaw( toTarget );
         blackboard.set( Internal::kAimPointKey, origin.toLocal( aimPoint ) );
         blackboard.set( Internal::kTargetVisibleKey, bVisible );
-        blackboard.set( Internal::kTargetDistanceKey, bestDistance );
+        blackboard.set( kTargetDistanceKey, bestDistance );
         blackboard.set( Internal::kAimErrorKey, MathUtil::abs( MathUtil::wrapAngle( targetYaw - getControlYaw() ) ) );
         blackboard.set( Internal::kAimToleranceKey, _aimTolerance.radians() );
         blackboard.set( Internal::kEngageDistanceKey, _engageDistance );

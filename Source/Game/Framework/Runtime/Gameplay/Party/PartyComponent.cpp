@@ -219,8 +219,29 @@ namespace sw
         const PartyOrder order = computeNextPartyOrder( _listMember.front()._order );
         for ( PartyMember& member : _listMember )
         {
-            member._order   = order;
-            member._bPosted = false;
+            member._order        = order;
+            member._bPosted      = false;
+            member._attackTarget = GameObjectHandle{};
+        }
+    }
+
+    void PartyComponent::orderAttack( const GameObjectHandle& target )
+    {
+        for ( PartyMember& member : _listMember )
+        {
+            member._order        = PartyOrder::Attack;
+            member._bPosted      = false;
+            member._attackTarget = target;
+        }
+    }
+
+    void PartyComponent::orderFollow()
+    {
+        for ( PartyMember& member : _listMember )
+        {
+            member._order        = PartyOrder::Follow;
+            member._bPosted      = false;
+            member._attackTarget = GameObjectHandle{};
         }
     }
 
@@ -229,8 +250,9 @@ namespace sw
         PartyMember* const pMember = findMutableMember( id );
         if ( pMember == nullptr )
             return false;
-        pMember->_order   = computeNextPartyOrder( pMember->_order );
-        pMember->_bPosted = false;
+        pMember->_order        = computeNextPartyOrder( pMember->_order );
+        pMember->_bPosted      = false;
+        pMember->_attackTarget = GameObjectHandle{};
         return true;
     }
 
@@ -240,9 +262,10 @@ namespace sw
         {
             if ( id.empty() == false && member._id != id )
                 continue;
-            member._order   = PartyOrder::Wait;
-            member._bPosted = true;
-            member._post    = point;
+            member._order        = PartyOrder::Wait;
+            member._bPosted      = true;
+            member._post         = point;
+            member._attackTarget = GameObjectHandle{};
         }
     }
 

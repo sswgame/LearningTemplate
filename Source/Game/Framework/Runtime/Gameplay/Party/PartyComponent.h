@@ -17,6 +17,7 @@
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
+#include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -107,6 +108,8 @@ namespace sw
         PROPERTY()
         float3 _post{}; ///< 갈 자리(절대 좌표 — 월드 원점이 옮겨져도 같은 곳)
         PROPERTY()
+        GameObjectHandle _attackTarget{}; ///< `Attack` 명령이 지목한 대상(`orderAttack`). 비면 지목 없는 공격
+        PROPERTY()
         vector<uint8> _growthState{}; ///< 몸을 걷을 때 받아 둔 성장(`CharacterGrowthComponent` 상태 바이트). 다시 세운 몸에 입힌다
         PROPERTY()
         vector<uint8> _equipmentState{}; ///< 몸을 걷을 때 받아 둔 장비(`CharacterEquipmentComponent` 상태 바이트)
@@ -166,6 +169,10 @@ namespace sw
 
         /** @brief @p id 를 영입합니다. 편성 칸(`_maxActive`, 동료만 센다)이 차면 대기로 듭니다. 게임 스레드에서 부른다. */
         PartyResult recruit( const hashed_string& id );
+        /** @brief 지목 공격(핑): 모두 `Attack` 으로 바꾸고 @p target 을 노리게 합니다. 대상이 사라지면 동료는 주인을 따라갑니다. */
+        void orderAttack( const GameObjectHandle& target );
+        /** @brief 따라와(핑): 모두 `Follow` 로 바꿉니다. */
+        void orderFollow();
         /** @brief @p id 를 내보냅니다. 일원이 아니면 false. */
         [[nodiscard]] bool dismiss( const hashed_string& id );
         /** @brief @p id 를 편성에 넣거나 뺍니다. 일원이 아니거나 칸이 차 넣지 못하면 false. */

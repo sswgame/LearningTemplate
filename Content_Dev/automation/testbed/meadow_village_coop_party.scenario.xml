@@ -40,5 +40,9 @@
 	<DevCommand line="coop.leave VillageState 2"/>
 	<DevCommand line="coop.leave VillageState 1"/>
 	<Expect watch="Coop.HumanCount" target="VillageState" equals="0"/>
+	<!-- 호스트의 핑: 제 보드의 표식이 팀 목록에 오르고, Help 는 제 동료를 다시 따라오게 한다. 지목 공격은 태그할 대상이 없는 맵이라 단위 테스트가 본다 -->
+	<DevCommand line="exec VillageState markAhead Help"/>
+	<WaitUntil watch="Party.Order" target="PlayerController" key="creature.sprout" is="Follow" timeoutFrames="10"/>
+	<WaitUntil watch="Coop.MarkCount" target="VillageState" equals="1" timeoutFrames="10"/>
 	<Pass/>
 </Scenario>

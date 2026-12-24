@@ -13,6 +13,8 @@
 #include "Core/Math/Math.h"
 #include "Core/Serialization/BitWriter.h"
 
+#include "Engine/Base/EngineConstants.h"
+
 #include "Game/Framework/Runtime/Base/Network/NetSessionComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
@@ -63,14 +65,22 @@ namespace sw
         [[nodiscard]] static bool read( BitReader& reader, uint32& outOwnSeat, vector<PartyNetSeat>& outListSeat );
     };
 
+    /** @brief 선 위의 표식 하나입니다. 핸들은 월드마다 달라 대상은 복제 id 로 싣습니다. */
+    struct SW_GAME_API PartyNetMark
+    {
+        float3      _position{}; ///< 절대 자리
+        NetObjectID _targetID{ 0 };
+        MarkKind    _kind{ MarkKind::Enemy };
+    };
+
     /** @brief 편성 복제의 메시지 표 · 본문입니다. */
     struct PartyNetMessage
     {
         static constexpr uint8 kRangeBase = NetMessageRange::kParty;
         using Command                     = NetLimitedMessageDesc<NetMessageDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered>, NetRequestLimit::kCommand>;
         using State                       = NetMessageDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>;
-        using MarkRequest                 = NetLimitedMessageDesc<NetMessageDesc<2, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered>, NetRequestLimit::kCommand>;
-        using MarkState                   = NetMessageDesc<3, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>; ///< 자리에 앉은 연결에만 보낸다(팀만 본다)
+        using MarkRequest                 = NetLimitedMessageDesc<NetMessageDesc<2, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, 1>, NetRequestLimit::kCommand>;
+        using MarkState                   = NetMessageDesc<3, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, 1>; ///< 자리에 앉은 연결에만 보낸다(팀만 본다)
         using Table                       = NetWorldMessageTable<kRangeBase, Command, State, MarkRequest, MarkState>;
 
         static constexpr uint32 kMaxMark       = 64; ///< 상태 하나에 싣는 표식 수
@@ -109,7 +119,7 @@ namespace sw
 
         struct Event
         {
-            CoopMark        _mark{};
+            PartyNetMark    _mark{};
             PartyNetCommand _command{};
             int32           _connectionID{ 0 };
             EventKind       _kind{ EventKind::Command };
@@ -143,7 +153,7 @@ namespace sw
     private:
         vector<PartyNetSeat> _listSeat;
         vector<PartyCommand> _listCommand;
-        vector<CoopMark>     _listMark;
+        vector<PartyNetMark> _listMark;
         vector<CoopMark>     _listOutgoingMark;
         NetMessageWriter     _writer;
         INetPeers*           _pPeers;

@@ -38,10 +38,8 @@ namespace sw
     class SparringAIControllerComponent : public AIControllerComponent
     {
     private:
-        static constexpr BlackboardKey<float3>  kSelfPositionKey{ "SelfPosition" };
-        static constexpr BlackboardKey<float3>  kHomePositionKey{ "HomePosition" };
-        static constexpr BlackboardKey<float3>  kTargetPositionKey{ "TargetPosition" };
-        static constexpr BlackboardKey<float32> kTargetDistanceKey{ "TargetDistance" };
+        static constexpr BlackboardKey<float3> kSelfPositionKey{ "SelfPosition" };
+        static constexpr BlackboardKey<float3> kHomePositionKey{ "HomePosition" };
 
     public:
         REFLECT_BODY();

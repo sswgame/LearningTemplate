@@ -70,6 +70,8 @@ namespace sw
         /** @brief 이번 틱의 버튼 입력을 적용합니다(틱 뒤). */
         void               applyInput();
         [[nodiscard]] bool placeAhead( MarkKind kind );
+        /** @brief 핑 단추: 조준한 것이 아군(`CoopGroupComponent::isAlly`)이 아닌 전투원이면 적 지목, 아니면 이동 표식입니다. */
+        [[nodiscard]] bool pingAhead();
         /** @brief 쌍안경을 들었거나 내렸을 때 화각을 맞추고, 든 동안 시선에 든 전투원에 적 표식을 답니다(틱 뒤). */
         void applySpot();
         /** @brief 폰이 있고 쌍안경 버튼을 누르고 있는지입니다. */
@@ -82,8 +84,8 @@ namespace sw
         void syncMarkers();
         void rebuildMarkers( GameObjectManager& manager );
         void destroyMarkers( GameObjectManager& manager );
-        /** @brief 표식에 대상이 있으면 그 메시에 가려진 부분의 윤곽(`OccludedOutline`)을 겁니다. */
-        void outlineTarget( GameObjectManager& manager, const Mark& mark );
+        /** @brief 표식에 대상 @p target 이 있으면 그 메시에 가려진 부분의 윤곽(`OccludedOutline`)을 겁니다. */
+        void outlineTarget( GameObjectManager& manager, MarkKind kind, const GameObjectHandle& target );
         void createMarker( GameObjectManager& manager, MarkKind kind, const float3& position );
         /** @brief 협동 파티의 보이는 표식이 바뀌었으면 표시를 다시 둡니다(틱 뒤). */
         void refreshTeamMarks( GameObjectManager& manager );
@@ -97,7 +99,7 @@ namespace sw
         AssetRef<UIDocumentAsset> _wheelDocument{};
         PROPERTY( Category = "Input", DisplayName = "Wheel Button", Tooltip = "Pawn button that opens the ping wheel (empty: none)" )
         hashed_string _wheelButton{};
-        PROPERTY( Category = "Input", DisplayName = "Ping Button", Tooltip = "Pawn button that places a move mark ahead (empty: none)" )
+        PROPERTY( Category = "Input", DisplayName = "Ping Button", Tooltip = "Pawn button that pings ahead: an enemy mark on the fighter in sight, else a move mark (empty: none)" )
         hashed_string _pingButton{};
         PROPERTY( Category = "Input", DisplayName = "Spot Button", Tooltip = "Pawn button held to look through binoculars and tag enemies in sight (empty: none)" )
         hashed_string _spotButton{};
