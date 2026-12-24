@@ -41,9 +41,6 @@ namespace sw
          */
         [[nodiscard]] bool tryComputeShot( const float3& speakerHead, const float3& listenerHead, float3& inoutSide, CameraViewOverride& outShot ) const;
 
-        FUNCTION( Watch = "DialogueCamera.Speaker", Tooltip = "Speaker id the dialogue camera frames, 0 while it leaves the view alone" )
-        uint32 getFramedSpeaker() const { return _framedSpeaker; }
-
     private:
         /** @brief 틱 뒤에 화자 · 상대를 풀고 디렉터에 시점을 요청합니다. */
         void update( GameObjectManager& manager );
@@ -64,9 +61,13 @@ namespace sw
         PROPERTY( Category = "Shot", DisplayName = "Far Plane", Tooltip = "Far clip distance of the shot", Min = 1.0, Units = m )
         float32 _farPlane{ 200.0f };
 
-        float3           _side{};             ///< 180 도 규칙의 쪽. 대화가 끝나면 비운다
-        GameObjectHandle _currentSpeaker{};   ///< 지금 줄의 화자
-        GameObjectHandle _previousSpeaker{};  ///< 앞 화자(다음 줄의 상대)
-        uint32           _framedSpeaker{ 0 }; ///< 잡고 있는 화자 id(감시 값)
+        PROPERTY( Transient )
+        float3 _side{}; ///< 180 도 규칙의 쪽. 대화가 끝나면 비운다
+        PROPERTY( Transient )
+        GameObjectHandle _currentSpeaker{}; ///< 지금 줄의 화자
+        PROPERTY( Transient )
+        GameObjectHandle _previousSpeaker{}; ///< 앞 화자(다음 줄의 상대)
+        PROPERTY( Transient, ReadOnly, Watch = "DialogueCamera.Speaker", Tooltip = "Speaker id the dialogue camera frames, 0 while it leaves the view alone" )
+        uint32 _framedSpeaker{ 0 };
     };
 } // namespace sw

@@ -89,5 +89,8 @@
 	<ExpectImagesDiffer first="talk_hero.ppm" second="talk_twin.ppm" minDiffering="0.05"/>
 	<DevCommand line="dialogue.advance Talk"/>
 	<WaitUntil watch="DialogueCamera.Speaker" target="Talk" equals="0" timeoutFrames="120"/>
+	<WaitRenderStable/>
+	<Screenshot file="talk_after.ppm"/>
+	<ExpectImagesDiffer first="talk_twin.ppm" second="talk_after.ppm" minDiffering="0.05"/>
 	<Pass/>
 </Scenario>

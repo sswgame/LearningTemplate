@@ -46,6 +46,7 @@
 		<entry source="Bandana" text="반다나" />
 		<entry source="Bell rope" text="종 밧줄" />
 		<entry source="Bell tower" text="종탑" />
+		<entry source="Better than the helmet did." text="투구 쓸 때보다는 낫네." />
 		<entry source="Boast about your cases." text="맡았던 사건을 자랑한다." />
 		<entry source="Bone Axe" text="뼈 도끼" />
 		<entry source="Bone Shield" text="뼈 방패" />
@@ -86,6 +87,7 @@
 		<entry source="Days left" text="남은 날" />
 		<entry source="Defeated" text="쓰러짐" />
 		<entry source="Dex" text="도감" />
+		<entry source="Do the horns suit me?" text="뿔이 나한테 어울려?" />
 		<entry source="Double K.O. - the bout is a draw" text="더블 K.O. 시합이 무승부입니다" />
 		<entry source="Draw pile" text="뽑을 더미" />
 		<entry source="Drawer" text="서랍" />
@@ -146,6 +148,7 @@
 		<entry source="Health" text="체력" />
 		<entry source="Health Potion" text="체력 물약" />
 		<entry source="Heraldic Cape" text="문장 망토" />
+		<entry source="Hero" text="영웅" />
 		<entry source="High Heels" text="하이힐" />
 		<entry source="His hand shook at the word evening. The bell will be searched for in the workshop."
 		       text="'저녁'이라는 말에 그의 손이 떨렸소. 공방에서 종을 찾겠소." />
@@ -391,6 +394,7 @@
 		<entry source="Travel Cape" text="여행 망토" />
 		<entry source="Trout" text="송어" />
 		<entry source="Turn" text="턴" />
+		<entry source="Twin" text="쌍둥이" />
 		<entry source="Under the chimes a man counts aloud: ten, eleven."
 		       text="종소리 밑에서 한 남자가 소리 내어 센다. 열, 열하나." />
 		<entry source="Under the stairs" text="계단 밑" />
