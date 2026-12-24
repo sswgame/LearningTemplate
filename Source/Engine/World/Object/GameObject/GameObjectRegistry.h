@@ -41,6 +41,7 @@ namespace sw
     class StructuralChangeBuffer;
     class TickRegistry;
     struct TypeInfo;
+    struct ObjectPoolUsage;
 
     /**
      * @struct ComponentPoolEntry
@@ -98,6 +99,10 @@ namespace sw
         void removeFromBucket( Component* pComp );
         /** @brief 항목을 처음 나온 순서로 돌려줍니다. 타입별 순회(`visitComponentsOfType`)가 이 목록을 돈다. */
         const vector<ComponentPoolEntry*>& getEntries() const { return _listEntry; }
+#if defined( SW_DO_CHECKS )
+        /** @brief 타입(FQN)마다 풀 사용량을 @p outListUsage 뒤에 더합니다. */
+        void appendPoolUsage( vector<ObjectPoolUsage>& outListUsage ) const;
+#endif
         /** @brief 모든 항목의 풀을 비웁니다. 항목 · 버킷 용량은 남긴다(같은 타입을 다시 스폰할 때 할당하지 않게). 버킷은 이미 비어 있어야 합니다. */
         void clearPools();
 
@@ -242,6 +247,10 @@ namespace sw
          *          그래도 캐시가 틀리려면 그 저장소가 같은 주소에 있어야 한다.
          */
         uint64 getStructureGeneration() const { return _structureGeneration.load( std::memory_order_relaxed ); }
+#if defined( SW_DO_CHECKS )
+        /** @brief 오브젝트 풀과 컴포넌트 타입 풀의 사용량을 @p outListUsage 뒤에 더합니다(`GameObjectManager::collectPoolUsage`). */
+        void appendPoolUsage( vector<ObjectPoolUsage>& outListUsage ) const;
+#endif
         /** @brief 구조 세대를 올립니다(`GameObjectManager::notifyStructureChanged`). 어느 스레드에서나 됩니다. */
         void notifyStructureChanged() { _structureGeneration.fetch_add( 1, std::memory_order_relaxed ); }
 

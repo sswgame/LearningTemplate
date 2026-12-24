@@ -8,6 +8,7 @@
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
+#include "Engine/Gameplay/UserSettings/UserSettingsVariables.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Character/CharacterDataCache.h"
@@ -554,7 +555,8 @@ namespace sw
             return false;
         }
         const bool bCannotSever = pManager == nullptr || pUnit == nullptr || pUnit->getMesh() == nullptr || pUnit->getMesh()->hasSkin() == false;
-        if ( bCannotSever )
+        // 연령 설정은 모습만 막는다 — 다리 부서짐 · 죽음 같은 규칙은 부르는 쪽이 그대로 정한다.
+        if ( bCannotSever || static_cast<bool>( gv_gore ) == false )
             return false;
         if ( VectorUtil::contains( _listSeveredRegion, region ) )
             return false;

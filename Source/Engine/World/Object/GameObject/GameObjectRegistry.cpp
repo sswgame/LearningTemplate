@@ -16,6 +16,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -168,6 +169,8 @@ namespace sw
 
         _listPendingAdd.push_back( pTarget );
         notifyStructureChanged();
+        if ( _pManager->isTransient() == false ) // 프리팹 원형 같은 씬 밖 매니저는 게임의 생성이 아니다
+            SW_PROFILE_COUNT( "Scene.ObjectsSpawned", 1 );
         return pTarget;
     }
 
@@ -485,6 +488,8 @@ namespace sw
         }
         if ( listMarked.empty() )
             return;
+        if ( _pManager->isTransient() == false )
+            SW_PROFILE_COUNT( "Scene.ObjectsDestroyed", listMarked.size() );
 
         {
             // 표시한 차례를 거꾸로 넣는다. 그러면 자손이 조상보다 앞서고 형제는 붙은 순서다(재귀의 후위 순서와 같다 — 지연 파괴가 자식을 부모보다 먼저 해체한다).
@@ -895,6 +900,25 @@ namespace sw
         UniqueLock<shared_mutex> lock{ _mutex };
         return _componentPoolTable.getOrCreate( pTypeInfo, typeSize, alignment );
     }
+
+#if defined( SW_DO_CHECKS )
+    void GameObjectRegistry::appendPoolUsage( vector<ObjectPoolUsage>& outListUsage ) const
+    {
+        const ScopedSharedLock<shared_mutex> lock{ _mutex };
+        const PoolAllocator::Usage           usage = _poolGameObject.getUsage();
+        outListUsage.push_back( ObjectPoolUsage{ "GameObject", usage._usedBlockCount, usage._capacityBlockCount, uint64{ usage._capacityBlockCount } * usage._blockSize, 0 } );
+        _componentPoolTable.appendPoolUsage( outListUsage );
+    }
+
+    void ComponentPoolTable::appendPoolUsage( vector<ObjectPoolUsage>& outListUsage ) const
+    {
+        for ( const auto& [name, pEntry] : _mapEntry )
+        {
+            const PoolAllocator::Usage usage = pEntry->_pool.getUsage();
+            outListUsage.push_back( ObjectPoolUsage{ name.c_str(), usage._usedBlockCount, usage._capacityBlockCount, uint64{ usage._capacityBlockCount } * usage._blockSize, 0 } );
+        }
+    }
+#endif
 
     void GameObjectRegistry::registerTypedComponent( Component* pComp )
     {

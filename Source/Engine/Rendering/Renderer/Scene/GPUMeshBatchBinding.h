@@ -14,8 +14,27 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSpanPool.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
+    /** @brief 연속한 두 배치가 멀티 드로우 한 번으로 묶이지 못한 까닭입니다(`None` 은 묶였다). */
+    ENUM()
+    enum class DrawGroupBreak : uint8
+    {
+        None,              ///< 묶인다
+        NoMultiDraw,       ///< 백엔드에 멀티 드로우가 없거나 껐다
+        Excluded,          ///< 다음 배치를 이 패스 · 뷰가 그리지 않는다(머티리얼 · 그림자 · 강조 거르기, 기하 없음)
+        NotContiguous,     ///< 그리는 순서의 다음 배치가 간접 인자의 이웃이 아니다(깊이 정렬한 투명)
+        Particle,          ///< 투명 큐의 입자가 사이에 낀다
+        Pipeline,          ///< PSO(셰이더 퍼뮤테이션 · 렌더 상태)가 다르다
+        VertexBuffer,      ///< 정점 풀 밖 메시라 정점 · 인덱스 버퍼가 다르다
+        MaterialBuffer,    ///< 머티리얼 원소 버퍼(셰이더 타입)가 다르다
+        MaterialConstants, ///< 머티리얼 상수 버퍼가 다르다(CB 를 거는 셰이더)
+        MaterialTextures,  ///< 슬롯 바인딩 백엔드의 머티리얼 텍스처 칸이 다르다
+        Count
+    };
+
     /**
      * @struct EmulatedMaterialTextureSlots
      * @brief 에뮬 bindless 백엔드(DX11 · GL · WebGPU)가 배치마다 t16..t31 에 거는 머티리얼 텍스처 SRV(서수 순서)입니다. 네이티브 bindless 백엔드에서는 늘 빈 값입니다.
@@ -110,20 +129,20 @@ namespace sw
         bool hasMaterialBuffer() const { return _materialBuffer != nullptr && _materialSRV != kInvalidDescriptorIndex; }
 
         /**
-         * @brief 두 배치가 머티리얼 쪽에서 멀티 드로우 하나로 묶일 수 있는지 판단합니다. 버퍼, SRV, 원소 수, 에뮬 텍스처 칸이 같아야 하고, 머티리얼 CB 는
+         * @brief 두 배치가 머티리얼 쪽에서 멀티 드로우 하나로 묶이지 못하는 까닭입니다(묶이면 `None`). 버퍼, SRV, 원소 수, 에뮬 텍스처 칸이 같아야 하고, 머티리얼 CB 는
          *        셰이더가 그 슬롯을 바인딩할 때만(@p bShaderBindsMaterialCb) 비교합니다. 네이티브 bindless 백엔드의 텍스처 칸은 비어 있어 키를 가르지 않는다.
          * @details GPUScene 경로의 셰이더는 머티리얼을 구조 버퍼(`g_SwMaterials`, t5)에서 인스턴스의 `_materialIndex` 로 읽으므로 CB 슬롯이 없다.
          *          그런 셰이더에서 `_materialCb` 를 키에 넣으면 깊이순으로 섞인 투명 배치들이 이미지에 영향이 없는 값 때문에 하나씩 따로 그려진다
          *          (큐브 8000개와 도형 8종 씬에서 배치 1795개가 드로우 1206회였고, 이 값을 빼면 3회이면서 화면은 같다).
          */
-        static bool canShareMaterialBinding( const GPUMeshBatchBinding& head, const GPUMeshBatchBinding& other, bool bShaderBindsMaterialCb )
+        static DrawGroupBreak findMaterialBindingBreak( const GPUMeshBatchBinding& head, const GPUMeshBatchBinding& other, bool bShaderBindsMaterialCb )
         {
             const bool bDifferentMaterialBinding = other._materialBuffer != head._materialBuffer || other._materialSRV != head._materialSRV || other._materialCount != head._materialCount;
             if ( bDifferentMaterialBinding )
-                return false;
+                return DrawGroupBreak::MaterialBuffer;
             if ( bShaderBindsMaterialCb && other._materialCb != head._materialCb )
-                return false;
-            return other._emulatedMaterialTextures == head._emulatedMaterialTextures;
+                return DrawGroupBreak::MaterialConstants;
+            return other._emulatedMaterialTextures == head._emulatedMaterialTextures ? DrawGroupBreak::None : DrawGroupBreak::MaterialTextures;
         }
     };
 } // namespace sw

@@ -31,6 +31,7 @@ namespace
 
         void                       initialize( OnlineServiceClient* pClient ) { _pBound = pClient; }
         const OnlineProtocolEntry& getProtocol() const override { return test::getTestLoginProtocol(); }
+        void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
         void                       onServicePush( uint16 kind, BitReader& body ) override
         {
             (void)kind;
@@ -42,6 +43,7 @@ namespace
     {
     public:
         const OnlineProtocolEntry& getProtocol() const override { return test::getTestLoginProtocol(); }
+        void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
         void                       onServicePush( uint16 kind, BitReader& body ) override
         {
             (void)kind;

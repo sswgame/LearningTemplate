@@ -93,6 +93,20 @@ namespace sw
         ServiceRecordUnknownFields _unknownProperties{};
     };
 
+    /**
+     * @brief 계정 공유 창고(`econ_stash`, 키는 계정 16 진)입니다. 담긴 자산은 원장의 맡김 보유자에 있고 이 레코드는 확장 횟수만 듭니다.
+     * @details 넣기 · 빼기 · 확장이 모두 이 레코드를 읽은 버전으로 다시 씁니다 — 동시에 온 넣기가 칸 상한을 함께 넘지 않게 줄을 세웁니다.
+     */
+    REFLECT()
+    struct EconomyStashRecord
+    {
+        REFLECT_BODY();
+        PROPERTY( Min = 0 )
+        int32 _expansionCount{ 0 };
+
+        ServiceRecordUnknownFields _unknownProperties{};
+    };
+
     /** @brief 계정이 상품 하나를 산 수(`econ_purchase`)입니다. */
     REFLECT()
     struct EconomyPurchaseCountRecord

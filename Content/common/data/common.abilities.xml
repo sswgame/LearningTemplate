@@ -83,6 +83,23 @@
     <GrantedTag tag="State.Fireproof"/>
   </AbilityEffect>
 
+  <!-- 주문 조합(SpellbookComponent) — 크기는 만든 주문이 SetByCaller 로 넣고, 지속 효과의 시간은 주문이 덮는다. 마나는 Data.Mana(음수)로 뺀다. -->
+  <AbilityEffect id="GE_SpellManaCost" durationPolicy="Instant">
+    <Modifier attribute="Mana" op="Add" source="SetByCaller" name="Data.Mana"/>
+  </AbilityEffect>
+  <AbilityEffect id="GE_SpellRestore" durationPolicy="Instant">
+    <Modifier attribute="IncomingHealing" op="Add" source="SetByCaller" name="Data.Magnitude"/>
+  </AbilityEffect>
+  <AbilityEffect id="GE_SpellHaste" durationPolicy="HasDuration" duration="1">
+    <Modifier attribute="MoveSpeedScale" op="Multiply" source="SetByCaller" name="Data.Magnitude"/>
+    <GrantedTag tag="State.Hasted"/>
+  </AbilityEffect>
+  <AbilityEffect id="GE_SpellFire" durationPolicy="Instant">
+    <Modifier attribute="IncomingDamage" op="Add" source="SetByCaller" name="Data.Magnitude"/>
+    <AssetTag tag="Effect.Damage.Fire"/>
+    <BlockedTag tag="State.Fireproof"/>
+  </AbilityEffect>
+
   <!-- ===================================================================== -->
   <!-- 세트 — 지역 효과가 읽는 속성(SinkDepth · MoveSpeedScale · FireResist)을 Generic 세트로 둔다 -->
   <!-- ===================================================================== -->

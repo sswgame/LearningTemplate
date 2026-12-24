@@ -96,14 +96,6 @@ namespace sw
                     SW_LOG_WARNING_ID( "Hub.OnlineServiceStatusFailed", "[Hub] online service status failed (error %#)", result._errorCode );
                 }
             }
-
-            static void onMailList( const OnlineResult<MailboxListReply>& result )
-            {
-                if ( result.isOk() )
-                    SW_LOG_INFO_ID( "Hub.OnlineMailList", "[Hub] online mail list: %# mails", result._reply._listMail.size() );
-                else
-                    SW_LOG_WARNING_ID( "Hub.OnlineMailListFailed", "[Hub] online mail list failed (error %#)", result._errorCode );
-            }
         };
     } // namespace
 } // namespace sw
@@ -119,6 +111,8 @@ namespace sw
         , _friends{}
         , _listTradeReplyScratch{}
         , _listTradeUpdateScratch{}
+        , _listNewMailScratch{}
+        , _mailLease{}
         , _matchLease{}
         , _assignment{}
         , _pendingTicket{}
@@ -132,6 +126,13 @@ namespace sw
         , _peopleRefusedCount{ 0 }
         , _tradeSettledCount{ 0 }
         , _selfMailSentCount{ 0 }
+        , _parcelSentCount{ 0 }
+        , _parcelClaimedCount{ 0 }
+        , _parcelReturnedCount{ 0 }
+        , _parcelRefusedCount{ 0 }
+        , _stashDoneCount{ 0 }
+        , _stashRefusedCount{ 0 }
+        , _mailListCount{ 0 }
         , _matchState{ HubMatchState::None }
         , _lastTradeRefusal{ TradeResult::Ok }
         , _bHubTicket{ SW_FALSE }
@@ -302,6 +303,7 @@ namespace sw
             return;
         openTicketSession( session ); // 앞 프레임에 받은 티켓
         updatePeople( session );
+        updateMail( session );
         _listReplyScratch.clear();
         (void)pAccount->pollReplies( _listReplyScratch );
         for ( const AccountClientReply& reply : _listReplyScratch )
@@ -756,7 +758,23 @@ namespace sw
 
     void HubOnlineFlow::requestMailList( OnlineSessionSubsystem& session )
     {
-        (void)session.get<MailboxClient>().call<MailboxMethod::List>( MailboxListRequest{}, SW_DELEGATE_FUNCTION( OnlineReplyDelegate<MailboxMethod::List>, &HubOnlineFlowInternal::onMailList ) );
+        (void)session.get<MailboxClient>().call<MailboxMethod::List>( MailboxListRequest{}, SW_DELEGATE_METHOD( OnlineReplyDelegate<MailboxMethod::List>, &HubOnlineFlow::onMailList, this ) );
+    }
+
+    void HubOnlineFlow::onMailList( const OnlineResult<MailboxListReply>& result )
+    {
+        ++_mailListCount;
+        if ( result.isOk() )
+            SW_LOG_INFO_ID( "Hub.OnlineMailList", "[Hub] online mail list: %# mails", result._reply._listMail.size() );
+        else
+            SW_LOG_WARNING_ID( "Hub.OnlineMailListFailed", "[Hub] online mail list failed (error %#)", result._errorCode );
+    }
+
+    uint64 HubOnlineFlow::computeReplyRevision() const
+    {
+        const int32 parcel = _parcelSentCount + _parcelClaimedCount + _parcelReturnedCount + _parcelRefusedCount;
+        const int32 other  = _stashDoneCount + _stashRefusedCount + _mailListCount;
+        return static_cast<uint64>( parcel ) + static_cast<uint64>( other );
     }
 
     void HubOnlineFlow::requestClaimAll( OnlineSessionSubsystem& session )
@@ -771,5 +789,137 @@ namespace sw
             SW_LOG_WARNING_ID( "Hub.OnlineClaimFailed", "[Hub] online mail claim failed (error %#, result %#)", result._errorCode, static_cast<int32>( result._reply._result ) );
             return;
         }
+    }
+
+    void HubOnlineFlow::updateMail( OnlineSessionSubsystem& session )
+    {
+        MailboxClient* const pMailbox = session.find<MailboxClient>();
+        if ( pMailbox == nullptr || pMailbox->acquireNewMailPoller().claim( _mailLease ) == false )
+            return;
+        _listNewMailScratch.clear();
+        pMailbox->acquireNewMailPoller().moveAllTo( _mailLease, _listNewMailScratch );
+        if ( _listNewMailScratch.empty() == false )
+            requestMailList( session );
+    }
+
+    void HubOnlineFlow::requestSendParcel( OnlineSessionSubsystem& session, string_view recipientName, int64 amount, bool bCashOnDelivery )
+    {
+        const string& currency = session.getGameSettings()._onlineSoftCurrency;
+        if ( requireSetting( currency, "onlineSoftCurrency" ) == false )
+            return;
+        MailboxParcelRequest request;
+        request._recipientName = string( recipientName );
+        request._listAttachment.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( currency ), amount } ); // 규칙 밖 설정은 서버가 거절한다
+        request._bCashOnDelivery = bCashOnDelivery ? SW_TRUE : SW_FALSE;
+        (void)session.get<MailboxClient>().call<MailboxMethod::SendParcel>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MailboxMethod::SendParcel>, &HubOnlineFlow::onParcelSent, this ) );
+    }
+
+    void HubOnlineFlow::onParcelSent( const OnlineResult<MailboxParcelReply>& result )
+    {
+        if ( result.isOk() && result._reply._result == MailboxResult::Ok )
+        {
+            ++_parcelSentCount;
+            return;
+        }
+        ++_parcelRefusedCount;
+        SW_LOG_INFO_ID( "Hub.OnlineParcelRefused", "[Hub] parcel refused (error %#, result %#)", result._errorCode, static_cast<int32>( result._reply._result ) );
+    }
+
+    const MailView* HubOnlineFlow::findCachedParcel( OnlineSessionSubsystem& session )
+    {
+        for ( const MailView& mail : session.get<MailboxClient>().getMails() )
+        {
+            if ( mail._titleKey == MailboxProtocol::kParcelTitleKey && mail._state != ServiceMailState::Claimed )
+                return &mail;
+        }
+        ++_parcelRefusedCount;
+        SW_LOG_INFO_ID( "Hub.OnlineParcelMissing", "[Hub] the mail list has no unclaimed parcel" );
+        return nullptr;
+    }
+
+    void HubOnlineFlow::requestClaimParcel( OnlineSessionSubsystem& session )
+    {
+        const MailView* const pParcel = findCachedParcel( session );
+        if ( pParcel == nullptr )
+            return;
+        requestClaimParcel( session, pParcel->_mailKey, pParcel->_kind );
+    }
+
+    void HubOnlineFlow::requestClaimParcel( OnlineSessionSubsystem& session, const string& mailKey, MailboxMailKind kind )
+    {
+        (void)session.get<MailboxClient>().call<MailboxMethod::Claim>( MailboxMailRequest{ mailKey, kind },
+                                                                       SW_DELEGATE_METHOD( OnlineReplyDelegate<MailboxMethod::Claim>, &HubOnlineFlow::onParcelClaimed, this ) );
+    }
+
+    void HubOnlineFlow::onParcelClaimed( const OnlineResult<MailboxClaimReply>& result )
+    {
+        if ( result.isOk() && result._reply._result == MailboxResult::Ok )
+        {
+            ++_parcelClaimedCount;
+            return;
+        }
+        ++_parcelRefusedCount;
+        SW_LOG_INFO_ID( "Hub.OnlineParcelClaimRefused", "[Hub] parcel claim refused (error %#, result %#)", result._errorCode, static_cast<int32>( result._reply._result ) );
+    }
+
+    void HubOnlineFlow::requestReturnParcel( OnlineSessionSubsystem& session )
+    {
+        const MailView* const pParcel = findCachedParcel( session );
+        if ( pParcel == nullptr )
+            return;
+        requestReturnParcel( session, pParcel->_mailKey, pParcel->_kind );
+    }
+
+    void HubOnlineFlow::requestReturnParcel( OnlineSessionSubsystem& session, const string& mailKey, MailboxMailKind kind )
+    {
+        (void)session.get<MailboxClient>().call<MailboxMethod::ReturnParcel>( MailboxMailRequest{ mailKey, kind },
+                                                                              SW_DELEGATE_METHOD( OnlineReplyDelegate<MailboxMethod::ReturnParcel>, &HubOnlineFlow::onParcelReturned, this ) );
+    }
+
+    void HubOnlineFlow::onParcelReturned( const OnlineResult<MailboxResultReply>& result )
+    {
+        if ( result.isOk() && result._reply._result == MailboxResult::Ok )
+        {
+            ++_parcelReturnedCount;
+            // 반송은 클라이언트 목록 캐시를 고치지 않는다 — 다시 읽어 화면에서 뺀다
+            if ( OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>() )
+                requestMailList( *pSession );
+            return;
+        }
+        ++_parcelRefusedCount;
+        SW_LOG_INFO_ID( "Hub.OnlineParcelReturnRefused", "[Hub] parcel return refused (error %#, result %#)", result._errorCode, static_cast<int32>( result._reply._result ) );
+    }
+
+    void HubOnlineFlow::requestStash( OnlineSessionSubsystem& session )
+    {
+        (void)session.get<EconomyClient>().call<EconomyMethod::GetStash>( OnlineNoBody{}, SW_DELEGATE_METHOD( OnlineReplyDelegate<EconomyMethod::GetStash>, &HubOnlineFlow::onStashReply, this ) );
+    }
+
+    void HubOnlineFlow::requestStashMove( OnlineSessionSubsystem& session, int64 amount, bool bDeposit )
+    {
+        const string& currency = session.getGameSettings()._onlineSoftCurrency;
+        if ( requireSetting( currency, "onlineSoftCurrency" ) == false )
+            return;
+        const EconomyStashMoveRequest request{ LedgerAssetID::parseOrEmpty( currency ), amount }; // 규칙 밖 설정은 서버가 거절한다
+        if ( bDeposit )
+            (void)session.get<EconomyClient>().call<EconomyMethod::StashDeposit>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<EconomyMethod::StashDeposit>, &HubOnlineFlow::onStashReply, this ) );
+        else
+            (void)session.get<EconomyClient>().call<EconomyMethod::StashWithdraw>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<EconomyMethod::StashWithdraw>, &HubOnlineFlow::onStashReply, this ) );
+    }
+
+    void HubOnlineFlow::requestStashExpand( OnlineSessionSubsystem& session )
+    {
+        (void)session.get<EconomyClient>().call<EconomyMethod::StashExpand>( OnlineNoBody{}, SW_DELEGATE_METHOD( OnlineReplyDelegate<EconomyMethod::StashExpand>, &HubOnlineFlow::onStashReply, this ) );
+    }
+
+    void HubOnlineFlow::onStashReply( const OnlineResult<EconomyStashReply>& result )
+    {
+        if ( result.isOk() && result._reply._result == EconomyResult::Ok )
+        {
+            ++_stashDoneCount;
+            return;
+        }
+        ++_stashRefusedCount;
+        SW_LOG_INFO_ID( "Hub.OnlineStashRefused", "[Hub] stash request refused (error %#, result %#)", result._errorCode, static_cast<int32>( result._reply._result ) );
     }
 } // namespace sw

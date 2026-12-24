@@ -8,10 +8,12 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"
 
@@ -23,6 +25,7 @@ namespace sw
 {
     class GameObject;
     class GameObjectManager;
+    struct VFXEffectDef;
 
     /**
      * @class ThreatComponent
@@ -41,10 +44,33 @@ namespace sw
         void onRegister( GameObjectManager& manager ) override;
         void onUnregister( GameObjectManager& manager ) override;
         void onTick( TickContext& context ) override;
-        void onWorldOriginShifted( const float3& delta ) override { _goal += delta; }
+        void onWorldOriginShifted( const float3& delta ) override
+        {
+            _goal += delta;
+            _climbTo += delta;
+            _poolCenter += delta;
+        }
+
+        void onBeginPlay() override;
 
         /** @brief 감지 · 이동 · 공격 한 걸음입니다. 게임 스레드, 틱 밖(프레임 시스템 · 테스트). */
         void update( GameObjectManager& manager );
+
+        /**
+         * @brief 체력을 @p amount, 다리를 @p legAmount 만큼 깎습니다(게임 스레드, 틱 밖). 이번에 죽었으면 메시를 숨기고, 터지는 종류면 반경 안의 몸에 폭발 행동을 겁니다.
+         */
+        void damage( GameObjectManager& manager, float32 amount, float32 legAmount );
+        bool isDead() const { return _damageTaken >= _maxHealth; }
+        /** @brief 아직 변하지 않은 몸(감염된 사람)이면 true 입니다. `_turnNeed` 수치가 0 이 되면 감염체로 일어납니다. */
+        bool isDormant() const { return _turnNeed.empty() == false && _bTurned == SW_FALSE; }
+        /** @brief 감각이 다른 것을 잡기 전까지 @p point 로 갑니다(습격의 거점). */
+        void setGoal( const float3& point )
+        {
+            _goal     = point;
+            _bHasGoal = SW_TRUE;
+        }
+        /** @brief 다리가 부서져 기어 오는 중이면 true 입니다(`_legHealth` 가 0 인 종류는 다리가 부서지지 않는다). */
+        bool isCrawling() const { return _legHealth > 0.0f && _legDamageTaken >= _legHealth; }
 
         /** @brief @p watcher 가 @p watcherForward 를 볼 때 @p target 이 시야 반각 @p halfAngle 안이면 true 입니다(수평). */
         static bool isFacing( const float3& watcher, const float3& watcherForward, const float3& target, Radians halfAngle );
@@ -57,9 +83,29 @@ namespace sw
         GameObject* pickGoal( GameObjectManager& manager, const float3& eye );
         /** @brief 감지한 대상 가운데 나를 보고 있는 것이 있으면 true 입니다. */
         bool isWatched( const GameObjectManager& manager, const float3& eye ) const;
-        /** @brief 다음 걸음이 서 있는 바리케이드에 막히면 그것을 치고 true 를 반환합니다. */
+        /** @brief 변할 몸이면 수치가 다 떨어졌는지 보고 자극 원천의 팀을 옮깁니다. 아직 사람이면 false 입니다. */
+        bool updateTurn();
+        /** @brief `_spacing` 안의 다른 감염체에게서 밀려난 @p next 입니다. */
+        float3 pushApart( const GameObjectManager& manager, const float3& next ) const;
+        /** @brief `_lightRange` 안에서 눈에 보이는 가장 가까운 켜진 점 · 원뿔 조명 자리입니다. */
+        optional<float3> findLight( const GameObjectManager& manager, const float3& eye ) const;
+        /** @brief 다음 걸음이 서 있는 바리케이드에 막히면 기어오르기 시작하거나 치고 true 를 반환합니다. */
         bool attackBarrier( GameObjectManager& manager, const float3& position, const float3& next );
+        /** @brief 기어오르는 중이면 벽 위에 머물다 시간이 다 되면 벽 너머에 내리고 true 를 반환합니다. */
+        bool updateClimb( SceneComponent& scene );
+        /** @brief 침을 뱉는 종류가 사거리 안의 대상을 보고 있으면 그 자리에서 (대기 시간이 끝났으면 산성 웅덩이를 깔고) true 를 반환합니다. */
+        bool trySpit( GameObjectManager& manager, SceneComponent& scene, const float3& eye );
+        /** @brief 깔아 둔 웅덩이를 1 초마다 그 안의 몸에 겁니다. 뱉은 쪽이 죽어도 남습니다. */
+        void updatePool( GameObjectManager& manager );
         void bite( GameObject& victim );
+        /** @brief 보지도 듣지도 못했을 때 냄새(`_smellNeed` 가 가득 차 있지 않은 몸 — 피 흘리는 상처)를 따라갑니다. 물 수 있으면 그 오브젝트입니다. */
+        GameObject* pickSmell( GameObjectManager& manager, const float3& eye );
+        /** @brief @p from 에서 @p to 로 걸어 새로 밟은 함정의 피해를 받습니다. */
+        void stepOnTrap( GameObjectManager& manager, const float3& from, const float3& to );
+        /** @brief 살아 있는지에 맞춰 메시를 보이거나 숨깁니다. */
+        void showState();
+        /** @brief 같은 오브젝트의 절단 컴포넌트로 몸 영역 @p region 을 떨어뜨립니다. 빈 이름이면 아무것도 하지 않습니다. */
+        void severRegion( const hashed_string& region );
 
     private:
         PROPERTY( Category = "Senses", DisplayName = "Team", Min = 0, Max = 3 )
@@ -74,6 +120,8 @@ namespace sw
         Radians _watchHalfAngle{ Radians::fromDegrees( 45.0f ) };
         PROPERTY( Category = "Rule", DisplayName = "Freeze Above Light", Min = 0.0, Tooltip = "Light exposure at or above which it cannot move or bite; 0 ignores light" )
         float32 _freezeLight{ 0.0f };
+        PROPERTY( Category = "Senses", DisplayName = "Light Range", Min = 0.0, Units = m, Tooltip = "With nothing else to chase it walks to a lit lamp this close; 0 ignores lamps" )
+        float32 _lightRange{ 0.0f };
         PROPERTY( Category = "Attack", DisplayName = "Attack Range", Min = 0.0, Units = m )
         float32 _attackRange{ 1.2f };
         PROPERTY( Category = "Attack", DisplayName = "Attack Cooldown", Min = 0.1, Units = s )
@@ -84,7 +132,53 @@ namespace sw
         float32 _barrierDamage{ 10.0f };
         PROPERTY( Category = "Attack", DisplayName = "Sends Back", Min = 0, Max = 1, Tooltip = "A caught victim restarts at its retry point" )
         uint8 _bSendsBack{ SW_FALSE };
+        PROPERTY( Category = "Body", DisplayName = "Max Health", Min = 1.0 )
+        float32 _maxHealth{ 100.0f };
+        PROPERTY( Category = "Body", DisplayName = "Leg Health", Min = 0.0, Tooltip = "Damage the legs take before it only crawls; 0 means the legs cannot be broken" )
+        float32 _legHealth{ 0.0f };
+        PROPERTY( Category = "Body", DisplayName = "Crawl Speed Ratio", Min = 0.0, Max = 1.0, Units = ratio )
+        float32 _crawlSpeedRatio{ 0.25f };
+        PROPERTY( Category = "Body", DisplayName = "Leg Region", Tooltip = "Body region severed when the legs break (needs a Skeletal Dismemberment); empty for none" )
+        hashed_string _legRegion{};
+        PROPERTY( Category = "Body", DisplayName = "Death Region", Tooltip = "Body region severed when it dies (needs a Skeletal Dismemberment); empty for none" )
+        hashed_string _deathRegion{};
+        PROPERTY( Category = "Move", DisplayName = "Charge Range", Min = 0.0, Units = m, Tooltip = "Runs faster while the goal is this close; 0 never charges" )
+        float32 _chargeRange{ 0.0f };
+        PROPERTY( Category = "Move", DisplayName = "Charge Speed Scale", Min = 1.0 )
+        float32 _chargeSpeedScale{ 1.0f };
+        PROPERTY( Category = "Attack", DisplayName = "Blast Radius", Min = 0.0, Units = m, Tooltip = "Explodes when it dies; 0 does not explode" )
+        float32 _blastRadius{ 0.0f };
+        PROPERTY( Category = "Attack", DisplayName = "Blast Action", Tooltip = "Needs action applied to everyone in the blast radius" )
+        hashed_string _blastAction{};
+        PROPERTY( Category = "Senses", DisplayName = "Smell Need", Tooltip = "Follows anyone whose need of this name is not full (bleeding); empty for no sense of smell" )
+        hashed_string _smellNeed{};
+        PROPERTY( Category = "Senses", DisplayName = "Smell Range", Min = 0.0, Units = m )
+        float32 _smellRange{ 0.0f };
+        PROPERTY( Category = "Move", DisplayName = "Spacing", Min = 0.0, Units = m, Tooltip = "Keeps this far from other threats; 0 lets bodies overlap" )
+        float32 _spacing{ 0.0f };
+        PROPERTY( Category = "Move", DisplayName = "Climb Reach", Min = 0.0, Units = m, Tooltip = "Climbs walls up to this height plus the pile; 0 cannot climb" )
+        float32 _climbReach{ 0.0f };
+        PROPERTY( Category = "Move", DisplayName = "Pile Step", Min = 0.0, Units = m, Tooltip = "Height this body adds to the pile at a wall it cannot climb yet" )
+        float32 _pileStep{ 0.0f };
+        PROPERTY( Category = "Move", DisplayName = "Climb Time", Min = 0.1, Units = s )
+        Duration _climbDuration{ Duration::fromSeconds( 1 ) };
+        PROPERTY( Category = "Rule", DisplayName = "Turn Need", Tooltip = "A person who rises as this threat once the need of this name runs out (infection); empty for a born threat" )
+        hashed_string _turnNeed{};
+        PROPERTY( Category = "Spit", DisplayName = "Spit Range", Min = 0.0, Units = m, Tooltip = "Spits an acid pool at a seen target this close; 0 does not spit" )
+        float32 _spitRange{ 0.0f };
+        PROPERTY( Category = "Spit", DisplayName = "Pool Radius", Min = 0.0, Units = m )
+        float32 _poolRadius{ 2.0f };
+        PROPERTY( Category = "Spit", DisplayName = "Pool Time", Min = 0.1, Units = s )
+        Duration _poolDuration{ Duration::fromSeconds( 4 ) };
+        PROPERTY( Category = "Spit", DisplayName = "Pool Action", Tooltip = "Needs action applied every second to everyone in the pool" )
+        hashed_string _poolAction{};
+        PROPERTY( Category = "Spit", DisplayName = "Pool Effect", Tooltip = "One-shot effect replayed at the pool; empty for none" )
+        AssetRef<VFXEffectDef> _poolEffect;
 
+        PROPERTY( RuntimeState, Min = 0.0 )
+        float32 _damageTaken{ 0.0f };
+        PROPERTY( RuntimeState, Min = 0.0 )
+        float32 _legDamageTaken{ 0.0f };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bFrozen{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0 )
@@ -95,6 +189,20 @@ namespace sw
         float3 _goal{};
         PROPERTY( RuntimeState, Min = 0.0 )
         float32 _cooldownLeft{ 0.0f };
+        PROPERTY( RuntimeState, Min = 0.0 )
+        float32 _climbLeft{ 0.0f };
+        PROPERTY( RuntimeState, Min = 0, Max = 1 )
+        uint8 _bOnPile{ SW_FALSE };
+        PROPERTY( RuntimeState, Min = 0, Max = 1 )
+        uint8 _bTurned{ SW_FALSE };
+        PROPERTY( CustomState )
+        float3 _climbTo{}; ///< 벽을 넘어 내릴 자리(기어오르는 중에만 뜻이 있다)
+        PROPERTY( RuntimeState, Min = 0.0 )
+        float32 _poolLeft{ 0.0f };
+        PROPERTY( RuntimeState )
+        float32 _poolPulseLeft{ 0.0f };
+        PROPERTY( CustomState )
+        float3 _poolCenter{}; ///< 웅덩이 자리(남아 있는 동안에만 뜻이 있다)
         PROPERTY( Transient )
         float32 _frameTime{ 0.0f };
         PROPERTY( Transient )

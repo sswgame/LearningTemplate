@@ -1,0 +1,234 @@
+<Scene formatVersion="0" name="SurvivalHordeArena">
+	<!-- 좀비 물결 생존(minigames/survival_horde). 거점(원점) 둘레 18 m 고리에서 안 보이는 쪽에 감염체가 선다. 첫 물결은 맵에 놓인 두 마리(_count 0 — 다가오지 않아 불러오는 동안 물리지 않는다), 다음부터 3 · 6 · 9 마리. -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<entities>
+		<entity id="1" name="GameCamera">
+			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="0,20,-13" _localRotation="0.99,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="45" _nearZ="0.1" _farZ="150" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="2" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.6,-2.3,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="0.75,0.8,1,1" _intensity="1.1" _ambient="0.4" _shadowExtent="20" _shadowDistance="50" _bCastShadow="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="3" name="Ground">
+			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="12574257654564749349" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="20,0.5,20" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="40,1,40" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="4" name="Shelter">
+			<GameObject _schemaVersion="0" _name="Shelter" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,0.8,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<HordeSpawnerComponent _localID="8802144070180022001" _prefab="guid:d2ebe47cdae04232843a339d03f606b7" _count="0" _batch="3" _interval="1" _spawnRadius="18" _bNightOnly="0" _waveCount="4" _waveGrowth="3" _restDuration="4" _downNeed="health" _recoverAction="recover" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="5" name="Player">
+			<GameObject _schemaVersion="0" _name="Player" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="0,0.05,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.6,0.9,0.6" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="Capsule" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<PawnComponent _localID="11149290121538025405" _moveAction="Move" _lookAction="None" _upAction="None" _aiControllerPrefab="" _autoPossess="Player0" _bLockMouse="false">
+						<_listButton>
+							<item>Interact</item>
+							<item>Survival.Strike</item>
+							<item>Survival.Kick</item>
+						</_listButton>
+						<_listAnalog />
+					</PawnComponent>
+					<CharacterMovementComponent _localID="14594004469458933705" _sprintButton="None" _jumpButton="None" _walkSpeed="3.5" _sprintSpeed="3.5" _acceleration="30" _deceleration="40" _jumpSpeed="5" _turnRate="12" _facingMode="MoveDirection" />
+					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
+					<NoiseEmitterComponent _localID="8802144070180018001" _radiusPerSpeed="3" _silentSpeed="1.5" />
+					<NeedsComponent _localID="8802144070180012001" _catalog="guid:3b8e1f6a2c9d4750a4f10d7e9c52b813" _secondsPerUnit="1" />
+					<InventoryComponent _localID="8802144070180014010" _openSlotCount="4" />
+					<InteractorComponent _localID="8802144070180031001" _interactButton="Interact" />
+					<RetryPointComponent _localID="8802144070180031002" />
+					<SurvivorMeleeComponent _localID="8802144070180031003" _strikeButton="Survival.Strike" _kickButton="Survival.Kick" />
+					<HUDControllerComponent _localID="8802144070180031005" _documentPath="guid:f55d6e52d1a748ad95203c4e0f1ff1dd" />
+					<SurvivalHUDComponent _localID="8802144070180031006" _material="wood_log" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 앞에 선 감염체(다가오지 않는다) — 공격과 절단 모습을 익힌다. -->
+		<entity id="6" name="Shambler">
+			<GameObject _schemaVersion="0" _name="Shambler" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,0.8,1.6" _localRotation="0,3.14159,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-0.8,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationSetPath="guid:f16f0881b585be5590c84b56aa39346f" _initialState="Walking_A" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="SkeletonWarrior" _seed="0" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
+					<SkeletalDismembermentComponent _localID="12034596935017574515" _severedSurfaceChannel="Blood" _regionTablePath="guid:9fb8f706daaf99963cf9c891924fce5a">
+						<_listSeverableRegion>
+							<item>Head</item>
+							<item>Leg_L</item>
+						</_listSeverableRegion>
+					</SkeletalDismembermentComponent>
+					<ThreatComponent _localID="8802144070180021001" _moveSpeed="0" _biteAction="bitten" _legHealth="40" _legRegion="Leg_L" _deathRegion="Head" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 뒤에 주저앉은 감염체 — 다가오지 않는다. -->
+		<entity id="7" name="Straggler">
+			<GameObject _schemaVersion="0" _name="Straggler" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,0.8,-1.7" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-0.8,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationSetPath="guid:f16f0881b585be5590c84b56aa39346f" _initialState="Idle_Combat" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="SkeletonWarrior" _seed="1" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
+					<SkeletalDismembermentComponent _localID="12034596935017574515" _severedSurfaceChannel="Blood" _regionTablePath="guid:9fb8f706daaf99963cf9c891924fce5a">
+						<_listSeverableRegion>
+							<item>Head</item>
+							<item>Leg_L</item>
+						</_listSeverableRegion>
+					</SkeletalDismembermentComponent>
+					<ThreatComponent _localID="8802144070180021001" _moveSpeed="0" _biteAction="bitten" _legHealth="40" _legRegion="Leg_L" _deathRegion="Head" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 나무를 줍고(E) 옆의 자리에 벽을 세운다(E). 상한 벽도 같은 키로 고친다. -->
+		<entity id="8" name="WoodPile">
+			<GameObject _schemaVersion="0" _name="WoodPile" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-0.5,0.8,1.2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.6,0" _localRotation="0,0,0" _localScale="0.8,0.4,0.4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<PickupComponent _localID="6323976741138821867" _itemID="wood_log" _count="6" _bPickUpOnTouch="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="9" name="WallSite">
+			<GameObject _schemaVersion="0" _name="WallSite" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="12574257654564749349" _localPosition="1,0.8,1.2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.8,0.1" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1.6,0.2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<BarricadeComponent _localID="8802144070180014011" _bStartsAsSite="1" _material="wood_log" _materialCount="2" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 거점 양옆의 벽 — 감염체가 부순다. -->
+		<entity id="10" name="WestWall">
+			<GameObject _schemaVersion="0" _name="WestWall" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="12574257654564749349" _localPosition="-5,0.8,4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.15,0.8,2" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.3,1.6,4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<BarricadeComponent _localID="8802144070180014012" _maxHealth="200" _radius="1.5" _material="wood_log" _materialCount="1" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="11" name="EastWall">
+			<GameObject _schemaVersion="0" _name="EastWall" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="12574257654564749349" _localPosition="5,0.8,4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.15,0.8,2" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.3,1.6,4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<BarricadeComponent _localID="8802144070180014013" _maxHealth="200" _radius="1.5" _material="wood_log" _materialCount="1" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 뒤쪽 가시 함정 자리 — 나무 2 개로 E 를 누르면 설치되고, 밟은 감염체의 다리를 부순다. 다 쓰면 같은 키로 다시 채운다. -->
+		<entity id="12" name="SpikeTrap">
+			<GameObject _schemaVersion="0" _name="SpikeTrap" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,0.8,-5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.75,0" _localRotation="0,0,0" _localScale="1.2,0.1,1.2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<TrapComponent _localID="8802144070180031004" _damage="20" _legDamage="40" _charges="5" _bStartsAsSite="1" _material="wood_log" _materialCount="2" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="13" name="Antibiotics">
+			<GameObject _schemaVersion="0" _name="Antibiotics" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-3,0.8,-2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.3,0" _localRotation="0,0,0" _localScale="0.8,1,0.4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<NeedStationComponent _localID="8802144070180019002" _action="antibiotic" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="14" name="Bandages">
+			<GameObject _schemaVersion="0" _name="Bandages" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="3,0.8,-2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="0.6,0.6,0.4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<NeedStationComponent _localID="8802144070180019003" _action="bandage" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 고립된 동료 — 둘레의 감염체를 치우고 E 로 구하면 따라온다. -->
+		<entity id="15" name="Stranded">
+			<GameObject _schemaVersion="0" _name="Stranded" _bActive="true">
+				<_listComponent>
+					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="9,0.05,9" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.6,0.9,0.6" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="Capsule" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<PawnComponent _localID="11149290121538025405" _moveAction="None" _lookAction="None" _upAction="None" _aiControllerPrefab="guid:e7a3c9d15b6f4820913e4a7c2d8b06f1" _autoPossess="AI" _bLockMouse="false">
+						<_listButton />
+						<_listAnalog />
+					</PawnComponent>
+					<CharacterMovementComponent _localID="14594004469458933705" _sprintButton="None" _jumpButton="None" _walkSpeed="3.5" _sprintSpeed="3.5" _acceleration="30" _deceleration="40" _jumpSpeed="5" _turnRate="12" _facingMode="MoveDirection" />
+					<InteractableComponent _localID="10644522701805113517" _interactionID="Rescue" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<RescueComponent _localID="8802144070180014014" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 벽 · 함정 자리는 짓기 전에 메시를 숨기므로 바닥 표시를 따로 둔다(충돌 없음). -->
+		<entity id="16" name="WallSiteMarker">
+			<GameObject _schemaVersion="0" _name="WallSiteMarker" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="1,0.02,1.2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.2,0.03,0.4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="17" name="TrapSiteMarker">
+			<GameObject _schemaVersion="0" _name="TrapSiteMarker" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,0.02,-5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.4,0.03,1.4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+	</entities>
+</Scene>

@@ -31,6 +31,8 @@ namespace sw
         Claim,
         ClaimAll,
         Delete,
+        SendParcel,
+        ReturnParcel,
         Count,
     };
 
@@ -56,7 +58,13 @@ namespace sw
         Ok = 0,
         AlreadyClaimed,
         Expired,
-        HasAttachments, ///< 받지 않은 첨부가 있어서 지울 수 없다
+        HasAttachments,   ///< 받지 않은 첨부가 있어서 지울 수 없다
+        UnknownRecipient, ///< 그 이름의 계정이 없거나 자기 자신이다
+        RecipientRefused, ///< 받는 쪽이 보낸 계정을 차단했다
+        NotTradable,      ///< 다른 계정에 보낼 수 없는 자산이다(유료 재화)
+        NotEnoughFunds,   ///< 첨부나 요금이 모자란다(착불은 받는 쪽 요금)
+        SendLimitReached, ///< 하루 보내기 상한을 채웠다
+        ReturnRefused,    ///< 돌려보낼 수 없는 우편이다(운영 · 보상 우편, 이미 받은 우편)
         Count
     };
 } // namespace sw
@@ -97,11 +105,43 @@ namespace sw
         uint8 _bLiteralText{ SW_FALSE };
         PROPERTY()
         MailboxMailKind _kind{ MailboxMailKind::Account };
+        PROPERTY()
+        LedgerAssetAmount _feeDue{}; ///< 착불 요금이다. 수량 0 = 없음
     };
 } // namespace sw
 
 namespace sw
 {
+    /** @brief 소포 보내기 요청입니다. 보낸이 이름 · 요금 · 도착 시각 · 분실은 서버가 정합니다. 자유 본문은 받지 않는다(채팅 금칙어 필터를 거치지 않는다). */
+    REFLECT()
+    struct MailboxParcelRequest
+    {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = ServiceMailConstant::kMaxSenderNameSize )
+        string _recipientName{}; ///< 받는 계정의 표시 이름
+        PROPERTY( MaxCount = ServiceMailConstant::kMaxAttachmentCount )
+        vector<LedgerAssetAmount> _listAttachment{};
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bCashOnDelivery{ SW_FALSE }; ///< 착불: 요금을 받는 쪽이 수령할 때 낸다
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bInsured{ SW_FALSE }; ///< 보험: 요금이 붙고 분실되지 않는다
+    };
+
+    /** @brief 소포 보내기 응답입니다. 분실 여부는 알리지 않습니다. */
+    REFLECT()
+    struct MailboxParcelReply
+    {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
+        vector<LedgerBalance> _listBalance{}; ///< 바뀐 보낸 계정 잔액
+        PROPERTY()
+        LedgerAssetAmount _fee{}; ///< 이 소포의 요금(착불이면 받는 쪽 몫)
+        PROPERTY( Name = "_arrivalMs" )
+        UnixMilliseconds _arrival{};
+        PROPERTY()
+        MailboxResult _result{ MailboxResult::Ok };
+    };
+
     /** @brief 목록 요청입니다. */
     REFLECT()
     struct MailboxListRequest
@@ -186,6 +226,9 @@ namespace sw
         using ClaimAll = Method<MethodName::ClaimAll, OnlineNoBody, MailboxClaimReply, OnlineMethodFlag::RequiresIdempotencyKey>;
         using Delete   = Method<MethodName::Delete, MailboxMailRequest, MailboxResultReply, OnlineMethodFlag::IdempotentRemove>;
         using NewMail  = Push<PushName::NewMail, MailboxNewMail>; ///< 새 우편이 왔다. 클라이언트는 목록을 다시 읽는다
+
+        using SendParcel   = Method<MethodName::SendParcel, MailboxParcelRequest, MailboxParcelReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using ReturnParcel = Method<MethodName::ReturnParcel, MailboxMailRequest, MailboxResultReply, OnlineMethodFlag::IdempotentRemove>; ///< 받은 소포를 보낸 계정에 돌려보낸다
     };
 } // namespace sw
 
@@ -197,13 +240,17 @@ namespace sw
      */
     struct SW_KIT_API MailboxProtocol
     {
-        using Table        = OnlineProtocolTable<MailboxMethod, OnlineMethodList<MailboxMethod::List, MailboxMethod::MarkRead, MailboxMethod::Claim, MailboxMethod::ClaimAll, MailboxMethod::Delete>,
+        using Table        = OnlineProtocolTable<MailboxMethod,
+                                                 OnlineMethodList<MailboxMethod::List, MailboxMethod::MarkRead, MailboxMethod::Claim, MailboxMethod::ClaimAll, MailboxMethod::Delete,
+                                                                  MailboxMethod::SendParcel, MailboxMethod::ReturnParcel>,
                                                  OnlinePushList<MailboxMethod::NewMail>>;
         using MessageTypes = Table::MessageTypes;
         using ResultName   = MailboxResult;
 
-        static const OnlineProtocolEntry kOnlineEntry; ///< 온라인 스키마 해시에 섞이는 이 키트의 등록 항목. 정의가 `.cpp` 에 있어 모듈이 오를 때 등록된다
-        static constexpr int32           kMaxListCount = 50;
-        static constexpr int32           kMaxViewCount = kMaxListCount * 2; ///< 응답 한 번의 우편 수. 캠페인이 개인 우편 앞에 끼어든다
+        static const OnlineProtocolEntry kOnlineEntry;                             ///< 온라인 스키마 해시에 섞이는 이 키트의 등록 항목. 정의가 `.cpp` 에 있어 모듈이 오를 때 등록된다
+        static constexpr const utf8*     kParcelTitleKey     = "mail.parcel";      ///< 소포 우편의 제목 키(화면이 소포를 고른다)
+        static constexpr const utf8*     kParcelLostTitleKey = "mail.parcel.lost"; ///< 분실을 알리는 우편의 제목 키
+        static constexpr int32           kMaxListCount       = 50;
+        static constexpr int32           kMaxViewCount       = kMaxListCount * 2; ///< 응답 한 번의 우편 수. 캠페인이 개인 우편 앞에 끼어든다
     };
 } // namespace sw

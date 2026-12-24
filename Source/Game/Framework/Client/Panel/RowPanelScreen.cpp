@@ -42,7 +42,9 @@ namespace sw
         : UIScreen{ desc, std::move( root ) }
         , _source{}
         , _action{}
+        , _revision{}
         , _listRow{}
+        , _shownRevision{ 0 }
     {
     }
 
@@ -50,12 +52,25 @@ namespace sw
 
     UIScreenHandle RowPanelScreen::open( UISubsystem& ui, string_view documentPath, const RowSource& source, const RowAction& action )
     {
-        return ui.openScreen<RowPanelScreen>( documentPath, [&source, &action]( RowPanelScreen& screen )
+        return open( ui, documentPath, source, action, RowRevision{} );
+    }
+
+    UIScreenHandle RowPanelScreen::open( UISubsystem& ui, string_view documentPath, const RowSource& source, const RowAction& action, const RowRevision& revision )
+    {
+        return ui.openScreen<RowPanelScreen>( documentPath, [&source, &action, &revision]( RowPanelScreen& screen )
         {
-            screen._source = source;
-            screen._action = action;
+            screen._source   = source;
+            screen._action   = action;
+            screen._revision = revision;
             return screen.buildList();
         } );
+    }
+
+    void RowPanelScreen::onTick( float32 deltaSeconds )
+    {
+        UIScreen::onTick( deltaSeconds );
+        if ( _revision.isBound() && _revision() != _shownRevision )
+            refresh();
     }
 
     bool RowPanelScreen::buildList()
@@ -85,6 +100,8 @@ namespace sw
     void RowPanelScreen::refresh()
     {
         _listRow.clear();
+        if ( _revision.isBound() )
+            _shownRevision = _revision();
         if ( _source.isBound() )
             _source( _listRow );
         ListViewWidget* const pRows = findListView( kRowsName );

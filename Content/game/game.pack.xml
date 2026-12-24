@@ -39,6 +39,8 @@
   <Data kind="minigame" owner="harvestvalley" asset="59863fdef4924e9db8e584591409f9d0"/>
   <Data kind="tags" owner="harvestvalley" asset="42ea6e516e597ed0495b2b8afc4b6036"/>
   <Data kind="flags" owner="harvestvalley" asset="077a0b5d9fdfc31faf31bd77f261e555"/>
+  <Data kind="KartTrackCatalog" owner="kartgrandtour" asset="7a2e95d4c61b4f0a8d3e5f1b9c04a6d1"/>
+  <Data kind="minigame" owner="kartgrandtour" asset="e8b50c2d7f9a41e3b64a1d0c5f87239b"/>
   <Data kind="KartTrackCatalog" owner="kartracing" asset="a2b0fe3e1f234b3280bad759e5aa93d1"/>
   <Data kind="minigame" owner="kartracing" asset="b93160e205ee61841ee5cba45696c9bb"/>
   <Data kind="minigame" owner="kitdemo_actioncombat" asset="51353f719c94494d8f847854d6bd6b5a"/>

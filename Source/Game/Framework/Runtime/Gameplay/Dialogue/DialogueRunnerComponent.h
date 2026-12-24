@@ -5,6 +5,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/DelegateSlot.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Time/Countdown.h"
 
@@ -230,7 +231,9 @@ namespace sw
     private:
         /** @brief `_graph` 의 Branch · Action 노드를 컴파일합니다. 틀린 글이 하나라도 있으면(오류는 로그에 남는다) 그래프를 비우고 false 입니다. 대화가 틀린 분기를 타지 않게 로드에서 멈춘다. */
         [[nodiscard]] bool compileGraph();
-        /** @brief 쓸 플래그입니다(`setFlags` 로 준 것, 없으면 씬의 월드 플래그). 둘 다 없으면 nullptr 입니다. */
+        /** @brief 같은 오브젝트의 상호작용이 끝났을 때 @p user 를 듣는 이로 두고 대화를 처음부터 엽니다. 이미 사람을 기다리는 중이면 그대로 둡니다. */
+        void handleUsed( const GameObject& user );
+        /** @brief 쓸 플래그입니다(`setFlags` 로 준 것,없으면 씬의 월드 플래그). 둘 다 없으면 nullptr 입니다. */
         GameFlags* findFlags() const;
         /** @brief 노드 @p nodeID 를 평가할 문맥입니다. 씨앗은 (진행 번호, 노드)입니다. */
         GameplayContext makeWorld( uint32 nodeID ) const;
@@ -347,6 +350,7 @@ namespace sw
         PROPERTY( Transient )
         Countdown _autoTimer{};
         PROPERTY( Transient )
-        float32 _tickDeltaSeconds{ 0.0f }; ///< 이번 틱의 시간(틱 뒤 `update` 가 읽는다)
+        float32      _tickDeltaSeconds{ 0.0f }; ///< 이번 틱의 시간(틱 뒤 `update` 가 읽는다)
+        Subscription _usedSubscription{};       ///< 같은 오브젝트의 상호작용 완료 구독(말 걸기)
     };
 } // namespace sw

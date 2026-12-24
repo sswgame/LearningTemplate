@@ -99,12 +99,20 @@ namespace sw
         virtual void onClientReady( OnlineServiceClient& /*client*/ ) {}
         /** @brief 연결이 끊겼을 때 불립니다. 다시 연결을 기다리며, 계정 키트는 로그인 상태를 해제합니다. */
         virtual void onClientDisconnected( OnlineServiceClient& /*client*/ ) {}
+        /**
+         * @brief 이 연결에서 로그인한 계정이 다른 계정으로 바뀌었을 때 불립니다(계정 키트가 알린다). 계정의 데이터를 캐시 · 버퍼에 두는 키트는 모두 비운다.
+         * @details 순수 가상이다 — 새 키트가 비울 것을 정하지 않고는 컴파일되지 않는다. 같은 계정의 다시 연결 · 다시 로그인에는 불리지 않는다.
+         */
+        virtual void onClientAccountChanged( OnlineServiceClient& client ) = 0;
+        /** @brief 계정이 바뀐 횟수입니다. 키트 클라이언트의 값을 따로 쌓는 모델(`FriendList` · `ChatLog`)이 견줘 자기 목록을 비웁니다. */
+        uint32 getAccountRevision() const { return _accountRevision; }
 
     private:
         friend class OnlineServiceClient;
 
         OnlineServiceClient* _pRegisteredClient{ nullptr }; ///< 등록한 서비스 클라이언트(하나뿐이다). 소멸자에서 해제할 때 쓴다
         uint16               _registeredRange{ 0 };         ///< 올릴 때의 영역. 기반 소멸자에서는 가상 함수를 부를 수 없어 담아 둔다
+        uint32               _accountRevision{ 0 };         ///< `getAccountRevision`
     };
 } // namespace sw
 
@@ -258,6 +266,8 @@ namespace sw
         /** @brief 보류를 풉니다. @p failureCode 가 `kOk` 이면 모은 세션 요청을 맡긴 순서대로 보내고, 아니면(재접속 실패) 그 코드로 끝냅니다. */
         void releaseSessionRequests( uint16 failureCode );
         bool isHoldingSessionRequests() const { return _bSessionHeld == SW_TRUE; }
+        /** @brief 로그인한 계정이 바뀌었음을 모든 키트에 알립니다(`OnlineClientService::onClientAccountChanged`). 계정 키트가 부릅니다. */
+        void notifyAccountChanged();
 
         /** @brief 공유 엔드포인트 모드에서 프레임을 받습니다. Message 프레임(알림)이면 영역의 서비스 `onServicePush` 로 넘깁니다. 요청 응답은 부르는 쪽이 `NetRequestClient::handleFrame` 으로 먼저 거릅니다. */
         void handleFrame( StreamFrameKind kind, const uint8* pBody, int32 bodySize );

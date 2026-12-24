@@ -147,6 +147,11 @@ namespace
             settings._claimedRetention       = kClaimedRetention;
             settings._maxClaimAllCount       = 16;
             settings._maxClaimAllScanCount   = 500;
+            settings._parcel._deliveryDelay  = Duration::zero();
+            settings._parcel._retention      = Duration::fromDays( 30 );
+            settings._parcel._feeCurrency = "cur.gold";
+            settings._parcel._baseFee     = 2;
+            settings._parcel._maxSendPerDay   = 5;
             return settings;
         }
 
@@ -524,8 +529,8 @@ SW_TEST_CASE( MailboxServiceTest, ServerAssembledFromConfigServesTheClient )
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "mail.currencies.xml" ), R"(<CurrencyCatalog><Currency id="cur.gold"/><Currency id="cur.gem"/></CurrencyCatalog>)" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "mail.offers.xml" ), R"(<OfferCatalog><Offer id="pack"><Price asset="cur.gold" amount="1"/><Grant asset="cur.gem" amount="1"/></Offer></OfferCatalog>)" ).has_value() );
     StringBuilder<constant::buffer::kMax2048> kitJSON;
-    kitJSON.appendFormat( R"("economy": { "_currencyCatalog": "%#/mail.currencies.xml", "_offerCatalog": "%#/mail.offers.xml", "_refundRecovery": "Debt", "_policy": { "_withdrawalSpan": 604800000, "_refundCursorRetry": 30000, "_deliveryScanInterval": 300000, "_deliveryAlarmMargin": 86400000, "_deliveryScanMaxCount": 200, "_auditMinuteOfDay": 270, "_receiptRedeemLimit": 10, "_receiptRedeemSpan": 60000 } },
-"mailbox": { "_sweepInterval": 60000, "_claimedRetentionDays": 30, "_delivery": { "_campaignRefresh": 60000, "_notificationInterval": 1000, "_sweepBatchCount": 256, "_notificationBatchCount": 32 }, "_maxClaimAllCount": 16, "_maxClaimAllScanCount": 500, "_endedCampaignTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 100, "_maxDeletePerSweep": 100 } })",
+    kitJSON.appendFormat( R"("economy": { "_currencyCatalog": "%#/mail.currencies.xml", "_offerCatalog": "%#/mail.offers.xml", "_refundRecovery": "Debt", "_stash": { "_baseSlotCount": 8, "_slotsPerExpansion": 4, "_maxExpansionCount": 4, "_expansionCurrency": "cur.gold", "_expansionPrice": 100 }, "_policy": { "_withdrawalSpan": 604800000, "_refundCursorRetry": 30000, "_deliveryScanInterval": 300000, "_deliveryAlarmMargin": 86400000, "_deliveryScanMaxCount": 200, "_auditMinuteOfDay": 270, "_receiptRedeemLimit": 10, "_receiptRedeemSpan": 60000 } },
+"mailbox": { "_sweepInterval": 60000, "_claimedRetentionDays": 30, "_delivery": { "_campaignRefresh": 60000, "_notificationInterval": 1000, "_sweepBatchCount": 256, "_notificationBatchCount": 32 }, "_maxClaimAllCount": 16, "_maxClaimAllScanCount": 500, "_endedCampaignTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 100, "_maxDeletePerSweep": 100 }, "_parcel": { "_deliveryDelay": 2000, "_retention": 2592000000, "_feeCurrency": "cur.gold", "_baseFee": 5, "_attachmentFee": 1, "_insuranceFee": 10, "_lossPermille": 0, "_maxSendPerDay": 20 } })",
                           test::ScopedScratchDomain::kDomain, test::ScopedScratchDomain::kDomain );
     constexpr const utf8*                     kServerJSON = R"({ "_mapStore": { "local": { "_driver": "memory" } }, "_mapCache": { "local": { "_driver": "memory" } } })";
     StringBuilder<constant::buffer::kMax2048> onlineJSON;
