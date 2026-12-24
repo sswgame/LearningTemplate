@@ -61,8 +61,11 @@ namespace sw
             return false;
         for ( size_t index = 0; index < listDef.size(); ++index )
         {
-            const NeedValue& value = _listValue[index];
-            const bool       bFits = value._id == listDef[index]._id && value._value <= listDef[index]._max && value._buffer <= listDef[index]._bufferMax;
+            const NeedValue& value        = _listValue[index];
+            const NeedDef&   def          = listDef[index];
+            const bool       bWithinMax   = value._value <= def._max + value._maxBonus && value._buffer <= def._bufferMax;
+            const bool       bLockAllowed = value._bExhausted == SW_FALSE || def._exhaustRecover > 0.0f;
+            const bool       bFits        = value._id == def._id && bWithinMax && bLockAllowed;
             if ( bFits == false )
                 return false;
         }
@@ -110,7 +113,8 @@ namespace sw
             const NeedDef* pDef = catalog.findNeed( value._id );
             if ( pDef == nullptr )
                 continue;
-            const bool    bUntouched = pDef->_bProgressOnceHurt && value._value >= pDef->_max;
+            const float32 max        = pDef->_max + value._maxBonus;
+            const bool    bUntouched = pDef->_bProgressOnceHurt && value._value >= max;
             const float32 baseRate   = ( bUntouched ? 0.0f : pDef->_rate ) + value._drift;
             float32       loss       = baseRate < 0.0f ? -baseRate : 0.0f;
             for ( const NeedStressDef& stress : pDef->_listStress )
@@ -127,13 +131,15 @@ namespace sw
                 value._buffer -= buffered;
                 value._value     = MathUtil::max( 0.0f, value._value - ( loss - buffered ) );
                 value._sinceLoss = 0.0f;
+                updateExhaustedLock( *pDef, value );
                 continue;
             }
             value._sinceLoss += elapsed;
             float32 gain = -loss;
             if ( baseRate > 0.0f )
                 gain += baseRate * MathUtil::clamp( value._sinceLoss - pDef->_recoveryDelayUnits, 0.0f, elapsed ); // 지연이 끝난 뒤의 몫만 찬다
-            value._value = MathUtil::min( pDef->_max, value._value + gain );
+            value._value = MathUtil::min( max, value._value + gain );
+            updateExhaustedLock( *pDef, value );
         }
     }
 
@@ -153,8 +159,9 @@ namespace sw
         }
         else
         {
-            pValue->_value = MathUtil::min( pDef->_max, pValue->_value + amount );
+            pValue->_value = MathUtil::min( pDef->_max + pValue->_maxBonus, pValue->_value + amount );
         }
+        updateExhaustedLock( *pDef, *pValue );
         return pValue->_value - before;
     }
 
@@ -183,8 +190,57 @@ namespace sw
     {
         NeedValue*     pValue = findMutable( needID );
         const NeedDef* pDef   = catalog.findNeed( needID );
-        if ( pValue != nullptr && pDef != nullptr )
-            pValue->_value = MathUtil::clamp( value, 0.0f, pDef->_max );
+        if ( pValue == nullptr || pDef == nullptr )
+            return;
+        pValue->_value = MathUtil::clamp( value, 0.0f, pDef->_max + pValue->_maxBonus );
+        updateExhaustedLock( *pDef, *pValue );
+    }
+
+    void NeedSet::setMaxBonus( const NeedCatalog& catalog, const hashed_string& needID, float32 bonus )
+    {
+        NeedValue*     pValue = findMutable( needID );
+        const NeedDef* pDef   = catalog.findNeed( needID );
+        if ( pValue == nullptr || pDef == nullptr )
+            return;
+        const float32 newBonus = MathUtil::max( 0.0f, bonus );
+        const float32 grown    = MathUtil::max( 0.0f, newBonus - pValue->_maxBonus );
+        pValue->_maxBonus      = newBonus;
+        pValue->_value         = MathUtil::min( pDef->_max + newBonus, pValue->_value + grown );
+        updateExhaustedLock( *pDef, *pValue );
+    }
+
+    void NeedSet::refill( const NeedCatalog& catalog, const hashed_string& needID )
+    {
+        NeedValue*     pValue = findMutable( needID );
+        const NeedDef* pDef   = catalog.findNeed( needID );
+        if ( pValue == nullptr || pDef == nullptr )
+            return;
+        pValue->_value      = pDef->_max + pValue->_maxBonus;
+        pValue->_sinceLoss  = pDef->_recoveryDelayUnits;
+        pValue->_bExhausted = SW_FALSE;
+    }
+
+    float32 NeedSet::getMax( const NeedCatalog& catalog, const hashed_string& needID ) const
+    {
+        const NeedValue* pValue = find( needID );
+        const NeedDef*   pDef   = catalog.findNeed( needID );
+        return pValue != nullptr && pDef != nullptr ? pDef->_max + pValue->_maxBonus : 0.0f;
+    }
+
+    bool NeedSet::isExhausted( const hashed_string& needID ) const
+    {
+        const NeedValue* pValue = find( needID );
+        return pValue != nullptr && pValue->_bExhausted == SW_TRUE;
+    }
+
+    void NeedSet::updateExhaustedLock( const NeedDef& def, NeedValue& value )
+    {
+        if ( def._exhaustRecover <= 0.0f )
+            return;
+        if ( value._value <= 0.0f )
+            value._bExhausted = SW_TRUE;
+        else if ( value._value >= def._exhaustRecover )
+            value._bExhausted = SW_FALSE;
     }
 
     float32 NeedSet::getValue( const hashed_string& needID ) const
@@ -195,8 +251,8 @@ namespace sw
 
     float32 NeedSet::getRatio( const NeedCatalog& catalog, const hashed_string& needID ) const
     {
-        const NeedDef* pDef = catalog.findNeed( needID );
-        return pDef != nullptr ? getValue( needID ) / pDef->_max : 0.0f;
+        const float32 max = getMax( catalog, needID );
+        return max > 0.0f ? getValue( needID ) / max : 0.0f;
     }
 
     float32 NeedSet::getLowestRatio( const NeedCatalog& catalog ) const
@@ -256,12 +312,12 @@ namespace sw
             float32 score = 0.0f;
             for ( const NeedChangeDef& entry : action._listChange )
             {
-                const NeedDef* pDef = catalog.findNeed( entry._need );
-                if ( pDef == nullptr || find( entry._need ) == nullptr )
+                const float32 max = getMax( catalog, entry._need );
+                if ( max <= 0.0f )
                     continue;
-                const float32 missing = pDef->_max - getValue( entry._need );
+                const float32 missing = max - getValue( entry._need );
                 const float32 applied = MathUtil::min( entry._amount, missing );
-                score += applied / pDef->_max * ( 1.0f - getRatio( catalog, entry._need ) );
+                score += applied / max * ( 1.0f - getRatio( catalog, entry._need ) );
             }
             if ( score > bestScore )
             {

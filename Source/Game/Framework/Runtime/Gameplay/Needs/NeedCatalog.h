@@ -98,6 +98,8 @@ namespace sw
         float32 _recoveryDelayUnits{ 0.0f }; ///< 마지막으로 깎인 뒤 저절로 차기까지의 시간 단위
         PROPERTY( Min = 0.0 )
         float32 _bufferMax{ 0.0f }; ///< 먼저 깎이는 여분(마인크래프트 포만도)의 최대
+        PROPERTY( Min = 0.0 )
+        float32 _exhaustRecover{ 0.0f }; ///< 0 보다 크면 값이 0 에 닿을 때 잠기고, 이 값까지 다시 차야 풀린다(탈진). 키트가 `isExhausted` 로 본다
         /** @brief 상처 · 감염처럼 가득 차 있으면 `rate` 가 멈추고, 한 번 깎인 뒤에만 진행합니다(치료 행동이 가득 채우면 멈춘다). */
         PROPERTY()
         bool _bProgressOnceHurt{ false };
@@ -138,7 +140,7 @@ namespace sw
 
     /**
      * @class NeedCatalog
-     * @brief `<NeedCatalog><Need id><Stage id from to effect><Modifier/><Drift/></Stage><Stress input rate/></Need><Action id><Change need amount buffer/></Action></NeedCatalog>`
+     * @brief `<NeedCatalog><Need id exhaustRecover><Stage id from to effect><Modifier/><Drift/></Stage><Stress input rate/></Need><Action id><Change need amount buffer/></Action></NeedCatalog>`
      *        를 읽습니다. 이름이 겹치거나 없는 수치 · 행동을 가리키면 오류이고 파일째 읽지 않습니다.
      */
     class SW_GAME_API NeedCatalog : public XMLCatalog<NeedCatalog>
