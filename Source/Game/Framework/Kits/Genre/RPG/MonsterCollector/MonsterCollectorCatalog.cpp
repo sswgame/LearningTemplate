@@ -263,7 +263,7 @@ namespace sw
             }
             case MonsterTraitEffect::EnterStatChange:
             {
-                bComplete = def._stages != 0 && def._stat != MonsterStat::HP;
+                bComplete = def._stages != 0 && def._changedStat != MonsterStat::HP;
                 break;
             }
             case MonsterTraitEffect::EndOfRoundHeal:

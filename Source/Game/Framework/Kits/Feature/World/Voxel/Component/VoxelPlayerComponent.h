@@ -189,7 +189,8 @@ namespace sw
         VoxelRayHit _target;
         PROPERTY( Transient )
         vector<BlockEdit> _listPendingEdit;
-        VoxelBlueprint    _blueprint; ///< 떠 둔 설계도. 클립보드라 저장하지 않는다
+        PROPERTY( Transient )
+        VoxelBlueprint _blueprint; ///< 떠 둔 설계도. 클립보드라 저장하지 않는다
         PROPERTY( Transient )
         GameSoundQueue _soundQueue; ///< 재생할 소리입니다. 오디오는 게임 스레드에서 틱이 끝난 뒤 재생합니다.
         PROPERTY( CustomState )
