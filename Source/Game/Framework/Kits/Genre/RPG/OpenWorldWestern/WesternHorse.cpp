@@ -186,8 +186,19 @@ namespace sw
         const float32 total = _bondXPCarry + amount;
         const int64   whole = MathUtil::roundToIntClamped<int64>( MathUtil::floor( total ) );
         _bondXPCarry        = total - static_cast<float32>( whole );
-        if ( whole > 0 && _bond.addXP( _pCatalog->getBondCurve(), whole ) > 0 )
+        if ( whole <= 0 )
+            return;
+        const ExperienceCurve& curve    = _pCatalog->getBondCurve();
+        const int32            oldLevel = curve.computeLevel( _bond._value );
+        (void)_bond.add( whole, 0, computeMaxBondXP() ); // 바뀐 양은 쓰지 않는다
+        if ( curve.computeLevel( _bond._value ) > oldLevel )
             applyBondLevel( getBondLevel() );
+    }
+
+    int32 WesternHorse::computeMaxBondXP() const
+    {
+        const ExperienceCurve& curve = _pCatalog->getBondCurve();
+        return static_cast<int32>( MathUtil::clamp<int64>( curve.computeTotalXP( curve.getMaxLevel() ), 0, MathUtil::kMaxInt32 ) );
     }
 
     bool WesternHorse::hasAbility( const hashed_string& abilityID ) const
@@ -217,8 +228,9 @@ namespace sw
         io.reflected( *this ); // 난수 · 체력 · 스태미나 게이지도 반사 칸이다
         if ( io.isWriting() || io.isOk() == false )
             return;
-        // 카탈로그 · 칸 사이 검사만 손으로 — 칸마다의 범위(코어, 공포, 솔질, 깃발)는 `PROPERTY( Min · Max )` 가 지킨다. 유대는 안쪽 구조체 칸이라 그 형식의 칸 사이 검사를 여기서 한다.
-        io.check( _bondXPCarry < 1.0f && _bond.getXP() <= _bond.getTotalXP() && _bond.getLevel() <= MathUtil::max( 1, _pCatalog->getBondCurve().getMaxLevel() ) );
+        // 카탈로그 · 칸 사이 검사만 손으로 — 칸마다의 범위(코어, 공포, 솔질, 깃발)는 `PROPERTY( Min · Max )` 가 지킨다. 유대의 상한은 카탈로그가 정한다.
+        const bool bBondInRange = 0 <= _bond._value && _bond._value <= computeMaxBondXP();
+        io.check( _bondXPCarry < 1.0f && bBondInRange );
         io.check( hasUnlockedAbilities() );
         _eventBuffer.clear();
     }
@@ -240,7 +252,7 @@ namespace sw
 
     int32 WesternHorse::getBondLevel() const
     {
-        const int32 progressLevel = _bond.getLevel();
+        const int32 progressLevel = _pCatalog->getBondCurve().computeLevel( _bond._value );
         if ( _pCatalog->getBondLevels().empty() )
             return progressLevel;
         const vector<WesternBondLevelDef>& listBond = _pCatalog->getBondLevels();

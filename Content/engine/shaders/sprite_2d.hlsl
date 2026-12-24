@@ -13,8 +13,7 @@ SW_MATERIAL_BEGIN
     uint   _albedoMap;
     uint   _pointFilter;
     uint   _premultipliedTexture;
-    // 원소 크기를 16 의 배수로 — DX 의 촘촘한 간격과 GL std430 배열 간격이 같아야 한다(ShaderBindingValidator::validateStructuredElementLayouts). 머티리얼 속성이 아니다
-    SW_MATERIAL_PADDING( 0 );
+    float  _blurRadius; ///< 프레임 크기의 비율(0 = 끔)
 }
 SW_MATERIAL_END
 
@@ -29,6 +28,8 @@ struct MaterialVaryings
 {
     float2 _frameUv : TEXCOORD8; // 인스턴스의 UV 사각형(아틀라스 프레임)이 들어간 UV
     float4 _tinted : TEXCOORD9;  // 정점 색 × 인스턴스 색
+    float4 _flash : TEXCOORD10;  // 인스턴스 사용자 값 1(타격 번쩍임)
+    float4 _frameRect : TEXCOORD11;
 };
 #include "material/material_shader.hlsli"
 #include "sprite_common.hlsli"
@@ -36,8 +37,10 @@ struct MaterialVaryings
 MaterialVaryings computeMaterialVaryings( VertexContext context )
 {
     MaterialVaryings varyings;
-    varyings._frameUv = SpriteFrame::computeFrameUv( context );
-    varyings._tinted  = SpriteFrame::computeTint( context );
+    varyings._frameUv   = SpriteFrame::computeFrameUv( context );
+    varyings._tinted    = SpriteFrame::computeTint( context );
+    varyings._flash     = context._instance.getCustomData( 1u );
+    varyings._frameRect = context._instance.computeUvRect();
     return varyings;
 }
 
@@ -48,17 +51,16 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     float4             textureColor = float4( 1.0f, 1.0f, 1.0f, 1.0f );
     if ( material._albedoMap != kInvalidIndex )
     {
-        textureColor = SpriteFrame::sampleTexture( material, material._albedoMap, uv );
-        // 프리멀티플라이 텍스처(월드 공간 UI 의 렌더 텍스처 — 캔버스가 프리멀티플라이로 그린다)는 곧은 알파로 되돌린다 — 투명 블렌드가 SrcAlpha 를 다시 곱한다.
-        if ( material._premultipliedTexture != 0u && textureColor.a > 0.0f )
-            textureColor.rgb /= textureColor.a;
+        // 프리멀티플라이 텍스처(월드 공간 UI 의 렌더 텍스처 — 캔버스가 프리멀티플라이로 그린다)는 곧은 알파로 되돌려 받는다 — 투명 블렌드가 SrcAlpha 를 다시 곱한다.
+        textureColor = SpriteFrame::sampleColor( material, material._albedoMap, uv, context._user._frameRect, material._premultipliedTexture != 0u );
     }
 
     MaterialSurface surface;
-    surface._albedo    = textureColor * material._color * context._user._tinted;
-    surface._normal    = context._normal;
-    surface._roughness = kRoughDielectricRoughness;
-    surface._metallic  = kRoughDielectricMetallic;
+    surface._albedo     = textureColor * material._color * context._user._tinted;
+    surface._albedo.rgb = SpriteFrame::applyFlash( surface._albedo.rgb, context._user._flash );
+    surface._normal     = context._normal;
+    surface._roughness  = kRoughDielectricRoughness;
+    surface._metallic   = kRoughDielectricMetallic;
     return surface;
 }
 

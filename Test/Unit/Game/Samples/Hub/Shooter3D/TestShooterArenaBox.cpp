@@ -91,4 +91,21 @@ SW_TEST_CASE( ShooterArenaBoxTest, BodyCircleIsPushedOutOfTheTurnedFace )
     SW_EXPECT_NEAR( outside._z, kept._z, 0.0f );
 }
 
+// 엄폐 붙기: 옆면 앞이면 몸 반지름만큼 떨어진 자리에 붙고, 낮은 상자 · 모서리 바깥 · 먼 자리는 받지 않는다.
+SW_TEST_CASE( ShooterArenaBoxTest, CoverFaceSnapsBodyToTheSide )
+{
+    ShooterArenaBox box;
+    box._center   = float3{ 0.0f, 0.5f, 0.0f };
+    box._halfSize = float3{ 1.0f, 0.5f, 0.25f };
+    float3 point{};
+    float3 normal{};
+    SW_REQUIRE_TRUE( box.tryFindCoverFace( float3{ 0.5f, 0.0f, -1.0f }, 0.35f, 1.2f, 0.6f, point, normal ) );
+    SW_EXPECT_NEAR( 0.5f, point._x, 1.0e-4f );
+    SW_EXPECT_NEAR( -0.6f, point._z, 1.0e-4f );
+    SW_EXPECT_NEAR( -1.0f, normal._z, 1.0e-4f );
+    SW_EXPECT_FALSE( box.tryFindCoverFace( float3{ 0.5f, 0.0f, -1.0f }, 0.35f, 1.2f, 1.5f, point, normal ) ); // 낮은 상자
+    SW_EXPECT_FALSE( box.tryFindCoverFace( float3{ 1.5f, 0.0f, -1.0f }, 0.35f, 1.2f, 0.6f, point, normal ) ); // 모서리 바깥
+    SW_EXPECT_FALSE( box.tryFindCoverFace( float3{ 0.5f, 0.0f, -3.0f }, 0.35f, 1.2f, 0.6f, point, normal ) ); // 멀다
+}
+
 SW_TEST_FILE_END()

@@ -1,0 +1,268 @@
+#include "pch.h"
+
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
+
+#include "Core/Math/MathUtil.h"
+
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
+
+#include "Foundation/Reflection/TypeFqn.h"
+
+namespace sw
+{
+    void NeedSet::serializeState( StateIO& io )
+    {
+        io.reflected( *this );
+    }
+
+    void NeedEnvironment::set( const hashed_string& name, float32 value )
+    {
+        for ( NeedInput& input : _listInput )
+        {
+            if ( input._name == name )
+            {
+                input._value = value;
+                return;
+            }
+        }
+        NeedInput input{};
+        input._name  = name;
+        input._value = value;
+        _listInput.push_back( input );
+    }
+
+    float32 NeedEnvironment::get( const hashed_string& name ) const
+    {
+        for ( const NeedInput& input : _listInput )
+        {
+            if ( input._name == name )
+                return input._value;
+        }
+        return 0.0f;
+    }
+
+    void NeedSet::reset( const NeedCatalog& catalog )
+    {
+        _listValue.clear();
+        for ( const NeedDef& def : catalog.getNeeds() )
+        {
+            NeedValue value{};
+            value._id        = def._id;
+            value._value     = def._max * def._startRatio;
+            value._sinceLoss = def._recoveryDelayUnits;
+            _listValue.push_back( value );
+        }
+    }
+
+    bool NeedSet::isMatching( const NeedCatalog& catalog ) const
+    {
+        const vector<NeedDef>& listDef = catalog.getNeeds();
+        if ( _listValue.size() != listDef.size() )
+            return false;
+        for ( size_t index = 0; index < listDef.size(); ++index )
+        {
+            const NeedValue& value = _listValue[index];
+            const bool       bFits = value._id == listDef[index]._id && value._value <= listDef[index]._max && value._buffer <= listDef[index]._bufferMax;
+            if ( bFits == false )
+                return false;
+        }
+        return true;
+    }
+
+    const NeedValue* NeedSet::find( const hashed_string& needID ) const
+    {
+        for ( const NeedValue& value : _listValue )
+        {
+            if ( value._id == needID )
+                return &value;
+        }
+        return nullptr;
+    }
+
+    NeedValue* NeedSet::findMutable( const hashed_string& needID )
+    {
+        return const_cast<NeedValue*>( find( needID ) );
+    }
+
+    void NeedSet::advance( const NeedCatalog& catalog, float32 elapsed, const NeedEnvironment& environment )
+    {
+        if ( elapsed <= 0.0f )
+            return;
+        // 다른 수치를 바꾸는 단계 속도는 걸음을 시작할 때의 값으로 모은다 — 적은 순서에 결과가 달라지지 않게.
+        vector<float32> listDrift( _listValue.size(), 0.0f );
+        for ( const NeedValue& value : _listValue )
+        {
+            const NeedStageDef* pStage = findStage( catalog, value._id );
+            if ( pStage == nullptr )
+                continue;
+            for ( const NeedDriftDef& drift : pStage->_listDrift )
+            {
+                const NeedValue* pTarget = find( drift._need );
+                if ( pTarget != nullptr )
+                    listDrift[static_cast<size_t>( pTarget - _listValue.data() )] += drift._rate;
+            }
+        }
+        for ( size_t index = 0; index < _listValue.size(); ++index )
+        {
+            NeedValue&     value = _listValue[index];
+            const NeedDef* pDef  = catalog.findNeed( value._id );
+            if ( pDef == nullptr )
+                continue;
+            const float32 baseRate = pDef->_rate + listDrift[index];
+            float32       loss     = baseRate < 0.0f ? -baseRate : 0.0f;
+            for ( const NeedStressDef& stress : pDef->_listStress )
+            {
+                loss += stress._rate * environment.get( stress._input );
+            }
+            loss *= elapsed;
+            if ( loss > 0.0f )
+            {
+                const float32 buffered = MathUtil::min( value._buffer, loss );
+                value._buffer -= buffered;
+                value._value     = MathUtil::max( 0.0f, value._value - ( loss - buffered ) );
+                value._sinceLoss = 0.0f;
+                continue;
+            }
+            value._sinceLoss += elapsed;
+            float32 gain = -loss;
+            if ( baseRate > 0.0f )
+                gain += baseRate * MathUtil::clamp( value._sinceLoss - pDef->_recoveryDelayUnits, 0.0f, elapsed ); // 지연이 끝난 뒤의 몫만 찬다
+            value._value = MathUtil::min( pDef->_max, value._value + gain );
+        }
+    }
+
+    float32 NeedSet::change( const NeedCatalog& catalog, const hashed_string& needID, float32 amount )
+    {
+        NeedValue*     pValue = findMutable( needID );
+        const NeedDef* pDef   = catalog.findNeed( needID );
+        if ( pValue == nullptr || pDef == nullptr )
+            return 0.0f;
+        const float32 before = pValue->_value;
+        if ( amount < 0.0f )
+        {
+            const float32 buffered = MathUtil::min( pValue->_buffer, -amount );
+            pValue->_buffer -= buffered;
+            pValue->_value     = MathUtil::max( 0.0f, pValue->_value + amount + buffered );
+            pValue->_sinceLoss = 0.0f;
+        }
+        else
+        {
+            pValue->_value = MathUtil::min( pDef->_max, pValue->_value + amount );
+        }
+        return pValue->_value - before;
+    }
+
+    bool NeedSet::applyAction( const NeedCatalog& catalog, const hashed_string& actionID, float32 scale, float32 age )
+    {
+        const NeedActionDef* pAction = catalog.findAction( actionID );
+        if ( pAction == nullptr )
+            return false;
+        const bool bSpoiled = pAction->_spoilAfter > 0.0f && age > pAction->_spoilAfter && pAction->_spoiled.empty() == false;
+        if ( bSpoiled )
+            pAction = catalog.findAction( pAction->_spoiled ); // 표를 읽을 때 있는 것을 확인했다
+        if ( pAction == nullptr )
+            return false;
+        for ( const NeedChangeDef& entry : pAction->_listChange )
+        {
+            (void)change( catalog, entry._need, entry._amount * scale );
+            NeedValue*     pValue = findMutable( entry._need );
+            const NeedDef* pDef   = catalog.findNeed( entry._need );
+            if ( pValue != nullptr && pDef != nullptr )
+                pValue->_buffer = MathUtil::min( pDef->_bufferMax, pValue->_buffer + entry._buffer * scale );
+        }
+        return true;
+    }
+
+    void NeedSet::setValue( const NeedCatalog& catalog, const hashed_string& needID, float32 value )
+    {
+        NeedValue*     pValue = findMutable( needID );
+        const NeedDef* pDef   = catalog.findNeed( needID );
+        if ( pValue != nullptr && pDef != nullptr )
+            pValue->_value = MathUtil::clamp( value, 0.0f, pDef->_max );
+    }
+
+    float32 NeedSet::getValue( const hashed_string& needID ) const
+    {
+        const NeedValue* pValue = find( needID );
+        return pValue != nullptr ? pValue->_value : 0.0f;
+    }
+
+    float32 NeedSet::getRatio( const NeedCatalog& catalog, const hashed_string& needID ) const
+    {
+        const NeedDef* pDef = catalog.findNeed( needID );
+        return pDef != nullptr ? getValue( needID ) / pDef->_max : 0.0f;
+    }
+
+    float32 NeedSet::getLowestRatio( const NeedCatalog& catalog ) const
+    {
+        float32 lowest = 1.0f;
+        for ( const NeedValue& value : _listValue )
+        {
+            lowest = MathUtil::min( lowest, getRatio( catalog, value._id ) );
+        }
+        return lowest;
+    }
+
+    const NeedStageDef* NeedSet::findStage( const NeedCatalog& catalog, const hashed_string& needID ) const
+    {
+        const NeedDef* pDef = catalog.findNeed( needID );
+        if ( pDef == nullptr || find( needID ) == nullptr )
+            return nullptr;
+        const float32 ratio = getRatio( catalog, needID );
+        for ( const NeedStageDef& stage : pDef->_listStage )
+        {
+            if ( stage._from <= ratio && ratio <= stage._to )
+                return &stage;
+        }
+        return nullptr;
+    }
+
+    float32 NeedSet::computeModifier( const NeedCatalog& catalog, const hashed_string& name ) const
+    {
+        float32 result = 1.0f;
+        for ( const NeedValue& value : _listValue )
+        {
+            const NeedStageDef* pStage = findStage( catalog, value._id );
+            if ( pStage == nullptr )
+                continue;
+            for ( const NeedModifierDef& modifier : pStage->_listModifier )
+            {
+                if ( modifier._name == name )
+                    result *= modifier._value;
+            }
+        }
+        return result;
+    }
+
+    const NeedActionDef* NeedSet::findBestAction( const NeedCatalog& catalog ) const
+    {
+        const NeedActionDef* pBest     = nullptr;
+        float32              bestScore = 0.0f;
+        for ( const NeedActionDef& action : catalog.getActions() )
+        {
+            bool bSpoiledOnly = false;
+            for ( const NeedActionDef& other : catalog.getActions() )
+            {
+                bSpoiledOnly = bSpoiledOnly || other._spoiled == action._id;
+            }
+            if ( bSpoiledOnly )
+                continue;
+            float32 score = 0.0f;
+            for ( const NeedChangeDef& entry : action._listChange )
+            {
+                const NeedDef* pDef = catalog.findNeed( entry._need );
+                if ( pDef == nullptr || find( entry._need ) == nullptr )
+                    continue;
+                const float32 missing = pDef->_max - getValue( entry._need );
+                const float32 applied = MathUtil::min( entry._amount, missing );
+                score += applied / pDef->_max * ( 1.0f - getRatio( catalog, entry._need ) );
+            }
+            if ( score > bestScore )
+            {
+                bestScore = score;
+                pBest     = &action;
+            }
+        }
+        return pBest;
+    }
+} // namespace sw

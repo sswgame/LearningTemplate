@@ -15,8 +15,7 @@ SW_MATERIAL_BEGIN
     uint   _albedoMap;
     uint   _normalMap;
     uint   _pointFilter;
-    // 원소 크기를 16 의 배수로 — DX 의 촘촘한 간격과 GL std430 배열 간격이 같아야 한다(ShaderBindingValidator::validateStructuredElementLayouts). 머티리얼 속성이 아니다
-    SW_MATERIAL_PADDING( 0 );
+    float  _blurRadius; ///< 프레임 크기의 비율(0 = 끔)
 }
 SW_MATERIAL_END
 
@@ -34,6 +33,8 @@ struct MaterialVaryings
     float4 _tinted : TEXCOORD9;     // 정점 색 × 인스턴스 색
     float2 _tangent : TEXCOORD10;   // 스프라이트 +X 의 월드 방향(XY) — 노멀 맵 빨강
     float2 _bitangent : TEXCOORD11; // 스프라이트 +Y 의 월드 방향(XY) — 노멀 맵 초록
+    float4 _flash : TEXCOORD12;     // 인스턴스 사용자 값 1(타격 번쩍임)
+    float4 _frameRect : TEXCOORD13;
 };
 #include "material/material_shader.hlsli"
 #include "sprite_common.hlsli"
@@ -47,6 +48,8 @@ MaterialVaryings computeMaterialVaryings( VertexContext context )
     const float2 axisY  = mul( float4( 0.0f, 1.0f, 0.0f, 0.0f ), context._instance._world ).xy;
     varyings._tangent   = axisX / max( length( axisX ), 1e-6f );
     varyings._bitangent = axisY / max( length( axisY ), 1e-6f );
+    varyings._flash     = context._instance.getCustomData( 1u );
+    varyings._frameRect = context._instance.computeUvRect();
     return varyings;
 }
 
@@ -56,7 +59,7 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     const float2       uv           = SpriteFrame::computeMaterialUv( context );
     float4             textureColor = float4( 1.0f, 1.0f, 1.0f, 1.0f );
     if ( material._albedoMap != kInvalidIndex )
-        textureColor = SpriteFrame::sampleTexture( material, material._albedoMap, uv );
+        textureColor = SpriteFrame::sampleColor( material, material._albedoMap, uv, context._user._frameRect, false );
 
     float3 normal = float3( 0.0f, 0.0f, -1.0f );
     if ( material._normalMap != kInvalidIndex )
@@ -86,7 +89,8 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
     const bool bHasNormal = context._material._normalMap != kInvalidIndex;
     // 보기 모드 LightingOnly 는 2D 빛은 그대로 두고 표면 색만 회색으로 바꾼다(Lighting2d::shadeLights 는 Lighting::shadeLights 를 거치지 않는다). 알파는 텍스처 것 그대로.
     const float3 lit = Lighting2d::shadeLights( ViewMode::overrideLightingAlbedo( surface._albedo.rgb ), context._worldPosition.xy, surface._normal, bHasNormal );
-    return float4( lit, surface._albedo.a );
+    // 번쩍임은 빛을 받은 뒤에 덮는다 — 어두운 곳에서도 보인다.
+    return float4( SpriteFrame::applyFlash( lit, context._user._flash ), surface._albedo.a );
 }
 #endif
 

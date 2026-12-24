@@ -107,7 +107,7 @@ SW_TEST_CASE( VehicleInputTest, AxleListDescribesMotorcycleAndTrailer )
 {
     GameObject              owner;
     WheeledVehicleComponent vehicle{ owner };
-    const PropertyInfo*     pAxles = vehicle.getTypeInfo()->findProperty( hashed_string( "_listAxle" ) );
+    const PropertyInfo*     pAxles = WheeledVehicleComponent::StaticType()->findProperty( hashed_string( "_listAxle" ) );
     SW_REQUIRE_NOT_NULL( pAxles );
     pAxles->setValue<vector<VehicleAxle>>( &vehicle, vector<VehicleAxle>{ VehicleAxle{ 0.7f, 0.0f, true, false, false }, VehicleAxle{ -0.7f, 0.0f, false, true, false } } );
     const PhysicsWheeledVehicleDesc motorcycle = vehicle.makeVehicleDesc();

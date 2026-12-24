@@ -92,6 +92,7 @@
         ".chart.xml": "data",
         ".music.xml": "data",
         ".elementchart.xml": "data",
+        ".needs.xml": "data",
         ".elements.xml": "data",
         ".kartitems.xml": "data",
         ".loot.xml": "data",

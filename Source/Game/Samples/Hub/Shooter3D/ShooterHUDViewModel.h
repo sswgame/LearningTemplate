@@ -38,6 +38,9 @@ namespace sw
         /** @brief 조준선 · 맞음 표시를 보이거나 숨깁니다. */
         void setCrosshairShown( bool bShown );
         void setHitMarkerShown( bool bShown );
+        /** @brief 머리 맞음 · 처치 표시입니다(맞음 표시 위에 겹친다). */
+        void setHeadMarkerShown( bool bShown );
+        void setKillMarkerShown( bool bShown );
 
         int32   getHealth() const { return _health; }
         float32 getHealthRatio() const { return _healthRatio; }
@@ -61,5 +64,9 @@ namespace sw
         WidgetVisibility _crosshairVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Hit Marker Visibility" )
         WidgetVisibility _hitMarkerVisibility{ WidgetVisibility::Collapsed };
+        PROPERTY( DisplayName = "Head Marker Visibility" )
+        WidgetVisibility _headMarkerVisibility{ WidgetVisibility::Collapsed };
+        PROPERTY( DisplayName = "Kill Marker Visibility" )
+        WidgetVisibility _killMarkerVisibility{ WidgetVisibility::Collapsed };
     };
 } // namespace sw
