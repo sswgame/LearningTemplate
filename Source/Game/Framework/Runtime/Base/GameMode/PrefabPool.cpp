@@ -99,6 +99,14 @@ namespace sw
             return nullptr;
         if ( _bContractChecked == SW_FALSE )
         {
+            // 프리팹으로 스폰하는 풀은 표시가 있는 프리팹만 받는다 — 검사 테스트가 표시로 콘텐츠를 모으므로 손 목록이 없다.
+            if ( _spawner.isBound() == false && pObject->getComponent<PoolableComponent>() == nullptr )
+            {
+                SW_LOG_ERROR_ID( "PrefabPool.PrefabNotPoolable", "프리팹 풀 '%#' 이 '%#' 을 거절했다: 루트에 PoolableComponent 가 없다", _prefabPath, pObject->getName().c_str() );
+                manager.destroyGameObject( pObject );
+                _bRefused = SW_TRUE;
+                return nullptr;
+            }
             // 풀 계약: 갓 스폰한 인스턴스에 되돌리기를 불러 본다(갓 스폰한 상태에서는 아무것도 바뀌지 않아야 한다). 모르는 컴포넌트가 하나라도 있으면 이 프리팹은 풀에 들 수 없다.
             const Component* pUnsupported = resetHierarchy( *pObject );
             if ( pUnsupported != nullptr )

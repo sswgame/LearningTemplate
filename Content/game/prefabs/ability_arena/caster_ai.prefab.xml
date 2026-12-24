@@ -7,6 +7,7 @@
 			                       _turnRate="20"
 			                       _arriveDistance="0.3"
 			                       _behaviorTree="guid:49e1b0ec048ad2be9bc0543ba646949f" />
+			<PoolableComponent _localID="5210987134600000003" _componentName="PoolableComponent" _bActive="true" />
 		</_listComponent>
 	</GameObject>
 </Prefab>

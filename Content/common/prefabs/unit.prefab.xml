@@ -16,6 +16,7 @@
 			               _bVisible="false" />
 			<RTSUnitViewComponent _localID="8443431745142671201" _componentName="RTSUnitViewComponent" _bActive="true" _gameMode="0" _airHeight="2.5" />
 			<MeshImpostorComponent _localID="8443431745142671202" _componentName="MeshImpostorComponent" _bActive="true" _screenSize="0.03" />
+			<PoolableComponent _localID="5210987134600000001" _componentName="PoolableComponent" _bActive="true" />
 		</_listComponent>
 	</GameObject>
 </Prefab>
