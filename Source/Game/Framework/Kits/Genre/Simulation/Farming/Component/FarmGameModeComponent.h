@@ -116,6 +116,12 @@ namespace sw
             return _field.transform( []( const FarmField& field )
             { return static_cast<int32>( field.getTilledCount() ); } );
         }
+        FUNCTION( Watch = "Farm.WateredCount", Tooltip = "Field tiles watered today" )
+        optional<int32> findWateredCount() const
+        {
+            return _field.transform( []( const FarmField& field )
+            { return static_cast<int32>( field.getWateredCount() ); } );
+        }
         FUNCTION( Watch = "Farm.CropCount", Tooltip = "Field tiles with a crop" )
         optional<int32> findCropCount() const
         {

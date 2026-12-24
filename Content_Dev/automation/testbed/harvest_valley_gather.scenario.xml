@@ -3,7 +3,7 @@
   채집 · 낚시 · 마을 복구 · 광산 · 가공 — 덤불에서 따고, 연못에서 입질을 기다려 낚고, 다리 게시판에 재료를 내면 광산이 열린다. 용광로는 게임 60 분 뒤에 꺼낸다.
   실행: App -scenario=dev/automation/testbed/harvest_valley_gather.scenario.xml -unattended
 -->
-<Scenario name="game.testbed.harvest_valley_gather" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.harvest_valley_gather" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="harvestvalley"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Object.Exists" target="Villager.pierre" equals="1" timeoutFrames="60"/>
@@ -76,5 +76,37 @@
 	<Action name="Farm.Gift"/>
 	<WaitUntil watch="Farm.Stamina" equals="100" timeoutFrames="10"/>
 	<Expect watch="FarmLife.ItemCount" target="fish_stew" equals="0"/>
+
+	<!-- 물뿌리개 강화: 나란한 세 칸을 갈고 가운데 칸에 한 번 물을 주면 셋 다 젖는다 -->
+	<DevCommand line="farm.give FarmGameMode copper_bar 2"/>
+	<DevCommand line="farm.goto FarmGameMode watering_can_upgrade"/>
+	<Action name="Farm.Interact"/>
+	<WaitUntil watch="FarmLife.ProjectsDone" equals="3" timeoutFrames="10"/>
+	<!-- 대장간 앞(X 10.5, Z -4.5)에서 밭까지 걸어 올라가 위를 본다 -->
+	<ActionAxis name="Move" y="1" holdTime="1.275"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<Action name="Farm.Use"/>
+	<WaitUntil watch="Farm.TilledCount" equals="1" timeoutFrames="60"/>
+	<!-- 한 칸(1 m) 왼쪽으로 옮긴 뒤 위를 짧게 눌러 다시 위를 본다 -->
+	<ActionAxis name="Move" x="-1" holdTime="0.25"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<ActionAxis name="Move" y="1" holdTime="0.034"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<Action name="Farm.Use"/>
+	<WaitUntil watch="Farm.TilledCount" equals="2" timeoutFrames="60"/>
+	<ActionAxis name="Move" x="-1" holdTime="0.25"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<ActionAxis name="Move" y="1" holdTime="0.034"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<Action name="Farm.Use"/>
+	<WaitUntil watch="Farm.TilledCount" equals="3" timeoutFrames="60"/>
+	<ActionAxis name="Move" x="1" holdTime="0.25"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<ActionAxis name="Move" y="1" holdTime="0.034"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<Action name="Farm.Tool2"/>
+	<WaitUntil watch="Farm.FarmerTool" is="WateringCan" timeoutFrames="30"/>
+	<Action name="Farm.Use"/>
+	<WaitUntil watch="Farm.WateredCount" equals="3" timeoutFrames="60"/>
 	<Pass/>
 </Scenario>

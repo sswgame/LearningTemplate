@@ -1663,7 +1663,7 @@
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
-					               _localPosition="6,0.2,-4.5"
+					               _localPosition="8.4,0.2,-4.5"
 					               _localRotation="0,0,0"
 					               _localScale="0.7,0.4,0.7"
 					               _attachOwner="None"
@@ -1684,7 +1684,7 @@
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
-					               _localPosition="8,0.2,-4.5"
+					               _localPosition="10.5,0.2,-4.5"
 					               _localRotation="0,0,0"
 					               _localScale="0.7,0.4,0.7"
 					               _attachOwner="None"
@@ -1705,7 +1705,7 @@
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
-					               _localPosition="9.8,0.2,-4.5"
+					               _localPosition="12.6,0.2,-4.5"
 					               _localRotation="0,0,0"
 					               _localScale="0.7,0.4,0.7"
 					               _attachOwner="None"
