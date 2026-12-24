@@ -6,7 +6,6 @@
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.h"
@@ -15,11 +14,6 @@
 
 namespace sw::editor
 {
-    EditorPlayToolbarViewModel& EditorPlayToolbarViewModel::get()
-    {
-        return getEditorState<EditorPlayToolbarViewModel>();
-    }
-
     void EditorPlayToolbarViewModel::updateNetPlay()
     {
         editor::getSubsystem<EditorNetPlaySessionSubsystem>().update();

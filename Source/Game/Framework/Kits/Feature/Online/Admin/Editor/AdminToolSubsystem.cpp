@@ -422,11 +422,6 @@ namespace sw::editor
         }
     }
 
-    AdminToolSubsystem* AdminToolSubsystem::find()
-    {
-        return findSubsystem<AdminToolSubsystem>();
-    }
-
     bool AdminToolSubsystem::parseAccountID( string_view text, AccountID& outAccountID )
     {
         uint64 value = 0;

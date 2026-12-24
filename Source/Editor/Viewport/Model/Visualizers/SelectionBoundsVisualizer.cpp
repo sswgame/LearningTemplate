@@ -11,11 +11,11 @@
 #include "Core/Math/MatrixMath.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
+#include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
 #include "Engine/Base/FrameTimeBudget.h"
@@ -30,19 +30,9 @@ namespace sw::editor
     {
         struct SelectionBoundsVisualizerInternal
         {
-            /** @brief 선택 상자의 그리기 기록입니다. 에디터 범위의 상태 저장소가 소유한다. */
-            struct DrawState
+            static void gather( const EditorViewportVisualizerArgs& args, EditorVisualizerDrawList& outDrawList )
             {
-                uint32               _drawnBoxCount{ 0 };   ///< 지난 프레임에 그린 선택 상자 수(감시 값 `Editor.SelectionOutlineBoxes`)
-                uint64               _hoveredObjectID{ 0 }; ///< 호버 중인 오브젝트(0 이면 없음)
-                SelectionBoundsSweep _sweep{};
-            };
-
-            static DrawState& getDrawState() { return getEditorState<DrawState>(); }
-
-            static void gather( const EditorViewportVisualizerArgs& /*args*/, EditorVisualizerDrawList& outDrawList )
-            {
-                DrawState& drawState                      = getDrawState();
+                SelectionBoundsDrawState& drawState       = args._pTools->getSelectionBounds();
                 drawState._drawnBoxCount                  = 0;
                 const EditorSelectionSubsystem& selection = editor::getMainSceneSelection();
                 drawState._sweep.update( selection, EditorPlaySessionSubsystem::getUIState().isPlaying() );
@@ -130,21 +120,6 @@ namespace sw::editor
         _listPending.clear();
         _cursor          = 0;
         _bPendingHasRest = false;
-    }
-
-    void SelectionBoundsVisualizer::setHoveredObjectID( uint64 objectID )
-    {
-        SelectionBoundsVisualizerInternal::getDrawState()._hoveredObjectID = objectID;
-    }
-
-    uint64 SelectionBoundsVisualizer::getHoveredObjectID()
-    {
-        return SelectionBoundsVisualizerInternal::getDrawState()._hoveredObjectID;
-    }
-
-    uint32 SelectionBoundsVisualizer::getDrawnBoxCount()
-    {
-        return SelectionBoundsVisualizerInternal::getDrawState()._drawnBoxCount;
     }
 
     SW_EDITOR_VISUALIZER_GATHER( SelectionBounds, "selection_bounds", 40, SW_EDITOR_ICON_NAME( "Cube" ), SW_LOCKEYREF( "EdVisualizer", "SelectionBoundsLabel" ),

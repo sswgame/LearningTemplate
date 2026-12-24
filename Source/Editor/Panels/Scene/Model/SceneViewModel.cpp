@@ -13,9 +13,9 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorPanelID.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorCamera.h"
 #include "Editor/Common/Workspace/View/EditorViewRect.h"
+#include "Editor/Panels/Scene/Model/SceneViewSubsystem.h"
 #include "Editor/Viewport/Model/SceneViewOverlayLayoutSubsystem.h"
 
 #include "Engine/Base/GameTimeScaleSubsystem.h"
@@ -28,12 +28,6 @@ namespace sw::editor
     {
         struct SceneViewModelInternal
         {
-            /** @brief 개발 명령이 쌓은 씬 뷰 요청입니다(에디터 범위 상태 — 창이 그릴 때 꺼낸다). */
-            struct RequestQueue
-            {
-                vector<SceneViewRequest> _listRequest;
-            };
-
             static DevCommandResult runCameraReset( const vector<string>& /*listArgument*/ )
             {
                 SceneViewModel::postRequest( SceneViewRequest{ SceneViewRequestKind::CameraReset } );
@@ -73,7 +67,7 @@ namespace sw::editor
 
     void SceneViewModel::postRequest( SceneViewRequest request )
     {
-        getEditorState<SceneViewModelInternal::RequestQueue>()._listRequest.push_back( std::move( request ) );
+        editor::getSubsystem<SceneViewSubsystem>().pushRequest( std::move( request ) );
     }
 
     bool SceneViewModel::requestFocus( const float3& target, float32 radius )
@@ -91,12 +85,7 @@ namespace sw::editor
 
     bool SceneViewModel::takeRequest( SceneViewRequest& outRequest )
     {
-        vector<SceneViewRequest>& listRequest = getEditorState<SceneViewModelInternal::RequestQueue>()._listRequest;
-        if ( listRequest.empty() )
-            return false;
-        outRequest = std::move( listRequest.front() );
-        listRequest.erase( listRequest.begin() );
-        return true;
+        return editor::getSubsystem<SceneViewSubsystem>().popRequest( outRequest );
     }
 
     bool SceneViewModel::findCameraPosition( float3& outPosition )

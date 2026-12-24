@@ -30,7 +30,6 @@
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -54,15 +53,6 @@ namespace sw::editor
         {
             /** @brief 등록 줄(`SW_EDITOR_COMMAND`)로 레지스트리를 다시 만듭니다. */
             static void rebuild();
-
-            /**
-             * @brief 커맨드 GUI 가 프레임 사이에 들고 있는 상태입니다. 에디터 범위의 상태 저장소가 소유하므로 에디터 범위와 함께 처음 값으로 돌아갑니다.
-             */
-            struct GUIState
-            {
-                uint32 _syncedGeneration{ constant::invalid_index::kUint32 };   ///< 마지막으로 맞춘 커맨드 등록 세대
-                uint32 _syncedTextRevision{ constant::invalid_index::kUint32 }; ///< 마지막으로 푼 현지화 글 판(언어 · 표가 바뀌면 명령 글을 다시 푼다)
-            };
 
             // ------------------------------------------------------------------------------
             // 1) 커맨드 동작. 파일 끝의 등록 줄이 함수 포인터로 가리킨다
@@ -445,10 +435,8 @@ namespace sw::editor
 
     void EditorCommandGUI::syncWithRegistry()
     {
-        const EditorDefaultCommandsInternal::GUIState& guiState     = getEditorState<EditorDefaultCommandsInternal::GUIState>();
-        const uint32                                   textRevision = EditorDataLocalization::getRevision();
-        const bool                                     bSynced      = NamedEntryRegistry<EditorCommandRegistration>::getList().getGeneration() == guiState._syncedGeneration && textRevision == guiState._syncedTextRevision;
-        if ( bSynced == false )
+        const uint32 generation = NamedEntryRegistry<EditorCommandRegistration>::getList().getGeneration();
+        if ( editor::getSubsystem<EditorCommandSubsystem>().isSyncedWith( generation, EditorDataLocalization::getRevision() ) == false )
             registerDefaults();
         // 이번 UI 프레임의 메뉴 · 단추가 읽는다 — 판정(씬 · 선택 · 세션 읽기)은 Model 이 UI 앞에서 한 번 한다.
         editor::getSubsystem<EditorCommandSubsystem>().publishEnabledState();
@@ -459,9 +447,7 @@ namespace sw::editor
         // 컨텍스트가 없으면 메뉴가 통째로 비고 단축키가 동작하지 않는다 — 조용히 반환하지 않고 필수 서비스 조회가 모든 구성에서 멈춘다.
         EditorCommandSubsystem& registry = editor::getSubsystem<EditorCommandSubsystem>();
         registry.clear();
-        EditorDefaultCommandsInternal::GUIState& guiState = getEditorState<EditorDefaultCommandsInternal::GUIState>();
-        guiState._syncedGeneration                        = NamedEntryRegistry<EditorCommandRegistration>::getList().getGeneration();
-        guiState._syncedTextRevision                      = EditorDataLocalization::getRevision();
+        registry.markSynced( NamedEntryRegistry<EditorCommandRegistration>::getList().getGeneration(), EditorDataLocalization::getRevision() );
 
         // 표시 · 배치는 모듈마다 등록한 표시 파일이 정한다 — 다시 만들 때마다 읽는다(모듈 적재 · 해제로 파일 목록이 바뀐다).
         EditorCommandInfoSet texts = EditorCommandInfoSet::loadRegistered();

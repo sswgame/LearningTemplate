@@ -2,7 +2,7 @@
  * @file HierarchyViewModel.h
  * @brief 계층 창의 ViewModel — 행 트리(`HierarchyRowTree`)에서 화면에 보이는 범위의 행만 세부 값으로 모으고(`gather`), 선택 · 펼침 · 이름 바꾸기 · 끌어 놓기 · 눈 · 자물쇠를 id 명령으로 받습니다.
  *        ImGui 를 모릅니다(`docs/agents/EditorUI.md` MVVM 계약).
- * @details 상태는 에디터 범위의 상태 저장소가 든다(`get`) — 맥락 메뉴 명령(이름 바꾸기 요청 · 하위 메뉴 검색어)이 패널 인스턴스 없이 닿기 때문이다.
+ * @details `HierarchyPanel` 이 소유한다. 맥락 메뉴 명령(이름 바꾸기 요청 · 하위 메뉴 검색어)은 창을 찾아 닿는다(`EditorPanelRegistrySubsystem::findPanelInEditorScope`).
  *          화면 밖의 행은 세부(라벨 · 배지 · 선택 · 프리팹 판정)를 만들지 않고 높이만 묶어 넘긴다(`HierarchyRowEntry::_skippedObjectRows`). 큐브 8000 개 루트 씬에서 프레임의 일은
  *          보이는 행 수에 비례하고 전체 행 수에 비례하지 않는다(언리얼 `STreeView` 의 가상화와 같은 몫).
  */
@@ -140,8 +140,6 @@ namespace sw::editor
          * @details 씬은 게임 카메라가 없으면 늘 하나를 세운다(`Scene::pickActiveGameCamera` — 유니티 새 씬의 Main Camera 와 같다). 루트 수 0 만 보면 새 씬도 빈 씬이 아니었다.
          */
         static bool isBareGameCamera( const GameObject& root, const CameraComponent* pGameCamera );
-        /** @brief 에디터 범위의 상태 저장소가 가진 하나입니다. */
-        static HierarchyViewModel& get();
         /** @brief 편집 중인 씬이 있으면 true 입니다(창이 툴바를 그리기 전에 묻는다). */
         static bool hasActiveScene();
         /** @brief 커서 높이 @p cursorY 가 행 [@p rowMinY, @p rowMaxY] 의 어느 위치인지 정합니다. 행 높이가 0 이면 Onto 입니다. */
@@ -217,7 +215,7 @@ namespace sw::editor
         /** @brief 형식 필터 목록(씬에 있는 컴포넌트 종류)입니다. */
         void collectTypeFilterNames( vector<string>& outListName ) const;
         /** @brief "모두 선택" 하위 메뉴의 항목입니다(오브젝트의 컴포넌트 종류, 그다음 태그). 오브젝트가 없으면 비어 있다. */
-        void collectSelectSameMenu( uint64 objectID, HierarchySelectSameMenu& outMenu ) const;
+        static void collectSelectSameMenu( uint64 objectID, HierarchySelectSameMenu& outMenu );
 
         // ------------------------------------------------------------------------------
         // 감시 값
@@ -253,7 +251,7 @@ namespace sw::editor
 
     /**
      * @struct HierarchyCommands
-     * @brief 계층 창이 등록하는 명령의 본문입니다(형제 순서 이동 · 폴더 만들기 · 맥락 메뉴 대상 고르기 · 이름 바꾸기 요청).
+     * @brief 계층 창이 등록하는 명령의 본문입니다(형제 순서 이동 · 폴더 만들기 · 맥락 메뉴 대상 고르기).
      */
     struct HierarchyCommands
     {
@@ -265,9 +263,5 @@ namespace sw::editor
         static uint64 findTargetObjectID( const EditorCommandTarget& target );
         /** @brief 메뉴 대상이 오브젝트 하나면 true 입니다(이름 바꾸기 · 하위 메뉴의 켜짐). */
         static bool hasSingleTargetObject( const EditorCommandTarget& target ) { return findTargetObjectID( target ) != 0; }
-        /** @brief 이름 바꾸기를 요청합니다(맥락 메뉴 · F2 — `scene.object.rename`). 계층 창이 다음 프레임에 그 행의 입력 칸을 엽니다. */
-        static void requestRename( const EditorCommandTarget& target );
-        /** @brief 선택한 것만 보기를 켜고 끕니다(`scene.view.isolateSelection`). */
-        static void toggleIsolateSelection( const EditorCommandTarget& target );
     };
 } // namespace sw::editor

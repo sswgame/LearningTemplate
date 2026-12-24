@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatLog.h"
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
 {
@@ -56,7 +57,7 @@ namespace sw
         _pClient->acquireMessagePoller().moveAllTo( _consumerLease, _listPolled );
         if ( ChatLogInternal::isChatAllowed() == false )
             return; // 꺼내고 버린다 — 채팅이 막힌 기기는 받은 글도 보지 않는다
-        ContentRatingSubsystem* const pRating = ContentRatingSubsystem::find();
+        ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
         for ( ChatMessage& message : _listPolled )
         {
             if ( pRating != nullptr )

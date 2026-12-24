@@ -17,11 +17,11 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyEditRequest.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Common/Workspace/Undo/ObjectSnapshot.h"
+#include "Editor/Panels/Scene/Model/SceneViewSubsystem.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
@@ -354,9 +354,10 @@ namespace sw::editor
                 optional<PropertyShapeValue>          found;
                 const EditorSelectionSubsystem* const pSelection = editor::findMainSceneSelection();
                 const GameObject*                     pObject    = pSelection != nullptr ? pSelection->getPrimaryObject() : nullptr;
-                if ( pObject == nullptr )
+                SceneViewSubsystem* const             pSceneView = editor::findSubsystem<SceneViewSubsystem>();
+                if ( pObject == nullptr || pSceneView == nullptr )
                     return found;
-                forEachShape( *pObject, PropertyShapeHandleSession::get(), [&]( const Component& /*component*/, const PropertyShapeInfo& /*decl*/, const PropertyShapeValue& value, const PropertyShapeOwner& /*owner*/ )
+                forEachShape( *pObject, pSceneView->getPropertyShapeSession(), [&]( const Component& /*component*/, const PropertyShapeInfo& /*decl*/, const PropertyShapeValue& value, const PropertyShapeOwner& /*owner*/ )
                 {
                     if ( found.has_value() == false && pAccept( value._kind ) )
                         found = value;
@@ -396,13 +397,19 @@ namespace sw::editor
 
             [[nodiscard]] static bool tryGetCommitCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                outValue = static_cast<float64>( PropertyShapeHandleSession::get()._viewModel.getCommitCount() );
+                SceneViewSubsystem* const pSceneView = editor::findSubsystem<SceneViewSubsystem>();
+                if ( pSceneView == nullptr )
+                    return false;
+                outValue = static_cast<float64>( pSceneView->getPropertyShapeSession()._viewModel.getCommitCount() );
                 return true;
             }
 
             [[nodiscard]] static bool tryGetDrawnHandleCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                outValue = static_cast<float64>( PropertyShapeHandleSession::get()._drawnHandleCount );
+                SceneViewSubsystem* const pSceneView = editor::findSubsystem<SceneViewSubsystem>();
+                if ( pSceneView == nullptr )
+                    return false;
+                outValue = static_cast<float64>( pSceneView->getPropertyShapeSession()._drawnHandleCount );
                 return true;
             }
         };
@@ -622,7 +629,7 @@ namespace sw::editor
 
     PropertyShapeHandleViewModel::~PropertyShapeHandleViewModel() = default;
 
-    void PropertyShapeHandleViewModel::gather( GameObjectHandle dragged, PropertyShapeHandleViewState& outState )
+    void PropertyShapeHandleViewModel::gather( PropertyShapeHandleSession& session, GameObjectHandle dragged, PropertyShapeHandleViewState& outState )
     {
         outState._object = GameObjectHandle{};
         outState._listHandle.clear();
@@ -634,7 +641,6 @@ namespace sw::editor
         const bool bLive = pObject != nullptr && pObject->isPendingDestroy() == false;
         if ( bLive == false || EditorPlaySessionSubsystem::allowsSceneEdits() == false )
             return;
-        PropertyShapeHandleSession& session = PropertyShapeHandleSession::get();
         PropertyShapeViewModelInternal::forEachShape( *pObject, session,
                                                       [&]( const Component& component, const PropertyShapeInfo& decl, const PropertyShapeValue& value, const PropertyShapeOwner& owner )
         { PropertyShapeViewModelInternal::appendHandles( component.getComponentID(), decl, value, owner, outState._listHandle ); } );
@@ -815,11 +821,6 @@ namespace sw::editor
         _bChanged = 0;
     }
 
-    PropertyShapeHandleSession& PropertyShapeHandleSession::get()
-    {
-        return getEditorState<PropertyShapeHandleSession>();
-    }
-
     const vector<PropertyShapeInfo>& PropertyShapeHandleSession::collectDeclarations( const TypeInfo& type )
     {
         // 선택한 오브젝트 · 컴포넌트마다 프레임마다 부른다 — 메타 글을 다시 풀지 않게 타입마다 모아 둔다. 핫 리로드가 타입을 바꾸면 세대가 올라 비운다.
@@ -921,7 +922,7 @@ namespace sw::editor
         prototype._thickness                      = PropertyShapeViewModelInternal::kLineThickness;
         prototype._colorRole                      = EditorVisualizerColorRole::SelectionOutline; // 선택한 오브젝트의 값이다 — 강조색은 선택에만(에디터 화면 규칙)
         prototype._color._w                       = PropertyShapeViewModelInternal::kLineAlpha;
-        PropertyShapeHandleSession&     session   = PropertyShapeHandleSession::get();
+        PropertyShapeHandleSession&     session   = editor::getSubsystem<SceneViewSubsystem>().getPropertyShapeSession();
         const EditorSelectionSubsystem& selection = editor::getMainSceneSelection();
         for ( const GameObjectHandle handle : session.collectShapeOwners( *args._pObjectManager, selection.getSelectedHandles(), selection.getRevision() ) )
         {

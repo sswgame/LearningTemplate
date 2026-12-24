@@ -10,7 +10,6 @@
 #include "Editor/Common/Commands/Asset/RigSaveParams.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Viewport/Model/EditorViewportMouseCapture.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
@@ -23,11 +22,6 @@
 
 namespace sw::editor
 {
-    RigTargetGizmoViewModel& RigTargetGizmoViewModel::get()
-    {
-        return getEditorState<RigTargetGizmoViewModel>();
-    }
-
     PoseModifierComponent* RigTargetGizmoViewModel::findModifier( uint64 objectID )
     {
         GameObject* pObject = editor::findActiveObject( objectID );
@@ -86,15 +80,15 @@ namespace sw::editor
         };
     } // namespace
 
-    void RigTargetGizmoViewModel::gather( const CameraComponent* pActiveCamera, float32 canvasAspect, RigTargetGizmoViewState& outState )
+    void RigTargetGizmoViewModel::gather( const CameraComponent* pActiveCamera, float32 canvasAspect, RigTargetGizmoViewState& outState, EditorViewportMouseCapture& mouseCapture )
     {
         using Internal                = RigTargetGizmoViewModelInternal;
         outState                      = RigTargetGizmoViewState{};
-        RigTargetGizmoViewModel& edit = RigTargetGizmoViewModel::get();
+        RigTargetGizmoViewModel& edit = *this;
         Internal::Target         target{};
         if ( pActiveCamera == nullptr || Internal::resolveTarget( edit, target ) == false )
         {
-            EditorViewportMouseCapture::release( &edit );
+            mouseCapture.release( this );
             return;
         }
         const RigTargetDef& def = *target._pDef;
@@ -106,7 +100,7 @@ namespace sw::editor
             edit._bPending = SW_FALSE;
         const BoneTransform offset = edit._bPending == SW_TRUE ? edit._pending : def._offset;
 
-        EditorViewportMouseCapture::acquire( &edit );
+        mouseCapture.acquire( this );
         outState._view       = pActiveCamera->getViewMatrix();
         outState._projection = pActiveCamera->getProjectionMatrix( canvasAspect );
         outState._world      = offset.toMatrix() * target._parentWorld;

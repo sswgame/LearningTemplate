@@ -20,7 +20,6 @@
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorPanelID.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorDragPayload.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSyncSubsystem.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserFavorite.h"
@@ -35,23 +34,15 @@
 // ContentBrowserTypeFilter
 namespace sw::editor
 {
-    namespace
+    void ContentBrowserRequestSubsystem::resetToFreshEditor()
     {
-        struct ContentBrowserViewModelRequests
-        {
-            /** @brief 에셋 명령이 쌓은 요청과 창이 내건 선택입니다(에디터 범위 상태 — 명령은 Model 에 있고 창 인스턴스를 모른다). */
-            struct State
-            {
-                vector<ContentBrowserRequest> _listRequest;
-                AbsolutePath                  _selectedAssetAbs;
-                bool                          _bSelectedIsFile{ false };
-            };
-        };
-    } // namespace
+        _listRequest.clear();
+        _selection = ContentBrowserPublishedSelection{};
+    }
 
     void ContentBrowserViewModel::postRequest( ContentBrowserRequestKind kind, const AbsolutePath& absolutePath )
     {
-        getEditorState<ContentBrowserViewModelRequests::State>()._listRequest.push_back( ContentBrowserRequest{ kind, absolutePath } );
+        editor::getSubsystem<ContentBrowserRequestSubsystem>().getRequests().push_back( ContentBrowserRequest{ kind, absolutePath } );
         EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
         if ( pWorkspace != nullptr )
             pWorkspace->requestOpenPanelByID( editorpanel::kContentBrowser.getView() );
@@ -59,17 +50,17 @@ namespace sw::editor
 
     AbsolutePath ContentBrowserViewModel::findPublishedSelection()
     {
-        return getEditorState<ContentBrowserViewModelRequests::State>()._selectedAssetAbs;
+        return editor::getSubsystem<ContentBrowserRequestSubsystem>().getSelection()._assetAbs;
     }
 
     bool ContentBrowserViewModel::isPublishedSelectionFile()
     {
-        return getEditorState<ContentBrowserViewModelRequests::State>()._bSelectedIsFile;
+        return editor::getSubsystem<ContentBrowserRequestSubsystem>().getSelection()._bFile;
     }
 
     bool ContentBrowserViewModel::takeViewRequest( ContentBrowserRequest& outRequest )
     {
-        vector<ContentBrowserRequest>& listRequest = getEditorState<ContentBrowserViewModelRequests::State>()._listRequest;
+        vector<ContentBrowserRequest>& listRequest = editor::getSubsystem<ContentBrowserRequestSubsystem>().getRequests();
         while ( listRequest.empty() == false )
         {
             ContentBrowserRequest request = std::move( listRequest.front() );
@@ -245,6 +236,8 @@ namespace sw::editor
         , _visibleCache{}
         , _listExpandedSourceID{}
         , _listGamePackRoot{}
+        , _favoriteList{}
+        , _listFavoriteFolder{}
         , _gameRootCount{ 0 }
         , _bRootsDirty{ SW_TRUE }
         , _bFolderDirty{ SW_TRUE }
@@ -256,11 +249,11 @@ namespace sw::editor
     void ContentBrowserViewModel::update( bool bSearchActive )
     {
         // 대상 없는 에셋 명령(단축키)이 읽는다 — 명령은 창 인스턴스를 모른다. 파일 여부는 글이 바뀐 때만 디스크에 묻는다(대소문자만 바뀐 이름도 새 값이다).
-        ContentBrowserViewModelRequests::State& published = getEditorState<ContentBrowserViewModelRequests::State>();
-        if ( published._selectedAssetAbs.str() != _selectedAssetAbs.str() )
+        ContentBrowserPublishedSelection& published = editor::getSubsystem<ContentBrowserRequestSubsystem>().getSelection();
+        if ( published._assetAbs.str() != _selectedAssetAbs.str() )
         {
-            published._selectedAssetAbs = _selectedAssetAbs;
-            published._bSelectedIsFile  = _selectedAssetAbs.empty() == false && FileUtil::isFolder( _selectedAssetAbs ) == false;
+            published._assetAbs = _selectedAssetAbs;
+            published._bFile    = _selectedAssetAbs.empty() == false && FileUtil::isFolder( _selectedAssetAbs ) == false;
         }
         if ( bSearchActive != _bListingRecursive )
         {
@@ -317,7 +310,7 @@ namespace sw::editor
         const bool bHasActiveGame = editor::getSubsystem<const GameConfig>()._packRoot.get().empty() == false;
         _listGamePackRoot         = EditorPaths::collectGamePackRoots();
         _listFavoriteFolder.clear();
-        for ( const ContentBrowserFavorite& favorite : ContentBrowserFavorite::getFavorites() )
+        for ( const ContentBrowserFavorite& favorite : _favoriteList.acquire() )
         {
             _listFavoriteFolder.push_back( favorite.findFolder( _listGamePackRoot ) );
         }

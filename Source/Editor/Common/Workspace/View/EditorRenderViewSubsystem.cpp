@@ -57,8 +57,9 @@ namespace sw::editor
     {
         // 앞 단계의 크기 · 그린 뷰 표시 · 미리보기 눈이 다음 단계의 첫 프레임에 남지 않게 한다. 장치 · 백엔드는 셸의 것이라 둔다.
         destroyViewTargets();
-        _uiTargets = EditorTargetSnapshot{};
-        _uiFrame   = EditorUIFrameOutput{};
+        _uiTargets       = EditorTargetSnapshot{};
+        _uiFrame         = EditorUIFrameOutput{};
+        _screenshotState = EditorScreenshotState{};
         {
             ScopedLock<mutex> lock{ _targetStatesMutex };
             _publishedTargets = EditorTargetSnapshot{};

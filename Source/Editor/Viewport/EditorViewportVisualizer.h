@@ -72,6 +72,7 @@ namespace sw
 
 namespace sw::editor
 {
+    class EditorViewportToolSubsystem;
     struct EditorVisualizerDrawList;
     struct EditorVisualizerLine;
     struct EditorVisualizerScreenBillboard;
@@ -102,6 +103,8 @@ namespace sw::editor
         ViewDimension _cameraDimension{ ViewDimension::Scene3D };
         /** @brief 이 뷰포트가 든 시각화 통계입니다. 그린 양을 적는 시각화가 쓰며, 인자를 만드는 뷰포트가 항상 채웁니다(없는 경우가 없으니 널 검사를 하지 않는다). */
         EditorVisualizerStats* _pStats{ nullptr };
+        /** @brief 뷰포트 도구가 프레임 사이에 기억하는 상태(브러시 · 기즈모 · 마우스 양보 · 선택 상자)의 주인입니다. 인자를 만드는 뷰포트가 항상 채웁니다. */
+        EditorViewportToolSubsystem* _pTools{ nullptr };
     };
 } // namespace sw::editor
 

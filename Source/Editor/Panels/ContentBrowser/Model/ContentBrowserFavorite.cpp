@@ -9,7 +9,6 @@
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Localization/EditorDataLocalization.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserViewModel.h"
 
 #include "Engine/Base/EngineConstants.h"
@@ -18,17 +17,6 @@
 
 namespace sw::editor
 {
-    namespace
-    {
-        /** @brief 읽은 표와 지금 언어로 푼 이름입니다. 에디터 범위의 상태라 에디터 범위와 함께 처음으로 돌아간다. */
-        struct ContentBrowserFavoriteState
-        {
-            vector<ContentBrowserFavorite> _listFavorite{};
-            uint32                         _revision{ 0 };       ///< 푼 때의 현지화 글 판
-            uint8                          _bLoaded{ SW_FALSE }; ///< 표를 읽었다(실패해도 다시 읽지 않는다 — 오류는 한 번)
-        };
-    } // namespace
-
     AbsolutePath ContentBrowserFavorite::findFolder( const vector<string>& listGamePackRoot ) const
     {
         if ( _pack == ContentBrowserFavoritePack::Engine )
@@ -43,12 +31,11 @@ namespace sw::editor
         return {};
     }
 
-    const vector<ContentBrowserFavorite>& ContentBrowserFavorite::getFavorites()
+    const vector<ContentBrowserFavorite>& ContentBrowserFavoriteList::acquire()
     {
-        ContentBrowserFavoriteState& state    = getEditorState<ContentBrowserFavoriteState>();
-        const uint32                 revision = EditorDataLocalization::getRevision();
-        if ( state._bLoaded == SW_TRUE && state._revision == revision )
-            return state._listFavorite;
+        const uint32 revision = EditorDataLocalization::getRevision();
+        if ( _bLoaded == SW_TRUE && _revision == revision )
+            return _listFavorite;
         ContentBrowserFavoriteTable table;
         const string&               tablePath = editor::getSubsystem<const EditorDefaultAssets>()._contentBrowserFavorites.get();
         if ( ReflectedXMLFile::loadDesc( AssetID{ tablePath }, table ) == false )
@@ -57,9 +44,9 @@ namespace sw::editor
         {
             favorite._label = EditorDataLocalization::localize( favorite._label );
         }
-        state._listFavorite = std::move( table._listFavorite );
-        state._revision     = revision;
-        state._bLoaded      = SW_TRUE;
-        return state._listFavorite;
+        _listFavorite = std::move( table._listFavorite );
+        _revision     = revision;
+        _bLoaded      = SW_TRUE;
+        return _listFavorite;
     }
 } // namespace sw::editor

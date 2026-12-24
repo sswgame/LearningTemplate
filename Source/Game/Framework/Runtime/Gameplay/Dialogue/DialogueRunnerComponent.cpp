@@ -645,7 +645,7 @@ namespace sw
 
     bool DialogueRunnerComponent::maskLine( string& inoutText )
     {
-        ContentRatingSubsystem* const pRating = ContentRatingSubsystem::find();
+        ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
         if ( pRating == nullptr )
             return false;
         string shown = LocalizedText::resolveNow( inoutText );

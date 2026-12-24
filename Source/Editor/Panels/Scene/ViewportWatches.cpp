@@ -8,6 +8,7 @@
 
 #include "Core/String/Name/hashed_string.h"
 
+#include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Panel/EditorViewSurface.h"
 #include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
@@ -21,7 +22,7 @@
 #include "Editor/Viewport/Model/EditorViewportOverlayBars.h"
 #include "Editor/Viewport/Model/EditorViewportOverlayLayout.h"
 #include "Editor/Viewport/Model/EditorViewportOverlaysViewModel.h"
-#include "Editor/Viewport/Model/Visualizers/SelectionBoundsVisualizer.h"
+#include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 
 #include "Engine/Rendering/Graphics/View/RenderViewMode.h"
 
@@ -208,7 +209,10 @@ namespace sw::editor
         /** @brief 씬 뷰의 호버 오브젝트를 구분합니다. `-gv_editorWatchObject` 오브젝트이면 1, 없으면 0, 다른 오브젝트이면 -1 입니다. */
         [[nodiscard]] bool tryGetHoveredObject( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            const uint64 hoveredID = SelectionBoundsVisualizer::getHoveredObjectID();
+            const EditorViewportToolSubsystem* pTools = findInEditorScope<EditorViewportToolSubsystem>();
+            if ( pTools == nullptr )
+                return false;
+            const uint64 hoveredID = pTools->getSelectionBounds()._hoveredObjectID;
             if ( hoveredID == 0 )
                 outValue.setEnum( AutomationObjectMatch::None );
             else
@@ -219,7 +223,10 @@ namespace sw::editor
         /** @brief 선택 상자 시각화가 지난 프레임에 그린 상자 수입니다. */
         [[nodiscard]] bool tryGetSelectionOutlineBoxes( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            outValue = static_cast<float64>( SelectionBoundsVisualizer::getDrawnBoxCount() );
+            const EditorViewportToolSubsystem* pTools = findInEditorScope<EditorViewportToolSubsystem>();
+            if ( pTools == nullptr )
+                return false;
+            outValue = static_cast<float64>( pTools->getSelectionBounds()._drawnBoxCount );
             return true;
         }
 

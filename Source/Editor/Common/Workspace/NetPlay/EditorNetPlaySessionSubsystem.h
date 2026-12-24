@@ -104,6 +104,9 @@ namespace sw::editor
 {
     template <typename TInput, typename TResult>
     class EditorBackgroundJob;
+    class EditorNetProfilerHistory;
+    class EditorRemoteInspector;
+    class EditorStateHashCompare;
     struct EditorNetPlayStopInput;
     struct EditorNetPlayStopResult;
 
@@ -233,13 +236,19 @@ namespace sw::editor
          */
         [[nodiscard]] AbsolutePath takeUnopenedMergedTrace();
         /**
-         * @brief 새로 띄운 에디터와 같은 자리로 되돌립니다 — 돌던 세션을 멈추고, 다음 Play 구성을 기본값으로 두고, 아직 열지 않은 합친 트레이스를 버립니다.
+         * @brief 새로 띄운 에디터와 같은 자리로 되돌립니다 — 돌던 세션을 멈추고, 다음 Play 구성을 기본값으로 두고, 아직 열지 않은 합친 트레이스 · 검사기 연결 · 시계열 · 해시 비교를 버립니다.
          * @details 자동화 체인의 단계 되돌리기가 부른다. 필드를 밖에서 하나씩 되돌리면 빠지는 것이 생겼다(열지 않은 트레이스가 다음 단계의 Profiler 를 Timeline 으로 열었다).
          *          자동화의 편집기 상태 폴더는 프로세스마다 비어 있어 새 프로세스도 프리셋 없는 기본 구성이다.
          */
         void resetToFreshEditor() override;
         /** @brief 사용자 프리셋입니다. 패널이 저장 · 고르기 · 지우기를 하고, 고른 구성을 `getPlayParams` 에 복사합니다. */
         EditorNetPlayPresetStore& getPresetStore() { return _presetStore; }
+        /** @brief 탭 · 개발 명령 · 감시 값이 같이 쓰는 원격 검사기입니다. 창을 닫았다 열어도 연결이 남습니다. */
+        EditorRemoteInspector& getRemoteInspector() const { return *_pRemoteInspector; }
+        /** @brief Profiler 탭 · `netplay.profile` 이 같이 쌓는 시계열입니다. 창을 닫았다 열어도 남습니다. */
+        EditorNetProfilerHistory& getProfilerHistory() const { return *_pProfilerHistory; }
+        /** @brief Sync 탭 · `netplay.sync` 가 같이 쓰는 상태 해시 비교입니다. 창을 닫았다 열어도 남습니다. */
+        EditorStateHashCompare& getStateHashCompare() const { return *_pStateHashCompare; }
 
         /** @brief 이 플랫폼의 기본 실행 파일 경로입니다. 에디터 실행 파일 옆이며, Windows 에서는 @p pBaseName 에 `.exe` 를 붙입니다. */
         static AbsolutePath makeDefaultExecutablePath( const utf8* pBaseName );
@@ -316,6 +325,9 @@ namespace sw::editor
         vector<unique_ptr<ChildProcess>>                                                 _listProcess;
         vector<unique_ptr<ChildProcess>>                                                 _listStoppingProcess; ///< `requestStop` 이 옮긴 프로세스(멈춤이 끝날 때까지 산다 - 잡이 읽기 스레드를 원시 포인터로 합류한다)
         unique_ptr<EditorBackgroundJob<EditorNetPlayStopInput, EditorNetPlayStopResult>> _pStopJob;            ///< 읽기 스레드 합류 · 트레이스 합치기 잡
+        unique_ptr<EditorRemoteInspector>                                                _pRemoteInspector;
+        unique_ptr<EditorNetProfilerHistory>                                             _pProfilerHistory;
+        unique_ptr<EditorStateHashCompare>                                               _pStateHashCompare;
         vector<EditorNetPlayLogLine>                                                     _listLogLine;
         uint64                                                                           _logSerial; ///< `_listLogLine` 이 바뀐 수(`getLogSerial`)
         AbsolutePath                                                                     _traceFolder;

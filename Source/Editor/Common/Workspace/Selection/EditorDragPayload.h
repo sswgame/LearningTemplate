@@ -10,7 +10,11 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
+
+#include "Editor/Common/EditorSubsystem.h"
 
 namespace sw::editor
 {
@@ -50,6 +54,27 @@ namespace sw::editor
          * @details 돌려준 글은 다음 `registerName` 까지만 유효하다(한도를 넘으면 표를 비운다). 받은 자리에서 바로 쓰고 담아 두지 않는다.
          */
         [[nodiscard]] SW_EDITOR_API static optional<string_view> findAssetIDView( uint64 id );
+    };
+} // namespace sw::editor
+
+namespace sw::editor
+{
+    /**
+     * @class EditorDragPayloadSubsystem
+     * @brief 페이로드 이름 표(종류마다 id → 이름)의 주인입니다. 쓰는 쪽은 `EditorDragPayload` 의 정적 함수다.
+     */
+    class EditorDragPayloadSubsystem final : public EditorSubsystem
+    {
+    public:
+        SW_SUBSYSTEM_NAME( "EditorDragPayloadSubsystem" );
+        void resetToFreshEditor() override { _arrMapName = NameTable{}; }
+
+        unordered_map<uint64, string>& getNames( EditorPayloadKind kind ) { return _arrMapName[kind]; }
+
+    private:
+        using NameTable = EnumArray<EditorPayloadKind, unordered_map<uint64, string>>;
+
+        NameTable _arrMapName{};
     };
 } // namespace sw::editor
 

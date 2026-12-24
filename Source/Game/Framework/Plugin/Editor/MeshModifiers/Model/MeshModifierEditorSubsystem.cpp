@@ -239,11 +239,6 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    MeshModifierEditorSubsystem* MeshModifierEditorSubsystem::find()
-    {
-        return findSubsystem<MeshModifierEditorSubsystem>();
-    }
-
     expected<void> MeshModifierEditorSubsystem::setTargetFromSelection()
     {
         return setTarget( editor::getMainSceneSelection().getPrimaryObject() );

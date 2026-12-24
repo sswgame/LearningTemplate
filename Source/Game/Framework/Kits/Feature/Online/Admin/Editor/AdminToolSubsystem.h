@@ -24,7 +24,7 @@ namespace sw::editor
     /**
      * @class AdminToolSubsystem
      * @brief GM 도구 패널 하나가 쓰는 명령 보내기와 결과 보관입니다.
-     * @details 이 확장이 기여하는 에디터 서브시스템이다(`SW_EDITOR_SUBSYSTEM`) — 에디터 범위가 소유하고 패널은 `find()` 로 찾는다.
+     * @details 이 확장이 기여하는 에디터 서브시스템이다(`SW_EDITOR_SUBSYSTEM`) — 에디터 범위가 소유하고 패널은 `findInEditorScope` 로 찾는다.
      */
     REFLECT( DevOnly )
     class AdminToolSubsystem final : public EditorSubsystem
@@ -46,8 +46,6 @@ namespace sw::editor
 
         AdminToolSubsystem();
         ~AdminToolSubsystem() override;
-        /** @brief 에디터 범위에 걸린 이 서브시스템입니다. 프레임 앞 sync 전이면 nullptr 입니다. 패널 View 가 작업 공간 헤더(`EditorSubsystems.h`) 없이 찾는 창구다(`docs/agents/EditorUI.md` MVVM). */
-        [[nodiscard]] static AdminToolSubsystem* find();
         AdminToolSubsystem( const AdminToolSubsystem& )            = delete; // 활성 제공자가 자기 멤버를 가리킨다
         AdminToolSubsystem& operator=( const AdminToolSubsystem& ) = delete;
 

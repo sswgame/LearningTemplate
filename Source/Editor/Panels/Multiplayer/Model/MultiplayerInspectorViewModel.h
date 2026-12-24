@@ -1,7 +1,7 @@
 /**
  * @file MultiplayerInspectorViewModel.h
  * @brief Multiplayer 창 Inspector 탭의 ViewModel — 원격 검사기(`EditorRemoteInspector`)의 연결 · 하이어라키 · 값 · 입력줄 결과를 모으고(`gather`), 붙기 · 끊기 · 새로 읽기 · 고르기 · 입력줄 명령을 받습니다. ImGui 를 모릅니다.
- * @details 검사기는 에디터 범위 상태 저장소가 소유해 창을 닫았다 열어도 연결이 남는다. 요청은 루프백에서 답을 기다리는 동기 방식이라 누를 때만 묻는다(서버 디버깅 S3).
+ * @details 검사기는 재생 세션이 소유해 창을 닫았다 열어도 연결이 남는다. 요청은 루프백에서 답을 기다리는 동기 방식이라 누를 때만 묻는다(서버 디버깅 S3).
  *          원격 서버를 읽고 명령을 보낼 뿐 씬 문서가 아니라 되돌리기에 남지 않는다. 감시 값 `Editor.NetPlayInspectorObjects` 와 개발 명령 `netplay.inspect` 도 이 .cpp 에 있다.
  */
 #pragma once

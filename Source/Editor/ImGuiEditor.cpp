@@ -33,11 +33,10 @@
 #include "Editor/Common/Config/EditorPreferencesStore.h"
 #include "Editor/Common/Config/EditorThemeConfig.h"
 #include "Editor/Common/Config/EditorToolDefaults.h"
-#include "Editor/Common/EditorProfileScope.h"
 #include "Editor/Common/GUI/EditorMenuBar.h"
 #include "Editor/Common/GUI/EditorPlayToolbar.h"
 #include "Editor/Common/GUI/EditorUIContextBinder.h"
-#include "Editor/Common/GUI/Panel/EditorPanelDump.h"
+#include "Editor/Common/GUI/Model/EditorMainFrameSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorComponentIconRow.h"
 #include "Editor/Common/GUI/Theme/EditorFontSetup.h"
@@ -51,7 +50,6 @@
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Common/Workspace/HotReload/EditorExtensionHostSubsystem.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -61,7 +59,6 @@
 #include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 #include "Editor/Common/Workspace/Undo/UndoStep.h"
 #include "Editor/Common/Workspace/View/EditorCamera.h"
-#include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 #include "Editor/EditorBuiltinSubsystems.h"
 #include "Editor/EditorExtensionRegistryDump.h"
@@ -244,10 +241,9 @@ namespace sw::editor
              * @details 개수와 항목을 매번 다시 읽는다. 단계가 모듈을 로드하거나 언로드해 목록이 바뀌어도 지난 배열을 읽지 않는다.
              */
             template <typename TRegistration, typename... TArgs>
-            static void runSteps( const TArgs&... args )
+            static void runSteps( EditorRegistrationScopes<TRegistration>& scopes, const TArgs&... args )
             {
-                using Registry                                  = NamedEntryRegistry<TRegistration>;
-                EditorRegistrationScopes<TRegistration>& scopes = getEditorState<EditorRegistrationScopes<TRegistration>>();
+                using Registry = NamedEntryRegistry<TRegistration>;
                 for ( uint32 index = 0; index < Registry::getCount(); ++index )
                 {
                     const TRegistration& registration = Registry::getAt( index );
@@ -257,9 +253,6 @@ namespace sw::editor
                     registration._pfnRun( args... );
                 }
             }
-
-            static void runGameSteps( const EditorPlaySessionWriteKey& key ) { runSteps<EditorGameStepRegistration>( key ); }
-            static void runFrameSteps() { runSteps<EditorFrameStepRegistration>(); }
 
             /// @brief ImGui 는 io.DeltaTime 이 0 이하이면 단언한다. 엔진 경과가 0 인 프레임(일시 정지 직후)에도 이 값 아래로 내리지 않는다.
             static constexpr float32 kMinDeltaTime = 0.00001f;
@@ -395,6 +388,9 @@ namespace sw::editor
         , _renderSlot{ DrawSnapshotHandoff::kInvalidSlot }
         , _closeQuery{}
         , _fileDrop{}
+        , _gameStepScopes{}
+        , _frameStepScopes{}
+        , _panelDump{}
         , _bInitialized{ SW_FALSE }
         , _bAppExiting{ SW_FALSE }
         , _reservedFlags{ 0 }
@@ -709,11 +705,10 @@ namespace sw::editor
 
         // 범위를 허물기 전에 진행 중인 워커 일(임포트 · 색인 스캔 · 백그라운드 잡)이 끝나기를 기다린다. 워커가 제출 때 값으로 받은 서비스 포인터는 이 범위가 소유한다.
         // 엔진 전체(`TaskSubsystem::waitAll`)가 아니라 에디터가 낸 잡만 기다린다. 엔진의 영구 태스크는 끝나지 않는다.
-        const Stopwatch             waitWatch;
-        EditorStateSubsystem* const pStore       = _editorScope->find<EditorStateSubsystem>();
-        TaskSubsystem* const        pTaskManager = editor::findSubsystem<TaskSubsystem>();
-        if ( pStore != nullptr && pTaskManager != nullptr )
-            pTaskManager->waitStage( pStore->get<EditorBackgroundJobGroup>()._stage, "ImGuiEditor::shutdownEditorScope" ); // 중단은 앞서 올렸다(`requestBackgroundStop`) — 오래 걸리면 남은 태스크가 주기적으로 오류로 남는다
+        const Stopwatch      waitWatch;
+        TaskSubsystem* const pTaskManager = editor::findSubsystem<TaskSubsystem>();
+        if ( pTaskManager != nullptr )
+            pTaskManager->waitStage( _editorScope->get<EditorBackgroundJobSubsystem>().getStage(), "ImGuiEditor::shutdownEditorScope" ); // 중단은 앞서 올렸다(`requestBackgroundStop`) — 오래 걸리면 남은 태스크가 주기적으로 오류로 남는다
         const int64 waitMilliseconds = waitWatch.getElapsed().toMilliseconds();
 
         LocalizationSubsystem* const pLocalization = editor::findSubsystem<LocalizationSubsystem>(); // 엔진 서비스 — 탑재와 같은 진입점
@@ -831,7 +826,7 @@ namespace sw::editor
         // 키보드 주인 — UI 프레임이 정한 값을 엔진 입력 매니저의 포커스에 입힌다(UI 는 입력 매니저를 바로 바꾸지 않는다).
         _editorScope->get<EditorInputActionSubsystem>().applyKeyboardOwner( views.getPublishedUIFrame()._bEditorOwnsKeyboard == SW_TRUE );
         // 게임 스레드 단계(베이크) — 명령이 남긴 시작 요청을 받고 이번 프레임의 몫을 한다. 게임 스레드 입구라 세션 쓰기 열쇠를 넘긴다.
-        ImGuiEditorInternal::runGameSteps( EditorPlaySessionWriteKey{} );
+        ImGuiEditorInternal::runSteps( _gameStepScopes, EditorPlaySessionWriteKey{} );
         EditorPlaySessionSubsystem::publishState( EditorPlaySessionWriteKey{} ); // 명령 · 단계가 바꾼 세션을 다음 UI 프레임이 읽을 값으로
     }
 
@@ -844,14 +839,15 @@ namespace sw::editor
             SW_EDITOR_PROFILE_SCOPE( "GT.Editor.beginImGuiFrame" );
             beginFrame();
         }
+        EditorMainFrameSubsystem& mainFrame = _editorScope->get<EditorMainFrameSubsystem>();
         {
             SW_EDITOR_PROFILE_SCOPE( "GT.Editor.menuBar" );
-            EditorMenuBar::drawThemeDialog();
-            EditorMenuBar::draw( _dockLayout );
+            EditorMenuBar::drawThemeDialog( mainFrame.getMenuBarState() );
+            EditorMenuBar::draw( _dockLayout, mainFrame.getMenuBarState() );
         }
         {
             SW_EDITOR_PROFILE_SCOPE( "GT.Editor.playToolbar" );
-            EditorPlayToolbar::draw(); // 메뉴 바 아래에 둔다. 도크스페이스보다 먼저 그려야 도크 영역이 그만큼 줄어든다
+            EditorPlayToolbar::draw( mainFrame.getPlayToolbar() ); // 메뉴 바 아래에 둔다. 도크스페이스보다 먼저 그려야 도크 영역이 그만큼 줄어든다
         }
         SW_EDITOR_PROFILE_SCOPE( "GT.Editor.dockspace" );
         _dockLayout.beginDockspace();
@@ -871,7 +867,7 @@ namespace sw::editor
 
         // EndFrame 이후에 호출해야 창의 DrawList 에 이번 프레임의 최종 내용이 담긴다.
         // -gv_editorPanelDump=N 이 없으면 아무것도 하지 않는다.
-        EditorPanelDump::dumpIfRequested();
+        _panelDump.dumpIfRequested();
 
         // 텍스처 갱신과 그리기(메인 · 캡처 · 보조 창)는 렌더 스레드가 present 훅에서 한다(`render`). 여기서는 OS 창만 갱신한다 — 보조 창의 스왑체인 생성 · 크기 · 파괴는
         // ImGui 가 이 안에서 렌더러 훅으로 부르고, 디바이스가 렌더 스레드와 GPU 를 비운 뒤에 한다(`ImGuiRenderer::createWindowSwapChain`).
@@ -923,7 +919,7 @@ namespace sw::editor
         if ( _editorScope != nullptr )
         {
             SW_EDITOR_PROFILE_SCOPE( "GT.Editor.frameSteps" );
-            ImGuiEditorInternal::runFrameSteps();
+            ImGuiEditorInternal::runSteps( _frameStepScopes );
         }
 
         closeAndPublishFrame();

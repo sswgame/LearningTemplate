@@ -58,11 +58,14 @@ namespace sw::editor
 
     public:
         // 감시 값(`SW_AUTOMATION_WATCH`)은 이름 공간 범위에서 이 함수의 주소를 잡는다.
-        /** @brief 지난 프레임에 게시된 감시 값 묶음(`AudioMixerViewModel::getWatchValues`)의 칸 @p TField 입니다. 창이 닫혀도 값이 있다. */
+        /** @brief 지난 프레임에 게시된 감시 값 묶음(`AudioMixerViewModel::getWatchValues`)의 칸 @p TField 입니다. 창이 닫혀도 값이 있고, 패널이 없으면(첫 프레임 전) 값을 내지 않습니다. */
         template <auto TField>
         [[nodiscard]] static bool tryGetWatchValue( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            outValue = static_cast<float64>( AudioMixerViewModel::getWatchValues().*TField );
+            const AudioMixerPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<AudioMixerPanel>();
+            if ( pPanel == nullptr )
+                return false;
+            outValue = static_cast<float64>( pPanel->_model.getWatchValues().*TField );
             return true;
         }
 

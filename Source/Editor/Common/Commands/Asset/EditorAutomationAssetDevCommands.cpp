@@ -21,6 +21,7 @@
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Commands/Asset/EditorAssetCommands.h"
 #include "Editor/Common/Commands/Asset/EditorAssetFileCommands.h"
+#include "Editor/Common/Commands/Asset/EditorAssetSubsystem.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Commands/Scene/EditorInspectorCommands.h"
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
@@ -28,7 +29,6 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorCamera.h"
@@ -68,18 +68,6 @@ namespace sw::editor
             /** @brief 정규화한 id @p key 가 가져오기 그릇(`getImportTempFolder`) 아래이고 `..` 로 올라가지 않으면 true 입니다(`asset.import` · `asset.replaceContent` 의 문지기). */
             [[nodiscard]] static bool isImportArgument( const PathKey& key ) { return key.isAtOrUnderComponent( getImportTempFolder() ) && PathText::hasParentComponent( key.view() ) == false; }
 
-            /** @brief `asset.snapshotScratch` 가 붙잡은 사본 파일의 글입니다(id → 글). 에디터 범위의 상태 저장소가 소유한다. */
-            struct ScratchSnapshotState
-            {
-                unordered_map<string, string> _mapTextByID{};
-            };
-
-            /** @brief 마지막으로 `asset.open` 한 임시 에셋의 상태입니다. 감시 값 `Editor.TempAssetExists` 가 읽는다. 에디터 범위의 상태 저장소가 소유한다. */
-            struct TempAssetState
-            {
-                AbsolutePath _lastPath{}; ///< 마지막으로 연 임시 에셋의 절대 경로. 연 적이 없으면 비어 있다
-            };
-
             /**
              * @brief 임시 에셋 인자를 읽어 쓰기 대상으로 엽니다(`FileWriteTarget::open`). 실제 자리가 자동화 산출물 폴더(`makeAutomationOutputFolderPath`) 아래이고 콘텐츠 트리에 닿지 않을 때만 그 값,
              *        아니면 까닭을 담은 실패입니다.
@@ -116,7 +104,7 @@ namespace sw::editor
                 (void)FileUtil::ensureFolderExists( absolutePath.getParent() ); // 못 만들면 ensure 가 폴더와 이유를 남기고 뒤따르는 쓰기가 실패로 답한다
                 if ( EditorAssetCommands::openPath( absolutePath.str() ) == false )
                     return DevCommandFailure::makeFormat( "no editor opens '%#'", absolutePath.str() );
-                getEditorState<TempAssetState>()._lastPath = absolutePath;
+                editor::getSubsystem<EditorAssetSubsystem>().getLastTempAssetPath() = absolutePath;
                 return DevCommandReply::okFormat( "opening %#", absolutePath.str() );
             }
 
@@ -182,7 +170,7 @@ namespace sw::editor
                 expected<string> text = readScratchText( listArgument, "asset.snapshotScratch" );
                 if ( text.has_value() == false )
                     return DevCommandFailure::make( text.error() );
-                getEditorState<ScratchSnapshotState>()._mapTextByID.insert_or_assign( listArgument[0], std::move( *text ) );
+                editor::getSubsystem<EditorAssetSubsystem>().getScratchSnapshots().insert_or_assign( listArgument[0], std::move( *text ) );
                 return DevCommandReply::okFormat( "snapshot of %#", listArgument[0] );
             }
 
@@ -195,7 +183,7 @@ namespace sw::editor
                 const expected<string> text = readScratchText( listArgument, "asset.expectScratchUnchanged" );
                 if ( text.has_value() == false )
                     return DevCommandFailure::make( text.error() );
-                const unordered_map<string, string>& mapSnapshot = getEditorState<ScratchSnapshotState>()._mapTextByID;
+                const unordered_map<string, string>& mapSnapshot = editor::getSubsystem<EditorAssetSubsystem>().getScratchSnapshots();
                 const auto                           iter        = mapSnapshot.find( listArgument[0] );
                 if ( iter == mapSnapshot.end() )
                     return DevCommandFailure::makeFormat( "no snapshot of '%#' - run asset.snapshotScratch first", listArgument[0] );
@@ -404,7 +392,7 @@ namespace sw::editor
             /** @brief 마지막 `asset.open` 의 파일이 디스크에 있으면 1 입니다. 연 적이 없으면 0 입니다. */
             [[nodiscard]] static bool tryGetTempAssetExists( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const AbsolutePath& path = getEditorState<TempAssetState>()._lastPath;
+                const AbsolutePath& path = editor::getSubsystem<EditorAssetSubsystem>().getLastTempAssetPath();
                 outValue                 = ( path.empty() == false && FileUtil::exists( path ) ) ? 1.0 : 0.0;
                 return true;
             }

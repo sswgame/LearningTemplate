@@ -15,7 +15,6 @@
  */
 #include "pch.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
@@ -32,7 +31,6 @@
 #include "Editor/Automation/EditorStabilityWait.h"
 #include "Editor/Common/Backend/EditorUICaptureSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
 #include <imgui_internal.h>
 
@@ -47,18 +45,16 @@ namespace sw::editor
             /** @brief 이 프레임 수만큼 레이아웃 지문이 바뀌지 않으면 자리 잡은 것으로 본다(ImGui 는 새 창 · 자동 크기를 한두 프레임에 걸쳐 맞춘다). */
             static constexpr uint32 kLayoutStableFrames = 2;
 
-            /** @brief 차례가 온 단계의 상태입니다. UI 스레드 전용이고, 단계가 돌면 지운다. */
-            struct PendingCapture
+            /** @brief 붙잡은 단계의 상태입니다. 실행기가 그 실행의 것으로 소유하고 단계가 놓이거나 실행이 끝나면 지운다(`IAutomationStepContext::setHeldStepState`). */
+            struct PendingCapture final : IAutomationStepState
             {
-                const AutomationStep* _pStep{ nullptr };
-                AbsolutePath          _runFolder{}; ///< 요청한 실행의 산출물 폴더(실행마다 다르다). 단계 주소만으로 찾으면 붙잡는 도중 끝난 실행의 항목을 다음 실행이 같은 주소의 단계로 이어받는다
-                EditorStabilityWait   _stability{}; ///< 먼저 에디터가 멈추기를 기다린다(패널이 "Loading..." 을 그리는 동안 찍지 않는다)
-                bool                  _bStable{ false };
-                uint32                _phaseFrameCount{ 0 };   ///< 정지 뒤 지금 단계(내용 자리 잡기 · 결과 기다리기)에서 붙잡은 프레임 — 정지 대기는 시한이 없어 실행기의 붙잡기 수와 따로 센다
-                uint64                _layoutHash{ 0 };        ///< 지난 프레임의 레이아웃 지문
-                uint32                _stableFrameCount{ 0 };  ///< 지문이 그대로인 연속 프레임 수
-                bool                  _bRequested{ SW_FALSE }; ///< 캡처를 요청했다(그 뒤로는 결과만 기다린다)
-                uint32                _ticket{ 0 };
+                EditorStabilityWait _stability{}; ///< 먼저 에디터가 멈추기를 기다린다(패널이 "Loading..." 을 그리는 동안 찍지 않는다)
+                bool                _bStable{ false };
+                uint32              _phaseFrameCount{ 0 };   ///< 정지 뒤 지금 단계(내용 자리 잡기 · 결과 기다리기)에서 붙잡은 프레임 — 정지 대기는 시한이 없어 실행기의 붙잡기 수와 따로 센다
+                uint64              _layoutHash{ 0 };        ///< 지난 프레임의 레이아웃 지문
+                uint32              _stableFrameCount{ 0 };  ///< 지문이 그대로인 연속 프레임 수
+                bool                _bRequested{ SW_FALSE }; ///< 캡처를 요청했다(그 뒤로는 결과만 기다린다)
+                uint32              _ticket{ 0 };
             };
 
             /** @brief 직전 프레임에 그린 창들의 위치 · 크기 · 내용 크기 · 스크롤 지문입니다. 잘린 창 세기(`EditorUICaptureSubsystem`)와 같은 창을 본다. */
@@ -85,69 +81,41 @@ namespace sw::editor
             }
 
             /**
-             * @struct Session
-             * @brief 위 목록의 값입니다. 주인은 `EditorStateSubsystem` 라 컨텍스트와 함께 생기고 사라진다.
-             * @details 단계 함수는 상태를 받지 못하는 함수 포인터라 `findSubsystem` 으로 저장소를 찾는다. 정적 변수에 두면 서비스 접근 게이트가 못 보고, 컨텍스트가 바뀌어도 이전 요청 번호가 남는다.
-             *          저장소는 컨텍스트와 함께 이미 있다 — `SW_EDITOR_SUBSYSTEM` 은 첫 에디터 프레임 앞에야 생겨 시나리오의 첫 프레임 단계가 못 찾았다.
-             *          이 형은 이 파일 밖에서 찾을 수 없다(익명 이름공간).
-             */
-            struct Session
-            {
-                vector<PendingCapture> _listPending;
-            };
-
-            /** @brief 지금 에디터 범위의 세션입니다. 에디터 범위가 없으면 nullptr 입니다. */
-            static Session* findSession()
-            {
-                return findEditorState<Session>();
-            }
-
-            static PendingCapture* findPending( const IAutomationStepContext& runner, const AutomationStep& step )
-            {
-                Session* pSession = findSession();
-                if ( pSession == nullptr )
-                    return nullptr;
-                for ( PendingCapture& pending : pSession->_listPending )
-                {
-                    if ( pending._pStep == &step && pending._runFolder.isSamePath( runner.getOutputFolder() ) )
-                        return &pending;
-                }
-                return nullptr;
-            }
-
-            /**
-             * @brief 캡처 대기가 `kCaptureWaitFrames` 에 닿았다. 대기 항목을 지우고 `WaitTimeout` 으로 시나리오를 끝냅니다(Skip, 단계는 돌지 않는다).
-             * @details 대기 항목을 여기서 제거해야 같은 실행기 컨텍스트를 쓰는 다음 시나리오에 남지 않는다.
+             * @brief 캡처 대기가 `kCaptureWaitFrames` 에 닿았다. `WaitTimeout` 으로 시나리오를 끝냅니다(Skip, 단계는 돌지 않는다).
              * @param phase 반복 실패 차단 열쇠의 꼬리(`<단계 종류> <phase>`)
              */
-            static AutomationStepHold giveUpCapture( IAutomationStepContext& runner, const AutomationStep& step, PendingCapture& pending, string_view reason, string_view phase )
+            static AutomationStepHold giveUpCapture( IAutomationStepContext& runner, const AutomationStep& step, string_view reason, string_view phase )
             {
-                vector<PendingCapture>& listPending = findSession()->_listPending; // 항목이 있으므로 세션이 있다
-                VectorUtil::removeAt( listPending, static_cast<size_t>( &pending - listPending.data() ) );
                 runner.giveUpAfterFrames( step, AutomationFailureKind::WaitTimeout, phase, kCaptureWaitFrames, reason );
                 return AutomationStepHold::Skip;
             }
 
-            /** @brief 처음 차례가 오면 캡처를 요청하고, 결과가 나올 때까지 붙잡습니다. */
+            /** @brief 읽어 온 캡처 @p result 의 지표를 단계의 상한과 견줍니다. */
+            static void recordCapture( IAutomationStepContext& runner, const AutomationStep& step, const EditorUICaptureResult& result )
+            {
+                if ( result._bCaptured == SW_FALSE )
+                {
+                    runner.recordFailure( step, "the editor UI capture could not be read" );
+                    return;
+                }
+                // 마젠타(빠진 텍스처 · 디버그 색)는 어느 화면에서든 결함이라 문턱을 적지 않으면 0 이다 — 일부러 빠진 텍스처를 보이는 캡처만 문턱을 적어 푼다.
+                // 비율은 쓰기 워커가 내므로 판정은 `<Pass/>` 로 미룬다(`<ExpectImage>` 와 같다) - 끝 차단 조건(아래 `getCaptureFileWritesReadiness`)이 그때까지 쓰기를 기다린다.
+                float64 magentaLimit = 0.0;
+                string  magentaDescription;
+                if ( parseLimit( step, "maxMagentaFraction", "0", magentaLimit, magentaDescription ) )
+                    runner.deferExpectAtMost( step, std::move( magentaDescription ), magentaLimit, result._pMagentaFraction );
+                expectAtMost( runner, step, "maxClippedWindows", static_cast<float64>( result._job._clippedWindowCount ), result._job._clippedWindowNames );
+            }
+
+            /** @brief 처음 차례가 오면 캡처를 요청하고, 결과가 나올 때까지 붙잡습니다. 결과는 놓기 전에 판정한다(놓으면 실행기가 상태를 거둔다). */
             static AutomationStepHold holdCapture( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
             {
                 EditorUICaptureSubsystem* const pCapture = findSubsystem<EditorUICaptureSubsystem>();
-                Session* const                  pSession = findSession();
-                if ( pCapture == nullptr || pSession == nullptr )
+                if ( pCapture == nullptr )
                     return AutomationStepHold::Run; // 단계가 돌며 실패를 적는다
-                // 다른 실행의 항목은 붙잡는 도중 끝난 실행이 남긴 것이다 — 그 요청 번호 · 정지 상태를 이어받지 않게 거둔다.
-                const AbsolutePath& runFolder = runner.getOutputFolder();
-                (void)VectorUtil::removeIf( pSession->_listPending, [&runFolder]( const PendingCapture& pending )
-                { return pending._runFolder.isSamePath( runFolder ) == false; } );
-                PendingCapture* pPending = findPending( runner, step );
+                PendingCapture* pPending = static_cast<PendingCapture*>( runner.findHeldStepState( step ) );
                 if ( pPending == nullptr )
-                {
-                    PendingCapture pending{};
-                    pending._pStep     = &step;
-                    pending._runFolder = runFolder;
-                    pSession->_listPending.push_back( std::move( pending ) );
-                    pPending = &pSession->_listPending.back();
-                }
+                    pPending = static_cast<PendingCapture*>( &runner.setHeldStepState( step, make_unique<PendingCapture>() ) );
                 if ( pPending->_bStable == false )
                 {
                     const AutomationReadiness readiness = pPending->_stability.advance( runner.findActiveObjectManager() );
@@ -173,7 +141,7 @@ namespace sw::editor
                     if ( pPending->_stableFrameCount < kLayoutStableFrames )
                     {
                         if ( ++pPending->_phaseFrameCount >= kCaptureWaitFrames )
-                            return giveUpCapture( runner, step, *pPending, "the editor window contents to hold still before the UI capture", "LayoutStill" );
+                            return giveUpCapture( runner, step, "the editor window contents to hold still before the UI capture", "LayoutStill" );
                         return runner.holdUntilReady( step, input, false, std::numeric_limits<uint32>::max(), "the editor window contents to hold still before the UI capture" );
                     }
                     pPending->_ticket          = pCapture->request( runner.resolveOutputPath( step.readValidatedProperties<EditorCaptureParams>()._file ) );
@@ -183,7 +151,9 @@ namespace sw::editor
                 EditorUICaptureResult result{};
                 const bool            bHasResult = pCapture->findResult( pPending->_ticket, result );
                 if ( bHasResult == false && ++pPending->_phaseFrameCount >= kCaptureWaitFrames )
-                    return giveUpCapture( runner, step, *pPending, "the editor UI capture to be read back", "ReadBack" );
+                    return giveUpCapture( runner, step, "the editor UI capture to be read back", "ReadBack" );
+                if ( bHasResult )
+                    recordCapture( runner, step, result );
                 return runner.holdUntilReady( step, input, bHasResult, std::numeric_limits<uint32>::max(), "the editor UI capture to be read back" );
             }
 
@@ -229,30 +199,11 @@ namespace sw::editor
                 runner.recordFailure( step, message );
             }
 
+            /** @brief 판정은 붙잡기(`holdCapture`)가 결과를 받은 프레임에 끝낸다. 여기서는 붙잡을 캡처 서비스가 없던 실행만 실패로 적는다. */
             static bool runCapture( IAutomationStepContext& runner, const AutomationStep& step )
             {
-                EditorUICaptureSubsystem* const pCapture = findSubsystem<EditorUICaptureSubsystem>();
-                PendingCapture* const           pPending = findPending( runner, step );
-                EditorUICaptureResult           result{};
-                const bool                      bHasResult = pCapture != nullptr && pPending != nullptr && pPending->_bRequested && pCapture->findResult( pPending->_ticket, result );
-                if ( pPending != nullptr )
-                {
-                    vector<PendingCapture>& listPending = findSession()->_listPending; // 항목을 찾았으므로 세션이 있다
-                    VectorUtil::removeAt( listPending, static_cast<size_t>( pPending - listPending.data() ) );
-                }
-
-                if ( bHasResult == false || result._bCaptured == SW_FALSE )
-                {
-                    runner.recordFailure( step, bHasResult ? "the editor UI capture could not be read" : "the editor UI capture never completed (is the editor on?)" );
-                    return true;
-                }
-                // 마젠타(빠진 텍스처 · 디버그 색)는 어느 화면에서든 결함이라 문턱을 적지 않으면 0 이다 — 일부러 빠진 텍스처를 보이는 캡처만 문턱을 적어 푼다.
-                // 비율은 쓰기 워커가 내므로 판정은 `<Pass/>` 로 미룬다(`<ExpectImage>` 와 같다) - 끝 차단 조건(아래 `getCaptureFileWritesReadiness`)이 그때까지 쓰기를 기다린다.
-                float64 magentaLimit = 0.0;
-                string  magentaDescription;
-                if ( parseLimit( step, "maxMagentaFraction", "0", magentaLimit, magentaDescription ) )
-                    runner.deferExpectAtMost( step, std::move( magentaDescription ), magentaLimit, result._pMagentaFraction );
-                expectAtMost( runner, step, "maxClippedWindows", static_cast<float64>( result._job._clippedWindowCount ), result._job._clippedWindowNames );
+                if ( findSubsystem<EditorUICaptureSubsystem>() == nullptr )
+                    runner.recordFailure( step, "the editor UI capture never completed (is the editor on?)" );
                 return true;
             }
         };

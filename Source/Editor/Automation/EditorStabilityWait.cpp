@@ -27,7 +27,7 @@ namespace sw::editor
 
     AutomationReadiness EditorStabilityWait::advance( GameObjectManager* pActiveManager )
     {
-        // 번호가 없거나(상태 저장소가 아직 없었다) 지금 번호보다 크면 상태 저장소가 새로 섰다 — 거기서 다시 기다린다.
+        // 번호가 없거나(에디터 범위가 아직 없었다) 지금 번호보다 크면 에디터 범위가 새로 섰다 — 거기서 다시 기다린다.
         if ( _waitSerial == 0 || _waitSerial > EditorAutomationInput::getStabilityWaitSerial() )
         {
             _waitSerial = EditorAutomationInput::beginStabilityWait();

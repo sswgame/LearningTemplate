@@ -43,4 +43,20 @@ namespace sw::editor
         vector<EditorPanelTitles> _listPanel;
     };
 
+    /**
+     * @class EditorPanelTitleCache
+     * @brief 읽은 표와 지금 언어로 푼 이름입니다. 패널 관리자(`EditorPanelRegistrySubsystem::getTitleCache`)가 든다.
+     */
+    class EditorPanelTitleCache
+    {
+    public:
+        /** @brief 제목 @p pTitle 의 줄입니다. 표를 처음 묻거나 언어가 바뀌면 다시 읽는다. 줄이 없으면 오류를 한 번 남기고 nullptr 이다. */
+        const EditorPanelTitles* acquireRow( const utf8* pTitle );
+
+    private:
+        vector<EditorPanelTitles> _listRow{};        ///< `_label` 은 지금 언어로 푼 글이다
+        vector<string>            _listReported{};   ///< 줄이 없다고 이미 알린 제목(프레임마다 같은 오류를 남기지 않는다)
+        uint32                    _revision{ 0 };    ///< 푼 때의 현지화 글 판
+        bool                      _bLoaded{ false }; ///< 표를 읽었다(실패해도 다시 읽지 않는다 — 오류는 한 번)
+    };
 } // namespace sw::editor

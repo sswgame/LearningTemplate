@@ -32,7 +32,7 @@ namespace sw::editor
 
     /**
      * @struct EditorComponentTypeMenu
-     * @brief `collectVisible` 결과와 분류 표입니다. 메뉴가 열린 프레임마다 읽으므로 에디터 범위 상태에 두고, 타입 표 세대(모듈 로드 · 해제)가 바뀔 때만 다시 모읍니다.
+     * @brief `collectVisible` 결과와 분류 표입니다. 메뉴가 열린 프레임마다 읽으므로 `EditorWidgetStateSubsystem` 이 들고, 타입 표 세대(모듈 로드 · 해제)가 바뀔 때만 다시 모읍니다.
      */
     struct EditorComponentTypeMenu
     {
@@ -40,7 +40,7 @@ namespace sw::editor
         vector<EditorComponentTypeItem> _listItem{};
         map<string, vector<size_t>>     _mapCategorized{}; ///< 분류 이름 → `_listItem` 번호(분류 없음은 "General")
 
-        /** @brief 지금 타입 표 세대의 메뉴입니다. 반환한 참조는 세대가 바뀐 뒤의 다음 호출까지만 유효하다. 에디터 범위가 있어야 한다. */
-        [[nodiscard]] static const EditorComponentTypeMenu& get();
+        /** @brief 지금 타입 표 세대와 다르면 다시 모읍니다. */
+        void refresh();
     };
 } // namespace sw::editor

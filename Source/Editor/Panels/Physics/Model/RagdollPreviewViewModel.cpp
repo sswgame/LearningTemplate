@@ -15,6 +15,7 @@
 #include "Editor/Common/Workspace/Asset/ReflectedXMLDocument.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/Scene/Model/PropertyShapeViewModel.h"
+#include "Editor/Panels/Scene/Model/SceneViewSubsystem.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
@@ -192,7 +193,7 @@ namespace sw::editor
         frame._axisX  = rotation.getRightVector();
         frame._axisY  = rotation.getUpVector();
         frame._axisZ  = rotation.getForwardVector();
-        PropertyShapeHandleSession::get().collectInstanceHandles( *getBodyType(), editSelectedBody(), frame, 0, outListHandle );
+        editor::getSubsystem<SceneViewSubsystem>().getPropertyShapeSession().collectInstanceHandles( *getBodyType(), editSelectedBody(), frame, 0, outListHandle );
     }
 
     void RagdollPreviewViewModel::dragShapeHandle( const PropertyShapeHandle& handle, const Ray& ray )

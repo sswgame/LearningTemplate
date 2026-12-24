@@ -3,7 +3,7 @@
  * @brief 리그 대상 오프셋 기즈모의 Model 쪽입니다 — 리그 디버그 창과 함께 보는 편집 상태(`RigTargetGizmoViewModel`), 기즈모가 그릴 값 모으기, 기즈모(View)가 보낸 명령(끌기 · 놓기) 적용.
  * @details 리그 디버그 창이 대상을 고르고(`RigTargetGizmoViewModel::_objectID` · `_targetIndex`), 시각화 "Rig Target"(View `Viewport/RigTargetGizmoVisualizer.cpp`)이 그 대상에 기즈모를 그린다.
  *          끄는 동안의 값은 `_pending` 이고, 놓으면 리그 파일에 되써 넣는다(`RigSaveParams::writeToRigFile`, 파일 글 전후가 되돌리기 하나) — 파일 감시가 다시 읽어 인스턴스에
- *          들어올 때까지 기즈모는 `_pending` 에 남는다. 창(패널 층)과 시각화(뷰포트 층)가 다른 층이라 상태는 아래 층인 여기서 에디터 범위의 상태 저장소가 소유한다.
+ *          들어올 때까지 기즈모는 `_pending` 에 남는다. 창(패널 층)과 시각화(뷰포트 층)가 다른 층이라 상태는 아래 층의 `EditorViewportToolSubsystem` 이 소유한다.
  *          명령과 그 순서는 트랜스폼 기즈모의 것(`EditorGizmoCommand` · `EditorGizmoDragTracker::stepSingle`)을 쓴다 — 언리얼 컴포넌트 비주얼라이저가 끌기를 트랜잭션으로 감싸는 자리. ImGui 를 모릅니다.
  */
 #pragma once
@@ -27,6 +27,8 @@ namespace sw
 
 namespace sw::editor
 {
+    class EditorViewportMouseCapture;
+
     /** @brief 기즈모가 이번 프레임에 그릴 값입니다(`RigTargetGizmoViewModel::gather`). */
     struct RigTargetGizmoViewState
     {
@@ -51,18 +53,16 @@ namespace sw::editor
 
         /**
          * @brief 고른 대상의 기즈모 값을 @p outState 에 모읍니다(메인 씬). 놓은 값이 파일에서 다시 읽혔으면 남겨 둔 값을 버린다.
-         * @details 대상이 있는 동안 뷰포트 마우스를 가져가(`EditorViewportMouseCapture`) 선택 기즈모 · 클릭 선택이 비킨다. 대상이 없으면 놓는다.
+         * @details 대상이 있는 동안 뷰포트 마우스(@p mouseCapture)를 가져가 선택 기즈모 · 클릭 선택이 비킨다. 대상이 없으면 놓는다.
          *          @p pActiveCamera 가 없으면 대상이 없는 것과 같다.
          */
-        void gather( const CameraComponent* pActiveCamera, float32 canvasAspect, RigTargetGizmoViewState& outState );
+        void gather( const CameraComponent* pActiveCamera, float32 canvasAspect, RigTargetGizmoViewState& outState, EditorViewportMouseCapture& mouseCapture );
         /**
          * @brief 기즈모 명령들을 차례로 적용합니다. 끌기는 옮긴 행렬을 대상의 부모 공간으로 옮겨 남겨 두고, 놓기는 남겨 둔 값을 리그 파일에 되써 넣는다(되돌리기 하나).
          * @details 잡기는 받지 않는다(되돌리기는 파일 글 전후다). 옮기지 않은 끌기의 놓기는 쓰지 않는다. 저장하지 못했으면 남겨 둔 값을 버려 기즈모가 파일 값으로 돌아온다.
          */
         void apply( const vector<EditorGizmoCommand>& listCommand );
 
-        /** @brief 에디터 범위의 편집 상태입니다. */
-        static RigTargetGizmoViewModel& get();
         /** @brief 활성 씬 오브젝트 @p objectID 의 리그 컴포넌트입니다. 없으면 nullptr 입니다. 리그 디버그 창도 이것으로 찾는다. */
         static PoseModifierComponent* findModifier( uint64 objectID );
     };

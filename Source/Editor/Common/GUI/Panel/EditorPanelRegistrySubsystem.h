@@ -19,6 +19,9 @@
 
 namespace sw::editor
 {
+    class EditorDocumentAutosaveScheduler;
+    class EditorPanelTitleCache;
+
     /** @brief 에디터 패널의 카테고리입니다. */
     ENUM()
     enum class EditorPanelCategory : uint8
@@ -108,6 +111,14 @@ namespace sw::editor
         uint64                         _lastGatherNanos{ 0 };     ///< 마지막으로 잰 프레임의 모으기 시간(ns — 감시 값 `Editor.PanelGatherUs`)
         ProfileScopeID                 _profileScopeID{};         ///< 프로파일러 구간 `GT.Editor.panel.<id>`(처음 그릴 때 등록한다)
     };
+
+    /** @brief 가장 최근에 그린 미리보기 창의 재생 막대 상태입니다 — 감시 값이 읽는다(창은 RTTI 없이 찾을 수 없다). */
+    struct EditorPreviewBarRecord
+    {
+        float32 _timeScale{ 1.0f };
+        bool    _bFloorShown{ true };
+        bool    _bAxesShown{ true };
+    };
 } // namespace sw::editor
 
 namespace sw::editor
@@ -152,7 +163,8 @@ namespace sw::editor
         EditorPanelRegistrySubsystem();
         ~EditorPanelRegistrySubsystem() override;
         span<const utf8* const> getSubsystemDependencies() const override;
-        void                    resetToFreshEditor() override {} // 패널은 하위 객체를 모두 되돌린 뒤 `resetAllPanels` 가 새로 만든다 — 새 패널이 되돌린 값을 읽는다
+        /** @brief 창 이름 표 · 미리보기 막대 기록 · 문서 자동 저장 주기를 새로 만듭니다. 패널은 하위 객체를 모두 되돌린 뒤 `resetAllPanels` 가 새로 만든다 — 새 패널이 되돌린 값을 읽는다. */
+        void resetToFreshEditor() override;
         EditorPanelRegistrySubsystem( const EditorPanelRegistrySubsystem& )            = delete;
         EditorPanelRegistrySubsystem& operator=( const EditorPanelRegistrySubsystem& ) = delete;
 
@@ -230,6 +242,12 @@ namespace sw::editor
         /** @brief 마지막으로 등록 목록을 맞출 때 패널을 만드는 데 든 시간(ns)입니다 — 닫힌 패널까지 모두 만든다(감시 값 `Editor.PanelCreateMs`, 지연 생성의 판정 근거). */
         uint64 getLastPanelCreateNanoseconds() const { return _lastPanelCreateNanos; }
         void   shutdownAllPanels();
+        /** @brief 창 이름 표의 캐시입니다(`EditorPanelTitles` 가 읽는다). */
+        EditorPanelTitleCache& getTitleCache() const { return *_pTitleCache; }
+        /** @brief 문서 패널 자동 저장의 주기입니다. */
+        EditorDocumentAutosaveScheduler& getDocumentAutosave() const { return *_pDocumentAutosave; }
+        const EditorPreviewBarRecord&    getPreviewBarRecord() const { return _previewBarRecord; }
+        void                             setPreviewBarRecord( const EditorPreviewBarRecord& record ) { _previewBarRecord = record; }
 
         // IEditorPanelSubsystem
         bool               focusPanel( EditorPanelID panelID ) override;
@@ -259,13 +277,16 @@ namespace sw::editor
         void reportPanelTimes();
 
     private:
-        vector<EditorPanelEntry> _listPanel;
-        vector<string>           _listRememberedOpenID;      ///< 지운 패널 중 열려 있던 id. 다시 등록되면 연다
-        uint32                   _syncedGeneration;          ///< 마지막으로 맞춘 등록 세대. 맞춘 적이 없으면 kNotSynced 이다
-        uint32                   _panelTimeFrameCount;       ///< 패널 시간을 모은 프레임 수
-        uint64                   _lastPanelsDrawNanos{ 0 };  ///< 마지막으로 잰 프레임의 열린 패널 전체 그리기 시간(ns)
-        uint64                   _lastPanelCreateNanos{ 0 }; ///< 마지막 등록 맞추기에서 패널을 만든 시간(ns)
-        uint8                    _bPanelTimesReported : 1;   ///< 한 번 기록했으면 더 모으지 않는다
+        vector<EditorPanelEntry>                    _listPanel;
+        vector<string>                              _listRememberedOpenID; ///< 지운 패널 중 열려 있던 id. 다시 등록되면 연다
+        unique_ptr<EditorPanelTitleCache>           _pTitleCache;
+        unique_ptr<EditorDocumentAutosaveScheduler> _pDocumentAutosave;
+        EditorPreviewBarRecord                      _previewBarRecord{};
+        uint32                                      _syncedGeneration;          ///< 마지막으로 맞춘 등록 세대. 맞춘 적이 없으면 kNotSynced 이다
+        uint32                                      _panelTimeFrameCount;       ///< 패널 시간을 모은 프레임 수
+        uint64                                      _lastPanelsDrawNanos{ 0 };  ///< 마지막으로 잰 프레임의 열린 패널 전체 그리기 시간(ns)
+        uint64                                      _lastPanelCreateNanos{ 0 }; ///< 마지막 등록 맞추기에서 패널을 만든 시간(ns)
+        uint8                                       _bPanelTimesReported : 1;   ///< 한 번 기록했으면 더 모으지 않는다
     };
 } // namespace sw::editor
 

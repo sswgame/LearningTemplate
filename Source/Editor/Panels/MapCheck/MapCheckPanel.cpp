@@ -35,7 +35,10 @@ namespace sw::editor
             /** @brief 상태줄의 맵 검사 수 — 오류가 있으면 빨강, 경고만 있으면 주황, 없으면 흐리게. 누르면 Map Check 창. */
             static void drawStatusItem()
             {
-                const MapCheckCounts                    counts = MapCheckViewModel::updateStatusCounts();
+                MapCheckPanel* const pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<MapCheckPanel>();
+                if ( pPanel == nullptr )
+                    return;
+                const MapCheckCounts                    counts = pPanel->updateStatusCounts();
                 const Color                             color  = counts._errorCount > 0   ? SW_THEME_COLOR( "Signal", "Error" )
                                                                : counts._warningCount > 0 ? SW_THEME_COLOR( "Signal", "Warning" )
                                                                                           : SW_THEME_COLOR( "Base", "TextMuted" );

@@ -6,7 +6,7 @@ Scripts/lint/rules/code_patterns/code_patterns.py
 - `handWritten`: 공통 기반을 두고 손으로 적은 모양(열거 이름 표 · id 를 버리는 입구 · 손으로 짝지은 writeState · readState( Archive& ) · 프레임 함수 안의 리터럴 hashed_string …)
 - `imguiCalls`: 에디터 코드가 ImGui 입력 · 위젯 · Push/Begin 함수를 감싼 파일 밖에서 직접 부르는 모양
 - `resultTypes`: std::optional · string& outError 모양(어디서나 0 — 예외는 까닭과 함께)
-- `mutableStatics`: 주인 객체 밖의 가변 정적 저장소(감춘 싱글턴)
+- `mutableStatics`: 주인 객체 밖의 가변 정적 저장소(감춘 싱글턴)와 문맥 없이 닿는 단일체 창구(`static T& get()` · `template <T> T& f()`)
 - `threadOwners`: 표준 · OS 함수로 스레드를 바로 만드는 파일(엔진 스레드는 ThreadCreationKey 가 막는다)
 - `platformChains`: 빠진 플랫폼을 컴파일 오류로 내지 않는 #if 사슬
 - `domainNames`: id 도메인 이름(`ContentFolders.json` 의 `_roots` · `_domainRoles`)을 글자로 적은 C++ · 파이썬 리터럴
@@ -32,7 +32,7 @@ class CodePatternsRule(LintRule):
     id = "code-patterns"
     group = "모양"
     blocks = ("손으로 적은 모양(열거 이름 표 · id 를 버리는 입구 · 손 짝 writeState · readState · 프레임 함수 안의 리터럴 이름 …) · std::optional · string& outError · "
-              "주인 밖 가변 정적 · 표준 · OS 스레드 직접 만들기 · 빠진 플랫폼을 오류로 내지 않는 #if 사슬 · 도메인 이름 리터럴")
+              "주인 밖 가변 정적 · 단일체 창구(static T& get()) · 표준 · OS 스레드 직접 만들기 · 빠진 플랫폼을 오류로 내지 않는 #if 사슬 · 도메인 이름 리터럴")
     why_not_type = ("칸 이름 · switch 글자 · 부른 함수 · 언어가 주는 모양 · 합법인 정적 · 우리가 정의하지 않은 표준 · OS 이름 · 전처리 갈래 · "
                     "어느 리터럴이 도메인 이름인지는 형식이 말하지 못한다")
     tables = ("",)

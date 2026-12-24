@@ -42,8 +42,6 @@ namespace sw
         explicit ContentRatingSubsystem( LocalStoreSubsystem& localStore );
         ~ContentRatingSubsystem() override;
 
-        /** @brief 지금 게임 인스턴스의 것입니다. 없으면 nullptr 입니다. */
-        static ContentRatingSubsystem* find();
         /** @brief 규칙 @p ruleID 가 켜져 있는지입니다. 서브시스템이나 선언이 없으면 true 입니다. */
         static bool isAllowed( const hashed_string& ruleID );
         /** @brief @p rule 을 누를 나이입니다. 서브시스템이 없으면 제한이 없습니다. */

@@ -9,7 +9,6 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
 namespace sw::editor
 {
@@ -32,9 +31,9 @@ namespace sw::editor
                 // 앞 잡이 이미 끝났으면 간선이 바로 채워진다. 빈 핸들이면 걸 것이 없다(거절은 사이클뿐인데 방금 만든 잡은 후속이 없어 사이클이 될 수 없다).
                 if ( pAfter != nullptr && pAfter->isValid() )
                     (void)handle.runAfter( *pAfter );
-                // 스테이지는 에디터 범위가 만든 상태 저장소에 산다(게임 스레드에서만 낸다). 컨텍스트가 없으면(테스트) 종료에서 기다릴 주인도 없으므로 넣지 않는다.
-                if ( EditorBackgroundJobGroup* pGroup = findEditorState<EditorBackgroundJobGroup>() )
-                    pTaskManager->addToStage( pGroup->_stage, handle, "EditorBackgroundJobs" );
+                // 스테이지는 에디터 범위의 서브시스템이 든다(게임 스레드에서만 낸다). 컨텍스트가 없으면(테스트) 종료에서 기다릴 주인도 없으므로 넣지 않는다.
+                if ( EditorBackgroundJobSubsystem* pJobs = editor::findSubsystem<EditorBackgroundJobSubsystem>() )
+                    pTaskManager->addToStage( pJobs->getStage(), handle, "EditorBackgroundJobs" );
                 // 태스크는 스테이지 하나에만 완료를 알린다(`TaskStageHandle::addTask`). 잡 객체의 스테이지에는 잡 뒤에 도는 빈 태스크를 넣는다.
                 if ( pJobStage != nullptr )
                 {
@@ -70,14 +69,14 @@ namespace sw::editor
 
     void requestEditorBackgroundStop()
     {
-        if ( EditorBackgroundJobGroup* pGroup = findEditorState<EditorBackgroundJobGroup>() )
-            pGroup->_stop.requestStop();
+        if ( EditorBackgroundJobSubsystem* pJobs = editor::findSubsystem<EditorBackgroundJobSubsystem>() )
+            pJobs->getStopSource().requestStop();
     }
 
     StopToken acquireEditorBackgroundStopSignal()
     {
-        EditorBackgroundJobGroup* pGroup = findEditorState<EditorBackgroundJobGroup>();
-        return pGroup != nullptr ? pGroup->_stop.getToken() : StopToken{};
+        const EditorBackgroundJobSubsystem* pJobs = editor::findSubsystem<EditorBackgroundJobSubsystem>();
+        return pJobs != nullptr ? pJobs->getStopSource().getToken() : StopToken{};
     }
 } // namespace sw::editor
 
@@ -90,11 +89,11 @@ namespace sw::editor
      */
     static AutomationReadiness getEditorBackgroundJobsReadiness()
     {
-        const EditorBackgroundJobGroup* pGroup       = findEditorState<EditorBackgroundJobGroup>(); // 선택: 편집기를 켜지 않은 실행에는 없다
-        TaskSubsystem*                  pTaskManager = editor::findSubsystem<TaskSubsystem>();
-        if ( pGroup == nullptr || pTaskManager == nullptr )
+        const EditorBackgroundJobSubsystem* pJobs        = editor::findSubsystem<EditorBackgroundJobSubsystem>(); // 선택: 편집기를 켜지 않은 실행에는 없다
+        TaskSubsystem*                      pTaskManager = editor::findSubsystem<TaskSubsystem>();
+        if ( pJobs == nullptr || pTaskManager == nullptr )
             return AutomationReadiness::notApplicable();
-        const TaskStageHandle& stage = pGroup->_stage;
+        const TaskStageHandle& stage = pJobs->getStage();
         if ( pTaskManager->isStageComplete( stage ) )
             return AutomationReadiness::ready();
         // 남은 잡 수가 진척이다(오래 기다리면 `AutomationBlocker::describeActiveBlockers` 가 그 수를 찍는다).

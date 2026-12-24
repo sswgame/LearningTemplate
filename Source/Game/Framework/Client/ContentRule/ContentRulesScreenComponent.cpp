@@ -59,7 +59,7 @@ namespace sw
     {
         Component::onTick( context );
         // shortcut: 이용 시간 초과는 이 화면이 있는 씬에서만 안내를 연다. 게임 전체를 세우려면 게임 흐름이 읽게 한다.
-        const ContentRatingSubsystem* const pRating   = ContentRatingSubsystem::find();
+        const ContentRatingSubsystem* const pRating   = game::findSubsystem<ContentRatingSubsystem>();
         const bool                          bExceeded = pRating != nullptr && pRating->isPlayTimeExceeded();
         const bool                          bNotify   = bExceeded && _bPlayTimeShown == SW_FALSE;
         _bPlayTimeShown                               = bExceeded ? SW_TRUE : SW_FALSE;
@@ -116,7 +116,7 @@ namespace sw
         }
 
         // 기기 주인의 연령 확인 · 보호자 줄. 줄 자리는 고정이다(자동화가 번호로 누른다)
-        const ContentRatingSubsystem* const pRating = ContentRatingSubsystem::find();
+        const ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
         if ( pRating == nullptr )
             return;
         const ContentAgeProfile& profile   = pRating->getProfile();
@@ -204,7 +204,7 @@ namespace sw
             }
             case Verb::SetPin:
             {
-                const ContentRatingSubsystem* const pRating = ContentRatingSubsystem::find();
+                const ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
                 _entry                                      = pRating != nullptr && pRating->getProfile().hasPin() ? Entry::OldPin : Entry::Pin;
                 break;
             }
@@ -225,7 +225,7 @@ namespace sw
 
     void ContentRulesScreenComponent::confirmEntry()
     {
-        ContentRatingSubsystem* const pRating = ContentRatingSubsystem::find();
+        ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
         const string                  digits  = _digits;
         const Entry                   entry   = _entry;
         _digits.clear();

@@ -14,9 +14,9 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
+#include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 #include "Editor/Viewport/Model/Gizmo/TerrainBrush.h"
 
 #include "Engine/Base/GameTimeScaleSubsystem.h"
@@ -362,7 +362,7 @@ namespace sw::editor
                 SW_LOG_WARNING_ID( "TerrainBrushTool.TerrainEditNotUndone", "Terrain edit was not undone or redone - the terrain no longer has the edited size" );
                 return;
             }
-            TerrainBrushViewModel::get()._pState->_bUnsaved = SW_TRUE;
+            getState()._bUnsaved = SW_TRUE;
         }
 
         /** @brief 크기 바꾸기 자료의 한쪽(@p bAfter)을 지형에 씁니다. 지형이 사라졌으면 아무것도 하지 않습니다. */
@@ -374,7 +374,7 @@ namespace sw::editor
             const bool bWritten = bAfter ? pTerrain->replaceHeightfield( record._resolutionAfter, record._listHeightAfter, record._listHoleAfter )
                                          : pTerrain->replaceHeightfield( record._resolutionBefore, record._listHeightBefore, record._listHoleBefore );
             if ( bWritten )
-                TerrainBrushViewModel::get()._pState->_bUnsaved = SW_TRUE;
+                getState()._bUnsaved = SW_TRUE;
         }
 
         /** @brief 지형 @p terrain 을 해상도 @p resolution 으로 다시 표본화하고 되돌리기 하나(`Resize Terrain`)를 남깁니다. */
@@ -648,7 +648,7 @@ namespace sw::editor
 
     TerrainBrushViewModel::State& TerrainBrushViewModel::State::getState()
     {
-        return *TerrainBrushViewModel::get()._pState;
+        return *editor::getSubsystem<EditorViewportToolSubsystem>().getTerrainBrush()._pState;
     }
 
     bool TerrainBrushViewModel::State::tryGetStrokeCount( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -754,11 +754,6 @@ namespace sw::editor
     }
 
     TerrainBrushViewModel::~TerrainBrushViewModel() = default;
-
-    TerrainBrushViewModel& TerrainBrushViewModel::get()
-    {
-        return getEditorState<TerrainBrushViewModel>();
-    }
 
     void TerrainBrushViewModel::gather( const Ray* pRay, TerrainBrushViewState& outState )
     {

@@ -2,7 +2,7 @@
  * @file EditorPlayToolbarViewModel.h
  * @brief 에디터 상단 툴바(`EditorPlayToolbar`)의 ViewModel — 플레이 세션 · 멀티 프로세스 재생 · 시간 배율의 값을 모으고, 단추의 의도를 명령으로 받습니다. ImGui 를 모릅니다.
  * @details 툴바 View 는 이 값(`EditorPlayToolbarViewState`)만 그리고 명령을 부른다(`docs/agents/EditorUI.md` MVVM). 플레이 세션 · 작업 공간 · 카메라는 이 파일의 `.cpp` 만 본다.
- *          툴바가 프레임 사이에 기억하는 보기 값(Step N 칸 · 확인 모달 · 넘침 폭)은 `EditorPlayToolbarUIState` 로 이 모델이 든다(에디터 범위 상태 저장소의 한 칸).
+ *          툴바가 프레임 사이에 기억하는 보기 값(Step N 칸 · 확인 모달 · 넘침 폭)은 `EditorPlayToolbarUIState` 로 이 모델이 들고, 모델은 `EditorMainFrameSubsystem` 이 든다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -58,14 +58,11 @@ namespace sw::editor
 
     /**
      * @class EditorPlayToolbarViewModel
-     * @brief 툴바의 상태와 명령입니다. 에디터 범위마다 하나(`get`).
+     * @brief 툴바의 상태와 명령입니다. 에디터 범위마다 하나(`EditorMainFrameSubsystem::getPlayToolbar`)이고 그리는 쪽은 참조로 받는다.
      */
     class SW_EDITOR_API EditorPlayToolbarViewModel
     {
     public:
-        /** @brief 지금 에디터 범위의 툴바 모델입니다(상태 저장소가 든다). 에디터가 서 있을 때만 부른다. */
-        [[nodiscard]] static EditorPlayToolbarViewModel& get();
-
         /** @brief 멀티 프로세스 재생의 로그 · 종료 알림을 모읍니다(Multiplayer 창을 닫아도 툴바가 프레임마다 부른다). */
         void updateNetPlay();
         /** @brief 이번 프레임 값을 채워 돌려줍니다. 상태는 이 모델이 들어 프레임 사이에 칸(구성 글)을 다시 쓴다 — 다음 `gather` 까지 유효하다. */

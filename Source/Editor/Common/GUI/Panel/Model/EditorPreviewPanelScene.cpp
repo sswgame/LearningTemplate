@@ -11,9 +11,9 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/ObjectSnapshot.h"
@@ -34,35 +34,17 @@ namespace sw::editor
 {
     namespace
     {
-        /** @brief 가장 최근에 그린 미리보기 창의 재생 막대 상태 — 감시 값이 읽는다(창은 RTTI 없이 찾을 수 없다). */
-        struct EditorPreviewBarState
-        {
-            float32 _timeScale{ 1.0f };
-            bool    _bFloorShown{ SW_TRUE };
-            bool    _bAxesShown{ SW_TRUE };
-        };
-
         struct EditorPreviewPanelInternal
         {
             static constexpr uint32  kDefaultSpeedIndex = 3;
             static constexpr float32 kPausedTimeScale   = 0.0f; ///< 멈춘 미리보기 씬의 시간 배율
         };
 
-        [[nodiscard]] bool tryGetPreviewTimeScale( const GameObjectManager* /*pManager*/, float64& outValue )
+        /** @brief 가장 최근에 그린 미리보기 창의 재생 막대 칸 @p kField 입니다. */
+        template <auto kField>
+        [[nodiscard]] bool tryGetPreviewBar( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            outValue = static_cast<float64>( getEditorState<EditorPreviewBarState>()._timeScale );
-            return true;
-        }
-
-        [[nodiscard]] bool tryGetPreviewFloorShown( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            outValue = getEditorState<EditorPreviewBarState>()._bFloorShown ? 1.0 : 0.0;
-            return true;
-        }
-
-        [[nodiscard]] bool tryGetPreviewAxesShown( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            outValue = getEditorState<EditorPreviewBarState>()._bAxesShown ? 1.0 : 0.0;
+            outValue = static_cast<float64>( getInEditorScope<EditorPanelRegistrySubsystem>().getPreviewBarRecord().*kField );
             return true;
         }
 
@@ -93,9 +75,9 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorPreviewTimeScale, "Editor.PreviewTimeScale", "Time scale the preview bar of the preview window drawn most recently gave its scene (0 while paused)",
-                         &tryGetPreviewTimeScale, Simulation );
-    SW_AUTOMATION_WATCH( editorPreviewFloorShown, "Editor.PreviewFloorShown", "1 when the preview window drawn most recently shows its floor", &tryGetPreviewFloorShown, Simulation );
-    SW_AUTOMATION_WATCH( editorPreviewAxesShown, "Editor.PreviewAxesShown", "1 when the preview window drawn most recently draws its axis indicator", &tryGetPreviewAxesShown, Simulation );
+                         &tryGetPreviewBar<&EditorPreviewBarRecord::_timeScale>, Simulation );
+    SW_AUTOMATION_WATCH( editorPreviewFloorShown, "Editor.PreviewFloorShown", "1 when the preview window drawn most recently shows its floor", &tryGetPreviewBar<&EditorPreviewBarRecord::_bFloorShown>, Simulation );
+    SW_AUTOMATION_WATCH( editorPreviewAxesShown, "Editor.PreviewAxesShown", "1 when the preview window drawn most recently draws its axis indicator", &tryGetPreviewBar<&EditorPreviewBarRecord::_bAxesShown>, Simulation );
     SW_AUTOMATION_WATCH( editorPreviewSceneCount, "Editor.PreviewSceneCount", "Preview scenes the scene manager holds (a closed preview window holds none)", &tryGetPreviewSceneCount, Simulation );
     SW_AUTOMATION_WATCH( editorPreviewTickCount, "Editor.PreviewTickCount", "Ticks the scene manager gave all preview scenes (a hidden preview window adds none)",
                          &tryGetPreviewTickCount, Simulation );
@@ -235,10 +217,11 @@ namespace sw::editor
 
     void EditorPreviewPanel::publishPreviewBarState( float32 speed ) const
     {
-        EditorPreviewBarState& state = getEditorState<EditorPreviewBarState>();
-        state._timeScale             = _bPreviewPaused ? EditorPreviewPanelInternal::kPausedTimeScale : speed;
-        state._bFloorShown           = _bFloorShown && _viewport.hasFloor();
-        state._bAxesShown            = _bAxesShown;
+        EditorPreviewBarRecord record;
+        record._timeScale   = _bPreviewPaused ? EditorPreviewPanelInternal::kPausedTimeScale : speed;
+        record._bFloorShown = _bFloorShown && _viewport.hasFloor();
+        record._bAxesShown  = _bAxesShown;
+        getInEditorScope<EditorPanelRegistrySubsystem>().setPreviewBarRecord( record );
     }
 
     void EditorPreviewPanel::preparePreviewFrame( bool bFocused )

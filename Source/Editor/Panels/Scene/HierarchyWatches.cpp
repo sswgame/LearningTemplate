@@ -13,7 +13,6 @@
 #include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
 #include "Editor/Common/GUI/Theme/EditorComponentIconRow.h"
 #include "Editor/Panels/Scene/HierarchyPanel.h"
-#include "Editor/Panels/Scene/Model/HierarchyViewModel.h"
 
 namespace sw::editor
 {
@@ -22,10 +21,13 @@ namespace sw::editor
 
     namespace
     {
-        /** @brief `gv_editorWatchHierarchyObject` 오브젝트가 오브젝트 행 사이에서 몇 번째인지입니다(0 부터). 행에 없거나 없는 이름이면 -1 입니다. */
+        /** @brief `gv_editorWatchHierarchyObject` 오브젝트가 오브젝트 행 사이에서 몇 번째인지입니다(0 부터). 행에 없거나 없는 이름이면 -1 이고, 계층 창이 없으면 값을 내지 않습니다. */
         [[nodiscard]] bool tryGetHierarchyRowIndex( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const optional<uint32> rowIndex = HierarchyViewModel::get().findObjectRowIndexByName( gv_editorWatchHierarchyObject.get().c_str() );
+            const HierarchyPanel* pPanel = EditorPanelWatch::findPanel<HierarchyPanel, false>();
+            if ( pPanel == nullptr )
+                return false;
+            const optional<uint32> rowIndex = pPanel->getViewModel().findObjectRowIndexByName( gv_editorWatchHierarchyObject.get().c_str() );
             outValue                        = rowIndex.has_value() ? static_cast<float64>( *rowIndex ) : -1.0;
             return true;
         }
@@ -33,7 +35,10 @@ namespace sw::editor
         /** @brief 행 모델을 다시 지은 횟수입니다(감시 값 `Editor.HierarchyRowRebuildCount`). 구조가 그대로인 프레임에는 오르지 않아야 한다. */
         [[nodiscard]] bool tryGetHierarchyRowRebuildCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            outValue = static_cast<float64>( HierarchyViewModel::get().getRebuildCount() );
+            const HierarchyPanel* pPanel = EditorPanelWatch::findPanel<HierarchyPanel, false>();
+            if ( pPanel == nullptr )
+                return false;
+            outValue = static_cast<float64>( pPanel->getViewModel().getRebuildCount() );
             return true;
         }
 

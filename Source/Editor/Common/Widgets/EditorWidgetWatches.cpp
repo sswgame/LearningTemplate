@@ -10,8 +10,8 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
-#include "Editor/Common/Widgets/EditorNodeGraph.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
+#include "Editor/Common/Widgets/Model/EditorWidgetStateSubsystem.h"
 
 namespace sw::editor
 {
@@ -23,34 +23,11 @@ namespace sw::editor
             return true;
         }
 
-        /** @brief 가장 최근에 그린 노드 그래프 캔버스의 노드 수입니다. 대화 그래프, 애니메이션 그래프, 확장의 그래프 문서 패널이 해당합니다. */
-        [[nodiscard]] bool tryGetGraphNodeCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        /** @brief 가장 최근에 그린 노드 그래프 캔버스의 기록 @p kField 입니다. 대화 그래프, 애니메이션 그래프, 확장의 그래프 문서 패널이 해당합니다. */
+        template <auto kField>
+        [[nodiscard]] bool tryGetGraphRecord( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            outValue = static_cast<float64>( EditorNodeGraph::getDrawnState()._nodeCount );
-            return true;
-        }
-
-        [[nodiscard]] bool tryGetGraphAutoLinkCount( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            outValue = static_cast<float64>( EditorNodeGraph::getDrawnState()._autoLinkCount );
-            return true;
-        }
-
-        [[nodiscard]] bool tryGetGraphAlignedNodeCount( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            outValue = static_cast<float64>( EditorNodeGraph::getDrawnState()._alignedNodeCount );
-            return true;
-        }
-
-        [[nodiscard]] bool tryGetGraphCommentCount( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            outValue = static_cast<float64>( EditorNodeGraph::getDrawnState()._commentCount );
-            return true;
-        }
-
-        [[nodiscard]] bool tryGetGraphMinimapShown( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            outValue = EditorNodeGraph::getDrawnState()._bMinimapShown ? 1.0 : 0.0;
+            outValue = static_cast<float64>( getInEditorScope<EditorWidgetStateSubsystem>().getGraphDrawnRecord().*kField );
             return true;
         }
     } // namespace
@@ -58,11 +35,11 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorNoSearchResultHintShown, "Editor.NoSearchResultHintShown", "1 when a panel drew its zero-results hint for a search this or last frame",
                          &tryGetNoSearchResultHintShown, Simulation );
     SW_AUTOMATION_WATCH( editorGraphNodeCount, "Editor.GraphNodeCount", "Nodes of the node graph canvas drawn most recently (dialogue, animation, extension graphs)",
-                         &tryGetGraphNodeCount, Simulation );
+                         &tryGetGraphRecord<&EditorGraphDrawnRecord::_nodeCount>, Simulation );
     SW_AUTOMATION_WATCH( editorGraphAutoLinkCount, "Editor.GraphAutoLinkCount", "Links the node graph canvas made from a pin dragged to empty space to the node picked there (running total)",
-                         &tryGetGraphAutoLinkCount, Simulation );
+                         &tryGetGraphRecord<&EditorGraphDrawnRecord::_autoLinkCount>, Simulation );
     SW_AUTOMATION_WATCH( editorGraphAlignedNodeCount, "Editor.GraphAlignedNodeCount", "Nodes the last Align command of a node graph canvas moved (0 when too few were selected)",
-                         &tryGetGraphAlignedNodeCount, Simulation );
-    SW_AUTOMATION_WATCH( editorGraphCommentCount, "Editor.GraphCommentCount", "Comment boxes of the node graph canvas drawn most recently", &tryGetGraphCommentCount, Simulation );
-    SW_AUTOMATION_WATCH( editorGraphMinimapShown, "Editor.GraphMinimapShown", "1 when the node graph canvas drawn most recently showed its minimap", &tryGetGraphMinimapShown, Simulation );
+                         &tryGetGraphRecord<&EditorGraphDrawnRecord::_alignedNodeCount>, Simulation );
+    SW_AUTOMATION_WATCH( editorGraphCommentCount, "Editor.GraphCommentCount", "Comment boxes of the node graph canvas drawn most recently", &tryGetGraphRecord<&EditorGraphDrawnRecord::_commentCount>, Simulation );
+    SW_AUTOMATION_WATCH( editorGraphMinimapShown, "Editor.GraphMinimapShown", "1 when the node graph canvas drawn most recently showed its minimap", &tryGetGraphRecord<&EditorGraphDrawnRecord::_bMinimapShown>, Simulation );
 } // namespace sw::editor

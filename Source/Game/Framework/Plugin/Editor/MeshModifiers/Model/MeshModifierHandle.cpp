@@ -9,7 +9,7 @@
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/HotReload/EditorExtensionHostSubsystem.h"
-#include "Editor/Viewport/Model/EditorViewportMouseCapture.h"
+#include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/MeshModifierEditorSubsystem.h"
@@ -286,15 +286,15 @@ namespace sw::editor
             const MeshModifierHandle& getHandle() const { return _handle; }
 
             /** @brief 끌기를 끝냅니다. 핸들을 집고 있었으면 뷰포트 마우스 양보도 돌려준다(놓기 · 취소 모두). */
-            void end()
+            void end( EditorViewportMouseCapture& mouseCapture )
             {
                 if ( _bDragging )
-                    EditorViewportMouseCapture::release( this );
+                    mouseCapture.release( this );
                 *this = ModifierHandleDrag{};
             }
 
             /** @brief 양보는 매 프레임 다시 잡아야 유지된다 — 끄는 중에 시각화 토글을 끄면 도구가 안 불려 다음 프레임 시작에 뷰포트가 거둔다. */
-            void acquireClaim() const { EditorViewportMouseCapture::acquire( this ); }
+            void acquireClaim( EditorViewportMouseCapture& mouseCapture ) const { mouseCapture.acquire( this ); }
 
             /** @brief 끄는 중인 손잡이를 지금 레이로 옮깁니다. */
             void update( MeshModifierEditorSubsystem& session, const ModifierViewFrame& frame, ModifierPointSet& set, const Ray& ray )
@@ -359,11 +359,11 @@ namespace sw::editor
             }
 
             /** @brief 손잡이 @p handle 을 집습니다. 놓을 때까지 뷰포트 마우스를 가져간다. */
-            void begin( const MeshModifierHandle& handle, const ModifierViewFrame& frame, int32 modifierIndex, int32 pointIndex, const Ray& ray )
+            void begin( EditorViewportMouseCapture& mouseCapture, const MeshModifierHandle& handle, const ModifierViewFrame& frame, int32 modifierIndex, int32 pointIndex, const Ray& ray )
             {
-                end();
+                end( mouseCapture );
                 // 핸들을 집는 순간부터 놓을 때까지 뷰포트 선택 · 카메라가 마우스를 가져가지 않게 한다(호버만으로는 잡지 않는다)
-                EditorViewportMouseCapture::acquire( this );
+                mouseCapture.acquire( this );
                 _bDragging     = SW_TRUE;
                 _handle        = handle;
                 _startRay      = ray;
@@ -434,7 +434,7 @@ namespace sw::editor
             static bool hasLiveTarget( const MeshModifierEditorSubsystem* pSession ) { return pSession != nullptr && pSession->hasTarget() && pSession->findTarget() != nullptr; }
             void        resetToFreshEditor() override
             {
-                _drag.end();
+                _drag.end( getSubsystem<EditorViewportToolSubsystem>().getMouseCapture() );
                 _bFrameValid = SW_FALSE;
             }
 
@@ -526,27 +526,28 @@ namespace sw::editor
             /** @brief 명령들을 차례로 적용합니다. 공간 정보가 없으면(대상이 없다) 놓기만 한다. */
             void apply( const vector<MeshModifierHandleCommand>& listCommand )
             {
-                MeshModifierEditorSubsystem* pSession = findSubsystem<MeshModifierEditorSubsystem>();
+                MeshModifierEditorSubsystem* pSession     = findSubsystem<MeshModifierEditorSubsystem>();
+                EditorViewportMouseCapture&  mouseCapture = getSubsystem<EditorViewportToolSubsystem>().getMouseCapture();
                 for ( const MeshModifierHandleCommand& command : listCommand )
                 {
                     const bool bCannotApply = _bFrameValid == SW_FALSE || pSession == nullptr;
                     if ( command._kind == MeshModifierHandleCommandKind::End || bCannotApply )
                     {
-                        _drag.end();
+                        _drag.end( mouseCapture );
                         if ( pSession != nullptr )
                             pSession->flushEdit(); // 끌기 동안 쥔 구간을 한 단계로 올린다(패널이 닫혀 있어도)
                         continue;
                     }
                     if ( command._kind == MeshModifierHandleCommandKind::Drag )
                     {
-                        _drag.acquireClaim();
+                        _drag.acquireClaim( mouseCapture );
                         if ( command._bHasRay )
                             _drag.update( *pSession, _frame, _pointSet, command._ray );
                         continue;
                     }
                     if ( command._bSelectPoint )
                         pSession->setSelectedControlPoint( command._pointIndex );
-                    _drag.begin( command._handle, _frame, command._modifierIndex, command._pointIndex, command._ray );
+                    _drag.begin( mouseCapture, command._handle, _frame, command._modifierIndex, command._pointIndex, command._ray );
                 }
             }
 

@@ -8,7 +8,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
-#include "Editor/Common/Commands/Asset/EditorSaveFileLock.h"
+#include "Editor/Common/Commands/Asset/EditorAssetSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanelBase.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
@@ -164,7 +164,7 @@ namespace sw::editor
                 pDocument->collectFilesToSave( listPath );
                 if ( listPath.empty() )
                     return DevCommandFailure::makeFormat( "'%#' has no file to save - open or edit its document first", listArgument[0] );
-                const expected<void> locked = EditorSaveFileLock::lock( listPath );
+                const expected<void> locked = editor::getSubsystem<EditorAssetSubsystem>().getSaveFileLock().lock( listPath );
                 if ( locked.has_value() == false )
                     return DevCommandFailure::make( locked.error() );
                 return DevCommandReply::okFormat( "locked %# file(s) of %#", listPath.size(), listArgument[0] );
@@ -185,11 +185,9 @@ namespace sw::editor
             /** @brief `panel.lockSaveFiles` 로 잠근 파일의 쓰기를 다시 허락하고, 글이 그대로인지(없던 파일은 여전히 없는지) 견줍니다. 하나라도 바뀌었으면 실패입니다. */
             static DevCommandResult runPanelUnlockSaveFiles( const vector<string>& /*listArgument*/ )
             {
-                {
-                    const optional<AbsolutePath> changedPath = EditorSaveFileLock::unlock();
-                    if ( changedPath.has_value() )
-                        return DevCommandFailure::makeFormat( "'%#' changed while it was locked", changedPath->str() );
-                }
+                const optional<AbsolutePath> changedPath = editor::getSubsystem<EditorAssetSubsystem>().getSaveFileLock().unlock();
+                if ( changedPath.has_value() )
+                    return DevCommandFailure::makeFormat( "'%#' changed while it was locked", changedPath->str() );
                 return DevCommandReply::ok( "unlocked and unchanged" );
             }
 

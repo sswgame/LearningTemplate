@@ -949,7 +949,7 @@ namespace sw::editor
         const EditorChildScope sources = EditorChrome::beginSection( sourcesDesc );
 
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdWidget", "Favorites" ) );
-        const vector<ContentBrowserFavorite>& listFavorite       = ContentBrowserFavorite::getFavorites();
+        const vector<ContentBrowserFavorite>& listFavorite       = _model.acquireFavorites();
         const vector<AbsolutePath>&           listFavoriteFolder = _model.getFavoriteFolders(); // 루트를 읽을 때 한 번 푼다(그릴 때마다 디스크를 찾지 않는다)
         for ( size_t favoriteIndex = 0; favoriteIndex < listFavorite.size() && favoriteIndex < listFavoriteFolder.size(); ++favoriteIndex )
         {

@@ -11,9 +11,9 @@
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorCamera.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
+#include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
 #include "Engine/System/Console/DebugOverlaySubsystem.h"
@@ -26,12 +26,6 @@ namespace sw::editor
     {
         struct DebugDrawVisualizerInternal
         {
-            /** @brief 선분을 펼치는 재사용 버퍼입니다(에디터 UI 는 게임 스레드 하나). 에디터 범위의 상태 저장소가 소유한다. */
-            struct Scratch
-            {
-                vector<DebugLine> _listLine;
-            };
-
             /**
              * @brief 디버그 큐가 확정한 도형을 모읍니다. 구는 대원 셋(2D 뷰는 XY 원 하나)입니다. 그린 수는 그리는 쪽이 센다.
              * @details 큐는 `Engine::endFrame` 이 지난 프레임에 넣은 것을 확정합니다 — 게임 업데이트든 씬 틱이든 넣은 것이 모두 보인다.
@@ -43,10 +37,10 @@ namespace sw::editor
                     return;
 
                 // 펼치는 규칙(구는 축마다 대원 하나, 2D 뷰는 XY 원 하나)은 큐 한 곳에 있다. 게임 뷰 겹치기(DebugDrawCanvasOverlay)와 같은 선분을 그린다.
-                Scratch& scratch = getEditorState<Scratch>();
-                scratch._listLine.clear();
-                args._pDebugDrawQueue->appendVisibleSegments( args._cameraDimension, scratch._listLine );
-                for ( const DebugLine& debugLine : scratch._listLine )
+                vector<DebugLine>& listDebugLine = args._pTools->getDebugLineScratch();
+                listDebugLine.clear();
+                args._pDebugDrawQueue->appendVisibleSegments( args._cameraDimension, listDebugLine );
+                for ( const DebugLine& debugLine : listDebugLine )
                 {
                     EditorVisualizerLine line{};
                     line._from     = debugLine._from;

@@ -1,13 +1,10 @@
-// EditorSaveFileLockTest — 거절 시나리오가 잠근 파일은 시나리오가 어떻게 끝나든 쓰기 가능으로 돌아온다(감사 E-11, nogpu). 상태 저장소를 케이스마다 따로 건다.
+// EditorSaveFileLockTest — 거절 시나리오가 잠근 파일은 시나리오가 어떻게 끝나든 쓰기 가능으로 돌아온다(감사 E-11, nogpu).
 #include "pch.h"
 
 #include "Core/File/FileSession.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Editor/Common/Commands/Asset/EditorSaveFileLock.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
+#include "Editor/Common/Commands/Asset/EditorAssetSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -27,56 +24,48 @@ namespace
     }
 } // namespace
 
-/** @brief [EditorSaveFileLockTest] 잠금을 쥔 상태가 사라지면(체인 단계 초기화의 resetAll · 에디터 종료) `panel.unlockSaveFiles` 없이도 쓰기 가능으로 돌아온다 */
+/** @brief [EditorSaveFileLockTest] 잠금의 주인이 되돌아가면(체인 단계 초기화 · 에디터 종료) `panel.unlockSaveFiles` 없이도 쓰기 가능으로 돌아온다 */
 SW_TEST_CASE( EditorSaveFileLockTest, LockIsReleasedWhenTheStateGoes )
 {
-    EditorStateSubsystem store;
-    SubsystemCollection  scope;
-    SW_REQUIRE_TRUE( scope.registerBorrowed( &store ) );
-    const ScopedEditorScope scopedEditor( scope );
+    EditorAssetSubsystem assets;
+    EditorSaveFileLock&  fileLock = assets.getSaveFileLock();
 
     const AbsolutePath path = makeLockTarget( "engineconfig.xml", "kept" );
-    SW_REQUIRE_TRUE( EditorSaveFileLock::lock( { path } ).has_value() );
+    SW_REQUIRE_TRUE( fileLock.lock( { path } ).has_value() );
     SW_EXPECT_TRUE( FileUtil::isReadOnlyFile( path ) );
 
-    store.resetAll(); // 시나리오가 끊긴 뒤 다음 단계 · 종료가 하는 일
+    assets.resetToFreshEditor(); // 시나리오가 끊긴 뒤 다음 단계 · 종료가 하는 일
     SW_EXPECT_FALSE( FileUtil::isReadOnlyFile( path ) );
 }
 
 /** @brief [EditorSaveFileLockTest] 풀기는 쓰기를 먼저 되돌리고, 잠긴 동안 바뀐 파일의 경로를 알린다 */
 SW_TEST_CASE( EditorSaveFileLockTest, UnlockReportsAChangedFile )
 {
-    EditorStateSubsystem store;
-    SubsystemCollection  scope;
-    SW_REQUIRE_TRUE( scope.registerBorrowed( &store ) );
-    const ScopedEditorScope scopedEditor( scope );
+    EditorSaveFileLock fileLock;
 
     const AbsolutePath kept    = makeLockTarget( "kept.xml", "kept" );
     const AbsolutePath changed = makeLockTarget( "changed.xml", "before" );
-    SW_REQUIRE_TRUE( EditorSaveFileLock::lock( { kept, changed } ).has_value() );
+    SW_REQUIRE_TRUE( fileLock.lock( { kept, changed } ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::setWritable( changed, true ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( changed, "after" ).has_value() );
 
-    const optional<AbsolutePath> changedPath = EditorSaveFileLock::unlock();
+    const optional<AbsolutePath> changedPath = fileLock.unlock();
     SW_REQUIRE_TRUE( changedPath.has_value() );
     SW_EXPECT_TRUE( *changedPath == changed );
     SW_EXPECT_FALSE( FileUtil::isReadOnlyFile( kept ) );
-    SW_EXPECT_FALSE( EditorSaveFileLock::unlock().has_value() ); // 장부가 비었다 — 풀 것이 남지 않는다
+    SW_EXPECT_FALSE( fileLock.unlock().has_value() ); // 장부가 비었다 — 풀 것이 남지 않는다
 }
 
 /** @brief [EditorSaveFileLockTest] 장부에 남은 잠금(소멸자가 돌지 못한 죽은 프로세스의 몫)은 releaseStaleLocks 가 푼다 */
 SW_TEST_CASE( EditorSaveFileLockTest, LedgerLeftoversAreRestored )
 {
-    EditorStateSubsystem store;
-    SubsystemCollection  scope;
-    SW_REQUIRE_TRUE( scope.registerBorrowed( &store ) );
-    const ScopedEditorScope scopedEditor( scope );
+    EditorSaveFileLock fileLock;
 
     const AbsolutePath path = makeLockTarget( "leftover.xml", "kept" );
-    SW_REQUIRE_TRUE( EditorSaveFileLock::lock( { path } ).has_value() );
+    SW_REQUIRE_TRUE( fileLock.lock( { path } ).has_value() );
     EditorSaveFileLock::releaseStaleLocks(); // 같은 장부를 다음 실행이 읽은 것과 같다
     SW_EXPECT_FALSE( FileUtil::isReadOnlyFile( path ) );
-    SW_EXPECT_FALSE( EditorSaveFileLock::unlock().has_value() );
+    SW_EXPECT_FALSE( fileLock.unlock().has_value() );
 }
 
 /**

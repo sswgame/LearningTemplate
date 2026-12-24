@@ -11,8 +11,8 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Common/Widgets/Model/EditorComponentTypeItem.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
+#include "Editor/Common/Widgets/Model/EditorWidgetStateSubsystem.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
 
@@ -22,7 +22,7 @@ namespace sw::editor
 {
     hashed_string EditorComponentMenu::drawComponentTypeList( fixed_string<constant::buffer::kMax64>& search, const utf8* pMarkPrefix, bool bFocusSearch )
     {
-        const EditorComponentTypeMenu&         menu     = EditorComponentTypeMenu::get();
+        const EditorComponentTypeMenu&         menu     = getInEditorScope<EditorWidgetStateSubsystem>().acquireComponentTypeMenu();
         const vector<EditorComponentTypeItem>& listItem = menu._listItem;
         if ( listItem.empty() )
         {

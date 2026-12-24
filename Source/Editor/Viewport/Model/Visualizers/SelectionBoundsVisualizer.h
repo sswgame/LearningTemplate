@@ -50,12 +50,11 @@ namespace sw::editor
         bool                     _bPendingHasRest{ false }; // NOLINT(sw-bool-flag): 위와 같다
     };
 
-    /** @brief 선택 상자 시각화가 지난 프레임에 그린 상자 수입니다. 감시 값 `Editor.SelectionOutlineBoxes` 가 읽습니다. */
-    struct SW_EDITOR_API SelectionBoundsVisualizer
+    /** @brief 선택 상자 시각화의 그리기 기록입니다(`EditorViewportToolSubsystem` 이 소유한다). */
+    struct SelectionBoundsDrawState
     {
-        static uint32 getDrawnBoxCount();
-        /** @brief 씬 뷰가 이번 프레임의 호버 오브젝트를 알립니다. 0 이면 없습니다. 선택한 오브젝트이면 그리지 않습니다. */
-        static void   setHoveredObjectID( uint64 objectID );
-        static uint64 getHoveredObjectID();
+        uint32               _drawnBoxCount{ 0 };   ///< 지난 프레임에 그린 선택 상자 수(감시 값 `Editor.SelectionOutlineBoxes`)
+        uint64               _hoveredObjectID{ 0 }; ///< 씬 뷰가 알린 이번 프레임의 호버 오브젝트(0 이면 없음). 선택한 오브젝트이면 그리지 않는다
+        SelectionBoundsSweep _sweep{};
     };
 } // namespace sw::editor

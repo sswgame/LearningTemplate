@@ -23,18 +23,36 @@
 #include "Core/Task/TaskArgs.h"
 #include "Core/Task/TaskHandle.h"
 
+#include "Editor/Common/EditorSubsystem.h"
+
 namespace sw::editor
 {
     /**
-     * @struct EditorBackgroundJobGroup
-     * @brief 에디터가 낸 백그라운드 잡의 스테이지와 협조 중단 신호입니다. 에디터 상태 저장소(`EditorStateSubsystem`)에 하나 — 컨텍스트 종료가 이 스테이지만 기다린다.
+     * @class EditorBackgroundJobSubsystem
+     * @brief 에디터가 낸 백그라운드 잡의 스테이지와 협조 중단 신호의 주인입니다. 에디터 범위에 하나 — 컨텍스트 종료가 이 스테이지만 기다린다(엔진 전체 대기는 영구 태스크까지 기다린다).
      */
-    struct EditorBackgroundJobGroup
+    class EditorBackgroundJobSubsystem final : public EditorSubsystem
     {
-        TaskStageHandle _stage; ///< 낸 잡(게임 스레드에서 낸다 — `TaskSubsystem::addToStage`)
-        StopSource      _stop;  ///< `requestEditorBackgroundStop` 이 올린다(내리지 않는다)
-    };
+    public:
+        SW_SUBSYSTEM_NAME( "EditorBackgroundJobSubsystem" );
 
+        void resetToFreshEditor() override {} // 도는 잡은 종료가 기다려야 한다 — 스테이지를 새로 만들면 기다릴 잡을 잃는다
+
+        /** @brief 낸 잡의 스테이지입니다(게임 스레드에서 낸다 — `TaskSubsystem::addToStage`). */
+        TaskStageHandle&       getStage() { return _stage; }
+        const TaskStageHandle& getStage() const { return _stage; }
+        /** @brief 중단 신호입니다. `requestEditorBackgroundStop` 이 올린다(내리지 않는다). */
+        StopSource&       getStopSource() { return _stop; }
+        const StopSource& getStopSource() const { return _stop; }
+
+    private:
+        TaskStageHandle _stage{};
+        StopSource      _stop{};
+    };
+} // namespace sw::editor
+
+namespace sw::editor
+{
     /**
      * @brief 잡 본문을 @p after 가 끝난 뒤에 TaskSubsystem 워커에서 돌리고 낸 잡의 핸들을 돌려줍니다. @p after 가 빈 핸들이면 바로 돈다.
      *        같은 파일에 쓰는 잡처럼 낸 차례대로 끝나야 하는 잡을 잇는다. TaskSubsystem 가 없으면(테스트 · 초기화 전) 같은 스레드에서 바로 돌리고 빈 핸들을 돌려준다.
@@ -56,7 +74,6 @@ namespace sw::editor
     void requestEditorBackgroundStop();
     /** @brief 에디터 잡 하나가 제출 때 잡아 둔 중단 신호입니다(`beginRequest` 가 채운다). 에디터 범위가 없으면 nullptr — 멈출 일이 없다. */
     [[nodiscard]] StopToken acquireEditorBackgroundStopSignal();
-    // 낸 잡은 에디터 범위의 태스크 단계(`EditorBackgroundJobGroup::_stage`, `getEditorState`)에 들고, `ImGuiEditor::shutdownEditorScope` 이 그것만 기다린다(엔진 전체 대기는 영구 태스크까지 기다린다).
 } // namespace sw::editor
 
 namespace sw::editor

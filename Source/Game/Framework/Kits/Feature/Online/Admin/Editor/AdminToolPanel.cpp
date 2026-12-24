@@ -86,7 +86,7 @@ namespace sw::editor
 
     void AdminToolPanel::drawContent()
     {
-        AdminToolSubsystem* pSession = AdminToolSubsystem::find();
+        AdminToolSubsystem* pSession = findInEditorScope<AdminToolSubsystem>();
         if ( pSession == nullptr )
             return; // 이 확장의 서브시스템이 아직 걸리지 않았다(프레임 앞 sync 전)
         AdminToolSubsystem& session = *pSession;

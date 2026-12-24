@@ -12,7 +12,6 @@
 
 #include "Editor/Common/Config/EditorPreferences.h"
 #include "Editor/Common/Config/EditorPreferencesStore.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/NetPlay/EditorStateHashCompare.h"
 #include "Editor/Panels/Multiplayer/Model/MultiplayerSessionViewModel.h"
@@ -27,8 +26,8 @@ namespace sw::editor
     {
         struct MultiplayerSyncViewModelInternal
         {
-            /** @brief 탭과 `netplay.sync` 가 같이 쓰는 비교입니다(창을 닫았다 열어도 남는다). 에디터 범위의 상태 저장소가 소유한다. */
-            static EditorStateHashCompare& getCompare() { return getEditorState<EditorStateHashCompare>(); }
+            /** @brief 탭과 `netplay.sync` 가 같이 쓰는 비교입니다. 세션이 소유해 창을 닫았다 열어도 남습니다. */
+            static EditorStateHashCompare& getCompare() { return MultiplayerSessionViewModel::getSession().getStateHashCompare(); }
 
             /** @brief 클라이언트 답을 기다리는 상한입니다. 값은 환경설정 섹션 `EditorSyncPreferences` 가 준다. */
             static Duration getReplyTimeout() { return getPreferences<EditorSyncPreferences>()._clientReplyTimeout; }
@@ -70,32 +69,16 @@ namespace sw::editor
             }
 
             /** @brief 감시 값 `Editor.NetPlaySyncCommonTicks` — 마지막 비교에서 두 이력에 모두 있던 틱 수입니다. */
-            [[nodiscard]] static bool tryGetCommonTicks( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                outValue = static_cast<float64>( getCompare().getComparison()._commonTickCount );
-                return true;
-            }
+            [[nodiscard]] static uint32 getCommonTicks( const EditorNetPlaySessionSubsystem& session ) { return session.getStateHashCompare().getComparison()._commonTickCount; }
 
             /** @brief 감시 값 `Editor.NetPlaySyncDiverged` — 마지막 비교에서 어긋난 틱을 찾았으면 1 입니다. */
-            [[nodiscard]] static bool tryGetDiverged( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                outValue = getCompare().getComparison()._bDiverged ? 1.0 : 0.0;
-                return true;
-            }
+            [[nodiscard]] static bool isDiverged( const EditorNetPlaySessionSubsystem& session ) { return session.getStateHashCompare().getComparison()._bDiverged; }
 
             /** @brief 감시 값 `Editor.NetPlaySyncObjectsCompared` — 마지막 "Which objects differ" 가 끝까지 갔으면 1 입니다(목록이 비어도 비교는 한 것). */
-            [[nodiscard]] static bool tryGetObjectsCompared( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                outValue = getCompare().hasObjectComparison() ? 1.0 : 0.0;
-                return true;
-            }
+            [[nodiscard]] static bool hasObjectComparison( const EditorNetPlaySessionSubsystem& session ) { return session.getStateHashCompare().hasObjectComparison(); }
 
             /** @brief 감시 값 `Editor.NetPlaySyncDifferingObjects` — 마지막 "Which objects differ" 가 짚은 다른 오브젝트 수입니다. */
-            [[nodiscard]] static bool tryGetDifferingObjects( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                outValue = static_cast<float64>( getCompare().getDifferingObjects().size() );
-                return true;
-            }
+            [[nodiscard]] static size_t getDifferingObjectCount( const EditorNetPlaySessionSubsystem& session ) { return session.getStateHashCompare().getDifferingObjects().size(); }
 
             /**
              * @brief `netplay.sync objects server|client` — 탭의 "Which objects differ" 와 같은 비교를 합니다. 서버 칸은 두 칸을 세션 서버로 두고 채널에서 다시 읽고(`compareObjectsFromChannels`),
@@ -186,13 +169,13 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorNetPlaySyncCommonTicks, "Editor.NetPlaySyncCommonTicks", "Ticks both state hash histories of the multiplayer Sync tab held at the last comparison",
-                         &MultiplayerSyncViewModelInternal::tryGetCommonTicks, Simulation );
+                         &MultiplayerSessionViewModel::tryGetSessionWatch<&MultiplayerSyncViewModelInternal::getCommonTicks>, Simulation );
     SW_AUTOMATION_WATCH( editorNetPlaySyncDiverged, "Editor.NetPlaySyncDiverged", "1 when the multiplayer Sync tab's last comparison found a divergent tick",
-                         &MultiplayerSyncViewModelInternal::tryGetDiverged, Simulation );
+                         &MultiplayerSessionViewModel::tryGetSessionWatch<&MultiplayerSyncViewModelInternal::isDiverged>, Simulation );
     SW_AUTOMATION_WATCH( editorNetPlaySyncObjectsCompared, "Editor.NetPlaySyncObjectsCompared", "1 when the Sync tab's last 'Which objects differ' compared the two object hash lists",
-                         &MultiplayerSyncViewModelInternal::tryGetObjectsCompared, Simulation );
+                         &MultiplayerSessionViewModel::tryGetSessionWatch<&MultiplayerSyncViewModelInternal::hasObjectComparison>, Simulation );
     SW_AUTOMATION_WATCH( editorNetPlaySyncDifferingObjects, "Editor.NetPlaySyncDifferingObjects", "Objects the Sync tab's last 'Which objects differ' found different",
-                         &MultiplayerSyncViewModelInternal::tryGetDifferingObjects, Simulation );
+                         &MultiplayerSessionViewModel::tryGetSessionWatch<&MultiplayerSyncViewModelInternal::getDifferingObjectCount>, Simulation );
     SW_DEV_COMMAND( NetPlaySync, "netplay.sync", "netplay.sync save|compare <path> | netplay.sync objects server|client | netplay.sync channel <name>",
                     "Save the session server's per-tick state hash history to a file, or compare it with a saved one (first divergent tick), or list the objects that differ (Which objects differ), or pick the hash line to read (scene, or a kit's such as destruction · rollback)",
                     &MultiplayerSyncViewModelInternal::runSync );

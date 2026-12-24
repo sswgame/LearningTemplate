@@ -28,6 +28,8 @@ namespace sw::editor
         : _shortcuts{}
         , _listQueuedCommand{}
         , _keyForwarder{}
+        , _contextMenu{}
+        , _fileDrop{}
         , _toolFocus{}
         , _bCommandsSuspended{ SW_FALSE }
     {
