@@ -106,8 +106,10 @@ namespace sw
         PROPERTY( Required, Category = "Input", DisplayName = "Job Action", Tooltip = "InputMap action that takes the next hunter job (required)" )
         hashed_string _jobAction{};
 
-        PROPERTY( Required, Category = "View", DisplayName = "Body Prefab", Tooltip = "Prefab with one mesh, feet at its origin and one metre tall, spawned for every body the view shows" )
+        PROPERTY( Required, Category = "View", DisplayName = "Body Prefab", Tooltip = "Prefab with one mesh, feet at its origin and one metre tall, spawned for the hunter" )
         AssetRef<PrefabAsset> _bodyPrefab{};
+        PROPERTY( Required, Category = "View", DisplayName = "Monster Prefab", Tooltip = "Prefab with one mesh, feet at its origin and one metre tall, spawned for every monster the view shows" )
+        AssetRef<PrefabAsset> _monsterPrefab{};
         PROPERTY( Required, Category = "View", DisplayName = "Marker Prefab", Tooltip = "One-metre cube prefab, spawned for every marker the view shows" )
         AssetRef<PrefabAsset> _markerPrefab{};
         PROPERTY( Required, Category = "Look", DisplayName = "Hunter Color" )
@@ -120,6 +122,8 @@ namespace sw
         PROPERTY( Transient )
         PrefabViewBatch _bodies;
         PROPERTY( Transient )
+        PrefabViewBatch _monsters;
+        PROPERTY( Transient )
         PrefabViewBatch _markers;
         PROPERTY( Transient )
         unique_ptr<MonsterHuntHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
@@ -130,6 +134,7 @@ namespace sw
     MonsterHuntAvatarComponent::MonsterHuntAvatarComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&MonsterHuntAvatarComponent::updateAvatar, &MonsterHuntAvatarComponent::submitInput>() )
         , _bodies{}
+        , _monsters{}
         , _markers{}
         , _hudViewModel{}
         , _listClue{}
@@ -141,6 +146,7 @@ namespace sw
     void MonsterHuntAvatarComponent::destroyViews( GameObjectManager& manager )
     {
         _bodies.destroyAll( manager );
+        _monsters.destroyAll( manager );
         _markers.destroyAll( manager );
     }
 
@@ -151,7 +157,7 @@ namespace sw
         if ( director.getPhase() == MonsterHuntPhase::Investigate )
             director.collectNearbyClues( _listClue );
         updateHUD( director, _listClue.empty() == false );
-        drawFrame( std::tie( _bodies, _markers ), manager, &MonsterHuntAvatarComponent::draw, director, _listClue, manager );
+        drawFrame( std::tie( _bodies, _monsters, _markers ), manager, &MonsterHuntAvatarComponent::draw, director, _listClue, manager );
     }
 
     void MonsterHuntAvatarComponent::submitInput( const GameModeInput& input, MonsterHuntGameModeComponent& director ) const
@@ -217,7 +223,7 @@ namespace sw
         }
         (void)_bodies.show( manager, _bodyPrefab, director.getPlayerPosition(), kHunterScale, 0.0f, _hunterColor ); // 실패는 배치가 한 번 알린다
         if ( director.getPhase() == MonsterHuntPhase::Hunt && director.isMatchEnded() == false )
-            (void)_bodies.show( manager, _bodyPrefab, director.getMonsterPosition(), kMonsterScale, 0.0f, _monsterColor );
+            (void)_monsters.show( manager, _monsterPrefab, director.getMonsterPosition(), kMonsterScale, 0.0f, _monsterColor );
     }
 } // namespace sw
 

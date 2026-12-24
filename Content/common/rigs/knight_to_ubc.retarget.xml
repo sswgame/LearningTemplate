@@ -1,0 +1,97 @@
+<!-- KayKit 기사(키 1.2 m 머리 큰 체형)의 이동 클립을 Quaternius UAL 스켈레톤으로 옮긴다. 두 레퍼런스가 모두 T 자세라 target_pose 는 없다.
+     height_ratio 는 골반 높이 비(2.26)보다 작게 적는다 — 기사는 다리가 몸에 견줘 넓게 벌어져, 그 비로 옮기면 보폭 끝에서 발이 목표에 닿지 않는다. -->
+<RetargetProfile source_skeleton="guid:03273c012fee9c977aa7fb87663429b1"
+                 target_skeleton="guid:7a3f1df45d88db27ba432a394e05c2d1"
+                 translation="ScaleByPelvisHeight"
+                 height_ratio="1.5">
+	<root source="root" target="root" />
+	<pelvis source="hips" target="pelvis" />
+	<chains>
+		<item name="Spine">
+			<source>
+				<item>spine</item>
+				<item>chest</item>
+			</source>
+			<target>
+				<item>spine_01</item>
+				<item>spine_02</item>
+				<item>spine_03</item>
+			</target>
+		</item>
+		<item name="Head">
+			<source>
+				<item>head</item>
+			</source>
+			<target>
+				<item>neck_01</item>
+				<item>Head</item>
+			</target>
+		</item>
+		<item name="LeftArm">
+			<source>
+				<item>upperarm.l</item>
+				<item>lowerarm.l</item>
+				<item>wrist.l</item>
+				<item>hand.l</item>
+			</source>
+			<target>
+				<item>upperarm_l</item>
+				<item>lowerarm_l</item>
+				<item>hand_l</item>
+			</target>
+		</item>
+		<item name="RightArm">
+			<source>
+				<item>upperarm.r</item>
+				<item>lowerarm.r</item>
+				<item>wrist.r</item>
+				<item>hand.r</item>
+			</source>
+			<target>
+				<item>upperarm_r</item>
+				<item>lowerarm_r</item>
+				<item>hand_r</item>
+			</target>
+		</item>
+		<item name="LeftLeg" ik_goal="true">
+			<source>
+				<item>upperleg.l</item>
+				<item>lowerleg.l</item>
+				<item>foot.l</item>
+			</source>
+			<target>
+				<item>thigh_l</item>
+				<item>calf_l</item>
+				<item>foot_l</item>
+			</target>
+		</item>
+		<item name="RightLeg" ik_goal="true">
+			<source>
+				<item>upperleg.r</item>
+				<item>lowerleg.r</item>
+				<item>foot.r</item>
+			</source>
+			<target>
+				<item>thigh_r</item>
+				<item>calf_r</item>
+				<item>foot_r</item>
+			</target>
+		</item>
+		<item name="LeftToe">
+			<source>
+				<item>toes.l</item>
+			</source>
+			<target>
+				<item>ball_l</item>
+			</target>
+		</item>
+		<item name="RightToe">
+			<source>
+				<item>toes.r</item>
+			</source>
+			<target>
+				<item>ball_r</item>
+			</target>
+		</item>
+	</chains>
+</RetargetProfile>

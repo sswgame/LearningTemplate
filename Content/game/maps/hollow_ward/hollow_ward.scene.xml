@@ -216,7 +216,7 @@
 							</PhysicsShapeDesc3D>
 						</_listShape>
 					</RigidBodyComponent>
-					<MeshComponent _localID="163493842152903304" _localScale="1.2,1.2,1.2" _attachComponent="#63e709ac676dd304" _meshID="Sphere" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localScale="1.15,1.26,1.09" _attachComponent="#63e709ac676dd304" _meshID="guid:ff4a481b640e4868aa5b2644e459801c" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 					<PawnComponent _localID="11149290121538025405" _moveAction="None" _lookAction="None" _upAction="None" _autoPossess="None" _bLockMouse="false">
 						<_listButton>
 							<item>Interact</item>
@@ -238,7 +238,7 @@
 							</PhysicsShapeDesc3D>
 						</_listShape>
 					</RigidBodyComponent>
-					<MeshComponent _localID="163493842152903304" _localScale="0.6,0.6,0.6" _attachComponent="#63e709ac676dd304" _meshID="Sphere" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localScale="0.8,0.37,0.45" _attachComponent="#63e709ac676dd304" _meshID="guid:e65d316eb166429082124cb2f236e848" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 					<JointComponent _localID="17555290165949469737" _localPosition="0.45,0.1,0" _attachComponent="#63e709ac676dd304" _jointType="Hinge" _axis="0,0,1" _normalAxis="1,0,0" _bConnectToWorld="false" />
 				</_listComponent>
 			</GameObject>
@@ -254,7 +254,7 @@
 							</PhysicsShapeDesc3D>
 						</_listShape>
 					</RigidBodyComponent>
-					<MeshComponent _localID="163493842152903304" _localScale="0.6,0.6,0.6" _attachComponent="#63e709ac676dd304" _meshID="Sphere" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localScale="0.8,0.37,0.45" _attachComponent="#63e709ac676dd304" _meshID="guid:e65d316eb166429082124cb2f236e848" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 					<JointComponent _localID="17555290165949469737" _localPosition="-0.45,0.1,0" _attachComponent="#63e709ac676dd304" _jointType="Hinge" _axis="0,0,1" _normalAxis="1,0,0" _bConnectToWorld="false" />
 				</_listComponent>
 			</GameObject>

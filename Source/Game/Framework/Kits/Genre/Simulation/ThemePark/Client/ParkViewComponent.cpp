@@ -52,13 +52,13 @@ namespace sw
             static constexpr float32 kOrbitMinSpin      = 0.5f; ///< 돌지 않는 놀이기구의 시승 시점이 도는 빠르기(rad/s)
             static constexpr float32 kOrbitRadiusScale  = 0.3f; ///< 시승 시점의 반지름(놀이기구 가로 크기에 곱한다)
             static constexpr float32 kAnimalRingScale   = 0.3f; ///< 동물이 서는 고리의 반지름(우리 가로 크기에 곱한다)
-            static constexpr float32 kAnimalLift        = 0.6f;
+            static constexpr float32 kAnimalLift        = 0.7f; ///< 우리 바닥에서 동물 메시의 가운데까지(m, 키의 절반)
             static constexpr float32 kLitterLift        = 0.3f;
 
             // 표식은 손님 · 길 프리팹을 크기와 색만 바꿔 쓴다
             inline static const float3 kStaffScale{ 1.2f, 1.2f, 1.2f }; ///< 손님 프리팹과 같은 크기
             inline static const float3 kLitterScale{ 0.5f, 0.3f, 0.5f };
-            inline static const float3 kAnimalScale{ 1.0f, 0.6f, 1.4f };
+            inline static const float3 kAnimalScale{ 0.5f, 1.4f, 1.5f }; ///< 사슴의 폭 · 키 · 길이(m)
 
             /** @brief 오브젝트의 메시를 시뮬레이션 자리(절대) · 회전으로 둡니다. 메시가 없으면 nullptr 입니다. */
             static MeshComponent* placeMesh( GameObject* pObject, const float3& position, const float3& rotation )

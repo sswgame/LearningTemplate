@@ -24,7 +24,7 @@
 | `music/subspaceaudio_chiptune_adventures/*.ogg` | OpenGameArt "4 Chiptunes (Adventure)" — 만든 이 Juhani Junkala(SubspaceAudio) (<https://opengameart.org/content/4-chiptunes-adventure>) — OGG 묶음의 첫 곡 Stage 1(리듬 미니게임) | CC0 1.0 |
 | `music/cynicmusic_battle_theme/battle_theme_a.ogg` | OpenGameArt "Battle Theme A" — 만든 이 cynicmusic (<https://opengameart.org/content/battle-theme-a>), 2026-12-25 받음 — mp3 를 Ogg Vorbis 로 바꿈(라디오 방송 · 법정 대화) | CC0 1.0 |
 | `dev/music/everything_is_free_hydrogen/hydrogen_synth.ogg` · `hydrogen_drums.ogg` | Software-Entwicklungskit "Hydrogen"(앨범 "Everything is Free", <https://github.com/ichbinsoftware/everythingisfree>, 커밋 `e1d0d5c0422d2626c211d5d877e6f69c37ce8712`, 라이선스 <https://creativecommons.org/publicdomain/zero/1.0/>, 2026-12-24 받음) — `src/1.Hydrogen/` 의 `1.Hydrogen_Stem_MINILOGUE SYNTH.m4a`(SHA-256 `2b4e24917505b49517b95fdd459eec0aa6b9967c320a2fb1fc2fbcae1a2c4974`) · `1.Hydrogen_Stem_MAIN DRUMS.m4a`(SHA-256 `81099782a9fbfe30085d2227fbcfad6b719e5d18d88fbe253e2b0fdaf2adaf99`)의 124 ~ 147 마디(132 BPM · 4/4, 2094545 프레임, 48 kHz 스테레오)를 PyAV 19.1.0 으로 풀어 python-soundfile 0.14.0 으로 Ogg Vorbis(`compression_level` 0.6)로 바꿈. 결과 SHA-256 `262981bd3117b73d0d79256d56bb0e4ce1eca2f6ddc2f7fd62329af5b46a6c4a` · `85b7e9e92f8e82811a63738d45e0482abadb6befb535cfb6ab258309c9361002` | CC0 1.0 |
-| `sounds/subspaceaudio_512_sfx/**/*.ogg` | OpenGameArt "512 Sound Effects (8-bit style)" — 만든 이 Juhani Junkala(SubspaceAudio) (<https://opengameart.org/content/512-sound-effects-8-bit-style>) — 카트 드리프트 소리 1 개(`sfx_sound_neutral2`) | CC0 1.0 |
+| `sounds/usc_optical_skids/classic_car_skid.ogg` | Internet Archive "SSE Library: VEHICLES" — USC Optical Sound Effects Library 의 테이프(Craig Smith 제공) (<https://archive.org/details/SSE_Library_VEHICLES>) — `SKID/VEHSkid_Classic car skid_CS_USC.wav` 의 1.4 초를 잘라 Ogg Vorbis 로 바꿈 | CC0 1.0 |
 | `sounds/kenney_music_jingles/*.ogg` | OpenGameArt "85 Short Music Jingles" — 만든 이 Kenney (<https://opengameart.org/content/85-short-music-jingles>), 2026-12-25 받음 | CC0 1.0 |
 | `sounds/rubber_duck_rpg_sfx/*.ogg` | OpenGameArt "80 CC0 RPG SFX" — 만든 이 rubberduck (<https://opengameart.org/content/80-cc0-rpg-sfx>), 2026-12-25 받음 | CC0 1.0 |
 | `sounds/rubber_duck_bang_sfx/*.ogg` | OpenGameArt "25 CC0 bang / firework SFX" — 만든 이 rubberduck (<https://opengameart.org/content/25-cc0-bang-firework-sfx>), 2026-12-25 받음 | CC0 1.0 |
@@ -62,7 +62,6 @@
 - Kenney 묶음은 동봉 `License.txt` 원문으로 CC0 인지 확인했다("License: (Creative Commons Zero, CC0) http://creativecommons.org/publicdomain/zero/1.0/"). 페이지에도 "Creative Commons CC0" 가 있다.
 - "4 Chiptunes (Adventure)" 는 페이지의 License 칸(CC0)과 동봉 `INFO.txt` 원문("These music tracks have been released under CC0 creative commons license. You can do anything you want with these tunes.")으로 확인했다.
 - "Hydrogen" 은 저장소 `LICENSE`(CC0 1.0 Universal 전문)와 `src/1.Hydrogen/README.md` 원문("All audio stems, artwork, lyrics, and information in this directory are released under Creative Commons Zero v1.0 Universal (CC0 1.0)")으로 확인했다.
-- "512 Sound Effects (8-bit style)" 는 페이지의 License 칸(CC0)과 동봉 `INFO.txt` 원문("These sound effects have been released under CC0 creative commons license. You can do anything you want with these sounds.")으로 확인했다.
 - 2026-12-25 에 받은 OpenGameArt 묶음은 페이지의 License 칸(CC0)으로 확인했고, Kenney 징글은 동봉 `license.txt` 도 "License (CC0)" 다.
 - wav · flac · mp3 로 배포된 것은 python-soundfile(libsndfile)로 Ogg Vorbis(`compression_level` 0.6)로 바꿨다. 효과음은 모노로 합치고 앞뒤 침묵을 자르며, 48 kHz 를 넘으면 절반으로 줄인다.
   원본 해시(`source_sha256`) · 변환 매개변수 · 도구 버전은 `audio.sources.json` 의 `convert` 에 있다.
@@ -123,6 +122,8 @@
 | `battle_drone.gltf` | Robot Enemy Flying — Quaternius | <https://poly.pizza/m/lF3jeRJwiH> | `7e3a27532b43807b375e3d3ad9cbe1f7e20d8bb723f2dcc2a3c9efb38da73a5b` |
 | `lever.gltf` | Lever — Quaternius | <https://poly.pizza/m/KfauRUSZer> | `97e5345e623f3827d4d9962a1924bf98b65e8f9dbafddf2ae28f47a772491936` |
 | `spring.gltf` | Spring — Quaternius | <https://poly.pizza/m/vKySckBbyb> | `5ac89d36b8d748e6b2fe6974d4d8cc19b04682835b38c8b6dd90496e367184e5` |
+| `floor_button.gltf` | Button — Quaternius | <https://poly.pizza/m/WYOhrWUZLA> | `a6fa42f57da306707eb3f9f579b89dd360a8d3c7e4b99bda42b59d88cadf4df7` |
+| `rule_person.gltf` | Man — Quaternius, 색을 뺌 | <https://poly.pizza/m/HMnuH5geEG> | `dad8fa3ca2bc7760892f9ff47f544941179e50acb2aa772cf9f035154a37fc58` |
 
 ## 종족 외형 귀 · 뿔 · 꼬리(2026-12-24 받음)
 

@@ -679,7 +679,7 @@
 					                   _tiltShiftVolume="21"
 					                   _staffColor="0.25,0.45,0.95,1"
 					                   _litterColor="0.35,0.25,0.15,1"
-					                   _animalColor="0.6,0.4,0.2,1"
+					                   _animalColor="1,1,1,1"
 					                   _selectSound="ParkSelect" />
 					<HUDControllerComponent _localID="6184027395518830418" _componentName="HUDControllerComponent" _bActive="true" _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />
 				</_listComponent>

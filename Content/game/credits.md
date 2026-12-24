@@ -173,6 +173,30 @@ SOFTWARE.
 | `voyage_ship.gltf` | Ship — Kenney | <https://poly.pizza/m/SPxFN3Oazd> | `eb6560f8e62ad4d7f382fcad47894bec7c09c5ef6e0a1db6855eb971e5aff609` |
 | `wild_boar.gltf` | Pig — Quaternius | <https://poly.pizza/m/TNvG3QUFlp> | `4bb5fc230a35db446fa2ea043f77dfc077f0b21d6e59d0235b15f01d01b05525` |
 | `wild_wolf.gltf` | Low Poly Animated Animals — polyperfect | <https://poly.pizza/m/P1gU3Qkr9r> | `16ac96339d06f7def9af20d5d9b27622d61e53580dab43970c9edb1bffbe8f84` |
+| `jerky_steak.gltf` | Steak — Quaternius | <https://poly.pizza/m/abCzZiCgB0> | `822fdf954e9652373b54bca593a2c68e09adcfcc44892d5f0ab470fd728a704e` |
+| `saddle_bag.gltf` | Bag — Quaternius | <https://poly.pizza/m/Wq1JPPqHZS> | `23e88aee3b14b9763555e242a95679957fa4334917c9f87d222b7ea390589c58` |
+| `lever_rifle.gltf` | Rifle — CreativeTrio | <https://poly.pizza/m/zBATGslN2h> | `415cd1b7f2827fe26fd9add44d51c21d091ecacabf9a48183236970c86543b05` |
+| `duster_coat.gltf` | Jacket — Polygonal Mind, 소매를 내리고 색을 뺌 | <https://poly.pizza/m/eeKk3ObCbf> | `329df494c91a22e978c91bf3a9011d0203a9be7858a2ba5458ffdf82f0220c65` |
+| `coat_roll.gltf` | Bedroll — Kenney, 색을 뺌 | <https://poly.pizza/m/12PaVpBY04> | `56b405c61e3f504848c9aa42e8954f173fc78a69531f5e6718dc4544a3f6a9d5` |
+| `pomade_jar.gltf` | Lotion Cylinder — MilkAndBanana | <https://poly.pizza/m/ncULhBdqWz> | `e71e5e6a7da487b860ba7e4cd57477adc1944333ca339bdc4a07b34cbec5d851` |
+| `tattoo_bird.gltf` | Bird — Quaternius, 색을 뺌 | <https://poly.pizza/m/gYYC0gYMnw> | `d0d08da2e47307301cfcff1d9d8bf713f92af67cd329e7a165af7854dade33f6` |
+| `tattoo_sheet.gltf` | Paper — Quaternius | <https://poly.pizza/m/4qDtAbPYnT> | `7deb4503eada09c76ba2059db25150d009233112b0ea625d42397659a7102ec5` |
+| `mood_heart.gltf` | Heart — Quaternius | <https://poly.pizza/m/1yCRUwFnwX> | `a4acac986a8d557aa1bd9ffad4291ec26c7e49f6faaa716943c22394f42f5793` |
+| `mood_cloud.gltf` | Cloud — Quaternius | <https://poly.pizza/m/KdFNOVn1Gf> | `6e6d529a81c239f936f933f38ee3b529a418a3247deeaa122b9b313a5a8bc21d` |
+| `mood_thunder.gltf` | Pickup Thunder — Quaternius | <https://poly.pizza/m/fUfTnyvYdl> | `dbef398eef8e6540fb1c83e1e952b23acaee7d516294bbaa3d79796eba07f103` |
+| `house_window.gltf` | Window Large — Quaternius | <https://poly.pizza/m/EipzkrS9nG> | `796f902305e94865c0b6f12b7a42274f9be9dae8a5ae64e7d3b3316ab02e101c` |
+| `house_window_broken.gltf` | Window Large — Quaternius, 왼쪽 창 한 짝 | <https://poly.pizza/m/EipzkrS9nG> | `796f902305e94865c0b6f12b7a42274f9be9dae8a5ae64e7d3b3316ab02e101c` |
+| `ward_lump.gltf` | Pink Slime — Quaternius | <https://poly.pizza/m/AyP8sQmDLh> | `34bb111a7931bb957f992e127d71fac321aaeea1bdcc7da56fa5aba55c83d783` |
+| `ward_lump_limb.gltf` | Tentacle — Quaternius | <https://poly.pizza/m/CbtMrlBpMQ> | `bd63f1402a6afd65256fa811ee48e74a72e3abd4fa35ca84a61cfe980af619a9` |
+| `dynamo.gltf` | Sci Fi Engine — Dipper98 | <https://poly.pizza/m/xkgtgFIHIJ> | `ec0d2b126de062302fe08d5361c1d80b3a6e6fc9cda9b3651071814fce620a7e` |
+| `fuse_cell.gltf` | Battery — hat_my_guy | <https://poly.pizza/m/AnhRmF6bYL> | `44d470964cf7877511e6c4bc86cae1f41d683ead73c2a8efef768c228b3b78fa` |
+| `portal_mirror.gltf` | Mirror — Isa Lousberg | <https://poly.pizza/m/2WQIUVj5qr> | `e6b0566ced73dcaff30eda4121cc362003a3bd2e4c6c72c4e9704595e4346f22` |
+| `brush_pile.gltf` | Branch B — AssetQuest | <https://poly.pizza/m/kvLsgIS5nh> | `4b77d417f8f11ef7d6db7c8e7db90b68fd3cae4db94d871756c2b68ecd711064` |
+| `hack_dial.gltf` | Timer — scaranto | <https://poly.pizza/m/wZOaCBBiJ9> | `12949aeb4d2bbc8baa26ba163be377542ebe5152a258bee4fd4c0e610c8679b9` |
+| `payload_cart.gltf` | Space Truck Trailer — Kay Lousberg | <https://poly.pizza/m/CFEAQQPh54> | `0eea27c4918d6f17d54412b0237d2222e09689382dc20772a0543045a2693866` |
+| `fish_bucket.gltf` | Bucket of Fish — Quaternius | <https://poly.pizza/m/G61jVPof0G> | `4c5e60c9e92853131d7568245818c96026e7a98c1ba2a096f0e7102bb3a0e09c` |
+| `card_deck.gltf` | Card Backing — Quaternius | <https://poly.pizza/m/phCQtmbSy5> | `520a42b794feea6b5bbdcf92ebdc5632ab3e45cab01336227bf3660fa86c9065` |
+| `hair_slick.gltf` | 저장소의 `Content_Raw/common/models/quaternius/hair/hair_simple_parted.gltf` | - | - |
 | `lane_minion.gltf` | Blue Demon — Quaternius | <https://poly.pizza/m/S7jYW6Amye> | `6a8e743deba6f43f0f9b1e702016b04ddba1d3bf73b7101d2c86d64ae526f87c` |
 | `lane_monster.gltf` | Dragon Evolved — Quaternius | <https://poly.pizza/m/LlwD0QNUPj> | `f660d8f48be4ea3f39639f6206a0181127e7fe7503cb4bad8d07d27d80528f3a` |
 | `lane_nexus.gltf` | Crystal — iPoly3D | <https://poly.pizza/m/WzWPKHFMkL> | `1229e8e24ed4e3cc011bdf2e1750765ec282743b09f12a10f170e175eb04ed74` |

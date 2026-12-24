@@ -119,8 +119,10 @@ namespace sw
         PROPERTY( Required, Category = "Input", DisplayName = "Breed Action", Tooltip = "InputMap action that asks the first two party monsters for an egg at the camp (required)" )
         hashed_string _breedAction{};
 
-        PROPERTY( Required, Category = "View", DisplayName = "Body Prefab", Tooltip = "Prefab with one mesh, feet at its origin and one metre tall, spawned for every body the view shows" )
+        PROPERTY( Required, Category = "View", DisplayName = "Body Prefab", Tooltip = "Prefab with one mesh, feet at its origin and one metre tall, spawned for the player" )
         AssetRef<PrefabAsset> _bodyPrefab{};
+        PROPERTY( Required, Category = "View", DisplayName = "Monster Prefab", Tooltip = "Prefab with one mesh, feet at its origin and one metre tall, spawned for every monster the view shows" )
+        AssetRef<PrefabAsset> _monsterPrefab{};
         PROPERTY( Required, Category = "View", DisplayName = "Marker Prefab", Tooltip = "One-metre cube prefab, spawned for every marker the view shows" )
         AssetRef<PrefabAsset> _markerPrefab{};
         PROPERTY( Required, Category = "Look", DisplayName = "Player Color" )
@@ -134,6 +136,8 @@ namespace sw
 
         PROPERTY( Transient )
         PrefabViewBatch _bodies;
+        PROPERTY( Transient )
+        PrefabViewBatch _monsters;
         PROPERTY( Transient )
         PrefabViewBatch _markers;
         PROPERTY( Transient )
@@ -149,6 +153,7 @@ namespace sw
     MonsterCollectorAvatarComponent::MonsterCollectorAvatarComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&MonsterCollectorAvatarComponent::updateAvatar, &MonsterCollectorAvatarComponent::submitInput>() )
         , _bodies{}
+        , _monsters{}
         , _markers{}
         , _hudViewModel{}
         , _moveSlot{ 0 }
@@ -170,6 +175,7 @@ namespace sw
     void MonsterCollectorAvatarComponent::destroyViews( GameObjectManager& manager )
     {
         _bodies.destroyAll( manager );
+        _monsters.destroyAll( manager );
         _markers.destroyAll( manager );
     }
 
@@ -177,7 +183,7 @@ namespace sw
     {
         dispatchInput( manager, director );
         updateHUD( director );
-        drawFrame( std::tie( _bodies, _markers ), manager, &MonsterCollectorAvatarComponent::draw, director, manager );
+        drawFrame( std::tie( _bodies, _monsters, _markers ), manager, &MonsterCollectorAvatarComponent::draw, director, manager );
     }
 
     void MonsterCollectorAvatarComponent::submitInput( const GameModeInput& input, MonsterCollectorGameModeComponent& director )
@@ -313,7 +319,7 @@ namespace sw
         const AbsolutePosition player = director.getPlayerPosition();
         (void)_bodies.show( manager, _bodyPrefab, player, kPlayerScale, 0.0f, _playerColor ); // 실패는 배치가 한 번 알린다
         if ( director.getPhase() == MonsterCollectorPhase::Explore && director.getFieldMonsterCount() > 0 )
-            (void)_bodies.show( manager, _bodyPrefab, director.getFieldMonsterPosition(), kMonsterScale, 0.0f, _foeColor );
+            (void)_monsters.show( manager, _monsterPrefab, director.getFieldMonsterPosition(), kMonsterScale, 0.0f, _foeColor );
         if ( director.getPhase() != MonsterCollectorPhase::Battle )
             return;
         const MonsterBattle& battle = director.getBattle();
@@ -321,9 +327,9 @@ namespace sw
         {
             const float3 slotOffset = kSlotOffset * static_cast<float32>( slot );
             if ( battle.isStanding( MonsterBattle::computePosition( MonsterBattle::kPlayerTeam, slot ) ) )
-                (void)_bodies.show( manager, _bodyPrefab, player + ( kLeadOffset + slotOffset ), kMonsterScale, 0.0f, _leadColor );
+                (void)_monsters.show( manager, _monsterPrefab, player + ( kLeadOffset + slotOffset ), kMonsterScale, 0.0f, _leadColor );
             if ( battle.isStanding( MonsterBattle::computePosition( MonsterBattle::kFoeTeam, slot ) ) )
-                (void)_bodies.show( manager, _bodyPrefab, player + ( kFoeOffset + slotOffset ), kMonsterScale, 0.0f, _foeColor );
+                (void)_monsters.show( manager, _monsterPrefab, player + ( kFoeOffset + slotOffset ), kMonsterScale, 0.0f, _foeColor );
         }
     }
 } // namespace sw

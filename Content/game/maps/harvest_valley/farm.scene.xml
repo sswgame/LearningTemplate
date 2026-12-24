@@ -1469,14 +1469,14 @@
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
-					               _localPosition="15,0.2,-3"
+					               _localPosition="15,0.25,-3"
 					               _localRotation="0,0,0"
-					               _localScale="0.7,0.4,0.7"
+					               _localScale="0.6,0.5,0.8"
 					               _attachOwner="None"
 					               _attachOwnerID="0"
 					               _attachComponent="None"
-					               _meshID="Cube"
-					               _materialPath="guid:9468d91b8166e08eac164caf547c6d95"
+					               _meshID="guid:8b810e76a4244571a476d3e1b56b1b2d"
+					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />

@@ -8,8 +8,8 @@
 			                              _localPosition="0,0.05,0" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45"
 			                              _gravityScale="1" _mass="70" _layer="Character" />
 			<MeshComponent _localID="163493842152903307" _componentName="MeshComponent" _bActive="true"
-			               _localPosition="0,0.9,0" _localScale="0.6,0.9,0.6" _attachOwner="None" _attachComponent="#ae80bcb72e918026"
-			               _meshID="Capsule" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412" _boundsRadius="0.866" />
+			               _localPosition="0,0.9,0" _localScale="0.9,0.9,0.9" _attachOwner="None" _attachComponent="#ae80bcb72e918026"
+			               _meshID="guid:bdb27124c865483aa1080a328bd9a3c2" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412" _boundsRadius="1.1" />
 			<PawnComponent _localID="12574257654564749351" _componentName="PawnComponent" _bActive="true"
 			               _moveAction="Move" _lookAction="None" _upAction="None"
 			               _aiControllerPrefab="" _autoPossess="None">

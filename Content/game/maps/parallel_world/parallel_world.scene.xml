@@ -61,7 +61,7 @@
 			<GameObject _schemaVersion="0" _name="Dynamo" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="6811245390127734001" _localPosition="-3,0.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#5e86679844949cf1" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.92,1.6" _attachOwner="None" _attachComponent="#5e86679844949cf1" _meshID="guid:7fc4027437334d55bf8b390293c9777a" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -107,7 +107,7 @@
 			<GameObject _schemaVersion="0" _name="Fuse" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="3,1,1" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true"><_listShape><PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,1,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default"><_listPoint /><_listIndex /></PhysicsShapeDesc3D></_listShape></RigidBodyComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.3,0.8,0.3" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.24,0.8,0.24" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:ac411d5211934f5da442ee5113cbe983" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 					<ParallelSwitchComponent _localID="7420116390012877013" _activatorTag="Player" _target="7" />
 				</_listComponent>
 			</GameObject>
@@ -116,7 +116,7 @@
 			<GameObject _schemaVersion="0" _name="Goal" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="100,1,6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true"><_listShape><PhysicsShapeDesc3D _type="Box" _halfExtents="1,1,1" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default"><_listPoint /><_listIndex /></PhysicsShapeDesc3D></_listShape></RigidBodyComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.95,0" _localRotation="0,0,0" _localScale="2,0.1,2" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.95,0" _localRotation="0,0,0" _localScale="2,0.1,2" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:1993f1996edae3486730606b57295fc4" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 					<TriggerComponent _localID="5528810442109237001" _activatorTag="Player" />
 				</_listComponent>
 			</GameObject>
@@ -125,7 +125,7 @@
 			<GameObject _schemaVersion="0" _name="PortalA" _bActive="false">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-20,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Kinematic" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true"><_listShape><PhysicsShapeDesc3D _type="Box" _halfExtents="0.8,1.2,1" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default"><_listPoint /><_listIndex /></PhysicsShapeDesc3D></_listShape></RigidBodyComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.6,2.4,0.05" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.6,2.4,0.1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:642b26357e5840f1907cbc4cd8b6e15a" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 					<SceneLinkComponent _localID="6301528874120931001" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _destination="16" _boundary="Rectangle" _halfExtents="0.8,1.2,1" />
 					<TeleportTriggerComponent _localID="4021243564544822838" _bOnce="false" />
 				</_listComponent>
@@ -135,7 +135,7 @@
 			<GameObject _schemaVersion="0" _name="PortalB" _bActive="false">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-20,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Kinematic" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true"><_listShape><PhysicsShapeDesc3D _type="Box" _halfExtents="0.8,1.2,1" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default"><_listPoint /><_listIndex /></PhysicsShapeDesc3D></_listShape></RigidBodyComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.6,2.4,0.05" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.6,2.4,0.1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:642b26357e5840f1907cbc4cd8b6e15a" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 					<SceneLinkComponent _localID="6301528874120931001" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _destination="15" _boundary="Rectangle" _halfExtents="0.8,1.2,1" />
 					<TeleportTriggerComponent _localID="4021243564544822838" _bOnce="false" />
 				</_listComponent>
