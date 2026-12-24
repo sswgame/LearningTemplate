@@ -10,6 +10,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include "Dev/Engine/System/Console/DebugHUDCountTable.h"
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/System/Console/DebugHUDSectionFormat.h"
 #include "Dev/Engine/System/Console/GameplayDebugTarget.h"
@@ -91,6 +92,23 @@ namespace sw
                 }
             }
 
+            /** @brief 기믹을 종류별로 세고, 꺼진 것(계층에서 비활성)과 틱이 없는 것(사건으로만 도는 것)을 따로 셉니다. */
+            static void writeGimmickKinds( DebugHUDSectionWriter& writer, const GameObjectManager& manager )
+            {
+                DebugHUDCountTable tableKind;
+                DebugHUDCountTable tableState;
+                manager.forEachComponentOfType<GimmickComponent>( writer.getSceneIterationKey(), [&tableKind, &tableState]( const GimmickComponent* pGimmick )
+                {
+                    tableKind.add( pGimmick->getTypeName().c_str() );
+                    if ( pGimmick->isActiveInHierarchy() == false )
+                        tableState.add( "off" );
+                    else
+                        tableState.add( pGimmick->canEverTick() ? "on" : "sleeping" );
+                } );
+                tableKind.write( writer, "gimmick kind" );
+                tableState.write( writer, "gimmick state" );
+            }
+
             static void writeGameplay( DebugHUDSectionWriter& writer )
             {
                 const GameObjectManager* const pManager = engine::findActiveObjectManager();
@@ -107,6 +125,7 @@ namespace sw
                 writeCount<RagdollComponent>( writer, *pManager, "ragdolls" );
                 writeCount<LightComponent>( writer, *pManager, "lights" );
                 writeCount<VFXComponent>( writer, *pManager, "effects" );
+                writeGimmickKinds( writer, *pManager );
                 writer.setRemainingLineLimit( GameplayDebugTarget::kMaxLines );
                 writeObjects<PawnComponent>( writer, *pManager, "pawn" );
                 writeObjects<GimmickComponent>( writer, *pManager, "gimmick" );

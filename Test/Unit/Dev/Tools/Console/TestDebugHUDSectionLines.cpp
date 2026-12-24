@@ -6,6 +6,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include "Dev/Engine/System/Console/DebugHUDCountTable.h"
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Tools/Console/DebugHUDSectionLines.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"
@@ -66,6 +67,17 @@ SW_TEST_CASE( DebugStats, RowsSortByValueNumberAndKeepObject )
     writer.addLine( "b mesh", "2" );
     writer.addLine( "note", "3" );
     SW_EXPECT_FALSE( DebugHUDSectionLines::findLineObject( writer, "note" ).isValid() );
+}
+
+SW_TEST_CASE( DebugStats, CountTableKeepsKeyOrder )
+{
+    sw::DebugHUDCountTable table;
+    table.add( "zeta" );
+    table.add( "alpha" );
+    table.add( "zeta", 2 );
+    SW_EXPECT_EQUAL( 3u, table.getCount( "zeta" ) );
+    SW_EXPECT_EQUAL( 1u, table.getCount( "alpha" ) );
+    SW_EXPECT_EQUAL( 0u, table.getCount( "beta" ) );
 }
 
 SW_TEST_FILE_END()

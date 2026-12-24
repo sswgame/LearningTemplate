@@ -47,18 +47,28 @@ namespace sw
     {
         struct PhysicsWatchesInternal
         {
-            /** @brief 감시 값 `Physics.AwakeBodies` 입니다. 씬의 동적 바디(3D · 2D) 가운데 잠들지 않은 수입니다. */
-            [[nodiscard]] static bool tryGetAwakeBodies( const SceneIterationKey& key, const GameObjectManager* pManager, float64& outValue )
+            /** @brief 씬의 동적 바디(3D · 2D) 가운데 잠듦 여부가 @p bSleeping 인 수입니다. */
+            [[nodiscard]] static bool countDynamicBodies( const SceneIterationKey& key, const GameObjectManager* pManager, bool bSleeping, float64& outValue )
             {
                 if ( pManager == nullptr )
                     return false;
-                uint32 awake = 0;
-                pManager->forEachComponentOfType<RigidBodyComponent>( key, [&awake]( const RigidBodyComponent* pBody )
-                { awake += pBody->getBodyType() == PhysicsBodyType::Dynamic && pBody->isSleeping() == false ? 1u : 0u; } );
-                pManager->forEachComponentOfType<RigidBody2DComponent>( key, [&awake]( const RigidBody2DComponent* pBody )
-                { awake += pBody->getBodyType() == PhysicsBodyType::Dynamic && pBody->isSleeping() == false ? 1u : 0u; } );
-                outValue = static_cast<float64>( awake );
+                uint32 count = 0;
+                pManager->forEachComponentOfType<RigidBodyComponent>( key, [bSleeping, &count]( const RigidBodyComponent* pBody )
+                { count += pBody->getBodyType() == PhysicsBodyType::Dynamic && pBody->isSleeping() == bSleeping ? 1u : 0u; } );
+                pManager->forEachComponentOfType<RigidBody2DComponent>( key, [bSleeping, &count]( const RigidBody2DComponent* pBody )
+                { count += pBody->getBodyType() == PhysicsBodyType::Dynamic && pBody->isSleeping() == bSleeping ? 1u : 0u; } );
+                outValue = static_cast<float64>( count );
                 return true;
+            }
+
+            [[nodiscard]] static bool tryGetAwakeBodies( const SceneIterationKey& key, const GameObjectManager* pManager, float64& outValue )
+            {
+                return countDynamicBodies( key, pManager, false, outValue );
+            }
+
+            [[nodiscard]] static bool tryGetSleepingBodies( const SceneIterationKey& key, const GameObjectManager* pManager, float64& outValue )
+            {
+                return countDynamicBodies( key, pManager, true, outValue );
             }
 
             /**
@@ -234,6 +244,7 @@ namespace sw
 
     SW_AUTOMATION_SCENE_WATCH( physicsAwakeBodies, "Physics.AwakeBodies", "Dynamic rigid bodies (3D and 2D) of the scene that are not asleep - 0 once everything has come to rest",
                                &PhysicsWatchesInternal::tryGetAwakeBodies, Simulation );
+    SW_AUTOMATION_SCENE_WATCH( physicsSleepingBodies, "Physics.SleepingBodies", "Dynamic rigid bodies (3D and 2D) of the scene that are asleep", &PhysicsWatchesInternal::tryGetSleepingBodies, Simulation );
     SW_AUTOMATION_SCENE_WATCH( physicsStreamingHeldBodies, "Physics.StreamingHeldBodies",
                                "Dynamic rigid bodies and character controllers held out of the simulation because the streaming cell under them is not loaded",
                                &PhysicsWatchesInternal::tryGetStreamingHeldBodies, Simulation );
