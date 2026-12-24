@@ -25,7 +25,7 @@
     <Drop asset="cur.gem" amount="5" weight="1"/>
   </Offer>
   <!-- 캐시 상점(category 가 있는 상품): 입어 보기 · 선물 · 7 일 환불. 기본 상점 화면에는 나오지 않는다 -->
-  <Offer id="hat_knight" category="Head" tryOnSlot="Head" tryOnItem="helmet_knight" refundDays="7" giftable="true">
+  <Offer id="hat_knight" category="Head" tryOnSlot="Head" tryOnItem="helmet_knight" refundDays="7" giftable="true" limit="2" period="Month">
     <Price asset="cur.gold" amount="30"/>
     <Grant asset="item.helmet_knight" amount="1"/>
   </Offer>

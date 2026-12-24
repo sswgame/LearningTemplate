@@ -523,12 +523,14 @@ namespace sw
         {
             case EconomyServiceInternal::kWalletIndex:
             {
-                submitStoreCall<EconomyWalletReply>( callID, [accountID, now]( IServiceStoreConnection& connection, EconomyWalletReply& outReply ) -> EconomyServiceResult
+                submitStoreCall<EconomyWalletReply>( callID, [accountID, now, pOffers]( IServiceStoreConnection& connection, EconomyWalletReply& outReply ) -> EconomyServiceResult
                 {
                     const EconomyServiceResult result = EconomyStoreLogic::readWallet( connection, accountID, outReply );
                     if ( result != EconomyResult::Ok )
                         return result;
                     if ( EconomyStoreLogic::readMonthPaid( connection, accountID, now, outReply._monthPaid ) == false )
+                        return EconomyServiceResult::fail( OnlineError::kUnavailable );
+                    if ( pOffers != nullptr && EconomyStoreLogic::readPurchaseUse( connection, *pOffers, accountID, now, outReply._listPurchaseUse ) == false )
                         return EconomyServiceResult::fail( OnlineError::kUnavailable );
                     return result;
                 } );

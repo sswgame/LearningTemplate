@@ -757,6 +757,11 @@
 				<item>Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp</item>
 			</origins>
 		</entry>
+		<entry key="HubShop.LimitLeft" source="Left to buy {left} / {limit}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp</item>
+			</origins>
+		</entry>
 		<entry key="HubShop.MonthPaid" source="Paid this month {paid} / {limit} KRW (left {left})">
 			<origins>
 				<item>Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp</item>

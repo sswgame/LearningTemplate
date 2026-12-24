@@ -74,14 +74,22 @@ namespace sw
                 ++state->_replyCount;
             }
 
-            /** @brief 잔액 · 소유는 경제 클라이언트의 훅이 캐시에 넣는다. 거절 답은 훅에 오지 않아 결과 이름은 여기서 남긴다. */
+            /**
+             * @brief 잔액 · 소유는 경제 클라이언트의 훅이 캐시에 넣는다. 거절 답은 훅에 오지 않아 결과 이름은 여기서 남긴다.
+             * @details 성공하면 지갑을 다시 받는다 — 상품마다 산 수와 월 결제 금액은 지갑 응답만 싣는다. 답은 @p economy 가 부르므로 그 안에서 살아 있다.
+             */
             template <typename TMethod>
             static void send( EconomyClient& economy, const typename TMethod::Request& request, const shared_ptr<HubCashShopReplyState>& replyState )
             {
-                const weak_ptr<HubCashShopReplyState> weak = replyState;
-                (void)economy.call<TMethod>( request, SW_DELEGATE_LAMBDA( OnlineReplyDelegate<TMethod>, [weak]( const OnlineResult<typename TMethod::Reply>& result )
-                { recordReply( weak, result ); } ),
-                                             NetIdempotencyKey{} );
+                const weak_ptr<HubCashShopReplyState> weak     = replyState;
+                EconomyClient* const                  pEconomy = &economy;
+                const auto                            onReply  = [weak, pEconomy]( const OnlineResult<typename TMethod::Reply>& result )
+                {
+                    recordReply( weak, result );
+                    if ( result.isOk() )
+                        (void)pEconomy->call<EconomyMethod::GetWallet>( OnlineReplyDelegate<EconomyMethod::GetWallet>{} );
+                };
+                (void)economy.call<TMethod>( request, SW_DELEGATE_LAMBDA( OnlineReplyDelegate<TMethod>, onReply ), NetIdempotencyKey{} );
             }
 
             /** @brief 캐시 상점에 진열하는 상품입니다: 분류가 있는 가상 재화 고정 상품(확률 상품은 확률을 공시하는 상점 화면이 판다). */
@@ -312,6 +320,13 @@ namespace sw
                 const bool bBuyArmed  = _armedVerb == Verb::Buy && _armedOffer == offer._id;
                 const bool bGiftArmed = _armedVerb == Verb::Gift && _armedOffer == offer._id;
                 addRow( bBuyArmed ? SW_LOCKEYFORMAT( "HubShop", "ConfirmBuy", arguments ) : SW_LOCKEYFORMAT( "HubShop", "Buy", arguments ), Verb::Buy, offer._id );
+                const bool bUsesKnown = offer._limitPerAccount > 0 && monthPaid.has_value(); // 지갑을 받기 전에는 산 수를 모른다
+                if ( bUsesKnown )
+                {
+                    const EconomyPurchaseUse* const pUse = VectorUtil::findBy<&EconomyPurchaseUse::_offerID>( economy.getPurchaseUses(), offer._id );
+                    const int64                     left = MathUtil::max( int64{ offer._limitPerAccount } - ( pUse != nullptr ? pUse->_count : 0 ), int64{ 0 } );
+                    addRow( SW_LOCKEYFORMAT( "HubShop", "LimitLeft", TextArgumentList().addInteger( "left", left ).addInteger( "limit", offer._limitPerAccount ) ), Verb::None );
+                }
                 if ( offer._tryOnItem.empty() == false && findPreviewAppearance() != nullptr )
                     addRow( SW_LOCKEYFORMAT( "HubShop", "TryOn", arguments ), Verb::TryOn, offer._id );
                 if ( offer._bGiftable )

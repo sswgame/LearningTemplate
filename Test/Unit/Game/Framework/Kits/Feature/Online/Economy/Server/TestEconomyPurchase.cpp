@@ -558,6 +558,26 @@ SW_TEST_CASE( EconomyPurchaseTest, RefundReversesOnceWithinTheWindow )
     SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashRefunded );
 }
 
+/** @brief [EconomyPurchaseTest] 이번 주기에 산 수는 한도 있는 상품만 싣고, 다음 주기에는 비어 있다 */
+SW_TEST_CASE( EconomyPurchaseTest, PurchaseUseListsOnlyTheCurrentPeriod )
+{
+    ShopFixture fixture;
+    OfferCatalog offers;
+    SW_REQUIRE_TRUE( offers.loadFromDetachedText(
+        R"(<OfferCatalog><Offer id="daily_hat" limit="3" period="Day"><Price asset="cur.gold" amount="1"/><Grant asset="item.hat" amount="1"/></Offer><Offer id="plain"><Price asset="cur.gold" amount="1"/><Grant asset="item.hat" amount="1"/></Offer></OfferCatalog>)",
+        "test" ) );
+    SW_REQUIRE_TRUE( buy( fixture.database, fixture.currencies, offers, "daily_hat", 1 ) == EconomyResult::Ok );
+    SW_REQUIRE_TRUE( buy( fixture.database, fixture.currencies, offers, "plain", 2 ) == EconomyResult::Ok ); // 한도 없는 상품은 세지 않는다
+
+    vector<EconomyPurchaseUse> listUse;
+    SW_REQUIRE_TRUE( EconomyStoreLogic::readPurchaseUse( fixture.database, offers, kBuyer, kNow, listUse ) );
+    SW_REQUIRE_TRUE( listUse.size() == 1 );
+    SW_EXPECT_EQUAL( listUse[0]._offerID, string( "daily_hat" ) );
+    SW_EXPECT_EQUAL( listUse[0]._count, int64( 1 ) );
+    SW_REQUIRE_TRUE( EconomyStoreLogic::readPurchaseUse( fixture.database, offers, kBuyer, kNow + Duration::fromDays( 1 ), listUse ) );
+    SW_EXPECT_TRUE( listUse.empty() );
+}
+
 /** @brief [EconomyPurchaseTest] 선물은 값만 내고 자산은 우편으로 간다(산 쪽 지갑에 들지 않는다). 같은 키는 한 번만 보내고, 받는 이가 없거나 자신이거나 선물 불가 상품이면 바뀌지 않는다 */
 SW_TEST_CASE( EconomyPurchaseTest, GiftPaysOnceAndRefusesBadRecipients )
 {

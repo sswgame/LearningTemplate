@@ -290,6 +290,17 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 한도 있는 상품 하나를 이번 주기에 산 수입니다. */
+    REFLECT()
+    struct EconomyPurchaseUse
+    {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = EconomyProtocol::kMaxOfferIDSize )
+        string _offerID{};
+        PROPERTY( Min = 0 )
+        int64 _count{ 0 };
+    };
+
     /** @brief 지갑(`GetWallet`)의 응답입니다. 이 계정의 잔액 전부(스냅샷)입니다. */
     REFLECT()
     struct EconomyWalletReply
@@ -299,6 +310,8 @@ namespace sw
         vector<LedgerBalance> _listBalance{}; ///< 상한은 `OnlineLimit::kMaxBalanceCount` 와 같다
         PROPERTY()
         int64 _monthPaid{ 0 }; ///< 이번 달(UTC)에 결제한 금액(상품 `payAmount` 의 합). 미성년 월 한도는 클라이언트가 이 값으로 판정한다
+        PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
+        vector<EconomyPurchaseUse> _listPurchaseUse{}; ///< 한도 있는 상품 가운데 이번 주기에 산 것만. 남은 수는 화면이 상품 표의 `limit` 에서 뺀다
     };
 
     /** @brief 내역(`GetHistory`)의 응답입니다. */

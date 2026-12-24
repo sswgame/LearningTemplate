@@ -16,6 +16,7 @@ namespace sw
         , _listListing{}
         , _monthPaid{}
         , _listHistory{}
+        , _listPurchaseUse{}
         , _stashSlotCount{ 0 }
         , _revision{ 0 }
     {
@@ -33,6 +34,7 @@ namespace sw
         _listListing.clear();
         _monthPaid.reset();
         _listHistory.clear();
+        _listPurchaseUse.clear();
         _stashSlotCount = 0;
         ++_revision;
     }
@@ -95,7 +97,8 @@ namespace sw
 
     void EconomyClient::onCallSucceeded( EconomyMethod::GetWallet, const OnlineNoBody&, const EconomyWalletReply& reply )
     {
-        _monthPaid = reply._monthPaid;
+        _monthPaid       = reply._monthPaid;
+        _listPurchaseUse = reply._listPurchaseUse;
         applyBalances( reply._listBalance, EconomyBalanceUpdate::Snapshot ); // 지갑 응답은 전체 스냅샷이다
     }
 

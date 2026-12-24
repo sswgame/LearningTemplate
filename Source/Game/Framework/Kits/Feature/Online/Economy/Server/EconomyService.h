@@ -147,11 +147,13 @@ namespace sw
         uint8                       _bReplayed{ SW_FALSE };
         vector<EconomyListingView>  _listListing{};
         int64                       _monthPaid{ 0 };
+        vector<EconomyPurchaseUse>  _listPurchaseUse{};
 
         void assign( const EconomyWalletReply& reply )
         {
-            _listBalance = reply._listBalance;
-            _monthPaid   = reply._monthPaid;
+            _listBalance     = reply._listBalance;
+            _monthPaid       = reply._monthPaid;
+            _listPurchaseUse = reply._listPurchaseUse;
         }
         void assign( const EconomyMarketReply& reply )
         {

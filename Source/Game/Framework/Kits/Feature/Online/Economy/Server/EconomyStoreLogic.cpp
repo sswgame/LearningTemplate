@@ -710,6 +710,24 @@ namespace sw
         return true;
     }
 
+    bool EconomyStoreLogic::readPurchaseUse( IServiceStoreConnection& connection, const OfferCatalog& offers, uint64 accountID, UnixMilliseconds now, vector<EconomyPurchaseUse>& outListUse )
+    {
+        outListUse.clear();
+        for ( const OfferDef& offer : offers.getOffers() )
+        {
+            if ( offer._limitPerAccount <= 0 )
+                continue;
+            EconomyPurchaseCountRecord record;
+            const ServiceStoreResult   read = getPurchaseCountTable().read( connection, EconomyPurchaseCountKey{ accountID, offer._id }.view(), record );
+            if ( ServiceStoreResultInfo::isReadAnswered( read ) == false )
+                return false;
+            const bool bCurrent = read == ServiceStoreResult::Ok && record._periodIndex == offer.computeLimitPeriodIndex( now ) && record._count > 0;
+            if ( bCurrent && outListUse.size() < static_cast<size_t>( OnlineLimit::kMaxBalanceCount ) )
+                outListUse.push_back( EconomyPurchaseUse{ offer._id, record._count } );
+        }
+        return true;
+    }
+
     EconomyServiceResult EconomyStoreLogic::refundPurchase( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferCatalog& offers,
                                                             const EconomyRefundInput& input, EconomyPurchaseReply& outReply )
     {

@@ -147,6 +147,8 @@ namespace sw
         static const ServiceRecordTable<EconomyPurchaseCountRecord>& getPaidTable();          ///< "econ_paid" — 키 `<계정 16 진>`. 수는 이번 달 결제 금액, 주기 번호는 UTC 달
         /** @brief 이번 달 결제 금액을 읽습니다. 레코드가 없거나 지난 달이면 0 이고, 읽지 못하면 false 입니다. */
         [[nodiscard]] static bool readMonthPaid( IServiceStoreConnection& connection, uint64 accountID, UnixMilliseconds now, int64& outAmount );
+        /** @brief 한도 있는 상품마다 이번 주기에 산 수를 읽습니다(0 인 것은 담지 않는다). 읽지 못하면 false 입니다. */
+        [[nodiscard]] static bool readPurchaseUse( IServiceStoreConnection& connection, const OfferCatalog& offers, uint64 accountID, UnixMilliseconds now, vector<EconomyPurchaseUse>& outListUse );
         /**
          * @brief 상점 구매를 환불합니다. 상품의 `refundDays` 안이고 확정 상품일 때만 구매 분개를 거꾸로 냅니다. 받은 것을 이미 써서 모자라면 `kInsufficientFunds` 입니다.
          * @details 분개 키는 구매 키에서 만들어(`shop.refund/<구매 키의 16 진>`) 한 번만 적용된다. 구매 한도의 산 수는 같은 주기 안의 환불만 되돌린다.
