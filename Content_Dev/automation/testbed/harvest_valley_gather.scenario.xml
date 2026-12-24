@@ -14,6 +14,8 @@
 	<DevCommand line="farm.goto FarmGameMode bush"/>
 	<Action name="Farm.Interact"/>
 	<WaitUntil watch="FarmLife.Foraged" equals="1" timeoutFrames="10"/>
+	<Expect watch="Life.Level" key="Gathering" equals="1"/>
+	<Expect watch="Life.Energy" equals="100"/>
 
 	<!-- 낚시 (6 시대, 맑음) -->
 	<DevCommand line="farm.goto FarmGameMode pond"/>
@@ -61,6 +63,9 @@
 	<WaitUntil watch="FarmLife.MineFloor" equals="1" timeoutFrames="10"/>
 	<Action name="Farm.Interact"/>
 	<WaitUntil watch="Farm.Stamina" equals="95" timeoutFrames="10"/>
+	<!-- 생활 레벨: 채집 1 번 + 바위 2 개 = 경험치 30 이면 채집 2 레벨 -->
+	<Expect watch="Life.Level" key="Gathering" equals="2"/>
+	<Expect watch="Life.Level" key="Fishing" equals="1"/>
 
 	<!-- 부엌: 정어리 + 약초로 스튜를 끓여 먹으면 기력이 찬다(최대 100). 마을 사람이 곁에 없어 선물 키가 먹기다 -->
 	<DevCommand line="farm.give FarmGameMode sardine 1"/>

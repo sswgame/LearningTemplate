@@ -146,6 +146,20 @@ namespace sw
         }
     }
 
+    bool WesternHorseComponent::grantBond( int32 experience )
+    {
+        if ( _horse.has_value() == false || experience <= 0 )
+            return false;
+        _horse->addBondXP( static_cast<float32>( experience ) );
+        return true;
+    }
+
+    bool WesternHorseComponent::breedWith( WesternHorseComponent& partner )
+    {
+        const bool bOpen = _horse.has_value() && partner._horse.has_value();
+        return bOpen && _horse->breed( *partner._horse );
+    }
+
     WesternHorseReaction WesternHorseComponent::frighten( float32 amount )
     {
         if ( _horse.has_value() == false )

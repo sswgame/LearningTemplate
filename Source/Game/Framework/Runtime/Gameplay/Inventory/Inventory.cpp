@@ -627,6 +627,7 @@ namespace sw
         }
         io.list( slot._listDetachedPart );
         io.value( slot._enhanceLevel );
+        io.value( slot._enhanceFailCount );
         io.list( slot._listSocketed );
         io.list( slot._evolution._listPastForm );
         io.list( slot._listOption, InventoryInternal::kOptionStateMinBytes, [&io]( RolledOption& option )
@@ -640,7 +641,7 @@ namespace sw
                 values.setSchemaVersion( schemaVersion );
             (void)io.check( slot.setCustomization( values ) );
         }
-        (void)io.check( 0 <= slot._enhanceLevel && slot._listSocketed.size() <= InventorySlot::kMaxSockets );
+        (void)io.check( 0 <= slot._enhanceLevel && 0 <= slot._enhanceFailCount && slot._listSocketed.size() <= InventorySlot::kMaxSockets );
         (void)io.check( 0 <= slot._count && ( slot._count == 0 || slot._itemID.empty() == false ) );
     }
 

@@ -37,11 +37,13 @@ namespace
   <Item id="gem" socketKind="Gem"/>
   <Item id="ward" socketKind="Gem"/>
   <Item id="rune" socketKind="Rune"/>
+  <Item id="stacking" slot="MainHand" enhance="Stack"/>
   <Item id="shard" maxStack="20"/>
   <Item id="relic" slot="MainHand" options="2" rerollGold="5"><Option id="attack" min="1" max="9"/><Option id="speed" min="1" max="9"/><Option id="luck" min="1" max="9"/></Item>
   <EnhanceTable id="Sure"><Level success="1"><Stats attack="3"/><Material item="shard" count="1"/><Salvage item="shard" count="1"/></Level></EnhanceTable>
   <EnhanceTable id="Glass"><Level success="0" fail="Destroy"/></EnhanceTable>
   <EnhanceTable id="Sliding"><Level success="1"/><Level success="0" fail="Downgrade"/></EnhanceTable>
+  <EnhanceTable id="Stack"><Level success="0" pity="0.5"/><Level success="0" pity="1"/></EnhanceTable>
   <EnhanceTable id="Half"><Level success="0.5"/><Level success="0.5"/><Level success="0.5"/><Level success="0.5"/></EnhanceTable>
 </ItemCatalog>)";
 
@@ -167,6 +169,39 @@ SW_TEST_CASE( ItemWorkshopTest, ScreenPicksFirstFreeAndLastFilledSocket )
     const optional<int32> filled = ItemWorkshop::findLastFilledSocket( bag, equipment, hashed_string{}, blade );
     SW_REQUIRE_TRUE( filled.has_value() );
     SW_EXPECT_EQUAL( 0, *filled );
+}
+
+/** @brief [ItemWorkshopTest] 실패할 때마다 성공 확률이 pity 만큼 늘고, 성공하면 누적이 비며, 누적은 개체 상태로 왕복한다 */
+SW_TEST_CASE( ItemWorkshopTest, FailedEnhancementsRaiseTheChance )
+{
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kItemXML, "ItemWorkshopTest" ) );
+    Inventory bag{ items, 1 };
+    Equipment equipment{ items, "MainHand", nullptr, nullptr };
+    SW_REQUIRE_TRUE( bag.addStack( ItemWorkshopTestUtil::makePiece( "stacking" ) ) );
+    DeterministicRandom32 random{ 7 };
+    EnhanceResult         result = EnhanceResult::None;
+
+    SW_EXPECT_TRUE( ItemWorkshop::findEnhanceChancePercent( bag, equipment, hashed_string{}, 0 ) == optional<float32>{ 0.0f } );
+    SW_REQUIRE_TRUE( ItemWorkshop::enhance( bag, equipment, hashed_string{}, 0, random, result ) == InventoryCommandResult::Ok );
+    SW_EXPECT_TRUE( result == EnhanceResult::Kept );
+    SW_EXPECT_TRUE( bag.getSlot( 0 ).hasInstanceState() );
+    SW_EXPECT_TRUE( ItemWorkshop::findEnhanceChancePercent( bag, equipment, hashed_string{}, 0 ) == optional<float32>{ 50.0f } );
+
+    Archive written;
+    bag.writeState( written );
+    Inventory restored{ items, 1 };
+    Archive   reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_EXPECT_EQUAL( 1, restored.getSlot( 0 )._enhanceFailCount );
+
+    // 두 번 실패하면 100% 라 세 번째까지에는 반드시 성공하고 누적이 0 으로 돌아온다.
+    for ( int32 attempt = 0; attempt < 3 && bag.getSlot( 0 )._enhanceLevel == 0; ++attempt )
+    {
+        SW_REQUIRE_TRUE( ItemWorkshop::enhance( bag, equipment, hashed_string{}, 0, random, result ) == InventoryCommandResult::Ok );
+    }
+    SW_EXPECT_EQUAL( 1, bag.getSlot( 0 )._enhanceLevel );
+    SW_EXPECT_EQUAL( 0, bag.getSlot( 0 )._enhanceFailCount );
 }
 
 /** @brief [ItemWorkshopTest] 강화는 단계 표대로 오르고, 실패하면 하락 · 파괴(끼운 것은 돌아온다)하며, 재료가 모자라거나 마지막 단계면 거절한다 */

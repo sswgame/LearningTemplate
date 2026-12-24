@@ -166,6 +166,8 @@ namespace sw
         PROPERTY( DisplayName = "Stamina Recovery", Min = 0.0 )
         float32 _staminaRecovery{ 2.0f }; ///< 땅에 서거나 상승 기류를 타면 초당 차는 양
 
+        PROPERTY( DisplayName = "Aim Along Facing", Tooltip = "The rope and zip aim where the body faces instead of the control yaw (side view without a look input)" )
+        bool _bAimAlongFacing{ false };
         PROPERTY( DisplayName = "Rope Length", Min = 0.0, Units = "m" )
         float32 _ropeRange{ 30.0f };
         PROPERTY( DisplayName = "Hand Height", Min = 0.0, Units = "m" )

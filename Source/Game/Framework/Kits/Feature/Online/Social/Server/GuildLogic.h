@@ -179,6 +179,8 @@ namespace sw
         int64 _cost{ 0 };
         PROPERTY( Min = 1 )
         int32 _minLevel{ 1 };
+        PROPERTY()
+        GuildBaseTier _tier{ GuildBaseTier::Node };
     };
 
     /** @brief 길드 활동(납품 · 출석 · 퀘스트 · 버프 · 거점 전쟁)의 운영 값입니다. */
