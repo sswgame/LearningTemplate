@@ -109,13 +109,11 @@ namespace sw
         /** @brief 진화석(`Stone Item`)을 파티 맨 앞 개체에 씁니다. 진화하지 않으면 돌을 쓰지 않고 false 입니다. */
         [[nodiscard]] bool submitUseStone();
         /**
-         * @brief 걷는 중에 보이는 야생(`getFieldMonster`)에게 볼을 던집니다. 등 뒤에서 던지면 `Back Hit Multiplier` 가 곱해지고, 뿌리치면 그 개체와 전투가 열립니다.
+         * @brief 걷는 중에 들판에 보이는 야생에게 볼을 던집니다. 등 뒤에서 던지면 `Back Hit Multiplier` 가 곱해지고, 뿌리치면 그 개체와 전투가 열립니다.
          *        보이는 야생이 없거나 `Throw Range` 밖이거나 볼 · 싸울 개체가 없으면 false 입니다.
          */
         [[nodiscard]] bool submitThrowBall();
-        /** @brief 들판에 보이는 야생입니다. 없으면 종 id 가 비어 있습니다. */
-        const MonsterInstance& getFieldMonster() const { return _fieldMonster; }
-        AbsolutePosition       getFieldMonsterPosition() const { return AbsolutePosition::fromGround( _fieldMonsterPosition ); }
+        AbsolutePosition   getFieldMonsterPosition() const { return AbsolutePosition::fromGround( _fieldMonsterPosition ); }
         /** @brief 감시 값: 들판에 보이는 야생의 수(0 · 1)입니다. */
         FUNCTION( Watch = "MonsterCollector.FieldMonsters", Tooltip = "Wild monsters visible in the field" )
         int32 getFieldMonsterCount() const { return _fieldMonster._speciesID.empty() ? 0 : 1; }

@@ -25,6 +25,13 @@
 	<Expect watch="MonsterCollector.FoeStanding" equals="2"/>
 	<Action name="MonsterCollector.Target"/>
 	<Action name="MonsterCollector.Attack"/>
-	<WaitUntil watch="MonsterCollector.CommandSlot" equals="0" timeoutFrames="30"/>
+	<WaitUntil watch="MonsterCollector.FoeStanding" equals="1" timeoutFrames="30"/>
+	<Expect watch="MonsterCollector.CommandSlot" equals="0"/>
+	<!-- 대상은 이미 둘째 상대다 -->
+	<Action name="MonsterCollector.Attack"/>
+	<WaitUntil watch="MonsterCollector.CommandSlot" equals="1" timeoutFrames="30"/>
+	<Action name="MonsterCollector.Attack"/>
+	<WaitUntil watch="MonsterCollector.Phase" is="Explore" timeoutFrames="30"/>
+	<ExpectLog id="MonsterCollector.TrainerBeaten" count="1"/>
 	<Pass/>
 </Scenario>

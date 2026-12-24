@@ -680,6 +680,7 @@ namespace sw
             else if ( growth._kind == MonsterGrowthEvent::Kind::CanEvolve )
                 continue; // 진화는 전투 뒤에 게임이 조건을 다시 보고 한다(`MonsterInstance::findEvolution`)
             pushEvent( kind, position, growth._level, growth._id );
+            _eventBuffer.getLast()._partyIndex = _arrPosition[position]._activeIndex;
         }
     }
 

@@ -238,6 +238,25 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, ThrowFromBehindCatchesTheVisibleWild
     fixture._manager.endPlay();
 }
 
+/** @brief [MonsterCollectorGameModeTest] 결함: 상대의 쓰러진 자리를 아무도 채우지 않아 예비가 있는 트레이너전이 멈췄다 */
+SW_TEST_CASE( MonsterCollectorGameModeTest, TrainerSendsTheNextMonsterAfterAFaint )
+{
+    const test::ScopedScratchDomain domain;
+    MonsterCollectorGameModeFixture fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain, "_restPosition=\"0,0\" _useRadius=\"1\" _trainerPosition=\"0,0\" _trainerLevel=\"3\" ",
+                                         "<_listTrainerFoe><item>glintbug</item><item>glintbug</item></_listTrainerFoe>" ) );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture.beginPlay();
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitChallenge() );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitAttack( 0 ) );
+    SW_EXPECT_EQUAL( MonsterCollectorPhase::Battle, fixture._pGameMode->getPhase() );
+    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getFoeStandingCount() );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitAttack( 0 ) );
+    SW_EXPECT_EQUAL( MonsterCollectorPhase::Explore, fixture._pGameMode->getPhase() );
+    SW_EXPECT_EQUAL( 1, test::ReflectedFieldRead::read<int32>( *fixture._pGameMode, kTrainerWinCountField ) );
+    fixture._manager.endPlay();
+}
+
 /** @brief [MonsterCollectorGameModeTest] 교환은 원하는 종이 앞설 때 한 번이고, 받은 개체는 교환 진화를 하며 도감에 둘 다 남는다 */
 SW_TEST_CASE( MonsterCollectorGameModeTest, TradeHandsOverALeadAndTriggersTradeEvolution )
 {

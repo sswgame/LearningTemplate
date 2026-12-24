@@ -136,6 +136,7 @@ namespace sw
         float32       _multiplier{ 1.0f };
         int32         _position{ 0 }; ///< 전투 자리(`MonsterBattle::computePosition`). 편은 `computeTeam` 다
         int32         _value{ 0 };
+        int32         _partyIndex{ 0 }; ///< 성장 사건(`LevelUp` · `LearnedMove` · `MoveLearnBlocked`)의 개체. 자리는 같은 라운드에 빌 수 있다
         Kind          _kind{ Kind::MoveUsed };
     };
 } // namespace sw

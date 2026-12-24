@@ -19,7 +19,7 @@ namespace sw
     {
         struct MonsterCollectorGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "MCGM", 2 };
+            static constexpr FormatDesc kStateFormat{ "MCGM", 3 };
             static constexpr uint32     kFieldMonsterStream = 0x46494c44u; ///< 들판 야생의 난수를 걸음 조우의 수열과 가른다
         };
     } // namespace
@@ -78,6 +78,21 @@ namespace sw
             if ( _pCatalog->findSpecies( foe.key() ) != nullptr )
                 continue;
             SW_LOG_ERROR_ID( "MonsterCollector.TrainerSpeciesUnknown", "Monster collector game mode: trainer species '%#' is not in the catalog - the outing does not open", foe.c_str() );
+            return false;
+        }
+        for ( const CatalogKey<MonsterSpeciesDef>& foe : _listTwinFoe )
+        {
+            if ( _pCatalog->findSpecies( foe.key() ) != nullptr )
+                continue;
+            SW_LOG_ERROR_ID( "MonsterCollector.TrainerSpeciesUnknown", "Monster collector game mode: trainer species '%#' is not in the catalog - the outing does not open", foe.c_str() );
+            return false;
+        }
+        for ( const CatalogKey<MonsterTraitDef>& item : _listHeldItem )
+        {
+            const MonsterTraitDef* const pItem = _pCatalog->findTrait( item.key() );
+            if ( pItem != nullptr && pItem->_bItem )
+                continue;
+            SW_LOG_ERROR_ID( "MonsterCollector.HeldItemUnknown", "Monster collector game mode: held item '%#' is not an item of the catalog - the outing does not open", item.c_str() );
             return false;
         }
         const bool bNoTrade      = _tradeWant.empty() && _tradeGive.empty();
@@ -298,11 +313,9 @@ namespace sw
     {
         if ( isCampUsable() == false || _givenItemCount >= static_cast<int32>( _listHeldItem.size() ) )
             return false;
-        MonsterInstance&                   lead  = requireRun()._storage.getParty().front(); // 열린 판의 파티는 비지 않는다
-        const CatalogKey<MonsterTraitDef>& item  = _listHeldItem[static_cast<size_t>( _givenItemCount )];
-        const MonsterTraitDef* const       pItem = _pCatalog->findTrait( item.key() );
-        const bool                         bItem = pItem != nullptr && pItem->_bItem;
-        if ( bItem == false || lead._heldItemID.empty() == false )
+        MonsterInstance&                   lead = requireRun()._storage.getParty().front(); // 열린 판의 파티는 비지 않는다
+        const CatalogKey<MonsterTraitDef>& item = _listHeldItem[static_cast<size_t>( _givenItemCount )];
+        if ( lead._heldItemID.empty() == false )
             return false;
         lead._heldItemID = item.key();
         ++_givenItemCount;
@@ -532,6 +545,16 @@ namespace sw
                 (void)battle.setAction( position, *foeAction ); // 빈 슬롯이 아닌 것을 골랐다
         }
         battle.resolveRound();
+        // 상대의 빈 자리는 다음 개체가 바로 채운다. 교체 대기는 남은 개체가 있을 때만 걸린다.
+        for ( optional<int32> position = battle.findSwitchPosition( MonsterBattle::kFoeTeam ); position.has_value(); position = battle.findSwitchPosition( MonsterBattle::kFoeTeam ) )
+        {
+            const int32 partySize = static_cast<int32>( battle.getParty( MonsterBattle::kFoeTeam ).size() );
+            for ( int32 index = 0; index < partySize; ++index )
+            {
+                if ( battle.switchFainted( *position, index ) )
+                    break;
+            }
+        }
         settleBattle();
         return true;
     }
@@ -571,7 +594,7 @@ namespace sw
             else if ( event._kind == MonsterBattleEvent::Kind::MoveLearnBlocked )
             {
                 _pendingMove    = event._id; // 경험치를 받은 개체는 그 자리에 선 개체다
-                _pendingMonster = run._battle.getActiveIndex( event._position );
+                _pendingMonster = event._partyIndex;
                 SW_LOG_INFO_ID( "MonsterCollector.MoveLearnBlocked", "[MonsterCollector] the moves are full - '%#' waits for a slot to forget", event._id.c_str() );
             }
         }
