@@ -5,6 +5,7 @@
  *          정점 변형 · 그림자 · 깊이 패스 · G버퍼 서명 · 보기 모드 · 반투명 알파는 뼈대가 한다.
  *          조명은 뼈대의 기본 PBR 이다(디퍼드 조명 패스와 같은 식).
  *          머티리얼 define: `MATERIAL_WORLD_UV`(월드 좌표 트라이플래너 UV — 블록아웃용) · `MATERIAL_BLEND_TRANSLUCENT`(반투명, 머티리얼 alphaMode="Blend" 와 짝).
+ *          `MATERIAL_UV_OFFSET`(알베도 UV 이동 `_uvOffset` — 벨트. 값은 컴포넌트가 인스턴스로 준다).
  *          알파 컷오프는 이 셰이더에 없다(`MATERIAL_ALPHA_CUTOFF` 는 `#error`) — 컷오프 프로퍼티가 필요하면 머티리얼 구조체에 더하고 표면 훅이 채운다.
  */
 #include "lighting.hlsli"
@@ -20,6 +21,12 @@ SW_MATERIAL_BEGIN
     uint   _albedoMap;
     // 원소 크기를 16 의 배수로 — DX 의 촘촘한 간격과 GL std430 배열 간격이 같아야 한다(ShaderBindingValidator::validateStructuredElementLayouts). 머티리얼 속성이 아니다
     SW_MATERIAL_PADDING( 0 );
+#if defined( MATERIAL_UV_OFFSET )
+    // 알베도 UV 이동(벨트 흐름). 시간이 아니라 컴포넌트가 실제 이동 거리로 준다. std430 의 float2 는 8 바이트 정렬이라 이 자리(32)에 둔다
+    float2 _uvOffset;
+    SW_MATERIAL_PADDING( 1 );
+    SW_MATERIAL_PADDING( 2 );
+#endif
 }
 SW_MATERIAL_END
 
@@ -53,7 +60,11 @@ float4 sampleSurfaceTexture( PixelContext context )
 #else
 float4 sampleSurfaceTexture( PixelContext context )
 {
+    #if defined( MATERIAL_UV_OFFSET )
+    return MaterialTexture::sampleIndex( context._material._albedoMap, context._uv + context._material._uvOffset );
+    #else
     return MaterialTexture::sampleIndex( context._material._albedoMap, context._uv );
+    #endif
 }
 #endif
 

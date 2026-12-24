@@ -50,6 +50,10 @@ namespace sw
 
         /** @brief 표면 반응 · 수면 · 박힘을 켭니다. 켜지 않은 세계의 탄은 막히면 끝납니다. 인자는 이 객체보다 오래 살아야 합니다. */
         void setSurfaceContext( const GameObjectManager& manager, const SurfaceKindTable& table, const TagContainer& shotTags );
+        /** @brief 탄의 폭발이 힘장에 주는 중심 속도 변화(m/s)입니다. 0 이면 바람이 없습니다. */
+        void setBlastWindSpeed( float32 windSpeed ) { _blastWindSpeed = windSpeed; }
+        /** @brief 이번 걸음에 날아간 구간(남은 탄과 끝난 탄)의 연막 구멍을 냅니다. @p listEvent 는 그 걸음의 `step` 결과입니다. */
+        static void publishSmokeHoles( const GameObjectManager& manager, const ProjectileSimulation& simulation, const vector<ProjectileEvent>& listEvent );
 
         bool                      findTargetPoint( const ProjectileState& projectile, float3& outPoint ) const override;
         bool                      sweep( const ProjectileState& projectile, const float3& from, const float3& to, ProjectileHit& outHit ) const override;
@@ -78,6 +82,7 @@ namespace sw
         const TagContainer*             _pShotTags; ///< 표면 문맥 — 반응 줄의 태그 조건
         uint64                          _ownerID;
         float32                         _hitRadius;
+        float32                         _blastWindSpeed;
     };
 
     /**
@@ -166,8 +171,11 @@ namespace sw
         TagContainer _shotTags{};
         PROPERTY( Category = "Turret", DisplayName = "Projectile Density", Min = 0.01, Tooltip = "Density of the flying shot (water = 1); decides whether it floats" )
         float32 _projectileDensity{ 7.8f };
-        PROPERTY( Category = "Turret", DisplayName = "Blast Radius", Min = 0.0, Tooltip = "A flying shot that ends damages targets within this radius", Units = m )
+        PROPERTY( Category = "Turret", DisplayName = "Blast Radius", Min = 0.0, Tooltip = "A flying shot that ends on a hit damages targets within this radius and clears smoke there", Units = m )
         float32 _projectileBlastRadius{ 0.0f };
+        PROPERTY( Category = "Turret", DisplayName = "Blast Wind Speed", Min = 0.0, Units = "m/s",
+                  Tooltip = "Outward speed the shot's blast gives effects, cloth, rigid bodies and characters within the radius (0 = none)" )
+        float32 _projectileBlastWindSpeed{ 0.0f };
         PROPERTY( Category = "Turret", DisplayName = "Recover Radius", Min = 0.0, Tooltip = "recoverStuck picks up stuck shots within this radius", Units = m )
         float32 _recoverRadius{ 3.0f };
         PROPERTY( Category = "Turret", DisplayName = "Fire Forward", Tooltip = "Fire along the forward axis every interval instead of at tagged targets" )

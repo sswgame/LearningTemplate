@@ -53,6 +53,10 @@ namespace sw
         int32 _requiredLevel{ 0 };
         PROPERTY( Name = "known" )
         uint8 _bStartsKnown : 1; ///< 처음부터 아는 레시피인지 여부(아니면 설계도나 레시피 책으로 배워야 한다)
+        PROPERTY( Name = "inheritEnhance" )
+        uint8 _bInheritEnhance : 1; ///< 재료 개체의 가장 높은 강화 단계를 결과 장비가 잇는다
+        PROPERTY( Name = "inheritSockets" )
+        uint8 _bInheritSockets : 1; ///< 재료 개체에 끼운 것을 결과 장비의 맞는 칸에 옮긴다(잇지 않거나 남은 것은 가방에 돌려준다)
 
         RecipeDef();
     };
@@ -79,6 +83,7 @@ namespace sw
      * @class RecipeCatalog
      * @brief `<RecipeCatalog><Recipe id="potion" station="Alchemy" time="2" level="1" known="false"><In item="herb" count="2"/>
      *        <Tool item="mortar"/><Out item="potion" count="1"/></Recipe></RecipeCatalog>` 를 읽습니다.
+     * @details 장비를 재료로 새 장비를 만드는 조합도 레시피 하나다. 재료 개체의 강화 단계 · 끼운 것을 이을지는 `inheritEnhance` · `inheritSockets` 로 정한다.
      */
     class SW_GAME_API RecipeCatalog : public GameCatalog<RecipeDef, XMLCatalog<RecipeCatalog>>
     {
@@ -129,7 +134,7 @@ namespace sw
     class SW_GAME_API Crafter
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "CRFT" };
+        static constexpr FormatDesc kStateFormat{ "CRFT", 1 }; ///< 1: 재료 조각에 강화 단계 · 어빌리티 칸. 옛 판은 읽지 않는다
         /** @brief 한 번에 만드는 횟수의 상한입니다. 횟수는 명령 바이트로 오므로 재료 곱(int64)과 횟수만큼 도는 재료 꺼내기를 묶는다. */
         static constexpr int32 kMaxBatch = 9999;
 

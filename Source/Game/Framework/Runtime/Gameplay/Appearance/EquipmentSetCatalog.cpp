@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/EquipmentSetCatalog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -89,6 +90,36 @@ namespace sw
                         context.addError( "Appearance.SetCompleteShape", "%#: set '%#' <Complete> needs a visual and slots", _source._path, _set._id.c_str() );
                     return true;
                 }
+                bool readBonus( const XMLNode& node, ValidationContext& context )
+                {
+                    EquipmentSetBonusDef bonus = GameDataXML::readDef<EquipmentSetBonusDef>( node, _source, context )._value;
+                    AppearanceXMLUtil::readNameList( node, "effects", bonus._listEffect, context );
+                    if ( bonus._listEffect.empty() )
+                        context.addError( "Appearance.SetBonusShape", "%#: set '%#' <Bonus> needs effects", _source._path, _set._id.c_str() );
+                    else if ( VectorUtil::containsBy<&EquipmentSetBonusDef::_pieces>( _set._listBonus, bonus._pieces ) )
+                        context.addError( "Appearance.SetBonusDuplicate", "%#: set '%#' has two <Bonus pieces=\"%#\">", _source._path, _set._id.c_str(), bonus._pieces );
+                    _set._listBonus.push_back( std::move( bonus ) );
+                    return true;
+                }
+            };
+
+            /** @brief 루트의 `<Set>` · `<Exclusive>` 를 읽는 쪽입니다. */
+            struct RootReader
+            {
+                XMLCatalogEntryReader<EquipmentSetDef> _entry;
+                vector<vector<hashed_string>>&         _listExclusive;
+
+                bool readSet( const XMLNode& node, ValidationContext& context ) { return readEntry( _entry, node, context ); }
+                bool readExclusive( const XMLNode& node, ValidationContext& context )
+                {
+                    vector<hashed_string> listItem;
+                    AppearanceXMLUtil::readNameList( node, "items", listItem, context );
+                    if ( listItem.size() < 2 )
+                        context.addError( "Appearance.ExclusiveShape", "%#: <Exclusive> needs two items or more", _entry._source._path );
+                    else
+                        _listExclusive.push_back( std::move( listItem ) );
+                    return true;
+                }
             };
 
             /** @brief `<Set>` 하나를 읽어 카탈로그에 더합니다. 줄은 늘 true 다(위와 같은 까닭). */
@@ -104,6 +135,7 @@ namespace sw
                     Element::of<&SetReader::readPiece>( "Piece" ),
                     Element::of<&SetReader::readVariant>( "Variant" ),
                     Element::of<&SetReader::readComplete>( "Complete" ).once(),
+                    Element::of<&SetReader::readBonus>( "Bonus" ),
                 };
                 SetReader setReader{ def, source };
                 (void)XMLElementReadResult::readChildren( setReader, node, context, kArrElement, source );
@@ -122,6 +154,11 @@ namespace sw
                     if ( hasPieceSlot( def._listPiece, slot ) == false )
                         context.addError( "Appearance.SetCompleteSlotUnknown", "%#: set '%#' <Complete> names slot '%#' the set has no piece for", source._path, def._id.c_str(), slot.c_str() );
                 }
+                for ( const EquipmentSetBonusDef& bonus : def._listBonus )
+                {
+                    if ( bonus._pieces > static_cast<int32>( def._listPiece.size() ) )
+                        context.addError( "Appearance.SetBonusUnreachable", "%#: set '%#' <Bonus pieces=\"%#\"> is more than the set has", source._path, def._id.c_str(), bonus._pieces );
+                }
                 (void)GameDataXML::addUnique( def, node, source, context, reader._catalog ); // 겹친 id 는 더하지 않고 오류로 남는다
                 return true;
             }
@@ -136,8 +173,48 @@ namespace sw
         clear();
         const size_t errorCountBefore = context.getIssues().size();
         (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, source );
-        (void)XMLCatalogEntryReader<EquipmentSetDef>::readRoot<&EquipmentSetCatalogInternal::readEntry>( _setCatalog, root, "Set", context, source );
+        using RootReader                       = EquipmentSetCatalogInternal::RootReader;
+        using Element                          = XMLCatalogElement<RootReader>;
+        static constexpr Element kArrElement[] = {
+            Element::of<&RootReader::readSet>( "Set" ),
+            Element::of<&RootReader::readExclusive>( "Exclusive" ),
+        };
+        RootReader reader{
+            XMLCatalogEntryReader<EquipmentSetDef>{ _setCatalog, source },
+            _listExclusive
+        };
+        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source );
         return context.getIssues().size() == errorCountBefore;
+    }
+
+    bool EquipmentSetCatalog::isExclusive( const hashed_string& itemA, const hashed_string& itemB ) const
+    {
+        if ( itemA == itemB )
+            return false;
+        return ContainerUtil::containsIf( _listExclusive, [&]( const vector<hashed_string>& listItem )
+        { return VectorUtil::contains( listItem, itemA ) && VectorUtil::contains( listItem, itemB ); } );
+    }
+
+    void EquipmentSetCatalog::collectBonusEffects( const vector<EquipmentSlot>& listSlot, const hashed_string& bodyType, vector<EquipmentWornEffect>& outListEffect ) const
+    {
+        for ( const EquipmentSetDef& set : _setCatalog.getAll() )
+        {
+            if ( set._listBonus.empty() )
+                continue;
+            const int32 wornCount = computeProgress( set._id, listSlot, bodyType )._equippedCount;
+            for ( const EquipmentSetBonusDef& bonus : set._listBonus )
+            {
+                if ( wornCount < bonus._pieces )
+                    continue;
+                StringBuilder<constant::buffer::kMax128> sourceName;
+                sourceName.appendFormat( "set:%#/%#", set._id.c_str(), bonus._pieces );
+                const hashed_string sourceID( sourceName.c_str() );
+                for ( const hashed_string& effectID : bonus._listEffect )
+                {
+                    outListEffect.push_back( EquipmentWornEffect{ effectID, sourceID } );
+                }
+            }
+        }
     }
 
     void EquipmentSetCatalog::computePieces( const EquipmentSetDef& def, const hashed_string& bodyType, vector<EquipmentSetPieceDef>& outListPiece ) const

@@ -17,6 +17,7 @@ namespace sw
         , _state{}
         , _vehicle{}
         , _vehicleChassis{}
+        , _driveModifier{}
     {
     }
 
@@ -44,33 +45,41 @@ namespace sw
     PhysicsWheeledVehicleDesc WheeledVehicleComponent::makeVehicleDesc() const
     {
         PhysicsWheeledVehicleDesc desc;
-        desc._engineMaxTorque = _engineMaxTorque;
-        desc._engineMaxRpm    = _engineMaxRpm;
-        // 앞 왼쪽 · 앞 오른쪽 · 뒤 왼쪽 · 뒤 오른쪽(왼쪽이 −X).
-        const float32 arrAxle[2] = { _frontAxle, _rearAxle };
-        const float32 arrSide[2] = { -_halfTrack, _halfTrack };
-        for ( uint32 axleIndex = 0; axleIndex < 2; ++axleIndex )
+        desc._engineMaxTorque      = _engineMaxTorque;
+        desc._engineMaxRpm         = _engineMaxRpm;
+        desc._maxLeanAngle         = _maxLeanAngle.radians();
+        desc._listGearRatio        = _listGearRatio;
+        desc._listReverseGearRatio = _listReverseGearRatio;
+        desc._finalDriveRatio      = _finalDriveRatio;
+        desc._gearSwitchTime       = _gearSwitchTime;
+        // 바퀴 번호는 차축 차례, 차축 안에서는 왼쪽(−X) · 오른쪽이다.
+        for ( const VehicleAxle& axle : _listAxle )
         {
-            for ( const float32 side : arrSide )
+            const bool   bSingle    = axle._halfTrack <= 0.0f;
+            const uint32 wheelCount = bSingle ? 1u : 2u;
+            const int32  firstWheel = static_cast<int32>( desc._listWheel.size() );
+            for ( uint32 sideIndex = 0; sideIndex < wheelCount; ++sideIndex )
             {
                 PhysicsWheelDesc wheel;
-                wheel._position            = float3{ side, _wheelMountHeight, arrAxle[axleIndex] };
+                const float32    side      = bSingle ? 0.0f : ( sideIndex == 0 ? -axle._halfTrack : axle._halfTrack );
+                wheel._position            = float3{ side, _wheelMountHeight, axle._position };
                 wheel._radius              = _wheelRadius;
                 wheel._width               = _wheelWidth;
                 wheel._suspensionMinLength = _suspensionMinLength;
                 wheel._suspensionMaxLength = _suspensionMaxLength;
                 wheel._suspensionFrequency = _suspensionFrequency;
                 wheel._suspensionDamping   = _suspensionDamping;
-                wheel._maxSteerAngle       = axleIndex == 0 ? _maxSteerAngle.radians() : 0.0f;
+                wheel._maxSteerAngle       = axle._bSteered ? _maxSteerAngle.radians() : 0.0f;
                 wheel._maxBrakeTorque      = _maxBrakeTorque;
-                wheel._maxHandBrakeTorque  = axleIndex == 0 ? 0.0f : _maxHandBrakeTorque;
+                wheel._maxHandBrakeTorque  = axle._bHandBrake ? _maxHandBrakeTorque : 0.0f;
                 desc._listWheel.push_back( wheel );
             }
+            if ( axle._bDriven )
+            {
+                desc._listDrivenAxle.push_back( firstWheel );
+                desc._listDrivenAxle.push_back( bSingle ? kPhysicsNoWheel : firstWheel + 1 );
+            }
         }
-        if ( _drive != WheelDrive::Rear )
-            desc._listDrivenAxle.insert( desc._listDrivenAxle.end(), { 0, 1 } );
-        if ( _drive != WheelDrive::Front )
-            desc._listDrivenAxle.insert( desc._listDrivenAxle.end(), { 2, 3 } );
         return desc;
     }
 
@@ -114,6 +123,7 @@ namespace sw
         VehicleDriverInput input;
         _inputSlot.edit( [&input]( const VehicleDriverInput& stored )
         { input = stored; } );
+        _driveModifier.apply( input._forward, input._right, _state._forwardSpeed );
         pScene->setVehicleInput( _vehicle, input._forward, input._right, input._brake, input._handBrake );
     }
 

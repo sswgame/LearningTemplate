@@ -11,6 +11,7 @@
 #include "Core/Container/unordered_set.h"
 
 #include "Engine/World/Physics/IPhysicsScene.h"
+#include "Engine/World/Physics/Jolt/JoltBeltVehicleController.h"
 
 #include <Jolt/Jolt.h>
 #include <Jolt/Physics/Body/BodyID.h>
@@ -28,8 +29,10 @@ namespace sw
     class JoltVehicleManager
     {
     public:
-        explicit JoltVehicleManager( JPH::PhysicsSystem& system )
+        /** @param mapSurfaceVelocity 씬의 면 속도 표(컨베이어)입니다. 차의 제어기가 스텝 중에 읽습니다. */
+        JoltVehicleManager( JPH::PhysicsSystem& system, const JoltSurfaceVelocityMap& mapSurfaceVelocity )
             : _system{ system }
+            , _mapSurfaceVelocity{ mapSurfaceVelocity }
         {
         }
         ~JoltVehicleManager() { clear(); }
@@ -84,7 +87,8 @@ namespace sw
         void remove( Record& record );
 
     private:
-        JPH::PhysicsSystem&     _system;
-        SlotHandleTable<Record> _vehicles;
+        JPH::PhysicsSystem&           _system;
+        const JoltSurfaceVelocityMap& _mapSurfaceVelocity;
+        SlotHandleTable<Record>       _vehicles;
     };
 } // namespace sw

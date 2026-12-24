@@ -149,6 +149,8 @@ namespace sw
         /** @brief 지금 보이는 대상 중 @p origin 에 가장 가까운 것입니다. 없으면 nullptr 입니다. */
         const AIPerceivedTarget* findNearestSeen( const float3& origin ) const;
         void                     clearAll() { _listTarget.clear(); }
+        /** @brief 읽은 기억의 대상 id 를 지금 오브젝트 id 로 옮깁니다. id 가 오브젝트 id 인 쪽(씬 감각)만 부릅니다. */
+        void remapObjectIDs( const StateIO& io );
         /** @brief 기억한 대상(절대 자리 · 나이 · 보임)입니다. 감각 설정은 쓰는 쪽이 감지마다 넣는다. */
         SW_DECLARE_STATE_IO();
 

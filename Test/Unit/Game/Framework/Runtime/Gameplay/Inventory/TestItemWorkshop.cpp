@@ -1,0 +1,289 @@
+// ItemWorkshopTest — 장비 개체 상태: 강화 단계 · 어빌리티 칸의 왕복, 끼우기 · 강화 · 분해 · 조합의 승계, 세트 효과 · 함께 못 끼는 조합(nogpu).
+#include "pch.h"
+
+#include "Core/Math/DeterministicRandom32.h"
+
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
+
+#include "Game/Framework/Runtime/Gameplay/Appearance/EquipmentSetCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
+#include "Framework/TestCaseRegistration.h"
+
+SW_TEST_FILE_BEGIN( TestItemWorkshop )
+
+using namespace sw;
+
+namespace
+{
+    constexpr const utf8* kItemXML = R"(<ItemCatalog>
+  <Item id="blade" slot="MainHand" sockets="Gem,Gem" enhance="Sure"><Stats attack="6"/><Salvage item="shard" count="2"/></Item>
+  <Item id="plain_blade" slot="MainHand" sockets="Gem" enhance="Sure"/>
+  <Item id="glass_blade" slot="MainHand" sockets="Gem" enhance="Glass"/>
+  <Item id="sliding" slot="MainHand" enhance="Sliding"/>
+  <Item id="coin" slot="MainHand" enhance="Half"/>
+  <Item id="helm" slot="Head"/>
+  <Item id="boots" slot="Feet"/>
+  <Item id="bow" slot="MainHand"/>
+  <Item id="shield" slot="OffHand"/>
+  <Item id="sigil" bound="true"/>
+  <Item id="gem" socketKind="Gem"/>
+  <Item id="ward" socketKind="Gem"/>
+  <Item id="rune" socketKind="Rune"/>
+  <Item id="shard" maxStack="20"/>
+  <EnhanceTable id="Sure"><Level success="1"><Stats attack="3"/><Material item="shard" count="1"/><Salvage item="shard" count="1"/></Level></EnhanceTable>
+  <EnhanceTable id="Glass"><Level success="0" fail="Destroy"/></EnhanceTable>
+  <EnhanceTable id="Sliding"><Level success="1"/><Level success="0" fail="Downgrade"/></EnhanceTable>
+  <EnhanceTable id="Half"><Level success="0.5"/><Level success="0.5"/><Level success="0.5"/><Level success="0.5"/></EnhanceTable>
+</ItemCatalog>)";
+
+    struct ItemWorkshopTestUtil
+    {
+        static InventorySlot makePiece( const utf8* pItem )
+        {
+            InventorySlot piece;
+            piece._itemID = hashed_string( pItem );
+            piece._count  = 1;
+            return piece;
+        }
+
+        /** @brief 가방에서 @p pItem 이 든 첫 칸입니다. 없으면 `InventoryCommand::kNoSlot` 입니다. */
+        static int32 findSlot( const Inventory& bag, const utf8* pItem ) { return bag.findFirstSlot( hashed_string( pItem ) ).value_or( InventoryCommand::kNoSlot ); }
+
+        /** @brief 씨앗 @p seed 로 반반 강화를 네 번 굴린 결과입니다. */
+        static vector<EnhanceResult> rollHalfChances( const ItemCatalog& items, uint32 seed )
+        {
+            Inventory bag{ items, 1 };
+            Equipment equipment{ items, "MainHand", nullptr, nullptr };
+            SW_EXPECT_TRUE( bag.addStack( makePiece( "coin" ) ) );
+            DeterministicRandom32 random{ seed };
+            vector<EnhanceResult> listResult;
+            for ( int32 attempt = 0; attempt < 4; ++attempt )
+            {
+                EnhanceResult result = EnhanceResult::None;
+                SW_EXPECT_TRUE( ItemWorkshop::enhance( bag, equipment, hashed_string{}, 0, random, result ) == InventoryCommandResult::Ok );
+                listResult.push_back( result );
+            }
+            return listResult;
+        }
+    };
+} // namespace
+
+/** @brief [ItemWorkshopTest] 강화 단계 · 끼운 것은 개체 상태다 — 상태 바이트를 왕복하고, 비교와 옮기기에 든다 */
+SW_TEST_CASE( ItemWorkshopTest, EnhanceLevelAndSocketsAreInstanceState )
+{
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kItemXML, "ItemWorkshopTest" ) );
+    InventorySlot piece = ItemWorkshopTestUtil::makePiece( "blade" );
+    piece._enhanceLevel = 1;
+    piece.setSocketed( 1, hashed_string( "gem" ) );
+    SW_EXPECT_TRUE( piece.hasInstanceState() );
+
+    Inventory original{ items, 2 };
+    SW_REQUIRE_TRUE( original.addStack( piece ) );
+    Archive written;
+    original.writeState( written );
+    Inventory restored{ items, 2 };
+    Archive   reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_EXPECT_TRUE( restored.getSlot( 0 ).isSameContent( piece ) );
+
+    InventorySlot plain = piece;
+    plain._enhanceLevel = 0;
+    SW_EXPECT_FALSE( plain.isSameContent( piece ) );
+    InventorySlot emptied = piece;
+    emptied.setSocketed( 1, hashed_string{} );
+    SW_EXPECT_FALSE( emptied.isSameContent( piece ) );
+    InventorySlot copied = ItemWorkshopTestUtil::makePiece( "blade" );
+    copied.copyInstanceState( piece );
+    SW_EXPECT_TRUE( copied.isSameContent( piece ) );
+}
+
+/** @brief [ItemWorkshopTest] 강화는 단계 표대로 오르고, 실패하면 하락 · 파괴(끼운 것은 돌아온다)하며, 재료가 모자라거나 마지막 단계면 거절한다 */
+SW_TEST_CASE( ItemWorkshopTest, EnhanceFollowsTheLevelTable )
+{
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kItemXML, "ItemWorkshopTest" ) );
+    Inventory     bag{ items, 8 };
+    Equipment     equipment{ items, "MainHand", nullptr, nullptr };
+    InventorySlot glass = ItemWorkshopTestUtil::makePiece( "glass_blade" );
+    glass.setSocketed( 0, hashed_string( "gem" ) );
+    SW_REQUIRE_TRUE( bag.addStack( ItemWorkshopTestUtil::makePiece( "blade" ) ) );
+    SW_REQUIRE_TRUE( bag.addStack( glass ) );
+    SW_REQUIRE_TRUE( bag.addStack( ItemWorkshopTestUtil::makePiece( "sliding" ) ) );
+    SW_REQUIRE_EQUAL( 1, bag.addItem( hashed_string( "shard" ), 1 ) );
+
+    DeterministicRandom32 random{ 1234u };
+    EnhanceResult         result = EnhanceResult::None;
+    const int32           blade  = ItemWorkshopTestUtil::findSlot( bag, "blade" );
+    SW_EXPECT_TRUE( ItemWorkshop::enhance( bag, equipment, hashed_string{}, blade, random, result ) == InventoryCommandResult::Ok );
+    SW_EXPECT_TRUE( result == EnhanceResult::Success );
+    SW_EXPECT_EQUAL( 1, bag.getSlot( blade )._enhanceLevel );
+    SW_EXPECT_EQUAL( 0, bag.getItemCount( hashed_string( "shard" ) ) );
+    SW_EXPECT_TRUE( ItemWorkshop::evaluateEnhance( bag, equipment, hashed_string{}, blade ) == InventoryCommandResult::NotUsable ); // 마지막 단계
+
+    SW_REQUIRE_TRUE( bag.addStack( ItemWorkshopTestUtil::makePiece( "plain_blade" ) ) );
+    const int32 plain = ItemWorkshopTestUtil::findSlot( bag, "plain_blade" );
+    SW_EXPECT_TRUE( ItemWorkshop::evaluateEnhance( bag, equipment, hashed_string{}, plain ) == InventoryCommandResult::InvalidCount ); // 재료 없음
+
+    const int32 sliding = ItemWorkshopTestUtil::findSlot( bag, "sliding" );
+    SW_EXPECT_TRUE( ItemWorkshop::enhance( bag, equipment, hashed_string{}, sliding, random, result ) == InventoryCommandResult::Ok );
+    SW_EXPECT_TRUE( ItemWorkshop::enhance( bag, equipment, hashed_string{}, sliding, random, result ) == InventoryCommandResult::Ok );
+    SW_EXPECT_TRUE( result == EnhanceResult::Downgraded );
+    SW_EXPECT_EQUAL( 0, bag.getSlot( sliding )._enhanceLevel );
+
+    SW_EXPECT_TRUE( ItemWorkshop::enhance( bag, equipment, hashed_string{}, ItemWorkshopTestUtil::findSlot( bag, "glass_blade" ), random, result ) == InventoryCommandResult::Ok );
+    SW_EXPECT_TRUE( result == EnhanceResult::Destroyed );
+    SW_EXPECT_EQUAL( 0, bag.getItemCount( hashed_string( "glass_blade" ) ) );
+    SW_EXPECT_EQUAL( 1, bag.getItemCount( hashed_string( "gem" ) ) );
+}
+
+/** @brief [ItemWorkshopTest] 강화 확률은 씨앗 난수다 — 같은 씨앗은 같은 결과를 낸다 */
+SW_TEST_CASE( ItemWorkshopTest, SameSeedRollsSameResults )
+{
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kItemXML, "ItemWorkshopTest" ) );
+    const vector<EnhanceResult> first  = ItemWorkshopTestUtil::rollHalfChances( items, 77u );
+    const vector<EnhanceResult> second = ItemWorkshopTestUtil::rollHalfChances( items, 77u );
+    SW_REQUIRE_EQUAL( size_t( 4 ), first.size() );
+    SW_EXPECT_TRUE( first == second );
+}
+
+/** @brief [ItemWorkshopTest] 어빌리티 칸은 같은 종류만 받고, 찬 칸에 끼우면 있던 것이 가방으로 돌아오며, 빼면 돌려받는다 */
+SW_TEST_CASE( ItemWorkshopTest, SocketsTakeOnlyTheirKindAndGiveBack )
+{
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kItemXML, "ItemWorkshopTest" ) );
+    Inventory bag{ items, 8 };
+    Equipment equipment{ items, "MainHand", nullptr, nullptr };
+    for ( const utf8* pItem : { "blade", "gem", "ward", "rune" } )
+    {
+        SW_REQUIRE_TRUE( bag.addStack( ItemWorkshopTestUtil::makePiece( pItem ) ) );
+    }
+    const hashed_string none{};
+    const int32         blade = 0;
+    SW_EXPECT_TRUE( ItemWorkshop::socket( bag, equipment, none, blade, 3, 0 ) == InventoryCommandResult::Refused );     // 룬은 보석 칸에 안 맞는다
+    SW_EXPECT_TRUE( ItemWorkshop::socket( bag, equipment, none, blade, 1, 5 ) == InventoryCommandResult::InvalidSlot ); // 없는 칸
+    SW_EXPECT_TRUE( ItemWorkshop::socket( bag, equipment, none, blade, blade, 0 ) == InventoryCommandResult::InvalidSlot );
+    SW_EXPECT_TRUE( ItemWorkshop::socket( bag, equipment, none, blade, 1, 0 ) == InventoryCommandResult::Ok );
+    SW_EXPECT_TRUE( bag.getSlot( blade ).getSocketed( 0 ) == hashed_string( "gem" ) );
+    SW_EXPECT_TRUE( ItemWorkshop::socket( bag, equipment, none, blade, 2, 0 ) == InventoryCommandResult::Ok );
+    SW_EXPECT_TRUE( bag.getSlot( blade ).getSocketed( 0 ) == hashed_string( "ward" ) );
+    SW_EXPECT_EQUAL( 1, bag.getItemCount( hashed_string( "gem" ) ) );
+    SW_EXPECT_TRUE( ItemWorkshop::unsocket( bag, equipment, none, blade, 0 ) == InventoryCommandResult::Ok );
+    SW_EXPECT_EQUAL( 1, bag.getItemCount( hashed_string( "ward" ) ) );
+    SW_EXPECT_TRUE( ItemWorkshop::unsocket( bag, equipment, none, blade, 0 ) == InventoryCommandResult::EmptySlot );
+}
+
+/** @brief [ItemWorkshopTest] 분해는 아이템 · 강화 단계의 재료와 끼운 것을 돌려주고, 자리가 없으면 아무것도 바꾸지 않는다. 귀속은 버리지 못한다 */
+SW_TEST_CASE( ItemWorkshopTest, DisassembleReturnsSalvageAndSocketed )
+{
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kItemXML, "ItemWorkshopTest" ) );
+    InventorySlot piece = ItemWorkshopTestUtil::makePiece( "blade" );
+    piece._enhanceLevel = 1;
+    piece.setSocketed( 0, hashed_string( "gem" ) );
+
+    Inventory tight{ items, 1 };
+    SW_REQUIRE_TRUE( tight.addStack( piece ) );
+    SW_EXPECT_TRUE( ItemWorkshop::disassemble( tight, 0 ) == InventoryCommandResult::NoRoom );
+    SW_EXPECT_TRUE( tight.getSlot( 0 ).isSameContent( piece ) );
+
+    Inventory bag{ items, 4 };
+    SW_REQUIRE_TRUE( bag.addStack( piece ) );
+    SW_EXPECT_TRUE( ItemWorkshop::disassemble( bag, 0 ) == InventoryCommandResult::Ok );
+    SW_EXPECT_EQUAL( 0, bag.getItemCount( hashed_string( "blade" ) ) );
+    SW_EXPECT_EQUAL( 3, bag.getItemCount( hashed_string( "shard" ) ) ); // 아이템 2 + +1 단계 1
+    SW_EXPECT_EQUAL( 1, bag.getItemCount( hashed_string( "gem" ) ) );
+
+    Equipment             equipment{ items, "MainHand", nullptr, nullptr };
+    Inventory             bound{ items, 1 };
+    vector<InventorySlot> listDropped;
+    InventoryCommand      drop{};
+    drop._kind     = InventoryCommandKind::Drop;
+    drop._fromSlot = 0;
+    drop._count    = 1;
+    SW_REQUIRE_TRUE( bound.addStack( ItemWorkshopTestUtil::makePiece( "sigil" ) ) );
+    SW_EXPECT_TRUE( drop.apply( bound, equipment, listDropped ) == InventoryCommandResult::Refused );
+    SW_EXPECT_TRUE( ItemWorkshop::evaluateDisassemble( bound, 0 ) == InventoryCommandResult::NotUsable );
+    SW_EXPECT_TRUE( listDropped.empty() );
+}
+
+/** @brief [ItemWorkshopTest] 세트 효과는 조각 수를 채워야 생기고, 함께 못 끼는 조합은 끼기와 불러오기가 거절한다(불러온 것은 가방으로) */
+SW_TEST_CASE( ItemWorkshopTest, SetBonusNeedsPiecesAndExclusivePairsAreRefused )
+{
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kItemXML, "ItemWorkshopTest" ) );
+    ValidationContext context;
+    XMLDocument       document;
+    SW_REQUIRE_TRUE( document.parseData( R"(<EquipmentSetCatalog>
+  <Set id="Warden"><Piece slot="Head" items="helm"/><Piece slot="Feet" items="boots"/><Bonus pieces="2" effects="GE_Oath"/></Set>
+  <Exclusive items="bow,shield"/>
+</EquipmentSetCatalog>)",
+                                         "ItemWorkshopTest" ) );
+    EquipmentSetCatalog sets;
+    SW_REQUIRE_TRUE( sets.load( document.getRoot(), context, XMLSourceText{ "ItemWorkshopTest", document.getSourceText() } ) );
+
+    Equipment             equipment{ items, "Head,Feet,MainHand,OffHand", &sets, nullptr };
+    vector<InventorySlot> listRemoved;
+    SW_REQUIRE_TRUE( equipment.equip( hashed_string( "MainHand" ), ItemWorkshopTestUtil::makePiece( "bow" ), listRemoved ) == EquipResult::Ok );
+    SW_EXPECT_TRUE( equipment.equip( hashed_string( "OffHand" ), ItemWorkshopTestUtil::makePiece( "shield" ), listRemoved ) == EquipResult::Excluded );
+
+    vector<EquipmentWornEffect> listEffect;
+    SW_REQUIRE_TRUE( equipment.equip( hashed_string( "Head" ), ItemWorkshopTestUtil::makePiece( "helm" ), listRemoved ) == EquipResult::Ok );
+    equipment.collectWornEffects( listEffect );
+    SW_EXPECT_TRUE( listEffect.empty() ); // 한 조각
+    SW_REQUIRE_TRUE( equipment.equip( hashed_string( "Feet" ), ItemWorkshopTestUtil::makePiece( "boots" ), listRemoved ) == EquipResult::Ok );
+    listEffect.clear();
+    equipment.collectWornEffects( listEffect );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listEffect.size() );
+    SW_EXPECT_TRUE( listEffect[0]._effectID == hashed_string( "GE_Oath" ) );
+
+    const auto makeWorn = []( const utf8* pSlot, const utf8* pItem )
+    {
+        EquipmentSlot worn;
+        worn._name = hashed_string( pSlot );
+        worn._item = ItemWorkshopTestUtil::makePiece( pItem );
+        return worn;
+    };
+    Inventory bag{ items, 2 };
+    SW_EXPECT_LOG( "Equipment.SavedItemNotWorn" );
+    equipment.restoreWorn( { makeWorn( "MainHand", "bow" ), makeWorn( "OffHand", "shield" ) }, bag );
+    SW_EXPECT_NOT_NULL( equipment.findEquipped( hashed_string( "MainHand" ) ) );
+    SW_EXPECT_EQUAL( 1, bag.getItemCount( hashed_string( "shield" ) ) );
+}
+
+/** @brief [ItemWorkshopTest] 조합 결과는 재료의 강화 단계와 끼운 것을 잇고, 결과에 칸이 모자라면 남은 것은 가방에 돌려준다 */
+SW_TEST_CASE( ItemWorkshopTest, CraftingInheritsEnhanceAndSockets )
+{
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kItemXML, "ItemWorkshopTest" ) );
+    RecipeCatalog recipes;
+    SW_REQUIRE_TRUE( recipes.loadFromDetachedText( R"(<RecipeCatalog>
+  <Recipe id="remake" known="true" inheritEnhance="true" inheritSockets="true"><In item="blade"/><Out item="plain_blade"/></Recipe>
+</RecipeCatalog>)",
+                                                   "ItemWorkshopTest" ) );
+    InventorySlot piece = ItemWorkshopTestUtil::makePiece( "blade" );
+    piece._enhanceLevel = 1;
+    piece.setSocketed( 0, hashed_string( "gem" ) );
+    piece.setSocketed( 1, hashed_string( "ward" ) );
+    Inventory bag{ items, 4 };
+    SW_REQUIRE_TRUE( bag.addStack( piece ) );
+
+    Crafter crafter{ recipes };
+    SW_REQUIRE_TRUE( crafter.craft( hashed_string( "remake" ), bag, hashed_string{}, 1 ) == CraftResult::Ok );
+    const int32 made = ItemWorkshopTestUtil::findSlot( bag, "plain_blade" );
+    SW_REQUIRE_TRUE( made != InventoryCommand::kNoSlot );
+    SW_EXPECT_EQUAL( 1, bag.getSlot( made )._enhanceLevel );
+    SW_EXPECT_TRUE( bag.getSlot( made ).getSocketed( 0 ) == hashed_string( "gem" ) );
+    SW_EXPECT_EQUAL( 1, bag.getItemCount( hashed_string( "ward" ) ) );
+}
+
+SW_TEST_FILE_END()

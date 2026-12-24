@@ -14,6 +14,8 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Character/Combat/Health/RegenGauge.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -89,11 +91,13 @@ namespace sw
         int32   getMarkLimit() const;
         bool    isDeadEyeActive() const { return _bDeadEyeActive != SW_FALSE; }
 
-        float32               getCore( WesternCore core ) const { return _arrCore[static_cast<size_t>( core )]; }
+        float32               getCore( WesternCore core ) const;
         void                  setCore( WesternCore core, float32 value );
         RegenGauge&           getGauge( WesternCore core ) { return _arrGauge[static_cast<size_t>( core )]; }
         const RegenGauge&     getGauge( WesternCore core ) const { return _arrGauge[static_cast<size_t>( core )]; }
         const vector<uint64>& getMarks() const { return _listMark; }
+        /** @brief 표시한 오브젝트 id 를 아카이브의 표로 옮깁니다. 리플렉션 코덱은 id 를 모르므로 상태를 싣는 쪽이 뒤에 부릅니다. */
+        void remapObjectIDs( const StateIO& io );
         /**
          * @brief 입은 옷, 표시한 대상, 게이지 세 개, 코어 세 개, 데드아이 단계, 켜짐 여부를 씁니다. 카탈로그는 싣지 않습니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
@@ -101,7 +105,7 @@ namespace sw
         SW_DECLARE_REFLECTED_STATE_IO()
 
     private:
-        WesternSurvival( const WesternCatalog& catalog, const ItemCatalog& items, const RegenGauge& health, const RegenGauge& stamina, const RegenGauge& deadEye );
+        WesternSurvival( const WesternCatalog& catalog, const ItemCatalog& items, NeedCatalog coreNeeds, const RegenGauge& health, const RegenGauge& stamina, const RegenGauge& deadEye );
 
     private:
         static constexpr size_t kCoreCount = kEnumCount<WesternCore>;
@@ -110,8 +114,9 @@ namespace sw
         vector<hashed_string> _listClothing{};
         PROPERTY( RuntimeState )
         vector<uint64> _listMark{};
-        PROPERTY( RuntimeState, Min = 0, Max = WesternSurvival::kCoreMax )
-        float32               _arrCore[kCoreCount]{};
+        NeedCatalog    _coreNeeds; ///< 코어 세 개의 욕구 표(시간 단위는 게임 시간). 생존 수치로 짓고 싣지 않는다
+        PROPERTY( RuntimeState )
+        NeedSet               _needs{}; ///< 코어 값
         const WesternCatalog* _pCatalog;
         const ItemCatalog*    _pItemCatalog; ///< 음식 · 옷 조각
         PROPERTY( RuntimeState, Min = 0 )

@@ -24,6 +24,8 @@ struct SpriteFrame
     static float4 computeTint( VertexContext context );
     static float2 computeMaterialUv( PixelContext context );
     static float4 sampleTexture( MaterialData material, uint textureIndex, float2 uv );
+    static float4 sampleColor( MaterialData material, uint textureIndex, float2 uv, float4 frameRect, bool bPremultiplied );
+    static float3 applyFlash( float3 color, float4 flash );
 };
 
 /**
@@ -55,6 +57,47 @@ static float2 SpriteFrame::computeMaterialUv( PixelContext context )
 static float4 SpriteFrame::sampleTexture( MaterialData material, uint textureIndex, float2 uv )
 {
     return ( material._pointFilter != 0u ) ? MaterialTexture::samplePoint( textureIndex, uv ) : MaterialTexture::sampleIndex( textureIndex, uv );
+}
+
+/**
+ * @brief 곧은(straight) 알파의 스프라이트 색입니다. `_blurRadius`(프레임 크기의 비율)가 0 보다 크면 원판 12 점으로 흐리게 읽는다(시차 겹의 피사계 심도).
+ * @details 색은 알파를 곱해 더해 투명 텍셀의 색이 번지지 않고, 읽는 자리는 아틀라스 프레임 안으로 자른다. @p frameRect 는 인스턴스의 UV 사각형이다.
+ *          shortcut: 사각형 밖으로는 번지지 않는다. 가장자리에 투명 여백이 없는 그림이 흐려져야 하면 여백을 넣거나 겹을 렌더 타깃에 그려 흐린다.
+ */
+static float4 SpriteFrame::sampleColor( MaterialData material, uint textureIndex, float2 uv, float4 frameRect, bool bPremultiplied )
+{
+    float4 color = float4( 0.0f, 0.0f, 0.0f, 0.0f );
+    if ( material._blurRadius > 0.0f )
+    {
+        const float2 size = frameRect.zw * material._uvRect.zw;
+        const float2 low  = frameRect.xy * material._uvRect.zw + material._uvRect.xy;
+        const float2 high = low + size;
+        [unroll] for ( uint tapIndex = 0u; tapIndex < 12u; ++tapIndex )
+        {
+            // 황금각 나선: 원판에 고르게 퍼진다
+            const float  radius = sqrt( ( float( tapIndex ) + 0.5f ) / 12.0f ) * material._blurRadius;
+            const float  angle  = float( tapIndex ) * 2.3999632f;
+            const float2 offset = float2( cos( angle ), sin( angle ) ) * radius * size;
+            const float4 tap    = sampleTexture( material, textureIndex, clamp( uv + offset, low, high ) );
+            color += float4( bPremultiplied ? tap.rgb : tap.rgb * tap.a, tap.a );
+        }
+        color /= 12.0f;
+        if ( color.a > 0.0f )
+            color.rgb /= color.a;
+    }
+    else
+    {
+        color = sampleTexture( material, textureIndex, uv );
+        if ( bPremultiplied && color.a > 0.0f )
+            color.rgb /= color.a;
+    }
+    return color;
+}
+
+/** @brief 타격 번쩍임: 인스턴스 사용자 값 1(rgb 색 · a 세기)만큼 색을 덮는다. 쓰지 않는 스프라이트는 a 가 0 이다. */
+static float3 SpriteFrame::applyFlash( float3 color, float4 flash )
+{
+    return lerp( color, flash.rgb, saturate( flash.a ) );
 }
 
 #endif // SW_ENGINE_SPRITECOMMON_HLSLI

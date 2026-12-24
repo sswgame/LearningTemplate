@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 카드 포일 — 시선 방향을 따라 흐르는 무지개 색과 번쩍이는 띠. 부모(gimmick_surface.material)의 값만 바꾼 프리셋이다. -->
+<MaterialDef formatVersion="0" name="CardFoil" _base="guid:8a294f6743a2c3d9e9b1df598f2575d5">
+	<_properties>
+		<item name="_effect" defaultValue="9"/>
+		<item name="_baseColor" defaultValue="0.55 0.55 0.62 1"/>
+		<item name="_emissiveColor" defaultValue="1 1 1 1"/>
+		<item name="_emissiveStrength" defaultValue="1.5"/>
+		<item name="_roughness" defaultValue="0.25"/>
+		<item name="_metallic" defaultValue="0.6"/>
+		<item name="_flowSpeed" defaultValue="0"/>
+		<item name="_patternScale" defaultValue="1.5 1 0 0"/>
+	</_properties>
+</MaterialDef>

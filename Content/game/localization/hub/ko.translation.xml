@@ -43,6 +43,7 @@
 		<entry key="Commander" text="지휘관" sourceHash="86f5c914f970d605" />
 		<entry key="Cook level" text="요리사 레벨" sourceHash="109cb4a29d9591cb" />
 		<entry key="Credits" text="크레딧" sourceHash="7a391ae3182a86b5" />
+		<entry key="Cursed Blade" text="저주받은 검" sourceHash="448ec7d1126a1f15" />
 		<entry key="Dark rooms" text="어두운 방" sourceHash="26d45aeeea26be71" />
 		<entry key="Day" text="날" sourceHash="e0955919920ee87d" />
 		<entry key="Days left" text="남은 날" sourceHash="7be26c4efaf887eb" />
@@ -112,6 +113,7 @@
 		       text="궤도 - 이동으로 고르고 사용으로 구매, 레버로 착륙"
 		       sourceHash="9e4354dbc98adea2" />
 		<entry key="Ink Ribbon" text="잉크 리본" sourceHash="ab06c64b767c2cd1" />
+		<entry key="Iron Shard" text="쇳조각" sourceHash="efbd998df418fa77" />
 		<entry key="Iron Sword" text="철검" sourceHash="6aceb49ecb9f2782" />
 		<entry key="It is too dark to see" text="너무 어두워 보이지 않습니다" sourceHash="b738d1982b5607a4" />
 		<entry key="Item ready" text="아이템 있음" sourceHash="c21723a998b01759" />
@@ -147,6 +149,7 @@
 		<entry key="Low Boots" text="낮은 장화" sourceHash="69c0a6d537704324" />
 		<entry key="Lv" text="레벨" sourceHash="09195207b5af4247" />
 		<entry key="MP" text="마력" sourceHash="09166a07b5ad3538" />
+		<entry key="Masterwork Blade" text="명장의 검" sourceHash="e7221724dca28814" />
 		<entry key="Mech destroyed - special picks the next mech"
 		       text="기체 격추 - 특수기로 다음 기체를 고릅니다"
 		       sourceHash="3711c7fb7ac4eee8" />
@@ -161,7 +164,9 @@
 		<entry key="Next day (Enter)" text="다음 날 (Enter)" sourceHash="7aa8dc32ae4a024f" />
 		<entry key="No one wins" text="비겼습니다" sourceHash="acbcc8dd9be68815" />
 		<entry key="Notched Blade" text="이 빠진 칼" sourceHash="0bda544f4c061f1a" />
+		<entry key="Nova Gem" text="파동 보석" sourceHash="09b13f24a1a1da64" />
 		<entry key="Nudge" text="툭 치기" sourceHash="2fb30900ca892138" />
+		<entry key="Oath Sigil" text="맹세의 인장" sourceHash="79b653ca362a27f9" />
 		<entry key="Oats" text="귀리" sourceHash="b3a944c0b5f74ff8" />
 		<entry key="Oil" text="오일" sourceHash="3029d319bf980a3b" />
 		<entry key="People left" text="남은 인원" sourceHash="6f27a40f6f8161a7" />
@@ -201,6 +206,7 @@
 		<entry key="Round Shield" text="둥근 방패" sourceHash="b63752b781a90fd4" />
 		<entry key="Round Shield (Merged)" text="둥근 방패(병합)" sourceHash="42c4611c12baf19f" />
 		<entry key="Round score" text="라운드 점수" sourceHash="2165bf46a71a4229" />
+		<entry key="Runed Blade" text="룬 검" sourceHash="0f90846f3134eafd" />
 		<entry key="Rusted Helm" text="녹슨 투구" sourceHash="e74fbfb19151f99e" />
 		<entry key="Sacrificed" text="희생되었습니다" sourceHash="5f73767320dd1e56" />
 		<entry key="Score" text="점수" sourceHash="7d684b6257284e55" />
@@ -283,6 +289,9 @@
 		<entry key="Walk the glade to meet wild monsters"
 		       text="풀밭을 걸어 야생 몬스터를 만나세요"
 		       sourceHash="a70f2a9658f6b001" />
+		<entry key="Ward Gem" text="수호 보석" sourceHash="5207c8aab5fcdd30" />
+		<entry key="Warden Boots" text="파수꾼 장화" sourceHash="e0e367123aba10cd" />
+		<entry key="Warden Helm" text="파수꾼 투구" sourceHash="a50a769077ba3c78" />
 		<entry key="Wear gear (Q)" text="장비 끼기 (Q)" sourceHash="6d605b639de7aa0f" />
 		<entry key="Welcome to Dry Gulch."
 		       text="드라이 걸치에 온 것을 환영하네."

@@ -104,6 +104,13 @@ namespace sw
          */
         static constexpr uint64 kMaxLocalFileID = uint64{ 1 } << 62;
 
+        /** @brief 떠 둔 컴포넌트 상태가 가리키는 오브젝트 하나입니다(`SceneObjectNode::_listStateReference`). */
+        struct StateReference
+        {
+            uint64 _objectID{ 0 }; ///< 상태 바이트에 실린, 뜬 때의 오브젝트 id
+            uint64 _fileID{ 0 };
+        };
+
         /** @brief 씬 문서 안의 씬 오브젝트 하나입니다(프리팹 참조 또는 임베디드 GameObject 상태). */
         struct SceneObjectNode
         {
@@ -190,6 +197,12 @@ namespace sw
             uint64 _nestedOwnerFileID{ 0 };
             string _nestedPrefab;  ///< 런타임 칸. 떠 둔 부품의 원본 프리팹 경로(`PrefabNestedPart::_prefabPath`)
             string _nestedPartKey; ///< 런타임 칸. 떠 둔 부품의 노드 키(`PrefabNestedPart::_partKey`)
+            /**
+             * @brief 런타임 칸. `_componentStateBytes` 에 값 그대로 실린 오브젝트 id 의 대상입니다. 다시 지으면 id 가 바뀌어 파일 id 로 지금 id 를 찾는다(`Scene::restoreComponentStates`).
+             * @details 세이브에 싣는다(`writeSavedNodes`). 파일 id 가 없는 대상(파생 · 지워진 것)은 들지 않는다.
+             */
+            vector<StateReference> _listStateReference;
+            uint64                 _stateProcessToken{ 0 }; ///< 런타임 칸. 상태를 뜬 실행(`ObjectStateSerializer::getProcessToken`). 다른 실행의 바이트면 표에 없는 id 를 0 으로 읽는다
         };
 
         /**

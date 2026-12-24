@@ -158,5 +158,43 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<entity id="9" name="PlainSkinSphere">
+			<GameObject _schemaVersion="0" _name="PlainSkinSphere" _bActive="false">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,2.5,0"
+					               _localRotation="0,0,0"
+					               _localScale="1.2,1.2,1.2"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="Sphere"
+					               _materialPath="guid:8208432578585db596c5d2bd2e7feeff"
+					               _boundsRadius="0.6"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="10" name="FlushSkinSphere">
+			<GameObject _schemaVersion="0" _name="FlushSkinSphere" _bActive="false">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,2.5,0"
+					               _localRotation="0,0,0"
+					               _localScale="1.2,1.2,1.2"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="Sphere"
+					               _materialPath="guid:133c43f488c65c2d67a3d149ab01c1f1"
+					               _boundsRadius="0.6"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 	</entities>
 </Scene>

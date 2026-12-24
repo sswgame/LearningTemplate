@@ -8,6 +8,8 @@
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 
 #include <limits>
 
@@ -16,6 +18,20 @@ namespace sw
     ItemStackList::ItemStackList()
         : _listStack{}
     {
+    }
+
+    bool ItemStackList::readLines( const XMLNode& node, const utf8* pChildName, ValidationContext& context )
+    {
+        bool bValid = true;
+        for ( const XMLNode child : node.children( pChildName ) )
+        {
+            auto [line, bLineRead] = XMLFields::readProperties<ItemStackParams>( child, context ); // item 필수 · count >= 1(적지 않으면 한 개)은 PROPERTY 가 본다
+            if ( bLineRead )
+                addItem( line._item.key(), line._count );
+            else
+                bValid = false;
+        }
+        return bValid;
     }
 
     void ItemStackList::serializeState( StateIO& io )

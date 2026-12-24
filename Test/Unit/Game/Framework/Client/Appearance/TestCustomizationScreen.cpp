@@ -4,8 +4,12 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/UI/Layout/BoxPanel.h"
+#include "Engine/UI/Screen/UIOwnedScreen.h"
 #include "Engine/UI/Screen/UIScreenDef.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/RotatorWidget.h"
 #include "Engine/UI/Widgets/SliderWidget.h"
@@ -16,6 +20,7 @@
 
 #include "Game/Framework/Client/Appearance/CustomizationScreen.h"
 #include "Game/Framework/Client/Appearance/WardrobeComponent.h"
+#include "Game/Framework/Runtime/Base/Save/SaveLock.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
@@ -23,6 +28,8 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Platform/Input/InputTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestCustomizationScreen )
 
@@ -79,10 +86,12 @@ SW_TEST_CASE( CustomizationScreenTest, CancelRestoresAndApplyKeeps )
     AppearanceDatabase database;
     CustomizationScreenTestUtil::load( database, catalog );
 
+    SaveLock            saveLock;
     SubsystemCollection scope;
     SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
     SW_REQUIRE_TRUE( scope.registerBorrowed( &database ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &saveLock ) );
     const game::ScopedGameScope scoped{ scope };
     Scene* const                pScene = sceneManager.createEmptyActiveScene( "scenes/wardrobe.scene" );
     SW_REQUIRE_NOT_NULL( pScene );
@@ -101,6 +110,7 @@ SW_TEST_CASE( CustomizationScreenTest, CancelRestoresAndApplyKeeps )
 
     CustomizationScreen screen{ UIScreenDef{}, CustomizationScreenTestUtil::makeDocument() };
     SW_REQUIRE_TRUE( screen.bind( *pWardrobe, pUser->getHandle() ) );
+    SW_EXPECT_TRUE( saveLock.isBlocked() ); // 미리보기 값이 세이브에 실리지 않는다
     SliderWidget*  pHeight = screen.getTree().findWidget<SliderWidget>( hashed_string( "Height" ) );
     SliderWidget*  pRed    = screen.getTree().findWidget<SliderWidget>( hashed_string( "Dye.r" ) );
     RotatorWidget* pStyle  = screen.getTree().findWidget<RotatorWidget>( hashed_string( "Style" ) );
@@ -123,18 +133,80 @@ SW_TEST_CASE( CustomizationScreenTest, CancelRestoresAndApplyKeeps )
     // 취소 — 열 때의 선택
     SW_EXPECT_TRUE( screen.onBack() );
     manager.update( GameSeconds{ kStep } );
+    SW_EXPECT_FALSE( saveLock.isBlocked() );
     SW_EXPECT_TRUE( CustomizationScreenTestUtil::encodeSelection( *pAppearance, database ) == before );
 
-    // 적용 — 고른 선택이 남는다
-    SW_REQUIRE_TRUE( screen.bind( *pWardrobe, pUser->getHandle() ) );
-    pStyle = screen.getTree().findWidget<RotatorWidget>( hashed_string( "Style" ) );
+    // 적용 — 고른 선택이 남는다(닫힌 화면은 다시 닫히지 않아 새 화면이다)
+    CustomizationScreen applied{ UIScreenDef{}, CustomizationScreenTestUtil::makeDocument() };
+    SW_REQUIRE_TRUE( applied.bind( *pWardrobe, pUser->getHandle() ) );
+    pStyle = applied.getTree().findWidget<RotatorWidget>( hashed_string( "Style" ) );
     SW_REQUIRE_NOT_NULL( pStyle );
     SW_EXPECT_TRUE( pStyle->stepSelection( 1 ) );
-    SW_EXPECT_TRUE( screen.onCommand( hashed_string( "Apply" ), *pStyle ) );
+    SW_EXPECT_TRUE( applied.onCommand( hashed_string( "Apply" ), *pStyle ) );
     manager.update( GameSeconds{ kStep } );
+    SW_EXPECT_FALSE( saveLock.isBlocked() );
     pAppearance->captureSelection( edited );
     SW_REQUIRE_TRUE( edited._customization.findValue( hashed_string( "Style" ) ) != nullptr );
     SW_EXPECT_TRUE( edited._customization.findValue( hashed_string( "Style" ) )->_option == hashed_string( "Long" ) );
+    manager.endPlay();
+}
+
+/** @brief [CustomizationScreenTest] 화면이 열린 채 옷장이 사라지면 화면이 닫히며 열 때의 선택으로 되돌리고 세이브 막기를 푼다 */
+SW_TEST_CASE( CustomizationScreenTest, WardrobeEndRevertsPreview )
+{
+    SW_EXPECT_LOG( "CharacterAppearance.AppearanceNoBodyPart" );
+    SW_EXPECT_LOG( "Wardrobe.NoInteractable" );
+    SW_EXPECT_LOG( "ObjectValidation.RequiredEmptyAtBeginPlay" );
+    constexpr float32  kStep = 1.0f / 60.0f;
+    ItemCatalog        catalog;
+    AppearanceDatabase database;
+    CustomizationScreenTestUtil::load( database, catalog );
+
+    SaveLock            saveLock;
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &database ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &saveLock ) );
+    const game::ScopedGameScope scoped{ scope };
+    Scene* const                pScene = sceneManager.createEmptyActiveScene( "scenes/wardrobe.scene" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    GameObjectManager& manager = *pScene->getObjectManager();
+
+    GameObject* const             pUser       = manager.createGameObject( hashed_string( "User" ) );
+    SkeletalMeshComponent* const  pUnit       = pUser->addComponent<SkeletalMeshComponent>();
+    CharacterAppearanceComponent* pAppearance = pUser->addComponent<CharacterAppearanceComponent>();
+    GameObject* const             pCloset     = manager.createGameObject( hashed_string( "Wardrobe" ) );
+    WardrobeComponent* const      pWardrobe   = pCloset->addComponent<WardrobeComponent>();
+    SW_REQUIRE_TRUE( pUnit != nullptr && pAppearance != nullptr && pWardrobe != nullptr );
+    pAppearance->setPreset( hashed_string( "Base" ) );
+    if ( manager.hasBegunPlay() == false )
+        manager.beginPlay();
+    manager.update( GameSeconds{ kStep } );
+    const string before = CustomizationScreenTestUtil::encodeSelection( *pAppearance, database );
+
+    InputSubsystem input;
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    {
+        UISubsystem uiSystem;
+        SW_REQUIRE_TRUE( uiSystem.initialize( input, nullptr, AssetID{} ) );
+        unique_ptr<CustomizationScreen> screen = make_unique<CustomizationScreen>( UIScreenDef{}, CustomizationScreenTestUtil::makeDocument() );
+        SW_REQUIRE_TRUE( screen->bind( *pWardrobe, pUser->getHandle() ) );
+        SliderWidget* const pHeight = screen->getTree().findWidget<SliderWidget>( hashed_string( "Height" ) );
+        SW_REQUIRE_NOT_NULL( pHeight );
+        const UIScreenHandle handle = uiSystem.pushScreen( std::move( screen ) );
+        // 상호작용 없이 옷장이 연 것처럼 화면을 쥐여 준다
+        test::ReflectedFieldRead::edit<UIOwnedScreen>( *pWardrobe, "_screen" ) = UIOwnedScreen( uiSystem, handle );
+        pHeight->setValueFromUser( 2.0f );
+        SW_EXPECT_TRUE( saveLock.isBlocked() );
+
+        manager.destroyGameObject( pCloset );
+        manager.update( GameSeconds{ kStep } );
+        SW_EXPECT_FALSE( saveLock.isBlocked() );
+        SW_EXPECT_TRUE( CustomizationScreenTestUtil::encodeSelection( *pAppearance, database ) == before );
+        uiSystem.shutdown();
+    }
+    input.shutdown();
     manager.endPlay();
 }
 

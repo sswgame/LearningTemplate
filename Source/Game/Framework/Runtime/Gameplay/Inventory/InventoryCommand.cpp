@@ -9,6 +9,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 
 #include <initializer_list>
@@ -41,7 +42,9 @@ namespace sw
                     {EquipResult::RefusedByDependent,     InventoryCommandResult::Refused},
                     // RefusedByDependent
                     {         EquipResult::EmptySlot,   InventoryCommandResult::EmptySlot},
-                } ); // EmptySlot
+                    // EmptySlot
+                    {          EquipResult::Excluded,     InventoryCommandResult::Refused},
+                } ); // Excluded
                 return kArrResult[result];
             }
         };
@@ -79,6 +82,14 @@ namespace sw
                 return InventoryCommandResult::EmptySlot;
             return bag.countEmptySlots() > 0 ? InventoryCommandResult::Ok : InventoryCommandResult::NoRoom;
         }
+        if ( _kind == InventoryCommandKind::Unsocket )
+            return ItemWorkshop::evaluateUnsocket( bag, equipment, _equipSlot, _toSlot, _count );
+        if ( _kind == InventoryCommandKind::Enhance )
+            return ItemWorkshop::evaluateEnhance( bag, equipment, _equipSlot, _toSlot );
+        if ( _kind == InventoryCommandKind::Socket )
+            return ItemWorkshop::evaluateSocket( bag, equipment, _equipSlot, _toSlot, _fromSlot, _count );
+        if ( _kind == InventoryCommandKind::Disassemble )
+            return ItemWorkshop::evaluateDisassemble( bag, _fromSlot );
         if ( Internal::isBagSlot( bag, _fromSlot ) == false )
             return InventoryCommandResult::InvalidSlot;
         const InventorySlot& from = bag.getSlot( _fromSlot );
@@ -99,6 +110,9 @@ namespace sw
             }
             case InventoryCommandKind::Drop:
             {
+                const ItemDef* pItem = bag.getCatalog().find( from._itemID );
+                if ( pItem != nullptr && pItem->_bBound )
+                    return InventoryCommandResult::Refused; // 귀속은 가방을 떠나지 못한다
                 return 1 <= _count && _count <= from._count ? InventoryCommandResult::Ok : InventoryCommandResult::InvalidCount;
             }
             case InventoryCommandKind::Equip:
@@ -121,6 +135,10 @@ namespace sw
             case InventoryCommandKind::Craft:
             case InventoryCommandKind::CancelCraft:
             case InventoryCommandKind::Buy:
+            case InventoryCommandKind::Socket:
+            case InventoryCommandKind::Unsocket:
+            case InventoryCommandKind::Enhance:
+            case InventoryCommandKind::Disassemble:
             {
                 break; // 위에서 끝났다
             }
@@ -174,13 +192,26 @@ namespace sw
                 item._count  = _count;
                 return bag.addStack( item ) ? InventoryCommandResult::Ok : InventoryCommandResult::NoRoom;
             }
+            case InventoryCommandKind::Socket:
+            {
+                return ItemWorkshop::socket( bag, equipment, _equipSlot, _toSlot, _fromSlot, _count );
+            }
+            case InventoryCommandKind::Unsocket:
+            {
+                return ItemWorkshop::unsocket( bag, equipment, _equipSlot, _toSlot, _count );
+            }
+            case InventoryCommandKind::Disassemble:
+            {
+                return ItemWorkshop::disassemble( bag, _fromSlot );
+            }
             case InventoryCommandKind::SetCustomization:
             case InventoryCommandKind::PickUp:
             case InventoryCommandKind::Craft:
             case InventoryCommandKind::CancelCraft:
             case InventoryCommandKind::Buy:
+            case InventoryCommandKind::Enhance:
             {
-                break; // 스키마 · 월드 · 대기열 · 가게가 필요하다(그것을 든 쪽이 적용한다)
+                break; // 스키마 · 월드 · 대기열 · 가게 · 난수가 필요하다(그것을 든 쪽이 적용한다)
             }
         }
         return InventoryCommandResult::InvalidSlot;
@@ -226,7 +257,7 @@ namespace sw
             *pName = hashed_string( string_view( reinterpret_cast<const utf8*>( nameBytes.data() ), nameBytes.size() ) );
         }
         loaded._value._number = reader.readFiniteFloat4();
-        if ( reader.hasFailed() || kind > static_cast<uint32>( InventoryCommandKind::Buy ) )
+        if ( reader.hasFailed() || kind > static_cast<uint32>( InventoryCommandKind::Disassemble ) )
             return false;
         loaded._kind = static_cast<InventoryCommandKind>( kind );
         *this        = loaded;

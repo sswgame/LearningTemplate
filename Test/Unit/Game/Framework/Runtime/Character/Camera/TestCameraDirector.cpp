@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/Component/SceneLinkTransform.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Runtime/Character/Camera/CameraDirector.h"
@@ -358,6 +359,36 @@ SW_TEST_CASE( CameraDirectorTest, TeleportedTargetIsNotMotion )
     SW_EXPECT_TRUE( carried.getPose()._position._x < 99.0f ); // 감쇠로 따라간다
     SW_EXPECT_NEAR( 0.0f, carried.getModeState()._lookAhead.getLength(), 1.0e-4f );
     SW_EXPECT_FALSE( carried.consumeCut() );
+}
+
+/** @brief [CameraDirectorTest] 대상이 링크를 넘으면 감쇠 포즈 · 시선 · 초점을 함께 옮긴다 — 다음 프레임이 옛 자리에서 끌려오지 않고 출구 방향을 본다 */
+SW_TEST_CASE( CameraDirectorTest, LinkTraversalMovesTheCameraWithTheTarget )
+{
+    namespace Util = CameraDirectorTestUtil;
+    CameraPresetCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( Util::kCatalogXML, "test.cameras.xml" ) );
+    BlendCurveDef cut;
+    cut._curve = BlendCurve::Cut;
+    CameraDirector director;
+    SW_REQUIRE_TRUE( director.activatePreset( catalog, hashed_string( "follow" ) ) );
+    const CameraTarget start{};
+    for ( int32 frame = 0; frame < 120; ++frame )
+    {
+        (void)director.step( Util::kStep, start );
+    }
+    const float3 before = director.getPose()._position;
+
+    const SceneLinkTransform link = SceneLinkTransform::make( float3{}, quaternion::makeFromYawPitchRoll( MathUtil::kPi, 0.0f, 0.0f ), float3{ 20.0f, 0.0f, 0.0f },
+                                                              quaternion::makeFromYawPitchRoll( MathUtil::kHalfPi, 0.0f, 0.0f ), true );
+    director.onTargetTraversedLink( link );
+    CameraTarget arrived;
+    arrived._focus            = link.mapPoint( start._focus );
+    arrived._yaw              = link.mapYaw( start._yaw );
+    const CameraPose after    = director.step( Util::kStep, arrived );
+    const float3     expected = link.mapPoint( before );
+    SW_EXPECT_NEAR( expected._x, after._position._x, 0.01f );
+    SW_EXPECT_NEAR( expected._y, after._position._y, 0.01f );
+    SW_EXPECT_NEAR( expected._z, after._position._z, 0.01f );
 }
 
 SW_TEST_FILE_END()

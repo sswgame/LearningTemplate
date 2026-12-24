@@ -176,6 +176,11 @@ namespace sw
         int32 countPendingReports() const { return static_cast<int32>( _listPending.size() ); }
         void  pollEvents( vector<LawEvent>& outListEvent );
         /**
+         * @brief 신고 대기의 목격자 오브젝트 id 를 아카이브의 표로 옮깁니다. `serializeState` 는 스스로 부릅니다.
+         *        이 형식을 반사 칸으로 품은 쪽은 `StateIO::reflected` 가 `serializeState` 를 거치지 않으므로 그 뒤에 직접 부릅니다.
+         */
+        void remapObjectIDs( const StateIO& io );
+        /**
          * @brief 지역 기록(현상금, 수배, 안 보인 시간, 법이 보는지), 신고 대기(남은 시간까지), 다음 사건 번호, 변장을 씁니다. 카탈로그는 싣지 않습니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 모르는 지역이나 범죄, 같은 지역의 두 기록, 다음 사건 번호 밖의 신고 대기이거나 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          */

@@ -192,7 +192,7 @@ namespace sw
         float32 _witnessSightRange{ 12.0f };
         PROPERTY( Category = "Outlaw", DisplayName = "Starting Money", Min = 0, Tooltip = "Money of a new game, in the catalog currency" )
         int32 _startingMoney{ 0 };
-        PROPERTY( Required, Category = "Sound", DisplayName = "WesternLawEventKind Sounds", Tooltip = "Sound event per WesternLawEventKind; an empty value is silent (every key must be written)" )
+        PROPERTY( Required, Category = "Sound", DisplayName = "LawEventKind Sounds", Tooltip = "Sound event per LawEventKind; an empty value is silent (every key must be written)" )
         EnumArray<LawEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Honor Tier Sound" )
         hashed_string _honorTierSound;

@@ -37,12 +37,12 @@ namespace sw::test
         ScopedSceneStateRegistration& operator=( const ScopedSceneStateRegistration& ) = delete;
 
     private:
-        static bool write( Component& /*component*/, vector<uint8>& outBytes )
+        static bool write( Component& /*component*/, vector<uint8>& outBytes, vector<uint64>* /*pObjectIDRecord*/ )
         {
             outBytes.assign( 1, kStateByte );
             return true;
         }
-        static void restore( Component& /*component*/, vector<uint8>&& bytes ) { s_listRestored.insert( s_listRestored.end(), bytes.begin(), bytes.end() ); }
+        static void restore( Component& /*component*/, vector<uint8>&& bytes, const shared_ptr<const ObjectIDRemap>& /*pRemap*/ ) { s_listRestored.insert( s_listRestored.end(), bytes.begin(), bytes.end() ); }
 
     private:
         ComponentStateCodec _codec;

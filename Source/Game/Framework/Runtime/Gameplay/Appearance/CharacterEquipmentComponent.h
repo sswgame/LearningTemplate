@@ -8,6 +8,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/WeakRef.h"
+#include "Core/Math/DeterministicRandom32.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -17,17 +19,21 @@
 #include "Engine/World/Object/Component/DeferredStateRestore.h"
 
 #include "Game/Framework/Runtime/Character/Control/ICommandable.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/ActiveEffectHandle.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/EquipmentCondition.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/IItemCollector.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    class AbilitySystemComponent;
     class AppearanceDatabase;
+    struct ActiveGameplayEffect;
     struct ExpandedAppearance;
     class PrefabAsset;
 
@@ -40,6 +46,8 @@ namespace sw
      *          가방은 아이템 받기 계약(`IItemCollector`)을 포트로 내보낸다 — 상자 · 채집 · 줍기가 이 캐릭터에게 바로 준다(조종자의 `InventoryComponent` 보다 먼저 찾힌다).
      *          상태(장비 칸 · 가방)는 게임 세이브에 실린다(`serializeState` — 아이템 칸은 `Inventory::serializeSlot` 하나로 쓴다). 시작 전에 받은 상태는 시작 때 건다.
      *          장비 칸 표는 외형 데이터의 칸 표다(`SlotCatalog::makeEquipmentLayout` — 게임플레이 칸과 외형 칸이 한 표에서 나온다).
+     *          같은 오브젝트에 `AbilitySystemComponent` 가 있으면 낀 장비의 효과(`Equipment::collectWornEffects`)와 능력치(`<StatAttribute>` 대응)를 지속 이펙트로 걸고 벗으면 거둔다
+     *          (언리얼 Lyra 의 장비 정의가 주는 AbilitySet). 이 이펙트는 세이브에 싣지 않는다 — 상태를 되돌린 뒤 장비에서 다시 건다.
      */
     REFLECT( Category = "Character", DisplayName = "Character Equipment", Tooltip = "Equipment slots and a bag of item instances (dye, damage) that dress the character's appearance" )
     class SW_GAME_API CharacterEquipmentComponent : public Component
@@ -47,13 +55,15 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "CEQP" };
+        static constexpr FormatDesc kStateFormat{ "CEQP", 1 }; ///< 1: 슬롯의 강화 단계 · 어빌리티 칸과 강화 난수 상태. 옛 판은 읽지 않는다
 
         explicit CharacterEquipmentComponent( GameObject& owner );
         ~CharacterEquipmentComponent() override;
 
         void onBeginPlay() override;
         void onEndPlay() override;
+        /** @brief 걸어 둔 장비 효과를 다시 맞춥니다. 어빌리티 시스템이 아직 시작하지 않았거나 효과가 밖에서 거둬졌을 때만 틱합니다. */
+        void onTick( TickContext& context ) override;
 
         /** @brief 외형이 조립할 전개 @p spec 을 알립니다(`CharacterAppearanceComponent` 가 조립 앞에서 부른다). 몸 종류 · 체형 · 프리셋 태그가 바뀌었으면 장착 조건을 다시 봅니다. */
         void setCharacterSpec( const ExpandedAppearance& spec );
@@ -111,6 +121,21 @@ namespace sw
         /** @brief 낀 장비 능력치 @p stat(예: armor)의 합입니다(숨김 칸 제외, `Equipment::computeStats`). */
         FUNCTION( Watch = "Equipment.Stat", Tooltip = "Sum of the stat key over the worn equipment (suppressed slots excluded)" )
         float32 computeEquippedStat( const hashed_string& stat ) const;
+        /** @brief 장비 칸 @p slot 에 낀 것의 강화 단계입니다. 비었거나 없는 칸이면 값이 없습니다. */
+        FUNCTION( Watch = "Equipment.EnhanceLevel", Tooltip = "Enhancement level of the item worn in the slot named by key (no value when empty)" )
+        optional<int32> findWornEnhanceLevel( const hashed_string& slot ) const;
+        /** @brief 가방 칸 @p bagSlot 에 든 것의 강화 단계입니다. 빈 칸이거나 가방 밖이면 값이 없습니다. */
+        FUNCTION( Watch = "Equipment.BagEnhanceLevel", Tooltip = "Enhancement level of the item in the equipment bag slot key (no value when empty)" )
+        optional<int32> findBagEnhanceLevel( int32 bagSlot ) const;
+        /** @brief 장비 칸 @p slot 에 낀 것의 어빌리티 칸 내용을 칸 번호 순서로 쉼표로 이어 씁니다(빈 칸은 `-`). 어빌리티 칸이 없으면 `(none)` 입니다. */
+        FUNCTION( Watch = "Equipment.Sockets", Tooltip = "Socketed items of the slot named by key, comma separated ('-' for an empty socket, '(none)' without sockets)" )
+        string describeWornSockets( const hashed_string& slot ) const;
+        /** @brief 마지막 강화의 결과 이름입니다(`EnhanceResult` —한 적이 없으면 `None`). */
+        FUNCTION( Watch = "Equipment.LastEnhance", Tooltip = "Outcome of the last enhancement: None, Success, Kept, Downgraded or Destroyed" )
+        string describeLastEnhance() const;
+        /** @brief 지금 이 장비가 어빌리티 시스템에 걸어 둔 착용 효과 수입니다(능력치 효과는 빼고 센다). */
+        FUNCTION( Watch = "Equipment.EffectCount", Tooltip = "Worn effects this equipment keeps applied on the ability system (stat modifiers not counted)" )
+        int32 countAppliedEffects() const;
         /**
          * @brief 명령 입구를 지난 바깥 거래(제작 대기열 · 가게 사기)에 가방을 빌려 줍니다. 시작 전이면 nullptr 입니다.
          * @details 증표(`AcceptedGameCommand`)는 `ControlSystem` 만 만든다(라이브 `acceptCommand` · 재생 `receiveCommand`). 그래서 입구 밖에서는 가방을 바꿀 수 없다.
@@ -139,6 +164,18 @@ namespace sw
         void onRegister( GameObjectManager& manager ) override;
 
     private:
+        /** @brief 장비가 바뀌었습니다 — 외형을 다시 빌려 주고 효과를 맞춥니다. */
+        void handleEquipmentChanged();
+        /** @brief 어빌리티 시스템에 걸린 효과를 지금 장비(시작 전 · 끝난 뒤면 없음)에 맞춥니다. 같은 것은 그대로 두고, 새 것을 먼저 건 뒤 남는 것을 거둡니다. */
+        void syncEquipmentEffects();
+        /** @brief 착용 효과를 맞추고 남길 핸들을 @p inoutListKept 에 더합니다. 카탈로그에 없거나 무한 · 쌓지 않는 이펙트가 아니면 알리고 건너뜁니다. */
+        void syncWornEffects( AbilitySystemComponent& ability, vector<ActiveEffectHandle>& inoutListKept );
+        /** @brief 낀 장비의 능력치를 어트리뷰트 모디파이어 하나(`GE_EquipmentStats`)로 맞춥니다. 값이 같으면 그대로 둡니다. */
+        void syncStatEffect( AbilitySystemComponent& ability, vector<ActiveEffectHandle>& inoutListKept );
+        /** @brief 걸어 둔 효과가 거둬졌습니다(세이브 불러오기 · 태그로 지우기) — 다음 틱에 다시 건다. */
+        void handleEffectRemoved( const ActiveGameplayEffect& effect );
+        /** @brief `Enhance` 명령의 적용입니다. 돈이 모자라면 `Refused` 이고 아무것도 바뀌지 않습니다. */
+        [[nodiscard]] InventoryCommandResult enhanceItem( const InventoryCommand& command );
         /** @brief 오브젝트의 태그가 바뀌었습니다(`GameObjectEvents::_tagsChanged`). */
         void handleTagsChanged( const TagContainer& tags );
         /** @brief 조건이 볼 캐릭터 정보를 오브젝트 태그와 외형 전개에서 다시 모읍니다. */
@@ -176,6 +213,15 @@ namespace sw
         AssetRef<PrefabAsset> _pickupPrefab;
         PROPERTY( Transient )
         uint8 _bStarted;
+        PROPERTY( Transient )
+        uint8        _bSyncingEffects; ///< 효과를 맞추는 동안 우리가 거두는 것은 `handleEffectRemoved` 가 무시한다
+        Subscription _effectRemovedSubscription;
+        PROPERTY( CustomState )
+        DeterministicRandom32 _enhanceRandom{}; ///< 강화 성공 굴림. 상태째 저장해 불러오기로 다시 굴리지 못한다
+        PROPERTY( Category = "Equipment", DisplayName = "Enhance Seed", Min = 1, Tooltip = "Seed of the enhancement rolls (a server world draws its own)" )
+        uint32 _enhanceSeed{ 1 };
+        PROPERTY( Transient )
+        EnhanceResult _lastEnhance{ EnhanceResult::None };
         PROPERTY( Interface = IItemCollector )
         ItemReceiverPort<CharacterEquipmentComponent> _itemReceiverPort{ *this };
         PROPERTY( Interface = ICommandable )

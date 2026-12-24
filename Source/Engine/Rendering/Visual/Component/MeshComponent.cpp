@@ -8,6 +8,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
+#include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
@@ -502,6 +503,13 @@ namespace sw
             return; // 같은 인스턴스다 — 뷰는 무엇을 걸었는지 따로 적지 않고 프레임마다 다시 걸어도 된다
         _materialInstance = std::move( instance );
         markRenderStateDirty();
+    }
+
+    MaterialInstance* MeshComponent::getOrCreateMaterialInstance()
+    {
+        if ( _materialInstance == nullptr && _pMaterial != nullptr )
+            setMaterialInstance( MaterialInstance::create( _pMaterial ) );
+        return _materialInstance.get();
     }
 
     void MeshComponent::setSpriteFrame( const float4& uvRect, const float4& tint )

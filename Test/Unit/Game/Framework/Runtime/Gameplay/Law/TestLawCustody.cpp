@@ -1,5 +1,8 @@
 #include "pch.h"
 
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/ObjectIDRemap.h"
+
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
@@ -29,6 +32,11 @@ namespace
     constexpr const utf8* kBagXML = R"(<ItemCatalog><Item id="lockpick"/></ItemCatalog>)";
 
     constexpr uint64 kPrisonerID = 7;
+
+    struct AlwaysSight : ILawWitnessSight
+    {
+        bool canWitnessSee( const LawWitness& /*witness*/, const float3& /*crimePosition*/ ) const override { return true; }
+    };
 } // namespace
 
 SW_TEST_CASE( LawCustodyTest, RegionLawAndDirectReport )
@@ -87,6 +95,50 @@ SW_TEST_CASE( LawCustodyTest, IndefiniteCaptivity )
     SW_EXPECT_TRUE( custody.findStage( kPrisonerID ) == CustodyStage::Jailed );
     SW_EXPECT_TRUE( custody.payBail( kPrisonerID, wallet ) == CustodyBailResult::NoBail );
     SW_EXPECT_TRUE( custody.release( kPrisonerID ) );
+}
+
+/** @brief [LawCustodyTest] 갇힌 쪽과 신고 대기 목격자의 id 는 읽을 때 표의 새 id 가 되고, 짝 없는 죄수 기록은 지워져 다음 저장본이 읽힌다 */
+SW_TEST_CASE( LawCustodyTest, StateRemapsObjectIDs )
+{
+    LawCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kLawXML, "LawCustodyTest" ) );
+    const hashed_string region{ "keep" };
+    CustodyState        custody{ catalog };
+    SW_REQUIRE_TRUE( custody.capture( 7, region ) );
+    SW_REQUIRE_TRUE( custody.capture( 8, region ) );
+    SW_REQUIRE_TRUE( custody.capture( 9, region ) );
+    LawState   law{ catalog };
+    LawWitness witness;
+    witness._id = 71;
+    SW_REQUIRE_TRUE( law.commitCrime( hashed_string{ "theft" }, region, float3{}, { witness }, AlwaysSight{}, false ) != 0 );
+
+    vector<uint64> listRecorded;
+    Archive        written;
+    written.setObjectIDRecord( &listRecorded );
+    custody.writeState( written );
+    law.writeState( written );
+    SW_EXPECT_TRUE( listRecorded == ( vector<uint64>{ 7, 8, 9, 71 } ) );
+
+    ObjectIDRemap remap;
+    remap._mapObjectID.insert_or_assign( uint64{ 7 }, uint64{ 107 } );
+    remap._mapObjectID.insert_or_assign( uint64{ 71 }, uint64{ 171 } );
+    Archive reading( written.getData(), written.getSize() );
+    reading.setObjectIDRemap( &remap );
+    CustodyState loadedCustody{ catalog };
+    LawState     loadedLaw{ catalog };
+    SW_REQUIRE_TRUE( loadedCustody.readState( reading ) );
+    SW_REQUIRE_TRUE( loadedLaw.readState( reading ) );
+    SW_EXPECT_TRUE( loadedCustody.findStage( 107 ) == CustodyStage::Jailed );
+
+    vector<uint64> listAfter;
+    Archive        again;
+    again.setObjectIDRecord( &listAfter );
+    loadedCustody.writeState( again );
+    loadedLaw.writeState( again );
+    SW_EXPECT_TRUE( listAfter == ( vector<uint64>{ 107, 171 } ) );
+    Archive      rereading( again.getData(), again.getSize() );
+    CustodyState reloaded{ catalog };
+    SW_EXPECT_TRUE( reloaded.readState( rereading ) );
 }
 
 SW_TEST_CASE( LawCustodyTest, BelongingsMoveAndReturn )

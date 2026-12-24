@@ -1,6 +1,8 @@
 #include "pch.h"
 
+#include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/Reference/AssetRefBase.h"
+#include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/World/Character/Fit/CharacterSurfaceState.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -63,8 +65,10 @@ SW_TEST_CASE( CharacterWetnessTest, SnowMeltsIntoWetAndShakesOffWhenRunning )
     SW_REQUIRE_NOT_NULL( pScene );
     SW_REQUIRE_NOT_NULL( pExposure );
     SW_REQUIRE_NOT_NULL( pAppearance );
-    startSurface( manager, *pAppearance );
+    // 필수 칸은 플레이를 시작하기 전에 채운다(비면 시작이 오류를 낸다)
     test::ReflectedFieldRead::write( *pExposure, kWetChannelField, hashed_string( "Wet" ) );
+    test::ReflectedFieldRead::write( *pExposure, "_precipitationValue", hashed_string( "wetness" ) );
+    startSurface( manager, *pAppearance );
     CharacterSurfaceState& surface = pAppearance->getSurfaceState();
     SW_REQUIRE_TRUE( surface.addAllRegionsValue( hashed_string( "Snow" ), 0.5f ) );
 
@@ -91,6 +95,7 @@ SW_TEST_CASE( CharacterWetnessTest, FlushRisesGraduallyWithTriggerAndCold )
     CharacterAppearanceComponent*   pAppearance = pObject->addComponent<CharacterAppearanceComponent>();
     SW_REQUIRE_NOT_NULL( pDynamics );
     SW_REQUIRE_NOT_NULL( pAppearance );
+    test::ReflectedFieldRead::write( *pDynamics, "_wipeEvent", hashed_string( "WipeFace" ) );
     startSurface( manager, *pAppearance );
     CharacterSurfaceState& surface = pAppearance->getSurfaceState();
 
@@ -119,6 +124,7 @@ SW_TEST_CASE( CharacterWetnessTest, FlushTriggerExpiresAndTagRaisesFlush )
     CharacterAppearanceComponent*   pAppearance = pObject->addComponent<CharacterAppearanceComponent>();
     SW_REQUIRE_NOT_NULL( pDynamics );
     SW_REQUIRE_NOT_NULL( pAppearance );
+    test::ReflectedFieldRead::write( *pDynamics, "_wipeEvent", hashed_string( "WipeFace" ) );
     startSurface( manager, *pAppearance );
     CharacterSurfaceState& surface = pAppearance->getSurfaceState();
 
@@ -136,6 +142,26 @@ SW_TEST_CASE( CharacterWetnessTest, FlushTriggerExpiresAndTagRaisesFlush )
     test::ReflectedFieldRead::write( *pDynamics, kPendingSecondsField, 1.0f );
     pDynamics->update( manager );
     SW_EXPECT_TRUE( surface.computeMaxValue( hashed_string( "Flush" ) ) > 0.0f );
+}
+
+/** @brief [CharacterWetnessTest] 탄착의 살 · 옷 가름은 머티리얼이 한다 — 옷 부품에 딸린 팔 살은 살이고, 스타킹 · 눈은 살이 아니다 */
+SW_TEST_CASE( CharacterWetnessTest, SkinIsClassifiedByMaterial )
+{
+    static constexpr const utf8* kArrSkin[]    = { "common/materials/appearance/ubc_male_skin.material", "common/materials/appearance/ubc_regular_female_skin.material" };
+    static constexpr const utf8* kArrNotSkin[] = { "common/materials/appearance/ubc_peasant.material", "engine/materials/library/stocking/fishnet_over_skin.material",
+                                                   "engine/materials/library/eye/eye_human_brown.material" };
+    for ( const utf8* pPath : kArrSkin )
+    {
+        const shared_ptr<Material> material = Material::create();
+        SW_REQUIRE_TRUE_MSG( material->loadFromAsset( AssetID{ pPath } ), pPath );
+        SW_EXPECT_TRUE_MSG( CharacterAppearanceComponent::isSkinMaterial( *material ), pPath );
+    }
+    for ( const utf8* pPath : kArrNotSkin )
+    {
+        const shared_ptr<Material> material = Material::create();
+        SW_REQUIRE_TRUE_MSG( material->loadFromAsset( AssetID{ pPath } ), pPath );
+        SW_EXPECT_FALSE_MSG( CharacterAppearanceComponent::isSkinMaterial( *material ), pPath );
+    }
 }
 
 SW_TEST_FILE_END()

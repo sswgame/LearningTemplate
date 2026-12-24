@@ -3,6 +3,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/ObjectIDRemap.h"
 #include "Engine/World/Environment/Surface/SurfaceKindTable.h"
 #include "Engine/World/Physics/PhysicsFieldSample.h"
 
@@ -146,7 +147,7 @@ SW_TEST_CASE( ProjectileTest, ProjectileDecidesTheShot )
     SW_EXPECT_NEAR( 10.0f, state.getShot()._damage, kProjectileTolerance );
     SW_EXPECT_TRUE( state.getShot().isHitscan() );
 
-    SW_REQUIRE_TRUE( state.loadProjectile( *catalog.find( hashed_string( "shell" ) ), {} ) );
+    SW_REQUIRE_TRUE( state.loadProjectile( *catalog.find( hashed_string( "shell" ) ) ) );
     SW_EXPECT_NEAR( 60.0f, state.getShot()._damage, kProjectileTolerance );
     SW_EXPECT_NEAR( 40.0f, state.getShot()._speed, kProjectileTolerance );
     SW_EXPECT_NEAR( 200.0f, state.getShot()._range, kProjectileTolerance );
@@ -168,7 +169,7 @@ SW_TEST_CASE( ProjectileTest, AcceptsIsATagCondition )
     WeaponState state;
     SW_REQUIRE_TRUE( state.equip( rifle, *catalog.find( hashed_string( "rifle_round" ) ), 0, WorldSeed::makeFixed( 1u ) ) );
     SW_EXPECT_LOG( "Weapon.RefusedProjectile" );
-    SW_EXPECT_FALSE( state.loadProjectile( *catalog.find( hashed_string( "shell" ) ), {} ) );
+    SW_EXPECT_FALSE( state.loadProjectile( *catalog.find( hashed_string( "shell" ) ) ) );
     SW_EXPECT_TRUE( state.getShot()._id == hashed_string( "rifle_round" ) );
 
     WeaponDef broken = Util::makeRifle( "tag(Ammo.Rifle) &&" );
@@ -479,6 +480,28 @@ SW_TEST_CASE( ProjectileTest, StateRoundTripIsDeterministic )
     Archive              readingFixture( listByte.data(), listByte.size() );
     SW_EXPECT_FALSE( refused.readState( readingFixture ) );
     SW_EXPECT_TRUE( refused.getProjectiles().empty() );
+}
+
+/** @brief [ProjectileTest] 박힌 물체의 id 는 쓸 때 기록되고 읽을 때 표의 새 id 가 된다 — 다른 실행에서 옛 id 를 따라가지 않는다 */
+SW_TEST_CASE( ProjectileTest, StateRemapsStuckObjectID )
+{
+    ProjectileSimulation original;
+    (void)original.spawn( Util::makeBullet( 5.0f ) );
+    original.accessProjectiles()[0]._stuckObject = 41;
+
+    vector<uint64> listRecorded;
+    Archive        written;
+    written.setObjectIDRecord( &listRecorded );
+    original.writeState( written );
+    SW_EXPECT_TRUE( listRecorded == vector<uint64>{ 41 } );
+
+    ObjectIDRemap remap;
+    remap._mapObjectID.insert_or_assign( uint64{ 41 }, uint64{ 97 } );
+    Archive reading( written.getData(), written.getSize() );
+    reading.setObjectIDRemap( &remap );
+    ProjectileSimulation restored;
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_EXPECT_EQUAL( uint64{ 97 }, restored.getProjectiles()[0]._stuckObject );
 }
 
 /** @brief [ProjectileTest] 같은 id 가 둘인 상태 바이트는 거절한다 — 받으면 id 로 탄을 찾는 쪽(복제 · 맞힘 처리)이 다른 탄을 집는다 */

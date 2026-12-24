@@ -3,7 +3,10 @@
 <MaterialDef formatVersion="0" name="UBCRanger" _base="guid:dec52472672bb347f0b472ac23617b92" cullMode="None" twoSidedLighting="true">
 	<_properties>
 		<item defaultValue="1 1 1 1" name="_color" />
-		<item defaultValue="0.8" name="_roughness" />
+		<item defaultValue="1" name="_roughness" />
+		<item defaultValue="1" name="_metallic" />
+		<item defaultValue="0" name="_occlusionStrength" />
+		<item assetPath="common/textures/quaternius/outfits/t_ranger_orm.dds" name="_ormMap" />
 		<item assetPath="common/textures/quaternius/outfits/t_ranger_base_color.dds" name="_albedoMap" />
 		<item assetPath="common/textures/quaternius/outfits/t_ranger_normal.dds" name="_normalMap" />
 	</_properties>

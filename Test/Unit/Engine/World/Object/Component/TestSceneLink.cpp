@@ -1,0 +1,86 @@
+// SceneLinkTest — 링크 경계를 넘는 판정 · 입구 → 출구 변환 · 오브젝트를 넘기는 것(nogpu, 헤드리스).
+#include "pch.h"
+
+#include "Core/Math/MathUtil.h"
+#include "Core/String/Name/hashed_string.h"
+
+#include "Engine/World/Object/Component/SceneLinkComponent.h"
+#include "Engine/World/Object/Component/SceneLinkTransform.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+SW_TEST_FILE_BEGIN( TestSceneLink )
+
+using namespace sw;
+
+/** @brief [SceneLinkTest] 사각형은 앞에서 뒤로, 안을 지난 것만 넘고, 상자는 들고 나는 것이 넘는 것이다 */
+SW_TEST_CASE( SceneLinkTest, CrossingDependsOnBoundaryShape )
+{
+    const float3 half{ 1.0f, 2.0f, 1.0f };
+    const float3 front{ 0.0f, 0.0f, 0.5f };
+    const float3 behind{ 0.0f, 0.0f, -0.5f };
+    SW_EXPECT_TRUE( SceneLinkComponent::isCrossingLocal( SceneLinkBoundary::Rectangle, half, front, behind ) );
+    SW_EXPECT_FALSE( SceneLinkComponent::isCrossingLocal( SceneLinkBoundary::Rectangle, half, behind, front ) );
+    SW_EXPECT_FALSE( SceneLinkComponent::isCrossingLocal( SceneLinkBoundary::Rectangle, half, float3{ 3.0f, 0.0f, 0.5f }, float3{ 3.0f, 0.0f, -0.5f } ) );
+
+    const float3 outside{ 0.0f, 0.0f, 3.0f };
+    SW_EXPECT_TRUE( SceneLinkComponent::isCrossingLocal( SceneLinkBoundary::Box, half, outside, front ) );
+    SW_EXPECT_TRUE( SceneLinkComponent::isCrossingLocal( SceneLinkBoundary::Box, half, front, outside ) );
+    SW_EXPECT_FALSE( SceneLinkComponent::isCrossingLocal( SceneLinkBoundary::Box, half, front, behind ) );
+}
+
+/** @brief [SceneLinkTest] 90도 돌아간 문: 입구 앞으로 들어간 것이 출구 앞으로 나오고 자리 · 방향 · 요가 함께 돈다 */
+SW_TEST_CASE( SceneLinkTest, TransformTurnsPositionDirectionAndYaw )
+{
+    const SceneLinkTransform link = SceneLinkTransform::make( float3{ 0.0f, 0.0f, 5.0f }, quaternion::makeFromYawPitchRoll( MathUtil::kPi, 0.0f, 0.0f ), float3{ 20.0f, 0.0f, 0.0f },
+                                                              quaternion::makeFromYawPitchRoll( MathUtil::kHalfPi, 0.0f, 0.0f ), true );
+    const float3 position = link.mapPoint( float3{ 0.3f, 0.0f, 5.5f } );
+    SW_EXPECT_NEAR( 20.5f, position._x, 1.0e-4f );
+    SW_EXPECT_NEAR( -0.3f, position._z, 1.0e-4f );
+    const float3 velocity = link.mapDirection( float3{ 0.0f, 0.0f, 3.0f } );
+    SW_EXPECT_NEAR( 3.0f, velocity._x, 1.0e-4f );
+    SW_EXPECT_NEAR( 0.0f, velocity._z, 1.0e-4f );
+    SW_EXPECT_NEAR( MathUtil::kHalfPi, link.mapYaw( 0.0f ), 1.0e-3f );
+    SW_EXPECT_FALSE( link.isTilted() );
+}
+
+/** @brief [SceneLinkTest] 바닥에 눕힌 문으로 떨어진 것은 출구 앞으로 옆으로 나간다 */
+SW_TEST_CASE( SceneLinkTest, FloorToWallTurnsFallingIntoForward )
+{
+    const SceneLinkTransform link = SceneLinkTransform::make( float3{}, quaternion::makeFromYawPitchRoll( 0.0f, -MathUtil::kHalfPi, 0.0f ), float3{ 0.0f, 3.0f, 8.0f },
+                                                              quaternion::makeFromYawPitchRoll( MathUtil::kHalfPi, 0.0f, 0.0f ), true );
+    const float3 velocity = link.mapDirection( float3{ 0.0f, -7.0f, 0.0f } );
+    SW_EXPECT_NEAR( 7.0f, velocity._x, 1.0e-4f );
+    SW_EXPECT_NEAR( 0.0f, velocity._y, 1.0e-4f );
+    SW_EXPECT_TRUE( link.isTilted() );
+}
+
+/** @brief [SceneLinkTest] 넘기기는 뿌리의 자리 · 방향을 바꾸고, 출구가 없으면 아무것도 옮기지 않는다 */
+SW_TEST_CASE( SceneLinkTest, TraverseMovesTheRootOnlyWhenThereIsAnExit )
+{
+    GameObjectManager   manager;
+    GameObject*         pEntry = manager.createGameObject( hashed_string( "Entry" ) );
+    SceneLinkComponent* pLink  = pEntry->addComponent<SceneLinkComponent>();
+    pLink->setLocalPosition( float3{ 0.0f, 0.0f, 5.0f } );
+    pLink->setLocalRotation( float3{ 0.0f, MathUtil::kPi, 0.0f } );
+    GameObject*     pExit      = manager.createGameObject( hashed_string( "Exit" ) );
+    SceneComponent* pExitScene = pExit->addComponent<SceneComponent>();
+    pExitScene->setLocalPosition( float3{ 20.0f, 0.0f, 0.0f } );
+    pExitScene->setLocalRotation( float3{ 0.0f, MathUtil::kHalfPi, 0.0f } );
+    GameObject*     pRider = manager.createGameObject( hashed_string( "Rider" ) );
+    SceneComponent* pRoot  = pRider->addComponent<SceneComponent>();
+    pRoot->setLocalPosition( float3{ 0.3f, 0.0f, 5.5f } );
+
+    SW_EXPECT_FALSE( pLink->traverse( *pRider ) );
+    SW_EXPECT_NEAR( 5.5f, pRoot->getWorldPosition()._z, 1.0e-4f );
+
+    pLink->setDestination( pExit->getHandle() );
+    SW_EXPECT_TRUE( pLink->traverse( *pRider ) );
+    SW_EXPECT_NEAR( 20.5f, pRoot->getWorldPosition()._x, 1.0e-3f );
+    SW_EXPECT_NEAR( -0.3f, pRoot->getWorldPosition()._z, 1.0e-3f );
+    SW_EXPECT_NEAR( MathUtil::kHalfPi, pRoot->getLocalRotation()._y, 1.0e-3f );
+}
+
+SW_TEST_FILE_END()

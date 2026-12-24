@@ -116,6 +116,16 @@ namespace sw
         rebuildBatch();
     }
 
+    void InstancedMeshComponent::moveInstances( vector<InstancedMeshTransform> listInstance )
+    {
+        const bool bSameCount = listInstance.size() == _listInstance.size();
+        _listInstance         = std::move( listInstance );
+        if ( bSameCount )
+            writeEntryWorlds(); // 배치가 아직 없으면(메시를 읽는 중) 도착 단계가 지금 목록으로 짓는다
+        else
+            rebuildBatch();
+    }
+
     bool InstancedMeshComponent::computeStreamingBounds( AABB& outBox ) const
     {
         const string&          meshID     = _meshID.path();

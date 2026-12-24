@@ -15,6 +15,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/MonsterCollectorCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/BondRules.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -52,7 +53,7 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr int32 kMoveSlotCount = 4;
-        /** @brief `writeState` 가 쓰는 개체 하나의 최소 바이트 수입니다(리플렉션 머리 12 + 이름 3개 12 + 고정 배열 넷의 개수 16 + 기술 슬롯 48 + 개체값, 노력치, 능력치 72 + 경험치 8 + 정수 4개 16 + 상태 8). */
+        /** @brief `writeState` 가 쓰는 개체 하나의 최소 바이트 수입니다(리플렉션 머리 12 + 이름 3개 12 + 고정 배열 넷의 개수 16 + 기술 슬롯 48 + 개체값, 노력치, 능력치 72 + 경험치 8 + 정수 4개 16 + 상태 8. 친밀도는 관계 값(`BondValue`)이라 실제는 이보다 크다). */
         static constexpr uint32 kStateMinBytes = 192;
 
         PROPERTY( RuntimeState )
@@ -75,8 +76,8 @@ namespace sw
         int32 _level{ 1 };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _hp{ 1 };
-        PROPERTY( RuntimeState, Min = 0, Max = MonsterInstance::kMaxFriendship )
-        int32 _friendship{ 70 };
+        PROPERTY( RuntimeState )
+        BondValue _friendship{ kStartFriendship, {}, 0, 0, false }; ///< 0..`kMaxFriendship`(`isStateConsistent` 가 본다)
         PROPERTY( RuntimeState, Min = 0, Max = MonsterInstance::kMaxStatusTurns )
         int32 _statusTurns{ 0 }; ///< 수면의 남은 턴, 맹독의 n
         PROPERTY( RuntimeState )
@@ -108,6 +109,7 @@ namespace sw
         static constexpr int32 kMaxEvPerStat       = 252;
         static constexpr int32 kMaxEvTotal         = 510;
         static constexpr int32 kMaxFriendship      = 255;
+        static constexpr int32 kStartFriendship    = 70;
         static constexpr int32 kFriendshipPerLevel = 5;  ///< 레벨업마다 오르는 친밀도
         static constexpr int32 kMaxStatusTurns     = 16; ///< `_statusTurns` 의 상한이다(맹독의 n 이 15 에서 멈추고 다음 값으로 16 을 둔다. 수면은 3 까지)
 

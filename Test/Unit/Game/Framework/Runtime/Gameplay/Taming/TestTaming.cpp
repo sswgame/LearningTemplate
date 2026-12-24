@@ -1,0 +1,98 @@
+// TamingTest — 테이밍의 거절 차례 · 확률 · 카탈로그 읽기, 등록된 자극 원천의 팀 옮기기, 조종자의 주인 바꾸기(nogpu).
+#include "pch.h"
+
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+
+#include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
+#include "Game/Framework/Runtime/Character/Control/Controller/FollowOwnerAIControllerComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Taming/TamingCatalog.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+SW_TEST_FILE_BEGIN( TestTaming )
+
+using namespace sw;
+
+namespace
+{
+    struct TamingTestUtil
+    {
+        static constexpr const utf8* kCatalogText =
+            "<Taming><Species id=\"wolf\" creaturePrefab=\"dev/prefabs/taming_wolf.prefab.xml\" controllerPrefab=\"dev/prefabs/tamed_controller.prefab.xml\" "
+            "food=\"taming_meat\" tool=\"taming_rope\" maxHealthRatio=\"0.5\" baseChance=\"0.25\" chancePerAffinity=\"0.01\"/></Taming>";
+
+        /** @brief @p ownTeam 이 아닌 팀의 원천 수입니다(원점 둘레). */
+        static size_t countStimuli( const GameObjectManager& manager, uint8 ownTeam )
+        {
+            vector<AIStimulus> listStimulus;
+            vector<Component*> listKey;
+            AIStimulusSourceComponent::gatherStimuli( manager, ownTeam, float3{}, 5.0f, 1.0f, listStimulus, listKey );
+            size_t count = 0;
+            for ( const AIStimulus& stimulus : listStimulus )
+            {
+                count += stimulus.getKind() == AIStimulusKind::Sight ? 1u : 0u;
+            }
+            return count;
+        }
+    };
+    using Util = TamingTestUtil;
+} // namespace
+
+/** @brief [TamingTest] 거절은 쓰러짐 · 체력 · 도구 · 먹이 차례이고, 확률은 호감만큼 올라 1 에서 멈춘다 */
+SW_TEST_CASE( TamingTest, RejectionOrderAndChance )
+{
+    TamingCatalog catalog;
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( Util::kCatalogText, "test" ) );
+    const TamingSpeciesDef* pSpecies = catalog.findSpecies( hashed_string( "wolf" ) );
+    SW_EXPECT_TRUE( pSpecies != nullptr );
+    if ( pSpecies == nullptr )
+        return;
+
+    SW_EXPECT_TRUE( pSpecies->findRejection( 0.0f, false, false ) == TamingResult::Dead );
+    SW_EXPECT_TRUE( pSpecies->findRejection( 0.8f, false, false ) == TamingResult::TooHealthy );
+    SW_EXPECT_TRUE( pSpecies->findRejection( 0.5f, false, false ) == TamingResult::NoTool );
+    SW_EXPECT_TRUE( pSpecies->findRejection( 0.5f, true, false ) == TamingResult::NoFood );
+    SW_EXPECT_FALSE( pSpecies->findRejection( 0.5f, true, true ).has_value() );
+
+    SW_EXPECT_TRUE( pSpecies->computeChance( 0 ) == 0.25f );
+    SW_EXPECT_TRUE( pSpecies->computeChance( 50 ) == 0.75f );
+    SW_EXPECT_TRUE( pSpecies->computeChance( 100 ) == 1.0f );
+}
+
+/** @brief [TamingTest] 등록된 자극 원천의 팀을 바꾸면 색인의 층도 옮겨, 새 팀의 감각에서 빠진다 */
+SW_TEST_CASE( TamingTest, TeamChangeMovesRegisteredStimulus )
+{
+    GameObjectManager manager;
+    GameObject* const pObject = manager.createGameObject( hashed_string( "Creature" ) );
+    pObject->addComponent<SceneComponent>();
+    AIStimulusSourceComponent* const pSource = pObject->addComponent<AIStimulusSourceComponent>();
+    manager.beginPlay();
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_TRUE( Util::countStimuli( manager, 0 ) == 0 ); // 자기 팀(0)은 고르지 않는다
+    SW_EXPECT_TRUE( Util::countStimuli( manager, 2 ) == 1 );
+
+    pSource->setTeam( 2 );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_TRUE( Util::countStimuli( manager, 0 ) == 1 );
+    SW_EXPECT_TRUE( Util::countStimuli( manager, 2 ) == 0 );
+}
+
+/** @brief [TamingTest] 시작한 뒤 주인을 바꾸면 휘파람이 새 주인에게만 닿는다 */
+SW_TEST_CASE( TamingTest, OwnerChangeMovesFollowIndex )
+{
+    GameObjectManager                       manager;
+    const GameObjectHandle                  ownerA    = manager.createGameObject( hashed_string( "A" ) )->getHandle();
+    const GameObjectHandle                  ownerB    = manager.createGameObject( hashed_string( "B" ) )->getHandle();
+    FollowOwnerAIControllerComponent* const pFollower = manager.createGameObject( hashed_string( "Follower" ) )->addComponent<FollowOwnerAIControllerComponent>();
+    manager.beginPlay();
+
+    pFollower->setOwnerObject( ownerA );
+    SW_EXPECT_TRUE( FollowOwnerAIControllerComponent::recallFollowers( manager, ownerA ) == 1 );
+    pFollower->setOwnerObject( ownerB );
+    SW_EXPECT_TRUE( FollowOwnerAIControllerComponent::recallFollowers( manager, ownerA ) == 0 );
+    SW_EXPECT_TRUE( FollowOwnerAIControllerComponent::recallFollowers( manager, ownerB ) == 1 );
+}
+
+SW_TEST_FILE_END()

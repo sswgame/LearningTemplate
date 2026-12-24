@@ -1,0 +1,116 @@
+/**
+ * @file TamingCatalog.h
+ * @brief 테이밍 규칙 데이터(`*.taming.xml`)입니다. 종마다 조건(체력 비율 · 먹이 · 도구), 성공 확률, 호감 · 충성도 수치, 길든 뒤의 프리팹을 정합니다.
+ * @details XML 형식:
+ * @code
+ *     <Taming>
+ *       <Species id="wolf" creaturePrefab="guid:…" controllerPrefab="guid:…" food="taming_meat" tool="taming_rope"
+ *                maxHealthRatio="0.5" baseChance="0.2" chancePerAffinity="0.01" affinityPerAttempt="20"
+ *                startLoyalty="50" loyaltyPerFeed="10" fightLoyalty="30"/>
+ *     </Taming>
+ * @endcode
+ */
+#pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
+#include "Core/String/Name/hashed_string.h"
+
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Asset/PrefabAssetKind.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
+
+#include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    struct ItemDef;
+
+    /** @brief 테이밍 · 먹이 주기 시도의 결과입니다. */
+    ENUM()
+    enum class TamingResult : uint8
+    {
+        None = 0,     ///< 아직 시도한 적이 없다
+        Tamed,        ///< 길들였다
+        Fed,          ///< 길든 상대에게 먹이를 주어 충성도가 올랐다
+        RollFailed,   ///< 조건은 맞았지만 확률에 졌다(먹이는 썼고 호감이 오른다)
+        NotTameable,  ///< 종 정의 · 체력 · 시도하는 쪽의 가방이 없어 길들일 수 없다
+        AlreadyTamed, ///< 이미 길들였다
+        NotTamed,     ///< 길들이지 않은 상대에게 길든 쪽 명령을 했다
+        Dead,         ///< 쓰러졌다
+        TooHealthy,   ///< 아직 충분히 약해지지 않았다
+        NoTool,       ///< 도구가 없다
+        NoFood        ///< 먹이가 없다
+    };
+
+    /** @brief 종 하나의 테이밍 규칙입니다. */
+    REFLECT()
+    struct SW_GAME_API TamingSpeciesDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required, Tooltip = "Prefab spawned when a stored creature of this species is summoned" )
+        AssetRef<PrefabAsset> _creaturePrefab;
+        PROPERTY( Required, Tooltip = "Controller prefab that takes over the pawn once tamed" )
+        AssetRef<PrefabAsset> _controllerPrefab;
+        PROPERTY( Name = "food", Required, Tooltip = "Item consumed by every attempt and feeding" )
+        CatalogKey<ItemDef> _food{};
+        PROPERTY( Name = "tool", Tooltip = "Item the tamer must carry (not consumed); empty = none" )
+        CatalogKey<ItemDef> _tool{};
+        PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Attempts are possible at or below this health ratio" )
+        float32 _maxHealthRatio{ 0.5f };
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _baseChance{ 0.25f };
+        PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Chance added per affinity point" )
+        float32 _chancePerAffinity{ 0.005f };
+        PROPERTY( Min = 0, Max = 100, Tooltip = "Affinity gained by a failed attempt" )
+        int32 _affinityPerAttempt{ 20 };
+        PROPERTY( Min = 0, Max = 100 )
+        int32 _startLoyalty{ 50 };
+        PROPERTY( Min = 0, Max = 100 )
+        int32 _loyaltyPerFeed{ 10 };
+        PROPERTY( Min = 0, Max = 100, Tooltip = "A tamed creature fights only at or above this loyalty" )
+        int32 _fightLoyalty{ 30 };
+
+        /** @brief 호감 @p affinity 일 때의 성공 확률(0..1)입니다. */
+        float32 computeChance( int32 affinity ) const;
+        /** @brief 난수를 쓰기 전의 조건 판정입니다. 모두 맞으면 비어 있습니다 — 거절은 난수와 먹이를 쓰지 않는다. */
+        [[nodiscard]] optional<TamingResult> findRejection( float32 healthRatio, bool bHasTool, bool bHasFood ) const;
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @class TamingCatalog
+     * @brief `<Taming>` 의 종 규칙 목록입니다. `acquire` 는 경로마다 한 번 읽어 공유합니다.
+     */
+    class SW_GAME_API TamingCatalog : public XMLCatalog<TamingCatalog>
+    {
+        friend class XMLCatalog<TamingCatalog>;
+
+    public:
+        /** @brief 이 데이터 종류입니다(등록은 `TamingCatalog.cpp` 의 줄이 로더를 더한다). */
+        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "taming", AssetPathRule{ {}, {}, ".taming.xml" }, {} );
+
+        const TamingSpeciesDef* findSpecies( const hashed_string& id ) const { return _speciesCatalog.find( id ); }
+
+    private:
+        static constexpr const utf8* kXMLRootName = "Taming"; ///< 루트 원소(`XMLCatalog`)
+
+        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool loadSpecies( const XMLNode& node, ValidationContext& context );
+
+    private:
+        GameCatalog<TamingSpeciesDef> _speciesCatalog{};
+    };
+
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, TamingCatalog );
+} // namespace sw

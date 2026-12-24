@@ -19,7 +19,7 @@ namespace sw
     {
         struct MonsterCollectorGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "MCGM" };
+            static constexpr FormatDesc kStateFormat{ "MCGM", 1 };
         };
     } // namespace
 

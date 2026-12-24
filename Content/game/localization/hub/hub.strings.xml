@@ -192,6 +192,11 @@
 				<item>game/ui/coop_scavenger/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Cursed Blade" source="Cursed Blade" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Dark rooms" source="Dark rooms" context="TextWidget._text">
 			<origins>
 				<item>game/ui/ghost_hunt/hud.ui.xml</item>
@@ -498,6 +503,11 @@
 				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Iron Shard" source="Iron Shard" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Iron Sword" source="Iron Sword" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
@@ -655,6 +665,11 @@
 				<item>game/ui/classic_jrpg/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Masterwork Blade" source="Masterwork Blade" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Mech destroyed - special picks the next mech"
 		       source="Mech destroyed - special picks the next mech"
 		       context="TextWidget._text">
@@ -707,9 +722,19 @@
 				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Nova Gem" source="Nova Gem" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Nudge" source="Nudge" context="Monster name">
 			<origins>
 				<item>game/data/monster_collector/glade.monstercollector.xml</item>
+			</origins>
+		</entry>
+		<entry key="Oath Sigil" source="Oath Sigil" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Oats" source="Oats" context="Item name">
@@ -871,6 +896,11 @@
 		<entry key="Round score" source="Round score" context="TextWidget._text">
 			<origins>
 				<item>game/ui/party_arena/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Runed Blade" source="Runed Blade" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Rusted Helm" source="Rusted Helm" context="Item name">
@@ -1205,6 +1235,21 @@
 		       context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_collector/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Ward Gem" source="Ward Gem" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Warden Boots" source="Warden Boots" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Warden Helm" source="Warden Helm" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Wear gear (Q)" source="Wear gear (Q)" context="TextWidget._text">

@@ -1,0 +1,268 @@
+#include "pch.h"
+
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h"
+
+#include "Core/Base/ScopedRollback.h"
+#include "Core/Math/DeterministicRandom32.h"
+#include "Core/Math/MathUtil.h"
+
+#include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct ItemWorkshopInternal
+        {
+            /** @brief 대상이 없을 때의 까닭입니다. */
+            static InventoryCommandResult explainMissingTarget( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot )
+            {
+                const bool bKnownSlot = equipSlot.empty() ? 0 <= bagSlot && bagSlot < bag.getSlotCount() : equipment.hasSlot( equipSlot );
+                return bKnownSlot ? InventoryCommandResult::EmptySlot : InventoryCommandResult::InvalidSlot;
+            }
+
+            /** @brief 대상의 개체 상태를 @p updated 의 것으로 바꿉니다. 검사를 지난 대상이라 실패하지 않는다. */
+            [[nodiscard]] static bool writeTarget( Inventory& bag, Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, const InventorySlot& updated )
+            {
+                return equipSlot.empty() ? bag.setSlotInstance( bagSlot, updated ) : equipment.setEquippedInstance( equipSlot, updated );
+            }
+
+            /** @brief 칸 @p slot 이 재료 @p itemID 로 쓸 수 있는 칸이면 그 칸입니다. 개체 상태가 있는 칸과 가방에 든 대상 자신은 아닙니다. */
+            static const InventorySlot* findMaterialSlot( const Inventory& bag, int32 slot, const hashed_string& itemID, int32 targetBagSlot )
+            {
+                const InventorySlot* pSlot = slot != targetBagSlot ? bag.findFilledSlot( slot ) : nullptr;
+                if ( pSlot == nullptr || pSlot->_itemID != itemID )
+                    return nullptr;
+                return pSlot->hasInstanceState() ? nullptr : pSlot;
+            }
+
+            /** @brief 재료로 쓸 수 있는 개수입니다. */
+            static int32 countMaterial( const Inventory& bag, const hashed_string& itemID, int32 targetBagSlot )
+            {
+                int32 count = 0;
+                for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
+                {
+                    const InventorySlot* pSlot = findMaterialSlot( bag, slot, itemID, targetBagSlot );
+                    if ( pSlot != nullptr )
+                        count += pSlot->_count;
+                }
+                return count;
+            }
+
+            /** @brief `countMaterial` 로 확인한 재료를 뒤쪽 칸부터 씁니다. */
+            static void consumeMaterials( Inventory& bag, const ItemStackList& materials, int32 targetBagSlot )
+            {
+                for ( const ItemStack& material : materials.getItems() )
+                {
+                    int32 left = material._count;
+                    for ( int32 slot = bag.getSlotCount() - 1; slot >= 0 && left > 0; --slot )
+                    {
+                        if ( findMaterialSlot( bag, slot, material._itemID, targetBagSlot ) != nullptr )
+                            left -= bag.takeFromSlot( slot, left )._count;
+                    }
+                }
+            }
+
+            static InventorySlot makePiece( const hashed_string& itemID, int32 count )
+            {
+                InventorySlot piece;
+                piece._itemID = itemID;
+                piece._count  = count;
+                return piece;
+            }
+
+            static void appendPieces( const ItemStackList& items, vector<InventorySlot>& outListPiece )
+            {
+                for ( const ItemStack& item : items.getItems() )
+                {
+                    outListPiece.push_back( makePiece( item._itemID, item._count ) );
+                }
+            }
+
+            static void appendSocketed( const InventorySlot& slot, vector<InventorySlot>& outListPiece )
+            {
+                for ( const hashed_string& socketed : slot._listSocketed )
+                {
+                    if ( socketed.empty() == false )
+                        outListPiece.push_back( makePiece( socketed, 1 ) );
+                }
+            }
+        };
+    } // namespace
+
+    const InventorySlot* ItemWorkshop::findTarget( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot )
+    {
+        return equipSlot.empty() ? bag.findFilledSlot( bagSlot ) : equipment.findEquipped( equipSlot );
+    }
+
+    InventoryCommandResult ItemWorkshop::evaluateSocket( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 gemSlot, int32 socket )
+    {
+        const InventorySlot* pTarget = findTarget( bag, equipment, equipSlot, bagSlot );
+        if ( pTarget == nullptr )
+            return ItemWorkshopInternal::explainMissingTarget( bag, equipment, equipSlot, bagSlot );
+        const ItemDef* pDef = bag.getCatalog().find( pTarget->_itemID );
+        if ( pDef == nullptr || pDef->_listSocket.empty() )
+            return InventoryCommandResult::NotUsable;
+        const bool bSocketInRange = 0 <= socket && socket < static_cast<int32>( pDef->_listSocket.size() );
+        const bool bKnownGemSlot  = 0 <= gemSlot && gemSlot < bag.getSlotCount();
+        const bool bTargetItself  = equipSlot.empty() && gemSlot == bagSlot;
+        const bool bGemSlotUsable = bKnownGemSlot && bTargetItself == false;
+        if ( bSocketInRange == false || bGemSlotUsable == false )
+            return InventoryCommandResult::InvalidSlot;
+        const InventorySlot* pGem = bag.findFilledSlot( gemSlot );
+        if ( pGem == nullptr )
+            return InventoryCommandResult::EmptySlot;
+        const ItemDef* pGemDef = bag.getCatalog().find( pGem->_itemID );
+        if ( pGemDef == nullptr || pDef->canSocket( socket, *pGemDef ) == false )
+            return InventoryCommandResult::Refused;
+        return InventoryCommandResult::Ok;
+    }
+
+    InventoryCommandResult ItemWorkshop::socket( Inventory& bag, Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 gemSlot, int32 socket )
+    {
+        const InventoryCommandResult checked = evaluateSocket( bag, equipment, equipSlot, bagSlot, gemSlot, socket );
+        if ( checked != InventoryCommandResult::Ok )
+            return checked;
+        ScopedRollback<Inventory> rollback{ bag };
+        InventorySlot             updated  = *findTarget( bag, equipment, equipSlot, bagSlot );
+        const hashed_string       previous = updated.getSocketed( socket );
+        const InventorySlot       gem      = bag.takeFromSlot( gemSlot, 1 );
+        updated.setSocketed( socket, gem._itemID );
+        if ( previous.empty() == false && bag.addStack( ItemWorkshopInternal::makePiece( previous, 1 ) ) == false )
+            return InventoryCommandResult::NoRoom;
+        if ( ItemWorkshopInternal::writeTarget( bag, equipment, equipSlot, bagSlot, updated ) == false )
+            return InventoryCommandResult::InvalidSlot;
+        rollback.commit();
+        return InventoryCommandResult::Ok;
+    }
+
+    InventoryCommandResult ItemWorkshop::evaluateUnsocket( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 socket )
+    {
+        const InventorySlot* pTarget = findTarget( bag, equipment, equipSlot, bagSlot );
+        if ( pTarget == nullptr )
+            return ItemWorkshopInternal::explainMissingTarget( bag, equipment, equipSlot, bagSlot );
+        const hashed_string socketed = pTarget->getSocketed( socket );
+        if ( socketed.empty() )
+            return InventoryCommandResult::EmptySlot;
+        return bag.hasRoomFor( socketed, 1 ) ? InventoryCommandResult::Ok : InventoryCommandResult::NoRoom;
+    }
+
+    InventoryCommandResult ItemWorkshop::unsocket( Inventory& bag, Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 socket )
+    {
+        const InventoryCommandResult checked = evaluateUnsocket( bag, equipment, equipSlot, bagSlot, socket );
+        if ( checked != InventoryCommandResult::Ok )
+            return checked;
+        ScopedRollback<Inventory> rollback{ bag };
+        InventorySlot             updated  = *findTarget( bag, equipment, equipSlot, bagSlot );
+        const hashed_string       socketed = updated.getSocketed( socket );
+        updated.setSocketed( socket, hashed_string{} );
+        if ( bag.addStack( ItemWorkshopInternal::makePiece( socketed, 1 ) ) == false )
+            return InventoryCommandResult::NoRoom;
+        if ( ItemWorkshopInternal::writeTarget( bag, equipment, equipSlot, bagSlot, updated ) == false )
+            return InventoryCommandResult::InvalidSlot;
+        rollback.commit();
+        return InventoryCommandResult::Ok;
+    }
+
+    const EnhanceLevelDef* ItemWorkshop::findNextEnhanceLevel( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot )
+    {
+        const InventorySlot* pTarget = findTarget( bag, equipment, equipSlot, bagSlot );
+        if ( pTarget == nullptr )
+            return nullptr;
+        const ItemDef* pDef = bag.getCatalog().find( pTarget->_itemID );
+        return pDef != nullptr ? bag.getCatalog().findEnhanceLevel( *pDef, pTarget->_enhanceLevel + 1 ) : nullptr;
+    }
+
+    InventoryCommandResult ItemWorkshop::evaluateEnhance( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot )
+    {
+        if ( findTarget( bag, equipment, equipSlot, bagSlot ) == nullptr )
+            return ItemWorkshopInternal::explainMissingTarget( bag, equipment, equipSlot, bagSlot );
+        const EnhanceLevelDef* pLevel = findNextEnhanceLevel( bag, equipment, equipSlot, bagSlot );
+        if ( pLevel == nullptr )
+            return InventoryCommandResult::NotUsable; // 강화 표가 없거나 마지막 단계다
+        const int32 targetBagSlot = equipSlot.empty() ? bagSlot : InventoryCommand::kNoSlot;
+        for ( const ItemStack& material : pLevel->_materials.getItems() )
+        {
+            if ( ItemWorkshopInternal::countMaterial( bag, material._itemID, targetBagSlot ) < material._count )
+                return InventoryCommandResult::InvalidCount;
+        }
+        return InventoryCommandResult::Ok;
+    }
+
+    InventoryCommandResult ItemWorkshop::enhance( Inventory& bag, Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, DeterministicRandom32& random, EnhanceResult& outResult )
+    {
+        const InventoryCommandResult checked = evaluateEnhance( bag, equipment, equipSlot, bagSlot );
+        if ( checked != InventoryCommandResult::Ok )
+            return checked;
+        const EnhanceLevelDef& level   = *findNextEnhanceLevel( bag, equipment, equipSlot, bagSlot );
+        InventorySlot          updated = *findTarget( bag, equipment, equipSlot, bagSlot );
+        ItemWorkshopInternal::consumeMaterials( bag, level._materials, equipSlot.empty() ? bagSlot : InventoryCommand::kNoSlot );
+
+        EnhanceResult result = EnhanceResult::Success;
+        if ( random.nextChance( level._success ) )
+        {
+            ++updated._enhanceLevel;
+        }
+        else if ( level._fail == EnhanceFailResult::Downgrade && updated._enhanceLevel > 0 )
+        {
+            --updated._enhanceLevel;
+            result = EnhanceResult::Downgraded;
+        }
+        else
+        {
+            result = level._fail == EnhanceFailResult::Destroy ? EnhanceResult::Destroyed : EnhanceResult::Kept;
+        }
+
+        if ( result == EnhanceResult::Destroyed )
+        {
+            const bool bDestroyed = equipSlot.empty() ? bag.takeFromSlot( bagSlot, 1 ).isEmpty() == false : equipment.destroyEquipped( equipSlot, bag );
+            if ( bDestroyed == false )
+                return InventoryCommandResult::InvalidSlot;
+            vector<InventorySlot> listReturned;
+            ItemWorkshopInternal::appendSocketed( updated, listReturned );
+            for ( const InventorySlot& returned : listReturned )
+            {
+                bag.addStackOrOverflow( returned );
+            }
+        }
+        else if ( ItemWorkshopInternal::writeTarget( bag, equipment, equipSlot, bagSlot, updated ) == false )
+        {
+            return InventoryCommandResult::InvalidSlot;
+        }
+        outResult = result;
+        return InventoryCommandResult::Ok;
+    }
+
+    InventoryCommandResult ItemWorkshop::evaluateDisassemble( const Inventory& bag, int32 bagSlot )
+    {
+        if ( bagSlot < 0 || bagSlot >= bag.getSlotCount() )
+            return InventoryCommandResult::InvalidSlot;
+        const InventorySlot* pSlot = bag.findFilledSlot( bagSlot );
+        if ( pSlot == nullptr )
+            return InventoryCommandResult::EmptySlot;
+        const ItemDef* pDef = bag.getCatalog().find( pSlot->_itemID );
+        return pDef != nullptr && pDef->_salvage.isEmpty() == false ? InventoryCommandResult::Ok : InventoryCommandResult::NotUsable;
+    }
+
+    InventoryCommandResult ItemWorkshop::disassemble( Inventory& bag, int32 bagSlot )
+    {
+        const InventoryCommandResult checked = evaluateDisassemble( bag, bagSlot );
+        if ( checked != InventoryCommandResult::Ok )
+            return checked;
+        ScopedRollback<Inventory> rollback{ bag };
+        const InventorySlot       piece = bag.takeFromSlot( bagSlot, 1 );
+        const ItemDef&            def   = *bag.getCatalog().find( piece._itemID );
+        vector<InventorySlot>     listOutput;
+        ItemWorkshopInternal::appendPieces( def._salvage, listOutput );
+        const EnhanceLevelDef* pLevel = bag.getCatalog().findEnhanceLevel( def, piece._enhanceLevel );
+        if ( pLevel != nullptr )
+            ItemWorkshopInternal::appendPieces( pLevel->_salvage, listOutput );
+        ItemWorkshopInternal::appendSocketed( piece, listOutput );
+        if ( bag.addStacks( listOutput ) == false )
+            return InventoryCommandResult::NoRoom;
+        rollback.commit();
+        return InventoryCommandResult::Ok;
+    }
+} // namespace sw

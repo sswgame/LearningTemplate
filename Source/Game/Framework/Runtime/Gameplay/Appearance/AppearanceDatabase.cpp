@@ -439,6 +439,14 @@ namespace sw
             if ( set._completeVisual.empty() == false && _content._visuals.findVisual( set._completeVisual ) == nullptr )
                 _content._loadIssues.addError( "Appearance.VisualUnknown", "set '%#' complete visual '%#' is unknown", set._id.c_str(), set._completeVisual.c_str() );
         }
+        for ( const vector<hashed_string>& listExclusive : _content._sets.getExclusiveGroups() )
+        {
+            for ( const hashed_string& itemID : listExclusive )
+            {
+                if ( requireItemCatalog().find( itemID ) == nullptr )
+                    _content._loadIssues.addError( "Appearance.ItemUnknown", "<Exclusive> names unknown item '%#'", itemID.c_str() );
+            }
+        }
         // 몸마다 다른 외형(`<ForBody>`)은 있는 외형을 가리키고 한 단계다 — 대응 외형이 다시 대응을 두면 어느 몸에서 멈출지 모른다.
         for ( const ItemVisualDef& visual : _content._visuals.getVisuals() )
         {

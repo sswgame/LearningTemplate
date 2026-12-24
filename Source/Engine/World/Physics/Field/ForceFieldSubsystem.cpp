@@ -53,9 +53,12 @@ namespace sw
         // 남은 시간이 있는 충격은 이번 프레임까지 읽힌다 — 프레임이 `kImpulseDuration` 보다 길어도 한 번은 읽힌다.
         VectorUtil::removeIf( _listImpulse, []( const Impulse& impulse )
         { return impulse._remaining <= 0.0f; } );
+        const float32 frameSeconds = deltaTime.count();
         for ( Impulse& impulse : _listImpulse )
         {
-            impulse._remaining -= deltaTime.count();
+            // 마지막 프레임(과 긴 프레임)은 남은 시간만큼만 준다.
+            impulse._share = frameSeconds > 0.0f ? MathUtil::min( frameSeconds, impulse._remaining ) / frameSeconds : 0.0f;
+            impulse._remaining -= frameSeconds;
         }
     }
 
@@ -106,11 +109,17 @@ namespace sw
         const float32 acceleration = speed / kImpulseDuration.toSecondsFloat32();
         impulse._field._strength   = float3{ 0.0f, acceleration * 0.5f, acceleration };
         impulse._remaining         = kImpulseDuration.toSecondsFloat32();
+        impulse._share             = 1.0f;
         ScopedLock<SpinLock> lock{ _lock };
         _listImpulse.push_back( impulse );
     }
 
     void ForceFieldSubsystem::collectFieldList( const float3& position, vector<shadermath::VFXForceField>& outListField ) const
+    {
+        collectNearest( position, outListField, true );
+    }
+
+    void ForceFieldSubsystem::collectNearest( const float3& position, vector<shadermath::VFXForceField>& outListField, bool bFrameShare ) const
     {
         outListField.clear();
         {
@@ -118,6 +127,8 @@ namespace sw
             for ( const Impulse& impulse : _listImpulse )
             {
                 outListField.push_back( impulse._field );
+                if ( bFrameShare )
+                    outListField.back()._strength = outListField.back()._strength * impulse._share;
             }
             for ( const PublishedField& published : _listField )
             {
@@ -134,7 +145,7 @@ namespace sw
     float3 ForceFieldSubsystem::computeAirVelocity( const float3& position, const float3& airVelocity ) const
     {
         vector<shadermath::VFXForceField> listField;
-        collectFieldList( position, listField );
+        collectNearest( position, listField, false ); // 속도를 그대로 더하는 읽기라 프레임의 몫을 곱하지 않는다
         float3 result = airVelocity;
         for ( const shadermath::VFXForceField& field : listField )
         {
@@ -166,7 +177,7 @@ namespace sw
         for ( const Impulse& impulse : _listImpulse )
         {
             const float3 change  = shadermath::VFXModuleMath::applyField( impulse._field, position, float3{}, float3{}, 1.0f, 1.0f );
-            sample._acceleration = sample._acceleration + change;
+            sample._acceleration = sample._acceleration + change * impulse._share;
         }
         return sample;
     }

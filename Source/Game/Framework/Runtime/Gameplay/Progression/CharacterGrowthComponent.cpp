@@ -206,7 +206,15 @@ namespace sw
         const SkillDef* const         pSkill   = skills->getTree()->findSkill( skillID );
         AbilitySystemComponent* const pAbility = findAbilitySystem();
         if ( pAbility != nullptr && pSkill->_ability.empty() == false )
-            syncAbility( *pAbility, pSkill->_ability );
+        {
+            vector<SkillRank> listAbility;
+            skills->collectAbilities( listAbility );
+            // 배운 어빌리티를 지우는 곳은 랭크를 0 으로 내린 여기뿐이다.
+            if ( VectorUtil::containsBy<&SkillRank::_id>( listAbility, pSkill->_ability ) )
+                syncAbility( *pAbility, pSkill->_ability );
+            else
+                (void)pAbility->removeLearnedAbility( pSkill->_ability );
+        }
         return result;
     }
 
@@ -295,24 +303,25 @@ namespace sw
         const int32               proficiencyLevel = findProficiencyLevel( abilityID );
         const SkillTreeDef* const pTree            = acquireSkillTree();
         const bool                bFromTree        = pTree != nullptr && VectorUtil::containsBy<&SkillDef::_ability>( pTree->_listSkill, abilityID );
-        if ( bFromTree == false )
+        if ( bFromTree )
         {
-            // shortcut: 트리 밖 어빌리티의 레벨은 숙련 레벨이 정한다(세트가 1 보다 높게 준 것은 덮는다). 그런 세트가 생기면 세트 레벨을 더한다.
-            const AbilitySpecHandle handle = ability.findAbilitySpecHandle( abilityID );
-            if ( handle.isValid() )
-                (void)ability.setAbilityLevel( handle, proficiencyLevel );
-            return;
+            const optional<SkillTreeState> skills = makeSkillState( _state );
+            if ( skills.has_value() == false )
+                return;
+            vector<SkillRank> listAbility;
+            skills->collectAbilities( listAbility );
+            const SkillRank* const pRank = VectorUtil::findBy<&SkillRank::_id>( listAbility, abilityID );
+            if ( pRank != nullptr )
+            {
+                (void)ability.learnAbility( abilityID, pRank->_rank + proficiencyLevel - 1 );
+                return;
+            }
         }
-        const optional<SkillTreeState> skills = makeSkillState( _state );
-        if ( skills.has_value() == false )
-            return;
-        vector<SkillRank> listAbility;
-        skills->collectAbilities( listAbility );
-        const SkillRank* const pRank = VectorUtil::findBy<&SkillRank::_id>( listAbility, abilityID );
-        if ( pRank != nullptr )
-            (void)ability.learnAbility( abilityID, pRank->_rank + proficiencyLevel - 1 );
-        else
-            (void)ability.removeLearnedAbility( abilityID );
+        // 트리 랭크가 없는 어빌리티(트리 밖, 다른 경로로 배운 것)는 있는 스펙의 레벨만 맞춘다.
+        // shortcut: 그 레벨은 숙련 레벨이 정한다(세트가 1 보다 높게 준 것은 덮는다). 그런 세트가 생기면 세트 레벨을 더한다.
+        const AbilitySpecHandle handle = ability.findAbilitySpecHandle( abilityID );
+        if ( handle.isValid() )
+            (void)ability.setAbilityLevel( handle, proficiencyLevel );
     }
 
     void CharacterGrowthComponent::syncAttributes()

@@ -150,6 +150,18 @@ namespace sw
     void CustodyState::serializeState( StateIO& io )
     {
         io.reflected( *this ); // 카탈로그 검사는 `validateRead` 가 한다
+        if ( io.isOk() == false )
+            return;
+        for ( CustodyRecord& record : _listRecord )
+        {
+            io.remapObjectID( record._prisonerID );
+        }
+        // 표에 짝이 없는 상대는 0 이 된다. 남겨 두면 둘째부터 같은 상대로 겹쳐 다음 저장본을 `validateRead` 가 거절한다
+        if ( io.isReading() )
+        {
+            (void)VectorUtil::removeIf( _listRecord, []( const CustodyRecord& record )
+            { return record._prisonerID == 0; } );
+        }
     }
 
     CustodyRecord* CustodyState::findRecordMutable( uint64 prisonerID )

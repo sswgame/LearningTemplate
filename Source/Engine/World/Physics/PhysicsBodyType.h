@@ -28,9 +28,9 @@ namespace sw
     };
 
     /**
-     * @brief 관절 종류입니다. 2D 는 Cone 을 지원하지 않습니다(평면에는 스윙이 없으므로 만들면 오류입니다).
+     * @brief 관절 종류입니다. 2D 는 Cone · Pulley 를 지원하지 않습니다(평면에는 스윙이 없고 Box2D 3 에는 도르래가 없어 만들면 오류입니다).
      * @details Fixed(용접), Hinge(한 축 회전, 2D 의 revolute), Cone(스윙 원뿔과 비틀림. 래그돌의 어깨와 목, Jolt SwingTwist),
-     *          Distance(두 점 사이 거리 범위), Slider(한 축 이동, 2D 의 prismatic)가 있다.
+     *          Distance(두 점 사이 거리 범위), Slider(한 축 이동, 2D 의 prismatic), Pulley(고정 점 둘을 지난 로프 하나를 두 바디가 나눠 갖는다, Jolt PulleyConstraint)가 있다.
      */
     ENUM()
     enum class PhysicsJointType : uint8
@@ -40,6 +40,7 @@ namespace sw
         Cone,
         Distance,
         Slider,
+        Pulley,
     };
 
     /** @brief 관절 모터의 동작입니다. Velocity 는 목표 속도(라디안/초, 미터/초)로, Position 은 목표 각과 거리로 구동합니다. */

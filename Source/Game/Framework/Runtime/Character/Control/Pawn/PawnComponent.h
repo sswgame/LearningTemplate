@@ -154,6 +154,8 @@ namespace sw
          *          틱 안에서 불러도 된다(원자적). 한 틱에 여러 번 부르면 마지막 것이 남는다.
          */
         void requestControlRotation( float32 yaw, float32 pitch );
+        /** @brief 자기 오브젝트가 링크를 넘었으면 조종 요를 돌립니다. 피치는 두고(조종 시선은 곧게 선 것으로 친다) 1인칭 · 3인칭 카메라가 이 요를 따릅니다. */
+        void onLinkTraversed( const GameObject& traveler, const SceneLinkTransform& link ) override;
 
         const vector<hashed_string>& getButtonNames() const { return _listButton; }
         void                         setButtonNames( const vector<hashed_string>& listButton ) { _listButton = listButton; }
