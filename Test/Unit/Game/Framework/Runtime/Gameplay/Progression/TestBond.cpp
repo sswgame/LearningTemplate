@@ -21,6 +21,9 @@ namespace
     <Taste item="cake" points="18"/>
     <Taste item="mud" points="-12"/>
   </Faction>
+  <Faction id="party" min="0" max="1000" birthday="3" birthdayScale="8" yearDays="10">
+    <Activity id="gift" points="10" firstBonus="7"/>
+  </Faction>
 </ReputationCatalog>)";
 
     const hashed_string kFriend{ "friend" };
@@ -85,6 +88,20 @@ SW_TEST_CASE( BondTest, NeglectDecayAndStateRoundTrip )
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_EQUAL( 25, restored.getValue( kFriend ) );
     SW_EXPECT_TRUE( restored.canPerform( kFriend, kGift, 0 ) == BondResult::DailyLimit );
+}
+
+/** @brief [BondTest] 생일 선물은 배율, 처음 한 활동은 첫 보상을 더한다 */
+SW_TEST_CASE( BondTest, BirthdayAndFirstGift )
+{
+    ReputationCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBondXML, "BondTest" ) );
+    ReputationState     state{ catalog };
+    const hashed_string party{ "party" };
+
+    SW_REQUIRE_TRUE( state.perform( party, kGift, 0, "cake" ) == BondResult::Ok );
+    SW_EXPECT_EQUAL( 17, state.getValue( party ) ); // 처음: 10 + 7
+    SW_REQUIRE_TRUE( state.perform( party, kGift, 13, "cake" ) == BondResult::Ok );
+    SW_EXPECT_EQUAL( 97, state.getValue( party ) ); // 13 일 = 한 해 10 일의 3 일: 10 × 8
 }
 
 SW_TEST_FILE_END()
