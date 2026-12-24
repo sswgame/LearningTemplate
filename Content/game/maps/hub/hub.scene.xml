@@ -111,7 +111,7 @@
 			</GameObject>
 		</entity>
 		<!-- 게임 채널 창구 — 쓰면 채널 목록(혼잡 · 경험치 · PK)을 보이고 고른 채널로 옮긴다(HubOnlineCounterComponent). 온라인 로그인 뒤에만 목록이 선다 -->
-		<entity id="321" name="ChannelDesk">
+		<entity id="323" name="ChannelDesk">
 			<GameObject _schemaVersion="0" _name="ChannelDesk" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="-3,0.6,-6" _localRotation="0,0,0" _localScale="0.5,1.2,0.5" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />

@@ -7,6 +7,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 
@@ -35,6 +36,9 @@ namespace sw
             static constexpr const utf8* kChannelKind  = "Channel";
             static constexpr const utf8* kLevelNames[] = { "smooth", "normal", "crowded" }; ///< `ChannelEntry::_level` 차례
             static_assert( std::size( kLevelNames ) == ChannelEntry::kCrowdedLevel + 1 );
+            /** @brief 서버 설정(`Hub.online.json`)의 `_nameKey` 가 가리키는 채널 이름입니다. 글 수집이 이 자리로 원문 표에 남깁니다. */
+            static constexpr const utf8* kChannelNameKeys[] = { SW_LOCKEYREF( "Hub", "ChannelNormal" ), SW_LOCKEYREF( "Hub", "ChannelPvp" ),
+                                                                SW_LOCKEYREF( "Hub", "ChannelVeteran" ) };
 
             static const utf8* getRoleName( GuildRole role )
             {
@@ -531,7 +535,7 @@ namespace sw
         {
             const uint8                              level = entry._level <= ChannelEntry::kCrowdedLevel ? entry._level : ChannelEntry::kCrowdedLevel;
             StringBuilder<constant::buffer::kMax256> line;
-            line.appendFormat( "Channel %# %#   %#   experience %#%%", entry._number, entry._nameKey.c_str(), HubOnlineCounterInternal::kLevelNames[level], entry._experiencePercent );
+            line.appendFormat( "Channel %# %#   %#   experience %#%%", entry._number, LocalizedText::find( entry._nameKey.c_str(), entry._nameKey.c_str() ), HubOnlineCounterInternal::kLevelNames[level], entry._experiencePercent );
             if ( entry._bPlayerKill == SW_TRUE )
                 line.appendFormat( "   player kill" );
             if ( entry._bOpen == SW_FALSE )

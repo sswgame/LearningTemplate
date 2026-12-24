@@ -168,6 +168,9 @@
 		<entry key="Hollow Stag" text="텅 빈 수사슴" sourceHash="0b3a71e1453de039" />
 		<entry key="Hour" text="시각" sourceHash="6b0bffd88024372f" />
 		<entry key="Howler Oil" text="하울러 오일" sourceHash="ede06b44ef7fada0" />
+		<entry key="Hub.ChannelNormal" text="광장" sourceHash="610c62bdd0dd7a88" />
+		<entry key="Hub.ChannelPvp" text="자유 전투" sourceHash="a5f1ef560490c9db" />
+		<entry key="Hub.ChannelVeteran" text="숙련자" sourceHash="836c09758e4880a5" />
 		<entry key="Hub.RemovedForAbuse"
 		       text="욕설 · 괴롭힘으로 방에서 내보내졌습니다."
 		       sourceHash="bcfcf7b03b7df9e7" />
