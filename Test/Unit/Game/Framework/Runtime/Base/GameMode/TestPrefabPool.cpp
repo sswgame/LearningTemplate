@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/Component/SceneWorldMemberComponent.h"
 #include "Engine/World/Object/Component/TagComponent.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -218,6 +219,22 @@ SW_TEST_CASE( PrefabPoolTest, ComponentWithoutSpawnStateResetRefusesThePool )
     SW_EXPECT_EQUAL( uint64{ 0 }, pool.getCreatedCount().get() );
     SW_EXPECT_EQUAL( 0u, pool.getBusyCount() );
     SW_EXPECT_EQUAL( 0u, pool.prewarm( manager, 2, "Bare" ) );
+}
+
+/** @brief [PrefabPoolTest] 링크를 넘어 세계가 적힌 몸도 풀이 돌려받아 바탕 씬에서 다시 내준다 */
+SW_TEST_CASE( PrefabPoolTest, ReleasedInstanceForgetsTheLinkedWorld )
+{
+    GameObjectManager manager;
+    PrefabPool        pool    = PrefabPoolComponentSpawner<>::makePool( 1 );
+    GameObject*       pObject = pool.acquire( manager, "Traveller" );
+    SW_REQUIRE_TRUE( pObject != nullptr );
+    SceneWorldMemberComponent::assign( *pObject, "Interior" );
+    pool.release( manager, pObject->getHandle() );
+
+    SW_REQUIRE_TRUE( pool.acquire( manager, "Traveller" ) == pObject );
+    const SceneWorldMemberComponent* pMember = pObject->getComponent<SceneWorldMemberComponent>();
+    SW_REQUIRE_TRUE( pMember != nullptr );
+    SW_EXPECT_TRUE( pMember->getWorldName().empty() );
 }
 
 /**
