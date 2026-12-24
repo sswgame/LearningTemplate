@@ -11,6 +11,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBody.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelLight.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelMob.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelRailCart.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelFluid.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelRayHit.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelSignal.h"
@@ -74,7 +75,7 @@ namespace
         VoxelFixture()
             : _stone( addBlock( "stone", true, true ) )
         {
-            _water = addBlock( "water", false, false );
+            _water = tryAddBlock( "water", false, false, false ).value(); // 물은 부수지 못해 광선이 지나간다
             _glass = addBlock( "glass", true, false );
             SW_REQUIRE_TRUE( _world.initialize( 2, 2, _catalog ) );
             loadAll( _world );
@@ -91,13 +92,14 @@ namespace
         /** @brief 블록을 넣습니다. 넣지 못하면 멈춘다(픽스처 준비는 성공해야 한다). */
         VoxelBlockIndex addBlock( const utf8* pID, bool bSolid, bool bOpaque ) { return tryAddBlock( pID, bSolid, bOpaque ).value(); }
 
-        expected<VoxelBlockIndex> tryAddBlock( const utf8* pID, bool bSolid, bool bOpaque )
+        expected<VoxelBlockIndex> tryAddBlock( const utf8* pID, bool bSolid, bool bOpaque, bool bBreakable = true )
         {
             VoxelBlockDef block;
             block._id      = hashed_string( pID );
             block._name    = pID;
             block._bSolid  = bSolid;
-            block._bOpaque = bOpaque;
+            block._bOpaque    = bOpaque;
+            block._bBreakable = bBreakable;
             return _catalog.addBlock( block );
         }
 
@@ -668,6 +670,16 @@ SW_TEST_CASE( VoxelRaycastTest, WaterStopsOnlyWhenAsked )
     SW_EXPECT_EQUAL( 4, hit._block._x );
     SW_REQUIRE_TRUE( VoxelRayHit::raycast( rig._world, origin, float3{ 1.0f, 0.0f, 0.0f }, 10.0f, hit, true ) );
     SW_EXPECT_EQUAL( 2, hit._block._x );
+}
+
+SW_TEST_CASE( VoxelRaycastTest, BreakableNonSolidBlocksCanBeAimedAt )
+{
+    VoxelFixture          rig;
+    const VoxelBlockIndex rail = rig.addBlock( "rail", false, false );
+    SW_REQUIRE_TRUE( rig._world.setBlock( 3, 2, 2, rail ) );
+    VoxelRayHit hit;
+    SW_REQUIRE_TRUE( VoxelRayHit::raycast( rig._world, float3{ 0.5f, 2.5f, 2.5f }, float3{ 1.0f, 0.0f, 0.0f }, 10.0f, hit ) );
+    SW_EXPECT_EQUAL( 3, hit._block._x );
 }
 
 SW_TEST_CASE( VoxelRaycastTest, StartingInsideABlockHasNoFace )
@@ -1260,6 +1272,97 @@ SW_TEST_CASE( VoxelMobTest, NightSpawnsMobsThatChaseStrikeAndBurnAtDawn )
     SW_EXPECT_EQUAL( 1, restored.getCount() );
     SW_REQUIRE_TRUE( restored.hit( spawnID, 3 ) );
     SW_EXPECT_EQUAL( 0, restored.getCount() );
+}
+
+namespace
+{
+    struct VoxelRailCartTestUtil
+    {
+        static VoxelRailCartRules makeRules()
+        {
+            VoxelRailCartRules rules;
+            rules._maxSpeed          = 8.0f;
+            rules._pushAcceleration  = 4.0f;
+            rules._friction          = 0.5f;
+            rules._slopeAcceleration = 3.0f;
+            return rules;
+        }
+
+        static bool isAt( const VoxelRailCart& cart, const float3& position ) { return ( cart.getPosition() - position ).getLength() < 0.001f; }
+    };
+} // namespace
+
+SW_TEST_CASE( VoxelRailCartTest, FollowsStraightTurnAndSlopesToTheDeadEnd )
+{
+    VoxelFixture rig;
+    rig.layFloor( 0 );
+    const VoxelBlockIndex rail = rig.addBlock( "rail", false, false );
+    for ( const VoxelCoord& cell : { VoxelCoord{ 2, 1, 2 }, VoxelCoord{ 3, 1, 2 }, VoxelCoord{ 4, 1, 2 }, VoxelCoord{ 4, 1, 3 }, VoxelCoord{ 4, 2, 4 }, VoxelCoord{ 4, 2, 5 }, VoxelCoord{ 4, 1, 6 } } )
+    {
+        SW_REQUIRE_TRUE( rig._world.setBlock( cell, rail ) );
+    }
+    VoxelRailCart cart;
+    cart.initialize( VoxelRailCartTestUtil::makeRules() );
+    SW_EXPECT_FALSE( cart.place( rig._world, rail, VoxelCoord{ 2, 2, 2 } ) ); // 레일이 아니다
+    SW_REQUIRE_TRUE( cart.place( rig._world, rail, VoxelCoord{ 2, 1, 2 } ) );
+    cart.update( rig._world, rail, float3{ 1.0f, 0.0f, 0.0f }, 0.05f );
+    SW_EXPECT_TRUE( VoxelRailCartTestUtil::isAt( cart, float3{ 2.5f, 1.0f, 2.5f } ) ); // 타지 않으면 밀리지 않는다
+    SW_REQUIRE_TRUE( cart.board() );
+    const float3 end{ 4.5f, 1.0f, 6.5f };
+    for ( int32 step = 0; step < 600 && VoxelRailCartTestUtil::isAt( cart, end ) == false; ++step )
+    {
+        cart.update( rig._world, rail, float3{ 1.0f, 0.0f, 0.0f }, 0.05f );
+    }
+    SW_EXPECT_TRUE( VoxelRailCartTestUtil::isAt( cart, end ) );
+    SW_EXPECT_NEAR( 0.0f, cart.getSpeed(), 0.001f );
+    for ( int32 step = 0; step < 20; ++step )
+    {
+        cart.update( rig._world, rail, float3{ 1.0f, 0.0f, 0.0f }, 0.05f );
+    }
+    SW_EXPECT_TRUE( VoxelRailCartTestUtil::isAt( cart, end ) ); // 막다른 끝에서 계속 밀어도 되돌아가지 않는다
+}
+
+SW_TEST_CASE( VoxelRailCartTest, RollsBackDownAndStopsWhenTheRailIsRemoved )
+{
+    VoxelFixture rig;
+    rig.layFloor( 0 );
+    const VoxelBlockIndex rail = rig.addBlock( "rail", false, false );
+    for ( const VoxelCoord& cell : { VoxelCoord{ 2, 1, 2 }, VoxelCoord{ 3, 2, 2 }, VoxelCoord{ 4, 3, 2 } } )
+    {
+        SW_REQUIRE_TRUE( rig._world.setBlock( cell, rail ) );
+    }
+    VoxelRailCart cart;
+    cart.initialize( VoxelRailCartTestUtil::makeRules() );
+    SW_REQUIRE_TRUE( cart.place( rig._world, rail, VoxelCoord{ 2, 1, 2 } ) );
+    SW_REQUIRE_TRUE( cart.board() );
+    for ( int32 step = 0; step < 200 && cart.getPosition()._y < 1.3f; ++step )
+    {
+        cart.update( rig._world, rail, float3{ 1.0f, 0.0f, 0.0f }, 0.05f );
+    }
+    SW_REQUIRE_TRUE( cart.getPosition()._y >= 1.3f );
+
+    Archive writing;
+    cart.writeState( writing );
+    const vector<uint8> listSaved( writing.getData(), writing.getData() + writing.getSize() );
+    VoxelRailCart       restored;
+    restored.initialize( VoxelRailCartTestUtil::makeRules() );
+    Archive reading( listSaved.data(), listSaved.size() );
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_EXPECT_TRUE( restored.isRidden() );
+    SW_EXPECT_TRUE( VoxelRailCartTestUtil::isAt( restored, cart.getPosition() ) );
+
+    for ( int32 step = 0; step < 200; ++step )
+    {
+        cart.update( rig._world, rail, float3{}, 0.05f );
+    }
+    SW_EXPECT_TRUE( VoxelRailCartTestUtil::isAt( cart, float3{ 2.5f, 1.0f, 2.5f } ) ); // 뒤로 굴러 처음 칸에 섰다
+
+    SW_REQUIRE_TRUE( rig._world.setBlock( VoxelCoord{ 3, 2, 2 }, kVoxelAirBlock ) );
+    restored.update( rig._world, rail, float3{ 1.0f, 0.0f, 0.0f }, 0.05f );
+    SW_EXPECT_TRUE( VoxelRailCartTestUtil::isAt( restored, float3{ 2.5f, 1.0f, 2.5f } ) );
+    SW_EXPECT_NEAR( 1.0f, restored.findDismountPosition( rig._world )._y, 0.001f );
+    SW_REQUIRE_TRUE( restored.remove() );
+    SW_EXPECT_FALSE( restored.isRidden() );
 }
 
 SW_TEST_CASE( VoxelLightTest, RoofedCellsDarkenAndTorchesLight )

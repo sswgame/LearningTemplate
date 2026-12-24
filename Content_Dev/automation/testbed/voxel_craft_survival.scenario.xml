@@ -4,7 +4,7 @@
   작업대는 가방에서 꺼내 앞의 땅에 놓고 그것을 겨눈 채 R(레시피) · E(만들기) 를 누른다. 놓을 때마다 몸을 돌려 빈 땅을 겨눈다.
   실행: ctest -R Scenario.hub · App -scenario=dev/automation/testbed/voxel_craft_survival.scenario.xml -unattended
 -->
-<Scenario name="game.testbed.voxel_craft_survival" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.voxel_craft_survival" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="voxelcraft"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Voxel.OnGround" equals="1" timeoutFrames="120"/>
@@ -46,16 +46,25 @@
 	<WaitUntil watch="Voxel.CraftQueue" equals="0" timeoutFrames="360"/>
 	<Expect watch="Voxel.CraftedCount" atLeast="2"/>
 
-	<!-- 마법 부여: 넷째 칸에서 B 를 세 번 누르면 마법 부여 작업대가 온다(제작대 → 양조대 → 작업대). 놓고 겨눈 채 E 면 곡괭이가 1 단계가 된다. -->
+	<!-- 양조: 넷째 칸에서 B 를 두 번 누르면 양조대가 온다(제작대 → 양조대). 놓고 겨눈 채 R · E 면 5 초 뒤에 회복 물약이 나온다. -->
 	<MouseDelta x="700" y="0"/>
 	<Tap slot="Key.Digit4" hold="1"/>
 	<WaitUntil watch="Voxel.HotbarSlot" equals="3" timeoutFrames="30"/>
 	<Tap slot="Key.B" hold="1"/>
 	<Tap slot="Key.B" hold="1"/>
+	<Tap slot="Mouse.Right" hold="1"/>
+	<Tap slot="Key.R" hold="1"/>
+	<Tap slot="Key.E" hold="1"/>
+	<WaitUntil watch="Voxel.CraftQueue" atLeast="1" timeoutFrames="30"/>
+	<WaitUntil watch="Voxel.CraftQueue" equals="0" timeoutFrames="420"/>
+	<Expect watch="Voxel.CraftedCount" atLeast="3"/>
+
+	<!-- 마법 부여: 몸을 돌려 B 를 한 번 더 누르면 마법 부여 작업대가 온다. 놓고 겨눈 채 E 면 곡괭이가 1 단계가 된다. -->
+	<MouseDelta x="700" y="0"/>
 	<Tap slot="Key.B" hold="1"/>
 	<Tap slot="Mouse.Right" hold="1"/>
 	<Tap slot="Key.E" hold="1"/>
-	<WaitUntil watch="Voxel.CraftedCount" atLeast="3" timeoutFrames="30"/>
+	<WaitUntil watch="Voxel.CraftedCount" atLeast="4" timeoutFrames="30"/>
 	<Tap slot="Key.Digit1" hold="1"/>
 	<WaitUntil watch="Voxel.ToolLevel" atLeast="1" timeoutFrames="30"/>
 	<Expect watch="Voxel.ToolLevel" equals="1"/>

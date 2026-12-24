@@ -44,6 +44,7 @@ namespace sw
         , _signalTimer{}
         , _pSpawnTable{}
         , _mobs{}
+        , _cart{}
         , _autoPlay{}
         , _centerChunkX{ 0 }
         , _centerChunkZ{ 0 }
@@ -73,6 +74,7 @@ namespace sw
         const VoxelPlayerComponent* const pTarget = findOn<VoxelPlayerComponent>( _player );
         if ( pTarget != nullptr && pTarget->isBodyPlaced() )
             _mobs.update( _world, pTarget->getBody().getPosition(), pTarget->isCreative() == false, VoxelLight::computeSkyLevel( _hourOfDay ), frameTime.count() );
+        _cart.update( _world, _railIndex, pTarget != nullptr ? pTarget->getCartDrive() : float3{}, frameTime.count() );
         if ( _fluidTimer.updateRepeat( frameTime, _fluidStep, true ) )
             (void)_fluid.step( _world );
         if ( _signalTimer.updateRepeat( frameTime, _fluidStep, true ) )
@@ -186,6 +188,7 @@ namespace sw
         io.value( _fluid );
         io.value( _signal );
         io.value( _mobs );
+        io.value( _cart );
         io.end();
     }
 
@@ -225,6 +228,14 @@ namespace sw
         }
         if ( resolveFluidBlocks() == false )
             return false;
+        const optional<VoxelBlockIndex> rail = _pCatalog->findBlockIndex( _railBlock.key() );
+        if ( rail.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "VoxelGameMode.RailBlockNotInCatalog", "[Voxel] rail block '%#' is not in the block catalog", _railBlock.c_str() );
+            return false;
+        }
+        _railIndex = *rail;
+        _cart.initialize( _cartRules );
         _fluid.clear();
         _signal.clear();
         _signal.setBlocks( *_pCatalog );

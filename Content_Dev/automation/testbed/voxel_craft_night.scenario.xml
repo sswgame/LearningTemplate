@@ -33,8 +33,10 @@
 	<Tap slot="Key.B" hold="1"/>
 	<Tap slot="Key.B" hold="1"/>
 	<WaitUntil watch="Voxel.HeldCount" equals="64" timeoutFrames="30"/>
-	<Tap slot="Mouse.Right" hold="1"/>
+	<!-- 사과를 먹은 우클릭의 놓기 간격이 남아 있을 수 있어 누른 채 기다린다. -->
+	<Press slot="Mouse.Right"/>
 	<WaitUntil watch="Voxel.HeldCount" equals="63" timeoutFrames="30"/>
+	<Release slot="Mouse.Right"/>
 	<AdvanceGameTime toHour="22"/>
 	<WaitUntil watch="Voxel.IsNight" equals="1" timeoutFrames="30"/>
 	<Tap slot="Mouse.Right" hold="1"/>

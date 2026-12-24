@@ -158,6 +158,8 @@ namespace sw
         // 앞 판에서 쌓은 편집을 플러시가 읽은 판에 쓰지 않게 한다. 다시 지은 인스턴스(처음 값)와 같다.
         _listPendingEdit.clear();
         _pendingHit      = 0;
+        _cartRequest     = CartRequest::None;
+        _cartDrive       = float3{};
         _seenMobDamage   = kResyncDamage;
         _bSleepRequested = SW_FALSE;
         _breakProgress   = 0.0f;
@@ -212,10 +214,16 @@ namespace sw
         bool   bPlace  = false;
         readIntent( *pPawn, wish, bJump, bSprint, bBreak, bPlace );
 
-        const VoxelWorld& world         = pGameMode->getWorld();
-        const float3&     bodyPosition  = _body.getPosition();
-        const bool        bChunkPending = world.isAwaitingChunk( GridTopology::floorToCoordinate( bodyPosition._x ), GridTopology::floorToCoordinate( bodyPosition._z ) );
-        if ( bChunkPending == false )
+        const VoxelWorld&    world         = pGameMode->getWorld();
+        const float3&        bodyPosition  = _body.getPosition();
+        const bool           bChunkPending = world.isAwaitingChunk( GridTopology::floorToCoordinate( bodyPosition._x ), GridTopology::floorToCoordinate( bodyPosition._z ) );
+        const VoxelRailCart& cart          = pGameMode->getCart();
+        _cartDrive                         = cart.isRidden() ? wish : float3{};
+        if ( cart.isRidden() )
+        {
+            _body.setPosition( cart.getPosition() );
+        }
+        else if ( bChunkPending == false )
         {
             const bool bWasOnGround = _body.isOnGround();
             _body.step( world, wish, bJump, bSprint, step );
@@ -229,7 +237,8 @@ namespace sw
 
         updateTarget( *pGameMode, *pCamera );
         const bool bAttacked = updateAttack( step, *pGameMode, *pCamera, bBreak );
-        updateBreaking( step, *pCatalog, bBreak && bAttacked == false );
+        const bool bAtCart   = bAttacked == false && updateCartBreak( *pPawn, *pGameMode, *pCamera );
+        updateBreaking( step, *pCatalog, bBreak && bAttacked == false && bAtCart == false );
         updateCrafting( *pPawn, *pCatalog );
         _survival.update( step );
         updateNeeds( step, *pGameMode );
@@ -242,14 +251,15 @@ namespace sw
             _soundQueue.queueEvent( _placeSound );
         }
         const bool bPressedUse = toggled.has_value() == false && pPawn->wasButtonTriggered( _intentSlots._place );
-        const bool bUsed       = bPressedUse && useTargetOrFood( *pCatalog );
+        const bool bUsed       = bPressedUse && ( useCart( *pGameMode, *pCamera ) || useTargetOrFood( *pCatalog ) );
         const bool bPlaceDue   = _placeCooldown.updateRepeat( stepTime, _placeInterval, bPlace );
         const bool bTaken      = toggled.has_value() || bUsed; // 스위치 · 침대 · 음식이 우클릭을 썼다
         if ( bPlaceDue && bTaken == false )
             placeBlock( *pGameMode, *pCatalog );
         updateBlueprint( *pPawn, *pGameMode );
         const bool bPendingChange = _listPendingEdit.empty() == false || _bSleepRequested == SW_TRUE;
-        const bool bPendingOutput = _soundQueue.isEmpty() == false || _pendingHit != 0;
+        const bool bPendingAction = _pendingHit != 0 || _cartRequest != CartRequest::None;
+        const bool bPendingOutput = _soundQueue.isEmpty() == false || bPendingAction;
         if ( bPendingChange || bPendingOutput )
             scheduleFlush();
     }
@@ -374,6 +384,11 @@ namespace sw
                 continue;
             }
             (void)_survival.give( itemID.key(), _pItems->getMaxStack( itemID.key() ) );
+        }
+        if ( _pItems->find( _cartItem.key() ) == nullptr )
+        {
+            SW_LOG_ERROR_ID( "VoxelPlayer.CartItemNotItem", "[Voxel] cart item '%#' is not in the item catalog", _cartItem.c_str() );
+            bKnown = false;
         }
         return bKnown;
     }
@@ -522,6 +537,8 @@ namespace sw
             return;
         SW_LOG_INFO_ID( "VoxelPlayer.Died", "[Voxel] the player died and starts again" );
         _survival.revive();
+        if ( gameMode.getCart().isRidden() )
+            _cartRequest = CartRequest::Abandon;
         _body.setPosition( gameMode.findSpawnPosition()._value );
     }
 
@@ -543,6 +560,95 @@ namespace sw
             _soundQueue.queueEvent( _breakSound );
         }
         return spawnID != 0;
+    }
+
+    bool VoxelPlayerComponent::isCartTargeted( const VoxelGameModeComponent& gameMode, const FirstPersonCameraComponent& camera ) const
+    {
+        const VoxelRailCart&    cart     = gameMode.getCart();
+        const optional<float32> distance = cart.findHitDistance( _body.getEyePosition(), camera.getLook().getForward(), _reachDistance );
+        if ( distance.has_value() == false )
+            return false;
+        // 수레는 레일 칸 안에 있어 그 칸의 블록이 광선에 먼저 맞는다.
+        const bool bInFront = _bHasTarget == SW_FALSE || *distance < _target._distance;
+        return bInFront || cart.isOnCell( _target._block );
+    }
+
+    bool VoxelPlayerComponent::updateCartBreak( const PawnComponent& pawn, const VoxelGameModeComponent& gameMode, const FirstPersonCameraComponent& camera )
+    {
+        if ( gameMode.getCart().isRidden() || isCartTargeted( gameMode, camera ) == false )
+            return false;
+        if ( pawn.wasButtonTriggered( _intentSlots._break ) )
+        {
+            _cartRequest = CartRequest::PickUp;
+            _soundQueue.queueEvent( _breakSound );
+        }
+        return true;
+    }
+
+    bool VoxelPlayerComponent::useCart( const VoxelGameModeComponent& gameMode, const FirstPersonCameraComponent& camera )
+    {
+        const VoxelRailCart& cart = gameMode.getCart();
+        if ( cart.isRidden() )
+        {
+            _cartRequest = CartRequest::Dismount;
+        }
+        else if ( isCartTargeted( gameMode, camera ) )
+        {
+            _cartRequest = CartRequest::Board;
+        }
+        else
+        {
+            const bool bRailTargeted = _bHasTarget == SW_TRUE && _target._blockIndex == gameMode.getRailBlock();
+            const bool bHoldsCart    = _survival.getSelectedSlot()._itemID == _cartItem.key();
+            const bool bCanPlace     = bRailTargeted && bHoldsCart;
+            if ( bCanPlace == false || cart.isPlaced() )
+                return false;
+            _cartRequest = CartRequest::Place;
+        }
+        _soundQueue.queueEvent( _placeSound );
+        return true;
+    }
+
+    void VoxelPlayerComponent::flushCart( VoxelGameModeComponent& gameMode )
+    {
+        switch ( _cartRequest )
+        {
+            case CartRequest::None:
+            {
+                break;
+            }
+            case CartRequest::Place:
+            {
+                const bool bPlaced = gameMode.placeCart( _target._block );
+                if ( bPlaced && _bCreative == false )
+                    (void)_survival.consumeSelected();
+                break;
+            }
+            case CartRequest::Board:
+            {
+                (void)gameMode.boardCart();
+                break;
+            }
+            case CartRequest::Dismount:
+            {
+                gameMode.dismountCart();
+                _body.setPosition( gameMode.getCart().findDismountPosition( gameMode.getWorld() ) );
+                break;
+            }
+            case CartRequest::Abandon:
+            {
+                gameMode.dismountCart();
+                break;
+            }
+            case CartRequest::PickUp:
+            {
+                const bool bRemoved = gameMode.removeCart();
+                if ( bRemoved && _bCreative == false )
+                    (void)_survival.give( _cartItem.key(), 1 );
+                break;
+            }
+        }
+        _cartRequest = CartRequest::None;
     }
 
     int32 VoxelPlayerComponent::computeBodyLight() const
@@ -606,7 +712,9 @@ namespace sw
         _listPendingEdit.clear();
         if ( _pendingHit != 0 && pGameMode != nullptr )
             pGameMode->applyMobHit( _pendingHit, _pendingHitDamage );
-        _pendingHit       = 0;
+        _pendingHit = 0;
+        if ( pGameMode != nullptr )
+            flushCart( *pGameMode );
         const bool bSleep = _bSleepRequested == SW_TRUE && pGameMode != nullptr;
         if ( bSleep && pGameMode->sleepUntilMorning() == false )
             SW_LOG_INFO_ID( "VoxelPlayer.CannotSleep", "[Voxel] you can only sleep at night" );

@@ -104,6 +104,8 @@ namespace sw
         FUNCTION( Watch = "Voxel.CraftQueue", Tooltip = "Jobs waiting in the furnace / brewing queue" )
         int32 getCraftQueueSize() const { return _survival.getQueueSize(); }
         bool  isCreative() const { return _bCreative; }
+        /** @brief 수레를 타고 미는 방향입니다. 타지 않았으면 길이 0 입니다. */
+        const float3& getCartDrive() const { return _cartDrive; }
         FUNCTION( Watch = "Voxel.Health", Tooltip = "Player health (0 to 20)" )
         float32 getHealth() const { return _survival.getHealth(); }
         FUNCTION( Watch = "Voxel.Hunger", Tooltip = "Player hunger (20 is full)" )
@@ -122,6 +124,17 @@ namespace sw
 
     private:
         static constexpr int32 kResyncDamage = -1;
+
+        /** @brief 틱 뒤에 디렉터에 청하는 수레 일입니다. */
+        enum class CartRequest : uint8
+        {
+            None,
+            Place,
+            Board,
+            Dismount, ///< 내려서 옆 칸에 선다
+            Abandon,  ///< 죽어서 수레만 비운다
+            PickUp
+        };
 
         /** @brief 바꿀 블록 하나입니다. 틱이 끝난 뒤 디렉터가 월드에 반영합니다. */
         struct BlockEdit
@@ -170,8 +183,15 @@ namespace sw
         [[nodiscard]] bool updateAttack( float32 deltaTime, const VoxelGameModeComponent& gameMode, const FirstPersonCameraComponent& camera, bool bAttackHeld );
         /** @brief 창작 모드에서 복사(겨눈 블록 둘레를 뜬다) · 붙여넣기(겨눈 면 앞에 놓는다)를 처리합니다. */
         void updateBlueprint( const PawnComponent& pawn, const VoxelGameModeComponent& gameMode );
-        void scheduleFlush();
-        void flushPending();
+        /** @brief 겨눈 수레를 좌클릭으로 걷습니다. 수레를 겨누고 있으면 true 입니다(그때는 캐지 않는다). */
+        [[nodiscard]] bool updateCartBreak( const PawnComponent& pawn, const VoxelGameModeComponent& gameMode, const FirstPersonCameraComponent& camera );
+        /** @brief 겨눈 블록보다 앞이거나 겨눈 레일 위에 수레가 있으면 true 입니다. */
+        [[nodiscard]] bool isCartTargeted( const VoxelGameModeComponent& gameMode, const FirstPersonCameraComponent& camera ) const;
+        /** @brief 우클릭의 수레 일(내리기 · 타기 · 놓기)입니다. 우클릭을 썼으면 true 입니다. */
+        [[nodiscard]] bool useCart( const VoxelGameModeComponent& gameMode, const FirstPersonCameraComponent& camera );
+        void               flushCart( VoxelGameModeComponent& gameMode );
+        void               scheduleFlush();
+        void               flushPending();
 
     private:
         PROPERTY( Category = "Player", DisplayName = "Reach", Tooltip = "Blocks within this distance can be broken or built on", Min = 0.0, Units = m )
@@ -224,6 +244,8 @@ namespace sw
         AssetRef<NeedCatalog> _needCatalog{};
         PROPERTY( Category = "Items", DisplayName = "Bed Station", Tooltip = "Station name of the block that skips the night on right click" )
         hashed_string _bedStation{};
+        PROPERTY( Required, Category = "Items", DisplayName = "Cart Item", Tooltip = "Item that places the rail cart and comes back when it is broken" )
+        CatalogKey<ItemDef> _cartItem{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Land Sound" )
         hashed_string _landSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Break Sound" )
@@ -243,6 +265,10 @@ namespace sw
         shared_ptr<const NeedCatalog> _pNeeds;
         PROPERTY( Transient )
         Countdown _attackWait; ///< 누르고 있을 때의 때리기 간격
+        PROPERTY( Transient )
+        CartRequest _cartRequest{ CartRequest::None };
+        PROPERTY( Transient )
+        float3 _cartDrive; ///< 타고 있을 때 미는 방향. 디렉터가 읽는다
         PROPERTY( Transient )
         uint32 _pendingHit{ 0 }; ///< 틱 뒤에 때릴 몹 번호(0 이면 없다)
         PROPERTY( Transient )

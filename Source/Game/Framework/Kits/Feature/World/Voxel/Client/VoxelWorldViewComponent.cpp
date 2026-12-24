@@ -67,6 +67,7 @@ namespace sw
         void updateAtlasGate( const GameObjectManager& manager, const VoxelGameModeComponent& director );
         /** @brief 살아 있는 몹마다 상자 하나를 세우고 몸 자리에 놓습니다. */
         void updateMobViews( GameObjectManager& manager, const VoxelGameModeComponent& director );
+        void updateCartView( GameObjectManager& manager, const VoxelGameModeComponent& director );
         /** @brief 세운 청크의 컴포넌트입니다. 오브젝트가 사라졌으면 nullptr 입니다. */
         static VoxelChunkComponent* findChunk( GameObjectManager& manager, GameObjectHandle object );
 
@@ -75,6 +76,8 @@ namespace sw
         AssetRef<PrefabAsset> _chunkPrefab{};
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Mob Prefab", Tooltip = "Unit cube scaled to the mob body" )
         AssetRef<PrefabAsset> _mobPrefab{};
+        PROPERTY( Required, Category = "Prefabs", DisplayName = "Cart Prefab", Tooltip = "Unit cube scaled to the rail cart" )
+        AssetRef<PrefabAsset> _cartPrefab{};
         PROPERTY( Category = "World", DisplayName = "Chunk Builds Per Frame", Tooltip = "Changed chunks handed out for meshing each frame, nearest to the body first", Min = 1 )
         int32 _chunkBuildsPerFrame{ 4 };
 
@@ -82,6 +85,8 @@ namespace sw
         SimulationViewSync<int32> _chunkViews; ///< 청크 번호(z × 청크 수 X + x) → 그 번호를 지은 청크 수 X. 월드가 유한해 번호가 빽빽하다
         PROPERTY( Transient )
         SimulationViewSync<uint32> _mobViews; ///< 몹 목록 번호 → 그 자리의 몹 번호(`spawnID`)
+        PROPERTY( Transient )
+        SimulationViewSync<uint32> _cartViews; ///< 칸 0 이 수레다
         PROPERTY( Transient )
         vector<const VoxelChunk*> _listResidentChunk; ///< 이번 프레임 그릴 범위의 올라온 청크(없으면 nullptr, 칸은 z 행 × 한 변 + x). 다시 메싱 차례가 월드를 다시 찾지 않는다(용량 재사용)
         PROPERTY( Transient )
@@ -95,6 +100,7 @@ namespace sw
         : GameModeViewComponent( owner, GameModeViewBinding::of<&VoxelWorldViewComponent::updateViews>() )
         , _chunkViews{}
         , _mobViews{}
+        , _cartViews{}
         , _listResidentChunk{}
         , _atlasGate{}
         , _bPrefabInvalid{ SW_FALSE }
@@ -108,11 +114,13 @@ namespace sw
     {
         _chunkViews.destroyAll( manager );
         _mobViews.destroyAll( manager );
+        _cartViews.destroyAll( manager );
     }
 
     void VoxelWorldViewComponent::updateViews( GameObjectManager& manager, const VoxelGameModeComponent& director )
     {
         updateMobViews( manager, director );
+        updateCartView( manager, director );
         // 그릴 범위 안의 올라온 청크만 보이게 한다. 범위를 벗어났거나 내려간 청크는 `endCollect` 가 비운다.
         const VoxelWorld& world   = director.getWorld();
         const int32       centerX = director.getCenterChunkX();
@@ -213,6 +221,26 @@ namespace sw
             const float3 center = listMob[index]._body.getPosition() + float3{ 0.0f, body._height * 0.5f, 0.0f };
             placeRoot( manager, _mobViews.getSlots()[index]._object, AbsolutePosition{ center }, scale );
         }
+    }
+
+    void VoxelWorldViewComponent::updateCartView( GameObjectManager& manager, const VoxelGameModeComponent& director )
+    {
+        const VoxelRailCart& cart = director.getCart();
+        _cartViews.beginCollect();
+        if ( cart.isPlaced() )
+            _cartViews.show( 0, 1u );
+        _cartViews.endCollect();
+        _cartViews.flush( manager, [this, &manager]( size_t, uint32 )
+        {
+            GameObject* const pObject = PrefabCache::spawnInScene( manager, _cartPrefab.path(), SpawnLifetime::Derived, "VoxelRailCart" );
+            return pObject != nullptr ? pObject->getHandle() : GameObjectHandle{};
+        } );
+        if ( cart.isPlaced() == false )
+            return;
+        // 타는 사람의 눈을 가리지 않게 몸통은 낮게 그린다.
+        const float3 scale{ VoxelRailCart::kHalfWidth * 2.0f, VoxelRailCart::kHeight * 0.5f, VoxelRailCart::kHalfWidth * 2.0f };
+        const float3 center = cart.getPosition() + float3{ 0.0f, scale._y * 0.5f, 0.0f };
+        placeRoot( manager, _cartViews.getSlots()[0]._object, AbsolutePosition{ center }, scale );
     }
 
     void VoxelWorldViewComponent::updateAtlasGate( const GameObjectManager& manager, const VoxelGameModeComponent& director )

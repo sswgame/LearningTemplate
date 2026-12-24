@@ -27,6 +27,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelFluid.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelLight.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelMob.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelRailCart.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelSignal.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelTerrainRules.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
@@ -72,6 +73,19 @@ namespace sw
 
         /** @brief 몹 하나를 때립니다. `applyBlockEdit` 처럼 틱이 끝난 뒤에만 부릅니다. */
         void applyMobHit( uint32 spawnID, int32 damage ) { (void)_mobs.hit( spawnID, damage ); }
+        // ---- 수레. 바꾸는 함수는 틱이 끝난 뒤에만 부릅니다 ----
+        [[nodiscard]] bool   placeCart( const VoxelCoord& cell ) { return _cart.place( _world, _railIndex, cell ); }
+        [[nodiscard]] bool   removeCart() { return _cart.remove(); }
+        [[nodiscard]] bool   boardCart() { return _cart.board(); }
+        void                 dismountCart() { _cart.dismount(); }
+        const VoxelRailCart& getCart() const { return _cart; }
+        VoxelBlockIndex      getRailBlock() const { return _railIndex; }
+        FUNCTION( Watch = "Voxel.Riding", Tooltip = "1 while the player rides the rail cart" )
+        bool isRiding() const { return _cart.isRidden(); }
+        FUNCTION( Watch = "Voxel.CartCount", Tooltip = "Rail carts in the world (0 or 1)" )
+        int32 getCartCount() const { return _cart.isPlaced() ? 1 : 0; }
+        FUNCTION( Watch = "Voxel.CartDistance", Tooltip = "Cells the rail cart has rolled" )
+        float32 getCartDistance() const { return _cart.getDistance(); }
         /** @brief 잠을 잡니다. 밤이면 판 시계를 다음 아침 6 시로 넘깁니다. `applyBlockEdit` 처럼 틱이 끝난 뒤에만 부릅니다. */
         [[nodiscard]] bool sleepUntilMorning();
 
@@ -161,6 +175,14 @@ namespace sw
         shared_ptr<const SpawnTable> _pSpawnTable;
         PROPERTY( CustomState )
         VoxelMobGroup _mobs;
+        PROPERTY( Required, Category = "Cart", DisplayName = "Rail Block", Tooltip = "Block the rail cart rolls on" )
+        CatalogKey<VoxelBlockDef> _railBlock{};
+        PROPERTY( Required, Category = "Cart", DisplayName = "Cart Rules", Tooltip = "Speed rules of the rail cart; every value is required" )
+        VoxelRailCartRules _cartRules{};
+        PROPERTY( CustomState )
+        VoxelRailCart _cart;
+        PROPERTY( Transient )
+        VoxelBlockIndex _railIndex{ kVoxelAirBlock };
         PROPERTY( Category = "Debug", DisplayName = "Status Log Interval", Tooltip = "Seconds between status log lines", Min = 0.1, Units = s )
         Duration _statusLogInterval{ Duration::fromSeconds( 5 ) };
 
