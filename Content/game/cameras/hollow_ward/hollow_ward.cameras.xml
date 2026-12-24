@@ -17,6 +17,8 @@
 			<Point position="100 4 -11" />
 			<Point position="124 5 -13" />
 			<Point position="144 3 -10" />
+			<Point position="162 5 -14" />
+			<Point position="180 3 -10" />
 		</Dolly>
 		<PostProcess saturation="0.15" contrast="1.35" vignetteIntensity="0.5" />
 	</Preset>

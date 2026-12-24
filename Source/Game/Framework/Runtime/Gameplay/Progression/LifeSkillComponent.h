@@ -63,7 +63,7 @@ namespace sw
         int32 gain( LifeSkillKind kind, int64 xp );
         int64 getTotalXP( LifeSkillKind kind ) const;
         int32 getLevel( LifeSkillKind kind ) const;
-        /** @brief @p kind 의 레벨이 채집 · 낚시 · 작업 산출에 더 얹는 개수입니다(`_levelsPerBonus` 레벨마다 하나). */
+        /** @brief @p kind 의 레벨이 채집 · 낚시 · 가공 · 요리 · 조련 · 작업 산출에 더 얹는 개수입니다(`_levelsPerBonus` 레벨마다 하나). 무역은 이 값만큼 단가를 올립니다. */
         int32 getYieldBonus( LifeSkillKind kind ) const;
         /** @brief 기운 @p cost 를 씁니다. 모자라면 아무것도 쓰지 않고 false 입니다. */
         [[nodiscard]] bool trySpendEnergy( int32 cost );

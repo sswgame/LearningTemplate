@@ -186,6 +186,8 @@ namespace sw
         hashed_string _trader{}; ///< 무역 상대. 친밀도가 파는 값을 올린다
         PROPERTY( Min = 0.0 )
         float32 _affinityBonus{ 0.0f }; ///< 친밀도 1 마다 파는 값에 더하는 비율
+        PROPERTY( Min = 0.0 )
+        float32 _tradeBonus{ 0.0f }; ///< 무역 생활 산출 보너스 1 마다 파는 값에 더하는 비율
         PROPERTY( Min = 0 )
         int32 _tradeXP{ 0 }; ///< 하나 팔 때마다 무역 경험치
     };

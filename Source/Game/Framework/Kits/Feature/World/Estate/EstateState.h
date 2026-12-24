@@ -145,8 +145,8 @@ namespace sw
         int32 getStock( const hashed_string& town, const hashed_string& item ) const;
         int32 getAffinity( const hashed_string& person ) const;
         bool  hasKnowledge( const hashed_string& topic ) const;
-        /** @brief @p town 에서 지금 @p item 하나를 팔면 받는 값입니다. 무역품이 아니면 0 입니다. */
-        int32 computePrice( const EstateCatalog& catalog, const hashed_string& town, const hashed_string& item ) const;
+        /** @brief @p town 에서 지금 @p item 하나를 팔면 받는 값입니다(@p pLifeSkill 의 무역 레벨이 값을 올린다). 무역품이 아니면 0 입니다. */
+        int32 computePrice( const EstateCatalog& catalog, const hashed_string& town, const hashed_string& item, const LifeSkillComponent* pLifeSkill ) const;
 
         [[nodiscard]] EstateResult connect( const EstateCatalog& catalog, const hashed_string& node );
         /** @brief 거점을 끊고 기여도를 돌려받습니다. */

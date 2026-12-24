@@ -160,9 +160,10 @@ namespace sw
                 const int32 minute = FarmLifeGameModeComponentInternal::computeMinute( clock );
                 if ( _state.findMachine( spotID ) != nullptr )
                 {
-                    if ( _state.collectMachine( *_pRecipes, spotID, *pBag, minute ) == false )
+                    const LifeSkillKind skill = pSpot->getKind() == FarmSpotKind::Kitchen ? LifeSkillKind::Cooking : LifeSkillKind::Processing;
+                    if ( _state.collectMachine( *_pRecipes, spotID, *pBag, minute, computeYield( skill ) - 1 ) == false )
                         return false;
-                    gainLifeXP( pSpot->getKind() == FarmSpotKind::Kitchen ? LifeSkillKind::Cooking : LifeSkillKind::Processing );
+                    gainLifeXP( skill );
                     return true;
                 }
                 return _state.startMachine( *_pRecipes, spotID, *pBag, minute );
@@ -174,7 +175,7 @@ namespace sw
                 const bool                 bMissing    = pAnimal == nullptr || pReputation == nullptr;
                 if ( bMissing || pReputation->isOpen() == false )
                     return false;
-                const FarmTendResult result = _state.tendAnimal( *pAnimal, pReputation->requireReputation(), *pBag, day );
+                const FarmTendResult result = _state.tendAnimal( *pAnimal, pReputation->requireReputation(), *pBag, day, computeYield( LifeSkillKind::Taming ) - 1 );
                 SW_LOG_INFO_ID( "FarmLife.Tended", "[Farm] %#: %#", spotID.c_str(), getEnumName( result ) );
                 if ( result == FarmTendResult::Nothing )
                     return false;
