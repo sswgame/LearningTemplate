@@ -517,6 +517,8 @@ namespace sw
         bool isMeshAssemblyStale() const;
         /** @brief 틱이 할 일(풀에서 꺼낸 뒤 입히기 · 걸기 대기 · 표면 감쇠 · 피부 층 굽기)이 있으면 true 입니다. */
         bool isTickNeeded() const;
+        /** @brief 베이크한 메시를 기다리거나 걸기가 예약돼 있으면 true 입니다. */
+        bool isAwaitingMesh() const { return _bMeshAssemblyPending == SW_TRUE || _bMeshApplyQueued == SW_TRUE; }
         /** @brief 다시 읽기 판 @p reloadEpoch 에서 더 대조할 것이 없으면 true 입니다. */
         bool isReloadChecked( uint32 reloadEpoch ) const;
         /**
