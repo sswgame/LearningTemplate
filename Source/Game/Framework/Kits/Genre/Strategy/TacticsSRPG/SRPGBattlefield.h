@@ -255,8 +255,8 @@ namespace sw
 
         /** @brief 공격합니다. 실패하면 상태만 담고 아무것도 바꾸지 않습니다. 행동 끝내기(`endUnitAction`)는 호출하는 쪽이 합니다. */
         SRPGWeaponStatus executeAttack( int32 attackerIndex, int32 weaponIndex, int32 defenderIndex, SRPGCombatResult& outResult );
-        /** @brief MAP 병기를 씁니다. 범위 안의 적마다 한 번씩 타격하며 반격과 지원은 없습니다. 맞을 유닛이 없으면 쏘지 않습니다(`InvalidTarget`). */
-        SRPGWeaponStatus executeMapAttack( int32 attackerIndex, int32 weaponIndex, const int2& aimCell, SRPGCombatResult& outResult );
+        /** @brief MAP 병기를 씁니다. 범위 안의 적(@p bFriendlyFire 면 아군도)마다 한 번씩 타격하며 반격과 지원은 없습니다. 맞을 유닛이 없으면 `InvalidTarget` 입니다. */
+        SRPGWeaponStatus executeMapAttack( int32 attackerIndex, int32 weaponIndex, const int2& aimCell, bool bFriendlyFire, SRPGCombatResult& outResult );
 
     private:
         void startPhase( int32 team );

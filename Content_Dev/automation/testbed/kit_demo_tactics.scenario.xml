@@ -17,6 +17,10 @@
 	<Expect watch="SRPG.CursorX" equals="0"/>
 	<Expect watch="SRPG.CursorY" equals="1"/>
 	<ExpectLog id="SRPG.TerrainPainted" count="1"/> <!-- 씬의 지형 칠하기: (0,0)-(5,0) 숲 한 줄 -->
+	<!-- 콘텐츠 규칙 friendly_fire: 씬이 선언하고(기본 끔), 방장 권한으로 켠다. 이 지도는 아군이 하나라 MAP 병기의 결과는 같다(효과는 단위 테스트) -->
+	<Expect watch="ContentRules.Value" target="Director" key="friendly_fire" equals="0"/>
+	<DevCommand line="exec Director setRule friendly_fire 1"/>
+	<Expect watch="ContentRules.Value" target="Director" key="friendly_fire" equals="1"/>
 	<Expect watch="SRPG.ThreatCells" atLeast="1"/> <!-- 커서 밑 기사(이동 4)의 위협 범위: 이동한 뒤 칠 수 있는 칸 -->
 
 	<!-- 1 턴: 기사를 고른다 -->
