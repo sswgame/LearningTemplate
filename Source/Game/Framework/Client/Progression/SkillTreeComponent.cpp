@@ -23,14 +23,14 @@ namespace sw
         struct SkillTreeComponentInternal
         {
             /** @brief 올릴 수 있는 랭크 하나의 미리보기(능력치 · 어빌리티 레벨)를 덧붙입니다. */
-            static void appendPreview( StringBuilder<constant::buffer::kMax256>& inoutBuilder, const SkillDef& skill, int32 rank )
+            static void appendPreview( StringBuilder<constant::buffer::kMax256>& inoutBuilder, const SkillDef& skill, const hashed_string& abilityID, int32 rank )
             {
                 for ( const StatValue& stat : skill._statsPerRank.getValues() )
                 {
                     inoutBuilder.appendFormat( "   %# %#%#", stat._name.c_str(), stat._value >= 0.0f ? "+" : "-", MathUtil::abs( stat._value ) );
                 }
-                if ( skill._ability.empty() == false )
-                    inoutBuilder.appendFormat( "   %# Lv%#>%#", skill._ability.c_str(), rank, rank + 1 );
+                if ( abilityID.empty() == false )
+                    inoutBuilder.appendFormat( "   %# Lv%#>%#", abilityID.c_str(), rank, rank + 1 );
             }
 
             /** @brief 선행 깊이만큼 들여 쓰고 선행이 있으면 연결선을 긋습니다. */
@@ -103,7 +103,7 @@ namespace sw
                 SkillTreeComponentInternal::appendConnector( builder, tree, skill );
                 builder.appendFormat( "%#   %#/%#   cost %#", skill._id.c_str(), rank, skill._maxRank, skill._cost );
                 if ( result == SkillResult::Ok )
-                    SkillTreeComponentInternal::appendPreview( builder, skill, rank );
+                    SkillTreeComponentInternal::appendPreview( builder, skill, SkillForm::findAbility( pGrowth->getState()._listSkillForm, skill ), rank );
                 else
                     builder.appendFormat( "   [%#]", getEnumName( result ) );
                 if ( result == SkillResult::RequirementMissing )
@@ -135,6 +135,35 @@ namespace sw
             builder.appendFormat( "Load preset %#", slot + 1 );
             outListRow.push_back( PanelRow{ string( builder.view() ), hashed_string{}, kLoadPreset, slot, bSaved } );
         }
+        vector<hashed_string> listMet;
+        for ( int32 treeIndex = 0; treeIndex < treeCount; ++treeIndex )
+        {
+            const SkillTreeDef* const pTree = pGrowth->acquireSkillTree( treeIndex );
+            if ( pTree == nullptr )
+                continue;
+            for ( const SkillDef& skill : pTree->_listSkill )
+            {
+                if ( skill._listEvolution.empty() || pGrowth->findSkillRank( skill._id ) == 0 )
+                    continue;
+                if ( pGrowth->canDevolveSkill( skill._id ) )
+                {
+                    builder.clear();
+                    builder.appendFormat( "%#   revert %#", skill._id.c_str(), SkillForm::findAbility( pGrowth->getState()._listSkillForm, skill ).c_str() );
+                    outListRow.push_back( PanelRow{ string( builder.view() ), skill._id, kDevolve } );
+                    continue;
+                }
+                if ( VectorUtil::containsBy<&SkillForm::_skillID>( pGrowth->getState()._listSkillForm, skill._id ) )
+                    continue;
+                pGrowth->collectSkillEvolveTargets( skill._id, listMet );
+                for ( int32 branch = 0; branch < static_cast<int32>( skill._listEvolution.size() ); ++branch )
+                {
+                    const hashed_string& targetID = skill._listEvolution[static_cast<size_t>( branch )]._targetID;
+                    builder.clear();
+                    builder.appendFormat( "%# > %#", skill._id.c_str(), targetID.c_str() );
+                    outListRow.push_back( PanelRow{ string( builder.view() ), skill._id, kEvolve, branch, VectorUtil::contains( listMet, targetID ) } );
+                }
+            }
+        }
     }
 
     bool SkillTreeComponent::pickSkillRow( int32 row )
@@ -158,6 +187,13 @@ namespace sw
             return pGrowth->saveSkillPreset( panelRow._argument );
         if ( panelRow._verb == kLoadPreset )
             return pGrowth->applySkillPreset( panelRow._argument );
+        if ( panelRow._verb == kDevolve )
+            return pGrowth->devolveSkill( panelRow._id );
+        if ( panelRow._verb == kEvolve )
+        {
+            const SkillDef* const pSkill = pGrowth->acquireSkill( panelRow._id );
+            return pSkill != nullptr && pGrowth->evolveSkill( panelRow._id, pSkill->_listEvolution[static_cast<size_t>( panelRow._argument )]._targetID );
+        }
         return false;
     }
 

@@ -114,5 +114,14 @@
 	<Expect watch="Training.Busy" target="Walker" equals="0"/>
 	<Expect watch="Training.OfflineCompleted" target="Walker" equals="1"/>
 	<Expect watch="Growth.SkillRank" target="Walker" key="focus" equals="1"/>
+
+	<!-- ⑭ 스킬 진화: 프리셋 줄(10~13) 뒤의 줄 14 가 focus > GA_HeroFocusSurge 다. 숙련은 앞 어빌리티의 것을 잇고, 되돌리면(같은 줄 14) 돌아온다. -->
+	<DevCommand line="exec Walker pickSkillRow 14"/>
+	<Expect watch="Ability.Level" target="Walker" key="GA_HeroFocus" equals="0"/>
+	<Expect watch="Ability.Level" target="Walker" key="GA_HeroFocusSurge" atLeast="2"/>
+	<Expect watch="Growth.SkillRank" target="Walker" key="focus" equals="1"/>
+	<DevCommand line="exec Walker pickSkillRow 14"/>
+	<Expect watch="Ability.Level" target="Walker" key="GA_HeroFocusSurge" equals="0"/>
+	<Expect watch="Ability.Level" target="Walker" key="GA_HeroFocus" atLeast="2"/>
 	<Pass/>
 </Scenario>

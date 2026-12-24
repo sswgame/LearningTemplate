@@ -13,8 +13,11 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/CharacterGrowthComponent.h"
+#include "Game/Framework/Runtime/Gameplay/QuickSlot/QuickSlotComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/SkillTreeCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -126,6 +129,81 @@ namespace
     };
     using Rig = GrowthFixture;
 } // namespace
+
+/** @brief [CharacterGrowthTest] 스킬 진화는 숙련 레벨을 보고 어빌리티를 바꾸며, 저장 · 랭크 되돌리기를 건너 남고, 되돌릴 수 있다 */
+SW_TEST_CASE( CharacterGrowthTest, SkillEvolutionSwapsTheAbilityAndReverts )
+{
+    Rig              rig;
+    SkillTreeCatalog forms;
+    SW_REQUIRE_TRUE( forms.loadFromDetachedText( R"(<SkillTreeCatalog>
+        <Tree id="hero">
+            <Skill id="patience" ability="GA_Wait" maxRank="2"><Evolve to="GA_Tough" level="2" revertible="true"/></Skill>
+        </Tree>
+    </SkillTreeCatalog>)",
+                                                    "growth evolution skills" ) );
+    const hashed_string             patience( "patience" );
+    const hashed_string             wait( "GA_Wait" );
+    const hashed_string             tough( "GA_Tough" );
+    AbilitySystemComponent* const   pHero   = rig.makeHero( "Hero" );
+    CharacterGrowthComponent* const pGrowth = rig.addGrowth( *pHero );
+    pGrowth->setSkillTreeCatalog( &forms );
+    (void)pGrowth->addExperience( 100 );
+    SW_REQUIRE_TRUE( pGrowth->rankUpSkill( patience ) == SkillResult::Ok );
+
+    QuickSlotComponent* const pQuickSlot = pHero->getOwner().addComponent<QuickSlotComponent>();
+    SW_REQUIRE_TRUE( pQuickSlot->assignAbility( 0, wait ) );
+
+    SW_EXPECT_FALSE( pGrowth->evolveSkill( patience, tough ) ); // 숙련 1
+    SW_REQUIRE_TRUE( pGrowth->addAbilityExperience( wait, 10 ) );
+    SW_REQUIRE_TRUE( pGrowth->evolveSkill( patience, tough ) );
+    SW_EXPECT_EQUAL( 0, pHero->findAbilityLevel( wait ) );
+    SW_EXPECT_EQUAL( 2, pHero->findAbilityLevel( tough ) ); // 랭크 1 + 숙련 2 - 1
+    SW_EXPECT_FALSE( pGrowth->evolveSkill( patience, tough ) );
+    SW_EXPECT_TRUE( pQuickSlot->getBar().getEntry( 0 )._entryID == tough ); // 퀵슬롯은 새 어빌리티를 가리킨다
+
+    AbilitySystemComponent* const   pOther   = rig.makeHero( "Other" );
+    CharacterGrowthComponent* const pRestore = rig.addGrowth( *pOther );
+    pRestore->setSkillTreeCatalog( &forms );
+    SW_REQUIRE_TRUE( Rig::read( Rig::write( *pGrowth ), *pRestore ) );
+    SW_EXPECT_TRUE( pRestore->canDevolveSkill( patience ) );
+
+    SW_REQUIRE_TRUE( pGrowth->devolveSkill( patience ) );
+    SW_EXPECT_EQUAL( 0, pHero->findAbilityLevel( tough ) );
+    SW_EXPECT_EQUAL( 2, pHero->findAbilityLevel( wait ) );
+    SW_EXPECT_FALSE( pGrowth->devolveSkill( patience ) );
+}
+
+/** @brief [CharacterGrowthTest] 재료가 드는 스킬 진화는 가방에 없으면 거절하고, 진화할 때 빼며, 되돌려도 돌려주지 않는다 */
+SW_TEST_CASE( CharacterGrowthTest, SkillEvolutionSpendsMaterialsFromTheBag )
+{
+    Rig              rig;
+    SkillTreeCatalog forms;
+    SW_REQUIRE_TRUE( forms.loadFromDetachedText( R"(<SkillTreeCatalog>
+        <Tree id="hero">
+            <Skill id="patience" ability="GA_Wait"><Evolve to="GA_Tough" material="shard" materialCount="2" revertible="true"/></Skill>
+        </Tree>
+    </SkillTreeCatalog>)",
+                                                 "growth material skills" ) );
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="shard" maxStack="20"/></ItemCatalog>)", "growth material items" ) );
+    const hashed_string             patience( "patience" );
+    const hashed_string             tough( "GA_Tough" );
+    const hashed_string             shard( "shard" );
+    AbilitySystemComponent* const   pHero   = rig.makeHero( "Hero" );
+    CharacterGrowthComponent* const pGrowth = rig.addGrowth( *pHero );
+    pGrowth->setSkillTreeCatalog( &forms );
+    InventoryComponent* const pBag = pHero->getOwner().addComponent<InventoryComponent>();
+    SW_REQUIRE_TRUE( pBag->initialize( items, InventoryDesc{ 4 } ) == GameStateInitResult::Fresh );
+    (void)pGrowth->addExperience( 100 );
+    SW_REQUIRE_TRUE( pGrowth->rankUpSkill( patience ) == SkillResult::Ok );
+
+    SW_EXPECT_FALSE( pGrowth->evolveSkill( patience, tough ) ); // 재료 없음
+    SW_REQUIRE_EQUAL( 3, pBag->requireInventory().addItem( shard, 3 ) );
+    SW_REQUIRE_TRUE( pGrowth->evolveSkill( patience, tough ) );
+    SW_EXPECT_EQUAL( 1, pBag->requireInventory().getItemCount( shard ) );
+    SW_REQUIRE_TRUE( pGrowth->devolveSkill( patience ) );
+    SW_EXPECT_EQUAL( 1, pBag->requireInventory().getItemCount( shard ) );
+}
 
 SW_TEST_CASE( AbilityLevelTest, ActiveEffectLevelRecomputesInPlace )
 {

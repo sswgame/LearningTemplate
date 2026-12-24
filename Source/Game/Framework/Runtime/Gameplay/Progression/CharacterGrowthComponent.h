@@ -30,6 +30,7 @@ namespace sw
 {
     class Ability;
     class AbilitySystemComponent;
+    class Inventory;
     struct AbilityEffectDef;
 
     /** @brief 점수를 쓸 수 있는 스탯 하나입니다. 걸 이펙트의 레벨이 `쓴 점수 + 1` 입니다(레벨 1 의 값은 0 으로 적는다). */
@@ -86,7 +87,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "GROW" };
+        static constexpr FormatDesc kStateFormat{ "GROW", 1 };
 
         PROPERTY( RuntimeState )
         LevelProgress _level{};
@@ -104,6 +105,8 @@ namespace sw
         vector<GrowthSkillPreset> _listSkillPreset{};
         PROPERTY( RuntimeState )
         vector<hashed_string> _listGrantedSkill{}; ///< 전수로 익힌 스킬 — 랭크가 0 이 되면 돌려받은 점수를 거둔다(점수 벌이를 막는다)
+        PROPERTY( RuntimeState )
+        vector<SkillForm> _listSkillForm{}; ///< 진화한 스킬. 랭크를 되돌려도 남는다(치른 값이다)
 
         void serializeState( StateIO& io );
     };
@@ -152,6 +155,19 @@ namespace sw
         int32 getSkillTreeCount() const { return 1 + static_cast<int32>( _listExtraSkillTree.size() ); }
         /** @brief 점수를 쓰지 않고 스킬 랭크 1 을 전수합니다(비급 · 스승). 선행 · 레벨 조건은 그대로 봅니다. 이미 익혔거나 트리에 없거나 조건이 안 되면 false 입니다. */
         [[nodiscard]] bool grantSkill( const hashed_string& skillID );
+        /** @brief 스킬 @p skillID 의 정의입니다. 어느 트리에도 없으면 nullptr 입니다. */
+        const SkillDef* acquireSkill( const hashed_string& skillID );
+        /**
+         * @brief 배운 스킬이 지금 진화할 수 있는 어빌리티 id 입니다(분기 선택). 이미 진화했으면 비어 있습니다.
+         * @details 분기는 한 단계입니다. shortcut: 진화한 어빌리티가 다시 진화하는 데이터가 생기면 분기에 `from` 을 둔다.
+         */
+        void collectSkillEvolveTargets( const hashed_string& skillID, vector<hashed_string>& outListTarget );
+        /** @brief 스킬이 주는 어빌리티를 @p targetID 로 바꿉니다. 조건이 안 맞거나 가방에 아이템 · 재료가 없으면 false 입니다. */
+        [[nodiscard]] bool evolveSkill( const hashed_string& skillID, const hashed_string& targetID );
+        /** @brief 되돌릴 수 있는 분기를 지난 스킬인지입니다. */
+        bool canDevolveSkill( const hashed_string& skillID ) const;
+        /** @brief 진화한 스킬을 앞 어빌리티로 되돌립니다. 재료는 돌려주지 않습니다. */
+        [[nodiscard]] bool devolveSkill( const hashed_string& skillID );
         /** @brief 어빌리티 숙련 경험치를 더합니다(사용 · 아이템). 숙련 대상(`_listProficiencyAbility`)이 아니면 false 입니다. */
         bool addAbilityExperience( const hashed_string& abilityID, int64 amount );
 
@@ -199,6 +215,14 @@ namespace sw
         void collectTreeAbilities( vector<SkillRank>& outListAbility );
         /** @brief 저장 상태의 랭크가 모두 어느 트리에 들고 트리 규칙으로 닿는지입니다. */
         [[nodiscard]] bool validateSkillRankList( const CharacterGrowthState& state );
+        /** @brief 퀵슬롯 · 매크로에 올린 앞 어빌리티를 새 것으로 바꿉니다. 다른 스킬이 앞 어빌리티를 아직 주면 그대로 둡니다. */
+        void replaceSlotAbility( const hashed_string& fromID, const hashed_string& toID );
+        /** @brief 진화한 어빌리티의 앞 어빌리티입니다(숙련은 그것으로 센다). 진화한 것이 아니면 그대로입니다. */
+        hashed_string acquireBaseAbility( const hashed_string& abilityID );
+        /** @brief 진화 조건의 계기 아이템 · 재료를 가진 가방입니다. 없으면 nullptr 입니다. */
+        Inventory* acquireBag();
+        /** @brief 저장 상태의 진화한 스킬이 모두 트리의 분기에 있는지입니다. */
+        [[nodiscard]] bool validateSkillFormList( const vector<SkillForm>& listForm );
         /** @brief 트리 랭크가 남았으면 맞추고 없으면 배운 어빌리티를 잊습니다. */
         void syncOrRemoveAbility( const hashed_string& abilityID );
         /** @brief 초기화 비용을 냅니다. 지갑은 폰을 쥔 조종자 오브젝트(없으면 이 오브젝트)의 것입니다. */

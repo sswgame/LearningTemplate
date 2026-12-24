@@ -516,6 +516,21 @@
     <Param name="selfEffect" text="GE_HeroFocus"/>
   </Ability>
 
+  <!-- focus 스킬의 진화 형태(growth_testbed.skilltrees.xml 의 Evolve) -->
+  <AbilityEffect id="GE_HeroFocusSurge" durationPolicy="HasDuration" duration="60" stacking="AggregateByTarget" stackLimit="1" refreshOnStack="true">
+    <Modifier attribute="AttackPower" op="Add" magnitude="10" perLevel="5"/>
+    <Modifier attribute="Armor" op="Add" magnitude="3"/>
+  </AbilityEffect>
+  <Ability id="GA_HeroFocusSurge" class="ApplyEffects">
+    <Param name="selfEffect" text="GE_HeroFocusSurge"/>
+  </Ability>
+  <AbilityEffect id="GE_HeroFocusCalm" durationPolicy="HasDuration" duration="180" stacking="AggregateByTarget" stackLimit="1" refreshOnStack="true">
+    <Modifier attribute="AttackPower" op="Add" magnitude="5" perLevel="3"/>
+  </AbilityEffect>
+  <Ability id="GA_HeroFocusCalm" class="ApplyEffects">
+    <Param name="selfEffect" text="GE_HeroFocusCalm"/>
+  </Ability>
+
   <!-- ===================================================================== -->
   <!-- 큐 — 큐 태그(또는 가장 가까운 조상)가 낼 연출. 아레나의 소리는 모두 2D 다    -->
   <!-- ===================================================================== -->

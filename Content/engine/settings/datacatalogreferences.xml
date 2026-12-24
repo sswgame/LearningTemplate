@@ -389,6 +389,7 @@
 	<CatalogKey tag="MonsterHuntSignDef" catalog="MonsterHuntCatalog" entry="Sign"/>
 	<CatalogKey tag="MonsterHuntMutagenDef" catalog="MonsterHuntCatalog" entry="Mutagen"/>
 	<CatalogKey tag="SkillTreeDef" catalog="SkillTreeCatalog" entry="Tree"/>
+	<Element type="EvolutionDef" catalog="SkillTreeCatalog" path="Tree/Skill/Evolve"/>
 	<Field owner="MonsterHuntGameModeComponent" field="_contract" tag="MonsterHuntContractDef"/>
 	<Field owner="MonsterHuntGameModeComponent" field="_skillTree" tag="SkillTreeDef"/>
 	<Field owner="CharacterGrowthComponent" field="_skillTree" tag="SkillTreeDef"/>

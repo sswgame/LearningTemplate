@@ -17,6 +17,7 @@
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/EvolutionDef.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -68,6 +69,8 @@ namespace sw
         PROPERTY( HandRead, Name = "requires" )
         vector<SkillRequirement> _listRequirement{}; ///< `requires="basic:2,stance"` 는 `스킬:랭크` 목록 글이라 카탈로그가 손으로 푼다
         StatBlock                _statsPerRank{};    ///< `<Stats …/>`
+        /** @brief `<Evolve to="어빌리티 id" …/>` 분기입니다. 배운 스킬이 `_ability` 대신 그 어빌리티를 줍니다. 조건의 레벨은 `_ability` 의 숙련 레벨이다. */
+        vector<EvolutionDef> _listEvolution{};
         PROPERTY( Min = 1 )
         int32 _maxRank{ 1 };
         PROPERTY( Min = 0 )
@@ -76,6 +79,23 @@ namespace sw
         int32 _requiredLevel{ 0 };
         PROPERTY( Name = "spent", Min = 0 )
         int32 _requiredSpent{ 0 }; ///< 이 트리에 이만큼 써야 열린다. 단이나 층 개념이다
+    };
+
+    /** @brief 진화한 스킬 하나입니다. 지금 주는 어빌리티와 되돌리기 기록을 듭니다(진화하지 않은 스킬은 없다). */
+    REFLECT()
+    struct SW_GAME_API SkillForm
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _skillID{};
+        PROPERTY()
+        hashed_string _ability{};
+        PROPERTY()
+        EvolutionRecord _evolution{};
+
+        /** @brief @p skill 이 지금 주는 어빌리티입니다. @p listForm 에 없으면 정의의 `_ability` 입니다. */
+        static hashed_string findAbility( const vector<SkillForm>& listForm, const SkillDef& skill );
     };
 
     /** @brief 스킬 트리 머리(`<Tree id>`)의 칸입니다. */
@@ -178,8 +198,8 @@ namespace sw
         int32 getSpentPoints() const;
         /** @brief @p outStats 를 비우고 배운 스킬의 능력치에 랭크를 곱한 값으로 채웁니다. */
         void computeStats( StatBlock& outStats ) const;
-        /** @brief 랭크 1 이상인 스킬이 주는 어빌리티와 그 랭크입니다. 두 스킬이 같은 어빌리티를 주면 랭크를 더합니다. */
-        void collectAbilities( vector<SkillRank>& outListAbility ) const;
+        /** @brief 랭크 1 이상인 스킬이 주는 어빌리티와 그 랭크입니다. 두 스킬이 같은 어빌리티를 주면 랭크를 더합니다. 진화한 스킬은 @p listForm 의 어빌리티입니다. */
+        void collectAbilities( vector<SkillRank>& outListAbility, const vector<SkillForm>& listForm = {} ) const;
         /** @brief 랭크 1 이상인 스킬과 랭크입니다(저장 칸, 트리 정의 순서). */
         void captureRankList( vector<SkillRank>& outListRank ) const;
         /**
