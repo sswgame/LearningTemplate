@@ -42,6 +42,7 @@
 						</_listPathPoint>
 						<_targetTags><_listTag><item>Capture.Shooter</item></_listTag></_targetTags>
 					</CaptureFieldComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _effectPath="guid:1d3f5a7c9e0b4c2d8f6a4e2c0b9d7f35" _seed="3" _bPlayOnBegin="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>

@@ -68,6 +68,8 @@ namespace sw
         int32 getReleaseCount() const { return _releaseCount; }
         int32 getOverflowCount() const { return _overflowCount; }
         int32 getHitCount() const { return _hitCount; }
+        /** @brief 이펙트 · 천에 게시한 힘장 수입니다(쥔 것이 있으면 2, 없으면 0). */
+        int32 getPublishedFieldCount() const { return _publishedFieldCount; }
 
     private:
         void stepOnce();
@@ -78,6 +80,8 @@ namespace sw
         void releaseAll( GameObjectManager& manager, CaptureReleaseMode mode );
         void captureNew( GameObjectManager& manager, const vector<float3>& listOrbit );
         void stepReleased( GameObjectManager& manager );
+        /** @brief 쥔 것이 있으면 소용돌이 · 당김 힘장을 게시하고 없으면 거둡니다. 파티클 · 군집(`_fieldScale`)이 궤도를 따라 돕니다. */
+        void publishForceField( GameObjectManager& manager );
         /** @brief 소유자 자리에서 가운데 · 앞 방향을 구합니다. 씬 컴포넌트가 없으면 false 입니다. */
         bool tryComputeFrame( float3& outCenter, float3& outAim ) const;
 
@@ -127,6 +131,8 @@ namespace sw
         int32 _overflowCount{ 0 };
         PROPERTY( RuntimeState, Category = "Capture", DisplayName = "Hit Count", Tooltip = "Runtime" )
         int32 _hitCount{ 0 };
+        PROPERTY( RuntimeState, Category = "Capture", DisplayName = "Published Field Count", Tooltip = "Runtime" )
+        int32 _publishedFieldCount{ 0 };
 
         PROPERTY( RuntimeState )
         int32 _pendingStepCount{ 0 }; ///< 틱이 세고 `runPendingSteps` 가 걷는 걸음 수

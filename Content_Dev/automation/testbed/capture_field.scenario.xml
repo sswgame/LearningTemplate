@@ -10,6 +10,7 @@
 	<Expect watch="Object.Property" target="BurstCore" key="CaptureFieldComponent._releaseCount" equals="2"/>
 	<Expect watch="Object.Property" target="BurstCore" key="CaptureFieldComponent._heldCount" equals="0"/>
 	<WaitUntil watch="Object.Property" target="CaptureCore" key="CaptureFieldComponent._captureCount" atLeast="1" timeoutFrames="240"/>
+	<Expect watch="Object.Property" target="CaptureCore" key="CaptureFieldComponent._publishedFieldCount" equals="2"/>
 	<WaitUntil watch="Object.Property" target="CaptureCore" key="CaptureFieldComponent._releaseCount" atLeast="1" timeoutFrames="180"/>
 	<WaitUntil watch="Object.Property" target="CaptureCore" key="CaptureFieldComponent._hitCount" atLeast="1" timeoutFrames="180"/>
 	<Pass/>

@@ -50,8 +50,11 @@ namespace sw
         void publishFieldList( uint64 ownerID, const vector<shadermath::VFXForceField>& listField );
         /** @brief 게시자 @p ownerID 의 지역 필드를 지웁니다. */
         void removeFieldList( uint64 ownerID ) { publishFieldList( ownerID, {} ); }
-        /** @brief @p center 반지름 @p radius 안에 바깥쪽 속도 @p speed(m/s, 음수면 흡인)를 줍니다. 가장자리로 갈수록 직선으로 줄어듭니다. 반지름 · 속도가 0 이면 아무것도 하지 않습니다. */
-        void addRadialImpulse( const float3& center, float32 radius, float32 speed );
+        /**
+         * @brief @p center 반지름 @p radius 안에 바깥쪽 속도 @p speed(m/s, 음수면 흡인)를 줍니다. 가장자리로 갈수록 직선으로 줄어듭니다. 반지름 · 속도가 0 이면 아무것도 하지 않습니다.
+         * @details @p bPushBodies 가 false 면 이펙트 · 천만 읽는다(속도를 이미 직접 받은 강체가 두 번 밀리지 않는다).
+         */
+        void addRadialImpulse( const float3& center, float32 radius, float32 speed, bool bPushBodies = true );
 
         /** @brief @p position 에 가까운 원천(충격 먼저, 그다음 지역 필드)을 `SW_VFX_MAX_FORCE_FIELD` 개까지 담습니다. */
         void collectFieldList( const float3& position, vector<shadermath::VFXForceField>& outListField ) const;
@@ -81,8 +84,9 @@ namespace sw
         struct Impulse
         {
             shadermath::VFXForceField _field;
-            float32                   _remaining; ///< 남은 게임 초
-            float32                   _share;     ///< 이번 프레임에 주는 가속의 몫(0..1) — 가속 × 프레임 길이의 합이 게시한 속도가 된다
+            float32                   _remaining;   ///< 남은 게임 초
+            float32                   _share;       ///< 이번 프레임에 주는 가속의 몫(0..1) — 가속 × 프레임 길이의 합이 게시한 속도가 된다
+            bool                      _bPushBodies; ///< NOLINT(sw-bool-flag): 집합체다(중괄호 초기화) — 비트필드는 기본값을 둘 수 없다
         };
 
         /** @brief `collectFieldList` 의 몸통입니다. @p bFrameShare 면 충격 세기에 이번 프레임의 몫을 곱합니다(프레임마다 적분하는 읽기). */
