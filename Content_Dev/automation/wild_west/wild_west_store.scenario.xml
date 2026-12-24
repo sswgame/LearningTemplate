@@ -112,15 +112,15 @@
 	<WaitUntil watch="Western.Basket" target="Ranch" equals="1" timeoutFrames="10"/>
 	<DevCommand line="teleport Player -58 0.05 41"/>
 	<WaitUntil watch="Object.DistanceTo" target="Shopkeeper" key="Player" atMost="1.5" timeoutFrames="10"/>
-	<Tap slot="Key.J" hold="1"/>
+	<Tap slot="Key.N" hold="1"/>
 	<WaitUntil watch="Social.Mood" target="Shopkeeper" equals="25" timeoutFrames="10"/>
 	<Expect watch="Goods.Shown" target="Shopkeeper" key="friendly" equals="1"/>
 	<Tap slot="Key.K" hold="1"/>
 	<WaitUntil watch="Social.Mood" target="Shopkeeper" equals="0" timeoutFrames="10"/>
-	<Tap slot="Key.U" hold="1"/>
+	<Tap slot="Key.B" hold="1"/>
 	<WaitUntil watch="Social.Mood" target="Shopkeeper" equals="-40" timeoutFrames="10"/>
 	<Expect watch="Goods.Shown" target="Shopkeeper" key="annoyed" equals="1"/>
-	<Tap slot="Key.U" hold="1"/>
+	<Tap slot="Key.B" hold="1"/>
 	<WaitUntil watch="Social.Mood" target="Shopkeeper" equals="-80" timeoutFrames="10"/>
 	<Expect watch="Goods.Shown" target="Shopkeeper" key="angry" equals="1"/>
 	<DevCommand line="teleport Player -60 0.05 39"/>
@@ -131,7 +131,7 @@
 	<Expect watch="Western.Money" target="Ranch" equals="13"/>
 	<DevCommand line="teleport Player -58 0.05 41"/>
 	<WaitUntil watch="Object.DistanceTo" target="Shopkeeper" key="Player" atMost="1.5" timeoutFrames="10"/>
-	<Tap slot="Key.L" hold="1"/>
+	<Tap slot="Key.M" hold="1"/>
 	<WaitUntil watch="Social.Mood" target="Shopkeeper" equals="-50" timeoutFrames="10"/>
 	<DevCommand line="teleport Player -60 0.05 39"/>
 	<WaitUntil watch="Object.DistanceTo" target="StoreCounter" key="Player" atMost="1.5" timeoutFrames="10"/>
