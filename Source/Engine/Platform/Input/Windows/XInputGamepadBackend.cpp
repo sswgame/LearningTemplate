@@ -98,12 +98,18 @@ namespace sw
     XInputGamepadBackend::XInputGamepadBackend( uint32 userIndex )
         : _userIndex{ userIndex }
         , _reconnectTimer{}
+        , _dualSense{}
     {
     }
 
     void XInputGamepadBackend::poll( GamepadDevice& pad, float32 deltaTime )
     {
         // 직전 버튼 값은 GamepadDevice::onFrameBegin() 이 poll() 을 부르기 직전에 이미 갱신한다.
+        if ( _dualSense.isOpen() )
+        {
+            pollDualSense( pad );
+            return;
+        }
         if ( pad.isHardwareConnected() == false && _reconnectTimer.updateRepeat( RealSeconds{ deltaTime }, Duration::fromSeconds( kReconnectIntervalSeconds ), true ) == false )
             return;
 
@@ -112,7 +118,8 @@ namespace sw
         XINPUT_STATE                                     state{};
         if ( pfnGetState == nullptr || pfnGetState( _userIndex, &state ) != ERROR_SUCCESS )
         {
-            pad.setHardwareConnected( false );
+            // XInput 이 없는 0 번 칸만 DualSense 를 찾는다. 연 프레임에는 연결만 알리고 다음 폴링부터 읽는다
+            pad.setHardwareConnected( _userIndex == 0 && _dualSense.open() );
             return;
         }
 
@@ -138,8 +145,33 @@ namespace sw
         pad.setAxis( Axis::RightTrigger, unorm8::fromRaw( static_cast<uint8>( state.Gamepad.bRightTrigger ) ).toFloat() );
     }
 
+    void XInputGamepadBackend::pollDualSense( GamepadDevice& pad )
+    {
+        DualSenseState state{};
+        if ( _dualSense.read( state ) == false )
+        {
+            _dualSense.close();
+            pad.setHardwareConnected( false );
+            return;
+        }
+        pad.setHardwareConnected( true );
+        pad.setButtonMask( state._buttonMask );
+
+        using Axis = GamepadDevice::Axis;
+        pad.setAxis( Axis::LeftX, state._leftStick._x );
+        pad.setAxis( Axis::LeftY, state._leftStick._y );
+        pad.setAxis( Axis::RightX, state._rightStick._x );
+        pad.setAxis( Axis::RightY, state._rightStick._y );
+        pad.setAxis( Axis::LeftTrigger, state._leftTrigger );
+        pad.setAxis( Axis::RightTrigger, state._rightTrigger );
+        pad.setSensorGyro( state._sensorGyro );
+    }
+
     bool XInputGamepadBackend::setVibration( float32 leftMotor, float32 rightMotor )
     {
+        if ( _dualSense.isOpen() )
+            return false; // DualSense 진동 출력 보고는 만들지 않는다
+
         XInputGamepadBackendInternal::PFN_XInputSetState pfnSetState = XInputGamepadBackendInternal::resolveXInputSetState();
         if ( pfnSetState == nullptr )
             return true;

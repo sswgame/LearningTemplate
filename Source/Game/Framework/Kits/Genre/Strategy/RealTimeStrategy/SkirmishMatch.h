@@ -11,6 +11,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
@@ -22,9 +23,11 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/TileMap/TileMapXMLData.h"
 
+#include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommand.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommanderAI.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSSimulation.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -38,8 +41,7 @@ namespace sw
         int32 _workers{ 0 };
         int32 _army{ 0 };
         int32 _buildings{ 0 };
-        int32 _minerals{ 0 };
-        int32 _gas{ 0 };
+        int32 _primaryBalance{ 0 }; ///< 기본 자원(첫 줄) 잔액
         int32 _supplyUsed{ 0 };
         int32 _supplyCap{ 0 };
     };
@@ -66,6 +68,8 @@ namespace sw
         float2 _position{ 0.0f, 0.0f };
         PROPERTY( Required, Tooltip = "AI style of the player when every player is AI" )
         SkirmishAIRole _aiRole{ SkirmishAIRole::Rush };
+        PROPERTY( Tooltip = "Faction of the player (units with a faction attribute; a Research with this id is the start bonus); empty = none" )
+        hashed_string _faction{};
     };
 
     /** @brief 처음 놓이는 유닛 · 건물 · 자원 하나입니다. 목록의 순서대로 놓습니다(유닛 id 가 그 순서다). */
@@ -81,6 +85,48 @@ namespace sw
         int2 _cell{ 0, 0 };
     };
 
+    /** @brief 임무 트리거가 무엇을 기다리는지입니다. */
+    ENUM()
+    enum class SkirmishTriggerCondition : uint8
+    {
+        Elapsed, ///< 판을 연 뒤 `_delay` 가 지났다
+        AtLeast, ///< `_player` 의 다 지어진 `_unitID` 가 `_count` 개 이상이다
+        AtMost,  ///< `_player` 의 다 지어진 `_unitID` 가 `_count` 개 이하다
+    };
+
+    /**
+     * @struct SkirmishTrigger
+     * @brief 캠페인 임무 트리거 하나입니다(씬 데이터, 스타크래프트의 트리거). 조건이 처음 맞으면 한 번만 글 · 증원 · 승리를 냅니다.
+     * @details 0 번 플레이어를 사람이 맡은 판(임무)에서만 돕니다. AI 끼리 관전하는 판은 임무가 없다.
+     */
+    REFLECT()
+    struct SW_KIT_API SkirmishTrigger
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Tooltip = "Name of the trigger, written to the log when it fires" )
+        hashed_string _id{};
+        PROPERTY( Required )
+        SkirmishTriggerCondition _condition{ SkirmishTriggerCondition::Elapsed };
+        PROPERTY( Units = s, Tooltip = "Elapsed: game time after the match opened" )
+        Duration _delay{};
+        PROPERTY( Min = 0, Tooltip = "AtLeast, AtMost: whose units are counted" )
+        int32 _player{ 0 };
+        PROPERTY( Tooltip = "AtLeast, AtMost: unit id that is counted" )
+        CatalogKey<RTSUnitDef> _unitID{};
+        PROPERTY( Min = 0 )
+        int32 _count{ 1 };
+        PROPERTY( Tooltip = "Center of the area in world X, Z" )
+        float2 _position{ 0.0f, 0.0f };
+        PROPERTY( Min = 0, Tooltip = "Radius of the area the units are counted in; 0 = anywhere" )
+        float32 _radius{ 0.0f };
+        PROPERTY( Tooltip = "Mission text written when the trigger fires" )
+        string _message{};
+        PROPERTY( Tooltip = "Units that appear when the trigger fires" )
+        vector<SkirmishUnitPlacement> _listSpawn;
+        PROPERTY( Min = -1, Tooltip = "Team that wins when the trigger fires; -1 = the match goes on" )
+        int32 _winningTeam{ kNoTeam };
+    };
+
     /**
      * @struct SkirmishMap
      * @brief 교전 지도 하나입니다(씬 데이터). 크기와 절벽은 타일맵 에셋의 데이터 레이어이고, 시작 지점과 배치는 목록이다 — 지도를 바꾸거나 더하는 일에 C++ 가 없다.
@@ -93,18 +139,32 @@ namespace sw
 
         /** @brief 절벽 레이어의 이름입니다 — 0 이 아닌 칸이 막힌 땅이다. 타일맵에 없으면 판을 열지 않는다. */
         static constexpr const utf8* kCliffLayer = "cliff";
+        static constexpr const utf8* kWaterLayer = "water";
 
-        PROPERTY( DisplayName = "Tile Map", Tooltip = "Tile map (.tilemap.xml): its size is the map size, its data layer 'cliff' blocks the ground (non-zero)" )
+        PROPERTY( DisplayName = "Tile Map", Tooltip = "Tile map (.tilemap.xml): its size is the map size, its data layer 'cliff' blocks the ground and the optional 'water' layer is where ships sail (non-zero)" )
         AssetRef<TileMapXMLData> _tileMapPath;
         PROPERTY( DisplayName = "Player Starts", Tooltip = "One entry per player, in player order" )
         vector<SkirmishPlayerStart> _listPlayerStart;
         PROPERTY( DisplayName = "Placements", Tooltip = "Units, buildings and resources the match opens with, in spawn order" )
         vector<SkirmishUnitPlacement> _listPlacement;
+        PROPERTY( DisplayName = "Mission Triggers", Tooltip = "Fire once each, only when a human plays player 0" )
+        vector<SkirmishTrigger> _listTrigger;
     };
 } // namespace sw
 
 namespace sw
 {
+    /** @brief 진영 하나의 컴퓨터 상대가 쓰는 유닛입니다(비대칭 진영 — 진영마다 일꾼 · 병영 · 병력이 다르다). */
+    REFLECT()
+    struct SW_KIT_API SkirmishFactionUnits
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Tooltip = "Faction id of the player starts" )
+        hashed_string _faction{};
+        PROPERTY( Required, DisplayName = "AI Units" )
+        RTSCommanderUnits _units{};
+    };
+
     /** @brief 한 판의 규칙 수치입니다. 값은 데이터(디렉터의 `_matchSettings`)에 있고 코드에는 기본값이 없다 — 디렉터가 그대로 넘긴다. */
     REFLECT()
     struct SW_KIT_API SkirmishMatchRules
@@ -120,6 +180,8 @@ namespace sw
         Duration _statusInterval{}; ///< 판 상황 로그 주기
         PROPERTY( Required, DisplayName = "AI Units" )
         RTSCommanderUnits _units{};
+        PROPERTY( DisplayName = "Faction AI Units", Tooltip = "AI units of factions that build other things than AI Units" )
+        vector<SkirmishFactionUnits> _listFactionUnits;
         // 컴퓨터 상대의 성향 — 모두 AI 면 시작 지점이 적은 성향(러시 · 운영), 사람과 붙으면 상대 성향이다.
         PROPERTY( Required, DisplayName = "Rush AI", Tooltip = "Player 0 when both players are AI: few workers, early small attacks" )
         RTSCommanderAIRules _rushAI{};
@@ -127,11 +189,29 @@ namespace sw
         RTSCommanderAIRules _macroAI{};
         PROPERTY( Required, DisplayName = "Opponent AI", Tooltip = "The computer player against a human" )
         RTSCommanderAIRules _opponentAI{};
+        /** @brief 진영 @p faction 의 컴퓨터 상대가 쓰는 유닛입니다. 진영 줄이 없으면 `_units` 입니다. */
+        const RTSCommanderUnits& findUnitsOf( const hashed_string& faction ) const
+        {
+            for ( const SkirmishFactionUnits& entry : _listFactionUnits )
+            {
+                if ( entry._faction == faction )
+                    return entry._units;
+            }
+            return _units;
+        }
     };
 } // namespace sw
 
 namespace sw
 {
+    /** @brief 리플레이 한 줄입니다. 월드가 `_step` 걸음을 돈 뒤에 `_player` 가 낸 명령입니다. */
+    struct SkirmishReplayEntry
+    {
+        uint64     _step{ 0 };
+        int32      _player{ 0 };
+        RTSCommand _command{};
+    };
+
     /**
      * @class SkirmishMatch
      * @brief 교전 한 판입니다. 크기 · 절벽 · 플레이어 수 · 시작 지점 · 처음 놓이는 것은 지도(`SkirmishMap`)가 정합니다.
@@ -143,10 +223,11 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr int32 kMinPlayerCount = 2;
-        static constexpr int32 kMaxPlayerCount = 8;       ///< 사람 깃발(uint8)의 비트 수
-        static constexpr uint8 kHumanPlayer0   = 1u << 0; ///< 사람 깃발 - 0 번을 사람이 맡는다(옛 "사람 여부" 값 1 과 같아 세이브 바이트가 그대로다)
-        static constexpr uint8 kHumanPlayer1   = 1u << 1;
+        static constexpr int32 kMinPlayerCount  = 2;
+        static constexpr int32 kMaxTriggerCount = 64;      ///< 터진 트리거 비트(uint64)의 수
+        static constexpr int32 kMaxPlayerCount  = 8;       ///< 사람 깃발(uint8)의 비트 수
+        static constexpr uint8 kHumanPlayer0    = 1u << 0; ///< 사람 깃발 - 0 번을 사람이 맡는다(옛 "사람 여부" 값 1 과 같아 세이브 바이트가 그대로다)
+        static constexpr uint8 kHumanPlayer1    = 1u << 1;
 
         SkirmishMatch();
 
@@ -165,6 +246,20 @@ namespace sw
                                        int32 startMinerals, const BehaviorTreeAsset* pCommanderTree );
         /** @brief 월드를 배속 @p timeScale 로 걸음마다 돌리고, 걸음마다 AI 를 돌려 알림을 넘기고 사냥을 판정합니다. 상태는 간격마다, 승패는 한 번 로그로 남깁니다. */
         void update( GameSeconds frameTime, float32 timeScale );
+        /**
+         * @brief 플레이어의 명령을 월드에 넣고 리플레이에 적습니다. 리플레이 중에는 받지 않고 0 입니다.
+         * @details 컴퓨터 상대의 명령은 적지 않는다 — 같은 시작 상태와 같은 입력이면 AI 가 같은 명령을 다시 낸다.
+         */
+        int32 applyCommand( int32 player, const RTSCommand& command );
+        /** @brief 판을 처음부터 적었으면 true 입니다(세이브를 읽은 판은 앞부분이 없다). */
+        bool canReplay() const { return isOpen() && _bLogComplete != SW_FALSE; }
+        /** @brief 적어 둔 명령 목록을 내줍니다(리플레이를 시작할 때). */
+        vector<SkirmishReplayEntry> takeReplayLog() { return std::move( _listReplay ); }
+        /** @brief 방금 연 판에서 @p listEntry 를 같은 걸음에 다시 냅니다. `initialize` 바로 뒤에 부릅니다. */
+        void playReplay( vector<SkirmishReplayEntry>&& listEntry );
+        bool isReplaying() const { return _bReplaying != SW_FALSE; }
+        /** @brief 리플레이에서 아직 내지 않은 명령 수입니다. */
+        int32 countPendingReplay() const { return isReplaying() ? static_cast<int32>( _listReplay.size() - _replayCursor ) : 0; }
         /** @brief 이번까지 쌓인 월드 알림(화면용 사본)을 꺼냅니다. */
         void pollEvents( vector<RTSEvent>& outListEvent );
 
@@ -175,6 +270,8 @@ namespace sw
         bool isOpen() const { return _world.has_value(); }
         bool hasHumanPlayer() const { return _humanMask != 0; }
         bool isHumanPlayer( int32 player ) const { return 0 <= player && player < getPlayerCount() && ( _humanMask & ( 1u << player ) ) != 0; }
+        /** @brief 이번 판에 터진 임무 트리거 수입니다. */
+        int32 countFiredTriggers() const;
         /** @brief 플레이어 수(지도의 시작 지점 수)입니다. 판을 열기 전에는 0 입니다. */
         int32 getPlayerCount() const { return static_cast<int32>( _listPlayer.size() ); }
         /** @brief 판 상태(세이브와 같은 바이트)의 해시입니다. 락스텝 두 프로세스가 같은 틱에 같은 값을 내야 합니다. */
@@ -214,6 +311,12 @@ namespace sw
         void sendWorkersToMinerals( int32 player );
         /** @brief 적 @p enemy 의 시작 지점에 닿아 놀고 있는 @p player 의 병력을 그 적의 가장 가까운 남은 건물로 보냅니다(멀리 지은 보급고가 남아 판이 끝나지 않는 일을 막는다). */
         void huntRemaining( int32 player, int32 enemy );
+        /** @brief 아직 터지지 않은 임무 트리거의 조건을 보고, 맞으면 터뜨립니다. */
+        void updateTriggers();
+        bool isTriggerMet( const SkirmishTrigger& trigger ) const;
+        void fireTrigger( const SkirmishTrigger& trigger );
+        /** @brief 지금 걸음에 낼 리플레이 명령을 냅니다. */
+        void applyReplayEntries();
         /** @brief 월드 걸음 하나(@p worldDelta) 뒤의 AI · 알림 · 승패 로그 · 사냥 · 상태 타이머입니다. */
         void updateAfterWorldStep( GameSeconds worldDelta );
 
@@ -229,6 +332,21 @@ namespace sw
         vector<RTSEvent> _listFrameEvent;
         PROPERTY( Transient )
         SkirmishMatchRules _settings;
+        // 리플레이 기록은 싣지 않는다 — 읽은 판은 앞부분의 명령이 없어 `serializeState` 가 비운다.
+        PROPERTY( Transient )
+        vector<SkirmishReplayEntry> _listReplay{}; ///< 적는 중이면 낸 명령, 리플레이 중이면 낼 명령
+        PROPERTY( Transient )
+        size_t _replayCursor{ 0 }; ///< 리플레이에서 다음에 낼 줄
+        PROPERTY( Transient )
+        uint64 _stepIndex{ 0 }; ///< 판을 연 뒤 돈 월드 걸음 수
+        PROPERTY( Transient )
+        uint8 _bReplaying{ SW_FALSE };
+        PROPERTY( Transient )
+        uint8 _bLogComplete{ SW_TRUE };
+        PROPERTY( Transient )
+        vector<SkirmishTrigger> _listTrigger; ///< 판을 열 때 지도에서 받는다
+        PROPERTY( RuntimeState )
+        uint64 _firedTriggers{ 0 }; ///< 터진 트리거 비트(목록 순서)
         PROPERTY( RuntimeState )
         Countdown _statusTimer{}; ///< 다음 상태 로그까지 남은 시간
         PROPERTY( RuntimeState )

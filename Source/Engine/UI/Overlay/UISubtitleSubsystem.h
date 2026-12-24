@@ -156,25 +156,27 @@ namespace sw
             uint32 postSubtitle( string_view speaker, string_view text, Duration duration ) override { return _owner.post( speaker, text, duration ); }
             void   removeSubtitle( uint32 lineID ) override { _owner.remove( lineID ); }
             void   clearSubtitles() override { _owner.clear(); }
+            void   setTextFilter( const TextFilter& filter ) override { _owner._textFilter = filter; }
 
         private:
             UISubtitleSubsystem& _owner;
         };
 
     private:
-        SubtitleSink           _subtitleSink;
-        SubtitleSettings       _config;                  ///< 표시 규칙(`configure` — 기동은 엔진 설정에서)
-        vector<hashed_string>  _listSlotName;            ///< 줄 슬롯마다 `Line<n>` · `Speaker<n>` · `Text<n>` 이름입니다(`configure` 가 만든다 — 프레임마다 이름을 짓고 해시하지 않는다).
-        UISubsystem*           _pUI;                     ///< 화면 스택(기동이 찾는다, 그 전 · 종료 뒤에는 nullptr — `post` 는 쌓기만 한다)
-        Subscription           _updateSubscription;      ///< UI 갱신 칸(`UISubsystem::onUpdateBeforeScreens`) 구독
-        vector<UISubtitleLine> _listActive;              ///< 보이는 줄입니다(오래된 것이 앞).
-        vector<UISubtitleLine> _listQueued;              ///< 자리를 기다리는 줄입니다(먼저 온 것이 앞).
-        UIBrush                _authoredBackground;      ///< 문서에 적힌 줄 바탕입니다(알파는 설정이 바꿉니다).
-        float32                _authoredTextFontSize;    ///< 문서에 적힌 텍스트 크기입니다(크기 설정이 곱합니다).
-        float32                _authoredSpeakerFontSize; ///< 문서에 적힌 화자 이름 크기입니다.
-        UIOverlayScreen        _screen;                  ///< 자막 화면(열지 못했거나 슬롯이 모자라면 다시 열지 않는다)
-        IDAllocator<uint32>    _lineIDAllocator;
-        uint8                  _bGamePaused : 1; ///< 게임이 멈췄다(`setGamePaused`)
+        SubtitleSink              _subtitleSink;
+        ISubtitleSink::TextFilter _textFilter{};            ///< 게임이 건 글 거르개(`ISubtitleSink::setTextFilter`)
+        SubtitleSettings          _config;                  ///< 표시 규칙(`configure` — 기동은 엔진 설정에서)
+        vector<hashed_string>     _listSlotName;            ///< 줄 슬롯마다 `Line<n>` · `Speaker<n>` · `Text<n>` 이름입니다(`configure` 가 만든다 — 프레임마다 이름을 짓고 해시하지 않는다).
+        UISubsystem*              _pUI;                     ///< 화면 스택(기동이 찾는다, 그 전 · 종료 뒤에는 nullptr — `post` 는 쌓기만 한다)
+        Subscription              _updateSubscription;      ///< UI 갱신 칸(`UISubsystem::onUpdateBeforeScreens`) 구독
+        vector<UISubtitleLine>    _listActive;              ///< 보이는 줄입니다(오래된 것이 앞).
+        vector<UISubtitleLine>    _listQueued;              ///< 자리를 기다리는 줄입니다(먼저 온 것이 앞).
+        UIBrush                   _authoredBackground;      ///< 문서에 적힌 줄 바탕입니다(알파는 설정이 바꿉니다).
+        float32                   _authoredTextFontSize;    ///< 문서에 적힌 텍스트 크기입니다(크기 설정이 곱합니다).
+        float32                   _authoredSpeakerFontSize; ///< 문서에 적힌 화자 이름 크기입니다.
+        UIOverlayScreen           _screen;                  ///< 자막 화면(열지 못했거나 슬롯이 모자라면 다시 열지 않는다)
+        IDAllocator<uint32>       _lineIDAllocator;
+        uint8                     _bGamePaused : 1; ///< 게임이 멈췄다(`setGamePaused`)
 
         SW_SUBSYSTEM_SLOT( UISubtitleSubsystem, Required, GameVisible );
     };

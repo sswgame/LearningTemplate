@@ -1,6 +1,6 @@
 <Scene formatVersion="0" name="KartGrandTour">
 	<!-- 녹아웃 투어(마리오 카트 월드) — 초원 · 모래 · 바위 지대를 잇는 약 1.3 km 한 바퀴를 여덟 대가 달리고 체크포인트마다 뒤 두 대가 떨어진다.
-	     트랙은 grand_tour.karttracks.xml, 길은 뷰가 트랙 점으로 세운다(씬 스플라인 없음). -->
+	     트랙은 circuit.karttracks.xml 의 grand_tour, 길은 뷰가 트랙 점으로 세운다(씬 스플라인 없음). -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
@@ -52,7 +52,7 @@
 			</GameObject>
 		</entity>
 		<!-- 디렉터(규칙) → 클라이언트 뷰(입력 · 모습 · HUD 값) → HUD 문서. 뷰는 같은 오브젝트에 앞서 붙은 디렉터를 찾는다.
-		     중심선은 트랙(grand_tour.karttracks.xml)의 점이고 길 모습은 뷰가 세운다. -->
+		     중심선은 트랙(circuit.karttracks.xml 의 grand_tour)의 점이고 길 모습은 뷰가 세운다. -->
 		<entity id="3" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
 				<_listComponent>
@@ -93,10 +93,10 @@
 					<KartRaceViewComponent _localID="3445377818592114861" _componentName="KartRaceViewComponent" _bActive="true"
 					                       _moveAction="Move"
 					                       _driftAction="Kart.Drift"
-					                       _boostAction="Kart.Boost"
+					                       _boostAction="Kart.Boost" _guardAction="Kart.Guard"
 					                       _itemAction="Kart.Item"
 					                       _jumpAction="Kart.Jump"
-						                       _knockoutAction="Kart.Knockout"
+					                       _knockoutAction="Kart.Knockout"
 					                       _trackPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
 					                       _kartPrefab="guid:ee5df9761e9e8b5cb7a2e648025636ea"
 					                       _itemPrefab="guid:17f143aaafa52a5087125a89f2ac27c8"
@@ -105,7 +105,9 @@
 					                       _ghostColor="0.8,0.8,1,1"
 					                       _trackColor="0.35,0.35,0.38,1"
 					                       _finishColor="0.95,0.95,0.95,1"
-					                       _itemColor="1,0.85,0.2,1" />
+					                       _itemColor="1,0.85,0.2,1"
+					                       _antiGravityColor="0.6,0.35,0.9,1"
+					                       _waterColor="0.2,0.55,0.75,1" />
 					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent" _bActive="true"
 					                        _documentPath="guid:a69e2414bc417532acfd9a97b27406be" />
 				</_listComponent>

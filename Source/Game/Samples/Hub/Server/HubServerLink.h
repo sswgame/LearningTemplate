@@ -19,6 +19,7 @@
 #include "Game/Framework/Kits/Feature/Network/NetMMO/MMOReplicator.h"
 #include "Game/Samples/Hub/HubSimulation.h"
 #include "Game/Samples/Hub/IHubServer.h"
+#include "Game/Samples/Hub/Moderation/HubSessionKickServer.h"
 #include "Game/Samples/Hub/Server/HubProfileStore.h"
 
 #include "Foundation/Network/Message/INetMessageHandler.h"
@@ -78,6 +79,12 @@ namespace sw
         void flushProfiles();
         /** @brief 저장소가 내려가기 직전의 알림 구독을 맡깁니다(`shutdown` 이 푼다). */
         void holdBeforeWithdraw( Subscription beforeWithdraw ) { _beforeWithdraw = std::move( beforeWithdraw ); }
+        /** @brief 세션 추방의 설정입니다(`GameSettings::_minSessionKickVote`). `initialize` 앞에 부릅니다 — 부르지 않으면 추방을 쓰지 않습니다. */
+        void setSessionKickPolicy( int32 minVoteCount, int32 maxBanCount )
+        {
+            _minSessionKickVote = minVoteCount;
+            _maxSessionKickBan  = maxBanCount;
+        }
         /** @brief 규칙 · 저장 · 복제를 한 틱 돌립니다. */
         void            update( float32 deltaSeconds ) override;
         void            collectAvatars( vector<HubAvatarSession>& outListSession ) const override;
@@ -170,6 +177,9 @@ namespace sw
         vector<Subscription>                         _listSubscription; ///< 라우터 등록. 처리기들보다 뒤에 선언한다 — 먼저 풀린다
         HubServerStats                               _stats;
         Subscription                                 _beforeWithdraw; ///< 저장소가 내려가기 직전의 알림(`flushProfiles`)
+        HubSessionKickServer                         _sessionKick;    ///< 투표 추방 · 세션 재입장 차단(허브 서버에는 방장이 없다)
+        int32                                        _minSessionKickVote;
+        int32                                        _maxSessionKickBan;
         INetPeers*                                   _pPeers;
         const NetMessageRouter*                      _pRouter; ///< 월드의 서버 시계(`getWorldClock`)를 읽는다. 서 있는 동안만 있다
         Countdown                                    _autosaveTimer;

@@ -27,7 +27,7 @@ namespace sw
     {
         struct KartGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "KRGM", 2 };
+            static constexpr FormatDesc kStateFormat{ "KRGM", 3 }; ///< 3: 탈락 칸과 풍선 · 코인 · 뒤 바람 · 막기 칸을 함께 싣는다. 옛 판은 읽지 않는다
 
             static constexpr int32 kFirstPlace = 1;
 
@@ -120,7 +120,7 @@ namespace sw
         const bool bAutoPlay = isAutoPlayOn();
         for ( int32 racer = 0; racer <= _botCount; ++racer )
         {
-            const expected<int32> added = outRace.addRacer( *_pVehicle, racer != kPlayerRacer || bAutoPlay );
+            const expected<int32> added = outRace.addRacer( *_pVehicle, racer >= _playerCount || bAutoPlay );
             if ( added.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "KartRacing.RacerRefused", "Kart race game mode: kart %# could not enter the race - %#", racer, added.error() );
@@ -149,6 +149,8 @@ namespace sw
     {
         _bGhostRacing = SW_FALSE;
         _bestGhost    = KartGhost{};
+        if ( _race.isBattle() )
+            return;                                                // 배틀에는 시간 기록이 없다
         _race.startGhostRecording( kPlayerRacer, _recordedGhost ); // 격자에 선 뒤라 출발 자리를 그대로 적는다
         LocalStoreSubsystem* const pStore = game::findSubsystem<LocalStoreSubsystem>();
         if ( pStore == nullptr )
@@ -178,7 +180,7 @@ namespace sw
             SW_LOG_ERROR_ID( "KartRacing.GhostUnreadable", "Kart race game mode: the ghost slot '%#' holds a broken record - the race has no ghost and its record replaces it", completion._slot.c_str() );
             return;
         }
-        // shortcut: 고스트는 입력만 되살려 아이템 효과(부스트 · 피격)를 모른다 — 아이템 경기의 기록이 길을 벗어나면 기록에 아이템 효과를 싣는 것으로 올린다
+        // shortcut: 고스트는 입력과 부스트만 되살리고 피격(스핀)을 모른다 — 맞은 판의 기록이 길을 벗어나면 기록에 피격을 싣는 것으로 올린다
         _ghostPlayer.initialize( _bestGhost, *_pVehicle, _track );
         _bGhostRacing = SW_TRUE;
     }
@@ -216,17 +218,37 @@ namespace sw
                         _race.getRacerCount() );
     }
 
-    bool KartGameModeComponent::isAcceptingInput() const
+    int32 KartGameModeComponent::getGuardHeldCount() const
     {
-        const KartRacer* const pPlayer = _race.findRacer( kPlayerRacer );
+        int32 count = 0;
+        for ( int32 racer = 0; racer < _race.getRacerCount(); ++racer )
+        {
+            count += _race.findRacer( racer )->_input._bGuardItem != SW_FALSE ? 1 : 0;
+        }
+        return count;
+    }
+
+    bool KartGameModeComponent::isDriving( int32 player ) const
+    {
+        const KartRacer* const pPlayer = player < _playerCount ? _race.findRacer( player ) : nullptr;
         return isStarted() && pPlayer != nullptr && pPlayer->_bAI == SW_FALSE && pPlayer->_finishPlace == 0;
     }
 
-    bool KartGameModeComponent::submitDriverInput( const KartRacerInput& input )
+    bool KartGameModeComponent::isAcceptingInput() const
     {
-        if ( isAcceptingInput() == false )
+        for ( int32 player = 0; player < _playerCount; ++player )
+        {
+            if ( isDriving( player ) )
+                return true;
+        }
+        return false;
+    }
+
+    bool KartGameModeComponent::submitDriverInput( int32 player, const KartRacerInput& input )
+    {
+        if ( isDriving( player ) == false )
             return false;
-        _race.setInput( kPlayerRacer, input );
+        _race.setInput( player, input );
         return true;
     }
 
@@ -273,6 +295,41 @@ namespace sw
         {
             const KartRacer* const pRacer = _race.findRacer( racer );
             if ( pRacer != nullptr && pRacer->_motor.isAirborne() )
+                ++count;
+        }
+        return count;
+    }
+
+    int32 KartGameModeComponent::sumByRacer( int32 KartRacer::* pCount ) const
+    {
+        int32 sum = 0;
+        for ( int32 racer = 0; racer < _race.getRacerCount(); ++racer )
+        {
+            const KartRacer* const pRacer = _race.findRacer( racer );
+            sum += pRacer != nullptr ? pRacer->*pCount : 0;
+        }
+        return sum;
+    }
+
+    int32 KartGameModeComponent::getBalloonLostCount() const
+    {
+        int32 lost = 0;
+        for ( int32 racer = 0; racer < _race.getRacerCount(); ++racer )
+        {
+            const KartRacer* const pRacer = _race.findRacer( racer );
+            if ( pRacer != nullptr && _race.isBattle() )
+                lost += _raceSettings._balloonCount - pRacer->_balloonCount;
+        }
+        return lost;
+    }
+
+    int32 KartGameModeComponent::countByZone( KartZoneKind kind ) const
+    {
+        int32 count = 0;
+        for ( int32 racer = 0; racer < _race.getRacerCount(); ++racer )
+        {
+            const KartRacer* const pRacer = _race.findRacer( racer );
+            if ( pRacer != nullptr && _track.findZoneAt( pRacer->_motor.getPosition(), kind ) != nullptr )
                 ++count;
         }
         return count;

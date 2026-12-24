@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Registry/RegistrationList.h"
 
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineClientFactory.h"
@@ -22,6 +23,8 @@ namespace sw
 
     uint64 TradeClient::invite( string_view peerDisplayName, const NetIdempotencyKey& key )
     {
+        if ( isTradeAllowed() == false )
+            return refuse( TradeMethod::Invite::kID );
         TradeInviteRequest request;
         request._peerDisplayName = string( peerDisplayName );
         return send<TradeMethod::Invite>( request, key );
@@ -29,6 +32,8 @@ namespace sw
 
     uint64 TradeClient::respond( uint64 tradeID, bool bAccept, const NetIdempotencyKey& key )
     {
+        if ( bAccept && isTradeAllowed() == false )
+            return refuse( TradeMethod::Respond::kID );
         TradeRespondRequest request;
         request._tradeID = tradeID;
         request._bAccept = bAccept ? SW_TRUE : SW_FALSE;
@@ -82,7 +87,23 @@ namespace sw
 
     void TradeClient::onPush( TradeMethod::Invited, const TradeNotification& body )
     {
-        recordUpdate( TradeMethod::Invited::kKind, body );
+        if ( isTradeAllowed() ) // 막힌 기기에는 초대가 오지 않은 것과 같다(서버의 초대는 시한이 닫는다)
+            recordUpdate( TradeMethod::Invited::kKind, body );
+    }
+
+    bool TradeClient::isTradeAllowed()
+    {
+        static const hashed_string s_tradeRule( "social.trade" );
+        return ContentRatingSubsystem::isAllowed( s_tradeRule );
+    }
+
+    uint64 TradeClient::refuse( uint16 method )
+    {
+        TradeClientReply reply;
+        reply._method    = method;
+        reply._errorCode = OnlineError::kForbidden;
+        _replyBuffer.push( std::move( reply ) );
+        return 0;
     }
 
     void TradeClient::onPush( TradeMethod::Update, const TradeNotification& body )

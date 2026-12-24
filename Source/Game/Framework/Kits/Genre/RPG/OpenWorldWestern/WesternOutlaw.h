@@ -254,9 +254,11 @@ namespace sw
         PROPERTY( Transient )
         float32 _regionBaseTemperature;
         PROPERTY( Transient )
-        float32          _frameGameHours{ 0.0f }; ///< 지난 `update` 에서 흐른 게임 시간(시)
-        int32            _frameDayCount{ 0 };     ///< 지난 `update` 에서 넘어간 날 수
-        optional<float3> _sighting{};             ///< 디렉터가 다음 프레임에 가져가는 자리(저장은 디렉터가 한다)
+        float32 _frameGameHours{ 0.0f }; ///< 지난 `update` 에서 흐른 게임 시간(시)
+        PROPERTY( Transient )
+        int32 _frameDayCount{ 0 }; ///< 지난 `update` 에서 넘어간 날 수
+        PROPERTY( Transient )
+        optional<float3> _sighting{}; ///< 디렉터가 다음에 가져가는 로컬 자리. shortcut: 가져가기 전에 저장하면 그 자리 하나를 잃는다, 디렉터가 받는 즉시 절대 자리로 바꾸게 되면 싣는다
         PROPERTY( Transient )
         float32 _frameMountDamage{ 0.0f }; ///< 지난 `update` 에서 탄 말이 맞을 총상
         PROPERTY( RuntimeState )

@@ -37,6 +37,7 @@ namespace sw
         [[nodiscard]] MatchmakingServiceResult       submitBackfill( const MatchBackfillSlots& slots, UnixMilliseconds now ) override;
         [[nodiscard]] MatchmakingServiceResult       submitPlayerLeft( AccountID leftAccountID, UnixMilliseconds now ) override;
         void                                         setSeatCapacity( int32 seatCount ) override;
+        bool                                         isMatchOwner( AccountID callerID, AccountID targetID ) const override;
         [[nodiscard]] optional<vector<LobbySetting>> findSeatSettings( AccountID accountID ) const override;
 
     private:

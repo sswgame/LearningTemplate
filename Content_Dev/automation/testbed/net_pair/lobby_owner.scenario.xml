@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  로비 방장 — `py -3 -m Scripts online-service-session lobby` 가 서버 하나와 클라이언트 셋(`lobby_voter` · `lobby_target` 이 짝)으로 돈다. 셋의 계정은 실행기가 서버 설정 사본에 넣는다.
+  ① 방장이 로비를 만들고 투표자 · 대상이 차례로 들어온다. ② 방장과 투표자의 표(대상을 뺀 둘의 과반)로 대상이 나간다(사유 Idle).
+  ③ 방장이 투표자를 직접 내보낸다(사유 Abuse). ④ 내보낸 둘의 재입장 거절은 짝 시나리오가 본다. 실행기가 둘이 끝난 뒤 `hub.online.lobby leave` 를 넣으면 나간다.
+  realTime 인 까닭: 전용 서버 프로세스와 실제 소켓으로 함께 돈다.
+-->
+<Scenario name="game.testbed.netpair.lobby_owner" fixedDelta="0.0166667" realTime="true" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<DevCommand line="online.connect"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
+	<DevCommand line="hub.online.login hub_lobby1 hub_lobby1_pw_1"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<DevCommand line="hub.online.lobby create arena_squad 3"/>
+	<WaitUntil watch="Hub.LobbyMemberCount" equals="3" timeoutWall="90"/>
+	<!-- ② 대상(번호 2)에게 한 표 -->
+	<DevCommand line="hub.online.lobby vote 2 Idle"/>
+	<WaitUntil watch="Hub.LobbyMemberCount" equals="2" timeoutWall="60"/>
+	<Expect watch="Hub.LobbyResult" is="Ok"/>
+	<!-- ③ -->
+	<DevCommand line="hub.online.lobby kick 1 Abuse"/>
+	<WaitUntil watch="Hub.LobbyMemberCount" equals="1" timeoutWall="30"/>
+	<Expect watch="Hub.LobbyResult" is="Ok"/>
+	<Expect watch="Hub.LobbyRemovedReason" is="None"/>
+	<!-- 짝들의 재입장 거절을 본 실행기가 나가기를 넣는다 -->
+	<WaitUntil watch="Hub.LobbyMemberCount" equals="0" timeoutWall="90"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>

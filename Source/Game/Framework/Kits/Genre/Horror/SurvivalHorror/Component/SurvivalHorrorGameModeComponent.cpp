@@ -13,6 +13,8 @@
 #include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
+#include "Game/Framework/Runtime/Base/Save/SaveGameSubsystem.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
 {
@@ -189,7 +191,12 @@ namespace sw
             }
             case SurvivalHorrorSpotKind::SavePoint:
             {
-                (void)requireSession().trySave(); // 되면 Saved 이벤트가 온다
+                // 저장이 막힌 때에는 저장 아이템을 쓰지 않는다
+                SaveGameSubsystem* const pSave = game::findSubsystem<SaveGameSubsystem>();
+                if ( pSave == nullptr || pSave->isSaveBlocked() )
+                    break;
+                if ( requireSession().trySave() == SurvivalHorrorSaveResult::Ok && pSave->save() == false )
+                    SW_LOG_ERROR_ID( "SurvivalHorror.SaveFailed", "[SurvivalHorror] the save item was used but the save slot was not written" );
                 break;
             }
             case SurvivalHorrorSpotKind::ItemBox:

@@ -42,6 +42,11 @@
 		<bind source="Key" code="O"/>
 	</action>
 
+	<!-- 편성 보내기(P): 바라보는 쪽 앞자리로 가서 기다린다 -->
+	<action name="Arena.Send" layer="Arena" trigger="Pressed">
+		<bind source="Key" code="P"/>
+	</action>
+
 	<!-- 함께 하기(G, 누르는 동안): 성소의 자리에 서서 누르면 동료가 빈 자리를 맡는다 -->
 	<action name="Arena.Assist" layer="Arena" trigger="Down">
 		<bind source="Key" code="G"/>

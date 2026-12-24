@@ -48,6 +48,7 @@ namespace sw
             {           BindingKind::AnyKey,                      { "anyKey", 0, kNoRebind, false, kAnyDevice }},
             {BindingKind::VirtualJoystick2D, { "virtualJoystick", 1, kNoRebind, false, InputDeviceKind::Mouse }},
             {     BindingKind::MouseWheel1D,                   { "mouseWheel", 0, kNoRebind, true, kAnyDevice }},
+            {    BindingKind::GamepadGyro2D,           { "gyro", 0, kNoRebind, true, InputDeviceKind::Gamepad }},
         } );
 
         /** @brief 테이블에서 종류에 해당하는 줄을 찾습니다. 범위 밖이면 nullptr 입니다. */

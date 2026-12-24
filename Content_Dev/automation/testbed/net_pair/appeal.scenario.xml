@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  정지 계정의 이의 신청 — 실행기 `online-service-session appeal` 이 띄운다. 로그인한 뒤 끊고, 실행기가 서버에서 정지를 건 다음 `online.connect` 를 보낸다.
+  자동 재접속은 정지로 거절되고, 그 연결에서 제재 조회와 이의 신청만 상한(Hub.online.json `_maxAppealCount` 3)까지 된다.
+-->
+<Scenario name="game.testbed.netpair.appeal" fixedDelta="0.0166667" realTime="true" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<DevCommand line="online.connect"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
+	<DevCommand line="hub.online.login hub_appeal1 hub_appeal1_pw_1"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<DevCommand line="online.disconnect"/>
+	<WaitUntil watch="Hub.AccountResult" is="AccountSuspended" timeoutWall="90"/>
+	<Expect watch="Hub.OnlineLoggedIn" equals="0"/>
+	<DevCommand line="hub.online.appeal read"/>
+	<WaitUntil watch="Hub.AppealCount" equals="0" timeoutWall="30"/>
+	<DevCommand line="hub.online.appeal submit Suspend first"/>
+	<WaitUntil watch="Hub.AppealCount" equals="1" timeoutWall="30"/>
+	<DevCommand line="hub.online.appeal submit Suspend second"/>
+	<WaitUntil watch="Hub.AppealCount" equals="2" timeoutWall="30"/>
+	<DevCommand line="hub.online.appeal submit Suspend third"/>
+	<WaitUntil watch="Hub.AppealCount" equals="3" timeoutWall="30"/>
+	<DevCommand line="hub.online.appeal submit Suspend fourth"/>
+	<WaitUntil watch="Hub.AccountResult" is="AppealLimitReached" timeoutWall="30"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>

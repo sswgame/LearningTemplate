@@ -65,6 +65,7 @@ namespace sw
         AnyKey,            ///< 임의의 키/버튼 입력 ("Press Any Key")
         VirtualJoystick2D, ///< 마우스 드래그 기반 가상 조이스틱(온스크린 스틱 프로토타이핑/테스트용)
         MouseWheel1D,      ///< 마우스 휠 이번 프레임 이동량(한 칸 = 1, 위가 +)을 읽는 1D 축. 핫바 넘기기와 확대에 쓴다.
+        GamepadGyro2D,     ///< 패드 자이로가 이번 프레임에 돈 각(도). x = 오른쪽, y = 아래(마우스 이동과 같은 부호). `_arrSlot[0]` 이 패드 버튼이면 조준 중 판정에 씁니다.
         Count              ///< 종류 개수. 저장하지 않으며, `kArrBindingKindInfo` 의 크기를 컴파일 시점에 맞추는 데만 쓴다.
     };
 
@@ -320,7 +321,8 @@ namespace sw
         bool isAxis() const
         {
             const bool bComposite = _kind == BindingKind::Axis1DComposite || _kind == BindingKind::Vector2DComposite;
-            return bComposite || _kind == BindingKind::GamepadStick2D || _kind == BindingKind::MouseDelta2D;
+            const bool bPointer   = _kind == BindingKind::MouseDelta2D || _kind == BindingKind::GamepadGyro2D;
+            return bComposite || bPointer || _kind == BindingKind::GamepadStick2D;
         }
 
         /**
@@ -332,6 +334,7 @@ namespace sw
             switch ( _kind )
             {
                 case BindingKind::GamepadStick2D:
+                case BindingKind::GamepadGyro2D:
                     return InputDeviceKind::Gamepad;
                 case BindingKind::MouseDelta2D:
                 case BindingKind::MouseWheel1D:

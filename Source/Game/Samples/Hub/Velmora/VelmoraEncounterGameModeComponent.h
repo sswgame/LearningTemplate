@@ -67,6 +67,13 @@ namespace sw
          */
         [[nodiscard]] bool submitCombatInput( bool bAttackPressed, bool bDashPressed, bool bTargetHeld );
 
+        // ---- 같은 오브젝트의 영웅 규칙(`VelmoraHeroGameModeComponent`)이 룸의 적에게 내는 명령(게임 스레드, 싸움 중) ----
+        /** @brief 룸의 적 @p index 를 칩니다(`ActionCombatRoom::strikeEnemy`). 쓰러지면 처치 보상을 줍니다. */
+        [[nodiscard]] bool strikeEnemy( uint32 index, float32 damage );
+        void               holdEnemy( uint32 index, Duration duration ) { _room.holdEnemy( index, duration ); }
+        void               setEnemyDormant( uint32 index, bool bDormant ) { _room.setEnemyDormant( index, bDormant ); }
+        void               extendPlayerInvulnerable( Duration duration ) { _room.extendPlayerInvulnerable( duration ); }
+
         // ---- 읽기(클라이언트 · 감시 값) ----
         const ActionCombatRoom& getRoom() const { return _room; }
         bool                    isFighting() const { return _phase == VelmoraPhase::Hall || _phase == VelmoraPhase::Boss; }

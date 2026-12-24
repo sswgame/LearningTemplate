@@ -157,7 +157,8 @@ namespace sw
         REFLECT_BODY();
         PROPERTY()
         LedgerAssetID _assetID{};
-        PROPERTY( Min = 1, Max = LedgerConstant::kMaxAmount )
+        // 상한은 서버의 `LedgerAssetID::isValidAmount` 가 본다 — 10^15 는 레이아웃 범위(float32)에 정확히 담기지 않는다.
+        PROPERTY( Min = 1 )
         int64 _amount{ 1 };
     };
 } // namespace sw

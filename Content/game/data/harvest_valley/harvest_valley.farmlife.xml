@@ -23,6 +23,19 @@
 		<Need item="sardine" count="1"/>
 	</Project>
 
+	<!-- 대장간 강화: 용광로의 구리 막대를 내면 깃발이 서고 도구가 좋아진다 -->
+	<Project id="watering_can_upgrade" flag="harvestWateringCanUpgraded">
+		<Need item="copper_bar" count="2"/>
+	</Project>
+	<Project id="pickaxe_upgrade" flag="harvestPickaxeUpgraded">
+		<Need item="copper_bar" count="3"/>
+	</Project>
+
+	<!-- 먹으면 기력이 찬다(곁에 마을 사람이 없을 때 선물 키) -->
+	<Food item="berry" stamina="8"/>
+	<Food item="jam" stamina="25"/>
+	<Food item="fish_stew" stamina="45"/>
+
 	<Stock item="hay" price="20"/>
 	<Stock item="bouquet" price="100"/>
 	<Stock item="ring" price="300"/>

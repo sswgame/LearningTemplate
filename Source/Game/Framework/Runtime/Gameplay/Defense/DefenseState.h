@@ -53,13 +53,24 @@ namespace sw
         Count
     };
 
+    /** @brief 맞는 쪽에서 본 공격 방향입니다. 방향 방어(`DefenseRules::_bDirectionalGuard`)는 가드 방향이 같아야 받아냅니다. */
+    ENUM()
+    enum class AttackDirection : uint8
+    {
+        None = 0, ///< 방향이 없는 공격(어느 가드 방향으로도 받아낸다)
+        Up,
+        Left,
+        Right
+    };
+
     /** @brief 들어오는 공격 하나입니다. */
     struct DefenseAttack
     {
-        float32      _damage{ 0.0f };    ///< 가드 게이지 비용의 근거
-        float32      _facingDot{ 1.0f }; ///< 맞는 쪽이 바라보는 방향과 공격자 쪽 방향의 내적(1 = 정면, -1 = 등 뒤)
-        AttackHeight _height{ AttackHeight::Mid };
-        uint8        _bUnblockable{ SW_FALSE }; ///< 가드 · 저스트 가드 불가(높이로 피하기와 패리는 된다)
+        float32         _damage{ 0.0f };    ///< 가드 게이지 비용의 근거
+        float32         _facingDot{ 1.0f }; ///< 맞는 쪽이 바라보는 방향과 공격자 쪽 방향의 내적(1 = 정면, -1 = 등 뒤)
+        AttackHeight    _height{ AttackHeight::Mid };
+        uint8           _bUnblockable{ SW_FALSE }; ///< 가드 · 저스트 가드 불가(높이로 피하기와 패리는 된다)
+        AttackDirection _direction{ AttackDirection::None };
     };
 
     /** @brief `DefenseState::resolve` 의 결과입니다. 피해 · 강인도 피해에 배율을 곱해 씁니다. */
@@ -120,6 +131,8 @@ namespace sw
         float32 _justGuardChip{ 0.0f }; ///< 저스트 가드에 들어오는 피해 비율
         PROPERTY()
         bool _bJustGuardNeedsGuard{ true }; ///< false 면 가드 자세가 아니어도 창 안 누름이 저스트 가드다(턴제 타이밍 방어). 그때 가드 중이면 두 비율이 곱해진다
+        PROPERTY()
+        bool _bDirectionalGuard{ false }; ///< true 면 방향 있는 공격은 가드 방향이 같아야 패리 · 저스트 가드 · 가드가 된다
         PROPERTY( Min = 1.0 )
         float32 _riposteMultiplier{ 1.0f }; ///< 패리한 뒤 반격 한 번의 피해 배율
         PROPERTY( Min = 0.0, Units = s )
@@ -167,6 +180,9 @@ namespace sw
         void          pressGuard( const DefenseRules& rules, float32 elapsed = 0.0f );
         void          setStance( DefenseStance stance ) { _stance = stance; }
         DefenseStance getStance() const { return _stance; }
+        /** @brief 방향 방어에서 지금 막는 쪽입니다. */
+        void            setGuardDirection( AttackDirection direction ) { _guardDirection = direction; }
+        AttackDirection getGuardDirection() const { return _guardDirection; }
         /** @brief 장비 · 성장의 수치 입구입니다. 창 길이와 가드 게이지 비용에 곱합니다. */
         void setModifiers( float32 windowScale, float32 guardCostScale );
         /** @brief 시간을 흘립니다(누름 만료, 반사 · 반격 · 브레이크 창). */
@@ -204,5 +220,7 @@ namespace sw
         float32 _guardCostScale{ 1.0f };
         PROPERTY( RuntimeState )
         DefenseStance _stance{ DefenseStance::None };
+        PROPERTY( RuntimeState )
+        AttackDirection _guardDirection{ AttackDirection::None };
     };
 } // namespace sw

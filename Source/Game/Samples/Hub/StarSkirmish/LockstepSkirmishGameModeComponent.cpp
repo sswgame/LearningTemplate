@@ -53,6 +53,7 @@ namespace sw
 
     protected:
         [[nodiscard]] optional<uint8> openPlayers( bool bAutoPlay ) override;
+        bool                          isReplayAllowed() const override { return _lockstep.isActive() == false; }
         void                          stepMatch( GameSeconds frameTime ) override;
 
     private:

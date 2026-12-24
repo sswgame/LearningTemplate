@@ -136,6 +136,8 @@ namespace sw
         vector<LoginSessionRef> _listDisconnected{}; ///< 접속 테이블의 세션이 이것이면 빼고 `Disconnected` 이벤트를 낸다
         vector<LoginSessionRef> _listOnline{};       ///< 접속 테이블에 넣는다. 같은 계정의 다른 세션이 있으면 그것은 Revoked 가 된다
         vector<LoginEvent>      _listEvent{};
+        uint64                  _suspendedAccountID{ 0 }; ///< 자격을 확인했지만 정지라 거절한 계정이다. 이 연결의 이의 신청 자격이 된다
+        UnixMilliseconds        _appealExpiry{};          ///< 그 자격이 끝나는 시각
     };
 } // namespace sw
 
@@ -264,6 +266,14 @@ namespace sw
         LoginServiceResult loginByIdentity( const IdentityLogin& identity, UnixMilliseconds now, LoginGrant& outGrant );
         /** @brief 로그인을 막는 제재(정지, 영구 정지)가 있으면 `AccountSuspended` 와 종료 시각, 사유를 @p outGrant 에 채웁니다. 읽지 못하면 `StoreUnavailable` 입니다. */
         LoginServiceResult evaluateSanction( uint64 accountID, UnixMilliseconds now, LoginGrant& outGrant );
+
+    public:
+        /** @brief 걸린 제재를 @p outListSanction 에 채웁니다. */
+        LoginServiceResult readSanctions( uint64 accountID, UnixMilliseconds now, vector<AccountSanctionView>& outListSanction );
+        /** @brief @p kind 제재의 이의 신청을 신고 목록(종류 `appeal`)에 엽니다. 걸려 있지 않으면 `NotSanctioned`, 횟수를 다 쓰면 `AppealLimitReached` 입니다. */
+        LoginServiceResult submitAppeal( uint64 accountID, ServiceSanctionKind kind, string_view text, UnixMilliseconds now );
+
+    private:
         /** @brief 이전 세션을 정책대로 거절하거나 묘비로 바꾸고, 새 세션과 계정에서 세션으로 가는 연결을 @p inoutTransaction 에 붙입니다. */
         LoginServiceResult stageSessionOpen( uint64 accountID, UnixMilliseconds now, ServiceTransaction& inoutTransaction, LoginSessionToken& outToken, UnixMilliseconds& outExpiresAt,
                                              uint64& outReplacedSessionID );

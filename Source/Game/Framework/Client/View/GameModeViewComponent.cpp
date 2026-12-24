@@ -5,6 +5,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/Ray.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -12,6 +13,7 @@
 #include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
@@ -21,6 +23,7 @@
 #include "Game/Framework/Runtime/Base/GameMode/Interface/IHUDViewModelBinder.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
+#include "Game/Framework/Runtime/Character/Camera/CameraPose.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
@@ -195,7 +198,28 @@ namespace sw
     {
     }
 
-    bool GameModeInput::findCursorPoint( const CameraDirectorComponent* pRig, float3& outPoint ) const
+    bool GameModeInput::tryFindCursorPoint( const CameraDirectorComponent* pRig, float3& outPoint ) const
+    {
+        return readCursorPoint( [pRig]( const float2& mouse, float3& point )
+        { return pRig != nullptr && pRig->findGroundPoint( mouse, 0.0f, point ); }, outPoint );
+    }
+
+    bool GameModeInput::tryFindCursorPoint( const CameraComponent& camera, float3& outPoint ) const
+    {
+        return readCursorPoint( [&camera]( const float2& mouse, float3& point )
+        {
+            const CameraPose pose     = CameraPose::makePoseFromCamera( camera );
+            const Ray        ray      = CameraPose::computeScreenRay( pose, CameraPose::computeAspectRatio( camera ), mouse );
+            float32          distance = 0.0f;
+            if ( Ray::intersectHorizontalPlane( ray, 0.0f, pose._farPlane, distance ) == false )
+                return false;
+            point = ray.getPoint( distance );
+            return true;
+        }, outPoint );
+    }
+
+    template <typename FN>
+    bool GameModeInput::readCursorPoint( const FN& findGround, float3& outPoint ) const
     {
         if ( _bCursorRead == SW_FALSE )
         {
@@ -203,7 +227,7 @@ namespace sw
             if ( _pLive != nullptr )
             {
                 float3     point{};
-                const bool bFound       = pRig != nullptr && _pDevices != nullptr && pRig->findGroundPoint( _pDevices->getMousePositionNormalized(), 0.0f, point );
+                const bool bFound       = _pDevices != nullptr && findGround( _pDevices->getMousePositionNormalized(), point );
                 _outIntent._cursorPoint = bFound ? optional<float3>( _manager.getWorldOrigin().toAbsolute( point ) ) : optional<float3>{};
             }
             else

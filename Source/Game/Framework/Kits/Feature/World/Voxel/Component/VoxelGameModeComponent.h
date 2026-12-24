@@ -25,12 +25,16 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelFluid.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelLight.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelMob.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelRailCart.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelSignal.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelTerrainRules.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Control/AutoPlayPossession.h"
+#include "Game/Framework/Runtime/World/Environment/IHourOfDaySource.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -67,8 +71,39 @@ namespace sw
          */
         [[nodiscard]] bool applyBlockEdit( const VoxelCoord& coord, VoxelBlockIndex block );
 
+        /** @brief 몹 하나를 때립니다. `applyBlockEdit` 처럼 틱이 끝난 뒤에만 부릅니다. */
+        void applyMobHit( uint32 spawnID, int32 damage ) { (void)_mobs.hit( spawnID, damage ); }
+        // ---- 수레. 바꾸는 함수는 틱이 끝난 뒤에만 부릅니다 ----
+        [[nodiscard]] bool   placeCart( const VoxelCoord& cell ) { return _cart.place( _world, _railIndex, cell ); }
+        [[nodiscard]] bool   removeCart() { return _cart.remove(); }
+        [[nodiscard]] bool   boardCart() { return _cart.board(); }
+        void                 dismountCart() { _cart.dismount(); }
+        const VoxelRailCart& getCart() const { return _cart; }
+        VoxelBlockIndex      getRailBlock() const { return _railIndex; }
+        FUNCTION( Watch = "Voxel.Riding", Tooltip = "1 while the player rides the rail cart" )
+        bool isRiding() const { return _cart.isRidden(); }
+        FUNCTION( Watch = "Voxel.CartCount", Tooltip = "Rail carts in the world (0 or 1)" )
+        int32 getCartCount() const { return _cart.isPlaced() ? 1 : 0; }
+        FUNCTION( Watch = "Voxel.CartDistance", Tooltip = "Cells the rail cart has rolled" )
+        float32 getCartDistance() const { return _cart.getDistance(); }
+        /** @brief 잠을 잡니다. 밤이면 판 시계를 다음 아침 6 시로 넘깁니다. `applyBlockEdit` 처럼 틱이 끝난 뒤에만 부릅니다. */
+        [[nodiscard]] bool sleepUntilMorning();
+
         // ---- 다른 컴포넌트가 읽는 값입니다(PrePhysics 뒤의 그룹에서 읽습니다) ----
-        const VoxelWorld& getWorld() const { return _world; }
+        /** @brief 지금 시각(0 ~ 24)입니다. 판 시계가 없으면 낮 12 시입니다. */
+        float32 getHourOfDay() const { return _hourOfDay; }
+        /** @brief 해(`DaylightComponent`)가 묻는 시각입니다. */
+        [[nodiscard]] bool readHourOfDay( float32& outHourOfDay ) const
+        {
+            outHourOfDay = _hourOfDay;
+            return true;
+        }
+        FUNCTION( Watch = "Voxel.IsNight", Tooltip = "1 from 20:00 until 05:00 on the game clock" )
+        bool                 isNight() const { return VoxelLight::computeSkyLevel( _hourOfDay ) < VoxelLight::kMaxLevel; }
+        const VoxelWorld&    getWorld() const { return _world; }
+        const VoxelMobGroup& getMobs() const { return _mobs; }
+        FUNCTION( Watch = "Voxel.MobCount", Tooltip = "Night mobs alive in the world" )
+        int32 getMobCount() const { return _mobs.getCount(); }
         /** @brief 상주 범위의 가운데 청크(몸이 든 청크)입니다. */
         int32 getCenterChunkX() const { return _centerChunkX; }
         int32 getCenterChunkZ() const { return _centerChunkZ; }
@@ -132,8 +167,29 @@ namespace sw
         VoxelSignal _signal;
         PROPERTY( Transient )
         Countdown _signalTimer;
+        PROPERTY( Required, Category = "Mobs", DisplayName = "Spawn Table", Tooltip = "Interval and cap of the night mobs (*.spawns.xml)" )
+        AssetRef<SpawnTable> _mobSpawns{};
+        PROPERTY( Required, Category = "Mobs", DisplayName = "Mob Rules", Tooltip = "Body, combat and spawn conditions; every value is required" )
+        VoxelMobRules _mobRules{};
+        PROPERTY( Transient )
+        shared_ptr<const SpawnTable> _pSpawnTable;
+        PROPERTY( CustomState )
+        VoxelMobGroup _mobs;
+        PROPERTY( Required, Category = "Cart", DisplayName = "Rail Block", Tooltip = "Block the rail cart rolls on" )
+        CatalogKey<VoxelBlockDef> _railBlock{};
+        PROPERTY( Required, Category = "Cart", DisplayName = "Cart Rules", Tooltip = "Speed rules of the rail cart; every value is required" )
+        VoxelRailCartRules _cartRules{};
+        PROPERTY( CustomState )
+        VoxelRailCart _cart;
+        PROPERTY( Transient )
+        VoxelBlockIndex _railIndex{ kVoxelAirBlock };
         PROPERTY( Category = "Debug", DisplayName = "Status Log Interval", Tooltip = "Seconds between status log lines", Min = 0.1, Units = s )
         Duration _statusLogInterval{ Duration::fromSeconds( 5 ) };
+
+        PROPERTY( Interface = IHourOfDaySource )
+        HourOfDayPort<VoxelGameModeComponent> _hourOfDayPort{ *this };
+        PROPERTY( Transient )
+        float32 _hourOfDay{ VoxelLight::kNoonHour }; ///< 걸음마다 판 시계에서 옮겨 적는다(다른 틱이 판 상태를 직접 읽지 않게)
 
         BoundAssetRef<VoxelBlockCatalog> _pCatalog; ///< 게임 기능 Voxel 이 건 블록 카탈로그 — 월드가 빌린다
         PROPERTY( CustomState )

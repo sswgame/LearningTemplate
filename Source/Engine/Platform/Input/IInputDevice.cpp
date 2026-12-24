@@ -142,6 +142,7 @@ namespace sw
                         return "[ Any Key ]";
                     }
                     case BindingKind::GamepadStick2D: // 게임패드 전용이라 키보드 표기가 없다
+                    case BindingKind::GamepadGyro2D:
                     case BindingKind::Count:
                     {
                         return {};
@@ -177,6 +178,10 @@ namespace sw
                     case BindingKind::AnyKey:
                     {
                         return "[ Any Button ]";
+                    }
+                    case BindingKind::GamepadGyro2D:
+                    {
+                        return "[ Gyro ]";
                     }
                     case BindingKind::Axis1DComposite:
                     {

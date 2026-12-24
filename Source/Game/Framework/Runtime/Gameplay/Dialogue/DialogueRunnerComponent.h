@@ -294,6 +294,8 @@ namespace sw
         void enterLine( const DialogueAssetNode& node );
         /** @brief 지난 줄의 음성을 멈추고, @p pNode 가 있으면 그 줄의 음성을 냅니다(화자 얼굴이 있으면 립싱크). 들어갈 때 한 번이다. */
         void playVoice( const DialogueAssetNode* pNode );
+        /** @brief 욕설 규칙이 꺼진 기기면 @p inoutText(키 · 원문)를 가린 글로 바꿉니다. 바꿨으면 true 입니다. */
+        static bool maskLine( string& inoutText );
         /** @brief 지난 줄의 표정을 되돌리고, @p pNode 가 있으면 그 줄의 표정을 겁니다. 줄이 보이는 동안의 상태라 복원도 다시 건다. */
         void holdExpression( const DialogueAssetNode* pNode );
         /** @brief @p object 의 얼굴 컴포넌트입니다. 오브젝트나 얼굴이 없으면 nullptr 입니다. */

@@ -186,6 +186,11 @@
 		<entry key="settings.controls.aimMode" text="조준" sourceHash="f9a3e0199ffcbd16" />
 		<entry key="settings.controls.crouchMode" text="앉기" sourceHash="cd7743f6969479eb" />
 		<entry key="settings.controls.gamepadSensitivity" text="게임패드 감도" sourceHash="524014273006eb8b" />
+		<entry key="settings.controls.gyroAim" text="자이로 조준" sourceHash="862235a763bc53c1" />
+		<entry key="settings.controls.gyroAim.aiming" text="조준하는 동안" sourceHash="2b3acda9754af199" />
+		<entry key="settings.controls.gyroAim.always" text="항상" sourceHash="314a4f7685c8e824" />
+		<entry key="settings.controls.gyroAim.off" text="끔" sourceHash="302cbb19bf9a174a" />
+		<entry key="settings.controls.gyroSensitivity" text="자이로 감도" sourceHash="37f10c0526dc0f99" />
 		<entry key="settings.controls.hold" text="누르고 있기" sourceHash="6ab6f7d87fdbe998" />
 		<entry key="settings.controls.invertY" text="상하 시점 반전" sourceHash="e9c878ae44ea1e14" />
 		<entry key="settings.controls.mouseSensitivity" text="마우스 감도" sourceHash="67b03bcb89cd52cf" />
@@ -239,6 +244,10 @@
 		       sourceHash="6e1609362f3cc9f7" />
 		<entry key="settings.privacy.crashReports.local" text="로컬에만 보관" sourceHash="8b3c1bab8e4d3093" />
 		<entry key="settings.privacy.crashReports.send" text="자동으로 보내기" sourceHash="9fa9bb8c8057dbfa" />
+		<entry key="settings.privacy.microphone" text="마이크 입력" sourceHash="19064f90163a0779" />
+		<entry key="settings.privacy.microphone.description"
+		       text="게임이 입김 입력을 듣도록 허용합니다. 소리는 저장하거나 보내지 않습니다."
+		       sourceHash="e6132d74a29d15ef" />
 		<entry key="settings.privacy.telemetry" text="사용 데이터 공유" sourceHash="35369209785d4d0d" />
 		<entry key="settings.privacy.telemetry.description"
 		       text="게임 개선에 쓰도록 사용 데이터를 보냅니다."

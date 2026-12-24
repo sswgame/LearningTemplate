@@ -10,6 +10,7 @@
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaGameModeComponent.h"
@@ -30,6 +31,8 @@ namespace sw
     {
         struct ArenaUnitComponentInternal
         {
+            static constexpr float32 kSendDistance = 5.0f; ///< 보내기 명령이 바라보는 쪽으로 짚는 거리(m)
+
             /** @brief 모델의 앞(+Z)이 @p facing 을 보게 하는 로컬 회전입니다. */
             static float3 makeFacingRotation( const float3& facing ) { return float3{ 0.0f, OrientationUtil::computeYaw( facing ), 0.0f }; }
         };
@@ -128,6 +131,24 @@ namespace sw
             {
                 if ( PartyComponent* pParty = self.findParty( manager ) )
                     pParty->cycleOrder();
+            } );
+        }
+        static const hashed_string s_sendButton{ "Arena.Send" };
+        if ( _kind == ArenaUnitKind::Player && intent.wasTriggered( pPawn->findButton( s_sendButton ) ) )
+        {
+            context.deferPostTickOnComponent( *this, []( ArenaUnitComponent& self, GameObjectManager& manager )
+            {
+                PartyComponent* const               pParty = self.findParty( manager );
+                const MeshComponent* const          pBody  = self.getOwner().getComponent<MeshComponent>();
+                const ArenaGameModeComponent* const pMode  = self.findGameMode<ArenaGameModeComponent>();
+                const bool                          bReady = pParty != nullptr && pBody != nullptr && pMode != nullptr;
+                if ( bReady == false )
+                    return;
+                float3        point    = manager.getWorldOrigin().toAbsolute( pBody->getLocalPosition() ) + self._facing * ArenaUnitComponentInternal::kSendDistance;
+                const float32 halfSize = pMode->getArenaHalfSize();
+                point._x               = MathUtil::clamp( point._x, -halfSize, halfSize );
+                point._z               = MathUtil::clamp( point._z, -halfSize, halfSize );
+                pParty->sendTo( point );
             } );
         }
         pressAbilityButtons( *pPawn, *pAbilitySystem );

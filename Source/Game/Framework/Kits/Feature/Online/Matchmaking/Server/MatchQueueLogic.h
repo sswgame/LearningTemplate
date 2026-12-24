@@ -69,6 +69,7 @@ namespace sw
 
     class CacheStoreRouter;
     class IAccountStatSource;
+    class IMatchSanctionSource;
     class PartyLobbyLogic;
     class ServerBus;
     class ServerBusMessage;
@@ -81,15 +82,16 @@ namespace sw
     /** @brief 빌려 쓰는 객체들입니다. 대기열보다 오래 살아야 합니다. */
     struct MatchQueueDependencies
     {
-        CacheStoreRouter*   _pRouter{ nullptr };     ///< 필수이다. 임대와 서버 목록에 쓴다
-        ServerBus*          _pBus{ nullptr };        ///< 서버가 한 대이면 null 이며 이 서버가 항상 권한을 가진다
-        PartyLobbyLogic*    _pPartyLobby{ nullptr }; ///< 파티 티켓과 로비 다시 열기에 쓴다. 없으면 혼자 티켓만 다룬다
-        IAccountStatSource* _pStatSource{ nullptr }; ///< 실력 모드(`_ratingStat` 이 있는 모드)가 있으면 필수이다. 클라이언트는 실력을 보내지 않는다
-        uint64              _serverID{ 1 };          ///< 32비트 안의 값이다. 티켓과 경기 id 의 위쪽 32비트가 된다
-        Duration            _registryRefreshPeriod{ Duration::fromMilliseconds( 2000 ) };
-        Duration            _cancelConfirmWait{};  ///< 필수 — 빠지기가 권한 서버의 확인 답을 기다리는 시간(키트 설정 `_cancelConfirmWait`). 넘으면 권한이 없는 것으로 보고 끝낸다
-        MatchQueuePolicy    _policy{};             ///< 필수 — 임대 · 포기 · 통계 대기 시한(키트 설정 `_queue`)
-        Duration            _seatReservationTTL{}; ///< 필수 — 서버 사이의 좌석 예약 창(서버 설정 `_seatReservation`). 0 이면 `initialize` 가 거절한다
+        CacheStoreRouter*     _pRouter{ nullptr };        ///< 필수이다. 임대와 서버 목록에 쓴다
+        IMatchSanctionSource* _pMatchSanction{ nullptr }; ///< 필수이다. 줄 서기 전에 파티원 전원의 매칭 제한을 묻는다
+        ServerBus*            _pBus{ nullptr };           ///< 서버가 한 대이면 null 이며 이 서버가 항상 권한을 가진다
+        PartyLobbyLogic*      _pPartyLobby{ nullptr };    ///< 파티 티켓과 로비 다시 열기에 쓴다. 없으면 혼자 티켓만 다룬다
+        IAccountStatSource*   _pStatSource{ nullptr };    ///< 실력 모드(`_ratingStat` 이 있는 모드)가 있으면 필수이다. 클라이언트는 실력을 보내지 않는다
+        uint64                _serverID{ 1 };             ///< 32비트 안의 값이다. 티켓과 경기 id 의 위쪽 32비트가 된다
+        Duration              _registryRefreshPeriod{ Duration::fromMilliseconds( 2000 ) };
+        Duration              _cancelConfirmWait{};  ///< 필수 — 빠지기가 권한 서버의 확인 답을 기다리는 시간(키트 설정 `_cancelConfirmWait`). 넘으면 권한이 없는 것으로 보고 끝낸다
+        MatchQueuePolicy      _policy{};             ///< 필수 — 임대 · 포기 · 통계 대기 시한(키트 설정 `_queue`)
+        Duration              _seatReservationTTL{}; ///< 필수 — 서버 사이의 좌석 예약 창(서버 설정 `_seatReservation`). 0 이면 `initialize` 가 거절한다
     };
 } // namespace sw
 
@@ -162,11 +164,15 @@ namespace sw
         int32 getQueuedTicketCount( string_view modeID ) const; ///< 권한 서버의 매처 안에 있는 티켓 수이다
         int32 getLocalTicketCount() const { return static_cast<int32>( _mapLocalTicket.size() ); }
         bool  hasMode( string_view modeID ) const;
+        /** @brief `initialize` 가 받은 매칭 제한 확인 창입니다. 바인딩이 로비에 들어오는 계정을 묻는 데 씁니다. */
+        IMatchSanctionSource& getSanctionSource() const { return *_dependencies._pMatchSanction; }
         /**
          * @brief 로비 만들기 요청이 등록된 모드이고 정원이 그 모드의 경기 인원(팀 수 × 팀 인원) 안이면 Ok 입니다. 모르는 모드는 `UnknownMode`, 정원 초과는 `kInvalidRequest` 입니다.
          * @details 막지 않으면 아무 모드 id 마다 로비 목록 캐시 키가 생기고, 시작하면 경기 명단이 팀 상한을 넘어 배정이 늘 실패한다.
          */
         [[nodiscard]] MatchmakingServiceResult validateLobby( const LobbySnapshot& lobby ) const;
+        /** @brief 만들기 요청에 모드의 규칙(시작 인원)을 적습니다. 클라이언트가 보낸 값은 버립니다. `validateLobby` 를 통과한 요청에 부릅니다. */
+        void applyModeRules( LobbySnapshot& inoutLobby ) const;
 
         /** @brief 모드 하나의 권한 임대 캐시 키 `mm/lease/<모드>` 입니다. */
         struct LeaseKeyShape
@@ -259,6 +265,15 @@ namespace sw
             uint64            _partyID{ 0 };
         };
 
+        /** @brief 매칭 제한 확인의 답을 기다리는 줄 서기입니다. */
+        struct BanWait
+        {
+            PendingJoin       _join{};
+            vector<AccountID> _listAccount{};
+            uint64            _partyID{ 0 };
+            uint64            _checkTag{ 0 };
+        };
+
         /** @brief 파티 기록에 티켓 잡기를 기다리는 줄 서기입니다. 잡은 뒤에만 티켓이 대기열에 들어갑니다. */
         struct PartyReservation
         {
@@ -293,6 +308,9 @@ namespace sw
         /** @brief 파티 기록에 남은 다른 서버의 티켓을 권한 매처와 낸 서버에서 빼고 기록에서 지웁니다. */
         void applyLeaveParty( const LeaveRequest& leave, MatchmakingServiceResult result, const PartySnapshot& party );
         /** @brief 통계가 모두 있으면 티켓을 내고, 아니면 올려 달라고 한 뒤 기다립니다. */
+        /** @brief 줄 설 계정 전원의 매칭 제한을 묻고, 없으면 `prepareTicket` 으로 잇습니다. */
+        void requestMatchBan( const PendingJoin& join, const vector<AccountID>& listAccount, uint64 partyID );
+        void onMatchBanRead( uint64 checkTag, MatchmakingServiceResult result );
         void prepareTicket( const PendingJoin& join, const vector<AccountID>& listAccount, uint64 partyID );
         /** @brief 다 읽었거나 시한이 지난 줄 서기의 티켓을 냅니다. 시한이 지났으면 `submitTicket` 이 RatingUnavailable 로 끝냅니다. */
         void               updateRatingWaits( UnixMilliseconds now );
@@ -346,6 +364,7 @@ namespace sw
         unordered_map<AccountID, uint64>         _mapAccountToTicket;
         PendingRequestTable<uint64, PartyLookup> _partyLookupTable; ///< 파티 찾기를 기다리는 줄 서기(주인은 계정) · 빠지기(주인 없음)이다
         vector<RatingWait>                       _listRatingWait;
+        vector<BanWait>                          _listBanWait;
         unordered_map<uint64, PartyReservation>  _mapTicketToReservation; ///< 파티 기록에 잡히기를 기다리는 티켓이다
         EventBuffer<MatchQueueCompletion>        _completionBuffer;
         EventBuffer<MatchQueueNotification>      _notificationBuffer;

@@ -118,6 +118,10 @@ namespace sw
 
         /** @brief 이번 틱의 의도입니다. */
         const ControlIntent& getIntent() const { return _intent; }
+        FUNCTION( Watch = "Pawn.ControlYaw", Tooltip = "Control yaw of the pawn on target (radians)" )
+        float32 getControlYaw() const { return _intent._controlYaw; }
+        FUNCTION( Watch = "Pawn.ControlPitch", Tooltip = "Control pitch of the pawn on target (radians, up is +)" )
+        float32 getControlPitch() const { return _intent._controlPitch; }
         /** @brief 버튼 이름의 인덱스(스키마 순서)입니다. 없거나 `ControlIntent::kButtonCount` 번째 뒤면 비어 있습니다. 사용하는 쪽은 시작할 때 한 번 찾아 둡니다. */
         optional<int32> findButton( const hashed_string& name ) const;
         /** @brief @p component 와 같은 오브젝트에 붙은 폰에서 버튼 @p name 의 인덱스를 찾습니다. 폰이 없거나 이름이 비었으면 비어 있습니다(시작할 때 버튼을 찾아 두는 이동 · 탈것 컴포넌트가 쓴다). */

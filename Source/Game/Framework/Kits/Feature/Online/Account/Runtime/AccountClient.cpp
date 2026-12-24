@@ -150,6 +150,16 @@ namespace sw
         return call<AccountMethod::IssueLoginNonce>( SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::IssueLoginNonce>, &AccountClient::onNonceReply, this ) );
     }
 
+    uint64 AccountClient::submitAppeal( ServiceSanctionKind kind, string_view text )
+    {
+        return call<AccountMethod::SubmitAppeal>( AccountAppealRequest{ string( text ), kind }, SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::SubmitAppeal>, &AccountClient::onSanctionReply, this ) );
+    }
+
+    uint64 AccountClient::readSanctions()
+    {
+        return call<AccountMethod::ReadSanctions>( SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::ReadSanctions>, &AccountClient::onSanctionReply, this ) );
+    }
+
     int32 AccountClient::pollReplies( vector<AccountClientReply>& outListReply )
     {
         return static_cast<int32>( _replyBuffer.moveAllTo( outListReply ) );
@@ -261,6 +271,17 @@ namespace sw
         reply._bAutomatic = _bAutomaticResume;
         _replyBuffer.push( reply );
         finishResume( reply );
+    }
+
+    void AccountClient::onSanctionReply( const OnlineResult<AccountSanctionReply>& result )
+    {
+        AccountClientReply reply = makeReply( result );
+        if ( result._errorCode == OnlineError::kOk )
+        {
+            reply._listSanction   = result._reply._listSanction;
+            reply._maxAppealCount = result._reply._maxAppealCount;
+        }
+        _replyBuffer.push( std::move( reply ) );
     }
 
     template <auto ReplyMember, auto ClientMember, typename TReply>

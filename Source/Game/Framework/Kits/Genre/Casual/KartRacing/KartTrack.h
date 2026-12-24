@@ -103,9 +103,18 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 표면 구간의 종류입니다. XML 에는 열거자 이름 그대로 적습니다. */
+    ENUM()
+    enum class KartZoneKind : uint8
+    {
+        Surface = 0, ///< 바닥 성질만 바꾼다(모래 · 빙판 · 눈)
+        AntiGravity, ///< 차가 바닥에서 뜨고, 서로 부딪히면 둘 다 가속한다
+        Water,       ///< 수중 — 낙하가 느리다
+    };
+
     /**
-     * @brief 표면 구간입니다. 거리 `_from`..`_to`(비율이며 결승선을 넘어 감겨도 됩니다)와 옆 비킴 범위 안의 표면(속도 배율 · 구름 저항 · 그립 배율)을 정합니다.
-     * @details 모래 · 잔디 · 물웅덩이(속도 배율), 빙판(낮은 구름 저항 · 그립), 눈(높은 구름 저항)이 같은 원소다. 겹치면 속도 배율 · 그립은 작은 쪽, 구름 저항은 뒤의 구간이 이긴다.
+     * @brief 표면 구간입니다. 거리 `_from`..`_to`(비율이며 결승선을 넘어 감겨도 됩니다)와 옆 비킴 범위 안의 표면(속도 배율 · 구름 저항 · 그립 배율 · 낙하 중력 배율)을 정합니다.
+     * @details 모래 · 잔디 · 물웅덩이(속도 배율), 빙판(낮은 구름 저항 · 그립), 눈(높은 구름 저항)이 같은 원소다. 겹치면 속도 배율 · 그립 · 중력 배율은 작은 쪽, 구름 저항은 뒤의 구간이 이긴다.
      */
     REFLECT()
     struct KartSurfaceZoneDef
@@ -129,11 +138,29 @@ namespace sw
         float32 _rollingResistance{ 0.0f };
         PROPERTY( Min = 0.0, Tooltip = "Side grip scale in the zone (ice below 1)" )
         float32 _gripScale{ 1.0f };
+        PROPERTY( Name = "kind", Tooltip = "Surface, AntiGravity or Water" )
+        KartZoneKind _kind{ KartZoneKind::Surface };
+        PROPERTY( Name = "gravity", Min = 0.05, Tooltip = "Fall gravity scale in the zone (water below 1)" )
+        float32 _gravityScale{ 1.0f };
+        PROPERTY( Min = 0.0, Units = s, Tooltip = "Boost both karts get when they touch inside an anti-gravity zone (0 = none)" )
+        Duration _spinBoost{ Duration::zero() };
     };
 } // namespace sw
 
 namespace sw
 {
+    /** @brief 코인 하나입니다. 중심선 비율 `_at`, 옆 거리 `_offset` 에 놓입니다. */
+    REFLECT()
+    struct KartCoinDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Min = 0.0, Max = 1.0 )
+        float32 _at{ 0.0f };
+        PROPERTY()
+        float32 _offset{ 0.0f };
+    };
+
     /** @brief 트랙 정의 하나입니다(XML 의 `<Track>` 하나에 해당합니다). */
     REFLECT()
     struct KartTrackDef
@@ -143,11 +170,18 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Required )
-        string                     _name{};
-        vector<float3>             _listControlPoint{}; ///< 닫힌 Catmull-Rom 의 조절점이다(3개 이상, 진행 순서). 씬 스플라인을 중심선으로 쓰는 트랙은 비운다
-        vector<float32>            _listCheckpoint{};   ///< 체크포인트 위치이다(비율 0..1이며 오름차순으로 정리된다)
-        vector<KartItemBoxDef>     _listItemBox{};
-        vector<KartBoostPadDef>    _listBoostPad{};
+        string                  _name{};
+        vector<float3>          _listControlPoint{}; ///< 닫힌 Catmull-Rom 의 조절점이다(3개 이상, 진행 순서). 씬 스플라인을 중심선으로 쓰는 트랙은 비운다
+        vector<float32>         _listCheckpoint{};   ///< 체크포인트 위치이다(비율 0..1이며 오름차순으로 정리된다)
+        vector<KartItemBoxDef>  _listItemBox{};
+        vector<KartBoostPadDef> _listBoostPad{};
+        vector<KartCoinDef>     _listCoin{};
+        PROPERTY( Min = 0.0, Tooltip = "Reach of a coin (m)" )
+        float32 _coinReach{ 1.5f };
+        PROPERTY( Min = 0.0, Tooltip = "Top speed added by each coin, as a fraction" )
+        float32 _coinSpeedBonus{ 0.02f };
+        PROPERTY( Min = 0, Tooltip = "Most coins that still add speed" )
+        int32                      _coinLimit{ 10 };
         vector<KartSurfaceZoneDef> _listSurfaceZone{};
         PROPERTY( Min = 0.1 )
         float32 _width{ 12.0f }; ///< 길 폭(m)이다. 밖은 오프로드이다
@@ -268,11 +302,19 @@ namespace sw
 
         float32        sampleHeight( float32 x, float32 z ) const override;
         VehicleSurface sampleSurface( float32 x, float32 z ) const override;
+        /** @brief @p position 을 덮는 @p kind 구간입니다. 없으면 nullptr 입니다. */
+        const KartSurfaceZoneDef* findZoneAt( const float3& position, KartZoneKind kind ) const;
 
-        bool    isValid() const { return _spline.isValid(); }
-        float32 getLength() const { return _spline.getLength(); }
-        float32 getWidth() const { return _def._width; }
-        int32   getLapCount() const { return _def._lapCount; }
+        bool                  isValid() const { return _spline.isValid(); }
+        float32               getLength() const { return _spline.getLength(); }
+        float32               getWidth() const { return _def._width; }
+        int32                 getLapCount() const { return _def._lapCount; }
+        const vector<float3>& getCoinPositions() const { return _listCoinPosition; }
+        /**
+         * @brief @p position 이 새 코인에 닿았으면 수를 올리고 최고 속도 배율을 반환합니다. 코인은 차마다 지나갈 때 한 번 줍고, 다른 코인을 줍기 전에는 다시 주지 않습니다.
+         * @details 경기와 고스트 재생이 같은 함수를 지나 같은 속도를 냅니다.
+         */
+        optional<float32> collectCoin( const float3& position, int32& inoutLastCoin, int32& inoutCoinCount ) const;
         /** @brief 체크포인트 수를 반환합니다(결승선은 뺍니다). */
         int32                 getCheckpointCount() const { return static_cast<int32>( _listGate.size() ) - 1; }
         const KartTrackGate&  getGate( int32 gateIndex ) const { return _listGate[static_cast<size_t>( gateIndex )]; }
@@ -289,12 +331,14 @@ namespace sw
         KartTrackGate      makeGate( float32 distance ) const;
         /** @brief @p distance 가 [@p fromDistance, @p toDistance] 안에 있는지 반환합니다(감김을 허용합니다). */
         bool isWithinSpan( float32 distance, float32 fromDistance, float32 toDistance ) const;
+        bool isInZone( const KartSurfaceZoneDef& zone, const KartTrackProjection& projection ) const;
 
     private:
         KartTrackDef          _def;
         SplinePath            _spline;
         vector<KartTrackGate> _listGate;
         vector<float3>        _listItemBoxPosition;
+        vector<float3>        _listCoinPosition;
         vector<KartBoostPad>  _listBoostPad;
         IdentityToken         _revision;
     };

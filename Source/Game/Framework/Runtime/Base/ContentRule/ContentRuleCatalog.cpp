@@ -16,8 +16,44 @@ namespace sw
         using Element                          = XMLCatalogElement<ContentRuleCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&ContentRuleCatalog::loadRule>( "Rule" ),
+            Element::of<&ContentRuleCatalog::loadRating>( "Rating" ),
+            Element::of<&ContentRuleCatalog::loadBand>( "Band" ),
+            Element::of<&ContentRuleCatalog::loadPolicy>( "Policy" ),
+            Element::of<&ContentRuleCatalog::loadProfanity>( "Profanity" ),
         };
         return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+    }
+
+    bool ContentRuleCatalog::loadRating( const XMLNode& node, ValidationContext& context )
+    {
+        auto [rating, bRead] = XMLFields::readProperties<ContentRegionRating>( node, context );
+        if ( bRead )
+            _listRating.push_back( std::move( rating ) );
+        return bRead;
+    }
+
+    bool ContentRuleCatalog::loadBand( const XMLNode& node, ValidationContext& context )
+    {
+        auto [band, bRead] = XMLFields::readProperties<ContentAgeBand>( node, context );
+        if ( bRead )
+            _listBand.push_back( band );
+        return bRead;
+    }
+
+    bool ContentRuleCatalog::loadPolicy( const XMLNode& node, ValidationContext& context )
+    {
+        auto [policy, bRead] = XMLFields::readProperties<ContentRatingPolicy>( node, context );
+        if ( bRead )
+            _policy = std::move( policy );
+        return bRead;
+    }
+
+    bool ContentRuleCatalog::loadProfanity( const XMLNode& node, ValidationContext& context )
+    {
+        auto [word, bRead] = XMLFields::readProperties<ContentProfanityWord>( node, context );
+        if ( bRead )
+            _listProfanity.push_back( std::move( word ) );
+        return bRead;
     }
 
     bool ContentRuleCatalog::loadRule( const XMLNode& node, ValidationContext& context )

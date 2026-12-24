@@ -12,18 +12,18 @@ namespace
 {
     struct SeaVoyageTestInternal
     {
-        static constexpr sw::float32 kStep = 0.1f;
+        static constexpr float32 kStep = 0.1f;
 
-        static sw::SeaPose makePose( sw::float32 x, sw::float32 z )
+        static sw::SeaPose makePose( float32 x, float32 z )
         {
             sw::SeaPose pose;
             pose._position = sw::float2{ x, z };
             return pose;
         }
 
-        static void run( sw::SeaVoyageSim& sim, const sw::SeaOrders& orders, sw::int32 stepCount )
+        static void run( sw::SeaVoyageSim& sim, const sw::SeaOrders& orders, int32 stepCount )
         {
-            for ( sw::int32 step = 0; step < stepCount; ++step )
+            for ( int32 step = 0; step < stepCount; ++step )
             {
                 sim.step( orders, kStep );
             }
@@ -229,8 +229,8 @@ SW_TEST_CASE( SeaVoyageSimTest, FishesOnBiteAndDocksAtAnchor )
 SW_TEST_CASE( SeaVoyageSimTest, HelmApproachesThenTurnsBroadside )
 {
     const sw::SeaPose self = SeaVoyageTestInternal::makePose( 0.0f, 0.0f );
-    sw::float32       rudder{};
-    sw::float32       throttle{};
+    float32       rudder{};
+    float32       throttle{};
     sw::SeaVoyageSim::computeHelm( self, SeaVoyageTestInternal::makePose( 30.0f, 30.0f ), 40.0f, rudder, throttle );
     SW_EXPECT_TRUE( rudder > 0.0f );
     SW_EXPECT_TRUE( throttle == 1.0f );
