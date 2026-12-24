@@ -85,6 +85,18 @@ namespace sw
         FUNCTION( Watch = "Boat.PitchPeak", Tooltip = "Largest pitch (rad) of the boat on target over the last 4-8 seconds" )
         float32 getPitchPeak() const { return MathUtil::max( _arrPitchPeak[0], _arrPitchPeak[1] ); }
 
+        /**
+         * @brief 돛 활대 각을 정합니다(0 = 선체와 나란히 당김, 1 = 90 도로 풀어 줌). 손으로 조절하는 배(`_bManualSailTrim`)만 효율에 곱합니다.
+         * @details 뒤바람은 풀어 주고(1) 옆바람은 절반, 맞바람 가까이는 당겨야(0) 힘이 다 난다(`computeTrimEfficiency`). 끄면 선원이 늘 알맞게 당긴 것으로 본다.
+         */
+        void    setSailTrim( float32 trim );
+        float32 getSailTrim() const { return _sailTrim; }
+        /** @brief 접은 돛의 비율(0 = 다 편다, 1 = 모두 접는다). 폭풍에 기울기를 줄입니다. */
+        void    setSailReef( float32 reef );
+        float32 getSailReef() const { return _sailReef; }
+        /** @brief 겉보기 바람 각 @p sailAngle(`computeSailAngle`)에서 활대를 @p trim 만큼 푼 돛의 효율 배율(0..1)입니다. 알맞은 각에서 45 도 어긋나면 0 입니다. */
+        static float32 computeTrimEfficiency( float32 sailAngle, float32 trim );
+
         void setEngineThrust( float32 thrust ) { _engineThrust = thrust; }
         void setSail( float32 area, const FloatCurve& efficiency );
         void setRudder( float32 maxAngle, float32 force, const float3& localPosition );
@@ -132,6 +144,10 @@ namespace sw
         float32 _sailArea{ 0.0f };
         PROPERTY( Category = "Propulsion", DisplayName = "Sail Efficiency", Tooltip = "Apparent wind angle off the stern (0 = running before the wind, pi = head to wind) -> force coefficient" )
         FloatCurve _sailEfficiency{};
+        PROPERTY( RuntimeState )
+        float32 _sailTrim{ 0.5f };
+        PROPERTY( RuntimeState )
+        float32 _sailReef{ 0.0f };
         PROPERTY( Category = "Water", DisplayName = "Water Drag", Min = 0.0, Meta = "Units=N*s/m", Tooltip = "Drag per m/s through the water along the hull axes: x side (keel), y vertical, z forward" )
         float3 _waterDrag{ 3000.0f, 3000.0f, 150.0f };
         PROPERTY( Category = "Water", DisplayName = "Yaw Drag", Min = 0.0, Meta = "Units=N*m*s/rad", Tooltip = "Turning drag per rad/s about the up axis while in the water" )
@@ -149,6 +165,8 @@ namespace sw
         uint8 _bAnchorSet : 1;
         PROPERTY( Category = "Anchor", DisplayName = "Anchor Down", Tooltip = "Moored: the anchor is down (starts where the bow first is)" )
         uint8 _bAnchorDown : 1;
+        PROPERTY( Category = "Propulsion", DisplayName = "Manual Sail Trim", Tooltip = "The boom angle (setSailTrim) scales the sail force; off: the crew keeps it trimmed" )
+        uint8 _bManualSailTrim : 1;
 
         PROPERTY( Transient )
         BoatHelmInput _input;

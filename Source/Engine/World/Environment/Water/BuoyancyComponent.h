@@ -66,8 +66,8 @@ namespace sw
 
         /** @brief 씬 · 바디의 중력과 저항 상한을 채웁니다. 중력이 0 이면 false 입니다. */
         [[nodiscard]] bool setup( const ScenePhysicsSubsystem& physics, float32 gravityFactor, size_t pontoonCount );
-        /** @brief 폰툰마다 그 자리의 물을 찾아 부력 · 저항 충격량을 주고, 잠긴 폰툰 수를 돌려줍니다. */
-        uint32 applyPontoons( const BuoyancyPontoon* pPontoon, size_t count, float32 waterDensity, float32 linearDrag ) const;
+        /** @brief 폰툰마다 그 자리의 물을 찾아 부력 · 저항 충격량을 주고, 잠긴 폰툰 수를 돌려줍니다. @p pFlood 는 폰툰마다 잃은 부력 비율(0..1)이고, 비면 모두 0 입니다. */
+        uint32 applyPontoons( const BuoyancyPontoon* pPontoon, size_t count, float32 waterDensity, float32 linearDrag, const float32* pFlood = nullptr ) const;
     };
 } // namespace sw
 
@@ -95,8 +95,14 @@ namespace sw
         void                           setPontoons( const vector<BuoyancyPontoon>& listPontoon ) { _listPontoon = listPontoon; }
         float32                        getWaterDensity() const { return _waterDensity; }
         void                           setWaterDensity( float32 density ) { _waterDensity = density; }
-        float32                        getLinearDrag() const { return _linearDrag; }
-        void                           setLinearDrag( float32 drag ) { _linearDrag = drag; }
+        /**
+         * @brief 폰툰 @p index 가 물이 차 잃은 부력 비율(0 = 온전, 1 = 부력 없음)을 정합니다. 침수 · 침몰의 물리는 이 값 하나다(기울기와 가라앉음이 폰툰 자리에서 나온다).
+         * @details 저장하지 않는 값이라 쥔 쪽(선체 손상 규칙)이 바뀔 때마다 넣는다. 범위 밖 번호는 무시한다.
+         */
+        void    setPontoonFlood( uint32 index, float32 ratio );
+        float32 getPontoonFlood( uint32 index ) const { return index < _listFlood.size() ? _listFlood[index] : 0.0f; }
+        float32 getLinearDrag() const { return _linearDrag; }
+        void    setLinearDrag( float32 drag ) { _linearDrag = drag; }
         /** @brief 마지막 스텝에서 물에 조금이라도 잠긴 폰툰 수입니다. */
         FUNCTION( Watch = "Buoyancy.SubmergedPontoons", Tooltip = "Pontoons of the first buoyancy component that touched water in the last step" )
         uint32 getSubmergedPontoonCount() const { return _submergedPontoonCount; }
@@ -120,6 +126,8 @@ namespace sw
         PROPERTY( Category = "Buoyancy", DisplayName = "Linear Drag", Min = 0.0, Tooltip = "Drag force per m/s of a fully submerged pontoon", Meta = "Units=N*s/m" )
         float32 _linearDrag{ 200.0f };
 
+        PROPERTY( Transient )
+        vector<float32> _listFlood; ///< 폰툰마다 잃은 부력 비율(비었으면 모두 0)
         PROPERTY( Transient )
         uint32 _submergedPontoonCount;
         /** @brief 힘을 거는 강체입니다(`onRegister` 가 찾는다). */
