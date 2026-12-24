@@ -42,6 +42,8 @@ namespace sw
 {
     /** @brief `-gv_shooterAutoMelee=1`: 자동 플레이 AI 가 쏘지 않고 다가온 적을 근접으로만 칩니다(네트 근접 시나리오. 기본 꺼짐이라 자동 플레이 골든은 그대로다). */
     SW_TEST_GLOBAL_VARIABLE( int32, gv_shooterAutoMelee, 0, "Hub shooter3d: 자동 플레이 AI 가 쏘지 않고 근접으로만 (1=켜기)" );
+    /** @brief `-gv_shooterAutoRifle=1`: 자동 플레이 AI 가 소총만 씁니다(네트 탄도 시나리오). */
+    SW_TEST_GLOBAL_VARIABLE( int32, gv_shooterAutoRifle, 0, "Hub shooter3d: 자동 플레이 AI 가 소총만 (1=켜기)" );
     /** @brief `-gv_shooterNoEnemies=1`: 감독이 적을 내지 않습니다(두 사람이 서로 쓰러뜨리는 `login-connect-session respawn` 의 매치 서버). */
     SW_TEST_GLOBAL_VARIABLE( int32, gv_shooterNoEnemies, 0, "Hub shooter3d: 적 없는 판 (1=켜기)" );
     /** @brief `-gv_shooterMotionTrace=<경로>`: 프레임마다 플레이어 몸, 본, 카메라, 적의 그려진 위치를 CSV 로 남깁니다(튐 진단용이며 게임이 내려갈 때 씁니다). */
@@ -66,6 +68,7 @@ namespace sw
                 {
                     pParams->_pForceMelee = &gv_shooterAutoMelee;
                     pParams->_pEnemiesOff = &gv_shooterNoEnemies;
+                    pParams->_pForceRifle = &gv_shooterAutoRifle;
                 }
             }
 
@@ -75,6 +78,7 @@ namespace sw
                 {
                     pParams->_pForceMelee = nullptr;
                     pParams->_pEnemiesOff = nullptr;
+                    pParams->_pForceRifle = nullptr;
                 }
                 if ( _motionTrace.empty() == false && FileUtil::writeFile( gv_shooterMotionTrace.getPath(), _motionTrace ).has_value() == false )
                     SW_LOG_WARNING_ID( "ShooterGameMode.MotionTraceCouldNot", "[Shooter] motion trace '%#' could not be written", gv_shooterMotionTrace.get().c_str() );

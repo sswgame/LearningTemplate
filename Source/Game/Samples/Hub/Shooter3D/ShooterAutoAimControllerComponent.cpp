@@ -55,6 +55,11 @@ namespace sw
         return _pForceMelee != nullptr && static_cast<int32>( *_pForceMelee ) != 0;
     }
 
+    bool ShooterAutoPlayParams::isRifleForced() const
+    {
+        return _pForceRifle != nullptr && static_cast<int32>( *_pForceRifle ) != 0;
+    }
+
     ShooterAutoAimControllerComponent::ShooterAutoAimControllerComponent( GameObject& owner )
         : AIControllerComponent{ owner }
         , _bMelee{ SW_FALSE }
@@ -109,12 +114,13 @@ namespace sw
         blackboard.set( Internal::kAimErrorKey, MathUtil::abs( MathUtil::wrapAngle( targetYaw - getControlYaw() ) ) );
         blackboard.set( Internal::kAimToleranceKey, _aimTolerance.radians() );
         blackboard.set( Internal::kEngageDistanceKey, _engageDistance );
-        blackboard.set( Internal::kCloseRangeDistanceKey, _closeRangeDistance );
         blackboard.set( Internal::kMeleeReachKey, pPlayer->getMeleeReach() );
         // 근접 강제는 쏘지 않는다. 쏘면 적이 닿는 거리까지 살아 오는지가 교전 결과에 달려 근접이 날지가 판마다 갈렸다.
         // 쏘지 않으면 적은 제 공격 자리(멈춤 거리 1.45 m)까지 오고, 그 자리는 근접 거리(2.2 m) 안이라 휘두름이 반드시 난다.
         const ShooterAutoPlayParams* const pParams      = game::findSubsystem<ShooterAutoPlayParams>();
         const bool                         bMeleeForced = pParams != nullptr && pParams->isMeleeForced();
+        const bool                         bRifleForced = pParams != nullptr && pParams->isRifleForced();
+        blackboard.set( Internal::kCloseRangeDistanceKey, bRifleForced ? 0.0f : _closeRangeDistance );
         blackboard.set( Internal::kMeleeKey, _bMelee == SW_TRUE || bMeleeForced );
         blackboard.set( Internal::kMeleeOnlyKey, bMeleeForced );
         // 무기: 0 소총 · 1 산탄총. 탄은 탄창 + 예비 — 트리가 남은 쪽만 고른다.
