@@ -173,6 +173,15 @@ namespace sw
         FUNCTION( Category = "Appearance", Exec )
         bool applyOptionValue( const hashed_string& parameter, const hashed_string& option );
         /**
+         * @brief 배치할 수 있는 피부 층(문신 · 흉터 · 바디 페인트)을 피부 UV (@p u, @p v)에 크기 @p scale, 각 @p degrees 로 놓습니다. 없으면 층 종류의 기본 색으로 맨 위에 더하고, 있으면 옮깁니다.
+         * @return 층이 없거나 배치를 받지 않거나 아직 입지 않았으면 알리고 false 입니다.
+         */
+        FUNCTION( Category = "Appearance", Exec )
+        bool placeSkinLayer( const hashed_string& layer, float32 u, float32 v, float32 scale, float32 degrees );
+        /** @brief 피부 층 @p layer 를 지웁니다. 그 층이 없으면 false 입니다. */
+        FUNCTION( Category = "Appearance", Exec )
+        bool removeSkinLayer( const hashed_string& layer );
+        /**
          * @brief 지금 입히려는 모습을 전체 선택으로 담습니다(저장 · 공유 코드 · 편집의 입력). 선택 길이면 요청한 선택 위에 슬롯 덮어쓰기를 얹은 것이라 조립 전에도 맞고,
          *        프리셋 길이면 지난 조립의 펼친 프리셋(덮어쓰기 포함)이라 아직 조립하지 않았으면 빈 선택입니다.
          */

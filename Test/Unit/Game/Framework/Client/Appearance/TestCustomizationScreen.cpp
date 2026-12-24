@@ -51,6 +51,10 @@ namespace
                 </Schema>
             </CustomizationSchemaCatalog>)",
                                                                    "test" ) );
+            SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<SkinLayerCatalog>
+                <SkinLayer id="rose" category="Tattoo" mask="rose.mask" placeable="true"/>
+            </SkinLayerCatalog>)",
+                                                                   "test" ) );
             SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<CharacterAppearanceCatalog>
                 <CharacterAppearance id="Base" schema="Human" bodyType="Male" bodyShape="Average"/>
             </CharacterAppearanceCatalog>)",
@@ -130,6 +134,18 @@ SW_TEST_CASE( CustomizationScreenTest, CancelRestoresAndApplyKeeps )
     SW_EXPECT_NEAR( 2.0f, edited._customization.findValue( hashed_string( "Height" ) )->_number._x, 0.01f );
     SW_EXPECT_NEAR( 0.0f, edited._customization.findValue( hashed_string( "Dye" ) )->_number._x, 0.01f );
     SW_EXPECT_TRUE( edited._customization.findValue( hashed_string( "Style" ) )->_option == hashed_string( "Long" ) );
+
+    // 피부 층: 켜면 배치 줄이 살아나고, 슬라이더가 위치를 옮긴다
+    RotatorWidget* pMark  = screen.getTree().findWidget<RotatorWidget>( hashed_string( "Mark.rose" ) );
+    SliderWidget*  pMarkU = screen.getTree().findWidget<SliderWidget>( hashed_string( "Mark.rose.u" ) );
+    SW_REQUIRE_TRUE( pMark != nullptr && pMarkU != nullptr );
+    SW_EXPECT_FALSE( pMarkU->isEnabled() );
+    SW_EXPECT_TRUE( pMark->stepSelection( 1 ) );
+    SW_EXPECT_TRUE( pMarkU->isEnabled() );
+    pMarkU->setValueFromUser( 0.75f );
+    pAppearance->captureSelection( edited );
+    SW_REQUIRE_EQUAL( edited._listSkinLayer.size(), size_t{ 1 } );
+    SW_EXPECT_NEAR( 0.75f, edited._listSkinLayer[0]._offset._x, 0.001f );
 
     // 취소 — 열 때의 선택
     SW_EXPECT_TRUE( screen.onBack() );

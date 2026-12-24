@@ -55,6 +55,21 @@
 	<Screenshot file="race_dyed.ppm"/>
 	<ExpectImagesDiffer first="race_undyed.ppm" second="race_dyed.ppm" minDiffering="0.001"/>
 
+	<!-- 문신 · 흉터: 두 층을 함께 놓고 하나만 지운다 -->
+	<Screenshot file="race_unmarked.ppm"/>
+	<DevCommand line="exec Hero placeSkinLayer paint_war 0.5 0.4 0.3 0"/>
+	<DevCommand line="exec Hero placeSkinLayer tattoo_rose 0.75 0.25 0.2 45"/>
+	<WaitUntil watch="Appearance.SkinLayer" target="Hero" key="count" equals="2" timeoutFrames="10"/>
+	<Expect watch="Appearance.SkinLayer" target="Hero" key="tattoo_rose.angle" near="45" tolerance="0.1"/>
+	<Expect watch="Appearance.SkinLayer" target="Hero" key="paint_war.size" near="0.3" tolerance="0.01"/>
+	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
+	<WaitRenderStable/>
+	<Screenshot file="race_marked.ppm"/>
+	<ExpectImagesDiffer first="race_unmarked.ppm" second="race_marked.ppm" minDiffering="0.0001"/>
+	<DevCommand line="exec Hero removeSkinLayer paint_war"/>
+	<WaitUntil watch="Appearance.SkinLayer" target="Hero" key="count" equals="1" timeoutFrames="10"/>
+	<Expect watch="Appearance.SkinLayer" target="Hero" key="paint_war.u" is="(absent)"/>
+
 	<!-- ⑷ 목소리 -->
 	<DevCommand line="exec Hero applyOptionValue Voice Deep"/>
 	<WaitUntil watch="Appearance.Value" target="Hero" key="Voice" is="Deep" timeoutFrames="10"/>

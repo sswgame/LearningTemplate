@@ -626,6 +626,51 @@ namespace sw
         return applyCustomization( changed, CustomizationKind::Choice );
     }
 
+    bool CharacterAppearanceComponent::placeSkinLayer( const hashed_string& layer, float32 u, float32 v, float32 scale, float32 degrees )
+    {
+        AppearanceSelection selection;
+        captureSelection( selection );
+        const AppearanceDatabase* pDatabase  = findDatabase();
+        const SkinLayerDef*       pDef       = pDatabase != nullptr ? pDatabase->getSkinLayers().findLayer( layer ) : nullptr;
+        const bool                bDressed   = selection._basePresetID.empty() == false;
+        const bool                bPlaceable = pDef != nullptr && pDef->_bPlaceable == SW_TRUE;
+        if ( bDressed == false || bPlaceable == false )
+        {
+            SW_LOG_WARNING_ID( "CharacterAppearance.SkinLayerRejected", "Appearance of '%#' cannot place skin layer '%#' (not dressed, unknown or not placeable)", getOwnerName().c_str(), layer.c_str() );
+            return false;
+        }
+        SkinLayerValue* pValue = VectorUtil::findBy<&SkinLayerValue::_layer>( selection._listSkinLayer, layer );
+        if ( pValue == nullptr )
+        {
+            SkinLayerValue added;
+            added._layer   = layer;
+            added._color   = pDef->_defaultColor;
+            added._opacity = pDef->_defaultOpacity;
+            selection._listSkinLayer.push_back( added );
+            pValue = &selection._listSkinLayer.back();
+        }
+        const float32 size = MathUtil::clamp( scale, SkinLayerValue::kMinScale, SkinLayerValue::kMaxScale );
+        pValue->_offset    = float2{ MathUtil::clamp( u, 0.0f, 1.0f ), MathUtil::clamp( v, 0.0f, 1.0f ) };
+        pValue->_scale     = float2{ size, size };
+        pValue->_rotation  = Radians::fromDegrees( MathUtil::clamp( degrees, -SkinLayerValue::kMaxRotation, SkinLayerValue::kMaxRotation ) );
+        pValue->quantize(); // 공유 코드 · 세이브와 같은 격자 — 보낸 쪽과 받은 쪽의 굽기가 같다
+        applySelection( selection );
+        return true;
+    }
+
+    bool CharacterAppearanceComponent::removeSkinLayer( const hashed_string& layer )
+    {
+        AppearanceSelection selection;
+        captureSelection( selection );
+        const size_t countBefore = selection._listSkinLayer.size();
+        VectorUtil::removeIf( selection._listSkinLayer, [&layer]( const SkinLayerValue& value )
+        { return value._layer == layer; } );
+        if ( selection._listSkinLayer.size() == countBefore )
+            return false;
+        applySelection( selection );
+        return true;
+    }
+
     bool CharacterAppearanceComponent::applyCustomization( const CustomizationValue& value, CustomizationKind kind )
     {
         const utf8* const   pOwnerName = getOwnerName().c_str();

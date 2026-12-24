@@ -7,16 +7,46 @@
 				<item>Source/Game/Framework/Client/Appearance/CustomizationScreen.cpp</item>
 			</origins>
 		</entry>
+		<entry key="Customization.Mark.paint_war" source="War paint" />
+		<entry key="Customization.Mark.scar_cheek" source="Scar" />
+		<entry key="Customization.Mark.tattoo_rose" source="Tattoo" />
+		<entry key="Customization.MarkField.Angle" source="Mark angle" />
+		<entry key="Customization.MarkField.Size" source="Mark size" />
+		<entry key="Customization.MarkField.U" source="Mark position across" />
+		<entry key="Customization.MarkField.V" source="Mark position down" />
 		<entry key="Customization.Option.Bare" source="No hood" />
 		<entry key="Customization.Option.Bearded" source="Bearded" />
+		<entry key="Customization.Option.Bright" source="Bright" />
 		<entry key="Customization.Option.Buns" source="Buns" />
 		<entry key="Customization.Option.Buzzed" source="Buzzed" />
+		<entry key="Customization.Option.Deep" source="Deep" />
+		<entry key="Customization.Option.Default" source="Default" />
+		<entry key="Customization.Option.Heterochromia" source="Heterochromia" />
 		<entry key="Customization.Option.Hooded" source="Hood up" />
 		<entry key="Customization.Option.Long" source="Long" />
+		<entry key="Customization.Option.Natural" source="Natural" />
+		<entry key="Customization.Option.None" source="None" />
+		<entry key="Customization.Option.Off" source="Off" />
+		<entry key="Customization.Option.On" source="On" />
 		<entry key="Customization.Option.Peasant" source="Peasant clothes" />
+		<entry key="Customization.Option.Pointed" source="Pointed" />
 		<entry key="Customization.Option.Ranger" source="Ranger gear" />
+		<entry key="Customization.Option.Rough" source="Rough" />
+		<entry key="Customization.Option.Round" source="Round" />
 		<entry key="Customization.Option.SimpleParted" source="Side part" />
+		<entry key="Customization.Option.Straight" source="Straight" />
+		<entry key="Customization.Option.Swept" source="Swept" />
+		<entry key="Customization.Option.Thick" source="Thick" />
+		<entry key="Customization.Option.Thin" source="Thin" />
+		<entry key="Customization.Option.Tinted" source="Tinted" />
 		<entry key="Customization.Param.ArmLength" source="Arm length" />
+		<entry key="Customization.Param.DyeBoots" source="Boot dye" />
+		<entry key="Customization.Param.DyeLegs" source="Legwear dye" />
+		<entry key="Customization.Param.DyeTop" source="Top dye" />
+		<entry key="Customization.Param.DyeTrim" source="Trim dye" />
+		<entry key="Customization.Param.Dyed" source="Dye clothes" />
+		<entry key="Customization.Param.Ears" source="Ears" />
+		<entry key="Customization.Param.EyeColor" source="Eye color" />
 		<entry key="Customization.Param.Hair" source="Hairstyle" />
 		<entry key="Customization.Param.HairHighlight" source="Highlight color" />
 		<entry key="Customization.Param.HairHighlightAmount" source="Highlight amount" />
@@ -24,9 +54,14 @@
 		<entry key="Customization.Param.HairRoot" source="Root color" />
 		<entry key="Customization.Param.HairTip" source="Tip color" />
 		<entry key="Customization.Param.Hood" source="Hood" />
+		<entry key="Customization.Param.Horns" source="Horns" />
+		<entry key="Customization.Param.IrisColor" source="Iris color" />
+		<entry key="Customization.Param.IrisColorRight" source="Right iris color" />
 		<entry key="Customization.Param.LegLength" source="Leg length" />
 		<entry key="Customization.Param.Outfit" source="Outfit" />
 		<entry key="Customization.Param.ShoulderWidth" source="Shoulder width" />
+		<entry key="Customization.Param.Tail" source="Tail" />
+		<entry key="Customization.Param.Voice" source="Voice" />
 		<entry key="Customization.Swatch" source="Color {index} of {count}">
 			<origins>
 				<item>Source/Game/Framework/Client/Appearance/CustomizationScreen.cpp</item>
