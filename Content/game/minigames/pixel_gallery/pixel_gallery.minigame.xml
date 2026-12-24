@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   픽셀 아트 전시장 — Sprite Fusion 타일셋 셋과 VFX 25 종을 늘어놓은 구경 방. 허브 입구는 자리 61 이다(automation/hub/hub_portals).
-  나가기는 다른 구경 방처럼 minigame.leave 다.
+  플레이어는 일시정지 메뉴의 "미니게임 나가기"(UI 전역 명령 LeaveMinigame)로 나온다.
 -->
 <Minigame name="pixelgallery" map="guid:c48ddae2d46e4a3291f4e037c0f00d40" entry="SceneSwitch" portalSlot="61"/>
