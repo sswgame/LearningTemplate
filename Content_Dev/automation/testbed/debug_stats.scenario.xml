@@ -68,8 +68,13 @@
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] persistent draws: 0" count="0"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] persistent triangles: 0" count="0"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] persistent validation errors: " atLeast="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] persistent load ms: " atLeast="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] persistent texture KiB: " atLeast="1"/>
 	<DevCommand line="hud.print levels Shop"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] Shop load ms: " atLeast="1"/>
+	<!-- Shop 의 격자 머티리얼(prototype_grid_dark)은 텍스처를 쓴다 -->
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] Shop texture KiB: " atLeast="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] Shop texture KiB: 0" count="0"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] Shop draws: " atLeast="1"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] Shop draws: 0" count="0"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] Shop triangles: " atLeast="1"/>
@@ -102,7 +107,12 @@
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[tickcost] spawned last frame: " atLeast="1"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[tickcost] destroyed last frame: " atLeast="1"/>
 	<DevCommand line="profile.trace off"/>
+	<!-- 렌더 통계는 원한 뒤의 프레임부터 찬다 — 첫 `world` 출력 앞에서 원해 둔다 -->
+	<DevCommand line="hud.print renderstats"/>
+	<AdvanceSimulation frames="5"/> <!-- 통계를 원한 뒤의 프레임이 내용 -->
 	<DevCommand line="hud.print world"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[world] shadow views: " atLeast="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[world] shadow views: 0" count="0"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[world] shadow casting lights: " atLeast="1"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[world] lights: 0" count="0"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[world] emitters: " atLeast="1"/>
@@ -112,7 +122,6 @@
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[physics] components: " atLeast="1"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="Physics.SleepingBodies" atLeast="1"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="Physics.AwakeBodies" atLeast="1"/>
-	<Expect watch="Physics.SleepingBodies" atLeast="0"/>
 
 	<!-- 게임플레이 종류별 수(DevFeature_GameplayDebug) — 무대의 기믹은 0 이 아니다 -->
 	<DevCommand line="hud.print gameplay"/>

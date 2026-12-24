@@ -74,6 +74,7 @@ namespace sw
                     return DevCommandFailure::makeFormat( "hud.print: no section '%#' (hud list)", listArgument[0] );
                 const string_view     filter = listArgument.size() > 1 ? string_view( listArgument[1] ) : string_view{};
                 DebugHUDSectionWriter writer{ key };
+                writer.showAllLines();
                 DebugHUDSectionLines::write( *pSection, writer );
                 DevCommandReply reply = DevCommandReply::ok();
                 reply.appendFormat( "[%#]", pSection->_pTitle );
@@ -107,6 +108,7 @@ namespace sw
 
                 const string_view     filter = listArgument.size() > 3 ? string_view( listArgument[3] ) : string_view{};
                 DebugHUDSectionWriter writer{ key };
+                writer.showAllLines();
                 DebugHUDSectionLines::write( *pSection, writer );
                 const DebugHUDRowSort     sort    = bByLabel ? DebugHUDRowSort::Label : DebugHUDRowSort::Value;
                 const vector<DebugHUDRow> listRow = DebugHUDSectionLines::makeRows( writer, filter, sort, bAscending ? SortOrder::Ascending : SortOrder::Descending );
@@ -129,25 +131,15 @@ namespace sw
                 const DebugHUDSectionRegistration* const pSection = pRegistry->findSection( listArgument[0] );
                 if ( pSection == nullptr )
                     return DevCommandFailure::makeFormat( "hud.csv: no section '%#' (hud list)", listArgument[0] );
-                const string& fileName = listArgument[1];
-                if ( DebugHUDSectionLines::isPlainFileName( fileName ) == false )
-                    return DevCommandFailure::makeFormat( "hud.csv: '%#' is not a plain file name", fileName );
-
                 const string_view     filter = listArgument.size() > 2 ? string_view( listArgument[2] ) : string_view{};
                 DebugHUDSectionWriter writer{ key };
+                writer.showAllLines();
                 DebugHUDSectionLines::write( *pSection, writer );
-                const CSVTable table = DebugHUDSectionLines::makeTable( pSection->_pName, writer, filter );
-
-                const ProcessRoots&  roots  = ProcessRoots::get();
-                const AbsolutePath   folder = ( roots._bRunFromParent == 1 ? roots._run : roots._saved ).join( "DebugStats" );
-                const expected<void> ready  = FileUtil::ensureFolderExists( folder );
-                if ( ready.has_value() == false )
-                    return DevCommandFailure::make( ready.error() );
-                const AbsolutePath path = folder.join( fileName );
-                if ( table.writeFile( path ) == false )
-                    return DevCommandFailure::makeFormat( "hud.csv: could not write %#", path.str() );
-                SW_LOG_INFO_ID( "DebugStats.CSVWritten", "debug stats: [%#] rows=%# %#", pSection->_pName, table._listRow.size(), path.str() );
-                return DevCommandReply::okFormat( "%# rows -> %#", table._listRow.size(), path.str() );
+                const CSVTable         table = DebugHUDSectionLines::makeTable( pSection->_pName, writer, filter );
+                const expected<string> path  = DebugHUDSectionLines::writeCSVFile( pSection->_pName, table, listArgument[1] );
+                if ( path.has_value() == false )
+                    return DevCommandFailure::make( path.error() );
+                return DevCommandReply::okFormat( "%# rows -> %#", table._listRow.size(), *path );
             }
 
             /** @brief `hud.budget <섹션> <줄> <상한>` · `hud.budget clear` · `hud.budget reset`(데이터 예산). */
@@ -264,6 +256,22 @@ namespace sw
                 return line._object;
         }
         return GameObjectHandle{};
+    }
+
+    expected<string> DebugHUDSectionLines::writeCSVFile( string_view sectionName, const CSVTable& table, string_view fileName )
+    {
+        if ( isPlainFileName( fileName ) == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "not a plain file name", string( fileName ) } );
+        const ProcessRoots&  roots  = ProcessRoots::get();
+        const AbsolutePath   folder = ( roots._bRunFromParent == 1 ? roots._run : roots._saved ).join( "DebugStats" );
+        const expected<void> ready  = FileUtil::ensureFolderExists( folder );
+        if ( ready.has_value() == false )
+            return unexpected( ready.error() );
+        const AbsolutePath path = folder.join( fileName );
+        if ( table.writeFile( path ) == false )
+            return unexpected( Error{ ErrorKind::ExternalFailure, "could not write the CSV file", string( path.str() ) } );
+        SW_LOG_INFO_ID( "DebugStats.CSVWritten", "debug stats: [%#] rows=%# %#", sectionName, table._listRow.size(), path.str() );
+        return string( path.str() );
     }
 
     CSVTable DebugHUDSectionLines::makeTable( string_view sectionName, const DebugHUDSectionWriter& writer, string_view filter )

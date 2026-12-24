@@ -17,6 +17,7 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Task/TaskFuture.h"
 #include "Core/Task/TaskHandle.h"
+#include "Core/Time/TimePoint.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/SceneKey.h"
@@ -251,6 +252,10 @@ namespace sw
         void setRenderBinding( ISceneRenderBinding* pRenderBinding ) { _pRenderBinding = pRenderBinding; }
         /** @brief 현재 활성 씬을 반환합니다. */
         Scene* getActiveScene() const { return _pActiveScene; }
+#if defined( SW_DO_CHECKS )
+        /** @brief 활성 씬을 비동기로 읽어 바꾸기까지 걸린 시간입니다. 그 길로 열지 않았으면 없습니다(디버그 통계). */
+        optional<Duration> findActiveSceneLoadDuration() const { return _activeLoadDuration; }
+#endif
         /**
          * @brief 활성 씬의 오브젝트 매니저입니다. 활성 씬이 없으면 nullptr 입니다.
          * @details 활성 씬을 다루는 개발 명령 · 자동화 · 디버그 HUD · 게임 인스턴스 · 에디터가 모두 이 한 곳으로 찾는다 —
@@ -463,13 +468,17 @@ namespace sw
         WorldPlayChangedDelegate        _onWorldPlayChanged;        ///< `onWorldPlayChanged`
         NetLinkValue                    _netLink;                   ///< 새로 받아들이는 씬에 올릴 넷 링크(`setNetLink`). 비어 있으면 올리지 않는다
 
-        unique_ptr<PreloadJob>        _pScenePreload;              ///< 로드 중이거나 끝난 지 얼마 안 된 씬의 프리로드. 없으면 nullptr
-        uint32                        _preloadHeldFrames;          ///< 로드가 끝난 뒤 프리로드를 붙들고 지난 프레임 수
-        vector<AheadPreload>          _listAheadPreload;           ///< 열기 전에 미리 읽는 씬들(`preloadScene`)
-        SceneLoadLeakCheck            _leakCheck;                  ///< 씬 로드 누수 곡선 감시 값(`startLoadLeakCheck`)
-        unique_ptr<ScenePlaySnapshot> _heldPlaySnapshot;           ///< 에디터 모듈 리로드 동안 맡은 롤백 스냅샷(`holdPlaySnapshot`). 없으면 nullptr
-        uint32                        _activeUpdateHoldCount{ 0 }; ///< 살아 있는 `holdActiveSceneUpdate` 구독 수(게임 스레드)
-        SubscriptionList<>            _activeUpdateHolds;          ///< `holdActiveSceneUpdate` 가 낸 구독 — 맨 끝이라 먼저 닫힌다
+        unique_ptr<PreloadJob>        _pScenePreload;     ///< 로드 중이거나 끝난 지 얼마 안 된 씬의 프리로드. 없으면 nullptr
+        uint32                        _preloadHeldFrames; ///< 로드가 끝난 뒤 프리로드를 붙들고 지난 프레임 수
+        vector<AheadPreload>          _listAheadPreload;  ///< 열기 전에 미리 읽는 씬들(`preloadScene`)
+        SceneLoadLeakCheck            _leakCheck;         ///< 씬 로드 누수 곡선 감시 값(`startLoadLeakCheck`)
+        unique_ptr<ScenePlaySnapshot> _heldPlaySnapshot;  ///< 에디터 모듈 리로드 동안 맡은 롤백 스냅샷(`holdPlaySnapshot`). 없으면 nullptr
+#if defined( SW_DO_CHECKS )
+        MonotonicNanoseconds _loadStartTime{};    ///< `dispatchLoad` 가 로드 잡을 띄운 시각
+        optional<Duration>   _activeLoadDuration; ///< `findActiveSceneLoadDuration`
+#endif
+        uint32             _activeUpdateHoldCount{ 0 }; ///< 살아 있는 `holdActiveSceneUpdate` 구독 수(게임 스레드)
+        SubscriptionList<> _activeUpdateHolds;          ///< `holdActiveSceneUpdate` 가 낸 구독 — 맨 끝이라 먼저 닫힌다
 
         SW_SUBSYSTEM_SLOT( SceneSubsystem, Required, GameVisible );
     };

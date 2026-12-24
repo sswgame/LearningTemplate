@@ -126,6 +126,25 @@ SW_TEST_CASE( RenderDebugRegistryTest, StatsOnlyWhenWanted )
 }
 
 /**
+ * @brief [RenderDebugRegistryTest] 적은 그림자 뷰 수가 그 프레임의 통계에 들고, 적지 않은 다음 프레임은 0 이다
+ */
+SW_TEST_CASE( RenderDebugRegistryTest, ShadowViewsArePerFrame )
+{
+    RenderDebugRegistrySubsystem registry;
+    const hashed_string          pass( "Shadow" );
+    registry.requestStats();
+    registry.beginFrame( { pass } );
+    registry.recordShadowViews( 5 );
+    registry.endFrame();
+    SW_EXPECT_EQUAL( 5u, registry.getStats()._shadowViewCount );
+
+    registry.requestStats();
+    registry.beginFrame( { pass } );
+    registry.endFrame();
+    SW_EXPECT_EQUAL( 0u, registry.getStats()._shadowViewCount );
+}
+
+/**
  * @brief [RenderDebugRegistryTest] 처리하지 않은 버퍼 읽기 요청은 새 요청으로 바뀌고, 꺼내면 비어 있다
  */
 SW_TEST_CASE( RenderDebugRegistryTest, BufferReadRequestIsReplaced )

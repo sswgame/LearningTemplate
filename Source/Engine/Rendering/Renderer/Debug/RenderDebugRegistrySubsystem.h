@@ -174,6 +174,8 @@ namespace sw
         void recordBatch( uint64 meshHash, string_view meshName, string_view materialName, uint64 triangleCount );
         /** @brief 새 멀티 드로우가 시작된 까닭 하나를 셉니다(`None` 은 세지 않는다). */
         void recordGroupBreak( DrawGroupBreak reason );
+        /** @brief 이 프레임에 주 시점이 그리는 그림자 뷰 수를 적습니다(렌더 스레드). */
+        void recordShadowViews( uint32 viewCount );
         /** @brief 프레임을 끝내고 기록 · 통계를 공개합니다(렌더 스레드). */
         void endFrame();
 
@@ -267,6 +269,7 @@ namespace sw
         optional<uint32> _stopOrder                                            SW_GUARDED_BY( _frameMutex ); ///< 멈춤 패스의 실행 순서(없으면 건너뛰지 않는다)
         uint64 _frameDrawCount                                                 SW_GUARDED_BY( _frameMutex ){ 0 };
         uint64 _frameTriangleCount                                             SW_GUARDED_BY( _frameMutex ){ 0 };
+        uint32 _frameShadowViewCount                                           SW_GUARDED_BY( _frameMutex ){ 0 };
 
         ToolState<uint32> _computeBindingLogFrames{ *this, 0u };
 

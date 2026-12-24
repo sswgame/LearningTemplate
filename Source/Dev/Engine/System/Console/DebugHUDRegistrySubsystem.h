@@ -57,10 +57,17 @@ namespace sw
         /** @brief HUD 틀(레지스트리 · HUD · 에디터 HUD 뷰 · 테스트)만 만든다 — 열쇠를 받아 섹션 본문에 넘긴다(`getSceneIterationKey`). */
         explicit DebugHUDSectionWriter( const SceneIterationKey& key );
 
-        /** @brief 줄 · 그래프 · 줄 상한을 비웁니다(칸은 남긴다). */
+        /** @brief 줄 · 그래프 · 줄 상한을 비웁니다(칸과 `showAllLines` 는 남긴다). */
         void reset();
         /**
-         * @brief 지금부터 줄을 @p maxLines 개까지만 받습니다. 넘친 줄은 세어 마지막 한 줄(`... N more`)로 적는다. `reset` 이 푼다.
+         * @brief 줄과 항목을 자르지 않습니다. 스크롤 · 정렬 · 거르기를 하는 곳(Debug Stats 창 · `hud.print` · `hud.sort` · `hud.csv`)이 켭니다.
+         * @details 섹션 본문에서 잘라 두면 창의 거르기 · 정렬이 잘린 목록만 본다. 화면이 고정된 HUD 만 상한을 쓴다(언리얼 Stats 창은 전부 보인다).
+         */
+        void showAllLines() { _bShowAllLines = SW_TRUE; }
+        /** @brief 항목 @p count 개 가운데 적을 수입니다. HUD 면 @p hudLimit 까지, `showAllLines` 면 모두입니다. */
+        size_t getShownCount( size_t count, size_t hudLimit ) const { return _bShowAllLines != SW_FALSE || count < hudLimit ? count : hudLimit; }
+        /**
+         * @brief 지금부터 줄을 @p maxLines 개까지만 받습니다(`showAllLines` 면 상한을 두지 않는다). 넘친 줄은 세어 마지막 한 줄(`... N more`)로 적는다. `reset` 이 푼다.
          * @details 섹션마다 줄 수와 남은 수를 손으로 세면 상한 · 표시가 자리마다 갈려 글쓴이가 맡는다(고정 용량 HUD).
          */
         void setRemainingLineLimit( uint32 maxLines );
@@ -105,6 +112,7 @@ namespace sw
         uint32               _lineCount;
         uint32               _lineLimit;        ///< 이 수 이상의 줄은 남은 수로만 센다(`setRemainingLineLimit`)
         uint32               _skippedLineCount; ///< 상한을 넘어 적지 않은 줄 수
+        uint8                _bShowAllLines;    ///< 상한을 보지 않는다(`showAllLines`)
     };
 } // namespace sw
 

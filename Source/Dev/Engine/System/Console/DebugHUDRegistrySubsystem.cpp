@@ -53,6 +53,7 @@ namespace sw
         , _lineCount{ 0 }
         , _lineLimit{ kNoLineLimit }
         , _skippedLineCount{ 0 }
+        , _bShowAllLines{ SW_FALSE }
     {
     }
 
@@ -72,7 +73,7 @@ namespace sw
 
     void DebugHUDSectionWriter::setRemainingLineLimit( uint32 maxLines )
     {
-        _lineLimit        = _lineCount + maxLines;
+        _lineLimit        = _bShowAllLines != SW_FALSE ? kNoLineLimit : _lineCount + maxLines;
         _skippedLineCount = 0;
     }
 

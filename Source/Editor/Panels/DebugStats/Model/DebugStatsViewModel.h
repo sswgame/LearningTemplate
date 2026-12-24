@@ -12,11 +12,16 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Diagnostics/Profiling/FrameProfilerEnableRequest.h"
+
 #include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {
     class DebugHUDSectionWriter;
+    class DebugStatHistory;
+
+    struct CSVTable;
 } // namespace sw
 
 namespace sw::editor
@@ -27,7 +32,8 @@ namespace sw::editor
         string _label{};
         string _value{};
         uint8  _bWarning{ SW_FALSE };
-        uint8  _bLinked{ SW_FALSE }; ///< 누르면 그 오브젝트를 고른다
+        uint8  _bLinked{ SW_FALSE };   ///< 누르면 그 오브젝트를 고른다
+        uint8  _bSelected{ SW_FALSE }; ///< 그래프를 보이는 줄
     };
 
     /** @brief 지도의 점 하나입니다(그릴 값만). 자리는 지도 칸 [0, 1]² 입니다. */
@@ -43,7 +49,14 @@ namespace sw::editor
         vector<string>             _listSection{}; ///< 섹션 이름
         uint32                     _sectionIndex{ 0 };
         vector<DebugStatsTableRow> _listRow{};
-        vector<DebugStatsMapDot>   _listMapDot{}; ///< `map` 섹션을 볼 때만 찹니다
+        vector<DebugStatsMapDot>   _listMapDot{};   ///< `map` 섹션을 볼 때만 찹니다
+        vector<float32>            _listGraph{};    ///< 고른 줄의 지난 값(오래된 것부터). 고른 줄이 없으면 섹션이 건 그래프(프레임 시간)
+        string                     _graphTitle{};   ///< 고른 줄 이름(섹션 그래프면 빈 글)
+        string                     _exportStatus{}; ///< 마지막 CSV 내보내기의 결과(경로나 실패 이유)
+        float32                    _graphMin{ 0.0f };
+        float32                    _graphMax{ 0.0f };
+        float32                    _graphAverage{ 0.0f };
+        uint32                     _warningCount{ 0 }; ///< `_listRow` 가운데 예산을 넘은 줄 수
     };
 
     /**
@@ -64,15 +77,27 @@ namespace sw::editor
         void setFilter( string_view filter );
         /** @brief 0 번 칸(이름) · 1 번 칸(값)으로 정렬합니다. */
         void setSort( uint32 column, SortOrder order );
-        /** @brief 표의 @p row 줄이 가리키는 오브젝트를 고르고 디버그 대상으로 삼고 씬 뷰 카메라를 옮깁니다. 가리키는 것이 없거나 사라졌으면 false 입니다. */
+        /** @brief 정렬을 풀고 섹션이 적은 차례로 돌립니다(머리글을 세 번째 누른 것). */
+        void clearSort();
+        /** @brief 표의 @p row 줄의 그래프를 보이고, 오브젝트를 가리키는 줄이면 고르고 디버그 대상으로 삼고 씬 뷰 카메라를 옮깁니다. 오브젝트를 고르지 않았으면 false 입니다. */
         bool selectRow( uint32 row );
         /** @brief 지도 칸 좌표 @p target 근처(@p maxDistance)의 점을 `selectRow` 처럼 고릅니다. 가까운 점이 없으면 false 입니다. */
         bool selectMapPoint( const float2& target, float32 maxDistance );
+        /** @brief 지금 섹션의 줄(거르기 적용)을 `DebugStats/<섹션>.csv` 에 씁니다(`hud.csv` 와 같은 길). */
+        void exportCSV();
+        /** @brief 지금 섹션의 지난 값(시간순, 4 Hz)을 `DebugStats/<섹션>-history.csv` 에 씁니다. */
+        void exportHistoryCSV();
+        /** @brief 끝난(성공 · 실패) 내보내기 수입니다. */
+        uint32 getExportCount() const { return _exportCount; }
+        /** @brief 섹션이 프레임 프로파일러를 쓰면 켜 둔 요청을 놓습니다(창이 닫히거나 가려질 때). 다시 그리면 다시 겁니다. */
+        void releaseProfiler();
 
     private:
         static constexpr uint32 kUnsorted = 0xFFFFFFFFu;
 
-        void rebuild( DebugStatsViewState& outState );
+        void rebuild( DebugStatsViewState& outState, bool bSample );
+        void rebuildGraph( DebugStatsViewState& outState );
+        void finishExport( const CSVTable& table, string_view fileName );
         void rebuildMap( DebugStatsViewState& outState );
         bool selectObject( GameObjectHandle handle );
 
@@ -82,6 +107,13 @@ namespace sw::editor
         vector<float2>                    _listMapPosition;
         vector<GameObjectHandle>          _listMapObject; ///< `_listMapPosition` 과 같은 번호
         string                            _filter;
+        unique_ptr<DebugStatHistory>      _pHistory;
+        vector<string>                    _listRowLabel;  ///< 마지막으로 낸 줄과 같은 번호
+        string                            _sectionName;   ///< 지금 보는 섹션(CSV 파일 이름)
+        string                            _selectedLabel; ///< 그래프를 보이는 줄 이름(없으면 빈 글)
+        string                            _exportStatus;
+        FrameProfilerEnableRequest        _profilerRequest;
+        uint32                            _exportCount;
         Duration                          _refreshTimer;
         uint32                            _sectionIndex;
         uint32                            _sortColumn;

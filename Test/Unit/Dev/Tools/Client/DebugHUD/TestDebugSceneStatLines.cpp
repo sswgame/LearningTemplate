@@ -104,8 +104,10 @@ SW_TEST_CASE( DebugStats, LightLines )
         sw::RenderPassStats{  "CSMShadow",  6, 60},
         sw::RenderPassStats{    "GBuffer", 10, 90}
     };
+    stats._shadowViewCount = 7;
     sw::DebugHUDSectionWriter writer{ sw::SceneIterationTestAccess::getKey() };
     sw::DebugSceneStatLines::writeLights( writer, manager, &stats );
+    SW_EXPECT_EQUAL( sw::string( "7" ), readValue( writer, "shadow views" ) );
     SW_EXPECT_EQUAL( sw::string( "3" ), readValue( writer, "lights" ) );
     SW_EXPECT_EQUAL( sw::string( "1" ), readValue( writer, "shadow casting lights" ) );
     SW_EXPECT_EQUAL( sw::string( "2 (10 draws)" ), readValue( writer, "shadow passes" ) );
@@ -200,8 +202,8 @@ SW_TEST_CASE( DebugStats, TickCostLines )
 {
     sw::FrameProfilerSubsystem                profiler;
     const sw::vector<sw::DebugSceneTypeCount> listType{
-        sw::DebugSceneTypeCount{sw::hashed_string( "FastType" ), 1},
-        sw::DebugSceneTypeCount{sw::hashed_string( "SlowType" ), 4}
+        sw::DebugSceneTypeCount{sw::hashed_string( "FastType" ), 1, 1},
+        sw::DebugSceneTypeCount{sw::hashed_string( "SlowType" ), 5, 4}
     };
     sw::DebugHUDSectionWriter writer{ sw::SceneIterationTestAccess::getKey() };
     sw::DebugSceneStatLines::writeTickCost( writer, profiler, listType, 2 );
@@ -219,6 +221,11 @@ SW_TEST_CASE( DebugStats, TickCostLines )
     SW_EXPECT_EQUAL( sw::string( "0" ), readValue( writer, "destroyed last frame" ) );
     SW_EXPECT_EQUAL( sw::string( "2.000 ms (4)" ), readValue( writer, "tick SlowType" ) );
     SW_EXPECT_EQUAL( sw::string( "(missing)" ), readValue( writer, "tick FastType" ) ); // 상한 1
+
+    writer.reset();
+    writer.showAllLines();
+    sw::DebugSceneStatLines::writeTickCost( writer, profiler, listType, 1 );
+    SW_EXPECT_EQUAL( sw::string( "0.500 ms (1)" ), readValue( writer, "tick FastType" ) );
 }
 
 /** @brief [DebugStats] 강체 · 컴포넌트 수와 깨움 · 잠듦 감시 값 */
@@ -295,6 +302,7 @@ SW_TEST_CASE( DebugStats, LevelLinesCountRendererDraws )
     SW_EXPECT_EQUAL( sw::string( "2" ), readValue( writer, "persistent draws" ) );
     SW_EXPECT_EQUAL( sw::string( "36" ), readValue( writer, "persistent triangles" ) );
     SW_EXPECT_EQUAL( sw::string( "0" ), readValue( writer, "persistent validation errors" ) );
+    SW_EXPECT_EQUAL( sw::string( "0" ), readValue( writer, "persistent texture KiB" ) ); // 텍스처 프로퍼티가 없는 머티리얼
 }
 #endif
 
