@@ -19,6 +19,7 @@ namespace sw
         , _serviceCatalog{}
         , _buildingCatalog{}
         , _goodCatalog{}
+        , _tradeCatalog{}
         , _listHouseLevel{}
         , _roadCost{ CityCatalogRootDef{}._roadCost }
         , _rules{}
@@ -48,6 +49,7 @@ namespace sw
             Element::of<&CityCatalog::_terrainCatalog>( "Terrain" ).uncounted(),
             Element::of<&CityCatalog::_serviceCatalog>( "Service" ).uncounted(),
             Element::of<&CityCatalog::_goodCatalog>( "Good" ).uncounted(),
+            Element::of<&CityCatalog::loadTrade>( "Trade" ).uncounted(),
             Element::of<&CityCatalog::loadBuilding>( "Building" ),
             Element::of<&CityCatalog::loadHouseLevel>( "HouseLevel" ).uncounted(),
             Element::of<&CityCatalog::_rules>( "Rules" ).uncounted().required(), // 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다
@@ -71,6 +73,17 @@ namespace sw
             context.addError( "CityCatalog.NoBuildingKindHouse", "no building has kind=\"House\" - nobody can live in this city" );
         // 틀린 행 하나(빠진 필수 색 · 모르는 땅)는 파일째 실패다 — 그 행만 빼고 열면 건물 하나가 조용히 사라진 도시가 선다. 까닭은 행 읽기가 이미 남겼다.
         return result;
+    }
+
+    bool CityCatalog::loadTrade( const XMLNode& node, ValidationContext& context )
+    {
+        auto [trade, bValid] = XMLFields::readProperties<CityTradeDef>( node, context );
+        if ( bValid && _goodCatalog.find( trade._good ) == nullptr )
+        {
+            context.addError( "CityCatalog.TradeNeedsUnknownGood", "trade '%#' needs an unknown good '%#'", trade._id.c_str(), trade._good.c_str() );
+            bValid = false;
+        }
+        return bValid && GameDataXML::addUnique( trade, context, _tradeCatalog );
     }
 
     bool CityCatalog::loadBuilding( const XMLNode& node, ValidationContext& context )

@@ -49,6 +49,8 @@ namespace sw
         CityPlaceResult submitPlaceBuilding( const hashed_string& buildingID, const int2& tile );
         /** @brief 타일의 건물 · 도로를 허뭅니다. 허물 것이 없거나 판이 열리기 전이면 false 입니다. */
         [[nodiscard]] bool submitDemolish( const int2& tile );
+        /** @brief 이웃 거래를 하나 더 엽니다(모두 열려 있으면 닫는다). 판이 열리기 전이거나 거래가 없으면 false 입니다. */
+        [[nodiscard]] bool submitTradeStep();
         /** @brief 일시정지 · 빠르게 · 느리게 입력입니다. 판이 열리기 전이면 false 입니다. 시계를 다른 길로 미는 디렉터는 덮어 거절한다. */
         [[nodiscard]] virtual bool submitTimeInput( GameSpeedCommand command );
 
@@ -72,7 +74,11 @@ namespace sw
         void logStatus() const override;
         /** @brief 도시의 인구입니다. */
         FUNCTION( Watch = "City.Population", Tooltip = "Population of the city" )
-        optional<int32>   findPopulation() const { return _city.transform( &CitySimulation::getPopulation ); }
+        optional<int32> findPopulation() const { return _city.transform( &CitySimulation::getPopulation ); }
+        FUNCTION( Watch = "City.OpenTrades", Tooltip = "Open trade deals with neighbour cities" )
+        optional<int32> findOpenTradeCount() const { return _city.transform( &CitySimulation::getOpenTradeCount ); }
+        FUNCTION( Watch = "City.TradeUnits", Tooltip = "Goods moved by trade deals" )
+        optional<int32>   findTradeUnitCount() const { return _city.transform( &CitySimulation::getTradeUnitCount ); }
         const DevCounter& getBuildCount() const { return _buildCount; }       ///< 명령으로 깔거나 지은 수(성공만 — 감시 값만 읽는 개발 전용 칸)
         const DevCounter& getDemolishCount() const { return _demolishCount; } ///< 명령으로 허문 수(개발 전용 칸)
 

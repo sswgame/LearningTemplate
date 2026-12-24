@@ -49,7 +49,7 @@ namespace sw
         // 입력 액션은 입력 맵에 있어야 한다. 입력이 없는 실행(헤드리스)은 보지 않는다.
         const InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
         const bool                  bValid = pInput != nullptr && pInput->getInputMap().hasAllActions( { &_placeAction, &_demolishAction, &_nextToolAction, &_previousToolAction, &_roadToolAction, &_autoPlanAction,
-                                                                                                         &_pauseAction, &_fasterAction, &_slowerAction, &_statusAction },
+                                                                                                         &_pauseAction, &_fasterAction, &_slowerAction, &_statusAction, &_tradeAction },
                                                                                                        "CityBuildInputComponent" );
         _bActionsValid                     = bValid ? SW_TRUE : SW_FALSE;
     }
@@ -104,6 +104,8 @@ namespace sw
         }
         if ( inputMap.wasActionTriggered( _statusAction ) )
             director.logStatus();
+        if ( inputMap.wasActionTriggered( _tradeAction ) && director.submitTradeStep() )
+            SW_LOG_INFO_ID( "City.TradeChanged", "[City] 이웃 거래 %# 건이 열려 있습니다", director.findOpenTradeCount().value_or( 0 ) );
 
         updateCursor( inputMap.getManager(), director, inputMap );
         if ( _bCursorValid == SW_FALSE )
