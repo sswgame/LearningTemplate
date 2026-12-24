@@ -86,5 +86,14 @@
 	<DevCommand line="cine.throw Director Barrel"/>
 	<WaitUntil watch="Object.Property" target="Barrel" key="ExplosiveBarrelComponent._bExploded" equals="1" timeoutFrames="120"/>
 	<WaitUntil watch="Object.DistanceTo" target="Scrap00" key="Barrel" atLeast="2.5" timeoutFrames="180"/>
+
+	<!-- 입김: 장치 없이 세기를 넣어 바람이 작은 물체를 민다 -->
+	<DevCommand line="object.place Hero 10 0 9.3"/>
+	<Expect watch="Object.DistanceTo" target="Feather" key="FeatherMark" atMost="0.15"/>
+	<DevCommand line="cine.mic Director 0"/> <!-- 장치가 없는 기계에서도 돌게 끄기만 부른다 -->
+	<DevCommand line="cine.breath Director 0.8"/>
+	<WaitUntil watch="Object.Property" target="Director" key="CinematicActionDemoComponent._breathCount" equals="1" timeoutFrames="60"/>
+	<DevCommand line="cine.breath Director 0"/>
+	<WaitUntil watch="Object.DistanceTo" target="Feather" key="FeatherMark" atLeast="0.4" timeoutFrames="180"/>
 	<Pass/>
 </Scenario>

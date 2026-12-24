@@ -13,6 +13,7 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Platform/Input/Devices/MicrophoneDevice.h"
 #include "Engine/Platform/Input/Feedback/HapticEffectDef.h"
 
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
@@ -31,6 +32,7 @@
 namespace sw
 {
     class GameObject;
+    class GameObjectManager;
 
     /** @brief 재질 하나를 만졌을 때의 진동입니다. */
     REFLECT()
@@ -88,6 +90,12 @@ namespace sw
         /** @brief 작업대 곁에서 무기 개조를 시작합니다. 손질하는 시간이 지나면 끝납니다. */
         [[nodiscard]] FUNCTION( DevCommand = "cine.mod", Tooltip = "Start a weapon modification at the workbench" ) bool modifyWeapon( const hashed_string& recipeID );
 
+        /** @brief 마이크를 켜고(1) 끕니다(0). 장치가 없으면 false 입니다. */
+        [[nodiscard]] FUNCTION( DevCommand = "cine.mic", Tooltip = "Open (1) or close (0) the microphone for breath input" ) bool useMicrophone( float32 on );
+        /** @brief 마이크 대신 쓸 입김 세기입니다. 0 이면 마이크를 읽습니다(장치 없는 시나리오가 씁니다). */
+        FUNCTION( DevCommand = "cine.breath", Tooltip = "Feed a breath level instead of the microphone; 0 reads the microphone" )
+        void feedBreath( float32 level ) { _fedBreath = level; }
+
     protected:
         void               serializeGameState( StateIO& io ) override;
         [[nodiscard]] bool startGame() override;
@@ -109,6 +117,9 @@ namespace sw
         void updateJet( GameSeconds frameTime, GameObject& player );
         void updatePickups( const float3& playerPosition );
         void updateBench( GameSeconds frameTime );
+        void updateBreath( GameSeconds frameTime, const float3& playerPosition );
+        /** @brief 입김 한 번을 `_breathPosition` 에서 바람으로 냅니다. 게임 스레드, 틱 밖입니다. */
+        void applyBreathWind( GameObjectManager& manager ) const;
         void showFinisherCamera( bool bFinisher );
 
     private:
@@ -148,6 +159,10 @@ namespace sw
         ListenRules _listenRules{};
         PROPERTY( Category = "Rules", DisplayName = "Gadget" )
         GadgetRules _gadgetRules{};
+        PROPERTY( Category = "Rules", DisplayName = "Breath" )
+        BreathRules _breathRules{};
+        PROPERTY( Category = "Rules", DisplayName = "Breath Wind Speed", Min = 0.0 )
+        float32 _breathWindSpeed{ 6.0f };
         PROPERTY( Category = "Rules", DisplayName = "Enemy Health", Min = 1.0 )
         float32 _enemyHealth{ 100.0f };
         PROPERTY( Category = "Rules", DisplayName = "Upgrade Time", Min = 0.0, Units = s )
@@ -180,6 +195,8 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _craftCount{ 0 };
         PROPERTY( RuntimeState )
+        int32 _breathCount{ 0 };
+        PROPERTY( RuntimeState )
         bool _bPuzzleSolved{ false }; ///< NOLINT(sw-bool-flag): 리플렉션 감시 칸이라 주소가 필요하다
         PROPERTY( RuntimeState )
         bool _bEnraged{ false }; ///< NOLINT(sw-bool-flag): 리플렉션 감시 칸이라 주소가 필요하다
@@ -197,6 +214,10 @@ namespace sw
         BarkBoard                              _barkBoard;
         ListenSense                            _listenSense;
         GadgetSlot                             _gadget;
+        MicrophoneDevice                       _microphone;
+        BreathDetector                         _breathDetector;
+        float3                                 _breathPosition{};
+        float32                                _fedBreath{ 0.0f };
         vector<float32>                        _listHealth;
         vector<uint8>                          _listAlerted; ///< 경보를 이미 외친 적
         vector<uint8>                          _listBodySeen;

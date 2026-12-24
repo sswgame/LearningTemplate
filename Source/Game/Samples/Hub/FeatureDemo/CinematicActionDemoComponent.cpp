@@ -38,6 +38,7 @@ namespace sw
             static constexpr float32    kPickupDistance   = 1.0f;
             static constexpr float32    kBenchDistance    = 2.5f;
             static constexpr float32    kFallSpeed        = 6.0f;
+            static constexpr float32    kBreathRadius     = 3.0f;
             static constexpr float32    kUpgradeSpinSpeed = 6.0f;
             static constexpr Duration   kFinisherShotTime = Duration::fromMilliseconds( 1200 );
             static constexpr float3     kHeardColor{ 0.4f, 0.9f, 1.0f };
@@ -78,6 +79,8 @@ namespace sw
         , _barkBoard{}
         , _listenSense{}
         , _gadget{}
+        , _microphone{}
+        , _breathDetector{}
         , _listHealth{}
         , _listAlerted{}
         , _listBodySeen{}
@@ -120,11 +123,14 @@ namespace sw
         _finisherShot    = Countdown{};
         _upgrading       = Countdown{};
         _upgradeRecipeID = hashed_string{};
-        _bGroundRead     = SW_FALSE;
-        _bBagFilled      = SW_FALSE;
-        _bListenHeld     = SW_FALSE;
-        _bJetHeld        = SW_FALSE;
-        _bPuzzleOrdered  = SW_FALSE;
+        _breathDetector  = BreathDetector{};
+        _fedBreath       = 0.0f;
+        _microphone.close();
+        _bGroundRead    = SW_FALSE;
+        _bBagFilled     = SW_FALSE;
+        _bListenHeld    = SW_FALSE;
+        _bJetHeld       = SW_FALSE;
+        _bPuzzleOrdered = SW_FALSE;
         return true;
     }
 
@@ -145,6 +151,7 @@ namespace sw
         updateCompanion( frameTime, position );
         updatePickups( position );
         updateBench( frameTime );
+        updateBreath( frameTime, position );
         if ( _finisherShot.update( frameTime ) )
             showFinisherCamera( false );
     }
@@ -514,6 +521,34 @@ namespace sw
             return;
         ++_modCount;
         touch( "metal" );
+    }
+
+    bool CinematicActionDemoComponent::useMicrophone( float32 on )
+    {
+        if ( on != 0.0f )
+            return _microphone.open();
+        _microphone.close();
+        return true;
+    }
+
+    void CinematicActionDemoComponent::updateBreath( GameSeconds frameTime, const float3& playerPosition )
+    {
+        const float32 level = _fedBreath > 0.0f ? _fedBreath : _microphone.pollLevel();
+        if ( _breathDetector.update( _breathRules, frameTime, level ) == false )
+            return;
+        ++_breathCount;
+        _breathPosition                   = playerPosition;
+        const GameObjectManager* pManager = getOwner().getManager();
+        if ( pManager != nullptr )
+        {
+            pManager->executeOrDeferPostTickOnComponent( *this, []( CinematicActionDemoComponent& self, GameObjectManager& manager )
+            { self.applyBreathWind( manager ); } );
+        }
+    }
+
+    void CinematicActionDemoComponent::applyBreathWind( GameObjectManager& manager ) const
+    {
+        GimmickUtil::publishBlast( manager, _breathPosition, CinematicActionDemoInternal::kBreathRadius, _breathWindSpeed );
     }
 
     void CinematicActionDemoComponent::speak( const utf8* pEventName )
