@@ -118,7 +118,8 @@
 		       text="아홉 시에 가게를 잠그고 집에 갔습니다." />
 		<entry source="I never went back to the shop that night."
 		       text="그날 밤에는 가게에 다시 가지 않았습니다." />
-		<entry source="I saw no light in the shop after nine." text="아홉 시 뒤에 가게에 불빛은 없었습니다." />
+		<entry source="I saw no light in the shop after nine."
+		       text="아홉 시 뒤에 가게에 불빛은 없었습니다." />
 		<entry source="In orbit - Move and Use buy from the terminal, the lever lands"
 		       text="궤도 - 이동으로 고르고 사용으로 구매, 레버로 착륙" />
 		<entry source="In orbit - pull the lever to land" text="궤도 - 레버를 당겨 착륙하세요" />
@@ -282,7 +283,8 @@
 		<entry source="The marsh is quiet again" text="늪지가 다시 조용해졌습니다" />
 		<entry source="The party has fainted" text="파티가 모두 쓰러졌습니다" />
 		<entry source="The party has fallen" text="일행이 쓰러졌습니다" />
-		<entry source="The shop window was still lit when I passed at eleven." text="열한 시에 지나갈 때 가게 창에 아직 불이 켜져 있었습니다." />
+		<entry source="The shop window was still lit when I passed at eleven."
+		       text="열한 시에 지나갈 때 가게 창에 아직 불이 켜져 있었습니다." />
 		<entry source="The trail is safe again" text="길이 다시 안전해졌습니다" />
 		<entry source="The warden has fallen" text="파수꾼이 쓰러졌습니다" />
 		<entry source="The warrior wakes." text="전사가 깨어난다." />
