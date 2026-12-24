@@ -63,6 +63,8 @@ namespace sw
          * @return 판이 열렸고 승패가 나지 않아 입력을 받으면 true 입니다(`isAcceptingInput`). 아니면 받지 않고 false 입니다.
          */
         [[nodiscard]] bool submitPlayerInput( float2 move, bool bAttackPressed, bool bDashPressed );
+        /** @brief 무기 교체 누름을 넘깁니다. 커맨드 버튼 3 이라 교체 기술(`CommandMoveEffect::SwapWeapon`)이 받습니다. 받는 조건은 `submitPlayerInput` 과 같습니다. */
+        [[nodiscard]] bool submitWeaponSwap();
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 판이 열렸고 승패가 나지 않아 입력 명령을 받으면 true 입니다. */
@@ -114,6 +116,8 @@ namespace sw
         ActionCombatRoomRules _roomSettings{};
         PROPERTY( Category = "Player", DisplayName = "Command Moves", Tooltip = "Attacks by command with recovery cancel windows; empty keeps the single cooldown attack" )
         vector<CommandMoveDef> _listCommandMove{};
+        PROPERTY( Category = "Player", DisplayName = "Weapon Damage Scales", Tooltip = "Damage multiplier per weapon; a swap move cycles them" )
+        vector<float32> _listWeaponDamageScale{};
         PROPERTY( Category = "Player", DisplayName = "Awakening", Tooltip = "Awakening gauge rules; zero capacity turns it off" )
         AwakeningRules _awakeningRules{};
         PROPERTY( Category = "Room", DisplayName = "Zone ID", Tooltip = "Zone whose clear gate the room locks (ClearGateStateChangedEvent); the room HUD of that zone follows it" )
@@ -145,12 +149,14 @@ namespace sw
         ActionCombatPhase _phase{ ActionCombatPhase::Hall };
         PROPERTY( RuntimeState )
         AwakeningGauge _awakening{};
+        PROPERTY( RuntimeState, Watch = "ActionCombat.Weapon", Tooltip = "Index of the held weapon (Weapon Damage Scales)" )
+        int32 _weaponIndex{ 0 };
         PROPERTY( Transient )
         CommandMoveRunner _moveRunner{}; ///< shortcut: 복원(되감기)하면 입력 버퍼 · 진행 기술이 빈다. 리플레이 판이 커맨드를 쓰면 상태 칸으로 올린다
         PROPERTY( Transient )
         FixedStepTimer _moveTimer{}; ///< 커맨드 걸음(60 Hz)
         PROPERTY( Transient )
-        uint16 _pendingButtons{ 0 }; ///< 아직 커맨드 걸음에 싣지 않은 누름(비트 0 공격, 1 대시)
+        uint16 _pendingButtons{ 0 }; ///< 아직 커맨드 걸음에 싣지 않은 누름(비트 0 공격, 1 대시, 2 무기 교체)
         PROPERTY( Transient )
         float2 _commandMove; ///< 마지막 입력 명령의 이동 축 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
         PROPERTY( Transient )

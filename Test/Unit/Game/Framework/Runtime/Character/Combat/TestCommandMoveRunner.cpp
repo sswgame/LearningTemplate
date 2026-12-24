@@ -23,7 +23,7 @@ namespace
             sw::CommandMoveDef awaken;
             awaken._id      = sw::hashed_string( "awaken" );
             awaken._command = "1+2";
-            awaken._bAwaken = true;
+            awaken._effect  = sw::CommandMoveEffect::Awaken;
             strike._listCancelInto.push_back( sw::hashed_string( "awaken" ) );
             return { strike, rush, awaken };
         }
@@ -67,7 +67,39 @@ SW_TEST_CASE( CommandMoveRunnerTest, ButtonsOneStepApartCountAsTogether )
     (void)runner.step( CommandMoveTestUtil::makeFrame( 5, 1 ), 1 );
     const sw::optional<int32> awaken = runner.step( CommandMoveTestUtil::makeFrame( 5, 2 ), 1 );
     SW_REQUIRE_TRUE( awaken.has_value() );
-    SW_EXPECT_TRUE( runner.getMove( *awaken )._bAwaken );
+    SW_EXPECT_TRUE( runner.getMove( *awaken )._effect == sw::CommandMoveEffect::Awaken );
+}
+
+/** @brief [CommandMoveRunnerTest] 무기 교체는 후딜 캔슬 목록에 든 평타의 후딜만 끊는다 */
+SW_TEST_CASE( CommandMoveRunnerTest, SwapCancelsOnlyListedRecovery )
+{
+    sw::vector<sw::CommandMoveDef> listMove = CommandMoveTestUtil::makeMoves();
+    sw::CommandMoveDef             swap;
+    swap._id      = sw::hashed_string( "swap" );
+    swap._command = "3";
+    swap._effect  = sw::CommandMoveEffect::SwapWeapon;
+    listMove.push_back( swap );
+    listMove[0]._listCancelInto.push_back( swap._id );
+
+    sw::CommandMoveRunner runner;
+    SW_REQUIRE_TRUE( runner.setMoves( listMove ) );
+    (void)runner.step( CommandMoveTestUtil::makeFrame( 5, 1 ), 1 );
+    (void)runner.step( CommandMoveTestUtil::makeFrame( 5 ), 1 );
+    (void)runner.step( CommandMoveTestUtil::makeFrame( 5 ), 1 );
+    const sw::optional<int32> swapped = runner.step( CommandMoveTestUtil::makeFrame( 5, 4 ), 1 );
+    SW_REQUIRE_TRUE( swapped.has_value() );
+    SW_EXPECT_TRUE( runner.getMove( *swapped )._effect == sw::CommandMoveEffect::SwapWeapon );
+    SW_EXPECT_EQUAL( 1, runner.getCancelCount() );
+
+    // rush 의 후딜은 교체를 받지 않는다
+    runner.reset();
+    (void)runner.step( CommandMoveTestUtil::makeFrame( 6 ), 1 );
+    (void)runner.step( CommandMoveTestUtil::makeFrame( 5 ), 1 );
+    (void)runner.step( CommandMoveTestUtil::makeFrame( 6, 1 ), 1 );
+    (void)runner.step( CommandMoveTestUtil::makeFrame( 5 ), 1 );
+    (void)runner.step( CommandMoveTestUtil::makeFrame( 5 ), 1 );
+    SW_EXPECT_FALSE( runner.step( CommandMoveTestUtil::makeFrame( 5, 4 ), 1 ).has_value() );
+    SW_EXPECT_EQUAL( 0, runner.getCancelCount() );
 }
 
 /** @brief [CommandMoveRunnerTest] 읽지 못하는 커맨드가 있으면 목록 전체를 거절한다 */

@@ -60,6 +60,8 @@ namespace sw
         hashed_string _attackAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Dash Action", Tooltip = "InputMap action that dashes (required)" )
         hashed_string _dashAction{};
+        PROPERTY( Category = "Input", DisplayName = "Swap Action", Tooltip = "InputMap action that swaps weapons; empty = none" )
+        hashed_string _swapAction{};
         PROPERTY( Category = "View", DisplayName = "Player View", Tooltip = "Object whose RuleHealthViewComponent shows the player's rule HP (health bar); empty = no bar" )
         GameObjectHandle _playerView{};
         PROPERTY( Category = "View", DisplayName = "Sphere Prefab", Required, Tooltip = "1 m diameter sphere scaled to the actors, projectiles and the player" )
@@ -116,6 +118,8 @@ namespace sw
     {
         // 판이 끝났으면 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
         (void)director.submitPlayerInput( input.getVector2D( _moveAction ), input.wasActionTriggered( _attackAction ), input.wasActionTriggered( _dashAction ) );
+        if ( _swapAction.empty() == false && input.wasActionTriggered( _swapAction ) )
+            (void)director.submitWeaponSwap();
     }
 
     void ActionCombatAvatarComponent::pushPlayerHealthView( GameObjectManager& manager, const ActionCombatGameModeComponent& director )

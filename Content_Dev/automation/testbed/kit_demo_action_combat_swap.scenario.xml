@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  액션 컴뱃의 무기 교체와 교체 캔슬. 둘째 무기(배율 2, 68)로 바꿔 친 평타 한 방이 졸개(HP 50)를 쓰러뜨리고,
+  평타 후딜 중에 다시 바꾸면 캔슬로 센다. 플레이어 입력(KitDemo.Attack · KitDemo.Switch)만 쓴다.
+  감시 값: ActionCombat.Weapon · ActionCombat.Cancels · ActionCombat.Phase.
+-->
+<Scenario name="game.testbed.kit_demo_action_combat_swap" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="kitdemo_actioncombat"/>
+	<WaitUntil watch="ActionCombat.Alive" equals="1" timeoutFrames="120"/>
+	<Expect watch="ActionCombat.Weapon" equals="0"/>
+	<Action name="KitDemo.Switch"/>
+	<WaitUntil watch="ActionCombat.Weapon" equals="1" timeoutFrames="30"/>
+	<Expect watch="ActionCombat.Cancels" equals="0"/> <!-- 쉬는 중의 교체는 캔슬이 아니다 -->
+	<AdvanceSimulation frames="6"/>
+	<Action name="KitDemo.Attack"/>
+	<WaitUntil watch="ActionCombat.Phase" is="Hall" timeoutFrames="60"/>
+	<AdvanceSimulation frames="40"/>
+	<Action name="KitDemo.Attack"/>
+	<AdvanceSimulation frames="6"/>
+	<Action name="KitDemo.Switch"/>
+	<WaitUntil watch="ActionCombat.Weapon" equals="0" timeoutFrames="30"/>
+	<Expect watch="ActionCombat.Cancels" equals="1"/>
+	<Pass/>
+</Scenario>

@@ -18,6 +18,15 @@
 
 namespace sw
 {
+    /** @brief 기술이 나갈 때 하는 일입니다. */
+    ENUM()
+    enum class CommandMoveEffect : uint8
+    {
+        Attack = 0, ///< 공격한다
+        Awaken,     ///< 각성 상태를 연다
+        SwapWeapon  ///< 다음 무기로 바꾼다(후딜 중이면 무기 교체 캔슬 — 던전앤파이터 · 건즈)
+    };
+
     /** @brief 커맨드 기술 하나입니다. 프레임 수는 60 Hz 걸음 기준입니다. */
     REFLECT()
     struct SW_GAME_API CommandMoveDef
@@ -38,8 +47,8 @@ namespace sw
         float32 _damageScale{ 1.0f };
         PROPERTY( Tooltip = "Moves that may interrupt the recovery of this move" )
         vector<hashed_string> _listCancelInto{};
-        PROPERTY( Tooltip = "This move opens the awakening state instead of attacking" )
-        bool _bAwaken{ false };
+        PROPERTY( Tooltip = "What the move does when it becomes active" )
+        CommandMoveEffect _effect{ CommandMoveEffect::Attack };
     };
 } // namespace sw
 
