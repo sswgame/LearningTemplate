@@ -31,6 +31,7 @@ namespace sw
             static constexpr float32  kSpawnHealRate     = 0.15f; ///< 초마다 최대 체력의 비율
             static constexpr float32  kArriveDistance    = 0.01f;
             static constexpr float32  kAimMinLength      = 0.001f;
+            static constexpr float32  kAimReachMaps      = 4.0f;   ///< 겨눔 좌표가 닿을 수 있는 거리(판 크기의 배수)
             static constexpr float32  kClampInside       = 0.999f; ///< 당긴 지점이 반올림으로 사거리를 넘지 않게 두는 안쪽 비율
             static constexpr float32  kCampRespawn       = 30.0f;
             static constexpr float32  kBotLowHealth      = 0.3f;
@@ -453,10 +454,16 @@ namespace sw
                 return false;
             if ( pAbility->_aim == LaneAimKind::Direction && length <= Internal::kAimMinLength )
                 return false;
+            // 겨눔은 화면에서 판 밖을 가리킬 수 있지만 판의 몇 배를 넘는 좌표는 거절한다 — 거리가 무한대가 되면 방향이 0 이 되어 모두가 맞는다.
+            const float32 mapSize = _pCatalog->getRules()._mapSize;
+            const float32 reach   = mapSize * Internal::kAimReachMaps;
+            if ( MathUtil::abs( command._point._x ) > reach || MathUtil::abs( command._point._y ) > reach )
+                return false;
+            const float2 landing{ MathUtil::clamp( command._point._x, 0.0f, mapSize ), MathUtil::clamp( command._point._y, 0.0f, mapSize ) }; // 서는 자리는 판 안이다
             if ( pAbility->_effect == LaneAbilityEffect::Blink )
             {
-                _listUnit[static_cast<size_t>( self )]._position = command._point;
-                champion._destination                            = command._point;
+                _listUnit[static_cast<size_t>( self )]._position = landing;
+                champion._destination                            = landing;
                 champion._bMoving                                = false;
             }
             else if ( pAbility->_effect == LaneAbilityEffect::Heal )
@@ -466,7 +473,7 @@ namespace sw
             }
             else if ( pAbility->_effect == LaneAbilityEffect::Ward )
             {
-                const int32 ward                                 = spawnUnit( LaneUnitKind::Ward, hashed_string( "ward" ), champion._team, command._point );
+                const int32 ward                                 = spawnUnit( LaneUnitKind::Ward, hashed_string( "ward" ), champion._team, landing );
                 _listUnit[static_cast<size_t>( ward )]._lifetime = _pCatalog->getRules()._wardTime;
             }
             else
@@ -568,10 +575,16 @@ namespace sw
             victim._bMoving = false;
             if ( pKiller != nullptr )
             {
-                const int32 bounty = rules._bountyGold * MathUtil::min( victim._streak, rules._bountyCap );
+                const int32 bounty      = rules._bountyGold * MathUtil::min( victim._streak, rules._bountyCap );
+                int32       killsBefore = 0;
+                for ( const LaneChampion& other : _listChampion )
+                {
+                    killsBefore += other._kills;
+                }
+                const int32 firstBonus = killsBefore == 0 ? rules._firstKillGold : 0;
                 ++pKiller->_kills;
                 ++pKiller->_streak;
-                pKiller->_gold += static_cast<float32>( rules._killGold + bounty );
+                pKiller->_gold += static_cast<float32>( rules._killGold + bounty + firstBonus );
                 addExperience( *pKiller, rules._killExperience );
             }
             victim._streak = 0;

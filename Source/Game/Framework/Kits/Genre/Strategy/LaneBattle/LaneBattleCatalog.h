@@ -222,6 +222,8 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _killGold{ 300 };
         PROPERTY( Min = 0 )
+        int32 _firstKillGold{ 100 }; ///< 판의 첫 챔피언 처치에 더 받는 골드
+        PROPERTY( Min = 0 )
         int32 _assistGold{ 150 };
         PROPERTY( Min = 0 )
         int32 _bountyGold{ 100 }; ///< 연속 처치 중인 챔피언을 끊으면 처치 하나마다 더 받는 골드

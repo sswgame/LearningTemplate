@@ -5,7 +5,7 @@
   감시 값: LaneBattle.Phase(0 밴픽, 1 전투, 2 끝) · .Bans · .Units · .PlayerLevel · .PlayerItems · .Kills
   실행: App -scenario=dev/automation/lane_battle/lane_battle_slice.scenario.xml -unattended
 -->
-<Scenario name="game.lane_battle.lane_battle_slice" fixedDelta="0.0166667" timeoutFrames="12000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.lane_battle.lane_battle_slice" fixedDelta="0.0166667" timeoutFrames="30000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="lanebattle"/>
 	<Variable name="gv_hubAutoPlay" value="1"/>
 	<WaitUntil watch="Minigame.Active" is="lanebattle" timeoutWall="60"/>
@@ -20,6 +20,8 @@
 	<!-- 챔피언 4 · 건물 4 에 웨이브와 정글 몬스터가 더해진다 -->
 	<WaitUntil watch="LaneBattle.Units" atLeast="14" timeoutFrames="1200"/>
 	<WaitUntil watch="LaneBattle.PlayerLevel" atLeast="2" timeoutFrames="6000"/>
+	<!-- 봇끼리의 첫 처치(첫 처치 골드가 붙는 자리) -->
+	<WaitUntil watch="LaneBattle.Kills" atLeast="1" timeoutFrames="18000"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<Pass/>
 </Scenario>

@@ -69,15 +69,35 @@ SW_TEST_CASE( LaneBattleTest, ValidatesCommands )
 /** @brief [LaneBattleTest] 자리 바꾸기는 자기 자리에서만 시작하고, 판 밖 목적지는 가장자리까지다(클라이언트 값은 믿지 않는다) */
 SW_TEST_CASE( LaneBattleTest, ClampsUntrustedValues )
 {
+    const sw::string_view pairText =
+        "<LaneBattleCatalog teamSize=\"2\" mapSize=\"60\" draft=\"p0 p1 p0 p1\" draftTime=\"1\" swapTime=\"5\" spell=\"blink\" trinket=\"totem\">"
+        "<Champion id=\"a\" q=\"blink\" w=\"blink\" e=\"blink\" r=\"blink\"/><Champion id=\"b\" q=\"blink\" w=\"blink\" e=\"blink\" r=\"blink\"/>"
+        "<Champion id=\"c\" q=\"blink\" w=\"blink\" e=\"blink\" r=\"blink\"/><Champion id=\"d\" q=\"blink\" w=\"blink\" e=\"blink\" r=\"blink\"/>"
+        "<Ability id=\"blink\" aim=\"Point\" effect=\"Blink\" range=\"6\"/><Ability id=\"totem\" aim=\"Point\" effect=\"Ward\" range=\"8\"/>"
+        "<Unit id=\"minion\"/><Unit id=\"turret\"/><Unit id=\"nexus\"/><Unit id=\"ward\"/>"
+        "<Place id=\"s0\" kind=\"Spawn\" team=\"0\" x=\"30\" y=\"4\"/><Place id=\"s1\" kind=\"Spawn\" team=\"1\" x=\"30\" y=\"56\"/>"
+        "</LaneBattleCatalog>";
+    sw::LaneBattleCatalog pair;
+    SW_EXPECT_TRUE( pair.loadFromDetachedText( pairText ) );
+    sw::LaneBattleMatch drafting;
+    SW_EXPECT_TRUE( drafting.initialize( pair, 3 ) );
+    for ( int32 step = 0; step < 200 && drafting.getDraft().isPicked() == false; ++step )
+    {
+        drafting.step();
+    }
+    sw::LaneCommand swap;
+    swap._kind  = sw::LaneCommandKind::DraftSwap;
+    swap._slot  = 1; // 챔피언 0 은 자리 0 이다
+    swap._value = 0;
+    SW_EXPECT_FALSE( drafting.submit( swap ) );
+    swap._slot  = 0;
+    swap._value = 1;
+    SW_EXPECT_TRUE( drafting.submit( swap ) );
+
     sw::LaneBattleCatalog catalog;
     SW_EXPECT_TRUE( loadSmallCatalog( catalog ) );
     sw::LaneBattleMatch match;
     SW_EXPECT_TRUE( match.initialize( catalog, 3 ) );
-    sw::LaneCommand swap;
-    swap._kind  = sw::LaneCommandKind::DraftSwap;
-    swap._slot  = 1; // 1 인 팀의 챔피언 0 은 자리 0 이다
-    swap._value = 0;
-    SW_EXPECT_FALSE( match.submit( swap ) );
     stepUntilBattle( match );
 
     sw::LaneCommand move;
@@ -142,8 +162,12 @@ SW_TEST_CASE( LaneBattleTest, ShutdownPaysBounty )
     }
     command        = sw::LaneCommand{};
     command._kind  = sw::LaneCommandKind::Cast;
-    command._point = sw::float2{ 10.0f, 56.0f };
+    command._point = sw::float2{ 1.0e30f, 1.0e30f };
+    SW_EXPECT_FALSE( match.submit( command ) ); // 판의 몇 배를 넘는 겨눔은 거절한다(방향이 0 이 되면 모두가 맞는다)
+    const float32 opening = match.getChampions()[0]._gold;
+    command._point        = sw::float2{ 10.0f, 56.0f };
     SW_EXPECT_TRUE( match.submit( command ) );
+    SW_EXPECT_EQUAL( opening + 400.0f, match.getChampions()[0]._gold ); // 처치 300 + 첫 처치 100
     SW_EXPECT_EQUAL( 1, match.getChampions()[0]._streak );
     for ( int32 step = 0; step < 600; ++step )
     {
