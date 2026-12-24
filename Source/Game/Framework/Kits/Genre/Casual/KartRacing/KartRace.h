@@ -248,6 +248,7 @@ namespace sw
         uint8                    _bAI{ SW_FALSE };
         uint8                    _bFinished{ SW_FALSE };
         uint8                    _bWrongWay{ SW_FALSE };
+        uint8                    _bEliminated{ SW_FALSE }; ///< 탈락 경주에서 떨어졌다(`_bFinished` 도 켠다, 기록은 없다)
 
         /** @brief 러버밴딩 배율 `_speedScale` 을 기본 설정의 최고 속도에 걸어 모터에 넣습니다. */
         void applySpeedScale()
@@ -339,6 +340,12 @@ namespace sw
         void                          setRacerAI( int32 racer, const KartAIRules& settings );
         /** @brief 차를 출발 격자에 세우고 카운트다운을 시작합니다. 차가 없으면 아무것도 하지 않습니다. */
         void start();
+        /**
+         * @brief 탈락 경주(마리오 카트 월드 녹아웃 투어)를 켭니다. 선두 무리가 바퀴를 마칠 때마다 뒤의 @p countPerLap 대가 떨어지고 마지막 바퀴는 순위로 끝냅니다.
+         * @details 출발 전(`Waiting` · `Warmup`)에만 바꾸고 아니면 false 입니다. 0 은 끕니다. 남는 차는 한 대 아래로 줄지 않습니다.
+         */
+        [[nodiscard]] bool setKnockoutPerLap( int32 countPerLap );
+        int32              getEliminatedCount() const { return _eliminatedCount; }
 
         void setInput( int32 racer, const KartRacerInput& input );
         /** @brief 프레임 시간만큼 고정 걸음으로 진행하고, 진행한 걸음 수를 반환합니다. */
@@ -378,8 +385,8 @@ namespace sw
         float32 toSeconds( KartStep steps ) const { return steps.getElapsed( StepSeconds{ _settings._step } ).count(); }
         float32 toSeconds( uint64 stepCount ) const { return toSeconds( KartStep{ stepCount } ); }
         int32   getRacerCount() const { return static_cast<int32>( _listRacer.size() ); }
-        /** @brief 순위가 확정된 차 수입니다(결승한 차와 시한에 끝낸 차). */
-        int32            getFinishedCount() const { return _finishedCount; }
+        /** @brief 순위가 확정된 차 수입니다(결승한 차, 시한에 끝낸 차, 탈락한 차). */
+        int32            getFinishedCount() const { return _finishedCount + _eliminatedCount; }
         const KartRacer* findRacer( int32 racer ) const;
         /** @brief @p place 등(1부터)인 차의 번호를 반환합니다. 없으면 비어 있습니다. */
         optional<int32> findRacerAtPlace( int32 place ) const;
@@ -404,10 +411,12 @@ namespace sw
         const ProjectileDef*  findItemProjectile( const KartItemFragment& item ) const;
         KinematicVehicleInput resolveInput( int32 racer, bool& outUseItem );
         /** @brief 차가 이번 걸음에 낸 일 가운데 경기가 알릴 것을 경기 알림으로 옮깁니다. */
-        void    pushVehicleEvents( int32 racer );
-        void    updateProgress( int32 racer );
-        void    finishLap( int32 racer );
-        void    finishRacer( int32 racer );
+        void pushVehicleEvents( int32 racer );
+        void updateProgress( int32 racer );
+        void finishLap( int32 racer );
+        void finishRacer( int32 racer );
+        /** @brief 바퀴 @p completedLap 을 남을 차만큼 마쳤으면 뒤에 처진 차를 탈락시킵니다. */
+        void    applyKnockout( int32 completedLap );
         float32 computeProgress( const KartRacer& kart ) const;
         void    updateItemBoxes( StepSeconds step );
         void    updateProjectiles( float32 deltaTime );
@@ -441,6 +450,12 @@ namespace sw
         KartStep _raceStep{}; ///< 출발 뒤 경기 중에 돈 걸음 수
         PROPERTY( RuntimeState, Min = 0 )
         int32 _finishedCount{ 0 };
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _eliminatedCount{ 0 }; ///< 탈락 순위는 꼴찌부터 채운다
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _knockoutPerLap{ 0 };
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _knockoutLap{ 0 }; ///< 탈락을 이미 정한 마지막 바퀴
         PROPERTY( RuntimeState, Min = 0 )
         optional<float32> _bestLapTime{}; ///< 아무도 바퀴를 마치지 않았으면 비어 있다
         PROPERTY( RuntimeState )

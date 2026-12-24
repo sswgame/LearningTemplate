@@ -80,6 +80,8 @@ namespace sw
         hashed_string _itemAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Jump Action", Tooltip = "InputMap action that hops the kart (required)" )
         hashed_string _jumpAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Knockout Action", Tooltip = "InputMap action that turns this race into a knockout race before the start (required)" )
+        hashed_string _knockoutAction{};
         PROPERTY( Category = "View", DisplayName = "Track Prefab", Required, Tooltip = "Unit piece stretched along the track and across the finish line" )
         AssetRef<PrefabAsset> _trackPrefab{};
         PROPERTY( Category = "View", DisplayName = "Kart Prefab", Required )
@@ -156,6 +158,8 @@ namespace sw
         driver._vehicle._bJumpPressed  = input.wasActionTriggered( _jumpAction ) ? SW_TRUE : SW_FALSE;
         driver._bUseItem               = input.wasActionTriggered( _itemAction ) ? SW_TRUE : SW_FALSE;
         (void)director.submitDriverInput( driver ); // 받는지는 부른 쪽이 보았다
+        if ( input.wasActionTriggered( _knockoutAction ) )
+            (void)director.chooseKnockout(); // 출발 뒤 누름은 버린다
     }
 
     void KartRaceViewComponent::showTrack( GameObjectManager& manager, const KartGameModeComponent& director )

@@ -9,6 +9,7 @@
 #include "Engine/World/Physics/Component/JointComponent.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/WinchComponent.h"
 #include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"
@@ -105,6 +106,38 @@ SW_TEST_CASE( PulleyRigTest, ShorterRopeLiftsSingleLoad )
     pJoint->setRopeLength( 2.0f );
     Internal::run( manager, 120 );
     SW_EXPECT_NEAR( 3.0f, pLoad->getWorldPosition()._y, 0.15f );
+}
+
+/** @brief [PulleyRigTest] 윈치 갈고리: 범위 안의 가장 가까운 동적 강체를 걸어 감아 올리고, 다시 부르면 놓는다 */
+SW_TEST_CASE( PulleyRigTest, WinchHooksAndReleasesTheNearestLooseBody )
+{
+    using Internal = TestPulleyRigInternal;
+    GameObjectManager manager;
+    JointComponent*   pJoint = Internal::addPulley( manager );
+    SW_REQUIRE_NOT_NULL( pJoint );
+    const PropertyInfo* pPoint = pJoint->getTypeInfo()->findProperty( hashed_string( "_pulleyPointA" ) );
+    SW_REQUIRE_NOT_NULL( pPoint );
+    pPoint->setValue<float3>( static_cast<void*>( pJoint ), float3{} );
+    WinchComponent* pWinch = pJoint->getOwner().addComponent<WinchComponent>();
+    SW_REQUIRE_NOT_NULL( pWinch );
+    const PropertyInfo* pRange = pWinch->getTypeInfo()->findProperty( hashed_string( "_hookRange" ) );
+    SW_REQUIRE_NOT_NULL( pRange );
+    pRange->setValue<float32>( static_cast<void*>( pWinch ), 6.0f );
+    RigidBodyComponent* pNear = test::PhysicsTestBodies::addBox( manager, "Near", float3{ 0.0f, 1.0f, 0.0f }, float3{ Internal::kHalf, Internal::kHalf, Internal::kHalf }, PhysicsBodyType::Dynamic );
+    RigidBodyComponent* pFar  = test::PhysicsTestBodies::addBox( manager, "Far", float3{ 30.0f, 1.0f, 0.0f }, float3{ Internal::kHalf, Internal::kHalf, Internal::kHalf }, PhysicsBodyType::Dynamic );
+    SW_REQUIRE_NOT_NULL( pNear );
+    SW_REQUIRE_NOT_NULL( pFar );
+    manager.beginPlay();
+
+    SW_REQUIRE_TRUE( pWinch->toggleHook() );
+    SW_EXPECT_TRUE( pWinch->isHooked() );
+    SW_EXPECT_TRUE( pNear->getOwner().getParent() == &pWinch->getOwner() );
+    SW_EXPECT_TRUE( pFar->getOwner().getParent() == nullptr );
+    SW_EXPECT_NEAR( 4.0f, pWinch->getRopeLength(), 0.01f ); // 바퀴(y 5)에서 짐(y 1)까지
+
+    SW_REQUIRE_TRUE( pWinch->toggleHook() );
+    SW_EXPECT_FALSE( pWinch->isHooked() );
+    SW_EXPECT_TRUE( pNear->getOwner().getParent() == nullptr );
 }
 
 /** @brief [PulleyRigTest] 체인 궤도는 스플라인 길이를 간격으로 나눈 수의 링크를 놓고 흐른 거리를 간격으로 감는다 */

@@ -134,6 +134,12 @@ msgctxt "Bandana"
 msgid "Bandana"
 msgstr "반다나"
 
+#. Context: Dialogue choice
+#: game/dialogue/court/porter.dialogue.xml
+msgctxt "Boast about your cases."
+msgid "Boast about your cases."
+msgstr "맡았던 사건을 자랑한다."
+
 #. Context: Item name
 #: common/data/common.items.xml
 msgctxt "Bone Axe"
@@ -630,6 +636,12 @@ msgctxt "I never went back to the shop that night."
 msgid "I never went back to the shop that night."
 msgstr "그날 밤에는 가게에 다시 가지 않았습니다."
 
+#. Context: Dialogue line
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "I saw no light in the shop after nine."
+msgid "I saw no light in the shop after nine."
+msgstr "아홉 시 뒤에 가게에 불빛은 없었습니다."
+
 #. Context: TextWidget._text
 #: game/ui/coop_scavenger/hud.ui.xml
 msgctxt "In orbit - Move and Use buy from the terminal, the lever lands"
@@ -689,6 +701,18 @@ msgstr "육포"
 msgctxt "Judge"
 msgid "Judge"
 msgstr "재판장"
+
+#. Context: Dialogue speaker name
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "Juror baker"
+msgid "Juror baker"
+msgstr "배심원 빵집 주인"
+
+#. Context: Dialogue speaker name
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "Juror carter"
+msgid "Juror carter"
+msgstr "배심원 마차꾼"
 
 #. Context: TextWidget._text
 #: game/ui/fighting/hud.ui.xml
@@ -918,6 +942,12 @@ msgctxt "No one wins"
 msgid "No one wins"
 msgstr "비겼습니다"
 
+#. Context: Dialogue line
+#: game/dialogue/court/porter.dialogue.xml
+msgctxt "Nobody reads the gate ledger. What do you want?"
+msgid "Nobody reads the gate ledger. What do you want?"
+msgstr "문지기 장부는 아무도 안 보여 줍니다. 무슨 일이오?"
+
 #. Context: Item name
 #: common/data/common.items.xml
 msgctxt "Notched Blade"
@@ -1013,6 +1043,18 @@ msgstr "인구"
 msgctxt "Population cap"
 msgid "Population cap"
 msgstr "인구 한도"
+
+#. Context: Dialogue speaker name
+#: game/dialogue/court/porter.dialogue.xml
+msgctxt "Porter"
+msgid "Porter"
+msgstr "문지기"
+
+#. Context: Dialogue choice
+#: game/dialogue/court/porter.dialogue.xml
+msgctxt "Praise his watch."
+msgid "Praise his watch."
+msgstr "그의 야경을 칭찬한다."
 
 #. Context: TextWidget._text
 #: game/ui/classic_jrpg/hud.ui.xml
@@ -1398,6 +1440,12 @@ msgctxt "Tattered Cape"
 msgid "Tattered Cape"
 msgstr "해진 망토"
 
+#. Context: Dialogue choice
+#: game/dialogue/court/porter.dialogue.xml
+msgctxt "Tell a joke."
+msgid "Tell a joke."
+msgstr "농담을 건넨다."
+
 #. Context: TextWidget._text
 #: game/ui/monster_hunt_rpg/hud.ui.xml
 msgctxt "The beast fears the right oil"
@@ -1488,6 +1536,12 @@ msgctxt "The party has fallen"
 msgid "The party has fallen"
 msgstr "일행이 쓰러졌습니다"
 
+#. Context: Dialogue line
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "The shop window was still lit when I passed at eleven."
+msgid "The shop window was still lit when I passed at eleven."
+msgstr "열한 시에 지나갈 때 가게 창에 아직 불이 켜져 있었습니다."
+
 #. Context: TextWidget._text
 #: game/ui/classic_jrpg/hud.ui.xml
 msgctxt "The trail is safe again"
@@ -1517,6 +1571,12 @@ msgstr "가시 폭발"
 msgctxt "Threat in this weather (%)"
 msgid "Threat in this weather (%)"
 msgstr "이 날씨의 위협(%)"
+
+#. Context: Dialogue choice
+#: game/dialogue/court/porter.dialogue.xml
+msgctxt "Threaten him."
+msgid "Threaten him."
+msgstr "을러댄다."
 
 #. Context: TextWidget._text
 #: game/ui/party_arena/hud.ui.xml
@@ -1583,6 +1643,12 @@ msgstr "쓰기: 수리 · 문 열기 · 구출 · 치료 - 누르고 있으면 �
 msgctxt "Use: take, read, unlock, fight - Light: flashlight - Heal: use or mix"
 msgid "Use: take, read, unlock, fight - Light: flashlight - Heal: use or mix"
 msgstr "쓰기: 줍기 · 읽기 · 풀기 · 싸우기 - 손전등 - 회복: 쓰거나 섞기"
+
+#. Context: Dialogue line
+#: game/dialogue/court/porter.dialogue.xml
+msgctxt "Very well. The witness left by the side gate at eleven."
+msgid "Very well. The witness left by the side gate at eleven."
+msgstr "좋소. 증인은 열한 시에 옆문으로 나갔소."
 
 #. Context: TextWidget._text
 #: game/ui/monster_collector/hud.ui.xml

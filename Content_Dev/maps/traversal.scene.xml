@@ -110,6 +110,62 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<!-- 보드가 굴러가다 멈추는 모래 띠 — 장비의 표면 마찰(`surfaces`)을 본다 -->
+		<entity id="40" name="SandStrip">
+			<GameObject _schemaVersion="0" _name="SandStrip" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-45,0.01,28" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Sand" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="2,0.01,12" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Sand">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,0.02,24" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="14" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="41" name="DragWinch">
+			<GameObject _schemaVersion="0" _name="DragWinch" _bActive="true">
+				<_listComponent>
+					<JointComponent _localID="3002" _localPosition="55,1,0" _jointType="Pulley" _pulleyPointA="0,0,0" />
+					<WinchComponent _localID="3012" _reelSpeed="-1.5" _startLength="6" _minLength="2" _maxLength="8" _hookRange="8" _hookAction="Traversal.Winch" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="42" name="DragRope">
+			<GameObject _schemaVersion="0" _name="DragRope" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _attachOwner="DragWinch" _attachOwnerID="41" _attachComponent="#0000000000000bba" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="1" />
+					<RopeLineComponent _localID="3022" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="43" name="DragCrate">
+			<GameObject _schemaVersion="0" _name="DragCrate" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="55,0.4,5" _bodyType="Dynamic" _layer="Default" _material="Default" _mass="8">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.4,0.4,0.4" _material="Default" />
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="1" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="44" name="Skyline">
+			<GameObject _schemaVersion="0" _name="Skyline" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-60,3,10" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.05,0.1,10" _material="Default" />
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localScale="0.1,0.2,20" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="11" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 		<entity id="9" name="Player">
 			<GameObject _schemaVersion="0" _name="Player" _bActive="true">
 				<_listComponent>
@@ -125,6 +181,7 @@
 							<item>Traversal.Zip</item>
 							<item>Traversal.Slide</item>
 							<item>Traversal.Ride</item>
+							<item>Traversal.Gear</item>
 						</_listButton>
 						<_listAnalog />
 						<_listInputLayer>
@@ -133,10 +190,23 @@
 							<item>TraversalModes</item>
 						</_listInputLayer>
 					</PawnComponent>
-					<CharacterMovementComponent _localID="16355992322027375659" _sprintButton="Sprint" _jumpButton="Jump" _walkSpeed="4" _sprintSpeed="7" _acceleration="30" _deceleration="40" _jumpSpeed="5" _swimSpeed="2.5" _climbPushOffSpeed="3" _climbRelease="0.3" _turnRate="12" _facingMode="MoveDirection" _ropeButton="Traversal.Rope" _zipButton="Traversal.Zip" _slideButton="Traversal.Slide" _rideButton="Traversal.Ride">
-						<_traversalDef _bParkour="true" _bParachute="true">
+					<CharacterMovementComponent _localID="16355992322027375659" _sprintButton="Sprint" _jumpButton="Jump" _walkSpeed="4" _sprintSpeed="7" _acceleration="30" _deceleration="40" _jumpSpeed="5" _swimSpeed="2.5" _climbPushOffSpeed="3" _climbRelease="0.3" _turnRate="12" _facingMode="MoveDirection" _ropeButton="Traversal.Rope" _zipButton="Traversal.Zip" _slideButton="Traversal.Slide" _rideButton="Traversal.Ride" _gearButton="Traversal.Gear">
+						<_traversalDef _bParkour="true" _bParachute="true" _bSkyline="true">
 							<_skydive _autoOpenHeight="10" />
-						<_rideGear _footLift="0.1" />
+							<_rideGear name="Skateboard" footLift="0.1">
+								<surfaces><item surface="Sand" friction="6" /><item surface="Ice" friction="0.6" /></surfaces>
+							</_rideGear>
+							<_listRideGear>
+								<item name="Snowboard" footLift="0.08" friction="3" slope="1.2" turnRate="1.8" grip="5" push="2" brake="6" maxSpeed="28" stanceLength="0.28">
+									<surfaces><item surface="Snow" friction="0.15" /><item surface="Ice" friction="0.1" /></surfaces>
+								</item>
+								<item name="Inline" footLift="0" friction="0.8" turnRate="3" grip="12" push="8" pushAcceleration="6" stanceLength="0" stanceWidth="0.12">
+									<surfaces><item surface="Sand" friction="8" /></surfaces>
+								</item>
+								<item name="IceSkate" footLift="0.05" friction="4" turnRate="3" grip="3" stanceLength="0" stanceWidth="0.12" grind="false">
+									<surfaces><item surface="Ice" friction="0.05" /></surfaces>
+								</item>
+							</_listRideGear>
 						</_traversalDef>
 					</CharacterMovementComponent>
 				</_listComponent>

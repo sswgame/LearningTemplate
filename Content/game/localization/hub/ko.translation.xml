@@ -31,6 +31,7 @@
 		<entry key="Balm" text="연고" sourceHash="c13bdaa7a88916b7" />
 		<entry key="Banana" text="바나나" sourceHash="f5af816a7d0fc970" />
 		<entry key="Bandana" text="반다나" sourceHash="3c327dc8b8e17770" />
+		<entry key="Boast about your cases." text="맡았던 사건을 자랑한다." sourceHash="2d8396f6a20cb2c7" />
 		<entry key="Bone Axe" text="뼈 도끼" sourceHash="9e2cdbf7cb3d6953" />
 		<entry key="Bone Shield" text="뼈 방패" sourceHash="0201be6b95ece038" />
 		<entry key="Boost overheated" text="부스트 과열" sourceHash="e0efd5a0e587bb71" />
@@ -128,6 +129,9 @@
 		<entry key="I never went back to the shop that night."
 		       text="그날 밤에는 가게에 다시 가지 않았습니다."
 		       sourceHash="327de0c1d4a1c922" />
+		<entry key="I saw no light in the shop after nine."
+		       text="아홉 시 뒤에 가게에 불빛은 없었습니다."
+		       sourceHash="1b86060a800ba83c" />
 		<entry key="In orbit - Move and Use buy from the terminal, the lever lands"
 		       text="궤도 - 이동으로 고르고 사용으로 구매, 레버로 착륙"
 		       sourceHash="9e4354dbc98adea2" />
@@ -140,6 +144,8 @@
 		<entry key="Items" text="물건" sourceHash="fe386c25c1567ecf" />
 		<entry key="Jerky" text="육포" sourceHash="ca0fd81684cd8df2" />
 		<entry key="Judge" text="재판장" sourceHash="a51fa993501faba4" />
+		<entry key="Juror baker" text="배심원 빵집 주인" sourceHash="4ecd37b7130b52ca" />
+		<entry key="Juror carter" text="배심원 마차꾼" sourceHash="9e4a5b1393522a68" />
 		<entry key="K.O. - you lose the bout" text="K.O. 시합에서 졌습니다" sourceHash="fb3474b00a384899" />
 		<entry key="K.O. - you win the bout" text="K.O. 시합에서 이겼습니다" sourceHash="f24709a43b0f812e" />
 		<entry key="Karts" text="달리는 차" sourceHash="bfe9eadf3ab05f4c" />
@@ -190,6 +196,9 @@
 		<entry key="Move" text="기술" sourceHash="379c18aec5654894" />
 		<entry key="Next day (Enter)" text="다음 날 (Enter)" sourceHash="7aa8dc32ae4a024f" />
 		<entry key="No one wins" text="비겼습니다" sourceHash="acbcc8dd9be68815" />
+		<entry key="Nobody reads the gate ledger. What do you want?"
+		       text="문지기 장부는 아무도 안 보여 줍니다. 무슨 일이오?"
+		       sourceHash="1d30e52156d6ecc9" />
 		<entry key="Notched Blade" text="이 빠진 칼" sourceHash="0bda544f4c061f1a" />
 		<entry key="Nova Gem" text="파동 보석" sourceHash="09b13f24a1a1da64" />
 		<entry key="Nudge" text="툭 치기" sourceHash="2fb30900ca892138" />
@@ -210,6 +219,8 @@
 		<entry key="Points to win" text="우승 점수" sourceHash="49459ddfc4bf5a79" />
 		<entry key="Population" text="인구" sourceHash="6144a4a2c984c772" />
 		<entry key="Population cap" text="인구 한도" sourceHash="3fbe2133d5b90dae" />
+		<entry key="Porter" text="문지기" sourceHash="47f4d18eb523a5f1" />
+		<entry key="Praise his watch." text="그의 야경을 칭찬한다." sourceHash="895530c572527a7c" />
 		<entry key="Press J as the bar fills to block"
 		       text="막대가 찰 때 J 를 눌러 막으세요"
 		       sourceHash="f853a419a5e2297a" />
@@ -286,6 +297,7 @@
 		       sourceHash="22b913e96a5e5501" />
 		<entry key="Target" text="대상" sourceHash="ff5bb7742c2896c8" />
 		<entry key="Tattered Cape" text="해진 망토" sourceHash="add8e4bee185648f" />
+		<entry key="Tell a joke." text="농담을 건넨다." sourceHash="8789e38e64dc9a56" />
 		<entry key="The beast fears the right oil"
 		       text="괴물은 맞는 오일을 두려워합니다"
 		       sourceHash="e060f9bf57b89ed9" />
@@ -313,6 +325,9 @@
 		<entry key="The marsh is quiet again" text="늪지가 다시 조용해졌습니다" sourceHash="36acea8545555fc5" />
 		<entry key="The party has fainted" text="파티가 모두 쓰러졌습니다" sourceHash="6f1d260f83a6a84b" />
 		<entry key="The party has fallen" text="일행이 쓰러졌습니다" sourceHash="b9e9faeca81d229e" />
+		<entry key="The shop window was still lit when I passed at eleven."
+		       text="열한 시에 지나갈 때 가게 창에 아직 불이 켜져 있었습니다."
+		       sourceHash="4e82c7f93fbcd75d" />
 		<entry key="The trail is safe again" text="길이 다시 안전해졌습니다" sourceHash="ecbbdec92e6e0755" />
 		<entry key="The warden has fallen" text="파수꾼이 쓰러졌습니다" sourceHash="f907141e36178ebd" />
 		<entry key="The witness gives nothing away."
@@ -320,6 +335,7 @@
 		       sourceHash="b499c6b93b7e9744" />
 		<entry key="Thorn Burst" text="가시 폭발" sourceHash="80c15e802f700dd4" />
 		<entry key="Threat in this weather (%)" text="이 날씨의 위협(%)" sourceHash="8bff0544ec0aa97a" />
+		<entry key="Threaten him." text="을러댄다." sourceHash="1c874ca7c260c1c2" />
 		<entry key="Time left" text="남은 시간" sourceHash="ab77d17fb8dfa0bd" />
 		<entry key="Toxicity" text="독성" sourceHash="d8e6f54fe8f1ee58" />
 		<entry key="Trade with the collector (Y)" text="수집가와 교환 (Y)" sourceHash="554130a69d588b89" />
@@ -339,6 +355,9 @@
 		<entry key="Use: take, read, unlock, fight - Light: flashlight - Heal: use or mix"
 		       text="쓰기: 줍기 · 읽기 · 풀기 · 싸우기 - 손전등 - 회복: 쓰거나 섞기"
 		       sourceHash="6c154f992f08428d" />
+		<entry key="Very well. The witness left by the side gate at eleven."
+		       text="좋소. 증인은 열한 시에 옆문으로 나갔소."
+		       sourceHash="efe12ba27c0dd584" />
 		<entry key="Walk the glade to meet wild monsters"
 		       text="풀밭을 걸어 야생 몬스터를 만나세요"
 		       sourceHash="a70f2a9658f6b001" />

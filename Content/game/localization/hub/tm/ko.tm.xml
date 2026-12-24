@@ -28,6 +28,7 @@
 		<entry source="Balm" text="연고" />
 		<entry source="Banana" text="바나나" />
 		<entry source="Bandana" text="반다나" />
+		<entry source="Boast about your cases." text="맡았던 사건을 자랑한다." />
 		<entry source="Bone Axe" text="뼈 도끼" />
 		<entry source="Bone Shield" text="뼈 방패" />
 		<entry source="Boost overheated" text="부스트 과열" />
@@ -118,6 +119,8 @@
 		       text="아홉 시에 가게를 잠그고 집에 갔습니다." />
 		<entry source="I never went back to the shop that night."
 		       text="그날 밤에는 가게에 다시 가지 않았습니다." />
+		<entry source="I saw no light in the shop after nine."
+		       text="아홉 시 뒤에 가게에 불빛은 없었습니다." />
 		<entry source="In orbit - Move and Use buy from the terminal, the lever lands"
 		       text="궤도 - 이동으로 고르고 사용으로 구매, 레버로 착륙" />
 		<entry source="In orbit - pull the lever to land" text="궤도 - 레버를 당겨 착륙하세요" />
@@ -130,6 +133,8 @@
 		<entry source="Items" text="물건" />
 		<entry source="Jerky" text="육포" />
 		<entry source="Judge" text="재판장" />
+		<entry source="Juror baker" text="배심원 빵집 주인" />
+		<entry source="Juror carter" text="배심원 마차꾼" />
 		<entry source="K.O. - you lose the bout" text="K.O. 시합에서 졌습니다" />
 		<entry source="K.O. - you win the bout" text="K.O. 시합에서 이겼습니다" />
 		<entry source="Karts" text="달리는 차" />
@@ -174,6 +179,8 @@
 		<entry source="Movement on the ridge. Stay low." text="능선에 움직임이 있다. 몸을 낮춰." />
 		<entry source="Next day (Enter)" text="다음 날 (Enter)" />
 		<entry source="No one wins" text="비겼습니다" />
+		<entry source="Nobody reads the gate ledger. What do you want?"
+		       text="문지기 장부는 아무도 안 보여 줍니다. 무슨 일이오?" />
 		<entry source="Notched Blade" text="이 빠진 칼" />
 		<entry source="Nova Gem" text="파동 보석" />
 		<entry source="Nudge" text="툭 치기" />
@@ -192,6 +199,8 @@
 		<entry source="Points to win" text="우승 점수" />
 		<entry source="Population" text="인구" />
 		<entry source="Population cap" text="인구 한도" />
+		<entry source="Porter" text="문지기" />
+		<entry source="Praise his watch." text="그의 야경을 칭찬한다." />
 		<entry source="Press J as the bar fills to block" text="막대가 찰 때 J 를 눌러 막으세요" />
 		<entry source="Press J as the bar fills to strike twice" text="막대가 찰 때 J 를 눌러 두 번 치세요" />
 		<entry source="Press [action=Farm.Use] to work the soil with your tool"
@@ -260,6 +269,7 @@
 		<entry source="Take the offer (J)   Ask for more (K)" text="제안 받기 (J)   더 부르기 (K)" />
 		<entry source="Target" text="대상" />
 		<entry source="Tattered Cape" text="해진 망토" />
+		<entry source="Tell a joke." text="농담을 건넨다." />
 		<entry source="The beast fears the right oil" text="괴물은 맞는 오일을 두려워합니다" />
 		<entry source="The books do not balance" text="장부가 맞지 않습니다" />
 		<entry source="The charge does not stand. Court is adjourned."
@@ -279,12 +289,15 @@
 		<entry source="The marsh is quiet again" text="늪지가 다시 조용해졌습니다" />
 		<entry source="The party has fainted" text="파티가 모두 쓰러졌습니다" />
 		<entry source="The party has fallen" text="일행이 쓰러졌습니다" />
+		<entry source="The shop window was still lit when I passed at eleven."
+		       text="열한 시에 지나갈 때 가게 창에 아직 불이 켜져 있었습니다." />
 		<entry source="The trail is safe again" text="길이 다시 안전해졌습니다" />
 		<entry source="The warden has fallen" text="파수꾼이 쓰러졌습니다" />
 		<entry source="The warrior wakes." text="전사가 깨어난다." />
 		<entry source="The witness gives nothing away." text="증인은 아무 빈틈도 보이지 않는다." />
 		<entry source="Thorn Burst" text="가시 폭발" />
 		<entry source="Threat in this weather (%)" text="이 날씨의 위협(%)" />
+		<entry source="Threaten him." text="을러댄다." />
 		<entry source="Time left" text="남은 시간" />
 		<entry source="Toxicity" text="독성" />
 		<entry source="Trade with the collector (Y)" text="수집가와 교환 (Y)" />
@@ -301,6 +314,8 @@
 		<entry source="Use: take, read, unlock, fight - Light: flashlight - Heal: use or mix"
 		       text="쓰기: 줍기 · 읽기 · 풀기 · 싸우기 - 손전등 - 회복: 쓰거나 섞기" />
 		<entry source="V" text="리버스" />
+		<entry source="Very well. The witness left by the side gate at eleven."
+		       text="좋소. 증인은 열한 시에 옆문으로 나갔소." />
 		<entry source="W" text="와일드" />
 		<entry source="W+4" text="와일드+4" />
 		<entry source="Walk the glade to meet wild monsters" text="풀밭을 걸어 야생 몬스터를 만나세요" />

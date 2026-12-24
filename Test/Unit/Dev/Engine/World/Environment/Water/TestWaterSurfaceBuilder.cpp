@@ -238,4 +238,39 @@ SW_TEST_CASE( WaterSurfaceCookTest, VerticalDropKeepsBothEdges )
     SW_EXPECT_TRUE( bBottomEdge );
 }
 
+/**
+ * @brief [WaterSurfaceCookTest] 폭포 띠의 옆 가장자리만 정점 색 b 가 1 을 넘고, 평평한 강은 어느 정점도 넘지 않는다
+ * @details 변이: 가장자리 표시를 빼면 셰이더가 흩어짐을 그릴 곳이 없고, 안쪽 정점까지 두 배면 낙수 전체가 비친다.
+ */
+SW_TEST_CASE( WaterSurfaceCookTest, FallSideEdgesAreMarkedForBreakup )
+{
+    GameObject         fallOwner;
+    GameObject         flatOwner;
+    WaterBodyComponent fall{ fallOwner };
+    WaterBodyComponent flat{ flatOwner };
+    fall.setShape( WaterBodyShape::River );
+    flat.setShape( WaterBodyShape::River );
+    fall.setRiverPath( { float3{ 0.0f, 5.0f, 0.0f }, float3{ 10.0f, 5.0f, 0.0f }, float3{ 10.0f, 0.0f, 0.0f }, float3{ 20.0f, 0.0f, 0.0f } }, 4.0f );
+    flat.setRiverPath( { float3{ 0.0f, 0.0f, 0.0f }, float3{ 20.0f, 0.0f, 0.0f } }, 4.0f );
+    fall.setFlow( 1.0f, 0.0f );
+    flat.setFlow( 1.0f, 0.0f );
+    MeshAssetData fallSurface{};
+    MeshAssetData flatSurface{};
+    SW_REQUIRE_TRUE( WaterSurfaceBuilder::buildSurface( fall, float3{}, nullptr, fallSurface ) );
+    SW_REQUIRE_TRUE( WaterSurfaceBuilder::buildSurface( flat, float3{}, nullptr, flatSurface ) );
+    bool bEdgeMarked = false;
+    for ( const MeshVertex& vertex : fallSurface._listVertex )
+    {
+        if ( vertex._arrColor[2] <= 1.0f )
+            continue;
+        bEdgeMarked = true;
+        SW_EXPECT_NEAR( 2.0f, MathUtil::abs( vertex._arrPosition[2] ), 1.0e-3f );
+    }
+    SW_EXPECT_TRUE( bEdgeMarked );
+    for ( const MeshVertex& vertex : flatSurface._listVertex )
+    {
+        SW_EXPECT_TRUE( vertex._arrColor[2] <= 1.0f );
+    }
+}
+
 SW_TEST_FILE_END()

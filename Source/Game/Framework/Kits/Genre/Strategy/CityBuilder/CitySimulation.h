@@ -166,7 +166,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "CITY" };
+        static constexpr FormatDesc kStateFormat{ "CITY", 2 };
 
         /**
          * @brief 빈 도시를 엽니다. 돈은 빌린 지갑(@p wallet — 필수, 통화는 `CityRules::_currency`)에서 나가고 들어옵니다.
@@ -190,6 +190,12 @@ namespace sw
          * @details 달력은 공유 시계가 가지고 있다. 디렉터가 시계 알림(달 넘김, 해 넘김)을 받아 이 함수를 호출하며, 시뮬레이션은 시간을 세지 않는다.
          */
         void settleMonth( bool bNewYear );
+
+        /** @brief 닫힌 첫 거래를 엽니다. 모두 열려 있으면 모두 닫습니다. 거래가 없는 카탈로그면 false 입니다. */
+        bool  stepTrade();
+        int32 getOpenTradeCount() const { return static_cast<int32>( _listOpenTrade.size() ); }
+        /** @brief 지금까지 거래로 옮긴 물자 수입니다. */
+        int32 getTradeUnitCount() const { return _tradeUnitCount; }
 
         /** @brief 도로 한 셀을 깝니다. 공유 땅이 남의 것이면 `Occupied` 를 반환합니다. */
         CityPlaceResult placeRoad( int32 x, int32 y );
@@ -244,12 +250,14 @@ namespace sw
 
         void stepFixed( StepSeconds step );
         void assignLabor();
-        void updateBuildings( float32 deltaTime );
-        void updateWalkers( float32 deltaTime );
-        void updateHouses( float32 deltaTime );
-        void computeRoadComponents();
-        void computeDesirability();
-        void refreshAccess( CityBuilding& building ) const;
+        /** @brief 연 거래를 카탈로그 순서로 처리하고 지갑의 변화(번 돈 − 낸 돈)를 돌려줍니다. */
+        int32 settleTrades();
+        void  updateBuildings( float32 deltaTime );
+        void  updateWalkers( float32 deltaTime );
+        void  updateHouses( float32 deltaTime );
+        void  computeRoadComponents();
+        void  computeDesirability();
+        void  refreshAccess( CityBuilding& building ) const;
 
         void spawnRoamer( int32 buildingIndex, CityWalkerKind kind );
         void spawnCart( int32 buildingIndex );
@@ -298,6 +306,10 @@ namespace sw
         LandBinding _land; ///< 빌린 공유 땅(없으면 단독 동작)
         PROPERTY( RuntimeState )
         int32 _monthIncome{ 0 };
+        PROPERTY( RuntimeState )
+        vector<hashed_string> _listOpenTrade{};
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _tradeUnitCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _workforce{ 0 };
         PROPERTY( RuntimeState, Min = 0, Max = "_workforce" )

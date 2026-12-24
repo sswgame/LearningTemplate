@@ -91,6 +91,7 @@ namespace sw
                     case TraversalMode::LedgeHang:
                     case TraversalMode::Mantle:
                     case TraversalMode::Vault:
+                    case TraversalMode::Skyline:
                     {
                         return true;
                     }
@@ -123,6 +124,7 @@ namespace sw
         , _zipIndex{}
         , _slideIndex{}
         , _rideIndex{}
+        , _gearIndex{}
         , _bNetDriven{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -145,6 +147,7 @@ namespace sw
         _zipIndex    = PawnComponent::findOwnerButton( *this, _zipButton );
         _slideIndex  = PawnComponent::findOwnerButton( *this, _slideButton );
         _rideIndex   = PawnComponent::findOwnerButton( *this, _rideButton );
+        _gearIndex   = PawnComponent::findOwnerButton( *this, _gearButton );
     }
 
     void CharacterMovementComponent::onTick( TickContext& context )
@@ -295,6 +298,7 @@ namespace sw
         input._bZipPressed  = intent.wasTriggered( _zipIndex );
         input._bSlideHeld   = intent.isDown( _slideIndex );
         input._bRidePressed = intent.wasTriggered( _rideIndex );
+        input._bGearPressed = intent.wasTriggered( _gearIndex );
 
         // 몸은 상태(`_motion`)에서만 읽는다 — 되감아 다시 돌리는 걸음이 같은 답을 내야 한다.
         const CharacterMotionState& motion = inoutState._motion;
@@ -347,7 +351,7 @@ namespace sw
         if ( pModifier->isRigReady() )
         {
             const bool bRiding = _traversal._mode == TraversalMode::Ride || _traversal._mode == TraversalMode::Grind;
-            pModifier->getRigInstance().getBodyInput().setRideFootLift( bRiding ? _traversalDef._rideGear._footLift : 0.0f );
+            pModifier->getRigInstance().getBodyInput().setRideFootLift( bRiding ? _traversalDef.getRideGear( _traversal._gearIndex )._footLift : 0.0f );
         }
     }
 

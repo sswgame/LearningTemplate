@@ -213,6 +213,7 @@
 		<entry source="Finished" text="끝남" />
 		<entry source="Fit check (view only)" text="맞춤 검사(보기만)" />
 		<entry source="Fit to Bounds" text="경계 상자에 맞추기" />
+		<entry source="Flash Intensity" text="섬광 세기" />
 		<entry source="Fluid paths" text="체액 경로" />
 		<entry source="Focus gate" text="정문 보기" />
 		<entry source="Foliage Density" text="초목 밀도" />

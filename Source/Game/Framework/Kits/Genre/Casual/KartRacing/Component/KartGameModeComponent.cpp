@@ -27,7 +27,7 @@ namespace sw
     {
         struct KartGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "KRGM", 1 };
+            static constexpr FormatDesc kStateFormat{ "KRGM", 2 };
 
             static constexpr int32 kFirstPlace = 1;
 
@@ -226,6 +226,19 @@ namespace sw
             return false;
         _race.setInput( kPlayerRacer, input );
         return true;
+    }
+
+    bool KartGameModeComponent::chooseKnockout()
+    {
+        if ( _race.setKnockoutPerLap( _knockoutCount ) == false )
+            return false;
+        SW_LOG_INFO_ID( "KartRacing.Knockout", "[KartRacing] knockout race - %# karts drop out each lap", _knockoutCount );
+        return true;
+    }
+
+    int32 KartGameModeComponent::getEliminatedCount() const
+    {
+        return _race.getEliminatedCount();
     }
 
     AbsolutePosition KartGameModeComponent::getRacerPosition( int32 racer ) const
