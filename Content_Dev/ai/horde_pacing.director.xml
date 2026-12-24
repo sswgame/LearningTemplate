@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 생존 무리의 페이싱(Gameplay/Survival `HordeSpawnerComponent`). 긴장도는 거점 둘레의 감염체 수에서 오고, 단계의 spawnScale 이 한 묶음 크기에 곱해진다.
+     쌓기(조금씩) → 절정(더 많이) → 쉼(세우지 않는다) → 쌓기. 레프트 4 데드의 AI 디렉터 자리. -->
+<AIDirector startPhase="BuildUp">
+  <Intensity max="1" decayPerSecond="0.1" decayDelay="3">
+    <Signal id="enemiesNear" kind="Rate" scale="0.02" max="0.4" combat="true"/>
+  </Intensity>
+  <Phase id="BuildUp" spawnScale="1">
+    <Exit to="Peak" intensityAbove="0.5"/>
+    <Exit to="Peak" minTime="30"/>
+  </Phase>
+  <Phase id="Peak" spawnScale="1.5">
+    <Exit to="Relax" minTime="4"/>
+  </Phase>
+  <Phase id="Relax" spawnScale="0">
+    <Exit to="BuildUp" intensityBelow="0.3" calmFor="4" minTime="6"/>
+    <Exit to="BuildUp" minTime="30"/>
+  </Phase>
+</AIDirector>

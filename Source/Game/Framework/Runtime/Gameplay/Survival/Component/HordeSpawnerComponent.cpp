@@ -2,8 +2,11 @@
 
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/HordeSpawnerComponent.h"
 
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/FormatDesc.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -12,6 +15,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/ThreatComponent.h"
@@ -21,10 +25,13 @@ namespace sw
 {
     namespace
     {
+        const StatefulComponentRegistrar<HordeSpawnerComponent> s_hordeStateRegistration{ "HordeSpawnerComponent" };
+
         struct HordeSpawnerInternal
         {
-            static constexpr float32 kGoldenAngle  = 2.399963f; ///< 후보 각 — 이어지는 번호가 고리에 고르게 퍼진다
-            static constexpr int32   kAttemptCount = 16;        ///< 한 마리에 살펴보는 후보 수
+            static constexpr FormatDesc kStateFormat{ "HRDE", 1 };
+            static constexpr float32    kGoldenAngle  = 2.399963f; ///< 후보 각 — 이어지는 번호가 고리에 고르게 퍼진다
+            static constexpr int32      kAttemptCount = 16;        ///< 한 마리에 살펴보는 후보 수
 
             /** @brief 살아 있는 사람(변하지 않은 몸) 누군가가 @p point 를 보고 있으면 true 입니다. */
             static bool isSeen( const GameObjectManager& manager, const float3& point, Radians halfAngle )
@@ -51,6 +58,52 @@ namespace sw
     HordeSpawnerComponent::HordeSpawnerComponent( GameObject& owner )
         : Component{ owner }
     {
+    }
+
+    void HordeSpawnerComponent::bindPacing()
+    {
+        if ( _pProfile == nullptr && _pacing.empty() == false )
+            _pProfile = _pacing.acquire().snapshot(); // 읽기 실패는 캐시가 알린다
+        if ( _pProfile != nullptr && _director.getProfile() != _pProfile.get() )
+            _director.initialize( _pProfile.get(), nullptr, DeterministicRandom32::kDefaultSeed ); // 풀은 쓰지 않아 씨앗은 상관없다
+    }
+
+    void HordeSpawnerComponent::serializeState( StateIO& io )
+    {
+        bindPacing();
+        io.header( HordeSpawnerInternal::kStateFormat );
+        if ( _pProfile != nullptr )
+            io.value( _director );
+    }
+
+    void HordeSpawnerComponent::advancePacing( const GameObjectManager& manager )
+    {
+        bindPacing();
+        const SceneComponent* pScene = getOwner().getPrimarySceneComponent();
+        if ( _pProfile == nullptr || pScene == nullptr )
+            return;
+        const float3 center = pScene->getWorldPosition();
+        int32        near   = 0;
+        for ( const ThreatComponent* pThreat : manager.getComponentRegistry().getAll<ThreatComponent>() )
+        {
+            const SceneComponent* pOther    = pThreat->getOwner().getPrimarySceneComponent();
+            const bool            bHarmless = pThreat->isDead() || pThreat->isDormant();
+            if ( pOther == nullptr || bHarmless )
+                continue;
+            if ( float3::getHorizontalDistance( center, pOther->getWorldPosition() ) <= _spawnRadius )
+                ++near;
+        }
+        (void)_director.getBuiltinIntensityModel().setSignal( hashed_string( "enemiesNear" ), static_cast<float32>( near ) );
+        _director.update( _frameTime );
+        vector<AIDirectorEvent> listEvent; // 단계 알림은 쓰지 않는다 — 쌓이지 않게 비운다
+        _director.pollEvents( listEvent );
+    }
+
+    int32 HordeSpawnerComponent::computeBatch() const
+    {
+        if ( _pProfile == nullptr )
+            return _batch;
+        return static_cast<int32>( MathUtil::ceil( static_cast<float32>( _batch ) * _director.getSpawnScale() ) );
     }
 
     void HordeSpawnerComponent::onTick( TickContext& context )
@@ -87,16 +140,20 @@ namespace sw
             {
                 _spawnedCount = 0;
                 _waitLeft     = 0.0f;
+                if ( _director.getTime() > 0.0f )
+                    _director.restart(); // 다음 밤은 처음 단계부터
                 return;
             }
         }
+        advancePacing( manager );
         _waitLeft                  = MathUtil::max( 0.0f, _waitLeft - _frameTime );
         const bool bNothingToSpawn = _spawnedCount >= _count || _prefab.empty();
         if ( _waitLeft > 0.0f || bNothingToSpawn )
             return;
         _waitLeft                    = _interval.toSecondsFloat32();
         const SceneComponent* pScene = getOwner().getPrimarySceneComponent();
-        for ( int32 spawned = 0; spawned < _batch && _spawnedCount < _count; ++spawned )
+        const int32           batch  = computeBatch();
+        for ( int32 spawned = 0; spawned < batch && _spawnedCount < _count; ++spawned )
         {
             const optional<float3> point = findSpawnPoint( manager, _spawnedCount );
             if ( point.has_value() == false )

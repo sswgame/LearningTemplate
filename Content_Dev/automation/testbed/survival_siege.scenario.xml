@@ -65,9 +65,11 @@
 
 	<!-- ⑨ 기지 짓기: 빈손으로는 서지 않고, 나무를 주워 쓰면 선다 -->
 	<DevCommand line="stealth.use Site Builder"/>
+	<ExpectLog id="Barricade.NoMaterial"/>
 	<Expect watch="Object.Property" target="Site" key="BarricadeComponent._bBuilt" equals="0"/>
 	<DevCommand line="stealth.use WoodPile Builder"/>
 	<WaitUntil watch="Inventory.ItemCount" target="Builder" key="wood_log" equals="2" timeoutFrames="30"/>
+	<AdvanceSimulation frames="30"/> <!-- 상호작용 "Use" 의 쿨다운 0.3 초(시뮬레이션 시간) -->
 	<DevCommand line="stealth.use Site Builder"/>
 	<WaitUntil watch="Object.Property" target="Site" key="BarricadeComponent._bBuilt" equals="1" timeoutFrames="30"/>
 	<Expect watch="Inventory.ItemCount" target="Builder" key="wood_log" equals="0"/>
@@ -76,6 +78,7 @@
 	<DevCommand line="stealth.use Stranded Rescuer"/>
 	<Expect watch="Rescue.Following" target="Stranded" equals="0"/>
 	<DevCommand line="survival.hit Guard 100 0"/>
+	<AdvanceSimulation frames="30"/> <!-- 상호작용 쿨다운 -->
 	<DevCommand line="stealth.use Stranded Rescuer"/>
 	<WaitUntil watch="Rescue.Following" target="Stranded" equals="1" timeoutFrames="30"/>
 	<DevCommand line="object.move Rescuer 540 0 -10"/>

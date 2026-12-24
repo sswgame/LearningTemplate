@@ -9,11 +9,13 @@
 
 #include "Engine/World/Object/Component/Component.h"
 
+#include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     class GameObject;
+    class GameObjectManager;
 
     /**
      * @class RescueComponent
@@ -31,6 +33,8 @@ namespace sw
         ~RescueComponent() override = default;
 
         void onBeginPlay() override;
+        /** @brief 구한 사람이 있으면 틱 뒤에 조종자를 다시 맞춥니다(조종자는 파생 몸이라 세이브에 없다). */
+        void onTick( TickContext& context ) override;
 
         /** @brief @p rescuer 를 따르게 합니다. 감염체가 가깝거나 따라갈 조종자가 없으면 false 를 반환합니다. */
         bool rescue( const GameObject& rescuer );
@@ -41,9 +45,14 @@ namespace sw
     private:
         /** @brief 상호작용을 끝낸 쪽이 `rescue` 합니다. */
         void handleUsed( const GameObject& user ) { (void)rescue( user ); }
+        /** @brief 지금 폰을 쥔 따라가기 조종자의 주인을 `_rescuer` 로 맞춥니다. 조종자가 없으면 false 입니다. */
+        FUNCTION( DevOnly )
+        bool followRescuer( const GameObjectManager& manager );
 
     private:
         Subscription _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독
+        PROPERTY( RuntimeState )
+        GameObjectHandle _rescuer{}; ///< 구한 사람. 저장 · 복원 뒤 새로 선 조종자에 다시 입힌다
         PROPERTY( Category = "Rescue", DisplayName = "Safe Radius", Min = 0.0, Units = m, Tooltip = "No living threat may be this close when rescuing" )
         float32 _safeRadius{ 8.0f };
     };

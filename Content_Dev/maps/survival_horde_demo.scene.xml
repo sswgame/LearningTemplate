@@ -42,5 +42,14 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<!-- 페이싱 감독이 붙은 작은 거점(Shelter 와 떨어져 있다). 감염체가 몰리면 쉼 단계로 넘어간다. -->
+		<entity id="6" name="Outpost">
+			<GameObject _schemaVersion="0" _name="Outpost" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="2000,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<HordeSpawnerComponent _localID="8802144070180022001" _prefab="guid:a3f8c51e6d7b4e2a9c14b6d80e5f9132" _pacing="guid:9f3a6c2b81d44e57a0c9b3d6e4f1a827" _count="60" _batch="10" _interval="0.5" _spawnRadius="15" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 	</entities>
 </Scene>

@@ -55,6 +55,9 @@ namespace sw
         explicit InventoryComponent( GameObject& owner );
         ~InventoryComponent() override;
 
+        /** @brief @p user 가 쓰는 가방입니다. 자신에게 없으면 그 폰을 쥔 조종자 오브젝트의 것입니다(`IItemCollector::findForTarget` 과 같은 길). 없으면 nullptr 이고, 게임 스레드(틱 밖)에서 부릅니다. */
+        [[nodiscard]] static InventoryComponent* findForUser( const GameObject& user );
+
         /**
          * @brief 가방을 엽니다. 첫 호출만 설정을 쓰고, 들고 있던 복원 바이트가 있으면 그것으로 복원합니다. 디렉터의 `startGame` 이 부릅니다(`PlayerComponentUtil::openOn`).
          * @return 새 판, 복원, 이미 열림, 거절(설정이 범위 밖 — 오류를 남겼다) 중 하나입니다.

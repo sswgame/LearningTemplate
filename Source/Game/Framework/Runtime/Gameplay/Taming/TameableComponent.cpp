@@ -43,7 +43,7 @@ namespace sw
     {
         GameObjectManager* const      pManager = findMutableManager();
         GameObject* const             pTamer   = pManager != nullptr ? pManager->findGameObjectByName( tamerName ) : nullptr;
-        InventoryComponent* const     pBag     = pTamer != nullptr ? pTamer->getComponent<InventoryComponent>() : nullptr;
+        InventoryComponent* const     pBag     = pTamer != nullptr ? InventoryComponent::findForUser( *pTamer ) : nullptr;
         const auto                    pCatalog = _catalogPath.acquire();
         const TamingSpeciesDef* const pSpecies = pCatalog != nullptr ? pCatalog->findSpecies( _speciesID ) : nullptr;
         const optional<float32>       ratio    = findHealthRatio();
@@ -87,7 +87,7 @@ namespace sw
         const bool                     bOwner   = pTamer != nullptr && pTamer->getHandle() == _tamer;
         if ( _bTamed == SW_FALSE || bOwner == false )
             return finish( TamingResult::NotTamed );
-        InventoryComponent* const     pBag     = findMutableManager()->resolveGameObject( _tamer )->getComponent<InventoryComponent>();
+        InventoryComponent* const     pBag     = InventoryComponent::findForUser( *pTamer );
         const auto                    pCatalog = _catalogPath.acquire();
         const TamingSpeciesDef* const pSpecies = pCatalog != nullptr ? pCatalog->findSpecies( _speciesID ) : nullptr;
         const bool                    bNoBag   = pBag == nullptr || pBag->isOpen() == false;

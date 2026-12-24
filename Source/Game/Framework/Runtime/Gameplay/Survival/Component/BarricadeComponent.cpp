@@ -39,7 +39,7 @@ namespace sw
             return false;
         if ( _materialCount > 0 )
         {
-            InventoryComponent* pBag  = worker.getComponent<InventoryComponent>();
+            InventoryComponent* pBag  = InventoryComponent::findForUser( worker ); // 실제 플레이어의 가방은 조종자에 있다
             const bool          bPaid = pBag != nullptr && pBag->isOpen() && pBag->requireInventory().consumeItem( _material, _materialCount );
             if ( bPaid == false )
             {

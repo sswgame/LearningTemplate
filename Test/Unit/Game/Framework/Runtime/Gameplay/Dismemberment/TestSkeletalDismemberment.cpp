@@ -403,7 +403,7 @@ SW_TEST_CASE( SkeletalDismembermentTest, ThreatLegBreakSeversUnlessGoreIsOff )
     (void)skeleton->addBone( hashed_string( "hand" ), 0, BoneTransform{} );
 
     GameObjectManager manager;
-    const auto        makeBody = [&domain, &manager, &skeleton]( const utf8* pName ) -> GameObject*
+    const auto        makeBody = [&manager, &skeleton]( const utf8* pName ) -> GameObject*
     {
         GameObject*                     pObject = manager.createGameObject( hashed_string( pName ) );
         SkeletalMeshComponent*          pUnit   = pObject->addComponent<SkeletalMeshComponent>();

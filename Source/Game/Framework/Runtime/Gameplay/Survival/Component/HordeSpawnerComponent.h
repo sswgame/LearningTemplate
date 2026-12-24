@@ -7,12 +7,18 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/string.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Prefab/PrefabAssetKind.h"
+
+#include "Game/Framework/Runtime/Character/AI/Director/AIDirector.h"
+#include "Game/Framework/Runtime/Character/AI/Director/AIDirectorProfile.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -31,11 +37,22 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( HordeSpawnerComponent );
 
         explicit HordeSpawnerComponent( GameObject& owner );
         ~HordeSpawnerComponent() override = default;
 
         void onTick( TickContext& context ) override;
+
+        /** @brief 거점 둘레에서 깨어 있는 감염체 수를 긴장도 신호 `enemiesNear` 로 넣고 감독을 `_frameTime` 만큼 흘립니다. 프로필이 없으면 아무것도 하지 않습니다. */
+        void advancePacing( const GameObjectManager& manager );
+        /** @brief 이번 간격에 세울 수입니다. 프로필이 있으면 `_batch` 에 지금 단계의 스폰 배율을 곱해 올림합니다(쉬는 단계는 0). */
+        int32 computeBatch() const;
+        /** @brief 감독의 지금 단계 이름입니다. 프로필이 없으면 빕니다. */
+        FUNCTION( Watch = "Horde.Phase", Tooltip = "Pacing phase of the horde spawner on target" )
+        string describePhase() const { return string( _director.getPhase().c_str() ); }
+        /** @brief 상태 바이트에 감독(단계 · 긴장도)을 싣습니다. 프로필을 먼저 묶고 읽습니다. */
+        SW_DECLARE_STATE_IO_IN_PLACE();
 
         /** @brief 고리에서 @p index 번째 후보부터 찾은, 어느 생존자도 보지 못하는 자리입니다. 모두 보이면 없습니다. */
         optional<float3> findSpawnPoint( const GameObjectManager& manager, int32 index ) const;
@@ -44,8 +61,16 @@ namespace sw
     private:
         /** @brief 밤이 아니면 센 수를 지우고, 밤이면 간격마다 한 묶음을 세웁니다(게임 스레드, 틱 밖). */
         void update( GameObjectManager& manager );
+        /** @brief `_pacing` 을 받아 감독을 엽니다(한 번). */
+        void bindPacing();
 
     private:
+        PROPERTY( Category = "Horde", DisplayName = "Pacing", Tooltip = "Optional AI director profile; its phases scale the batch by tension" )
+        AssetRef<AIDirectorProfile> _pacing;
+        PROPERTY( Transient )
+        shared_ptr<const AIDirectorProfile> _pProfile;
+        PROPERTY( CustomState )
+        AIDirector _director{};
         PROPERTY( Category = "Horde", DisplayName = "Prefab", Tooltip = "Threat prefab to spawn" )
         AssetRef<PrefabAsset> _prefab;
         PROPERTY( Category = "Horde", DisplayName = "Count", Min = 0, Tooltip = "Spawned per night" )

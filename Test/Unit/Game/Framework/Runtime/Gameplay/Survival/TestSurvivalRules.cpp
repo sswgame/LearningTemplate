@@ -6,8 +6,10 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
+#include "Game/Framework/Runtime/Character/AI/Director/AIDirectorProfile.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/FollowOwnerAIControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/RescueComponent.h"
@@ -20,6 +22,7 @@
 #include "Game/Framework/Runtime/Gameplay/Stealth/Component/StealthObserverComponent.h"
 
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/BarricadeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/HordeSpawnerComponent.h"
@@ -219,6 +222,17 @@ SW_TEST_CASE( SurvivalRulesTest, BarricadeIsBuiltAndRepairedWithMaterials )
     pSite->damage( 10.0f );
     SW_EXPECT_FALSE( pSite->buildOrRepair( *pWorker ) ); // 재료가 다 떨어졌다
     SW_EXPECT_EQUAL( 0, pBag->countItem( wood ) );
+
+    // 실제 플레이어는 폰이고 가방은 쥔 조종자에 있다
+    GameObject*    pPawnObject = manager.createGameObject( hashed_string( "Pawn" ) );
+    PawnComponent* pPawn       = pPawnObject->addComponent<PawnComponent>();
+    GameObject*    pHolder     = manager.createGameObject( hashed_string( "Holder" ) );
+    pHolder->addComponent<FollowOwnerAIControllerComponent>()->possess( *pPawn );
+    InventoryComponent* pHeld = pHolder->addComponent<InventoryComponent>();
+    SW_REQUIRE_TRUE( pHeld->initialize( catalog, settings ) != GameStateInitResult::Refused );
+    SW_REQUIRE_EQUAL( 2, pHeld->requireInventory().addItem( wood, 2 ) );
+    SW_EXPECT_TRUE( pSite->buildOrRepair( *pPawnObject ) );
+    SW_EXPECT_EQUAL( 0, pHeld->countItem( wood ) );
 }
 
 /** @brief [SurvivalRulesTest] 동료는 둘레의 감염체를 치운 뒤에만 구해지고, 구한 사람을 주인으로 따른다 */
@@ -246,6 +260,63 @@ SW_TEST_CASE( SurvivalRulesTest, StrandedCompanionFollowsOnceTheAreaIsClear )
     SW_EXPECT_TRUE( pRescue->rescue( *pRescuer ) );
     SW_EXPECT_TRUE( pRescue->isFollowing() );
     SW_EXPECT_TRUE( pController->getOwnerObject() == pRescuer->getHandle() );
+
+    // 조종자는 세이브에 없다. 되살린 동료는 새 조종자를 구한 사람에게 다시 맞춘다
+    const expected<string> state = ObjectStateSerializer::save( pCompanion, SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Snapshot } );
+    SW_REQUIRE_TRUE( state.has_value() );
+    GameObject* pRestored = manager.createGameObject( hashed_string( "Restored" ) );
+    SW_REQUIRE_TRUE( ObjectStateSerializer::load( pRestored, *state, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Snapshot } ) );
+    PawnComponent*   pRestoredPawn   = pRestored->getComponent<PawnComponent>();
+    RescueComponent* pRestoredRescue = pRestored->getComponent<RescueComponent>();
+    SW_REQUIRE_TRUE( pRestoredPawn != nullptr && pRestoredRescue != nullptr );
+    FollowOwnerAIControllerComponent* pFresh = manager.createGameObject( hashed_string( "Fresh" ) )->addComponent<FollowOwnerAIControllerComponent>();
+    pFresh->possess( *pRestoredPawn );
+    SW_EXPECT_TRUE( ( test::ReflectedMethod<bool( const GameObjectManager& )>::call( *pRestoredRescue, "followRescuer", manager ) ) );
+    SW_EXPECT_TRUE( pFresh->getOwnerObject() == pRescuer->getHandle() );
+}
+
+/** @brief [SurvivalRulesTest] 둘레에 감염체가 몰리면 감독이 쉼 단계로 넘어가 세우기를 멈추고, 그 단계는 상태로 남는다 */
+SW_TEST_CASE( SurvivalRulesTest, HordePacingRestsWhenTensionIsHigh )
+{
+    shared_ptr<AIDirectorProfile> pProfile = make_shared<AIDirectorProfile>();
+    SW_REQUIRE_TRUE( pProfile->loadFromDetachedText( R"(<AIDirector startPhase="BuildUp">
+  <Intensity max="1" decayPerSecond="0">
+    <Signal id="enemiesNear" kind="Rate" scale="1" combat="true"/>
+  </Intensity>
+  <Phase id="BuildUp" spawnScale="1"><Exit to="Relax" intensityAbove="0.5"/></Phase>
+  <Phase id="Relax" spawnScale="0"><Exit to="BuildUp" minTime="100"/></Phase>
+</AIDirector>)",
+                                                      "PacingTest" ) );
+
+    GameObjectManager manager;
+    const auto        makeSpawner = [&manager, &pProfile]( const utf8* pName ) -> HordeSpawnerComponent*
+    {
+        GameObject* pObject = manager.createGameObject( hashed_string( pName ) );
+        (void)pObject->addComponent<SceneComponent>();
+        HordeSpawnerComponent* pSpawner = pObject->addComponent<HordeSpawnerComponent>();
+
+        test::ReflectedFieldRead::edit<shared_ptr<const AIDirectorProfile>>( *pSpawner, "_pProfile" ) = pProfile;
+        test::ReflectedFieldRead::write( *pSpawner, "_frameTime", 1.0f );
+        return pSpawner;
+    };
+    HordeSpawnerComponent* pSpawner = makeSpawner( "Shelter" );
+
+    pSpawner->advancePacing( manager );
+    SW_EXPECT_EQUAL( 5, pSpawner->computeBatch() );
+    GameObject* pThreatObject = manager.createGameObject( hashed_string( "Zombie" ) );
+    (void)pThreatObject->addComponent<SceneComponent>();
+    (void)pThreatObject->addComponent<ThreatComponent>();
+    pSpawner->advancePacing( manager );
+    SW_EXPECT_EQUAL( 0, pSpawner->computeBatch() );
+    SW_EXPECT_TRUE( pSpawner->describePhase() == "Relax" );
+
+    Archive archive;
+    pSpawner->writeState( archive );
+    vector<uint8> bytes;
+    archive.writeData( bytes );
+    HordeSpawnerComponent* pRestored = makeSpawner( "Restored" );
+    ComponentStateCodec::restoreComponent( *pRestored, std::move( bytes ) );
+    SW_EXPECT_TRUE( pRestored->describePhase() == "Relax" );
 }
 
 /** @brief [SurvivalRulesTest] 산성 웅덩이는 1 초마다 안의 몸에만 걸리고, 시간이 다 되면 멈추며, 뱉은 쪽이 죽어도 남는다 */

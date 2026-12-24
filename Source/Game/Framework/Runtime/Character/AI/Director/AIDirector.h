@@ -184,6 +184,8 @@ namespace sw
         float32                            getPhaseTime() const { return _phaseTime; }
         float32                            getTime() const { return _time; }
         float32                            getIntensity() const { return _intensity; }
+        /** @brief 지금 단계의 스폰 배율(단계 배율 × 단계 곡선)입니다. 프로필을 묶기 전이면 0 입니다. 스폰 테이블 없이 직접 세우는 게임이 읽습니다. */
+        float32 getSpawnScale() const;
         /** @brief 페이싱이 시작 단계로 돌아온 횟수입니다. 판의 "몇 번째 파도"에 해당합니다. */
         int32                         getCycle() const { return _cycle; }
         float32                       getPoolBudget( int32 poolIndex ) const;

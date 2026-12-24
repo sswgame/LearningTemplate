@@ -10,6 +10,7 @@
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
@@ -31,6 +32,16 @@ namespace sw
     }
 
     InventoryComponent::~InventoryComponent() = default;
+
+    InventoryComponent* InventoryComponent::findForUser( const GameObject& user )
+    {
+        InventoryComponent* pOwn = user.getComponent<InventoryComponent>();
+        if ( pOwn != nullptr )
+            return pOwn;
+        const GameObjectManager* pManager    = user.getManager();
+        const GameObject*        pController = pManager != nullptr ? PawnComponent::findControllerObject( *pManager, user ) : nullptr;
+        return pController != nullptr ? pController->getComponent<InventoryComponent>() : nullptr;
+    }
 
     GameStateInitResult InventoryComponent::initialize( const ItemCatalog& itemCatalog, const InventoryDesc& settings )
     {

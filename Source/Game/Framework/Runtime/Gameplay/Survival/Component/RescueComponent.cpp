@@ -9,6 +9,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Character/Control/Controller/FollowOwnerAIControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -33,13 +34,30 @@ namespace sw
     RescueComponent::RescueComponent( GameObject& owner )
         : Component{ owner }
     {
-        setCanEverTick( false );
     }
 
     void RescueComponent::onBeginPlay()
     {
         Component::onBeginPlay();
         _usedSubscription = InteractableComponent::listenCompleted<&RescueComponent::handleUsed>( *this );
+    }
+
+    void RescueComponent::onTick( TickContext& context )
+    {
+        Component::onTick( context );
+        if ( _rescuer.isValid() == false )
+            return;
+        context.deferPostTickOnComponent( *this, []( RescueComponent& self, GameObjectManager& manager )
+        { (void)self.followRescuer( manager ); } ); // 조종자가 아직 없으면 다음 틱에 다시
+    }
+
+    bool RescueComponent::followRescuer( const GameObjectManager& manager )
+    {
+        FollowOwnerAIControllerComponent* pFollower = RescueComponentInternal::findFollower( manager, getOwner() );
+        if ( pFollower == nullptr )
+            return false;
+        pFollower->setOwnerObject( _rescuer );
+        return true;
     }
 
     bool RescueComponent::rescue( const GameObject& rescuer )
@@ -62,13 +80,13 @@ namespace sw
                 return false;
             }
         }
-        FollowOwnerAIControllerComponent* pFollower = RescueComponentInternal::findFollower( *pManager, getOwner() );
-        if ( pFollower == nullptr )
+        _rescuer = rescuer.getHandle();
+        if ( followRescuer( *pManager ) == false )
         {
             SW_LOG_ERROR_ID( "Rescue.NoFollower", "'%#': a rescued pawn needs a FollowOwnerAIControllerComponent possessing it", getOwnerName().c_str() );
+            _rescuer = {};
             return false;
         }
-        pFollower->setOwnerObject( rescuer.getHandle() );
         return true;
     }
 
