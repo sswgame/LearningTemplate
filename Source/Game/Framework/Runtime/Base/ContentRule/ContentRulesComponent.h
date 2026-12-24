@@ -59,7 +59,7 @@ namespace sw
         /** @brief 선언한 규칙입니다. `_catalog` 를 지정하면 그 카탈로그의 것입니다. */
         const vector<ContentRuleDef>& getRules() const;
         /** @brief 방 설정 초안입니다. 이 세계의 규칙이 아니라 로비에 보낼 값이라 `readRule` · 플래그 반영에서 빠지고 클라이언트도 바꿉니다. */
-        bool isRoomDraft() const { return _bRoomDraft; }
+        bool isRoomDraft() const { return _bRoomDraft == SW_TRUE; }
         /** @brief 고른 값을 모두 선언 기본값으로 되돌립니다. 권한 있는 월드만 바꿉니다. */
         void                  resetRules();
         const ContentRuleDef* findRule( const hashed_string& id ) const;

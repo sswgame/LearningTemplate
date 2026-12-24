@@ -7,5 +7,5 @@
 <MatchModeCatalog>
 	<Mode id="floor_solo" teamCount="1" teamSize="1" serverKind="floor" maxWait="60000" matchTimeLimit="1800000"/>
 	<Mode id="arena_solo" teamCount="1" teamSize="1" serverKind="game" maxWait="60000" matchTimeLimit="1800000"/>
-	<Mode id="arena_room" teamCount="1" teamSize="2" serverKind="game" maxWait="60000" matchTimeLimit="1800000" roomRules="guid:e6569d409087448eaa7a96e9dc1443aa"/>
+	<Mode id="arena_room" teamCount="2" teamSize="1" serverKind="game" maxWait="60000" matchTimeLimit="1800000" roomRules="guid:e6569d409087448eaa7a96e9dc1443aa"/>
 </MatchModeCatalog>

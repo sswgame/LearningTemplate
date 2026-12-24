@@ -80,7 +80,7 @@ namespace sw
             bValid = false;
         }
         // 매치형 칸은 한 벌이다 — 배정만 있고 결과를 낼 곳이 없거나, 결과만 있고 배정이 없는 정의는 어느 쪽도 돌지 않는다. 매치는 서버의 판이라 세이브로 되살리지 않는다.
-        const bool bMatchAny = isMatch() || _matchBoard.empty() == false || _matchScore.empty() == false;
+        const bool bMatchAny = isMatch() || _roomMode.empty() == false || _matchBoard.empty() == false || _matchScore.empty() == false;
         const bool bMatchAll = isMatch() && _matchBoard.empty() == false && _matchScore.empty() == false && _entry == MinigameEntry::SceneSwitch && _bSaveAllowed == false;
         if ( bMatchAny && bMatchAll == false )
         {

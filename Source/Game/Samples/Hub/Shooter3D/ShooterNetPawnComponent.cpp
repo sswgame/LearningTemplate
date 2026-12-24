@@ -65,15 +65,16 @@ namespace sw
             /**
              * @brief 빈 아레나에 첫 사람 @p accountID 가 앉을 때 그 경기의 방 설정을 콘텐츠 규칙에 적용합니다. 설정 없는 경기면 앞 경기의 값을 선언 기본값으로 되돌립니다.
              * @details 값은 매치 서버가 검사해 명단 기록에 실은 것이다(클라이언트가 게임 서버에 보낸 값이 아니다). 명단에 없는 접속(개발 접속)은 아무것도 바꾸지 않는다.
+             * @return 지금 규칙이 방 설정으로 바뀐 것이면 true 입니다. 아무것도 바꾸지 않았으면 @p bCustomRoom 그대로입니다.
              */
-            static void applyRoomRules( GameObjectManager& manager, uint64 accountID )
+            static bool applyRoomRules( GameObjectManager& manager, uint64 accountID, bool bCustomRoom )
             {
                 const IMatchBackfillSink* const pBackfill = findBackfillSink();
                 if ( pBackfill == nullptr )
-                    return;
+                    return bCustomRoom;
                 const optional<vector<LobbySetting>> listSetting = pBackfill->findSeatSettings( static_cast<AccountID>( accountID ) );
                 if ( listSetting.has_value() == false )
-                    return;
+                    return bCustomRoom;
                 for ( ContentRulesComponent* const pRules : manager.getComponentRegistry().getAll<ContentRulesComponent>() )
                 {
                     pRules->resetRules();
@@ -86,6 +87,7 @@ namespace sw
                             SW_LOG_WARNING_ID( "Shooter.RoomRuleRejected", "[Shooter] the arena does not declare room rule '%#' = '%#'", setting._key.c_str(), setting._value.c_str() );
                     }
                 }
+                return listSetting.value().empty() == false;
             }
 
             /**
@@ -177,6 +179,7 @@ namespace sw
         , _floorTickOffset{}
         , _pendingStepCount{ 0 }
         , _bSeatsReported{ SW_FALSE }
+        , _bCustomRoom{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -401,7 +404,7 @@ namespace sw
             if ( pFree == nullptr )
                 return;
             if ( bArenaEmpty )
-                ShooterNetPawnComponentInternal::applyRoomRules( *getOwner().getManager(), accountID );
+                _bCustomRoom = ShooterNetPawnComponentInternal::applyRoomRules( *getOwner().getManager(), accountID, _bCustomRoom == SW_TRUE ) ? SW_TRUE : SW_FALSE;
             bArenaEmpty                        = false;
             pFree->_connectionID               = connectionID;
             pFree->_accountID                  = accountID;
@@ -920,7 +923,13 @@ namespace sw
         const optional<int64> score = pFlow->findMatchScore();
         if ( score.has_value() == false )
             return;
-        pawn._bScoreReported                      = SW_TRUE;
+        pawn._bScoreReported = SW_TRUE;
+        if ( _bCustomRoom == SW_TRUE )
+        {
+            // 방장이 고른 설정(난이도)은 점수를 쉽게 만들 수 있다 — 사용자 설정 방은 순위에 들지 않는다.
+            SW_LOG_INFO_ID( "Shooter.MatchScoreUnranked", "[Shooter] match score of account %# is not ranked - the room changed the rules", accountID );
+            return;
+        }
         const optional<ShooterServerKits> kits    = ShooterServerKits::resolve( game::findSubsystem<IServerKitLocator>() );
         ILeaderboardScoreSink* const      pSender = kits.has_value() ? kits->find<ILeaderboardScoreSink>() : nullptr;
         if ( pSender == nullptr )
