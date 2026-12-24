@@ -1,8 +1,8 @@
 /**
- * @file SkillMacro.h
+ * @file GameMacro.h
  * @brief 스킬 · 아이템 사용 순서를 엮은 매크로와 그 실행기입니다. 자동 사냥의 스킬 우선순위 규칙도 같은 실행기의 `Priority` 방식으로 돕니다.
  * @details 메이플스토리 매크로(이름 붙은 스킬 묶음), 검은사막 · 디아블로의 스킬 프리셋(글로 옮겨 나누기)을 빌렸다. 실행기는 게임 · 씬을 모르고
- *          `IMacroActionSink` 로만 조건을 묻고 행동을 낸다.
+ *          `IGameMacroActionSink` 로만 조건을 묻고 행동을 낸다.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -22,10 +22,10 @@
 namespace sw
 {
     /** @brief 조건을 묻고 행동을 내는 쪽입니다(캐릭터 · 테스트 대역). */
-    class IMacroActionSink
+    class IGameMacroActionSink
     {
     public:
-        virtual ~IMacroActionSink() = default;
+        virtual ~IGameMacroActionSink() = default;
 
         /** @brief 체력 비율(0..1)입니다. 체력이 없는 주인은 빈 값입니다. */
         virtual optional<float32> getHealthRatio() const = 0;
@@ -40,15 +40,15 @@ namespace sw
 
     /** @brief 매크로가 단계를 고르는 방식입니다. */
     ENUM()
-    enum class MacroRunMode : uint8
+    enum class GameMacroRunMode : uint8
     {
         Sequence, ///< 적은 차례대로. 못 내는 단계는 건너뛴다
         Priority  ///< 낼 때마다 위에서부터 처음 되는 단계(자동 사냥의 스킬 우선순위)
     };
 
-    /** @struct MacroStep @brief 행동 하나와 그 조건입니다. */
+    /** @struct GameMacroStep @brief 행동 하나와 그 조건입니다. */
     REFLECT()
-    struct SW_GAME_API MacroStep
+    struct SW_GAME_API GameMacroStep
     {
         REFLECT_BODY();
 
@@ -68,12 +68,12 @@ namespace sw
         bool _bNeedsTarget{ false };
 
         /** @brief 체력 · 자원 · 대상 조건이 모두 맞으면 true 입니다(쿨다운 · 비용은 `canPerform` 이 본다). */
-        bool isMet( const IMacroActionSink& sink ) const;
+        bool isMet( const IGameMacroActionSink& sink ) const;
     };
 
-    /** @struct MacroPolicy @brief 게임이 매크로를 막거나 조이는 규칙입니다. */
+    /** @struct GameMacroPolicy @brief 게임이 매크로를 막거나 조이는 규칙입니다. */
     REFLECT()
-    struct SW_GAME_API MacroPolicy
+    struct SW_GAME_API GameMacroPolicy
     {
         REFLECT_BODY();
 
@@ -89,46 +89,46 @@ namespace sw
         int32 _maxMacros{ 16 };
     };
 
-    /** @struct SkillMacro @brief 이름 붙은 매크로 하나입니다. */
+    /** @struct GameMacro @brief 이름 붙은 매크로 하나입니다. */
     REFLECT()
-    struct SW_GAME_API SkillMacro
+    struct SW_GAME_API GameMacro
     {
         REFLECT_BODY();
 
         PROPERTY()
         hashed_string _name{};
         PROPERTY()
-        MacroRunMode _mode{ MacroRunMode::Sequence };
+        GameMacroRunMode _mode{ GameMacroRunMode::Sequence };
         PROPERTY( Min = 0 )
         int32 _repeat{ 1 }; ///< `Sequence` 는 바퀴 수, `Priority` 는 행동 수. 0 이면 멈출 때까지
         PROPERTY( Min = 0, Max = 1 )
         float32 _stopHealthRatio{ 0.0f }; ///< 체력 비율이 이보다 낮으면 중단한다. 0 이면 끔
         PROPERTY()
-        vector<MacroStep> _listStep{};
+        vector<GameMacroStep> _listStep{};
 
         /** @brief 이름 · 단계 수 · 행동 종류가 @p policy 에 맞으면 true 입니다. */
-        bool isValid( const MacroPolicy& policy ) const;
+        bool isValid( const GameMacroPolicy& policy ) const;
 
         /** @brief 끝에 단계를 붙입니다. 매크로 안의 매크로 · 빈 행동 · 상한 초과는 false 입니다. */
-        [[nodiscard]] bool addStep( const QuickSlotEntry& action, const MacroPolicy& policy );
+        [[nodiscard]] bool addStep( const QuickSlotEntry& action, const GameMacroPolicy& policy );
         [[nodiscard]] bool removeStep( int32 index );
         /** @brief 단계를 @p direction(-1 · +1)만큼 옮깁니다. */
         [[nodiscard]] bool moveStep( int32 index, int32 direction );
         /** @brief 지연을 @p delta 만큼 바꿉니다. 정책의 지연 하한 아래로는 내려가지 않습니다. */
-        [[nodiscard]] bool adjustDelay( int32 index, float32 deltaSeconds, const MacroPolicy& policy );
+        [[nodiscard]] bool adjustDelay( int32 index, float32 deltaSeconds, const GameMacroPolicy& policy );
 
         /** @brief 저장 · 공유용 한 줄 글입니다(공백 없음). */
         string toText() const;
         /** @brief `toText` 의 글을 읽습니다. 모르는 키 · 틀린 값이 있으면 빈 값입니다(바깥 입력). */
-        [[nodiscard]] static optional<SkillMacro> fromText( string_view text );
+        [[nodiscard]] static optional<GameMacro> fromText( string_view text );
 
     private:
         bool hasStep( int32 index ) const { return 0 <= index && index < static_cast<int32>( _listStep.size() ); }
     };
 
-    /** @struct SkillMacroRunner @brief 매크로 하나의 실행 위치입니다. 한 번 `advance` 에 행동은 하나까지입니다. */
+    /** @struct GameMacroRunner @brief 매크로 하나의 실행 위치입니다. 한 번 `advance` 에 행동은 하나까지입니다. */
     REFLECT()
-    struct SW_GAME_API SkillMacroRunner
+    struct SW_GAME_API GameMacroRunner
     {
         REFLECT_BODY();
 
@@ -150,12 +150,12 @@ namespace sw
         void start( const hashed_string& name );
         void stop();
         /** @brief @p macro(`_running` 의 내용)를 @p deltaTime 만큼 돌립니다. */
-        void advance( GameSeconds deltaTime, const SkillMacro& macro, const MacroPolicy& policy, IMacroActionSink& sink );
+        void advance( GameSeconds deltaTime, const GameMacro& macro, const GameMacroPolicy& policy, IGameMacroActionSink& sink );
 
     private:
         /** @brief 단계 하나를 내 봅니다. 냈으면 지연을 걸고 true 입니다. */
-        bool tryStep( const MacroStep& step, const MacroPolicy& policy, IMacroActionSink& sink );
+        bool tryStep( const GameMacroStep& step, const GameMacroPolicy& policy, IGameMacroActionSink& sink );
         /** @brief 행동을 낸 뒤 끝 · 일시 정지를 정합니다. */
-        void completeStep( const SkillMacro& macro, const MacroPolicy& policy );
+        void completeStep( const GameMacro& macro, const GameMacroPolicy& policy );
     };
 } // namespace sw

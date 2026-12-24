@@ -1,16 +1,16 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Gameplay/Macro/SkillMacro.h"
+#include "Game/Framework/Runtime/Gameplay/Macro/GameMacro.h"
 
 #include "Framework/TestCaseRegistration.h"
 
-SW_TEST_FILE_BEGIN( TestSkillMacro )
+SW_TEST_FILE_BEGIN( TestGameMacro )
 
-// SkillMacroTest — 차례 · 우선순위 실행, 정책(금지 · 한 번 누름에 하나), 중단 조건, 저장 · 공유 글.
+// GameMacroTest — 차례 · 우선순위 실행, 정책(금지 · 한 번 누름에 하나), 중단 조건, 저장 · 공유 글.
 
 namespace
 {
-    class FakeMacroSink : public sw::IMacroActionSink
+    class FakeMacroSink : public sw::IGameMacroActionSink
     {
     public:
         sw::vector<sw::hashed_string> _listAction{};
@@ -32,9 +32,9 @@ namespace
     const sw::hashed_string kBurst{ "burst" };
     const sw::hashed_string kName{ "combo" };
 
-    sw::SkillMacro makeCombo( const sw::MacroPolicy& policy )
+    sw::GameMacro makeCombo( const sw::GameMacroPolicy& policy )
     {
-        sw::SkillMacro macro;
+        sw::GameMacro macro;
         macro._name = kName;
         SW_EXPECT_TRUE( macro.addStep( sw::QuickSlotEntry{ sw::QuickSlotKind::Ability, kSlash }, policy ) );
         SW_EXPECT_TRUE( macro.addStep( sw::QuickSlotEntry{ sw::QuickSlotKind::Ability, kBurst }, policy ) );
@@ -45,14 +45,14 @@ namespace
 } // namespace
 
 /**
- * @brief [SkillMacroTest] 차례 실행은 지연마다 하나씩 내고 정한 바퀴 뒤에 멈춘다
+ * @brief [GameMacroTest] 차례 실행은 지연마다 하나씩 내고 정한 바퀴 뒤에 멈춘다
  */
-SW_TEST_CASE( SkillMacroTest, SequenceRunsInOrderThenStops )
+SW_TEST_CASE( GameMacroTest, SequenceRunsInOrderThenStops )
 {
-    const sw::MacroPolicy policy;
-    const sw::SkillMacro  macro = makeCombo( policy );
+    const sw::GameMacroPolicy policy;
+    const sw::GameMacro  macro = makeCombo( policy );
     FakeMacroSink         sink;
-    sw::SkillMacroRunner  runner;
+    sw::GameMacroRunner  runner;
     runner.start( kName );
 
     runner.advance( sw::GameSeconds{ 0.0f }, macro, policy, sink );
@@ -67,16 +67,16 @@ SW_TEST_CASE( SkillMacroTest, SequenceRunsInOrderThenStops )
 }
 
 /**
- * @brief [SkillMacroTest] 우선순위 실행은 늘 위에서부터 처음 되는 단계를 낸다
+ * @brief [GameMacroTest] 우선순위 실행은 늘 위에서부터 처음 되는 단계를 낸다
  */
-SW_TEST_CASE( SkillMacroTest, PriorityPicksFirstPerformableStep )
+SW_TEST_CASE( GameMacroTest, PriorityPicksFirstPerformableStep )
 {
-    const sw::MacroPolicy policy;
-    sw::SkillMacro        macro = makeCombo( policy );
-    macro._mode                 = sw::MacroRunMode::Priority;
+    const sw::GameMacroPolicy policy;
+    sw::GameMacro        macro = makeCombo( policy );
+    macro._mode                 = sw::GameMacroRunMode::Priority;
     macro._repeat               = 0;
     FakeMacroSink        sink;
-    sw::SkillMacroRunner runner;
+    sw::GameMacroRunner runner;
     sink._blocked = kSlash;
     runner.start( kName );
 
@@ -89,15 +89,15 @@ SW_TEST_CASE( SkillMacroTest, PriorityPicksFirstPerformableStep )
 }
 
 /**
- * @brief [SkillMacroTest] 한 번 누름에 행동 하나면 다음 누름이 이어서 하고, 금지된 게임은 아무것도 내지 않는다
+ * @brief [GameMacroTest] 한 번 누름에 행동 하나면 다음 누름이 이어서 하고, 금지된 게임은 아무것도 내지 않는다
  */
-SW_TEST_CASE( SkillMacroTest, PolicyLimitsOrForbidsMacros )
+SW_TEST_CASE( GameMacroTest, PolicyLimitsOrForbidsMacros )
 {
-    sw::MacroPolicy policy;
+    sw::GameMacroPolicy policy;
     policy._bOneActionPerPress = true;
-    const sw::SkillMacro macro = makeCombo( policy );
+    const sw::GameMacro macro = makeCombo( policy );
     FakeMacroSink        sink;
-    sw::SkillMacroRunner runner;
+    sw::GameMacroRunner runner;
 
     runner.start( kName );
     runner.advance( sw::GameSeconds{ 0.0f }, macro, policy, sink );
@@ -114,14 +114,14 @@ SW_TEST_CASE( SkillMacroTest, PolicyLimitsOrForbidsMacros )
 }
 
 /**
- * @brief [SkillMacroTest] 체력 중단 조건 · 쓰러짐은 도는 매크로를 끝낸다
+ * @brief [GameMacroTest] 체력 중단 조건 · 쓰러짐은 도는 매크로를 끝낸다
  */
-SW_TEST_CASE( SkillMacroTest, StopsOnLowHealthOrDown )
+SW_TEST_CASE( GameMacroTest, StopsOnLowHealthOrDown )
 {
-    const sw::MacroPolicy policy;
-    sw::SkillMacro        macro = makeCombo( policy );
+    const sw::GameMacroPolicy policy;
+    sw::GameMacro        macro = makeCombo( policy );
     FakeMacroSink         sink;
-    sw::SkillMacroRunner  runner;
+    sw::GameMacroRunner  runner;
 
     macro._stopHealthRatio = 0.5f;
     sink._health           = 0.4f;
@@ -138,26 +138,26 @@ SW_TEST_CASE( SkillMacroTest, StopsOnLowHealthOrDown )
 }
 
 /**
- * @brief [SkillMacroTest] 공유 글은 왕복해도 같고 틀린 글은 거절한다
+ * @brief [GameMacroTest] 공유 글은 왕복해도 같고 틀린 글은 거절한다
  */
-SW_TEST_CASE( SkillMacroTest, TextRoundTripRejectsBadInput )
+SW_TEST_CASE( GameMacroTest, TextRoundTripRejectsBadInput )
 {
-    const sw::MacroPolicy policy;
-    sw::SkillMacro        macro      = makeCombo( policy );
+    const sw::GameMacroPolicy policy;
+    sw::GameMacro        macro      = makeCombo( policy );
     macro._listStep[0]._attribute    = sw::hashed_string{ "mana" };
     macro._listStep[0]._minAttribute = 10.0f;
     macro._listStep[1]._bNeedsTarget = true;
 
-    const sw::optional<sw::SkillMacro> read = sw::SkillMacro::fromText( macro.toText() );
+    const sw::optional<sw::GameMacro> read = sw::GameMacro::fromText( macro.toText() );
     SW_REQUIRE_TRUE( read.has_value() );
     SW_EXPECT_TRUE( read->toText() == macro.toText() );
     SW_EXPECT_TRUE( read->isValid( policy ) );
 
-    SW_EXPECT_FALSE( sw::SkillMacro::fromText( "name=a|step=Ability:slash,evil=1" ).has_value() );
-    SW_EXPECT_FALSE( sw::SkillMacro::fromText( "name=a|repeat=-1|step=Ability:slash" ).has_value() );
-    SW_EXPECT_FALSE( sw::SkillMacro::fromText( "name=a" ).has_value() );
+    SW_EXPECT_FALSE( sw::GameMacro::fromText( "name=a|step=Ability:slash,evil=1" ).has_value() );
+    SW_EXPECT_FALSE( sw::GameMacro::fromText( "name=a|repeat=-1|step=Ability:slash" ).has_value() );
+    SW_EXPECT_FALSE( sw::GameMacro::fromText( "name=a" ).has_value() );
     // 매크로 안의 매크로는 부를 수 없다(재귀).
-    const sw::optional<sw::SkillMacro> nested = sw::SkillMacro::fromText( "name=a|step=Macro:a" );
+    const sw::optional<sw::GameMacro> nested = sw::GameMacro::fromText( "name=a|step=Macro:a" );
     SW_REQUIRE_TRUE( nested.has_value() );
     SW_EXPECT_FALSE( nested->isValid( policy ) );
 }

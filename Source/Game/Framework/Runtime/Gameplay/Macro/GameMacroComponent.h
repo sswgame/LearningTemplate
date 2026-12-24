@@ -1,5 +1,5 @@
 /**
- * @file SkillMacroComponent.h
+ * @file GameMacroComponent.h
  * @brief 캐릭터의 스킬 매크로입니다. 행동은 `QuickSlotComponent` 가 내고, 퀵슬롯의 매크로 칸 · 개발 명령 · 편집 화면이 이 컴포넌트를 씁니다.
  */
 #pragma once
@@ -13,28 +13,28 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"
 
-#include "Game/Framework/Runtime/Gameplay/Macro/SkillMacro.h"
+#include "Game/Framework/Runtime/Gameplay/Macro/GameMacro.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     /**
-     * @class SkillMacroComponent
+     * @class GameMacroComponent
      * @brief 매크로 목록과 지금 도는 하나를 듭니다. 같은 매크로를 다시 누르면 멈춥니다. 행동은 게임 스레드의 틱 뒤 작업에서 냅니다.
      * @details 온라인에서 쿨다운 · 속도는 서버의 어빌리티 · 인벤토리 명령이 판정한다(매크로는 누름을 대신할 뿐이다).
      */
     REFLECT( Category = "Framework", DisplayName = "Skill Macros", Tooltip = "Named skill and item sequences the character can run" )
-    class SW_GAME_API SkillMacroComponent : public Component
+    class SW_GAME_API GameMacroComponent : public Component
     {
     public:
         REFLECT_BODY();
-        SW_REGISTERED_COMPONENT( SkillMacroComponent );
+        SW_REGISTERED_COMPONENT( GameMacroComponent );
 
         static constexpr bool kStateBytesRoot = true;
 
-        explicit SkillMacroComponent( GameObject& owner );
-        ~SkillMacroComponent() override;
+        explicit GameMacroComponent( GameObject& owner );
+        ~GameMacroComponent() override;
 
         /** @brief 저장된 것이 없으면 `_listDefault` 로 채웁니다. */
         void onBeginPlay() override;
@@ -42,9 +42,9 @@ namespace sw
 
         SW_DECLARE_STATE_IO_IN_PLACE();
 
-        const SkillMacro*         findMacro( const hashed_string& name ) const;
-        const vector<SkillMacro>& getMacros() const { return _listMacro; }
-        const MacroPolicy&        getPolicy() const { return _policy; }
+        const GameMacro*         findMacro( const hashed_string& name ) const;
+        const vector<GameMacro>& getMacros() const { return _listMacro; }
+        const GameMacroPolicy&   getPolicy() const { return _policy; }
 
         /** @brief 매크로를 겁니다(도는 중이면 멈춘다). 없거나 금지면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool run( const hashed_string& name );
@@ -54,10 +54,10 @@ namespace sw
         FUNCTION( Category = "Macro", Exec )
         void setHasTarget( bool bHasTarget ) { _bHasTarget = bHasTarget ? SW_TRUE : SW_FALSE; }
 
-        /** @brief `SkillMacro::toText` 의 글을 받아 더합니다(같은 이름은 덮음). 정책에 어긋나면 false 입니다. */
+        /** @brief `GameMacro::toText` 의 글을 받아 더합니다(같은 이름은 덮음). 정책에 어긋나면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool importText( const string& text );
         /** @brief 빈 이름이 아니면 더하거나 덮습니다. */
-        [[nodiscard]] bool store( const SkillMacro& macro );
+        [[nodiscard]] bool store( const GameMacro& macro );
 
         // 편집: 도는 매크로를 고치면 멈춘다.
         /** @brief 퀵슬롯 전체 번호 @p slot 에 올린 것을 끝 단계로 붙입니다. */
@@ -80,18 +80,18 @@ namespace sw
         string describeMacro( const hashed_string& name ) const;
 
     private:
-        void        runPendingStep();
-        SkillMacro* editMacro( const hashed_string& name );
+        void       runPendingStep();
+        GameMacro* editMacro( const hashed_string& name );
 
     private:
         PROPERTY( Category = "Macro", DisplayName = "Default Macros" )
-        vector<SkillMacro> _listDefault{};
+        vector<GameMacro> _listDefault{};
         PROPERTY( Category = "Macro", DisplayName = "Policy" )
-        MacroPolicy _policy{};
+        GameMacroPolicy _policy{};
         PROPERTY( RuntimeState )
-        vector<SkillMacro> _listMacro{};
+        vector<GameMacro> _listMacro{};
         PROPERTY( RuntimeState )
-        SkillMacroRunner _runner{};
+        GameMacroRunner _runner{};
         PROPERTY( RuntimeState )
         uint8 _bHasTarget : 1;
         PROPERTY( Transient )

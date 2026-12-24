@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Client/Macro/MacroEditorComponent.h"
+#include "Game/Framework/Client/Macro/GameMacroEditorComponent.h"
 
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -9,7 +9,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Gameplay/Macro/SkillMacroComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Macro/GameMacroComponent.h"
 #include "Game/Framework/Runtime/Gameplay/QuickSlot/QuickSlotComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -20,19 +20,19 @@ namespace sw
 {
     namespace
     {
-        struct MacroEditorComponentInternal
+        struct GameMacroEditorComponentInternal
         {
             static constexpr float32 kDelayStep = 0.1f;
             static constexpr int32   kUp        = -1; ///< `moveStep` 의 방향
             static constexpr int32   kDown      = 1;
 
-            static PanelRow makeRow( string_view label, MacroEditorVerb verb, int32 argument = 0, bool bEnabled = true )
+            static PanelRow makeRow( string_view label, GameMacroEditorVerb verb, int32 argument = 0, bool bEnabled = true )
             {
                 return PanelRow{ string( label ), hashed_string{}, static_cast<int32>( verb ), argument, bEnabled };
             }
 
             /** @brief 매크로 단계가 될 수 있는 퀵슬롯 칸(지금 쪽의 아이템 · 어빌리티)마다 줄을 붙입니다. */
-            static void appendSlotRows( const QuickSlotComponent& quickSlot, MacroEditorVerb verb, const utf8* pVerbText, vector<PanelRow>& outListRow )
+            static void appendSlotRows( const QuickSlotComponent& quickSlot, GameMacroEditorVerb verb, const utf8* pVerbText, vector<PanelRow>& outListRow )
             {
                 for ( int32 local = 0; local < QuickSlotBar::kSlotsPerPage; ++local )
                 {
@@ -48,7 +48,7 @@ namespace sw
         };
     } // namespace
 
-    MacroEditorComponent::MacroEditorComponent( GameObject& owner )
+    GameMacroEditorComponent::GameMacroEditorComponent( GameObject& owner )
         : Component{ owner }
         , _screen{}
         , _macroName{}
@@ -57,31 +57,31 @@ namespace sw
         setCanEverTick( false );
     }
 
-    MacroEditorComponent::~MacroEditorComponent() = default;
+    GameMacroEditorComponent::~GameMacroEditorComponent() = default;
 
-    void MacroEditorComponent::onEndPlay()
+    void GameMacroEditorComponent::onEndPlay()
     {
         _screen = UIOwnedScreen{};
         Component::onEndPlay();
     }
 
-    bool MacroEditorComponent::openMacroEditor()
+    bool GameMacroEditorComponent::openGameMacroEditor()
     {
         UISubsystem* const pUI      = game::findSubsystem<UISubsystem>();
-        const bool         bCanOpen = pUI != nullptr && getOwner().getComponent<SkillMacroComponent>() != nullptr;
+        const bool         bCanOpen = pUI != nullptr && getOwner().getComponent<GameMacroComponent>() != nullptr;
         if ( bCanOpen == false || isScreenOpen() )
             return false;
         // 화면은 `_screen` 이 쥐고 이 컴포넌트와 함께 닫히므로 this 를 그대로 붙인다.
-        const RowPanelScreen::RowSource source = SW_DELEGATE_METHOD( RowPanelScreen::RowSource, &MacroEditorComponent::buildRows, this );
-        const RowPanelScreen::RowAction action = SW_DELEGATE_METHOD( RowPanelScreen::RowAction, &MacroEditorComponent::handleRow, this );
+        const RowPanelScreen::RowSource source = SW_DELEGATE_METHOD( RowPanelScreen::RowSource, &GameMacroEditorComponent::buildRows, this );
+        const RowPanelScreen::RowAction action = SW_DELEGATE_METHOD( RowPanelScreen::RowAction, &GameMacroEditorComponent::handleRow, this );
 
         _screen = UIOwnedScreen( *pUI, RowPanelScreen::open( *pUI, _panelDocument.path(), source, action ) );
         return _screen.isHeld();
     }
 
-    const SkillMacro* MacroEditorComponent::selectCurrent( const SkillMacroComponent& macros )
+    const GameMacro* GameMacroEditorComponent::selectCurrent( const GameMacroComponent& macros )
     {
-        const SkillMacro* pMacro = macros.findMacro( _macroName );
+        const GameMacro* pMacro = macros.findMacro( _macroName );
         if ( pMacro == nullptr && macros.getMacros().empty() == false )
         {
             pMacro        = &macros.getMacros().front();
@@ -91,20 +91,20 @@ namespace sw
         return pMacro;
     }
 
-    void MacroEditorComponent::buildRows( vector<PanelRow>& outListRow )
+    void GameMacroEditorComponent::buildRows( vector<PanelRow>& outListRow )
     {
-        using Internal = MacroEditorComponentInternal;
+        using Internal = GameMacroEditorComponentInternal;
         outListRow.clear();
-        const SkillMacroComponent* const pMacros    = getOwner().getComponent<SkillMacroComponent>();
-        const QuickSlotComponent* const  pQuickSlot = getOwner().getComponent<QuickSlotComponent>();
-        const bool                       bReady     = pMacros != nullptr && pQuickSlot != nullptr;
+        const GameMacroComponent* const pMacros    = getOwner().getComponent<GameMacroComponent>();
+        const QuickSlotComponent* const pQuickSlot = getOwner().getComponent<QuickSlotComponent>();
+        const bool                      bReady     = pMacros != nullptr && pQuickSlot != nullptr;
         if ( bReady == false )
             return;
-        const SkillMacro* const pMacro = selectCurrent( *pMacros );
+        const GameMacro* const pMacro = selectCurrent( *pMacros );
         if ( pMacro == nullptr )
         {
-            outListRow.push_back( Internal::makeRow( "No macro", MacroEditorVerb::None ) );
-            Internal::appendSlotRows( *pQuickSlot, MacroEditorVerb::NewMacro, "New macro from", outListRow );
+            outListRow.push_back( Internal::makeRow( "No macro", GameMacroEditorVerb::None ) );
+            Internal::appendSlotRows( *pQuickSlot, GameMacroEditorVerb::NewMacro, "New macro from", outListRow );
             return;
         }
         const int32 stepCount = static_cast<int32>( pMacro->_listStep.size() );
@@ -112,35 +112,35 @@ namespace sw
 
         StringBuilder<constant::buffer::kMax256> builder;
         builder.appendFormat( "Macro %#", pMacro->_name.c_str() );
-        outListRow.push_back( Internal::makeRow( builder.view(), MacroEditorVerb::None ) );
-        outListRow.push_back( Internal::makeRow( "Next macro", MacroEditorVerb::NextMacro, 0, pMacros->getMacros().size() > 1 ) );
+        outListRow.push_back( Internal::makeRow( builder.view(), GameMacroEditorVerb::None ) );
+        outListRow.push_back( Internal::makeRow( "Next macro", GameMacroEditorVerb::NextMacro, 0, pMacros->getMacros().size() > 1 ) );
         builder.clear();
         builder.appendFormat( "Mode: %#", getEnumName( pMacro->_mode ) );
-        outListRow.push_back( Internal::makeRow( builder.view(), MacroEditorVerb::ToggleMode ) );
+        outListRow.push_back( Internal::makeRow( builder.view(), GameMacroEditorVerb::ToggleMode ) );
         builder.clear();
         builder.appendFormat( "Repeat: %#", pMacro->_repeat ); // 0 은 멈출 때까지
-        outListRow.push_back( Internal::makeRow( builder.view(), MacroEditorVerb::CycleRepeat ) );
+        outListRow.push_back( Internal::makeRow( builder.view(), GameMacroEditorVerb::CycleRepeat ) );
         for ( int32 index = 0; index < stepCount; ++index )
         {
-            const MacroStep& step = pMacro->_listStep[static_cast<size_t>( index )];
+            const GameMacroStep& step = pMacro->_listStep[static_cast<size_t>( index )];
             builder.clear();
             builder.appendFormat( "%# %#. %#   delay %# s", index == _selectedStep ? ">" : " ", index + 1, step._action._id.c_str(), step._delay.toSecondsFloat32() );
-            outListRow.push_back( Internal::makeRow( builder.view(), MacroEditorVerb::SelectStep, index ) );
+            outListRow.push_back( Internal::makeRow( builder.view(), GameMacroEditorVerb::SelectStep, index ) );
         }
-        outListRow.push_back( Internal::makeRow( "Step up", MacroEditorVerb::MoveUp, 0, _selectedStep > 0 ) );
-        outListRow.push_back( Internal::makeRow( "Step down", MacroEditorVerb::MoveDown, 0, _selectedStep + 1 < stepCount ) );
-        outListRow.push_back( Internal::makeRow( "Delay -", MacroEditorVerb::DelayShorter ) );
-        outListRow.push_back( Internal::makeRow( "Delay +", MacroEditorVerb::DelayLonger ) );
-        outListRow.push_back( Internal::makeRow( "Remove step", MacroEditorVerb::RemoveStep, 0, stepCount > 1 ) );
-        Internal::appendSlotRows( *pQuickSlot, MacroEditorVerb::AddStep, "Add", outListRow );
-        outListRow.push_back( Internal::makeRow( "Put on quick slot", MacroEditorVerb::AssignQuickSlot ) );
-        Internal::appendSlotRows( *pQuickSlot, MacroEditorVerb::NewMacro, "New macro from", outListRow );
+        outListRow.push_back( Internal::makeRow( "Step up", GameMacroEditorVerb::MoveUp, 0, _selectedStep > 0 ) );
+        outListRow.push_back( Internal::makeRow( "Step down", GameMacroEditorVerb::MoveDown, 0, _selectedStep + 1 < stepCount ) );
+        outListRow.push_back( Internal::makeRow( "Delay -", GameMacroEditorVerb::DelayShorter ) );
+        outListRow.push_back( Internal::makeRow( "Delay +", GameMacroEditorVerb::DelayLonger ) );
+        outListRow.push_back( Internal::makeRow( "Remove step", GameMacroEditorVerb::RemoveStep, 0, stepCount > 1 ) );
+        Internal::appendSlotRows( *pQuickSlot, GameMacroEditorVerb::AddStep, "Add", outListRow );
+        outListRow.push_back( Internal::makeRow( "Put on quick slot", GameMacroEditorVerb::AssignQuickSlot ) );
+        Internal::appendSlotRows( *pQuickSlot, GameMacroEditorVerb::NewMacro, "New macro from", outListRow );
     }
 
-    bool MacroEditorComponent::pickMacroRow( int32 row )
+    bool GameMacroEditorComponent::pickMacroRow( int32 row )
     {
-        using Internal                             = MacroEditorComponentInternal;
-        SkillMacroComponent* const      pMacros    = getOwner().getComponent<SkillMacroComponent>();
+        using Internal                             = GameMacroEditorComponentInternal;
+        GameMacroComponent* const       pMacros    = getOwner().getComponent<GameMacroComponent>();
         const QuickSlotComponent* const pQuickSlot = getOwner().getComponent<QuickSlotComponent>();
         vector<PanelRow>                listRow;
         buildRows( listRow );
@@ -151,15 +151,15 @@ namespace sw
             return false;
         const int32         argument = listRow[static_cast<size_t>( row )]._argument;
         const hashed_string name     = _macroName;
-        switch ( static_cast<MacroEditorVerb>( listRow[static_cast<size_t>( row )]._verb ) )
+        switch ( static_cast<GameMacroEditorVerb>( listRow[static_cast<size_t>( row )]._verb ) )
         {
-            case MacroEditorVerb::None:
+            case GameMacroEditorVerb::None:
             {
                 return false;
             }
-            case MacroEditorVerb::NextMacro:
+            case GameMacroEditorVerb::NextMacro:
             {
-                const vector<SkillMacro>& listMacro = pMacros->getMacros();
+                const vector<GameMacro>& listMacro = pMacros->getMacros();
                 for ( size_t index = 0; index < listMacro.size(); ++index )
                 {
                     if ( listMacro[index]._name != name )
@@ -170,11 +170,11 @@ namespace sw
                 }
                 return false;
             }
-            case MacroEditorVerb::NewMacro:
+            case GameMacroEditorVerb::NewMacro:
             {
                 StringBuilder<constant::buffer::kMax32> nameBuilder;
                 nameBuilder.appendFormat( "macro%#", static_cast<int32>( pMacros->getMacros().size() ) + 1 );
-                SkillMacro macro;
+                GameMacro macro;
                 macro._name          = hashed_string( nameBuilder.view() );
                 const bool bHasStep  = macro.addStep( pQuickSlot->getBar().getEntry( argument ), pMacros->getPolicy() );
                 const bool bAccepted = bHasStep && pMacros->store( macro );
@@ -182,50 +182,50 @@ namespace sw
                     _macroName = macro._name;
                 return bAccepted;
             }
-            case MacroEditorVerb::ToggleMode:
+            case GameMacroEditorVerb::ToggleMode:
             {
                 return pMacros->toggleMode( name );
             }
-            case MacroEditorVerb::CycleRepeat:
+            case GameMacroEditorVerb::CycleRepeat:
             {
                 return pMacros->cycleRepeat( name );
             }
-            case MacroEditorVerb::SelectStep:
+            case GameMacroEditorVerb::SelectStep:
             {
                 _selectedStep = argument;
                 return true;
             }
-            case MacroEditorVerb::MoveUp:
+            case GameMacroEditorVerb::MoveUp:
             {
                 if ( pMacros->moveStep( name, _selectedStep, Internal::kUp ) == false )
                     return false;
                 --_selectedStep;
                 return true;
             }
-            case MacroEditorVerb::MoveDown:
+            case GameMacroEditorVerb::MoveDown:
             {
                 if ( pMacros->moveStep( name, _selectedStep, Internal::kDown ) == false )
                     return false;
                 ++_selectedStep;
                 return true;
             }
-            case MacroEditorVerb::DelayShorter:
+            case GameMacroEditorVerb::DelayShorter:
             {
                 return pMacros->adjustDelay( name, _selectedStep, -Internal::kDelayStep );
             }
-            case MacroEditorVerb::DelayLonger:
+            case GameMacroEditorVerb::DelayLonger:
             {
                 return pMacros->adjustDelay( name, _selectedStep, Internal::kDelayStep );
             }
-            case MacroEditorVerb::RemoveStep:
+            case GameMacroEditorVerb::RemoveStep:
             {
                 return pMacros->removeStep( name, _selectedStep );
             }
-            case MacroEditorVerb::AddStep:
+            case GameMacroEditorVerb::AddStep:
             {
                 return pMacros->addStepFromSlot( name, argument );
             }
-            case MacroEditorVerb::AssignQuickSlot:
+            case GameMacroEditorVerb::AssignQuickSlot:
             {
                 return assignToQuickSlot( name );
             }
@@ -233,7 +233,7 @@ namespace sw
         return false;
     }
 
-    bool MacroEditorComponent::assignToQuickSlot( const hashed_string& name )
+    bool GameMacroEditorComponent::assignToQuickSlot( const hashed_string& name )
     {
         QuickSlotComponent* const pQuickSlot = getOwner().getComponent<QuickSlotComponent>();
         if ( pQuickSlot == nullptr )
@@ -247,7 +247,7 @@ namespace sw
         return false;
     }
 
-    void MacroEditorComponent::handleRow( int32 row )
+    void GameMacroEditorComponent::handleRow( int32 row )
     {
         (void)pickMacroRow( row ); // 거절된 것은 다시 만든 줄이 그대로 보여 준다
     }

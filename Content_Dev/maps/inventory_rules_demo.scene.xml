@@ -40,21 +40,21 @@
 							<QuickSlotEntry _kind="Ability" _id="GA_Heal" />
 						</_listDefault>
 					</QuickSlotComponent>
-					<SkillMacroComponent _localID="7310146000000000004">
+					<GameMacroComponent _localID="7310146000000000004">
 						<_listDefault>
-							<SkillMacro _name="combo" _mode="Sequence" _repeat="1">
+							<GameMacro _name="combo" _mode="Sequence" _repeat="1">
 								<_listStep>
-									<MacroStep _delay="0.2">
+									<GameMacroStep _delay="0.2">
 										<_action _kind="Item" _id="potion_health" />
-									</MacroStep>
-									<MacroStep _delay="0.2">
+									</GameMacroStep>
+									<GameMacroStep _delay="0.2">
 										<_action _kind="Ability" _id="GA_Heal" />
-									</MacroStep>
+									</GameMacroStep>
 								</_listStep>
-							</SkillMacro>
+							</GameMacro>
 						</_listDefault>
-					</SkillMacroComponent>
-					<MacroEditorComponent _localID="7310146000000000006" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" />
+					</GameMacroComponent>
+					<GameMacroEditorComponent _localID="7310146000000000006" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" />
 					<RadialWheelComponent _localID="7310146000000000003" _wheelDocument="guid:9cd6cc7b3ae8bac9e1883bca4ab91e9f" _wheelButton="QuickSlot.Wheel" _pageAnalog="QuickSlot.Page" />
 					<MarkComponent _localID="7310146000000000007" _wheelDocument="guid:9cd6cc7b3ae8bac9e1883bca4ab91e9f" _wheelButton="Mark.Wheel" _pingButton="Mark.Ping">
 						<_rules _lifetime="3" _cooldown="0.2" _maxMarks="2" _toggleRadius="1.5" _reach="6" />

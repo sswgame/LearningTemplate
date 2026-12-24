@@ -9228,6 +9228,18 @@
     "WesternRegionDef": "LawRegionDef — 서부 키트의 법 규칙을 장르 공용 Runtime/Gameplay/Law 로 올렸다",
     "WesternPursuitDef": "LawPursuitDef — 서부 키트의 법 규칙을 장르 공용 Runtime/Gameplay/Law 로 올렸다",
     "WesternWitnessComponent": "LawWitnessComponent — 서부 키트의 법 규칙을 장르 공용 Runtime/Gameplay/Law 로 올렸다",
+    "IMacroActionSink": "IGameMacroActionSink — 게임의 스킬·아이템 매크로임이 이름에 드러나게(C++ 매크로 SW_* 와 구분)",
+    "MacroEditor": "GameMacroEditor — 게임의 스킬·아이템 매크로임이 이름에 드러나게(C++ 매크로 SW_* 와 구분)",
+    "MacroEditorComponent": "GameMacroEditorComponent — 게임의 스킬·아이템 매크로임이 이름에 드러나게(C++ 매크로 SW_* 와 구분)",
+    "MacroEditorVerb": "GameMacroEditorVerb — 게임의 스킬·아이템 매크로임이 이름에 드러나게(C++ 매크로 SW_* 와 구분)",
+    "MacroPolicy": "GameMacroPolicy — 게임의 스킬·아이템 매크로임이 이름에 드러나게(C++ 매크로 SW_* 와 구분)",
+    "MacroRunMode": "GameMacroRunMode — 게임의 스킬·아이템 매크로임이 이름에 드러나게(C++ 매크로 SW_* 와 구분)",
+    "MacroStep": "GameMacroStep — 게임의 스킬·아이템 매크로임이 이름에 드러나게(C++ 매크로 SW_* 와 구분)",
+    "SkillMacro": "GameMacro — 게임의 스킬·아이템 매크로임이 이름에 드러나게(C++ 매크로 SW_* 와 구분)",
+    "SkillMacroComponent": "GameMacroComponent — 게임의 스킬·아이템 매크로임이 이름에 드러나게(C++ 매크로 SW_* 와 구분)",
+    "SkillMacroRunner": "GameMacroRunner — 게임의 스킬·아이템 매크로임이 이름에 드러나게(C++ 매크로 SW_* 와 구분)",
+    "SkillMacroSink": "GameMacroSink — 게임의 스킬·아이템 매크로임이 이름에 드러나게(C++ 매크로 SW_* 와 구분)",
+    "openMacroEditor": "openGameMacroEditor — 게임의 스킬·아이템 매크로임이 이름에 드러나게(C++ 매크로 SW_* 와 구분)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

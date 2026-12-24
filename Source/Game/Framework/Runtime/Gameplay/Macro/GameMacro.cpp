@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Gameplay/Macro/SkillMacro.h"
+#include "Game/Framework/Runtime/Gameplay/Macro/GameMacro.h"
 
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -11,7 +11,7 @@ namespace sw
 {
     namespace
     {
-        struct SkillMacroInternal
+        struct GameMacroInternal
         {
             static constexpr const utf8* kSeparators = "|,=: ";
 
@@ -23,11 +23,11 @@ namespace sw
             static bool parseFloatValue( string_view value, float32& outValue ) { return StringUtil::parseFloat( value, outValue ); }
 
             /** @brief `step=` 뒤의 `Kind:id,키=값,…` 를 읽습니다. */
-            static optional<MacroStep> parseStep( string_view text )
+            static optional<GameMacroStep> parseStep( string_view text )
             {
-                MacroStep step;
-                bool      bValid  = true;
-                bool      bAction = false;
+                GameMacroStep step;
+                bool          bValid  = true;
+                bool          bAction = false;
                 StringUtil::forEachToken( text, ",", [&]( string_view token )
                 {
                     string_view key;
@@ -87,7 +87,7 @@ namespace sw
         };
     } // namespace
 
-    bool MacroStep::isMet( const IMacroActionSink& sink ) const
+    bool GameMacroStep::isMet( const IGameMacroActionSink& sink ) const
     {
         const bool bHealthCondition = _minHealthRatio > 0.0f || _maxHealthRatio < 1.0f;
         if ( bHealthCondition )
@@ -106,36 +106,36 @@ namespace sw
         return _bNeedsTarget == false || sink.hasTarget();
     }
 
-    bool SkillMacro::isValid( const MacroPolicy& policy ) const
+    bool GameMacro::isValid( const GameMacroPolicy& policy ) const
     {
         const int32 count    = static_cast<int32>( _listStep.size() );
         const bool  bCountOk = 1 <= count && count <= policy._maxSteps;
-        if ( SkillMacroInternal::isPlainName( _name ) == false || bCountOk == false )
+        if ( GameMacroInternal::isPlainName( _name ) == false || bCountOk == false )
             return false;
-        for ( const MacroStep& step : _listStep )
+        for ( const GameMacroStep& step : _listStep )
         {
             const bool bAllowedKind = step._action._kind == QuickSlotKind::Item || step._action._kind == QuickSlotKind::Ability;
-            if ( bAllowedKind == false || SkillMacroInternal::isPlainName( step._action._id ) == false )
+            if ( bAllowedKind == false || GameMacroInternal::isPlainName( step._action._id ) == false )
                 return false;
         }
         return true;
     }
 
-    bool SkillMacro::addStep( const QuickSlotEntry& action, const MacroPolicy& policy )
+    bool GameMacro::addStep( const QuickSlotEntry& action, const GameMacroPolicy& policy )
     {
         const bool bAllowedKind = action._kind == QuickSlotKind::Item || action._kind == QuickSlotKind::Ability;
         const bool bHasRoom     = static_cast<int32>( _listStep.size() ) < policy._maxSteps;
         const bool bAccepted    = bAllowedKind && bHasRoom;
         if ( bAccepted == false || action.isEmpty() )
             return false;
-        MacroStep step;
+        GameMacroStep step;
         step._action = action;
         step._delay  = policy._minDelay;
         _listStep.push_back( step );
         return true;
     }
 
-    bool SkillMacro::removeStep( int32 index )
+    bool GameMacro::removeStep( int32 index )
     {
         if ( hasStep( index ) == false )
             return false;
@@ -143,35 +143,35 @@ namespace sw
         return true;
     }
 
-    bool SkillMacro::moveStep( int32 index, int32 direction )
+    bool GameMacro::moveStep( int32 index, int32 direction )
     {
         const int32 other = index + direction;
         if ( hasStep( index ) == false || hasStep( other ) == false )
             return false;
-        const MacroStep moved                   = _listStep[static_cast<size_t>( index )];
+        const GameMacroStep moved               = _listStep[static_cast<size_t>( index )];
         _listStep[static_cast<size_t>( index )] = _listStep[static_cast<size_t>( other )];
         _listStep[static_cast<size_t>( other )] = moved;
         return true;
     }
 
-    bool SkillMacro::adjustDelay( int32 index, float32 deltaSeconds, const MacroPolicy& policy )
+    bool GameMacro::adjustDelay( int32 index, float32 deltaSeconds, const GameMacroPolicy& policy )
     {
         if ( hasStep( index ) == false )
             return false;
-        MacroStep&    step    = _listStep[static_cast<size_t>( index )];
-        const float32 minimum = policy._minDelay.toSecondsFloat32();
-        const float32 wanted  = step._delay.toSecondsFloat32() + deltaSeconds;
-        step._delay           = Duration::fromSeconds( wanted < minimum ? minimum : wanted );
+        GameMacroStep& step    = _listStep[static_cast<size_t>( index )];
+        const float32  minimum = policy._minDelay.toSecondsFloat32();
+        const float32  wanted  = step._delay.toSecondsFloat32() + deltaSeconds;
+        step._delay            = Duration::fromSeconds( wanted < minimum ? minimum : wanted );
         return true;
     }
 
-    string SkillMacro::toText() const
+    string GameMacro::toText() const
     {
         string                                   text;
         StringBuilder<constant::buffer::kMax256> builder;
         builder.appendFormat( "name=%#|mode=%#|repeat=%#|stop=%#", _name.c_str(), getEnumName( _mode ), _repeat, _stopHealthRatio );
         text.append( builder.view() );
-        for ( const MacroStep& step : _listStep )
+        for ( const GameMacroStep& step : _listStep )
         {
             builder.clear();
             builder.appendFormat( "|step=%#:%#,delay=%#,minhp=%#,maxhp=%#", getEnumName( step._action._kind ), step._action._id.c_str(), step._delay.toSecondsFloat32(),
@@ -185,10 +185,10 @@ namespace sw
         return text;
     }
 
-    optional<SkillMacro> SkillMacro::fromText( string_view text )
+    optional<GameMacro> GameMacro::fromText( string_view text )
     {
-        SkillMacro macro;
-        bool       bValid = true;
+        GameMacro macro;
+        bool      bValid = true;
         StringUtil::forEachToken( text, "|", [&]( string_view token )
         {
             string_view key;
@@ -204,8 +204,8 @@ namespace sw
             }
             else if ( key == "mode" )
             {
-                const optional<MacroRunMode> mode = tryParseEnum<MacroRunMode>( value );
-                bValid                            = bValid && mode.has_value();
+                const optional<GameMacroRunMode> mode = tryParseEnum<GameMacroRunMode>( value );
+                bValid                                = bValid && mode.has_value();
                 if ( mode.has_value() )
                     macro._mode = *mode;
             }
@@ -221,8 +221,8 @@ namespace sw
             }
             else if ( key == "step" )
             {
-                const optional<MacroStep> step = SkillMacroInternal::parseStep( value );
-                bValid                         = bValid && step.has_value();
+                const optional<GameMacroStep> step = GameMacroInternal::parseStep( value );
+                bValid                             = bValid && step.has_value();
                 if ( step.has_value() )
                     macro._listStep.push_back( *step );
             }
@@ -237,7 +237,7 @@ namespace sw
         return macro;
     }
 
-    void SkillMacroRunner::start( const hashed_string& name )
+    void GameMacroRunner::start( const hashed_string& name )
     {
         if ( name != _paused )
         {
@@ -249,7 +249,7 @@ namespace sw
         _wait.clear();
     }
 
-    void SkillMacroRunner::stop()
+    void GameMacroRunner::stop()
     {
         _running   = hashed_string{};
         _paused    = hashed_string{};
@@ -258,7 +258,7 @@ namespace sw
         _wait.clear();
     }
 
-    void SkillMacroRunner::advance( GameSeconds deltaTime, const SkillMacro& macro, const MacroPolicy& policy, IMacroActionSink& sink )
+    void GameMacroRunner::advance( GameSeconds deltaTime, const GameMacro& macro, const GameMacroPolicy& policy, IGameMacroActionSink& sink )
     {
         if ( isRunning() == false )
             return;
@@ -283,9 +283,9 @@ namespace sw
             if ( _wait.isActive() )
                 return;
         }
-        if ( macro._mode == MacroRunMode::Priority )
+        if ( macro._mode == GameMacroRunMode::Priority )
         {
-            for ( const MacroStep& step : macro._listStep )
+            for ( const GameMacroStep& step : macro._listStep )
             {
                 if ( tryStep( step, policy, sink ) )
                 {
@@ -322,7 +322,7 @@ namespace sw
         }
     }
 
-    bool SkillMacroRunner::tryStep( const MacroStep& step, const MacroPolicy& policy, IMacroActionSink& sink )
+    bool GameMacroRunner::tryStep( const GameMacroStep& step, const GameMacroPolicy& policy, IGameMacroActionSink& sink )
     {
         const bool bReady = step.isMet( sink ) && sink.canPerform( step._action );
         if ( bReady == false || sink.perform( step._action ) == false )
@@ -332,7 +332,7 @@ namespace sw
         return true;
     }
 
-    void SkillMacroRunner::completeStep( const SkillMacro& macro, const MacroPolicy& policy )
+    void GameMacroRunner::completeStep( const GameMacro& macro, const GameMacroPolicy& policy )
     {
         const bool bFinished = macro._repeat > 0 && _doneCount >= macro._repeat;
         if ( bFinished )

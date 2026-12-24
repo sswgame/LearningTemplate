@@ -1,6 +1,6 @@
 /**
- * @file MacroEditorComponent.h
- * @brief 조작 캐릭터의 매크로 편집 화면을 여는 클라이언트 컴포넌트입니다. 고치기 규칙은 같은 오브젝트의 `SkillMacroComponent` 가 지키고, 단계 재료는 퀵슬롯입니다.
+ * @file GameMacroEditorComponent.h
+ * @brief 조작 캐릭터의 매크로 편집 화면을 여는 클라이언트 컴포넌트입니다. 고치기 규칙은 같은 오브젝트의 `GameMacroComponent` 가 지키고, 단계 재료는 퀵슬롯입니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -19,11 +19,11 @@
 
 namespace sw
 {
-    class SkillMacroComponent;
-    struct SkillMacro;
+    class GameMacroComponent;
+    struct GameMacro;
 
     /** @brief 편집 화면 줄의 동작입니다(`PanelRow::_verb`). */
-    enum class MacroEditorVerb : int32
+    enum class GameMacroEditorVerb : int32
     {
         None = 0,
         NextMacro,
@@ -41,35 +41,35 @@ namespace sw
     };
 
     /**
-     * @class MacroEditorComponent
+     * @class GameMacroEditorComponent
      * @brief 매크로 하나를 골라 방식 · 반복 · 단계(순서 · 지연 · 삭제 · 추가)를 고치고 퀵슬롯에 올립니다.
      */
     REFLECT( Category = "UI", DisplayName = "Macro Editor", Tooltip = "Opens the skill macro editor screen of the character on this object" )
-    class SW_GAME_API MacroEditorComponent : public Component
+    class SW_GAME_API GameMacroEditorComponent : public Component
     {
     public:
         REFLECT_BODY();
-        SW_REGISTERED_COMPONENT( MacroEditorComponent );
+        SW_REGISTERED_COMPONENT( GameMacroEditorComponent );
 
-        explicit MacroEditorComponent( GameObject& owner );
-        ~MacroEditorComponent() override;
+        explicit GameMacroEditorComponent( GameObject& owner );
+        ~GameMacroEditorComponent() override;
 
         void onEndPlay() override;
 
         /** @brief 매크로 편집 화면을 엽니다. 이미 열렸거나 매크로 컴포넌트가 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "UI", Exec ) bool openMacroEditor();
+        [[nodiscard]] FUNCTION( Category = "UI", Exec ) bool openGameMacroEditor();
         /** @brief 화면의 줄 @p row 를 누릅니다(개발 명령 · 시나리오도 이 길로 고른다). */
         [[nodiscard]] FUNCTION( Category = "UI", Exec ) bool pickMacroRow( int32 row );
         /** @brief 지금 줄 목록을 만듭니다. */
         void buildRows( vector<PanelRow>& outListRow );
 
-        FUNCTION( Watch = "MacroEditor.Open", Tooltip = "Whether the macro editor screen of the target is open" )
+        FUNCTION( Watch = "GameMacroEditor.Open", Tooltip = "Whether the macro editor screen of the target is open" )
         bool isScreenOpen() const { return _screen.find() != nullptr; }
 
     private:
         void handleRow( int32 row );
         /** @brief 고른 매크로입니다. 고른 것이 없으면 첫 매크로를 고릅니다. */
-        const SkillMacro* selectCurrent( const SkillMacroComponent& macros );
+        const GameMacro* selectCurrent( const GameMacroComponent& macros );
         /** @brief 고른 매크로를 빈 퀵슬롯(지금 쪽)에 올립니다. */
         [[nodiscard]] bool assignToQuickSlot( const hashed_string& name );
 

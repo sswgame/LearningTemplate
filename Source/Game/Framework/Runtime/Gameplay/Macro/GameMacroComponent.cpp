@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Gameplay/Macro/SkillMacroComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Macro/GameMacroComponent.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
@@ -15,13 +15,13 @@ namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<SkillMacroComponent> s_skillMacroStateRegistration{ "SkillMacroComponent" };
+        const StatefulComponentRegistrar<GameMacroComponent> s_skillMacroStateRegistration{ "GameMacroComponent" };
 
         /** @brief 매크로 조건 · 행동을 같은 오브젝트의 어빌리티 시스템과 퀵슬롯에 잇습니다. */
-        class SkillMacroSink : public IMacroActionSink
+        class GameMacroSink : public IGameMacroActionSink
         {
         public:
-            SkillMacroSink( GameObject& owner, bool bHasTarget )
+            GameMacroSink( GameObject& owner, bool bHasTarget )
                 : _owner{ owner }
                 , _bHasTarget{ bHasTarget ? SW_TRUE : SW_FALSE }
             {
@@ -67,7 +67,7 @@ namespace sw
         };
     } // namespace
 
-    SkillMacroComponent::SkillMacroComponent( GameObject& owner )
+    GameMacroComponent::GameMacroComponent( GameObject& owner )
         : Component{ owner }
         , _bHasTarget{ SW_FALSE }
         , _pendingSeconds{ 0.0f }
@@ -76,52 +76,52 @@ namespace sw
         setCanEverTick( true );
     }
 
-    SkillMacroComponent::~SkillMacroComponent() = default;
+    GameMacroComponent::~GameMacroComponent() = default;
 
-    void SkillMacroComponent::onBeginPlay()
+    void GameMacroComponent::onBeginPlay()
     {
         Component::onBeginPlay();
         if ( _listMacro.empty() == false )
             return;
-        for ( const SkillMacro& macro : _listDefault )
+        for ( const GameMacro& macro : _listDefault )
         {
             if ( store( macro ) == false )
-                SW_LOG_ERROR_ID( "SkillMacro.InvalidDefault", "SkillMacroComponent on '%#': default macro '%#' breaks the policy", getOwner().getName().c_str(), macro._name.c_str() );
+                SW_LOG_ERROR_ID( "GameMacro.InvalidDefault", "GameMacroComponent on '%#': default macro '%#' breaks the policy", getOwner().getName().c_str(), macro._name.c_str() );
         }
     }
 
-    void SkillMacroComponent::onTick( TickContext& context )
+    void GameMacroComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
         if ( _runner.isRunning() == false )
             return;
         _pendingSeconds = context.getDeltaTime().count();
         // 어빌리티 발동 · 인벤토리 명령은 게임 스레드에서 낸다.
-        context.deferPostTickOnComponent( *this, []( SkillMacroComponent& component )
+        context.deferPostTickOnComponent( *this, []( GameMacroComponent& component )
         { component.runPendingStep(); } );
     }
 
-    void SkillMacroComponent::runPendingStep()
+    void GameMacroComponent::runPendingStep()
     {
-        const SkillMacro* const pMacro = findMacro( _runner._running );
+        const GameMacro* const pMacro = findMacro( _runner._running );
         if ( pMacro == nullptr )
         {
             _runner.stop();
             return;
         }
-        SkillMacroSink sink{ getOwner(), _bHasTarget == SW_TRUE };
+        GameMacroSink sink{ getOwner(), _bHasTarget == SW_TRUE };
         _runner.advance( GameSeconds{ _pendingSeconds }, *pMacro, _policy, sink );
     }
 
-    void SkillMacroComponent::serializeState( StateIO& io )
+    void GameMacroComponent::serializeState( StateIO& io )
     {
         io.reflected( *this );
         io.end();
     }
 
-    const SkillMacro* SkillMacroComponent::findMacro( const hashed_string& name ) const
+    const GameMacro* GameMacroComponent::findMacro( const hashed_string& name ) const
     {
-        for ( const SkillMacro& macro : _listMacro )
+        for ( const GameMacro& macro : _listMacro )
         {
             if ( macro._name == name )
                 return &macro;
@@ -129,7 +129,7 @@ namespace sw
         return nullptr;
     }
 
-    bool SkillMacroComponent::run( const hashed_string& name )
+    bool GameMacroComponent::run( const hashed_string& name )
     {
         if ( _runner._running == name )
         {
@@ -142,17 +142,17 @@ namespace sw
         return true;
     }
 
-    bool SkillMacroComponent::importText( const string& text )
+    bool GameMacroComponent::importText( const string& text )
     {
-        const optional<SkillMacro> macro = SkillMacro::fromText( text );
+        const optional<GameMacro> macro = GameMacro::fromText( text );
         return macro.has_value() && store( *macro );
     }
 
-    bool SkillMacroComponent::store( const SkillMacro& macro )
+    bool GameMacroComponent::store( const GameMacro& macro )
     {
         if ( macro.isValid( _policy ) == false )
             return false;
-        SkillMacro* const pExisting = editMacro( macro._name );
+        GameMacro* const pExisting = editMacro( macro._name );
         if ( pExisting != nullptr )
         {
             *pExisting = macro;
@@ -164,9 +164,9 @@ namespace sw
         return true;
     }
 
-    SkillMacro* SkillMacroComponent::editMacro( const hashed_string& name )
+    GameMacro* GameMacroComponent::editMacro( const hashed_string& name )
     {
-        for ( SkillMacro& macro : _listMacro )
+        for ( GameMacro& macro : _listMacro )
         {
             if ( macro._name != name )
                 continue;
@@ -177,60 +177,60 @@ namespace sw
         return nullptr;
     }
 
-    bool SkillMacroComponent::addStepFromSlot( const hashed_string& name, int32 slot )
+    bool GameMacroComponent::addStepFromSlot( const hashed_string& name, int32 slot )
     {
         const QuickSlotComponent* const pQuickSlot = getOwner().getComponent<QuickSlotComponent>();
-        SkillMacro* const               pMacro     = editMacro( name );
+        GameMacro* const                pMacro     = editMacro( name );
         const bool                      bFound     = pQuickSlot != nullptr && pMacro != nullptr;
         return bFound && pMacro->addStep( pQuickSlot->getBar().getEntry( slot ), _policy );
     }
 
-    bool SkillMacroComponent::removeStep( const hashed_string& name, int32 index )
+    bool GameMacroComponent::removeStep( const hashed_string& name, int32 index )
     {
-        SkillMacro* const pMacro = editMacro( name );
+        GameMacro* const pMacro = editMacro( name );
         // 빈 매크로는 유효하지 않아 마지막 단계는 남긴다.
         return pMacro != nullptr && pMacro->_listStep.size() > 1 && pMacro->removeStep( index );
     }
 
-    bool SkillMacroComponent::moveStep( const hashed_string& name, int32 index, int32 direction )
+    bool GameMacroComponent::moveStep( const hashed_string& name, int32 index, int32 direction )
     {
-        SkillMacro* const pMacro = editMacro( name );
+        GameMacro* const pMacro = editMacro( name );
         return pMacro != nullptr && pMacro->moveStep( index, direction );
     }
 
-    bool SkillMacroComponent::adjustDelay( const hashed_string& name, int32 index, float32 deltaSeconds )
+    bool GameMacroComponent::adjustDelay( const hashed_string& name, int32 index, float32 deltaSeconds )
     {
-        SkillMacro* const pMacro = editMacro( name );
+        GameMacro* const pMacro = editMacro( name );
         return pMacro != nullptr && pMacro->adjustDelay( index, deltaSeconds, _policy );
     }
 
-    bool SkillMacroComponent::toggleMode( const hashed_string& name )
+    bool GameMacroComponent::toggleMode( const hashed_string& name )
     {
-        SkillMacro* const pMacro = editMacro( name );
+        GameMacro* const pMacro = editMacro( name );
         if ( pMacro == nullptr )
             return false;
-        pMacro->_mode = pMacro->_mode == MacroRunMode::Sequence ? MacroRunMode::Priority : MacroRunMode::Sequence;
+        pMacro->_mode = pMacro->_mode == GameMacroRunMode::Sequence ? GameMacroRunMode::Priority : GameMacroRunMode::Sequence;
         return true;
     }
 
-    bool SkillMacroComponent::cycleRepeat( const hashed_string& name )
+    bool GameMacroComponent::cycleRepeat( const hashed_string& name )
     {
-        constexpr int32   kMaxFiniteRepeat = 3;
-        SkillMacro* const pMacro           = editMacro( name );
+        constexpr int32  kMaxFiniteRepeat = 3;
+        GameMacro* const pMacro           = editMacro( name );
         if ( pMacro == nullptr )
             return false;
         pMacro->_repeat = ( pMacro->_repeat + 1 ) % ( kMaxFiniteRepeat + 1 );
         return true;
     }
 
-    string SkillMacroComponent::describeRunning() const
+    string GameMacroComponent::describeRunning() const
     {
         return _runner.isRunning() ? string( _runner._running.c_str() ) : string( "-" );
     }
 
-    string SkillMacroComponent::describeMacro( const hashed_string& name ) const
+    string GameMacroComponent::describeMacro( const hashed_string& name ) const
     {
-        const SkillMacro* const pMacro = findMacro( name );
+        const GameMacro* const pMacro = findMacro( name );
         return pMacro != nullptr ? pMacro->toText() : string( "-" );
     }
 } // namespace sw

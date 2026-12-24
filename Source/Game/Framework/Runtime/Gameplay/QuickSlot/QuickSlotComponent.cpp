@@ -12,7 +12,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
-#include "Game/Framework/Runtime/Gameplay/Macro/SkillMacroComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Macro/GameMacroComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -94,7 +94,7 @@ namespace sw
             }
             case QuickSlotKind::Macro:
             {
-                SkillMacroComponent* const pMacro = getOwner().getComponent<SkillMacroComponent>();
+                GameMacroComponent* const pMacro = getOwner().getComponent<GameMacroComponent>();
                 if ( pMacro == nullptr || pMacro->findMacro( entry._id ) == nullptr )
                     return QuickSlotResult::Unavailable;
                 return pMacro->run( entry._id ) ? QuickSlotResult::Ok : QuickSlotResult::Refused;
