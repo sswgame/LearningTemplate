@@ -16,8 +16,7 @@
 	<Expect watch="Growth.StatPoints" target="Walker" equals="6"/>
 	<Expect watch="Growth.SkillPoints" target="Walker" equals="4"/>
 	<Expect watch="Ability.Attribute" target="Walker" key="MaxHealth" equals="140"/>
-	<!-- 연계 기술: Walker 레벨 3 이 계정 기록(link_walker)이 된다. Villager 는 다시 읽을 때 공격력 10 → 12 -->
-	<Expect watch="Ability.Attribute" target="Villager" key="AttackPower" equals="10"/>
+	<!-- 연계 기술: Walker 레벨 3 이 계정 기록(link_walker)이 된다. Villager 는 다시 읽으면 공격력 12 (기록은 프로필에 남아 앞 값은 판정하지 않는다) -->
 	<DevCommand line="exec Villager refreshLinks"/>
 	<Expect watch="Ability.Attribute" target="Villager" key="AttackPower" equals="12"/>
 

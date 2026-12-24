@@ -305,7 +305,7 @@ SW_TEST_CASE( CharacterGrowthTest, LinkSkillFollowsAnotherCharactersLevel )
 {
     StatCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="link_donor" kind="Max" name="Donor"/></StatCatalog>)", "growth test stats" ) );
-    PlayerStats                 stats( catalog ); // 구독이 컴포넌트에 있어 무대보다 오래 산다
+    PlayerStats                 stats( catalog ); // 컴포넌트가 빌려 쓰므로 무대보다 먼저 선언한다
     const vector<GrowthLinkDef> listLink{ GrowthLinkDef{ hashed_string( "link_donor" ), CatalogKey<AbilityEffectDef>( hashed_string( "GE_Strength" ) ), 3, 2 } };
 
     Rig                             rig;
