@@ -79,6 +79,11 @@ namespace sw
          * @details 범위 밖 값(`_max` 를 넘는 탈진 문턱 · 과열 복귀 수준 포함)은 오류를 남기고 거절하며 false 를 반환한다. 거절하면 상태는 그대로이다. 값을 조용히 맞추지 않는다.
          */
         [[nodiscard]] bool initialize( const RegenGaugeRules& settings );
+        /**
+         * @brief 상태(값 · 잠금 · 경과)를 그대로 두고 설정만 바꿉니다. 읽어 온 상태를 데이터 설정에 다시 이을 때 씁니다(`HealthStateMachine::replaceSettings` 와 같다).
+         * @details 범위 밖 설정이거나 지금 값이 새 최대를 넘으면 오류를 남기고 false 이며 설정은 그대로입니다.
+         */
+        [[nodiscard]] bool replaceSettings( const RegenGaugeRules& settings );
         /** @brief 지금 설정 그대로 처음 상태(가득 찬, 과열형은 식은)로 되돌립니다. 설정을 새로 받지 않으므로 실패하지 않습니다. */
         void reset();
 

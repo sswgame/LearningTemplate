@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  폐허 시련(3D 소울라이크) 미니게임 — RuinTrial 키트. 판은 맵의 RuinTrialGameModeComponent 가 돌리고 입력 · 모습은 같은 오브젝트의 RuinTrialViewComponent(Game_Client_RuinTrial)다.
+  시나리오 automation/ruin_trial 이 실행 전역 변수 gv_firstMinigame 로 들어간다.
+-->
+<Minigame name="ruintrial" map="guid:4b8e2d6a1f3c45979ad0b5c8e71f2604" entry="SceneSwitch" portalSlot="61" saveAllowed="false" features="RuinTrial" inputContexts="Movement,RuinTrial" catalogs="RuinTrialCatalog"/>

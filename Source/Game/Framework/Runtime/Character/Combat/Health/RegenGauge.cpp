@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/Combat/Health/RegenGauge.h"
 
+#include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -26,6 +27,19 @@ namespace sw
         if ( ConfigRangeUtil::acceptRanges( settings, "RegenGauge" ) == false )
             return false;
         applySettings( settings );
+        return true;
+    }
+
+    bool RegenGauge::replaceSettings( const RegenGaugeRules& settings )
+    {
+        if ( ConfigRangeUtil::acceptRanges( settings, "RegenGauge" ) == false )
+            return false;
+        if ( _value > settings._max + _maxBonus )
+        {
+            SW_LOG_ERROR_ID( "RegenGauge.RestoredStateAboveSettings", "RegenGauge: the restored value %# is above the settings max %#", _value, settings._max + _maxBonus );
+            return false;
+        }
+        _settings = settings;
         return true;
     }
 

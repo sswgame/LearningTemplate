@@ -490,6 +490,7 @@
 	<Cooked root="CameraPresetCatalog"/>
 	<Cooked root="CardBattleCatalog"/>
 	<Cooked root="RunUpgradeCatalog"/>
+	<Cooked root="RuinTrialCatalog"/>
 	<Cooked root="Chart"/>
 	<Cooked root="CityCatalog"/>
 	<Cooked root="CoasterLayoutCatalog"/>

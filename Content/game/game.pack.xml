@@ -28,6 +28,8 @@
   <Data kind="minigame" owner="emberkeep" asset="e5a07c3d94b14f28a6c2d8b1f5e39a47"/>
   <Data kind="BeastHuntCatalog" owner="beasthunt" asset="e3ee525f4d8a4ed29739773f7c2b524d"/>
   <Data kind="minigame" owner="beasthunt" asset="70e111df06444476a773b52849a76742"/>
+  <Data kind="RuinTrialCatalog" owner="ruintrial" asset="7a1c3e9b5d2f4a6891b0c4d7e2f58a13"/>
+  <Data kind="minigame" owner="ruintrial" asset="9d5b7f24e8a1436bb2c6d30f4a8e1c59"/>
   <Data kind="minigame" owner="bombmission" asset="b4bb16c102d6e093eaae491ebbdc76cc"/>
   <Data kind="minigame" owner="battlefield" asset="2d5f8a0c9b3e41f7866a1c4d7e2b90a5"/>
   <Data kind="JRPGCatalog" owner="classicjrpg" asset="88fd79e4364c4ce9bc3b60ba874b33da"/>
