@@ -5,6 +5,7 @@
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
+#include "Engine/UI/Widgets/TextWidget.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -70,6 +71,14 @@ namespace sw
     {
         const UIScreen* pScreen = getScreen();
         return pScreen != nullptr ? pScreen->getTree().findWidgetByName( name ) : nullptr;
+    }
+
+    optional<string> HUDControllerComponent::findWidgetText( const hashed_string& name ) const
+    {
+        const TextWidget* pText = findWidget<TextWidget>( name );
+        if ( pText == nullptr )
+            return nullopt;
+        return pText->getText();
     }
 
     void HUDControllerComponent::openScreen()

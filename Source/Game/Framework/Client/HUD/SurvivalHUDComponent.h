@@ -34,7 +34,7 @@ namespace sw
         void onEndPlay() override;
 
     private:
-        /** @brief 씬에서 값을 읽어 뷰모델과 감시 칸에 넣습니다(게임 스레드, 틱 밖). */
+        /** @brief 씬에서 값을 읽어 뷰모델에 넣고 HUD 에 겁니다(게임 스레드, 틱 밖). */
         void update( const GameObjectManager& manager );
 
     private:
@@ -43,16 +43,5 @@ namespace sw
 
         PROPERTY( Transient )
         unique_ptr<SurvivalHUDViewModel> _viewModel;
-
-        PROPERTY( Transient, ReadOnly, Watch = "SurvivalHUD.Shown", Tooltip = "1 once the HUD of this object took the view model" )
-        uint8 _bShown{ SW_FALSE };
-        PROPERTY( Transient, ReadOnly, Watch = "SurvivalHUD.Wave", Tooltip = "Wave the HUD shows" )
-        int32 _wave{ 0 };
-        PROPERTY( Transient, ReadOnly, Watch = "SurvivalHUD.Material", Tooltip = "Building material count the HUD shows" )
-        int32 _materialCount{ 0 };
-        PROPERTY( Transient, ReadOnly, Watch = "SurvivalHUD.ArmedTraps", Tooltip = "Armed trap count the HUD shows" )
-        int32 _armedTrapCount{ 0 };
-        PROPERTY( Transient, ReadOnly, Watch = "SurvivalHUD.Followers", Tooltip = "Following companion count the HUD shows" )
-        int32 _followerCount{ 0 };
     };
 } // namespace sw

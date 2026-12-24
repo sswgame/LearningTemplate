@@ -208,8 +208,25 @@
 						<_listAnalog />
 					</PawnComponent>
 					<CharacterMovementComponent _localID="14594004469458933705" _sprintButton="None" _jumpButton="None" _walkSpeed="3.5" _sprintSpeed="3.5" _acceleration="30" _deceleration="40" _jumpSpeed="5" _turnRate="12" _facingMode="MoveDirection" />
-					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<InteractableComponent _localID="10644522701805113517" _interactionID="Rescue" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<RescueComponent _localID="8802144070180014014" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 벽 · 함정 자리는 짓기 전에 메시를 숨기므로 바닥 표시를 따로 둔다(충돌 없음). -->
+		<entity id="16" name="WallSiteMarker">
+			<GameObject _schemaVersion="0" _name="WallSiteMarker" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="1,0.02,1.2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.2,0.03,0.4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="17" name="TrapSiteMarker">
+			<GameObject _schemaVersion="0" _name="TrapSiteMarker" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,0.02,-5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.4,0.03,1.4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
 				</_listComponent>
 			</GameObject>
 		</entity>

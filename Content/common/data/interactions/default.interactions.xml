@@ -13,7 +13,8 @@
   <Interaction id="ForceOpen" prompt="ui.interact.force" mode="Mash" presses="8" decay="0.4" maxDistance="1.5" maxAngle="60.00014" alignment="Front"/>
   <Interaction id="Hide" prompt="ui.interact.hide" mode="Press" maxDistance="1.5" maxAngle="80.0021" alignment="Entry" highlight="Sense"/>
   <Interaction id="Gather" prompt="ui.interact.gather" mode="Hold" duration="1.5" maxDistance="1.8" alignment="Front"/>
-  <Interaction id="Sit" prompt="ui.interact.sit" mode="Press" maxDistance="1.5"/>
+  <Interaction id="Rescue" prompt="ui.interact.use" mode="Press" maxDistance="2.5" maxAngle="69.99825" cooldown="0.3" alignment="Front"/>
+  <Interaction id="Sit"prompt="ui.interact.sit" mode="Press" maxDistance="1.5"/>
   <Interaction id="Craft" maxDistance="1.5" alignment="Front">
     <Step prompt="ui.craft.gather" mode="Hold" duration="1"/>
     <Step prompt="ui.craft.hammer" mode="Mash" presses="6" decay="0.5"/>
