@@ -81,6 +81,7 @@
 		<Reference owner="Enemy" attribute="cast" target="Spell"/>
 		<Reference owner="Manual/Stage" attribute="technique" target="Spell"/>
 		<Reference owner="Area/Group" attribute="enemies" target="Enemy"/>
+		<Reference owner="Class/Require" attribute="job" target="Class"/>
 	</Catalog>
 	<Catalog root="MonsterCollectorCatalog">
 		<Reference owner="Move" attribute="weather" target="Weather"/>
@@ -150,6 +151,19 @@
 	<Field owner="ArenaGameModeComponent" field="_arrAbilitySet" tag="AbilitySetDef"/>
 	<Field owner="ArenaGameModeComponent" field="_gruntMonster" tag="MonsterDef"/>
 	<Field owner="ArenaGameModeComponent" field="_casterMonster" tag="MonsterDef"/>
+	<Field owner="ArenaGameModeComponent" field="_linkEffect" tag="AbilityEffectDef"/>
+	<Field owner="BombSiteComponent" field="_plantInteraction" tag="InteractionDef"/>
+	<Field owner="BombSiteComponent" field="_defuseInteraction" tag="InteractionDef"/>
+	<Field owner="GrowthLinkDef" field="_effect" tag="AbilityEffectDef"/>
+	<Field owner="RaisingActivityDef" field="_cost" tag="ItemDef"/>
+	<Field owner="MeadowHomeAction" field="_part" tag="HousingPartDef"/>
+	<Field owner="MeadowHomeAction" field="_item" tag="ItemDef"/>
+	<Element type="EstateNodeDef" catalog="EstateCatalog" path="Node"/>
+	<Field owner="EstateNodeDef" field="_product" tag="ItemDef"/>
+	<Element type="EstateFoodDef" catalog="EstateCatalog" path="Food"/>
+	<Field owner="EstateFoodDef" field="_item" tag="ItemDef"/>
+	<Element type="EstateGoodDef" catalog="EstateCatalog" path="Good"/>
+	<Field owner="EstateGoodDef" field="_item" tag="ItemDef"/>
 	<CatalogKey tag="ActionStageDef" catalog="ActionPlatformer" entry="Stage"/>
 	<Field owner="ActionPlatformerGameModeComponent" field="_stageID" tag="ActionStageDef"/>
 	<CatalogKey tag="SRPGTerrainDef" catalog="SRPGCatalog" entry="Terrain"/>
@@ -212,6 +226,8 @@
 	<Field owner="RTSCommanderUnits" field="_armyUnitID" tag="RTSUnitDef"/>
 	<Struct owner="SkirmishGameModeComponent" field="_matchSettings" type="SkirmishMatchRules"/>
 	<Struct owner="SkirmishMatchRules" field="_units" type="RTSCommanderUnits"/>
+	<Struct owner="SkirmishFactionUnits" field="_units" type="RTSCommanderUnits"/>
+	<Field owner="SkirmishTrigger" field="_unitID" tag="RTSUnitDef"/>
 	<Field owner="SkirmishUnitPlacement" field="_unitID" tag="RTSUnitDef"/>
 	<Derived type="LockstepSkirmishGameModeComponent" base="SkirmishGameModeComponent"/>
 	<Derived type="RollbackFightingGameModeComponent" base="FightingGameModeComponent"/>
@@ -257,6 +273,7 @@
 	<Field owner="GrowthStatDef" field="_effect" tag="AbilityEffectDef"/>
 	<Field owner="PartyMemberDef" field="_buffEffect" tag="AbilityEffectDef"/>
 	<Field owner="PartyMemberDef" field="_recruitQuest" tag="QuestDef"/>
+	<Field owner="PartyMemberDef" field="_coopEffect" tag="AbilityEffectDef"/>
 	<Field owner="CoopActionComponent" field="_rewardEffect" tag="AbilityEffectDef"/>
 	<CatalogKey tag="WeatherDef" catalog="WeatherCatalog" entry="Weather"/>
 	<Field owner="WeatherDirectorComponent" field="_startWeather" tag="WeatherDef"/>
@@ -270,6 +287,12 @@
 	<Field owner="VoxelTerrainRules" field="_logBlock" tag="VoxelBlockDef"/>
 	<Field owner="VoxelTerrainRules" field="_leavesBlock" tag="VoxelBlockDef"/>
 	<Field owner="VoxelTerrainRules" field="_snowBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelTerrainRules" field="_ruinWallBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelTerrainRules" field="_ruinFloorBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelGameModeComponent" field="_lavaBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelGameModeComponent" field="_lavaSolidBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelGameModeComponent" field="_railBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelPlayerComponent" field="_cartItem" tag="ItemDef"/>
 	<Field owner="VoxelOreLayer" field="_block" tag="VoxelBlockDef"/>
 	<Struct owner="VoxelGameModeComponent" field="_terrain" type="VoxelTerrainRules"/>
 	<Field owner="VoxelPlayerComponent" field="_waterBlock" tag="VoxelBlockDef"/>
@@ -280,6 +303,7 @@
 	<Field owner="ShooterEnemyKind" field="_preset" tag="CharacterAppearanceDef"/>
 	<!-- 구조체 칸 하나는 칸 이름의 원소로 적힌다(<_eliteEnemyKind>) — 그 원소의 형식을 알린다. 목록 원소(<ShooterEnemyKind>)는 형식 이름으로 적혀 줄이 필요 없다. -->
 	<Struct owner="ShooterGameModeComponent" field="_eliteEnemyKind" type="ShooterEnemyKind"/>
+	<Struct owner="ShooterGameModeComponent" field="_invaderKind" type="ShooterEnemyKind"/>
 	<CatalogKey tag="LawCrimeDef" catalog="WesternCatalog" entry="Crime"/>
 	<CatalogKey tag="WesternHonorActionDef" catalog="WesternCatalog" entry="Honor/Action"/>
 	<CatalogKey tag="WesternAnimalDef" catalog="WesternCatalog" entry="Animal"/>
@@ -352,6 +376,8 @@
 	<Field owner="WeightedItemRowDef" field="item" tag="ItemDef"/>
 	<Element type="MetroidvaniaPickupDef" catalog="Metroidvania" path="Pickup"/>
 	<Field owner="MetroidvaniaPickupDef" field="_charm" tag="ItemDef"/>
+	<Element type="MetroidvaniaQuestDef" catalog="Metroidvania" path="Quest"/>
+	<Field owner="MetroidvaniaQuestDef" field="_charm" tag="ItemDef"/>
 	<Element type="BattleRoyaleLootSpotDef" catalog="BattleRoyaleCatalog" path="LootSpot"/>
 	<Field owner="BattleRoyaleLootSpotDef" field="table" tag="LootTableDef"/>
 	<Element type="BattleRoyaleSupplyDropDef" catalog="BattleRoyaleCatalog" path="SupplyDrop"/>
@@ -370,8 +396,8 @@
 	<Field owner="JRPGGameModeComponent" field="_combo" tag="JRPGComboDef"/>
 	<Field owner="JRPGGameModeComponent" field="_listStartItem" tag="ItemDef"/>
 	<Element type="JRPGClassDef" catalog="JRPGCatalog" path="Class"/>
-	<Element type="JobRequirement" catalog="JRPGCatalog" path="Class/Require"/>
-	<Field owner="JobRequirement" field="job" tag="JRPGClassDef"/>
+	<Field owner="JRPGGameModeComponent" field="_listDungeon" tag="JRPGEnemyDef"/>
+	<Field owner="JRPGChapterDef" field="_listBoss" tag="JRPGEnemyDef"/>
 	<Field owner="JRPGClassDef" field="requires" tag="ItemDef"/>
 	<Element type="ShopStockDef" catalog="ShopCatalog" path="Shop/Stock"/>
 	<Field owner="ShopStockDef" field="item" tag="ItemDef"/>
@@ -445,6 +471,10 @@
 	<Cooked root="AdventureRegionCatalog"/>
 	<Cooked root="AdventureWorld"/>
 	<Cooked root="AreaGraph"/>
+	<Cooked root="AreaSurvivalCatalog"/>
+	<Cooked root="ContentRuleCatalog"/>
+	<Cooked root="EstateCatalog"/>
+	<Cooked root="LaneBattleCatalog"/>
 	<Cooked root="AsymmetricHorrorRules"/>
 	<Cooked root="BattleRoyaleCatalog"/>
 	<Cooked root="BeastHuntCatalog"/>

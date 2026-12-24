@@ -85,7 +85,7 @@ namespace sw
         static int32 computeAllowedAge( const vector<ContentRegionRating>& listRating, const hashed_string& region, int32 playerAge, int32 lockAge );
     };
 
-    /** @brief 저장하는 나이 구간 하나의 시작 나이입니다(`<Band _minAge="14"/>`). 생년월일은 버리고 이 값만 남깁니다. */
+    /** @brief 저장하는 나이 구간 하나의 시작 나이입니다(`<Band minAge="14"/>`). 생년월일은 버리고 이 값만 남깁니다. */
     REFLECT()
     struct SW_GAME_API ContentAgeBand
     {
@@ -118,7 +118,7 @@ namespace sw
         int32 _parentalLimitLow{ 12 };
     };
 
-    /** @brief 가릴 말 하나입니다(`<Profanity _word="damn"/>`, ASCII 는 대소문자 무시). */
+    /** @brief 가릴 말 하나입니다(`<Profanity word="damn"/>`, ASCII 는 대소문자 무시). */
     REFLECT()
     struct SW_GAME_API ContentProfanityWord
     {
