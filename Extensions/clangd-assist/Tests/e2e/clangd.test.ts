@@ -201,6 +201,7 @@ struct Point
 `;
     const source = `#include "point.h"
 #define ORIGIN() Point( 0, 0 )
+#define MAKE( a, b ) Point( a, b )
 
 Point::Point( int x, int y )
     : sum{ x + y }
@@ -214,7 +215,8 @@ int use()
     Point d = Point( 6 );
     Point e = 7;
     Point f = ORIGIN();
-    const int total = a.sum + b.sum + c->sum + d.sum + e.sum + f.sum;
+    Point g = MAKE( 8, 9 );
+    const int total = a.sum + b.sum + c->sum + d.sum + e.sum + f.sum + g.sum;
     delete c;
     return total;
 }
@@ -231,7 +233,44 @@ int use()
         for (const call of ['Point a( 2, 1 );', 'Point b{ 0, 3 };', 'new Point{ 5, 4 };', 'Point( 0, 6 );']) {
             assert.ok(changed.includes(call), `${call}\n${changed}`);
         }
-        assert.ok(result.unresolved.length >= 2, '암시 변환 · 매크로는 직접 고칠 곳으로 알린다 ' + JSON.stringify(result.unresolved));
+        assert.ok(changed.includes('MAKE( 8, 9 )') && changed.includes('#define MAKE( a, b ) Point( a, b )'), '매크로 인자는 건드리지 않는다\n' + changed);
+
+        const lineOf = (needle: string): number => new Lines(changed).positionAt(changed.indexOf(needle)).line;
+        const reported = new Set(result.unresolved.map(u => u.position.line));
+        for (const needle of ['Point e = 7;', 'Point f = ORIGIN();', 'Point g = MAKE( 8, 9 );']) {
+            assert.ok(reported.has(lineOf(needle)), `${needle} 를 알린다 ${JSON.stringify(result.unresolved)}`);
+        }
+        // 남는 오류는 직접 고치라고 알린 줄(과 그 매크로 정의)뿐이다
+        const macroLines = [lineOf('#define ORIGIN'), lineOf('#define MAKE')];
+        await assertNoErrors(root, ['point.cpp'], line => reported.has(line) || macroLines.includes(line));
+    });
+});
+
+test('헤더 기본값 있는 함수 포인터는 빼고, 비트 필드는 이동하지 않고, 인자는 철자가 달라도 맞춘다', { skip, timeout: 60000 }, async () => {
+    const header = `#pragma once
+#include <utility>
+namespace ns { struct Tag {}; }
+struct Mixed
+{
+    Mixed( Mixed&& other ) {}
+    Mixed( unsigned count, const ns::Tag& tag ) {}
+    using Byte = unsigned char;
+    Byte flag : 1;
+    unsigned count;
+    ns::Tag tag;
+    void ( *callback )( int ) = nullptr;
+    union { int asInt; float asFloat; };
+};
+`;
+    await withProject({ 'mixed.h': header, 'mixed.cpp': '#include "mixed.h"\n' }, async (host, root) => {
+        const result = await addMissingInitializers(host, host.uri('mixed.h'), at(header, 'struct Mixed', 8), DEFAULT_STYLE);
+        write(result);
+        const changed = readFileSync(join(root, 'mixed.h'), 'utf8');
+        assert.ok(changed.includes(': flag{ other.flag }\n        , count{ std::move( other.count ) }'), changed);
+        assert.ok(changed.includes(': flag{}\n        , count{ count }\n        , tag{ tag }'), changed);
+        assert.ok(!changed.includes('callback{'), changed);
+        assert.ok(result.unresolved.some(u => u.reason.includes('union')), JSON.stringify(result.unresolved));
+        await assertNoErrors(root, ['mixed.cpp']);
     });
 });
 
@@ -259,7 +298,36 @@ struct Item : Holder<int>
     });
 });
 
-test('정의 생성과 getter · setter',{ skip, timeout: 60000 }, async () => {
+test('인자 목록의 주석은 지우지 않는다: 선언이면 통째로 멈추고 호출이면 그 호출만 알린다', { skip, timeout: 60000 }, async () => {
+    const source = `void commented( int a /* 왼쪽 */, int b );
+void plain( int a, int b ) {}
+void use()
+{
+    plain( 1 /* 첫 */, 2 );
+    plain( 3, 4 );
+}
+`;
+    await withProject({ 'note.cpp': source }, async host => {
+        const swap = async (needle: string) => {
+            const found = await readSignature(host, host.uri('note.cpp'), at(source, needle));
+            assert.ok(found);
+            const [a, b] = found.signature.params;
+            return changeSignature(found.target, { returnType: 'void', params: [b, a] });
+        };
+        const refused = await swap('commented(');
+        assert.equal(refused.edits.size, 0);
+        assert.ok(refused.unresolved.some(u => u.reason.includes('주석')), JSON.stringify(refused));
+
+        const partial = await swap('plain(');
+        const [file] = [...partial.edits.values()];
+        const changed = applyEdits(file.text, file.edits);
+        assert.ok(changed.includes('void plain( int b, int a ) {}') && changed.includes('plain( 4, 3 );'), changed);
+        assert.ok(changed.includes('plain( 1 /* 첫 */, 2 );'), changed);
+        assert.ok(partial.unresolved.some(u => u.position.line === 4), JSON.stringify(partial.unresolved));
+    });
+});
+
+test('정의 생성과 getter · setter', { skip, timeout: 60000 }, async () => {
     const header = `#pragma once
 namespace game
 {

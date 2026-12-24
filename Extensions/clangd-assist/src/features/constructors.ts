@@ -41,7 +41,8 @@ async function definitions(session: Session, model: ClassModel, result: FeatureR
 const orderOf = (model: ClassModel): string[] => [...model.bases, ...model.members.map(m => m.name)];
 
 const stem = (name: string): string => name.replace(/^(?:m_|_)|_$/g, '').toLowerCase();
-const bareType = (type: string): string => normalizeType(type.replace(/\bconst\b/g, '')).replace(/&+$/, '');
+const bareType = (type: string): string => normalizeType(type.replace(/\bconst\b/g, '')).replace(/&+$/, '')
+    .replace(/^unsigned$/, 'unsigned int').replace(/\b(short|long) int\b/g, '$1').replace(/^signed( int)?$/, 'int');
 
 /** 이 생성자에서 멤버에 줄 값. null 은 사람이 정해야 하는 것(까닭은 문자열). */
 function valueFor(model: ClassModel, ctor: Constructor, member: Member): { value: string } | { reason: string } {
@@ -53,9 +54,13 @@ function valueFor(model: ClassModel, ctor: Constructor, member: Member): { value
         if (!first.name) return { reason: `복사 · 이동 생성자의 인자에 이름이 없어 '${member.name}' 을 정할 수 없습니다` };
         if (member.typeKind === 'ConstantArray') return { reason: `배열 '${member.name}' 은 초기화 목록에서 복사할 수 없습니다` };
         const source = `${first.name}.${member.name}`;
-        return { value: first.type.includes('&&') && !member.typeKind.endsWith('Reference') ? `std::move( ${source} )` : source };
+        // 비트 필드는 rvalue 참조에 묶이지 않는다
+        const moves = first.type.includes('&&') && !member.typeKind.endsWith('Reference') && !member.isBitField;
+        return { value: moves ? `std::move( ${source} )` : source };
     }
-    const match = params.find(p => p.name && stem(p.name) === stem(member.name) && bareType(p.type) === bareType(member.type));
+    // clangd 의 형식 글은 `unsigned int` 처럼, 선언 글은 `ns::Tag` 처럼 적힌다 — 둘 중 하나와 같으면 맞다
+    const memberTypes = [bareType(member.type), bareType(member.writtenType)];
+    const match = params.find(p => p.name && stem(p.name) === stem(member.name) && memberTypes.includes(bareType(p.type)));
     if (match) return { value: match.name };
     if (member.typeKind.endsWith('Reference')) return { reason: `참조 멤버 '${member.name}' 에 묶을 값이 없습니다` };
     return { value: '' };
@@ -68,6 +73,12 @@ async function run(host: Host, uri: string, position: Position,
     if (!model) return emptyResult('커서 위치에서 클래스를 찾지 못했습니다');
     if (model.constructors.length === 0) return emptyResult(`${model.name} 에 선언한 생성자가 없습니다`);
     const result = emptyResult();
+    if (model.hasAnonymousUnion) {
+        result.unresolved.push({
+            uri: model.document.uri, position: model.symbol.selectionRange.start,
+            reason: '익명 union 의 멤버는 하나만 초기화할 수 있어 직접 고르세요',
+        });
+    }
     for (const site of await definitions(session, model, result)) {
         const entries = edit(model, site, result);
         if (!entries) continue;

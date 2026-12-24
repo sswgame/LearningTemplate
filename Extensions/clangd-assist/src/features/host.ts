@@ -12,6 +12,8 @@ export interface Host {
      * clangd 는 열린 문서를 글자 그대로 찾으므로 요청에도 이 꼴을 쓴다.
      */
     canonical(uri: string): string;
+    /** clangd 가 참조를 잘라 주는 수(`--limit-references`). 0 은 상한 없음. */
+    referenceLimit: number;
 }
 
 export interface Location { uri: string; range: Range }

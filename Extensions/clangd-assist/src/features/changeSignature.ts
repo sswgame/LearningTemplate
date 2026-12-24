@@ -1,5 +1,5 @@
 // 함수 시그니처 변경: 선언 · 정의 · 오버라이드 · 호출부.
-import { findClose, identifierAt, maskCode, Position, skipSpace, splitTopLevel } from '../core/text';
+import { findClose, hasLooseComment, identifierAt, maskCode, Position, skipSpace, splitTopLevel } from '../core/text';
 import { composeEdits, NestedEdit } from '../core/edits';
 import {
     Declarator, findReturnType, joinDefaults, NewSignature, normalizeType, parseDeclarator, planCall, qualifierStart, qualifyNested, renderList,
@@ -10,9 +10,6 @@ import {
     contains, Document, DocumentSymbol, emptyResult, FeatureResult, Host, isClassKind, isFunctionKind, Location, Session,
     SymbolKind, symbolPath,
 } from './host';
-
-/** clangd 의 --limit-references 기본값. 여기에 닿으면 잘린 결과일 수 있어 멈춘다. */
-const REFERENCE_LIMIT = 1000;
 
 interface Site {
     document: Document;
@@ -80,8 +77,9 @@ async function collect(session: Session, primary: Site): Promise<{ sites: Site[]
         const { uri } = next.document;
         const at = next.symbol.selectionRange.start;
         const references = await session.locations('textDocument/references', uri, at, { context: { includeDeclaration: true } });
-        if (references.length >= REFERENCE_LIMIT) {
-            throw new Error(`참조가 ${REFERENCE_LIMIT} 곳 이상이라 목록이 잘렸을 수 있습니다. clangd 인자에 --limit-references=0 을 넣고 다시 하세요.`);
+        const limit = session.host.referenceLimit;
+        if (limit > 0 && references.length >= limit) {
+            throw new Error(`참조가 ${limit} 곳 이상이라 목록이 잘렸을 수 있습니다. clangd.arguments 에 --limit-references=0 을 넣고 clangd 를 다시 시작하세요.`);
         }
         const related = [
             ...references,
@@ -135,6 +133,16 @@ export async function changeSignature(target: Target, next: NewSignature): Promi
     // 기본값은 가상 함수 선언마다 다를 수 있고 기반 클래스에만 있기도 하다(`Base*` 로 부른 호출)
     const oldDefaults = old.map((p, i) => p.defaultValue ?? sites.map(s => s.declarator.params[i]?.defaultValue).find(v => v !== undefined));
 
+    // 선언 하나라도 고치지 못하면 일부만 바뀌어 서로 어긋나므로 아무것도 바꾸지 않는다
+    const commented = listChanged ? sites.filter(s =>
+        hasLooseComment(s.document.text, s.declarator.open, s.declarator.close, s.declarator.params)) : [];
+    if (commented.length > 0) {
+        for (const site of commented) {
+            report(site.document, site.declarator.nameStart, '인자 목록에 주석이 있어 아무것도 바꾸지 않았습니다. 주석을 옮기고 다시 하세요');
+        }
+        return result;
+    }
+
     for (const site of sites) {
         const { document, declarator } = site;
         const { text, lines } = document;
@@ -187,6 +195,13 @@ export async function changeSignature(target: Target, next: NewSignature): Promi
                 report(document, start, '매크로 · 연산자 꼴 참조라 직접 고쳐야 합니다');
                 continue;
             }
+            // 생성자는 이름이 아무것이나 될 수 있어, 함수 꼴 매크로(`MAKE( 1, 2 )`)의 인자를 호출 인자로 읽지 않게 clangd 에 묻는다
+            const symbols = await session.host.request<{ usr?: string }[] | null>('textDocument/symbolInfo',
+                { textDocument: { uri: document.uri }, position: usage.range.start });
+            if (symbols?.some(s => s.usr?.includes('@macro@'))) {
+                report(document, start, '매크로 호출이라 직접 고쳐야 합니다');
+                continue;
+            }
             let open = skipSpace(masked, start + token.length);
             if (masked[open] === '<') open = skipSpace(masked, findClose(masked, open) + 1);
             const braces = isConstructor && masked[open] === '{';
@@ -212,6 +227,10 @@ export async function changeSignature(target: Target, next: NewSignature): Promi
                     report(document, start, `지운 인자 '${text.slice(s, e)}' 에 부수 효과가 있을 수 있습니다(지웠습니다)`);
                 }
             });
+            if (hasLooseComment(text, open, close, args.map(([s, e]) => ({ start: s, end: e })))) {
+                report(document, start, '인자 사이에 주석이 있는 호출');
+                continue;
+            }
             add(document, {
                 start: open,
                 end: close + 1,

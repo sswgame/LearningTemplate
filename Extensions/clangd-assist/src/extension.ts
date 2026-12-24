@@ -23,7 +23,14 @@ async function clangdHost(): Promise<Host> {
         // 문서를 열면 vscode-clangd 의 언어 클라이언트가 didOpen 을 보낸다
         open: async uri => (await vscode.workspace.openTextDocument(vscode.Uri.parse(uri))).getText(),
         canonical: uri => vscode.Uri.parse(uri).toString(),
+        referenceLimit: referenceLimit(vscode.workspace.getConfiguration('clangd').get<string[]>('arguments', [])),
     };
+}
+
+/** clangd 의 기본 상한은 1000 이다(`clangd --help-hidden` 의 --limit-references). */
+function referenceLimit(args: string[]): number {
+    const value = args.map(a => /^--?limit-references=(\d+)$/.exec(a)?.[1]).find(v => v !== undefined);
+    return value === undefined ? 1000 : Number(value);
 }
 
 function readStyle(document: vscode.TextDocument): Style & AccessorStyle {

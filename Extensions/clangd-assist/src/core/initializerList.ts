@@ -31,6 +31,8 @@ export interface Constructor {
     /** 본문 `{` 또는 `try` */
     bodyStart: number;
     entries: Initializer[];
+    /** 어느 항목에도 붙지 않는 본문 앞 주석. 정렬해도 목록 끝에 남는다 */
+    tail: string[];
     hasPreprocessor: boolean;
 }
 
@@ -54,7 +56,7 @@ export function parseConstructor(text: string, nameStart: number): Constructor |
         const c = masked[i];
         if (c === undefined) return undefined;
         if (c === ';' || c === '=') {
-            return { declarator, kind: c === ';' ? 'declaration' : 'defaulted', headEnd, bodyStart: i, entries: [], hasPreprocessor: false };
+            return { declarator, kind: c === ';' ? 'declaration' : 'defaulted', headEnd, bodyStart: i, entries: [], tail: [], hasPreprocessor: false };
         }
         if (c === '{' || (c === ':' && masked[i + 1] !== ':') || /^try\b/.test(masked.slice(i, i + 4))) break;
         const word = /^\w+/.exec(masked.slice(i, i + 256))?.[0];
@@ -71,13 +73,12 @@ export function parseConstructor(text: string, nameStart: number): Constructor |
         if (masked[afterTry] === ':') return undefined;   // function-try-block 의 초기화 목록은 건드리지 않는다
     }
     const entries: Initializer[] = [];
+    let tail: string[] = [];
     let hasPreprocessor = false;
     if (masked[i] === ':') {
-        let at = i + 1;
-        let before = text.slice(headEnd, i);
+        let start = skipSpace(masked, i + 1);
+        let before = commentsIn(text.slice(headEnd, start));
         for (;;) {
-            const start = skipSpace(masked, at);
-            before += text.slice(at, start);
             let j = start;
             while (j < masked.length && masked[j] !== '(' && masked[j] !== '{') {
                 if (masked[j] === '<') {
@@ -93,32 +94,32 @@ export function parseConstructor(text: string, nameStart: number): Constructor |
             const pack = skipSpace(masked, end);
             if (masked.startsWith('...', pack)) end = pack + 3;
             const name = masked.slice(start, j).trim();
-            if (name.includes('#')) hasPreprocessor = true;
-            let next = skipSpace(masked, end);
-            const comma = masked[next] === ',';
-            const between = text.slice(end, next);
-            const tailStart = comma ? next + 1 : end;
-            // 같은 줄의 주석은 이 항목에 붙는다
-            const lineEnd = text.indexOf('\n', tailStart);
-            const rest = text.slice(tailStart, lineEnd < 0 ? text.length : lineEnd);
-            const sameLine = /^[ \t]*(\/\/[^\r\n]*|\/\*.*?\*\/)[ \t]*(?=\r?$)/.exec(rest);
-            const inline = !between.includes('\n') ? between.trim() : '';
-            const after = [inline, sameLine?.[1] ?? ''].filter(Boolean).join(' ');
-            entries.push({ name: simpleName(name), text: text.slice(start, end), before: commentLines(before), after });
-            before = between.includes('\n') ? between : '';
+            const separator = skipSpace(masked, end);
+            const comma = masked[separator] === ',';
+            const next = comma ? skipSpace(masked, separator + 1) : separator;
+            if (!comma && masked[next] !== '{') return undefined;
+            // 항목과 같은 줄의 주석은 그 항목에, 다음 줄부터는 다음 항목(마지막이면 목록 끝)에 붙는다.
+            // 줄바꿈 없이 이어 쓴 `a, /* b */ b` 는 쉼표로 가른다
+            const gap = text.slice(end, next);
+            const newline = gap.indexOf('\n');
+            const cut = newline >= 0 ? newline : comma ? separator - end : gap.length;
+            entries.push({ name: simpleName(name), text: text.slice(start, end), before, after: commentsIn(gap.slice(0, cut)).join(' ') });
+            before = commentsIn(gap.slice(cut));
             if (!comma) {
-                if (masked[next] !== '{') return undefined;
                 i = next;
+                tail = before;
                 break;
             }
-            at = sameLine ? tailStart + sameLine[0].length : tailStart;
+            start = next;
         }
-        hasPreprocessor ||= /^[ \t]*#/m.test(masked.slice(headEnd, i));
+        hasPreprocessor = /^[ \t]*#/m.test(masked.slice(headEnd, i));
+    } else {
+        tail = commentsIn(text.slice(headEnd, i));
     }
-    return { declarator, kind: 'definition', headEnd, bodyStart: i, entries, hasPreprocessor };
+    return { declarator, kind: 'definition', headEnd, bodyStart: i, entries, tail, hasPreprocessor };
 }
 
-function commentLines(gap: string): string[] {
+function commentsIn(gap: string): string[] {
     return gap.match(/\/\/[^\r\n]*|\/\*[\s\S]*?\*\//g) ?? [];
 }
 
@@ -138,6 +139,7 @@ export function renderInitializerList(text: string, ctor: Constructor, entries: 
             lines.push(`${index === 0 ? inner : inner + '  '}${index === 0 ? ': ' : ''}${entry.text}${comma}${after}`);
         }
     });
+    for (const comment of ctor.tail) lines.push(`${inner}${comment}`);
     return { start: ctor.headEnd, end: ctor.bodyStart, newText: `${eol}${lines.join(eol)}${eol}${indent}` };
 }
 

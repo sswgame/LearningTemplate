@@ -145,6 +145,19 @@ export function splitTopLevel(masked: string, start: number, end: number): [numb
     return parts;
 }
 
+/**
+ * 목록 괄호 [open, close] 안에서 항목(spans) 밖에 주석이 있는가. 목록을 다시 쓰면 그 주석이 사라진다.
+ * shortcut: 주석을 항목에 붙여 옮기지 않고 거절한다. 인자에 주석 다는 코드에서 자주 걸리면 붙여 옮긴다.
+ */
+export function hasLooseComment(text: string, open: number, close: number, spans: { start: number; end: number }[]): boolean {
+    let from = open + 1;
+    for (const { start, end } of [...spans, { start: close, end: close }]) {
+        if (/\/[/*]/.test(text.slice(from, start))) return true;
+        from = end;
+    }
+    return false;
+}
+
 export function identifierAt(masked: string, offset: number): string {
     return /^~?[A-Za-z_]\w*/.exec(masked.slice(offset, offset + 256))?.[0] ?? '';
 }

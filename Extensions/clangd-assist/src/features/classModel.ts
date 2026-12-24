@@ -8,6 +8,9 @@ export interface Member {
     type: string;
     typeKind: string;
     hasDefault: boolean;
+    isBitField: boolean;
+    /** 선언에 적힌 형식 글(한 줄에 선언자 여럿이면 앞 선언자가 섞인다) */
+    writtenType: string;
     symbol: DocumentSymbol;
 }
 
@@ -19,6 +22,7 @@ export interface ClassModel {
     /** 비정적 멤버(선언 순서). 익명 union 의 것은 뺀다 — 하나만 초기화할 수 있어 사람이 고른다 */
     members: Member[];
     constructors: DocumentSymbol[];
+    hasAnonymousUnion: boolean;
 }
 
 export async function classAt(session: Session, uri: string, position: Position): Promise<ClassModel | undefined> {
@@ -58,11 +62,15 @@ async function buildClass(session: Session, document: Document, symbol: Document
             type: field.detail ?? '',
             typeKind: node.children?.find(c => c.role === 'type')?.kind ?? '',
             hasDefault: hasDefaultInitializer(document.text, document.lines.offsetAt(field.selectionRange.end)),
+            isBitField: /^\s*:(?!:)/.test(maskCode(document.text).slice(document.lines.offsetAt(field.selectionRange.end))),
+            writtenType: document.text.slice(document.lines.offsetAt(field.range.start), document.lines.offsetAt(field.selectionRange.start))
+                .replace(/\bmutable\b/, ''),
             symbol: field,
         });
     }
     const constructors = symbols.filter(s => s.kind === SymbolKind.Constructor && simpleName(s.name) === name);
-    return { document, symbol, name, bases, members, constructors };
+    const hasAnonymousUnion = (record.children ?? []).some(c => c.kind === 'Field' && c.detail?.includes('(anonymous union'));
+    return { document, symbol, name, bases, members, constructors, hasAnonymousUnion };
 }
 
 function findRecord(node: AstNode | null | undefined): AstNode | undefined {
@@ -75,14 +83,17 @@ function findRecord(node: AstNode | null | undefined): AstNode | undefined {
     return undefined;
 }
 
-/** 멤버 이름 뒤에 `= 값` 이나 `{ 값 }` 이 있는가. 배열 크기와 비트 필드 폭은 건너뛴다. */
+/**
+ * 멤버 이름 뒤, 그 선언자가 끝나기(`;` · `,`) 전에 `= 값` 이나 `{ 값 }` 이 있는가.
+ * 배열 크기 · 비트 필드 폭 · 함수 포인터의 인자 목록(`(*_cb)( int ) = nullptr`)은 건너뛴다.
+ */
 export function hasDefaultInitializer(text: string, afterName: number): boolean {
     const masked = maskCode(text);
-    let i = skipSpace(masked, afterName);
-    while (masked[i] === '[') i = skipSpace(masked, findClose(masked, i) + 1);
-    if (masked[i] === ':') {
-        i++;
-        while (i < masked.length && !'={;,'.includes(masked[i])) i = masked[i] === '(' ? findClose(masked, i) + 1 : i + 1;
+    for (let i = afterName; i < masked.length; i++) {
+        const c = masked[i];
+        if (c === '(' || c === '[') i = Math.max(i, findClose(masked, i));
+        else if (c === '=' || c === '{') return true;
+        else if (c === ';' || c === ',') return false;
     }
-    return masked[i] === '=' || masked[i] === '{';
+    return false;
 }

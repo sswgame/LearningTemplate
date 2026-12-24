@@ -18,11 +18,14 @@ export async function generateDefinitions(host: Host, uri: string, position: Pos
     const owner = [...chain].reverse().find(s => isClassKind(s.kind));
     const candidates: DocumentSymbol[] = functionSymbol ? [functionSymbol] : (owner?.children ?? []).filter(s => isFunctionKind(s.kind));
     if (candidates.length === 0) return emptyResult('커서 위치에 함수 선언이나 클래스가 없습니다');
-    if (chain.some(s => /\btemplate\b/.test(header.text.slice(header.lines.offsetAt(s.range.start) - 80, header.lines.offsetAt(s.selectionRange.start))))) {
-        return emptyResult('템플릿의 정의 생성은 지원하지 않습니다');
-    }
-
     const masked = maskCode(header.text);
+    const isTemplate = (s: DocumentSymbol): boolean => {
+        const start = header.lines.offsetAt(s.range.start);
+        return /\btemplate\s*<[^;{}]*>\s*$/.test(masked.slice(0, start))
+            || /\btemplate\b/.test(masked.slice(start, header.lines.offsetAt(s.selectionRange.start)));
+    };
+    if ([...chain, ...candidates].some(isTemplate)) return emptyResult('템플릿의 정의 생성은 지원하지 않습니다');
+
     const paired = await host.request<string | null>('textDocument/switchSourceHeader', { uri: header.uri });
     const isHeader = /\.(h|hh|hpp|hxx|inl)$/i.test(header.uri);
     const target = isHeader && paired ? await session.document(paired) : header;

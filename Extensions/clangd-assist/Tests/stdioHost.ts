@@ -92,6 +92,8 @@ export class StdioHost implements Host {
         return text;
     }
 
+    readonly referenceLimit = 1000;
+
     canonical(uri: string): string {
         return normalizeUri(uri);
     }

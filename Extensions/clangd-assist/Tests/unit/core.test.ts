@@ -35,6 +35,30 @@ test('초기화 목록을 읽고 앞 쉼표 · 한 줄에 하나로 다시 쓴�
     assert.equal(applyEdits(code, [edit]), 'Foo::Foo( int a ) noexcept( true )\n    : Base( a )\n    , _x( a ) // x\n{\n}\n');
 });
 
+test('주석은 붙어 있던 항목을 따라가고 본문 앞의 것은 남는다', () => {
+    const code = 'Foo()\n    : _b{ 2 } // about b\n    // above a\n    , _a{ 1 } // about a\n    // before body\n{}';
+    const ctor = parseConstructor(code, 0)!;
+    const sorted = sortEntries(ctor.entries, ['_a', '_b']);
+    assert.ok(sorted && 'entries' in sorted);
+    const out = applyEdits(code, [renderInitializerList(code, ctor, sorted.entries, DEFAULT_STYLE)]);
+    assert.equal(out, 'Foo()\n    // above a\n    : _a{ 1 } // about a\n    , _b{ 2 } // about b\n    // before body\n{}');
+});
+
+test('초기화 목록이 없던 생성자의 주석도 남는다', () => {
+    const code = 'Foo() // why\n{}';
+    const ctor = parseConstructor(code, 0)!;
+    const out = applyEdits(code, [renderInitializerList(code, ctor, [entry('_a')], DEFAULT_STYLE)]);
+    assert.equal(out, 'Foo()\n    : _a{}\n    // why\n{}');
+});
+
+test('함수 포인터 멤버의 헤더 기본값', () => {
+    const has = (decl: string): boolean => hasDefaultInitializer(decl, decl.indexOf('_cb') + 3);
+    assert.equal(has('void (*_cb)( int ) = nullptr;'), true);
+    assert.equal(has('void (*_cb)( int );'), false);
+    assert.equal(has('void (Foo::*_cb)() const{ nullptr };'), true);
+    assert.equal(has('int _cb, _other = 0;'), false);
+});
+
 test('뒤 쉼표 설정', () => {
     const code = 'Foo() : _a{ 1 }, _b{ 2 } {}';
     const ctor = parseConstructor(code, 0)!;
