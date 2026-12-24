@@ -93,6 +93,12 @@ namespace sw
         { component.observe( manager ); } );
     }
 
+    void StealthObserverComponent::onWorldOriginShifted( const float3& delta )
+    {
+        _homePosition += delta; // 처음 감지 전의 값은 `observe` 가 덮는다
+        _awareness._lastKnownPosition += delta;
+    }
+
     void StealthObserverComponent::disable()
     {
         _bDisabled  = SW_TRUE;

@@ -46,6 +46,8 @@ namespace sw
         void onBeginPlay() override;
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
+        /** @brief 순찰 시작점과 마지막으로 감지한 자리를 원점 이동만큼 옮깁니다(감각 기억은 `AIPerception::sense` 가 옮긴다). */
+        void onWorldOriginShifted( const float3& delta ) override;
 
         /** @brief 끕니다(카메라 해킹 · 차단기 · 제압). 끄면 감각 기억과 단계를 잊습니다. */
         void                  disable();
