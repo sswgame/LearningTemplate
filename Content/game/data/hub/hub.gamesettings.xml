@@ -108,6 +108,8 @@
   <inputMap path="guid:7f2b91c04d5e4a86b3c19a5d60e8f417"/>
   <!-- 테이밍(maps/taming_demo · taming_growth 의 TamerComponent) -->
   <inputMap path="guid:5e0a7c93d1b84f26a3c9e4b17f6d02a8"/>
+  <!-- 분대전(maps/squad_battle) — 꺼진 레이어 Squad(폰의 입력 레이어가 켠다) -->
+  <inputMap path="guid:a3f81c6d92b74e0f8d15b6c27e94a5f1"/>
   <!-- 표식(핑) 휠 · 이동 표식 -->
   <inputMap path="guid:c9a35e1d7b2f4068a4d9136e8f50b2a3"/>
   <!-- 온라인 세션(OnlineSessionSubsystem) — 연결은 게임이 connect 로 연다(접속하지 않으면 혼자 하는 허브다). 서버 설정은 Config/Server/Online/Hub.json.
