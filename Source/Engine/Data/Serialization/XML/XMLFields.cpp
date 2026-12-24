@@ -95,6 +95,11 @@ namespace sw
         return string();
     }
 
+    const utf8* XMLFields::findFieldText( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField )
+    {
+        return node.findAttribute( getFieldAttributeName( pInstance, typeInfo, pField ).c_str() );
+    }
+
     bool XMLFields::readProperties( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, ValidationContext& context,
                                     AcceptAttributeFunction pfnHandRead )
     {

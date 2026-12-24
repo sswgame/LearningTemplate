@@ -265,7 +265,16 @@ SW_TEST_CASE( DestructionProfileTest, BadThresholdsAreAnError )
 {
     SW_EXPECT_LOG( "Destruction.ThresholdInvalid" );
     DestructionProfile profile;
-    SW_EXPECT_FALSE( profile.loadFromDetachedText( R"(<DestructionProfile><Strain thresholds="1 -2 nope"/></DestructionProfile>)", "test" ) );
+    SW_EXPECT_FALSE( profile.loadFromDetachedText( R"(<DestructionProfile><Strain thresholds="1 -2 3"/></DestructionProfile>)", "test" ) );
+}
+
+SW_TEST_CASE( DestructionProfileTest, UnreadableThresholdIsAnError )
+{
+    // 못 읽는 낱말이 있으면 칸 읽기가 목록을 비운다
+    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
+    SW_EXPECT_LOG( "Destruction.ThresholdsMissing" );
+    DestructionProfile profile;
+    SW_EXPECT_FALSE( profile.loadFromDetachedText( R"(<DestructionProfile><Strain thresholds="1 nope"/></DestructionProfile>)", "test" ) );
 }
 
 SW_TEST_CASE( DestructionProfileTest, MissingThresholdsIsAnError )

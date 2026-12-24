@@ -79,10 +79,10 @@ namespace sw
         _issues.addError( pID, "%#", message );
     }
 
-    void CharacterDataReader::reportUnknownAttributes( const XMLNode& node, const utf8* const* ppKnown, size_t knownCount )
+    void CharacterDataReader::reportUnexpectedAttributes( const XMLNode& node )
     {
         vector<const utf8*> listUnknown;
-        (void)node.collectUnknownAttributes( ppKnown, static_cast<uint32>( knownCount ), listUnknown ); // 수는 목록이 말한다
+        (void)node.collectUnknownAttributes( nullptr, 0, listUnknown ); // 수는 목록이 말한다
         for ( const utf8* pName : listUnknown )
         {
             addError( "Character.UnknownAttribute", node, "has unknown attribute '%#'", pName );

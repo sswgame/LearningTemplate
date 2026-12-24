@@ -84,6 +84,17 @@ namespace sw
         /** @brief `getFieldAttributeName` 의 몸통입니다. */
         [[nodiscard]] static string getFieldAttributeName( const void* pInstance, const TypeInfo& typeInfo, const void* pField );
         /**
+         * @brief 원소 @p node 에 칸 @p field(@p def 의 멤버)를 적은 글입니다. 적지 않았으면 nullptr 입니다.
+         * @details 적었는지가 뜻인 칸 · 고유 문법 칸(`PROPERTY( HandRead )`)을 손으로 볼 때 속성 이름을 글자로 다시 적지 않는다(칸 이름을 바꾸면 읽기가 따라온다).
+         */
+        template <typename TDef, typename TField>
+        [[nodiscard]] static const utf8* findFieldText( const XMLNode& node, const TDef& def, const TField& field )
+        {
+            return findFieldText( node, &def, *TDef::StaticType(), &field );
+        }
+        /** @brief `findFieldText` 의 몸통입니다. */
+        [[nodiscard]] static const utf8* findFieldText( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField );
+        /**
          * @brief 원소 @p node 의 속성을 리플렉션 Def(@p pInstance, @p typeInfo) 하나로 엄격하게 읽습니다 — 스키마(필드 표)가 기본값과 필수를 선언하고 이 함수가 로드 시점에 검증합니다.
          * @details 속성 이름은 PROPERTY 이름에서 앞의 `_` 를 뗀 것이고, 불리언은 `b` 도 떼고 첫 글자를 소문자로 쓴다(`_bShootOnSight` → `shootOnSight`, `_runningCost` → `runningCost`).
          *          적지 않은 칸은 형식의 기본값(@p pDefaults, 타입 지정 버전은 `TDef{}`)으로 되돌린다. 미리 채운 값이나 앞서 읽은 값 위에 읽어도 옛 값이 남지 않는다

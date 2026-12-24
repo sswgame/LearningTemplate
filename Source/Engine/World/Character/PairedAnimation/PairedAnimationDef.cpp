@@ -8,6 +8,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/World/Character/CharacterDataReader.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -18,8 +19,7 @@ namespace sw
     {
         struct PairedAnimationDefInternal
         {
-            static constexpr const utf8* kRootName                = "PairedAnimation";
-            static constexpr const utf8* kArrAlignOnlyAttribute[] = { "offset", "yaw", "maxAlignDistance" };
+            static constexpr const utf8* kRootName = "PairedAnimation";
 
             /** @brief 각이 [-180, 180] 도 밖이거나 유한하지 않으면 오류를 남깁니다. 경계는 데이터 글 `180` 이 읽히는 것과 같은 라디안이다. */
             static void requireHalfTurn( CharacterDataReader& reader, const XMLNode& node, const utf8* pName, const Radians angle )
@@ -61,9 +61,9 @@ namespace sw
              * @brief `align` 글(열거자 이름 `None` · `Snap` · `Warp`)을 풉니다. 없거나 모르는 값이면 오류를 남기고 `None` 입니다(읽기는 `finish` 에서 실패한다).
              * @details 글 그대로 푼다 — 이름으로 읽으면 `None` 이 빈 이름과 같아 "적지 않음"과 가를 수 없다.
              */
-            static PairedAnimationAlign parseAlign( CharacterDataReader& reader, const XMLNode& node )
+            static PairedAnimationAlign parseAlign( CharacterDataReader& reader, const XMLNode& node, const PairedAnimationRoleDef& role )
             {
-                const utf8* pText = node.findAttribute( "align" );
+                const utf8* pText = XMLFields::findFieldText( node, role, role._align );
                 if ( pText == nullptr )
                 {
                     reader.addError( "Character.PairedAlignMissing", node, "needs attribute 'align'" );
@@ -220,20 +220,20 @@ namespace sw
         PairedAnimationDefInternal::requireNonNegative( reader, node, "exitBlend", role._exitBlend );
 
         // 앵커는 기준이라 정렬을 적지 않는다. 앵커 밖의 역할은 정렬 방식을 꼭 적는다(적지 않음 = 맞추지 않음으로 두지 않는다).
-        const bool bHasAlign = node.hasAttribute( "align" );
+        const bool bHasAlign = XMLFields::findFieldText( node, role, role._align ) != nullptr;
         if ( role._bAnchor && bHasAlign )
             reader.addError( "Character.PairedAnchorHasAlign", node, "is the anchor and must not have 'align'" );
         else if ( role._bAnchor == false )
-            role._align = PairedAnimationDefInternal::parseAlign( reader, node );
+            role._align = PairedAnimationDefInternal::parseAlign( reader, node, role );
 
         const bool bAligned = role._align == PairedAnimationAlign::Snap || role._align == PairedAnimationAlign::Warp;
         if ( bAligned )
         {
             // 정렬하는 역할에만 필수다 — 스키마는 정렬과 상관없이 선택 칸으로 두고 여기서 적었는지 본다.
-            for ( const utf8* pName : { "offset", "maxAlignDistance" } )
+            for ( const string& name : { XMLFields::getFieldAttributeName( role, role._offset ), XMLFields::getFieldAttributeName( role, role._maxAlignDistance ) } )
             {
-                if ( node.hasAttribute( pName ) == false )
-                    reader.addError( "Character.AttributeMissing", node, "needs attribute '%#'", pName );
+                if ( node.hasAttribute( name.c_str() ) == false )
+                    reader.addError( "Character.AttributeMissing", node, "needs attribute '%#'", name.c_str() );
             }
             for ( uint32 axis = 0; axis < 3; ++axis )
             {
@@ -244,22 +244,23 @@ namespace sw
         }
         else
         {
-            for ( const utf8* pName : PairedAnimationDefInternal::kArrAlignOnlyAttribute )
+            for ( const string& name : { XMLFields::getFieldAttributeName( role, role._offset ), XMLFields::getFieldAttributeName( role, role._yaw ),
+                                         XMLFields::getFieldAttributeName( role, role._maxAlignDistance ) } )
             {
-                if ( node.hasAttribute( pName ) )
-                    reader.addError( "Character.PairedAlignOnlyAttribute", node, "has '%#' but does not align (align is snap or warp)", pName );
+                if ( node.hasAttribute( name.c_str() ) )
+                    reader.addError( "Character.PairedAlignOnlyAttribute", node, "has '%#' but does not align (align is snap or warp)", name.c_str() );
             }
         }
         if ( role._align == PairedAnimationAlign::Warp )
         {
-            if ( node.hasAttribute( "warpEnd" ) == false )
+            if ( XMLFields::findFieldText( node, role, role._warpEndSeconds ) == nullptr )
                 reader.addError( "Character.AttributeMissing", node, "needs attribute 'warpEnd'" );
             PairedAnimationDefInternal::requireFinite( reader, node, "warpEnd", role._warpEndSeconds );
             // 크로스페이드가 끝나야 루트 모션 프레임의 클립이 이 역할의 클립이 된다 — 그 전에 창이 끝나면 한 번도 휘지 않는다.
             if ( role._warpEndSeconds <= role._enterBlend.toSecondsFloat32() ) // warpEnd 는 클립 타임라인 시각(float)이다
                 reader.addError( "Character.PairedWarpEndOrder", node, "attribute 'warpEnd' must be after 'enterBlend'" );
         }
-        else if ( node.hasAttribute( "warpEnd" ) )
+        else if ( XMLFields::findFieldText( node, role, role._warpEndSeconds ) != nullptr )
         {
             reader.addError( "Character.PairedWarpEndNotWarp", node, "has 'warpEnd' but align is not warp" );
         }

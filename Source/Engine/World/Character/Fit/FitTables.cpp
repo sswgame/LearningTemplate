@@ -6,6 +6,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/World/Character/CharacterDataReader.h"
 #include "Engine/World/Character/Fit/AppearanceGeometry.h"
@@ -19,10 +20,11 @@ namespace sw
         {
 
             /** @brief `args="a=1 b=2"` 를 읽는다. 형식이 틀리면 오류. */
-            static void readArguments( const XMLNode& node, CharacterDataReader& reader, vector<FitArgument>& outListArgument )
+            static void readArguments( const XMLNode& node, CharacterDataReader& reader, FitInteractionDef& interaction )
             {
-                outListArgument.clear();
-                for ( const string_view token : StringUtil::split( node.getAttributeText( "args" ), XMLReadUtil::kListSeparators, StringUtil::kSplitDropEmpty ) )
+                const string attributeName = XMLFields::getFieldAttributeName( interaction, interaction._listArgument );
+                interaction._listArgument.clear();
+                for ( const string_view token : StringUtil::split( node.getAttributeText( attributeName.c_str() ), XMLReadUtil::kListSeparators, StringUtil::kSplitDropEmpty ) )
                 {
                     string_view name;
                     string_view valueText;
@@ -33,7 +35,7 @@ namespace sw
                         continue;
                     }
                     argument._name = hashed_string( name );
-                    outListArgument.push_back( argument );
+                    interaction._listArgument.push_back( argument );
                 }
             }
         };
@@ -117,7 +119,7 @@ namespace sw
         for ( const XMLNode& node : listInteractionNode )
         {
             FitInteractionDef interaction = reader.readProperties<FitInteractionDef>( node )._value; // 인자(`args`)는 HandRead 칸이라 아래에서 푼다
-            FitTablesInternal::readArguments( node, reader, interaction._listArgument );
+            FitTablesInternal::readArguments( node, reader, interaction );
             if ( interaction._inner.empty() == false && findProfile( interaction._inner ) == nullptr )
                 reader.addError( "Character.FitProfileUnknown", node, "names unknown inner profile '%#'", interaction._inner.c_str() );
             if ( interaction._outer.empty() == false && findProfile( interaction._outer ) == nullptr )

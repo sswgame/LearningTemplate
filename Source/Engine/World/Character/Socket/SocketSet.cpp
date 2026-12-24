@@ -221,32 +221,32 @@ namespace sw
             reader.addError( "Character.SocketRepeated", node, "repeats socket '%#'", socket._name.c_str() );
             return;
         }
-        const auto markWritten = [&node, &socket]( const utf8* pName, uint16 bit )
+        const auto markWritten = [&node, &socket, &params]( const auto& field, uint16 bit )
         {
-            const bool bWritten = node.hasAttribute( pName );
+            const bool bWritten = XMLFields::findFieldText( node, params, field ) != nullptr;
             if ( bWritten )
                 socket._fieldMask |= bit;
             return bWritten;
         };
-        if ( markWritten( "parent", SocketFieldBit::kParent ) )
+        if ( markWritten( params._parent, SocketFieldBit::kParent ) )
             socket._parent = params._parent;
-        if ( markWritten( "kind", SocketFieldBit::kKind ) )
+        if ( markWritten( params._kind, SocketFieldBit::kKind ) )
         {
             socket._kind = params._kind;
             if ( socket._kind.empty() == false && kinds.hasKind( socket._kind ) == false )
                 reader.addError( "Character.SocketKindUnknown", node, "has unknown kind '%#'", socket._kind.c_str() );
         }
-        if ( markWritten( "translation", SocketFieldBit::kTranslation ) )
+        if ( markWritten( params._translation, SocketFieldBit::kTranslation ) )
             socket._translation = params._translation;
-        if ( markWritten( "rotation", SocketFieldBit::kRotation ) )
+        if ( markWritten( params._rotation, SocketFieldBit::kRotation ) )
             socket._rotation = quaternion::makeFromYawPitchRoll( params._rotation.radians() );
-        if ( markWritten( "scale", SocketFieldBit::kScale ) )
+        if ( markWritten( params._scale, SocketFieldBit::kScale ) )
             socket._scale = params._scale;
-        if ( markWritten( "preview", SocketFieldBit::kPreview ) )
+        if ( markWritten( params._preview, SocketFieldBit::kPreview ) )
             socket._previewMesh = string( StringUtil::trim( params._preview ) );
-        if ( markWritten( "fallback", SocketFieldBit::kFallback ) )
-            reader.readAttribute( node, "fallback", Requirement::Optional, socket._listFallback );
-        if ( markWritten( "anchor", SocketFieldBit::kAnchor ) )
+        if ( markWritten( params._listFallback, SocketFieldBit::kFallback ) )
+            reader.readAttribute( node, XMLFields::getFieldAttributeName( params, params._listFallback ).c_str(), Requirement::Optional, socket._listFallback );
+        if ( markWritten( params._anchor, SocketFieldBit::kAnchor ) )
             socket._anchor = params._anchor;
         _listSocket.push_back( std::move( socket ) );
     }

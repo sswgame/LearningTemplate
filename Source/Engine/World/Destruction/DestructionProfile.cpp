@@ -3,13 +3,11 @@
 #include "Engine/World/Destruction/DestructionProfile.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/World/Character/CharacterDataReader.h"
 
 namespace sw
@@ -18,8 +16,6 @@ namespace sw
     {
         struct DestructionProfileInternal
         {
-            static constexpr const utf8* kArrStrainAttribute[] = { "thresholds" };
-
             /** @brief 같은 원소가 두 번 나오면 오류입니다(뒤 것이 앞 것을 조용히 덮지 않게). */
             static bool claimElement( const XMLNode& node, CharacterDataReader& reader, uint8& inoutSeen )
             {
@@ -68,19 +64,12 @@ namespace sw
             {
                 if ( Internal::claimElement( child, reader, bStrainSeen ) == false )
                     continue;
-                reader.reportUnknownAttributes( child, Internal::kArrStrainAttribute );
-                const utf8* pText = child.findAttribute( "thresholds" );
-                if ( pText == nullptr )
-                {
-                    reader.addError( "Destruction.ThresholdsMissing", child, "needs thresholds" );
-                    continue;
-                }
+                const DestructionStrainParams strain = reader.readProperties<DestructionStrainParams>( child )._value;
                 _listStrainThreshold.clear();
-                for ( const string_view token : StringUtil::split( pText, XMLReadUtil::kListSeparators, StringUtil::kSplitDropEmpty ) )
+                for ( const float32 value : strain._listThreshold )
                 {
-                    float32 value = 0.0f;
-                    if ( StringUtil::parseFloat( token, value ) == false || value <= 0.0f )
-                        reader.addError( "Destruction.ThresholdInvalid", child, "threshold '%#' is not a positive number", token );
+                    if ( value <= 0.0f )
+                        reader.addError( "Destruction.ThresholdInvalid", child, "threshold '%#' is not a positive number", value );
                     else
                         _listStrainThreshold.push_back( value );
                 }

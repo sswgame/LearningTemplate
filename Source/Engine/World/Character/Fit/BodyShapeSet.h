@@ -162,6 +162,19 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 이 스켈레톤이 받지 않는 채널(`<Unsupported>`) 한 줄의 칸입니다. */
+    REFLECT()
+    struct SW_API BodyShapeUnsupportedDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _name{};
+    };
+} // namespace sw
+
+namespace sw
+{
     /** @brief 축 하나의 값입니다(외형 프리셋이나 슬라이더가 줍니다). */
     struct BodyShapeValue
     {
