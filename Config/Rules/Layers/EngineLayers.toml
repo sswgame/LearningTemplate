@@ -60,6 +60,7 @@ Audio = 6
 # 7 — 애니메이션 단: 스켈레탈 메시 · 애니메이터와 그것을 따르는 것
 Animation = 7
 "World/Physics/Cloth" = 7                            # 천은 조상 스켈레탈 메시의 뼈 · 애니메이션 LOD 를 따른다(언리얼 ClothingSystemRuntime 이 Engine 위)
+"World/Physics/Lattice" = 7                          # 격자 변형은 비주얼 메시(6)와 힘장(6)을 함께 본다(언리얼 Lattice Deformer)
 # 8 — 합성 기능: 애니메이션 · 물리 · 비주얼을 묶는 기능
 "World/Character" = 8
 "World/Navigation" = 8

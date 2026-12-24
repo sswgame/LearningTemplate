@@ -15,6 +15,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/TagIndex.h"
 #include "Engine/World/Physics/Field/ForceFieldSubsystem.h"
+#include "Engine/World/Physics/Lattice/LatticeDeformComponent.h"
 #include "Engine/World/Physics/Smoke/SmokeHoleSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
@@ -154,6 +155,11 @@ namespace sw
             hit._kind        = kind;
             hit._damage      = amount;
             CharacterRayHit::deliverHit( *pTarget, hit );
+            // 맞은 쪽에 격자 변형이 있으면 때린 쪽에서 눌린다(그림만)
+            LatticeDeformComponent* pLattice = pTarget->getComponent<LatticeDeformComponent>();
+            const SceneComponent*   pSource  = hit._pInstigator != nullptr ? hit._pInstigator->getComponent<SceneComponent>() : nullptr;
+            if ( pLattice != nullptr && pSource != nullptr )
+                pLattice->applyHit( pSource->getWorldPosition() );
         } );
     }
 

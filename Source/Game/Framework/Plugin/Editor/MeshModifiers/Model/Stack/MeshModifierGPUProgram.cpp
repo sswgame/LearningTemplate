@@ -8,6 +8,8 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Rendering/Graphics/Mesh/MeshDeformProgram.h"
+
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierStack.h"
 
 #include "mesh/mesh_modifier_math.hlsli" // 종류 번호 SW_MODIFIER_*(GPU 실행기와 한 벌)
@@ -18,21 +20,6 @@ namespace sw::editor
     {
         struct MeshModifierGPUProgramInternal
         {
-            /** @brief 행렬의 행 0..@p rowCount-1 을 xyz 로 붙입니다(행 벡터 규약 v·M, 행 3 은 평행 이동). */
-            static void pushRows( const float4x4& matrix, uint32 rowCount, vector<float4>& outListProgram )
-            {
-                const float32 arrRow[4][3] = {
-                    {matrix._11, matrix._12, matrix._13},
-                    {matrix._21, matrix._22, matrix._23},
-                    {matrix._31, matrix._32, matrix._33},
-                    {matrix._41, matrix._42, matrix._43}
-                };
-                for ( uint32 row = 0; row < rowCount; ++row )
-                {
-                    outListProgram.push_back( float4{ arrRow[row][0], arrRow[row][1], arrRow[row][2], 0.0f } );
-                }
-            }
-
             /** @brief 프로그램을 쓰는 동안의 상태입니다. 입력 상자는 CPU 적용이 깊이 우선으로 모은 순서(묶음 자신 → 하위)로 하나씩 소비한다. */
             struct Emitter
             {
@@ -107,21 +94,8 @@ namespace sw::editor
                             return false;
                         continue;
                     }
-                    const float4x4 localToModifier       = localToLevel * levelToModifier;
-                    const float4x4 modifierToLocal       = localToModifier.inverse();
-                    const float4x4 localToModifierNormal = modifierToLocal.transpose(); // 법선은 역전치로 옮긴다
-                    const float4x4 modifierToLocalNormal = localToModifier.transpose();
-
-                    const size_t recordStart = program.size();
-                    program.push_back( float4{ static_cast<float32>( pModifier->getGPUKind().value() ), 0.0f,
-                                               static_cast<float32>( MathUtil::min( pModifier->getGizmo()._axisIndex, 2u ) ), MeshModifier::computeJacobianStep( bounds ) } );
-                    program.push_back( float4{ bounds._min._x, bounds._min._y, bounds._min._z, bounds.isValid() ? 1.0f : 0.0f } );
-                    program.push_back( float4{ bounds._max._x, bounds._max._y, bounds._max._z, 0.0f } );
-                    pushRows( localToModifier, 4, program );
-                    pushRows( modifierToLocal, 4, program );
-                    pushRows( localToModifierNormal, 3, program );
-                    pushRows( modifierToLocalNormal, 3, program );
-                    SW_ASSERT( program.size() - recordStart == MeshModifierGPUProgram::kRecordFloat4Count );
+                    const size_t recordStart = MeshDeformProgram::appendRecord( program, static_cast<uint32>( pModifier->getGPUKind().value() ),
+                                                                                MathUtil::min( pModifier->getGizmo()._axisIndex, 2u ), bounds, localToLevel * levelToModifier );
 
                     const size_t paramStart = program.size();
                     (void)pModifier->packGPUParams( program );

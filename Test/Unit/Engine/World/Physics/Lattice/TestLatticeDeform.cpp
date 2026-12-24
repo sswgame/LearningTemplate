@@ -1,0 +1,104 @@
+#include "pch.h"
+
+#include "Core/Container/vector.h"
+#include "Core/Math/AABB.h"
+#include "Core/Math/Math.h"
+
+#include "Engine/Rendering/Graphics/Mesh/LatticeDeform.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshDeformProgram.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Physics/Lattice/LatticeDeformComponent.h"
+
+#include "binding/binding_slots.hlsli"
+#include "mesh/mesh_modifier_math.hlsli"
+
+namespace
+{
+    constexpr float32 kTolerance   = 1e-4f;
+    constexpr float32 kStepSeconds = 1.0f / 60.0f;
+} // namespace
+
+SW_TEST_CASE( LatticeDeformTest, IdentityKeepsPointsInsideAndOutsideTheBox )
+{
+    sw::vector<sw::float3> listPoint;
+    sw::LatticeDeform::buildIdentity( 3, 3, 3, listPoint );
+    const sw::AABB   box{ sw::float3{ -1.0f, 0.0f, -1.0f }, sw::float3{ 1.0f, 2.0f, 1.0f } };
+    const sw::float3 arrPosition[] = {
+        sw::float3{ 0.3f, 0.5f, -0.2f },
+        sw::float3{ 2.0f, 3.0f, -4.0f }
+    };
+    for ( const sw::float3& position : arrPosition )
+    {
+        const sw::float3 moved = sw::LatticeDeform::deformPoint( position, box, 3, 3, 3, listPoint );
+        SW_EXPECT_NEAR( moved._x, position._x, kTolerance );
+        SW_EXPECT_NEAR( moved._y, position._y, kTolerance );
+        SW_EXPECT_NEAR( moved._z, position._z, kTolerance );
+    }
+}
+
+SW_TEST_CASE( LatticeDeformTest, MovedCornerDragsByTheTrilinearWeight )
+{
+    sw::vector<sw::float3> listPoint;
+    sw::LatticeDeform::buildIdentity( 2, 2, 2, listPoint );
+    listPoint.back()._y += 1.0f; // 모서리 (1,1,1)
+    const sw::AABB   box{ sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 2.0f, 2.0f, 2.0f } };
+    const sw::float3 moved = sw::LatticeDeform::deformPoint( sw::float3{ 1.0f, 1.0f, 1.0f }, box, 2, 2, 2, listPoint );
+    SW_EXPECT_NEAR( moved._y, 1.25f, kTolerance ); // 가중치 1/8 × 상자 높이 2
+}
+
+SW_TEST_CASE( LatticeDeformTest, ProgramPutsEveryFieldAtTheShaderOffset )
+{
+    sw::vector<sw::float3> listPoint;
+    sw::LatticeDeform::buildIdentity( 2, 3, 2, listPoint );
+    const sw::AABB         box{ sw::float3{ -1.0f, -2.0f, -3.0f }, sw::float3{ 1.0f, 2.0f, 3.0f } };
+    sw::vector<sw::float4> program;
+    sw::LatticeDeformComponent::buildProgram( box, 2, 3, 2, listPoint, program );
+
+    const size_t paramBase = 1 + SW_MODIFIER_RECORD_FLOAT4;
+    const size_t pointBase = paramBase + 6;
+    SW_ASSERT_TRUE( program.size() == pointBase + listPoint.size() );
+    SW_EXPECT_NEAR( program[0]._x, 1.0f, kTolerance );
+    SW_EXPECT_NEAR( program[1]._x, static_cast<float32>( SW_MODIFIER_LATTICE ), kTolerance );
+    SW_EXPECT_NEAR( program[1]._y, static_cast<float32>( program.size() - paramBase ), kTolerance );
+    SW_EXPECT_NEAR( program[paramBase + 3]._y, 3.0f, kTolerance ); // 입력 블록의 해상도
+    SW_EXPECT_NEAR( program[paramBase + 4]._z, -3.0f, kTolerance );
+    SW_EXPECT_NEAR( program[paramBase + 5]._z, 3.0f, kTolerance );
+    SW_EXPECT_NEAR( program[pointBase + 1]._x, 1.0f, kTolerance ); // X 가 가장 빨리 돈다
+}
+
+SW_TEST_CASE( LatticeDeformTest, SpringReturnsToRestAndTheBaseStays )
+{
+    sw::GameObjectManager manager;
+    sw::GameObject*       pObject = manager.createGameObject( sw::hashed_string( "Jelly" ) );
+    SW_ASSERT_TRUE( pObject != nullptr );
+    sw::LatticeDeformComponent* pLattice = pObject->addComponent<sw::LatticeDeformComponent>();
+    SW_ASSERT_TRUE( pLattice != nullptr );
+
+    pLattice->resetLattice();
+    const sw::vector<sw::float3> listPush( 27, sw::float3{ 10.0f, 0.0f, 0.0f } );
+    pLattice->step( kStepSeconds, listPush );
+    SW_EXPECT_TRUE( pLattice->computeMaxOffset() > 0.0f );
+
+    sw::vector<sw::float3> listPoint;
+    pLattice->buildControlPoints( listPoint );
+    SW_EXPECT_NEAR( listPoint[0]._x, 0.0f, kTolerance ); // 맨 아래 층은 고정
+
+    for ( uint32 frame = 0; frame < 600; ++frame )
+    {
+        pLattice->step( kStepSeconds, {} );
+    }
+    SW_EXPECT_TRUE( pLattice->isAtRest() );
+    SW_EXPECT_NEAR( pLattice->computeMaxOffset(), 0.0f, kTolerance );
+    SW_EXPECT_TRUE( pLattice->getPeakOffset() > 0.0f );
+}
+
+SW_TEST_CASE( LatticeDeformTest, WorldVectorBecomesBoxRatioThroughRotationAndScale )
+{
+    // 로컬 X 를 2 배 늘리고 Y 축으로 90 도 돌리면 로컬 +X 는 월드 -Z 다
+    const sw::float4x4 world = sw::float4x4::makeScale( sw::float3{ 2.0f, 1.0f, 1.0f } ) * sw::float4x4::makeRotationY( sw::MathUtil::kHalfPi );
+    const sw::float3   ratio = sw::LatticeDeformComponent::toBoxRatio( sw::float3{ 0.0f, 0.0f, -4.0f }, world, sw::float3{ 4.0f, 1.0f, 1.0f } );
+    SW_EXPECT_NEAR( ratio._x, 0.5f, kTolerance );
+    SW_EXPECT_NEAR( ratio._y, 0.0f, kTolerance );
+    SW_EXPECT_NEAR( ratio._z, 0.0f, kTolerance );
+}
