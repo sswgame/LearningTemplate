@@ -66,6 +66,12 @@ namespace sw
         void handleCall( OnlineServerCall<SocialMethod::GuildReject> call, const OnlineCallContext& context, const SocialAccountRequest& request );
         void handleCall( OnlineServerCall<SocialMethod::GuildGrantWithdrawal> call, const OnlineCallContext& context, const GuildWithdrawalGrantRequest& request );
         void handleCall( OnlineServerCall<SocialMethod::GuildRevokeWithdrawal> call, const OnlineCallContext& context, const GuildWithdrawalGrantRequest& request );
+        void handleCall( OnlineServerCall<SocialMethod::GuildBrowse> call, const OnlineCallContext& context, const OnlineNoBody& request );
+        void handleCall( OnlineServerCall<SocialMethod::GuildActivity> call, const OnlineCallContext& context, const OnlineNoBody& request );
+        void handleCall( OnlineServerCall<SocialMethod::GuildCheckIn> call, const OnlineCallContext& context, const OnlineNoBody& request );
+        void handleCall( OnlineServerCall<SocialMethod::GuildDonate> call, const OnlineCallContext& context, const GuildDonateRequest& request );
+        void handleCall( OnlineServerCall<SocialMethod::GuildActivateBuff> call, const OnlineCallContext& context, const GuildNamedRequest& request );
+        void handleCall( OnlineServerCall<SocialMethod::GuildClaimBase> call, const OnlineCallContext& context, const GuildNamedRequest& request );
 
         // IOnlineServerService
         void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;
@@ -82,6 +88,8 @@ namespace sw
         void fillReply( GuildInfoReply& reply, GuildCompletion& completion );
         void fillReply( GuildStorageReply& reply, GuildCompletion& completion );
         void fillReply( GuildApplicationsReply& reply, GuildCompletion& completion );
+        void fillReply( GuildActivityReply& reply, GuildCompletion& completion );
+        void fillReply( GuildBrowseReply& reply, GuildCompletion& completion );
 
     private:
         /** @brief 길드 요청에 호출 공통 칸(계정, 시각, 창고 분개 키)을 채워 로직에 맡깁니다. */

@@ -165,5 +165,23 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<entity id="35" name="OnlineGuild">
+			<GameObject _schemaVersion="0" _name="OnlineGuild" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="-8,0.6,1.0" _localRotation="0,0,0" _localScale="0.5,1.2,0.5" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="Cube" _materialPath="" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<InteractableComponent _localID="10644522701805113605" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<HubOnlineCounterComponent _localID="9136475520817364035" _componentName="HubOnlineCounterComponent" _bActive="true" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" _kind="Guild" _guildName="Hub Wardens" _amount="60" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="36" name="OnlineGuildHall">
+			<GameObject _schemaVersion="0" _name="OnlineGuildHall" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="-9,0.6,1.0" _localRotation="0,0,0" _localScale="0.5,1.2,0.5" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="Cube" _materialPath="" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<InteractableComponent _localID="10644522701805113606" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<HubOnlineCounterComponent _localID="9136475520817364036" _componentName="HubOnlineCounterComponent" _bActive="true" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" _kind="Guild" _guildName="Harbor Crows" _amount="50" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 	</entities>
 </Scene>

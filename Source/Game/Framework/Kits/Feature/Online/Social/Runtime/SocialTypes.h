@@ -39,6 +39,15 @@ namespace sw
         StorageNotEmpty, ///< 길드 창고에 남은 것이 있어 길드를 해산할 수 없다(먼저 꺼낸다)
         GuildClosed,     ///< 가입 신청을 받지 않는 길드이다
         StorageLimit,    ///< 길드 창고 — 맡긴 사람별 몫의 자산 종류(`GuildLimit::kMaxDepositorAsset`)나 그가 준 꺼내기 허용 수(`kMaxStorageGrant`)가 상한이다
+        DailyLimit,      ///< 오늘 납품 상한을 넘는다
+        AlreadyCheckedIn,
+        NotEnoughGuildFunds,
+        GuildLevelTooLow,
+        BuffActive,       ///< 그 버프가 이미 켜져 있다
+        BuffLimit,        ///< 동시에 켤 수 있는 버프 수다
+        AlreadyHoldsBase, ///< 길드는 거점 하나만 갖거나 노린다
+        BaseProtected,    ///< 전쟁 직후 보호 기간이다
+        WarInProgress,    ///< 그 거점은 이미 전쟁 중이다
         Count
     };
 
@@ -277,8 +286,150 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 길드 버프 · 거점이 주는 효과입니다. 값은 %이며 서버가 적용합니다. */
+    ENUM()
+    enum class GuildEffect : uint8
+    {
+        ExperienceBonus = 0, ///< 납품 · 출석 · 퀘스트의 길드 경험치
+        FundsBonus,          ///< 납품 · 출석 · 퀘스트의 길드 자금
+        WarScoreBonus,       ///< 거점 전쟁 점수
+        Count
+    };
+
+    /** @brief 길드 퀘스트가 세는 일입니다. 서버가 스스로 아는 일만 있습니다. */
+    ENUM()
+    enum class GuildQuestMetric : uint8
+    {
+        Donation = 0, ///< 납품한 재화
+        CheckIn,      ///< 출석한 사람 · 날
+        Count
+    };
+
+    /** @brief 이번 기간의 길드 퀘스트 하나입니다. */
+    REFLECT()
+    struct GuildQuestView
+    {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = GuildLimit::kMaxIDSize )
+        string _id{};
+        PROPERTY()
+        GuildQuestMetric _metric{ GuildQuestMetric::Donation };
+        PROPERTY()
+        int64 _progress{ 0 };
+        PROPERTY()
+        int64 _target{ 0 };
+    };
+
+    /** @brief 길드 버프 하나의 정의와 켜진 상태입니다. */
+    REFLECT()
+    struct GuildBuffView
+    {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = GuildLimit::kMaxIDSize )
+        string _id{};
+        PROPERTY()
+        GuildEffect _effect{ GuildEffect::ExperienceBonus };
+        PROPERTY()
+        int32 _percent{ 0 };
+        PROPERTY()
+        int64 _cost{ 0 };
+        PROPERTY()
+        int32 _minLevel{ 1 };
+        PROPERTY( Name = "_activeUntilMs" )
+        UnixMilliseconds _activeUntil{}; ///< 0 이면 꺼져 있다
+    };
+
+    /** @brief 거점 하나의 정의와 점유 · 전쟁 상태입니다. */
+    REFLECT()
+    struct GuildBaseView
+    {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = GuildLimit::kMaxIDSize )
+        string _id{};
+        PROPERTY()
+        GuildEffect _effect{ GuildEffect::ExperienceBonus };
+        PROPERTY()
+        int32 _percent{ 0 };
+        PROPERTY()
+        int64 _cost{ 0 }; ///< 점령 · 선전포고에 드는 길드 자금
+        PROPERTY()
+        int32 _minLevel{ 1 };
+        PROPERTY()
+        uint64 _ownerGuildID{ 0 };
+        PROPERTY()
+        uint64 _attackerGuildID{ 0 };
+        PROPERTY()
+        int64 _ownerScore{ 0 };
+        PROPERTY()
+        int64 _attackerScore{ 0 };
+        PROPERTY( Name = "_warEndsMs" )
+        UnixMilliseconds _warEnds{};
+    };
+
+    /** @brief 내 길드의 활동(자금 · 퀘스트 · 버프 · 거점)입니다. 값은 요청을 처리한 시각 기준입니다. */
+    REFLECT()
+    struct GuildActivityInfo
+    {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = GuildLimit::kMaxQuest )
+        vector<GuildQuestView> _listQuest{};
+        PROPERTY( MaxCount = GuildLimit::kMaxBuff )
+        vector<GuildBuffView> _listBuff{};
+        PROPERTY( MaxCount = GuildLimit::kMaxBase )
+        vector<GuildBaseView> _listBase{};
+        PROPERTY()
+        uint64 _guildID{ 0 };
+        PROPERTY()
+        int64 _funds{ 0 };
+        PROPERTY()
+        int64 _experience{ 0 };
+        PROPERTY()
+        int64 _donatedToday{ 0 };
+        PROPERTY()
+        int64 _dailyDonationLimit{ 0 };
+        PROPERTY()
+        int64 _contribution{ 0 }; ///< 이 길드에 납품한 누적량
+        PROPERTY()
+        int32 _level{ 1 };
+        PROPERTY()
+        GuildRole _role{ GuildRole::Member };
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bCheckedIn{ SW_FALSE };
+    };
+
+    /** @brief 길드 창의 목록 한 줄입니다(공개 길드 · 받은 초대). */
+    REFLECT()
+    struct GuildListEntry
+    {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = GuildLimit::kMaxNameSize )
+        string _name{};
+        PROPERTY()
+        uint64 _guildID{ 0 };
+        PROPERTY()
+        int32 _memberCount{ 0 };
+    };
+
+    /** @brief 가입할 길드를 고르는 목록입니다. */
+    REFLECT()
+    struct GuildBrowseInfo
+    {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = GuildLimit::kMaxBrowse )
+        vector<GuildListEntry> _listOpen{}; ///< 가입 신청을 받는 길드
+        PROPERTY( MaxCount = GuildLimit::kMaxBrowse )
+        vector<GuildListEntry> _listInvite{}; ///< 살아 있는 초대를 보낸 길드
+        PROPERTY()
+        uint64 _myGuildID{ 0 }; ///< 없으면 0
+    };
+
     struct GuildLimit
     {
+        static constexpr int32 kMaxIDSize           = 32; ///< 퀘스트 · 버프 · 거점 id
+        static constexpr int32 kMaxQuest            = 16;
+        static constexpr int32 kMaxBuff             = 16;
+        static constexpr int32 kMaxBase             = 8;
+        static constexpr int32 kMaxBrowse           = 20;                               ///< 목록 한 번에 싣는 공개 길드 · 초대 수
         static constexpr int32 kMaxStoragePage      = 128;                              ///< 창고 목록 한 쪽의 품목 수 상한이다. 요청의 쪽 크기가 더 크면 서버가 이 값으로 자른다
         static constexpr int32 kMaxMember           = 100;                              ///< 와이어 상한(`GuildInfo::_listMember`)이다. 정원은 서버 설정 `GuildPolicy::_maxMember` 가 이 안에서 정한다
         static constexpr int32 kMaxNameSize         = 24;                               ///< UTF-8 바이트 수이다
