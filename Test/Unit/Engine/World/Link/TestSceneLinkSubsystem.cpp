@@ -38,12 +38,12 @@ namespace
         }
 
         /** @brief 문(0,0,0) → 별관의 `Exit`, 보는 자, 돌아올 자리 `Home`. 별관은 (200,0,0)에 놓는다. */
-        static void writeScenes( const test::ScopedScratchDomain& domain, const utf8* pTransition )
+        static void writeScenes( const test::ScopedScratchDomain& domain, const utf8* pTransition, const utf8* pWorldScene = "annex.scene.xml" )
         {
             StringBuilder<constant::buffer::kMax1024> door;
             door.appendFormat( "<SceneLinkComponent _localID=\"1\" _localPosition=\"0,0,0\" _transition=\"%#\" _worldName=\"Annex\" _worldScene=\"%#\" _worldPosition=\"200,0,0\" "
                                "_exitName=\"Exit\" _preloadDistance=\"10\" _openDistance=\"5\" _releaseDistance=\"15\" />",
-                               pTransition, test::ScopedScratchDomain::makeID( "annex.scene.xml" ).str() );
+                               pTransition, test::ScopedScratchDomain::makeID( pWorldScene ).str() );
             const string otherScene = test::makeSceneObjectsXML(
                 "Annex", { makeObject( "1", "Exit", "<SceneComponent _localID=\"1\" _localPosition=\"0,0,0\" />" ),
                            makeObject( "2", "Back", "<SceneLinkComponent _localID=\"1\" _localPosition=\"0,0,1\" _exitName=\"Home\" />" ),
@@ -247,6 +247,34 @@ SW_TEST_CASE( SceneLinkSubsystemTest, LoadingPassageBuildsAfterCrossing )
     SW_EXPECT_NEAR( -3.0f, pHome->getPrimarySceneComponent()->getWorldPosition()._z, 0.01f );
     Util::step( scene );
     SW_EXPECT_EQUAL( 1u, links.getHeldWorldCount() );
+}
+
+/** @brief [SceneLinkSubsystemTest] 건너편 씬을 읽지 못하면 로딩 전환의 기다림을 버리고 세계 칸을 놓는다 */
+SW_TEST_CASE( SceneLinkSubsystemTest, FailedWorldDropsPendingCrossing )
+{
+    SW_EXPECT_LOG( "Scene.FileNotFound" );
+    SW_EXPECT_LOG( "SceneSubLevels.SceneNotLoaded" );
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+    Util::writeScenes( domain, "Loading", "missing.scene.xml" );
+    SceneDocument host{};
+    SW_REQUIRE_TRUE( host.load( test::ScopedScratchDomain::makeID( "host.scene.xml" ), SerializeFormat::XML ) );
+    Scene scene{ "Host" };
+    SW_REQUIRE_TRUE( scene.instantiate( host ) );
+    GameObjectManager&  objects = *scene.getObjectManager();
+    SceneLinkSubsystem& links   = objects.getSubsystem<SceneLinkSubsystem>();
+    SceneLinkComponent* pDoor   = Util::findLink( objects, "Door" );
+    GameObject*         pViewer = objects.findGameObjectByName( hashed_string( "Viewer" ) );
+    SW_REQUIRE_TRUE( pDoor != nullptr && pViewer != nullptr );
+
+    SW_REQUIRE_TRUE( pDoor->traverse( *pViewer ) );
+    for ( uint32 frame = 0; frame < 8; ++frame )
+    {
+        Util::step( scene );
+    }
+    SW_EXPECT_EQUAL( 0u, links.getHeldWorldCount() );
+    SW_EXPECT_TRUE( pViewer->getComponent<SceneWorldMemberComponent>() == nullptr );
+    SW_EXPECT_NEAR( 100.0f, pViewer->getPrimarySceneComponent()->getWorldPosition()._x, 0.01f );
 }
 
 SW_TEST_FILE_END()

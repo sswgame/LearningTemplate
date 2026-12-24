@@ -313,6 +313,7 @@ namespace sw
 
             SceneLinkState next = SceneLinkState::Closed;
             SubLevelState  subState{ SubLevelState::Queued };
+            const bool     bHasSubLevel = link.isWorldLink() && subLevels.findSubLevelState( link._worldName, subState );
             if ( link.isActiveInHierarchy() == false )
             {
                 next = SceneLinkState::Closed;
@@ -325,7 +326,7 @@ namespace sw
                 else if ( frame._bWanted && link.needsLoad() )
                     next = SceneLinkState::Loading;
             }
-            else if ( subLevels.findSubLevelState( link._worldName, subState ) )
+            else if ( bHasSubLevel )
             {
                 switch ( subState )
                 {
@@ -361,8 +362,20 @@ namespace sw
                 }
             }
             link._state = next;
+            if ( link._listPending.empty() )
+                continue;
 
-            if ( next == SceneLinkState::Open && link._listPending.empty() == false )
+            // 건너편이 설 수 없거나 링크가 꺼지면 기다리던 몸을 잊는다 — 남기면 세계 칸을 계속 쥐고, 나중에 있던 자리에서 끌려간다
+            const bool bNoWorld     = link.isWorldLink() && bHasSubLevel == false; // 더하기가 거절됐다
+            const bool bNoExit      = subState == SubLevelState::Loaded && pExitRoot == nullptr;
+            const bool bCannotStand = bNoWorld || bNoExit || subState == SubLevelState::Failed;
+            if ( bCannotStand || link.isActiveInHierarchy() == false )
+            {
+                SW_LOG_WARNING_ID( "SceneLinks.CrossingDropped", "링크 '%#' 의 건너편으로 옮길 수 없어 기다리던 %# 개를 그 자리에 둡니다", link.getOwner().getName().c_str(), static_cast<uint32>( link._listPending.size() ) );
+                link._listPending.clear();
+                continue;
+            }
+            if ( next == SceneLinkState::Open )
                 listArrived.push_back( &link );
         }
 
