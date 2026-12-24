@@ -121,6 +121,7 @@ namespace sw::editor
                 case PlatformInputKind::GamepadAxis:
                 case PlatformInputKind::GamepadConnected:
                 case PlatformInputKind::GamepadDisconnected:
+                case PlatformInputKind::DeviceGyro:
                 {
                     break; // 들어옴은 이어 오는 움직임이 알리고, 상대 이동은 포인터를 잠근 게임 입력용이다. Wayland 창은 손가락 · 패드를 내지 않는다
                 }

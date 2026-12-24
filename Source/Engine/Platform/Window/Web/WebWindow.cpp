@@ -199,6 +199,9 @@ namespace sw
         (void)emscripten_set_focus_callback( EMSCRIPTEN_EVENT_TARGET_WINDOW, this, EM_TRUE, &WebWindow::onFocus );
         (void)emscripten_set_blur_callback( EMSCRIPTEN_EVENT_TARGET_WINDOW, this, EM_TRUE, &WebWindow::onFocus );
         (void)emscripten_set_pointerlockchange_callback( EMSCRIPTEN_EVENT_TARGET_DOCUMENT, this, EM_TRUE, &WebWindow::onPointerLockChange );
+        // 기기 자이로. `DeviceMotionEvent.requestPermission` 은 사용자 손짓 안에서 부르는 API 이고 그것을 강제하는 iOS Safari 는 대상 밖(Platform.md)이라 청하지 않는다.
+        // 보안 컨텍스트(https · localhost)가 아니면 이벤트가 오지 않는다 — https://w3c.github.io/deviceorientation/
+        (void)emscripten_set_devicemotion_callback( this, EM_TRUE, &WebWindow::onDeviceMotion );
         _bCallbacksBound = SW_TRUE;
     }
 
@@ -343,6 +346,31 @@ namespace sw
     EM_BOOL WebWindow::onFocus( int eventType, const EmscriptenFocusEvent* /*pEvent*/, void* pUserData )
     {
         static_cast<WebWindow*>( pUserData )->applyPlatformFocus( eventType == EMSCRIPTEN_EVENT_FOCUS );
+        return EM_FALSE;
+    }
+
+    EM_BOOL WebWindow::onDeviceMotion( int /*eventType*/, const EmscriptenDeviceMotionEvent* pEvent, void* pUserData )
+    {
+        // 자이로가 없는 기기(데스크톱)는 회전율을 지원하지 않는다고 알린다.
+        if ( ( pEvent->supportedFields & EMSCRIPTEN_DEVICE_MOTION_EVENT_SUPPORTS_ROTATION_RATE ) == 0 )
+            return EM_FALSE;
+        WebWindow* const pWindow = static_cast<WebWindow*>( pUserData );
+        // 포커스를 잃은 동안의 이벤트는 버린다 — 입력 층이 비운 각속도가 되살아나 남는다.
+        if ( pWindow->hasFocus() == false )
+            return EM_FALSE;
+        // 화면이 기기 기본 방향에서 돌아간 각(0 · 90 · 180 · -90 = 270). 못 읽으면 기본 방향으로 둔다.
+        EmscriptenOrientationChangeEvent orientation{};
+        const bool                       bOriented = emscripten_get_orientation_status( &orientation ) == EMSCRIPTEN_RESULT_SUCCESS;
+        const int32                      angle     = bOriented ? orientation.orientationAngle : 0;
+        PlatformInputEvent               input{};
+        input._kind                         = PlatformInputKind::DeviceGyro;
+        constexpr int32 kQuarterTurnDegrees = 90;
+        input._button                       = static_cast<uint8>( ( ( angle / kQuarterTurnDegrees ) % 4 + 4 ) % 4 );
+        // 회전율은 도/초이고 alpha · beta · gamma 가 차례로 기기의 X · Y · Z 축이다(방향 각의 이름과 축이 다르다) — https://w3c.github.io/deviceorientation/#devicemotion
+        input._relativeX = static_cast<float32>( pEvent->rotationRateAlpha );
+        input._relativeY = static_cast<float32>( pEvent->rotationRateBeta );
+        input._wheel     = static_cast<float32>( pEvent->rotationRateGamma );
+        pWindow->queueInput( input );
         return EM_FALSE;
     }
 } // namespace sw

@@ -26,7 +26,8 @@ namespace sw
     {
         jclass    _context{ nullptr };
         jmethodID _contextGetSystemService{ nullptr };
-        jclass    _inputDevice{ nullptr }; ///< 패드 대조가 1 초마다 읽는다
+        jmethodID _contextGetPackageName{ nullptr }; ///< 센서 관리자가 패키지 이름을 받는다
+        jclass    _inputDevice{ nullptr };           ///< 패드 대조가 1 초마다 읽는다
         jmethodID _inputDeviceGetDeviceIds{ nullptr };
         jmethodID _inputDeviceGetDevice{ nullptr };
         jmethodID _inputDeviceGetSources{ nullptr };
@@ -35,6 +36,8 @@ namespace sw
         jmethodID _keyEventGetUnicodeChar{ nullptr };
         jclass    _powerManager{ nullptr }; ///< 열 상태가 1 초마다 읽는다
         jmethodID _powerManagerGetCurrentThermalStatus{ nullptr };
+        jmethodID _windowManagerGetDefaultDisplay{ nullptr }; ///< 화면 회전은 1 초마다 읽는다(자이로 축 맞춤)
+        jmethodID _displayGetRotation{ nullptr };
     };
 
     /** @class AndroidJNIScope @brief JNI 호출 한 범위입니다. 스택에만 둔다(스레드를 넘기지 않는다). */

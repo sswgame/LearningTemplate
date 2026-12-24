@@ -104,12 +104,17 @@ namespace sw
             const jclass local = jni.findClass( pSlashName );
             return local != nullptr ? static_cast<jclass>( jni.getEnv()->NewGlobalRef( local ) ) : nullptr;
         };
-        table._context                             = findGlobal( "android/content/Context" );
-        table._contextGetSystemService             = jni.getMethod( table._context, "getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;" );
-        table._inputDevice                         = findGlobal( "android/view/InputDevice" );
-        table._inputDeviceGetDeviceIds             = jni.getStaticMethod( table._inputDevice, "getDeviceIds", "()[I" );
-        table._inputDeviceGetDevice                = jni.getStaticMethod( table._inputDevice, "getDevice", "(I)Landroid/view/InputDevice;" );
-        table._inputDeviceGetSources               = jni.getMethod( table._inputDevice, "getSources", "()I" );
+        table._context                 = findGlobal( "android/content/Context" );
+        table._contextGetSystemService = jni.getMethod( table._context, "getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;" );
+        table._inputDevice             = findGlobal( "android/view/InputDevice" );
+        table._inputDeviceGetDeviceIds = jni.getStaticMethod( table._inputDevice, "getDeviceIds", "()[I" );
+        table._inputDeviceGetDevice    = jni.getStaticMethod( table._inputDevice, "getDevice", "(I)Landroid/view/InputDevice;" );
+        table._inputDeviceGetSources   = jni.getMethod( table._inputDevice, "getSources", "()I" );
+        table._contextGetPackageName   = jni.getMethod( table._context, "getPackageName", "()Ljava/lang/String;" );
+        // 인터페이스 · 시스템 클래스의 메서드 ID 만 쥔다. getDefaultDisplay 는 API 30 에서 폐기됐지만 최소 API 29 에 대체(`Context.getDisplay`)가 없다.
+        // https://developer.android.com/reference/android/view/Display#getRotation()
+        table._windowManagerGetDefaultDisplay      = jni.getMethod( jni.findClass( "android/view/WindowManager" ), "getDefaultDisplay", "()Landroid/view/Display;" );
+        table._displayGetRotation                  = jni.getMethod( jni.findClass( "android/view/Display" ), "getRotation", "()I" );
         table._keyEvent                            = findGlobal( "android/view/KeyEvent" );
         table._keyEventConstruct                   = jni.getMethod( table._keyEvent, "<init>", "(JJIIIIIIII)V" );
         table._keyEventGetUnicodeChar              = jni.getMethod( table._keyEvent, "getUnicodeChar", "(I)I" );

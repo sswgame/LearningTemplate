@@ -41,7 +41,8 @@ namespace sw
         /**
          * @class WebGamepadBackend
          * @brief 웹 패드 칸 하나의 백엔드입니다. 프레임마다 Gamepad API 를 읽어 패드에 넣는다(standard 배치만 — `PlatformGamepadLayout`).
-         * @details Android 패드는 백엔드가 없다. 창이 연결 · 끊김(`GamepadDevice::setHardwareConnected`)과 원시 이벤트를 밀어 준다(`processNativeEvent`).
+         * @details Gamepad 인터페이스에는 모션 · 자이로 속성이 없어(https://www.w3.org/TR/gamepad/) 웹 자이로는 기기 본체의 `devicemotion` 하나다(`WebWindow::onDeviceMotion`).
+         *          Android 패드는 백엔드가 없다. 창이 연결 · 끊김(`GamepadDevice::setHardwareConnected`)과 원시 이벤트를 밀어 준다(`processNativeEvent`).
          */
         class WebGamepadBackend final : public IGamepadBackend
         {
@@ -218,6 +219,16 @@ namespace sw
                 GamepadDevice* const pPad = getGamepad( input._pointerIndex );
                 if ( pPad != nullptr )
                     pPad->setHardwareConnected( input._kind == PlatformInputKind::GamepadConnected );
+                break;
+            }
+            case PlatformInputKind::DeviceGyro:
+            {
+                // 기기 본체의 자이로는 패드 연결과 무관한 0 번 칸의 축이다(`InputMap::evaluateGamepadGyro` 가 읽는다). 가상 입력 · 재생과 같은 원시 이벤트 길로 넣는다.
+                const float3 screenRate = PlatformGamepadLayout::toScreenGyro( float3{ input._relativeX, input._relativeY, input._wheel }, input._button );
+                const float3 rate       = GamepadDevice::toEngineGyro( screenRate );
+                postRawEvent( RawInputEvent::makeGamepadAxis( static_cast<uint16>( GamepadDevice::Axis::DeviceGyroPitch ), rate._x, 0 ) );
+                postRawEvent( RawInputEvent::makeGamepadAxis( static_cast<uint16>( GamepadDevice::Axis::DeviceGyroYaw ), rate._y, 0 ) );
+                postRawEvent( RawInputEvent::makeGamepadAxis( static_cast<uint16>( GamepadDevice::Axis::DeviceGyroRoll ), rate._z, 0 ) );
                 break;
             }
             case PlatformInputKind::GamepadKeyDown:

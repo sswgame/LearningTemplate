@@ -98,16 +98,16 @@ namespace sw
     XInputGamepadBackend::XInputGamepadBackend( uint32 userIndex )
         : _userIndex{ userIndex }
         , _reconnectTimer{}
-        , _dualSense{}
+        , _hidPad{}
     {
     }
 
     void XInputGamepadBackend::poll( GamepadDevice& pad, float32 deltaTime )
     {
         // 직전 버튼 값은 GamepadDevice::onFrameBegin() 이 poll() 을 부르기 직전에 이미 갱신한다.
-        if ( _dualSense.isOpen() )
+        if ( _hidPad.isOpen() )
         {
-            pollDualSense( pad );
+            pollHidPad( pad, deltaTime );
             return;
         }
         if ( pad.isHardwareConnected() == false && _reconnectTimer.updateRepeat( RealSeconds{ deltaTime }, Duration::fromSeconds( kReconnectIntervalSeconds ), true ) == false )
@@ -118,8 +118,9 @@ namespace sw
         XINPUT_STATE                                     state{};
         if ( pfnGetState == nullptr || pfnGetState( _userIndex, &state ) != ERROR_SUCCESS )
         {
-            // XInput 이 없는 0 번 칸만 DualSense 를 찾는다. 연 프레임에는 연결만 알리고 다음 폴링부터 읽는다
-            pad.setHardwareConnected( _userIndex == 0 && _dualSense.open() );
+            // XInput 이 없는 0 번 칸만 HID 패드를 찾는다. 연결은 읽을 수 있게 된 폴링(`pollHidPad`)이 알린다
+            if ( _userIndex != 0 || _hidPad.open() == false )
+                pad.setHardwareConnected( false );
             return;
         }
 
@@ -145,15 +146,17 @@ namespace sw
         pad.setAxis( Axis::RightTrigger, unorm8::fromRaw( static_cast<uint8>( state.Gamepad.bRightTrigger ) ).toFloat() );
     }
 
-    void XInputGamepadBackend::pollDualSense( GamepadDevice& pad )
+    void XInputGamepadBackend::pollHidPad( GamepadDevice& pad, float32 deltaTime )
     {
-        DualSenseState state{};
-        if ( _dualSense.read( state ) == false )
+        HidPadState state{};
+        if ( _hidPad.read( deltaTime, state ) == false )
         {
-            _dualSense.close();
+            _hidPad.close();
             pad.setHardwareConnected( false );
             return;
         }
+        if ( _hidPad.isReady() == false )
+            return; // Switch 패드는 초기화가 끝나야 연결이다
         pad.setHardwareConnected( true );
         pad.setButtonMask( state._buttonMask );
 
@@ -169,8 +172,8 @@ namespace sw
 
     bool XInputGamepadBackend::setVibration( float32 leftMotor, float32 rightMotor )
     {
-        if ( _dualSense.isOpen() )
-            return false; // DualSense 진동 출력 보고는 만들지 않는다
+        if ( _hidPad.isOpen() )
+            return false; // HID 패드의 진동 출력 보고는 만들지 않는다
 
         XInputGamepadBackendInternal::PFN_XInputSetState pfnSetState = XInputGamepadBackendInternal::resolveXInputSetState();
         if ( pfnSetState == nullptr )

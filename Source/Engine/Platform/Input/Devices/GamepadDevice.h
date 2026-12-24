@@ -116,6 +116,10 @@ namespace sw
             GyroPitch, ///< 각속도(도/초). 고개를 드는 쪽이 +
             GyroYaw,   ///< 오른쪽으로 도는 쪽이 +
             GyroRoll,  ///< 플레이어 쪽 축에서 반시계가 +
+            // 기기 본체의 자이로(폰 · 태블릿). 패드 센서와 따로 두어 패드가 연결되지 않아도 읽는다. 부호는 `Gyro*` 와 같다
+            DeviceGyroPitch,
+            DeviceGyroYaw,
+            DeviceGyroRoll,
         };
 
         /** @brief 칸 @p deviceIndex 의 패드입니다. @p pBackend 가 비면 폴링할 하드웨어가 없다(서버 · 이벤트로 밀어 주는 Android). */
@@ -161,6 +165,8 @@ namespace sw
         float32 getRightTrigger() const { return _rightTrigger; }
         /** @brief 자이로 각속도(도/초)입니다. x = 피치(들기 +), y = 요(오른쪽 +), z = 롤. 모션 센서가 없으면 0 입니다. */
         float3 getGyro() const { return _gyro; }
+        /** @brief 이 칸에 실린 기기 본체의 자이로 각속도(도/초, `getGyro` 와 같은 축)입니다. 연결 여부와 무관합니다(0 번 칸만 받는다). */
+        float3 getDeviceGyro() const { return _deviceGyro; }
 
         /** @brief 두 모터(왼쪽 저주파 · 오른쪽 고주파)의 세기를 지금 값으로 둡니다. 하드웨어가 연결돼 있으면 백엔드가 장치에 보냅니다. */
         bool setVibration( float32 leftMotor, float32 rightMotor );
@@ -189,12 +195,14 @@ namespace sw
         void setButtonMask( uint32 mask ) { _buttonMask = mask; }
         void setAxis( Axis axis, float32 value );
         /**
-         * @brief 센서 좌표의 각속도(도/초)를 자이로 축에 넣습니다. 부호를 바꾸는 곳은 여기 하나입니다.
+         * @brief 센서 좌표의 각속도(도/초)를 자이로 축에 넣습니다. 부호를 바꾸는 곳은 `toEngineGyro` 하나입니다.
          * @details 센서 좌표는 +X 오른쪽 · +Y 위 · +Z 플레이어 쪽, 반시계가 + 입니다(DualSense 입력 보고 · evdev 모션 노드의 RX · RY · RZ 순서).
          *          출처: https://wiki.libsdl.org/SDL3/SDL_SensorType
          */
         void setSensorGyro( const float3& sensorRate );
-        void setConnectionCallback( GamepadConnectionDelegate callback ) { _onConnectionChanged = std::move( callback ); }
+        /** @brief 센서 좌표(+X 오른쪽 · +Y 위 · +Z 플레이어 쪽, 반시계 +)의 각속도를 엔진 자이로 축(피치 · 요 · 롤)으로 바꿉니다. 요만 뒤집힙니다. */
+        static float3 toEngineGyro( const float3& sensorRate ) { return float3{ sensorRate._x, -sensorRate._y, sensorRate._z }; }
+        void          setConnectionCallback( GamepadConnectionDelegate callback ) { _onConnectionChanged = std::move( callback ); }
         /**
          * @brief 실제 장치가 붙었거나(true) 떨어졌습니다(false). 바뀌었을 때만 연결 콜백을 부릅니다.
          * @details 떨어지면 버튼 · 스틱 · 트리거를 비운다 — 뽑힌 패드의 버튼이 눌린 채 남지 않게. 직전 값은 두어 이번 프레임의 뗌 엣지는 그대로 보인다.
@@ -225,6 +233,7 @@ namespace sw
         float32                     _leftTrigger;            /**< 왼쪽 트리거 압력 [0.0, 1.0] 입니다. 모든 입력 경로가 `setAxis` 로 넣어 _triggerDeadzone 을 거칩니다. */
         float32                     _rightTrigger;           /**< 오른쪽 트리거 압력 [0.0, 1.0] 입니다. */
         float3                      _gyro;                   /**< 자이로 각속도(도/초, `getGyro`)입니다. */
+        float3                      _deviceGyro;             /**< 기기 본체 자이로(`getDeviceGyro`)입니다. 패드를 뽑아도 남는다. */
         float32                     _previousLeftTrigger;    /**< 직전 프레임의 왼쪽 트리거 값입니다. wasControlPressed/Released 의 눌림 문턱 판정에 씁니다. */
         float32                     _previousRightTrigger;   /**< 직전 프레임의 오른쪽 트리거 값입니다. */
         float32                     _leftMotorSpeed;         /**< 마지막으로 설정한 왼쪽(저주파) 진동 모터 세기 [0.0, 1.0] 입니다. */
@@ -266,5 +275,11 @@ namespace sw
         static float32 toEngineStickY( float32 platformY ) { return -platformY; }
         /** @brief 해트 축 값 @p value 가 음의 방향(@p outNegative: 왼쪽 · 위)인지 양의 방향(@p outPositive: 오른쪽 · 아래)인지 나눕니다. 가운데면 둘 다 거짓입니다. */
         static void splitHatAxis( float32 value, bool& outNegative, bool& outPositive );
+        /**
+         * @brief 기기 본체 좌표(자연 방향 기준)의 각속도를 화면 좌표(센서 좌표 규약)로 바꿉니다. 센서 축은 화면이 돌아도 따라 돌지 않는다.
+         * @param quarterTurns 화면 회전을 90 도 단위로 센 값(Android `Display.getRotation` 의 `ROTATION_90` = 1, 웹 `orientationAngle` / 90).
+         * @details 출처: https://developer.android.com/develop/sensors-and-location/sensors/sensors_overview#sensors-coords
+         */
+        static float3 toScreenGyro( const float3& deviceRate, uint32 quarterTurns );
     };
 } // namespace sw

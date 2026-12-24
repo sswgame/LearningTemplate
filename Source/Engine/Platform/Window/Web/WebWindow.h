@@ -79,6 +79,8 @@ namespace sw
         static EM_BOOL onVisibility( int eventType, const EmscriptenVisibilityChangeEvent* pEvent, void* pUserData );
         static EM_BOOL onFocus( int eventType, const EmscriptenFocusEvent* pEvent, void* pUserData );
         static EM_BOOL onPointerLockChange( int eventType, const EmscriptenPointerlockChangeEvent* pEvent, void* pUserData );
+        /** @brief `devicemotion` 의 회전율을 `DeviceGyro` 입력으로 싣습니다. */
+        static EM_BOOL onDeviceMotion( int eventType, const EmscriptenDeviceMotionEvent* pEvent, void* pUserData );
         /** @brief 숨은 글 칸이 낸 조합(@p kind 0) · 확정(1) 글입니다(WebTextInput.js 가 부른다). */
         static void onTextInput( void* pUserData, int kind, const char* pText );
 

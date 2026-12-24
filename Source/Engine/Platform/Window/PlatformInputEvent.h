@@ -37,6 +37,7 @@ namespace sw
         FocusLost,           ///< 창이 포커스를 잃었다 — 입력 관리자가 눌린 키 · 버튼을 놓는다(Win32 `WM_KILLFOCUS` 와 같은 길)
         PointerEnter,        ///< 포인터가 창 안으로 들어왔다(Wayland `wl_pointer.enter`)
         PointerLeave,        ///< 포인터가 창 밖으로 나갔다
+        DeviceGyro,          ///< 기기 본체의 각속도(도/초, 기기 기본 방향의 센서 좌표): `_relativeX` · `_relativeY` · `_wheel` = X · Y · Z, `_button` = 화면 회전(90 도 단위 0 ~ 3)
     };
 
     /** @brief 플랫폼 입력 하나입니다. 키 번호의 뜻은 플랫폼마다다(웹은 `_arrText` 에 DOM `KeyboardEvent.code`, Android 는 `AKEYCODE_*`, Wayland 는 `_keySym` · `_keyCode`). */

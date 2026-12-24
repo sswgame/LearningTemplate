@@ -1,6 +1,9 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "DualSenseCalibration": "SonyPadProtocol — DualSense · DualShock 4 의 보고 해석은 Sony 프로토콜 하나다",
+    "DualSenseState": "HidPadState — HID 패드(Sony · Switch)가 같이 쓰는 상태다",
+    "DualSenseHidPad": "HidGamepad — Sony · Switch 를 여는 HID 전송은 하나다",
     "kMaxFriendship": "MonsterCollectorCatalog::getFriendshipRules()._maxValue — 친밀도 규칙은 BondRules 데이터(<Friendship>)다(2026-12-24)",
     "kStartFriendship": "getFriendshipRules()._startValue",
     "kFriendshipPerLevel": "<Friendship> 의 <Activity id=\"levelUp\">",

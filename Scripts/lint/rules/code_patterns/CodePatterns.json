@@ -301,7 +301,7 @@
         "Source/Foundation/Reflection/TypeLookupCache.h|s_generationCounter": "리플렉션 바닥 — 타입 표 세대 칸(s_typeTableGeneration)을 가리키는 참조를 한 번 받는다. 칸은 프로세스 수명이다.",
         "Source/Engine/Data/Serialization/XML/XMLDocument.cpp|s_bInstalled": "프로세스 바닥 — OS · 외부 라이브러리 함수 찾기 · 프로세스 한 번 설정(DLL 함수 포인터 · 시계 주기 · 할당기 연결)이다. 값은 프로세스 이미지와 함께 정해지고 엔진을 다시 세워도 같아야 한다(언리얼 FPlatformMisc 의 정적 캐시 자리).",
         "Source/Engine/Platform/Window/Linux/X11InputMethod.cpp|s_pFunction": "프로세스 바닥 — OS · 외부 라이브러리 함수 찾기 · 프로세스 한 번 설정(DLL 함수 포인터 · 시계 주기 · 할당기 연결)이다. 값은 프로세스 이미지와 함께 정해지고 엔진을 다시 세워도 같아야 한다(언리얼 FPlatformMisc 의 정적 캐시 자리).",
-        "Source/Engine/Platform/Input/Windows/DualSenseHidPad.cpp|s_api": "프로세스 바닥 — OS · 외부 라이브러리 함수 찾기 · 프로세스 한 번 설정(DLL 함수 포인터 · 시계 주기 · 할당기 연결)이다. 값은 프로세스 이미지와 함께 정해지고 엔진을 다시 세워도 같아야 한다(언리얼 FPlatformMisc 의 정적 캐시 자리).",
+        "Source/Engine/Platform/Input/Windows/HidGamepad.cpp|s_api": "프로세스 바닥 — OS · 외부 라이브러리 함수 찾기 · 프로세스 한 번 설정(DLL 함수 포인터 · 시계 주기 · 할당기 연결)이다. 값은 프로세스 이미지와 함께 정해지고 엔진을 다시 세워도 같아야 한다(언리얼 FPlatformMisc 의 정적 캐시 자리).",
         "Source/Engine/Platform/Window/Linux/X11Monitors.cpp|s_api":"프로세스 바닥 — OS · 외부 라이브러리 함수 찾기 · 프로세스 한 번 설정(DLL 함수 포인터 · 시계 주기 · 할당기 연결)이다. 값은 프로세스 이미지와 함께 정해지고 엔진을 다시 세워도 같아야 한다(언리얼 FPlatformMisc 의 정적 캐시 자리).",
         "Source/Engine/Platform/Window/Windows/Win32Window.cpp|s_pfnGetDpiForMonitor": "프로세스 바닥 — OS · 외부 라이브러리 함수 찾기 · 프로세스 한 번 설정(DLL 함수 포인터 · 시계 주기 · 할당기 연결)이다. 값은 프로세스 이미지와 함께 정해지고 엔진을 다시 세워도 같아야 한다(언리얼 FPlatformMisc 의 정적 캐시 자리).",
         "Source/Engine/Data/Content/AssetPaths.cpp|s_scratchFolderPath": "프로세스 뿌리 파생 — 실행 파일 위치로 한 번 정한 ProcessRoots 를 이은 경로라 프로세스 동안 바뀌지 않는다.",
