@@ -88,7 +88,7 @@
 
 	<!-- 일원별 명령: 고른 일원(U 한 번 = squire)만 O · P 를 따른다 -->
 	<ActionPress name="Arena.Select"/>
-	<Wait frames="2"/>
+	<AdvanceSimulation frames="2"/>
 	<ActionRelease name="Arena.Select"/>
 	<ActionPress name="Arena.Order"/>
 	<WaitUntil watch="Party.Order" target="ArenaPlayerState" key="squire" is="Attack" timeoutFrames="120"/>

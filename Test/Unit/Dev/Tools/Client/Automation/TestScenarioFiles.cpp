@@ -213,18 +213,43 @@ SW_TEST_CASE( ScenarioFilesTest, RealTimeScenarioHasNoFixedFrames )
 }
 
 // `render="true"` 는 모든 프레임을 그리는 진행이다 - 프레임 수는 같고 그리지 않는 구간을 두지 않는다. 옛 `<Wait>` 는 읽기 오류다(대신 쓸 요소를 알린다).
+// 그린 결과를 읽는 것이 뒤에 없으면 그리기만 늘리므로 읽기 오류다. `<Load>` 측정 창은 프레임 시간이 내용이라 받는다.
 SW_TEST_CASE( ScenarioFilesTest, RenderedAdvanceKeepsEveryFrameAndWaitIsGone )
 {
     AutomationScenario scenario;
-    SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.advance\" fixedDelta=\"0.0166667\"><Expect watch=\"Scene.Transitioning\" equals=\"0\"/><AdvanceSimulation frames=\"3\" render=\"true\"/><Pass/></Scenario>",
+    SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.advance\" fixedDelta=\"0.0166667\"><AdvanceSimulation frames=\"3\" render=\"true\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
+    SW_EXPECT_TRUE( scenario.parse( "<Scenario name=\"test.advance\" fixedDelta=\"0.0166667\"><Load duration=\"1\"/><AdvanceSimulation frames=\"3\" render=\"true\"/><Pass/></Scenario>", "test.scenario.xml" )
+                        .has_value() );
+    SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.advance\" fixedDelta=\"0.0166667\"><Expect watch=\"Scene.Transitioning\" equals=\"0\"/><AdvanceSimulation frames=\"3\" render=\"true\"/>"
+                                     "<Expect watch=\"Assets.Pending\" equals=\"0\"/><Pass/></Scenario>",
                                      "test.scenario.xml" )
                          .has_value() );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, scenario.getSteps().size() );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, scenario.getSteps().size() );
     SW_EXPECT_EQUAL( scenario.getSteps()[0]._frameIndex + 3u, scenario.getSteps()[1]._frameIndex );
     SW_EXPECT_FALSE( scenario.isAdvanceSimulationFrame( 1 ) );
     SW_EXPECT_FALSE( scenario.isAdvanceSimulationFrame( 2 ) );
     SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.advance\" fixedDelta=\"0.0166667\"><AdvanceSimulation frames=\"3\" render=\"maybe\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
     SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.wait\" fixedDelta=\"0.0166667\"><Wait frames=\"3\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
+}
+
+// 그리지 않는 대기 · 진행은 뒤 단계가 그 앞 프레임의 렌더 기록을 읽는지로 정한다 - 정착 뒤 읽기와 정착 값(`Assets.Pending`) 대기는 읽지 않는 것으로 센다. 값 이력과 정착 없는 렌더 읽기는 그린다.
+SW_TEST_CASE( ScenarioFilesTest, SkippedFramesFollowTheLaterRenderReaders )
+{
+    const auto needsDrawn = []( string_view steps )
+    {
+        StringBuilder<constant::buffer::kMax1024> text;
+        text.appendFormat( "<Scenario name=\"test.drawn\">%#<Pass/></Scenario>", steps );
+        AutomationScenario scenario;
+        SW_EXPECT_TRUE( scenario.parse( text.view(), "test.scenario.xml" ).has_value() );
+        return scenario.needsDrawnFramesFrom( 0 );
+    };
+    SW_EXPECT_FALSE( needsDrawn( "<Expect watch=\"Scene.Transitioning\" equals=\"0\"/>" ) );
+    SW_EXPECT_TRUE( needsDrawn( "<Expect watch=\"Assets.Pending\" equals=\"0\"/>" ) );
+    SW_EXPECT_FALSE( needsDrawn( "<WaitUntil watch=\"Assets.Pending\" equals=\"0\"/>" ) );
+    SW_EXPECT_TRUE( needsDrawn( "<WaitUntil watch=\"Assets.Pending\" equals=\"0\"/><Screenshot file=\"a.ppm\" stability=\"None\"/>" ) );
+    SW_EXPECT_TRUE( needsDrawn( "<Screenshot file=\"a.ppm\" stability=\"None\"/>" ) );
+    SW_EXPECT_FALSE( needsDrawn( "<Screenshot file=\"a.ppm\"/><Expect watch=\"Assets.Pending\" equals=\"0\"/>" ) );
+    SW_EXPECT_TRUE( needsDrawn( "<Screenshot file=\"a.ppm\"/><EndFrameStats file=\"frames.json\"/>" ) );
 }
 
 namespace ScenarioFilesTestUtil

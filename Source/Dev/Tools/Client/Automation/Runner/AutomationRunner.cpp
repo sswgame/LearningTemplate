@@ -139,20 +139,6 @@ namespace sw
             {
                 return FileUtil::reserveUniquePath( makeAutomationOutputFolderPath().join( scenarioName ).join( to_string( Process::getCurrentProcessID() ) ), {}, FileEntryKind::Folder );
             }
-
-            /** @brief @p step 의 `watch` 가 렌더 결과를 따르는 감시 값(`AutomationReadSource::Render`)이면 true 입니다. 감시 값이 없거나 등록이 없는 이름(그 단계가 따로 진다)은 false 입니다. */
-            static bool usesRenderWatch( const AutomationStep& step )
-            {
-                const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::findRegistrationForStep( step );
-                return pRegistration != nullptr && pRegistration->_source == AutomationReadSource::Render;
-            }
-
-            /** @brief @p step 의 단계 구현이 렌더 결과를 읽으면(등록의 `AutomationReadSource::Render`) true 입니다. 등록이 없는 종류는 검사가 이미 거절했다 — false 입니다. */
-            static bool isRenderStep( const AutomationStep& step )
-            {
-                const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
-                return pRegistration != nullptr && pRegistration->_source == AutomationReadSource::Render;
-            }
         };
     } // namespace
 } // namespace sw
@@ -664,16 +650,19 @@ namespace sw
     void AutomationRunner::advanceSimulation( uint32 frameCount )
     {
         // 그리지 않고 고정 걸음만 진행한다 — 결과(게임 상태)는 그리며 진행한 것과 같아야 한다(`game.testbed.advance_simulation` 이 두 길의 변환 해시를 견준다).
-        // 마지막 몇 프레임은 그린다 — 렌더 프레임에 묶인 기록(TAA · 노출 적응 · GPU 입자)이 사진 전에 자리 잡게. 수는 정책 파일의 칸이고 없으면 멈춘다(기본값이 없다).
+        // 마지막 몇 프레임은 뒤 단계가 렌더 기록을 읽을 때만 그린다 — 렌더 프레임에 묶인 기록(TAA · 노출 적응 · GPU 입자)이 그 전에 자리 잡게. 수는 정책 파일의 칸이고 없으면 멈춘다(기본값이 없다).
         const expected<AutomationGoldenPolicy>& policy = _evaluator.getGoldenPolicy();
         if ( policy.has_value() == false )
         {
             finish( AutomationRunResult::failedFormat( AutomationFailureKind::LoadError, "<AdvanceSimulation> needs _advanceDrawnFrames from the golden policy: %#", toString( policy.error() ) ) );
             return;
         }
-        if ( frameCount <= policy->_advanceDrawnFrames )
+        // 부하 시나리오는 그린 프레임의 시간을 재므로 끝 프레임을 늘 그린다.
+        const bool   bNeedsDrawnTail = _scenario.getTestParams()._load.has_value() || _scenario.needsDrawnFramesFrom( _run._nextStepIndex );
+        const uint32 drawnFrameCount = bNeedsDrawnTail ? policy->_advanceDrawnFrames : 0;
+        if ( frameCount <= drawnFrameCount )
             return; // 모두 그린다
-        frameCount -= policy->_advanceDrawnFrames;
+        frameCount -= drawnFrameCount;
         const Duration                             fixedFrameDelta = engine::getRunPolicy().getFixedFrameDelta();
         SimulationOnlyFrameCounterSubsystem* const pQueue          = engine::findSubsystem<SimulationOnlyFrameCounterSubsystem>(); // 클라이언트 호스트 전용 서비스(HostOnly)다 — 없으면 이 단계를 받을 수 없다
         if ( pQueue == nullptr || pQueue->request( frameCount, fixedFrameDelta ) == false )
@@ -1192,33 +1181,13 @@ namespace sw
 
     bool AutomationRunner::canWaitWithoutDrawing( const AutomationStep& step ) const
     {
-        using Internal                                   = AutomationRunnerInternal;
         const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::findRegistrationForStep( step );
         const bool                         bReadsState   = pRegistration != nullptr && pRegistration->_source == AutomationReadSource::Simulation;
         // 벽시계 실행(고정 델타 없음)에서 그리기를 건너뛰면 프레임 시간이 바뀌어 결과가 달라진다. 부하 시나리오는 그린 프레임의 시간을 잰다.
         const bool bWallClockOrLoad = engine::getRunPolicy().getFixedFrameDelta() <= Duration::zero() || _scenario.getTestParams()._load.has_value();
         if ( bReadsState == false || bWallClockOrLoad )
             return false;
-        const vector<AutomationStep>& listStep = _scenario.getSteps();
-        bool                          bStable  = false;
-        for ( size_t index = _run._nextStepIndex + 1; index < listStep.size(); ++index )
-        {
-            const AutomationStep&             later         = listStep[index];
-            const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( later._kind );
-            const bool                        bReadsRender  = Internal::isRenderStep( later ) || Internal::usesRenderWatch( later );
-            // 측정 구간과 값 이력(`_bReadsFrameHistory`)은 이 대기의 프레임까지 담는다 — 렌더를 읽으면 렌더 정착 뒤에 있어도 그린다.
-            const bool bReadsHistory = pRegistration != nullptr && pRegistration->_bReadsFrameHistory;
-            if ( bReadsHistory && bReadsRender )
-                return false;
-            if ( bStable )
-                continue;
-            // 렌더 정착을 기다리는 단계는 뷰 기록을 새로 쌓고 그린 프레임으로 정착을 센다(`holdForRenderStable`). 정착하지 않는 사진(`Assets` · `None`)은 앞에 그린 기록을 그대로 찍는다.
-            if ( pRegistration != nullptr && pRegistration->needsRenderStable( later ) )
-                bStable = true;
-            else if ( bReadsRender )
-                return false;
-        }
-        return true;
+        return _scenario.needsDrawnFramesFrom( _run._nextStepIndex + 1 ) == false;
     }
 
     const AutomationRunPolicy* AutomationRunner::loadRunPolicy( const AutomationStep& step )

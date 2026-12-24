@@ -15,6 +15,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationResult.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -99,8 +100,9 @@ namespace sw
              * @brief `<AdvanceSimulation frames="N" [render="true"]/>` 를 읽습니다. 시뮬레이션을 고정 프레임 N 개 진행합니다 — 시간 자체가 테스트 내용인 구간(누른 채인 구간 · 이동 거리 ·
              *        "다음 프레임에" 단언 · 프레임 경계 맞추기 · 사진 앞 진행 · "아무 일도 안 일어난다" 를 본 뒤의 `<Expect>`)에만 쓴다. 무엇이 끝나기를 기다리는 것은 `<WaitUntil>`(시한은 넘으면 실패)이다.
              * @details 고정 프레임 시간이 있는 시나리오(루트 `fixedDelta`)만 받는다 — 벽시계로 도는 시나리오에서 N 프레임은 몇 초인지 정해지지 않는다.
-             *          기본은 그리지 않고 진행하고 마지막 몇 프레임만 그린다(수는 `Config/Dev/DevConfig.json:_goldenImage` 의 `_advanceDrawnFrames` — 실행기가 정한다, TAA 기록 · 노출 적응 · GPU 입자가 사진 전에 자리 잡게).
+             *          기본은 그리지 않고 진행한다. 뒤 단계가 렌더 기록을 읽을 때만(`AutomationScenario::needsDrawnFramesFrom`) 마지막 몇 프레임을 그린다(수는 `Config/Dev/DevConfig.json:_goldenImage` 의 `_advanceDrawnFrames`).
              *          `render="true"` 는 모든 프레임을 그린다 — 그린 프레임 자체가 내용인 구간(프레임 시간 측정 · 부하 측정 창 · 그리지 않는 진행과 견줄 기준 · 에디터 UI 가 그려야 도는 입력).
+             *          `<Load>` 가 없는 시나리오에서 뒤에 그린 결과를 읽는 단계(`mayReadDrawnResult`)가 없으면 읽기 오류다 — 그리기만 늘린다.
              *          언리얼 기능 테스트의 `FWaitForFrames` 잠복 명령 · 유니티 테스트의 `yield return new WaitForFixedUpdate()` 반복 · Godot GUT 의 `simulate( obj, N, delta )` 와 같은 자리다.
              *          예전의 `<Wait frames>` 는 그리며 흘리는 진행이었다 — 이제 `render="true"` 가 그 자리다(V3 `render=false` 결정을 기본값으로 뒤집었다).
              */
@@ -109,6 +111,21 @@ namespace sw
                 if ( bFixedDeltaDeclared == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "<AdvanceSimulation> needs a fixed frame time - set fixedDelta on <Scenario> without realTime (frames on the wall clock have no fixed length)" } );
                 return readElement<AutomationAdvanceSimulationParams>( node );
+            }
+
+            /**
+             * @brief @p step 이 그린 결과(`AutomationReadSource::Render` 인 단계 · 감시 값)를 읽을 수 있으면 true 입니다.
+             * @details 이 프로세스에 등록되지 않은 이름(없는 모듈의 단계 · 감시 값)은 읽는다고 본다 — 그리기를 빼거나 시나리오를 거절하는 쪽이 틀리지 않게.
+             */
+            [[nodiscard]] static bool mayReadDrawnResult( const AutomationStep& step )
+            {
+                const AutomationStepRegistration*  pRegistration = AutomationStepRegistry::find( step._kind );
+                const string*                      pWatchName    = step.findAttribute( "watch" );
+                const AutomationWatchRegistration* pWatch        = AutomationWatchRegistry::findRegistrationForStep( step );
+                const bool                         bUnknown      = pRegistration == nullptr || ( pWatchName != nullptr && pWatch == nullptr );
+                if ( bUnknown )
+                    return true;
+                return pRegistration->_source == AutomationReadSource::Render || ( pWatch != nullptr && pWatch->_source == AutomationReadSource::Render );
             }
 
             /**
@@ -393,6 +410,32 @@ namespace sw
         return false;
     }
 
+    bool AutomationScenario::needsDrawnFramesFrom( size_t firstStepIndex ) const
+    {
+        bool bStable = false; // 앞선 렌더 정착 단계가 기록을 새로 쌓는다 — 뒤의 렌더 읽기는 그 앞 프레임과 상관없다
+        for ( size_t stepIndex = firstStepIndex; stepIndex < _listStep.size(); ++stepIndex )
+        {
+            const AutomationStep&              step          = _listStep[stepIndex];
+            const AutomationStepRegistration*  pRegistration = AutomationStepRegistry::find( step._kind );
+            const AutomationWatchRegistration* pWatch        = AutomationWatchRegistry::findRegistrationForStep( step );
+            const bool                         bReadsRender  = AutomationScenarioInternal::mayReadDrawnResult( step );
+            const bool                         bReadsHistory = pRegistration != nullptr && pRegistration->_bReadsFrameHistory;
+            if ( bReadsRender && bReadsHistory )
+                return true;
+            const bool bWaitStep    = pRegistration != nullptr && pRegistration->isWaitOnly();
+            const bool bStableWatch = pWatch != nullptr && pWatch->_bRenderStableOrder;
+            const bool bSelfStable  = bWaitStep && bStableWatch;
+            if ( bStable || bSelfStable )
+                continue;
+            // 정착하지 않는 사진(`Assets` · `None`)은 앞에 그린 기록을 그대로 찍는다.
+            if ( pRegistration != nullptr && pRegistration->needsRenderStable( step ) )
+                bStable = true;
+            else if ( bReadsRender )
+                return true;
+        }
+        return false;
+    }
+
     const AutomationStep* AutomationScenario::findOtherStepAtSameFrame( const AutomationStep& step ) const
     {
         for ( const AutomationStep& otherStep : _listStep )
@@ -509,6 +552,8 @@ namespace sw
         uint32 frameCursor       = 0;     ///< 지금까지 `<AdvanceSimulation>` 이 흘린 프레임 — 단계는 적은 순서대로 이 프레임에 돈다
         bool   bCursorFrameUsed  = false; ///< 지금 프레임에 이미 단계가 있다
         bool   bFrameEndAtCursor = false; ///< 지금 프레임에 틱 뒤 단계(판정 · 사진)가 이미 있다
+        /// 마지막 `render="true"` 진행 뒤 첫 단계의 순번 — 그 뒤에 읽는 단계가 있으면 앞선 진행에도 있다
+        optional<size_t> renderedAdvanceEnd;
         for ( const XMLNode atNode : root.children() )
         {
             const string_view elementName = atNode.getName();
@@ -579,7 +624,9 @@ namespace sw
                 const expected<uint32> endFrame   = Internal::advanceCursor( frameCursor, advance->_frames ); // 다음 단계의 프레임(빼고)
                 if ( endFrame.has_value() == false )
                     return unexpected( endFrame.error() );
-                if ( advance->_bRender == false && *endFrame > firstFrame )
+                if ( advance->_bRender )
+                    renderedAdvanceEnd = _listStep.size();
+                else if ( *endFrame > firstFrame )
                     _listAdvanceSpan.push_back( AdvanceSpan{ firstFrame, *endFrame - firstFrame } );
                 frameCursor       = *endFrame;
                 bCursorFrameUsed  = false;
@@ -635,6 +682,22 @@ namespace sw
                 frameCursor       = *nextFrame;
                 bCursorFrameUsed  = false;
                 bFrameEndAtCursor = false;
+            }
+        }
+        // `<Load>` 측정 창은 그린 프레임의 시간이 내용이다. 그 밖에는 그린 결과를 읽는 단계가 뒤에 있어야 한다.
+        if ( renderedAdvanceEnd.has_value() && _testParams._load.has_value() == false )
+        {
+            bool bRead = false;
+            for ( size_t stepIndex = *renderedAdvanceEnd; stepIndex < _listStep.size() && bRead == false; ++stepIndex )
+            {
+                bRead = Internal::mayReadDrawnResult( _listStep[stepIndex] );
+            }
+            if ( bRead == false )
+            {
+                return unexpected( Error{ ErrorKind::InvalidArgument,
+                                          "<AdvanceSimulation render=\"true\"> draws frames nothing reads - drop render=\"true\", read the drawn result afterwards (a Render watch or step), "
+                                          "or declare <Load> when frame time is the test",
+                                          _sourcePath } );
             }
         }
         return {};

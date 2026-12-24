@@ -349,6 +349,14 @@ namespace sw
          * @details 실행기가 앞 `<Screenshot>` 이 아직 패킷에 실리지 않았을 때 그 프레임을 붙잡을지 정한다 — 그리지 않는 진행이 사진을 밀거나 입력이 사진에 들지 않게.
          */
         bool hasFrameStartJobAt( size_t firstStepIndex, uint32 frameIndex ) const;
+        /**
+         * @brief 단계 순번 @p firstStepIndex 부터의 단계가 그 앞 프레임의 렌더 기록(TAA · 노출 · 렌더 감시 값)을 읽으면 true 입니다. 그 앞 프레임은 그려야 한다.
+         * @details 그리지 않는 대기(`AutomationRunner::canWaitWithoutDrawing`)와 진행 구간의 그리는 끝 프레임(`AutomationRunner::advanceSimulation`)이 함께 본다.
+         *          렌더를 읽는 것은 `AutomationReadSource::Render` 인 감시 값 · 단계다. 사이에 렌더 정착(`WaitRenderStable` · `Screenshot stability="Render"`)이 있으면 그 정착이 기록을 새로 쌓으므로
+         *          뒤의 읽기는 앞 프레임과 상관없다. 측정 구간 · 값 이력(`_bReadsFrameHistory`)은 정착 뒤에 있어도 앞 프레임을 담는다.
+         *          정착 감시 값(`_bRenderStableOrder`, `Assets.Pending`)을 기다리는 `<WaitUntil>` 은 제 프레임을 그려 가며 따라잡기까지 세므로 앞 프레임을 읽지 않는다.
+         */
+        [[nodiscard]] bool needsDrawnFramesFrom( size_t firstStepIndex ) const;
         /** @brief @p step 과 같은 프레임에 있는 다른 단계 하나를 반환합니다. 없으면 nullptr 입니다(`WaitUntil` 은 그 프레임에 혼자 있어야 한다 — 실행기 준비와 실행기 없는 검사가 함께 쓴다). */
         const AutomationStep* findOtherStepAtSameFrame( const AutomationStep& step ) const;
         /** @brief 실행기와 테스트만 읽는 선언 묶음입니다(`AutomationTestParams`). 시나리오의 단계 형식과 섞이지 않게 따로 둔다. */

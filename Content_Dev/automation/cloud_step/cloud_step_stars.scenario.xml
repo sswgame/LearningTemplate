@@ -8,22 +8,22 @@
 	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
 	<Expect watch="Object.Y" target="Crown" atMost="1"/>
 	<Tap slot="Key.D" hold="46"/>
-	<Wait frames="20"/>
+	<AdvanceSimulation frames="20"/>
 	<!-- 별이 하나뿐이면 관이 닫혀 있다: 둘째 별을 비켜 관 자리로 가서 숙여도 그대로다 -->
 	<Tap slot="Key.D" hold="46"/>
-	<Wait frames="20"/>
+	<AdvanceSimulation frames="20"/>
 	<Tap slot="Key.W" hold="31"/>
-	<Wait frames="20"/>
+	<AdvanceSimulation frames="20"/>
 	<Tap slot="Key.C" hold="4"/>
-	<Wait frames="30"/>
+	<AdvanceSimulation frames="30"/>
 	<Expect watch="Object.X" target="Player" atMost="7"/>
 	<Tap slot="Key.A" hold="46"/>
-	<Wait frames="30"/>
+	<AdvanceSimulation frames="30"/>
 	<Tap slot="Key.D" hold="46"/>
-	<Wait frames="20"/>
+	<AdvanceSimulation frames="20"/>
 	<Tap slot="Key.C" hold="4"/>
 	<WaitUntil watch="Object.X" target="Player" atLeast="18" timeoutFrames="60"/>
-	<Wait frames="40"/>
+	<AdvanceSimulation frames="40"/>
 	<Expect watch="Object.Y" target="Player" atLeast="3.5"/>
 	<Tap slot="Key.D" hold="46"/>
 	<WaitUntil watch="Object.Y" target="Crown" atLeast="3.5" timeoutFrames="180"/>

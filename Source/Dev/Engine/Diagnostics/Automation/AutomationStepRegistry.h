@@ -149,7 +149,7 @@ namespace sw
         AutomationStepValidateFunction _pValidate{}; ///< nullptr 이면 검사하지 않습니다.
         /**
          * @brief 단계 구현이 렌더 결과(GPU 판독 · 그린 화면 · 창 캡처 · 뷰포트 고르기)를 읽으면 `Render` 입니다. 등록 매크로가 꼭 받는 인자라 기본값이 없다(`AutomationReadSource`).
-         * @details 앞의 `<WaitUntil>` 은 그리지 않는 프레임으로 기다리지 않는다(`AutomationRunner::canWaitWithoutDrawing`). 그리지 않은 뒤 첫 그린 프레임은 뷰 기록을 버리기 때문이다.
+         * @details 앞의 `<WaitUntil>` · `<AdvanceSimulation>` 은 그리는 프레임을 남긴다(`AutomationScenario::needsDrawnFramesFrom`). 그리지 않은 뒤 첫 그린 프레임은 뷰 기록을 버리기 때문이다.
          */
         AutomationReadSource _source;
 
