@@ -61,6 +61,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( SceneLinkComponent );
 
         explicit SceneLinkComponent( GameObject& owner );
         ~SceneLinkComponent() override = default;
