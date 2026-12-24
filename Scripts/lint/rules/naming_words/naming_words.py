@@ -1,7 +1,7 @@
 """
 Scripts/lint/rules/naming_words/naming_words.py
 
-이름이 업계 용어(언리얼 · 유니티 · Godot · 일반 프로그래밍)를 쓰는지 표(`Config/Rules/Lint/NamingWords.json`)와 대조한다.
+이름이 업계 용어(언리얼 · 유니티 · Godot · 일반 프로그래밍)를 쓰는지 표(`Config/Lint/NamingWords.json`)와 대조한다.
 
 왜 린트인가. 이름이 업계 용어인지는 형식이 말할 수 없다. 표 없이 눈에 띈 이름만 고치면 `drain` · `Since` 처럼 같은 일에 새 낱말이
 계속 들어온다(2026-11-07). 예전 검사는 함수 첫 단어와 형식 끝 단어만 봐서, 이름 가운데의 금지어(`hasPendingWork` · `XMLFields::readProperties`)와
@@ -40,7 +40,7 @@ Scripts/lint/rules/naming_words/naming_words.py
 - timing — 배포에 컴파일되는 헤더(`Source/Core` · `Foundation` · `Engine` · `GameFramework` 의 `DevTools` · `Editor` · `Dev` 밖)에 `get…(Nanoseconds|Microseconds|Milliseconds)`
   꼴 접근자를 선언하면 실패한다 — 감시 값 재료로 프레임마다 시계를 읽어 칸에 쌓고 공개 접근자로 읽는 모양이 배포에 남았다(2026-11-21 `GameModeComponent::getLastStepMicroseconds`).
   시간은 프로파일러 구간(`SW_PROFILE_SCOPE`)으로 재고 감시 값이 그 구간을 읽는다. 시계 형식 자체 · 계산한 예산처럼 측정이 아닌 이름은 `_timingAccessorKeep` 에 까닭과 함께.
-- 이름 하나씩의 예외는 `_keep`, 전수 개명한 옛 이름은 이름 이력 표(`Config/Rules/Lint/NamingWordsBannedNames.json` 의 `_bannedNames`, C++ 는 주석 · 문자열 밖 코드, 스크립트는 선언 · 파일 · CLI 명령 이름을 본다).
+- 이름 하나씩의 예외는 `_keep`, 전수 개명한 옛 이름은 이름 이력 표(`Config/Lint/NamingWordsBannedNames.json` 의 `_bannedNames`, C++ 는 주석 · 문자열 밖 코드, 스크립트는 선언 · 파일 · CLI 명령 이름을 본다).
 - 개념표(`_concepts` — 개념 → 고른 낱말 · 동의어)는 판정을 따로 두지 않는다. 동의어마다 막는 줄(`_banned` · `_bannedTerms` · `_bannedPhrases` · `_scopedWords`)이 있어야 하고,
   `naming-census` 가 개념마다 동의어 수를 낸다.
 

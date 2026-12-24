@@ -1,7 +1,7 @@
 """
 Scripts/common/layer_boundary.py
 
-층 · 폴더 · 에디터 View 경계 — 파일마다 include 하면 안 되는 헤더를 층 표(`Config/Rules/Layers/{Core,Engine,GameFramework,Editor}Layers.toml`)로 낸다.
+층 · 폴더 · 에디터 View 경계 — 파일마다 include 하면 안 되는 헤더를 층 표(`Config/Build/Layers/{Core,Engine,GameFramework,Editor}Layers.toml`)로 낸다.
 린트 `layers` 의 `targets` 갈래가 타깃 가드(`target_rules`)와 합쳐 include 그래프를 끝까지 따라간다(헤더를 거친 include 도 닿으면 진다).
 
 - 층: 층 N 의 파일은 같은 모듈의 N 보다 위 층 헤더를 보지 못한다. 에디터 `[prelude]` 잎 헤더는 어느 층에서나 본다. 단위 테스트 짝(`Test/Unit/<모듈 경로>`)은 모듈의 층을 따른다.

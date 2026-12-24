@@ -22,11 +22,11 @@ if(SW_STATIC_MODULES)
 endif()
 sw_resolve_auto_option(SW_TARGET_TYPE "${derived_option}" "빌드 타깃 종류: auto(정적 모듈 구성=Client, 그 밖=Game) | Game | Client | Server" Game Client Server)
 
-# 정적 모듈 구성이 Engine 에 정적으로 넣는 RHI 백엔드 하나 — 쿠킹 표(Config/Engine/CookContract.json rhi_backends)의 이름 그대로(별칭 · 소문자는 구성 실패 — RHIBackends.cmake).
+# 정적 모듈 구성이 Engine 에 정적으로 넣는 RHI 백엔드 하나 — 쿠킹 표(Config/Build/CookContract.json rhi_backends)의 이름 그대로(별칭 · 소문자는 구성 실패 — RHIBackends.cmake).
 # auto 는 Windows 가 표의 default_rhi_backend, Linux · Android 가 Vulkan, 웹이 WebGPU 다. 모르는 대상이면 구성이 선다(새 플랫폼이 Vulkan 을 조용히 받지 않게).
 # Dev 는 백엔드 넷을 모두 모듈로 짓고 이 값을 읽지 않는다. 이 플랫폼에 없는 백엔드면 구성이 선다(cmake/Modules/Build/RHIBackends.cmake).
 if(WIN32)
-	sw_require_json_value(derived_option "${CMAKE_SOURCE_DIR}/Config/Engine/CookContract.json" default_rhi_backend)
+	sw_require_json_value(derived_option "${CMAKE_SOURCE_DIR}/Config/Build/CookContract.json" default_rhi_backend)
 elseif(CMAKE_SYSTEM_NAME MATCHES "^(Linux|Android)$")
 	set(derived_option "Vulkan")
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")

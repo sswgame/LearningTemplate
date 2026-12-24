@@ -44,7 +44,7 @@ MetaField = ScriptMember.AssetMeta
 OverrideField = ScriptMember.AssetImportOverride
 OutputField = ScriptMember.AssetImportOutput
 RemapField = ScriptMember.AssetMaterialRemap
-# 콘텐츠 뿌리 셋(폴더 · 종류 · id 도메인)은 `Config/Rules/Lint/ContentFolders.json` 의 `_roots` 하나다 — C++ `AssetPaths`(`ContentRootKind`)가 같은 표를 생성 헤더로 읽는다.
+# 콘텐츠 뿌리 셋(폴더 · 종류 · id 도메인)은 `Config/Build/ContentFolders.json` 의 `_roots` 하나다 — C++ `AssetPaths`(`ContentRootKind`)가 같은 표를 생성 헤더로 읽는다.
 CONTENT_ROOTS = load_content_roots(get_project_root())
 CONTENT_FOLDER = CONTENT_ROOTS[0].folder         # 사람이 적는 뿌리(맨 id)
 CONTENT_RAW_FOLDER = CONTENT_ROOTS[1].folder     # 임포트 원본 뿌리

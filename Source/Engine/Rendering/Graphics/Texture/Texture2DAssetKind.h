@@ -1,7 +1,7 @@
 /**
  * @file Texture2DAssetKind.h
  * @brief 텍스처 에셋 종류 정의만 담은 가벼운 헤더입니다 — `AssetRef<Texture2D>` 칸을 드는 GameFramework 코드가 `Texture2D.h`(RHI 헤더를 읽는다) 없이 칸을 만들게 합니다.
- * @details GameFramework 대상 문(Config/Rules/Layers/TargetLayers.toml)은 RHI 헤더를 막는다. 종류 정의는 한 곳이다 — `Texture2D::kAssetType` 이 이 값을 가리킨다
+ * @details GameFramework 대상 문(Config/Build/Layers/TargetLayers.toml)은 RHI 헤더를 막는다. 종류 정의는 한 곳이다 — `Texture2D::kAssetType` 이 이 값을 가리킨다
  *          (`PrefabAssetKind.h` 와 같은 꼴).
  */
 #pragma once

@@ -14,7 +14,7 @@ Scripts/verify/preflight/shader_syntax_check.py
 
 헤더 단독 모드는 ezEngine 의 헤더 단독 컴파일 점검 자리다. 진입점 셰이더는 앞서 include 한 헤더가 뒤 헤더의 빠진 include 를 가려 준다. 계획의 첫 DXC 형식(--formats 로 바꾼다) ·
 픽셀 스테이지 · 엔진 define 만 쓰고 요청 define 은 넣지 않는다. 진입점이 먼저 정의할 매크로를 요구해 단독으로 못 쓰는 헤더는 첫 줄 주석에
-`Config/Dev/Verify.json` `_shaderHeaderStandaloneMarker` 표지와 까닭을 적어 뺀다.
+`Config/Verify/Verify.json` `_shaderHeaderStandaloneMarker` 표지와 까닭을 적어 뺀다.
 
 무엇을 컴파일하는가는 손으로 적지 않는다. 본 트리가 지은 App 의 `--cook-shaders -shader-plan=<파일>`(ShaderBatchCooker::writeCompilePlan)이
 쿠킹 요청 · 엔진 define(엔진 텍스처 칸 · 빛 종류 마스크 · 렌더 정책) · 스테이지 매크로 · 형식마다의 명령줄 인자와 define(단계 바인딩 한도) · Tint 인자를 JSON 으로 쓰고, 이 명령은 그 계획을
@@ -284,7 +284,7 @@ class ShaderSyntaxCommand(Command):
             if not result.succeeded or not plan_file.is_file():
                 reason = f"{PLAN_TIMEOUT_SECONDS} 초 안에 끝나지 않아 끊었다" if result.timed_out else f"App 종료 코드 {result.return_code}"
                 # 끝 글은 종료 로그뿐이라 까닭이 묻힌다. 오류 줄을 먼저 찍는다.
-                print(f"[shader-syntax] 본 트리 App({app})이 컴파일 계획을 쓰지 못했다({reason}, 코드의 뜻은 Config/Engine/ProcessExitCodes.json). 이 명령은 빌드하지 않는다. "
+                print(f"[shader-syntax] 본 트리 App({app})이 컴파일 계획을 쓰지 못했다({reason}, 코드의 뜻은 Config/Build/ProcessExitCodes.json). 이 명령은 빌드하지 않는다. "
                       "본 트리를 짓는 중이거나 App 이 옛 판이면 빌드가 끝난 뒤 다시 돈다", *read_problems(result.stdout), sep="\n")
                 return None
         plan = read_json(plan_file)

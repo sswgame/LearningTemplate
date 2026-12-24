@@ -4,7 +4,7 @@
  * @details 공통 규약(락 · 세대 · 완료 플래그)은 `EditorBackgroundJob` 에 있다. 일이 본문 한 번인 잡(폴더 목록 · 게임 데이터 목록 · 로컬라이제이션 표)은
  *          드는 쪽이 `EditorBackgroundJob<입력, 결과>` 를 멤버로 들고 `start` 한다. 색인 · 개수 잡만 클래스인 까닭은 그 클래스 주석에 있다.
  *          헤더는 결과 값 헤더와 잡 뼈대만 include 한다 — 패널 View 가 잡을 값으로 들어도 커맨드 동작이 View 로 새지 않는다
- *          (`Config/Rules/Layers/EditorLayers.toml` 의 `[panelViewAllowed]`). 작업 본문이 부르는 커맨드는 .cpp 가 include 한다.
+ *          (`Config/Build/Layers/EditorLayers.toml` 의 `[panelViewAllowed]`). 작업 본문이 부르는 커맨드는 .cpp 가 include 한다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

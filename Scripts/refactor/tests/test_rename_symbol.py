@@ -106,7 +106,7 @@ class RenameRuleTest(unittest.TestCase):
         assert rewrite_unmarked_lines("`OldName`", rename) == "`NewName`"
         table = dump_naming_table({"_comment": "OldName", "_bannedNames": {"OldName": "OldName — x"}})
         assert json.loads(rewrite_rename_target(BANNED_NAMES_PATH, table, rename)) == {"_comment": "OldName", "_bannedNames": {"OldName": "NewName — x", "~": BANNED_NAMES_END_TEXT}}
-        assert rewrite_rename_target("Config/Rules/Lint/NamingWords.json", '{"_keep": {"OldName": "y"}}', rename) == '{"_keep": {"NewName": "y"}}'
+        assert rewrite_rename_target("Config/Lint/NamingWords.json", '{"_keep": {"OldName": "y"}}', rename) == '{"_keep": {"NewName": "y"}}'
         assert rewrite_rename_target("Scripts/lint/rules/code_patterns/CodePatterns.json", "OldName", rename) == "NewName"
 
     def test_schema_reads_declarations(self) -> None:

@@ -74,8 +74,8 @@
             "_maxChannelPerMember": 16,
             "_reportContextCount": 10,
             "_historyTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 5000, "_maxDeletePerSweep": 20000 },
-            "_bannedWordsFile": "Config/Server/ChatBannedWords.txt",
-            "_ignoredCharactersFile": "Config/Server/ChatIgnoredCharacters.txt",
+            "_bannedWordsFile": "Config/Server/Online/ChatBannedWords.txt",
+            "_ignoredCharactersFile": "Config/Server/Online/ChatIgnoredCharacters.txt",
             "_spam": { "_refillInterval": 1000, "_repeatSpan": 10000, "_burstCount": 5, "_maxRepeatCount": 2 }
         },
         "directory": {

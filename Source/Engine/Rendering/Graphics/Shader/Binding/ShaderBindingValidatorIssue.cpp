@@ -759,7 +759,7 @@ namespace sw
             }
 
             /**
-             * @brief 6) 단계 하나가 쓰는 텍스처 단위 수가 백엔드 한도(`Config/Engine/CookContract.json` 의 stage_texture_unit_limit) 안인가.
+             * @brief 6) 단계 하나가 쓰는 텍스처 단위 수가 백엔드 한도(`Config/Build/CookContract.json` 의 stage_texture_unit_limit) 안인가.
              * @details 단위는 텍스처 바인딩 자리 하나다 — GL 은 결합 샘플러라 같은 binding 의 텍스처 · 샘플러가 한 단위이고, 배열은 원소마다 한 단위다.
              *          넘어도 DXC 는 컴파일하고 드라이버마다 결과가 갈린다(Mesa 는 링크 실패, NVIDIA 는 통과) — 그래서 쿠킹이 모든 드라이버의 한도로 멈춘다.
              */
@@ -784,12 +784,12 @@ namespace sw
                 }
                 if ( listUnit.size() <= *limit )
                     return;
-                reportFormat( "", "단계 하나가 텍스처 단위 %# 개를 씁니다 — 이 백엔드의 단계 한도 %# 를 넘습니다(Config/Engine/CookContract.json stage_texture_unit_limit). 런타임 인덱스로 칸을 고르는 읽기를 역할 칸(SW_ENGINE_ROLE)으로 바꿀 것",
+                reportFormat( "", "단계 하나가 텍스처 단위 %# 개를 씁니다 — 이 백엔드의 단계 한도 %# 를 넘습니다(Config/Build/CookContract.json stage_texture_unit_limit). 런타임 인덱스로 칸을 고르는 읽기를 역할 칸(SW_ENGINE_ROLE)으로 바꿀 것",
                               static_cast<uint32>( listUnit.size() ), *limit );
             }
 
             /**
-             * @brief 7) 단계 하나가 쓰는 저장 버퍼(읽기 · 쓰기 구조 버퍼, 바이트 주소 버퍼) 수가 형식 한도(`Config/Engine/CookContract.json` 의 stage_storage_buffer_limit) 안인가.
+             * @brief 7) 단계 하나가 쓰는 저장 버퍼(읽기 · 쓰기 구조 버퍼, 바이트 주소 버퍼) 수가 형식 한도(`Config/Build/CookContract.json` 의 stage_storage_buffer_limit) 안인가.
              * @details WebGPU 는 read-only storage 도 maxStorageBuffersPerShaderStage 로 센다. 장치가 어댑터에 그 값을 요구하므로, 넘는 바이너리는 기본 한도만 주는 기기에서 파이프라인을 못 만든다.
              */
             void validateStageStorageBufferLimit( const vector<ShaderReflectedBinding>& listReflected )
@@ -806,7 +806,7 @@ namespace sw
                 }
                 if ( count <= *limit )
                     return;
-                reportFormat( "", "단계 하나가 저장 버퍼 %# 개를 씁니다 — 이 백엔드의 단계 한도 %# 를 넘습니다(Config/Engine/CookContract.json stage_storage_buffer_limit). 버퍼를 합치거나(구조 버퍼 하나에 구간) 패스를 나눌 것",
+                reportFormat( "", "단계 하나가 저장 버퍼 %# 개를 씁니다 — 이 백엔드의 단계 한도 %# 를 넘습니다(Config/Build/CookContract.json stage_storage_buffer_limit). 버퍼를 합치거나(구조 버퍼 하나에 구간) 패스를 나눌 것",
                               count, *limit );
             }
 

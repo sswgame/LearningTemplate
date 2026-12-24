@@ -270,7 +270,7 @@ namespace sw::editor
          *          꺼낸 이미지 원본은 다른 모델과 나눠 쓰는 커밋 원본이라 목록(DDC · 고아 거두기)에 넣지 않는다.
          */
         virtual bool hasAllOutputs( [[maybe_unused]] const AbsolutePath& importedPath ) const { return true; }
-        /** @brief DDC 키에 넣는 임포터 코드 지문(`CookCodeDigest::find`)입니다. 0 이면 `Config/Dev/CookCodeInputs.json` 에 없는 것이라 DDC 를 쓰는 임포트가 오류로 멈춥니다. */
+        /** @brief DDC 키에 넣는 임포터 코드 지문(`CookCodeDigest::find`)입니다. 0 이면 `Config/Build/CookCodeInputs.json` 에 없는 것이라 DDC 를 쓰는 임포트가 오류로 멈춥니다. */
         virtual uint64 findCodeDigest() const = 0;
         /**
          * @brief 결과 글에 자기 에셋 경로가 박히면 true 입니다(기본 false). 모델은 `extracted/` · 머티리얼 경로를 적는다.

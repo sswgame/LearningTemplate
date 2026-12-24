@@ -1,13 +1,13 @@
 """
 Scripts/lint/rules/layers/layers.py
 
-층 표(`Config/Rules/Layers/{Core,Engine,GameFramework,Editor}Layers.toml`)와 타깃 표(`TargetLayers.toml`)로 include 의 방향을 본다. 갈래는 같은 include 글을 읽는다.
+층 표(`Config/Build/Layers/{Core,Engine,GameFramework,Editor}Layers.toml`)와 타깃 표(`TargetLayers.toml`)로 include 의 방향을 본다. 갈래는 같은 include 글을 읽는다.
 
 1. 폴더 기준 include(`includes`): Source 의 파일이 같은 폴더 기준으로 풀리는 include(`"Foo.h"`)를 쓴다. 다른 갈래는 `Source` 기준 글로 헤더를 찾는다.
 2. 같은 층 순환(`cycles`): 엔진 층 표의 같은 층 두 폴더(표의 키)가 서로 include 한다. 같은 층은 한 부분이라 가드가 없다 — 폴더마다 부분을 나누면 층이 수십 개가
    되고 층 번호가 폴더 순서를 흉내 낼 뿐이다. 한 방향 include 는 두고 두 방향만 막는다. 아직 순환이 남은 층은 표의 `[sameLayerCycle]`("층 번호" = "까닭")에 적는다.
    순환은 두 방향이 모두 있어야 보이므로 저장소 전체 색인(`index_cache` — 바뀐 파일만 다시 뽑는다)으로 판정한다.
-3. 층 격자(`grid`, `Config/Rules/Layers/LayerGrid.toml`): Source 의 C++ 파일이 높이(Core → Foundation → Engine → Game → Host)나 종류(Runtime → Dev → Editor)가
+3. 층 격자(`grid`, `Config/Build/Layers/LayerGrid.toml`): Source 의 C++ 파일이 높이(Core → Foundation → Engine → Game → Host)나 종류(Runtime → Dev → Editor)가
    더 높은 칸의 헤더를 include 한다. 층 표는 모듈 안 폴더 순서를, 타깃 가드는 타깃마다 막을 접두를 본다. 격자는 그 위의 상한이다(칸 판정은 `common/layer_table.py`).
    include 는 Source 기준 경로로만 푼다(같은 폴더 기준 include 는 1 이 막는다). 지금 어긋남은 기준선(`LayersBaseline.json`, 파일 → include → 수)에 두고,
    기준선에 없는 어긋남은 지고, 고친 줄은 `--ratchet` 으로 뺀다. shortcut: 단위 테스트(`Test/`)는 보지 않는다. 테스트 짝을 모듈 칸으로 읽을지는 Foundation 폴더를 세울 때 정한다.
@@ -368,14 +368,14 @@ class LayersRule(LintRule):
     why_not_type = ("include 는 글자라 컴파일러가 방향을 모른다 — Source 가 모든 타깃의 include 루트라 컴파일 · 링크가 지난다. 헤더 자리마다 #error 파일을 쓰던 가드는 "
                     "빌드 폴더마다 파일 수천 개였고 구성 시간을 늘렸으며, 그 부분을 컴파일할 때에야 드러났다. friend · 전방 선언은 헤더를 읽지 않는다. "
                     "같은 층은 폴더마다 부분을 나누면 층 번호가 폴더 순서를 흉내 낼 뿐이다. 격자의 칸은 아직 타깃 · 폴더와 맞지 않는다")
-    exceptions = "Config/Rules/Layers/EngineLayers.toml [sameLayerCycle]"
+    exceptions = "Config/Build/Layers/EngineLayers.toml [sameLayerCycle]"
     tables = ("Baseline",)
-    # 읽는 표만 적는다. 폴더(`Config/Rules/Layers/`)로 적으면 읽지 않는 표가 바뀌어도 저장소 전체를 돈다.
-    inputs = tuple(f"Config/Rules/Layers/{module}Layers.toml" for module in ("Core", "Engine", "GameFramework", "Editor")) + (TARGET_LAYERS_FILE, TARGET_FOLDER_FILE, GRID_FILE, DEV_FOLDERS_FILE)
+    # 읽는 표만 적는다. 폴더(`Config/Build/Layers/`)로 적으면 읽지 않는 표가 바뀌어도 저장소 전체를 돈다.
+    inputs = tuple(f"Config/Build/Layers/{module}Layers.toml" for module in ("Core", "Engine", "GameFramework", "Editor")) + (TARGET_LAYERS_FILE, TARGET_FOLDER_FILE, GRID_FILE, DEV_FOLDERS_FILE)
     parts = (RelativeIncludePart, SameLayerCyclePart, UpwardNamePart, TargetIncludePart, LayerGridPart)
     caches_inspect = True
     baseline_comment = ("층 격자 기준선(layers 의 grid) — 파일 → 격자를 어긴 include → 수. 고친 줄은 `py -3 -m Scripts lint layers --ratchet` 이 뺀다. "
-                        "새 어긋남은 받지 않는다(층 격자는 Config/Rules/Layers/LayerGrid.toml).")
+                        "새 어긋남은 받지 않는다(층 격자는 Config/Build/Layers/LayerGrid.toml).")
 
     def count_baseline(self, scope: LintScope, found: Mapping[str, Any]) -> Mapping[str, Any]:
         """기준선은 격자 갈래의 것만 센다."""

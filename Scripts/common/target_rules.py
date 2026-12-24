@@ -1,7 +1,7 @@
 """
 Scripts/common/target_rules.py
 
-타깃 경계 — 타깃 · 모듈마다 include 하면 안 되는 헤더를 표(`Config/Rules/Layers/TargetLayers.toml`)와 매니페스트에서 낸다. 린트 `layers` 의 `targets` 갈래가 읽는다.
+타깃 경계 — 타깃 · 모듈마다 include 하면 안 되는 헤더를 표(`Config/Build/Layers/TargetLayers.toml`)와 매니페스트에서 낸다. 린트 `layers` 의 `targets` 갈래가 읽는다.
 
 `Source/` 가 모든 타깃의 include 루트라 Core 가 `Engine/...` 을, 키트가 매니페스트에 적지 않은 키트를 include 해도 헤더만 쓰면 컴파일 · 링크가 된다.
 직접 include 만 봐서는 모자라 include 그래프를 끝까지 따라간다(`find_target_problems`). 타깃 경계는 귀납되지 않는다 — Engine 헤더는 RHI 를 include 해도 되지만
@@ -29,8 +29,8 @@ from common.module_manifest import ModuleManifest, collect_dependency_closure, r
 from common.project_constants import CPP_HEADER_SUFFIXES
 from common.project_paths import CODE_ROOTS, SOURCE_ROOT, is_test_path, list_files_under, to_source_form
 
-TARGET_LAYERS_FILE = "Config/Rules/Layers/TargetLayers.toml"
-TARGET_FOLDER_FILE = "Config/Rules/Build/TargetFolders.json"
+TARGET_LAYERS_FILE = "Config/Build/Layers/TargetLayers.toml"
+TARGET_FOLDER_FILE = "Config/Build/TargetFolders.json"
 MODULE_KINDS = {"Kit", "EditorExtension", "Game", "DevFeature"}   # 모듈별 가드를 받는 종류
 CONFIG_GUARD_TARGET = {"serverbuild": "Server", "clientbuild": "Client"}   # 구성 가드 → 매니페스트 `_listTarget` 낱말
 NO_GUARD_NAME = "none"
@@ -355,5 +355,5 @@ def find_target_problems(map_include: Mapping[str, Sequence[str]], rules: Target
                       + [name for name in list_layer_name if header in layers.map_guard[name]])
         more = f" (같은 include 줄에 걸린 파일 {len(list_hit)} 개)" if len(list_hit) > 1 else ""
         list_problem.append(f"{route[0]}: 가드 {' · '.join(list_cause)} 가 막는 `{header}` 에 닿는다{more} — {' -> '.join(route)}. 필요한 것을 아래로 내리거나 의존을 뒤집는다"
-                            f"(층 · View 가드는 Config/Rules/Layers/<모듈>Layers.toml, 타깃 가드는 {TARGET_LAYERS_FILE}, 모듈 가드는 _listDependency)")
+                            f"(층 · View 가드는 Config/Build/Layers/<모듈>Layers.toml, 타깃 가드는 {TARGET_LAYERS_FILE}, 모듈 가드는 _listDependency)")
     return list_problem

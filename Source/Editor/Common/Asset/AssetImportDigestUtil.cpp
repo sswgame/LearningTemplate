@@ -587,7 +587,7 @@ namespace sw::editor
                         if ( codeDigest == 0 )
                         {
                             StringBuilder<constant::buffer::kMax512> problemBuilder;
-                            problemBuilder.appendFormat( "%#: 임포터 코드 지문이 없습니다 - Config/Dev/CookCodeInputs.json 에 임포터를 적습니다", file._assetPath );
+                            problemBuilder.appendFormat( "%#: 임포터 코드 지문이 없습니다 - Config/Build/CookCodeInputs.json 에 임포터를 적습니다", file._assetPath );
                             outResult._problem = problemBuilder.toString();
                             return;
                         }

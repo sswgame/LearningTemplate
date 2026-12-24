@@ -52,11 +52,12 @@ class NetChecks(unittest.TestCase):
             source, out = Path(folder) / "Source", Path(folder) / "Out"
             source.mkdir()
             out.mkdir()
-            (source / "Game.json").write_text(json.dumps({field._gamePort: 1, field._servicePort: 2, "_keep": 3}), encoding="utf-8")
+            (source / "Game.json").write_text(json.dumps({"_base": "../Base.json", field._gamePort: 1, field._servicePort: 2, "_keep": 3}), encoding="utf-8")
             (source / "Game.online.json").write_text("{}", encoding="utf-8")
             copied, service_port = write_server_config(out, source / "Game.json")
             config = json.loads(copied.read_text(encoding="utf-8"))
             self.assertEqual((config[field._servicePort], config["_keep"]), (service_port, 3))
+            self.assertEqual(Path(config["_base"]), (Path(folder) / "Base.json").resolve())
             self.assertNotIn(config[field._gamePort], (1, 2))
             self.assertTrue((out / "Game.online.json").is_file())
 

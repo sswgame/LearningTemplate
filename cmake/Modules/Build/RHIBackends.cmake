@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file cmake/Modules/Build/RHIBackends.cmake
-# @brief RHI 백엔드 표의 CMake 쪽 — 원본은 Config/Engine/CookContract.json 의 rhi_backends(configure 가 Intermediate/Config/CookContract.cmake 로 옮긴다)
+# @brief RHI 백엔드 표의 CMake 쪽 — 원본은 Config/Build/CookContract.json 의 rhi_backends(configure 가 Intermediate/Config/CookContract.cmake 로 옮긴다)
 # @note 백엔드의 장치 소스는 `Source/Engine/Rendering/Graphics/RHI/<source_folder>/` 아래 .cpp 전부다(모듈 엔트리 `Module/` 는 뺀다) — 목록을 따로 적지 않는다.
 #       RHI_* MODULE(Dev)과 Engine 정적 링크(Shipping)가 같은 함수로 묻는다.
 # ==============================================================================
@@ -44,7 +44,7 @@ function(sw_require_rhi_backend_name TEXT)
 	if(NOT TEXT IN_LIST SW_RHI_BACKEND_NAMES)
 		string(REPLACE ";" ", " list_name "${SW_RHI_BACKEND_NAMES}")
 		sw_log(Build FATAL_ERROR "RHI: unknown backend '${TEXT}' for SW_SHIPPING_RHI_BACKEND — valid names: ${list_name} "
-			"(Config/Engine/CookContract.json rhi_backends) - use auto or one of them (-DSW_SHIPPING_RHI_BACKEND=<name>)")
+			"(Config/Build/CookContract.json rhi_backends) - use auto or one of them (-DSW_SHIPPING_RHI_BACKEND=<name>)")
 	endif()
 endfunction()
 

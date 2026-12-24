@@ -71,7 +71,6 @@
       { "_field": "item", "_kind": "item" },
       { "_field": "items", "_kind": "item" },
       { "_field": "visual", "_kind": "visual" },
-      { "_field": "visible", "_kind": "visual" },
       { "_field": "body", "_kind": "visual" },
       { "_field": "bodies", "_kind": "visual" },
       { "_field": "set", "_kind": "set" },

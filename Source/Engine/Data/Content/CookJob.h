@@ -133,7 +133,7 @@ namespace sw
 
     public:
         /**
-         * @brief 쿠커 @p cooker 의 작업 값입니다. 코드 지문은 입력 목록(`Config/Dev/CookCodeInputs.json`)에서 찾고, 목록에 없거나 셰이더면 계약 위반으로 멈춘다.
+         * @brief 쿠커 @p cooker 의 작업 값입니다. 코드 지문은 입력 목록(`Config/Build/CookCodeInputs.json`)에서 찾고, 목록에 없거나 셰이더면 계약 위반으로 멈춘다.
          * @param settingsHash 쿠킹 설정의 해시입니다. 설정이 없는 쿠커도 0 을 적어 넘긴다.
          * @param target 대상 플랫폼 · 백엔드입니다. 대상을 가리지 않는 쿠커는 `"Any"` 이고, 팩은 빌드 대상과 셰이더 폴더다.
          */

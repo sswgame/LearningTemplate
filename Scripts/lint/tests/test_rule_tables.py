@@ -27,7 +27,7 @@ class TablePathTest(unittest.TestCase):
     def test_rule_id_becomes_pascal_case(self) -> None:
         self.assertEqual("Scripts/lint/rules/code_patterns/CodePatterns.json", get_table_path("code-patterns"))
         self.assertEqual("Scripts/lint/rules/magic_literals/MagicLiteralsBaseline.json", get_table_path("magic-literals", "Baseline"))
-        self.assertEqual("Config/Rules/Lint/NamingWordsBannedNames.json", get_table_path("naming-words", "BannedNames"))
+        self.assertEqual("Config/Lint/NamingWordsBannedNames.json", get_table_path("naming-words", "BannedNames"))
 
 
 class HeadTest(unittest.TestCase):

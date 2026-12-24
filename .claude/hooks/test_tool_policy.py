@@ -145,7 +145,7 @@ class RefusalTest(PolicyTestCase):
         marked = os.path.join(tempfile.mkdtemp(), "Table.json").replace("\\", "/")
         Path(marked).write_text('{"_generated": "x"}', encoding="utf-8")
         for rule, path in (("no-hand-edit-generated", "D:/P/Content/game/testbed/materials/matgraph/stone.gen.material"), ("no-hand-edit-generated", "D:/P/Content/shaders/matgraph/x_1a2b.hlsl"),
-                           ("no-hand-edit-generated-json", marked), ("no-hand-edit-lint-baseline", "D:/P/Config/Rules/Lint/MagicLiteralsBaseline.json"),
+                           ("no-hand-edit-generated-json", marked), ("no-hand-edit-lint-baseline", "D:/P/Config/Lint/MagicLiteralsBaseline.json"),
                            ("no-hand-edit-lint-baseline", "D:/P/Scripts/lint/rules/naming_words/NamingWordsBaseline.json"), ("no-agent-write-local-rules", "D:\\P\\.claude\\hooks\\hookrules.LOCAL.json")):
             self.assertIn(f" {rule}]", self.find_refusal("Edit", {"file_path": path}), path)
             for command in (f"echo x > '{path}'", f"sed -i s/a/b/ '{path}'", f"cp a.json '{path}'", f"echo x | tee '{path}'"):

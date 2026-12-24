@@ -45,7 +45,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr ConfigFileID<PackEntryIDFieldExemptionTable> kConfigFile{ "Config/Dev/EntryIDFieldExemptions.json" };
+        static constexpr ConfigFileID<PackEntryIDFieldExemptionTable> kConfigFile{ "Test/Unit/Dev/Tools/Cook/EntryIDFieldExemptions.json" };
 
         PROPERTY( Required )
         vector<PackEntryIDFieldExemption> _listExempt;

@@ -45,7 +45,7 @@ static const uint kInvalidIndex = 0xFFFFFFFFu;
 #if defined( DX11 ) || defined( WEBGPU )
     #define SW_SEPARATE_SAMPLER_EMULATION 1
 #endif
-// 단계 바인딩 한도. 컴파일러가 형식마다 Config/Engine/CookContract.json 의 값을 SW_STAGE_TEXTURE_UNIT_LIMIT · SW_STAGE_STORAGE_BUFFER_LIMIT 로 넣는다(없으면 bindless · 넉넉한 장치).
+// 단계 바인딩 한도. 컴파일러가 형식마다 Config/Build/CookContract.json 의 값을 SW_STAGE_TEXTURE_UNIT_LIMIT · SW_STAGE_STORAGE_BUFFER_LIMIT 로 넣는다(없으면 bindless · 넉넉한 장치).
 // 셰이더는 API 이름 대신 이 한도로 칸을 뺀다(언리얼 Platform.ush 의 능력 매크로 자리). C++ 는 리플렉션에 그 칸이 없으면 묶지 않는다(FrameRecorder::canMergeShadowTiles).
 #if defined( SW_STAGE_TEXTURE_UNIT_LIMIT ) && SW_STAGE_TEXTURE_UNIT_LIMIT <= 16
     #define SW_STAGE_TEXTURE_LIMIT_16 1

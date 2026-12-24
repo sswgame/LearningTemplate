@@ -4,7 +4,7 @@
 # @details
 # 언리얼 Core → CoreUObject → Engine 의 CoreUObject 자리다. Core 층 부분처럼 한 번만 컴파일해 Engine 이 오브젝트를 가져가 Engine.dll(SW_API)로 내보낸다.
 # ReflectionParser 는 링크하지 않는다(파서는 Core STATIC 만 링크한다). 그래서 반사 몸통이 Core 대신 여기에 선다.
-# include 방향: Foundation 은 Core 만 본다(타깃 가드 `foundation`). Core 는 Foundation 을 보지 않는다(가드 `core`, Config/Rules/Layers/TargetLayers.toml).
+# include 방향: Foundation 은 Core 만 본다(타깃 가드 `foundation`). Core 는 Foundation 을 보지 않는다(가드 `core`, Config/Build/Layers/TargetLayers.toml).
 # ==============================================================================
 
 # 소스 — 폴더의 .cpp 전부와 단위 테스트 짝(`Test/Unit/Foundation/`). 플랫폼 폴더는 구성의 표가 거른다(Core 와 같다).

@@ -33,7 +33,7 @@ from lint.lint_rule import LintRule, RulePart, SourceFile
 from lint.lint_scope import LintScope, read_staged_renames, read_text
 from lint.rule_tables import Baseline, read_table
 
-NAMING_WORDS_FILE = "Config/Rules/Lint/NamingWords.json"   # 주인은 naming-words 규칙이다(inputs 에 적지 않는다). 새 낱말이 이미 있던 이름을 나누게 되면 저장소 전체 린트가 잡는다
+NAMING_WORDS_FILE = "Config/Lint/NamingWords.json"   # 주인은 naming-words 규칙이다(inputs 에 적지 않는다). 새 낱말이 이미 있던 이름을 나누게 되면 저장소 전체 린트가 잡는다
 
 
 class IdentityPart(RulePart):

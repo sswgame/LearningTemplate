@@ -36,7 +36,7 @@ namespace sw
                                 vector<ShaderBindingValidatorIssue>* pOutIssue = nullptr );
 
         /**
-         * @brief 형식 @p targetFormat 의 셰이더 단계 하나가 쓸 수 있는 텍스처 단위 수입니다(`Config/Engine/CookContract.json` 의 stage_texture_unit_limit).
+         * @brief 형식 @p targetFormat 의 셰이더 단계 하나가 쓸 수 있는 텍스처 단위 수입니다(`Config/Build/CookContract.json` 의 stage_texture_unit_limit).
          * @return 텍스처가 고정 칸이 아닌 백엔드(bindless 배열 · 기기마다 다른 한도)면 없음입니다.
          */
         static optional<uint32> findStageTextureUnitLimit( RHIBackend targetFormat );

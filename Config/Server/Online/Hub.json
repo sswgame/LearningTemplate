@@ -1,5 +1,5 @@
 {
-    "_listenAddress": "127.0.0.1",
+    "_base": "../Hub.json",
     "_gamePort": 17790,
     "_servicePort": 17793,
     "_adminServicePort": 17794,
@@ -14,18 +14,5 @@
         "local": {
             "_driver": "memory"
         }
-    },
-    "_ops": {
-        "_maxConnections": 64,
-        "_idleTimeout": 10,
-        "_requestTimeout": 5000,
-        "_processSampleInterval": 1000,
-        "_minFrameDumpInterval": 10000,
-        "_loadWarningInterval": 60000,
-        "_crashTailTicks": 40,
-        "_livenessTimeout": 10000
-    },
-    "_admin": {
-        "_idleTimeout": 300
     }
 }

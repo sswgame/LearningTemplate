@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import argparse
 import sys
 import tempfile
 import unittest
@@ -13,7 +14,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from refactor.move_source import (SOURCE_PREFIX, expand_moves, find_split_view_folders,make_bare_name_rule, make_file_tag_rules, make_path_rule,  # noqa: E402
+from common.exit_code import ExitCode  # noqa: E402
+from common.git import run_git_or_raise  # noqa: E402
+from common.layer_table import GRID_FILE, get_layer_table_path  # noqa: E402
+from common.script_command import ScriptContext  # noqa: E402
+from common.target_rules import TARGET_LAYERS_FILE  # noqa: E402
+from refactor.move_source import (SOURCE_PREFIX,MoveSourceCommand, expand_moves, find_split_view_folders,make_bare_name_rule, make_file_tag_rules, make_path_rule,  # noqa: E402
                                   map_include_paths, rewrite_bare_includes, rewrite_clang_format, rewrite_cmake_relative, rewrite_layer_tables, rewrite_own_file_tag,
                                   rewrite_python_folder_tables, to_source_moves)
 
@@ -115,7 +121,7 @@ class TableRuleTest(unittest.TestCase):
         return root
 
     def test_layer_table_keys_follow_each_base_folder(self) -> None:
-        layers = "Config/Rules/Layers/"
+        layers = "Config/Build/Layers/"
         root = self.make_root({f"{layers}{name}.toml": "" for name in ("CoreLayers", "GameFrameworkLayers", "EditorLayers")} | {
             f"{layers}EngineLayers.toml": ('[layer]\nReflection = 1\n"Reflection/ReflectionEnumMacros.h" = 1   # Reflection/ReflectionEnumMacros.h 는 주석이라 둔다\n'
                                            'Audio = 2\n[folderGuard]\nPhysics = ["Physics/X.h"]\n'),
@@ -132,6 +138,21 @@ class TableRuleTest(unittest.TestCase):
         assert target == '[guard]\ncore = ["Host/App", "Engine/Graphics/RHI"]\n[guardFolder]\nserverbuild = ["App"]\n', target   # [guardFolder] 는 폴더 이름이다
         grid = (root / f"{layers}LayerGrid.toml").read_text(encoding="utf-8")
         assert grid == 'heights = ["App"]\n[cell]\n"Host/App" = ["Host", "Runtime"]\nAppX = ["Host", "Runtime"]\n', grid
+
+    def test_moving_the_layer_table_folder(self) -> None:
+        """층 표 파일을 옮기는 실행도 끝까지 간다(표를 옮긴 뒤 옛 자리에서 읽어 반쯤 옮긴 채 멈췄다)."""
+        root = self.make_root({"Scripts/common/layer_table.py": "MODULE_ROOT_FOLDER = {}\n", "Scripts/lint/rules/layers/layers.py": "NAME_GUARDS = {}\n",
+                               ".clang-format": "", "Source/Engine/A.txt": ""})
+        list_table = [*(get_layer_table_path(module, root) for module in ("Core", "Engine", "GameFramework", "Editor")), root / TARGET_LAYERS_FILE, root / GRID_FILE]
+        for path in list_table:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("", encoding="utf-8")
+        run_git_or_raise(["init", "-q"], cwd=root)
+        run_git_or_raise(["add", "-A"], cwd=root)
+        folder = list_table[0].parent.relative_to(root).as_posix()
+        args = argparse.Namespace(pair=[f"{folder}=Config/Elsewhere"], pairs_file=None, base=".", dry_run=False)
+        assert MoveSourceCommand().run(ScriptContext(root), args) == ExitCode.PASSED
+        assert (root / "Config/Elsewhere" / list_table[0].name).is_file()
 
     def test_python_folder_tables_follow_one_word_folders(self) -> None:
         """`MODULE_ROOT_FOLDER` 값 · `NAME_GUARDS` 키의 한 마디 이름은 표 규칙이, 여러 마디 값(`OldTop/Runtime`)은 경로 규칙이 바꾼다."""
@@ -158,7 +179,7 @@ class TableRuleTest(unittest.TestCase):
         assert len(list_warning) == 1 and "Server/" in list_warning[0], list_warning   # 이미 있는 묶음(Engine)으로 가면 사람이 합친다
 
     def test_split_view_folder_has_warning(self) -> None:
-        root = self.make_root({"Config/Rules/Layers/EditorLayers.toml": '[panelViewAllowedFolders]\n"Engine/Audio/" = "값"\n',
+        root = self.make_root({"Config/Build/Layers/EditorLayers.toml": '[panelViewAllowedFolders]\n"Engine/Audio/" = "값"\n',
                                "Source/Engine/Audio/A.h": "", "Source/Engine/Audio/B.h": ""})
         list_warning = find_split_view_folders(root, [("Engine/Audio/A.h", "Engine/Sound/A.h")])
         assert len(list_warning) == 1 and "Engine/Sound/" in list_warning[0], list_warning

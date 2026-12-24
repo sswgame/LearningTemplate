@@ -6,7 +6,7 @@
 # ------------------------------------------------------------------------------
 # 0) 파서는 Engine.dll 을 링크하지 않는다(순환). 엔진 런타임과 함께 지키는 리플렉션 스키마 값은 Core(`Core/ReflectionSchema`)에서 읽는다.
 # `Source/` 가 Core 의 include 루트라 경로로는 위 층 헤더를 막지 못한다. Foundation 과 그 위 헤더를 include 하면(전이도) 린트 `layers` 가 막는다
-# (가드 `reflectionparser`, `Config/Rules/Layers/TargetLayers.toml`).
+# (가드 `reflectionparser`, `Config/Build/Layers/TargetLayers.toml`).
 # ------------------------------------------------------------------------------
 
 # ------------------------------------------------------------------------------
