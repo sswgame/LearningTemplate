@@ -115,7 +115,7 @@ namespace sw
         Duration _fillTime{ Duration::fromMilliseconds( 1000 ) };
         PROPERTY( Category = "Area", DisplayName = "Damage", Min = 0.0 )
         float32 _damage{ 20.0f };
-        PROPERTY( Category = "Area", DisplayName = "Damage Kind" )
+        PROPERTY( Category = "Area", DisplayName = "Damage Kind", DefaultName )
         hashed_string _damageKind{ "Area" };
         PROPERTY( Category = "Area", DisplayName = "Target Tags", Required, Tooltip = "Objects with all of these tags are hit" )
         TagContainer _targetTags{};

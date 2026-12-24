@@ -462,9 +462,9 @@ namespace sw
         // shortcut: 던져 세운 것은 상태에 싣지 않는다 — 판 중간에 되살리면 연막이 사라진다. 저장이 필요해지면 `SpawnLifetime::Persistent` 로 세운다.
         PROPERTY( Transient )
         vector<GameObjectHandle> _listThrownObject;
-        PROPERTY( RuntimeState, Watch = "Shooter.ShotNoise", Category = "Ballistics", DisplayName = "Shot Noise", Units = m )
+        PROPERTY( RuntimeState, Watch = "Shooter.ShotNoise", Category = "Ballistics", DisplayName = "Shot Noise", Units = m, Tooltip = "Hearing radius of the last shot" )
         float32 _shotNoiseRadius{ 0.0f }; ///< 마지막 총성의 청각 반경
-        PROPERTY( RuntimeState, Watch = "Shooter.AimDistance", Category = "Ballistics", DisplayName = "Aim Distance", Units = m )
+        PROPERTY( RuntimeState, Watch = "Shooter.AimDistance", Category = "Ballistics", DisplayName = "Aim Distance", Units = m, Tooltip = "Range finder distance to the aimed point, 0 when not aiming" )
         float32 _aimDistance{ 0.0f }; ///< 정조준한 곳까지의 거리(거리 측정기). 조준하지 않거나 닿는 것이 없으면 0
 
         PROPERTY( Category = "Ballistics", DisplayName = "Wind Influence", Tooltip = "Acceleration of a flying bullet per m/s of scene wind", Min = 0.0 )

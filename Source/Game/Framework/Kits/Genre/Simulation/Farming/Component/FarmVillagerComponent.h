@@ -17,6 +17,8 @@
 
 namespace sw
 {
+    class GameObjectManager;
+
     class GameObjectHandle;
 
     /**
@@ -44,7 +46,7 @@ namespace sw
 
     private:
         /** @brief 중요도가 간이 단계를 오가면 디렉터의 일정 계산 곱기를 맞춥니다(틱 뒤). */
-        void applyScheduleLOD();
+        void applyScheduleLOD( GameObjectManager& manager );
 
     private:
         PROPERTY( Category = "Villager", DisplayName = "NPC Index", Tooltip = "Index of the schedule NPC this body follows" )

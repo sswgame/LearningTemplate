@@ -218,8 +218,9 @@ namespace sw
         PROPERTY( Transient )
         float32 _speechTime;
         PROPERTY( Transient )
-        uint32         _speechSampleRate;
-        SoundPlayingID _voicePlayingID; ///< `speak` 가 낸 음성의 재생 번호(반사 안 함 — 저장할 상태가 아니다)
+        uint32 _speechSampleRate;
+        PROPERTY( Transient )
+        SoundPlayingID _voicePlayingID; ///< `speak` 가 낸 음성의 재생 번호
         PROPERTY( Transient )
         Countdown _blinkTimer; ///< 다음 깜빡임까지 남은 시간
         PROPERTY( Transient )

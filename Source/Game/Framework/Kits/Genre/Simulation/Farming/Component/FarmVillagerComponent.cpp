@@ -6,6 +6,7 @@
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Significance/Component/SignificanceComponent.h"
 
@@ -31,10 +32,9 @@ namespace sw
         _bSimplified = false; // 디렉터는 새로 낸 마을 사람의 일정을 고운 단계로 둔다
     }
 
-    void FarmVillagerComponent::applyScheduleLOD()
+    void FarmVillagerComponent::applyScheduleLOD( GameObjectManager& manager )
     {
-        GameObjectManager* const pManager  = getOwner().getManager();
-        auto* const              pGameMode = pManager != nullptr ? findMutableGameMode<FarmVillageGameModeComponent>( *pManager ) : nullptr;
+        auto* const pGameMode = findMutableGameMode<FarmVillageGameModeComponent>( manager );
         if ( pGameMode != nullptr )
             pGameMode->setVillagerSimplified( _npcIndex, _bSimplified == SW_TRUE );
     }
@@ -53,8 +53,8 @@ namespace sw
             if ( bSimplified != ( _bSimplified == SW_TRUE ) )
             {
                 _bSimplified = bSimplified;
-                context.deferPostTickOnComponent( *this, []( FarmVillagerComponent& self )
-                { self.applyScheduleLOD(); } );
+                context.deferPostTickOnComponent( *this, []( FarmVillagerComponent& self, GameObjectManager& manager )
+                { self.applyScheduleLOD( manager ); } );
             }
             deltaSeconds = pSignificance->getTurnDuration().toSecondsFloat32();
             if ( _bPlaced && deltaSeconds <= 0.0f )

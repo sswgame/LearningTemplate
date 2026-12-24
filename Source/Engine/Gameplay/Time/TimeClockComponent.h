@@ -57,6 +57,10 @@ namespace sw
         FUNCTION( Watch = "Time.Scale", Tooltip = "Effective time scale of the target's clock (0 while paused, negative while rewinding)" )
         float32 getEffectiveScale() const;
 
+        /** @brief 시작한 뒤 이 오브젝트의 시계로 흐른 시간(초)입니다. */
+        FUNCTION( Watch = "Time.LocalSeconds", Tooltip = "Seconds that passed on the target's own clock since play began" )
+        float32 getElapsedLocalSeconds() const { return _localTime.toSecondsFloat32(); }
+
     private:
         /** @brief 지금 설정 · 계층에서 시계의 부모입니다. */
         uint16 computeParentClock() const;
@@ -77,7 +81,7 @@ namespace sw
         GameObjectManager* _pManager{ nullptr };
         Subscription       _selfPause;
         Subscription       _othersPause;
-        PROPERTY( Transient, ReadOnly, Watch = "Time.LocalSeconds", Tooltip = "Seconds that passed on the target's own clock since play began", Units = s )
+        PROPERTY( Transient )
         Duration _localTime{};
         PROPERTY( Transient, ReadOnly, Tooltip = "Scene clock index of this object" )
         uint16 _clock{ SceneTimeClocks::kInheritClock };

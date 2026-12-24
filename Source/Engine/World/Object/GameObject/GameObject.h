@@ -663,6 +663,8 @@ namespace sw
         uint32 _tickPrerequisiteCount;
         /** @brief 틱 멤버십이 바뀌어 레지스트리의 더티 목록에 올라 있는지 나타냅니다. 워커에서 표시하므로 원자값입니다. */
         atomic<uint8> _bTickDirty;
+        /** @brief 이 오브젝트가 읽는 시계입니다(`setTimeClock`). 저장하지 않는다 — 시계를 만든 컴포넌트(`TimeClockComponent`)가 다시 정한다. `_bTickDirty` 뒤의 빈 자리다. */
+        uint16 _timeClock;
         /**
          * @brief 형제 사이의 정렬 키입니다(`getSiblingOrder`). 클래스 끝에 두어 꼬리 패딩을 먼저 쓴다 — `uint16` 자리에서 넓혀 크기가 늘 수 있다(설계 E-6 이 8 바이트까지 받아들였다).
          */
@@ -676,8 +678,6 @@ namespace sw
         uint8 _bAlwaysLoaded : 1;
         /** @brief 핸들 세대입니다(`invalidateHandles`, 감긴다). 이 값을 담은 핸들만 이 오브젝트로 풀린다. 꼬리 패딩 자리다. */
         uint16 _handleGeneration;
-        /** @brief 이 오브젝트가 읽는 시계입니다(`setTimeClock`). 저장하지 않는다 — 시계를 만든 컴포넌트(`TimeClockComponent`)가 다시 정한다. */
-        uint16 _timeClock;
     };
 
     template <typename T, typename... Args>

@@ -243,7 +243,7 @@ namespace sw
                 const bool   bBitSet = ( ( *pByte & _bitMask ) != 0 );
                 if constexpr ( std::is_same_v<T, bool> )
                     return bBitSet;
-                else
+                else if constexpr ( std::is_constructible_v<T, int> )
                     return static_cast<T>( bBitSet ? 1 : 0 );
             }
 

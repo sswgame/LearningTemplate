@@ -8,7 +8,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/String/hashed_string.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "Engine/World/Object/Component/Component.h"
 

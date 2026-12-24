@@ -304,8 +304,9 @@ namespace sw
         PROPERTY( RuntimeState )
         uint32 _transitionSerial{ 0 };
         PROPERTY( Transient )
-        GameObjectHandle _voiceObject;          ///< 지금 음성을 말하는 화자 얼굴의 오브젝트
-        SoundPlayingID   _narrationPlayingID{}; ///< 얼굴 없는 화자의 음성 재생 번호(반사 안 함)
+        GameObjectHandle _voiceObject; ///< 지금 음성을 말하는 화자 얼굴의 오브젝트
+        PROPERTY( Transient )
+        SoundPlayingID _narrationPlayingID{}; ///< 얼굴 없는 화자의 음성 재생 번호
         PROPERTY( Transient )
         GameObjectHandle _expressionObject; ///< 지난 줄의 표정을 받은 화자 — 다음 줄 · 대화 끝에 되돌린다
         PROPERTY( Transient )
