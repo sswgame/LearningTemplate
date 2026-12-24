@@ -40,6 +40,18 @@ SW_TEST_CASE( LiveProgressTest, ResetsByDayAndWeekAndRejectsClockRollback )
     SW_EXPECT_TRUE( progress.hasTitle( "Slayer" ) );
 }
 
+SW_TEST_CASE( LiveProgressTest, IdleRewardStampsFirstThenPaysUpToTheCap )
+{
+    sw::LiveProgressRules rules;
+    rules._idlePerHour  = 20;
+    rules._idleCapHours = 8;
+    sw::LiveProgress progress;
+    SW_EXPECT_EQ( 0, progress.claimIdle( rules, 1000 ) );
+    SW_EXPECT_EQ( 60, progress.claimIdle( rules, 1000 + 3 * sw::LiveProgress::kSecondsPerHour ) );
+    SW_EXPECT_EQ( 160, progress.claimIdle( rules, 1000 + 100 * sw::LiveProgress::kSecondsPerHour ) );
+    SW_EXPECT_EQ( 0, progress.claimIdle( rules, 1000 ) ); // 시계를 되돌려도 받지 않는다
+}
+
 SW_TEST_CASE( JobTreeTest, OpensOnRequiredLevelAndKeepsMainAndSubApart )
 {
     sw::JobTreeRules rules;

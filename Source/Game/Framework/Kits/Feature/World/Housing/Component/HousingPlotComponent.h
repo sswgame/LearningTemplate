@@ -29,6 +29,7 @@
 #include "Game/Framework/Runtime/Base/GameMode/SimulationViewSync.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/LiveProgress.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -59,7 +60,7 @@ namespace sw
         SW_REGISTERED_COMPONENT( HousingPlotComponent );
         friend class HousingNetSessionComponent; ///< 세션이 틱 뒤에 요청을 꺼내 보내고 판정 · 주인을 돌려준다
 
-        static constexpr FormatDesc kStateFormat{ "HPLT", 1 }; ///< 1: 보관함 가구의 가방 슬롯에 부옵션. 옛 판은 읽지 않는다
+        static constexpr FormatDesc kStateFormat{ "HPLT", 1 }; ///< 1: 보관함 가구의 가방 슬롯에 부옵션, 방치 보상 시각. 옛 판은 읽지 않는다
 
         explicit HousingPlotComponent( GameObject& owner );
         ~HousingPlotComponent() override;
@@ -112,6 +113,8 @@ namespace sw
 
         /** @brief 가구를 씁니다(`HousingFurnitureState::use`). 조명 상태 외에는 네트워크로 가지 않는다 — 클라이언트는 `ServerOnly` 다. */
         HousingUseResult use( uint32 placementID );
+        /** @brief @p unixSeconds 까지 쌓인 방치 보상을 지갑에 받고 받은 양을 돌려줍니다(처음은 시각만 적고 0). 보관함을 `use` 하면 지금 시각으로 부른다. 클라이언트는 0 입니다. */
+        int32 claimIdleReward( int64 unixSeconds );
         /** @brief 조종자 가방과 보관함 사이로 아이템을 옮깁니다. */
         HousingUseResult deposit( uint32 placementID, const hashed_string& itemID, int32 count );
         HousingUseResult withdraw( uint32 placementID, const hashed_string& itemID, int32 count );
@@ -252,6 +255,8 @@ namespace sw
         HousingLayout _layout;
         PROPERTY( RuntimeState )
         Wallet _wallet{}; ///< 레이아웃이 주소를 빌린다 — 읽기는 제자리에 대입해 주소가 그대로다
+        PROPERTY( RuntimeState )
+        LiveProgress _idleProgress{}; ///< 방치 보상을 마지막으로 받은 시각(서버 · 혼자 하는 게임의 시계)
         PROPERTY( Transient )
         SimulationViewSync<PartLook> _partViews; ///< 배치 id(다시 쓰지 않는다) → 부품 뷰
         PROPERTY( Transient )

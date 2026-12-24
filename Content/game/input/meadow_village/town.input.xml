@@ -66,6 +66,9 @@
 	<action name="Housing.Withdraw" layer="Housing" trigger="Pressed">
 		<bind source="Key" code="U"/>
 	</action>
+	<action name="Housing.Collect" layer="Housing" trigger="Pressed">
+		<bind source="Key" code="O"/>
+	</action>
 	<action name="Housing.Craft" layer="Housing" trigger="Pressed">
 		<bind source="Key" code="M"/>
 	</action>

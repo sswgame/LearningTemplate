@@ -87,6 +87,7 @@
 		<entry key="Inventory.EquipLine" text="{slot}: {item}" sourceHash="49a515e2a7dc7316" />
 		<entry key="Inventory.ItemCount" text="{item} x{count}" sourceHash="35b4cb38ae71afeb" />
 		<entry key="Inventory.Picked" text="置く場所を選んでください。" sourceHash="76033ca89d70f4b0" />
+		<entry key="Inventory.RerollLock" text="最初の{count}行を固定" sourceHash="42947127cec1f44d" />
 		<entry key="Inventory.SplitTitle" text="いくつ分けますか?" sourceHash="009e2ff8de6bc491" />
 		<entry key="Inventory.StatLine" text="{stat} {value}" sourceHash="ed0016c573032a8a" />
 		<entry key="Notification.GameSaved" text="ゲームを保存しました" sourceHash="820b2b70b4c9f0c4" />
