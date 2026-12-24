@@ -21,6 +21,7 @@
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -83,10 +84,17 @@ namespace sw
             return s_name;
         }
 
+        /** @brief 에셋 참조(`AssetRef<T>`) 형식 이름입니다. */
+        [[nodiscard]] const hashed_string& getAssetRefTypeName()
+        {
+            static const hashed_string s_name{ AssetRefBase::kTypeName };
+            return s_name;
+        }
+
         /**
          * @brief 감시 값 `Object.Property` 입니다. 대상 오브젝트의 컴포넌트 PROPERTY 값(`key="<컴포넌트 타입>.<프로퍼티>"`)입니다.
          * @details 수(float32 · int32 · uint32)와 글(string)을 읽는다. 선택과 무관하게 이름으로 고르므로 여러 오브젝트를 한 프레임에 비교할 수 있다
-         *          (프리팹 인스턴스마다의 값, 플레이 전후의 값). 카탈로그 키(`CatalogKey`)는 항목 id 글로 읽는다. bool · 비트필드 깃발은 0/1 이다(`PropertyInfo::readObjectNumber`).
+         *          (프리팹 인스턴스마다의 값, 플레이 전후의 값). 카탈로그 키(`CatalogKey`)는 항목 id 글로, `AssetRef` 는 경로 글로 읽는다. bool · 비트필드 깃발은 0/1 이다(`PropertyInfo::readObjectNumber`).
          */
         [[nodiscard]] bool tryGetObjectProperty( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
@@ -136,6 +144,10 @@ namespace sw
             else if ( pProperty->_typeName == getCatalogKeyTypeName() && pValue != nullptr )
             {
                 outValue.setText( static_cast<const CatalogKeyBase*>( pValue )->toText() ); // 카탈로그 키는 항목 id 글이다(인스펙터 · XML 과 같은 글)
+            }
+            else if ( pProperty->_typeName == getAssetRefTypeName() && pValue != nullptr )
+            {
+                outValue.setText( static_cast<const AssetRefBase*>( pValue )->path() ); // 에셋 참조는 지금 경로다. `isAsset` 으로 견준다
             }
             else
             {
