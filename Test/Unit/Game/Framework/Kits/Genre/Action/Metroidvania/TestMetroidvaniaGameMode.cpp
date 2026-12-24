@@ -287,6 +287,42 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, CrestToolHitsAheadAndListeningReadsAThou
     test._manager.endPlay();
 }
 
+/** @brief [MetroidvaniaGameModeTest] 문장의 배율(피해 · 간격)이 칼에 붙고, 공중 집중을 허락하는 문장은 떠 있는 채로 회복한다 */
+SW_TEST_CASE( MetroidvaniaGameModeTest, CrestScalesTheSwingAndAllowsAirFocus )
+{
+    MetroidvaniaDirectorTest test;
+    SW_REQUIRE_TRUE( test.open( kMetroidvaniaDirectorXML ) );
+    string catalogXML( kMetroidvaniaDirectorCatalogXML );
+    catalogXML.insert( catalogXML.find( "</Metroidvania>" ),
+                       "<Rules soulPerHit=\"50\" focusCost=\"33\" focusTime=\"0.05\"/><Crest id=\"reaper\" damageScale=\"0.5\" intervalScale=\"10\" airFocus=\"true\"/>" );
+    SW_REQUIRE_TRUE( test._catalog.loadFromDetachedText( catalogXML, "MetroidvaniaGameModeTest" ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    test.run( 3 );
+
+    MetroidvaniaPlayerCommand attack;
+    attack._bAttackPressed = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( attack ) );
+    test.run( 30 );
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( attack ) ); // 간격 10 배라 아직 칠 수 없다
+    test.run( 3 );
+    SW_EXPECT_NEAR( 5.0f, test._pGameMode->getEnemies()[0]._duelist.getHealthMachine().getHealth(), 0.01f );
+
+    MetroidvaniaPlayerCommand jump;
+    jump._bJumpPressed = SW_TRUE;
+    jump._bJumpHeld    = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( jump ) );
+    test.run( 3 );
+    SW_REQUIRE_TRUE( test._pGameMode->getMotor().isGrounded() == false );
+    MetroidvaniaPlayerCommand focus;
+    focus._bFocusHeld = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( focus ) );
+    test.run( 6 );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getFocusCount() );
+    test._manager.endPlay();
+}
+
 /** @brief [MetroidvaniaGameModeTest] 보스에게 맞아 죽으면 기다린 뒤 쉰 곳에서 되살아나고 보스는 그대로 서 있다 */
 SW_TEST_CASE( MetroidvaniaGameModeTest, DeathReturnsToTheRestedSite )
 {

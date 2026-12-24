@@ -41,6 +41,13 @@
 	<Action name="Metroidvania.Use"/>
 	<WaitUntil watch="Metroidvania.CompassShows" equals="1" timeoutFrames="30"/>
 	<Expect watch="Metroidvania.Currency" equals="10"/>
+	<!-- 가진 부적은 얻은 순서(husk_charm, compass)다. 다음 것을 골라 나침반만 벗고 다시 낀다 -->
+	<Action name="Metroidvania.CharmNext"/>
+	<WaitUntil watch="Metroidvania.CharmCursor" equals="1" timeoutFrames="30"/>
+	<Action name="Metroidvania.Charm"/>
+	<WaitUntil watch="Metroidvania.CompassShows" equals="0" timeoutFrames="30"/>
+	<Action name="Metroidvania.Charm"/>
+	<WaitUntil watch="Metroidvania.CompassShows" equals="1" timeoutFrames="30"/>
 	<Action name="Metroidvania.Crest"/>
 	<WaitUntil watch="Metroidvania.Crest" equals="1" timeoutFrames="30"/>
 	<Expect watch="Metroidvania.ToolAmmo" equals="2"/>

@@ -53,6 +53,11 @@
 	</Catalog>
 	<Catalog root="Metroidvania">
 		<Reference owner="Pickup" attribute="ability" target="Ability"/>
+		<Reference owner="Crest" attribute="tool" target="Tool"/>
+		<Reference owner="Site" attribute="quest" target="Quest"/>
+		<Reference owner="Site" attribute="rush" target="Rush"/>
+		<Reference owner="Quest" attribute="enemy" target="Enemy"/>
+		<Reference owner="Rush" attribute="enemy" target="Enemy"/>
 	</Catalog>
 	<!-- 무기(WeaponCatalog)의 projectile · item 은 다른 파일(탄 · 아이템 카탈로그)을 가리켜 이 표에 적지 않는다 — 둘을 함께 쥐는 쪽(게임 · 키트 월드)이
 	     시작할 때 WeaponCatalog::validateProjectiles · findUnknownItems 로 보고, 깨지면 서지 않는다(게임 기능 Shooter3D · MechArenaSimulation). -->

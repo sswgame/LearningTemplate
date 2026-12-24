@@ -212,7 +212,7 @@
 								<MetroidvaniaSitePlacement _siteID="altar" _position="7.2,1.5" />
 						</_listSitePlacement>
 					</MetroidvaniaGameModeComponent>
-					<MetroidvaniaViewComponent _localID="5775214352093127445" _moveAction="Move" _jumpAction="Metroidvania.Jump" _dashAction="Metroidvania.Dash" _attackAction="Metroidvania.Attack" _heavyAction="Metroidvania.HeavyAttack" _guardAction="Metroidvania.Guard" _useAction="Metroidvania.Use" _flaskAction="Metroidvania.Flask" _charmAction="Metroidvania.Charm" _focusAction="Metroidvania.Focus" _toolAction="Metroidvania.Tool" _crestAction="Metroidvania.Crest" _listenAction="Metroidvania.Listen" _playerBody="5" _corpseBody="6" _enemySize="0.9,1,0.9" _startupScale="1.4" _markerSize="0.5,0.5,0.5">
+					<MetroidvaniaViewComponent _localID="5775214352093127445" _moveAction="Move" _jumpAction="Metroidvania.Jump" _dashAction="Metroidvania.Dash" _attackAction="Metroidvania.Attack" _heavyAction="Metroidvania.HeavyAttack" _guardAction="Metroidvania.Guard" _useAction="Metroidvania.Use" _flaskAction="Metroidvania.Flask" _charmAction="Metroidvania.Charm" _focusAction="Metroidvania.Focus" _toolAction="Metroidvania.Tool" _crestAction="Metroidvania.Crest" _listenAction="Metroidvania.Listen" _charmNextAction="Metroidvania.CharmNext" _playerBody="5" _corpseBody="6" _enemySize="0.9,1,0.9" _startupScale="1.4" _markerSize="0.5,0.5,0.5">
 						<_listEnemyBody>
 							<item>20</item>
 							<item>21</item>

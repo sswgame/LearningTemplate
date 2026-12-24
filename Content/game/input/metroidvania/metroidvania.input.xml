@@ -51,6 +51,10 @@
 		<bind source="Key" code="T"/>
 		<bind source="Gamepad" code="DPadLeft"/>
 	</action>
+	<action name="Metroidvania.CharmNext" layer="Metroidvania" trigger="Pressed">
+		<bind source="Key" code="N"/>
+		<bind source="Gamepad" code="DPadRight"/>
+	</action>
 	<action name="Metroidvania.Charm" layer="Metroidvania" trigger="Pressed">
 		<bind source="Key" code="C"/>
 		<bind source="Gamepad" code="Back"/>

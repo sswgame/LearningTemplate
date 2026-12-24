@@ -359,6 +359,7 @@ namespace sw
 
         const vector<MetroidvaniaCrestDef>&   getCrests() const { return _crestCatalog.getAll(); }
         const vector<MetroidvaniaSynergyDef>& getSynergies() const { return _synergyCatalog.getAll(); }
+        const vector<MetroidvaniaQuestDef>&   getQuests() const { return _questCatalog.getAll(); }
         const vector<MetroidvaniaSiteDef>&    getSites() const { return _siteCatalog.getAll(); }
         const vector<MetroidvaniaEnemyDef>&   getEnemies() const { return _enemyCatalog.getAll(); }
         const vector<MetroidvaniaAbilityDef>& getAbilities() const { return _abilityCatalog.getAll(); }

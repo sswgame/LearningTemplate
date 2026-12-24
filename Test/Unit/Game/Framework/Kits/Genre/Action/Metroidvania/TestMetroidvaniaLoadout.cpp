@@ -397,6 +397,14 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, SynergyNeedsBothCharmsAndCompassNe
     SW_EXPECT_TRUE( loadout.equip( second ) == sw::MetroidvaniaTrinketResult::Equipped );
     SW_EXPECT_NEAR( 1.5f, loadout.computeSynergyDamageScale(), kLoadoutTolerance );
     SW_EXPECT_TRUE( loadout.hasCompass() );
+    SW_EXPECT_TRUE( loadout.toggle( second ) == sw::MetroidvaniaTrinketResult::Unequipped );
+    SW_EXPECT_TRUE( loadout.toggle( second ) == sw::MetroidvaniaTrinketResult::Equipped );
+
+    // 조합이 없는 부적을 가리키면 만들지 않는다
+    SW_EXPECT_LOG( "MetroidvaniaTrinketLoadout.CharmNotTrinket" );
+    sw::ItemCatalog onlyFirst;
+    SW_REQUIRE_TRUE( onlyFirst.loadFromDetachedText( R"(<ItemCatalog><Item id="a" name="A"><MetroidvaniaTrinket cost="1"/></Item></ItemCatalog>)", "synergy" ) );
+    SW_EXPECT_FALSE( sw::MetroidvaniaTrinketLoadout::make( catalog, onlyFirst ).has_value() );
 }
 
 /**
@@ -494,7 +502,7 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, StateRoundTripAndRejection )
  */
 SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, PickupCharmMustBeATrinketItem )
 {
-    SW_EXPECT_LOG( "MetroidvaniaTrinketLoadout.PickupCharmNotTrinket" );
+    SW_EXPECT_LOG( "MetroidvaniaTrinketLoadout.CharmNotTrinket" );
     sw::MetroidvaniaCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<Metroidvania><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <Defense><Parry><Window grade="Perfect"/></Parry></Defense>

@@ -116,7 +116,9 @@ namespace sw
         PROPERTY()
         uint8 _bFlaskPressed{ SW_FALSE }; ///< 물약을 마신다
         PROPERTY()
-        uint8 _bCharmPressed{ SW_FALSE }; ///< 쉬는 곳 곁에서 부적을 모두 끼거나 벗는다
+        uint8 _bCharmPressed{ SW_FALSE }; ///< 쉬는 곳 곁에서 고른 부적을 끼거나 벗는다
+        PROPERTY()
+        uint8 _bCharmNextPressed{ SW_FALSE }; ///< 쉬는 곳 곁에서 다음 부적을 고른다
         PROPERTY()
         uint8 _bFocusHeld{ SW_FALSE }; ///< 영혼으로 집중 회복(땅에서 누른 채, 문장이 허락하면 공중에서도)
         PROPERTY()
@@ -129,16 +131,17 @@ namespace sw
         /** @brief 앞 입력 @p queued 가 아직 쓰이지 않은 누름을 이 입력의 누름에 합칩니다(이동 · 든 상태는 이 입력이 이긴다). */
         void mergeQueuedPresses( const MetroidvaniaPlayerCommand& queued )
         {
-            _bJumpPressed   = static_cast<uint8>( _bJumpPressed | queued._bJumpPressed );
-            _bDashPressed   = static_cast<uint8>( _bDashPressed | queued._bDashPressed );
-            _bAttackPressed = static_cast<uint8>( _bAttackPressed | queued._bAttackPressed );
-            _bParryPressed  = static_cast<uint8>( _bParryPressed | queued._bParryPressed );
-            _bUsePressed    = static_cast<uint8>( _bUsePressed | queued._bUsePressed );
-            _bFlaskPressed  = static_cast<uint8>( _bFlaskPressed | queued._bFlaskPressed );
-            _bCharmPressed  = static_cast<uint8>( _bCharmPressed | queued._bCharmPressed );
-            _bToolPressed   = static_cast<uint8>( _bToolPressed | queued._bToolPressed );
-            _bCrestPressed  = static_cast<uint8>( _bCrestPressed | queued._bCrestPressed );
-            _bListenPressed = static_cast<uint8>( _bListenPressed | queued._bListenPressed );
+            _bJumpPressed      = static_cast<uint8>( _bJumpPressed | queued._bJumpPressed );
+            _bDashPressed      = static_cast<uint8>( _bDashPressed | queued._bDashPressed );
+            _bAttackPressed    = static_cast<uint8>( _bAttackPressed | queued._bAttackPressed );
+            _bParryPressed     = static_cast<uint8>( _bParryPressed | queued._bParryPressed );
+            _bUsePressed       = static_cast<uint8>( _bUsePressed | queued._bUsePressed );
+            _bFlaskPressed     = static_cast<uint8>( _bFlaskPressed | queued._bFlaskPressed );
+            _bCharmPressed     = static_cast<uint8>( _bCharmPressed | queued._bCharmPressed );
+            _bCharmNextPressed = static_cast<uint8>( _bCharmNextPressed | queued._bCharmNextPressed );
+            _bToolPressed      = static_cast<uint8>( _bToolPressed | queued._bToolPressed );
+            _bCrestPressed     = static_cast<uint8>( _bCrestPressed | queued._bCrestPressed );
+            _bListenPressed    = static_cast<uint8>( _bListenPressed | queued._bListenPressed );
         }
     };
 
@@ -323,6 +326,10 @@ namespace sw
         }
         /** @brief 지금 문장입니다. 문장이 없는 카탈로그면 nullptr 입니다. */
         const MetroidvaniaCrestDef* findCurrentCrest() const;
+        /** @brief 고르는 중인 부적입니다. 가진 것이 없으면 비어 있다. */
+        hashed_string findCursorCharm() const;
+        FUNCTION( Watch = "Metroidvania.CharmCursor", Tooltip = "Index of the selected charm" )
+        int32 getCharmCursor() const { return _charmCursor; }
         FUNCTION( Watch = "Metroidvania.Crest", Tooltip = "Index of the crest worn" )
         int32 getCrestIndex() const { return _crest; }
         FUNCTION( Watch = "Metroidvania.ToolAmmo", Tooltip = "Tools left to throw" )
@@ -399,7 +406,9 @@ namespace sw
         /** @brief 적이 전리품 표를 하나라도 적었는지 반환합니다(그러면 `_lootDataPath` 가 필수다). */
         bool needsLootCatalog() const;
         /** @brief 쉬는 곳 곁에서만 부적을 모두 끼거나 벗습니다(쉬지 않는다 — 쉬면 적이 다시 나온다). */
-        void toggleCharms();
+        void stepCharms();
+        /** @brief 공격 간격(문장 배율 포함)을 겁니다. */
+        void startAttackCooldown();
         void killPlayer();
         /** @brief 되살아날 지점(없으면 시작 자리)에 몸을 세웁니다. */
         void            respawnPlayer();
@@ -521,6 +530,8 @@ namespace sw
         Duration _focusedDuration{}; ///< 지금 집중을 누른 채 버틴 시간
         PROPERTY( RuntimeState )
         int32 _focusCount{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _charmCursor{ 0 };
         PROPERTY( RuntimeState )
         int32 _pogoCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )

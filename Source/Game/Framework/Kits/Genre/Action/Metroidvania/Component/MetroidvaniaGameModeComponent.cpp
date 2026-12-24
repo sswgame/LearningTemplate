@@ -131,29 +131,6 @@ namespace sw
             SW_LOG_ERROR_ID( "Metroidvania.UnknownSite", "Metroidvania game mode: site '%#' is not in the catalog - the game does not open", site._siteID.c_str() );
             bAllFound = false;
         }
-        // 카탈로그 안의 연결(문장 → 도구, 의뢰 · 도전 → 적, 지점 → 의뢰 · 도전)이 깨졌으면 그 판은 열지 않는다.
-        const auto report = [&bAllFound]( bool bFound, const hashed_string& owner, const hashed_string& missing )
-        {
-            if ( bFound )
-                return;
-            SW_LOG_ERROR_ID( "Metroidvania.UnknownReference", "Metroidvania game mode: '%#' names unknown '%#' - the game does not open", owner.c_str(), missing.c_str() );
-            bAllFound = false;
-        };
-        for ( const MetroidvaniaCrestDef& crest : _pCatalog->getCrests() )
-        {
-            report( crest._tool.empty() || _pCatalog->findTool( crest._tool ) != nullptr, crest._id, crest._tool );
-        }
-        for ( const MetroidvaniaSiteDef& site : _pCatalog->getSites() )
-        {
-            const MetroidvaniaQuestDef* pQuest = _pCatalog->findQuest( site._quest );
-            const MetroidvaniaRushDef*  pRush  = _pCatalog->findRush( site._rush );
-            report( site._quest.empty() || pQuest != nullptr, site._id, site._quest );
-            report( site._rush.empty() || pRush != nullptr, site._id, site._rush );
-            if ( pQuest != nullptr )
-                report( _pCatalog->findEnemy( pQuest->_enemy ) != nullptr, pQuest->_id, pQuest->_enemy );
-            if ( pRush != nullptr )
-                report( _pCatalog->findEnemy( pRush->_enemy ) != nullptr, pRush->_id, pRush->_enemy );
-        }
         return bAllFound;
     }
 
@@ -255,6 +232,7 @@ namespace sw
         _focusCount        = 0;
         _pogoCount         = 0;
         _crest             = 0;
+        _charmCursor       = 0;
         _toolHitCount      = 0;
         _quest             = hashed_string{};
         _questKills        = 0;
@@ -438,14 +416,31 @@ namespace sw
         return true;
     }
 
-    void MetroidvaniaGameModeComponent::toggleCharms()
+    void MetroidvaniaGameModeComponent::stepCharms()
     {
         const optional<int32> found = findSiteInReach();
         if ( found.has_value() == false )
             return;
         const MetroidvaniaSiteDef* const pSite = _pCatalog->findSite( _listSitePlacement[static_cast<size_t>( *found )]._siteID.key() );
         if ( pSite != nullptr && pSite->_bRest )
-            requireRun()._loadout.toggleAll(); // shortcut: 부적 고르기 UI 가 없어 한 키로 전부 끼고 벗는다
+        {
+            MetroidvaniaTrinketLoadout&  loadout   = requireRun()._loadout;
+            const vector<hashed_string>& listOwned = loadout.getOwned();
+            if ( listOwned.empty() )
+                return;
+            if ( _command._bCharmNextPressed == SW_TRUE )
+                _charmCursor = static_cast<int32>( ( static_cast<size_t>( _charmCursor ) + 1 ) % listOwned.size() );
+            if ( _command._bCharmPressed == SW_TRUE )
+                (void)loadout.toggle( listOwned[static_cast<size_t>( _charmCursor ) % listOwned.size()] );
+        }
+    }
+
+    hashed_string MetroidvaniaGameModeComponent::findCursorCharm() const
+    {
+        if ( _run.has_value() == false || _run->_loadout.getOwned().empty() )
+            return hashed_string{};
+        const vector<hashed_string>& listOwned = _run->_loadout.getOwned();
+        return listOwned[static_cast<size_t>( _charmCursor ) % listOwned.size()];
     }
 
     void MetroidvaniaGameModeComponent::swing( const MetroidvaniaSwing& strength )
@@ -476,6 +471,12 @@ namespace sw
         }
     }
 
+    void MetroidvaniaGameModeComponent::startAttackCooldown()
+    {
+        const MetroidvaniaCrestDef* pCrest = findCurrentCrest();
+        _attackCooldown.start( _playerAttackInterval.scaledBy( pCrest != nullptr ? pCrest->_intervalScale : 1.0f ) );
+    }
+
     void MetroidvaniaGameModeComponent::stepPlayerCombat( StepSeconds step )
     {
         MetroidvaniaRun& run = requireRun();
@@ -489,8 +490,7 @@ namespace sw
         const bool bCanSwing   = bWantsLight && _attackCooldown.isActive() == false && run._player.tryAttack();
         if ( bCanSwing )
         {
-            const MetroidvaniaCrestDef* pCrest = findCurrentCrest();
-            _attackCooldown.start( _playerAttackInterval.scaledBy( pCrest != nullptr ? pCrest->_intervalScale : 1.0f ) );
+            startAttackCooldown();
             getSoundQueue().queueEvent( _swingSound );
             swing( MetroidvaniaSwing{} );
         }
@@ -533,7 +533,7 @@ namespace sw
         strength._poiseScale  = _heavyPoiseScale * ( bFull ? _fullChargeScale : 1.0f );
         strength._bHeavy      = SW_TRUE;
         _chargedSwingCount += bFull ? 1 : 0;
-        _attackCooldown.start( _playerAttackInterval );
+        startAttackCooldown();
         getSoundQueue().queueEvent( _swingSound );
         swing( strength );
     }
@@ -926,8 +926,8 @@ namespace sw
         stepMarkers();
         if ( _command._bUsePressed == SW_TRUE && carveNearby() == false )
             interactWithSite();
-        if ( _command._bCharmPressed == SW_TRUE )
-            toggleCharms();
+        if ( _command._bCharmPressed == SW_TRUE || _command._bCharmNextPressed == SW_TRUE )
+            stepCharms();
         if ( _flags.hasFlag( _goalFlag ) == false )
             return;
         finishMatch( MatchResult::Win );
