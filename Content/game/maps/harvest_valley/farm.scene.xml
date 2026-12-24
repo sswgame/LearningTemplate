@@ -1204,6 +1204,7 @@
 							<item>Farm.Ship</item>
 							<item>Farm.Buy</item>
 							<item>Farm.Sleep</item>
+							<item>Farm.Talk</item>
 							<item>Status</item>
 						</_listButton>
 						<_listAnalog />

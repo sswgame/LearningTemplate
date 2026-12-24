@@ -13,6 +13,8 @@
   <Place id="pierre_house" area="town" position="22 0 2"/>
   <Place id="harvey_house" area="town" position="32 0 8"/>
   <Place id="linus_tent" area="hills" position="2 0 30"/>
+  <!-- 밭 어귀 — 농부가 걸어서 닿는 곳이다(말 걸기) -->
+  <Place id="farm_gate" area="town" position="8.5 0 -1.2"/>
 
   <Spot id="square_bench_west" kind="Bench" area="town" position="18 0 14"/>
   <Spot id="square_bench_east" kind="Bench" area="town" position="22 0 14"/>
@@ -42,6 +44,10 @@
     </Routine>
     <Routine id="rain_indoors" priority="10" weathers="rain">
       <Block start="17:00" end="22:00" activity="StayHome"/>
+    </Routine>
+    <!-- 아침마다 밭 어귀에 들른다. -->
+    <Routine id="morning_visit">
+      <Block start="7:00" end="8:00" activity="GoTo" place="farm_gate"/>
     </Routine>
   </NPC>
 

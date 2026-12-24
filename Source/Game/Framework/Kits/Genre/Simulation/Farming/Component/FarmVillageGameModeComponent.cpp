@@ -120,14 +120,25 @@ namespace sw
         }
     }
 
-    bool FarmVillageGameModeComponent::talkTo( const hashed_string& npcID )
+    bool FarmVillageGameModeComponent::talkToVillager( const float3& position )
     {
-        for ( int32 npcIndex = 0; npcIndex < _schedule.getNPCCount(); ++npcIndex )
+        optional<int32> nearest;
+        float32         nearestDistance = _talkRadius;
+        for ( int32 npcIndex = 0; npcIndex < static_cast<int32>( _listPosition.size() ); ++npcIndex )
         {
-            if ( _schedule.getNPCID( npcIndex ) == npcID )
-                return _schedule.pushInterruption( npcIndex, hashed_string( "Talk" ) );
+            const float3  spot     = _listPosition[static_cast<size_t>( npcIndex )];
+            const float32 distance = float3{ spot._x - position._x, 0.0f, spot._z - position._z }.getLength();
+            if ( distance <= nearestDistance )
+            {
+                nearest         = npcIndex;
+                nearestDistance = distance;
+            }
         }
-        return false;
+        if ( nearest.has_value() == false || _schedule.pushInterruption( *nearest, hashed_string( "Talk" ) ) == false )
+            return false;
+        SW_LOG_INFO_ID( "FarmVillageGameMode.Talk", "[Village] %# 에게 말을 걸었다", _schedule.getNPCID( *nearest ).c_str() );
+        ++_talkCount;
+        return true;
     }
 
     void FarmVillageGameModeComponent::registerSignificancePolicy( GameObjectManager& manager )

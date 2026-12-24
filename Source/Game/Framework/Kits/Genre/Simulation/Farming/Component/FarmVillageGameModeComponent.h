@@ -69,8 +69,11 @@ namespace sw
         void           collectNeighborPositions( int32 npcIndex, vector<float3>& outListPosition ) const;
         const NavGrid& getNavGrid() const { return _navGrid; }
         float32        getBodySnapDistance() const { return _bodySnapDistance; }
-        /** @brief 일정 NPC @p npcID 에게 말을 겁니다(일정의 끼어들기 `Talk`). 말을 나누는 동안 그 마을 사람은 거리와 무관하게 가장 중요합니다. 없는 id 면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "village.talk", Tooltip = "Start a talk interruption for a schedule NPC" ) bool talkTo( const hashed_string& npcID );
+        /**
+         * @brief @p position(절대)에서 `_talkRadius` 안의 가장 가까운 마을 사람에게 말을 겁니다(일정의 끼어들기 `Talk`). 말을 나누는 동안 그 마을 사람은 거리와 무관하게 가장 중요합니다.
+         * @return 가까이에 사람이 없으면 false 입니다.
+         */
+        bool talkToVillager( const float3& position );
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -123,6 +126,10 @@ namespace sw
         PROPERTY( Category = "Navigation", DisplayName = "Body Slow Distance", Tooltip = "The body starts slowing this close to its scheduled spot (lag is about this / catch up scale)",
                   Min = 0.0, Units = m )
         float32 _bodySlowDistance{ 1.0f };
+        PROPERTY( Category = "Friendship", DisplayName = "Talk Radius", Tooltip = "The farmer can talk to a villager scheduled within this distance", Min = 0.0, Units = m )
+        float32 _talkRadius{ 3.0f };
+        PROPERTY( Transient, ReadOnly, Watch = "Village.TalkCount", Tooltip = "Times the farmer talked to a villager since the scene started" )
+        int32 _talkCount{ 0 };
 
         BoundAssetRef<ScheduleCatalog> _pCatalog;
         PROPERTY( Transient )
