@@ -31,6 +31,12 @@
 	<action name="CreatureTown.Nap" layer="CreatureTown" trigger="Pressed">
 		<bind source="Key" code="N"/>
 	</action>
+	<action name="CreatureTown.Feed" layer="CreatureTown" trigger="Pressed">
+		<bind source="Key" code="H"/>
+	</action>
+	<action name="CreatureTown.Inherit" layer="CreatureTown" trigger="Pressed">
+		<bind source="Key" code="O"/>
+	</action>
 	<action name="CreatureTown.Invite" layer="CreatureTown" trigger="Pressed">
 		<bind source="Key" code="I"/>
 	</action>

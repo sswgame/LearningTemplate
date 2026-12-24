@@ -18,6 +18,7 @@
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/CharacterGrowthComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
@@ -108,6 +109,14 @@ namespace sw
         const bool   bUsable = index < _listActivityRule.size() && _listActivityValid[index] != SW_FALSE;
         if ( bUsable == false || evaluateRule( _listActivityRule[index] ) == false )
             return RaisingResult::ConditionFailed;
+        if ( pActivity->_cost.empty() == false )
+        {
+            InventoryComponent* const pBag   = getOwner().getComponent<InventoryComponent>();
+            const bool                bOpen  = pBag != nullptr && pBag->isOpen();
+            const bool                bSpent = bOpen && pBag->requireInventory().consumeItem( pActivity->_cost.key(), 1 );
+            if ( bSpent == false )
+                return RaisingResult::NoMaterial;
+        }
 
         ++_usedSlots;
         const int32 fatiguePenalty = MathUtil::max( 0, _fatigue - kSafeFatigue );

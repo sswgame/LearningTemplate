@@ -83,6 +83,11 @@
 								</_listGain>
 							</RaisingActivityDef>
 							<RaisingActivityDef _id="nap" _fatigue="-40" _mood="5" />
+							<RaisingActivityDef _id="feed" _fatigue="-10" _mood="15" _cost="herb_wild">
+								<_listGain>
+									<RaisingGain _statID="stamina" _amount="1" />
+								</_listGain>
+							</RaisingActivityDef>
 						</_listActivity>
 						<_listForm>
 							<RaisingFormDef _form="guardian" _when="raisingStat(stamina) >= 10" _flag="meadow.sproutGuardian" />
@@ -183,11 +188,14 @@
 						                           _houseX="4"
 						                           _houseY="3"
 						                           _houseCapacity="2"
-						                           _inviteAction="CreatureTown.Invite">
+						                           _inviteAction="CreatureTown.Invite"
+						                           _inheritAction="CreatureTown.Inherit"
+						                           _inheritPartner="VillageState">
 						<_listRaisingInput>
 							<CreatureTownRaisingInput _action="CreatureTown.Train" _activity="run" />
 							<CreatureTownRaisingInput _action="CreatureTown.Play" _activity="play" />
 							<CreatureTownRaisingInput _action="CreatureTown.Nap" _activity="nap" />
+							<CreatureTownRaisingInput _action="CreatureTown.Feed" _activity="feed" />
 						</_listRaisingInput>
 						<_listObjectView>
 							<CreatureTownObjectView _object="grass" _prefab="guid:7f6aa4c55764768508a9a87826b53f2e" />
