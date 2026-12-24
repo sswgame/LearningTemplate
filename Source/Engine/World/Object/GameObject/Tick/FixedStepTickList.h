@@ -63,15 +63,15 @@ namespace sw
          * @details 서명은 `void ( T::* )( const FixedStepContext& )` 여야 컴파일된다(`FixedStepMethodClass`). 반환은 `addFunction` 과 같다.
          */
         template <auto TMethod>
-        bool add( Component& component, FixedStepGroup group, TickPhase phase )
+        bool add( Component& component, FixedStepGroup group, TickPhase phase, FixedStepScope scope = FixedStepScope::OwnerClock )
         {
-            return addFunction( component, group, phase, &runFixedStepBatch<TMethod> );
+            return addFunction( component, group, phase, &runFixedStepBatch<TMethod>, scope );
         }
         /**
          * @brief @p component 의 그룹 @p group 함수를 @p pFunction 으로 둡니다. 처음이면 단계 @p phase 의 끝에 켜진 구성원으로 넣습니다.
          * @return 넣었으면 true. 그 그룹이 이미 있거나, 이미 다른 단계의 구성원이면(오류를 남긴다) false 입니다.
          */
-        bool addFunction( Component& component, FixedStepGroup group, TickPhase phase, FixedStepBatchFunction pFunction );
+        bool addFunction( Component& component, FixedStepGroup group, TickPhase phase, FixedStepBatchFunction pFunction, FixedStepScope scope = FixedStepScope::OwnerClock );
         /** @brief @p component 가 그룹 @p group 에 등록했으면 true 입니다(진단 · 테스트). */
         bool isRegistered( const Component& component, FixedStepGroup group ) const;
         /** @brief @p component 를 모든 그룹에서 뺍니다. 그 단계의 끝 구성원이 그 자리로 옵니다. 없으면 아무것도 하지 않습니다(false). */
@@ -100,6 +100,7 @@ namespace sw
         {
             Component*                                        _pComponent{ nullptr };
             EnumArray<FixedStepGroup, FixedStepBatchFunction> _arrFunction{}; ///< 등록하지 않은 그룹은 nullptr
+            FixedStepScope                                    _scope{ FixedStepScope::OwnerClock };
             uint8                                             _bEnabled{ SW_TRUE };
         };
         /** @brief 그룹 구간 하나입니다 — `_arrListComponent[group]` 의 `[_start, _start + _count)` 에 함수 하나를 부른다. */
@@ -108,6 +109,7 @@ namespace sw
             FixedStepBatchFunction _pFunction{ nullptr };
             uint32                 _start{ 0 };
             uint32                 _count{ 0 };
+            FixedStepScope         _scope{ FixedStepScope::OwnerClock };
         };
 
         /** @brief 낡았으면 모든 그룹의 구간을 다시 짓습니다. */

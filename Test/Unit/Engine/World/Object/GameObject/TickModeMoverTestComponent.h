@@ -282,9 +282,9 @@ namespace sw
         vector<float32>                _listDeltaSeconds;
         vector<uint32>                 _listLeaderTickCount; ///< 틱마다 본 `_pLeader` 의 틱 수
         TickStepRecorderTestComponent* _pLeader{ nullptr };
-        uint32                         _repeatTickCount    = 0; ///< `GameObject::isRepeatTick` 이 참인 틱 수
+        uint32                         _extraStepTickCount    = 0; ///< 객체 시계만 도는 추가 걸음(`SceneTimeClocks::isExtraStep`)에서 받은 틱 수
         uint32                         _deferredCount      = 0; ///< 틱이 미룬 일이 돈 수
-        uint32                         _deferredFirstCount = 0; ///< 그중 `isRepeatTick` 이 거짓일 때 돈 수
+        uint32                         _deferredFirstCount = 0; ///< 그중 추가 걸음이 아닐 때 돈 수
         uint32                         _framePassCount     = 0; ///< 컴포넌트 프레임 시스템이 부른 수
 
         void countFramePass( GameObjectManager& ) { ++_framePassCount; }
@@ -306,12 +306,12 @@ namespace sw
             _listDeltaSeconds.push_back( context.getDeltaTime().count() );
             if ( _pLeader != nullptr )
                 _listLeaderTickCount.push_back( static_cast<uint32>( _pLeader->_listDeltaSeconds.size() ) );
-            if ( getOwner().isRepeatTick() )
-                ++_repeatTickCount;
+            if ( getOwner().getManager()->getTimeClocks().isExtraStep() )
+                ++_extraStepTickCount;
             context.deferPostTickOnComponent( *this, []( TickStepRecorderTestComponent& self )
             {
                 ++self._deferredCount;
-                if ( self.getOwner().isRepeatTick() == false )
+                if ( self.getOwner().getManager()->getTimeClocks().isExtraStep() == false )
                     ++self._deferredFirstCount;
             } );
             SceneComponent* const pRoot = getOwner().getComponent<SceneComponent>();

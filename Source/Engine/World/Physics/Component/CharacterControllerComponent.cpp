@@ -131,7 +131,7 @@ namespace sw
 
     void CharacterControllerComponent::addSurfaceVelocity( const float3& velocity )
     {
-        if ( getOwner().isRepeatTick() )
+        if ( getOwner().isSteppedOut() )
             return; // 물리 프레임마다 쌓는 값이다 — 배속 걸음이 곱하지 않는다
         _commandSlot.edit( [&velocity]( CharacterCommand3D& command )
         { command._pendingSurfaceVelocity += velocity; } );
@@ -145,7 +145,7 @@ namespace sw
 
     void CharacterControllerComponent::applyPhysicsField( const PhysicsFieldSample& sample )
     {
-        if ( getOwner().isRepeatTick() )
+        if ( getOwner().isSteppedOut() )
             return; // 가속 · 흐름은 합이다(`PhysicsFieldSample::combine`)
         _commandSlot.edit( [&sample]( CharacterCommand3D& command )
         { command._pendingField.combine( sample ); } );
@@ -390,7 +390,7 @@ namespace sw
             return;
         // 씬의 고정 스텝을 나눠 쓰므로 오브젝트 배속은 이 캐릭터의 적분 시간에 곱하고 큐에 넣는 속도에 곱한다. 멈춘 시계(0)는 스텝을 돌지 않고, 입력 칸은
         // 남아 다시 흐를 때 쓴다.
-        const float32 timeScale = getOwner().computeTimeScale();
+        const float32 timeScale = getOwner().computePhysicsTimeScale();
         if ( timeScale <= 0.0f )
         {
             _previousPosition  = _state._position;

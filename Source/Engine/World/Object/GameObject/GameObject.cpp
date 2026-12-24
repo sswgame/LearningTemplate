@@ -381,9 +381,14 @@ namespace sw
         return clocks.getRelativeScale( getTimeClock() );
     }
 
-    bool GameObject::isRepeatTick() const
+    float32 GameObject::computePhysicsTimeScale() const
     {
-        return _pOwnerManager != nullptr && static_cast<const GameObjectManager*>( _pOwnerManager )->getTimeClocks().isExtraStep();
+        return MathUtil::min( computeTimeScale(), 1.0f );
+    }
+
+    bool GameObject::isSteppedOut() const
+    {
+        return _pOwnerManager != nullptr && static_cast<const GameObjectManager*>( _pOwnerManager )->getTimeClocks().isSteppedOut( getTimeClock() );
     }
 
     void GameObject::refreshActiveInHierarchy()

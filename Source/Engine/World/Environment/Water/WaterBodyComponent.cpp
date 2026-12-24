@@ -230,7 +230,7 @@ namespace sw
         _spatialEntry                   = grid.add( WaterBodyComponentInternal::kSpatialLayer, *this, *this, computeSurfaceRadius() );
         grid.addLayerReader( WaterBodyComponentInternal::kSpatialLayer );
         // 부력 컴포넌트(Joint 단계)와 같은 자리다 — 바디의 이번 스텝 명령(Body 단계) 뒤에 충격량을 더한다.
-        (void)manager.getFixedStepTickList().add<&WaterBodyComponent::applyFloatingBodies>( *this, FixedStepGroup::PreStep, TickPhase::Normal );
+        (void)manager.getFixedStepTickList().add<&WaterBodyComponent::applyFloatingBodies>( *this, FixedStepGroup::PreStep, TickPhase::Normal, FixedStepScope::EveryClockGroup );
         if ( isPostLoadPending() == false ) // 로드한 수면은 `onPostLoad` 가 한 번 짓는다(같은 배치의 지형이 등록된 뒤)
             rebuildSurface();
     }
@@ -264,7 +264,7 @@ namespace sw
         }
         for ( const RigidBodyComponent* pRigid : pManager->getComponentRegistry().getAll<RigidBodyComponent>() )
         {
-            if ( pRigid != nullptr )
+            if ( pRigid != nullptr && context.getClockGroup().contains( pRigid->getOwner().getTimeClock() ) )
                 WaterBodyComponentInternal::floatBody( *pManager, *pRigid, context, *pScene );
         }
     }

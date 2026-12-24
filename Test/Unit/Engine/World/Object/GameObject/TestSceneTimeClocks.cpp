@@ -147,10 +147,10 @@ SW_TEST_CASE( SceneTimeClocksTest, FasterClockTicksInOneTimesSteps )
     {
         SW_EXPECT_EQUAL( pass + 1, pFollower->_listLeaderTickCount[pass] );
     }
-    SW_EXPECT_EQUAL( 3u, pLeader->_repeatTickCount );
+    SW_EXPECT_EQUAL( 3u, pLeader->_extraStepTickCount );
     SW_EXPECT_EQUAL( kFrame.count() * 4.0f, pRoot->getLocalPosition()._x );
     SW_EXPECT_EQUAL( size_t{ 1 }, pNormal->_listDeltaSeconds.size() );
-    SW_EXPECT_EQUAL( 0u, pNormal->_repeatTickCount );
+    SW_EXPECT_EQUAL( 0u, pNormal->_extraStepTickCount );
     SW_EXPECT_FALSE( clocks.isExtraStep() ); // 프레임 사이의 게임 코드는 추가 걸음이 아니다
     SW_EXPECT_FALSE( clocks.isSteppedOut( SceneTimeClocks::kWorldClock ) );
 }
@@ -333,7 +333,7 @@ SW_TEST_CASE( SceneTimeClocksTest, FasterWorldRepeatsTheSceneStep )
     {
         SW_EXPECT_EQUAL( kFrame.count(), deltaSeconds );
     }
-    SW_EXPECT_EQUAL( 0u, pRecorder->_repeatTickCount ); // 걸음마다 물리도 돈다 — 쌓는 입력을 거르지 않는다
+    SW_EXPECT_EQUAL( 0u, pRecorder->_extraStepTickCount ); // 걸음마다 물리도 돈다 — 쌓는 입력을 거르지 않는다
 }
 
 /** @brief [SceneTimeClocksTest] 소수 배속 시계는 1 배속을 넘지 않는 걸음으로 고르게 나뉘고, 멈춘 시계는 델타 0 으로 한 번 돈다 */

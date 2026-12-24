@@ -311,6 +311,8 @@ namespace sw
 
         // IPhysicsScene3D
         void                                 step( float32 fixedDeltaTime ) override;
+        void                                 beginPartialStep( const IPhysicsStepFilter& filter ) override;
+        void                                 endPartialStep() override;
         const vector<PhysicsContactEvent3D>& getContactEvents() const override { return _listContactEvent; }
         void                                 setContactStayListener( uint64 userData, bool bListen ) override { _contactTracker.setStayListener( userData, bListen ); }
         void                                 setGravity( const float3& gravity ) override;
@@ -500,6 +502,10 @@ namespace sw
         void              setHandle( const JPH::BodyID& bodyID, PhysicsBodyHandle body );
         /** @brief 상태를 싣는 바디인지입니다 — 켜져 있고 캐릭터의 속 바디가 아니다(속 바디는 캐릭터가 짓는다). */
         static bool isSimulationStateBody( const BodyRecord& record ) { return record._bEnabled && record._bCharacterInner == false; }
+        /** @brief 일부만 흐르는 걸음(`beginPartialStep` ~ `endPartialStep`)의 상태입니다 — 세운 바디 · 구속 · 접촉의 걸음 앞 값(정의는 .cpp). */
+        struct PartialStep;
+        /** @brief 일부만 흐르는 걸음에서 두 바디의 접촉이 갱신되는가입니다. 온전한 걸음이면 늘 참입니다. */
+        bool isContactStepped( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB ) const;
         /** @brief 상태를 싣는 바디 하나의 짝 열쇠입니다 — 다시 지은 씬에서 핸들 · Jolt 번호가 달라도 (사용자 값, 차례)는 같다. */
         struct SimulationBody
         {
@@ -685,6 +691,7 @@ namespace sw
         vector<JPH::BodyID>                       _listRemoveIDScratch;          ///< `destroyBodies` 의 Jolt 시스템에서 뺄 번호(용량을 다시 쓴다)
         vector<JPH::BodyID>                       _listDestroyIDScratch;         ///< `destroyBodies` 의 Jolt 에서 지울 번호
         vector<PhysicsBodyHandle>                 _listDestroyedScratch;         ///< `destroyBodies` 가 실제로 지운 바디(추적기 · 쌍 필터에 알린다)
+        unique_ptr<PartialStep>                   _pPartialStep;                 ///< 일부만 흐르는 걸음 중이면 그 상태, 아니면 nullptr
         uint8                                     _bTempFallbackWarned : 1;      ///< 임시 블록이 넘쳐 힙으로 간 것을 이 씬에서 이미 경고했다(씬마다 한 번)
     };
 } // namespace sw

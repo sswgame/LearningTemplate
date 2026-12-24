@@ -259,4 +259,14 @@ namespace sw
         const bool bBothForward = world > 0.0f && own > 0.0f;
         return bBothForward ? own / world : 0.0f;
     }
+
+    void SceneTimeClocks::collectFasterClocks( vector<uint16>& outListClock ) const
+    {
+        outListClock.clear();
+        for ( uint16 index = 0; index < _listClock.size(); ++index )
+        {
+            if ( isUsed( index ) && getRelativeScale( index ) > 1.0f )
+                outListClock.push_back( index );
+        }
+    }
 } // namespace sw

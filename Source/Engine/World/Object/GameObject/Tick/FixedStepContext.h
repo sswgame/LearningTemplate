@@ -10,6 +10,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/span.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
@@ -34,6 +35,38 @@ namespace sw
         Count
     };
 
+    /** @brief 고정 스텝 훅을 어느 객체의 차례에 부르는지입니다(`FixedStepTickList::add`). */
+    ENUM()
+    enum class FixedStepScope : uint8
+    {
+        OwnerClock,     ///< 주인 오브젝트의 시계가 흐르는 걸음에만
+        EveryClockGroup ///< 시계 묶음마다 — 다른 오브젝트의 바디를 미는 훅(물)은 그 묶음의 바디만 민다
+    };
+
+    /**
+     * @struct FixedStepClockGroup
+     * @brief 고정 스텝을 함께 도는 객체 시계 묶음입니다. 세계보다 빠른 시계는 시계마다 한 묶음이고, 나머지 시계는 모두 세계 묶음(0)입니다.
+     */
+    struct FixedStepClockGroup
+    {
+        span<const uint16> _listFastClock{};     ///< 지금 세계보다 빠른 시계. 비면 묶음이 하나라 거르지 않는다
+        uint64             _lastStepSerial{ 0 }; ///< 이 묶음이 마지막으로 돈 고정 스텝의 번호(`RigidBodyMotion` 의 깨어 있음 표시)
+        uint16             _clock{ 0 };          ///< 이 묶음의 시계. 0 은 세계 묶음
+
+        /** @brief 시계 @p clock 의 오브젝트가 이 묶음인가입니다. */
+        bool contains( uint16 clock ) const
+        {
+            if ( _clock != 0 )
+                return clock == _clock;
+            for ( const uint16 fastClock : _listFastClock )
+            {
+                if ( fastClock == clock )
+                    return false;
+            }
+            return true;
+        }
+    };
+
     /**
      * @class FixedStepContext
      * @brief 고정 스텝 훅 하나가 받는 문맥입니다 — 틱 문맥(`TickContext`)처럼 훅 서명을 하나로 맞춘다. 그룹마다 뜻 있는 칸만 읽는다.
@@ -42,8 +75,10 @@ namespace sw
     class FixedStepContext final
     {
     public:
-        FixedStepContext( ScenePhysicsSubsystem& physics, float32 frameDeltaTime, float32 fixedDeltaTime, uint32 stepIndex, uint32 stepCount, float32 alpha )
+        FixedStepContext( ScenePhysicsSubsystem& physics, const FixedStepClockGroup& group, float32 frameDeltaTime, float32 fixedDeltaTime, uint32 stepIndex,
+                          uint32 stepCount, float32 alpha )
             : _pPhysics{ &physics }
+            , _group{ group }
             , _frameDeltaTime{ frameDeltaTime }
             , _fixedDeltaTime{ fixedDeltaTime }
             , _stepIndex{ stepIndex }
@@ -51,6 +86,9 @@ namespace sw
             , _alpha{ alpha }
         {
         }
+
+        /** @brief 이 훅이 도는 시계 묶음입니다. 문맥의 시간 · 스텝 번호 · 보간 비는 이 묶음의 것입니다. */
+        const FixedStepClockGroup& getClockGroup() const { return _group; }
 
         /** @brief 이 물리 프레임을 도는 씬 물리입니다. */
         ScenePhysicsSubsystem& getPhysics() const { return *_pPhysics; }
@@ -67,6 +105,7 @@ namespace sw
 
     private:
         ScenePhysicsSubsystem* _pPhysics;
+        FixedStepClockGroup    _group;
         float32                _frameDeltaTime;
         float32                _fixedDeltaTime;
         uint32                 _stepIndex;

@@ -274,8 +274,19 @@ namespace sw
             }
         }
 
-        /** @brief 이번 step 의 이벤트를 @p outListEvent 끝에 붙입니다. 끝난 쌍은 잊습니다. */
+        /**
+         * @brief 이번 step 의 이벤트를 @p outListEvent 끝에 붙입니다. 끝난 쌍은 잊습니다.
+         * @details 유지는 @p isStepped( first, second ) 가 참인 쌍만 냅니다 — 일부만 흐른 걸음에서 서 있던 쌍은 걸음을 지나지 않았습니다(`IPhysicsScene::beginPartialStep`).
+         */
         void flushEvents( vector<Event>& outListEvent )
+        {
+            flushEvents( outListEvent, []( PhysicsBodyHandle /*first*/, PhysicsBodyHandle /*second*/ )
+            { return true; } );
+        }
+
+        /** @brief 위와 같고 유지를 거릅니다. */
+        template <typename TPredicate>
+        void flushEvents( vector<Event>& outListEvent, const TPredicate& isStepped )
         {
             const size_t firstNew = outListEvent.size();
             _listRestartEnd.clear();
@@ -292,7 +303,8 @@ namespace sw
                 }
                 else if ( state._bWasActive && bActive )
                 {
-                    if ( state._bReportStay && state._subContactCount > 0 ) // 모두 쉬는(잠든) 쌍은 유지를 내지 않는다
+                    const bool bHeld = state._bReportStay && state._subContactCount > 0; // 모두 쉬는(잠든) 쌍은 유지를 내지 않는다
+                    if ( bHeld && isStepped( state._first._body, state._second._body ) )
                         outListEvent.push_back( makeEvent( state, PhysicsContactPhase::Stay ) );
                 }
                 else if ( state._bWasActive == false && bActive )

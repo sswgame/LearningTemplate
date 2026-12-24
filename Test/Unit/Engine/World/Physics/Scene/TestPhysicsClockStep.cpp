@@ -1,0 +1,435 @@
+// PhysicsClockStepTest — 세계보다 빠른 객체 시계의 바디 · 캐릭터가 받는 나눈 고정 걸음: 흐르는 쪽은 1 배속 N 프레임과 같고, 서 있는 쪽은 그 걸음이 없던 것과 같다.
+#include "pch.h"
+
+#include "Core/String/Name/hashed_string.h"
+
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
+#include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
+#include "Engine/World/Physics/Component/CharacterControllerComponent.h"
+#include "Engine/World/Physics/Component/RigidBodyComponent.h"
+#include "Engine/World/Physics/IPhysicsScene.h"
+#include "Engine/World/Physics/PhysicsSubsystem.h"
+#include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+#include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
+
+namespace sw
+{
+    /** @brief 틱마다 `_pTarget` 에 `_force` 를 거는 컴포넌트입니다(물리 프레임마다 쌓는 입력). */
+    REFLECT( HideInMenu )
+    class ClockStepDriverTestComponent : public Component
+    {
+    public:
+        REFLECT_BODY();
+
+        RigidBodyComponent* _pTarget{ nullptr };
+        float3              _force{};
+
+        explicit ClockStepDriverTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
+
+        void onTick( TickContext& /*context*/ ) override
+        {
+            if ( _pTarget != nullptr )
+                _pTarget->addForce( _force );
+        }
+    };
+} // namespace sw
+
+SW_TEST_FILE_BEGIN( TestPhysicsClockStep )
+
+using namespace sw;
+
+namespace
+{
+    /** @brief 사용자 값 하나의 바디에만 시간이 흐르게 고릅니다. */
+    class SingleBodyStepFilter final : public IPhysicsStepFilter
+    {
+    public:
+        explicit SingleBodyStepFilter( uint64 userData )
+            : _userData{ userData }
+        {
+        }
+
+        bool isStepped( uint64 userData ) const override { return userData == _userData; }
+
+    private:
+        uint64 _userData;
+    };
+
+    struct PhysicsClockStepTestInternal
+    {
+        static constexpr float32 kFrame         = 1.0f / 64.0f; ///< 고정 스텝(1/60)과 어긋나 프레임마다 걸음 수가 갈린다
+        static constexpr float32 kStep          = 1.0f / 60.0f;
+        static constexpr float32 kClockScale    = 4.0f;
+        static constexpr uint64  kFastUserData  = 100;
+        static constexpr uint64  kFloorUserData = 1;
+
+        static void addFloor( GameObjectManager& manager )
+        {
+            SW_REQUIRE_NOT_NULL( test::PhysicsTestBodies::addBox( manager, "Floor", float3{ 0.0f, -0.5f, 0.0f }, float3{ 40.0f, 0.5f, 40.0f }, PhysicsBodyType::Static ) );
+        }
+
+        static RigidBodyComponent* addCrate( GameObjectManager& manager, const utf8* pName, const float3& position )
+        {
+            return test::PhysicsTestBodies::addBox( manager, pName, position, float3{ 0.5f, 0.5f, 0.5f }, PhysicsBodyType::Dynamic );
+        }
+
+        /** @brief @p object 에 @p target 을 미는 컴포넌트를 답니다. */
+        static void addDriver( GameObject& object, RigidBodyComponent& target, const float3& force )
+        {
+            ClockStepDriverTestComponent* const pDriver = object.addComponent<ClockStepDriverTestComponent>();
+            SW_REQUIRE_NOT_NULL( pDriver );
+            pDriver->_pTarget = &target;
+            pDriver->_force   = force;
+        }
+
+        static uint16 addFastClock( GameObjectManager& manager )
+        {
+            const uint16 fast = manager.getTimeClocks().addClock( SceneTimeClocks::kDefaultGroupClock );
+            SW_EXPECT_TRUE( manager.getTimeClocks().setScale( fast, kClockScale ) );
+            return fast;
+        }
+
+        static void update( GameObjectManager& manager, uint32 frameCount )
+        {
+            for ( uint32 frame = 0; frame < frameCount; ++frame )
+            {
+                manager.update( GameSeconds{ kFrame } );
+            }
+        }
+
+        static void expectSame( const float3& expected, const float3& actual )
+        {
+            SW_EXPECT_EQUAL( expected._x, actual._x );
+            SW_EXPECT_EQUAL( expected._y, actual._y );
+            SW_EXPECT_EQUAL( expected._z, actual._z );
+        }
+
+        static void expectSameBody( const IPhysicsScene3D& expectedScene, PhysicsBodyHandle expected, const IPhysicsScene3D& scene, PhysicsBodyHandle body )
+        {
+            float3     expectedPosition{};
+            float3     position{};
+            quaternion expectedRotation{};
+            quaternion rotation{};
+            SW_REQUIRE_TRUE( expectedScene.getBodyTransform( expected, expectedPosition, expectedRotation ) );
+            SW_REQUIRE_TRUE( scene.getBodyTransform( body, position, rotation ) );
+            expectSame( expectedPosition, position );
+            SW_EXPECT_EQUAL( expectedRotation._z, rotation._z );
+            SW_EXPECT_EQUAL( expectedRotation._w, rotation._w );
+            expectSame( expectedScene.getLinearVelocity( expected ), scene.getLinearVelocity( body ) );
+            expectSame( expectedScene.getAngularVelocity( expected ), scene.getAngularVelocity( body ) );
+        }
+
+        static PhysicsBodyHandle createBox( IPhysicsScene3D& scene, uint64 userData, const float3& position, const float3& halfExtents, PhysicsBodyType type )
+        {
+            PhysicsShapeDesc3D box;
+            box._type        = PhysicsShapeType3D::Box;
+            box._halfExtents = halfExtents;
+            PhysicsBodyDesc3D desc;
+            desc._listShape.push_back( box );
+            desc._position               = position;
+            desc._type                   = type;
+            desc._userData               = userData;
+            const PhysicsBodyHandle body = scene.createBody( desc );
+            SW_EXPECT_TRUE( body.isValid() );
+            return body;
+        }
+
+        static PhysicsBodyHandle createBox2D( IPhysicsScene2D& scene, uint64 userData, const float2& position, const float2& halfExtents, PhysicsBodyType type )
+        {
+            PhysicsShapeDesc2D box;
+            box._type        = PhysicsShapeType2D::Box;
+            box._halfExtents = halfExtents;
+            PhysicsBodyDesc2D desc;
+            desc._listShape.push_back( box );
+            desc._position               = position;
+            desc._type                   = type;
+            desc._userData               = userData;
+            const PhysicsBodyHandle body = scene.createBody( desc );
+            SW_EXPECT_TRUE( body.isValid() );
+            return body;
+        }
+
+        /** @brief 바닥 · 쌓은 상자 · 관절에 매달린 상자 · 키네마틱과 그것이 미는 상자입니다. */
+        struct WorldBodies
+        {
+            static constexpr uint32 kCount = 5;
+
+            PhysicsBodyHandle _arrDynamic[kCount]{};
+            PhysicsBodyHandle _kinematic{};
+
+            void create( IPhysicsScene3D& scene )
+            {
+                const float3 half{ 0.5f, 0.5f, 0.5f };
+                (void)createBox( scene, kFloorUserData, float3{ 0.0f, -0.5f, 0.0f }, float3{ 40.0f, 0.5f, 40.0f }, PhysicsBodyType::Static );
+                _arrDynamic[0] = createBox( scene, 2, float3{ 0.0f, 0.5f, 0.0f }, half, PhysicsBodyType::Dynamic );
+                _arrDynamic[1] = createBox( scene, 3, float3{ 0.2f, 1.55f, 0.0f }, half, PhysicsBodyType::Dynamic );
+                _arrDynamic[2] = createBox( scene, 4, float3{ 0.4f, 2.6f, 0.0f }, half, PhysicsBodyType::Dynamic );
+                _arrDynamic[3] = createBox( scene, 5, float3{ 5.0f, 4.0f, 0.0f }, half, PhysicsBodyType::Dynamic );
+                PhysicsJointDesc3D hinge;
+                hinge._type   = PhysicsJointType::Hinge;
+                hinge._bodyA  = _arrDynamic[3];
+                hinge._anchor = float3{ 4.0f, 4.0f, 0.0f };
+                hinge._axis   = float3{ 0.0f, 0.0f, 1.0f };
+                SW_EXPECT_TRUE( scene.createJoint( hinge ).isValid() );
+                _kinematic     = createBox( scene, 6, float3{ -8.0f, 0.5f, 0.0f }, half, PhysicsBodyType::Kinematic );
+                _arrDynamic[4] = createBox( scene, 7, float3{ -6.9f, 0.5f, 0.0f }, half, PhysicsBodyType::Dynamic );
+            }
+
+            void moveKinematic( IPhysicsScene3D& scene, uint32 step ) const
+            {
+                const float32 x = -8.0f + static_cast<float32>( step + 1 ) * kStep;
+                scene.moveKinematic( _kinematic, float3{ x, 0.5f, 0.0f }, quaternion{}, kStep );
+            }
+        };
+    };
+} // namespace
+
+/**
+ * @brief [PhysicsClockStepTest] 4 배속 시계의 강체(틱마다 힘) · 캐릭터는 30 프레임에 1 배속 120 프레임과 같은 자리 · 속도다
+ * @details 변이: 빠른 오브젝트가 세계의 고정 스텝만 받으면 스텝 수가 1/4 이고, 추가 걸음의 힘을 거절하면 상자가 덜 간다.
+ */
+SW_TEST_CASE( PhysicsClockStepTest, FastClockBodiesEqualOneTimesFrames )
+{
+    using Internal                   = PhysicsClockStepTestInternal;
+    constexpr uint32 kFastFrameCount = 30;
+
+    GameObjectManager             oneTimes;
+    GameObjectManager             fastClock;
+    RigidBodyComponent*           arrCrate[2]{};
+    CharacterControllerComponent* arrWalker[2]{};
+    GameObjectManager* const      arrManager[2] = { &oneTimes, &fastClock };
+    for ( uint32 index = 0; index < 2; ++index )
+    {
+        GameObjectManager& manager = *arrManager[index];
+        Internal::addFloor( manager );
+        arrCrate[index] = Internal::addCrate( manager, "Crate", float3{ 0.0f, 1.0f, 0.0f } );
+        SW_REQUIRE_NOT_NULL( arrCrate[index] );
+        Internal::addDriver( arrCrate[index]->getOwner(), *arrCrate[index], float3{ 8000.0f, 0.0f, 0.0f } );
+        GameObject* const pWalkerObject = manager.createGameObject( hashed_string( "Walker" ) );
+        arrWalker[index]                = pWalkerObject->addComponent<CharacterControllerComponent>();
+        SW_REQUIRE_NOT_NULL( arrWalker[index] );
+        arrWalker[index]->setLocalPosition( float3{ 0.0f, 0.05f, 8.0f } );
+        if ( index == 1 )
+        {
+            const uint16 fast = Internal::addFastClock( manager );
+            arrCrate[index]->getOwner().setTimeClock( fast );
+            pWalkerObject->setTimeClock( fast );
+        }
+        manager.beginPlay();
+        arrWalker[index]->setMoveVelocity( float3{ 2.0f, 0.0f, 0.0f } );
+    }
+
+    Internal::update( oneTimes, kFastFrameCount * 4 );
+    Internal::update( fastClock, kFastFrameCount );
+
+    SW_EXPECT_TRUE( arrCrate[0]->getLocalPosition()._x > 0.5f ); // 힘이 들었다
+    SW_EXPECT_TRUE( arrWalker[0]->getSimulatedPosition()._x > 1.0f );
+    Internal::expectSame( arrCrate[0]->getLocalPosition(), arrCrate[1]->getLocalPosition() );
+    Internal::expectSame( arrCrate[0]->getLinearVelocity(), arrCrate[1]->getLinearVelocity() );
+    Internal::expectSame( arrWalker[0]->getSimulatedPosition(), arrWalker[1]->getSimulatedPosition() );
+    // 세계의 고정 스텝 수는 시계 배속과 무관하다.
+    SW_EXPECT_TRUE( fastClock.getSubsystem<ScenePhysicsSubsystem>().getStepCount() < oneTimes.getSubsystem<ScenePhysicsSubsystem>().getStepCount() );
+}
+
+/**
+ * @brief [PhysicsClockStepTest] 빠른 시계의 바디가 있어도 떨어진 세계 시계의 상자 더미는 비트까지 같다
+ * @details 변이: 추가 걸음에 세계 바디를 세우지 않거나 접촉 캐시를 되돌리지 않으면 더미의 자리가 갈린다.
+ */
+SW_TEST_CASE( PhysicsClockStepTest, FastClockBodyLeavesWorldBodiesUnchanged )
+{
+    using Internal = PhysicsClockStepTestInternal;
+
+    GameObjectManager        plain;
+    GameObjectManager        withFast;
+    RigidBodyComponent*      arrStack[2][3]{};
+    GameObjectManager* const arrManager[2] = { &plain, &withFast };
+    for ( uint32 index = 0; index < 2; ++index )
+    {
+        GameObjectManager& manager = *arrManager[index];
+        Internal::addFloor( manager );
+        arrStack[index][0] = Internal::addCrate( manager, "Bottom", float3{ 0.0f, 0.5f, 0.0f } );
+        arrStack[index][1] = Internal::addCrate( manager, "Middle", float3{ 0.2f, 1.55f, 0.0f } );
+        arrStack[index][2] = Internal::addCrate( manager, "Top", float3{ 0.4f, 2.6f, 0.0f } );
+        if ( index == 1 )
+        {
+            RigidBodyComponent* const pFast = Internal::addCrate( manager, "Fast", float3{ 12.0f, 3.0f, 0.0f } );
+            SW_REQUIRE_NOT_NULL( pFast );
+            pFast->getOwner().setTimeClock( Internal::addFastClock( manager ) );
+        }
+        manager.beginPlay();
+    }
+
+    Internal::update( plain, 60 );
+    Internal::update( withFast, 60 );
+
+    for ( uint32 box = 0; box < 3; ++box )
+    {
+        SW_REQUIRE_NOT_NULL( arrStack[1][box] );
+        Internal::expectSame( arrStack[0][box]->getLocalPosition(), arrStack[1][box]->getLocalPosition() );
+        Internal::expectSame( arrStack[0][box]->getLinearVelocity(), arrStack[1][box]->getLinearVelocity() );
+    }
+}
+
+/**
+ * @brief [PhysicsClockStepTest] 빠른 시계의 틱이 세계 바디에 거는 힘은 세계 걸음에만 든다 — 1 배속 틱이 미는 것과 같다
+ * @details 변이: 추가 걸음의 입력을 받으면 다음 세계 스텝에 겹쳐 쌓여 상자가 더 멀리 간다.
+ */
+SW_TEST_CASE( PhysicsClockStepTest, FastClockInputOnWorldBodyAppliesOncePerWorldStep )
+{
+    using Internal = PhysicsClockStepTestInternal;
+
+    GameObjectManager        oneTimes;
+    GameObjectManager        fastDriver;
+    RigidBodyComponent*      arrCrate[2]{};
+    GameObjectManager* const arrManager[2] = { &oneTimes, &fastDriver };
+    for ( uint32 index = 0; index < 2; ++index )
+    {
+        GameObjectManager& manager = *arrManager[index];
+        Internal::addFloor( manager );
+        arrCrate[index] = Internal::addCrate( manager, "Crate", float3{ 0.0f, 0.5f, 0.0f } );
+        SW_REQUIRE_NOT_NULL( arrCrate[index] );
+        GameObject* const pDriverObject = manager.createGameObject( hashed_string( "Driver" ) );
+        Internal::addDriver( *pDriverObject, *arrCrate[index], float3{ 8000.0f, 0.0f, 0.0f } );
+        if ( index == 1 )
+            pDriverObject->setTimeClock( Internal::addFastClock( manager ) );
+        manager.beginPlay();
+    }
+
+    Internal::update( oneTimes, 60 );
+    Internal::update( fastDriver, 60 );
+
+    SW_EXPECT_TRUE( arrCrate[0]->getLocalPosition()._x > 0.5f );
+    Internal::expectSame( arrCrate[0]->getLocalPosition(), arrCrate[1]->getLocalPosition() );
+    Internal::expectSame( arrCrate[0]->getLinearVelocity(), arrCrate[1]->getLinearVelocity() );
+}
+
+/**
+ * @brief [PhysicsClockStepTest] 3D: 일부만 흐른 걸음을 끼워도 서 있는 바디(더미 · 관절 · 키네마틱이 미는 상자)는 비트까지 같고, 흐른 바디는 걸음 수만큼 간다
+ */
+SW_TEST_CASE( PhysicsClockStepTest, PartialSteps3DKeepStandingBodiesAndAdvanceSteppedOnes )
+{
+    using Internal                      = PhysicsClockStepTestInternal;
+    constexpr uint32 kIterationCount    = 90;
+    constexpr uint32 kPartialPerIterate = 3;
+
+    const PhysicsSubsystem&           system         = engine::getSubsystem<PhysicsSubsystem>();
+    const unique_ptr<IPhysicsScene3D> pPlain         = system.createScene3D();
+    const unique_ptr<IPhysicsScene3D> pMixed         = system.createScene3D();
+    const unique_ptr<IPhysicsScene3D> pFastReference = system.createScene3D();
+    SW_REQUIRE_NOT_NULL( pPlain );
+    SW_REQUIRE_NOT_NULL( pMixed );
+    SW_REQUIRE_NOT_NULL( pFastReference );
+
+    Internal::WorldBodies plain;
+    Internal::WorldBodies mixed;
+    plain.create( *pPlain );
+    mixed.create( *pMixed );
+    const float3            fastPosition{ 12.0f, 3.0f, 0.0f };
+    const float3            half{ 0.5f, 0.5f, 0.5f };
+    const PhysicsBodyHandle fast = Internal::createBox( *pMixed, Internal::kFastUserData, fastPosition, half, PhysicsBodyType::Dynamic );
+    (void)Internal::createBox( *pFastReference, Internal::kFloorUserData, float3{ 0.0f, -0.5f, 0.0f }, float3{ 40.0f, 0.5f, 40.0f }, PhysicsBodyType::Static );
+    const PhysicsBodyHandle reference = Internal::createBox( *pFastReference, Internal::kFastUserData, fastPosition, half, PhysicsBodyType::Dynamic );
+
+    const SingleBodyStepFilter filter{ Internal::kFastUserData };
+    for ( uint32 iteration = 0; iteration < kIterationCount; ++iteration )
+    {
+        plain.moveKinematic( *pPlain, iteration );
+        pPlain->step( Internal::kStep );
+        mixed.moveKinematic( *pMixed, iteration );
+        pMixed->step( Internal::kStep );
+        pFastReference->step( Internal::kStep );
+        for ( uint32 partial = 0; partial < kPartialPerIterate; ++partial )
+        {
+            pMixed->beginPartialStep( filter );
+            pMixed->step( Internal::kStep );
+            pMixed->endPartialStep();
+            pFastReference->step( Internal::kStep );
+        }
+    }
+
+    for ( uint32 index = 0; index < Internal::WorldBodies::kCount; ++index )
+    {
+        Internal::expectSameBody( *pPlain, plain._arrDynamic[index], *pMixed, mixed._arrDynamic[index] );
+    }
+    Internal::expectSameBody( *pFastReference, reference, *pMixed, fast );
+}
+
+/**
+ * @brief [PhysicsClockStepTest] 2D: 일부만 흐른 걸음을 끼워도 서 있는 바디와 흐른 바디가 각자의 1 배속과 같다
+ * @details Box2D 는 잠재움 · 질량 0 으로 세워 비트까지 같지는 않다(`Box2DPhysicsScene::beginPartialStep`).
+ */
+SW_TEST_CASE( PhysicsClockStepTest, PartialSteps2DKeepStandingBodiesAndAdvanceSteppedOnes )
+{
+    using Internal                       = PhysicsClockStepTestInternal;
+    constexpr uint32  kIterationCount    = 60;
+    constexpr uint32  kPartialPerIterate = 3;
+    constexpr float32 kTolerance         = 0.02f;
+
+    const PhysicsSubsystem&           system         = engine::getSubsystem<PhysicsSubsystem>();
+    const unique_ptr<IPhysicsScene2D> pPlain         = system.createScene2D();
+    const unique_ptr<IPhysicsScene2D> pMixed         = system.createScene2D();
+    const unique_ptr<IPhysicsScene2D> pFastReference = system.createScene2D();
+    SW_REQUIRE_NOT_NULL( pPlain );
+    SW_REQUIRE_NOT_NULL( pMixed );
+    SW_REQUIRE_NOT_NULL( pFastReference );
+
+    const float2      floorPosition{ 0.0f, -0.5f };
+    const float2      floorHalf{ 40.0f, 0.5f };
+    const float2      half{ 0.5f, 0.5f };
+    const float2      standingPosition{ 0.0f, 3.0f };
+    const float2      fastPosition{ 12.0f, 3.0f };
+    PhysicsBodyHandle arrStanding[2]{};
+    for ( uint32 index = 0; index < 2; ++index )
+    {
+        IPhysicsScene2D& scene = index == 0 ? *pPlain : *pMixed;
+        (void)Internal::createBox2D( scene, Internal::kFloorUserData, floorPosition, floorHalf, PhysicsBodyType::Static );
+        arrStanding[index] = Internal::createBox2D( scene, 2, standingPosition, half, PhysicsBodyType::Dynamic );
+        scene.setLinearVelocity( arrStanding[index], float2{ 1.0f, 0.0f } );
+    }
+    const PhysicsBodyHandle fast = Internal::createBox2D( *pMixed, Internal::kFastUserData, fastPosition, half, PhysicsBodyType::Dynamic );
+    (void)Internal::createBox2D( *pFastReference, Internal::kFloorUserData, floorPosition, floorHalf, PhysicsBodyType::Static );
+    const PhysicsBodyHandle reference = Internal::createBox2D( *pFastReference, Internal::kFastUserData, fastPosition, half, PhysicsBodyType::Dynamic );
+
+    const SingleBodyStepFilter filter{ Internal::kFastUserData };
+    for ( uint32 iteration = 0; iteration < kIterationCount; ++iteration )
+    {
+        pPlain->step( Internal::kStep );
+        pMixed->step( Internal::kStep );
+        pFastReference->step( Internal::kStep );
+        for ( uint32 partial = 0; partial < kPartialPerIterate; ++partial )
+        {
+            pMixed->beginPartialStep( filter );
+            pMixed->step( Internal::kStep );
+            pMixed->endPartialStep();
+            pFastReference->step( Internal::kStep );
+        }
+    }
+
+    float2  expectedPosition{};
+    float2  position{};
+    float32 expectedAngle = 0.0f;
+    float32 angle         = 0.0f;
+    SW_REQUIRE_TRUE( pPlain->getBodyTransform( arrStanding[0], expectedPosition, expectedAngle ) );
+    SW_REQUIRE_TRUE( pMixed->getBodyTransform( arrStanding[1], position, angle ) );
+    SW_EXPECT_NEAR( expectedPosition._x, position._x, kTolerance );
+    SW_EXPECT_NEAR( expectedPosition._y, position._y, kTolerance );
+    SW_REQUIRE_TRUE( pFastReference->getBodyTransform( reference, expectedPosition, expectedAngle ) );
+    SW_REQUIRE_TRUE( pMixed->getBodyTransform( fast, position, angle ) );
+    SW_EXPECT_NEAR( expectedPosition._x, position._x, kTolerance );
+    SW_EXPECT_NEAR( expectedPosition._y, position._y, kTolerance );
+}
+
+SW_TEST_FILE_END()
+
+#include "TestPhysicsClockStep.cpp.gen.inl"

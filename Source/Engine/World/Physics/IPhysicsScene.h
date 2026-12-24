@@ -58,6 +58,27 @@ namespace sw
     };
 
     /**
+     * @class IPhysicsStepFilter
+     * @brief 일부만 흐르는 고정 걸음(`IPhysicsScene::beginPartialStep`)에서 시간이 흐르는 바디를 고릅니다.
+     * @details 규칙: 다른 시간의 바디끼리 닿으면, 그 걸음에 시간이 흐르지 않는 쪽은 속도 0 으로 서 있는 벽이고 받은 반작용은 버립니다(1 배속 기준이 없는 상황).
+     */
+    class IPhysicsStepFilter
+    {
+    public:
+        virtual ~IPhysicsStepFilter() = default;
+        /** @brief 사용자 값(소유 오브젝트 id) @p userData 의 바디에 이번 걸음의 시간이 흐르는가입니다. */
+        virtual bool isStepped( uint64 userData ) const = 0;
+        /** @brief 두 바디 쌍의 접촉이 이번 걸음에 갱신되는가입니다. 둘 다 흐르거나, 흐르는 쪽이 동적 바디(밀리는 쪽)일 때입니다. */
+        bool isPairStepped( uint64 userDataA, bool bDynamicA, uint64 userDataB, bool bDynamicB ) const
+        {
+            const bool bSteppedA = isStepped( userDataA );
+            const bool bSteppedB = isStepped( userDataB );
+            const bool bBoth     = bSteppedA && bSteppedB;
+            return bBoth || ( bSteppedA && bDynamicA ) || ( bSteppedB && bDynamicB );
+        }
+    };
+
+    /**
      * @brief 물리 씬 하나입니다. 차원 트레이트(`PhysicsDimension3D`, `PhysicsDimension2D`)만 다르고 함수는 같습니다.
      * @details 만드는 함수(`createShape` · `createCompoundShape` · `createBody` · `createBodies` · `setBodyShape` · `createJoint` · `createCharacter` ·
      *          `setCharacterSize` · `createWheeledVehicle` · `createSoftBody`)는 비가상 입구다. 서술자 검증(`validate`)을 여기 한 곳에서 하고 통과한 것만
@@ -94,6 +115,13 @@ namespace sw
          * @details 가변 프레임 시간은 호출하는 쪽이 `FixedStepTimer` 로 고정 스텝 수로 바꾼다. 같은 스텝 크기와 같은 입력이면 같은 결과가 나온다.
          */
         virtual void step( float32 fixedDeltaTime ) = 0;
+        /**
+         * @brief 다음 `step` 하나를 일부만 흐르게 합니다. `endPartialStep` 까지 @p filter 가 흐르지 않는다고 한 바디는 속도 0 으로 서고, 끝에 자세 · 속도 · 접촉 상태가 되돌아옵니다.
+         * @details 객체 시계가 세계보다 빠를 때 그 객체만 추가 걸음을 받게 하는 자리입니다. @p filter 는 `endPartialStep` 까지 살아야 합니다. 바디에 힘을 거는 훅보다 먼저 부릅니다.
+         */
+        virtual void beginPartialStep( const IPhysicsStepFilter& filter ) = 0;
+        /** @brief 서 있던 바디를 `beginPartialStep` 때의 상태로 되돌립니다. 그 사이에 받은 힘 · 충격은 버립니다. */
+        virtual void endPartialStep() = 0;
         /** @brief 마지막 `step` 이 낸 접촉과 트리거 이벤트를 반환합니다(결정적 순서, `PhysicsContactTracker`). 다음 `step` 까지 그대로입니다. */
         virtual const vector<ContactEvent>& getContactEvents() const = 0;
         /**

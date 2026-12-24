@@ -98,6 +98,8 @@ namespace sw
          * @details 델타를 나누지 않고 `beginFrame` 이 정한 배속의 비를 냅니다(부동소수 잡음이 물리에 들지 않게).
          */
         float32 getRelativeScale( uint16 clock ) const;
+        /** @brief 이번 프레임에 세계 시계보다 빠르게 흐르는(`getRelativeScale` 이 1 초과) 시계를 번호순으로 채웁니다(비우고 채운다). */
+        void collectFasterClocks( vector<uint16>& outListClock ) const;
 
     private:
         struct Clock
