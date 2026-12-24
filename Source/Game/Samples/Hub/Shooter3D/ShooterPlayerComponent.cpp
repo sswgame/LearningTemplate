@@ -56,6 +56,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Zone/Reaction/TagPostProcessComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterAvatarComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.h"
@@ -581,6 +582,10 @@ namespace sw
         if ( result._bIgnored == SW_TRUE )
             return;
         ++_hitReactionCount;
+        // 렌즈에 피 — 화면 값 · 시간은 씬의 `Screen Reaction` 데이터가 정한다.
+        TagPostProcessComponent* const pHurtScreen = getOwner().getComponent<TagPostProcessComponent>();
+        if ( pHurtScreen != nullptr )
+            pHurtScreen->pulse();
         if ( pGameMode != nullptr )
             pGameMode->reportPlayerDamage( amount );
         if ( result._bDied == SW_FALSE )
