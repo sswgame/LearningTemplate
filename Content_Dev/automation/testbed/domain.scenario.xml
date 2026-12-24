@@ -60,5 +60,12 @@
 	<Release slot="Key.W"/>
 	<Expect watch="Object.Z" target="Player" near="0" tolerance="1.5"/>
 	<WaitUntil watch="Scene.SubLevelCount" equals="0" timeoutFrames="30"/>
+
+	<!-- ⑥ 디렉터가 지워지면 연 영역을 닫는다: 참가자가 돌아오고 하위 레벨이 내려간다 -->
+	<DevCommand line="domain.declare DomainDirector Player arena"/>
+	<WaitUntil watch="Object.Z" target="Player" near="500" tolerance="1" timeoutWall="30"/>
+	<DevCommand line="object.destroy DomainDirector"/>
+	<WaitUntil watch="Object.Z" target="Player" near="0" tolerance="1.5" timeoutFrames="10"/>
+	<WaitUntil watch="Scene.SubLevelCount" equals="0" timeoutFrames="30"/>
 	<Pass/>
 </Scenario>
