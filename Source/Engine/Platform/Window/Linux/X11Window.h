@@ -176,6 +176,8 @@ namespace sw
         void applyTextInputWanted( bool bWanted ) override;
         /** @brief `XNSpotLocation` 을 적습니다. */
         void applyTextInputArea( const WindowTextInputArea& area ) override;
+        /** @brief 켤 것이 없다 — 데스크톱의 자이로는 패드의 것이고 패드 길(HID)이 읽는다. */
+        void applyMotionSensorWanted( bool /*bWanted*/ ) override {}
 
         /** @brief X11 창을 화면에 띄우거나 숨깁니다. */
         void applyWindowVisibility( bool bShow ) override;

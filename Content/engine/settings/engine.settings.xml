@@ -193,7 +193,10 @@
 	<Setting id="controls.gamepadSensitivity" category="controls" type="Float" default="1" min="0.1" max="5" step="0.05" target="handler:input.gamepadSensitivity" text="settings.controls.gamepadSensitivity"/>
 	<Setting id="controls.invertY" category="controls" type="Bool" default="false" target="handler:input.invertY" text="settings.controls.invertY"/>
 	<Setting id="controls.stickDeadzone" category="controls" type="Float" default="0.15" min="0" max="0.5" step="0.01" target="handler:input.stickDeadzone" text="settings.controls.stickDeadzone"/>
+	<!-- 자이로 조준 기본값은 기기 종류를 따른다 — 패드 자이로가 오는 데스크톱은 "조준하는 동안", 기기 본체 자이로뿐인 Android · 웹은 끔이다(모바일 슈터처럼 플레이어가 켠다.
+	     Apex Legends Mobile 도 처음에는 꺼져 있다). 끔이면 센서를 켜지 않고 웹은 모션 권한도 청하지 않는다. -->
 	<Setting id="controls.gyroAim" category="controls" type="Enum" default="WhileAiming" target="handler:input.gyroAim" text="settings.controls.gyroAim">
+		<_when _if="platform.android || platform.web" default="Off"/>
 		<Option value="Off" text="settings.controls.gyroAim.off"/>
 		<Option value="WhileAiming" text="settings.controls.gyroAim.aiming"/>
 		<Option value="Always" text="settings.controls.gyroAim.always"/>

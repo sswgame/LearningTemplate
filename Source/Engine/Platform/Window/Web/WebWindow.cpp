@@ -12,13 +12,14 @@
 
 #include <emscripten/emscripten.h>
 
-// 숨은 글 칸의 본문은 WebTextInput.js, 프레임 기다림은 WebFrame.js(Emscripten JS 라이브러리)다.
+// 숨은 글 칸의 본문은 WebTextInput.js, 모션 센서 권한은 WebMotion.js, 프레임 기다림은 WebFrame.js(Emscripten JS 라이브러리)다.
 extern "C"
 {
     int  swWebTextInputInstall( void ( *pCallback )( void*, int, const char* ), void* pUserData );
     void swWebTextInputSetWanted( int bWanted );
     void swWebTextInputSetArea( const char* pCanvasSelector, double x, double y, double lineHeight );
     void swWebCursorSet( const char* pCanvasSelector, const char* pCSSName );
+    void swWebMotionSetWanted( int bWanted );
     void swWebFrameSetInterval( int milliseconds );
     int  swWebFrameIsWaiting();
 }
@@ -82,6 +83,7 @@ namespace sw
             return false;
         }
         applyTextInputWanted( isTextInputWanted() );
+        applyMotionSensorWanted( isMotionSensorWanted() );
         applyPlatformFocus( true );
         return true;
     }
@@ -109,6 +111,11 @@ namespace sw
     {
         const double ratio = _devicePixelRatio > 0.0f ? static_cast<double>( _devicePixelRatio ) : 1.0;
         swWebTextInputSetArea( kCanvasSelector, area._position._x / ratio, area._position._y / ratio, area._lineHeight / ratio );
+    }
+
+    void WebWindow::applyMotionSensorWanted( bool bWanted )
+    {
+        swWebMotionSetWanted( bWanted ? 1 : 0 );
     }
 
     void WebWindow::waitForNextFrame( MonotonicNanoseconds frameStart, MonotonicNanoseconds deadline )
@@ -199,7 +206,7 @@ namespace sw
         (void)emscripten_set_focus_callback( EMSCRIPTEN_EVENT_TARGET_WINDOW, this, EM_TRUE, &WebWindow::onFocus );
         (void)emscripten_set_blur_callback( EMSCRIPTEN_EVENT_TARGET_WINDOW, this, EM_TRUE, &WebWindow::onFocus );
         (void)emscripten_set_pointerlockchange_callback( EMSCRIPTEN_EVENT_TARGET_DOCUMENT, this, EM_TRUE, &WebWindow::onPointerLockChange );
-        // 기기 자이로. `DeviceMotionEvent.requestPermission` 은 사용자 손짓 안에서 부르는 API 이고 그것을 강제하는 iOS Safari 는 대상 밖(Platform.md)이라 청하지 않는다.
+        // 기기 자이로. 권한이 필요한 브라우저의 요청은 사용자 입력 안에서만 되므로 `applyMotionSensorWanted`(WebMotion.js)가 맡고, 받지 못하면 이벤트가 오지 않는다.
         // 보안 컨텍스트(https · localhost)가 아니면 이벤트가 오지 않는다 — https://w3c.github.io/deviceorientation/
         (void)emscripten_set_devicemotion_callback( this, EM_TRUE, &WebWindow::onDeviceMotion );
         _bCallbacksBound = SW_TRUE;

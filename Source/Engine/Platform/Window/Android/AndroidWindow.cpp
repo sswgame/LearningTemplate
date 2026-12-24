@@ -227,7 +227,7 @@ namespace sw
         syncSurfaceMetrics();
         applyTextInputWanted( isTextInputWanted() );
         applyPlatformFocus( true );
-        _gyroSensor.setEnabled( true );
+        applyMotionSensorWanted( isMotionSensorWanted() );
         return true;
     }
 
@@ -380,6 +380,11 @@ namespace sw
             _pInputView->setSoftInputVisible( bWanted ); // 창이 서기 전의 요청은 initializeWindow 가 다시 낸다
     }
 
+    void AndroidWindow::applyMotionSensorWanted( bool bWanted )
+    {
+        _gyroSensor.setEnabled( bWanted && hasFocus() ); // 안 보는 동안에는 센서를 끈다(전력)
+    }
+
     void AndroidWindow::pollInputView()
     {
         if ( _pInputView == nullptr )
@@ -480,8 +485,8 @@ namespace sw
             case APP_CMD_GAINED_FOCUS:
             case APP_CMD_LOST_FOCUS:
             {
-                pWindow->_gyroSensor.setEnabled( command == APP_CMD_GAINED_FOCUS ); // 안 보는 동안 센서를 끈다(전력)
                 pWindow->applyPlatformFocus( command == APP_CMD_GAINED_FOCUS );
+                pWindow->applyMotionSensorWanted( pWindow->isMotionSensorWanted() ); // 포커스를 따라 켜고 끈다
                 break;
             }
             case APP_CMD_DESTROY:

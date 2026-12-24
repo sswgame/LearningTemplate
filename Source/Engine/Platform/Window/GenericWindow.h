@@ -333,6 +333,15 @@ namespace sw
         /** @brief 글 커서의 자리를 알립니다. 같은 자리면 아무것도 하지 않는다. 다시 만든 창에도 그대로 적용된다. 창 스레드(메인 스레드)에서만 부릅니다. */
         void setTextInputArea( const WindowTextInputArea& area );
 
+        // ---- 모션 센서(기기 본체 자이로). 값은 `PlatformInputKind::DeviceGyro` 로 온다 ----
+        /**
+         * @brief 기기 자이로를 쓰려는지 알립니다. 가상이 아니다 - 값이 바뀔 때만 `applyMotionSensorWanted` 로 내려간다.
+         * @details 원할 때만 센서를 켜고(Android 전력) 웹은 그때만 권한을 청한다. 창 스레드(메인 스레드)에서만 부릅니다.
+         */
+        void requestMotionSensor( bool bWanted );
+        /** @brief 기기 자이로를 원하는지입니다. */
+        [[nodiscard]] bool isMotionSensorWanted() const { return _bMotionSensorWanted == SW_TRUE; }
+
         /**
          * @brief 창 방식과 (창 모드일 때의) 클라이언트 크기를 바꿉니다.
          * @details 크기가 바뀌면 플랫폼의 크기 통보가 대기 크기를 적고, 다음 프레임 시작의 `applyPendingResize` 가 `registerResizeCallback` 의 콜백을 부른다.
@@ -515,6 +524,8 @@ namespace sw
         virtual void applyTextInputWanted( bool bWanted ) = 0;
         /** @brief 입력기에 글 커서의 자리를 알립니다. 순수 가상인 까닭은 `applyTextInputWanted` 와 같다 — 자리를 받는 API 가 없는 플랫폼은 재정의해 그렇다고 적는다. */
         virtual void applyTextInputArea( const WindowTextInputArea& area ) = 0;
+        /** @brief 기기 자이로를 켜거나 끕니다. 값이 바뀔 때만 불린다. 순수 가상인 까닭은 `applyTextInputWanted` 와 같다 — 본체 센서가 없는 플랫폼은 재정의해 그렇다고 적는다. */
+        virtual void applyMotionSensorWanted( bool bWanted ) = 0;
         /** @brief 조합 · 확정 글을 외부 처리기(`registerCustomMessageHandler`)에 넘깁니다. 플랫폼 창만 부른다. */
         void dispatchTextInput( WindowTextInputKind kind, string_view text );
         /** @brief 입력 하나(`PlatformInputEvent`)를 외부 처리기(`registerCustomMessageHandler`)에 넘깁니다. 처리기가 없으면 버린다. 콜백 입력 창(웹 · Android)과 Wayland 창만 부른다. */
@@ -563,17 +574,17 @@ namespace sw
          *          다시 만드는 과정의 `destroy()` 가 앱 종료로 오해되면 안 되기 때문이다.
          *          절차가 이 클래스로 올라왔으므로 플래그도 같이 올라왔다.
          */
-        uint8                  _bRecreating       : 1;
-        uint8                  _bVisibleRequested : 1; /**< 마지막 showWindow() 의 인자. 화면 상태가 아니라 의도. */
-        uint8                  _bMinimized        : 1; /**< 창 이벤트가 알린 최소화 상태(`isMinimized`). */
-        uint8                  _bFocused          : 1; /**< 창 이벤트가 알린 포커스 상태(`hasFocus`). */
-        uint8                  _bSurfaceLost      : 1; /**< 표면을 잃은 상태(`isRenderPaused`). */
-        uint8                  _bAppSuspended     : 1; /**< 앱이 멈춘 상태(`isRenderPaused`). */
-        [[maybe_unused]] uint8 _reserved          : 1;
-        WindowDisplayMode      _displayMode;         /**< 마지막 `setDisplayMode` 가 고른 방식. */
-        uint8                  _textInputClientMask; /**< 입력기를 원하는 쪽(`WindowTextInputClient` 비트). */
-        uint8                  _arrReserved[5];
-        WindowTextInputArea    _textInputArea; /**< 마지막 `setTextInputArea` 의 값. */
+        uint8               _bRecreating         : 1;
+        uint8               _bVisibleRequested   : 1; /**< 마지막 showWindow() 의 인자. 화면 상태가 아니라 의도. */
+        uint8               _bMinimized          : 1; /**< 창 이벤트가 알린 최소화 상태(`isMinimized`). */
+        uint8               _bFocused            : 1; /**< 창 이벤트가 알린 포커스 상태(`hasFocus`). */
+        uint8               _bSurfaceLost        : 1; /**< 표면을 잃은 상태(`isRenderPaused`). */
+        uint8               _bAppSuspended       : 1; /**< 앱이 멈춘 상태(`isRenderPaused`). */
+        uint8               _bMotionSensorWanted : 1; /**< 마지막 `requestMotionSensor` 의 값. */
+        WindowDisplayMode   _displayMode;             /**< 마지막 `setDisplayMode` 가 고른 방식. */
+        uint8               _textInputClientMask;     /**< 입력기를 원하는 쪽(`WindowTextInputClient` 비트). */
+        uint8               _arrReserved[5];
+        WindowTextInputArea _textInputArea; /**< 마지막 `setTextInputArea` 의 값. */
         /** @brief 다음 `initializeWindow` 가 놓을 위치입니다(`setInitialPosition` · `recreate`). 없으면 플랫폼이 놓습니다. */
         optional<int2> _restorePosition;
         uint32         _minClientWidth;             /**< 사용자가 줄일 수 있는 가장 작은 클라이언트 가로(물리 픽셀)입니다. 0 이면 제한이 없습니다. */
