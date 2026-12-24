@@ -96,6 +96,13 @@ namespace sw
         /** @brief 달랩니다. 겁을 지우고 유대 경험치를 조금 줍니다. 겁이 없으면 달랠 것이 없어 경험치 없이 false 를 반환합니다. */
         bool calm();
         /**
+         * @brief @p partner 와 교배해 이 말이 새끼가 됩니다. 두 말 모두 유대 단계와 남은 교배 횟수가 있어야 하며, 아니면 false 이고 그대로입니다.
+         * @details 새끼는 이 품종이고 유대 0 · 교배 0 회로 시작한다. 세대는 부모의 낮은 세대이고 `upChance` 로 하나 오른다. 상대의 교배 횟수가 하나 는다.
+         */
+        [[nodiscard]] bool breed( WesternHorse& partner );
+        int32              getGeneration() const { return _generation; }
+        int32              getBreedCount() const { return _breedCount; }
+        /**
          * @brief 곁에서 돌봅니다. 겁먹었으면 달래고, 아니면 (타지 않았고) 손질 대기가 지났을 때 솔질하고, 아니면 @p foodID 한 몫이 낭비 없이 들어갈 만큼 코어 · 게이지가 비었을 때 먹입니다.
          *        셋 다 아니면 None 입니다(계속 눌러 유대 경험치를 모을 수 없다). 먹이 id 가 모르는 먹이면 먹이지 않습니다.
          */
@@ -158,6 +165,10 @@ namespace sw
         uint8 _bRidden{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bGalloping{ SW_FALSE }; ///< 이번 `update` 앞에 질주했다(코어가 더 줄어든다)
+        PROPERTY( RuntimeState, Min = 1 )
+        int32 _generation{ 1 };
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _breedCount{ 0 };
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )

@@ -123,6 +123,7 @@
 		       sourceHash="649398f90dfd46ac" />
 		<entry key="Inventory.DisassembleTitle" text="아이템을 분해할까요?" sourceHash="63bd45a14ee71a73" />
 		<entry key="Inventory.DropTitle" text="몇 개를 버릴까요?" sourceHash="5851b629b00886c2" />
+		<entry key="Inventory.EnhanceChance" text="강화 성공 확률: {percent}%" sourceHash="7360901011b40101" />
 		<entry key="Inventory.EquipLine" text="{slot}: {item}" sourceHash="49a515e2a7dc7316" />
 		<entry key="Inventory.ItemCount" text="{item} x{count}" sourceHash="35b4cb38ae71afeb" />
 		<entry key="Inventory.Picked" text="놓을 곳을 고르세요." sourceHash="76033ca89d70f4b0" />

@@ -33,6 +33,7 @@
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
+#include "Game/Framework/Runtime/Character/Combat/AwakeningGauge.h"
 #include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
@@ -373,12 +374,8 @@ namespace sw
         float32 _monsterSpeed{ 3.0f };
         PROPERTY( Category = "Monster", DisplayName = "Attack Interval", Min = 0.1, Units = s )
         Duration _monsterAttackInterval{ Duration::fromSeconds( 2 ) };
-        PROPERTY( Category = "Monster", DisplayName = "Enrage Damage", Tooltip = "Damage the monster takes before it flies into a rage (0 = never)", Min = 0 )
-        int32 _enrageDamage{ 0 };
-        PROPERTY( Category = "Monster", DisplayName = "Enrage Time", Min = 0.1, Units = s )
-        Duration _enrageDuration{ Duration::fromSeconds( 8 ) };
-        PROPERTY( Category = "Monster", DisplayName = "Enrage Damage Scale", Min = 1.0 )
-        float32 _enrageDamageScale{ 1.25f };
+        PROPERTY( Category = "Monster", DisplayName = "Enrage", Tooltip = "Rage gauge: damage taken fills it (capacity 0 = never); a full gauge enrages for the duration and hits harder" )
+        AwakeningRules _enrageRules{};
         PROPERTY( Category = "Monster", DisplayName = "Enrage Speed Scale", Min = 1.0 )
         float32 _enrageSpeedScale{ 1.3f };
         PROPERTY( Category = "Contract", DisplayName = "Seed", Min = 1 )
@@ -466,9 +463,7 @@ namespace sw
         PROPERTY( RuntimeState )
         Countdown _monsterAttack{};
         PROPERTY( RuntimeState )
-        Countdown _enrage{};
-        PROPERTY( RuntimeState, Min = 0 )
-        int32 _enrageMeter{ 0 }; ///< 분노까지 쌓인 피해(분노 중에는 쌓지 않는다)
+        AwakeningGauge _enrage{}; ///< 분노 게이지(받은 피해로 차고, 분노 중에는 차지 않는다)
 
     private:
         PROPERTY( Interface = ICameraFocusSource )

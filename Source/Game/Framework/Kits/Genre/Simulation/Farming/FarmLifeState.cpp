@@ -197,7 +197,7 @@ namespace sw
         return false;
     }
 
-    bool FarmLifeState::collectMachine( const RecipeCatalog& recipes, const hashed_string& spot, Inventory& bag, int32 nowMinute )
+    bool FarmLifeState::collectMachine( const RecipeCatalog& recipes, const hashed_string& spot, Inventory& bag, int32 nowMinute, int32 yieldBonus )
     {
         const FarmMachineSlot* pSlot = findMachine( spot );
         if ( pSlot == nullptr || nowMinute < pSlot->_readyMinute )
@@ -210,7 +210,7 @@ namespace sw
         {
             InventorySlot stack;
             stack._itemID = output._itemID;
-            stack._count  = output._count;
+            stack._count  = output._count + yieldBonus;
             listOutput.push_back( stack );
         }
         if ( bag.addStacks( listOutput ) == false )
@@ -225,7 +225,7 @@ namespace sw
         return VectorUtil::findBy<&FarmAnimalState::_animal>( _listAnimal, animal );
     }
 
-    FarmTendResult FarmLifeState::tendAnimal( const FarmAnimalDef& animal, ReputationState& reputation, Inventory& bag, int32 day )
+    FarmTendResult FarmLifeState::tendAnimal( const FarmAnimalDef& animal, ReputationState& reputation, Inventory& bag, int32 day, int32 yieldBonus )
     {
         if ( findAnimalState( animal._id ) == nullptr )
             _listAnimal.push_back( FarmAnimalState{ animal._id } );
@@ -234,9 +234,9 @@ namespace sw
         {
             const bool           bLarge  = reputation.getValue( animal._id ) >= animal._largeAffinity;
             const hashed_string& product = bLarge ? animal._largeProduct.key() : animal._product.key();
-            if ( bag.hasRoomFor( product, 1 ) )
+            if ( bag.hasRoomFor( product, 1 + yieldBonus ) )
             {
-                (void)bag.addItem( product, 1 ); // 위에서 자리를 봤다
+                (void)bag.addItem( product, 1 + yieldBonus ); // 위에서 자리를 봤다
                 state._bProductReady = false;
                 ++_productCount;
                 return FarmTendResult::Collected;

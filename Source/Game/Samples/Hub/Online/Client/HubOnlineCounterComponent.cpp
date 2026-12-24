@@ -277,7 +277,8 @@ namespace sw
         for ( const GuildBaseView& base : activity._listBase )
         {
             line.clear();
-            line.appendFormat( "Base %#   +%#%%   cost %#   owner %#", base._id.c_str(), base._percent, base._cost, base._ownerGuildID );
+            const utf8* const pTier = base._tier == GuildBaseTier::Castle ? "Castle" : "Base";
+            line.appendFormat( "%# %#   +%#%%   cost %#   owner %#", pTier, base._id.c_str(), base._percent, base._cost, base._ownerGuildID );
             if ( base._attackerGuildID != 0 )
                 line.appendFormat( "   war %# (%#) vs %# (%#)", base._ownerGuildID, base._ownerScore, base._attackerGuildID, base._attackerScore );
             if ( base._attackerGuildID != 0 && HubGuildModel::isWarOver( base ) )

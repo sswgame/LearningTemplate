@@ -18,6 +18,10 @@
 	<action name="West.Care" layer="Gameplay" trigger="Pressed">
 		<bind source="Key" code="H"/>
 	</action>
+	<!-- 교배: 탄 말(또는 곁의 말)과 그 곁의 다른 말이 유대 단계와 교배 횟수를 갖추면 탄 말이 새끼가 된다. -->
+	<action name="West.Breed" layer="Gameplay" trigger="Pressed">
+		<bind source="Key" code="Z"/>
+	</action>
 	<!-- 들기 · 내려놓기(기수의 GrabberComponent). E 는 공통 Interact(타기)라 겹치지 않게 따로 둔다 — 하프라이프 2 처럼 한 키로 들고 다시 눌러 놓는다. -->
 	<action name="West.Carry" layer="Gameplay" trigger="Pressed">
 		<bind source="Key" code="R"/>

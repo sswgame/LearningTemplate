@@ -45,7 +45,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate; ///< 걸음새는 PrePhysics 의 탈것 이동이 고른다. 그 뒤에 질주로 스태미나를 쓰고 회복 · 코어 감소를 흘린다.
 
-        static constexpr FormatDesc kStateFormat{ "WWHS", 1 };
+        static constexpr FormatDesc kStateFormat{ "WWHS", 2 };
 
         explicit WesternHorseComponent( GameObject& owner );
         ~WesternHorseComponent() override;
@@ -72,6 +72,15 @@ namespace sw
         optional<float32> findBondExperience() const { return _horse.transform( &WesternHorse::getBondExperience ); }
         /** @brief 곁에서 돌봅니다(`WesternHorse::care` — 달래기 · 솔질 · 먹이). 말을 열지 않았으면 None 입니다. 디렉터의 돌봄 버튼이 부른다. */
         WesternHorseCare care( const hashed_string& foodID ) { return _horse.has_value() ? _horse->care( foodID ) : WesternHorseCare::None; }
+        FUNCTION( Watch = "Western.HorseGeneration", Tooltip = "Generation grade of the western horse on target" )
+        optional<int32> findGeneration() const { return _horse.transform( &WesternHorse::getGeneration ); }
+        FUNCTION( Watch = "Western.HorseBreedCount", Tooltip = "Times the western horse on target was used as a breeding partner" )
+        optional<int32> findBreedCount() const { return _horse.transform( &WesternHorse::getBreedCount ); }
+        /** @brief 개발 명령 `western.bond <object> <xp>` — 말의 유대 경험치를 더합니다. */
+        FUNCTION( DevCommand = "western.bond", Tooltip = "Add bond experience to the horse" )
+        bool grantBond( int32 experience );
+        /** @brief @p partner 와 교배해 이 말이 새끼가 됩니다(`WesternHorse::breed`). 두 말이 열려 있지 않으면 false 입니다. */
+        [[nodiscard]] bool breedWith( WesternHorseComponent& partner );
         /** @brief 겁을 줍니다(총소리, 뱀). 반응이 `Bucked` 면 앉은 이를 모두 강제로 내리며, 틱 안이면 틱 뒤에 내립니다. 말을 열지 않았으면 `Calm` 입니다. */
         WesternHorseReaction frighten( float32 amount );
         /** @brief 총상을 입힙니다(`WesternHorse::takeDamage`). 쓰러져 `Bucked` 면 앉은 이를 모두 강제로 내리며, 틱 안이면 틱 뒤에 내립니다. 말을 열지 않았으면 `Calm` 입니다. */
