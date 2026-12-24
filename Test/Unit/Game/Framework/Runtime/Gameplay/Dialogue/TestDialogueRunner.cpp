@@ -80,6 +80,47 @@ namespace
         return builder._asset;
     }
 
+    constexpr uint32 kGrant    = 9;
+    constexpr uint32 kFirst    = 10;
+    constexpr uint32 kSecond   = 11;
+    constexpr uint32 kPressed  = 12;
+    constexpr uint32 kBroken   = 13;
+    constexpr uint32 kGameOver = 20;
+
+    /** @brief Start → 증거 둘 → 증언 고리(10 ⇄ 11). 10 은 추궁할 수 있고 11 은 영수증으로 깨집니다. 신뢰 2. */
+    DialogueGraphAsset makeTestimony()
+    {
+        DialogueGraphBuilder builder;
+        builder._asset._maxTrust     = 2;
+        builder._asset._gameOverNode = kGameOver;
+        builder._asset._listEvidence.push_back( DialogueEvidence{ hashed_string( "receipt" ), "Receipt", { "Bought at eleven" } } );
+        builder._asset._listEvidence.push_back( DialogueEvidence{ hashed_string( "lantern" ), "Lantern", { "Brass" } } );
+        (void)builder.add( kStart, DialogueAssetNodeKind::Start );
+        DialogueAssetNode& first = builder.add( kGrant, DialogueAssetNodeKind::Dialogue );
+        first._text              = "Take this";
+        first._grant             = hashed_string( "receipt" );
+        DialogueAssetNode& other = builder.add( kLine, DialogueAssetNodeKind::Dialogue );
+        other._text              = "And this";
+        other._grant             = hashed_string( "lantern" );
+
+        builder.add( kFirst, DialogueAssetNodeKind::Statement )._text = "Nine o'clock";
+        DialogueAssetNode& second                                     = builder.add( kSecond, DialogueAssetNodeKind::Statement );
+        second._text                                                  = "Never went back";
+        second._evidence                                              = hashed_string( "receipt" );
+        builder.add( kPressed, DialogueAssetNodeKind::Dialogue )._text  = "Are you sure";
+        builder.add( kBroken, DialogueAssetNodeKind::Dialogue )._text   = "I went back";
+        builder.add( kGameOver, DialogueAssetNodeKind::Dialogue )._text = "Guilty";
+        builder.connect( kStart, kGrant );
+        builder.connect( kGrant, kLine );
+        builder.connect( kLine, kFirst );
+        builder.connect( kFirst, kSecond );
+        builder.connect( kSecond, kFirst );
+        builder.connect( kPressed, kSecond );
+        builder._asset._listLink.push_back( DialogueAssetLink{ builder._nextLinkID++, DialogueGraphAsset::encodePin( kFirst, DialogueGraphAsset::kPinOffsetPress ), DialogueGraphAsset::encodeInputPin( kPressed ) } );
+        builder._asset._listLink.push_back( DialogueAssetLink{ builder._nextLinkID++, DialogueGraphAsset::encodePin( kSecond, DialogueGraphAsset::kPinOffsetPresent ), DialogueGraphAsset::encodeInputPin( kBroken ) } );
+        return builder._asset;
+    }
+
     /** @brief 알림을 적어 둡니다. 시험에 따라 받은 자리에서 러너를 더 부릅니다. */
     struct DialogueProbe
     {
@@ -508,6 +549,108 @@ SW_TEST_CASE( DialogueRunnerTest, ProgressSurvivesRestore )
     SW_EXPECT_TRUE( pOther->getState() == DialogueRunnerState::Idle );
     manager.endPlay();
     restoredManager.endPlay();
+}
+
+/** @brief [DialogueRunnerTest] Auto 는 보통 줄만 넘기고 증언 문장에서는 사람을 기다린다(증언은 고리라 저절로 넘기면 끝나지 않는다) */
+SW_TEST_CASE( DialogueRunnerTest, AutoWaitsOnTestimony )
+{
+    GameObject runnerOwner;
+    DialogueRunnerComponent runner{ runnerOwner };
+    runner.setGraph( makeTestimony() );
+    SW_REQUIRE_TRUE( runner.setPlaybackMode( "Auto" ) );
+    SW_REQUIRE_TRUE( runner.startDialogue() );
+    for ( int32 step = 0; step < 10; ++step )
+    {
+        runner.update( GameSeconds{ 100.0f } ); // 한 번에 타자 출력이 끝나거나 자동 지연이 지난다
+    }
+    SW_EXPECT_EQUAL( kFirst, runner.getCurrentNodeID() );
+}
+
+/** @brief [DialogueRunnerTest] 제한 시간이 없는 선택은 시간이 지나도 확정되지 않고, 제한 시간이 있는 선택은 침묵으로 적힌다 */
+SW_TEST_CASE( DialogueRunnerTest, OnlyTimedChoiceFallsSilent )
+{
+    GameObject runnerOwner;
+    DialogueRunnerComponent runner{ runnerOwner };
+    DialogueGraphAsset      graph = makeConversation();
+    runner.setGraph( graph );
+    SW_REQUIRE_TRUE( runner.startDialogue( kChoice ) );
+    runner.update( GameSeconds{ 100.0f } );
+    runner.update( GameSeconds{ 100.0f } );
+    SW_EXPECT_TRUE( runner.getState() == DialogueRunnerState::WaitingForChoice );
+    SW_EXPECT_EQUAL( 0, runner.countSilent() );
+
+    for ( DialogueAssetNode& node : graph._listNode )
+    {
+        if ( node._id == kChoice )
+            node._timeLimit = Duration::fromSeconds( 1.0 );
+    }
+    graph._listLink.push_back( DialogueAssetLink{ 100, DialogueGraphAsset::encodeOutputPin( kChoice ), DialogueGraphAsset::encodeInputPin( kLeft ) } );
+    runner.setGraph( graph );
+    SW_REQUIRE_TRUE( runner.startDialogue( kChoice ) );
+    runner.update( GameSeconds{ 100.0f } ); // 타자 출력 — 제한 시간은 아직 흐르지 않는다
+    runner.update( GameSeconds{ 100.0f } );
+    SW_EXPECT_EQUAL( kLeft, runner.getCurrentNodeID() );
+    SW_EXPECT_EQUAL( 1, runner.countSilent() );
+}
+
+/** @brief [DialogueRunnerTest] 추궁 · 되돌리기 · 제시: 틀린 증거는 신뢰를 잃고, 맞는 증거는 제시 핀으로 간다. 신뢰가 다 닳으면 게임 오버 노드다 */
+SW_TEST_CASE( DialogueRunnerTest, TestimonyPressPresentAndTrust )
+{
+    GameObject runnerOwner;
+    DialogueRunnerComponent runner{ runnerOwner };
+    runner.setGraph( makeTestimony() );
+    SW_REQUIRE_TRUE( runner.startDialogue() );
+    SW_EXPECT_FALSE( runner.press() ); // 증언이 아닌 줄
+    SW_REQUIRE_TRUE( runner.advance() );
+    SW_REQUIRE_TRUE( runner.advance() );
+    SW_REQUIRE_EQUAL( kFirst, runner.getCurrentNodeID() );
+
+    SW_REQUIRE_TRUE( runner.press() );
+    SW_EXPECT_EQUAL( kPressed, runner.getCurrentNodeID() );
+    SW_REQUIRE_TRUE( runner.advance() );
+    SW_REQUIRE_EQUAL( kSecond, runner.getCurrentNodeID() );
+    SW_REQUIRE_TRUE( runner.rewind() );
+    SW_EXPECT_EQUAL( kFirst, runner.getCurrentNodeID() );
+    SW_REQUIRE_TRUE( runner.advance() );
+
+    SW_EXPECT_FALSE( runner.present( "nothing" ) ); // 가지지 않은 증거는 벌이 없다
+    SW_EXPECT_EQUAL( 2, runner.getTrust() );
+    SW_EXPECT_FALSE( runner.present( "lantern" ) );
+    SW_EXPECT_EQUAL( 1, runner.getTrust() );
+    SW_REQUIRE_TRUE( runner.present( "receipt" ) );
+    SW_EXPECT_EQUAL( kBroken, runner.getCurrentNodeID() );
+
+    SW_REQUIRE_TRUE( runner.startDialogue( kSecond ) ); // 새 시도는 신뢰를 되돌린다
+    SW_EXPECT_EQUAL( 2, runner.getTrust() );
+    SW_EXPECT_FALSE( runner.present( "lantern" ) );
+    SW_EXPECT_FALSE( runner.present( "lantern" ) );
+    SW_EXPECT_EQUAL( 0, runner.getTrust() );
+    SW_EXPECT_EQUAL( kGameOver, runner.getCurrentNodeID() );
+}
+
+/** @brief [DialogueRunnerTest] 능력치가 오르지 않은 판정은 다시 굴리지 않고 앞 결과를 쓴다 */
+SW_TEST_CASE( DialogueRunnerTest, CheckIsNotRerolledAtSameSkill )
+{
+    DialogueGraphBuilder builder;
+    (void)builder.add( kStart, DialogueAssetNodeKind::Start );
+    builder.add( kBranch, DialogueAssetNodeKind::Check )._checkDifficulty = 10;
+    builder.add( kLeft, DialogueAssetNodeKind::Dialogue )._text           = "pass";
+    builder.add( kRight, DialogueAssetNodeKind::Dialogue )._text          = "fail";
+    builder.connect( kStart, kBranch );
+    builder.connectBranch( kBranch, true, kLeft );
+    builder.connectBranch( kBranch, false, kRight );
+
+    GameObject runnerOwner;
+    DialogueRunnerComponent runner{ runnerOwner };
+    runner.setGraph( builder._asset );
+    SW_REQUIRE_TRUE( runner.startDialogue() );
+    const uint32 firstResult = runner.getCurrentNodeID();
+    for ( int32 attempt = 0; attempt < 8; ++attempt )
+    {
+        SW_REQUIRE_TRUE( runner.startDialogue() );
+        SW_EXPECT_EQUAL( firstResult, runner.getCurrentNodeID() );
+    }
+    SW_EXPECT_EQUAL( 1u, runner.countChecks() );
 }
 
 SW_TEST_FILE_END()

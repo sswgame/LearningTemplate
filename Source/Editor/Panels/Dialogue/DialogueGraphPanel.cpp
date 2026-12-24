@@ -557,9 +557,21 @@ namespace sw::editor
                 drawOutputPin( DialogueGraphAsset::encodeOutputPin( node._id ), "Next ->" );
                 break;
             }
+            case DialogueNodeOutput::Testimony:
+            {
+                if ( pInfo->_bHasInputPin )
+                    ImGui::SameLine();
+                drawOutputPin( DialogueGraphAsset::encodeOutputPin( node._id ), "Next ->" );
+                drawOutputPin( DialogueGraphAsset::encodePin( node._id, DialogueGraphAsset::kPinOffsetPress ), "Press ->" );
+                drawOutputPin( DialogueGraphAsset::encodePin( node._id, DialogueGraphAsset::kPinOffsetPresent ), "Present ->" );
+                break;
+            }
             case DialogueNodeOutput::Branch:
             {
-                ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "If", TextArgumentList().addText( "condition", node._condition.c_str() ) ).c_str() );
+                if ( node._type == DialogueAssetNodeKind::Check )
+                    ImGui::TextDisabled( "d20 + %s >= %d", node._checkStat.isValid() ? node._checkStat.getName().c_str() : "0", node._checkDifficulty );
+                else
+                    ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "If", TextArgumentList().addText( "condition", node._condition.c_str() ) ).c_str() );
                 _nodeGraph.beginPin( DialogueGraphAsset::encodeBranchPin( node._id, true ), EditorPinKind::Output );
                 ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "True ->" );
                 _nodeGraph.endPin();

@@ -43,7 +43,7 @@ namespace sw
             return;
         for ( const MonsterHuntClueDef& clue : _pContract->_listStep[static_cast<size_t>( _stepIndex )]._listClue )
         {
-            if ( clue._order > *openOrder || isFoundInternal( clue._id ) )
+            if ( clue._order > *openOrder || _clueBoard.hasClue( clue._id ) )
                 continue;
             if ( float3::getDistanceSquared( position, clue._position ) <= senseRadius * senseRadius )
                 outListClue.push_back( &clue );
@@ -58,7 +58,7 @@ namespace sw
         const MonsterHuntClueDef*         pClue = VectorUtil::findBy<&MonsterHuntClueDef::_id>( step._listClue, clueID );
         if ( pClue == nullptr )
             return MonsterHuntClueResult::UnknownClue;
-        if ( isFoundInternal( clueID ) )
+        if ( _clueBoard.hasClue( clueID ) )
             return MonsterHuntClueResult::AlreadyFound;
         const optional<int32> openOrder = computeOpenOrder(); // 못 찾은 단서가 있으니 늘 있다
         if ( openOrder.has_value() && pClue->_order > *openOrder )
@@ -66,7 +66,7 @@ namespace sw
         if ( float3::getDistanceSquared( position, pClue->_position ) > pClue->_radius * pClue->_radius )
             return MonsterHuntClueResult::TooFar;
 
-        _listFound.push_back( clueID );
+        (void)_clueBoard.addClue( clueID ); // 위에서 없는 단서임을 확인했다
         MonsterHuntInvestigationEvent found;
         found._kind   = MonsterHuntInvestigationEvent::Kind::ClueFound;
         found._stepID = step._id;
@@ -89,7 +89,7 @@ namespace sw
             _eventBuffer.push( completed );
             (void)_pQuestLog->notify( hashed_string( kStepNotifyKind ), stepID );
             ++_stepIndex;
-            _listFound.clear();
+            _clueBoard.clear();
         }
         if ( isSolved() )
         {
@@ -101,7 +101,7 @@ namespace sw
 
     bool MonsterHuntInvestigation::isClueFound( const hashed_string& clueID ) const
     {
-        if ( isFoundInternal( clueID ) )
+        if ( _clueBoard.hasClue( clueID ) )
             return true;
         // 지난 단계의 단서는 모두 찾았다.
         for ( int32 stepIndex = 0; stepIndex < _stepIndex && stepIndex < static_cast<int32>( _pContract->_listStep.size() ); ++stepIndex )
@@ -131,19 +131,7 @@ namespace sw
     {
         if ( isSolved() )
             return nullopt;
-        optional<int32> openOrder;
-        for ( const MonsterHuntClueDef& clue : _pContract->_listStep[static_cast<size_t>( _stepIndex )]._listClue )
-        {
-            const bool bEarlier = openOrder.has_value() == false || clue._order < *openOrder;
-            if ( isFoundInternal( clue._id ) == false && bEarlier )
-                openOrder = clue._order;
-        }
-        return openOrder;
-    }
-
-    bool MonsterHuntInvestigation::isFoundInternal( const hashed_string& clueID ) const
-    {
-        return VectorUtil::contains( _listFound, clueID );
+        return _clueBoard.findOpenOrder( _pContract->_listStep[static_cast<size_t>( _stepIndex )]._listClue );
     }
 
     MonsterHuntHaggle::MonsterHuntHaggle( const MonsterHuntCatalog& catalog, const MonsterHuntContractDef& contract )
@@ -208,11 +196,12 @@ namespace sw
         _pContract                              = pRead;
         const MonsterHuntContractStepDef* pStep = _stepIndex < static_cast<int32>( _pContract->_listStep.size() ) ? &_pContract->_listStep[static_cast<size_t>( _stepIndex )] : nullptr;
         // 찾은 단서는 지금 단계의 것이고 겹치지 않으며 하나는 남아 있어야 한다. 다 찾은 단계에 멈춘 상태는 넘어갈 길이 없어 조사가 영영 끝나지 않는다.
-        for ( const hashed_string& clueID : _listFound )
+        for ( const ClueEntry& found : _clueBoard.getClues() )
         {
-            io.check( pStep != nullptr && VectorUtil::containsBy<&MonsterHuntClueDef::_id>( pStep->_listClue, clueID ) );
+            io.check( pStep != nullptr && VectorUtil::containsBy<&MonsterHuntClueDef::_id>( pStep->_listClue, found._id ) );
         }
-        io.check( VectorUtil::findDuplicate( _listFound ) == nullptr && ( pStep != nullptr ? _listFound.size() < pStep->_listClue.size() : _listFound.empty() ) );
+        const size_t foundCount = _clueBoard.getClues().size();
+        io.check( _clueBoard.isConsistent() && _clueBoard.getLinks().empty() && ( pStep != nullptr ? foundCount < pStep->_listClue.size() : foundCount == 0 ) );
         _eventBuffer.clear();
     }
 
