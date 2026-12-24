@@ -258,5 +258,132 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<entity id="18" name="Star1">
+			<GameObject _schemaVersion="0" _name="Star1" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="3,0.8,-5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.4,0.4,0.4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="19" name="Star2">
+			<GameObject _schemaVersion="0" _name="Star2" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="3,0.8,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.4,0.4,0.4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="20" name="CloudPipeMouth">
+			<GameObject _schemaVersion="0" _name="CloudPipeMouth" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="6,0.5,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.6,0.4,0.6" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.4,0" _localRotation="0,0,0" _localScale="1.2,0.2,1.2" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="1.5" />
+					<TeleportTriggerComponent _localID="3391175520117733804" _destination="21" _enterButton="Duck" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="21" name="IslandPipeMouth">
+			<GameObject _schemaVersion="0" _name="IslandPipeMouth" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="20,0.5,-5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.6,0.4,0.6" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.4,0" _localRotation="0,0,0" _localScale="1.2,0.2,1.2" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="1.5" />
+					<TeleportTriggerComponent _localID="3391175520117733805" _destination="20" _enterButton="Duck" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="22" name="Star3">
+			<GameObject _schemaVersion="0" _name="Star3" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="23,0.8,-5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.4,0.4,0.4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="23" name="Crown">
+			<GameObject _schemaVersion="0" _name="Crown" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,0.6,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,0.4,0.6" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="24" name="CourseGoals">
+			<GameObject _schemaVersion="0" _name="CourseGoals" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<GimmickComponent _localID="12667660158642495557">
+						<_listNode>
+							<GimmickNodeDesc _id="near1" _kind="Proximity" _params="radius=0.8; tag=Player; planar=1" />
+							<GimmickNodeDesc _id="got1" _kind="Latch" _params="" />
+							<GimmickNodeDesc _id="left1" _kind="Not" _params="" />
+							<GimmickNodeDesc _id="show1" _kind="Enable" _params="" />
+							<GimmickNodeDesc _id="near2" _kind="Proximity" _params="radius=0.8; tag=Player; planar=1" />
+							<GimmickNodeDesc _id="got2" _kind="Latch" _params="" />
+							<GimmickNodeDesc _id="left2" _kind="Not" _params="" />
+							<GimmickNodeDesc _id="show2" _kind="Enable" _params="" />
+							<GimmickNodeDesc _id="near3" _kind="Proximity" _params="radius=0.8; tag=Player; planar=1" />
+							<GimmickNodeDesc _id="got3" _kind="Latch" _params="" />
+							<GimmickNodeDesc _id="left3" _kind="Not" _params="" />
+							<GimmickNodeDesc _id="show3" _kind="Enable" _params="" />
+							<GimmickNodeDesc _id="starGate" _kind="And" _params="" />
+							<GimmickNodeDesc _id="cloudPipe" _kind="Enable" _params="" />
+							<GimmickNodeDesc _id="allStars" _kind="And" _params="" />
+							<GimmickNodeDesc _id="crown" _kind="Door" _params="openTime=1; openOffset=0 3 0" />
+						</_listNode>
+						<_listNodeTarget>
+							<item>18</item>
+							<item>0</item>
+							<item>0</item>
+							<item>18</item>
+							<item>19</item>
+							<item>0</item>
+							<item>0</item>
+							<item>19</item>
+							<item>22</item>
+							<item>0</item>
+							<item>0</item>
+							<item>22</item>
+							<item>0</item>
+							<item>20</item>
+							<item>0</item>
+							<item>23</item>
+						</_listNodeTarget>
+						<_listWire>
+							<GimmickWireDesc _from="near1.OnApproach" _to="got1.Set" _bInvert="false" />
+							<GimmickWireDesc _from="got1.Out" _to="left1.In" _bInvert="false" />
+							<GimmickWireDesc _from="left1.Out" _to="show1.Enable" _bInvert="false" />
+							<GimmickWireDesc _from="near2.OnApproach" _to="got2.Set" _bInvert="false" />
+							<GimmickWireDesc _from="got2.Out" _to="left2.In" _bInvert="false" />
+							<GimmickWireDesc _from="left2.Out" _to="show2.Enable" _bInvert="false" />
+							<GimmickWireDesc _from="near3.OnApproach" _to="got3.Set" _bInvert="false" />
+							<GimmickWireDesc _from="got3.Out" _to="left3.In" _bInvert="false" />
+							<GimmickWireDesc _from="left3.Out" _to="show3.Enable" _bInvert="false" />
+							<GimmickWireDesc _from="got1.Out" _to="starGate.A" _bInvert="false" />
+							<GimmickWireDesc _from="got2.Out" _to="starGate.B" _bInvert="false" />
+							<GimmickWireDesc _from="starGate.Out" _to="cloudPipe.Enable" _bInvert="false" />
+							<GimmickWireDesc _from="got1.Out" _to="allStars.A" _bInvert="false" />
+							<GimmickWireDesc _from="got2.Out" _to="allStars.B" _bInvert="false" />
+							<GimmickWireDesc _from="got3.Out" _to="allStars.C" _bInvert="false" />
+							<GimmickWireDesc _from="allStars.Out" _to="crown.Open" _bInvert="false" />
+						</_listWire>
+					</GimmickComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
 	</entities>
 </Scene>

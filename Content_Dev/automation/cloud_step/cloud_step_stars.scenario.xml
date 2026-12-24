@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  별 모으기와 허브(minigames/cloud_step) — 마당의 별 둘을 모으면 섬으로 가는 관이 열리고, 섬의 별까지 셋을 모으면 왕관이 솟는다.
+  실행: App -scenario=dev/automation/cloud_step/cloud_step_stars.scenario.xml -unattended
+-->
+<Scenario name="game.cloud_step.stars" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="cloudstep"/>
+	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
+	<Expect watch="Object.Y" target="Crown" atMost="1"/>
+	<Tap slot="Key.D" hold="46"/>
+	<Wait frames="20"/>
+	<Tap slot="Key.W" hold="31"/>
+	<Wait frames="30"/>
+	<Tap slot="Key.D" hold="46"/>
+	<Wait frames="20"/>
+	<Tap slot="Key.C" hold="4"/>
+	<WaitUntil watch="Object.X" target="Player" atLeast="18" timeoutFrames="60"/>
+	<Wait frames="20"/>
+	<Tap slot="Key.D" hold="46"/>
+	<WaitUntil watch="Object.Y" target="Crown" atLeast="3.5" timeoutFrames="180"/>
+	<Pass/>
+</Scenario>
