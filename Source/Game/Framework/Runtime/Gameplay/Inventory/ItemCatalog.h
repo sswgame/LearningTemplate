@@ -260,6 +260,12 @@ namespace sw
 
         /** @brief 겹침 수입니다. 알 수 없는 아이템은 1 입니다. */
         int32 getMaxStack( const hashed_string& id ) const;
+        /** @brief 귀속(`ItemDef::_bBound`)인지입니다. 버림 · 거래 · 택배 · 노점처럼 물건이 주인을 떠나는 길은 이것을 봅니다. 알 수 없는 아이템은 false 입니다. */
+        bool isBound( const hashed_string& id ) const
+        {
+            const ItemDef* pDef = find( id );
+            return pDef != nullptr && pDef->_bBound;
+        }
         /** @brief 아이템 @p id 의 @p TFragment 조각입니다. 아이템이 없거나 조각이 없으면 nullptr 입니다. */
         template <typename TFragment>
         const TFragment* findFragment( const hashed_string& id ) const

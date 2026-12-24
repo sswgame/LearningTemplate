@@ -9214,6 +9214,17 @@
     "_listPackDomain": "지움 — 두 마디 도메인이 없다(도메인 = 첫 마디)",
     "list_pack_domain": "지움 — 두 마디 도메인이 없다(도메인 = 첫 마디)",
     "collectActivePackRoots": "지움 — 쿠킹은 모든 도메인을 훑는다(AssetCookPath::collectFilesToCook)",
+    "WesternLawState": "LawState — 서부 키트의 법 규칙을 장르 공용 Runtime/Gameplay/Law 로 올렸다",
+    "WesternLawEvent": "LawEvent — 서부 키트의 법 규칙을 장르 공용 Runtime/Gameplay/Law 로 올렸다",
+    "WesternLawEventKind": "LawEventKind — 서부 키트의 법 규칙을 장르 공용 Runtime/Gameplay/Law 로 올렸다",
+    "WesternPayResult": "LawPayResult — 서부 키트의 법 규칙을 장르 공용 Runtime/Gameplay/Law 로 올렸다",
+    "WesternWitness": "LawWitness — 서부 키트의 법 규칙을 장르 공용 Runtime/Gameplay/Law 로 올렸다",
+    "IWesternWitnessSight": "ILawWitnessSight — 서부 키트의 법 규칙을 장르 공용 Runtime/Gameplay/Law 로 올렸다",
+    "WesternPerceptionSight": "LawPerceptionSight — 서부 키트의 법 규칙을 장르 공용 Runtime/Gameplay/Law 로 올렸다",
+    "WesternCrimeDef": "LawCrimeDef — 서부 키트의 법 규칙을 장르 공용 Runtime/Gameplay/Law 로 올렸다",
+    "WesternRegionDef": "LawRegionDef — 서부 키트의 법 규칙을 장르 공용 Runtime/Gameplay/Law 로 올렸다",
+    "WesternPursuitDef": "LawPursuitDef — 서부 키트의 법 규칙을 장르 공용 Runtime/Gameplay/Law 로 올렸다",
+    "WesternWitnessComponent": "LawWitnessComponent — 서부 키트의 법 규칙을 장르 공용 Runtime/Gameplay/Law 로 올렸다",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

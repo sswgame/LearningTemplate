@@ -1,0 +1,376 @@
+#include "pch.h"
+
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+
+#include "Game/Framework/Runtime/Gameplay/Inventory/BankAccount.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/DeliveryBoard.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/PlayerStall.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ShopCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ShoppingBasket.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/StorageVault.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+SW_TEST_FILE_BEGIN( TestCommerce )
+
+// CommerceTest — 장바구니 · 물물 교환 · 교체 진열 · 창고 · 은행 · 택배 · 배달 의뢰 · 노점의 규칙(nogpu).
+
+namespace
+{
+    constexpr const utf8* kItemXML = R"(<ItemCatalog>
+  <Item id="potion" name="Potion" category="Food" maxStack="10" value="20"/>
+  <Item id="sword" name="Sword" category="Weapon" maxStack="1" value="10"/>
+  <Item id="gem" name="Gem" category="Loot" maxStack="1" value="100"/>
+  <Item id="potion_2" name="Sample Potion" category="Food" maxStack="10"/>
+  <Item id="sigil" name="Sigil" category="Loot" maxStack="1" value="10" bound="true"/>
+</ItemCatalog>)";
+
+    constexpr const utf8* kShopXML = R"(<ShopCatalog>
+  <Shop id="shelf" currency="Gold" buybackLimit="0" rotationSize="3" rotationDays="1">
+    <Stock item="potion" price="20" count="3"/>
+    <Stock item="sword" price="30" count="5"/>
+    <Stock item="gem" price="200" count="1"/>
+    <Stock item="potion_2" price="1"/>
+  </Shop>
+  <Shop id="barter" currency="Gold" buybackLimit="0">
+    <Stock item="potion" price="20" count="3"/>
+    <Stock item="sword" price="0" count="2"><Cost item="potion" count="1"/></Stock>
+  </Shop>
+</ShopCatalog>)";
+
+    struct CommerceFixture
+    {
+        sw::ItemCatalog _items;
+        sw::ShopCatalog _shops;
+        sw::Wallet      _wallet;
+
+        CommerceFixture()
+            : _items{}
+            , _shops{}
+            , _wallet{}
+        {
+            SW_EXPECT_TRUE( _items.loadFromDetachedText( kItemXML, "CommerceTest" ) );
+            SW_EXPECT_TRUE( _shops.loadFromDetachedText( kShopXML, "CommerceTest" ) );
+            _wallet.add( gold(), 100 );
+        }
+
+        static sw::hashed_string gold() { return sw::hashed_string( "Gold" ); }
+        static sw::hashed_string name( const utf8* pName ) { return sw::hashed_string( pName ); }
+
+        static sw::InventorySlot stack( const utf8* pItemID, int32 count )
+        {
+            sw::InventorySlot slot;
+            slot._itemID = sw::hashed_string( pItemID );
+            slot._count  = count;
+            return slot;
+        }
+    };
+} // namespace
+
+SW_TEST_CASE( CommerceTest, CartIsAllOrNothingAndBarterConsumesMaterial )
+{
+    CommerceFixture fixture;
+    sw::ShopManager shop{ fixture._shops, fixture._items };
+    sw::Inventory   bag{ fixture._items, 4 };
+    const auto      barter = CommerceFixture::name( "barter" );
+
+    // 재료가 없으면 장바구니의 다른 줄도 사지 않는다
+    const sw::vector<sw::ShopCartLine> listNoMaterial{ { CommerceFixture::name( "sword" ), 1 } };
+    SW_EXPECT_TRUE( shop.buyCart( barter, listNoMaterial, fixture._wallet, bag ) == sw::ShopResult::MissingMaterial );
+    SW_EXPECT_EQUAL( 2, shop.getStockCount( barter, CommerceFixture::name( "sword" ) ) );
+
+    const sw::vector<sw::ShopCartLine> listTooMany{ { CommerceFixture::name( "potion" ), 2 }, { CommerceFixture::name( "potion" ), 2 } };
+    SW_EXPECT_TRUE( shop.buyCart( barter, listTooMany, fixture._wallet, bag ) == sw::ShopResult::OutOfStock );
+    SW_EXPECT_EQUAL( 100, fixture._wallet.getBalance( CommerceFixture::gold() ) );
+    SW_EXPECT_EQUAL( 0, bag.getItemCount( CommerceFixture::name( "potion" ) ) );
+
+    int64                              paid = 0;
+    const sw::vector<sw::ShopCartLine> listPotion{ { CommerceFixture::name( "potion" ), 2 } };
+    SW_EXPECT_TRUE( shop.buyCart( barter, listPotion, fixture._wallet, bag, &paid ) == sw::ShopResult::Ok );
+    SW_EXPECT_EQUAL( 40, paid );
+    SW_EXPECT_TRUE( shop.buyCart( barter, listNoMaterial, fixture._wallet, bag ) == sw::ShopResult::Ok );
+    SW_EXPECT_EQUAL( 1, bag.getItemCount( CommerceFixture::name( "potion" ) ) );
+    SW_EXPECT_EQUAL( 1, bag.getItemCount( CommerceFixture::name( "sword" ) ) );
+    SW_EXPECT_EQUAL( 60, fixture._wallet.getBalance( CommerceFixture::gold() ) );
+}
+
+SW_TEST_CASE( CommerceTest, BarterBelowSellValueClosesShop )
+{
+    CommerceFixture fixture;
+    sw::ShopCatalog shops;
+    // 포션(되파는 값 10) 하나로 사는 gem 은 50 에 되팔리므로 열지 않는다
+    SW_EXPECT_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="leak" buybackLimit="0">
+  <Stock item="gem" price="0"><Cost item="potion" count="1"/></Stock>
+</Shop></ShopCatalog>)",
+                                                "CommerceTest" ) );
+    SW_EXPECT_LOG( "Shop.StockBelowSellPrice" );
+    sw::ShopManager shop{ shops, fixture._items };
+    SW_EXPECT_TRUE( shop.findRuntime( CommerceFixture::name( "leak" ) ) == nullptr );
+}
+
+SW_TEST_CASE( CommerceTest, RotationIsDeterministicAndSurvivesState )
+{
+    CommerceFixture fixture;
+    sw::ShopManager shop{ fixture._shops, fixture._items };
+    const auto      shelf = CommerceFixture::name( "shelf" );
+    const auto      gem   = CommerceFixture::name( "gem" );
+
+    // 가게 id "shelf" 의 첫 회차는 셋째 항목이, 둘째 회차는 넷째 항목이 빠진다
+    SW_EXPECT_FALSE( shop.isOnDisplay( shelf, gem ) );
+    SW_EXPECT_TRUE( shop.isOnDisplay( shelf, CommerceFixture::name( "potion_2" ) ) );
+    sw::Inventory bag{ fixture._items, 4 };
+    SW_EXPECT_TRUE( shop.buy( shelf, gem, 1, fixture._wallet, bag ) == sw::ShopResult::NotOnDisplay );
+    shop.advanceDay();
+    SW_EXPECT_TRUE( shop.isOnDisplay( shelf, gem ) );
+    SW_EXPECT_FALSE( shop.isOnDisplay( shelf, CommerceFixture::name( "potion_2" ) ) );
+
+    sw::Archive archive;
+    shop.writeState( archive );
+    archive.setReadModeAndResetPosition( true );
+    sw::ShopManager restored{ fixture._shops, fixture._items };
+    SW_REQUIRE_TRUE( restored.readState( archive ) );
+    SW_EXPECT_TRUE( restored.isOnDisplay( shelf, gem ) );
+}
+
+SW_TEST_CASE( CommerceTest, BasketShowsShelfMinusPickedUntilCheckout )
+{
+    CommerceFixture    fixture;
+    sw::ShopManager    shop{ fixture._shops, fixture._items };
+    sw::Inventory      bag{ fixture._items, 4 };
+    sw::ShoppingBasket basket{ CommerceFixture::name( "barter" ) };
+    const auto         potion = CommerceFixture::name( "potion" );
+
+    SW_EXPECT_TRUE( basket.pick( shop, potion, 2 ) );
+    SW_EXPECT_FALSE( basket.pick( shop, potion, 2 ) );
+    SW_EXPECT_EQUAL( 1, basket.getDisplayedCount( shop, potion ) );
+    SW_EXPECT_EQUAL( 3, shop.getStockCount( CommerceFixture::name( "barter" ), potion ) );
+    SW_EXPECT_TRUE( basket.returnItem( potion, 1 ) );
+    SW_EXPECT_TRUE( basket.checkout( shop, fixture._wallet, bag ) == sw::ShopResult::Ok );
+    SW_EXPECT_EQUAL( 0, basket.getPickedCount( potion ) );
+    SW_EXPECT_EQUAL( 2, basket.getDisplayedCount( shop, potion ) );
+    SW_EXPECT_EQUAL( 1, bag.getItemCount( potion ) );
+}
+
+SW_TEST_CASE( CommerceTest, UnpaidBasketSurvivesState )
+{
+    CommerceFixture    fixture;
+    sw::ShopManager    shop{ fixture._shops, fixture._items };
+    sw::ShoppingBasket basket{ CommerceFixture::name( "barter" ) };
+    const auto         potion = CommerceFixture::name( "potion" );
+    SW_REQUIRE_TRUE( basket.pick( shop, potion, 2 ) );
+
+    sw::Archive archive;
+    basket.writeState( archive );
+    archive.setReadModeAndResetPosition( true );
+    sw::ShoppingBasket restored{ CommerceFixture::name( "barter" ) };
+    SW_REQUIRE_TRUE( restored.readState( archive ) );
+    SW_EXPECT_EQUAL( 2, restored.getPickedCount( potion ) );
+    SW_EXPECT_EQUAL( 1, restored.getDisplayedCount( shop, potion ) );
+}
+
+SW_TEST_CASE( CommerceTest, BoundItemStaysOutOfParcelAndStall )
+{
+    CommerceFixture   fixture;
+    sw::DeliveryRates rates{};
+    rates._currency = CommerceFixture::gold();
+    rates._baseFee  = 5;
+    sw::DeliveryBoard board{ rates };
+    sw::StallDesc     desc{};
+    desc._currency = CommerceFixture::gold();
+    sw::PlayerStall stall{ fixture._items, desc };
+    sw::Inventory   bag{ fixture._items, 4 };
+    SW_REQUIRE_TRUE( bag.addStack( CommerceFixture::stack( "sigil", 1 ) ) );
+
+    SW_EXPECT_TRUE( board.send( bag, 0, 1, CommerceFixture::name( "Town" ), CommerceFixture::name( "Harbor" ), 1, true, false, fixture._wallet ) == sw::DeliveryResult::Bound );
+    SW_EXPECT_TRUE( stall.list( bag, 0, 1, 10 ) == sw::StallResult::Bound );
+    SW_EXPECT_EQUAL( 1, bag.getItemCount( CommerceFixture::name( "sigil" ) ) );
+    SW_EXPECT_EQUAL( 100, fixture._wallet.getBalance( CommerceFixture::gold() ) );
+    SW_EXPECT_TRUE( board.getParcels().empty() );
+    SW_EXPECT_TRUE( stall.getListings().empty() );
+}
+
+SW_TEST_CASE( CommerceTest, DebtDoesNotBlockFreeClaimOrBarter )
+{
+    CommerceFixture      fixture;
+    sw::ShopManager      shop{ fixture._shops, fixture._items };
+    sw::DeliveryRates    rates{};
+    sw::StorageVaultDesc vaultDesc{};
+    rates._currency        = CommerceFixture::gold();
+    vaultDesc._slotsPerTab = 2;
+    sw::DeliveryBoard board{ rates };
+    sw::StorageVault  vault{ fixture._items, vaultDesc };
+    sw::Inventory     bag{ fixture._items, 4 };
+    SW_REQUIRE_TRUE( bag.addStack( CommerceFixture::stack( "gem", 1 ) ) );
+    SW_REQUIRE_TRUE( bag.addStack( CommerceFixture::stack( "potion", 1 ) ) );
+    int32 parcelID = 0;
+    SW_REQUIRE_TRUE( board.send( bag, 0, 1, CommerceFixture::name( "Town" ), CommerceFixture::name( "Harbor" ), 0, true, false, fixture._wallet, &parcelID ) == sw::DeliveryResult::Ok );
+    board.advanceDay();
+    SW_REQUIRE_TRUE( fixture._wallet.charge( CommerceFixture::gold(), 150 ) );
+
+    SW_EXPECT_TRUE( fixture._wallet.canAfford( CommerceFixture::gold(), 0 ) );
+    SW_EXPECT_FALSE( fixture._wallet.canAfford( CommerceFixture::gold(), 1 ) );
+    SW_EXPECT_TRUE( sw::Wallet::isCovered( -50, 0 ) ); // 상점 화면도 이 판정이다
+    SW_EXPECT_TRUE( board.claim( parcelID, CommerceFixture::name( "Harbor" ), vault, fixture._wallet ) == sw::DeliveryResult::Ok );
+    const sw::vector<sw::ShopCartLine> listBarter{ { CommerceFixture::name( "sword" ), 1 } };
+    SW_EXPECT_TRUE( shop.buyCart( CommerceFixture::name( "barter" ), listBarter, fixture._wallet, bag ) == sw::ShopResult::Ok );
+    SW_EXPECT_TRUE( shop.buy( CommerceFixture::name( "barter" ), CommerceFixture::name( "potion" ), 1, fixture._wallet, bag ) == sw::ShopResult::NotEnoughMoney );
+    SW_EXPECT_EQUAL( -50, fixture._wallet.getBalance( CommerceFixture::gold() ) );
+}
+
+SW_TEST_CASE( CommerceTest, VaultDepositWithdrawExpandAndState )
+{
+    CommerceFixture      fixture;
+    sw::StorageVaultDesc desc{};
+    desc._currency    = CommerceFixture::gold();
+    desc._tabPrice    = 60;
+    desc._slotsPerTab = 1;
+    desc._maxTabs     = 2;
+    sw::StorageVault vault{ fixture._items, desc };
+    sw::Inventory    bag{ fixture._items, 4 };
+    SW_REQUIRE_TRUE( bag.addStack( CommerceFixture::stack( "sword", 1 ) ) );
+    SW_REQUIRE_TRUE( bag.addStack( CommerceFixture::stack( "gem", 1 ) ) );
+
+    SW_EXPECT_TRUE( vault.deposit( bag, 0, 1 ) == sw::StorageResult::Ok );
+    SW_EXPECT_TRUE( vault.deposit( bag, 1, 1 ) == sw::StorageResult::NoRoom );
+    SW_EXPECT_EQUAL( 1, bag.getItemCount( CommerceFixture::name( "gem" ) ) );
+    SW_EXPECT_TRUE( vault.buyTab( fixture._wallet ) == sw::StorageResult::Ok );
+    SW_EXPECT_TRUE( vault.buyTab( fixture._wallet ) == sw::StorageResult::TabLimit );
+    SW_EXPECT_TRUE( vault.deposit( bag, 1, 1 ) == sw::StorageResult::Ok );
+    SW_EXPECT_EQUAL( 40, fixture._wallet.getBalance( CommerceFixture::gold() ) );
+
+    sw::Archive archive;
+    vault.writeState( archive );
+    archive.setReadModeAndResetPosition( true );
+    sw::StorageVault restored{ fixture._items, desc };
+    SW_REQUIRE_TRUE( restored.readState( archive ) );
+    SW_EXPECT_EQUAL( 2, restored.getTabCount() );
+    SW_EXPECT_TRUE( restored.withdraw( bag, 1, 0, 1 ) == sw::StorageResult::Ok );
+    SW_EXPECT_EQUAL( 1, bag.getItemCount( CommerceFixture::name( "gem" ) ) );
+}
+
+SW_TEST_CASE( CommerceTest, BankInterestLoanLimitAndRepay )
+{
+    CommerceFixture fixture;
+    sw::BankTerms   terms{};
+    terms._currency    = CommerceFixture::gold();
+    terms._loanLimit   = 100;
+    terms._depositRate = 1000;
+    terms._loanRate    = 200;
+    sw::BankAccount account{ terms };
+
+    SW_EXPECT_TRUE( account.deposit( fixture._wallet, 101 ) == sw::BankResult::NotEnoughMoney );
+    SW_EXPECT_TRUE( account.deposit( fixture._wallet, 100 ) == sw::BankResult::Ok );
+    SW_EXPECT_TRUE( account.borrow( fixture._wallet, 101 ) == sw::BankResult::OverLoanLimit );
+    SW_EXPECT_TRUE( account.borrow( fixture._wallet, 50 ) == sw::BankResult::Ok );
+    account.advanceDay();
+    SW_EXPECT_EQUAL( 110, account.getSavings() );
+    SW_EXPECT_EQUAL( 51, account.getDebt() ); // 대출 이자는 올림
+    SW_EXPECT_TRUE( account.withdraw( fixture._wallet, 10 ) == sw::BankResult::Ok );
+    SW_EXPECT_TRUE( account.repay( fixture._wallet, 1000 ) == sw::BankResult::Ok );
+    SW_EXPECT_EQUAL( 0, account.getDebt() );
+    SW_EXPECT_EQUAL( 9, fixture._wallet.getBalance( CommerceFixture::gold() ) );
+    SW_EXPECT_TRUE( account.repay( fixture._wallet, 1 ) == sw::BankResult::NoDebt );
+}
+
+SW_TEST_CASE( CommerceTest, ParcelFeeTravelAndReturn )
+{
+    CommerceFixture   fixture;
+    sw::DeliveryRates rates{};
+    rates._currency       = CommerceFixture::gold();
+    rates._baseFee        = 5;
+    rates._feePerDistance = 1;
+    rates._holdDays       = 1;
+    sw::DeliveryBoard    board{ rates };
+    sw::StorageVaultDesc desc{};
+    desc._slotsPerTab = 2;
+    sw::StorageVault vault{ fixture._items, desc };
+    sw::Inventory    bag{ fixture._items, 4 };
+    SW_REQUIRE_TRUE( bag.addStack( CommerceFixture::stack( "gem", 1 ) ) );
+    const auto town   = CommerceFixture::name( "Town" );
+    const auto harbor = CommerceFixture::name( "Harbor" );
+
+    SW_EXPECT_EQUAL( 7, board.computeFee( 2, true ).value() );
+    SW_EXPECT_EQUAL( 21, board.computeFee( 2, false ).value() );
+    SW_EXPECT_FALSE( board.computeFee( -1, true ).has_value() );
+    int32 parcelID = 0;
+    SW_EXPECT_TRUE( board.send( bag, 0, 1, town, harbor, 2, true, true, fixture._wallet, &parcelID ) == sw::DeliveryResult::Ok );
+    SW_EXPECT_EQUAL( 100, fixture._wallet.getBalance( CommerceFixture::gold() ) ); // 착불
+    SW_EXPECT_TRUE( board.claim( parcelID, harbor, vault, fixture._wallet ) == sw::DeliveryResult::InTransit );
+    for ( int32 day = 0; day < 4; ++day )
+    {
+        board.advanceDay(); // 이틀 가고, 하루 기다리고, 다음 날 반송한다
+    }
+    SW_EXPECT_TRUE( board.claim( parcelID, harbor, vault, fixture._wallet ) == sw::DeliveryResult::NotHere );
+    board.advanceDay();
+    board.advanceDay();
+
+    sw::Archive archive;
+    board.writeState( archive );
+    archive.setReadModeAndResetPosition( true );
+    sw::DeliveryBoard restored{ rates };
+    SW_REQUIRE_TRUE( restored.readState( archive ) );
+    SW_EXPECT_TRUE( restored.claim( parcelID, town, vault, fixture._wallet ) == sw::DeliveryResult::Ok );
+    SW_EXPECT_EQUAL( 100, fixture._wallet.getBalance( CommerceFixture::gold() ) ); // 반송은 착불이 없다
+    SW_EXPECT_EQUAL( 1, vault.getItemCount( CommerceFixture::name( "gem" ) ) );
+}
+
+SW_TEST_CASE( CommerceTest, JobPaysByCargoConditionAndExpires )
+{
+    CommerceFixture    fixture;
+    sw::DeliveryJobDef job{};
+    job._destination = CommerceFixture::name( "Harbor" );
+    job._currency    = CommerceFixture::gold();
+    job._reward      = 20;
+    job._daysLimit   = 1;
+    sw::DeliveryContract contract;
+    int64                paid = 0;
+
+    SW_EXPECT_TRUE( contract.accept( job ) == sw::DeliveryResult::Ok );
+    SW_EXPECT_TRUE( contract.accept( job ) == sw::DeliveryResult::Busy );
+    contract.damage( 0.25f );
+    SW_EXPECT_TRUE( contract.complete( CommerceFixture::name( "Town" ), fixture._wallet, paid ) == sw::DeliveryResult::NotHere );
+    SW_EXPECT_TRUE( contract.complete( job._destination, fixture._wallet, paid ) == sw::DeliveryResult::Ok );
+    SW_EXPECT_EQUAL( 15, paid );
+
+    SW_EXPECT_TRUE( contract.accept( job ) == sw::DeliveryResult::Ok );
+    contract.advanceDay();
+    contract.advanceDay();
+    SW_EXPECT_TRUE( contract.complete( job._destination, fixture._wallet, paid ) == sw::DeliveryResult::Expired );
+    SW_EXPECT_FALSE( contract.isActive() );
+    SW_EXPECT_EQUAL( 115, fixture._wallet.getBalance( CommerceFixture::gold() ) );
+}
+
+SW_TEST_CASE( CommerceTest, StallSellsAtValueAndExpiresOverpriced )
+{
+    CommerceFixture fixture;
+    sw::StallDesc   desc{};
+    desc._currency          = CommerceFixture::gold();
+    desc._maxListings       = 2;
+    desc._commissionPercent = 10;
+    desc._expiryDays        = 2;
+    sw::PlayerStall stall{ fixture._items, desc };
+    sw::Inventory   bag{ fixture._items, 4 };
+    SW_REQUIRE_TRUE( bag.addStack( CommerceFixture::stack( "potion", 2 ) ) );
+
+    SW_EXPECT_TRUE( stall.list( bag, 0, 1, 20 ) == sw::StallResult::Ok );
+    SW_EXPECT_TRUE( stall.list( bag, 0, 1, 40 ) == sw::StallResult::Ok ); // 시세의 두 배는 안 팔린다
+    stall.advanceDay();
+    SW_EXPECT_EQUAL( 18, stall.getEarnings() );
+
+    sw::Archive archive;
+    stall.writeState( archive );
+    archive.setReadModeAndResetPosition( true );
+    sw::PlayerStall restored{ fixture._items, desc };
+    SW_REQUIRE_TRUE( restored.readState( archive ) );
+    restored.advanceDay();
+    SW_EXPECT_TRUE( restored.getListings().empty() );
+    SW_EXPECT_TRUE( restored.reclaim( bag ) == sw::StallResult::Ok );
+    SW_EXPECT_EQUAL( 1, bag.getItemCount( CommerceFixture::name( "potion" ) ) );
+    SW_EXPECT_TRUE( restored.collect( fixture._wallet ) == sw::StallResult::Ok );
+    SW_EXPECT_EQUAL( 118, fixture._wallet.getBalance( CommerceFixture::gold() ) );
+}
+
+SW_TEST_FILE_END()

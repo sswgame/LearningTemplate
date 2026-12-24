@@ -5,6 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/ScopedRollback.h"
+#include "Core/Hash/Hash.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Format/FormatUpgradeStep.h"
@@ -64,7 +66,7 @@ namespace sw
                 return count;
             }
 
-            static constexpr uint32 kShopMinBytes      = 32; ///< 가게 하나 — 이름(4) + 개수 네 개(16) + 배율 두 개(8) + 날짜(4) 이상
+            static constexpr uint32 kShopMinBytes      = 36; ///< 가게 하나 — 이름(4) + 개수 네 개(16) + 배율 두 개(8) + 날짜 두 개(8) 이상
             static constexpr uint32 kSaturatedMinBytes = 8;  ///< 시세가 떨어진 아이템 하나 — 이름(4) + 시세(4)
         };
     } // namespace
@@ -114,6 +116,7 @@ namespace sw
                 return read;
             }
             read._bValid = ConditionExpr::compile( stock._requirement, context.getSourceLabel(), stock._condition, GameFlags::makeNameResolver() );
+            read._bValid = stock._cost.readLines( stockNode, "Cost", context ) && read._bValid;
             return read;
         } ) && bValid;
         // 손님이 판 값이 산 값보다 크면 사고 되파는 것만으로 돈이 무한히 는다(감사 G-8). 읽기 끝에서 거절하고 쿠커도 같은 읽기를 돈다.
@@ -187,57 +190,141 @@ namespace sw
     ShopResult ShopManager::evaluateBuy( const hashed_string& shopID, const hashed_string& itemID, int32 count, const Wallet& wallet,
                                          const Inventory& inventory ) const
     {
-        const ShopDef*   pShop    = _pShopCatalog->find( shopID );
-        const ShopState* pRuntime = findRuntime( shopID );
-        if ( pShop == nullptr || pRuntime == nullptr )
-            return ShopResult::UnknownShop;
-        const optional<int32> foundStock       = findStockIndex( *pShop, itemID );
-        const bool            bUnknownShopItem = foundStock.has_value() == false || _pItemCatalog->find( itemID ) == nullptr;
-        if ( bUnknownShopItem )
-            return ShopResult::UnknownItem;
-        const int32 stockIndex = *foundStock;
-        if ( count <= 0 )
-            return ShopResult::InvalidCount;
-        const ShopStockDef& stock = pShop->_listStock[static_cast<size_t>( stockIndex )];
-        if ( isUnlocked( stock ) == false )
-            return ShopResult::Locked;
-        const int32 stockCount = pRuntime->_listStockCount[static_cast<size_t>( stockIndex )];
-        if ( ShopStockDef::isFiniteStock( stockCount ) && stockCount < count )
-            return ShopResult::OutOfStock;
-        const int64 total = static_cast<int64>( computeBuyPrice( shopID, itemID ).value() ) * count; // 가게 · 진열은 위에서 확인했다
-        if ( wallet.canAfford( pShop->_currency, total ) == false )
-            return ShopResult::NotEnoughMoney;
-        if ( inventory.hasRoomFor( itemID, count ) == false )
-            return ShopResult::NoRoom;
-        return ShopResult::Ok;
+        return evaluateCart( shopID, vector<ShopCartLine>{
+                                         ShopCartLine{ itemID, count }
+        },
+                             wallet, inventory );
     }
 
     ShopResult ShopManager::buy( const hashed_string& shopID, const hashed_string& itemID, int32 count, Wallet& wallet, Inventory& inventory, int64* pOutPaid )
     {
-        const ShopResult result = evaluateBuy( shopID, itemID, count, wallet, inventory );
+        return buyCart( shopID, vector<ShopCartLine>{
+                                    ShopCartLine{ itemID, count }
+        },
+                        wallet, inventory, pOutPaid );
+    }
+
+    ShopResult ShopManager::evaluateCart( const hashed_string& shopID, const vector<ShopCartLine>& listLine, const Wallet& wallet, const Inventory& inventory ) const
+    {
+        Inventory trial = inventory;
+        int64     total = 0;
+        return applyCart( shopID, listLine, wallet, trial, total );
+    }
+
+    ShopResult ShopManager::applyCart( const hashed_string& shopID, const vector<ShopCartLine>& listLine, const Wallet& wallet, Inventory& inoutBag, int64& outTotal ) const
+    {
+        const ShopDef*   pShop    = _pShopCatalog->find( shopID );
+        const ShopState* pRuntime = findRuntime( shopID );
+        if ( pShop == nullptr || pRuntime == nullptr )
+            return ShopResult::UnknownShop;
+        if ( listLine.empty() )
+            return ShopResult::InvalidCount;
+        ItemStackList order; // 같은 아이템의 줄을 합친다
+        for ( const ShopCartLine& line : listLine )
+        {
+            const bool bUnknownShopItem = findStockIndex( *pShop, line._itemID ).has_value() == false || _pItemCatalog->find( line._itemID ) == nullptr;
+            if ( bUnknownShopItem )
+                return ShopResult::UnknownItem;
+            if ( order.addItem( line._itemID, line._count ) == false )
+                return ShopResult::InvalidCount;
+        }
+        outTotal = 0;
+        ItemStackList materials;
+        for ( const ItemStack& stack : order.getItems() )
+        {
+            const int32         stockIndex = findStockIndex( *pShop, stack._itemID ).value(); // 위에서 확인했다
+            const ShopStockDef& stock      = pShop->_listStock[static_cast<size_t>( stockIndex )];
+            if ( isUnlocked( stock ) == false )
+                return ShopResult::Locked;
+            if ( isStockOnDisplay( *pShop, *pRuntime, stockIndex ) == false )
+                return ShopResult::NotOnDisplay;
+            const int32 stockCount = pRuntime->_listStockCount[static_cast<size_t>( stockIndex )];
+            if ( ShopStockDef::isFiniteStock( stockCount ) && stockCount < stack._count )
+                return ShopResult::OutOfStock;
+            const int64 lineTotal = static_cast<int64>( computeBuyPrice( shopID, stack._itemID ).value() ) * stack._count;
+            if ( outTotal > MathUtil::kMaxInt64 - lineTotal )
+                return ShopResult::NotEnoughMoney;
+            outTotal += lineTotal;
+            for ( const ItemStack& cost : stock._cost.getItems() )
+            {
+                const int64 needed = static_cast<int64>( cost._count ) * stack._count;
+                if ( needed > inoutBag.getItemCount( cost._itemID ) || materials.addItem( cost._itemID, static_cast<int32>( needed ) ) == false )
+                    return ShopResult::MissingMaterial;
+            }
+        }
+        if ( wallet.canAfford( pShop->_currency, outTotal ) == false )
+            return ShopResult::NotEnoughMoney;
+        // shortcut: 재료는 id 로 빼므로 같은 id 의 꾸민 · 강화한 것도 재료가 된다. 재료에 개체 상태가 있는 게임이 생기면 칸을 고르게 한다
+        for ( const ItemStack& material : materials.getItems() )
+        {
+            if ( inoutBag.consumeItem( material._itemID, material._count ) == false )
+                return ShopResult::MissingMaterial;
+        }
+        for ( const ItemStack& stack : order.getItems() )
+        {
+            InventorySlot bought;
+            bought._itemID = stack._itemID;
+            bought._count  = stack._count;
+            if ( inoutBag.addStack( bought ) == false )
+                return ShopResult::NoRoom;
+        }
+        return ShopResult::Ok;
+    }
+
+    ShopResult ShopManager::buyCart( const hashed_string& shopID, const vector<ShopCartLine>& listLine, Wallet& wallet, Inventory& inventory, int64* pOutPaid )
+    {
+        // 가방을 먼저 바꾸고 돈을 쓴다. 어느 단계든 지면 가방을 넣기 전으로 되돌려 돈 · 재료만 빠지는 길이 없다(`buyBack` 과 같은 차례).
+        ScopedRollback<Inventory> rollback{ inventory };
+        int64                     total  = 0;
+        const ShopResult          result = applyCart( shopID, listLine, wallet, inventory, total );
         if ( result != ShopResult::Ok )
             return result;
-        const ShopDef* pShop      = _pShopCatalog->find( shopID );
-        ShopState*     pRuntime   = findRuntimeMutable( shopID );
-        const int32    stockIndex = findStockIndex( *pShop, itemID ).value(); // evaluateBuy 가 진열을 확인했다
-        const int64    total      = static_cast<int64>( computeBuyPrice( shopID, itemID ).value() ) * count;
-        // 넣기를 먼저 하고 돈을 쓴다. 넣기는 전부 아니면 없음이고, 돈이 지면 넣기 전 가방으로 되돌려 돈만 빠지는 길이 없다(`buyBack` 과 같은 차례).
-        ScopedRollback<Inventory> rollback{ inventory };
-        InventorySlot             bought;
-        bought._itemID = itemID;
-        bought._count  = count;
-        if ( inventory.addStack( bought ) == false )
-            return ShopResult::NoRoom;
-        if ( wallet.trySpend( pShop->_currency, total ) == false )
+        const ShopDef* pShop = _pShopCatalog->find( shopID );
+        if ( total > 0 && wallet.trySpend( pShop->_currency, total ) == false )
             return ShopResult::NotEnoughMoney;
         rollback.commit();
-        int32& stockCount = pRuntime->_listStockCount[static_cast<size_t>( stockIndex )];
-        if ( ShopStockDef::isFiniteStock( stockCount ) )
-            stockCount -= count;
-        _eventBuffer.push( ShopEvent{ shopID, itemID, total, count, ShopEvent::Kind::Bought } );
+        ShopState* pRuntime = findRuntimeMutable( shopID );
+        for ( const ShopCartLine& line : listLine )
+        {
+            int32& stockCount = pRuntime->_listStockCount[static_cast<size_t>( findStockIndex( *pShop, line._itemID ).value() )];
+            if ( ShopStockDef::isFiniteStock( stockCount ) )
+                stockCount -= line._count;
+            const int64 lineTotal = static_cast<int64>( computeBuyPrice( shopID, line._itemID ).value() ) * line._count;
+            _eventBuffer.push( ShopEvent{ shopID, line._itemID, lineTotal, line._count, ShopEvent::Kind::Bought } );
+        }
         if ( pOutPaid != nullptr )
             *pOutPaid = total;
         return ShopResult::Ok;
+    }
+
+    bool ShopManager::isOnDisplay( const hashed_string& shopID, const hashed_string& itemID ) const
+    {
+        const ShopDef*   pShop    = _pShopCatalog->find( shopID );
+        const ShopState* pRuntime = findRuntime( shopID );
+        if ( pShop == nullptr || pRuntime == nullptr )
+            return false;
+        const optional<int32> stockIndex = findStockIndex( *pShop, itemID );
+        return stockIndex.has_value() && isStockOnDisplay( *pShop, *pRuntime, *stockIndex );
+    }
+
+    bool ShopManager::isStockOnDisplay( const ShopDef& shop, const ShopState& runtime, int32 stockIndex ) const
+    {
+        const int32 stockTotal = static_cast<int32>( shop._listStock.size() );
+        if ( shop._rotationSize <= 0 || shop._rotationSize >= stockTotal )
+            return true;
+        // 회차마다 항목을 해시 순으로 세워 앞의 `_rotationSize` 개를 진열한다(상태를 저장하지 않는 결정적 뽑기)
+        const uint32 seed     = Hash::compute<HashAlgorithm::FNV1a32>( shop._id.view(), TextCase::Exact );
+        const int32  rotation = runtime._dayCount / shop._rotationDays;
+        const uint32 mine     = RandomMix::hashCoord( rotation, stockIndex, seed );
+        int32        rank     = 0;
+        for ( int32 other = 0; other < stockTotal; ++other )
+        {
+            const uint32 theirs     = RandomMix::hashCoord( rotation, other, seed );
+            const bool   bTieBefore = theirs == mine && other < stockIndex;
+            if ( theirs < mine || bTieBefore )
+                ++rank;
+        }
+        return rank < shop._rotationSize;
     }
 
     ShopResult ShopManager::evaluateSell( const hashed_string& shopID, const hashed_string& itemID, int32 count, const Inventory& inventory ) const
@@ -356,6 +443,8 @@ namespace sw
             {
                 factor._factor = MathUtil::min( 1.0f, factor._factor + pShop->_recoveryPerDay );
             }
+            if ( runtime._dayCount < MathUtil::kMaxInt32 )
+                ++runtime._dayCount;
             if ( pShop->_restockDays <= 0 )
                 continue;
             ++runtime._daysSinceRestock;
@@ -486,7 +575,14 @@ namespace sw
             const ItemDef* pItem = _pItemCatalog->find( stock._itemID.key() );
             if ( pItem == nullptr || shop.isRefusedCategory( pItem->_category ) )
                 continue; // 되사지 않는 것은 되팔 수 없다
-            const int32 buyPrice  = ShopInternal::computeBuyUnitPrice( computeBasePrice( stock ), shop, buyModifier );
+            int64 buyPrice = ShopInternal::computeBuyUnitPrice( computeBasePrice( stock ), shop, buyModifier );
+            // 재료로 치르는 몫은 그 재료를 이 가게에 팔았을 때 받는 돈이다(되사지 않는 분류는 0)
+            for ( const ItemStack& cost : stock._cost.getItems() )
+            {
+                const ItemDef* pMaterial = _pItemCatalog->find( cost._itemID );
+                if ( pMaterial != nullptr && shop.isRefusedCategory( pMaterial->_category ) == false )
+                    buyPrice += static_cast<int64>( ShopInternal::roundPrice( ShopInternal::computeSellUnitValue( *pMaterial, shop, sellModifier ) ) ) * cost._count;
+            }
             const int32 sellPrice = ShopInternal::roundPrice( ShopInternal::computeSellUnitValue( *pItem, shop, sellModifier ) );
             if ( buyPrice < sellPrice )
                 return &stock;
@@ -512,9 +608,10 @@ namespace sw
             io.value( shop._buyModifier );
             io.value( shop._sellModifier );
             io.value( shop._daysSinceRestock );
+            io.value( shop._dayCount );
             // `setPriceModifier` 가 음수 배율을 거절한다 — 상태 바이트도 같다. 음수 값은 팔 때 돈을 내게 하고 살 때 돈을 준다.
             io.check( MathUtil::isFinite( shop._buyModifier ) && MathUtil::isFinite( shop._sellModifier ) && 0.0f <= shop._buyModifier && 0.0f <= shop._sellModifier &&
-                      0 <= shop._daysSinceRestock );
+                      0 <= shop._daysSinceRestock && 0 <= shop._dayCount );
             // 되사기 판매마다 이름(4) + 돈(8) + 조각 수(4), 조각마다 슬롯 하나 — 제작 대기열의 꺼낸 재료와 같은 슬롯 형식
             io.list( shop._listBuyback, uint32( sizeof( uint32 ) + sizeof( int64 ) + sizeof( uint32 ) ), [&]( ShopBuybackEntry& entry )
             {

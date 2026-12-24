@@ -41,7 +41,7 @@ namespace
     }
 } // namespace
 
-SW_TEST_CASE( "CardRunTest.TributeNeedsAnotherCardAndExhaustsIt" )
+SW_TEST_CASE( CardRunTest, TributeNeedsAnotherCardAndExhaustsIt )
 {
     CardBattleCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRunCatalogXML, "CardRunTest" ) );
@@ -67,7 +67,7 @@ SW_TEST_CASE( "CardRunTest.TributeNeedsAnotherCardAndExhaustsIt" )
     SW_EXPECT_EQUAL( 1, battle->getHand().getCount() );
 }
 
-SW_TEST_CASE( "CardRunTest.PathRewardsAltarAndRest" )
+SW_TEST_CASE( CardRunTest, PathRewardsAltarAndRest )
 {
     CardBattleCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRunCatalogXML, "CardRunTest" ) );
@@ -125,7 +125,7 @@ SW_TEST_CASE( "CardRunTest.PathRewardsAltarAndRest" )
     SW_EXPECT_EQUAL( 5, marked->getPlayerBlock() );
 }
 
-SW_TEST_CASE( "CardRunTest.StateRoundTrip" )
+SW_TEST_CASE( CardRunTest, StateRoundTrip )
 {
     CardBattleCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRunCatalogXML, "CardRunTest" ) );

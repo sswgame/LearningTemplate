@@ -483,7 +483,7 @@ SW_TEST_CASE_F( RestaurantReadStateTest, RefusesBrokenBatches )
  */
 SW_TEST_CASE( RestaurantReadStateTestShop, ShopStateRefusesNegativePrices )
 {
-    const auto readFixture = []( float32 sellFactor, float32 buyModifier, float32 sellModifier, int32 daysSinceRestock )
+    const auto readFixture = []( float32 sellFactor, float32 buyModifier, float32 sellModifier, int32 daysSinceRestock, int32 dayCount )
     {
         sw::Archive written;
         written.writeFormatHead( sw::ShopManager::kStateFormat );
@@ -497,17 +497,19 @@ SW_TEST_CASE( RestaurantReadStateTestShop, ShopStateRefusesNegativePrices )
         written << buyModifier;
         written << sellModifier;
         written << daysSinceRestock;
+        written << dayCount;
         written << static_cast<uint32>( 0 ); // 되사기
         const sw::ShopCatalog noShop{};
         const sw::ItemCatalog noItem{};
         sw::ShopManager       state{ noShop, noItem };
         return sw::StateBytesTestUtil::readFrom( written, state );
     };
-    SW_EXPECT_TRUE( readFixture( 1.0f, 1.0f, 1.0f, 0 ) ); // 형식은 맞다(모르는 가게는 버린다)
-    SW_EXPECT_FALSE( readFixture( -1.0f, 1.0f, 1.0f, 0 ) );
-    SW_EXPECT_FALSE( readFixture( 1.0f, -1.0f, 1.0f, 0 ) );
-    SW_EXPECT_FALSE( readFixture( 1.0f, 1.0f, -1.0f, 0 ) );
-    SW_EXPECT_FALSE( readFixture( 1.0f, 1.0f, 1.0f, -1 ) );
+    SW_EXPECT_TRUE( readFixture( 1.0f, 1.0f, 1.0f, 0, 0 ) ); // 형식은 맞다(모르는 가게는 버린다)
+    SW_EXPECT_FALSE( readFixture( -1.0f, 1.0f, 1.0f, 0, 0 ) );
+    SW_EXPECT_FALSE( readFixture( 1.0f, -1.0f, 1.0f, 0, 0 ) );
+    SW_EXPECT_FALSE( readFixture( 1.0f, 1.0f, -1.0f, 0, 0 ) );
+    SW_EXPECT_FALSE( readFixture( 1.0f, 1.0f, 1.0f, -1, 0 ) );
+    SW_EXPECT_FALSE( readFixture( 1.0f, 1.0f, 1.0f, 0, -1 ) );
 }
 
 /** @brief [RestaurantReadStateTest] 조리 중인 주문 수는 요리사가 맡았고 아직 덜 된 주문만 센다. 메뉴에 올리고 내리는 것은 메뉴에 있는 요리만 된다. */

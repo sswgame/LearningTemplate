@@ -25,7 +25,7 @@ namespace
     </RunUpgradeCatalog>)";
 } // namespace
 
-SW_TEST_CASE( "RunUpgradeCatalogTest.RequirementsEvolutionAndExclusion" )
+SW_TEST_CASE( RunUpgradeCatalogTest, RequirementsEvolutionAndExclusion )
 {
     RunUpgradeCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRunCatalogXML, "RunUpgradeCatalogTest" ) );
@@ -56,7 +56,7 @@ SW_TEST_CASE( "RunUpgradeCatalogTest.RequirementsEvolutionAndExclusion" )
     SW_EXPECT_EQUAL( 4, build.computeHeat( catalog ) );
 }
 
-SW_TEST_CASE( "RunUpgradeCatalogTest.RollSkipsUnavailableAndDeathLinesContinue" )
+SW_TEST_CASE( RunUpgradeCatalogTest, RollSkipsUnavailableAndDeathLinesContinue )
 {
     RunUpgradeCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRunCatalogXML, "RunUpgradeCatalogTest" ) );
@@ -75,7 +75,7 @@ SW_TEST_CASE( "RunUpgradeCatalogTest.RollSkipsUnavailableAndDeathLinesContinue" 
     SW_EXPECT_TRUE( catalog.findDeathLine( 9 )->_text == "two" );
 }
 
-SW_TEST_CASE( "RunUpgradeCatalogTest.CursedBoonTurnsIntoBlessingAfterRooms" )
+SW_TEST_CASE( RunUpgradeCatalogTest, CursedBoonTurnsIntoBlessingAfterRooms )
 {
     RunUpgradeCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<RunUpgradeCatalog>

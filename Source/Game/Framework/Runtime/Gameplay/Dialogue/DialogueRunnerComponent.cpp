@@ -8,16 +8,23 @@
 
 #include "Engine/Gameplay/Dialogue/DialogueCursor.h"
 #include "Engine/Gameplay/Dialogue/DialogueGraphAsset.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/Interface/ISubtitleSink.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
+#include "Game/Framework/Runtime/Base/Condition/IGameFlagsOwner.h"
+#include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 #include <utility>
@@ -27,6 +34,14 @@ namespace sw
     namespace
     {
         const StatefulComponentRegistrar<DialogueRunnerComponent> s_dialogueRunnerComponentStateRegistration{ "DialogueRunnerComponent" };
+
+        struct DialogueRunnerComponentInternal
+        {
+            static constexpr int32   kDieSides                = 20;
+            static constexpr float32 kNarrationCharsPerSecond = 30.0f; ///< 화자 없는 줄(해설)의 타자 속도
+            static constexpr uint32  kCharsPerTypeSound       = 2;
+            static constexpr uint32  kCheckSalt               = 0x0D1CE5u;
+        };
     } // namespace
 
     DialogueRunnerComponent::DialogueRunnerComponent( GameObject& owner )
@@ -48,12 +63,13 @@ namespace sw
         , _currentSpeakerID{ kDialogueNoSpeaker }
         , _postedSubtitleID{ 0 }
     {
-        setCanEverTick( false ); // 대화는 입력 · 이벤트로만 넘어간다 — 빈 틱에 워커를 쓰지 않는다
+        setCanEverTick( true ); // 타자 출력 · 제한 시간. 기다리는 줄이 없으면 `onTick` 이 바로 돌아온다
     }
 
     void DialogueRunnerComponent::onBeginPlay()
     {
         Component::onBeginPlay();
+        _checkRandom.setSeed( DeterministicRandom32::deriveSeed( WorldSeed::makeForWorld( *this, _checkSeed ).getValue(), DialogueRunnerComponentInternal::kCheckSalt ) );
         if ( _graph._listNode.empty() )
             loadGraphFromPath();
         (void)_restore.open( *this );
@@ -70,9 +86,11 @@ namespace sw
         const bool               bWaiting = _state == DialogueRunnerState::ShowingDialogue || _state == DialogueRunnerState::WaitingForChoice;
         const DialogueAssetNode* pNode    = bWaiting && io.isOk() ? _graph.findNode( _currentNodeID ) : nullptr;
         // 기다리던 노드가 그래프에서 사라졌거나 종류가 바뀌었으면 이어 갈 수 없다(거절하면 OR_REVERT 가 앞 상태로 되돌린다).
-        const DialogueAssetNodeKind expectedKind = _state == DialogueRunnerState::WaitingForChoice ? DialogueAssetNodeKind::Choice : DialogueAssetNodeKind::Dialogue;
-        const bool                  bNodeMatches = pNode != nullptr && pNode->_type == expectedKind;
-        if ( io.check( bWaiting == false || bNodeMatches ) == false )
+        const bool bChoiceState = _state == DialogueRunnerState::WaitingForChoice;
+        const bool bLineNode    = pNode != nullptr && ( pNode->_type == DialogueAssetNodeKind::Dialogue || pNode->_type == DialogueAssetNodeKind::Statement );
+        const bool bNodeMatches = bChoiceState ? pNode != nullptr && pNode->_type == DialogueAssetNodeKind::Choice : bLineNode;
+        const bool bNodeUsable  = bWaiting == false || bNodeMatches;
+        if ( io.check( bNodeUsable ) == false || io.check( _record.isConsistent() ) == false )
             return;
         removePostedSubtitle();
         _currentSpeakerID = kDialogueNoSpeaker;
@@ -80,7 +98,10 @@ namespace sw
         _currentText.clear();
         _listCurrentChoice.clear();
         if ( pNode != nullptr )
+        {
             showNode( *pNode );
+            revealAll(); // 되돌린 줄은 다시 타자 치지 않는다
+        }
     }
 
     void DialogueRunnerComponent::onPostLoad()
@@ -155,9 +176,10 @@ namespace sw
 
     GameplayContext DialogueRunnerComponent::makeWorld( uint32 nodeID ) const
     {
-        GameplayContext world = _world;
-        world.set<GameFlagsSlot>( _pFlags );
-        world.set<GameFlagsWriteSlot>( _pFlags );
+        GameplayContext world  = _world;
+        GameFlags*      pFlags = findFlags();
+        world.set<GameFlagsSlot>( pFlags );
+        world.set<GameFlagsWriteSlot>( pFlags );
         world.setSeed( GameConditions::makeSeed( static_cast<int32>( _transitionSerial ), static_cast<int32>( nodeID ) ) );
         return world;
     }
@@ -183,6 +205,7 @@ namespace sw
             return false;
         }
 
+        _record.resetLostTrust(); // 새 시도
         executeNode( targetID );
         return true;
     }
@@ -209,6 +232,8 @@ namespace sw
         DialogueStepInput        input{};
         input._choiceIndex            = choiceIndex;
         const optional<uint32> nextID = ( pNode != nullptr ) ? DialogueCursor::step( _graph, *pNode, input ) : nullopt;
+        if ( pNode != nullptr )
+            _record.addChoice( DialogueChoiceRecord{ _currentNodeID, pNode->_speaker, choiceIndex, pNode->_bRemember } );
         if ( nextID.has_value() )
         {
             executeNode( nextID );
@@ -229,10 +254,227 @@ namespace sw
         _currentSpeaker.clear();
         _currentText.clear();
         _listCurrentChoice.clear();
+        _currentPose    = hashed_string{};
+        _revealTotal    = 0;
+        _revealProgress = 0.0f;
+        _choiceTimer.clear();
         removePostedSubtitle(); // 건너뛰거나 멈춘 대화의 줄이 남지 않는다
 
         if ( bWasActive )
             notifyFinished();
+    }
+
+    void DialogueRunnerComponent::onTick( TickContext& context )
+    {
+        Component::onTick( context );
+        if ( isWaiting() == false )
+            return;
+        _tickDeltaSeconds = context.getDeltaTime().count(); // 틱 뒤 일은 값을 붙잡지 않는다(`TickContext::deferPostTickOnComponent`)
+        context.deferPostTickOnComponent( *this, []( DialogueRunnerComponent& runner )
+        { runner.update( GameSeconds{ runner._tickDeltaSeconds } ); } );
+    }
+
+    void DialogueRunnerComponent::update( GameSeconds deltaTime )
+    {
+        // 에디터 미리보기 줄(`previewLine`)은 노드가 없어 넘기지 않는다.
+        if ( isWaiting() == false || _currentNodeID == 0 )
+            return;
+        const bool bLine = _state == DialogueRunnerState::ShowingDialogue;
+        // 증언 문장은 선택지처럼 사람을 기다린다. 심문은 문장이 되돌아 도는 고리라 저절로 넘기면 끝나지 않는다.
+        const bool bPlainLine = bLine && findCurrentStatement() == nullptr;
+        if ( bPlainLine && _mode == DialoguePlaybackMode::Skip )
+        {
+            if ( _bSeenBefore )
+                (void)advance();
+            else
+                _mode = DialoguePlaybackMode::Manual;
+            return;
+        }
+        if ( isRevealing() )
+        {
+            stepReveal( deltaTime );
+            return;
+        }
+        if ( bLine )
+        {
+            const bool bAutoLine = bPlainLine && _mode == DialoguePlaybackMode::Auto;
+            if ( bAutoLine && _autoTimer.update( deltaTime ) )
+                (void)advance();
+            return;
+        }
+        if ( _choiceTimer.update( deltaTime ) )
+        {
+            // 말하지 않은 것도 선택이다(워킹 데드의 침묵). 기본 출력 핀으로 간다.
+            const DialogueAssetNode* pNode = _graph.findNode( _currentNodeID );
+            if ( pNode != nullptr )
+                _record.addChoice( DialogueChoiceRecord{ _currentNodeID, pNode->_speaker, DialogueChoiceRecord::kSilent, pNode->_bRemember } );
+            executeNode( findNextNode( _currentNodeID, DialogueStepInput{} ) );
+        }
+    }
+
+    bool DialogueRunnerComponent::confirm()
+    {
+        if ( isWaiting() && isRevealing() )
+        {
+            revealAll();
+            return true;
+        }
+        return advance();
+    }
+
+    const DialogueAssetNode* DialogueRunnerComponent::findCurrentStatement() const
+    {
+        const DialogueAssetNode* pNode = _state == DialogueRunnerState::ShowingDialogue ? _graph.findNode( _currentNodeID ) : nullptr;
+        return pNode != nullptr && pNode->_type == DialogueAssetNodeKind::Statement ? pNode : nullptr;
+    }
+
+    bool DialogueRunnerComponent::press()
+    {
+        if ( findCurrentStatement() == nullptr )
+            return false;
+        DialogueStepInput input{};
+        input._bPress                 = true;
+        const optional<uint32> nextID = findNextNode( _currentNodeID, input );
+        if ( nextID.has_value() == false )
+            return false;
+        _record.addPress();
+        executeNode( nextID );
+        return true;
+    }
+
+    bool DialogueRunnerComponent::present( string_view evidenceID )
+    {
+        const DialogueAssetNode* pNode = findCurrentStatement();
+        const hashed_string      clueID( evidenceID );
+        if ( pNode == nullptr || _record.getEvidence().hasClue( clueID ) == false )
+            return false;
+        if ( pNode->_evidence == clueID )
+        {
+            DialogueStepInput input{};
+            input._bPresent = true;
+            executeNode( findNextNode( _currentNodeID, input ) );
+            return true;
+        }
+        _record.addWrongPresent( pNode->_penalty );
+        if ( getTrust() == 0 )
+            executeNode( _graph._gameOverNode );
+        return false;
+    }
+
+    bool DialogueRunnerComponent::rewind()
+    {
+        if ( findCurrentStatement() == nullptr )
+            return false;
+        for ( const DialogueAssetLink& link : _graph._listLink )
+        {
+            const bool bIntoCurrent = DialogueGraphAsset::decodePinNodeID( link._toPin ) == _currentNodeID;
+            if ( bIntoCurrent == false || DialogueGraphAsset::decodePinOffset( link._fromPin ) != DialogueGraphAsset::kPinOffsetOut )
+                continue;
+            const uint32             fromID = DialogueGraphAsset::decodePinNodeID( link._fromPin );
+            const DialogueAssetNode* pFrom  = _graph.findNode( fromID );
+            if ( pFrom != nullptr && pFrom->_type == DialogueAssetNodeKind::Statement )
+            {
+                executeNode( fromID );
+                return true;
+            }
+        }
+        return false;
+    }
+
+    bool DialogueRunnerComponent::setPlaybackMode( string_view modeName )
+    {
+        const optional<DialoguePlaybackMode> mode = tryParseEnum<DialoguePlaybackMode>( modeName );
+        if ( mode.has_value() == false )
+            return false;
+        _mode = *mode;
+        return true;
+    }
+
+    int32 DialogueRunnerComponent::getTrust() const
+    {
+        const int32 remaining = _graph._maxTrust - _record.getLostTrust();
+        return remaining > 0 ? remaining : 0;
+    }
+
+    string DialogueRunnerComponent::getRevealedText() const
+    {
+        const string resolved = LocalizedText::resolveNow( _currentText );
+        const size_t length   = StringUtil::getCodepointByteOffset( resolved, static_cast<uint32>( _revealProgress ) );
+        return resolved.substr( 0, length );
+    }
+
+    void DialogueRunnerComponent::restartReveal()
+    {
+        const DialogueSpeaker* pSpeaker       = _graph.findSpeaker( _currentSpeakerID );
+        const float32          charsPerSecond = pSpeaker != nullptr ? pSpeaker->_charsPerSecond : DialogueRunnerComponentInternal::kNarrationCharsPerSecond;
+        _revealTotal                          = StringUtil::countCodepoints( LocalizedText::resolveNow( _currentText ) );
+        _revealProgress                       = 0.0f;
+        if ( charsPerSecond <= 0.0f )
+            revealAll();
+        _autoTimer.start( _autoDelay );
+    }
+
+    void DialogueRunnerComponent::stepReveal( GameSeconds deltaTime )
+    {
+        using Internal                  = DialogueRunnerComponentInternal;
+        const DialogueSpeaker* pSpeaker = _graph.findSpeaker( _currentSpeakerID );
+        const float32          speed    = pSpeaker != nullptr ? pSpeaker->_charsPerSecond : Internal::kNarrationCharsPerSecond;
+        const uint32           before   = static_cast<uint32>( _revealProgress );
+        _revealProgress += deltaTime.count() * speed;
+        if ( isRevealing() == false )
+            revealAll();
+        const bool bTicked       = static_cast<uint32>( _revealProgress ) / Internal::kCharsPerTypeSound != before / Internal::kCharsPerTypeSound;
+        const bool bHasTypeSound = pSpeaker != nullptr && pSpeaker->_typeSound.empty() == false;
+        if ( bTicked && bHasTypeSound )
+            (void)GameSound::postEvent( pSpeaker->_typeSound );
+    }
+
+    void DialogueRunnerComponent::enterLine( const DialogueAssetNode& node )
+    {
+        _bSeenBefore = _record.hasSeen( node._id );
+        _record.markSeen( node._id );
+        _record.addLine( _graph.getSpeakerName( node._speaker ), node._text, node._id );
+        if ( node._grant.empty() == false )
+            (void)_record.getEvidence().addClue( node._grant, node._grantRevision ); // 이미 가진 개정이면 그대로다
+
+        if ( node._music.empty() == false )
+            (void)GameSound::playMusic( node._music.id() );
+        if ( node._shoutSound.empty() == false )
+            (void)GameSound::play( node._shoutSound.id() );
+        GameObjectManager* pManager = findMutableManager();
+        if ( node._shake > 0.0f && pManager != nullptr )
+        {
+            CameraShakeRequest request{};
+            request._amplitude = node._shake;
+            pManager->getCameraRegistry().getShakeChannel().broadcast( request );
+        }
+    }
+
+    bool DialogueRunnerComponent::rollCheck( const DialogueAssetNode& node )
+    {
+        const GameFlags*                    pFlags   = findFlags();
+        const int32                         modifier = pFlags != nullptr && node._checkStat.isValid() ? pFlags->getFlag( node._checkStat ) : 0;
+        const optional<DialogueCheckRecord> previous = _record.findCheck( node._id );
+        if ( previous.has_value() )
+        {
+            if ( previous->_bSuccess )
+                return true;
+            if ( node._bOneShot || modifier <= previous->_modifier )
+                return false;
+        }
+        int32 roll = _checkRandom.nextInt( 1, DialogueRunnerComponentInternal::kDieSides );
+        if ( node._checkEdge != DialogueCheckEdge::Normal )
+        {
+            const int32 other = _checkRandom.nextInt( 1, DialogueRunnerComponentInternal::kDieSides );
+            const bool  bHigh = node._checkEdge == DialogueCheckEdge::Advantage;
+            roll              = ( other > roll ) == bHigh ? other : roll;
+        }
+        // 자연 20 은 늘 성공, 자연 1 은 늘 실패(발더스 게이트 3)
+        const bool bNatural = roll == DialogueRunnerComponentInternal::kDieSides;
+        const bool bPassed  = roll != 1 && roll + modifier >= node._checkDifficulty;
+        const bool bSuccess = bNatural || bPassed;
+        _record.setCheck( DialogueCheckRecord{ node._id, roll, modifier, bSuccess } );
+        return bSuccess;
     }
 
     GameObjectHandle DialogueRunnerComponent::previewLine( string graphPath, uint32 speakerID, string text )
@@ -269,6 +511,11 @@ namespace sw
     void DialogueRunnerComponent::setFlags( GameFlags* pFlags )
     {
         _pFlags = pFlags;
+    }
+
+    GameFlags* DialogueRunnerComponent::findFlags() const
+    {
+        return _pFlags != nullptr ? _pFlags : IGameFlagsOwner::findOpen( findManager() );
     }
 
     void DialogueRunnerComponent::setGameplayContext( const GameplayContext& context )
@@ -421,7 +668,9 @@ namespace sw
         _currentSpeakerID = node._speaker;
         _currentSpeaker   = _graph.getSpeakerName( node._speaker );
         _currentText      = node._text;
+        _currentPose      = node._pose;
         _listCurrentChoice.clear();
+        restartReveal(); // 알림 전에 — 핸들러가 바로 넘길 수 있다
         if ( node._type == DialogueAssetNodeKind::Choice )
         {
             _listCurrentChoice = node._listChoice;
@@ -460,16 +709,26 @@ namespace sw
                 break;
             }
             case DialogueAssetNodeKind::Dialogue:
+            case DialogueAssetNodeKind::Statement:
             {
                 _state = DialogueRunnerState::ShowingDialogue;
+                _choiceTimer.clear();
+                enterLine( node );
                 showNode( node );
                 return false;
             }
             case DialogueAssetNodeKind::Choice:
             {
                 _state = DialogueRunnerState::WaitingForChoice;
+                _choiceTimer.start( node._timeLimit );
+                enterLine( node );
                 showNode( node );
                 return false;
+            }
+            case DialogueAssetNodeKind::Check:
+            {
+                input._bConditionMet = rollCheck( node );
+                break;
             }
             case DialogueAssetNodeKind::Branch:
             {

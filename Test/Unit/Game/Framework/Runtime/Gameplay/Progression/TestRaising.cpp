@@ -61,6 +61,7 @@ SW_TEST_CASE( RaisingTest, ScheduleSlotsAndBranchingForms )
     RaisingComponent* pSubject = Util::spawn( manager, "Pupil" );
     manager.beginPlay();
 
+    SW_EXPECT_LOG( "Raising.UnknownActivity" );
     SW_EXPECT_TRUE( pSubject->perform( hashed_string( "nothing" ) ) == RaisingResult::UnknownActivity );
     SW_REQUIRE_TRUE( pSubject->perform( hashed_string( "lift" ) ) == RaisingResult::Done );
     SW_EXPECT_TRUE( pSubject->isForm( hashed_string( "warrior" ) ) );

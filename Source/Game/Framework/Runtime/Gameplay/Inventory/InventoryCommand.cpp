@@ -110,8 +110,7 @@ namespace sw
             }
             case InventoryCommandKind::Drop:
             {
-                const ItemDef* pItem = bag.getCatalog().find( from._itemID );
-                if ( pItem != nullptr && pItem->_bBound )
+                if ( bag.getCatalog().isBound( from._itemID ) )
                     return InventoryCommandResult::Refused; // 귀속은 가방을 떠나지 못한다
                 return 1 <= _count && _count <= from._count ? InventoryCommandResult::Ok : InventoryCommandResult::InvalidCount;
             }

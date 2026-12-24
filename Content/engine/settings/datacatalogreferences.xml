@@ -219,10 +219,10 @@
 	<Field owner="FarmPlotGameModeComponent" field="_crop" tag="CropDef"/>
 	<CatalogKey tag="HousingPartDef" catalog="HousingPartCatalog" entry="Part"/>
 	<Field owner="MeadowBuildStep" field="_partID" tag="HousingPartDef"/>
-	<CatalogKey tag="WesternRegionDef" catalog="WesternCatalog" entry="Region"/>
+	<CatalogKey tag="LawRegionDef" catalog="WesternCatalog" entry="Region"/>
 	<CatalogKey tag="WesternHorseDef" catalog="WesternCatalog" entry="Horse"/>
 	<CatalogKey tag="WesternHitZoneDef" catalog="WesternCatalog" entry="HitZone"/>
-	<Field owner="WesternGameModeComponent" field="_regionID" tag="WesternRegionDef"/>
+	<Field owner="WesternGameModeComponent" field="_regionID" tag="LawRegionDef"/>
 	<Field owner="WesternGameModeComponent" field="_horseFood" tag="ItemDef"/>
 	<Field owner="WesternHorseComponent" field="_breed" tag="WesternHorseDef"/>
 	<Field owner="WesternDeedComponent" field="_weapon" tag="ItemDef"/>
@@ -268,10 +268,10 @@
 	<Field owner="ShooterEnemyKind" field="_preset" tag="CharacterAppearanceDef"/>
 	<!-- 구조체 칸 하나는 칸 이름의 원소로 적힌다(<_eliteEnemyKind>) — 그 원소의 형식을 알린다. 목록 원소(<ShooterEnemyKind>)는 형식 이름으로 적혀 줄이 필요 없다. -->
 	<Struct owner="ShooterGameModeComponent" field="_eliteEnemyKind" type="ShooterEnemyKind"/>
-	<CatalogKey tag="WesternCrimeDef" catalog="WesternCatalog" entry="Crime"/>
+	<CatalogKey tag="LawCrimeDef" catalog="WesternCatalog" entry="Crime"/>
 	<CatalogKey tag="WesternHonorActionDef" catalog="WesternCatalog" entry="Honor/Action"/>
 	<CatalogKey tag="WesternAnimalDef" catalog="WesternCatalog" entry="Animal"/>
-	<Field owner="WesternDeedComponent" field="_crime" tag="WesternCrimeDef"/>
+	<Field owner="WesternDeedComponent" field="_crime" tag="LawCrimeDef"/>
 	<Field owner="WesternDeedComponent" field="_honorAction" tag="WesternHonorActionDef"/>
 	<Field owner="WesternDeedComponent" field="_animal" tag="WesternAnimalDef"/>
 	<Field owner="WesternDeedComponent" field="_food" tag="ItemDef"/>
@@ -425,6 +425,7 @@
 	<Cooked root="JRPGCatalog"/>
 	<Cooked root="KartItemCatalog"/>
 	<Cooked root="KartTrackCatalog"/>
+	<Cooked root="LawCatalog"/>
 	<Cooked root="LeaderboardCatalog"/>
 	<Cooked root="LootCatalog"/>
 	<Cooked root="MatchModeCatalog"/>

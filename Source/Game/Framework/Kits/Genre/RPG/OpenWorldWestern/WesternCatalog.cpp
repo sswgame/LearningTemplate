@@ -24,7 +24,7 @@ namespace sw
     {
         struct WesternCatalogInternal
         {
-            /** @brief `_level` 이 낮은 쪽이 앞인지 반환합니다(추격 · 유대 · 데드아이 단계표 정렬용). */
+            /** @brief `_level` 이 낮은 쪽이 앞인지 반환합니다(유대 · 데드아이 단계표 정렬용). */
             template <typename TDef>
             [[nodiscard]] static bool isLowerLevel( const TDef& lhs, const TDef& rhs )
             {
@@ -66,14 +66,11 @@ namespace sw
     } // namespace
 
     WesternCatalog::WesternCatalog()
-        : _crimeCatalog{}
-        , _regionCatalog{}
-        , _horseCatalog{}
+        : _horseCatalog{}
         , _animalCatalog{}
         , _hitZoneCatalog{}
         , _honorActionCatalog{}
         , _listHonorTier{}
-        , _listPursuit{}
         , _listBondLevel{}
         , _listDeadEyeLevel{}
         , _listGradeScale{}
@@ -81,7 +78,7 @@ namespace sw
         , _bondExperience{}
         , _bondCurve{}
         , _survival{}
-        , _currency{} // 루트 `currency` 가 필수다(WesternCatalogRootDef)
+        , _law{} // 화폐는 루트 `currency` 가 필수다(WesternCatalogRootDef)
         , _extraHitPenalty{ 1 }
     {
         _listGradeScale = { 0.0f, 0.3f, 0.6f, 1.0f };
@@ -90,11 +87,6 @@ namespace sw
     const WesternHonorTierDef* WesternCatalog::findHonorTier( const hashed_string& name ) const
     {
         return VectorUtil::findBy<&WesternHonorTierDef::_name>( _listHonorTier, name );
-    }
-
-    const WesternPursuitDef* WesternCatalog::findPursuit( int32 wantedLevel ) const
-    {
-        return wantedLevel > 0 ? WesternCatalogInternal::findHighestAtOrBelow( _listPursuit, wantedLevel ) : nullptr;
     }
 
     const WesternDeadEyeLevelDef* WesternCatalog::findDeadEyeLevel( int32 level ) const
@@ -169,27 +161,27 @@ namespace sw
         auto [rootDef, bRootDefRead] = root.readProperties<WesternCatalogRootDef>( context );
         if ( bRootDefRead )
         {
-            _currency        = rootDef._currency;
+            _law.setCurrency( rootDef._currency );
             _extraHitPenalty = rootDef._extraHitPenalty;
         }
         using Element                          = XMLCatalogElement<WesternCatalog>;
         static constexpr Element kArrElement[] = {
-            Element::of<&WesternCatalog::_listPursuit>( "Pursuit" ),
+            Element::of<&WesternCatalog::loadPursuit>( "Pursuit" ),
             Element::of<&WesternCatalog::loadHonor>( "Honor" ),
             Element::of<&WesternCatalog::_listBondLevel>( "Bond" ),
             Element::of<&WesternCatalog::_bondExperience>( "BondExperience" ),
             Element::of<&WesternCatalog::_survival>( "Survival" ),
             Element::of<&WesternCatalog::_listDeadEyeLevel>( "DeadEye" ),
             Element::of<&WesternCatalog::loadPeltGrade>( "PeltGrade" ),
-            Element::of<&WesternCatalog::_crimeCatalog>( "Crime" ),
-            Element::of<&WesternCatalog::_regionCatalog>( "Region" ),
+            Element::of<&WesternCatalog::loadCrime>( "Crime" ),
+            Element::of<&WesternCatalog::loadRegion>( "Region" ),
             Element::of<&WesternCatalog::_horseCatalog>( "Horse" ),
             Element::of<&WesternCatalog::_animalCatalog>( "Animal" ),
             Element::of<&WesternCatalog::_hitZoneCatalog>( "HitZone" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
 
-        VectorUtil::sort<SortStability::Stable>( _listPursuit, WesternCatalogInternal::isLowerLevel<WesternPursuitDef> );
+        _law.finishLoad( context );
         VectorUtil::sort<SortStability::Stable>( _listBondLevel, WesternCatalogInternal::isLowerLevel<WesternBondLevelDef> );
         VectorUtil::sort<SortStability::Stable>( _listDeadEyeLevel, WesternCatalogInternal::isLowerLevel<WesternDeadEyeLevelDef> );
         for ( size_t deadEyeIndex = 1; deadEyeIndex < _listDeadEyeLevel.size(); ++deadEyeIndex )

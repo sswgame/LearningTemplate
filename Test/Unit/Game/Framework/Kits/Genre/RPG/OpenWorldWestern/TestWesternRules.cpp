@@ -13,7 +13,7 @@
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCarcass.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternHorse.h"
-#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternLawState.h"
+#include "Game/Framework/Runtime/Gameplay/Law/LawState.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternOutlaw.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternSurvival.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
@@ -47,14 +47,14 @@ namespace
     // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 치명 오류로 멈춘다).
     constexpr const utf8* kDisguisedField = "_bDisguised";
 
-    bool isDisguised( const sw::WesternLawState& law )
+    bool isDisguised( const sw::LawState& law )
     {
         return sw::test::ReflectedFieldRead::read<uint8>( law, kDisguisedField ) != SW_FALSE;
     }
 
     constexpr const utf8* kWesternXML =R"(<WesternCatalog currency="Dollar" extraHitPenalty="1">
-  <Crime id="theft" reportTime="10" bounty="5" wanted="1" honor="-5"/>
-  <Crime id="murder" reportTime="20" bounty="51" wanted="2" honor="-40"/>
+  <Crime id="theft" reportTime="10" bounty="5" wanted="1" reputation="-5"/>
+  <Crime id="murder" reportTime="20" bounty="51" wanted="2" reputation="-40"/>
   <Crime id="littering" reportTime="0" bounty="1" wanted="0"/>
   <Region id="lemoyne" wantedCooldown="60" disguiseScale="2" maskedBountyScale="0.5" bountyDecayPerDay="1" maxWanted="3"/>
   <Pursuit level="3" name="Manhunt" lawmen="8" shootOnSight="true"/>
@@ -139,12 +139,12 @@ namespace
     }
 
     /** @brief 지정한 목격자만 못 보는 시야입니다. */
-    class WesternTestSight final : public sw::IWesternWitnessSight
+    class WesternTestSight final : public sw::ILawWitnessSight
     {
     public:
         sw::vector<uint64> _listBlind{};
 
-        bool canWitnessSee( const sw::WesternWitness& witness, const sw::float3& crimePosition ) const override
+        bool canWitnessSee( const sw::LawWitness& witness, const sw::float3& crimePosition ) const override
         {
             (void)crimePosition;
             for ( const uint64 blindID : _listBlind )
@@ -158,30 +158,30 @@ namespace
 
     struct WesternLawTest : WesternCatalogBase
     {
-        sw::WesternLawState _law{ _catalog };
+        sw::LawState _law{ _catalog.getLawCatalog() };
         WesternTestSight    _sight{};
         sw::hashed_string   _region{ "lemoyne" };
 
-        static sw::WesternWitness makeWitness( uint64 witnessID, bool bLawman )
+        static sw::LawWitness makeWitness( uint64 witnessID, bool bLawman )
         {
-            sw::WesternWitness witness;
+            sw::LawWitness witness;
             witness._id      = witnessID;
             witness._bLawman = bLawman ? SW_TRUE : SW_FALSE;
             return witness;
         }
 
-        uint32 commit( const sw::hashed_string& crimeID, const sw::vector<sw::WesternWitness>& listWitness, bool bMasked = false )
+        uint32 commit( const sw::hashed_string& crimeID, const sw::vector<sw::LawWitness>& listWitness, bool bMasked = false )
         {
             return _law.commitCrime( crimeID, _region, sw::float3{}, listWitness, _sight, bMasked );
         }
 
         /** @brief 쌓인 알림을 꺼내 @p kind 의 수를 셉니다. */
-        int32 popCount( sw::WesternLawEvent::Kind kind )
+        int32 popCount( sw::LawEvent::Kind kind )
         {
-            sw::vector<sw::WesternLawEvent> listEvent;
+            sw::vector<sw::LawEvent> listEvent;
             _law.pollEvents( listEvent );
             int32 count = 0;
-            for ( const sw::WesternLawEvent& event : listEvent )
+            for ( const sw::LawEvent& event : listEvent )
             {
                 count += event._kind == kind ? 1 : 0;
             }
@@ -191,14 +191,14 @@ namespace
         bool readFixtureRecords( float32 unseenCycle, int32 bounty, int32 wantedLevel, bool bTwice )
         {
             // 리플렉션 상태 칸(기록, 다음 사건, 변장)은 법 상태 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다. 머리 · 칸 순서를 베끼지 않는다
-            sw::WesternLawState::RegionRecord record;
+            sw::LawState::RegionRecord record;
             record._regionID              = _region;
             record._unseenCycle._fraction = unseenCycle;
             record._bounty                = bounty;
             record._wantedLevel           = wantedLevel;
-            sw::WesternLawState                            reflected{ _catalog };
-            const sw::TypeInfo* const                      pType      = sw::WesternLawState::StaticType();
-            sw::vector<sw::WesternLawState::RegionRecord>& listRecord = *pType->findProperty( "_listRecord" )->getValuePointer<sw::vector<sw::WesternLawState::RegionRecord>>( &reflected );
+            sw::LawState                            reflected{ _catalog.getLawCatalog() };
+            const sw::TypeInfo* const                      pType      = sw::LawState::StaticType();
+            sw::vector<sw::LawState::RegionRecord>& listRecord = *pType->findProperty( "_listRecord" )->getValuePointer<sw::vector<sw::LawState::RegionRecord>>( &reflected );
             for ( int32 index = 0; index < ( bTwice ? 2 : 1 ); ++index )
             {
                 listRecord.push_back( record );
@@ -211,17 +211,17 @@ namespace
 
         bool readFixturePending( uint32 incidentID, uint32 nextIncidentID )
         {
-            sw::WesternLawState       reflected{ _catalog };
-            const sw::TypeInfo* const pType = sw::WesternLawState::StaticType();
+            sw::LawState       reflected{ _catalog.getLawCatalog() };
+            const sw::TypeInfo* const pType = sw::LawState::StaticType();
             // 다음 사건 번호는 칸의 값 그대로 싣는다(`IDAllocator::restore` 는 0 을 거절해서 0 을 못 싣는다)
             *pType->findProperty( "_incidentIDAllocator" )->getValuePointer<uint32>( &reflected ) = nextIncidentID;
-            sw::WesternLawState::PendingReport report;
+            sw::LawState::PendingReport report;
             report._crimeID    = "theft";
             report._regionID   = _region;
             report._witnessID  = 77;
             report._incidentID = incidentID;
             report._remaining  = sw::Countdown( sw::Duration::fromSeconds( 3 ) );
-            pType->findProperty( "_listPending" )->getValuePointer<sw::vector<sw::WesternLawState::PendingReport>>( &reflected )->push_back( report );
+            pType->findProperty( "_listPending" )->getValuePointer<sw::vector<sw::LawState::PendingReport>>( &reflected )->push_back( report );
             sw::Archive written;
             sw::StateIO io( written );
             io.reflected( reflected );
@@ -326,11 +326,11 @@ SW_TEST_CASE_F( WesternLawTest, CrimeNumbersAndUnwitnessedCrimes )
     SW_EXPECT_EQUAL( uint32( 0 ), _law.commitCrime( "theft", "nowhere", sw::float3{}, {}, _sight, false ) );
 
     SW_EXPECT_EQUAL( uint32( 1 ), commit( "theft", {} ) );
-    SW_EXPECT_EQUAL( 1, popCount( sw::WesternLawEvent::Kind::Unwitnessed ) );
+    SW_EXPECT_EQUAL( 1, popCount( sw::LawEvent::Kind::Unwitnessed ) );
 
     _sight._listBlind.push_back( 9 );
     SW_EXPECT_EQUAL( uint32( 2 ), commit( "theft", { makeWitness( 9, true ) } ) ); // 보안관이어도 못 보면 없는 일이다
-    SW_EXPECT_EQUAL( 1, popCount( sw::WesternLawEvent::Kind::Unwitnessed ) );
+    SW_EXPECT_EQUAL( 1, popCount( sw::LawEvent::Kind::Unwitnessed ) );
 
     _law.update( sw::GameSeconds{ 100.0f } );
     SW_EXPECT_EQUAL( 0, _law.getBounty( _region ) );
@@ -356,7 +356,7 @@ SW_TEST_CASE_F( WesternLawTest, CitizensReportOnceAfterReportTime )
     SW_EXPECT_EQUAL( 5, _law.getBounty( _region ) );
     SW_EXPECT_EQUAL( 1, _law.getWantedLevel( _region ) );
     SW_EXPECT_EQUAL( 0, _law.countPendingReports() );
-    SW_EXPECT_EQUAL( 1, popCount( sw::WesternLawEvent::Kind::Reported ) );
+    SW_EXPECT_EQUAL( 1, popCount( sw::LawEvent::Kind::Reported ) );
 }
 
 /**
@@ -383,7 +383,7 @@ SW_TEST_CASE_F( WesternLawTest, MaskedBountyAndWantedlessCrime )
     commit( "murder", { makeWitness( 1, true ) }, true );
     SW_EXPECT_EQUAL( 26, _law.getBounty( _region ) ); // 51 × 0.5 = 25.5
 
-    sw::WesternLawState other{ _catalog };
+    sw::LawState other{ _catalog.getLawCatalog() };
     (void)other.commitCrime( "littering", _region, sw::float3{}, { makeWitness( 2, false ) }, _sight, false );
     SW_EXPECT_EQUAL( 1, other.countPendingReports() );
     other.update( sw::GameSeconds{ 0.01f } );
@@ -397,11 +397,11 @@ SW_TEST_CASE_F( WesternLawTest, MaskedBountyAndWantedlessCrime )
 SW_TEST_CASE_F( WesternLawTest, SilencingWitnesses )
 {
     commit( "theft", { makeWitness( 1, false ), makeWitness( 2, false ) } );
-    (void)popCount( sw::WesternLawEvent::Kind::Witnessed );
+    (void)popCount( sw::LawEvent::Kind::Witnessed );
     SW_EXPECT_TRUE( _law.silenceWitness( 1 ) );
-    SW_EXPECT_EQUAL( 0, popCount( sw::WesternLawEvent::Kind::ReportPrevented ) );
+    SW_EXPECT_EQUAL( 0, popCount( sw::LawEvent::Kind::ReportPrevented ) );
     SW_EXPECT_TRUE( _law.silenceWitness( 2 ) );
-    SW_EXPECT_EQUAL( 1, popCount( sw::WesternLawEvent::Kind::ReportPrevented ) );
+    SW_EXPECT_EQUAL( 1, popCount( sw::LawEvent::Kind::ReportPrevented ) );
     SW_EXPECT_FALSE( _law.silenceWitness( 2 ) );
     _law.update( sw::GameSeconds{ 100.0f } );
     SW_EXPECT_EQUAL( 0, _law.getBounty( _region ) );
@@ -415,9 +415,9 @@ SW_TEST_CASE_F( WesternLawTest, SilencingWitnesses )
 
     commit( "theft", { makeWitness( 5, false ) } );
     commit( "theft", { makeWitness( 5, false ) } );
-    (void)popCount( sw::WesternLawEvent::Kind::Witnessed );
+    (void)popCount( sw::LawEvent::Kind::Witnessed );
     SW_EXPECT_TRUE( _law.silenceWitness( 5 ) );
-    SW_EXPECT_EQUAL( 2, popCount( sw::WesternLawEvent::Kind::ReportPrevented ) );
+    SW_EXPECT_EQUAL( 2, popCount( sw::LawEvent::Kind::ReportPrevented ) );
     SW_EXPECT_EQUAL( 0, _law.countPendingReports() );
 }
 
@@ -427,15 +427,15 @@ SW_TEST_CASE_F( WesternLawTest, SilencingWitnesses )
 SW_TEST_CASE_F( WesternLawTest, WantedStopsAtRegionMaxWithoutEvent )
 {
     commit( "murder", { makeWitness( 1, true ) } );
-    SW_EXPECT_EQUAL( 1, popCount( sw::WesternLawEvent::Kind::WantedRaised ) );
+    SW_EXPECT_EQUAL( 1, popCount( sw::LawEvent::Kind::WantedRaised ) );
     commit( "murder", { makeWitness( 1, true ) } );
     SW_EXPECT_EQUAL( 3, _law.getWantedLevel( _region ) ); // 2 + 2 를 상한 3 으로
-    SW_EXPECT_EQUAL( 1, popCount( sw::WesternLawEvent::Kind::WantedRaised ) );
+    SW_EXPECT_EQUAL( 1, popCount( sw::LawEvent::Kind::WantedRaised ) );
 
     commit( "murder", { makeWitness( 1, true ) } );
     SW_EXPECT_EQUAL( 3, _law.getWantedLevel( _region ) );
     SW_EXPECT_EQUAL( 153, _law.getBounty( _region ) );
-    SW_EXPECT_EQUAL( 0, popCount( sw::WesternLawEvent::Kind::WantedRaised ) );
+    SW_EXPECT_EQUAL( 0, popCount( sw::LawEvent::Kind::WantedRaised ) );
 }
 
 /**
@@ -463,12 +463,12 @@ SW_TEST_CASE_F( WesternLawTest, WantedCoolsWhileUnseen )
     SW_EXPECT_EQUAL( 0, _law.getWantedLevel( _region ) );
     SW_EXPECT_TRUE( _law.findPursuit( _region ) == nullptr );
 
-    sw::WesternLawState fresh{ _catalog };
+    sw::LawState fresh{ _catalog.getLawCatalog() };
     (void)fresh.commitCrime( "murder", _region, sw::float3{}, { makeWitness( 1, true ) }, _sight, false );
     (void)fresh.commitCrime( "murder", _region, sw::float3{}, { makeWitness( 1, true ) }, _sight, false );
     SW_REQUIRE_TRUE( fresh.findPursuit( _region ) != nullptr );
     SW_EXPECT_EQUAL( sw::hashed_string( "Manhunt" ), fresh.findPursuit( _region )->_name );
-    sw::vector<sw::WesternLawEvent> listPolled;
+    sw::vector<sw::LawEvent> listPolled;
     fresh.pollEvents( listPolled );
     listPolled.clear();
 
@@ -478,10 +478,10 @@ SW_TEST_CASE_F( WesternLawTest, WantedCoolsWhileUnseen )
     fresh.pollEvents( listPolled );
     int32 lowered = 0;
     int32 changed = 0;
-    for ( const sw::WesternLawEvent& event : listPolled )
+    for ( const sw::LawEvent& event : listPolled )
     {
-        lowered += event._kind == sw::WesternLawEvent::Kind::WantedLowered ? 1 : 0;
-        changed += event._kind == sw::WesternLawEvent::Kind::PursuitChanged ? 1 : 0;
+        lowered += event._kind == sw::LawEvent::Kind::WantedLowered ? 1 : 0;
+        changed += event._kind == sw::LawEvent::Kind::PursuitChanged ? 1 : 0;
     }
     SW_EXPECT_EQUAL( 2, lowered );
     SW_EXPECT_EQUAL( 1, changed ); // 3 → 2 에서 Manhunt 가 Search 로 바뀌고, 2 → 1 은 그대로 Search 다
@@ -493,25 +493,25 @@ SW_TEST_CASE_F( WesternLawTest, WantedCoolsWhileUnseen )
 SW_TEST_CASE_F( WesternLawTest, PayingBounty )
 {
     sw::Wallet wallet;
-    SW_EXPECT_EQUAL( sw::WesternPayResult::UnknownRegion, _law.payBounty( "nowhere", wallet ) );
-    SW_EXPECT_EQUAL( sw::WesternPayResult::NoBounty, _law.payBounty( _region, wallet ) );
+    SW_EXPECT_EQUAL( sw::LawPayResult::UnknownRegion, _law.payBounty( "nowhere", wallet ) );
+    SW_EXPECT_EQUAL( sw::LawPayResult::NoBounty, _law.payBounty( _region, wallet ) );
 
     commit( "theft", { makeWitness( 1, true ) } );
-    SW_EXPECT_EQUAL( sw::WesternPayResult::ActivelyWanted, _law.payBounty( _region, wallet ) );
+    SW_EXPECT_EQUAL( sw::LawPayResult::ActivelyWanted, _law.payBounty( _region, wallet ) );
     _law.update( sw::GameSeconds{ 60.0f } );
     SW_REQUIRE_EQUAL( 0, _law.getWantedLevel( _region ) );
 
     wallet.add( "Dollar", 4 );
-    SW_EXPECT_EQUAL( sw::WesternPayResult::NotEnoughMoney, _law.payBounty( _region, wallet ) );
+    SW_EXPECT_EQUAL( sw::LawPayResult::NotEnoughMoney, _law.payBounty( _region, wallet ) );
     SW_EXPECT_EQUAL( int64( 4 ), wallet.getBalance( "Dollar" ) );
     SW_EXPECT_EQUAL( 5, _law.getBounty( _region ) );
 
     _law.advanceDay();
     SW_EXPECT_EQUAL( 4, _law.getBounty( _region ) );
-    SW_EXPECT_EQUAL( sw::WesternPayResult::Ok, _law.payBounty( _region, wallet ) );
+    SW_EXPECT_EQUAL( sw::LawPayResult::Ok, _law.payBounty( _region, wallet ) );
     SW_EXPECT_EQUAL( int64( 0 ), wallet.getBalance( "Dollar" ) );
     SW_EXPECT_EQUAL( 0, _law.getBounty( _region ) );
-    SW_EXPECT_EQUAL( sw::WesternPayResult::NoBounty, _law.payBounty( _region, wallet ) );
+    SW_EXPECT_EQUAL( sw::LawPayResult::NoBounty, _law.payBounty( _region, wallet ) );
 
     _law.advanceDay();
     SW_EXPECT_EQUAL( 0, _law.getBounty( _region ) );
@@ -528,7 +528,7 @@ SW_TEST_CASE_F( WesternLawTest, UnknownRegionDoesNotPoisonState )
 
     sw::Archive written;
     _law.writeState( written );
-    sw::WesternLawState restored{ _catalog };
+    sw::LawState restored{ _catalog.getLawCatalog() };
     sw::Archive         reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
 
@@ -1116,11 +1116,11 @@ SW_TEST_CASE_F( WesternHuntingTest, PricesInCents )
  */
 SW_TEST_CASE_F( WesternCatalogBase, LevelTablesAreSorted )
 {
-    SW_EXPECT_TRUE( _catalog.findPursuit( 0 ) == nullptr );
-    SW_EXPECT_TRUE( _catalog.findPursuit( -1 ) == nullptr );
-    SW_REQUIRE_TRUE( _catalog.findPursuit( 2 ) != nullptr );
-    SW_EXPECT_EQUAL( sw::hashed_string( "Search" ), _catalog.findPursuit( 2 )->_name );
-    SW_EXPECT_EQUAL( sw::hashed_string( "Manhunt" ), _catalog.findPursuit( 9 )->_name );
+    SW_EXPECT_TRUE( _catalog.getLawCatalog().findPursuit( 0 ) == nullptr );
+    SW_EXPECT_TRUE( _catalog.getLawCatalog().findPursuit( -1 ) == nullptr );
+    SW_REQUIRE_TRUE( _catalog.getLawCatalog().findPursuit( 2 ) != nullptr );
+    SW_EXPECT_EQUAL( sw::hashed_string( "Search" ), _catalog.getLawCatalog().findPursuit( 2 )->_name );
+    SW_EXPECT_EQUAL( sw::hashed_string( "Manhunt" ), _catalog.getLawCatalog().findPursuit( 9 )->_name );
     SW_EXPECT_TRUE( _catalog.findDeadEyeLevel( 0 ) == nullptr );
     SW_EXPECT_EQUAL( 1, _catalog.findDeadEyeLevel( 1 )->_level );
     SW_EXPECT_EQUAL( 2, _catalog.findDeadEyeLevel( 2 )->_level );
@@ -1140,7 +1140,7 @@ SW_TEST_CASE( WesternCatalogTest, BrokenHonorIsNotAdded )
     constexpr const utf8* kInvertedXML = R"(<WesternCatalog currency="Dollar"><Honor min="5" max="1"/><Crime id="theft"/></WesternCatalog>)";
     SW_EXPECT_FALSE( inverted.loadFromDetachedText( kInvertedXML, "WesternTest" ) );
     SW_EXPECT_TRUE( inverted.getHonorReputation().find( sw::hashed_string( sw::WesternCatalog::kHonorFactionID ) ) == nullptr );
-    SW_EXPECT_TRUE( inverted.findCrime( "theft" ) == nullptr );
+    SW_EXPECT_TRUE( inverted.getLawCatalog().findCrime( "theft" ) == nullptr );
 }
 
 /**
@@ -1176,7 +1176,7 @@ SW_TEST_CASE( WesternCatalogTest, ReportsBrokenTables )
 </WesternCatalog>)";
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( kBrokenXML, "WesternTest" ) );
     SW_EXPECT_TRUE( catalog.getBondLevels().empty() );
-    SW_EXPECT_TRUE( catalog.findCrime( "theft" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.getLawCatalog().findCrime( "theft" ) == nullptr );
 }
 
 /**
@@ -1187,7 +1187,7 @@ SW_TEST_CASE( WesternCatalogTest, BondExperienceNotRisingFailsTheLoad )
     SW_EXPECT_LOG( "WesternCatalog.BondExperienceNotRising" );
     sw::WesternCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<WesternCatalog currency="Dollar"><Bond level="1" xp="50"/><Bond level="2" xp="50"/><Crime id="theft"/></WesternCatalog>)", "WesternTest" ) );
-    SW_EXPECT_TRUE( catalog.findCrime( "theft" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.getLawCatalog().findCrime( "theft" ) == nullptr );
     SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<WesternCatalog currency="Dollar"><Bond level="1" xp="50"/><Bond level="2" xp="80"/><Crime id="theft"/></WesternCatalog>)", "WesternTest" ) );
     SW_EXPECT_EQUAL( size_t( 2 ), catalog.getBondLevels().size() );
 }
