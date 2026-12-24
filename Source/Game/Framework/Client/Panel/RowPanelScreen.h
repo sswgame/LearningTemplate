@@ -26,6 +26,7 @@ namespace sw
         int32         _verb{ 0 }; ///< 0 은 누를 수 없는 머리 줄입니다
         int32         _argument{ 0 };
         bool          _bEnabled{ true };
+        string        _iconPath{}; ///< 줄 앞의 그림(텍스처 참조). 비면 그림 칸을 접는다
     };
 
     /**

@@ -1,7 +1,7 @@
 /**
  * @file PlayerStats.h
  * @brief 로컬 통계입니다. 통계 정의는 데이터(카운터, 최대, 최소, 시간)로 두고, 값은 프로필마다 저장하며, 바뀌면 알립니다. 업적의 바탕이 되며 Steam Stats 에 해당합니다.
- * @details 업적 정의도 같은 파일에 둡니다(`<Achievement id statID threshold>`) — 스팀 앱 설정의 "Stats & Achievements" 가 한 표인 것과 같다. 푸는 일은 `AchievementTracker` 가 한다.
+ * @details 업적 정의도 같은 파일에 둡니다(`<Achievement id><Condition statID threshold/></Achievement>`) — 스팀 앱 설정의 "Stats & Achievements" 가 한 표인 것과 같다. 푸는 일은 `AchievementTracker` 가 한다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -12,6 +12,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -25,6 +26,7 @@
 namespace sw
 {
     class Archive;
+    class Texture2D;
     class XMLNode;
 
     /** @brief 통계가 값을 받는 방법입니다. 데이터(`kind`)에는 이름 그대로 적습니다. */
@@ -56,9 +58,22 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 업적을 푸는 조건 하나(`<Condition statID threshold>`)입니다. */
+    REFLECT()
+    struct SW_GAME_API AchievementCondition
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _statID{}; ///< 문턱을 보는 통계 id
+        PROPERTY( Min = 0.0 )
+        float64 _threshold{ 0.0 };
+    };
+
     /**
-     * @brief 업적 하나의 정의입니다. 통계 하나가 문턱에 닿으면 풀립니다(스팀의 "진행 통계" 업적과 같은 모양).
-     * @details 최소 통계(최단 기록)는 값이 문턱 이하가 되면, 그 밖은 문턱 이상이 되면 풀린다. 통계는 같은 카탈로그에 있어야 한다(`AchievementTracker::initialize` 가 본다).
+     * @brief 업적 하나의 정의입니다. 조건(`<Condition>` 1 개 이상)의 통계가 모두 문턱에 닿으면 풀립니다.
+     * @details 최소 통계(최단 기록)는 값이 문턱 이하가 되면, 그 밖은 문턱 이상이 되면 풀리고, 기록이 없는 통계는 닿지 않은 것이다. 통계는 같은 카탈로그에 있어야
+     *          한다(`AchievementTracker::validate` 가 본다). 단계 업적은 `previous` 가 앞 단계를 가리키고 그것이 풀린 뒤에만 풀린다(스팀 · 플레이 게임즈의 단계형 업적).
      */
     REFLECT()
     struct SW_GAME_API AchievementDef
@@ -69,10 +84,20 @@ namespace sw
         hashed_string _id{};
         PROPERTY()
         string _name{}; ///< 표시 이름(없으면 id)
-        PROPERTY( Required )
-        hashed_string _statID{}; ///< 문턱을 보는 통계 id
-        PROPERTY( Min = 0.0 )
-        float64 _threshold{ 0.0 };
+        PROPERTY()
+        string _description{};
+        PROPERTY()
+        AssetRef<Texture2D> _icon{}; ///< 목록 화면의 그림(없으면 그림 없이)
+        PROPERTY( Name = "hidden" )
+        bool _bHidden{ false }; ///< 풀기 전에는 이름 · 설명을 감춘다(스팀의 hidden achievement)
+        PROPERTY( Name = "previous" )
+        hashed_string _previousID{}; ///< 이 업적이 이어받는 앞 단계(없으면 빈 값)
+        PROPERTY()
+        hashed_string _rewardItem{}; ///< 게임 안 보상 아이템 id(없으면 보상 없음)
+        PROPERTY( Min = 1 )
+        int32 _rewardCount{ 1 };
+
+        vector<AchievementCondition> _listCondition{}; ///< 자식 `<Condition>`
     };
 } // namespace sw
 
@@ -92,7 +117,7 @@ namespace sw
 {
     /**
      * @class StatCatalog
-     * @brief `<StatCatalog><Stat id="enemies_killed" kind="Counter" name="Enemies" max="1000000"/><Achievement id="first_blood" statID="enemies_killed" threshold="1"/>…</StatCatalog>` 를 읽습니다.
+     * @brief `<StatCatalog><Stat id="enemies_killed" kind="Counter" name="Enemies" max="1000000"/><Achievement id="first_blood"><Condition statID="enemies_killed" threshold="1"/></Achievement>…</StatCatalog>` 를 읽습니다.
      * @details 알 수 없는 `kind` 는 오류이고 그 정의는 뺍니다. 통계 · 업적의 id 가 겹치면 오류이고 파일째 거절합니다(`GameDataXML::addUnique`).
      */
     class SW_GAME_API StatCatalog : public XMLCatalog<StatCatalog>

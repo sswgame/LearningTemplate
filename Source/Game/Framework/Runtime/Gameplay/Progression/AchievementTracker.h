@@ -1,7 +1,7 @@
 /**
  * @file AchievementTracker.h
  * @brief 통계(`PlayerStats`)의 변화를 듣고 업적(`AchievementDef`)을 풀며, 푼 업적과 통계 값을 플랫폼 서비스(`IPlatformServices`)에 넘깁니다.
- * @details - 업적 정의는 통계 카탈로그에 함께 있다(`StatCatalog::getAchievements`). 통계 하나가 문턱에 닿으면 푼다 — 스팀의 "진행 통계" 업적, 언리얼
+ * @details - 업적 정의는 통계 카탈로그에 함께 있다(`StatCatalog::getAchievements`). 조건 통계가 모두 문턱에 닿고 앞 단계(`previous`)가 풀렸으면 푼다 — 스팀의 "진행 통계" 업적, 언리얼
  *            `IOnlineAchievements` 의 진행률 100 % 와 같은 자리다(기억에 의존). 푼 업적은 다시 잠기지 않는다.
  *          - 값이 바뀐 통계마다 플랫폼에 정수 값을 넘긴다(`setStat`) — 플랫폼 쪽 진행 표시가 같은 통계를 본다. 시간 통계는 초를 버림한 값이다.
  *          - 상태(푼 업적 id)는 프로필과 함께 저장한다(`writeState` · `readState`). 읽은 뒤 `syncToPlatform` 으로 플랫폼에 다시 알린다(다른 기계 · 오프라인에서 푼 업적).
@@ -19,6 +19,7 @@
 
 namespace sw
 {
+    struct AchievementCondition;
     struct AchievementDef;
     struct StatChange;
 
@@ -45,11 +46,13 @@ namespace sw
         AchievementTracker( const AchievementTracker& )            = delete;
         AchievementTracker& operator=( const AchievementTracker& ) = delete;
 
-        /** @return 업적이 카탈로그에 없는 통계를 보면 오류를 남기고 false 입니다(그 업적은 풀 수 없다 — 대신 쓸 값이 없다). */
+        /** @return 업적이 카탈로그에 없는 통계 · 앞 단계를 보거나 앞 단계가 돌고 돌면 오류를 남기고 false 입니다(그 업적은 풀 수 없다). */
         [[nodiscard]] static bool validate( const StatCatalog& catalog );
 
-        bool   isUnlocked( const hashed_string& achievementID ) const;
-        uint32 getUnlockedCount() const { return static_cast<uint32>( _listUnlocked.size() ); }
+        bool isUnlocked( const hashed_string& achievementID ) const;
+        /** @brief 진행률(0 ~ 1)입니다. 조건마다의 비율의 평균이고 풀린 업적은 1 입니다. 최소 통계는 닿기 전까지 0 입니다. */
+        float64 computeProgress( const AchievementDef& achievement ) const;
+        uint32  getUnlockedCount() const { return static_cast<uint32>( _listUnlocked.size() ); }
         /** @brief 푼 업적을 모두 플랫폼에 다시 알립니다(읽은 뒤 · 플랫폼을 바꾼 뒤). */
         void syncToPlatform();
         /** @brief 업적을 풀 때 부를 델리게이트를 등록하고 그 구독을 돌려줍니다(알림 UI · 텔레메트리). */
@@ -60,7 +63,11 @@ namespace sw
 
     private:
         void onStatChanged( const StatChange& change );
+        /** @brief 앞 단계가 풀렸고 조건이 모두 닿았으면 풉니다. */
+        void tryUnlock( const AchievementDef& achievement );
         void unlock( const AchievementDef& achievement );
+        /** @brief 조건의 통계 기록이 있고 문턱에 닿았으면 true 입니다. */
+        bool isMet( const AchievementCondition& condition ) const;
 
     private:
         vector<hashed_string>                            _listUnlocked;
@@ -68,6 +75,7 @@ namespace sw
         Subscription                                     _statSubscription;
         MulticastDelegate<void( const AchievementDef& )> _unlockMulticast;
         const StatCatalog&                               _catalog;
+        const PlayerStats&                               _stats;
         IPlatformServices&                               _platform;
     };
 } // namespace sw

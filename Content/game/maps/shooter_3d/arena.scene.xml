@@ -562,11 +562,15 @@
 							<item>Cover</item>
 							<item>LeanLeft</item>
 							<item>LeanRight</item>
+							<item>Menu.Achievements</item>
 						</_listButton>
 						<_listAnalog>
 							<item>SwitchWeapon</item>
 						</_listAnalog>
 					</PawnComponent>
+					<InventoryComponent _localID="7420000000000000001" _openSlotCount="4" />
+					<AchievementRewardComponent _localID="7420000000000000002" />
+					<AchievementScreenComponent _localID="7420000000000000003" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" _openButton="Menu.Achievements" />
 					<ShooterBodyMovementComponent _localID="10555112802505069990" _componentName="ShooterBodyMovementComponent"
 					                              _bActive="true"
 					                              _sprintButton="Sprint"

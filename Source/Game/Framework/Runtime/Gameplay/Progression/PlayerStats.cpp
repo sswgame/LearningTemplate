@@ -62,10 +62,19 @@ namespace sw
 
     bool StatCatalog::loadAchievement( const XMLNode& node, ValidationContext& context )
     {
-        // 칸 · 필수 · 문턱 >= 0 은 AchievementDef 의 PROPERTY 가 본다. 통계가 있는지는 쓰는 쪽(`AchievementTracker::initialize`)이 본다 - 원소 순서에 매이지 않는다.
+        // 칸 · 필수 · 문턱 >= 0 은 AchievementDef · AchievementCondition 의 PROPERTY 가 본다. 통계 · 앞 단계가 있는지는 쓰는 쪽(`AchievementTracker::validate`)이 본다 - 원소 순서에 매이지 않는다.
         auto [def, bDefRead] = XMLFields::readProperties<AchievementDef>( node, context );
         if ( bDefRead == false )
             return false;
+        const utf8* const arrChild[] = { "Condition" };
+        const bool        bKnown     = node.reportUnknownChildren( arrChild, context );
+        if ( GameDataXML::readChildrenInto( node, "Condition", context, def._listCondition ) == false || bKnown == false )
+            return false;
+        if ( def._listCondition.empty() )
+        {
+            context.addError( "PlayerStats.AchievementNoCondition", "업적 '%#' 에 <Condition> 이 없습니다", def._id.c_str() );
+            return false;
+        }
         if ( def._name.empty() )
             def._name = def._id.c_str();
         return GameDataXML::addUnique( def, context, _achievementCatalog );
