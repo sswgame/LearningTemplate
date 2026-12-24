@@ -8,6 +8,11 @@
 	<Sequence id="main" name="Companion">
 	<Action task="ai.hold" button="Arena.Assist" held="false"/>
 	<Selector id="root" name="Choose">
+		<Sequence id="post" name="Move">
+			<Condition test="hasBlackboard(PostDistance) &amp;&amp; blackboard(PostDistance) > 0.5"/>
+			<Action name="Move" task="ai.state" state="Move"/>
+			<Action task="ai.moveTo" key="PostPosition"/>
+		</Sequence>
 		<Sequence id="wait" name="Wait">
 			<Condition test="hasBlackboard(OrderWait)"/>
 			<Action name="Wait" task="ai.state" state="Wait"/>

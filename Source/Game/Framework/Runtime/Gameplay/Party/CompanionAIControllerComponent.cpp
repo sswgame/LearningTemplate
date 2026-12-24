@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/NearestTracker.h"
 
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -21,7 +22,8 @@ namespace sw
     CompanionAIControllerComponent::CompanionAIControllerComponent( GameObject& owner )
         : FollowOwnerAIControllerComponent{ owner }
     {
-        getBlackboard().declare( kOrderWaitKey, kOrderAttackKey, kPickupPositionKey, kPickupDistanceKey, kCoopPositionKey, kCoopDistanceKey );
+        getBlackboard().declare( kOrderWaitKey, kOrderAttackKey, kPickupPositionKey, kPickupDistanceKey, kCoopPositionKey, kCoopDistanceKey, kPostPositionKey,
+                                 kPostDistanceKey );
     }
 
     void CompanionAIControllerComponent::bind( const GameObjectHandle& party, const hashed_string& memberID )
@@ -41,6 +43,8 @@ namespace sw
         blackboard.clearValue( kPickupDistanceKey );
         blackboard.clearValue( kCoopPositionKey );
         blackboard.clearValue( kCoopDistanceKey );
+        blackboard.clearValue( kPostPositionKey );
+        blackboard.clearValue( kPostDistanceKey );
 
         GameObjectManager* const pManager     = findMutableManager();
         const GameObject*        pPartyObject = pManager != nullptr && _party.isValid() ? pManager->resolveGameObject( _party ) : nullptr;
@@ -63,6 +67,12 @@ namespace sw
         const SceneComponent* pPawnRoot  = pawn.findOwnerScene();
         const SceneComponent* pOwnerRoot = pOwner->getPrimarySceneComponent();
         const bool            bHasRoots  = pPawnRoot != nullptr && pOwnerRoot != nullptr;
+        if ( pMember->_bPosted && pPawnRoot != nullptr )
+        {
+            const float3 post = pManager->getWorldOrigin().toLocal( pMember->_post );
+            blackboard.set( kPostPositionKey, post );
+            blackboard.set( kPostDistanceKey, float3::getHorizontalDistance( pPawnRoot->getWorldPosition(), post ) );
+        }
         if ( pDef->_kind == PartyMemberKind::Pet && bHasRoots )
             collectPickup( *pManager, *pPartyObject, pPawnRoot->getWorldPosition(), pOwnerRoot->getWorldPosition() );
     }

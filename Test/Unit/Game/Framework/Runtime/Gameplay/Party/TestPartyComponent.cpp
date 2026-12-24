@@ -94,6 +94,22 @@ SW_TEST_CASE( PartyComponentTest, OrdersCycleAndMembersRoundTrip )
     SW_EXPECT_TRUE( pParty->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Wait ) );
 }
 
+/** @brief [PartyComponentTest] 보내기 명령은 대기와 갈 자리를 남기고 다음 명령 바꾸기가 거둔다 */
+SW_TEST_CASE( PartyComponentTest, SendToPostsUntilTheNextCycle )
+{
+    GameObjectManager manager;
+    PartyComponent*   pParty = Util::spawnParty( manager );
+    SW_REQUIRE_TRUE( pParty->recruit( hashed_string( "a" ) ) == PartyResult::Joined );
+
+    pParty->sendTo( float3{ 3.0f, 0.0f, 4.0f } );
+    SW_EXPECT_TRUE( pParty->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Wait ) );
+    SW_EXPECT_TRUE( pParty->findMember( hashed_string( "a" ) )->_bPosted );
+    SW_EXPECT_EQUAL( 4.0f, pParty->findMember( hashed_string( "a" ) )->_post._z );
+
+    pParty->cycleOrder();
+    SW_EXPECT_FALSE( pParty->findMember( hashed_string( "a" ) )->_bPosted );
+}
+
 /** @brief [PartyComponentTest] 평판 · 퀘스트 조건은 거짓일 때 거절하고 참이 되면 받으며, 이탈 조건이 참인 일원은 나간다 */
 SW_TEST_CASE( PartyComponentTest, ConditionsOpenRecruitAndDriveLeave )
 {
