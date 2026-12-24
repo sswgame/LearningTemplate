@@ -110,6 +110,7 @@ namespace sw
     {
     public:
         void setPulleyLength( PhysicsJointHandle, float32 ) override {}
+        void setCharacterUp( PhysicsCharacterHandle, const float3& ) override {}
 
         void destroyVehicle( PhysicsVehicleHandle ) override {}
         bool isVehicleValid( PhysicsVehicleHandle ) const override { return false; }

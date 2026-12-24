@@ -191,7 +191,8 @@ namespace sw
         {
             // 구간 이름은 생성 코드가 적는다(`CodeGenerator.cpp` 의 `kTickBatchScopeName_`).
             fixed_string<constant::buffer::kMax256> scopeName;
-            formatstring( scopeName, "GT.Scene.tickBatch.%#", type._name.c_str() );
+            if ( formatInto( scopeName, "GT.Scene.tickBatch.%#", type._name.c_str() ).isTruncated() )
+                continue;
             const uint64 nanos = DebugSceneStatLinesInternal::findLastFrameNanos( profiler, scopeName.view() );
             if ( nanos > 0 )
                 listCost.push_back( DebugSceneStatLinesInternal::TickCost{ type._name, nanos, type._count } );
@@ -206,7 +207,7 @@ namespace sw
         {
             const DebugSceneStatLinesInternal::TickCost& cost = listCost[index];
             fixed_string<constant::buffer::kMax256>      label;
-            formatstring( label, "tick %#", cost._name.c_str() );
+            formatTruncated( label, "tick %#", cost._name.c_str() );
             writer.addLineFormat( label.view(), "%.3f ms (%#)", static_cast<float64>( cost._nanos ) / constant::time::kNanosecondsPerMillisecond, cost._count );
         }
     }

@@ -9,6 +9,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
+
 #include "Editor/Common/Commands/Asset/EditorAssetCommands.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
@@ -389,7 +391,7 @@ namespace sw::editor
             return;
         const GameObject* const pEditorCamera = EditorSceneObjectCommands::findEditorCameraObject();
         vector<GameObject*>     listObject;
-        pManager->getAllGameObjects( listObject );
+        pManager->getAllGameObjects( DevSceneIterationAccess::getKey(), listObject );
         for ( GameObject* pObject : listObject )
         {
             bool bKept = pObject == pEditorCamera || pObject->isRenderHidden();
