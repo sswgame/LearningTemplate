@@ -60,6 +60,10 @@ namespace sw
         FUNCTION( Watch = "DeepGround.CarvedCellCount", Tooltip = "Cells of the first deep ground component that are dug now" )
         uint32 countCarvedCells() const;
 
+        /** @brief 마지막 틱에 쓴 되메움 속도(m/s, 강설 몫 포함)입니다(감시 값). */
+        FUNCTION( Watch = "DeepGround.RefillSpeed", Tooltip = "Refill speed of the first deep ground component, snowfall included" )
+        float32 getCurrentRefillSpeed() const { return _currentRefillSpeed; }
+
         DeepGroundGrid makeGrid() const;
 
     private:
@@ -83,6 +87,8 @@ namespace sw
         float32 _fullSlowDepth{ 0.5f };
         PROPERTY( Category = "Deep Ground", DisplayName = "Refill Speed", Min = 0.0, Tooltip = "How fast trenches fill back (snowfall, sliding sand)", Units = "m/s" )
         float32 _refillSpeed{ 0.005f };
+        PROPERTY( Category = "Deep Ground", DisplayName = "Snowfall Refill Speed", Min = 0.0, Tooltip = "Extra refill speed at weather value snowfall = 1 (0 for sand)", Units = "m/s" )
+        float32 _snowfallRefillSpeed{ 0.0f };
         PROPERTY( Category = "Deep Ground", DisplayName = "Footprint", Tooltip = "Visual trench drawn on the surface under each body (empty: none)" )
         SurfaceStampDef _footprint{};
         PROPERTY( Category = "Deep Ground", DisplayName = "Target Tags", Required, Tooltip = "Objects with all of these tags and a character controller tread the ground" )
@@ -94,5 +100,7 @@ namespace sw
         float32 _refillCarry{ 0.0f };
         PROPERTY( Transient )
         float32 _pendingStep{ 0.0f };
+        PROPERTY( Transient )
+        float32 _currentRefillSpeed{ 0.0f };
     };
 } // namespace sw

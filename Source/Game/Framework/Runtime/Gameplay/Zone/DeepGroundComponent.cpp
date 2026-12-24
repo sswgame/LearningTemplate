@@ -10,6 +10,8 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 
+#include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
+
 namespace sw
 {
     uint32 DeepGroundGrid::findCell( float32 x, float32 z ) const
@@ -75,7 +77,7 @@ namespace sw
     uint32 DeepGroundComponent::countCarvedCells() const
     {
         uint32 count = 0;
-        for ( const uint8 carveDepth : _listCellDepth )
+        for ( const uint8 cellDepth : _listCellDepth )
         {
             count += cellDepth > 0 ? 1u : 0u;
         }
@@ -99,7 +101,9 @@ namespace sw
         if ( _listCellDepth.size() != grid.getCellCount() )
             _listCellDepth.assign( grid.getCellCount(), 0 );
 
-        _refillCarry += _refillSpeed * _pendingStep;
+        static const hashed_string kSnowfallValueName{ "snowfall" };
+        _currentRefillSpeed = _refillSpeed + _snowfallRefillSpeed * GameStateComponent::readWeather( manager, kSnowfallValueName );
+        _refillCarry += _currentRefillSpeed * _pendingStep;
         _pendingStep              = 0.0f;
         const float32 refillSteps = MathUtil::min( _refillCarry * DeepGroundGrid::kStepsPerMeter, DeepGroundGrid::kMaxStepCount );
         if ( refillSteps >= 1.0f )
