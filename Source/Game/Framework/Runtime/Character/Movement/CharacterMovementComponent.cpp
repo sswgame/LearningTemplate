@@ -37,13 +37,6 @@ namespace sw
             static constexpr float32 kMinFacingSpeed = 0.05f;
             /** @brief 몸 요가 이보다 덜 바뀌면 트랜스폼을 쓰지 않습니다(라디안). */
             static constexpr float32 kMinYawChange = 1.0e-5f;
-            /** @brief 왼손 접점을 받는 리그의 점 대상 이름입니다(`knight_traversal.rig.xml`). 넣는 쪽과 감시 값이 같이 읽는다. */
-            static const hashed_string& getLeftHandTarget()
-            {
-                static const hashed_string kName( "TraversalHandL" );
-                return kName;
-            }
-
             /** @brief @p current 를 @p target 으로 최대 @p maxDelta 만큼 옮긴 수평 속도입니다. */
             static float3 moveTowards( const float3& current, const float3& target, float32 maxDelta )
             {
@@ -340,23 +333,17 @@ namespace sw
 
     void CharacterMovementComponent::applyTraversalContacts( float32 deltaTime )
     {
-        using Internal                                  = CharacterPawnMovementComponentInternal;
         PoseModifierComponent*              pModifier   = getOwner().getComponent<PoseModifierComponent>();
         const CharacterControllerComponent* pController = getOwner().getComponent<CharacterControllerComponent>();
-        if ( pModifier == nullptr || pController == nullptr )
+        // 멈춘 몸(탑승 · 래그돌)의 손 · 발은 좌석이 정한다 — 여기서 끄면 좌석의 핸들 접점이 지워진다.
+        const bool bNoBody = pModifier == nullptr || pController == nullptr;
+        if ( bNoBody || pController->isSuspended() )
             return;
         // 상태는 지난 걸음의 것이다 — 벽 · 보드 접점은 몸을 따라가므로 이번 걸음만큼 앞당긴다.
         float3 feet = pController->getMotionState()._position;
         if ( _traversal._mode != TraversalMode::None )
             feet += _traversal._velocity * deltaTime;
-        const TraversalContacts    contacts = _traversalDef.computeContacts( _traversal, feet, _facingYaw );
-        static const hashed_string kRightHandTarget( "TraversalHandR" );
-        static const hashed_string kLeftFootTarget( "TraversalFootL" );
-        static const hashed_string kRightFootTarget( "TraversalFootR" );
-        pModifier->setTargetPoint( Internal::getLeftHandTarget(), contacts._leftHand, contacts._bHands );
-        pModifier->setTargetPoint( kRightHandTarget, contacts._rightHand, contacts._bHands );
-        pModifier->setTargetPoint( kLeftFootTarget, contacts._leftFoot, contacts._bFeet );
-        pModifier->setTargetPoint( kRightFootTarget, contacts._rightFoot, contacts._bFeet );
+        _traversalDef.computeContacts( _traversal, feet, _facingYaw ).applyTo( *pModifier );
         if ( pModifier->isRigReady() )
         {
             const bool bRiding = _traversal._mode == TraversalMode::Ride || _traversal._mode == TraversalMode::Grind;
@@ -367,7 +354,7 @@ namespace sw
     float32 CharacterMovementComponent::getTraversalHandContact() const
     {
         const PoseModifierComponent* pModifier = getOwner().getComponent<PoseModifierComponent>();
-        return pModifier != nullptr ? pModifier->getTargetPointWeight( CharacterPawnMovementComponentInternal::getLeftHandTarget() ) : 0.0f;
+        return pModifier != nullptr ? pModifier->getTargetPointWeight( TraversalContacts::getLeftHandTarget() ) : 0.0f;
     }
 
     float32 CharacterMovementComponent::getTraversalFootLift() const

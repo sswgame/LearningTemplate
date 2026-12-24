@@ -5,6 +5,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 
+#include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
+
 namespace sw
 {
     namespace
@@ -73,7 +75,6 @@ namespace sw
             static constexpr float32 kWallFootSpread   = 0.15f;
             static constexpr float32 kRopeGripDistance = 0.5f;
             static constexpr float32 kRopeHandSpread   = 0.05f;
-            static constexpr float32 kBoardStance      = 0.25f;
             static constexpr float32 kBarRise          = 0.5f;
             static constexpr float32 kBarHandSpread    = 0.35f;
 
@@ -508,6 +509,7 @@ namespace sw
                 }
                 hashed_string surface{};
                 const float3  normal  = readGroundNormal( context, surface );
+                state._normal         = normal;
                 const float32 yaw     = MathUtil::wrapAngle( context._body._facingYaw + steer * gear._turnRate * context._deltaTime );
                 const float3  heading = makeForward( yaw );
                 float32       speed   = flatten( velocity ).dot( heading );
@@ -780,13 +782,32 @@ namespace sw
         const float3  upward    = float3{ 0.0f, 1.0f, 0.0f } - direction * direction._y;
         const float32 length    = upward.getLength();
         if ( length > MathUtil::kEpsilon )
-        {
-            const float32 stall = _stallSpeed > 0.0f ? MathUtil::saturate( speed / _stallSpeed ) : 1.0f;
-            const float32 lift  = MathUtil::min( _liftCoefficient * speed * speed * liftScale * stall, gravity * CharacterTraversalInternal::kMaxLiftGravityRatio );
-            acceleration += upward * ( lift / length );
-        }
+            acceleration += upward * ( computeLiftAcceleration( speed, liftScale, gravity ) / length );
         acceleration += direction * ( -_dragCoefficient * speed * speed );
         return acceleration;
+    }
+
+    float32 AeroDef::computeLiftAcceleration( float32 speed, float32 liftScale, float32 gravity ) const
+    {
+        const float32 stall = _stallSpeed > 0.0f ? MathUtil::saturate( speed / _stallSpeed ) : 1.0f;
+        return MathUtil::min( _liftCoefficient * speed * speed * liftScale * stall, gravity * CharacterTraversalInternal::kMaxLiftGravityRatio );
+    }
+
+    const hashed_string& TraversalContacts::getLeftHandTarget()
+    {
+        static const hashed_string kName( "TraversalHandL" );
+        return kName;
+    }
+
+    void TraversalContacts::applyTo( PoseModifierComponent& modifier ) const
+    {
+        static const hashed_string kRightHandTarget( "TraversalHandR" );
+        static const hashed_string kLeftFootTarget( "TraversalFootL" );
+        static const hashed_string kRightFootTarget( "TraversalFootR" );
+        modifier.setTargetPoint( getLeftHandTarget(), _leftHand, _bHands );
+        modifier.setTargetPoint( kRightHandTarget, _rightHand, _bHands );
+        modifier.setTargetPoint( kLeftFootTarget, _leftFoot, _bFeet );
+        modifier.setTargetPoint( kRightFootTarget, _rightFoot, _bFeet );
     }
 
     float32 RideGearDef::computeSurfaceFriction( const hashed_string& surface ) const
@@ -968,7 +989,11 @@ namespace sw
             case TraversalMode::Ride:
             case TraversalMode::Grind:
             {
-                setFeet( feet + Internal::makeUp( _rideGear._footLift ), forward * Internal::kBoardStance ); // 발 디딤이 올린 높이를 IK 가 다시 내리지 않게
+                // 두 발은 딛은 경사를 따라 놓는다. 높이는 발 디딤이 올린 만큼이라 IK 가 다시 내리지 않는다.
+                const float3 slope     = forward - state._normal * forward.dot( state._normal );
+                const float3 along     = slope.getLengthSquared() > MathUtil::kEpsilon ? slope.normalize() : forward;
+                const float3 footShift = along * _rideGear._stanceLength + right * _rideGear._stanceWidth;
+                setFeet( feet + Internal::makeUp( _rideGear._footLift ), footShift );
                 break;
             }
             case TraversalMode::Parachute:

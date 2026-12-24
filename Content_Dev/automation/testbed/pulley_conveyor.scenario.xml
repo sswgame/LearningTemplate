@@ -32,6 +32,11 @@
 	<AdvanceSimulation frames="60"/>
 	<Expect watch="Object.Y" target="WinchLoad" near="3" tolerance="0.2"/>
 
+	<!-- 로프 그림: 바퀴 점(y 5)에서 짐 중심까지 늘어난다(도르래 무거운 짐 4.5 m · 가벼운 짐 2 m, 윈치 2 m) -->
+	<Expect watch="Rope.Length" target="RopeA" near="4.5" tolerance="0.2"/>
+	<Expect watch="Rope.Length" target="RopeB" near="2" tolerance="0.3"/>
+	<Expect watch="Rope.Length" target="WinchRope" near="2" tolerance="0.2"/>
+
 	<!-- ④ 체인 -->
 	<WaitUntil watch="Object.Property" target="ChainTrack" key="ChainTrackComponent._travel" atLeast="0.1" timeoutFrames="60"/>
 	<Pass/>
