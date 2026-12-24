@@ -69,6 +69,10 @@
 	<action name="PlaceTripwire" layer="Shooter" trigger="Pressed">
 		<bind source="Key" code="Digit5"/>
 	</action>
+	<!-- 곁의 시체를 들고, 들고 있으면 발밑에 내려놓는다(`ShooterDeployComponent`). -->
+	<action name="CarryBody" layer="Shooter" trigger="Pressed">
+		<bind source="Key" code="K"/>
+	</action>
 	<!-- 누르고 있는 동안 쌍안경(`MarkComponent`) — 확대하고 시선에 든 적에 표식을 단다. -->
 	<action name="Spot" layer="Shooter" trigger="Down">
 		<bind source="Key" code="T"/>

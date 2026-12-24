@@ -575,6 +575,7 @@
 							<item>PlaceMine</item>
 							<item>PlaceTripwire</item>
 							<item>Spot</item>
+							<item>CarryBody</item>
 						</_listButton>
 						<_listAnalog>
 							<item>SwitchWeapon</item>

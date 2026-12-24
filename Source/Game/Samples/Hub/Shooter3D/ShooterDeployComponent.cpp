@@ -30,6 +30,7 @@ namespace sw
         {
             static constexpr const utf8* kPlaceMineButton     = "PlaceMine";
             static constexpr const utf8* kPlaceTripwireButton = "PlaceTripwire";
+            static constexpr const utf8* kCarryBodyButton     = "CarryBody";
 
             static const hashed_string& getTripKind()
             {
@@ -68,8 +69,9 @@ namespace sw
             const ControlIntent& intent = pPawn->getIntent();
             _bMineRequested             = intent.wasTriggered( pPawn->findButton( hashed_string( Internal::kPlaceMineButton ) ) ) ? SW_TRUE : SW_FALSE;
             _bTripwireRequested         = intent.wasTriggered( pPawn->findButton( hashed_string( Internal::kPlaceTripwireButton ) ) ) ? SW_TRUE : SW_FALSE;
+            _bCarryRequested            = intent.wasTriggered( pPawn->findButton( hashed_string( Internal::kCarryBodyButton ) ) ) ? SW_TRUE : SW_FALSE;
         }
-        const bool bRequested = _bMineRequested == SW_TRUE || _bTripwireRequested == SW_TRUE;
+        const bool bRequested = _bMineRequested == SW_TRUE || _bTripwireRequested == SW_TRUE || _bCarryRequested == SW_TRUE;
         if ( bRequested || _listPlacement.empty() == false )
         {
             // 놓기(구조 변경)와 감지(남의 오브젝트에 쓰기)는 틱 뒤 게임 스레드에서 한다.
@@ -87,8 +89,11 @@ namespace sw
             deploy( *pManager, _minePrefab, "Mine", 0.0f, _mineLeft );
         if ( _bTripwireRequested == SW_TRUE )
             deploy( *pManager, _tripwirePrefab, "Tripwire", _tripwireAhead, _tripwireLeft );
+        if ( _bCarryRequested == SW_TRUE )
+            toggleCarry( *pManager );
         _bMineRequested     = SW_FALSE;
         _bTripwireRequested = SW_FALSE;
+        _bCarryRequested    = SW_FALSE;
         stepPlacements( *pManager );
     }
 
@@ -110,19 +115,13 @@ namespace sw
         const float3  feet     = manager.getWorldOrigin().toLocal( pPlayer->getFeetPosition() );
         float3        position = feet + float3{ MathUtil::sin( yaw ), 0.0f, MathUtil::cos( yaw ) } * ahead;
         Placement     placement;
-        placement._object = pObject->getHandle();
-        for ( uint32 index = 0; index < pGame->getEnemyCount(); ++index )
+        placement._object         = pObject->getHandle();
+        GameObject* const pCorpse = manager.resolveGameObject( findCorpse( manager, feet ) );
+        if ( pCorpse != nullptr )
         {
-            GameObject* const      pTarget = manager.resolveGameObject( pGame->getEnemyObject( index ) );
-            ShooterEnemyComponent* pEnemy  = pTarget != nullptr ? pTarget->getComponent<ShooterEnemyComponent>() : nullptr;
-            const SceneComponent*  pBody   = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
-            const bool             bNoBody = pEnemy == nullptr || pBody == nullptr || pEnemy->isDead() == false || pEnemy->isRemovable();
-            if ( bNoBody || float3::getDistance( pBody->getWorldPosition(), feet ) > _corpseReach )
-                continue;
-            position          = pBody->getWorldPosition();
-            placement._corpse = pTarget->getHandle();
-            pEnemy->setCorpseHeld( true ); // 시체에 건 동안은 걷지 않는다
-            break;
+            position          = pCorpse->getPrimarySceneComponent()->getWorldPosition();
+            placement._corpse = pCorpse->getHandle();
+            pCorpse->getComponent<ShooterEnemyComponent>()->trapCorpse(); // 시체에 건 동안은 걷지 않는다
         }
         position._y += pScene->getLocalPosition()._y; // 프리팹이 적은 바닥 위 높이
         pScene->setLocalPosition( position );
@@ -181,8 +180,55 @@ namespace sw
         GameObject* const      pTarget = manager.resolveGameObject( placement._corpse );
         ShooterEnemyComponent* pEnemy  = pTarget != nullptr ? pTarget->getComponent<ShooterEnemyComponent>() : nullptr;
         if ( pEnemy != nullptr )
-            pEnemy->setCorpseHeld( false );
+            pEnemy->releaseTrap();
         placement._corpse = GameObjectHandle{};
+    }
+
+    GameObjectHandle ShooterDeployComponent::findCorpse( GameObjectManager& manager, const float3& feet ) const
+    {
+        const ShooterGameModeComponent* const pGame = findGameMode<ShooterGameModeComponent>();
+        if ( pGame == nullptr )
+            return GameObjectHandle{};
+        for ( uint32 index = 0; index < pGame->getEnemyCount(); ++index )
+        {
+            GameObject* const                  pTarget = manager.resolveGameObject( pGame->getEnemyObject( index ) );
+            const ShooterEnemyComponent* const pEnemy  = pTarget != nullptr ? pTarget->getComponent<ShooterEnemyComponent>() : nullptr;
+            const SceneComponent* const        pBody   = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
+            const bool                         bNoBody = pEnemy == nullptr || pBody == nullptr || pEnemy->isLooseCorpse() == false;
+            if ( bNoBody == false && float3::getDistance( pBody->getWorldPosition(), feet ) <= _corpseReach )
+                return pTarget->getHandle();
+        }
+        return GameObjectHandle{};
+    }
+
+    void ShooterDeployComponent::toggleCarry( GameObjectManager& manager )
+    {
+        const ShooterPlayerComponent* const pPlayer = getOwner().getComponent<ShooterPlayerComponent>();
+        const bool                          bCannot = pPlayer == nullptr || pPlayer->isAlive() == false;
+        if ( bCannot || SceneNetLinkSubsystem::findBoundFor( *this ) != nullptr )
+            return;
+        if ( _carried.isValid() )
+        {
+            dropCarried( manager );
+            return;
+        }
+        const float3           feet    = manager.getWorldOrigin().toLocal( pPlayer->getFeetPosition() );
+        const GameObjectHandle corpse  = findCorpse( manager, feet );
+        GameObject* const      pCorpse = manager.resolveGameObject( corpse );
+        if ( pCorpse == nullptr )
+            return;
+        pCorpse->getComponent<ShooterEnemyComponent>()->pickUpCorpse();
+        _carried = corpse;
+    }
+
+    void ShooterDeployComponent::dropCarried( GameObjectManager& manager )
+    {
+        const ShooterPlayerComponent* const pPlayer = getOwner().getComponent<ShooterPlayerComponent>();
+        GameObject* const                   pCorpse = manager.resolveGameObject( _carried );
+        ShooterEnemyComponent* const        pEnemy  = pCorpse != nullptr ? pCorpse->getComponent<ShooterEnemyComponent>() : nullptr;
+        if ( pPlayer != nullptr && pEnemy != nullptr )
+            pEnemy->dropCorpse( pPlayer->getFeetPosition() );
+        _carried = GameObjectHandle{};
     }
 
     void ShooterDeployComponent::clearPlacements()
@@ -190,6 +236,7 @@ namespace sw
         GameObjectManager* const pManager = findMutableManager();
         if ( pManager != nullptr )
         {
+            dropCarried( *pManager );
             for ( Placement& placement : _listPlacement )
             {
                 releaseCorpse( *pManager, placement );

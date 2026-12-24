@@ -37,6 +37,15 @@ namespace sw
         Staggered,  ///< 맞아 움찔 — 잠깐 멈춘다
         Dying,      ///< 쓰러지는 중 — 시체 시간이 지나면 디렉터가 걷는다
     };
+
+    /** @brief 시체를 누가 쥐고 있는지입니다. 쥔 시체는 걷지 않고, 한 번에 하나만 쥡니다. */
+    ENUM()
+    enum class ShooterCorpseGrip : uint8
+    {
+        Free = 0,
+        Trapped, ///< 부비트랩을 걸었다
+        Carried, ///< 플레이어가 옮기는 중이라 보이지 않는다
+    };
 } // namespace sw
 
 namespace sw
@@ -117,9 +126,17 @@ namespace sw
         /** @brief 탄이 스쳐 갔습니다(제압 사격). 쫓는 중이면 움찔해 멈춥니다. 게임 스레드, 틱 밖. */
         void suppress();
         /** @brief 쓰러진 뒤 시체 시간이 지나 걷어도 되면 true 입니다. */
-        bool isRemovable() const { return isDead() && _bCorpseHeld == SW_FALSE && _phaseTime >= _corpse.toSecondsFloat32(); }
-        /** @brief 시체를 쥡니다(부비트랩을 건 시체 · 옮기는 중인 시체). 쥔 동안에는 걷지 않습니다. 게임 스레드, 틱 밖. */
-        void              setCorpseHeld( bool bHeld ) { _bCorpseHeld = bHeld ? SW_TRUE : SW_FALSE; }
+        bool isRemovable() const { return isDead() && _corpseGrip == ShooterCorpseGrip::Free && _phaseTime >= _corpse.toSecondsFloat32(); }
+        /** @brief 아직 아무도 쥐지 않은 시체면 true 입니다. */
+        bool isLooseCorpse() const { return isDead() && _corpseGrip == ShooterCorpseGrip::Free && isRemovable() == false; }
+        /** @brief 시체에 부비트랩을 겁니다. 게임 스레드, 틱 밖. */
+        void trapCorpse() { _corpseGrip = ShooterCorpseGrip::Trapped; }
+        /** @brief 걸었던 부비트랩이 없어졌습니다. 옮기는 중인 시체에는 아무것도 하지 않습니다. 게임 스레드, 틱 밖. */
+        void releaseTrap();
+        /** @brief 시체를 듭니다(메시를 감춥니다). 게임 스레드, 틱 밖. */
+        void pickUpCorpse();
+        /** @brief 든 시체를 @p position 에 내려놓습니다(시체 시간은 처음부터). 들고 있지 않으면 아무것도 하지 않습니다. 게임 스레드, 틱 밖. */
+        void              dropCorpse( const AbsolutePosition& position );
         ShooterEnemyPhase getPhase() const { return _phase; }
         float32           getYaw() const { return _yaw; }
         /** @brief 발 위치입니다(몸 이동의 위치 — 틱마다 옮겨 적는다). */
@@ -150,6 +167,8 @@ namespace sw
         void updateReplica( float32 step );
         /** @brief 지금 자리 · 요를 씬 컴포넌트에 옮깁니다(자기 오브젝트). */
         void syncSceneTransform();
+        /** @brief 같은 오브젝트의 모든 메시를 감추거나 다시 보입니다(시체를 드는 동안). */
+        void setMeshesVisible( bool bVisible );
         /** @brief 같은 오브젝트의 애니메이터 파라미터를 씁니다. 수평 속력 @p horizontalSpeed 로 정지 · 걷기 · 달리기를 고릅니다(자기 오브젝트). */
         void updateAnimator( float32 horizontalSpeed );
         /** @brief 플레이어를 때리는 것을 틱 뒤로 미룹니다. */
@@ -229,9 +248,10 @@ namespace sw
         PROPERTY( RuntimeState )
         uint8 _bHitEventMissingReported : 1; ///< 맞는 알림 없이 끝난 휘두름을 이미 오류로 알렸다(한 번만)
         PROPERTY( Transient )
-        uint8 _bReplica : 1; ///< 네트 클라이언트의 복제 모습이다(규칙이 돌지 않는다). 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
+        uint8                  _bReplica : 1; ///< 네트 클라이언트의 복제 모습이다(규칙이 돌지 않는다). 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
+        [[maybe_unused]] uint8 _reserved : 1;
         PROPERTY( Transient )
-        uint8 _bCorpseHeld : 1; ///< 시체를 쥐어 걷지 않는다
+        ShooterCorpseGrip _corpseGrip{ ShooterCorpseGrip::Free };
 
     private:
         PROPERTY( Interface = IHealthSource )
