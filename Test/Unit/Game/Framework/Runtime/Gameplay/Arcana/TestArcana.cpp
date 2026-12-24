@@ -4,6 +4,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Gameplay/Arcana/ArcanaComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
@@ -100,6 +101,16 @@ SW_TEST_CASE( ArcanaTest, EnchantNeedsDisenchantedKnowledgeAndSoulGem )
             attack = pSlot->_listOption.front()._value;
     }
     SW_EXPECT_EQ( attack, 8 );
+
+    // 검을 끼면 마법의 값이 장비 능력치에 든다.
+    Equipment equipment{ catalog, "Weapon", nullptr, nullptr };
+    for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
+    {
+        const InventorySlot* const pSlot = bag.findFilledSlot( slot );
+        if ( pSlot != nullptr && pSlot->_itemID == hashed_string( "sword" ) )
+            SW_EXPECT_TRUE( equipment.equipFromInventory( bag, slot ) == EquipResult::Ok );
+    }
+    SW_EXPECT_EQ( equipment.sumStat( hashed_string( "attack" ) ), 8.0f );
 }
 
 SW_TEST_FILE_END()

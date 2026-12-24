@@ -19,7 +19,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
 
-#include "Foundation/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {
@@ -152,5 +152,3 @@ namespace sw
         io.reflected( *this );
     }
 } // namespace sw
-
-#include "LifeCareerComponent.cpp.gen.inl"
