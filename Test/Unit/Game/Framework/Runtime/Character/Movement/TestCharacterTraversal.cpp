@@ -138,6 +138,40 @@ SW_TEST_CASE( CharacterTraversalTest, GearButtonCyclesWhileNotRiding )
     };
 } // namespace
 
+// 로프 단추로 머리 위 좁은 레일을 잡아 앞으로 가속해 타고, 점프로 뛰어내린다. 넓은 판은 잡지 않는다.
+SW_TEST_CASE( CharacterTraversalTest, SkylineGrabsAnOverheadRailAndRidesIt )
+{
+    TraversalTestRig rig;
+    rig._tuning._bSkyline = true;
+    rig._world.add( sw::float3{ -0.05f, 2.9f, -1.0f }, sw::float3{ 0.05f, 3.1f, 30.0f } );
+    rig._world.add( sw::float3{ 5.0f, 2.9f, -5.0f }, sw::float3{ 15.0f, 3.1f, 5.0f } );
+    rig._body._position = sw::float3{ 10.0f, 0.0f, 0.0f };
+    sw::TraversalInput grab;
+    grab._bRopePressed = true;
+    (void)rig.step( grab );
+    SW_EXPECT_TRUE( rig._state._mode != sw::TraversalMode::Skyline );
+
+    rig._body._position = sw::float3{};
+    rig._state          = sw::CharacterTraversalState{};
+    (void)rig.step( grab );
+    SW_REQUIRE_TRUE( rig._state._mode == sw::TraversalMode::Skyline );
+    sw::TraversalInput ride;
+    ride._localMove = sw::float2{ 0.0f, 1.0f };
+    for ( int32 stepIndex = 0; stepIndex < 120; ++stepIndex )
+    {
+        (void)rig.step( ride );
+    }
+    SW_REQUIRE_TRUE( rig._state._mode == sw::TraversalMode::Skyline );
+    SW_EXPECT_TRUE( rig._body._position._z > 5.0f );
+    SW_EXPECT_NEAR( 2.9f - rig._tuning._handHeight, rig._body._position._y, 0.05f );
+
+    sw::TraversalInput jump;
+    jump._bJumpPressed = true;
+    (void)rig.step( jump );
+    SW_EXPECT_TRUE( rig._state._mode == sw::TraversalMode::None );
+    SW_EXPECT_TRUE( rig._state._velocity._z > 1.0f );
+}
+
 // 벽 앞 공중에서 난간을 잡고, 점프로 올라서면 윗면 위에서 끝난다.
 SW_TEST_CASE( CharacterTraversalTest, LedgeHangMantlesOntoTheTop )
 {

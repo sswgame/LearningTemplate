@@ -43,9 +43,10 @@ namespace sw
         Mantle, ///< 난간 올라서기
         Vault,  ///< 낮은 장애물 넘기
         Slide,
-        Ride,   ///< 보드 · 스케이트
-        Grind,  ///< 레일 타기
-        Fallen, ///< 넘어짐
+        Ride,    ///< 보드 · 스케이트
+        Grind,   ///< 레일 타기
+        Fallen,  ///< 넘어짐
+        Skyline, ///< 머리 위 레일에 매달려 타기
     };
 
     /** @brief 공력 값입니다. 가속은 상대 속도 s 에 대해 양력 `_liftCoefficient`·s², 항력 `_dragCoefficient`·s² 입니다(단위 질량). 항공기 비행 모델도 같은 식을 씁니다. */
@@ -146,6 +147,12 @@ namespace sw
         bool _bParachute{ false }; ///< 켜면 공중 점프 누름이 낙하산, 끄고 `_bGlide` 면 활강
         PROPERTY( DisplayName = "Glide" )
         bool _bGlide{ false };
+        PROPERTY( DisplayName = "Skyline", Tooltip = "The rope button grabs a narrow rail overhead and rides it" )
+        bool _bSkyline{ false };
+        PROPERTY( DisplayName = "Skyline Speed", Min = 0.0, Units = "m/s" )
+        float32 _skylineSpeed{ 14.0f };
+        PROPERTY( DisplayName = "Skyline Acceleration", Min = 0.0, Units = "m/s2" )
+        float32 _skylineAcceleration{ 8.0f };
 
         PROPERTY( DisplayName = "Skydive" )
         SkydiveDef _skydive{};
@@ -229,7 +236,7 @@ namespace sw
         PROPERTY( Replicated, Min = -1000000, Max = 1000000 )
         float3 _anchor{}; ///< 로프 고정점 · 난간 모서리 · 올라서기 목표
         PROPERTY( Replicated, Min = -1, Max = 1 )
-        float3 _normal{}; ///< 잡은 벽의 법선. 보드 · 스케이트를 타는 동안은 딛은 땅의 법선(발 접점이 경사를 따른다)
+        float3 _normal{}; ///< 잡은 벽의 법선. 보드 · 스케이트를 타는 동안은 딛은 땅의 법선(발 접점이 경사를 따른다), 머리 위 레일에서는 레일 방향
         PROPERTY( Replicated, Min = -10000, Max = 10000 )
         float3 _velocity{}; ///< 이 방식의 속도(수직 포함)
         PROPERTY( Replicated, Min = 0, Max = 100000 )

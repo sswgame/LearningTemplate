@@ -91,6 +91,7 @@ namespace sw
                     case TraversalMode::LedgeHang:
                     case TraversalMode::Mantle:
                     case TraversalMode::Vault:
+                    case TraversalMode::Skyline:
                     {
                         return true;
                     }

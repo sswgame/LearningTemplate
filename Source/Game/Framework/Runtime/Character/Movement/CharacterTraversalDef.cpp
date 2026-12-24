@@ -44,6 +44,7 @@ namespace sw
             static constexpr float32 kRailSide            = 0.35f;
             static constexpr float32 kRailProbe           = 0.8f;
             static constexpr float32 kRailDrop            = 0.25f;
+            static constexpr float32 kSkylineReach        = 2.0f; ///< 손 아래 탐침에서 머리 위 레일까지 닿는 거리
             static constexpr float32 kWobbleRate          = 3.1f;
             static constexpr float32 kWobbleStrength      = 1.8f; ///< 조작이 없으면 약 1 초 안에 떨어진다
             static constexpr float32 kBalanceControl      = 2.0f;
@@ -181,8 +182,81 @@ namespace sw
                 return false;
             }
 
+            /** @brief 머리 위의 좁은 보(레일)인지 — 가운데는 닿고 @p railDirection 의 양옆은 비거나 훨씬 높습니다. */
+            static bool tryOverheadRail( const Context& context, const float3& railDirection, float3& outPoint )
+            {
+                const float3 origin = context._body._position + makeUp( context._tuning._handHeight - kRailProbeRise );
+                const float3 up{ 0.0f, 1.0f, 0.0f };
+                TraversalHit middle;
+                if ( context._world.tryRaycast( origin, up, kSkylineReach, middle ) == false || middle._normal._y > -kMinFloorNormalY )
+                    return false;
+                const float3 side{ railDirection._z * kRailSide, 0.0f, -railDirection._x * kRailSide };
+                for ( const float32 sign : { -1.0f, 1.0f } )
+                {
+                    TraversalHit edge;
+                    if ( context._world.tryRaycast( origin + side * sign, up, kSkylineReach, edge ) && edge._point._y < middle._point._y + kRailDrop )
+                        return false;
+                }
+                outPoint = middle._point;
+                return true;
+            }
+
+            /** @brief 로프 단추가 눌렸고 머리 위에 레일이 있으면 매달립니다. 레일 방향은 몸의 앞 · 옆 가운데 보가 뻗은 쪽입니다. */
+            static bool tryStartSkyline( Context& context )
+            {
+                if ( context._tuning._bSkyline == false || context._input._bRopePressed == false )
+                    return false;
+                const float32 yaw = context._body._facingYaw;
+                for ( const float3& direction : { makeForward( yaw ), makeRight( yaw ) } )
+                {
+                    float3 point{};
+                    if ( tryOverheadRail( context, direction, point ) == false )
+                        continue;
+                    const float3 velocity = flatten( context._state._mode == TraversalMode::None ? context._body._velocity : context._state._velocity );
+                    context._state.enter( TraversalMode::Skyline );
+                    context._state._anchor   = point;
+                    context._state._normal   = velocity.dot( direction ) < 0.0f ? direction * -1.0f : direction;
+                    context._state._velocity = velocity;
+                    return true;
+                }
+                return false;
+            }
+
+            static void stepSkyline( Context& context )
+            {
+                const CharacterTraversalDef& tuning    = context._tuning;
+                const TraversalInput&        input     = context._input;
+                CharacterTraversalState&     state     = context._state;
+                const float3                 direction = state._normal;
+                float32                      speed     = flatten( state._velocity ).dot( direction );
+                if ( MathUtil::abs( input._localMove._y ) > kMoveInput )
+                    speed += input._localMove._y * tuning._skylineAcceleration * context._deltaTime;
+                speed                 = MathUtil::clamp( speed, -tuning._skylineSpeed, tuning._skylineSpeed );
+                const float3 velocity = direction * speed;
+                if ( input._bJumpPressed )
+                {
+                    context._output._bConsumedJump = true;
+                    leave( context, velocity + makeUp( tuning._releaseBoost ), tuning._releaseCooldown );
+                    return;
+                }
+                float3 point{};
+                if ( input._bRopePressed || tryOverheadRail( context, direction, point ) == false )
+                {
+                    leave( context, velocity, tuning._releaseCooldown );
+                    return;
+                }
+                state._anchor        = point;
+                const float32 rise   = ( point._y - tuning._handHeight - context._body._position._y ) / context._deltaTime;
+                float3        motion = velocity;
+                motion._y            = MathUtil::clamp( rise, -kHangSpeed, kHangSpeed );
+                drive( context, motion );
+                face( context, direction );
+            }
+
             static bool tryStartRope( Context& context )
             {
+                if ( tryStartSkyline( context ) )
+                    return true;
                 const TraversalInput& input = context._input;
                 if ( input._bRopePressed == false && input._bZipPressed == false )
                     return false;
@@ -947,6 +1021,11 @@ namespace sw
                 Internal::stepFallen( context );
                 break;
             }
+            case TraversalMode::Skyline:
+            {
+                Internal::stepSkyline( context );
+                break;
+            }
         }
         return output;
     }
@@ -1009,6 +1088,11 @@ namespace sw
             case TraversalMode::Glide:
             {
                 setHands( feet + Internal::makeUp( _handHeight + Internal::kBarRise ), Internal::kBarHandSpread );
+                break;
+            }
+            case TraversalMode::Skyline:
+            {
+                setHands( state._anchor, Internal::kRopeHandSpread );
                 break;
             }
             case TraversalMode::None:
