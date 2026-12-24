@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  강도 계획. 방식을 고르고 사전 작업 없이 금고에 가면 실패해 방식이 지워지고, 정찰한 뒤 다시 고르면 성공한다.
+  실행: App -scenario=dev/automation/wild_west/wild_west_heist.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.wild_west.wild_west_heist" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/maps/wild_west/prairie.scene.xml"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
+	<DevCommand line="teleport Player -30 0.05 -10"/>
+	<WaitUntil watch="Object.Z" target="Player" near="-10" tolerance="0.3" timeoutFrames="10"/>
+	<AdvanceSimulation frames="5"/>
+	<DevCommand line="teleport Player -30 0.05 -22"/>
+	<WaitUntil watch="Object.Z" target="Player" near="-22" tolerance="0.3" timeoutFrames="10"/>
+	<AdvanceSimulation frames="5"/>
+	<WaitUntil watch="Heist.Attempts" target="HeistVault" equals="1" timeoutFrames="30"/>
+	<Expect watch="Session.Flag" key="wildwest.heistQuiet" equals="0"/>
+	<Expect watch="Session.Flag" key="wildwest.heistDone" equals="0"/>
+	<DevCommand line="teleport Player -30 0.05 -16"/>
+	<WaitUntil watch="Object.Z" target="Player" near="-16" tolerance="0.3" timeoutFrames="10"/>
+	<AdvanceSimulation frames="5"/>
+	<DevCommand line="teleport Player -30 0.05 -10"/>
+	<WaitUntil watch="Object.Z" target="Player" near="-10" tolerance="0.3" timeoutFrames="10"/>
+	<AdvanceSimulation frames="5"/>
+	<DevCommand line="teleport Player -30 0.05 -22"/>
+	<WaitUntil watch="Object.Z" target="Player" near="-22" tolerance="0.3" timeoutFrames="10"/>
+	<AdvanceSimulation frames="5"/>
+	<WaitUntil watch="Session.Flag" key="wildwest.heistDone" equals="1" timeoutFrames="30"/>
+	<Expect watch="Heist.Attempts" target="HeistVault" equals="2"/>
+	<Pass/>
+</Scenario>

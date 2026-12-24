@@ -2105,5 +2105,40 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<!-- 강도 계획 — 방식을 고르고(HeistPlan) 사전 작업(HeistScout)을 한 뒤 금고(HeistVault)에 간다(automation/wild_west/wild_west_heist). -->
+		<entity id="216" name="HeistPlan">
+			<GameObject _schemaVersion="0" _name="HeistPlan" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-30,0,-10" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.3,0" _localRotation="0,0,0" _localScale="0.6,0.6,0.6" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<TriggerComponent _localID="9754248446264375363" _componentName="TriggerComponent" _bActive="true" _activator="4" _radius="1.5" _bOnce="false" _onEnter="flag.set(wildwest.heistQuiet)" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="217" name="HeistScout">
+			<GameObject _schemaVersion="0" _name="HeistScout" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-30,0,-16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.3,0" _localRotation="0,0,0" _localScale="0.6,0.6,0.6" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<TriggerComponent _localID="9754248446264375363" _componentName="TriggerComponent" _bActive="true" _activator="4" _radius="1.5" _bOnce="false" _onEnter="flag.set(wildwest.heistScouted)" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="218" name="HeistVault">
+			<GameObject _schemaVersion="0" _name="HeistVault" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-30,0,-22" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.3,0" _localRotation="0,0,0" _localScale="0.6,0.6,0.6" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<HeistTargetComponent _localID="7812340559001220042" _componentName="HeistTargetComponent" _bActive="true" _activator="4" _radius="1.5" _bOnce="true">
+						<_listApproach>
+							<HeistApproach _flag="wildwest.heistQuiet" _difficulty="1" _successActions="flag.set(wildwest.heistDone);tutorial.hint(text=&quot;The quiet way worked.&quot;)" _failActions="tutorial.hint(text=&quot;Scout the place first.&quot;)" />
+						</_listApproach>
+						<_listPreparation>
+							<HeistPreparation _flag="wildwest.heistScouted" _score="1" />
+						</_listPreparation>
+					</HeistTargetComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
 	</entities>
 </Scene>

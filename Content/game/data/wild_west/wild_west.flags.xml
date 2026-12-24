@@ -10,4 +10,8 @@
 	<Flag name="wildwest.fedTraveler" />
 	<Flag name="wildwest.travelerDue" />
 	<Flag name="wildwest.travelerRepaid" />
+	<!-- 강도 계획(HeistTargetComponent): 사전 작업 · 접근 방식 · 성공 -->
+	<Flag name="wildwest.heistScouted" />
+	<Flag name="wildwest.heistQuiet" />
+	<Flag name="wildwest.heistDone" />
 </Flags>
