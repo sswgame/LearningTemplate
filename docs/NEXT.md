@@ -41,6 +41,7 @@
 - 저장 형식 판을 0 으로 되돌린다(사용자 결정 2026-12-24): 게임 상태 · 세이브 · 서버 레코드의 `FormatDesc` 판 인자와 "N: … 옛 판은 읽지 않는다" 주석을 지운다. `w4-*` 갈래를 모두 합친 뒤 한 번에 하고, 판 인자를 주면 컴파일되지 않는 상태 형식 선언으로 바꾼다(지금 `FormatDesc` 한 형식이 파생 데이터와 함께 쓰여 숫자를 받는다).
 - 보류(사용자 지시 2026-12-22): `REFLECT_CONTAINER` 삭제 여부.
 - 만료가 없는 `Lease` 형식의 이름을 바꾼다(`MaterialCache::Handle` · `ConsumerToken` · `DevFeatureScope` · `CanvasRenderTarget` · `CanvasTextureSet`). `w4-*` · `w5-*` 병합 뒤에 한다.
+- 콘텐츠 뿌리를 `Content/` 하나로 묶는다(사용자 결정 2026-12-25): 그 아래 하위 폴더 셋을 둔다 — resource(배포, 지금의 `Content`) · dev(개발 전용, 지금의 `Content_Dev`) · raw(임포트 원본, 지금의 `Content_Raw`). 에셋 id 는 그대로 두고 뿌리를 가리키는 경로(코드 · Scripts · cmake · Config · LFS 설정)만 고친다. 모든 갈래를 병합한 뒤, 콘텐츠 안 폴더 정리보다 먼저 한다.
 - 파괴 되감기 남은 틈: 받는 쪽의 되감기 예산이 다했거나 Wait 로 막히면 아이템이 가방에 남고, 같은 id 의 다른 개체를 뺄 수 있으며, 협동 파티의 줍기 차례는 되돌리지 않는다.
 
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
