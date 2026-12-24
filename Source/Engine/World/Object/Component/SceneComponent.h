@@ -353,8 +353,8 @@ namespace sw
          *          없으므로 소멸자는 반드시 이 함수를 쓴다.
          */
         void detachFromParentImmediate();
-        /** @brief 부모가 바뀐 직후 소유 오브젝트의 계층 활성을 다시 맞춥니다(삭제 대기 중이면 건너뜁니다). */
-        void refreshOwnerActiveInHierarchy();
+        /** @brief 부모가 바뀐 직후 소유 오브젝트의 계층 활성과 시계를 다시 맞춥니다(삭제 대기 중이면 건너뜁니다). @p clockBefore 는 바뀌기 전 `getTimeClock` 입니다. */
+        void refreshOwnerActiveInHierarchy( uint16 clockBefore );
         /**
          * @brief 월드 캐시가 더티이면 더티인 조상 체인부터 위에서 아래로 합성합니다. 병렬 틱 중이면 아무것도 하지 않습니다.
          * @details 합성은 `updateWorldTransformFromParent` 를 거치므로 `onWorldTransformUpdated` 도 여기서 불린다.
@@ -472,15 +472,20 @@ namespace sw
 
         /** @brief @p target 의 칸을 가리킵니다. */
         void link( SceneComponent& target );
+        /** @brief @p pTarget 이 있으면 `link` 하고 true 입니다. 틱은 `isTargetAlive() == false` 일 때만 대상을 찾아 넘긴다. */
+        [[nodiscard]] bool tryLink( SceneComponent* pTarget );
+        /** @brief 가리키는 컴포넌트가 살아 있으면 true 입니다. */
+        [[nodiscard]] bool isTargetAlive() const;
         /** @brief `SceneComponent::setLocalPosition` 과 같습니다. */
         void setLocalPosition( const float3& position ) const;
+        /** @brief `SceneComponent::setLocalRotation` 과 같습니다. */
+        void setLocalRotation( const float3& rotation ) const;
         /** @brief `SceneComponent::setLocalScale` 과 같습니다. */
         void setLocalScale( const float3& scale ) const;
         /** @brief `SceneComponent::setZeroOriginPosition` 과 같습니다. */
         void setZeroOriginPosition( const float3& position ) const;
 
     private:
-        bool isTargetAlive() const;
         void write( uint8 bit, const float3& value ) const;
 
     private:

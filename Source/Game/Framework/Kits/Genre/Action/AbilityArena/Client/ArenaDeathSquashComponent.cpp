@@ -15,6 +15,7 @@ namespace sw
     ArenaDeathSquashComponent::ArenaDeathSquashComponent( GameObject& owner )
         : Component{ owner }
         , _spawnScale{}
+        , _transform{}
     {
     }
 
@@ -37,11 +38,15 @@ namespace sw
 
     void ArenaDeathSquashComponent::squash( float32 remainRatio )
     {
-        MeshComponent* const pMesh = getOwner().getComponent<MeshComponent>();
-        if ( pMesh == nullptr )
-            return;
-        if ( _spawnScale.has_value() == false )
-            _spawnScale = pMesh->getLocalScale();
-        pMesh->setLocalScale( float3{ _spawnScale->_x, _spawnScale->_y * MathUtil::max( _minSquashRatio, remainRatio ), _spawnScale->_z } );
+        if ( _spawnScale.has_value() == false || _transform.isTargetAlive() == false )
+        {
+            MeshComponent* const pMesh = getOwner().getComponent<MeshComponent>();
+            if ( pMesh == nullptr )
+                return;
+            if ( _spawnScale.has_value() == false )
+                _spawnScale = pMesh->getLocalScale();
+            _transform.link( *pMesh );
+        }
+        _transform.setLocalScale( float3{ _spawnScale->_x, _spawnScale->_y * MathUtil::max( _minSquashRatio, remainRatio ), _spawnScale->_z } );
     }
 } // namespace sw

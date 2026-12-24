@@ -222,15 +222,23 @@ SW_TEST_CASE( TickModesTest, SlotRefWritesLikeTheSetterAndDropsDestroyedTarget )
     TickSlotWriteTestComponent* pOwnWriter   = pOwnObject->addComponent<TickSlotWriteTestComponent>();
     TickSlotWriteTestComponent* pOtherWriter = manager.createGameObject( hashed_string( "Other" ) )->addComponent<TickSlotWriteTestComponent>();
     pOwnWriter->_target.link( *pOwnRoot );
-    pOtherWriter->_target.link( *pTargetRoot );
+    SW_EXPECT_TRUE( pOtherWriter->_target.tryLink( pTargetRoot ) );
+    pOwnWriter->_bWritesRotation   = SW_TRUE;
+    pOtherWriter->_bWritesRotation = SW_TRUE;
+    SceneTransformSlotRef unlinked;
+    SW_EXPECT_FALSE( unlinked.tryLink( nullptr ) );
+    SW_EXPECT_FALSE( unlinked.isTargetAlive() );
     manager.beginPlay();
     manager.update( GameSeconds{ TickModeRig::kDeltaTime } );
     SW_EXPECT_EQUAL( pOwnWriter->_elapsed, pOwnRoot->getLocalPosition()._x );
     SW_EXPECT_EQUAL( pOtherWriter->_elapsed, pTargetRoot->getLocalPosition()._x );
+    SW_EXPECT_EQUAL( pOwnWriter->_elapsed, pOwnRoot->getLocalRotation()._y );
+    SW_EXPECT_EQUAL( pOtherWriter->_elapsed, pTargetRoot->getLocalRotation()._y );
 
     const uint32 targetSlot = pTargetRoot->getTransformSlot();
     manager.destroyGameObject( pTarget );
     manager.processDeferredDestruction();
+    SW_EXPECT_FALSE( pOtherWriter->_target.isTargetAlive() );
     const SceneComponent* const pReused = manager.createGameObject( hashed_string( "Reused" ) )->addComponent<SceneComponent>();
     SW_EXPECT_EQUAL( targetSlot, pReused->getTransformSlot() ); // 놓인 칸을 다시 받았다
     manager.update( GameSeconds{ TickModeRig::kDeltaTime } );

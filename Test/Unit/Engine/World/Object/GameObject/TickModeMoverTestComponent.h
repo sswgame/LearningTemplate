@@ -118,9 +118,11 @@ namespace sw
         REFLECT_BODY();
         float32               _elapsed = 0.0f;
         SceneTransformSlotRef _target{};
+        uint8                 _bWritesRotation : 1; ///< 회전도 쓴다(벤치는 위치만 쓰는 모양이다)
 
         explicit TickSlotWriteTestComponent( GameObject& owner )
             : Component{ owner }
+            , _bWritesRotation{ SW_FALSE }
         {
         }
 
@@ -128,6 +130,8 @@ namespace sw
         {
             _elapsed += context.getDeltaTime().count();
             _target.setLocalPosition( float3{ _elapsed, 0.0f, 0.0f } );
+            if ( _bWritesRotation == SW_TRUE )
+                _target.setLocalRotation( float3{ 0.0f, _elapsed, 0.0f } );
         }
     };
 

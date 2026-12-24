@@ -91,8 +91,12 @@ namespace sw
      */
     struct TickBatchElement
     {
+        /** @brief @p object 의 시계를 읽어 담습니다. 디스패치는 오브젝트의 부모 사슬을 걷지 않습니다(`GameObject::markTimeClockDirty` 가 다시 짓게 한다). */
+        [[nodiscard]] SW_API static TickBatchElement make( Component& component, GameObject& object );
+
         Component*  _pComponent{ nullptr };
         GameObject* _pObject{ nullptr };
+        uint16      _clock{ constant::invalid_index::kUint16 }; ///< `SceneTimeClocks` 번호. 범위 밖이면 세계 시간(`TickBatchCall::computeTurn`)
     };
 
     /**
@@ -136,9 +140,10 @@ namespace sw
      */
     struct TickObjectEntry
     {
-        GameObject*     _pObject{ nullptr }; ///< 이 항목의 오브젝트다. 틱 중에는 "지금 이 스레드가 틱하는 오브젝트"로 기록된다
-        const TickItem* _pItem{ nullptr };   ///< 이 그룹 항목들의 시작(오브젝트의 항목 버퍼 안)
-        uint32          _itemCount{ 0 };     ///< 이 그룹 항목 수(1 이상)
+        GameObject*     _pObject{ nullptr };                        ///< 이 항목의 오브젝트다. 틱 중에는 "지금 이 스레드가 틱하는 오브젝트"로 기록된다
+        const TickItem* _pItem{ nullptr };                          ///< 이 그룹 항목들의 시작(오브젝트의 항목 버퍼 안)
+        uint32          _itemCount{ 0 };                            ///< 이 그룹 항목 수(1 이상)
+        uint16          _clock{ constant::invalid_index::kUint16 }; ///< 오브젝트의 시계(`TickBatchElement::_clock` 과 같다)
     };
 } // namespace sw
 

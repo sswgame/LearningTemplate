@@ -7,6 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 
@@ -43,5 +44,7 @@ namespace sw
         int32 _carIndex{ 0 };
         PROPERTY( Category = "Car", DisplayName = "Car Spacing", Tooltip = "Track distance between cars", Min = 0.1, Units = m )
         float32 _carSpacing{ 2.4f };
+
+        SceneTransformSlotRef _transform; ///< 자기 메시
     };
 } // namespace sw

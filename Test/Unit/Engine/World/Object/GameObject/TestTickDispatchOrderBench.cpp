@@ -88,7 +88,7 @@ SW_TEST_CASE( TickDispatchOrderBench, ElementOrder, ._tags = "bench", ._disabled
     for ( uint32 index = 0; index < Internal::kObjectCount; ++index )
     {
         TickOrderBenchTestComponent* pMover = Internal::addMover( manager );
-        listElement.push_back( TickBatchElement{ pMover, &pMover->getOwner() } );
+        listElement.push_back( TickBatchElement::make( *pMover, pMover->getOwner() ) );
     }
     manager.beginPlay();
     const int64 orderedNanos = Internal::measureBatch( listElement );

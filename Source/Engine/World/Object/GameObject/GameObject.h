@@ -101,7 +101,7 @@ namespace sw
         /** @brief 이 오브젝트의 틱 · 물리 · 애니메이션 · 소리가 읽는 시계입니다(`SceneTimeClocks`). 자기 것이 없으면 가장 가까운 부모의 것, 그것도 없으면 기본 묶음입니다. */
         uint16 getTimeClock() const;
         /** @brief 자기 시계를 정합니다(`SceneTimeClocks::kInheritClock` 이면 물려받습니다). 게임 스레드, 틱 밖에서 부릅니다. */
-        void setTimeClock( uint16 clock ) { _timeClock = clock; }
+        void setTimeClock( uint16 clock );
         /** @brief 세계 시계에 대한 이 오브젝트의 배속입니다(멈춘 · 되감는 시계면 0). 세계 시계의 고정 스텝을 나눠 쓰는 물리가 곱합니다. */
         float32 computeTimeScale() const;
         /**
@@ -606,6 +606,11 @@ namespace sw
          *          (`SceneComponent` 의 붙이기, 떼기, primary 교체)이 그 자리에서 이 함수를 부르는 것이 전제다.
          */
         void refreshActiveInHierarchy();
+        /**
+         * @brief 이 오브젝트와 시계를 물려받는 자손의 틱 항목을 다시 짓게 합니다. 틱 항목은 시계를 담아 두므로(`TickBatchElement::_clock`) 읽는 시계가 바뀌는 곳이
+         *        모두 부른다: `setTimeClock`, primary 의 붙이기 · 떼기, 씬 컴포넌트 제거. 틱 중(Main 모드)에 바뀌면 다음 틱 단계부터 반영된다.
+         */
+        void markTimeClockDirty();
 
         /**
          * @class ComponentIDRestoreScope

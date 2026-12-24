@@ -805,7 +805,7 @@ namespace sw
                 const bool              bSameAsLast = bPerItem == false && stage._listBatch.empty() == false && stage._listBatch.back().isKeyOf( pFunction, item );
                 if ( bSameAsLast == false )
                     stage._listBatch.emplace_back().setKey( pFunction, item );
-                stage._listBatch.back()._listElement.push_back( TickBatchElement{ pComp, &pComp->getOwner() } );
+                stage._listBatch.back()._listElement.push_back( TickBatchElement::make( *pComp, pComp->getOwner() ) );
             }
             stage._listRunOrder.clear();
             if ( bPerItem )

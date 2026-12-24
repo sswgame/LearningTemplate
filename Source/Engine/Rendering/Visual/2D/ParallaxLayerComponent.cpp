@@ -32,6 +32,7 @@ namespace sw
     ParallaxLayerComponent::ParallaxLayerComponent( GameObject& owner )
         : Component{ owner }
         , _origin{ 0.0f, 0.0f, 0.0f }
+        , _transform{}
         , _bHasOrigin{ SW_FALSE }
     {
     }
@@ -70,11 +71,12 @@ namespace sw
 
     void ParallaxLayerComponent::applyCamera( const float2& camera )
     {
-        SceneComponent* pRoot = captureOrigin();
-        if ( pRoot == nullptr )
+        // 저작한 자리를 잡았고 칸이 살아 있으면 루트를 다시 찾지 않는다.
+        const bool bNeedsRoot = _bHasOrigin == SW_FALSE || _transform.isTargetAlive() == false;
+        if ( bNeedsRoot && _transform.tryLink( captureOrigin() ) == false )
             return;
         const float2 position = computeLayerPosition( float2{ _origin._x, _origin._y }, camera, _referencePoint, _scrollFactor, _repeatSize );
-        pRoot->setZeroOriginPosition( float3{ position._x, position._y, _origin._z } );
+        _transform.setZeroOriginPosition( float3{ position._x, position._y, _origin._z } );
     }
 
     SceneComponent* ParallaxLayerComponent::captureOrigin()

@@ -475,6 +475,34 @@ namespace sw
         return false;
     }
 
+    void GameObject::setTimeClock( const uint16 clock )
+    {
+        const uint16 before = getTimeClock();
+        _timeClock          = clock;
+        if ( getTimeClock() != before )
+            markTimeClockDirty(); // 풀 효과는 낼 때마다 같은 값을 다시 정한다 — 바뀔 때만 다시 짓는다
+    }
+
+    void GameObject::markTimeClockDirty()
+    {
+        small_vector<GameObject*, GameObjectInternal::kInlineHierarchyStack> listStack;
+        listStack.push_back( this );
+        while ( listStack.empty() == false )
+        {
+            GameObject* const pObject = listStack.back();
+            listStack.pop_back();
+            // 항목이 없는 오브젝트는 다시 지을 것이 없다(`refreshActiveInHierarchy` 와 같은 까닭).
+            if ( pObject->_listTickItem.empty() == false )
+                pObject->markTickOrderDirty();
+            (void)pObject->visitChildObjects( [&listStack]( GameObject& child )
+            {
+                if ( child._timeClock == SceneTimeClocks::kInheritClock )
+                    listStack.push_back( &child );
+                return false;
+            } );
+        }
+    }
+
     void GameObject::getChildren( vector<GameObject*>& outListChild ) const
     {
         outListChild.clear();
@@ -773,7 +801,10 @@ namespace sw
             markTickOrderDirty();
         // primary 가 없어졌으니 부모도 없다(자식들은 부모 컴포넌트의 소멸자가 분리하며 스스로 맞췄다).
         if ( isPendingDestroy() == false )
+        {
             refreshActiveInHierarchy();
+            markTimeClockDirty();
+        }
     }
 
     void GameObject::destroyOwnedComponent( Component* pComp )
@@ -863,8 +894,12 @@ namespace sw
         if ( bTickJobs )
             markTickOrderDirty();
         // primary 가 바뀌면 부모(primary 의 부모)도 바뀐다. 값이 그대로면 재계산은 O(1) 로 끝난다.
+        // 틱 중에 표시만 된 컴포넌트는 primary 조회가 이미 건너뛰어 앞뒤 값을 견줄 수 없다 — 씬 컴포넌트를 빼면 늘 시계를 다시 담는다.
         if ( bWasScene && isPendingDestroy() == false )
+        {
             refreshActiveInHierarchy();
+            markTimeClockDirty();
+        }
         return true;
     }
 

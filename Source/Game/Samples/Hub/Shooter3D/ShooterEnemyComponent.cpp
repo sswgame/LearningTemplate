@@ -63,6 +63,7 @@ namespace sw
         , _replicaVelocity{ 0.0f, 0.0f, 0.0f }
         , _netObjectID{ 0 }
         , _autoPossessBeforeReplica{ PawnAutoPossess::None }
+        , _transform{}
         , _bLaunched{ SW_FALSE }
         , _bHitPending{ SW_FALSE }
         , _bAttackLanded{ SW_FALSE }
@@ -413,11 +414,10 @@ namespace sw
 
     void ShooterEnemyComponent::syncSceneTransform()
     {
-        SceneComponent* pScene = findOwnerScene();
-        if ( pScene == nullptr )
+        if ( _transform.isTargetAlive() == false && _transform.tryLink( findOwnerScene() ) == false )
             return;
-        pScene->setZeroOriginPosition( _position );
-        pScene->setLocalRotation( float3{ 0.0f, _yaw, 0.0f } );
+        _transform.setZeroOriginPosition( _position );
+        _transform.setLocalRotation( float3{ 0.0f, _yaw, 0.0f } );
     }
 
     void ShooterEnemyComponent::updateAnimator( float32 horizontalSpeed )

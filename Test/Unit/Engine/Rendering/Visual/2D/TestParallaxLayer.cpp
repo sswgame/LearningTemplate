@@ -130,6 +130,7 @@ SW_TEST_CASE( ParallaxLayerTest, TickSkipsAfterTheSceneComponentIsRemoved )
     SW_REQUIRE_NOT_NULL( pLayer );
 
     pLayer->onBeginPlay();
+    pLayer->applyCamera( sw::float2{ 1.0f, 2.0f } ); // 칸 참조가 루트에 이어진 뒤에 지운다
     SW_REQUIRE_TRUE( pLayerObject->removeComponent( pRoot ) );
     SW_REQUIRE_TRUE( pLayerObject->getPrimarySceneComponent() == nullptr );
     {

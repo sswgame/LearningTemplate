@@ -21,6 +21,11 @@
 
 namespace sw
 {
+    TickBatchElement TickBatchElement::make( Component& component, GameObject& object )
+    {
+        return TickBatchElement{ &component, &object, object.getTimeClock() };
+    }
+
     static_assert( TickRegistry::kGroupCount == static_cast<uint32>( TickGroup::Count ), "TickRegistry::kGroupCount must match TickGroup" );
 
     namespace
@@ -272,6 +277,7 @@ namespace sw
             entry._pObject                = pObject;
             entry._pItem                  = listItem.data() + begin;
             entry._itemCount              = end - begin;
+            entry._clock                  = pObject->getTimeClock();
             vector<TickObjectEntry>& list = objectMode == TickMode::Main ? _arrListMainEntry[group] : _arrListEntry[group];
             pObject->_arrTickIndex[group] = static_cast<uint32>( list.size() );
             list.push_back( entry );
@@ -301,8 +307,7 @@ namespace sw
             const uint32          blockIndex = pComp->_pPoolEntry != nullptr ? pComp->_pPoolEntry->_pool.getBlockIndex( pComp ) : constant::invalid_index::kUint32;
             item._batchKey                   = ( static_cast<uint64>( typeID ) << 32 ) | blockIndex;
             pBatchList->_listPending.push_back( PendingTickElement{
-                item._batchKey, TickBatchElement{ pComp, pObject }
-            } );
+                item._batchKey, TickBatchElement::make( *pComp, *pObject ) } );
             _bBatchListDirty = SW_TRUE;
         }
     }
