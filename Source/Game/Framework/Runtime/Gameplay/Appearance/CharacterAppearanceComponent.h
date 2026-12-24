@@ -289,6 +289,14 @@ namespace sw
         string describeSlotItem( const hashed_string& slot ) const;
         /** @brief 몸 표면 채널 @p channel 을 모든 영역에서 @p value 로 정합니다(0..최댓값으로 자른다). 표면 상태가 꺼졌거나 모르는 채널이면 false 입니다. */
         [[nodiscard]] FUNCTION( DevCommand = "surface.set", Tooltip = "Set a body surface channel (Wet, Dirt, Blood...) of an object's appearance in every region" ) bool setSurfaceChannel( const hashed_string& channel, float32 value );
+        /**
+         * @brief 플레이 중에 바뀌는 몸 상태(체중 등)의 체형 축 값 하나를 둡니다. 프리셋 · 선택이 정한 값에 더합니다. 값이 바뀌었으면 다시 조립합니다.
+         * @details 저장하지 않습니다 — 값을 정하는 쪽(`NeedsComponent`)이 제 상태에서 다시 넘깁니다.
+         */
+        void setRuntimeBodyChannel( const hashed_string& channel, float32 value );
+        /** @brief `setRuntimeBodyChannel` 로 둔 값입니다. 둔 적이 없으면 빈 값입니다. */
+        FUNCTION( Watch = "Appearance.BodyChannel", Tooltip = "Runtime body shape value of the channel named key (weight...)" )
+        optional<float32> findRuntimeBodyChannel( string_view channel ) const;
         /** @brief 조립한 횟수입니다. 진단과 테스트에 씁니다. */
         FUNCTION( Watch = "Appearance.AssembleCount", Tooltip = "Times the appearance assembled (cumulative)" )
         uint32 getAssembleCount() const { return _assembleCount; }
@@ -615,7 +623,8 @@ namespace sw
         PROPERTY( CustomState )
         vector<AppearanceSlotItem> _listSlotOverride;
         PROPERTY( Transient )
-        vector<hashed_string> _listHiddenSlot; ///< 보임과 따로 숨기는 슬롯(`setHiddenSlots`)
+        vector<hashed_string>  _listHiddenSlot;     ///< 보임과 따로 숨기는 슬롯(`setHiddenSlots`)
+        vector<BodyShapeValue> _listRuntimeChannel; ///< 플레이 중 상태가 더하는 체형 축 값(`setRuntimeBodyChannel`)
         PROPERTY( Transient )
         vector<hashed_string> _listRigUnit; ///< 후처리 리그에 강체 유닛으로 이은 칸(`linkRigUnits`)
         PROPERTY( Transient )

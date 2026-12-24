@@ -1735,6 +1735,15 @@
 		<entity id="900" name="Neighbor">
 			<GameObject _schemaVersion="0" _name="Neighbor" _bActive="true">
 				<_listComponent>
+					<!-- 체중(욕구 "weight")이 체형을 바꾸는 것을 보이는 이웃. 몸은 villager.prefab.xml 과 같은 구성이다 -->
+					<SkeletalMeshComponent _localID="7310452964017823002" _componentName="SkeletalMeshComponent" _bActive="true"
+					                       _localPosition="-16,0,-20" _localRotation="0,0,0" _localScale="0.6,0.6,0.6"
+					                       _boundsRadius="2" _bVisible="true" _visibilityBasedTickOption="AlwaysTickPose" />
+					<SkeletalAnimatorComponent _localID="7310452964017823003" _componentName="SkeletalAnimatorComponent" _bActive="true"
+					                           _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e"
+					                           _initialState="Locomotion" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="7310452964017823004" _componentName="CharacterAppearanceComponent" _bActive="true"
+					                              _presetID="TownsfolkMale" _bMergeParts="true" />
 					<NeedsComponent _localID="7310452964017823001" _componentName="NeedsComponent" _bActive="true"
 					                _catalog="guid:c8a1974153cc4aa1ab600a3ba368587c" _secondsPerUnit="6" _bAutonomy="1" />
 				</_listComponent>

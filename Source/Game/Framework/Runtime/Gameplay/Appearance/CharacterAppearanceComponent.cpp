@@ -383,6 +383,7 @@ namespace sw
         , _listReleasedPart{}
         , _listSlotOverride{}
         , _listHiddenSlot{}
+        , _listRuntimeChannel{}
         , _listRigUnit{}
         , _listAppliedMaterialName{}
         , _taskUnit{}
@@ -1232,6 +1233,30 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 조립(게임 스레드, 틱 밖)
     // ------------------------------------------------------------------------------
+    void CharacterAppearanceComponent::setRuntimeBodyChannel( const hashed_string& channel, float32 value )
+    {
+        BodyShapeValue* pValue = VectorUtil::findBy<&BodyShapeValue::_axis>( _listRuntimeChannel, channel );
+        if ( pValue == nullptr )
+            _listRuntimeChannel.push_back( BodyShapeValue{ channel, value } );
+        else if ( pValue->_value != value )
+            pValue->_value = value;
+        else
+            return;
+        if ( _bStarted == SW_TRUE )
+            requestAssemble();
+    }
+
+    optional<float32> CharacterAppearanceComponent::findRuntimeBodyChannel( string_view channel ) const
+    {
+        const hashed_string name{ string( channel ) };
+        for ( const BodyShapeValue& runtime : _listRuntimeChannel )
+        {
+            if ( runtime._axis == name )
+                return runtime._value;
+        }
+        return nullopt;
+    }
+
     void CharacterAppearanceComponent::requestAssemble()
     {
         GameObjectManager* pManager = findMutableManager();
@@ -1423,6 +1448,14 @@ namespace sw
             const bool bMaterialOnly = VectorUtil::contains( resolved._listMaterialChannel, proportion._name ) && ( _bodyShapeSet == nullptr || _bodyShapeSet->findAxis( proportion._name ) == nullptr );
             if ( bMaterialOnly == false )
                 listValue.push_back( BodyShapeValue{ proportion._name, proportion._value } );
+        }
+        for ( const BodyShapeValue& runtime : _listRuntimeChannel )
+        {
+            BodyShapeValue* pValue = VectorUtil::findBy<&BodyShapeValue::_axis>( listValue, runtime._axis );
+            if ( pValue != nullptr )
+                pValue->_value += runtime._value;
+            else
+                listValue.push_back( runtime );
         }
         if ( bHasShapes == false && listValue.empty() == false )
             SW_LOG_ERROR_ID( "CharacterAppearance.AppearanceDrivesBodyShape", "Appearance '%#' drives %# body shape axes but its body part has no 'bodyShapes' - the sliders do nothing", _presetID.c_str(), static_cast<uint32>( listValue.size() ) );

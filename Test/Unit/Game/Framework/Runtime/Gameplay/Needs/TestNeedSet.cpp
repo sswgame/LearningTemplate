@@ -6,6 +6,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
@@ -142,6 +143,30 @@ SW_TEST_CASE( NeedSetTest, StateRoundTripAndCatalogMismatch )
     NeedCatalog other;
     SW_REQUIRE_TRUE( other.loadFromDetachedText( R"(<NeedCatalog><Need id="thirst"/></NeedCatalog>)", "NeedTest" ) );
     SW_EXPECT_FALSE( restored.isMatching( other ) );
+}
+
+SW_TEST_CASE( NeedSetTest, BodyChannelFollowsTheNeedInSteps )
+{
+    NeedCatalog needs;
+    SW_REQUIRE_TRUE( needs.loadFromDetachedText(
+        R"(<NeedCatalog><Need id="weight" max="100" startRatio="0.5"/><BodyChannel need="weight" channel="Body.Weight" atZero="-1" atOne="1" step="0.25"/></NeedCatalog>)", "NeedTest" ) );
+    SW_REQUIRE_TRUE( needs.getBodyChannels().size() == 1 );
+    const NeedBodyChannelDef& channel = needs.getBodyChannels().front();
+    SW_EXPECT_NEAR( 0.0f, channel.computeValue( 0.5f ), kNeedTolerance );
+    SW_EXPECT_NEAR( 0.0f, channel.computeValue( 0.55f ), kNeedTolerance );
+    SW_EXPECT_NEAR( 0.5f, channel.computeValue( 0.75f ), kNeedTolerance );
+    SW_EXPECT_NEAR( 1.0f, channel.computeValue( 2.0f ), kNeedTolerance );
+
+    GameObjectManager             manager;
+    GameObject*                   pObject     = manager.createGameObject( hashed_string( "Villager" ) );
+    CharacterAppearanceComponent* pAppearance = pObject->addComponent<CharacterAppearanceComponent>();
+    NeedsComponent*               pNeeds      = pObject->addComponent<NeedsComponent>();
+    pNeeds->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &needs ) );
+    SW_EXPECT_FALSE( pAppearance->findRuntimeBodyChannel( "Body.Weight" ).has_value() );
+    SW_REQUIRE_TRUE( pNeeds->setNeedRatio( hashed_string( "weight" ), 1.0f ) );
+    SW_REQUIRE_TRUE( pAppearance->findRuntimeBodyChannel( "Body.Weight" ).has_value() );
+    SW_EXPECT_NEAR( 1.0f, *pAppearance->findRuntimeBodyChannel( "Body.Weight" ), kNeedTolerance );
+    SW_EXPECT_FALSE( pNeeds->setNeedRatio( hashed_string( "nothing" ), 1.0f ) );
 }
 
 SW_TEST_CASE( NeedSetTest, CatalogRefusesBrokenReferences )

@@ -8,6 +8,7 @@
 		<Stage id="starving" from="0" to="0.15">
 			<Modifier name="moveSpeed" value="0.7"/>
 			<Drift need="mood" rate="-6"/>
+			<Drift need="weight" rate="-1"/>
 		</Stage>
 		<Stage id="overfed" from="0.95" to="1">
 			<Drift need="weight" rate="1"/>
@@ -45,6 +46,9 @@
 	</Need>
 	<Need id="mood" max="100" startRatio="0.7" rate="1"/>
 	<Need id="weight" max="100" startRatio="0.5"/>
+
+	<!-- 체중이 몸 체형을 바꾼다(마른 -1 ~ 뚱뚱 1). 값이 step 만큼 바뀔 때만 몸을 다시 조립한다 -->
+	<BodyChannel need="weight" channel="Body.Weight" atZero="-1" atOne="1" step="0.25"/>
 
 	<Action id="eat.bread" spoilAfter="48" spoiled="eat.stale_bread">
 		<Change need="hunger" amount="30" buffer="6"/>
