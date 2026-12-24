@@ -82,7 +82,30 @@
       { "_field": "_presetID", "_kind": "preset" },
       { "_field": "_preset", "_kind": "preset" },
       { "_field": "previewPreset", "_kind": "preset" },
-      { "_field": "_entryID", "_kind": "item" }
+      { "_field": "_entryID", "_kind": "item" },
+      { "_field": "to", "_kind": "item" },
+      { "_field": "from", "_kind": "item" },
+      { "_field": "object", "_kind": "item" },
+      { "_field": "gatherItem", "_kind": "item" },
+      { "_field": "tryOnItem", "_kind": "item" },
+      { "_field": "rewardItem", "_kind": "item" },
+      { "_field": "drop", "_kind": "item" },
+      { "_field": "station", "_kind": "item" },
+      { "_field": "_item", "_kind": "item" },
+      { "_field": "_targetID", "_kind": "item" },
+      { "_field": "_material", "_kind": "item" },
+      { "_field": "_enchantStation", "_kind": "item" },
+      { "_field": "_bedStation", "_kind": "item" },
+      { "_field": "_listStartItem", "_kind": "item" },
+      { "_field": "_guildItem", "_kind": "item" },
+      { "_field": "_bookItem", "_kind": "item" },
+      { "_field": "_alchemyTool", "_kind": "item" },
+      { "_field": "_forgeTool", "_kind": "item" },
+      { "_field": "_sharpenTool", "_kind": "item" },
+      { "_field": "_weaponItem", "_kind": "item" },
+      { "_field": "_saveItem", "_kind": "item" },
+      { "_field": "_listOutfit", "_kind": "item" },
+      { "_field": "_listAttendanceReward", "_kind": "item" }
     ]
   }
 }
