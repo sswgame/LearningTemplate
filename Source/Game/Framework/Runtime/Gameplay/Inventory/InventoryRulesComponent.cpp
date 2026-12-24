@@ -11,6 +11,7 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
@@ -65,7 +66,11 @@ namespace sw
         CharacterEquipmentComponent* const pEquipment = getOwner().getComponent<CharacterEquipmentComponent>();
         if ( pEquipment != nullptr )
         {
-            (void)pEquipment->applyBagRules( _rules, pEquipment->getBaseBagSlotCount() + _bonusSlots ); // 시작 전이면 다음 틱에 건다
+            if ( pEquipment->isStarted() == false )
+                return; // 시작 전이면 다음 틱에 건다
+            // 낀 가방(배낭)의 칸은 누적하지 않고 매번 낀 것에서 다시 센다 — 바꿔 끼기 · 불러오기에서 어긋나지 않는다.
+            const int32 wornSlots = static_cast<int32>( pEquipment->requireEquipment().sumStat( hashed_string( kBagSlotStat ) ) );
+            (void)pEquipment->applyBagRules( _rules, pEquipment->getBaseBagSlotCount() + _bonusSlots + wornSlots );
             return;
         }
         InventoryComponent* const pInventory = getOwner().getComponent<InventoryComponent>();

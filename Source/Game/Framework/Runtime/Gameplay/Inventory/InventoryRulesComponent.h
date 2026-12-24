@@ -22,7 +22,7 @@ namespace sw
     /**
      * @class InventoryRulesComponent
      * @brief 가방 규칙을 게임 데이터로 적는 자리입니다. 컴포넌트가 없는 가방은 기본 규칙(칸 · 무게 제한, 내구도 켬, 과적 없음)입니다.
-     * @details 칸 수는 가방 주인이 적은 수에 `_bonusSlots`(가방 장착 · 구매 · 성장)를 더한 값이다. 과적 단계는 가방과 낀 장비의 무게를 가방의 최대 무게로
+     * @details 칸 수는 가방 주인이 적은 수에 `_bonusSlots`(구매 · 성장)와 낀 장비의 `bagSlots` 를 더한 값이다.과적 단계는 가방과 낀 장비의 무게를 가방의 최대 무게로
      *          나눈 비율로 고르고, 그 단계의 이펙트 하나만 같은 오브젝트의 어빌리티 시스템에 건다(불러온 뒤에 걸려 있으면 다시 걸지 않는다).
      */
     REFLECT( Category = "Framework", DisplayName = "Inventory Rules", Tooltip = "Data rules of the bag on this object: slot and weight limits, durability, encumbrance tiers, extra slots" )
@@ -35,6 +35,8 @@ namespace sw
         static constexpr bool kStateBytesRoot = true;
         /** @brief 과적 이펙트의 출처 이름입니다. */
         static constexpr const utf8* kEffectSource = "Encumbrance";
+        /** @brief 낀 장비가 가방 칸을 늘리는 능력치 이름입니다(`<Stats bagSlots="4"/>`). */
+        static constexpr const utf8* kBagSlotStat = "bagSlots";
 
         explicit InventoryRulesComponent( GameObject& owner );
         ~InventoryRulesComponent() override;

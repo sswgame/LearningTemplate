@@ -23,5 +23,14 @@
 	<DevCommand line="exec Player run combo"/>
 	<DevCommand line="exec Player run combo"/>
 	<Expect watch="Macro.Running" target="Player" is="-"/>
+
+	<!-- ⑶ 배낭을 메면 가방 칸이 4 개 늘고 벗으면 돌아온다 -->
+	<DevCommand line="equipment.give Player backpack_travel"/>
+	<DevCommand line="exec Player assignItem 3 backpack_travel"/>
+	<DevCommand line="exec Player use 3"/>
+	<Expect watch="Equipment.Worn" target="Player" key="Back" is="backpack_travel"/>
+	<WaitUntil watch="Inventory.SlotCount" target="Player" equals="6" timeoutFrames="10"/>
+	<DevCommand line="equipment.unequip Player Back"/>
+	<WaitUntil watch="Inventory.SlotCount" target="Player" equals="2" timeoutFrames="10"/>
 	<Pass/>
 </Scenario>
