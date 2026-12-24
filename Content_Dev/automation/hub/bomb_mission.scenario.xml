@@ -28,6 +28,6 @@
 	<!-- 결과를 보인 뒤 허브로 돌아간다 -->
 	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="60"/>
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
-	<Expect watch="Minigame.LastResult" is="win"/>
+	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/> <!-- 결과는 돌아온 씬이 자리 잡은 뒤에 넘어온다 -->
 	<Pass/>
 </Scenario>

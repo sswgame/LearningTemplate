@@ -533,6 +533,34 @@ SW_TEST_CASE( SurvivalRulesTest, UntreatedBodyTurnsAndTreatedStaysHuman )
     SW_EXPECT_EQUAL( 1, static_cast<int32>( pStimulus->getTeam() ) );
 }
 
+/** @brief [SurvivalRulesTest] 잡혀 재시도 연출 중인 몸은 보여도 쫓지 않는다 — 되돌린 추격자가 제자리에 남는다 */
+SW_TEST_CASE( SurvivalRulesTest, ThreatDoesNotChaseACaughtBody )
+{
+    GameObjectManager manager;
+    GameObject*       pVictim = manager.createGameObject( hashed_string( "Survivor" ) );
+    SceneComponent*   pBody   = pVictim->addComponent<SceneComponent>();
+    pBody->setLocalPosition( float3{ 0.0f, 0.0f, 6.0f } ); // 위협이 보는 +z
+    (void)pVictim->addComponent<AIStimulusSourceComponent>();
+    RetryPointComponent* pRetry = pVictim->addComponent<RetryPointComponent>();
+    test::ReflectedFieldRead::write( *pRetry, "_deathDuration", Duration::fromSeconds( 10.0 ) );
+
+    GameObject*     pThreatObject = manager.createGameObject( hashed_string( "Chaser" ) );
+    SceneComponent* pScene        = pThreatObject->addComponent<SceneComponent>();
+    (void)pThreatObject->addComponent<ThreatComponent>();
+    manager.beginPlay();
+
+    pRetry->retry();
+    manager.update( GameSeconds{ 0.25f } );
+    manager.update( GameSeconds{ 0.25f } );
+    SW_EXPECT_NEAR( 0.0f, pScene->getWorldPosition()._z, kSurvivalTolerance );
+
+    // 연출이 끝나면 다시 쫓는다(위의 판정이 감각 실패가 아님을 보인다).
+    test::ReflectedFieldRead::write( *pRetry, "_deathLeft", 0.0f );
+    manager.update( GameSeconds{ 0.25f } );
+    manager.update( GameSeconds{ 0.25f } );
+    SW_EXPECT_TRUE( pScene->getWorldPosition()._z > 0.0f );
+}
+
 /** @brief [SurvivalRulesTest] 습격은 생존자가 보지 않는 고리 위 자리에 선다 */
 SW_TEST_CASE( SurvivalRulesTest, HordeSpawnsOutOfView )
 {

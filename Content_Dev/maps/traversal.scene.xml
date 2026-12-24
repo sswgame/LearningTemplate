@@ -170,7 +170,7 @@
 		<entity id="44" name="Skyline">
 			<GameObject _schemaVersion="0" _name="Skyline" _bActive="true">
 				<_listComponent>
-					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-60,3.2,10" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-60,3.17,10" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
 						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.05,0.1,10" _material="Default" />
 						</_listShape>

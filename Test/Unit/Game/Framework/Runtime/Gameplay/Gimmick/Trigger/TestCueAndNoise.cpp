@@ -19,9 +19,11 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickCueEvent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/NoiseEmitterComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/ThreatComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestCueAndNoise )
 
@@ -136,6 +138,41 @@ SW_TEST_CASE( GimmickSignalTest, NoiseReachesTheAIStimulusIndex )
     manager.update( GameSeconds{ 1.0f / 60.0f } ); // 다음 프레임 — 지난 소리를 거둔다
     AIStimulusSourceComponent::gatherStimuli( manager, 1, float3{}, 10.0f, 1.0f, listStimulus, listKey );
     SW_EXPECT_TRUE( listStimulus.empty() );
+}
+
+/** @brief [GimmickSignalTest] 틱 안에서 한 번 낸 소리를 틱 뒤 큐의 프레임 시스템 감각(감염체)도 듣고 다가온다 */
+SW_TEST_CASE( GimmickSignalTest, OneShotNoiseFromATickReachesAFrameSystemListener )
+{
+    GameObjectManager manager;
+    GameObject*       pMachine = manager.createGameObject( hashed_string( "Machine" ) );
+    (void)pMachine->addComponent<SceneComponent>();
+    SW_REQUIRE_NOT_NULL( pMachine->addComponent<AIStimulusSourceComponent>() );
+    NoiseEmitterComponent* pEmitter = pMachine->addComponent<NoiseEmitterComponent>();
+    SW_REQUIRE_NOT_NULL( pEmitter );
+    test::ReflectedFieldRead::write( *pEmitter, "_interval", Duration::fromSeconds( 0.5 ) );
+    test::ReflectedFieldRead::write( *pEmitter, "_radius", 150.0f );
+    // 시야 상자 밖(100 m)에 둔다 — 색인에 소리 반경이 서야만 잡힌다
+    GameObject*     pListener = manager.createGameObject( hashed_string( "Listener" ) );
+    SceneComponent* pScene    = pListener->addComponent<SceneComponent>();
+    pScene->setLocalPosition( float3{ 100.0f, 0.0f, 0.0f } );
+    SW_REQUIRE_NOT_NULL( pListener->addComponent<ThreatComponent>() );
+
+    AbilityCatalog         catalog;
+    AbilityPresentationDef noiseCue;
+    noiseCue._cueTag = "Noise"_tag;
+    SW_REQUIRE_TRUE( catalog.addCue( noiseCue ).has_value() );
+    RecordingCueSink    sink;
+    SubsystemCollection scope;
+    SW_REQUIRE_TRUE( scope.registerBorrowed<const AbilityCatalog>( &catalog ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed<IAbilityCueSink>( &sink ) );
+    game::ScopedGameScope scopedScope( scope );
+    manager.beginPlay();
+
+    for ( int32 frame = 0; frame < 90; ++frame )
+    {
+        manager.update( GameSeconds{ 1.0f / 60.0f } );
+    }
+    SW_EXPECT_TRUE( pScene->getWorldPosition()._x < 99.0f );
 }
 
 SW_TEST_FILE_END()

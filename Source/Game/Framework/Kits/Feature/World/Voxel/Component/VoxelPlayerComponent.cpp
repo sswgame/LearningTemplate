@@ -638,6 +638,13 @@ namespace sw
         _cartRequest = CartRequest::None;
     }
 
+    string VoxelPlayerComponent::describeTargetStation() const
+    {
+        const VoxelBlockCatalog* const pCatalog = game::findSubsystem<const VoxelBlockCatalog>();
+        const VoxelBlockDef* const     pTarget  = pCatalog != nullptr && _bHasTarget == SW_TRUE ? pCatalog->findBlock( _target._blockIndex ) : nullptr;
+        return pTarget != nullptr ? string( pTarget->_station.c_str() ) : string{};
+    }
+
     int32 VoxelPlayerComponent::computeBodyLight() const
     {
         const VoxelGameModeComponent* pGameMode = findGameMode<VoxelGameModeComponent>();

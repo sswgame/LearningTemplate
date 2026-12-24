@@ -57,6 +57,13 @@ namespace sw
             static constexpr uint32     kPoolEffectCount = 4;    ///< 한꺼번에 트는 웅덩이 효과 수
             static constexpr float32    kSeverImpulse    = 2.0f; ///< 떨어지는 부위를 위로 튕기는 충격(N s)
 
+            /** @brief 잡혀 재시도 연출 중인 몸이면 true 입니다. 쫓거나 뱉는 대상이 아니다 — 아니면 되돌린 추격자가 붙들린 몸을 다시 쫓아 제자리를 떠난다. */
+            static bool isCaught( const GameObject& object )
+            {
+                const RetryPointComponent* pRetry = object.getComponent<RetryPointComponent>();
+                return pRetry != nullptr && pRetry->isDying();
+            }
+
             /** @brief @p center 에서 수평 거리 @p radius 안의 몸 모두에 @p action 을 겁니다(폭발 · 산성 웅덩이). */
             static void applyInRadius( GameObjectManager& manager, const float3& center, float32 radius, const hashed_string& action )
             {
@@ -263,8 +270,9 @@ namespace sw
         float32     nearest  = _smellRange;
         for ( NeedsComponent* pNeeds : manager.getComponentRegistry().getAll<NeedsComponent>() )
         {
-            const SceneComponent* pScene = pNeeds->getOwner().getPrimarySceneComponent();
-            if ( pScene == nullptr || pNeeds->getRatio( _smellNeed ) >= 1.0f )
+            const SceneComponent* pScene   = pNeeds->getOwner().getPrimarySceneComponent();
+            const bool            bNoSmell = pScene == nullptr || pNeeds->getRatio( _smellNeed ) >= 1.0f;
+            if ( bNoSmell || ThreatComponentInternal::isCaught( pNeeds->getOwner() ) )
                 continue;
             const ThreatComponent* pOther = pNeeds->getOwner().getComponent<ThreatComponent>();
             if ( pOther != nullptr && pOther->isDormant() == false )
@@ -292,6 +300,9 @@ namespace sw
         {
             const bool bSeen = target._bSeen != SW_FALSE;
             if ( bSeen == false && target._bHeard == SW_FALSE )
+                continue;
+            const GameObject* pCandidate = manager.resolveGameObject( GameObjectHandle::fromValue( target._id ) );
+            if ( pCandidate != nullptr && ThreatComponentInternal::isCaught( *pCandidate ) )
                 continue;
             const float32 distance = float3::getHorizontalDistance( eye, target._lastKnownPosition );
             // 본 것이 들은 것보다 앞서고, 같은 종류면 가까운 것
@@ -466,8 +477,8 @@ namespace sw
             if ( target._bSeen == SW_FALSE || toTarget.getLength() > _spitRange )
                 continue;
             const GameObject* pObject = manager.resolveGameObject( GameObjectHandle::fromValue( target._id ) );
-            const bool        bClear  = pObject != nullptr && ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( eye, target._lastKnownPosition,
-                                                                                                                  getOwner().getObjectID(), pObject->getObjectID() );
+            const bool        bClear  = pObject != nullptr && ThreatComponentInternal::isCaught( *pObject ) == false &&
+                                ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( eye, target._lastKnownPosition, getOwner().getObjectID(), pObject->getObjectID() );
             if ( bClear == false )
                 continue;
             scene.setLocalRotation( float3{ 0.0f, MathUtil::atan2( toTarget._x, toTarget._z ), 0.0f } );

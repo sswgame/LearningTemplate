@@ -22,13 +22,6 @@
 	<Expect watch="Scene.SubLevelCount" equals="0"/>
 	<Expect watch="Object.Property" target="Door" key="SceneLinkComponent._state" is="Closed"/>
 
-	<!-- 게임 신호는 거리와 상관없이 읽되 짓지 않는다 -->
-	<DevCommand line="link.preload Door true"/>
-	<WaitUntil watch="Object.Property" target="Door" key="SceneLinkComponent._state" is="Ready" timeoutFrames="180"/>
-	<Expect watch="Scene.SubLevelCount" equals="1"/>
-	<DevCommand line="link.preload Door false"/>
-	<WaitUntil watch="Scene.SubLevelCount" equals="0" timeoutFrames="60"/>
-
 	<!-- ② -->
 	<Press slot="Key.W"/>
 	<WaitUntil watch="Object.Z" target="Player" atLeast="1.4" timeoutFrames="120"/>
@@ -88,6 +81,13 @@
 	<Press slot="Key.S"/>
 	<WaitUntil watch="Object.Z" target="Player" atMost="-4" timeoutFrames="300"/>
 	<Release slot="Key.S"/>
+	<WaitUntil watch="Scene.SubLevelCount" equals="0" timeoutFrames="60"/>
+
+	<!-- 게임 신호는 거리와 상관없이 읽되 짓지 않는다. 문에서 releaseDistance(8 m) 밖에서 본다 — 안이면 끈 뒤에도 거리 판정이 남긴다 -->
+	<DevCommand line="link.preload Door true"/>
+	<WaitUntil watch="Object.Property" target="Door" key="SceneLinkComponent._state" is="Ready" timeoutFrames="180"/>
+	<Expect watch="Scene.SubLevelCount" equals="1"/>
+	<DevCommand line="link.preload Door false"/>
 	<WaitUntil watch="Scene.SubLevelCount" equals="0" timeoutFrames="60"/>
 
 	<!-- ⑥ 로딩 전환 -->

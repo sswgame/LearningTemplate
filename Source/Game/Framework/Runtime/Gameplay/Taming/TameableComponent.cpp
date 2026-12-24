@@ -163,6 +163,7 @@ namespace sw
         _loyalty            = record._loyalty;
         _pendingExperience  = record._experience;
         _pendingHealthRatio = record._healthRatio;
+        _pendingLevel       = record._level;
         _bPendingHealth     = SW_TRUE;
         _evolution          = record._evolution;
     }
@@ -177,7 +178,7 @@ namespace sw
         record._affinity    = _affinity;
         record._loyalty     = _loyalty;
         record._order       = _order;
-        record._level       = getGrowthLevel();
+        record._level       = _pendingExperience > 0 ? _pendingLevel : getGrowthLevel(); // 경험치를 더하기 전의 성장 레벨은 프리팹 값이다
         record._evolution   = _evolution;
         return record;
     }
@@ -249,6 +250,9 @@ namespace sw
 
     optional<float32> TameableComponent::findHealthRatio() const
     {
+        // 다시 세운 직후(어트리뷰트를 열기 전)는 기록의 비율이 지금 값이다 - 읽으면 없거나 가득 찬 프리팹 값이라 보관이 거절되거나 상처가 나았다.
+        if ( _bPendingHealth == SW_TRUE )
+            return _pendingHealthRatio;
         const AbilitySystemComponent* const pAbility = getOwner().getComponent<AbilitySystemComponent>();
         if ( pAbility == nullptr )
             return nullopt;
