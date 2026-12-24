@@ -79,7 +79,7 @@ namespace sw
         if ( timeScale > 1.0f )
         {
             const int32 maxStepCount = bDeterministic ? std::numeric_limits<int32>::max() : static_cast<int32>( _params._maxGameStepPerFrame );
-            stepCount                = static_cast<uint32>( _gameStepTimer.consumeScaled( GameSeconds{ 1.0f }, timeScale, maxStepCount ) );
+            stepCount                = static_cast<uint32>( _gameStepTimer.consumeScaled( GameSeconds{ 1.0f }, timeScale, maxStepCount ).getCount() );
         }
         else
         {
