@@ -341,10 +341,11 @@ namespace sw
         /** @brief 차를 출발 격자에 세우고 카운트다운을 시작합니다. 차가 없으면 아무것도 하지 않습니다. */
         void start();
         /**
-         * @brief 탈락 경주(마리오 카트 월드 녹아웃 투어)를 켭니다. 선두 무리가 바퀴를 마칠 때마다 뒤의 @p countPerLap 대가 떨어지고 마지막 바퀴는 순위로 끝냅니다.
+         * @brief 탈락 경주(마리오 카트 월드 녹아웃 투어)를 켭니다. 선두 무리가 단계를 넘을 때마다 뒤의 @p countPerCut 대가 떨어지고 마지막 단계는 순위로 끝냅니다.
+         *        단계는 바퀴이고, 트랙이 `checkpointKnockout` 이면 체크포인트 사이 구간입니다.
          * @details 출발 전(`Waiting` · `Warmup`)에만 바꾸고 아니면 false 입니다. 0 은 끕니다. 남는 차는 한 대 아래로 줄지 않습니다.
          */
-        [[nodiscard]] bool setKnockoutPerLap( int32 countPerLap );
+        [[nodiscard]] bool setKnockoutPerCut( int32 countPerCut );
         int32              getEliminatedCount() const { return _eliminatedCount; }
 
         void setInput( int32 racer, const KartRacerInput& input );
@@ -415,8 +416,10 @@ namespace sw
         void updateProgress( int32 racer );
         void finishLap( int32 racer );
         void finishRacer( int32 racer );
-        /** @brief 바퀴 @p completedLap 을 남을 차만큼 마쳤으면 뒤에 처진 차를 탈락시킵니다. */
-        void    applyKnockout( int32 completedLap );
+        /** @brief 차가 마친 탈락 단계 수입니다(출발선을 넘기 전에는 0 보다 작다). */
+        int32 computeKnockoutStage( const KartRacer& kart ) const;
+        /** @brief 단계 @p completedStage 를 남을 차만큼 마쳤으면 뒤에 처진 차를 탈락시킵니다. */
+        void    applyKnockout( int32 completedStage );
         float32 computeProgress( const KartRacer& kart ) const;
         void    updateItemBoxes( StepSeconds step );
         void    updateProjectiles( float32 deltaTime );
@@ -453,9 +456,9 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _eliminatedCount{ 0 }; ///< 탈락 순위는 꼴찌부터 채운다
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _knockoutPerLap{ 0 };
+        int32 _knockoutPerCut{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _knockoutLap{ 0 }; ///< 탈락을 이미 정한 마지막 바퀴
+        int32 _knockoutStage{ 0 }; ///< 탈락을 이미 정한 마지막 단계
         PROPERTY( RuntimeState, Min = 0 )
         optional<float32> _bestLapTime{}; ///< 아무도 바퀴를 마치지 않았으면 비어 있다
         PROPERTY( RuntimeState )

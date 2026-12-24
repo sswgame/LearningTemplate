@@ -161,6 +161,9 @@ namespace sw
         int32 _lapCount{ 3 };
         PROPERTY( Name = "samples", Min = 1 )
         int32 _samplesPerSegment{ 16 }; ///< 조절점 사이의 샘플 수
+        /** @brief 이어진 긴 코스의 녹아웃 투어입니다 — 탈락을 바퀴가 아니라 체크포인트마다 정하고, 출발할 때부터 켜져 있습니다. */
+        PROPERTY( Name = "checkpointKnockout" )
+        bool _bCheckpointKnockout{ false };
 
         /**
          * @brief 씬 길 @p pRoad 의 값을 싣습니다. 길이 있으면 폭은 길 단면 폭이고, 길 구간을 적은 표면 구간(`KartSurfaceZoneDef::_section`)은 거리 범위를 그 구간에서 읽습니다.
