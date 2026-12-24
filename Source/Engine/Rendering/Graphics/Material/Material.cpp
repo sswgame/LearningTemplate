@@ -530,6 +530,9 @@ namespace sw
             shared_ptr<MaterialRenderSnapshot> data = sw::make_shared<MaterialRenderSnapshot>();
             data->_bytes                            = _data._bytes;
             data->_elementStride                    = _elementStride;
+#if defined( SW_DO_CHECKS )
+            data->_debugName = hashed_string( getName() );
+#endif
             copyTextureSRVs( data->_arrTextureSRV, shaderslot::kMaterialTextureCount );
             _renderData           = std::move( data );
             _renderDataGeneration = _bufferGeneration.get();

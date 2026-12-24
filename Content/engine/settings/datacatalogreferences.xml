@@ -84,6 +84,7 @@
 	<Catalog root="MonsterCollectorCatalog">
 		<Reference owner="Move" attribute="weather" target="Weather"/>
 		<Reference owner="Species/Learn" attribute="move" target="Move"/>
+		<Reference owner="Species" attribute="trait" target="Trait"/>
 		<Reference owner="Species/Evolve" attribute="to" target="Species"/>
 		<Reference owner="Encounter/Slot" attribute="species" target="Species"/>
 	</Catalog>
@@ -383,7 +384,10 @@
 	<Field owner="ItemStackParams" field="_item" tag="ItemDef"/>
 	<CatalogKey tag="MonsterSpeciesDef" catalog="MonsterCollectorCatalog" entry="Species"/>
 	<Field owner="MonsterCollectorGameModeComponent" field="_listStarter" tag="MonsterSpeciesDef"/>
+	<CatalogKey tag="MonsterTraitDef" catalog="MonsterCollectorCatalog" entry="Trait"/>
+	<Field owner="MonsterCollectorGameModeComponent" field="_listHeldItem" tag="MonsterTraitDef"/>
 	<Field owner="MonsterCollectorGameModeComponent" field="_listTrainerFoe" tag="MonsterSpeciesDef"/>
+	<Field owner="MonsterCollectorGameModeComponent" field="_listTwinFoe" tag="MonsterSpeciesDef"/>
 	<Field owner="MonsterCollectorGameModeComponent" field="_tradeWant" tag="MonsterSpeciesDef"/>
 	<Field owner="MonsterCollectorGameModeComponent" field="_tradeGive" tag="MonsterSpeciesDef"/>
 	<Field owner="MonsterCollectorGameModeComponent" field="_stoneItem" tag="ItemDef"/>

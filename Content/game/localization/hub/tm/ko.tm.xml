@@ -50,6 +50,7 @@
 		<entry source="Combat Helmet" text="전투 헬멧" />
 		<entry source="Combo" text="콤보" />
 		<entry source="Commander" text="지휘관" />
+		<entry source="Companions" text="동료" />
 		<entry source="Cook level" text="요리사 레벨" />
 		<entry source="Credits" text="크레딧" />
 		<entry source="Cursed Blade" text="저주받은 검" />
@@ -65,6 +66,8 @@
 		<entry source="Dubious Food" text="수상한 음식" />
 		<entry source="Dusk Moth" text="땅거미 나방" />
 		<entry source="Duster Coat" text="더스터 코트" />
+		<entry source="E: gather, build, set traps, treat, rescue - J: swing - K: kick"
+		       text="E: 줍기 · 짓기 · 함정 · 치료 · 구출 - J: 휘두르기 - K: 발차기" />
 		<entry source="Elder" text="장로" />
 		<entry source="Ember Burst" text="잉걸 폭발" />
 		<entry source="Ember Lash" text="잉걸 채찍" />
@@ -106,6 +109,7 @@
 		<entry source="HP" text="체력" />
 		<entry source="Handgun Bullets" text="권총 탄약" />
 		<entry source="Harbor Fish" text="항구 생선" />
+		<entry source="Health" text="체력" />
 		<entry source="Health Potion" text="체력 물약" />
 		<entry source="Heraldic Cape" text="문장 망토" />
 		<entry source="High Heels" text="하이힐" />
@@ -124,6 +128,7 @@
 		<entry source="In orbit - Move and Use buy from the terminal, the lever lands"
 		       text="궤도 - 이동으로 고르고 사용으로 구매, 레버로 착륙" />
 		<entry source="In orbit - pull the lever to land" text="궤도 - 레버를 당겨 착륙하세요" />
+		<entry source="Infection" text="감염" />
 		<entry source="Ink Ribbon" text="잉크 리본" />
 		<entry source="Iron Shard" text="쇳조각" />
 		<entry source="Iron Sword" text="철검" />
@@ -140,6 +145,7 @@
 		<entry source="Karts" text="달리는 차" />
 		<entry source="Keen Edge" text="예리한 칼날" />
 		<entry source="Keys" text="열쇠" />
+		<entry source="Kills" text="처치" />
 		<entry source="Knight Helmet" text="기사 투구" />
 		<entry source="Knight Helmet (Dyeable)" text="기사 투구(염색 가능)" />
 		<entry source="Knight Helmet (Merged)" text="기사 투구(병합)" />
@@ -301,6 +307,7 @@
 		<entry source="Time left" text="남은 시간" />
 		<entry source="Toxicity" text="독성" />
 		<entry source="Trade with the collector (Y)" text="수집가와 교환 (Y)" />
+		<entry source="Traps set" text="설치한 함정" />
 		<entry source="Travel Cape" text="여행 망토" />
 		<entry source="Trout" text="송어" />
 		<entry source="Turn" text="턴" />
@@ -322,6 +329,7 @@
 		<entry source="Ward Gem" text="수호 보석" />
 		<entry source="Warden Boots" text="파수꾼 장화" />
 		<entry source="Warden Helm" text="파수꾼 투구" />
+		<entry source="Wave" text="물결" />
 		<entry source="We need more time." text="시간이 더 필요합니다." />
 		<entry source="Wear gear (Q)" text="장비 끼기 (Q)" />
 		<entry source="Welcome to Dry Gulch." text="드라이 걸치에 온 것을 환영하네." />
@@ -331,7 +339,9 @@
 		<entry source="Wild" text="야생" />
 		<entry source="Wild Herb" text="들풀" />
 		<entry source="Witness" text="증인" />
+		<entry source="Wood" text="나무" />
 		<entry source="Wood Log" text="통나무" />
+		<entry source="Wound" text="상처" />
 		<entry source="Wrong way!" text="역주행!" />
 		<entry source="Y" text="노랑" />
 		<entry source="You are down - wait for your squad" text="기절했습니다 - 동료를 기다리세요" />

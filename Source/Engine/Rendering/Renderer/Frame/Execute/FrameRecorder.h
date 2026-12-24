@@ -257,6 +257,12 @@ namespace sw
             uint32                _cullSlot{ 0 };
             uint32                _tileView{ 0 };
         };
+        /** @brief 멀티 드로우 한 번에 묶는 배치 수와, 다음 배치가 묶이지 못한 까닭입니다(목록 끝이면 `None`). */
+        struct DrawGroup
+        {
+            uint32         _count{ 1 };
+            DrawGroupBreak _break{ DrawGroupBreak::None };
+        };
         /** @brief `drawGPUBatches` 가 한 패스 동안 들고 가는 값입니다 — 그릴 배치 · 입자 자리, 지금 걸린 PSO · 정점 버퍼, 입자 커서, 그린 호출 수. */
         struct BatchDrawState
         {
@@ -625,15 +631,17 @@ namespace sw
         /** @brief 보기 모드 한 바퀴를 그립니다. 첫 바퀴(@p bDrawsParticles)만 배치 순서의 자기 자리에 입자를 끼웁니다. */
         void drawBatchRound( FramePassContext& context, BatchDrawState& inoutState, bool bDrawsParticles );
         /** @brief @p orderIndex 의 배치와 한 멀티 드로우 묶음이 되는 연속 배치 수를 셉니다(묶지 않으면 1, 다음 입자 자리가 묶음 안에 들면 그 자리에서 끊는다). */
-        uint32 countDrawGroup( const BatchDrawState& state, uint32 orderIndex, bool bDrawsParticles ) const;
-        /** @brief @p otherIndex 배치가 @p headIndex 배치와 같은 멀티 드로우 묶음에 들 수 있는지입니다(그릴 수 있고 정점 버퍼 · PSO · 머티리얼 바인딩이 같다). */
-        bool isSameDrawGroup( const BatchDrawState& state, uint32 headIndex, uint32 otherIndex ) const;
+        DrawGroup countDrawGroup( const BatchDrawState& state, uint32 orderIndex, bool bDrawsParticles ) const;
+        /** @brief @p otherIndex 배치가 @p headIndex 배치와 같은 멀티 드로우 묶음에 들지 못하는 까닭입니다(그릴 수 있고 PSO · 정점 버퍼 · 머티리얼 바인딩이 같으면 `None`). */
+        DrawGroupBreak findDrawGroupBreak( const BatchDrawState& state, uint32 headIndex, uint32 otherIndex ) const;
+        /** @brief 묶음 하나를 렌더 디버그 우편함에 적습니다(기록 중인 주 시점만). 프레임 디버거의 멈춤 지점 뒤면 false 입니다. */
+        [[nodiscard]] bool recordDrawGroup( const FramePassContext& context, const BatchDrawState& state, uint32 headIndex, const DrawGroup& group ) const;
         /**
          * @brief 묶음 하나를 그립니다 — 바뀐 배치 PSO 를 걸고(그때 정점 슬롯이 비므로 인스턴스 슬롯 스트림 · 메시 스트림도 다시 건다), 바뀐 정점 버퍼만 다시 걸고,
          *        머티리얼 바인딩 뒤 배치 @p headIndex 의 간접 인자부터 @p groupCount 개를 부릅니다.
          * @return 그렸으면 true 입니다. 그 보기 모드의 머티리얼 변형이 없으면(만들 때 오류를 남겼다) 그리지 않고 false 입니다.
          */
-        bool drawBatchGroup( FramePassContext& context, BatchDrawState& inoutState, uint32 headIndex, uint32 groupCount );
+        bool drawBatchGroup( FramePassContext& context, BatchDrawState& inoutState, uint32 headIndex, const DrawGroup& group );
         /** @brief 슬롯 구간(@p argsBase 원소부터)의 배치 인자 [@p firstArgument, +@p groupCount) 를 그립니다. 압축 구간으로 나뉘면 개수 버퍼 간접 그리기(`GPUScene::collectCompactSegments`), 아니면 멀티 드로우 한 번입니다. */
         void drawGroupArgs( FramePassContext& context, RHIBufferHandle argsBuffer, uint32 argsBase, uint32 firstArgument, uint32 groupCount ) const;
         /** @brief 투명 큐(메시 투명 배치와 입자 그리기를 한 순서로)를 지금 열린 투명 패스에 그립니다. */

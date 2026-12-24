@@ -38,6 +38,8 @@ namespace sw
     {
         if ( _pDef == nullptr || _pDef->_durationPolicy != EffectDurationPolicy::HasDuration )
             return Duration::zero();
+        if ( _durationOverride > Duration::zero() )
+            return _durationOverride;
         return Duration::fromSeconds( MathUtil::max( 0.0f, _pDef->_duration.compute( _level ) ) ); // 레벨 직선은 float 초다(GAS DurationMagnitude)
     }
 

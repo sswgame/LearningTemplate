@@ -39,6 +39,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Task/TaskArgs.h"
 #include "Core/Task/TaskHandle.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
@@ -107,6 +108,10 @@ namespace sw
         uint32 getLoadedSubLevelCount() const;
         /** @brief 이름 @p name 의 하위 레벨 단계입니다. 없으면 false 입니다. */
         [[nodiscard]] bool findSubLevelState( string_view name, SubLevelState& outState ) const;
+#if defined( SW_DO_CHECKS )
+        /** @brief 이름 @p name 의 하위 레벨을 읽기 시작해 다 지을 때까지 걸린 시간입니다(디버그 통계). 아직 다 짓지 않았거나 읽지 않고 되살린 것은 비어 있습니다. */
+        [[nodiscard]] optional<Duration> findSubLevelLoadDuration( string_view name ) const;
+#endif
         /** @brief 하위 레벨 이름을 더한 순서로 채웁니다(비우고 채운다). */
         void collectSubLevelNames( vector<string>& outListName ) const;
         /** @brief 오브젝트(또는 그 조상)가 하위 레벨의 앵커 · 멤버면 true 입니다 — 세이브의 씬 섹션 · 씬 문서 쓰기가 빼는 오브젝트입니다. */
@@ -180,6 +185,10 @@ namespace sw
             vector<uint64>                         _listObjectID; ///< 앵커와 지은 멤버(씬 오브젝트마다 하나, 부품 제외). 내릴 때 자식까지 지운다
             SubLevelState                          _state{ SubLevelState::Queued };
             SubLevelBuildStart                     _start{ SubLevelBuildStart::WhenRead }; ///< `OnRelease` 인 동안 짓지 않는다
+#if defined( SW_DO_CHECKS )
+            MonotonicNanoseconds _loadStart{};  ///< `requestDocument` 를 부른 시각
+            optional<Duration>   _loadDuration; ///< `_loadStart` 부터 다 지은 때까지
+#endif
         };
 
         /** @brief 이름의 하위 레벨입니다. 없으면 nullptr 입니다. */

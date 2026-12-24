@@ -76,7 +76,7 @@ namespace sw
         if ( hasAuthority() == false )
             return finish( TamingResult::NotAuthorized );
         GameObjectManager* const      pManager = findMutableManager();
-        InventoryComponent* const     pBag     = tamer.getComponent<InventoryComponent>();
+        InventoryComponent* const     pBag     = InventoryComponent::findForUser( tamer );
         const auto                    pCatalog = _catalogPath.acquire();
         const TamingSpeciesDef* const pSpecies = pCatalog != nullptr ? pCatalog->findSpecies( _speciesID ) : nullptr;
         const optional<float32>       ratio    = findHealthRatio();
@@ -119,7 +119,7 @@ namespace sw
             return finish( TamingResult::NotAuthorized );
         if ( _bTamed == SW_FALSE || tamer.getHandle() != _tamer )
             return finish( TamingResult::NotTamed );
-        InventoryComponent* const     pBag     = tamer.getComponent<InventoryComponent>();
+        InventoryComponent* const     pBag     = InventoryComponent::findForUser( tamer );
         const auto                    pCatalog = _catalogPath.acquire();
         const TamingSpeciesDef* const pSpecies = pCatalog != nullptr ? pCatalog->findSpecies( _speciesID ) : nullptr;
         const bool                    bNoBag   = pBag == nullptr || pBag->isOpen() == false;

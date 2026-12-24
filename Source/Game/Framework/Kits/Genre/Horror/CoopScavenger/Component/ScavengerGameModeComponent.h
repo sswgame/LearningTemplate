@@ -52,6 +52,8 @@ namespace sw
         PROPERTY()
         hashed_string _buyItemID{}; ///< 궤도의 터미널에서 하나 살 아이템(비면 사지 않는다)
         PROPERTY()
+        hashed_string _toggleDoorID{}; ///< 우주선에서 원격으로 여닫을 보안 문의 방(비면 조작하지 않는다)
+        PROPERTY()
         uint8 _bUseTriggered : 1; ///< 줍기 · 싣기 · 팔기 · 잠긴 문 열기
         PROPERTY()
         uint8                  _bLeverTriggered : 1; ///< 착륙 · 이륙
@@ -64,7 +66,11 @@ namespace sw
         {
         }
 
-        bool isIdle() const { return _moveTo.empty() && _buyItemID.empty() && _bUseTriggered == SW_FALSE && _bLeverTriggered == SW_FALSE; }
+        bool isIdle() const
+        {
+            const bool bNoTarget = _moveTo.empty() && _buyItemID.empty() && _toggleDoorID.empty();
+            return bNoTarget && _bUseTriggered == SW_FALSE && _bLeverTriggered == SW_FALSE;
+        }
     };
 } // namespace sw
 
@@ -161,6 +167,11 @@ namespace sw
         optional<int32> findCarried() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::countCarried ); }
         /** @brief 지금 위성에 내려 흐른 하루의 비율(0 도착, 1 자동 이륙)입니다. */
         float32 computeDayRatio() const;
+        /** @brief 원격으로 여닫을 보안 문의 방입니다. 위협이 있는 보안 문의 방이 먼저이고, 아니면 첫 보안 문입니다. 없으면 빈 이름입니다. */
+        hashed_string findRemoteDoor() const;
+        int32         getOpenDoorCount() const { return requireExpedition().getFacility().getOpenDoorCount(); }
+        FUNCTION( Watch = "Scavenger.OpenDoors", Tooltip = "Security doors that are open" )
+        optional<int32> findOpenDoorCount() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::getOpenDoorCount ); }
         /** @brief 우주선에 자물쇠 따개가 있으면 true 입니다(잠긴 문을 열 수 있다). */
         FUNCTION( Watch = "Scavenger.CanUnlock", Tooltip = "1 while the ship holds a lockpick" )
         bool canUnlockDoor() const { return _storage.has_value() && _storage->hasItem( _unlockItem.key() ); }

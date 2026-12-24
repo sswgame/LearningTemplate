@@ -167,6 +167,12 @@ namespace sw
         return pCatalog != nullptr ? _needs.computeModifier( *pCatalog, name ) : 1.0f;
     }
 
+    float32 NeedsComponent::getRatio( const hashed_string& needID ) const
+    {
+        const NeedCatalog* pCatalog = findUsableCatalog();
+        return pCatalog != nullptr && _needs.find( needID ) != nullptr ? _needs.getRatio( *pCatalog, needID ) : 1.0f;
+    }
+
     float32 NeedsComponent::getLowestRatio() const
     {
         const NeedCatalog* pCatalog = findUsableCatalog();

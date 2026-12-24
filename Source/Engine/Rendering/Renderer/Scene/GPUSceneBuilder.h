@@ -117,6 +117,16 @@ namespace sw
     struct GPUSceneBuilderParticleSink;
     struct VFXGPUEmitterRequest;
 
+#if defined( SW_DO_CHECKS )
+    /** @brief 주 화면이 그릴 인스턴스 하나입니다(디버그 통계 — `GPUSceneBuilder::collectMainViewDraws`). */
+    struct SceneDrawRecord
+    {
+        uint64 _objectID{ 0 };      ///< 그리는 컴포넌트의 오브젝트(주인 없는 인스턴스 배치는 0)
+        uint64 _batchKey{ 0 };      ///< 렌더러가 드로우 하나로 묶는 배치 키의 해시 — 같으면 한 드로우다
+        uint64 _triangleCount{ 0 }; ///< 컬링 전 삼각형 수
+    };
+#endif
+
     /**
      * @class GPUSceneBuilder
      * @brief 씬에서 스냅샷을 만드는 클래스입니다. 게임 스레드 전용이며 GPU 를 알지 못합니다.
@@ -146,6 +156,13 @@ namespace sw
          * @details 메시 컴포넌트와 인스턴스 배치 항목이 모두 이 함수 하나로 플래그를 만든다. 종류마다 따로 옮기면 한쪽이 기본값으로 굳는다.
          */
         [[nodiscard]] static uint32 makeInstanceFlags( const PrimitiveRenderFlags& renderFlags );
+#if defined( SW_DO_CHECKS )
+        /**
+         * @brief 씬 @p scene 의 프리미티브 가운데 주 화면이 그릴 것을 렌더 수집과 같은 규칙 · 배치 키로 모읍니다(비우고 채운다, 게임 스레드).
+         * @details 임시 빌더를 써 렌더러의 빌더를 건드리지 않는다. GPU 컬링 · GPU LOD 선택 전이라 삼각형은 상한이고, 깊이 순서로 더 갈리는 투명 배치는 한 드로우로 센다.
+         */
+        static void collectMainViewDraws( Scene& scene, bool bMergeAcrossMaterials, vector<SceneDrawRecord>& outListDraw );
+#endif
         /**
          * @brief 불투명 배치마다 그 인스턴스의 강조 방식 비트를 셉니다(`GPUMeshBatch::_highlightStyleMask`). LOD 단계 배치는 머리의 값을 받는다(컬링이 그 단계로 그룹의 인스턴스를 그린다).
          * @param listOrderSlot 그리는 차례 → 인스턴스 칸(`_instanceOrder`)입니다.

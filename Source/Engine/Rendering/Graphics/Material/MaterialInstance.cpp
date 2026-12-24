@@ -197,9 +197,12 @@ namespace sw
         shared_ptr<MaterialRenderSnapshot> data = sw::make_shared<MaterialRenderSnapshot>();
         data->_bytes                            = _pParentMaterial->getBuffer();
         data->_elementStride                    = _pParentMaterial->getElementStride();
-        _parentBufferGeneration                 = _pParentMaterial->getBufferGeneration();
-        _renderDataOverrideRevision             = _overrideRevision.get();
-        _bRebuildAll                            = SW_FALSE;
+#if defined( SW_DO_CHECKS )
+        data->_debugName = hashed_string( _pParentMaterial->getName() );
+#endif
+        _parentBufferGeneration     = _pParentMaterial->getBufferGeneration();
+        _renderDataOverrideRevision = _overrideRevision.get();
+        _bRebuildAll                = SW_FALSE;
         // 부모 바이트가 비었으면(레이아웃 오류 — 오류는 부모가 남겼다) 빈 사본이다. 렌더 스레드는 빈 바이트를 올리지 않는다.
         if ( data->_bytes.empty() == false )
         {

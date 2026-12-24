@@ -15,15 +15,18 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Tools/Client/Audio/AudioDumpSubsystem.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationScratchWorkspace.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationUserDataRoot.h"
+#include "Dev/Tools/Client/Capture/OverdrawMeasureSubsystem.h"
 #include "Dev/Tools/Client/Capture/PortraitStudio.h"
 #include "Dev/Tools/Client/Capture/StartupCaptureSubsystem.h"
 #include "Dev/Tools/Client/DebugHUD/DebugHUDSubsystem.h"
 #include "Dev/Tools/Client/DevOverlay/DevOverlayScreensSubsystem.h"
 #include "Dev/Tools/Client/Shader/ShaderHotReloadSubsystem.h"
 #include "Dev/Tools/Client/Shader/ShaderRecompiler.h"
+#include "Dev/Tools/Console/DebugHUDSectionLines.h"
 #include "Dev/Tools/Console/DevConsoleController.h"
 #include "Dev/Tools/DevToolsArguments.h"
 #include "Dev/Tools/Diagnostics/CrashInjector.h"
@@ -415,13 +418,17 @@ namespace sw
                     // `-gv_deviceLostPolicy` · `-gv_crashTest` — 엔진 렌더러가 선 기동만(렌더러를 끈 기동은 엔진 렌더러가 없다)
                     if ( EngineRendererSubsystem* const pEngineRenderer = startup.find<EngineRendererSubsystem>() )
                         (void)startup.emplaceSubsystem<StartupFaultSwitchSubsystem>( pEngineRenderer->getEngineRenderer() );
-                    (void)startup.emplaceSubsystem<StartupCaptureSubsystem>(); // `-gv_screenshot` · `-gv_screenshotQuit` — 렌더 스레드의 실행 중 요청 창구로 찍는다
+                    (void)startup.emplaceSubsystem<StartupCaptureSubsystem>();  // `-gv_screenshot` · `-gv_screenshotQuit` — 렌더 스레드의 실행 중 요청 창구로 찍는다
+                    (void)startup.emplaceSubsystem<OverdrawMeasureSubsystem>(); // 개발 명령 `overdraw.measure` — 같은 창구로 찍어 겹침을 센다
                 }
                 // 디버그 HUD · 콘솔 뷰는 UI 스택 밖의 개발 화면이다 — UI 가 있는 실행만(개발 화면 목록이 HUD 보다 먼저 선다).
                 if ( UISubsystem* const pUISystem = startup.find<UISubsystem>() )
                 {
                     DevOverlayScreensSubsystem& overlay = startup.emplaceSubsystem<DevOverlayScreensSubsystem>( *pUISystem );
                     (void)startup.emplaceSubsystem<DebugHUDSubsystem>( *pUISystem, overlay, startup.find<UserSettingsSubsystem>() );
+                    // 값마다의 기본 예산(`DevConfig.json:_debugHUDBudget`) — 못 읽으면 오류만 남는다(예산 없이 뜬다)
+                    if ( DebugHUDRegistrySubsystem* const pRegistry = startup.find<DebugHUDRegistrySubsystem>() )
+                        (void)DebugHUDSectionLines::applyDataBudgets( *pRegistry );
                 }
             }
 
