@@ -294,8 +294,9 @@ namespace sw
         int32 left = count;
         for ( size_t index = _listSlot.size(); index > 0 && left > 0; --index )
         {
-            InventorySlot& slot = _listSlot[index - 1];
-            if ( slot.isEmpty() || slot._itemID != itemID )
+            InventorySlot& slot    = _listSlot[index - 1];
+            const bool     bUsable = slot.isEmpty() == false && slot._itemID == itemID && slot.isServerItem() == false;
+            if ( bUsable == false )
                 continue;
             const int32   moved = MathUtil::min( left, slot._count );
             InventorySlot piece = slot;
@@ -434,8 +435,9 @@ namespace sw
         const bool bDamaging = _bDurability == SW_TRUE && amount > 0.0f;
         if ( bDamaging == false || VectorUtil::isValidIndex( _listSlot, slot ) == false )
             return false;
-        InventorySlot& stack = _listSlot[static_cast<size_t>( slot )];
-        if ( stack.isEmpty() || stack._durability <= 0.0f )
+        InventorySlot& stack   = _listSlot[static_cast<size_t>( slot )];
+        const bool     bUsable = stack.isEmpty() == false && stack.isServerItem() == false && stack._durability > 0.0f; // 서버 개체의 내구도는 원장이 원본이다
+        if ( bUsable == false )
             return false;
         const bool bDepleted = DepletingValue::take( stack._durability, amount )._bDepleted == SW_TRUE;
         ++_revision;
@@ -450,8 +452,9 @@ namespace sw
         const bool bRepairing = _bDurability == SW_TRUE && amount > 0.0f;
         if ( bRepairing == false || VectorUtil::isValidIndex( _listSlot, slot ) == false )
             return false;
-        InventorySlot& stack = _listSlot[static_cast<size_t>( slot )];
-        const ItemDef* pDef  = stack.isEmpty() ? nullptr : getCatalog().find( stack._itemID );
+        InventorySlot& stack  = _listSlot[static_cast<size_t>( slot )];
+        const bool     bLocal = stack.isEmpty() == false && stack.isServerItem() == false;
+        const ItemDef* pDef   = bLocal ? getCatalog().find( stack._itemID ) : nullptr;
         if ( pDef == nullptr || stack._durability >= pDef->_maxDurability )
             return false;
         stack._durability = MathUtil::min( pDef->_maxDurability, stack._durability + amount );
@@ -495,7 +498,8 @@ namespace sw
         int32 count = 0;
         for ( const InventorySlot& slot : _listSlot )
         {
-            count += slot.isEmpty() == false && slot._itemID == itemID ? slot._count : 0;
+            const bool bUsable = slot.isEmpty() == false && slot._itemID == itemID && slot.isServerItem() == false;
+            count += bUsable ? slot._count : 0;
         }
         return count;
     }

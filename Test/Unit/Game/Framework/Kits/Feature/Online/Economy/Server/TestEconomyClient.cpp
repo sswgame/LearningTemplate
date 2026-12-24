@@ -440,7 +440,9 @@ SW_TEST_CASE( EconomyClientStateTest, EquipmentInstanceMirrorsOnce )
     SW_EXPECT_EQUAL( 0, EconomyClientState::applyItemsToInventory( listOwned, listItem, true, bag, &equipment ) );
     SW_EXPECT_EQUAL( 0, EconomyClientState::applyItemsToInventory( listOwned, listItem, true, bag, &equipment ) );
     SW_EXPECT_EQUAL( 0, EconomyClientState::applyToInventory( listOwned, true, bag ) );
-    SW_EXPECT_EQUAL( 1, bag.getItemCount( core ) );
+    SW_EXPECT_EQUAL( 1, bag.countEmptySlots() ); // 두 번 맞춰도 칸 하나다
+    SW_EXPECT_EQUAL( 0, bag.getItemCount( core ) );
+    SW_EXPECT_FALSE( bag.consumeItem( core, 1 ) ); // 로컬에서 써 없애면 다음 반영이 되살린다(복제)
     const optional<int32> held = bag.findFirstSlot( core );
     SW_REQUIRE_TRUE( held.has_value() );
     SW_EXPECT_EQUAL( uint64( 0xab ), bag.getSlot( *held )._instanceID );
@@ -449,11 +451,11 @@ SW_TEST_CASE( EconomyClientStateTest, EquipmentInstanceMirrorsOnce )
 
     SW_REQUIRE_TRUE( equipment.equipFromInventory( bag, *held, hashed_string{} ) == EquipResult::Ok );
     SW_EXPECT_EQUAL( 0, EconomyClientState::applyItemsToInventory( listOwned, listItem, true, bag, &equipment ) );
-    SW_EXPECT_EQUAL( 0, bag.getItemCount( core ) ); // 낀 개체를 가방에 또 넣지 않는다
+    SW_EXPECT_FALSE( bag.findFirstSlot( core ).has_value() ); // 낀 개체를 가방에 또 넣지 않는다
 
     SW_EXPECT_EQUAL( 0, EconomyClientState::applyItemsToInventory( {}, listItem, true, bag, &equipment ) );
     SW_EXPECT_TRUE( equipment.findEquipped( hashed_string( "Head" ) ) == nullptr );
-    SW_EXPECT_EQUAL( 0, bag.getItemCount( core ) );
+    SW_EXPECT_FALSE( bag.findFirstSlot( core ).has_value() );
 }
 
 /** @brief [StorePurchaseFlowTest] 월 결제 한도: 딱 한도까지는 열고 1 원이라도 넘으면 막는다. 이번 달 금액을 모르면 막고, 한도가 없으면 언제나 연다 */

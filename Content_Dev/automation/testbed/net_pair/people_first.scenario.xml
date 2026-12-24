@@ -6,6 +6,8 @@
   realTime 인 까닭: 전용 서버 프로세스와 실제 소켓으로 함께 돈다. 서버 월드를 한 프로세스에 함께 두는 실행(언리얼 PIE 의 Run Under One Process)이 없어, 고정 걸음 전속이면 이쪽 틱이 서버보다 몇 배 빨라 명령이 쌓인다.
 -->
 <Scenario name="game.testbed.netpair.people_first" fixedDelta="0.0166667" realTime="true" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<!-- 서버 장비를 받는 가방(HubServerBagComponent)이 있는 씬 -->
+	<Launch variable="gv_firstScene" value="dev/maps/equipment_demo.scene.xml"/>
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login 1"/>
@@ -49,7 +51,7 @@
 	<!-- ④' 정식 발행: 상점에서 산 장비(25 골드)는 서버가 개체로 발행한다 — 인벤토리에 서버 칸으로 뜨고 그 칸으로 거래한다 -->
 	<DevCommand line="hub.online.buy targeting_core"/>
 	<WaitUntil watch="Hub.OnlineGold" equals="35" timeoutWall="30"/>
-	<WaitUntil watch="Hub.OnlineBag" key="squad_targeting_core" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineBag" target="Player" key="squad_targeting_core" equals="1" timeoutWall="30"/>
 	<DevCommand line="hub.online.trade invite hub_dev2"/>
 	<WaitUntil watch="Hub.TradeState" is="Open" timeoutWall="30"/>
 	<DevCommand line="hub.online.trade offer item squad_targeting_core"/>
@@ -58,7 +60,7 @@
 	<WaitUntil watch="Hub.TradeLockedCount" equals="2" timeoutWall="30"/>
 	<DevCommand line="hub.online.trade confirm"/>
 	<WaitUntil watch="Hub.TradeSettledCount" equals="3" timeoutWall="30"/>
-	<WaitUntil watch="Hub.OnlineBag" key="squad_targeting_core" equals="0" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineBag" target="Player" key="squad_targeting_core" equals="0" timeoutWall="30"/>
 	<!-- ⑤ -->
 	<DevCommand line="hub.online.trade invite hub_dev2"/>
 	<WaitUntil watch="Hub.TradeState" is="Open" timeoutWall="30"/>

@@ -392,6 +392,8 @@ namespace sw
         const InventorySlot* pSlot = inventory.findFilledSlot( slot );
         if ( pSlot == nullptr )
             return ShopResult::NotOwned;
+        if ( pSlot->isServerItem() )
+            return ShopResult::Refused; // 서버 개체는 로컬 가게가 사들이지 않는다
         const hashed_string itemID = pSlot->_itemID;
         const ShopResult    result = evaluateSell( shopID, itemID, count, inventory );
         if ( result != ShopResult::Ok )

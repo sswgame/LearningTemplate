@@ -45,30 +45,6 @@ namespace sw
                 return listName;
             }
 
-            /** @brief 서버 개체가 아닌 슬롯의 @p itemID 개수입니다. */
-            static int32 countStack( const Inventory& inventory, const hashed_string& itemID )
-            {
-                int32 count = 0;
-                for ( int32 slot = 0; slot < inventory.getSlotCount(); ++slot )
-                {
-                    const InventorySlot& held = inventory.getSlot( slot );
-                    if ( held._itemID == itemID && held._instanceID == 0 )
-                        count += held._count;
-                }
-                return count;
-            }
-
-            /** @brief 서버 개체가 아닌 슬롯에서 @p count 개를 뒤에서부터 뺍니다. */
-            static void removeStack( Inventory& inoutInventory, const hashed_string& itemID, int32 count )
-            {
-                for ( int32 slot = inoutInventory.getSlotCount() - 1; slot >= 0 && count > 0; --slot )
-                {
-                    const InventorySlot& held = inoutInventory.getSlot( slot );
-                    if ( held._itemID == itemID && held._instanceID == 0 )
-                        count -= inoutInventory.takeFromSlot( slot, count )._count;
-                }
-            }
-
             /** @brief 서버가 정하는 칸만 덮습니다. 외형 피해 · 뗀 부품 · 꾸미기는 클라이언트의 것이라 둡니다. */
             static void applyState( const LedgerItemState& state, InventorySlot& inoutSlot )
             {
@@ -151,7 +127,7 @@ namespace sw
             for ( int32 slot = 0; slot < inoutInventory.getSlotCount(); ++slot )
             {
                 const InventorySlot& held = inoutInventory.getSlot( slot );
-                if ( held.isEmpty() == false && held._instanceID == 0 )
+                if ( held.isEmpty() == false && held.isServerItem() == false )
                     VectorUtil::addUnique( listHeld, held._itemID );
             }
             const vector<hashed_string> listListed = EconomyClientStateInternal::collectNames( listBalance, &EconomyClientStateInternal::findItemName );
@@ -159,7 +135,7 @@ namespace sw
             {
                 if ( VectorUtil::contains( listListed, itemID ) )
                     continue;
-                EconomyClientStateInternal::removeStack( inoutInventory, itemID, EconomyClientStateInternal::countStack( inoutInventory, itemID ) );
+                (void)inoutInventory.consumeItem( itemID, inoutInventory.getItemCount( itemID ) ); // 가진 만큼이라 실패하지 않는다
             }
         }
         int32 overflowCount = 0;
@@ -170,7 +146,7 @@ namespace sw
                 continue;
             const hashed_string& itemID  = *foundItemID;
             const int64          target  = balance._amount > 0 ? balance._amount : 0; // 아이템의 빚은 0으로 반영한다
-            const int64          current = EconomyClientStateInternal::countStack( inoutInventory, itemID );
+            const int64          current = inoutInventory.getItemCount( itemID );
             if ( target > current )
             {
                 const int32 wanted = static_cast<int32>( target - current );
@@ -178,7 +154,7 @@ namespace sw
             }
             else if ( target < current )
             {
-                EconomyClientStateInternal::removeStack( inoutInventory, itemID, static_cast<int32>( current - target ) );
+                (void)inoutInventory.consumeItem( itemID, static_cast<int32>( current - target ) );
             }
         }
         return overflowCount;
@@ -214,6 +190,11 @@ namespace sw
         {
             if ( inoutBag.getSlot( slot ).isEmpty() == false && isLost( inoutBag.getSlot( slot )._instanceID ) )
                 (void)inoutBag.takeFromSlot( slot, 1 );
+        }
+        for ( int32 index = static_cast<int32>( inoutBag.getOverflow().size() ) - 1; index >= 0; --index )
+        {
+            if ( isLost( inoutBag.getOverflow()[static_cast<size_t>( index )]._instanceID ) )
+                (void)inoutBag.takeOverflow( index );
         }
 
         int32 skippedCount = 0;

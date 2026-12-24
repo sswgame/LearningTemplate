@@ -15,6 +15,7 @@
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
 #include "Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatLog.h"
@@ -25,9 +26,10 @@
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingTypes.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeClient.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Samples/Hub/Online/Dev/HubOnlineDevParts.h"
+#include "Game/Samples/Hub/Online/HubServerBagComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -123,27 +125,24 @@ namespace sw
                 return DevCommandReply::ok( "hub.online.friend: sent" );
             }
 
-            static constexpr int32 kMirrorSlotCount = 64;
-
-            /** @brief 지갑 사본을 비춘 가방입니다(게임 인벤토리가 받는 것과 같은 길). 아이템 카탈로그가 없으면 비어 있습니다. */
-            static optional<Inventory> makeMirrorBag( OnlineSessionSubsystem& session )
+            /** @brief 활성 씬의 서버 장비를 비추는 가방(`HubServerBagComponent`)입니다. 없으면 nullptr 입니다. */
+            static const Inventory* findServerBag()
             {
-                const ItemCatalog* const pCatalog = game::findSubsystem<const ItemCatalog>();
-                if ( pCatalog == nullptr )
-                    return nullopt;
-                Inventory bag{ *pCatalog, kMirrorSlotCount };
-                (void)session.get<EconomyClient>().applyLedgerInventory( bag, nullptr );
-                return bag;
+                GameObjectManager* const           pManager = game::findActiveObjectManager();
+                const HubServerBagComponent* const pMirror  = pManager != nullptr ? pManager->getComponentRegistry().findUnique<HubServerBagComponent>( []( const HubServerBagComponent& )
+                { return true; } )
+                                                                                  : nullptr;
+                return pMirror != nullptr ? pMirror->findBag() : nullptr;
             }
 
-            /** @brief 비춘 가방에서 정의 @p definition 의 서버 개체 칸들입니다. */
+            /** @brief 가방에서 정의 @p definition 의 서버 개체 칸들입니다. */
             static vector<int32> collectServerSlots( const Inventory& bag, string_view definition )
             {
                 vector<int32> listSlot;
                 for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
                 {
                     const InventorySlot& held = bag.getSlot( slot );
-                    if ( held._instanceID != 0 && definition == held._itemID.c_str() )
+                    if ( held.isServerItem() && definition == held._itemID.c_str() )
                         listSlot.push_back( slot );
                 }
                 return listSlot;
@@ -167,18 +166,6 @@ namespace sw
                 request._count   = 1;
                 (void)pSession->get<EconomyClient>().call<EconomyMethod::Purchase>( request, OnlineReplyDelegate<EconomyMethod::Purchase>{} );
                 return DevCommandReply::ok( "hub.online.buy: sent" );
-            }
-
-            [[nodiscard]] static bool tryGetBagEquipmentCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
-                if ( pSession == nullptr )
-                    return false;
-                const optional<Inventory> bag = makeMirrorBag( *pSession );
-                if ( bag.has_value() == false )
-                    return false;
-                outValue.setNumber( collectServerSlots( *bag, query._key ).size() );
-                return true;
             }
 
             /** @brief 지갑에 있는 장비 개체 가운데 정의 @p definition 의 첫 것입니다. */
@@ -230,12 +217,12 @@ namespace sw
                 }
                 else if ( bItemOffer )
                 {
-                    const optional<Inventory> bag      = makeMirrorBag( *pSession );
-                    const vector<int32>       listSlot = bag.has_value() ? collectServerSlots( *bag, listArgument[2] ) : vector<int32>{};
+                    const Inventory* const pBag     = findServerBag();
+                    const vector<int32>    listSlot = pBag != nullptr ? collectServerSlots( *pBag, listArgument[2] ) : vector<int32>{};
                     if ( listSlot.empty() )
                         return DevCommandFailure::make( "hub.online.trade: no such equipment in the inventory (run hub.online.wallet first)" );
                     vector<LedgerAssetAmount> listLeg;
-                    if ( ( TradeClient::makeLegs( *bag, { listSlot.front() }, &tryMakeItemAssetID, listLeg ) == TradeResult::Ok ) == false )
+                    if ( ( TradeClient::makeLegs( *pBag, { listSlot.front() }, &tryMakeItemAssetID, listLeg ) == TradeResult::Ok ) == false )
                         return DevCommandFailure::make( "hub.online.trade: the inventory slot cannot be offered" );
                     (void)trade.setOffer( tradeID, listLeg );
                 }
@@ -524,7 +511,6 @@ namespace sw
                     "Run one step of a gold or equipment trade with a player who is online",
                     &OnlinePeopleInternal::runTrade );
     SW_DEV_COMMAND( HubOnlineBuy, "hub.online.buy", "hub.online.buy <offer>", "Buy one offer of the hub catalog with server currency", &OnlinePeopleInternal::runBuy );
-    SW_AUTOMATION_QUERY_WATCH( hubOnlineBag, "Hub.OnlineBag", "Server equipment of definition key in an inventory mirrored from the wallet", &OnlinePeopleInternal::tryGetBagEquipmentCount, false, true, Simulation );
     SW_DEV_COMMAND( HubOnlineLobby, "hub.online.lobby", "hub.online.lobby create <mode> <max members> [minigame] | join <mode> [minigame] | ready | start | leave | kick <member> <reason> | vote <member> <reason>",
                     "Create or join a lobby, get ready, start its match, leave it, or remove a member as its owner or by vote", &OnlinePeopleInternal::runLobby );
 

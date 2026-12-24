@@ -84,10 +84,9 @@ namespace sw
         EconomyClientState::applyToWallet( _listBalance, true, inoutWallet );
     }
 
-    int32 EconomyClient::applyLedgerInventory( Inventory& inoutBag, Equipment* pEquipment ) const
+    int32 EconomyClient::applyLedgerEquipment( Inventory& inoutBag, Equipment& inoutEquipment ) const
     {
-        const int32 overflowCount = EconomyClientState::applyToInventory( _listBalance, true, inoutBag );
-        return overflowCount + EconomyClientState::applyItemsToInventory( _listBalance, _listItem, true, inoutBag, pEquipment );
+        return EconomyClientState::applyItemsToInventory( _listBalance, _listItem, true, inoutBag, &inoutEquipment );
     }
 
     int64 EconomyClient::getBalance( string_view assetID ) const

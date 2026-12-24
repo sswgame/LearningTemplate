@@ -48,6 +48,8 @@ namespace sw
         uint64                _instanceID{ 0 };       ///< 서버 원장의 장비 개체 id(`item.<id>-<16 진>`). 0 이면 서버 개체가 아니다. 상태는 서버가 원본이라 `ItemWorkshop` 이 바꾸지 않는다
 
         bool isEmpty() const { return _count <= 0; }
+        /** @brief 서버 원장의 장비 개체면 true 입니다. 로컬에서 쓰거나 옮기거나 버리면 다음 지갑 반영이 되살리므로(복제) 그런 길은 모두 거절합니다. 장착 · 칸 이동만 됩니다. */
+        bool isServerItem() const { return _instanceID != 0; }
         /** @brief 겹치면 잃게 되는 인스턴스 상태가 있으면 true 입니다. */
         bool hasInstanceState() const { return _instanceID != 0 || _customization.isEmpty() == false || _listDetachedPart.empty() == false || _listSocketed.empty() == false || _enhanceLevel > 0 || _enhanceFailCount > 0 || _damage > 0.0f || _listOption.empty() == false || _evolution.canRevert(); }
         /** @brief id · 개수 · 개체 상태가 모두 같으면 true 입니다. 칸을 더하면 이것과 `copyInstanceState` 를 함께 고친다(바깥에서 칸을 나열하지 않는다). */
@@ -195,6 +197,7 @@ namespace sw
         /** @brief 넘침 목록의 @p index 번째를 꺼냅니다(UI 가 바닥에 떨어뜨리거나 보관함으로 옮긴다). 없는 번호면 빈 슬롯입니다. */
         InventorySlot takeOverflow( int32 index );
 
+        /** @brief 로컬에서 쓸 수 있는 @p itemID 개수입니다. 서버 개체(`InventorySlot::isServerItem`)는 세지 않습니다(`takeItem` 도 빼지 않는다). */
         int32 getItemCount( const hashed_string& itemID ) const;
         bool  hasItem( const hashed_string& itemID, int32 count = 1 ) const { return getItemCount( itemID ) >= count; }
         bool  hasItems( const ItemStackList& items ) const;

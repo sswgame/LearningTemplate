@@ -43,8 +43,11 @@ namespace sw
         void applyBalances( const vector<LedgerBalance>& listBalance, EconomyBalanceUpdate update );
         /** @brief 캐시(원장 사본)로 @p inoutWallet 을 덮어씁니다. 캐시에 없는 통화는 0이 되고 빚은 음수 그대로 둡니다. 화면 이벤트는 차이만큼 발생합니다. */
         void applyLedgerBalances( Wallet& inoutWallet ) const;
-        /** @brief 캐시(원장 사본)로 가방 @p inoutBag 과 장비 @p pEquipment(없으면 nullptr)의 아이템을 맞춥니다. 수량 아이템과 장비 개체를 함께 맞춥니다. @return 넣지 못한 수입니다. */
-        int32 applyLedgerInventory( Inventory& inoutBag, Equipment* pEquipment ) const;
+        /**
+         * @brief 캐시(원장 사본)의 장비 개체를 가방 @p inoutBag 과 장비 @p inoutEquipment 에 비춥니다. 원장에 없는 개체는 빼고 수량 아이템은 건드리지 않습니다.
+         * @return 가방에 자리가 없거나 상태를 아직 못 받아 넣지 못한 수입니다.
+         */
+        int32 applyLedgerEquipment( Inventory& inoutBag, Equipment& inoutEquipment ) const;
 
         int64  getBalance( string_view assetID ) const;
         uint32 getRevision() const { return _revision; }

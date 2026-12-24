@@ -168,7 +168,7 @@ namespace sw
     const InventorySlot* ItemWorkshop::findTarget( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot )
     {
         const InventorySlot* const pTarget = equipSlot.empty() ? bag.findFilledSlot( bagSlot ) : equipment.findEquipped( equipSlot );
-        return pTarget != nullptr && pTarget->_instanceID == 0 ? pTarget : nullptr; // 서버 개체는 서버만 바꾼다
+        return pTarget != nullptr && pTarget->isServerItem() == false ? pTarget : nullptr; // 서버 개체는 서버만 바꾼다
     }
 
     InventoryCommandResult ItemWorkshop::evaluateSocket( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 gemSlot, int32 socket )
@@ -189,7 +189,8 @@ namespace sw
         if ( pGem == nullptr )
             return InventoryCommandResult::EmptySlot;
         const ItemDef* pGemDef = bag.getCatalog().find( pGem->_itemID );
-        if ( pGemDef == nullptr || pDef->canSocket( socket, *pGemDef ) == false )
+        const bool     bFits   = pGemDef != nullptr && pGem->isServerItem() == false && pDef->canSocket( socket, *pGemDef ); // 끼우면 사라지는 서버 개체는 받지 않는다
+        if ( bFits == false )
             return InventoryCommandResult::Refused;
         return InventoryCommandResult::Ok;
     }
@@ -439,6 +440,8 @@ namespace sw
         const InventorySlot* pSlot = bag.findFilledSlot( bagSlot );
         if ( pSlot == nullptr )
             return InventoryCommandResult::EmptySlot;
+        if ( pSlot->isServerItem() )
+            return InventoryCommandResult::Refused; // 분해로 사라지는 일은 서버만 한다
         const ItemDef* pDef = bag.getCatalog().find( pSlot->_itemID );
         return pDef != nullptr && pDef->_salvage.isEmpty() == false ? InventoryCommandResult::Ok : InventoryCommandResult::NotUsable;
     }

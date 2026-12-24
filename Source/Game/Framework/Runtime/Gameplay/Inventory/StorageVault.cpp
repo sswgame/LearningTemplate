@@ -34,6 +34,8 @@ namespace sw
         const bool           bNotEnough = pSlot == nullptr || pSlot->_count < count;
         if ( count <= 0 || bNotEnough )
             return StorageResult::NotOwned;
+        if ( pSlot->isServerItem() )
+            return StorageResult::NotOwned; // 서버 개체의 창고는 서버 창고뿐이다 — 옮기면 다음 지갑 반영이 가방에 되살린다
         InventorySlot piece = *pSlot;
         piece._count        = count;
         if ( placePiece( _listTab, piece ) == false )

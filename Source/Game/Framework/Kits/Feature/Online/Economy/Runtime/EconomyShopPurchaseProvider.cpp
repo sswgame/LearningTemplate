@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyShopPurchaseProvider.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/EnumArray.h"
@@ -79,6 +80,20 @@ namespace sw
             {
                 for ( const LedgerBalance& after : reply._listBalance )
                 {
+                    if ( after._assetID.getKind() == LedgerAssetKind::ItemInstance )
+                    {
+                        // 장비는 지급이 개체(`item.<정의>-<id>`, 양 1)로 온다 — 상품이 그 정의를 주는지만 보고 수는 아래에서 센다
+                        const LedgerAssetID        definition = after._assetID.getDefinitionID();
+                        const LedgerBalance* const pGrant     = VectorUtil::findBy<&LedgerBalance::_assetID>( listChange, definition );
+                        const bool                 bIssued    = pGrant != nullptr && pGrant->_amount > 0 && after._amount == 1;
+                        if ( bIssued == false )
+                            return false;
+                        const int64 issuedCount = ContainerUtil::countIf( reply._listBalance, [&definition]( const LedgerBalance& issued )
+                        { return issued._assetID.getKind() == LedgerAssetKind::ItemInstance && issued._assetID.getDefinitionID() == definition; } );
+                        if ( reply._bReplayed != SW_TRUE && issuedCount != pGrant->_amount )
+                            return false;
+                        continue;
+                    }
                     const LedgerBalance* pChange  = VectorUtil::findBy<&LedgerBalance::_assetID>( listChange, after._assetID );
                     const bool           bInRange = -LedgerConstant::kMaxAmount <= after._amount && after._amount <= LedgerConstant::kMaxAmount;
                     if ( pChange == nullptr || bInRange == false )

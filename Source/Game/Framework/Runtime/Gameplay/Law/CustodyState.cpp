@@ -141,6 +141,8 @@ namespace sw
     {
         for ( int32 slot = 0; slot < inoutFrom.getSlotCount(); ++slot )
         {
+            if ( inoutFrom.getSlot( slot ).isServerItem() )
+                continue; // 압수 보관함은 원장 밖이라, 옮기면 다음 지갑 반영이 되살린다
             const InventorySlot taken = inoutFrom.takeFromSlot( slot, inoutFrom.getSlot( slot )._count );
             if ( taken.isEmpty() == false )
                 inoutTo.addStackOrOverflow( taken );

@@ -147,6 +147,19 @@ namespace sw
          * @details 증표(`AcceptedGameCommand`)는 `ControlSystem` 만 만든다(라이브 `acceptCommand` · 재생 `receiveCommand`). 그래서 입구 밖에서는 가방을 바꿀 수 없다.
          */
         [[nodiscard]] Inventory* getMutableBag( const AcceptedGameCommand& /*accepted*/ ) { return findStartedBag(); }
+        /**
+         * @brief 서버 원장의 장비 개체를 가방 · 장비에 비추게 빌려 줍니다. 시작 전이면 @p mirror 를 부르지 않고 false 입니다.
+         * @details 플레이어 명령이 아니라 바깥 원본을 옮기는 것이라 명령 입구를 지나지 않는다(`Wallet` 에 원장 잔액을 덮는 것과 같다). @p mirror 는 `( Inventory&, Equipment& )` 다.
+         */
+        template <typename TMirror>
+        [[nodiscard]] bool mirrorServerItems( TMirror mirror )
+        {
+            if ( _bStarted == SW_FALSE )
+                return false;
+            mirror( *_bag, *_equipment );
+            handleEquipmentChanged();
+            return true;
+        }
         /** @brief 가방 규칙과 칸 수를 겁니다(`InventoryRulesComponent`). 내용을 바꾸는 명령이 아니라 게임 설정이라 명령 입구를 지나지 않는다. 시작 전이면 false 입니다. */
         [[nodiscard]] bool applyBagRules( const InventoryRules& rules, int32 slotCount );
         /** @brief 데이터에 적은 가방 칸 수입니다. */

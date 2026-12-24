@@ -40,7 +40,7 @@ namespace sw
         const bool           bNotEnough = pSlot == nullptr || pSlot->_count < count;
         if ( count <= 0 || bNotEnough )
             return StallResult::NotOwned;
-        if ( _pCatalog->isBound( pSlot->_itemID ) )
+        if ( _pCatalog->isBound( pSlot->_itemID ) || pSlot->isServerItem() ) // 서버 개체는 서버 거래로만 넘긴다
             return StallResult::Bound;
         if ( askPrice <= 0 || askPrice > kMaxAskPrice )
             return StallResult::InvalidPrice;
