@@ -1,6 +1,6 @@
 /**
  * @file CommerceDemoComponent.cpp
- * @brief 상점 · 진열대 · 은행 · 창고 · 택배 · 배달 의뢰 · 노점 시연입니다. 같은 씬 캐릭터의 가방 위에 규칙 객체들을 한 지갑으로 묶습니다.
+ * @brief 상점 · 진열대 · 은행 · 창고 · 택배 · 배달 의뢰 · 노점 · 거래소 시연입니다. 같은 씬 캐릭터의 가방 위에 규칙 객체들을 한 지갑으로 묶습니다.
  * @details 시나리오: `dev/automation/testbed/commerce.scenario.xml`. 조작은 개발 명령 `exec <오브젝트> <함수> …` 이고 모두 명령 입구(`ControlSystem::acceptCommand`)를 지나 리플레이에 실립니다.
  *          진열대는 이름이 `Shelf_<아이템>_<번호>` 인 오브젝트이며 보이는 수는 가게 재고에서 바구니 몫을 뺀 값입니다. 종이가방은 `PaperBag` 오브젝트입니다.
  */
@@ -29,6 +29,7 @@
 #include "Game/Framework/Runtime/Character/Control/ICommandable.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/AuctionHouse.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/BankAccount.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/DeliveryBoard.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/PlayerStall.h"
@@ -64,7 +65,11 @@ namespace sw
         ListStall,
         CollectStall,
         ReclaimStall,
-        AdvanceDay
+        AdvanceDay,
+        AuctionList,
+        AuctionBid,
+        AuctionCancel,
+        AuctionClaim
     };
 
     /** @brief 시연 명령 하나입니다. 인자의 뜻은 종류마다 다릅니다(`CommerceDemoComponent` 의 개발 명령). */
@@ -79,9 +84,9 @@ namespace sw
 
     /**
      * @class CommerceDemoComponent
-     * @brief 지갑 하나와 가게 · 바구니 · 계좌 · 창고 · 택배 · 의뢰 · 노점을 든 시연 컴포넌트입니다.
+     * @brief 지갑 하나와 가게 · 바구니 · 계좌 · 창고 · 택배 · 의뢰 · 노점 · 거래소를 든 시연 컴포넌트입니다.
      */
-    REFLECT( Category = "FeatureDemo", DisplayName = "Commerce Demo", Tooltip = "Shelf shopping, bank, storage, parcel, delivery job and stall over a character's bag" )
+    REFLECT( Category = "FeatureDemo", DisplayName = "Commerce Demo", Tooltip = "Shelf shopping, bank, storage, parcel, delivery job, stall and auction house over a character's bag" )
     class CommerceDemoComponent : public GameModeComponent
     {
     public:
@@ -113,6 +118,11 @@ namespace sw
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool collectStall();
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool reclaimStall();
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool advanceDay();
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool auctionList( int32 bagSlot, int32 startPrice, int32 buyoutPrice );
+        /** @brief @p bidder 가 "Player" 면 시연 지갑, 아니면 손님(NPC) 지갑으로 입찰합니다. */
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool auctionBid( const hashed_string& bidder, int32 listingID, int32 amount );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool auctionCancel( int32 listingID );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool auctionClaim();
 
         FUNCTION( Watch = "Commerce.Gold", Tooltip = "Wallet balance of the commerce demo" )
         int64 getGold() const { return _wallet.getBalance( _currency ); }
@@ -132,6 +142,16 @@ namespace sw
         int32 countListings() const { return _stall.has_value() ? static_cast<int32>( _stall->getListings().size() ) : 0; }
         FUNCTION( Watch = "Commerce.Earnings", Tooltip = "Uncollected stall earnings" )
         int64 getEarnings() const { return _stall.has_value() ? _stall->getEarnings() : 0; }
+        FUNCTION( Watch = "Commerce.AuctionListings", Tooltip = "Items listed at the auction house" )
+        int32 countAuctionListings() const { return _auction.has_value() ? static_cast<int32>( _auction->getListings().size() ) : 0; }
+        FUNCTION( Watch = "Commerce.AuctionMail", Tooltip = "Auction mail waiting for the player" )
+        int32 countAuctionMail() const { return _auction.has_value() ? _auction->countMail( hashed_string( "Player" ) ) : 0; }
+        FUNCTION( Watch = "Commerce.AuctionCheapest", Tooltip = "Cheapest buyout of the item key at the auction house (0 none)" )
+        int64 getAuctionCheapest( const hashed_string& itemID ) const { return _auction.has_value() ? _auction->findCheapestBuyout( itemID ) : 0; }
+        FUNCTION( Watch = "Commerce.AuctionAverage", Tooltip = "Average sale price of the item key (0 no sale)" )
+        int64 getAuctionAverage( const hashed_string& itemID ) const { return _auction.has_value() ? _auction->computeAveragePrice( itemID ) : 0; }
+        FUNCTION( Watch = "Commerce.NPCGold", Tooltip = "Wallet balance of the NPC bidder" )
+        int64 getNPCGold() const { return _npcWallet.getBalance( _currency ); }
         FUNCTION( Watch = "Commerce.CargoPercent", Tooltip = "Condition of the carried cargo (0 without a job)" )
         int32 getCargoPercent() const;
         FUNCTION( Watch = "Commerce.LastResult", Tooltip = "Result name of the last commerce command" )
@@ -161,6 +181,7 @@ namespace sw
         [[nodiscard]] optional<ShopManager>  makeShop() const;
         [[nodiscard]] optional<StorageVault> makeVault() const;
         [[nodiscard]] optional<PlayerStall>  makeStall() const;
+        [[nodiscard]] optional<AuctionHouse> makeAuction() const;
         [[nodiscard]] BankAccount            makeBank() const;
         [[nodiscard]] DeliveryBoard          makeBoard() const;
 
@@ -207,6 +228,14 @@ namespace sw
         int32 _commissionPercent{ 0 };
         PROPERTY( Category = "Stall", DisplayName = "Expiry Days", Min = 1 )
         int32 _expiryDays{ 1 };
+        PROPERTY( Category = "Auction", DisplayName = "Duration Days", Min = 1 )
+        int32 _auctionDays{ 1 };
+        PROPERTY( Category = "Auction", DisplayName = "Deposit Percent", Min = 0, Max = 100 )
+        int32 _auctionDepositPercent{ 0 };
+        PROPERTY( Category = "Auction", DisplayName = "Commission Percent", Min = 0, Max = 100 )
+        int32 _auctionCommissionPercent{ 0 };
+        PROPERTY( Category = "Auction", DisplayName = "NPC Gold", Min = 0, Tooltip = "Starting gold of the NPC bidder" )
+        int32 _npcStartingGold{ 0 };
 
         BoundAssetRef<ShopCatalog> _pShops;
         PROPERTY( CustomState )
@@ -220,11 +249,15 @@ namespace sw
         PROPERTY( CustomState )
         optional<PlayerStall> _stall;
         PROPERTY( CustomState )
+        optional<AuctionHouse> _auction;
+        PROPERTY( CustomState )
         DeliveryContract _contract;
         PROPERTY( CustomState )
         optional<ShoppingBasket> _basket; ///< 재고는 계산할 때만 바뀌므로 집은 것은 여기에만 있다
         PROPERTY( RuntimeState )
         Wallet _wallet{};
+        PROPERTY( RuntimeState )
+        Wallet _npcWallet{};
         PROPERTY( Transient )
         hashed_string _currency;
         PROPERTY( Transient )
@@ -243,10 +276,13 @@ namespace sw
         struct CommerceDemoInternal
         {
             static constexpr FormatDesc  kStateFormat{ "CMDM" };
-            static constexpr int32       kMaxNameBytes = 64;
-            static constexpr float32     kPercent      = 100.0f;
-            static constexpr const utf8* kPaperBagName = "PaperBag";
-            static constexpr const utf8* kShelfFormat  = "Shelf_%#_%#";
+            static constexpr int32       kMaxNameBytes       = 64;
+            static constexpr float32     kPercent            = 100.0f;
+            static constexpr const utf8* kPaperBagName       = "PaperBag";
+            static constexpr const utf8* kShelfFormat        = "Shelf_%#_%#";
+            static constexpr const utf8* kPlayerName         = "Player"; ///< 거래소의 판매자 · 입찰자 이름
+            static constexpr int32       kMaxAuctionListings = 3;
+            static constexpr int32       kAuctionHistory     = 16;
         };
     } // namespace
 
@@ -258,6 +294,7 @@ namespace sw
         , _vault{}
         , _board{}
         , _stall{}
+        , _auction{}
         , _contract{}
         , _basket{}
         , _currency{}
@@ -283,10 +320,14 @@ namespace sw
         _bank     = makeBank();
         _board    = makeBoard();
         _stall    = makeStall();
+        _auction  = makeAuction();
         _basket.emplace( _shopID );
         _wallet.clear();
         if ( _startingGold > 0 )
             _wallet.add( _currency, _startingGold );
+        _npcWallet.clear();
+        if ( _npcStartingGold > 0 )
+            _npcWallet.add( _currency, _npcStartingGold );
         _bShelvesDirty = SW_TRUE;
         return true;
     }
@@ -323,6 +364,21 @@ namespace sw
         desc._commissionPercent = _commissionPercent;
         desc._expiryDays        = _expiryDays;
         return PlayerStall{ pDatabase->requireItemCatalog(), desc };
+    }
+
+    optional<AuctionHouse> CommerceDemoComponent::makeAuction() const
+    {
+        const AppearanceDatabase* const pDatabase = game::findSubsystem<AppearanceDatabase>();
+        if ( pDatabase == nullptr )
+            return nullopt;
+        AuctionRules rules{};
+        rules._currency             = _currency;
+        rules._maxListingsPerSeller = CommerceDemoInternal::kMaxAuctionListings;
+        rules._durationDays         = _auctionDays;
+        rules._depositPercent       = _auctionDepositPercent;
+        rules._commissionPercent    = _auctionCommissionPercent;
+        rules._historyLimit         = CommerceDemoInternal::kAuctionHistory;
+        return AuctionHouse{ pDatabase->requireItemCatalog(), rules };
     }
 
     BankAccount CommerceDemoComponent::makeBank() const
@@ -387,7 +443,7 @@ namespace sw
         command._third     = reader.readVarInt<int32>();
         vector<uint8> nameBytes;
         const bool    bNameRead = reader.readBlob( nameBytes, CommerceDemoInternal::kMaxNameBytes );
-        const bool    bBroken   = bNameRead == false || reader.hasFailed() || op > static_cast<uint32>( CommerceOp::AdvanceDay );
+        const bool    bBroken   = bNameRead == false || reader.hasFailed() || op > static_cast<uint32>( CommerceOp::AuctionClaim );
         if ( bBroken || isStarted() == false )
         {
             SW_LOG_ERROR_ID( "CommerceDemo.RecordedCommandSkipped", "A recorded commerce command could not be replayed (broken bytes or the demo has not started)" );
@@ -477,7 +533,19 @@ namespace sw
                 _board->advanceDay();
                 _contract.advanceDay();
                 _stall->advanceDay();
+                _auction->advanceDay();
                 _lastResult = hashed_string( "Ok" );
+                break;
+            }
+            case CommerceOp::AuctionBid:
+            {
+                const bool bPlayer = command._name == hashed_string( CommerceDemoInternal::kPlayerName );
+                setResult( _auction->bid( command._name, bPlayer ? _wallet : _npcWallet, command._first, command._second ) );
+                break;
+            }
+            case CommerceOp::AuctionCancel:
+            {
+                setResult( _auction->cancel( hashed_string( CommerceDemoInternal::kPlayerName ), command._first ) );
                 break;
             }
             case CommerceOp::Checkout:
@@ -486,6 +554,8 @@ namespace sw
             case CommerceOp::SendParcel:
             case CommerceOp::ListStall:
             case CommerceOp::ReclaimStall:
+            case CommerceOp::AuctionList:
+            case CommerceOp::AuctionClaim:
             {
                 GameObjectManager* const           pManager   = findMutableManager();
                 CharacterEquipmentComponent* const pCharacter = pManager != nullptr ? CharacterEquipmentComponent::findStarted( *pManager, _characterName ) : nullptr;
@@ -533,6 +603,16 @@ namespace sw
                 setResult( _stall->reclaim( bag ) );
                 break;
             }
+            case CommerceOp::AuctionList:
+            {
+                setResult( _auction->list( hashed_string( CommerceDemoInternal::kPlayerName ), bag, _wallet, command._first, 1, command._second, command._third ) );
+                break;
+            }
+            case CommerceOp::AuctionClaim:
+            {
+                setResult( _auction->claim( hashed_string( CommerceDemoInternal::kPlayerName ), _wallet, bag ) );
+                break;
+            }
             case CommerceOp::Pick:
             case CommerceOp::ReturnItem:
             case CommerceOp::Deposit:
@@ -546,6 +626,8 @@ namespace sw
             case CommerceOp::CompleteJob:
             case CommerceOp::CollectStall:
             case CommerceOp::AdvanceDay:
+            case CommerceOp::AuctionBid:
+            case CommerceOp::AuctionCancel:
             {
                 break; // 가방이 필요 없는 명령은 `run` 이 처리한다
             }
@@ -647,6 +729,26 @@ namespace sw
         return submit( CommerceOp::AdvanceDay, hashed_string{}, 0, 0, 0 );
     }
 
+    bool CommerceDemoComponent::auctionList( int32 bagSlot, int32 startPrice, int32 buyoutPrice )
+    {
+        return submit( CommerceOp::AuctionList, hashed_string{}, bagSlot, startPrice, buyoutPrice );
+    }
+
+    bool CommerceDemoComponent::auctionBid( const hashed_string& bidder, int32 listingID, int32 amount )
+    {
+        return submit( CommerceOp::AuctionBid, bidder, listingID, amount, 0 );
+    }
+
+    bool CommerceDemoComponent::auctionCancel( int32 listingID )
+    {
+        return submit( CommerceOp::AuctionCancel, hashed_string{}, listingID, 0, 0 );
+    }
+
+    bool CommerceDemoComponent::auctionClaim()
+    {
+        return submit( CommerceOp::AuctionClaim, hashed_string{}, 0, 0, 0 );
+    }
+
     void CommerceDemoComponent::updateGame( GameSeconds /*frameTime*/ )
     {
         if ( _bShelvesDirty == SW_TRUE )
@@ -704,6 +806,10 @@ namespace sw
         const bool bStallRead = io.valueMade( _stall, [this]()
         { return makeStall(); } );
         if ( bStallRead == false )
+            return;
+        const bool bAuctionRead = io.valueMade( _auction, [this]()
+        { return makeAuction(); } );
+        if ( bAuctionRead == false )
             return;
         const bool bBasketRead = io.valueMade( _basket, [this]()
         { return optional<ShoppingBasket>{ ShoppingBasket{ _shopID } }; } );

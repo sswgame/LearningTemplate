@@ -2,6 +2,7 @@
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
+#include "Game/Framework/Runtime/Gameplay/Inventory/AuctionHouse.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/BankAccount.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/DeliveryBoard.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -371,6 +372,67 @@ SW_TEST_CASE( CommerceTest, StallSellsAtValueAndExpiresOverpriced )
     SW_EXPECT_EQUAL( 1, bag.getItemCount( CommerceFixture::name( "potion" ) ) );
     SW_EXPECT_TRUE( restored.collect( fixture._wallet ) == sw::StallResult::Ok );
     SW_EXPECT_EQUAL( 118, fixture._wallet.getBalance( CommerceFixture::gold() ) );
+}
+
+SW_TEST_CASE( CommerceTest, AuctionEscrowsBidsAndSettlesByMail )
+{
+    CommerceFixture  fixture;
+    sw::AuctionRules rules{};
+    rules._currency             = CommerceFixture::gold();
+    rules._maxListingsPerSeller = 2;
+    rules._durationDays         = 2;
+    rules._depositPercent       = 10;
+    rules._commissionPercent    = 10;
+    rules._historyLimit         = 4;
+    sw::AuctionHouse auction{ fixture._items, rules };
+    sw::Inventory    bag{ fixture._items, 4 };
+    SW_REQUIRE_TRUE( bag.addStack( CommerceFixture::stack( "sword", 1 ) ) );
+    SW_REQUIRE_TRUE( bag.addStack( CommerceFixture::stack( "gem", 1 ) ) );
+    SW_REQUIRE_TRUE( bag.addStack( CommerceFixture::stack( "sigil", 1 ) ) );
+    const sw::hashed_string player = CommerceFixture::name( "Player" );
+    const sw::hashed_string npc    = CommerceFixture::name( "Npc" );
+    const sw::hashed_string second  = CommerceFixture::name( "Second" );
+    sw::Wallet              npcWallet;
+    sw::Wallet              secondWallet;
+    npcWallet.add( CommerceFixture::gold(), 100 );
+    secondWallet.add( CommerceFixture::gold(), 100 );
+
+    int32 swordID = 0;
+    SW_EXPECT_TRUE( auction.list( player, bag, fixture._wallet, 2, 1, 20, 0 ) == sw::AuctionResult::Bound );
+    SW_EXPECT_TRUE( auction.list( player, bag, fixture._wallet, 0, 1, 20, 19 ) == sw::AuctionResult::InvalidPrice );
+    SW_REQUIRE_TRUE( auction.list( player, bag, fixture._wallet, 0, 1, 20, 50, &swordID ) == sw::AuctionResult::Ok );
+    SW_EXPECT_EQUAL( 98, fixture._wallet.getBalance( CommerceFixture::gold() ) );
+    SW_EXPECT_EQUAL( 50, auction.findCheapestBuyout( CommerceFixture::name( "sword" ) ) );
+
+    SW_EXPECT_TRUE( auction.bid( player, fixture._wallet, swordID, 30 ) == sw::AuctionResult::OwnListing );
+    SW_EXPECT_TRUE( auction.bid( npc, npcWallet, swordID, 19 ) == sw::AuctionResult::BidTooLow );
+    SW_EXPECT_TRUE( auction.bid( npc, npcWallet, swordID, 20 ) == sw::AuctionResult::Ok );
+    SW_EXPECT_TRUE( auction.cancel( player, swordID ) == sw::AuctionResult::HasBids );
+    SW_EXPECT_TRUE( auction.bid( second, secondWallet, swordID, 20 ) == sw::AuctionResult::BidTooLow );
+    SW_EXPECT_TRUE( auction.bid( second, secondWallet, swordID, 21 ) == sw::AuctionResult::Ok );
+    SW_EXPECT_TRUE( auction.claim( npc, npcWallet, bag ) == sw::AuctionResult::Ok );
+    SW_EXPECT_EQUAL( 100, npcWallet.getBalance( CommerceFixture::gold() ) ); // 밀린 입찰금은 돌려받는다
+
+    auction.advanceDay();
+    auction.advanceDay();
+    SW_EXPECT_TRUE( auction.getListings().empty() );
+    SW_EXPECT_EQUAL( 21, auction.computeAveragePrice( CommerceFixture::name( "sword" ) ) );
+    SW_EXPECT_TRUE( auction.claim( player, fixture._wallet, bag ) == sw::AuctionResult::Ok );
+    SW_EXPECT_EQUAL( 119, fixture._wallet.getBalance( CommerceFixture::gold() ) ); // 21 - 수수료 2 + 보증금 2
+
+    // 유찰 — 저장을 지나 돌려받고 보증금은 잃는다
+    SW_REQUIRE_TRUE( auction.list( player, bag, fixture._wallet, 1, 1, 100, 0 ) == sw::AuctionResult::Ok );
+    sw::Archive archive;
+    auction.writeState( archive );
+    archive.setReadModeAndResetPosition( true );
+    sw::AuctionHouse restored{ fixture._items, rules };
+    SW_REQUIRE_TRUE( restored.readState( archive ) );
+    restored.advanceDay();
+    restored.advanceDay();
+    SW_EXPECT_EQUAL( 1, restored.countMail( player ) );
+    SW_EXPECT_TRUE( restored.claim( player, fixture._wallet, bag ) == sw::AuctionResult::Ok );
+    SW_EXPECT_EQUAL( 1, bag.getItemCount( CommerceFixture::name( "gem" ) ) );
+    SW_EXPECT_EQUAL( 109, fixture._wallet.getBalance( CommerceFixture::gold() ) );
 }
 
 SW_TEST_FILE_END()
