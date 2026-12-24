@@ -42,5 +42,12 @@
 	<Expect watch="Object.Z" target="BlindHunter" atMost="0.1"/>
 	<DevCommand line="noise.report Alarm 15"/>
 	<WaitUntil watch="Object.Z" target="BlindHunter" atLeast="5" timeoutFrames="300"/>
+
+	<!-- ⑤ 물속에서 숨이 줄고 나오면 찬다 -->
+	<Expect watch="Needs.LowestRatio" target="Diver" equals="1"/>
+	<DevCommand line="object.place Diver 240 0.5 8"/>
+	<WaitUntil watch="Needs.LowestRatio" target="Diver" atMost="0.8" timeoutFrames="600"/>
+	<DevCommand line="object.place Diver 240 0.5 0"/>
+	<WaitUntil watch="Needs.LowestRatio" target="Diver" equals="1" timeoutFrames="600"/>
 	<Pass/>
 </Scenario>

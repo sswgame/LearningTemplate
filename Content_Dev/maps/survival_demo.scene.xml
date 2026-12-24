@@ -94,5 +94,43 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<!-- 물속 — 지역은 물리 몸을 든 대상만 고르므로(움직이는 강체) 잠수부는 정적 바닥 위의 상자다 -->
+		<entity id="11" name="DiveFloor">
+			<GameObject _schemaVersion="0" _name="DiveFloor" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="240,-0.25,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="6,0.25,12" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="12" name="Diver">
+			<GameObject _schemaVersion="0" _name="Diver" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="240,0.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="Default" _mass="70">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.25,0.5,0.25" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<NeedsComponent _localID="8802144070180012009" _catalog="guid:3b8e1f6a2c9d4750a4f10d7e9c52b813" _secondsPerUnit="1" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="13" name="Water">
+			<GameObject _schemaVersion="0" _name="Water" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="240,0,8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<ZoneVolumeComponent _localID="4170813354090212695" _zoneProfile="guid:7d2a4c91e5b84f06a3c1d9e8b2f45a17" _shape="Box" _halfExtents="3,2,3" _pullCenterOffset="0,0,0" _lifetime="0" _growthRate="0" _maxGrowth="0" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 	</entities>
 </Scene>

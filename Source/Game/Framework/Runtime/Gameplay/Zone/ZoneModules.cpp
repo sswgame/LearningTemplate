@@ -26,6 +26,7 @@
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 #include "Game/Framework/Runtime/Character/AI/Blackboard.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/IZoneModuleProcessor.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneCompiledModule.h"
 
@@ -325,6 +326,48 @@ namespace sw
         };
 
         /**
+         * @brief 몸의 환경 값입니다 — 안에 있는 동안 대상 `NeedsComponent` 의 입력(`underwater` · `cold` …)에 값을 두고, 나가면 0 으로 돌립니다(물속 · 모닥불 · 추위 · 방사능).
+         */
+        class ZoneNeedsEnvironmentProcessor final : public IZoneModuleProcessor
+        {
+        public:
+            const utf8*       getKindName() const override { return "NeedsEnvironment"; }
+            GameplayAuthority getAuthority() const override { return GameplayAuthority::Server; } // 몸 상태는 게임 상태다
+            void              collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const override
+            {
+                outListInfo.resize( SlotCount );
+                outListInfo[Key]   = ZoneParamInfo{ "key", ZoneParamKind::Text, nullptr };
+                outListInfo[Value] = ZoneParamInfo{ "value", ZoneParamKind::Number, "1" };
+            }
+
+            // shortcut: 같은 입력의 지역 둘에서 하나를 나가면 한 프레임 0 이 된다(남은 지역이 다음 프레임에 다시 쓴다). 그 한 프레임이 문제면 출처별 합산으로 바꾼다.
+            void onStay( ZoneEventContext& context, float32 /*deltaTime*/ ) const override
+            {
+                const bool bOn = context._bConditionTrue == SW_TRUE;
+                write( context, bOn ? context._pModule->evaluateNumber( Value, context._world ) : 0.0f );
+            }
+
+            void onExit( ZoneEventContext& context ) const override { write( context, 0.0f ); }
+
+        private:
+            /** @brief `collectParamInfo` 표의 칸 번호입니다(`ZoneCompiledModule::getParam`). */
+            ENUM()
+            enum Slot : uint32
+            {
+                Key = 0,
+                Value,
+                SlotCount
+            };
+
+            static void write( const ZoneEventContext& context, float32 value )
+            {
+                NeedsComponent* const pNeeds = context._pTarget != nullptr ? context._pTarget->getComponent<NeedsComponent>() : nullptr;
+                if ( pNeeds != nullptr ) // 몸 상태가 없는 대상(물체)은 할 일이 없다
+                    pNeeds->setEnvironment( context._pModule->getTextName( Key ), value );
+            }
+        };
+
+        /**
          * @brief NPC 의 판단 질의입니다 — 안에 있는 동안 대상 AI 의 블랙보드 키에 값을 두고, 나가면 지웁니다. 행동 트리 · 스케줄이 "지금 어느 지역 · 무엇을 받나" 를 이 키로 읽는다.
          */
         class ZoneBlackboardProcessor final : public IZoneModuleProcessor
@@ -593,6 +636,7 @@ namespace sw
     SW_ZONE_MODULE( Action, ZoneActionProcessor );
     SW_ZONE_MODULE( PhysicsField, ZonePhysicsFieldProcessor );
     SW_ZONE_MODULE( Blackboard, ZoneBlackboardProcessor );
+    SW_ZONE_MODULE( NeedsEnvironment, ZoneNeedsEnvironmentProcessor );
     SW_ZONE_MODULE( NavArea, ZoneNavAreaProcessor );
     SW_ZONE_MODULE( SurfaceChannel, ZoneSurfaceChannelProcessor );
     SW_ZONE_MODULE( SurfaceStamp, ZoneSurfaceStampProcessor );
