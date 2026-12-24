@@ -258,7 +258,9 @@ namespace sw
         /** @brief 바깥 문서의 숫자 · 숫자 글을 둘 다 받는 칸입니다(PROPERTY(LooseNumber)). */
         uint8 _bLooseNumber : 1;
         /** @brief 자동 읽기(`readProperties`)가 건너뛰고 주인의 손 코드가 읽는 칸입니다(PROPERTY(HandRead)). */
-        uint8 _bHandRead        : 1;
+        uint8 _bHandRead : 1;
+        /** @brief 선언하지 않은 이름의 속성을 모두 받는 목록 칸입니다(PROPERTY(ExtraAttributes)). 컨테이너가 아닌 칸에 달면 파서 오류입니다. */
+        uint8 _bExtraAttributes : 1;
         uint8 _bHideInInspector : 1;
         /**
          * @brief 값이 객체 밖에 있습니다 — `PROPERTY` 가 필드가 아니라 값 참조(`T&`)를 돌려주는 인자 없는 메서드에 붙었습니다.

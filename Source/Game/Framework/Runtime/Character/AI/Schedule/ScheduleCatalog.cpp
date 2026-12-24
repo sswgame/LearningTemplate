@@ -27,20 +27,19 @@ namespace sw
             static bool acceptAnyName( const utf8* ) { return true; }
 
             /**
-             * @brief 시각 칸 @p text(@p def 의 PROPERTY)를 분으로 읽는다. 속성이 없거나 깨졌으면(깨진 경우 @p inoutbValid 를 내린다) 값이 없다.
+             * @brief 시각 칸 @p text(@p def 의 PROPERTY)를 분으로 바꾼다. 적지 않았거나 깨졌으면(깨진 경우 @p inoutbValid 를 내린다) 값이 없다.
              *        없을 때의 값은 호출부가 정한다.
              */
             template <typename TDef>
-            [[nodiscard]] static optional<int32> readClock( const XMLNode& node, const TDef& def, const string& text, ValidationContext& context, string_view ownerName,
-                                                            bool& inoutbValid )
+            [[nodiscard]] static optional<int32> readClock( const TDef& def, const optional<string>& text, ValidationContext& context, string_view ownerName, bool& inoutbValid )
             {
-                const string name = XMLFields::getFieldAttributeName( def, text );
-                if ( node.hasAttribute( name.c_str() ) == false )
+                if ( text.has_value() == false )
                     return nullopt;
                 int32 minutes = 0;
-                if ( ScheduleCatalog::parseClockMinutes( text, minutes ) )
+                if ( ScheduleCatalog::parseClockMinutes( *text, minutes ) )
                     return minutes;
-                context.addWarning( "Schedule.TimeInvalid", "'%#' has an invalid %# time '%#' (expected H:MM in 0:00..24:00)", ownerName, name.c_str(), text.c_str() );
+                context.addWarning( "Schedule.TimeInvalid", "'%#' has an invalid %# time '%#' (expected H:MM in 0:00..24:00)", ownerName,
+                                    XMLFields::getFieldAttributeName( def, text ).c_str(), text->c_str() );
                 inoutbValid = false;
                 return nullopt;
             }
@@ -261,8 +260,8 @@ namespace sw
     {
         using Internal             = ScheduleCatalogInternal;
         auto [appointment, bValid] = XMLFields::readProperties<ScheduleAppointmentDef>( node, context, &XMLFields::isFieldName<ScheduleConditionParams> );
-        appointment._startMinute   = Internal::readClock( node, appointment, appointment._startText, context, pID, bValid ).value_or( -1 );
-        appointment._endMinute     = Internal::readClock( node, appointment, appointment._endText, context, pID, bValid ).value_or( -1 );
+        appointment._startMinute   = Internal::readClock( appointment, appointment._startText, context, pID, bValid ).value_or( -1 );
+        appointment._endMinute     = Internal::readClock( appointment, appointment._endText, context, pID, bValid ).value_or( -1 );
         bValid                     = appointment._condition.load( node, _conditionSchema, context, pID ) && bValid;
         const bool bBadSpan        = appointment._startMinute < 0 || appointment._endMinute <= appointment._startMinute;
         if ( bValid && bBadSpan )
@@ -410,10 +409,10 @@ namespace sw
         auto [blockDef, bPropertiesValid] = XMLFields::readProperties<ScheduleBlockDef>( node, context, &XMLFields::isFieldName<ScheduleConditionParams> );
         outBlock                          = std::move( blockDef );
         bPropertiesValid                  = outBlock._condition.load( node, _conditionSchema, context, ownerName ) && bPropertiesValid;
-        if ( node.hasAttribute( XMLFields::getFieldAttributeName( outBlock, outBlock._onStartText ).c_str() ) )
-            bPropertiesValid = GameActionCall::compileText( outBlock._onStartText, context.getSourceLabel(), outBlock._onStart ) && bPropertiesValid;
-        if ( node.hasAttribute( XMLFields::getFieldAttributeName( outBlock, outBlock._onEndText ).c_str() ) )
-            bPropertiesValid = GameActionCall::compileText( outBlock._onEndText, context.getSourceLabel(), outBlock._onEnd ) && bPropertiesValid;
+        if ( outBlock._onStartText.has_value() )
+            bPropertiesValid = GameActionCall::compileText( *outBlock._onStartText, context.getSourceLabel(), outBlock._onStart ) && bPropertiesValid;
+        if ( outBlock._onEndText.has_value() )
+            bPropertiesValid = GameActionCall::compileText( *outBlock._onEndText, context.getSourceLabel(), outBlock._onEnd ) && bPropertiesValid;
         if ( bPropertiesValid == false )
         {
             context.addError( "ScheduleCatalog.BlockInvalidFieldsSkipped", "'%#' has a block with invalid fields - skipped", ownerName );
@@ -458,7 +457,7 @@ namespace sw
                 const ScheduleAppointmentDef* pAppointment = findAppointment( outBlock._appointment );
                 if ( pAppointment == nullptr )
                     return false; // 모르는 약속은 참조 표가 남기고 로드를 실패시킨다(빈 약속은 Required 가 아니라 여기서 빠진다)
-                if ( outBlock._startText.empty() == false || outBlock._endText.empty() == false )
+                if ( outBlock._startText.has_value() || outBlock._endText.has_value() )
                     context.addWarning( "ScheduleCatalog.BlockOwnStartEnd", "'%#' has a %# block with its own start/end - the appointment's time is used", ownerName, outBlock._activity.c_str() );
                 outBlock._startMinute = pAppointment->_startMinute;
                 outBlock._endMinute   = pAppointment->_endMinute;
@@ -470,8 +469,8 @@ namespace sw
                 break;
             }
         }
-        outBlock._startMinute = Internal::readClock( node, outBlock, outBlock._startText, context, ownerName, bValid ).value_or( -1 );
-        outBlock._endMinute   = Internal::readClock( node, outBlock, outBlock._endText, context, ownerName, bValid ).value_or( -1 );
+        outBlock._startMinute = Internal::readClock( outBlock, outBlock._startText, context, ownerName, bValid ).value_or( -1 );
+        outBlock._endMinute   = Internal::readClock( outBlock, outBlock._endText, context, ownerName, bValid ).value_or( -1 );
         // `overnight="true"` 인 칸은 끝이 시작보다 이른 것이 정상이다(22:00–6:00, 자정을 넘는다). 끝이 0:00 이면 24:00 으로 읽는다.
         // 표시가 없는 칸의 start ≥ end 는 실수라서 아래에서 경고하고 뺀다.
         const bool bWrapsMidnight = bValid && outBlock._bOvernight && outBlock._startMinute > 0 && 0 <= outBlock._endMinute &&

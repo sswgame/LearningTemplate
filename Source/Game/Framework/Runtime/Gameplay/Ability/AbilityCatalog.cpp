@@ -10,7 +10,6 @@
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/Gameplay/Behavior/AttributeRegistry.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
@@ -99,11 +98,13 @@ namespace sw
                 outModifier._backingAttribute             = params._backing; // 아래에서 AttributeBased 일 때 필수로 확인한다
                 outModifier._setByCallerName              = params._name;    // 아래에서 SetByCaller 일 때 필수로 확인한다
                 outModifier._bFromSource                  = StringUtil::equals( params._from, "Target" ) ? SW_FALSE : SW_TRUE;
-                if ( params._table.empty() == false && XMLReadUtil::parseFloatList( params._table, kMaxLevelTableCount, outModifier._scalableMagnitude._listValue ) == false )
+                if ( params._table.size() > kMaxLevelTableCount )
                 {
-                    context.addError( "AbilityCatalog.EffectModifierInvalidTable", "이펙트 '%#' 의 '%#' 모디파이어 table=\"%#\" 은 숫자 목록이 아니다 - 이펙트를 건너뛴다", pEffectID, outModifier._attribute.c_str(), params._table.c_str() );
+                    context.addError( "AbilityCatalog.EffectModifierInvalidTable", "이펙트 '%#' 의 '%#' 모디파이어 table 이 %# 칸이라 상한 %# 을 넘는다 - 이펙트를 건너뛴다", pEffectID, outModifier._attribute.c_str(),
+                                      static_cast<uint32>( params._table.size() ), kMaxLevelTableCount );
                     return false;
                 }
+                outModifier._scalableMagnitude._listValue = std::move( params._table );
 
                 // 빠진 칸 · 모르는 값은 그 모디파이어만 빼고 이펙트를 남기지 않는다 — 피해 이펙트가 조용히 아무것도 하지 않게 된다.
                 const bool bUnknownFrom = params._from.empty() == false && StringUtil::equals( params._from, "Target" ) == false && StringUtil::equals( params._from, "Source" ) == false;
@@ -388,8 +389,11 @@ namespace sw
 
         for ( const XMLNode executionNode : node.children( "Execution" ) )
         {
-            const hashed_string className( executionNode.getAttributeText( "class" ) ); // 인자는 실행 클래스가 읽는다(클래스 이름 필수)
-            if ( className.empty() )
+            // 인자는 실행 클래스가 제 스키마로 읽는다 — 여기서는 클래스 이름만 본다.
+            const auto [execution, bExecutionRead] = XMLFields::readProperties<AbilityClassParams>( executionNode, context, []( const utf8* )
+            { return true; } );
+            const hashed_string className          = execution._class;
+            if ( bExecutionRead == false )
             {
                 context.addError( "AbilityCatalog.EffectExecutionWithoutClass", "effect '%#' has an <Execution> without a class - skipped", pID );
                 return false;

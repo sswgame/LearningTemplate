@@ -38,7 +38,7 @@ namespace sw
 {
     optional<int32> ElementMaterialDef::getParam( const hashed_string& name ) const
     {
-        const Param* pParam = VectorUtil::findBy<&Param::_name>( _listParam, name );
+        const ElementMaterialParam* pParam = VectorUtil::findBy<&ElementMaterialParam::_name>( _listParam, name );
         return pParam != nullptr ? optional<int32>{ pParam->_value } : nullopt;
     }
 
@@ -84,8 +84,8 @@ namespace sw
     {
         if ( VectorUtil::isValidIndex( _listMaterial, material ) == false )
             return;
-        vector<ElementMaterialDef::Param>& listParam = _listMaterial[static_cast<size_t>( material )]._listParam;
-        ElementMaterialDef::Param*         pParam    = VectorUtil::findBy<&ElementMaterialDef::Param::_name>( listParam, name );
+        vector<ElementMaterialParam>& listParam = _listMaterial[static_cast<size_t>( material )]._listParam;
+        ElementMaterialParam*         pParam    = VectorUtil::findBy<&ElementMaterialParam::_name>( listParam, name );
         if ( pParam == nullptr )
         {
             pParam        = &listParam.emplace_back();
@@ -281,27 +281,14 @@ namespace sw
 
     bool ElementRuleCatalog::loadMaterial( const XMLNode& child, ValidationContext& context )
     {
-        // 머리 칸 밖의 속성은 모두 수치 이름이라 받아 둔다.
-        auto [head, bValid]            = XMLFields::readProperties<ElementMaterialParams>( child, context, []( const utf8* )
-                   { return true; } );
-        const optional<int32> material = addMaterial( head._id, head._flags );
+        auto [params, bValid]          = XMLFields::readProperties<ElementMaterialParams>( child, context );
+        const optional<int32> material = addMaterial( params._id, params._flags );
         if ( material.has_value() == false )
         {
-            context.addWarning( "ElementRuleCatalog.MaterialIdDuplicateNames", "<Material id=\"%#\"> is a duplicate or names an undeclared flag", head._id.c_str() );
+            context.addWarning( "ElementRuleCatalog.MaterialIdDuplicateNames", "<Material id=\"%#\"> is a duplicate or names an undeclared flag", params._id.c_str() );
             return false;
         }
-        for ( XMLAttribute attribute = child.getFirstAttribute(); attribute; attribute = attribute.getNext() )
-        {
-            if ( XMLFields::isFieldName<ElementMaterialParams>( attribute.getName() ) )
-                continue;
-            int32 value{ 0 };
-            if ( XMLReadUtil::readAttribute( child, attribute.getName(), Requirement::Required, context, value ) == false )
-            {
-                bValid = false;
-                continue;
-            }
-            setMaterialParam( *material, hashed_string( attribute.getName() ), value );
-        }
+        _listMaterial[static_cast<size_t>( *material )]._listParam = std::move( params._listParam );
         return bValid;
     }
 

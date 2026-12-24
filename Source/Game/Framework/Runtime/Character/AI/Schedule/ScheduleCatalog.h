@@ -129,9 +129,9 @@ namespace sw
         GameActionCall    _onEnd{};   ///< 활동을 끝낼 때 부르는 동작(`onEnd`)
         // 동작 호출 글 · 시각 글은 읽기가 `_onStart` · `_startMinute` 로 옮긴다.
         PROPERTY( Name = "onStart" )
-        string _onStartText{};
+        optional<string> _onStartText{};
         PROPERTY( Name = "onEnd" )
-        string _onEndText{};
+        optional<string> _onEndText{};
         PROPERTY()
         bool _bOvernight{ false };
         PROPERTY()
@@ -145,11 +145,11 @@ namespace sw
         PROPERTY()
         hashed_string _animation{}; ///< 비면 활동 종류의 기본 애니메이션
         PROPERTY( Name = "start" )
-        string _startText{}; ///< `HH:MM`
+        optional<string> _startText{}; ///< `HH:MM`
         PROPERTY( Name = "end" )
-        string _endText{};
-        int32  _startMinute{ 0 }; ///< 읽을 때 `_startText` 에서 만든다
-        int32  _endMinute{ 0 };
+        optional<string> _endText{};
+        int32            _startMinute{ 0 }; ///< 읽을 때 `_startText` 에서 만든다
+        int32            _endMinute{ 0 };
         PROPERTY( Name = "every", Min = 1 )
         int32 _wanderMinutes{ 20 }; ///< `Wander` 가 한 위치에 머무는 분
         PROPERTY( Min = 0 )
@@ -252,11 +252,11 @@ namespace sw
         ScheduleCondition     _condition{};
         vector<hashed_string> _listAttendee{}; ///< 읽을 때 채운다(읽은 순서)
         PROPERTY( Name = "start" )
-        string _startText{}; ///< `HH:MM`
+        optional<string> _startText{}; ///< `HH:MM`
         PROPERTY( Name = "end" )
-        string _endText{};
-        int32  _startMinute{ 0 }; ///< 읽을 때 `_startText` 에서 만든다
-        int32  _endMinute{ 0 };
+        optional<string> _endText{};
+        int32            _startMinute{ 0 }; ///< 읽을 때 `_startText` 에서 만든다
+        int32            _endMinute{ 0 };
         PROPERTY( Name = "wait", Min = 0 )
         int32 _waitMinutes{ 30 }; ///< 시작 뒤 이만큼 기다려도 모두 오지 않으면 그날 약속은 깨진다
         PROPERTY()

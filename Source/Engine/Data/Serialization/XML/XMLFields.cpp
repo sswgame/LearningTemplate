@@ -120,6 +120,33 @@ namespace sw
                 return bValid;
             }
 
+            /**
+             * @brief 선언하지 않은 이름의 속성 하나를 열린 이름 목록(`PROPERTY( ExtraAttributes )`)에 더합니다. 첫 원소를 더할 때 옛 목록을 비웁니다.
+             * @return 이름이나 값을 원소 구조체의 첫 두 칸으로 읽지 못하면 false 입니다. 그 원소는 더하지 않습니다.
+             */
+            [[nodiscard]] static bool appendExtraAttribute( const PropertyInfo& prop, void* pInstance, size_t elementIndex, string_view name, string_view value, const SerializeContext& context )
+            {
+                const ISequenceContainerWrapper* const pSequence    = prop.findFlatSequence();
+                const TypeInfo* const                  pElementType = ValueSerializer::findNestedObjectType( prop._container._elementTypeName, prop.findElementBinding(), context );
+                const bool                             bNamedValue  = pSequence != nullptr && pElementType != nullptr && pElementType->getProperties().size() >= 2;
+                SW_ASSERT( bNamedValue && "PROPERTY( ExtraAttributes ) needs a list of structs (name, value)" );
+                if ( bNamedValue == false )
+                    return false;
+                void* const pContainer = prop.getRawPointer( pInstance );
+                if ( elementIndex == 0 )
+                    pSequence->clear( pContainer );
+                const bool bAppended = pSequence->appendElement( pContainer, elementIndex, SW_DELEGATE_LAMBDA( ElementFillDelegate, [&]( void* pElement ) -> bool
+                {
+                    const PropertyListView listField = pElementType->getProperties();
+                    return PropertySerializer::applyPropertyText( listField[0], MutableObjectAddress{ pElement }, name, context ) &&
+                           PropertySerializer::applyPropertyText( listField[1], MutableObjectAddress{ pElement }, value, context );
+                } ) );
+                // 못 읽은 원소는 기본값인 채 끝에 남는다 — 범위 검사 · 쓰는 쪽이 그 값을 데이터로 보지 않게 뺀다.
+                if ( bAppended == false && elementIndex < pSequence->getSize( pContainer ) )
+                    (void)pSequence->eraseAt( pContainer, elementIndex );
+                return bAppended;
+            }
+
             /** @brief 칸이 하나뿐인 구조체 값(목록이면 `TagContainer`, 글이면 `LedgerAssetID`)이면 그 형식입니다. 속성 글을 그 한 칸으로 읽는다. */
             [[nodiscard]] static const TypeInfo* findSingleFieldStruct( const PropertyInfo& prop, const SerializeContext& context )
             {
@@ -228,9 +255,14 @@ namespace sw
         vector<string> listAttributeName;
         vector<uint8>  listWritten( listProperty.size(), uint8{ 0 } ); // 범위는 적힌 칸만 본다 — 적지 않은 칸은 코드의 초기값이다
         listAttributeName.reserve( listProperty.size() );
-        for ( const PropertyInfo& prop : listProperty )
+        optional<size_t> extraProperty; // 선언하지 않은 이름을 받는 목록 칸(`PROPERTY( ExtraAttributes )`)
+        size_t           extraCount = 0;
+        for ( size_t propIndex = 0; propIndex < listProperty.size(); ++propIndex )
         {
+            const PropertyInfo& prop = listProperty[propIndex];
             listAttributeName.push_back( XMLFields::getAttributeName( prop ) );
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kExtraAttributes ) )
+                extraProperty = propIndex;
         }
 
         // 1) 적힌 속성마다 칸을 찾아 읽는다. 모르는 이름은 오타다 — 조용히 넘기면 그 칸은 기본값으로 남는다.
@@ -241,15 +273,31 @@ namespace sw
             const PropertyInfo* pFound = nullptr;
             for ( size_t propIndex = 0; propIndex < listProperty.size(); ++propIndex )
             {
-                if ( hashed_string::matchesWrittenName( attributeName, listAttributeName[propIndex] ) == false )
+                // 열린 이름 목록은 제 칸 이름으로는 읽지 않는다 — 그 이름도 데이터가 정한 이름 하나다.
+                if ( extraProperty == propIndex || hashed_string::matchesWrittenName( attributeName, listAttributeName[propIndex] ) == false )
                     continue;
                 pFound = &listProperty[propIndex];
                 // `PROPERTY( HandRead )` 칸은 이름만 이 형식의 칸으로 받는다. 값 · 기본값 되돌리기 · 범위는 주인의 손 코드가 맡는다.
                 listWritten[propIndex] = pFound->_metadata->hasFlag( PropertyMetadataFlag::kHandRead ) ? uint8{ 0 } : uint8{ 1 };
             }
             // 형식의 칸이 먼저다. 다른 읽기가 맡는 이름(@p pfnHandRead) · 공용 머리는 칸이 아닌 이름에만 쓴다(술어가 칸 이름을 덮으면 그 칸이 조용히 기본값으로 남는다).
-            const bool bOtherReader = pfnHandRead != nullptr && pfnHandRead( pAttributeName );
-            const bool bNotAField   = bOtherReader || isCommonHeaderName( attributeName );
+            const bool        bOtherReader = pfnHandRead != nullptr && pfnHandRead( pAttributeName );
+            const utf8* const pValue       = attribute.getValue() != nullptr ? attribute.getValue() : "";
+            const bool        bExtra       = pFound == nullptr && bOtherReader == false && extraProperty.has_value();
+            if ( bExtra )
+            {
+                const PropertyInfo& extra = listProperty[*extraProperty];
+                if ( Internal::appendExtraAttribute( extra, pInstance, extraCount, attributeName, pValue, serializeContext ) )
+                {
+                    ++extraCount;
+                    listWritten[*extraProperty] = uint8{ 1 };
+                    continue;
+                }
+                context.addError( "XMLFields.ValueUnreadable", "<%# %#=\"%#\"> cannot be read as an entry of %#", pElement, attributeName, pValue, extra._typeName.c_str() );
+                bOk = false;
+                continue;
+            }
+            const bool bNotAField = bOtherReader || isCommonHeaderName( attributeName );
             if ( pFound == nullptr && bNotAField )
                 continue;
             if ( pFound == nullptr )
@@ -260,7 +308,6 @@ namespace sw
             }
             if ( pFound->_metadata->hasFlag( PropertyMetadataFlag::kHandRead ) )
                 continue;
-            const utf8* const pValue = attribute.getValue() != nullptr ? attribute.getValue() : "";
             if ( Internal::readAttributeText( *pFound, pInstance, pValue, serializeContext ) == false )
             {
                 context.addError( "XMLFields.ValueUnreadable", "<%# %#=\"%#\"> cannot be read as %#", pElement, attributeName, pValue, pFound->_typeName.c_str() );

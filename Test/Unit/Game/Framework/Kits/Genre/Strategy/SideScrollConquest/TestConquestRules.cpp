@@ -1034,7 +1034,6 @@ SW_TEST_CASE( ConquestTest, CatalogRefusesBrokenElements )
 {
     sw::ConquestCatalog catalog;
     SW_EXPECT_LOG( "ConquestCatalog.ResourceNeedsAmount" );
-    SW_EXPECT_LOG( "StatBlock.AttributeNotNumber" );
     SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
     SW_EXPECT_LOG( "ConquestCatalog.NeutralSiteGarrison" );
     SW_EXPECT_LOG( "Xml.UnknownElement" );

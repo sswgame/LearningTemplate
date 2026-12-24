@@ -31,13 +31,13 @@ SW_TEST_CASE( StatBlockTest, ReadAttributesAddsEveryAttribute )
 /** @brief [StatBlockTest] 숫자가 아니거나 유한하지 않은 속성은 오류이고 더하지 않는다. 오타(`1O`)가 비용 0 으로 바뀌지 않는다 */
 SW_TEST_CASE( StatBlockTest, ReadAttributesRejectsNonNumbers )
 {
-    SW_EXPECT_LOG( "StatBlock.AttributeNotNumber" );
+    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
     XMLDocument document;
     SW_REQUIRE_TRUE( document.parse( R"(<Cost gold="1O" wood="inf" stone="3"/>)" ) );
     StatBlock         stats;
     ValidationContext context( "test" );
     SW_EXPECT_FALSE( stats.readAttributes( document.getRoot( "Cost" ), context ) );
-    SW_EXPECT_EQUAL( 2u, ValidationContextTestAccess::countWithLogID( context, "StatBlock.AttributeNotNumber" ) );
+    SW_EXPECT_EQUAL( 2u, ValidationContextTestAccess::countWithLogID( context, "XMLFields.ValueUnreadable" ) );
     (void)context.report();
     SW_EXPECT_EQUAL( size_t( 1 ), stats.getCount() );
     SW_EXPECT_FALSE( stats.hasValue( hashed_string( "gold" ) ) );

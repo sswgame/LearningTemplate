@@ -23,6 +23,7 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
+#include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
 
 // 접근자 프로퍼티 샘플의 바깥 저장소(헤더의 inline 정의는 모듈마다 사본이 생긴다 — 정의는 여기 한 곳). `sw` 의 정의라 감싸개 밖이다.
 sw::float3 sw::ExternalStorageTestSubject::s_arrExternalPosition[4]{};
@@ -1094,6 +1095,30 @@ SW_TEST_CASE( ReflectionContainersTest, AttributeTextListReadsStructsVectorsAndF
         sw::ValidationContext badContext( "Row" );
         SW_EXPECT_FALSE_MSG( sw::XMLFields::readProperties<sw::TextListSubject>( badRoot, badContext )._bValid, bad._pText );
     }
+}
+
+/**
+ * @brief [ReflectionContainersTest] 선언하지 않은 이름의 속성은 `PROPERTY( ExtraAttributes )` 목록이 적은 차례대로 받는다
+ * @details 선언한 칸이 먼저다. 못 읽은 값은 오류이고 목록에 남지 않으며, 다른 스키마가 맡은 이름은 들지 않는다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, ExtraAttributesCollectUndeclaredNames )
+{
+    sw::XMLDocument   document;
+    const sw::XMLNode root = document.appendRoot( "Row" );
+    root.setAttribute( "wood", "2" );
+    root.setAttribute( "limit", "7" );
+    root.setAttribute( "stone", "many" );
+    root.setAttribute( "kind", "4" );
+    root.setAttribute( "other", "text" );
+    const auto            claimsOther = []( const utf8* pName ) { return sw::XMLNode::isSameName( pName, "other" ); };
+    sw::ValidationContext context( "Row" );
+    const auto [read, bRead] = sw::XMLFields::readProperties<sw::ExtraAttributesSubject>( root, context, +claimsOther );
+    SW_EXPECT_FALSE( bRead );
+    SW_EXPECT_EQUAL( 1u, sw::ValidationContextTestAccess::countWithLogID( context, "XMLFields.ValueUnreadable" ) );
+    SW_EXPECT_EQUAL( 7, read._limit );
+    SW_REQUIRE_EQUAL( size_t( 2 ), read._listEntry.size() );
+    SW_EXPECT_TRUE( read._listEntry[0]._id == sw::hashed_string( "wood" ) && read._listEntry[0]._count == 2 );
+    SW_EXPECT_TRUE( read._listEntry[1]._id == sw::hashed_string( "kind" ) && read._listEntry[1]._count == 4 );
 }
 
 /**

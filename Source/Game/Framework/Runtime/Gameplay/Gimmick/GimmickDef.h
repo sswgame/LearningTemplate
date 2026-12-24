@@ -41,9 +41,25 @@ namespace sw
         float32 _stepTime{ constant::time::kDefaultFixedStepSeconds };
     };
 
-    /** @brief `<Node>` 의 머리 칸입니다. 나머지 속성은 노드 종류의 매개변수입니다. */
+    class XMLCatalogRoot;
+    class XMLDocument;
+    class XMLNode;
+
+    /** @brief 매개변수 하나입니다. 이름과 적힌 문자열을 그대로 담으며, 숫자, 벡터, 이름으로 해석하는 것은 노드 종류가 정합니다. */
     REFLECT()
-    struct SW_GAME_API GimmickNodeHeadParams
+    struct SW_GAME_API GimmickParamDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _name{};
+        PROPERTY()
+        string _text{};
+    };
+
+    /** @brief `<Node>` 의 칸입니다. id · kind 말고는 모두 노드 종류의 매개변수입니다. */
+    REFLECT()
+    struct SW_GAME_API GimmickNodeParams
     {
         REFLECT_BODY();
 
@@ -51,17 +67,8 @@ namespace sw
         hashed_string _id{};
         PROPERTY()
         hashed_string _kind{};
-    };
-
-    class XMLCatalogRoot;
-    class XMLDocument;
-    class XMLNode;
-
-    /** @brief 매개변수 하나입니다. 이름과 적힌 문자열을 그대로 담으며, 숫자, 벡터, 이름으로 해석하는 것은 노드 종류가 정합니다. */
-    struct GimmickParamDef
-    {
-        hashed_string _name{};
-        string        _text{};
+        PROPERTY( ExtraAttributes )
+        vector<GimmickParamDef> _listParam{};
     };
 } // namespace sw
 

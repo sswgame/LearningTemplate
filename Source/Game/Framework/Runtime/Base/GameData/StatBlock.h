@@ -37,7 +37,7 @@ namespace sw
     /**
      * @class StatBlock
      * @brief 넣은 순서를 지키는 작은 이름 → 값 목록입니다(보통 열 개 안팎이라 선형 조회가 맵보다 빠르다).
-     * @details XML 은 `<Stats armor="5" speed="-0.1"/>` 처럼 속성 이름이 곧 능력치 이름입니다. 능력치 종류를 데이터가 정해 칸으로 선언할 수 없으므로 이름이 열린 원소의 읽기는 `readAttributes` 한 곳이 맡는다.
+     * @details XML 은 `<Stats armor="5" speed="-0.1"/>` 처럼 속성 이름이 곧 능력치 이름입니다. 능력치 종류를 데이터가 정해 칸으로 선언할 수 없으므로 값 목록이 모든 속성을 받는다(`PROPERTY( ExtraAttributes )`).
      *          다른 칸과 한 원소에 적을 때는 `PROPERTY` 칸으로 두고 `cost="gold:5 wood:2"` 로 적는다(`XMLFields` 의 목록 칸).
      */
     REFLECT( ReadValidate = validateRead )
@@ -65,7 +65,7 @@ namespace sw
 
         /**
          * @brief 노드의 속성을 능력치로 읽어 더합니다. 모두 유한한 숫자여야 합니다.
-         * @details 숫자가 아니거나 NaN · 무한이면 @p context 에 오류(`StatBlock.AttributeNotNumber`)를 적고 그 속성은 더하지 않는다. 하나라도 틀리면 false 다.
+         * @details 숫자가 아니거나 NaN · 무한이면 @p context 에 오류(`XMLFields.ValueUnreadable`)를 적고 그 속성은 더하지 않는다. 하나라도 틀리면 false 다.
          *          `gold="1O"` 같은 오타를 건너뛰면 그 비용 · 보상이 말없이 0 이 된다(유니티 `ScriptableObject` 검증 · 언리얼 `UDataTable` 가져오기처럼 틀린 칸은 오류다).
          */
         [[nodiscard]] bool readAttributes( const XMLNode& node, ValidationContext& context );
@@ -87,7 +87,7 @@ namespace sw
         float32& getOrCreateValue( const hashed_string& name );
 
     private:
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, ExtraAttributes )
         vector<StatValue> _listValue{};
     };
 } // namespace sw

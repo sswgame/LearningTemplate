@@ -181,6 +181,11 @@ namespace sw
                                         owner );
                 bValid = false;
             }
+            if ( prop._bExtraAttributes == SW_TRUE && prop._container._bIsContainer == SW_FALSE )
+            {
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYExtraAttributesNotList", type._site, "PROPERTY( ExtraAttributes ) on '%#' - the field must be a list of structs (name, value).", owner );
+                bValid = false;
+            }
             if ( prop._bRequired == SW_TRUE && prop._bRequiredAtRoot == SW_TRUE )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRequiredTwice", type._site, "PROPERTY( Required, RequiredAtRoot ) on '%#' - Required already covers every element. Keep one.", owner );

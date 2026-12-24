@@ -118,7 +118,7 @@ namespace sw
         PROPERTY()
         float32 _perLevel{ AbilityEffectModifier{}._scalableMagnitude._perLevel };
         PROPERTY()
-        string _table{}; ///< 레벨 1 부터의 값 목록(`"0,20,45"`). 적으면 `magnitude` · `perLevel` 대신 쓴다
+        vector<float32> _table{}; ///< 레벨 1 부터의 값 목록(`"0,20,45"`). 적으면 `magnitude` · `perLevel` 대신 쓴다
         PROPERTY()
         float32 _coefficient{ AbilityEffectModifier{}._coefficient };
         PROPERTY()

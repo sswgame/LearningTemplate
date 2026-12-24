@@ -120,21 +120,14 @@ namespace sw
 
     bool GimmickDef::loadNode( const XMLNode& element, ValidationContext& context )
     {
-        // 머리 칸 밖의 속성은 모두 노드 종류의 매개변수라 받아 둔다.
-        auto [head, bHead]  = XMLFields::readProperties<GimmickNodeHeadParams>( element, context, []( const utf8* )
-         { return true; } );
-        const bool bUnnamed = head._id.empty() || head._kind.empty();
-        if ( bHead == false || bUnnamed )
+        auto [params, bRead] = XMLFields::readProperties<GimmickNodeParams>( element, context );
+        const bool bUnnamed  = params._id.empty() || params._kind.empty();
+        if ( bRead == false || bUnnamed )
         {
             context.addWarning( "GimmickDef.NodeNeedsBothId", "<Node> needs both id and kind" );
             return false;
         }
-        GimmickNodeDef& node = addNode( head._id, head._kind );
-        for ( XMLAttribute attribute = element.getFirstAttribute(); attribute; attribute = attribute.getNext() )
-        {
-            if ( XMLFields::isFieldName<GimmickNodeHeadParams>( attribute.getName() ) == false )
-                node.setParam( hashed_string( attribute.getName() ), string_view( attribute.getValue() ) );
-        }
+        addNode( params._id, params._kind )._listParam = std::move( params._listParam );
         return true;
     }
 

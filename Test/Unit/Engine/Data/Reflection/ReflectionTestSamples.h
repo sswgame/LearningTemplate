@@ -1383,4 +1383,16 @@ namespace sw
         PROPERTY( Name = "waits", Units = s )
         vector<Duration> _listWait{};
     };
+
+    /** @brief 선언하지 않은 이름을 받는 목록 샘플입니다(`ReflectionContainersTest.ExtraAttributesCollectUndeclaredNames`). */
+    REFLECT()
+    struct ExtraAttributesSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        int32 _limit{ 1 };
+        PROPERTY( ExtraAttributes )
+        vector<TextListEntrySubject> _listEntry{};
+    };
 } // namespace sw
