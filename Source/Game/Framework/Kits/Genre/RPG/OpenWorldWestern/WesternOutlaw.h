@@ -88,6 +88,10 @@ namespace sw
         ChangeClothes,  ///< 갈아입는다(`_id` 는 `<Clothing>`). 변장이라 수배가 빨리 식는다
         SellCarcasses,  ///< 가진 사체를 통째로 정육점에 판다(썩은 사체는 값이 없다). 가죽을 벗긴 사체는 가죽 가방으로 옮겨져 사체에서 빠지므로 여기서는 벗기지 않은 사체만 판다
         SilenceWitness, ///< 이 자리의 목격자를 위협해 입을 막는다(`_id` 는 그 값을 치르는 `<Honor><Action>`). 아직 신고 전인 그 목격자의 신고가 지워진다
+        PickGoods,      ///< 진열대에서 하나를 집는다(`_id` 는 가게가 파는 `<Item>`). 여기부터의 가게 행동은 `WesternStore` 가 한다
+        ReturnGoods,    ///< 집은 것을 모두 제자리에 둔다
+        Checkout,       ///< 계산대에서 바구니를 치른다
+        Cargo,          ///< 든 짐을 말에 싣거나, 든 것이 없으면 내린다
     };
 } // namespace sw
 
@@ -158,6 +162,8 @@ namespace sw
         const WesternSurvival& getSurvival() const { return _survival; }
         /** @brief 지난 `update` 에서 시계가 흐른 게임 시간(시)입니다. 디렉터가 말들에 넘겨 말도 같은 시계로 먹고 솔질이 식는다. */
         float32 getFrameGameHours() const { return _frameGameHours; }
+        /** @brief 지난 `update` 에서 넘어간 날 수입니다(가게 재입고가 읽는다). */
+        int32 getFrameDayCount() const { return _frameDayCount; }
         /** @brief 지난 `update`(`bMounted` 로 불렀을 때)에서 탄 말이 맞아야 할 총상입니다. 디렉터가 말에 적용합니다. */
         float32 getFrameMountDamage() const { return _frameMountDamage; }
         /** @brief 데드아이 켜기 · 끄기 · 표시처럼 생존 상태를 바꾸는 쪽(디렉터)이 씁니다. */
@@ -220,6 +226,7 @@ namespace sw
         float32 _regionBaseTemperature;
         PROPERTY( Transient )
         float32 _frameGameHours{ 0.0f }; ///< 지난 `update` 에서 흐른 게임 시간(시)
+        int32   _frameDayCount{ 0 };     ///< 지난 `update` 에서 넘어간 날 수
         PROPERTY( Transient )
         float32 _frameMountDamage{ 0.0f }; ///< 지난 `update` 에서 탄 말이 맞을 총상
         PROPERTY( RuntimeState )

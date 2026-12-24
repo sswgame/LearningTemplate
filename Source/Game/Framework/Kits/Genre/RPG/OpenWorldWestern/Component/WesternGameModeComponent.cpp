@@ -23,6 +23,7 @@
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionView.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/GoodsDisplayComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawWitnessComponent.h"
@@ -34,12 +35,15 @@ namespace sw
     WesternGameModeComponent::WesternGameModeComponent( GameObject& owner )
         : GameModeComponent{ owner }
         , _outlaw{}
+        , _store{}
         , _pWesternCatalog{}
         , _pItemCatalog{}
+        , _pShopCatalog{}
         , _listLawEvent{}
         , _listHonorEvent{}
         , _listWitness{}
         , _bAutoMountRequested{ SW_FALSE }
+        , _bGoodsDirty{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -63,14 +67,20 @@ namespace sw
             if ( io.check( _pWesternCatalog->getLawCatalog().findRegion( _regionID.key() ) != nullptr ) == false )
                 return;
             _outlaw->relinkCatalog( *_pWesternCatalog, *_pItemCatalog ); // 다시 읽힌 카탈로그면 새 판으로 읽는다
+            if ( _store.has_value() )
+                _store->relink( *_pShopCatalog, *_pItemCatalog );
+            _bGoodsDirty = SW_TRUE;
         }
         io.value( *_outlaw );
+        if ( _store.has_value() )
+            io.value( *_store );
         io.end();
     }
 
     bool WesternGameModeComponent::startGame()
     {
         _outlaw.reset();
+        _store.reset();
         if ( acquireRequired( _westernDataPath, _pWesternCatalog ) == false || acquireBoundCatalog( _pItemCatalog ) == false )
             return false;
         const PawnComponent* pPlayerPawn = findPlayerPawn();
@@ -133,7 +143,7 @@ namespace sw
         WalletComponent* const     pWallet     = PlayerComponentUtil::requireOn<WalletComponent>( *pPlayerState );
         if ( pReputation == nullptr || pWallet == nullptr )
             return false;                                                                  // 까닭은 찾기 · 열기가 남겼다
-        InventoryComponent* const pBag = pPlayerState->getComponent<InventoryComponent>(); // 가방은 선택이다 — 프레리 씬은 붙이지 않는다
+        InventoryComponent* const pBag = pPlayerState->getComponent<InventoryComponent>(); // 가방은 선택이다 — 가게가 있는 맵은 붙여야 한다
         AIPerceptionSettings      sight{};
         sight._sightRange = _witnessSightRange;
         // 전리품 카탈로그는 없다 — 프레리 동물은 전리품 테이블을 적지 않는다(적으면 손질이 오류를 낸다).
@@ -143,7 +153,89 @@ namespace sw
             return false; // 까닭은 무법자가 남겼다
         if ( pWallet->isFreshGame() && _startingMoney > 0 )
             pWallet->getWallet().add( _pWesternCatalog->getCurrency(), _startingMoney );
+        return _shopDataPath.empty() || openStore( *pWallet, pBag );
+    }
+
+    bool WesternGameModeComponent::openStore( WalletComponent& wallet, InventoryComponent* pBag )
+    {
+        if ( acquireRequired( _shopDataPath, _pShopCatalog ) == false )
+            return false;
+        if ( pBag == nullptr || pBag->isOpen() == false )
+        {
+            SW_LOG_ERROR_ID( "WesternGameMode.StoreNeedsBag", "[Western] 가게가 있는 맵은 플레이어 상태에 열린 가방이 있어야 한다 - 판을 열 수 없다" );
+            return false;
+        }
+        _store.emplace( *_pShopCatalog, *_pItemCatalog, _shopID, wallet.getWallet(), pBag->requireInventory() );
+        if ( _store->isOpenable() == false )
+        {
+            SW_LOG_ERROR_ID( "WesternGameMode.StoreNotOpened", "[Western] 가게 '%#' 를 열지 못했다 - 판을 열 수 없다", _shopID.c_str() );
+            _store.reset();
+            return false;
+        }
+        _bGoodsDirty = SW_TRUE;
         return true;
+    }
+
+    void WesternGameModeComponent::updateStore()
+    {
+        GameObjectManager*    pManager = findMutableManager();
+        const SceneComponent* pRoot    = findPlayerScene();
+        const bool            bPlaced  = pManager != nullptr && pRoot != nullptr;
+        if ( _store.has_value() == false || bPlaced == false )
+            return;
+        const int32 dayCount = requireOutlaw().getFrameDayCount();
+        for ( int32 dayIndex = 0; dayIndex < dayCount; ++dayIndex )
+        {
+            _store->advanceDay();
+        }
+        if ( dayCount > 0 )
+            _bGoodsDirty = SW_TRUE;
+        leaveStoreUnpaid( *pManager, pRoot->getWorldPosition() );
+        if ( _bGoodsDirty == SW_TRUE )
+            refreshGoods( *pManager );
+    }
+
+    void WesternGameModeComponent::leaveStoreUnpaid( GameObjectManager& manager, const float3& position )
+    {
+        if ( _store->getBasketItems().isEmpty() )
+            return;
+        const WesternDeedComponent* pCounter = WesternDeedComponent::findFirst( manager, WesternDeedKind::Checkout );
+        const SceneComponent*       pScene   = pCounter != nullptr ? pCounter->findOwnerScene() : nullptr;
+        if ( pScene == nullptr || float3::getDistance( pScene->getWorldPosition(), position ) <= _storeLeaveRange )
+            return;
+        _bGoodsDirty = SW_TRUE;
+        if ( _store->takeUnpaid() == false )
+            return;
+        WesternDeed deed;
+        deed._kind     = WesternDeedKind::Crime;
+        deed._id       = _unpaidCrime.key();
+        deed._position = position;
+        LawWitnessComponent::collect( manager, _listWitness );
+        const bool bWitnessed = requireOutlaw().commitDeed( deed, _listWitness );
+        SW_LOG_INFO_ID( "WesternGameMode.Shoplifted", "[Western] 값을 치르지 않고 가게를 나갔다 - 목격 %#", bWitnessed ? "있음" : "없음" );
+    }
+
+    void WesternGameModeComponent::refreshGoods( GameObjectManager& manager )
+    {
+        _bGoodsDirty = SW_FALSE;
+        ItemStackList shelf;
+        ItemStackList worn;
+        _store->computeShelf( shelf );
+        _store->computeWorn( worn );
+        const GameObject* pPlayer = findGameObject( _player );
+        for ( GoodsDisplayComponent* pDisplay : manager.getComponentRegistry().getAll<GoodsDisplayComponent>() )
+        {
+            const GameObject&           owner = pDisplay->getOwner();
+            const WesternDeedComponent* pDeed = owner.getComponent<WesternDeedComponent>();
+            if ( &owner == pPlayer )
+                pDisplay->setItems( worn );
+            else if ( owner.getComponent<WesternHorseComponent>() != nullptr )
+                pDisplay->setItems( _store->getLoadedItems() );
+            else if ( pDeed != nullptr && pDeed->getKind() == WesternDeedKind::PickGoods )
+                pDisplay->setItems( shelf );
+            else if ( pDeed != nullptr && pDeed->getKind() == WesternDeedKind::Checkout )
+                pDisplay->setItems( _store->getBasketItems() );
+        }
     }
 
     void WesternGameModeComponent::onGameStarted()
@@ -249,6 +341,7 @@ namespace sw
         {
             pHorse->addGameHours( outlaw.getFrameGameHours() ); // 말도 월드 시계로 산다
         }
+        updateStore();
         if ( outlaw.getFrameMountDamage() <= 0.0f )
             return; // 총상이 없는 프레임(거의 전부)은 탄 말을 찾지 않는다
         WesternHorseComponent* pMount = findMountedHorse();
@@ -311,9 +404,13 @@ namespace sw
                 SW_LOG_INFO_ID( "WesternGameMode.DeadEyeMarked", "[Western] dead eye marked '%#' (%# of %#)", pMarked->getOwner().getName().c_str(), static_cast<int32>( outlaw.getSurvival().getMarks().size() ), outlaw.getSurvival().getMarkLimit() );
             return;
         }
-        const WesternDeedComponent* pUsed = WesternDeedComponent::useNearest( *pManager, pRoot->getWorldPosition(), outlaw );
+        // 짐은 걸어서 싣는다 — 탄 채로는 말의 짐 자리가 늘 가장 가까워 다른 행동을 가린다.
+        const bool                  bCanLoad   = _store.has_value() && _store->canToggleCargo();
+        const bool                  bSkipCargo = bCanLoad == false || findMountedHorse() != nullptr;
+        const WesternDeedComponent* pUsed      = WesternDeedComponent::useNearest( *pManager, pRoot->getWorldPosition(), outlaw, _store.findValue(), bSkipCargo );
         if ( pUsed == nullptr )
             return;
+        _bGoodsDirty = SW_TRUE;
         SW_LOG_INFO_ID( "WesternGameMode.DeedDone", "[Western] did the deed at '%#'", pUsed->getOwner().getName().c_str() );
         frightenHorses( *pUsed );
         raiseDeadEyeLevel(); // 사냥 수가 찼으면 다음 데드아이 단계가 열린다

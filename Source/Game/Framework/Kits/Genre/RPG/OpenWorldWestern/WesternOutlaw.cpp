@@ -105,6 +105,7 @@ namespace sw
         _lastClockHours          = clockHours;
         _bClockSeen              = SW_TRUE;
         _frameGameHours          = gameHours;
+        _frameDayCount           = dayCount;
         _frameMountDamage        = 0.0f;
 
         _survival.update( frameTime, gameHours, computeAirTemperature() );
@@ -188,6 +189,13 @@ namespace sw
                     return false;
                 (void)_honor.applyAction( deed._id );
                 return true;
+            }
+            case WesternDeedKind::PickGoods:
+            case WesternDeedKind::ReturnGoods:
+            case WesternDeedKind::Checkout:
+            case WesternDeedKind::Cargo:
+            {
+                return false; // 가게 행동은 `WesternStore::commitDeed` 가 한다
             }
         }
         return false;

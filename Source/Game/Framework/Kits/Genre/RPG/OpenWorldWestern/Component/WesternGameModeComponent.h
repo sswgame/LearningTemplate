@@ -20,9 +20,11 @@
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternOutlaw.h"
+#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternStore.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ShopCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawState.h"
 #include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 
@@ -31,8 +33,10 @@
 
 namespace sw
 {
+    class InventoryComponent;
     class PawnComponent;
     class SceneComponent;
+    class WalletComponent;
     class WesternDeedComponent;
     class WesternHorseComponent;
 
@@ -53,7 +57,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "WWDR" };
+        static constexpr FormatDesc kStateFormat{ "WWDR", 1 }; ///< 1: 가게 상태
 
         explicit WesternGameModeComponent( GameObject& owner );
         ~WesternGameModeComponent() override;
@@ -114,6 +118,19 @@ namespace sw
             { return outlaw.getSurvival().getDeadEyeLevel(); } );
         }
 
+        FUNCTION( Watch = "Western.Basket", Tooltip = "Goods picked and not yet paid on the western game mode on target" )
+        optional<int32> countBasket() const
+        {
+            return _store.transform( []( const WesternStore& store )
+            { return store.getBasketItems().getTotalCount(); } );
+        }
+        FUNCTION( Watch = "Western.Loaded", Tooltip = "Goods loaded on the horse on the western game mode on target" )
+        optional<int32> countLoaded() const
+        {
+            return _store.transform( []( const WesternStore& store )
+            { return store.getLoadedItems().getTotalCount(); } );
+        }
+
         /** @brief 기수 폰입니다. 없으면 nullptr 입니다. */
         const PawnComponent* findPlayerPawn() const;
 
@@ -161,6 +178,14 @@ namespace sw
         void mountNearestHorse();
         /** @brief 법 · 명예의 알림을 소리와 로그로 알립니다. */
         void reportEvents();
+        /** @brief 가게 카탈로그를 읽고 지갑 · 가방을 빌려 가게를 엽니다. 가방이 없거나 가게를 못 열면 오류이고 false 입니다. */
+        [[nodiscard]] bool openStore( WalletComponent& wallet, InventoryComponent* pBag );
+        /** @brief 재입고 · 값을 안 치르고 나가기 · 진열 갱신입니다. 틱 뒤에 돕니다. */
+        void updateStore();
+        /** @brief 계산대에서 `_storeLeaveRange` 를 벗어난 바구니를 훔친 것으로 처리합니다(목격자가 있어야 신고된다). */
+        void leaveStoreUnpaid( GameObjectManager& manager, const float3& position );
+        /** @brief 진열대 · 계산대 · 기수 · 말의 `GoodsDisplayComponent` 에 가게의 목록을 넣습니다. */
+        void refreshGoods( GameObjectManager& manager );
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Western Data", Tooltip = "WesternCatalog XML (horse breeds, bond levels, survival)" )
@@ -197,10 +222,22 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Honor Tier Sound" )
         hashed_string _honorTierSound;
 
+        PROPERTY( Category = "Store", DisplayName = "Shops", Tooltip = "Shop catalog of the town store; empty means this map has no store" )
+        AssetRef<ShopCatalog> _shopDataPath;
+        PROPERTY( Category = "Store", DisplayName = "Shop", Tooltip = "Shop id in the shop catalog" )
+        hashed_string _shopID{};
+        PROPERTY( Category = "Store", DisplayName = "Unpaid Crime", Tooltip = "<Crime id> committed when goods leave the store unpaid" )
+        CatalogKey<LawCrimeDef> _unpaidCrime{};
+        PROPERTY( Category = "Store", DisplayName = "Leave Range", Min = 0.1, Tooltip = "Farther than this from the counter counts as leaving the store", Units = m )
+        float32 _storeLeaveRange{ 8.0f };
+
         PROPERTY( CustomState )
-        optional<WesternOutlaw>       _outlaw;
+        optional<WesternOutlaw> _outlaw;
+        PROPERTY( CustomState )
+        optional<WesternStore>        _store;
         BoundAssetRef<WesternCatalog> _pWesternCatalog;
         BoundAssetRef<ItemCatalog>    _pItemCatalog; ///< 음식 · 옷 · 사냥 무기 조각(게임 범위의 아이템 카탈로그)
+        BoundAssetRef<ShopCatalog>    _pShopCatalog;
         PROPERTY( Transient )
         vector<LawEvent> _listLawEvent; ///< `reportEvents` 의 임시 목록(용량만 넘긴다)
         PROPERTY( Transient )
@@ -209,6 +246,7 @@ namespace sw
         vector<LawWitness> _listWitness; ///< `updateLawSight` 가 프레임마다 다시 채우는 목격자 목록(용량을 다시 쓴다 — 상태가 아니다)
         PROPERTY( Transient )
         uint8                  _bAutoMountRequested : 1; ///< 자동 플레이가 기수를 태우라고 한 번 청했다
-        [[maybe_unused]] uint8 _reserved            : 7;
+        uint8                  _bGoodsDirty         : 1; ///< 진열 메시를 다시 맞춰야 한다
+        [[maybe_unused]] uint8 _reserved            : 6;
     };
 } // namespace sw
