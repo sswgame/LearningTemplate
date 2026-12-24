@@ -20,6 +20,7 @@
   <Data kind="minigame" owner="cardrun" asset="9a2e6d14c7b34f58a1e0d9c4b8f35a62"/>
   <Data kind="RunUpgradeCatalog" owner="nightswarm" asset="3b8e5f21a94c4d07b6c2e8f10d5a7349"/>
   <Data kind="minigame" owner="nightswarm" asset="a7d31c5e90f84b6c8e2a4f17d9c05b82"/>
+  <Data kind="minigame" owner="bombmission" asset="b4bb16c102d6e093eaae491ebbdc76cc"/>
   <Data kind="JRPGCatalog" owner="classicjrpg" asset="88fd79e4364c4ce9bc3b60ba874b33da"/>
   <Data kind="minigame" owner="classicjrpg" asset="00572bcfedee4f2eabd3c77f1b4c2542"/>
   <Data kind="ScavengerCatalog" owner="coopscavenger" asset="eac9fde6ab3d48da96484a047b0fa5ed"/>

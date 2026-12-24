@@ -20,7 +20,7 @@
 		<Tag name="Explosive" />
 		<Tag name="Piercing" />
 	</Tag>
-	<!-- 설치 · 해체 테스트베드의 편 -->
+	<!-- 설치 · 해체 라운드의 편(폭파 지점 테스트베드 · 폭파 미션) -->
 	<Tag name="Bomb">
 		<Tag name="Attacker" />
 		<Tag name="Defender" />

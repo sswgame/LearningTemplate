@@ -14,6 +14,8 @@
   <Interaction id="Hide" prompt="ui.interact.hide" mode="Press" maxDistance="1.5" maxAngle="80.0021" alignment="Entry" highlight="Sense"/>
   <Interaction id="Gather" prompt="ui.interact.gather" mode="Hold" duration="1.5" maxDistance="1.8" alignment="Front"/>
   <Interaction id="Sit" prompt="ui.interact.sit" mode="Press" maxDistance="1.5"/>
+  <Interaction id="BombPlant" prompt="ui.interact.plant" mode="Hold" duration="3" maxDistance="3" lineOfSight="false"/>
+  <Interaction id="BombDefuse" prompt="ui.interact.defuse" mode="Hold" duration="5" maxDistance="3" lineOfSight="false"/>
   <Interaction id="Craft" maxDistance="1.5" alignment="Front">
     <Step prompt="ui.craft.gather" mode="Hold" duration="1"/>
     <Step prompt="ui.craft.hammer" mode="Mash" presses="6" decay="0.5"/>
