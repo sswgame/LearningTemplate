@@ -84,5 +84,19 @@
 	<DevCommand line="housing.withdraw VillageState 55 wood_log 2"/>
 	<Expect watch="Housing.StoredItemCount" target="VillageState" equals="0"/>
 	<Expect watch="Inventory.ItemCount" target="PlayerController" key="wood_log" equals="2"/>
+
+	<!-- ③ 입주 · 동료: 꾸밈 28 인 침실에 willow 가 산다. bramble 은 펫(새싹이)이 파티에 없어 오지 않는다 -->
+	<Expect watch="Housing.ResidentCount" target="VillageState" equals="1"/>
+	<DevCommand line="housing.visit VillageState resident.bramble talk" expect="Failed"/>
+	<Expect watch="Housing.LastUse" target="VillageState" is="NotResident"/>
+	<!-- 쉰 몫 5(앞의 침대) + 말 5 = 10, 문턱 20 아래 -->
+	<DevCommand line="housing.visit VillageState resident.willow talk"/>
+	<Expect watch="Reputation.Value" target="resident.willow" equals="10"/>
+	<Expect watch="Party.MemberCount" target="PlayerController" equals="0"/>
+	<DevCommand line="cheat.give herb_wild 1"/>
+	<DevCommand line="housing.visit VillageState resident.willow gift herb_wild"/>
+	<Expect watch="Reputation.Value" target="resident.willow" equals="40"/>
+	<Expect watch="Inventory.ItemCount" target="PlayerController" key="herb_wild" equals="0"/>
+	<Expect watch="Party.MemberCount" target="PlayerController" equals="1"/> <!-- willow 가 동료로 합류 -->
 	<Pass/>
 </Scenario>

@@ -567,4 +567,37 @@ SW_TEST_CASE( HousingFurnitureStateTest, FurnitureDoesItsJobAndBlocksRemovalWhil
     SW_EXPECT_TRUE( rig._layout.remove( chestID ) == HousingPlaceResult::Ok );
 }
 
+/** @brief [HousingLayoutTest] 입주 NPC 는 꾸밈 조건을 넘는 침실 하나를 차지하고, 펫 조건이 있으면 파티에 그 펫이 있어야 온다 */
+SW_TEST_CASE( HousingLayoutTest, ResidentsMoveIntoFittingBedrooms )
+{
+    HousingFixture rig( false, R"(<HousingPartCatalog currency="Gold">
+        <Part id="floor" name="Floor" prefab="p.prefab.xml" layer="Floor" decor="1"/>
+        <Part id="wall" name="Wall" prefab="p.prefab.xml" layer="Structure"/>
+        <Part id="bed" name="Bed" prefab="p.prefab.xml" function="Bed"/>
+        <Resident id="picky" name="Picky" minDecor="100"/>
+        <Resident id="keeper" name="Keeper" requiresPet="pet.a"/>
+        <Resident id="guest" name="Guest" minDecor="1"/>
+    </HousingPartCatalog>)" );
+    rig.layFloors( 3 );
+    for ( int32 z = 0; z < 3; ++z )
+    {
+        for ( int32 x = 0; x < 3; ++x )
+        {
+            const bool bMiddle = x == 1 && z == 1;
+            if ( bMiddle == false )
+                SW_REQUIRE_TRUE( rig.place( "wall", static_cast<float32>( x ) + 0.5f, static_cast<float32>( z ) + 0.5f ) == HousingPlaceResult::Ok );
+        }
+    }
+    vector<const HousingResidentDef*> listResident;
+    rig._layout.computeResidents( {}, listResident );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( listResident.size() ) ); // 침대가 없다
+    SW_REQUIRE_TRUE( rig.place( "bed", 1.5f, 1.5f ) == HousingPlaceResult::Ok );
+    rig._layout.computeResidents( {}, listResident );
+    SW_REQUIRE_TRUE( listResident.size() == 1 );
+    SW_EXPECT_TRUE( listResident[0]->_id == hashed_string( "guest" ) );
+    rig._layout.computeResidents( { hashed_string( "pet.a" ) }, listResident );
+    SW_REQUIRE_TRUE( listResident.size() == 1 ); // 침실 하나에 한 명 — 카탈로그 앞의 keeper 가 차지한다
+    SW_EXPECT_TRUE( listResident[0]->_id == hashed_string( "keeper" ) );
+}
+
 SW_TEST_FILE_END()

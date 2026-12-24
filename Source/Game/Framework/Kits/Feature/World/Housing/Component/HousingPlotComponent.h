@@ -96,6 +96,14 @@ namespace sw
         HousingUseResult withdraw( uint32 placementID, const hashed_string& itemID, int32 count );
         /** @brief 작업대 배치에서 그 작업대 이름의 레시피를 조종자 가방으로 만듭니다. */
         HousingUseResult craft( uint32 placementID, const hashed_string& recipeID );
+        /**
+         * @brief 여기 사는 입주 NPC 와 평판 활동 @p activityID 를 합니다(`talk` · `gift`). @p giftItemID 가 있으면 조종자 가방에서 하나를 씁니다.
+         * @details 동료가 될 수 있는 NPC 는 활동 뒤에 파티 영입을 시도한다 — 호감 문턱은 파티 일원 데이터가 정한다.
+         */
+        HousingUseResult visitResident( const hashed_string& residentID, const hashed_string& activityID, const hashed_string& giftItemID );
+        /** @brief 지금 사는 입주 NPC 수입니다. */
+        FUNCTION( Watch = "Housing.ResidentCount", Tooltip = "Residents living on the target housing plot" )
+        uint32 getResidentCount() const;
         /** @brief 켜 둔 조명 수입니다. */
         FUNCTION( Watch = "Housing.LitCount", Tooltip = "Lights switched on on the target housing plot" )
         uint32 getLitCount() const;
@@ -165,6 +173,11 @@ namespace sw
 
         /** @brief 판의 날짜입니다. 판 상태가 없으면 값이 없습니다. */
         optional<int32> findToday() const;
+        /** @brief 조종자 파티의 일원을 보고 지금 사는 입주 NPC 를 셈합니다. */
+        void computeResidents( vector<const HousingResidentDef*>& outListResident ) const;
+        bool isBed( uint32 placementID ) const;
+        /** @brief 쉰 몫의 호감(`restAffinity`)을 사는 NPC 모두에게 더합니다. */
+        void shareRestWithResidents();
         /** @brief 가구 일의 결과를 남기고 뷰 맞추기를 잡습니다. */
         HousingUseResult finishUse( HousingUseResult result );
 

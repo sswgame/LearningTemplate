@@ -27,7 +27,8 @@ namespace sw
         NotFurniture, ///< 그 일을 하는 가구가 아니다
         NotInRoom,    ///< 침대는 닫힌 방 안에 있어야 쉰다
         Refused,      ///< 가방 · 보관함 · 제작이 거절했다
-        ServerOnly    ///< 네트워크 클라이언트는 가구를 쓰지 못한다
+        ServerOnly,   ///< 네트워크 클라이언트는 가구를 쓰지 못한다
+        NotResident   ///< 그 이름의 입주 NPC 가 지금 살고 있지 않다
     };
 
     /**

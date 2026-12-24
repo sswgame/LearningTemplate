@@ -25,6 +25,8 @@
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/ReputationComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -226,7 +228,89 @@ namespace sw
                              _settings._plotID.c_str() );
             return finishUse( HousingUseResult::Refused );
         }
-        return finishUse( _furnitureState.use( _layout, placementID, *today ) );
+        const HousingUseResult result = _furnitureState.use( _layout, placementID, *today );
+        if ( result == HousingUseResult::Ok && isBed( placementID ) )
+            shareRestWithResidents();
+        return finishUse( result );
+    }
+
+    bool HousingPlotComponent::isBed( uint32 placementID ) const
+    {
+        const HousingPlacement* pPlacement = _layout.findPlacement( placementID );
+        const HousingPartDef*   pPart      = pPlacement != nullptr ? _pCatalog->findPart( pPlacement->_partID ) : nullptr;
+        return pPart != nullptr && pPart->_function == HousingFurnitureFunction::Bed;
+    }
+
+    void HousingPlotComponent::computeResidents( vector<const HousingResidentDef*>& outListResident ) const
+    {
+        vector<hashed_string> listPetID;
+        const PartyComponent* pParty = findOnPlayerState<PartyComponent>();
+        if ( pParty != nullptr )
+        {
+            for ( const PartyMember& member : pParty->getMembers() )
+            {
+                listPetID.push_back( member._id );
+            }
+        }
+        _layout.computeResidents( listPetID, outListResident );
+    }
+
+    void HousingPlotComponent::shareRestWithResidents()
+    {
+        ReputationComponent* pReputation = findOnPlayerState<ReputationComponent>();
+        const int32          affinity    = _pCatalog->getRoot()._restAffinity;
+        const bool           bCanShare   = pReputation != nullptr && pReputation->isOpen();
+        if ( affinity == 0 || bCanShare == false )
+            return;
+        vector<const HousingResidentDef*> listResident;
+        computeResidents( listResident );
+        for ( const HousingResidentDef* pResident : listResident )
+        {
+            (void)pReputation->requireReputation().changeValue( pResident->_id, affinity ); // 범위에 잘린 양은 쓰지 않는다
+        }
+    }
+
+    HousingUseResult HousingPlotComponent::visitResident( const hashed_string& residentID, const hashed_string& activityID, const hashed_string& giftItemID )
+    {
+        if ( _netRole == HousingNetRole::Client )
+            return finishUse( HousingUseResult::ServerOnly );
+        vector<const HousingResidentDef*> listResident;
+        computeResidents( listResident );
+        const HousingResidentDef* pResident = nullptr;
+        for ( const HousingResidentDef* pLiving : listResident )
+        {
+            if ( pLiving->_id == residentID )
+                pResident = pLiving;
+        }
+        if ( pResident == nullptr )
+            return finishUse( HousingUseResult::NotResident );
+        ReputationComponent*  pReputation = findOnPlayerState<ReputationComponent>();
+        const optional<int32> today       = findToday();
+        const bool            bOpen       = pReputation != nullptr && pReputation->isOpen();
+        if ( bOpen == false || today.has_value() == false )
+            return finishUse( HousingUseResult::Refused );
+        ReputationState& reputation = pReputation->requireReputation();
+        if ( reputation.canPerform( residentID, activityID, *today ) != BondResult::Ok )
+            return finishUse( HousingUseResult::Refused );
+        if ( giftItemID.empty() == false )
+        {
+            Inventory* const pBag = findMaterialBag();
+            if ( pBag == nullptr || pBag->consumeItem( giftItemID, 1 ) == false )
+                return finishUse( HousingUseResult::Refused );
+        }
+        (void)reputation.perform( residentID, activityID, *today, giftItemID ); // 위에서 Ok 를 확인했다
+        PartyComponent* pParty    = findOnPlayerState<PartyComponent>();
+        const bool      bJoinable = pResident->_bCompanion && pParty != nullptr;
+        if ( bJoinable && pParty->findMember( residentID ) == nullptr )
+            (void)pParty->recruit( residentID ); // 호감이 모자라면 거절이 정상이다
+        return finishUse( HousingUseResult::Ok );
+    }
+
+    uint32 HousingPlotComponent::getResidentCount() const
+    {
+        vector<const HousingResidentDef*> listResident;
+        computeResidents( listResident );
+        return static_cast<uint32>( listResident.size() );
     }
 
     HousingUseResult HousingPlotComponent::deposit( uint32 placementID, const hashed_string& itemID, int32 count )

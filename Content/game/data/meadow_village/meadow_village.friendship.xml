@@ -12,4 +12,18 @@
     <Taste item="herb_wild" points="30"/>
     <Taste item="wood_log" points="-10"/>
   </Faction>
+  <!-- 하우징 입주 NPC(housingparts.xml 의 Resident) -->
+  <Faction id="resident.willow" min="0" max="1000" start="0">
+    <Tier name="Stranger" min="0"/><Tier name="Friend" min="20"/>
+    <Activity id="talk" points="5" perDay="1"/>
+    <Activity id="gift" points="10" perDay="1"/>
+    <Activity id="together" points="2" perDay="1"/>
+    <Taste item="herb_wild" points="30"/>
+  </Faction>
+  <Faction id="resident.bramble" min="0" max="1000" start="0">
+    <Tier name="Stranger" min="0"/><Tier name="Friend" min="20"/>
+    <Activity id="talk" points="5" perDay="1"/>
+    <Activity id="gift" points="10" perDay="1"/>
+    <Taste item="wood_plank" points="20"/>
+  </Faction>
 </ReputationCatalog>

@@ -230,7 +230,12 @@ namespace sw
         /** @brief 놓인 부품의 `_decor` 합입니다. 배치에서 셈하므로 따로 저장 · 복제하지 않습니다. */
         int32 computeDecorScore() const;
         /** @brief 벽으로 닫힌 방을 @p outListRoom 에 담습니다(층 · 칸 순). 바닥 칸끼리 이어지며, 부지 밖이나 바닥 없는 칸에 닿는 덩어리는 방이 아닙니다. */
-        void                      computeRooms( vector<HousingRoom>& outListRoom ) const;
+        void computeRooms( vector<HousingRoom>& outListRoom ) const;
+        /**
+         * @brief 지금 사는 입주 NPC 를 @p outListResident 에 담습니다. 카탈로그 순서로 한 명이 침실 하나를 차지하고, 펫 조건은 @p listPetID 로 봅니다.
+         * @details 방과 파티에서 셈하므로 따로 저장 · 복제하지 않는다 — 방이 헐리면 나가고 다시 지으면 돌아온다(호감은 평판에 남는다).
+         */
+        void                      computeResidents( const vector<hashed_string>& listPetID, vector<const HousingResidentDef*>& outListResident ) const;
         const HousingPlotDesc&    getSettings() const { return _settings; }
         const HousingPartCatalog* getCatalog() const { return _pCatalog; }
         uint32                    getNextPlacementID() const { return _placementIDAllocator.getNextValue(); }

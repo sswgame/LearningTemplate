@@ -125,6 +125,24 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 입주 NPC 한 명입니다(`<Resident>`). 조건에 맞는 침실이 있으면 들어와 살고, id 가 평판 세력 · 파티 일원 id 를 겸합니다. */
+    REFLECT()
+    struct HousingResidentDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required )
+        string _name{};
+        PROPERTY( Min = 0 )
+        int32 _minDecor{ 0 }; ///< 살 침실에 필요한 방 꾸밈 점수(테라리아 · 림월드의 방 조건)
+        PROPERTY( Name = "requiresPet" )
+        hashed_string _petID{}; ///< 파티에 이 펫이 있어야 온다(비면 조건 없음)
+        PROPERTY( Name = "companion" )
+        bool _bCompanion{ false }; ///< 말 · 선물 뒤에 파티 영입을 시도한다(파티 일원 데이터의 `recruitWhen` 이 호감 문턱)
+    };
+
     /** @brief `<HousingPartCatalog>` 루트 속성의 스키마입니다. 칸 크기와 층 높이는 부품이 그 크기로 저작됐으므로 카탈로그가 정본이다(부지가 따로 들지 않는다). */
     REFLECT()
     struct HousingPartCatalogRootDef
@@ -143,6 +161,8 @@ namespace sw
         int32 _restBaseDays{ 1 }; ///< 방 안 침대에서 쉬면 받는 휴식 버프의 기본 날 수(발하임의 편안함)
         PROPERTY( Min = 1 )
         int32 _restDecorPerDay{ 10 }; ///< 방 꾸밈 점수 이만큼마다 휴식 날 수가 하루 는다
+        PROPERTY( Min = 0 )
+        int32 _restAffinity{ 0 }; ///< 쉴 때마다 입주 NPC 의 호감에 더하는 값(한 지붕 아래서 지낸 몫)
     };
 } // namespace sw
 
@@ -175,18 +195,22 @@ namespace sw
         /** @brief 부품의 스냅 지점과 판을 봅니다. 문제마다 @p context 에 오류를 더하고 문제가 없으면 true 입니다(카탈로그 읽기와 부지 검증이 쓴다). */
         bool validatePart( const HousingPartDef& part, ValidationContext& context ) const;
 
-        const vector<HousingPartDef>&    getParts() const { return _catalog.getAll(); }
-        const HousingPartCatalogRootDef& getRoot() const { return _root; }
+        const vector<HousingPartDef>&     getParts() const { return _catalog.getAll(); }
+        const vector<HousingResidentDef>& getResidents() const { return _listResident; }
+        const HousingPartCatalogRootDef&  getRoot() const { return _root; }
 
     private:
         static constexpr const utf8* kXMLRootName = "HousingPartCatalog"; ///< 루트 요소(`XMLCatalog`)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         /** @brief `<Part>` 하나와 `<Socket>` 자식을 읽습니다. 오류면 넣지 않고 false 입니다. */
         [[nodiscard]] bool loadPart( const XMLNode& node, ValidationContext& context );
+        /** @brief `<Resident>` 하나를 읽습니다. 오류나 겹친 id 면 넣지 않고 false 입니다. */
+        [[nodiscard]] bool loadResident( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<HousingPartDef> _catalog;
         HousingPartCatalogRootDef   _root;
+        vector<HousingResidentDef>  _listResident;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 `SharedAssetCache<HousingPartCatalog>::acquire` 로 한 벌을 받습니다. */

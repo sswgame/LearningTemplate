@@ -553,6 +553,29 @@ namespace sw
         return HousingPlaceResult::Ok;
     }
 
+    void HousingLayout::computeResidents( const vector<hashed_string>& listPetID, vector<const HousingResidentDef*>& outListResident ) const
+    {
+        outListResident.clear();
+        vector<HousingRoom> listRoom;
+        computeRooms( listRoom );
+        vector<uint8> listTaken( listRoom.size(), SW_FALSE );
+        for ( const HousingResidentDef& resident : _pCatalog->getResidents() )
+        {
+            if ( resident._petID.empty() == false && VectorUtil::contains( listPetID, resident._petID ) == false )
+                continue;
+            for ( size_t index = 0; index < listRoom.size(); ++index )
+            {
+                const HousingRoom& room     = listRoom[index];
+                const bool         bBedroom = listTaken[index] == SW_FALSE && room.hasFunction( HousingFurnitureFunction::Bed );
+                if ( bBedroom == false || room._decor < resident._minDecor )
+                    continue;
+                listTaken[index] = SW_TRUE;
+                outListResident.push_back( &resident );
+                break;
+            }
+        }
+    }
+
     void HousingLayout::setSwitched( uint32 placementID, bool bSwitchedOn )
     {
         const HousingPlacement* pPlacement = findPlacement( placementID );
