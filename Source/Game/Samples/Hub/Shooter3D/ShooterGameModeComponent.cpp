@@ -30,6 +30,7 @@
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/ExplosiveBarrelComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/InterpToMovementComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterAutoAimControllerComponent.h"
@@ -62,7 +63,9 @@ namespace sw
                 return effect.empty() || effect == hashed_string( kEffectElite );
             }
             /** @brief 처치 수 값 이름입니다(`minigames/shooter3d_match` 의 matchScore). */
-            static constexpr const utf8* kValueKills = "kills";
+            static constexpr const utf8* kValueKills     = "kills";
+            static constexpr float32     kBlastFlashSize = 0.5f; ///< 폭발 반경에 대한 섬광 구 크기
+            static constexpr Duration    kBlastFlashTime = Duration::fromMilliseconds( 200 );
             // 플레이어 통계 id 다(`game/data/hub/hub.stats.xml`).
             static constexpr const utf8* kStatEnemiesKilled = "enemies_killed";
             static constexpr const utf8* kStatBestWave      = "best_wave";
@@ -310,6 +313,7 @@ namespace sw
     {
         updatePlayerView();
         updateFloorSteps();
+        refreshBoxes();
         MatchGameModeComponent::updateGame( frameTime );
     }
 
@@ -355,6 +359,14 @@ namespace sw
     void ShooterGameModeComponent::restartRound()
     {
         clearEnemies();
+        GameObjectManager* pManager = findMutableManager();
+        if ( pManager != nullptr )
+        {
+            for ( ExplosiveBarrelComponent* pBarrel : pManager->getComponentRegistry().getAll<ExplosiveBarrelComponent>() )
+            {
+                pBarrel->restore(); // 터진 드럼통 · 가스통도 새 판에는 다시 서 있다
+            }
+        }
         _killCount   = 0;
         _pendingHeal = 0.0f;
         _resultKillCount.reset();
@@ -449,7 +461,52 @@ namespace sw
         // 씬에 놓인 벽과 엄폐물이다. 에디터에서 옮기면 충돌도 따라온다.
         for ( ShooterBlockerComponent* pBlocker : pManager->getComponentRegistry().getAll<ShooterBlockerComponent>() )
         {
-            _listBox.push_back( pBlocker->computeBox() );
+            if ( pBlocker->isBlocking() )
+                _listBox.push_back( pBlocker->computeBox() );
+        }
+    }
+
+    void ShooterGameModeComponent::refreshBoxes()
+    {
+        GameObjectManager* pManager = findMutableManager();
+        if ( pManager == nullptr )
+            return;
+        size_t blockingCount = 0;
+        for ( const ShooterBlockerComponent* pBlocker : pManager->getComponentRegistry().getAll<ShooterBlockerComponent>() )
+        {
+            blockingCount += pBlocker->isBlocking() ? 1u : 0u;
+        }
+        if ( blockingCount == _listBox.size() )
+            return;
+        // 아직 상자가 있는데 터진 드럼통이 방금 터진 것이다. 적과 다른 드럼통은 드럼통이 때리고, 섬광과 플레이어 피해는 여기서 낸다.
+        vector<const ExplosiveBarrelComponent*> listExploded;
+        for ( const ExplosiveBarrelComponent* pBarrel : pManager->getComponentRegistry().getAll<ExplosiveBarrelComponent>() )
+        {
+            if ( pBarrel->hasExploded() && VectorUtil::containsBy<&ShooterArenaBox::_ownerID>( _listBox, pBarrel->getOwner().getObjectID() ) )
+                listExploded.push_back( pBarrel );
+        }
+        collectBoxes();
+        collectPlayerObjects();
+        for ( const ExplosiveBarrelComponent* pBarrel : listExploded )
+        {
+            const SceneComponent* pScene = pBarrel->getOwner().getPrimarySceneComponent();
+            const float32         radius = pBarrel->getRadius();
+            if ( pScene == nullptr || radius <= 0.0f )
+                continue;
+            const float3 center = pScene->getWorldPosition();
+            spawnEffect( center, radius * ShooterGameModeComponentInternal::kBlastFlashSize, _blastFlashColor, ShooterGameModeComponentInternal::kBlastFlashTime );
+            for ( const GameObjectHandle object : _listPlayerScratch )
+            {
+                GameObject*             pPlayerObject = pManager->resolveGameObject( object );
+                ShooterPlayerComponent* pPlayer       = pPlayerObject != nullptr ? pPlayerObject->getComponent<ShooterPlayerComponent>() : nullptr;
+                const SceneComponent*   pBody         = pPlayerObject != nullptr ? pPlayerObject->getPrimarySceneComponent() : nullptr;
+                const bool              bNoTarget     = pPlayer == nullptr || pBody == nullptr;
+                if ( bNoTarget || _bReplica == SW_TRUE )
+                    continue;
+                const float32 distance = float3::getDistance( pBody->getWorldPosition(), center );
+                if ( distance < radius )
+                    pPlayer->takeDamage( pBarrel->getDamage() * ( 1.0f - distance / radius ) );
+            }
         }
     }
 

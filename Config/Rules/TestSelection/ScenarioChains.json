@@ -20,6 +20,7 @@
                 "dev/automation/testbed/shooter_3d_dismemberment.scenario.xml",
                 "dev/automation/testbed/shooter_3d_effect_pool.scenario.xml",
                 "dev/automation/testbed/shooter_3d_enemy_death.scenario.xml",
+                "dev/automation/testbed/shooter_3d_environment.scenario.xml",
                 "dev/automation/testbed/shooter_3d_fire_look.scenario.xml",
                 "dev/automation/testbed/shooter_3d_foot_placement.scenario.xml",
                 "dev/automation/testbed/shooter_3d_gun_handling.scenario.xml",

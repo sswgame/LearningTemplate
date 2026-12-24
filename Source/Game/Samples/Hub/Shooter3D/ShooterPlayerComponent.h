@@ -283,6 +283,7 @@ namespace sw
             float32         _tracerWidth{ 0.0f };   ///< 탄의 궤적 두께
             float32         _coverDistance{ 0.0f }; ///< 막는 상자 · 바닥 · 사거리 중 가까운 것(m)
             float3          _coverNormal{};         ///< 막은 상자 면 · 바닥의 밖 법선(사거리 끝이면 0 — 닿은 면이 없다)
+            uint64          _coverBlockerID{ 0 };   ///< 막은 상자를 낸 오브젝트(상자에 막혔을 때만, 아니면 0)
             float32         _range{ 0.0f };         ///< 탄 사거리(m) — 이보다 짧으면 무언가에 닿았다
             int32           _weaponIndex{ 0 };      ///< 쏜 무기 — 거리에 따른 피해(감쇠 · 유효 구간)를 그 장전에 묻는다
             int32           _pierceCount{ 0 };      ///< 탄이 더 꿰뚫는 적 수(`ResolvedShot::_pierceCount`)
@@ -349,6 +350,8 @@ namespace sw
         void burst( GameObjectManager& manager, int32 kind, const float3& position );
         /** @brief @p center 에서 @p radius 안의 적에게 거리에 따라 주는 피해입니다. 산 적을 맞혔으면 true 입니다. */
         bool hurtEnemies( GameObjectManager& manager, const float3& center, float32 radius, float32 damage );
+        /** @brief 탄 · 폭발이 오브젝트 @p objectID 를 @p damage 만큼 때립니다. 피해를 받는 소품(폭발 드럼통 · 가스통)만 반응하고, 그 폭발의 처치는 이 플레이어 것입니다. */
+        void strikeProp( GameObjectManager& manager, uint64 objectID, float32 damage ) const;
         /** @brief 불 지대의 적에게 피해를 줍니다. */
         void burnFireZone( GameObjectManager& manager );
         /** @brief @p from ~ @p to 로 날아간 @p weapon 의 탄이 스친 산 적을 제압합니다. */

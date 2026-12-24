@@ -11,6 +11,7 @@
 
 #include "Engine/World/Object/Component/Component.h"
 
+#include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -37,10 +38,20 @@ namespace sw
 
         void onTick( TickContext& context ) override;
         /** @brief 몸의 켜짐은 상태에 싣지 않는다 — 되돌린 상태에서 다시 세웁니다. */
-        void    onStateApplied( bool bRestored ) override;
-        void    stepOnce();
+        void onStateApplied( bool bRestored ) override;
+        void stepOnce();
+        FUNCTION( Watch = "Gimmick.BarrelExploded", Tooltip = "Whether the target's explosive barrel has gone off" )
         bool    hasExploded() const { return _bExploded; }
         float32 getDamageTaken() const { return _damageTaken; }
+        float32 getRadius() const { return _radius; }
+        float32 getDamage() const { return _damage; }
+        /**
+         * @brief 누가 터뜨리는지입니다 — 폭발 피해의 가해자가 됩니다(언리얼 `ApplyRadialDamage` 의 `EventInstigator`, 처치가 쏜 사람에게 간다). 없으면 이 드럼통입니다.
+         * @details 게임 스레드에서 피해를 주기 직전에 부른다. 이 폭발에 맞은 드럼통에도 이어져 연쇄 폭발의 처치까지 같은 가해자다.
+         */
+        void setInstigator( GameObjectHandle instigator ) { _instigator = instigator; }
+        /** @brief 터지기 전으로 되돌립니다(판 다시 시작). 파쇄 몸은 조각 상태가 따로 있어 몸은 되돌리지 않습니다. */
+        void restore();
 
     private:
         void explode( GameObject& owner );
@@ -72,5 +83,7 @@ namespace sw
         int32 _fuseStepsLeft{ constant::invalid_index::kInt32 };
         PROPERTY( Transient )
         float3 _blastCenter; ///< 터진 자리 — 틱 뒤 `applyRadialDamage` 가 읽는다(틱 뒤 일은 캡처 없이 핸들로 다시 찾는다)
+        PROPERTY( Transient )
+        GameObjectHandle _instigator; ///< 마지막으로 이 드럼통을 때린 쪽
     };
 } // namespace sw

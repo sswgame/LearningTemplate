@@ -59,6 +59,9 @@
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/ExplosiveBarrelComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/Reaction/TagPostProcessComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterAvatarComponent.h"
@@ -142,9 +145,13 @@ namespace sw
             static constexpr float32  kBodyCenterHeight = 1.0f;                              ///< 폭발이 거리를 재는 몸 가운데의 발 위 높이(m)
             static constexpr Duration kFireTick         = Duration::fromMilliseconds( 500 ); ///< 불 지대가 피해를 주는 간격
 
-            /** @brief 광선 @p ray(씬)가 막는 상자 · 바닥에 닿는 거리입니다(닿지 않으면 @p maxDistance). 닿은 면의 밖 법선을 @p outNormal 에 씁니다(닿지 않으면 0). 물리를 묻지 않습니다. */
-            static float32 traceSolid( const ShooterGameModeComponent& gameMode, const Ray& ray, float32 maxDistance, float3& outNormal )
+            /**
+             * @brief 광선 @p ray(씬)가 막는 상자 · 바닥에 닿는 거리입니다(닿지 않으면 @p maxDistance). 닿은 면의 밖 법선을 @p outNormal 에 씁니다(닿지 않으면 0). 물리를 묻지 않습니다.
+             * @param outBlockerID 상자에 막혔으면 그 상자를 낸 오브젝트(바닥 · 막히지 않음은 0).
+             */
+            static float32 traceSolid( const ShooterGameModeComponent& gameMode, const Ray& ray, float32 maxDistance, float3& outNormal, uint64& outBlockerID )
             {
+                outBlockerID        = 0;
                 float32 nearest     = maxDistance;
                 Ray     absoluteRay = ray; // 막는 상자 · 바닥은 절대 자리다
                 absoluteRay._origin = gameMode.getOwner().getManager()->getWorldOrigin().toAbsolute( ray._origin );
@@ -155,8 +162,9 @@ namespace sw
                     float3  normal{};
                     if ( box.intersectRay( absoluteRay, nearest, distance, normal ) && distance < nearest )
                     {
-                        nearest   = distance;
-                        outNormal = normal; // 돌린 상자면 돌린 면의 법선이다
+                        nearest      = distance;
+                        outNormal    = normal; // 돌린 상자면 돌린 면의 법선이다
+                        outBlockerID = box._ownerID;
                     }
                 }
                 // 바닥
@@ -165,8 +173,9 @@ namespace sw
                     const float32 floorDistance = -absoluteRay._origin._y / ray._direction._y;
                     if ( floorDistance < nearest )
                     {
-                        nearest   = floorDistance;
-                        outNormal = float3{ 0.0f, 1.0f, 0.0f };
+                        nearest      = floorDistance;
+                        outNormal    = float3{ 0.0f, 1.0f, 0.0f };
+                        outBlockerID = 0;
                     }
                 }
                 return nearest;
@@ -248,7 +257,8 @@ namespace sw
                 ray._origin    = from;
                 ray._direction = delta * ( 1.0f / length );
                 float3        normal{};
-                const float32 solid = ShooterPlayerComponentInternal::traceSolid( _gameMode, ray, length, normal );
+                uint64        blockerID = 0;
+                const float32 solid     = ShooterPlayerComponentInternal::traceSolid( _gameMode, ray, length, normal, blockerID );
                 if ( projectile._payload < ShooterPlayerComponentInternal::kThrowPayload && _hitboxMask != 0 )
                 {
                     CharacterRayHit rayHit;
@@ -266,6 +276,7 @@ namespace sw
                     return false;
                 outHit._position = ray.getPoint( solid );
                 outHit._normal   = normal;
+                outHit._objectID = projectile._payload < ShooterPlayerComponentInternal::kThrowPayload ? blockerID : 0; // 탄만 부서지는 소품을 때린다
                 outHit._kind     = ProjectileHitKind::Surface;
                 return true;
             }
@@ -986,9 +997,10 @@ namespace sw
             ray._origin    = computeAimOrigin();
             ray._direction = OrientationUtil::computeLookDirection( intent._controlYaw, intent._controlPitch );
             float3        normal{};
-            const float32 range    = weapon.getShot()._range;
-            const float32 distance = Internal::traceSolid( gameMode, ray, range, normal );
-            _aimDistance           = distance < range ? distance : 0.0f;
+            const float32 range     = weapon.getShot()._range;
+            uint64        blockerID = 0;
+            const float32 distance  = Internal::traceSolid( gameMode, ray, range, normal, blockerID );
+            _aimDistance            = distance < range ? distance : 0.0f;
         }
     }
 
@@ -1121,6 +1133,8 @@ namespace sw
                     effect._lifetime = _hitEffectLifetime;
                     _listPendingEffect.push_back( effect );
                     _soundQueue.queueEvent( _hitCoverSound );
+                    if ( bPredicted == false )
+                        strikeProp( manager, event._hit._objectID, shot.computeDamage( projectile._travelled, false ) );
                     continue;
                 }
                 CharacterRayHit        rayHit;
@@ -1197,11 +1211,29 @@ namespace sw
             const bool bHit = hurtEnemies( manager, position, radius, pDef->_damage );
             if ( bHit )
                 recordMeleeHit(); // 쏜 발이 아니라 명중률에서 빠지는 몫이다
+            // 파편이 닿은 드럼통 · 가스통도 피해를 받는다
+            for ( ExplosiveBarrelComponent* pBarrel : manager.getComponentRegistry().getAll<ExplosiveBarrelComponent>() )
+            {
+                const SceneComponent* pScene = pBarrel->getOwner().getPrimarySceneComponent();
+                if ( pScene != nullptr && float3::getDistance( pScene->getWorldPosition(), position ) <= radius )
+                    strikeProp( manager, pBarrel->getOwner().getObjectID(), pDef->_damage );
+            }
             const float32 selfDistance = ( getEyePosition() - position ).getLength();
             if ( selfDistance < radius )
                 takeDamage( pDef->_damage * ShooterPlayerComponentInternal::kBlastFalloff * ( 1.0f - selfDistance / radius ) );
         }
         _listPendingEffect.push_back( effect );
+    }
+
+    void ShooterPlayerComponent::strikeProp( GameObjectManager& manager, uint64 objectID, float32 damage ) const
+    {
+        GameObject* pObject = objectID != 0 ? manager.findGameObjectByID( objectID ) : nullptr;
+        if ( pObject == nullptr || pObject->getComponent<GimmickTriggerComponent>() == nullptr )
+            return;
+        ExplosiveBarrelComponent* pBarrel = pObject->getComponent<ExplosiveBarrelComponent>();
+        if ( pBarrel != nullptr )
+            pBarrel->setInstigator( getOwner().getHandle() );
+        GimmickUtil::applyDamage( *pObject, &getOwner(), hashed_string( "Bullet" ), damage );
     }
 
     void ShooterPlayerComponent::spawnThrown( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const float3& position )
@@ -1361,7 +1393,7 @@ namespace sw
             pending._projectileID  = loaded._id;
             pending._tracerColor   = loaded._tracerColor;
             pending._tracerWidth   = loaded._tracerWidth;
-            pending._coverDistance = ShooterPlayerComponentInternal::traceSolid( gameMode, ray, loaded._range, pending._coverNormal );
+            pending._coverDistance = ShooterPlayerComponentInternal::traceSolid( gameMode, ray, loaded._range, pending._coverNormal, pending._coverBlockerID );
             pending._range         = loaded._range;
             pending._weaponIndex   = _weaponIndex;
             pending._pierceCount   = loaded._pierceCount;
@@ -1534,6 +1566,8 @@ namespace sw
                     if ( pImpact->_decal.empty() == false )
                         Internal::placeHitDecal( manager, *pImpact, end, hitNormal, bHitBody ? hitBodyID : 0, shot._ray._direction, _bodyDecalReach, _listDecalCastScratch );
                 }
+                if ( bHitBody == false && bPredicted == false )
+                    strikeProp( manager, shot._coverBlockerID, _arrWeapon[shot._weaponIndex].getShot().computeDamage( distance, false ) );
                 if ( distance < shot._range )
                     bHitCover = bHitCover || ( bHitBody == false && manager.getWorldOrigin().toAbsolute( end )._y > 0.05f );
             }

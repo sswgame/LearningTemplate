@@ -1317,6 +1317,10 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<ShooterBlockerComponent _localID="8974887080687513345" _componentName="ShooterBlockerComponent" _bActive="true" _halfSize="0.33,0.93,0.33" />
+					<GimmickTriggerComponent _localID="70130000000000011" _componentName="GimmickTriggerComponent" _bActive="true">
+						<_listOccupant />
+					</GimmickTriggerComponent>
+					<ExplosiveBarrelComponent _localID="70130000000000012" _componentName="ExplosiveBarrelComponent" _bActive="true" _health="30" _radius="4" _damage="90" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -1337,6 +1341,10 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<ShooterBlockerComponent _localID="8974887080687513345" _componentName="ShooterBlockerComponent" _bActive="true" _halfSize="0.33,0.93,0.33" />
+					<GimmickTriggerComponent _localID="70130000000000021" _componentName="GimmickTriggerComponent" _bActive="true">
+						<_listOccupant />
+					</GimmickTriggerComponent>
+					<ExplosiveBarrelComponent _localID="70130000000000022" _componentName="ExplosiveBarrelComponent" _bActive="true" _health="30" _radius="4" _damage="90" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -1357,6 +1365,10 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<ShooterBlockerComponent _localID="8974887080687513345" _componentName="ShooterBlockerComponent" _bActive="true" _halfSize="0.33,0.93,0.33" />
+					<GimmickTriggerComponent _localID="70130000000000031" _componentName="GimmickTriggerComponent" _bActive="true">
+						<_listOccupant />
+					</GimmickTriggerComponent>
+					<ExplosiveBarrelComponent _localID="70130000000000032" _componentName="ExplosiveBarrelComponent" _bActive="true" _health="30" _radius="4" _damage="90" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -1377,6 +1389,10 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<ShooterBlockerComponent _localID="8974887080687513345" _componentName="ShooterBlockerComponent" _bActive="true" _halfSize="0.33,0.93,0.33" />
+					<GimmickTriggerComponent _localID="70130000000000041" _componentName="GimmickTriggerComponent" _bActive="true">
+						<_listOccupant />
+					</GimmickTriggerComponent>
+					<ExplosiveBarrelComponent _localID="70130000000000042" _componentName="ExplosiveBarrelComponent" _bActive="true" _health="30" _radius="4" _damage="90" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -1397,6 +1413,10 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<ShooterBlockerComponent _localID="8974887080687513345" _componentName="ShooterBlockerComponent" _bActive="true" _halfSize="0.33,0.93,0.33" />
+					<GimmickTriggerComponent _localID="70130000000000051" _componentName="GimmickTriggerComponent" _bActive="true">
+						<_listOccupant />
+					</GimmickTriggerComponent>
+					<ExplosiveBarrelComponent _localID="70130000000000052" _componentName="ExplosiveBarrelComponent" _bActive="true" _health="30" _radius="4" _damage="90" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -1417,6 +1437,10 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<ShooterBlockerComponent _localID="8974887080687513345" _componentName="ShooterBlockerComponent" _bActive="true" _halfSize="0.33,0.93,0.33" />
+					<GimmickTriggerComponent _localID="70130000000000061" _componentName="GimmickTriggerComponent" _bActive="true">
+						<_listOccupant />
+					</GimmickTriggerComponent>
+					<ExplosiveBarrelComponent _localID="70130000000000062" _componentName="ExplosiveBarrelComponent" _bActive="true" _health="30" _radius="4" _damage="90" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -1437,6 +1461,10 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<ShooterBlockerComponent _localID="8974887080687513345" _componentName="ShooterBlockerComponent" _bActive="true" _halfSize="0.33,0.93,0.33" />
+					<GimmickTriggerComponent _localID="70130000000000071" _componentName="GimmickTriggerComponent" _bActive="true">
+						<_listOccupant />
+					</GimmickTriggerComponent>
+					<ExplosiveBarrelComponent _localID="70130000000000072" _componentName="ExplosiveBarrelComponent" _bActive="true" _health="30" _radius="4" _damage="90" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -1517,6 +1545,10 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<ShooterBlockerComponent _localID="8974887080687513345" _componentName="ShooterBlockerComponent" _bActive="true" _halfSize="0.18,0.55,0.18" />
+					<GimmickTriggerComponent _localID="70130000000000081" _componentName="GimmickTriggerComponent" _bActive="true">
+						<_listOccupant />
+					</GimmickTriggerComponent>
+					<ExplosiveBarrelComponent _localID="70130000000000082" _componentName="ExplosiveBarrelComponent" _bActive="true" _health="20" _radius="3.5" _damage="80" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -1537,6 +1569,10 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<ShooterBlockerComponent _localID="8974887080687513345" _componentName="ShooterBlockerComponent" _bActive="true" _halfSize="0.18,0.55,0.18" />
+					<GimmickTriggerComponent _localID="70130000000000091" _componentName="GimmickTriggerComponent" _bActive="true">
+						<_listOccupant />
+					</GimmickTriggerComponent>
+					<ExplosiveBarrelComponent _localID="70130000000000092" _componentName="ExplosiveBarrelComponent" _bActive="true" _health="20" _radius="3.5" _damage="80" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -1557,6 +1593,10 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<ShooterBlockerComponent _localID="8974887080687513345" _componentName="ShooterBlockerComponent" _bActive="true" _halfSize="0.18,0.46,0.1" />
+					<GimmickTriggerComponent _localID="70130000000000101" _componentName="GimmickTriggerComponent" _bActive="true">
+						<_listOccupant />
+					</GimmickTriggerComponent>
+					<ExplosiveBarrelComponent _localID="70130000000000102" _componentName="ExplosiveBarrelComponent" _bActive="true" _health="20" _radius="3" _damage="60" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -1577,6 +1617,10 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<ShooterBlockerComponent _localID="8974887080687513345" _componentName="ShooterBlockerComponent" _bActive="true" _halfSize="0.18,0.46,0.1" />
+					<GimmickTriggerComponent _localID="70130000000000111" _componentName="GimmickTriggerComponent" _bActive="true">
+						<_listOccupant />
+					</GimmickTriggerComponent>
+					<ExplosiveBarrelComponent _localID="70130000000000112" _componentName="ExplosiveBarrelComponent" _bActive="true" _health="20" _radius="3" _damage="60" />
 				</_listComponent>
 			</GameObject>
 		</entity>

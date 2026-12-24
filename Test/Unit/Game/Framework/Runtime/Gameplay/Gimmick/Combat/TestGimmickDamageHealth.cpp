@@ -88,6 +88,31 @@ SW_TEST_CASE( GimmickDamageHealthTest, ExplosionReachesHealthSourceInRadius )
 }
 
 /**
+ * @brief [GimmickDamageHealthTest] 터진 드럼통을 되돌리면 다시 서고, 앞 판에 쌓인 피해로 곧바로 터지지 않는다
+ */
+SW_TEST_CASE( GimmickDamageHealthTest, RestoredBarrelStandsAgain )
+{
+    GameObjectManager manager;
+    GameObject*       pBarrel = manager.createGameObject( hashed_string( "Barrel" ) );
+    pBarrel->addComponent<SceneComponent>();
+    GimmickTriggerComponent*  pTrigger = pBarrel->addComponent<GimmickTriggerComponent>();
+    ExplosiveBarrelComponent* pBlast   = pBarrel->addComponent<ExplosiveBarrelComponent>();
+    SW_REQUIRE_NOT_NULL( pTrigger );
+    SW_REQUIRE_NOT_NULL( pBlast );
+    manager.beginPlay();
+
+    pTrigger->applyDamage( 50.0f );
+    pBlast->stepOnce();
+    SW_REQUIRE_TRUE( pBlast->hasExploded() );
+
+    pTrigger->applyDamage( 50.0f ); // 터진 뒤 쌓인 피해
+    pBlast->restore();
+    pBlast->stepOnce();
+    SW_EXPECT_FALSE( pBlast->hasExploded() );
+    SW_EXPECT_EQUAL( 0.0f, pBlast->getDamageTaken() );
+}
+
+/**
  * @brief [GimmickDamageHealthTest] 부서지는 엄폐물의 단계는 임계값 목록의 자리라 음수면 선언 범위 검사(상태 읽기가 부른다)가 거절한다
  * @details 음수 단계를 받으면 `stepOnce` 가 임계값 목록 밖을 읽었다.
  */

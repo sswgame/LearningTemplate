@@ -311,6 +311,8 @@ namespace sw
         };
 
         void collectBoxes();
+        /** @brief 막는 소품이 사라졌거나 돌아왔으면 상자를 다시 모읍니다. 방금 터진 드럼통은 섬광을 내고 반경의 플레이어를 때립니다(게임 스레드). */
+        void refreshBoxes();
         /** @brief 씬의 움직이는 바닥(`InterpToMovementComponent` 를 가진 상자 강체)을 이름 차례로 모읍니다 — 차례가 곧 복제하는 바닥 번호라 서버 · 클라이언트가 같아야 한다. */
         void collectFloors();
         /** @brief 이번 프레임의 바닥 걸음을 냅니다(`getFloorSteps`). */
@@ -349,6 +351,8 @@ namespace sw
         void                 clearEnemies();
 
     private:
+        PROPERTY( Category = "Prefabs", Tooltip = "Linear HDR color of the flash when an explosive barrel goes off" )
+        float4 _blastFlashColor{ 8.0f, 3.0f, 0.5f, 1.0f };
         PROPERTY( Category = "Prefabs", Tooltip = "Pooled sphere for hits and muzzle flashes" )
         AssetRef<PrefabAsset> _effectPrefab;
         PROPERTY( Category = "Prefabs", Tooltip = "Pooled box stretched along each shot" )
