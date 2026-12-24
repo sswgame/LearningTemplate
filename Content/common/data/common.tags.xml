@@ -144,6 +144,7 @@
 			<Tag name="Cheat" />
 		</Tag>
 		<Tag name="JumpBlocked" />
+		<Tag name="SprintBlocked" />
 		<Tag name="Locomotion">
 			<Tag name="Run" />
 		</Tag>

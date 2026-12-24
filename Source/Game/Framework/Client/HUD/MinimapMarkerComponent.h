@@ -31,6 +31,13 @@ namespace sw
         }
         ~MinimapMarkerComponent() override = default;
 
+        /** @brief 코드가 세운 표시(핑)의 색 · 가장자리 붙임을 정합니다. */
+        void setStyle( const float4& color, bool bClampToEdge )
+        {
+            _color        = color;
+            _bClampToEdge = bClampToEdge ? SW_TRUE : SW_FALSE;
+        }
+
         const float4& getColor() const { return _color; }
         float32       getSize() const { return _size; }
         bool          isClampedToEdge() const { return _bClampToEdge; }

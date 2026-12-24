@@ -33,6 +33,7 @@ namespace sw
 {
     class AbilitySystemComponent;
     class AppearanceDatabase;
+    struct InventoryRules;
     struct ActiveGameplayEffect;
     struct ExpandedAppearance;
     class PrefabAsset;
@@ -141,6 +142,10 @@ namespace sw
          * @details 증표(`AcceptedGameCommand`)는 `ControlSystem` 만 만든다(라이브 `acceptCommand` · 재생 `receiveCommand`). 그래서 입구 밖에서는 가방을 바꿀 수 없다.
          */
         [[nodiscard]] Inventory* getMutableBag( const AcceptedGameCommand& /*accepted*/ ) { return findStartedBag(); }
+        /** @brief 가방 규칙과 칸 수를 겁니다(`InventoryRulesComponent`). 내용을 바꾸는 명령이 아니라 게임 설정이라 명령 입구를 지나지 않는다. 시작 전이면 false 입니다. */
+        [[nodiscard]] bool applyBagRules( const InventoryRules& rules, int32 slotCount );
+        /** @brief 데이터에 적은 가방 칸 수입니다. */
+        int32 getBaseBagSlotCount() const { return _bagSlotCount; }
         /** @brief 버린 조각을 세울 프리팹입니다(`PickupComponent::spawn`). 비면 버린 조각을 세우지 못한다 — 버리기 화면이 가방에 돌려준다. */
         const string& getPickupPrefab() const { return _pickupPrefab.path(); }
         bool          isStarted() const { return _bStarted == SW_TRUE; }

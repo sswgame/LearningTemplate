@@ -20,6 +20,7 @@ namespace sw
     class Archive;
     class ItemCatalog;
     class ItemStackList;
+    struct InventoryRules;
 
     /**
      * @brief 슬롯 하나에 담긴 내용입니다.
@@ -120,6 +121,14 @@ namespace sw
         Inventory( const ItemCatalog& catalog, int32 slotCount, float32 maxWeight = 0.0f );
         /** @brief 최대 무게가 음수이면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool setMaxWeight( float32 maxWeight );
+        /**
+         * @brief 칸 수를 바꿉니다(가방 장착 · 구매 · 성장). 줄어서 밖에 남은 것은 빈 칸으로 옮기고, 남으면 넘침 목록에 둡니다. 음수는 false 입니다.
+         * @details 칸 제한이 꺼진 가방(`applyRules`)은 칸 수가 내용에 따라 늘어나므로 아무것도 바꾸지 않고 true 입니다.
+         */
+        [[nodiscard]] bool resize( int32 slotCount );
+        /** @brief 게임이 데이터로 켜고 끈 규칙(칸 제한 · 무게 제한 · 내구도 · 과적 허용치)을 겁니다. 설정이라 세이브에 싣지 않습니다. 넘침 목록에 남은 것은 자리가 나면 돌려받습니다. */
+        void applyRules( const InventoryRules& rules );
+        bool isSlotLimited() const { return _bSlotLimit == SW_TRUE; }
         /** @brief 칸 @p slot 의 꾸미기 값을 바꿉니다(읽은 세이브의 값을 지금 스키마 판으로 올린 것). 칸이 없거나 비었거나 판을 찍지 않은 값이면 false 입니다. */
         [[nodiscard]] bool setSlotCustomization( int32 slot, const CustomizationValueSet& values );
         /** @brief 찬 칸 @p slot 의 개체 상태만 @p item 의 것으로 바꿉니다(`InventorySlot::copyInstanceState` — 끼우기 · 강화). 빈 칸이면 false 입니다. */
@@ -225,7 +234,9 @@ namespace sw
         };
 
         /** @brief @p stack 을 첫 빈 슬롯에 그대로 둡니다. 빈 슬롯이 없으면 false 입니다. */
-        bool    placeInEmptySlot( const InventorySlot& stack );
+        bool placeInEmptySlot( const InventorySlot& stack );
+        /** @brief @p listSource 를 칸 @p slotCount 개에 옮깁니다. 밖의 것은 빈 칸으로, 남으면 넘침 목록으로 갑니다. */
+        void    fitSlots( vector<InventorySlot>& listSource, size_t slotCount );
         int32   computeWeightRoom( const hashed_string& itemID, int32 count ) const;
         float32 getItemWeight( const hashed_string& itemID ) const;
 
@@ -234,8 +245,12 @@ namespace sw
         vector<InventorySlot> _listOverflow; ///< 담을 자리가 없어 넘친 아이템(`getOverflow`)
         const ItemCatalog*    _pCatalog;     ///< 생성자가 받은 참조다(복사 · 이동 대입이 되도록 포인터로 든다). 널이 아니다
         float32               _maxWeight;
+        float32               _overloadRatio; ///< 무게 한도의 몇 배까지 담을 수 있는지(1 이면 한도까지)
         uint32                _revision;
         Identity              _identity;
+        uint8                 _bSlotLimit   : 1;
+        uint8                 _bWeightLimit : 1;
+        uint8                 _bDurability  : 1;
     };
 
     inline void InventorySlot::serializeState( StateIO& io )

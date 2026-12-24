@@ -204,7 +204,8 @@ namespace sw
         // 목표 수평 속도 — 의도의 월드 이동(길이 1 이하) × 걸음 · 달리기 속도.
         const bool    bSwimming = inoutState._motion.getMovementMode() == CharacterMovementMode::Swimming;
         const float3  worldMove = constraint._bMoveBlocked == SW_TRUE ? float3{} : intent.computeWorldMove();
-        const float32 landSpeed = intent.isDown( _sprintIndex ) ? _sprintSpeed : _walkSpeed;
+        const bool    bSprint   = intent.isDown( _sprintIndex ) && constraint._bSprintBlocked == SW_FALSE;
+        const float32 landSpeed = bSprint ? _sprintSpeed : _walkSpeed;
         const float32 speed     = bSwimming ? _swimSpeed : landSpeed;
         const float3  target{ worldMove._x * speed, 0.0f, worldMove._z * speed };
         const bool    bHasTarget = target._x != 0.0f || target._z != 0.0f;

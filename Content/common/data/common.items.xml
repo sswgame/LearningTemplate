@@ -20,6 +20,8 @@
   <Item id="helmet_skeleton" name="Rusted Helm" category="Armor" slot="Head" visual="helmet_skeleton" tags="Armor.Heavy"><BattleRoyaleArmor slot="Helmet" tier="1" reduction="0.2" durability="40"/></Item>
   <Item id="cape_heraldic" name="Heraldic Cape" category="Armor" slot="Back" visual="cape_heraldic_ubc" tags="Cloth"/>
   <Item id="cape_skeleton" name="Tattered Cape" category="Armor" slot="Back" visual="cape_skeleton" tags="Cloth"/>
+  <!-- 배낭 — 등에 메면 가방 칸이 `bagSlots` 만큼 는다(InventoryRulesComponent). 벗으면 줄고 넘친 것은 넘침 목록에 남는다. -->
+  <Item id="backpack_travel" name="Travel Backpack" category="Armor" slot="Back" visual="cape_rogue" tags="Cloth" weight="0.5"><Stats bagSlots="4"/></Item>
   <Item id="shield_skeleton" name="Bone Shield" category="Armor" slot="Shield" visual="shield_skeleton" tags="Armor.Light"/>
   <Item id="blade_skeleton" name="Notched Blade" category="Weapon" slot="Weapon" visual="blade_skeleton"/>
   <Item id="axe_skeleton" name="Bone Axe" category="Weapon" slot="Weapon" visual="axe_skeleton"/>

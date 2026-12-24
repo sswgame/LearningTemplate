@@ -44,5 +44,20 @@
 	<Expect watch="Ability.Level" target="Walker" key="GA_HeroToughness" equals="0"/>
 	<Expect watch="Ability.Attribute" target="Walker" key="Armor" equals="0"/>
 	<Expect watch="Growth.SkillPoints" target="Walker" equals="3"/>
+
+	<!-- ⑦ 스킬 트리 화면의 줄: 0 점수 · 1 toughness 올리기 · 2 focus 올리기 · 3 focus 내리기. 올리면 내리기 줄이 2 에 생긴다. -->
+	<DevCommand line="exec Walker openSkillTree"/>
+	<Expect watch="SkillTree.Open" target="Walker" equals="1"/>
+	<DevCommand line="exec Walker pickSkillRow 1"/>
+	<Expect watch="Growth.SkillRank" target="Walker" key="toughness" equals="1"/>
+	<Expect watch="Ability.Attribute" target="Walker" key="Armor" equals="5"/>
+	<DevCommand line="exec Walker pickSkillRow 2"/>
+	<Expect watch="Growth.SkillRank" target="Walker" key="toughness" equals="0"/>
+	<Expect watch="Growth.SkillPoints" target="Walker" equals="3"/>
+	<!-- ⑧ 맨 아래 줄(4)은 모두 되돌리기 -->
+	<DevCommand line="exec Walker pickSkillRow 4"/>
+	<Expect watch="Growth.SkillRank" target="Walker" key="focus" equals="0"/>
+	<Expect watch="Growth.SkillPoints" target="Walker" equals="4"/>
+	<Expect watch="Ability.Level" target="Walker" key="GA_HeroFocus" equals="0"/>
 	<Pass/>
 </Scenario>

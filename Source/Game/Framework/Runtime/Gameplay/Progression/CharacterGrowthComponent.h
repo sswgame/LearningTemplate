@@ -123,6 +123,8 @@ namespace sw
         SkillResult rankUpSkill( const hashed_string& skillID );
         /** @brief 스킬 랭크를 하나 내립니다. 랭크가 모두 없어지면 그 어빌리티를 잊습니다. */
         SkillResult rankDownSkill( const hashed_string& skillID );
+        /** @brief 배운 스킬을 모두 되돌리고 점수를 돌려받습니다. 배운 것이 없으면 false 입니다. */
+        [[nodiscard]] bool resetSkills();
         /** @brief 어빌리티 숙련 경험치를 더합니다(사용 · 아이템). 숙련 대상(`_listProficiencyAbility`)이 아니면 false 입니다. */
         bool addAbilityExperience( const hashed_string& abilityID, int64 amount );
 
@@ -137,6 +139,10 @@ namespace sw
         FUNCTION( Watch = "Growth.ProficiencyLevel", Tooltip = "Proficiency level of the ability whose id is key on the target (1 before any use)" )
         int32                       findProficiencyLevel( const hashed_string& abilityID ) const;
         const CharacterGrowthState& getState() const { return _state; }
+        /** @brief 이 캐릭터의 스킬 트리입니다(카탈로그를 처음 읽는다). 없으면 nullptr 입니다. */
+        const SkillTreeDef* acquireSkillTree();
+        /** @brief 지금 상태의 랭크로 세운 스킬 트리 상태입니다. 트리가 없거나 랭크가 트리에 맞지 않으면 비어 있습니다. 화면은 까닭(`evaluateRankUp`)을 여기서 읽는다. */
+        optional<SkillTreeState> makeSkillState( const CharacterGrowthState& state );
 
         /** @brief 스킬 트리 카탈로그를 직접 정합니다(테스트). nullptr 이면 `_skillTreeCatalog` 경로의 공유 캐시를 씁니다. */
         void setSkillTreeCatalog( const SkillTreeCatalog* pCatalog ) { _pCatalogOverride = pCatalog; }
@@ -148,9 +154,6 @@ namespace sw
 
     private:
         AbilitySystemComponent* findAbilitySystem() const;
-        const SkillTreeDef*     acquireSkillTree();
-        /** @brief 지금 상태의 랭크로 세운 스킬 트리 상태입니다. 트리가 없거나 랭크가 트리에 맞지 않으면 비어 있습니다. */
-        optional<SkillTreeState> makeSkillState( const CharacterGrowthState& state );
         /** @brief 성장 이펙트 하나를 @p level 에 맞춥니다. 레벨 1 이면 값이 없으므로 새로 걸지 않습니다. */
         void syncEffect( AbilitySystemComponent& ability, const hashed_string& effectID, int32 level ) const;
         /** @brief 어빌리티 하나를 지금 랭크 · 숙련에 맞춥니다(배우기 · 잊기 · 레벨). */

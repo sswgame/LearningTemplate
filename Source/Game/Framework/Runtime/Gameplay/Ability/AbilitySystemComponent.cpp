@@ -522,6 +522,7 @@ namespace sw
         MovementConstraint       constraint;
         constraint._bMoveBlocked      = tags.hasMatchingTag( MovementConstraint::getMoveBlockedTag() ) ? SW_TRUE : SW_FALSE;
         constraint._bJumpBlocked      = ( constraint._bMoveBlocked == SW_TRUE || tags.hasMatchingTag( MovementConstraint::getJumpBlockedTag() ) ) ? SW_TRUE : SW_FALSE;
+        constraint._bSprintBlocked    = ( constraint._bMoveBlocked == SW_TRUE || tags.hasMatchingTag( MovementConstraint::getSprintBlockedTag() ) ) ? SW_TRUE : SW_FALSE;
         const optional<float32> scale = getAttributeValue( MovementConstraint::getSpeedScaleAttribute() );
         if ( scale.has_value() )
             constraint._speedScale = MathUtil::max( *scale, 0.0f );

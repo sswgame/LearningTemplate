@@ -775,32 +775,37 @@ SW_TEST_CASE( VoxelBodyTest, OverlapIgnoresTheTouchingFace )
 
 SW_TEST_CASE( VoxelHotbarTest, AddFillsSameBlockThenEmptySlotsAndReturnsTheRest )
 {
-    VoxelHotbar hotbar;
-    SW_EXPECT_EQUAL( 0, hotbar.addBlock( 1, 60 ) );
-    SW_EXPECT_EQUAL( 0, hotbar.addBlock( 2, 1 ) );
-    SW_EXPECT_EQUAL( 0, hotbar.addBlock( 1, 10 ) ); // 첫 칸을 64 로 채우고 나머지 6 은 빈 칸으로
+    VoxelFixture rig;
+    VoxelHotbar  hotbar;
+    hotbar.initialize( rig._catalog );
+    SW_EXPECT_EQUAL( 0, hotbar.addBlock( rig._stone, 60 ) );
+    SW_EXPECT_EQUAL( 0, hotbar.addBlock( rig._glass, 1 ) );
+    SW_EXPECT_EQUAL( 0, hotbar.addBlock( rig._stone, 10 ) ); // 첫 칸을 64 로 채우고 나머지 6 은 빈 칸으로
     SW_EXPECT_EQUAL( 64, hotbar.getSlot( 0 )._count );
     SW_EXPECT_EQUAL( 6, hotbar.getSlot( 2 )._count );
-    SW_EXPECT_EQUAL( 70, hotbar.countBlock( 1 ) );
+    SW_EXPECT_EQUAL( 70, hotbar.countBlock( rig._stone ) );
 
     SW_EXPECT_EQUAL( 0, hotbar.addBlock( kVoxelAirBlock, 5 ) );
-    SW_EXPECT_EQUAL( 0, hotbar.addBlock( 3, -5 ) );
-    SW_EXPECT_EQUAL( 0, hotbar.countBlock( 3 ) );
+    SW_EXPECT_EQUAL( 0, hotbar.addBlock( rig._water, -5 ) );
+    SW_EXPECT_EQUAL( 0, hotbar.countBlock( rig._water ) );
 
     VoxelHotbar full;
+    full.initialize( rig._catalog );
     const int32 capacity = VoxelHotbar::kSlotCount * VoxelHotbar::kMaxStack;
-    SW_EXPECT_EQUAL( 5, full.addBlock( 1, capacity + 5 ) );
-    SW_EXPECT_EQUAL( capacity, full.countBlock( 1 ) );
+    SW_EXPECT_EQUAL( 5, full.addBlock( rig._stone, capacity + 5 ) );
+    SW_EXPECT_EQUAL( capacity, full.countBlock( rig._stone ) );
 }
 
 SW_TEST_CASE( VoxelHotbarTest, ConsumeEmptiesTheSlotAndSelectWraps )
 {
-    VoxelHotbar     hotbar;
+    VoxelFixture rig;
+    VoxelHotbar  hotbar;
+    hotbar.initialize( rig._catalog );
     VoxelBlockIndex block = kVoxelAirBlock;
     SW_EXPECT_FALSE( hotbar.consumeSelected( block ) );
-    SW_EXPECT_EQUAL( 0, hotbar.addBlock( 7, 1 ) );
+    SW_EXPECT_EQUAL( 0, hotbar.addBlock( rig._glass, 1 ) );
     SW_REQUIRE_TRUE( hotbar.consumeSelected( block ) );
-    SW_EXPECT_EQUAL( 7, static_cast<int32>( block ) );
+    SW_EXPECT_TRUE( block == rig._glass );
     SW_EXPECT_TRUE( hotbar.getSelectedSlot().isEmpty() );
     SW_EXPECT_FALSE( hotbar.consumeSelected( block ) );
 

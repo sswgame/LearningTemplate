@@ -209,13 +209,33 @@ namespace sw
         {
             vector<SkillRank> listAbility;
             skills->collectAbilities( listAbility );
-            // 배운 어빌리티를 지우는 곳은 랭크를 0 으로 내린 여기뿐이다.
+            // 랭크가 0 이 된 어빌리티만 잊는다(`resetSkills` 도 같은 규칙).
             if ( VectorUtil::containsBy<&SkillRank::_id>( listAbility, pSkill->_ability ) )
                 syncAbility( *pAbility, pSkill->_ability );
             else
                 (void)pAbility->removeLearnedAbility( pSkill->_ability );
         }
         return result;
+    }
+
+    bool CharacterGrowthComponent::resetSkills()
+    {
+        optional<SkillTreeState> skills = makeSkillState( _state );
+        if ( skills.has_value() == false || skills->getSpentPoints() == 0 )
+            return false;
+        vector<SkillRank> listAbility;
+        skills->collectAbilities( listAbility ); // 랭크가 있던 스킬의 어빌리티만 잊는다. 다른 경로로 배운 것은 남는다
+        (void)skills->refundAll();               // 돌려받은 점수는 아래 `getPoints` 에 들어 있다
+        skills->captureRankList( _state._listSkillRank );
+        _state._skillPoints                    = skills->getPoints();
+        AbilitySystemComponent* const pAbility = findAbilitySystem();
+        if ( pAbility == nullptr )
+            return true;
+        for ( const SkillRank& ability : listAbility )
+        {
+            (void)pAbility->removeLearnedAbility( ability._id );
+        }
+        return true;
     }
 
     bool CharacterGrowthComponent::addAbilityExperience( const hashed_string& abilityID, int64 amount )
