@@ -272,32 +272,33 @@ namespace sw
         for ( const VirtualBoneDef& virtualBone : _listVirtualBone )
         {
             XMLNode node = root.appendChild( "VirtualBone" );
-            node.setAttribute( "name", virtualBone._name.view() );
-            node.setAttribute( "from", virtualBone._from.view() );
-            node.setAttribute( "to", virtualBone._to.view() );
-            node.setAttribute( "weight", CharacterDataReader::formatFloat( virtualBone._weight ).c_str() );
+            XMLFields::writeFieldText( node, virtualBone, virtualBone._name, virtualBone._name.view() );
+            XMLFields::writeFieldText( node, virtualBone, virtualBone._from, virtualBone._from.view() );
+            XMLFields::writeFieldText( node, virtualBone, virtualBone._to, virtualBone._to.view() );
+            XMLFields::writeFieldText( node, virtualBone, virtualBone._weight, CharacterDataReader::formatFloat( virtualBone._weight ) );
         }
+        const SocketParams shape{};
         for ( const SocketDef& socket : _listSocket )
         {
             XMLNode node = root.appendChild( "Socket" );
-            node.setAttribute( "name", socket._name.view() );
+            XMLFields::writeFieldText( node, shape, shape._name, socket._name.view() );
             const uint16 mask = socket._fieldMask;
             if ( ( mask & SocketFieldBit::kParent ) != 0 && socket._parent.empty() == false )
-                node.setAttribute( "parent", socket._parent.view() );
+                XMLFields::writeFieldText( node, shape, shape._parent, socket._parent.view() );
             if ( ( mask & SocketFieldBit::kKind ) != 0 && socket._kind.empty() == false )
-                node.setAttribute( "kind", socket._kind.view() );
+                XMLFields::writeFieldText( node, shape, shape._kind, socket._kind.view() );
             if ( ( mask & SocketFieldBit::kTranslation ) != 0 )
-                node.setAttribute( "translation", CharacterDataReader::formatFloat3( socket._translation ).c_str() );
+                XMLFields::writeFieldText( node, shape, shape._translation, CharacterDataReader::formatFloat3( socket._translation ) );
             if ( ( mask & SocketFieldBit::kRotation ) != 0 )
-                node.setAttribute( "rotation", CharacterDataReader::formatRotation( socket._rotation ).c_str() );
+                XMLFields::writeFieldText( node, shape, shape._rotation, CharacterDataReader::formatRotation( socket._rotation ) );
             if ( ( mask & SocketFieldBit::kScale ) != 0 )
-                node.setAttribute( "scale", CharacterDataReader::formatFloat3( socket._scale ).c_str() );
+                XMLFields::writeFieldText( node, shape, shape._scale, CharacterDataReader::formatFloat3( socket._scale ) );
             if ( ( mask & SocketFieldBit::kPreview ) != 0 && socket._previewMesh.empty() == false )
-                node.setAttribute( "preview", socket._previewMesh.c_str() );
+                XMLFields::writeFieldText( node, shape, shape._preview, socket._previewMesh );
             if ( ( mask & SocketFieldBit::kFallback ) != 0 && socket._listFallback.empty() == false )
-                node.setAttribute( "fallback", CharacterDataReader::formatNameList( socket._listFallback ).c_str() );
+                XMLFields::writeFieldText( node, shape, shape._listFallback, CharacterDataReader::formatNameList( socket._listFallback ) );
             if ( ( mask & SocketFieldBit::kAnchor ) != 0 )
-                node.setAttribute( "anchor", getEnumName( socket._anchor ) );
+                XMLFields::writeFieldText( node, shape, shape._anchor, getEnumName( socket._anchor ) );
         }
         return document.saveToString();
     }

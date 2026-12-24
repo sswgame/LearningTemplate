@@ -97,52 +97,54 @@ namespace sw
 
     string PairedAnimationDef::makeXMLText( const PairedAnimationContentDef& content, AssetFieldWrite fieldWrite )
     {
-        const bool  bWriteAll = fieldWrite == AssetFieldWrite::WriteAll;
-        XMLDocument document;
-        XMLNode     root = document.appendRoot( PairedAnimationDefInternal::kRootName );
-        root.setAttribute( "duration", CharacterDataReader::formatFloat( content._duration.toSecondsFloat32() ).c_str() );
+        const bool                bWriteAll = fieldWrite == AssetFieldWrite::WriteAll;
+        XMLDocument               document;
+        XMLNode                   root = document.appendRoot( PairedAnimationDefInternal::kRootName );
+        PairedAnimationRootParams head;
+        head._duration = content._duration;
+        XMLFields::writeFieldText( root, head, head._duration, CharacterDataReader::formatFloat( content._duration.toSecondsFloat32() ) );
         for ( const PairedAnimationRoleDef& role : content._listRole )
         {
             XMLNode node = root.appendChild( "Role" );
-            node.setAttribute( "name", role._name.view() );
+            XMLFields::writeFieldText( node, role, role._name, role._name.view() );
             if ( role._bAnchor || bWriteAll )
-                node.setAttribute( "anchor", role._bAnchor ? "true" : "false" );
-            node.setAttribute( "required", role._bRequired ? "true" : "false" );
-            node.setAttribute( "clip", role._clip.view() );
+                XMLFields::writeFieldText( node, role, role._bAnchor, role._bAnchor ? "true" : "false" );
+            XMLFields::writeFieldText( node, role, role._bRequired, role._bRequired ? "true" : "false" );
+            XMLFields::writeFieldText( node, role, role._clip, role._clip.view() );
             if ( role._startSeconds != 0.0f || bWriteAll )
-                node.setAttribute( "start", CharacterDataReader::formatFloat( role._startSeconds ).c_str() );
+                XMLFields::writeFieldText( node, role, role._startSeconds, CharacterDataReader::formatFloat( role._startSeconds ) );
             if ( role._skeletonPath.empty() == false || bWriteAll )
-                node.setAttribute( "skeleton", string_view{ role._skeletonPath.toText() } );
+                XMLFields::writeFieldText( node, role, role._skeletonPath, string_view{ role._skeletonPath.toText() } );
             if ( role._bAnchor == false )
-                node.setAttribute( "align", getEnumName( role._align ) );
+                XMLFields::writeFieldText( node, role, role._align, getEnumName( role._align ) );
             const bool bAligned = role._bAnchor == false && role._align != PairedAnimationAlign::None;
             if ( bAligned )
             {
-                node.setAttribute( "offset", CharacterDataReader::formatFloat3( role._offset ).c_str() );
+                XMLFields::writeFieldText( node, role, role._offset, CharacterDataReader::formatFloat3( role._offset ) );
                 if ( role._yaw != Radians{} || bWriteAll )
-                    node.setAttribute( "yaw", CharacterDataReader::formatFloat( role._yaw.degrees() ).c_str() );
-                node.setAttribute( "maxAlignDistance", CharacterDataReader::formatFloat( role._maxAlignDistance ).c_str() );
+                    XMLFields::writeFieldText( node, role, role._yaw, CharacterDataReader::formatFloat( role._yaw.degrees() ) );
+                XMLFields::writeFieldText( node, role, role._maxAlignDistance, CharacterDataReader::formatFloat( role._maxAlignDistance ) );
             }
             if ( role._bAnchor == false && role._align == PairedAnimationAlign::Warp )
-                node.setAttribute( "warpEnd", CharacterDataReader::formatFloat( role._warpEndSeconds ).c_str() );
-            node.setAttribute( "enterBlend", CharacterDataReader::formatFloat( role._enterBlend.toSecondsFloat32() ).c_str() );
-            node.setAttribute( "exitState", role._exitState.view() );
-            node.setAttribute( "exitBlend", CharacterDataReader::formatFloat( role._exitBlend.toSecondsFloat32() ).c_str() );
+                XMLFields::writeFieldText( node, role, role._warpEndSeconds, CharacterDataReader::formatFloat( role._warpEndSeconds ) );
+            XMLFields::writeFieldText( node, role, role._enterBlend, CharacterDataReader::formatFloat( role._enterBlend.toSecondsFloat32() ) );
+            XMLFields::writeFieldText( node, role, role._exitState, role._exitState.view() );
+            XMLFields::writeFieldText( node, role, role._exitBlend, CharacterDataReader::formatFloat( role._exitBlend.toSecondsFloat32() ) );
         }
         for ( const PairedAnimationNotifyDef& notify : content._listNotify )
         {
             XMLNode node = root.appendChild( "Notify" );
-            node.setAttribute( "name", notify._name.view() );
-            node.setAttribute( "time", CharacterDataReader::formatFloat( notify._time ).c_str() );
-            node.setAttribute( "role", notify._role.view() );
+            XMLFields::writeFieldText( node, notify, notify._name, notify._name.view() );
+            XMLFields::writeFieldText( node, notify, notify._time, CharacterDataReader::formatFloat( notify._time ) );
+            XMLFields::writeFieldText( node, notify, notify._role, notify._role.view() );
         }
         if ( content._bHasSelect )
         {
             XMLNode node = root.appendChild( "Select" );
-            node.setAttribute( "role", content._select._role.view() );
-            node.setAttribute( "minAngle", CharacterDataReader::formatFloat( content._select._minBearing.degrees() ).c_str() );
-            node.setAttribute( "maxAngle", CharacterDataReader::formatFloat( content._select._maxBearing.degrees() ).c_str() );
-            node.setAttribute( "maxDistance", CharacterDataReader::formatFloat( content._select._maxDistance ).c_str() );
+            XMLFields::writeFieldText( node, content._select, content._select._role, content._select._role.view() );
+            XMLFields::writeFieldText( node, content._select, content._select._minBearing, CharacterDataReader::formatFloat( content._select._minBearing.degrees() ) );
+            XMLFields::writeFieldText( node, content._select, content._select._maxBearing, CharacterDataReader::formatFloat( content._select._maxBearing.degrees() ) );
+            XMLFields::writeFieldText( node, content._select, content._select._maxDistance, CharacterDataReader::formatFloat( content._select._maxDistance ) );
         }
         return document.saveToString();
     }

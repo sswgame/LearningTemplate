@@ -26,7 +26,7 @@ namespace sw
 {
     namespace
     {
-        /** @brief 이벤트 프리셋(`_parentEvent`)을 `DataInheritance` 의 입력으로 옮깁니다. 이벤트 하나가 가상의 문서이고 부모는 같은 파일의 이벤트입니다. */
+        /** @brief 이벤트 프리셋(`_parentEvent`)을 `DataInheritance` 의 입력으로 옮깁니다. 이벤트 하나가 가상의 문서이고 부모는 같은 파일의 이벤트입니다. 값은 풀지 않고 글만 옮겨 적으므로 아래 이름 셋만 본다(값은 `ReflectedXMLFile` 이 펼친 글에서 읽는다). */
         struct AudioEventLibraryInternal
         {
             static constexpr const utf8* kParentEventAttribute = "_parentEvent";

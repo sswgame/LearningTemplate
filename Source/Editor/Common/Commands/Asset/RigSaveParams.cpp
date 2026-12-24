@@ -45,7 +45,7 @@ namespace sw::editor
 
             /**
              * @brief 줄 칸 @p pField 의 속성 이름입니다. 읽기(`RigAsset::parseTarget` · `RigNode::parseCommon`)가 쓰는 PROPERTY(RigNodeParams.h) 하나에서 받는다.
-             * @details 목록 이름(targets · nodes)은 읽기도 손으로 읽는 키라 글 그대로 둔다.
+             * @details 목록 이름(targets · nodes)도 읽기와 같은 칸(`RigAssetRootParams`)에서 받는다.
              */
             template <typename TParams, typename TField>
             static string getKey( TField TParams::* pField )
@@ -98,19 +98,20 @@ namespace sw::editor
             return false;
         }
         // 변형(`_base`) 파일은 고친 대상 · 노드를 이름 열쇠의 덮어쓰기 줄로 더한다 — 물려받은 줄은 파일에 없고, 펼친 한 벌을 쓰면 부모가 끊긴다.
-        const bool bVariant = DataInheritance::findBasePath( xmlText ).empty() == false;
-        XMLNode    nodes    = root.findChild( "nodes" );
+        const bool               bVariant = DataInheritance::findBasePath( xmlText ).empty() == false;
+        const RigAssetRootParams rootShape{};
+        XMLNode                  nodes = XMLFields::findFieldChild( root, rootShape, rootShape._listNode );
         if ( nodes.isValid() == false && bVariant )
-            nodes = root.appendChild( "nodes" );
+            nodes = XMLFields::appendFieldChild( root, rootShape, rootShape._listNode );
         if ( nodes.isValid() == false )
         {
             SW_LOG_ERROR_ID( "RigFileRewrite.RigNoNodesRig", "Rig '%#': no 'nodes', rig settings not saved", sourceLabel );
             return false;
         }
-        XMLNode    targets            = root.findChild( "targets" );
+        XMLNode    targets            = XMLFields::findFieldChild( root, rootShape, rootShape._listTarget );
         const bool bVariantHasTargets = bVariant && saveParams._listTarget.empty() == false;
         if ( targets.isValid() == false && bVariantHasTargets )
-            targets = root.appendChild( "targets" );
+            targets = XMLFields::appendFieldChild( root, rootShape, rootShape._listTarget );
         for ( const RigTargetSaveParams& params : saveParams._listTarget )
         {
             const bool bFound = RigFileRewriteInternal::writeNamedItem( targets, bVariant, RigFileRewriteInternal::getKey( &RigTargetDef::_name ), params._name,
