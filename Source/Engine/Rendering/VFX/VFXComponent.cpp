@@ -27,6 +27,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Physics/Field/ForceFieldSubsystem.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
@@ -168,7 +169,10 @@ namespace sw
     void VFXComponent::onTick( TickContext& context )
     {
         SceneComponent::onTick( context );
-        if ( _bPlaying == false )
+        // 객체 시계가 거꾸로 가면 입자를 앞 단계로 다시 만든다. 다 끝난 효과도 되살아나고, 멈춘(`stop`) 효과는 지난 단계가 없어 그대로다.
+        const float32 rewound    = context.getManager().getTimeClocks().getRewindDelta( getOwner().getTimeClock() ).count();
+        const bool    bCanRewind = rewound > 0.0f && hasElapsedSteps();
+        if ( _bPlaying == false && bCanRewind == false )
             return;
 
         // 충돌하는 방출기가 있고 물리 씬(3D)이 있을 때만 질의를 만든다. 물리 씬이 없는 씬에서는 충돌 없이 돈다(닿을 것이 없다).
@@ -213,14 +217,20 @@ namespace sw
                 optional<VFXPhysicsCollisionScene> collision;
                 if ( pPhysicsScene != nullptr && def._collision._mode != VFXCollisionMode::None )
                     collision.emplace( *pPhysicsScene, getEmitterWorldMatrix( emitterIndex ) );
-                pCPUSimulation->update( context.getDeltaTime().count(), collision.findValue() );
+                if ( rewound > 0.0f )
+                    pCPUSimulation->rewind( Duration::fromSeconds( rewound ), collision.findValue() );
+                else
+                    pCPUSimulation->update( context.getDeltaTime().count(), collision.findValue() );
                 bAllFinished = bAllFinished && pCPUSimulation->isFinished();
             }
             else
             {
                 if ( def._space == VFXSimulationSpace::World )
                     pGPUEmitter->setEmitterTransform( emitterToFrame );
-                pGPUEmitter->update( context.getDeltaTime().count() );
+                if ( rewound > 0.0f )
+                    pGPUEmitter->rewind( Duration::fromSeconds( rewound ) );
+                else
+                    pGPUEmitter->update( context.getDeltaTime().count() );
                 bAllFinished = bAllFinished && pGPUEmitter->isFinished();
             }
         }
@@ -304,6 +314,17 @@ namespace sw
         restartSimulations();
         _bPlaying = SW_FALSE;
         publishParticles();
+    }
+
+    bool VFXComponent::hasElapsedSteps() const
+    {
+        for ( const EmitterSimulation& simulation : _listSimulation )
+        {
+            const VFXCPUSimulation* pCPUSimulation = std::get_if<VFXCPUSimulation>( &simulation );
+            if ( ( pCPUSimulation != nullptr ? pCPUSimulation->getStepCount() : std::get<VFXGPUEmitter>( simulation ).getStepCount() ) > 0 )
+                return true;
+        }
+        return false;
     }
 
     void VFXComponent::restartSimulations()

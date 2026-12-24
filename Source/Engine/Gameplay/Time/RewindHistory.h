@@ -26,6 +26,8 @@ namespace sw
         void record( vector<uint8>&& frame, Duration gap );
         /** @brief 최신 프레임을 버리고 앞 프레임을 최신으로 만듭니다. 앞 프레임이 없으면 false 입니다. */
         [[nodiscard]] bool stepBack();
+        /** @brief 버리지 않고 앞 프레임을 @p outFrame 에 풉니다. 앞 프레임이 없으면 false 입니다. */
+        [[nodiscard]] bool composeOlder( vector<uint8>& outFrame ) const;
         /** @brief 최신 프레임과 그 앞 프레임의 간격입니다. 앞 프레임이 없으면 0 입니다. */
         Duration getNewestGap() const;
         /** @brief 최신 프레임입니다. 기록이 없으면 비어 있습니다. */

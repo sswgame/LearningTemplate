@@ -42,17 +42,26 @@ namespace sw
         trim();
     }
 
-    bool RewindHistory::stepBack()
+    bool RewindHistory::composeOlder( vector<uint8>& outFrame ) const
     {
         if ( _listOlder.empty() )
             return false;
-        const Older&  older = _listOlder.back();
+        const Older& older = _listOlder.back();
+        outFrame.clear();
+        outFrame.reserve( older._prefix + older._middle.size() + older._suffix );
+        outFrame.insert( outFrame.end(), _newest.begin(), _newest.begin() + static_cast<ptrdiff_t>( older._prefix ) );
+        outFrame.insert( outFrame.end(), older._middle.begin(), older._middle.end() );
+        outFrame.insert( outFrame.end(), _newest.end() - static_cast<ptrdiff_t>( older._suffix ), _newest.end() );
+        return true;
+    }
+
+    bool RewindHistory::stepBack()
+    {
         vector<uint8> frame;
-        frame.reserve( older._prefix + older._middle.size() + older._suffix );
-        frame.insert( frame.end(), _newest.begin(), _newest.begin() + static_cast<ptrdiff_t>( older._prefix ) );
-        frame.insert( frame.end(), older._middle.begin(), older._middle.end() );
-        frame.insert( frame.end(), _newest.end() - static_cast<ptrdiff_t>( older._suffix ), _newest.end() );
-        _newest = std::move( frame );
+        if ( composeOlder( frame ) == false )
+            return false;
+        const Older& older = _listOlder.back();
+        _newest            = std::move( frame );
         _olderByteCount -= older._middle.size() + sizeof( Older );
         _length -= older._gap;
         _listOlder.pop_back();

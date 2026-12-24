@@ -13,6 +13,8 @@ namespace sw
         : _pDef{ std::move( pDef ) }
         , _listBurstFired{}
         , _spawnedCount{ 0 }
+        , _stepCount{ 0 }
+        , _pendingRewind{}
         , _emitterSeconds{ 0.0 }
         , _spawnCarry{ 0.0f }
         , _spawnScale{ spawnScale }
@@ -50,6 +52,7 @@ namespace sw
         SW_ASSERT( stepSeconds > 0.0f );
         VFXSpawnStep spawn{};
         spawn._firstParticleIndex = _spawnedCount;
+        ++_stepCount;
         if ( _bEmitting == false )
             return spawn;
 
@@ -140,10 +143,27 @@ namespace sw
     {
         _listBurstFired.assign( _pDef->_listBurst.size(), 0 );
         _spawnedCount   = 0;
+        _stepCount      = 0;
+        _pendingRewind  = Duration::zero();
         _emitterSeconds = 0.0;
         _spawnCarry     = 0.0f;
         _pendingSeconds = 0.0;
         _bEmitting      = SW_TRUE;
         // 이미 낸 경고(단계 상한)는 다시 켜지 않는다 — 다시 시작해도 같은 데이터 문제다.
+    }
+
+    optional<uint64> VFXEmitterClock::rewind( Duration rewound )
+    {
+        const float64 stepSeconds = static_cast<float64>( constant::time::kDefaultFixedStepSeconds );
+        _pendingRewind += rewound;
+        const uint64 due = static_cast<uint64>( _pendingRewind.toSeconds() / stepSeconds );
+        _pendingRewind -= Duration::fromSeconds( static_cast<float64>( due ) * stepSeconds );
+        if ( due == 0 || _stepCount == 0 )
+            return nullopt;
+        const uint64   target = _stepCount > due ? _stepCount - due : 0;
+        const Duration carry  = _pendingRewind;
+        restart();
+        _pendingRewind = carry;
+        return target;
     }
 } // namespace sw

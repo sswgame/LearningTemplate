@@ -83,6 +83,20 @@ namespace sw
         }
     }
 
+    void VFXCPUSimulation::rewind( Duration rewound, const IVFXCollisionScene* pCollision )
+    {
+        const optional<uint64> target = _clock.rewind( rewound );
+        if ( target.has_value() == false )
+            return;
+        _listParticle.clear();
+        resetFreeSlots();
+        const float32 stepSeconds = constant::time::kDefaultFixedStepSeconds;
+        for ( uint64 done = _clock.skipExpiredSteps( 0u, *target, stepSeconds ); done < *target; ++done )
+        {
+            step( stepSeconds, pCollision );
+        }
+    }
+
     void VFXCPUSimulation::step( float32 stepSeconds, const IVFXCollisionScene* pCollision )
     {
         SW_ASSERT( stepSeconds > 0.0f );

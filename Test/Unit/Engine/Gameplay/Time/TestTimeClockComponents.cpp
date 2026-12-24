@@ -9,6 +9,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -60,6 +61,73 @@ SW_TEST_CASE( RewindComponentTest, NegativeScaleRestoresRecordedPositions )
     }
     SW_EXPECT_TRUE( pClock->setTimeScale( -1.0f ) );
     manager.update( GameSeconds{ 0.3f } ); // 0.1 초 간격 기록 셋쯤
+    SW_EXPECT_NEAR( 6.0f, pRoot->getLocalPosition()._x, 1.001f );
+}
+
+/** @brief [RewindComponentTest] `Wait` 규칙은 되감기지 않는 물체가 지난 자리를 차지하면 기록을 쓰지 않고 기다리고, 비키면 이어 되감습니다. */
+SW_TEST_CASE( RewindComponentTest, WaitsWhileAnImmuneBodyOccupiesThePast )
+{
+    GameObjectManager  manager;
+    PhysicsShapeDesc3D box;
+    box._type        = PhysicsShapeType3D::Box;
+    box._halfExtents = float3{ 0.4f, 0.4f, 0.4f };
+
+    GameObject*         pCrate  = manager.createGameObject( hashed_string( "Crate" ) );
+    RigidBodyComponent* pBody   = pCrate->addComponent<RigidBodyComponent>();
+    TimeClockComponent* pClock  = pCrate->addComponent<TimeClockComponent>();
+    RewindComponent*    pRewind = pCrate->addComponent<RewindComponent>();
+    pBody->setShape( box );
+    pBody->setBodyType( PhysicsBodyType::Kinematic );
+    pRewind->setBlockRule( RewindBlockRule::Wait );
+
+    GameObject*         pWall     = manager.createGameObject( hashed_string( "Wall" ) );
+    RigidBodyComponent* pWallBody = pWall->addComponent<RigidBodyComponent>();
+    pWallBody->setShape( box );
+    pWallBody->setBodyType( PhysicsBodyType::Kinematic );
+    pWallBody->setLocalPosition( float3{ 0.0f, 10.0f, 0.0f } );
+
+    manager.beginPlay();
+    for ( int32 index = 0; index < 10; ++index )
+    {
+        pBody->setLocalPosition( float3{ static_cast<float32>( index ), 0.0f, 0.0f } );
+        manager.update( GameSeconds{ 0.1f } );
+    }
+    pWallBody->setLocalPosition( float3{ 5.0f, 0.0f, 0.0f } );
+    manager.update( GameSeconds{ 0.1f } );
+    SW_EXPECT_TRUE( pClock->setTimeScale( -1.0f ) );
+    for ( int32 index = 0; index < 10; ++index )
+    {
+        manager.update( GameSeconds{ 0.1f } );
+    }
+    SW_EXPECT_TRUE( pBody->getLocalPosition()._x > 5.5f ); // 벽(x = 5) 앞에서 멈춘다
+
+    pWallBody->setLocalPosition( float3{ 0.0f, 10.0f, 0.0f } );
+    for ( int32 index = 0; index < 5; ++index )
+    {
+        manager.update( GameSeconds{ 0.1f } );
+    }
+    SW_EXPECT_TRUE( pBody->getLocalPosition()._x < 5.0f );
+}
+
+/** @brief [RewindComponentTest] 예산을 다 쓰면 더 되감지 않습니다. */
+SW_TEST_CASE( RewindComponentTest, BudgetLimitsHowFarItRewinds )
+{
+    GameObjectManager   manager;
+    GameObject*         pObject = manager.createGameObject( hashed_string( "Crate" ) );
+    SceneComponent*     pRoot   = pObject->addComponent<SceneComponent>();
+    TimeClockComponent* pClock  = pObject->addComponent<TimeClockComponent>();
+    pObject->addComponent<RewindComponent>()->setRewindBudget( Duration::fromMilliseconds( 300 ) );
+    manager.beginPlay();
+    for ( int32 index = 0; index < 10; ++index )
+    {
+        pRoot->setLocalPosition( float3{ static_cast<float32>( index ), 0.0f, 0.0f } );
+        manager.update( GameSeconds{ 0.1f } );
+    }
+    SW_EXPECT_TRUE( pClock->setTimeScale( -1.0f ) );
+    for ( int32 index = 0; index < 8; ++index )
+    {
+        manager.update( GameSeconds{ 0.1f } );
+    }
     SW_EXPECT_NEAR( 6.0f, pRoot->getLocalPosition()._x, 1.001f );
 }
 

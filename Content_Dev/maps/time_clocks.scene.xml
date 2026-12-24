@@ -71,7 +71,7 @@
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="1" />
 					<TimeClockComponent _localID="4611686018427387907" />
-					<RewindComponent _localID="4611686018427387908" />
+					<RewindComponent _localID="4611686018427387908" _blockRule="Wait" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -98,6 +98,31 @@
 							</TweenDesc>
 						</_listTween>
 					</TweenComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 되감기지 않는 장애물: 시나리오가 Crate 의 지난 길에 옮겨 놓는다(브레이드의 면역 물체) -->
+		<entity id="9" name="Blocker">
+			<GameObject _schemaVersion="0" _name="Blocker" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="10,4,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Kinematic" _layer="Dynamic" _material="Stone" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="1" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 파티클 역재생: 자기 시계를 음수로 돌리면 태어난 순서를 거슬러 사라진다 -->
+		<entity id="10" name="Motes">
+			<GameObject _schemaVersion="0" _name="Motes" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="6,3,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:1d3f5a7c9e0b4c2d8f6a4e2c0b9d7f35" _seed="3" _bPlayOnBegin="true" />
+					<TimeClockComponent _localID="4611686018427387911" />
 				</_listComponent>
 			</GameObject>
 		</entity>
