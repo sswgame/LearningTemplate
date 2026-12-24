@@ -6,6 +6,13 @@
 	<Stat id="best_wave" kind="Max" name="Best Wave"/>
 	<!-- 캐릭터 성장의 연계 기술이 읽는 계정 기록(CharacterGrowthComponent._linkRecord) -->
 	<Stat id="link_walker" kind="Max" name="Walker Level"/>
+	<!-- 배틀로얄 전적 · 시즌(배틀 패스) 경험치 — 판이 끝날 때 BattleRoyaleGameModeComponent 가 올린다. -->
+	<Stat id="br_matches" kind="Counter" name="Royale Matches"/>
+	<Stat id="br_wins" kind="Counter" name="Royale Wins"/>
+	<Stat id="br_kills" kind="Counter" name="Royale Kills"/>
+	<Stat id="br_season_xp" kind="Counter" name="Season XP"/>
+	<Achievement id="royale_winner" name="Winner Winner" statID="br_wins" threshold="1"/>
+	<Achievement id="season_tier_ten" name="Season Tier 10" statID="br_season_xp" threshold="2000"/>
 	<Achievement id="first_blood" name="First Blood" statID="enemies_killed" threshold="1"/>
 	<Achievement id="bone_collector" name="Bone Collector" statID="enemies_killed" threshold="25"/>
 	<Achievement id="third_wave" name="Holding the Line" statID="best_wave" threshold="3"/>

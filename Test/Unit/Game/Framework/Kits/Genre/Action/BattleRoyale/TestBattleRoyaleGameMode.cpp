@@ -32,12 +32,23 @@ namespace
   <LootSpot id="supply" table="airdrop" chance="1"/>
 </BattleRoyaleCatalog>)";
 
+    // 투척물 · 차량 · 상자 케이스의 규칙 — 구역이 늦게 줄어 판이 그 사이에 끝나지 않는다.
+    constexpr const utf8* kBattleRoyaleActionCatalogXML = R"(<BattleRoyaleCatalog mapSize="50">
+  <Player health="50" downedHealth="20" bleedout="10" reviveTime="2" slots="8"/>
+  <Flight speed="50" altitude="20" jumpStart="0" jumpEnd="0.5" offset="0.2"/>
+  <Fall freeFallSpeed="40" freeFallHorizontal="5" parachuteSpeed="20" parachuteHorizontal="5" autoOpenHeight="5"/>
+  <Zone startRadius="0"><Phase wait="100" shrink="10" ratio="0.5" damage="1"/></Zone>
+  <Throwable id="br_frag" kind="Frag" fuse="0.5" radius="5" damage="30" range="14"/>
+  <Vehicle speed="10" fuel="100" fuelPerMeter="1" enterRange="3"/>
+</BattleRoyaleCatalog>)";
+
     constexpr const utf8* kBattleRoyaleDirectorProjectileXML = R"(<ProjectileCatalog>
   <Projectile id="light" tags="Ammo.RoyaleLight" damage="10" range="10"/>
   <Projectile id="heavy" tags="Ammo.RoyaleRifle" damage="20" range="20"/>
 </ProjectileCatalog>)";
 
     constexpr const utf8* kBattleRoyaleDirectorWeaponXML = R"xml(<WeaponCatalog>
+  <Attachment id="br_suppressor" slot="Muzzle" noiseScale="0.25"/>
   <Weapon id="first" item="pistol" ammo="ammo_light" projectile="light" accepts="tag(Ammo.RoyaleLight)" magazineSize="12" maxReserveAmmo="60"/>
   <Weapon id="better" item="scifi_rifle" ammo="ammo_rifle" projectile="heavy" accepts="tag(Ammo.RoyaleRifle)" magazineSize="24" maxReserveAmmo="120" automatic="true"/>
 </WeaponCatalog>)xml";
@@ -47,6 +58,8 @@ namespace
   <Item id="scifi_rifle" name="Rifle"/>
   <Item id="ammo_light" name="Light" maxStack="60" weight="0"/>
   <Item id="ammo_rifle" name="Heavy" maxStack="90" weight="0"/>
+  <Item id="br_suppressor" name="Suppressor" weight="0"/>
+  <Item id="br_frag" name="Frag" weight="0"/>
 </ItemCatalog>)";
 
     constexpr const utf8* kBattleRoyaleGameModeXML = R"(<BattleRoyaleGameModeComponent _squadCount="2" _squadSize="1" _seed="7" _playerHitChance="0" _botHitChance="0" _startReserveAmmo="24" _jumpSound="BattleRoyaleJump" _parachuteSound="BattleRoyaleParachute" _weaponTakenSound="BattleRoyaleWeaponTaken" _itemTakenSound="BattleRoyaleItemTaken" _supplyDropSound="BattleRoyaleSupplyDrop" _zoneRevealedSound="BattleRoyaleZoneRevealed" _zoneShrinkSound="BattleRoyaleZoneShrink" _finalZoneSound="BattleRoyaleFinalZone" _wonSound="BattleRoyaleWon" _lostSound="BattleRoyaleLost">
@@ -126,9 +139,9 @@ namespace
         GameObjectManager              _manager{};
         BattleRoyaleGameModeComponent* _pGameMode{ nullptr };
 
-        [[nodiscard]] bool open( const utf8* pDirectorXML = kBattleRoyaleGameModeXML )
+        [[nodiscard]] bool open( const utf8* pDirectorXML = kBattleRoyaleGameModeXML, const utf8* pCatalogXML = kBattleRoyaleDirectorXML )
         {
-            const bool bLoaded = _catalog.loadFromDetachedText( kBattleRoyaleDirectorXML, "BattleRoyaleGameModeTest" ) && _weapons.loadFromDetachedText( kBattleRoyaleDirectorWeaponXML, "BattleRoyaleGameModeTest" ) &&
+            const bool bLoaded = _catalog.loadFromDetachedText( pCatalogXML, "BattleRoyaleGameModeTest" ) && _weapons.loadFromDetachedText( kBattleRoyaleDirectorWeaponXML, "BattleRoyaleGameModeTest" ) &&
                                  _projectiles.loadFromDetachedText( kBattleRoyaleDirectorProjectileXML, "BattleRoyaleGameModeTest" ) && _items.loadFromDetachedText( kBattleRoyaleDirectorItemXML, "BattleRoyaleGameModeTest" );
             const bool bBound = bLoaded && _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) && _scope.registerBorrowed<const BattleRoyaleCatalog>( &_catalog ) && _scope.registerBorrowed<const WeaponCatalog>( &_weapons ) &&
                                 _scope.registerBorrowed<const ProjectileCatalog>( &_projectiles ) && _scope.registerBorrowed<const ItemCatalog>( &_items );
@@ -148,10 +161,138 @@ namespace
             return _pGameMode->getPhase() == phase;
         }
     };
+    /** @brief 쓰기를 새로 누른 입력입니다. */
+    BattleRoyaleCommand makeUsePress()
+    {
+        BattleRoyaleCommand command;
+        command._bUsePressed = true;
+        return command;
+    }
+
+    /** @brief 전투까지 돌리고 플레이어를 (25, 25), 1 번을 (28, 25) 에 둡니다. */
+    [[nodiscard]] bool runToSkirmish( BattleRoyaleDirectorTest& test )
+    {
+        return test.runUntil( BattleRoyalePhase::Battle ) && test._pGameMode->placePerson( BattleRoyaleGameModeComponent::kPlayer, 25.0f, 25.0f ) &&
+               test._pGameMode->placePerson( 1, 28.0f, 25.0f );
+    }
+
+    /** @brief 입력 하나를 넣고 고정 걸음이 지나도록 돌립니다. */
+    [[nodiscard]] bool press( BattleRoyaleDirectorTest& test, const BattleRoyaleCommand& command )
+    {
+        const bool bAccepted = test._pGameMode->submitPlayerInput( command );
+        test._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame * 8.0f } );
+        return bAccepted && test._pGameMode->submitPlayerInput( BattleRoyaleCommand{} );
+    }
 } // namespace
 
+/** @brief [BattleRoyaleGameModeTest] 엎드리기 · 시점 전환 · 부착물이 상태로 왕복한다 */
+SW_TEST_CASE( BattleRoyaleGameModeTest, ProneViewAndAttachmentSurviveTheState )
+{
+    BattleRoyaleDirectorTest test;
+    SW_REQUIRE_TRUE( test.open( kBattleRoyaleGameModeXML, kBattleRoyaleActionCatalogXML ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( runToSkirmish( test ) );
+    BattleRoyaleCommand command;
+    command._bPronePressed = true;
+    command._bViewPressed  = true;
+    SW_REQUIRE_TRUE( press( test, command ) );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getProneWatch() );
+    SW_EXPECT_TRUE( test._pGameMode->isFirstPerson() );
+    SW_EXPECT_TRUE( test._pGameMode->giveItem( hashed_string( "br_suppressor" ), 1 ) );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getAttachmentCount() );
+
+    Archive written;
+    test._pGameMode->writeState( written );
+    vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
+    sw::ComponentStateCodec::restoreComponent( *test._pGameMode, std::move( bytes ) );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getProneWatch() );
+    SW_EXPECT_TRUE( test._pGameMode->isFirstPerson() );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getAttachmentCount() );
+    test._manager.endPlay();
+}
+
+/** @brief [BattleRoyaleGameModeTest] 던진 파편은 신관 뒤에 터져 곁의 적을 다치게 하고 위험 지대는 사라진다 */
+SW_TEST_CASE( BattleRoyaleGameModeTest, ThrownFragHurtsTheEnemy )
+{
+    BattleRoyaleDirectorTest test;
+    SW_REQUIRE_TRUE( test.open( kBattleRoyaleGameModeXML, kBattleRoyaleActionCatalogXML ) );
+    test::reflectedField<float32>( *test._pGameMode, "_botSpeed" ) = 0.1f;
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( runToSkirmish( test ) );
+    SW_REQUIRE_TRUE( test._pGameMode->giveItem( hashed_string( "br_frag" ), 1 ) );
+    BattleRoyaleCommand command;
+    command._bThrowPressed = true;
+    SW_REQUIRE_TRUE( press( test, command ) );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getHazardCount() );
+    for ( int32 frame = 0; frame < 60; ++frame )
+    {
+        test._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame } );
+    }
+    SW_EXPECT_EQUAL( 0, test._pGameMode->getHazardCount() );
+    SW_EXPECT_TRUE( test._pGameMode->getMatch().findPlayer( 1 )->_healthMachine.getHealth() < 50.0f );
+    test._manager.endPlay();
+}
+
+/** @brief [BattleRoyaleGameModeTest] 곁의 차에 타서 몰면 연료가 줄고, 죽은 적의 총과 탄은 상자로 남는다 */
+SW_TEST_CASE( BattleRoyaleGameModeTest, VehicleBurnsFuelAndTheDeadLeaveACrate )
+{
+    BattleRoyaleDirectorTest test;
+    SW_REQUIRE_TRUE( test.open( kBattleRoyaleGameModeXML, kBattleRoyaleActionCatalogXML ) );
+    test::reflectedField<int32>( *test._pGameMode, "_squadCount" ) = 3;
+    test::reflectedField<sw::vector<sw::float2>>( *test._pGameMode, "_listVehiclePosition" ).push_back( sw::float2{ 25.0f, 25.0f } );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( runToSkirmish( test ) );
+    SW_REQUIRE_TRUE( press( test, makeUsePress() ) );
+    SW_EXPECT_EQUAL( 0, test._pGameMode->getPlayerVehicle() );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getDrivingWatch() );
+    BattleRoyaleCommand drive;
+    drive._move = float2{ 0.0f, 1.0f };
+    SW_REQUIRE_TRUE( press( test, drive ) );
+    SW_EXPECT_TRUE( test._pGameMode->getFirstVehicleFuel() < 100.0f );
+
+    SW_EXPECT_EQUAL( 0, test._pGameMode->countCrateItems() );
+    SW_REQUIRE_TRUE( test._pGameMode->hurtPerson( 1, BattleRoyaleGameModeComponent::kPlayer, 1000.0f ) );
+    test._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame * 8.0f } );
+    SW_EXPECT_TRUE( test._pGameMode->countCrateItems() >= 2 ); // 총과 탄
+    test._manager.endPlay();
+}
+
+/** @brief [BattleRoyaleGameModeTest] 분대원은 빈 운전석의 차에 타지 않고, 구역 밖의 차는 부품이 상하고, 3인칭 고정 서버는 시점을 바꾸지 않는다 */
+SW_TEST_CASE( BattleRoyaleGameModeTest, MateKeepsTheDriverSeatFreeAndTheZoneWearsTheVehicle )
+{
+    BattleRoyaleDirectorTest test;
+    SW_REQUIRE_TRUE( test.open( kBattleRoyaleGameModeXML, kBattleRoyaleActionCatalogXML ) );
+    test::reflectedField<sw::vector<sw::float2>>( *test._pGameMode, "_listVehiclePosition" ).push_back( sw::float2{ 25.0f, 25.0f } );
+    test::reflectedField<sw::BattleRoyaleViewPolicy>( *test._pGameMode, "_viewPolicy" ) = sw::BattleRoyaleViewPolicy::ThirdOnly;
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( runToSkirmish( test ) );
+    BattleRoyaleCommand view;
+    view._bViewPressed = true;
+    SW_REQUIRE_TRUE( press( test, view ) );
+    SW_EXPECT_FALSE( test._pGameMode->isFirstPerson() );
+    SW_REQUIRE_TRUE( test._pGameMode->placePerson( 1, 60.0f, 60.0f ) );
+    SW_REQUIRE_TRUE( press( test, makeUsePress() ) );
+    BattleRoyaleCommand seat;
+    seat._bSeatPressed = true;
+    SW_REQUIRE_TRUE( press( test, seat ) );
+    SW_EXPECT_EQUAL( 0, test._pGameMode->getDrivingWatch() );
+    SW_REQUIRE_TRUE( test._pGameMode->placePerson( 1, 26.0f, 25.0f ) );
+    test._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame * 8.0f } );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getVehicles().front().countOccupants() );
+
+    SW_REQUIRE_TRUE( test._pGameMode->parkVehicle( 0, -100.0f, -100.0f ) );
+    test._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame * 8.0f } );
+    SW_EXPECT_TRUE( test._pGameMode->getFirstVehicleDamage() > 0.0f );
+    test._manager.endPlay();
+}
+
 /**
- * @brief [BattleRoyaleGameModeTest] 결함: 판의 씨앗을 싣지 않아, 다른 씨앗으로 연 판(서버 월드는 열 때마다 난수)에 상태를 읽으면 비행 경로가 그 판의 것으로 바뀌었다.
+ * @brief [BattleRoyaleGameModeTest] 결함: 판의 씨앗을
+ 싣지 않아, 다른 씨앗으로 연 판(서버 월드는 열 때마다 난수)에 상태를 읽으면 비행 경로가 그 판의 것으로 바뀌었다.
  *        씨앗을 싣고 그 씨앗으로 비행 경로를 다시 정한다 — 내리기 전 사람의 자리가 쓴 판과 같다
  */
 SW_TEST_CASE( BattleRoyaleGameModeTest, StateCarriesTheMatchSeed )
@@ -239,7 +380,10 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, InputBeforeTheMatchOpensIsRefused )
     BattleRoyaleGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<BattleRoyaleGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
     SW_EXPECT_FALSE( pGameMode->isAcceptingInput() );
-    SW_EXPECT_FALSE( pGameMode->submitPlayerInput( float2{ 1.0f, 0.0f }, true, true, true ) );
+    BattleRoyaleCommand command;
+    command._move      = float2{ 1.0f, 0.0f };
+    command._bFireHeld = true;
+    SW_EXPECT_FALSE( pGameMode->submitPlayerInput( command ) );
     SW_EXPECT_FALSE( pGameMode->findRemaining().has_value() );
 }
 
@@ -267,7 +411,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, DropThenZoneEndsTheMatch )
     SW_EXPECT_EQUAL( BattleRoyaleDropStage::OnPlane, test._pGameMode->getPlayerDropStage() );
     SW_EXPECT_TRUE( test._pGameMode->getPersonPosition( BattleRoyaleGameModeComponent::kPlayer )._value._y > 0.0f );
     test._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame } );
-    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( float2{ 0.0f, 0.0f }, false, false, true ) );
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( makeUsePress() ) );
     for ( int32 frame = 0; frame < 2; ++frame )
     {
         test._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame } );
@@ -310,7 +454,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, DeadPlayerUsePicksTheNextPerson )
 
     const int32 first = test._pGameMode->getCameraPerson();
     SW_EXPECT_TRUE( first != BattleRoyaleGameModeComponent::kPlayer );
-    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( float2{ 0.0f, 0.0f }, false, false, true ) );
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( makeUsePress() ) );
     const int32 second = test._pGameMode->getCameraPerson();
     SW_EXPECT_TRUE( second != first );
     SW_EXPECT_TRUE( second != BattleRoyaleGameModeComponent::kPlayer );
