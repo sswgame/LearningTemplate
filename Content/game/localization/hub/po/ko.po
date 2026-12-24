@@ -755,6 +755,21 @@ msgctxt "Howler Oil"
 msgid "Howler Oil"
 msgstr "하울러 오일"
 
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineCounterComponent.cpp
+msgctxt "Hub.ChannelNormal"
+msgid "Town square"
+msgstr "광장"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineCounterComponent.cpp
+msgctxt "Hub.ChannelPvp"
+msgid "Open combat"
+msgstr "자유 전투"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineCounterComponent.cpp
+msgctxt "Hub.ChannelVeteran"
+msgid "Veterans"
+msgstr "숙련자"
+
 #: Source/Game/Samples/Hub/Online/HubOnlineFlow.cpp
 msgctxt "Hub.RemovedForAbuse"
 msgid "You were removed from the room for abusive behavior."

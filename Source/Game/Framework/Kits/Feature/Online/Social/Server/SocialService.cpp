@@ -6,6 +6,7 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IExperienceRate.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlinePushRelay.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Server/SocialCounts.h"
@@ -22,6 +23,7 @@ namespace sw
         , _pSocialLogic{ nullptr }
         , _pGuildLogic{ nullptr }
         , _pPresence{ nullptr }
+        , _pExperienceRate{ nullptr }
     {
     }
 
@@ -38,9 +40,10 @@ namespace sw
         detachHost();
         _calls.clear();
         _listJoinedAccount.clear();
-        _pSocialLogic = nullptr;
-        _pGuildLogic  = nullptr;
-        _pPresence    = nullptr;
+        _pSocialLogic    = nullptr;
+        _pGuildLogic     = nullptr;
+        _pPresence       = nullptr;
+        _pExperienceRate = nullptr;
         setReady( false );
     }
 
@@ -270,9 +273,11 @@ namespace sw
 
     void SocialService::submitGuild( uint64 callID, const OnlineCallContext& context, GuildOperation operation, GuildRequest& inoutRequest )
     {
-        inoutRequest._accountID      = context._accountID;
-        inoutRequest._now            = context._now;
-        inoutRequest._operation      = operation;
+        inoutRequest._accountID = context._accountID;
+        inoutRequest._now       = context._now;
+        inoutRequest._operation = operation;
+        if ( _pExperienceRate != nullptr )
+            inoutRequest._experiencePercent = _pExperienceRate->getExperiencePercent( context._accountID );
         inoutRequest._idempotencyKey = context._idempotencyKey; // 허용 부여 · 회수의 멱등 기록 키이다
         if ( context._idempotencyKey.isValid() )                // 창고 이동 · 허용 · 몫을 돌려주는 떠나기와 내보내기의 분개 키이다. 필요한데 없으면 길드 로직이 Invalid 로 끝낸다
         {

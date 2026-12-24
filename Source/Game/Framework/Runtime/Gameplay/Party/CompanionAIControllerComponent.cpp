@@ -8,6 +8,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
@@ -59,7 +60,8 @@ namespace sw
             writeCoopSense( *pManager, pawn, pMember->_order != PartyOrder::Wait );
 
         GameObject* pOwner = getOwnerObject().isValid() ? pManager->resolveGameObject( getOwnerObject() ) : nullptr;
-        if ( pOwner == nullptr )
+        // 효과 걸기 · 줍기는 서버의 일이다(넷 클라이언트의 편성은 받은 상태다)
+        if ( pOwner == nullptr || GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
             return;
         keepEffect( pDef->_buffEffect.key(), *pOwner );
         // 협동 기술은 조건(호감 단계)이 참인 동안만 다시 건다 — 거짓이 되거나 몸이 걷히면 효과의 지속 시간 뒤에 거둬진다.

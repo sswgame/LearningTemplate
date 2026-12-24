@@ -14,6 +14,8 @@
 #include "Engine/World/Object/Component/DeferredStateRestore.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 
+#include "Game/Framework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
+
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
@@ -49,7 +51,7 @@ namespace sw
         }
 
         /**
-         * @brief 씬 @p pManager 의 열린(`isOpen`) @p T 입니다. 없으면 nullptr, 둘 이상이면 오류를 남기고 nullptr 입니다.
+         * @brief 씬 @p pManager 의 열린(`isOpen`) @p T 입니다(원격 연결의 플레이어 것은 빼고). 없으면 nullptr, 둘 이상이면 오류를 남기고 nullptr 입니다.
          * @details 매니저 형식은 형식 인자로 받아 이 헤더가 오브젝트 매니저를 include 하지 않는다. 부르는 쪽은 이미 include 했다. 레지스트리를 읽어 씬을 훑지 않는다.
          */
         template <typename T, typename TManager>
@@ -60,8 +62,8 @@ namespace sw
             T* pFound = nullptr;
             for ( T* pComponent : pManager->getComponentRegistry().template getAll<T>() )
             {
-                if ( pComponent->isOpen() == false )
-                    continue;
+                if ( pComponent->isOpen() == false || pComponent->getOwner().template getComponent<RemoteControllerComponent>() != nullptr )
+                    continue; // 원격 연결의 플레이어는 이 기계의 플레이어가 아니다(협동 자리가 세운 상태)
                 if ( pFound != nullptr )
                 {
                     SW_LOG_ERROR_ID( "PlayerComponent.SeveralOpen", "the scene has more than one open %# ('%#', '%#') - a single-player reader cannot pick one", T::StaticType()->_name.c_str(),

@@ -172,6 +172,16 @@ SW_TEST_CASE( AdminToolSubsystemTest, ZeroDurationLiftsASanction )
     SW_EXPECT_TRUE( session.getLookup()._sanction._arrUntil[ServiceSanctionKind::ChatMute] == UnixMilliseconds{} );
 }
 
+/** @brief 메모리 제공자는 범위 제재를 거절한다. 받으면 범위 요청이 전체 제재로 걸린다. */
+SW_TEST_CASE( AdminToolSubsystemTest, ScopedSanctionNeverBecomesGlobal )
+{
+    AdminToolSubsystem session;
+    session.requestScopedSanction( AdminToolSubsystemTestUtil::kPlayer, "channel.1", ServiceScopedSanctionKind::ChatMute, 600, "gm.notice", "ticket" );
+    SW_EXPECT_TRUE( session.getLastResult().hasError( OnlineError::kUnavailable ) );
+    session.requestLookup( AdminToolSubsystemTestUtil::kPlayer );
+    SW_EXPECT_TRUE( session.getLookup()._sanction._arrUntil[ServiceSanctionKind::ChatMute] == UnixMilliseconds{} );
+}
+
 SW_TEST_CASE( AdminToolSubsystemTest, AuditRowsComeFromTheLastListing )
 {
     AdminToolSubsystem session;

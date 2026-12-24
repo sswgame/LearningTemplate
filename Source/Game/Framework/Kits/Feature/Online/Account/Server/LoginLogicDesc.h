@@ -20,6 +20,7 @@ namespace sw
     /** @brief 로그인 서비스 설정입니다. 운영 값은 키트 설정(`AccountKitConfig::_login`)을 그대로 품고, 해시 매개변수만 조립이 정한다(DevOnline 의 가벼운 해시). */
     struct LoginLogicDesc : LoginPolicy
     {
+        string                _serverScope{};        ///< 이 서버의 범위 글(`server.<16진>`). 조립이 채운다. 그 범위의 입장 금지를 로그인이 거절한다
         NetPasswordHashParams _passwordHashParams{}; ///< Argon2id 해시 파라미터이다. 기본값은 OWASP 권장(19 MiB, 2회, 1레인)이며, 바꾸면 다음 로그인에서 다시 해시한다
     };
 } // namespace sw

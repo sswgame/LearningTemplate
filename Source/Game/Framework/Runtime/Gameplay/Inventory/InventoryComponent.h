@@ -76,7 +76,9 @@ namespace sw
         /** @brief 열리기 전에 받은 상태는 `_restore` 가 들고 있다가 열 때 적용합니다(`ComponentStateCodec` 계약). */
         SW_DEFERRED_STATE_RESTORE( _restore );
 
-        bool isOpen() const { return _restore.isOpen(); }
+        /** @brief 열린 가방 @p leader 와 같은 카탈로그 · 칸 수로 빈 가방을 엽니다(협동 파티 자리의 새 가방). @p leader 가 열려 있어야 합니다. */
+        [[nodiscard]] GameStateInitResult initializeLike( const InventoryComponent& leader );
+        bool                              isOpen() const { return _restore.isOpen(); }
         /** @brief 가방을 열 때의 칸 수입니다(성장 · 구매로 더한 칸은 빼고). */
         int32 getOpenedSlotCount() const { return _slotCount; }
         /** @brief 새 판으로 열렸으면 true 입니다. 디렉터가 첫 아이템을 넣을지 볼 때 묻습니다. */

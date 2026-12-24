@@ -115,6 +115,9 @@ namespace sw
         /** @brief 마지막 로비 요청의 결과입니다(업무 결과 또는 공통 범주). */
         const MatchmakingServiceResult& getLastLobbyResult() const { return _lastLobbyResult; }
 
+        /** @brief 마지막 줄 서기의 결과입니다(업무 결과 또는 공통 범주). */
+        const MatchmakingServiceResult& getLastQueueResult() const { return _lastQueueResult; }
+
         // 제재 — 조회 · 이의 신청(계정 키트). 정지로 로그인을 거절당한 연결에서도 보낸다. 개발 명령은 `Dev/HubOnlineDevCommands.cpp` 다.
         void requestSanctions( OnlineSessionSubsystem& session );
         void requestSubmitAppeal( OnlineSessionSubsystem& session, ServiceSanctionKind kind, string_view text );
@@ -164,8 +167,8 @@ namespace sw
         [[nodiscard]] static bool requireSetting( string_view value, const utf8* pField );
         /** @brief 처치 수를 순위표(gamesettings `onlineLeaderboard`)에 클라이언트로서 냅니다 — 그 보드는 서버 제출만 받아 거절된다(거절을 보는 개발 명령이 부른다). */
         void requestSubmitKills( OnlineSessionSubsystem& session, int64 kills );
-        /** @brief 순위표(gamesettings `onlineLeaderboard`)의 상위 줄을 받습니다. */
-        void requestTopKills( OnlineSessionSubsystem& session );
+        /** @brief 보드 @p boardID(비면 gamesettings `onlineLeaderboard`)의 상위 줄을 받습니다. */
+        void requestTopKills( OnlineSessionSubsystem& session, string_view boardID );
         /** @brief 열린 기간 이벤트를 받습니다(로그인 뒤 — 출시 비율이 계정을 본다). 목록은 세션의 라이브 운영 클라이언트가 든다. */
         static void requestLiveEvents( OnlineSessionSubsystem& session );
         /** @brief 서비스 공지와 점검 창을 받습니다(로그인 전에도 된다). 상태는 세션의 서버 디렉터리 클라이언트가 든다. */
@@ -274,6 +277,7 @@ namespace sw
         ConsumerLease                           _lobbyLease; ///< 매칭 클라이언트의 로비 알림 표
         LobbySnapshot                           _lobby;      ///< 지금 든 로비(멤버가 비어 있으면 없다)
         MatchmakingServiceResult                _lastLobbyResult;
+        MatchmakingServiceResult                _lastQueueResult;
         KickReason                              _lobbyRemovedReason;
         MatchAssignment                         _assignment;          ///< 받은 배정(`_matchID` 가 0 이면 없다)
         optional<NetGameTicket>                 _pendingTicket;       ///< 받은 접속 티켓 — 앞 세션의 처리기가 내려간 다음 프레임에 연다

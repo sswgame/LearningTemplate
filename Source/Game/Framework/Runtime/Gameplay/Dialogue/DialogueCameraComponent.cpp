@@ -76,18 +76,18 @@ namespace sw
         _framedSpeaker = speakerID;
     }
 
-    GameObject* DialogueCameraComponent::findCounterpart( const DialogueRunnerComponent& runner, const GameObjectManager& manager, const GameObject& speaker ) const
+    const GameObject* DialogueCameraComponent::findCounterpart( const DialogueRunnerComponent& runner, const GameObjectManager& manager, const GameObject& speaker ) const
     {
-        GameObject* pPrevious = _previousSpeaker.isValid() ? manager.resolveGameObject( _previousSpeaker ) : nullptr;
+        const GameObject* pPrevious = _previousSpeaker.isValid() ? manager.resolveGameObject( _previousSpeaker ) : nullptr;
         if ( pPrevious != nullptr )
             return pPrevious;
         for ( const DialogueSpeaker& entry : runner.getGraph()._listSpeaker )
         {
-            GameObject* pOther = runner.findSpeakerObject( entry._id );
+            const GameObject* pOther = runner.findSpeakerObject( entry._id );
             if ( pOther != nullptr && pOther != &speaker )
                 return pOther;
         }
-        GameObject* pListener = _listener.isValid() ? manager.resolveGameObject( _listener ) : nullptr;
+        const GameObject* pListener = _listener.isValid() ? manager.resolveGameObject( _listener ) : nullptr;
         return pListener != &speaker ? pListener : nullptr;
     }
 

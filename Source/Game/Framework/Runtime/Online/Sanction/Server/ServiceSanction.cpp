@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
 
 #include "Core/Serialization/BitWriter.h"
+#include "Core/String/StringUtil.h"
 
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
@@ -29,7 +30,7 @@ namespace sw
                     if ( until != UnixMilliseconds{} )
                         return false;
                 }
-                return true;
+                return state._listScoped.empty();
             }
         };
     } // namespace
@@ -66,14 +67,82 @@ namespace sw
         return state._arrUntil[kind] > now;
     }
 
-    UnixMilliseconds ServiceSanction::getLoginBlockedUntil( const ServiceSanctionState& state, UnixMilliseconds now )
+    UnixMilliseconds ServiceSanction::getLoginBlockedUntil( const ServiceSanctionState& state, UnixMilliseconds now, string_view serverScope )
     {
-        UnixMilliseconds until{};
-        if ( isActive( state, ServiceSanctionKind::Suspend, now ) )
+        UnixMilliseconds until = getScopedUntil( state, ServiceScopedSanctionKind::EntryBan, serverScope, {}, now );
+        if ( isActive( state, ServiceSanctionKind::Suspend, now ) && until < state._arrUntil[ServiceSanctionKind::Suspend] )
             until = state._arrUntil[ServiceSanctionKind::Suspend];
         if ( isActive( state, ServiceSanctionKind::Ban, now ) )
             until = ServiceSanctionState::kPermanent;
         return until;
+    }
+
+    UnixMilliseconds ServiceSanction::getScopedUntil( const ServiceSanctionState& state, ServiceScopedSanctionKind kind, string_view scope, string_view serverScope, UnixMilliseconds now )
+    {
+        UnixMilliseconds until{};
+        for ( const ServiceScopedSanction& sanction : state._listScoped )
+        {
+            const bool bScope  = ( scope.empty() == false && sanction._scope == scope ) || ( serverScope.empty() == false && sanction._scope == serverScope );
+            const bool bMatch  = sanction._kind == kind && bScope;
+            const bool bLonger = sanction._until > now && sanction._until > until;
+            if ( bMatch && bLonger )
+                until = sanction._until;
+        }
+        return until;
+    }
+
+    bool ServiceSanction::setScoped( ServiceSanctionState& inoutState, ServiceScopedSanctionKind kind, string_view scope, UnixMilliseconds until, UnixMilliseconds now )
+    {
+        vector<ServiceScopedSanction> listKept;
+        for ( const ServiceScopedSanction& sanction : inoutState._listScoped )
+        {
+            const bool bReplaced = sanction._kind == kind && sanction._scope == scope;
+            if ( bReplaced == false && sanction._until > now )
+                listKept.push_back( sanction );
+        }
+        if ( until > now )
+        {
+            if ( static_cast<int32>( listKept.size() ) >= ServiceSanctionState::kMaxScopedCount )
+                return false;
+            ServiceScopedSanction added;
+            added._scope = string( scope );
+            added._until = until;
+            added._kind  = kind;
+            listKept.push_back( std::move( added ) );
+        }
+        inoutState._listScoped = std::move( listKept );
+        return true;
+    }
+
+    const ServiceRecordTable<ServiceChannelOperatorRecord>& ServiceSanction::getOperatorTable()
+    {
+        static const ServiceRecordTable<ServiceChannelOperatorRecord> s_table{ "channel_operator" };
+        return s_table;
+    }
+
+    ServiceStoreResult ServiceSanction::readOperator( IServiceStoreConnection& connection, uint64 accountID, ServiceChannelOperatorRecord& outRecord, uint64& outVersion )
+    {
+        outRecord                     = ServiceChannelOperatorRecord{};
+        outVersion                    = ServiceRecord::kAbsentVersion;
+        const ServiceStoreResult read = getOperatorTable().read( connection, ServiceSanctionKey{ accountID }.view(), outRecord, &outVersion );
+        return read == ServiceStoreResult::NotFound ? ServiceStoreResult::Ok : read;
+    }
+
+    void ServiceSanction::stageOperator( ServiceTransaction& inoutTransaction, uint64 accountID, const ServiceChannelOperatorRecord& record, uint64 version )
+    {
+        const ServiceSanctionKey key{ accountID };
+        if ( record._listChannel.empty() )
+        {
+            if ( version != ServiceRecord::kAbsentVersion )
+                inoutTransaction.erase( getOperatorTable(), key.view(), version );
+            return;
+        }
+        inoutTransaction.put( getOperatorTable(), key.view(), record, version );
+    }
+
+    bool ServiceSanction::isValidScope( string_view scope )
+    {
+        return StringUtil::isTokenText( scope, ServiceScopedSanction::kMaxScopeSize, "_." ) && scope.find( '.' ) != string_view::npos;
     }
 
     void ServiceSanction::stageWrite( ServiceTransaction& inoutTransaction, uint64 accountID, const ServiceSanctionState& state )

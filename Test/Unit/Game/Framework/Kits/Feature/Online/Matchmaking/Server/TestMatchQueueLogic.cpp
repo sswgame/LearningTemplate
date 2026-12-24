@@ -14,6 +14,7 @@
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/PartyLobbyLogic.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IAccountStatSource.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ILiveEventQuery.h"
 #include "Game/Framework/Runtime/Online/Bus/Server/LocalServerBus.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBus.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
@@ -252,11 +253,11 @@ namespace
     {
         ServerRegistration _registration;
 
-        void start( CacheStoreRouter& router, UnixMilliseconds now, string_view region = "kr", uint64 serverID = kGameID, int32 capacity = 100 )
+        void start( CacheStoreRouter& router, UnixMilliseconds now, string_view region = "kr", uint64 serverID = kGameID, int32 capacity = 100, string_view kind = "game" )
         {
             ServerDescriptor descriptor;
             descriptor._serverID  = serverID;
-            descriptor._kind      = "game";
+            descriptor._kind      = string( kind );
             descriptor._region    = string( region );
             descriptor._address   = "10.0.0.9";
             descriptor._capacity  = capacity;
@@ -404,6 +405,36 @@ SW_TEST_CASE( MatchQueueLogicTest, UnknownModeIsRefusedWithoutRegistering )
     SW_EXPECT_FALSE( queue.hasMode( "nope" ) );
     SW_EXPECT_EQUAL( 0, queue.getLocalTicketCount() );
     SW_EXPECT_TRUE( world._server.join( kAlice )._result == MatchmakingResult::Ok ); // 등록한 모드는 그대로 받는다
+}
+
+/** @brief [MatchQueueLogicTest] 일정 모드: 이벤트가 닫혀 있거나 일정 조회가 없으면 ModeClosed 이고, 열리면 받는다. 다른 모드는 상관없다 */
+SW_TEST_CASE( MatchQueueLogicTest, ScheduledModeQueuesOnlyWhileItsEventIsOpen )
+{
+    class FixedLiveEvents final : public ILiveEventQuery
+    {
+    public:
+        bool _bOpen{ false };
+
+        bool isLiveEventOpen( string_view eventID, AccountID /*accountID*/, UnixMilliseconds /*now*/ ) const override { return _bOpen && eventID == "world_boss"; }
+    };
+
+    MatchModeDef boss = MatchQueueTestUtil::makeMode( "boss", 2 );
+    boss._liveEvent   = "world_boss";
+    const vector<MatchModeDef> listMode{ boss, MatchQueueTestUtil::makeMode() };
+    {
+        SoloWorld world; // 일정 조회가 없는 서버
+        world._server.start( listMode );
+        SW_EXPECT_TRUE( world._server.join( kAlice, kNow, "boss" )._result == MatchmakingResult::ModeClosed );
+        SW_EXPECT_TRUE( world._server.join( kAlice )._result == MatchmakingResult::Ok );
+    }
+    SoloWorld              world;
+    FixedLiveEvents        events;
+    MatchQueueDependencies dependencies = world._server.makeDependencies();
+    dependencies._pLiveEvents           = &events;
+    SW_REQUIRE_TRUE( world._server._queue.initialize( dependencies, listMode ) );
+    SW_EXPECT_TRUE( world._server.join( kAlice, kNow, "boss" )._result == MatchmakingResult::ModeClosed );
+    events._bOpen = true;
+    SW_EXPECT_TRUE( world._server.join( kAlice, kNow, "boss" )._result == MatchmakingResult::Ok );
 }
 
 /** @brief [MatchQueueLogicTest] 매칭 제한: 제한된 계정의 줄 서기는 MatchBanned 이고 티켓이 없다. 확인을 기다리는 동안은 AlreadyQueued, 떠나면 NotQueued 다 */
@@ -616,6 +647,30 @@ SW_TEST_CASE( MatchQueueLogicTest, AuthorityRunsMatchesAcrossServers )
 
     vector<ServerBusMessage> listGame;
     SW_EXPECT_EQUAL( 1, gameBus.pollMessages( listGame ) );
+}
+
+/** @brief [MatchQueueLogicTest] 전용 인스턴스 모드(serverKind raid): 서로 다른 서버에서 선 두 사람이 game 서버를 두고 raid 서버 한 곳으로 함께 배정된다 */
+SW_TEST_CASE( MatchQueueLogicTest, DedicatedKindModeGathersBothServersOnItsInstance )
+{
+    constexpr uint64 kRaidID = 600;
+    PairWorld        world;
+    GameServerEntry  raid;
+    raid.start( world._serverA._router, kNow, "kr", kRaidID, 100, "raid" );
+    MatchModeDef mode = MatchQueueTestUtil::makeMode();
+    mode._serverKind  = "raid";
+    world.start( vector<MatchModeDef>{ mode } );
+
+    SW_EXPECT_TRUE( world._serverA.join( kAlice )._result == MatchmakingResult::Ok );
+    SW_EXPECT_TRUE( world._serverB.join( kBob )._result == MatchmakingResult::Ok );
+    world._serverB.poll( kNow );
+    world._serverA.poll( kNow );
+    world.updateBoth( kNow + Duration::fromMilliseconds( 1 ) );
+    const vector<MatchQueueNotification> listA = world._serverA.takeNotifications();
+    const vector<MatchQueueNotification> listB = world._serverB.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listA.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listB.size() );
+    SW_EXPECT_EQUAL( kRaidID, listA[0]._assignment._serverID );
+    SW_EXPECT_EQUAL( kRaidID, listB[0]._assignment._serverID );
 }
 
 /** @brief [MatchQueueLogicTest] B 에서 빠지면 취소가 버스로 권한 매처까지 간다 */

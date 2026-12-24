@@ -122,7 +122,16 @@ namespace sw
             context.deferPostTickOnComponent( *this, []( ArenaUnitComponent& self, GameObjectManager& manager )
             {
                 if ( PartyComponent* pParty = self.findParty( manager ) )
-                    (void)pParty->recruitNext();
+                    (void)pParty->submit( PartyCommand{ PartyCommandKind::RecruitNext, false, hashed_string{}, float3{} } );
+            } );
+        }
+        static const hashed_string s_selectButton{ "Arena.Select" };
+        if ( _kind == ArenaUnitKind::Player && intent.wasTriggered( pPawn->findButton( s_selectButton ) ) )
+        {
+            context.deferPostTickOnComponent( *this, []( ArenaUnitComponent& self, GameObjectManager& manager )
+            {
+                if ( const PartyComponent* pParty = self.findParty( manager ) )
+                    self.selectNextMember( *pParty );
             } );
         }
         if ( _kind == ArenaUnitKind::Player && intent.wasTriggered( pPawn->findButton( s_orderButton ) ) )
@@ -130,7 +139,7 @@ namespace sw
             context.deferPostTickOnComponent( *this, []( ArenaUnitComponent& self, GameObjectManager& manager )
             {
                 if ( PartyComponent* pParty = self.findParty( manager ) )
-                    pParty->cycleOrder();
+                    (void)pParty->submit( PartyCommand{ PartyCommandKind::CycleOrder, false, self._selectedMember, float3{} } );
             } );
         }
         static const hashed_string s_sendButton{ "Arena.Send" };
@@ -148,7 +157,7 @@ namespace sw
                 const float32 halfSize = pMode->getArenaHalfSize();
                 point._x               = MathUtil::clamp( point._x, -halfSize, halfSize );
                 point._z               = MathUtil::clamp( point._z, -halfSize, halfSize );
-                pParty->sendTo( point );
+                (void)pParty->submit( PartyCommand{ PartyCommandKind::SendTo, false, self._selectedMember, point } );
             } );
         }
         pressAbilityButtons( *pPawn, *pAbilitySystem );
@@ -181,6 +190,22 @@ namespace sw
         const GameObject*             pState    = pDirector != nullptr ? pDirector->findPlayerState() : nullptr;
         GameObject*                   pObject   = pState != nullptr ? manager.resolveGameObject( pState->getHandle() ) : nullptr;
         return pObject != nullptr ? pObject->getComponent<PartyComponent>() : nullptr;
+    }
+
+    void ArenaUnitComponent::selectNextMember( const PartyComponent& party )
+    {
+        // 고른 것이 없으면(모두) 처음 나와 있는 일원, 마지막 다음은 다시 모두
+        bool bPassed = _selectedMember.empty() || party.isMemberActive( _selectedMember ) == false;
+        for ( const PartyMember& member : party.getMembers() )
+        {
+            if ( bPassed && member._bActive )
+            {
+                _selectedMember = member._id;
+                return;
+            }
+            bPassed = bPassed || member._id == _selectedMember;
+        }
+        _selectedMember = hashed_string{};
     }
 
     void ArenaUnitComponent::pressAbilityButtons( const PawnComponent& pawn, AbilitySystemComponent& abilitySystem )

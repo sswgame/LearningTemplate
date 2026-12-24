@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -13,7 +14,10 @@
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/CharacterGrowthComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
@@ -25,6 +29,28 @@ namespace sw
     namespace
     {
         const StatefulComponentRegistrar<PartyComponent> s_partyStateRegistration{ "PartyComponent" };
+
+        struct PartyComponentInternal
+        {
+            template <typename TComponent>
+            static void store( const GameObject& body, vector<uint8>& outBytes )
+            {
+                const TComponent* const pPart = body.getComponent<TComponent>();
+                if ( pPart != nullptr && StateIO::writeBytes( *pPart, outBytes ) == false )
+                    SW_LOG_ERROR_ID( "Party.MemberStateNotStored", "'%#' 의 상태를 받아 두지 못했습니다", body.getName().c_str() );
+            }
+
+            template <typename TComponent>
+            static void restore( GameObject& body, const vector<uint8>& bytes )
+            {
+                TComponent* const pPart = body.getComponent<TComponent>();
+                if ( pPart == nullptr || bytes.empty() )
+                    return;
+                Archive archive( bytes.data(), bytes.size() );
+                if ( StateIO::readInPlaceOrRevert( *pPart, archive ) == false )
+                    SW_LOG_ERROR_ID( "Party.MemberStateRefused", "'%#' 에 받아 둔 상태를 입히지 못했습니다", body.getName().c_str() );
+            }
+        };
     } // namespace
 } // namespace sw
 
@@ -60,6 +86,8 @@ namespace sw
     void PartyComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
+        if ( hasAuthority() == false )
+            return; // 넷 클라이언트의 편성은 서버가 보낸 상태다
         const GameStateComponent* pWorld = GameStateComponent::findOpen( findManager() );
         if ( pWorld != nullptr )
         {
@@ -118,7 +146,7 @@ namespace sw
             return PartyResult::ConditionFailed;
         PartyMember member;
         member._id      = id;
-        member._bActive = pDef->_kind == PartyMemberKind::Pet || countActiveCompanion() < _maxActive;
+        member._bActive = countActiveKind( pDef->_kind ) < ( pDef->_kind == PartyMemberKind::Pet ? _maxActivePet : _maxActive );
         _listMember.push_back( member );
         SW_LOG_INFO_ID( "Party.Joined", "'%#' joined the party (%#)", id.c_str(), member._bActive ? "active" : "reserve" );
         return member._bActive ? PartyResult::Joined : PartyResult::Reserved;
@@ -156,9 +184,26 @@ namespace sw
         const PartyMemberDef* pDef    = findDefinition( id );
         if ( pMember == nullptr || pDef == nullptr )
             return false;
-        const bool bFull = bActive && pMember->_bActive == false && pDef->_kind == PartyMemberKind::Companion && countActiveCompanion() >= _maxActive;
-        if ( bFull )
+        const bool  bBringOut   = bActive && pMember->_bActive == false;
+        const bool  bPet        = pDef->_kind == PartyMemberKind::Pet;
+        const int32 limit       = bPet ? _maxActivePet : _maxActive;
+        const bool  bFull       = bBringOut && countActiveKind( pDef->_kind ) >= limit;
+        const bool  bCanReplace = bPet && limit > 0;
+        if ( bFull && bCanReplace == false )
             return false;
+        if ( bFull )
+        {
+            // 펫 소환 칸이 차면 먼저 나온 펫을 돌려보내고 바꿔 세운다
+            for ( PartyMember& other : _listMember )
+            {
+                if ( countActiveKind( PartyMemberKind::Pet ) < limit )
+                    break;
+                const PartyMemberDef* const pOtherDef = findDefinition( other._id );
+                const bool                  bOtherPet = pOtherDef != nullptr && pOtherDef->_kind == PartyMemberKind::Pet;
+                if ( bOtherPet )
+                    other._bActive = false;
+            }
+        }
         pMember->_bActive = bActive;
         return true;
     }
@@ -176,14 +221,140 @@ namespace sw
         }
     }
 
-    void PartyComponent::sendTo( const float3& point )
+    bool PartyComponent::cycleMemberOrder( const hashed_string& id )
+    {
+        PartyMember* const pMember = findMutableMember( id );
+        if ( pMember == nullptr )
+            return false;
+        const uint32 next = ( static_cast<uint32>( pMember->_order ) + 1u ) % static_cast<uint32>( PartyOrder::Count );
+        pMember->_order   = static_cast<PartyOrder>( next );
+        pMember->_bPosted = false;
+        return true;
+    }
+
+    void PartyComponent::sendTo( const float3& point, const hashed_string& id )
     {
         for ( PartyMember& member : _listMember )
         {
+            if ( id.empty() == false && member._id != id )
+                continue;
             member._order   = PartyOrder::Wait;
             member._bPosted = true;
             member._post    = point;
         }
+    }
+
+    bool PartyComponent::execute( const PartyCommand& command )
+    {
+        const bool bMemberTargeted = command._memberID.empty() == false;
+        if ( bMemberTargeted && findDefinition( command._memberID ) == nullptr )
+            return false;
+        switch ( command._kind )
+        {
+            case PartyCommandKind::Recruit:
+            {
+                const PartyResult result = bMemberTargeted ? recruit( command._memberID ) : PartyResult::Unknown;
+                return result == PartyResult::Joined || result == PartyResult::Reserved;
+            }
+            case PartyCommandKind::RecruitNext:
+            {
+                return recruitNext();
+            }
+            case PartyCommandKind::Dismiss:
+            {
+                return bMemberTargeted && dismiss( command._memberID );
+            }
+            case PartyCommandKind::SetActive:
+            {
+                return bMemberTargeted && setMemberActive( command._memberID, command._bValue );
+            }
+            case PartyCommandKind::CycleOrder:
+            {
+                if ( bMemberTargeted )
+                    return cycleMemberOrder( command._memberID );
+                cycleOrder();
+                return _listMember.empty() == false;
+            }
+            case PartyCommandKind::SendTo:
+            {
+                for ( const float32 coordinate : { command._point._x, command._point._y, command._point._z } )
+                {
+                    if ( MathUtil::isFinite( coordinate ) == false || MathUtil::abs( coordinate ) > kMaxPointCoordinate )
+                        return false;
+                }
+                if ( bMemberTargeted && findMember( command._memberID ) == nullptr )
+                    return false;
+                sendTo( command._point, command._memberID );
+                return true;
+            }
+            case PartyCommandKind::Count:
+            {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    bool PartyComponent::submit( const PartyCommand& command )
+    {
+        if ( hasAuthority() )
+            return execute( command );
+        if ( _listOutgoing.size() >= kMaxOutgoingCommand )
+            return false;
+        _listOutgoing.push_back( command );
+        return true;
+    }
+
+    void PartyComponent::takeOutgoingCommands( vector<PartyCommand>& outListCommand )
+    {
+        outListCommand.insert( outListCommand.end(), _listOutgoing.begin(), _listOutgoing.end() );
+        _listOutgoing.clear();
+    }
+
+    void PartyComponent::applyReplicatedMembers( const vector<PartyMember>& listMember )
+    {
+        _listMember.clear();
+        for ( const PartyMember& member : listMember )
+        {
+            if ( findDefinition( member._id ) != nullptr )
+                _listMember.push_back( member );
+        }
+    }
+
+    const PartyMemberDef* PartyComponent::findDefinitionByName( string_view name ) const
+    {
+        return VectorUtil::findIf( _listDefinition, [name]( const PartyMemberDef& def )
+        { return def._id.view() == name; } );
+    }
+
+    bool PartyComponent::hasAuthority() const
+    {
+        const GameObjectManager* const pManager = findManager();
+        return pManager == nullptr || GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager );
+    }
+
+    bool PartyComponent::isMemberActive( const hashed_string& id ) const
+    {
+        const PartyMember* const pMember = findMember( id );
+        return pMember != nullptr && pMember->_bActive;
+    }
+
+    void PartyComponent::storeBody( const hashed_string& id, const GameObject& body )
+    {
+        PartyMember* const pMember = findMutableMember( id );
+        if ( pMember == nullptr )
+            return;
+        PartyComponentInternal::store<CharacterGrowthComponent>( body, pMember->_growthState );
+        PartyComponentInternal::store<CharacterEquipmentComponent>( body, pMember->_equipmentState );
+    }
+
+    void PartyComponent::restoreBody( const hashed_string& id, GameObject& body ) const
+    {
+        const PartyMember* const pMember = findMember( id );
+        if ( pMember == nullptr )
+            return;
+        PartyComponentInternal::restore<CharacterGrowthComponent>( body, pMember->_growthState );
+        PartyComponentInternal::restore<CharacterEquipmentComponent>( body, pMember->_equipmentState );
     }
 
     int32 PartyComponent::evaluateLeave()
@@ -246,13 +417,13 @@ namespace sw
         return const_cast<PartyMember*>( findMember( id ) );
     }
 
-    int32 PartyComponent::countActiveCompanion() const
+    int32 PartyComponent::countActiveKind( PartyMemberKind kind ) const
     {
         int32 count = 0;
         for ( const PartyMember& member : _listMember )
         {
             const PartyMemberDef* pDef = findDefinition( member._id );
-            count += member._bActive && pDef != nullptr && pDef->_kind == PartyMemberKind::Companion ? 1 : 0;
+            count += member._bActive && pDef != nullptr && pDef->_kind == kind ? 1 : 0;
         }
         return count;
     }

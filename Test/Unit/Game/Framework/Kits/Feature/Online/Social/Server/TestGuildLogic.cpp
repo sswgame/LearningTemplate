@@ -1578,6 +1578,21 @@ SW_TEST_CASE( GuildLogicTest, DonationRaisesGuildOnceWithinDailyLimit )
     SW_EXPECT_TRUE( rig.donate( kOutside, 10, "test/donate.5" )._result == SocialResult::NotInGuild );
 }
 
+/** @brief [GuildLogicTest] 요청에 실린 채널 경험치 배율을 출석 경험치에 곱한다 */
+SW_TEST_CASE( GuildLogicTest, CheckInUsesExperiencePercent )
+{
+    GuildFixture rig;
+    rig.makeGuild();
+    const int64  before = rig.run( GuildOperation::Get, kMember )._info._experience;
+    GuildRequest request;
+    request._operation         = GuildOperation::CheckIn;
+    request._accountID         = kMember;
+    request._now               = kNow;
+    request._experiencePercent = 200;
+    SW_REQUIRE_TRUE( rig.runRequest( request )._result == SocialResult::Ok );
+    SW_EXPECT_EQUAL( before + 100, rig.run( GuildOperation::Get, kMember )._info._experience ); // 출석 50 의 두 배
+}
+
 /** @brief [GuildLogicTest] 출석은 하루 한 번이고, 버프는 임원 이상만 길드 자금 · 레벨 · 동시 수 안에서 켠다. 끝난 버프는 다시 켤 수 있다 */
 SW_TEST_CASE( GuildLogicTest, CheckInDailyAndBuffsNeedRoleAndFunds )
 {

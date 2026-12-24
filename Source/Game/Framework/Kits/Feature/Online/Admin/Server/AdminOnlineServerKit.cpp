@@ -12,6 +12,7 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IBalanceChangedListener.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ILiveEventControl.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IServerDirectoryControl.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IStaffDirectory.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotency.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
@@ -66,6 +67,11 @@ namespace sw
         AdminRole _banRole{ AdminRole::None };
         PROPERTY( Required )
         AdminRole _matchBanRole{ AdminRole::None };
+        /** @brief 채널 · 서버 범위 제재(입장 금지 · 채팅 금지)를 걸거나 풀 수 있는 가장 낮은 등급입니다(Support 이상). */
+        PROPERTY( Required )
+        AdminRole _scopedEntryBanRole{ AdminRole::None };
+        PROPERTY( Required )
+        AdminRole _scopedChatMuteRole{ AdminRole::None };
         /** @brief Operator 가 명령 하나로 자산 하나에 만들어 낼 수 있는 최대 양입니다(지급, GM 우편은 같은 자산의 첨부 합). 넘는 명령은 거절 감사 줄을 남긴다. */
         PROPERTY( Required, Min = 1, Max = 1000000000 )
         int64 _operatorMaxGrantAmount{ 0 };
@@ -76,6 +82,20 @@ namespace sw
 
     namespace
     {
+        /** @brief 채널 운영자 조치가 GM 을 대상으로 하지 못하게 등급을 읽어 줍니다. */
+        class AdminStaffDirectory final : public IStaffDirectory
+        {
+        public:
+            ServiceStoreResult readIsStaff( IServiceStoreConnection& connection, AccountID accountID, bool& outStaff ) const override
+            {
+                AdminRole                role    = AdminRole::None;
+                uint64                   version = 0;
+                const ServiceStoreResult read    = AdminStoreLogic::readRole( connection, accountID, role, version );
+                outStaff                         = role != AdminRole::None;
+                return read;
+            }
+        };
+
         /**
          * @class AdminOnlineServerKit
          * @brief GM 키트의 서버 조립입니다.
@@ -87,7 +107,8 @@ namespace sw
         {
         public:
             AdminOnlineServerKit()
-                : _service{}
+                : _staffDirectory{}
+                , _service{}
                 , _listSeed{}
                 , _roleLimit{}
             {
@@ -108,6 +129,10 @@ namespace sw
                 _roleLimit._supportMaxSanction             = Duration::fromDays( kitConfig._supportMaxSanctionDays );
                 _roleLimit._operatorMaxSanction            = Duration::fromDays( kitConfig._operatorMaxSanctionDays );
                 _roleLimit._operatorMaxMatchBan            = Duration::fromHours( kitConfig._operatorMaxMatchBanHours );
+                _roleLimit._scopedRole                     = makeKeyedEnumTable<ServiceScopedSanctionKind, AdminRole>( {
+                    {ServiceScopedSanctionKind::EntryBan, kitConfig._scopedEntryBanRole},
+                    {ServiceScopedSanctionKind::ChatMute, kitConfig._scopedChatMuteRole},
+                } );
                 _roleLimit._sanctionRole                   = makeKeyedEnumTable<ServiceSanctionKind, AdminRole>( {
                     {ServiceSanctionKind::ChatMute, kitConfig._chatMuteRole},
                     { ServiceSanctionKind::Suspend,  kitConfig._suspendRole},
@@ -119,7 +144,8 @@ namespace sw
                 expected<void> registerServerServiceResult = registerServerService( context, entry, &_service );
                 if ( registerServerServiceResult.has_value() == false )
                     return registerServerServiceResult;
-                return ServiceIdempotency::addTTLRule( context, entry );
+                return ServiceIdempotency::addTTLRule( context, entry ).and_then( [&]
+                { return exposeInterface<const IStaffDirectory>( context, entry, _staffDirectory ); } );
             }
 
             expected<void> start( OnlineServerKitContext& context, const Dependencies& interfaces, const UnorderedDependencies& ) override
@@ -156,6 +182,7 @@ namespace sw
             }
 
         private:
+            AdminStaffDirectory                                                                               _staffDirectory;
             AdminService                                                                                      _service;
             vector<AdminSeedEntry>                                                                            _listSeed;
             AdminRoleLimit                                                                                    _roleLimit; ///< 키트 설정의 등급별 제재 최대 길이

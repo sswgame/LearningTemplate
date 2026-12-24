@@ -49,6 +49,7 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresenceTracker.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBus.h"
 #include "Game/Framework/Runtime/Online/RateLimit/Server/SharedWindowCounter.h"
+#include "Game/Framework/Runtime/Online/Sanction/ServiceSanctionState.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceBackfillJob.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
@@ -221,7 +222,7 @@ namespace sw
 
     private:
         /** @brief 저장 일의 완료입니다. */
-        void applySanction( AccountID accountID, UnixMilliseconds muteUntil, bool bReadOk, UnixMilliseconds now );
+        void applySanction( AccountID accountID, const ServiceSanctionState& state, bool bReadOk, UnixMilliseconds now );
         /** @brief 읽은 기록에서 @p readerID 가 차단한 사람의 글을 빼고 답합니다(실시간 전달과 같은 규칙 — 기록으로 다시 읽히지 않게, 감사 O-18). */
         void applyHistoryRead( AccountID readerID, uint64 requestTag, ChatServiceResult result, vector<ChatMessage>&& listMessage, string&& nextCursor );
         void applyHistoryWrite( bool bCommitted, int32 messageCount, int32 rejectedCount, const vector<string>& listIndexKey, ServiceStoreCompletion completion );
@@ -242,7 +243,7 @@ namespace sw
             vector<string>             _listChannel{};
             vector<PendingSend>        _listPendingSend{};
             string                     _displayName{};
-            UnixMilliseconds           _muteUntil{};
+            ServiceSanctionState       _sanction{};     ///< 읽은 제재. 채널마다 범위 금지가 달라 끝 시각 하나가 아니라 상태를 든다
             optional<UnixMilliseconds> _sanctionRead{}; ///< 제재를 읽은 시각. 비면 아직 읽지 않았거나 GM 이 바꿔서 캐시를 버린 것이다
             uint8                      _bSanctionReading{ SW_FALSE };
             uint8                      _bSanctionChanged{ SW_FALSE }; ///< 읽는 도중 GM 이 바꿨다. 그 읽기는 이전 값일 수 있어 다시 읽는다
@@ -255,7 +256,7 @@ namespace sw
         void    startSanctionRead( AccountID accountID, Member& member, UnixMilliseconds now );
         void    submitSend( AccountID accountID, PendingSend&& send );
         /** @brief 글 길이 · 음소거 · 같은 글 반복을 봅니다. 받아 주면 `ChatResult::Ok` 이고, 아니면 결과와 @p outRetryAfter(기다릴 시간)입니다. */
-        ChatServiceResult acceptText( AccountID accountID, const Member& member, string_view text, UnixMilliseconds now, Duration& outRetryAfter );
+        ChatServiceResult acceptText( AccountID accountID, const Member& member, string_view channelID, string_view text, UnixMilliseconds now, Duration& outRetryAfter );
         /** @brief 말하기 하나를 받아 서버 전체 말하기 창을 센 뒤 `finishSend` 로 넘깁니다. */
         void processSend( AccountID accountID, const Member& member, const PendingSend& send );
         /** @brief 창을 센 답으로 말하기를 끝냅니다. 거절이면 답만 하고, 허용이면 금칙어를 거른 뒤 보냅니다. 그사이 계정이 떠났거나 채널에서 빠졌으면 보내지 않습니다. */

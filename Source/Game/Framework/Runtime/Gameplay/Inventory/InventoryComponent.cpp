@@ -63,6 +63,16 @@ namespace sw
         return _restore.open( *this );
     }
 
+    GameStateInitResult InventoryComponent::initializeLike( const InventoryComponent& leader )
+    {
+        const ItemCatalog* const pCatalog = leader._catalog.findBound();
+        if ( pCatalog == nullptr )
+            return GameStateInitResult::Refused;
+        InventoryDesc settings;
+        settings._slotCount = leader._slotCount;
+        return initialize( *pCatalog, settings );
+    }
+
     void InventoryComponent::onTick( TickContext& context )
     {
         Component::onTick( context );

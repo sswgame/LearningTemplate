@@ -17,6 +17,7 @@
 		       text="{status} — 更新に失敗しました: {reply}"
 		       sourceHash="64e42ef6827e997c" />
 		<entry key="EdPlugin.ApplySanction" text="制裁を適用" sourceHash="9f0c979ae0d9d618" />
+		<entry key="EdPlugin.AssignChannelOperator" text="チャンネル運営者に指定" sourceHash="97fe131d32550074" />
 		<entry key="EdPlugin.ClosedReports" text="閉じた通報" sourceHash="3c5905586fa5e736" />
 		<entry key="EdPlugin.Disconnect" text="切断" sourceHash="d2208cd1a767644b" />
 		<entry key="EdPlugin.Dismiss" text="閉じる" sourceHash="12d6dde9b30c3093" />
@@ -36,6 +37,7 @@
 		       text="返金回収(負債が残る場合がある)"
 		       sourceHash="a7c96eb259368178" />
 		<entry key="EdPlugin.RemoveAnnouncement" text="お知らせを削除" sourceHash="9d6cadb063f5b14f" />
+		<entry key="EdPlugin.RemoveChannelOperator" text="チャンネル運営者を解除" sourceHash="996fd2a31126fd12" />
 		<entry key="EdPlugin.RemoveLiveEvent" text="ライブイベントを削除" sourceHash="286ec822b6f1b615" />
 		<entry key="EdPlugin.Resolve" text="処理" sourceHash="4de430b40c94e903" />
 		<entry key="EdPlugin.Revoke" text="回収" sourceHash="0e871352ba4b17d3" />
@@ -46,6 +48,7 @@
 		<entry key="EdPluginField.AnnouncementSeconds0UntilRemoved"
 		       text="お知らせ秒(0 = 削除まで)"
 		       sourceHash="5ca50ca62e3f11de" />
+		<entry key="EdPluginField.ChannelNumber" text="チャンネル番号" sourceHash="bd2004e5a37e3a5d" />
 		<entry key="EdPluginField.GMPassword" text="GM パスワード" sourceHash="73021dd72e500432" />
 		<entry key="EdPluginField.MaintenanceSeconds0UntilCleared"
 		       text="メンテナンス秒(0 = 解除まで)"
@@ -75,9 +78,11 @@
 		<entry key="EdPluginWidget.ReasonCode" text="理由コード" sourceHash="e4e83587c443b062" />
 		<entry key="EdPluginWidget.Reports" text="通報" sourceHash="884bcdca26998a48" />
 		<entry key="EdPluginWidget.Sanction" text="制裁" sourceHash="454ca7e5daa9851c" />
+		<entry key="EdPluginWidget.SanctionScope" text="制裁の範囲(空なら全体)" sourceHash="67ab4c9d7ecfb5b8" />
 		<entry key="EdPluginWidget.ScopeAllOrServerKind"
 		       text="範囲(all またはサーバー種別)"
 		       sourceHash="b549f10e94463f43" />
+		<entry key="EdPluginWidget.ScopedKind" text="範囲制裁の種類" sourceHash="5949195e2ca216ad" />
 		<entry key="EdPluginWidget.SubjectPrefix" text="サブジェクト接頭辞" sourceHash="f5ff56bd51df1f21" />
 	</entries>
 </TranslationTable>

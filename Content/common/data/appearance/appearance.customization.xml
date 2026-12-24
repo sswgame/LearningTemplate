@@ -81,8 +81,8 @@
     <Slider name="ArmLength" category="Body" min="-1" max="1" default="0"><Drive kind="BoneProportion" target="Arm.Length"/></Slider>
     <Slider name="LegLength" category="Body" min="-1" max="1" default="0"><Drive kind="BoneProportion" target="Leg.Length"/></Slider>
     <!-- 종족 부위 — 머리 · 골반 소켓(ubc_humanoid.sockets.xml)에 다는 프리팹이다. 투구 · 두건 규칙이 감춘다(*.appearancerules.xml). -->
-    <Choice name="Horns" category="Race" default="None">
-      <Option name="None"/>
+    <Choice name="Horns" category="Race" default="Bare">
+      <Option name="Bare"/>
       <Option name="Straight" visual="horns_straight"/>
       <Option name="Swept" visual="horns_swept"/>
     </Choice>
@@ -91,8 +91,8 @@
       <Option name="Pointed" visual="ears_pointed"/>
       <Option name="Long" visual="ears_long"/>
     </Choice>
-    <Choice name="Tail" category="Race" default="None">
-      <Option name="None"/>
+    <Choice name="Tail" category="Race" default="Bare">
+      <Option name="Bare"/>
       <Option name="Thin" visual="tail_thin"/>
       <Option name="Thick" visual="tail_thick"/>
     </Choice>
@@ -156,8 +156,8 @@
     <Slider name="ArmLength" category="Body" min="-1" max="1" default="0"><Drive kind="BoneProportion" target="Arm.Length"/></Slider>
     <Slider name="LegLength" category="Body" min="-1" max="1" default="0"><Drive kind="BoneProportion" target="Leg.Length"/></Slider>
     <!-- 종족 부위 — 머리 · 골반 소켓(ubc_humanoid.sockets.xml)에 다는 프리팹이다. 투구 · 두건 규칙이 감춘다(*.appearancerules.xml). -->
-    <Choice name="Horns" category="Race" default="None">
-      <Option name="None"/>
+    <Choice name="Horns" category="Race" default="Bare">
+      <Option name="Bare"/>
       <Option name="Straight" visual="horns_straight"/>
       <Option name="Swept" visual="horns_swept"/>
     </Choice>
@@ -166,8 +166,8 @@
       <Option name="Pointed" visual="ears_pointed"/>
       <Option name="Long" visual="ears_long"/>
     </Choice>
-    <Choice name="Tail" category="Race" default="None">
-      <Option name="None"/>
+    <Choice name="Tail" category="Race" default="Bare">
+      <Option name="Bare"/>
       <Option name="Thin" visual="tail_thin"/>
       <Option name="Thick" visual="tail_thick"/>
     </Choice>

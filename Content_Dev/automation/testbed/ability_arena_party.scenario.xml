@@ -32,10 +32,22 @@
 	<!-- 플레이어는 아직 아무것도 누르지 않았으므로 처치는 동료의 공격이다 -->
 	<WaitUntil watch="Arena.KillCount" atLeast="1" timeoutFrames="3600"/>
 
+	<!-- 동료는 처치마다 경험치를 받아 오른다 -->
+	<WaitUntil watch="Growth.Level" target="ArenaCompanion" atLeast="2" timeoutFrames="600"/>
+
 	<!-- 함께 싸워 Sworn 이 되면 협동 기술이 걸리고, 단계가 조건인 veteran 을 영입한다(칸이 차 대기) -->
 	<WaitUntil watch="Ability.Level" target="ArenaPlayer" key="GA_SquireGuard" equals="1" timeoutFrames="600"/>
 	<DevCommand line="party.recruit ArenaPlayerState veteran"/>
 	<Expect watch="Party.MemberCount" target="ArenaPlayerState" equals="3"/>
+
+	<!-- 펫 수집 · 소환: 둘째 펫은 대기로 들고, 소환하면 먼저 나온 펫이 돌아간다 -->
+	<DevCommand line="party.recruit ArenaPlayerState cub"/>
+	<Expect watch="Party.Active" target="ArenaPlayerState" key="cub" equals="0"/>
+	<DevCommand line="party.activate ArenaPlayerState cub"/>
+	<Expect watch="Party.Active" target="ArenaPlayerState" key="pup" equals="0"/>
+	<Expect watch="Party.Active" target="ArenaPlayerState" key="cub" equals="1"/>
+	<DevCommand line="party.activate ArenaPlayerState pup"/>
+	<Expect watch="Party.Active" target="ArenaPlayerState" key="cub" equals="0"/>
 
 	<!-- 명령 바꾸기: 따라와 → 공격 → 대기 -->
 	<DevCommand line="party.cycle ArenaPlayerState"/>
@@ -60,17 +72,44 @@
 	<Expect watch="Ability.StackCount" target="ArenaCompanion" key="GE_CoopRally" equals="1"/>
 	<ActionRelease name="Arena.Assist"/>
 
+	<!-- 동료 장비: 가방에 넣은 것은 몸을 걷었다 다시 세워도 남는다 -->
+	<DevCommand line="equipment.give ArenaCompanion sword_iron"/>
+	<Expect watch="Equipment.ItemCount" target="ArenaCompanion" key="sword_iron" equals="1"/>
+
 	<!-- 편성에서 빼면 몸이 사라지고, 다시 넣으면 나온다 -->
 	<DevCommand line="party.deactivate ArenaPlayerState squire"/>
 	<WaitUntil watch="Object.Exists" target="ArenaCompanion" equals="0" timeoutFrames="600"/>
 	<DevCommand line="party.activate ArenaPlayerState squire"/>
 	<WaitUntil watch="Object.Exists" target="ArenaCompanion" equals="1" timeoutFrames="600"/>
 
+	<!-- 걷었다 다시 세운 몸이 성장을 잇는다 -->
+	<Expect watch="Growth.Level" target="ArenaCompanion" atLeast="2"/>
+	<WaitUntil watch="Equipment.ItemCount" target="ArenaCompanion" key="sword_iron" equals="1" timeoutFrames="60"/>
+
+	<!-- 일원별 명령: 고른 일원(U 한 번 = squire)만 O · P 를 따른다 -->
+	<ActionPress name="Arena.Select"/>
+	<Wait frames="2"/>
+	<ActionRelease name="Arena.Select"/>
+	<ActionPress name="Arena.Order"/>
+	<WaitUntil watch="Party.Order" target="ArenaPlayerState" key="squire" is="Attack" timeoutFrames="120"/>
+	<Expect watch="Party.Order" target="ArenaPlayerState" key="pup" is="Follow"/>
+	<ActionRelease name="Arena.Order"/>
+	<DevCommand line="party.cyclemember ArenaPlayerState squire"/>
+	<Expect watch="Party.Order" target="ArenaPlayerState" key="squire" is="Wait"/>
+	<Expect watch="Party.Order" target="ArenaPlayerState" key="pup" is="Follow"/>
+
 	<DevCommand line="party.dismiss ArenaPlayerState squire"/>
 	<WaitUntil watch="Object.Exists" target="ArenaCompanion" equals="0" timeoutFrames="600"/>
 	<Expect watch="Party.ActiveCount" target="ArenaPlayerState" equals="1"/>
 	<!-- 동료가 빠지면 협동 기술이 거둬진다 -->
 	<WaitUntil watch="Ability.Level" target="ArenaPlayer" key="GA_SquireGuard" equals="0" timeoutFrames="600"/>
+
+	<!-- 연계 공격: 자동 전투 AI 와 동료가 같은 적을 잇달아 치면 연계 피해가 걸린다(플레이어 자리를 옮기므로 끝에 둔다) -->
+	<DevCommand line="party.recruit ArenaPlayerState squire"/>
+	<WaitUntil watch="Object.Exists" target="ArenaCompanion" equals="1" timeoutFrames="600"/>
+	<Variable name="gv_hubAutoPlay" value="1"/>
+	<WaitUntil watch="Arena.LinkCount" atLeast="1" timeoutFrames="3600"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 
 	<Pass/>
 </Scenario>
