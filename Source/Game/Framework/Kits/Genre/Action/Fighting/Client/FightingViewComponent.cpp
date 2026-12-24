@@ -107,24 +107,24 @@ namespace sw
 
     void FightingViewComponent::submitDraftInput( const GameModeInput& input, FightingGameModeComponent& director )
     {
-        const vector<FighterDef>& listFighter = director.getFighterChoices();
-        const int32               count       = static_cast<int32>( listFighter.size() );
-        _draftChoice                          = ( _draftChoice + _draftEdge.consume( input.getVector2D( _moveAction )._x, _deadZone ) + count ) % count;
-        bool bPressed                         = false;
+        const vector<hashed_string>& listChoice = director.getSetup().getChoices();
+        const int32                  count      = static_cast<int32>( listChoice.size() );
+        _draftChoice                            = ( _draftChoice + _draftEdge.consume( input.getVector2D( _moveAction )._x, _deadZone ) + count ) % count;
+        bool bPressed                           = false;
         for ( const hashed_string& action : _listButtonAction )
         {
             bPressed = input.wasActionTriggered( action ) || bPressed;
         }
         for ( int32 offset = 0; bPressed && offset < count; ++offset )
         {
-            if ( director.submitPlayerDraft( listFighter[static_cast<size_t>( ( _draftChoice + offset ) % count )]._id ) )
+            if ( director.submitPlayerDraft( listChoice[static_cast<size_t>( ( _draftChoice + offset ) % count )] ) )
                 break;
         }
     }
 
     void FightingViewComponent::submitInput( const GameModeInput& input, FightingGameModeComponent& director )
     {
-        if ( director.findDraft() != nullptr )
+        if ( director.getSetup().isActive() )
         {
             submitDraftInput( input, director );
             return;
@@ -157,13 +157,15 @@ namespace sw
         _hudViewModel->setSecondsRemaining( director.computeSecondsRemaining() );
         _hudViewModel->setMatchWinner( director.getMatchWinner() );
         StringBuilder<constant::buffer::kMax512> text;
-        const DraftState* const                  pDraft = director.findDraft();
+        const DraftState* const                  pDraft = director.getSetup().findDraft();
         const DraftTurn* const                   pTurn  = pDraft != nullptr ? pDraft->findTurn() : nullptr;
         if ( pTurn != nullptr )
         {
-            const vector<FighterDef>& listFighter = director.getFighterChoices();
-            text.appendFormat( "%# %# %#s: < %# >  Bans:", pTurn->_team == FightingGameModeComponent::kPlayer ? "Your" : "CPU", pTurn->_bBan ? "ban" : "pick",
-                               static_cast<int32>( pDraft->getRemainingSeconds() ), listFighter[static_cast<size_t>( _draftChoice )]._name.c_str() );
+            const vector<hashed_string>& listChoice = director.getSetup().getChoices();
+            const utf8* const            pSide      = pTurn->_team == director.getLocalPlayer() ? "Your" : "Opponent";
+            const utf8* const            pKind      = director.getSetup().isStagePhase() ? "stage " : "";
+            text.appendFormat( "%# %#%# %#s: < %# >  Bans:", pSide, pKind, pTurn->_bBan ? "ban" : "vote or pick", static_cast<int32>( pDraft->getRemainingSeconds() ),
+                               director.findChoiceName( listChoice[static_cast<size_t>( _draftChoice % static_cast<int32>( listChoice.size() ) )] ) );
             for ( const hashed_string& ban : pDraft->getBans() )
             {
                 text.appendFormat( " %#", ban.c_str() );

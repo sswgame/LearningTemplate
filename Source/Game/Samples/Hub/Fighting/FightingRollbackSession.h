@@ -6,15 +6,19 @@
  *          - 알림(소리 · 라운드 끝 · 판 끝)은 판 상태가 아니다. 예측 프레임의 알림은 되감으면 틀릴 수 있고 판 끝은 한 번만 낼 수 있어(`MatchGameModeComponent::finishMatch`),
  *            프레임 번호를 붙여 들고 있다가 모든 입력이 확인된 프레임(`RollbackSession::getConfirmedFrame` 이하)의 것만 내보낸다. 되감으면 그 프레임 이후의 알림을 버리고 다시 돌린 프레임이 다시 쌓는다.
  *          - 프레임 번호는 저장 상태 바이트 앞에 4 바이트로 함께 싣는다(되감을 때 같이 돌아온다).
+ *          - 무대 투표 · 밴픽(`FightingMatchSetup`)도 같은 프레임의 입력 바이트로 진행한다. 진행 중의 바이트는 방향 니블이 `kDraftMark`(넘패드에 없는 값)이고
+ *            아래 니블이 후보 번호 + 1 이다. 준비가 열린 프레임은 사본을 프레임마다 들고 있다가 되감을 때 되돌린다.
  *          - 상대가 판의 월드에 들어오기 전에는 진행하지 않는다(같은 프레임 0 에서 함께 시작한다). 판 도중 상대를 잃으면 세션을 놓는다(`releaseLostSession`).
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetLockstep/RollbackSession.h"
 #include "Game/Framework/Kits/Genre/Action/Fighting/FightingMatch.h"
+#include "Game/Framework/Kits/Genre/Action/Fighting/FightingMatchSetup.h"
 
 namespace sw
 {
@@ -25,7 +29,9 @@ namespace sw
     class FightingRollbackSession final : public IRollbackGame
     {
     public:
-        static constexpr int32 kPlayerCount = FightingMatch::kPlayerCount;
+        static constexpr int32 kPlayerCount     = FightingMatch::kPlayerCount;
+        static constexpr uint8 kDraftMark       = 0xF0; ///< 무대 투표 · 밴픽 입력의 방향 니블
+        static constexpr uint8 kDraftChoiceMask = 0x0F; ///< 아래 니블: 후보 번호 + 1(0 은 고르지 않음)
 
         FightingRollbackSession();
         ~FightingRollbackSession();
@@ -51,8 +57,12 @@ namespace sw
         [[nodiscard]] bool releaseLostSession();
         /**
          * @brief 내 입력 하나로 한 프레임을 냅니다. 필요하면 먼저 되감습니다. 상대가 아직 월드에 없거나 너무 앞서 기다리면 false 입니다(판은 그대로).
+         * @param stepSeconds 한 프레임의 시간(준비 차례의 제한 시간이 흐른다). 두 프로세스가 같은 값을 쓴다.
+         * @param localByte 대전 중이면 `FightingMatch::encodeInput`, 준비 중이면 `makeDraftByte` 입니다.
          */
-        bool advance( FightingMatch& match, const InputFrame& localInput );
+        bool advance( FightingMatch& match, FightingMatchSetup& setup, float32 stepSeconds, uint8 localByte );
+        /** @brief 후보 번호 @p choice 를 고르는 입력 바이트입니다. 번호가 없으면(`constant::invalid_index::kInt32`) 아무것도 고르지 않습니다. */
+        static uint8 makeDraftByte( int32 choice ) { return static_cast<uint8>( kDraftMark | ( ( choice + 1 ) & kDraftChoiceMask ) ); }
         /** @brief 모든 입력이 확인된 프레임의 알림을 @p outListEvent 에 더하고 들고 있던 것에서 뺍니다. 열려 있지 않으면 할 일이 없습니다. */
         void collectConfirmedEvents( vector<FightingEvent>& outListEvent );
 
@@ -64,6 +74,17 @@ namespace sw
         void advanceFrame( const vector<uint8>& listInput, bool bResimulating ) override;
 
     private:
+        /** @brief 준비(무대 투표 · 밴픽)의 한 프레임입니다. 끝나면 고른 것으로 대전을 엽니다. */
+        void advanceSetup( const vector<uint8>& listInput );
+
+    private:
+        /** @brief 프레임 하나를 시작할 때의 준비 사본입니다. 준비가 끝난 프레임은 비웁니다. */
+        struct SetupSnapshot
+        {
+            optional<FightingMatchSetup> _setup{};
+            int32                        _frame{ constant::invalid_index::kInt32 };
+        };
+
         /** @brief 프레임 번호를 붙여 들고 있는 알림입니다. */
         struct HeldEvent
         {
@@ -76,10 +97,14 @@ namespace sw
         NetLockstepDuelLink    _link;             ///< `_session` 의 주소를 구독하므로 그 뒤에 둔다
         Subscription           _hashSubscription; ///< 해시 이력의 줄 `rollback`(이력이 켜진 판만)
         vector<HeldEvent>      _listHeldEvent;
-        vector<FightingEvent>  _listPolled;       ///< 한 프레임에 난 알림(버퍼 재사용)
-        vector<uint8>          _listStateScratch; ///< 저장 상태에서 프레임 번호를 뺀 판 바이트(버퍼 재사용)
-        FightingMatch*         _pMatch;           ///< `advance` 가 도는 동안만 판을 가리킨다(롤백이 저장 · 불러오기 · 진행을 부르는 때)
-        int32                  _nextFrame;        ///< 다음에 돌릴 프레임 번호(세션의 프레임과 같다)
+        vector<FightingEvent>  _listPolled;        ///< 한 프레임에 난 알림(버퍼 재사용)
+        vector<uint8>          _listStateScratch;  ///< 저장 상태에서 프레임 번호를 뺀 판 바이트(버퍼 재사용)
+        vector<uint8>          _listInputScratch;  ///< 준비 입력을 지운 대전 입력(버퍼 재사용)
+        vector<SetupSnapshot>  _listSetupSnapshot; ///< 프레임 번호 % `RollbackSession::kHistorySize` 칸
+        FightingMatch*         _pMatch;            ///< `advance` 가 도는 동안만 판을 가리킨다(롤백이 저장 · 불러오기 · 진행을 부르는 때)
+        FightingMatchSetup*    _pSetup;            ///< `_pMatch` 와 같은 때만 가리킨다
+        float32                _stepSeconds;
+        int32                  _nextFrame; ///< 다음에 돌릴 프레임 번호(세션의 프레임과 같다)
         uint8                  _bFault   : 1;
         [[maybe_unused]] uint8 _reserved : 7;
     };

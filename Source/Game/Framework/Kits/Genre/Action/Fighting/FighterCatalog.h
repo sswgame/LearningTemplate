@@ -148,6 +148,22 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 대전 무대 하나입니다(`<Stage>`). 무대 투표(`FightingMatchSetup`)가 고른 무대가 대전 규칙의 크기 · 시작 거리를 덮습니다. */
+    REFLECT()
+    struct SW_KIT_API FighterStage
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required )
+        string _name{};
+        PROPERTY( Min = 0.1 )
+        float32 _halfSize{ 5.0f }; ///< 정사각 무대의 반 변(`FightingRules::_stageHalfSize`)
+        PROPERTY( Min = 0.1 )
+        float32 _startDistance{ 2.5f }; ///< 라운드 시작 때 두 캐릭터 사이 거리
+    };
+
     /** @brief 카탈로그 루트(`<FighterCatalog buttons moves>`)의 칸입니다. */
     REFLECT()
     struct SW_KIT_API FighterCatalogRootParams
@@ -168,7 +184,7 @@ namespace sw
      *        jumpFrames="40" jumpHeight="1" jumpDistance="0.8">
      *        <Move id="jab" command="1" priority="0" maxGap="10" from="Standing,Crouching" stance="" enterStance="" stringOnly="false" tracking="false"
      *        screw="false" bound="false" groundHit="false" nearWall="false" rageArt="false" heatBurst="false" breakButtons="1" pushback="0.1"/>
-     *        </Fighter></FighterCatalog>`
+     *        </Fighter><Stage id="ring" name="Ring" halfSize="4" startDistance="2.4"/></FighterCatalog>`
      * @details 기술의 프레임 데이터는 기반 `MoveCatalog` 에서 같은 id 로 복사해 온다(`frames="다른id"` 로 다른 id 를 지정할 수 있다).
      *          파일에서 읽는 길은 공유 캐시 하나다(`SharedAssetCache<FighterCatalog>::acquire`) — 경로만으로 나눠 주므로 기반은 루트의 `moves`(기술 카탈로그 경로)가 정하고,
      *          로더가 그 카탈로그를 공유 캐시에서 받는다(호출하는 쪽이 문맥을 넘기지 않는다). 테스트 · 에디터 미리 보기는 `loadFromDetachedText` 에 기반을 넘긴다.
@@ -197,6 +213,10 @@ namespace sw
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, const MoveCatalog& moveCatalog, string_view sourceName = {} );
         /** @brief 캐릭터를 더하고 인덱스를 돌려줍니다. 빈 id · 겹친 id 는 더하지 않고 오류입니다(`GameCatalog::tryAdd`). */
         [[nodiscard]] expected<int32> addFighter( const FighterDef& fighter );
+        /** @brief 읽은 순서의 무대입니다. 없으면 무대 투표를 열 수 없습니다. */
+        const vector<FighterStage>& getStages() const { return _listStage; }
+        /** @brief id 의 무대입니다. 없으면 nullptr 입니다. */
+        const FighterStage* findStage( const hashed_string& id ) const;
 
     private:
         /** @brief 에셋 경로의 카탈로그를 읽습니다. 루트의 `moves` 가 가리키는 기술 카탈로그를 공유 캐시에서 받아 기반으로 씁니다. 종류의 로더(공유 캐시)만 부른다. */
@@ -204,6 +224,9 @@ namespace sw
         /** @brief 파일 루트 읽기입니다 — `moves` 의 기술 카탈로그를 받아 `loadRoot` 에 넘깁니다. 없거나 읽지 못하면 오류이고 실패입니다. */
         XMLElementReadResult loadFileRoot( const XMLCatalogRoot& root, ValidationContext& context );
         XMLElementReadResult loadRoot( const XMLCatalogRoot& root, const MoveCatalog& moveCatalog, ValidationContext& context );
+
+    private:
+        vector<FighterStage> _listStage{};
     };
 
     /** @brief 캐릭터 카탈로그를 경로마다 한 벌 나눠 줍니다("FighterCatalog", 인스턴스화는 `FighterCatalog.cpp`). 제자리에서 다시 읽습니다(쥔 쪽은 id 로 찾는다). */

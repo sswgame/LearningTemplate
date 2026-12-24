@@ -30,6 +30,10 @@ namespace
     constexpr const utf8* kFightingDirectorCatalogXML = R"(<FighterCatalog buttons="1,2,3,4">
   <Fighter id="basic" name="Basic" health="10" sidestep="u" sidestepDown="d,n" jump="u/f"><Move id="low" command="3"/></Fighter>
   <Fighter id="other" name="Other" health="20" sidestep="u" sidestepDown="d,n" jump="u/f"><Move id="low" command="3"/></Fighter>
+  <Stage id="small" name="Small" halfSize="3" startDistance="1.2"/>
+  <Stage id="middle" name="Middle" halfSize="4" startDistance="1.2"/>
+  <Stage id="wide" name="Wide" halfSize="6" startDistance="1.2"/>
+  <Stage id="huge" name="Huge" halfSize="7" startDistance="1.2"/>
 </FighterCatalog>)";
 
     // 상대는 닿는 거리가 짧아 걸어오기만 한다(가드하지 않는다) — 난수와 상관없이 하단 한 방에 진다.
@@ -201,6 +205,70 @@ SW_TEST_CASE( FightingGameModeTest, DraftPicksTheFighters )
     SW_EXPECT_EQUAL( 0, test._pGameMode->getDrafting() );
     SW_EXPECT_EQUAL( 10, test._pGameMode->findOpponentHealth().value() );
     test._manager.endPlay();
+}
+
+/** @brief [FightingGameModeTest] 무대를 금지하고 투표하면 두 표 중 하나의 크기로 대전이 열린다 — 금지한 무대는 고르지 못한다 */
+SW_TEST_CASE( FightingGameModeTest, StageVoteSizesTheArena )
+{
+    FightingDirectorTest test;
+    string               directorXML( kFightingDirectorXML );
+    const string         kRoot( "<FightingGameModeComponent " );
+    directorXML.insert( kRoot.size(), "_stageTurns=\"b0 b1 p0 p1\" " );
+    SW_REQUIRE_TRUE( test.open( directorXML.c_str() ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getStageVoting() );
+    SW_EXPECT_TRUE( test._pGameMode->submitPlayerDraft( "small" ) );
+    for ( int32 frame = 0; frame < kFightingGameModeFrameLimit * 4 && test._pGameMode->getDraftBanCount() < 2; ++frame )
+    {
+        test._manager.update( GameSeconds{ kFightingGameModeFrame } );
+    }
+    SW_EXPECT_FALSE( test._pGameMode->submitPlayerDraft( "small" ) ); // 금지한 무대
+    SW_EXPECT_TRUE( test._pGameMode->submitPlayerDraft( "huge" ) );
+    for ( int32 frame = 0; frame < kFightingGameModeFrameLimit * 4 && test._pGameMode->getDrafting() != 0; ++frame )
+    {
+        test._manager.update( GameSeconds{ kFightingGameModeFrame } );
+    }
+    SW_EXPECT_EQUAL( 0, test._pGameMode->getDrafting() );
+    const hashed_string picked = test._pGameMode->getSetup()._pickedStage;
+    SW_EXPECT_TRUE( picked == hashed_string( "huge" ) || picked == hashed_string( "wide" ) || picked == hashed_string( "middle" ) );
+    SW_EXPECT_FALSE( picked == hashed_string( "small" ) );
+    SW_REQUIRE_TRUE( test._pGameMode->findStageHalfSize().has_value() );
+    SW_EXPECT_EQUAL( test._fighters.findStage( picked )->_halfSize, test._pGameMode->findStageHalfSize().value() );
+    test._manager.endPlay();
+}
+
+/** @brief [FightingGameModeTest] 준비 상태의 사본으로 되돌려 같은 입력을 다시 넣으면 같은 무대 · 캐릭터가 정해진다(롤백 대전의 되감기) */
+SW_TEST_CASE( FightingGameModeTest, SetupRewindReproducesThePicks )
+{
+    MoveCatalog    moves;
+    FighterCatalog fighters;
+    SW_REQUIRE_TRUE( moves.loadFromDetachedText( kFightingDirectorMoveXML, "FightingGameModeTest" ) );
+    SW_REQUIRE_TRUE( fighters.loadFromDetachedText( kFightingDirectorCatalogXML, moves, "FightingGameModeTest" ) );
+    FightingMatchSetup setup;
+    SW_REQUIRE_TRUE( setup.start( fighters, FightingRules{}, "basic", "basic", "b0 b1 p0 p1", "p0 p1", Duration::fromSeconds( 1 ), 7 ) );
+    SW_EXPECT_TRUE( setup.submit( 0, "small" ) == DraftResult::Ok );
+    SW_EXPECT_TRUE( setup.submit( 1, "middle" ) == DraftResult::Ok );
+    const FightingMatchSetup saved = setup;
+    const auto               runRest = []( FightingMatchSetup& target )
+    {
+        (void)target.submit( 0, "wide" );
+        (void)target.submit( 1, "huge" );
+        (void)target.update( kFightingGameModeFrame ); // 무대 단계가 끝난다
+        (void)target.submit( 0, "other" );
+        (void)target.submit( 1, "basic" );
+        return target.update( kFightingGameModeFrame );
+    };
+    SW_EXPECT_TRUE( runRest( setup ) );
+    FightingMatchSetup rewound = saved;
+    SW_EXPECT_TRUE( runRest( rewound ) );
+    SW_EXPECT_TRUE( rewound._pickedStage == setup._pickedStage );
+    SW_EXPECT_TRUE( rewound._arrPickedID[0] == setup._arrPickedID[0] );
+    SW_EXPECT_TRUE( rewound._arrPickedID[1] == setup._arrPickedID[1] );
+    FightingMatch match;
+    SW_REQUIRE_TRUE( rewound.initializeMatch( match ) );
+    SW_EXPECT_EQUAL( fighters.findStage( rewound._pickedStage )->_halfSize, match.getSettings()._stageHalfSize );
 }
 
 SW_TEST_FILE_END()

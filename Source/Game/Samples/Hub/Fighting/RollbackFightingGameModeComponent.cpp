@@ -6,6 +6,7 @@
  */
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Time/TimeSeconds.h"
 
@@ -32,6 +33,9 @@ namespace sw
         /** @brief 롤백을 닫고 판을 끝냅니다. */
         void onEndPlay() override;
 
+        [[nodiscard]] bool submitPlayerDraft( const hashed_string& choice ) override;
+        int32              getLocalPlayer() const override { return _rollback.getLocalPlayer(); }
+
         /** @brief 롤백 세션이 돌린 프레임 수입니다. 롤백 대전이 아니면 값이 없습니다. */
         FUNCTION( Watch = "FightingRollback.Frame", Tooltip = "Frame the rollback match reached (no value outside a network match)" )
         optional<int32> findRollbackFrame() const;
@@ -43,10 +47,18 @@ namespace sw
         [[nodiscard]] bool startGame() override;
         void               updateMatch( GameSeconds frameTime ) override;
         void               advanceStep( bool bAutoPlay ) override;
-        int32              getLocalPlayer() const override { return _rollback.getLocalPlayer(); }
+        bool               isSetupExternal() const override { return _rollback.isActive(); }
         void               pollMatchEvents( vector<FightingEvent>& outListEvent ) override;
 
     private:
+        /** @brief 지금 차례가 내 것이면 고른 후보의 입력 바이트를 냅니다(자동 플레이면 고를 수 있는 첫 후보). 아니면 빈 고르기입니다. */
+        uint8 makeDraftInput( bool bAutoPlay );
+
+    private:
+        PROPERTY( Transient )
+        int32 _pendingChoice; ///< 고른 후보 번호. `_pendingTurn` 차례에만 보낸다
+        PROPERTY( Transient )
+        int32 _pendingTurn; ///< 고른 때의 단계 · 차례(`makeTurnKey`)
         PROPERTY( Transient )
         FightingRollbackSession _rollback; ///< 2 인 대전(넷 세션이 열렸을 때)의 롤백. 판 상태가 아니라 세이브에 싣지 않는다
     };
@@ -56,11 +68,26 @@ namespace sw
 {
     RollbackFightingGameModeComponent::RollbackFightingGameModeComponent( GameObject& owner )
         : FightingGameModeComponent{ owner }
+        , _pendingChoice{ constant::invalid_index::kInt32 }
+        , _pendingTurn{ constant::invalid_index::kInt32 }
         , _rollback{}
     {
     }
 
     RollbackFightingGameModeComponent::~RollbackFightingGameModeComponent() = default;
+
+    namespace
+    {
+        struct RollbackFightingInternal
+        {
+            static constexpr int32 kFighterStageOffset = 100; ///< 무대 단계와 캐릭터 단계의 차례 번호가 겹치지 않게 한다
+
+            static int32 makeTurnKey( const FightingMatchSetup& setup )
+            {
+                return setup.findDraft()->getTurnIndex() + ( setup.isStagePhase() ? 0 : kFighterStageOffset );
+            }
+        };
+    } // namespace
 
     void RollbackFightingGameModeComponent::onEndPlay()
     {
@@ -72,9 +99,8 @@ namespace sw
     {
         if ( FightingGameModeComponent::startGame() == false || _rollback.open() == false )
             return false;
-        // 넷 대전은 두 프로세스가 버튼만 나눠 밴픽을 맞출 길이 없다. 씬의 캐릭터로 싸운다.
-        if ( _rollback.isActive() )
-            cancelDraft();
+        _pendingChoice = constant::invalid_index::kInt32;
+        _pendingTurn   = constant::invalid_index::kInt32;
         return true;
     }
 
@@ -97,8 +123,50 @@ namespace sw
             FightingGameModeComponent::advanceStep( bAutoPlay );
             return;
         }
-        const InputFrame input = bAutoPlay ? makeCPUInput( _rollback.getLocalPlayer() ) : consumePlayerInput();
-        (void)_rollback.advance( requireMatch(), input ); // 못 낸 걸음은 건너뛴다(상대를 기다리거나 너무 앞섰다)
+        uint8 localByte = 0;
+        if ( getSetup().isActive() )
+            localByte = makeDraftInput( bAutoPlay );
+        else
+            localByte = FightingMatch::encodeInput( bAutoPlay ? makeCPUInput( _rollback.getLocalPlayer() ) : consumePlayerInput() );
+        (void)_rollback.advance( requireMatch(), getMutableSetup(), getStepSeconds(), localByte ); // 못 낸 걸음은 건너뛴다(상대를 기다리거나 너무 앞섰다)
+    }
+
+    bool RollbackFightingGameModeComponent::submitPlayerDraft( const hashed_string& choice )
+    {
+        if ( _rollback.isActive() == false )
+            return FightingGameModeComponent::submitPlayerDraft( choice );
+        const FightingMatchSetup& setup = getSetup();
+        if ( setup.isAvailable( _rollback.getLocalPlayer(), choice ) == false )
+            return false;
+        const vector<hashed_string>& listChoice = setup.getChoices();
+        for ( int32 index = 0; index < static_cast<int32>( listChoice.size() ); ++index )
+        {
+            if ( listChoice[static_cast<size_t>( index )] != choice )
+                continue;
+            _pendingChoice = index;
+            _pendingTurn   = RollbackFightingInternal::makeTurnKey( setup );
+            return true;
+        }
+        return false;
+    }
+
+    uint8 RollbackFightingGameModeComponent::makeDraftInput( bool bAutoPlay )
+    {
+        const FightingMatchSetup& setup = getSetup();
+        const DraftTurn* const    pTurn = setup.findDraft()->findTurn();
+        if ( pTurn == nullptr || pTurn->_team != _rollback.getLocalPlayer() )
+            return FightingRollbackSession::makeDraftByte( constant::invalid_index::kInt32 );
+        const int32 turnKey = RollbackFightingInternal::makeTurnKey( setup );
+        if ( bAutoPlay && _pendingTurn != turnKey )
+        {
+            for ( const hashed_string& choice : setup.getChoices() )
+            {
+                if ( submitPlayerDraft( choice ) )
+                    break;
+            }
+        }
+        // 차례가 넘어갈 때까지 계속 싣는다 — 한 번만 실으면 멈춘 프레임에 먼저 실린 값에 가려진다.
+        return FightingRollbackSession::makeDraftByte( _pendingTurn == turnKey ? _pendingChoice : constant::invalid_index::kInt32 );
     }
 
     void RollbackFightingGameModeComponent::pollMatchEvents( vector<FightingEvent>& outListEvent )

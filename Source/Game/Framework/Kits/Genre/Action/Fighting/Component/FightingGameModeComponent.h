@@ -26,10 +26,10 @@
 
 #include "Game/Framework/Kits/Genre/Action/Fighting/FighterCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/Fighting/FightingMatch.h"
+#include "Game/Framework/Kits/Genre/Action/Fighting/FightingMatchSetup.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchResult.h"
-#include "Game/Framework/Runtime/Gameplay/Match/DraftState.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -72,24 +72,34 @@ namespace sw
          */
         [[nodiscard]] bool submitPlayerInput( uint8 direction, uint16 pressedButtons );
         /**
-         * @brief 밴픽에서 이 사람이 @p fighter 를 금지하거나 고릅니다(지금 차례의 뜻을 따른다).
+         * @brief 무대 투표 · 밴픽에서 이 사람이 @p choice 를 금지하거나 고릅니다(지금 차례의 뜻을 따른다).
          * @return 밴픽이 아니거나 차례가 아니거나 고를 수 없으면 false 입니다. 밴픽 중에는 `submitPlayerInput` 이 받지 않는다.
          */
-        [[nodiscard]] bool submitPlayerDraft( const hashed_string& fighter );
+        [[nodiscard]] virtual bool submitPlayerDraft( const hashed_string& choice );
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 판이 열렸고 대전이 끝나지 않아 입력 명령을 받으면 true 입니다. */
         bool isAcceptingInput() const override;
         /** @brief 열린 대전입니다. 판이 열리지 않았으면 계약 위반으로 멈춥니다. */
         const FightingMatch& requireMatch() const;
-        /** @brief 열린 밴픽입니다. 밴픽이 아니면 nullptr 입니다. */
-        const DraftState* findDraft() const { return _draft.has_value() ? &*_draft : nullptr; }
-        /** @brief 밴픽 후보인 카탈로그의 캐릭터들입니다. 판이 열린 동안에만 부른다. */
-        const vector<FighterDef>& getFighterChoices() const { return _pCatalog->getAll(); }
-        FUNCTION( Watch = "Fighting.Drafting", Tooltip = "1 while the fighters are banned and picked" )
-        int32 getDrafting() const { return _draft.has_value() ? 1 : 0; }
-        FUNCTION( Watch = "Fighting.DraftBans", Tooltip = "Fighters banned in the open draft" )
-        int32 getDraftBanCount() const { return _draft.has_value() ? static_cast<int32>( _draft->getBans().size() ) : 0; }
+        /** @brief 열린 무대 투표 · 밴픽과 그 후보입니다. 판이 열린 동안에만 부른다. */
+        const FightingMatchSetup& getSetup() const { return _setup; }
+        /** @brief 후보 id 의 표시 이름입니다(지금 단계의 무대 · 캐릭터). 판이 열린 동안에만 부른다. */
+        const utf8* findChoiceName( const hashed_string& id ) const;
+        /** @brief 이 디렉터의 사람이 맡은 쪽입니다. `settle` 이 대전 끝 알림의 승자를 이김 · 짐으로 옮기는 기준입니다. */
+        virtual int32 getLocalPlayer() const { return kPlayer; }
+        FUNCTION( Watch = "Fighting.Drafting", Tooltip = "1 while the stage is voted or the fighters are banned and picked" )
+        int32 getDrafting() const { return _setup.isActive() ? 1 : 0; }
+        FUNCTION( Watch = "Fighting.StageVoting", Tooltip = "1 while the stage is banned and voted" )
+        int32 getStageVoting() const { return _setup.isStagePhase() ? 1 : 0; }
+        FUNCTION( Watch = "Fighting.StageHalfSize", Tooltip = "Half size of the stage of the open match" )
+        optional<float32> findStageHalfSize() const
+        {
+            return _match.transform( []( const FightingMatch& match )
+            { return match.getSettings()._stageHalfSize; } );
+        }
+        FUNCTION( Watch = "Fighting.DraftBans", Tooltip = "Choices banned in the open draft" )
+        int32 getDraftBanCount() const { return _setup.isActive() ? static_cast<int32>( _setup.findDraft()->getBans().size() ) : 0; }
         /** @brief 캐릭터의 절대 자리입니다(무대 중심이 원점, y 는 점프 · 저글 높이). */
         AbsolutePosition getFighterPosition( int32 player ) const;
         /** @brief 캐릭터의 체력 비율(0..1)입니다. 판이 열리지 않았으면 0 입니다. */
@@ -127,25 +137,23 @@ namespace sw
          * @details 롤백 넷 세션 같은 파생 디렉터가 입력 출처와 진행을 바꿔 쓴다(허브 `RollbackFightingGameModeComponent`).
          */
         virtual void advanceStep( bool bAutoPlay );
-        /** @brief 이 디렉터의 사람이 맡은 쪽입니다. `settle` 이 대전 끝 알림의 승자를 이김 · 짐으로 옮기는 기준입니다. */
-        virtual int32 getLocalPlayer() const { return kPlayer; }
+        /** @brief true 면 무대 투표 · 밴픽을 `advanceStep` 이 진행합니다(롤백 넷 세션이 입력으로 진행). */
+        virtual bool isSetupExternal() const { return false; }
+        /** @brief 격투 프레임 하나의 시간입니다. */
+        float32 getStepSeconds() const { return _timer.getStep().count(); }
         /** @brief `settle` 이 처리할 알림을 @p outListEvent 에 담습니다. 기본은 대전이 쌓은 알림을 비웁니다. */
         virtual void pollMatchEvents( vector<FightingEvent>& outListEvent );
 
         FightingMatch& requireMatch();
-        /** @brief 밴픽 없이 씬의 캐릭터로 갑니다(두 프로세스가 버튼만 나누는 롤백 대전). */
-        void cancelDraft() { _draft.reset(); }
+        /** @brief 무대 투표 · 밴픽의 상태입니다. 롤백 넷 세션이 입력으로 진행하고 되감습니다. */
+        FightingMatchSetup& getMutableSetup() { return _setup; }
         /** @brief 받아 둔 입력 명령으로 한 걸음의 입력을 만듭니다. 모은 누름은 여기서 비운다. */
         InputFrame consumePlayerInput();
         /** @brief 컴퓨터가 쥔 @p player 의 한 걸음 입력입니다 — 멀면 다가가고, 닿으면 때리거나 물러선다. */
         InputFrame makeCPUInput( int32 player );
 
     private:
-        /** @brief 씬 데이터의 두 캐릭터를 카탈로그에서 찾아 대전을 엽니다. 없거나 규칙이 범위 밖이면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool initializeMatch( FightingMatch& outMatch ) const;
-        /** @brief `_draftTurns` 의 차례로 밴픽을 엽니다. 차례 글이 틀렸거나 캐릭터가 모자라면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool startDraft();
-        /** @brief 밴픽 한 프레임입니다. 컴퓨터 차례는 잠시 뒤 고를 수 있는 첫 캐릭터를 고르고, 끝나면 고른 캐릭터로 대전을 새로 엽니다. */
+        /** @brief 밴픽 한 프레임입니다. 컴퓨터 차례는 잠시 뒤 고를 수 있는 첫 후보를 고르고, 끝나면 고른 무대 · 캐릭터로 대전을 새로 엽니다. */
         void updateDraft( GameSeconds frameTime, bool bAutoPlay );
         /** @brief 대전의 알림 하나의 소리를 쌓습니다 — 기술의 소리(시작 · 맞음 · 막힘)는 기술 표, 나머지는 알림마다 하나다. */
         void queueEventSound( const FightingEvent& event );
@@ -157,16 +165,14 @@ namespace sw
         CatalogKey<FighterDef> _playerFighter{};
         PROPERTY( Category = "Match", DisplayName = "Opponent Fighter", Tooltip = "Fighter id (catalog) of player 1" )
         CatalogKey<FighterDef> _opponentFighter{};
+        PROPERTY( Category = "Match", DisplayName = "Stage Turns", Tooltip = "Stage ban and vote order such as 'b0 b1 p0 p1' over the catalog stages. Empty keeps the rules below" )
+        string _stageTurns{};
         PROPERTY( Category = "Match", DisplayName = "Draft Turns", Tooltip = "Ban and pick order such as 'b0 b1 p0 p1' (0 player, 1 opponent). Empty keeps the two fighters above" )
         string _draftTurns{};
         PROPERTY( Category = "Match", DisplayName = "Draft Time", Tooltip = "Time limit of one ban or pick", Min = 1.0, Units = s )
         Duration _draftTime{ Duration::fromSeconds( 10 ) };
-        PROPERTY( CustomState )
-        hashed_string _pickedPlayer{}; ///< 밴픽으로 고른 캐릭터. 비어 있으면 `_playerFighter`
-        PROPERTY( CustomState )
-        hashed_string _pickedOpponent{};
         PROPERTY( Transient )
-        optional<DraftState> _draft{}; ///< 밴픽 중에만 있다. 밴픽 중에는 상태를 저장하지 않는다
+        FightingMatchSetup _setup{}; ///< 무대 투표 · 밴픽과 고른 것. 고른 것은 `serializeGameState` 가 싣고, 진행 중에는 상태를 저장하지 않는다
         PROPERTY( Category = "Match", DisplayName = "Rules", Tooltip = "Match rules (frames are 1/60 s)" )
         FightingRules _rules{};
         PROPERTY( Category = "Computer", DisplayName = "Think Frames", Tooltip = "Frames between two decisions of a computer fighter", Min = 1 )

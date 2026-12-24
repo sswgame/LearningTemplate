@@ -17,7 +17,11 @@ namespace sw
         , _listHeldEvent{}
         , _listPolled{}
         , _listStateScratch{}
+        , _listInputScratch{}
+        , _listSetupSnapshot{}
         , _pMatch{ nullptr }
+        , _pSetup{ nullptr }
+        , _stepSeconds{ 0.0f }
         , _nextFrame{ 0 }
         , _bFault{ SW_FALSE }
         , _reserved{ 0 }
@@ -58,7 +62,9 @@ namespace sw
     {
         _link.close();
         _hashSubscription.reset();
+        _listSetupSnapshot.clear();
         _pMatch    = nullptr;
+        _pSetup    = nullptr;
         _nextFrame = 0;
         _bFault    = SW_FALSE;
         _listHeldEvent.clear();
@@ -70,13 +76,17 @@ namespace sw
         { close(); } );
     }
 
-    bool FightingRollbackSession::advance( FightingMatch& match, const InputFrame& localInput )
+    bool FightingRollbackSession::advance( FightingMatch& match, FightingMatchSetup& setup, float32 stepSeconds, uint8 localByte )
     {
         if ( isActive() == false || _link.isPeerInWorld( _session.getMatchID() ) == false )
             return false;
+        _listSetupSnapshot.resize( RollbackSession::kHistorySize );
         _pMatch              = &match;
-        const bool bAdvanced = _session.advanceFrame( FightingMatch::encodeInput( localInput ) );
+        _pSetup              = &setup;
+        _stepSeconds         = stepSeconds;
+        const bool bAdvanced = _session.advanceFrame( localByte );
         _pMatch              = nullptr;
+        _pSetup              = nullptr;
         return bAdvanced;
     }
 
@@ -103,25 +113,45 @@ namespace sw
 
     void FightingRollbackSession::saveState( vector<uint8>& outStateBuffer )
     {
+        SetupSnapshot& snapshot = _listSetupSnapshot[static_cast<size_t>( _nextFrame % RollbackSession::kHistorySize )];
+        snapshot._frame         = _nextFrame;
+        snapshot._setup.reset();
+        // 준비 상태도 해시가 견주도록 바이트에 넣는다 — 갈라지면 `rollback` 해시 줄에서 보인다.
+        uint64 arrSetup[4] = { 0, static_cast<uint64>( _pSetup->_pickedStage.getHash() ), static_cast<uint64>( _pSetup->_arrPickedID[0].getHash() ),
+                               static_cast<uint64>( _pSetup->_arrPickedID[1].getHash() ) };
+        if ( _pSetup->isActive() )
+        {
+            snapshot._setup = *_pSetup;
+            arrSetup[0]     = static_cast<uint64>( _pSetup->findDraft()->getTurnIndex() ) + 1;
+        }
         _pMatch->saveState( _listStateScratch ); // 저장하지 못하면 빈 바이트다(`loadState` 가 거절한다)
-        outStateBuffer.resize( sizeof( int32 ) + _listStateScratch.size() );
+        constexpr size_t kHeader = sizeof( int32 ) + sizeof( arrSetup );
+        outStateBuffer.resize( kHeader + _listStateScratch.size() );
         Memory::copy( outStateBuffer.data(), &_nextFrame, sizeof( int32 ) );
+        Memory::copy( outStateBuffer.data() + sizeof( int32 ), arrSetup, sizeof( arrSetup ) );
         if ( _listStateScratch.empty() == false )
-            Memory::copy( outStateBuffer.data() + sizeof( int32 ), _listStateScratch.data(), _listStateScratch.size() );
+            Memory::copy( outStateBuffer.data() + kHeader, _listStateScratch.data(), _listStateScratch.size() );
     }
 
     void FightingRollbackSession::loadState( const vector<uint8>& stateBuffer )
     {
-        int32 frame = 0;
-        if ( stateBuffer.size() <= sizeof( frame ) )
+        int32            frame   = 0;
+        constexpr size_t kHeader = sizeof( frame ) + 4 * sizeof( uint64 );
+        if ( stateBuffer.size() <= kHeader )
         {
             _bFault = SW_TRUE; // 저장 때 판 바이트를 쓰지 못했다 - 이 판은 되감을 수 없다
             return;
         }
         Memory::copy( &frame, stateBuffer.data(), sizeof( frame ) );
-        _listStateScratch.resize( stateBuffer.size() - sizeof( frame ) );
-        Memory::copy( _listStateScratch.data(), stateBuffer.data() + sizeof( frame ), _listStateScratch.size() );
-        if ( _pMatch->loadState( _listStateScratch ) == false )
+        _listStateScratch.resize( stateBuffer.size() - kHeader );
+        Memory::copy( _listStateScratch.data(), stateBuffer.data() + kHeader, _listStateScratch.size() );
+        const SetupSnapshot& snapshot = _listSetupSnapshot[static_cast<size_t>( frame % RollbackSession::kHistorySize )];
+        const bool           bSetup   = snapshot._frame == frame && snapshot._setup.has_value();
+        if ( bSetup )
+            *_pSetup = *snapshot._setup;
+        // 준비가 끝난 판에서 준비 중인 프레임으로 돌아오면 판의 캐릭터도 돌려야 상태 바이트가 읽힌다.
+        const bool bOpened = bSetup == false || _pSetup->initializeMatch( *_pMatch );
+        if ( bOpened == false || _pMatch->loadState( _listStateScratch ) == false )
         {
             _bFault = SW_TRUE; // 판은 그대로다(불러오기가 이유를 남겼다)
             return;
@@ -143,7 +173,20 @@ namespace sw
     void FightingRollbackSession::advanceFrame( const vector<uint8>& listInput, bool /*bResimulating*/ )
     {
         // 소리 · 이펙트는 알림이 확정된 뒤에만 내므로 다시 돌린 프레임도 같게 돈다
-        _pMatch->advanceFrame( listInput );
+        if ( _pSetup->isActive() )
+        {
+            advanceSetup( listInput );
+            ++_nextFrame;
+            return;
+        }
+        // 준비가 끝난 직후의 프레임에는 준비 입력이 아직 남아 올 수 있다 — 누름 없는 중립으로 읽는다.
+        _listInputScratch = listInput;
+        for ( uint8& byte : _listInputScratch )
+        {
+            if ( ( byte & kDraftMark ) == kDraftMark )
+                byte = FightingMatch::encodeInput( InputFrame{} );
+        }
+        _pMatch->advanceFrame( _listInputScratch );
         _listPolled.clear();
         _pMatch->pollEvents( _listPolled );
         for ( const FightingEvent& event : _listPolled )
@@ -154,5 +197,22 @@ namespace sw
             _listHeldEvent.push_back( std::move( held ) );
         }
         ++_nextFrame;
+    }
+
+    void FightingRollbackSession::advanceSetup( const vector<uint8>& listInput )
+    {
+        for ( int32 player = 0; player < kPlayerCount && player < static_cast<int32>( listInput.size() ); ++player )
+        {
+            const uint8 byte = listInput[static_cast<size_t>( player )];
+            if ( ( byte & kDraftMark ) != kDraftMark )
+                continue;
+            const vector<hashed_string>& listChoice = _pSetup->getChoices();
+            const int32                  choice     = ( byte & kDraftChoiceMask ) - 1;
+            const bool                   bInRange   = 0 <= choice && choice < static_cast<int32>( listChoice.size() );
+            if ( bInRange )
+                (void)_pSetup->submit( player, listChoice[static_cast<size_t>( choice )] ); // 차례가 아닌 입력(예측 · 늦은 입력)은 거절된다
+        }
+        if ( _pSetup->update( _stepSeconds ) && _pSetup->initializeMatch( *_pMatch ) == false )
+            _bFault = SW_TRUE;
     }
 } // namespace sw
