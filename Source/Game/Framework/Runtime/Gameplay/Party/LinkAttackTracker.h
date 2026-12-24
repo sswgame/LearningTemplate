@@ -47,9 +47,7 @@ namespace sw
                 VectorUtil::removeAt( _listOpen, index );
                 return true;
             }
-            if ( _listOpen.size() >= kMaxOpen )
-                VectorUtil::removeAt( _listOpen, 0 );
-            _listOpen.push_back( Open{ target, attacker, 0.0f } );
+            VectorUtil::pushKeepingLast( _listOpen, Open{ target, attacker, 0.0f }, kMaxOpen );
             return false;
         }
 

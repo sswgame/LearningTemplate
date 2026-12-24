@@ -91,7 +91,7 @@ namespace sw
         int64       interest  = wholePart * rate + remainder / kRateScale;
         if ( bRoundUp && remainder % kRateScale != 0 )
             ++interest;
-        return interest > MathUtil::kMaxInt64 - amount ? MathUtil::kMaxInt64 : amount + interest;
+        return MathUtil::addSaturated( amount, interest );
     }
 
     void BankAccount::advanceDay()

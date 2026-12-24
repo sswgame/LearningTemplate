@@ -106,7 +106,7 @@ namespace sw
             {
                 const int64 commission = listing._askPrice * _desc._commissionPercent / PlayerStallInternal::kPercent;
                 const int64 proceeds   = listing._askPrice - commission;
-                _earnings              = _earnings > MathUtil::kMaxInt64 - proceeds ? MathUtil::kMaxInt64 : _earnings + proceeds;
+                _earnings              = MathUtil::addSaturated( _earnings, proceeds );
                 ++_soldCount;
                 listing._id = 0; // 팔린 표시 — 아래에서 지운다
                 continue;

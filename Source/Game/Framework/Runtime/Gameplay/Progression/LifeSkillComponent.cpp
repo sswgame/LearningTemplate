@@ -44,7 +44,7 @@ namespace sw
         const size_t index  = static_cast<size_t>( kind );
         if ( _listXP.size() < kSkillCount )
             _listXP.resize( kSkillCount, 0 );
-        _listXP[index] += MathUtil::min( xp, MathUtil::kMaxInt64 - _listXP[index] );
+        _listXP[index] = MathUtil::addSaturated( _listXP[index], xp );
         return getLevel( kind ) - before;
     }
 

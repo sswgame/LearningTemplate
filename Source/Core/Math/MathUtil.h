@@ -453,6 +453,9 @@ namespace sw
 
         /** @brief 각(라디안) @p from 에서 @p to 까지 짧은 쪽으로 잰 부호 있는 차이(−π ~ π)입니다(유니티 `Mathf.DeltaAngle`, 언리얼 `FMath::FindDeltaAngleRadians`). */
         [[nodiscard]] static SW_INLINE float32 deltaAngle( float32 from, float32 to ) noexcept { return wrapAngle( to - from ); }
+        /** @brief 0 이상인 두 값의 합입니다. `int64` 를 넘으면 `kMaxInt64` 입니다(돈 · 누적 경험치). 넘침을 거절해야 하면 `a > kMaxInt64 - b` 를 직접 본다. */
+        [[nodiscard]] static constexpr int64 addSaturated( int64 a, int64 b ) noexcept { return b > 0 && a > kMaxInt64 - b ? kMaxInt64 : a + b; }
+
         /** @brief 음수에도 안전한 순환 색인(0 ~ @p count - 1)입니다(파이썬 `%`). C++ `%` 는 음수를 음수로 남겨 `( i % n + n ) % n` 을 손으로 적지 않는다. @p count 는 1 이상이다. */
         [[nodiscard]] static constexpr int32 wrapIndex( int32 index, int32 count ) noexcept { return ( index % count + count ) % count; }
 
