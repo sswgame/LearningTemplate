@@ -639,6 +639,12 @@ namespace sw
         /** @brief 이번 프레임의 주 화면 카메라(`getFrameView(0)`)입니다. 없거나 사라졌으면 nullptr 입니다. */
         const CameraComponent* getFrameCamera() const { return getFrameView( 0 ); }
         /**
+         * @brief 이번 `update` 가 틱 전에 떠 둔 시점(자리와 앞 방향)입니다. 카메라가 없었으면 false 입니다. 병렬 틱 안에서 읽어도 됩니다.
+         * @details LOD · 날씨처럼 시야를 따라가는 것이 읽는다. 카메라는 `getFrameCamera`, 없으면 게임 카메라, 그것도 없으면 등록된 첫 카메라다.
+         *          틱 중에 카메라 컴포넌트를 찾으면 카메라를 틱하는 워커와 겹친다(언리얼 스트리밍도 지난 프레임의 뷰 자리를 읽는다).
+         */
+        [[nodiscard]] bool tryGetViewPose( float3& outPosition, float3& outForward ) const;
+        /**
          * @brief 곧 볼 화면 카메라(컷 프리롤 — 시퀀서의 다음 컷)를 뷰 목록에 올립니다. nullptr 이면 지웁니다. 화면 뷰가 아니라 `getFrameViewCount` 에 들지 않습니다.
          * @details 읽는 쪽은 컷 전에 미리 준비하는 것(지형 · 씬 스트리밍 원점)입니다. 칸은 씬에 하나라 넣은 쪽이 지운다(카메라 매니저). 다음 `collectFrameViews` 에도 남습니다.
          */
@@ -800,6 +806,8 @@ namespace sw
          * @details 어긋나면 오류로 남긴다. 서비스는 그대로 만든다 — 등록 줄은 정적 데이터라 고칠 곳은 그 줄이고, 이 검사는 그 줄을 쓴 사람이 첫 실행에서 보게 하는 자리다.
          */
         void validateSceneSubsystemJobs() const;
+        /** @brief 이번 갱신의 시점을 떠 둡니다(`tryGetViewPose`). 게임 스레드, 틱 전. */
+        void captureViewPose();
 
         /** @brief 이 매니저가 만든 씬 서브시스템 하나입니다(정의는 .cpp — `State` 가 든다). */
         struct SceneSubsystemEntry;
@@ -862,6 +870,9 @@ namespace sw
         vector<ComponentHandle> _listFrameViewCamera;
         /** @brief 곧 볼 카메라입니다(`setPendingViewCamera`). 없으면 빈 핸들입니다. */
         ComponentHandle _pendingViewCamera{};
+        /** @brief `tryGetViewPose` 가 돌려주는 시점입니다(`captureViewPose`). */
+        float3 _viewPosition{};
+        float3 _viewForward{};
         /** @brief 생성자로 받은 엔진 서비스 묶음(빌린 포인터들)입니다(`getSceneEngineSubsystems`). */
         SceneEngineSubsystems _services;
         /** @brief false 면 `Physics` 단계를 건너뜁니다(`setPhysicsStepEnabled`). */
@@ -870,6 +881,8 @@ namespace sw
         uint8 _bTransient : 1;
         /** @brief 작업 풀의 워커에서 세웠습니다 — 워커에서 훅을 부르면 단언합니다(`registerComponent`). */
         uint8 _bBuiltOnWorker : 1;
+        /** @brief `_viewPosition` · `_viewForward` 가 채워졌습니다. */
+        uint8 _bHasViewPose : 1;
         /** @brief `update` 를 시작한 횟수입니다(`getUpdateCount`). */
         uint64 _updateCount;
         uint64 _runningUpdateCount; ///< 시간이 흐른 `update` 의 수(`getRunningUpdateCount`)

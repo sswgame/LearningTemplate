@@ -20,8 +20,8 @@ namespace sw
     struct SW_API EnvironmentUtil
     {
         /**
-         * @brief @p manager 의 씬이 이번 프레임에 고른 카메라(없으면 게임 카메라, 그것도 없으면 등록된 첫 카메라) 위치를 구합니다. 카메라가 없으면 false 를 반환합니다.
-         * @details 틱 안에서 읽으면 지난 프레임에 적용된 트랜스폼이다(트랜스폼 쓰기는 틱 뒤에 적용된다). LOD, 바람, 거리 페이드에는 충분하다.
+         * @brief @p manager 가 이번 갱신의 틱 전에 떠 둔 시점의 위치를 구합니다(`GameObjectManager::tryGetViewPose`). 카메라가 없었으면 false 를 반환합니다.
+         * @details 지난 프레임에 적용된 트랜스폼이다. LOD, 바람, 거리 페이드에는 충분하다.
          */
         [[nodiscard]] static bool findViewPosition( const GameObjectManager& manager, float3& outPosition );
         /** @brief `findViewPosition` 과 같은 카메라의 위치와 앞 방향(단위 벡터)입니다. 카메라가 없으면 false 를 반환합니다. */

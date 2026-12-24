@@ -284,6 +284,7 @@ namespace sw
         , _bPhysicsStepEnabled{ SW_TRUE }
         , _bTransient{ SW_FALSE }
         , _bBuiltOnWorker{ static_cast<uint8>( TaskSubsystem::isOnPoolWorkerThread() ? SW_TRUE : SW_FALSE ) }
+        , _bHasViewPose{ SW_FALSE }
         , _updateCount{ 0 }
         , _runningUpdateCount{ 0 }
         , _deferredRegistrationDepth{ 0 }
@@ -362,6 +363,30 @@ namespace sw
         if ( index >= _listFrameViewCamera.size() )
             return nullptr;
         return static_cast<const CameraComponent*>( resolveComponent( _listFrameViewCamera[index] ) ); // 칸에는 카메라만 넣는다
+    }
+
+    void GameObjectManager::captureViewPose()
+    {
+        const CameraRegistry&  registry = getCameraRegistry();
+        const CameraComponent* pCamera  = getFrameCamera(); // 시퀀서 컷 · 덮어쓰기를 포함해 화면이 그리는 카메라가 먼저다 — 다른 곳에서 LOD 를 고르면 컷마다 튄다
+        if ( pCamera == nullptr )
+            pCamera = registry.selectCamera( CameraRole::Game );
+        if ( pCamera == nullptr && registry.getAll().empty() == false )
+            pCamera = registry.getAll()[0];
+        _bHasViewPose = pCamera != nullptr ? SW_TRUE : SW_FALSE;
+        if ( pCamera == nullptr )
+            return;
+        _viewPosition = pCamera->getCameraPosition();
+        _viewForward  = pCamera->getCameraForward();
+    }
+
+    bool GameObjectManager::tryGetViewPose( float3& outPosition, float3& outForward ) const
+    {
+        if ( _bHasViewPose == SW_FALSE )
+            return false;
+        outPosition = _viewPosition;
+        outForward  = _viewForward;
+        return true;
     }
 
     void GameObjectManager::setPendingViewCamera( const CameraComponent* pCamera )
@@ -1088,6 +1113,7 @@ namespace sw
         ++_updateCount;
         if ( deltaTime > GameSeconds{} )
             ++_runningUpdateCount;
+        captureViewPose(); // 틱이 돌기 전, 게임 스레드
         // 순서는 `SceneFrameStep` 의 열거자 순서다.
         // 단계마다 본문 뒤에 그 단계에 등록한 씬 서브시스템을 부른다. 본문이 부르게 두면 부르지 않는 단계에 등록한 서비스가 조용히 돌지 않는다.
         // 본문 앞에는 이 단계에서 마치기로 한 서비스의 프레임 일을 마친다(워커 일 결과를 쓴다). 본문(트랜스폼 펼치기 등)이 그 결과를 본다.

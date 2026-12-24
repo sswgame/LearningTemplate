@@ -32,7 +32,7 @@ namespace sw
      *          놓을 때 편 · 유도 대상을 바꿔 이 힘장이 걷는다. 붙잡은 강체는 키네마틱이고 놓을 때 종류를 되돌리고 속도를 준다. 쥔 지 `_holdDuration` 이 지나면 하나씩 놓고,
      *          `_bBurstOnOverflow` 면 넘치는 하나가 들어올 때 모두 밖으로 터뜨린다. 파티클 · 군집은 `ICaptureSource` 를 더해 붙인다.
      */
-    REFLECT( Category = "Gimmick", DisplayName = "Capture Field", Tooltip = "Grabs projectiles and dynamic bodies, spins them on a path and throws them back" )
+    REFLECT( TickMode = Main, Category = "Gimmick", DisplayName = "Capture Field", Tooltip = "Grabs projectiles and dynamic bodies, spins them on a path and throws them back" )
     class SW_GAME_API CaptureFieldComponent : public Component
     {
     public:

@@ -99,17 +99,9 @@ namespace sw
     void HidingSpotComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        const GameObjectManager& manager = context.getManager();
-        const bool               bGone   = ContainerUtil::containsIf( _listOccupant, [this, &manager]( const GameObjectHandle& occupant )
-                        {
-            const GameObject* const pWho = manager.resolveGameObject( occupant );
-            return pWho == nullptr || hasWalkedAway( *pWho );
-        } );
-        if ( bGone )
-        {
-            context.deferPostTickOnComponent( *this, []( HidingSpotComponent& component )
-            { component.releaseGoneOccupants(); } );
-        }
+        // 걸어 나갔는지는 숨은 쪽(남의 오브젝트)을 읽어야 안다 — 판정까지 틱 뒤에 한다.
+        context.deferPostTickOnComponent( *this, []( HidingSpotComponent& component )
+        { component.releaseGoneOccupants(); } );
     }
 
     bool HidingSpotComponent::hasWalkedAway( const GameObject& who ) const

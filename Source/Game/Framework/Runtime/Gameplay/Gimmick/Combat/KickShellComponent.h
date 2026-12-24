@@ -43,7 +43,7 @@ namespace sw
      *        미끄러지는 동안 `_foeTags` 를 가진 것의 몸을 끄고, 앞이 막히면 되튑니다.
      * @details 겹침 볼륨 대신 고정 스텝마다 태그 색인의 거리를 본다 — 움직이는 트리거(키네마틱 센서)는 캐릭터의 속 바디(키네마틱)를 받지 못한다.
      */
-    REFLECT( Category = "Gimmick", DisplayName = "Kick Shell", Tooltip = "Stomp to stop it, touch to kick it; the sliding shell defeats foes and bounces off walls" )
+    REFLECT( TickMode = Main, Category = "Gimmick", DisplayName = "Kick Shell", Tooltip = "Stomp to stop it, touch to kick it; the sliding shell defeats foes and bounces off walls" )
     class SW_GAME_API KickShellComponent : public Component
     {
     public:
