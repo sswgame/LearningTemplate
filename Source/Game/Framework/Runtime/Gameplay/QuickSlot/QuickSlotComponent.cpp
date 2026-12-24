@@ -14,7 +14,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
 #include "Game/Framework/Runtime/Gameplay/Macro/SkillMacroComponent.h"
 
-#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

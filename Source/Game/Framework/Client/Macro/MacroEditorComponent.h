@@ -20,6 +20,7 @@
 namespace sw
 {
     class SkillMacroComponent;
+    struct SkillMacro;
 
     /** @brief 편집 화면 줄의 동작입니다(`PanelRow::_verb`). */
     enum class MacroEditorVerb : int32

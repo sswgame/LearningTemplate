@@ -15,10 +15,10 @@ namespace
     public:
         sw::vector<sw::hashed_string> _listAction{};
         sw::hashed_string             _blocked{};
-        sw::float32                   _health{ 1.0f };
+        float32                   _health{ 1.0f };
 
-        sw::optional<sw::float32> getHealthRatio() const override { return _health; }
-        sw::optional<sw::float32> getAttribute( const sw::hashed_string& /*attribute*/ ) const override { return 0.0f; }
+        sw::optional<float32> getHealthRatio() const override { return _health; }
+        sw::optional<float32> getAttribute( const sw::hashed_string& /*attribute*/ ) const override { return 0.0f; }
         bool                      hasTarget() const override { return false; }
         bool                      canPerform( const sw::QuickSlotEntry& action ) const override { return action._id != _blocked; }
         bool                      perform( const sw::QuickSlotEntry& action ) override
@@ -36,12 +36,12 @@ namespace
     {
         sw::SkillMacro macro;
         macro._name = kName;
-        SW_REQUIRE_TRUE( macro.addStep( sw::QuickSlotEntry{ sw::QuickSlotKind::Ability, kSlash }, policy ) );
-        SW_REQUIRE_TRUE( macro.addStep( sw::QuickSlotEntry{ sw::QuickSlotKind::Ability, kBurst }, policy ) );
+        SW_EXPECT_TRUE( macro.addStep( sw::QuickSlotEntry{ sw::QuickSlotKind::Ability, kSlash }, policy ) );
+        SW_EXPECT_TRUE( macro.addStep( sw::QuickSlotEntry{ sw::QuickSlotKind::Ability, kBurst }, policy ) );
         return macro;
     }
 
-    constexpr sw::float32 kLongStep = 1.0f;
+    constexpr float32 kLongStep = 1.0f;
 } // namespace
 
 /**
