@@ -989,8 +989,8 @@ SW_TEST_CASE( CommandLineTest, BareOutputNameGoesUnderSaved )
     commandManager.addArgument( { "out-folder" }, sw::CommandLineDiskPath::makeOutput( "Logs" ) );
     commandManager.addArgument( { "in" }, sw::CommandLineDiskPath{} );
 
-    sw::utf8  arrArgument[][32] = { "app", "-out-bare=dbg.log", "-out-folder=build/dbg.log", "-in=slot.bin" };
-    sw::utf8* arrPointer[]      = { arrArgument[0], arrArgument[1], arrArgument[2], arrArgument[3] };
+    utf8  arrArgument[][32] = { "app", "-out-bare=dbg.log", "-out-folder=build/dbg.log", "-in=slot.bin" };
+    utf8* arrPointer[]      = { arrArgument[0], arrArgument[1], arrArgument[2], arrArgument[3] };
     commandManager.parse( 4, arrPointer, base, saved );
 
     sw::AbsolutePath path;

@@ -45,7 +45,7 @@ namespace sw
 extern "C"
 {
     int  swMicrophoneStart( int sampleRate );
-    int  swMicrophoneRead( int streamID, sw::int16* pSample, int capacity );
+    int  swMicrophoneRead( int streamID, int16* pSample, int capacity );
     void swMicrophoneStop( int streamID );
 }
 #endif
