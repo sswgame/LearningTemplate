@@ -210,7 +210,7 @@
 					                      _bActive="true"
 					                      _bAutoPlay="false"
 					                      _partCatalog="guid:3a76103b058845fba223c0152243544f"
-					                      _startingFunds="200"
+					                      _startingFunds="1500"
 					                      _ghostPlaceablePrefab="guid:afa2b81470df4a41bab945220dd0aa2d"
 					                      _ghostBlockedPrefab="guid:749adc2b10104e54b24605d4218118e7">
 						<_settings _plotID="meadow_home" _sizeX="6" _sizeZ="6" _levelCount="2" _historyLimit="64" _bFreePlacement="false" _maxReach="0" />

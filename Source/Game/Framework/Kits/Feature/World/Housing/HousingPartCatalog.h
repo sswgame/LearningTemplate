@@ -40,6 +40,19 @@ namespace sw
         Count ///< 끝 표식(리플렉션 센티널). 층 수는 `kEnumCount<HousingPartLayer>` 가 읽는다
     };
 
+    /** @brief 가구가 하는 일입니다(심즈의 오브젝트 기능 · 발하임의 작업대 · 침대 · 상자 자리). 방 인식이 방의 쓰임을 이것으로 가른다. */
+    ENUM()
+    enum class HousingFurnitureFunction : uint8
+    {
+        None = 0,
+        Storage,   ///< 보관함 — 부지의 주인이 아이템을 맡기고 꺼낸다
+        Workbench, ///< 제작대 — 레시피의 `station` 이 부품의 `station` 과 같은 것을 만든다
+        Bed,       ///< 침대 — 쉬면 휴식 버프
+        Seat,      ///< 좌석
+        Light,     ///< 켜고 끄는 조명
+        Count      ///< 끝 표식(방의 기능 비트 수)
+    };
+
     /** @brief 부품 하나의 스냅 지점(소켓)입니다. 다른 부품의 `snapTo` 가 이 종류를 가리키면 그 부품이 이 점에 붙습니다. */
     REFLECT()
     struct HousingSocketDef
@@ -93,6 +106,8 @@ namespace sw
         hashed_string _replacedID{}; ///< 이 부품이 이어받은 지운 부품의 id(아직 있는 부품이면 참조 표가 읽기를 막는다)
         PROPERTY( Name = "snapTo" )
         hashed_string _snapKind{}; ///< 가까이 있으면 붙을 소켓 종류(비면 격자만)
+        PROPERTY()
+        HousingFurnitureFunction _function{ HousingFurnitureFunction::None };
         PROPERTY()
         bool                     _bFreePlacement{ false }; ///< 자유 배치(격자 · 90 도 밖)를 허락한다. 부지도 허락해야 한다
         vector<HousingSocketDef> _listSocket{};            ///< `<Socket>` 자식(손으로 읽는다)

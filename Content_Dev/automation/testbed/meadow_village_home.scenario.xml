@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  초원 마을 집의 생활(Game_Housing): 방 인식 → 가구 · 입주 · 방문. 자동 플레이 없이 개발 명령 housing.* 로 마을 부지(6 x 6 칸)에 짓고 값으로 판정한다(골든 없음).
+  실행: App -scenario=dev/automation/testbed/meadow_village_home.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.meadow_village_home" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="meadowvillage"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Housing.LandBound" target="VillageState" equals="1" timeoutFrames="10"/>
+
+	<!-- ① 방: 바닥 36 칸(180 골드) 위에 5 x 5 벽 고리(16 개 160 골드), 안 3 x 3 에 침대(60 골드) -->
+	<DevCommand line="housing.fill VillageState floor 0"/>
+	<WaitUntil watch="Housing.PlacementCount" target="VillageState" equals="36" timeoutFrames="10"/>
+	<DevCommand line="housing.place VillageState wall 0.5 0.5 0 0"/>
+	<DevCommand line="housing.place VillageState wall 1.5 0.5 0 0"/>
+	<DevCommand line="housing.place VillageState wall 2.5 0.5 0 0"/>
+	<DevCommand line="housing.place VillageState wall 3.5 0.5 0 0"/>
+	<DevCommand line="housing.place VillageState wall 4.5 0.5 0 0"/>
+	<DevCommand line="housing.place VillageState wall 0.5 1.5 0 0"/>
+	<DevCommand line="housing.place VillageState wall 4.5 1.5 0 0"/>
+	<DevCommand line="housing.place VillageState wall 0.5 2.5 0 0"/>
+	<DevCommand line="housing.place VillageState wall 4.5 2.5 0 0"/>
+	<DevCommand line="housing.place VillageState wall 0.5 3.5 0 0"/>
+	<DevCommand line="housing.place VillageState wall 4.5 3.5 0 0"/>
+	<DevCommand line="housing.place VillageState wall 0.5 4.5 0 0"/>
+	<DevCommand line="housing.place VillageState wall 1.5 4.5 0 0"/>
+	<DevCommand line="housing.place VillageState wall 2.5 4.5 0 0"/>
+	<DevCommand line="housing.place VillageState wall 3.5 4.5 0 0"/>
+	<WaitUntil watch="Housing.PlacementCount" target="VillageState" equals="51" timeoutFrames="10"/>
+	<Expect watch="Housing.RoomCount" target="VillageState" equals="0"/> <!-- 벽 하나가 비어 아직 열려 있다 -->
+	<DevCommand line="housing.place VillageState wall 4.5 4.5 0 0"/>
+	<WaitUntil watch="Housing.RoomCount" target="VillageState" equals="1" timeoutFrames="10"/>
+	<Expect watch="Housing.BedroomCount" target="VillageState" equals="0"/>
+	<Expect watch="Housing.BestRoomDecor" target="VillageState" equals="9"/> <!-- 안쪽 바닥 9 -->
+	<DevCommand line="housing.place VillageState bed 2 2 0 0"/>
+	<WaitUntil watch="Housing.BedroomCount" target="VillageState" equals="1" timeoutFrames="10"/>
+	<Expect watch="Housing.BestRoomDecor" target="VillageState" equals="17"/>
+	<Expect watch="Housing.Funds" target="VillageState" equals="1100"/>
+	<Pass/>
+</Scenario>

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/World/Housing/Component/HousingPlotComponent.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -154,6 +155,33 @@ namespace sw
                 ++count;
         }
         return count;
+    }
+
+    uint32 HousingPlotComponent::getRoomCount() const
+    {
+        vector<HousingRoom> listRoom;
+        _layout.computeRooms( listRoom );
+        return static_cast<uint32>( listRoom.size() );
+    }
+
+    uint32 HousingPlotComponent::getBedroomCount() const
+    {
+        vector<HousingRoom> listRoom;
+        _layout.computeRooms( listRoom );
+        return static_cast<uint32>( ContainerUtil::countIf( listRoom, []( const HousingRoom& room )
+        { return room.hasFunction( HousingFurnitureFunction::Bed ); } ) );
+    }
+
+    int32 HousingPlotComponent::getBestRoomDecor() const
+    {
+        vector<HousingRoom> listRoom;
+        _layout.computeRooms( listRoom );
+        int32 best = 0;
+        for ( const HousingRoom& room : listRoom )
+        {
+            best = MathUtil::max( best, room._decor );
+        }
+        return best;
     }
 
     float3 HousingPlotComponent::getPlotOrigin() const

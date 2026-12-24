@@ -111,6 +111,18 @@ namespace sw
         uint32             _socketPlacementID{ 0 }; ///< 소켓에 붙었으면 그 배치(0 은 격자 · 자유)
     };
 
+    /** @brief 벽(구조물)으로 둘러싸인 방 하나입니다(림월드 방 · 심즈 방 평가). 문은 구조물이라 벽처럼 방을 가른다. */
+    struct HousingRoom
+    {
+        vector<uint32> _listPlacementID{}; ///< 방 안 바닥 · 가구의 배치 id(둘러싼 벽은 이웃 방이 나눠 쓰므로 세지 않는다)
+        int32          _level{ 0 };
+        int32          _cellCount{ 0 };
+        int32          _decor{ 0 };        ///< `_listPlacementID` 부품의 `decor` 합
+        uint32         _functionMask{ 0 }; ///< 안에 든 가구의 `HousingFurnitureFunction` 비트
+
+        bool hasFunction( HousingFurnitureFunction function ) const { return ( _functionMask & ( 1u << static_cast<uint32>( function ) ) ) != 0; }
+    };
+
     /** @brief 부지 하나의 설정입니다(씬 데이터 — 부지 컴포넌트의 PROPERTY). 칸 크기 · 층 높이는 카탈로그가 정본입니다. */
     REFLECT()
     struct HousingPlotDesc
@@ -201,7 +213,9 @@ namespace sw
         const HousingPlacement*         findPlacement( uint32 placementID ) const;
         const vector<HousingPlacement>& getPlacements() const { return _listPlacement; }
         /** @brief 놓인 부품의 `_decor` 합입니다. 배치에서 셈하므로 따로 저장 · 복제하지 않습니다. */
-        int32                     computeDecorScore() const;
+        int32 computeDecorScore() const;
+        /** @brief 벽으로 닫힌 방을 @p outListRoom 에 담습니다(층 · 칸 순). 바닥 칸끼리 이어지며, 부지 밖이나 바닥 없는 칸에 닿는 덩어리는 방이 아닙니다. */
+        void                      computeRooms( vector<HousingRoom>& outListRoom ) const;
         const HousingPlotDesc&    getSettings() const { return _settings; }
         const HousingPartCatalog* getCatalog() const { return _pCatalog; }
         uint32                    getNextPlacementID() const { return _placementIDAllocator.getNextValue(); }

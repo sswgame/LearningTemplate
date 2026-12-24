@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/World/Housing/HousingLayout.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/EnumArray.h"
@@ -22,6 +23,11 @@ namespace sw
     {
         struct HousingLayoutInternal
         {
+            /** @brief 방을 채울 때 보는 네 이웃 칸입니다(대각선으로는 벽 사이를 지나지 않는다). */
+            static constexpr int32 kNeighbourCount            = 4;
+            static constexpr int32 kArrStepX[kNeighbourCount] = { 1, -1, 0, 0 };
+            static constexpr int32 kArrStepZ[kNeighbourCount] = { 0, 0, 1, -1 };
+
             /**
              * @brief 요를 [0, 2π) 로 접습니다. 같은 각이 같은 바이트로 저장되게 한다.
              * @details 나머지(fmod)는 요의 크기와 무관하게 정확하다. 몫을 floor 로 곱해 빼면 큰 날 요(1.5e7 라디안)에서 -1 같은 범위 밖 값이 나왔다. -0 도 0 으로 접는다.
@@ -358,6 +364,74 @@ namespace sw
                 score += pPart->_decor;
         }
         return score;
+    }
+
+    void HousingLayout::computeRooms( vector<HousingRoom>& outListRoom ) const
+    {
+        outListRoom.clear();
+        if ( _pCatalog == nullptr )
+            return;
+        using Internal      = HousingLayoutInternal;
+        const int32   sizeX = _settings._sizeX;
+        const int32   sizeZ = _settings._sizeZ;
+        vector<uint8> listVisited;
+        vector<int2>  listStack;
+        for ( int32 level = 0; level < _settings._levelCount; ++level )
+        {
+            listVisited.assign( MathUtil::multiplySize( sizeX, sizeZ ), SW_FALSE );
+            for ( int32 cell = 0; cell < sizeX * sizeZ; ++cell )
+            {
+                const int2 start{ cell % sizeX, cell / sizeX };
+                const bool bInterior = findOwner( HousingPartLayer::Floor, level, start._x, start._y ) != 0 && findOwner( HousingPartLayer::Structure, level, start._x, start._y ) == 0;
+                if ( listVisited[static_cast<size_t>( cell )] == SW_TRUE || bInterior == false )
+                    continue;
+                HousingRoom room;
+                room._level    = level;
+                bool bEnclosed = true;
+                listStack.assign( 1, start );
+                listVisited[static_cast<size_t>( cell )] = SW_TRUE;
+                while ( listStack.empty() == false )
+                {
+                    const int2 current = listStack.back();
+                    listStack.pop_back();
+                    ++room._cellCount;
+                    for ( const HousingPartLayer layer : { HousingPartLayer::Floor, HousingPartLayer::Furniture } )
+                    {
+                        const uint32 owner = findOwner( layer, level, current._x, current._y );
+                        if ( owner != 0 && ContainerUtil::contains( room._listPlacementID, owner ) == false )
+                            room._listPlacementID.push_back( owner );
+                    }
+                    for ( int32 direction = 0; direction < Internal::kNeighbourCount; ++direction )
+                    {
+                        const int2 next{ current._x + Internal::kArrStepX[direction], current._y + Internal::kArrStepZ[direction] };
+                        const bool bInside = 0 <= next._x && next._x < sizeX && 0 <= next._y && next._y < sizeZ;
+                        if ( bInside && findOwner( HousingPartLayer::Structure, level, next._x, next._y ) != 0 )
+                            continue; // 벽 · 문
+                        if ( bInside == false || findOwner( HousingPartLayer::Floor, level, next._x, next._y ) == 0 )
+                        {
+                            bEnclosed = false; // 열린 곳으로 샌다 — 끝까지 채워 같은 덩어리를 다시 보지 않는다
+                            continue;
+                        }
+                        const size_t slot = static_cast<size_t>( next._y * sizeX + next._x );
+                        if ( listVisited[slot] == SW_FALSE )
+                        {
+                            listVisited[slot] = SW_TRUE;
+                            listStack.push_back( next );
+                        }
+                    }
+                }
+                if ( bEnclosed == false )
+                    continue;
+                for ( const uint32 placementID : room._listPlacementID )
+                {
+                    const HousingPartDef* pPart = _pCatalog->findPart( findPlacement( placementID )->_partID );
+                    room._decor += pPart->_decor;
+                    if ( pPart->_function != HousingFurnitureFunction::None )
+                        room._functionMask |= 1u << static_cast<uint32>( pPart->_function );
+                }
+                outListRoom.push_back( std::move( room ) );
+            }
+        }
     }
 
     HousingPlaceCheck HousingLayout::evaluate( const HousingCandidate& candidate ) const

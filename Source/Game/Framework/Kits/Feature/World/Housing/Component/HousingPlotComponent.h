@@ -97,6 +97,12 @@ namespace sw
         uint32 getViewCount() const;
         FUNCTION( Watch = "Housing.DecorScore", Tooltip = "Sum of the decor values of the parts placed on the target housing plot" )
         int32 getDecorScore() const { return _layout.computeDecorScore(); }
+        FUNCTION( Watch = "Housing.RoomCount", Tooltip = "Rooms closed by walls on the target housing plot" )
+        uint32 getRoomCount() const;
+        FUNCTION( Watch = "Housing.BedroomCount", Tooltip = "Closed rooms with a bed on the target housing plot" )
+        uint32 getBedroomCount() const;
+        FUNCTION( Watch = "Housing.BestRoomDecor", Tooltip = "Highest decor score of a closed room on the target housing plot" )
+        int32 getBestRoomDecor() const;
         FUNCTION( Watch = "Housing.LastResult", Tooltip = "Result of the target housing plot's last preview or edit" )
         HousingPlaceResult getLastResult() const { return _lastResult; }
         /** @brief 고스트가 서 있고 놓을 수 있는 자리면 true 입니다. */

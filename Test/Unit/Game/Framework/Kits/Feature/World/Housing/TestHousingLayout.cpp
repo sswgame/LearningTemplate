@@ -41,7 +41,7 @@ namespace
             }
             else
             {
-                text.appendFormat( R"(<Part id="bed" name="Bed" prefab="dev/prefabs/housing/bed.prefab.xml" sizeX="2" sizeZ="2" height="0.6" cost="60" version="%#" minLoadVersion="%#" replaces="cot"/>)",
+                text.appendFormat( R"(<Part id="bed" name="Bed" prefab="dev/prefabs/housing/bed.prefab.xml" sizeX="2" sizeZ="2" height="0.6" cost="60" version="%#" minLoadVersion="%#" replaces="cot" function="Bed"/>)",
                                    bedVersion, bedMinLoadVersion );
             }
             text.append( "</HousingPartCatalog>" );
@@ -453,6 +453,42 @@ SW_TEST_CASE( HousingLayoutTest, RayProjectsOntoTheLevelFloor )
     SW_EXPECT_FALSE( rig._layout.projectRay( origin, float3{ 0.0f, 1.0f, 0.0f }, 0, position ) ); // 바닥이 뒤에 있다
     SW_EXPECT_NEAR( -1.0f, position._x, 1.0e-4f );
     SW_EXPECT_NEAR( -1.0f, position._y, 1.0e-4f );
+}
+
+/** @brief [HousingLayoutTest] 벽으로 닫힌 바닥 덩어리만 방이고, 벽이 하나 빠지면 방이 아니다. 방의 쓰임은 안에 든 가구가 정한다 */
+SW_TEST_CASE( HousingLayoutTest, WallsCloseARoomAndFurnitureNamesIt )
+{
+    HousingFixture rig;
+    rig.layFloors( 4 );
+    uint32 lastWallID = 0;
+    for ( int32 z = 0; z < 4; ++z )
+    {
+        for ( int32 x = 0; x < 4; ++x )
+        {
+            const bool bEdgeX = x == 0 || x == 3;
+            const bool bEdgeZ = z == 0 || z == 3;
+            if ( bEdgeX == false && bEdgeZ == false )
+                continue;
+            const HousingCandidate wall = HousingFixture::makeCandidate( "wall", static_cast<float32>( x ) + 0.5f, static_cast<float32>( z ) + 0.5f, 0, 0.0f );
+            SW_REQUIRE_TRUE( rig._layout.place( wall, lastWallID ) == HousingPlaceResult::Ok );
+        }
+    }
+    SW_REQUIRE_TRUE( rig.place( "bed", 2.0f, 2.0f ) == HousingPlaceResult::Ok );
+    vector<HousingRoom> listRoom;
+    rig._layout.computeRooms( listRoom );
+    SW_REQUIRE_TRUE( listRoom.size() == 1 );
+    SW_EXPECT_EQUAL( 4, listRoom[0]._cellCount );
+    SW_EXPECT_EQUAL( 5u, static_cast<uint32>( listRoom[0]._listPlacementID.size() ) ); // 안쪽 바닥 4 + 침대
+    SW_EXPECT_TRUE( listRoom[0].hasFunction( HousingFurnitureFunction::Bed ) );
+    SW_EXPECT_FALSE( listRoom[0].hasFunction( HousingFurnitureFunction::Storage ) );
+    SW_REQUIRE_TRUE( rig._layout.remove( lastWallID ) == HousingPlaceResult::Ok ); // 모서리 벽 — 대각선은 새지 않는다
+    rig._layout.computeRooms( listRoom );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( listRoom.size() ) );
+    const HousingPlacement* pSide = rig._layout.findPlacement( lastWallID - 1 ); // 아래 변의 벽
+    SW_REQUIRE_TRUE( pSide != nullptr );
+    SW_REQUIRE_TRUE( rig._layout.remove( pSide->_placementID ) == HousingPlaceResult::Ok );
+    rig._layout.computeRooms( listRoom );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( listRoom.size() ) );
 }
 
 SW_TEST_FILE_END()

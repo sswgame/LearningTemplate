@@ -31,15 +31,15 @@
 	<WaitUntil watch="Editor.NetSimValue" target="0" key="PlacementCount" equals="9" timeoutFrames="2400"/>
 	<WaitUntil watch="Editor.NetSimValue" target="1" key="PlacementCount" equals="9" timeoutFrames="120"/>
 	<WaitUntil watch="Editor.NetSimValue" target="1" key="PendingRequests" equals="0" timeoutFrames="120"/>
-	<Expect watch="Editor.NetSimValue" target="0" key="Funds" equals="110"/>
-	<Expect watch="Editor.NetSimValue" target="1" key="Funds" equals="110"/>
+	<Expect watch="Editor.NetSimValue" target="0" key="Funds" equals="1410"/>
+	<Expect watch="Editor.NetSimValue" target="1" key="Funds" equals="1410"/>
 	<Expect watch="Editor.NetSimValue" target="1" key="LastResult" is="Ok"/>
 	<WaitUntil watch="Editor.NetSimValue" target="1" key="ViewCount" equals="9" timeoutFrames="60"/>
 	<!-- ③ 늦은 참가 -->
 	<DevCommand line="netsim.addclient"/>
 	<WaitUntil watch="Editor.NetSimWorldCount" equals="3" timeoutFrames="60"/>
 	<WaitUntil watch="Editor.NetSimValue" target="2" key="PlacementCount" equals="9" timeoutFrames="600"/>
-	<Expect watch="Editor.NetSimValue" target="2" key="Funds" equals="110"/>
+	<Expect watch="Editor.NetSimValue" target="2" key="Funds" equals="1410"/>
 	<WaitUntil watch="Editor.NetSimValue" target="2" key="ViewCount" equals="9" timeoutFrames="60"/>
 	<!-- ④ 남의 부지의 차지는 거절된다 -->
 	<WaitUntil watch="Editor.NetSimValue" target="2" key="LastResult" is="NotOwner" timeoutFrames="600"/>
