@@ -811,7 +811,7 @@ SW_TEST_CASE( CitySimulationTest, ZonesDevelopUtilitiesGateAndDisastersStrike )
   <Disaster id="fire" name="Fire" radius="4" destroys="true" casualties="1"/>
   <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" kind="House" size="1" cost="1"/>
   <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="dump" name="Dump" kind="Decoration" utility="Refuse" supply="3" size="1" cost="1"/>
-  <Zone id="homes" name="Homes" building="hut" demand="Residential" cost="2" base="5"/>
+  <Zone id="homes" name="Homes" building="hut" demand="Residential" color="0.3,0.8,0.3,1" cost="2" base="5"/>
   <HouseLevel name="Hut" population="5"/>
   <HouseLevel name="Clean Hut" population="6" utilities="Refuse"/>
 </CityCatalog>)";

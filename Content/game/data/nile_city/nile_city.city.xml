@@ -80,9 +80,9 @@
   <Building id="oil_press" name="Oil Press" kind="Decoration" utility="Oil" supply="120" workers="4" size="2" cost="90" desirability="-3" desirabilityRadius="2" blockHeight="0.9" modelTint="0.95,0.85,0.5,1" blockColor="0.75,0.65,0.2,1"/>
 
   <!-- 구역 — 칠한 땅에 수요가 있으면 달마다 건물 하나가 선다(주거 · 상업 · 산업) -->
-  <Zone id="zone_housing" name="Residential" building="house" demand="Residential" cost="2" base="6"/>
-  <Zone id="zone_market" name="Commercial" building="bazaar" demand="Commercial" cost="3" base="0" perBuilding="80"/>
-  <Zone id="zone_craft" name="Industrial" building="potter" demand="Industrial" cost="3" base="0"/>
+  <Zone id="zone_housing" name="Residential" building="house" demand="Residential" color="0.35,0.8,0.35,1" cost="2" base="6"/>
+  <Zone id="zone_market" name="Commercial" building="bazaar" demand="Commercial" color="0.3,0.55,0.95,1" cost="3" base="0" perBuilding="80"/>
+  <Zone id="zone_craft" name="Industrial" building="potter" demand="Industrial" color="0.95,0.8,0.25,1" cost="3" base="0"/>
 
   <!-- 집 단계 — 파라오의 이름(Crude Hut … Spacious Homestead) -->
   <HouseLevel name="Crude Hut" population="5" tax="1" blockHeight="0.5"/>

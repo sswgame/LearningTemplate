@@ -162,6 +162,8 @@ namespace sw
         hashed_string _building{};
         PROPERTY( Required )
         CityZoneDemand _demand{ CityZoneDemand::Residential };
+        PROPERTY( Required )
+        SRGBColor _color{}; ///< 칠한 땅에 덮는 표시의 색
         PROPERTY( Min = 0 )
         int32 _cost{ 1 }; ///< 칸 하나를 칠하는 값
         PROPERTY( Name = "base" )

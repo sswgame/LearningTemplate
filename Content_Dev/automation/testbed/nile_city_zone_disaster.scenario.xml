@@ -20,6 +20,7 @@
 	<WaitUntil watch="City.CursorCellX" atLeast="0" timeoutFrames="10"/>
 	<Tap slot="Mouse.Left" hold="1"/>
 	<WaitUntil watch="City.ZonedTiles" atLeast="1" timeoutFrames="10"/>
+	<WaitUntil watch="City.ZoneMarkers" atLeast="1" timeoutFrames="10"/> <!-- 칠한 빈 칸에 표시가 선다 -->
 	<Action name="Nile.Disaster"/>
 	<WaitUntil watch="City.Disasters" equals="1" timeoutFrames="10"/>
 	<ExpectLog id="NileGameMode.Disaster" count="1"/>

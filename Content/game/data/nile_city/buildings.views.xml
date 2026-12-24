@@ -26,6 +26,10 @@
   <View id="granary" mesh="guid:83f063b3f7b9447a1f4c880426c74277" width="2"/>
   <View id="storage_yard" mesh="guid:83f063b3f7b9447a1f4c880426c74277" width="2"/>
   <View id="bazaar" mesh="guid:fb34fe34171a5f0e6909ba4dd21189ef" width="2"/>
+  <!-- 공급망 건물(두 칸) -->
+  <View id="canal_head" mesh="guid:b6d61fe09565c19973498271284ab6e9" width="2"/>
+  <View id="refuse_yard" mesh="guid:83f063b3f7b9447a1f4c880426c74277" width="2"/>
+  <View id="oil_press" mesh="guid:2c61f6f5eafadaa4c5179797b6c5c8de" width="2"/>
   <!-- 장식 — 정원 · 광장은 화분(집보다 작게 만든 모델이라 3 배 — 폭 2/3), 조각상은 줄이 없어 색 상자다 -->
   <View id="garden" mesh="guid:695c333b6dddf799f725463e3f4cef9b" width="0.666667"/>
   <View id="plaza" mesh="guid:695c333b6dddf799f725463e3f4cef9b" width="0.666667"/>
