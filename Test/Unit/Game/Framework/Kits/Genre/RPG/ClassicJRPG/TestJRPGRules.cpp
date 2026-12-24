@@ -9,6 +9,7 @@
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/JRPGBattle.h"
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/JRPGCatalog.h"
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/JRPGParty.h"
+#include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
 #include "Game/Framework/Runtime/Character/Input/TimingJudge.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
@@ -58,7 +59,7 @@ namespace
   <Class id="mage" name="Mage" hp="60" mp="40" str="4" agi="1" vit="4" intellect="100" luck="5" attackType="Blunt"><Learn level="1" spell="flare"/></Class>
   <Class id="sage" name="Sage" hp="50" requires="sagebook"/>
   <Class id="elder" name="Elder" hp="50"><Require job="mage" level="1"/></Class>
-  <Enemy id="shelled" name="Shelled" hp="1000" str="0" agi="1" vit="0" weak="Sword" shield="1"/>
+  <Enemy id="shelled" name="Shelled" hp="1000" str="0" agi="1" vit="0" element="Steel" shield="1"/>
   <Spell id="flare" name="Flare" mp="5" power="100" type="Fire"/>
   <Spell id="blaze" name="Blaze" mp="5" power="100" type="Fire" target="All"/>
   <Spell id="mend" name="Mend" kind="Heal" mp="3" power="20"/>
@@ -69,7 +70,7 @@ namespace
   <Combo id="eclipse" name="Eclipse" members="hero,mage" points="3" power="40" types="Sun,Moon"/>
   <Manual id="pine" name="Pine"><Stage proficiency="0" technique="pine_cut"/><Stage proficiency="0" technique="pine_mend"/><Stage proficiency="30" technique="pine_storm"/></Manual>
   <Enemy id="slime" name="Slime" hp="1000" str="0" agi="1" vit="0" intellect="0"/>
-  <Enemy id="brittle" name="Brittle" hp="1000" str="0" agi="1" vit="0" weak="Sword"/>
+  <Enemy id="brittle" name="Brittle" hp="1000" str="0" agi="1" vit="0" element="Steel"/>
   <Enemy id="ogre" name="Ogre" hp="1000" str="80" agi="1" vit="0"/>
   <Enemy id="giant" name="Giant" hp="1000" str="400" agi="1" vit="0"/>
   <Enemy id="fencer" name="Fencer" hp="1000" str="80" agi="1" vit="0"><Hit kind="Strike" scale="0.5"/><Hit kind="Sweep" scale="0.5"/></Enemy>
@@ -81,6 +82,8 @@ namespace
   <Area id="weightless" rate="1"><Group enemies="slime" weight="0"/></Area>
   <Area id="empty" rate="1"/>
 </JRPGCatalog>)";
+
+    constexpr const utf8* kChartXML = R"(<ElementChart><Element id="Sword"/><Element id="Steel"/><Rule attack="Sword" defend="Steel" multiplier="1.5"/></ElementChart>)";
 
     constexpr const utf8* kItemXML = R"(<ItemCatalog>
   <Item id="sagebook" category="Material" maxStack="1" weight="1"/>
@@ -134,7 +137,7 @@ namespace
         uint8               _defending{ 0 };
         sw::MatchResult     _result{ sw::MatchResult::Ongoing };
 
-        void write( sw::Archive& written, const sw::JRPGCatalog& catalog, const sw::TimingJudge& judge, const sw::JRPGBattleRules& settings ) const
+        void write( sw::Archive& written, const sw::JRPGCatalog& catalog, const sw::ElementChart& chart, const sw::TimingJudge& judge, const sw::JRPGBattleRules& settings ) const
         {
             // 깨진 칸을 가진 전투 사본을 리플렉션 칸으로 채워 writeState 로 쓴다. 칸 순서 · 열거 폭을 테스트가 베끼지 않는다(쓰기는 값을 검사하지 않는다)
             sw::JRPGEnemyState enemy;
@@ -150,7 +153,7 @@ namespace
             sw::JRPGCommand command;
             command._id   = _commandID;
             command._kind = _commandKind;
-            sw::JRPGBattle            battle{ catalog, judge, settings, 7 };
+            sw::JRPGBattle            battle{ catalog, chart, judge, settings, 7 };
             sw::test::ReflectedFieldRead::edit<sw::vector<sw::JRPGEnemyState>>( battle, "_listEnemy" ).push_back( enemy );
             sw::vector<sw::JRPGCommand>& listCommand   = sw::test::ReflectedFieldRead::edit<sw::vector<sw::JRPGCommand>>( battle, "_listCommand" );
             sw::vector<uint8>&           listDefending = sw::test::ReflectedFieldRead::edit<sw::vector<uint8>>( battle, "_listDefending" );
@@ -175,6 +178,7 @@ namespace
     struct JRPGRulesTest
     {
         sw::JRPGCatalog                 _catalog{};
+        sw::ElementChart                _chart{};
         sw::ItemCatalog                 _itemCatalog{};
         sw::Wallet                      _wallet{};
         sw::Inventory                   _inventory{ _itemCatalog, 5 }; ///< 카탈로그는 빌리기만 한다 — 아래 생성자 본문이 읽는다
@@ -182,7 +186,7 @@ namespace
         JRPGTestTiming                  _timing{};
         sw::JRPGBattleRules             _settings{};
         sw::JRPGParty                   _party{ _catalog, _itemCatalog, _inventory, _wallet }; ///< 카탈로그는 아래 생성자 본문에서 읽는다(빌리기만 하고 그 뒤에 쓴다)
-        sw::JRPGBattle                  _battle{ _catalog, _judge, _settings, 7 };
+        sw::JRPGBattle                  _battle{ _catalog, _chart, _judge, _settings, 7 };
         sw::vector<sw::JRPGBattleEvent> _listBattleEvent{};
         sw::vector<sw::JRPGPartyEvent>  _listPartyEvent{};
 
@@ -190,6 +194,7 @@ namespace
         {
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kJRPGXML, "JRPGTest" ) );
             SW_REQUIRE_TRUE( _itemCatalog.loadFromDetachedText( kItemXML, "JRPGTest" ) );
+            SW_REQUIRE_TRUE( _chart.loadFromDetachedText( kChartXML, "JRPGTest" ) );
             sw::TimingWindow window;
             window._grade      = "Good";
             window._earlyWidth = sw::Duration::fromMilliseconds( 100 );
@@ -209,7 +214,7 @@ namespace
         {
             sw::vector<sw::hashed_string> listEnemy;
             listEnemy.push_back( enemyID );
-            _battle = sw::JRPGBattle{ _catalog, _judge, _settings, 7 };
+            _battle = sw::JRPGBattle{ _catalog, _chart, _judge, _settings, 7 };
             _battle.setTimingInput( &_timing );
             return _battle.start( _party, listEnemy );
         }
@@ -250,7 +255,7 @@ namespace
         bool readFixture( const JRPGFixtureBattle& fixture )
         {
             sw::Archive written;
-            fixture.write( written, _catalog, _judge, _settings );
+            fixture.write( written, _catalog, _chart, _judge, _settings );
             return sw::StateBytesTestUtil::readFrom( written, _battle );
         }
     };
@@ -406,7 +411,7 @@ SW_TEST_CASE_F( JRPGRulesTest, DamageSpells )
     sw::vector<sw::hashed_string> listEnemy;
     listEnemy.push_back( "slime" );
     listEnemy.push_back( "slime" );
-    _battle = sw::JRPGBattle{ _catalog, _judge, _settings, 7 };
+    _battle = sw::JRPGBattle{ _catalog, _chart, _judge, _settings, 7 };
     SW_REQUIRE_TRUE( _battle.start( _party, listEnemy ) );
 
     SW_EXPECT_TRUE( _battle.setCommand( 0, sw::JRPGCommand::makeSpell( "flare", 1 ) ) );
@@ -1168,7 +1173,7 @@ SW_TEST_CASE_F( JRPGRulesTest, BattleStateRoundTrip )
     sw::JRPGParty restoredParty = makeParty();
     SW_REQUIRE_TRUE( restoredParty.readState( readingParty ) );
     sw::Archive    readingBattle( writtenBattle.getData(), writtenBattle.getSize() );
-    sw::JRPGBattle restored{ _catalog, _judge, _settings, 99 };
+    sw::JRPGBattle restored{ _catalog, _chart, _judge, _settings, 99 };
     restored.setTimingInput( &_timing );
     restored.linkParty( restoredParty );
     SW_REQUIRE_TRUE( restored.readState( readingBattle ) );
@@ -1185,11 +1190,11 @@ SW_TEST_CASE_F( JRPGRulesTest, BattleStateRoundTrip )
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( _party, restoredParty ) );
 
     // 시작 전 전투는 파티 없이 왕복한다.
-    sw::JRPGBattle fresh{ _catalog, _judge, _settings, 5 };
+    sw::JRPGBattle fresh{ _catalog, _chart, _judge, _settings, 5 };
     sw::Archive    writtenFresh;
     fresh.writeState( writtenFresh );
     sw::Archive    readingFresh( writtenFresh.getData(), writtenFresh.getSize() );
-    sw::JRPGBattle freshTarget{ _catalog, _judge, _settings, 6 };
+    sw::JRPGBattle freshTarget{ _catalog, _chart, _judge, _settings, 6 };
     SW_EXPECT_TRUE( freshTarget.readState( readingFresh ) );
 }
 
@@ -1487,7 +1492,7 @@ SW_TEST_CASE_F( JRPGRulesTest, BattleDeterminism )
         run._party.emplace( _catalog, _itemCatalog, *run._inventory, run._wallet );
         if ( run._party->addMember( "hero", "Hero", "hero" ) != 0 || run._party->addMember( "mage", "Mage", "mage" ) != 1 )
             return false;
-        run._battle.emplace( _catalog, _judge, _settings, 7 );
+        run._battle.emplace( _catalog, _chart, _judge, _settings, 7 );
         run._battle->setTimingInput( &_timing );
         const sw::vector<sw::hashed_string> listEnemy{ sw::hashed_string( "slime" ), sw::hashed_string( "brittle" ) };
         return run._battle->start( *run._party, listEnemy );
@@ -1515,8 +1520,9 @@ SW_TEST_CASE_F( JRPGRulesTest, BattleDeterminism )
 SW_TEST_CASE( JRPGTest, SurvivesSeedEqualToMixConstant )
 {
     const sw::JRPGCatalog catalog{};
-    const sw::TimingJudge judge{};
-    const sw::JRPGBattle  battle{ catalog, judge, sw::JRPGBattleRules{}, 0x27d4eb2fu };
+    const sw::ElementChart chart{};
+    const sw::TimingJudge  judge{};
+    const sw::JRPGBattle   battle{ catalog, chart, judge, sw::JRPGBattleRules{}, 0x27d4eb2fu };
     SW_EXPECT_TRUE( battle.getResult() == sw::MatchResult::Ongoing );
 }
 

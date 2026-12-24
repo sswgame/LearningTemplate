@@ -216,6 +216,8 @@ namespace sw
         [[nodiscard]] GameObjectHandle spawnInvader( GameObjectManager& manager, const AbsolutePosition& watcherEye, float32 health, float32 speed );
         /** @brief 두 점(절대) 사이에 막는 상자가 없으면 true 입니다. */
         [[nodiscard]] bool hasClearLine( const float3& from, const float3& to ) const;
+        /** @brief 씬의 상자(`ShooterBlockerComponent`)를 다시 모읍니다. 플레이 시작과, 상자를 옮긴 쪽(병동의 문 · 이면 세계 벽)이 게임 스레드에서 부릅니다. */
+        void collectBoxes();
 
         // ---- 다른 컴포넌트가 읽는 것(PrePhysics 뒤의 그룹) ----
         const vector<ShooterArenaBox>& getBoxes() const { return _listBox; }
@@ -320,7 +322,6 @@ namespace sw
             float3           _halfSize{};
         };
 
-        void collectBoxes();
         /** @brief 방금 터진 드럼통은 섬광을 내고 반경의 플레이어를 때리고, 막는 소품이 사라졌거나 돌아왔으면 상자를 다시 모읍니다(게임 스레드). */
         void refreshBoxes();
         /** @brief 터진 드럼통 · 설치물 @p barrel 의 섬광을 보이고 반경 안의 플레이어에게 거리 감쇠 피해를 줍니다(틱 뒤). */

@@ -8,6 +8,7 @@
 	<Launch variable="gv_firstMinigame" value="classicjrpg"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="JRPG.Gold" equals="10" timeoutFrames="120"/>
+	<DevCommand line="jrpg.resetStory Director"/> <!-- 첫 장의 보스(hollow_stag)에서 시작한다 -->
 	<ActionAxis name="Move" x="1" holdTime="1.2"/>
 	<WaitUntil watch="JRPG.Phase" is="Battle" timeoutFrames="120"/>
 	<AdvanceSimulation frames="30"/> <!-- 누른 이동이 끝나는 시간(시간이 내용) -->

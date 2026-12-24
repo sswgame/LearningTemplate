@@ -16,6 +16,7 @@
         ".input.xml": "input",
         ".law.xml": "data",
         ".raid.xml": "data",
+        ".beasthunt.xml": "data",
         ".haptic.xml": "input",
         ".ui.xml": "ui",
         ".uistyle.xml": "ui",

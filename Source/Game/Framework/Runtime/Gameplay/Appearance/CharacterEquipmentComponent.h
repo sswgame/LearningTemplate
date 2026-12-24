@@ -56,7 +56,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "CEQP", 2 }; ///< 2: 가방 슬롯에 진화 기록. 옛 판은 읽지 않는다
+        static constexpr FormatDesc kStateFormat{ "CEQP", 3 }; ///< 3: 가방 슬롯에 부옵션. 옛 판은 읽지 않는다
 
         explicit CharacterEquipmentComponent( GameObject& owner );
         ~CharacterEquipmentComponent() override;
@@ -187,6 +187,10 @@ namespace sw
         void unequipRestrictedItems();
         /** @brief `Enhance` 명령의 적용입니다. 돈이 모자라면 `Refused` 이고 아무것도 바뀌지 않습니다. */
         [[nodiscard]] InventoryCommandResult enhanceItem( const InventoryCommand& command );
+        /** @brief `Reroll` 명령의 적용입니다. 돈이 모자라면 `Refused` 이고 아무것도 바뀌지 않습니다. */
+        [[nodiscard]] InventoryCommandResult rerollItem( const InventoryCommand& command );
+        /** @brief 기본 화폐 @p gold 를 냅니다(0 이하면 늘 true). 지갑이 없거나 모자라면 false 입니다. */
+        [[nodiscard]] bool trySpendGold( int32 gold );
         /** @brief 오브젝트의 태그가 바뀌었습니다(`GameObjectEvents::_tagsChanged`). */
         void handleTagsChanged( const TagContainer& tags );
         /** @brief 조건이 볼 캐릭터 정보를 오브젝트 태그와 외형 전개에서 다시 모읍니다. */
@@ -229,7 +233,7 @@ namespace sw
         Subscription _effectRemovedSubscription;
         Subscription _ratingSubscription;
         PROPERTY( CustomState )
-        DeterministicRandom32 _enhanceRandom{}; ///< 강화 성공 굴림. 상태째 저장해 불러오기로 다시 굴리지 못한다
+        DeterministicRandom32 _enhanceRandom{}; ///< 강화 · 부옵션 재설정 굴림. 상태째 저장해 불러오기로 다시 굴리지 못한다
         PROPERTY( Category = "Equipment", DisplayName = "Enhance Seed", Min = 1, Tooltip = "Seed of the enhancement rolls (a server world draws its own)" )
         uint32 _enhanceSeed{ 1 };
         PROPERTY( Transient )

@@ -44,7 +44,8 @@ namespace sw
         Enhance,          ///< 대상을 한 단계 강화한다. 난수 · 지갑이 필요해 `CharacterEquipmentComponent` 가 적용한다
         Disassemble,      ///< 가방 칸 `_fromSlot` 의 아이템 하나를 분해한다
         Evolve,           ///< 대상을 아이템 `_itemID` 로 진화시킨다. 대상은 장비 칸 `_equipSlot`, 비우면 가방 칸 `_toSlot`
-        Devolve           ///< 대상을 진화 앞 아이템으로 되돌린다
+        Devolve,          ///< 대상을 진화 앞 아이템으로 되돌린다
+        Reroll            ///< 대상의 부옵션을 앞의 `_count` 줄만 두고 다시 굴린다. 난수 · 지갑이 필요해 `CharacterEquipmentComponent` 가 적용한다
     };
 
     /** @brief 명령 검사 · 적용의 결과입니다. 가방 화면의 상태 줄은 `DisplayName` 이다(`LocalizedText::makeEnumKey`). */
@@ -70,13 +71,13 @@ namespace sw
         /** @brief 이름 칸 하나의 바이트 상한입니다. `read` 가 이보다 긴 이름을 거절하므로 `write` 도 쓰지 않는다. */
         static constexpr int32 kMaxNameBytes = 64;
 
-        hashed_string        _equipSlot{};         ///< `Equip` · `Unequip` · `SetCustomization` 의 장비 칸 이름, `Socket` · `Unsocket` · `Enhance` 의 낀 대상
+        hashed_string        _equipSlot{};         ///< `Equip` · `Unequip` · `SetCustomization` 의 장비 칸 이름, `Socket` · `Unsocket` · `Enhance` · `Reroll` 의 낀 대상
         hashed_string        _itemID{};            ///< `Give` · `Evolve` 의 아이템 id, `Craft` 의 레시피 id, `Buy` 의 상품 id
         hashed_string        _pickupName{};        ///< `PickUp` 의 월드 아이템 오브젝트 이름
         CustomizationValue   _value{};             ///< `SetCustomization` 의 값
         int32                _fromSlot{ kNoSlot }; ///< 가방 칸(Move · Split · Drop · Equip · Use · Socket 의 끼울 것 · Disassemble), `CancelCraft` 의 대기열 번호
-        int32                _toSlot{ kNoSlot };   ///< 가방 칸(Move, `_equipSlot` 이 빈 Socket · Unsocket · Enhance 의 대상)
-        int32                _count{ 0 };          ///< Split · Drop · Give · Craft · Buy 의 수량, Socket · Unsocket 의 어빌리티 칸 번호
+        int32                _toSlot{ kNoSlot };   ///< 가방 칸(Move, `_equipSlot` 이 빈 Socket · Unsocket · Enhance · Reroll 의 대상)
+        int32                _count{ 0 };          ///< Split · Drop · Give · Craft · Buy 의 수량, Socket · Unsocket 의 어빌리티 칸 번호, Reroll 의 잠근 줄 수
         InventoryCommandKind _kind{ InventoryCommandKind::Move };
 
         /**
@@ -87,7 +88,7 @@ namespace sw
         [[nodiscard]] InventoryCommandResult validate( const Inventory& bag, const Equipment& equipment ) const;
         /**
          * @brief 검사한 뒤 적용합니다. 실패하면 아무것도 바뀌지 않습니다. `Drop` 이 꺼낸 조각(개체 상태째)은 @p outListDropped 뒤에 붙습니다 — 월드에 놓는 일은 부르는 쪽이다.
-         * @details `Use` 는 하나를 소비만 한다(쓰임 `_useEffect` 의 효과는 `CharacterEquipmentComponent` 가 건다). `SetCustomization` · `PickUp` · `Craft` · `CancelCraft` · `Buy` · `Enhance` 는 가방 · 장비만으로 적용할 수 없어 `InvalidSlot` 이다.
+         * @details `Use` 는 하나를 소비만 한다(쓰임 `_useEffect` 의 효과는 `CharacterEquipmentComponent` 가 건다). `SetCustomization` · `PickUp` · `Craft` · `CancelCraft` · `Buy` · `Enhance` · `Reroll` 은 가방 · 장비만으로 적용할 수 없어 `InvalidSlot` 이다.
          */
         [[nodiscard]] InventoryCommandResult apply( Inventory& bag, Equipment& equipment, vector<InventorySlot>& outListDropped ) const;
 

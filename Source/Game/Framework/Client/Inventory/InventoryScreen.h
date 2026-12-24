@@ -74,7 +74,9 @@ namespace sw
         ActDisassemble, ///< 확인을 받고 분해한다
         ActNextForm,    ///< 진화 분기가 여럿이면 다음 분기를 고른다(고른 아이템 이름을 상태 줄에 보인다)
         ActEvolve,      ///< 고른 분기로 진화한다. 메뉴를 닫으면 취소다
-        ActDevolve      ///< 진화 앞 아이템으로 되돌린다
+        ActDevolve,     ///< 진화 앞 아이템으로 되돌린다
+        ActNextLock,    ///< 재설정에서 남길 앞줄 수를 하나 늘린다(끝이면 0, 상태 줄에 보인다)
+        ActReroll       ///< 남긴 줄 밖의 부옵션을 다시 굴린다
     };
 
     /**
@@ -142,6 +144,8 @@ namespace sw
         static void onConfirmed( UISubsystem& ui, UIScreenHandle screen, InventoryCommand command, ConfirmDialogResult result );
         /** @brief 동작 메뉴의 끼우기 · 빼기 · 강화 · 분해 단추를 지금 대상에 맞춰 켜고 끕니다. */
         void enableWorkshopActions();
+        /** @brief 메뉴를 연 칸의 부옵션에서 남길 앞줄 수입니다(`_lockChoice` 를 붙은 줄 · 정의의 줄 수 안으로 돌린다). */
+        int32 findChosenLock() const;
         /** @brief 메뉴를 연 칸의 진화 분기 가운데 고른 것입니다. 진화할 수 없으면 빈 이름입니다. */
         hashed_string findChosenForm() const;
 
@@ -155,6 +159,7 @@ namespace sw
         int32                                _menuSlot;       ///< 동작 메뉴가 열린 칸
         int32                                _gemSlot;        ///< 메뉴를 열 때 집고 있던 칸(끼울 것). 없으면 `kNoSlot`
         int32                                _formChoice;     ///< 고른 진화 분기 번호(`ActNextForm`)
+        int32                                _lockChoice;     ///< 누른 횟수(`ActNextLock`)
         uint32                               _shownBagRevision;
         uint32                               _shownEquipmentRevision;
         DevCounter                           _commandCount; ///< 낸 명령 수(성공 · 실패 모두 — 감시 값)

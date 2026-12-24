@@ -88,6 +88,7 @@
 		<entry key="Inventory.EquipLine" text="{slot}: {item}" sourceHash="49a515e2a7dc7316" />
 		<entry key="Inventory.ItemCount" text="{item} x{count}" sourceHash="35b4cb38ae71afeb" />
 		<entry key="Inventory.Picked" text="놓을 곳을 고르세요." sourceHash="76033ca89d70f4b0" />
+		<entry key="Inventory.RerollLock" text="앞의 {count} 줄을 잠금" sourceHash="42947127cec1f44d" />
 		<entry key="Inventory.SplitTitle" text="몇 개를 나눌까요?" sourceHash="009e2ff8de6bc491" />
 		<entry key="Inventory.StatLine" text="{stat} {value}" sourceHash="ed0016c573032a8a" />
 		<entry key="Notification.GameSaved" text="게임을 저장했습니다" sourceHash="820b2b70b4c9f0c4" />

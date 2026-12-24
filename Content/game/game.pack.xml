@@ -21,10 +21,13 @@
   <Data kind="minigame" owner="cardrun" asset="9a2e6d14c7b34f58a1e0d9c4b8f35a62"/>
   <Data kind="RunUpgradeCatalog" owner="nightswarm" asset="3b8e5f21a94c4d07b6c2e8f10d5a7349"/>
   <Data kind="minigame" owner="nightswarm" asset="a7d31c5e90f84b6c8e2a4f17d9c05b82"/>
+  <Data kind="minigame" owner="hiddenrole" asset="e2c58f4a913b47d0b6a7045c1d8e2f39"/>
   <Data kind="SeaVoyageCatalog" owner="seavoyage" asset="4f7a2c9d1b8e4a35a6d0e92c8b5f1470"/>
   <Data kind="minigame" owner="seavoyage" asset="6a0e9c27f5b14d83a27c4b90d1e83f65"/>
   <Data kind="BossRaidCatalog" owner="emberkeep" asset="4f1c8a2b9d3e4c70a5b6e1f2087c9d34"/>
   <Data kind="minigame" owner="emberkeep" asset="e5a07c3d94b14f28a6c2d8b1f5e39a47"/>
+  <Data kind="BeastHuntCatalog" owner="beasthunt" asset="e3ee525f4d8a4ed29739773f7c2b524d"/>
+  <Data kind="minigame" owner="beasthunt" asset="70e111df06444476a773b52849a76742"/>
   <Data kind="minigame" owner="bombmission" asset="b4bb16c102d6e093eaae491ebbdc76cc"/>
   <Data kind="JRPGCatalog" owner="classicjrpg" asset="88fd79e4364c4ce9bc3b60ba874b33da"/>
   <Data kind="minigame" owner="classicjrpg" asset="00572bcfedee4f2eabd3c77f1b4c2542"/>
@@ -77,6 +80,7 @@
   <Data kind="minigame" owner="metroidvania" asset="43004fd106f34c54aad0badee421d7c0"/>
   <Data kind="flags" owner="metroidvania" asset="4cc05201c9ea13326efd9dd188240534"/>
   <Data kind="MonsterCollectorCatalog" owner="monstercollector" asset="0d1484824d7f473c91cb747fad2e976c"/>
+  <Data kind="minigame" owner="hollowward" asset="f6519d4312233da103bf0343cc7e0842"/>
   <Data kind="minigame" owner="monstercollector" asset="6054e9c4b6b6448da5cae6f059681a04"/>
   <Data kind="MonsterHuntCatalog" owner="monsterhuntrpg" asset="4ee10b45c6d441dcb59fe4c704b68435"/>
   <Data kind="quests" owner="monsterhuntrpg" asset="5cbbe12597864155afcacc12570792ba"/>
@@ -99,6 +103,7 @@
   <Data kind="minigame" owner="shooter3d_match" asset="23a23ebe5c6c4538977eda7abb71111e"/>
   <Data kind="minigame" owner="shooter3d_movingfloor" asset="37e1661f5a2349f28473bb0c69f9a73a"/>
   <Data kind="minigame" owner="shooter3d_rainyard" asset="b46a73a464de4574908a24e79ee79182"/>
+  <Data kind="minigame" owner="shooter3d_ward" asset="e324348f72624fd4b553a6cbb7534084"/>
   <Data kind="tags" owner="shooter3d" asset="74b4fcdb3ef8c7b87c5af2bfe9b9eb84"/>
   <Data kind="ConquestCatalog" owner="sidescrollconquest" asset="8b513f2b5f93488993f7c3e1924d7948"/>
   <Data kind="minigame" owner="sidescrollconquest" asset="59d3f8610949ce4ff1ed688278d3f283"/>

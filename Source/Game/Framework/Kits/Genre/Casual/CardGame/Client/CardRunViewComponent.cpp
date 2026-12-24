@@ -151,7 +151,13 @@ namespace sw
         const int32 fresh = _pickEdge.consume( input.getVector2D( _moveAction )._x, kPickThreshold );
         _selectedSlot     = MathUtil::clamp( _selectedSlot + fresh, 0, MathUtil::max( 0, director.getSlotCount() - 1 ) );
         if ( input.wasActionTriggered( _tributeAction ) )
-            (void)director.toggleTribute( _selectedSlot );
+        {
+            // 지도에서는 같은 키가 자리에서 일어난다
+            if ( director.findStep() == CardRunStep::Map )
+                (void)director.standUp();
+            else
+                (void)director.toggleTribute( _selectedSlot );
+        }
         if ( input.wasActionTriggered( _confirmAction ) )
             (void)director.confirm( _selectedSlot );
         if ( input.wasActionTriggered( _skipAction ) )

@@ -97,8 +97,10 @@ namespace sw
         }
         ~ShooterBlockerComponent() override = default;
 
-        /** @brief 같은 상자의 정적 강체를 만듭니다(이미 있으면 모양과 자리만 맞춥니다). */
         void onBeginPlay() override;
+
+        /** @brief 같은 상자의 정적 강체를 만듭니다(이미 있으면 모양과 자리만 맞춥니다). 플레이 중에 상자를 옮긴 쪽도 부릅니다. */
+        void syncBody();
 
         /** @brief 오브젝트의 월드 자리를 가운데로 하고 그 요를 따른 상자입니다. */
         ShooterArenaBox computeBox() const;

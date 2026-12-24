@@ -229,6 +229,11 @@
 				<item>Source/Game/Framework/Client/Inventory/InventoryScreen.cpp</item>
 			</origins>
 		</entry>
+		<entry key="Inventory.RerollLock" source="Keep the first {count} lines">
+			<origins>
+				<item>Source/Game/Framework/Client/Inventory/InventoryScreen.cpp</item>
+			</origins>
+		</entry>
 		<entry key="Inventory.SplitTitle" source="Split how many?">
 			<origins>
 				<item>Source/Game/Framework/Client/Inventory/InventoryScreen.cpp</item>

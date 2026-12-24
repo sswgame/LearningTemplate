@@ -253,8 +253,8 @@ namespace sw
         hashed_string _attackType{};
         PROPERTY( Name = "cast" )
         hashed_string _castSpellID{}; ///< 비어 있지 않으면 시전하는 적이다
-        PROPERTY( Name = "weak" )
-        vector<hashed_string> _listWeakness{};
+        PROPERTY( Name = "element" )
+        vector<hashed_string> _listElement{}; ///< 방어 속성. 약점 · 저항은 상성표(`ElementChart`)가 정한다
         PROPERTY( Name = "locks" )
         vector<hashed_string> _listLock{};                    ///< 시전 중에 적용되는 잠금(피해 유형 하나씩이며, 같은 유형이 여럿일 수 있다)
         vector<JRPGEnemyHit>  _listHit{};                     ///< `<Hit>` 자식들. 있으면 보통 공격이 이 연속 공격이다
@@ -320,7 +320,7 @@ namespace sw
      *          `<Spell id="frizz" kind="Damage" mp="2" power="12" type="Fire" target="One"/>`, `<Spell id="pine_cut" manual="pine_sword" inner="20" power="20" type="Sword" proficiency="10"/>`
      *          `<Combo id="eclipse" members="zale,valere" points="3" power="40" types="Sun,Moon" target="All"/>`
      *          `<Manual id="pine_sword"><Stage proficiency="0" technique="pine_cut"/><Stage proficiency="30" technique="pine_storm"/></Manual>`
-     *          `<Enemy id="wyrd" hp="120" str="14" agi="6" vit="8" exp="30" gold="20" attackType="Blunt" weak="Sun" cast="flame" castTurns="2" castEvery="2" locks="Sword,Moon" boss="false"/>`
+     *          `<Enemy id="wyrd" hp="120" str="14" agi="6" vit="8" exp="30" gold="20" attackType="Blunt" element="Moon" cast="flame" castTurns="2" castEvery="2" locks="Sword,Moon" boss="false"/>`
      *          `<Area id="field" rate="0.0625" grace="4"><Group enemies="slime,slime" weight="3"/></Area>`
      */
     class SW_KIT_API JRPGCatalog : public XMLCatalog<JRPGCatalog>
