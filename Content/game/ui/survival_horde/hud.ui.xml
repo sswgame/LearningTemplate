@@ -1,0 +1,58 @@
+<UIDocument _schemaVersion="0">
+	<UIScreenDef _layer="HUD" _bTakesFocus="false" _bShowCursor="false" />
+	<SafeZonePanel _visibility="SelfHitTestInvisible">
+		<CanvasPanel _visibility="SelfHitTestInvisible">
+			<TextWidget _name="Wave" _text="Wave" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,40" _offsetMax="488,76" />
+			</TextWidget>
+			<TextWidget _name="WaveValue" _text="{bind:_wave}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="496,40" _offsetMax="640,76" />
+			</TextWidget>
+			<TextWidget _name="Kills" _text="Kills" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,80" _offsetMax="488,116" />
+			</TextWidget>
+			<TextWidget _name="KillsValue" _text="{bind:_kills}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="496,80" _offsetMax="640,116" />
+			</TextWidget>
+			<TextWidget _name="Wood" _text="Wood" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,120" _offsetMax="488,156" />
+			</TextWidget>
+			<TextWidget _name="WoodValue" _text="{bind:_materialCount}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="496,120" _offsetMax="640,156" />
+			</TextWidget>
+			<TextWidget _name="Traps" _text="Traps set" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,160" _offsetMax="488,196" />
+			</TextWidget>
+			<TextWidget _name="TrapsValue" _text="{bind:_armedTrapCount}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="496,160" _offsetMax="640,196" />
+			</TextWidget>
+			<TextWidget _name="Companions" _text="Companions" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,200" _offsetMax="488,236" />
+			</TextWidget>
+			<TextWidget _name="CompanionsValue" _text="{bind:_followerCount}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="496,200" _offsetMax="640,236" />
+			</TextWidget>
+			<TextWidget _name="Controls" _text="E: gather, build, set traps, treat, rescue - J: swing - K: kick" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,240" _offsetMax="1200,276" />
+			</TextWidget>
+			<TextWidget _name="Health" _text="Health" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,1" _anchorMax="0,1" _offsetMin="48,-146" _offsetMax="268,-110" />
+			</TextWidget>
+			<ProgressBarWidget _name="HealthBar" _percent="{bind:_healthRatio}" _visibility="HitTestInvisible" _fillColor="0.85,0.25,0.25,1" _backgroundColor="0,0,0,0.55">
+				<_slot _anchorMin="0,1" _anchorMax="0,1" _offsetMin="276,-138" _offsetMax="596,-118" />
+			</ProgressBarWidget>
+			<TextWidget _name="Wound" _text="Wound" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,1" _anchorMax="0,1" _offsetMin="48,-110" _offsetMax="268,-74" />
+			</TextWidget>
+			<ProgressBarWidget _name="WoundBar" _percent="{bind:_woundRatio}" _visibility="HitTestInvisible" _fillColor="0.95,0.75,0.25,1" _backgroundColor="0,0,0,0.55">
+				<_slot _anchorMin="0,1" _anchorMax="0,1" _offsetMin="276,-102" _offsetMax="596,-82" />
+			</ProgressBarWidget>
+			<TextWidget _name="Infection" _text="Infection" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,1" _anchorMax="0,1" _offsetMin="48,-74" _offsetMax="268,-38" />
+			</TextWidget>
+			<ProgressBarWidget _name="InfectionBar" _percent="{bind:_infectionRatio}" _visibility="HitTestInvisible" _fillColor="0.45,0.8,0.35,1" _backgroundColor="0,0,0,0.55">
+				<_slot _anchorMin="0,1" _anchorMax="0,1" _offsetMin="276,-66" _offsetMax="596,-46" />
+			</ProgressBarWidget>
+		</CanvasPanel>
+	</SafeZonePanel>
+</UIDocument>

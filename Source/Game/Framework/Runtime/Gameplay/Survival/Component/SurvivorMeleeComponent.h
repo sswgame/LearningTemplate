@@ -41,7 +41,8 @@ namespace sw
         bool strike( GameObjectManager& manager, bool bKick );
         /** @brief 지금 때리면 맞을 감염체가 있으면 true 입니다. */
         FUNCTION( Watch = "Survival.CanStrike", Tooltip = "1 while a threat is in reach and the cooldown has passed" )
-        bool canStrike() const;
+        bool  canStrike() const;
+        int32 getKillCount() const { return _killCount; }
 
     private:
         PROPERTY( Category = "Melee", DisplayName = "Strike Button", Tooltip = "Pawn intent button that hits the body" )

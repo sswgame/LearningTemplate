@@ -266,6 +266,19 @@ namespace sw
                 return DevCommandReply::okFormat( "%# repaired", listArgument[0] );
             }
 
+            /** @brief `survival.damage <object> <amount>` — 바리케이드를 상하게 합니다(시나리오의 수리 준비). */
+            static DevCommandResult runDamage( const vector<string>& listArgument )
+            {
+                int32 amount = 0;
+                if ( StringUtil::parseInt( listArgument[1], amount ) == false )
+                    return DevCommandFailure::invalidArguments();
+                const expected<BarricadeComponent*> barricade = AutomationTarget::findComponentInActiveScene<BarricadeComponent>( listArgument[0] );
+                if ( barricade.has_value() == false )
+                    return DevCommandFailure::make( barricade.error() );
+                ( *barricade )->damage( static_cast<float32>( amount ) );
+                return DevCommandReply::okFormat( "%# damaged", listArgument[0] );
+            }
+
             /** @brief `survival.hit <object> <damage> <legDamage>` — 위협을 때립니다(무기 판정이 없는 시연용). */
             static DevCommandResult runHit( const vector<string>& listArgument )
             {
@@ -403,6 +416,7 @@ namespace sw
     SW_DEV_COMMAND( StealthHide, "stealth.hide", "stealth.hide <spot object> <object>", "Put an object into a hiding spot", &StealthDemoDevCommandsInternal::runHide );
     SW_DEV_COMMAND( SurvivalAct, "survival.act", "survival.act <object> <action>", "Apply a needs action (bandage, antibiotic) to an object", &SurvivalDemoDevCommandsInternal::runAct );
     SW_DEV_COMMAND( SurvivalRepair, "survival.repair", "survival.repair <object> <amount>", "Repair a barricade", &SurvivalDemoDevCommandsInternal::runRepair );
+    SW_DEV_COMMAND( SurvivalDamage, "survival.damage", "survival.damage <object> <amount>", "Damage a barricade", &SurvivalDemoDevCommandsInternal::runDamage );
     SW_DEV_COMMAND( SurvivalHit, "survival.hit", "survival.hit <object> <damage> <legDamage>", "Damage a threat and its legs", &SurvivalDemoDevCommandsInternal::runHit );
     SW_DEV_COMMAND( TurnNext, "turn.next", "turn.next <demo object>", "Give the turn to the next actor of a turn order demo", &TurnOrderDemoDevCommandsInternal::runNext );
     SW_DEV_COMMAND( TurnDelay, "turn.delay", "turn.delay <demo object> <actor> <turns>", "Delay an actor of a timeline turn order demo", &TurnOrderDemoDevCommandsInternal::runDelay );

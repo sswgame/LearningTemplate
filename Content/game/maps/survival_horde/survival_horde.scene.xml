@@ -62,6 +62,8 @@
 					<InteractorComponent _localID="8802144070180031001" _interactButton="Interact" />
 					<RetryPointComponent _localID="8802144070180031002" />
 					<SurvivorMeleeComponent _localID="8802144070180031003" _strikeButton="Survival.Strike" _kickButton="Survival.Kick" />
+					<HUDControllerComponent _localID="8802144070180031005" _documentPath="guid:f55d6e52d1a748ad95203c4e0f1ff1dd" />
+					<SurvivalHUDComponent _localID="8802144070180031006" _material="wood_log" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -164,13 +166,14 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
-		<!-- 뒤쪽 가시 함정 — 밟은 감염체의 다리를 부순다. -->
+		<!-- 뒤쪽 가시 함정 자리 — 나무 2 개로 E 를 누르면 설치되고, 밟은 감염체의 다리를 부순다. 다 쓰면 같은 키로 다시 채운다. -->
 		<entity id="12" name="SpikeTrap">
 			<GameObject _schemaVersion="0" _name="SpikeTrap" _bActive="true">
 				<_listComponent>
-					<SceneComponent _localID="12574257654564749349" _localPosition="0,0.05,-5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.2,0.1,1.2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
-					<TrapComponent _localID="8802144070180031004" _damage="20" _legDamage="40" _charges="5" />
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,0.8,-5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.75,0" _localRotation="0,0,0" _localScale="1.2,0.1,1.2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<TrapComponent _localID="8802144070180031004" _damage="20" _legDamage="40" _charges="5" _bStartsAsSite="1" _material="wood_log" _materialCount="2" />
 				</_listComponent>
 			</GameObject>
 		</entity>

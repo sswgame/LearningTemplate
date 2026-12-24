@@ -252,6 +252,12 @@ msgid "Commander"
 msgstr "지휘관"
 
 #. Context: TextWidget._text
+#: game/ui/survival_horde/hud.ui.xml
+msgctxt "Companions"
+msgid "Companions"
+msgstr "동료"
+
+#. Context: TextWidget._text
 #: game/ui/restaurant_sim/hud.ui.xml
 msgctxt "Cook level"
 msgid "Cook level"
@@ -322,6 +328,12 @@ msgstr "땅거미 나방"
 msgctxt "Duster Coat"
 msgid "Duster Coat"
 msgstr "더스터 코트"
+
+#. Context: TextWidget._text
+#: game/ui/survival_horde/hud.ui.xml
+msgctxt "E: gather, build, set traps, treat, rescue - J: swing - K: kick"
+msgid "E: gather, build, set traps, treat, rescue - J: swing - K: kick"
+msgstr "E: 줍기 · 짓기 · 함정 · 치료 · 구출 - J: 휘두르기 - K: 발차기"
 
 #. Context: Dialogue speaker name
 #: game/dialogue/pixel_town/elder.dialogue.xml
@@ -513,6 +525,12 @@ msgctxt "Harbor Fish"
 msgid "Harbor Fish"
 msgstr "항구 생선"
 
+#. Context: TextWidget._text
+#: game/ui/survival_horde/hud.ui.xml
+msgctxt "Health"
+msgid "Health"
+msgstr "체력"
+
 #. Context: Item name
 #: common/data/common.items.xml
 msgctxt "Health Potion"
@@ -636,6 +654,12 @@ msgctxt "In orbit - Move and Use buy from the terminal, the lever lands"
 msgid "In orbit - Move and Use buy from the terminal, the lever lands"
 msgstr "궤도 - 이동으로 고르고 사용으로 구매, 레버로 착륙"
 
+#. Context: TextWidget._text
+#: game/ui/survival_horde/hud.ui.xml
+msgctxt "Infection"
+msgid "Infection"
+msgstr "감염"
+
 #. Context: Item name
 #: common/data/common.items.xml
 msgctxt "Ink Ribbon"
@@ -719,6 +743,12 @@ msgstr "예리한 칼날"
 msgctxt "Keys"
 msgid "Keys"
 msgstr "열쇠"
+
+#. Context: TextWidget._text
+#: game/ui/survival_horde/hud.ui.xml
+msgctxt "Kills"
+msgid "Kills"
+msgstr "처치"
 
 #. Context: Item name
 #: common/data/common.items.xml
@@ -1536,6 +1566,12 @@ msgctxt "Trade with the collector (Y)"
 msgid "Trade with the collector (Y)"
 msgstr "수집가와 교환 (Y)"
 
+#. Context: TextWidget._text
+#: game/ui/survival_horde/hud.ui.xml
+msgctxt "Traps set"
+msgid "Traps set"
+msgstr "설치한 함정"
+
 #. Context: Item name
 #: common/data/common.items.xml
 msgctxt "Travel Cape"
@@ -1608,6 +1644,12 @@ msgctxt "Warden Helm"
 msgid "Warden Helm"
 msgstr "파수꾼 투구"
 
+#. Context: TextWidget._text
+#: game/ui/survival_horde/hud.ui.xml
+msgctxt "Wave"
+msgid "Wave"
+msgstr "물결"
+
 #. Context: Dialogue choice
 #: game/dialogue/court/trial.dialogue.xml
 msgctxt "We need more time."
@@ -1662,11 +1704,23 @@ msgctxt "Witness"
 msgid "Witness"
 msgstr "증인"
 
+#. Context: TextWidget._text
+#: game/ui/survival_horde/hud.ui.xml
+msgctxt "Wood"
+msgid "Wood"
+msgstr "나무"
+
 #. Context: Item name
 #: common/data/common.items.xml
 msgctxt "Wood Log"
 msgid "Wood Log"
 msgstr "통나무"
+
+#. Context: TextWidget._text
+#: game/ui/survival_horde/hud.ui.xml
+msgctxt "Wound"
+msgid "Wound"
+msgstr "상처"
 
 #. Context: TextWidget._text
 #: game/ui/kart_racing/hud.ui.xml

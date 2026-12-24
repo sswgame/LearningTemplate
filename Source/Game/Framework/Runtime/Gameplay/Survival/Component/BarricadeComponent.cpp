@@ -37,16 +37,10 @@ namespace sw
         const bool bBuilt = isBuilt();
         if ( bBuilt && _damageTaken <= 0.0f )
             return false;
-        if ( _materialCount > 0 )
+        if ( InventoryComponent::payFromUser( worker, _material, _materialCount ) == false )
         {
-            InventoryComponent* pBag  = InventoryComponent::findForUser( worker ); // 실제 플레이어의 가방은 조종자에 있다
-            const bool          bPaid = pBag != nullptr && pBag->isOpen() && pBag->requireInventory().consumeItem( _material, _materialCount );
-            if ( bPaid == false )
-            {
-                SW_LOG_WARNING_ID( "Barricade.NoMaterial", "'%#' cannot work on '%#': it needs %# x%# in its bag", worker.getName().c_str(), getOwnerName().c_str(), _material.c_str(),
-                                   _materialCount );
-                return false;
-            }
+            SW_LOG_WARNING_ID( "Barricade.NoMaterial", "'%#' cannot work on '%#': it needs %# x%# in its bag", worker.getName().c_str(), getOwnerName().c_str(), _material.c_str(), _materialCount );
+            return false;
         }
         if ( bBuilt )
         {

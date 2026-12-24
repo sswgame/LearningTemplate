@@ -28,6 +28,7 @@
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/HordeSpawnerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/RetryPointComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/SurvivorMeleeComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/TrapComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/ThreatComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -234,6 +235,39 @@ SW_TEST_CASE( SurvivalRulesTest, BarricadeIsBuiltAndRepairedWithMaterials )
     SW_REQUIRE_EQUAL( 2, pHeld->requireInventory().addItem( wood, 2 ) );
     SW_EXPECT_TRUE( pSite->buildOrRepair( *pPawnObject ) );
     SW_EXPECT_EQUAL( 0, pHeld->countItem( wood ) );
+}
+
+/** @brief [SurvivalRulesTest] 빈 함정 자리는 발동하지 않고, 재료를 내면 설치되며, 다 쓴 함정은 다시 채운다 */
+SW_TEST_CASE( SurvivalRulesTest, TrapIsSetAndRearmedWithMaterials )
+{
+    SW_EXPECT_LOG( "Trap.NoMaterial" );
+    ItemCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog><Item id="wood_log" name="Wood Log" category="Material" maxStack="20"/></ItemCatalog>)", "TrapTest" ) );
+    GameObjectManager   manager;
+    GameObject*         pWorker = manager.createGameObject( hashed_string( "Builder" ) );
+    InventoryComponent* pBag    = pWorker->addComponent<InventoryComponent>();
+    InventoryDesc       settings;
+    settings._slotCount = 4;
+    SW_REQUIRE_TRUE( pBag->initialize( catalog, settings ) != GameStateInitResult::Refused );
+    const hashed_string wood( "wood_log" );
+    SW_REQUIRE_EQUAL( 4, pBag->requireInventory().addItem( wood, 4 ) );
+
+    TrapComponent* pTrap = manager.createGameObject( hashed_string( "Trap" ) )->addComponent<TrapComponent>();
+    test::ReflectedFieldRead::write( *pTrap, "_bStartsAsSite", true );
+    test::ReflectedFieldRead::write( *pTrap, "_material", wood );
+    test::ReflectedFieldRead::write( *pTrap, "_materialCount", 2 );
+    test::ReflectedFieldRead::write( *pTrap, "_charges", 1 );
+    SW_EXPECT_FALSE( pTrap->trigger() );
+    SW_EXPECT_TRUE( pTrap->setOrRearm( *pWorker ) );
+    SW_EXPECT_FALSE( pTrap->setOrRearm( *pWorker ) ); // 가득 찬 함정에는 재료를 쓰지 않는다
+    SW_EXPECT_EQUAL( 2, pBag->countItem( wood ) );
+    SW_EXPECT_TRUE( pTrap->trigger() );
+    SW_EXPECT_FALSE( pTrap->isArmed() );
+    SW_EXPECT_TRUE( pTrap->setOrRearm( *pWorker ) );
+    SW_EXPECT_TRUE( pTrap->isArmed() );
+    SW_EXPECT_TRUE( pTrap->trigger() );
+    SW_EXPECT_FALSE( pTrap->setOrRearm( *pWorker ) ); // 재료가 다 떨어졌다
+    SW_EXPECT_FALSE( pTrap->isArmed() );
 }
 
 /** @brief [SurvivalRulesTest] 동료는 둘레의 감염체를 치운 뒤에만 구해지고, 구한 사람을 주인으로 따른다 */

@@ -43,6 +43,14 @@ namespace sw
         return pController != nullptr ? pController->getComponent<InventoryComponent>() : nullptr;
     }
 
+    bool InventoryComponent::payFromUser( const GameObject& user, const hashed_string& itemID, int32 count )
+    {
+        if ( count <= 0 )
+            return true;
+        InventoryComponent* const pBag = findForUser( user ); // 실제 플레이어의 가방은 조종자에 있다
+        return pBag != nullptr && pBag->isOpen() && pBag->requireInventory().consumeItem( itemID, count );
+    }
+
     GameStateInitResult InventoryComponent::initialize( const ItemCatalog& itemCatalog, const InventoryDesc& settings )
     {
         if ( _restore.isOpen() )
