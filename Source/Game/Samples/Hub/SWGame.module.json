@@ -71,6 +71,9 @@
             "_name": "Game_Survivors"
         },
         {
+            "_name": "Game_HiddenRole"
+        },
+        {
             "_name": "Game_SeaVoyage"
         },
         {

@@ -1,0 +1,116 @@
+#include "pch.h"
+
+#include "Game/Framework/Kits/Genre/Casual/HiddenRole/HiddenRoleRound.h"
+
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+// HiddenRoleRound — 희망 역할, 근접 음성(거리 · 벽 · 유령), 처치 · 목격 · 신고, 투표 집계, 임무 승리, 상태 왕복.
+SW_TEST_FILE_BEGIN( TestHiddenRoleRound )
+
+using namespace sw;
+
+namespace
+{
+    HiddenRoleRules makeRules()
+    {
+        HiddenRoleRules rules;
+        rules._playerCount        = 4;
+        rules._bSheriff           = false;
+        rules._bVulture           = false;
+        rules._taskPerPlayer      = 1;
+        rules._killCooldown       = Duration::fromMilliseconds( 100 );
+        rules._discussionTime     = Duration::fromMilliseconds( 100 );
+        rules._taskTime           = Duration::fromMilliseconds( 100 );
+        rules._buttonPosition     = float2{ 0.0f, 0.0f };
+        rules._lightPanelPosition = float2{ 10.0f, 0.0f };
+        rules._listTaskPosition   = { float2{ 8.0f, 8.0f } };
+        rules._listWall           = { HiddenRoleWall{ float2{ 0.0f, 5.0f }, float2{ 3.0f, 0.5f } } };
+        return rules;
+    }
+
+    constexpr GameSeconds kStep{ 0.2f };
+} // namespace
+
+SW_TEST_CASE( HiddenRoleTest, VoiceStopsAtRangeAndWallsAndGhostsAreUnheard )
+{
+    const HiddenRoleRules rules = makeRules();
+    HiddenRoleRound       round;
+    SW_REQUIRE_TRUE( round.start( rules, HiddenRoleRole::Crew, 3 ) );
+    SW_EXPECT_TRUE( round.getPlayers()[0]._role == HiddenRoleRole::Crew );
+    round.placePlayer( 0, float2{ 0.0f, 3.0f } );
+    round.placePlayer( 1, float2{ 0.0f, 7.0f } ); // 벽 너머
+    round.placePlayer( 2, float2{ 2.0f, 3.0f } );
+    round.placePlayer( 3, float2{ -11.0f, -11.0f } ); // 범위 밖
+    SW_EXPECT_FALSE( round.canHear( rules, 1, 0 ) );
+    SW_EXPECT_TRUE( round.canHear( rules, 2, 0 ) );
+    SW_EXPECT_FALSE( round.canHear( rules, 3, 0 ) );
+    SW_EXPECT_EQUAL( 1, round.countListeners( rules, 0 ) );
+
+    round.downPlayer( rules, 2 );
+    SW_EXPECT_FALSE( round.canHear( rules, 0, 2 ) ); // 산 사람은 유령을 못 듣는다
+    SW_EXPECT_TRUE( round.canHear( rules, 2, 0 ) );
+}
+
+SW_TEST_CASE( HiddenRoleTest, WitnessTellsOthersAndVoteEjectsTheImpostor )
+{
+    const HiddenRoleRules rules = makeRules();
+    HiddenRoleRound       round;
+    SW_REQUIRE_TRUE( round.start( rules, HiddenRoleRole::Impostor, 3 ) );
+    round.setBotsFrozen( true );
+    round.placePlayer( 0, float2{ 0.0f, -3.0f } );
+    round.placePlayer( 1, float2{ 0.5f, -3.0f } );
+    round.placePlayer( 2, float2{ 2.0f, -3.0f } );
+    round.placePlayer( 3, float2{ 4.0f, -3.0f } );
+    SW_EXPECT_FALSE( round.attack( rules, 0 ) ); // 시작은 대기 시간이 걸려 있다
+    round.update( rules, kStep, false );
+    SW_REQUIRE_TRUE( round.attack( rules, 0 ) );
+    SW_EXPECT_EQUAL( 3, round.getAliveCount() );
+    SW_EXPECT_EQUAL( 0, round.getPlayers()[2]._suspect );
+    SW_EXPECT_EQUAL( 0, round.getPlayers()[3]._suspect );
+
+    round.placePlayer( 2, float2{ 0.5f, -3.0f } );
+    SW_REQUIRE_TRUE( round.interact( rules, 2 ) ); // 신고
+    SW_EXPECT_TRUE( round.getPhase() == HiddenRolePhase::Meeting );
+    SW_EXPECT_FALSE( round.vote( rules, 0, HiddenRolePlayer::kSkip ) ); // 토론 중
+    round.update( rules, kStep, false );                                // 토론이 끝나 봇이 던진다
+    SW_REQUIRE_TRUE( round.vote( rules, 0, HiddenRolePlayer::kSkip ) );
+    SW_EXPECT_TRUE( round.getPhase() == HiddenRolePhase::Finished );
+    SW_EXPECT_TRUE( round.getWinner() == HiddenRoleWinner::Crew );
+    SW_EXPECT_FALSE( round.isLocalWinner() );
+}
+
+SW_TEST_CASE( HiddenRoleTest, GhostsFinishTasksForTheCrew )
+{
+    const HiddenRoleRules rules = makeRules();
+    HiddenRoleRound       round;
+    SW_REQUIRE_TRUE( round.start( rules, HiddenRoleRole::Crew, 3 ) );
+    round.setBotsFrozen( true );
+    round.downPlayer( rules, 0 );
+    SW_REQUIRE_TRUE( round.getPhase() == HiddenRolePhase::Playing );
+    for ( int32 index = 0; index < 4; ++index )
+    {
+        round.placePlayer( index, float2{ 8.0f, 8.0f } );
+        (void)round.interact( rules, index ); // 살인자는 임무가 없다
+    }
+    round.update( rules, kStep, false );
+    SW_EXPECT_EQUAL( round.getTaskTotalCount(), round.getTaskDoneCount() );
+    SW_EXPECT_TRUE( round.getWinner() == HiddenRoleWinner::Crew );
+}
+
+SW_TEST_CASE( HiddenRoleTest, StateRoundTrip )
+{
+    const HiddenRoleRules rules = makeRules();
+    HiddenRoleRound       round;
+    SW_REQUIRE_TRUE( round.start( rules, HiddenRoleRole::Crew, 3 ) );
+    Archive written;
+    round.writeState( written );
+    HiddenRoleRound restored;
+    Archive         reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_EXPECT_TRUE( restored.getPhase() == HiddenRolePhase::Playing );
+    SW_EXPECT_EQUAL( 4, restored.getAliveCount() );
+}
+
+SW_TEST_FILE_END()

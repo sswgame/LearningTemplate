@@ -22,7 +22,7 @@ namespace
         <Deck id="trio" cards="strike,strike,beast"/>
         <Enemy id="dummy" name="Dummy" hp="6" intents="Damage:4"/>
         <Enemy id="wall" name="Wall" hp="50" intents="Damage:4"/>
-        <Run id="line" deck="pair" maxHP="30" restHeal="10" floors="4" columns="1" paths="1" rewards="strike">
+        <Run id="line" deck="pair" maxHP="30" restHeal="10" floors="4" columns="1" paths="1" rewards="strike" secret="beast">
             <Node kind="Battle"/>
             <Floor index="1" kind="Altar"/>
             <Floor index="2" kind="Rest"/>
@@ -143,6 +143,31 @@ SW_TEST_CASE( CardRunTest, StateRoundTrip )
     SW_EXPECT_TRUE( restored.getStep() == CardRunStep::Battle );
     SW_EXPECT_EQUAL( 2, restored.getDeckSize() );
     SW_EXPECT_TRUE( restored.getEnemyID() == run->getEnemyID() );
+}
+
+SW_TEST_CASE( CardRunTest, RoomPuzzleOpensTheSafeAndTheCartridge )
+{
+    CardBattleCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRunCatalogXML, "CardRunTest" ) );
+    optional<CardRun> run = CardRun::make( catalog, CatalogKey<CardRunDef>{ hashed_string( "line" ) }, 5 );
+    SW_REQUIRE_TRUE( run.has_value() );
+    SW_EXPECT_FALSE( run->searchRoom( catalog, CardRoomSpot::Clock ) ); // 앉은 채로는 못 뒤진다
+    SW_REQUIRE_TRUE( run->standUp( catalog ) );
+    SW_EXPECT_FALSE( run->searchRoom( catalog, CardRoomSpot::Drawer ) );
+    SW_EXPECT_FALSE( run->searchRoom( catalog, CardRoomSpot::Safe ) );
+    SW_EXPECT_FALSE( run->searchRoom( catalog, CardRoomSpot::Cartridge ) );
+    for ( int32 turn = 0; turn < run->getPaintingHour(); ++turn )
+    {
+        SW_REQUIRE_TRUE( run->searchRoom( catalog, CardRoomSpot::Clock ) );
+    }
+    SW_REQUIRE_TRUE( run->searchRoom( catalog, CardRoomSpot::Drawer ) );
+    SW_REQUIRE_TRUE( run->searchRoom( catalog, CardRoomSpot::Safe ) );
+    SW_EXPECT_EQUAL( 3, run->getDeckSize() );
+    SW_EXPECT_FALSE( run->searchRoom( catalog, CardRoomSpot::Safe ) );
+    SW_REQUIRE_TRUE( run->searchRoom( catalog, CardRoomSpot::Cartridge ) );
+    SW_EXPECT_EQUAL( 1, run->getCartridgeCount() );
+    SW_EXPECT_TRUE( run->leaveNode() );
+    SW_EXPECT_TRUE( run->getStep() == CardRunStep::Map );
 }
 
 SW_TEST_FILE_END()

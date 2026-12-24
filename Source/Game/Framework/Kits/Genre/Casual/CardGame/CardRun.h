@@ -25,12 +25,25 @@ namespace sw
     ENUM()
     enum class CardRunStep : uint8
     {
-        Map = 0, ///< 다음 노드를 고른다
-        Battle,  ///< 전투 중(`makeBattle` 로 열고 `finishBattle` 로 닫는다)
-        Reward,  ///< 보상 카드 하나를 고르거나 건너뛴다
-        Rest,    ///< 회복하거나 카드 하나를 던다
-        Altar,   ///< 카드 하나를 바쳐 그 효과를 다른 카드에 새긴다
-        Finished ///< 보스를 이겼거나 쓰러졌다
+        Map = 0,  ///< 다음 노드를 고른다
+        Battle,   ///< 전투 중(`makeBattle` 로 열고 `finishBattle` 로 닫는다)
+        Reward,   ///< 보상 카드 하나를 고르거나 건너뛴다
+        Rest,     ///< 회복하거나 카드 하나를 던다
+        Altar,    ///< 카드 하나를 바쳐 그 효과를 다른 카드에 새긴다
+        Finished, ///< 보스를 이겼거나 쓰러졌다
+        Room      ///< 자리에서 일어나 방을 뒤진다(카드판 밖 퍼즐)
+    };
+
+    /** @brief 방의 뒤질 자리입니다(`Room` 단계의 자리 번호). `Cartridge` 는 금고를 연 뒤에만 있습니다. */
+    ENUM()
+    enum class CardRoomSpot : uint8
+    {
+        Clock = 0, ///< 바늘을 한 시간씩 돌린다
+        Painting,  ///< 시계가 가리켜야 할 시각이 적혀 있다
+        Drawer,    ///< 시계가 맞으면 열려 열쇠를 준다
+        Safe,      ///< 열쇠로 열면 판의 `secret` 카드를 덱에 넣는다
+        Cartridge, ///< 금고에서 나온 게임 카트리지. 꽂으면 다른 장르로 넘어간다
+        Count
     };
 
     /** @brief 한 판의 상태와 규칙입니다. 명령은 그 단계가 아니면 false 를 돌려주고 아무것도 바꾸지 않습니다. */
@@ -62,8 +75,22 @@ namespace sw
         [[nodiscard]] bool removeCard( int32 deckIndex );
         /** @brief 제단에서 @p donorIndex 카드를 바쳐 그 카드의 효과와 각인을 @p targetIndex 카드에 새깁니다. */
         [[nodiscard]] bool mergeImprint( const CardBattleCatalog& catalog, int32 donorIndex, int32 targetIndex );
-        /** @brief 쉼터 · 제단을 아무것도 하지 않고 지납니다. */
+        /** @brief 쉼터 · 제단을 아무것도 하지 않고 지나거나, 방에서 카드판으로 돌아와 앉습니다. */
         [[nodiscard]] bool leaveNode();
+        /** @brief 지도 단계에서 일어나 방을 뒤집니다. 판에 `secret` 카드가 없으면 방이 없습니다. */
+        [[nodiscard]] bool standUp( const CardBattleCatalog& catalog );
+        /** @brief 방의 @p spot 을 뒤집니다. 아직 열리지 않는 자리면 false 입니다. */
+        [[nodiscard]] bool searchRoom( const CardBattleCatalog& catalog, CardRoomSpot spot );
+
+        static constexpr int32 kClockHourCount = 4; ///< 시계의 눈금 수
+
+        int32 getRoomSpotCount() const { return static_cast<int32>( _bSafeOpened ? CardRoomSpot::Count : CardRoomSpot::Cartridge ); }
+        int32 getClockHour() const { return _clockHour; }
+        int32 getPaintingHour() const { return _paintingHour; }
+        bool  hasSafeKey() const { return _bSafeKey; }
+        bool  isSafeOpened() const { return _bSafeOpened; }
+        /** @brief 카트리지를 꽂은 횟수입니다. 넘어갈 장르는 부르는 쪽이 이 수로 차례를 돌려 고릅니다. */
+        int32 getCartridgeCount() const { return _cartridgeCount; }
 
         CardRunStep                      getStep() const { return _step; }
         MatchResult                      getResult() const { return _result; }
@@ -107,5 +134,15 @@ namespace sw
         CardRunStep _step{ CardRunStep::Finished };
         PROPERTY( RuntimeState )
         MatchResult _result{ MatchResult::Ongoing };
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _clockHour{ 0 };
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _paintingHour{ 0 };
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _cartridgeCount{ 0 };
+        PROPERTY( RuntimeState )
+        bool _bSafeKey{ false };
+        PROPERTY( RuntimeState )
+        bool _bSafeOpened{ false };
     };
 } // namespace sw

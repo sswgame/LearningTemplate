@@ -160,7 +160,9 @@ namespace sw
         PROPERTY( Name = "paths", Min = 1 )
         int32 _pathCount{ 1 };
         PROPERTY( Name = "rewards" )
-        vector<hashed_string>       _listReward{}; ///< 전투를 이기면 이 가운데 셋까지 보여 준다
+        vector<hashed_string> _listReward{}; ///< 전투를 이기면 이 가운데 셋까지 보여 준다
+        PROPERTY( Name = "secret" )
+        hashed_string               _secretCardID{}; ///< 방의 금고에 든 카드. 없으면 이 판에는 방이 없다
         vector<RunNodeRule>         _listNodeRule{};
         vector<RunForcedFloorDef>   _listForcedFloor{};
         vector<CardRunEncounterDef> _listEncounter{};
