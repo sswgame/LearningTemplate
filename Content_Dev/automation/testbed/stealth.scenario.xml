@@ -72,6 +72,11 @@
 	<DevCommand line="stealth.confine Stealth Thug Pen"/> <!-- NPC · 몬스터 감금 -->
 	<Expect watch="Object.Property" target="Stealth" key="StealthDemoComponent._captiveCount" equals="1"/>
 	<Expect watch="Object.DistanceTo" target="Thug" key="Pen" atMost="0.5"/>
+	<!-- 불러온 뒤의 감시: 침입자는 감옥 자리에 있고(Guard 의 시야 밖), 관찰자는 다시 걷고, 발각은 놓친 지 3 초면 수색으로 내려간다 -->
+	<Expect watch="Object.DistanceTo" target="Intruder" key="Cell" atMost="0.5"/>
+	<WaitUntil watch="Object.Z" target="PatrolGuard" atMost="2" timeoutFrames="360"/>
+	<WaitUntil watch="Object.Z" target="PatrolGuard" atLeast="4" timeoutFrames="360"/>
+	<WaitUntil watch="Object.Property" target="Guard" key="StealthObserverComponent._stageName" is="Searching" timeoutFrames="300"/>
 
 	<!-- ④ 은신처 -->
 	<WaitUntil watch="Object.Property" target="Guard" key="StealthObserverComponent._stageName" is="Unaware" timeoutFrames="1500"/>
