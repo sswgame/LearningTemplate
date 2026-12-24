@@ -19,7 +19,16 @@
 	<Expect watch="Reputation.Value" target="creature.sprout" equals="3"/>
 	<AdvanceGameTime hours="24"/>
 	<WaitUntil watch="Raising.Fatigue" target="PlayerController" equals="10" timeoutFrames="10"/>
+	<!-- 콘텐츠 규칙 "형태 진화"를 끄면 체력이 차도 지킴이가 되지 않고, 켠 뒤의 다음 활동에서 된다 -->
+	<WaitUntil watch="Session.Flag" key="meadow.evolution" equals="1" timeoutFrames="10"/>
+	<DevCommand line="exec VillageState setRule evolution 0"/>
+	<WaitUntil watch="Session.Flag" key="meadow.evolution" equals="0" timeoutFrames="10"/>
 	<Action name="CreatureTown.Train"/>
+	<WaitUntil watch="Raising.Stat" target="PlayerController" key="stamina" equals="10" timeoutFrames="20"/>
+	<Expect watch="Raising.IsForm" target="PlayerController" key="guardian" equals="0"/>
+	<DevCommand line="exec VillageState setRule evolution 1"/>
+	<WaitUntil watch="Session.Flag" key="meadow.evolution" equals="1" timeoutFrames="10"/>
+	<DevCommand line="raise.perform PlayerController nap"/>
 	<WaitUntil watch="Raising.IsForm" target="PlayerController" key="guardian" equals="1" timeoutFrames="20"/>
 	<Expect watch="Session.Flag" key="meadow.sproutGuardian" equals="1"/>
 	<DevCommand line="raise.inherit PlayerController PlayerController" expect="Failed"/> <!-- 자기 자신은 상대가 아니다 -->

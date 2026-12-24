@@ -11,136 +11,12 @@
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/UI/WidgetTree/Widget.h"
+#include "Engine/World/Object/Component/AnimatedValue.h"
 
 #include "Foundation/Reflection/ReflectValueBinding.h"
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
-
-namespace sw
-{
-    namespace
-    {
-        struct UIAnimatedPropertyInternal
-        {
-            static constexpr uint8 kMaxComponentCount = UIAnimatedValue::kMaxComponentCount;
-
-            /**
-             * @brief 성분으로 섞는 필드의 성분 수입니다. 아니면 0 입니다(글로 바꿔 끝에 갈아 끼운다).
-             * @details `ReflectBuiltins.xxx` 의 Interp 역할과 Layout 이 정한다 — 실수 num · angle 은 1, f32 는 멤버 수(4 이하), 정수 num 은 0. 쿼터니언은 성분 직선 보간이 회전 보간이 아니라 뺀다
-             *          (시퀀서는 slerp 로 섞는다, `PropertyRoleUtil`).
-             */
-            static uint8 findComponentCount( const ReflectBuiltinIndex builtinIndex )
-            {
-                const ReflectBuiltinTraits traits = ReflectBuiltinTraitTable::get( builtinIndex );
-                if ( traits.hasRole( ReflectBuiltinRole::Interp ) == false || builtinIndex == ReflectBuiltinIndex::kquaternion )
-                    return 0;
-                switch ( traits._layout )
-                {
-                    case ReflectBuiltinLayout::Number:
-                    {
-                        // 정수 칸은 성분으로 섞지 않고 끝에서 바꾼다(Discrete) — 반올림한 중간값은 UI 에 뜻이 없고, int64 · uint64 는 float32 성분을 거치면 2^24 넘는 값이 깨진다.
-                        // 시퀀서 값 트랙(`PropertyRoleUtil`)은 그 타입 그대로 섞는다.
-                        return ReflectBuiltinInfo::isBuiltinInteger( builtinIndex ) ? 0 : 1;
-                    }
-                    case ReflectBuiltinLayout::Angle:
-                    {
-                        return 1;
-                    }
-                    case ReflectBuiltinLayout::Float32:
-                    {
-                        const uint8 count = ReflectBuiltinInfo::getBuiltinComponentCount( builtinIndex );
-                        return count <= kMaxComponentCount ? count : 0;
-                    }
-                    case ReflectBuiltinLayout::None:
-                    case ReflectBuiltinLayout::Int32:
-                    case ReflectBuiltinLayout::Ticks:
-                    {
-                        break;
-                    }
-                }
-                return 0;
-            }
-
-            /** @brief 성분으로 섞는 내장 타입 값 @p pValue 를 성분으로 읽습니다(@p count 는 `resolve` 가 `findComponentCount` 로 정해 `_componentCount` 에 둔 0 이 아닌 성분 수). */
-            static void readComponents( const ReflectBuiltinIndex builtinIndex, const uint8 count, const void* pValue, float32 ( &outArrComponent )[kMaxComponentCount] )
-            {
-                switch ( ReflectBuiltinTraitTable::get( builtinIndex )._layout )
-                {
-                    case ReflectBuiltinLayout::Number:
-                    {
-                        float64 number = 0.0;
-                        if ( ReflectBuiltinInfo::readNumber( builtinIndex, pValue, number ) )
-                            outArrComponent[0] = static_cast<float32>( number );
-                        return;
-                    }
-                    case ReflectBuiltinLayout::Angle:
-                    {
-                        outArrComponent[0] = static_cast<const Radians*>( pValue )->radians(); // 성분은 라디안으로 섞는다(키 글은 도로 읽힌다)
-                        return;
-                    }
-                    case ReflectBuiltinLayout::Float32:
-                    {
-                        const float32* pComponent = static_cast<const float32*>( pValue ); // f32 Layout 은 빈틈 없는 float32 성분이다(`ReflectedValue.cpp` 가 컴파일 때 본다)
-                        for ( uint8 index = 0; index < count; ++index )
-                        {
-                            outArrComponent[index] = pComponent[index];
-                        }
-                        return;
-                    }
-                    case ReflectBuiltinLayout::None:
-                    case ReflectBuiltinLayout::Int32:
-                    case ReflectBuiltinLayout::Ticks:
-                    {
-                        return;
-                    }
-                }
-            }
-
-            /** @brief 성분을 내장 타입 값 @p pValue 에 씁니다. 바뀌었으면 true 입니다(num 은 실수 칸만 온다 — `findComponentCount`). */
-            [[nodiscard]] static bool writeComponents( const ReflectBuiltinIndex builtinIndex, const uint8 count, void* pValue, const float32 ( &arrComponent )[kMaxComponentCount] )
-            {
-                float32 arrCurrent[kMaxComponentCount]{};
-                readComponents( builtinIndex, count, pValue, arrCurrent );
-                bool bSame = true;
-                for ( uint8 index = 0; index < count; ++index )
-                {
-                    bSame = bSame && arrCurrent[index] == arrComponent[index];
-                }
-                if ( bSame )
-                    return false;
-                switch ( ReflectBuiltinTraitTable::get( builtinIndex )._layout )
-                {
-                    case ReflectBuiltinLayout::Number:
-                    {
-                        return ReflectBuiltinInfo::writeNumber( builtinIndex, pValue, static_cast<float64>( arrComponent[0] ) );
-                    }
-                    case ReflectBuiltinLayout::Angle:
-                    {
-                        *static_cast<Radians*>( pValue ) = Radians::fromRadians( arrComponent[0] );
-                        return true;
-                    }
-                    case ReflectBuiltinLayout::Float32:
-                    {
-                        float32* pComponent = static_cast<float32*>( pValue );
-                        for ( uint8 index = 0; index < count; ++index )
-                        {
-                            pComponent[index] = arrComponent[index];
-                        }
-                        return true;
-                    }
-                    case ReflectBuiltinLayout::None:
-                    case ReflectBuiltinLayout::Int32:
-                    case ReflectBuiltinLayout::Ticks:
-                    {
-                        break;
-                    }
-                }
-                return false;
-            }
-        };
-    } // namespace
-} // namespace sw
 
 namespace sw
 {
@@ -168,7 +44,7 @@ namespace sw
         }
         const PropertyInfo&       leaf         = outProperty._path.getLeafProperty();
         const ReflectBuiltinIndex builtinIndex = leaf.resolveValueFacts( engine::getSubsystem<TypeRegistry>() )._builtinIndex;
-        const uint8               count        = leaf._bIsBitField == SW_TRUE ? 0 : UIAnimatedPropertyInternal::findComponentCount( builtinIndex );
+        const uint8               count        = leaf._bIsBitField == SW_TRUE ? 0 : static_cast<uint8>( ReflectedAnimation::findInterpolatedCount( builtinIndex ) );
         outProperty._kind                      = count > 0 ? UIAnimatedValueKind::Float : UIAnimatedValueKind::Discrete;
         outProperty._componentCount            = count;
         outProperty._builtinIndex              = count > 0 ? builtinIndex : ReflectBuiltinIndex::kNone;
@@ -190,7 +66,7 @@ namespace sw
         const PropertyInfo& leaf = _path.getLeafProperty();
         if ( ValueSerializer::parseTextValue( MutableValueAddress{ &scratch }, leaf._typeName, text, SerializeContext::getDefault( SerializePurpose::Authoring ) ) == false )
             return false;
-        UIAnimatedPropertyInternal::readComponents( _builtinIndex, _componentCount, &scratch, outValue._arrComponent );
+        ReflectedAnimation::readComponents( _builtinIndex, _componentCount, &scratch, outValue._arrComponent );
         return true;
     }
 
@@ -204,7 +80,7 @@ namespace sw
         if ( pOwner == nullptr )
             return value;
         if ( _kind == UIAnimatedValueKind::Float )
-            UIAnimatedPropertyInternal::readComponents( _builtinIndex, _componentCount, leaf.getRawPointer( pOwner ), value._arrComponent );
+            ReflectedAnimation::readComponents( _builtinIndex, _componentCount, leaf.getRawPointer( pOwner ), value._arrComponent );
         else
             value._text = PropertySerializer::formatPropertyText( leaf, ObjectAddress{ pOwner }, SerializeContext::getDefault( SerializePurpose::Authoring ) );
         return value;
@@ -221,7 +97,7 @@ namespace sw
         bool bChanged = false;
         if ( _kind == UIAnimatedValueKind::Float )
         {
-            bChanged = UIAnimatedPropertyInternal::writeComponents( _builtinIndex, _componentCount, leaf.getRawPointer( pOwner ), value._arrComponent );
+            bChanged = ReflectedAnimation::writeComponents( _builtinIndex, _componentCount, leaf.getRawPointer( pOwner ), value._arrComponent );
         }
         else
         {
@@ -243,6 +119,6 @@ namespace sw
         BlendCurveDef curveDef{};
         curveDef._curve    = curve;
         curveDef._duration = Duration::fromSeconds( 1 );
-        return curveDef.evaluateWeight( normalizedTime );
+        return curveDef.evaluateEasing( normalizedTime );
     }
 } // namespace sw

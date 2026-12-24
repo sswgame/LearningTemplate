@@ -144,6 +144,8 @@ namespace sw
     constexpr uint32 kSequenceLensChannelCount = kSequenceLensShiftY + 1;
     /** @brief 키 트랙 한 줄이 가질 수 있는 가장 많은 채널 수입니다(값 버퍼의 크기). */
     constexpr uint32 kSequenceMaxChannelCount = kSequenceTransformChannelCount;
+    /** @brief 프로퍼티 트랙의 채널 수 상한입니다(`AnimatedValue::kMaxChannelCount` 와 같다). */
+    constexpr uint32 kSequencePropertyChannelLimit = 4;
     /** @brief 키를 "그 프레임에 있다" 고 보는 시각 차입니다. 키는 정수 프레임에 찍히므로 반 프레임이면 이웃 키와 겹치지 않습니다. */
     constexpr float32 kSequenceKeyFrameTolerance = 0.5f;
 
@@ -302,6 +304,8 @@ namespace sw
 
         /** @brief 종류의 채널 수입니다. 모르는 종류면 0 입니다. */
         static uint32 getChannelCount( SequenceTrackKind kind );
+        /** @brief 그 종류의 트랙이 채널 @p channelCount 개를 가질 수 있는지입니다. 프로퍼티 트랙은 대상 값의 성분 수라 1 ~ `kSequencePropertyChannelLimit` 입니다. */
+        [[nodiscard]] static bool supportsChannelCount( SequenceTrackKind kind, size_t channelCount );
         /** @brief 두 키 시각이 같은 키 프레임인지입니다(`kSequenceKeyFrameTolerance` 안). */
         [[nodiscard]] static bool isSameKeyFrame( float32 left, float32 right );
         /** @brief 채널 이름입니다(트랜스폼 · 렌즈는 채널 이름, 프로퍼티는 프로퍼티 경로). 범위 밖이면 "?" 입니다. */

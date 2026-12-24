@@ -4,6 +4,7 @@
   py -3 -m Scripts online-service-session run                                   # 기본: Hub, 메모리 저장소
   py -3 -m Scripts online-service-session run --server-config <서버 설정 경로>   # 저장소 · 캐시 · 키트 · 제공자를 그 설정이 고른다(sqlite · postgres · resp 도 같은 길)
   py -3 -m Scripts online-service-session people                                 # 서버 하나 · 클라이언트 둘: 친구 신청 → 수락, 금화 거래 정산 → 모자란 거래는 잠글 때 거절
+  py -3 -m Scripts online-service-session room                                   # 허브의 방 설정 초안 → 방 만들기 → 매치 서버가 설정을 적용(ctest `Net.onlineService.room`)
 
 설정은 코드가 만들지 않고 파일을 쓴다(`Config/Server/Online/<게임>.json` 과 옆 `.online.json`) — 포트만 빈 것으로 바꾼 사본을 출력 폴더에 쓴다. 저장 키트(`Game_Server_SQLStore` · `Game_Server_CacheStore`)는 Hub 매니페스트가 켠다(`_listModuleOverride`).
 `Config/Server/Online/Hub.external.json` 이 Postgres · RESP · 영수증 · 푸시를 모두 고른 견본이다 - 끝점과 환경 변수의 값은 운영자가 준다. 없으면 서버가 까닭을 남기고 기동하지 못한다.
@@ -34,11 +35,13 @@ from network_sessions.network_test_items import CtestItem
 _DEFAULT_CONFIG = "Config/Server/Online/Hub.json"
 _RUN_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/online_run.scenario.xml"
 _PEOPLE_SCENARIOS = (f"{PAIR_SCENARIO_FOLDER}/people_first.scenario.xml", f"{PAIR_SCENARIO_FOLDER}/people_second.scenario.xml")
-_ALLOWED_IDS = frozenset({"LoginTicketKey.AccountKitNoTicketKeySecretEnvironment"}) | SERVER_ON_SHARED_HOST_LOG_IDS
+_ROOM_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/online_room.scenario.xml"
+_ALLOWED_IDS =frozenset({"LoginTicketKey.AccountKitNoTicketKeySecretEnvironment"}) | SERVER_ON_SHARED_HOST_LOG_IDS
 
 _RUN_ITEM = CtestItem(("online-service-session", "run"), 900, (_RUN_SCENARIO,))
 _PEOPLE_ITEM = CtestItem(("online-service-session", "people"), 900, _PEOPLE_SCENARIOS)
-CTEST_ITEMS = (_RUN_ITEM, _PEOPLE_ITEM)
+_ROOM_ITEM = CtestItem(("online-service-session", "room"), 900, (_ROOM_SCENARIO,))
+CTEST_ITEMS = (_RUN_ITEM, _PEOPLE_ITEM, _ROOM_ITEM)
 
 
 def write_server_config(out_dir: Path, server_config: Path) -> tuple[Path, int]:
@@ -116,14 +119,35 @@ def _run_people(argument: argparse.Namespace) -> int:
     return _finish(server, [first, second], problems, "friend request -> accept -> list, gold trade settled, short trade refused, no unexpected errors or warnings")
 
 
+def _run_room(argument: argparse.Namespace) -> int:
+    problems: list[str] = []
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/room", budget_seconds=_ROOM_ITEM.session_seconds) as group:
+        list_exe = group.require("Server", "App")
+        if list_exe is None:
+            return int(ExitCode.USAGE_ERROR)
+        started = _start_server(group, list_exe[0], argument.server_config, app_arguments.variable("gv_firstMinigame", MATCH_MINIGAME))
+        if started is None:
+            return int(ExitCode.FAILURE)
+        server, service_port = started
+        client = group.start_scenario("client", list_exe[1], _ROOM_SCENARIO, {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"})
+        client.wait(SESSION_SCENARIO_SECONDS)
+        server.stop()
+    if server.count_log("Shooter.RoomRuleApplied") == 0:
+        problems.append("the match server did not apply the room settings of the lobby")
+    if server.count_log("Shooter.MatchScoreReported") != 0:
+        problems.append("the match server ranked the score of a room that changed the rules")
+    return _finish(server, [client], problems, "room draft -> lobby -> match server applies the room rules with no unexpected errors or warnings")
+
+
 class OnlineServiceSessionCommand(Command):
     name = "online-service-session"
-    help = "온라인 로컬 실행 — 전용 서버와 게임 클라이언트를 띄워 로그인 → 키트 호출까지 돈다. 저장소 · 키트 · 제공자는 --server-config 가 고른다(run · people)"
+    help = "온라인 로컬 실행 — 전용 서버와 게임 클라이언트를 띄워 로그인 → 키트 호출까지 돈다. 저장소 · 키트 · 제공자는 --server-config 가 고른다(run · people · room)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("mode", choices=("run", "people"), help="run: 로그인 → 우편 목록 → 매칭 → 순위표, people: 클라이언트 둘의 친구 · 거래")
+        parser.add_argument("mode", choices=("run", "people", "room"), help="run: 로그인 → 우편 목록 → 매칭 → 순위표, people: 클라이언트 둘의 친구 · 거래, room: 방 설정으로 방을 만들어 매치 서버가 적용")
         parser.add_argument("--server-config", default=_DEFAULT_CONFIG, help="서버 설정(옆 .online.json 과 함께) — 저장소 · 키트 · 제공자를 고른다(people 은 시드 계정 둘이 있어야 한다)")
         parser.add_argument("--preset", default=DEFAULT_PRESET, help="빌드 프리셋(build/<프리셋>/Bin 의 Server · App 을 쓴다)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        return _run_people(args) if args.mode == "people" else _run(args)
+        run_mode = {"run": _run, "people": _run_people, "room": _run_room}
+        return run_mode[args.mode](args)

@@ -33,6 +33,8 @@ namespace sw
 
         // OnlineProtocolClient 의 훅
         void onPush( SocialMethod::Notification, const SocialNotification& body ) { _notificationBuffer.push( body ); }
+        // OnlineClientService
+        void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override { _notificationBuffer.clear(); }
 
     private:
         NotificationBuffer<SocialNotification> _notificationBuffer; ///< 서버 푸시라 게임이 꺼내지 않으면 최근 것만 남긴다

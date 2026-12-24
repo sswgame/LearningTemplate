@@ -105,7 +105,14 @@ namespace sw
         const bool bFundingOk   = message._fundingHolder.isValid() && message._fundingHolder._kind != LedgerHolderKind::Sink;
         const bool bReturnOk    = message._expiryAction != ServiceMailExpiryAction::ReturnToSender || message._fundingHolder._kind == LedgerHolderKind::Account;
         const bool bRecipientOk = message._recipientAccountID != 0 && message._fundingHolder != LedgerHolder::makeAccount( message._recipientAccountID );
-        const bool bInvalidMail = bExpiryOk == false || bFundingOk == false || bReturnOk == false || bRecipientOk == false;
+        const bool bArrivalOk   = message._available.count() == 0 || ( message._available >= message._created && ( message._expires.count() == 0 || message._expires > message._available ) );
+        // 착불은 다른 계정이 맡긴 첨부에만 있다. 수량이 있으면 자산이 있어야 한다
+        const LedgerAssetAmount& due       = message._feeDue;
+        const bool               bNoDue    = due._amount == 0 && due._assetID.isEmpty();
+        const bool               bDueValid = due._assetID.isValidAmount( due._amount ) && message._fundingHolder._kind == LedgerHolderKind::Account && message._listAttachment.empty() == false;
+        const bool               bDueOk    = bNoDue || bDueValid;
+
+        const bool bInvalidMail = bExpiryOk == false || bFundingOk == false || bReturnOk == false || bRecipientOk == false || bArrivalOk == false || bDueOk == false;
         if ( bInvalidMail || LedgerHolder::isValidEscrowToken( message._idempotencyKey ) == false )
             return false;
         return isValidContent( message._titleKey, message._body, message._senderName, message._listAttachment );
@@ -144,19 +151,16 @@ namespace sw
     }
 
     LedgerResult ServiceMail::stageSend( IServiceStoreConnection& connection, const ServiceMailMessage& message, ServiceTransaction& inoutTransaction, string& outMailKey,
-                                         bool& outbReplayed )
+                                         bool& outbReplayed, const vector<LedgerPosting>& listFeePosting )
     {
         outMailKey.clear();
         outbReplayed = false;
         if ( isValidMessage( message ) == false )
             return LedgerResult::Invalid;
 
-        const ServiceMailSentKey sentKey{ message._recipientAccountID, message._idempotencyKey };
-        ServiceMailSentRecord    sentRecord;
-        const ServiceStoreResult sentRead = getSentTable().read( connection, sentKey.view(), sentRecord );
+        const ServiceStoreResult sentRead = readSent( connection, message._recipientAccountID, message._idempotencyKey, outMailKey );
         if ( sentRead == ServiceStoreResult::Ok )
         {
-            outMailKey   = std::move( sentRecord._mailKey );
             outbReplayed = true;
             return LedgerResult::Ok;
         }
@@ -168,6 +172,8 @@ namespace sw
         const string&            mailKey = mailItemKey.str();
         ServiceTransaction       pending;
         const bool               bEscrow = message._fundingHolder._kind != LedgerHolderKind::Mint && message._listAttachment.empty() == false;
+        if ( bEscrow == false && listFeePosting.empty() == false )
+            return LedgerResult::Invalid;
         if ( bEscrow )
         {
             LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy(); // 첨부는 맡김으로만 간다
@@ -180,6 +186,10 @@ namespace sw
             const LedgerHolder escrow = makeEscrowHolder( mailKey );
             if ( addAttachmentLegs( message._listAttachment, message._fundingHolder, escrow, request ) == false )
                 return LedgerResult::Invalid;
+            for ( const LedgerPosting& fee : listFeePosting )
+            {
+                request.addPosting( fee._from, fee._to, fee._assetID, fee._amount );
+            }
             LedgerTransferResult result;
             const LedgerResult   staged = Ledger::stageTransfer( connection, request, pending, result );
             if ( staged != LedgerResult::Ok )
@@ -195,11 +205,10 @@ namespace sw
         stored._message = message;
         stored._state   = ServiceMailState::Unread;
         pending.put( getMailTable(), mailKey, stored, ServiceRecord::kAbsentVersion );
-        pending.put( getSentTable(), sentKey.view(), ServiceMailSentRecord{ mailKey, {} }, ServiceRecord::kAbsentVersion );
-        pending.put( getSentExpiryTable(), ServiceTTLRule::makeTTLIndexKey( message._created, sentKey.view() ), ServiceRecord::kAnyVersion );
+        stageSentMarker( message._recipientAccountID, message._idempotencyKey, mailKey, message._created, pending );
         if ( message._expires.count() > 0 )
             pending.put( getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( message._expires, mailKey ), ServiceRecord::kAbsentVersion );
-        pending.put( getNotificationTable(), ServiceTTLRule::makeTTLIndexKey( message._created, mailKey ), // 키 모양(시각 16 진 + 우편 키)이 TTL 색인과 같다
+        pending.put( getNotificationTable(), ServiceTTLRule::makeTTLIndexKey( getArrivalTime( message ), mailKey ), // 키 모양(시각 16 진 + 우편 키)이 TTL 색인과 같다
                      ServiceMailNotificationRecord{ message._titleKey, {} }, ServiceRecord::kAbsentVersion );
 
         const size_t totalWriteCount = inoutTransaction.getWrites().size() + pending.getWrites().size();
@@ -210,13 +219,30 @@ namespace sw
         return LedgerResult::Ok;
     }
 
+    ServiceStoreResult ServiceMail::readSent( IServiceStoreConnection& connection, uint64 accountID, string_view idempotencyKey, string& outMailKey )
+    {
+        const ServiceMailSentKey sentKey{ accountID, idempotencyKey };
+        ServiceMailSentRecord    sentRecord;
+        const ServiceStoreResult read = getSentTable().read( connection, sentKey.view(), sentRecord );
+        if ( read == ServiceStoreResult::Ok )
+            outMailKey = std::move( sentRecord._mailKey );
+        return read;
+    }
+
+    void ServiceMail::stageSentMarker( uint64 accountID, string_view idempotencyKey, const string& mailKey, UnixMilliseconds created, ServiceTransaction& inoutTransaction )
+    {
+        const ServiceMailSentKey sentKey{ accountID, idempotencyKey };
+        inoutTransaction.put( getSentTable(), sentKey.view(), ServiceMailSentRecord{ mailKey, {} }, ServiceRecord::kAbsentVersion );
+        inoutTransaction.put( getSentExpiryTable(), ServiceTTLRule::makeTTLIndexKey( created, sentKey.view() ), ServiceRecord::kAnyVersion );
+    }
+
     const ServiceRecordTable<ServiceMailNotificationRecord>& ServiceMail::getNotificationTable()
     {
         static const ServiceRecordTable<ServiceMailNotificationRecord> s_table{ "mail_notice" };
         return s_table;
     }
 
-    ServiceStoreResult ServiceMail::claimNotifications( IServiceStoreConnection& connection, int32 maxCount, vector<ServiceMailNotification>& outListNotification )
+    ServiceStoreResult ServiceMail::claimNotifications( IServiceStoreConnection& connection, UnixMilliseconds now, int32 maxCount, vector<ServiceMailNotification>& outListNotification )
     {
         outListNotification.clear();
         const int32              batchCount = maxCount < ServiceTransaction::kMaxWriteCount ? maxCount : ServiceTransaction::kMaxWriteCount;
@@ -228,13 +254,15 @@ namespace sw
         vector<ServiceMailNotification> listNotification;
         for ( const ServiceRecord& record : listRecord )
         {
-            transaction.erase( getNotificationTable(), record._key, record._version );
-            UnixMilliseconds              created{};
+            UnixMilliseconds              arrival{};
             string_view                   mailKey;
             uint64                        recipientAccountID = 0;
             ServiceMailNotificationRecord stored;
-            const bool                    bReadable = ServiceTTLRule::parseTTLIndexKey( record._key, created, mailKey ) && parseRecipient( mailKey, recipientAccountID ) &&
-                                   getNotificationTable().decode( record, stored );
+            const bool                    bKeyOk = ServiceTTLRule::parseTTLIndexKey( record._key, arrival, mailKey );
+            if ( bKeyOk && arrival > now )
+                break; // 키가 도착 시각 순이라 뒤는 모두 배송 중이다
+            transaction.erase( getNotificationTable(), record._key, record._version );
+            const bool bReadable = bKeyOk && parseRecipient( mailKey, recipientAccountID ) && getNotificationTable().decode( record, stored );
             if ( bReadable == false )
             {
                 // 알림은 푸시 힌트일 뿐이고 우편은 우편함에 남는다. 남기면 앞자리를 막아 뒤 알림이 모두 멈추므로 지우기만 한다
@@ -246,6 +274,8 @@ namespace sw
             notification._titleKey                = std::move( stored._titleKey );
             notification._recipientAccountID      = recipientAccountID;
         }
+        if ( transaction.getWrites().empty() )
+            return ServiceStoreResult::Ok;
         const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
         if ( committed == ServiceStoreResult::Ok )
             outListNotification = std::move( listNotification );

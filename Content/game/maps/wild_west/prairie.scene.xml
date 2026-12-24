@@ -108,6 +108,7 @@
 					<PlayerControllerComponent _localID="4811566279812111972" _componentName="PlayerControllerComponent" _bActive="true" _playerIndex="0" _bManageViewTarget="false" />
 					<WalletComponent _localID="5291973908594363156" _componentName="WalletComponent" _bActive="true" />
 					<ReputationComponent _localID="8045878249316176025" _componentName="ReputationComponent" _bActive="true" />
+					<InventoryComponent _localID="6105517398214400001" _componentName="InventoryComponent" _bActive="true" _openSlotCount="16" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -255,6 +256,10 @@
 							<item>West.Carry</item>
 							<item>West.DeadEye</item>
 							<item>West.Care</item>
+							<item>West.Greet</item>
+							<item>West.Taunt</item>
+							<item>West.Calm</item>
+							<item>West.Provoke</item>
 						</_listButton>
 						<_listAnalog />
 					</PawnComponent>
@@ -284,6 +289,25 @@
 							</_listTag>
 						</_grabbableTags>
 					</GrabberComponent>
+					<GoodsDisplayComponent _localID="720000000000000001" _componentName="GoodsDisplayComponent" _bActive="true" />
+					<MeshComponent _localID="710000000000000001" _componentName="paper_bag_1" _bActive="true" _localPosition="0.42,0.85,0.1" _localRotation="0,0,0" _localScale="0.25,0.3,0.18"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#19b3407eb1f9cd74" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="710000000000000002" _componentName="rifle_1" _bActive="true" _localPosition="0,1.15,-0.35" _localRotation="0,0,0" _localScale="0.1,1.1,0.1"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#19b3407eb1f9cd74" _meshID="Cube" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="710000000000000003" _componentName="duster_1" _bActive="true" _localPosition="0,0.85,0" _localRotation="0,0,0" _localScale="0.66,0.75,0.66"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#19b3407eb1f9cd74" _meshID="Cube" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="710000000000000004" _componentName="stetson_1" _bActive="true" _localPosition="0,2.12,0" _localRotation="0,0,0" _localScale="0.95,0.1,0.95"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#19b3407eb1f9cd74" _meshID="Cube" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="710000000000000005" _componentName="hair_slick_1" _bActive="true" _localPosition="0,1.78,0.3" _localRotation="0,0,0" _localScale="0.3,0.14,0.15"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#19b3407eb1f9cd74" _meshID="Cube" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="710000000000000006" _componentName="tattoo_eagle_1" _bActive="true" _localPosition="-0.32,1.0,0" _localRotation="0,0,0" _localScale="0.08,0.22,0.22"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#19b3407eb1f9cd74" _meshID="Cube" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -388,6 +412,38 @@
 					                        _seed="7"
 					                        _gallopAbility="None"
 					                        _resumeGallopRatio="0.3" />
+					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="Cargo" _reach="1.5" />
+					<GoodsDisplayComponent _localID="720000000000000001" _componentName="GoodsDisplayComponent" _bActive="true" />
+					<MeshComponent _localID="710000000000000001" _componentName="jerky_1" _bActive="true" _localPosition="-0.45,1.3,-0.20" _localRotation="0,0,0" _localScale="0.15,0.25,0.25"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="710000000000000002" _componentName="jerky_2" _bActive="true" _localPosition="0.45,1.3,-0.20" _localRotation="0,0,0" _localScale="0.15,0.25,0.25"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="710000000000000003" _componentName="jerky_3" _bActive="true" _localPosition="-0.45,1.3,-0.35" _localRotation="0,0,0" _localScale="0.15,0.25,0.25"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="710000000000000004" _componentName="jerky_4" _bActive="true" _localPosition="0.45,1.3,-0.35" _localRotation="0,0,0" _localScale="0.15,0.25,0.25"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="710000000000000005" _componentName="rifle_1" _bActive="true" _localPosition="0.5,1.4,0.1" _localRotation="0,0,0" _localScale="0.08,0.08,1.1"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="710000000000000006" _componentName="rifle_2" _bActive="true" _localPosition="-0.5,1.4,0.1" _localRotation="0,0,0" _localScale="0.08,0.08,1.1"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="710000000000000007" _componentName="duster_1" _bActive="true" _localPosition="0,1.75,-0.45" _localRotation="0,0,0" _localScale="0.8,0.25,0.3"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="710000000000000008" _componentName="duster_2" _bActive="true" _localPosition="0,2.0,-0.45" _localRotation="0,0,0" _localScale="0.8,0.25,0.3"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="710000000000000009" _componentName="stetson_1" _bActive="true" _localPosition="0.3,1.8,-0.7" _localRotation="0,0,0" _localScale="0.4,0.14,0.4"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="710000000000000010" _componentName="stetson_2" _bActive="true" _localPosition="-0.3,1.8,-0.7" _localRotation="0,0,0" _localScale="0.4,0.14,0.4"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -542,7 +598,14 @@
 					                          _regionBaseTemperature="22"
 					                          _dayLength="1440"
 					                          _witnessSightRange="12"
-					                          _startingMoney="20" _honorTierSound="WesternHonorTier">
+					                          _startingMoney="20"
+					                          _shopDataPath="guid:e2bf9553dbcbdb2a226457a98581b645" _shopID="frontier_general" _unpaidCrime="theft" _storeLeaveRange="8" _shopkeeper="208" _honorTierSound="WesternHonorTier">
+						<_arrSocialButton>
+							<entry key="Greet">West.Greet</entry>
+							<entry key="Taunt">West.Taunt</entry>
+							<entry key="Calm">West.Calm</entry>
+							<entry key="Provoke">West.Provoke</entry>
+						</_arrSocialButton>
 						<_arrEventSound>
 							<entry key="Witnessed">WesternWitnessed</entry>
 							<entry key="Unwitnessed"></entry>
@@ -1348,6 +1411,127 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<!-- 보안관서 구금: 항복 · 탈옥 · 보석 · 형기 자리(wild_west_outlaw 시나리오가 차례로 쓴다). -->
+		<entity id="136" name="SurrenderDesk">
+			<GameObject _schemaVersion="0" _name="SurrenderDesk" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
+					                _bActive="true"
+					                _localPosition="70,0,10"
+					                _localRotation="0,0,0"
+					                _localScale="1,1,1"
+					                _attachOwner="None"
+					                _attachOwnerID="0"
+					                _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,0.9,0"
+					               _localRotation="0,0,0"
+					               _localScale="0.8,1.8,0.8"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="Cube"
+					               _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
+					                      _bActive="true"
+					                      _kind="Surrender" _reach="2.5" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="137" name="JailDoor">
+			<GameObject _schemaVersion="0" _name="JailDoor" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
+					                _bActive="true"
+					                _localPosition="70,0,16"
+					                _localRotation="0,0,0"
+					                _localScale="1,1,1"
+					                _attachOwner="None"
+					                _attachOwnerID="0"
+					                _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,0.9,0"
+					               _localRotation="0,0,0"
+					               _localScale="0.8,1.8,0.8"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="Cube"
+					               _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
+					                      _bActive="true"
+					                      _kind="Escape" _reach="2.5" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="138" name="BailClerk">
+			<GameObject _schemaVersion="0" _name="BailClerk" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
+					                _bActive="true"
+					                _localPosition="70,0,22"
+					                _localRotation="0,0,0"
+					                _localScale="1,1,1"
+					                _attachOwner="None"
+					                _attachOwnerID="0"
+					                _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,0.9,0"
+					               _localRotation="0,0,0"
+					               _localScale="0.8,1.8,0.8"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="Cube"
+					               _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
+					                      _bActive="true"
+					                      _kind="PayBail" _reach="2.5" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="139" name="JailBunk">
+			<GameObject _schemaVersion="0" _name="JailBunk" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
+					                _bActive="true"
+					                _localPosition="70,0,28"
+					                _localRotation="0,0,0"
+					                _localScale="1,1,1"
+					                _attachOwner="None"
+					                _attachOwnerID="0"
+					                _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,0.4,0"
+					               _localRotation="0,0,0"
+					               _localScale="0.8,0.8,0.8"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="Cube"
+					               _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
+					                      _bActive="true"
+					                      _kind="ServeSentence" _reach="2.5" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 		<!-- 금고(SafeBox) 옆 현금 상자. Strongbox · SafeBox 에 이어 털면 수배가 2 단계(보면 쏘는 추적), 3 단계(현상금 사냥꾼)로 오른다(*.western.xml Pursuit). -->
 		<entity id="135" name="CashBox">
 			<GameObject _schemaVersion="0" _name="CashBox" _bActive="true" _bAlwaysLoaded="true">
@@ -1636,6 +1820,238 @@
 			<GameObject _schemaVersion="0" _name="SandDrift" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="8,0.02,6" _localRotation="0,0,0" _localScale="8,1,6" _attachOwner="None" _attachComponent="None" _meshID="Plane" _materialPath="guid:ea6841dfdce71923d283e1300ce309ec" _boundsRadius="0.866" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 서쪽 마을 잡화점(automation/wild_west/wild_west_store) — 계산대에서 8 m 를 벗어나면 가게를 나간 것이다. 점원은 -Z 를 본다. -->
+		<entity id="200" name="StoreCounter">
+			<GameObject _schemaVersion="0" _name="StoreCounter" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-60,0,40" _localRotation="0,0,0" _localScale="1,1,1"
+					                _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.45,0" _localRotation="0,0,0" _localScale="1.3,0.9,0.6"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="Checkout" _reach="1.5" />
+					<GoodsDisplayComponent _localID="720000000000000001" _componentName="GoodsDisplayComponent" _bActive="true" />
+					<MeshComponent _localID="710000000000000001" _componentName="jerky_1" _bActive="true" _localPosition="-0.22,1.0,0" _localRotation="0,0,0" _localScale="0.12,0.12,0.2"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="710000000000000002" _componentName="jerky_2" _bActive="true" _localPosition="-0.07,1.0,0" _localRotation="0,0,0" _localScale="0.12,0.12,0.2"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="710000000000000003" _componentName="jerky_3" _bActive="true" _localPosition="0.08,1.0,0" _localRotation="0,0,0" _localScale="0.12,0.12,0.2"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="710000000000000004" _componentName="jerky_4" _bActive="true" _localPosition="0.22,1.0,0" _localRotation="0,0,0" _localScale="0.12,0.12,0.2"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="710000000000000005" _componentName="rifle_1" _bActive="true" _localPosition="0,1.0,0.22" _localRotation="0,0,0" _localScale="1.1,0.08,0.08"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="710000000000000006" _componentName="duster_1" _bActive="true" _localPosition="0.45,1.02,0" _localRotation="0,0,0" _localScale="0.35,0.14,0.35"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="710000000000000007" _componentName="stetson_1" _bActive="true" _localPosition="-0.45,1.0,0" _localRotation="0,0,0" _localScale="0.35,0.12,0.35"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="710000000000000008" _componentName="hair_slick_1" _bActive="true" _localPosition="-0.2,1.0,-0.22" _localRotation="0,0,0" _localScale="0.14,0.1,0.14"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="710000000000000009" _componentName="tattoo_eagle_1" _bActive="true" _localPosition="0.2,1.0,-0.22" _localRotation="0,0,0" _localScale="0.14,0.04,0.14"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="201" name="ShelfJerky">
+			<GameObject _schemaVersion="0" _name="ShelfJerky" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-64,0,40" _localRotation="0,0,0" _localScale="1,1,1"
+					                _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.45,0" _localRotation="0,0,0" _localScale="1.3,0.9,0.6"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="PickGoods" _goods="jerky" _reach="1.5" />
+					<GoodsDisplayComponent _localID="720000000000000001" _componentName="GoodsDisplayComponent" _bActive="true" />
+					<MeshComponent _localID="710000000000000001" _componentName="jerky_1" _bActive="true" _localPosition="-0.45,1.0,0" _localRotation="0,0,0" _localScale="0.15,0.2,0.2"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="710000000000000002" _componentName="jerky_2" _bActive="true" _localPosition="-0.15,1.0,0" _localRotation="0,0,0" _localScale="0.15,0.2,0.2"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="710000000000000003" _componentName="jerky_3" _bActive="true" _localPosition="0.15,1.0,0" _localRotation="0,0,0" _localScale="0.15,0.2,0.2"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="710000000000000004" _componentName="jerky_4" _bActive="true" _localPosition="0.45,1.0,0" _localRotation="0,0,0" _localScale="0.15,0.2,0.2"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="202" name="ShelfRifle">
+			<GameObject _schemaVersion="0" _name="ShelfRifle" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-64,0,44" _localRotation="0,0,0" _localScale="1,1,1"
+					                _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.45,0" _localRotation="0,0,0" _localScale="1.3,0.9,0.6"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="PickGoods" _goods="rifle" _reach="1.5" />
+					<GoodsDisplayComponent _localID="720000000000000001" _componentName="GoodsDisplayComponent" _bActive="true" />
+					<MeshComponent _localID="710000000000000001" _componentName="rifle_1" _bActive="true" _localPosition="-0.20,1.4,0" _localRotation="0,0,0" _localScale="0.1,1.0,0.1"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="710000000000000002" _componentName="rifle_2" _bActive="true" _localPosition="0.20,1.4,0" _localRotation="0,0,0" _localScale="0.1,1.0,0.1"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="203" name="RackDuster">
+			<GameObject _schemaVersion="0" _name="RackDuster" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-64,0,36" _localRotation="0,0,0" _localScale="1,1,1"
+					                _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.45,0" _localRotation="0,0,0" _localScale="1.3,0.9,0.6"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="PickGoods" _goods="duster" _reach="1.5" />
+					<GoodsDisplayComponent _localID="720000000000000001" _componentName="GoodsDisplayComponent" _bActive="true" />
+					<MeshComponent _localID="710000000000000001" _componentName="duster_1" _bActive="true" _localPosition="-0.28,1.3,0" _localRotation="0,0,0" _localScale="0.4,0.8,0.15"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="710000000000000002" _componentName="duster_2" _bActive="true" _localPosition="0.28,1.3,0" _localRotation="0,0,0" _localScale="0.4,0.8,0.15"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="204" name="RackStetson">
+			<GameObject _schemaVersion="0" _name="RackStetson" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-60,0,36" _localRotation="0,0,0" _localScale="1,1,1"
+					                _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.45,0" _localRotation="0,0,0" _localScale="1.3,0.9,0.6"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="PickGoods" _goods="stetson" _reach="1.5" />
+					<GoodsDisplayComponent _localID="720000000000000001" _componentName="GoodsDisplayComponent" _bActive="true" />
+					<MeshComponent _localID="710000000000000001" _componentName="stetson_1" _bActive="true" _localPosition="-0.28,1.05,0" _localRotation="0,0,0" _localScale="0.4,0.14,0.4"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="710000000000000002" _componentName="stetson_2" _bActive="true" _localPosition="0.28,1.05,0" _localRotation="0,0,0" _localScale="0.4,0.14,0.4"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="205" name="BarberChair">
+			<GameObject _schemaVersion="0" _name="BarberChair" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-56,0,36" _localRotation="0,0,0" _localScale="1,1,1"
+					                _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.45,0" _localRotation="0,0,0" _localScale="1.3,0.9,0.6"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="PickGoods" _goods="hair_slick" _reach="1.5" />
+					<GoodsDisplayComponent _localID="720000000000000001" _componentName="GoodsDisplayComponent" _bActive="true" />
+					<MeshComponent _localID="710000000000000001" _componentName="hair_slick_1" _bActive="true" _localPosition="0.00,1.05,0" _localRotation="0,0,0" _localScale="0.3,0.14,0.3"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="206" name="TattooChair">
+			<GameObject _schemaVersion="0" _name="TattooChair" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-56,0,40" _localRotation="0,0,0" _localScale="1,1,1"
+					                _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.45,0" _localRotation="0,0,0" _localScale="1.3,0.9,0.6"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="PickGoods" _goods="tattoo_eagle" _reach="1.5" />
+					<GoodsDisplayComponent _localID="720000000000000001" _componentName="GoodsDisplayComponent" _bActive="true" />
+					<MeshComponent _localID="710000000000000001" _componentName="tattoo_eagle_1" _bActive="true" _localPosition="0.00,0.95,0" _localRotation="0,0,0" _localScale="0.3,0.04,0.3"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="207" name="ReturnTable">
+			<GameObject _schemaVersion="0" _name="ReturnTable" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-60,0,44" _localRotation="0,0,0" _localScale="1,1,1"
+					                _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.3,0" _localRotation="0,0,0" _localScale="1.0,0.6,0.6"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="ReturnGoods" _reach="1.5" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="208" name="Shopkeeper">
+			<GameObject _schemaVersion="0" _name="Shopkeeper" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-58,0,42" _localRotation="0,3.1415927,0" _localScale="1,1,1"
+					                _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.8,1.8,0.8"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Capsule" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<LawWitnessComponent _localID="4364234661719889896" _componentName="LawWitnessComponent" _bActive="true" _bLawman="false" />
+					<SocialResponseComponent _localID="7812340559001220001" _componentName="SocialResponseComponent" _bActive="true" />
+					<GoodsDisplayComponent _localID="7812340559001220002" _componentName="GoodsDisplayComponent" _bActive="true" />
+					<MeshComponent _localID="7812340559001220010" _componentName="friendly_1" _bActive="true" _localPosition="0,2.1,0" _localRotation="0,0,0" _localScale="0.15,0.15,0.15"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Capsule" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="7812340559001220011" _componentName="annoyed_1" _bActive="true" _localPosition="0,2.1,0" _localRotation="0,0,0" _localScale="0.3,0.1,0.1"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Capsule" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="7812340559001220012" _componentName="angry_1" _bActive="true" _localPosition="0,2.1,0" _localRotation="0,0,0" _localScale="0.15,0.45,0.15"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Capsule" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="209" name="Deputy">
+			<GameObject _schemaVersion="0" _name="Deputy" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-40,0,40" _localRotation="0,-1.5707964,0" _localScale="1,1,1"
+					                _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.8,1.8,0.8"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Capsule" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<LawWitnessComponent _localID="4364234661719889896" _componentName="LawWitnessComponent" _bActive="true" _bLawman="true" />
+					<LawResponderComponent _localID="7812340559001220003" _componentName="LawResponderComponent" _bActive="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="210" name="EmptyHouseWindow">
+			<GameObject _schemaVersion="0" _name="EmptyHouseWindow" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-70,0,-40" _localRotation="0,0,0" _localScale="1,1,1"
+					                _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
+					<MeshComponent _localID="7812340559001220004" _componentName="intact_1" _bActive="true" _localPosition="0,1.4,0" _localRotation="0,0,0" _localScale="1.6,1.2,0.05"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<MeshComponent _localID="7812340559001220005" _componentName="broken_1" _bActive="true" _localPosition="-0.6,1,0" _localRotation="0,0,0.5" _localScale="0.3,0.9,0.05"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="Crime" _crime="vandalism" _reach="1.5" />
+					<TraceComponent _localID="7812340559001220006" _componentName="TraceComponent" _bActive="true" />
+					<GoodsDisplayComponent _localID="7812340559001220007" _componentName="GoodsDisplayComponent" _bActive="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="211" name="AlarmedSafe">
+			<GameObject _schemaVersion="0" _name="AlarmedSafe" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-40,0,10" _localRotation="0,0,0" _localScale="1,1,1"
+					                _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.5,0" _localRotation="0,0,0" _localScale="0.8,1,0.6"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="Crime" _crime="theft" _reach="1.5" _bOnce="true" _bAlarm="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>

@@ -1,10 +1,23 @@
 <Scene formatVersion="0" name="SurvivalDemo">
 	<!-- 생존 · 좀비 · 괴물 규칙 시나리오(automation/testbed/survival)의 무대. 위협(팀 1)이 Survivor(팀 0)를 쫓는다. Survivor 는 -Z 를 본다.
-	     x=0 좀비와 바리케이드, x=60 보면 멈추는 석상 둘, x=120 빛에 굳는 그림자, x=180 눈먼 사냥꾼과 소리원. -->
+	     x=0 좀비와 바리케이드, x=60 보면 멈추는 석상 둘, x=120 빛에 굳는 그림자, x=180 눈먼 사냥꾼과 소리원,
+	     x=300 다리 함정, x=360 터지는 감염체, x=420 냄새 맡는 사냥개. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
 	<entities>
+		<!-- 콘텐츠 규칙: 생존 수치(0 끔) -->
+		<entity id="90" name="Rules">
+			<GameObject _schemaVersion="0" _name="Rules" _bActive="true">
+				<_listComponent>
+					<ContentRulesComponent _localID="7310147000000000002">
+						<_listRule>
+							<ContentRuleDef _id="survival.needs" _name="Survival needs" _category="Survival" _minValue="0" _maxValue="1" _defaultValue="1" />
+						</_listRule>
+					</ContentRulesComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
 		<entity id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
 				<_listComponent>
@@ -129,6 +142,67 @@
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="240,0,8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<ZoneVolumeComponent _localID="4170813354090212695" _zoneProfile="guid:7d2a4c91e5b84f06a3c1d9e8b2f45a17" _shape="Box" _halfExtents="3,2,3" _pullCenterOffset="0,0,0" _lifetime="0" _growthRate="0" _maxGrowth="0" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="14" name="Crawler">
+			<GameObject _schemaVersion="0" _name="Crawler" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="300,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,1.6,0.6" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<ThreatComponent _localID="8802144070180013101" _moveSpeed="3" _legHealth="40" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="15" name="Snare">
+			<GameObject _schemaVersion="0" _name="Snare" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="300,0,3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<TrapComponent _localID="8802144070180013102" _legDamage="40" _charges="1" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="16" name="Bait">
+			<GameObject _schemaVersion="0" _name="Bait" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="300,0,12" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="17" name="Bloater">
+			<GameObject _schemaVersion="0" _name="Bloater" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="360,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1.6,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<ThreatComponent _localID="8802144070180013103" _moveSpeed="0" _blastRadius="4" _blastAction="bitten" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="18" name="Bystander">
+			<GameObject _schemaVersion="0" _name="Bystander" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="362,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<NeedsComponent _localID="8802144070180012002" _catalog="guid:3b8e1f6a2c9d4750a4f10d7e9c52b813" _secondsPerUnit="1" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="19" name="Hound">
+			<GameObject _schemaVersion="0" _name="Hound" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="420,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,0.8,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<ThreatComponent _localID="8802144070180013104" _moveSpeed="4" _smellNeed="wound" _smellRange="20">
+						<_senses _sightRange="0" _loseSightRange="0" _peripheralRange="0" />
+					</ThreatComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="20" name="Bleeder">
+			<GameObject _schemaVersion="0" _name="Bleeder" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="420,0,15" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<NeedsComponent _localID="8802144070180012002" _catalog="guid:3b8e1f6a2c9d4750a4f10d7e9c52b813" _secondsPerUnit="1" />
 				</_listComponent>
 			</GameObject>
 		</entity>

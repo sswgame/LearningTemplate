@@ -60,7 +60,7 @@ namespace sw
         // ---- 명령(게임 스레드) ----
         /** @brief 사람 차의 이번 프레임 입력입니다(눌림은 다음 고정 걸음까지 남는다 — `KartRace::setInput`). 입력을 받지 않는 때(`isAcceptingInput`)면 false 입니다. */
         [[nodiscard]] bool submitDriverInput( const KartRacerInput& input );
-        /** @brief 이 판을 탈락 경주로 바꿉니다(`KartRace::setKnockoutPerLap`). 출발 뒤면 false 입니다. */
+        /** @brief 이 판을 탈락 경주로 바꿉니다(`KartRace::setKnockoutPerCut`). 출발 뒤면 false 입니다. */
         [[nodiscard]] bool chooseKnockout();
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
@@ -132,7 +132,7 @@ namespace sw
         AssetRef<KinematicVehicleSettings> _vehicleSettings;
         PROPERTY( Category = "Race", DisplayName = "Bots", Tooltip = "Karts driven by the AI", Min = 1, Max = 7 )
         int32 _botCount{ 3 };
-        PROPERTY( Category = "Race", DisplayName = "Knockout Count", Tooltip = "Karts dropped each lap when the player chooses a knockout race", Min = 1, Max = 7 )
+        PROPERTY( Category = "Race", DisplayName = "Knockout Count", Tooltip = "Karts dropped at each cut of a knockout race", Min = 1, Max = 7 )
         int32 _knockoutCount{ 1 };
         PROPERTY( Required, Category = "Race", DisplayName = "Race", Tooltip = "Rules of the race and the karts the AI drives; every value is required" )
         KartRaceRules _raceSettings{};

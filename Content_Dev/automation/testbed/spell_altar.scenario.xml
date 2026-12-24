@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  주문 조합(SpellbookComponent) — 무대 maps/spell_altar. ⑴ 제단을 E 로 열어 회복을 담았다가 지운다, ⑵ 가속(50 %·10 초)과 불(피해 20)을 담아 새긴다(비용 36.3),
+  ⑶ V 로 쓴다: 마나 100 → 63.7, 자신은 가속, 허수아비 체력 30 → 10.
+  실행: ctest -R Scenario.hub (체인)
+-->
+<Scenario name="game.testbed.spell_altar" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="dev/maps/spell_altar.scene.xml"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Expect watch="Ability.Attribute" target="Player" key="Mana" equals="100"/>
+	<Expect watch="Ability.Attribute" target="Dummy" key="Health" equals="30"/>
+
+	<Tap slot="Key.E" hold="2"/>
+	<WaitUntil watch="Dialogue.State" target="Altar" is="WaitingForChoice" timeoutFrames="60"/>
+	<DevCommand line="dialogue.choose Altar 2"/>
+	<WaitUntil watch="Spell.DraftCount" target="Player" equals="1" timeoutFrames="30"/>
+	<DevCommand line="dialogue.choose Altar 4"/>
+	<WaitUntil watch="Spell.DraftCount" target="Player" equals="0" timeoutFrames="30"/>
+
+	<DevCommand line="dialogue.choose Altar 0"/>
+	<DevCommand line="dialogue.choose Altar 1"/>
+	<WaitUntil watch="Spell.DraftCount" target="Player" equals="2" timeoutFrames="30"/>
+	<DevCommand line="dialogue.choose Altar 3"/>
+	<WaitUntil watch="Spell.Count" target="Player" equals="2" timeoutFrames="30"/>
+	<Expect watch="Spell.Cost" target="Player" near="36.3" tolerance="0.3"/>
+
+	<Tap slot="Key.V" hold="1"/>
+	<WaitUntil watch="Ability.Attribute" target="Player" key="Mana" near="63.7" tolerance="0.3" timeoutFrames="30"/>
+	<Expect watch="Ability.HasTag" target="Player" key="State.Hasted" equals="1"/>
+	<Expect watch="Ability.Attribute" target="Player" key="MoveSpeedScale" near="1.5" tolerance="0.001"/>
+	<Expect watch="Ability.Attribute" target="Dummy" key="Health" near="10" tolerance="0.001"/>
+</Scenario>

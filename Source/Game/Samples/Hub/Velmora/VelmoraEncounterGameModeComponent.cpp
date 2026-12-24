@@ -161,6 +161,12 @@ namespace sw
             SW_LOG_ERROR_ID( "Velmora.BagGone", "Velmora: the player bag is gone while the game runs - the swing keeps the room rule damage" );
             return; // 시작이 가방을 요구했으므로 있을 수 없는 길이다
         }
+        const AdventureGameModeComponent* const pDirector = getOwner().getComponent<AdventureGameModeComponent>();
+        if ( pDirector != nullptr && pDirector->getStowedValue() != 0 )
+        {
+            input._attackDamage = 0.0f; // 장비를 넣었다 — 맨손
+            return;
+        }
         Inventory&            bag  = pBag->requireInventory();
         const optional<int32> slot = bag.findFirstSlot( _weaponItem.key() );
         if ( slot.has_value() == false )
@@ -170,8 +176,9 @@ namespace sw
         }
         AdventureWeaponWear weaponWear;
         weaponWear.setSettings( _weaponWearRules );
-        const AdventureStrikeResult strike = weaponWear.strike( bag, *slot, _room.getSettings()._playerAttackDamage );
-        input._attackDamage                = strike._damage;
+        const AdventureStrikeResult strike    = weaponWear.strike( bag, *slot, _room.getSettings()._playerAttackDamage );
+        const int32                 fuseBonus = pDirector != nullptr ? pDirector->computeWeaponFuseBonus() : 0;
+        input._attackDamage                   = strike._damage + static_cast<float32>( fuseBonus ); // 유물 '합치기' 로 무기에 붙인 재료
         if ( strike._bBroke == SW_TRUE )
             SW_LOG_INFO_ID( "Velmora.WeaponBroke", "[Velmora] the weapon '%#' broke on this swing", _weaponItem.c_str() );
         else if ( strike._bWarning == SW_TRUE )

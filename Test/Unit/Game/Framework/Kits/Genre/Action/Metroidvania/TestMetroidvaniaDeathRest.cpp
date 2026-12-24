@@ -4,8 +4,12 @@
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Kits/Genre/Action/Metroidvania/Component/MetroidvaniaGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaCatalog.h"
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaDeathRestState.h"
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaDuelist.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
@@ -221,6 +225,51 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, DeathDropsACorpse )
     SW_EXPECT_EQUAL( int64( 0 ), bench._wallet.getBalance( kGeo ) );
     SW_EXPECT_TRUE( bench._state->isSpawnAlive( kSpawnA ) ); // 죽어도 적이 다시 나온다
     SW_EXPECT_EQUAL( 1, bench.countEvents( sw::MetroidvaniaDeathRestEventKind::CorpseDropped ) );
+}
+
+/** @brief [MetroidvaniaDeathRestTest] 사망 벌칙을 끄면 통화는 지갑에 남고 앞 시체도 그대로다 */
+SW_TEST_CASE( MetroidvaniaDeathRestTest, DeathWithoutPenaltyKeepsCurrencyAndCorpse )
+{
+    DeathRestBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    bench._wallet.add( kGeo, 40 );
+    bench._healthMachine.kill( sw::nullopt );
+    (void)bench._state->die( kCave, sw::float2{ 1.0f, 2.0f }, bench._healthMachine );
+    bench._wallet.add( kGeo, 7 );
+    bench._healthMachine.kill( sw::nullopt );
+
+    (void)bench._state->die( kHall, sw::float2{}, bench._healthMachine, false );
+    SW_EXPECT_EQUAL( int64( 7 ), bench._wallet.getBalance( kGeo ) );
+    SW_EXPECT_EQUAL( 40, bench._state->getCorpse()._currency );
+    SW_EXPECT_EQUAL( kCave, bench._state->getCorpse()._area );
+    SW_EXPECT_TRUE( bench._healthMachine.isAlive() );
+}
+
+/** @brief [MetroidvaniaDeathRestTest] 콘텐츠 규칙 difficulty 값이 받는 피해 배율 표의 줄을 고른다. 선언이 없으면 1 이다 */
+SW_TEST_CASE( MetroidvaniaDeathRestTest, DifficultyRuleSelectsTheDamageScale )
+{
+    sw::GameObjectManager         manager;
+    const sw::vector<sw::float32> listScale{ 0.5f, 1.0f, 1.5f };
+    SW_EXPECT_NEAR( 1.0f, sw::ContentRulesComponent::computeDifficultyScale( &manager, listScale ), kDuelTolerance );
+
+    sw::ContentRulesComponent* const pRules = manager.createGameObject( sw::hashed_string( "Rules" ) )->addComponent<sw::ContentRulesComponent>();
+    SW_REQUIRE_NOT_NULL( pRules );
+    sw::ContentRuleDef rule;
+    rule._id           = sw::hashed_string( "difficulty" );
+    rule._maxValue     = 2;
+    rule._defaultValue = 2;
+    sw::test::ReflectedFieldRead::edit<sw::vector<sw::ContentRuleDef>>( *pRules, "_listRule" ).push_back( rule );
+    SW_EXPECT_NEAR( 1.5f, sw::ContentRulesComponent::computeDifficultyScale( &manager, listScale ), kDuelTolerance );
+
+    // 고른 값을 되돌리면 다시 선언 기본값이다
+    SW_EXPECT_TRUE( pRules->setRule( rule._id, 0 ) );
+    SW_EXPECT_NEAR( 0.5f, sw::ContentRulesComponent::computeDifficultyScale( &manager, listScale ), kDuelTolerance );
+    pRules->resetRules();
+    SW_EXPECT_NEAR( 1.5f, sw::ContentRulesComponent::computeDifficultyScale( &manager, listScale ), kDuelTolerance );
+
+    // 방 설정 초안은 이 세계의 규칙이 아니다
+    sw::test::ReflectedFieldRead::write( *pRules, "_bRoomDraft", true );
+    SW_EXPECT_NEAR( 1.0f, sw::ContentRulesComponent::computeDifficultyScale( &manager, listScale ), kDuelTolerance );
 }
 
 /**

@@ -48,6 +48,8 @@ namespace sw
         const SkeletonBoneLOD* findBoneLOD() const override;
         optional<uint32>       findMeshLODIndex() const override;
         uint32                 getBoneLODMaskCount() const override;
+        uint32                 getSignificanceFramePeriod() const override;
+        bool                   isShadowCaster() const override;
         void                   applyAnimationLOD( const AnimationLODState& state ) override;
 
     private:

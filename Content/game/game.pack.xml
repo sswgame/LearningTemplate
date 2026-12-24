@@ -22,6 +22,9 @@
   <Data kind="minigame" owner="nightswarm" asset="a7d31c5e90f84b6c8e2a4f17d9c05b82"/>
   <Data kind="SeaVoyageCatalog" owner="seavoyage" asset="4f7a2c9d1b8e4a35a6d0e92c8b5f1470"/>
   <Data kind="minigame" owner="seavoyage" asset="6a0e9c27f5b14d83a27c4b90d1e83f65"/>
+  <Data kind="BossRaidCatalog" owner="emberkeep" asset="4f1c8a2b9d3e4c70a5b6e1f2087c9d34"/>
+  <Data kind="minigame" owner="emberkeep" asset="e5a07c3d94b14f28a6c2d8b1f5e39a47"/>
+  <Data kind="minigame" owner="bombmission" asset="b4bb16c102d6e093eaae491ebbdc76cc"/>
   <Data kind="JRPGCatalog" owner="classicjrpg" asset="88fd79e4364c4ce9bc3b60ba874b33da"/>
   <Data kind="minigame" owner="classicjrpg" asset="00572bcfedee4f2eabd3c77f1b4c2542"/>
   <Data kind="ScavengerCatalog" owner="coopscavenger" asset="eac9fde6ab3d48da96484a047b0fa5ed"/>
@@ -40,6 +43,8 @@
   <Data kind="minigame" owner="harvestvalley" asset="59863fdef4924e9db8e584591409f9d0"/>
   <Data kind="tags" owner="harvestvalley" asset="42ea6e516e597ed0495b2b8afc4b6036"/>
   <Data kind="flags" owner="harvestvalley" asset="077a0b5d9fdfc31faf31bd77f261e555"/>
+  <Data kind="KartTrackCatalog" owner="kartgrandtour" asset="7a2e95d4c61b4f0a8d3e5f1b9c04a6d1"/>
+  <Data kind="minigame" owner="kartgrandtour" asset="e8b50c2d7f9a41e3b64a1d0c5f87239b"/>
   <Data kind="KartTrackCatalog" owner="kartracing" asset="a2b0fe3e1f234b3280bad759e5aa93d1"/>
   <Data kind="minigame" owner="kartracing" asset="b93160e205ee61841ee5cba45696c9bb"/>
   <Data kind="minigame" owner="kitdemo_actioncombat" asset="51353f719c94494d8f847854d6bd6b5a"/>

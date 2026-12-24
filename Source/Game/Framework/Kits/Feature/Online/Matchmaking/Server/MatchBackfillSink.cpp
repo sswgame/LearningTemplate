@@ -62,4 +62,13 @@ namespace sw
         _pDescriptor->_capacity = seatCount;              // 런타임이 다음 갱신에 디렉터리에 올린다
         _pAgent->setSeatCapacity( seatCount );
     }
+
+    optional<vector<LobbySetting>> MatchBackfillSink::findSeatSettings( AccountID accountID ) const
+    {
+        SW_ASSERT( _pAgent != nullptr ); // `initialize` 전에 부르지 않는다
+        const MatchSeat* const pSeat = _pAgent->findSeat( accountID );
+        if ( pSeat == nullptr )
+            return nullopt;
+        return pSeat->_listSetting;
+    }
 } // namespace sw

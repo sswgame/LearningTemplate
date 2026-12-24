@@ -113,6 +113,7 @@
 		<entry key="Data Table Editor" text="데이터 테이블 편집기" sourceHash="9fa50cb618dc4886" />
 		<entry key="Delete" text="삭제" sourceHash="dc673e73b5c13aea" />
 		<entry key="Delete..." text="삭제..." sourceHash="95189de7377c7838" />
+		<entry key="Debug Stats" text="디버그 통계" />
 		<entry key="Dialogue Graph" text="대화 그래프" sourceHash="977b31f2ed83a6ab" />
 		<entry key="Distribute X Evenly" text="X 고르게 배치" sourceHash="a216b94ee190668d" />
 		<entry key="Distribute Y Evenly" text="Y 고르게 배치" sourceHash="fb9d2c7433444958" />
@@ -2195,6 +2196,10 @@
 		<entry key="EditorDataLayers.ShownTip"
 		       text="이 레이어의 오브젝트를 보이거나 감춥니다. 편집 중에는 숨기기만 하고, 플레이 중에는 내립니다."
 		       sourceHash="45cac62deda41660" />
+		<entry key="EditorDebugStats.FilterHint" text="줄 이름으로 거르기" />
+		<entry key="EditorDebugStats.Line" text="줄" />
+		<entry key="EditorDebugStats.NoRows" text="보일 줄이 없습니다" />
+		<entry key="EditorDebugStats.Value" text="값" />
 		<entry key="EditorDataTable.AddKeyTip"
 		       text="왼쪽에 입력한 키로 문자열을 추가합니다. 테이블에 이미 있는 키는 무시합니다."
 		       sourceHash="e4ce1f6fbf06f1a3" />
@@ -3350,6 +3355,10 @@
 		<entry key="EditorSequencer.DraftHint"
 		       text="필수 칸을 채우면 항목을 만들 수 있습니다."
 		       sourceHash="c98782582a54e3a9" />
+		<entry key="EditorSequencer.FitChannelsButton" text="채널 맞추기" sourceHash="67d97883215a5a02" />
+		<entry key="EditorSequencer.FitChannelsTip"
+		       text="대상 값의 성분마다 채널 하나를 둔다"
+		       sourceHash="1bd9552dcf26cedd" />
 		<entry key="EditorSequencer.ItemBindingTip"
 		       text="이 항목이 작용하는 오브젝트의 바인딩입니다."
 		       sourceHash="84541c00ce7d9314" />
@@ -3408,11 +3417,11 @@
 		<entry key="EditorSequencer.PreviousKeyTip" text="앞 키로" sourceHash="99a63e0a91e9cd8b" />
 		<entry key="EditorSequencer.PropertyLabel" text="프로퍼티" sourceHash="0d5b7fee0311db68" />
 		<entry key="EditorSequencer.PropertyPathTip"
-		       text="&lt;컴포넌트 타입>.&lt;프로퍼티> — float32 · int32 프로퍼티(예: CameraComponent._fov)"
-		       sourceHash="a55f3b5c880aad98" />
+		       text="&lt;컴포넌트 타입>.&lt;경로> — 수 · 벡터 · 색 · bool · 열거 값(예: LightComponent._color, MeshComponent.material.tint)"
+		       sourceHash="2fc2b4555111aeee" />
 		<entry key="EditorSequencer.PropertyTargetNotFound"
-		       text="대상이나 숫자 프로퍼티를 찾을 수 없습니다"
-		       sourceHash="851e7b1e73d27166" />
+		       text="대상이나 움직일 값을 찾지 못함"
+		       sourceHash="3295a927a509b7b3" />
 		<entry key="EditorSequencer.RequiredFieldHint"
 		       text="필수 칸이 비었습니다. 비운 채 떠나면 이전 값으로 돌아갑니다."
 		       sourceHash="e896e9e8f115b6ba" />

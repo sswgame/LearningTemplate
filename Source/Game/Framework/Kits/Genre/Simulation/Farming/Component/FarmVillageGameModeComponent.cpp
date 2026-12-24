@@ -20,6 +20,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
+#include "Engine/World/Significance/SignificanceSubsystem.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmVillagerComponent.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/NPCScheduleComponent.h"
@@ -60,6 +61,7 @@ namespace sw
         , _bHasPendingSave{ SW_FALSE }
         , _listPosition{}
         , _listBodySpeed{}
+        , _significancePolicy{}
     {
     }
 
@@ -121,9 +123,49 @@ namespace sw
         }
     }
 
-    void FarmVillageGameModeComponent::setVillagerSimplified( int32 npcIndex, bool bSimplified )
+    bool FarmVillageGameModeComponent::talkToVillager( const float3& position )
     {
-        _schedule.setNPCLOD( npcIndex, bSimplified ? ScheduleLOD::Far : ScheduleLOD::Near );
+        const optional<int32> nearest = findNearestVillagerIndex( position );
+        if ( nearest.has_value() == false || _schedule.pushInterruption( *nearest, hashed_string( "Talk" ) ) == false )
+            return false;
+        const hashed_string npcID = _schedule.getNPCID( *nearest );
+        SW_LOG_INFO_ID( "FarmVillageGameMode.Talk", "[Village] %# 에게 말을 걸었다", npcID.c_str() );
+        ++_talkCount;
+        const GameStateComponent* const pState         = GameStateComponent::findOnOwner( *this );
+        ReputationComponent* const      pReputation    = findOnPlayerState<ReputationComponent>();
+        const bool                      bHasReputation = pReputation != nullptr && pReputation->isOpen();
+        if ( pState != nullptr && bHasReputation )
+        {
+            const BondResult result = pReputation->requireReputation().perform( npcID, hashed_string{ "talk" }, pState->getClock().getDay() );
+            SW_LOG_INFO_ID( "FarmVillageGameMode.TalkBond", "[Village] %# 호감 대화: %#", npcID.c_str(), getEnumName( result ) );
+        }
+        return true;
+    }
+
+    void FarmVillageGameModeComponent::registerSignificancePolicy( GameObjectManager& manager )
+    {
+        SignificancePolicy policy{};
+        policy._tag         = hashed_string( "villager" );
+        policy._table       = _villagerSignificance;
+        policy._score       = SW_DELEGATE_METHOD( Delegate<float32( const SignificanceScoreInput& )>, &FarmVillageGameModeComponent::computeVillagerScore, this );
+        policy._onAssigned  = SW_DELEGATE_METHOD( Delegate<void( SignificanceComponent& )>, &FarmVillageGameModeComponent::applyVillagerSignificance, this );
+        _significancePolicy = manager.getSubsystem<SignificanceSubsystem>().registerPolicy( policy );
+    }
+
+    float32 FarmVillageGameModeComponent::computeVillagerScore( const SignificanceScoreInput& input ) const
+    {
+        const FarmVillagerComponent* const pVillager = input._object.getComponent<FarmVillagerComponent>();
+        const bool                         bKnown    = pVillager != nullptr && pVillager->getNPCIndex() >= 0 && pVillager->getNPCIndex() < _schedule.getNPCCount();
+        // 남은 일정 칸이 없으면 `_phase` 는 계산되지 않는다 — 끼어들기 이름으로 본다
+        const bool bInterrupted = bKnown && _schedule.getNPCView( pVillager->getNPCIndex() )._interruption != hashed_string{};
+        return bInterrupted ? 0.0f : input._distance;
+    }
+
+    void FarmVillageGameModeComponent::applyVillagerSignificance( SignificanceComponent& significance )
+    {
+        const FarmVillagerComponent* const pVillager = significance.getOwner().getComponent<FarmVillagerComponent>();
+        if ( pVillager != nullptr )
+            _schedule.setNPCLOD( pVillager->getNPCIndex(), significance.isSimplified() ? ScheduleLOD::Far : ScheduleLOD::Near ); // 같은 단계면 일정이 바로 돌아온다
     }
 
     bool FarmVillageGameModeComponent::startGame()
@@ -227,13 +269,8 @@ namespace sw
         }
     }
 
-    bool FarmVillageGameModeComponent::talkToVillager( const float3& position )
+    optional<int32> FarmVillageGameModeComponent::findNearestVillagerIndex( const float3& position ) const
     {
-        const GameStateComponent* const pState         = GameStateComponent::findOnOwner( *this );
-        ReputationComponent* const      pReputation    = findOnPlayerState<ReputationComponent>();
-        const bool                      bHasReputation = pReputation != nullptr && pReputation->isOpen();
-        if ( pState == nullptr || bHasReputation == false )
-            return false;
         optional<int32> nearest;
         float32         nearestDistance = _talkRadius;
         for ( int32 npcIndex = 0; npcIndex < static_cast<int32>( _listPosition.size() ); ++npcIndex )
@@ -246,17 +283,24 @@ namespace sw
                 nearestDistance = distance;
             }
         }
+        return nearest;
+    }
+
+    optional<hashed_string> FarmVillageGameModeComponent::findVillagerNear( const float3& position ) const
+    {
+        const optional<int32> nearest = findNearestVillagerIndex( position );
         if ( nearest.has_value() == false )
-            return false;
-        const hashed_string npcID  = _schedule.getNPCID( *nearest );
-        const BondResult    result = pReputation->requireReputation().perform( npcID, hashed_string{ "talk" }, pState->getClock().getDay() );
-        SW_LOG_INFO_ID( "FarmVillageGameMode.Talk", "[Village] %# 에게 말을 걸었다: %#", npcID.c_str(), getEnumName( result ) );
-        ++_talkCount;
-        return true;
+            return nullopt;
+        return _schedule.getNPCID( *nearest );
     }
 
     void FarmVillageGameModeComponent::onFlush( GameObjectManager& manager, bool bRespawnViews )
     {
+        // 모습을 다시 세우는 판은 단계 표를 다시 읽는다. 그 밖의 플러시(소리 등)는 풀린 때만 건다(복원 · 핫 리로드 뒤)
+        if ( bRespawnViews )
+            _significancePolicy.reset();
+        if ( _significancePolicy.isActive() == false )
+            registerSignificancePolicy( manager );
         if ( bRespawnViews == false )
             return;
         const GameObjectHandle gameMode = getOwner().getHandle();

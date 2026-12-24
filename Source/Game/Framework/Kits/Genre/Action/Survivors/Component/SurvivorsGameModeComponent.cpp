@@ -106,6 +106,13 @@ namespace sw
         return optional<int32>{ _run.getDeathCount() };
     }
 
+    optional<int32> SurvivorsGameModeComponent::findKeepsakeRank() const
+    {
+        if ( hasRun() == false )
+            return nullopt;
+        return optional<int32>{ _run.getKeepsakeRank() };
+    }
+
     optional<int32> SurvivorsGameModeComponent::findChoiceCount() const
     {
         if ( hasRun() == false )

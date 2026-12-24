@@ -67,6 +67,8 @@ namespace sw
         string _matchBoard{}; ///< 매치 서버가 결과를 낼 순위표(서버 순위표 키트 `LeaderboardCatalog` 의 id)
         PROPERTY()
         hashed_string _matchScore{}; ///< 순위표에 낼 결과 값 이름(디렉터의 `collectMinigameResult`) — 이 값은 바탕 판의 보상으로 넘기지 않는다
+        PROPERTY()
+        string _roomMode{}; ///< 매치형에서 방 설정을 바꾸고 들어가면 쓰는 로비 모드(`MatchModeCatalog` 의 id, `roomRules` 를 선언한 모드). 비우면 방 설정 없이 대기열만 선다
         PROPERTY( Name = "features" )
         vector<hashed_string> _listFeature{}; ///< 켤 게임 기능 이름(`SW_GAME_FEATURE` 의 이름, 적은 순서로 켜고 역순으로 끈다)
         PROPERTY( Name = "inputContexts" )

@@ -236,6 +236,13 @@ namespace sw
 
         /** @brief 계정이나 맡김의 모든 잔액을 자산 id 순으로 @p outListBalance 뒤에 붙입니다. 시스템 보유자와 무효 보유자는 `Invalid` 입니다. */
         [[nodiscard]] static ServiceStoreResult listBalances( IServiceStoreConnection& connection, const LedgerHolder& holder, vector<LedgerBalance>& outListBalance );
+        /** @brief 보유자가 이미 든 자산이거나 자산 종류가 @p maxKindCount 보다 적으면 true 입니다(@p listBalance 는 그 보유자의 잔액 전부). 창고의 칸 판정입니다. */
+        [[nodiscard]] static bool hasRoomForAsset( const vector<LedgerBalance>& listBalance, const LedgerAssetID& assetID, int32 maxKindCount );
+        /**
+         * @brief 맡김 @p holder 의 잔액을 모두 소각합니다(탈퇴 정리 · 해산). 분개는 자산 `kMaxPostingCount` 개씩, 키는 @p journalPrefix + 첫 자산, 사유는 "account.delete" 입니다.
+         * @details 단계마다 커밋하고 멱등입니다. 충돌이면 `Conflict`, 저장소 장애면 `Unavailable` 입니다.
+         */
+        [[nodiscard]] static ServiceStoreResult burnEscrow( IServiceStoreConnection& connection, const LedgerHolder& holder, string_view journalPrefix, UnixMilliseconds now );
         /**
          * @brief 계정이나 맡김의 잔액을 자산 id 순으로 @p afterAssetID 다음부터 @p maxCount 개까지 @p outListBalance 뒤에 붙입니다(키셋 쪽 읽기 — 빈 글이면 처음부터).
          * @details 붙인 수가 @p maxCount 이면 뒤가 더 있을 수 있다 — 마지막 자산 id 가 다음 쪽의 커서다. @p maxCount 가 1 보다 작으면 `Invalid` 입니다. 커서는 검증된 자산 id 이고 처음 쪽은 비어 있다.

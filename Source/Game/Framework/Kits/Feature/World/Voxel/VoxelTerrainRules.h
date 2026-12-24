@@ -33,6 +33,14 @@ namespace sw
         int32 _maxHeight{ 0 }; ///< 이 높이(y) 아래에만 놓는다
     };
 
+    /** @brief 지면 기둥의 바이옴입니다. */
+    enum class VoxelBiome : uint8
+    {
+        Plains = 0,
+        Desert, ///< 모래 지면, 나무 없음
+        Snowy   ///< 눈 지면
+    };
+
     /** @brief 지형 생성 설정입니다. 값은 데이터(디렉터의 `_terrain`)에 있고 코드에는 기본값이 없다 — 디렉터가 그대로 넘긴다. 블록은 id 로 고르며 모두 카탈로그에 있어야 한다(`resolvePalette`, 디렉터가 시작할 때 본다). */
     REFLECT()
     struct SW_KIT_API VoxelTerrainRules
@@ -78,6 +86,25 @@ namespace sw
         int32 _snowHeight{ 0 }; ///< 풀 꼭대기가 이 높이(y) 이상이면 눈으로 덮는다
         PROPERTY( Required, Tooltip = "Ore layers placed underground, the first one wins" )
         vector<VoxelOreLayer> _listOreLayer{}; ///< 돌 속 광석. 지면 3 블록 아래부터 y = 1 까지
+        // ---- 바이옴 · 동굴 · 구조물: 0 이면 끈다 ----
+        PROPERTY( Min = 0.0, Tooltip = "Biome noise scale; 0 keeps the whole world plains" )
+        float32 _biomeScale{ 0.0f };
+        PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Biome noise below this is desert" )
+        float32 _desertBelow{ 0.0f };
+        PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Biome noise above this is snowy" )
+        float32 _snowyAbove{ 1.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Cave tunnel noise scale; 0 carves no caves" )
+        float32 _caveScale{ 0.0f };
+        PROPERTY( Min = 0.0, Max = 0.5, Tooltip = "Half width of a tunnel in noise units" )
+        float32 _caveWidth{ 0.0f };
+        PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Chance per chunk of a ruined hut on the surface" )
+        float32 _ruinChance{ 0.0f };
+        PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Chance per chunk of a buried room" )
+        float32 _dungeonChance{ 0.0f };
+        PROPERTY()
+        CatalogKey<VoxelBlockDef> _ruinWallBlock{}; ///< 폐허 · 지하 방의 벽. 구조물 확률이 있으면 반드시 적는다
+        PROPERTY()
+        CatalogKey<VoxelBlockDef> _ruinFloorBlock{};
 
         /** @brief 설정이 부르는 블록(광석 포함)을 카탈로그 번호로 풉니다. 카탈로그에 없는 블록이 있으면 그 id 마다 오류를 남기고 비어 있습니다(공기로 건너뛰지 않는다). */
         [[nodiscard]] static optional<VoxelTerrainPalette> resolvePalette( const VoxelBlockCatalog& catalog, const VoxelTerrainRules& settings );
@@ -87,6 +114,11 @@ namespace sw
         // 나무는 월드 가장자리 2블록 안에는 서지 않는다. 끝으로 높은 풀 꼭대기를 눈으로 덮고 돌 속에 광석을 시드 해시로 놓는다.
         /** @brief 기둥의 지면 높이(맨 위 블록의 y)입니다. 월드를 쓰지 않으므로 미리보기와 스폰 위치에도 씁니다. */
         static int32 computeSurfaceHeight( int32 x, int32 z, const VoxelTerrainRules& settings );
+        /** @brief 기둥의 바이옴입니다. `_biomeScale` 이 0 이면 평원입니다. */
+        static VoxelBiome computeBiome( int32 x, int32 z, const VoxelTerrainRules& settings );
+        /** @brief (@p x, @p y, @p z) 가 동굴 굴 안이면 true 입니다. 지면 `kCaveDepth` 칸 아래와 y = 1 위에서만 팝니다. */
+        static bool            isCaveCell( int32 x, int32 y, int32 z, int32 surfaceHeight, const VoxelTerrainRules& settings );
+        static constexpr int32 kCaveDepth = 10; ///< 동굴 천장과 지면 사이의 최소 두께. 시작 자리 아래를 파는 시나리오가 굴에 빠지지 않는다
         /** @brief 청크 (@p chunkX, @p chunkZ) 의 블록을 @p outBlocks(`kVoxelChunkVolume` 칸, 공기로 받는다)에 채웁니다. 월드는 크기와 카탈로그만 읽습니다. 블록을 풀지 못하면(`resolvePalette`) 공기 그대로다. */
         static VoxelTerrainReport fillChunk( const VoxelWorld& world, const VoxelTerrainRules& settings, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outBlocks );
         /** @brief @p settings 사본으로 `fillChunk` 를 부르는 생성 훅입니다. */
@@ -116,6 +148,8 @@ namespace sw
         VoxelBlockIndex         _log{ kVoxelAirBlock };
         VoxelBlockIndex         _leaves{ kVoxelAirBlock };
         VoxelBlockIndex         _snow{ kVoxelAirBlock };
+        VoxelBlockIndex         _ruinWall{ kVoxelAirBlock };  ///< 구조물 확률이 0 이면 공기
+        VoxelBlockIndex         _ruinFloor{ kVoxelAirBlock }; ///< 구조물 확률이 0 이면 공기
         vector<VoxelBlockIndex> _listOre{};
     };
 } // namespace sw

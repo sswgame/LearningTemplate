@@ -202,4 +202,35 @@ SW_TEST_CASE( SurvivorsRunTest, EvolutionReplacesWeaponAndBanishCannotStall )
     SW_EXPECT_TRUE( banished.getPhase() == SurvivorsPhase::Playing );
 }
 
+SW_TEST_CASE( SurvivorsRunTest, KeepsakeGrowsWithEachRunCarried )
+{
+    constexpr const utf8* kKeepsakeXML = R"(<RunUpgradeCatalog>
+        <Upgrade id="knife" kind="Weapon" behavior="nearest"><Stats damage="10" cooldown="0.2" range="3" count="1"/></Upgrade>
+        <Upgrade id="bell" kind="Keepsake" maxRank="2"><Stats maxHP="10"/><PerRank maxHP="10"/></Upgrade>
+    </RunUpgradeCatalog>)";
+    RunUpgradeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kKeepsakeXML, "SurvivorsRunTest" ) );
+    SurvivorsRules rules         = makeRules();
+    rules._enemyDamagePerSecond = 600.0f;
+    rules._xpBase               = 100.0f;
+
+    SurvivorsRun run;
+    SW_REQUIRE_TRUE( run.initialize( catalog, rules, 6 ) );
+    SW_REQUIRE_TRUE( run.choose( catalog, rules, 1 ) ); // [시작, bell]
+    // 랭크는 판을 끝낼 때마다 오르고 최대(2)에서 멈춘다.
+    for ( const float32 maxHP : { 110.0f, 120.0f, 120.0f } )
+    {
+        SW_REQUIRE_TRUE( run.choose( catalog, rules, SurvivorsRun::kStartSlot ) );
+        SW_EXPECT_EQUAL( maxHP, run.getPlayerMaxHP() );
+        for ( int32 index = 0; index < 200; ++index )
+        {
+            SW_REQUIRE_TRUE( run.spawnEnemy( rules, float2{}, false ) );
+        }
+        run.update( catalog, rules, SurvivorsRun::kStepSeconds, float2{} );
+        SW_REQUIRE_TRUE( run.getPhase() == SurvivorsPhase::Fallen );
+        SW_REQUIRE_TRUE( run.choose( catalog, rules, 0 ) );
+    }
+    SW_EXPECT_EQUAL( 2, run.getKeepsakeRank() );
+}
+
 SW_TEST_FILE_END()

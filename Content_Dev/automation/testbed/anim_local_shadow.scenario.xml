@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  지역 빛 그림자와 애니메이션 LOD — 카메라 뒤의 기사(AlwaysTickPose)는 화면 밖이지만 점광 그림자가 화면에 드리워 포즈를 만든다. 점광을 끄면 화면 밖 유닛이라 포즈를 만들지 않는다.
+  실행: App -scenario=dev/automation/testbed/anim_local_shadow.scenario.xml -unattended (체인: ctest -R Scenario.game.testbed.animlocalshadow)
+-->
+<Scenario name="game.testbed.anim_local_shadow" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="dev/maps/anim/anim_local_shadow.scene.xml"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="30"/>
+	<Expect watch="Animation.PoseEvaluatedSkeletalMeshes" equals="1"/>
+	<DevCommand line="object.active Lamp 0"/>
+	<WaitUntil watch="Animation.PoseEvaluatedSkeletalMeshes" equals="0" timeoutFrames="60"/>
+	<DevCommand line="object.active Lamp 1"/>
+	<WaitUntil watch="Animation.PoseEvaluatedSkeletalMeshes" equals="1" timeoutFrames="60"/>
+	<Pass/>
+</Scenario>

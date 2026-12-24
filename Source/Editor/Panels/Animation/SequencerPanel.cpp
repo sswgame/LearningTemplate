@@ -901,8 +901,21 @@ namespace sw::editor
         float32       arrCurrent[kSequenceMaxChannelCount]{};
         const bool    bTargetFound = _viewModel.readTrackValues( _document._asset, getLoadedAssetPath(), track, arrCurrent, kSequenceMaxChannelCount );
 
+        if ( track._kind == SequenceTrackKind::Property )
+            drawPropertyChannelFit( track );
         drawKeyButtons( track, frame, arrCurrent, bTargetFound );
         drawChannelRows( track, frame, arrCurrent );
+    }
+
+    void SequencerPanel::drawPropertyChannelFit( SequenceKeyTrack& track )
+    {
+        const uint32 targetCount = _viewModel.findPropertyChannelCount( _document._asset, getLoadedAssetPath(), track );
+        if ( targetCount == 0 || targetCount == track._listChannel.size() )
+            return;
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorSequencer", "FitChannelsButton" ) } ) )
+            (void)_document.setPropertyChannelCount( track, targetCount );
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "FitChannelsTip" ) );
+        EditorAutomationMarks::record( "sequencer.fitChannels" );
     }
 
     void SequencerPanel::drawKeyButtons( SequenceKeyTrack& track, float32 frame, const float32* pArrCurrent, bool bTargetFound )

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 테이밍 — 길들이기 · 먹이 · 명령 바꾸기 · 보관 · 소환. 폰의 _listButton 이름이 같고 TamerComponent 가 읽는다. -->
+<InputMap>
+	<layers>
+		<layer name="Taming" enabled="1" blockLower="0"/>
+	</layers>
+	<action name="Taming.Tame" layer="Taming" trigger="Pressed">
+		<bind source="Key" code="Y"/>
+	</action>
+	<action name="Taming.Feed" layer="Taming" trigger="Pressed">
+		<bind source="Key" code="U"/>
+	</action>
+	<action name="Taming.Order" layer="Taming" trigger="Pressed">
+		<bind source="Key" code="N"/>
+	</action>
+	<action name="Taming.Store" layer="Taming" trigger="Pressed">
+		<bind source="Key" code="O"/>
+	</action>
+	<action name="Taming.Summon" layer="Taming" trigger="Pressed">
+		<bind source="Key" code="B"/>
+	</action>
+</InputMap>

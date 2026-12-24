@@ -48,7 +48,17 @@ namespace sw
                 return bDefRead;
             }
 
-            /** @brief 지역 하나의 자식(`<Camp>` · `<Beacon>` · `<Hall>` · `<Boss>`)을 읽는 쪽입니다. 자리는 지역 경계 안이어야 한다. */
+            /** @brief `<Prop>` · `<Plate>` 한 줄을 읽습니다. 자리는 부른 쪽이 검사합니다. */
+            template <typename TDef>
+            [[nodiscard]] static bool readEntry( const XMLNode& node, ValidationContext& context, vector<TDef>& outList )
+            {
+                auto [def, bDefRead] = XMLFields::readProperties<TDef>( node, context );
+                if ( bDefRead )
+                    outList.push_back( def );
+                return bDefRead;
+            }
+
+            /** @brief 지역 하나의 자식(`<Camp>` · `<Beacon>` · `<Hall>` · `<Boss>` · `<Prop>` · `<Plate>`)을 읽는 쪽입니다. 자리는 지역 경계 안이어야 한다. */
             struct RegionReader
             {
                 AdventureRegionDef& _region;
@@ -68,6 +78,28 @@ namespace sw
                 bool readBoss( const XMLNode& node, ValidationContext& context )
                 {
                     return readSpawn( node, context, _region._listBossSpawn ) && validateInside( _region, _region._listBossSpawn.back()._position, "boss spawn", context );
+                }
+                bool readProp( const XMLNode& node, ValidationContext& context )
+                {
+                    return readEntry( node, context, _region._listProp ) && validateInside( _region, _region._listProp.back()._position, "prop", context );
+                }
+                bool readPlate( const XMLNode& node, ValidationContext& context )
+                {
+                    if ( readEntry( node, context, _region._listPlate ) == false || validateInside( _region, _region._listPlate.back()._position, "plate", context ) == false )
+                        return false;
+                    const AdventurePlateDef& plate = _region._listPlate.back();
+                    if ( plate._kind != AdventurePlateKind::Race )
+                        return true;
+                    if ( plate._timeLimit <= Duration::zero() )
+                    {
+                        context.addError( "Adventure.RaceWithoutTime", "<Plate id=\"%#\"> is a Race but has no time", plate._id.c_str() );
+                        return false;
+                    }
+                    return validateInside( _region, plate._end, "race end", context );
+                }
+                bool readCell( const XMLNode& node, ValidationContext& context )
+                {
+                    return readEntry( node, context, _region._listCell ) && validateInside( _region, _region._listCell.back()._position, "cell", context );
                 }
             };
         };
@@ -133,6 +165,9 @@ namespace sw
             Element::of<&Internal::RegionReader::readBeacon>( "Beacon" ).once(),
             Element::of<&Internal::RegionReader::readHall>( "Hall" ),
             Element::of<&Internal::RegionReader::readBoss>( "Boss" ),
+            Element::of<&Internal::RegionReader::readProp>( "Prop" ),
+            Element::of<&Internal::RegionReader::readPlate>( "Plate" ),
+            Element::of<&Internal::RegionReader::readCell>( "Cell" ),
         };
         Internal::RegionReader reader{ region };
         // 경계가 틀리면 자리 검사가 모두 틀리므로 자식은 읽지 않는다.

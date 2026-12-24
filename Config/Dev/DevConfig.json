@@ -12,6 +12,20 @@
             { "_name": "IncludeIndexCache", "_unusedFileAgeDays": 14, "_maxSizeGB": 1 }
         ]
     },
+    "_debugHUDBudget": {
+        "_listBudget": [
+            { "_section": "fps", "_label": "frame", "_maxValue": 33.4 },
+            { "_section": "draw", "_label": "draw calls", "_maxValue": 5000 },
+            { "_section": "draw", "_label": "triangles", "_maxValue": 5000000 },
+            { "_section": "draw", "_label": "GPU memory", "_maxValue": 2048 },
+            { "_section": "objects", "_label": "objects", "_maxValue": 20000 },
+            { "_section": "objects", "_label": "components", "_maxValue": 200000 },
+            { "_section": "characters", "_label": "skeletal meshes", "_maxValue": 200 },
+            { "_section": "world", "_label": "lights", "_maxValue": 256 },
+            { "_section": "world", "_label": "CPU particles", "_maxValue": 100000 },
+            { "_section": "world", "_label": "nav agents", "_maxValue": 500 }
+        ]
+    },
     "_derivedData": {
         "_listLayer": [
             { "_name": "Local", "_root": "DDC", "_rootEnvironment": "", "_access": "ReadWrite" },

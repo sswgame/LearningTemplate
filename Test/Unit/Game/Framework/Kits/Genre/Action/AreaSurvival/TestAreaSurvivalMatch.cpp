@@ -1,0 +1,92 @@
+#include "pch.h"
+
+#include "Game/Framework/Kits/Genre/Action/AreaSurvival/AreaSurvivalMatch.h"
+
+SW_TEST_FILE_BEGIN( TestAreaSurvivalMatch )
+
+/** @brief 지역 둘 · 야생 하나 · 장비 하나가 있는 작은 데이터입니다. */
+struct SmallSurvivalData
+{
+    sw::AreaSurvivalCatalog _catalog{};
+    sw::RecipeCatalog       _recipes{};
+    sw::LootCatalog         _loot{};
+
+    bool load()
+    {
+        const sw::string_view catalog =
+            "<AreaSurvivalCatalog teamCount=\"2\" teamSize=\"1\">"
+            "<Area id=\"a\" x=\"10\" y=\"10\" lootTable=\"crate\" gatherItem=\"salvage_scrap\"/><Area id=\"b\" x=\"60\" y=\"10\" lootTable=\"crate\" gatherItem=\"salvage_wood\"/>"
+            "<Wild id=\"hound\" area=\"b\" lootTable=\"crate\"/>"
+            "<Gear id=\"salvage_blade\" slot=\"Weapon\" weapon=\"Blade\" attack=\"18\"/>"
+            "<Restrict id=\"a\" at=\"20\"/><Restrict id=\"b\" at=\"40\"/>"
+            "</AreaSurvivalCatalog>";
+        const sw::string_view recipes =
+            "<RecipeCatalog><Recipe id=\"salvage_blade\" known=\"true\"><In item=\"salvage_scrap\" count=\"2\"/><Out item=\"salvage_blade\"/></Recipe></RecipeCatalog>";
+        const sw::string_view loot     = "<LootCatalog><Table id=\"crate\" rolls=\"1\"><Entry item=\"salvage_scrap\" weight=\"1\"/></Table></LootCatalog>";
+        const bool            bCatalog = _catalog.loadFromDetachedText( catalog );
+        const bool            bRecipes = _recipes.loadFromDetachedText( recipes );
+        return _loot.loadFromDetachedText( loot ) && bCatalog && bRecipes;
+    }
+};
+
+/** @brief [AreaSurvivalTest] 재료 없는 제작 · 자기 공격은 거절하고 기록하지 않으며, 채집한 재료로 만든 무기는 장착할 수 있다 */
+SW_TEST_CASE( AreaSurvivalTest, ValidatesCommands )
+{
+    SmallSurvivalData data;
+    SW_EXPECT_TRUE( data.load() );
+    sw::AreaSurvivalMatch match;
+    SW_EXPECT_TRUE( match.initialize( data._catalog, data._recipes, data._loot, 3 ) );
+    sw::SurvivalCommand craft;
+    craft._kind = sw::SurvivalCommandKind::Craft;
+    craft._id   = "salvage_blade";
+    SW_EXPECT_FALSE( match.submit( craft ) );
+    sw::SurvivalCommand attack;
+    attack._kind  = sw::SurvivalCommandKind::Attack;
+    attack._value = 0;
+    SW_EXPECT_FALSE( match.submit( attack ) );
+    SW_EXPECT_TRUE( match.getCommandLog().empty() );
+
+    sw::SurvivalCommand bot;
+    bot._kind = sw::SurvivalCommandKind::SetBot;
+    SW_EXPECT_TRUE( match.submit( bot ) );
+    sw::SurvivalCommand gather;
+    gather._kind = sw::SurvivalCommandKind::Gather;
+    SW_EXPECT_TRUE( match.submit( gather ) );
+    SW_EXPECT_FALSE( match.submit( gather ) ); // 채집 간격
+    for ( int32 step = 0; step < 40; ++step )
+    {
+        match.step();
+    }
+    SW_EXPECT_TRUE( match.submit( gather ) );
+    SW_EXPECT_TRUE( match.submit( craft ) );
+    sw::SurvivalCommand equip;
+    equip._kind = sw::SurvivalCommandKind::Equip;
+    equip._id   = "salvage_blade";
+    SW_EXPECT_TRUE( match.submit( equip ) );
+    SW_EXPECT_EQUAL( 30.0f, match.computeAttack( 0 ) );
+}
+
+/** @brief [AreaSurvivalTest] 봇끼리 흘린 판은 모든 구역이 닫히며 팀 순위로 끝나고, 명령 기록을 다시 흘리면 같은 상태가 된다(리플레이) */
+SW_TEST_CASE( AreaSurvivalTest, BotsFinishAndReplayMatches )
+{
+    SmallSurvivalData data;
+    SW_EXPECT_TRUE( data.load() );
+    sw::AreaSurvivalMatch match;
+    SW_EXPECT_TRUE( match.initialize( data._catalog, data._recipes, data._loot, 5 ) );
+    sw::SurvivalCommand bot;
+    bot._kind  = sw::SurvivalCommandKind::SetBot;
+    bot._value = 1;
+    SW_EXPECT_TRUE( match.submit( bot ) );
+    for ( int32 step = 0; step < 3000 && match.isEnded() == false; ++step )
+    {
+        match.step();
+    }
+    SW_EXPECT_TRUE( match.isEnded() );
+    SW_EXPECT_EQUAL( 3, match.getTeamRank( 0 ) + match.getTeamRank( 1 ) );
+
+    sw::AreaSurvivalMatch replayed;
+    SW_EXPECT_TRUE( replayed.replay( data._catalog, data._recipes, data._loot, 5, match.getCommandLog(), match.getStepCount() ) );
+    SW_EXPECT_EQUAL( match.computeStateHash(), replayed.computeStateHash() );
+}
+
+SW_TEST_FILE_END()

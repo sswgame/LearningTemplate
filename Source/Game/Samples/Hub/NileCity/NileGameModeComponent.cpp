@@ -297,7 +297,7 @@ namespace sw
 
     bool NileGameModeComponent::isAutoPlanOn() const
     {
-        return isAutoPlayOn() || _bAutoPlanToggle == SW_TRUE;
+        return isAutoPlayOn( _bAutoPlanToggle == SW_TRUE );
     }
 } // namespace sw
 

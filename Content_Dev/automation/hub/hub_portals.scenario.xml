@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   허브의 미니게임 입구 — 정의(minigames/*.minigame.xml)의 portalSlot 하나가 입구 하나다(maps/hub 의 MinigamePortals 가 prefabs/minigameportal 를 세운다).
-  미니게임(pixeltown · harvestvalley · voxelcraft · frontiertown · meadowvillage · themepark · abilityarena · velmora · starskirmish · shooter3d · shooter3d_match · fighting · battleroyale · mecharena · metroidvania · kartracing · partyarena · rhythm · cardgame · sidescrollconquest · asymmetrichorror · coopscavenger · ghosthunt · survivalhorror · classicjrpg · monstercollector · monsterhuntrpg · restaurantsim · nilecity · klondike · kitdemo_actionplatformer · kitdemo_tactics · kitdemo_platformercombat · kitdemo_respawn)의 입구에 플레이어를 세워 들어가고, minigame.leave 로 나와 마을이 복원되는지 본다.
+  미니게임(pixeltown · harvestvalley · voxelcraft · frontiertown · meadowvillage · themepark · abilityarena · velmora · starskirmish · shooter3d · shooter3d_match · fighting · battleroyale · mecharena · metroidvania · kartracing · partyarena · rhythm · cardgame · sidescrollconquest · asymmetrichorror · coopscavenger · ghosthunt · survivalhorror · classicjrpg · monstercollector · monsterhuntrpg · restaurantsim · nilecity · klondike · kitdemo_actionplatformer · kitdemo_tactics · kitdemo_platformercombat · kitdemo_respawn · cardrun · nightswarm · survivalhorde)의 입구에 플레이어를 세워 들어가고, minigame.leave 로 나와 마을이 복원되는지 본다.
   돌아온 자리는 입구 안이다 — 다시 세운 입구가 나타난 플레이어를 세지 않는다(_bIgnoreSpawnInside true). 입구를 더하면 여기에 한 묶음을 더한다.
   실행: App -scenario=dev/automation/hub/hub_portals.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
@@ -468,6 +468,45 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.leave"/>
 	<WaitUntil watch="Minigame.RestoreCount" increaseFrom="before_nightswarm" increaseBy="1" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+
+	<!-- bombmission — 자리 36 -->
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Expect watch="Object.X" target="MinigamePortal_bombmission" near="4" tolerance="0.01"/>
+	<Expect watch="Object.Z" target="MinigamePortal_bombmission" near="60" tolerance="0.01"/>
+	<Store watch="Minigame.RestoreCount" as="before_bombmission"/>
+	<DevCommand line="teleport Player 4 0.05 60"/>
+	<WaitUntil watch="Minigame.Active" is="bombmission" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:f32833c499a63edd71ce57d5594ddaed"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="minigame.leave"/>
+	<WaitUntil watch="Minigame.RestoreCount" increaseFrom="before_bombmission" increaseBy="1" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+
+	<!-- survivalhorde — 자리 38 -->
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Expect watch="Object.X" target="MinigamePortal_survivalhorde" near="18" tolerance="0.01"/>
+	<Expect watch="Object.Z" target="MinigamePortal_survivalhorde" near="60" tolerance="0.01"/>
+	<Store watch="Minigame.RestoreCount" as="before_survivalhorde"/>
+	<DevCommand line="teleport Player 18 0.05 60"/>
+	<WaitUntil watch="Minigame.Active" is="survivalhorde" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:91f2e80187c440bf9f32d3b4d00414ec"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="minigame.leave"/>
+	<WaitUntil watch="Minigame.RestoreCount" increaseFrom="before_survivalhorde" increaseBy="1" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+
+	<!-- emberkeep — 자리 46 -->
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Expect watch="Object.X" target="MinigamePortal_emberkeep" near="18" tolerance="0.01"/>
+	<Expect watch="Object.Z" target="MinigamePortal_emberkeep" near="67" tolerance="0.01"/>
+	<Store watch="Minigame.RestoreCount" as="before_emberkeep"/>
+	<DevCommand line="teleport Player 18 0.05 67"/>
+	<WaitUntil watch="Minigame.Active" is="emberkeep" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:2d6b41f9a0c84e57b3d8f1a6c79e5024"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="minigame.leave"/>
+	<WaitUntil watch="Minigame.RestoreCount" increaseFrom="before_emberkeep" increaseBy="1" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<Expect watch="Minigame.Active" is="none"/>

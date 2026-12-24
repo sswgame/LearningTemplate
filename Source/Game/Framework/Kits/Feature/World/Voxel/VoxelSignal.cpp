@@ -1,0 +1,324 @@
+#include "pch.h"
+
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelSignal.h"
+
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/String/StringBuilder.h"
+
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Gimmick.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickDef.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickNodeRegistry.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct VoxelSignalInternal
+        {
+            static constexpr size_t kGateInputs = 4;  ///< `Or` 노드의 입력 A ~ D
+            static constexpr int32  kNoNetwork  = -1; ///< 전선이 아닌 칸
+            static constexpr uint32 kCellBytes  = sizeof( int32 ) * 3;
+
+            static hashed_string makeID( const utf8* pPrefix, size_t index )
+            {
+                StringBuilder<constant::buffer::kMax64> name;
+                name.append( pPrefix ).append( static_cast<uint32>( index ) );
+                return hashed_string( name.c_str() );
+            }
+
+            static optional<size_t> findCell( const vector<VoxelCoord>& listCell, const VoxelCoord& coord )
+            {
+                for ( size_t index = 0; index < listCell.size(); ++index )
+                {
+                    if ( listCell[index] == coord )
+                        return index;
+                }
+                return nullopt;
+            }
+        };
+    } // namespace
+} // namespace sw
+
+namespace sw
+{
+    VoxelSignal::VoxelSignal()
+        : _blocks{}
+        , _listCell{}
+        , _poweredCount{ 0 }
+    {
+    }
+
+    void VoxelSignal::setBlocks( const VoxelBlockCatalog& catalog )
+    {
+        _blocks = VoxelSignalBlocks{};
+        for ( const VoxelBlockDef& block : catalog.getBlocks() )
+        {
+            switch ( block._signal )
+            {
+                case VoxelSignalRole::LeverOff:
+                    _blocks._leverOff = block._index;
+                    break;
+                case VoxelSignalRole::LeverOn:
+                    _blocks._leverOn = block._index;
+                    break;
+                case VoxelSignalRole::Wire:
+                    _blocks._wire = block._index;
+                    break;
+                case VoxelSignalRole::WireOn:
+                    _blocks._wireOn = block._index;
+                    break;
+                case VoxelSignalRole::Piston:
+                    _blocks._piston = block._index;
+                    break;
+                case VoxelSignalRole::PistonOn:
+                    _blocks._pistonOn = block._index;
+                    break;
+                case VoxelSignalRole::Sensor:
+                    _blocks._sensor = block._index;
+                    break;
+                case VoxelSignalRole::None:
+                    break;
+            }
+        }
+    }
+
+    optional<VoxelBlockIndex> VoxelSignal::findToggled( const VoxelBlockCatalog& catalog, VoxelBlockIndex block )
+    {
+        const VoxelBlockDef* const pBlock = catalog.findBlock( block );
+        if ( pBlock == nullptr )
+            return nullopt;
+        const bool bOff = pBlock->_signal == VoxelSignalRole::LeverOff;
+        if ( bOff == false && pBlock->_signal != VoxelSignalRole::LeverOn )
+            return nullopt;
+        const VoxelSignalRole other = bOff ? VoxelSignalRole::LeverOn : VoxelSignalRole::LeverOff;
+        for ( const VoxelBlockDef& candidate : catalog.getBlocks() )
+        {
+            if ( candidate._signal == other )
+                return candidate._index;
+        }
+        return nullopt;
+    }
+
+    bool VoxelSignal::isSignalBlock( VoxelBlockIndex block ) const
+    {
+        if ( block == kVoxelAirBlock )
+            return false;
+        const bool bLever  = block == _blocks._leverOff || block == _blocks._leverOn;
+        const bool bWire   = block == _blocks._wire || block == _blocks._wireOn;
+        const bool bPiston = block == _blocks._piston || block == _blocks._pistonOn;
+        return bLever || bWire || bPiston || block == _blocks._sensor;
+    }
+
+    void VoxelSignal::notifyEdit( const VoxelWorld& world, const VoxelCoord& coord )
+    {
+        const bool             bSignal = isSignalBlock( world.getBlock( coord ) );
+        const optional<size_t> found   = VoxelSignalInternal::findCell( _listCell, coord );
+        if ( bSignal && found.has_value() == false )
+            _listCell.push_back( coord );
+        else if ( bSignal == false && found.has_value() )
+            _listCell.erase( _listCell.begin() + static_cast<ptrdiff_t>( *found ) );
+    }
+
+    void VoxelSignal::clear()
+    {
+        _listCell.clear();
+        _poweredCount = 0;
+    }
+
+    void VoxelSignal::step( VoxelWorld& world, const VoxelCoord& feetCell )
+    {
+        _poweredCount = 0;
+        if ( _listCell.empty() )
+            return;
+
+        const size_t            cellCount = _listCell.size();
+        vector<VoxelBlockIndex> listBlock( cellCount, kVoxelAirBlock );
+        vector<int32>           listNetwork( cellCount, VoxelSignalInternal::kNoNetwork );
+        for ( size_t index = 0; index < cellCount; ++index )
+        {
+            listBlock[index] = world.getBlock( _listCell[index] );
+        }
+
+        const auto isWire = [this]( VoxelBlockIndex block )
+        { return block != kVoxelAirBlock && ( block == _blocks._wire || block == _blocks._wireOn ); };
+        const auto isSource = [this]( VoxelBlockIndex block )
+        { return block != kVoxelAirBlock && ( block == _blocks._leverOff || block == _blocks._leverOn || block == _blocks._sensor ); };
+        const auto collectNeighbors = [this]( size_t index, vector<size_t>& outList )
+        {
+            outList.clear();
+            for ( int32 face = 0; face < kVoxelFaceCount; ++face )
+            {
+                if ( const optional<size_t> other = VoxelSignalInternal::findCell( _listCell, _listCell[index] + getVoxelFaceOffset( static_cast<VoxelFace>( face ) ) ) )
+                    outList.push_back( *other );
+            }
+        };
+
+        // 전선 묶음마다 이어진 스위치 · 감지기를 모은다.
+        vector<vector<size_t>> listNetworkSource;
+        vector<size_t>         listNeighbor;
+        for ( size_t start = 0; start < cellCount; ++start )
+        {
+            if ( isWire( listBlock[start] ) == false || listNetwork[start] >= 0 )
+                continue;
+            const int32    network = static_cast<int32>( listNetworkSource.size() );
+            vector<size_t> listOpen{ start };
+            listNetworkSource.emplace_back();
+            listNetwork[start] = network;
+            while ( listOpen.empty() == false )
+            {
+                const size_t current = listOpen.back();
+                listOpen.pop_back();
+                collectNeighbors( current, listNeighbor );
+                for ( const size_t other : listNeighbor )
+                {
+                    if ( isSource( listBlock[other] ) )
+                    {
+                        VectorUtil::addUnique( listNetworkSource.back(), other );
+                    }
+                    else if ( isWire( listBlock[other] ) && listNetwork[other] < 0 )
+                    {
+                        listNetwork[other] = network;
+                        listOpen.push_back( other );
+                    }
+                }
+            }
+        }
+
+        // 스위치 · 감지기는 Trigger, 묶음은 Or(입력이 넷을 넘으면 잇는다) 노드다.
+        GimmickDef            def;
+        vector<size_t>        listSource;
+        vector<hashed_string> listNetworkOutput( listNetworkSource.size() );
+        for ( size_t index = 0; index < cellCount; ++index )
+        {
+            if ( isSource( listBlock[index] ) == false )
+                continue;
+            (void)def.addNode( VoxelSignalInternal::makeID( "s", index ), hashed_string( "Signal" ) );
+            listSource.push_back( index );
+        }
+        size_t gateCount = 0;
+        for ( size_t network = 0; network < listNetworkSource.size(); ++network )
+        {
+            const vector<size_t>& listInput = listNetworkSource[network];
+            string                previous;
+            for ( size_t first = 0; first < listInput.size(); )
+            {
+                const hashed_string gate = VoxelSignalInternal::makeID( "g", gateCount++ );
+                (void)def.addNode( gate, hashed_string( "Or" ) );
+                size_t port = 0;
+                if ( previous.empty() == false )
+                    (void)def.addWire( previous, string( gate.c_str() ) + "." + static_cast<utf8>( 'A' + port++ ) );
+                for ( ; port < VoxelSignalInternal::kGateInputs && first < listInput.size(); ++port, ++first )
+                {
+                    const string from = string( VoxelSignalInternal::makeID( "s", listInput[first] ).c_str() ) + ".Active";
+                    (void)def.addWire( from, string( gate.c_str() ) + "." + static_cast<utf8>( 'A' + port ) );
+                }
+                previous                   = string( gate.c_str() ) + ".Out";
+                listNetworkOutput[network] = gate;
+            }
+        }
+
+        Gimmick circuit;
+        if ( listSource.empty() == false )
+        {
+            GimmickNodeRegistry registry;
+            GimmickNodeRegistry::registerBuiltinKinds( registry );
+            ValidationContext context;
+            if ( circuit.populate( def, registry, context ) == false )
+            {
+                SW_LOG_ERROR_ID( "VoxelSignal.CircuitRejected", "[Voxel] the signal circuit of %# cells could not be built", static_cast<uint32>( cellCount ) );
+                return;
+            }
+        }
+        const auto isSourceOn = [this, &listBlock, &feetCell]( size_t index )
+        {
+            const bool bOccupied = _listCell[index] == feetCell || _listCell[index] + VoxelCoord{ 0, 1, 0 } == feetCell;
+            const bool bSensorOn = listBlock[index] == _blocks._sensor && bOccupied;
+            return listBlock[index] == _blocks._leverOn || bSensorOn;
+        };
+        for ( const size_t index : listSource )
+        {
+            _poweredCount += isSourceOn( index ) ? 1u : 0u;
+            circuit.setTriggerValue( circuit.findNode( VoxelSignalInternal::makeID( "s", index ) ).value(), isSourceOn( index ) ? 1.0f : 0.0f );
+        }
+        if ( circuit.isBuilt() )
+            circuit.step();
+
+        const auto isNetworkOn = [&circuit, &listNetworkOutput]( int32 network )
+        {
+            const hashed_string& gate = listNetworkOutput[static_cast<size_t>( network )];
+            return gate.empty() == false && circuit.getOutput( circuit.findNode( gate ).value(), 0 );
+        };
+
+        // 결과를 월드에 쓴다. 피스톤이 옮긴 회로 블록은 끝에서 목록에 반영한다.
+        vector<VoxelCoord> listMoved;
+        for ( size_t index = 0; index < cellCount; ++index )
+        {
+            if ( isWire( listBlock[index] ) == false )
+                continue;
+            const bool bOn = isNetworkOn( listNetwork[index] );
+            _poweredCount += bOn ? 1u : 0u;
+            (void)world.setBlock( _listCell[index], bOn ? _blocks._wireOn : _blocks._wire );
+        }
+        for ( size_t index = 0; index < cellCount; ++index )
+        {
+            const VoxelCoord&     coord   = _listCell[index];
+            const VoxelBlockIndex current = world.getBlock( coord ); // 앞 피스톤이 옮겼을 수 있다
+            const bool            bPiston = current == _blocks._piston || current == _blocks._pistonOn;
+            if ( bPiston == false )
+                continue;
+            bool bPowered = false;
+            collectNeighbors( index, listNeighbor );
+            for ( const size_t other : listNeighbor )
+            {
+                bPowered = bPowered || ( isSource( listBlock[other] ) && isSourceOn( other ) );
+                bPowered = bPowered || ( isWire( listBlock[other] ) && isNetworkOn( listNetwork[other] ) );
+            }
+            _poweredCount += bPowered ? 1u : 0u;
+            const bool bExtended = current == _blocks._pistonOn;
+            if ( bPowered == bExtended )
+                continue;
+            const VoxelCoord      head{ coord._x, coord._y + 1, coord._z };
+            const VoxelCoord      beyond{ coord._x, coord._y + 2, coord._z };
+            const VoxelBlockIndex from   = world.getBlock( bPowered ? head : beyond );
+            const VoxelBlockIndex target = world.getBlock( bPowered ? beyond : head );
+            if ( from != kVoxelAirBlock && target == kVoxelAirBlock )
+            {
+                if ( world.setBlock( bPowered ? beyond : head, from ) == false )
+                    continue;
+                (void)world.setBlock( bPowered ? head : beyond, kVoxelAirBlock );
+                listMoved.push_back( head );
+                listMoved.push_back( beyond );
+            }
+            else if ( bPowered && from != kVoxelAirBlock )
+            {
+                continue; // 막혀서 밀 수 없으면 접힌 채다
+            }
+            (void)world.setBlock( coord, bPowered ? _blocks._pistonOn : _blocks._piston );
+        }
+        for ( const VoxelCoord& coord : listMoved )
+        {
+            notifyEdit( world, coord );
+        }
+    }
+
+    void VoxelSignal::serializeState( StateIO& io )
+    {
+        io.header( kStateFormat );
+        uint32 count = static_cast<uint32>( _listCell.size() );
+        io.count( VoxelSignalInternal::kCellBytes, count );
+        if ( io.isOk() == false )
+            return;
+        _listCell.resize( count );
+        for ( VoxelCoord& coord : _listCell )
+        {
+            io.value( coord._x );
+            io.value( coord._y );
+            io.value( coord._z );
+        }
+    }
+} // namespace sw

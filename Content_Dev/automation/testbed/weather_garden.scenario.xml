@@ -11,7 +11,14 @@
 <Scenario name="game.testbed.weather_garden" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="dev/maps/weather_garden.scene.xml"/>
 	<Launch variable="gv_deferredShading" value="1"/> <!-- 데칼은 디퍼드(또는 프리패스 포워드)만 그린다 -->
+	<!-- 콘텐츠 규칙: 시각 · 날씨를 붙든다. 6 시에서 240 프레임(게임 4 분) 흘러도 시계가 그대로다. 날씨는 아래 치트가 바꾸니 끝까지 붙든다 -->
+	<DevCommand line="exec Rules setRule world.timeCycle 0"/>
+	<DevCommand line="exec Rules setRule world.weatherCycle 0"/>
+	<Expect watch="ContentRules.Value" target="Rules" key="world.weatherCycle" equals="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="240"/>
+	<Expect watch="Clock.Hour" atMost="6.03"/>
+	<DevCommand line="exec Rules setRule world.timeCycle 1"/>
 
 	<!-- ① 맑음 -->
 	<Expect watch="Light.Intensity" target="Sun" near="1.2" tolerance="0.001"/>
@@ -29,9 +36,16 @@
 	<Screenshot file="weathergarden_clear.ppm"/>
 
 	<!-- ② 풀베기 · 피 데칼 -->
+	<!-- 혈흔 규칙을 끄고 한 번 휘두르면 데칼이 없고, 켜고 다시 휘두르면 선다 -->
+	<DevCommand line="exec Rules setRule content.blood 0"/>
 	<DevCommand line="exec Fighter play 1H_Melee_Attack_Slice_Horizontal"/>
 	<WaitUntil watch="WeaponTrail.SampleCount" atLeast="3" timeout="4"/>
 	<WaitUntil watch="Foliage.CutCount" atLeast="3" timeout="4"/>
+	<DevCommand line="exec Fighter play Walking_A"/>
+	<WaitUntil watch="Foliage.CutCount" equals="0" timeout="8"/>
+	<Expect watch="Hit.DecalCount" target="Target" equals="0"/>
+	<DevCommand line="exec Rules setRule content.blood 1"/>
+	<DevCommand line="exec Fighter play 1H_Melee_Attack_Slice_Horizontal"/>
 	<WaitUntil watch="Hit.DecalCount" target="Target" atLeast="1" timeout="4"/>
 	<DevCommand line="exec Fighter play Walking_A"/>
 	<WaitUntil watch="Foliage.CutCount" equals="0" timeout="8"/>

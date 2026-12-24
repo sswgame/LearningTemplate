@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternOutlaw.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 
@@ -10,6 +11,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
+#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternStore.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
@@ -37,6 +39,7 @@ namespace sw
                                   WesternSurvival&& survival )
         : _honor{ catalog, reputation }
         , _law{ catalog.getLawCatalog() }
+        , _custody{ catalog.getLawCatalog() }
         , _lawEventBuffer{}
         , _survival{ std::move( survival ) }
         , _sight{ sight, nullptr }
@@ -105,9 +108,11 @@ namespace sw
         _lastClockHours          = clockHours;
         _bClockSeen              = SW_TRUE;
         _frameGameHours          = gameHours;
+        _frameDayCount           = dayCount;
         _frameMountDamage        = 0.0f;
 
-        _survival.update( frameTime, gameHours, computeAirTemperature() );
+        _survival.update( frameTime, MathUtil::max( 0.0f, gameHours - _fedHours ), computeAirTemperature() );
+        _fedHours = 0.0f;
         // 쏘는 추적 단계의 보안관이 보는 동안 총알은 탄 말이 있으면 말이, 없으면 기수의 체력 코어가 맞는다(보는지는 디렉터가 프레임마다 `updateSeenByLaw` 로 알린다).
         const LawPursuitDef* const pPursuit      = _law.findPursuit( _regionID );
         const bool                 bShootOnSight = pPursuit != nullptr && pPursuit->_bShootOnSight;
@@ -135,8 +140,43 @@ namespace sw
         _honor.applyDialogueFlags( *_pFlags );
     }
 
-    bool WesternOutlaw::commitDeed( const WesternDeed& deed, const vector<LawWitness>& listCandidate )
+    int32 WesternOutlaw::getDay() const
     {
+        return _pClock->getDay();
+    }
+
+    bool WesternOutlaw::surrender()
+    {
+        return _custody.arrest( kPlayerPrisoner, _regionID, _law ) > 0 && _custody.imprison( kPlayerPrisoner );
+    }
+
+    bool WesternOutlaw::serveSentence()
+    {
+        using Internal                   = WesternOutlawInternal;
+        constexpr float32 kMinutesPerDay = static_cast<float32>( constant::time::kSecondsPerDay / constant::time::kSecondsPerMinute );
+        const int32       days           = _custody.getRemainingDays( kPlayerPrisoner );
+        if ( days <= 0 )
+            return false;
+        if ( _bClockSeen == SW_FALSE ) // 첫 `update` 전이면 여기서 시계를 잡아야 다음 `update` 가 형기를 흐른 시간으로 센다
+        {
+            _lastClockHours = Internal::readClockHours( *_pClock );
+            _bClockSeen     = SW_TRUE;
+        }
+        // 시계만 넘긴다. 사체 · 현상금 · 가게 재입고 · 흔적 · 말은 다음 `update` 가 잠과 같은 길로 흘리고, 감옥은 먹여 주므로 그 몫만 코어에서 뺀다.
+        _pClock->advanceMinutes( static_cast<float32>( days ) * kMinutesPerDay );
+        (void)_custody.serveDays( kPlayerPrisoner, days );
+        _fedHours += static_cast<float32>( days ) * static_cast<float32>( Internal::kHoursPerDay );
+        return true;
+    }
+
+    bool WesternOutlaw::commitDeed( const WesternDeed& deed, const vector<LawWitness>& listCandidate, WesternStore* pStore )
+    {
+        const bool bJailed        = _custody.findStage( kPlayerPrisoner ) != CustodyStage::Free;
+        const bool bLeaving       = deed._kind == WesternDeedKind::ServeSentence || deed._kind == WesternDeedKind::PayBail;
+        const bool bCellAction    = deed._kind == WesternDeedKind::Escape || deed._kind == WesternDeedKind::Eat;
+        const bool bAllowedInCell = bLeaving || bCellAction;
+        if ( bJailed && bAllowedInCell == false )
+            return false;
         switch ( deed._kind )
         {
             case WesternDeedKind::Crime:
@@ -189,35 +229,61 @@ namespace sw
                 (void)_honor.applyAction( deed._id );
                 return true;
             }
+            case WesternDeedKind::Surrender:
+            {
+                if ( surrender() == false )
+                    return false;
+                if ( pStore != nullptr )
+                    (void)pStore->commitDeed( WesternDeedKind::ReturnGoods, hashed_string{} ); // 갇힌 채로는 절도가 성립하지 않으므로 장바구니를 비운다
+                return true;
+            }
+            case WesternDeedKind::ServeSentence:
+            {
+                return serveSentence();
+            }
+            case WesternDeedKind::PayBail:
+            {
+                return _custody.payBail( kPlayerPrisoner, *_pWallet ) == CustodyBailResult::Ok;
+            }
+            case WesternDeedKind::Escape:
+            {
+                if ( _custody.escape( kPlayerPrisoner, _law ) == false )
+                    return false;
+                _sighting = deed._position; // 탈옥은 목격 없이 법이 바로 안다(경보와 같다)
+                return true;
+            }
+            case WesternDeedKind::PickGoods:
+            case WesternDeedKind::ReturnGoods:
+            case WesternDeedKind::Checkout:
+            case WesternDeedKind::Cargo:
+            {
+                return pStore != nullptr && pStore->commitDeed( deed._kind, deed._id );
+            }
         }
         return false;
     }
 
     void WesternOutlaw::updateSeenByLaw( const float3& position, const vector<LawWitness>& listCandidate )
     {
-        // 추적 단계가 보낸 보안관(`_lawmen`) 수만큼만 지금 수배를 쫓는다. 수배가 없으면(단계 없음) 아무도 찾지 않는다.
-        // 후보는 개체 번호 순이라 어느 보안관이 나서는지가 항상 같다.
-        const LawPursuitDef* const pPursuit = _law.findPursuit( _regionID );
-        bool                       bSeen    = false;
-        int32                      sent     = 0;
-        for ( const LawWitness& witness : listCandidate )
-        {
-            if ( pPursuit == nullptr || sent >= pPursuit->_lawmen )
-                break;
-            if ( witness._bLawman == SW_FALSE )
-                continue;
-            ++sent;
-            if ( _sight.canWitnessSee( witness, position ) )
-                bSeen = true;
-        }
-        _law.setSeenByLaw( _regionID, bSeen );
+        _law.updateSeenByLaw( _regionID, position, listCandidate, _sight );
+        if ( _law.isSeenByLaw( _regionID ) )
+            _sighting = position;
     }
 
     bool WesternOutlaw::commitCrime( const WesternDeed& deed, const vector<LawWitness>& listCandidate )
     {
-        if ( _law.commitCrime( deed._id, _regionID, deed._position, listCandidate, _sight, _survival.isMasked() ) == 0 )
+        const bool   bAlarm     = deed._bAlarm == SW_TRUE;
+        const uint32 incidentID = bAlarm ? _law.reportCrime( deed._id, _regionID ) : _law.commitCrime( deed._id, _regionID, deed._position, listCandidate, _sight, _survival.isMasked() );
+        if ( incidentID == 0 )
             return false;
+        if ( bAlarm )
+            _sighting = deed._position;
         (void)_honor.applyCrime( deed._id ); // 명예는 목격과 상관없이 바뀐다(양심의 문제다)
+        for ( const LawWitness& witness : listCandidate )
+        {
+            if ( _sight.canWitnessSee( witness, deed._position ) )
+                _sighting = deed._position; // 아무도 못 본 범죄는 자리를 남기지 않는다
+        }
         return true;
     }
 
@@ -353,9 +419,10 @@ namespace sw
             if ( io.check( survival.has_value() ) == false )
                 return;
             _law      = LawState{ _pCatalog->getLawCatalog() };
+            _custody  = CustodyState{ _pCatalog->getLawCatalog() };
             _survival = std::move( *survival );
         }
-        // 법 · 생존(위에서 카탈로그로 새로 연 것에 제자리로 읽는다, 카탈로그 검사는 각 형식의 `validateRead`) · 사체 · 가죽 · 센트와 전리품 난수 · 지난 `update` 의 시계. 난수 · 시계를 빼면 읽은 판이 다음 손질에서 다른 전리품을 굴리고, 마지막 `update` 뒤 흐른 시계 시간을 잃는다(결정성 테스트가 잡았다)
+        // 법 · 구금 · 생존(위에서 카탈로그로 새로 연 것에 제자리로 읽는다, 카탈로그 검사는 각 형식의 `validateRead`) · 사체 · 가죽 · 센트와 전리품 난수 · 지난 `update` 의 시계와 그 뒤의 형기 시간. 난수 · 시계를 빼면 읽은 판이 다음 손질에서 다른 전리품을 굴리고, 마지막 `update` 뒤 흐른 시계 시간을 잃는다(결정성 테스트가 잡았다)
         io.reflected( *this );
         if ( io.isOk() )
         {

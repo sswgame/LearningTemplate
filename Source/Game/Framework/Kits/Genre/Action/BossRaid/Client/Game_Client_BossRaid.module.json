@@ -1,0 +1,22 @@
+{
+    "_name": "Game_Client_BossRaid",
+    "_version": "1.0.0",
+    "_kind": "Kit",
+    "_description": "쿼터뷰 레이드 키트(클라이언트) — 입력을 디렉터 명령으로 바꾸고 보스 · 공격대 · 장판 · 기믹 표지 · HUD 를 보인다. 규칙 · 디렉터는 Game_BossRaid",
+    "_listDependency": [
+        {
+            "_name": "GameFramework"
+        },
+        {
+            "_name": "Game_BossRaid"
+        }
+    ],
+    "_listConfiguration": [
+        "Dev",
+        "Shipping"
+    ],
+    "_listTarget": [
+        "Client"
+    ],
+    "_bEnabledByDefault": true
+}

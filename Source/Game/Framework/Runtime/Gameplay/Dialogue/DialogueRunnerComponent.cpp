@@ -24,6 +24,7 @@
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -78,6 +79,15 @@ namespace sw
         if ( _graph._listNode.empty() )
             loadGraphFromPath();
         (void)_restore.open( *this );
+        _usedSubscription = InteractableComponent::listenCompleted<&DialogueRunnerComponent::handleUsed>( *this ); // 상호작용이 없는 러너는 코드 · 콘솔이 연다
+    }
+
+    void DialogueRunnerComponent::handleUsed( const GameObject& user )
+    {
+        if ( isWaiting() )
+            return;
+        setListener( user.getHandle() );
+        (void)startDialogue(); // 그래프가 비었으면 startDialogue 가 경고한다
     }
 
     void DialogueRunnerComponent::serializeState( StateIO& io )
@@ -187,7 +197,10 @@ namespace sw
         GameObjectManager* const pManager = findMutableManager();
         GameObject* const        pPlayer  = pManager != nullptr && _listener.isValid() ? pManager->resolveGameObject( _listener ) : nullptr;
         if ( pPlayer != nullptr )
+        {
             PlayerConditions::fillForActions( *pPlayer, pManager, world );
+            world.set<ActionTargetSlot>( pPlayer ); // 대화의 동작(`ability.*` · `spell.*`)은 듣는 이에게 한다
+        }
         GameFlags* pFlags = findFlags(); // 러너에 준 플래그(`setFlags`)가 플레이어 문맥의 것을 덮는다
         world.set<GameFlagsSlot>( pFlags );
         world.set<GameFlagsWriteSlot>( pFlags );

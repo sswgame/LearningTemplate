@@ -68,6 +68,9 @@
             "_name": "Game_SeaVoyage"
         },
         {
+            "_name": "Game_BossRaid"
+        },
+        {
             "_name": "Game_KartRacing"
         },
         {

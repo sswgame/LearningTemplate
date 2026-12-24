@@ -84,8 +84,11 @@ namespace sw
         // ---- 명령(게임 스레드) ----
         /** @brief 걷는 축을 넘깁니다. 다음 걸음이 쓰고 마지막 값으로 덮습니다. 걷는 단계가 아니면 받지 않고 false 입니다. */
         [[nodiscard]] bool submitMove( float2 move );
-        /** @brief 나선 개체의 기술 슬롯 @p moveSlot 으로 라운드를 돌립니다. 전투 중이 아니거나 빈 슬롯이거나 교체를 기다리면 false 입니다. */
-        [[nodiscard]] bool submitAttack( int32 moveSlot );
+        /**
+         * @brief 명령을 기다리는 개체의 기술 슬롯 @p moveSlot 을 상대의 @p targetSlot 자리에 씁니다. 1:1 은 바로 라운드가 돌고, 2:2 는 두 자리가 모두 명령을 받으면 돕니다.
+         *        전투 중이 아니거나 빈 슬롯이거나 없는 자리이거나 교체를 기다리면 false 입니다.
+         */
+        [[nodiscard]] bool submitAttack( int32 moveSlot, int32 targetSlot = 0 );
         /** @brief 볼 하나를 던져 라운드를 돌립니다. 볼이 없거나 전투 명령을 받지 않으면 false 입니다. */
         [[nodiscard]] bool submitBall();
         /** @brief 파티의 @p partyIndex 로 바꿉니다. 쓰러진 자리를 채우는 교체는 라운드를 쓰지 않습니다. 바꿀 수 없으면 false 입니다. */
@@ -102,8 +105,20 @@ namespace sw
         [[nodiscard]] bool submitSwapLead();
         /** @brief 트레이너 곁에서 트레이너 전투(볼 · 도망 없음)를 엽니다. 이기면 한 번만 `Trainer Reward` 를 받습니다. 거리 밖이거나 이미 이겼거나 싸울 수 있는 개체가 없으면 false 입니다. */
         [[nodiscard]] bool submitChallenge();
+        // 쌍둥이(2:2 트레이너)도 `submitChallenge` 가 연다. 싸울 수 있는 개체가 둘 있어야 받는다.
         /** @brief 진화석(`Stone Item`)을 파티 맨 앞 개체에 씁니다. 진화하지 않으면 돌을 쓰지 않고 false 입니다. */
         [[nodiscard]] bool submitUseStone();
+        /**
+         * @brief 걷는 중에 들판에 보이는 야생에게 볼을 던집니다. 등 뒤에서 던지면 `Back Hit Multiplier` 가 곱해지고, 뿌리치면 그 개체와 전투가 열립니다.
+         *        보이는 야생이 없거나 `Throw Range` 밖이거나 볼 · 싸울 개체가 없으면 false 입니다.
+         */
+        [[nodiscard]] bool submitThrowBall();
+        AbsolutePosition   getFieldMonsterPosition() const { return AbsolutePosition::fromGround( _fieldMonsterPosition ); }
+        /** @brief 감시 값: 들판에 보이는 야생의 수(0 · 1)입니다. */
+        FUNCTION( Watch = "MonsterCollector.FieldMonsters", Tooltip = "Wild monsters visible in the field" )
+        int32 getFieldMonsterCount() const { return _fieldMonster._speciesID.empty() ? 0 : 1; }
+        /** @brief 쉼터에서 다음 지닌 물건(`Held Items`)을 파티 맨 앞 개체에 들립니다. 남은 것이 없거나 이미 들고 있으면 false 입니다. */
+        [[nodiscard]] bool submitGiveItem();
         /** @brief 쉼터에서 파티 맨 앞 둘로 알을 받습니다(`MonsterInstance::breed`). 판마다 한 번이고, 종이 맞지 않거나 둘 곳이 없으면 false 입니다. */
         [[nodiscard]] bool submitBreed();
         /** @brief 교환 상대 곁에서 파티 맨 앞(`Trade Want`)을 `Trade Give` 종(같은 레벨)과 바꿉니다. 받은 개체는 교환 진화 조건을 봅니다. 판마다 한 번이고, 바꿀 수 없으면 false 입니다. */
@@ -123,10 +138,21 @@ namespace sw
         const MonsterBattle&  getBattle() const { return requireRun()._battle; }
         FUNCTION( Watch = "MonsterCollector.Phase", Tooltip = "MonsterCollectorPhase name of the monster collector game" )
         MonsterCollectorPhase getPhase() const { return _phase; }
-        /** @brief 지금 나선 개체입니다(걷는 동안은 파티 맨 앞). 판이 열리기 전이면 nullptr 입니다. */
+        /** @brief 지금 명령을 받는 개체입니다(걷는 동안은 파티 맨 앞). 판이 열리기 전이면 nullptr 입니다. */
         const MonsterInstance* findLead() const;
+        /** @brief 전투에서 다음 명령이 향하는 플레이어 자리입니다 — 교체를 기다리는 자리가 먼저다. */
+        int32 getCommandPosition() const;
         /** @brief 쓰러진 개체 대신 나설 개체를 고르기를 기다리면 true 입니다. */
-        bool isAwaitingSwitch() const { return _phase == MonsterCollectorPhase::Battle && getBattle().needsSwitch( MonsterBattle::kPlayerTeam ); }
+        bool isAwaitingSwitch() const { return _phase == MonsterCollectorPhase::Battle && getBattle().findSwitchPosition( MonsterBattle::kPlayerTeam ).has_value(); }
+        /** @brief 감시 값: 명령을 받는 플레이어 자리의 순서입니다(1:1 과 전투 밖은 0). */
+        FUNCTION( Watch = "MonsterCollector.CommandSlot", Tooltip = "Battle slot the next player command goes to" )
+        int32 getCommandSlot() const { return _phase == MonsterCollectorPhase::Battle ? getCommandPosition() / MonsterBattle::kTeamCount : 0; }
+        /** @brief 감시 값: 플레이어 편에서 서 있는 개체 수입니다(전투 밖은 0). */
+        FUNCTION( Watch = "MonsterCollector.PlayerStanding", Tooltip = "Player monsters standing in the battle" )
+        int32 getPlayerStandingCount() const { return _phase == MonsterCollectorPhase::Battle ? getBattle().countStanding( MonsterBattle::kPlayerTeam ) : 0; }
+        /** @brief 감시 값: 상대 편에서 서 있는 개체 수입니다(전투 밖은 0). */
+        FUNCTION( Watch = "MonsterCollector.FoeStanding", Tooltip = "Opposing monsters standing in the battle" )
+        int32 getFoeStandingCount() const { return _phase == MonsterCollectorPhase::Battle ? getBattle().countStanding( MonsterBattle::kFoeTeam ) : 0; }
         /** @brief 야생 상대의 HP 입니다. 전투 중이 아니면 0 입니다. */
         FUNCTION( Watch = "MonsterCollector.FoeHP", Tooltip = "HP of the wild monster (0 outside a battle)" )
         int32 getFoeHP() const;
@@ -190,18 +216,24 @@ namespace sw
         /** @brief 씬 데이터의 시작 개체로 보관함을 만듭니다. 모르는 종이거나 하나도 없으면 오류를 남기고 빈 값입니다. */
         [[nodiscard]] optional<MonsterStorage> makeStorage();
         void                                   updateExplore( float32 deltaTime );
+        /** @brief `Throw Range` 가 있으면 조우 표에서 뽑은 야생을 `Field Monster Position` 에 세웁니다. 걸음 조우의 난수 수열은 건드리지 않습니다. */
+        void spawnFieldMonster();
+        /** @brief 잡은 개체를 보관함에 넣고 목표를 셉니다. 전투의 볼과 던지기가 함께 씁니다. */
+        void acceptCapture( const MonsterInstance& captured );
         /** @brief 조우 표에서 야생 개체를 뽑아 전투를 엽니다. 맞는 조우가 없으면 걷기를 잇습니다. */
         void startWildBattle();
-        /** @brief 파티와 @p listFoe 로 전투를 열고 전투 단계로 넘어갑니다(야생전 @p bWild 는 볼 · 도망을 쓴다). */
-        void startBattle( const vector<MonsterInstance>& listFoe, bool bWild );
+        /** @brief 파티와 @p listFoe 로 전투를 열고 전투 단계로 넘어갑니다(야생전 @p bWild 는 볼 · 도망을 쓰고, @p slotCount 2 는 2:2). */
+        void startBattle( const vector<MonsterInstance>& listFoe, bool bWild, int32 slotCount );
+        /** @brief @p listSpecies 를 `Trainer Level` 로 세워 트레이너전을 엽니다. */
+        void startTrainerBattle( const vector<CatalogKey<MonsterSpeciesDef>>& listSpecies, int32 slotCount );
         /** @brief 플레이어가 @p target 에서 쓰는 거리(`_useRadius`) 안이면 true 입니다. */
         [[nodiscard]] bool isNear( const float2& target ) const;
         /** @brief 걷는 단계에서 쉼터를 쓸 수 있으면 true 입니다(회복 · 맡기기 · 데려오기 · 순서 바꾸기). */
         [[nodiscard]] bool isCampUsable() const;
         /** @brief 플레이어 행동과 야생의 행동으로 라운드 하나를 돌립니다. 쓸 수 없는 행동이면 false 입니다. */
         [[nodiscard]] bool playRound( const MonsterAction& action );
-        /** @brief 야생의 기술 슬롯입니다 — 기대 피해가 가장 큰 것, 쓸 것이 없으면 비어 있습니다. */
-        [[nodiscard]] optional<int32> findFoeMoveSlot() const;
+        /** @brief 상대 자리 @p position 의 행동입니다 — 기대 피해가 가장 큰 기술과 대상, 쓸 것이 없으면 비어 있습니다. */
+        [[nodiscard]] optional<MonsterAction> findFoeAction( int32 position ) const;
         /** @brief 전투 알림의 소리를 쌓습니다 — 쓴 기술은 기술 표의 소리, 나머지는 이 판의 이벤트다. */
         void queueBattleSound( const MonsterBattleEvent& event );
         /** @brief 라운드 뒤: 알림을 로그로 내고 전투가 끝났으면 파티를 돌려받아 다음 단계로 넘깁니다. */
@@ -242,10 +274,24 @@ namespace sw
         CatalogKey<ItemDef> _stoneItem{};
         PROPERTY( Category = "Capture", DisplayName = "Stones", Tooltip = "Evolution stones carried at the start and after a rest", Min = 0 )
         int32 _stoneCount{ 0 };
+        PROPERTY( Category = "Field Monster", DisplayName = "Throw Range", Tooltip = "Distance a ball reaches the visible wild monster; 0: none is placed", Min = 0.0, Units = m )
+        float32 _throwRange{ 0.0f };
+        PROPERTY( Category = "Field Monster", DisplayName = "Field Monster Position", Tooltip = "Absolute ground-plane position (X, Z) of the visible wild monster" )
+        float2 _fieldMonsterPosition{ 0.0f, 0.0f };
+        PROPERTY( Category = "Field Monster", DisplayName = "Field Monster Facing", Tooltip = "Ground-plane direction the visible wild monster looks in" )
+        float2 _fieldMonsterFacing{ 1.0f, 0.0f };
+        PROPERTY( Category = "Field Monster", DisplayName = "Back Hit Multiplier", Tooltip = "Extra ball multiplier for a throw from behind", Min = 1.0 )
+        float32 _backHitMultiplier{ 1.5f };
+        PROPERTY( Category = "Capture", DisplayName = "Held Items", Tooltip = "Traits with item=true (catalog) handed to the lead at the camp, one per command in this order" )
+        vector<CatalogKey<MonsterTraitDef>> _listHeldItem{};
         PROPERTY( Category = "Trainer", DisplayName = "Trainer Position", Tooltip = "Absolute ground-plane position (X, Z) of the trainer; challenged within Use Radius" )
         float2 _trainerPosition{ 0.0f, 0.0f };
         PROPERTY( Category = "Trainer", DisplayName = "Trainer Team", Tooltip = "Species ids (catalog) of the trainer team; empty: no trainer in this outing" )
         vector<CatalogKey<MonsterSpeciesDef>> _listTrainerFoe{};
+        PROPERTY( Category = "Trainer", DisplayName = "Twin Position", Tooltip = "Absolute ground-plane position (X, Z) of the twin trainers (two against two); challenged within Use Radius" )
+        float2 _twinPosition{ 0.0f, 0.0f };
+        PROPERTY( Category = "Trainer", DisplayName = "Twin Team", Tooltip = "Species ids (catalog) of the twin trainers; empty: no double battle in this outing" )
+        vector<CatalogKey<MonsterSpeciesDef>> _listTwinFoe{};
         PROPERTY( Category = "Trainer", DisplayName = "Trainer Level", Min = 1, Max = 100 )
         int32 _trainerLevel{ 10 };
         PROPERTY( Category = "Trainer", DisplayName = "Trainer Reward", Tooltip = "Money reported to the hub for beating the trainer", Min = 0 )
@@ -289,6 +335,8 @@ namespace sw
         PROPERTY( Transient )
         vector<MonsterBattleEvent> _listBattleEvent;
         PROPERTY( RuntimeState )
+        MonsterInstance _fieldMonster{}; ///< 들판에 보이는 야생(종 id 가 비면 없음)
+        PROPERTY( RuntimeState )
         float2 _playerPosition{ 0.0f, 0.0f };
         PROPERTY( Transient )
         float2 _commandMove; ///< 마지막 입력 명령의 이동 축 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
@@ -300,6 +348,10 @@ namespace sw
         int32 _remainingStoneCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.TrainerWins", Tooltip = "Trainer battles won in this outing" )
         int32 _trainerWinCount{ 0 };
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _twinWinCount{ 0 };
+        PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.ItemsGiven", Tooltip = "Held items handed out in this outing" )
+        int32 _givenItemCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.Trades", Tooltip = "Trades done in this outing" )
         int32 _tradeCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.Eggs", Tooltip = "Eggs hatched in this outing" )

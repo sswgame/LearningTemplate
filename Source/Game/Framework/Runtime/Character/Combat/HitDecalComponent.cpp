@@ -20,6 +20,8 @@
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
+
 namespace sw
 {
     namespace
@@ -98,7 +100,8 @@ namespace sw
         GameObject&              owner    = getOwner();
         GameObjectManager* const pManager = findMutableManager();
         CharacterRayHit          surface;
-        if ( pManager == nullptr || findSurface( *pManager, hit, _reach, owner.getObjectID(), _listCastScratch, surface ) == false )
+        const bool               bCanShow = pManager != nullptr && ContentRulesComponent::isBloodShown( pManager );
+        if ( bCanShow == false || findSurface( *pManager, hit, _reach, owner.getObjectID(), _listCastScratch, surface ) == false )
             return; // 튈 면이 닿지 않는다(허공 · 움직이는 것)
         const float32 angle = _random.nextRange( 0.0f, MathUtil::kTwoPi );
         const float32 size  = _random.nextRange( _sizeMin, MathUtil::max( _sizeMin, _sizeMax ) );

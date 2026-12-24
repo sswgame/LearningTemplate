@@ -32,8 +32,6 @@ namespace sw
         REFLECT_BODY();
         static constexpr BlackboardKey<bool>    kOrderWaitKey{ "OrderWait" };
         static constexpr BlackboardKey<bool>    kOrderAttackKey{ "OrderAttack" };
-        static constexpr BlackboardKey<float3>  kPickupPositionKey{ "PickupPosition" };
-        static constexpr BlackboardKey<float32> kPickupDistanceKey{ "PickupDistance" };
         static constexpr BlackboardKey<float3>  kCoopPositionKey{ "CoopPosition" };
         static constexpr BlackboardKey<float32> kCoopDistanceKey{ "CoopDistance" };
 
@@ -51,8 +49,6 @@ namespace sw
         void writeCoopSense( GameObjectManager& manager, const PawnComponent& pawn, bool bAssist );
         /** @brief 주인 @p owner 에게 일원의 효과 @p effectID 가 없으면 겁니다. 빈 이름은 효과가 없는 일원입니다. */
         static void keepEffect( const hashed_string& effectID, GameObject& owner );
-        /** @brief 주인 곁(`_fetchRadius`)의 가장 가까운 줍는 것을 칸에 적고, 닿았으면 편성 오브젝트의 가방에 넣습니다. */
-        void collectPickup( GameObjectManager& manager, const GameObject& bagOwner, const float3& petPosition, const float3& ownerPosition );
 
     private:
         PROPERTY( Category = "Pet", DisplayName = "Fetch Radius", Tooltip = "A pet fetches pickups this close to its owner", Min = 0.0, Units = m )

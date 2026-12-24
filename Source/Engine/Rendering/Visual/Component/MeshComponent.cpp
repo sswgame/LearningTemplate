@@ -4,6 +4,7 @@
 
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
@@ -16,6 +17,7 @@
 #include "Engine/Rendering/Renderer/Interface/InstanceCustomData.h"
 #include "Engine/Rendering/Visual/Component/MeshSectionComponent.h"
 #include "Engine/Rendering/Visual/Component/OcclusionSilhouetteComponent.h"
+#include "Engine/World/Object/Component/AnimatedValue.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
@@ -24,6 +26,14 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct MeshComponentInternal
+        {
+            static constexpr string_view kMaterialPrefix = "material.";
+        };
+    } // namespace
+
     MeshComponent::MeshComponent( GameObject& owner )
         : PrimitiveComponent{ owner }
         , _mesh{}
@@ -523,6 +533,47 @@ namespace sw
         if ( _materialInstance == nullptr && _pMaterial != nullptr )
             setMaterialInstance( MaterialInstance::create( _pMaterial ) );
         return _materialInstance.get();
+    }
+
+    bool MeshComponent::readAnimatedValue( const string_view path, AnimatedValue& outValue ) const
+    {
+        if ( StringUtil::startsWith( path, MeshComponentInternal::kMaterialPrefix ) == false )
+            return PrimitiveComponent::readAnimatedValue( path, outValue );
+        if ( _pMaterial == nullptr )
+            return false;
+        const hashed_string name( path.substr( MeshComponentInternal::kMaterialPrefix.size() ) );
+        float4              value{};
+        bool                bOverridden = false;
+        const uint32        count       = MaterialInstance::readFloatParameter( *_pMaterial, _materialInstance.get(), name, value, bOverridden );
+        if ( count == 0 )
+            return false;
+        outValue                = AnimatedValue{};
+        outValue._arrChannel[0] = value._x;
+        outValue._arrChannel[1] = value._y;
+        outValue._arrChannel[2] = value._z;
+        outValue._arrChannel[3] = value._w;
+        outValue._channelCount  = count;
+        outValue._bUnset        = bOverridden == false;
+        return true;
+    }
+
+    bool MeshComponent::writeAnimatedValue( const string_view path, const AnimatedValue& value )
+    {
+        if ( StringUtil::startsWith( path, MeshComponentInternal::kMaterialPrefix ) == false )
+            return PrimitiveComponent::writeAnimatedValue( path, value );
+        MaterialInstance* pInstance = getOrCreateMaterialInstance();
+        if ( pInstance == nullptr )
+            return false;
+        const hashed_string name( path.substr( MeshComponentInternal::kMaterialPrefix.size() ) );
+        if ( value._bUnset )
+        {
+            pInstance->clearParameter( name );
+            return true;
+        }
+        const float4 vector{ static_cast<float32>( value._arrChannel[0] ), static_cast<float32>( value._arrChannel[1] ), static_cast<float32>( value._arrChannel[2] ),
+                             static_cast<float32>( value._arrChannel[3] ) };
+        pInstance->writeFloatParameter( name, vector, value._channelCount );
+        return true;
     }
 
     void MeshComponent::setSpriteFrame( const float4& uvRect, const float4& tint )

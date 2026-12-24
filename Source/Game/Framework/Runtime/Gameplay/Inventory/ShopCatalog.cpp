@@ -304,6 +304,27 @@ namespace sw
         return ShopResult::Ok;
     }
 
+    bool ShopManager::takeStock( const hashed_string& shopID, const ItemStackList& items )
+    {
+        const ShopDef* pShop    = _pShopCatalog->find( shopID );
+        ShopState*     pRuntime = findRuntimeMutable( shopID );
+        if ( pShop == nullptr || pRuntime == nullptr )
+            return false;
+        for ( const ItemStack& stack : items.getItems() )
+        {
+            const int32 stockCount = getStockCount( shopID, stack._itemID );
+            if ( ShopStockDef::isFiniteStock( stockCount ) && stockCount < stack._count )
+                return false;
+        }
+        for ( const ItemStack& stack : items.getItems() )
+        {
+            int32& stockCount = pRuntime->_listStockCount[static_cast<size_t>( findStockIndex( *pShop, stack._itemID ).value() )];
+            if ( ShopStockDef::isFiniteStock( stockCount ) )
+                stockCount -= stack._count;
+        }
+        return true;
+    }
+
     bool ShopManager::isOnDisplay( const hashed_string& shopID, const hashed_string& itemID ) const
     {
         const ShopDef*   pShop    = _pShopCatalog->find( shopID );

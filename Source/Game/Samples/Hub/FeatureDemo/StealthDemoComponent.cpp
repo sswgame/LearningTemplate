@@ -10,11 +10,12 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
-#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
+#include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Gameplay/Law/HoldingCellComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Law/LawPursuitComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawWitnessComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Stealth/Component/StealthObserverComponent.h"
 
 namespace sw
 {
@@ -29,13 +30,6 @@ namespace sw
                 GameObject* pCell = pManager != nullptr ? pManager->findGameObjectByName( cellName ) : nullptr;
                 return pCell != nullptr ? pCell->getComponent<HoldingCellComponent>() : nullptr;
             }
-
-            static Inventory* findBag( GameObjectManager* pManager, const hashed_string& objectName )
-            {
-                GameObject*         pObject = pManager != nullptr ? pManager->findGameObjectByName( objectName ) : nullptr;
-                InventoryComponent* pBag    = pObject != nullptr ? pObject->getComponent<InventoryComponent>() : nullptr;
-                return pBag != nullptr && pBag->isOpen() ? &pBag->requireInventory() : nullptr;
-            }
         };
     } // namespace
 
@@ -45,6 +39,7 @@ namespace sw
         , _pLaw{}
         , _pCustody{}
         , _wallet{}
+        , _listWitness{}
     {
     }
 
@@ -69,32 +64,87 @@ namespace sw
 
     void StealthDemoComponent::updateGame( GameSeconds frameTime )
     {
-        const GameObjectManager* pManager = findManager();
-        if ( pManager == nullptr || _pLaw == nullptr )
+        if ( _pLaw == nullptr )
             return;
-        _pLaw->setSeenByLaw( _regionID, StealthObserverComponent::isAnyAlerted( *pManager ) );
+        updateLawSight();
         _pLaw->update( frameTime );
+        dispatchPursuit();
+        advanceEscort( frameTime );
         refreshRecord();
+    }
+
+    void StealthDemoComponent::updateLawSight()
+    {
+        const GameObjectManager* pManager = findManager();
+        const GameObject*        pPlayer  = findPlayer();
+        const SceneComponent*    pScene   = pPlayer != nullptr ? pPlayer->getPrimarySceneComponent() : nullptr;
+        if ( pManager == nullptr || pScene == nullptr )
+            return;
+        if ( TargetFilter::isSelectable( *pPlayer ) == false ) // 숨었거나 쓰러진 사람은 보이지 않는다
+            _listWitness.clear();
+        else
+            LawWitnessComponent::collect( *pManager, _listWitness );
+        _pLaw->updateSeenByLaw( _regionID, pScene->getWorldPosition(), _listWitness, LawPerceptionSight{ AIPerceptionSettings{}, nullptr } );
+    }
+
+    void StealthDemoComponent::dispatchPursuit()
+    {
+        GameObjectManager*    pManager = findMutableManager();
+        const GameObject*     pPlayer  = findPlayer();
+        const SceneComponent* pScene   = pPlayer != nullptr ? pPlayer->getPrimarySceneComponent() : nullptr;
+        if ( pManager == nullptr || pScene == nullptr )
+            return;
+        const LawPursuitDef* pPursuit    = _pLaw->findPursuit( _regionID );
+        const int32          lawmanCount = pPursuit != nullptr ? pPursuit->_lawmen : 0;
+        const bool           bSeen       = _pLaw->isSeenByLaw( _regionID );
+        for ( LawPursuitComponent* pPost : pManager->getComponentRegistry().getAll<LawPursuitComponent>() )
+        {
+            pPost->update( *pManager, lawmanCount, pScene->getWorldPosition(), bSeen );
+        }
+    }
+
+    void StealthDemoComponent::advanceEscort( GameSeconds frameTime )
+    {
+        if ( _escortCell.empty() )
+            return;
+        GameObject*           pPlayer = findPlayer();
+        HoldingCellComponent* pCell   = StealthDemoComponentInternal::findCell( findMutableManager(), _escortCell );
+        const bool            bGone   = pPlayer == nullptr || pCell == nullptr;
+        if ( bGone || _pCustody->findStage( pPlayer->getObjectID() ) != CustodyStage::Arrested )
+        {
+            _escortCell = hashed_string{};
+            return;
+        }
+        if ( pCell->escort( *pPlayer, frameTime.count() ) == false || pCell->jail( *_pCustody, *pPlayer ) == false )
+            return; // 걷는 중이거나 감옥에 못 넣으면 압송 중으로 남는다
+        _captiveCount = pCell->getCaptiveCount();
+        _escortCell   = hashed_string{};
+    }
+
+    GameObject* StealthDemoComponent::findPlayer()
+    {
+        GameObjectManager* pManager = findMutableManager();
+        return pManager != nullptr ? pManager->findGameObjectByName( _playerName ) : nullptr;
     }
 
     uint64 StealthDemoComponent::findPlayerID() const
     {
         const GameObjectManager* pManager = findManager();
         const GameObject*        pPlayer  = pManager != nullptr ? pManager->findGameObjectByName( _playerName ) : nullptr;
-        return pPlayer != nullptr ? pPlayer->getHandle().value() : 0;
+        return pPlayer != nullptr ? pPlayer->getObjectID() : 0;
     }
 
-    bool StealthDemoComponent::commitCrime( const hashed_string& crimeID )
+    bool StealthDemoComponent::commitCrime( const hashed_string& crimeID, const hashed_string& regionID )
     {
         const GameObjectManager* pManager = findManager();
         const GameObject*        pPlayer  = pManager != nullptr ? pManager->findGameObjectByName( _playerName ) : nullptr;
         const SceneComponent*    pScene   = pPlayer != nullptr ? pPlayer->getPrimarySceneComponent() : nullptr;
         if ( _pLaw == nullptr || pScene == nullptr )
             return false;
-        vector<LawWitness> listWitness;
-        LawWitnessComponent::collect( *pManager, listWitness );
+        LawWitnessComponent::collect( *pManager, _listWitness );
         const LawPerceptionSight sight{ AIPerceptionSettings{}, nullptr };
-        const bool               bCommitted = _pLaw->commitCrime( crimeID, _regionID, pScene->getWorldPosition(), listWitness, sight, false ) != 0;
+        const hashed_string&     crimeRegionID = regionID.empty() ? _regionID : regionID;
+        const bool               bCommitted    = _pLaw->commitCrime( crimeID, crimeRegionID, pScene->getWorldPosition(), _listWitness, sight, false ) != 0;
         refreshRecord();
         return bCommitted;
     }
@@ -109,26 +159,13 @@ namespace sw
         return bArrested;
     }
 
-    bool StealthDemoComponent::imprison( const hashed_string& cellName )
+    bool StealthDemoComponent::escort( const hashed_string& cellName )
     {
-        GameObjectManager*    pManager = findMutableManager();
-        GameObject*           pPlayer  = pManager != nullptr ? pManager->findGameObjectByName( _playerName ) : nullptr;
-        HoldingCellComponent* pCell    = StealthDemoComponentInternal::findCell( pManager, cellName );
-        Inventory*            pBag     = StealthDemoComponentInternal::findBag( pManager, _playerName );
-        Inventory*            pLocker  = StealthDemoComponentInternal::findBag( pManager, cellName );
-        const bool            bMissing = pPlayer == nullptr || pCell == nullptr;
-        const bool            bNoBag   = pBag == nullptr || pLocker == nullptr;
-        const bool            bBlocked = _pCustody == nullptr || bNoBag;
-        if ( bMissing || bBlocked )
+        const bool bArrested = _pCustody != nullptr && _pCustody->findStage( findPlayerID() ) == CustodyStage::Arrested;
+        if ( bArrested == false || StealthDemoComponentInternal::findCell( findMutableManager(), cellName ) == nullptr )
             return false;
-        const uint64 playerID  = pPlayer->getHandle().value();
-        const bool   bArrested = _pCustody->findStage( playerID ) == CustodyStage::Arrested;
-        const bool   bJailed   = bArrested && pCell->confine( *pPlayer ) && _pCustody->imprison( playerID ); // 감옥에 못 넣으면 압송 중으로 남는다
-        if ( bJailed )
-            CustodyState::transferBelongings( *pBag, *pLocker );
-        _captiveCount = pCell->getCaptiveCount();
-        refreshRecord();
-        return bJailed;
+        _escortCell = cellName;
+        return true;
     }
 
     bool StealthDemoComponent::confine( const hashed_string& objectName, const hashed_string& cellName )
@@ -139,13 +176,8 @@ namespace sw
         const bool            bMissing = pCaptive == nullptr || pCell == nullptr;
         if ( _pCustody == nullptr || bMissing )
             return false;
-        const uint64 captiveID = pCaptive->getHandle().value();
-        if ( _pCustody->capture( captiveID, _regionID ) == false ) // 잡는 즉시 형기 없는 수감이다
-            return false;
-        const bool bHeld = pCell->confine( *pCaptive );
-        if ( bHeld == false )
-            _pCustody->release( captiveID );
-        _captiveCount = pCell->getCaptiveCount();
+        const bool bHeld = pCell->capture( *_pCustody, *pCaptive, _regionID );
+        _captiveCount    = pCell->getCaptiveCount();
         return bHeld;
     }
 
@@ -153,7 +185,7 @@ namespace sw
     {
         if ( _pCustody == nullptr || _pCustody->escape( findPlayerID(), *_pLaw ) == false )
             return false;
-        openCell( cellName );
+        leaveCell( cellName, false ); // 압수품은 두고 나온다
         refreshRecord();
         return true;
     }
@@ -167,7 +199,7 @@ namespace sw
             return;
         _pCustody->serveDays( playerID, days );
         if ( _pCustody->findStage( playerID ) == CustodyStage::Free )
-            releaseFrom( cellName );
+            leaveCell( cellName, true );
         refreshRecord();
     }
 
@@ -175,28 +207,20 @@ namespace sw
     {
         if ( _pCustody == nullptr || _pCustody->payBail( findPlayerID(), _wallet ) != CustodyBailResult::Ok )
             return false;
-        releaseFrom( cellName );
+        leaveCell( cellName, true );
         refreshRecord();
         return true;
     }
 
-    void StealthDemoComponent::releaseFrom( const hashed_string& cellName )
+    void StealthDemoComponent::leaveCell( const hashed_string& cellName, bool bReturnBelongings )
     {
-        GameObjectManager* pManager = findMutableManager();
-        Inventory*         pBag     = StealthDemoComponentInternal::findBag( pManager, _playerName );
-        Inventory*         pLocker  = StealthDemoComponentInternal::findBag( pManager, cellName );
-        const bool         bBoth    = pBag != nullptr && pLocker != nullptr;
-        if ( bBoth )
-            CustodyState::transferBelongings( *pLocker, *pBag );
-        openCell( cellName );
-    }
-
-    void StealthDemoComponent::openCell( const hashed_string& cellName )
-    {
-        HoldingCellComponent* pCell = StealthDemoComponentInternal::findCell( findMutableManager(), cellName );
-        if ( pCell == nullptr )
+        HoldingCellComponent* pCell   = StealthDemoComponentInternal::findCell( findMutableManager(), cellName );
+        GameObject*           pPlayer = findPlayer();
+        if ( pCell == nullptr || pPlayer == nullptr )
             return;
-        pCell->open();
+        if ( bReturnBelongings )
+            pCell->returnBelongings( *pPlayer );
+        (void)pCell->release( *pPlayer );
         _captiveCount = pCell->getCaptiveCount();
     }
 

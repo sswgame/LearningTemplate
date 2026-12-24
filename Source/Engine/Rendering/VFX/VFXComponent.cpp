@@ -22,6 +22,7 @@
 #include "Engine/Rendering/Visual/MeshInstanceBatch.h"
 #include "Engine/World/Environment/EnvironmentMaterial.h"
 #include "Engine/World/Environment/EnvironmentUtil.h"
+#include "Engine/World/Object/Component/AnimatedValue.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
@@ -85,6 +86,8 @@ namespace sw
 
         struct VFXComponentInternal
         {
+            static constexpr string_view kParameterPrefix = "parameter.";
+
             /**
              * @brief GPU 메시 입자가 쓸 수 있는 머티리얼이면 true 입니다 — 불투명만(머티리얼이 없으면 씬 기본 머티리얼이라 불투명).
              * @details 투명 배치는 CPU 의 행렬로 정렬되고 뷰마다 꼬리 순서를 다시 만든다 — GPU 가 쓴 행렬은 그 정렬에 들어가지 않는다(`ProcessorKind`).
@@ -351,6 +354,50 @@ namespace sw
         pEntry->_value = value;
         applyUserParameters();
         return true;
+    }
+
+    bool VFXComponent::readAnimatedValue( const string_view path, AnimatedValue& outValue ) const
+    {
+        if ( StringUtil::startsWith( path, VFXComponentInternal::kParameterPrefix ) == false )
+            return SceneComponent::readAnimatedValue( path, outValue );
+        if ( _pEffect == nullptr )
+            return false;
+        const string_view          name     = path.substr( VFXComponentInternal::kParameterPrefix.size() );
+        const VFXUserParameterDef* pDefault = _pEffect->findUserParameter( name );
+        if ( pDefault == nullptr )
+            return false;
+        const VFXUserParameterDef* pEntry = VectorUtil::findIf( _listUserParameter, [name]( const VFXUserParameterDef& entry )
+        { return string_view( entry._name ) == name; } );
+        const float4&              value  = pEntry != nullptr ? pEntry->_value : pDefault->_value;
+        outValue                          = AnimatedValue{};
+        outValue._arrChannel[0]           = value._x;
+        outValue._arrChannel[1]           = value._y;
+        outValue._arrChannel[2]           = value._z;
+        outValue._arrChannel[3]           = value._w;
+        outValue._channelCount            = AnimatedValue::kMaxChannelCount;
+        outValue._bUnset                  = pEntry == nullptr;
+        return true;
+    }
+
+    bool VFXComponent::writeAnimatedValue( const string_view path, const AnimatedValue& value )
+    {
+        if ( StringUtil::startsWith( path, VFXComponentInternal::kParameterPrefix ) == false )
+            return SceneComponent::writeAnimatedValue( path, value );
+        const string_view name = path.substr( VFXComponentInternal::kParameterPrefix.size() );
+        if ( value._bUnset )
+        {
+            const bool bRemoved = VectorUtil::removeIf( _listUserParameter, [name]( const VFXUserParameterDef& entry )
+            { return string_view( entry._name ) == name; } ) > 0;
+            if ( bRemoved )
+                applyUserParameters();
+            return bRemoved;
+        }
+        AnimatedValue current{};
+        if ( readAnimatedValue( path, current ) == false )
+            return false;
+        const float4 vector{ static_cast<float32>( value._arrChannel[0] ), static_cast<float32>( value._arrChannel[1] ), static_cast<float32>( value._arrChannel[2] ),
+                             static_cast<float32>( value._arrChannel[3] ) };
+        return setUserParameter( name, vector );
     }
 
     void VFXComponent::applyUserParameters()

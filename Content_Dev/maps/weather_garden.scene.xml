@@ -225,5 +225,19 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<!-- 콘텐츠 규칙: 혈흔(0 끔) — 시나리오가 끄고 피 데칼이 서지 않는지 본다 -->
+		<entity id="20" name="Rules">
+			<GameObject _schemaVersion="0" _name="Rules" _bActive="true">
+				<_listComponent>
+					<ContentRulesComponent _localID="7310147000000000001">
+						<_listRule>
+							<ContentRuleDef _id="content.blood" _name="Blood" _category="Content" _minValue="0" _maxValue="1" _defaultValue="1" />
+								<ContentRuleDef _id="world.timeCycle" _name="Time passes" _category="World" _minValue="0" _maxValue="1" _defaultValue="1" />
+								<ContentRuleDef _id="world.weatherCycle" _name="Weather changes" _category="World" _minValue="0" _maxValue="1" _defaultValue="1" />
+						</_listRule>
+					</ContentRulesComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
 	</entities>
 </Scene>

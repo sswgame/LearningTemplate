@@ -9,6 +9,7 @@
 
 #include "Game/Framework/Kits/Feature/World/Voxel/Client/VoxelMesher.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlockCatalog.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelLight.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -107,6 +108,8 @@ namespace
                 const VoxelBlockIndex block = world.getBlock( coord );
                 return block != kVoxelAirBlock && catalog.isOpaque( block );
             };
+            VoxelLight light;
+            light.compute( world, chunkX * kVoxelChunkSize - 1, chunkZ * kVoxelChunkSize - 1, kVoxelChunkSize + 2, kVoxelChunkSize + 2 );
             uint32 wrongCount = 0;
             for ( size_t first = 0; first + 6 <= listVertex.size(); first += 6 )
             {
@@ -154,7 +157,8 @@ namespace
                     const int32   side2      = isOpaqueAt( front + arrSide[1] ) ? 1 : 0;
                     const int32   corner     = isOpaqueAt( front + arrSide[0] + arrSide[1] ) ? 1 : 0;
                     const int32   level      = ( side1 != 0 && side2 != 0 ) ? 0 : 3 - ( side1 + side2 + corner );
-                    const float32 expected   = VoxelMesher::getFaceShade( static_cast<VoxelFace>( face ) ) * VoxelMesher::getOcclusionShade( level );
+                    const float32 expected   = VoxelMesher::getFaceShade( static_cast<VoxelFace>( face ) ) * VoxelMesher::getOcclusionShade( level ) *
+                                             VoxelMesher::getLightShade( light.getLevel( front._x, front._y, front._z ) );
                     const float32 difference = vertex._color._x - expected;
                     if ( difference > 1.0e-5f || difference < -1.0e-5f )
                         ++wrongCount;
@@ -324,12 +328,13 @@ SW_TEST_CASE( VoxelMesherTest, VertexOcclusionMatchesIndependentCount )
 // 고른 그늘의 평평한 바닥은 면마다 사각형 하나다 — 블록마다 면을 내면 윗면 256 · 아랫면 256 · 월드 끝 옆면 32 개다.
 SW_TEST_CASE( VoxelMesherTest, FlatFloorIsOneQuadPerSide )
 {
+    // 맨 아래 층이라 아랫면 앞은 월드 밖(광량 15)이다 — 그늘진 바닥이면 광량이 달라 합치지 않는다.
     VoxelMesherFixture rig;
     for ( int32 z = 0; z < rig._world.getSizeZ(); ++z )
     {
         for ( int32 x = 0; x < rig._world.getSizeX(); ++x )
         {
-            SW_REQUIRE_TRUE( rig._world.setBlock( x, 2, z, rig._stone ) );
+            SW_REQUIRE_TRUE( rig._world.setBlock( x, 0, z, rig._stone ) );
         }
     }
     VoxelChunkMesh mesh;
@@ -352,12 +357,13 @@ SW_TEST_CASE( VoxelMesherTest, FlatFloorIsOneQuadPerSide )
 // 올라오지 않은 이웃 청크는 공기로 읽힌다 — 그 경계 면이 드러난다. 그래서 게임은 상주 반경보다 한 칸 안쪽 청크만 그린다(VoxelGameModeComponent).
 SW_TEST_CASE( VoxelMesherTest, MissingNeighborChunkReadsAsAir )
 {
+    // 맨 아래 층이라 아랫면 앞은 월드 밖(광량 15)이다 — 그늘진 바닥이면 광량이 달라 합치지 않는다.
     VoxelMesherFixture rig;
     for ( int32 z = 0; z < rig._world.getSizeZ(); ++z )
     {
         for ( int32 x = 0; x < rig._world.getSizeX(); ++x )
         {
-            SW_REQUIRE_TRUE( rig._world.setBlock( x, 2, z, rig._stone ) );
+            SW_REQUIRE_TRUE( rig._world.setBlock( x, 0, z, rig._stone ) );
         }
     }
     (void)rig._world.updateResidency( 0, 0, 0, 1 ); // (0, 0) 만 남는다

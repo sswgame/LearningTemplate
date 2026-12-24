@@ -132,6 +132,8 @@ namespace sw
         [[nodiscard]] bool endPlayerPhase();
         /** @brief 고른 유닛을 개발합니다(개발 분기 중 첫 번째, 행동은 쓰지 않는다). 고른 유닛이 없거나 기체 레벨이 모자라 갈 분기가 없으면 false 입니다. */
         [[nodiscard]] bool developSelected();
+        /** @brief MAP 병기가 아군도 치는가입니다. 콘텐츠 규칙 `friendly_fire` 를 선언한 씬은 그 값, 아니면 카탈로그의 `mapFriendlyFire` 다. */
+        static bool isMapFriendlyFire( const GameObjectManager* pManager, const SRPGRules& rules );
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 열린 판의 전장입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(`requireField`, 클라이언트 뷰는 열린 판에서만 돈다). */

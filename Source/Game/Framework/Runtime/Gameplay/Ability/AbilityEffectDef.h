@@ -212,6 +212,7 @@ namespace sw
         unordered_map<hashed_string, float32> _mapSourceAttribute{}; ///< 만든 순간의 쏜 쪽 어트리뷰트(current)
         TagContainer                          _dynamicGrantedTags{}; ///< 정의의 부여 태그에 더할 태그(이 스펙에만 적용)
         int32                                 _level{ 1 };
+        Duration                              _durationOverride{ Duration::zero() }; ///< 0 보다 크면 `HasDuration` 의 길이를 이 값으로(만든 주문의 시간)
 
         /** @brief 정의가 있으면 true 입니다. */
         bool isValid() const { return _pDef != nullptr; }

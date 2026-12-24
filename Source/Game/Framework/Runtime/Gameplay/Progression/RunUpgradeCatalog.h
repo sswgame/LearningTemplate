@@ -37,7 +37,8 @@ namespace sw
         Passive,   ///< 능력치 패시브
         Evolution, ///< 선행을 채우면 `replaces` 의 무기를 갈아 끼운다
         Condition, ///< 판을 시작하기 전에 고르는 난이도 조건(`heat` 만큼 보상이 는다)
-        Permanent  ///< 판을 넘는 영구 강화(`price` 를 낸다)
+        Permanent, ///< 판을 넘는 영구 강화(`price` 를 낸다)
+        Keepsake   ///< 판 앞에 하나 거는 인연 장신구(지니고 끝낸 판마다 랭크가 오른다)
     };
 
     /** @brief 선택지 하나입니다. */

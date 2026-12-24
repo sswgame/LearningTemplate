@@ -99,6 +99,42 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 특성 · 지닌 물건의 효과입니다. 발동 시점은 효과가 정합니다. */
+    ENUM()
+    enum class MonsterTraitEffect : uint8
+    {
+        PowerBoost = 0,  ///< 기술 위력이 `value` 퍼센트다(`type` 이 있으면 그 타입만)
+        TypeImmunity,    ///< `type` 기술을 받지 않는다
+        EnterStatChange, ///< 나설 때 서 있는 상대의 `stat` 을 `stages` 만큼 바꾼다
+        EndOfRoundHeal,  ///< 라운드 끝에 최대 HP 의 1/`value` 를 회복한다
+        LowHPHeal        ///< HP 가 절반 이하가 되면 최대 HP 의 1/`value` 를 회복하고 사라진다(지닌 물건만)
+    };
+
+    /** @brief 특성(종이 타고남) 또는 지닌 물건(`item="true"`, 개체가 듦) 하나입니다. 둘은 같은 효과 표를 씁니다(언리얼 GameplayEffect 처럼 출처만 다르다). */
+    REFLECT()
+    struct MonsterTraitDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Name = "type" )
+        hashed_string _type{};
+        PROPERTY( Name = "stages", Min = -6, Max = 6 )
+        int32 _stages{ 0 };
+        PROPERTY( Name = "value", Min = 0 )
+        int32 _value{ 0 };
+        PROPERTY( Name = "stat" )
+        MonsterStat _stat{ MonsterStat::Attack };
+        PROPERTY( Name = "effect", Required )
+        MonsterTraitEffect _effect{ MonsterTraitEffect::PowerBoost };
+        PROPERTY( Name = "item" )
+        bool _bItem{ false }; ///< NOLINT(sw-bool-flag): XML 칸이라 주소를 쓴다
+    };
+} // namespace sw
+
+namespace sw
+{
     /** @brief 종 하나입니다. */
     REFLECT()
     struct SW_KIT_API MonsterSpeciesDef
@@ -126,6 +162,8 @@ namespace sw
         int32 _baseExp{ 64 }; ///< 경험치 공식의 b
         PROPERTY()
         MonsterExperienceGroup _expGroup{ MonsterExperienceGroup::Medium };
+        PROPERTY( Name = "trait" )
+        hashed_string _traitID{}; ///< 타고난 특성(`<Trait>`). 비면 없음
 
         bool hasType( const hashed_string& type ) const;
     };
@@ -411,6 +449,7 @@ namespace sw
         const MonsterMoveDef*            findMove( const hashed_string& id ) const { return _moveCatalog.find( id ); }
         const MonsterNatureDef*          findNature( const hashed_string& id ) const { return _natureCatalog.find( id ); }
         const MonsterWeatherDef*         findWeather( const hashed_string& id ) const { return _weatherCatalog.find( id ); }
+        const MonsterTraitDef*           findTrait( const hashed_string& id ) const { return _traitCatalog.find( id ); }
         /** @brief 전투 규칙의 수치입니다(`<Rules>` 가 없으면 초기값). */
         const MonsterBattleRules&       getBattleRules() const { return _battleRules; }
         const vector<MonsterNatureDef>& getNatures() const { return _natureCatalog.getAll(); }
@@ -428,6 +467,7 @@ namespace sw
         [[nodiscard]] bool           loadStatusImmunity( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadFriendship( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadMove( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadTrait( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadSpecies( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadEncounter( const XMLNode& node, ValidationContext& context );
 
@@ -438,6 +478,7 @@ namespace sw
         GameCatalog<MonsterNatureDef>    _natureCatalog;
         GameCatalog<MonsterWeatherDef>   _weatherCatalog;
         GameCatalog<MonsterEncounterDef> _encounterCatalog;
+        GameCatalog<MonsterTraitDef>     _traitCatalog;
         vector<MonsterStatusImmunityDef> _listStatusImmunity;
         MonsterBattleRules               _battleRules;
         BondRules                        _friendshipRules;
