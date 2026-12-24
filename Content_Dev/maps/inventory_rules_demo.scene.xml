@@ -40,6 +40,20 @@
 							<QuickSlotEntry _kind="Ability" _id="GA_Heal" />
 						</_listDefault>
 					</QuickSlotComponent>
+					<SkillMacroComponent _localID="7310146000000000004">
+						<_listDefault>
+							<SkillMacro _name="combo" _mode="Sequence" _repeat="1">
+								<_listStep>
+									<MacroStep _delay="0.2">
+										<_action _kind="Item" _id="potion_health" />
+									</MacroStep>
+									<MacroStep _delay="0.2">
+										<_action _kind="Ability" _id="GA_Heal" />
+									</MacroStep>
+								</_listStep>
+							</SkillMacro>
+						</_listDefault>
+					</SkillMacroComponent>
 					<RadialWheelComponent _localID="7310146000000000003" _wheelDocument="guid:9cd6cc7b3ae8bac9e1883bca4ab91e9f" />
 				</_listComponent>
 			</GameObject>

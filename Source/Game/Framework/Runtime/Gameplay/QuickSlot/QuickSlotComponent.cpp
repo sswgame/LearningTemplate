@@ -9,8 +9,10 @@
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
+#include "Game/Framework/Runtime/Gameplay/Macro/SkillMacroComponent.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 
@@ -74,7 +76,8 @@ namespace sw
                 if ( bagSlot.has_value() == false )
                     return QuickSlotResult::Unavailable;
                 InventoryCommand command{};
-                command._kind                                 = InventoryCommandKind::Use;
+                command._equipSlot                            = pCharacter->requireEquipment().findSlotFor( entry._id );
+                command._kind                                 = command._equipSlot.empty() ? InventoryCommandKind::Use : InventoryCommandKind::Equip;
                 command._fromSlot                             = *bagSlot;
                 const optional<InventoryCommandResult> result = pCharacter->applyCommand( command );
                 return result.has_value() && *result == InventoryCommandResult::Ok ? QuickSlotResult::Ok : QuickSlotResult::Refused;
@@ -91,7 +94,10 @@ namespace sw
             }
             case QuickSlotKind::Macro:
             {
-                return QuickSlotResult::Unavailable;
+                SkillMacroComponent* const pMacro = getOwner().getComponent<SkillMacroComponent>();
+                if ( pMacro == nullptr || pMacro->findMacro( entry._id ) == nullptr )
+                    return QuickSlotResult::Unavailable;
+                return pMacro->run( entry._id ) ? QuickSlotResult::Ok : QuickSlotResult::Refused;
             }
             case QuickSlotKind::Empty:
             {
@@ -99,6 +105,26 @@ namespace sw
             }
         }
         return QuickSlotResult::EmptySlot;
+    }
+
+    bool QuickSlotComponent::canUseEntry( const QuickSlotEntry& entry ) const
+    {
+        if ( entry.isEmpty() )
+            return false;
+        if ( entry._kind == QuickSlotKind::Item )
+        {
+            const CharacterEquipmentComponent* const pCharacter = getOwner().getComponent<CharacterEquipmentComponent>();
+            return pCharacter != nullptr && pCharacter->isStarted() && pCharacter->requireBag().findFirstSlot( entry._id ).has_value();
+        }
+        if ( entry._kind == QuickSlotKind::Ability )
+        {
+            const AbilitySystemComponent* const pAbility = getOwner().getComponent<AbilitySystemComponent>();
+            if ( pAbility == nullptr )
+                return false;
+            const AbilitySpecHandle handle = pAbility->findAbilitySpecHandle( entry._id );
+            return handle.isValid() && pAbility->canActivateAbility( handle ) == AbilityActivationResult::Activated;
+        }
+        return false;
     }
 
     string QuickSlotComponent::describeSlot( int32 local ) const

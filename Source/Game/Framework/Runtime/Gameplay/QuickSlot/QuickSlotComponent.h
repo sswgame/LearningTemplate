@@ -53,6 +53,10 @@ namespace sw
 
         /** @brief 지금 쪽의 칸 @p local(0 ~ 7)을 씁니다. */
         QuickSlotResult useSlot( int32 local );
+        /** @brief 칸에 올리지 않은 것을 씁니다(매크로 단계). 장비 아이템은 착용합니다. */
+        QuickSlotResult useEntry( const QuickSlotEntry& entry );
+        /** @brief 지금 쓸 수 있으면 true 입니다(소지 · 쿨다운 · 비용). 매크로가 단계를 고를 때 묻습니다. */
+        bool canUseEntry( const QuickSlotEntry& entry ) const;
 
         [[nodiscard]] FUNCTION( Category = "QuickSlot", Exec ) bool use( int32 local ) { return useSlot( local ) == QuickSlotResult::Ok; }
         [[nodiscard]] FUNCTION( Category = "QuickSlot", Exec ) bool assignItem( int32 index, const hashed_string& itemID ) { return _bar.assign( index, QuickSlotEntry{ QuickSlotKind::Item, itemID } ); }
@@ -72,9 +76,6 @@ namespace sw
         int32 getActivePage() const { return _bar._activePage; }
         FUNCTION( Watch = "QuickSlot.LastResult", Tooltip = "Result of the last quick slot use on target" )
         string describeLastResult() const;
-
-    private:
-        QuickSlotResult useEntry( const QuickSlotEntry& entry );
 
     private:
         PROPERTY( Category = "QuickSlot", DisplayName = "Default Slots", Tooltip = "Slots a new character starts with, in order from slot 0" )
