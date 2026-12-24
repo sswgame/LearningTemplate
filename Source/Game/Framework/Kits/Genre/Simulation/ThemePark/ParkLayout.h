@@ -89,7 +89,7 @@ namespace sw
         PROPERTY( Required )
         float32 _entranceZ{}; ///< 줄 입구 z(m)
         PROPERTY( Required )
-        string _shape{}; ///< 내장 도형 이름
+        string _shape{}; ///< 메시: 내장 도형 이름이나 에셋 참조. `_sizeX` 들이 배율이라 모델은 단위 상자에 맞춘다
         PROPERTY( Required, Min = 0.01 )
         float32 _sizeX{};
         PROPERTY( Required, Min = 0.01 )

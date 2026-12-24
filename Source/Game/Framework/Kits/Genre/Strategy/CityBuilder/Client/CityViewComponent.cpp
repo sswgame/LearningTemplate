@@ -290,13 +290,17 @@ namespace sw
 
     GameObjectHandle CityViewComponent::spawnBuilding( GameObjectManager& manager, size_t buildingIndex, const CityBuildingDef& def )
     {
-        // 모델이 있는 건물은 팔레트 머티리얼, 밭 · 조각상은 색 상자다. 자리 · 단계 · 사람에 따른 모델 · 높이는 뷰가 맞춘다.
+        // 모델이 있는 건물은 팔레트 머티리얼(뷰 줄에 material 이 있으면 그것), 밭은 색 상자다. 자리 · 단계 · 사람에 따른 모델 · 높이는 뷰가 맞춘다.
         const RuleViewCatalog* const pViews    = getBuildingViews();
-        const bool                   bModel    = pViews != nullptr && CityBuildingViewComponent::hasModel( *pViews, def );
+        const RuleViewDef* const     pViewDef  = pViews != nullptr ? CityBuildingViewComponent::findView( *pViews, def, 0, true ) : nullptr;
+        const bool                   bModel    = pViewDef != nullptr;
         GameObject* const            pBuilding = spawnView( manager, bModel ? _modelBuildingPrefab : _blockBuildingPrefab, "CityBuilding" );
         if ( pBuilding == nullptr )
             return GameObjectHandle{};
-        MeshComponent* const pMesh = pBuilding->getComponent<MeshComponent>();
+        MeshComponent* const pMesh        = pBuilding->getComponent<MeshComponent>();
+        const bool           bOwnMaterial = pViewDef != nullptr && pViewDef->_material.empty() == false;
+        if ( pMesh != nullptr && bOwnMaterial )
+            pMesh->setMaterialPath( pViewDef->_material.path() ); // 색 인스턴스를 얹기 전에 바꾼다
         if ( pMesh != nullptr && _tintCache.apply( *pMesh, bModel ? def._modelTint : def._blockColor ) == false )
             SW_LOG_ERROR_ONCE_ID( "CityView.BuildingWithoutMaterial", "[City]: prefab '%#' has a mesh without a material - it keeps the prefab colour", ( bModel ? _modelBuildingPrefab : _blockBuildingPrefab ).c_str() );
         CityBuildingViewComponent* const pView = pBuilding->getComponent<CityBuildingViewComponent>();

@@ -1,0 +1,114 @@
+{
+ "asset": {
+  "version": "2.0"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "cavern_corpse"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "cavern_corpse",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "vertex_color",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.8
+   }
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "cavern_corpse.bin",
+   "byteLength": 116928
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 33408
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 33408,
+   "byteLength": 33408
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 66816,
+   "byteLength": 33408
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 100224,
+   "byteLength": 16704
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 2784,
+   "type": "VEC3",
+   "min": [
+    -0.5,
+    -0.5,
+    -0.3649283806114734
+   ],
+   "max": [
+    0.5,
+    0.2676860345958162,
+    0.3649283806114734
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 2784,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 2784,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5125,
+   "count": 4176,
+   "type": "SCALAR"
+  }
+ ]
+}

@@ -247,7 +247,7 @@
   <ItemVisual id="hood_ranger_female" tags="Hood.Ranger">
     <Part name="Hood" kind="Skinned" mesh="guid:c5cd45e0b3cb9c94ae5b954543710a46" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
   </ItemVisual>
-  <!-- 종족 부위 — 원뿔 프리팹을 몸 소켓에 단다(자리 · 크기는 ubc_humanoid.sockets.xml). -->
+  <!-- 종족 부위 — 단위 상자 메시 프리팹을 몸 소켓에 단다(왼 · 오른이 한 프리팹이라 메시는 좌우 대칭)(자리 · 크기는 ubc_humanoid.sockets.xml). -->
   <ItemVisual id="horns_straight" tags="Race.Horns">
     <Part name="HornL" kind="SocketPrefab" prefab="guid:a1d4f7c2b9e84a6f8c3d5e1f70429b61" socket="HornL"/>
     <Part name="HornR" kind="SocketPrefab" prefab="guid:a1d4f7c2b9e84a6f8c3d5e1f70429b61" socket="HornR"/>

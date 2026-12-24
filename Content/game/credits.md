@@ -25,7 +25,7 @@
 - 허브 농장의 Nature Kit 모델(`raw/game/models/harvest_valley/`)은 내려받은 그대로다 — UniGLTF 출력이라 씬 루트로 자식 노드를 적어 glTF 2.0 을 어기지만 임포터가 맨 위 조상(`tmpParent`)으로 바꿔 읽고 경고한다. 텍스처가 없고 색은 임포터가 정점 색으로 굽는다.
 - 나일 도시 미니게임(`nilecity/`)의 모델은 모두 한 장의 팔레트 텍스처(`suburban_colormap`)에서 색을 읽는다. 게임은 `PrimitiveLook::_texturePath` 로 그것을 걸고,
   서비스 건물은 색을 곱해 종류를 보인다. Nature Kit 모델(조각상 · 밭)은 텍스처 없이 키트 머티리얼 색을 정점 색으로 굽는다.
-  밭 · 조각상은 아직 색 상자로 그린다. 건물 표(`CityBuildingViewComponent::hasModel`)에 이 메시를 이어야 쓰인다.
+  조각상은 건물 표(`data/nile_city/buildings.views.xml`)가 메시와 머티리얼을 잇는다. 밭은 아직 색 상자다.
 - 사격장의 스프라이트 원본: <https://github.com/KenneyNL/Starter-Kit-FPS> (커밋 `185fd2326d74a5cf858cffc616f87cf9696f9cc0`). 에셋(2D 스프라이트 · 3D 모델 · 소리)은
   [CC0](https://creativecommons.org/publicdomain/zero/1.0/), 코드는 MIT 입니다. 우리는 스프라이트 둘만 옮겼고 코드는 쓰지 않았습니다.
 - 원본은 `raw/game/models/shooter_3d/` · `raw/game/textures/shooter_3d/` 에 두고, 엔진이 읽는 `game/models/shooter_3d/*.mesh` · `game/textures/shooter_3d/*.dds` 는 `App --import-models` ·
@@ -106,3 +106,80 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## poly.pizza CC0 모델(2026-12-24 받음)
+
+`raw/game/models/poly_pizza/` 다. poly.pizza 모델 페이지가 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 으로 표시한 것만 받았다(GLB 주소는 `https://static.poly.pizza/<id>.glb`). 변환: 노드 · 스킨(Idle 0 초 자세)을 정점에 굽고 머티리얼 색 · 텍스처를 정점 색으로 옮겨 내장 도형의 단위 상자에 맞췄다. KayKit · 저장소 모델도 같은 변환을 거쳤다.
+
+| 파일 | 원본 — 만든 이 | 페이지 | 원본 GLB SHA-256 |
+| --- | --- | --- | --- |
+| `campfire.gltf` | Bonfire — Quaternius | <https://poly.pizza/m/k1e0cOzi8A> | `2d14eb6c59776a0f43fb3e3158793e2fad59b1360c150fc138e6f8216947462c` |
+| `cavern_corpse.gltf` | Skull — Quaternius | <https://poly.pizza/m/EAsVEJwsv7> | `16ce719ed8770c9cf0a9d0680be5e727d398358f519c6d6792349b0c82f5aeb7` |
+| `cavern_hero.gltf` | Adventurer — Quaternius | <https://poly.pizza/m/5EGWBMpuXq> | `4a8639cd8eee9d8a150464edc25eb0536ced464790704a64e40c8620d99f66db` |
+| `cavern_husk.gltf` | Zombie — Quaternius | <https://poly.pizza/m/VlXjG0N8Eg> | `3afd2837b117f264afd037a350759b96d6f837fc9b381cca35cf6796b4bab09d` |
+| `cavern_sentry.gltf` | Turret Cannon — Quaternius | <https://poly.pizza/m/mNJ6poH7Cp> | `1c731f445be1f70124d666a42fc70c7387de39ed7ad73b3af8604e3e79a8f4bd` |
+| `cavern_warden.gltf` | Orc — Quaternius | <https://poly.pizza/m/5vO2YJsPEf> | `fb5d9da18e16fd3bd6f066692576845d411acf19536d46c7598f5d701b6db19f` |
+| `chicken.gltf` | Chicken — Quaternius | <https://poly.pizza/m/Z3RCoCYss4> | `89876da1f94d735b6e1cf0a2ca7151b18623c48fd9b8cb469271de370e092730` |
+| `cloud_block.gltf` | KayKit dungeon 묶음의 `box_large`(위 KayKit 표) | - | - |
+| `cloud_crown.gltf` | Crown — Quaternius | <https://poly.pizza/m/i0PZVuVlYv> | `c2b598cfd997ab367e2036a77d186cc02f5d2a0410209e49237b55d383c68e88` |
+| `cloud_friend.gltf` | Woman Casual — Quaternius | <https://poly.pizza/m/jpKRgGDxhk> | `99c4df0aaabd19022809facc68f5fb5f564d35df3a9893c273a31fdaacf68e96` |
+| `cloud_hero.gltf` | Adventurer — Quaternius | <https://poly.pizza/m/5EGWBMpuXq> | `4a8639cd8eee9d8a150464edc25eb0536ced464790704a64e40c8620d99f66db` |
+| `cloud_island.gltf` | KayKit medieval 묶음의 `cloud_big`(위 KayKit 표) | - | - |
+| `cloud_mushroom.gltf` | Mushroom — Quaternius | <https://poly.pizza/m/db1tjMhmiA> | `bd77010f2d3844ec82b9f026e576f53b5b0e4abadf3ec7c5cbadef5864ac7e71` |
+| `cloud_pipe_mouth.gltf` | KayKit dungeon 묶음의 `floor_tile_big_grate`(위 KayKit 표) | - | - |
+| `cloud_pound.gltf` | KayKit dungeon 묶음의 `floor_wood_small`(위 KayKit 표) | - | - |
+| `cloud_shell.gltf` | KayKit adventure 묶음의 `shield_round`(위 KayKit 표) | - | - |
+| `cloud_slime.gltf` | Slime Enemy — Quaternius | <https://poly.pizza/m/eSLKTsbl7F> | `1432712fb6a0734adbed0a13fea9d1f793908e6757dd0e4fd97f20aeb9021d6a` |
+| `cloud_spiny.gltf` | Spiky Ball — Quaternius | <https://poly.pizza/m/HEKBGK7iIk> | `96038b9736ee421b8f237c74d5e741051f708212cd8352705e646916f071b7c3` |
+| `cloud_star.gltf` | Star — Quaternius | <https://poly.pizza/m/Tyau1aS2r0> | `ed738d6e8b143812e963835550002aa5bddff70573daeda5670500d53d3b762d` |
+| `cloud_wall.gltf` | KayKit dungeon 묶음의 `wall_half`(위 KayKit 표) | - | - |
+| `cow.gltf` | Cow — Quaternius | <https://poly.pizza/m/5XSc2Fka3F> | `5bdb18da23e114c717a8739e7defc75b6bf3d1dd54e928c141a0286bf14aa4a8` |
+| `cowboy_hat.gltf` | Hat Stylised — hat_my_guy | <https://poly.pizza/m/lNN3PlrjSa> | `e74ba2d994f9baf0f4b33a2abfb5eaf0452ff4c831a66fbbee92c7da3bf187e9` |
+| `deer.gltf` | Deer — Quaternius | <https://poly.pizza/m/T6Cs7tmMHJ> | `fabf360b22eaccccd056ee99d698a9562d15aa245821f96e4fbad6db3751604e` |
+| `farm_soil.gltf` | 저장소의 `Content_Raw/common/models/kenney_nature_kit/crops_dirt_single.glb` | - | - |
+| `frontier_building.gltf` | KayKit medieval 묶음의 `building_home_A_red`(위 KayKit 표) | - | - |
+| `frontier_tile.gltf` | KayKit dungeon 묶음의 `floor_dirt_large`(위 KayKit 표) | - | - |
+| `kart.gltf` | Kart — scaranto | <https://poly.pizza/m/fLovOv3TAH> | `00d1b3271d153981a7ce15ba827b7e379112784ac447a07c37d840bebc8ba92d` |
+| `land_mine.gltf` | Landmine — Quaternius | <https://poly.pizza/m/PtqkseZo9O> | `5832ba324c2fb93a62c671b3878c2a8f2f0e7958afa0df37c09c906517dcf755` |
+| `lever.gltf` | Lever — Quaternius | <https://poly.pizza/m/KfauRUSZer> | `97e5345e623f3827d4d9962a1924bf98b65e8f9dbafddf2ae28f47a772491936` |
+| `mech_bee.gltf` | Mech — Quaternius | <https://poly.pizza/m/4UvIHxnoSR> | `9a05a569ec684cf783120e3cac34ae2f3c07ee26ac903a2395c716a977056dd7` |
+| `mech_flamingo.gltf` | Mech — Quaternius | <https://poly.pizza/m/tLs9mFVCSU> | `795d137e3413ca0412835c8624f3fce56d69243f86e50481c72effea1354a488` |
+| `mech_fox.gltf` | Mech — Quaternius | <https://poly.pizza/m/D5wW2jDO42> | `0ec238495ae7da168d66f74441b98b71525d4a80536eeaf3aed701c7efee17d8` |
+| `mech_green.gltf` | Mech — Quaternius | <https://poly.pizza/m/o3Ps8z8ByP> | `d61427def92c18148eaa9cebbc0dbd26b8e55ea5d048293840165077180bd181` |
+| `nile_block.gltf` | KayKit city 묶음의 `building_A`(위 KayKit 표) | - | - |
+| `nile_ground.gltf` | KayKit dungeon 묶음의 `floor_dirt_large`(위 KayKit 표) | - | - |
+| `nile_walker.gltf` | Man — Quaternius | <https://poly.pizza/m/HMnuH5geEG> | `dad8fa3ca2bc7760892f9ff47f544941179e50acb2aa772cf9f035154a37fc58` |
+| `park_guest.gltf` | Woman in Dress — Quaternius | <https://poly.pizza/m/zMyPlQXBzq> | `53db49ba84193beb60173e94396764c86f7805752582a81dfdfd7f0889a10783` |
+| `pawn_body.gltf` | Man — Quaternius | <https://poly.pizza/m/HMnuH5geEG> | `dad8fa3ca2bc7760892f9ff47f544941179e50acb2aa772cf9f035154a37fc58` |
+| `pawn_hat.gltf` | Hat Stylised — hat_my_guy | <https://poly.pizza/m/lNN3PlrjSa> | `e74ba2d994f9baf0f4b33a2abfb5eaf0452ff4c831a66fbbee92c7da3bf187e9` |
+| `pickup_edge.gltf` | Shuriken — iPoly3D | <https://poly.pizza/m/rveBTdPRQA> | `0a7c88345d0f33196d77ac3c314a1af6c20ba3a14e96249b93d0f583efec6728` |
+| `pickup_potion.gltf` | 저장소의 `Content_Raw/common/models/quaternius/props/potion_1.gltf` | - | - |
+| `pickup_star.gltf` | Star — Quaternius | <https://poly.pizza/m/Tyau1aS2r0> | `ed738d6e8b143812e963835550002aa5bddff70573daeda5670500d53d3b762d` |
+| `pickup_vessel.gltf` | Crystal — iPoly3D | <https://poly.pizza/m/wkuYn6x3UL> | `869139fb5f88fa887f8db6f73b9481d813924c6f3fbd3fec783a55b505a41628` |
+| `pickup_wings.gltf` | Dragonfly — AssetQuest | <https://poly.pizza/m/de6jep5Fq5> | `71e25ba37826b23b31fed13f977c830d27589d4b791b5172cf1779334085928b` |
+| `portal_pad.gltf` | KayKit space 묶음의 `landingpad_large`(위 KayKit 표) | - | - |
+| `prairie_player.gltf` | Adventurer — Quaternius | <https://poly.pizza/m/5EGWBMpuXq> | `4a8639cd8eee9d8a150464edc25eb0536ced464790704a64e40c8620d99f66db` |
+| `ride_carousel.gltf` | KayKit medieval 묶음의 `tent`(위 KayKit 표) | - | - |
+| `ride_cup.gltf` | Cup Of Tea — CreativeTrio | <https://poly.pizza/m/6QBscrL7D3> | `2216de23860c95929c1627a150389b7118d48e02a8c2119059819a5406f07270` |
+| `ride_tower.gltf` | Guard Tower — Quaternius | <https://poly.pizza/m/sbaM8I229r> | `243c02ee88b725de132531aee7dfb9f57b4c1bd3335e59da085c5be3719dc244` |
+| `royale_item.gltf` | KayKit prototype 묶음의 `Box_A`(위 KayKit 표) | - | - |
+| `royale_man.gltf` | Man — Quaternius | <https://poly.pizza/m/HMnuH5geEG> | `dad8fa3ca2bc7760892f9ff47f544941179e50acb2aa772cf9f035154a37fc58` |
+| `royale_rover.gltf` | Rover — Quaternius | <https://poly.pizza/m/tzOLXetacM> | `ad5eb17a05507f02404ab4760067df6f316d1ab2b0fadb7d2ade2c0c6afb4d12` |
+| `royale_woman.gltf` | Woman Casual — Quaternius | <https://poly.pizza/m/jpKRgGDxhk> | `99c4df0aaabd19022809facc68f5fb5f564d35df3a9893c273a31fdaacf68e96` |
+| `stag.gltf` | Stag — Quaternius | <https://poly.pizza/m/tQdzbZ1Cmw> | `3c2df7c13a3d37c8660684e46aa1e5a2bf7e91a9b279983921d48bd93d0b67ed` |
+| `voxel_cart.gltf` | minecart — Quaternius | <https://poly.pizza/m/ypAEwOy2Cn> | `9025696ea94b76d56ceb777dd89de48be62288f8219674e5897a61b61ef136ce` |
+| `voxel_pig.gltf` | Pig — Quaternius | <https://poly.pizza/m/u35l6uP5vj> | `39a6187a43130b6d758090294ff4292c06a113df6b03243e124644eb8c71aee4` |
+| `voyage_ship.gltf` | Ship — Kenney | <https://poly.pizza/m/SPxFN3Oazd> | `eb6560f8e62ad4d7f382fcad47894bec7c09c5ef6e0a1db6855eb971e5aff609` |
+| `wild_boar.gltf` | Pig — Quaternius | <https://poly.pizza/m/TNvG3QUFlp> | `4bb5fc230a35db446fa2ea043f77dfc077f0b21d6e59d0235b15f01d01b05525` |
+| `wild_wolf.gltf` | Low Poly Animated Animals — polyperfect | <https://poly.pizza/m/P1gU3Qkr9r> | `16ac96339d06f7def9af20d5d9b27622d61e53580dab43970c9edb1bffbe8f84` |
+| `lane_minion.gltf` | Blue Demon — Quaternius | <https://poly.pizza/m/S7jYW6Amye> | `6a8e743deba6f43f0f9b1e702016b04ddba1d3bf73b7101d2c86d64ae526f87c` |
+| `lane_monster.gltf` | Dragon Evolved — Quaternius | <https://poly.pizza/m/LlwD0QNUPj> | `f660d8f48be4ea3f39639f6206a0181127e7fe7503cb4bad8d07d27d80528f3a` |
+| `lane_nexus.gltf` | Crystal — iPoly3D | <https://poly.pizza/m/WzWPKHFMkL> | `1229e8e24ed4e3cc011bdf2e1750765ec282743b09f12a10f170e175eb04ed74` |
+| `lane_turret.gltf` | Tower — Quaternius | <https://poly.pizza/m/iuMDwgTRMU> | `fb6985609c3ef0ac47b77306d90065e75f31e2f0a985ea475c1aca7f28b8a37d` |
+| `lane_ward.gltf` | Robot Enemy — Quaternius | <https://poly.pizza/m/1gNo5ezvmr> | `d5d1de1481560415c9006dd1989c2dd09ee1b59955c43bcd8d331445a5e69cb7` |
+
+## 활공 깃털(2026-12-24 받음)
+
+CC0 1.0(<https://creativecommons.org/publicdomain/zero/1.0/>)이다. `raw/game/models/poly_pizza/` 에 두고, 텍스처 색을 정점 색으로 옮겨 내장 도형의 단위 상자에 맞췄다.
+
+`glide_feather.gltf` 의 원본은 Proof of Play "piratenation-art" 의 `Voxel Game Assets/world items/props/feather/GLTF/feather.gltf` <https://github.com/proofofplay/piratenation-art/tree/2bcf5e2924cc0ff5d75879cd4dbfb7dadcdfb197> (Git LFS). 라이선스 <https://github.com/proofofplay/piratenation-art/blob/2bcf5e2924cc0ff5d75879cd4dbfb7dadcdfb197/LICENSE>(CC0). 원본 SHA-256 `7056e6d8e26a01e9e76cbcbe4fd4c1388912989914220085a19844b335ee6ff6`. 저장소 주인 GitHub 조직 `proofofplay`(Proof of Play, proofofplay.gg)가 원 권리자다. 깃대를 세우고 넓은 면을 앞으로 돌렸다.

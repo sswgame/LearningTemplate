@@ -64,7 +64,7 @@
 		<entity id="5" name="PlayerBody">
 			<GameObject _schemaVersion="0" _name="PlayerBody" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="2.5,1.5,0" _localRotation="0,0,0" _localScale="0.7,0.9,0.7" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _localPosition="2.5,1.5,0" _localRotation="0,0,0" _localScale="0.7,0.9,0.7" _attachOwner="None" _attachComponent="None" _meshID="guid:b42c8447517fb8992b9bcae77670c6fe" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="true" />
 					<FoliageInfluencerComponent _localID="8452882449997777425" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#0244d8c8807cd288" _radius="0.8" />
 				</_listComponent>
 			</GameObject>
@@ -72,98 +72,105 @@
 		<entity id="6" name="CorpseBody">
 			<GameObject _schemaVersion="0" _name="CorpseBody" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="2.5,1.5,0" _localRotation="0,0,0" _localScale="0.5,0.5,0.5" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" _bVisible="false" />
+					<MeshComponent _localID="163493842152903304" _localPosition="2.5,1.5,0" _localRotation="0,0,0" _localScale="0.5,0.5,0.5" _attachOwner="None" _attachComponent="None" _meshID="guid:f4f39099616d2844a68cb1d3cf13b431" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="false" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="7" name="Bench">
 			<GameObject _schemaVersion="0" _name="Bench" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="2.5,1.2,0.6" _localRotation="0,0,0" _localScale="1.2,0.4,0.6" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" _bVisible="true" />
+					<!-- 오브젝트 자리(쉼터 판정)는 그대로 두고, 바닥이 원점인 벤치 모델만 옛 상자 밑면(0.2 m 아래)에 놓는다 -->
+					<SceneComponent _localID="12574257654564749349" _localPosition="2.5,1.2,0.6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.2,0" _localRotation="0,0,0" _localScale="0.43,0.75,1.1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="common/models/quaternius/props/bench.mesh" _materialPath="common/materials/imported/f311771d602a3be4.material" _sectionName="mi_trim_furniture" _boundsRadius="1.5" _bVisible="true" />
+					<MeshSectionComponent _localID="163493842152903305" _attachComponent="#0244d8c8807cd288" _materialPath="common/materials/imported/e4d9fac2e858c2db.material" _sectionName="mi_trim_metal" _boundsRadius="1.5" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="8" name="LiftHall">
 			<GameObject _schemaVersion="0" _name="LiftHall" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="5.5,1.6,0.6" _localRotation="0,0,0" _localScale="0.6,1.2,0.4" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+					<SceneComponent _localID="12574257654564749349" _localPosition="5.5,1.6,0.6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.6,0" _localRotation="0,0,0" _localScale="0.15,0.3,0.4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:324b655c78a369890de15390fe88f0ec" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="4.5" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="9" name="LiftThrone">
 			<GameObject _schemaVersion="0" _name="LiftThrone" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="27.5,1.6,0.6" _localRotation="0,0,0" _localScale="0.6,1.2,0.4" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+					<SceneComponent _localID="12574257654564749349" _localPosition="27.5,1.6,0.6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.6,0" _localRotation="0,0,0" _localScale="0.15,0.3,0.4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:324b655c78a369890de15390fe88f0ec" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="4.5" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="28" name="QuestBoard">
 			<GameObject _schemaVersion="0" _name="QuestBoard" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="4,1.7,0.6" _localRotation="0,0,0" _localScale="0.8,1,0.2" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+					<SceneComponent _localID="12574257654564749349" _localPosition="4,1.7,0.6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1.6,1.25,0.667" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:d1c604a7f6c47cf2cce00c745c9b04fd" _materialPath="guid:33d4f2fc072ce8277b58c8a812a63f05" _boundsRadius="0.851" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="29" name="RushAltar">
 			<GameObject _schemaVersion="0" _name="RushAltar" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="7.2,1.3,0.6" _localRotation="0,0,0" _localScale="0.8,0.6,0.6" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+					<SceneComponent _localID="12574257654564749349" _localPosition="7.2,1.3,0.6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.3,0" _localRotation="0,0,0" _localScale="0.267,0.6,0.3" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:b3fe38b2d3ca339230132664c9124877" _materialPath="guid:013d461677af91548a619d5234951063" _boundsRadius="2.062" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="20" name="Husk">
 			<GameObject _schemaVersion="0" _name="Husk" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="9,1.5,0" _localRotation="0,0,0" _localScale="0.9,1,0.9" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _localPosition="9,1.5,0" _localRotation="0,0,0" _localScale="0.9,1,0.9" _attachOwner="None" _attachComponent="None" _meshID="guid:d6f6da1ea32b305d76d809bc9d8188a6" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="21" name="Warden">
 			<GameObject _schemaVersion="0" _name="Warden" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="33,1.5,0" _localRotation="0,0,0" _localScale="0.9,1,0.9" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _localPosition="33,1.5,0" _localRotation="0,0,0" _localScale="0.9,1,0.9" _attachOwner="None" _attachComponent="None" _meshID="guid:2e7678f2d7c42094f03f12a44f921768" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="27" name="Sentry">
 			<GameObject _schemaVersion="0" _name="Sentry" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="28.8,1.5,0" _localRotation="0,0,0" _localScale="0.9,1,0.9" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _localPosition="28.8,1.5,0" _localRotation="0,0,0" _localScale="0.9,1,0.9" _attachOwner="None" _attachComponent="None" _meshID="guid:783d476c7fe740616afac09d2d473117" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="22" name="WingsPickup">
 			<GameObject _schemaVersion="0" _name="WingsPickup" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="18,1.5,0" _localRotation="0,0,0" _localScale="0.5,0.5,0.5" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _localPosition="18,1.5,0" _localRotation="0,0,0" _localScale="0.5,0.5,0.5" _attachOwner="None" _attachComponent="None" _meshID="guid:578d5d33dd4b18663c778384f19ce58e" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="23" name="EdgePickup">
 			<GameObject _schemaVersion="0" _name="EdgePickup" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="37,1.5,0" _localRotation="0,0,0" _localScale="0.5,0.5,0.5" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _localPosition="37,1.5,0" _localRotation="0,0,0" _localScale="0.5,0.5,0.5" _attachOwner="None" _attachComponent="None" _meshID="guid:88c1c3aad7fd4838079aea39f33e070e" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="24" name="VesselPickup">
 				<GameObject _schemaVersion="0" _name="VesselPickup" _bActive="true">
 					<_listComponent>
-						<MeshComponent _localID="163493842152903304" _localPosition="12,1.5,0" _localRotation="0,0,0" _localScale="0.5,0.5,0.5" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" _bVisible="true" />
+						<MeshComponent _localID="163493842152903304" _localPosition="12,1.5,0" _localRotation="0,0,0" _localScale="0.5,0.5,0.5" _attachOwner="None" _attachComponent="None" _meshID="guid:2196bb3d1fea36bb7e7e7ddeaf94a57a" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="true" />
 					</_listComponent>
 				</GameObject>
 			</entity>
 			<entity id="25" name="NotchPickup">
 				<GameObject _schemaVersion="0" _name="NotchPickup" _bActive="true">
 					<_listComponent>
-						<MeshComponent _localID="163493842152903304" _localPosition="14.5,1.5,0" _localRotation="0,0,0" _localScale="0.5,0.5,0.5" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" _bVisible="true" />
+						<MeshComponent _localID="163493842152903304" _localPosition="14.5,1.5,0" _localRotation="0,0,0" _localScale="0.5,0.5,0.5" _attachOwner="None" _attachComponent="None" _meshID="guid:9fbd5d55ee1cb143d6650863ddf1fc5d" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="true" />
 					</_listComponent>
 				</GameObject>
 			</entity>
 			<entity id="26" name="DraughtPickup">
 				<GameObject _schemaVersion="0" _name="DraughtPickup" _bActive="true">
 					<_listComponent>
-						<MeshComponent _localID="163493842152903304" _localPosition="21,1.5,0" _localRotation="0,0,0" _localScale="0.5,0.5,0.5" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" _bVisible="true" />
+						<MeshComponent _localID="163493842152903304" _localPosition="21,1.5,0" _localRotation="0,0,0" _localScale="0.5,0.5,0.5" _attachOwner="None" _attachComponent="None" _meshID="guid:7d3655cfe8a2095f562582d131afd735" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="true" />
 					</_listComponent>
 				</GameObject>
 			</entity>

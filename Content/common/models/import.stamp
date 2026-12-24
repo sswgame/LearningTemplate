@@ -1,5 +1,76 @@
 SWMODELIMPORT 0
 < raw/common/models
+0edd56533bb34ff0 5b4fb560f6a299b2 kaykit/city/building_a_without_base.gltf
+@ raw/common/models/kaykit/city/building_a_without_base.bin
+@ raw/common/models/kaykit/city/building_a_without_base.clips.json
+619300ff24cdecff 5f4c3753f623743e kaykit/city/building_b_without_base.gltf
+@ raw/common/models/kaykit/city/building_b_without_base.bin
+@ raw/common/models/kaykit/city/building_b_without_base.clips.json
+0371725aa4ff17f8 0f62c80c8de87456 kaykit/city/building_c_without_base.gltf
+@ raw/common/models/kaykit/city/building_c_without_base.bin
+@ raw/common/models/kaykit/city/building_c_without_base.clips.json
+0bdfb5fd230e7efb 0122a9d9afb277b0 kaykit/city/building_d_without_base.gltf
+@ raw/common/models/kaykit/city/building_d_without_base.bin
+@ raw/common/models/kaykit/city/building_d_without_base.clips.json
+e165098fc44b7a82 7246a90eeb243ff7 kaykit/city/building_e_without_base.gltf
+@ raw/common/models/kaykit/city/building_e_without_base.bin
+@ raw/common/models/kaykit/city/building_e_without_base.clips.json
+f31245df12386a02 b1dec9f3f701e5b1 kaykit/city/building_f_without_base.gltf
+@ raw/common/models/kaykit/city/building_f_without_base.bin
+@ raw/common/models/kaykit/city/building_f_without_base.clips.json
+57b78388550aae1f e4ee3290b1b5e4e9 kaykit/city/building_g_without_base.gltf
+@ raw/common/models/kaykit/city/building_g_without_base.bin
+@ raw/common/models/kaykit/city/building_g_without_base.clips.json
+1cfcc63bbeb988e5 71d82470868c8b6d kaykit/dungeon/bottle_a_labeled_green.glb
+@ raw/common/models/kaykit/dungeon/bottle_a_labeled_green.clips.json
+6ac378a9d892ddf5 fd33771ea6ec67d0 kaykit/dungeon/chest.glb
+@ raw/common/models/kaykit/dungeon/chest.clips.json
+0804646f8aec77ae e76cc54b23e3a053 kaykit/dungeon/floor_tile_big_spikes.glb
+@ raw/common/models/kaykit/dungeon/floor_tile_big_spikes.clips.json
+72687a1de7bf94ba fd2e5f6a696e1103 kaykit/dungeon/floor_tile_grate.glb
+@ raw/common/models/kaykit/dungeon/floor_tile_grate.clips.json
+38632615744cc0e9 b478d97ebd7ba4b7 kaykit/dungeon/floor_tile_small.glb
+@ raw/common/models/kaykit/dungeon/floor_tile_small.clips.json
+603db064f3b2dd2e bb936816234b0adc kaykit/dungeon/floor_tile_small_broken_a.glb
+@ raw/common/models/kaykit/dungeon/floor_tile_small_broken_a.clips.json
+bcc36d3c289bfe68 1ebb53032279a474 kaykit/dungeon/floor_wood_large.glb
+@ raw/common/models/kaykit/dungeon/floor_wood_large.clips.json
+d19323615bc16563 4dc3fc05919e6607 kaykit/dungeon/floor_wood_small.glb
+@ raw/common/models/kaykit/dungeon/floor_wood_small.clips.json
+886cb3adf3fecefb d21e59e92ec77ca2 kaykit/dungeon/key.glb
+@ raw/common/models/kaykit/dungeon/key.clips.json
+0f4012a01b38dd21 74d600bbd79e5bc2 kaykit/dungeon/torch_lit.glb
+@ raw/common/models/kaykit/dungeon/torch_lit.clips.json
+82521c331f2666a4 e93a6c5b96d5f712 kaykit/dungeon/trunk_small_a.glb
+@ raw/common/models/kaykit/dungeon/trunk_small_a.clips.json
+3c4fe5b989398fc0 36d6ff87a02ef324 kaykit/dungeon/wall.glb
+@ raw/common/models/kaykit/dungeon/wall.clips.json
+33d6b90907f2cf62 87bbf072ba85ab86 kaykit/dungeon/wall_gated.glb
+@ raw/common/models/kaykit/dungeon/wall_gated.clips.json
+b2cefbfa9b6cc497 daf907ec11db6934 kaykit/furniture/bed_double_a.gltf
+@ raw/common/models/kaykit/furniture/bed_double_a.bin
+@ raw/common/models/kaykit/furniture/bed_double_a.clips.json
+a48dc1e5a4314b71 8ea094403b99215f kaykit/furniture/book_single.gltf
+@ raw/common/models/kaykit/furniture/book_single.bin
+@ raw/common/models/kaykit/furniture/book_single.clips.json
+85a0c45d322f5cce cb7d0b7e349923fb kaykit/furniture/cabinet_medium.gltf
+@ raw/common/models/kaykit/furniture/cabinet_medium.bin
+@ raw/common/models/kaykit/furniture/cabinet_medium.clips.json
+3704d047fb90752d 8240d241d002a015 kaykit/furniture/chair_a_wood.gltf
+@ raw/common/models/kaykit/furniture/chair_a_wood.bin
+@ raw/common/models/kaykit/furniture/chair_a_wood.clips.json
+30c169332098225a fcf62e11af6c0c14 kaykit/furniture/lamp_standing.gltf
+@ raw/common/models/kaykit/furniture/lamp_standing.bin
+@ raw/common/models/kaykit/furniture/lamp_standing.clips.json
+6483910da88697c4 d4300da2947fcb24 kaykit/furniture/shelf_b_large.gltf
+@ raw/common/models/kaykit/furniture/shelf_b_large.bin
+@ raw/common/models/kaykit/furniture/shelf_b_large.clips.json
+51a10850ea422462 3a463b0c2549fad6 kaykit/furniture/table_medium_long.gltf
+@ raw/common/models/kaykit/furniture/table_medium_long.bin
+@ raw/common/models/kaykit/furniture/table_medium_long.clips.json
+c8fdd2db60f478a5 c14b6d492f082540 kaykit/halloween/lantern_standing.gltf
+@ raw/common/models/kaykit/halloween/lantern_standing.bin
+@ raw/common/models/kaykit/halloween/lantern_standing.clips.json
 a1b8b2d0cbd79a5a 54f3539e049b7846 kaykit/knight/knight.glb
 @ raw/common/models/kaykit/knight/knight.clips.json
 555b142307416318 d2358b181e98c69a kaykit/knight/knight_cape_chain.glb
@@ -10,6 +81,63 @@ a1b8b2d0cbd79a5a 54f3539e049b7846 kaykit/knight/knight.glb
 @ raw/common/models/kaykit/knight/knight_merge_shield_round.clips.json
 a6f1d9331b115c32 8a1ba5ac747f8000 kaykit/knight/knight_merge_sword.glb
 @ raw/common/models/kaykit/knight/knight_merge_sword.clips.json
+45972754969409fa f88e3b498d074767 kaykit/medieval/bucket_water.gltf
+@ raw/common/models/kaykit/medieval/bucket_water.bin
+@ raw/common/models/kaykit/medieval/bucket_water.clips.json
+e74292210e53f11f 4c80c8f58f1b4d44 kaykit/medieval/building_market_green.gltf
+@ raw/common/models/kaykit/medieval/building_market_green.bin
+@ raw/common/models/kaykit/medieval/building_market_green.clips.json
+de89287da83bf731 94eea407d8ba193e kaykit/medieval/building_market_red.gltf
+@ raw/common/models/kaykit/medieval/building_market_red.bin
+@ raw/common/models/kaykit/medieval/building_market_red.clips.json
+b7a70324f7d4232b 4fe58850537b2de4 kaykit/medieval/building_market_yellow.gltf
+@ raw/common/models/kaykit/medieval/building_market_yellow.bin
+@ raw/common/models/kaykit/medieval/building_market_yellow.clips.json
+2df938be79a15a28 0fd37439ba88b5a5 kaykit/medieval/building_mine_blue.gltf
+@ raw/common/models/kaykit/medieval/building_mine_blue.bin
+@ raw/common/models/kaykit/medieval/building_mine_blue.clips.json
+0dba255afada93ab 2800ff17764f53e1 kaykit/medieval/crate_a_big.gltf
+@ raw/common/models/kaykit/medieval/crate_a_big.bin
+@ raw/common/models/kaykit/medieval/crate_a_big.clips.json
+322ed3bb5eb86849 32aabcf555da4021 kaykit/medieval/crate_b_big.gltf
+@ raw/common/models/kaykit/medieval/crate_b_big.bin
+@ raw/common/models/kaykit/medieval/crate_b_big.clips.json
+45e62b5c0afe34fe e5e3ec6f1c3bb0c5 kaykit/medieval/fence_wood_straight.gltf
+@ raw/common/models/kaykit/medieval/fence_wood_straight.bin
+@ raw/common/models/kaykit/medieval/fence_wood_straight.clips.json
+eb2259eb78509e81 331137933959690d kaykit/medieval/weapon_rack.gltf
+@ raw/common/models/kaykit/medieval/weapon_rack.bin
+@ raw/common/models/kaykit/medieval/weapon_rack.clips.json
+5995e70d1431865b f6646f91fd5ed618 kaykit/restaurant/door_a.gltf
+@ raw/common/models/kaykit/restaurant/door_a.bin
+@ raw/common/models/kaykit/restaurant/door_a.clips.json
+7efb41dad7f7358b 07548111c01e7473 kaykit/restaurant/fridge_a.gltf
+@ raw/common/models/kaykit/restaurant/fridge_a.bin
+@ raw/common/models/kaykit/restaurant/fridge_a.clips.json
+d3b8da7914b88500 49523dc56ee29abe kaykit/restaurant/jar_a_large.gltf
+@ raw/common/models/kaykit/restaurant/jar_a_large.bin
+@ raw/common/models/kaykit/restaurant/jar_a_large.clips.json
+c1778db4cd607a68 2d06b668dc7436f6 kaykit/restaurant/jar_b_large.gltf
+@ raw/common/models/kaykit/restaurant/jar_b_large.bin
+@ raw/common/models/kaykit/restaurant/jar_b_large.clips.json
+e3f279e2878c61e7 7f55bb5ace936238 kaykit/restaurant/kitchen_counter_straight_a.gltf
+@ raw/common/models/kaykit/restaurant/kitchen_counter_straight_a.bin
+@ raw/common/models/kaykit/restaurant/kitchen_counter_straight_a.clips.json
+bc90c4d17c12b015 855951ed88efac89 kaykit/restaurant/kitchen_table_a.gltf
+@ raw/common/models/kaykit/restaurant/kitchen_table_a.bin
+@ raw/common/models/kaykit/restaurant/kitchen_table_a.clips.json
+5305fa38691ceb6e d511dda3813ac18e kaykit/restaurant/menu.gltf
+@ raw/common/models/kaykit/restaurant/menu.bin
+@ raw/common/models/kaykit/restaurant/menu.clips.json
+a69f2dbc882662cd 8d555fce248c96aa kaykit/restaurant/stove_multi.gltf
+@ raw/common/models/kaykit/restaurant/stove_multi.bin
+@ raw/common/models/kaykit/restaurant/stove_multi.clips.json
+fb8a7eac332a9e62 bd1cc17dadd4231a kaykit/restaurant/stove_single.gltf
+@ raw/common/models/kaykit/restaurant/stove_single.bin
+@ raw/common/models/kaykit/restaurant/stove_single.clips.json
+01d08929c4a15987 c79f26a0f8e4a962 kaykit/restaurant/wall.gltf
+@ raw/common/models/kaykit/restaurant/wall.bin
+@ raw/common/models/kaykit/restaurant/wall.clips.json
 af8780350ef54503 497de1b9f3ec32ad kaykit/rogue.glb
 @ raw/common/models/kaykit/rogue.clips.json
 75eb31ae4377e899 40d6baac71f37959 kaykit/skeleton/skeleton_axe.glb
@@ -62,6 +190,27 @@ e09982fbd866c11b 1fe009ce78708324 kenney/space_kit/turret_single.glb
 @ raw/common/models/kenney_nature_kit/crops_dirt_row.clips.json
 ceb00eea2d960ce2 f01469d26ad73623 kenney_nature_kit/crops_dirt_single.glb
 @ raw/common/models/kenney_nature_kit/crops_dirt_single.clips.json
+306d5e030568f86d 0049fada0f1650d8 poly_pizza/artillery_shell.gltf
+@ raw/common/models/poly_pizza/artillery_shell.bin
+@ raw/common/models/poly_pizza/artillery_shell.clips.json
+e36ad1875e406d19 f0c6e645099558ef poly_pizza/battle_drone.gltf
+@ raw/common/models/poly_pizza/battle_drone.bin
+@ raw/common/models/poly_pizza/battle_drone.clips.json
+c7a43e351d039072 0d3bf9396df9096c poly_pizza/lever.gltf
+@ raw/common/models/poly_pizza/lever.bin
+@ raw/common/models/poly_pizza/lever.clips.json
+f5f05cef9a4baecb 28846fed1b3fabd0 poly_pizza/race_ear.gltf
+@ raw/common/models/poly_pizza/race_ear.bin
+@ raw/common/models/poly_pizza/race_ear.clips.json
+e6f7ce513969ef5b e3c5d13b205a7985 poly_pizza/race_horn.gltf
+@ raw/common/models/poly_pizza/race_horn.bin
+@ raw/common/models/poly_pizza/race_horn.clips.json
+064663784fad57e2 b48b0a83488f9219 poly_pizza/race_tail.gltf
+@ raw/common/models/poly_pizza/race_tail.bin
+@ raw/common/models/poly_pizza/race_tail.clips.json
+4822989e3263dcc0 9cf123901014d2a8 poly_pizza/spring.gltf
+@ raw/common/models/poly_pizza/spring.bin
+@ raw/common/models/poly_pizza/spring.clips.json
 939cb3ade3d79be9 b4c6cf5d1697b63c polyhaven/barrel_03.gltf
 @ raw/common/models/polyhaven/barrel_03.bin
 @ raw/common/models/polyhaven/barrel_03.clips.json

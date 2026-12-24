@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Time/WallClock.h"
 
+#include "Engine/Animation/Component/PlanarSkinComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
@@ -264,6 +265,9 @@ namespace sw
             return;
         if ( _listSpringSpeed.empty() == false )
             _listSpringSpeed.back() += SquadBattleDemoComponentInternal::kTouchKick;
+        PlanarSkinComponent* const pSkin = findOn<PlanarSkinComponent>( _portraitObject );
+        if ( pSkin != nullptr )
+            pSkin->playReaction();
         if ( pRunner->getState() == DialogueRunnerState::ShowingDialogue )
         {
             (void)pRunner->advance();

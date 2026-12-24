@@ -1,7 +1,7 @@
 <Prefab formatVersion="0" name="VoxelMob">
 	<GameObject _schemaVersion="0" _name="VoxelMob" _bActive="true">
 		<_listComponent>
-			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" _bVisible="true" />
+			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="guid:8ca428369cc34a61c1eb975d4924ca99" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="true" />
 		</_listComponent>
 	</GameObject>
 </Prefab>

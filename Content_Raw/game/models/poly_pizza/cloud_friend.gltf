@@ -1,0 +1,114 @@
+{
+ "asset": {
+  "version": "2.0"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "cloud_friend"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "cloud_friend",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "vertex_color",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.8
+   }
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "cloud_friend.bin",
+   "byteLength": 241752
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 69480
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 69480,
+   "byteLength": 69480
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 138960,
+   "byteLength": 69480
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 208440,
+   "byteLength": 33312
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 5790,
+   "type": "VEC3",
+   "min": [
+    -0.4538719398440663,
+    -1.0,
+    -0.2661652485681306
+   ],
+   "max": [
+    0.4538719398440663,
+    1.0000000000000002,
+    0.2661652485681306
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 5790,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 5790,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5125,
+   "count": 8328,
+   "type": "SCALAR"
+  }
+ ]
+}

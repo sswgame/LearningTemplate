@@ -28,7 +28,7 @@
 		<DialogueAssetNode _id="1" _type="Start" _position="40,40" />
 		<DialogueAssetNode _id="2" _type="Action" _actionCommand="flag.set(court.lawSkill, 4)" _position="220,40" />
 		<DialogueAssetNode _id="3" _type="Dialogue" _speaker="1" _text="The court is now in session." _grant="lantern"
-		                   _music="guid:71cbc3294317964d91dbd0037c50fb04" _position="400,40" />
+		                   _music="guid:18bc7341023544348bdd22e2568a6fdb" _position="400,40" />
 		<DialogueAssetNode _id="4" _type="Dialogue" _speaker="2" _text="The defendant took the shop lantern at midnight."
 		                   _grant="receipt" _position="580,40" />
 		<DialogueAssetNode _id="5" _type="Choice" _speaker="1" _text="Is the defense ready?" _timeLimit="5" _bRemember="true" _position="760,40">

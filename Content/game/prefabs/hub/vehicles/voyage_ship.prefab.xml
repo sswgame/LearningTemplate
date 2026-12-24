@@ -11,9 +11,7 @@
 					</PhysicsShapeDesc3D>
 				</_listShape>
 			</RigidBodyComponent>
-			<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="2,0.7,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-			<MeshComponent _localID="163494941664531515" _localPosition="0,2.35,0.8" _localRotation="0,0,0" _localScale="0.12,4,0.12" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-			<MeshComponent _localID="163496041176159726" _localPosition="0,2.5,-0.3" _localRotation="0,0,0" _localScale="0.04,3,2.1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+			<MeshComponent _localID="163493842152903304" _localPosition="0,2,0" _localRotation="0,0,0" _localScale="2,4.7,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:60d654d8b7b41d4f418ddb6fc1a3290b" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 			<MaskVolumeComponent _localID="2263299199624982555" _localPosition="0,0.25,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _channels="WaterSurface|Underwater">
 				<_volume _kind="Box" _halfExtents="0.97,0.6,2.97" _radius="1" />
 			</MaskVolumeComponent>

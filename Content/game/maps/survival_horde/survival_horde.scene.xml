@@ -61,7 +61,10 @@
 			<GameObject _schemaVersion="0" _name="Player" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="0,0.05,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
-					<MeshComponent _localID="163493842152903304" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.6,0.9,0.6" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="Capsule" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="4" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
+					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
 					<PawnComponent _localID="11149290121538025405" _moveAction="Move" _lookAction="None" _upAction="None" _aiControllerPrefab="" _autoPossess="Player0" _bLockMouse="false">
 						<_listButton>
 							<item>Interact</item>
@@ -154,7 +157,7 @@
 			<GameObject _schemaVersion="0" _name="WoodPile" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-0.5,0.8,1.2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.6,0" _localRotation="0,0,0" _localScale="0.8,0.4,0.4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.8,0" _localRotation="0,1.5708,0" _localScale="1.7,2.3,1.13" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="game/models/harvest_valley/log.mesh" _materialPath="game/materials/nile_city/nature.material" _boundsRadius="0.38" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<PickupComponent _localID="6323976741138821867" _itemID="wood_log" _count="6" _bPickUpOnTouch="false" />
 				</_listComponent>
@@ -171,7 +174,7 @@
 							</PhysicsShapeDesc3D>
 						</_listShape>
 					</RigidBodyComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1.6,0.2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="10,-0.655,0" _localRotation="0,0,0" _localScale="10,2.909,0.173" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:5b4560309fe82856ae01bf72baf9a9d9" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="1.298" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<BarricadeComponent _localID="8802144070180014011" _bStartsAsSite="1" _material="wood_log" _materialCount="2" />
 				</_listComponent>
@@ -189,7 +192,7 @@
 							</PhysicsShapeDesc3D>
 						</_listShape>
 					</RigidBodyComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.3,1.6,4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.655,-40" _localRotation="0,1.570796,0" _localScale="40,2.909,0.26" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:5b4560309fe82856ae01bf72baf9a9d9" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="1.298" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<BarricadeComponent _localID="8802144070180014012" _maxHealth="200" _radius="1.5" _material="wood_log" _materialCount="1" />
 				</_listComponent>
@@ -206,7 +209,7 @@
 							</PhysicsShapeDesc3D>
 						</_listShape>
 					</RigidBodyComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.3,1.6,4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.655,-40" _localRotation="0,1.570796,0" _localScale="40,2.909,0.26" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:5b4560309fe82856ae01bf72baf9a9d9" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="1.298" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<BarricadeComponent _localID="8802144070180014013" _maxHealth="200" _radius="1.5" _material="wood_log" _materialCount="1" />
 				</_listComponent>
@@ -217,7 +220,7 @@
 			<GameObject _schemaVersion="0" _name="SpikeTrap" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0.8,-5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.75,0" _localRotation="0,0,0" _localScale="1.2,0.1,1.2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.795,0" _localRotation="0,0,0" _localScale="0.3,0.048,0.3" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:0277bc7cbce3128981d31e416b6c64f0" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="3.464" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<TrapComponent _localID="8802144070180031004" _damage="20" _legDamage="40" _charges="5" _bStartsAsSite="1" _material="wood_log" _materialCount="2" />
 				</_listComponent>
@@ -227,7 +230,7 @@
 			<GameObject _schemaVersion="0" _name="Antibiotics" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-3,0.8,-2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.3,0" _localRotation="0,0,0" _localScale="0.8,1,0.4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.8,-0" _localRotation="0,0,0" _localScale="1.086,1.086,1.086" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:4808af063c5cd8db08bf5c1ed93c79a9" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="0.923" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<NeedStationComponent _localID="8802144070180019002" _action="antibiotic" />
 				</_listComponent>
@@ -237,7 +240,7 @@
 			<GameObject _schemaVersion="0" _name="Bandages" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="3,0.8,-2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="0.6,0.6,0.4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="-0,-0.8,0" _localRotation="0,0,0" _localScale="0.686,0.686,0.686" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:435a04dd99c124bff6bd531a837d1dc0" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="0.659" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<NeedStationComponent _localID="8802144070180019003" _action="bandage" />
 				</_listComponent>
@@ -248,7 +251,10 @@
 			<GameObject _schemaVersion="0" _name="Stranded" _bActive="true">
 				<_listComponent>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="9,0.05,9" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
-					<MeshComponent _localID="163493842152903304" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.6,0.9,0.6" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="Capsule" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="2" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
+					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
 					<PawnComponent _localID="11149290121538025405" _moveAction="None" _lookAction="None" _upAction="None" _aiControllerPrefab="guid:e7a3c9d15b6f4820913e4a7c2d8b06f1" _autoPossess="AI" _bLockMouse="false">
 						<_listButton />
 						<_listAnalog />

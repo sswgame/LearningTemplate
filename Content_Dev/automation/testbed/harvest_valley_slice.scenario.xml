@@ -7,8 +7,12 @@
 	<Launch variable="gv_firstMinigame" value="harvestvalley"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Farm.FarmerControllerKind" is="Player" timeoutFrames="60"/>
+	<Expect watch="Object.Property" target="Furnace" key="MeshComponent._meshID" isAsset="guid:798e3b67728fe9d00afe549e786db1e1"/>
+	<Expect watch="Object.Property" target="HayStall" key="MeshComponent._meshID" isAsset="guid:e40ab2f62fdcaa897bee6c2236a4f4e1"/>
+	<Expect watch="Object.Property" target="MineEntrance" key="MeshComponent._meshID" isAsset="guid:009bb4a52efed7875c8acbf9b4e1be2b"/>
 	<Expect watch="Farm.FarmerX" near="6" tolerance="0.01"/>
 	<Expect watch="Farm.FarmerTool" is="Hoe"/>
+	<Expect watch="Object.Property" target="ForageBush" key="MeshComponent._meshID" isAsset="common/models/quaternius/nature/bush_common.mesh"/>
 	<!-- 농부는 부품을 몸 메시 하나로 합쳐 한 번에 스키닝한다(_bMergeParts) — 구간 조각 열: 몸 2(피부 · 눈) · 머리 · 수염 · 눈썹 · 팔 2(옷 · 피부) · 상의 · 하의 · 신발. -->
 	<WaitUntil watch="Appearance.MergedSections" target="Farmer" equals="10" timeout="10"/>
 	<!-- 오른쪽으로 0.5 초(2 m) 걷고 선 뒤에 잰다. -->

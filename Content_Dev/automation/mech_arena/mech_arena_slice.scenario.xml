@@ -10,6 +10,7 @@
 	<Launch variable="gv_firstMinigame" value="mecharena"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Minigame.Active" is="mecharena" timeoutWall="60"/>
+	<Expect watch="Object.Property" target="WallNorth" key="MeshComponent._meshID" isAsset="guid:1c1b37dd678fbd61b745135b7ce96a09"/>
 	<Expect watch="Save.Blocked" equals="1"/>
 	<WaitUntil watch="MechArena.PlayerState" is="Active" timeoutFrames="120"/>
 	<Expect watch="MechArena.Ended" equals="0"/>

@@ -10,6 +10,7 @@
 | `raw/dev/models/crate_medium.glb` | Kenney "Blaster Kit"(묶음 출처는 `common/credits.md`) — 나무 상자(파괴 쇼케이스) | CC0 1.0 |
 | `raw/dev/models/brick_wall.gltf` · `raw/dev/models/barrel.gltf` | 이 저장소에서 만든 상자 · 원기둥(파괴 쇼케이스) | 이 저장소 |
 | `raw/dev/textures/post_process/*.png` → `textures/post_process/*.dds` | 일회성 파이썬 스크립트로 만든 후처리 시나리오 텍스처(원본 PNG 가 정본 — 스크립트는 지웠다)(컬러 그레이딩 LUT 띠 · 블룸 먼지 마스크) | 이 저장소 |
+| `raw/dev/textures/gameart2d/adventure_girl/idle_1.png` → `textures/gameart2d/adventure_girl/idle_1.dds` | GameArt2D "Adventurer Girl - Free Sprites" (<https://www.gameart2d.com/adventurer-girl---free-sprites.html>, 라이선스 <https://www.gameart2d.com/license.html>: Freebies 는 CC0) — 묶음 <https://www.gameart2d.com/uploads/3/0/9/1/30917885/adventure_girl.zip> (SHA-256 `dee3c944f21cac7475d9f107d7055c07a7acdc4f2eb7612be48c2842417749d5`, 2026-12-24 받음)의 `png/Idle (1).png` 를 바이트 그대로(SHA-256 `1e3603deddb95cf9096eed842b4a860cd11f928d24dd186d31fb192c22a459dc`) 이름만 바꿈. 분대전 터치 일러스트 | CC0 1.0 |
 | `textures/twod/*.dds` | 이 저장소에서 코드로 그린 2D 데모 픽셀 아트(스프라이트 · 타일 · 노멀 맵, 커밋 `1fb09535c`) | 이 저장소 |
 
 - 테스트 머리 · 음성은 얼굴 애니메이션 테스트(`FacialAnimationTest`) 자료입니다 — KayKit 캐릭터에는 모프 타깃이 없습니다.

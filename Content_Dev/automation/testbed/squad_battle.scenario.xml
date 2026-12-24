@@ -89,9 +89,17 @@
 	<DevCommand line="squad.day Player 1000000"/>
 	<Expect watch="Squad.GuildTries" target="Player" equals="2"/>
 
-	<!-- 일러스트 터치 → 대화 → 호감(같은 날 같은 상담은 한 번만) -->
+	<!-- 일러스트: 대기 흔들림(본 끝 약 ±0.08) -->
+	<WaitUntil watch="PlanarSkin.TipOffsetX" target="Iris" atLeast="0.04" timeoutFrames="360"/>
+	<WaitUntil watch="PlanarSkin.TipOffsetX" target="Iris" atMost="-0.04" timeoutFrames="360"/>
+
+	<!-- 일러스트 터치 → 대화 → 호감(같은 날 같은 상담은 한 번만). 터치는 대기보다 큰 반응(0.25 넘게)을 한 번 틀고 대기로 돌아온다 -->
 	<Intent pawn="Player" buttons="Squad.Touch" frames="2"/>
 	<WaitUntil watch="Squad.Touches" target="Player" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="PlanarSkin.TipOffsetX" target="Iris" atLeast="0.25" timeoutFrames="150"/>
+	<AdvanceSimulation frames="180"/>
+	<WaitUntil watch="PlanarSkin.TipOffsetX" target="Iris" atLeast="0.04" timeoutFrames="360"/>
+	<WaitUntil watch="PlanarSkin.TipOffsetX" target="Iris" atMost="-0.04" timeoutFrames="360"/>
 	<Expect watch="Dialogue.State" target="Iris" is="ShowingDialogue"/>
 	<Intent pawn="Player" buttons="Squad.Touch" frames="2"/>
 	<WaitUntil watch="Dialogue.State" target="Iris" is="WaitingForChoice" timeoutFrames="30"/>

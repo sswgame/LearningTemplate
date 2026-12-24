@@ -7,6 +7,8 @@
 <Scenario name="game.hub.bomb_mission" fixedDelta="0.0166667" timeoutFrames="4000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="bombmission"/>
 	<WaitUntil watch="Minigame.Active" is="bombmission" timeoutWall="60"/>
+	<Expect watch="Object.Property" target="Player" key="CharacterAppearanceComponent._presetID" is="TownsfolkMale"/>
+	<Expect watch="Object.Property" target="Bot" key="CharacterAppearanceComponent._presetID" is="TownsfolkMale"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Intent pawn="Player" move="0,1" frames="90"/>
 	<AdvanceSimulation frames="100"/>

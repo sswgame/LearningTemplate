@@ -1,0 +1,114 @@
+{
+ "asset": {
+  "version": "2.0"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "voyage_ship"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "voyage_ship",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "vertex_color",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.8
+   }
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "voyage_ship.bin",
+   "byteLength": 656064
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 180696
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 180696,
+   "byteLength": 180696
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 361392,
+   "byteLength": 180696
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 542088,
+   "byteLength": 113976
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 15058,
+   "type": "VEC3",
+   "min": [
+    -0.49999999999999994,
+    -0.5,
+    -0.473509300630131
+   ],
+   "max": [
+    0.49999999999999994,
+    0.47729320030957484,
+    0.473509300630131
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 15058,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 15058,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5125,
+   "count": 28494,
+   "type": "SCALAR"
+  }
+ ]
+}

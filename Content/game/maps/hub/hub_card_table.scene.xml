@@ -8,7 +8,8 @@
 		<entity id="1" name="Table">
 			<GameObject _schemaVersion="0" _name="Table" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.6,3" _localRotation="0,0,0" _localScale="2.4,0.8,1.4" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,-0.6,3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.4,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.7" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:b3fe38b2d3ca339230132664c9124877" _materialPath="guid:013d461677af91548a619d5234951063" _boundsRadius="2.062" />
 				</_listComponent>
 			</GameObject>
 		</entity>
