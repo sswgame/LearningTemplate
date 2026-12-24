@@ -28,12 +28,16 @@
  *
  *          PlayFab Groups 와 Nakama Groups(역할, 초대, 정원)에 해당한다.
  *          - 레벨은 경험치(`addExperience`, 서버 시스템만)와 서버 설정의 레벨 테이블로 응답할 때 정한다. 테이블이 바뀌면 저장된 데이터를 고치지 않아도 레벨이 따라간다.
+ *          - 활동(`social_guild_activity` · `social_guild_activity_account` · `social_guild_base`)은 서버가 아는 일만 센다 — 클라이언트가 점수 · 진행을 보고하는 요청은 없다.
+ *            납품은 재화를 태우고(원장 sink) 길드 경험치 · 자금 · 퀘스트 · 전쟁 점수를 같은 트랜잭션에서 올린다. 창고 맡기기는 되돌려 받을 수 있어 세지 않는다.
+ *            거점의 점유 · 전쟁은 거점 레코드 하나가 정본이고, 끝난 전쟁은 다음에 읽는 요청이 정산한다(동점은 방어 승). 해산한 길드의 거점은 읽을 때 빈 거점으로 본다.
  *          - 공개 길드(`_bOpenToApply`)에는 누구나 가입 신청을 내고 임원 이상이 받아들이거나 지운다. 신청은 `social_guild_application`(키 `<길드>/<계정>`)이며 7일 뒤 죽는다.
  *            길드마다 살아 있는 신청은 50개까지이고, 새 신청을 받을 때 죽은 신청을 같은 트랜잭션에서 지운다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -59,6 +63,9 @@ namespace sw
     template <typename TRecord>
     class ServiceRecordTable;
     struct GuildApplicationStoreRecord;
+    struct GuildAccountActivityStoreRecord;
+    struct GuildActivityStoreRecord;
+    struct GuildBaseStoreRecord;
     struct GuildGrantStoreRecord;
     struct GuildInviteStoreRecord;
     struct GuildMemberStoreRecord;
@@ -86,7 +93,13 @@ namespace sw
         Reject,           ///< 신청을 지운다. 임원 이상
         AddExperience,    ///< 서버 시스템이 길드 경험치를 늘린다(`addExperience`). 완료는 없다
         GrantWithdrawal,  ///< 내 몫(이전 불가 자산)을 다른 멤버가 한도까지 꺼내도록 허용한다. 한도는 덮어쓴다
-        RevokeWithdrawal  ///< 내가 준 꺼내기 허용을 거둔다
+        RevokeWithdrawal, ///< 내가 준 꺼내기 허용을 거둔다
+        Browse,           ///< 공개 길드와 받은 초대. 길드가 없어도 된다
+        ViewActivity,     ///< 자금 · 퀘스트 · 버프 · 거점
+        CheckIn,          ///< 하루 한 번 출석
+        Donate,           ///< 재화를 태워 길드 경험치 · 자금 · 퀘스트 · 전쟁 점수를 올린다
+        ActivateBuff,     ///< 길드 자금으로 버프를 켠다
+        ClaimBase         ///< 빈 거점은 점령, 남의 거점은 선전포고
     };
 } // namespace sw
 
@@ -114,6 +127,105 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 길드 퀘스트 정의입니다. 기간마다 처음부터 세며 목표에 닿으면 한 번 보상합니다. */
+    REFLECT()
+    struct GuildQuestDef
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, MaxCount = GuildLimit::kMaxIDSize )
+        string _id{};
+        PROPERTY( Required )
+        GuildQuestMetric _metric{ GuildQuestMetric::Donation };
+        PROPERTY( Required, Min = 1 )
+        int64 _target{ 0 };
+        PROPERTY( Min = 0, Max = 1000000000 )
+        int64 _experience{ 0 };
+        PROPERTY( Min = 0, Max = 1000000000 )
+        int64 _funds{ 0 };
+    };
+
+    /** @brief 길드 버프 정의입니다. */
+    REFLECT()
+    struct GuildBuffDef
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, MaxCount = GuildLimit::kMaxIDSize )
+        string _id{};
+        PROPERTY( Required )
+        GuildEffect _effect{ GuildEffect::ExperienceBonus };
+        PROPERTY( Required, Min = 1, Max = 100 )
+        int32 _percent{ 0 };
+        PROPERTY( Min = 0 )
+        int64 _cost{ 0 };
+        PROPERTY( Min = 1 )
+        int32 _minLevel{ 1 };
+        PROPERTY( Required, Min = 1, Units = ms )
+        Duration _duration{};
+    };
+
+    /** @brief 길드 거점 정의입니다. 가진 길드에 효과가 걸립니다. */
+    REFLECT()
+    struct GuildBaseDef
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, MaxCount = GuildLimit::kMaxIDSize )
+        string _id{};
+        PROPERTY( Required )
+        GuildEffect _effect{ GuildEffect::ExperienceBonus };
+        PROPERTY( Required, Min = 1, Max = 100 )
+        int32 _percent{ 0 };
+        PROPERTY( Min = 0 )
+        int64 _cost{ 0 };
+        PROPERTY( Min = 1 )
+        int32 _minLevel{ 1 };
+    };
+
+    /** @brief 길드 활동(납품 · 출석 · 퀘스트 · 버프 · 거점 전쟁)의 운영 값입니다. */
+    REFLECT()
+    struct GuildActivityPolicy
+    {
+        REFLECT_BODY();
+        /** @brief 납품이 태우는 재화 id 입니다. */
+        PROPERTY( Required )
+        string _currency{};
+        /** @brief 계정 하나의 하루 납품 상한입니다. */
+        PROPERTY( Required, Min = 1, Max = 1000000000 )
+        int64 _dailyDonationLimit{ 0 };
+        /** @brief 납품 재화 1 이 주는 길드 경험치입니다(길드 자금은 1 씩 는다). */
+        PROPERTY( Min = 0, Max = 1000 )
+        int64 _experiencePerCurrency{ 0 };
+        PROPERTY( Min = 0, Max = 1000000000 )
+        int64 _checkInExperience{ 0 };
+        PROPERTY( Min = 0, Max = 1000000000 )
+        int64 _checkInFunds{ 0 };
+        PROPERTY( Required, Min = 1, Units = ms )
+        Duration _questPeriod{};
+        /** @brief 선전포고 뒤 점수를 겨루는 시간입니다. */
+        PROPERTY( Required, Min = 1, Units = ms )
+        Duration _warDuration{};
+        /** @brief 전쟁이 끝난 거점에 다시 선전포고할 수 없는 시간입니다. */
+        PROPERTY( Min = 0, Units = ms )
+        Duration _baseProtection{};
+        /** @brief 동시에 켤 수 있는 버프 수입니다. */
+        PROPERTY( Min = 0, Max = GuildLimit::kMaxBuff )
+        int32 _maxActiveBuff{ 0 };
+        /** @brief 버프를 켤 수 있는 가장 낮은 역할입니다. */
+        PROPERTY( Required )
+        GuildRole _minBuffRole{ GuildRole::Officer };
+        /** @brief 거점을 점령 · 선전포고할 수 있는 가장 낮은 역할입니다. */
+        PROPERTY( Required )
+        GuildRole _minWarRole{ GuildRole::Officer };
+        PROPERTY( MaxCount = GuildLimit::kMaxQuest )
+        vector<GuildQuestDef> _listQuest{};
+        PROPERTY( MaxCount = GuildLimit::kMaxBuff )
+        vector<GuildBuffDef> _listBuff{};
+        PROPERTY( MaxCount = GuildLimit::kMaxBase )
+        vector<GuildBaseDef> _listBase{};
+
+        /** @brief 칸 사이 규칙(재화 id, 겹치지 않는 id, 거점 id 는 저장소 키라 `[a-z0-9_]`)을 봅니다. */
+        [[nodiscard]] expected<void> validate() const;
+    };
+
     /** @brief 길드의 운영 값입니다(서버 설정 `SocialKitConfig::_guild` — 값이 없으면 기동 오류). 수 상한은 와이어 · 읽기 상한(`GuildLimit`) 안에서만 정할 수 있습니다. */
     REFLECT()
     struct GuildPolicy
@@ -134,6 +246,9 @@ namespace sw
         /** @brief 가입 신청이 살아 있는 시간입니다. */
         PROPERTY( Required, Min = 1, Units = ms )
         Duration _applicationLifetime{};
+        /** @brief 납품 · 퀘스트 · 버프 · 거점의 값입니다. */
+        PROPERTY( Required )
+        GuildActivityPolicy _activity{};
     };
 } // namespace sw
 
@@ -169,6 +284,8 @@ namespace sw
         vector<GuildStorageItem> _listStorage{};       ///< ListStorage 는 창고 한 쪽, Deposit · Withdraw 는 옮긴 자산의 창고 잔액 하나이다
         vector<GuildApplication> _listApplication{};   ///< ListApplications 의 결과이다
         GuildStorageCursor       _storageNextCursor{}; ///< ListStorage 의 쪽이 가득 찼으면 다음 쪽의 커서이다. 비면 끝
+        GuildActivityInfo        _activity{};          ///< 활동 요청(ViewActivity · CheckIn · Donate · ActivateBuff · ClaimBase)의 결과이다
+        GuildBrowseInfo          _browse{};            ///< Browse 의 결과이다
         uint64                   _requestTag{ 0 };
         SocialServiceResult      _result{ SocialResult::Ok };
     };
@@ -184,6 +301,8 @@ namespace sw
         vector<GuildApplication> _listApplication{};
         vector<AccountID>        _listNotifyMember{};  ///< GuildChanged 를 받을 멤버이다
         GuildStorageCursor       _storageNextCursor{}; ///< ListStorage 의 다음 쪽 커서이다
+        GuildActivityInfo        _activity{};
+        GuildBrowseInfo          _browse{};
         AccountID                _invitedID{ kInvalidAccountID };
         AccountID                _joinedID{ kInvalidAccountID };
         AccountID                _leftID{ kInvalidAccountID };
@@ -202,18 +321,21 @@ namespace sw
     class SW_KIT_SERVER_API GuildLogic
     {
     public:
-        static const ServiceRecordTable<GuildStoreRecord>&            getGuildTable();              ///< "social_guild" 이다
-        static const ServiceRecordTable<GuildMemberStoreRecord>&      getMemberTable();             ///< "social_guild_member" 이다
-        static const ServiceLinkTable&                                getAccountGuildTable();       ///< "social_account_guild" 이다
-        static const ServiceLinkTable&                                getNameTable();               ///< "social_guild_name" 이다
-        static const ServiceRecordTable<GuildInviteStoreRecord>&      getInviteTable();             ///< "social_guild_invite" 이다
-        static const ServiceIndexTable&                               getInviteExpiryTable();       ///< "social_guild_invite_expiry" 이다
-        static const ServiceRecordTable<GuildApplicationStoreRecord>& getApplicationTable();        ///< "social_guild_application" 이다
-        static const ServiceIndexTable&                               getApplicationExpiryTable();  ///< "social_guild_application_expiry" 이다
-        static const ServiceIndexTable&                               getAccountApplicationTable(); ///< "social_account_application" 이다. 신청의 역색인 `<계정>/<길드>`(값 없음)입니다. 신청 키가 길드 앞이라 탈퇴 정리가 계정의 신청을 여기서 찾는다. 신청을 쓰고 지우는 트랜잭션이 함께 맞춘다.
-        static const ServiceLinkTable&                                getDepositorTable();          ///< "social_guild_depositor" 이다. 이전 불가 자산을 맡긴 사람(`<길드>/<계정>`)입니다. 원장은 보유자를 열거하지 못하므로 해산 확인과 창고 목록이 이것으로 몫을 찾습니다.
-        static const ServiceRecordTable<GuildGrantStoreRecord>&       getGrantTable();              ///< "social_guild_storage_grant" 이다. 맡긴 사람이 준 꺼내기 허용(`<길드>/<맡긴 사람>/<받는 계정>/<자산>`)입니다.
-        static const ServiceLinkTable&                                getSequenceTable();           ///< "social_sequence" 이다
+        static const ServiceRecordTable<GuildStoreRecord>&                getGuildTable();              ///< "social_guild" 이다
+        static const ServiceRecordTable<GuildMemberStoreRecord>&          getMemberTable();             ///< "social_guild_member" 이다
+        static const ServiceLinkTable&                                    getAccountGuildTable();       ///< "social_account_guild" 이다
+        static const ServiceLinkTable&                                    getNameTable();               ///< "social_guild_name" 이다
+        static const ServiceRecordTable<GuildInviteStoreRecord>&          getInviteTable();             ///< "social_guild_invite" 이다
+        static const ServiceIndexTable&                                   getInviteExpiryTable();       ///< "social_guild_invite_expiry" 이다
+        static const ServiceRecordTable<GuildApplicationStoreRecord>&     getApplicationTable();        ///< "social_guild_application" 이다
+        static const ServiceIndexTable&                                   getApplicationExpiryTable();  ///< "social_guild_application_expiry" 이다
+        static const ServiceIndexTable&                                   getAccountApplicationTable(); ///< "social_account_application" 이다. 신청의 역색인 `<계정>/<길드>`(값 없음)입니다. 신청 키가 길드 앞이라 탈퇴 정리가 계정의 신청을 여기서 찾는다. 신청을 쓰고 지우는 트랜잭션이 함께 맞춘다.
+        static const ServiceLinkTable&                                    getDepositorTable();          ///< "social_guild_depositor" 이다. 이전 불가 자산을 맡긴 사람(`<길드>/<계정>`)입니다. 원장은 보유자를 열거하지 못하므로 해산 확인과 창고 목록이 이것으로 몫을 찾습니다.
+        static const ServiceRecordTable<GuildGrantStoreRecord>&           getGrantTable();              ///< "social_guild_storage_grant" 이다. 맡긴 사람이 준 꺼내기 허용(`<길드>/<맡긴 사람>/<받는 계정>/<자산>`)입니다.
+        static const ServiceLinkTable&                                    getSequenceTable();           ///< "social_sequence" 이다
+        static const ServiceRecordTable<GuildActivityStoreRecord>&        getActivityTable();           ///< "social_guild_activity" 이다
+        static const ServiceRecordTable<GuildAccountActivityStoreRecord>& getAccountActivityTable();    ///< "social_guild_activity_account" 이다
+        static const ServiceRecordTable<GuildBaseStoreRecord>&            getBaseTable();               ///< "social_guild_base" 이다
 
         GuildLogic();
 
