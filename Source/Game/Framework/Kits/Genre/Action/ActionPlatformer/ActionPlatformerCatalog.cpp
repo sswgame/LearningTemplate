@@ -23,16 +23,7 @@ namespace sw
 
     RunMapRules ActionRogueDef::buildMapRules() const
     {
-        RunMapRules rules;
-        rules._floorCount  = _floorCount;
-        rules._columnCount = _columnCount;
-        rules._pathCount   = _pathCount;
-        rules._listRule    = _listNodeRule;
-        for ( const RunForcedFloorDef& forced : _listForcedFloor )
-        {
-            (void)rules.forceFloor( forced ); // 층 밖 번호는 읽을 때(`loadRogue`) 거절했다
-        }
-        return rules;
+        return RunMapRules::make( _floorCount, _columnCount, _pathCount, _listNodeRule, _listForcedFloor );
     }
 
     optional<int32> ActionCutsceneDef::findPanelIndex( float32 elapsed ) const
