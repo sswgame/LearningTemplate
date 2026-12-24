@@ -15,6 +15,7 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Tools/Client/Audio/AudioDumpSubsystem.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationScratchWorkspace.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationUserDataRoot.h"
@@ -25,6 +26,7 @@
 #include "Dev/Tools/Client/DevOverlay/DevOverlayScreensSubsystem.h"
 #include "Dev/Tools/Client/Shader/ShaderHotReloadSubsystem.h"
 #include "Dev/Tools/Client/Shader/ShaderRecompiler.h"
+#include "Dev/Tools/Console/DebugHUDSectionLines.h"
 #include "Dev/Tools/Console/DevConsoleController.h"
 #include "Dev/Tools/DevToolsArguments.h"
 #include "Dev/Tools/Diagnostics/CrashInjector.h"
@@ -424,6 +426,9 @@ namespace sw
                 {
                     DevOverlayScreensSubsystem& overlay = startup.emplaceSubsystem<DevOverlayScreensSubsystem>( *pUISystem );
                     (void)startup.emplaceSubsystem<DebugHUDSubsystem>( *pUISystem, overlay, startup.find<UserSettingsSubsystem>() );
+                    // 값마다의 기본 예산(`DevConfig.json:_debugHUDBudget`) — 못 읽으면 오류만 남는다(예산 없이 뜬다)
+                    if ( DebugHUDRegistrySubsystem* const pRegistry = engine::findSubsystem<DebugHUDRegistrySubsystem>() )
+                        (void)DebugHUDSectionLines::applyDataBudgets( *pRegistry );
                 }
             }
 

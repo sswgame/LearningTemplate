@@ -8,6 +8,8 @@
 	<Launch variable="gv_firstScene" value="dev/maps/gimmick_showcase.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="debug.target clear"/>
+	<!-- 데이터 예산은 끄고 본다: 아래 `(warning)` 수 단언은 여기서 손으로 거는 예산만 센다. 데이터 예산은 끝에서 `hud.budget reset` 으로 되살린다 -->
+	<DevCommand line="hud.budget clear"/>
 	<!-- 화면 가운데 고르기: 카메라 시선에 가장 가까운 것은 회전 발판(3.7 도, 다음 Ground 5.2 도). 하위 레벨을 더하기 전에 본다 -->
 	<DevCommand line="debug.pick"/>
 	<ExpectLog id="DebugPick.Result" contains="debug.pick: RotatingPlatform " atLeast="1"/>
@@ -120,5 +122,9 @@
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[overdraw] average layers: " atLeast="1"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[overdraw] over threshold: " atLeast="1"/>
 	<Variable name="gv_viewMode" value="Lit"/>
+
+	<!-- 데이터 예산(`DevConfig.json:_debugHUDBudget`)을 다시 건다. 다음 체인 단계도 예산이 선 채로 돈다 -->
+	<DevCommand line="hud.budget reset"/>
+	<ExpectLog id="DebugStats.BudgetsApplied" contains="count=10" atLeast="1"/>
 	<Pass/>
 </Scenario>

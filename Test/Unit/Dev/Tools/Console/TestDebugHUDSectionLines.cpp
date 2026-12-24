@@ -8,8 +8,11 @@
 
 #include "Dev/Engine/System/Console/DebugHUDCountTable.h"
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Tools/Console/DebugHUDBudgetPolicy.h"
 #include "Dev/Tools/Console/DebugHUDSectionLines.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"
+
+#include "Engine/System/Config/ConfigSubsystem.h"
 
 #include "Unit/Engine/World/Object/GameObject/SceneIterationTestAccess.h"
 
@@ -78,6 +81,19 @@ SW_TEST_CASE( DebugStats, CountTableKeepsKeyOrder )
     SW_EXPECT_EQUAL( 3u, table.getCount( "zeta" ) );
     SW_EXPECT_EQUAL( 1u, table.getCount( "alpha" ) );
     SW_EXPECT_EQUAL( 0u, table.getCount( "beta" ) );
+}
+
+/** @brief [DebugStats] 데이터 예산(`_debugHUDBudget`)을 읽어 걸면 넘은 값만 경고다 */
+SW_TEST_CASE( DebugStats, DataBudgetsApply )
+{
+    const sw::expected<sw::DebugHUDBudgetPolicy> policy =
+        sw::ConfigSubsystem::parseConfig<sw::DebugHUDBudgetPolicy>( R"({ "_listBudget": [ { "_section": "world", "_label": "lights", "_maxValue": 4 } ] })", "test" );
+    SW_REQUIRE_TRUE( policy.has_value() );
+    sw::DebugHUDRegistrySubsystem registry;
+    sw::DebugHUDSectionLines::applyBudgets( registry, *policy );
+    SW_EXPECT_TRUE( registry.isOverBudget( "world", "lights", "5" ) );
+    SW_EXPECT_FALSE( registry.isOverBudget( "world", "lights", "4" ) );
+    SW_EXPECT_FALSE( sw::ConfigSubsystem::parseConfig<sw::DebugHUDBudgetPolicy>( R"({ "_listBudgte": [] })", "test" ).has_value() ); // 오타는 읽기 오류다
 }
 
 SW_TEST_FILE_END()

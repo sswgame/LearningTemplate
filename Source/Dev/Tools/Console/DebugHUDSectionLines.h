@@ -13,9 +13,11 @@
 
 namespace sw
 {
+    class DebugHUDRegistrySubsystem;
     class DebugHUDSectionWriter;
 
     struct CSVTable;
+    struct DebugHUDBudgetPolicy;
     struct DebugHUDSectionRegistration;
 
     /** @brief 개발 창 · `hud.sort` 가 거르고 정렬하는 줄 하나입니다. */
@@ -54,6 +56,10 @@ namespace sw
         static vector<DebugHUDRow> makeRows( const DebugHUDSectionWriter& writer, string_view filter, DebugHUDRowSort sort, SortOrder order );
         /** @brief 줄 이름이 @p label(대소문자 무시)이고 오브젝트를 가리키는 첫 줄의 핸들입니다(없으면 무효). */
         static GameObjectHandle findLineObject( const DebugHUDSectionWriter& writer, string_view label );
+        /** @brief @p policy 의 예산을 @p registry 에 겁니다(있던 것은 덮는다). */
+        static void applyBudgets( DebugHUDRegistrySubsystem& registry, const DebugHUDBudgetPolicy& policy );
+        /** @brief `DevConfig.json:_debugHUDBudget` 를 읽어 예산을 새로 겁니다. 읽지 못하면 오류를 남기고 false 입니다(예산은 그대로). */
+        static bool applyDataBudgets( DebugHUDRegistrySubsystem& registry );
 
     private:
         static void writeWatches( const DebugHUDSectionRegistration& section, DebugHUDSectionWriter& writer );

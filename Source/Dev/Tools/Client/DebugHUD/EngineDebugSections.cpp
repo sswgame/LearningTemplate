@@ -156,7 +156,7 @@ namespace sw
                     pDebug->requestStats(); // 보이는 동안만 렌더러가 센다
                     const RenderFrameStats stats = pDebug->getStats();
                     if ( stats._serial != 0 )
-                        writer.addLineFormat( "triangles", "<= %# (%# draws)", stats._triangleCount, stats._drawCount );
+                        writer.addLineFormat( "triangles", "%# at most (%# draws)", stats._triangleCount, stats._drawCount );
                 }
                 const RHISubsystem* const pRHISubsystem = engine::findSubsystem<RHISubsystem>();
                 const RHI* const          pRHI          = pRHISubsystem != nullptr ? pRHISubsystem->findRHI() : nullptr;

@@ -11,9 +11,11 @@
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/System/Console/DebugHUDSectionFormat.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Console/DebugHUDBudgetPolicy.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 namespace sw
@@ -148,7 +150,7 @@ namespace sw
                 return DevCommandReply::okFormat( "%# rows -> %#", table._listRow.size(), path.str() );
             }
 
-            /** @brief `hud.budget <섹션> <줄> <상한>` · `hud.budget clear`. */
+            /** @brief `hud.budget <섹션> <줄> <상한>` · `hud.budget clear` · `hud.budget reset`(데이터 예산). */
             static DevCommandResult runBudget( const vector<string>& listArgument )
             {
                 DebugHUDRegistrySubsystem* const pRegistry = engine::findSubsystem<DebugHUDRegistrySubsystem>();
@@ -158,6 +160,12 @@ namespace sw
                 {
                     pRegistry->clearBudgets();
                     return DevCommandReply::ok( "hud.budget: cleared" );
+                }
+                if ( listArgument.size() == 1 && listArgument[0] == "reset" )
+                {
+                    if ( DebugHUDSectionLines::applyDataBudgets( *pRegistry ) == false )
+                        return DevCommandFailure::make( "hud.budget: the data budgets could not be read (see the log)" );
+                    return DevCommandReply::ok( "hud.budget: reset to the data budgets" );
                 }
                 float32 maxValue{ 0.0f };
                 if ( listArgument.size() != 3 || StringUtil::parseFloat( listArgument[2], maxValue ) == false )
@@ -176,7 +184,29 @@ namespace sw
     SW_DEV_SCENE_COMMAND( DebugHUDSort, "hud.sort", "hud.sort <section> <label|value> <asc|desc> [filter]", "Print one debug HUD section sorted and filtered like the Debug Stats window",
                           &DebugHUDSectionLinesInternal::runSort );
     SW_DEV_SCENE_COMMAND( DebugHUDCSV, "hud.csv", "hud.csv <section> <file> [filter]", "Write one debug HUD section to a CSV file under DebugStats/", &DebugHUDSectionLinesInternal::runCSV );
-    SW_DEV_COMMAND( DebugHUDBudget, "hud.budget", "hud.budget <section|clear> [line] [max]", "Warn when a HUD line value exceeds a limit", &DebugHUDSectionLinesInternal::runBudget );
+    SW_DEV_COMMAND( DebugHUDBudget, "hud.budget", "hud.budget <section|clear|reset> [line] [max]", "Warn when a HUD line value exceeds a limit", &DebugHUDSectionLinesInternal::runBudget );
+
+    void DebugHUDSectionLines::applyBudgets( DebugHUDRegistrySubsystem& registry, const DebugHUDBudgetPolicy& policy )
+    {
+        for ( const DebugHUDBudgetEntry& entry : policy._listBudget )
+        {
+            registry.setBudget( entry._section, entry._label, entry._maxValue );
+        }
+    }
+
+    bool DebugHUDSectionLines::applyDataBudgets( DebugHUDRegistrySubsystem& registry )
+    {
+        const expected<DebugHUDBudgetPolicy> policy = ConfigSubsystem::readConfig( DebugHUDBudgetPolicy::kConfigFile );
+        if ( policy.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "DebugStats.BudgetPolicyInvalid", "%#", policy.error() );
+            return false;
+        }
+        registry.clearBudgets();
+        applyBudgets( registry, *policy );
+        SW_LOG_INFO_ID( "DebugStats.BudgetsApplied", "debug stats budgets applied: count=%#", policy->_listBudget.size() );
+        return true;
+    }
 
     bool DebugHUDSectionLines::matchesFilter( string_view label, string_view filter )
     {
