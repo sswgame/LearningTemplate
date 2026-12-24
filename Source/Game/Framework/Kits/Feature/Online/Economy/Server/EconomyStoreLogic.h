@@ -45,17 +45,41 @@ namespace sw
 {
     class CurrencyCatalog;
     class OfferCatalog;
+    class ItemCatalog;
+
+    /**
+     * @brief 다른 키트(우편함 · GM · 거래 · 길드)에 내놓는 원장 정책입니다. 화폐 정책에 "장비는 개체로만 발행한다" 를 더합니다.
+     * @details 화폐 정책과 아이템 카탈로그는 빌리므로 이것보다 오래 살아야 합니다. 아이템 카탈로그가 없으면(nullptr) 장비가 없는 게임입니다.
+     */
+    class SW_KIT_SERVER_API EconomyLedgerPolicy final : public ILedgerPolicy
+    {
+    public:
+        EconomyLedgerPolicy( const ILedgerPolicy& currencyPolicy, const ItemCatalog* pItemCatalog )
+            : _currencyPolicy{ currencyPolicy }
+            , _pItemCatalog{ pItemCatalog }
+        {
+        }
+
+        int64 getBalanceCap( string_view assetID ) const override { return _currencyPolicy.getBalanceCap( assetID ); }
+        bool  isTransferable( string_view assetID ) const override { return _currencyPolicy.isTransferable( assetID ); }
+        bool  needsInstance( string_view assetID ) const override;
+
+    private:
+        const ILedgerPolicy& _currencyPolicy;
+        const ItemCatalog*   _pItemCatalog;
+    };
 
     /** @brief 구매 입력입니다. */
     struct EconomyPurchaseInput
     {
-        string           _offerID{};
-        string           _journalKey{}; ///< `LedgerJournalKey::makeFromIdempotency( makeAccountScope( 계정 ), 멱등 키 )`
-        uint64           _accountID{ 0 };
-        UnixMilliseconds _now{};
-        uint64           _randomRoll{ 0 }; ///< 확률 상품의 추첨 굴림. 서비스가 보안 난수로 채운다(클라이언트 값이 아니다)
-        int32            _count{ 1 };
-        uint8            _bRandomReady{ SW_FALSE }; ///< 난수를 채웠다. 거짓이면 확률 상품은 `kUnavailable` 이다
+        string             _offerID{};
+        string             _journalKey{}; ///< `LedgerJournalKey::makeFromIdempotency( makeAccountScope( 계정 ), 멱등 키 )`
+        uint64             _accountID{ 0 };
+        UnixMilliseconds   _now{};
+        uint64             _randomRoll{ 0 };         ///< 확률 상품의 추첨과 장비 개체의 id · 부옵션 굴림. 서비스가 보안 난수로 채운다(클라이언트 값이 아니다)
+        const ItemCatalog* _pItemCatalog{ nullptr }; ///< 상태가 있는 아이템(`ItemDef::hasInstanceData`)을 장비 개체로 발행한다. 없으면 아이템을 주는 상품은 카탈로그 읽기가 거절한다
+        int32              _count{ 1 };
+        uint8              _bRandomReady{ SW_FALSE }; ///< 난수를 채웠다. 거짓이면 확률 상품은 `kUnavailable` 이다
     };
 } // namespace sw
 

@@ -115,10 +115,11 @@ namespace sw
         const bool bInvalidMail = bExpiryOk == false || bFundingOk == false || bReturnOk == false || bRecipientOk == false || bArrivalOk == false || bDueOk == false;
         if ( bInvalidMail || LedgerHolder::isValidEscrowToken( message._idempotencyKey ) == false )
             return false;
-        return isValidContent( message._titleKey, message._body, message._senderName, message._listAttachment );
+        return isValidContent( message._titleKey, message._body, message._senderName, message._listAttachment, message._fundingHolder );
     }
 
-    bool ServiceMail::isValidContent( string_view titleKey, string_view body, string_view senderName, const vector<LedgerAssetAmount>& listAttachment )
+    bool ServiceMail::isValidContent( string_view titleKey, string_view body, string_view senderName, const vector<LedgerAssetAmount>& listAttachment,
+                                      const LedgerHolder& fundingHolder )
     {
         const bool bTextOk = titleKey.size() <= static_cast<size_t>( ServiceMailConstant::kMaxTitleSize ) && body.size() <= static_cast<size_t>( ServiceMailConstant::kMaxBodySize ) &&
                              senderName.size() <= static_cast<size_t>( ServiceMailConstant::kMaxSenderNameSize );
@@ -127,6 +128,9 @@ namespace sw
         for ( const LedgerAssetAmount& attachment : listAttachment )
         {
             if ( attachment._assetID.isValidAmount( attachment._amount ) == false )
+                return false;
+            const bool bMintInstance = fundingHolder._kind == LedgerHolderKind::Mint && attachment._assetID.getKind() == LedgerAssetKind::ItemInstance;
+            if ( bMintInstance )
                 return false;
         }
         return true;

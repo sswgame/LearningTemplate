@@ -149,6 +149,9 @@ namespace sw
          */
         [[nodiscard]] optional<string> findUndefinedAsset( const CurrencyCatalog& currencies, const ItemCatalog* pItems ) const;
 
+        /** @brief 구매 한 번이 발행하는 장비 개체의 상한입니다. 원장 한 이동의 다리 수(`LedgerConstant::kMaxPostingCount`)에서 가격 다리 몫을 남긴다. */
+        static constexpr int64 kMaxEquipmentPerPurchase = 8;
+
     private:
         static constexpr const utf8* kXMLRootName = "OfferCatalog";
         /** @brief 틀린 행이 하나라도 있으면 실패입니다(파일째 받지 않는다). */
@@ -157,6 +160,8 @@ namespace sw
         [[nodiscard]] bool loadOffer( const XMLNode& node, ValidationContext& context );
         /** @brief 상품을 추가합니다. 규칙을 어기면 false 를 반환합니다. 규칙은 가격과 스토어 상품 중 하나만 있을 것, 지급이 하나 이상일 것, id 에 쓸 수 있는 글자만 쓸 것, 같은 id 가 없을 것입니다. */
         [[nodiscard]] bool addOffer( const OfferDef& def );
+        /** @brief 장비 개체(`ItemDef::hasInstanceData`)를 주지 않거나 개체를 발행할 수 있는 꼴의 상품이면 true 입니다. `findUndefinedAsset` 가 기동 · 핫 리로드 검사에서 함께 본다. */
+        [[nodiscard]] static bool isEquipmentShapeValid( const OfferDef& def, const ItemCatalog* pItems );
 
     private:
         vector<OfferDef> _listOffer{};

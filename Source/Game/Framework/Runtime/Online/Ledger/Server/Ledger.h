@@ -1,6 +1,6 @@
 /**
  * @file Ledger.h
- * @brief 원장을 정의합니다. 테이블 여섯(`ledger_balance`, `ledger_journal`, `ledger_history`, `ledger_carry`, `ledger_tombstone`, `ledger_deletion_queue`) 위의 복식 이동입니다.
+ * @brief 원장을 정의합니다. 테이블 일곱(`ledger_balance`, `ledger_journal`, `ledger_history`, `ledger_item`, `ledger_carry`, `ledger_tombstone`, `ledger_deletion_queue`) 위의 복식 이동입니다.
  * @details 모두 저장소 스레드(`ServiceStoreJob::run`)에서 도는 동기 함수이다.
  *          PlayFab Economy v2 의 거래 기록이나 Nakama 의 wallet_ledger(단식)와 달리 복식이며 분개 키로 멱등하다. 회계의 차변과 대변이 같다.
  *
@@ -103,6 +103,23 @@ namespace sw
         ServiceRecordUnknownFields _unknownProperties{};
     };
 
+    /**
+     * @brief 인스턴스 아이템 하나의 개체 상태(`ledger_item`, 키는 자산 id)입니다. 소유는 잔액이 말하고 여기는 상태만 둔다.
+     * @details 발행 이동이 "없어야 한다" 조건으로 만들고, 다른 계정에 들어갈 때마다 마지막 주인과 남은 횟수를 고친다. 소각해도 지우지 않는다 — 같은 id 를 다시 발행하지 못하게 한다.
+     *          `_ownerID` 는 맡김을 거쳐 본인에게 돌아온 것(창고 · 반송 · 취소)을 이전으로 세지 않으려고 든다. 분개처럼 계정 번호만 남아 탈퇴 정리의 대상이 아니다.
+     */
+    REFLECT()
+    struct LedgerItemRecord
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        LedgerItemState _state{};
+        PROPERTY()
+        uint64 _ownerID{ 0 };
+
+        ServiceRecordUnknownFields _unknownProperties{};
+    };
+
     /** @brief 지운 분개의 발행 · 소각 이월(`ledger_carry`, 키는 자산)입니다. */
     REFLECT()
     struct LedgerCarryRecord
@@ -150,10 +167,13 @@ namespace sw
     /** @brief 원장 함수 모음입니다. 저장소 스레드에서 부릅니다. */
     struct SW_GAME_API Ledger
     {
-        static const ServiceRecordTable<LedgerBalanceRecord>&   getBalanceTable();
-        static const ServiceRecordTable<LedgerJournalRecord>&   getJournalTable();
-        static const ServiceIndexTable&                         getHistoryTable();
-        static const ServiceRecordTable<LedgerCarryRecord>&     getCarryTable();         ///< "ledger_carry" — 키 `<자산>`, 지운 분개의 공급 합이며 지우지 않는다
+        static const ServiceRecordTable<LedgerBalanceRecord>& getBalanceTable();
+        static const ServiceRecordTable<LedgerJournalRecord>& getJournalTable();
+        static const ServiceIndexTable&                       getHistoryTable();
+        static const ServiceRecordTable<LedgerItemRecord>&    getItemTable();  ///< "ledger_item" — 키 `<인스턴스 자산>`, 장비 개체 상태
+        static const ServiceRecordTable<LedgerCarryRecord>&   getCarryTable(); ///< "ledger_carry" — 키 `<자산>`, 지운 분개의 공급 합이며 지우지 않는다
+        /** @brief 인스턴스 아이템 @p assetID 의 상태를 읽습니다. Ok 일 때만 @p outState 를 채운다. */
+        [[nodiscard]] static ServiceStoreResult                 readItem( IServiceStoreConnection& connection, const LedgerAssetID& assetID, LedgerItemState& outState );
         static const ServiceRecordTable<LedgerTombstoneRecord>& getTombstoneTable();     ///< "ledger_tombstone" — 키 `acct.<16 진>`, 지운 계정이며 지우지 않는다
         static const ServiceIndexTable&                         getDeletionQueueTable(); ///< "ledger_deletion_queue" — 키 `acct.<16 진>`, 값 없음. 잔액을 아직 다 소각하지 않은 지운 계정
         /**

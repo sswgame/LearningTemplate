@@ -22,6 +22,9 @@ namespace sw
             /** @brief 대상이 없을 때의 까닭입니다. */
             static InventoryCommandResult explainMissingTarget( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot )
             {
+                const InventorySlot* const pHeld = equipSlot.empty() ? bag.findFilledSlot( bagSlot ) : equipment.findEquipped( equipSlot );
+                if ( pHeld != nullptr )
+                    return InventoryCommandResult::Refused; // 서버 개체(`findTarget` 이 거른다) — 여기서 바꿔도 다음 지갑 반영이 되돌린다
                 const bool bKnownSlot = equipSlot.empty() ? 0 <= bagSlot && bagSlot < bag.getSlotCount() : equipment.hasSlot( equipSlot );
                 return bKnownSlot ? InventoryCommandResult::EmptySlot : InventoryCommandResult::InvalidSlot;
             }
@@ -164,7 +167,8 @@ namespace sw
 
     const InventorySlot* ItemWorkshop::findTarget( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot )
     {
-        return equipSlot.empty() ? bag.findFilledSlot( bagSlot ) : equipment.findEquipped( equipSlot );
+        const InventorySlot* const pTarget = equipSlot.empty() ? bag.findFilledSlot( bagSlot ) : equipment.findEquipped( equipSlot );
+        return pTarget != nullptr && pTarget->isServerItem() == false ? pTarget : nullptr; // 서버 개체는 서버만 바꾼다
     }
 
     InventoryCommandResult ItemWorkshop::evaluateSocket( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 gemSlot, int32 socket )
@@ -185,7 +189,8 @@ namespace sw
         if ( pGem == nullptr )
             return InventoryCommandResult::EmptySlot;
         const ItemDef* pGemDef = bag.getCatalog().find( pGem->_itemID );
-        if ( pGemDef == nullptr || pDef->canSocket( socket, *pGemDef ) == false )
+        const bool     bFits   = pGemDef != nullptr && pGem->isServerItem() == false && pDef->canSocket( socket, *pGemDef ); // 끼우면 사라지는 서버 개체는 받지 않는다
+        if ( bFits == false )
             return InventoryCommandResult::Refused;
         return InventoryCommandResult::Ok;
     }
@@ -435,6 +440,8 @@ namespace sw
         const InventorySlot* pSlot = bag.findFilledSlot( bagSlot );
         if ( pSlot == nullptr )
             return InventoryCommandResult::EmptySlot;
+        if ( pSlot->isServerItem() )
+            return InventoryCommandResult::Refused; // 분해로 사라지는 일은 서버만 한다
         const ItemDef* pDef = bag.getCatalog().find( pSlot->_itemID );
         return pDef != nullptr && pDef->_salvage.isEmpty() == false ? InventoryCommandResult::Ok : InventoryCommandResult::NotUsable;
     }

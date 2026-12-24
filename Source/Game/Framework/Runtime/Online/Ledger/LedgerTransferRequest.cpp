@@ -4,6 +4,7 @@
 
 #include "Core/Container/EnumArray.h"
 #include "Core/Encoding/HexUtil.h"
+#include "Core/Math/BitUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
@@ -328,6 +329,16 @@ namespace sw
         return definition;
     }
 
+    optional<uint64> LedgerAssetID::getInstanceID() const
+    {
+        if ( getKind() != LedgerAssetKind::ItemInstance )
+            return nullopt;
+        const string_view name       = getName();
+        uint64            instanceID = 0;
+        const bool        bRead      = ServiceKeyUtil::parseHex64( name.substr( name.size() - ServiceKeyUtil::kHexWidth ), instanceID );
+        return bRead ? optional<uint64>{ instanceID } : nullopt;
+    }
+
     bool LedgerAssetID::isValidAmount( int64 amount ) const
     {
         if ( _text.empty() )
@@ -362,6 +373,8 @@ namespace sw
         , _instigatorID{ 0 }
         , _instigatorKind{ LedgerInstigatorKind::System }
         , _bAllowDebt{ SW_FALSE }
+        , _bOwnerStorage{ SW_FALSE }
+        , _listMintItem{}
         , _pPolicy{ pPolicy }
     {
     }
@@ -424,5 +437,61 @@ namespace sw
         LedgerHolder::write( outWriter, posting._to );
         ServiceKeyUtil::writeString( outWriter, posting._assetID.getText() );
         outWriter.writeVarInt( posting._amount );
+    }
+
+    bool LedgerItemState::isValid() const
+    {
+        const bool bLevel  = 0 <= _enhanceLevel && _enhanceLevel <= kMaxEnhanceLevel;
+        const bool bCounts = _listSocketed.size() <= static_cast<size_t>( kMaxSockets ) && _enhanceFailCount >= 0;
+        const bool bLists  = _listOption.size() <= static_cast<size_t>( kMaxOptionLines ) && _listPastForm.size() <= static_cast<size_t>( kMaxPastForms );
+        const bool bWear   = 0.0f <= _durability && _durability <= kMaxDurability; // NaN 도 여기서 걸린다
+        const bool bLimits = _declinedLevel >= 0 && _transferLeft >= kUnlimitedTransfer;
+        if ( bLevel == false || bCounts == false )
+            return false;
+        const bool bExtraOk = bLists && bWear;
+        if ( bExtraOk == false || bLimits == false )
+            return false;
+        for ( const string& socketed : _listSocketed )
+        {
+            if ( socketed.size() > static_cast<size_t>( LedgerConstant::kMaxAssetIDSize ) )
+                return false;
+        }
+        for ( const LedgerItemOption& option : _listOption )
+        {
+            if ( option._id.empty() || option._id.size() > static_cast<size_t>( LedgerItemOption::kMaxIDSize ) )
+                return false;
+        }
+        for ( const string& pastForm : _listPastForm )
+        {
+            if ( pastForm.size() > static_cast<size_t>( LedgerConstant::kMaxAssetIDSize ) )
+                return false;
+        }
+        return true;
+    }
+
+    void LedgerItemState::write( BitWriter& outWriter, const LedgerItemState& state )
+    {
+        outWriter.writeVarUint( state._listSocketed.size() );
+        for ( const string& socketed : state._listSocketed )
+        {
+            ServiceKeyUtil::writeString( outWriter, socketed );
+        }
+        outWriter.writeVarInt( state._enhanceLevel );
+        outWriter.writeVarInt( state._enhanceFailCount );
+        outWriter.writeBool( state._bBound == SW_TRUE );
+        outWriter.writeVarUint( state._listOption.size() );
+        for ( const LedgerItemOption& option : state._listOption )
+        {
+            ServiceKeyUtil::writeString( outWriter, option._id );
+            outWriter.writeVarInt( option._value );
+        }
+        outWriter.writeVarUint( state._listPastForm.size() );
+        for ( const string& pastForm : state._listPastForm )
+        {
+            ServiceKeyUtil::writeString( outWriter, pastForm );
+        }
+        outWriter.writeVarInt( state._declinedLevel );
+        outWriter.writeBits( BitUtil::floatToBits( state._durability ), kDurabilityBitCount );
+        outWriter.writeVarInt( state._transferLeft );
     }
 } // namespace sw

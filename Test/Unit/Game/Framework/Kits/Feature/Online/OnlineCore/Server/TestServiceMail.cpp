@@ -188,6 +188,13 @@ SW_TEST_CASE( ServiceMailTest, RejectsInvalidMessages )
     sw::ServiceMailMessage crowded = makeReward( "ok.3", 1 );
     crowded._listAttachment.resize( static_cast<size_t>( sw::ServiceMailConstant::kMaxAttachmentCount ) + 1, sw::LedgerAssetAmount{ *sw::LedgerAssetID::tryParse( "gold" ), 1 } );
     SW_EXPECT_FALSE( sw::ServiceMail::isValidMessage( crowded ) );
+
+    // 장비 개체는 상태 없이 발행할 수 없어 발행 우편에 못 싣고, 플레이어가 가진 것을 맡기는 우편에는 싣는다
+    sw::ServiceMailMessage equipment = makeReward( "ok.4", 1 );
+    equipment._listAttachment[0]     = sw::LedgerAssetAmount{ *sw::LedgerAssetID::tryParse( "item.blade_rune-0000000000000001" ), 1 };
+    SW_EXPECT_FALSE( sw::ServiceMail::isValidMessage( equipment ) );
+    equipment._fundingHolder = sw::LedgerHolder::makeAccount( kSender );
+    SW_EXPECT_TRUE( sw::ServiceMail::isValidMessage( equipment ) );
 }
 
 /**

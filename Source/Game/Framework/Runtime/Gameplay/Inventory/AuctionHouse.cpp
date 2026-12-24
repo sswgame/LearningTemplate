@@ -38,7 +38,7 @@ namespace sw
         const InventorySlot* pSlot = bag.findSlotWithCount( bagSlot, count );
         if ( pSlot == nullptr )
             return AuctionResult::NotOwned;
-        if ( _pCatalog->isBound( pSlot->_itemID ) )
+        if ( _pCatalog->isBound( pSlot->_itemID ) || pSlot->isServerItem() ) // 서버 개체는 서버 거래로만 넘긴다
             return AuctionResult::Bound;
         const bool bStartValid  = 0 < startPrice && startPrice <= kMaxPrice;
         const bool bBuyoutValid = buyoutPrice == 0 || ( startPrice <= buyoutPrice && buyoutPrice <= kMaxPrice );

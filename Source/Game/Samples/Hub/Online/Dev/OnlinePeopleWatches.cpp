@@ -6,13 +6,16 @@
 #include "pch.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
 #include "Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatLog.h"
@@ -23,7 +26,10 @@
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingTypes.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeClient.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Samples/Hub/Online/Dev/HubOnlineDevParts.h"
+#include "Game/Samples/Hub/Online/HubServerBagComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -119,18 +125,88 @@ namespace sw
                 return DevCommandReply::ok( "hub.online.friend: sent" );
             }
 
+            /** @brief 활성 씬의 서버 장비를 비추는 가방(`HubServerBagComponent`)입니다. 없으면 nullptr 입니다. */
+            static const Inventory* findServerBag()
+            {
+                GameObjectManager* const           pManager = game::findActiveObjectManager();
+                const HubServerBagComponent* const pMirror  = pManager != nullptr ? pManager->getComponentRegistry().findUnique<HubServerBagComponent>( []( const HubServerBagComponent& )
+                { return true; } )
+                                                                                  : nullptr;
+                return pMirror != nullptr ? pMirror->findBag() : nullptr;
+            }
+
+            /** @brief 가방에서 정의 @p definition 의 서버 개체 칸들입니다. */
+            static vector<int32> collectServerSlots( const Inventory& bag, string_view definition )
+            {
+                vector<int32> listSlot;
+                for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
+                {
+                    const InventorySlot& held = bag.getSlot( slot );
+                    if ( held.isServerItem() && definition == held._itemID.c_str() )
+                        listSlot.push_back( slot );
+                }
+                return listSlot;
+            }
+
+            static bool tryMakeItemAssetID( const hashed_string& itemID, string& outAssetID )
+            {
+                outAssetID = "item.";
+                outAssetID += itemID.c_str();
+                return true;
+            }
+
+            static DevCommandResult runBuy( const vector<string>& listArgument )
+            {
+                OnlineSessionSubsystem* pSession = nullptr;
+                HubOnlineFlow*          pFlow    = nullptr;
+                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
+                EconomyPurchaseRequest request{};
+                request._offerID = listArgument[0];
+                request._count   = 1;
+                (void)pSession->get<EconomyClient>().call<EconomyMethod::Purchase>( request, OnlineReplyDelegate<EconomyMethod::Purchase>{} );
+                return DevCommandReply::ok( "hub.online.buy: sent" );
+            }
+
+            /** @brief 지갑에 있는 장비 개체 가운데 정의 @p definition 의 첫 것입니다. */
+            static optional<LedgerAssetID> findOwnedEquipment( const EconomyClient& economy, string_view definition )
+            {
+                for ( const LedgerBalance& balance : economy.getBalances() )
+                {
+                    const bool bOwned = balance._assetID.getKind() == LedgerAssetKind::ItemInstance && balance._amount > 0;
+                    if ( bOwned && balance._assetID.getDefinitionID().getName() == definition )
+                        return balance._assetID;
+                }
+                return nullopt;
+            }
+
+            /** @brief 거래의 내 쪽(@p bOwnSide) 또는 상대 쪽입니다. 거래가 없으면 nullptr 입니다. */
+            static const TradeSide* findTradeSide( OnlineSessionSubsystem& session, bool bOwnSide )
+            {
+                const TradeSnapshot&  snapshot  = session.get<TradeClient>().getSnapshot();
+                const optional<int32> sideIndex = snapshot.findSideIndex( session.get<AccountClient>().getIdentity()._accountID );
+                if ( sideIndex.has_value() == false )
+                    return nullptr;
+                return &snapshot._arrSide[bOwnSide ? *sideIndex : 1 - *sideIndex];
+            }
+
             static DevCommandResult runTrade( const vector<string>& listArgument )
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
                 if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
                     return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
-                TradeClient&  trade   = pSession->get<TradeClient>();
-                const uint64  tradeID = trade.getSnapshot()._tradeID;
-                const string& verb    = listArgument[0];
-                const bool    bAlone  = listArgument.size() == 1;
-                int32         amount  = 0;
-                const bool    bOffer  = verb == "offer" && bAlone == false;
+                TradeClient&  trade          = pSession->get<TradeClient>();
+                const uint64  tradeID        = trade.getSnapshot()._tradeID;
+                const string& verb           = listArgument[0];
+                const bool    bAlone         = listArgument.size() == 1;
+                int32         amount         = 0;
+                const bool    bOffer         = verb == "offer" && bAlone == false;
+                const bool    bPair          = bOffer && listArgument.size() == 2;
+                const bool    bNamed         = bOffer && listArgument.size() == 3;
+                const bool    bItemOffer     = bNamed && listArgument[1] == "item";
+                const bool    bBorrowedOffer = bPair && listArgument[1] == "borrowed";
+                const bool    bGoldShape     = bPair && bBorrowedOffer == false;
                 if ( verb == "invite" && bAlone == false )
                 {
                     (void)trade.invite( listArgument[1] );
@@ -139,7 +215,28 @@ namespace sw
                 {
                     (void)trade.respond( tradeID, true );
                 }
-                else if ( bOffer && DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, MathUtil::kMaxInt32, amount ) )
+                else if ( bItemOffer )
+                {
+                    const Inventory* const pBag     = findServerBag();
+                    const vector<int32>    listSlot = pBag != nullptr ? collectServerSlots( *pBag, listArgument[2] ) : vector<int32>{};
+                    if ( listSlot.empty() )
+                        return DevCommandFailure::make( "hub.online.trade: no such equipment in the inventory (run hub.online.wallet first)" );
+                    vector<LedgerAssetAmount> listLeg;
+                    if ( ( TradeClient::makeLegs( *pBag, { listSlot.front() }, &tryMakeItemAssetID, listLeg ) == TradeResult::Ok ) == false )
+                        return DevCommandFailure::make( "hub.online.trade: the inventory slot cannot be offered" );
+                    (void)trade.setOffer( tradeID, listLeg );
+                }
+                else if ( bBorrowedOffer )
+                {
+                    // 상대가 올린 개체를 내 것처럼 올려 본다 — 서버가 소유를 보고 거절해야 한다
+                    const TradeSide* const pPeer = findTradeSide( *pSession, false );
+                    if ( pPeer == nullptr || pPeer->_listItem.empty() )
+                        return DevCommandFailure::make( "hub.online.trade: the other player offers no equipment" );
+                    (void)trade.setOffer( tradeID, vector<LedgerAssetAmount>{
+                                                       LedgerAssetAmount{ pPeer->_listItem.front()._assetID, 1 }
+                    } );
+                }
+                else if ( bGoldShape && DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, MathUtil::kMaxInt32, amount ) )
                 {
                     const string&             currency = pSession->getGameSettings()._onlineSoftCurrency;
                     vector<LedgerAssetAmount> listLeg;
@@ -300,6 +397,51 @@ namespace sw
             [[nodiscard]] static bool tryGetOwnOffer( const GameObjectManager* /*pManager*/, float64& outValue ) { return tryGetOfferedGold( true, outValue ); }
             [[nodiscard]] static bool tryGetPeerOffer( const GameObjectManager* /*pManager*/, float64& outValue ) { return tryGetOfferedGold( false, outValue ); }
 
+            /** @brief 장비 개체의 `<정의>+<강화> <끼운 것,…>` 글입니다. */
+            static void setItemText( const LedgerItem* pItem, AutomationWatchValue& outValue )
+            {
+                if ( pItem == nullptr )
+                {
+                    outValue.setText( "none" );
+                    return;
+                }
+                StringBuilder<constant::buffer::kMax512> text;
+                text.appendFormat( "%#+%#", pItem->_assetID.getDefinitionID().getName(), pItem->_state._enhanceLevel );
+                const utf8* pSeparator = " ";
+                for ( const string& socketed : pItem->_state._listSocketed )
+                {
+                    text.append( pSeparator );
+                    text.append( socketed );
+                    pSeparator = ",";
+                }
+                outValue.setText( text.toString() );
+            }
+
+            [[nodiscard]] static bool tryGetTradeItem( bool bOwnSide, AutomationWatchValue& outValue )
+            {
+                OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+                if ( pSession == nullptr )
+                    return false;
+                const TradeSide* const pSide = findTradeSide( *pSession, bOwnSide );
+                setItemText( pSide != nullptr && pSide->_listItem.empty() == false ? &pSide->_listItem.front() : nullptr, outValue );
+                return true;
+            }
+
+            [[nodiscard]] static bool tryGetOwnItem( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue ) { return tryGetTradeItem( true, outValue ); }
+            [[nodiscard]] static bool tryGetPeerItem( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue ) { return tryGetTradeItem( false, outValue ); }
+
+            /** @brief 지금 가진 정의 `query._key` 의 장비 개체(마지막 지갑 응답의 상태)입니다. */
+            [[nodiscard]] static bool tryGetOwnedEquipment( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            {
+                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+                if ( pSession == nullptr )
+                    return false;
+                const EconomyClient&          economy = pSession->get<EconomyClient>();
+                const optional<LedgerAssetID> owned   = findOwnedEquipment( economy, query._key );
+                setItemText( owned.has_value() ? VectorUtil::findBy<&LedgerItem::_assetID>( economy.getItems(), *owned ) : nullptr, outValue );
+                return true;
+            }
+
             [[nodiscard]] static bool tryGetTradeLockedCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 return tryGetFlow( outValue, []( OnlineSessionSubsystem& session, HubOnlineFlow& /*flow*/ )
@@ -326,8 +468,10 @@ namespace sw
 
     SW_DEV_COMMAND( HubOnlineFriend, "hub.online.friend", "hub.online.friend request <display name> | accept | list", "Ask a player to be a friend, accept every incoming request, or refresh the friend list",
                     &OnlinePeopleInternal::runFriend );
-    SW_DEV_COMMAND( HubOnlineTrade, "hub.online.trade", "hub.online.trade invite <display name> | accept | offer <gold> | lock | confirm | cancel", "Run one step of a gold trade with a player who is online",
+    SW_DEV_COMMAND( HubOnlineTrade, "hub.online.trade", "hub.online.trade invite <display name> | accept | offer <gold> | offer item <definition> | offer borrowed | lock | confirm | cancel",
+                    "Run one step of a gold or equipment trade with a player who is online",
                     &OnlinePeopleInternal::runTrade );
+    SW_DEV_COMMAND( HubOnlineBuy, "hub.online.buy", "hub.online.buy <offer>", "Buy one offer of the hub catalog with server currency", &OnlinePeopleInternal::runBuy );
     SW_DEV_COMMAND( HubOnlineLobby, "hub.online.lobby", "hub.online.lobby create <mode> <max members> [minigame] | join <mode> [minigame] | ready | start | leave | kick <member> <reason> | vote <member> <reason>",
                     "Create or join a lobby, get ready, start its match, leave it, or remove a member as its owner or by vote", &OnlinePeopleInternal::runLobby );
 
@@ -349,6 +493,9 @@ namespace sw
     SW_AUTOMATION_WATCH( hubFriendPendingCount, "Hub.FriendPendingCount", "Incoming friend requests in the friend list model", &OnlinePeopleInternal::tryGetFriendPendingCount, Simulation );
     SW_AUTOMATION_WATCH( hubTradeOwnOffer, "Hub.TradeOwnOffer", "Gold this player offers in the trade (no value without a trade)", &OnlinePeopleInternal::tryGetOwnOffer, Simulation );
     SW_AUTOMATION_WATCH( hubTradePeerOffer, "Hub.TradePeerOffer", "Gold the other player offers in the trade (no value without a trade)", &OnlinePeopleInternal::tryGetPeerOffer, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( hubTradeOwnItem, "Hub.TradeOwnItem", "Equipment this player offers in the trade, as definition+enhance sockets (none without one)", &OnlinePeopleInternal::tryGetOwnItem, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( hubTradePeerItem, "Hub.TradePeerItem", "Equipment the other player offers in the trade, as definition+enhance sockets (none without one)", &OnlinePeopleInternal::tryGetPeerItem, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( hubOnlineEquipment, "Hub.OnlineEquipment", "Owned equipment of definition key, as definition+enhance sockets (none when not owned)", &OnlinePeopleInternal::tryGetOwnedEquipment, false, true, Simulation );
     SW_AUTOMATION_WATCH( hubTradeLockedCount, "Hub.TradeLockedCount", "Sides of the trade that locked their offer (0 to 2)", &OnlinePeopleInternal::tryGetTradeLockedCount, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubTradeState, "Hub.TradeState", "State of the last trade the server sent (none, Invited, Open, Settled, Failed, Cancelled)", &OnlinePeopleInternal::tryGetTradeState, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubTradeRefusal, "Hub.TradeRefusal", "Result of the last refused trade call: a TradeResult name or an OnlineError name (Ok before one)", &HubOnlineDevParts::readFlowResult<&HubOnlineFlow::getLastTradeRefusal>, false, false, Simulation );

@@ -170,6 +170,16 @@ SW_TEST_CASE( EconomyPurchaseTest, RefusalsChangeNothing )
     SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashBefore );
 }
 
+/** @brief [EconomyPurchaseTest] 장비 개체 id 를 지급에 적은 상품은 읽는 자리에서 거절한다. 개체는 상태를 적는 발행으로만 생긴다 */
+SW_TEST_CASE( EconomyPurchaseTest, CatalogRejectsItemInstances )
+{
+    SW_EXPECT_LOG( "OfferCatalog.OfferMalformedNeedsGrants" );
+    OfferCatalog offers;
+    SW_EXPECT_FALSE( offers.loadFromDetachedText(
+        R"(<OfferCatalog><Offer id="blade"><Price asset="cur.gold" amount="1"/><Grant asset="item.blade_rune-0000000000000001" amount="1"/></Offer></OfferCatalog>)", "test" ) );
+    SW_EXPECT_TRUE( offers.getOffers().empty() );
+}
+
 /**
  * @brief [EconomyPurchaseTest] 상품 · 화폐 카탈로그는 원장 형식이 아닌 자산 id(대문자 · 빈 글 · 빠진 속성)를 읽는 자리에서 거절하고, 그런 행이 하나라도 있으면 파일째 받지 않는다
  * @details 틀린 행만 빼고 뜨면 가격표의 상품이 소리 없이 사라진다.
@@ -326,6 +336,144 @@ SW_TEST_CASE( EconomyPurchaseTest, StashRefusesOtherAccountsAndPaidCurrency )
     SW_EXPECT_TRUE( moveStash( fixture, kOtherAccount, "cur.gold", 50, false, 2, reply ).hasError( OnlineError::kInsufficientFunds ) );
     SW_EXPECT_TRUE( moveStash( fixture, kBuyer, "cur.gem_paid", 10, true, 3, reply ) == EconomyResult::NotTransferable );
     SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashDeposited );
+}
+
+/** @brief [EconomyPurchaseTest] 귀속 장비는 본인 창고에는 맡기고 되찾지만 다른 계정으로는 옮기지 못한다. 지갑은 가진 장비의 상태를 함께 싣는다 */
+SW_TEST_CASE( EconomyPurchaseTest, BoundEquipmentUsesOwnStashOnly )
+{
+    Fixture             fixture;
+    const LedgerAssetID blade = LedgerAssetID::parseOrEmpty( "item.blade_rune-0000000000000001" );
+    LedgerItemState     state;
+    state._enhanceLevel                = 3;
+    state._bBound                      = SW_TRUE;
+    LedgerTransferRequest mint         = LedgerTransferRequest::makeWithoutPolicy();
+    mint._journalKey                   = "test/mint/blade";
+    mint._reason                       = "test.mint";
+    mint.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( kBuyer ), blade, 1 );
+    mint._listMintItem.push_back( LedgerItem{ blade, state } );
+    LedgerTransferResult result;
+    SW_REQUIRE_TRUE( Ledger::executeTransfer( fixture.database, mint, result ) == LedgerResult::Ok );
+
+    EconomyWalletReply wallet;
+    SW_REQUIRE_TRUE( EconomyStoreLogic::readWallet( fixture.database, kBuyer, wallet ) == EconomyResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), wallet._listItem.size() );
+    SW_EXPECT_EQUAL( int32( 3 ), wallet._listItem[0]._state._enhanceLevel );
+
+    EconomyStashReply reply;
+    SW_REQUIRE_TRUE( moveStash( fixture, kBuyer, blade.getText(), 1, true, 1, reply ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( getBalanceOf( fixture.database, blade.getText() ), int64( 0 ) );
+    SW_REQUIRE_TRUE( moveStash( fixture, kBuyer, blade.getText(), 1, false, 2, reply ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( getBalanceOf( fixture.database, blade.getText() ), int64( 1 ) );
+
+    LedgerTransferRequest handOver = LedgerTransferRequest::makeWithoutPolicy();
+    handOver._journalKey           = "test/hand/blade";
+    handOver._reason               = "test.hand";
+    handOver.addPosting( LedgerHolder::makeAccount( kBuyer ), LedgerHolder::makeAccount( kOtherAccount ), blade, 1 );
+    SW_EXPECT_TRUE( Ledger::executeTransfer( fixture.database, handOver, result ) == LedgerResult::Invalid );
+    SW_EXPECT_EQUAL( getBalanceOf( fixture.database, blade.getText() ), int64( 1 ) );
+}
+
+/** @brief [EconomyPurchaseTest] 이전 횟수가 정해진 장비는 다른 계정에 들어갈 때만 줄고(창고 왕복은 안 센다), 0 이면 내보내지 못한다 */
+SW_TEST_CASE( EconomyPurchaseTest, EquipmentTransferLimit )
+{
+    Fixture             fixture;
+    const LedgerAssetID blade = LedgerAssetID::parseOrEmpty( "item.blade_rune-0000000000000003" );
+    LedgerItemState     state;
+    state._transferLeft        = 1;
+    LedgerTransferRequest mint = LedgerTransferRequest::makeWithoutPolicy();
+    mint._journalKey           = "test/mint/limited";
+    mint._reason               = "test.mint";
+    mint.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( kBuyer ), blade, 1 );
+    mint._listMintItem.push_back( LedgerItem{ blade, state } );
+    LedgerTransferResult result;
+    SW_REQUIRE_TRUE( Ledger::executeTransfer( fixture.database, mint, result ) == LedgerResult::Ok );
+
+    EconomyStashReply reply;
+    SW_REQUIRE_TRUE( moveStash( fixture, kBuyer, blade.getText(), 1, true, 1, reply ) == EconomyResult::Ok );
+    SW_REQUIRE_TRUE( moveStash( fixture, kBuyer, blade.getText(), 1, false, 2, reply ) == EconomyResult::Ok );
+
+    const auto handOver = [&fixture, &blade]( uint64 from, uint64 to, const utf8* pKey )
+    {
+        LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy();
+        request._journalKey           = pKey;
+        request._reason               = "test.hand";
+        request.addPosting( LedgerHolder::makeAccount( from ), LedgerHolder::makeAccount( to ), blade, 1 );
+        LedgerTransferResult moved;
+        return Ledger::executeTransfer( fixture.database, request, moved );
+    };
+    SW_REQUIRE_TRUE( handOver( kBuyer, kOtherAccount, "test/hand/1" ) == LedgerResult::Ok );
+    LedgerItemState stored;
+    SW_REQUIRE_TRUE( Ledger::readItem( fixture.database, blade, stored ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( int32( 0 ), stored._transferLeft );
+    SW_EXPECT_TRUE( handOver( kOtherAccount, kBuyer, "test/hand/2" ) == LedgerResult::Invalid );
+}
+
+/** @brief [EconomyPurchaseTest] 다른 키트에 내놓는 정책으로는 장비를 수량으로 발행하지 못한다(우편 · GM 지급). 상태 없는 아이템은 그대로 받는다 */
+SW_TEST_CASE( EconomyPurchaseTest, EquipmentIsNeverIssuedAsStack )
+{
+    Fixture     fixture;
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText(
+        R"(<ItemCatalog><Item id="core" category="Armor" slot="Head" transferLimit="1"/><Item id="ore" category="Material" maxStack="99"/></ItemCatalog>)", "test" ) );
+    const EconomyLedgerPolicy policy{ fixture.currencies.getLedgerPolicy(), &items };
+
+    const auto grant = [&]( string_view assetID, uint64 sequence )
+    {
+        LedgerTransferRequest request{ policy };
+        request._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( kBuyer ), 9, sequence );
+        request._reason     = "test.grant";
+        request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( kBuyer ), LedgerAssetID::parseOrEmpty( assetID ), 1 );
+        ServiceTransaction   transaction;
+        LedgerTransferResult result;
+        return Ledger::stageTransfer( fixture.database, request, transaction, result );
+    };
+    SW_EXPECT_TRUE( grant( "item.core", 1 ) == LedgerResult::Invalid );
+    SW_EXPECT_TRUE( grant( "item.ore", 2 ) == LedgerResult::Ok );
+}
+
+/** @brief [EconomyPurchaseTest] 장비를 주는 상품은 서버가 개체를 발행한다 — 카탈로그의 상태를 싣고, 같은 멱등 키의 재시도는 둘째 개체를 만들지 않는다. 환불 · 선물 상품은 기동 검사가 거절한다 */
+SW_TEST_CASE( EconomyPurchaseTest, PurchaseIssuesEquipmentInstance )
+{
+    Fixture     fixture;
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText(
+        R"(<ItemCatalog><Item id="core" category="Armor" slot="Head" options="1" transferLimit="2"><Option id="power" min="7" max="7"/></Item></ItemCatalog>)", "test" ) );
+    OfferCatalog offers;
+    SW_REQUIRE_TRUE( offers.loadFromDetachedText( R"(<OfferCatalog><Offer id="core"><Price asset="cur.gem_paid" amount="1"/><Grant asset="item.core" amount="1"/></Offer></OfferCatalog>)", "test" ) );
+
+    EconomyPurchaseInput input;
+    input._offerID      = "core";
+    input._journalKey   = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( kBuyer ), 7, 1 );
+    input._accountID    = kBuyer;
+    input._now          = kNow;
+    input._pItemCatalog = &items;
+    input._randomRoll   = 0x1234;
+    input._bRandomReady = SW_TRUE;
+    EconomyPurchaseReply reply;
+    SW_REQUIRE_TRUE( EconomyStoreLogic::purchase( fixture.database, fixture.currencies, offers, input, reply ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( getBalanceOf( fixture.database, "item.core" ), int64( 0 ) ); // 수량이 아니라 개체로 들어간다
+    const LedgerBalance* pInstance = nullptr;
+    for ( const LedgerBalance& balance : reply._listBalance )
+    {
+        if ( balance._assetID.getKind() == LedgerAssetKind::ItemInstance )
+            pInstance = &balance;
+    }
+    SW_REQUIRE_TRUE( pInstance != nullptr );
+    LedgerItemState state;
+    SW_REQUIRE_TRUE( Ledger::readItem( fixture.database, pInstance->_assetID, state ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( int32( 2 ), state._transferLeft );
+    SW_REQUIRE_EQUAL( size_t( 1 ), state._listOption.size() );
+    SW_EXPECT_EQUAL( int32( 7 ), state._listOption[0]._value );
+
+    const uint64 hashAfterFirst = fixture.database.computeContentHash();
+    input._randomRoll           = 0x5678; // 재시도는 새 난수를 뽑는다
+    SW_EXPECT_TRUE( EconomyStoreLogic::purchase( fixture.database, fixture.currencies, offers, input, reply ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashAfterFirst );
+
+    SW_EXPECT_FALSE( offers.findUndefinedAsset( fixture.currencies, &items ).has_value() );
+    OfferCatalog gift;
+    SW_REQUIRE_TRUE( gift.loadFromDetachedText( R"(<OfferCatalog><Offer id="core" giftable="true"><Price asset="cur.gem_paid" amount="1"/><Grant asset="item.core" amount="1"/></Offer></OfferCatalog>)", "test" ) );
+    SW_EXPECT_TRUE( gift.findUndefinedAsset( fixture.currencies, &items ).has_value() );
 }
 
 /** @brief [EconomyPurchaseTest] 칸은 자산 종류 수다. 가득 차면 새 종류를 거절하고, 확장은 값을 한 번만 치르며 상한에서 거절한다 */

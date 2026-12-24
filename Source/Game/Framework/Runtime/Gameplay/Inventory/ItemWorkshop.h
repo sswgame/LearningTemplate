@@ -39,7 +39,7 @@ namespace sw
      */
     struct SW_GAME_API ItemWorkshop
     {
-        /** @brief 대상 장비입니다. @p equipSlot 이 있으면 그 칸에 낀 것, 없으면 가방 칸 @p bagSlot 입니다. 비었으면 nullptr 입니다. */
+        /** @brief 대상 장비입니다. @p equipSlot 이 있으면 그 칸에 낀 것, 없으면 가방 칸 @p bagSlot 입니다. 비었거나 서버 개체(`InventorySlot::_instanceID`)면 nullptr 입니다. */
         static const InventorySlot* findTarget( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot );
 
         /** @brief 가방 칸 @p gemSlot 의 아이템을 대상의 어빌리티 칸 @p socket 에 끼울 수 있는지입니다. 이미 끼운 칸이면 바꿔 끼운다. */

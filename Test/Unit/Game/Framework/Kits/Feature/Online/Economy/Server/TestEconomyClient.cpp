@@ -8,8 +8,10 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/ReceiptBuyerToken.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/StorePurchaseFlow.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServiceClient.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
@@ -408,6 +410,52 @@ SW_TEST_CASE( EconomyClientStateTest, InventoryFollowsTheLedger )
                                                               true, inventory ) ); // 돌을 먼저 빼야 슬롯이 빈다
     SW_EXPECT_EQUAL( 0, inventory.getItemCount( stone ) );
     SW_EXPECT_EQUAL( 3, inventory.getItemCount( arrow ) );
+
+    // 장비 개체는 잔액에 상태가 없어 수량 맞추기가 건너뛴다(`applyItemsToInventory` 가 비춘다)
+    SW_EXPECT_EQUAL( 0, EconomyClientState::applyToInventory( {
+                                                                  LedgerBalance{ LedgerAssetID::parseOrEmpty( "item.stone-0000000000000001" ), 1 }
+    },
+                                                              false, inventory ) );
+    SW_EXPECT_EQUAL( 0, inventory.getItemCount( stone ) );
+}
+
+/** @brief [EconomyClientStateTest] 장비 개체는 서버 id 를 든 슬롯이 된다 — 두 번 맞춰도 하나고, 수량 맞추기가 빼지 않으며, 로컬 강화 대상이 아니다. 낀 것은 가방에 또 넣지 않고 잃으면 빠진다 */
+SW_TEST_CASE( EconomyClientStateTest, EquipmentInstanceMirrorsOnce )
+{
+    ItemCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog><Item id="core" category="Armor" slot="Head"/></ItemCatalog>)", "EconomyClientStateTest" ) );
+    Inventory           bag{ catalog, 2 };
+    Equipment           equipment{ catalog, "Head", nullptr, nullptr };
+    const hashed_string core{ "core" };
+    const LedgerAssetID asset = LedgerAssetID::parseOrEmpty( "item.core-00000000000000ab" );
+    LedgerItemState     state;
+    state._enhanceLevel = 3;
+    const vector<LedgerBalance> listOwned{
+        LedgerBalance{ asset, 1 }
+    };
+    const vector<LedgerItem> listItem{
+        LedgerItem{ asset, state }
+    };
+
+    SW_EXPECT_EQUAL( 0, EconomyClientState::applyItemsToInventory( listOwned, listItem, true, bag, &equipment ) );
+    SW_EXPECT_EQUAL( 0, EconomyClientState::applyItemsToInventory( listOwned, listItem, true, bag, &equipment ) );
+    SW_EXPECT_EQUAL( 0, EconomyClientState::applyToInventory( listOwned, true, bag ) );
+    SW_EXPECT_EQUAL( 1, bag.countEmptySlots() ); // 두 번 맞춰도 칸 하나다
+    SW_EXPECT_EQUAL( 0, bag.getItemCount( core ) );
+    SW_EXPECT_FALSE( bag.consumeItem( core, 1 ) ); // 로컬에서 써 없애면 다음 반영이 되살린다(복제)
+    const optional<int32> held = bag.findFirstSlot( core );
+    SW_REQUIRE_TRUE( held.has_value() );
+    SW_EXPECT_EQUAL( uint64( 0xab ), bag.getSlot( *held )._instanceID );
+    SW_EXPECT_EQUAL( int32( 3 ), bag.getSlot( *held )._enhanceLevel );
+    SW_EXPECT_TRUE( ItemWorkshop::findTarget( bag, equipment, hashed_string{}, *held ) == nullptr );
+
+    SW_REQUIRE_TRUE( equipment.equipFromInventory( bag, *held, hashed_string{} ) == EquipResult::Ok );
+    SW_EXPECT_EQUAL( 0, EconomyClientState::applyItemsToInventory( listOwned, listItem, true, bag, &equipment ) );
+    SW_EXPECT_FALSE( bag.findFirstSlot( core ).has_value() ); // 낀 개체를 가방에 또 넣지 않는다
+
+    SW_EXPECT_EQUAL( 0, EconomyClientState::applyItemsToInventory( {}, listItem, true, bag, &equipment ) );
+    SW_EXPECT_TRUE( equipment.findEquipped( hashed_string( "Head" ) ) == nullptr );
+    SW_EXPECT_FALSE( bag.findFirstSlot( core ).has_value() );
 }
 
 /** @brief [StorePurchaseFlowTest] 월 결제 한도: 딱 한도까지는 열고 1 원이라도 넘으면 막는다. 이번 달 금액을 모르면 막고, 한도가 없으면 언제나 연다 */

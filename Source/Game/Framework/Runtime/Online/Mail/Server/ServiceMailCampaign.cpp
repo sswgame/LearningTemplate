@@ -105,8 +105,9 @@ namespace sw
 
     bool ServiceMailCampaign::stageCreate( const ServiceMailCampaign& campaign, ServiceTransaction& inoutTransaction )
     {
-        const bool bShapeOk = campaign._campaignID != 0 && campaign._start < campaign._end && campaign._listAttachment.empty() == false; // 캠페인은 보상을 주려고 연다
-        if ( bShapeOk == false || ServiceMail::isValidContent( campaign._titleKey, campaign._body, campaign._senderName, campaign._listAttachment ) == false )
+        const bool         bShapeOk = campaign._campaignID != 0 && campaign._start < campaign._end && campaign._listAttachment.empty() == false; // 캠페인은 보상을 주려고 연다
+        const LedgerHolder mint     = LedgerHolder::makeMint();                                                                                  // 캠페인 보상은 발행이 재원이다
+        if ( bShapeOk == false || ServiceMail::isValidContent( campaign._titleKey, campaign._body, campaign._senderName, campaign._listAttachment, mint ) == false )
             return false;
         const ServiceMailCampaignKey campaignKey{ campaign._campaignID };
         inoutTransaction.put( getCampaignTable(), campaignKey.view(), campaign, ServiceRecord::kAbsentVersion );

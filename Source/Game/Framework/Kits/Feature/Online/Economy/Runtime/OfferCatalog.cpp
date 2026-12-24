@@ -194,8 +194,13 @@ namespace sw
         const bool bPeriodOk        = def._limitPeriod < OfferLimitPeriod::Count && ( def._limitPeriod == OfferLimitPeriod::None || def._limitPerAccount > 0 );
         const bool bCountsOk        = def._maxCountPerPurchase >= 1 && def._limitPerAccount >= 0;
         const bool bCashShopOk      = bShopOnlyOk && bGiftGrantsOk && bTryOnOk && bPayOk;
-        const bool bShapeOk         = bHasReward && bPriceXorProduct && bCountsOk && bWindowOk && bDropShapeOk && bPeriodOk && bCashShopOk;
-        const bool bInvalidOffer    = bShapeOk == false || LedgerAssetID::isValid( def._id ) == false || findOffer( def._id ) != nullptr;
+        // 장비 개체는 상태를 실은 발행으로만 생긴다(`Ledger::stageTransfer`) — 상품에 적으면 결제 뒤에야 거절되므로 읽을 때 막는다
+        const auto isInstance = []( const auto& leg )
+        { return leg._assetID.getKind() == LedgerAssetKind::ItemInstance; };
+        const bool bNoInstance = ContainerUtil::containsIf( def._listPrice, isInstance ) == false && ContainerUtil::containsIf( def._listGrant, isInstance ) == false &&
+                                 ContainerUtil::containsIf( def._listDrop, isInstance ) == false;
+        const bool bShapeOk      = bNoInstance && bHasReward && bPriceXorProduct && bCountsOk && bWindowOk && bDropShapeOk && bPeriodOk && bCashShopOk;
+        const bool bInvalidOffer = bShapeOk == false || LedgerAssetID::isValid( def._id ) == false || findOffer( def._id ) != nullptr;
         if ( bInvalidOffer )
             return false;
         _listOffer.push_back( def );
@@ -220,6 +225,39 @@ namespace sw
         return nullptr;
     }
 
+    bool OfferCatalog::isEquipmentShapeValid( const OfferDef& def, const ItemCatalog* pItems )
+    {
+        // 환불 · 영수증 회수 · 선물은 지급 다리를 거꾸로 적는데, 이미 남에게 넘어간 개체는 거둘 수도 빚으로 둘 수도 없다
+        const auto findEquipment = [pItems]( const LedgerAssetID& assetID ) -> const ItemDef*
+        {
+            const ItemDef* pDef = assetID.getKind() == LedgerAssetKind::Item && pItems != nullptr ? pItems->find( hashed_string( assetID.getName() ) ) : nullptr;
+            return pDef != nullptr && pDef->hasInstanceData() ? pDef : nullptr;
+        };
+        int64 grantedCount = 0;
+        int64 dropCount    = 0;
+        bool  bEncodable   = true;
+        for ( const LedgerAssetAmount& grant : def._listGrant )
+        {
+            if ( findEquipment( grant._assetID ) == nullptr )
+                continue;
+            bEncodable = bEncodable && LedgerAssetID::makeItemInstance( grant._assetID.getName(), 1 ).has_value();
+            grantedCount += MathUtil::min( grant._amount, kMaxEquipmentPerPurchase + 1 );
+        }
+        for ( const OfferDrop& drop : def._listDrop )
+        {
+            if ( findEquipment( drop._assetID ) == nullptr )
+                continue;
+            bEncodable = bEncodable && LedgerAssetID::makeItemInstance( drop._assetID.getName(), 1 ).has_value();
+            dropCount  = MathUtil::max( dropCount, MathUtil::min( drop._amount, kMaxEquipmentPerPurchase + 1 ) );
+        }
+        if ( grantedCount == 0 && dropCount == 0 )
+            return true;
+        const int64 perPurchase = ( grantedCount + dropCount ) * def._maxCountPerPurchase;
+        const bool  bTakeBack   = def.isRealMoney() || def._refundDays > 0 || def._bGiftable;
+        const bool  bFits       = bEncodable && perPurchase <= kMaxEquipmentPerPurchase;
+        return bTakeBack == false && bFits;
+    }
+
     optional<string> OfferCatalog::findUndefinedAsset( const CurrencyCatalog& currencies, const ItemCatalog* pItems ) const
     {
         auto isUndefined = [&currencies, pItems]( const LedgerAssetID& assetID )
@@ -227,8 +265,7 @@ namespace sw
             const LedgerAssetKind kind = assetID.getKind();
             if ( kind == LedgerAssetKind::Currency )
                 return currencies.findCurrency( assetID.getText() ) == nullptr;
-            const bool bItem = kind == LedgerAssetKind::Item || kind == LedgerAssetKind::ItemInstance;
-            return bItem && ( pItems == nullptr || pItems->find( hashed_string( assetID.getDefinitionID().getName() ) ) == nullptr );
+            return kind == LedgerAssetKind::Item && ( pItems == nullptr || pItems->find( hashed_string( assetID.getDefinitionID().getName() ) ) == nullptr );
         };
         for ( const OfferDef& def : _listOffer )
         {
@@ -245,6 +282,13 @@ namespace sw
             {
                 if ( pUndefined == nullptr && isUndefined( drop._assetID ) )
                     pUndefined = &drop._assetID;
+            }
+            if ( pUndefined == nullptr && isEquipmentShapeValid( def, pItems ) == false )
+            {
+                StringBuilder<constant::buffer::kMax256> refusal;
+                refusal.appendFormat( "offer '%#' grants equipment it cannot issue (only a virtual-price offer without refundDays or giftable may, at most %# per purchase, id up to %# characters)", def._id,
+                                      kMaxEquipmentPerPurchase, LedgerAssetID::kMaxItemDefIDSize );
+                return refusal.toString();
             }
             if ( pUndefined == nullptr )
                 continue;
@@ -281,7 +325,7 @@ namespace sw
             return false;
         if ( addOffer( def ) == false )
         {
-            context.addError( "OfferCatalog.OfferMalformedNeedsGrants", "offer '%#' is malformed (needs grants or drops and either prices or products, a lowercase offer id, a unique id, a sale window not before 1970; drops need a virtual price and maxCount 1; period needs limit; refundDays and giftable need a fixed virtual-price offer, giftable grants items only; tryOnSlot and tryOnItem come together; products need payAmount)", def._id );
+            context.addError( "OfferCatalog.OfferMalformedNeedsGrants", "offer '%#' is malformed (needs grants or drops and either prices or products, a lowercase offer id, a unique id, a sale window not before 1970; drops need a virtual price and maxCount 1; period needs limit; refundDays and giftable need a fixed virtual-price offer, giftable grants items only; tryOnSlot and tryOnItem come together; products need payAmount; no item instance assets)", def._id );
             return false;
         }
         return true;

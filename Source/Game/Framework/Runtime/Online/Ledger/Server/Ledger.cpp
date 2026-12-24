@@ -80,10 +80,17 @@ namespace sw
                 BitWriter writer;
                 ServiceKeyUtil::writeString( writer, request._reason );
                 writer.writeBool( request._bAllowDebt == SW_TRUE );
+                writer.writeBool( request._bOwnerStorage == SW_TRUE );
                 writer.writeVarUint( request._listPosting.size() );
                 for ( const LedgerPosting& posting : request._listPosting )
                 {
                     LedgerPosting::write( writer, posting );
+                }
+                // 발행 상태도 멱등 키의 뜻이다 — 같은 키에 다른 상태면 `JournalKeyReused`
+                for ( const LedgerItem& item : request._listMintItem )
+                {
+                    ServiceKeyUtil::writeString( writer, item._assetID.getText() );
+                    LedgerItemState::write( writer, item._state );
                 }
                 const vector<uint8>& bytes = writer.getBytes();
                 return Hash::compute( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
@@ -240,7 +247,11 @@ namespace sw
                     // 정책 없이 만든 요청(`makeWithoutPolicy`)은 계정에 넣지 못한다. 인스턴스 아이템은 상한이 1 로 정해져 있어 정책을 보지 않는다
                     const bool bPolicyMissing = request.findPolicy() == nullptr && posting._to._kind == LedgerHolderKind::Account &&
                                                 posting._assetID.getKind() != LedgerAssetKind::ItemInstance;
-                    const bool bInvalidPosting = bHolderOk == false || bSystemOnly || bAmountOk == false || bPolicyMissing || LedgerAssetID::isValid( posting._assetID.getText() ) == false;
+                    // 장비를 수량으로 발행하면 상태 · 이전 횟수가 없는 잔액이 거래를 돈다 — 우편 · GM · 길드 보상 어느 길이든 여기서 막는다
+                    const bool bStackedIssue = posting._from._kind == LedgerHolderKind::Mint && posting._assetID.getKind() == LedgerAssetKind::Item &&
+                                               request.findPolicy() != nullptr && request.findPolicy()->needsInstance( posting._assetID.getText() );
+                    const bool bRefusedCredit  = bPolicyMissing || bStackedIssue;
+                    const bool bInvalidPosting = bHolderOk == false || bSystemOnly || bAmountOk == false || bRefusedCredit || LedgerAssetID::isValid( posting._assetID.getText() ) == false;
                     if ( bInvalidPosting )
                     {
                         outFailedPostingIndex = postingIndex;
@@ -381,6 +392,65 @@ namespace sw
             }
 
             /**
+             * @brief 인스턴스 아이템 다리의 개체 레코드를 보고 고칩니다. 모든 통로(거래 · 우편 · 장터 · 창고)가 이 한 곳을 지난다.
+             * @details 발행은 상태(`_listMintItem`)를 새 레코드로 붙인다(이미 있는 id 는 복제라 거절). 계정에서 소각이 아닌 곳으로 나가려면 귀속이 아니고 남은 이전 횟수가 있어야
+             *          하며, 본인 창고 맡김만 예외다. 횟수는 마지막 주인과 다른 계정에 들어갈 때 하나 줄어 반송 · 취소 · 창고 찾기는 세지 않는다.
+             */
+            [[nodiscard]] static LedgerResult stageItems( IServiceStoreConnection& connection, const LedgerTransferRequest& request, ServiceTransaction& inoutTransaction )
+            {
+                // 한 요청의 두 다리가 같은 개체를 옮기면 둘 다 고치기 전 레코드를 읽는다 — 요청 하나에 개체 하나는 한 번이다
+                vector<LedgerAssetID> listSeen;
+                size_t                issuedCount = 0;
+                for ( const LedgerPosting& posting : request._listPosting )
+                {
+                    if ( posting._assetID.getKind() != LedgerAssetKind::ItemInstance )
+                        continue;
+                    if ( VectorUtil::contains( listSeen, posting._assetID ) )
+                        return LedgerResult::Invalid;
+                    listSeen.push_back( posting._assetID );
+
+                    const bool bMint      = posting._from._kind == LedgerHolderKind::Mint;
+                    const bool bDepart    = posting._from._kind == LedgerHolderKind::Account && posting._to._kind != LedgerHolderKind::Sink;
+                    const bool bArrive    = posting._to._kind == LedgerHolderKind::Account;
+                    const bool bUnrelated = bMint == false && bDepart == false && bArrive == false;
+                    if ( bUnrelated )
+                        continue;
+                    LedgerItemRecord         record;
+                    uint64                   version = ServiceRecord::kAbsentVersion;
+                    const ServiceStoreResult read    = Ledger::getItemTable().read( connection, posting._assetID.getText(), record, &version );
+                    if ( read != ServiceStoreResult::Ok && read != ServiceStoreResult::NotFound )
+                        return LedgerResult::Unavailable;
+                    if ( bMint )
+                    {
+                        const LedgerItem* pItem  = VectorUtil::findBy<&LedgerItem::_assetID>( request._listMintItem, posting._assetID );
+                        const bool        bState = pItem != nullptr && pItem->_state.isValid();
+                        if ( read == ServiceStoreResult::Ok || bState == false )
+                            return LedgerResult::Invalid;
+                        const uint64 ownerID = bArrive ? static_cast<uint64>( posting._to._accountID ) : 0;
+                        inoutTransaction.put( Ledger::getItemTable(), posting._assetID.getText(), LedgerItemRecord{ pItem->_state, ownerID, {} }, ServiceRecord::kAbsentVersion );
+                        ++issuedCount;
+                        continue;
+                    }
+                    if ( read == ServiceStoreResult::NotFound )
+                        return LedgerResult::Invalid;
+                    const bool bOwnStorage = request._bOwnerStorage == SW_TRUE && posting._to._kind == LedgerHolderKind::Escrow;
+                    const bool bStuck      = record._state._bBound == SW_TRUE || record._state._transferLeft == 0;
+                    const bool bLeaving    = bDepart && bOwnStorage == false;
+                    if ( bStuck && bLeaving )
+                        return LedgerResult::Invalid;
+                    if ( bArrive == false || record._ownerID == static_cast<uint64>( posting._to._accountID ) )
+                        continue;
+                    if ( record._state._transferLeft == 0 )
+                        return LedgerResult::Invalid;
+                    if ( record._state._transferLeft > 0 )
+                        --record._state._transferLeft;
+                    record._ownerID = static_cast<uint64>( posting._to._accountID );
+                    inoutTransaction.put( Ledger::getItemTable(), posting._assetID.getText(), record, version );
+                }
+                return issuedCount == request._listMintItem.size() ? LedgerResult::Ok : LedgerResult::Invalid;
+            }
+
+            /**
              * @brief 이동을 붙입니다(`Ledger::stageTransfer` 의 몸통). 계정 다리마다 묘비를 읽어 있으면 `AccountDeleted` 이고, 없어야 함을 커밋 조건으로 건다.
              * @details 지운 계정의 잔액을 소각하는 이동(`burnDeletedAccounts`)만 묘비를 건너뛴다 — 공개 함수로는 그 길을 열 수 없다.
              */
@@ -412,6 +482,9 @@ namespace sw
                     if ( alive != LedgerResult::Ok )
                         return finish( outResult, alive );
                 }
+                const LedgerResult items = stageItems( connection, request, pending );
+                if ( items != LedgerResult::Ok )
+                    return finish( outResult, items );
                 for ( const Delta& delta : listDelta )
                 {
                     const optional<LedgerBalanceKey> balanceKey = LedgerBalanceKey::tryMake( delta._holderKey, delta._assetID.getText() );
@@ -569,6 +642,21 @@ namespace sw
     {
         static const ServiceRecordTable<LedgerJournalRecord> s_table{ "ledger_journal" };
         return s_table;
+    }
+
+    const ServiceRecordTable<LedgerItemRecord>& Ledger::getItemTable()
+    {
+        static const ServiceRecordTable<LedgerItemRecord> s_table{ "ledger_item" };
+        return s_table;
+    }
+
+    ServiceStoreResult Ledger::readItem( IServiceStoreConnection& connection, const LedgerAssetID& assetID, LedgerItemState& outState )
+    {
+        LedgerItemRecord         record;
+        const ServiceStoreResult read = getItemTable().read( connection, assetID.getText(), record );
+        if ( read == ServiceStoreResult::Ok )
+            outState = std::move( record._state );
+        return read;
     }
 
     const ServiceRecordTable<LedgerCarryRecord>& Ledger::getCarryTable()

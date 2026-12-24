@@ -62,8 +62,9 @@ namespace sw
                     vector<int32> listSlot;
                     for ( int32 slot = inventory.getSlotCount() - 1; slot >= 0; --slot )
                     {
-                        const InventorySlot* pSlot = inventory.findFilledSlot( slot );
-                        if ( pSlot != nullptr && pSlot->_itemID == item._itemID )
+                        const InventorySlot* pSlot     = inventory.findFilledSlot( slot );
+                        const bool           bMaterial = pSlot != nullptr && pSlot->_itemID == item._itemID && pSlot->isServerItem() == false;
+                        if ( bMaterial )
                             listSlot.push_back( slot );
                     }
                     VectorUtil::sort<SortStability::Stable>( listSlot, [&recipe, &inventory]( int32 lhs, int32 rhs )

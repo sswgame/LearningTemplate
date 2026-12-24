@@ -554,4 +554,155 @@ SW_TEST_CASE( TradeLogicTest, FailedRecoveryRunsAgainFromUpdate )
     SW_EXPECT_EQUAL( size_t( 1 ), restarted.takeUpdates().size() );
 }
 
+namespace
+{
+    constexpr string_view kSocketedBlade  = "item.blade_rune-0000000000000001";
+    constexpr string_view kBoundBlade = "item.blade_master-0000000000000002";
+
+    /** @brief 장비 개체 하나를 발행하는 요청을 원장에 넣습니다. @p pState 가 nullptr 이면 상태 없이 발행합니다. */
+    LedgerResult mintEquipment( TradeWorld& world, AccountID accountID, string_view assetID, const LedgerItemState* pState, string_view journalKey, bool* pOutReplayed = nullptr )
+    {
+        LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy();
+        const LedgerAssetID   asset   = LedgerAssetID::parseOrEmpty( assetID );
+        request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( accountID ), asset, 1 );
+        if ( pState != nullptr )
+            request._listMintItem.push_back( LedgerItem{ asset, *pState } );
+        request._journalKey = string( journalKey );
+        request._reason     = "test.mint";
+        LedgerTransferResult result;
+        const LedgerResult   moved = Ledger::executeTransfer( world._database, request, result );
+        if ( pOutReplayed != nullptr )
+            *pOutReplayed = result._bReplayed == SW_TRUE;
+        return moved;
+    }
+
+    LedgerItemState makeSocketedState()
+    {
+        LedgerItemState state;
+        state._enhanceLevel = 2;
+        state._listSocketed = { "gem_nova", "gem_ward" };
+        return state;
+    }
+} // namespace
+
+/** @brief [TradeLogicTest] 장비 개체: 거래 창에 서버의 상태가 실리고, 정산 뒤 개체와 상태가 그대로 상대에게 간다 */
+SW_TEST_CASE( TradeLogicTest, EquipmentTradeKeepsItsState )
+{
+    TradeWorld            world;
+    TradeFixture&         rig   = world._rig;
+    const LedgerItemState state = makeSocketedState();
+    SW_REQUIRE_TRUE( mintEquipment( world, kAlice, kSocketedBlade, &state, "test/mint/rune" ) == LedgerResult::Ok );
+    const uint64 tradeID = rig.invite( kAlice, kBob )._snapshot._tradeID;
+    SW_REQUIRE_TRUE( rig.respond( kBob, tradeID )._result == TradeResult::Ok );
+
+    const TradeCompletion offered = rig.offer( kAlice, tradeID, kSocketedBlade, 1 );
+    SW_REQUIRE_TRUE( offered._result == TradeResult::Ok );
+    const vector<LedgerItem>& listShown = offered._snapshot._arrSide[0]._listItem;
+    SW_REQUIRE_TRUE( listShown.size() == 1 );
+    SW_EXPECT_EQUAL( int32( 2 ), listShown[0]._state._enhanceLevel );
+    SW_EXPECT_TRUE( listShown[0]._state._listSocketed == state._listSocketed );
+    SW_REQUIRE_TRUE( rig.offer( kBob, tradeID, "cur.gem", 20 )._result == TradeResult::Ok );
+    SW_REQUIRE_TRUE( rig.lock( kAlice, tradeID )._result == TradeResult::Ok );
+    const TradeCompletion locked = rig.lock( kBob, tradeID );
+    SW_REQUIRE_TRUE( locked._result == TradeResult::Ok );
+    const TradeCompletion first = rig.confirm( kAlice, locked._snapshot );
+    SW_EXPECT_TRUE( rig.confirm( kBob, first._snapshot )._snapshot._state == TradeState::Settled );
+    SW_EXPECT_TRUE( rig.confirm( kBob, first._snapshot )._result == TradeResult::Ok ); // 재시도는 두 번 옮기지 않는다
+
+    SW_EXPECT_EQUAL( int64( 0 ), world.getBalanceOf( kAlice, kSocketedBlade ) );
+    SW_EXPECT_EQUAL( int64( 1 ), world.getBalanceOf( kBob, kSocketedBlade ) );
+    LedgerItemState stored;
+    SW_REQUIRE_TRUE( Ledger::readItem( world._database, LedgerAssetID::parseOrEmpty( kSocketedBlade ), stored ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( int32( 2 ), stored._enhanceLevel );
+    SW_EXPECT_TRUE( stored._listSocketed == state._listSocketed );
+}
+
+/** @brief [TradeLogicTest] 장비 개체 거절: 남의 것 · 정의를 바꿔 적은 id 는 InsufficientFunds, 귀속은 NotTradable, 수량 2 는 거절이고 앞 제시가 그대로다 */
+SW_TEST_CASE( TradeLogicTest, EquipmentOfferRefusals )
+{
+    TradeWorld            world;
+    TradeFixture&         rig   = world._rig;
+    const LedgerItemState state = makeSocketedState();
+    LedgerItemState       bound;
+    bound._bBound = SW_TRUE;
+    SW_REQUIRE_TRUE( mintEquipment( world, kAlice, kSocketedBlade, &state, "test/mint/rune" ) == LedgerResult::Ok );
+    SW_REQUIRE_TRUE( mintEquipment( world, kAlice, kBoundBlade, &bound, "test/mint/bound" ) == LedgerResult::Ok );
+    const uint64 tradeID = rig.invite( kAlice, kBob )._snapshot._tradeID;
+    SW_REQUIRE_TRUE( rig.respond( kBob, tradeID )._result == TradeResult::Ok );
+    const TradeCompletion gold = rig.offer( kAlice, tradeID, "cur.gold", 10 );
+    SW_REQUIRE_TRUE( gold._result == TradeResult::Ok );
+
+    SW_EXPECT_TRUE( rig.offer( kBob, tradeID, kSocketedBlade, 1 )._result.hasError( OnlineError::kInsufficientFunds ) );
+    SW_EXPECT_TRUE( rig.offer( kAlice, tradeID, "item.blade_master-0000000000000001", 1 )._result.hasError( OnlineError::kInsufficientFunds ) );
+    SW_EXPECT_FALSE( rig.offer( kAlice, tradeID, kSocketedBlade, 2 )._result == TradeResult::Ok );
+    const TradeCompletion refused = rig.offer( kAlice, tradeID, kBoundBlade, 1 );
+    SW_EXPECT_TRUE( refused._result == TradeResult::NotTradable );
+    SW_REQUIRE_TRUE( refused._snapshot._arrSide[0]._listLeg.size() == 1 );
+    SW_EXPECT_EQUAL( sw::string( "cur.gold" ), refused._snapshot._arrSide[0]._listLeg[0]._assetID.getText() );
+    SW_EXPECT_EQUAL( gold._snapshot._arrSide[0]._offerRevision, refused._snapshot._arrSide[0]._offerRevision );
+}
+
+/** @brief [TradeLogicTest] 장비 개체 이중 사용: 잠근 뒤 다른 길로 넘긴 개체는 정산이 실패하고 상대의 재화가 움직이지 않는다 */
+SW_TEST_CASE( TradeLogicTest, EquipmentMovedAfterLockFailsTheSettlement )
+{
+    TradeWorld            world;
+    TradeFixture&         rig   = world._rig;
+    const LedgerItemState state = makeSocketedState();
+    SW_REQUIRE_TRUE( mintEquipment( world, kAlice, kSocketedBlade, &state, "test/mint/rune" ) == LedgerResult::Ok );
+    const uint64 tradeID = rig.invite( kAlice, kBob )._snapshot._tradeID;
+    SW_REQUIRE_TRUE( rig.respond( kBob, tradeID )._result == TradeResult::Ok );
+    SW_REQUIRE_TRUE( rig.offer( kAlice, tradeID, kSocketedBlade, 1 )._result == TradeResult::Ok );
+    SW_REQUIRE_TRUE( rig.offer( kBob, tradeID, "cur.gem", 20 )._result == TradeResult::Ok );
+    SW_REQUIRE_TRUE( rig.lock( kAlice, tradeID )._result == TradeResult::Ok );
+    const TradeCompletion locked = rig.lock( kBob, tradeID );
+    SW_REQUIRE_TRUE( locked._result == TradeResult::Ok );
+    const TradeCompletion first = rig.confirm( kAlice, locked._snapshot );
+    world.spend( kAlice, kSocketedBlade, 1 ); // 잠근 뒤 다른 곳에서 썼다
+
+    const TradeCompletion failed = rig.confirm( kBob, first._snapshot );
+    SW_EXPECT_TRUE( failed._result.hasError( OnlineError::kInsufficientFunds ) );
+    SW_EXPECT_TRUE( failed._snapshot._state == TradeState::Failed );
+    SW_EXPECT_EQUAL( int64( 50 ), world.getBalanceOf( kBob, "cur.gem" ) );
+    SW_EXPECT_EQUAL( int64( 0 ), world.getBalanceOf( kBob, kSocketedBlade ) );
+}
+
+/** @brief [TradeLogicTest] 장비 개체 발행: 상태 없이 · 같은 id 를 다시 · 한 요청에 두 번은 거절하고, 같은 분개 키는 재생이며 내용이 다르면 거절이다. 귀속은 계정 사이를 건너지 못한다 */
+SW_TEST_CASE( TradeLogicTest, EquipmentIsMintedOnceWithState )
+{
+    TradeWorld            world;
+    const LedgerItemState state = makeSocketedState();
+    SW_EXPECT_TRUE( mintEquipment( world, kAlice, kSocketedBlade, nullptr, "test/mint/none" ) == LedgerResult::Invalid );
+    bool bReplayed = true;
+    SW_REQUIRE_TRUE( mintEquipment( world, kAlice, kSocketedBlade, &state, "test/mint/rune", &bReplayed ) == LedgerResult::Ok );
+    SW_EXPECT_FALSE( bReplayed );
+    SW_EXPECT_TRUE( mintEquipment( world, kAlice, kSocketedBlade, &state, "test/mint/rune", &bReplayed ) == LedgerResult::Ok );
+    SW_EXPECT_TRUE( bReplayed );
+    LedgerItemState tampered = state;
+    tampered._enhanceLevel   = 9;
+    SW_EXPECT_TRUE( mintEquipment( world, kAlice, kSocketedBlade, &tampered, "test/mint/rune" ) == LedgerResult::JournalKeyReused );
+    SW_EXPECT_TRUE( mintEquipment( world, kBob, kSocketedBlade, &tampered, "test/mint/again" ) == LedgerResult::Invalid );
+    SW_EXPECT_EQUAL( int64( 0 ), world.getBalanceOf( kBob, kSocketedBlade ) );
+
+    // 두 계정에 한 요청으로 — 둘 다 "레코드 없음" 을 읽는 길
+    const LedgerAssetID   twin    = LedgerAssetID::parseOrEmpty( "item.blade_rune-0000000000000003" );
+    LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy();
+    request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( kAlice ), twin, 1 );
+    request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( kBob ), twin, 1 );
+    request._listMintItem = { LedgerItem{ twin, state }, LedgerItem{ twin, state } };
+    request._journalKey   = "test/mint/twin";
+    request._reason       = "test.mint";
+    LedgerTransferResult result;
+    SW_EXPECT_TRUE( Ledger::executeTransfer( world._database, request, result ) == LedgerResult::Invalid );
+
+    LedgerItemState bound;
+    bound._bBound = SW_TRUE;
+    SW_REQUIRE_TRUE( mintEquipment( world, kAlice, kBoundBlade, &bound, "test/mint/bound" ) == LedgerResult::Ok );
+    LedgerTransferRequest handOver = LedgerTransferRequest::makeWithoutPolicy();
+    handOver.addPosting( LedgerHolder::makeAccount( kAlice ), LedgerHolder::makeAccount( kBob ), LedgerAssetID::parseOrEmpty( kBoundBlade ), 1 );
+    handOver._journalKey = "test/move/bound";
+    handOver._reason     = "test.move";
+    SW_EXPECT_TRUE( Ledger::executeTransfer( world._database, handOver, result ) == LedgerResult::Invalid );
+    world.spend( kAlice, kBoundBlade, 1 ); // 소각은 된다
+}
+
 SW_TEST_FILE_END()

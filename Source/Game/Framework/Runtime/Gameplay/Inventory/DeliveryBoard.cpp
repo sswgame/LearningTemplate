@@ -45,7 +45,7 @@ namespace sw
         const InventorySlot* pSlot = bag.findSlotWithCount( bagSlot, count );
         if ( pSlot == nullptr )
             return DeliveryResult::NotOwned;
-        if ( bag.getCatalog().isBound( pSlot->_itemID ) )
+        if ( bag.getCatalog().isBound( pSlot->_itemID ) || pSlot->isServerItem() ) // 서버 개체는 서버 거래로만 넘긴다
             return DeliveryResult::Bound;
         const optional<int64> computed = computeFee( distance, bLinked );
         if ( computed.has_value() == false )
