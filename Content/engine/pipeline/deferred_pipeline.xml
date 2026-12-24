@@ -1,4 +1,4 @@
-<RenderPipelineDesc _name="DeferredPipeline" _shadingModel="Deferred">
+<RenderPipelineDesc _base="guid:5363b9b07b39f19f7739e3a91381eb30" _name="DeferredPipeline" _shadingModel="Deferred">
 	<!-- 화면 공간 GI 는 자식 deferred_pipeline_gi.xml 이 그린다. -->
 	<_listUnsupportedFeature>
 		<item>ScreenSpaceGI</item>
@@ -53,10 +53,6 @@
 		                      _clearColor="0.12,0.15,0.18,1"
 		                      _bClearColorSRGB="true"
 		                      _loadOp="Clear" />
-		<RenderPassAttachment _name="TonemapColor" _role="SourceColor" _format="R8G8B8A8_UNORM" _clearColor="0.12,0.15,0.18,1" _loadOp="Clear" _resolutionSpace="Output" />
-		<!-- 후처리 머티리얼(블렌더블) 출력 — 톤맵 앞은 원본(MotionBlurColor)과, 톤맵 뒤는 원본(TonemapColor)과 같은 형식이어야 그릴 머티리얼이 없는 뷰에서 출력이 원본을 가리킨다(검증 3-6). -->
-		<RenderPassAttachment _name="PostMaterialHDRColor" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionSpace="Output" />
-		<RenderPassAttachment _name="PostMaterialLDRColor" _role="SourceColor" _format="R8G8B8A8_UNORM" _clearColor="0.12,0.15,0.18,1" _loadOp="Clear" _resolutionSpace="Output" />
 	</_listAttachment>
 	<_listPass>
 		<RenderGraphPassDesc _name="Shadow"
@@ -768,7 +764,7 @@
 			<_listPermutation />
 		</RenderGraphPassDesc>
 		<!-- 후처리 품질 medium 부터 돈다 — low 면 원본(LitColor)을 그대로 넘긴다(블룸 없음).
-		     블룸 · 외곽선 · 톤맵을 후처리 체인(post_chain.hlsl, 포워드의 Present) 한 패스로 합치지 않는 까닭은 Rendering.md "후처리" 절 — 그림이 같지 않다. -->
+		     블룸 · 외곽선 · 톤맵을 후처리 체인(post_chain.hlsl, 포워드의 Tonemap) 한 패스로 합치지 않는 까닭은 Rendering.md "후처리" 절 — 그림이 같지 않다. -->
 		<RenderGraphPassDesc _name="PostBloom"
 		                     _type="Bloom"
 		                     _vertexEntryPoint="VSMain"
@@ -891,14 +887,8 @@
 			</_listOutput>
 			<_listPermutation />
 		</RenderGraphPassDesc>
-		<!-- 후처리 머티리얼 — 카메라 · 볼륨의 블렌더블(PostProcessValues::_listBlendable)을 자리마다 그린다. 그릴 머티리얼이 없는 뷰는 톤맵 앞 · 뒤 패스가 출력을 원본에 잇고 기록하지 않는다.
-		     톤맵 앞: HDR 장면 색(모션 블러 뒤). 깊이 · G버퍼는 그래프의 "Post Process" 입력 노드가 읽는다. -->
-		<RenderGraphPassDesc _name="PostMaterialBeforeTonemap"
-		                     _type="PostProcessMaterial"
-		                     _blendableLocation="BeforeTonemap"
-		                     _cullMode="None"
-		                     _bEnableDepthTest="false"
-		                     _bEnableDepthWrite="false">
+		<!-- 후처리 출력 사슬(선언은 engine/render/post_output.pipelinebase.xml) — 여기서는 자리와 디퍼드 입력만 적는다. 톤맵 앞 머티리얼의 G버퍼 입력은 그래프의 "Post Process" 입력 노드가 읽는다. -->
+		<RenderGraphPassDesc _name="PostMaterialBeforeTonemap" _after="MotionBlur">
 			<_listInput>
 				<item>MotionBlurColor</item>
 				<item>SceneDepth</item>
@@ -906,94 +896,19 @@
 				<item>GBufferNormal</item>
 				<item>GBufferMaterial</item>
 			</_listInput>
-			<_listOutput>
-				<item>PostMaterialHDRColor</item>
-			</_listOutput>
-			<_listPermutation />
 		</RenderGraphPassDesc>
-		<RenderGraphPassDesc _name="Tonemap"
-		                     _type="Tonemap"
-		                     _vertexEntryPoint="VSMain"
-		                     _pixelEntryPoint="PSMain"
-		                     _cullMode="None"
-		                     _bEnableDepthTest="false"
-		                     _bEnableDepthWrite="false">
+		<RenderGraphPassDesc _name="Tonemap" _after="PostMaterialBeforeTonemap">
 			<_listInput>
 				<item>PostMaterialHDRColor</item>
 				<!-- 보기 모드 Ambient Occlusion · Velocity 만 읽는다(post_grade.hlsli CameraGrade::applyScreenBuffer). 조명 · TAA 가 이미 저장하는 첨부라 대역폭이 늘지 않는다. -->
 				<item>AOColor</item>
 				<item>SceneVelocity</item>
 			</_listInput>
-			<_listOutput>
-				<item>TonemapColor</item>
-			</_listOutput>
-			<!-- FXAA 는 graphics.antiAliasing 이 fxaa 인 뷰만 패스 플래그로 켜진다(TAA 를 고르면 위 TAA 패스가 돈다). -->
-			<_listPermutation>
-				<item>SW_POST_FXAA=1</item>
-			</_listPermutation>
 		</RenderGraphPassDesc>
-		<!-- 톤맵 대신: HDR 원본을 읽어 톤맵 출력 위에 무게만큼 덮는다(머티리얼이 자기 곡선으로 낸다). 출력을 톤맵과 함께 써서 늘 돌고, 그릴 것이 없으면 아무것도 하지 않는다. -->
-		<RenderGraphPassDesc _name="PostMaterialReplacingTonemap"
-		                     _type="PostProcessMaterial"
-		                     _blendableLocation="ReplacingTonemap"
-		                     _cullMode="None"
-		                     _bEnableDepthTest="false"
-		                     _bEnableDepthWrite="false">
-			<_listInput>
-				<item>PostMaterialHDRColor</item>
-				<item>SceneDepth</item>
-			</_listInput>
-			<_listOutput>
-				<item>TonemapColor</item>
-			</_listOutput>
-			<_listPermutation />
-		</RenderGraphPassDesc>
-		<!-- 톤맵 뒤: LDR 색(UI 앞). -->
-		<RenderGraphPassDesc _name="PostMaterialAfterTonemap"
-		                     _type="PostProcessMaterial"
-		                     _blendableLocation="AfterTonemap"
-		                     _cullMode="None"
-		                     _bEnableDepthTest="false"
-		                     _bEnableDepthWrite="false">
-			<_listInput>
-				<item>TonemapColor</item>
-				<item>SceneDepth</item>
-			</_listInput>
-			<_listOutput>
-				<item>PostMaterialLDRColor</item>
-			</_listOutput>
-			<_listPermutation />
-		</RenderGraphPassDesc>
-		<RenderGraphPassDesc _name="Present"
-		                     _type="Present"
-		                     _vertexEntryPoint="VSMain"
-		                     _pixelEntryPoint="PSMain"
-		                     _cullMode="None"
-		                     _bEnableDepthTest="false"
-		                     _bEnableDepthWrite="false">
-			<_listInput>
-				<item>PostMaterialLDRColor</item>
-			</_listInput>
-			<_listOutput>
-				<item>Swapchain</item>
-			</_listOutput>
-			<_listPermutation />
-		</RenderGraphPassDesc>
-		<!-- 화면 2D(UI · 월드 글자) — Present(톤맵) 뒤 같은 출력에 불러온 채 그린다. Swapchain 을 쓰는 마지막 패스여야 한다(스크린샷 캡처 복사도 이 뒤). -->
-		<RenderGraphPassDesc _name="Canvas"
-		                     _type="Canvas"
-		                     _vertexEntryPoint="VSMain"
-		                     _pixelEntryPoint="PSMain"
-		                     _cullMode="None"
-		                     _bEnableDepthTest="false"
-		                     _bEnableDepthWrite="false"
-		                     _blendPreset="Premultiplied">
-			<_listInput />
-			<_listOutput>
-				<item>Swapchain</item>
-			</_listOutput>
-			<_listPermutation />
-		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="PostMaterialReplacingTonemap" _after="Tonemap" />
+		<RenderGraphPassDesc _name="PostMaterialAfterTonemap" _after="PostMaterialReplacingTonemap" />
+		<RenderGraphPassDesc _name="Present" _after="PostMaterialAfterTonemap" />
+		<RenderGraphPassDesc _name="Canvas" _after="Present" />
 	</_listPass>
 	<_listRenderFeatureRef>
 		<item>guid:57bd09488b11feda78cbced691b416fe</item>

@@ -975,11 +975,11 @@ namespace sw
         [[nodiscard]] RenderPassCapability computeRequiredCapabilities() const;
         /** @brief 장치 능력 @p caps 가 받는 패스 능력입니다. 능력과 장치 칸의 대응은 `computeRequiredCapabilities` 와 같은 표 한 곳이다. */
         [[nodiscard]] static RenderPassCapability computeSupportedCapabilities( const RHICapabilities& caps );
-        /** @brief 이 패스가 HDR 색을 톤맵하는지 반환합니다. Tonemap 이거나 퍼뮤테이션 `kPostTonemapDefine` 을 켠 Present(후처리 체인)입니다. */
+        /** @brief 이 패스가 HDR 색을 톤맵하는지 반환합니다. 표시 부호화만 하는 것(`kPostDisplayEncodeDefine`)이 아닌 Tonemap 이거나, 퍼뮤테이션 `kPostTonemapDefine` 을 켠 Present(후처리 체인)입니다. */
         [[nodiscard]] bool usesTonemap() const;
         /**
          * @brief 이 패스가 보기 모드의 화면 버퍼를 출력 대신 낼 수 있는지 반환합니다(post_grade.hlsli `CameraGrade::applyScreenBuffer` 를 부르는 패스).
-         * @details 톤맵하는 패스와, 톤맵 없이 퍼뮤테이션 `kPostDisplayEncodeDefine` 으로 표시 부호화만 하는 Present(2D · 툰)다.
+         * @details 톤맵하는 패스와, 톤맵 없이 퍼뮤테이션 `kPostDisplayEncodeDefine` 으로 표시 부호화만 하는 Tonemap(2D · 툰) · Present 다.
          */
         [[nodiscard]] bool supportsScreenBufferView() const;
         /** @brief 퍼뮤테이션 목록에 @p define 이 켜져 있는지입니다("이름" 또는 "이름=값"의 이름 부분을 견준다 — 셰이더는 `defined()` 로 본다). */

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- CRT 화면(post_process_screen_filter.hlsl) — 곡면 · 주사선 · 형광체 줄. 카메라 · 볼륨의 _listBlendable 에 BeforeTonemap(모든 파이프라인이 그리는 자리, AfterTonemap 은 디퍼드만)으로 넣는다. -->
+<!-- CRT 화면(post_process_screen_filter.hlsl) — 곡면 · 주사선 · 형광체 줄. 카메라 · 볼륨의 _listBlendable 에 BeforeTonemap(기본 자리)으로 넣는다. -->
 <MaterialDef formatVersion="0" name="PostProcessCRT" shaderPath="guid:0d3c77ae032616bebb489f1182ef0129" surfaceModel="Unlit" alphaMode="Opaque">
 	<_properties>
 		<item name="_pixelHeight" type="Range" defaultValue="0" min="0" max="2000" displayName="Pixel Height (0 = off)" group="Post Process"/>

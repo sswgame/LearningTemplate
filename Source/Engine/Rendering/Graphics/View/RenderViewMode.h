@@ -114,8 +114,8 @@ namespace sw
     enum class RenderViewModePass : uint8
     {
         Any,          ///< 장면 지오메트리 패스만으로 보인다(표면 define · PSO 조정).
-        ScreenBuffer, ///< 화면 버퍼를 합성하는 패스(`RenderGraphPassDesc::supportsScreenBufferView`). 톤맵 패스이거나 톤맵 없이 표시 부호화만 하는 Present 다.
-        Tonemap,      ///< 노출을 거는 톤맵 패스(`RenderGraphPassDesc::usesTonemap`). 표시 부호화만 하는 Present 는 노출을 걸지 않으므로 맞지 않는다.
+        ScreenBuffer, ///< 화면 버퍼를 합성하는 패스(`RenderGraphPassDesc::supportsScreenBufferView`). 톤맵 패스이거나 톤맵 없이 표시 부호화만 하는 Tonemap · Present 다.
+        Tonemap,      ///< 노출을 거는 톤맵 패스(`RenderGraphPassDesc::usesTonemap`). 표시 부호화만 하는 패스는 노출을 걸지 않으므로 맞지 않는다.
     };
 
     /** @brief 보기 모드 하나의 테이블 항목입니다. 셰이더 define, PSO 조정, 후처리가 한 항목에 들어 있습니다. 이름은 리플렉션 열거자 이름(`getEnumName`)이다. */

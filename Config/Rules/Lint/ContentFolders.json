@@ -87,6 +87,7 @@
         ".sql": "sql",
         ".meshlod.xml": "render",
         ".renderfeature.xml": "render",
+        ".pipelinebase.xml": "render",
         ".blendpresets.xml": "render",
         ".minigame.xml": "minigames",
         ".areas.xml": "data",

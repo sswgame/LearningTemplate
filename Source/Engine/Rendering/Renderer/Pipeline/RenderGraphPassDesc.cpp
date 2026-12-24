@@ -156,13 +156,14 @@ namespace sw
     bool RenderGraphPassDesc::usesTonemap() const
     {
         if ( _type == RenderPassKind::Tonemap )
-            return true;
+            return hasPermutationDefine( kPostDisplayEncodeDefine ) == false;
         return _type == RenderPassKind::Present && hasPermutationDefine( kPostTonemapDefine );
     }
 
     bool RenderGraphPassDesc::supportsScreenBufferView() const
     {
-        return usesTonemap() || ( _type == RenderPassKind::Present && hasPermutationDefine( kPostDisplayEncodeDefine ) );
+        const bool bPostChainKind = _type == RenderPassKind::Tonemap || _type == RenderPassKind::Present;
+        return usesTonemap() || ( bPostChainKind && hasPermutationDefine( kPostDisplayEncodeDefine ) );
     }
 
     bool RenderGraphPassDesc::hasPermutationDefine( string_view define ) const
