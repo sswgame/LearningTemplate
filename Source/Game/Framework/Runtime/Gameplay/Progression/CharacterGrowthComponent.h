@@ -31,6 +31,8 @@ namespace sw
     class Ability;
     class AbilitySystemComponent;
     struct AbilityEffectDef;
+    class PlayerStats;
+    struct StatChange;
 
     /** @brief 점수를 쓸 수 있는 스탯 하나입니다. 걸 이펙트의 레벨이 `쓴 점수 + 1` 입니다(레벨 1 의 값은 0 으로 적는다). */
     REFLECT()
@@ -42,6 +44,25 @@ namespace sw
         hashed_string _statID{}; ///< `_stat` 은 Windows CRT 매크로다
         PROPERTY( Required )
         CatalogKey<AbilityEffectDef> _effect{};
+    };
+
+    /**
+     * @brief 계정의 다른 캐릭터가 키운 레벨에서 받는 연계 기술 하나입니다(메이플스토리의 링크 스킬에서 따온 규칙).
+     * @details 연계 레벨은 `min( 기록 / _levelStep, _maxLevel )` 이고 걸 이펙트의 레벨은 연계 레벨 + 1 입니다(레벨 1 의 값은 0).
+     */
+    REFLECT()
+    struct SW_GAME_API GrowthLinkDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _statID{}; ///< 기부 캐릭터가 최고 레벨을 적는 `Max` 통계
+        PROPERTY( Required )
+        CatalogKey<AbilityEffectDef> _effect{};
+        PROPERTY( Min = 1 )
+        int32 _levelStep{ 30 }; ///< 연계 레벨 하나에 드는 기부 캐릭터 레벨
+        PROPERTY( Min = 1 )
+        int32 _maxLevel{ 2 };
     };
 
     /** @brief 스탯 하나에 쓴 점수입니다. */
@@ -150,6 +171,13 @@ namespace sw
         void setRules( const ExperienceCurveParams& levelCurve, int32 statPointsPerLevel, int32 skillPointsPerLevel, const hashed_string& levelEffect,
                        const vector<GrowthStatDef>& listStat );
         void setSkillTreeID( const hashed_string& treeID ) { _skillTree = CatalogKey<SkillTreeDef>( treeID ); }
+        /** @brief 계정 기록을 직접 정합니다(테스트). nullptr 이면 `PlayerStatsSubsystem` 의 통계를 씁니다. `onBeginPlay` 앞에 부릅니다. */
+        void setStats( PlayerStats* pStats ) { _pStatsOverride = pStats; }
+        void setLinkRules( const hashed_string& record, const vector<GrowthLinkDef>& listLink )
+        {
+            _linkRecord = record;
+            _listLink   = listLink;
+        }
         void setProficiencyRules( const vector<hashed_string>& listAbility, const ExperienceCurveParams& proficiencyCurve, int32 experiencePerUse );
 
     private:
@@ -161,6 +189,11 @@ namespace sw
         /** @brief 레벨 · 스탯 이펙트를 맞춥니다. */
         void syncAttributes();
         void handleAbilityEnded( const Ability& ability, bool bWasCancelled );
+        /** @brief 계정 통계입니다. 통계를 쓰지 않는 호스트면 nullptr 입니다. */
+        PlayerStats* findStats() const;
+        /** @brief 내 레벨을 기록에 올리고, 다른 캐릭터의 기록만큼 연계 이펙트를 맞춥니다. */
+        void syncLinks();
+        void handleStatChanged( const StatChange& change );
 
     private:
         PROPERTY( CustomState )
@@ -186,6 +219,10 @@ namespace sw
         ExperienceCurveParams _proficiencyCurve{ 100.0f, 1.0f, 0.0f, 10 };
         PROPERTY( Min = 0 )
         int32 _proficiencyExperiencePerUse{ 1 };
+        PROPERTY()
+        hashed_string _linkRecord{}; ///< 내 레벨을 적는 통계(비면 기부하지 않는다). 같은 id 의 연계는 받지 않는다
+        PROPERTY()
+        vector<GrowthLinkDef> _listLink{};
 
         PROPERTY( Transient )
         SharedAssetRef<SkillTreeCatalog> _pSkillTreeShared{};
@@ -193,6 +230,10 @@ namespace sw
         const SkillTreeCatalog* _pCatalogOverride{ nullptr };
         PROPERTY( Transient )
         Subscription _abilityEndedSubscription{};
+        PROPERTY( Transient )
+        PlayerStats* _pStatsOverride{ nullptr };
+        PROPERTY( Transient )
+        Subscription _statChangedSubscription{};
     };
 
     /** @brief `growth.addExperience` 의 칸입니다. */
