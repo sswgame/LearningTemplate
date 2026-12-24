@@ -372,6 +372,41 @@ SW_TEST_CASE( KartTrackTest, BoostPadOncePerEntry )
 }
 
 /**
+ * @brief [KartTrackTest] 활공 판은 차를 띄우고 낮은 중력으로 내려오게 한다. 착지하면 끝난다
+ */
+SW_TEST_CASE( KartTrackTest, GlidePadLaunchesAndLands )
+{
+    sw::KartBoostPadDef pad;
+    pad._at              = 0.25f;
+    pad._launchSpeed     = 5.0f;
+    pad._glideGravity    = 10.0f;
+    sw::KartTrackDef def = KartTestUtil::makeRingDef( 3, {} );
+    def._listBoostPad.push_back( pad );
+    sw::KartTrack track;
+    SW_REQUIRE_TRUE( track.initialize( def ) );
+
+    sw::KinematicVehicleMotor motor;
+    motor.setGround( &track );
+    motor.reset( track.sample( track.getLength() * 0.25f )._position, 0.0f );
+    int32 lastPad = -1;
+    SW_REQUIRE_TRUE( track.applyBoostPad( motor, lastPad ) );
+    SW_EXPECT_TRUE( motor.isAirborne() );
+
+    // 올라갔다 내려오는 데 2 * 5 / 10 = 1 초. 차의 낙하 중력(25)이면 0.4 초라 0.8 초 뒤에도 떠 있으면 낮은 중력이다.
+    const sw::StepSeconds step{ 1.0f / 60.0f };
+    for ( int32 frame = 0; frame < 48; ++frame )
+    {
+        motor.update( sw::KinematicVehicleInput{}, step );
+    }
+    SW_EXPECT_TRUE( motor.isAirborne() );
+    for ( int32 frame = 0; frame < 30; ++frame )
+    {
+        motor.update( sw::KinematicVehicleInput{}, step );
+    }
+    SW_EXPECT_FALSE( motor.isAirborne() );
+}
+
+/**
  * @brief [KartTrackTest] 속도 배율: 길 밖, 결승선을 넘어 감긴 구간, 옆 비킴 범위. 결함: 한 바퀴를 모두 덮는 구간(0..1)이 감으면 길이 0 이 되어 시작점에서만 걸렸다
  */
 SW_TEST_CASE( KartTrackTest, SpeedScaleZones )

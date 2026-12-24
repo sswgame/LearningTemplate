@@ -170,7 +170,7 @@ namespace sw
             template <bool kCollect>
             static bool validateTypeRanges( const TypeInfo& typeInfo, const void* pInstance, const string& prefix, vector<string>* pOutListError, const vector<RestoredPropertyValue>* pListRestored )
             {
-                for ( const PropertyInfo& prop : typeInfo.getPropertiesWithBase() )
+                for ( const PropertyInfo& prop : typeInfo.getProperties() )
                 {
                     if ( validatePropertyRange<kCollect>( prop, pInstance, prefix, pOutListError, pListRestored ) == false )
                         return false;

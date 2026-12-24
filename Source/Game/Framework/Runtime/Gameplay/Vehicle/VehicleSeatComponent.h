@@ -37,6 +37,7 @@ namespace sw
 namespace sw
 {
     struct GameObjectUnloadInfo;
+    struct TraversalContacts;
 
     class PawnComponent;
     class VehicleSeatComponent;
@@ -146,6 +147,10 @@ namespace sw
         const hashed_string&    getRiderPoseParameter() const { return _riderPoseParameter; }
         float32                 getEnterDistance() const { return _enterDistance; }
         void                    setEnterDistance( float32 distance ) { _enterDistance = distance; }
+        /** @brief 핸들 · 발판의 가운데(탈것 기준)와 두 손 · 두 발의 좌우 간격 절반을 정합니다. 간격 0 은 그 쪽이 없는 좌석입니다. */
+        void setLimbPoints( const float3& handPoint, float32 handSpread, const float3& footPoint, float32 footSpread );
+        /** @brief 탈것 월드 변환 @p vehicleWorld 에서 앉은 사람의 손 · 발이 닿을 점입니다. */
+        TraversalContacts computeLimbContacts( const float4x4& vehicleWorld ) const;
         /** @brief 매끄럽게 한 좌석 가속도입니다(탈것 기준 — x 오른쪽, y 위, z 앞, m/s²). 비었거나 아직 두 걸음을 재지 않았으면 0 입니다. */
         const float3& getRideAcceleration() const { return _rideAcceleration; }
         /** @brief 지금 탑승자 기울임입니다(x 앞으로 숙임, y 왼쪽 기울임, rad). */
@@ -183,6 +188,8 @@ namespace sw
         void handleUnloading( const GameObjectUnloadInfo& info );
         /** @brief 탑승자의 소켓 변환에 기울임을 얹고 애니메이터 파라미터를 씁니다. */
         void applyRiderLean( GameObjectManager& manager );
+        /** @brief 탑승자 리그의 손 · 발 대상에 핸들 · 발판을 넣습니다(표시 전용). */
+        void applyRiderLimbContacts( GameObjectManager& manager );
 
     private:
         PROPERTY( Category = "Seat", DisplayName = "Socket", Tooltip = "Socket on the vehicle's appearance the rider binds to (empty: Seat Offset on the vehicle root)" )
@@ -195,6 +202,14 @@ namespace sw
         float3 _exitOffset{ -1.5f, 0.0f, 0.0f };
         PROPERTY( Category = "Seat", DisplayName = "Enter Distance", Min = 0.0, Tooltip = "How close the rider must be to the vehicle to get on", Units = m )
         float32 _enterDistance{ 3.0f };
+        PROPERTY( Category = "Seat", DisplayName = "Hand Grip Point", Tooltip = "Middle of the steering wheel or handlebar in vehicle space (rider hand IK)", Units = m )
+        float3 _handGripPoint{ 0.0f, 1.2f, 0.5f };
+        PROPERTY( Category = "Seat", DisplayName = "Hand Grip Spread", Min = 0.0, Tooltip = "Half distance between the two hands; 0 = no hand IK", Units = m )
+        float32 _handGripSpread{ 0.0f };
+        PROPERTY( Category = "Seat", DisplayName = "Foot Rest Point", Tooltip = "Middle of the pedals or footrest in vehicle space (rider foot IK)", Units = m )
+        float3 _footRestPoint{ 0.0f, 0.2f, 0.6f };
+        PROPERTY( Category = "Seat", DisplayName = "Foot Rest Spread", Min = 0.0, Tooltip = "Half distance between the two feet; 0 = no foot IK", Units = m )
+        float32 _footRestSpread{ 0.0f };
         PROPERTY( Category = "Seat", DisplayName = "Ride Feel", Tooltip = "How the seat acceleration leans the rider, kicks the camera and drives the ride sounds" )
         RideFeelSettings _rideFeel{};
 

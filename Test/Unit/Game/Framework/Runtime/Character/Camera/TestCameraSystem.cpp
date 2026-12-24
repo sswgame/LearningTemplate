@@ -94,6 +94,16 @@ SW_TEST_CASE( CameraSystemTest, ViewDirectorIsUnique )
     pSecondRig->addComponent<CameraComponent>()->setRole( CameraRole::Game );
     SW_REQUIRE_NOT_NULL( pSecondRig->addComponent<CameraDirectorComponent>() );
     SW_EXPECT_NULL( CameraDirectorComponent::findViewDirector( manager ) );
+
+    // 분할 화면: 플레이어의 카메라 매니저가 뷰 타깃으로 삼은 디렉터를 고른다 — 디렉터가 여럿이어도 중복이 아니다. 매니저가 없는 플레이어는 없다.
+    GameObject* pPlayer = manager.createGameObject( hashed_string( "Player" ) );
+    SW_REQUIRE_NOT_NULL( pPlayer );
+    pPlayer->addComponent<CameraComponent>()->setRole( CameraRole::Game );
+    CameraManagerComponent* pCameraManager = pPlayer->addComponent<CameraManagerComponent>();
+    SW_REQUIRE_NOT_NULL( pCameraManager );
+    pCameraManager->setViewTarget( pSecondRig->getHandle() );
+    SW_EXPECT_TRUE( CameraDirectorComponent::findViewDirector( manager ) == pSecondRig->getComponent<CameraDirectorComponent>() );
+    SW_EXPECT_NULL( CameraDirectorComponent::findViewDirector( manager, 1 ) );
 }
 
 /** @brief [CameraSystemTest] 카메라 매니저 없이 디렉터만 있는 씬도 흔들림 채널을 듣는다. 그 카메라를 보는 매니저가 생기면 매니저만 더하고, 플레이가 끝나면 듣지 않는다 */

@@ -94,6 +94,10 @@ namespace sw
         float32 _width{ 4.0f };
         PROPERTY( Min = 0.0, Units = s )
         Duration _duration{ Duration::fromSeconds( 1 ) }; ///< 부스트 시간
+        PROPERTY( Min = 0.0, Tooltip = "Upward speed given by a glide pad (m/s, 0 is a plain boost pad)" )
+        float32 _launchSpeed{ 0.0f };
+        PROPERTY( Min = 0.1, Tooltip = "Fall gravity while gliding from this pad (m/s^2)" )
+        float32 _glideGravity{ 8.0f };
     };
 } // namespace sw
 

@@ -56,6 +56,16 @@ namespace sw
             return true;
         }
 
+        bool findHitResponse( int32 hitIndex, JRPGDefenseResponse& outResponse, float32& outOffset ) const override
+        {
+            const size_t step = static_cast<size_t>( _owner.getParty().getMemberCount() + 1 + hitIndex );
+            if ( step >= _owner._listTimingPressed.size() || _owner._listTimingPressed[step] == SW_FALSE )
+                return false;
+            outResponse = static_cast<JRPGDefenseResponse>( _owner._listTimingResponse[step] );
+            outOffset   = _owner._listTimingOffset[step];
+            return true;
+        }
+
     private:
         const JRPGGameModeComponent& _owner;
     };
@@ -219,7 +229,8 @@ namespace sw
             resolveRound();
             return true;
         }
-        const size_t stepCount = static_cast<size_t>( getParty().getMemberCount() ) + 1; // 멤버마다의 공격과 막기 하나
+        const size_t stepCount = static_cast<size_t>( computeTimingStepCount() );
+        _listTimingResponse.assign( stepCount, static_cast<uint8>( JRPGDefenseResponse::Parry ) );
         _listTimingOffset.assign( stepCount, 0.0f );
         _listTimingPressed.assign( stepCount, SW_FALSE );
         _phase = JRPGGamePhase::Timing;
@@ -231,14 +242,27 @@ namespace sw
     {
         const JRPGParty& party = getParty();
         if ( step >= party.getMemberCount() )
-            return step == party.getMemberCount();
+            return step < computeTimingStepCount();
         return party.getMember( step ).isAlive() && getBattle().getCommands()[static_cast<size_t>( step )]._kind == JRPGCommandKind::Attack;
+    }
+
+    int32 JRPGGameModeComponent::computeTimingStepCount() const
+    {
+        int32 hitCount = 0;
+        for ( const JRPGEnemyState& enemy : getBattle().getEnemies() )
+        {
+            const JRPGEnemyDef* pEnemy = enemy.isAlive() ? _pCatalog->findEnemy( enemy._enemyID ) : nullptr;
+            if ( pEnemy != nullptr )
+                hitCount = MathUtil::max( hitCount, static_cast<int32>( pEnemy->_listHit.size() ) );
+        }
+        return getParty().getMemberCount() + 1 + hitCount;
     }
 
     void JRPGGameModeComponent::advanceTiming( int32 firstStep )
     {
-        _timingElapsed = 0.0f;
-        for ( int32 step = firstStep; step <= getParty().getMemberCount(); ++step )
+        _timingElapsed        = 0.0f;
+        const int32 stepCount = computeTimingStepCount();
+        for ( int32 step = firstStep; step < stepCount; ++step )
         {
             if ( isTimingStep( step ) == false )
                 continue;
@@ -258,15 +282,17 @@ namespace sw
         battle.setTimingInput( nullptr ); // 누름은 이 라운드의 것이다(도망친 라운드에는 없다)
         _listTimingOffset.clear();
         _listTimingPressed.clear();
+        _listTimingResponse.clear();
         settleBattle();
     }
 
-    bool JRPGGameModeComponent::submitTiming()
+    bool JRPGGameModeComponent::submitTiming( JRPGDefenseResponse response )
     {
         if ( isMatchInProgress() == false || _phase != JRPGGamePhase::Timing )
             return false;
-        _listTimingOffset[static_cast<size_t>( _timingStep )]  = _timingElapsed - _timingTarget.toSecondsFloat32();
-        _listTimingPressed[static_cast<size_t>( _timingStep )] = SW_TRUE;
+        _listTimingOffset[static_cast<size_t>( _timingStep )]   = _timingElapsed - _timingTarget.toSecondsFloat32();
+        _listTimingPressed[static_cast<size_t>( _timingStep )]  = SW_TRUE;
+        _listTimingResponse[static_cast<size_t>( _timingStep )] = static_cast<uint8>( response );
         advanceTiming( _timingStep + 1 );
         return true;
     }
@@ -501,6 +527,7 @@ namespace sw
         {
             queueBattleSound( event );
             _timedCount += event._kind == JRPGBattleEvent::Kind::TimedHit || event._kind == JRPGBattleEvent::Kind::TimedBlock ? 1 : 0;
+            _counterCount += event._kind == JRPGBattleEvent::Kind::CounterAttack ? 1 : 0;
             if ( event._kind == JRPGBattleEvent::Kind::Defeated )
                 SW_LOG_INFO_ID( "JRPG.Defeated", "[JRPG] '%#' is down", event._id.c_str() );
         }
@@ -658,8 +685,11 @@ namespace sw
         // 자리는 상태 칸이라 앞에서 읽혔다. 길 밖 · NaN 은 길 자르기를 망치니 고쳐 받지 않고 거절한다(걸음 몫은 그 칸의 코덱이 거절한다).
         if ( io.check( AABB2D{ _walkSettings._min, _walkSettings._max }.contains( _playerPosition ) ) == false )
             return;
-        const size_t stepCount    = static_cast<size_t>( party.getMemberCount() ) + 1;
-        const bool   bTimingValid = _listTimingOffset.size() == stepCount && _listTimingPressed.size() == stepCount && static_cast<size_t>( _timingStep ) < stepCount;
-        io.check( _phase != JRPGGamePhase::Timing || bTimingValid );
+        if ( _phase != JRPGGamePhase::Timing )
+            return;
+        const size_t stepCount    = static_cast<size_t>( computeTimingStepCount() );
+        const bool   bListsSized  = _listTimingOffset.size() == stepCount && _listTimingPressed.size() == stepCount && _listTimingResponse.size() == stepCount;
+        const bool   bTimingValid = bListsSized && static_cast<size_t>( _timingStep ) < stepCount;
+        io.check( bTimingValid );
     }
 } // namespace sw

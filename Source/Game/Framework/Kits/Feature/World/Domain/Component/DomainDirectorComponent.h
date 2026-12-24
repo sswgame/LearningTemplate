@@ -41,6 +41,8 @@ namespace sw
         ~DomainDirectorComponent() override;
 
         void onBeginPlay() override;
+        /** @brief 디렉터만 지워지면 연 영역을 모두 닫습니다(참가자를 돌려보내고 하위 레벨을 내린다). 씬 정리 · 모듈 다시 읽기는 지움 표시가 없어 건드리지 않는다. */
+        void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
         /** @brief @p caster 가 영역 @p defID 를 엽니다(게임 스레드 · 틱 밖). 규칙이 거절하면 까닭을 남기고 false 입니다. 새 세계는 하위 레벨을 다 읽은 뒤에 참가자가 옮겨집니다. */

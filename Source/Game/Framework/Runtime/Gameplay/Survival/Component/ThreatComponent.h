@@ -1,0 +1,103 @@
+/**
+ * @file ThreatComponent.h
+ * @brief 좀비 · 괴물 하나의 규칙입니다. 소리 · 모습을 따라 모이고, 바리케이드를 부수고, 닿으면 욕구 행동(물림)을 겁니다.
+ * @details 괴물마다 다른 규칙은 데이터입니다: 보면 멈춤(우는 천사 · 리썰 컴퍼니의 코일 머리), 빛에 굳음(리틀 나이트메어), 청각만(눈먼 사냥꾼, 시야 거리 0),
+ *          잡히면 직전 지점으로(`RetryPointComponent`). 감각은 `AIPerception` 한 벌을 씁니다.
+ */
+#pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Math/Math.h"
+#include "Core/Math/Radians.h"
+#include "Core/String/Name/hashed_string.h"
+
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Object/Component/Component.h"
+
+#include "Game/Framework/Runtime/Character/AI/AIPerception.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    class GameObject;
+    class GameObjectManager;
+
+    /**
+     * @class ThreatComponent
+     * @brief 감각으로 사냥감을 쫓는 적 하나입니다. 틱은 시간만 재고, 판단과 남의 상태 고치기는 프레임 시스템이 `update` 로 합니다.
+     */
+    REFLECT( Category = "Survival", DisplayName = "Threat", Tooltip = "A zombie or monster that follows noise and sight, breaks barricades and bites what it reaches" )
+    class SW_GAME_API ThreatComponent : public Component
+    {
+    public:
+        REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( ThreatComponent );
+
+        explicit ThreatComponent( GameObject& owner );
+        ~ThreatComponent() override = default;
+
+        void onRegister( GameObjectManager& manager ) override;
+        void onUnregister( GameObjectManager& manager ) override;
+        void onTick( TickContext& context ) override;
+        void onWorldOriginShifted( const float3& delta ) override { _goal += delta; }
+
+        /** @brief 감지 · 이동 · 공격 한 걸음입니다. 게임 스레드, 틱 밖(프레임 시스템 · 테스트). */
+        void update( GameObjectManager& manager );
+
+        /** @brief @p watcher 가 @p watcherForward 를 볼 때 @p target 이 시야 반각 @p halfAngle 안이면 true 입니다(수평). */
+        static bool isFacing( const float3& watcher, const float3& watcherForward, const float3& target, Radians halfAngle );
+
+        /** @brief 쫓던 자리를 절대 자리로 싣습니다(저장한 때와 불러온 때의 월드 원점이 다를 수 있다). */
+        SW_DECLARE_STATE_IO_IN_PLACE();
+
+    private:
+        /** @brief 감각 기억에서 쫓을 자리를 고르고, 공격 거리 안에서 보이는 가장 가까운 대상을 돌려줍니다(없으면 nullptr). */
+        GameObject* pickGoal( GameObjectManager& manager, const float3& eye );
+        /** @brief 감지한 대상 가운데 나를 보고 있는 것이 있으면 true 입니다. */
+        bool isWatched( const GameObjectManager& manager, const float3& eye ) const;
+        /** @brief 다음 걸음이 서 있는 바리케이드에 막히면 그것을 치고 true 를 반환합니다. */
+        bool attackBarrier( GameObjectManager& manager, const float3& position, const float3& next );
+        void bite( GameObject& victim );
+
+    private:
+        PROPERTY( Category = "Senses", DisplayName = "Team", Min = 0, Max = 3 )
+        uint8 _team{ 1 };
+        PROPERTY( Category = "Senses", DisplayName = "Senses" )
+        AIPerceptionSettings _senses{};
+        PROPERTY( Category = "Move", DisplayName = "Move Speed", Min = 0.0 )
+        float32 _moveSpeed{ 1.5f };
+        PROPERTY( Category = "Rule", DisplayName = "Freeze When Watched", Min = 0, Max = 1 )
+        uint8 _bFreezeWhenWatched{ SW_FALSE };
+        PROPERTY( Category = "Rule", DisplayName = "Watch Half Angle", Min = 0.0, Max = 180.0 )
+        Radians _watchHalfAngle{ Radians::fromDegrees( 45.0f ) };
+        PROPERTY( Category = "Rule", DisplayName = "Freeze Above Light", Min = 0.0, Tooltip = "Light exposure at or above which it cannot move or bite; 0 ignores light" )
+        float32 _freezeLight{ 0.0f };
+        PROPERTY( Category = "Attack", DisplayName = "Attack Range", Min = 0.0, Units = m )
+        float32 _attackRange{ 1.2f };
+        PROPERTY( Category = "Attack", DisplayName = "Attack Cooldown", Min = 0.1, Units = s )
+        Duration _attackCooldownDuration{ Duration::fromSeconds( 2 ) };
+        PROPERTY( Category = "Attack", DisplayName = "Bite Action", Tooltip = "Needs action applied to what it bites; empty for none" )
+        hashed_string _biteAction{};
+        PROPERTY( Category = "Attack", DisplayName = "Barrier Damage", Min = 0.0 )
+        float32 _barrierDamage{ 10.0f };
+        PROPERTY( Category = "Attack", DisplayName = "Sends Back", Min = 0, Max = 1, Tooltip = "A caught victim restarts at its retry point" )
+        uint8 _bSendsBack{ SW_FALSE };
+
+        PROPERTY( RuntimeState, Min = 0, Max = 1 )
+        uint8 _bFrozen{ SW_FALSE };
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _attackCount{ 0 };
+        PROPERTY( RuntimeState, Min = 0, Max = 1 )
+        uint8 _bHasGoal{ SW_FALSE };
+        PROPERTY( CustomState )
+        float3 _goal{};
+        PROPERTY( RuntimeState, Min = 0.0 )
+        float32 _cooldownLeft{ 0.0f };
+        PROPERTY( Transient )
+        float32 _frameTime{ 0.0f };
+        PROPERTY( Transient )
+        AIPerception _perception; ///< 감각 기억(싣지 않는다)
+    };
+} // namespace sw

@@ -97,10 +97,10 @@ SW_TEST_CASE( FindInterfaceTest, InterfaceTypeAndTableAreRegistered )
     SW_EXPECT_TRUE( pInterface->hasFlag( TypeDescFlag::kInterface ) );
     SW_EXPECT_FALSE( pInterface->canConstruct() );
 
-    const TypeInterfaceTable& table = CountSourceTestComponent::StaticType()->getInterfacesWithBase();
+    const TypeInterfaceTable& table = CountSourceTestComponent::StaticType()->getInterfaces();
     SW_REQUIRE_EQUAL( 1u, table.size() );
     SW_EXPECT_TRUE( table.begin()->_interfaceName == pInterface->_fullyQualifiedName );
-    SW_EXPECT_TRUE( PlainInterfaceTestComponent::StaticType()->getInterfacesWithBase().empty() );
+    SW_EXPECT_TRUE( PlainInterfaceTestComponent::StaticType()->getInterfaces().empty() );
     // 포트 멤버는 칸이 아니다 — 직렬화 · 인스펙터에 실리지 않는다
     SW_EXPECT_NULL( CountSourceTestComponent::StaticType()->findProperty( hashed_string( "_countSourcePort" ) ) );
     // 포트는 주인 포인터를 든다 — 복사되면 옛 주인을 가리키므로 형식이 막는다
@@ -178,10 +178,11 @@ SW_TEST_CASE( FindInterfaceTest, ExportingTheSameInterfaceTwiceIsReported )
     registry.registerClass( merged );
     const TypeInfo* pMerged = registry.findType( hashed_string( "swtest::InterfaceMerged" ) );
     SW_REQUIRE_NOT_NULL( pMerged );
-    const TypeInterfaceTable& table = pMerged->getInterfacesWithBase();
+    const TypeInterfaceTable& table = pMerged->getInterfaces();
     SW_REQUIRE_EQUAL( 2u, table.size() );
     SW_EXPECT_TRUE( table.begin()->_interfaceName == hashed_string( "swtest::IFirst" ) ); // 기반 먼저
     SW_EXPECT_EQUAL( 16u, table.find( hashed_string( "swtest::ISecond" ) )->_portOffset );
+    SW_EXPECT_EQUAL( 1u, pMerged->getInterfaces( TypeScope::Own ).size() ); // 자기 표는 기반 것을 뺀다
 
     TypeInfo twice            = merged;
     twice._name               = hashed_string( "InterfaceTwice" );

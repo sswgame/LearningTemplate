@@ -22,7 +22,6 @@
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/FrameJob.h"
 #include "Engine/Base/FrameTimeBudget.h"
-#include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -49,6 +48,7 @@
 #include "Engine/World/Object/GameObject/Tick/ISceneFrameSystem.h"
 #include "Engine/World/Object/GameObject/Tick/SceneFrameSystemList.h"
 #include "Engine/World/Object/GameObject/Tick/SceneTickScheduler.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -196,6 +196,7 @@ namespace sw
      */
     struct GameObjectManager::State
     {
+        SceneTimeClocks         _timeClocks;  ///< 씬의 시계 트리(`getTimeClocks`). 컴포넌트가 정지 구독을 쥐므로 맨 앞에 둔다(가장 늦게 사라진다)
         WorldOrigin             _worldOrigin; ///< 오브젝트 자리가 기준한 월드 원점(`getWorldOrigin`)
         SceneTransformHierarchy _transformHierarchy;
         SceneMoveDispatch       _moveDispatch; ///< 구독자(씬 서브시스템)보다 먼저 서고 나중에 내려간다
@@ -219,7 +220,8 @@ namespace sw
         vector<uint64> _listDestroyedObjectID;
 
         State( GameObjectManager& manager, StructuralChangeBuffer& structuralChangeBuffer, ObjectIDAllocatorSubsystem& objectIDAllocator, const SceneEngineSubsystems& services )
-            : _worldOrigin{}
+            : _timeClocks{}
+            , _worldOrigin{}
             , _transformHierarchy{}
             , _moveDispatch{}
             , _primitiveRegistry{}
@@ -280,7 +282,6 @@ namespace sw
         , _bBuiltOnWorker{ static_cast<uint8>( TaskSubsystem::isOnPoolWorkerThread() ? SW_TRUE : SW_FALSE ) }
         , _updateCount{ 0 }
         , _runningUpdateCount{ 0 }
-        , _timeDilation{ 1.0f }
         , _deferredRegistrationDepth{ 0 }
         , _listDeferredRegister{}
         , _listDeferredPostLoad{}
@@ -357,6 +358,16 @@ namespace sw
         if ( index >= _listFrameViewCamera.size() )
             return nullptr;
         return static_cast<const CameraComponent*>( resolveComponent( _listFrameViewCamera[index] ) ); // 칸에는 카메라만 넣는다
+    }
+
+    void GameObjectManager::setPendingViewCamera( const CameraComponent* pCamera )
+    {
+        _pendingViewCamera = pCamera != nullptr ? pCamera->getHandle() : ComponentHandle{};
+    }
+
+    const CameraComponent* GameObjectManager::getPendingViewCamera() const
+    {
+        return static_cast<const CameraComponent*>( resolveComponent( _pendingViewCamera ) ); // 칸에는 카메라만 넣는다
     }
 
     void GameObjectManager::validateSceneSubsystemJobs() const
@@ -1023,18 +1034,20 @@ namespace sw
         SW_ASSERT( false && "typed component handle resolved to another type" );
     }
 
-    bool GameObjectManager::setTimeDilation( float32 dilation )
+    SceneTimeClocks& GameObjectManager::getTimeClocks()
     {
-        const bool bInRange = GameTimeScaleSubsystem::kMinScale <= dilation && dilation <= GameTimeScaleSubsystem::kMaxScale; // NaN 은 비교가 모두 거짓이라 걸린다
-        if ( bInRange == false )
-            return false;
-        _timeDilation = dilation;
-        return true;
+        return _pState->_timeClocks;
+    }
+
+    const SceneTimeClocks& GameObjectManager::getTimeClocks() const
+    {
+        return _pState->_timeClocks;
     }
 
     void GameObjectManager::update( GameSeconds hostDeltaTime )
     {
-        const GameSeconds deltaTime{ hostDeltaTime.count() * _timeDilation };
+        _pState->_timeClocks.beginFrame( hostDeltaTime );
+        const GameSeconds deltaTime = _pState->_timeClocks.getDelta( SceneTimeClocks::kWorldClock );
         ++_updateCount;
         if ( deltaTime > GameSeconds{} )
             ++_runningUpdateCount;
@@ -1099,7 +1112,7 @@ namespace sw
             }
             case SceneFrameStep::TickPrePhysics:
             {
-                _pState->_tickScheduler.advanceTime( deltaTime ); // 두 틱 단계가 같은 프레임 시간을 본다 — 오브젝트가 없어도 흐른다(주기의 위상이 씬의 시간이다)
+                _pState->_tickScheduler.setFrameTimes( _pState->_timeClocks.getFrameTimes() ); // 두 틱 단계가 같은 프레임 시간을 본다
                 // 오브젝트가 없으면 컴포넌트 틱만 건너뛴다(적용 · 병합 · 파괴는 늘 돈다).
                 if ( _pState->_registry.hasMergedObjects() )
                     _pState->_tickScheduler.tickPhase( 0, static_cast<uint32>( TickGroup::PostPhysics ) );

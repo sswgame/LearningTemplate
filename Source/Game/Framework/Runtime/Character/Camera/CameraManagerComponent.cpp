@@ -267,16 +267,24 @@ namespace sw
         // 대기 뷰는 컷 뒤 이 매니저의 카메라가 그린다 — 그 카메라가 실제로 그린 뷰의 비로 투영한다(분할 화면 칸 · 세로 화면). 아직 그린 적이 없으면 비를 모르므로 미리 보지 않는다.
         const CameraComponent* pOwnCamera  = owner.getComponent<CameraComponent>();
         const float32          drawnAspect = pOwnCamera != nullptr ? pOwnCamera->getDrawnAspect() : 0.0f;
-        if ( pPendingCamera == nullptr || drawnAspect <= 0.0f )
+        if ( pPendingCamera == nullptr )
         {
             clearPendingLODView();
+            return;
+        }
+        // 뷰 목록(스트리밍 원점)은 화면 비를 몰라도 자리만으로 미리 올린다. LOD 뷰는 투영이 있어야 한다.
+        pManager->setPendingViewCamera( pPendingCamera );
+        _bPendingLODViewSet = SW_TRUE;
+        if ( drawnAspect <= 0.0f )
+        {
+            animation.clearPendingLODView();
+            meshLOD.clearPendingView();
             return;
         }
         const LODView pendingView = LODView::make( pPendingCamera->getViewProjectionMatrix( drawnAspect ), pPendingCamera->getCameraPosition() );
         animation.setPendingLODView( pendingView );
         // 메시 LOD 도 그 시점의 단계로 미리 둔다 — 컷 첫 프레임에 단계가 바뀌어 보이지 않게.
         meshLOD.setPendingView( pendingView );
-        _bPendingLODViewSet = SW_TRUE;
     }
 
     void CameraManagerComponent::clearPendingLODView()
@@ -290,5 +298,6 @@ namespace sw
             return;
         pManager->getSubsystem<AnimationSubsystem>().clearPendingLODView();
         pManager->getSubsystem<MeshLODSubsystem>().clearPendingView();
+        pManager->setPendingViewCamera( nullptr );
     }
 } // namespace sw

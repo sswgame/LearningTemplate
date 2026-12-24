@@ -66,6 +66,8 @@ namespace sw
         void           collectNeighborPositions( int32 npcIndex, vector<float3>& outListPosition ) const;
         const NavGrid& getNavGrid() const { return _navGrid; }
         float32        getBodySnapDistance() const { return _bodySnapDistance; }
+        /** @brief 마을 사람 @p npcIndex 의 일정 계산을 간이(지역 단위) 또는 고운 단계로 둡니다. 틱 밖에서 부릅니다. */
+        void setVillagerSimplified( int32 npcIndex, bool bSimplified );
 
     protected:
         [[nodiscard]] bool startGame() override;

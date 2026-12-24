@@ -39,6 +39,20 @@ namespace sw
             SW_LOG_ERROR_ID( "DomainDirector.CatalogNotLoaded", "영역 카탈로그 '%#' 를 읽지 못했습니다", _catalogPath.c_str() );
     }
 
+    void DomainDirectorComponent::onEndPlay()
+    {
+        // 지움 표시는 오브젝트 · 컴포넌트를 지울 때만 붙는다. 모듈 다시 읽기는 열린 영역을 상태로 이어받으므로 닫으면 안 된다.
+        GameObjectManager* const pManager = findMutableManager();
+        if ( isPendingDestroy() && pManager != nullptr )
+        {
+            while ( _tree.getDomains().empty() == false )
+            {
+                close( *pManager, _tree.getDomains().front()._serial );
+            }
+        }
+        Component::onEndPlay();
+    }
+
     void DomainDirectorComponent::onTick( TickContext& context )
     {
         Component::onTick( context );

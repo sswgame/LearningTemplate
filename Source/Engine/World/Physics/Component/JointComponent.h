@@ -43,6 +43,8 @@ namespace sw
         void setRopeLength( float32 length );
         /** @brief Pulley 의 @p index 번째(0 = A, 1 = B) 짐입니다. 없으면 nullptr 입니다. */
         const RigidBodyComponent* findPulleyLoad( uint32 index ) const;
+        /** @brief Pulley 의 @p index 번째(0 = A, 1 = B) 바퀴 점(월드)입니다. 로프 그림이 지나는 점입니다. 배율이 0 이면 false 입니다. */
+        [[nodiscard]] bool tryComputePulleyWheelPoint( uint32 index, float3& outPoint ) const;
         /** @brief 모터를 바꿉니다(Hinge · Slider · Distance). 관절이 있으면 바로 듭니다. */
         void setMotor( PhysicsMotorMode mode, float32 target, float32 maxForce );
         /** @brief Cone 의 스윙 한계를 바꿉니다. */
@@ -53,6 +55,13 @@ namespace sw
         void onRegister( GameObjectManager& manager ) override;
         void onPhysicsFrameBegin( const FixedStepContext& context );
         void releasePhysics( ScenePhysicsSubsystem& physics ) override;
+
+    private:
+        /** @brief 관절 자세 (@p position, @p rotation) 에서 본 @p index 번째 바퀴 점입니다(배율은 보지 않는다). */
+        float3 computeWheelPoint( const float3& position, const quaternion& rotation, uint32 index ) const
+        {
+            return position + float3::transform( index == 0 ? _pulleyPointA : _pulleyPointB, rotation );
+        }
 
     private:
         PROPERTY( Category = "Joint", Tooltip = "Hinge axis / slider axis / twist axis, in this component's space" )

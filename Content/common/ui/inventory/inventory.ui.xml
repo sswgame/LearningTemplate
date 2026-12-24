@@ -35,6 +35,18 @@
 						<ButtonWidget _name="ActDrop" _command="ActDrop">
 							<TextWidget _text="Drop" />
 						</ButtonWidget>
+						<ButtonWidget _name="ActSocket" _command="ActSocket">
+							<TextWidget _text="Socket" />
+						</ButtonWidget>
+						<ButtonWidget _name="ActUnsocket" _command="ActUnsocket">
+							<TextWidget _text="Remove" />
+						</ButtonWidget>
+						<ButtonWidget _name="ActEnhance" _command="ActEnhance">
+							<TextWidget _text="Enhance" />
+						</ButtonWidget>
+						<ButtonWidget _name="ActDisassemble" _command="ActDisassemble">
+							<TextWidget _text="Disassemble" />
+						</ButtonWidget>
 						<ButtonWidget _name="ActClose" _command="ActClose">
 							<TextWidget _text="Cancel" />
 						</ButtonWidget>

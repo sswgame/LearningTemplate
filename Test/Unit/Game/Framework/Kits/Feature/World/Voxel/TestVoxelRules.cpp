@@ -310,6 +310,28 @@ SW_TEST_CASE( VoxelWorldTest, OutsideReadsAirAndRefusesWrites )
     SW_EXPECT_EQUAL( uint32( 1 ), countWorldBlocks( rig._world, rig._water ) );
 }
 
+SW_TEST_CASE( VoxelWorldTest, FallingBlocksSettleThroughAirAndWater )
+{
+    VoxelFixture  rig;
+    VoxelBlockDef sandDef;
+    sandDef._id                 = hashed_string( "sand" );
+    sandDef._name               = "sand";
+    sandDef._bFalls             = true;
+    const VoxelBlockIndex sand  = rig._catalog.addBlock( sandDef ).value();
+    rig.layFloor( 0 );
+    SW_REQUIRE_TRUE( rig._world.setBlock( 5, 2, 5, rig._water ) );
+    SW_REQUIRE_TRUE( rig._world.setBlock( 5, 4, 5, sand ) );
+    SW_REQUIRE_TRUE( rig._world.setBlock( 5, 5, 5, sand ) );
+
+    SW_EXPECT_EQUAL( uint32( 2 ), rig._world.dropFallingBlocks( 5, 4, 5 ) );
+    SW_EXPECT_TRUE( rig._world.getBlock( 5, 1, 5 ) == sand );
+    SW_EXPECT_TRUE( rig._world.getBlock( 5, 2, 5 ) == sand );
+    SW_EXPECT_TRUE( rig._world.getBlock( 5, 4, 5 ) == kVoxelAirBlock );
+    SW_EXPECT_TRUE( rig._world.getBlock( 5, 5, 5 ) == kVoxelAirBlock );
+    // 다시 불러도 움직일 것이 없다.
+    SW_EXPECT_EQUAL( uint32( 0 ), rig._world.dropFallingBlocks( 5, 1, 5 ) );
+}
+
 SW_TEST_CASE( VoxelWorldTest, BoundaryBlockAlsoAdvancesItsNeighborRevision )
 {
     VoxelFixture                              rig;

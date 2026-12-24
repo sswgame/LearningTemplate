@@ -51,7 +51,8 @@ Text = 2
 "Rendering/Visual" = 6                           # 렌더용 씬 컴포넌트: 메시 · 빛 · 프로브 컴포넌트와 LOD · 스트리밍 시스템 — 월드 코어(5)는 이것을 모른다(언리얼 UPrimitiveComponent 는 Engine, 그리는 쪽은 Renderer 로 갈린다). 렌더러(10)가 이것을 읽는다. 2D(스프라이트 · 2D 라이트 · 패럴랙스, 언리얼 Paper2D)는 Rendering/Visual/2D
 "World/Physics" = 6                          # 씬의 바람(World/Physics/Wind)도 여기다 — 천(7) · 식생 · 돛(8)이 읽는 힘의 장이다(언리얼 WindDirectionalSource 가 Engine, Chaos 필드가 물리 쪽에 있는 자리)
 Audio = 6
-"World/TileMap" = 6                          # 2D 그림자 가림막(TileMap/Shadow)도 여기다 — 타일맵 외곽선을 읽는다(Godot TileMap 이 가림막을 내는 자리, 유니티 ShadowCaster2D 도 Tilemap 위다)
+"World/Significance" = 6                     # 중요도 단계 배정(월드 코어만 읽는다). 소비하는 애니메이션(7) · 게임이 위에서 include 한다
+"World/TileMap" = 6                          #2D 그림자 가림막(TileMap/Shadow)도 여기다 — 타일맵 외곽선을 읽는다(Godot TileMap 이 가림막을 내는 자리, 유니티 ShadowCaster2D 도 Tilemap 위다)
 "Net/Network" = 6
 "Gameplay/UserSettings" = 6
 "Net/Server" = 6                           # 전용 서버 운영(HTTP 끝점 · 관리 채널 · 서버 서비스 레지스트리) — 클라이언트 구성이 짓지 않는다(`TargetFolders.json` 의 `_serverOnlyFolders`)
@@ -68,6 +69,7 @@ Animation = 7
 "Rendering/VFX" = 8
 "Gameplay/Sequencer" = 8
 "Gameplay/Dialogue" = 8
+"Gameplay/Time" = 8                               # 객체 시계 · 시간 역행 컴포넌트: 물리(6)의 운동을 기록 · 되돌린다
 UI = 8
 "Diagnostics/Telemetry" = 8                        # 크래시 · 원격 측정은 엔진 전체(사용자 설정 · 하드웨어 · 팩 설정)를 보고한다 — 엔진 루프(11)만 include 한다
 # 9 — 알림 디스패치: 알림 표의 처리기가 소켓 · 맞힘(Character) · 표면(Environment)을 읽는다. 받는 쪽 창구(IAnimationNotifyListener)는 Animation(7)에 있다

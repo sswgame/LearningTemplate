@@ -59,8 +59,8 @@
 | `Animation` | `Animation/Core` · `Animation/Notify` 와 재생 · 스켈레탈 |
 | `Audio` · `UI` | 그 기능 |
 | `Text` | 글자 · `Text/Localization` |
-| `World` | `Object` · `Scene` · `TileMap` · `Environment` · `Destruction` · `Navigation` · `Replay` · `Physics`(`Physics/Cloth`) · `Character` |
-| `Gameplay` | `Behavior` · `Dialogue` · `Sequencer` · `UserSettings` |
+| `World` | `Object` · `Scene` · `TileMap` · `Environment` · `Destruction` · `Navigation` · `Replay` · `Physics`(`Physics/Cloth`) · `Character` · `Significance` |
+| `Gameplay` | `Behavior` · `Dialogue` · `Sequencer` · `Time` · `UserSettings` |
 | `Diagnostics` | `Profiling` · `Observability` · `Telemetry` · `Automation` |
 | `Net` | `Network` · `Server` |
 

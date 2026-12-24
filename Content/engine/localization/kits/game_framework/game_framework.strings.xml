@@ -33,6 +33,31 @@
 			</origins>
 		</entry>
 		<entry key="Customization.Title" source="Wardrobe" />
+		<entry key="Enum.EnhanceResult.Destroyed" source="The item was destroyed.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.EnhanceResult.Downgraded" source="Enhancement failed and the level dropped.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.EnhanceResult.Kept" source="Enhancement failed. The level is unchanged.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.EnhanceResult.None" source="No enhancement yet.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.EnhanceResult.Success" source="Enhancement succeeded.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h</item>
+			</origins>
+		</entry>
 		<entry key="Enum.InventoryCommandResult.EmptySlot" source="The slot is empty.">
 			<origins>
 				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h</item>
@@ -157,6 +182,26 @@
 		<entry key="Enum.ShopPurchaseStatus.Unverified" source="The purchase reply did not match; your wallet was refreshed.">
 			<origins>
 				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
+			</origins>
+		</entry>
+		<entry key="Inventory.DisassembleAccept" source="Disassemble">
+			<origins>
+				<item>Source/Game/Framework/Client/Inventory/InventoryScreen.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Inventory.DisassembleCancel" source="Keep">
+			<origins>
+				<item>Source/Game/Framework/Client/Inventory/InventoryScreen.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Inventory.DisassembleMessage" source="The item turns into materials. This cannot be undone.">
+			<origins>
+				<item>Source/Game/Framework/Client/Inventory/InventoryScreen.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Inventory.DisassembleTitle" source="Disassemble item?">
+			<origins>
+				<item>Source/Game/Framework/Client/Inventory/InventoryScreen.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Inventory.DropTitle" source="Drop how many?">

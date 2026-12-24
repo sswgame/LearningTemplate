@@ -78,7 +78,11 @@ namespace sw
     bool VoxelGameModeComponent::applyBlockEdit( const VoxelCoord& coord, VoxelBlockIndex block )
     {
         // 바뀐 청크와 경계면에 맞닿은 이웃 청크의 판 번호는 월드가 올립니다. 뷰가 그 번호를 보고 다시 메싱합니다.
-        return _world.setBlock( coord, block );
+        if ( _world.setBlock( coord, block ) == false )
+            return false;
+        // 놓은 모래는 그 자리에서, 파낸 자리 위의 모래는 빈 곳으로 내려앉는다.
+        _world.dropFallingBlocks( coord._x, coord._y, coord._z );
+        return true;
     }
 
     AbsolutePosition VoxelGameModeComponent::findSpawnPosition() const

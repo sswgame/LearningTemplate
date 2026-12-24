@@ -91,11 +91,11 @@ namespace sw
         int32 _captiveCount{ 0 }; ///< 마지막으로 손댄 감옥에 갇힌 수
 
         BoundAssetRef<LawCatalog> _pLawCatalog;
-        PROPERTY( Transient )
+        PROPERTY( CustomState )
         unique_ptr<LawState> _pLaw; ///< 판을 열 때 카탈로그로 만든다
-        PROPERTY( Transient )
+        PROPERTY( CustomState )
         unique_ptr<CustodyState> _pCustody; ///< 판을 열 때 카탈로그로 만든다
-        PROPERTY( Transient )
+        PROPERTY( CustomState )
         Wallet _wallet;
     };
 } // namespace sw

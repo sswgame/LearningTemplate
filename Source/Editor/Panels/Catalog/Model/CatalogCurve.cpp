@@ -70,7 +70,7 @@ namespace sw::editor
                 const bool bGradient = pType != nullptr && pType->findCustomMeta( hashed_string( CatalogGradient::kMeta ) ) != nullptr;
                 if ( bGradient == false )
                     return nullopt;
-                const PropertyListView listProperty = pType->getPropertiesWithBase();
+                const PropertyListView listProperty = pType->getProperties();
                 const PropertyInfo*    pProperty    = pType->findPropertyByNameText( childName );
                 if ( listProperty.size() != CatalogGradient::kChannelCount || pProperty == nullptr )
                     return nullopt;

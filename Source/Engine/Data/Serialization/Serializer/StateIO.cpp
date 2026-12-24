@@ -208,7 +208,7 @@ namespace sw
                     pContext->addError( "StateIO.StateTypeTooDeep", "%# (%#)", type._fullyQualifiedName.c_str(), constant::reflection::kValueLimits._maxDepth );
                     return;
                 }
-                for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
+                for ( const PropertyInfo& prop : type.getProperties() )
                 {
                     if ( isCarried( prop, bStateRoleOnly ) == false )
                         continue;
@@ -879,7 +879,7 @@ namespace sw
             bitRunCount = 0;
         };
 
-        for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
+        for ( const PropertyInfo& prop : type.getProperties() )
         {
             if ( Internal::isCarried( prop, bStateRoleOnly ) == false )
                 continue;

@@ -42,6 +42,24 @@
 			<TextWidget _name="CaptureGoal" _text="{bind:_captureGoal}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
 				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="408,80" _offsetMax="468,116" />
 			</TextWidget>
+			<TextWidget _text="Dex" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="1,0" _anchorMax="1,0" _offsetMin="-280,40" _offsetMax="-200,76" />
+			</TextWidget>
+			<TextWidget _name="DexCaught" _text="{bind:_dexCaughtCount}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="1,0" _anchorMax="1,0" _offsetMin="-200,40" _offsetMax="-140,76" />
+			</TextWidget>
+			<TextWidget _text="/" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="1,0" _anchorMax="1,0" _offsetMin="-140,40" _offsetMax="-120,76" />
+			</TextWidget>
+			<TextWidget _name="DexSeen" _text="{bind:_dexSeenCount}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="1,0" _anchorMax="1,0" _offsetMin="-120,40" _offsetMax="-60,76" />
+			</TextWidget>
+			<CanvasPanel _visibility="{bind:_tradeVisibility}">
+				<_slot _anchorMin="0,0" _anchorMax="1,1" _offsetMin="0,0" _offsetMax="0,0" />
+				<TextWidget _text="Trade with the collector (Y)" _styleClass="hud" _visibility="HitTestInvisible">
+					<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,160" _offsetMax="528,196" />
+				</TextWidget>
+			</CanvasPanel>
 			<CanvasPanel _visibility="{bind:_exploreVisibility}">
 				<_slot _anchorMin="0,0" _anchorMax="1,1" _offsetMin="0,0" _offsetMax="0,0" />
 				<TextWidget _text="Walk the glade to meet wild monsters" _styleClass="hud" _visibility="HitTestInvisible">

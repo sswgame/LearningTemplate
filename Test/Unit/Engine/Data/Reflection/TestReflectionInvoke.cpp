@@ -22,7 +22,7 @@ namespace
     const sw::FunctionInfo* findInvokeDemoMethod( const sw::hashed_string& name )
     {
         const sw::TypeInfo* pType = sw::InvokeDemoSubject::StaticType();
-        return pType != nullptr ? pType->findMethod( name ) : nullptr;
+        return pType != nullptr ? pType->findMethod( name, sw::TypeScope::Own ) : nullptr;
     }
 } // namespace
 
@@ -251,7 +251,7 @@ SW_TEST_CASE( ReflectionInvokeTest, MulticastDelegatePropertyIsReflectedAsEvent 
 {
     const sw::TypeInfo* pType = sw::InvokeDemoSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    const sw::EventInfo* pEvent = pType->findEventInHierarchy( "_onHpChanged" );
+    const sw::EventInfo* pEvent = pType->findEvent( "_onHpChanged" );
     SW_REQUIRE_NOT_NULL( pEvent );
     SW_REQUIRE_EQUAL( 2u, pEvent->getParameterCount() );
     SW_EXPECT_EQUAL( sw::string( "newHp" ), pEvent->_listParameter[0]._name );
@@ -261,7 +261,7 @@ SW_TEST_CASE( ReflectionInvokeTest, MulticastDelegatePropertyIsReflectedAsEvent 
     SW_EXPECT_NOT_NULL( pEvent->_listParameter[1]._pType );
     SW_EXPECT_EQUAL( sw::string( "Events" ), pEvent->_metadata->getEditor()._category );
 
-    const sw::EventInfo* pDied = pType->findEvent( "_onDied" );
+    const sw::EventInfo* pDied = pType->findEvent( "_onDied", sw::TypeScope::Own );
     SW_REQUIRE_NOT_NULL( pDied );
     SW_EXPECT_EQUAL( 0u, pDied->getParameterCount() );
 
@@ -277,7 +277,7 @@ SW_TEST_CASE( ReflectionInvokeTest, EventBindsBroadcastsAndUnbindsByName )
     sw::InvokeDemoSubject subject;
     const sw::TypeInfo*   pType = sw::InvokeDemoSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    const sw::EventInfo* pEvent = pType->findEventInHierarchy( "_onHpChanged" );
+    const sw::EventInfo* pEvent = pType->findEvent( "_onHpChanged" );
     SW_REQUIRE_NOT_NULL( pEvent );
 
     sw::vector<sw::ReflectedValue> listReceived;
@@ -335,8 +335,8 @@ SW_TEST_CASE( ReflectionInvokeTest, EventBindsToFunctionByName )
     sw::InvokeDemoSubject target;
     const sw::TypeInfo*   pType = sw::InvokeDemoSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    const sw::EventInfo*    pEvent    = pType->findEventInHierarchy( "_onHpChanged" );
-    const sw::EventInfo*    pDied     = pType->findEventInHierarchy( "_onDied" );
+    const sw::EventInfo*    pEvent    = pType->findEvent( "_onHpChanged" );
+    const sw::EventInfo*    pDied     = pType->findEvent( "_onDied" );
     const sw::FunctionInfo* pReportHp = findInvokeDemoMethod( "reportHp" );
     const sw::FunctionInfo* pDescribe = findInvokeDemoMethod( "describe" );
     SW_REQUIRE_NOT_NULL( pEvent );

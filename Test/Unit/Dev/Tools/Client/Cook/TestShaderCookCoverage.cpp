@@ -92,7 +92,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
     }
 
     uint32 shaderFieldCount = 0;
-    for ( const PropertyInfo& property : EngineDefaultAssets::StaticType()->getPropertiesWithBase() )
+    for ( const PropertyInfo& property : EngineDefaultAssets::StaticType()->getProperties() )
     {
         const string_view name = property._name.view();
         if ( property._typeName != hashed_string( "DataPath" ) || name.substr( 0, 7 ) != "_shader" )

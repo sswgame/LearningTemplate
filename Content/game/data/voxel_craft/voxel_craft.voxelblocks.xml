@@ -8,7 +8,7 @@
   <Block id="grass" name="Grass" top="0" bottom="2" side="1" hardness="0.6" drop="dirt"/>
   <Block id="dirt" name="Dirt" tile="2" hardness="0.5"/>
   <Block id="stone" name="Stone" tile="3" hardness="1.5" drop="cobblestone"/>
-  <Block id="sand" name="Sand" tile="4" hardness="0.5"/>
+  <Block id="sand" name="Sand" tile="4" hardness="0.5" falls="true"/>
   <Block id="water" name="Water" tile="5" solid="false" opaque="false" breakable="false" color="1,1,1,0.7"/>
   <Block id="bedrock" name="Bedrock" tile="6" breakable="false"/>
   <Block id="log" name="Oak Log" top="8" bottom="8" side="7" hardness="1.0"/>

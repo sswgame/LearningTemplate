@@ -5,6 +5,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/World/Object/Component/SceneLinkTransform.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
@@ -214,13 +215,58 @@ namespace sw
         _worldPosition += delta;
     }
 
-    void CharacterController2DComponent::onPrePhysicsStep( const FixedStepContext& context )
+    void CharacterController2DComponent::onLinkTraversed( const GameObject& traveler, const SceneLinkTransform& link )
     {
-        ScenePhysicsSubsystem& physics        = context.getPhysics();
-        const float32          fixedDeltaTime = context.getFixedDeltaTime().count();
-        IPhysicsScene2D*       pScene         = physics.findScene2D();
+        if ( &traveler != &getOwner() )
+            return;
+        // 캡슐은 늘 곧게 선다 — 링크가 돌린 몸 회전에서 요만 남긴다(3D 와 같다).
+        float3     bodyPosition{};
+        float3     bodyScale{};
+        quaternion bodyRotation{};
+        if ( decomposeWorldMatrix( bodyPosition, bodyRotation, bodyScale ) )
+            setLocalRotation( float3{ 0.0f, SceneLinkTransform::computeUprightYaw( bodyRotation ), 0.0f } );
+
+        const float3 velocity = link.mapDirection( float3{ _airVelocity, _verticalSpeed, 0.0f } );
+        _airVelocity          = velocity._x;
+        _verticalSpeed        = velocity._y;
+        _frameSurfaceVelocity = link.mapDirection( float3{ _frameSurfaceVelocity, 0.0f, 0.0f } )._x;
+        if ( link.isTilted() )
+        {
+            _bGrounded        = SW_FALSE;
+            _state._bGrounded = false;
+        }
+        _commandSlot.edit( [&link]( CharacterCommand2D& command )
+        {
+            command._moveVelocity  = link.mapDirection( float3{ command._moveVelocity, 0.0f, 0.0f } )._x;
+            const float3 launch    = link.mapDirection( float3{ command._pendingLaunch._x, command._pendingLaunch._y, 0.0f } );
+            command._pendingLaunch = float2{ launch._x, launch._y };
+        } );
+
+        ScenePhysicsSubsystem* const pPhysics = getScenePhysics();
+        IPhysicsScene2D* const       pScene   = pPhysics != nullptr ? pPhysics->findScene2D() : nullptr;
         if ( pScene == nullptr || _character.isValid() == false )
             return;
+        // 물리 프레임 사이에 불려도 이번 프레임 끝이 옛 자리를 쓰지 않게 보간하는 두 자리를 함께 놓는다.
+        const float3 arrival = getWorldPosition();
+        _state._position     = float2{ arrival._x, arrival._y };
+        _previousPosition    = _state._position;
+        _worldPosition       = arrival;
+        pScene->setCharacterPosition( _character, _state._position );
+    }
+
+    void CharacterController2DComponent::onPrePhysicsStep( const FixedStepContext& context )
+    {
+        ScenePhysicsSubsystem& physics = context.getPhysics();
+        IPhysicsScene2D*       pScene  = physics.findScene2D();
+        if ( pScene == nullptr || _character.isValid() == false )
+            return;
+        // 이 캐릭터의 스텝 시간은 오브젝트 배속만큼이다(3D 와 같다). 멈춘 시계는 스텝을 돌지 않고 입력 칸을 남긴다.
+        const float32 fixedDeltaTime = context.getFixedDeltaTime().count() * getOwner().computeTimeScale();
+        if ( fixedDeltaTime <= 0.0f )
+        {
+            _previousPosition = _state._position;
+            return;
+        }
         float32 moveVelocity = 0.0f;
         float32 jumpSpeed    = 0.0f;
         float2  launch{};

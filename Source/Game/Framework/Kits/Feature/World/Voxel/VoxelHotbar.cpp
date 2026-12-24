@@ -32,7 +32,7 @@ namespace sw
         for ( int32 index = 0; index < kSlotCount; ++index )
         {
             // 세이브에는 번호가 아니라 id 를 적는다(`VoxelWorld` 팔레트와 같은 까닭 — 마인크래프트 인벤토리도 아이템 이름을 적는다).
-            hashed_string blockID = _bar.getEntry( index )._id;
+            hashed_string blockID = _bar.getEntry( index )._entryID;
             int32&        count   = _arrCount[index];
             io.value( blockID );
             io.value( count );
@@ -59,7 +59,7 @@ namespace sw
         int32 remaining = count;
         for ( int32 index = 0; index < kSlotCount && remaining > 0; ++index )
         {
-            if ( _arrCount[index] == 0 || _bar.getEntry( index )._id != blockID )
+            if ( _arrCount[index] == 0 || _bar.getEntry( index )._entryID != blockID )
                 continue;
             const int32 moved = MathUtil::min( remaining, kMaxStack - _arrCount[index] );
             _arrCount[index] += moved;
@@ -104,7 +104,7 @@ namespace sw
         const QuickSlotEntry entry = _bar.getEntry( index );
         if ( entry.isEmpty() || _pCatalog == nullptr )
             return VoxelHotbarSlot{};
-        const optional<VoxelBlockIndex> block = _pCatalog->findBlockIndex( entry._id );
+        const optional<VoxelBlockIndex> block = _pCatalog->findBlockIndex( entry._entryID );
         if ( block.has_value() == false )
             return VoxelHotbarSlot{};
         return VoxelHotbarSlot{ *block, _arrCount[index] };
@@ -118,7 +118,7 @@ namespace sw
         int32 count = 0;
         for ( int32 index = 0; index < kSlotCount; ++index )
         {
-            if ( _bar.getEntry( index )._id == blockID )
+            if ( _bar.getEntry( index )._entryID == blockID )
                 count += _arrCount[index];
         }
         return count;

@@ -70,6 +70,10 @@ namespace
     <entry key="Defeated">JRPGDefeated</entry>
     <entry key="FleeFailed">JRPGRefused</entry>
     <entry key="Fled">JRPGFled</entry>
+    <entry key="Parried"></entry>
+    <entry key="Dodged"></entry>
+    <entry key="Jumped"></entry>
+    <entry key="CounterAttack"></entry>
   </_arrEventSound>
   <_listHero><item>guard</item><item>lamp</item></_listHero>
   <_listBoss><item>hollow</item></_listBoss>
@@ -106,6 +110,10 @@ namespace
     <entry key="Defeated">JRPGDefeated</entry>
     <entry key="FleeFailed">JRPGRefused</entry>
     <entry key="Fled">JRPGFled</entry>
+    <entry key="Parried"></entry>
+    <entry key="Dodged"></entry>
+    <entry key="Jumped"></entry>
+    <entry key="CounterAttack"></entry>
   </_arrEventSound>
   <_listHero><item>guard</item><item>lamp</item></_listHero>
   <_listBoss><item>hollow</item></_listBoss>
@@ -414,6 +422,10 @@ SW_TEST_CASE( JRPGGameModeTest, AutoPlayWinsTheTrail )
     <entry key="Defeated">JRPGDefeated</entry>
     <entry key="FleeFailed">JRPGRefused</entry>
     <entry key="Fled">JRPGFled</entry>
+    <entry key="Parried"></entry>
+    <entry key="Dodged"></entry>
+    <entry key="Jumped"></entry>
+    <entry key="CounterAttack"></entry>
   </_arrEventSound>
 </JRPGGameModeComponent>)" )
                          .isRead() );

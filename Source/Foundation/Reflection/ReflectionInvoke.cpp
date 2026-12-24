@@ -114,7 +114,7 @@ namespace sw
     ReflectCallResult ReflectionInvoke::callByName( const TypeInfo& type, void* pInstance, const hashed_string& functionName, const vector<ReflectedValue>& listArgument,
                                                     ReflectedValue* pOutResult )
     {
-        const FunctionInfo* pFunction = type.findMethodInHierarchy( functionName );
+        const FunctionInfo* pFunction = type.findMethod( functionName );
         if ( pFunction == nullptr )
             return ReflectCallResult::NotBound;
         return call( *pFunction, pInstance, listArgument, pOutResult );
@@ -161,7 +161,7 @@ namespace sw
     Subscription ReflectionInvoke::registerEventFunction( const EventInfo& event, void* pSource, const TypeInfo& targetType, const hashed_string& functionName,
                                                           void* pTarget )
     {
-        const FunctionInfo* pFunction = targetType.findMethodInHierarchy( functionName );
+        const FunctionInfo* pFunction = targetType.findMethod( functionName );
         if ( pFunction == nullptr || canBindEventToFunction( event, *pFunction ) == false )
         {
             SW_LOG_ERROR_ID( "Reflection.EventBindRejected", "Event '%#' cannot call '%#::%#' - no such function or its parameters do not take the event arguments", event._name.c_str(),
@@ -174,7 +174,7 @@ namespace sw
         const uint32    functionCount = pFunction->getParameterCount();
         const auto      forward       = [pTargetType, functionName, pTarget, functionCount]( const vector<ReflectedValue>& listArgument )
         {
-            const FunctionInfo* pCurrent = pTargetType->findMethodInHierarchy( functionName );
+            const FunctionInfo* pCurrent = pTargetType->findMethod( functionName );
             if ( pCurrent == nullptr )
                 return;
             const size_t                 passCount = listArgument.size() < functionCount ? listArgument.size() : functionCount;

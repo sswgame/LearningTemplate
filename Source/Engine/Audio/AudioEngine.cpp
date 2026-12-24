@@ -630,7 +630,7 @@ namespace sw
         pushCommand( std::move( command ) );
     }
 
-    void AudioEngine::setEmitter( AudioEmitterID emitterID, const float3& position, const float3& velocity )
+    void AudioEngine::setEmitter( AudioEmitterID emitterID, const float3& position, const float3& velocity, float32 playbackRate )
     {
         if ( emitterID.isValid() == false )
             return;
@@ -638,6 +638,7 @@ namespace sw
         command._emitterID = emitterID;
         command._position  = position;
         command._velocity  = velocity;
+        command._value     = MathUtil::max( playbackRate, 0.0f );
         pushCommand( std::move( command ) );
     }
 
@@ -938,10 +939,11 @@ namespace sw
             }
             case CommandKind::SetEmitter:
             {
-                EmitterRecord& record   = _mapEmitter[command._emitterID];
-                record._state._position = command._position;
-                record._state._velocity = command._velocity;
-                record._bRemoved        = false;
+                EmitterRecord& record       = _mapEmitter[command._emitterID];
+                record._state._position     = command._position;
+                record._state._velocity     = command._velocity;
+                record._state._playbackRate = command._value;
+                record._bRemoved            = false;
                 break;
             }
             case CommandKind::SetEmitterPropagation:
@@ -1196,6 +1198,20 @@ namespace sw
         float32           pitch     = slot._pitchRatio;
         float32           lowPassHz = AudioMath::kFilterOpenHz;
         slot._distance              = 0.0f;
+
+        // 에미터 오브젝트의 시간 배율은 공간화 여부와 무관하다. 0(멈춤 · 되감기)이면 음을 내지 않는다.
+        if ( slot._emitterID.isValid() )
+        {
+            const auto itRate = _mapEmitter.find( slot._emitterID );
+            if ( itRate != _mapEmitter.end() )
+            {
+                const float32 rate = itRate->second._state._playbackRate;
+                if ( rate > 0.0f )
+                    pitch *= rate;
+                else
+                    volume = 0.0f;
+            }
+        }
 
         const bool bSpatial = slot._attenuationIndex.has_value() && slot._emitterID.isValid();
         if ( bSpatial )

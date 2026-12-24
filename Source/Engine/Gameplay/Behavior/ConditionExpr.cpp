@@ -144,7 +144,7 @@ namespace sw
             {
                 // `only` 식에서는 인자 없는 등록 이름도 그 조건의 인자다(태그 값이 게임 조건 이름과 같아도 게임 조건을 부르지 않는다)
                 const ConditionEntry* pEntry      = _pNames->_bOnlyCondition ? nullptr : ConditionRegistry::find( name );
-                const bool            bNoArgument = pEntry != nullptr && pEntry->_pArgsOps->_pfnGetType()->getPropertiesWithBase().empty();
+                const bool            bNoArgument = pEntry != nullptr && pEntry->_pArgsOps->_pfnGetType()->getProperties().empty();
                 if ( bNoArgument )
                 {
                     emitCall( *pEntry, {} );

@@ -1,0 +1,85 @@
+#include "pch.h"
+
+#include "Core/Math/MathUtil.h"
+
+#include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
+#include "Game/Framework/Runtime/Gameplay/Vehicle/AircraftComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Vehicle/AircraftFlightDef.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+SW_TEST_FILE_BEGIN( TestAircraftFlight )
+
+namespace
+{
+    constexpr sw::float32 kGravity = 9.81f;
+    constexpr sw::float32 kStep    = 1.0f / 60.0f;
+} // namespace
+
+SW_TEST_CASE( AircraftFlightTest, RotorcraftHoversWithoutInputAndClimbsWithCollective )
+{
+    sw::AircraftFlightDef flight;
+    flight._kind = sw::AircraftKind::Rotorcraft;
+    sw::float32              throttle = 0.0f;
+    const sw::AircraftStep   hover    = flight.step( sw::AircraftInput{}, sw::AircraftAxes{}, sw::float3{}, kGravity, kStep, throttle );
+    SW_EXPECT_NEAR( kGravity, hover._acceleration._y, 0.001f );
+    SW_EXPECT_NEAR( 0.0f, hover._angularVelocity.getLength(), 0.001f );
+
+    sw::AircraftInput up;
+    up._lift = 1.0f;
+    const sw::AircraftStep climb = flight.step( up, sw::AircraftAxes{}, sw::float3{}, kGravity, kStep, throttle );
+    SW_EXPECT_NEAR( kGravity + flight._climbAcceleration, climb._acceleration._y, 0.001f );
+}
+
+SW_TEST_CASE( AircraftFlightTest, FixedWingNeedsAirspeedForLiftAndControl )
+{
+    sw::AircraftFlightDef flight;
+    flight._aero._liftCoefficient = 0.025f;
+    sw::float32       throttle    = 0.0f;
+    sw::AircraftInput pull;
+    pull._lift                    = 1.0f;
+    pull._pitch                   = 1.0f;
+    const sw::AircraftStep idle = flight.step( pull, sw::AircraftAxes{}, sw::float3{}, kGravity, kStep, throttle );
+    SW_EXPECT_NEAR( flight._throttleRate * kStep, throttle, 0.0001f );
+    SW_EXPECT_NEAR( 0.0f, idle._angularVelocity.getLength(), 0.001f ); // 멈춰 있으면 조종면이 듣지 않는다
+    SW_EXPECT_NEAR( 0.0f, idle._acceleration._y, 0.001f );
+
+    const sw::float3       fast{ 0.0f, 0.0f, 25.0f };
+    const sw::AircraftStep flying = flight.step( pull, sw::AircraftAxes{}, fast, kGravity, kStep, throttle );
+    SW_EXPECT_TRUE( flying._acceleration._y > kGravity );
+    SW_EXPECT_TRUE( flying._angularVelocity._x < 0.0f ); // 오른쪽 축 + 가 기수 내림이라 올림은 음수다
+}
+
+// 조종 부호: 오른쪽 기울임은 앞 축 음수, 기운 채 손을 놓으면 수평으로 되돌리고 그쪽으로 돈다.
+SW_TEST_CASE( AircraftFlightTest, RollSignsAutoLevelAndBankTurn )
+{
+    sw::AircraftFlightDef flight;
+    sw::float32           throttle = 0.0f;
+    const sw::float3      fast{ 0.0f, 0.0f, 25.0f };
+    sw::AircraftInput     right;
+    right._roll = 1.0f;
+    SW_EXPECT_TRUE( flight.step( right, sw::AircraftAxes{}, fast, kGravity, kStep, throttle )._angularVelocity._z < 0.0f );
+
+    sw::AircraftAxes tilted; // 오른쪽 날개가 30 도 내려갔다
+    tilted._right = sw::float3{ 0.866f, -0.5f, 0.0f };
+    tilted._up    = sw::float3{ 0.5f, 0.866f, 0.0f };
+    const sw::AircraftStep level = flight.step( sw::AircraftInput{}, tilted, fast, kGravity, kStep, throttle );
+    SW_EXPECT_TRUE( level._angularVelocity._z > 0.0f ); // 왼쪽으로 되돌린다
+    SW_EXPECT_TRUE( level._angularVelocity._y > 0.0f ); // 기운 쪽(오른쪽)으로 돈다
+}
+
+SW_TEST_CASE( AircraftFlightTest, IntentMapsStickAndRudder )
+{
+    sw::ControlIntent intent{};
+    intent._move          = sw::float2{ 0.5f, 1.0f };
+    intent._moveUp        = -1.0f;
+    intent._arrAnalog[1]  = 0.75f;
+    const sw::AircraftInput input = sw::AircraftComponent::toAircraftInput( intent, sw::optional<sw::int32>{ 1 } );
+    SW_EXPECT_NEAR( -1.0f, input._pitch, 0.0001f ); // 앞으로 밀면 기수를 내린다
+    SW_EXPECT_NEAR( 0.5f, input._roll, 0.0001f );
+    SW_EXPECT_NEAR( -1.0f, input._lift, 0.0001f );
+    SW_EXPECT_NEAR( 0.75f, input._yaw, 0.0001f );
+    SW_EXPECT_NEAR( 0.0f, sw::AircraftComponent::toAircraftInput( intent, sw::nullopt )._yaw, 0.0001f );
+}
+
+SW_TEST_FILE_END()

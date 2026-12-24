@@ -101,7 +101,7 @@ namespace sw
             static uint64 computeDefaultHash( const TypeInfo& type, const TypeRegistry& registry, GameObjectManager& scratch )
             {
                 bool bHasAuthored = false;
-                for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
+                for ( const PropertyInfo& prop : type.getProperties() )
                 {
                     bHasAuthored = bHasAuthored || prop._metadata->isAuthored();
                 }

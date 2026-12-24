@@ -119,7 +119,7 @@ namespace sw
             return false;
         }
         const SerializeContext& context      = SerializeContext::getDefault( SerializePurpose::Authoring );
-        const PropertyListView  listProperty = typeInfo.getPropertiesWithBase();
+        const PropertyListView  listProperty = typeInfo.getProperties();
         // 칸마다의 키 이름은 한 번만 만든다.
         vector<string> listKeyName;
         listKeyName.reserve( listProperty.size() );

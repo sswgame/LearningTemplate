@@ -22,6 +22,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
+#include "Game/Framework/Runtime/Character/Combat/HitStopClock.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -233,8 +234,6 @@ namespace sw
         bool advanceFrame();
         /** @brief 닿았음을 표시하고 기술의 `_hitstop` 만큼 멈춥니다. `_bOnHitOnly` 캔슬 창이 열립니다. @p bBlocked 는 가드에 막혔는지 나타냅니다. */
         void registerContact( bool bBlocked );
-        /** @brief 히트스톱을 더 겁니다. 이미 남은 것보다 길 때만 적용합니다. */
-        void applyHitstop( int32 frames );
 
         MovePhase getPhase() const;
         /** @brief 지금 프레임 번호(1 부터, 시작 전 0)입니다. */
@@ -243,8 +242,9 @@ namespace sw
         bool                 isPlaying() const { return _bPlaying == SW_TRUE; }
         bool                 hasContact() const { return _bContact == SW_TRUE; }
         bool                 wasBlocked() const { return _bBlocked == SW_TRUE; }
-        bool                 isInHitstop() const { return _hitstopRemaining > 0; }
-        int32                getHitstopRemaining() const { return _hitstopRemaining; }
+        bool                 isInHitstop() const { return _hitStop.isActive(); }
+        /** @brief 이 기술의 멈춤 시계입니다. */
+        const HitStopClock& getHitStop() const { return _hitStop; }
         /** @brief 지금 프레임에 켜진 히트박스를 @p outListHitbox 에 채우고(먼저 비웁니다) 그 개수를 반환합니다. */
         uint32 collectActiveHitboxes( vector<MoveHitbox>& outListHitbox ) const;
         /** @brief 지금 프레임에 @p moveID 로 캔슬할 수 있으면 true 입니다. */
@@ -269,8 +269,8 @@ namespace sw
         MoveFrameData _move;
         PROPERTY( Min = 0 )
         int32 _frame{ 0 };
-        PROPERTY( Min = 0 )
-        int32 _hitstopRemaining{ 0 };
+        PROPERTY()
+        HitStopClock _hitStop{};
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bPlaying{ SW_FALSE };
         PROPERTY( Min = 0, Max = 1 )

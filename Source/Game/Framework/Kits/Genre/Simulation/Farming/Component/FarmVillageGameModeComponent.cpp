@@ -118,6 +118,11 @@ namespace sw
         }
     }
 
+    void FarmVillageGameModeComponent::setVillagerSimplified( int32 npcIndex, bool bSimplified )
+    {
+        _schedule.setNPCLOD( npcIndex, bSimplified ? ScheduleLOD::Far : ScheduleLOD::Near );
+    }
+
     bool FarmVillageGameModeComponent::startGame()
     {
         const GameStateComponent* pState = GameStateComponent::findOnOwner( *this );

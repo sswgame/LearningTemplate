@@ -72,11 +72,11 @@ namespace sw
                 CharacterEquipmentComponent* const pCharacter = getOwner().getComponent<CharacterEquipmentComponent>();
                 if ( pCharacter == nullptr || pCharacter->isStarted() == false )
                     return QuickSlotResult::Unavailable;
-                const optional<int32> bagSlot = pCharacter->requireBag().findFirstSlot( entry._id );
+                const optional<int32> bagSlot = pCharacter->requireBag().findFirstSlot( entry._entryID );
                 if ( bagSlot.has_value() == false )
                     return QuickSlotResult::Unavailable;
                 InventoryCommand command{};
-                command._equipSlot                            = pCharacter->requireEquipment().findSlotFor( entry._id );
+                command._equipSlot                            = pCharacter->requireEquipment().findSlotFor( entry._entryID );
                 command._kind                                 = command._equipSlot.empty() ? InventoryCommandKind::Use : InventoryCommandKind::Equip;
                 command._fromSlot                             = *bagSlot;
                 const optional<InventoryCommandResult> result = pCharacter->applyCommand( command );
@@ -87,7 +87,7 @@ namespace sw
                 AbilitySystemComponent* const pAbility = getOwner().getComponent<AbilitySystemComponent>();
                 if ( pAbility == nullptr )
                     return QuickSlotResult::Unavailable;
-                const AbilitySpecHandle handle = pAbility->findAbilitySpecHandle( entry._id );
+                const AbilitySpecHandle handle = pAbility->findAbilitySpecHandle( entry._entryID );
                 if ( handle.isValid() == false )
                     return QuickSlotResult::Unavailable;
                 return pAbility->tryActivateAbility( handle ) == AbilityActivationResult::Activated ? QuickSlotResult::Ok : QuickSlotResult::Refused;
@@ -95,9 +95,9 @@ namespace sw
             case QuickSlotKind::Macro:
             {
                 GameMacroComponent* const pMacro = getOwner().getComponent<GameMacroComponent>();
-                if ( pMacro == nullptr || pMacro->findMacro( entry._id ) == nullptr )
+                if ( pMacro == nullptr || pMacro->findMacro( entry._entryID ) == nullptr )
                     return QuickSlotResult::Unavailable;
-                return pMacro->run( entry._id ) ? QuickSlotResult::Ok : QuickSlotResult::Refused;
+                return pMacro->run( entry._entryID ) ? QuickSlotResult::Ok : QuickSlotResult::Refused;
             }
             case QuickSlotKind::Empty:
             {
@@ -114,14 +114,14 @@ namespace sw
         if ( entry._kind == QuickSlotKind::Item )
         {
             const CharacterEquipmentComponent* const pCharacter = getOwner().getComponent<CharacterEquipmentComponent>();
-            return pCharacter != nullptr && pCharacter->isStarted() && pCharacter->requireBag().findFirstSlot( entry._id ).has_value();
+            return pCharacter != nullptr && pCharacter->isStarted() && pCharacter->requireBag().findFirstSlot( entry._entryID ).has_value();
         }
         if ( entry._kind == QuickSlotKind::Ability )
         {
             const AbilitySystemComponent* const pAbility = getOwner().getComponent<AbilitySystemComponent>();
             if ( pAbility == nullptr )
                 return false;
-            const AbilitySpecHandle handle = pAbility->findAbilitySpecHandle( entry._id );
+            const AbilitySpecHandle handle = pAbility->findAbilitySpecHandle( entry._entryID );
             return handle.isValid() && pAbility->canActivateAbility( handle ) == AbilityActivationResult::Activated;
         }
         return false;
@@ -133,7 +133,7 @@ namespace sw
         if ( entry.isEmpty() )
             return string( "(empty)" );
         StringBuilder<constant::buffer::kMax128> builder;
-        builder.appendFormat( "%#:%#", getEnumName( entry._kind ), entry._id.c_str() );
+        builder.appendFormat( "%#:%#", getEnumName( entry._kind ), entry._entryID.c_str() );
         return string( builder.view() );
     }
 

@@ -639,6 +639,37 @@ SW_TEST_CASE( RTSSimulationTest, ReadStateRefusesOutOfRangeValues )
 }
 
 /** @brief [RTSSimulationTest] 8 배속은 30 fps 에서도 8 배다 — 배속을 곱한 델타가 프레임 상한(0.25 초)에 잘리면 7.5 배가 된다. 돌려준 진행 시간은 월드 시각과 같다(감사 K-6) */
+SW_TEST_CASE( RTSSimulationTest, KillsPromoteUnitsAndRaiseDamage )
+{
+    sw::RTSCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText(
+        R"(<RTSCatalog supplyMax="200"><Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" mineralCurrency="Minerals" gasCurrency="Gas" veteranKills="2" veteranMaxRank="1" veteranDamageBonus="0.5"/>)"
+        R"(<Unit id="gunner" name="gunner" hp="200" speed="2" damage="100" range="5" cooldown="0.5" sight="8"/><Unit id="dummy" name="dummy" hp="50" speed="1" sight="2"/></RTSCatalog>)",
+        "RTSSimulationTest" ) );
+    SW_EXPECT_EQUAL( int32( 0 ), catalog.getRules().computeVeteranRank( 1 ) );
+    SW_EXPECT_EQUAL( int32( 1 ), catalog.getRules().computeVeteranRank( 9 ) ); // 최고 계급에서 멈춘다
+
+    sw::optional<sw::RTSSimulation> world;
+    SW_REQUIRE_TRUE( sw::RTSSimulation::tryEmplace( world, catalog, 24, 24 ) );
+    sw::Wallet arrWallet[2];
+    for ( int32 player = 0; player < 2; ++player )
+    {
+        (void)world->addPlayer( player, arrWallet[player], sw::float3{} );
+    }
+    const sw::RTSUnitID gunner = world->spawnUnit( sw::hashed_string( "gunner" ), 0, sw::float3{ 8.5f, 0.0f, 8.5f } );
+    (void)world->spawnUnit( sw::hashed_string( "dummy" ), 1, sw::float3{ 11.5f, 0.0f, 8.5f } );
+    (void)world->spawnUnit( sw::hashed_string( "dummy" ), 1, sw::float3{ 11.5f, 0.0f, 9.5f } );
+    for ( int32 tick = 0; tick < 300; ++tick )
+    {
+        (void)world->update( sw::GameSeconds{ 1.0f / 30.0f }, 1.0f );
+    }
+
+    const sw::RTSUnit* pGunner = world->findUnit( gunner );
+    SW_REQUIRE_TRUE( pGunner != nullptr );
+    SW_EXPECT_EQUAL( int32( 2 ), pGunner->_kills );
+    SW_EXPECT_EQUAL( int32( 1 ), catalog.getRules().computeVeteranRank( pGunner->_kills ) );
+}
+
 SW_TEST_CASE( RTSSimulationTest, SpeedScaleKeepsStepRatio )
 {
     sw::RTSCatalog catalog;

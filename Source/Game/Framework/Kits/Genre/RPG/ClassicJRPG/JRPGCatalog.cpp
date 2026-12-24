@@ -135,6 +135,7 @@ namespace sw
         auto [def, bValid] = XMLFields::readProperties<JRPGEnemyDef>( node, context, &XMLFields::isFieldName<JRPGStats> );
         bValid             = XMLFields::overlayProperties( node, def._stats, context, &XMLFields::isFieldName<JRPGEnemyDef> ) && bValid;
         bValid             = Internal::validateMaxHP( def._stats, node, context ) && bValid;
+        bValid             = GameDataXML::readChildrenInto( node, "Hit", context, def._listHit ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _enemyCatalog );
     }
 

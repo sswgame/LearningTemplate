@@ -52,6 +52,7 @@ namespace sw
     class SceneComponent;
     class SceneMoveDispatch;
     class SceneTickScheduler;
+    class SceneTimeClocks;
     class SceneTransformHierarchy;
     class TagIndex;
     class TickRegistry;
@@ -285,12 +286,13 @@ namespace sw
          */
         void update( GameSeconds deltaTime );
         /**
-         * @brief 이 월드(씬)만의 시간 배율입니다 — `update` 가 받은 프레임 시간에 곱해, 틱 · 고정 스텝 물리 · 애니메이션 · 씬 서비스가 함께 느려집니다(언리얼 `AWorldSettings::TimeDilation`).
-         * @details 엔진 전체 배율(`GameTimeScaleSubsystem`)은 호스트가 프레임 시간에 이미 곱해 넘긴다 — 둘은 곱해진다. 미리보기 씬은 정책의 배율(`ScenePreviewPolicy::_timeScale`)을 따로 쓴다.
-         *          범위는 `GameTimeScaleSubsystem::kMinScale`..`kMaxScale` 이고 밖이면(NaN 포함) 거절해 false 입니다(값은 그대로). 상태가 아니라 서 있는 동안의 값이라 저장하지 않는다 —
-         *          거는 쪽(게임 모드)이 매 프레임 자기 상태에서 다시 정하고, 씬을 나갈 때 1 로 되돌린다.
+         * @brief 이 씬의 시계 트리입니다. 세계 시계의 배속은 틱 · 고정 스텝 물리 · 애니메이션 · 씬 서비스를 함께 늦춥니다(언리얼 `AWorldSettings::TimeDilation`).
+         * @details 게임 전체 배율(`GameTimeScaleSubsystem`)은 호스트가 `update` 의 델타에 이미 곱해 넘긴다. 배속은 저장하지 않는다 — 거는 쪽(게임 모드 · `TimeClockComponent`)이
+         *          자기 상태에서 다시 정하고, 떠날 때 되돌린다.
          */
-        [[nodiscard]] bool setTimeDilation( float32 dilation );
+        SceneTimeClocks& getTimeClocks();
+        /** @brief 이 씬의 시계 트리입니다(정의는 `Tick/SceneTimeClocks.h`). */
+        const SceneTimeClocks& getTimeClocks() const;
 
         /** @brief 이름 붙은 프레임 시스템(`ISceneFrameSystem`)입니다. 없으면 nullptr 입니다. */
         ISceneFrameSystem* findFrameSystem( const hashed_string& key ) const;
@@ -613,6 +615,13 @@ namespace sw
         const CameraComponent* getFrameView( uint32 index ) const;
         /** @brief 이번 프레임의 주 화면 카메라(`getFrameView(0)`)입니다. 없거나 사라졌으면 nullptr 입니다. */
         const CameraComponent* getFrameCamera() const { return getFrameView( 0 ); }
+        /**
+         * @brief 곧 볼 화면 카메라(컷 프리롤 — 시퀀서의 다음 컷)를 뷰 목록에 올립니다. nullptr 이면 지웁니다. 화면 뷰가 아니라 `getFrameViewCount` 에 들지 않습니다.
+         * @details 읽는 쪽은 컷 전에 미리 준비하는 것(지형 · 씬 스트리밍 원점)입니다. 칸은 씬에 하나라 넣은 쪽이 지운다(카메라 매니저). 다음 `collectFrameViews` 에도 남습니다.
+         */
+        void setPendingViewCamera( const CameraComponent* pCamera );
+        /** @brief `setPendingViewCamera` 로 올린 카메라입니다. 없거나 사라졌으면 nullptr 입니다. */
+        const CameraComponent* getPendingViewCamera() const;
         /** @brief 모든 씬 서브시스템에 씬 원본 경로를 알립니다(`ISceneSubsystem::onSceneLoading`, 노드를 짓기 전에 씬이 부른다). */
         void notifySceneLoading( string_view sourcePath );
         /** @brief 이 매니저의 오브젝트 자리가 기준한 월드 원점입니다(절대 = 로컬 + 원점, 처음은 0). 바꾸는 것은 씬이다(`Scene::shiftWorldOrigin` · 복원). 틱 워커가 읽어도 된다 — 원점은 틱 밖에서만 바뀐다. */
@@ -828,6 +837,8 @@ namespace sw
         unique_ptr<State> _pState;
         /** @brief 이번 프레임의 화면 뷰 카메라입니다(`collectFrameViews`). 씬이 갱신 전에 채운다. */
         vector<ComponentHandle> _listFrameViewCamera;
+        /** @brief 곧 볼 카메라입니다(`setPendingViewCamera`). 없으면 빈 핸들입니다. */
+        ComponentHandle _pendingViewCamera{};
         /** @brief 생성자로 받은 엔진 서비스 묶음(빌린 포인터들)입니다(`getSceneEngineSubsystems`). */
         SceneEngineSubsystems _services;
         /** @brief false 면 `Physics` 단계를 건너뜁니다(`setPhysicsStepEnabled`). */
@@ -837,9 +848,8 @@ namespace sw
         /** @brief 작업 풀의 워커에서 세웠습니다 — 워커에서 훅을 부르면 단언합니다(`registerComponent`). */
         uint8 _bBuiltOnWorker : 1;
         /** @brief `update` 를 시작한 횟수입니다(`getUpdateCount`). */
-        uint64  _updateCount;
-        uint64  _runningUpdateCount; ///< 시간이 흐른 `update` 의 수(`getRunningUpdateCount`)
-        float32 _timeDilation;       ///< 이 월드의 시간 배율(`setTimeDilation`)
+        uint64 _updateCount;
+        uint64 _runningUpdateCount; ///< 시간이 흐른 `update` 의 수(`getRunningUpdateCount`)
         /** @brief `beginDeferredRegistration` 의 중첩 깊이입니다. 0 이 아니면 등록 · 로드 뒤 처리를 줄에 세웁니다. */
         uint32 _deferredRegistrationDepth;
         /** @brief 미룬 등록 · 로드 뒤 처리입니다(붙은 순서). 핸들로 들어 그 사이 해체돼도 안전합니다. */

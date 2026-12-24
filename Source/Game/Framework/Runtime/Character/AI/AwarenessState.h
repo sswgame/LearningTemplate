@@ -69,17 +69,17 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY()
+        PROPERTY( RuntimeState )
         float3 _lastKnownPosition{};
-        PROPERTY( Min = 0.0, Max = 1.0 )
+        PROPERTY( RuntimeState, Min = 0.0, Max = 1.0 )
         float32 _suspicion{ 0.0f };
-        PROPERTY( Min = 0.0 )
+        PROPERTY( RuntimeState, Min = 0.0 )
         float32 _quietTime{ 0.0f }; ///< 마지막으로 감지한 뒤 지난 시간
-        PROPERTY( Min = 0.0 )
+        PROPERTY( RuntimeState, Min = 0.0 )
         float32 _searchTime{ 0.0f };
-        PROPERTY()
+        PROPERTY( RuntimeState )
         AwarenessStage _stage{ AwarenessStage::Unaware };
-        PROPERTY( Min = 0, Max = 1 )
+        PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bCautious{ SW_FALSE }; ///< 한 번 발각한 뒤에는 더 빨리 알아챈다(경계 태세)
 
         void update( const AwarenessSettings& settings, const AwarenessInput& input, float32 deltaTime );

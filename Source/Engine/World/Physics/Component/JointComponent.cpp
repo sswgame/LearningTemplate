@@ -48,6 +48,17 @@ namespace sw
         return findPulleyLoadBody<RigidBodyComponent>( index );
     }
 
+    bool JointComponent::tryComputePulleyWheelPoint( uint32 index, float3& outPoint ) const
+    {
+        float3     position{};
+        quaternion rotation{};
+        float3     scale{};
+        if ( readWorldPose( *this, position, rotation, scale ) == false )
+            return false;
+        outPoint = computeWheelPoint( position, rotation, index );
+        return true;
+    }
+
     void JointComponent::onRegister( GameObjectManager& manager )
     {
         PhysicsComponent::onRegister( manager );
@@ -67,8 +78,8 @@ namespace sw
             if ( type == PhysicsJointType::Pulley )
             {
                 // 로프는 짐의 중심에서 바퀴 점을 지난다. 짐 B 가 없으면(윈치) B 쪽 로프는 길이 0 이다.
-                desc._fixedPointA = position + float3::transform( _pulleyPointA, rotation );
-                desc._fixedPointB = pBodyB != nullptr ? position + float3::transform( _pulleyPointB, rotation ) : desc._fixedPointA;
+                desc._fixedPointA = computeWheelPoint( position, rotation, 0 );
+                desc._fixedPointB = pBodyB != nullptr ? computeWheelPoint( position, rotation, 1 ) : desc._fixedPointA;
                 desc._anchor      = pBodyA->getWorldPosition();
                 desc._anchorB     = pBodyB != nullptr ? pBodyB->getWorldPosition() : desc._fixedPointA;
             }

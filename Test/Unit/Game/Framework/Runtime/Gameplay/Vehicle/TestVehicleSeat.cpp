@@ -13,6 +13,7 @@
 #include "Game/Framework/Runtime/Character/Control/Controller/IntentTrackControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Character/Movement/CharacterTraversalDef.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/DismountOnDeathComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/MountInteractionComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/MountMovementComponent.h"
@@ -558,6 +559,20 @@ SW_TEST_CASE( VehicleSeatTest, OnlyTheAuthorityMounts )
         SW_EXPECT_EQUAL( role == NetPeerRole::Client, pSeat->isFree() );
         manager.endPlay();
     }
+}
+
+// 손잡이 · 발판 자리는 탈것 공간 값이고 좌우로 벌린다. 벌림이 0 이면 그 팔다리는 IK 를 걸지 않는다.
+SW_TEST_CASE( VehicleSeatTest, LimbPointsFollowTheVehicleAndSpreadZeroTurnsThemOff )
+{
+    VehicleFixture rig;
+    rig._pSeat->setLimbPoints( float3{ 0.0f, 1.0f, 0.5f }, 0.25f, float3{ 0.0f, 0.1f, 0.6f }, 0.0f );
+    const TraversalContacts contacts = rig._pSeat->computeLimbContacts( float4x4::makeTranslation( float3{ 10.0f, 0.0f, 0.0f } ) );
+    SW_EXPECT_TRUE( contacts._bHands );
+    SW_EXPECT_FALSE( contacts._bFeet );
+    SW_EXPECT_NEAR( 9.75f, contacts._leftHand._x, 1e-4f );
+    SW_EXPECT_NEAR( 10.25f, contacts._rightHand._x, 1e-4f );
+    SW_EXPECT_NEAR( 1.0f, contacts._leftHand._y, 1e-4f );
+    SW_EXPECT_NEAR( 0.5f, contacts._rightHand._z, 1e-4f );
 }
 
 SW_TEST_FILE_END()
