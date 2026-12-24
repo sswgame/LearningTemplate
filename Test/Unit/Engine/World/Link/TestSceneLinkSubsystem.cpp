@@ -5,7 +5,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Data/Serialization/Serializer/SerializeFormat.h"
+#include "Engine/Data/Serialization/Serializer/SerializePurpose.h"
 #include "Engine/World/Link/SceneLinkSubsystem.h"
 #include "Engine/World/Link/SceneLinkViewComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -13,10 +13,12 @@
 #include "Engine/World/Object/Component/SceneWorldMemberComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/World/Scene/SceneSubLevelSubsystem.h"
+#include "Engine/World/Significance/Component/SignificanceComponent.h"
 #include "Engine/World/Significance/SignificanceSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -283,7 +285,7 @@ SW_TEST_CASE( SceneLinkSubsystemTest, RestoredWorldIsAdopted )
     SW_EXPECT_EQUAL( 0u, subLevels.getSubLevelCount() );
 }
 
-/** @brief [SceneLinkSubsystemTest] 별관이 지은 것이 바탕 씬으로 넘어오면 별관을 내려도 남는다 */
+/** @brief [SceneLinkSubsystemTest] 별관이 지은 것이 바탕 씬으로 넘어오면 별관을 내려도 남고, 별관을 다시 읽어도 둘이 되지 않는다 */
 SW_TEST_CASE( SceneLinkSubsystemTest, TravelerLeavingItsWorldSurvivesUnload )
 {
     const test::ScopedScratchDomain          domain;
@@ -312,6 +314,13 @@ SW_TEST_CASE( SceneLinkSubsystemTest, TravelerLeavingItsWorldSurvivesUnload )
     pCrate = objects.findGameObjectByName( hashed_string( "Annex/Crate" ) );
     SW_REQUIRE_TRUE( pCrate != nullptr );
     SW_EXPECT_NEAR( 0.0f, pCrate->getPrimarySceneComponent()->getWorldPosition()._x, 0.01f );
+
+    // 다시 읽은 별관은 들고 나간 상자를 또 짓지 않는다(상자만 SignificanceComponent 를 든다)
+    Util::moveTo( objects, "Viewer", float3{ 3.0f, 0.0f, 0.0f } );
+    Util::step( scene );
+    Util::step( scene );
+    SW_EXPECT_EQUAL( 1u, subLevels.getLoadedSubLevelCount() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, objects.getComponentRegistry().getAll<SignificanceComponent>().size() );
 }
 
 /** @brief [SceneLinkSubsystemTest] 로딩 전환은 미리 읽지 않고, 넘은 몸들을 건너편이 선 뒤에 넘은 자리에서 옮긴다 */

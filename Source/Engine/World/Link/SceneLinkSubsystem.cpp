@@ -240,7 +240,7 @@ namespace sw
                     score = MathUtil::min( score, ( source._position - position ).getLength() );
                 }
             }
-            VectorUtil::removeIf( link._listPending, [this]( const SceneLinkComponent::PendingTraveler& pending )
+            VectorUtil::removeIf( link._listPending, [this]( const SceneLinkPendingTraveler& pending )
             { return _manager.resolveGameObject( pending._traveler ) == nullptr; } );
             const bool bPending = link._listPending.empty() == false;
             const bool bHeld    = link.isWorldLink() ? isHeld( link._worldName ) : link._state != SceneLinkState::Closed;
@@ -563,9 +563,9 @@ namespace sw
         // 옮기기는 컴포넌트를 더할 수 있어 링크 순회 뒤에 한다
         for ( SceneLinkComponent* pLink : listArrived )
         {
-            vector<SceneLinkComponent::PendingTraveler> listPending;
+            vector<SceneLinkPendingTraveler> listPending;
             listPending.swap( pLink->_listPending );
-            for ( const SceneLinkComponent::PendingTraveler& pending : listPending )
+            for ( const SceneLinkPendingTraveler& pending : listPending )
             {
                 GameObject* const     pTraveler = _manager.resolveGameObject( pending._traveler );
                 SceneComponent* const pRoot     = pTraveler != nullptr ? pTraveler->getPrimarySceneComponent() : nullptr;

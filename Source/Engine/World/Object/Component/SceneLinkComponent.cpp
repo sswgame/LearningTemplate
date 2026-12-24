@@ -95,7 +95,7 @@ namespace sw
                 return false;
             // 기다리는 동안 다시 넘어도 처음 넘은 자리를 둔다
             const float3 position = pOrigins->getWorldOrigin().toAbsolute( pRoot->getWorldPosition() );
-            VectorUtil::addUniqueBy<&PendingTraveler::_traveler>( _listPending, PendingTraveler{ traveler.getHandle(), position } );
+            VectorUtil::addUniqueBy<&SceneLinkPendingTraveler::_traveler>( _listPending, SceneLinkPendingTraveler{ traveler.getHandle(), position } );
             return true;
         }
         const optional<SceneLinkTransform> link     = computeTransform();

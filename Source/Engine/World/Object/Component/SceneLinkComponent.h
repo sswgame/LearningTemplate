@@ -50,6 +50,18 @@ namespace sw
         Open,       ///< 넘을 수 있다
     };
 
+    /** @brief 로딩 전환에서 건너편을 기다리는 몸 하나입니다. */
+    REFLECT()
+    struct SW_API SceneLinkPendingTraveler
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        GameObjectHandle _traveler{};
+        PROPERTY()
+        float3 _position{}; ///< 넘은 자리(절대). 기다리는 동안 더 걸어도 이 자리에서 넘긴다
+    };
+
     /**
      * @class SceneLinkComponent
      * @brief 경계와 출구를 드는 씬 컴포넌트입니다.
@@ -100,13 +112,6 @@ namespace sw
     private:
         friend class SceneLinkSubsystem; ///< 상태 · 풀린 출구 · 기다리는 몸을 쓴다
 
-        /** @brief 로딩 전환에서 건너편을 기다리는 몸 하나입니다. */
-        struct PendingTraveler
-        {
-            GameObjectHandle _traveler{};
-            float3           _position{}; ///< 넘은 자리(절대). 기다리는 동안 더 걸어도 이 자리에서 넘긴다
-        };
-
         /** @brief 지금 출구 오브젝트의 핸들입니다. */
         GameObjectHandle getExit() const { return _exitName.empty() ? _destination : _resolvedExit; }
 
@@ -151,7 +156,8 @@ namespace sw
         PROPERTY( Transient, ReadOnly )
         SceneLinkState _state{ SceneLinkState::Closed };
         PROPERTY( Transient )
-        GameObjectHandle        _resolvedExit{};
-        vector<PendingTraveler> _listPending{}; ///< 프레임을 넘는 대기열(저장하지 않는다)
+        GameObjectHandle _resolvedExit{};
+        PROPERTY( RuntimeState )
+        vector<SceneLinkPendingTraveler> _listPending{}; ///< 프레임을 넘는 대기열. 세이브 · 롤백에도 남아야 건너던 몸을 잊지 않는다
     };
 } // namespace sw
