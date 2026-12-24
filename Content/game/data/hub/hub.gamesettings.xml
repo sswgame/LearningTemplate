@@ -108,6 +108,8 @@
   <inputMap path="guid:7f2b91c04d5e4a86b3c19a5d60e8f417"/>
   <!-- 표식(핑) 휠 · 이동 표식 -->
   <inputMap path="guid:c9a35e1d7b2f4068a4d9136e8f50b2a3"/>
+  <!-- 구역 생존 미니게임(minigames/area_survival)의 입력 — 꺼진 레이어(미니게임이 켠다). -->
+  <inputMap path="guid:d18917eeabae49beabdff16d4c16b36c"/>
   <!-- 온라인 세션(OnlineSessionSubsystem) — 연결은 게임이 connect 로 연다(접속하지 않으면 혼자 하는 허브다). 서버 설정은 Config/Server/Online/Hub.json.
        onlineHubServerID 는 매치(minigames/shooter3d_match)를 마친 클라이언트가 돌아올 허브 서버의 접속 티켓 이름이다.
        onlineHubReconnect 는 잃은 허브(서버 재시작)에 다시 붙기를 기다리는 최대 초다 — 넘으면 접속 전 자리로 돌아간다 -->

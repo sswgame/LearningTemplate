@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Gameplay/Match/ReplayUtil.h"
 
 namespace sw
 {
@@ -100,25 +101,7 @@ namespace sw
 
     bool LaneBattleMatch::replay( const LaneBattleCatalog& catalog, uint32 seed, const vector<LaneCommand>& listCommand, uint32 stepCount )
     {
-        // 죽은 판(`_phase == Ended`)은 걸음이 멈추므로 `_stepCount` 가 늘지 않으면 그만둔다.
-        if ( initialize( catalog, seed ) == false )
-            return false;
-        size_t next = 0;
-        while ( true )
-        {
-            while ( next < listCommand.size() && listCommand[next]._step == _stepCount )
-            {
-                if ( submit( listCommand[next] ) == false )
-                    return false;
-                ++next;
-            }
-            const uint32 before = _stepCount;
-            if ( before >= stepCount )
-                return next == listCommand.size();
-            step();
-            if ( _stepCount == before )
-                return false;
-        }
+        return initialize( catalog, seed ) && ReplayUtil::run( *this, listCommand, stepCount );
     }
 
     void LaneBattleMatch::startBattle()
