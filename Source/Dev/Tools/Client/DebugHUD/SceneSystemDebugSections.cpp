@@ -12,13 +12,12 @@
 #include "Dev/Engine/System/Console/DebugHUDCountTable.h"
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/System/Console/DebugHUDSectionFormat.h"
+#include "Dev/Tools/Client/DebugHUD/DebugSceneStatLines.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Net/Network/NetSessionSubsystem.h"
 #include "Engine/Rendering/Renderer/Debug/RenderDebugRegistrySubsystem.h"
-#include "Engine/Rendering/VFX/VFXComponent.h"
-#include "Engine/Rendering/Visual/Component/LightComponent.h"
 #include "Engine/World/Character/Hit/RagdollComponent.h"
 #include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -76,48 +75,15 @@ namespace sw
 
             static void writeLights( DebugHUDSectionWriter& writer, const GameObjectManager& manager )
             {
-                uint32 lightCount  = 0;
-                uint32 shadowCount = 0;
-                manager.forEachComponentOfType<LightComponent>( writer.getSceneIterationKey(), [&lightCount, &shadowCount]( const LightComponent* pLight )
-                {
-                    ++lightCount;
-                    shadowCount += pLight->castsShadow() ? 1u : 0u;
-                } );
-                writer.addLineFormat( "lights", "%#", lightCount );
-                writer.addLineFormat( "shadow casting lights", "%#", shadowCount );
                 RenderDebugRegistrySubsystem* const pDebug = engine::findSubsystem<RenderDebugRegistrySubsystem>();
                 if ( pDebug == nullptr )
+                {
+                    DebugSceneStatLines::writeLights( writer, manager, nullptr );
                     return;
-                pDebug->requestStats();
-                uint32                 passCount = 0;
-                uint64                 drawCount = 0;
-                const RenderFrameStats stats     = pDebug->getStats();
-                for ( const RenderPassStats& pass : stats._listPass )
-                {
-                    if ( string_view( pass._passName ).find( "Shadow" ) == string_view::npos )
-                        continue;
-                    ++passCount;
-                    drawCount += pass._drawCount;
                 }
-                writer.addLineFormat( "shadow passes", "%# (%# draws)", passCount, drawCount );
-            }
-
-            static void writeParticles( DebugHUDSectionWriter& writer, const GameObjectManager& manager )
-            {
-                uint32 componentCount = 0;
-                uint32 playingCount   = 0;
-                uint32 emitterCount   = 0;
-                uint64 particleCount  = 0;
-                manager.forEachComponentOfType<VFXComponent>( writer.getSceneIterationKey(), [&]( const VFXComponent* pEffect )
-                {
-                    ++componentCount;
-                    playingCount += pEffect->isPlaying() ? 1u : 0u;
-                    emitterCount += pEffect->getEmitterCount();
-                    particleCount += pEffect->getCPUAliveParticleCount();
-                } );
-                writer.addLineFormat( "effects", "%# (%# playing)", componentCount, playingCount );
-                writer.addLineFormat( "emitters", "%#", emitterCount );
-                writer.addLineFormat( "CPU particles", "%#", particleCount );
+                pDebug->requestStats();
+                const RenderFrameStats stats = pDebug->getStats();
+                DebugSceneStatLines::writeLights( writer, manager, &stats );
             }
 
             static void writeNetwork( DebugHUDSectionWriter& writer )
@@ -125,19 +91,11 @@ namespace sw
                 NetSessionSubsystem* const pSession = engine::findSubsystem<NetSessionSubsystem>();
                 if ( pSession == nullptr || pSession->getRole() == NetSessionRole::None )
                 {
-                    writer.addLine( "network", "off" );
+                    DebugSceneStatLines::writeNetwork( writer, nullptr );
                     return;
                 }
                 const NetStatsReport report = pSession->makeStatsReport();
-                writer.addLineFormat( "network", "%# connections", report._connectionCount );
-                writer.addLineFormat( "sent", "%.1f KiB/s", report._sentBytesPerSecond / static_cast<float32>( constant::memory::kBytesPerKilobyte ) );
-                writer.addLineFormat( "received", "%.1f KiB/s", report._receivedBytesPerSecond / static_cast<float32>( constant::memory::kBytesPerKilobyte ) );
-                for ( const NetStatsReplicaEntry& replica : report._listReplicaEntry )
-                {
-                    fixed_string<constant::buffer::kMax128> label;
-                    formatTruncated( label, "replicated %#", replica._name.c_str() );
-                    writer.addLineFormat( label.view(), "%# updates, %# bytes", replica._updateCount, replica._byteCount );
-                }
+                DebugSceneStatLines::writeNetwork( writer, &report );
             }
 
             static void writeWorld( DebugHUDSectionWriter& writer )
@@ -149,7 +107,7 @@ namespace sw
                     return;
                 }
                 writeLights( writer, *pManager );
-                writeParticles( writer, *pManager );
+                DebugSceneStatLines::writeParticles( writer, *pManager );
                 writer.addLineFormat( "nav agents", "%#", pManager->getSubsystem<SceneNavigationSubsystem>().getAgentCount() );
                 writeNetwork( writer );
             }

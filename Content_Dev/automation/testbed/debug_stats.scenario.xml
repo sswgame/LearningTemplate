@@ -50,6 +50,9 @@
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[fps] frame: " atLeast="1"/>
 	<DevCommand line="scene.sublevel add Shop dev/maps/data_layer_house.scene.xml 0 0 4"/>
 	<WaitUntil watch="Scene.LoadedSubLevelCount" equals="1" timeoutFrames="120"/>
+	<!-- 레벨 드로우는 메시 · 머티리얼이 준비돼야 센다. 로그는 누적이라 첫 출력부터 0 이 없어야 한다 -->
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="3"/> <!-- 늦게 온 머티리얼 초기화가 도는 프레임이 내용 -->
 
 	<DevCommand line="hud.print levels"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] sublevels loaded: 1" atLeast="1"/>
@@ -59,15 +62,18 @@
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[components] MeshComponent: " atLeast="1"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[components] pool GameObject: " atLeast="1"/>
 
-	<!-- 레벨별 몫: 영속 레벨은 메시가 있고, 더한 하위 레벨 Shop 도 메시를 세고 읽기 시간이 있다 -->
+	<!-- 레벨별 몫: 영속 레벨은 렌더러가 내는 드로우가 있고, 더한 하위 레벨 Shop 도 드로우 · 삼각형을 세고 읽기 시간이 있다 -->
 	<DevCommand line="hud.print levels persistent"/>
-	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] persistent mesh components: " atLeast="1"/>
-	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] persistent mesh components: 0" count="0"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] persistent draws: " atLeast="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] persistent draws: 0" count="0"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] persistent triangles: 0" count="0"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] persistent validation errors: " atLeast="1"/>
 	<DevCommand line="hud.print levels Shop"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] Shop load ms: " atLeast="1"/>
-	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] Shop mesh components: 0" count="0"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] Shop draws: " atLeast="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] Shop draws: 0" count="0"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] Shop triangles: " atLeast="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] Shop triangles: 0" count="0"/>
 
 	<!-- 위에서 본 지도: 영속 레벨과 더한 하위 레벨 Shop 의 XZ 범위 -->
 	<DevCommand line="hud.print map"/>
@@ -100,8 +106,10 @@
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[world] shadow casting lights: " atLeast="1"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[world] lights: 0" count="0"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[world] emitters: " atLeast="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[world] CPU particles: " atLeast="1"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[world] network: off" atLeast="1"/>
 	<DevCommand line="hud.print physics"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[physics] components: " atLeast="1"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="Physics.SleepingBodies" atLeast="1"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="Physics.AwakeBodies" atLeast="1"/>
 	<Expect watch="Physics.SleepingBodies" atLeast="0"/>

@@ -861,6 +861,38 @@ namespace sw
         return CandidateFillResult::Included;
     }
 
+#if defined( SW_DO_CHECKS )
+    void GPUSceneBuilder::collectMainViewDraws( Scene& scene, bool bMergeAcrossMaterials, vector<SceneDrawRecord>& outListDraw )
+    {
+        outListDraw.clear();
+        const GameObjectManager* const pObjects = Scene::findObjectManager( &scene );
+        if ( pObjects == nullptr )
+            return;
+        const unique_ptr<GPUSceneBuilder> pBuilder = make_unique<GPUSceneBuilder>();
+        pBuilder->_bMergeAcrossMaterials           = bMergeAcrossMaterials ? SW_TRUE : SW_FALSE;
+        DrawCandidate candidate{};
+        const auto    record = [&]( CandidateFillResult fill, uint64 objectID )
+        {
+            if ( fill != CandidateFillResult::Included || ( candidate._instanceFlags & static_cast<uint32>( GPUInstance::Flag::MainPass ) ) == 0u )
+                return;
+            pBuilder->assignPermutationHash( candidate );
+            const uint32 indexCount = candidate._sectionIndexCount != 0 ? candidate._sectionIndexCount : candidate._mesh->getIndexCount();
+            outListDraw.push_back( SceneDrawRecord{ objectID, pBuilder->makeOpaqueSortKey( candidate ).computeHash(), indexCount / 3u } );
+        };
+        const PrimitiveRegistry& primitives = pObjects->getPrimitiveRegistry();
+        for ( MeshComponent* const pMesh : primitives.getAll() )
+        {
+            if ( pMesh != nullptr )
+                record( pBuilder->fillCandidateFromPrimitive( pMesh, &scene, candidate ), pMesh->getOwner().getObjectID() );
+        }
+        for ( const PrimitiveInstanceEntry& entry : primitives.getInstanceEntries() )
+        {
+            const Component* const pOwner = entry._pBatch != nullptr ? entry._pBatch->getOwnerComponent() : nullptr;
+            record( pBuilder->fillCandidateFromInstanceEntry( entry, &scene, candidate ), pOwner != nullptr ? pOwner->getOwner().getObjectID() : 0u );
+        }
+    }
+#endif
+
     void GPUSceneBuilder::applyGPULODGroup( DrawCandidate& candidate ) const
     {
         // 후보 배열은 지난 프레임 값 위에 덮어쓰므로 늘 기록한다(빈 토큰도 값이다).

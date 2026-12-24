@@ -13,15 +13,16 @@
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/System/Console/DebugHUDSectionFormat.h"
 #include "Dev/Engine/System/Console/GameplayDebugTarget.h"
-#include "Dev/Engine/World/Object/GameObject/Serialization/SceneValidationIssuesSubsystem.h"
+#include "Dev/Tools/Client/DebugHUD/DebugSceneStatLines.h"
 #include "Dev/Tools/Console/DebugLevelMapData.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/DebugDraw/IDebugDrawQueue.h"
-#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/RHI/RHI.h"
 #include "Engine/Rendering/Renderer/Debug/RenderDebugRegistrySubsystem.h"
-#include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/Rendering/Renderer/RHISubsystem.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -59,21 +60,15 @@ namespace sw
                 uint32 _componentCount{ 0 };
             };
 
-            struct TypeCount
-            {
-                hashed_string _name;
-                uint32        _count{ 0 };
-            };
-
             /** @brief 씬 구조가 바뀔 때만 다시 세는 값입니다(HUD 가 갱신마다 씬을 돌지 않게). */
             struct SceneCount
             {
-                uint64             _structureGeneration{ 0 };
-                uint32             _objectCount{ 0 };
-                uint32             _componentCount{ 0 };
-                uint32             _loadedLevelCount{ 0 }; ///< 다 선 레벨이 늘면 그 레벨의 오브젝트를 다시 센다
-                vector<LevelCount> _listLevel;
-                vector<TypeCount>  _listType;
+                uint64                      _structureGeneration{ 0 };
+                uint32                      _objectCount{ 0 };
+                uint32                      _componentCount{ 0 };
+                uint32                      _loadedLevelCount{ 0 }; ///< 다 선 레벨이 늘면 그 레벨의 오브젝트를 다시 센다
+                vector<LevelCount>          _listLevel;
+                vector<DebugSceneTypeCount> _listType;
             };
 
             static const SceneCount& countScene( const SceneIterationKey& key, const GameObjectManager& manager )
@@ -113,7 +108,7 @@ namespace sw
                     { addType( s_count._listType, pComponent->getTypeInfo()->_name ); } );
                 } );
                 // 순회 차례는 실행마다 다르다 — 많은 것 먼저, 같으면 이름순으로 고정한다.
-                VectorUtil::sort( s_count._listType, []( const TypeCount& left, const TypeCount& right )
+                VectorUtil::sort( s_count._listType, []( const DebugSceneTypeCount& left, const DebugSceneTypeCount& right )
                 {
                     if ( left._count != right._count )
                         return left._count > right._count;
@@ -122,9 +117,9 @@ namespace sw
                 return s_count;
             }
 
-            static void addType( vector<TypeCount>& listType, const hashed_string& name )
+            static void addType( vector<DebugSceneTypeCount>& listType, const hashed_string& name )
             {
-                for ( TypeCount& type : listType )
+                for ( DebugSceneTypeCount& type : listType )
                 {
                     if ( type._name == name )
                     {
@@ -132,83 +127,15 @@ namespace sw
                         return;
                     }
                 }
-                listType.push_back( TypeCount{ name, 1 } );
+                listType.push_back( DebugSceneTypeCount{ name, 1 } );
             }
 
-            /** @brief 레벨 하나가 그리는 몫입니다(컬링 전 상한). */
-            struct LevelCost
+            /** @brief 렌더러가 머티리얼을 넘어 배치를 묶는가입니다(`RenderPacketSceneCollector` 가 빌더에 주는 값). 장치가 없으면 아닙니다. */
+            static bool isMergingAcrossMaterials()
             {
-                string              _name;
-                vector<const Mesh*> _listMesh; ///< 겹치지 않는 메시(메모리를 한 번만 센다)
-                uint64              _triangleCount{ 0 };
-                uint64              _meshBytes{ 0 };
-                uint32              _meshComponentCount{ 0 };
-                uint32              _errorCount{ 0 };
-            };
-
-            /** @brief @p objectID 가 든 하위 레벨의 번호입니다. 어느 하위 레벨도 아니면 0(영속 레벨)입니다. */
-            static size_t findLevelIndex( const SceneSubLevelSubsystem& subLevels, const vector<LevelCost>& listCost, uint64 objectID )
-            {
-                for ( size_t index = 1; index < listCost.size(); ++index )
-                {
-                    if ( subLevels.isObjectInSubLevel( listCost[index]._name, objectID ) )
-                        return index;
-                }
-                return 0;
-            }
-
-            /**
-             * @brief 레벨마다 메시 컴포넌트 · 삼각형(LOD 0, 컬링 전) · 메시 메모리(CPU 정점 + 인덱스) · 검증 오류를 적습니다.
-             * @details 메시는 늦게 도착해 씬 구조 판으로 캐시하지 않고 갱신(4 Hz)마다 센다.
-             */
-            static void writeLevelCosts( DebugHUDSectionWriter& writer, const GameObjectManager& manager, const SceneCount& count )
-            {
-                const SceneSubLevelSubsystem& subLevels = manager.getSubsystem<SceneSubLevelSubsystem>();
-                vector<LevelCost>             listCost;
-                listCost.push_back( { "persistent", {}, 0, 0, 0, 0 } );
-                for ( const LevelCount& level : count._listLevel )
-                {
-                    listCost.push_back( { level._name, {}, 0, 0, 0, 0 } );
-                }
-                manager.forEachComponentOfType<MeshComponent>( writer.getSceneIterationKey(), [&subLevels, &listCost]( const MeshComponent* pComponent )
-                {
-                    const Mesh* const pMesh = pComponent->getRawMesh();
-                    if ( pMesh == nullptr )
-                        return;
-                    LevelCost& cost = listCost[findLevelIndex( subLevels, listCost, pComponent->getOwner().getObjectID() )];
-                    ++cost._meshComponentCount;
-                    cost._triangleCount += pMesh->getIndexCount() / 3u;
-                    if ( VectorUtil::contains( cost._listMesh, pMesh ) )
-                        return;
-                    cost._listMesh.push_back( pMesh );
-                    cost._meshBytes += pMesh->getCPUVertexBytes() + static_cast<uint64>( pMesh->getDrawIndexCount() ) * sizeof( uint32 );
-                } );
-                const SceneValidationIssuesSubsystem* const pIssues = manager.getSceneScope().find<SceneValidationIssuesSubsystem>();
-                if ( pIssues != nullptr )
-                {
-                    vector<ValidationIssue> listIssue;
-                    pIssues->collectIssues( listIssue );
-                    for ( const ValidationIssue& issue : listIssue )
-                    {
-                        if ( issue._severity == LogLevel::Error )
-                            ++listCost[findLevelIndex( subLevels, listCost, issue._sourceID )]._errorCount;
-                    }
-                }
-                for ( const LevelCost& cost : listCost )
-                {
-                    string label = cost._name;
-                    label += " mesh components";
-                    writer.addLineFormat( label, "%#", cost._meshComponentCount );
-                    label = cost._name;
-                    label += " triangles";
-                    writer.addLineFormat( label, "%#", cost._triangleCount );
-                    label = cost._name;
-                    label += " mesh KiB";
-                    writer.addLineFormat( label, "%#", cost._meshBytes / constant::memory::kBytesPerKilobyte );
-                    label = cost._name;
-                    label += " validation errors";
-                    writer.addLineFormat( label, "%#", cost._errorCount );
-                }
+                const RHISubsystem* const pRHISubsystem = engine::findSubsystem<RHISubsystem>();
+                const RHI* const          pRHI          = pRHISubsystem != nullptr ? pRHISubsystem->findRHI() : nullptr;
+                return pRHI != nullptr && pRHI->hasDevice() && pRHI->getDevice().supportsNativeBindlessSampling();
             }
 
             static void writeLevels( DebugHUDSectionWriter& writer )
@@ -248,7 +175,15 @@ namespace sw
                     }
 #endif
                 }
-                writeLevelCosts( writer, *pManager, count );
+                Scene* const pScene = engine::findActiveScene();
+                if ( pScene == nullptr )
+                    return;
+                vector<string> listLevelName;
+                for ( const LevelCount& level : count._listLevel )
+                {
+                    listLevelName.push_back( level._name );
+                }
+                DebugSceneStatLines::writeLevelCosts( writer, *pScene, listLevelName, isMergingAcrossMaterials() );
             }
 
             /** @brief 위에서 본 지도의 요약입니다 — 점 그림은 Debug Stats 창이 같은 자료(`DebugLevelMapData`)로 그립니다. */
@@ -308,76 +243,13 @@ namespace sw
 #endif
             }
 
-            /** @brief 이름이 @p name 인 프로파일러 구간의 번호입니다. */
-            static optional<uint32> findScope( const FrameProfilerSubsystem& profiler, string_view name )
-            {
-                const uint32 count = profiler.getScopeCount();
-                for ( uint32 slot = 0; slot < count; ++slot )
-                {
-                    const utf8* const pName = profiler.findScopeName( slot );
-                    if ( pName != nullptr && name == string_view( pName ) )
-                        return slot;
-                }
-                return nullopt;
-            }
-
-            struct TickCost
-            {
-                hashed_string _name;
-                uint64        _nanos{ 0 };
-                uint32        _count{ 0 };
-            };
-
-            /** @brief 직전 프레임의 생성 · 파괴 수와 일괄 틱 시간이 긴 타입입니다. 가상 틱 타입은 구간이 없어 나오지 않습니다. */
             static void writeTickCost( DebugHUDSectionWriter& writer )
             {
-                if ( engine::getSubsystem<FrameProfilerSubsystem>().isEnabled() == false )
-                {
-                    writer.addLine( "profiler", "off (profile.trace on)" );
-                    return;
-                }
-                writer.addLineFormat( "spawned last frame", "%#", findLastFrameCount( "Scene.ObjectsSpawned" ) );
-                writer.addLineFormat( "destroyed last frame", "%#", findLastFrameCount( "Scene.ObjectsDestroyed" ) );
-                const GameObjectManager* const pManager = engine::findActiveObjectManager();
-                if ( pManager == nullptr )
-                    return;
-                vector<TickCost> listCost;
-                for ( const TypeCount& type : countScene( writer.getSceneIterationKey(), *pManager )._listType )
-                {
-                    // 구간 이름은 생성 코드가 적는다(`CodeGenerator.cpp` 의 `kTickBatchScopeName_`).
-                    fixed_string<constant::buffer::kMax256> scopeName;
-                    formatstring( scopeName, "GT.Scene.tickBatch.%#", type._name.c_str() );
-                    const uint64 nanos = findLastFrameNanos( scopeName.view() );
-                    if ( nanos > 0 )
-                        listCost.push_back( TickCost{ type._name, nanos, type._count } );
-                }
-                VectorUtil::sort( listCost, []( const TickCost& left, const TickCost& right )
-                {
-                    if ( left._nanos != right._nanos )
-                        return left._nanos > right._nanos;
-                    return string_view( left._name.c_str() ) < string_view( right._name.c_str() );
-                } );
-                for ( size_t index = 0; index < listCost.size() && index < kMaxTickTypes; ++index )
-                {
-                    const TickCost&                         cost = listCost[index];
-                    fixed_string<constant::buffer::kMax256> label;
-                    formatstring( label, "tick %#", cost._name.c_str() );
-                    writer.addLineFormat( label.view(), "%.3f ms (%#)", static_cast<float64>( cost._nanos ) / constant::time::kNanosecondsPerMillisecond, cost._count );
-                }
-            }
-
-            static uint64 findLastFrameCount( string_view name )
-            {
-                const FrameProfilerSubsystem& profiler = engine::getSubsystem<FrameProfilerSubsystem>();
-                const optional<uint32>        slot     = findScope( profiler, name );
-                return slot.has_value() ? profiler.getLastFrameCount( *slot ) : 0;
-            }
-
-            static uint64 findLastFrameNanos( string_view name )
-            {
-                const FrameProfilerSubsystem& profiler = engine::getSubsystem<FrameProfilerSubsystem>();
-                const optional<uint32>        slot     = findScope( profiler, name );
-                return slot.has_value() ? profiler.getLastFrameNanos( *slot ) : 0;
+                const FrameProfilerSubsystem&     profiler = engine::getSubsystem<FrameProfilerSubsystem>();
+                const GameObjectManager* const    pManager = engine::findActiveObjectManager();
+                const vector<DebugSceneTypeCount> listNone;
+                const bool                        bCount = profiler.isEnabled() && pManager != nullptr;
+                DebugSceneStatLines::writeTickCost( writer, profiler, bCount ? countScene( writer.getSceneIterationKey(), *pManager )._listType : listNone, kMaxTickTypes );
             }
 
             /** @brief 주 시점 씬 드로우의 패스별 합입니다. 처음 부른 뒤 몇 프레임은 비어 있다(렌더러가 원할 때만 센다). */

@@ -18,6 +18,7 @@
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/System/Console/DebugHUDSectionFormat.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunTitleTracker.h"
+#include "Dev/Tools/Client/DebugHUD/DebugSceneStatLines.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Engine/Audio/AudioEngine.h"
@@ -219,14 +220,7 @@ namespace sw
                     writer.addLine( "scene", "none" );
                     return;
                 }
-                const ScenePhysicsSubsystem& physics = pManager->getSubsystem<sw::ScenePhysicsSubsystem>();
-                if ( const IPhysicsScene3D* pScene3D = physics.findScene3D() )
-                    writer.addLineFormat( "bodies 3D", "%#", pScene3D->getBodyCount() );
-                if ( const IPhysicsScene2D* pScene2D = physics.findScene2D() )
-                    writer.addLineFormat( "bodies 2D", "%#", pScene2D->getBodyCount() );
-                writer.addLineFormat( "components", "%#", physics.getComponentCount() );
-                writer.addLineFormat( "contacts", "%#", static_cast<uint32>( physics.getFrameEvents3D().size() + physics.getFrameEvents2D().size() ) );
-                writer.addLineFormat( "steps", "%#", physics.getStepCount() );
+                DebugSceneStatLines::writePhysics( writer, pManager->getSubsystem<sw::ScenePhysicsSubsystem>() );
             }
 
             /** @brief 강체 물리의 바디 셰이프 · 캐릭터 캡슐을 선으로 그립니다. */
@@ -241,13 +235,11 @@ namespace sw
                 const AudioSubsystem* pAudio = engine::findSubsystem<AudioSubsystem>();
                 if ( pAudio == nullptr || pAudio->isInitialized() == false )
                 {
-                    writer.addLine( "service", "none" );
+                    DebugSceneStatLines::writeAudio( writer, nullptr );
                     return;
                 }
                 const AudioEngineStats stats = pAudio->getEngine().getStats();
-                writer.addLineFormat( "voices", "%# (%# real, %# virtual)", stats._voiceCount, stats._realVoiceCount, stats._virtualVoiceCount );
-                writer.addLineFormat( "instances", "%#", stats._instanceCount );
-                writer.addLineFormat( "dropped", "%#", stats._droppedEventCount );
+                DebugSceneStatLines::writeAudio( writer, &stats );
             }
 
             static void writeInput( DebugHUDSectionWriter& writer )
