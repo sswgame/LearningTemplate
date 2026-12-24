@@ -1,0 +1,20 @@
+<!-- 뿔 — 외형 부품이 HornL · HornR 소켓에 하나씩 단다. -->
+<Prefab formatVersion="0" name="RaceHorn">
+	<GameObject _schemaVersion="0" _name="RaceHorn" _bActive="true">
+		<_listComponent>
+			<MeshComponent _localID="501100000000000001" _componentName="MeshComponent"
+			               _bActive="true"
+			               _localPosition="0,0,0"
+			               _localRotation="0,0,0"
+			               _localScale="1,1,1"
+			               _attachOwner="None"
+			               _attachOwnerID="0"
+			               _attachComponent="None"
+			               _meshID="Cone"
+			               _materialPath="guid:d4a7c0f5e21b4d92bf608142037c5e94"
+			               _boundsRadius="0.866"
+			               _gpuSpinSeed="0"
+			               _bVisible="true" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

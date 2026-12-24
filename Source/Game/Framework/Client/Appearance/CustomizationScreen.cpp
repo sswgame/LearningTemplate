@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Client/Appearance/CustomizationScreen.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Log/Logger.h"
@@ -17,6 +18,7 @@
 #include "Engine/UI/Widgets/TextWidget.h"
 
 #include "Game/Framework/Client/Appearance/WardrobeComponent.h"
+#include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Save/SaveLock.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
@@ -40,6 +42,26 @@ namespace sw
             static constexpr float32     kRowSpacing         = 12.0f;
             static constexpr float32     kLabelWidth         = 180.0f;
             static constexpr float32     kControlWidth       = 220.0f;
+
+            static constexpr const utf8* kMarkKeyPrefix   = "Customization.Mark.";
+            static constexpr const utf8* kMarkRowPrefix   = "Mark.";
+            static constexpr const utf8* kArrMarkSuffix[] = { ".u", ".v", ".size", ".angle" };
+            static constexpr const utf8* kArrMarkLabel[]  = { "Customization.MarkField.U", "Customization.MarkField.V", "Customization.MarkField.Size", "Customization.MarkField.Angle" };
+            static constexpr float32     kArrMarkMin[]    = { 0.0f, 0.0f, 0.05f, -180.0f };
+            static constexpr float32     kArrMarkMax[]    = { 1.0f, 1.0f, 0.5f, 180.0f };
+            static constexpr float32     kDefaultMarkSize = 0.15f;
+
+            /** @brief @p appearance 의 지금 선택에 든 층 @p layer 를 @p outValue 에 담습니다. 없으면 false 입니다. */
+            [[nodiscard]] static bool tryGetMark( const CharacterAppearanceComponent& appearance, const hashed_string& layer, SkinLayerValue& outValue )
+            {
+                AppearanceSelection selection;
+                appearance.captureSelection( selection );
+                const SkinLayerValue* const pValue = VectorUtil::findBy<&SkinLayerValue::_layer>( selection._listSkinLayer, layer );
+                if ( pValue == nullptr )
+                    return false;
+                outValue = *pValue;
+                return true;
+            }
 
             static string makeKey( const utf8* pPrefix, const hashed_string& name )
             {
@@ -118,6 +140,7 @@ namespace sw
         {
             addRows( *pRows, param, values );
         }
+        addMarkRows( *pRows, *pAppearance );
         refreshEnabled();
         _saveBlock = game::getSubsystem<SaveLock>().block( hashed_string( "customization" ) );
         return true;
@@ -183,6 +206,46 @@ namespace sw
         }
     }
 
+    void CustomizationScreen::addMarkRows( PanelWidget& panel, const CharacterAppearanceComponent& appearance )
+    {
+        using Internal                            = CustomizationScreenInternal;
+        const AppearanceDatabase* const pDatabase = appearance.findDatabase();
+        if ( pDatabase == nullptr )
+            return;
+        for ( const SkinLayerDef& layer : pDatabase->getSkinLayers().getLayers() )
+        {
+            if ( layer._bPlaceable == SW_FALSE )
+                continue;
+            SkinLayerValue value;
+            const bool     bPlaced = Internal::tryGetMark( appearance, layer._id, value );
+            const string   rowName = Internal::makeKey( Internal::kMarkRowPrefix, layer._id );
+
+            unique_ptr<RotatorWidget> rotator = make_unique<RotatorWidget>();
+            rotator->setChoices( { Internal::makeKey( Internal::kOptionKeyPrefix, hashed_string( "Off" ) ), Internal::makeKey( Internal::kOptionKeyPrefix, hashed_string( "On" ) ) } );
+            rotator->setSelectedIndex( bPlaced ? 1u : 0u );
+            const size_t toggleRow = _listRow.size();
+            _listSubscription.push_back( rotator->getOnSelectionChanged().add( SW_DELEGATE_LAMBDA( Delegate<void( uint32 )>, [this, toggleRow]( uint32 index )
+            { onMarkToggled( toggleRow, index ); } ) ) );
+            addRow( panel, Internal::makeKey( Internal::kMarkKeyPrefix, layer._id ), rowName, std::move( rotator ), Row{ nullptr, layer._id, kNoChannel, SW_TRUE } );
+
+            const float32 arrValue[] = { value._offset._x, value._offset._y, value._scale._x, value._rotation.degrees() };
+            for ( int32 field = 0; field < static_cast<int32>( SW_COUNT_OF( Internal::kArrMarkSuffix ) ); ++field )
+            {
+                const float32            minValue = Internal::kArrMarkMin[field];
+                const float32            maxValue = Internal::kArrMarkMax[field];
+                unique_ptr<SliderWidget> slider   = make_unique<SliderWidget>();
+                slider->setRange( minValue, maxValue, ( maxValue - minValue ) * kSliderStepFraction );
+                slider->setValue( arrValue[field] );
+                const size_t sliderRow = _listRow.size();
+                _listSubscription.push_back( slider->getOnValueChanged().add( SW_DELEGATE_LAMBDA( Delegate<void( float32 )>, [this, sliderRow]( float32 newValue )
+                { onMarkSliderChanged( sliderRow, newValue ); } ) ) );
+                StringBuilder<constant::buffer::kMax128> name;
+                name.appendFormat( "%#%#", rowName.c_str(), Internal::kArrMarkSuffix[field] );
+                addRow( panel, string( Internal::kArrMarkLabel[field] ), string( name.view() ), std::move( slider ), Row{ nullptr, layer._id, field, SW_TRUE } );
+            }
+        }
+    }
+
     void CustomizationScreen::addRow( PanelWidget& panel, const string& labelText, const string& widgetName, unique_ptr<Widget> control, const Row& row )
     {
         using Internal               = CustomizationScreenInternal;
@@ -193,7 +256,7 @@ namespace sw
         control->setName( hashed_string( widgetName ) );
         Internal::setSlotWidth( *label, Internal::kLabelWidth );
         Internal::setSlotWidth( *control, Internal::kControlWidth );
-        _listRow.push_back( Row{ control.get(), row._parameter, row._channel } );
+        _listRow.push_back( Row{ control.get(), row._parameter, row._channel, row._bMark } );
         (void)line->addChild( std::move( label ) );
         (void)line->addChild( std::move( control ) );
         (void)panel.addChild( std::move( line ) );
@@ -213,6 +276,8 @@ namespace sw
         const bool bApplied = bOption ? pAppearance->applyOptionValue( pParam->_name, pParam->_listOption[selected]._name ) : pAppearance->applyColorValue( pParam->_name, pParam->_listSwatch[selected] );
         if ( bApplied )
             _bEdited = SW_TRUE;
+        if ( bApplied && bOption )
+            (void)GameSound::postEvent( pParam->_listOption[selected]._voiceSound ); // 목소리 미리 듣기(빈 이름은 소리 없음)
         refreshEnabled();
     }
 
@@ -242,6 +307,35 @@ namespace sw
         if ( bApplied )
             _bEdited = SW_TRUE;
         refreshEnabled();
+    }
+
+    void CustomizationScreen::onMarkToggled( size_t rowIndex, uint32 selected )
+    {
+        using Internal                                  = CustomizationScreenInternal;
+        CharacterAppearanceComponent* const pAppearance = findAppearance();
+        const AppearanceDatabase* const     pDatabase   = pAppearance != nullptr ? pAppearance->findDatabase() : nullptr;
+        const hashed_string                 layerID     = _listRow[rowIndex]._parameter;
+        const SkinLayerDef* const           pLayer      = pDatabase != nullptr ? pDatabase->getSkinLayers().findLayer( layerID ) : nullptr;
+        if ( pLayer == nullptr )
+            return;
+        const float2 center   = float2{ ( pLayer->_regionMin._x + pLayer->_regionMax._x ) * 0.5f, ( pLayer->_regionMin._y + pLayer->_regionMax._y ) * 0.5f };
+        const bool   bApplied = selected == 1u ? pAppearance->placeSkinLayer( layerID, center._x, center._y, Internal::kDefaultMarkSize, 0.0f ) : pAppearance->removeSkinLayer( layerID );
+        if ( bApplied )
+            _bEdited = SW_TRUE;
+        refreshEnabled();
+    }
+
+    void CustomizationScreen::onMarkSliderChanged( size_t rowIndex, float32 value )
+    {
+        const Row&                          row         = _listRow[rowIndex];
+        CharacterAppearanceComponent* const pAppearance = findAppearance();
+        SkinLayerValue                      current;
+        if ( pAppearance == nullptr || CustomizationScreenInternal::tryGetMark( *pAppearance, row._parameter, current ) == false )
+            return;
+        float32 arrValue[]     = { current._offset._x, current._offset._y, current._scale._x, current._rotation.degrees() };
+        arrValue[row._channel] = value;
+        if ( pAppearance->placeSkinLayer( row._parameter, arrValue[0], arrValue[1], arrValue[2], arrValue[3] ) )
+            _bEdited = SW_TRUE;
     }
 
     bool CustomizationScreen::onCommand( const hashed_string& command, Widget& source )
@@ -311,6 +405,13 @@ namespace sw
         const CustomizationValueSet values = readValues( *pAppearance, *pSchema );
         for ( const Row& row : _listRow )
         {
+            if ( row._bMark == SW_TRUE )
+            {
+                SkinLayerValue value;
+                if ( row._channel != kNoChannel )
+                    row._pControl->setEnabled( CustomizationScreenInternal::tryGetMark( *pAppearance, row._parameter, value ) );
+                continue;
+            }
             const CustomizationParamDef* const pParam = pSchema->findParameter( row._parameter );
             if ( pParam != nullptr )
                 row._pControl->setEnabled( pParam->isActive( *pSchema, values ) );

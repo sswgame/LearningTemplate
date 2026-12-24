@@ -150,6 +150,8 @@ namespace sw
         void validatePresets();
         /** @brief 머티리얼 드라이브의 `include` · `exclude` 가 외형 @p visual 의 구간 이름 · 별칭 · 묶음인지 봅니다(없는 별칭은 오류 — 조용히 아무 구간도 칠하지 않게). */
         void validateSectionTags( const CustomizationSchemaDef& schema, const ItemVisualDef& visual, string_view where );
+        /** @brief 주인(@p drive 의 `owner`)이 고르기 매개변수면 그 선택지 외형 중 하나가 `include` · `exclude` 태그를 가져야 합니다. */
+        void validateOwnerSectionTags( const CustomizationSchemaDef& schema, const CustomizationParamDef& param, const CustomizationDriveDef& drive );
         void validateItemValues( const CustomizationValueSet& values, const hashed_string& schemaID, const utf8* pWhere );
         bool isVariantDeclared( const hashed_string& variant ) const;
         bool isPartDeclared( const hashed_string& part ) const;

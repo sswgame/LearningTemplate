@@ -3,7 +3,11 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Platform/Input/Devices/MicrophoneDevice.h"
+#include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Client/View/PrefabViewBatch.h"
@@ -89,8 +93,9 @@ namespace sw
         PROPERTY( Transient )
         HiddenRolePhase _shownPhase{ HiddenRolePhase::Lobby };
         PROPERTY( Transient )
-        AxisStepEdge     _pickEdge;
-        MicrophoneDevice _microphone;
+        AxisStepEdge _pickEdge;
+        PROPERTY( Transient )
+        MicrophoneDevice _microphone; ///< 장치 핸들 — 다시 켜면 새로 연다
     };
 
     HiddenRoleViewComponent::HiddenRoleViewComponent( GameObject& owner )

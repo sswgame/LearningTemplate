@@ -92,5 +92,19 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<!-- Hero 와 Twin 의 대화 — dialogue.start Talk 로 열면 대화 카메라가 화자를 잡고, 끝나면 ViewCamera 프리셋으로 돌아온다 -->
+		<entity id="10" name="Talk">
+			<GameObject _schemaVersion="0" _name="Talk" _bActive="true">
+				<_listComponent>
+					<DialogueRunnerComponent _localID="9113502774608215302" _graphPath="guid:3f8a1c6d7b2e4a95bd10c4e7f9a26318">
+						<_listSpeakerSlot>
+							<DialogueSpeakerSlot _speaker="1" _object="4" />
+							<DialogueSpeakerSlot _speaker="2" _object="5" />
+						</_listSpeakerSlot>
+					</DialogueRunnerComponent>
+					<DialogueCameraComponent _localID="6284193057716482901" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 	</entities>
 </Scene>

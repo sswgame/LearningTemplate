@@ -383,6 +383,11 @@
 				<item>editor/panels/editor.panels.xml</item>
 			</origins>
 		</entry>
+		<entry key="Debug Stats" source="Debug Stats" context="EditorPanelTitles._label">
+			<origins>
+				<item>editor/panels/editor.panels.xml</item>
+			</origins>
+		</entry>
 		<entry key="Delete" source="Delete" context="Editor command name">
 			<origins>
 				<item>editor/commands/editor.commands.xml</item>
@@ -391,11 +396,6 @@
 		<entry key="Delete..." source="Delete..." context="Editor command name">
 			<origins>
 				<item>editor/commands/editor.commands.xml</item>
-			</origins>
-		</entry>
-		<entry key="Debug Stats" source="Debug Stats" context="EditorPanelTitles._label">
-			<origins>
-				<item>editor/panels/editor.panels.xml</item>
 			</origins>
 		</entry>
 		<entry key="Dialogue Graph" source="Dialogue Graph" context="EditorPanelTitles._label">
@@ -6581,26 +6581,6 @@
 				<item>Source/Editor/Panels/Scene/DataLayersPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorDebugStats.FilterHint" source="Filter by line">
-			<origins>
-				<item>Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorDebugStats.Line" source="Line">
-			<origins>
-				<item>Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorDebugStats.NoRows" source="No lines to show">
-			<origins>
-				<item>Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorDebugStats.Value" source="Value">
-			<origins>
-				<item>Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EditorDataTable.AddKeyTip"
 		       source="Add a string with the key typed on the left. Keys already in the table are ignored.">
 			<origins>
@@ -6794,6 +6774,26 @@
 		<entry key="EditorDataTable.TranslationCellTip" source="{context}&#10;State: {state}&#10;Length: {length}{overflow}">
 			<origins>
 				<item>Source/Editor/Panels/DataTable/DataTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDebugStats.FilterHint" source="Filter by line">
+			<origins>
+				<item>Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDebugStats.Line" source="Line">
+			<origins>
+				<item>Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDebugStats.NoRows" source="No lines to show">
+			<origins>
+				<item>Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDebugStats.Value" source="Value">
+			<origins>
+				<item>Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorDialogueGraph.AddChoiceTip"
