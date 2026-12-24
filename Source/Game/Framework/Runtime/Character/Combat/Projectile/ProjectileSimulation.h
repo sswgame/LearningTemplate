@@ -234,6 +234,12 @@ namespace sw
 
         ProjectileSimulation();
 
+        /**
+         * @brief @p projectile 을 지금 쏘면 처음 맞는 자리입니다(낙차 · 바람을 함께 푼다). 관통 · 튕김은 따지지 않고, @p horizon 안에 맞는 것이 없으면 없습니다.
+         * @param step 걸음 길이. 실제 탄과 같은 값을 줘야 같은 자리가 나온다.
+         */
+        [[nodiscard]] static optional<float3> predictImpact( const ProjectileState& projectile, Duration step, Duration horizon, const IProjectileWorld& world );
+
         /** @brief 탄이 머무는 평면의 법선입니다(2D · 지면 위). 0 벡터면 제약이 없습니다. 상태가 아니라 설정이라 저장하지 않습니다. */
         void setPlaneNormal( const float3& normal );
         /** @brief 탄을 넣고 id 를 돌려줍니다. 살아 있는 탄으로 넣습니다. */

@@ -40,6 +40,13 @@
 	<DevCommand line="cheat.shooter.projectile marksman_round"/>
 	<WaitUntil watch="Shooter.ShotDamage" equals="40" timeoutFrames="10"/>
 	<DevCommand line="cheat.shooter.attach long_scope"/>
+	<!-- 날아가는 탄은 숨을 참는 동안 닿을 자리를 보인다. 숨을 놓으면 사라진다. -->
+	<ActionPress name="Aim"/>
+	<ActionPress name="HoldBreath"/>
+	<WaitUntil watch="Shooter.PredictedImpact" atLeast="1" timeout="2"/>
+	<ActionRelease name="HoldBreath"/>
+	<WaitUntil watch="Shooter.PredictedImpact" equals="0" timeoutFrames="10"/>
+	<ActionRelease name="Aim"/>
 	<Tap slot="Mouse.Left" hold="1"/>
 	<WaitUntil watch="Shooter.ShotCount" equals="1" timeoutFrames="10"/>
 	<WaitUntil watch="Shooter.BulletsInFlight" equals="0" timeout="3"/>

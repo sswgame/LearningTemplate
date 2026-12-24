@@ -133,20 +133,24 @@ namespace sw
             static constexpr const utf8* kLeanRightButton    = "LeanRight";
             static constexpr float32     kLeanOffset         = 0.35f; ///< 다 기울였을 때 눈이 옆으로 가는 거리(m)
 
-            static constexpr uint32   kThrowPayload     = 16;                                ///< 이 이상의 `_payload` 는 투척물(종류 = 값 − 16), 아래는 쏜 무기 슬롯
-            static constexpr float32  kThrowLift        = 0.17f;                             ///< 던질 때 시선보다 올리는 각(rad)
-            static constexpr float32  kBulletStep       = 1.0f / 60.0f;                      ///< 날아가는 탄의 걸음 — 낙차가 fps 에 덜 매이게 자른다
-            static constexpr float32  kCoverBodyRadius  = 0.35f;                             ///< 엄폐할 때 면에서 떨어지는 몸 반지름(m)
-            static constexpr float32  kCoverMinHeight   = 0.6f;                              ///< 발 위로 이보다 낮은 상자는 몸을 가리지 못한다
-            static constexpr float32  kCoverSlack       = 0.3f;                              ///< 붙은 자리에서 이만큼 멀어지면 엄폐가 풀린다
-            static constexpr float32  kCoverEyeScale    = 0.65f;                             ///< 엄폐 중(조준하지 않을 때)의 눈높이 비율
-            static constexpr float32  kBlindRaise       = 0.15f;                             ///< 블라인드 파이어가 선 눈높이 위로 총을 드는 높이(m)
-            static constexpr float32  kPeekBlend        = 0.5f;                              ///< 정조준이 이만큼 되면 몸을 내민 것으로 본다
-            static constexpr float32  kProbeBack        = 0.2f;                              ///< 맞은 탄의 히트 존을 다시 물을 때 물러서는 거리(m)
-            static constexpr float32  kProbeLength      = 0.4f;                              ///< 그때 쏘는 광선 길이(m)
-            static constexpr float32  kBlastFalloff     = 0.5f;                              ///< 폭발 반경 끝에서 줄어드는 피해 비율
-            static constexpr float32  kBodyCenterHeight = 1.0f;                              ///< 폭발이 거리를 재는 몸 가운데의 발 위 높이(m)
-            static constexpr Duration kFireTick         = Duration::fromMilliseconds( 500 ); ///< 불 지대가 피해를 주는 간격
+            static constexpr uint32   kThrowPayload              = 16;                                ///< 이 이상의 `_payload` 는 투척물(종류 = 값 − 16), 아래는 쏜 무기 슬롯
+            static constexpr float32  kThrowLift                 = 0.17f;                             ///< 던질 때 시선보다 올리는 각(rad)
+            static constexpr float32  kBulletStep                = 1.0f / 60.0f;                      ///< 날아가는 탄의 걸음 — 낙차가 fps 에 덜 매이게 자른다
+            static constexpr float32  kCoverBodyRadius           = 0.35f;                             ///< 엄폐할 때 면에서 떨어지는 몸 반지름(m)
+            static constexpr float32  kCoverMinHeight            = 0.6f;                              ///< 발 위로 이보다 낮은 상자는 몸을 가리지 못한다
+            static constexpr float32  kCoverSlack                = 0.3f;                              ///< 붙은 자리에서 이만큼 멀어지면 엄폐가 풀린다
+            static constexpr float32  kCoverEyeScale             = 0.65f;                             ///< 엄폐 중(조준하지 않을 때)의 눈높이 비율
+            static constexpr float32  kBlindRaise                = 0.15f;                             ///< 블라인드 파이어가 선 눈높이 위로 총을 드는 높이(m)
+            static constexpr float32  kPeekBlend                 = 0.5f;                              ///< 정조준이 이만큼 되면 몸을 내민 것으로 본다
+            static constexpr float32  kProbeBack                 = 0.2f;                              ///< 맞은 탄의 히트 존을 다시 물을 때 물러서는 거리(m)
+            static constexpr float32  kProbeLength               = 0.4f;                              ///< 그때 쏘는 광선 길이(m)
+            static constexpr float32  kBlastFalloff              = 0.5f;                              ///< 폭발 반경 끝에서 줄어드는 피해 비율
+            static constexpr float32  kBodyCenterHeight          = 1.0f;                              ///< 폭발이 거리를 재는 몸 가운데의 발 위 높이(m)
+            static constexpr Duration kFireTick                  = Duration::fromMilliseconds( 500 ); ///< 불 지대가 피해를 주는 간격
+            static constexpr Duration kPredictHorizon            = Duration::fromSeconds( 2.0 );      ///< 예상 탄착을 내다보는 비행 시간
+            static constexpr Duration kPredictMarkerLifetime     = Duration::fromMilliseconds( 30 );
+            static constexpr float32  kPredictMarkerSize         = 0.05f;  ///< 예상 탄착 표시의 가장 작은 지름(m)
+            static constexpr float32  kPredictMarkerSizePerMeter = 0.004f; ///< 멀어도 보이게 거리에 따라 키운다
 
             /**
              * @brief 광선 @p ray(씬)가 막는 상자 · 바닥에 닿는 거리입니다(닿지 않으면 @p maxDistance). 닿은 면의 밖 법선을 @p outNormal 에 씁니다(닿지 않으면 0). 물리를 묻지 않습니다.
@@ -1014,6 +1018,12 @@ namespace sw
             const float32 distance  = Internal::traceSolid( gameMode, ray, range, normal, blockerID );
             _aimDistance            = distance < range ? distance : 0.0f;
         }
+
+        // 숨을 참으면 탄이 닿을 자리를 보인다(스나이퍼 엘리트). 날아가는 탄만이다 — 광선 탄은 조준선이 곧 닿는 자리다. 표시는 틱 뒤에 잰다.
+        const ShooterBodyMovementComponent* pMovement = findMovement();
+        const bool                          bFlying   = weapon.getShot()._speed > 0.0f && ( pMovement == nullptr || pMovement->isNetDriven() == false );
+        if ( _handling.isHoldingBreath() && bFlying )
+            _predictAimDirection = computeAimDirection( intent._controlYaw, intent._controlPitch );
     }
 
     float3 ShooterPlayerComponent::computeAimDirection( float32 yaw, float32 pitch ) const
@@ -1101,6 +1111,42 @@ namespace sw
         --_arrThrowCount[_throwKind];
     }
 
+    float3 ShooterPlayerComponent::computeBulletWind( GameObjectManager& manager ) const
+    {
+        WindSettings settings;
+        if ( WindComponent::findWind( manager, settings ) == false )
+            return float3{};
+        return settings.computeVelocity( getEyePosition(), _timeSinceShot ) * _windInfluence;
+    }
+
+    void ShooterPlayerComponent::showPredictedImpact( GameObjectManager& manager )
+    {
+        using Internal                            = ShooterPlayerComponentInternal;
+        const float3 direction                    = _predictAimDirection;
+        _predictAimDirection                      = float3{}; // 다음 걸음이 다시 쓴다 — 쓰러지거나 숨을 놓으면 비어 있다
+        _predictedImpactDistance                  = 0.0f;
+        const ShooterGameModeComponent* pGameMode = findMutableGameMode<ShooterGameModeComponent>( manager );
+        if ( pGameMode == nullptr || direction.getLengthSquared() <= MathUtil::kEpsilon )
+            return;
+        const ResolvedShot&    loaded     = _arrWeapon[_weaponIndex].getShot();
+        const float3           origin     = computeAimOrigin();
+        ProjectileState        projectile = ProjectileState::launch( loaded, origin, direction, PhysicsSubsystem::getConfiguredGravityMagnitude() );
+        const optional<uint32> mask       = Internal::findLayerMask( manager, _hitboxLayer );
+        const ShooterShotWorld world( manager, *pGameMode, mask.value_or( 0u ), getOwnerObjectID(), computeBulletWind( manager ) );
+        projectile._payload = static_cast<uint32>( _weaponIndex );
+        // shortcut: 숨 참는 동안 프레임마다 탄 걸음 전체를 광선으로 묻는다. 비용이 보이면 조준선이 움직였을 때만 다시 잰다.
+        const optional<float3> impact = ProjectileSimulation::predictImpact( projectile, Duration::fromSeconds( Internal::kBulletStep ), Internal::kPredictHorizon, world );
+        if ( impact.has_value() == false )
+            return;
+        _predictedImpactDistance = ( impact.value() - origin ).getLength();
+        EffectRequest marker;
+        marker._position = impact.value();
+        marker._size     = MathUtil::max( Internal::kPredictMarkerSize, _predictedImpactDistance * Internal::kPredictMarkerSizePerMeter );
+        marker._color    = _predictMarkerColor;
+        marker._lifetime = Internal::kPredictMarkerLifetime;
+        _listPendingEffect.push_back( marker );
+    }
+
     void ShooterPlayerComponent::stepBullets( GameObjectManager& manager, float32 seconds )
     {
         using Internal = ShooterPlayerComponentInternal;
@@ -1109,12 +1155,8 @@ namespace sw
         const bool                bIdle     = pGameMode == nullptr || seconds <= 0.0f || _bullets.getProjectiles().empty();
         if ( bIdle )
             return;
-        const optional<uint32> mask = Internal::findLayerMask( manager, _hitboxLayer );
-        float3                 wind{};
-        WindSettings           settings;
-        if ( WindComponent::findWind( manager, settings ) )
-            wind = settings.computeVelocity( getEyePosition(), _timeSinceShot ) * _windInfluence;
-        const ShooterShotWorld   world( manager, *pGameMode, mask.value_or( 0u ), getOwnerObjectID(), wind );
+        const optional<uint32>   mask = Internal::findLayerMask( manager, _hitboxLayer );
+        const ShooterShotWorld   world( manager, *pGameMode, mask.value_or( 0u ), getOwnerObjectID(), computeBulletWind( manager ) );
         ShooterNetPawnComponent* pNetPawn   = findNetPawn( manager );
         const bool               bPredicted = pNetPawn != nullptr && pNetPawn->isClient();
         GameObject&              owner      = getOwner();
@@ -1953,6 +1995,7 @@ namespace sw
         resolveMelee( *pManager );
         stepBullets( *pManager, _bulletElapsed.toSecondsFloat32() );
         _bulletElapsed = Duration{};
+        showPredictedImpact( *pManager );
         applyFlashlight();
         ShooterGameModeComponent* pGameMode = findMutableGameMode<ShooterGameModeComponent>( *pManager );
         if ( pGameMode != nullptr )

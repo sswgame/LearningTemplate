@@ -353,6 +353,10 @@ namespace sw
         void toggleCover( const ShooterGameModeComponent& gameMode );
         /** @brief 엄폐한 면에서 멀어졌으면 엄폐를 풉니다. */
         void updateCover( const ShooterGameModeComponent& gameMode );
+        /** @brief 날아가는 탄이 지금 받는 바람(가속)입니다. */
+        float3 computeBulletWind( GameObjectManager& manager ) const;
+        /** @brief 숨을 참은 걸음이면 탄이 닿을 자리에 표시를 냅니다(게임 스레드 — 물리 질의). */
+        void showPredictedImpact( GameObjectManager& manager );
         /** @brief 날아가는 탄 · 투척물을 @p seconds 만큼 진행하고 맞음 · 터짐을 처리합니다(게임 스레드). */
         void stepBullets( GameObjectManager& manager, float32 seconds );
         /** @brief 투척물 @p kind 이 @p position 에서 끝났습니다. */
@@ -488,6 +492,12 @@ namespace sw
         uint32 _impactCount{ 0 };
         PROPERTY( RuntimeState, Watch = "Shooter.AimDistance", Category = "Ballistics", DisplayName = "Aim Distance", Units = m, Tooltip = "Range finder distance to the aimed point, 0 when not aiming" )
         float32 _aimDistance{ 0.0f }; ///< 정조준한 곳까지의 거리(거리 측정기). 조준하지 않거나 닿는 것이 없으면 0
+        PROPERTY( Transient, ReadOnly, Watch = "Shooter.PredictedImpact", Tooltip = "Distance to where a flying bullet would land while holding breath, 0 when not shown" )
+        float32 _predictedImpactDistance{ 0.0f };
+        PROPERTY( Transient )
+        float3 _predictAimDirection{}; ///< 이번 걸음에 숨을 참고 겨눈 쪽(0 = 표시 없음)
+        PROPERTY( Category = "Ballistics", DisplayName = "Impact Marker Color", Tooltip = "Color of the predicted impact point shown while holding breath" )
+        float4 _predictMarkerColor{ 1.0f, 0.1f, 0.05f, 1.0f };
 
         PROPERTY( Category = "Ballistics", DisplayName = "Wind Influence", Tooltip = "Acceleration of a flying bullet per m/s of scene wind", Min = 0.0 )
         float32 _windInfluence{ 0.4f };
