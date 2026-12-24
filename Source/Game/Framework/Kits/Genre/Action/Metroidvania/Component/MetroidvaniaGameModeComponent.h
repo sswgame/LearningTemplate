@@ -314,6 +314,8 @@ namespace sw
         }
         /** @brief 가진 통화를 결과 값 `money` 로 냅니다. */
         void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
+        /** @brief 콘텐츠 규칙 `difficulty` 값이 고르는 받는 피해 배율입니다. 선언이 없거나 표가 비면 1, 표를 넘는 값은 마지막 줄입니다. */
+        static float32 computeDifficultyScale( const GameObjectManager* pManager, const vector<float32>& listScale );
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -407,6 +409,8 @@ namespace sw
         float32 _bossDamage{ 15.0f };
         PROPERTY( Category = "Enemy", DisplayName = "Boss Damage Taken Scale", Min = 0.01, Max = 1.0 )
         float32 _bossDamageTakenScale{ 0.4f };
+        PROPERTY( Category = "Enemy", DisplayName = "Difficulty Scale", Tooltip = "Player damage taken per value of the content rule difficulty (empty: difficulty has no effect)" )
+        vector<float32> _listDifficultyScale{};
         PROPERTY( Category = "Enemy", DisplayName = "Reach", Min = 0.1, Units = m )
         float32 _enemyReach{ 1.8f };
         PROPERTY( Category = "Enemy", DisplayName = "Startup", Tooltip = "Seconds from the attack pose to the hit (the parry window)", Min = 0.05, Units = s )

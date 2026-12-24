@@ -17,6 +17,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaSoulRule.h"
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
@@ -418,7 +419,8 @@ namespace sw
     void MetroidvaniaGameModeComponent::stepPlayerCombat( StepSeconds step )
     {
         MetroidvaniaRun& run = requireRun();
-        run._player.setDamageTakenScale( run._loadout.computeDamageTakenScale() ); // 넘겨 낀 부적의 대가(아니면 1)
+        // 넘겨 낀 부적의 대가(아니면 1) x 난이도
+        run._player.setDamageTakenScale( run._loadout.computeDamageTakenScale() * computeDifficultyScale( getOwner().getManager(), _listDifficultyScale ) );
         run._player.setGuarding( _command._bGuardHeld == SW_TRUE );
         if ( _command._bParryPressed == SW_TRUE )
             run._player.pressGuard();
@@ -645,11 +647,23 @@ namespace sw
         }
     }
 
+    float32 MetroidvaniaGameModeComponent::computeDifficultyScale( const GameObjectManager* pManager, const vector<float32>& listScale )
+    {
+        static const hashed_string s_difficultyRule( "difficulty" );
+        const optional<int32>      value     = ContentRulesComponent::readRule( pManager, s_difficultyRule );
+        const bool                 bDeclared = value.has_value() && *value >= 0;
+        if ( bDeclared == false || listScale.empty() )
+            return 1.0f;
+        return listScale[MathUtil::min( static_cast<size_t>( *value ), listScale.size() - 1 )];
+    }
+
     void MetroidvaniaGameModeComponent::killPlayer()
     {
         // 죽음은 시체 · 되살아날 곳 · 물약 · 적 부활을 한 번에 정하고 체력을 되살린다(키트 계약) — 몸은 기다린 뒤 세운다.
-        MetroidvaniaRun& run = requireRun();
-        (void)run._deathRest.die( _area, _motor.getPosition(), run._player.getHealthMachine() );
+        MetroidvaniaRun&           run = requireRun();
+        static const hashed_string s_deathPenaltyRule( "death_penalty" );
+        const bool                 bDropCurrency = ContentRulesComponent::isRuleOn( getOwner().getManager(), s_deathPenaltyRule );
+        (void)run._deathRest.die( _area, _motor.getPosition(), run._player.getHealthMachine(), bDropCurrency );
         (void)populateEnemies( _listEnemy ); // 카탈로그 규칙은 판을 열 때 받아들여졌다
         _phase = MetroidvaniaPhase::Dead;
         _respawnDelay.start( _respawnDelayDuration );

@@ -118,10 +118,10 @@ namespace sw
         [[nodiscard]] bool rest( const hashed_string& siteID, HealthStateMachine& healthMachine );
         /**
          * @brief 죽습니다. 가진 통화를 그 자리에 시체로 떨어뜨리고(이미 시체가 있으면 그 통화는 영영 사라집니다), 마지막으로 쉰 위치에서 되살아납니다
-         *        (체력과 물약은 가득 차고, 보스가 아닌 적은 부활합니다).
+         *        (체력과 물약은 가득 차고, 보스가 아닌 적은 부활합니다). @p bDropCurrency 가 false 면 통화를 떨어뜨리지 않고 앞 시체도 남습니다.
          * @return 되살아날 지점 id 입니다(쉰 적이 없으면 빈 이름).
          */
-        hashed_string die( const hashed_string& areaID, const float2& position, HealthStateMachine& healthMachine );
+        hashed_string die( const hashed_string& areaID, const float2& position, HealthStateMachine& healthMachine, bool bDropCurrency = true );
         /** @brief 시체를 되찾습니다. 같은 방이고 `_corpseRecoverRadius` 안이어야 합니다. 되찾았으면 true 를 반환합니다. */
         [[nodiscard]] bool tryRecoverCorpse( const hashed_string& areaID, const float2& position );
 
