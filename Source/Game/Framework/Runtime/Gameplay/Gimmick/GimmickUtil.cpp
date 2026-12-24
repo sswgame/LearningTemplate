@@ -157,7 +157,7 @@ namespace sw
             CharacterRayHit::deliverHit( *pTarget, hit );
             // 맞은 쪽에 격자 변형이 있으면 때린 쪽에서 눌린다(그림만)
             LatticeDeformComponent* pLattice = pTarget->getComponent<LatticeDeformComponent>();
-            const SceneComponent*   pSource  = hit._pInstigator != nullptr ? hit._pInstigator->getComponent<SceneComponent>() : nullptr;
+            const SceneComponent*   pSource  = hit._pInstigator != nullptr ? hit._pInstigator->getPrimarySceneComponent() : nullptr;
             if ( pLattice != nullptr && pSource != nullptr )
                 pLattice->applyHit( pSource->getWorldPosition() );
         } );
