@@ -673,6 +673,10 @@ namespace sw
         bool drawParticleSlots( FramePassContext& context, vector_reference<const GPUTransparentParticleSlot> listSlot );
         /** @brief 주 시점의 불투명 메시 뒤에 가닥 머리카락을 그립니다(`StrandHairRenderer`). PSO 나 그룸이 없으면 아무것도 하지 않습니다. */
         void drawStrandHair( FramePassContext& context );
+        /** @brief 열린 그림자 패스의 타일마다 가닥을 그립니다(@p bLocalShadow 면 점광 · 스폿 타일, 아니면 캐스케이드). */
+        void drawStrandHairShadows( FramePassContext& context, bool bLocalShadow );
+        /** @brief 지금 패스의 가닥 깊이 PSO 로 그립니다. @p shadowTexelNdc 는 그림자 타일 텍셀의 NDC 폭이고 0 이면 카메라입니다. 그렸으면 true 입니다. */
+        [[nodiscard]] bool drawStrandHairDepth( FramePassContext& context, float32 shadowTexelNdc );
         /**
          * @brief @p listSlot 의 @p inOutCursor 부터 자리가 @p position 이하인 입자를 그리고 커서를 그 뒤로 옮깁니다. 메시 드로우로 돌아갈 에뮬 텍스처 슬롯을 다시 겁니다.
          * @return 입자 상태를 걸었으면 true 입니다 — 부르는 쪽은 자기가 기억한 PSO · 정점 버퍼를 잊어야 한다(다음 묶음이 PSO 와 정점 스트림을 다시 건다)

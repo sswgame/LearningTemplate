@@ -262,6 +262,8 @@ namespace sw
         DataPath _shaderParticle; ///< 파티클 빌보드(VFX) — 방출기 하나 = 그리기 하나, 입자 하나 = 인스턴스 하나. 투명 패스 PSO 를 물려받는다
         PROPERTY( Required )
         DataPath _shaderStrandHair; ///< 가닥 머리카락 그리기 — 가닥 하나 = 인스턴스 하나. 불투명 패스 PSO 를 물려받는다
+        PROPERTY( Required )
+        DataPath _shaderStrandHairDepth; ///< 가닥 머리카락의 깊이 프리패스 · 그림자. 그 패스 PSO 를 물려받는다
 
         // RHI · 렌더 테스트의 프로브 셰이더 — 런타임은 쓰지 않지만 Shipping 테스트가 쿠킹된 바이너리를 읽으므로 쿠킹 목록에 든다.
         PROPERTY( Required )

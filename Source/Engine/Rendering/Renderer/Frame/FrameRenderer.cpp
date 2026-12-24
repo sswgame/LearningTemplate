@@ -106,6 +106,7 @@ namespace sw
         , _publishedOcclusionTilesBuilt{ 0 }
         , _publishedOcclusionTwoPhase{ 0 }
         , _publishedOcclusionLatePhase{ 0 }
+        , _publishedStrandHairShadowDraws{ 0 }
     {
     }
 
@@ -855,6 +856,7 @@ namespace sw
         _publishedVirtualShadowPages.store( _state._virtualShadow.getResidentPageCount() );
         _publishedVirtualShadowPagesDrawn.store( static_cast<uint32>( _state._virtualShadow.getPageDraws().size() ) );
         _publishedStrandHairStrands.store( _state._strandHairRenderer.computeSimulatedStrandCount() );
+        _publishedStrandHairShadowDraws.store( _state._strandHairRenderer.getShadowDrawCount() );
         _lastPendingPSOBatchCount = _passExecutor.getPendingPSOBatchCount();
         _publishedPSOBaseFallbackBatches.store( _passExecutor.getBaseFallbackPSOBatchCount() );
         _publishedPSOBaseFallbackBatchesTotal.add( _passExecutor.getBaseFallbackPSOBatchCount() );
@@ -2064,6 +2066,13 @@ namespace sw
                                         renderer._psoManager.getCache().findDesc( renderer._psoManager.getEnginePSO( RenderPassKind::ForwardOnlyOpaque ), opaqueDesc );
             if ( bHasOpaqueDesc )
                 inoutListDesc.push_back( StrandHairRenderer::makePSODesc( opaqueDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderStrandHair.get() ) );
+            for ( const RenderGraphPassDesc& pass : renderer._pipelineResource.getDesc()._listPass )
+            {
+                const bool           bDepthPass = pass._type == RenderPassKind::Shadow || pass._type == RenderPassKind::DepthPrepass;
+                RHIPipelineStateDesc passDesc{};
+                if ( bDepthPass && renderer._psoManager.getCache().findDesc( renderer._psoManager.getPassPSO( pass ), passDesc ) )
+                    inoutListDesc.push_back( StrandHairRenderer::makeDepthPSODesc( passDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderStrandHairDepth.get() ) );
+            }
         }
         static void preRenderStrandHair( FrameRenderer& renderer, const RHIUploadPhase& phase )
         {
@@ -2071,7 +2080,7 @@ namespace sw
             FrameRenderState& state = renderer._state;
             if ( state._settings._bStrandHair == SW_FALSE )
                 state._listFrameStrandHair.clear();
-            state._strandHairRenderer.ensurePSO( renderer._psoManager, state._listFrameStrandHair.empty() == false );
+            state._strandHairRenderer.ensurePSO( renderer._psoManager, renderer._pipelineResource.getDesc()._listPass, state._listFrameStrandHair.empty() == false );
             state._strandHairRenderer.prepareFrame( phase, state._listFrameStrandHair, state._materialGlobals._environment._w, state._materialGlobals._wind );
         }
         static void releaseStrandHair( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._strandHairRenderer.release( pDevice ); }

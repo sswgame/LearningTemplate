@@ -111,6 +111,7 @@
                      _shaderSprite2DLit="guid:3289a236d42cad1bd2e481bb223928f2"
                      _shaderParticle="guid:c637ae70e6091cc67d93492dfacda75d"
                      _shaderStrandHair="guid:ab5f249e587158284d589c3a0e3cee63"
+                     _shaderStrandHairDepth="guid:7d3c1a9e4b2f4c60a8e15b9d0f6a2c84"
                      _shaderProbeSampleCompute="guid:52af06792f0f577f5a832bf22a5a5018"
                      _shaderProbeComputeTextureWrite="guid:9e5213357ecf4a7718b1dbc217d7d638"
                      _shaderProbeWaterWave="guid:e32f00b8f003ded56d02fce8a3e3d1a9" />

@@ -374,6 +374,8 @@ namespace sw
         uint32 getPublishedVirtualShadowPagesDrawn() const { return _publishedVirtualShadowPagesDrawn.load(); }
         /** @brief 마지막 프레임에 시뮬레이션해 그린 가닥 머리카락 수입니다(감시 값 `Render.StrandHairStrands`). 끄거나 컴퓨트가 없으면 0 입니다. */
         uint32 getPublishedStrandHairStrands() const { return _publishedStrandHairStrands.load(); }
+        /** @brief 마지막 프레임에 가닥 머리카락을 그린 그림자 타일 수입니다(감시 값 `Render.StrandHairShadowDraws`). */
+        uint32 getPublishedStrandHairShadowDraws() const { return _publishedStrandHairShadowDraws.load(); }
         /** @brief 마지막 프레임에 머티리얼 변형 PSO 가 준비 전이라 기본 변형으로 대신 그린 배치 묶음 수와 그 누적입니다(감시 값 `Render.PSOBaseFallbackBatches*`). */
         uint32            getPublishedPSOBaseFallbackBatches() const { return _publishedPSOBaseFallbackBatches.load(); }
         const DevCounter& getPublishedPSOBaseFallbackBatchesTotal() const { return _publishedPSOBaseFallbackBatchesTotal; }
@@ -663,6 +665,7 @@ namespace sw
         atomic<uint8>  _publishedOcclusionTilesBuilt;
         atomic<uint8>  _publishedOcclusionTwoPhase;
         atomic<uint8>  _publishedOcclusionLatePhase;
+        atomic<uint32> _publishedStrandHairShadowDraws; ///< 마지막 프레임에 가닥 머리카락을 그린 그림자 타일 수(`Render.StrandHairShadowDraws`)
 
         SW_SUBSYSTEM_SLOT( FrameRenderer, Optional, HostOnly );
     };

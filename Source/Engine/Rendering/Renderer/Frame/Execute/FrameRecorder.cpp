@@ -3085,13 +3085,52 @@ namespace sw
             drawLocalShadowTiles( context, input._bTransparentBatch, bCacheLayer );
         else if ( bShadows )
             drawCascadeShadowTiles( context, input._bTransparentBatch );
+        // 가닥은 타일의 메시 · 캐시 복원 뒤에 그린다 — 늘 움직이므로 캐시 층에 넣지 않는다.
+        if ( bShadows && input._bTransparentBatch == false )
+            drawStrandHairShadows( context, bLocalShadow );
         context.endRenderPass();
+    }
+
+    void FrameRecorder::drawStrandHairShadows( FramePassContext& context, bool bLocalShadow )
+    {
+        if ( _state._listFrameStrandHair.empty() )
+            return;
+        const ViewShadowData& shadow    = _pActiveView->_shadow;
+        const uint32          tileCount = bLocalShadow ? static_cast<uint32>( _state._frameShadow._listLocalTile.size() )
+                                                       : MathUtil::min( shadow._cascadeCount, static_cast<uint32>( shaderslot::kShadowCascadeMax ) );
+        for ( uint32 tileIndex = 0; tileIndex < tileCount; ++tileIndex )
+        {
+            const ShadowTileDraw& tile = bLocalShadow ? _state._frameShadow._listLocalTile[tileIndex] : shadow._arrCascadeTile[tileIndex];
+            beginShadowTile( context, tile );
+            if ( drawStrandHairDepth( context, 2.0f / static_cast<float32>( tile._cell._size ) ) )
+                _state._strandHairRenderer.recordShadowDraw();
+        }
+        context._drawRoot._matrix = shadow._lightViewProj;
+    }
+
+    bool FrameRecorder::drawStrandHairDepth( FramePassContext& context, float32 shadowTexelNdc )
+    {
+        const RHIPipelineStateHandle pso       = _state._strandHairRenderer.findDepthPSO( _psoManager, *context._pPassDesc );
+        const bool                   bNoTarget = _pDevice == nullptr || context._pCmd == nullptr;
+        if ( bNoTarget || pso == nullptr )
+            return false;
+        const float32 drawWeight  = context._drawRoot._weight;
+        context._drawRoot._weight = shadowTexelNdc; // strand_hair_depth.hlsl 은 이 칸으로 카메라(0)와 그림자 타일을 가른다
+        context.setPipeline( pso );
+        const bool bBound = bindForDraw( context, pso, kInvalidDescriptorIndex );
+        if ( bBound )
+            _state._strandHairRenderer.draw( *context._pCmd );
+        context._drawRoot._weight = drawWeight;
+        return bBound;
     }
 
     void FrameRecorder::executeDepthPrepass( const PassExecuteInput& input )
     {
         beginDepthOnlyPass( input._context, input._passDepth, getColorLoadFor( input._passDepth ) );
         drawSceneMeshes( input._context, _psoManager.getPassPSO( input._passDesc ), input._bTransparentBatch );
+        // 색 패스가 가닥을 그리는 주 시점만 깊이를 미리 적는다.
+        if ( _pActiveView == _pMainView && input._bTransparentBatch == false )
+            (void)drawStrandHairDepth( input._context, 0.0f );
         input._context.endRenderPass();
         _bHasExecutedDepthPrepass.store( 1 );
     }

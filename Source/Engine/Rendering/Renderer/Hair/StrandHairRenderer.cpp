@@ -15,6 +15,7 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderGraphPassDesc.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 
 namespace sw
@@ -47,8 +48,22 @@ namespace sw
         return desc;
     }
 
+    RHIPipelineStateDesc StrandHairRenderer::makeDepthPSODesc( const RHIPipelineStateDesc& passDesc, const string& shaderPath )
+    {
+        RHIPipelineStateDesc desc = passDesc;
+        desc.setVertexPixelShader( shaderPath );
+        desc._pixelShaderPath.clear();
+        desc._pixelEntryPoint.clear();
+        desc._listShaderDefine.clear();
+        desc._renderState._cullMode = CullMode::None;
+        desc._renderState._fillMode = FillMode::Solid;
+        return desc;
+    }
+
     StrandHairRenderer::StrandHairRenderer()
         : _listInstance{}
+        , _listDepthPSO{}
+        , _shadowDrawCount{ 0 }
         , _psoSource{ 0 }
         , _psoDescHash{ 0 }
         , _previousTime{ 0.0f }
@@ -57,8 +72,47 @@ namespace sw
 
     StrandHairRenderer::~StrandHairRenderer() = default;
 
-    void StrandHairRenderer::ensurePSO( FramePSOManager& psoManager, bool bHasHair )
+    void StrandHairRenderer::ensureDepthPSO( FramePSOManager& psoManager, const RenderGraphPassDesc& pass )
     {
+        DepthPSO* pEntry = nullptr;
+        for ( DepthPSO& entry : _listDepthPSO )
+        {
+            if ( entry._pPass == &pass )
+                pEntry = &entry;
+        }
+        if ( pEntry == nullptr )
+        {
+            _listDepthPSO.push_back( DepthPSO{ &pass } );
+            pEntry = &_listDepthPSO.back();
+        }
+        const RHIPipelineStateHandle source   = psoManager.getPassPSO( pass );
+        const bool                   bCurrent = source == pEntry->_source && ( pEntry->_descHash == 0 || psoManager.findGlobalPSO( pEntry->_descHash ) != nullptr );
+        if ( bCurrent )
+            return;
+        pEntry->_source   = source;
+        pEntry->_descHash = 0;
+        RHIPipelineStateDesc passDesc{};
+        if ( source == nullptr || psoManager.getCache().findDesc( source, passDesc ) == false )
+            return;
+        const RHIPipelineStateDesc desc = makeDepthPSODesc( passDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderStrandHairDepth.get() );
+        pEntry->_descHash               = desc.computeHash();
+        (void)psoManager.getOrCreateGlobalPSO( desc, "strand_hair_depth" ); // 못 만들면 이유를 남기고 0 을 적는다. 그 패스에 머리카락이 빠진다
+    }
+
+    void StrandHairRenderer::ensurePSO( FramePSOManager& psoManager, const vector<RenderGraphPassDesc>& listPass, bool bHasHair )
+    {
+        if ( bHasHair == false )
+        {
+            _listDepthPSO.clear();
+        }
+        else
+        {
+            for ( const RenderGraphPassDesc& pass : listPass )
+            {
+                if ( pass._type == RenderPassKind::Shadow || pass._type == RenderPassKind::DepthPrepass )
+                    ensureDepthPSO( psoManager, pass );
+            }
+        }
         RHIPipelineStateHandle opaquePSO = psoManager.getEnginePSO( RenderPassKind::ForwardOpaque );
         if ( opaquePSO == nullptr )
             opaquePSO = psoManager.getEnginePSO( RenderPassKind::ForwardOnlyOpaque );
@@ -86,6 +140,7 @@ namespace sw
 
     void StrandHairRenderer::prepareFrame( const RHIUploadPhase& phase, const vector<StrandHairDrawData>& listDraw, float32 time, const float4& wind )
     {
+        _shadowDrawCount.store( 0 );
         IRHIDevice&   device    = phase.getDevice();
         const bool    bCompute  = device.getCapabilities()._bCompute != SW_FALSE;
         const float32 deltaTime = MathUtil::clamp( time - _previousTime, 0.0f, StrandHairRendererInternal::kMaxStepSeconds );
@@ -154,6 +209,16 @@ namespace sw
         return _psoDescHash != 0 ? psoManager.findGlobalPSO( _psoDescHash ) : RHIPipelineStateHandle{ 0 };
     }
 
+    RHIPipelineStateHandle StrandHairRenderer::findDepthPSO( const FramePSOManager& psoManager, const RenderGraphPassDesc& pass ) const
+    {
+        for ( const DepthPSO& entry : _listDepthPSO )
+        {
+            if ( entry._pPass == &pass && entry._descHash != 0 )
+                return psoManager.findGlobalPSO( entry._descHash );
+        }
+        return RHIPipelineStateHandle{ 0 };
+    }
+
     uint32 StrandHairRenderer::computeSimulatedStrandCount() const
     {
         uint32 strandCount = 0;
@@ -172,6 +237,7 @@ namespace sw
             releaseBuffers( pDevice, instance );
         }
         _listInstance.clear();
+        _listDepthPSO.clear();
         _psoSource    = RHIPipelineStateHandle{ 0 };
         _psoDescHash  = 0;
         _previousTime = 0.0f;

@@ -1,7 +1,7 @@
 /**
  * @file StrandHairComponent.h
  * @brief 가닥 머리카락 컴포넌트입니다. 원점을 중심으로 한 머리 구에서 가닥이 자라고, 컴퓨트 시뮬레이션이 움직임을 풉니다(언리얼 Groom Component 와 같은 자리).
- * @details 카드 머리카락(`hair.hlsl`)과 같은 셰이딩(`hair_shading.hlsli`)을 씁니다. 가닥은 주 시점의 불투명 뒤에만 그리고 그림자를 드리우지 않습니다.
+ * @details 카드 머리카락(`hair.hlsl`)과 같은 셰이딩(`hair_shading.hlsli`)을 씁니다. 색은 주 시점의 불투명 뒤에 그리고, 깊이 프리패스와 그림자 맵에도 그립니다(`StrandHairRenderer`).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

@@ -15,11 +15,14 @@
 	<WaitRenderStable/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Render.StrandHairStrands" equals="4000" timeoutFrames="120"/>
+	<!-- 해의 캐스케이드 타일에 가닥을 그렸다. 바닥에 진 그림자의 사진 판정은 없다. -->
+	<WaitUntil watch="Render.StrandHairShadowDraws" atLeast="1" timeoutFrames="120"/>
 	<DevCommand line="camera.cut"/> <!-- 사진마다 같은 누적 출발점 -->
 	<Screenshot file="hair_on.ppm"/>
 
 	<Variable name="gv_strandHair" value="false"/>
 	<WaitUntil watch="Render.StrandHairStrands" equals="0" timeoutFrames="120"/>
+	<WaitUntil watch="Render.StrandHairShadowDraws" equals="0" timeoutFrames="120"/>
 	<DevCommand line="camera.cut"/>
 	<Screenshot file="hair_off.ppm"/>
 	<!-- 영역은 머리 구와 늘어진 가닥이 덮는 자리다(기둥 · 상자 밖) -->

@@ -6,9 +6,7 @@
  */
 #include "hair_shading.hlsli"
 #include "lighting.hlsli"
-#include "scene/scene_compute_params.hlsli" // SW_STRAND_HAIR_HEADER_COUNT
-
-SW_DECLARE_STRUCTURED_BUFFER( float4, g_StrandHairState, SW_SLOT_PASS_SRV );
+#include "strand_hair_geometry.hlsli"
 
 struct VSOutput
 {
@@ -26,10 +24,6 @@ struct PSOutput
     float2 _velocity : SV_TARGET1;
 };
 
-// 마디의 모서리 여섯 — x 마디의 어느 끝(0 뿌리 쪽, 1 끝 쪽), y 옆 방향 부호.
-static const float2 kCornerTable[6] = { float2( 0.0f, -1.0f ), float2( 0.0f, 1.0f ), float2( 1.0f, -1.0f ), float2( 1.0f, -1.0f ), float2( 0.0f, 1.0f ), float2( 1.0f, 1.0f ) };
-// 끝에서 굵기가 뿌리에 견줘 줄어드는 비율.
-static const float kTipTaper = 0.8f;
 // hair.material 의 기본값과 같은 큐티클 기울기 · R 갈래 배율 · 다중 산란.
 static const float kShift    = 0.035f;
 static const float kSpecular = 1.0f;
@@ -37,29 +31,17 @@ static const float kScatter  = 0.6f;
 
 VSOutput VSMain( uint vertexId : SV_VertexID, uint strandIndex : SV_InstanceID )
 {
-    const float4 colorRoughness = g_StrandHairState[0];
-    const float4 header         = g_StrandHairState[1];
-    const uint   pointCount     = uint( header.y );
-    const uint   strandCount    = uint( header.z );
-    const float2 corner         = kCornerTable[vertexId % 6u];
-    const uint   pointIndex     = vertexId / 6u + uint( corner.x );
-    const uint   currentStart   = SW_STRAND_HAIR_HEADER_COUNT + strandIndex * pointCount;
-    const float4 current        = g_StrandHairState[currentStart + pointIndex];
-    const float3 previous       = g_StrandHairState[currentStart + strandCount * pointCount + pointIndex].xyz;
-    // 점의 접선은 앞뒤 점의 차(끝 점은 한쪽 차).
-    const float3 before  = g_StrandHairState[currentStart + ( pointIndex > 0u ? pointIndex - 1u : 0u )].xyz;
-    const float3 after   = g_StrandHairState[currentStart + min( pointIndex + 1u, pointCount - 1u )].xyz;
-    const float3 tangent = normalize( after - before + float3( 0.0f, 1e-6f, 0.0f ) );
-    const float3 side    = normalize( cross( tangent, View::computeToView( current.xyz ) ) + float3( 1e-6f, 0.0f, 0.0f ) );
-    const float3 offset  = side * ( corner.y * 0.5f * header.x * ( 1.0f - kTipTaper * current.w ) );
+    const StrandHairPoint strandPoint   = StrandHairPoint::load( vertexId, strandIndex );
+    const float3          offset        = strandPoint.computeOffset( View::computeToView( strandPoint._position ), strandPoint._halfWidth );
+    precise float3        worldPosition = strandPoint._position + offset; // strand_hair_depth.hlsl 의 카메라 갈래와 같은 식
 
     VSOutput output;
-    output._worldPosition  = current.xyz + offset;
-    output._position       = mul( float4( output._worldPosition, 1.0f ), g_ViewProj );
-    output._tangent        = tangent;
-    output._colorRoughness = colorRoughness;
+    output._worldPosition  = worldPosition;
+    output._position       = Transform::computeClipPosition( float4( worldPosition, 1.0f ), g_ViewProj );
+    output._tangent        = strandPoint._tangent;
+    output._colorRoughness = strandPoint._colorRoughness;
     output._currentClip    = output._position;
-    output._previousClip   = mul( float4( previous + offset, 1.0f ), g_PrevViewProj );
+    output._previousClip   = mul( float4( strandPoint._previous + offset, 1.0f ), g_PrevViewProj );
     return output;
 }
 
