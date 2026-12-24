@@ -2097,5 +2097,13 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<!-- 사슴 무리 — 잡은 사슴은 날이 지나면 돌아온다. 남은 수가 2 보다 적으면 두 배 걸린다(automation/wild_west/wild_west_wildlife). -->
+		<entity id="215" name="DeerHerd">
+			<GameObject _schemaVersion="0" _name="DeerHerd" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<WesternWildlifeComponent _localID="7812340559001220041" _componentName="WesternWildlifeComponent" _bActive="true" _animal="deer" _regrowDays="1" _minLiving="2" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 	</entities>
 </Scene>

@@ -78,6 +78,12 @@ namespace sw
             owner.setActive( false );
     }
 
+    void WesternDeedComponent::restore()
+    {
+        _restoredCount = _useCount;
+        getOwner().setActive( true );
+    }
+
     bool WesternDeedComponent::perform( GameObjectManager& manager, WesternOutlaw& outlaw, WesternStore* pStore )
     {
         vector<LawWitness> listWitness;

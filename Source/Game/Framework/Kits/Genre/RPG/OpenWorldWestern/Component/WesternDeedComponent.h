@@ -66,7 +66,11 @@ namespace sw
         /** @brief 씬의 @p kind 자리를 지금까지 쓴 횟수의 합입니다(사냥 수 — 데드아이 단계가 오르는 기준). 사용 횟수는 씬 상태에 실려 불러와도 그대로다. */
         static int32 countUses( const GameObjectManager& manager, WesternDeedKind kind );
 
-        bool canUse() const { return _bOnce == false || _useCount == 0; }
+        bool canUse() const { return _bOnce == false || _useCount == _restoredCount; }
+        /** @brief @p animal 을 잡는 사냥 자리면 true 입니다. */
+        bool isHuntOf( const hashed_string& animal ) const { return _kind == WesternDeedKind::Hunt && _animal.key() == animal; }
+        /** @brief 쓴 자리를 다시 쓸 수 있게 하고 오브젝트를 켭니다(돌아온 사냥감). 쓴 횟수(사냥 수)는 그대로입니다. 게임 스레드, 틱 밖에서 부릅니다. */
+        void restore();
         /** @brief 이 자리를 쓰면 놀라는 말의 놀람 세기(0..1)입니다. 0 이면 말이 놀라지 않습니다. */
         float32 getFright() const { return _fright; }
         /** @brief 놀람이 닿는 거리(m)입니다. */
@@ -113,6 +117,8 @@ namespace sw
         float32 _frightRange{ 0.0f };
         PROPERTY( RuntimeState, Category = "Deed", DisplayName = "Use Count", Tooltip = "Runtime" )
         int32 _useCount{ 0 };
+        PROPERTY( RuntimeState, Category = "Deed", DisplayName = "Restored Count", Tooltip = "Runtime: uses already given back by restore" )
+        int32 _restoredCount{ 0 };
         PROPERTY( Category = "Deed", DisplayName = "Once", Tooltip = "Usable only the first time" )
         uint8 _bOnce : 1;
         PROPERTY( Category = "Deed", DisplayName = "Hide When Used", Tooltip = "Turn the object off after it is used (a hunted animal)" )
