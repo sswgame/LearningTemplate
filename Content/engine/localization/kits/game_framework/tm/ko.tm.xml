@@ -33,6 +33,7 @@
 		<entry source="Hood" text="두건" />
 		<entry source="Hood up" text="두건 착용" />
 		<entry source="Keep" text="그대로 두기" />
+		<entry source="Keep the first {count} lines" text="앞의 {count} 줄을 잠금" />
 		<entry source="Leg length" text="다리 길이" />
 		<entry source="Load Failed" text="불러오기 실패" />
 		<entry source="Loading Failed" text="불러오기 실패" />

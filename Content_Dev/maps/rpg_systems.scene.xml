@@ -14,7 +14,7 @@
 		<entity id="2" name="Demo">
 			<GameObject _schemaVersion="0" _name="Demo" _bActive="true">
 				<_listComponent>
-					<RPGSystemsDemoComponent _localID="6013498221174433801" _optionCount="2" _fullBurstDuration="10" _seed="7">
+					<RPGSystemsDemoComponent _localID="6013498221174433801" _optionCount="2" _fullBurstDuration="10" _seed="7" _elementChart="guid:3bfe8629c189f66bac7263017ff470aa">
 						<_liveRules _resetHour="5" _idlePerHour="100" _idleCapHours="8">
 							<_listAllowance>
 								<AllowanceDef _id="Fatigue" _limit="2" _period="Daily" />
@@ -87,13 +87,6 @@
 							<ItemOptionDef _id="Attack" _weight="1" _min="5" _max="5" />
 							<ItemOptionDef _id="Speed" _weight="1" _min="3" _max="3" />
 						</_listOptionDef>
-						<_listElement>
-							<item>Water</item>
-							<item>Fire</item>
-						</_listElement>
-						<_listReaction>
-							<ElementReactionParams _aura="Water" _trigger="Fire" _id="Vaporize" _multiplier="1.5" />
-						</_listReaction>
 					</RPGSystemsDemoComponent>
 				</_listComponent>
 			</GameObject>

@@ -4,6 +4,7 @@
 
 #include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
 #include "Game/Framework/Runtime/Character/Combat/SquadBurst.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemOptionDef.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/DrawHistory.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/JobTree.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LiveProgress.h"
@@ -37,6 +38,18 @@ SW_TEST_CASE( LiveProgressTest, ResetsByDayAndWeekAndRejectsClockRollback )
     SW_EXPECT_TRUE( progress.tryClaim( rules, "Kill" ) );
     SW_EXPECT_FALSE( progress.tryClaim( rules, "Kill" ) );
     SW_EXPECT_TRUE( progress.hasTitle( "Slayer" ) );
+}
+
+SW_TEST_CASE( LiveProgressTest, IdleRewardStampsFirstThenPaysUpToTheCap )
+{
+    sw::LiveProgressRules rules;
+    rules._idlePerHour  = 20;
+    rules._idleCapHours = 8;
+    sw::LiveProgress progress;
+    SW_EXPECT_EQUAL( 0, progress.claimIdle( rules, 1000 ) );
+    SW_EXPECT_EQUAL( 60, progress.claimIdle( rules, 1000 + 3 * sw::LiveProgress::kSecondsPerHour ) );
+    SW_EXPECT_EQUAL( 160, progress.claimIdle( rules, 1000 + 100 * sw::LiveProgress::kSecondsPerHour ) );
+    SW_EXPECT_EQUAL( 0, progress.claimIdle( rules, 1000 ) ); // 시계를 되돌려도 받지 않는다
 }
 
 SW_TEST_CASE( JobTreeTest, OpensOnRequiredLevelAndKeepsMainAndSubApart )

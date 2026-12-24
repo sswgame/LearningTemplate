@@ -134,6 +134,10 @@ namespace sw
         hashed_string _shotAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Ultimate Action", Tooltip = "InputMap action that fires the ultimate of the command member (required)" )
         hashed_string _ultimateAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Hero Action", Tooltip = "InputMap action that switches to the next story hero (required)" )
+        hashed_string _heroAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Dungeon Action", Tooltip = "InputMap action that enters the instance dungeon at its gate (required)" )
+        hashed_string _dungeonAction{};
         PROPERTY( Category = "Input", DisplayName = "Class Change Member", Tooltip = "Party member whose class the action changes", Min = 0 )
         int32 _classChangeMember{ 0 };
 
@@ -236,6 +240,10 @@ namespace sw
             (void)director.submitEquip();
         if ( input.wasActionTriggered( _classChangeAction ) )
             (void)director.submitClassChange( _classChangeMember );
+        if ( input.wasActionTriggered( _heroAction ) )
+            (void)director.submitNextHero();
+        if ( input.wasActionTriggered( _dungeonAction ) )
+            (void)director.submitDungeon();
     }
 
     void JRPGAvatarComponent::updateTarget( const JRPGGameModeComponent& director, float32 axis )

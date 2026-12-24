@@ -34,8 +34,8 @@
 	<!-- 두 사람의 합동기 — 기본 공격 한 타마다 콤보 포인트가 1 오르고(최대 9) 이 기술은 2 를 쓴다. 두 사람의 이번 라운드 행동을 대신한다. -->
 	<Combo id="lantern_cinder" name="Lantern Cinder" members="lantern_guard,wick_mage" types="Sword,Fire" points="2" power="30"/>
 	<Enemy id="bramble_sprite" name="Bramble Sprite" hp="10" str="10" agi="4" vit="0" exp="10" gold="3"/>
-	<Enemy id="dusk_moth" name="Dusk Moth" hp="10" str="8" agi="6" vit="0" exp="14" gold="4" weak="Fire" shield="1"/>
-	<Enemy id="hollow_stag" name="Hollow Stag" hp="100" str="24" agi="2" vit="0" intellect="10" exp="60" gold="30" cast="gloom" castTurns="1" castEvery="2" locks="Sword" boss="true" weak="Fire" shield="1">
+	<Enemy id="dusk_moth" name="Dusk Moth" hp="10" str="8" agi="6" vit="0" exp="14" gold="4" element="Gloom" shield="1"/>
+	<Enemy id="hollow_stag" name="Hollow Stag" hp="100" str="24" agi="2" vit="0" intellect="10" exp="60" gold="30" cast="gloom" castTurns="1" castEvery="2" locks="Sword" boss="true" element="Gloom" shield="1">
 		<Hit kind="Strike" scale="0.5"/>
 		<Hit kind="Sweep" scale="0.5"/>
 	</Enemy>

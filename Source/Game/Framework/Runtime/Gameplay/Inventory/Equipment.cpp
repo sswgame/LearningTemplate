@@ -408,23 +408,18 @@ namespace sw
             const EnhanceLevelDef* pLevel = _pCatalog->findEnhanceLevel( *pDef, equipSlot._item._enhanceLevel );
             if ( pLevel != nullptr )
                 outStats.merge( pLevel->_stats );
+            for ( const RolledOption& option : equipSlot._item._listOption )
+            {
+                outStats.addValue( option._id, static_cast<float32>( option._value ) );
+            }
         }
     }
 
     float32 Equipment::sumStat( const hashed_string& name ) const
     {
-        float32 total = 0.0f;
-        for ( const EquipmentSlot& equipSlot : _listSlot )
-        {
-            const ItemDef* pDef = findStatDef( equipSlot );
-            if ( pDef == nullptr )
-                continue;
-            total += pDef->_stats.getValue( name );
-            const EnhanceLevelDef* pLevel = _pCatalog->findEnhanceLevel( *pDef, equipSlot._item._enhanceLevel );
-            if ( pLevel != nullptr )
-                total += pLevel->_stats.getValue( name );
-        }
-        return total;
+        StatBlock stats;
+        computeStats( stats );
+        return stats.getValue( name );
     }
 
     const ItemDef* Equipment::findStatDef( const EquipmentSlot& slot ) const
