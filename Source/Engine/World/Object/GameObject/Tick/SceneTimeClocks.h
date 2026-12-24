@@ -32,6 +32,8 @@ namespace sw
         static constexpr uint16  kDefaultGroupClock = 1;
         static constexpr float32 kMinScale          = -16.0f;
         static constexpr float32 kMaxScale          = 16.0f;
+        /** @brief `GameObject::setTimeClock` 값: 자기 시계 없이 부모의 시계를 물려받습니다(루트면 기본 묶음). */
+        static constexpr uint16 kInheritClock = 0xFFFF;
 
         SceneTimeClocks();
 
@@ -48,6 +50,12 @@ namespace sw
         [[nodiscard]] Subscription addPauseRequest( uint16 clock );
         /** @brief @p parent 아래에 시계를 더하고 번호를 줍니다. 새 시계가 지나온 시간은 세계에서 이어 셉니다. */
         uint16 addClock( uint16 parent );
+        /** @brief `addClock` 으로 더한 시계의 부모를 바꿉니다. 없는 시계 · 순환이면 그대로 두고 false 입니다. */
+        [[nodiscard]] bool setParent( uint16 clock, uint16 parent );
+        /** @brief 그 시계의 부모입니다. */
+        uint16 getParent( uint16 clock ) const;
+        /** @brief 그 시계가 지금까지 흐른 시간(초)입니다. */
+        float64 getElapsedSeconds( uint16 clock ) const;
         /** @brief `addClock` 으로 더한 시계를 지웁니다. 자식 시계는 지운 시계의 부모로 옮깁니다. */
         void removeClock( uint16 clock );
 
@@ -59,7 +67,10 @@ namespace sw
         GameSeconds getDelta( uint16 clock ) const;
         /** @brief 이번 프레임에 그 시계가 되감을 시간입니다(실효 배속이 음수일 때만 0 보다 크다). */
         GameSeconds getRewindDelta( uint16 clock ) const;
-        /** @brief 그 시계의 델타가 세계 델타의 몇 배인지입니다(같으면 1) — 세계 델타를 받는 곳이 오브젝트 몫을 곱해 씁니다. */
+        /**
+         * @brief 이번 프레임에 그 시계가 세계 시계의 몇 배로 흐르는지입니다(같으면 1, 음수 배속은 0) — 세계 델타를 받는 곳이 오브젝트 몫을 곱해 씁니다.
+         * @details 델타를 나누지 않고 `beginFrame` 이 정한 배속의 비를 냅니다(부동소수 잡음이 물리에 들지 않게).
+         */
         float32 getRelativeScale( uint16 clock ) const;
 
     private:
@@ -67,6 +78,7 @@ namespace sw
         {
             float64     _elapsedSeconds{ 0.0 };
             float32     _scale{ 1.0f };
+            float32     _frameScale{ 1.0f }; ///< 이번 프레임의 실효 배속
             GameSeconds _rewindDelta{};
             uint32      _pauseCount{ 0 };
             uint32      _generation{ 0 }; ///< 지운 자리를 다시 쓸 때 올린다 — 지난 시계의 정지 구독이 새 시계를 풀지 않는다

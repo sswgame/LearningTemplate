@@ -41,7 +41,7 @@ namespace sw
                     return true;
                 const FighterMove* pMove = fighter.findCurrentMove();
                 return pMove != nullptr &&
-                       timeline.restoreState( pMove->_frame, timeline.getFrame(), timeline.getHitstopRemaining(), timeline.hasContact(), timeline.wasBlocked() );
+                       timeline.restoreState( pMove->_frame, timeline.getFrame(), timeline.getHitStop().getRemaining(), timeline.hasContact(), timeline.wasBlocked() );
             }
 
             /** @brief 콤보에 맞은 공중 타수(@p airHits)에 따른 피해 · 띄움 배율입니다. 타마다 줄고 바닥(`_juggleMinScale`)에서 멈춘다. */
@@ -132,23 +132,23 @@ namespace sw
         fighter._carryZ            = 0.0f;
         fighter._health            = fighter._pDef != nullptr ? fighter._pDef->_health : 1;
         fighter._stateFrames       = 0;
-        fighter._hitstop           = 0;
-        fighter._moveIndex         = constant::invalid_index::kInt32;
-        fighter._bufferedMove      = constant::invalid_index::kInt32;
-        fighter._bufferedAge       = 0;
-        fighter._stanceIndex       = constant::invalid_index::kInt32;
-        fighter._stanceFrames      = 0;
-        fighter._heatFrames        = 0;
-        fighter._sidestepSign      = 0;
-        fighter._breakButtons      = 0;
-        fighter._state             = FighterState::Neutral;
-        fighter._posture           = FighterPosture::Standing;
-        fighter._guard             = DefenseStance::Standing;
-        fighter._bAirborne         = SW_FALSE;
-        fighter._bRage             = SW_FALSE;
-        fighter._bRageUsed         = SW_FALSE;
-        fighter._bHeatUsed         = SW_FALSE;
-        fighter._bThrowAttempted   = SW_FALSE;
+        fighter._hitStop.clear();
+        fighter._moveIndex       = constant::invalid_index::kInt32;
+        fighter._bufferedMove    = constant::invalid_index::kInt32;
+        fighter._bufferedAge     = 0;
+        fighter._stanceIndex     = constant::invalid_index::kInt32;
+        fighter._stanceFrames    = 0;
+        fighter._heatFrames      = 0;
+        fighter._sidestepSign    = 0;
+        fighter._breakButtons    = 0;
+        fighter._state           = FighterState::Neutral;
+        fighter._posture         = FighterPosture::Standing;
+        fighter._guard           = DefenseStance::Standing;
+        fighter._bAirborne       = SW_FALSE;
+        fighter._bRage           = SW_FALSE;
+        fighter._bRageUsed       = SW_FALSE;
+        fighter._bHeatUsed       = SW_FALSE;
+        fighter._bThrowAttempted = SW_FALSE;
         resetCombo( player );
     }
 
@@ -228,11 +228,8 @@ namespace sw
         const int32      opponent = 1 - player;
         if ( fighter._state == FighterState::Knockout )
             return;
-        if ( fighter._hitstop > 0 )
-        {
-            --fighter._hitstop;
+        if ( fighter._hitStop.consumeFrame() )
             return;
-        }
         if ( fighter._heatFrames > 0 )
             --fighter._heatFrames;
 
@@ -573,7 +570,7 @@ namespace sw
     void FightingMatch::updateControl( int32 player, const InputFrame& input )
     {
         FighterInstance& fighter = _arrFighter[player];
-        if ( fighter._state == FighterState::Knockout || fighter._hitstop > 0 )
+        if ( fighter._state == FighterState::Knockout || fighter._hitStop.isActive() )
             return;
 
         // 1) 지금 낼 수 있는 기술을 실행한다. 없으면 움직일 수 없는 동안 입력한 커맨드를 선입력 버퍼에 담는다.
@@ -894,8 +891,8 @@ namespace sw
             const int32 chip = computeDamage( attacker, frameData._chipDamage, false );
             applyDamage( defender, chip );
             enterState( defender, FighterState::Blockstun, frameData._blockstun );
-            other._guard   = stance;
-            other._hitstop = frameData._hitstop;
+            other._guard = stance;
+            (void)other._hitStop.request( frameData._hitstop );
             other._x += pushX;
             other._z += pushZ;
             clampToStage( defender );
@@ -914,7 +911,7 @@ namespace sw
         const int32 damage = computeDamage( attacker, frameData._damage, bInCombo );
         applyDamage( defender, damage );
         fighter._timeline.registerContact( false );
-        other._hitstop      = frameData._hitstop;
+        (void)other._hitStop.request( frameData._hitstop );
         other._bufferedMove = constant::invalid_index::kInt32;
         ++other._comboHits;
 

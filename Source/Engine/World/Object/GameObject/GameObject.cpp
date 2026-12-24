@@ -106,7 +106,7 @@ namespace sw
         , _bTransient{ SW_FALSE }
         , _bAlwaysLoaded{ SW_FALSE }
         , _handleGeneration{ 0 }
-        , _timeClock{ SceneTimeClocks::kDefaultGroupClock }
+        , _timeClock{ SceneTimeClocks::kInheritClock }
     {
     }
 
@@ -361,6 +361,24 @@ namespace sw
         if ( pParentComp == nullptr )
             return nullptr;
         return &pParentComp->getOwner();
+    }
+
+    uint16 GameObject::getTimeClock() const
+    {
+        for ( const GameObject* pObject = this; pObject != nullptr; pObject = pObject->getParent() )
+        {
+            if ( pObject->_timeClock != SceneTimeClocks::kInheritClock )
+                return pObject->_timeClock;
+        }
+        return SceneTimeClocks::kDefaultGroupClock;
+    }
+
+    float32 GameObject::computeTimeScale() const
+    {
+        if ( _pOwnerManager == nullptr )
+            return 1.0f;
+        const SceneTimeClocks& clocks = static_cast<const GameObjectManager*>( _pOwnerManager )->getTimeClocks();
+        return clocks.getRelativeScale( getTimeClock() );
     }
 
     void GameObject::refreshActiveInHierarchy()

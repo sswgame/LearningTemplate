@@ -82,11 +82,38 @@ namespace sw
         Clock& node          = _listClock[clock];
         node._elapsedSeconds = _listClock[kWorldClock]._elapsedSeconds;
         node._scale          = 1.0f;
+        node._frameScale     = _listClock[kWorldClock]._frameScale;
         node._rewindDelta    = GameSeconds{};
         node._pauseCount     = 0;
         node._parent         = parent;
         node._bUsed          = SW_TRUE;
         return clock;
+    }
+
+    bool SceneTimeClocks::setParent( uint16 clock, uint16 parent )
+    {
+        const bool bRefused = clock <= kDefaultGroupClock || isUsed( clock ) == false || isUsed( parent ) == false;
+        if ( bRefused )
+            return false;
+        for ( uint16 index = parent; index != kWorldClock; index = _listClock[index]._parent )
+        {
+            if ( index == clock )
+                return false;
+        }
+        _listClock[clock]._parent = parent;
+        return true;
+    }
+
+    uint16 SceneTimeClocks::getParent( uint16 clock ) const
+    {
+        SW_ASSERT( isUsed( clock ) );
+        return _listClock[clock]._parent;
+    }
+
+    float64 SceneTimeClocks::getElapsedSeconds( uint16 clock ) const
+    {
+        SW_ASSERT( isUsed( clock ) );
+        return _listClock[clock]._elapsedSeconds;
     }
 
     void SceneTimeClocks::removeClock( uint16 clock )
@@ -110,7 +137,8 @@ namespace sw
             Clock& clock = _listClock[index];
             if ( clock._bUsed == SW_FALSE )
                 continue;
-            const float32  signedSeconds = hostDeltaTime.count() * computeScale( index );
+            clock._frameScale            = computeScale( index );
+            const float32  signedSeconds = hostDeltaTime.count() * clock._frameScale;
             const float32  advanced      = signedSeconds > 0.0f ? signedSeconds : 0.0f; // NaN · 음수는 쌓지 않는다 — 한 번 섞이면 모든 주기가 멈춘다
             TickFrameTime& time          = _listFrameTime[index];
             time._startSeconds           = clock._elapsedSeconds;
@@ -134,10 +162,13 @@ namespace sw
 
     float32 SceneTimeClocks::getRelativeScale( uint16 clock ) const
     {
-        const float32 worldSeconds = _listFrameTime[kWorldClock]._deltaTime.count();
-        const float32 clockSeconds = getDelta( clock ).count();
-        if ( clockSeconds == worldSeconds )
-            return 1.0f; // 둘 다 0(프레임을 시작하지 않은 시계)이어도 받은 델타를 그대로 쓴다
-        return worldSeconds > 0.0f ? clockSeconds / worldSeconds : 0.0f;
+        if ( isUsed( clock ) == false )
+            return 1.0f;
+        const float32 world = _listClock[kWorldClock]._frameScale;
+        const float32 own   = _listClock[clock]._frameScale;
+        if ( own == world )
+            return 1.0f;
+        const bool bBothForward = world > 0.0f && own > 0.0f;
+        return bBothForward ? own / world : 0.0f;
     }
 } // namespace sw
