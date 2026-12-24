@@ -17,6 +17,7 @@
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h"
 #include "Game/Framework/Kits/Feature/Network/NetMMO/MMOReplicator.h"
+#include "Game/Samples/Hub/HubNetMessageRange.h"
 #include "Game/Samples/Hub/HubSimulation.h"
 #include "Game/Samples/Hub/IHubServer.h"
 #include "Game/Samples/Hub/Moderation/HubSessionKickServer.h"
@@ -121,7 +122,7 @@ namespace sw
                 : _owner{ owner }
             {
             }
-            uint8                   getMessageRangeBase() const override { return NetMessageRange::kGame; }
+            uint8                   getMessageRangeBase() const override { return HubNetMessageRange::kSessionKick; }
             uint16                  getMessageKindMask() const override { return 0; }
             NetMessageDirectionMask getMessageDirectionMask() const override { return NetMessageDirectionMask{}; }
             uint32                  getWireVersion() const override { return kNoMessageTable; } // 연결 사건만 받는다 — 게임 메시지는 키트 표(RemoteCall · MMO)가 싣는다

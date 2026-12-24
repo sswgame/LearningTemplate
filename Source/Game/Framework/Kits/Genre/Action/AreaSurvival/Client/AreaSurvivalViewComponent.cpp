@@ -43,7 +43,7 @@ namespace sw
     private:
         void updateView( GameObjectManager& manager, AreaSurvivalGameModeComponent& director );
         void submitInput( const GameModeInput& input, AreaSurvivalGameModeComponent& director ) const;
-        void updateHUD( const AreaSurvivalMatch& match );
+        void updateHUD( const AreaSurvivalMatch& match, int32 localPlayer );
 
     private:
         static constexpr float32 kHiddenHeight   = -10.0f; ///< 죽은 것의 표지를 두는 바닥 아래 높이
@@ -82,10 +82,10 @@ namespace sw
         _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
     }
 
-    void AreaSurvivalViewComponent::updateHUD( const AreaSurvivalMatch& match )
+    void AreaSurvivalViewComponent::updateHUD( const AreaSurvivalMatch& match, int32 localPlayer )
     {
         const AreaSurvivalCatalog&               catalog  = *match.getCatalog();
-        const Survivor&                          self     = match.getSurvivors()[AreaSurvivalGameModeComponent::kPlayer];
+        const Survivor&                          self     = match.getSurvivors()[static_cast<size_t>( localPlayer )];
         const vector<SurvivalAreaDef>&           listArea = catalog.getAreas().getAll();
         StringBuilder<constant::buffer::kMax512> status;
         StringBuilder<constant::buffer::kMax512> bag;
@@ -125,7 +125,7 @@ namespace sw
         const AreaSurvivalMatch& match = director.getMatch();
         if ( match.getCatalog() == nullptr || match.getSurvivors().empty() )
             return;
-        updateHUD( match );
+        updateHUD( match, director.getLocalPlayer() );
         for ( size_t index = 0; index < match.getSurvivors().size() && index < _listSurvivorMarker.size(); ++index )
         {
             const Survivor& survivor = match.getSurvivors()[index];
@@ -156,7 +156,7 @@ namespace sw
             command._id    = id;
             return director.submitPlayerCommand( command );
         };
-        const Survivor& self = match.getSurvivors()[AreaSurvivalGameModeComponent::kPlayer];
+        const Survivor& self = match.getSurvivors()[static_cast<size_t>( director.getLocalPlayer() )];
         const float2    move = input.getVector2D( _moveAction );
         if ( move._x != 0.0f || move._y != 0.0f )
         {

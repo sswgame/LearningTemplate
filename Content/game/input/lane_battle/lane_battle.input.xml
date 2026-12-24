@@ -36,4 +36,12 @@
 		<bind source="Key" code="V"/>
 		<bind source="Gamepad" code="A"/>
 	</action>
+	<action name="LaneBattle.Guard" layer="LaneBattle" trigger="Pressed">
+		<bind source="Key" code="C"/>
+		<bind source="Gamepad" code="DPadLeft"/>
+	</action>
+	<action name="LaneBattle.Shop" layer="LaneBattle" trigger="Pressed">
+		<bind source="Key" code="P"/>
+		<bind source="Gamepad" code="DPadRight"/>
+	</action>
 </InputMap>

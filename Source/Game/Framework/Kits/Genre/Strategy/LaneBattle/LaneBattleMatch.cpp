@@ -62,6 +62,31 @@ namespace sw
 
             static Duration tickDown( Duration remaining ) { return remaining > kStepDuration ? remaining - kStepDuration : Duration::zero(); }
 
+            static bool isBodyCommand( LaneCommandKind kind )
+            {
+                switch ( kind )
+                {
+                    case LaneCommandKind::Move:
+                    case LaneCommandKind::Attack:
+                    case LaneCommandKind::Cast:
+                    case LaneCommandKind::Recall:
+                    case LaneCommandKind::Guard:
+                    {
+                        return true;
+                    }
+                    case LaneCommandKind::Draft:
+                    case LaneCommandKind::DraftSwap:
+                    case LaneCommandKind::LearnSkill:
+                    case LaneCommandKind::Buy:
+                    case LaneCommandKind::Sell:
+                    case LaneCommandKind::SetBot:
+                    {
+                        return false;
+                    }
+                }
+                return false;
+            }
+
             static bool isBuilding( LaneUnitKind kind ) { return kind == LaneUnitKind::Turret || kind == LaneUnitKind::Nexus; }
         };
         using Internal = LaneBattleInternal;
@@ -323,8 +348,11 @@ namespace sw
             return bAllowed && _draft.submit( champion._team, command._id ) == DraftResult::Ok;
         }
 
-        LaneUnit&  unit    = _listUnit[static_cast<size_t>( champion._unit )];
-        const bool bAlive  = unit.isAlive();
+        LaneUnit&  unit     = _listUnit[static_cast<size_t>( champion._unit )];
+        const bool bAlive   = unit.isAlive();
+        const bool bStunned = champion._stun > 0.0f;
+        if ( bStunned && Internal::isBodyCommand( command._kind ) )
+            return false; // 패리당해 굳은 동안에는 몸을 쓰는 명령을 받지 않는다
         const bool bAtShop = bAlive == false || Internal::computeDistance( unit._position, findSpawn( champion._team ) ) <= Internal::kShopRadius;
         const bool bUnitID = 0 <= command._value && command._value < static_cast<int32>( _listUnit.size() );
         switch ( command._kind )
@@ -408,6 +436,22 @@ namespace sw
                 champion._recall  = _pCatalog->getRules()._recallTime;
                 champion._bMoving = false;
                 unit._target      = kNoLaneIndex;
+                return true;
+            }
+            case LaneCommandKind::Guard:
+            {
+                const LaneRulesDef& rules    = _pCatalog->getRules();
+                const bool          bNoGuard = bAlive == false || rules._guardTime <= Duration::zero();
+                if ( bNoGuard || champion._guardCooldown > Duration::zero() )
+                    return false;
+                // shortcut: 서버가 명령을 받은 걸음에 누른 것으로 본다(지연 보정 없음), 핑이 큰 판에서 패리가 어려우면 되감기 판정을 더한다.
+                champion._defense.setStance( DefenseStance::Standing );
+                champion._defense.pressGuard( _pCatalog->getDefenseRules() );
+                champion._guard         = rules._guardTime.toSecondsFloat32();
+                champion._guardCooldown = rules._guardCooldown;
+                champion._bMoving       = false;
+                champion._recall        = 0.0f;
+                unit._target            = kNoLaneIndex;
                 return true;
             }
             default:
@@ -522,6 +566,12 @@ namespace sw
         LaneUnit& unit = _listUnit[static_cast<size_t>( target )];
         if ( unit.isAlive() == false || amount <= 0.0f )
             return;
+        if ( unit._kind == LaneUnitKind::Champion )
+        {
+            amount = resolveGuard( _listChampion[static_cast<size_t>( unit._champion )], attacker, amount );
+            if ( amount <= 0.0f )
+                return;
+        }
         const bool      bDepleted = DepletingValue::take( unit._health, amount )._bDepleted == SW_TRUE;
         const LaneUnit& source    = _listUnit[static_cast<size_t>( attacker )];
         if ( unit._kind == LaneUnitKind::Champion )
@@ -540,6 +590,29 @@ namespace sw
         }
         if ( bDepleted )
             kill( target, attacker );
+    }
+
+    float32 LaneBattleMatch::resolveGuard( LaneChampion& victim, int32 attacker, float32 amount )
+    {
+        if ( victim._guard <= 0.0f )
+            return amount;
+        DefenseAttack attack;
+        attack._damage             = amount;
+        const DefenseResult result = victim._defense.resolve( _pCatalog->getDefenseRules(), attack, nullptr );
+        if ( result._kind != DefenseKind::Parried )
+            return amount * result._damageScale; // 맞음이면 1, 가드면 칩 피해 비율
+        ++victim._parryCount;
+        // 패리당한 쪽은 굳는다(LoL 피오라의 응수). 챔피언은 명령을 못 내고, 그 밖의 유닛은 다음 공격이 늦어진다.
+        LaneUnit&      source  = _listUnit[static_cast<size_t>( attacker )];
+        const Duration stagger = _pCatalog->getDefenseRules()._parryStagger;
+        source._attackCooldown = stagger > source._attackCooldown ? stagger : source._attackCooldown;
+        if ( source._kind == LaneUnitKind::Champion )
+        {
+            LaneChampion& other = _listChampion[static_cast<size_t>( source._champion )];
+            other._stun         = stagger.toSecondsFloat32();
+            other._bMoving      = false;
+        }
+        return 0.0f;
     }
 
     void LaneBattleMatch::addExperience( LaneChampion& champion, int32 amount )
@@ -573,6 +646,9 @@ namespace sw
             victim._respawn         = rules._respawnBase + rules._respawnPerLevel * static_cast<float32>( victim._progress.getLevel() );
             victim._recall          = 0.0f;
             victim._bMoving         = false;
+            victim._guard           = 0.0f;
+            victim._stun            = 0.0f;
+            victim._defense         = DefenseState{};
             const int32 endedStreak = KillStreak::endStreak( victim._streak );
             if ( pKiller != nullptr )
             {
@@ -747,6 +823,7 @@ namespace sw
         {
             cooldown = Internal::tickDown( cooldown );
         }
+        champion._guardCooldown = Internal::tickDown( champion._guardCooldown );
         if ( unit.isAlive() == false )
         {
             champion._respawn -= kStep;
@@ -757,6 +834,19 @@ namespace sw
                 champion._destination = unit._position;
             }
             return;
+        }
+        champion._defense.update( _pCatalog->getDefenseRules(), GameSeconds{ kStep } );
+        if ( champion._stun > 0.0f )
+        {
+            champion._stun -= kStep;
+            return;
+        }
+        if ( champion._guard > 0.0f )
+        {
+            champion._guard -= kStep;
+            if ( champion._guard <= 0.0f )
+                champion._defense.setStance( DefenseStance::None );
+            return; // 가드 중에는 걷지도 치지도 않는다
         }
         if ( champion._bBot && ( _stepCount + static_cast<uint32>( index ) ) % static_cast<uint32>( Internal::kBotThink / kStep ) == 0 )
             stepBot( index );
@@ -832,6 +922,19 @@ namespace sw
         }
         if ( champion._recall > 0.0f )
             return;
+        // 나를 노리는 적 챔피언의 다음 공격이 곧이면 가드한다(사람과 같은 입구).
+        for ( const LaneChampion& other : _listChampion )
+        {
+            const LaneUnit& body   = _listUnit[static_cast<size_t>( other._unit )];
+            const bool      bEnemy = other._team != champion._team && body.isAlive();
+            if ( bEnemy == false || body._target != champion._unit )
+                continue;
+            const bool bSoon  = body._attackCooldown <= Duration::fromSeconds( Internal::kBotThink );
+            const bool bReach = Internal::computeDistance( body._position, unit._position ) <= other._pDef->_range;
+            const bool bDue   = bSoon && bReach;
+            if ( bDue && command( LaneCommandKind::Guard, 0, 0, float2{}, hashed_string{} ) )
+                return;
+        }
         const int32 enemy = findNearestEnemy( champion._unit, Internal::kBotEngageRange, true );
         if ( enemy != kNoLaneIndex )
         {
@@ -1064,6 +1167,7 @@ namespace sw
         for ( const LaneChampion& champion : _listChampion )
         {
             hasher.add( champion._gold ).add( champion._progress.getLevel() ).add( champion._kills ).add( champion._deaths );
+            hasher.add( champion._parryCount ).add( champion._stun );
         }
         return hasher.finish();
     }

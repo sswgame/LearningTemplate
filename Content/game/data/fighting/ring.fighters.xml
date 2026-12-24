@@ -40,4 +40,9 @@
 		<Move id="low" command="3"/>
 		<Move id="clinch" command="4" breakButtons="4"/>
 	</Fighter>
+	<!-- 무대: 투표로 하나를 고른다(FightingMatchSetup). 네 개가 금지 2 · 투표 2 의 하한이다 -->
+	<Stage id="ring" name="Ring" halfSize="4" startDistance="2.4"/>
+	<Stage id="dojo" name="Dojo" halfSize="3" startDistance="2"/>
+	<Stage id="hall" name="Hall" halfSize="5" startDistance="2.6"/>
+	<Stage id="yard" name="Yard" halfSize="6" startDistance="3"/>
 </FighterCatalog>

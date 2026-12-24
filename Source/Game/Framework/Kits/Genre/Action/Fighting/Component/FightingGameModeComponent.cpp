@@ -73,32 +73,20 @@ namespace sw
 
     FightingGameModeComponent::~FightingGameModeComponent() = default;
 
-    bool FightingGameModeComponent::initializeMatch( FightingMatch& outMatch ) const
-    {
-        const FighterDef* const pPlayer   = _pickedPlayer.empty() ? _pCatalog->find( _playerFighter ) : _pCatalog->find( _pickedPlayer );
-        const FighterDef* const pOpponent = _pickedOpponent.empty() ? _pCatalog->find( _opponentFighter ) : _pCatalog->find( _pickedOpponent );
-        if ( pPlayer == nullptr || pOpponent == nullptr )
-        {
-            SW_LOG_ERROR_ID( "Fighting.UnknownFighter", "Fighting game mode: fighter '%#' or '%#' is not in the catalog - the match does not open", _playerFighter.c_str(), _opponentFighter.c_str() );
-            return false;
-        }
-        return outMatch.initialize( *pPlayer, *pOpponent, _rules ); // 규칙이 범위 밖이면 대전이 오류를 남긴다
-    }
-
     bool FightingGameModeComponent::startGame()
     {
         _match.reset();
-        _draft.reset();
-        _pickedPlayer   = hashed_string{};
-        _pickedOpponent = hashed_string{};
+        _setup.cancel();
+        if ( acquireBoundCatalog( _pCatalog ) == false )
+            return false;
+        if ( _setup.start( *_pCatalog, _rules, _playerFighter.key(), _opponentFighter.key(), _stageTurns, _draftTurns, _draftTime, _seed ) == false )
+            return false;
         FightingMatch opened;
-        if ( acquireBoundCatalog( _pCatalog ) == false || initializeMatch( opened ) == false )
+        if ( _setup.initializeMatch( opened ) == false )
             return false;
         _match.emplace( std::move( opened ) );
         _timer.reset();
         _random = DeterministicRandom32( _seed );
-        if ( _draftTurns.empty() == false && startDraft() == false )
-            return false;
         for ( FightingAIState& hand : _arrAIState )
         {
             hand = FightingAIState{};
@@ -140,50 +128,41 @@ namespace sw
         return true;
     }
 
-    bool FightingGameModeComponent::startDraft()
+    bool FightingGameModeComponent::submitPlayerDraft( const hashed_string& choice )
     {
-        DraftRules rules;
-        rules._turnDuration = _draftTime;
-        vector<hashed_string> listPool;
-        for ( const FighterDef& fighter : _pCatalog->getAll() )
-        {
-            listPool.push_back( fighter._id );
-        }
-        _draft.emplace();
-        if ( rules.parseTurns( _draftTurns ) && _draft->start( rules, listPool, _seed ) )
-            return true;
-        SW_LOG_ERROR_ID( "Fighting.BadDraft", "Fighting game mode: the draft turns '%#' cannot open with %# fighters", _draftTurns.c_str(), static_cast<int32>( listPool.size() ) );
-        _draft.reset();
-        return false;
+        return _setup.submit( getLocalPlayer(), choice ) == DraftResult::Ok;
     }
 
-    bool FightingGameModeComponent::submitPlayerDraft( const hashed_string& fighter )
+    const utf8* FightingGameModeComponent::findChoiceName( const hashed_string& id ) const
     {
-        return _draft.has_value() && _draft->submit( getLocalPlayer(), fighter ) == DraftResult::Ok;
+        if ( _setup.isStagePhase() )
+        {
+            const FighterStage* const pStage = _pCatalog->findStage( id );
+            return pStage != nullptr ? pStage->_name.c_str() : id.c_str();
+        }
+        const FighterDef* const pFighter = _pCatalog->find( id );
+        return pFighter != nullptr ? pFighter->_name.c_str() : id.c_str();
     }
 
     void FightingGameModeComponent::updateDraft( GameSeconds frameTime, bool bAutoPlay )
     {
-        const DraftTurn* const pTurn   = _draft->findTurn();
-        const int32            team    = pTurn != nullptr ? pTurn->_team : getLocalPlayer();
-        const float32          elapsed = _draftTime.toSecondsFloat32() - _draft->getRemainingSeconds();
-        const bool             bHand   = pTurn != nullptr && ( bAutoPlay || team != getLocalPlayer() );
+        const DraftState* const pDraft  = _setup.findDraft();
+        const DraftTurn* const  pTurn   = pDraft->findTurn();
+        const int32             team    = pTurn != nullptr ? pTurn->_team : getLocalPlayer();
+        const float32           elapsed = _draftTime.toSecondsFloat32() - pDraft->getRemainingSeconds();
+        const bool              bHand   = pTurn != nullptr && ( bAutoPlay || team != getLocalPlayer() );
         if ( bHand && elapsed >= FightingGameModeComponentInternal::kDraftThink )
         {
-            for ( const FighterDef& fighter : _pCatalog->getAll() )
+            for ( const hashed_string& choice : _setup.getChoices() )
             {
-                if ( _draft->submit( team, fighter._id ) == DraftResult::Ok )
+                if ( _setup.submit( team, choice ) == DraftResult::Ok )
                     break;
             }
         }
-        _draft->update( frameTime.count() );
-        if ( _draft->isFinished() == false )
+        if ( _setup.update( frameTime.count() ) == false )
             return;
-        _pickedPlayer   = _draft->findPick( kPlayer, kPlayer, 0 );
-        _pickedOpponent = _draft->findPick( kOpponent, kOpponent, 0 );
-        _draft.reset();
         FightingMatch opened;
-        if ( initializeMatch( opened ) ) // 고른 것은 카탈로그의 것이라 실패하지 않는다. 실패하면 오류를 남기고 씬 캐릭터의 대전이 남는다
+        if ( _setup.initializeMatch( opened ) ) // 고른 것은 카탈로그의 것이라 실패하지 않는다. 실패하면 오류를 남기고 씬 캐릭터의 대전이 남는다
             _match.emplace( std::move( opened ) );
     }
 
@@ -296,7 +275,7 @@ namespace sw
     void FightingGameModeComponent::updateMatch( GameSeconds frameTime )
     {
         const bool bAutoPlay = isAutoPlayOn();
-        if ( _draft.has_value() )
+        if ( _setup.isActive() && isSetupExternal() == false )
         {
             updateDraft( frameTime, bAutoPlay );
             return;
@@ -318,16 +297,17 @@ namespace sw
         if ( io.validateFilled( _match ) == false )
             return;
         if ( io.isReading() )
-            _draft.reset();
-        else if ( io.check( _draft.has_value() == false ) == false )
+            _setup.cancel();
+        else if ( io.check( _setup.isActive() == false ) == false )
             return;
-        io.value( _pickedPlayer );
-        io.value( _pickedOpponent );
+        io.value( _setup._pickedStage );
+        io.value( _setup._arrPickedID[kPlayer] );
+        io.value( _setup._arrPickedID[kOpponent] );
         // 대전은 같은 캐릭터로 연 뒤에 읽는다(키트 계약). 타이머 · 난수 · 컴퓨터의 손놀림은 상태 칸이다(범위는 `FightingAIState` 의 `PROPERTY( Min · Max )`). 입력 명령은 싣지 않는다.
         if ( io.valueMade( _match, [this]() -> optional<FightingMatch>
         {
             FightingMatch match;
-            if ( initializeMatch( match ) == false )
+            if ( _setup.initializeMatch( match ) == false )
                 return nullopt;
             return optional<FightingMatch>( std::move( match ) );
         } ) == false )

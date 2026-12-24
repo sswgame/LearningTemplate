@@ -32,6 +32,10 @@ namespace sw
         , _stallCount{ 0 }
         , _messageWriter{}
         , _stateHashChannel{ *this }
+        , _listHostState{}
+        , _hostStateFrame{ constant::invalid_index::kInt32 }
+        , _sentStateFrame{ 0 }
+        , _correctionCount{}
     {
     }
 
@@ -68,7 +72,11 @@ namespace sw
         _frame                = 0;
         _pendingRollbackFrame = constant::invalid_index::kInt32;
         _rollbackCount.reset();
+        _correctionCount.reset();
         _stallCount = 0;
+        _listHostState.clear();
+        _hostStateFrame = constant::invalid_index::kInt32;
+        _sentStateFrame = 0;
         moveReceiveWindows();
         const uint8 neutralInput = 0;
         for ( int32 frame = 0; frame < _settings._inputDelay; ++frame )
@@ -214,6 +222,64 @@ namespace sw
         (void)_messageWriter.send( *_pHost, NetSendTarget::peers() );
     }
 
+    void RollbackSession::sendHostState()
+    {
+        // 프레임 시작 전 상태는 그 앞의 입력에만 달린다 - 확인된 것 중 기록이 있는 가장 새 프레임을 보낸다.
+        const int32 frame = MathUtil::min( getConfirmedFrame(), _frame - 1 );
+        if ( _pHost == nullptr || frame < _sentStateFrame + kStateInterval )
+            return;
+        const FrameRecord* pRecord  = _listRecord.find( static_cast<uint32>( frame ) );
+        const bool         bNoState = pRecord == nullptr || pRecord->_listState.empty();
+        if ( bNoState || pRecord->_listState.size() > kMaxStateBytes )
+            return;
+        BitWriter& writer = _messageWriter.beginMessage<NetLockstepMessage::Table, NetLockstepMessage::RollbackState>();
+        writer.writeVarUint( _settings._matchID );
+        writer.writeVarUint( static_cast<uint64>( frame ) );
+        writer.writeVarUint( pRecord->_listState.size() );
+        writer.writeBytes( pRecord->_listState.data(), static_cast<int32>( pRecord->_listState.size() ) );
+        (void)_messageWriter.send( *_pHost, NetSendTarget::peers() );
+        _sentStateFrame = frame;
+    }
+
+    void RollbackSession::applyHostState()
+    {
+        // 그 프레임을 지났고 입력이 모두 확인된 뒤에 견준다. 예측 중인 상태는 다른 것이 정상이다.
+        const bool bAhead = _hostStateFrame >= _frame || _hostStateFrame > getConfirmedFrame();
+        if ( _hostStateFrame < 0 || bAhead )
+            return;
+        const FrameRecord* pRecord = _listRecord.find( static_cast<uint32>( _hostStateFrame ) );
+        if ( pRecord != nullptr && pRecord->_listState != _listHostState )
+        {
+            SW_LOG_WARNING_ID( "Rollback.StateCorrected", "RollbackSession: the state of frame %# differs from the host - taking the host's state", _hostStateFrame );
+            _listRecord.claim( static_cast<uint32>( _hostStateFrame ) )._listState = _listHostState;
+            _correctionCount.add();
+            rollbackTo( _hostStateFrame );
+        }
+        _hostStateFrame = constant::invalid_index::kInt32;
+    }
+
+    NetHandleResult RollbackSession::receive( NetLockstepMessage::RollbackState, const NetMessageContext& /*context*/, BitReader& body )
+    {
+        const uint32 matchID = body.readVarUint<uint32>();
+        const int32  frame   = body.readVarUint<int32>();
+        const uint32 size    = body.readVarUint<uint32>();
+        const bool   bSize   = 0 < size && size <= kMaxStateBytes;
+        const bool   bHeader = body.hasFailed() == false && frame >= 0;
+        if ( bHeader == false || bSize == false )
+            return NetHandleResult::Malformed;
+        vector<uint8> listState( size );
+        if ( body.readBytes( listState.data(), static_cast<int32>( size ) ) == false || body.readEnd() == false )
+            return NetHandleResult::Malformed;
+        // 서버가 정본이라 서버는 받지 않는다. 지난 판의 늦은 메시지는 버린다.
+        const bool bClient = _pHost != nullptr && _pHost->isServer() == false;
+        if ( bClient && matchID == _settings._matchID )
+        {
+            _hostStateFrame = frame;
+            _listHostState  = std::move( listState );
+        }
+        return NetHandleResult::Handled;
+    }
+
     bool RollbackSession::advanceFrame( uint8 localInput )
     {
         if ( _pGame == nullptr )
@@ -226,6 +292,10 @@ namespace sw
             rollbackTo( _pendingRollbackFrame );
             _pendingRollbackFrame = constant::invalid_index::kInt32;
         }
+        if ( _pHost != nullptr && _pHost->isServer() )
+            sendHostState();
+        else
+            applyHostState();
         // 너무 앞서면 기다린다. 예측이 길수록 되감기가 길어지고 화면이 튀기 때문이다.
         for ( int32 player = 0; player < _playerCount; ++player )
         {

@@ -15,6 +15,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Defense/DefenseState.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/AreaIndicatorComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -241,6 +242,10 @@ namespace sw
         int32 _maxLevel{ 18 };
         PROPERTY( Min = 0.0 )
         float32 _wardTime{ 60.0f };
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _guardTime{}; ///< 가드를 유지하는 시간. 0 이면 이 판에는 가드 · 패리가 없다
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _guardCooldown{ Duration::fromSeconds( 8 ) };
         PROPERTY( Required )
         hashed_string _spell{}; ///< 소환 주문(모든 챔피언이 든다)
         PROPERTY( Required )
@@ -249,7 +254,7 @@ namespace sw
 
     /**
      * @class LaneBattleCatalog
-     * @brief `<LaneBattleCatalog teamSize="3" …><Champion …/><Ability …/><Item …/><Unit …/><Place …/></LaneBattleCatalog>` 를 읽습니다.
+     * @brief `<LaneBattleCatalog teamSize="3" …><Champion …/><Ability …/><Item …/><Unit …/><Place …/><Defense …/></LaneBattleCatalog>` 를 읽습니다.
      */
     class SW_KIT_API LaneBattleCatalog : public XMLCatalog<LaneBattleCatalog>
     {
@@ -272,10 +277,13 @@ namespace sw
         const GameCatalog<LaneItemDef>&     getItems() const { return _itemCatalog; }
         const GameCatalog<LaneUnitDef>&     getUnits() const { return _unitCatalog; }
         const vector<LanePlaceDef>&         getPlaces() const { return _placeCatalog.getAll(); }
+        /** @brief 가드 · 패리 규칙(`<Defense>`)입니다. */
+        const DefenseRules& getDefenseRules() const { return _defense; }
 
     private:
         static constexpr const utf8* kXMLRootName = "LaneBattleCatalog"; ///< 루트 원소(`XMLCatalog`)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool           loadDefense( const XMLNode& node, ValidationContext& context );
 
     private:
         LaneRulesDef                 _rules;
@@ -284,6 +292,7 @@ namespace sw
         GameCatalog<LaneItemDef>     _itemCatalog;
         GameCatalog<LaneUnitDef>     _unitCatalog;
         GameCatalog<LanePlaceDef>    _placeCatalog;
+        DefenseRules                 _defense;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. */

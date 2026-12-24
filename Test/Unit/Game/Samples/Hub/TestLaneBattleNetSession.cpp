@@ -61,4 +61,15 @@ SW_TEST_CASE( LaneBattleNetTest, CommandBodyRoundTripAndRejects )
     SW_EXPECT_FALSE( sw::LaneBattleNetSession::readCommand( unknownReader, catalog, read ) );
 }
 
+/** @brief [LaneBattleNetTest] 원격 자리는 호스트(0)를 뺀 모두이고, 온 차례대로 두 팀을 번갈아 채운다 */
+SW_TEST_CASE( LaneBattleNetTest, SeatsAlternateTeams )
+{
+    SW_EXPECT_EQUAL( 2, sw::LaneBattleNetTraits::findSeatChampion( 0, 2 ) );
+    SW_EXPECT_EQUAL( 1, sw::LaneBattleNetTraits::findSeatChampion( 1, 2 ) );
+    SW_EXPECT_EQUAL( 3, sw::LaneBattleNetTraits::findSeatChampion( 2, 2 ) );
+    SW_EXPECT_EQUAL( sw::kNoLaneIndex, sw::LaneBattleNetTraits::findSeatChampion( 3, 2 ) );
+    SW_EXPECT_EQUAL( 1, sw::LaneBattleNetTraits::findSeatChampion( 0, 1 ) );
+    SW_EXPECT_EQUAL( sw::kNoLaneIndex, sw::LaneBattleNetTraits::findSeatChampion( -1, 2 ) );
+}
+
 SW_TEST_FILE_END()

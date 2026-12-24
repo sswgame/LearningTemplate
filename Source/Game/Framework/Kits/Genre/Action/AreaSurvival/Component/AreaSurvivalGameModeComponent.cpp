@@ -27,7 +27,7 @@ namespace sw
 
     bool AreaSurvivalGameModeComponent::submitPlayerCommand( SurvivalCommand command )
     {
-        command._survivor = kPlayer;
+        command._survivor = getLocalPlayer();
         return isAcceptingInput() && _match.submit( command );
     }
 
@@ -49,30 +49,35 @@ namespace sw
     bool AreaSurvivalGameModeComponent::applyPlayerBot()
     {
         const bool bWanted = isAutoPlayOn( _bPlayerBot != 0 );
-        if ( bWanted == _match.getSurvivors()[kPlayer]._bBot )
+        if ( bWanted == _match.getSurvivors()[static_cast<size_t>( getLocalPlayer() )]._bBot )
             return true;
         SurvivalCommand command;
-        command._survivor = kPlayer;
+        command._survivor = getLocalPlayer();
         command._kind     = SurvivalCommandKind::SetBot;
         command._value    = bWanted ? 1 : 0;
         return _match.submit( command );
     }
 
-    void AreaSurvivalGameModeComponent::updateMatch( GameSeconds frameTime )
+    void AreaSurvivalGameModeComponent::advanceMatch( GameSeconds frameTime )
     {
         (void)applyPlayerBot(); // 자동 플레이는 판 도중에도 켜고 끈다. 끝난 판만 거절하고 그때는 이 함수가 오지 않는다
         const int32 stepCount = _timer.consume( frameTime );
-        const int32 before    = _match.countRestricted();
         for ( int32 step = 0; step < stepCount; ++step )
         {
             _match.step();
         }
+    }
+
+    void AreaSurvivalGameModeComponent::updateMatch( GameSeconds frameTime )
+    {
+        const int32 before = _match.countRestricted();
+        advanceMatch( frameTime );
         if ( _match.countRestricted() > before )
             SW_LOG_INFO_ID( "AreaSurvival.Restricted", "[AreaSurvival] %# areas are restricted", _match.countRestricted() );
         if ( _match.isEnded() == false )
             return;
-        finishMatch( _match.getTeamRank( 0 ) == 1 ? MatchResult::Win : MatchResult::Lose );
-        SW_LOG_INFO_ID( "AreaSurvival.Ended", "[AreaSurvival] one team is left - player rank %#", _match.getTeamRank( 0 ) );
+        finishMatch( getPlayerRank() == 1 ? MatchResult::Win : MatchResult::Lose );
+        SW_LOG_INFO_ID( "AreaSurvival.Ended", "[AreaSurvival] one team is left - player rank %#", getPlayerRank() );
     }
 
     void AreaSurvivalGameModeComponent::serializeGameState( StateIO& io )

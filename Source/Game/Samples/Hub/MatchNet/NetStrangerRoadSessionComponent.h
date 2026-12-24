@@ -12,6 +12,7 @@
 
 #include "Game/Framework/Runtime/Base/Network/NetSessionComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/StrangerBond.h"
+#include "Game/Samples/Hub/HubNetMessageRange.h"
 
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetMessageTable.h"
@@ -27,7 +28,7 @@ namespace sw
     /** @brief 동행의 메시지 표입니다. 게임 영역의 넷째 칸을 씁니다. */
     struct NetStrangerRoadMessage
     {
-        static constexpr uint8 kRangeBase = static_cast<uint8>( NetMessageRange::kGame + 3 * NetMessageRange::kSize );
+        static constexpr uint8 kRangeBase = HubNetMessageRange::kStrangerRoad;
         using Ping                        = NetLimitedMessageDesc<NetMessageDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered>, NetRequestLimit::kCommand>;
         using State                       = NetMessageDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>;
         using Table                       = NetWorldMessageTable<kRangeBase, Ping, State>;

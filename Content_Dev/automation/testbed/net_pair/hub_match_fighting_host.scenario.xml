@@ -5,6 +5,9 @@
 -->
 <Scenario name="game.testbed.netpair.hub_match_fighting_host" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
 	<WaitUntil watch="FightingRollback.Player" equals="0" timeoutWall="90"/>
+	<!-- 무대 투표 · 밴픽을 두 쪽의 입력 바이트로 마친 뒤 대전이 열린다(자동 플레이가 자기 차례를 고른다) -->
+	<WaitUntil watch="Fighting.Drafting" equals="0" timeoutWall="180"/>
+	<Expect watch="Fighting.StageHalfSize" atLeast="5"/>
 	<WaitUntil watch="FightingRollback.Frame" atLeast="240" timeoutWall="180"/>
 	<WaitUntil watch="Log.Count" key="RollbackFighting.PeerLost" atLeast="1" timeoutWall="240"/>
 	<Pass/>

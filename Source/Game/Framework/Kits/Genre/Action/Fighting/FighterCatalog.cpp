@@ -237,6 +237,12 @@ namespace sw
         return tryAdd( copy );
     }
 
+    const FighterStage* FighterCatalog::findStage( const hashed_string& id ) const
+    {
+        return VectorUtil::findIf( _listStage, [&id]( const FighterStage& stage )
+        { return stage._id == id; } );
+    }
+
     XMLElementReadResult FighterCatalog::loadRoot( const XMLCatalogRoot& root, const MoveCatalog& moveCatalog, ValidationContext& context )
     {
         auto [params, bParamsRead] = root.readProperties<FighterCatalogRootParams>( context );
@@ -300,10 +306,25 @@ namespace sw
                     context.addWarning( "FighterCatalog.FighterNoUsableMove", "fighter '%#' has no usable <Move>", fighter._id.c_str() );
                 return GameDataXML::isAdded( _catalog.addFighter( fighter ), context );
             }
+
+            bool loadStage( const XMLNode& node, ValidationContext& context )
+            {
+                auto [stage, bValid] = XMLFields::readProperties<FighterStage>( node, context );
+                if ( bValid == false )
+                    return false;
+                if ( _catalog.findStage( stage._id ) != nullptr )
+                {
+                    context.addError( "FighterCatalog.StageTwice", "<Stage id=\"%#\"> is defined twice", stage._id.c_str() );
+                    return false;
+                }
+                _catalog._listStage.push_back( stage );
+                return true;
+            }
         };
         using Element                          = XMLCatalogElement<FighterElementReader>;
         static constexpr Element kArrElement[] = {
             Element::of<&FighterElementReader::loadFighter>( "Fighter" ),
+            Element::of<&FighterElementReader::loadStage>( "Stage" ),
         };
         FighterElementReader reader{ *this, moveCatalog, parser };
         return XMLCatalogLoader::readInDocumentOrder( reader, root, context, kArrElement );

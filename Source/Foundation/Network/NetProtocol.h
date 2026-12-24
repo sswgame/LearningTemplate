@@ -134,13 +134,21 @@ namespace sw
      */
     struct SW_API NetMessageRange
     {
-        static constexpr uint8 kSize        = 0x10; ///< 영역 하나의 메시지 수.
-        static constexpr uint8 kEngine      = 0x00; ///< 엔진의 게임 세션(`NetSessionSubsystem`)이 쓰는 0x00..0x0F. 종류는 Engine 의 `NetSessionMessage` 에 있다.
-        static constexpr uint8 kFramework   = 0x10; ///< 프레임워크(네트워크 키트)가 쓰는 0x10..0x9F(9 영역). 키트별 영역은 GameFramework 의 `NetKitMessageRange` 에 있다.
-        static constexpr uint8 kParty       = 0xA0; ///< 게임 프레임워크 바탕의 협동 파티(`PartyNetMessage`)
-        static constexpr uint8 kRuntime     = 0xB0; ///< 키트가 아닌 게임 프레임워크 바탕(`Game/Framework/Runtime`)이 쓰는 0xB0..0xBF — 하위 레벨 미니게임의 복제
-        static constexpr uint8 kSeatSession = 0xC0; ///< 게임 프레임워크 바탕의 자리 기반 여러 사람 플레이(`SeatSessionMessage.h`)
-        static constexpr uint8 kGame        = 0xD0; ///< 게임이 쓰는 메시지 0xD0..0xFF(3 영역)
+        static constexpr uint8  kSize           = 0x10;                      ///< 영역 하나의 메시지 수.
+        static constexpr uint8  kEngine         = 0x00;                      ///< 엔진의 게임 세션(`NetSessionSubsystem`)이 쓰는 0x00..0x0F. 종류는 Engine 의 `NetSessionMessage` 에 있다.
+        static constexpr uint8  kFramework      = 0x10;                      ///< 프레임워크(네트워크 키트)가 쓰는 0x10..0x9F(9 영역). 키트별 영역은 GameFramework 의 `NetKitMessageRange` 에 있다.
+        static constexpr uint8  kParty          = 0xA0;                      ///< 게임 프레임워크 바탕의 협동 파티(`PartyNetMessage`)
+        static constexpr uint8  kRuntime        = 0xB0;                      ///< 키트가 아닌 게임 프레임워크 바탕(`Game/Framework/Runtime`)이 쓰는 0xB0..0xBF — 하위 레벨 미니게임의 복제
+        static constexpr uint8  kSeatSession    = 0xC0;                      ///< 게임 프레임워크 바탕의 자리 기반 여러 사람 플레이(`SeatSessionMessage.h`)
+        static constexpr uint8  kGame           = 0xD0;                      ///< 게임이 쓰는 메시지 0xD0..0xFF(3 영역)
+        static constexpr uint32 kGameRangeCount = ( 0x100 - kGame ) / kSize; ///< 게임 영역의 칸 수
+        /** @brief 게임 영역의 @p Slot 번째 영역입니다. 없는 칸은 컴파일이 멈춥니다(`uint8` 로 자르면 엔진 영역 0x00 이 된다). */
+        template <uint32 Slot>
+        static constexpr uint8 getGameRange()
+        {
+            static_assert( Slot < kGameRangeCount, "game message ranges end at 0xFF" );
+            return static_cast<uint8>( kGame + Slot * kSize );
+        }
         /**
          * @brief 라우터(`NetMessageRouter`)가 쓰는 종류 하나(엔진 영역의 마지막 0x0F) — 처리기는 맡지 못한다.
          * @details 영역마다 쓰는 메시지 표의 와이어 판(`INetMessageHandler::getWireVersion`)을 상대와 맞춰 보는 알림이다. 몸: 수(varuint) · (영역 8 비트, 판 32 비트) 들.

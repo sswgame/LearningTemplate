@@ -12,6 +12,13 @@
 	<WaitUntil watch="Fighting.Round" atLeast="1" timeoutFrames="120"/>
 	<Expect watch="Save.Blocked" equals="1"/>
 	<Expect watch="Match.Result" is="Ongoing"/>
+	<!-- 무대 투표: 내 금지(ring) → 컴퓨터 금지(dojo) → 내 표(hall) → 컴퓨터 표(yard). 둘 중 하나가 대전 무대다 -->
+	<WaitUntil watch="Fighting.StageVoting" equals="1" timeoutFrames="60"/>
+	<Action name="Fighting.Hand"/>
+	<WaitUntil watch="Fighting.DraftBans" equals="2" timeoutFrames="180"/>
+	<Action name="Fighting.Hand"/>
+	<WaitUntil watch="Fighting.StageVoting" equals="0" timeoutFrames="240"/>
+	<Expect watch="Fighting.StageHalfSize" atLeast="5"/>
 	<!-- 밴픽: 내 금지(boxer) → 컴퓨터 금지(wrestler) → 내 선택(kickboxer) → 컴퓨터 선택(judoka, 체력 150) -->
 	<WaitUntil watch="Fighting.Drafting" equals="1" timeoutFrames="60"/>
 	<Action name="Fighting.Hand"/>

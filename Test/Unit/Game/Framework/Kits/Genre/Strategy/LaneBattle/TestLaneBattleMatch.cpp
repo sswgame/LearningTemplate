@@ -212,4 +212,60 @@ SW_TEST_CASE( LaneBattleTest, FogHidesDistantEnemies )
     SW_EXPECT_TRUE( match.isVisible( 1, enemyUnit ) );
 }
 
+/** @brief [LaneBattleTest] 가드 · 패리는 판이 판정한다: 패리 창의 공격은 피해 0 이고 때린 쪽이 굳으며, <Defense> 없는 판은 가드를 받지 않는다 */
+SW_TEST_CASE( LaneBattleTest, ServerJudgesGuardAndParry )
+{
+    const sw::string_view text =
+        "<LaneBattleCatalog teamSize=\"1\" mapSize=\"60\" draft=\"p0 p1\" draftTime=\"1\" firstWave=\"1000\" guardTime=\"1\" spell=\"blink\" trinket=\"totem\">"
+        "<Champion id=\"a\" q=\"bolt\" w=\"bolt\" e=\"bolt\" r=\"bolt\"/><Champion id=\"b\" q=\"bolt\" w=\"bolt\" e=\"bolt\" r=\"bolt\"/>"
+        "<Ability id=\"bolt\" shape=\"Line\" range=\"60\" amount=\"100\"/><Ability id=\"blink\" aim=\"Point\" effect=\"Blink\" range=\"6\"/>"
+        "<Ability id=\"totem\" aim=\"Point\" effect=\"Ward\" range=\"8\"/>"
+        "<Unit id=\"minion\"/><Unit id=\"turret\"/><Unit id=\"nexus\"/><Unit id=\"ward\"/>"
+        "<Defense parryStagger=\"2\"><Parry><Window grade=\"Riposte\" early=\"0.25\" late=\"0.05\"/></Parry></Defense>"
+        "<Place id=\"s0\" kind=\"Spawn\" team=\"0\" x=\"10\" y=\"4\"/><Place id=\"s1\" kind=\"Spawn\" team=\"1\" x=\"10\" y=\"56\"/>"
+        "</LaneBattleCatalog>";
+    sw::LaneBattleCatalog catalog;
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( text ) );
+    sw::LaneBattleMatch match;
+    SW_EXPECT_TRUE( match.initialize( catalog, 3 ) );
+    stepUntilBattle( match );
+    sw::LaneCommand command;
+    for ( int32 champion = 0; champion < 2; ++champion )
+    {
+        command           = sw::LaneCommand{};
+        command._champion = champion;
+        command._kind     = sw::LaneCommandKind::SetBot;
+        SW_EXPECT_TRUE( match.submit( command ) );
+        command._kind = sw::LaneCommandKind::LearnSkill;
+        SW_EXPECT_TRUE( match.submit( command ) );
+    }
+    command           = sw::LaneCommand{};
+    command._champion = 1;
+    command._kind     = sw::LaneCommandKind::Guard;
+    SW_EXPECT_TRUE( match.submit( command ) );
+    SW_EXPECT_FALSE( match.submit( command ) ); // 쿨다운
+    const float32 health = match.getUnits()[static_cast<size_t>( match.getChampions()[1]._unit )]._health;
+    sw::LaneCommand cast;
+    cast._kind  = sw::LaneCommandKind::Cast;
+    cast._point = sw::float2{ 10.0f, 56.0f };
+    SW_EXPECT_TRUE( match.submit( cast ) );
+    SW_EXPECT_NEAR( health, match.getUnits()[static_cast<size_t>( match.getChampions()[1]._unit )]._health, 0.001f );
+    SW_EXPECT_EQUAL( 1, match.getChampions()[1]._parryCount );
+    sw::LaneCommand move;
+    move._kind  = sw::LaneCommandKind::Move;
+    move._point = sw::float2{ 20.0f, 4.0f };
+    SW_EXPECT_FALSE( match.submit( move ) ); // 패리당해 굳었다
+    sw::LaneBattleMatch replayed;
+    SW_EXPECT_TRUE( replayed.replay( catalog, 3, match.getCommandLog(), match.getStepCount() ) );
+    SW_EXPECT_EQUAL( match.computeStateHash(), replayed.computeStateHash() );
+
+    sw::LaneBattleCatalog plain;
+    SW_EXPECT_TRUE( loadSmallCatalog( plain ) );
+    sw::LaneBattleMatch open;
+    SW_EXPECT_TRUE( open.initialize( plain, 3 ) );
+    stepUntilBattle( open );
+    command._champion = 0;
+    SW_EXPECT_FALSE( open.submit( command ) );
+}
+
 SW_TEST_FILE_END()

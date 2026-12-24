@@ -13,6 +13,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/LaneBattle/LaneBattleCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Defense/DefenseState.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
 #include "Game/Framework/Runtime/Gameplay/Match/DraftState.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
@@ -43,7 +44,8 @@ namespace sw
         Buy, ///< 아이템 `_id`
         Sell,
         Recall,
-        SetBot ///< `_value` 1 이면 이 챔피언을 봇이 몬다
+        SetBot, ///< `_value` 1 이면 이 챔피언을 봇이 몬다
+        Guard   ///< 가드 · 패리(`<Defense>`). 판정은 판(서버)이 한다
     };
 
     /** @brief 챔피언 하나가 내는 명령입니다. */
@@ -101,6 +103,11 @@ namespace sw
         int32                  _unit{ kNoLaneIndex };
         int32                  _team{ 0 };
         LevelProgress          _progress{};
+        DefenseState           _defense{};
+        float32                _guard{ 0.0f }; ///< 가드를 더 유지하는 시간(0 이면 가드 중이 아니다)
+        float32                _stun{ 0.0f };  ///< 패리당해 굳은 남은 시간
+        Duration               _guardCooldown{};
+        int32                  _parryCount{ 0 };
         int32                  _kills{ 0 };
         int32                  _deaths{ 0 };
         int32                  _assists{ 0 };
@@ -191,15 +198,17 @@ namespace sw
         void               stepWaves();
         void               moveToward( LaneUnit& unit, const float2& goal, float32 speed );
         /** @brief 사거리 안이면 때리고, 아니면 @p bChase 일 때 다가갑니다. */
-        void  attackOrChase( int32 attacker, int32 target, bool bChase );
-        void  damage( int32 target, float32 amount, int32 attacker );
-        void  kill( int32 target, int32 attacker );
-        void  addExperience( LaneChampion& champion, int32 amount );
-        int32 findNearestEnemy( int32 unit, float32 range, bool bNeedSight ) const;
-        bool  canDamage( int32 attackerTeam, int32 target ) const;
-        void  repaintVision();
-        int2  computeCell( const float2& position ) const;
-        int32 findBrush( const float2& position ) const;
+        void attackOrChase( int32 attacker, int32 target, bool bChase );
+        void damage( int32 target, float32 amount, int32 attacker );
+        /** @brief 가드 중인 @p victim 이 받는 피해를 방어 판정(`DefenseState`)으로 줄입니다. 패리하면 @p attacker 가 굳고 0 입니다. */
+        float32 resolveGuard( LaneChampion& victim, int32 attacker, float32 amount );
+        void    kill( int32 target, int32 attacker );
+        void    addExperience( LaneChampion& champion, int32 amount );
+        int32   findNearestEnemy( int32 unit, float32 range, bool bNeedSight ) const;
+        bool    canDamage( int32 attackerTeam, int32 target ) const;
+        void    repaintVision();
+        int2    computeCell( const float2& position ) const;
+        int32   findBrush( const float2& position ) const;
 
     private:
         vector<LaneUnit>         _listUnit{};

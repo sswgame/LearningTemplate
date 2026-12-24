@@ -8,6 +8,8 @@
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
+#include <utility>
+
 namespace sw
 {
     LaneBattleCatalog::LaneBattleCatalog()
@@ -17,6 +19,7 @@ namespace sw
         , _itemCatalog{}
         , _unitCatalog{}
         , _placeCatalog{}
+        , _defense{}
     {
     }
 
@@ -34,6 +37,7 @@ namespace sw
             Element::of<&LaneBattleCatalog::_itemCatalog>( "Item" ),
             Element::of<&LaneBattleCatalog::_unitCatalog>( "Unit" ),
             Element::of<&LaneBattleCatalog::_placeCatalog>( "Place" ),
+            Element::of<&LaneBattleCatalog::loadDefense>( "Defense" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
 
@@ -54,6 +58,15 @@ namespace sw
         if ( _abilityCatalog.find( _rules._spell ) == nullptr || _abilityCatalog.find( _rules._trinket ) == nullptr )
             context.addError( "LaneBattleCatalog.MissingSpell", "spell and trinket must name an <Ability>" );
         return result;
+    }
+
+    bool LaneBattleCatalog::loadDefense( const XMLNode& node, ValidationContext& context )
+    {
+        DefenseRules defense;
+        if ( defense.load( node, context ) == false )
+            return false;
+        _defense = std::move( defense );
+        return true;
     }
 } // namespace sw
 

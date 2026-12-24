@@ -31,9 +31,11 @@ namespace sw
         explicit AreaSurvivalGameModeComponent( GameObject& owner );
         ~AreaSurvivalGameModeComponent() override;
 
+        /** @brief 이 화면이 모는 생존자 번호입니다. 혼자 하면 0 번입니다. */
+        virtual int32 getLocalPlayer() const { return kPlayer; }
         /** @brief 플레이어의 명령입니다. 판이 거절하면 false 입니다. */
-        [[nodiscard]] bool submitPlayerCommand( SurvivalCommand command );
-        bool               isAcceptingInput() const override { return isStarted() && _match.isEnded() == false; }
+        [[nodiscard]] virtual bool submitPlayerCommand( SurvivalCommand command );
+        bool                       isAcceptingInput() const override { return isStarted() && _match.isEnded() == false; }
         /** @brief 열린 판입니다. */
         const AreaSurvivalMatch& getMatch() const { return _match; }
 
@@ -42,14 +44,21 @@ namespace sw
         FUNCTION( Watch = "AreaSurvival.Restricted", Tooltip = "Areas that are restricted now" )
         int32 getRestrictedCount() const { return _match.countRestricted(); }
         FUNCTION( Watch = "AreaSurvival.PlayerItems", Tooltip = "Items in the player survivor's bag" )
-        int32 getPlayerItemCount() const { return _match.getSurvivors().empty() ? 0 : _match.getSurvivors()[kPlayer]._bag.getTotalCount(); }
+        int32 getPlayerItemCount() const { return _match.getSurvivors().empty() ? 0 : _match.getSurvivors()[static_cast<size_t>( getLocalPlayer() )]._bag.getTotalCount(); }
         FUNCTION( Watch = "AreaSurvival.PlayerRank", Tooltip = "Final rank of the player team, 0 while it still stands" )
-        int32 getPlayerRank() const { return _match.getTeamRank( 0 ); }
+        int32 getPlayerRank() const { return _match.getSurvivors().empty() ? 0 : _match.getTeamRank( _match.getSurvivors()[static_cast<size_t>( getLocalPlayer() )]._team ); }
 
     protected:
         [[nodiscard]] bool startGame() override;
         void               updateMatch( GameSeconds frameTime ) override;
         void               serializeGameState( StateIO& io ) override;
+
+        /** @brief 판을 @p frameTime 만큼 흘립니다. 결과 처리는 `updateMatch` 가 합니다. 넷 클라이언트는 서버가 알린 걸음까지만 흘립니다. */
+        virtual void advanceMatch( GameSeconds frameTime );
+        /** @brief 넷 디렉터가 서버 명령을 다시 넣는 판입니다. */
+        AreaSurvivalMatch& editMatch() { return _match; }
+        /** @brief 같은 카탈로그 · 씨앗으로 판을 처음부터 다시 엽니다. */
+        [[nodiscard]] bool restartMatch() { return _match.initialize( *_pCatalog, *_pRecipes, *_pLoot, _seed ); }
 
     private:
         /** @brief 플레이어 생존자를 봇이 모는지를 설정 · 자동 플레이에 맞춥니다. 판이 거절하면 false 입니다. */

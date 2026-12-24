@@ -89,7 +89,7 @@ namespace sw
      *          망은 스타 토폴로지이다. 서버가 클라이언트의 메시지를 다른 클라이언트에 그대로 다시 보내며, 확인과 이점도 함께 전달된다.
      */
     REFLECT( DevOnly )
-    class SW_KIT_API RollbackSession : public NetTableHandler<RollbackSession, NetLockstepMessage::Table, NetLockstepMessage::RollbackInput>
+    class SW_KIT_API RollbackSession : public NetTableHandler<RollbackSession, NetLockstepMessage::Table, NetLockstepMessage::RollbackInput, NetLockstepMessage::RollbackState>
     {
     public:
         REFLECT_BODY( DevOnly );
@@ -99,6 +99,9 @@ namespace sw
         static constexpr int32 kFrameWindow   = kHistorySize / 2;
         static constexpr int32 kMaxPrediction = 16;
         static constexpr int32 kMaxInputDelay = 8;
+        /** @brief 서버가 확정 상태를 보내는 간격(프레임)이자 받는 상태의 크기 상한입니다. */
+        static constexpr int32  kStateInterval = 60;
+        static constexpr uint32 kMaxStateBytes = 16 * 1024;
         /** @brief 롤백 입력 묶음의 전송 형식입니다. 버튼 1바이트를 길이 필드 없이 담으며, 메시지 하나에 `kFrameWindow` 개까지 들어갑니다. */
         static constexpr NetInputFormat kInputFormat{ 1, 1, kFrameWindow };
         // 확인되지 않은 내 입력은 (예측 + 지연) × 2 + 1 프레임을 넘지 않는다. 메시지 하나와 받는 창 안에 들어야 다시 보낼 수 있기 때문이다.
@@ -119,6 +122,8 @@ namespace sw
         bool advanceFrame( uint8 localInput );
         /** @brief 롤백 입력을 받습니다(표의 메시지). 같은 영역의 락스텝 메시지는 `LockstepSession` 이 받는다. */
         NetHandleResult receive( NetLockstepMessage::RollbackInput, const NetMessageContext& context, BitReader& body );
+        /** @brief 서버의 확정 상태를 받습니다(표의 메시지). */
+        NetHandleResult receive( NetLockstepMessage::RollbackState, const NetMessageContext& context, BitReader& body );
         /** @brief 서버 월드의 세대를 받았습니다. `_bMatchFollowsWorld` 인 세션이 아직 한 프레임도 못 냈으면 판 번호를 그 세대로 바꿉니다(보낼 입력은 번호만 바꿔 다시 실린다). */
         void onWorldOpened( uint32 generation ) override;
 
@@ -178,6 +183,10 @@ namespace sw
         uint8 predictInput( int32 player, int32 frame ) const;
         void  sendLocalInputs();
         void  rollbackTo( int32 frame );
+        /** @brief 서버 - `kStateInterval` 프레임마다 확정된 프레임의 상태를 보냅니다. 판정의 정본은 서버입니다. */
+        void sendHostState();
+        /** @brief 클라이언트 - 서버의 확정 상태와 다르면 그 상태를 받아 그 프레임부터 다시 돌립니다. */
+        void applyHostState();
 
     private:
         KeyedRingBuffer<FrameRecord>  _listRecord;          ///< 프레임마다 시작 전 상태와 쓴 입력. 최근 `kHistorySize` 프레임만 보관하며 이것이 되감기 한도이다
@@ -198,5 +207,10 @@ namespace sw
         int32            _stallCount;
         NetMessageWriter _messageWriter;    ///< 보낼 메시지. 버퍼를 재사용한다
         StateHashChannel _stateHashChannel; ///< 해시 줄 `rollback` 의 제공자(`getStateHashProvider`)
+        vector<uint8>    _listHostState;    ///< 클라이언트 - 서버가 보낸, 아직 견주지 않은 확정 상태
+        int32            _hostStateFrame;   ///< 그 상태의 프레임. 없으면 -1이다
+        int32            _sentStateFrame;   ///< 서버 - 마지막으로 보낸 확정 상태의 프레임
+        PROPERTY( Transient )
+        DevCounter _correctionCount;
     };
 } // namespace sw
