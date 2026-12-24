@@ -18,10 +18,11 @@ from typing import Callable, Iterable
 
 from .config_file import ConfigError, describe_path, require_config
 from .project_paths import list_files_under
+from .script_read_keys import ModuleManifestKey, ScriptMember
 
 MANIFEST_SUFFIX = ".module.json"
 CATALOG_HEADER = Path("Engine/System/Module/ModuleCatalog.h")   # `Source/` 기준
-MANIFEST_KEYS = ("_name", "_version", "_kind", "_description", "_listDependency", "_listExcludedPlatform", "_listConfiguration", "_listTarget", "_bEnabledByDefault", "_listModuleOverride")
+MANIFEST_KEYS = ("_name", "_version", "_kind", "_description", "_listDependency", "_listExcludedPlatform", "_listConfiguration", "_listTarget", "_bEnabledByDefault", ModuleManifestKey._listModuleOverride)
 ENUM_NAMES = {"KINDS": "ModuleKind", "TARGETS": "ModuleTarget"}
 PLATFORM_NAMES = ("Windows", "Linux", "Android", "Web")
 CONFIGURATION_NAMES = ("Dev", "Shipping")
@@ -172,13 +173,14 @@ def read_module_manifest(path: Path, source_dir: Path, words: dict[str, list[str
         if "EditorModule" not in list_dependency:
             raise ConfigError(path, "EditorExtension 모듈은 _listDependency 에 EditorModule 을 적는다")
     list_override: list[tuple[str, bool]] = []
-    if "_listModuleOverride" in data:
+    if ModuleManifestKey._listModuleOverride in data:
+        override_field = ScriptMember.ModuleOverride
         if kind != "Game":
-            raise ConfigError(path, "_listModuleOverride 는 Game 모듈(프로젝트)만 가진다")
-        for entry in data["_listModuleOverride"]:
-            if not isinstance(entry, dict) or not isinstance(entry.get("_name"), str) or "_bEnabled" not in entry:
-                raise ConfigError(path, "_listModuleOverride 의 줄마다 _name 과 _bEnabled 가 있어야 한다")
-            list_override.append((entry["_name"], _read_bool(entry["_bEnabled"], path, "_bEnabled")))
+            raise ConfigError(path, f"{ModuleManifestKey._listModuleOverride} 는 Game 모듈(프로젝트)만 가진다")
+        for entry in data[ModuleManifestKey._listModuleOverride]:
+            if not isinstance(entry, dict) or not isinstance(entry.get(override_field._name), str) or override_field._bEnabled not in entry:
+                raise ConfigError(path, f"{ModuleManifestKey._listModuleOverride} 의 줄마다 {override_field._name} 과 {override_field._bEnabled} 가 있어야 한다")
+            list_override.append((entry[override_field._name], _read_bool(entry[override_field._bEnabled], path, override_field._bEnabled)))
     description = data.get("_description", "")
     if not isinstance(description, str):
         raise ConfigError(path, "_description 은 글이다")

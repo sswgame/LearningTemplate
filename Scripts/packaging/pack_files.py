@@ -11,6 +11,7 @@ from common.project_constants import DIR_RUNTIME_GAME_PRESET
 from common.config_file import ConfigError, require_config, require_value
 from common.content_roots import load_content_roots, make_content_path
 from common.project_paths import get_project_root
+from common.script_read_keys import ScriptMember
 
 #: Bin 에서 베끼는 폴더 · 파일.
 PACK_FOLDER_NAME = "Packs"
@@ -43,7 +44,7 @@ def list_pack_name_of_game(project_root: Path, game: str, *, include_automation:
     프리셋 · 키 · 매니페스트가 없으면 ConfigError 로 멈춘다.
     """
     preset_path = project_root / DIR_RUNTIME_GAME_PRESET / f"{game}.json"
-    pack_root = require_value(require_config(preset_path), "_packRoot", str, preset_path)
+    pack_root = require_value(require_config(preset_path), ScriptMember.GameConfig._packRoot, str, preset_path)
     return [*LIST_SHARED_PACK_NAME, *(make_pack_name(pack) for pack, manifest in read_pack_list_manifests(project_root, pack_root)
                                       if pack not in LIST_SHARED_PACK and (include_automation or not manifest.automation_only))]
 

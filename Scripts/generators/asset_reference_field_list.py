@@ -24,11 +24,11 @@ from pathlib import Path
 from common.script_command import Command, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from common.project_constants import DIR_SOURCE_GAMES  # noqa: E402
+from common.script_read_keys import GeneratedFileKey  # noqa: E402
 from common.shared_file_update import update_shared_text_file  # noqa: E402
 
 
 GAME_OWNER_PREFIX = "game:"   # 게임 주인 `game:<폴더>`(CMake CONTENT_OWNER)
-GENERATED_MARKER = "_generated"   # 생성물 표지 칸(값은 이 생성기). 편집기 · 훅이 파일 이름 대신 이 칸으로 읽기 전용을 정한다
 GENERATOR_PATH = "Scripts/generators/asset_reference_field_list.py"
 KEY_FIELD = "listField"                     # 경로 칸 이름 전부(검사 · 옮기기가 읽는다)
 KEY_WRITE_TARGET = "listWriteTargetField"   # 그중 값이 쓰는 자리(PROPERTY(WriteTarget)). 참조 검사가 있는지 보지 않는다
@@ -81,7 +81,7 @@ def drop_removed_games(list_owner: list[dict], set_game: set[str]) -> list[dict]
 
 def format_table(list_owner: list[dict]) -> str:
     """표 글입니다. 머리 칸 `_generated` 가 이 파일이 생성물임을 적는다."""
-    return json.dumps({GENERATED_MARKER: GENERATOR_PATH, "listOwner": list_owner}, ensure_ascii=False, indent=2) + "\n"
+    return json.dumps({GeneratedFileKey._generated: GENERATOR_PATH, "listOwner": list_owner}, ensure_ascii=False, indent=2) + "\n"
 
 
 def update_table(output_path: Path, map_built: dict[str, tuple[set[str], set[str]]], set_game: set[str], add_only: bool = False) -> bool:

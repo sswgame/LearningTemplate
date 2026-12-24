@@ -43,6 +43,7 @@ from assets.asset_guid import ASSET_FOLDERS, make_source_disk_path
 from common.app_arguments import flag, option
 from common.project_constants import DEV_CONFIG_FILE, DIR_DERIVED_DATA, PUSHED_BASE, RELEASE_PRESET, SHADER_SOURCE_EXTENSIONS
 from common.script_command import Command, ScriptContext
+from common.script_read_keys import DevConfigSection, ScriptMember, ShaderPlanKey
 from common.compile_database import find_change_base, lower_priority
 from common.config_file import read_json, require_table, require_value
 from common.exit_code import ExitCode
@@ -96,12 +97,12 @@ class ShaderVariant:
 
 def read_variants(plan: dict) -> list[ShaderVariant]:
     """계획의 요청. 진입점이 비었으면 스테이지 기본 진입점이다(쿠커 `ShaderStageInfo::resolveEntryPoint` 와 같은 규칙)."""
-    if plan["requests"] and "formats" not in plan["requests"][0]:
-        raise SystemExit("[shader-syntax-check] 계획의 요청에 formats 칸이 없다 — App 을 다시 지어 계획을 새로 쓴다")
+    if plan[ShaderPlanKey.requests] and ShaderPlanKey.formats not in plan[ShaderPlanKey.requests][0]:
+        raise SystemExit(f"[shader-syntax-check] 계획의 요청에 {ShaderPlanKey.formats} 칸이 없다 — App 을 다시 지어 계획을 새로 쓴다")
     list_variant = []
-    for request in plan["requests"]:
-        entry = request["entry"] or plan["stages"][request["stage"]]["entry"]
-        list_variant.append(ShaderVariant(request["source"].lower(), entry, request["stage"], tuple(request["defines"]), tuple(request["formats"])))
+    for request in plan[ShaderPlanKey.requests]:
+        entry = request[ShaderPlanKey.entry] or plan[ShaderPlanKey.stages][request[ShaderPlanKey.stage]][ShaderPlanKey.entry]
+        list_variant.append(ShaderVariant(request[ShaderPlanKey.source].lower(), entry, request[ShaderPlanKey.stage], tuple(request[ShaderPlanKey.defines]), tuple(request[ShaderPlanKey.formats])))
     return list_variant
 
 
@@ -158,27 +159,27 @@ def is_standalone_header(header: Path, marker: str) -> bool:
 
 def write_header_probes(plan: dict, list_header: list[Path], project_root: Path, work_folder: Path) -> list[ShaderVariant]:
     """헤더마다 그 헤더 하나만 include 하는 픽셀 진입점 소스를 쓰고 그 변형(요청 define 없음)을 돌려준다. 파일 이름은 헤더의 저장소 상대 경로라 오류 줄에서 헤더가 보인다."""
-    entry = plan["stages"]["ps"]["entry"]
+    entry = plan[ShaderPlanKey.stages][plan[ShaderPlanKey.pixelStage]][ShaderPlanKey.entry]
     probe_folder = work_folder / "headers"
     probe_folder.mkdir()
     list_variant = []
     for header in list_header:
         probe = probe_folder / (header.resolve().relative_to(project_root.resolve()).as_posix().replace("/", "~") + ".hlsl")
         probe.write_text(f'#include "{header.resolve().as_posix()}"\nfloat4 {entry}() : SV_Target {{ return 0; }}\n', encoding="utf-8")
-        list_variant.append(ShaderVariant(str(probe), entry, "ps", (), tuple(plan["formats"])))   # 헤더 검사는 고른 형식(--formats)에서 돈다
+        list_variant.append(ShaderVariant(str(probe), entry, plan[ShaderPlanKey.pixelStage], (), tuple(plan[ShaderPlanKey.formats])))   # 헤더 검사는 고른 형식(--formats)에서 돈다
     return list_variant
 
 
 def make_compile_command(plan: dict, format_name: str, variant: ShaderVariant, project_root: Path, list_root: list[Path], compiler: Path, output: Path) -> list[str]:
     """변형 하나를 형식 @p format_name 으로 컴파일하는 명령. 계획의 인자 첫 칸이 도구(dxc · fxc)다 — 플래그 꼴(`-` · `/`)이 도구마다 다르다."""
-    tool, *list_argument = plan["formats"][format_name][variant.stage]
+    tool, *list_argument = plan[ShaderPlanKey.formats][format_name][variant.stage]
     flag = "/" if tool == "fxc" else "-"
     source = find_source_path(project_root, variant)
     command = [str(compiler), *(["/nologo"] if tool == "fxc" else []), *list_argument, f"{flag}E", variant.entry]
     for folder in [source.parent, *list_root]:
         command += [f"{flag}I", str(folder)]
-    stage_macro = plan["stages"][variant.stage]["macro"]
-    for define in [*variant.defines, *plan["engineDefines"], f"{stage_macro}=1", *plan["formatDefines"][format_name]]:
+    stage_macro = plan[ShaderPlanKey.stages][variant.stage][ShaderPlanKey.macro]
+    for define in [*variant.defines, *plan[ShaderPlanKey.engineDefines], f"{stage_macro}=1", *plan[ShaderPlanKey.formatDefines][format_name]]:
         command += [f"{flag}D", define]
     return [*command, f"{flag}Fo", str(output), str(source)]
 
@@ -251,21 +252,21 @@ class ShaderSyntaxCommand(Command):
             plan = self._read_plan(args, main_root, work_folder)
             if plan is None:
                 return ExitCode.USAGE_ERROR
-            list_root = [tree_root / make_source_disk_path(folder_id) for folder_id in plan["includeRoots"]]
+            list_root = [tree_root / make_source_disk_path(folder_id) for folder_id in plan[ShaderPlanKey.includeRoots]]
             if args.headers:
                 selected = write_header_probes(plan, list_changed, tree_root, work_folder)
-                default_format = [next(name for name, stages in plan["formats"].items() if stages["ps"][0] == "dxc")]
+                default_format = [next(name for name, stages in plan[ShaderPlanKey.formats].items() if stages[plan[ShaderPlanKey.pixelStage]][0] == "dxc")]
             else:
                 selected, list_unreached = select_variants(read_variants(plan), list_changed, tree_root, list_root)
                 for path in list_unreached:
                     print(f"[shader-syntax-check] 건너뜀(어느 쿠킹 요청도 include 하지 않는다): {path.relative_to(tree_root).as_posix()}")
                 if args.variants == "cover":
                     selected = cover_variants(selected)
-                default_format = list(plan["formats"])
+                default_format = list(plan[ShaderPlanKey.formats])
             list_format = args.formats.split(",") if args.formats else default_format
-            unknown = [name for name in list_format if name not in plan["formats"]]
+            unknown = [name for name in list_format if name not in plan[ShaderPlanKey.formats]]
             if unknown:
-                print(f"[shader-syntax-check] 계획에 없는 형식: {', '.join(unknown)} (있는 것: {', '.join(plan['formats'])})")
+                print(f"[shader-syntax-check] 계획에 없는 형식: {', '.join(unknown)} (있는 것: {', '.join(plan[ShaderPlanKey.formats])})")
                 return ExitCode.USAGE_ERROR
             return self._compile(plan, selected, list_format, tree_root, list_root, main_root, args, work_folder)
 
@@ -287,8 +288,9 @@ class ShaderSyntaxCommand(Command):
                       "본 트리를 짓는 중이거나 App 이 옛 판이면 빌드가 끝난 뒤 다시 돈다", *read_problems(result.stdout), sep="\n")
                 return None
         plan = read_json(plan_file)
-        if "formatDefines" not in plan:
-            print(f"[shader-syntax] 계획 {plan_file} 에 formatDefines(형식마다의 단계 한도 define)가 없다. 이 App 은 옛 판이고 이 명령은 빌드하지 않는다(통합 담당이 본 트리를 지은 뒤 다시 돈다)")
+        missing = [key for key in (ShaderPlanKey.formatDefines, ShaderPlanKey.pixelStage) if key not in plan]
+        if missing:
+            print(f"[shader-syntax] 계획 {plan_file} 에 {', '.join(missing)} 칸이 없다. 이 App 은 옛 판이고 이 명령은 빌드하지 않는다(통합 담당이 본 트리를 지은 뒤 다시 돈다)")
             return None
         return plan
 
@@ -299,7 +301,7 @@ class ShaderSyntaxCommand(Command):
         tint = get_bin_dir(args.preset, main_root) / BIN_THIRD_PARTY_FOLDER / executable_name("tint")
         # 계획에 칸이 없는 스테이지는 그 형식이 굽지 않는다(ShaderTargetFormatInfo::hasStage — WebGPU 의 헐 · 도메인 · 지오메트리). 쿠커와 같이 뺀다.
         list_job = [(format_name, variant) for format_name in list_format for variant in selected if format_name in variant.formats]
-        for tool in {plan["formats"][format_name][variant.stage][0] for format_name, variant in list_job}:
+        for tool in {plan[ShaderPlanKey.formats][format_name][variant.stage][0] for format_name, variant in list_job}:
             if map_compiler[tool] is None or not map_compiler[tool].is_file():
                 print(f"[shader-syntax-check] {tool} 실행 파일을 찾지 못했다: {map_compiler[tool]}")
                 return ExitCode.USAGE_ERROR
@@ -311,8 +313,8 @@ class ShaderSyntaxCommand(Command):
         # fxc 변형의 의존 목록은 파이썬 IncludeClosure 가 푼다. 푸는 규칙이 바뀌면 옛 목록(파일을 덜 담았을 수 있다)을 믿지 않게 그 소스 해시를 키에 넣는다.
         closure_digest = cache.digest(inspect.getfile(IncludeClosure)) or "-"
         closure = IncludeClosure()
-        warning_policy = require_value(require_table(tree_root / DEV_CONFIG_PATH), "_shaderWarning", dict, DEV_CONFIG_PATH)
-        list_allowed_warning = [require_value(entry, "_pattern", str, DEV_CONFIG_PATH) for entry in require_value(warning_policy, "_listAllowed", list, DEV_CONFIG_PATH)]
+        warning_policy = require_value(require_table(tree_root / DEV_CONFIG_PATH), DevConfigSection._shaderWarning, dict, DEV_CONFIG_PATH)
+        list_allowed_warning = [require_value(entry, ScriptMember.ShaderAllowedWarning._pattern, str, DEV_CONFIG_PATH) for entry in require_value(warning_policy, ScriptMember.ShaderWarningPolicy._listAllowed, list, DEV_CONFIG_PATH)]
 
         def find_dependencies(tool: str, command: list[str]) -> list[str] | None:
             """통과한 변형이 읽은 셰이더 파일. 의존 목록을 얻지 못하면 None(적지 않는다)."""
@@ -325,13 +327,13 @@ class ShaderSyntaxCommand(Command):
 
         def compile_job(index: int) -> tuple[list[str], bool]:
             format_name, variant = list_job[index]
-            tool = plan["formats"][format_name][variant.stage][0]
-            is_wgsl = format_name == plan["wgslFormat"]
+            tool = plan[ShaderPlanKey.formats][format_name][variant.stage][0]
+            is_wgsl = format_name == plan[ShaderPlanKey.wgslFormat]
             extension = "spv" if is_wgsl else "bin"   # Tint 는 확장자로 입력 형식을 고른다
             output = work_folder / f"{index}.{extension}"
             command = make_compile_command(plan, format_name, variant, tree_root, list_root, map_compiler[tool], output)
             key_command = make_compile_command(plan, format_name, variant, tree_root, list_root, map_compiler[tool], work_folder / f"key.{extension}")
-            key = cache.make_key("shader-syntax-check", map_tool_digest[tool], closure_digest if tool == "fxc" else "", f"{tint_digest} {json.dumps(plan['tint'])}" if is_wgsl else "",
+            key = cache.make_key("shader-syntax-check", map_tool_digest[tool], closure_digest if tool == "fxc" else "", f"{tint_digest} {json.dumps(plan[ShaderPlanKey.tint])}" if is_wgsl else "",
                                  json.dumps(list_allowed_warning), *key_command)
             if cache.is_passed(key):
                 return [], True
@@ -345,10 +347,10 @@ class ShaderSyntaxCommand(Command):
                 return read_problems(result.stdout + result.stderr), False
             list_warning = find_disallowed_warnings(result.stdout + result.stderr, list_allowed_warning)
             if list_warning:
-                return [f"경고(목록 {DEV_CONFIG_PATH.as_posix()}:_shaderWarning 밖 — 엔진에서 컴파일 실패): {line}" for line in list_warning[:MAX_ERRORS_PER_VARIANT]], False
+                return [f"경고(목록 {DEV_CONFIG_PATH.as_posix()}:{DevConfigSection._shaderWarning} 밖 — 엔진에서 컴파일 실패): {line}" for line in list_warning[:MAX_ERRORS_PER_VARIANT]], False
             if is_wgsl:
                 # WGSL 은 쿠커처럼 SPIR-V 를 Tint 로 옮겨 본다(Dawn 의 WGSL 규칙은 SPIR-V 에 없다).
-                translated = run_process([tint, *plan["tint"], "-o", work_folder / f"{index}.wgsl", output])
+                translated = run_process([tint, *plan[ShaderPlanKey.tint], "-o", work_folder / f"{index}.wgsl", output])
                 if translated.return_code != 0:
                     return ["tint: " + line for line in read_problems(translated.stdout + translated.stderr)], False
                 list_warning = find_disallowed_warnings(translated.stdout + translated.stderr, list_allowed_warning)

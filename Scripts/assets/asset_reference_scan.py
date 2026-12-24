@@ -29,9 +29,12 @@ from common.config_file import require_config, require_value
 from common.content_roots import SCRATCH, load_domain_roles
 from common.git import get_main_working_tree, list_tracked_files, read_blobs
 from common.project_constants import FILE_ASSET_REFERENCE_FIELD_TABLE
+from common.script_read_keys import ScriptMember
 from assets.asset_guid import ASSET_FOLDERS, CONTENT_ROOTS, REDIRECT_FILE_NAME, ImportedFolder, Rules, find_asset_id, load_rules, open_index_outputs
 
 CONFIG_PATH = "Config/Dev/AssetReferenceFields.json"
+ConfigField = ScriptMember.AssetReferenceFieldsConfig     # 설정의 칸 이름(C++ `AssetReferenceFields.h` 의 멤버)
+PatternField = ScriptMember.AssetReferenceConfigPattern
 GENERATED_PATH = FILE_ASSET_REFERENCE_FIELD_TABLE   # 리플렉션 파서가 낸 경로 칸 표 — 빌드(Scripts/generators/asset_reference_field_list.py)가 쓴다
 MISSING_TABLE_MESSAGE = f"경로 칸 표 {GENERATED_PATH} 가 없다 — 빌드가 만든다(cmake --build --preset Ninja-Debug, 워크트리는 메인 작업 폴더의 것을 읽는다)"
 # 경로 낱말을 가르는 글자(값 하나에 경로 여럿 — 쉼표 · 세미콜론 · 공백). 경로 안에는 오지 않는다(에셋 이름 규칙 `[a-z0-9_.-/]`).
@@ -113,18 +116,18 @@ def load_config(project_root: Path) -> FieldConfig:
             raise ValueError(f"{generated_path}: listWriteTargetField 는 배열이어야 한다: {list_write_target!r}")
         set_write_target.update(list_write_target)
     rules = load_rules(project_root)
-    list_config_pattern = tuple(ConfigPattern(require_value(entry, "_filePattern", str, config_path), require_value(entry, "_keyPath", str, config_path),
-                                              require_value(entry, "_kind", str, config_path), require_value(entry, "_withinKey", str, config_path), require_value(entry, "_bMayMatchNothing", bool, config_path))
-                                for entry in require_value(document, "_listConfigPattern", list, config_path))
+    list_config_pattern = tuple(ConfigPattern(require_value(entry, PatternField._filePattern, str, config_path), require_value(entry, PatternField._keyPath, str, config_path),
+                                              require_value(entry, PatternField._kind, str, config_path), require_value(entry, PatternField._withinKey, str, config_path), require_value(entry, PatternField._bMayMatchNothing, bool, config_path))
+                                for entry in require_value(document, ConfigField._listConfigPattern, list, config_path))
     list_bad_kind = [entry.kind for entry in list_config_pattern if entry.kind not in PATTERN_KINDS]
     if list_bad_kind:
-        raise ValueError(f"{CONFIG_PATH}: _listConfigPattern 의 _kind {list_bad_kind} 는 {PATTERN_KINDS} 가운데 하나여야 한다")
+        raise ValueError(f"{CONFIG_PATH}: {ConfigField._listConfigPattern} 의 {PatternField._kind} {list_bad_kind} 는 {PATTERN_KINDS} 가운데 하나여야 한다")
     # 작업 도메인은 경로지만 실행마다의 사본이라 있는지 보지 않는다. 이름은 도메인 역할 표가 정한다(C++ `AssetReferenceFields::load` 와 같다).
     scratch_domain = load_domain_roles(project_root)[SCRATCH]
-    return FieldConfig((*require_value(document, "_listDomain", list, config_path), scratch_domain), (*require_value(document, "_listUncheckedDomain", list, config_path), scratch_domain),
-                       tuple(require_value(document, "_listTextExtension", list, config_path)), frozenset(set_field), rules.list_imported,
-                       tuple(require_value(document, "_listCMakeFile", list, config_path)), tuple(require_value(document, "_listCMakeArgument", list, config_path)),
-                       tuple(require_value(document, "_listTagAttribute", list, config_path)), tuple(require_value(document, "_listConfigFile", list, config_path)), list_config_pattern,
+    return FieldConfig((*require_value(document, ConfigField._listDomain, list, config_path), scratch_domain), (*require_value(document, ConfigField._listUncheckedDomain, list, config_path), scratch_domain),
+                       tuple(require_value(document, ConfigField._listTextExtension, list, config_path)), frozenset(set_field), rules.list_imported,
+                       tuple(require_value(document, ConfigField._listCMakeFile, list, config_path)), tuple(require_value(document, ConfigField._listCMakeArgument, list, config_path)),
+                       tuple(require_value(document, ConfigField._listTagAttribute, list, config_path)), tuple(require_value(document, ConfigField._listConfigFile, list, config_path)), list_config_pattern,
                        tuple(sorted(set_write_target)))
 
 
@@ -596,13 +599,13 @@ def list_pattern_files(list_relative_path: Iterable[str], config: FieldConfig) -
 
 def collect_pattern_problems(map_row: dict[str, list[list]], assets: AssetSet, config: FieldConfig) -> list[str]:
     """설정 파일들의 패턴 줄(`extract_config_patterns`) 가운데 맞는 에셋이 없는 것을 `파일: 키 길 = '패턴'` 으로 모읍니다."""
-    return [f"{relative_path}: {key_path} = '{pattern}' 에 맞는 에셋이 없습니다(뺄 패턴이면 담기 패턴 안에서, 빈 패턴이 정상인 칸이면 {CONFIG_PATH} 의 _bMayMatchNothing)"
+    return [f"{relative_path}: {key_path} = '{pattern}' 에 맞는 에셋이 없습니다(뺄 패턴이면 담기 패턴 안에서, 빈 패턴이 정상인 칸이면 {CONFIG_PATH} 의 {PatternField._bMayMatchNothing})"
             for relative_path, list_row in map_row.items() for key_path, pattern in find_unmatched(list_row, assets, config)]
 
 
 def collect_undeclared_problems(map_row: dict[str, list]) -> list[str]:
     """설정 파일들의 선언 밖 경로 모양 칸(`find_undeclared_path_values`)을 `파일: 키 길 = '값'` 으로 모읍니다."""
-    return [f"{relative_path}: {key_path} = '{value}' 는 에셋 경로 · 패턴 모양인데 선언 밖 칸이다 — 리플렉션 경로 칸(AssetRef · DataPath)으로 두거나 {CONFIG_PATH} 의 _listConfigPattern 에 적는다"
+    return [f"{relative_path}: {key_path} = '{value}' 는 에셋 경로 · 패턴 모양인데 선언 밖 칸이다 — 리플렉션 경로 칸(AssetRef · DataPath)으로 두거나 {CONFIG_PATH} 의 {ConfigField._listConfigPattern} 에 적는다"
             for relative_path, list_row in map_row.items() for key_path, value in list_row]
 
 

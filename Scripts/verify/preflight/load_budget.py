@@ -8,6 +8,7 @@ Scripts/verify/preflight/load_budget.py
 예산의 (1 + `_regressionRatio`) 배를 넘으면 퇴행이고, 작은 값의 흔들림은 절대 여유(`_minFrameMilliseconds` · `_minMegabytes`)로 덮는다.
 한 번 넘은 시나리오는 load 단계가 두 번 더 돌리고 세 보고의 중앙값으로 다시 본다(한 번의 흔들림으로 지지 않게, docs/agents/Testing.md).
 태그 최고치가 엔진 예산(보고의 `_budgetBytes`)을 넘으면 기준선과 무관하게 진다.
+보고의 칸 이름은 `Config/Dev/ScriptReadKeys.json`(`common/script_read_keys.py`)이다.
 
   py -3 -m Scripts load-budget check --since <표지 파일> [--preset Ninja-Release]   # 표지 뒤에 쓴 보고만 본다. 퇴행이면 끝 줄 LOAD_OVER_BUDGET=<파일 줄기 …>
   py -3 -m Scripts load-budget fill [--preset Ninja-Release] [--runs N]             # ctest -L ^load$ 를 N 번 돌려 중앙값을 표에 쓴다(통합만, 결과를 커밋한다)
@@ -30,10 +31,13 @@ from common.project_constants import RELEASE_PRESET
 from common.project_paths import get_bin_dir, get_build_dir
 from common.run_process import run_process
 from common.script_command import Command, CommandError, ScriptContext
+from common.script_read_keys import ScriptMember
 
 BUDGETS_PATH = Path("Config/Dev/LoadBudgets.json")
 ENGINE_CONFIG_PATH = Path("Config/Engine/EngineConfig.json")
 REPORT_NAME = "profile.report.json"
+ReportField = ScriptMember.FrameProfileReport     # 보고의 칸 이름
+TagField = ScriptMember.FrameProfileMemoryTag
 OVER_BUDGET_LINE = "LOAD_OVER_BUDGET="
 # 부하 시나리오 자리 — Test/Integration/Scenario/CMakeLists.txt 의 `sw_add_load_scenario_internal` 가 줍는 폴더와 같다.
 LOAD_SCENARIO_GLOBS = ("dev/automation/*/load/*.scenario.xml", "dev/automation/engine/editor/load/*.scenario.xml")
@@ -83,23 +87,23 @@ def list_load_scenarios(project_root: Path) -> list[LoadScenario]:
 def read_engine_tags(root: Path) -> list[str]:
     """엔진 설정 `_memoryBudget._mapBudget` 의 태그 이름. 예산 표가 볼 메모리 범주의 정본이라 여기에 사본을 두지 않는다."""
     path = root / ENGINE_CONFIG_PATH
-    budget = require_value(require_config(path), "_memoryBudget", dict, path)
-    tags = require_value(budget, "_mapBudget", dict, path)
+    budget = require_value(require_config(path), ScriptMember.EngineConfig._memoryBudget, dict, path)
+    tags = require_value(budget, ScriptMember.MemoryBudgetSettings._mapBudget, dict, path)
     if not tags:
-        raise ConfigError(path, "`_memoryBudget._mapBudget` 이 비었다")
+        raise ConfigError(path, f"`{ScriptMember.EngineConfig._memoryBudget}.{ScriptMember.MemoryBudgetSettings._mapBudget}` 이 비었다")
     return sorted(tags)
 
 
 def read_sample(path: Path) -> LoadSample:
     """보고 하나. 칸이 없거나 할당을 세지 않은 실행(메모리 프로파일러 없음)이면 ValueError · KeyError."""
     report = json.loads(path.read_text(encoding="utf-8"))
-    if report.get("_allocationTracked") != 1:
-        raise ValueError(f"{path}: 메모리 태그를 세지 않은 실행이다(_allocationTracked != 1)")
-    rows = report["_listMemoryTag"]
-    return LoadSample(condition=(str(report["_build"]), str(report["_platform"]), str(report["_rhiBackend"])),
-                      p95_frame_ms=int(report["_p95FrameMicro"]) / MICROSECONDS_PER_MILLISECOND,
-                      peak_megabytes={str(row["_name"]): int(row["_peakBytes"]) / BYTES_PER_MEGABYTE for row in rows},
-                      budget_megabytes={str(row["_name"]): int(row["_budgetBytes"]) / BYTES_PER_MEGABYTE for row in rows})
+    if report.get(ReportField._allocationTracked) != 1:
+        raise ValueError(f"{path}: 메모리 태그를 세지 않은 실행이다({ReportField._allocationTracked} != 1)")
+    rows = report[ReportField._listMemoryTag]
+    return LoadSample(condition=(str(report[ReportField._build]), str(report[ReportField._platform]), str(report[ReportField._rhiBackend])),
+                      p95_frame_ms=int(report[ReportField._p95FrameMicro]) / MICROSECONDS_PER_MILLISECOND,
+                      peak_megabytes={str(row[TagField._name]): int(row[TagField._peakBytes]) / BYTES_PER_MEGABYTE for row in rows},
+                      budget_megabytes={str(row[TagField._name]): int(row[TagField._budgetBytes]) / BYTES_PER_MEGABYTE for row in rows})
 
 
 def collect_samples(automation_dir: Path, list_scenario: Sequence[LoadScenario], since: float) -> tuple[dict[str, list[LoadSample]], list[Problem]]:
@@ -177,7 +181,7 @@ def find_budget_problems(table: Mapping[str, Any], list_scenario: Sequence[LoadS
                 list_problem.append(Problem(name, f"{tag} 최고치 {peak:.1f} MB > 예산 {float(peak_budget[tag]):.1f} MB 의 허용 {allowed:.1f} MB", True))
             engine_budget = current.budget_megabytes.get(tag, 0.0)
             if engine_budget > 0 and peak > engine_budget:
-                list_problem.append(Problem(name, f"{tag} 최고치 {peak:.1f} MB > 엔진 예산(_memoryBudget) {engine_budget:.1f} MB", True))
+                list_problem.append(Problem(name, f"{tag} 최고치 {peak:.1f} MB > 엔진 예산({ScriptMember.EngineConfig._memoryBudget}) {engine_budget:.1f} MB", True))
     return list_problem
 
 

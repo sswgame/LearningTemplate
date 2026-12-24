@@ -16,7 +16,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from generators.asset_reference_field_list import GENERATED_MARKER, GENERATOR_PATH, drop_removed_games, merge_owners, read_built_owners, update_table  # noqa: E402
+from common.script_read_keys import GeneratedFileKey  # noqa: E402
+from generators.asset_reference_field_list import GENERATOR_PATH, drop_removed_games, merge_owners, read_built_owners, update_table  # noqa: E402
 
 OWNER_COUNT = 12
 
@@ -62,7 +63,7 @@ class AssetReferenceFieldListTest(unittest.TestCase):
             table_path = Path(folder) / "table.json"
             table_path.write_text(json.dumps({"listOwner": []}) + "\n", encoding="utf-8")
             self.assertTrue(update_table(table_path, {"game:a": ({"A._x"}, set())}, {"a"}))
-            self.assertEqual(json.loads(table_path.read_text(encoding="utf-8"))[GENERATED_MARKER], GENERATOR_PATH)
+            self.assertEqual(json.loads(table_path.read_text(encoding="utf-8"))[GeneratedFileKey._generated], GENERATOR_PATH)
 
     def test_rows_of_removed_games_are_dropped(self) -> None:
         list_owner = [{"owner": ""}, {"owner": "Game_Kit"}, {"owner": "game:Kept"}, {"owner": "game:Removed"}]

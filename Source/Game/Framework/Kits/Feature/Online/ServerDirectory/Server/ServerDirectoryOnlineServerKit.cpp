@@ -18,6 +18,8 @@
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
+#include "sw/config/ScriptReadMembers/ServerDirectoryKitConfig.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
+
 // 서버 디렉터리 키트의 서버 조립 — 점검 · 공지 · 접속 서버 배정 서비스와 바인딩을 만든다.
 // 이 서버를 디렉터리에 등록하는 일(하트비트)은 키트가 아니라 런타임이 온라인 설정의 `_publicAddress` 로 한다.
 // 설정은 `ServerDirectoryKitConfig` 이다.

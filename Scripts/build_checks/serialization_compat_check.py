@@ -41,6 +41,7 @@ from pathlib import Path
 from assets.asset_guid import ASSET_FOLDERS
 from common.config_file import read_json, require_config
 from common.script_command import Command, ScriptContext  # noqa: E402
+from common.script_read_keys import StateLayoutKey  # noqa: E402
 
 #: 출시 스냅숏 — `released`(출시 전이면 false) · `customization`(스키마마다 판과 매개변수 이름 → 종류) · `states`(상태 타입마다 판과 칸 배치). `accept` 가 쓴다.
 SNAPSHOT_PATH = Path("Config/Rules/Build/Release/FormatSnapshot.json")
@@ -198,7 +199,7 @@ class Snapshot:
 def load_snapshot(path: Path) -> Snapshot:
     data = require_config(path)
     schemas = {schema_id: SchemaInfo(entry["version"], dict(entry["parameters"])) for schema_id, entry in data["customization"].items()}
-    return Snapshot(data["released"], schemas, data["states"], data["records"])
+    return Snapshot(data["released"], schemas, data[StateLayoutKey.states], data[StateLayoutKey.records])
 
 
 def write_snapshot(path: Path, snapshot: Snapshot) -> None:
@@ -206,8 +207,8 @@ def write_snapshot(path: Path, snapshot: Snapshot) -> None:
         "_comment": "저장 형식 출시 스냅숏 — `py -3 -m Scripts serialization-compat-check accept` 가 쓴다. released 가 false(출시 전)면 대조는 알리기만 하고, true 면 판을 올리지 않은 바뀜이 실패한다.",
         "released": snapshot.released,
         "customization": {schema_id: {"version": info.version, "parameters": dict(sorted(info.parameters.items()))} for schema_id, info in sorted(snapshot.schemas.items())},
-        "states": dict(sorted(snapshot.states.items())),
-        "records": dict(sorted(snapshot.records.items())),
+        StateLayoutKey.states: dict(sorted(snapshot.states.items())),
+        StateLayoutKey.records: dict(sorted(snapshot.records.items())),
     }
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, ensure_ascii=False, indent=4) + "\n", encoding="utf-8", newline="\n")
@@ -220,10 +221,12 @@ def compare_states(released: dict[str, dict], current: dict[str, dict]) -> list[
         after = current.get(name)
         if after is None:
             continue
-        if after["version"] < before["version"]:
-            issues.append(f"state '{name}' version {after['version']} is lower than the released {before['version']}")
-        elif after["version"] == before["version"] and after["layout"] != before["layout"]:
-            issues.append(f"state '{name}' changed its RuntimeState fields without raising REFLECT( Version ) - raise it and add SW_TYPE_VERSION_PATCH ({before['layout']} -> {after['layout']})")
+        old_version, new_version = before[StateLayoutKey.version], after[StateLayoutKey.version]
+        old_layout, new_layout = before[StateLayoutKey.layout], after[StateLayoutKey.layout]
+        if new_version < old_version:
+            issues.append(f"state '{name}' version {new_version} is lower than the released {old_version}")
+        elif new_version == old_version and new_layout != old_layout:
+            issues.append(f"state '{name}' changed its RuntimeState fields without raising REFLECT( Version ) - raise it and add SW_TYPE_VERSION_PATCH ({old_layout} -> {new_layout})")
     return issues
 
 
@@ -251,13 +254,14 @@ def compare_records(released: dict[str, dict], current: dict[str, dict]) -> list
         after = current.get(name)
         if after is None:
             continue
-        if after["version"] < before["version"]:
-            issues.append(f"record '{name}' version {after['version']} is lower than the released {before['version']}")
+        old_version, new_version = before[StateLayoutKey.version], after[StateLayoutKey.version]
+        if new_version < old_version:
+            issues.append(f"record '{name}' version {new_version} is lower than the released {old_version}")
             continue
-        if after["version"] != before["version"]:
+        if new_version != old_version:
             continue
-        old_fields = split_layout(before["layout"])
-        new_fields = split_layout(after["layout"])
+        old_fields = split_layout(before[StateLayoutKey.layout])
+        new_fields = split_layout(after[StateLayoutKey.layout])
         changed = [field for field, kind in old_fields.items() if field in new_fields and new_fields[field] != kind]
         if changed:
             issues.append(f"record '{name}' changed the type of {', '.join(changed)} without raising REFLECT( Version ) - raise it and add SW_TYPE_VERSION_PATCH (ServiceRecordUtil::upgradeRecordBody)")
@@ -269,7 +273,7 @@ def load_layouts(layouts_path: Path | None) -> tuple[dict[str, dict], dict[str, 
     if layouts_path is None:
         return {}, {}
     data = read_json(layouts_path)
-    return data["states"], data["records"]
+    return data[StateLayoutKey.states], data[StateLayoutKey.records]
 
 
 def run(project_root: Path, mode: str, fix: bool, layouts_path: Path | None = None) -> int:

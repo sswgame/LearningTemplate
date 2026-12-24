@@ -17,6 +17,8 @@
 #include "Engine/Data/Content/CookJob.h"
 #include "Engine/System/Config/ConfigFileID.h"
 
+#include "sw/config/ScriptReadKeys.gen.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -121,7 +123,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr ConfigFileID<DerivedDataSettings> kConfigFile{ kDevConfigFile, "_derivedData" };
+        static constexpr ConfigFileID<DerivedDataSettings> kConfigFile{ kDevConfigFile, DevConfigSection::kDerivedData };
 
         PROPERTY( Required )
         vector<DerivedDataLayerSettings> _listLayer; ///< 앞이 먼저(로컬 · 공유)

@@ -515,15 +515,15 @@ def read_unit_rows(run: ChangedRun, map_changed: dict[str, ChangedFile], find_br
 
 def fold_scenario_failures(list_report: Sequence[dict]) -> list[tuple[str, str, str]]:
     """(종류, 까닭, 묶음) — 같은 (종류 · 단계)로 진 백엔드를 접는다. 돈 백엔드가 둘 이상이고 모두 같이 졌으면 `전제`(시나리오의 가정이 틀렸다), 하나만 졌으면 `백엔드 <이름>`."""
-    list_ran = [report for report in list_report if report.get("result") != "Skipped"]
+    list_ran = [report for report in list_report if report.get(ReportKey.result) != "Skipped"]
     groups: dict[tuple[str, str], list[dict]] = {}
     for report in list_ran:
-        if report.get("result") in PASSED_RESULTS:
+        if report.get(ReportKey.result) in PASSED_RESULTS:
             continue
         groups.setdefault((report.get(ReportKey.failureKind) or report.get(ReportKey.result, ""), report.get(ReportKey.step, "")), []).append(report)
     list_fold: list[tuple[str, str, str]] = []
     for (kind, _), group in groups.items():
-        list_backend = sorted(str(report.get("backend", "")) for report in group)
+        list_backend = sorted(str(report.get(ReportKey.backend, "")) for report in group)
         if len(list_ran) > 1 and len(group) == len(list_ran):
             label = "전제"
         elif len(list_ran) > 1 and len(group) == 1:
@@ -572,7 +572,7 @@ def read_single_run_report(batch: ScenarioBatch, index: int) -> dict[str, dict]:
     부모 보고 체인이면 빈 사전이다(그 자식 보고는 `read_stage_reports` 가 읽는다).
     """
     report = read_stage_report(make_stage_report_path(batch.folder / "report.json", index, len(batch.list_stage)))
-    return {str(report.get("backend", "")): report} if report is not None else {}
+    return {str(report.get(ReportKey.backend, "")): report} if report is not None else {}
 
 
 def read_batch_rows(batch: ScenarioBatch, find_branch: Callable[[str], str]) -> list[ChangedRow]:
@@ -617,14 +617,14 @@ def fold_scenario_rows(item: str, change: str, branch: str, by_backend_all: dict
     백엔드별 보고를 표 줄로 만든다. 보고 없이 죽은 백엔드(`read_parent_report` 가 지은 `Crash` 보고)는 접지 않고 백엔드마다 한 줄이다.
     모든 백엔드가 건너뛰었으면 `NotRun`(새 · 바뀐 시나리오가 한 번도 돌지 않았으므로 통과로 적으면 거짓 통과다), 일부만이면 통과 줄에 건너뛴 백엔드를 적는다.
     """
-    list_crash_row = [ChangedRow(item, change, CRASH_RESULT, f"[백엔드 {backend}] {report.get('reason', '')}", branch)
-                      for backend, report in by_backend_all.items() if report.get("result") == CRASH_RESULT]
-    by_backend = {backend: report for backend, report in by_backend_all.items() if report.get("result") != CRASH_RESULT}
+    list_crash_row = [ChangedRow(item, change, CRASH_RESULT, f"[백엔드 {backend}] {report.get(ReportKey.reason, '')}", branch)
+                      for backend, report in by_backend_all.items() if report.get(ReportKey.result) == CRASH_RESULT]
+    by_backend = {backend: report for backend, report in by_backend_all.items() if report.get(ReportKey.result) != CRASH_RESULT}
     list_report = list(by_backend.values())
-    list_skipped = sorted(backend for backend, report in by_backend.items() if report.get("result") == "Skipped")
+    list_skipped = sorted(backend for backend, report in by_backend.items() if report.get(ReportKey.result) == "Skipped")
     if len(list_skipped) == len(list_report):
         # 보고를 낸 백엔드가 모두 건너뛰었어도 죽은 백엔드가 있으면 진 것이다(dx11 만 건너뛰고 나머지가 크래시한 경우)
-        return list_crash_row or [ChangedRow(item, change, "NotRun", f"모든 백엔드가 건너뛰었다 — {make_one_line(list_report[0].get('reason', ''))}", branch)]
+        return list_crash_row or [ChangedRow(item, change, "NotRun", f"모든 백엔드가 건너뛰었다 — {make_one_line(list_report[0].get(ReportKey.reason, ''))}", branch)]
     list_fold = fold_scenario_failures(list_report)
     if not list_fold and not list_crash_row:
         list_ran = sorted(backend for backend in by_backend if backend not in list_skipped)

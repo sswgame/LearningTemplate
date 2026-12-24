@@ -14,6 +14,8 @@
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderSourceResolver.h"
 #include "Engine/System/Config/RHIBackend.h"
 
+#include "sw/config/ScriptReadKeys.gen.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -295,7 +297,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr ConfigFileID<ShaderWarningPolicy> kConfigFile{ kDevConfigFile, "_shaderWarning" };
+        static constexpr ConfigFileID<ShaderWarningPolicy> kConfigFile{ kDevConfigFile, DevConfigSection::kShaderWarning };
 
         PROPERTY( Required )
         vector<ShaderAllowedWarning> _listAllowed;

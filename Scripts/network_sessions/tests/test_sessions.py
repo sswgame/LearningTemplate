@@ -18,6 +18,7 @@ SCRIPTS_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SCRIPTS_ROOT))
 
 from common.golden_names import make_scenario_path  # noqa: E402
+from common.script_read_keys import DestructionHashLineKey, ScriptMember  # noqa: E402
 from network_sessions import login_connect_session, process_session, telemetry_session  # noqa: E402
 from network_sessions.network_test_items import read_items  # noqa: E402
 from network_sessions.destruction_session import compare_logs  # noqa: E402
@@ -25,7 +26,8 @@ from network_sessions.online_service_session import write_server_config  # noqa:
 
 
 def _hash_line(side: str, events: int, value: str) -> str:
-    return f'[t] [Game] [Info] [tick=3] - [id:DestructionNetSession.HashLine] {{"side":"{side}","id":1,"events":{events},"hash":"{value}","name":"Wall \\"A\\""}}\n'
+    body = {DestructionHashLineKey.side: side, DestructionHashLineKey.netID: 1, DestructionHashLineKey.events: events, DestructionHashLineKey.hash: value, DestructionHashLineKey.name: 'Wall "A"'}
+    return f"[t] [Game] [Info] [tick=3] - [id:DestructionNetSession.HashLine] {json.dumps(body, separators=(',', ':'))}\n"
 
 
 class NetChecks(unittest.TestCase):
@@ -46,16 +48,30 @@ class NetChecks(unittest.TestCase):
 
     def test_server_config_copy_takes_free_ports(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
+            field = ScriptMember.ServerConfig
             source, out = Path(folder) / "Source", Path(folder) / "Out"
             source.mkdir()
             out.mkdir()
-            (source / "Game.json").write_text(json.dumps({"_gamePort": 1, "_servicePort": 2, "_keep": 3}), encoding="utf-8")
+            (source / "Game.json").write_text(json.dumps({field._gamePort: 1, field._servicePort: 2, "_keep": 3}), encoding="utf-8")
             (source / "Game.online.json").write_text("{}", encoding="utf-8")
             copied, service_port = write_server_config(out, source / "Game.json")
             config = json.loads(copied.read_text(encoding="utf-8"))
-            self.assertEqual((config["_servicePort"], config["_keep"]), (service_port, 3))
-            self.assertNotIn(config["_gamePort"], (1, 2))
+            self.assertEqual((config[field._servicePort], config["_keep"]), (service_port, 3))
+            self.assertNotIn(config[field._gamePort], (1, 2))
             self.assertTrue((out / "Game.online.json").is_file())
+
+    def test_match_servers_are_copies_of_the_hub_config(self) -> None:
+        """세션 설정은 저장소 설정의 사본이라 필수 칸이 늘어도 따라온다. 두 서버가 달라야 하는 칸(신원 · 배정 주소 · 게임 서버 여부)과 시드 계정만 본다."""
+        online, account, kit = ScriptMember.OnlineServerConfig, ScriptMember.AccountKitConfig, ScriptMember.MatchmakingKitConfig
+        hub, match = login_connect_session.make_match_online_configs((("someone", "secret"),), "floor")
+        self.assertNotIn(online._publicAddress, hub)
+        self.assertEqual((match[online._publicAddress], match[online._serverKind]), ("127.0.0.1", "floor"))
+        self.assertNotEqual(hub[online._serverID], match[online._serverID])
+        self.assertEqual([config[online._mapKit]["matchmaking"][kit._bGameServer] for config in (hub, match)], [False, True])
+        self.assertEqual([len(config[online._mapKit]["account"][account._listSeedTestAccount]) for config in (hub, match)], [1, 0])
+        repository = json.loads((SCRIPTS_ROOT.parent / process_session.HUB_SERVER_CONFIG).with_suffix(".online.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(hub), set(repository) - {online._publicAddress})
+        self.assertEqual(set(match[online._mapKit]["matchmaking"]), set(repository[online._mapKit]["matchmaking"]))
 
     def test_telemetry_run_failure_is_a_problem(self) -> None:
         """기다린 줄이 오지 않은 실행은 판정 문제로 남는다(찍기만 하면 수신기 판정만으로 OK 가 났다). 띄우는 것은 곧 끝나는 이 파이썬이다."""

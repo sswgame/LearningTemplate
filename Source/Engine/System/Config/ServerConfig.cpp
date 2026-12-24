@@ -4,6 +4,8 @@
 
 #include "Core/Base/Constants.h"
 
+#include "sw/config/ScriptReadMembers/ServerConfig.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
+
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/PlatformSocketUtil.h"
 #include "Foundation/Network/Transport/ProxyProtocolAcceptTransport.h"

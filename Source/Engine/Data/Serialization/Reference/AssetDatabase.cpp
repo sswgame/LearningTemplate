@@ -19,6 +19,8 @@
 #include "Engine/Data/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 
+#include "sw/config/ScriptReadMembers/AssetDatabase.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
+
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw

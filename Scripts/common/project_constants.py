@@ -188,7 +188,6 @@ KEY_LLDB_PYTHON_EMBED_SHA256 = "lldb_python_embed_sha256"
 KEY_VCPKG_TOOLS_SUBDIR = "vcpkg_tools_subdir"
 KEY_VCPKG_SEARCH_ROOTS = "vcpkg_search_roots"
 KEY_VCPKG_GIT_URL = "vcpkg_git_url"
-KEY_VCPKG_GIT_COMMIT = "vcpkg_git_commit"
 KEY_VCPKG_AUTO_BOOTSTRAP = "vcpkg_auto_bootstrap"
 
 # Environment Variables

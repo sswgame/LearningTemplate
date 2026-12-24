@@ -22,9 +22,12 @@ from common.config_file import ConfigError, require_table  # noqa: E402
 from verify.preflight.clean_dev_caches import BYTES_PER_GIGABYTE, DEV_CONFIG_PATH, EvictionPolicy, evict_caches, evict_folder  # noqa: E402
 from common.project_constants import DIR_DERIVED_DATA  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
+from common.script_read_keys import DevConfigSection, ScriptMember  # noqa: E402
 
 REPOSITORY_ROOT = get_project_root()
 DAY = 86400
+LAYER_LIST = ScriptMember.DerivedDataSettings._listLayer
+LayerField = ScriptMember.DerivedDataLayerSettings
 
 
 def write_file(path: Path, size: int, age_days: float, now: float) -> Path:
@@ -39,9 +42,9 @@ def make_config(age_days: int = 7, max_size_gb: int = 1) -> dict:
     policy = {"_unusedFileAgeDays": age_days, "_maxSizeGB": max_size_gb}
     return {
         "_cacheEviction": {"_listDerivedDataBucket": [{"_name": "Cook", **policy}], "_listCacheFolder": [{"_name": "TidyCache", **policy}]},
-        "_derivedData": {"_listLayer": [
-            {"_name": "Local", "_root": "DDC", "_rootEnvironment": "", "_access": "ReadWrite"},
-            {"_name": "Shared", "_root": "", "_rootEnvironment": "SW_TEST_SHARED", "_access": "ReadOnly"},
+        DevConfigSection._derivedData: {LAYER_LIST: [
+            {LayerField._name: "Local", LayerField._root: "DDC", LayerField._rootEnvironment: "", LayerField._access: "ReadWrite"},
+            {LayerField._name: "Shared", LayerField._root: "", LayerField._rootEnvironment: "SW_TEST_SHARED", LayerField._access: "ReadOnly"},
         ]},
     }
 
@@ -119,7 +122,7 @@ class EvictCachesTest(unittest.TestCase):
 
     def test_writable_environment_layer_is_evicted_only_when_set(self) -> None:
         config = make_config()
-        config["_derivedData"]["_listLayer"][1]["_access"] = "ReadWrite"
+        config[DevConfigSection._derivedData][LAYER_LIST][1][LayerField._access] = "ReadWrite"
         shared_old = write_file(self.shared / "Cook" / "ab" / "old", 10, 30, self.now)
         evict_caches(config, self.derived, self.now, dry_run=False, environment={})
         self.assertTrue(shared_old.exists())   # 변수가 없으면 그 층은 없다
@@ -130,7 +133,7 @@ class EvictCachesTest(unittest.TestCase):
         """층 루트의 모르는 폴더는 지우지 않는다 — 통째로 지우는 것은 파생물 폴더 아래 층의 옛 항목 폴더(키 앞 두 글자) 모양뿐이다.
         환경 변수 층은 사람이 고른 폴더라 버킷 밖은 모양이 맞아도 남긴다."""
         config = make_config()
-        config["_derivedData"]["_listLayer"][1]["_access"] = "ReadWrite"
+        config[DevConfigSection._derivedData][LAYER_LIST][1][LayerField._access] = "ReadWrite"
         project = write_file(self.derived / "DDC" / "Projects" / "notes.txt", 10, 30, self.now)
         upper = write_file(self.derived / "DDC" / "EF" / "legacy", 10, 30, self.now)   # 키 폴더는 소문자다
         shared_two = write_file(self.shared / "cd" / "mine", 10, 30, self.now)

@@ -7,6 +7,7 @@ shader-syntax-check 의 회귀 검사 — 계획 읽기, include 닫힘으로 �
 from __future__ import annotations
 
 import io
+import json
 import sys
 import tempfile
 import unittest
@@ -19,6 +20,7 @@ from common.exit_code import ExitCode  # noqa: E402
 from common.fixture_files import write_fixture_file as write  # noqa: E402
 from common.git import get_main_working_tree  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
+from common.script_read_keys import DevConfigSection, ScriptMember, ShaderPlanKey  # noqa: E402
 from verify.preflight.shader_syntax_check import (DXC_TOOL_PATH, ShaderSyntaxCommand, ShaderVariant, cover_variants, find_disallowed_warnings, is_standalone_header,  # noqa: E402
                                   make_compile_command, read_dependency_dump, read_problems, read_variants, select_variants, write_header_probes)
 
@@ -26,14 +28,14 @@ MAIN_ROOT = get_main_working_tree(get_project_root())   # 워크트리에는 bui
 DXC = MAIN_ROOT / "build/vcpkg_installed/x64-windows" / DXC_TOOL_PATH
 
 PLAN = {
-    "includeRoots": ["engine/shaders"],
-    "engineDefines": ["SW_EMU_SLOT_ShadowMap=0"],
-    "stages": {"vs": {"macro": "SW_SHADER_STAGE_VERTEX", "entry": "VSMain"}, "cs": {"macro": "SW_SHADER_STAGE_COMPUTE", "entry": "CSMain"}},
-    "formats": {"dx11": {"vs": ["fxc", "/T", "vs_5_0", "/Ges", "/Zpr", "/D", "DX11=1"]},
+    ShaderPlanKey.includeRoots: ["engine/shaders"],
+    ShaderPlanKey.engineDefines: ["SW_EMU_SLOT_ShadowMap=0"],
+    ShaderPlanKey.stages: {"vs": {ShaderPlanKey.macro: "SW_SHADER_STAGE_VERTEX", ShaderPlanKey.entry: "VSMain"}, "cs": {ShaderPlanKey.macro: "SW_SHADER_STAGE_COMPUTE", ShaderPlanKey.entry: "CSMain"}},
+    ShaderPlanKey.formats: {"dx11": {"vs": ["fxc", "/T", "vs_5_0", "/Ges", "/Zpr", "/D", "DX11=1"]},
                 "vk": {"vs": ["dxc", "-T", "vs_6_6", "-Zpr", "-spirv", "-D", "VULKAN=1"]},
                 "web": {"vs": ["dxc", "-T", "vs_6_6", "-Zpr", "-spirv", "-D", "WEBGPU=1"]}},
-    "formatDefines": {"dx11": [], "vk": [], "web": ["SW_STAGE_TEXTURE_UNIT_LIMIT=16", "SW_STAGE_STORAGE_BUFFER_LIMIT=10"]},
-    "requests": [{"source": "Game/Pack/shaders/a.hlsl", "entry": "", "stage": "vs", "defines": ["A=1"], "formats": ["dx11", "vk"]}],
+    ShaderPlanKey.formatDefines: {"dx11": [], "vk": [], "web": ["SW_STAGE_TEXTURE_UNIT_LIMIT=16", "SW_STAGE_STORAGE_BUFFER_LIMIT=10"]},
+    ShaderPlanKey.requests: [{ShaderPlanKey.source: "Game/Pack/shaders/a.hlsl", ShaderPlanKey.entry: "", ShaderPlanKey.stage: "vs", ShaderPlanKey.defines: ["A=1"], ShaderPlanKey.formats: ["dx11", "vk"]}],
 }
 ALL = ("dx11", "vk", "web")
 
@@ -86,7 +88,7 @@ class CoverVariantsTest(unittest.TestCase):
 
 class HeaderProbeTest(unittest.TestCase):
     def test_probe_includes_only_the_header_and_marker_on_first_line_skips_it(self) -> None:
-        plan = {**PLAN, "stages": {**PLAN["stages"], "ps": {"macro": "SW_SHADER_STAGE_PIXEL", "entry": "PSMain"}}}
+        plan = {**PLAN, ShaderPlanKey.pixelStage: "ps", ShaderPlanKey.stages: {**PLAN[ShaderPlanKey.stages], "ps": {ShaderPlanKey.macro: "SW_SHADER_STAGE_PIXEL", ShaderPlanKey.entry: "PSMain"}}}
         with tempfile.TemporaryDirectory() as temporary:
             content = Path(temporary).resolve() / "Content"
             header = write(content / "engine/shaders/a.hlsli", "float f() { return 0; }\n")
@@ -122,7 +124,7 @@ class MakeCompileCommandTest(unittest.TestCase):
         content, root = Path("C:/t/Content"), Path("C:/t/Content/engine/shaders")
         variant = ShaderVariant("game/pack/shaders/a.hlsl", "VSMain", "vs", (), ALL)
         web = make_compile_command(PLAN, "web", variant, content.parent, [root], Path("dxc.exe"), Path("out.spv"))
-        for define in PLAN["formatDefines"]["web"]:
+        for define in PLAN[ShaderPlanKey.formatDefines]["web"]:
             self.assertEqual(web[web.index(define) - 1], "-D")
 
 
@@ -130,11 +132,11 @@ class ResultCacheTest(unittest.TestCase):
     @unittest.skipUnless(DXC.is_file(), "본 트리 vcpkg 의 dxc 가 없다")
     def test_second_run_hits_and_read_header_change_or_failure_runs_again(self) -> None:
         """같은 입력은 두 번째에 적중하고, 읽은 include 가 바뀌거나 define 이 바뀌면 다시 돈다. 진 변형은 적지 않아 늘 다시 돈다."""
-        plan = {"includeRoots": ["shaders"], "engineDefines": [], "formatDefines": {"vk": []}, "wgslFormat": "web", "tint": [],
-                "stages": {"vs": {"macro": "SW_SHADER_STAGE_VERTEX", "entry": "VSMain"}}, "formats": {"vk": {"vs": ["dxc", "-T", "vs_6_0", "-spirv"]}}}
+        plan = {ShaderPlanKey.includeRoots: ["shaders"], ShaderPlanKey.engineDefines: [], ShaderPlanKey.formatDefines: {"vk": []}, ShaderPlanKey.wgslFormat: "web", ShaderPlanKey.tint: [],
+                ShaderPlanKey.stages: {"vs": {ShaderPlanKey.macro: "SW_SHADER_STAGE_VERTEX", ShaderPlanKey.entry: "VSMain"}}, ShaderPlanKey.formats: {"vk": {"vs": ["dxc", "-T", "vs_6_0", "-spirv"]}}}
         with tempfile.TemporaryDirectory() as temporary:
             content = Path(temporary).resolve() / "Content"
-            write(Path(temporary) / "Config/Dev/DevConfig.json", '{ "_comment": "시험 표", "_shaderWarning": { "_listAllowed": [] } }\n')
+            write(Path(temporary) / "Config/Dev/DevConfig.json", json.dumps({"_comment": "테스트 표", DevConfigSection._shaderWarning: {ScriptMember.ShaderWarningPolicy._listAllowed: []}}))
             header = write(content / "shaders/inc.hlsli", "float4 f() { return 1; }\n")
             write(content / "shaders/unused.hlsli", "\n")
             source = write(content / "shaders/a.hlsl", '#include "inc.hlsli"\nfloat4 VSMain() : SV_Position { return f(); }\n')

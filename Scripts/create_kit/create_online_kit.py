@@ -16,6 +16,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from common.script_read_keys import ScriptMember
+
 KITS_ROOT = "Source/Game/Framework/Kits"
 GROUP = "Feature/Online"   # `create-kit --group` 값
 KIT_ROOT = f"{KITS_ROOT}/{GROUP}"
@@ -367,6 +369,6 @@ def add_kit_name(text: str, name: str) -> str:
 
 
 #: 키트를 놓은 뒤 사람이 할 일(`create-kit` 이 찍는다).
-NEXT_STEP = "add the kit to the online config `_mapKit` (and Programs/OnlineLoadBot to run its tests)"
+NEXT_STEP = f"add the kit to the online config `{ScriptMember.OnlineServerConfig._mapKit}` (and Programs/OnlineLoadBot to run its tests)"
 #: 키트마다 한 줄씩 더하는 중앙 표 — (저장소 기준 경로, 줄을 더하는 함수).
 LIST_TABLE = ((RANGE_HEADER, add_method_range), (KIT_NAME_HEADER, add_kit_name))

@@ -31,6 +31,7 @@ from common.script_command import Command, ScriptContext
 from common.config_file import ConfigError, require_table, require_value
 from common.exit_code import ExitCode
 from common.project_constants import DEV_CONFIG_FILE, DIR_DERIVED_DATA
+from common.script_read_keys import DevConfigSection, ScriptMember
 
 DEV_CONFIG_PATH = Path(DEV_CONFIG_FILE)
 DERIVED_DATA_FOLDER = DIR_DERIVED_DATA   # 엔진 `ProcessRoots::_derivedData`(<본 트리>/build/DerivedData)
@@ -161,12 +162,13 @@ def read_policy_table(section: Mapping[str, Any], key: str) -> dict[str, Evictio
 
 def list_writable_layer_roots(config: Mapping[str, Any], derived_root: Path, environment: Mapping[str, str]) -> list[tuple[Path, bool]]:
     """`_derivedData._listLayer` 의 쓰기 가능 층 (루트, `DerivedData` 아래 층인가). 환경 변수 층은 변수가 비었으면 없는 층이다(엔진 `DerivedDataCache::open` 과 같다)."""
+    layer_field = ScriptMember.DerivedDataLayerSettings
     list_root: list[tuple[Path, bool]] = []
-    for entry in require_value(require_value(config, "_derivedData", dict, DEV_CONFIG_PATH), "_listLayer", list, DEV_CONFIG_PATH):
-        if require_value(entry, "_access", str, DEV_CONFIG_PATH) != "ReadWrite":
+    for entry in require_value(require_value(config, DevConfigSection._derivedData, dict, DEV_CONFIG_PATH), ScriptMember.DerivedDataSettings._listLayer, list, DEV_CONFIG_PATH):
+        if require_value(entry, layer_field._access, str, DEV_CONFIG_PATH) != "ReadWrite":
             continue
-        root = require_value(entry, "_root", str, DEV_CONFIG_PATH)
-        environment_root = environment.get(require_value(entry, "_rootEnvironment", str, DEV_CONFIG_PATH), "") if not root else ""
+        root = require_value(entry, layer_field._root, str, DEV_CONFIG_PATH)
+        environment_root = environment.get(require_value(entry, layer_field._rootEnvironment, str, DEV_CONFIG_PATH), "") if not root else ""
         if root or environment_root:
             list_root.append((derived_root / root, True) if root else (Path(environment_root), False))
     return list_root

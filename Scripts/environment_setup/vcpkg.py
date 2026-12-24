@@ -17,7 +17,6 @@ from common.toolchain_config import auto_bootstrap_enabled, load_search_paths, r
 from common.project_constants import (
     ENV_SW_VCPKG_AUTO_BOOTSTRAP,
     KEY_VCPKG_AUTO_BOOTSTRAP,
-    KEY_VCPKG_GIT_COMMIT,
     KEY_VCPKG_GIT_URL,
     KEY_VCPKG_ROOT,
     KEY_VCPKG_SEARCH_ROOTS,
@@ -40,18 +39,13 @@ VCPKG_TOOL_DESC = ToolDesc(
 )
 
 
-def _resolve_vcpkg_commit(search: dict) -> str:
+def _resolve_vcpkg_commit(project_root: Path | None = None) -> str:
     """
-    Tools/vcpkg 를 고정할 커밋입니다. `vcpkg_git_commit` 이 비었거나 커밋 sha 가 아니면 멈춥니다(폴백 없음).
-    저장소 루트 `vcpkg.json` 의 `builtin-baseline` 과 다르면 멈춥니다. 기준선보다 오래된 체크아웃은 configure 가 "no version database entry" 로 지고,
-    새 체크아웃은 PC 마다 다른 포트 판을 쓰게 되므로 둘을 함께 올립니다.
+    Tools/vcpkg 를 고정할 커밋 — 저장소 루트 `vcpkg.json` 의 `builtin-baseline` 하나다(기준선보다 오래된 체크아웃은 configure 가 "no version database entry" 로
+    지고, 새 체크아웃은 PC 마다 다른 포트 판을 쓰게 된다). 비었거나 커밋 sha 가 아니면 멈춥니다(폴백 없음).
     """
-    commit = require_commit_sha(search.get(KEY_VCPKG_GIT_COMMIT), "Vcpkg")
-    manifest_path = get_project_root() / "vcpkg.json"
-    baseline = str(read_json(manifest_path)["builtin-baseline"]).strip().lower()
-    if commit != baseline:
-        raise RuntimeError(f"[Vcpkg] {KEY_VCPKG_GIT_COMMIT} ({commit}) differs from vcpkg.json builtin-baseline ({baseline}) — bump both together")
-    return commit
+    manifest_path = (project_root or get_project_root()) / "vcpkg.json"
+    return require_commit_sha(read_json(manifest_path).get("builtin-baseline"), "Vcpkg")
 
 
 def _remove_incomplete_vcpkg_tree(tools_dir: Path) -> None:
@@ -174,7 +168,7 @@ def setup_vcpkg(allow_bootstrap: bool = False) -> Path | None:
     tools_dir = resolve_tools_subdir(KEY_VCPKG_TOOLS_SUBDIR, search)
     if found_root := find_tool_root(VCPKG_TOOL_DESC, search):
         if found_root == tools_dir:
-            git_commit = _resolve_vcpkg_commit(search)
+            git_commit = _resolve_vcpkg_commit()
             if ensure_git_on_path() is None:
                 raise RuntimeError(f"[Vcpkg] git not found — cannot check that {tools_dir} is at {git_commit}")
             checkout_pin_commit(tools_dir, git_commit, shallow=False)
@@ -212,7 +206,7 @@ def setup_vcpkg(allow_bootstrap: bool = False) -> Path | None:
         return None
 
     git_url = str(search[KEY_VCPKG_GIT_URL])
-    git_commit = _resolve_vcpkg_commit(search)
+    git_commit = _resolve_vcpkg_commit()
     if not _bootstrap_vcpkg(tools_dir, git_url, git_commit, git_exe):
         return None
     return Path(record_engine_path(KEY_VCPKG_ROOT, tools_dir))

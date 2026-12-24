@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))   # Scripts
 
 from common.config_file import require_table  # noqa: E402
 from common.script_command import CommandError  # noqa: E402
+from common.script_read_keys import ScriptMember  # noqa: E402
 from verify.preflight.load_budget import (  # noqa: E402
     BUDGETS_PATH, LoadScenario, LoadSample, collect_samples, find_budget_problems, list_load_scenarios, make_filled_table, read_engine_tags,
 )
@@ -24,6 +25,8 @@ from common.project_paths import get_project_root  # noqa: E402
 
 REPO_ROOT = get_project_root()
 TAGS = ["Mesh", "Texture"]
+ReportField = ScriptMember.FrameProfileReport
+TagField = ScriptMember.FrameProfileMemoryTag
 CONDITION = ("Release", "Windows", "DX12")
 SCENARIO = LoadScenario("game.testbed.load.characters", "characters")
 
@@ -40,8 +43,9 @@ def make_sample(p95: float = 10.0, mesh: float = 100.0, texture: float = 10.0, t
 
 def make_report(p95_micro: int, mesh_bytes: int, tracked: int = 1) -> dict:
     """`FrameProfileReport` 가 쓰는 칸 가운데 비교기가 읽는 것."""
-    return {"_build": CONDITION[0], "_platform": CONDITION[1], "_rhiBackend": CONDITION[2], "_allocationTracked": tracked, "_p95FrameMicro": p95_micro,
-            "_listMemoryTag": [{"_name": "Mesh", "_peakBytes": mesh_bytes, "_budgetBytes": 0}, {"_name": "Texture", "_peakBytes": 1024 * 1024, "_budgetBytes": 0}]}
+    rows = [{TagField._name: tag, TagField._peakBytes: peak, TagField._budgetBytes: 0} for tag, peak in (("Mesh", mesh_bytes), ("Texture", 1024 * 1024))]
+    return {ReportField._build: CONDITION[0], ReportField._platform: CONDITION[1], ReportField._rhiBackend: CONDITION[2], ReportField._allocationTracked: tracked,
+            ReportField._p95FrameMicro: p95_micro, ReportField._listMemoryTag: rows}
 
 
 class FindBudgetProblemsTest(unittest.TestCase):

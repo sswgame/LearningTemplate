@@ -18,12 +18,17 @@
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
+#include "sw/config/ScriptReadKeys.gen.h"
+
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectPropertyVisitor.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {
+    // 스크립트가 쓰는 키와 같은지 여기서 본다. 헤더가 생성 상수를 바로 쓰면 스크립트 표를 고칠 때마다 직렬화를 보는 모든 파일이 다시 컴파일된다.
+    static_assert( string_view{ kSchemaVersionKey } == SchemaKey::kSchemaVersion, "Config/Dev/ScriptReadKeys.json 의 _schemaVersion 과 kSchemaVersionKey 가 다르다" );
+
     namespace
     {
         /** @brief 맵 항목(`kXMLEntryTag`)의 키 속성입니다(`<entry key="a">`). */

@@ -39,6 +39,7 @@ from common.wsl_path import to_wsl_path
 from common.project_paths import get_project_root
 from common.project_constants import DIR_DERIVED_DATA, ENV_SW_USER_DATA_ROOT, GAME_NAME
 from common.run_process import run_process
+from common.script_read_keys import ScriptMember
 
 SERVER_EXECUTABLE = "Server"
 INSTALL_ROOT = PurePosixPath("/opt/swserver")
@@ -75,9 +76,9 @@ def user_data_folder_name(game: str) -> str:
 def read_stop_seconds(config: dict) -> int:
     """systemd `TimeoutStopSec` — 드레인 + 저장 + 여유. 두 칸이 없으면 멈춘다(서버 설정 스키마의 필수 운영 값이다)."""
     try:
-        return int(config["_drainWait"]) + int(config["_shutdownGrace"]) + STOP_MARGIN_SECONDS
+        return int(config[ScriptMember.ServerConfig._drainWait]) + int(config[ScriptMember.ServerConfig._shutdownGrace]) + STOP_MARGIN_SECONDS
     except (KeyError, TypeError, ValueError) as exception:
-        raise ServerImageError(f"설정에 _drainWait · _shutdownGrace 정수가 있어야 한다 ({exception!r})") from exception
+        raise ServerImageError(f"설정에 {ScriptMember.ServerConfig._drainWait} · {ScriptMember.ServerConfig._shutdownGrace} 정수가 있어야 한다 ({exception!r})") from exception
 
 
 def make_unit_text(game: str, stop_seconds: int) -> str:

@@ -26,6 +26,7 @@ from common.exit_code import ExitCode
 from common.http_server import QuietRequestHandler, make_server, read_request_body, serve_in_background
 from common.log_lines import count_id, payloads, problem_lines, read_log
 from common.project_constants import ENV_SW_USER_DATA_ROOT
+from common.script_read_keys import CrashReportManifestKey, CrashReportsSentKey
 from network_sessions.process_session import DEFAULT_PRESET, SESSION_EVENT_SECONDS, MultiProcessSession, report
 from network_sessions.network_test_items import CtestItem
 
@@ -33,7 +34,7 @@ _RUN_ITEM = CtestItem(("telemetry-session", "run"), 400)
 CTEST_ITEMS = (_RUN_ITEM,)
 
 _TELEMETRY_LINKED_ID = "TelemetryUploadSubsystem.TelemetryLinked"
-_CRASH_SENT_ID = "TelemetryUploadSubsystem.CrashReportsSent"  # 본문 JSON: sent · folder
+_CRASH_SENT_ID = "TelemetryUploadSubsystem.CrashReportsSent"  # 본문 JSON(CrashReportsSentKey)
 _MAIN_LOOP_ID = "App.EnteringAppMainLoop"  # 기동을 마치고 프레임 루프에 들었다(`DevToolsModule::onMainLoopEntered`) — 무인 실행은 주 창을 띄우지 않아 창 줄이 없다
 _CONSENT_GIVEN_ID = "Telemetry.TelemetryConsentGivenSession"
 _FAKE_SESSION = "telemetrylocalrun"
@@ -100,14 +101,14 @@ def _write_fake_crash_report(reports_folder: Path) -> Path:
     bundle.mkdir(parents=True, exist_ok=True)
     (bundle / "crash.txt").write_text("reason : TelemetryLocalRun fake crash\n", encoding="utf-8")
     manifest = {
-        "schema": 1,
-        "session": _FAKE_SESSION,
-        "crashTime": 0,
-        "reason": "TelemetryLocalRun fake crash",
-        "files": [{"name": "crash.txt", "bytes": (bundle / "crash.txt").stat().st_size}],
-        "breadcrumbCount": 0,
-        "attempts": 0,
-        "state": "queued",
+        CrashReportManifestKey.schema: 1,
+        CrashReportManifestKey.session: _FAKE_SESSION,
+        CrashReportManifestKey.crashTime: 0,
+        CrashReportManifestKey.reason: "TelemetryLocalRun fake crash",
+        CrashReportManifestKey.files: [{CrashReportManifestKey.name: "crash.txt", CrashReportManifestKey.bytes: (bundle / "crash.txt").stat().st_size}],
+        CrashReportManifestKey.breadcrumbCount: 0,
+        CrashReportManifestKey.attempts: 0,
+        CrashReportManifestKey.state: "queued",
     }
     (bundle / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     return bundle
@@ -168,7 +169,7 @@ def _run(argument: argparse.Namespace) -> int:
             sent = payloads(read_log(list_log[0]), _CRASH_SENT_ID)
             if not sent:
                 return group.fail(f"run 1 logged no crash report line - the crash uploader was not linked (log: {list_log[0]})")
-            bundle = _write_fake_crash_report(Path(sent[0]["folder"]))
+            bundle = _write_fake_crash_report(Path(sent[0][CrashReportsSentKey.folder]))
             list_log.append(_run_once(group, app_exe, port, 2, False, environment, run_problems))
         finally:
             server.shutdown()

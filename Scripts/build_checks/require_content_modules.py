@@ -31,6 +31,7 @@ from common.script_command import Command, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from common.module_manifest import ModuleManifest, read_module_manifest, read_module_manifests, read_module_words, collect_dependency_closure  # noqa: E402
 from common.project_constants import DIR_RUNTIME_GAME_PRESET, DIR_SOURCE_GAMES  # noqa: E402
+from common.script_read_keys import ScriptMember  # noqa: E402
 from generators.generator_output import GeneratorError  # noqa: E402
 from packaging.pack_files import LIST_SHARED_PACK, read_pack_list  # noqa: E402
 from assets.asset_guid import make_source_disk_path  # noqa: E402
@@ -132,10 +133,10 @@ def require_content_modules(project_root: Path, inputs_path: Path) -> int:
     list_game_folder = sorted(path.parent for path in (project_root / DIR_SOURCE_GAMES).glob("*/SWGame.module.json"))
     for game_folder in list_game_folder:
         preset_path = project_root / DIR_RUNTIME_GAME_PRESET / f"{game_folder.name}.json"
-        pack_root = require_value(require_config(preset_path), "_packRoot", str, preset_path)
+        pack_root = require_value(require_config(preset_path), ScriptMember.GameConfig._packRoot, str, preset_path)
         pack_folder = project_root / make_source_disk_path(pack_root)
         if not pack_folder.is_dir():
-            raise GeneratorError(preset_path, f"_packRoot '{pack_root}' 폴더가 없다")
+            raise GeneratorError(preset_path, f"{ScriptMember.GameConfig._packRoot} '{pack_root}' 폴더가 없다")
         set_module = collect_game_modules(game_folder, read_module_manifest(game_folder / "SWGame.module.json", source_root, read_module_words(source_root)), map_manifest_by_name)
         set_shared = set_module - {f"game:{game_folder.name}"}
         set_every_game = set_shared if set_every_game is None else set_every_game & set_shared

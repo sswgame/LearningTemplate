@@ -57,6 +57,7 @@ from common.condition_wait import wait_until
 from common.http_server import free_port
 from common.exit_code import ExitCode
 from common.project_constants import GAME_NAME, RELEASE_PRESET, SHIPPING_CLIENT_PRESET, SHIPPING_PRESETS, SHIPPING_SERVER_PRESET
+from common.script_read_keys import ScriptMember
 from common.time_limits import read_script_time_limit
 from common.host_platform import executable_name, is_windows_host
 from common.project_paths import get_bin_dir, get_build_dir, is_test_path
@@ -312,7 +313,7 @@ def write_server_config_with_ops_port(project_root: Path, log_path: Path) -> tup
     """
     config = json.loads((project_root / "Config" / "Server" / f"{GAME_NAME}.json").read_text(encoding="utf-8"))
     port = free_port(socket.SOCK_STREAM)
-    config["_opsPort"] = port
+    config[ScriptMember.ServerConfig._opsPort] = port
     config_path = log_path.with_suffix(".server.json")
     config_path.write_text(json.dumps(config, indent=4), encoding="utf-8")
     return config_path, port
