@@ -34,6 +34,7 @@ namespace sw
         , _catalogSkill{}
         , _catalogLoadout{}
         , _catalogMeal{}
+        , _catalogElement{}
         , _catalogMonster{}
         , _listSetBonus{}
         , _listParty{}
@@ -66,6 +67,7 @@ namespace sw
             Element::of<&BeastHuntCatalog::loadLoadout>( "Loadout" ),
             Element::of<&BeastHuntCatalog::loadMeal>( "Meal" ),
             Element::of<&BeastHuntCatalog::loadParty>( "Party" ),
+            Element::of<&BeastHuntCatalog::loadElement>( "Element" ),
             Element::of<&BeastHuntCatalog::loadMonster>( "Monster" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
@@ -153,6 +155,12 @@ namespace sw
         return bValid;
     }
 
+    bool BeastHuntCatalog::loadElement( const XMLNode& node, ValidationContext& context )
+    {
+        auto [def, bValid] = XMLFields::readProperties<BeastHuntElementDef>( node, context );
+        return bValid && GameDataXML::addUnique( def, context, _catalogElement );
+    }
+
     bool BeastHuntCatalog::loadMonster( const XMLNode& node, ValidationContext& context )
     {
         auto [def, bValid]       = XMLFields::readProperties<BeastHuntMonsterDef>( node, context );
@@ -178,6 +186,36 @@ namespace sw
         if ( def._listAttack.empty() )
         {
             context.addError( "BeastHunt.MonsterWithoutAttack", "<Monster id=\"%#\"> needs at least one <Attack>", def._id.c_str() );
+            bValid = false;
+        }
+        const XMLNode heavyNode = node.findChild( "Heavy" );
+        if ( heavyNode )
+        {
+            bValid         = XMLFields::overlayProperties( heavyNode, def._heavy, context ) && bValid;
+            bool bSevering = false;
+            for ( const BodyPartDef& part : def._strike._listPart )
+            {
+                bSevering = bSevering || ( part._name == def._heavy._part && part._severHealth > 0.0f );
+            }
+            if ( bSevering == false )
+            {
+                context.addError( "BeastHunt.HeavyWithoutPart", "<Monster id=\"%#\"> <Heavy part=\"%#\"> must name a <Part> with severHealth", def._id.c_str(), def._heavy._part.c_str() );
+                bValid = false;
+            }
+        }
+        bValid = GameDataXML::readChildrenInto( node, "Weakness", context, def._listWeakness ) && bValid;
+        for ( const BeastHuntWeaknessDef& weakness : def._listWeakness )
+        {
+            if ( _catalogElement.find( weakness._element ) == nullptr )
+            {
+                context.addError( "BeastHunt.UnknownElement", "<Monster id=\"%#\"> is weak to unknown element '%#' (write <Element> first)", def._id.c_str(), weakness._element.c_str() );
+                bValid = false;
+            }
+        }
+        bValid = GameDataXML::readChildrenInto( node, "Waypoint", context, def._listWaypoint ) && bValid;
+        if ( def._listWaypoint.empty() == false && def._sightRange <= 0.0f )
+        {
+            context.addError( "BeastHunt.PatrolWithoutSight", "<Monster id=\"%#\"> patrols but has no sightRange", def._id.c_str() );
             bValid = false;
         }
         return bValid && GameDataXML::addUnique( def, context, _catalogMonster );

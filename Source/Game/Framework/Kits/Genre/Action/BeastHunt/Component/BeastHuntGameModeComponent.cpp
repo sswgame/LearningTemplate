@@ -315,6 +315,36 @@ namespace sw
         return isHunting() ? optional<int32>{ static_cast<int32>( _encounter.getHaul().size() ) } : nullopt;
     }
 
+    optional<int32> BeastHuntGameModeComponent::findAlerted() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.isAlerted() ? 1 : 0 } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findScanCount() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.getScanCount() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findWireTriggerCount() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.getWireTriggers() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findHeavyAmmo() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.getHeavyAmmo() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findHeavyShotCount() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.getHeavyShots() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findElementProcCount() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.getElementProcs() } : nullopt;
+    }
+
     void BeastHuntGameModeComponent::serializeGameState( StateIO& io )
     {
         io.header( BeastHuntGameModeComponentInternal::kStateFormat );

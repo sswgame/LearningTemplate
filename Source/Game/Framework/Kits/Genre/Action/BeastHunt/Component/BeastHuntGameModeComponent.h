@@ -126,6 +126,19 @@ namespace sw
         FUNCTION( Watch = "BeastHunt.Haul", Tooltip = "Materials obtained" )
         optional<int32> findHaulCount() const;
 
+        FUNCTION( Watch = "BeastHunt.Alerted", Tooltip = "1 once the beast has noticed the hunter" )
+        optional<int32> findAlerted() const;
+        FUNCTION( Watch = "BeastHunt.Scans", Tooltip = "Times the detector was used" )
+        optional<int32> findScanCount() const;
+        FUNCTION( Watch = "BeastHunt.WireTriggers", Tooltip = "Times the beast ran into a tripwire" )
+        optional<int32> findWireTriggerCount() const;
+        FUNCTION( Watch = "BeastHunt.HeavyAmmo", Tooltip = "Shots left in the torn-off weapon" )
+        optional<int32> findHeavyAmmo() const;
+        FUNCTION( Watch = "BeastHunt.HeavyShots", Tooltip = "Shots fired with torn-off weapons" )
+        optional<int32> findHeavyShotCount() const;
+        FUNCTION( Watch = "BeastHunt.ElementProcs", Tooltip = "Element effects triggered on the beast" )
+        optional<int32> findElementProcCount() const;
+
         // 시나리오 · 확인용 — 자리 잡기와 긴 싸움을 건너뛴다. 판정은 평소 규칙 그대로다.
         FUNCTION( DevCommand = "beasthunt.stance", Tooltip = "Put the hunter next to the beast: 0 in front, 1 behind" )
         void placeHunterByBeast( int32 bBehind );

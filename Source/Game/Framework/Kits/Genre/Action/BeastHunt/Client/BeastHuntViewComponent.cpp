@@ -33,15 +33,16 @@ namespace sw
     class BeastHuntViewComponent : public GameModeViewComponent
     {
     private:
-        static constexpr float32 kBodyScale   = 3.0f;
-        static constexpr float32 kHeadScale   = 1.2f;
-        static constexpr float32 kRivalScale  = 2.5f;
-        static constexpr float32 kMarkerScale = 0.8f;
-        static constexpr float32 kFlatHeight  = 0.1f; ///< 함정 · 둥지 표시 두께(m)
-        static constexpr float32 kBodyRadius  = 1.5f; ///< 머리 · 꼬리를 몸 가운데에서 두는 거리(m)
-        static constexpr float32 kMountLift   = 3.0f; ///< 올라탄 사냥꾼 높이(m)
-        static constexpr float32 kDownScale   = 0.4f; ///< 쓰러진 괴물의 높이 비율
-        static constexpr float32 kPercent     = 100.0f;
+        static constexpr float32 kBodyScale    = 3.0f;
+        static constexpr float32 kHeadScale    = 1.2f;
+        static constexpr float32 kRivalScale   = 2.5f;
+        static constexpr float32 kMarkerScale  = 0.8f;
+        static constexpr float32 kFlatHeight   = 0.1f; ///< 함정 · 둥지 표시 두께(m)
+        static constexpr float32 kBodyRadius   = 1.5f; ///< 머리 · 꼬리를 몸 가운데에서 두는 거리(m)
+        static constexpr float32 kMountLift    = 3.0f; ///< 올라탄 사냥꾼 높이(m)
+        static constexpr float32 kDownScale    = 0.4f; ///< 쓰러진 괴물의 높이 비율
+        static constexpr float32 kPercent      = 100.0f;
+        static constexpr int32   kWireSegments = 8; ///< 인계선을 그리는 점 수
 
     public:
         REFLECT_BODY();
@@ -173,6 +174,10 @@ namespace sw
         command._bTranq   = input.wasActionTriggered( _tranqAction );
         command._bCarve   = input.wasActionTriggered( _carveAction );
         command._bPotion  = input.wasActionTriggered( _potionAction );
+        // 준비 칸을 고르는 버튼은 사냥 중에 도구가 된다(패드에 남는 버튼이 없다): 방어구 = 탐지, 무기 = 속성 탄, 식사 = 인계선
+        command._bScan    = input.wasActionTriggered( _loadoutAction );
+        command._bElement = input.wasActionTriggered( _weaponAction );
+        command._bWire    = input.wasActionTriggered( _mealAction );
         director.setCommand( command );
     }
 
@@ -219,6 +224,26 @@ namespace sw
             showBlock( encounter.getTailPosition(), float3{ kMarkerScale, kFlatHeight, kMarkerScale }, _brokenColor );
         if ( encounter.isRivalPresent() )
             showBlock( encounter.getRivalPosition(), float3{ kRivalScale, kRivalScale, kRivalScale }, _rivalColor );
+        if ( encounter.isHeavyDropped() )
+            showBlock( encounter.getHeavyPosition(), float3{ kHeadScale, kMarkerScale, kHeadScale }, _trapColor );
+        if ( encounter.getWire() != BeastHuntWire::None )
+            showBlock( encounter.getWireStart(), float3{ kFlatHeight, kMarkerScale, kFlatHeight }, _trapColor );
+        if ( encounter.getWire() == BeastHuntWire::Armed )
+        {
+            const float2 span = encounter.getWireEnd() - encounter.getWireStart();
+            for ( int32 segment = 1; segment <= kWireSegments; ++segment )
+            {
+                showBlock( encounter.getWireStart() + span * ( static_cast<float32>( segment ) / static_cast<float32>( kWireSegments ) ), float3{ kFlatHeight, kFlatHeight, kFlatHeight }, _trapColor );
+            }
+        }
+        // 탐지 장치는 순찰길을 보여 준다
+        if ( encounter.isScanning() )
+        {
+            for ( const BeastHuntWaypointDef& waypoint : pDef->_listWaypoint )
+            {
+                showBlock( float2{ waypoint._x, waypoint._z }, float3{ kMarkerScale, kFlatHeight, kMarkerScale }, _rivalColor );
+            }
+        }
     }
 
     void BeastHuntViewComponent::updateHUD( const BeastHuntGameModeComponent& director )
@@ -244,12 +269,18 @@ namespace sw
         status.append( "  HP " ).append( static_cast<int32>( encounter.getHunterHealth().getHealth() ) );
         status.append( "  쓰러짐 " ).append( encounter.getFaints() ).append( '/' ).append( pCatalog->getRules()._faints );
 
-        StringBuilder supply;
-        if ( encounter.findWeapon()->isRanged() )
+        StringBuilder                    supply;
+        const BeastHuntElementDef* const pElement = encounter.findElement();
+        if ( encounter.getHeavyAmmo() > 0 )
+            supply.append( encounter.findMonster()->_heavy._name.c_str() ).append( ' ' ).append( encounter.getHeavyAmmo() );
+        else if ( pElement != nullptr )
+            supply.append( pElement->_name.c_str() ).append( "탄 " ).append( encounter.getAmmo() ).append( '/' ).append( encounter.getElementAmmo() );
+        else if ( encounter.findWeapon()->isRanged() )
             supply.append( "탄 " ).append( encounter.getAmmo() ).append( '/' ).append( encounter.getReserve() );
         else
             supply.append( "예리도 " ).append( encounter.getSharpness() );
         supply.append( "  함정 " ).append( encounter.getTraps() ).append( "  마취 " ).append( encounter.getTranqBombs() ).append( "  회복약 " ).append( encounter.getPotions() );
+        supply.append( "  인계선 " ).append( encounter.getWires() );
         supply.append( "  전리품 " ).append( static_cast<int32>( encounter.getHaul().size() ) );
 
         const utf8* pPrompt = "";
@@ -313,7 +344,22 @@ namespace sw
                 break;
             }
         }
-        hud.setLines( status.toString(), supply.toString(), string{ pPrompt } );
+        // 탐지 장치를 켠 동안 안내 줄은 약점을 읽어 준다(부위 육질 · 속성 · 뗄 수 있는 부위)
+        StringBuilder weakness;
+        if ( encounter.isScanning() )
+        {
+            const BeastHuntMonsterDef& def = *encounter.findMonster();
+            weakness.append( "약점" );
+            for ( const BodyPartDef& part : def._strike._listPart )
+            {
+                weakness.append( ' ' ).append( part._name.c_str() ).append( ' ' ).append( static_cast<int32>( part._damageScale * kPercent ) ).append( part._severHealth > 0.0f ? "(절단)" : "" );
+            }
+            for ( const BeastHuntWeaknessDef& element : def._listWeakness )
+            {
+                weakness.append( "  " ).append( element._element.c_str() ).append( ' ' ).append( static_cast<int32>( element._scale * kPercent ) );
+            }
+        }
+        hud.setLines( status.toString(), supply.toString(), encounter.isScanning() ? weakness.toString() : string{ pPrompt } );
     }
 } // namespace sw
 

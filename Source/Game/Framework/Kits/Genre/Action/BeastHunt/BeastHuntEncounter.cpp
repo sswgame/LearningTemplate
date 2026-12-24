@@ -28,7 +28,16 @@ namespace sw
             static constexpr float32  kNoTarget       = 1.0e9f;
             static constexpr Duration kReviveGuard    = Duration::fromSeconds( 2 );
             static constexpr float32  kPotionRatio    = 0.4f;
-            static constexpr float2   kStartFacing{ -1.0f, 0.0f };
+            static constexpr float32  kPatrolScale    = 0.5f; ///< 순찰 걸음
+
+            static float32 computeSegmentDistance( const float2& point, const float2& start, const float2& end )
+            {
+                const float2  line   = end - start;
+                const float32 length = line.dot( line );
+                const float32 ratio  = length > 0.0f ? MathUtil::saturate( ( point - start ).dot( line ) / length ) : 0.0f;
+                return float2::getDistance( point, start + line * ratio );
+            }
+            static constexpr float2 kStartFacing{ -1.0f, 0.0f };
 
             static float2 computeRight( const float2& forward ) { return float2{ forward._y, -forward._x }; }
 
@@ -94,6 +103,13 @@ namespace sw
         _potions                         = rules._potions;
         _traps                           = rules._traps;
         _tranqBombs                      = rules._tranqBombs;
+        _wires                           = rules._wires;
+        _bAlerted                        = pDef->_listWaypoint.empty();
+        for ( const BeastHuntElementDef& element : catalog.getElements() )
+        {
+            _listElementAmmo.push_back( element._ammo );
+            _listGauge.push_back( 0.0f );
+        }
 
         HealthRules allyRules;
         allyRules._maxHealth = rules._allyHealth;
@@ -116,7 +132,15 @@ namespace sw
         const BeastHuntMonsterDef* const pDef   = catalog.findMonster( _monster );
         const bool                       bShape = pDef != nullptr && 0 <= _weapon && _weapon < static_cast<int32>( catalog.getWeapons().size() ) &&
                             static_cast<int32>( _listAlly.size() ) <= catalog.getRules()._maxAllies && _strike.getPartCount() == pDef->_strike._listPart.size();
-        if ( bShape == false )
+        const size_t elementCount = catalog.getElements().size();
+        const bool   bElement     = _listElementAmmo.size() == elementCount && _listGauge.size() == elementCount;
+        const bool   bChoice      = 0 <= _element && _element <= static_cast<int32>( elementCount );
+        const bool   bTool        = bElement && bChoice;
+        if ( bShape == false || bTool == false )
+            return false;
+        // 떼어 낸 무기는 그 괴물에게 `<Heavy>` 가 있어야 들 수 있다
+        const bool bHoldsHeavy = _heavyAmmo > 0 || _bSwingHeavy || _bHeavyDropped;
+        if ( bHoldsHeavy && pDef->_heavy._part.empty() )
             return false;
         const optional<float32> healthScale = catalog.findHealthScale( getMembers() );
         if ( healthScale.has_value() == false )
@@ -197,7 +221,11 @@ namespace sw
 
         _quarry.update( frameTime );
         _rage.update( frameTime );
+        updateTools( frameTime, command );
         updateHunter( frameTime, command );
+        if ( _stage != BeastHuntStage::Hunt )
+            return;
+        updateBurn( frameTime );
         if ( _stage != BeastHuntStage::Hunt )
             return;
         updateAllies( frameTime );
@@ -301,6 +329,8 @@ namespace sw
             _bTrapPlaced  = true;
             _trapPosition = _hunterPosition;
         }
+        if ( command._bWire )
+            placeWire();
         if ( command._bTranq )
             throwTranq();
         if ( _action != BeastHuntAction::None || _stage != BeastHuntStage::Hunt )
@@ -353,6 +383,16 @@ namespace sw
 
     void BeastHuntEncounter::startSwing( bool bJump )
     {
+        // 떼어 낸 무기를 들었으면 지상 공격은 그것이 낸다
+        _bSwingHeavy = bJump == false && _heavyAmmo > 0;
+        if ( _bSwingHeavy )
+        {
+            _action       = BeastHuntAction::Swing;
+            _bSwingJump   = false;
+            _bSwingLanded = false;
+            _actionTimer.start( findMonster()->_heavy._windup );
+            return;
+        }
         const BeastHuntMoveDef* const pMove = findMove( bJump );
         if ( pMove == nullptr )
             return;
@@ -368,8 +408,24 @@ namespace sw
     {
         using Internal = BeastHuntEncounterInternal;
 
-        const BeastHuntWeaponDef& weapon = *findWeapon();
-        const BeastHuntMoveDef&   move   = *findMove( _bSwingJump );
+        if ( _bSwingHeavy )
+        {
+            const BeastHuntHeavyDef& heavy = findMonster()->_heavy;
+            _actionTimer.start( heavy._recovery );
+            _heavyAmmo = MathUtil::max( 0, _heavyAmmo - 1 );
+            ++_heavyShots;
+            if ( _stage == BeastHuntStage::Hunt && float2::getDistance( _hunterPosition, _quarryPosition ) <= heavy._reach + Internal::kQuarryRadius )
+                strikeQuarry( heavy._damage * ( 1.0f + _effects._attack ), heavy._poise, findZone( _hunterPosition ), heavy._kind, true );
+            return;
+        }
+        const BeastHuntWeaponDef&     weapon = *findWeapon();
+        const BeastHuntMoveDef* const pMove  = findMove( _bSwingJump );
+        if ( pMove == nullptr )
+        {
+            _action = BeastHuntAction::None; // 읽은 상태가 지금 무기에 없는 동작을 가리켰다
+            return;
+        }
+        const BeastHuntMoveDef& move = *pMove;
         _actionTimer.start( move._recovery );
         if ( _bSwingJump == false )
             ++_combo;
@@ -409,6 +465,8 @@ namespace sw
         }
 
         strikeQuarry( damage, move._poise, zone, weapon._kind, move._bHeavy );
+        if ( weapon.isRanged() )
+            chargeElement();
         const bool bMountable = _bSwingJump && _stage == BeastHuntStage::Hunt && _mood == BeastHuntMood::Fight && _quarry.isPoiseBroken() == false;
         if ( bMountable == false )
             return;
@@ -430,6 +488,7 @@ namespace sw
 
         if ( _quarry.isAlive() == false )
             return;
+        _bAlerted                      = true;
         const BeastHuntMonsterDef& def = *findMonster();
         if ( _mood == BeastHuntMood::Sleep )
         {
@@ -449,7 +508,14 @@ namespace sw
         const StrikePartEvent    event   = _strike.record( def._strike, result, attack, applied._healthDamage );
         _woundBursts += result._bWoundBurst == SW_TRUE ? 1 : 0;
         if ( event._bSevered == SW_TRUE )
+        {
             _tailPosition = Internal::clampToArena( _quarryPosition - _quarryFacing * ( Internal::kQuarryRadius + Internal::kStandMargin ) );
+            if ( result._partIndex.has_value() && def._strike._listPart[static_cast<size_t>( *result._partIndex )]._name == def._heavy._part )
+            {
+                _bHeavyDropped = true;
+                _heavyPosition = _tailPosition;
+            }
+        }
 
         _rage.addDamageTaken( def._rage, static_cast<int32>( applied._healthDamage ) );
         if ( _rage.tryActivate( def._rage ) )
@@ -511,11 +577,18 @@ namespace sw
     {
         using Internal = BeastHuntEncounterInternal;
 
-        const BeastHuntMonsterDef& def   = *findMonster();
-        const float32              range = _pCatalog->getRules()._carveRange;
-        const bool                 bDead = _stage == BeastHuntStage::Carve;
-        const bool                 bTail = countSeveredParts() > 0 && float2::getDistance( _hunterPosition, _tailPosition ) <= range;
-        const bool                 bBody = bDead && float2::getDistance( _hunterPosition, _quarryPosition ) <= range + Internal::kQuarryRadius;
+        const BeastHuntMonsterDef& def      = *findMonster();
+        const float32              range    = _pCatalog->getRules()._carveRange;
+        const bool                 bDead    = _stage == BeastHuntStage::Carve;
+        const bool                 bDropped = bDead == false && _bHeavyDropped;
+        if ( bDropped && float2::getDistance( _hunterPosition, _heavyPosition ) <= range )
+        {
+            _bHeavyDropped = false;
+            _heavyAmmo     = def._heavy._ammo;
+            return;
+        }
+        const bool bTail = countSeveredParts() > 0 && float2::getDistance( _hunterPosition, _tailPosition ) <= range;
+        const bool bBody = bDead && float2::getDistance( _hunterPosition, _quarryPosition ) <= range + Internal::kQuarryRadius;
         if ( bTail == false && bBody == false )
             return;
         const optional<int32> part = _strike.findCarvePart( def._strike, bBody );
@@ -621,6 +694,11 @@ namespace sw
         const BeastHuntMonsterDef& def   = *findMonster();
         if ( _quarry.isAlive() == false )
             return;
+        if ( _stun.isActive() )
+        {
+            (void)_stun.update( frameTime );
+            return;
+        }
         if ( _mood == BeastHuntMood::Mounted )
         {
             // 흔들기 — 그 순간 버티기(회피) 중이 아니면 떨어진다
@@ -657,6 +735,18 @@ namespace sw
             _moodTimer.start( def._trapDuration.scaledBy( 1.0f + _effects._trapper ) );
             return;
         }
+        const bool bWireArmed = _wire == BeastHuntWire::Armed && ( _mood == BeastHuntMood::Fight || _mood == BeastHuntMood::Flee );
+        if ( bWireArmed && Internal::computeSegmentDistance( _quarryPosition, _wireStart, _wireEnd ) <= Internal::kQuarryRadius )
+        {
+            _wire = BeastHuntWire::None;
+            ++_wireTriggers;
+            _windup.clear();
+            const BeastHuntElementDef* const pElement = findElement();
+            if ( pElement != nullptr )
+                triggerElement( *pElement );
+            strikeQuarry( rules._wireDamage, rules._wirePoise, findZone( _wireStart ), StrikeKind::Blunt, false );
+            return;
+        }
         if ( _mood == BeastHuntMood::Sleep )
         {
             (void)_quarry.heal( def._nestRegen * frameTime.count() );
@@ -676,7 +766,8 @@ namespace sw
         }
         if ( _bPacified )
             return;
-        const float32 step = def._speed * frameTime.count();
+        const float32 slow = _slow.isActive() ? 1.0f - _slowScale : 1.0f;
+        const float32 step = def._speed * slow * frameTime.count();
         if ( _mood == BeastHuntMood::Flee )
         {
             const float2 toNest = float2{ def._nestX, def._nestZ } - _quarryPosition;
@@ -690,13 +781,13 @@ namespace sw
             _quarryPosition = _quarryPosition + _quarryFacing * MathUtil::min( step * Internal::kLimpScale, toNest.getLength() );
             return;
         }
-        if ( def._listAttack.empty() )
+        if ( updatePatrol( frameTime ) || def._listAttack.empty() )
             return;
         const BeastHuntAttackDef& attack = def._listAttack[static_cast<size_t>( _attackCursor ) % def._listAttack.size()];
         if ( _windup.isActive() )
         {
             // 예고 동안에는 돌지 않는다
-            if ( _windup.update( frameTime ) )
+            if ( _windup.update( GameSeconds{ frameTime.count() * slow } ) )
             {
                 attackTargets();
                 ++_attackCursor;
@@ -808,6 +899,7 @@ namespace sw
         if ( _pCatalog == nullptr )
             return command;
         const BeastHuntWeaponDef& weapon = *findWeapon();
+        const float32             reach  = _heavyAmmo > 0 ? findMonster()->_heavy._reach : weapon._reach;
         const float2              goal   = _quarryPosition - _quarryFacing * ( Internal::kQuarryRadius + Internal::kStandMargin );
         if ( _stage == BeastHuntStage::Carve )
         {
@@ -817,8 +909,8 @@ namespace sw
             return command;
         }
         const float32 distance = float2::getDistance( _hunterPosition, _quarryPosition );
-        const bool    bInReach = distance <= weapon._reach + Internal::kQuarryRadius;
-        if ( distance > weapon._reach )
+        const bool    bInReach = distance <= reach + Internal::kQuarryRadius;
+        if ( distance > reach )
             command._move = Internal::computeMove( _hunterPosition, goal );
         command._bPotion = _hunter.getHealthRatio() < Internal::kPotionRatio;
         if ( weapon.isRanged() && _ammo <= 0 )
@@ -828,6 +920,137 @@ namespace sw
         else
             command._bAttack = bInReach;
         return command;
+    }
+
+    void BeastHuntEncounter::updateTools( GameSeconds frameTime, const BeastHuntCommand& command )
+    {
+        const BeastHuntRules& rules = _pCatalog->getRules();
+        (void)_scan.update( frameTime );
+        (void)_scanCooldown.update( frameTime );
+        (void)_slow.update( frameTime );
+        if ( command._bScan && _scanCooldown.isActive() == false )
+        {
+            _scan.start( rules._scanDuration );
+            _scanCooldown.start( rules._scanCooldown );
+            ++_scanCount;
+        }
+        // 속성 탄은 원거리 무기에만 있다
+        if ( command._bElement && findWeapon()->isRanged() )
+            _element = ( _element + 1 ) % ( static_cast<int32>( _listElementAmmo.size() ) + 1 );
+    }
+
+    void BeastHuntEncounter::updateBurn( GameSeconds frameTime )
+    {
+        if ( _burn.isActive() == false )
+            return;
+        (void)_burn.update( frameTime );
+        if ( _quarry.applyDamage( _burnDamage * frameTime.count() )._bDied == SW_TRUE )
+            finishSlain();
+    }
+
+    void BeastHuntEncounter::placeWire()
+    {
+        if ( _wires <= 0 || _wire == BeastHuntWire::Armed )
+            return;
+        const bool bSpans = _wire == BeastHuntWire::Anchored && float2::getDistance( _hunterPosition, _wireStart ) <= _pCatalog->getRules()._wireLength;
+        if ( bSpans == false )
+        {
+            _wire      = BeastHuntWire::Anchored;
+            _wireStart = _hunterPosition;
+            return;
+        }
+        _wire    = BeastHuntWire::Armed;
+        _wireEnd = _hunterPosition;
+        --_wires;
+    }
+
+    void BeastHuntEncounter::chargeElement()
+    {
+        const BeastHuntElementDef* const pElement = findElement();
+        const bool                       bLoaded  = pElement != nullptr && getElementAmmo() > 0;
+        if ( bLoaded == false || _quarry.isAlive() == false )
+            return;
+        const size_t index = static_cast<size_t>( _element - 1 );
+        --_listElementAmmo[index];
+        float32 scale = 1.0f;
+        for ( const BeastHuntWeaknessDef& weakness : findMonster()->_listWeakness )
+        {
+            if ( weakness._element == pElement->_id )
+                scale = weakness._scale;
+        }
+        _listGauge[index] += pElement->_gaugePerHit * scale;
+        if ( _listGauge[index] >= pElement->_threshold )
+            triggerElement( *pElement );
+    }
+
+    void BeastHuntEncounter::triggerElement( const BeastHuntElementDef& element )
+    {
+        _listGauge[static_cast<size_t>( _element - 1 )] = 0.0f;
+        ++_elementProcs;
+        switch ( element._effect )
+        {
+            case BeastHuntElementEffect::Burn:
+            {
+                _burn.start( element._duration );
+                _burnDamage = element._strength;
+                break;
+            }
+            case BeastHuntElementEffect::Slow:
+            {
+                _slow.start( element._duration );
+                _slowScale = MathUtil::saturate( element._strength );
+                break;
+            }
+            case BeastHuntElementEffect::Stun:
+            {
+                _stun.start( element._duration );
+                _windup.clear();
+                break;
+            }
+        }
+    }
+
+    bool BeastHuntEncounter::updatePatrol( GameSeconds frameTime )
+    {
+        using Internal = BeastHuntEncounterInternal;
+
+        if ( _bAlerted )
+            return false;
+        const BeastHuntMonsterDef& def   = *findMonster();
+        bool                       bSeen = float2::getDistance( _hunterPosition, _quarryPosition ) <= def._sightRange;
+        for ( const BeastHuntAlly& ally : _listAlly )
+        {
+            bSeen = bSeen || float2::getDistance( ally._position, _quarryPosition ) <= def._sightRange;
+        }
+        if ( bSeen || def._listWaypoint.empty() )
+        {
+            _bAlerted = true;
+            return false;
+        }
+        const size_t                index    = static_cast<size_t>( _patrolCursor ) % def._listWaypoint.size();
+        const BeastHuntWaypointDef& waypoint = def._listWaypoint[index];
+        const float2                toPoint  = float2{ waypoint._x, waypoint._z } - _quarryPosition;
+        if ( toPoint.getLength() <= Internal::kArriveDistance )
+        {
+            _patrolCursor = static_cast<int32>( ( index + 1 ) % def._listWaypoint.size() );
+            return true;
+        }
+        _quarryFacing   = toPoint.normalize();
+        _quarryPosition = _quarryPosition + _quarryFacing * MathUtil::min( def._speed * Internal::kPatrolScale * frameTime.count(), toPoint.getLength() );
+        return true;
+    }
+
+    int32 BeastHuntEncounter::getElementAmmo() const
+    {
+        const size_t index = static_cast<size_t>( _element - 1 );
+        return _element > 0 && index < _listElementAmmo.size() ? _listElementAmmo[index] : 0;
+    }
+
+    const BeastHuntElementDef* BeastHuntEncounter::findElement() const
+    {
+        const bool bChosen = _pCatalog != nullptr && 0 < _element;
+        const bool bValid  = bChosen && _element <= static_cast<int32>( _pCatalog->getElements().size() );
+        return bValid ? &_pCatalog->getElements()[static_cast<size_t>( _element - 1 )] : nullptr;
     }
 
     void BeastHuntEncounter::placeHunter( HitZone zone )

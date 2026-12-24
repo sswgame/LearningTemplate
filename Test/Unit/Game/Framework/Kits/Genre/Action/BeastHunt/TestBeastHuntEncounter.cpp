@@ -23,8 +23,8 @@ namespace
         <Table id="capture" rolls="1"><Entry item="scale" weight="1"/></Table>
     </LootCatalog>)";
 
-    /** @brief 괴물 하나짜리 수렵 데이터입니다. @p rival 은 `<Rival>` 원소(없으면 빈 글)입니다. */
-    string makeHuntXML( const utf8* rival, int32 faints, float32 attackDamage )
+    /** @brief 괴물 하나짜리 수렵 데이터입니다. @p rival 은 `<Rival>` 원소, @p extra 는 괴물에 더하는 원소입니다(없으면 빈 글). */
+    string makeHuntXML( const utf8* rival, int32 faints, float32 attackDamage, const utf8* extra )
     {
         StringBuilder<constant::buffer::kMax4096> xml;
         xml.appendFormat( "<BeastHuntCatalog faints=\"%#\" maxAllies=\"3\">", faints );
@@ -51,9 +51,10 @@ namespace
             <Party members="2" healthScale="1.5"/>
             <Party members="3" healthScale="2"/>
             <Party members="4" healthScale="2.5"/>
+            <Element id="fire" effect="Burn" threshold="50" gaugePerHit="30" ammo="2" duration="1" strength="100"/>
             <Monster id="beast" speed="3" turnRate="2" startX="8" nestX="0" nestZ="14" fleeBelow="0.3" captureBelow="0.3" nestRegen="100"
                      nestWakeRatio="0.6" mountNeed="30" mountAttacks="3" shakeInterval="2" shakeDamage="20" trapDuration="6"
-                     carveTable="body" carveCount="2" captureTable="capture" captureRolls="3">
+                     carveTable="body" carveCount="2" captureTable="capture" captureRolls="3" sightRange="4">
                 <Health maxHealth="2000" poiseMax="50" poiseBreakDuration="2"/>
                 <Strike>
                     <Part name="head" zone="Front" breakHealth="30"/>
@@ -62,6 +63,7 @@ namespace
                 </Strike>)" );
         xml.appendFormat( "<Attack id=\"sweep\" damage=\"%#\" reach=\"3\" halfAngle=\"180\" windup=\"0.5\" interval=\"1\"/>", attackDamage );
         xml.append( rival );
+        xml.append( extra );
         xml.append( "</Monster></BeastHuntCatalog>" );
         return xml.toString();
     }
@@ -72,9 +74,9 @@ namespace
         LootCatalog        _loot;
         BeastHuntEncounter _encounter;
 
-        [[nodiscard]] bool open( const BeastHuntBuild& build, const utf8* rival = "", int32 faints = 2, float32 attackDamage = 15.0f )
+        [[nodiscard]] bool open( const BeastHuntBuild& build, const utf8* rival = "", int32 faints = 2, float32 attackDamage = 15.0f, const utf8* extra = "" )
         {
-            const string xml = makeHuntXML( rival, faints, attackDamage );
+            const string xml = makeHuntXML( rival, faints, attackDamage, extra );
             if ( _catalog.loadFromDetachedText( xml.c_str(), "BeastHuntTest" ) == false || _loot.loadFromDetachedText( kLootXML, "BeastHuntTest" ) == false )
                 return false;
             return _encounter.start( _catalog, _loot, hashed_string( "beast" ), build, 7 );
@@ -284,6 +286,84 @@ SW_TEST_CASE( BeastHuntEncounterTest, FaintingPastTheLimitFailsTheHunt )
     { return encounter.getStage() == BeastHuntStage::Failed; } );
     SW_EXPECT_TRUE( encounter.getStage() == BeastHuntStage::Failed );
     SW_EXPECT_EQUAL( 1, encounter.getFaints() );
+}
+
+SW_TEST_CASE( BeastHuntEncounterTest, SeveredPartDropsAWeaponThatRunsOut )
+{
+    Hunt hunt;
+    SW_REQUIRE_TRUE( hunt.open( BeastHuntBuild{}, "", 2, 15.0f, R"(<Heavy part="tail" damage="50" windup="0.1" recovery="0.1" ammo="2"/>)" ) );
+    BeastHuntEncounter& encounter = hunt._encounter;
+    encounter.setPacified( true );
+    encounter.placeHunter( HitZone::Back );
+    BeastHuntCommand attack;
+    attack._bAttack = true;
+    hunt.run( 5.0f, attack, [&encounter]()
+    { return encounter.isHeavyDropped(); } );
+    SW_REQUIRE_TRUE( encounter.isHeavyDropped() );
+    hunt.wait( 1.0f );
+
+    BeastHuntCommand carve;
+    carve._bCarve = true;
+    hunt.step( carve );
+    SW_EXPECT_EQUAL( 2, encounter.getHeavyAmmo() );
+    SW_EXPECT_EQUAL( 0, encounter.getCarveCount() );
+
+    hunt.run( 5.0f, attack, [&encounter]()
+    { return encounter.getHeavyAmmo() == 0; } );
+    SW_EXPECT_EQUAL( 2, encounter.getHeavyShots() );
+    SW_EXPECT_EQUAL( 0, encounter.getHeavyAmmo() );
+}
+
+SW_TEST_CASE( BeastHuntEncounterTest, ElementRoundsBuildUpAndTripwiresCatchTheBeast )
+{
+    Hunt            hunt;
+    BeastHuntBuild  build;
+    build._weapon = 1;
+    SW_REQUIRE_TRUE( hunt.open( build ) );
+    BeastHuntEncounter& encounter = hunt._encounter;
+    encounter.setPacified( true );
+    encounter.placeHunter( HitZone::Front );
+    BeastHuntCommand element;
+    element._bElement = true;
+    hunt.step( element );
+    SW_EXPECT_EQUAL( 1, encounter.getElement() );
+    BeastHuntCommand attack;
+    attack._bAttack = true;
+    hunt.run( 5.0f, attack, [&encounter]()
+    { return encounter.getElementProcs() == 1; } );
+    SW_REQUIRE_TRUE( encounter.getElementProcs() == 1 );
+    SW_EXPECT_EQUAL( 0, encounter.getElementAmmo() );
+    const float32 burning = encounter.getQuarryHealth().getHealth();
+    hunt.wait( 0.5f );
+    SW_EXPECT_TRUE( encounter.getQuarryHealth().getHealth() < burning );
+
+    BeastHuntCommand wire;
+    wire._bWire = true;
+    hunt.step( wire );
+    encounter.placeHunter( HitZone::Back );
+    hunt.step( wire );
+    hunt.wait( 0.1f );
+    SW_EXPECT_EQUAL( 1, encounter.getWireTriggers() );
+}
+
+SW_TEST_CASE( BeastHuntEncounterTest, PatrollingBeastIgnoresTheHunterUntilSeen )
+{
+    Hunt hunt;
+    SW_REQUIRE_TRUE( hunt.open( BeastHuntBuild{}, "", 2, 15.0f, R"(<Waypoint x="8" z="6"/><Waypoint x="8" z="0"/>)" ) );
+    BeastHuntEncounter& encounter = hunt._encounter;
+    BeastHuntCommand    scan;
+    scan._bScan = true;
+    hunt.step( scan );
+    hunt.step( scan ); // 식는 중에는 다시 켜지지 않는다
+    SW_EXPECT_EQUAL( 1, encounter.getScanCount() );
+    SW_EXPECT_TRUE( encounter.isScanning() );
+    hunt.wait( 1.0f );
+    SW_EXPECT_TRUE( encounter.isAlerted() == false );
+    SW_EXPECT_TRUE( encounter.getQuarryPosition()._y > 0.5f );
+
+    encounter.placeHunter( HitZone::Front );
+    hunt.wait( 0.1f );
+    SW_EXPECT_TRUE( encounter.isAlerted() );
 }
 
 SW_TEST_FILE_END()
