@@ -24,6 +24,8 @@
  *
  *          UV 애니메이션(MToon uvAnimation*)은 PassCB `g_SwMaterialTime` 으로 픽셀에서 UV 를 스크롤 · 회전한다(computeAnimatedUv).
  */
+// 툰의 텍스처 칸 수 예외(binding_texture.hlsli)를 켠다. 레이아웃 리플렉션 변형은 surfaceModel define 없이 컴파일해 셰이더가 정한다.
+#define SW_SHADER_TOON
 #include "lighting.hlsli"
 
 // toon.material 의 프로퍼티와 이름 · 순서가 같다. 머티리얼 패커는 리플렉션 오프셋(이름)으로 채운다.
@@ -325,7 +327,8 @@ ToonShading makeToonShading( PixelContext context, MaterialData material, float2
     toon._uv                 = uv;
     toon._faceForward        = float3( 0.0f, 0.0f, 1.0f );
     toon._faceRight          = float3( 1.0f, 0.0f, 0.0f );
-    #if defined( SW_MATERIAL_CUSTOM_VARYINGS )
+    // 텍스처 16 한도 형식(WebGPU)은 얼굴 그림자 지도를 끈다 — 그 칸의 선언이 없다(binding_texture.hlsli SW_MATERIAL_TEXTURE_SLOT_LIMIT).
+    #if defined( SW_MATERIAL_CUSTOM_VARYINGS ) && !defined( SW_STAGE_TEXTURE_LIMIT_16 )
     const float3 forward = context._user._axisX * material._faceForward.x + context._user._axisZ * material._faceForward.z;
     const float2 flat    = forward.xz / max( length( forward.xz ), 1e-4f );
     toon._faceShadowMap  = material._faceShadowMap;

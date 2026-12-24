@@ -10,6 +10,7 @@
 #include "Engine/Rendering/Graphics/Material/MaterialDef.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Rendering/Graphics/Material/MaterialXML.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
@@ -352,6 +353,28 @@ SW_TEST_CASE( MaterialXMLTest, SetStaticSwitchRejectsUndeclaredSwitch )
     SW_EXPECT_LOG( "Material.StaticSwitchUnknown" );
     SW_EXPECT_FALSE( material.setStaticSwitch( sw::hashed_string( "NoSuchSwitch" ), true ) );
     SW_EXPECT_EQUAL( assetHash, material.getPermutationHash() );
+}
+
+/**
+ * @brief [MaterialXMLTest] 툰의 텍스처 칸은 웹 예산보다 하나 많고, 그 하나는 마지막 프로퍼티인 얼굴 그림자 지도다
+ * @details binding_texture.hlsli 가 16 한도 형식에서 툰의 마지막 칸을 빼고 toon.hlsl 이 얼굴 그림자를 끈다. 칸이 더 늘거나 차례가 바뀌면 웹 쿠킹이
+ *          #error 로 지거나 다른 텍스처가 빠진다.
+ */
+SW_TEST_CASE( MaterialXMLTest, ToonDropsOnlyFaceShadowOnTheWebTextureLimit )
+{
+    const sw::shared_ptr<sw::Material>               pMaterial = sw::Material::create();
+    sw::Material&                                    material  = *pMaterial;
+    sw::StringBuilder<sw::constant::buffer::kMax256> toonPath;
+    toonPath.appendFormat( "%#/Content/engine/materials/toon.material", sw::ProcessRoots::get()._project.str() );
+    SW_REQUIRE_TRUE( material.loadFromDiskFile( sw::FileUtil::toDiskPath( toonPath.view() ) ) );
+    SW_EXPECT_EQUAL( sw::shaderslot::wgpu::kMaterialTextureBudget + 1u, material.getTextureSlotCount() );
+    sw::string lastTexture;
+    for ( const sw::MaterialProperty& prop : material.getProperties() )
+    {
+        if ( prop._type == sw::MaterialPropertyKind::Texture2D )
+            lastTexture = prop._name;
+    }
+    SW_EXPECT_TRUE( lastTexture == "_faceShadowMap" );
 }
 
 SW_TEST_FILE_END()

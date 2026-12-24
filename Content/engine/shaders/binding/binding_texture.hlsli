@@ -294,7 +294,13 @@ SW_DECLARE_ENGINE_TEXTURE( 31 );
     // 데스크톱 에뮬(DX11 128 · GL 32 단위)은 16 칸 그대로 넉넉하다. 이 갈래는 단계 텍스처 한도가 16 이하인 형식에만 둔다.
     #if defined( SW_STAGE_TEXTURE_LIMIT_16 )
         #if defined( MATERIAL_TEXTURE_COUNT )
-            #define SW_MATERIAL_TEXTURE_SLOT_LIMIT MATERIAL_TEXTURE_COUNT
+            // 툰(toon.material)은 텍스처 프로퍼티가 예산보다 하나 많다. 이 형식에서는 마지막 칸(_faceShadowMap) 선언을 빼고
+            // toon.hlsl 이 그 기능을 끈다. 그림자 · 외곽선 패스는 머티리얼 define 으로, toon.hlsl 은 SW_SHADER_TOON 으로 고른다. 둘 이상 넘으면 아래 #error 다.
+            #if ( defined( MATERIAL_SURFACE_MODEL_TOON ) || defined( SW_SHADER_TOON ) ) && MATERIAL_TEXTURE_COUNT + SW_MATERIAL_STAGE_ENGINE_TEXTURE_RESERVE == SW_STAGE_TEXTURE_UNIT_LIMIT + 1
+                #define SW_MATERIAL_TEXTURE_SLOT_LIMIT ( MATERIAL_TEXTURE_COUNT - 1 )
+            #else
+                #define SW_MATERIAL_TEXTURE_SLOT_LIMIT MATERIAL_TEXTURE_COUNT
+            #endif
             #if SW_MATERIAL_TEXTURE_SLOT_LIMIT + SW_MATERIAL_STAGE_ENGINE_TEXTURE_RESERVE > SW_STAGE_TEXTURE_UNIT_LIMIT
                 #error "MATERIAL_TEXTURE_COUNT + SW_MATERIAL_STAGE_ENGINE_TEXTURE_RESERVE exceeds SW_STAGE_TEXTURE_UNIT_LIMIT - the stage texture limit also holds the engine textures of the pass; use fewer material textures"
             #endif
