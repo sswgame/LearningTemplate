@@ -41,7 +41,7 @@ namespace sw
                     if ( entry.isEmpty() || entry._kind == QuickSlotKind::Macro )
                         continue;
                     StringBuilder<constant::buffer::kMax128> builder;
-                    builder.appendFormat( "%# %#", pVerbText, entry._id.c_str() );
+                    builder.appendFormat( "%# %#", pVerbText, entry._entryID.c_str() );
                     outListRow.push_back( makeRow( builder.view(), verb, slot ) );
                 }
             }
@@ -124,7 +124,7 @@ namespace sw
         {
             const GameMacroStep& step = pMacro->_listStep[static_cast<size_t>( index )];
             builder.clear();
-            builder.appendFormat( "%# %#. %#   delay %# s", index == _selectedStep ? ">" : " ", index + 1, step._action._id.c_str(), step._delay.toSecondsFloat32() );
+            builder.appendFormat( "%# %#. %#   delay %# s", index == _selectedStep ? ">" : " ", index + 1, step._action._entryID.c_str(), step._delay.toSecondsFloat32() );
             outListRow.push_back( Internal::makeRow( builder.view(), GameMacroEditorVerb::SelectStep, index ) );
         }
         outListRow.push_back( Internal::makeRow( "Step up", GameMacroEditorVerb::MoveUp, 0, _selectedStep > 0 ) );
