@@ -270,14 +270,16 @@ namespace sw
             if ( bLowered )
                 cost += pTree->_resetCost;
         }
+        points -= reclaimGrantedPoints( applied._listSkillRank, applied._listGrantedSkill );
         applied._skillPoints   = points;
         const bool bApplicable = points >= 0 && validateSkillRankList( applied );
         if ( bApplicable == false || trySpendResetCost( cost ) == false )
             return false;
         vector<SkillRank> listTouched;
         collectTreeAbilities( listTouched );
-        _state._listSkillRank = std::move( applied._listSkillRank );
-        _state._skillPoints   = points;
+        _state._listSkillRank    = std::move( applied._listSkillRank );
+        _state._listGrantedSkill = std::move( applied._listGrantedSkill );
+        _state._skillPoints      = points;
         vector<SkillRank> listAfter;
         collectTreeAbilities( listAfter );
         for ( const SkillRank& ability : listAfter )
@@ -401,6 +403,28 @@ namespace sw
             _state._listSkillRank.push_back( rank );
         }
         _state._skillPoints = skills.getPoints();
+        _state._skillPoints -= reclaimGrantedPoints( _state._listSkillRank, _state._listGrantedSkill );
+    }
+
+    int32 CharacterGrowthComponent::reclaimGrantedPoints( const vector<SkillRank>& listRank, vector<hashed_string>& inoutListGranted )
+    {
+        int32 points = 0;
+        for ( int32 treeIndex = 0; treeIndex < getSkillTreeCount(); ++treeIndex )
+        {
+            const SkillTreeDef* const pTree = acquireSkillTree( treeIndex );
+            if ( pTree == nullptr )
+                continue;
+            for ( const SkillDef& skill : pTree->_listSkill )
+            {
+                const bool bDropped = VectorUtil::contains( inoutListGranted, skill._id ) && VectorUtil::containsBy<&SkillRank::_id>( listRank, skill._id ) == false;
+                if ( bDropped == false )
+                    continue;
+                points += skill._cost;
+                VectorUtil::removeIf( inoutListGranted, [&skill]( const hashed_string& granted )
+                { return granted == skill._id; } );
+            }
+        }
+        return points;
     }
 
     void CharacterGrowthComponent::collectTreeAbilities( vector<SkillRank>& outListAbility )
@@ -463,7 +487,10 @@ namespace sw
             const int32 pointsBefore = _state._skillPoints;
             _state._skillPoints += pSkill->_cost;
             if ( rankUpSkill( skillID ) == SkillResult::Ok )
+            {
+                _state._listGrantedSkill.push_back( skillID );
                 return true;
+            }
             _state._skillPoints = pointsBefore;
             return false;
         }

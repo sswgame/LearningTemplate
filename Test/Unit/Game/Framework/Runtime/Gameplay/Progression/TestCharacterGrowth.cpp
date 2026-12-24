@@ -331,4 +331,25 @@ SW_TEST_CASE( CharacterGrowthTest, ExtraTreeResetCostAndPresets )
     SW_EXPECT_EQUAL( 1, pGrowth->findSkillRank( hashed_string( "dash" ) ) );
 }
 
+/** @brief [CharacterGrowthTest] 전수는 점수를 쓰지 않고, 되돌려도 점수가 늘지 않으며 다시 전수받을 수 있다 */
+SW_TEST_CASE( CharacterGrowthTest, GrantedSkillDoesNotFarmPoints )
+{
+    Rig                             rig;
+    AbilitySystemComponent* const   pHero   = rig.makeHero( "Hero" );
+    CharacterGrowthComponent* const pGrowth = rig.addGrowth( *pHero );
+    (void)pGrowth->addExperience( 100 );
+    const int32 points = pGrowth->getSkillPoints();
+
+    SW_REQUIRE_TRUE( pGrowth->grantSkill( hashed_string( "toughness" ) ) );
+    SW_EXPECT_EQUAL( 1, pGrowth->findSkillRank( hashed_string( "toughness" ) ) );
+    SW_EXPECT_EQUAL( points, pGrowth->getSkillPoints() );
+    SW_EXPECT_FALSE( pGrowth->grantSkill( hashed_string( "toughness" ) ) );
+
+    SW_REQUIRE_TRUE( pGrowth->resetSkills( 0 ) );
+    SW_EXPECT_EQUAL( points, pGrowth->getSkillPoints() );
+    SW_REQUIRE_TRUE( pGrowth->grantSkill( hashed_string( "toughness" ) ) );
+    SW_REQUIRE_TRUE( pGrowth->rankDownSkill( hashed_string( "toughness" ) ) == SkillResult::Ok );
+    SW_EXPECT_EQUAL( points, pGrowth->getSkillPoints() );
+}
+
 SW_TEST_FILE_END()

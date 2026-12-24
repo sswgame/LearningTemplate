@@ -86,8 +86,10 @@
 	<Expect watch="Dummy.BestCombo" target="PracticeDummy" equals="2"/>
 	<Expect watch="Dummy.Hits" target="PracticeDummy" equals="2"/>
 	<Expect watch="Dummy.Damage" target="PracticeDummy" equals="10"/>
-	<Expect watch="Dummy.DamagePerSecond" target="PracticeDummy" atLeast="10"/>
 	<WaitUntil watch="Training.Rank" target="Walker" equals="1" timeoutFrames="120"/>
+	<!-- 앞의 두 타가 한 프레임에 들면 간격이 0 이라, 시간이 지난 세 번째 타 뒤에 초당 피해를 본다. -->
+	<DevCommand line="dummy.strike PracticeDummy 5"/>
+	<Expect watch="Dummy.DamagePerSecond" target="PracticeDummy" atLeast="1"/>
 	<DevCommand line="train.start Walker lesson"/>
 	<WaitUntil watch="Growth.Level" target="Walker" equals="4" timeoutFrames="120"/>
 	<Expect watch="Session.Money" equals="10"/>

@@ -102,6 +102,8 @@ namespace sw
         vector<GrowthProficiencyProgress> _listProficiency{};
         PROPERTY( RuntimeState )
         vector<GrowthSkillPreset> _listSkillPreset{};
+        PROPERTY( RuntimeState )
+        vector<hashed_string> _listGrantedSkill{}; ///< 전수로 익힌 스킬 — 랭크가 0 이 되면 돌려받은 점수를 거둔다(점수 벌이를 막는다)
 
         void serializeState( StateIO& io );
     };
@@ -191,6 +193,8 @@ namespace sw
         [[nodiscard]] optional<int32> acquireSkillTreeIndex( const hashed_string& skillID );
         /** @brief 트리 상태의 랭크 · 남은 점수를 상태에 적습니다(다른 트리의 랭크는 그대로). */
         void storeSkillRankList( const SkillTreeState& skills );
+        /** @brief @p listRank 에서 빠진 전수 스킬을 @p inoutListGranted 에서 지우고, 거둘 점수를 돌려줍니다. */
+        int32 reclaimGrantedPoints( const vector<SkillRank>& listRank, vector<hashed_string>& inoutListGranted );
         /** @brief 모든 트리의 랭크가 주는 어빌리티입니다(같은 어빌리티는 랭크를 더한다). */
         void collectTreeAbilities( vector<SkillRank>& outListAbility );
         /** @brief 저장 상태의 랭크가 모두 어느 트리에 들고 트리 규칙으로 닿는지입니다. */

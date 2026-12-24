@@ -148,6 +148,16 @@ namespace sw
         _elapsed += deltaTime;
         if ( _elapsed < pDrill->_duration.toSecondsFloat32() )
             return;
+        // 시험 표적 · 지갑은 남의 오브젝트라 틱 뒤에 끝낸다(틱은 자기 오브젝트만 읽고 쓴다)
+        findManager()->executeOrDeferPostTickOnComponent( *this, []( TrainingComponent& self )
+        { self.finishDrill(); } );
+    }
+
+    void TrainingComponent::finishDrill()
+    {
+        const TrainingDrillDef* const pDrill = findDrill( _drill );
+        if ( pDrill == nullptr || _elapsed < pDrill->_duration.toSecondsFloat32() )
+            return; // 그 사이에 그만뒀다
         complete( *pDrill );
         if ( _bRepeat == SW_TRUE )
             (void)start( pDrill->_id ); // 비용 · 피로가 안 되면 그대로 쉰다

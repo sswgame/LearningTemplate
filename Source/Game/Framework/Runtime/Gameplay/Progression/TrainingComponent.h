@@ -190,6 +190,8 @@ namespace sw
         TrainingDummyComponent* findTrialDummy( const TrainingDrillDef& drill ) const;
         bool                    isTrainerNear( const TrainingDrillDef& drill ) const;
         void                    complete( const TrainingDrillDef& drill );
+        /** @brief 시간이 다 된 과정을 끝내고(반복이면 다시 시작) 보상을 줍니다. 틱 뒤에 부릅니다. */
+        void finishDrill();
 
     private:
         PROPERTY( Category = "Training", DisplayName = "Drills" )

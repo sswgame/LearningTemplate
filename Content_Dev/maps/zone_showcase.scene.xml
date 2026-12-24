@@ -419,7 +419,7 @@
 					<TrainingComponent _localID="7306141945205823120" _recoveryPerSecond="1" _bRepeat="false">
 						<_listDrill>
 							<TrainingDrillDef _id="spar" _duration="0.5" _cost="0" _fatigue="10" _trialDummy="PracticeDummy" _trialCombo="2" _bPromote="true" />
-							<TrainingDrillDef _id="lesson" _duration="0.5" _cost="10" _fatigue="10" _requiresRank="1" _experience="100" />
+							<TrainingDrillDef _id="lesson" _duration="0.5" _cost="10" _fatigue="10" _requiresRank="1" _experience="100" _ability="GA_HeroFocus" _abilityExperience="10" _trainer="GrowthReset" />
 						</_listDrill>
 					</TrainingComponent>
 					<GroundSurfaceComponent _localID="15610695408950179667" _probeLength="0.6" />
