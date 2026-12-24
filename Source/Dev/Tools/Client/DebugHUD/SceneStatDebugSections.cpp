@@ -263,6 +263,24 @@ namespace sw
                 {
                     writer.addLineFormat( count._listType[index]._name.c_str(), "%#", count._listType[index]._count );
                 }
+#if defined( SW_DO_CHECKS )
+                // 풀 사용량은 쓰는 바이트가 큰 차례다
+                vector<ObjectPoolUsage> listUsage;
+                pManager->collectPoolUsage( listUsage );
+                VectorUtil::sort( listUsage, []( const ObjectPoolUsage& left, const ObjectPoolUsage& right )
+                {
+                    if ( left._bytes != right._bytes )
+                        return left._bytes > right._bytes;
+                    return left._name < right._name;
+                } );
+                for ( size_t index = 0; index < listUsage.size() && index < kMaxComponentTypes; ++index )
+                {
+                    const ObjectPoolUsage&                  pool = listUsage[index];
+                    fixed_string<constant::buffer::kMax256> label;
+                    formatTruncated( label, "pool %#", pool._name.c_str() );
+                    writer.addLineFormat( label.view(), "%# / %# used, %# KiB", pool._usedCount, pool._capacityCount, pool._bytes / constant::memory::kBytesPerKilobyte );
+                }
+#endif
             }
 
             /** @brief 이름이 @p name 인 프로파일러 구간의 번호입니다. */

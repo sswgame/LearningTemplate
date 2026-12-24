@@ -211,6 +211,22 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorHandsOutSixteenByteAlignedBlocks )
     }
 }
 
+#if defined( SW_DO_CHECKS )
+/** @brief [MemoryTest] 풀 사용량은 내준 블록 수 · 잡은 청크의 블록 수를 센다(디버그 통계) */
+SW_TEST_CASE( MemoryTest, PoolAllocatorReportsUsage )
+{
+    sw::PoolAllocator pool{ 32, 8 };
+    SW_EXPECT_EQUAL( 0u, pool.getUsage()._capacityBlockCount );
+    void* pFirst = pool.allocate();
+    void* pOther = pool.allocate();
+    SW_EXPECT_EQUAL( 2u, pool.getUsage()._usedBlockCount );
+    SW_EXPECT_EQUAL( 8u, pool.getUsage()._capacityBlockCount );
+    pool.free( pFirst );
+    SW_EXPECT_EQUAL( 1u, pool.getUsage()._usedBlockCount );
+    pool.free( pOther );
+}
+#endif
+
 /**
  * @brief [MemoryTest] 풀은 받은 정렬(16 보다 큰 것)로 블록을 내준다 - `alignas( 32 )` 컴포넌트 · AVX 타입이 어긋난 주소에 지어지지 않는다
  */

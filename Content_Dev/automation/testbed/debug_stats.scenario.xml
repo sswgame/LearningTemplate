@@ -55,6 +55,7 @@
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] Shop objects: 0" count="0"/>
 	<DevCommand line="hud.print components"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[components] MeshComponent: " atLeast="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[components] pool GameObject: " atLeast="1"/>
 
 	<!-- 레벨별 몫: 영속 레벨은 메시가 있고, 더한 하위 레벨 Shop 도 메시를 세고 읽기 시간이 있다 -->
 	<DevCommand line="hud.print levels persistent"/>

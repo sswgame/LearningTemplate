@@ -9,6 +9,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Math/VectorMath.h"
@@ -66,6 +67,18 @@ namespace sw
     struct TypeInfo;
     enum class FixedStepGroup : uint8;  ///< 정의는 `Tick/FixedStepContext.h`
     enum class SceneLightPhase : uint8; ///< 정의는 `Service/ISceneSubsystem.h`(바탕 형식이 같아야 한다)
+
+#if defined( SW_DO_CHECKS )
+    /** @brief 메모리 · 오브젝트 풀 하나의 사용량입니다(디버그 통계). */
+    struct ObjectPoolUsage
+    {
+        string _name;
+        uint64 _usedCount;
+        uint64 _capacityCount;
+        uint64 _bytes; ///< 잡은 메모리. 프리팹 풀은 0
+        uint64 _key;   ///< `recordExternalPool` 의 값. 오브젝트 · 컴포넌트 풀은 0
+    };
+#endif
 
     /** @brief `GameObjectManager::makeTypedHandle` 의 결과입니다. */
     ENUM()
@@ -223,6 +236,16 @@ namespace sw
          *          읽기는 잠금이 없고 어느 스레드에서나 됩니다. 트랜스폼 · 활성 · 태그는 넣지 않습니다(트랜스폼은 `getTransformHierarchy().getGeneration`, 태그는 `TagIndex::getGeneration`).
          */
         uint64 getStructureGeneration() const;
+#if defined( SW_DO_CHECKS )
+        /** @brief 오브젝트 · 컴포넌트 메모리 풀과 `recordExternalPool` 이 적은 풀의 사용량입니다(디버그 통계). */
+        void collectPoolUsage( vector<ObjectPoolUsage>& outListUsage ) const;
+        /**
+         * @brief 이 매니저가 모르는 풀(프리팹 풀)이 자기 사용량을 적습니다. 둘 다 0 이면 지웁니다.
+         * @param key 앞서 받은 값(처음이면 0)입니다. 풀은 옮겨 다닐 수 있어 주소 대신 이 값으로 가립니다.
+         * @return 다음 호출에 넘길 값입니다.
+         */
+        uint64 recordExternalPool( uint64 key, string_view name, uint32 usedCount, uint32 idleCount );
+#endif
         /**
          * @brief 구조 세대를 올립니다. 구조를 바꾸는 세터(오브젝트 생성 · 파괴 · `GameObject::setName` · `setSiblingOrder` · 부착과 떼기 · 컴포넌트 붙이기와 떼기)만 부릅니다.
          * @details 편집 명령 쪽에서 부르지 않는다. 세터 한 곳에서 올려야 되돌리기 · 스크립트 · 게임 코드의 같은 변경을 빠뜨리지 않는다.

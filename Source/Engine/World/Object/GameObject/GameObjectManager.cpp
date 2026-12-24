@@ -208,6 +208,10 @@ namespace sw
         ComponentRegistry _componentRegistry;
         /** @brief 오브젝트 저장소(생성 · 이름 · id 표 · 조회 · 지연 파괴 · 컴포넌트 풀 · 시작 줄)입니다. 게임이 부르는 API 는 매니저의 전달 함수입니다. */
         GameObjectRegistry _registry;
+#if defined( SW_DO_CHECKS )
+        vector<ObjectPoolUsage> _listExternalPool{}; ///< `recordExternalPool` 이 적은 풀
+        uint64                  _lastExternalPoolKey{ 0 };
+#endif
         /** @brief 씬 범위입니다 — 레지스트리(`SceneSubsystemRegistry`)에서 만든 기능 서비스(물리 · 오디오 · 내비게이션 …)를 소유한다. 부모는 엔진 범위. */
         SubsystemCollection _sceneScope;
         /** @brief 씬 서브시스템을 범위의 초기화 순서로 든 목록입니다. 코어는 타입을 모르고 단계마다 `update` 만 부른다. */
@@ -512,6 +516,39 @@ namespace sw
     {
         return _pState->_registry.getStructureGeneration();
     }
+
+#if defined( SW_DO_CHECKS )
+    void GameObjectManager::collectPoolUsage( vector<ObjectPoolUsage>& outListUsage ) const
+    {
+        _pState->_registry.appendPoolUsage( outListUsage );
+        outListUsage.insert( outListUsage.end(), _pState->_listExternalPool.begin(), _pState->_listExternalPool.end() );
+    }
+
+    uint64 GameObjectManager::recordExternalPool( uint64 key, string_view name, uint32 usedCount, uint32 idleCount )
+    {
+        vector<ObjectPoolUsage>& listPool = _pState->_listExternalPool;
+        size_t                   index    = 0;
+        while ( index < listPool.size() && listPool[index]._key != key )
+        {
+            ++index;
+        }
+        if ( usedCount == 0 && idleCount == 0 )
+        {
+            if ( index < listPool.size() )
+                VectorUtil::removeAtSwap( listPool, index );
+            return key;
+        }
+        if ( index == listPool.size() )
+        {
+            if ( key == 0 )
+                key = ++_pState->_lastExternalPoolKey;
+            listPool.push_back( ObjectPoolUsage{ string{ name }, 0, 0, 0, key } );
+        }
+        listPool[index]._usedCount     = usedCount;
+        listPool[index]._capacityCount = uint64{ usedCount } + idleCount;
+        return key;
+    }
+#endif
 
     void GameObjectManager::notifyStructureChanged()
     {

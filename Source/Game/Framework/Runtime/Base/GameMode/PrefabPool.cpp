@@ -23,9 +23,17 @@ namespace sw
         , _maxIdleCount{ maxIdleCount }
         , _lifetime{ lifetime }
         , _createdCount{}
+        , _usageKey{ 0 }
         , _bContractChecked{ SW_FALSE }
         , _bRefused{ SW_FALSE }
     {
+    }
+
+    void PrefabPool::recordUsage( [[maybe_unused]] GameObjectManager& manager )
+    {
+#if defined( SW_DO_CHECKS )
+        _usageKey = manager.recordExternalPool( _usageKey, _prefabPath, getBusyCount(), getIdleCount() );
+#endif
     }
 
     const Component* PrefabPool::resetHierarchy( GameObject& object )
@@ -122,6 +130,7 @@ namespace sw
             pObject = spawnInstance( manager, pInstanceName );
         if ( pObject != nullptr )
             _busyOrder.insertOrAssign( pObject->getHandle(), 0 );
+        recordUsage( manager );
         return pObject;
     }
 
@@ -160,6 +169,7 @@ namespace sw
             return;
         returnToIdle( manager, *pObject );
         trimIdle( manager );
+        recordUsage( manager );
     }
 
     void PrefabPool::returnToIdle( GameObjectManager& manager, GameObject& object )
@@ -202,12 +212,14 @@ namespace sw
             _listIdle.push_back( pObject->getHandle() );
             ++created;
         }
+        recordUsage( manager );
         return created;
     }
 
     void PrefabPool::clear( GameObjectManager& manager )
     {
         manager.destroyGameObjects( _listIdle );
+        recordUsage( manager );
     }
 
     void PrefabPool::destroyAll( GameObjectManager& manager )
@@ -218,5 +230,6 @@ namespace sw
             manager.destroyGameObject( entry._key );
         }
         _busyOrder.clear();
+        recordUsage( manager );
     }
 } // namespace sw

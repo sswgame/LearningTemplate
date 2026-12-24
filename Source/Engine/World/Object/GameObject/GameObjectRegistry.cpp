@@ -901,6 +901,25 @@ namespace sw
         return _componentPoolTable.getOrCreate( pTypeInfo, typeSize, alignment );
     }
 
+#if defined( SW_DO_CHECKS )
+    void GameObjectRegistry::appendPoolUsage( vector<ObjectPoolUsage>& outListUsage ) const
+    {
+        const ScopedSharedLock<shared_mutex> lock{ _mutex };
+        const PoolAllocator::Usage           usage = _poolGameObject.getUsage();
+        outListUsage.push_back( ObjectPoolUsage{ "GameObject", usage._usedBlockCount, usage._capacityBlockCount, uint64{ usage._capacityBlockCount } * usage._blockSize, 0 } );
+        _componentPoolTable.appendPoolUsage( outListUsage );
+    }
+
+    void ComponentPoolTable::appendPoolUsage( vector<ObjectPoolUsage>& outListUsage ) const
+    {
+        for ( const auto& [name, pEntry] : _mapEntry )
+        {
+            const PoolAllocator::Usage usage = pEntry->_pool.getUsage();
+            outListUsage.push_back( ObjectPoolUsage{ name.c_str(), usage._usedBlockCount, usage._capacityBlockCount, uint64{ usage._capacityBlockCount } * usage._blockSize, 0 } );
+        }
+    }
+#endif
+
     void GameObjectRegistry::registerTypedComponent( Component* pComp )
     {
         if ( pComp->_pPoolEntry == nullptr )

@@ -49,6 +49,17 @@ namespace sw
          */
         void clear();
 
+#if defined( SW_DO_CHECKS )
+        /** @brief 지금 블록 사용량입니다(디버그 통계). */
+        struct Usage
+        {
+            uint32 _usedBlockCount;
+            uint32 _capacityBlockCount;
+            size_t _blockSize;
+        };
+        Usage getUsage() const;
+#endif
+
     private:
         struct Chunk
         {
@@ -98,12 +109,13 @@ namespace sw
         FreeNode* _pFreeList SW_GUARDED_BY( _spinLock );
 #if defined( SW_DO_CHECKS )
         /** @brief 청크마다 블록 구역의 시작 주소를 오름차순으로 둔 표입니다(`isOwnedBlockStart`). Memory 층은 Container 아래라 vector 대신 손으로 키운다. */
-        uint8** _ppChunkStart SW_GUARDED_BY( _spinLock );
-        uint32 _chunkCount    SW_GUARDED_BY( _spinLock );
-        uint32 _chunkCapacity SW_GUARDED_BY( _spinLock );
+        uint8** _ppChunkStart  SW_GUARDED_BY( _spinLock );
+        uint32 _chunkCount     SW_GUARDED_BY( _spinLock );
+        uint32 _chunkCapacity  SW_GUARDED_BY( _spinLock );
+        uint32 _usedBlockCount SW_GUARDED_BY( _spinLock );
 #endif
-        SpinLock     _spinLock; ///< 자유 목록 넣기 · 빼기가 포인터 교체라 스핀(청크 할당은 드물고 잠금이 그때 잠든다, 교착 검출 밖)
-        const uint32 _blocksPerChunk;
+        mutable SpinLock _spinLock; ///< 자유 목록 넣기 · 빼기가 포인터 교체라 스핀(청크 할당은 드물고 잠금이 그때 잠든다, 교착 검출 밖)
+        const uint32     _blocksPerChunk;
     };
 } // namespace sw
 
@@ -143,6 +155,10 @@ namespace sw
         {
             _pool.clear();
         }
+
+#if defined( SW_DO_CHECKS )
+        PoolAllocator::Usage getUsage() const { return _pool.getUsage(); }
+#endif
 
     private:
         PoolAllocator _pool;

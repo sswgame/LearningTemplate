@@ -26,6 +26,7 @@ namespace sw
         , _ppChunkStart{ nullptr }
         , _chunkCount{ 0 }
         , _chunkCapacity{ 0 }
+        , _usedBlockCount{ 0 }
 #endif
         , _spinLock{}
         , _blocksPerChunk{ blocksPerChunk }
@@ -87,6 +88,7 @@ namespace sw
 #if defined( SW_DO_CHECKS )
         // 내주는 순간 표시를 지운다. 남겨 두면 다음 반납이 "이미 자유 목록에 있다" 로 잘못 읽는다.
         pNode->_freeMagic = 0;
+        ++_usedBlockCount;
 #endif
         return pNode;
     }
@@ -118,9 +120,18 @@ namespace sw
         pNode->_pNext   = _pFreeList;
 #if defined( SW_DO_CHECKS )
         pNode->_freeMagic = kFreeBlockMagic;
+        --_usedBlockCount;
 #endif
         _pFreeList = pNode;
     }
+
+#if defined( SW_DO_CHECKS )
+    PoolAllocator::Usage PoolAllocator::getUsage() const
+    {
+        const ScopedLock<SpinLock> lock{ _spinLock };
+        return Usage{ _usedBlockCount, _chunkCount * _blocksPerChunk, _blockSize };
+    }
+#endif
 
     void PoolAllocator::clear()
     {
@@ -137,7 +148,8 @@ namespace sw
         _pChunkList = nullptr;
         _pFreeList  = nullptr;
 #if defined( SW_DO_CHECKS )
-        _chunkCount = 0; // 표 자리는 남겨 다음 청크가 다시 쓴다
+        _chunkCount     = 0; // 표 자리는 남겨 다음 청크가 다시 쓴다
+        _usedBlockCount = 0;
 #endif
     }
 

@@ -55,6 +55,35 @@ SW_TEST_CASE( PrefabPoolTest, ReleasedInstanceIsReusedInsteadOfCreated )
     SW_EXPECT_EQUAL( uint64{ 1 }, pool.getCreatedCount().get() );
 }
 
+#if defined( SW_DO_CHECKS )
+/** @brief [PrefabPoolTest] 프리팹 풀의 사용량이 매니저의 풀 통계에 적히고, 모두 지우면 줄이 사라진다 */
+SW_TEST_CASE( PrefabPoolTest, UsageIsRecordedInTheManagerStatistics )
+{
+    GameObjectManager manager;
+    PrefabPool        pool    = PrefabPoolComponentSpawner<>::makePool( 4 );
+    GameObject*       pObject = pool.acquire( manager, "Shot" );
+    SW_REQUIRE_TRUE( pObject != nullptr );
+    SW_EXPECT_EQUAL( 1u, pool.prewarm( manager, 1, "Shot" ) );
+
+    const auto findExternal = [&manager]() -> ObjectPoolUsage
+    {
+        vector<ObjectPoolUsage> listUsage;
+        manager.collectPoolUsage( listUsage );
+        for ( const ObjectPoolUsage& usage : listUsage )
+        {
+            if ( usage._key != 0 )
+                return usage;
+        }
+        return ObjectPoolUsage{ {}, 0, 0, 0, 0 };
+    };
+    SW_EXPECT_EQUAL( uint64{ 1 }, findExternal()._usedCount );
+    SW_EXPECT_EQUAL( uint64{ 2 }, findExternal()._capacityCount );
+
+    pool.destroyAll( manager );
+    SW_EXPECT_EQUAL( uint64{ 0 }, findExternal()._key );
+}
+#endif
+
 /** @brief [PrefabPoolTest] 쉬는 수가 상한이면 돌려받은 인스턴스를 지운다 */
 SW_TEST_CASE( PrefabPoolTest, ReleaseBeyondTheIdleLimitDestroys )
 {
