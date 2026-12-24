@@ -6,9 +6,12 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
+
+#include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
@@ -17,11 +20,6 @@ namespace sw
     class DataPath;
     class JSONValue;
 } // namespace sw
-
-namespace sw::editor
-{
-    struct RawImageData;
-} // namespace sw::editor
 
 namespace sw::editor
 {
@@ -40,6 +38,42 @@ namespace sw::editor
         Cutout,      ///< 알파 컷오프(alphaMode Mask)
         Transparent, ///< 반투명(alphaMode Blend + MATERIAL_BLEND_TRANSLUCENT)
     };
+
+    /**
+     * @brief 툰 머티리얼이 읽는 텍스처 칸입니다. 읽기 · 이미지 모으기 · 쓰기가 모두 이 열거를 돈다.
+     * @details 칸을 더하면 `ToonTextureSlotInfo` 와 읽기 표(`ToonMaterialDef.cpp`)의 줄이 모자라 컴파일이 멈춘다. 예전에는 모으기가 칸을 손으로 나열해 노멀 · 림 · 마스크가 말없이 비었다.
+     */
+    enum class ToonTextureSlot : uint8
+    {
+        BaseColor,       ///< glTF baseColorTexture · 0.x _MainTex
+        Shade,           ///< MToon shadeMultiplyTexture · 0.x _ShadeTexture
+        Emissive,        ///< glTF emissiveTexture · 0.x _EmissionMap
+        Matcap,          ///< MToon matcapTexture · 0.x _SphereAdd
+        Normal,          ///< glTF normalTexture · 0.x _BumpMap
+        RimMultiply,     ///< MToon rimMultiplyTexture · 0.x _RimTexture
+        ShadingShift,    ///< MToon shadingShiftTexture(0.x 에는 없다)
+        OutlineWidth,    ///< MToon outlineWidthMultiplyTexture · 0.x _OutlineWidthTexture
+        UVAnimationMask, ///< MToon uvAnimationMaskTexture · 0.x _UvAnimMaskTexture
+        Count,
+    };
+
+    /**
+     * @struct ToonTextureSlotInfo
+     * @brief 텍스처 칸 하나를 엔진 툰 머티리얼(`toon.material`)의 어느 프로퍼티에 어떤 쓰임으로 담는지입니다.
+     * @details 시프트 · 외곽선 두께 · UV 마스크는 엔진 마스크 한 장(`_maskMap`)의 r · g · b 채널이고 채널마다 세기 프로퍼티가 있다(쓰지 않는 채널은 세기 0).
+     *          색 공간과 채널의 출처: https://github.com/vrm-c/vrm-specification/blob/master/specification/VRMC_materials_mtoon-1.0/README.md
+     */
+    struct ToonTextureSlotInfo
+    {
+        string_view _propertyName;
+        TextureKind _kind{ TextureKind::Color };
+        string_view _maskStrengthName; ///< 마스크 채널 칸이면 그 세기 프로퍼티입니다. 아니면 비어 있습니다
+        uint32      _maskChannel{ 0 }; ///< 엔진 마스크의 채널(MToon 1.0 원본의 채널과 같다)
+
+        [[nodiscard]] bool isMask() const { return _maskStrengthName.empty() == false; }
+        /** @brief 칸 @p slot 의 표 줄입니다. */
+        [[nodiscard]] static const ToonTextureSlotInfo& get( ToonTextureSlot slot );
+    };
 } // namespace sw::editor
 
 namespace sw::editor
@@ -47,45 +81,39 @@ namespace sw::editor
     /**
      * @struct ToonMaterialDef
      * @brief 툰 머티리얼 하나의 값입니다. 이름과 의미는 `toon.hlsl` 의 머티리얼 구조체(MToon 1.0 이름)와 같습니다. 색은 선형입니다.
-     * @details 텍스처는 glTF `textures[]` 번호이며 -1 이면 없다. 파일 경로는 머티리얼을 만들 때(`makeMaterialXML`) 정한다.
+     * @details 텍스처는 glTF `textures[]` 번호이며 없으면 빈 optional 이다. 파일 경로는 머티리얼을 만들 때(`makeMaterialXML`) 정한다.
      */
     struct ToonMaterialDef
     {
-        string           _name;
-        float4           _baseColor{ 1.0f, 1.0f, 1.0f, 1.0f };
-        float4           _shadeColor{ 0.0f, 0.0f, 0.0f, 1.0f };
-        float4           _emissiveColor{ 0.0f, 0.0f, 0.0f, 1.0f };
-        float4           _rimColor{ 0.0f, 0.0f, 0.0f, 1.0f };
-        float4           _matcapColor{ 1.0f, 1.0f, 1.0f, 1.0f };
-        float4           _outlineColor{ 0.0f, 0.0f, 0.0f, 1.0f };
-        float32          _shadingShift{ 0.0f };
-        float32          _shadingToony{ 0.9f };
-        float32          _shadowReceive{ 1.0f };
-        float32          _emissiveStrength{ 1.0f };
-        float32          _rimFresnelPower{ 5.0f };
-        float32          _rimLift{ 0.0f };
-        float32          _rimLightingMix{ 1.0f };
-        float32          _outlineWidth{ 0.0f };
-        float32          _outlineLightingMix{ 1.0f };
-        float32          _outlineMaxDistance{ 1000.0f };
-        float32          _alphaCutoff{ 0.5f };
-        float32          _normalScale{ 1.0f };              ///< glTF normalTexture.scale · 0.x _BumpScale
-        float32          _shadingShiftTextureScale{ 1.0f }; ///< MToon shadingShiftTexture.scale
-        float32          _uvAnimationScrollXSpeed{ 0.0f };  ///< MToon uvAnimationScrollXSpeedFactor(glTF UV / 초)
-        float32          _uvAnimationScrollYSpeed{ 0.0f };  ///< MToon uvAnimationScrollYSpeedFactor(glTF UV / 초, v 는 아래가 +)
-        float32          _uvAnimationRotationSpeed{ 0.0f }; ///< MToon uvAnimationRotationSpeedFactor(라디안 / 초, UV 중심 (0.5, 0.5) 기준)
-        optional<uint32> _baseColorTexture;
-        optional<uint32> _shadeTexture;
-        optional<uint32> _emissiveTexture;
-        optional<uint32> _matcapTexture;
-        optional<uint32> _normalTexture;          ///< glTF normalTexture · 0.x _BumpMap
-        optional<uint32> _shadingShiftTexture;    ///< MToon shadingShiftTexture
-        optional<uint32> _rimMultiplyTexture;     ///< MToon rimMultiplyTexture · 0.x _RimTexture
-        optional<uint32> _outlineWidthTexture;    ///< MToon outlineWidthMultiplyTexture · 0.x _OutlineWidthTexture
-        optional<uint32> _uvAnimationMaskTexture; ///< MToon uvAnimationMaskTexture · 0.x _UvAnimMaskTexture(b 채널)
-        ToonOutlineMode  _outlineMode{ ToonOutlineMode::None };
-        ToonAlphaMode    _alphaMode{ ToonAlphaMode::Opaque };
-        uint8            _bTwoSided{ SW_FALSE };
+        string          _name;
+        float4          _baseColor{ 1.0f, 1.0f, 1.0f, 1.0f };
+        float4          _shadeColor{ 0.0f, 0.0f, 0.0f, 1.0f };
+        float4          _emissiveColor{ 0.0f, 0.0f, 0.0f, 1.0f };
+        float4          _rimColor{ 0.0f, 0.0f, 0.0f, 1.0f };
+        float4          _matcapColor{ 1.0f, 1.0f, 1.0f, 1.0f };
+        float4          _outlineColor{ 0.0f, 0.0f, 0.0f, 1.0f };
+        float32         _shadingShift{ 0.0f };
+        float32         _shadingToony{ 0.9f };
+        float32         _shadowReceive{ 1.0f };
+        float32         _emissiveStrength{ 1.0f };
+        float32         _rimFresnelPower{ 5.0f };
+        float32         _rimLift{ 0.0f };
+        float32         _rimLightingMix{ 1.0f };
+        float32         _outlineWidth{ 0.0f };
+        float32         _outlineLightingMix{ 1.0f };
+        float32         _outlineMaxDistance{ 1000.0f };
+        float32         _alphaCutoff{ 0.5f };
+        float32         _normalScale{ 1.0f };              ///< glTF normalTexture.scale · 0.x _BumpScale
+        float32         _shadingShiftTextureScale{ 1.0f }; ///< MToon shadingShiftTexture.scale
+        float32         _uvAnimationScrollXSpeed{ 0.0f };  ///< MToon uvAnimationScrollXSpeedFactor(glTF UV / 초)
+        float32         _uvAnimationScrollYSpeed{ 0.0f };  ///< MToon uvAnimationScrollYSpeedFactor(glTF UV / 초, v 는 아래가 +)
+        float32         _uvAnimationRotationSpeed{ 0.0f }; ///< MToon uvAnimationRotationSpeedFactor(라디안 / 초, UV 중심 (0.5, 0.5) 기준)
+        ToonOutlineMode _outlineMode{ ToonOutlineMode::None };
+        ToonAlphaMode   _alphaMode{ ToonAlphaMode::Opaque };
+        uint8           _bTwoSided{ SW_FALSE };
+        uint8           _bMaskInRed{ SW_FALSE }; ///< 마스크 원본을 모두 r 채널에서 읽는다(0.x). 거짓이면 1.0 의 r · g · b 배치다
+        /** @brief 칸마다의 glTF 텍스처 번호입니다. */
+        EnumArray<ToonTextureSlot, optional<uint32>> _arrTexture;
 
         // VRM 머티리얼 읽기와 엔진 툰 머티리얼 쓰기를 담당합니다. 모든 함수가 static 입니다. 지원하는 키의 기준은 리플렉션 구조체(`GltfMaterialParams.h` · `VrmMtoon1Params.h`)이고,
         // 0.x 셰이더 프로퍼티 표도 `Vrm0Mtoon*Params` 칸이다. 원본은 바깥 도구(UniVRM)가 쓴 파일이라 모르는 키 · 지원하지 않는 값
@@ -107,20 +135,10 @@ namespace sw::editor
 
         /**
          * @brief 엔진 툰 머티리얼을 템플릿으로 @p desc 의 값을 넣은 `.material` 문자열을 만듭니다. 템플릿을 파싱하지 못하거나 템플릿에 쓸 프로퍼티가 없으면 빈 문자열입니다.
-         * @param listTexturePath glTF 텍스처 번호에서 색 텍스처 에셋 경로(DDS)로의 대응입니다. 비어 있는 항목은 그 텍스처가 없는 것으로 씁니다.
-         * @param listNormalPath 같은 번호의 노멀 쓰임 경로입니다.
-         * @param maskPath `packMaskImage` 로 합친 마스크의 경로입니다. 비면 마스크가 없는 머티리얼입니다.
+         * @param arrTexturePath 칸마다의 에셋 경로(DDS)입니다. 비어 있으면 그 텍스처가 없는 것으로 씁니다. 마스크 칸 셋은 묶은 한 장의 경로를 함께 가리킵니다.
          * @param templateText 툰 머티리얼 템플릿의 글입니다(`EngineDefaultAssets::_toonMaterialTemplate`). 부르는 쪽이 모델마다 한 번 읽어 머티리얼마다 넘긴다 — 머티리얼마다 읽으면 같은 파일을 머티리얼 수만큼 연다.
          */
-        static string makeMaterialXML( const ToonMaterialDef& desc, const vector<string>& listTexturePath, const vector<string>& listNormalPath, string_view maskPath,
-                                       string_view templateText );
-
-        /**
-         * @brief 마스크 셋을 `toon.hlsl` 의 `_toonMaskMap` 한 장으로 합칩니다 — r = 셰이딩 시프트의 r, g = 외곽선 두께의 g, b = UV 애니메이션의 b, a = 255.
-         * @details 없는 원본의 채널은 셰이더가 마스크 없이 내던 값(r 0 · g 1 · b 1)입니다. 크기는 가장 큰 원본이고 작은 원본은 최근접으로 늘립니다.
-         * @return 셋 다 없으면 false 입니다(@p outMask 는 빕니다).
-         */
-        [[nodiscard]] static bool packMaskImage( const RawImageData* pShift, const RawImageData* pOutline, const RawImageData* pUVMask, RawImageData& outMask );
+        static string makeMaterialXML( const ToonMaterialDef& desc, const EnumArray<ToonTextureSlot, string>& arrTexturePath, string_view templateText );
     };
 
     /**

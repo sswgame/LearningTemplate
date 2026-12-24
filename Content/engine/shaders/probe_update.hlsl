@@ -23,7 +23,7 @@
  * 소비 셰이더(lighting.hlsli LightData::sampleProbeVolume)가 체비쇼프 가시성으로 벽 너머 프로브를 줄인다. 거리²가 0 인 텍셀은 아직 모르는 것이다.
  *
  * 바인딩 계약: 읽기 t0 라이트(g_SwLights 와 같은 버퍼) · t1 입력 행(g_ProbeParams) · t2 복셀 단어(볼륨들의 비트 격자와 발광 순위를 이어 붙임), 쓰기 u0 기록(float4, 프로브마다 kHistoryFloat4Count) · u1 프로브 버퍼.
- * 입력 행 배치는 아래 kRow*, C++: FrameRenderer::dispatchProbeUpdate(RealtimeProbeUpdater) — dispatchThreads( 총 프로브 수를 한 줄 kThreadsPerRow 로 접은 x, y, 1 ).
+ * 입력 행 배치는 아래 kRow*, C++: RealtimeProbeUpdater::makeParamRows · dispatch —dispatchThreads( 총 프로브 수를 한 줄 kThreadsPerRow 로 접은 x, y, 1 ).
  */
 
 SW_DECLARE_STRUCTURED_BUFFER( LightData, g_ProbeLights, 0 );
@@ -56,7 +56,7 @@ static const float kSurfaceOffset   = 0.05f;                     // 닿은 칸 �
 static const float kParallelEpsilon = SW_VOXEL_PARALLEL_EPSILON; // 광선 방향 성분이 이보다 작으면 그 축은 평행(C++ SceneVoxelReference 와 같은 값)
 static const float kFarDistance     = 1.0e30f;
 
-// SH9 기저 상수(SphericalHarmonics.cpp 의 Band0/1/2 — 1/(2√π), √3/(2√π), √15/(2√π), √5/(4√π), √15/(4√π)).
+// SH9 기저 상수(1/(2√π), √3/(2√π), √15/(2√π), √5/(4√π), √15/(4√π)). C++ SH9Color::computeBasis 는 셰이더를 못 보는 Core 라 값이 두 벌이다 — ShaderConstantPairsTest 가 견준다.
 static const float kBand0  = 0.2820947918f;
 static const float kBand1  = 0.4886025119f;
 static const float kCross  = 1.0925484306f;

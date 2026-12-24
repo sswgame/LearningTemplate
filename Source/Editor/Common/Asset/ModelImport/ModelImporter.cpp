@@ -354,7 +354,7 @@ namespace sw::editor
                 ModelImportUtil::ImportMesh body;
                 const bool                  bSections = listSectionMaterialName.empty() == false;
                 // 머티리얼(구간 머티리얼 · 텍스처 PBR 머티리얼 하나)이 색 계수를 가지면 정점에 굽지 않는다 — 두 번 곱한다(정적 모델과 같은 규칙)
-                const bool bPBRMaterial  = bSections == false && rule._bImportMaterials == SW_TRUE && ModelImportMaterial::findTexturedPBRMaterial( data ) != nullptr;
+                const bool bPBRMaterial  = bSections == false && rule._bImportMaterials == SW_TRUE && ModelImportMaterial::findPBRMaterial( data ) != nullptr;
                 body._bBakeMaterialColor = bSections == false && bPBRMaterial == false;
                 if ( bPBRMaterial && ModelImportMaterial::readPBRMaterial( data, sourcePath, outResult ) == false )
                     return false;
@@ -664,7 +664,7 @@ namespace sw::editor
                 const bool                  bSections = listSectionMaterialName.empty() == false;
                 ModelImportUtil::ImportMesh merged;
                 // 머티리얼(구간 머티리얼 · 텍스처 PBR 머티리얼 하나)이 색 계수를 가지면 정점에 굽지 않는다 — 두 번 곱한다
-                merged._bBakeMaterialColor = bSections == false && ( rule._bImportMaterials == SW_FALSE || ModelImportMaterial::findTexturedPBRMaterial( data ) == nullptr );
+                merged._bBakeMaterialColor = bSections == false && ( rule._bImportMaterials == SW_FALSE || ModelImportMaterial::findPBRMaterial( data ) == nullptr );
                 for ( const cgltf_node* pRoot : listRoot )
                 {
                     if ( ModelImportGeometry::appendNode( *pRoot, merged ) == false )
@@ -752,16 +752,17 @@ namespace sw::editor
              */
             [[nodiscard]] static bool makeImpostorSurface( const ModelImportPBRMaterial& pbr, string_view sourcePath, MeshImpostorSurface& outSurface )
             {
-                outSurface              = MeshImpostorSurface{};
-                outSurface._baseColor   = pbr._baseColor;
-                outSurface._alphaCutoff = pbr._bAlphaCutoff == SW_TRUE ? pbr._alphaCutoff : 0.0f;
-                if ( pbr._albedo._bytes.empty() )
+                outSurface                       = MeshImpostorSurface{};
+                outSurface._baseColor            = pbr._baseColor;
+                outSurface._alphaCutoff          = pbr._bAlphaCutoff == SW_TRUE ? pbr._alphaCutoff : 0.0f;
+                const ModelImportTexture& albedo = pbr._arrTexture[PBRTextureSlot::Albedo];
+                if ( albedo._bytes.empty() )
                     return true;
                 RawImageData image;
-                if ( RawImageData::loadImageFromMemory( pbr._albedo._bytes.data(), pbr._albedo._bytes.size(), image ) == false )
+                if ( RawImageData::loadImageFromMemory( albedo._bytes.data(), albedo._bytes.size(), image ) == false )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.ImpostorAlbedoUnreadable", "glTF '%#': albedo image '%#' of material '%#' cannot be decoded for the impostor bake", sourcePath,
-                                     pbr._albedo._fileStem.c_str(), pbr._name.c_str() );
+                                     albedo._fileStem.c_str(), pbr._name.c_str() );
                     return false;
                 }
                 outSurface._listTexel = std::move( image._bytes );

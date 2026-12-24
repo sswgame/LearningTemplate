@@ -37,8 +37,8 @@ float4 loadWorldColumn( uint index )
     return asfloat( SW_ROOT( g_Root )._worldColumn[index] );
 }
 
-static const uint kParticleFlagAdditive   = 1u;                          // 더하기 — 알파를 0 으로 낸다
-static const uint kParticleFlagRibbon     = 2u;                          // 띠 — 인스턴스가 이웃 입자 둘을 잇는 마디다
+static const uint kParticleFlagAdditive   = SW_PARTICLE_FLAG_ADDITIVE;   // 더하기 — 알파를 0 으로 낸다
+static const uint kParticleFlagRibbon     = SW_PARTICLE_FLAG_RIBBON;     // 띠 — 인스턴스가 이웃 입자 둘을 잇는 마디다
 static const uint kParticleAlignmentShift = SW_PARTICLE_ALIGNMENT_SHIFT; // 정렬이 시작하는 비트(C++ VFXParticleRenderer::kRootFlagAlignmentShift)
 static const uint kParticleAlignmentMask  = SW_PARTICLE_ALIGNMENT_MASK;
 static const uint kParticleOrderShift     = SW_PARTICLE_ORDER_SHIFT; // 순서 구간이 시작하는 비트(C++ VFXParticleRenderer::kRootFlagOrderShift) — 루트 상수 16 칸이 다 차서 플래그와 함께 싣는다

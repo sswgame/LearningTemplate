@@ -31,6 +31,7 @@ namespace sw
         AlphaCutoff,       ///< 알파 컷 문턱
         EmissiveColor,     ///< 발광 색
         EmissiveStrength,  ///< 발광 세기
+        EmissiveMap,       ///< 발광 텍스처
         Count,
     };
 
@@ -56,6 +57,7 @@ namespace sw
             {      MaterialStandardProperty::AlphaCutoff,       "_alphaCutoff"},
             {    MaterialStandardProperty::EmissiveColor,     "_emissiveColor"},
             { MaterialStandardProperty::EmissiveStrength,  "_emissiveStrength"},
+            {      MaterialStandardProperty::EmissiveMap,       "_emissiveMap"},
         } );
     };
 } // namespace sw

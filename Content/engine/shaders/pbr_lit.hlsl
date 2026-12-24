@@ -8,6 +8,8 @@
  *          머티리얼 define: `MATERIAL_ALPHA_CUTOFF`(glTF alphaMode MASK — 잎 · 꽃) · `MATERIAL_TWO_SIDED`(glTF doubleSided — 컬링은 PSO 변형이 끄고 뒷면 노멀은 뼈대가 뒤집는다) ·
  *          `MATERIAL_DISPLACEMENT`(높이 맵 변위 — 헐 · 도메인이 붙은 변형으로 윤곽까지 바뀐다, material_displacement.hlsli).
  *          변위가 없는 변형(GL · 웹 · 모바일)의 깊이감은 시차 오클루전(_parallaxHeightRatio — 같은 높이 맵)과 디테일 맵(_detailTiling)이 낸다(SurfaceFunction 시차 · 디테일 절).
+ *          발광(_emissiveColor × _emissiveStrength × _emissiveMap)은 머티리얼의 surfaceModel 이 Emissive 일 때만 더한다. Lit 변형은 발광 텍스처를 읽지 않는다.
+ *          출처: glTF 2.0 material.emissiveFactor · emissiveTexture, KHR_materials_emissive_strength(https://github.com/KhronosGroup/glTF).
  *          가림(ORM R)은 간접광(앰비언트 · 프로브)에만 든다(SW_MATERIAL_OCCLUSION — 직접광은 그림자가 가린다, 언리얼 · 유니티 · Godot 과 같다).
  */
 #include "lighting.hlsli"
@@ -41,14 +43,19 @@ SW_MATERIAL_BEGIN
     float _detailTiling; // 디테일 UV = 메시 UV × 이 값
     float _detailAlbedoStrength;
     float _detailNormalScale;
-    // 원소 크기를 16 의 배수로 — DX 의 촘촘한 간격과 GL std430 배열 간격이 같아야 한다(ShaderBindingValidator::validateStructuredElementLayouts). 머티리얼 속성이 아니다
-    SW_MATERIAL_PADDING( 0 );
-    SW_MATERIAL_PADDING( 1 );
+    // 발광(surfaceModel Emissive 일 때만 읽는다). 텍스처가 없으면 흰색이라 색 × 세기다
+    uint  _emissiveMap;
+    float _emissiveStrength;
+    // 구조체는 float4 여덟 개(128 바이트)다 — DX 의 촘촘한 간격과 GL std430 배열 간격이 같아야 한다(ShaderBindingValidator::validateStructuredElementLayouts). 칸을 더하면 16 의 배수로 채운다
+    float4 _emissiveColor;
 }
 SW_MATERIAL_END
 
 #define SW_MATERIAL_DEFAULT_LIGHTING
 #define SW_MATERIAL_OCCLUSION
+#if defined( MATERIAL_SURFACE_MODEL_EMISSIVE )
+    #define SW_MATERIAL_EMISSIVE
+#endif
 #define SW_MATERIAL_DEFAULT_VARYINGS
 #if !defined( SW_PASS_SHADOW ) && !defined( SW_PASS_DEPTH_PREPASS )
     #define SW_MATERIAL_USES_TANGENT
@@ -69,23 +76,45 @@ void computeWorldAlignedUV( float3 worldPosition, float3 normal, float tileSize,
     outTangent      = SurfaceFunction::computeTriplanarFaceTangent( normal, axis );
 }
 
-MaterialSurface computeMaterialSurface( PixelContext context )
+/**
+ * @brief 메시 UV 를 이 머티리얼이 텍스처를 읽을 자리로 옮깁니다(월드 축 정렬 투영 · 시차 오클루전). 표면과 발광이 같은 자리를 읽습니다.
+ * @param outUVDx 시차로 옮기기 전 UV 의 화면 미분입니다(@p outUVDy 도).
+ */
+void applySurfaceUV( inout PixelContext inoutContext, out float2 outUVDx, out float2 outUVDy )
 {
 #if defined( SW_MATERIAL_USES_TANGENT )
-    if ( context._material._worldTileSize > 0.0f )
-        computeWorldAlignedUV( context._worldPosition, context._normal, context._material._worldTileSize, context._uv, context._tangent );
+    if ( inoutContext._material._worldTileSize > 0.0f )
+        computeWorldAlignedUV( inoutContext._worldPosition, inoutContext._normal, inoutContext._material._worldTileSize, inoutContext._uv, inoutContext._tangent );
 #endif
     // 머티리얼 값 분기 안의 읽기는 이 미분으로 고른다 — WGSL 은 비균일 흐름의 미분 · 암시 밉 읽기를 거절한다.
-    const float2 uvDx = ddx( context._uv );
-    const float2 uvDy = ddy( context._uv );
+    outUVDx = ddx( inoutContext._uv );
+    outUVDy = ddy( inoutContext._uv );
 #if defined( SW_MATERIAL_USES_TANGENT ) && !defined( MATERIAL_DISPLACEMENT )
-    if ( context._material._parallaxHeightRatio > 0.0f && context._material._displacementMap != kInvalidIndex )
+    if ( inoutContext._material._parallaxHeightRatio > 0.0f && inoutContext._material._displacementMap != kInvalidIndex )
     {
-        const float3 tangentView = computeTangentView( View::computeToView( context._worldPosition ), context._normal, context._tangent );
-        context._uv              = SurfaceFunction::computeParallaxOcclusionUV( context._material._displacementMap, context._uv, uvDx, uvDy, tangentView, context._material._parallaxHeightRatio,
-                                                                                context._material._displacementMidLevel, context._material._parallaxMinSteps, context._material._parallaxMaxSteps );
+        const float3 tangentView = computeTangentView( View::computeToView( inoutContext._worldPosition ), inoutContext._normal, inoutContext._tangent );
+        inoutContext._uv         = SurfaceFunction::computeParallaxOcclusionUV( inoutContext._material._displacementMap, inoutContext._uv, outUVDx, outUVDy, tangentView,
+                                                                                inoutContext._material._parallaxHeightRatio, inoutContext._material._displacementMidLevel,
+                                                                                inoutContext._material._parallaxMinSteps, inoutContext._material._parallaxMaxSteps );
     }
 #endif
+}
+
+#if defined( SW_MATERIAL_EMISSIVE )
+float3 computeMaterialEmissive( PixelContext context )
+{
+    float2 uvDx;
+    float2 uvDy;
+    applySurfaceUV( context, uvDx, uvDy );
+    return context._material._emissiveColor.rgb * context._material._emissiveStrength * MaterialTexture::sampleIndex( context._material._emissiveMap, context._uv ).rgb;
+}
+#endif
+
+MaterialSurface computeMaterialSurface( PixelContext context )
+{
+    float2 uvDx;
+    float2 uvDy;
+    applySurfaceUV( context, uvDx, uvDy );
     const float4 albedoTexture = MaterialTexture::sampleIndex( context._material._albedoMap, context._uv );
     // ORM 이 없으면(kInvalidIndex · bindless 에뮬 백엔드) 흰색이라 가림 1 · 거칠기 · 금속도는 머티리얼 값 그대로다.
     const float3 orm       = MaterialTexture::sampleIndex( context._material._ormMap, context._uv ).rgb;

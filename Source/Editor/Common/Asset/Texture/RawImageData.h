@@ -41,8 +41,11 @@ namespace sw::editor
          */
         void dilateTransparentColor();
 
-        /** @brief @p source 의 R 채널을 이 이미지의 @p targetChannel(0..3) 에 넣습니다. 크기가 다르면 false 이고 아무것도 바꾸지 않습니다(채널 팩). */
-        [[nodiscard]] bool copyChannelFrom( const RawImageData& source, uint32 targetChannel );
+        /** @brief @p source 의 @p sourceChannel(0..3) 을 이 이미지의 @p targetChannel(0..3) 에 넣습니다. 크기가 다르면 false 이고 아무것도 바꾸지 않습니다(채널 팩). */
+        [[nodiscard]] bool copyChannelFrom( const RawImageData& source, uint32 sourceChannel, uint32 targetChannel );
+
+        /** @brief 이중 선형으로 @p width × @p height 크기로 바꾼 사본입니다. 채널마다 따로 섞으며(선형 데이터용) 가장자리는 끝 텍셀을 씁니다. 크기가 같으면 그대로 베낍니다. */
+        [[nodiscard]] RawImageData makeResized( int32 width, int32 height ) const;
 
         /**
          * @brief 이미지 머리만 읽어 크기를 봅니다(디코드하지 않는다). 아래 디코드 셋이 먼저 부른다.

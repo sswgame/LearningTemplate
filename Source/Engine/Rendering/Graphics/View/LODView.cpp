@@ -4,17 +4,21 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
+
 namespace sw
 {
     namespace
     {
         struct LODViewInternal
         {
-            /** @brief 경계 구 자리의 투영 항입니다. 눈이 구 안이거나 클립 w 가 0 이하면 `_bMeasurable` 이 false 다. */
+            /** @brief 경계 구 자리의 투영 항입니다. 눈이 구 안이거나 클립 w 가 하한(`SW_LOD_MIN_CLIP_W`) 이하면 `_bMeasurable` 이 false 다. */
             struct SphereProjection
             {
                 float32 _clipW{ 0.0f };
                 float32 _scaleY{ 0.0f };
+                float32 _eyeDistance{ 0.0f }; ///< 눈에서 구 중심까지의 거리
+                bool    _bEyeInside{ false };
                 bool    _bMeasurable{ false };
             };
 
@@ -23,9 +27,10 @@ namespace sw
                 float32          arrDepthRow[4];
                 SphereProjection result{};
                 LODView::computeProjectionTerms( view._viewProj, arrDepthRow, result._scaleY );
-                result._clipW         = center._x * arrDepthRow[0] + center._y * arrDepthRow[1] + center._z * arrDepthRow[2] + arrDepthRow[3];
-                const bool bEyeInside = ( center - view._position ).getLengthSquared() <= radius * radius;
-                result._bMeasurable   = bEyeInside == false && result._clipW > MathUtil::kEpsilon;
+                result._clipW       = center._x * arrDepthRow[0] + center._y * arrDepthRow[1] + center._z * arrDepthRow[2] + arrDepthRow[3];
+                result._eyeDistance = ( center - view._position ).getLength();
+                result._bEyeInside  = result._eyeDistance <= radius;
+                result._bMeasurable = result._bEyeInside == false && result._clipW > SW_LOD_MIN_CLIP_W;
                 return result;
             }
         };
@@ -45,9 +50,10 @@ namespace sw
         if ( view._frustum.overlapsSphere( center, radius ) == false )
             return MathUtil::kMaxFloat;
         const LODViewInternal::SphereProjection projection = LODViewInternal::projectSphere( view, center, radius );
-        if ( projection._bMeasurable == false || projection._scaleY <= 0.0f )
+        if ( projection._bEyeInside || projection._scaleY <= 0.0f )
             return 0.0f;
-        return errorNDC * projection._clipW / projection._scaleY;
+        const float32 depth = projection._bMeasurable ? projection._clipW : projection._eyeDistance;
+        return errorNDC * depth / projection._scaleY;
     }
 
     float32 LODViewSet::computeScreenSize( const float3& center, float32 radius ) const
@@ -70,7 +76,7 @@ namespace sw
             if ( view._frustum.overlapsSweptSphere( center, radius, shadowEnd, endRadius ) == false )
                 return;
             const LODViewInternal::SphereProjection projection = LODViewInternal::projectSphere( view, center, radius );
-            const float32                           depth      = projection._bMeasurable ? projection._clipW : MathUtil::max( ( center - view._position ).getLength(), radius );
+            const float32                           depth      = projection._bMeasurable ? projection._clipW : MathUtil::max( projection._eyeDistance, radius );
             screenSize                                         = MathUtil::max( screenSize, depth > MathUtil::kEpsilon ? radius * projection._scaleY / depth : 1.0f );
         };
         for ( const LODView& view : _listView )

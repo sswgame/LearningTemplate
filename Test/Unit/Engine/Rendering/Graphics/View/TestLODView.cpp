@@ -23,4 +23,12 @@ SW_TEST_CASE( LODViewTest, OutsideFrustumIsZeroAndEyeInsideIsOne )
     SW_EXPECT_EQUAL( 1.0f, LODView::computeScreenSize( view, float3{ 0.0f, 0.0f, -10.0f }, 1.0f ) ); // 눈이 구 안
 }
 
+/** @brief [LODViewTest] 구 중심이 카메라 뒤인데 절두체에 걸치면 허용 오차를 눈까지의 거리로 잰다(gpu_cull.hlsl computeViewDepth 와 같은 식). 눈이 구 안이면 0 이다 */
+SW_TEST_CASE( LODViewTest, AllowedErrorBehindCameraUsesEyeDistance )
+{
+    const LODView view = test::LODTestView::make( 100.0f );
+    SW_EXPECT_NEAR( 0.01f * MathUtil::sqrt( 1.01f ), LODView::computeAllowedError( view, float3{ 1.0f, 0.0f, -10.1f }, 0.9f, 0.01f ), 1.0e-5f );
+    SW_EXPECT_EQUAL( 0.0f, LODView::computeAllowedError( view, float3{ 1.0f, 0.0f, -10.1f }, 1.1f, 0.01f ) );
+}
+
 SW_TEST_FILE_END()

@@ -2,8 +2,7 @@
 <!-- 셀 셰이딩(툰) 머티리얼 — VRM MToon 1.0 의 파라미터 체계(toon.hlsl). 프로퍼티 이름 · 타입은 toon.hlsl 의 SW_MATERIAL 구조체와 같다.
      정적 스위치: Outline(MATERIAL_OUTLINE — 메시 외곽선 패스가 이 머티리얼을 그린다). 런타임에 바꿀 수 있는 스위치다(bShaderFeature="0" — 켬 · 끔 둘 다 쿠킹).
      알파 컷오프는 alphaMode="Mask", 양면은 cullMode="None" twoSidedLighting="true" 칸이다. 반투명은 alphaMode="Blend" + _alwaysDefines 의 MATERIAL_BLEND_TRANSLUCENT.
-     surfaceModel="Toon" 이 MATERIAL_FORWARD_ONLY 를 낸다 — 디퍼드의 G버퍼 패스가 이 머티리얼을 빼고 ForwardOnlyOpaque 패스가 포워드로 그린다(그 define 을 직접 적으면 읽기 오류다).
-     텍스처 칸은 WebGPU(단계 텍스처 16) 예산 10 이하여야 한다 — 넘으면 웹 쿠킹이 멈춘다. 마스크 셋(셰이딩 시프트 r · 외곽선 두께 g · UV 애니메이션 b)은 _toonMaskMap 한 칸이다. -->
+     surfaceModel="Toon" 이 MATERIAL_FORWARD_ONLY 를 낸다 — 디퍼드의 G버퍼 패스가 이 머티리얼을 빼고 ForwardOnlyOpaque 패스가 포워드로 그린다(그 define 을 직접 적으면 읽기 오류다). -->
 <MaterialDef formatVersion="0" name="Toon" shaderPath="guid:6a49f8df0ae54c2e9ac90cb2dccf2cf2" surfaceModel="Toon" alphaMode="Opaque">
 	<_properties>
 		<item name="_baseColor" type="Color" defaultValue="1 1 1 1" displayName="Base Color" group="Shading" bHdr="0" bSrgb="1"/>
@@ -29,13 +28,15 @@
 		<item name="_emissiveMap" type="Texture2D" displayName="Emissive" group="Emission" bSrgb="1"/>
 		<item name="_matcapMap" type="Texture2D" displayName="MatCap" group="Rim" bSrgb="1"/>
 		<item name="_normalScale" type="Range" defaultValue="1" min="0.0" max="4.0" displayName="Normal Scale" group="Surface"/>
-		<item name="_shadingShiftTextureScale" type="Range" defaultValue="1" min="-2.0" max="2.0" displayName="Shading Shift Texture Scale" group="Shading"/>
+		<item name="_shadingShiftTextureScale" type="Range" defaultValue="0" min="-2.0" max="2.0" displayName="Shading Shift Mask Scale (mask r)" group="Shading"/>
 		<item name="_normalMap" type="Texture2D" displayName="Normal" group="Surface" bSrgb="0"/>
-		<item name="_toonMaskMap" type="Texture2D" displayName="Toon Mask (R shift, G outline, B UV anim)" group="Surface" bSrgb="0"/>
+		<item name="_maskMap" type="Texture2D" displayName="Mask (r shading shift, g outline width, b UV animation)" group="Surface" bSrgb="0"/>
 		<item name="_rimMultiplyMap" type="Texture2D" displayName="Rim Multiply" group="Rim" bSrgb="1"/>
+		<item name="_outlineWidthMaskStrength" type="Range" defaultValue="0" min="0.0" max="1.0" displayName="Outline Width Mask Strength (mask g)" group="Outline"/>
 		<item name="_uvAnimationScrollSpeedX" type="Range" defaultValue="0" min="-10.0" max="10.0" displayName="UV Scroll X Speed (UV/s)" group="UV Animation"/>
 		<item name="_uvAnimationScrollSpeedY" type="Range" defaultValue="0" min="-10.0" max="10.0" displayName="UV Scroll Y Speed (UV/s)" group="UV Animation"/>
 		<item name="_uvAnimationRotationSpeed" type="Range" defaultValue="0" min="-10.0" max="10.0" displayName="UV Rotation Speed (rad/s)" group="UV Animation"/>
+		<item name="_uvAnimationMaskStrength" type="Range" defaultValue="0" min="0.0" max="1.0" displayName="UV Animation Mask Strength (mask b)" group="UV Animation"/>
 		<item name="_hairBandColor" type="Color" defaultValue="1 1 1 0" displayName="Hair Band Color (a = strength)" group="Hair" bHdr="1" bSrgb="1"/>
 		<item name="_faceForward" type="Vector4" defaultValue="0 0 1 0" displayName="Face Forward (object space)" group="Face"/>
 		<item name="_hairBandHeight" type="Range" defaultValue="0.45" min="-1.0" max="1.0" displayName="Hair Band Height" group="Hair"/>

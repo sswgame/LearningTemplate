@@ -282,8 +282,9 @@ class ShaderSyntaxCommand(Command):
                                  timeout_seconds=PLAN_TIMEOUT_SECONDS)
             if not result.succeeded or not plan_file.is_file():
                 reason = f"{PLAN_TIMEOUT_SECONDS} 초 안에 끝나지 않아 끊었다" if result.timed_out else f"App 종료 코드 {result.return_code}"
-                print(f"[shader-syntax] 본 트리 App({app})이 컴파일 계획을 쓰지 못했다({reason}). 이 명령은 빌드하지 않는다. "
-                      "App 이 -shader-plan 을 모르는 옛 판이면 통합 담당이 본 트리를 지은 뒤 다시 돈다", result.stdout[-800:], sep="\n")
+                # 끝 글은 종료 로그뿐이라 까닭이 묻힌다. 오류 줄을 먼저 찍는다.
+                print(f"[shader-syntax] 본 트리 App({app})이 컴파일 계획을 쓰지 못했다({reason}, 코드의 뜻은 Config/Engine/ProcessExitCodes.json). 이 명령은 빌드하지 않는다. "
+                      "본 트리를 짓는 중이거나 App 이 옛 판이면 빌드가 끝난 뒤 다시 돈다", *read_problems(result.stdout), sep="\n")
                 return None
         plan = read_json(plan_file)
         if "formatDefines" not in plan:

@@ -26,9 +26,9 @@ namespace sw
         {
             static_assert( sizeof( shadermath::ParticleRootConstants::_worldColumn ) == VFXGPUSimulation::kWorldColumnWordCount * sizeof( uint32 ),
                            "루트 상수의 열 칸이 writeWorldColumns 가 쓰는 단어 수와 같아야 한다" );
-            /** @brief 플래그 칸의 비트입니다(particle.hlsl 의 kParticleFlag* 와 같다). 비트 2 · 3 은 정렬, 위 비트는 순서 구간이다. */
-            static constexpr uint32 kFlagAdditive  = 1u << 0;
-            static constexpr uint32 kFlagRibbon    = 1u << 1;
+            /** @brief 플래그 칸의 비트입니다(particle.hlsl 의 kParticleFlag* 와 같은 정의). 비트 2 · 3 은 정렬, 위 비트는 순서 구간이다. */
+            static constexpr uint32 kFlagAdditive  = SW_PARTICLE_FLAG_ADDITIVE;
+            static constexpr uint32 kFlagRibbon    = SW_PARTICLE_FLAG_RIBBON;
             static constexpr uint32 kAlignmentMask = SW_PARTICLE_ALIGNMENT_MASK;
             static_assert( static_cast<uint32>( VFXSpriteAlignment::Horizontal ) <= kAlignmentMask, "sprite alignment does not fit its two flag bits" );
             static_assert( kFlagRibbon < ( 1u << VFXParticleRenderer::kRootFlagAlignmentShift ), "particle flags overlap the alignment bits" );

@@ -22,5 +22,28 @@ namespace sw::test
                 std::ignore = FileUtil::readTextFile( projectRoot.join( "Content/engine/shaders" ).join( pFileName ), text ).has_value();
             return text;
         }
+
+        /** @brief @p text 에서 @p name 뒤의 값(공백 다음 첫 토큰 — `#define 이름 값` · `이름 = 값u;`)을 읽습니다. 정렬 공백은 포매터가 바꾸므로 토큰만 본다. */
+        static string findTokenAfter( const string& text, const string& name )
+        {
+            const size_t namePosition = text.find( name );
+            if ( namePosition == string::npos )
+                return string{};
+            size_t     cursor      = namePosition + name.size();
+            const auto isSeparator = []( utf8 character )
+            { return character == ' ' || character == '='; };
+            const auto isValueChar = []( utf8 character )
+            { return character > ' ' && character != ';'; };
+            while ( cursor < text.size() && isSeparator( text[cursor] ) )
+            {
+                ++cursor;
+            }
+            size_t end = cursor;
+            while ( end < text.size() && isValueChar( text[end] ) ) // 공백 · 줄 끝(제어 문자)에서 멈춘다
+            {
+                ++end;
+            }
+            return text.substr( cursor, end - cursor );
+        }
     };
 } // namespace sw::test

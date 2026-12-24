@@ -3,7 +3,8 @@
      ORM 맵은 glTF 배치(R 가림 · G 거칠기 · B 금속도), 노멀 맵은 OpenGL 방향(+Y 위)이다. 거칠기 · 금속도 값은 맵에 곱한다(glTF factor).
      glTF alphaMode MASK 는 alphaMode="Mask"(알파가 _alphaCutoff 보다 작으면 버린다), doubleSided 는 cullMode="None" twoSidedLighting="true" 다. 임포트가 머티리얼마다 적는다.
      Displacement 칸은 _alwaysDefines 에 MATERIAL_DISPLACEMENT 를 적은 자식만 읽는다(헐 · 도메인 변형 — material_displacement.hlsli).
-     Parallax 칸은 같은 높이 맵으로 시차 오클루전을 한다(높이 비율 0 이면 끈다, 변위 변형은 읽지 않는다). Detail 칸은 디테일 배율 0 이면 끈다. -->
+     Parallax 칸은 같은 높이 맵으로 시차 오클루전을 한다(높이 비율 0 이면 끈다, 변위 변형은 읽지 않는다). Detail 칸은 디테일 배율 0 이면 끈다.
+     Emission 칸은 surfaceModel="Emissive" 를 적은 자식만 더한다(glTF 발광이 있는 머티리얼에 임포트가 적는다). -->
 <MaterialDef formatVersion="0" name="PBRMaterial" shaderPath="guid:1f381909cc2d37c34b5828fe87f3e59d" surfaceModel="Lit" alphaMode="Opaque">
 	<_properties>
 		<item name="_color" type="Color" defaultValue="1 1 1 1" displayName="Base Color" group="Surface" bHdr="0" bSrgb="1"/>
@@ -29,6 +30,9 @@
 		<item name="_detailTiling" type="Float" defaultValue="0" displayName="Detail Tiling (UV scale, 0 = off)" group="Detail"/>
 		<item name="_detailAlbedoStrength" type="Range" defaultValue="1" min="0.0" max="1.0" displayName="Detail Albedo Strength" group="Detail"/>
 		<item name="_detailNormalScale" type="Range" defaultValue="1" min="0.0" max="2.0" displayName="Detail Normal Scale" group="Detail"/>
+		<item name="_emissiveMap" type="Texture2D" displayName="Emissive" group="Emission" bSrgb="1"/>
+		<item name="_emissiveStrength" type="Range" defaultValue="1" min="0.0" max="16.0" displayName="Emissive Strength" group="Emission"/>
+		<item name="_emissiveColor" type="Color" defaultValue="0 0 0 1" displayName="Emissive Color" group="Emission" bHdr="1" bSrgb="1"/>
 	</_properties>
 	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
 		<_alwaysDefines>

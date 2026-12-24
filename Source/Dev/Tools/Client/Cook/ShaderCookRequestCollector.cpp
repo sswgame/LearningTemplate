@@ -561,6 +561,15 @@ namespace sw
                 return bAllRead;
             }
 
+            /** @brief 머티리얼 셰이더로 그리는 변형의 PSO 모양입니다. 변위 변형은 늘 헐 · 도메인을 붙인다(`RenderPassKindInfo::isMaterialTessellated`) — 테셀레이션 없는 백엔드는 그 바이너리를 쓰지 않는다. */
+            static PipelineUse makeMaterialPipelineUse( const vector<string>& listDefine )
+            {
+                PipelineUse use;
+                use._bMaterialTessellation = RenderPassKindInfo::hasMaterialDefine( &listDefine, kMaterialDisplacementDefine );
+                use._stages                = ShaderStageFlag::Vertex | ShaderStageFlag::Pixel | ( use._bMaterialTessellation ? ShaderStageFlag::Hull | ShaderStageFlag::Domain : ShaderStageFlag::None );
+                return use;
+            }
+
             /** @brief 머티리얼 하나의 define 목록마다 변형과 VS · PS 요청을 더합니다(불투명이면 등장 디더 변형도, 리플렉션용 레이아웃 변형도). */
             static void appendMaterialVariants( const Material& material, vector<vector<string>>& listRuntimeDefine, const string& originID, vector<MaterialVariantInfo>& outListMaterialVariant,
                                                 RequestList& outListRequest )
@@ -574,11 +583,8 @@ namespace sw
                 {
                     variant._listDefine = std::move( listDefine );
                     outListMaterialVariant.push_back( variant );
-                    // 머티리얼 셰이더로 그리는 변위 변형은 늘 헐 · 도메인을 붙인다(`RenderPassKindInfo::isMaterialTessellated`) — 테셀레이션 없는 백엔드는 이 바이너리를 쓰지 않는다.
-                    PipelineUse use;
-                    use._bMaterialTessellation = RenderPassKindInfo::hasMaterialDefine( &variant._listDefine, kMaterialDisplacementDefine );
-                    use._stages                = ShaderStageFlag::Vertex | ShaderStageFlag::Pixel | ( use._bMaterialTessellation ? ShaderStageFlag::Hull | ShaderStageFlag::Domain : ShaderStageFlag::None );
-                    const uint64 anyRole       = RenderPassKindInfo::kAnyRoleMask;
+                    const PipelineUse use     = makeMaterialPipelineUse( variant._listDefine );
+                    const uint64      anyRole = RenderPassKindInfo::kAnyRoleMask;
                     outListRequest.appendDefaultGraphics( variant._shaderPath, variant._listDefine, variant._listOrigin, anyRole, use );
                     if ( bCooksAppearanceDither == false )
                         continue;
@@ -590,13 +596,13 @@ namespace sw
                 // 레이아웃 변형도 굽는다. 머티리얼이 원소 레이아웃을 읽는 리플렉션(`Material::reflectMaterialSchema`)이 이 define 으로 찾는다.
                 // 쿠킹하지 않으면 Shipping 에서 매니페스트를 못 찾아 머티리얼 바이트가 비워진다. 빈 목록으로 구우면 웹 머티리얼 셰이더가 칸 수 없이 #error 로 진다.
                 const vector<string> listLayoutDefine = material.getShaderLayoutDefines();
-                // 변위 레이아웃의 VS 는 SV_Position 없이 제어점을 넘겨 테셀레이션 없는 형식이 옮기지 못한다(Tint 내부 오류). 그 형식의 리플렉션은 PS 가 맡는다.
-                PipelineUse layoutVertexUse;
-                layoutVertexUse._bMaterialTessellation = RenderPassKindInfo::hasMaterialDefine( &listLayoutDefine, kMaterialDisplacementDefine );
-                outListRequest.appendRequestUnique( variant._shaderPath, ShaderStageInfo::find( ShaderStage::Vertex )._pEntryPoint, ShaderStage::Vertex, listLayoutDefine,
-                                                    variant._listOrigin, RenderPassKindInfo::kAnyRoleMask, layoutVertexUse );
-                outListRequest.appendRequestUnique( variant._shaderPath, ShaderStageInfo::find( ShaderStage::Pixel )._pEntryPoint, ShaderStage::Pixel, listLayoutDefine,
-                                                    variant._listOrigin );
+                // 리플렉션은 픽셀을 먼저 읽으므로 픽셀은 모든 형식에 굽는다. 변위 VS 는 SV_Position 없이 제어점만 헐에 넘겨 테셀레이션 없는 형식(GL · WebGPU)에서는 올바른 셰이더가 아니다 —
+                // 그리기 변형과 같은 PSO 모양을 달아 같은 형식에만 굽는다.
+                const ShaderStageInfo& vertexInfo = ShaderStageInfo::find( ShaderStage::Vertex );
+                const ShaderStageInfo& pixelInfo  = ShaderStageInfo::find( ShaderStage::Pixel );
+                outListRequest.appendRequestUnique( variant._shaderPath, vertexInfo._pEntryPoint, ShaderStage::Vertex, listLayoutDefine, variant._listOrigin, RenderPassKindInfo::kAnyRoleMask,
+                                                    makeMaterialPipelineUse( listLayoutDefine ) );
+                outListRequest.appendRequestUnique( variant._shaderPath, pixelInfo._pEntryPoint, ShaderStage::Pixel, listLayoutDefine, variant._listOrigin );
                 // 후처리 머티리얼은 define 없는 풀스크린 PSO 로 그린다(`FramePostProcessMaterials` 의 확장 프로그램 PSO). 메시 패스와 곱하지 않으므로 그 VS · PS 는 여기서 굽는다.
                 if ( material.getPermutations().hasAlwaysDefine( kMaterialDomainPostProcessDefine ) )
                     outListRequest.appendDefaultGraphics( variant._shaderPath, {}, variant._listOrigin );

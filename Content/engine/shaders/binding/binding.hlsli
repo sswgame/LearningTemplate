@@ -794,7 +794,7 @@ static float3 VertexAnimation::loadNormal( uint element )
 
 /**
  * @brief 이 정점의 VAT 두 프레임 원소 번호와 사이 비율. VAT 가 없으면 `outValid` 가 거짓이다.
- * @details 반복이면 프레임 수로 감고(끝 → 처음 보간), 아니면 마지막 프레임에 멈춘다(C++ `MeshVertexAnimation::samplePosition` 과 같은 식).
+ * @details 프레임 고르기는 C++ 와 함께 쓰는 `VertexAnimationMath::computeFrame`(instance_data.hlsli)이다.
  *          early-return 이 없다 — GL 드라이버 사연은 MorphPool::computeElement 참고.
  */
 void InstanceData::computeVertexAnimationElements( uint vertexID, out bool outValid, out uint outFirstElement, out uint outSecondElement, out float outAlpha )
@@ -806,24 +806,17 @@ void InstanceData::computeVertexAnimationElements( uint vertexID, out bool outVa
 #else
     const uint meshLocal = vertexID;
 #endif
-    const uint  base         = batch._vertexAnimationBase;
-    const bool  bTable       = ( base != kInvalidIndex ) && ( g_SwVertexAnimationIndex != kInvalidIndex ) && ( base + SW_VERTEX_ANIMATION_HEADER_WORDS <= g_SwVertexAnimationCount );
-    const uint  headerFrames = bTable ? g_SwVertexAnimation[base] : 0u;
-    const float headerRate   = bTable ? asfloat( g_SwVertexAnimation[base + 1u] ) : 0.0f;
-    const uint  vertexCount  = bTable ? g_SwVertexAnimation[base + 2u] : 0u;
-    const bool  bLoop        = bTable && ( g_SwVertexAnimation[base + 3u] != 0u );
-    const uint  frameCount   = max( headerFrames, 1u );
-    const float frameTotal   = (float)frameCount;
-    // 시계와 오프셋은 CPU 가 같은 주기로 접어 보낸다(EngineConfig _shaderTimeRollover, 감사 C-12). 오프셋을 적은 뒤 시계가 한 번 접히면 합이 음수가 된다 —
-    // 반복 클립은 floor 로 감아 이어 돌고(주기마다 한 번 위상이 뛴다, Godot TIME 과 같다), 한 번 도는 클립은 접힘이 지난 시간이라 끝 프레임이다.
-    const float framePosition = ( g_SwVertexAnimationTime + _vertexAnimationPhase ) * headerRate;
-    const float wrapped       = bLoop ? ( framePosition - floor( framePosition / frameTotal ) * frameTotal ) : ( framePosition < 0.0f ? frameTotal - 1.0f : min( framePosition, frameTotal - 1.0f ) );
-    const uint  frame         = min( (uint)wrapped, frameCount - 1u );
-    const uint  nextFrame     = bLoop ? ( ( frame + 1u ) % frameCount ) : min( frame + 1u, frameCount - 1u );
-    outFirstElement           = base + SW_VERTEX_ANIMATION_HEADER_WORDS + ( frame * vertexCount + meshLocal ) * SW_VERTEX_ANIMATION_WORDS_PER_ELEMENT;
-    outSecondElement          = base + SW_VERTEX_ANIMATION_HEADER_WORDS + ( nextFrame * vertexCount + meshLocal ) * SW_VERTEX_ANIMATION_WORDS_PER_ELEMENT;
-    outAlpha                  = wrapped - (float)frame;
-    outValid                  = bTable && ( headerFrames > 0u ) && ( meshLocal < vertexCount ) && ( outFirstElement + 1u < g_SwVertexAnimationCount ) &&
+    const uint                 base         = batch._vertexAnimationBase;
+    const bool                 bTable       = ( base != kInvalidIndex ) && ( g_SwVertexAnimationIndex != kInvalidIndex ) && ( base + SW_VERTEX_ANIMATION_HEADER_WORDS <= g_SwVertexAnimationCount );
+    const uint                 headerFrames = bTable ? g_SwVertexAnimation[base] : 0u;
+    const float                headerRate   = bTable ? asfloat( g_SwVertexAnimation[base + 1u] ) : 0.0f;
+    const uint                 vertexCount  = bTable ? g_SwVertexAnimation[base + 2u] : 0u;
+    const bool                 bLoop        = bTable && ( g_SwVertexAnimation[base + 3u] != 0u );
+    const VertexAnimationFrame frame        = VertexAnimationMath::computeFrame( g_SwVertexAnimationTime + _vertexAnimationPhase, headerRate, max( headerFrames, 1u ), bLoop );
+    outFirstElement                         = base + SW_VERTEX_ANIMATION_HEADER_WORDS + ( frame._first * vertexCount + meshLocal ) * SW_VERTEX_ANIMATION_WORDS_PER_ELEMENT;
+    outSecondElement                        = base + SW_VERTEX_ANIMATION_HEADER_WORDS + ( frame._second * vertexCount + meshLocal ) * SW_VERTEX_ANIMATION_WORDS_PER_ELEMENT;
+    outAlpha                                = frame._alpha;
+    outValid                                = bTable && ( headerFrames > 0u ) && ( meshLocal < vertexCount ) && ( outFirstElement + 1u < g_SwVertexAnimationCount ) &&
                ( outSecondElement + 1u < g_SwVertexAnimationCount );
 }
 

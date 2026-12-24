@@ -383,53 +383,32 @@ namespace sw
                                                                    const float2& viewportSize ) const
     {
         using Internal = WidgetComponentInternal;
+        using Math     = shadermath::CanvasMarkerMath; // canvas_marker.hlsl 과 같은 식(canvas_quad.hlsli)
         WidgetMarkerPlacement placement{};
         placement._distance = float3::getDistance( cameraPosition, worldPosition );
-        if ( _maxDistance > 0.0f && placement._distance > _maxDistance )
+        if ( Math::isTooFar( placement._distance, _maxDistance ) )
         {
             placement._bVisible = SW_FALSE;
             return placement;
         }
-        if ( _bScaleWithDistance && placement._distance > 0.0f )
-            placement._scale = MathUtil::clamp( _referenceDistance / placement._distance, Internal::kMinDistanceScale, Internal::kMaxDistanceScale );
+        placement._scale = Math::computeDistanceScale( placement._distance, _bScaleWithDistance ? _referenceDistance : 0.0f, Internal::kMinDistanceScale,
+                                                       Internal::kMaxDistanceScale );
 
-        const float4 clip    = float4::transform( float4{ worldPosition._x, worldPosition._y, worldPosition._z, 1.0f }, viewProjection );
-        const bool   bBehind = clip._w < Internal::kMinClipW;
-        const float2 center{ viewportSize._x * 0.5f, viewportSize._y * 0.5f };
-        float2       screen{};
-        if ( bBehind == false )
-        {
-            // NDC(y 위가 +) → UI 단위(y 아래가 +).
-            const float32 invW = 1.0f / clip._w;
-            screen             = float2{ ( clip._x * invW * 0.5f + 0.5f ) * viewportSize._x, ( 0.5f - clip._y * invW * 0.5f ) * viewportSize._y };
-        }
-        screen._x += _screenOffset._x;
-        screen._y += _screenOffset._y;
-        const bool bOnScreen = bBehind == false && 0.0f <= screen._x && screen._x <= viewportSize._x && 0.0f <= screen._y && screen._y <= viewportSize._y;
-        if ( bOnScreen )
-        {
-            placement._position = screen;
-            return placement;
-        }
-        if ( _bClampToScreenEdge == false )
+        const float4                         clip   = float4::transform( float4{ worldPosition._x, worldPosition._y, worldPosition._z, 1.0f }, viewProjection );
+        const shadermath::CanvasMarkerScreen screen = Math::placeOnScreen( clip._x, clip._y, clip._w, viewportSize._x, viewportSize._y, _screenOffset._x, _screenOffset._y,
+                                                                           Internal::kEdgeMargin, Internal::kMinClipW, _bClampToScreenEdge == SW_TRUE );
+        if ( screen._bVisible == 0 )
         {
             placement._bVisible = SW_FALSE;
             return placement;
         }
-        // 가장자리에 붙인다. 화면 가운데에서 그 점 쪽으로 가다가 안쪽 사각형 변에 닿는 위치다. 카메라 뒤면 나누기 전 클립 좌표의 방향을 쓴다
-        // (오른쪽 뒤면 오른쪽 변에 붙이는데, 그쪽으로 도는 것이 가깝기 때문이다).
-        float2 direction = bBehind ? float2{ clip._x, -clip._y } : float2{ screen._x - center._x, screen._y - center._y };
-        if ( direction._x == 0.0f && direction._y == 0.0f )
-            direction = float2{ 0.0f, 1.0f };
-        const float32 halfWidth  = MathUtil::max( 0.0f, center._x - Internal::kEdgeMargin );
-        const float32 halfHeight = MathUtil::max( 0.0f, center._y - Internal::kEdgeMargin );
-        const float32 scaleX     = direction._x != 0.0f ? halfWidth / MathUtil::abs( direction._x ) : MathUtil::kMaxFloat;
-        const float32 scaleY     = direction._y != 0.0f ? halfHeight / MathUtil::abs( direction._y ) : MathUtil::kMaxFloat;
-        const float32 reach      = MathUtil::min( scaleX, scaleY );
-        placement._position      = float2{ center._x + direction._x * reach, center._y + direction._y * reach };
-        placement._bClamped      = SW_TRUE;
-        // UI 는 y 아래가 +이므로 위(0, -1)가 0 도, 오른쪽(1, 0)이 90 도다.
-        placement._edgeAngle = MathUtil::atan2( direction._x, -direction._y );
+        placement._position = float2{ screen._x, screen._y };
+        if ( screen._bClamped != 0 )
+        {
+            placement._bClamped = SW_TRUE;
+            // UI 는 y 아래가 +이므로 위(0, -1)가 0 도, 오른쪽(1, 0)이 90 도다.
+            placement._edgeAngle = MathUtil::atan2( screen._directionX, -screen._directionY );
+        }
         return placement;
     }
 

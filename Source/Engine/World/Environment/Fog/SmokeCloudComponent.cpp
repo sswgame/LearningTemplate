@@ -5,6 +5,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
@@ -14,10 +15,10 @@ namespace sw
     {
         struct SmokeCloudInternal
         {
-            static constexpr float32 kUnitRadius    = 0.5f;  ///< 상자 공간(-0.5..0.5)에 내접한 타원체의 반지름
-            static constexpr float32 kStartSize     = 0.2f;  ///< 피기 시작할 때의 크기(다 핀 것의 비율)
-            static constexpr float32 kEdgeSoftness  = 0.25f; ///< 타원체 가장자리의 옅어지는 폭. volumetric_fog.hlsl 의 kSmokeEdgeSoftness 와 같다
-            static constexpr float32 kSampleStep    = 0.25f; ///< 시선 적분 걸음(m)
+            static constexpr float32 kUnitRadius    = 0.5f;                   ///< 상자 공간(-0.5..0.5)에 내접한 타원체의 반지름
+            static constexpr float32 kStartSize     = 0.2f;                   ///< 피기 시작할 때의 크기(다 핀 것의 비율)
+            static constexpr float32 kEdgeSoftness  = SW_SMOKE_EDGE_SOFTNESS; ///< 타원체 가장자리의 옅어지는 폭(volumetric_fog.hlsl 과 같은 정의)
+            static constexpr float32 kSampleStep    = 0.25f;                  ///< 시선 적분 걸음(m)
             static constexpr int32   kMaxSampleStep = 128;
         };
     } // namespace

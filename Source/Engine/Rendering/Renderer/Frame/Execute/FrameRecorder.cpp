@@ -133,9 +133,6 @@ namespace sw
             inoutListAccess.push_back( RenderGraphResourceAccess{ name, access, RenderGraphViewableKind::Texture } );
         }
 
-        /// 데칼 상자 한 그리기의 정점 수 — 면 여섯 × 삼각형 둘 × 정점 셋(decal.hlsl 의 kDecalBoxCorner 표와 같은 수).
-        constexpr uint32 kDecalBoxVertexCount = 36;
-
         struct FrameRecorderInternal
         {
             /**
@@ -4167,7 +4164,7 @@ namespace sw
                 // 상자 하나 = 삼각형 12 개(정점 버퍼 없이 SV_VertexID — decal.hlsl VSMain), 인스턴스 하나 = 데칼 하나. 앞면은 XML 의 컬(Front)이 버린다(거울 상자는 VSMain 이 감김을 되돌린다).
                 if ( bindForDraw( context, pso, kInvalidDescriptorIndex, listDecal[first]._arrTextureSRV ) )
                 {
-                    context._pCmd->drawInstanced( kDecalBoxVertexCount, end - first, 0, 0 );
+                    context._pCmd->drawInstanced( SW_DECAL_BOX_VERTEX_COUNT, end - first, 0, 0 );
                     SW_PROFILE_COUNT( "RT.Draw.decalDraws", 1 ); // 데칼 인스턴스 그리기 묶음 수(네이티브 bindless 는 패스에 하나)
                 }
                 first = end;

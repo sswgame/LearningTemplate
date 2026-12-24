@@ -43,7 +43,7 @@ namespace sw
         /**
          * @brief 경계 구 자리에서 화면에 NDC 높이 @p errorNDC 만큼으로 보이는 월드 길이(그 자리의 허용 오차)입니다. 절두체 밖이면 `MathUtil::kMaxFloat`, 눈이 구 안이면 0 입니다.
          * @details 길이 L 은 화면에 L × 배율 / w 의 NDC 높이를 차지하므로 허용 길이 = errorNDC × w / 배율이다. 단계 오차 × 투영 / 깊이 <= 허용 픽셀 판정을 길이 쪽으로 옮긴 것으로,
-         *          언리얼 Nanite · HLOD 의 화면 오차 판정과 같은 자리다. GPU 컬링(`gpu_cull.hlsl` `computeLODAllowedError`)이 같은 식을 쓴다.
+         *          언리얼 Nanite · HLOD 의 화면 오차 판정과 같은 자리다. 구 중심이 카메라 뒤면(절두체에는 걸친 큰 구) w 대신 눈까지의 거리로 잰다. GPU 컬링(`gpu_cull.hlsl` `computeLODAllowedError`)이 같은 식을 쓴다.
          */
         static float32 computeAllowedError( const LODView& view, const float3& center, float32 radius, float32 errorNDC );
         /**

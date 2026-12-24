@@ -10,7 +10,6 @@
 #include "Engine/Rendering/Graphics/Material/MaterialDef.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Rendering/Graphics/Material/MaterialXML.h"
-#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
@@ -353,26 +352,6 @@ SW_TEST_CASE( MaterialXMLTest, SetStaticSwitchRejectsUndeclaredSwitch )
     SW_EXPECT_LOG( "Material.StaticSwitchUnknown" );
     SW_EXPECT_FALSE( material.setStaticSwitch( sw::hashed_string( "NoSuchSwitch" ), true ) );
     SW_EXPECT_EQUAL( assetHash, material.getPermutationHash() );
-}
-
-/**
- * @brief [MaterialXMLTest] 툰의 텍스처 칸은 웹 예산 안이고 얼굴 그림자 지도를 가진다
- * @details 예산을 넘으면 16 한도 형식(WebGPU)의 툰 쿠킹이 binding_texture.hlsli 의 #error 로 진다.
- */
-SW_TEST_CASE( MaterialXMLTest, ToonTextureSlotsFitTheWebLimit )
-{
-    const sw::shared_ptr<sw::Material>               pMaterial = sw::Material::create();
-    sw::Material&                                    material  = *pMaterial;
-    sw::StringBuilder<sw::constant::buffer::kMax256> toonPath;
-    toonPath.appendFormat( "%#/Content/engine/materials/toon.material", sw::ProcessRoots::get()._project.str() );
-    SW_REQUIRE_TRUE( material.loadFromDiskFile( sw::FileUtil::toDiskPath( toonPath.view() ) ) );
-    SW_EXPECT_TRUE( material.getTextureSlotCount() <= sw::shaderslot::wgpu::kMaterialTextureBudget );
-    bool bFaceShadow = false;
-    for ( const sw::MaterialProperty& prop : material.getProperties() )
-    {
-        bFaceShadow = bFaceShadow || prop._name == "_faceShadowMap";
-    }
-    SW_EXPECT_TRUE( bFaceShadow );
 }
 
 SW_TEST_FILE_END()

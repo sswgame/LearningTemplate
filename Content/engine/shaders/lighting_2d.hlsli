@@ -72,10 +72,7 @@ static bool Lighting2d::isShadowed( float2 pixel, float2 lightPosition, uint lig
     return false;
 }
 
-/**
- * @brief 점 · 스폿 2D 빛 하나의 감쇠 — 안 반경 안은 1, 바깥 반경에서 0, 그 사이는 ((바깥 − 거리) / (바깥 − 안))^지수, 원뿔이면 그 각도 감쇠를 곱한다.
- * @details C++ `PointLight2DComponent::computeAttenuation` 이 같은 식이다(테스트가 GPU 되읽기와 견준다).
- */
+/** @brief 점 · 스폿 2D 빛 하나의 감쇠 — 안 반경 안은 1, 바깥 반경에서 0, 그 사이는 ((바깥 − 거리) / (바깥 − 안))^지수, 원뿔이면 그 각도 감쇠를 곱한다. */
 float LightData::computeLight2dAttenuation( float2 pixel )
 {
     const float2 delta    = pixel - _positionRadius.xy;
@@ -98,7 +95,7 @@ float LightData::computeLight2dAttenuation( float2 pixel )
 
 /**
  * @brief 자유 모양 2D 빛 하나의 감쇠 — 다각형 안은 1, 밖은 (1 − 변까지 거리 / 감쇠 거리)^지수. 변은 빛 원소 @p lightIndex 바로 뒤의 extra.z 개다.
- * @details C++ `FreeformLight2DComponent::computeAttenuation` 이 같은 식이다(안 · 밖은 짝홀 규칙). 목록이 상한에서 잘렸으면 남은 변만 본다 — 버퍼 밖을 읽지 않는다.
+ * @details 안 · 밖은 짝홀 규칙(반직선 교차 수)이다. 목록이 상한에서 잘렸으면 남은 변만 본다 — 버퍼 밖을 읽지 않는다.
  */
 float LightData::computeFreeformLight2dAttenuation( uint lightIndex, uint lightCount, float2 pixel )
 {

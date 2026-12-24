@@ -100,7 +100,7 @@ namespace sw
      * @class PointLight2DComponent
      * @brief 한 점에서 퍼지는 2D 빛입니다. 바깥 각을 줄이면 스폿(원뿔)입니다. 그림자를 켜면 2D 가림막(`ShadowCaster2DComponent`)에 가려집니다.
      * @details 유니티 Light 2D(Point · 안/바깥 반경 · 안/바깥 각 · Falloff · Normal Map Distance · Shadows), Godot PointLight2D 의 자리입니다.
-     *          감쇠: 안 반경 안은 1, 바깥 반경에서 0, 그 사이는 ((바깥 − 거리) / (바깥 − 안))^지수(`computeAttenuation` — 셰이더 lighting_2d.hlsli 와 같은 식).
+     *          감쇠: 안 반경 안은 1, 바깥 반경에서 0, 그 사이는 ((바깥 − 거리) / (바깥 − 안))^지수(셰이더 lighting_2d.hlsli `LightData::computeLight2dAttenuation`).
      *          원뿔 방향은 컴포넌트의 로컬 +X 를 월드 회전으로 돌린 것입니다(2D 는 Z 축 회전).
      */
     REFLECT( Category = "Rendering 2D", DisplayName = "Point Light 2D", Tooltip = "2D point or spot light for lit sprites", Meta = "Icon=LightPoint, IconColor=Light, Billboard" )
@@ -111,13 +111,8 @@ namespace sw
         explicit PointLight2DComponent( GameObject& owner );
         ~PointLight2DComponent() override = default;
 
-        /**
-         * @brief 빛에서 @p distance 떨어진 곳의 감쇠(원뿔 제외)입니다. 셰이더 `LightData::computeLight2dAttenuation` 과 같은 식입니다.
-         * @param exponent 1 이면 선형, 2 면 제곱으로 빨리 어두워집니다
-         */
-        static float32 computeAttenuation( float32 distance, float32 innerRadius, float32 outerRadius, float32 exponent );
-
         void setRadius( float32 innerRadius, float32 outerRadius );
+        /** @brief 감쇠 지수입니다. 1 이면 선형, 2 면 제곱으로 빨리 어두워집니다. */
         void setFalloffExponent( float32 exponent ) { _falloffExponent = exponent; }
         /** @brief 원뿔의 안 · 바깥 전체 각(라디안)입니다. 2π 면 원뿔이 없습니다. */
         void    setConeAngles( float32 innerAngle, float32 outerAngle );
@@ -152,7 +147,7 @@ namespace sw
      * @brief 다각형 모양의 2D 빛입니다. 다각형 안은 세기 그대로, 밖은 감쇠 거리까지 줄어듭니다(유니티 Freeform Light 2D 의 자리).
      * @details 꼭짓점은 컴포넌트 로컬 XY 이고 월드 트랜스폼을 따른다. GPU 에는 빛 원소 하나 뒤에 변마다 `shaderslot::kLightTypeFreeform2DEdge` 원소가 붙는다
      *          (`appendGPUTrailingElements`). 노멀 맵 · 그림자의 빛 위치는 컴포넌트 원점이다.
-     *          감쇠: 안은 1, 밖은 (1 − 다각형까지 거리 / 감쇠 거리)^지수(`computeAttenuation` — 셰이더 lighting_2d.hlsli 와 같은 식).
+     *          감쇠: 안은 1, 밖은 (1 − 다각형까지 거리 / 감쇠 거리)^지수(셰이더 lighting_2d.hlsli `LightData::computeFreeformLight2dAttenuation`).
      */
     REFLECT( Category = "Rendering 2D", DisplayName = "Freeform Light 2D", Tooltip = "2D light shaped by a polygon for lit sprites", Meta = "Icon=LightPoint, IconColor=Light, Billboard" )
     class FreeformLight2DComponent : public Light2DComponent
@@ -161,12 +156,6 @@ namespace sw
         REFLECT_BODY();
         explicit FreeformLight2DComponent( GameObject& owner );
         ~FreeformLight2DComponent() override = default;
-
-        /**
-         * @brief 점 @p point 에서 다각형 @p listPolygon(월드, 감김 무관)의 감쇠입니다. 셰이더 `LightData::computeFreeformLight2dAttenuation` 과 같은 식입니다.
-         * @return 다각형 안은 1, 밖은 (1 − 거리 / @p falloffDistance)^@p exponent 를 [0, 1] 로 자른 값입니다. 꼭짓점이 셋 미만이면 0 입니다.
-         */
-        static float32 computeAttenuation( const float2& point, const vector<float2>& listPolygon, float32 falloffDistance, float32 exponent );
 
         /**
          * @brief 다각형 꼭짓점(로컬 XY)을 정합니다.
@@ -235,16 +224,6 @@ namespace sw
     {
     }
 
-    float32 PointLight2DComponent::computeAttenuation( float32 distance, float32 innerRadius, float32 outerRadius, float32 exponent )
-    {
-        const float32 outer = MathUtil::max( outerRadius, MathUtil::kLooseEpsilon );
-        const float32 inner = MathUtil::clamp( innerRadius, 0.0f, outer );
-        if ( distance >= outer )
-            return 0.0f;
-        const float32 ramp = MathUtil::saturate( ( outer - distance ) / MathUtil::max( outer - inner, MathUtil::kLooseEpsilon ) );
-        return MathUtil::pow( ramp, MathUtil::max( exponent, 1e-3f ) );
-    }
-
     void PointLight2DComponent::setRadius( float32 innerRadius, float32 outerRadius )
     {
         _outerRadius = MathUtil::max( outerRadius, Light2DComponentInternal::kMinimumRadius );
@@ -282,28 +261,6 @@ namespace sw
                                                                                   float2{-Light2DComponentInternal::kFreeformDefaultHalfSize,  Light2DComponentInternal::kFreeformDefaultHalfSize}
     }
     {
-    }
-
-    float32 FreeformLight2DComponent::computeAttenuation( const float2& point, const vector<float2>& listPolygon, float32 falloffDistance, float32 exponent )
-    {
-        if ( listPolygon.size() < 3 )
-            return 0.0f;
-        // 안 · 밖은 짝홀 규칙(반직선 교차 수), 거리는 변까지의 최소 거리다 — 셰이더와 같은 순서로 센다.
-        bool    bInside{ false };
-        float32 distance = MathUtil::kMaxFloat;
-        for ( size_t index = 0; index < listPolygon.size(); ++index )
-        {
-            const float2& start   = listPolygon[index];
-            const float2& end     = listPolygon[( index + 1 ) % listPolygon.size()];
-            distance              = MathUtil::min( distance, MathUtil::sqrt( float2::getDistanceSquaredToSegment( point, start, end ) ) );
-            const bool bStraddles = ( start._y > point._y ) != ( end._y > point._y );
-            if ( bStraddles && point._x < ( end._x - start._x ) * ( point._y - start._y ) / ( end._y - start._y ) + start._x )
-                bInside = bInside == false;
-        }
-        if ( bInside )
-            return 1.0f;
-        const float32 ramp = MathUtil::saturate( 1.0f - distance / MathUtil::max( falloffDistance, MathUtil::kLooseEpsilon ) );
-        return MathUtil::pow( ramp, MathUtil::max( exponent, 1e-3f ) );
     }
 
     bool FreeformLight2DComponent::setPoints( const vector<float2>& listPoint )

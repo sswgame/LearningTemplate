@@ -1,16 +1,16 @@
 /**
  * @file skin_layer_composite.hlsli
  * @brief 피부 층(화장 · 문신 · 흉터 · 바디 페인트) 굽기의 공용 함수입니다. 캐릭터마다 층 목록이 바뀔 때만 UV 공간 텍스처 한 장에 차례로 그린다 — 피부 머티리얼은 구운 한 장만 읽는다.
- * @details C++ 기준 구현은 `SkinLayerComposite` · `SkinLayerPlacement` · `SkinLayerSmearState`(GameFramework Appearance/SkinLayer.h)이고 식이 같다(테스트가 그쪽을 본다).
+ * @details C++ 기준 구현은 `SkinSurfaceSample`(섞기) · `SkinLayerValue::toLayerUV` · `SkinLayerDef::isInsideRegion` · `SkinLayerSmearState`(GameFramework Appearance/SkinLayerCatalog.h)이고 식이 같다(TestSkinLayer 가 그쪽을 본다).
  *          층 하나 = 마스크 × 색 × 불투명도 × (1 − 번짐 묽음), 번짐 이동만큼 옮겨 읽는다. 배치 층은 피부 UV → 층 UV 로 바꾸고 영역 경계 밖은 덮지 않는다.
  *          굽기 패스는 `layer_bake.hlsl`(층마다 전체 화면 한 번 — `FrameRecorder::drawTextureLayerBakes`), 열쇠 · 캐시는 `SkinLayerBakeBinding` 이다.
  */
 #ifndef SW_ENGINE_SKINLAYERCOMPOSITE_HLSLI
 #define SW_ENGINE_SKINLAYERCOMPOSITE_HLSLI
 
-static const uint kSkinLayerBlendNormal   = 0;
-static const uint kSkinLayerBlendMultiply = 1;
-static const uint kSkinLayerBlendOverlay  = 2;
+static const uint kSkinLayerBlendNormal   = SW_LAYER_BAKE_BLEND_NORMAL;
+static const uint kSkinLayerBlendMultiply = SW_LAYER_BAKE_BLEND_MULTIPLY;
+static const uint kSkinLayerBlendOverlay  = SW_LAYER_BAKE_BLEND_OVERLAY;
 
 struct SkinLayerComposite
 {
@@ -36,7 +36,7 @@ struct SkinLayerComposite
         const float  cosine  = cos( radians );
         const float  sine    = sin( radians );
         const float2 rotated = float2( local.x * cosine - local.y * sine, local.x * sine + local.y * cosine );
-        const float2 layerUV = rotated / max( scale, float2( 0.01f, 0.01f ) ) + 0.5f;
+        const float2 layerUV = rotated / max( scale, float2( SW_LAYER_BAKE_MIN_SCALE, SW_LAYER_BAKE_MIN_SCALE ) ) + 0.5f;
         return bMirrorCopy ? float2( 1.0f - layerUV.x, layerUV.y ) : layerUV;
     }
 

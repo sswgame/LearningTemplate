@@ -15,6 +15,7 @@
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/Asset/ModelImport/ModelImportGeometry.h"
+#include "Editor/Common/Asset/ModelImport/ModelImportMaterial.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 #include "Editor/Common/EditorNaming.h"
@@ -141,8 +142,10 @@ namespace sw::editor
             if ( isExternalURI( pData->images[imageIndex].uri ) == false )
                 continue; // 본문 안 이미지는 원본 바이트에 이미 들었다
             const AbsolutePath imagePath = resolveURI( sourcePath, pData->images[imageIndex].uri );
-            if ( TextureImporter::makeImportedTexturePath( AssetPaths::toContentAssetID( contentRoot, imagePath.str() ) ).empty() == false )
-                continue; // 텍스처 원본은 텍스처 임포트가 따라간다(`ModelImportMaterial::writePBRMaterialFile` 과 같은 판정)
+            // 텍스처 원본은 텍스처 임포트가 따라간다(`ModelImportMaterial::writePBRMaterialFile` 과 같은 판정). 채널을 다시 묶는 이미지는 이 임포트가 내용을 읽어 새로 쓰므로 섞는다.
+            const bool bTextureSource = TextureImporter::makeImportedTexturePath( AssetPaths::toContentAssetID( contentRoot, imagePath.str() ) ).empty() == false;
+            if ( bTextureSource && ModelImportMaterial::isPackedImage( *pData, pData->images[imageIndex] ) == false )
+                continue;
             mixFile( imagePath );
         }
         cgltf_free( pData );

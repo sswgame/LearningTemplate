@@ -48,14 +48,14 @@ DecalData loadDecal( uint decalIndex )
 
 /**
  * 상자 모서리 번호(비트 0 = +x, 1 = +y, 2 = +z) — 면 여섯 × 삼각형 둘. 감김은 바깥에서 볼 때 시계 방향(엔진 앞면 — 왼손 · FrontFace::Clockwise)이라
- * XML 의 컬 Front 가 카메라 쪽 면을 버리고 뒷면만 남긴다. 수는 C++ kDecalBoxVertexCount 와 같다.
+ * XML 의 컬 Front 가 카메라 쪽 면을 버리고 뒷면만 남긴다. 그리기(C++ FrameRecorder)가 같은 정점 수를 쓴다.
  */
-static const uint kDecalBoxCorner[36] = { 1, 3, 5, 5, 3, 7,   // +x
-                                          0, 4, 2, 4, 6, 2,   // -x
-                                          2, 6, 3, 3, 6, 7,   // +y
-                                          0, 1, 4, 4, 1, 5,   // -y
-                                          4, 5, 6, 6, 5, 7,   // +z
-                                          0, 2, 1, 1, 2, 3 }; // -z
+static const uint kDecalBoxCorner[SW_DECAL_BOX_VERTEX_COUNT] = { 1, 3, 5, 5, 3, 7,   // +x
+                                                                 0, 4, 2, 4, 6, 2,   // -x
+                                                                 2, 6, 3, 3, 6, 7,   // +y
+                                                                 0, 1, 4, 4, 1, 5,   // -y
+                                                                 4, 5, 6, 6, 5, 7,   // +z
+                                                                 0, 2, 1, 1, 2, 3 }; // -z
 
 struct DecalVSOutput
 {

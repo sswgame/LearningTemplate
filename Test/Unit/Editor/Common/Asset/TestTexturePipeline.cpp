@@ -446,4 +446,31 @@ SW_TEST_CASE( TexturePipelineTest, OversizedImageHeaderIsRefusedBeforeDecoding )
     SW_EXPECT_FALSE( RawImageData::loadGray16FromMemory( arrPNG, sizeof( arrPNG ), listSample, width, height ) );
 }
 
+/**
+ * @brief [EditorTexturePipelineTest] 크기 바꾸기는 텍셀 중심을 맞춘 이중 선형이고(가장자리는 끝 텍셀), 채널 복사는 고른 원본 채널을 옮긴다
+ */
+SW_TEST_CASE( EditorTexturePipelineTest, ResizeAndChannelCopyKeepTheChosenChannel )
+{
+    RawImageData narrow;
+    narrow._width              = 2;
+    narrow._height             = 1;
+    narrow._sourceChannelCount = 4;
+    narrow._bytes              = { 7, 0, 9, 255, 7, 200, 9, 255 };
+    const RawImageData wide    = narrow.makeResized( 4, 2 );
+    SW_REQUIRE_EQUAL( size_t{ 4 * 2 * 4 }, wide._bytes.size() );
+    const uint8 arrExpected[4]{ 0, 50, 150, 200 };
+    for ( size_t texel = 0; texel < 8; ++texel )
+    {
+        SW_EXPECT_EQUAL( arrExpected[texel % 4], wide._bytes[texel * 4 + 1] );
+        SW_EXPECT_EQUAL( uint8{ 7 }, wide._bytes[texel * 4] );
+    }
+
+    RawImageData target = wide;
+    SW_REQUIRE_TRUE( target.copyChannelFrom( wide, 1, 2 ) );
+    SW_EXPECT_EQUAL( uint8{ 150 }, target._bytes[2 * 4 + 2] );
+    SW_EXPECT_EQUAL( uint8{ 7 }, target._bytes[2 * 4] );
+    SW_EXPECT_FALSE( target.copyChannelFrom( narrow, 1, 2 ) ); // 크기가 다르다
+    SW_EXPECT_FALSE( target.copyChannelFrom( wide, 4, 2 ) );
+}
+
 SW_TEST_FILE_END()

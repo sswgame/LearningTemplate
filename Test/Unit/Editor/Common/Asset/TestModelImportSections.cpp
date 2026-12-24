@@ -10,8 +10,6 @@
 #include "Editor/Common/Asset/ModelImport/ModelImportMaterial.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportVrm.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
-#include "Editor/Common/Asset/ModelImport/ToonMaterialDef.h"
-#include "Editor/Common/Asset/Texture/RawImageData.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
@@ -73,7 +71,7 @@ SW_TEST_CASE( ModelImportSectionsTest, TexturedMultiMaterialGltfSplitsIntoSectio
     SW_REQUIRE_TRUE( ModelImporter::readModelAsset( sourcePath, ModelImportRule{}, result ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, result._listPBRMaterial.size() );
     SW_EXPECT_EQUAL( string( "wood" ), result._listPBRMaterial[0]._name );
-    SW_EXPECT_EQUAL( string( "wood_albedo" ), result._listPBRMaterial[0]._albedo._fileStem );
+    SW_EXPECT_EQUAL( string( "wood_albedo" ), result._listPBRMaterial[0]._arrTexture[PBRTextureSlot::Albedo]._fileStem );
     SW_EXPECT_TRUE( result._listPBRMaterial[0]._bAlphaCutoff == SW_TRUE ); // alphaMode MASK — 잎 · 꽃이 네모로 그려지지 않는다
     SW_EXPECT_NEAR( 0.3f, result._listPBRMaterial[0]._alphaCutoff, 1e-6f );
     SW_EXPECT_TRUE( result._listPBRMaterial[0]._bTwoSided == SW_TRUE );
@@ -263,38 +261,6 @@ SW_TEST_CASE( ModelImportSectionsTest, UnskinnedVrmHasNoFacialRig )
     SW_EXPECT_FALSE( ModelImportVrm::writesSpringRig( result ) );
     result._bSkinned = SW_TRUE;
     SW_EXPECT_TRUE( ModelImportVrm::writesFacialRig( result ) );
-}
-
-/**
- * @brief [ModelImportSectionsTest] 툰 마스크 한 장은 시프트의 r · 외곽선의 g · UV 마스크의 b 를 담고, 없는 원본의 채널은 마스크 없이 내던 값이다
- */
-SW_TEST_CASE( ModelImportSectionsTest, ToonMaskPacksOneChannelFromEachSource )
-{
-    const auto makeImage = []( int32 width, int32 height, uint8 value )
-    {
-        RawImageData image;
-        image._width              = width;
-        image._height             = height;
-        image._sourceChannelCount = RawImageData::kChannelCount;
-        image._bytes.assign( static_cast<size_t>( width * height * RawImageData::kChannelCount ), value );
-        return image;
-    };
-    const RawImageData shift   = makeImage( 1, 1, 10 );
-    const RawImageData outline = makeImage( 2, 2, 20 );
-
-    RawImageData mask;
-    SW_REQUIRE_TRUE( ToonMaterialDef::packMaskImage( &shift, &outline, nullptr, mask ) );
-    SW_EXPECT_EQUAL( 2, mask._width );
-    SW_EXPECT_EQUAL( 2, mask._height );
-    const vector<uint8> listExpected{ 10, 20, 255, 255, 10, 20, 255, 255, 10, 20, 255, 255, 10, 20, 255, 255 };
-    SW_EXPECT_TRUE( mask._bytes == listExpected );
-
-    SW_REQUIRE_TRUE( ToonMaterialDef::packMaskImage( nullptr, nullptr, &shift, mask ) );
-    SW_EXPECT_EQUAL( uint8{ 0 }, mask._bytes[0] );
-    SW_EXPECT_EQUAL( uint8{ 255 }, mask._bytes[1] );
-    SW_EXPECT_EQUAL( uint8{ 10 }, mask._bytes[2] );
-
-    SW_EXPECT_FALSE( ToonMaterialDef::packMaskImage( nullptr, nullptr, nullptr, mask ) );
 }
 
 SW_TEST_FILE_END()
