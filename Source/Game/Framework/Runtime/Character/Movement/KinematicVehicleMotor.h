@@ -325,6 +325,8 @@ namespace sw
         void addImpulse( const float3& impulse );
         /** @brief 게임이 주는 부스트(대시 판, 버섯)를 겁니다. 남은 시간보다 길 때만 바꿉니다. 부스트 모듈이 꺼져 있으면 아무 일도 없습니다. */
         void startBoost( Duration duration, int32 source = -1 );
+        /** @brief 위로 @p verticalSpeed 만큼 띄우고 착지할 때까지 낙하 중력을 @p glideGravity 로 낮춥니다(활공 패드). 호버 · 레일 탈것은 뜨지 않습니다. */
+        void launch( float32 verticalSpeed, float32 glideGravity );
 
         /** @brief 고정 걸음 하나 @p step 만큼 나아갑니다. 프레임 시간은 `advance` 가 걸음으로 나눠 받는다 — 걸음이 없는 프레임의 눌림을 쥐는 자리가 거기다(결함 511b3359). */
         void update( const KinematicVehicleInput& input, StepSeconds step );
@@ -408,6 +410,8 @@ namespace sw
         int32 _driftDirection{ 0 }; ///< -1 은 왼쪽, 1 은 오른쪽, 0 은 드리프트 아님
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bAirborne{ SW_FALSE };
+        PROPERTY( RuntimeState, Min = 0 )
+        float32 _glideGravity{ 0.0f }; ///< 활공 중의 낙하 중력(0 이면 활공이 아니다)
         PROPERTY( Transient )
         uint8 _bBoostQueued : 1; ///< `advance` 가 걸음 없는 프레임에 받은 부스트 눌림
         PROPERTY( Transient )

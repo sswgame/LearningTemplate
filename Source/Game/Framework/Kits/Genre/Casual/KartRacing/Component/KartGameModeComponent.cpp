@@ -251,6 +251,18 @@ namespace sw
         return _race.getFinishedCount();
     }
 
+    int32 KartGameModeComponent::getAirborneCount() const
+    {
+        int32 count = 0;
+        for ( int32 racer = 0; racer < _race.getRacerCount(); ++racer )
+        {
+            const KartRacer* const pRacer = _race.findRacer( racer );
+            if ( pRacer != nullptr && pRacer->_motor.isAirborne() )
+                ++count;
+        }
+        return count;
+    }
+
     bool KartGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
         return answerCameraFocus( getRacerPosition( kPlayerRacer )._value, outFocusObject, outFocusPosition );
