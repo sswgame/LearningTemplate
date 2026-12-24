@@ -526,7 +526,8 @@ namespace sw
             if ( _bRestPoseWritten )
                 return;
         }
-        const float32    weight        = _owner._bInterpolate ? context.getAlpha() : 1.0f;
+        // 멈춘 자세는 보간하지 않는다 — 같은 두 자세의 보간도 반올림이 알파를 따라가, 키 복원 뒤 다시 쓴 멈춘 자세가 아랫자리에서 갈려 리플레이가 깨졌다.
+        const float32    weight        = _owner._bInterpolate && bMovedLastStep ? context.getAlpha() : 1.0f;
         const Vector     position      = Vector::lerp( page._arrPreviousPosition[index], page._arrCurrentPosition[index], weight );
         const Rotation   rotation      = RigidBodyBaseComponentInternal::interpolateRotation( page._arrPreviousRotation[index], page._arrCurrentRotation[index], weight );
         const float3     worldPosition = RigidBodyBaseComponentInternal::toWorldPosition( position, _worldPosition );
