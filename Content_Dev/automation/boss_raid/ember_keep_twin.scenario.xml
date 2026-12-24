@@ -7,8 +7,8 @@
 	<Launch variable="gv_firstMinigame" value="emberkeep"/>
 	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="BossRaid.Preparing" equals="1" timeoutFrames="120"/>
-	<DevCommand line="bossraid.reset"/>
-	<DevCommand line="bossraid.clear_gate"/>
+	<DevCommand line="bossraid.reset Director"/>
+	<DevCommand line="bossraid.clear_gate Director"/>
 	<Expect watch="BossRaid.ItemLevel" equals="1310"/>
 	<ActionAxis name="Move" x="1" holdTime="0.1"/>
 	<WaitUntil watch="BossRaid.Entry" is="Open" timeoutFrames="30"/>

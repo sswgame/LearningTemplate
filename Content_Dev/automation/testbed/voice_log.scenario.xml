@@ -6,7 +6,7 @@
 <Scenario name="game.testbed.voice_log" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="dev/maps/voice_log.scene.xml"/>
 	<Expect watch="VoiceLog.PlayCount" target="Terminal" equals="0"/>
-	<DevCommand line="voicelog.play"/>
+	<DevCommand line="voicelog.play Terminal"/>
 	<Expect watch="VoiceLog.PlayCount" target="Terminal" equals="1"/>
 	<WaitUntil watch="UI.SubtitleLineCount" atLeast="1" timeoutFrames="60"/>
 	<Pass/>
