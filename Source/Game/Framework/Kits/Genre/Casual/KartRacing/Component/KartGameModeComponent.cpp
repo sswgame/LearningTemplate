@@ -216,6 +216,16 @@ namespace sw
                         _race.getRacerCount() );
     }
 
+    int32 KartGameModeComponent::getGuardHeldCount() const
+    {
+        int32 count = 0;
+        for ( int32 racer = 0; racer < _race.getRacerCount(); ++racer )
+        {
+            count += _race.findRacer( racer )->_input._bGuardItem != SW_FALSE ? 1 : 0;
+        }
+        return count;
+    }
+
     bool KartGameModeComponent::isDriving( int32 player ) const
     {
         const KartRacer* const pPlayer = player < _playerCount ? _race.findRacer( player ) : nullptr;

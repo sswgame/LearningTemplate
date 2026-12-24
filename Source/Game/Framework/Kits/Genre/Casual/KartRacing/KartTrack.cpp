@@ -48,6 +48,7 @@ namespace sw
         , _spline{}
         , _listGate{}
         , _listItemBoxPosition{}
+        , _listCoinPosition{}
         , _listBoostPad{}
         , _revision{}
     {
@@ -86,6 +87,7 @@ namespace sw
         _revision = IdentityToken::make();
         _listGate.clear();
         _listItemBoxPosition.clear();
+        _listCoinPosition.clear();
         _listBoostPad.clear();
         const vector<float32> listDefCheckpoint = _def._listCheckpoint;
         _def._listCheckpoint.clear();
@@ -118,6 +120,10 @@ namespace sw
         for ( const KartItemBoxDef& box : _def._listItemBox )
         {
             _listItemBoxPosition.push_back( sample( box._at * getLength() ).makePoint( box._offset ) );
+        }
+        for ( const KartCoinDef& coin : _def._listCoin )
+        {
+            _listCoinPosition.push_back( sample( coin._at * getLength() ).makePoint( coin._offset ) );
         }
         for ( const KartBoostPadDef& pad : _def._listBoostPad )
         {
@@ -228,6 +234,23 @@ namespace sw
         if ( def._launchSpeed > 0.0f )
             motor.launch( def._launchSpeed, def._glideGravity );
         return true;
+    }
+
+    optional<float32> KartTrack::collectCoin( const float3& position, int32& inoutLastCoin, int32& inoutCoinCount ) const
+    {
+        const int32 coinCount = static_cast<int32>( _listCoinPosition.size() );
+        for ( int32 coin = 0; coin < coinCount; ++coin )
+        {
+            const bool bNew = coin != inoutLastCoin && float3::getHorizontalDistanceSquared( position, _listCoinPosition[static_cast<size_t>( coin )] ) <= _def._coinReach * _def._coinReach;
+            if ( bNew == false )
+                continue;
+            inoutLastCoin = coin;
+            if ( inoutCoinCount >= _def._coinLimit )
+                return nullopt;
+            ++inoutCoinCount;
+            return 1.0f + _def._coinSpeedBonus * static_cast<float32>( inoutCoinCount );
+        }
+        return nullopt;
     }
 
     bool KartTrack::isOnRoad( const float3& position ) const
@@ -358,6 +381,12 @@ namespace sw
                 auto [box, bBoxRead] = XMLFields::readProperties<KartItemBoxDef>( node, context );
                 bValid               = bBoxRead && bValid;
                 def._listItemBox.push_back( box );
+            }
+            else if ( node.isNamed( "Coin" ) )
+            {
+                auto [coin, bCoinRead] = XMLFields::readProperties<KartCoinDef>( node, context );
+                bValid                 = bCoinRead && bValid;
+                def._listCoin.push_back( coin );
             }
             else if ( node.isNamed( "BoostPad" ) )
             {

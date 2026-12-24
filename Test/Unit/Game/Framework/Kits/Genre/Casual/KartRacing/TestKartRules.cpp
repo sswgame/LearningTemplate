@@ -2031,4 +2031,52 @@ SW_TEST_CASE_F( KartRaceTest, GhostReplaysStartBoostAndSlipstream )
     SW_EXPECT_NEAR( _race.findRacer( 2 )->_motor.getPosition()._z, player.getMotor().getPosition()._z, kKartTolerance );
 }
 
+SW_TEST_CASE_F( KartRaceTest, CoinsRaiseTopSpeedAndTheGhostReplaysThem )
+{
+    sw::KartTrackDef def = KartTestUtil::makeRingDef( 3, {} );
+    sw::KartCoinDef  coin;
+    coin._at = 0.02f;
+    def._listCoin.push_back( coin );
+    def._coinReach = 30.0f;
+    SW_REQUIRE_TRUE( _track.initialize( def ) );
+    initializeRace( _race, _settings );
+    SW_REQUIRE_TRUE( _race.addRacer( sw::KinematicVehicleSettings{}, false ) == 0 );
+    sw::KartGhost ghost;
+    _race.startGhostRecording( 0, ghost );
+    _race.start();
+    for ( int32 step = 0; step < 300; ++step )
+    {
+        sw::KartRacerInput input;
+        input._vehicle._throttle = 1.0f;
+        _race.setInput( 0, input );
+        _race.step();
+    }
+    SW_EXPECT_EQUAL( 1, racer( 0 )._coinCount );
+    SW_EXPECT_TRUE( racer( 0 )._coinScale > 1.0f );
+
+    sw::KartGhostPlayer player;
+    player.initialize( ghost, sw::KinematicVehicleSettings{}, _track );
+    while ( player.step() )
+    {
+    }
+    SW_EXPECT_NEAR( racer( 0 )._motor.getPosition()._x, player.getMotor().getPosition()._x, kKartTolerance );
+    SW_EXPECT_NEAR( racer( 0 )._motor.getPosition()._z, player.getMotor().getPosition()._z, kKartTolerance );
+}
+
+SW_TEST_CASE_F( KartRaceTest, HoldingGuardSpendsTheTrailingItemInsteadOfSpinning )
+{
+    open( KartTestUtil::makeRingDef( 3, {} ), 1 );
+    sw::KartRacerInput guard;
+    guard._bGuardItem = SW_TRUE;
+    _race.giveItem( 0, "banana" );
+    _race.setInput( 0, guard );
+
+    sw::KartItemFragment hit;
+    hit._spinTime = sw::Duration::fromSeconds( 1 );
+    SW_EXPECT_FALSE( _race.applyHit( 0, -1, {}, hit ) );
+    SW_EXPECT_TRUE( racer( 0 )._itemID.empty() );
+    SW_EXPECT_EQUAL( 1, racer( 0 )._guardCount );
+    SW_EXPECT_TRUE( _race.applyHit( 0, -1, {}, hit ) ); // 끌던 것이 없으면 맞는다
+}
+
 SW_TEST_FILE_END()

@@ -12,5 +12,11 @@
 	<WaitUntil watch="KartRacing.SlipstreamCount" atLeast="1" timeoutFrames="900"/>
 	<Expect watch="KartRacing.StartBoostCount" atLeast="1"/>
 	<Expect watch="KartRacing.SlipstreamCount" atLeast="1"/>
+	<!-- 코인은 길 한가운데 놓여 AI 차가 줍는다. 막기 키는 누르는 동안 경기에 닿는다. -->
+	<WaitUntil watch="KartRacing.CoinCount" atLeast="1" timeoutFrames="600"/>
+	<Expect watch="KartRacing.CoinCount" atLeast="1"/>
+	<Tap slot="Key.G" hold="20"/>
+	<WaitUntil watch="KartRacing.GuardHeldCount" atLeast="1" timeoutFrames="18"/>
+	<Expect watch="KartRacing.GuardHeldCount" equals="1"/>
 	<Pass/>
 </Scenario>

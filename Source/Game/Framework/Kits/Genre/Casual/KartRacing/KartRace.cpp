@@ -62,6 +62,10 @@ namespace sw
                 io.value( kart._throttleTime );
                 io.value( kart._slipstreamCount );
                 io.value( kart._startBoostCount );
+                io.value( kart._coinScale );
+                io.value( kart._coinCount );
+                io.value( kart._lastCoin );
+                io.value( kart._guardCount );
                 io.value( kart._lap );
                 io.value( kart._nextCheckpoint );
                 io.value( kart._place );
@@ -360,6 +364,11 @@ namespace sw
             kart._motor.update( input, step );
             if ( _pTrack->applyBoostPad( kart._motor, kart._lastBoostPad ) )
                 pushEvent( KartRaceEvent::Kind::BoostPad, racer, nullopt, kart._lastBoostPad, getRaceTime() );
+            if ( const optional<float32> coinScale = _pTrack->collectCoin( kart._motor.getPosition(), kart._lastCoin, kart._coinCount ) )
+            {
+                kart._coinScale = *coinScale;
+                kart.applySpeedScale();
+            }
             pushVehicleEvents( racer );
 
             kart._spinTime.update( step );
@@ -907,6 +916,16 @@ namespace sw
         }
     }
 
+    bool KartRace::isGuarding( const KartRacer& kart ) const
+    {
+        const KartItemFragment* pItem    = findKartItem( kart._itemID );
+        const bool              bHolding = kart._bAI == SW_FALSE && kart._input._bGuardItem != SW_FALSE;
+        if ( pItem == nullptr || bHolding == false )
+            return false;
+        const bool bShell = pItem->_kind == KartItemKind::GreenShell || pItem->_kind == KartItemKind::RedShell;
+        return bShell || pItem->_kind == KartItemKind::Banana;
+    }
+
     bool KartRace::applyHit( int32 victim, int32 attacker, const hashed_string& itemID, const KartItemFragment& def )
     {
         if ( VectorUtil::isValidIndex( _listRacer, victim ) == false )
@@ -917,6 +936,15 @@ namespace sw
         if ( kart._shieldTime.isActive() && def._bIgnoresShield == SW_FALSE )
         {
             kart._shieldTime.clear();
+            pushEvent( KartRaceEvent::Kind::ShieldBlocked, victim, attacker, 0, getRaceTime() );
+            _eventBuffer.getLast()._itemID = itemID;
+            return false;
+        }
+        if ( isGuarding( kart ) && def._bIgnoresShield == SW_FALSE )
+        {
+            kart._itemID = hashed_string{};
+            kart._itemTakenStep.reset();
+            ++kart._guardCount;
             pushEvent( KartRaceEvent::Kind::ShieldBlocked, victim, attacker, 0, getRaceTime() );
             _eventBuffer.getLast()._itemID = itemID;
             return false;
@@ -1338,6 +1366,9 @@ namespace sw
         , _frameIndex{ 0 }
         , _boostIndex{ 0 }
         , _lastBoostPad{ constant::invalid_index::kInt32 }
+        , _baseSettings{}
+        , _coinCount{ 0 }
+        , _lastCoin{ constant::invalid_index::kInt32 }
     {
     }
 
@@ -1348,6 +1379,9 @@ namespace sw
         _frameIndex   = 0;
         _boostIndex   = 0;
         _lastBoostPad = constant::invalid_index::kInt32;
+        _baseSettings = settings;
+        _coinCount    = 0;
+        _lastCoin     = constant::invalid_index::kInt32;
         _motor.setSettings( settings );
         _motor.setGround( &track );
         _motor.reset( ghost.getStartPosition(), ghost.getStartYaw() );
@@ -1366,6 +1400,12 @@ namespace sw
         }
         _motor.update( KartGhost::decodeInput( frame ), StepSeconds{ _pGhost->getStep() } );
         (void)_pTrack->applyBoostPad( _motor, _lastBoostPad ); // 걸었는지는 쓰지 않는다. 모터가 상태를 가지고 있다
+        if ( const optional<float32> coinScale = _pTrack->collectCoin( _motor.getPosition(), _lastCoin, _coinCount ) )
+        {
+            KinematicVehicleSettings settings = _baseSettings;
+            settings._maxSpeed *= *coinScale;
+            _motor.setSettings( settings );
+        }
         ++_frameIndex;
         return true;
     }

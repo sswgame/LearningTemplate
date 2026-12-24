@@ -156,9 +156,12 @@ namespace sw
         const KartGhost*      _pGhost;
         const KartTrack*      _pTrack;
         PROPERTY( Transient )
-        int32 _frameIndex;
-        int32 _boostIndex;
-        int32 _lastBoostPad;
+        int32                    _frameIndex;
+        int32                    _boostIndex;
+        int32                    _lastBoostPad;
+        KinematicVehicleSettings _baseSettings;
+        int32                    _coinCount;
+        int32                    _lastCoin;
     };
 } // namespace sw
 
@@ -241,6 +244,7 @@ namespace sw
     {
         KinematicVehicleInput _vehicle{};
         uint8                 _bUseItem{ SW_FALSE };
+        uint8                 _bGuardItem{ SW_FALSE }; ///< 누르고 있는 동안 든 아이템을 뒤에 끌어 다음 맞음을 막는다
     };
 } // namespace sw
 
@@ -270,8 +274,12 @@ namespace sw
         float32                  _throttleTime{ 0.0f }; ///< 카운트다운 중 가속을 이어서 누른 시간
         int32                    _slipstreamCount{ 0 }; ///< 뒤 바람 부스트를 받은 횟수
         int32                    _startBoostCount{ 0 }; ///< 출발 부스트를 받은 횟수(0 또는 1)
-        int32                    _lap{ 0 };             ///< 지금 바퀴이다(0 은 출발선 전)
-        int32                    _nextCheckpoint{ 0 };  ///< 이번 바퀴에 지난 체크포인트 수
+        float32                  _coinScale{ 1.0f };    ///< 코인이 올린 최고 속도 배율
+        int32                    _coinCount{ 0 };
+        int32                    _lastCoin{ constant::invalid_index::kInt32 };
+        int32                    _guardCount{ 0 };     ///< 끌던 아이템으로 맞음을 막은 횟수
+        int32                    _lap{ 0 };            ///< 지금 바퀴이다(0 은 출발선 전)
+        int32                    _nextCheckpoint{ 0 }; ///< 이번 바퀴에 지난 체크포인트 수
         int32                    _place{ 0 };
         int32                    _finishPlace{ 0 };  ///< 확정 순위이다(0 은 아직 정해지지 않음)
         int32                    _balloonCount{ 0 }; ///< 배틀에서 남은 풍선(레이스는 0)
@@ -284,7 +292,7 @@ namespace sw
         void applySpeedScale()
         {
             KinematicVehicleSettings settings = _baseSettings;
-            settings._maxSpeed *= _speedScale;
+            settings._maxSpeed *= _speedScale * _coinScale;
             _motor.setSettings( settings );
         }
     };
@@ -414,6 +422,8 @@ namespace sw
         /** @brief 순위가 확정된 차 수입니다(결승한 차와 시한에 끝낸 차). */
         int32            getFinishedCount() const { return _finishedCount; }
         const KartRacer* findRacer( int32 racer ) const;
+        /** @brief 사람이 막기를 누른 채 뒤에 끌 수 있는 아이템(바나나 · 초록 껍질 · 빨간 껍질)을 들고 있으면 true 입니다. */
+        bool isGuarding( const KartRacer& kart ) const;
         /** @brief @p place 등(1부터)인 차의 번호를 반환합니다. 없으면 비어 있습니다. */
         optional<int32> findRacerAtPlace( int32 place ) const;
         /** @brief 날아가거나 놓인 아이템입니다(공통 발사체. 운동 값은 아이템의 탄 정의이고, 정의 id 는 반응을 찾는 아이템 id 다). 평면(XZ)에서 돌고 높이는 트랙을 따른다. */

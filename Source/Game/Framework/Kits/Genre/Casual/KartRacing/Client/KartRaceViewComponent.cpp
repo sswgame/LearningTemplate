@@ -47,7 +47,9 @@ namespace sw
         static constexpr float32 kSpeedDisplayScale = 3.6f;  ///< m/s → km/h
         static constexpr float32 kBalloonLift       = 2.0f;  ///< 풍선을 차 위로 띄우는 높이(m)
         static constexpr float32 kBalloonSpacing    = 0.6f;  ///< 풍선 사이(m)
-        static constexpr float32 kBalloonScale      = 0.4f;  ///< 아이템 프리팹을 줄인 풍선 크기
+        static constexpr float32 kCoinScale         = 0.5f;
+        static constexpr float32 kGuardGap          = 1.5f; ///< 끄는 아이템이 차 뒤에 떨어진 거리(m)
+        static constexpr float32 kBalloonScale      = 0.4f; ///< 아이템 프리팹을 줄인 풍선 크기
 
     public:
         REFLECT_BODY();
@@ -84,6 +86,8 @@ namespace sw
         hashed_string _itemAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Jump Action", Tooltip = "InputMap action that hops the kart (required)" )
         hashed_string _jumpAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Guard Action", Tooltip = "InputMap action held to trail the item behind the kart (required)" )
+        hashed_string _guardAction{};
         PROPERTY( Category = "View", DisplayName = "Track Prefab", Required, Tooltip = "Unit piece stretched along the track and across the finish line" )
         AssetRef<PrefabAsset> _trackPrefab{};
         PROPERTY( Category = "View", DisplayName = "Kart Prefab", Required )
@@ -163,6 +167,7 @@ namespace sw
         driver._vehicle._bBoostPressed = input.wasActionTriggered( _boostAction ) ? SW_TRUE : SW_FALSE;
         driver._vehicle._bJumpPressed  = input.wasActionTriggered( _jumpAction ) ? SW_TRUE : SW_FALSE;
         driver._bUseItem               = input.wasActionTriggered( _itemAction ) ? SW_TRUE : SW_FALSE;
+        driver._bGuardItem             = input.isActionDown( _guardAction ) ? SW_TRUE : SW_FALSE;
         (void)director.submitDriverInput( static_cast<int32>( input.getLocalUser() ), driver ); // 몰지 않는 사용자(사람 수 밖)는 거절된다
     }
 
@@ -237,6 +242,16 @@ namespace sw
         if ( pGhost != nullptr )
             (void)_kartViews.show( manager, _kartPrefab, AbsolutePosition{ pGhost->getPosition() }, unitScale, pGhost->getYaw(), _ghostColor );
 
+        for ( int32 racer = 0; racer < race.getRacerCount(); ++racer )
+        {
+            const KartRacer& kart = *race.findRacer( racer );
+            if ( race.isGuarding( kart ) )
+                (void)_itemViews.show( manager, _itemPrefab, director.getRacerPosition( racer ) + ( kart._motor.computeForward() * -kGuardGap + float3{ 0.0f, kItemLift, 0.0f } ), unitScale, 0.0f, _itemColor );
+        }
+        for ( const float3& coin : director.getTrack().getCoinPositions() )
+        {
+            (void)_itemViews.show( manager, _itemPrefab, AbsolutePosition{ coin } + float3{ 0.0f, kItemLift, 0.0f }, float3{ kCoinScale, kCoinScale, kCoinScale }, 0.0f, _finishColor );
+        }
         const vector<float3>& listBox = director.getTrack().getItemBoxPositions();
         for ( size_t boxIndex = 0; boxIndex < listBox.size(); ++boxIndex )
         {

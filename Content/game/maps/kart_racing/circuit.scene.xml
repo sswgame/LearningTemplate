@@ -127,7 +127,7 @@
 					<KartRaceViewComponent _localID="3445377818592114861" _componentName="KartRaceViewComponent" _bActive="true"
 					                       _moveAction="Move"
 					                       _driftAction="Kart.Drift"
-					                       _boostAction="Kart.Boost"
+					                       _boostAction="Kart.Boost" _guardAction="Kart.Guard"
 					                       _itemAction="Kart.Item"
 					                       _jumpAction="Kart.Jump"
 					                       _trackPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"

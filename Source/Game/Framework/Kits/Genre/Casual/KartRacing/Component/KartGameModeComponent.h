@@ -91,6 +91,10 @@ namespace sw
         int32 getSlipstreamCount() const { return sumByRacer( &KartRacer::_slipstreamCount ); }
         FUNCTION( Watch = "KartRacing.StartBoostCount", Tooltip = "Karts that got a start boost" )
         int32 getStartBoostCount() const { return sumByRacer( &KartRacer::_startBoostCount ); }
+        FUNCTION( Watch = "KartRacing.CoinCount", Tooltip = "Coins the karts hold" )
+        int32 getCoinCount() const { return sumByRacer( &KartRacer::_coinCount ); }
+        FUNCTION( Watch = "KartRacing.GuardHeldCount", Tooltip = "Drivers holding the guard button" )
+        int32 getGuardHeldCount() const;
         FUNCTION( Watch = "KartRacing.GhostRunning", Tooltip = "1 while this race runs the saved best run as a ghost" )
         int32 getGhostRunning() const { return findGhostMotor() != nullptr ? 1 : 0; }
         FUNCTION( Watch = "KartRacing.AntiGravityCount", Tooltip = "Karts in an anti-gravity zone right now" )
