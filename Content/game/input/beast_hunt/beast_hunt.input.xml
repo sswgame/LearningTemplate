@@ -48,15 +48,15 @@
 	</action>
 	<action name="BeastHunt.Armor" layer="BeastHunt" trigger="Pressed">
 		<bind source="Key" code="Digit3"/>
-		<bind source="Gamepad" code="DPadUp"/>
+		<bind source="Gamepad" code="LeftThumb"/>
 	</action>
 	<action name="BeastHunt.Meal" layer="BeastHunt" trigger="Pressed">
 		<bind source="Key" code="Digit4"/>
-		<bind source="Gamepad" code="DPadDown"/>
+		<bind source="Gamepad" code="RightThumb"/>
 	</action>
 	<action name="BeastHunt.Allies" layer="BeastHunt" trigger="Pressed">
 		<bind source="Key" code="Digit5"/>
-		<bind source="Gamepad" code="DPadLeft"/>
+		<bind source="Gamepad" code="Back"/>
 	</action>
 	<action name="BeastHunt.Start" layer="BeastHunt" trigger="Pressed">
 		<bind source="Key" code="F"/>

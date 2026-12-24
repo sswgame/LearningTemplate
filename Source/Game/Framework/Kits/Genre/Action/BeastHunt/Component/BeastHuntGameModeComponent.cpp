@@ -324,7 +324,7 @@ namespace sw
         BeastHuntEncounter encounter  = _encounter;
         BeastHuntBuild     build      = _build;
         bool               bPreparing = _bPreparing == SW_TRUE;
-        io.value( encounter );
+        io.reflected( encounter );
         io.value( build._weapon );
         io.value( build._loadout );
         io.value( build._meal );
