@@ -19,7 +19,9 @@
 
 namespace sw
 {
+    class GameObject;
     class GameObjectManager;
+    class MeshComponent;
     class AreaGraph;
     class PrefabAsset;
     struct AbsolutePosition;
@@ -43,6 +45,11 @@ namespace sw
          */
         [[nodiscard]] bool show( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const AbsolutePosition& position, const float3& scale, float32 yaw, const SRGBColor& tint );
         /**
+         * @brief 사람처럼 제 크기 · 제 색을 가진 모습 하나를 @p position(발 자리) · @p yaw 로 보입니다.
+         * @return 그 인스턴스(애니메이터 값을 넣는 쪽이 쓴다). 세우지 못하면 nullptr 입니다.
+         */
+        [[nodiscard]] GameObject* showBody( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const AbsolutePosition& position, float32 yaw );
+        /**
          * @brief 하나를 바닥 자리 @p foot(절대 자리) 위에 세웁니다 — 한 변 1 m 이고 가운데가 원점인 프리팹을 @p size(m) 로 늘리고 그 높이의 절반만큼 올립니다.
          * @details 세우지 못하는 까닭은 `show` 가 한 번 알린다.
          */
@@ -58,6 +65,10 @@ namespace sw
 
         /** @brief 이번 프레임에 적은 수입니다. */
         uint32 getShownCount() const { return _shownCount; }
+
+    private:
+        /** @brief 다음 칸의 인스턴스를 켜고 자리를 정해 그 메시를 돌려줍니다. */
+        MeshComponent* placeNext( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const AbsolutePosition& position, const float3& scale, float32 yaw );
 
     private:
         /** @brief 인스턴스 하나입니다. */

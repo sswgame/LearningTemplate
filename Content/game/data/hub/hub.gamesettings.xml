@@ -59,6 +59,8 @@
   <!-- RTS 매치 미니게임(minigames/star_skirmish) — 확대 · 이동 · 속도는 공통, 고르기 · 명령 · 부대는 Skirmish 레이어(미니게임이 켜고, 켜진 동안 패드 가상 커서도 켜진다). -->
   <inputMap path="guid:7c0b760a7298e015942786e642d03eaa"/>
   <inputMap path="guid:81403123e7b7787d7f8e69b8ec08209c"/>
+  <!-- 항해 미니게임(minigames/sea_voyage) — 조타 · 포격 · 닻 · 잠수는 꺼진 레이어 SeaVoyage(미니게임이 켠다) -->
+  <inputMap path="guid:c2b8d15e7a9f4c61b3e40d2a9f65817b"/>
   <inputMap path="guid:c8fd0b4facf3656e888ac4df13a1c625"/>
   <inputMap path="guid:3edf4481128b17ccbe8e542bbaae84d9"/>
   <!-- 나일 도시 미니게임(minigames/nile_city)의 짓기 · 도구 · 자동 계획 — 꺼진 레이어 Nile(미니게임이 켜고, 켜진 동안 패드 가상 커서도 켜진다). 확대 · 이동 · 현황 · 속도는 위 RTS 매치와 같은 공통 파일. -->

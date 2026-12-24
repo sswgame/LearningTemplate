@@ -1,0 +1,329 @@
+#include "pch.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+#include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageCatalog.h"
+#include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageSim.h"
+#include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageSnapshot.h"
+
+SW_TEST_FILE_BEGIN( TestSeaVoyageCatalog )
+
+namespace
+{
+    struct SeaVoyageTestInternal
+    {
+        static constexpr sw::float32 kStep = 0.1f;
+
+        static sw::SeaPose makePose( sw::float32 x, sw::float32 z )
+        {
+            sw::SeaPose pose;
+            pose._position = sw::float2{ x, z };
+            return pose;
+        }
+
+        static void run( sw::SeaVoyageSim& sim, const sw::SeaOrders& orders, sw::int32 stepCount )
+        {
+            for ( sw::int32 step = 0; step < stepCount; ++step )
+            {
+                sim.step( orders, kStep );
+            }
+        }
+    };
+} // namespace
+
+/**
+ * @brief [SeaVoyageCatalogTest] 배 · 지점을 읽어 키로 찾고, 겹친 id 가 있는 파일은 거절한다
+ */
+SW_TEST_CASE( SeaVoyageCatalogTest, ReadsShipsAndSitesAndRejectsDuplicates )
+{
+    sw::SeaVoyageCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<SeaVoyageCatalog><Ship id="sloop" name="Sloop" cannonsPerSide="3"/><Site id="quay" name="Quay" x="5" z="9"/></SeaVoyageCatalog>)",
+                                                   "SeaVoyageCatalogTest" ) );
+    const sw::SeaShipDef* pShip = catalog.findShip( sw::hashed_string( "sloop" ) );
+    SW_REQUIRE_TRUE( pShip != nullptr );
+    SW_EXPECT_TRUE( pShip->_cannonsPerSide == 3 );
+    SW_REQUIRE_TRUE( catalog.getSites().size() == 1 );
+    SW_EXPECT_TRUE( catalog.getSites()[0]._z == 9.0f );
+
+    SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
+    sw::SeaVoyageCatalog duplicated;
+    SW_EXPECT_FALSE( duplicated.loadFromDetachedText( R"(<SeaVoyageCatalog><Ship id="a" name="A"/><Ship id="a" name="B"/></SeaVoyageCatalog>)", "SeaVoyageCatalogTest" ) );
+}
+
+/**
+ * @brief [SeaVoyageSimTest] 현측이 겨눠야 포가 나가고, 맞은 칸이 새어 침수가 쌓이며 선원은 구멍부터 막는다
+ */
+SW_TEST_CASE( SeaVoyageSimTest, BroadsideBreachesAndCrewRepairs )
+{
+    sw::SeaShipDef ship;
+    sw::SeaShipDef target  = ship;
+    target._repairRate     = 0.0f;
+    target._bailRate       = 0.0f;
+    target._cannonsPerSide = 0;
+    sw::SeaVoyageSim sim;
+    sim.initialize( ship, target, {} );
+    sw::SeaOrders fire;
+    fire._bFire = SW_TRUE;
+
+    sim.setPose( sw::SeaVoyageSim::kEnemyShip, SeaVoyageTestInternal::makePose( 0.0f, 20.0f ) ); // 정면은 현측이 아니다
+    SeaVoyageTestInternal::run( sim, fire, 20 );
+    SW_EXPECT_TRUE( sim.getHitCount() == 0 );
+
+    sim.setPose( sw::SeaVoyageSim::kEnemyShip, SeaVoyageTestInternal::makePose( 20.0f, 0.0f ) );
+    SeaVoyageTestInternal::run( sim, fire, 30 );
+    const sw::SeaShip& enemy = sim.getShip( sw::SeaVoyageSim::kEnemyShip );
+    SW_EXPECT_TRUE( sim.getHitCount() > 0 );
+    SW_EXPECT_TRUE( enemy.computeHull() < 1.0f );
+    SW_EXPECT_TRUE( enemy.computeFlood() > 0.0f );
+
+    const sw::SeaCrewTasks tasks = sw::SeaVoyageSim::assignCrew( enemy, 4, false );
+    SW_EXPECT_TRUE( tasks._repair > 0 );
+    SW_EXPECT_TRUE( tasks._repair + tasks._bail + tasks._gun == 4 );
+    SW_EXPECT_TRUE( sw::SeaVoyageSim::assignCrew( enemy, 4, true )._fight == 4 );
+}
+
+/**
+ * @brief [SeaVoyageSimTest] 가까이 붙으면 갑판 좌표에서 싸워 적선을 빼앗는다. 배가 돌아도 갑판 자리는 같다
+ */
+SW_TEST_CASE( SeaVoyageSimTest, BoardingFightsInDeckSpace )
+{
+    sw::SeaShipDef ship;
+    ship._crewCount     = 6;
+    sw::SeaShipDef weak = ship;
+    weak._crewCount     = 1;
+    weak._crewHealth    = 10.0f;
+    sw::SeaVoyageSim sim;
+    sim.initialize( ship, weak, {} );
+    sim.setPose( sw::SeaVoyageSim::kEnemyShip, SeaVoyageTestInternal::makePose( 4.0f, 0.0f ) );
+    sw::SeaOrders attack;
+    attack._bAttack = SW_TRUE;
+    SeaVoyageTestInternal::run( sim, attack, 80 );
+    SW_EXPECT_TRUE( sim.isCaptured() );
+    SW_EXPECT_FALSE( sim.isBoarding() );
+
+    sw::SeaPose turned;
+    turned._position       = sw::float2{ 10.0f, 0.0f };
+    turned._forward        = sw::float2{ 1.0f, 0.0f };
+    const sw::float2 world = sw::SeaVoyageSim::toWorld( turned, sw::float2{ 1.0f, 2.0f } );
+    const sw::float2 deck  = sw::SeaVoyageSim::toDeck( turned, world );
+    SW_EXPECT_TRUE( world._x == 12.0f && world._y == -1.0f );
+    SW_EXPECT_TRUE( deck._x == 1.0f && deck._y == 2.0f );
+}
+
+/**
+ * @brief [SeaVoyageSimTest] 닻을 내려야 잠수가 되고, 난파선 바닥에 닿으면 보물을 얻는다
+ */
+SW_TEST_CASE( SeaVoyageSimTest, AnchorAllowsDiveForTreasure )
+{
+    sw::SeaShipDef ship;
+    sw::SeaSiteDef wreck;
+    wreck._treasure = 40;
+    sw::SeaIslandDef island; // 물가가 난파선 옆이라 바닥이 3 m 다
+    island._x      = -16.0f;
+    island._radius = 10.0f;
+    sw::SeaVoyageSim sim;
+    sim.initialize( ship, ship, { wreck }, { island } );
+    sim.setPose( sw::SeaVoyageSim::kEnemyShip, SeaVoyageTestInternal::makePose( 500.0f, 0.0f ) );
+    sw::SeaOrders dive;
+    dive._bDive = SW_TRUE;
+    sim.step( dive, SeaVoyageTestInternal::kStep );
+    SW_EXPECT_FALSE( sim.isDiving() ); // 닻 없이는 내려가지 않는다
+    SW_EXPECT_TRUE( sim.getChartedCount() == 1 );
+
+    sim.setAnchorDown( true );
+    sim.step( dive, SeaVoyageTestInternal::kStep );
+    SW_REQUIRE_TRUE( sim.isDiving() );
+    SeaVoyageTestInternal::run( sim, sw::SeaOrders{}, 40 );
+    SW_EXPECT_TRUE( sim.getGold() == 40 );
+    SW_EXPECT_TRUE( sim.getBreath() < 1.0f );
+    sim.step( dive, SeaVoyageTestInternal::kStep );
+    SW_EXPECT_FALSE( sim.isDiving() );
+}
+
+/**
+ * @brief [SeaVoyageSimTest] 깊은 바다에서는 닻이 닿지 않고, 흘수보다 얕은 곳에서 밀면 선수가 긁힌다
+ */
+SW_TEST_CASE( SeaVoyageSimTest, SeabedDecidesAnchorAndGrounding )
+{
+    sw::SeaShipDef   ship;
+    sw::SeaIslandDef island;
+    island._radius = 10.0f;
+    sw::SeaVoyageSim sim;
+    sim.initialize( ship, ship, {}, { island } );
+    sim.setAnchorDown( true );
+    sim.setPose( sw::SeaVoyageSim::kPlayerShip, SeaVoyageTestInternal::makePose( 100.0f, 0.0f ) );
+    SW_EXPECT_FALSE( sim.doesAnchorHold() );
+    SW_EXPECT_FALSE( sim.isAground( sw::SeaVoyageSim::kPlayerShip ) );
+
+    sw::SeaPose shoal = SeaVoyageTestInternal::makePose( 11.0f, 0.0f ); // 물가에서 1 m — 수심 0.5 m
+    shoal._speed      = 2.0f;
+    sim.setPose( sw::SeaVoyageSim::kPlayerShip, shoal );
+    sim.step( sw::SeaOrders{}, SeaVoyageTestInternal::kStep );
+    SW_EXPECT_TRUE( sim.doesAnchorHold() );
+    SW_EXPECT_TRUE( sim.isAground( sw::SeaVoyageSim::kPlayerShip ) );
+    SW_EXPECT_TRUE( sim.getShip( sw::SeaVoyageSim::kPlayerShip ).computeHull() < 1.0f );
+}
+
+/**
+ * @brief [SeaVoyageSimTest] 붙으러 온 적은 내 갑판으로 건너오고, 막아 내면 이긴다
+ */
+SW_TEST_CASE( SeaVoyageSimTest, LargerCrewRaidsPlayerDeck )
+{
+    sw::SeaShipDef ship;
+    ship._crewCount        = 2;
+    ship._crewDamage       = 30.0f;
+    sw::SeaShipDef raider  = ship;
+    raider._crewHealth     = 5.0f;
+    raider._closeInDelay   = sw::Duration::fromMilliseconds( 100 );
+    raider._crewDamage     = 1.0f;
+    raider._cannonsPerSide = 0;
+    sw::SeaVoyageSim sim;
+    sim.initialize( ship, raider, {} );
+    sim.setPose( sw::SeaVoyageSim::kEnemyShip, SeaVoyageTestInternal::makePose( 4.0f, 0.0f ) );
+    sim.step( sw::SeaOrders{}, SeaVoyageTestInternal::kStep );
+    SW_REQUIRE_TRUE( sim.isRaided() );
+    SW_EXPECT_TRUE( sim.getPlayerDeck() == sw::SeaVoyageSim::kPlayerShip );
+    SW_EXPECT_TRUE( sim.getBoarders().size() == 2 );
+    SeaVoyageTestInternal::run( sim, sw::SeaOrders{}, 80 );
+    SW_EXPECT_TRUE( sim.isCaptured() );
+    SW_EXPECT_FALSE( sim.isBoarding() );
+}
+
+/**
+ * @brief [SeaVoyageSimTest] 입질 때 챈 것만 잡히고, 항구에 닻을 내리고 정박하면 수리한다
+ */
+SW_TEST_CASE( SeaVoyageSimTest, FishesOnBiteAndDocksAtAnchor )
+{
+    sw::SeaShipDef   ship;
+    sw::SeaSiteDef   port;
+    sw::SeaIslandDef island;
+    island._x      = 20.0f;
+    island._radius = 10.0f;
+    sw::SeaVoyageSim sim;
+    sim.initialize( ship, ship, { port }, { island } );
+    sim.setPose( sw::SeaVoyageSim::kEnemyShip, SeaVoyageTestInternal::makePose( 500.0f, 0.0f ) );
+
+    sw::SeaOrders fish;
+    fish._bFish = SW_TRUE;
+    sim.step( fish, SeaVoyageTestInternal::kStep );
+    sim.step( fish, SeaVoyageTestInternal::kStep ); // 입질 전에 채면 놓친다
+    SW_EXPECT_TRUE( sim.getFishCount() == 0 );
+    sim.step( fish, SeaVoyageTestInternal::kStep );
+    SeaVoyageTestInternal::run( sim, sw::SeaOrders{}, 35 );
+    SW_REQUIRE_TRUE( sim.isBiting() );
+    sim.step( fish, SeaVoyageTestInternal::kStep );
+    SW_EXPECT_TRUE( sim.getFishCount() == 1 );
+
+    sw::SeaOrders dock;
+    dock._bDock = SW_TRUE;
+    sim.step( dock, SeaVoyageTestInternal::kStep );
+    SW_EXPECT_TRUE( sim.getDockCount() == 0 ); // 닻 없이는 정박하지 않는다
+    sim.setAnchorDown( true );
+    sim.step( dock, SeaVoyageTestInternal::kStep );
+    SW_EXPECT_TRUE( sim.getDockCount() == 1 );
+}
+
+/**
+ * @brief [SeaVoyageSimTest] 적 조타는 멀면 뱃머리를 돌려 다가가고, 가까우면 현측을 돌린다
+ */
+SW_TEST_CASE( SeaVoyageSimTest, HelmApproachesThenTurnsBroadside )
+{
+    const sw::SeaPose self = SeaVoyageTestInternal::makePose( 0.0f, 0.0f );
+    sw::float32       rudder{};
+    sw::float32       throttle{};
+    sw::SeaVoyageSim::computeHelm( self, SeaVoyageTestInternal::makePose( 30.0f, 30.0f ), 40.0f, rudder, throttle );
+    SW_EXPECT_TRUE( rudder > 0.0f );
+    SW_EXPECT_TRUE( throttle == 1.0f );
+    sw::SeaVoyageSim::computeHelm( self, SeaVoyageTestInternal::makePose( 1.0f, 10.0f ), 40.0f, rudder, throttle );
+    SW_EXPECT_TRUE( rudder < 0.0f );
+    SW_EXPECT_TRUE( throttle < 1.0f );
+}
+
+/**
+ * @brief [SeaVoyageSimTest] 강화는 정박한 항구에서 골드가 될 때만 목록 순서대로 사고, 골드가 빠지고 효과가 붙는다
+ */
+SW_TEST_CASE( SeaVoyageSimTest, UpgradeNeedsPortAndGold )
+{
+    sw::SeaShipDef    ship;
+    sw::SeaSiteDef    port;
+    sw::SeaIslandDef  island; // 닻이 닿는 얕은 바다
+    sw::SeaUpgradeDef guns;
+    island._x          = 20.0f;
+    island._radius     = 10.0f;
+    guns._cost         = 80;
+    guns._cannonDamage = 0.1f;
+    sw::SeaVoyageSim sim;
+    sim.initialize( ship, ship, { port }, { island }, { guns } );
+    sim.setPose( sw::SeaVoyageSim::kEnemyShip, SeaVoyageTestInternal::makePose( 500.0f, 0.0f ) );
+    sw::SeaVoyageSnapshot snapshot;
+    sim.makeSnapshot( snapshot );
+    snapshot._gold = 100;
+    SW_REQUIRE_TRUE( sim.applySnapshot( snapshot ) );
+
+    sw::SeaOrders upgrade;
+    upgrade._bUpgrade = SW_TRUE;
+    sim.step( upgrade, SeaVoyageTestInternal::kStep ); // 닻을 내리지 않았다
+    SW_EXPECT_TRUE( sim.getUpgradeCount() == 0 );
+
+    sim.setAnchorDown( true );
+    sim.step( upgrade, SeaVoyageTestInternal::kStep );
+    SW_EXPECT_TRUE( sim.getUpgradeCount() == 1 );
+    SW_EXPECT_TRUE( sim.getGold() == 20 );
+    SW_EXPECT_TRUE( sim.findNextUpgrade() == nullptr );
+
+    sim.step( upgrade, SeaVoyageTestInternal::kStep ); // 더 살 것이 없다
+    SW_EXPECT_TRUE( sim.getGold() == 20 );
+}
+
+/**
+ * @brief [SeaVoyageSimTest] 호스트 상태는 다른 판에 그대로 옮겨 가고, 규칙에 맞지 않는 스냅숏은 거절한다
+ */
+SW_TEST_CASE( SeaVoyageSimTest, SnapshotRoundTripsAndRejectsBadShape )
+{
+    sw::SeaShipDef ship;
+    ship._crewCount = 3;
+    sw::SeaVoyageSim host;
+    host.initialize( ship, ship, {} );
+    host.setPose( sw::SeaVoyageSim::kEnemyShip, SeaVoyageTestInternal::makePose( 20.0f, 0.0f ) );
+    sw::SeaOrders fire;
+    fire._bFire = SW_TRUE;
+    SeaVoyageTestInternal::run( host, fire, 30 );
+    sw::SeaVoyageSnapshot snapshot;
+    host.makeSnapshot( snapshot );
+
+    sw::SeaVoyageSim client;
+    client.initialize( ship, ship, {} );
+    SW_REQUIRE_TRUE( client.applySnapshot( snapshot ) );
+    SW_EXPECT_TRUE( client.getShip( sw::SeaVoyageSim::kEnemyShip ).computeHull() == host.getShip( sw::SeaVoyageSim::kEnemyShip ).computeHull() );
+    SW_EXPECT_TRUE( client.getShip( sw::SeaVoyageSim::kPlayerShip )._listCrew.size() == host.getShip( sw::SeaVoyageSim::kPlayerShip )._listCrew.size() );
+
+    sw::SeaVoyageSnapshot unknownUpgrade = snapshot;
+    unknownUpgrade._upgradeCount         = 1; // 카탈로그에 없는 강화
+    SW_EXPECT_FALSE( client.applySnapshot( unknownUpgrade ) );
+    sw::SeaVoyageSnapshot shortHull = snapshot;
+    shortHull._enemy._listSection.clear();
+    SW_EXPECT_FALSE( client.applySnapshot( shortHull ) );
+}
+
+/**
+ * @brief [SeaVoyageSimTest] 갑판에서 걷는 속도는 배의 속력과 섞이지 않는다(캐릭터 애니메이션이 읽는 값)
+ */
+SW_TEST_CASE( SeaVoyageSimTest, DeckVelocityIgnoresShipSpeed )
+{
+    sw::SeaShipDef   ship;
+    sw::SeaVoyageSim still;
+    sw::SeaVoyageSim moving;
+    still.initialize( ship, ship, {} );
+    moving.initialize( ship, ship, {} );
+    sw::SeaPose fast = SeaVoyageTestInternal::makePose( 0.0f, 0.0f );
+    fast._speed      = 5.0f;
+    moving.setPose( sw::SeaVoyageSim::kPlayerShip, fast );
+    sw::SeaOrders walk;
+    walk._move = sw::float2{ 1.0f, 0.0f };
+    still.step( walk, SeaVoyageTestInternal::kStep );
+    moving.step( walk, SeaVoyageTestInternal::kStep );
+    SW_EXPECT_TRUE( still.getPlayer()._velocity._x > 0.0f );
+    SW_EXPECT_TRUE( still.getPlayer()._velocity._x == moving.getPlayer()._velocity._x );
+}
+
+SW_TEST_FILE_END()

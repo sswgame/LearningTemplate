@@ -109,6 +109,36 @@ SW_TEST_CASE( BuoyancyTest, CrateFloatsWhereBuoyancyMatchesItsWeight )
     SW_EXPECT_FALSE( pOutside->getOwner().getComponent<BuoyancyComponent>()->isInWater() );
 }
 
+/** @brief [BuoyancyTest] 침수 비율이 1 인 폰툰은 부력을 잃어 상자가 가라앉고, 0 으로 되돌리면 다시 뜬다 */
+SW_TEST_CASE( BuoyancyTest, FloodedPontoonSinksTheBody )
+{
+    using Internal = TestBuoyancyInternal;
+    GameObjectManager manager;
+    GameObject*       pLake = manager.createGameObject( hashed_string( "Lake" ) );
+    SW_REQUIRE_NOT_NULL( pLake );
+    WaterBodyComponent* pWater = pLake->addComponent<WaterBodyComponent>();
+    SW_REQUIRE_NOT_NULL( pWater );
+    pWater->setSize( float2{ 40.0f, 40.0f } );
+    pWater->setWaves( {} );
+    pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
+    pWater->rebuildSurface();
+
+    const float32       halfMass = 0.5f * 1000.0f * 4.0f / 3.0f * MathUtil::kPi * Internal::kRadius * Internal::kRadius * Internal::kRadius;
+    RigidBodyComponent* pBody    = Internal::spawnFloater( manager, "Holed", float3{ 0.0f, 0.2f, 0.0f }, halfMass );
+    SW_REQUIRE_NOT_NULL( pBody );
+    BuoyancyComponent* pFloat = pBody->getOwner().getComponent<BuoyancyComponent>();
+    SW_REQUIRE_NOT_NULL( pFloat );
+    pFloat->setPontoonFlood( 0, 1.0f );
+    SW_EXPECT_NEAR( 1.0f, pFloat->getPontoonFlood( 0 ), 1.0e-6f );
+
+    manager.beginPlay();
+    for ( uint32 frame = 0; frame < 120; ++frame )
+    {
+        manager.update( GameSeconds{ Internal::kFrame } );
+    }
+    SW_EXPECT_TRUE( pBody->getWorldPosition()._y < -2.0f );
+}
+
 /** @brief [BuoyancyTest] 저항 계수가 아주 커도 속도가 뒤집혀 커지지 않고 평형 높이에 멈춘다(저항 충격량 상한) */
 SW_TEST_CASE( BuoyancyTest, HugeDragStaysStable )
 {

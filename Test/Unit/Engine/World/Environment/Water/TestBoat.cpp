@@ -109,6 +109,16 @@ namespace
     };
 } // namespace
 
+/** @brief [BoatTest] 돛 조작 — 뒤바람은 활대를 풀어야, 맞바람 쪽은 당겨야 효율이 1 이고, 45 도 어긋나면 0 이다 */
+SW_TEST_CASE( BoatTest, SailTrimFollowsTheWind )
+{
+    SW_EXPECT_NEAR( 1.0f, BoatComponent::computeTrimEfficiency( 0.0f, 1.0f ), 1.0e-5f );
+    SW_EXPECT_NEAR( 1.0f, BoatComponent::computeTrimEfficiency( 0.5f * MathUtil::kPi, 0.5f ), 1.0e-5f );
+    SW_EXPECT_NEAR( 1.0f, BoatComponent::computeTrimEfficiency( MathUtil::kPi, 0.0f ), 1.0e-5f );
+    SW_EXPECT_NEAR( 0.0f, BoatComponent::computeTrimEfficiency( 0.0f, 0.5f ), 1.0e-5f );
+    SW_EXPECT_NEAR( 0.0f, BoatComponent::computeTrimEfficiency( 0.0f, 0.0f ), 1.0e-5f );
+}
+
 /**
  * @brief [BoatTest] 키 힘은 앞 속도와 조타 각의 사인에 비례하고 뒤로 가면 부호가 바뀐다 · 돛 각은 순풍 0 · 옆바람 π/2 · 역풍 π · 돛 힘은 ½ρv²A × 효율이다
  */
