@@ -32,6 +32,7 @@ namespace sw
     struct MeshAssetFormat;
     struct FogSettings;
 
+    class FixedStepContext;
     class GameObjectManager;
     class MeshInstanceBatch;
     class PrimitiveRegistry;
@@ -44,6 +45,14 @@ namespace sw
     {
         Lake = 0, ///< 오너 위치를 중심으로 한 사각 수면이다(`_size`).
         River,    ///< `_listRiverPoint` 를 이은 띠다(폭 `_riverWidth`). 점마다 수면 높이가 다르다.
+    };
+
+    /** @brief 물 한 자리의 흐름입니다(강 · 호수의 질의, 수면 메시 굽기). */
+    struct WaterFlowSample
+    {
+        float3  _velocity{};         ///< 흐름 속도(m/s). 비탈은 아래쪽 성분이 있다
+        float32 _baseHeight{ 0.0f }; ///< 파도 없는 기준면 높이
+        float32 _turbulence{ 0.0f }; ///< 급류 · 낙수 정도(0..1). 거품 · 잔물결 · 소리가 읽는다
     };
 } // namespace sw
 
@@ -84,12 +93,15 @@ namespace sw
      *          수면 메시는 쿠킹이 굽는다(`_bakedSurface` 의 구간 `_bakedSection`, 씬마다 파일 하나). 구운 수면이 없으면 미리보기 창구(`IWaterSurfacePreview`, 개발 전용)가 짓고,
      *          둘 다 없으면(배포의 쿠킹하지 않은 물) 오류를 남기고 그리지 않는다. 질의(높이 · 흐름)는 메시가 아니라 저장된 모양(`_size` · `_listRiverPoint`)과 파도 식으로 답한다.
      *          수면 아래 깊이는 메시를 만들 때 지형(`TerrainComponent`)을 읽어 정점 색 알파에 베이크한다. 반투명 패스에는 장면 깊이 입력이 없어
-     *          화면 공간에서 두께를 측정할 수 없기 때문이다. 지형이 없으면 깊은 물이다. 강은 정점 색 rg 에 흐름 방향을 싣는다(물결이 흐른다).
+     *          화면 공간에서 두께를 측정할 수 없기 때문이다. 지형이 없으면 깊은 물이다. 강은 정점 색 rg 에 흐름 방향(× 빠르기 배율), b 에 거친 정도를 싣는다(물결 · 거품).
+     *          강 경로가 내려가면 그만큼 빨라지고 거칠어지며(`_rapidSpeedScale`), 가파른 낙수의 발치는 아래로 누르며 밀어낸다.
      *          강 경로는 점 목록이다. 같은 오브젝트에 스플라인 어댑터(GameFramework `SplineRiverPathComponent`)가 있으면 어댑터가 점을 만들어 넘기고(`setRiverPathFromSource`)
      *          점 목록은 읽기 전용이 된다 — Engine 이 GameFramework 의 스플라인을 읽을 수 없어(층 방향) 어댑터가 쪽에서 밀어 넣는다.
      *          흐름(`computeFlowVelocity`)은 물 자체의 해류다 — 강은 경로를 따라(첫 점 → 끝 점, 정점 색의 흐름 방향과 같다), 호수는 `_flowDirection` 쪽으로 `_flowSpeed`.
      *          뜨는 바디(`BuoyancyComponent`)와 배(`BoatComponent`)가 물 저항을 이 흐름에 대한 상대 속도로 계산해 흐름을 탄다(언리얼 Water 강의 Velocity 칸 자리).
      *          지역 효과의 흐름 · 소용돌이 필드는 이 위에 더해진다. 파도 진폭은 런타임 배율(`setWaveAmplitudeScale` — 날씨가 폭풍에 키운다)을 곱해 화면과 질의에 함께 싣는다.
+     *          `BuoyancyComponent` 를 붙이지 않은 동적 강체도 물에 닿으면 셰이프 부피와 질량(재질 밀도)으로 뜨거나 가라앉는다 — 켜진 첫 물이 고정 스텝마다 한 번 훑는다
+     *          (`applyFloatingBodies`).
      *          스레드: 질의는 읽기만 한다. 메시 다시 만들기(`rebuildSurface`)는 틱 밖에서만 호출한다.
      */
     REFLECT( Category = "Environment", DisplayName = "Water Body", Tooltip = "Lake or river surface with Gerstner waves and surface queries", Meta = "Icon=Water, IconColor=Environment" )
@@ -137,6 +149,21 @@ namespace sw
          *          수면의 잔물결 · 거품(water.hlsl)도 이 속도로 흐른다.
          */
         [[nodiscard]] bool computeFlowVelocity( float32 worldX, float32 worldZ, float3& outVelocity ) const;
+        /** @brief 월드 (x, z) 의 급류 · 낙수 정도(0..1)입니다. 덮지 않는 위치면 비어 있습니다. */
+        [[nodiscard]] optional<float32> computeTurbulence( float32 worldX, float32 worldZ ) const;
+        /**
+         * @brief 강 경로 좌표(@p localX, @p localZ — 오너 위치 기준)의 흐름입니다. 띠 밖이거나 강이 아니면 false 입니다. 기준 높이도 오너 기준입니다.
+         * @details 경로가 가파를수록 빠르고(45° 이상에서 `_rapidSpeedScale` 배) 거칠다. 높이가 크게 떨어지는 구간의 발치에서 폭 안은 낙수가 아래로 누르며 밀어낸다.
+         *          수면 메시 굽기(`WaterSurfaceBuilder`)도 이 값을 정점에 싣는다.
+         */
+        [[nodiscard]] bool findRiverFlow( float32 localX, float32 localZ, WaterFlowSample& outSample ) const;
+        /** @brief 진행 벡터 @p delta 의 가파름(0..1)입니다. 45° 이상(수직 포함)이 1 입니다. */
+        static float32 computeSteepness( const float3& delta );
+        /** @brief 가파름 @p steepness 에서의 흐름 속력(m/s)입니다. */
+        float32 computeRapidSpeed( float32 steepness ) const;
+        /** @brief 가파름과 속력이 함께 정하는 거친 정도(0..1)입니다. */
+        static float32 computeRapidTurbulence( float32 steepness, float32 speed );
+        float32        getFlowSpeed() const { return _flowSpeed; }
         /**
          * @brief 월드 점이 이 물의 수면 아래면 true 를 반환합니다(물속 판정). @p outDepth 는 수면에서 아래로 측정한 깊이입니다.
          * @details 물속(`MaskChannel::Underwater`)을 끈 마스크 볼륨 안이면 수면 아래여도 false 다(배 선체 안). 부력은 수면 높이 질의를 따로 써 영향받지 않는다.
@@ -215,20 +242,23 @@ namespace sw
         shared_ptr<Mesh> acquireSurfaceMesh();
         /** @brief 파도를 뺀 수면 바운드 반지름(오너 원점 기준)입니다. 저장된 모양에서 구한다 — 구운 수면도 같은 값이다. */
         float32 computeSurfaceRadius() const;
-        /** @brief 강에서 (x, z) 에 가장 가까운 경로 위 점의 기준 높이와 그 구간의 진행 방향(xz, 정규화)을 찾습니다. 띠 밖이면 false 를 반환합니다. */
-        [[nodiscard]] bool findRiverBase( float32 worldX, float32 worldZ, float32& outBaseHeight, float2& outDirection ) const;
         /** @brief 호수의 흐름 속도(m/s)입니다. 질의와 머티리얼이 같이 쓴다. */
         float3 computeLakeFlowVelocity() const;
         /** @brief (x, z) 의 파도 없는 기준면 높이입니다. 덮지 않으면 false 입니다. */
         [[nodiscard]] bool findBaseHeight( float32 worldX, float32 worldZ, float32& outBaseHeight ) const;
-        /** @brief (x, z) 의 기준면 높이와 흐름 속도입니다. 덮지 않으면 false 입니다. */
-        [[nodiscard]] bool findBaseAndFlow( float32 worldX, float32 worldZ, float32& outBaseHeight, float3& outFlowVelocity ) const;
+        /** @brief 월드 (x, z) 의 흐름입니다(`_baseHeight` 는 월드 y). 덮지 않으면 false 입니다. */
+        [[nodiscard]] bool findFlow( float32 worldX, float32 worldZ, WaterFlowSample& outSample ) const;
         /** @brief (x, z) 의 기준면 위 파도 높이입니다. @p time 이 음수면 지금 파도 시간이다. */
         float32 computeWaveHeight( float32 worldX, float32 worldZ, float32 time ) const;
         /** @brief 머티리얼 인스턴스에 파도, 색, 시간을 싣습니다. */
         void writeMaterialValues();
         /** @brief 지금 진폭 배율의 파도를 더한 수면 바운드 반지름입니다(파도가 메시를 위아래와 옆으로 민다). */
         float32 computeBoundsRadius() const;
+        /**
+         * @brief 켜진 첫 물만 일한다(물이 여럿이어도 바디 하나에 한 번). 부력 컴포넌트가 없는 깨어 있는 동적 강체에 셰이프 폰툰으로 부력 · 저항을 준다.
+         * @details 트리거, 바퀴 차(`WheeledVehicleComponent` 가 침수를 정한다), 구역 유체 필드 안의 바디, 물속을 끈 마스크 볼륨(배 선체) 안의 바디는 뺀다.
+         */
+        void applyFloatingBodies( const FixedStepContext& context );
 
     private:
         PROPERTY( Category = "Water", DisplayName = "Shape" )
@@ -251,6 +281,8 @@ namespace sw
         vector<GerstnerWave> _listWave{};
         PROPERTY( Category = "Flow", DisplayName = "Flow Speed", Min = 0.0, Units = "m/s", Tooltip = "Current that floating bodies, boats and the drawn ripples drift with (rivers: along the path, first point to last)" )
         float32 _flowSpeed{ 0.0f };
+        PROPERTY( Category = "Flow", DisplayName = "Rapid Speed Scale", Min = 1.0, Tooltip = "Flow speed multiplier where the river path drops at 45 degrees or more (rapids and waterfalls)" )
+        float32 _rapidSpeedScale{ 3.0f };
         PROPERTY( Category = "Flow", DisplayName = "Flow Direction", Tooltip = "Lake current direction, from +x towards +z (rivers follow their path)" )
         Radians _flowDirection{};
         PROPERTY( Category = "Shading", DisplayName = "Shallow Color", Tooltip = "Alpha = opacity at the shore" )

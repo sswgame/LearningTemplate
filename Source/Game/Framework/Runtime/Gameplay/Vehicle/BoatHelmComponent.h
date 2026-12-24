@@ -5,7 +5,9 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Math/Math.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "Engine/World/Environment/Water/BoatComponent.h"
 #include "Engine/World/Object/Component/Component.h"
@@ -34,9 +36,17 @@ namespace sw
         explicit BoatHelmComponent( GameObject& owner );
         ~BoatHelmComponent() override = default;
 
+        /** @brief 닻 버튼의 인덱스를 미리 찾아 둡니다. */
+        void onBeginPlay() override;
         void onTick( TickContext& context ) override;
 
         /** @brief 의도를 조타 입력으로 바꿉니다. @p boatForward 는 선체의 월드 앞 방향입니다(XZ 만 본다). */
         static BoatHelmInput toHelmInput( const ControlIntent& intent, const float3& boatForward );
+
+    private:
+        PROPERTY( Category = "Vehicle", DisplayName = "Anchor Button", Tooltip = "Pawn button that drops or raises the anchor (empty: no anchor control)" )
+        hashed_string _anchorButton{};
+        PROPERTY( Transient )
+        optional<int32> _anchorIndex{};
     };
 } // namespace sw

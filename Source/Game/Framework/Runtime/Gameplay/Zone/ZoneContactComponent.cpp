@@ -19,6 +19,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
+#include "Engine/World/Physics/PhysicsFieldSample.h"
 #include "Engine/World/Physics/PhysicsSettings.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
@@ -35,8 +36,9 @@ namespace sw
     {
         struct ZoneContactComponentInternal
         {
-            static constexpr float32 kProbeLift  = 0.1f; ///< 발 조금 위에서 쏜다(바닥에 박힌 발이 바닥을 놓치지 않게)
-            static constexpr float32 kWaistRatio = 0.5f; ///< 부딪힘 광선의 높이(키의 비율)
+            static constexpr float32 kProbeLift   = 0.1f; ///< 발 조금 위에서 쏜다(바닥에 박힌 발이 바닥을 놓치지 않게)
+            static constexpr float32 kWaistRatio  = 0.5f; ///< 부딪힘 광선의 높이(키의 비율)
+            static constexpr float32 kCurrentDrag = 4.0f; ///< 다 잠긴 캐릭터를 흐름으로 끄는 저항(1/s)
         };
     } // namespace
 
@@ -217,6 +219,18 @@ namespace sw
             contact._immersion = MathUtil::saturate( depth / height );
             contact._normalUp  = 1.0f;
             addContact( listContact, *pTable, contact );
+        }
+        // 물살: 흐르는 물에 잠긴 캐릭터는 잠긴 만큼 흐름 속도로 끌린다. 액체의 지역 프로필이 없는 강도 휩쓴다. 고인 물은 걸지 않는다(낙하 · 걷기가 그대로다).
+        float3     current{};
+        const bool bInWater = pWater != nullptr && pController != nullptr;
+        const bool bHasFlow = bInWater && pWater->computeFlowVelocity( feet._x, feet._z, current );
+        if ( bHasFlow && current.getLengthSquared() > 0.0f )
+        {
+            PhysicsFieldSample field;
+            field._flowVelocity = current;
+            field._immersion    = MathUtil::saturate( depth / height );
+            field._drag         = Internal::kCurrentDrag * field._immersion;
+            pController->applyPhysicsField( field );
         }
         // 부딪힘: 캐릭터는 허리 높이에서 수평 네 방향으로 캡슐 밖 조금까지 본다(가상 캐릭터는 접촉 사건이 없다). 충격 세기는 그 벽으로 가는 속도다.
         if ( pController != nullptr )

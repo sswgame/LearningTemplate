@@ -8,7 +8,8 @@
  * 머티리얼은 **정점 셰이더만** 읽는다 — GL(ARB_gl_spirv)은 구조버퍼를 정점 · 픽셀 두 단계에서 읽으면 링크를 거절한다. 픽셀이 필요한 값은
  * 사용자 보간 칸으로 넘긴다. 굴절은 반투명 앞에 떠 둔 장면 색 사본(`g_SceneColorCopyIndex` — 파이프라인의 SceneColorCopy 패스)을 파도 노멀로 비껴 읽고,
  * 화면 공간 두께는 장면 깊이 사본(`g_SceneDepthCopyIndex` — SceneDepthCopy 패스)에서 구한다. 사본이 걸리지 않은 파이프라인(2D 등)은 굴절 없이 알파 블렌드이고,
- * 깊이 사본만 없으면 두께는 컴포넌트가 지형에서 재어 정점 색 알파에 구워 둔 깊이(m)를 쓴다. 정점 색 rg 는 강의 흐름 방향이다(호수는 0, 속력 · 호수 속도는 _waveParams).
+ * 깊이 사본만 없으면 두께는 컴포넌트가 지형에서 재어 정점 색 알파에 구워 둔 깊이(m)를 쓴다. 정점 색 rg 는 강의 흐름 방향 × 급류 배율(호수는 0, 속력 · 호수 속도는 _waveParams),
+ * b 는 급류 · 낙수의 거친 정도(0..1 — 거품을 세우고 잔물결을 키운다)다.
  */
 #include "lighting.hlsli"
 
@@ -132,8 +133,11 @@ MaterialVaryings computeMaterialVaryings( VertexContext context )
     const float shoreFoam   = ( foamWidth > 0.0f ) ? saturate( 1.0f - depth / foamWidth ) : 0.0f;
     // 물마루 거품: 수평 변위가 면을 모으는 곳(야코비안이 작다). 거품 폭이 0 인 물은 거품을 끈 저작이라 물마루 거품도 없다.
     const float crestFoam = ( foamWidth > 0.0f ) ? saturate( ( kCrestFoamStart - Gerstner::computeFolding( tangentX, tangentZ ) ) / ( kCrestFoamStart - kCrestFoamFull ) ) : 0.0f;
-    varyings._shading     = float4( max( shoreFoam, crestFoam ), time, material._waterParams.w, depth );
-    varyings._skyColor    = material._skyColor.rgb;
+    // 급류 · 낙수(정점 색 b)도 거품을 끈 저작이면 거품이 없다. 잔물결은 거친 만큼 두 배까지 커진다.
+    const float turbulence     = saturate( context._input._color.b );
+    const float turbulenceFoam = ( foamWidth > 0.0f ) ? turbulence : 0.0f;
+    varyings._shading          = float4( max( max( shoreFoam, crestFoam ), turbulenceFoam ), time, saturate( material._waterParams.w * ( 1.0f + turbulence ) ), depth );
+    varyings._skyColor         = material._skyColor.rgb;
     // 주기는 물 하나에 균일한 속력으로 정한다 — 픽셀마다의 흐름 크기로 정하면 시간 / 주기가 자리마다 벌어져 무늬가 찢어진다.
     const float flowSpeed = max( material._waveParams.y, length( material._waveParams.zw ) );
     const float flowCycle = kFlowCycleSeconds * kFlowReferenceSpeed / max( flowSpeed, kFlowReferenceSpeed );

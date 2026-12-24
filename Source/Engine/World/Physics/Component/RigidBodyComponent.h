@@ -53,6 +53,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( RigidBodyComponent ); ///< 물이 부력 컴포넌트 없는 강체를 훑는다(`WaterBodyComponent::applyFloatingBodies`)
 
         /** @brief 강체 칸(`PhysicsPoseStorageSubsystem`)을 받습니다(`RigidBodyMotion`). */
         explicit RigidBodyComponent( GameObject& owner );

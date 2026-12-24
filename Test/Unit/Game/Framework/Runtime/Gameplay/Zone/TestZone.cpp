@@ -4,11 +4,13 @@
 #include "Core/Container/span.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/World/Environment/Water/WaterBodyComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSpatialGridSubsystem.h"
 #include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
+#include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/World/Physics/Component/PhysicsComponent.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 #include "Engine/World/Scene/Scene.h"
@@ -25,6 +27,7 @@
 #include "Game/Framework/Runtime/Gameplay/Zone/Reaction/RemoveStacksOnJumpComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/Reaction/TagPostProcessComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneCompiledModule.h"
+#include "Game/Framework/Runtime/Gameplay/Zone/ZoneContactComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneOccupantIndex.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneProfile.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneSystem.h"
@@ -691,6 +694,35 @@ SW_TEST_CASE( ZoneTest, ZoneSystemRunsRegisteredZoneComponents )
     SW_REQUIRE_TRUE( pSystem != nullptr );                         // 첫 지역 컴포넌트가 등록될 때 붙는다
     pSystem->runFramePass( manager, GameSeconds{ 1.0f / 60.0f } ); // 컨트롤러 · 어빌리티가 없는 몸 — 할 일 없이 지난다
     SW_EXPECT_EQUAL( 0u, pEscape->getEscapeCount() );
+}
+
+/** @brief [ZoneTest] 물살: 흐르는 강에 잠긴 캐릭터는 액체의 지역 프로필이 없어도 흐름 쪽으로 떠밀린다 */
+SW_TEST_CASE( ZoneTest, RiverCurrentSweepsASubmergedCharacter )
+{
+    GameObjectManager manager;
+    GameObject*       pRiverObject = manager.createGameObject( hashed_string( "River" ) );
+    GameObject*       pWalker     = manager.createGameObject( hashed_string( "Walker" ) );
+    SW_REQUIRE_NOT_NULL( pRiverObject );
+    SW_REQUIRE_NOT_NULL( pWalker );
+    WaterBodyComponent* pRiver = pRiverObject->addComponent<WaterBodyComponent>();
+    SW_REQUIRE_NOT_NULL( pRiver );
+    pRiver->setShape( WaterBodyShape::River );
+    pRiver->setRiverPath( { float3{ 0.0f, 4.0f, 0.0f }, float3{ 40.0f, 4.0f, 0.0f } }, 6.0f );
+    pRiver->setFlow( 2.0f, 0.0f );
+    pRiver->setWaves( {} );
+    pRiver->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
+    pRiver->rebuildSurface();
+    CharacterControllerComponent* pController = pWalker->addComponent<CharacterControllerComponent>();
+    SW_REQUIRE_NOT_NULL( pController );
+    pController->setLocalPosition( float3{ 2.0f, 2.0f, 0.0f } );
+    SW_REQUIRE_NOT_NULL( pWalker->addComponent<ZoneContactComponent>() );
+
+    manager.beginPlay();
+    for ( uint32 frame = 0; frame < 120; ++frame )
+    {
+        manager.update( GameSeconds{ 1.0f / 60.0f } );
+    }
+    SW_EXPECT_TRUE( pController->getWorldPosition()._x > 3.5f );
 }
 
 /** @brief [ZoneTest] 화면 반응: 태그(State.Poisoned)가 있으면 페이드 인 시간(0.5 초) 동안 가중치가 1 로 오르고, 태그가 사라지면 페이드 아웃(1 초) 동안 0 으로 내린다. 시간이 0 이면 그대로다 */

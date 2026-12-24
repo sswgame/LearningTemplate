@@ -374,7 +374,7 @@
     "Source/Engine/World/Environment/Surface/SurfaceDeformGrid.cpp": {"integer": 1},
     "Source/Engine/World/Environment/Surface/SurfaceStampDef.cpp": {"float": 1},
     "Source/Engine/World/Environment/Terrain/TerrainHeightfield.cpp": {"float": 4},
-    "Source/Engine/World/Environment/Water/BuoyancyComponent.cpp": {"float": 4},
+    "Source/Engine/World/Environment/Water/BuoyancyComponent.cpp": {"float": 2},
     "Source/Engine/World/Navigation/NavMeshGeometry.cpp": {"integer": 2},
     "Source/Engine/World/Navigation/Recast/DetourNavCrowd.cpp": {"float": 9},
     "Source/Engine/World/Navigation/Recast/RecastNavMesh.cpp": {"float": 6},

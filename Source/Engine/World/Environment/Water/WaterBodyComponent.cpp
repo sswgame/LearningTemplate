@@ -20,12 +20,22 @@
 #include "Engine/World/Environment/Mask/MaskVolumeComponent.h"
 #include "Engine/World/Environment/SceneEnvironmentSubsystem.h"
 #include "Engine/World/Environment/Terrain/TerrainComponent.h"
+#include "Engine/World/Environment/Water/BuoyancyComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSpatialGridSubsystem.h"
+#include "Engine/World/Object/GameObject/Tick/FixedStepContext.h"
+#include "Engine/World/Object/GameObject/Tick/FixedStepTickList.h"
+#include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
+#include "Engine/World/Physics/Component/RigidBodyComponent.h"
+#include "Engine/World/Physics/Component/WheeledVehicleComponent.h"
+#include "Engine/World/Physics/IPhysicsScene.h"
+#include "Engine/World/Physics/PhysicsSettings.h"
 #include "Engine/World/Physics/PhysicsSubsystem.h"
+#include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw
 {
@@ -57,6 +67,85 @@ namespace sw
                 static const hashed_string s_arrName[WaterWaveMath::kMaxWaveCount] = { hashed_string( "_wave0" ), hashed_string( "_wave1" ), hashed_string( "_wave2" ),
                                                                                        hashed_string( "_wave3" ) };
                 return s_arrName[waveIndex];
+            }
+
+            /** @brief 폰툰을 적지 않은 강체의 물 저항 계수(N·s/m³, 폰툰 단면적 π r² 에 곱한다). 사과(r 0.15 m)가 0.3 초쯤에 흐름을 따라잡는다. */
+            static constexpr float32 kShapeDragPerArea = 255.0f;
+
+            /** @brief 부력 컴포넌트가 없는 강체 하나에 셰이프 모양의 부력 · 저항을 줍니다. */
+            static void floatBody( const GameObjectManager& manager, const RigidBodyComponent& rigid, const FixedStepContext& context, IPhysicsScene3D& scene )
+            {
+                PhysicsBodyHandle body{};
+                float3            bodyPosition{};
+                quaternion        bodyRotation{};
+                // shortcut: 바닥에 가라앉은 바디도 충격량에 깨어 잠들지 못한다. 물속 바디가 많아 비용이 보이면 다 잠기고 물보다 무거운 잠든 바디를 뺀다.
+                const bool bSkip = rigid.isActiveInHierarchy() == false || rigid.isPendingDestroy() || rigid.isTrigger();
+                if ( bSkip || rigid.tryGetDynamicBodyPose( scene, body, bodyPosition, bodyRotation ) == false )
+                    return;
+                float32 surfaceHeight{ 0.0f };
+                float3  flowVelocity{};
+                if ( WaterBodyComponent::findSurfaceAt( manager, bodyPosition._x, bodyPosition._z, surfaceHeight, flowVelocity ) == nullptr )
+                    return;
+                const GameObject& owner             = rigid.getOwner();
+                const bool        bOwnFloat         = owner.getComponent<BuoyancyComponent>() != nullptr || owner.getComponent<WheeledVehicleComponent>() != nullptr;
+                const bool        bInFluid          = rigid.getPhysicsField()._fluidDensity > 0.0f && rigid.getPhysicsField()._immersion > 0.0f;
+                const bool        bHandledElsewhere = bOwnFloat || bInFluid;
+                if ( bHandledElsewhere || EnumUtil::hasFlag( MaskVolumeComponent::findChannelsAt( manager, bodyPosition ), MaskChannel::Underwater ) )
+                    return;
+                float3     worldPosition{};
+                quaternion worldRotation{};
+                float3     worldScale{};
+                if ( PhysicsComponent::readWorldPose( rigid, worldPosition, worldRotation, worldScale ) == false )
+                    return;
+
+                vector<BuoyancyPontoon> listPontoon;
+                for ( const PhysicsShapeDesc3D& shape : rigid.getShapes() )
+                {
+                    BuoyancyPontoon arrPontoon[BuoyancyPontoon::kMaxShapePontoonCount]{};
+                    const uint32    count = BuoyancyPontoon::makeShapePontoons( PhysicsComponent::makeScaledShape( shape, worldScale ), arrPontoon );
+                    listPontoon.insert( listPontoon.end(), arrPontoon, arrPontoon + count );
+                }
+                WaterForceStep step{ &scene, &manager, body, bodyPosition, bodyRotation };
+                step._fixedDeltaTime = context.getFixedDeltaTime().count();
+                if ( step.setup( context.getPhysics(), rigid.getGravityFactor(), listPontoon.size() ) == false )
+                    return;
+                float32 radiusSquare = 0.0f;
+                for ( const BuoyancyPontoon& pontoon : listPontoon )
+                {
+                    radiusSquare += pontoon._radius * pontoon._radius;
+                }
+                const float32 linearDrag = kShapeDragPerArea * MathUtil::kPi * radiusSquare / static_cast<float32>( listPontoon.size() );
+                (void)step.applyPontoons( listPontoon.data(), listPontoon.size(), PhysicsMaterialDef::kWaterDensity, linearDrag ); // 잠긴 수는 컴포넌트의 감시 값만 쓴다
+            }
+
+            static constexpr float32 kPlungeMinDrop    = 0.5f; ///< 발치를 밀어내는 낙수의 최소 높이(m)
+            static constexpr float32 kPlungeHeightBand = 0.5f; ///< 발치 수면에서 이 높이(m) 안의 수면만 낙수를 받는다(위 강은 아니다)
+            static constexpr float32 kPlungeSpeedRatio = 0.3f; ///< 낙하 속도 sqrt(2gh) 가운데 밀어내는 흐름이 되는 비
+            static constexpr float32 kPlungeSink       = 0.5f; ///< 밀어내는 속력에 대한 아래로 누르는 속력의 비
+            static constexpr float32 kRoughSpeed       = 2.0f; ///< 가파른 물이 이 속력(m/s)이면 다 거칠다
+
+            /** @brief 떨어지는 구간의 발치 가까이면 @p sample 에 누르며 밀어내는 흐름과 거품을 더합니다. */
+            static void addPlunge( const vector<float3>& listPoint, float32 width, float32 localX, float32 localZ, WaterFlowSample& sample )
+            {
+                const float2  flow{ sample._velocity._x, sample._velocity._z };
+                const float32 flowLength = flow.getLength();
+                const float2  direction  = flowLength > MathUtil::kEpsilon ? flow * ( 1.0f / flowLength ) : float2{};
+                for ( size_t segment = 0; segment + 1 < listPoint.size(); ++segment )
+                {
+                    const float3  delta = listPoint[segment + 1] - listPoint[segment];
+                    const float32 drop  = MathUtil::abs( delta._y );
+                    if ( drop <= kPlungeMinDrop || WaterBodyComponent::computeSteepness( delta ) < 1.0f )
+                        continue;
+                    const float3  foot     = listPoint[delta._y < 0.0f ? segment + 1 : segment];
+                    const float32 distance = float2{ localX - foot._x, localZ - foot._z }.getLength();
+                    const bool    bAtFoot  = distance < width && MathUtil::abs( sample._baseHeight - foot._y ) < kPlungeHeightBand;
+                    if ( bAtFoot == false )
+                        continue;
+                    const float32 weight = 1.0f - distance / width;
+                    const float32 push   = MathUtil::sqrt( 2.0f * PhysicsSubsystem::getConfiguredGravityMagnitude() * drop ) * kPlungeSpeedRatio * weight;
+                    sample._velocity += float3{ direction._x * push, -push * kPlungeSink, direction._y * push };
+                    sample._turbulence = MathUtil::max( sample._turbulence, weight );
+                }
             }
 
             /** @brief 강 경로의 @p segment 번 구간의 수평 진행 방향(정규화)입니다. 길이 0 구간은 (0, 0) 입니다. */
@@ -136,12 +225,15 @@ namespace sw
         SceneSpatialGridSubsystem& grid = manager.getSubsystem<SceneSpatialGridSubsystem>();
         _spatialEntry                   = grid.add( WaterBodyComponentInternal::kSpatialLayer, *this, *this, computeSurfaceRadius() );
         grid.addLayerReader( WaterBodyComponentInternal::kSpatialLayer );
+        // 부력 컴포넌트(Joint 단계)와 같은 자리다 — 바디의 이번 스텝 명령(Body 단계) 뒤에 충격량을 더한다.
+        (void)manager.getFixedStepTickList().add<&WaterBodyComponent::applyFloatingBodies>( *this, FixedStepGroup::PreStep, TickPhase::Normal );
         if ( isPostLoadPending() == false ) // 로드한 수면은 `onPostLoad` 가 한 번 짓는다(같은 배치의 지형이 등록된 뒤)
             rebuildSurface();
     }
 
     void WaterBodyComponent::onUnregister( GameObjectManager& manager )
     {
+        (void)manager.getFixedStepTickList().remove( *this );
         _batch.reset(); // 소멸자가 레지스트리에서 뺀다
         _material.release();
         _pPrimitiveRegistry             = nullptr;
@@ -149,6 +241,28 @@ namespace sw
         grid.remove( _spatialEntry );
         grid.removeLayerReader( WaterBodyComponentInternal::kSpatialLayer );
         SceneComponent::onUnregister( manager );
+    }
+
+    void WaterBodyComponent::applyFloatingBodies( const FixedStepContext& context )
+    {
+        const GameObjectManager* pManager = findManager();
+        IPhysicsScene3D*         pScene   = context.getPhysics().findScene3D();
+        if ( pManager == nullptr || pScene == nullptr )
+            return;
+        for ( const WaterBodyComponent* pWater : pManager->getComponentRegistry().getAll<WaterBodyComponent>() )
+        {
+            const bool bDead = pWater == nullptr || pWater->isPendingDestroy();
+            if ( bDead || pWater->isActiveInHierarchy() == false )
+                continue;
+            if ( pWater != this )
+                return;
+            break;
+        }
+        for ( const RigidBodyComponent* pRigid : pManager->getComponentRegistry().getAll<RigidBodyComponent>() )
+        {
+            if ( pRigid != nullptr )
+                WaterBodyComponentInternal::floatBody( *pManager, *pRigid, context, *pScene );
+        }
     }
 
     void WaterBodyComponent::onPostLoad()
@@ -431,10 +545,10 @@ namespace sw
         return radius;
     }
 
-    bool WaterBodyComponent::findRiverBase( float32 worldX, float32 worldZ, float32& outBaseHeight, float2& outDirection ) const
+    bool WaterBodyComponent::findRiverFlow( float32 localX, float32 localZ, WaterFlowSample& outSample ) const
     {
-        const float32 localX       = worldX - _surfaceOrigin._x;
-        const float32 localZ       = worldZ - _surfaceOrigin._z;
+        if ( _shape != WaterBodyShape::River )
+            return false;
         const float32 halfWidth    = 0.5f * _riverWidth;
         float32       bestDistance = MathUtil::kMaxFloat;
         float32       bestRatio    = 0.0f;
@@ -454,10 +568,10 @@ namespace sw
             const float32 distance = float2{ localX - closestX, localZ - closestZ }.getLength();
             if ( distance < bestDistance )
             {
-                bestDistance  = distance;
-                bestRatio     = rawRatio;
-                bestSegment   = segment;
-                outBaseHeight = _surfaceOrigin._y + start._y + ( end._y - start._y ) * ratio;
+                bestDistance          = distance;
+                bestRatio             = rawRatio;
+                bestSegment           = segment;
+                outSample._baseHeight = start._y + ( end._y - start._y ) * ratio;
             }
         }
         if ( bestDistance > halfWidth )
@@ -470,18 +584,27 @@ namespace sw
         if ( bBeforeStart || bPastEnd )
             return false;
 
-        outDirection = WaterBodyComponentInternal::computeSegmentDirection( _listRiverPoint, bestSegment );
+        float2 direction = WaterBodyComponentInternal::computeSegmentDirection( _listRiverPoint, bestSegment );
         // 최근접점이 꺾인 점이면 두 구간의 평균 방향이다. 굽이 바깥쪽은 두 구간의 거리가 같아, 앞 구간만 쓰면 상류 방향이 남아 뜬 물체가 강 밖으로 밀려난다.
         const bool bAtEndJoint   = bestRatio >= 1.0f && next.has_value();
         const bool bAtStartJoint = bestRatio <= 0.0f && previous.has_value();
         if ( bAtEndJoint || bAtStartJoint )
         {
             const size_t  other  = bAtEndJoint ? *next : *previous;
-            const float2  sum    = outDirection + WaterBodyComponentInternal::computeSegmentDirection( _listRiverPoint, other );
+            const float2  sum    = direction + WaterBodyComponentInternal::computeSegmentDirection( _listRiverPoint, other );
             const float32 length = sum.getLength();
             if ( length > MathUtil::kEpsilon ) // 되꺾이는 경로는 평균이 없어 한쪽 방향을 둔다
-                outDirection = sum * ( 1.0f / length );
+                direction = sum * ( 1.0f / length );
         }
+        // 비탈은 수평 성분을 줄이고 그만큼 아래로 흐른다(속력은 비탈 방향).
+        const float3  delta     = _listRiverPoint[bestSegment + 1] - _listRiverPoint[bestSegment];
+        const float32 steepness = computeSteepness( delta );
+        const float32 speed     = computeRapidSpeed( steepness );
+        const float32 slope     = delta._y / float2{ delta._x, delta._z }.getLength();
+        const float32 level     = speed / MathUtil::sqrt( 1.0f + slope * slope );
+        outSample._velocity     = float3{ direction._x * level, slope * level, direction._y * level };
+        outSample._turbulence   = computeRapidTurbulence( steepness, speed );
+        WaterBodyComponentInternal::addPlunge( _listRiverPoint, _riverWidth, localX, localZ, outSample );
         return true;
     }
 
@@ -494,8 +617,11 @@ namespace sw
     {
         if ( _shape == WaterBodyShape::River )
         {
-            float2 direction{};
-            return findRiverBase( worldX, worldZ, outBaseHeight, direction );
+            WaterFlowSample sample{};
+            if ( findRiverFlow( worldX - _surfaceOrigin._x, worldZ - _surfaceOrigin._z, sample ) == false )
+                return false;
+            outBaseHeight = _surfaceOrigin._y + sample._baseHeight;
+            return true;
         }
         const bool bInside = MathUtil::abs( worldX - _surfaceOrigin._x ) <= 0.5f * _size._x && MathUtil::abs( worldZ - _surfaceOrigin._z ) <= 0.5f * _size._y;
         outBaseHeight      = _surfaceOrigin._y;
@@ -540,24 +666,52 @@ namespace sw
 
     bool WaterBodyComponent::computeFlowVelocity( float32 worldX, float32 worldZ, float3& outVelocity ) const
     {
-        float32 baseHeight{ 0.0f };
-        return findBaseAndFlow( worldX, worldZ, baseHeight, outVelocity );
+        WaterFlowSample sample{};
+        if ( findFlow( worldX, worldZ, sample ) == false )
+            return false;
+        outVelocity = sample._velocity;
+        return true;
     }
 
-    bool WaterBodyComponent::findBaseAndFlow( float32 worldX, float32 worldZ, float32& outBaseHeight, float3& outFlowVelocity ) const
+    optional<float32> WaterBodyComponent::computeTurbulence( float32 worldX, float32 worldZ ) const
+    {
+        WaterFlowSample sample{};
+        if ( findFlow( worldX, worldZ, sample ) == false )
+            return nullopt;
+        return sample._turbulence;
+    }
+
+    bool WaterBodyComponent::findFlow( float32 worldX, float32 worldZ, WaterFlowSample& outSample ) const
     {
         if ( _shape == WaterBodyShape::River )
         {
-            float2 direction{};
-            if ( findRiverBase( worldX, worldZ, outBaseHeight, direction ) == false )
+            if ( findRiverFlow( worldX - _surfaceOrigin._x, worldZ - _surfaceOrigin._z, outSample ) == false )
                 return false;
-            outFlowVelocity = float3::fromHorizontal( direction ) * _flowSpeed;
+            outSample._baseHeight += _surfaceOrigin._y;
             return true;
         }
-        if ( findBaseHeight( worldX, worldZ, outBaseHeight ) == false )
+        if ( findBaseHeight( worldX, worldZ, outSample._baseHeight ) == false )
             return false;
-        outFlowVelocity = computeLakeFlowVelocity();
+        outSample._velocity   = computeLakeFlowVelocity();
+        outSample._turbulence = 0.0f;
         return true;
+    }
+
+    float32 WaterBodyComponent::computeSteepness( const float3& delta )
+    {
+        const float32 rise = MathUtil::abs( delta._y );
+        const float32 run  = float2{ delta._x, delta._z }.getLength();
+        return rise <= MathUtil::kEpsilon ? 0.0f : MathUtil::saturate( rise / MathUtil::max( run, MathUtil::kEpsilon ) );
+    }
+
+    float32 WaterBodyComponent::computeRapidSpeed( float32 steepness ) const
+    {
+        return _flowSpeed * ( 1.0f + ( _rapidSpeedScale - 1.0f ) * MathUtil::sqrt( steepness ) );
+    }
+
+    float32 WaterBodyComponent::computeRapidTurbulence( float32 steepness, float32 speed )
+    {
+        return MathUtil::saturate( MathUtil::sqrt( steepness ) * speed / WaterBodyComponentInternal::kRoughSpeed );
     }
 
     bool WaterBodyComponent::isUnderwater( const float3& worldPosition, float32& outDepth ) const
@@ -614,13 +768,16 @@ namespace sw
 
     const WaterBodyComponent* WaterBodyComponent::findSurfaceAt( const GameObjectManager& manager, float32 worldX, float32 worldZ, float32& outHeight, float3& outFlowVelocity )
     {
-        float32                         baseHeight{ 0.0f };
+        WaterFlowSample                 sample{};
         const WaterBodyComponent* const pWater = manager.getSubsystem<SceneSpatialGridSubsystem>().findFirstAt<WaterBodyComponent>(
             WaterBodyComponentInternal::kSpatialLayer, worldX, worldZ, manager.getComponentRegistry().getAll<WaterBodyComponent>(),
-            [worldX, worldZ, &baseHeight, &outFlowVelocity]( const WaterBodyComponent& water )
-        { return water.findBaseAndFlow( worldX, worldZ, baseHeight, outFlowVelocity ); } );
+            [worldX, worldZ, &sample]( const WaterBodyComponent& water )
+        { return water.findFlow( worldX, worldZ, sample ); } );
         if ( pWater != nullptr )
-            outHeight = baseHeight + pWater->computeWaveHeight( worldX, worldZ, -1.0f );
+        {
+            outHeight       = sample._baseHeight + pWater->computeWaveHeight( worldX, worldZ, -1.0f );
+            outFlowVelocity = sample._velocity;
+        }
         return pWater;
     }
 } // namespace sw

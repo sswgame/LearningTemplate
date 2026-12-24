@@ -52,7 +52,8 @@ namespace
                 PhysicsShapeDesc3D box;
                 box._halfExtents = float3{ 0.4f, 0.4f, 0.4f };
                 pBody->setShape( box );
-                pBody->setMass( 200.0f + 40.0f * static_cast<float32>( index ) );
+                // 부력 컴포넌트가 없는 상자도 물이 셰이프 부피로 띄운다 — 홀수는 물보다 무겁게(0.512 m³ 에 900 kg 이상) 둬야 가라앉는다.
+                pBody->setMass( ( index % 2 == 0 ? 200.0f : 900.0f ) + 40.0f * static_cast<float32>( index ) );
                 pBody->setLocalPosition( float3{ 2.0f * static_cast<float32>( index ), 2.0f + 0.3f * static_cast<float32>( index ), 0.0f } );
                 if ( index % 2 == 0 )
                 {
@@ -106,7 +107,7 @@ SW_TEST_CASE( FixedStepBatchTest, RegisteredGroupsMatchComponents )
 
 /**
  * @brief [FixedStepBatchTest] 부력 있는 상자와 없는 상자가 단계 목록에서 번갈아 놓여 구간이 여럿으로 갈려도 두 번 돌린 결과가 비트까지 같다 — 차례가 넣은 차례 그대로다
- * @details 차례가 바뀌면(타입으로 줄 세우기 · 해시 차례) 바디 id 차례가 달라져 자리가 갈린다. 물에 든 상자는 떨어지다 멈추고 부력 없는 상자는 가라앉는다 — 훅이 실제로 불렸다.
+ * @details 차례가 바뀌면(타입으로 줄 세우기 · 해시 차례) 바디 id 차례가 달라져 자리가 갈린다. 물에 든 상자는 떨어지다 멈추고 물보다 무거운 상자는 가라앉는다 — 훅이 실제로 불렸다.
  */
 SW_TEST_CASE( FixedStepBatchTest, BuoyancySceneIsDeterministic )
 {
