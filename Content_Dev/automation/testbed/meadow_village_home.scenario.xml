@@ -8,6 +8,13 @@
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Housing.LandBound" target="VillageState" equals="1" timeoutFrames="10"/>
 
+	<!-- ⓪ 부지: 사기 전에는 짓지 못한다. 500 에 산 뒤 6 x 6 -->
+	<DevCommand line="housing.place VillageState floor 0.5 0.5 0 0" expect="Failed"/>
+	<WaitUntil watch="Housing.LastResult" target="VillageState" is="NotOwner" timeoutFrames="10"/>
+	<DevCommand line="exec VillageState claim"/>
+	<WaitUntil watch="Housing.Funds" target="VillageState" equals="1500" timeoutFrames="10"/>
+	<Expect watch="Housing.PlotSizeX" target="VillageState" equals="6"/>
+
 	<!-- ① 방: 바닥 36 칸(180 골드) 위에 5 x 5 벽 고리(16 개 160 골드), 안 3 x 3 에 침대(60 골드) -->
 	<DevCommand line="housing.fill VillageState floor 0"/>
 	<WaitUntil watch="Housing.PlacementCount" target="VillageState" equals="36" timeoutFrames="10"/>
@@ -98,5 +105,20 @@
 	<Expect watch="Reputation.Value" target="resident.willow" equals="40"/>
 	<Expect watch="Inventory.ItemCount" target="PlayerController" key="herb_wild" equals="0"/>
 	<Expect watch="Party.MemberCount" target="PlayerController" equals="1"/> <!-- willow 가 동료로 합류 -->
+
+	<!-- ④ 확장: 945 → 645(8 x 6) → 240(8 x 7). 넓힌 칸에 바닥을 놓고 더는 넓힐 수 없다 -->
+	<DevCommand line="housing.place VillageState floor 6.5 0.5 0 0" expect="Failed"/>
+	<WaitUntil watch="Housing.LastResult" target="VillageState" is="OutOfPlot" timeoutFrames="10"/>
+	<DevCommand line="exec VillageState expand"/>
+	<WaitUntil watch="Housing.PlotSizeX" target="VillageState" equals="8" timeoutFrames="10"/>
+	<Expect watch="Housing.Funds" target="VillageState" equals="645"/>
+	<DevCommand line="housing.place VillageState floor 6.5 0.5 0 0"/>
+	<WaitUntil watch="Housing.Funds" target="VillageState" equals="640" timeoutFrames="10"/>
+	<DevCommand line="exec VillageState expand"/>
+	<WaitUntil watch="Housing.PlotSizeZ" target="VillageState" equals="7" timeoutFrames="10"/>
+	<Expect watch="Housing.LandBound" target="VillageState" equals="1"/>
+	<Expect watch="Housing.Funds" target="VillageState" equals="240"/>
+	<DevCommand line="exec VillageState expand"/>
+	<Expect watch="Housing.LastResult" target="VillageState" is="MaxExpansion"/>
 	<Pass/>
 </Scenario>

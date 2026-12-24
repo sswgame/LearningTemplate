@@ -295,6 +295,52 @@ SW_TEST_CASE( HousingLayoutTest, DecorScoreFollowsPlacements )
     SW_EXPECT_EQUAL( 6, rig._layout.computeDecorScore() );
 }
 
+// ---- 부지 구매 · 확장 ----
+
+// 값을 내야 차지하고, 확장은 다음 단계를 사며 공유 땅의 새 칸이 남의 것이면 값도 크기도 그대로다. 넓힌 크기는 세이브를 따라온다.
+SW_TEST_CASE( HousingLayoutTest, BuyingAndExpandingThePlot )
+{
+    HousingFixture rig;
+    rig._settings._price         = 100;
+    rig._settings._listExpansion = { HousingPlotExpansion{ 8, 6, 300 }, HousingPlotExpansion{ 8, 7, 900 } };
+    SW_REQUIRE_TRUE( rig._settings.isExpansionOrdered() );
+    rig._layout.initialize( rig._settings, rig._catalog, rig._wallet );
+    LandRegistry land;
+    land.initialize( 8, 8, 1.0f, AbsolutePosition{} );
+    SW_REQUIRE_TRUE( rig._layout.claimLand( land, int2{ 0, 0 } ) );
+    LandBinding neighbor;
+    neighbor.link( land, int2{ 0, 0 }, hashed_string( "neighbor" ) );
+    SW_REQUIRE_TRUE( neighbor.claimRect( 7, 0, 7, 0, LandClaim::Walkable ) );
+
+    SW_EXPECT_TRUE( rig._layout.buyPlot() == HousingPlaceResult::Ok );
+    SW_EXPECT_EQUAL( 900, static_cast<int32>( rig.getFunds() ) );
+    SW_EXPECT_TRUE( rig.place( "floor", 6.5f, 0.5f ) == HousingPlaceResult::OutOfPlot );
+    SW_EXPECT_TRUE( rig._layout.expand() == HousingPlaceResult::LandTaken );
+    SW_EXPECT_EQUAL( 900, static_cast<int32>( rig.getFunds() ) );
+    SW_EXPECT_EQUAL( 6, rig._layout.getSizeX() );
+
+    neighbor.releaseRect( 7, 0, 7, 0 );
+    SW_EXPECT_TRUE( rig._layout.expand() == HousingPlaceResult::Ok );
+    SW_EXPECT_EQUAL( 600, static_cast<int32>( rig.getFunds() ) );
+    SW_EXPECT_EQUAL( 8, rig._layout.getSizeX() );
+    SW_EXPECT_TRUE( rig.place( "floor", 6.5f, 0.5f ) == HousingPlaceResult::Ok );
+    SW_EXPECT_FALSE( neighbor.claimRect( 7, 0, 7, 0, LandClaim::Walkable ) ); // 새 칸은 부지의 것이다
+    SW_EXPECT_TRUE( rig._layout.expand() == HousingPlaceResult::NotEnoughFunds );
+
+    const vector<uint8> bytes = HousingFixture::save( rig._layout );
+    HousingFixture      loaded;
+    loaded._layout.initialize( rig._settings, loaded._catalog, loaded._wallet );
+    SW_REQUIRE_TRUE( HousingFixture::load( loaded._layout, bytes ) );
+    SW_EXPECT_EQUAL( 8, loaded._layout.getSizeX() );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( loaded._layout.getPlacements().size() ) );
+
+    rig._wallet.setBalance( hashed_string( "Gold" ), 900 );
+    SW_EXPECT_TRUE( rig._layout.expand() == HousingPlaceResult::Ok );
+    SW_EXPECT_TRUE( rig._layout.expand() == HousingPlaceResult::MaxExpansion );
+    rig._layout.releaseLand();
+    SW_EXPECT_TRUE( neighbor.claimRect( 7, 6, 7, 6, LandClaim::Walkable ) ); // 넓힌 칸까지 돌려놓았다
+}
+
 // ---- 되돌리기 ----
 
 // 이력은 편집의 역이고 값도 그대로 되돌린다. 되돌린 배치는 같은 안정 id 로 돌아온다. 새 편집은 다시 할 것을 버린다.

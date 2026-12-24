@@ -58,7 +58,9 @@ namespace sw
         Pending,            ///< 네트워크 클라이언트: 요청을 보냈고 서버의 답을 기다린다(아무것도 바뀌지 않았다)
         NotEnoughMaterials, ///< 부품의 재료가 가방에 없다
         NoRoomForRefund,    ///< 돌려받을 재료가 가방에 들어가지 않는다
-        InUse               ///< 쓰고 있는 가구(내용 있는 보관함 · 앉은 좌석)는 치우지 못한다
+        InUse,              ///< 쓰고 있는 가구(내용 있는 보관함 · 앉은 좌석)는 치우지 못한다
+        MaxExpansion,       ///< 더 넓힐 단계가 없다
+        LandTaken           ///< 넓힐 칸이 공유 땅 밖이거나 다른 키트의 것이다
     };
 
     /** @brief 부지 안의 변환입니다. 자리는 부지 원점 기준 XZ(m, 점유 칸의 가운데), 층은 0 부터, 요는 라디안(0 ~ 2π)입니다. */
@@ -129,6 +131,20 @@ namespace sw
         bool hasFunction( HousingFurnitureFunction function ) const { return ( _functionMask & ( 1u << static_cast<uint32>( function ) ) ) != 0; }
     };
 
+    /** @brief 부지 확장 한 단계입니다 — 넓힌 뒤의 전체 칸 수와 값. 원점은 그대로이고 +X · +Z 로만 넓어져 놓인 것이 옮겨지지 않습니다. */
+    REFLECT()
+    struct HousingPlotExpansion
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 1, Max = 64 )
+        int32 _sizeX{ 8 };
+        PROPERTY( Min = 1, Max = 64 )
+        int32 _sizeZ{ 8 };
+        PROPERTY( Min = 0 )
+        int32 _price{ 0 };
+    };
+
     /** @brief 부지 하나의 설정입니다(씬 데이터 — 부지 컴포넌트의 PROPERTY). 칸 크기 · 층 높이는 카탈로그가 정본입니다. */
     REFLECT()
     struct HousingPlotDesc
@@ -149,6 +165,35 @@ namespace sw
         bool _bFreePlacement{ false }; ///< 자유 배치를 허락한다(부품도 허락해야 한다)
         PROPERTY( Min = 0.0, Units = m )
         float32 _maxReach{ 0.0f }; ///< 네트워크: 서버가 아는 요청자 자리에서 편집할 자리까지의 XZ 거리 상한. 0 은 거리 제한이 없는 건축 모드(심즈 · 하우징 화면)다
+        PROPERTY( Min = 0 )
+        int32 _price{ 0 }; ///< 부지 값. 0 보다 크면 사서 차지해야 짓는다
+        PROPERTY()
+        vector<HousingPlotExpansion> _listExpansion{}; ///< 차례대로 사는 확장 단계
+
+        /** @brief 확장 @p level 단계(0 은 처음 크기)의 칸 수(x, z)입니다. */
+        int2 computeSize( int32 level ) const
+        {
+            if ( level <= 0 )
+                return int2{ _sizeX, _sizeZ };
+            const HousingPlotExpansion& expansion = _listExpansion[static_cast<size_t>( level - 1 )];
+            return int2{ expansion._sizeX, expansion._sizeZ };
+        }
+        /** @brief 가장 넓을 때의 칸 수입니다. */
+        int2 computeMaxSize() const { return computeSize( static_cast<int32>( _listExpansion.size() ) ); }
+        /** @brief 단계마다 앞보다 좁아지지 않고 넓이가 늘면 true 입니다(좁아지면 놓인 것이 부지 밖에 남는다). */
+        bool isExpansionOrdered() const
+        {
+            for ( int32 level = 1; level <= static_cast<int32>( _listExpansion.size() ); ++level )
+            {
+                const int2 previous = computeSize( level - 1 );
+                const int2 next     = computeSize( level );
+                const bool bSmaller = next._x < previous._x || next._y < previous._y;
+                const bool bSame    = next._x == previous._x && next._y == previous._y;
+                if ( bSmaller || bSame )
+                    return false;
+            }
+            return true;
+        }
     };
 } // namespace sw
 
@@ -191,6 +236,14 @@ namespace sw
         [[nodiscard]] bool claimLand( LandRegistry& land, const int2& origin );
         /** @brief 차지한 땅을 반납합니다(부지를 닫을 때). 차지하지 않았으면 아무것도 하지 않는다. */
         void releaseLand();
+        /** @brief 부지 값(`_price`)을 지갑에서 냅니다. 주인을 정하는 것은 부르는 쪽입니다. 돈이 모자라면 `NotEnoughFunds`. */
+        [[nodiscard]] HousingPlaceResult buyPlot();
+        /** @brief 다음 확장 단계를 사서 부지를 넓힙니다. 공유 땅을 차지한 부지면 새 칸도 차지합니다. */
+        [[nodiscard]] HousingPlaceResult expand();
+        int32                            getExpansionLevel() const { return _expansionLevel; }
+        /** @brief 지금 부지의 칸 수입니다(확장 단계까지). */
+        int32 getSizeX() const { return _settings.computeSize( _expansionLevel )._x; }
+        int32 getSizeZ() const { return _settings.computeSize( _expansionLevel )._y; }
         /** @brief 공유 땅을 차지했으면 true 입니다. */
         bool hasClaimedLand() const { return _land.isBound(); }
 
@@ -296,6 +349,8 @@ namespace sw
         void               logBrokenPlacement( const HousingPlacement& placement, HousingPlaceResult result ) const;
         /** @brief 읽은 배치로 칸을 다시 채우며 모두 검증합니다. 어기는 배치가 있으면 까닭을 남기고 false 입니다. */
         [[nodiscard]] bool rebuildOccupancy();
+        /** @brief 땅과 칸 표를 확장 @p level 단계 크기로 맞춥니다. 땅을 차지하지 못하면 false 이고 그대로입니다. 칸은 다시 채우지 않습니다. */
+        [[nodiscard]] bool resizeGrid( int32 level );
         /** @brief 읽거나 받은 배치 목록을 봅니다 — id 순서 · 다음 id, 카탈로그(지운 부품은 이어받은 부품으로 바꾼다), 판, 그리고 칸 규칙(`rebuildOccupancy`). */
         [[nodiscard]] bool validatePlacements();
 
@@ -319,6 +374,8 @@ namespace sw
         uint32 _editCursor; ///< [0, 이것) 은 되돌릴 수 있고 [이것, 끝) 은 다시 할 수 있다
         PROPERTY( RuntimeState )
         IDAllocator<uint32> _placementIDAllocator{}; ///< 0 은 상태 코덱이 거절한다(`IDAllocator::serializeState`)
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _expansionLevel{ 0 }; ///< 산 확장 단계 수
         PROPERTY( Transient )
         uint32 _revision;
     };

@@ -213,10 +213,16 @@
 					                      _partCatalog="guid:3a76103b058845fba223c0152243544f"
 					                      _recipeCatalog="guid:4c7e2a91b6d84f30ae5c19f7d3b02a68"
 					                      _playerState="9"
-					                      _startingFunds="1500"
+					                      _startingFunds="2000"
 					                      _ghostPlaceablePrefab="guid:afa2b81470df4a41bab945220dd0aa2d"
 					                      _ghostBlockedPrefab="guid:749adc2b10104e54b24605d4218118e7">
-						<_settings _plotID="meadow_home" _sizeX="6" _sizeZ="6" _levelCount="2" _historyLimit="64" _bFreePlacement="false" _maxReach="0" />
+						<!-- 부지 500 골드, 확장 두 단계. 8 x 7 까지는 밭(y 20 부터) · 마을(x 26, y 20 부터)과 겹치지 않는다 -->
+						<_settings _plotID="meadow_home" _sizeX="6" _sizeZ="6" _levelCount="2" _historyLimit="64" _bFreePlacement="false" _maxReach="0" _price="500">
+							<_listExpansion>
+								<HousingPlotExpansion _sizeX="8" _sizeZ="6" _price="300" />
+								<HousingPlotExpansion _sizeX="8" _sizeZ="7" _price="400" />
+							</_listExpansion>
+						</_settings>
 					</HousingPlotComponent>
 					<MeadowHomeGameModeComponent _localID="10875432985987803690" _componentName="MeadowHomeGameModeComponent"
 					                             _bActive="true"

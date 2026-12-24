@@ -109,6 +109,7 @@ namespace sw
         _pWallet  = &wallet;
         _listPlacement.clear();
         _listLockedID.clear();
+        _expansionLevel = 0;
         _listCellOwner.assign( MathUtil::multiplySize( kEnumCount<HousingPartLayer>, settings._levelCount, settings._sizeX, settings._sizeZ ), 0u );
         clearHistory();
         _placementIDAllocator.restore( 1 );
@@ -120,10 +121,10 @@ namespace sw
         releaseLand();
         StringBuilder<constant::buffer::kMax128> landName;
         landName.appendFormat( "Housing.%#", _settings._plotID.c_str() );
-        if ( _land.tryClaimAll( land, origin, hashed_string( landName.view() ), _settings._sizeX, _settings._sizeZ, LandClaim::Walkable ) == false )
+        if ( _land.tryClaimAll( land, origin, hashed_string( landName.view() ), getSizeX(), getSizeZ(), LandClaim::Walkable ) == false )
         {
-            SW_LOG_ERROR_ID( "HousingLayout.LandTaken", "Housing plot '%#': its %#x%# cells at land cell %#,%# are outside the land or used by another kit", _settings._plotID.c_str(), _settings._sizeX,
-                             _settings._sizeZ, origin._x, origin._y );
+            SW_LOG_ERROR_ID( "HousingLayout.LandTaken", "Housing plot '%#': its %#x%# cells at land cell %#,%# are outside the land or used by another kit", _settings._plotID.c_str(), getSizeX(),
+                             getSizeZ(), origin._x, origin._y );
             return false;
         }
         return true;
@@ -131,8 +132,51 @@ namespace sw
 
     void HousingLayout::releaseLand()
     {
-        _land.releaseRect( 0, 0, _settings._sizeX - 1, _settings._sizeZ - 1 );
+        const int2 size = _settings.computeMaxSize(); // 내 칸만 놓인다
+        _land.releaseRect( 0, 0, size._x - 1, size._y - 1 );
         _land = LandBinding{};
+    }
+
+    HousingPlaceResult HousingLayout::buyPlot()
+    {
+        if ( _pCatalog == nullptr )
+            return HousingPlaceResult::UnknownPlot; // 열지 않은 부지
+        const bool bPaid = _pWallet->trySpend( _pCatalog->getRoot()._currency, _settings._price );
+        return bPaid ? HousingPlaceResult::Ok : HousingPlaceResult::NotEnoughFunds;
+    }
+
+    HousingPlaceResult HousingLayout::expand()
+    {
+        if ( _pCatalog == nullptr )
+            return HousingPlaceResult::UnknownPlot;
+        if ( _expansionLevel >= static_cast<int32>( _settings._listExpansion.size() ) )
+            return HousingPlaceResult::MaxExpansion;
+        const int32 price = _settings._listExpansion[static_cast<size_t>( _expansionLevel )]._price;
+        if ( _pWallet->canAfford( _pCatalog->getRoot()._currency, price ) == false )
+            return HousingPlaceResult::NotEnoughFunds;
+        if ( resizeGrid( _expansionLevel + 1 ) == false )
+            return HousingPlaceResult::LandTaken;
+        (void)_pWallet->trySpend( _pCatalog->getRoot()._currency, price ); // 위에서 낼 수 있음을 봤다
+        (void)rebuildOccupancy();                                          // 놓인 것은 그대로고 칸 표만 넓어졌다
+        ++_revision;
+        return HousingPlaceResult::Ok;
+    }
+
+    bool HousingLayout::resizeGrid( int32 level )
+    {
+        const int2 size = _settings.computeSize( level );
+        if ( _land.isBound() )
+        {
+            _land.releaseRect( 0, 0, getSizeX() - 1, getSizeZ() - 1 );
+            if ( _land.claimRect( 0, 0, size._x - 1, size._y - 1, LandClaim::Walkable ) == false )
+            {
+                (void)_land.claimRect( 0, 0, getSizeX() - 1, getSizeZ() - 1, LandClaim::Walkable ); // 방금 놓은 내 칸이다
+                return false;
+            }
+        }
+        _expansionLevel = level;
+        _listCellOwner.assign( MathUtil::multiplySize( kEnumCount<HousingPartLayer>, _settings._levelCount, size._x, size._y ), 0u );
+        return true;
     }
 
     size_t HousingLayout::computePlacementInsertIndex( const vector<HousingPlacement>& listPlacement, uint32 placementID )
@@ -256,16 +300,16 @@ namespace sw
         const float32 extentX  = c * halfX + s * halfZ;
         const float32 extentZ  = s * halfX + c * halfZ;
         const float2& center   = transform._position;
-        outMin                 = int2{ Internal::toCellCoordinate( MathUtil::floor( ( center._x - extentX ) / cellSize + MathUtil::kCoarseEpsilon ), _settings._sizeX ),
-                       Internal::toCellCoordinate( MathUtil::floor( ( center._y - extentZ ) / cellSize + MathUtil::kCoarseEpsilon ), _settings._sizeZ ) };
-        outMax                 = int2{ Internal::toCellCoordinate( MathUtil::floor( ( center._x + extentX ) / cellSize - MathUtil::kCoarseEpsilon ), _settings._sizeX ),
-                       Internal::toCellCoordinate( MathUtil::floor( ( center._y + extentZ ) / cellSize - MathUtil::kCoarseEpsilon ), _settings._sizeZ ) };
+        outMin                 = int2{ Internal::toCellCoordinate( MathUtil::floor( ( center._x - extentX ) / cellSize + MathUtil::kCoarseEpsilon ), getSizeX() ),
+                       Internal::toCellCoordinate( MathUtil::floor( ( center._y - extentZ ) / cellSize + MathUtil::kCoarseEpsilon ), getSizeZ() ) };
+        outMax                 = int2{ Internal::toCellCoordinate( MathUtil::floor( ( center._x + extentX ) / cellSize - MathUtil::kCoarseEpsilon ), getSizeX() ),
+                       Internal::toCellCoordinate( MathUtil::floor( ( center._y + extentZ ) / cellSize - MathUtil::kCoarseEpsilon ), getSizeZ() ) };
     }
 
     size_t HousingLayout::computeCellIndex( HousingPartLayer layer, int32 level, int32 x, int32 z ) const
     {
         const size_t levelIndex = static_cast<size_t>( layer ) * static_cast<size_t>( _settings._levelCount ) + static_cast<size_t>( level );
-        return ( levelIndex * static_cast<size_t>( _settings._sizeZ ) + static_cast<size_t>( z ) ) * static_cast<size_t>( _settings._sizeX ) + static_cast<size_t>( x );
+        return ( levelIndex * static_cast<size_t>( getSizeZ() ) + static_cast<size_t>( z ) ) * static_cast<size_t>( getSizeX() ) + static_cast<size_t>( x );
     }
 
     uint32 HousingLayout::findOwner( HousingPartLayer layer, int32 level, int32 x, int32 z ) const
@@ -314,7 +358,7 @@ namespace sw
         if ( transform._level < 0 || transform._level >= _settings._levelCount )
             return HousingPlaceResult::BadLevel;
         computeCells( part, transform, outMin, outMax );
-        const bool bInsidePlot = 0 <= outMin._x && 0 <= outMin._y && outMax._x < _settings._sizeX && outMax._y < _settings._sizeZ;
+        const bool bInsidePlot = 0 <= outMin._x && 0 <= outMin._y && outMax._x < getSizeX() && outMax._y < getSizeZ();
         if ( bInsidePlot == false )
             return HousingPlaceResult::OutOfPlot;
         for ( const HousingPartLayer layer : EnumRange<HousingPartLayer>{} )
@@ -376,8 +420,8 @@ namespace sw
         if ( _pCatalog == nullptr )
             return;
         using Internal      = HousingLayoutInternal;
-        const int32   sizeX = _settings._sizeX;
-        const int32   sizeZ = _settings._sizeZ;
+        const int32   sizeX = getSizeX();
+        const int32   sizeZ = getSizeZ();
         vector<uint8> listVisited;
         vector<int2>  listStack;
         for ( int32 level = 0; level < _settings._levelCount; ++level )
@@ -862,8 +906,13 @@ namespace sw
             io.fail();
             return;
         }
-        io.reflected( *this ); // 배치(안쪽 구조체 칸 — id ≥ 1, 층 · 요 ≥ 0)와 다음 배치 id 는 리플렉션 상태 칸이다. 실수의 NaN · 무한은 읽기가 거절한다
+        const int32 openLevel = _expansionLevel;
+        io.reflected( *this ); // 배치(안쪽 구조체 칸 — id ≥ 1, 층 · 요 ≥ 0)와 다음 배치 id · 확장 단계는 리플렉션 상태 칸이다. 실수의 NaN · 무한은 읽기가 거절한다
         if ( io.isWriting() || io.isOk() == false )
+            return;
+        const int32 savedLevel = _expansionLevel;
+        _expansionLevel        = openLevel; // 칸 표 · 땅은 아직 열려 있던 단계다
+        if ( io.check( savedLevel <= static_cast<int32>( _settings._listExpansion.size() ) && resizeGrid( savedLevel ) ) == false )
             return;
         for ( const HousingPlacement& placement : _listPlacement )
         {

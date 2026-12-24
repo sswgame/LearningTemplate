@@ -81,6 +81,11 @@ namespace sw
             SW_LOG_ERROR_ID( "HousingPlot.GhostPrefabMissing", "Housing plot '%#': both ghost prefabs are required - the plot cannot open", _settings._plotID.c_str() );
             return false;
         }
+        if ( _settings.isExpansionOrdered() == false )
+        {
+            SW_LOG_ERROR_ID( "HousingPlot.ExpansionNotGrowing", "Housing plot '%#': every expansion step must be larger than the one before it", _settings._plotID.c_str() );
+            return false;
+        }
         if ( acquireRequired( _partCatalog.path(), _pCatalog ) == false )
             return false;
         // 네트워크 월드면 같은 씬의 세션이 요청 · 방송을 맡는다 — 없으면 클라이언트 편집이 어디에도 가지 않고 서버 편집이 방송되지 않는다(조용히 혼자 돌지 않는다).
@@ -442,11 +447,22 @@ namespace sw
         }
         _layout.bindMaterialBag( findMaterialBag() );
         if ( request._op != HousingEditOp::Claim )
-            return finishEdit( request.applyTo( _layout, outPlacementID ) );
-        if ( _netRole == HousingNetRole::Standalone )
+        {
+            const bool bNotBought = _netRole == HousingNetRole::Standalone && isOwnedLocally() == false;
+            return finishEdit( bNotBought ? HousingPlaceResult::NotOwner : request.applyTo( _layout, outPlacementID ) );
+        }
+        if ( _netRole != HousingNetRole::Standalone )
+            return finishEdit( HousingPlaceResult::NotOwner );
+        const HousingPlaceResult result = _ownerID == HousingOwnerID::kNone ? _layout.buyPlot() : HousingPlaceResult::Ok;
+        if ( result == HousingPlaceResult::Ok )
             _ownerID = HousingOwnerID::kLocal; // 로컬 주체 — 세이브에 실린다
-        _lastResult = _netRole == HousingNetRole::Standalone ? HousingPlaceResult::Ok : HousingPlaceResult::NotOwner;
-        return _lastResult;
+        return finishEdit( result );
+    }
+
+    HousingPlaceResult HousingPlotComponent::expand()
+    {
+        uint32 unusedID = 0;
+        return applyEdit( HousingEditRequest{ HousingEditOp::Expand, {}, 0 }, unusedID );
     }
 
     HousingPlaceResult HousingPlotComponent::place( const HousingCandidate& candidate, uint32& outPlacementID )
@@ -500,7 +516,7 @@ namespace sw
         switch ( _netRole )
         {
             case HousingNetRole::Standalone:
-                return true;
+                return _settings._price == 0 || _ownerID != HousingOwnerID::kNone; // 값이 있는 부지는 산 뒤에 짓는다
             case HousingNetRole::Client:
                 return _replicatedOwner == HousingPlotOwner::Self;
             case HousingNetRole::Server:

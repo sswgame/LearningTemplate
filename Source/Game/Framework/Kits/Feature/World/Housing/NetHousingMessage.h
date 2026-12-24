@@ -122,7 +122,7 @@ namespace sw
     struct NetHousingMessage
     {
         /** @brief 클라이언트 → 서버. 편집 요청 — 요청 번호(varuint) · 부지 id 해시(varuint) · 종류(3 비트) · 종류마다의 날 값. */
-        using Edit = NetLimitedMessageDesc<NetMessageDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered>, NetRequestLimit::kBurst>; ///< 변환을 칸 선언(`HousingTransformNetState`)으로 쓴다
+        using Edit = NetLimitedMessageDesc<NetMessageDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, 1>, NetRequestLimit::kBurst>; ///< 변환을 칸 선언(`HousingTransformNetState`)으로 쓴다
         /** @brief 서버 → 요청한 클라이언트. 판정(`HousingReplyBody`). */
         using Reply = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, HousingReplyBody>;
         /** @brief 서버 → 클라이언트. 부지 상태 조각(`HousingPlotSnapshotBody`) — 부지 전체를 메시지 하나(64 KB 상한)가 아니라 조각으로 나눠 보낸다. */
@@ -131,7 +131,7 @@ namespace sw
          * @brief 서버 → 클라이언트. 부지 델타 — 부지 id 해시 · 주인(2 비트) · 잔액(varint) · 다음 배치 id(varuint) · 사라진 id 수와 id 들(varuint) ·
          *        새로 · 바뀐 배치 수와 배치 들(id · 부품 id 해시 · 부품 판 · x · z · 층 · 요).
          */
-        using PlotDelta = NetMessageDesc<3, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>; ///< 변환을 칸 선언(`HousingTransformNetState`)으로 쓴다
+        using PlotDelta = NetMessageDesc<3, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, 1>; ///< 변환을 칸 선언(`HousingTransformNetState`)으로 쓴다. 판 1 은 켬 비트
         /** @brief 클라이언트 → 서버. 부지 상태를 처음부터 다시 달라는 요청(`HousingSnapshotRequestBody`). */
         using SnapshotRequest = NetLimitedMessageDesc<NetMessageBodyDesc<4, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, HousingSnapshotRequestBody>, NetRequestLimit::kPerTick>;
         using Table           = NetWorldMessageTable<NetKitMessageRange::kHousing, Edit, Reply, PlotSnapshot, PlotDelta, SnapshotRequest>;
@@ -156,6 +156,7 @@ namespace sw
         Move,
         Undo,
         Redo,
+        Expand, ///< 다음 확장 단계를 산다
         Count
     };
 
@@ -288,6 +289,7 @@ namespace sw
             uint64                   _sentOwner{ HousingOwnerID::kNone };
             int64                    _sentFunds{ 0 };
             uint32                   _sentRevision{ 0 };
+            int32                    _sentExpansion{ 0 };    ///< 부지 크기가 바뀌면 델타 대신 상태를 통째로 보낸다
             uint8                    _bSent             : 1; ///< 상태를 한 번이라도 보냈다
             uint8                    _bReachErrorLogged : 1; ///< 위치 조회가 없다는 오류를 남겼다(요청마다 남기지 않는다)
             [[maybe_unused]] uint8   _reserved          : 6;

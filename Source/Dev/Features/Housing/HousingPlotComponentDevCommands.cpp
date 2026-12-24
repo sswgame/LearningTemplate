@@ -120,10 +120,10 @@ namespace sw
                 const expected<HousingPlotComponent*> plot = AutomationTarget::findStartedComponentInActiveScene<HousingPlotComponent>( listArgument[0] );
                 if ( plot.has_value() == false )
                     return DevCommandFailure::make( plot.error() );
-                HousingPlotComponent* const pPlot    = *plot;
-                const HousingPlotDesc&      settings = pPlot->getLayout().getSettings();
-                const HousingPartCatalog&   catalog  = *pPlot->getLayout().getCatalog(); // 열린(시작한) 부지는 카탈로그가 있다
-                const HousingPartDef*       pPart    = catalog.findPart( hashed_string( listArgument[1] ) );
+                HousingPlotComponent* const pPlot   = *plot;
+                const HousingLayout&        layout  = pPlot->getLayout();
+                const HousingPartCatalog&   catalog = *layout.getCatalog(); // 열린(시작한) 부지는 카탈로그가 있다
+                const HousingPartDef*       pPart   = catalog.findPart( hashed_string( listArgument[1] ) );
                 if ( pPart == nullptr )
                     return DevCommandFailure::makeFormat( "housing: no part '%#' in the plot's catalog", listArgument[1] );
                 const float32    cellSize = catalog.getRoot()._cellSize;
@@ -134,9 +134,9 @@ namespace sw
                 uint32             placed   = 0;
                 HousingPlaceResult result   = HousingPlaceResult::Ok;
                 // 부품 크기 걸음으로 칸을 덮는다(회전 0) — 놓이는 수가 부지 크기로 정해진다(시나리오가 수를 본다).
-                for ( int32 z = 0; z + pPart->_sizeZ <= settings._sizeZ; z += pPart->_sizeZ )
+                for ( int32 z = 0; z + pPart->_sizeZ <= layout.getSizeZ(); z += pPart->_sizeZ )
                 {
-                    for ( int32 x = 0; x + pPart->_sizeX <= settings._sizeX; x += pPart->_sizeX )
+                    for ( int32 x = 0; x + pPart->_sizeX <= layout.getSizeX(); x += pPart->_sizeX )
                     {
                         candidate._transform._position = float2{ ( static_cast<float32>( x ) + static_cast<float32>( pPart->_sizeX ) * 0.5f ) * cellSize,
                                                                  ( static_cast<float32>( z ) + static_cast<float32>( pPart->_sizeZ ) * 0.5f ) * cellSize };
@@ -361,15 +361,21 @@ namespace sw
                     return;
                 }
                 // 스냅 지점 · 판: 카탈로그 읽기와 같은 검사다(읽기를 지난 카탈로그는 비어 있다 — 핫 리로드 전 편집 사본을 보는 길이 같다).
+                if ( settings.isExpansionOrdered() == false )
+                {
+                    context.addError( "every expansion step must be larger than the one before it" );
+                    return;
+                }
+                const int2 maxSize = settings.computeMaxSize();
                 for ( const HousingPartDef& part : pCatalog->getParts() )
                 {
                     (void)pCatalog->validatePart( part, context );
-                    const bool bFits        = part._sizeX <= settings._sizeX && part._sizeZ <= settings._sizeZ;
-                    const bool bFitsRotated = part._sizeZ <= settings._sizeX && part._sizeX <= settings._sizeZ;
+                    const bool bFits        = part._sizeX <= maxSize._x && part._sizeZ <= maxSize._y;
+                    const bool bFitsRotated = part._sizeZ <= maxSize._x && part._sizeX <= maxSize._y;
                     if ( bFits == false && bFitsRotated == false )
                     {
                         StringBuilder<constant::buffer::kMax256> textBuilder;
-                        textBuilder.appendFormat( "part '%#' (%#x%#) never fits this %#x%# plot", part._id.c_str(), part._sizeX, part._sizeZ, settings._sizeX, settings._sizeZ );
+                        textBuilder.appendFormat( "part '%#' (%#x%#) never fits this %#x%# plot", part._id.c_str(), part._sizeX, part._sizeZ, maxSize._x, maxSize._y );
                         context.addError( textBuilder.view() );
                     }
                 }
@@ -398,11 +404,12 @@ namespace sw
                         textBuilder2.appendFormat( "plot id '%#' is also used by another plot in this scene", settings._plotID.c_str() );
                         context.addError( textBuilder2.view() );
                     }
-                    const float3 otherOrigin = pOther->getPlotOrigin();
-                    const bool   bSeparateX  = origin._x + static_cast<float32>( settings._sizeX ) * cellSize <= otherOrigin._x + MathUtil::kCoarseEpsilon ||
-                                            otherOrigin._x + static_cast<float32>( otherSettings._sizeX ) * cellSize <= origin._x + MathUtil::kCoarseEpsilon;
-                    const bool bSeparateZ = origin._z + static_cast<float32>( settings._sizeZ ) * cellSize <= otherOrigin._z + MathUtil::kCoarseEpsilon ||
-                                            otherOrigin._z + static_cast<float32>( otherSettings._sizeZ ) * cellSize <= origin._z + MathUtil::kCoarseEpsilon;
+                    const float3 otherOrigin  = pOther->getPlotOrigin();
+                    const int2   otherMaxSize = otherSettings.computeMaxSize();
+                    const bool   bSeparateX   = origin._x + static_cast<float32>( maxSize._x ) * cellSize <= otherOrigin._x + MathUtil::kCoarseEpsilon ||
+                                            otherOrigin._x + static_cast<float32>( otherMaxSize._x ) * cellSize <= origin._x + MathUtil::kCoarseEpsilon;
+                    const bool bSeparateZ = origin._z + static_cast<float32>( maxSize._y ) * cellSize <= otherOrigin._z + MathUtil::kCoarseEpsilon ||
+                                            otherOrigin._z + static_cast<float32>( otherMaxSize._y ) * cellSize <= origin._z + MathUtil::kCoarseEpsilon;
                     if ( bSeparateX == false && bSeparateZ == false )
                     {
                         StringBuilder<constant::buffer::kMax256> textBuilder;

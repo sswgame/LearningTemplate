@@ -187,6 +187,7 @@ namespace sw
             case HousingEditOp::Claim:
             case HousingEditOp::Undo:
             case HousingEditOp::Redo:
+            case HousingEditOp::Expand:
             case HousingEditOp::Count:
             {
                 break;
@@ -305,6 +306,7 @@ namespace sw
                 (void)StateIO::writeBytes( layout, bytes ); // 쓰기 실패는 빈 바이트로 남는다 — 레이아웃은 버전을 늘 싣는 값이라 `startTransfer` 가 빈 바이트를 실패로 거절한다
             return bytes;
         };
+        const bool bResized = entry._bSent == SW_TRUE && entry._sentExpansion != layout.getExpansionLevel();
         // 처음 받는 연결과 상태를 아직 받지 않은 부지는 조각 전송이다.
         for ( const int32 connectionID : _listConnected )
         {
@@ -340,9 +342,9 @@ namespace sw
             {
                 if ( VectorUtil::contains( listFresh, connectionID ) )
                     continue;
-                if ( hasTransfer( entry._plotHash, connectionID ) )
+                if ( bResized || hasTransfer( entry._plotHash, connectionID ) )
                 {
-                    startTransfer( plot, entry._plotHash, connectionID, readBytes() ); // 보내던 상태는 낡았다 — 새 상태로 처음부터
+                    startTransfer( plot, entry._plotHash, connectionID, readBytes() ); // 크기가 바뀌었거나 보내던 상태가 낡았다 — 새 상태로 처음부터
                     continue;
                 }
                 BitWriter& writer = _writer.beginMessage<NetHousingMessage::Table, NetHousingMessage::PlotDelta>();
@@ -386,6 +388,7 @@ namespace sw
         }
         entry._bSent             = SW_TRUE;
         entry._sentRevision      = layout.getRevision();
+        entry._sentExpansion     = layout.getExpansionLevel();
         entry._sentFunds         = funds;
         entry._sentOwner         = owner;
         entry._listSentPlacement = listPlacement;
@@ -470,6 +473,9 @@ namespace sw
             { return *other._pOwner == callerOwner; } );
             if ( *plot._pOwner != HousingOwnerID::kNone || bOwnsAnother )
                 return HousingPlaceResult::NotOwner; // 남의 부지이거나 이 주체가 이미 다른 부지를 가졌다
+            const HousingPlaceResult bought = layout.buyPlot();
+            if ( bought != HousingPlaceResult::Ok )
+                return bought;
             *plot._pOwner = callerOwner;
             layout.clearHistory();
             return HousingPlaceResult::Ok;
@@ -516,6 +522,7 @@ namespace sw
                 break;
             }
             case HousingEditOp::Claim:
+            case HousingEditOp::Expand:
             case HousingEditOp::Count:
             {
                 break;
@@ -544,6 +551,8 @@ namespace sw
                 return layout.undo();
             case HousingEditOp::Redo:
                 return layout.redo();
+            case HousingEditOp::Expand:
+                return layout.expand();
             case HousingEditOp::Claim:
             case HousingEditOp::Count:
                 break;

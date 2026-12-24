@@ -11,7 +11,7 @@
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Housing.LandBound" target="VillageState" equals="1" timeoutFrames="10"/> <!-- 부지가 열려 공유 땅을 차지했다 -->
 	<Expect watch="Housing.PlacementCount" target="VillageState" equals="0"/>
-	<Expect watch="Housing.Funds" target="VillageState" equals="1500"/>
+	<Expect watch="Housing.Funds" target="VillageState" equals="2000"/> <!-- 감독이 500 에 부지를 사기 전 -->
 
 	<!-- 자동 플레이가 집을 짓는다 -->
 	<Variable name="gv_hubAutoPlay" value="1"/>

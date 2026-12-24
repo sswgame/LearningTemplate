@@ -75,8 +75,16 @@ namespace sw
         HousingPlaceResult undo();
         FUNCTION( Category = "Edit", Exec )
         HousingPlaceResult redo();
-        /** @brief 부지를 차지합니다. 네트워크가 없으면 늘 내 것이라 `Ok`, 클라이언트는 서버에 요청하고 `Pending`, 서버 월드는 사람이 없어 `NotOwner` 입니다. */
+        /** @brief 부지를 차지합니다(값이 있으면 냅니다). 클라이언트는 서버에 요청하고 `Pending`, 서버 월드는 사람이 없어 `NotOwner` 입니다. */
+        FUNCTION( Category = "Edit", Exec )
         HousingPlaceResult claim();
+        /** @brief 다음 확장 단계를 사서 부지를 넓힙니다. */
+        FUNCTION( Category = "Edit", Exec )
+        HousingPlaceResult expand();
+        FUNCTION( Watch = "Housing.PlotSizeX", Tooltip = "Cells of the target housing plot along X, expansions included" )
+        int32 getPlotSizeX() const { return _layout.getSizeX(); }
+        FUNCTION( Watch = "Housing.PlotSizeZ", Tooltip = "Cells of the target housing plot along Z, expansions included" )
+        int32 getPlotSizeZ() const { return _layout.getSizeZ(); }
         /** @brief 주인 주체입니다(`HousingOwnerID` — 서버 · 혼자 하는 게임). 클라이언트는 주체를 받지 않는다(`isOwnedLocally`). */
         uint64 getOwnerID() const { return _ownerID; }
         /** @brief 이 월드의 플레이어가 편집할 수 있는 부지면 true 입니다(네트워크 없음, 또는 서버가 내 것이라고 보낸 부지). */
