@@ -23,6 +23,11 @@
 						<_slot _sizeRule="Fill" />
 					</WrapPanel>
 					<BoxPanel _name="Actions" _spacing="8" _visibility="Collapsed">
+						<!-- 좌우는 메뉴 안에서만 돈다. 꺼진 단추가 낸 틈이 아래 줄보다 멀면 공간 탐색이 메뉴를 벗어난다 -->
+						<_navigation>
+							<_left _rule="Wrap" />
+							<_right _rule="Wrap" />
+						</_navigation>
 						<ButtonWidget _name="ActUse" _command="ActUse">
 							<TextWidget _text="Use" />
 						</ButtonWidget>
