@@ -34,7 +34,9 @@ namespace sw
         uint32 count = 0;
         for ( const MeshImpostorComponent* pImpostor : pManager->getComponentRegistry().getAll<MeshImpostorComponent>() )
         {
-            count += pImpostor->isShowingImpostor() ? 1u : 0u;
+            // 숨긴 메시(풀에서 대기하는 오브젝트)는 화면에 없다
+            const MeshComponent* const pMesh = pImpostor->getOwner().getComponent<MeshComponent>();
+            count += pImpostor->isShowingImpostor() && pMesh != nullptr && pMesh->isVisible() ? 1u : 0u;
         }
         return static_cast<float32>( count );
     }

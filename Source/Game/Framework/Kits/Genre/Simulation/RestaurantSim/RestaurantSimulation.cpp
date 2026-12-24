@@ -594,8 +594,7 @@ namespace sw
             const bool bWaiting = customer._state == CustomerState::Queued || ( customer._state == CustomerState::WaitingFood && customer._bServing == SW_FALSE );
             if ( bWaiting == false )
                 continue;
-            customer._waited += kStepMinutes;
-            if ( customer._waited > customer._patience )
+            if ( customer._wait.advance( kStepMinutes, customer._patience ) )
                 leaveCustomer( customer, true );
         }
     }
@@ -770,7 +769,7 @@ namespace sw
         const CustomerTypeDef* pType        = _pCatalog->findCustomerType( customer._typeID );
         const DishDef*         pDish        = _pCatalog->findDish( customer._dishID );
         const float32          quality      = pDish != nullptr ? static_cast<float32>( customer._quality ) / static_cast<float32>( pDish->getMaxQuality() ) : 0.0f;
-        const float32          waitRatio    = MathUtil::saturate( customer._waited / MathUtil::max( 1.0f, customer._patience ) );
+        const float32          waitRatio    = customer._wait.computeWaitRatio( customer._patience );
         const float32          tipRate      = pType != nullptr ? pType->_tipRate : 0.0f;
         const int64            tip          = MathUtil::roundToInt<int64>( static_cast<float32>( customer._price ) * tipRate * quality * ( 1.0f - waitRatio ) );
         const float32          satisfaction = MathUtil::saturate( _settings._qualityWeight * quality + ( 1.0f - _settings._qualityWeight ) * ( 1.0f - waitRatio ) );

@@ -5,12 +5,12 @@
 			               _bActive="true"
 			               _localPosition="0,0,0"
 			               _localRotation="0,0,0"
-			               _localScale="0.5,0.45,0.5"
+			               _localScale="1.2,1.2,1.2"
 			               _attachOwner="None"
 			               _attachOwnerID="0"
 			               _attachComponent="None"
-			               _meshID="Capsule"
-			               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+			               _meshID="guid:3428df7477b8ca4a0f8ebf5867d52682"
+			               _materialPath="guid:dbd65db778768cf619dfcefae9bef66b"
 			               _boundsRadius="0.866"
 			               _gpuSpinSeed="0"
 			               _bVisible="false" />
@@ -18,7 +18,8 @@
 			                    _bActive="true"
 			                    _gameMode="0"
 			                    _guestIndex="-1"
-			                    _heightOffset="0.45" />
+			                    _heightOffset="0" />
+			<MeshImpostorComponent _localID="7380074213831960578" _componentName="MeshImpostorComponent" _bActive="true" _screenSize="0.03" />
 		</_listComponent>
 	</GameObject>
 </Prefab>

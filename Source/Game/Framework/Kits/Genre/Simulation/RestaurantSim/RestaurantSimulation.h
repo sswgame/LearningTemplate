@@ -23,6 +23,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShopCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/VisitorPatience.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -142,8 +143,8 @@ namespace sw
         hashed_string _typeID{};
         PROPERTY()
         hashed_string _dishID{};
-        PROPERTY( Min = 0 )
-        float32 _waited{ 0.0f }; ///< 자리나 요리를 기다린 시간(분)
+        PROPERTY()
+        VisitorPatience _wait{}; ///< 자리나 요리를 기다린 시간(분)
         PROPERTY( Min = 0 )
         float32 _patience{ 30.0f };
         PROPERTY()
