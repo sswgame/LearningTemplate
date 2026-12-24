@@ -108,22 +108,21 @@ namespace
             sw::WorldClock            clock;
             sw::Inventory             pantry{ items, 0 };
             sw::RestaurantSimulation  reflected{ catalog, recipes, items, shops, wallet, reputation, clock, pantry, sw::RestaurantRules{} };
-            const sw::TypeInfo* const pType                                                                                          = sw::RestaurantSimulation::StaticType();
-            *pType->findProperty( "_listStaff" )->getValuePointer<sw::vector<sw::StaffMember>>( &reflected )                         = _listStaff;
-            *pType->findProperty( "_listCustomer" )->getValuePointer<sw::vector<sw::RestaurantCustomer>>( &reflected )               = _listCustomer;
-            *pType->findProperty( "_listOrder" )->getValuePointer<sw::deque<sw::KitchenOrder>>( &reflected )                         = sw::deque<sw::KitchenOrder>( _listOrder.begin(), _listOrder.end() );
-            *pType->findProperty( "_listStation" )->getValuePointer<sw::vector<sw::RestaurantSimulation::StationSlot>>( &reflected ) = _listStation;
-            *pType->findProperty( "_listSatisfaction" )->getValuePointer<sw::vector<float32>>( &reflected )                          = _listSatisfaction;
-            *pType->findProperty( "_today" )->getValuePointer<sw::RestaurantDaySummary>( &reflected )                                = _today;
-            *pType->findProperty( "_weatherID" )->getValuePointer<sw::hashed_string>( &reflected )                                   = sw::hashed_string( "rain" );
-            *pType->findProperty( "_minutes" )->getValuePointer<float32>( &reflected )                                               = _minutes;
-            *pType->findProperty( "_pendingSpoilageCost" )->getValuePointer<int64>( &reflected )                                     = _pendingSpoilageCost;
-            *pType->findProperty( "_nextCustomerID" )->getValuePointer<uint32>( &reflected )                                         = _nextCustomerID;
-            *pType->findProperty( "_bOpen" )->getValuePointer<uint8>( &reflected )                                                   = SW_TRUE;
-            *pType->findProperty( "_random" )->getValuePointer<sw::DeterministicRandom32>( &reflected )                              = sw::DeterministicRandom32( 9u );
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::StaffMember>>( reflected, "_listStaff" )                         = _listStaff;
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::RestaurantCustomer>>( reflected, "_listCustomer" )               = _listCustomer;
+            sw::test::ReflectedFieldRead::edit<sw::deque<sw::KitchenOrder>>( reflected, "_listOrder" )                         = sw::deque<sw::KitchenOrder>( _listOrder.begin(), _listOrder.end() );
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::RestaurantSimulation::StationSlot>>( reflected, "_listStation" ) = _listStation;
+            sw::test::ReflectedFieldRead::edit<sw::vector<float32>>( reflected, "_listSatisfaction" )                          = _listSatisfaction;
+            sw::test::ReflectedFieldRead::edit<sw::RestaurantDaySummary>( reflected, "_today" )                                = _today;
+            sw::test::ReflectedFieldRead::edit<sw::hashed_string>( reflected, "_weatherID" )                                   = sw::hashed_string( "rain" );
+            sw::test::ReflectedFieldRead::edit<float32>( reflected, "_minutes" )                                               = _minutes;
+            sw::test::ReflectedFieldRead::edit<int64>( reflected, "_pendingSpoilageCost" )                                     = _pendingSpoilageCost;
+            sw::test::ReflectedFieldRead::edit<uint32>( reflected, "_nextCustomerID" )                                         = _nextCustomerID;
+            sw::test::ReflectedFieldRead::edit<uint8>( reflected, "_bOpen" )                                                   = SW_TRUE;
+            sw::test::ReflectedFieldRead::edit<sw::DeterministicRandom32>( reflected, "_random" )                              = sw::DeterministicRandom32( 9u );
             // 재고(`IngredientStock`)도 배치 칸 하나뿐인 리플렉션 상태라 그 칸을 바꾼다. 걸음 타이머 · 도착 누적은 새 식당의 값이다
-            sw::IngredientStock& stock                                                                                                   = *pType->findProperty( "_stock" )->getValuePointer<sw::IngredientStock>( &reflected );
-            *sw::IngredientStock::StaticType()->findProperty( "_listBatch" )->getValuePointer<sw::vector<sw::IngredientBatch>>( &stock ) = _listBatch;
+            sw::IngredientStock& stock                                                                                                   = sw::test::ReflectedFieldRead::edit<sw::IngredientStock>( reflected, "_stock" );
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::IngredientBatch>>( stock, "_listBatch" ) = _listBatch;
             sw::StateIO io( outArchive );
             io.reflected( reflected );
 

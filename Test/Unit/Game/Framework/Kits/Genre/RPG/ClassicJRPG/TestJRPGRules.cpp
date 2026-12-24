@@ -135,21 +135,20 @@ namespace
             command._id   = _commandID;
             command._kind = _commandKind;
             sw::JRPGBattle            battle{ catalog, judge, settings, 7 };
-            const sw::TypeInfo* const pType = sw::JRPGBattle::StaticType();
-            pType->findProperty( "_listEnemy" )->getValuePointer<sw::vector<sw::JRPGEnemyState>>( &battle )->push_back( enemy );
-            sw::vector<sw::JRPGCommand>& listCommand   = *pType->findProperty( "_listCommand" )->getValuePointer<sw::vector<sw::JRPGCommand>>( &battle );
-            sw::vector<uint8>&           listDefending = *pType->findProperty( "_listDefending" )->getValuePointer<sw::vector<uint8>>( &battle );
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::JRPGEnemyState>>( battle, "_listEnemy" ).push_back( enemy );
+            sw::vector<sw::JRPGCommand>& listCommand   = sw::test::ReflectedFieldRead::edit<sw::vector<sw::JRPGCommand>>( battle, "_listCommand" );
+            sw::vector<uint8>&           listDefending = sw::test::ReflectedFieldRead::edit<sw::vector<uint8>>( battle, "_listDefending" );
             for ( int32 index = 0; index < _commandCount; ++index )
             {
                 listCommand.push_back( command );
                 listDefending.push_back( _defending );
             }
-            *pType->findProperty( "_rewardExp" )->getValuePointer<int64>( &battle )        = _rewardExp;
-            *pType->findProperty( "_rewardGold" )->getValuePointer<int64>( &battle )       = _rewardGold;
-            *pType->findProperty( "_comboPoints" )->getValuePointer<int32>( &battle )      = _comboPoints;
-            *pType->findProperty( "_round" )->getValuePointer<int32>( &battle )            = _round;
-            *pType->findProperty( "_fleeAttempts" )->getValuePointer<int32>( &battle )     = _fleeAttempts;
-            *pType->findProperty( "_result" )->getValuePointer<sw::MatchResult>( &battle ) = _result;
+            sw::test::ReflectedFieldRead::edit<int64>( battle, "_rewardExp" )        = _rewardExp;
+            sw::test::ReflectedFieldRead::edit<int64>( battle, "_rewardGold" )       = _rewardGold;
+            sw::test::ReflectedFieldRead::edit<int32>( battle, "_comboPoints" )      = _comboPoints;
+            sw::test::ReflectedFieldRead::edit<int32>( battle, "_round" )            = _round;
+            sw::test::ReflectedFieldRead::edit<int32>( battle, "_fleeAttempts" )     = _fleeAttempts;
+            sw::test::ReflectedFieldRead::edit<sw::MatchResult>( battle, "_result" ) = _result;
             battle.writeState( written );
         }
     };
