@@ -197,7 +197,7 @@ namespace sw
         {
             if ( isSource( listBlock[index] ) == false )
                 continue;
-            (void)def.addNode( VoxelSignalInternal::makeID( "s", index ), hashed_string( "Trigger" ) );
+            (void)def.addNode( VoxelSignalInternal::makeID( "s", index ), hashed_string( "Signal" ) );
             listSource.push_back( index );
         }
         size_t gateCount = 0;
@@ -214,7 +214,7 @@ namespace sw
                     (void)def.addWire( previous, string( gate.c_str() ) + "." + static_cast<utf8>( 'A' + port++ ) );
                 for ( ; port < VoxelSignalInternal::kGateInputs && first < listInput.size(); ++port, ++first )
                 {
-                    const string from = string( VoxelSignalInternal::makeID( "s", listInput[first] ).c_str() ) + ".Out";
+                    const string from = string( VoxelSignalInternal::makeID( "s", listInput[first] ).c_str() ) + ".Active";
                     (void)def.addWire( from, string( gate.c_str() ) + "." + static_cast<utf8>( 'A' + port ) );
                 }
                 previous                   = string( gate.c_str() ) + ".Out";
@@ -258,15 +258,17 @@ namespace sw
         vector<VoxelCoord> listMoved;
         for ( size_t index = 0; index < cellCount; ++index )
         {
-            const VoxelCoord& coord = _listCell[index];
-            if ( isWire( listBlock[index] ) )
-            {
-                const bool bOn = isNetworkOn( listNetwork[index] );
-                _poweredCount += bOn ? 1u : 0u;
-                (void)world.setBlock( coord, bOn ? _blocks._wireOn : _blocks._wire );
+            if ( isWire( listBlock[index] ) == false )
                 continue;
-            }
-            const bool bPiston = listBlock[index] == _blocks._piston || listBlock[index] == _blocks._pistonOn;
+            const bool bOn = isNetworkOn( listNetwork[index] );
+            _poweredCount += bOn ? 1u : 0u;
+            (void)world.setBlock( _listCell[index], bOn ? _blocks._wireOn : _blocks._wire );
+        }
+        for ( size_t index = 0; index < cellCount; ++index )
+        {
+            const VoxelCoord&     coord   = _listCell[index];
+            const VoxelBlockIndex current = world.getBlock( coord ); // 앞 피스톤이 옮겼을 수 있다
+            const bool            bPiston = current == _blocks._piston || current == _blocks._pistonOn;
             if ( bPiston == false )
                 continue;
             bool bPowered = false;
@@ -277,7 +279,7 @@ namespace sw
                 bPowered = bPowered || ( isWire( listBlock[other] ) && isNetworkOn( listNetwork[other] ) );
             }
             _poweredCount += bPowered ? 1u : 0u;
-            const bool bExtended = listBlock[index] == _blocks._pistonOn;
+            const bool bExtended = current == _blocks._pistonOn;
             if ( bPowered == bExtended )
                 continue;
             const VoxelCoord      head{ coord._x, coord._y + 1, coord._z };

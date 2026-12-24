@@ -57,9 +57,13 @@ namespace sw
                 const int32 x        = _originX + localX;
                 const int32 z        = _originZ + localZ;
                 bool        bOpenSky = true;
+                // 기둥 하나는 청크 하나다 — 칸마다 월드 사전을 찾지 않는다. 없는 청크는 공기다.
+                const int32             chunkX = VoxelWorld::toChunkCoord( x );
+                const int32             chunkZ = VoxelWorld::toChunkCoord( z );
+                const VoxelChunk* const pChunk = world.findChunk( chunkX, chunkZ );
                 for ( int32 y = kVoxelChunkHeight - 1; y >= 0; --y )
                 {
-                    const VoxelBlockIndex block              = world.getBlock( VoxelCoord{ x, y, z } );
+                    const VoxelBlockIndex block              = pChunk != nullptr ? pChunk->_listBlock[VoxelChunk::computeLocalIndex( x - chunkX * kVoxelChunkSize, y, z - chunkZ * kVoxelChunkSize )] : kVoxelAirBlock;
                     const int32           index              = computeIndex( localX, y, localZ );
                     listOpaque[static_cast<size_t>( index )] = arrOpaque[block];
                     bOpenSky                                 = bOpenSky && arrOpaque[block] == false;

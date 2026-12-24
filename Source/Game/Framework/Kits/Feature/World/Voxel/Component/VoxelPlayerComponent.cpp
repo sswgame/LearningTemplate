@@ -227,7 +227,14 @@ namespace sw
         updateTarget( *pGameMode, *pCamera );
         updateBreaking( step, *pCatalog, bBreak );
         // 버튼을 누르고 있으면 간격마다 하나씩 놓습니다. 지나간 시간을 이어서 세므로 놓기 빈도가 프레임 시간에 좌우되지 않습니다(`Countdown::updateRepeat`).
-        if ( _placeCooldown.updateRepeat( stepTime, _placeInterval, bPlace ) )
+        // 겨눈 것이 스위치면 놓지 않고, 누른 순간에만 켜고 끈다(마인크래프트의 레버).
+        const optional<VoxelBlockIndex> toggled = _bHasTarget == SW_TRUE ? VoxelSignal::findToggled( *pCatalog, _target._blockIndex ) : nullopt;
+        if ( toggled.has_value() && pPawn->wasButtonTriggered( _intentSlots._place ) )
+        {
+            _listPendingEdit.push_back( BlockEdit{ _target._block, *toggled } );
+            _soundQueue.queueEvent( _placeSound );
+        }
+        if ( _placeCooldown.updateRepeat( stepTime, _placeInterval, bPlace ) && toggled.has_value() == false )
             placeBlock( *pGameMode, *pCatalog );
         updateBlueprint( *pPawn, *pGameMode );
         if ( _listPendingEdit.empty() == false || _soundQueue.isEmpty() == false )
@@ -397,13 +404,6 @@ namespace sw
         const VoxelCoord  cell  = _target._previous;
         if ( _body.overlapsBlock( cell ) || world.isInside( cell._x, cell._y, cell._z ) == false )
             return; // 몸과 겹치는 곳이나 월드 밖에는 놓지 않습니다.
-        // 겨눈 것이 스위치면 놓지 않고 켜고 끈다(마인크래프트의 레버).
-        if ( const optional<VoxelBlockIndex> toggled = VoxelSignal::findToggled( catalog, _target._blockIndex ) )
-        {
-            _listPendingEdit.push_back( BlockEdit{ _target._block, *toggled } );
-            _soundQueue.queueEvent( _placeSound );
-            return;
-        }
         const VoxelBlockIndex existing = world.getBlock( cell );
         if ( existing != kVoxelAirBlock && catalog.isSolid( existing ) )
             return;
