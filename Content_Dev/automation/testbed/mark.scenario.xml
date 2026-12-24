@@ -7,6 +7,7 @@
 <Scenario name="game.testbed.mark" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="dev/maps/inventory_rules_demo.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Appearance.Idle" target="Player" equals="1" timeoutFrames="300"/>
 	<Expect watch="Mark.Count" target="Player" equals="0"/>
 
 	<DevCommand line="exec Player markAhead Enemy"/>

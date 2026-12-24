@@ -209,7 +209,7 @@ namespace sw
         {
             vector<SkillRank> listAbility;
             skills->collectAbilities( listAbility );
-            // 배운 어빌리티를 지우는 곳은 랭크를 0 으로 내린 여기뿐이다.
+            // 랭크가 0 이 된 어빌리티만 잊는다(`resetSkills` 도 같은 규칙).
             if ( VectorUtil::containsBy<&SkillRank::_id>( listAbility, pSkill->_ability ) )
                 syncAbility( *pAbility, pSkill->_ability );
             else
@@ -223,16 +223,17 @@ namespace sw
         optional<SkillTreeState> skills = makeSkillState( _state );
         if ( skills.has_value() == false || skills->getSpentPoints() == 0 )
             return false;
-        (void)skills->refundAll(); // 돌려받은 점수는 아래 `getPoints` 에 들어 있다
+        vector<SkillRank> listAbility;
+        skills->collectAbilities( listAbility ); // 랭크가 있던 스킬의 어빌리티만 잊는다. 다른 경로로 배운 것은 남는다
+        (void)skills->refundAll();               // 돌려받은 점수는 아래 `getPoints` 에 들어 있다
         skills->captureRankList( _state._listSkillRank );
         _state._skillPoints                    = skills->getPoints();
         AbilitySystemComponent* const pAbility = findAbilitySystem();
         if ( pAbility == nullptr )
             return true;
-        for ( const SkillDef& skill : skills->getTree()->_listSkill )
+        for ( const SkillRank& ability : listAbility )
         {
-            if ( skill._ability.empty() == false )
-                (void)pAbility->removeLearnedAbility( skill._ability ); // 배운 적 없으면 할 일이 없다
+            (void)pAbility->removeLearnedAbility( ability._id );
         }
         return true;
     }
