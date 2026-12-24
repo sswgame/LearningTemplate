@@ -87,6 +87,10 @@ SW_TEST_CASE( AutomationStepArgsTest, NumberComparisonReadsTheExpectedValueAsDou
     SW_EXPECT_TRUE( matches( "atLeast", 0.1 ) );
     SW_EXPECT_TRUE( matches( "atMost", 0.1 ) );
     SW_EXPECT_FALSE( matches( "equals", 0.2 ) );
+    // float32 칸의 값(0.1f)도 적은 수와 같다. 이웃한 float32 값은 다르다.
+    SW_EXPECT_TRUE( matches( "equals", static_cast<float64>( 0.1f ) ) );
+    SW_EXPECT_TRUE( matches( "atMost", static_cast<float64>( 0.1f ) ) );
+    SW_EXPECT_FALSE( matches( "equals", static_cast<float64>( 0.1000001f ) ) );
 }
 
 /**
