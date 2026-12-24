@@ -68,6 +68,14 @@
 	<action name="Farm.ItemNext" layer="Farming" trigger="Pressed">
 		<bind source="Key" code="C"/>
 	</action>
+	<!-- 직업(LifeCareerComponent): K 는 다음 직업에 들어가고 L 은 오늘 근무를 한다. -->
+	<action name="Farm.Career" layer="Farming" trigger="Pressed">
+		<bind source="Key" code="K"/>
+	</action>
+
+	<action name="Farm.Shift" layer="Farming" trigger="Pressed">
+		<bind source="Key" code="L"/>
+	</action>
 	<!-- 현황은 Tab 이다(F1 이 아니다) — 공통 메뉴 레이어에 남는다. -->
 	<override name="Status" trigger="Pressed">
 		<bind source="Key" code="Tab"/>

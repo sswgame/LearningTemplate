@@ -20,6 +20,9 @@ namespace sw
         , _buildingCatalog{}
         , _goodCatalog{}
         , _tradeCatalog{}
+        , _zoneCatalog{}
+        , _utilityCatalog{}
+        , _disasterCatalog{}
         , _listHouseLevel{}
         , _roadCost{ CityCatalogRootDef{}._roadCost }
         , _rules{}
@@ -50,7 +53,10 @@ namespace sw
             Element::of<&CityCatalog::_serviceCatalog>( "Service" ).uncounted(),
             Element::of<&CityCatalog::_goodCatalog>( "Good" ).uncounted(),
             Element::of<&CityCatalog::loadTrade>( "Trade" ).uncounted(),
+            Element::of<&CityCatalog::_utilityCatalog>( "Utility" ).uncounted(),
+            Element::of<&CityCatalog::loadDisaster>( "Disaster" ).uncounted(),
             Element::of<&CityCatalog::loadBuilding>( "Building" ),
+            Element::of<&CityCatalog::loadZone>( "Zone" ).uncounted(),
             Element::of<&CityCatalog::loadHouseLevel>( "HouseLevel" ).uncounted(),
             Element::of<&CityCatalog::_rules>( "Rules" ).uncounted().required(), // 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다
         };
@@ -86,6 +92,33 @@ namespace sw
         return bValid && GameDataXML::addUnique( trade, context, _tradeCatalog );
     }
 
+    bool CityCatalog::loadZone( const XMLNode& node, ValidationContext& context )
+    {
+        auto [zone, bValid] = XMLFields::readProperties<CityZoneDef>( node, context );
+        if ( bValid && _buildingCatalog.find( zone._building ) == nullptr )
+        {
+            context.addError( "CityCatalog.ZoneNeedsUnknownBuilding", "zone '%#' grows an unknown building '%#'", zone._id.c_str(), zone._building.c_str() );
+            bValid = false;
+        }
+        return bValid && GameDataXML::addUnique( zone, context, _zoneCatalog );
+    }
+
+    bool CityCatalog::loadDisaster( const XMLNode& node, ValidationContext& context )
+    {
+        auto [disaster, bValid] = XMLFields::readProperties<CityDisasterDef>( node, context );
+        if ( bValid && disaster._preventedBy.empty() == false )
+        {
+            const optional<int32> service = _serviceCatalog.findIndex( disaster._preventedBy );
+            if ( service.has_value() == false )
+            {
+                context.addError( "CityCatalog.DisasterNeedsUnknownService", "disaster '%#' is prevented by an unknown service '%#'", disaster._id.c_str(), disaster._preventedBy.c_str() );
+                bValid = false;
+            }
+            disaster._preventedServiceIndex = service.value_or( constant::invalid_index::kInt32 );
+        }
+        return bValid && GameDataXML::addUnique( disaster, context, _disasterCatalog );
+    }
+
     bool CityCatalog::loadBuilding( const XMLNode& node, ValidationContext& context )
     {
         auto [building, bValid] = XMLFields::readProperties<CityBuildingDef>( node, context );
@@ -110,6 +143,16 @@ namespace sw
             }
             building._serviceIndex = service.value_or( constant::invalid_index::kInt32 );
         }
+        if ( building._utility.empty() == false )
+        {
+            const optional<int32> utility = _utilityCatalog.findIndex( building._utility );
+            if ( utility.has_value() == false )
+            {
+                context.addError( "CityCatalog.BuildingSuppliesUnknownUtility", "building '%#' supplies an unknown utility '%#'", building._id.c_str(), building._utility.c_str() );
+                bValid = false;
+            }
+            building._utilityIndex = utility.value_or( constant::invalid_index::kInt32 );
+        }
         const bool bServiceWithoutService = building._kind == CityBuildingKind::Service && building._service.empty();
         if ( bServiceWithoutService )
         {
@@ -131,6 +174,18 @@ namespace sw
             else
             {
                 context.addError( "CityCatalog.HouseLevelNeedsUnknown", "house level '%#' needs an unknown service '%#'", level._name.c_str(), serviceID.c_str() );
+                bValid = false;
+            }
+        }
+        for ( const hashed_string& utilityID : level._listRequiredUtility )
+        {
+            if ( const optional<int32> utility = _utilityCatalog.findIndex( utilityID ) )
+            {
+                level._listUtilityIndex.push_back( *utility );
+            }
+            else
+            {
+                context.addError( "CityCatalog.HouseLevelNeedsUnknownUtility", "house level '%#' needs an unknown utility '%#'", level._name.c_str(), utilityID.c_str() );
                 bValid = false;
             }
         }

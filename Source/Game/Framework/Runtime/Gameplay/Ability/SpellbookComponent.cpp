@@ -41,6 +41,16 @@ namespace sw
         Duration _duration{ Duration::zero() };
     };
 
+    /** @brief `spell.learnWord` 의 칸입니다(`spell.learnWord(fire_breath)`). */
+    REFLECT()
+    struct SpellLearnWordActionParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "Shout id in the target's spellbook" )
+        hashed_string _shout{};
+    };
+
     namespace
     {
         const StatefulComponentRegistrar<SpellbookComponent> s_spellbookComponentStateRegistration{ "SpellbookComponent" };
@@ -62,6 +72,12 @@ namespace sw
                 return pBook != nullptr && pBook->compose( params._ingredient, params._magnitude, params._duration ) ? ActionResult::Succeeded : ActionResult::Failed;
             }
 
+            static ActionResult runLearnWord( ActionContext& context, const SpellLearnWordActionParams& params )
+            {
+                SpellbookComponent* const pBook = findTargetSpellbook( context );
+                return pBook != nullptr && pBook->learnWord( params._shout ) ? ActionResult::Succeeded : ActionResult::Failed;
+            }
+
             static ActionResult runCommit( ActionContext& context, const EmptyParams& )
             {
                 SpellbookComponent* const pBook = findTargetSpellbook( context );
@@ -78,6 +94,7 @@ namespace sw
             }
         };
 
+        SW_GAME_ACTION( SpellLearnWord, "spell.learnWord", SpellLearnWordActionParams, &SpellbookComponentInternal::runLearnWord );
         SW_GAME_ACTION( SpellCompose, "spell.compose", SpellComposeActionParams, &SpellbookComponentInternal::runCompose );
         SW_GAME_ACTION( SpellCommit, "spell.commit", EmptyParams, &SpellbookComponentInternal::runCommit );
         SW_GAME_ACTION( SpellDiscard, "spell.discard", EmptyParams, &SpellbookComponentInternal::runDiscard );
@@ -92,12 +109,16 @@ namespace sw
     void SpellbookComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
+        advanceShoutCooldown( context.getDeltaTime() );
         context.deferPostTickOnComponent( *this, []( SpellbookComponent& book, GameObjectManager& )
         {
             const InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
-            const bool                  bBound = pInput != nullptr && book._castAction.empty() == false;
-            if ( bBound && pInput->getInputMap().wasActionTriggered( book._castAction ) )
+            if ( pInput == nullptr )
+                return;
+            if ( book._castAction.empty() == false && pInput->getInputMap().wasActionTriggered( book._castAction ) )
                 (void)book.cast();
+            if ( book._shoutAction.empty() == false && pInput->getInputMap().wasActionTriggered( book._shoutAction ) )
+                (void)book.shout();
         } );
     }
 
@@ -210,6 +231,44 @@ namespace sw
         {
             (void)pCaster->applyGameplayEffectSpecToTarget( listSpec[index], listTarget[index] );
         }
+        return true;
+    }
+
+    int32 SpellbookComponent::countWords( const hashed_string& shoutID ) const
+    {
+        return ContainerUtil::countIf( _listLearnedWord, [&shoutID]( const hashed_string& learned )
+        { return learned == shoutID; } );
+    }
+
+    bool SpellbookComponent::learnWord( const hashed_string& shoutID )
+    {
+        const SpellShout* const pShout = VectorUtil::findBy<&SpellShout::_id>( _listShout, shoutID );
+        if ( pShout == nullptr || countWords( shoutID ) >= static_cast<int32>( pShout->_listWord.size() ) )
+            return false;
+        _listLearnedWord.push_back( shoutID );
+        _chosenShout = shoutID;
+        return true;
+    }
+
+    bool SpellbookComponent::shout()
+    {
+        AbilitySystemComponent* const pCaster = getOwner().getComponent<AbilitySystemComponent>();
+        const SpellShout* const       pShout  = VectorUtil::findBy<&SpellShout::_id>( _listShout, _chosenShout );
+        const int32                   count   = countWords( _chosenShout );
+        const bool                    bKnown  = pCaster != nullptr && pShout != nullptr && count > 0;
+        if ( bKnown == false || isShoutResting() )
+            return false;
+        // 저장된 단어 수가 데이터보다 많으면(패치로 줄었다) 마지막 단어다.
+        const int32                   wordCount = static_cast<int32>( pShout->_listWord.size() );
+        const SpellShoutWord&         word      = pShout->_listWord[static_cast<size_t>( MathUtil::min( count, wordCount ) - 1 )];
+        AbilitySystemComponent* const pTarget   = pShout->_bOnOther ? findNearestOther() : pCaster;
+        AbilityEffectSpec             spec      = pCaster->makeOutgoingSpecByID( word._effect );
+        if ( pTarget == nullptr || spec.isValid() == false )
+            return false;
+        spec.setSetByCallerMagnitude( word._setByCaller, word._value );
+        spec._durationOverride = word._duration;
+        (void)pCaster->applyGameplayEffectSpecToTarget( spec, pTarget );
+        _shoutCooldown.start( word._cooldown );
         return true;
     }
 

@@ -27,8 +27,8 @@
 	<WaitUntil watch="Farm.TilledCount" equals="1" timeoutFrames="60"/>
 	<Expect watch="Farm.Stamina" near="96" tolerance="0.01"/> <!-- 괭이 기력 4 -->
 	<!-- 옆 주민(Neighbor)은 배고픔 36% 로 시작해 게임 1 시간(6 초) 안에 35% 아래로 가고 스스로 먹는다. -->
-	<WaitUntil watch="Needs.ActionCount" atLeast="1" timeout="10"/>
-	<WaitUntil watch="Needs.LowestRatio" atLeast="0.35" timeout="10"/>
+	<WaitUntil watch="Needs.ActionCount" target="Neighbor" atLeast="1" timeout="10"/>
+	<WaitUntil watch="Needs.LowestRatio" target="Neighbor" atLeast="0.35" timeout="10"/>
 	<Record watch="Farm.FarmerX"/>
 	<Record watch="Object.Z" target="Farmer"/>
 	<Record watch="Farm.TilledCount"/>

@@ -51,6 +51,10 @@ namespace sw
         [[nodiscard]] bool submitDemolish( const int2& tile );
         /** @brief 이웃 거래를 하나 더 엽니다(모두 열려 있으면 닫는다). 판이 열리기 전이거나 거래가 없으면 false 입니다. */
         [[nodiscard]] bool submitTradeStep();
+        /** @brief 타일에 구역 @p zoneID 를 칠합니다. 판이 열리기 전이면 `OutOfBounds` 입니다. */
+        CityPlaceResult submitPlaceZone( const hashed_string& zoneID, const int2& tile );
+        /** @brief 카탈로그의 재난을 차례로 하나 일으킵니다(심시티의 재난 메뉴). 판이 열리기 전이거나 재난 · 건물이 없으면 false 입니다. */
+        [[nodiscard]] bool submitDisaster();
         /** @brief 일시정지 · 빠르게 · 느리게 입력입니다. 판이 열리기 전이면 false 입니다. 시계를 다른 길로 미는 디렉터는 덮어 거절한다. */
         [[nodiscard]] virtual bool submitTimeInput( GameSpeedCommand command );
 
@@ -78,7 +82,21 @@ namespace sw
         FUNCTION( Watch = "City.OpenTrades", Tooltip = "Open trade deals with neighbour cities" )
         optional<int32> findOpenTradeCount() const { return _city.transform( &CitySimulation::getOpenTradeCount ); }
         FUNCTION( Watch = "City.TradeUnits", Tooltip = "Goods moved by trade deals" )
-        optional<int32>   findTradeUnitCount() const { return _city.transform( &CitySimulation::getTradeUnitCount ); }
+        optional<int32> findTradeUnitCount() const { return _city.transform( &CitySimulation::getTradeUnitCount ); }
+        FUNCTION( Watch = "City.ZonedTiles", Tooltip = "Tiles painted with a zone" )
+        optional<int32> findZonedTileCount() const { return _city.transform( &CitySimulation::getZonedTileCount ); }
+        FUNCTION( Watch = "City.Disasters", Tooltip = "Disasters that struck" )
+        optional<int32> findDisasterCount() const { return _city.transform( &CitySimulation::getDisasterCount ); }
+        FUNCTION( Watch = "City.UtilityShortages", Tooltip = "Road networks short of a utility" )
+        optional<int32> findUtilityShortageCount() const { return _city.transform( &CitySimulation::getUtilityShortageCount ); }
+        /** @brief 종류 @p demand 의 첫 구역의 수요입니다. 구역이 없으면 비어 있습니다. */
+        optional<int32> findZoneDemand( CityZoneDemand demand ) const;
+        FUNCTION( Watch = "City.ResidentialDemand", Tooltip = "Demand for residential zones" )
+        optional<int32> findResidentialDemand() const { return findZoneDemand( CityZoneDemand::Residential ); }
+        FUNCTION( Watch = "City.CommercialDemand", Tooltip = "Demand for commercial zones" )
+        optional<int32> findCommercialDemand() const { return findZoneDemand( CityZoneDemand::Commercial ); }
+        FUNCTION( Watch = "City.IndustrialDemand", Tooltip = "Demand for industrial zones" )
+        optional<int32>   findIndustrialDemand() const { return findZoneDemand( CityZoneDemand::Industrial ); }
         const DevCounter& getBuildCount() const { return _buildCount; }       ///< 명령으로 깔거나 지은 수(성공만 — 감시 값만 읽는 개발 전용 칸)
         const DevCounter& getDemolishCount() const { return _demolishCount; } ///< 명령으로 허문 수(개발 전용 칸)
 

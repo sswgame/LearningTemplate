@@ -67,6 +67,7 @@ namespace sw
         int16 _desirability{ 0 };
         uint8 _terrain{ 0 }; ///< 땅의 행 번호(`CityCatalog::getTerrainRows`)
         uint8 _bRoad{ SW_FALSE };
+        uint8 _zone{ 0 }; ///< 0 은 구역 없음, 그 밖은 `CityCatalog::getZones` 의 행 번호 + 1
     };
 } // namespace sw
 
@@ -136,9 +137,11 @@ namespace sw
             HouseEvolved,
             HouseDevolved,
             Flood,
-            GoodsDelivered
+            GoodsDelivered,
+            ZoneDeveloped,
+            Disaster
         };
-        int32           _value{ 0 }; ///< 달 끝은 번 돈, 진화는 새 단계, 범람은 비옥함(%)이다
+        int32           _value{ 0 }; ///< 달 끝은 번 돈, 진화는 새 단계, 범람은 비옥함(%), 재난은 잃은 사람이다
         optional<int32> _building{};
         Kind            _kind{ Kind::MonthEnded };
     };
@@ -203,7 +206,22 @@ namespace sw
         int32 placeRoadLine( const int2& from, const int2& to );
         /** @brief 건물을 @p x, @p y(왼쪽 아래 셀)에 짓습니다. 건물 영역의 공유 땅이 한 셀이라도 남의 것이면 `Occupied` 를 반환합니다. */
         CityPlaceResult placeBuilding( const hashed_string& buildingID, int32 x, int32 y );
-        /** @brief 그 셀의 건물이나 도로를 허뭅니다. 허물었으면 true 를 반환합니다. */
+        /** @brief 빈 칸에 구역을 칠합니다(칸마다 구역의 `cost`). 도로 · 건물 · 같은 구역 · 모르는 구역은 거절합니다. 구역은 허물기로 지웁니다. */
+        CityPlaceResult placeZone( const hashed_string& zoneID, int32 x, int32 y );
+        /** @brief 구역 @p zoneIndex 의 지금 수요입니다. 0 보다 크면 달 결산에서 건물 하나가 섭니다. */
+        int32 computeZoneDemand( int32 zoneIndex ) const;
+        /** @brief 칠한 칸(구역 위에 건물이 섰어도 센다) 수입니다. */
+        int32 getZonedTileCount() const;
+        /** @brief 수요가 있는데 공급이 모자란 (도로망, 공급망) 쌍의 수입니다. */
+        int32 getUtilityShortageCount() const { return _utilityShortageCount; }
+        /** @brief 그 집의 도로망이 공급망 @p utilityIndex 를 받고 있는지 반환합니다. */
+        bool isHouseSupplied( const CityBuilding& house, int32 utilityIndex ) const;
+        /** @brief 재난 @p disasterIndex 를 지금 일으킵니다(심시티의 재난 메뉴). 건물이 없거나 없는 번호면 false 입니다. */
+        bool  strikeDisaster( int32 disasterIndex );
+        int32 getDisasterCount() const { return _disasterCount; }
+        int32 getCasualtyCount() const { return _casualtyCount; }
+
+        /** @brief 그 셀의 건물이나 도로(둘 다 없으면 구역 칠)를 허뭅니다. 허물었으면 true 를 반환합니다. */
         bool demolish( int32 x, int32 y );
 
         /**
@@ -252,6 +270,14 @@ namespace sw
         void assignLabor();
         /** @brief 연 거래를 카탈로그 순서로 처리하고 지갑의 변화(번 돈 − 낸 돈)를 돌려줍니다. */
         int32 settleTrades();
+        /** @brief 건물 발밑을 지을 수 있는지 봅니다(돈 · 공유 땅 주장은 보지 않는다 — 땅은 `isUsable` 로만). */
+        CityPlaceResult validateFootprint( const CityBuildingDef& def, int32 x, int32 y ) const;
+        /** @brief 확인한 발밑에 건물을 세우고 번호를 돌려줍니다. */
+        int32 occupy( const CityBuildingDef& def, int32 x, int32 y );
+        void  developZones();
+        void  computeUtilities();
+        void  rollDisasters();
+        int32 computeJobCount() const;
         void  updateBuildings( float32 deltaTime );
         void  updateWalkers( float32 deltaTime );
         void  updateHouses( float32 deltaTime );
@@ -310,6 +336,16 @@ namespace sw
         vector<hashed_string> _listOpenTrade{};
         PROPERTY( RuntimeState, Min = 0 )
         int32 _tradeUnitCount{ 0 };
+        PROPERTY( RuntimeState )
+        DeterministicRandom32 _disasterRandom{}; ///< 재난 전용 — 범람 · 갈림길의 난수열을 바꾸지 않는다
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _disasterCount{ 0 };
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _casualtyCount{ 0 };
+        PROPERTY( Transient )
+        vector<uint8> _listUtilityOk{}; ///< 도로 조각 × 공급망. 걸음마다 다시 센다
+        PROPERTY( Transient )
+        int32 _utilityShortageCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _workforce{ 0 };
         PROPERTY( RuntimeState, Min = 0, Max = "_workforce" )

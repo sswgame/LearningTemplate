@@ -11,6 +11,8 @@
 
 #include "Engine/Data/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Gameplay/Behavior/ActionRegistry.h"
+#include "Engine/Gameplay/Behavior/ConditionExpr.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
@@ -19,6 +21,7 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
+#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
@@ -34,6 +37,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/ItemVisualCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/PickupComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
@@ -43,8 +47,30 @@
 
 namespace sw
 {
+    /** @brief `equipment.wear(item)` 의 칸입니다. */
+    REFLECT()
+    struct EquipmentItemActionParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "Equipment item id" )
+        hashed_string _item{};
+    };
+
     namespace
     {
+        /** @brief 행동 대상의 가방(`InventoryComponent`)에서 아이템을 꺼내 대상의 장비에 낍니다. */
+        ActionResult runEquipmentWear( ActionContext& context, const EquipmentItemActionParams& params )
+        {
+            GameObject* const                  pTarget    = context._world.find<ActionTargetSlot>();
+            CharacterEquipmentComponent* const pEquipment = pTarget != nullptr ? pTarget->getComponent<CharacterEquipmentComponent>() : nullptr;
+            InventoryComponent* const          pBag       = pTarget != nullptr ? InventoryComponent::findForUser( *pTarget ) : nullptr;
+            const bool                         bReady     = pEquipment != nullptr && pBag != nullptr && pBag->isOpen();
+            return bReady && pEquipment->wearFrom( pBag->requireInventory(), params._item ) ? ActionResult::Succeeded : ActionResult::Failed;
+        }
+
+        SW_GAME_ACTION( EquipmentWear, "equipment.wear", EquipmentItemActionParams, &runEquipmentWear );
+
         /** @brief 장비 칸과 가방을 게임 세이브에 싣습니다(모든 게임 — 게임마다 올리지 않는다). */
         const StatefulComponentRegistrar<CharacterEquipmentComponent> s_characterEquipmentComponentStateRegistration{ "CharacterEquipmentComponent" };
 
@@ -465,6 +491,26 @@ namespace sw
         return _bStarted == SW_TRUE && _bag->addStack( item );
     }
 
+    bool CharacterEquipmentComponent::wearFrom( Inventory& source, const hashed_string& item )
+    {
+        if ( _bStarted == SW_FALSE )
+            return false;
+        const ItemDef* const pDef = _equipment->getCatalog().find( item );
+        if ( pDef == nullptr || ContentRatingSubsystem::isAllowed( pDef->_contentRule ) == false )
+            return false;
+        for ( int32 slot = 0; slot < source.getSlotCount(); ++slot )
+        {
+            const InventorySlot* const pSlot = source.findFilledSlot( slot );
+            if ( pSlot == nullptr || pSlot->_itemID != item )
+                continue;
+            if ( _equipment->equipFromInventory( source, slot, hashed_string{} ) != EquipResult::Ok )
+                return false;
+            handleEquipmentChanged();
+            return true;
+        }
+        return false;
+    }
+
     optional<InventoryCommandResult> CharacterEquipmentComponent::applyCommand( const InventoryCommand& command )
     {
         GameObject& owner = getOwner();
@@ -706,3 +752,5 @@ namespace sw
         setCanEverTick( true ); // 세이브가 입힌 것도 지금 연령 규칙으로 다시 본다
     }
 } // namespace sw
+
+#include "CharacterEquipmentComponent.cpp.gen.inl"

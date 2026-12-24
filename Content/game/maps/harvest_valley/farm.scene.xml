@@ -1274,6 +1274,29 @@
 					<InventoryComponent _localID="6041785841110900339" _componentName="InventoryComponent" _bActive="true" />
 					<ReputationComponent _localID="5830174926618450237" _componentName="ReputationComponent" _bActive="true" _bOpenAtBeginPlay="true" _catalogPath="guid:3f9c2a7b51d84e06a1c4b8d27e5f90a3" />
 					<LifeSkillComponent _localID="5830174926618450238" _componentName="LifeSkillComponent" _bActive="true" />
+					<NeedsComponent _localID="5830174926618450240" _catalog="guid:ea876f123a294ca79202b584f8fecc20" _secondsPerUnit="6" />
+						<LifeCareerComponent _localID="5830174926618450239" _componentName="LifeCareerComponent" _bActive="true" _joinAction="Farm.Career" _shiftAction="Farm.Shift" _shiftNeedAction="work.shift" _dawnNeedAction="day.rest">
+						<_listStage>
+							<LifeStageDef _id="YoungAdult" _days="3" />
+							<LifeStageDef _id="Adult" _days="56" />
+							<LifeStageDef _id="Elder" _days="28" _bEmployable="false" />
+						</_listStage>
+						<_listCareer>
+							<LifeCareerDef _id="forager">
+								<levels>
+									<LifeCareerLevelDef _pay="40" />
+									<LifeCareerLevelDef _pay="70" />
+									<LifeCareerLevelDef _pay="120" _skillLevel="3" />
+								</levels>
+							</LifeCareerDef>
+							<LifeCareerDef _id="angler">
+								<levels>
+									<LifeCareerLevelDef _pay="50" _skill="Fishing" />
+									<LifeCareerLevelDef _pay="90" _skill="Fishing" _skillLevel="2" />
+								</levels>
+							</LifeCareerDef>
+						</_listCareer>
+					</LifeCareerComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>

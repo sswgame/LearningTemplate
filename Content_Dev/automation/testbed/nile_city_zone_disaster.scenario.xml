@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  나일 도시 구역 · 재난 — 앞 도구(Nile.PrevTool)는 도로에서 마지막 도구(산업 구역)로 돌아간다. 패드 커서 자리의 빈 칸을 칠하고, 재난(Nile.Disaster)을 일으켜 횟수를 본다.
+  실행: App -scenario=dev/automation/testbed/nile_city_zone_disaster.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.nile_city_zone_disaster" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="nilecity"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Input.VirtualCursorEnabled" equals="1" timeoutFrames="60"/>
+	<Expect watch="City.ZonedTiles" equals="0"/>
+	<Expect watch="City.Disasters" equals="0"/>
+	<Expect watch="City.ResidentialDemand" atLeast="1"/>
+	<Expect watch="City.CommercialDemand" atMost="0"/> <!-- 사람이 없으면 상업 수요가 없다 -->
+	<Expect watch="City.IndustrialDemand" atMost="0"/> <!-- 일할 사람이 없으면 산업 수요가 없다 -->
+	<Expect watch="City.UtilityShortages" equals="0"/> <!-- 사는 집이 없어 모자란 망도 없다 -->
+	<Action name="Nile.PrevTool"/>
+	<WaitUntil watch="City.Tool" atLeast="1" timeoutFrames="10"/>
+	<!-- 화면 가운데 칸은 nile_city_control 이 도로를 까는 빈 칸이다. -->
+	<MousePosition x="0.5" y="0.5"/>
+	<WaitUntil watch="City.CursorCellX" atLeast="0" timeoutFrames="10"/>
+	<Tap slot="Mouse.Left" hold="1"/>
+	<WaitUntil watch="City.ZonedTiles" atLeast="1" timeoutFrames="10"/>
+	<WaitUntil watch="City.ZoneMarkers" atLeast="1" timeoutFrames="10"/> <!-- 칠한 빈 칸에 표시가 선다 -->
+	<Action name="Nile.Disaster"/>
+	<WaitUntil watch="City.Disasters" equals="1" timeoutFrames="10"/>
+	<ExpectLog id="NileGameMode.Disaster" count="1"/>
+	<Pass/>
+</Scenario>

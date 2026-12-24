@@ -28,8 +28,10 @@ namespace sw
         struct CityViewComponentInternal
         {
             static constexpr float32 kHalfCell        = 0.5f;
-            static constexpr float32 kGroundThickness = 0.2f; ///< 땅 상자의 두께(m)
-            static constexpr float32 kRockWidth       = 0.9f; ///< 바위 상자가 차지하는 칸 비율
+            static constexpr float32 kGroundThickness = 0.2f;  ///< 땅 상자의 두께(m)
+            static constexpr float32 kRockWidth       = 0.9f;  ///< 바위 상자가 차지하는 칸 비율
+            static constexpr float32 kZoneThickness   = 0.04f; ///< 구역 표시의 두께(m). 땅 윗면 위에 얹어 겹쳐 깜빡이지 않게 한다
+            static constexpr float32 kZoneWidth       = 0.92f; ///< 구역 표시가 차지하는 칸 비율(칸 경계가 보이게)
 
             /** @brief 일꾼 모습 번호입니다 = 종류 × @p stride + 서비스 행 번호 + 1(서비스 없음이 0). */
             static int32 makeWalkerLookKey( int32 stride, CityWalkerKind kind, int32 serviceIndex )
@@ -50,6 +52,7 @@ namespace sw
         , _tintCache{}
         , _buildingViews{}
         , _roadViews{}
+        , _zoneViews{}
         , _listGroundObject{}
         , _listWalkerObject{}
         , _listWalkerLook{}
@@ -80,6 +83,7 @@ namespace sw
     {
         _buildingViews.destroyAll( manager );
         _roadViews.destroyAll( manager );
+        _zoneViews.destroyAll( manager );
         manager.destroyGameObjects( _listGroundObject );
         manager.destroyGameObjects( _listWalkerObject );
         _shownRevision   = 0;
@@ -178,12 +182,41 @@ namespace sw
         {
             const int2      cell  = topology.toCell( tileIndex );
             const CityTile* pTile = city.findTile( cell._x, cell._y );
-            _roadViews.show( static_cast<size_t>( tileIndex ), pTile != nullptr && pTile->_bRoad != SW_FALSE ? SW_TRUE : SW_FALSE );
+            const bool      bRoad = pTile != nullptr && pTile->_bRoad != SW_FALSE;
+            _roadViews.show( static_cast<size_t>( tileIndex ), bRoad ? SW_TRUE : SW_FALSE );
+            const bool bBareZone = pTile != nullptr && bRoad == false && city.findBuildingAt( cell._x, cell._y ) == nullptr;
+            _zoneViews.show( static_cast<size_t>( tileIndex ), bBareZone ? pTile->_zone : uint8{ 0 } );
         }
         _buildingViews.flush( manager, [this, &manager]( size_t buildingIndex, const BuildingView& view )
         { return spawnBuilding( manager, buildingIndex, *view._pDef ); } );
         _roadViews.flush( manager, [this, &manager, &topology]( size_t tileIndex, uint8 )
         { return spawnRoad( manager, topology.toCell( static_cast<int32>( tileIndex ) ) ); } );
+        _zoneViews.flush( manager, [this, &manager, &city, &topology]( size_t tileIndex, uint8 zone )
+        { return spawnZoneMarker( manager, city, topology.toCell( static_cast<int32>( tileIndex ) ), zone ); } );
+    }
+
+    GameObjectHandle CityViewComponent::spawnZoneMarker( GameObjectManager& manager, const CitySimulation& city, const int2& tile, uint8 zone )
+    {
+        using Internal = CityViewComponentInternal;
+        if ( _zonePrefab.empty() )
+        {
+            SW_LOG_ERROR_ONCE_ID( "CityView.ZonePrefabMissing", "[City]: the catalog has zones but the city view has no zone prefab - zoned tiles are not drawn" );
+            return GameObjectHandle{};
+        }
+        const float32 surface = _shownCatalog->getTerrainRows()[city.findTile( tile._x, tile._y )->_terrain]._surfaceHeight;
+        const float3  center{ static_cast<float32>( tile._x ) + Internal::kHalfCell, surface + Internal::kZoneThickness * 0.5f, static_cast<float32>( tile._y ) + Internal::kHalfCell };
+        const float3  scale{ Internal::kZoneWidth, Internal::kZoneThickness, Internal::kZoneWidth };
+        return spawnColorBox( manager, _zonePrefab, center, scale, _shownCatalog->getZones()[static_cast<size_t>( zone - 1 )]._color, "CityZone" );
+    }
+
+    int32 CityViewComponent::countZoneMarkers() const
+    {
+        int32 count = 0;
+        for ( const SimulationViewSync<uint8>::Slot& slot : _zoneViews.getSlots() )
+        {
+            count += slot._object.isValid() ? 1 : 0;
+        }
+        return count;
     }
 
     void CityViewComponent::spawnTerrain( GameObjectManager& manager, const CitySimulation& city, const CityCatalog& catalog )
@@ -218,16 +251,26 @@ namespace sw
 
     void CityViewComponent::spawnGroundBox( GameObjectManager& manager, const float3& center, const float3& scale, const SRGBColor& color )
     {
-        GameObject* const    pBox  = spawnView( manager, _groundPrefab, "CityGround" );
-        MeshComponent* const pMesh = pBox != nullptr ? pBox->getComponent<MeshComponent>() : nullptr;
-        if ( pBox != nullptr )
-            _listGroundObject.push_back( pBox->getHandle() );
-        if ( pMesh == nullptr )
-            return;
-        pMesh->setZeroOriginPosition( center );
-        pMesh->setLocalScale( scale );
-        if ( _tintCache.apply( *pMesh, color ) == false )
-            SW_LOG_ERROR_ONCE_ID( "CityView.GroundWithoutMaterial", "[City]: prefab '%#' has a mesh without a material - it keeps the prefab colour", _groundPrefab.c_str() );
+        const GameObjectHandle box = spawnColorBox( manager, _groundPrefab, center, scale, color, "CityGround" );
+        if ( box.isValid() )
+            _listGroundObject.push_back( box );
+    }
+
+    GameObjectHandle CityViewComponent::spawnColorBox( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const float3& center, const float3& scale, const SRGBColor& color,
+                                                       const utf8* pName )
+    {
+        GameObject* const pBox = spawnView( manager, prefab, pName );
+        if ( pBox == nullptr )
+            return GameObjectHandle{};
+        MeshComponent* const pMesh = pBox->getComponent<MeshComponent>();
+        if ( pMesh != nullptr )
+        {
+            pMesh->setZeroOriginPosition( center );
+            pMesh->setLocalScale( scale );
+            if ( _tintCache.apply( *pMesh, color ) == false )
+                SW_LOG_ERROR_ONCE_ID( "CityView.GroundWithoutMaterial", "[City]: prefab '%#' has a mesh without a material - it keeps the prefab colour", prefab.c_str() );
+        }
+        return pBox->getHandle();
     }
 
     GameObjectHandle CityViewComponent::spawnRoad( GameObjectManager& manager, const int2& tile )

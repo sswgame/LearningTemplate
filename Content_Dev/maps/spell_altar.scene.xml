@@ -31,13 +31,56 @@
 					</PawnComponent>
 					<InteractorComponent _localID="16055325405208558630" _space="Space3D" _eyeOffset="0,1.6,0" _facing2D="1,0,0" _interactButton="Interact" _bUseLineOfSight="false" _keepDistanceScale="1.25" />
 					<AbilitySystemComponent _localID="2238906797121419031" _abilitySetID="ZoneWalker" _healthAttribute="Health" _maxHealthAttribute="MaxHealth" _damageNumberOffset="0,2,0" _bShowDamageNumbers="false" />
-					<SpellbookComponent _localID="7441209963178254011" _castAction="CastSpell">
+					<SpellbookComponent _localID="7441209963178254011" _castAction="CastSpell" _shoutAction="Shout">
+						<_listShout>
+							<SpellShout _id="fire_breath" _bOnOther="true">
+								<words>
+									<SpellShoutWord _effect="GE_SpellFire" _setByCaller="Data.Magnitude" _value="5" _cooldown="2" />
+									<SpellShoutWord _effect="GE_SpellFire" _setByCaller="Data.Magnitude" _value="10" _cooldown="4" />
+								</words>
+							</SpellShout>
+						</_listShout>
 						<_listIngredient>
 							<SpellIngredient _id="haste" _effect="GE_SpellHaste" _setByCaller="Data.Magnitude" _valueBase="1" _valueScale="0.01" _baseCost="1" />
 							<SpellIngredient _id="fire" _effect="GE_SpellFire" _setByCaller="Data.Magnitude" _baseCost="20" _bOnOther="true" />
 							<SpellIngredient _id="restore" _effect="GE_SpellRestore" _setByCaller="Data.Magnitude" _baseCost="20" />
 						</_listIngredient>
 					</SpellbookComponent>
+					<InventoryComponent _localID="7441209963178254012" _openSlotCount="8" />
+					<ArcanaComponent _localID="7441209963178254013">
+						<_listIngredient>
+							<ArcanaIngredient _item="alchemy_moonbell">
+								<effects>
+									<item>frost</item>
+									<item>vigor</item>
+								</effects>
+							</ArcanaIngredient>
+							<ArcanaIngredient _item="alchemy_snowroot">
+								<effects>
+									<item>calm</item>
+									<item>vigor</item>
+								</effects>
+							</ArcanaIngredient>
+						</_listIngredient>
+						<_listPotion>
+							<ArcanaPotion _effect="vigor" _item="potion_vigor" _drinkEffect="GE_PotionVigor" />
+						</_listPotion>
+						<_listEnchantment>
+							<ArcanaEnchantment _id="might" _sourceItem="amulet_ember" _stat="attack" _value="4" />
+						</_listEnchantment>
+						<_listSoulGem>
+							<ArcanaSoulGem _item="soul_gem_common" _scale="2" />
+						</_listSoulGem>
+						<_listSupply>
+							<ArcanaSupply _item="alchemy_moonbell" _count="1" />
+							<ArcanaSupply _item="alchemy_snowroot" _count="1" />
+							<ArcanaSupply _item="amulet_ember" />
+							<ArcanaSupply _item="sword_knight_merged" />
+							<ArcanaSupply _item="soul_gem_common" />
+						</_listSupply>
+					</ArcanaComponent>
+					<!-- InventoryComponent 뒤에 둔다: 아이템 받기 포트는 앞의 것이 받는다(재료 · 물약은 그 가방) -->
+					<CharacterEquipmentComponent _localID="7441209963178254014" />
 				</_listComponent>
 			</GameObject>
 		</entity>

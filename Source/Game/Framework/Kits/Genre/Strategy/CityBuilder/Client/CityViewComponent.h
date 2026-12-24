@@ -67,6 +67,9 @@ namespace sw
         /** @brief 일꾼 종류와 서비스의 모습을 반환합니다. 아직 없으면 비어 있습니다. */
         const shared_ptr<MaterialInstance>& findWalkerLook( const CityWalker& walker ) const;
 
+        FUNCTION( Watch = "City.ZoneMarkers", Tooltip = "Zone markers standing on painted tiles without a road or building" )
+        int32 countZoneMarkers() const;
+
     protected:
         /** @brief 플레이가 끝날 때 세운 모습을 걷고 건물 모델 표를 놓습니다. */
         void destroyViews( GameObjectManager& manager ) override;
@@ -91,8 +94,12 @@ namespace sw
         /** @brief 지금 도시의 건물 · 도로와 세운 모습을 견줘 바뀐 슬롯만 다시 세웁니다. */
         void syncTiles( GameObjectManager& manager, const CitySimulation& city );
         /** @brief 줄마다 같은 땅이 이어지는 구간을 상자 하나로, 솟은 돌이 있는 땅은 타일마다 상자로 세웁니다(땅은 바뀌지 않는다). 색 · 높이는 땅의 행이 정한다. */
-        void             spawnTerrain( GameObjectManager& manager, const CitySimulation& city, const CityCatalog& catalog );
-        void             spawnGroundBox( GameObjectManager& manager, const float3& center, const float3& scale, const SRGBColor& color );
+        void spawnTerrain( GameObjectManager& manager, const CitySimulation& city, const CityCatalog& catalog );
+        void spawnGroundBox( GameObjectManager& manager, const float3& center, const float3& scale, const SRGBColor& color );
+        /** @brief 단위 상자 프리팹 하나를 세우고 자리 · 크기 · 색을 맞춥니다. 프리팹을 읽지 못하면 무효 핸들입니다. */
+        GameObjectHandle spawnColorBox( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const float3& center, const float3& scale, const SRGBColor& color, const utf8* pName );
+        /** @brief 칠한 빈 땅 위의 얇은 표시입니다. 색은 구역 행이 정한다. */
+        GameObjectHandle spawnZoneMarker( GameObjectManager& manager, const CitySimulation& city, const int2& tile, uint8 zone );
         GameObjectHandle spawnRoad( GameObjectManager& manager, const int2& tile );
         GameObjectHandle spawnBuilding( GameObjectManager& manager, size_t buildingIndex, const CityBuildingDef& def );
         /** @brief 일꾼 수만큼 미리 세우고 남으면 뷰가 숨긴다(오브젝트를 매 프레임 만들고 지우지 않는다). */
@@ -110,6 +117,8 @@ namespace sw
         AssetRef<RuleViewCatalog> _buildingViewPath;
         PROPERTY( Category = "Prefabs", Tooltip = "Unit box stretched under the tiles; empty when something else draws the ground" )
         AssetRef<PrefabAsset> _groundPrefab;
+        PROPERTY( Category = "Prefabs", Tooltip = "Unit box flattened into the marker of a zoned tile; required when the city catalog has zones" )
+        AssetRef<PrefabAsset> _zonePrefab;
         PROPERTY( Category = "Prefabs", Tooltip = "One road tile; its own position and scale are kept relative to the tile centre" )
         AssetRef<PrefabAsset> _roadPrefab;
         PROPERTY( Category = "Prefabs", Tooltip = "Building drawn with a kit model (a mesh and a City Building View)" )
@@ -135,6 +144,8 @@ namespace sw
         SimulationViewSync<BuildingView> _buildingViews; ///< 건물 번호 → 지금 건물(허물렸으면 없다)
         PROPERTY( Transient )
         SimulationViewSync<uint8> _roadViews; ///< 타일 번호(y × 너비 + x) → 도로(1)
+        PROPERTY( Transient )
+        SimulationViewSync<uint8> _zoneViews; ///< 타일 번호 → 보일 구역(`CityTile::_zone`, 0 이면 없다)
         PROPERTY( Transient )
         vector<GameObjectHandle> _listGroundObject;
         PROPERTY( Transient )
