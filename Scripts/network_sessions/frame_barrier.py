@@ -8,7 +8,7 @@
 - 규칙: 참가자 P(끝낸 시각 T)는 다른 모두가 T 이상을 끝냈을 때 풀린다. 시각이 기준이라 틱 길이가 달라도(서버) 맞는다.
 - 늦은 참가: `expect` 로 예정만 적은 참가자가 붙을 때까지 나머지는 선다. 붙으면 그때 가장 뒤처진 시각에서 시작한다.
 - 이탈 · 사망: 소켓이 닫히거나 `expect` 의 @p alive 가 거짓이면 뺀다.
-- 멈춤: 남을 세워 둔 참가자가 벽시계 @p stall_seconds 안에 보고하지 않으면 빼고 `problems` 에 이름을 적는다(세션 판정이 실패로 센다).
+- 멈춤: 남을 세워 둔 참가자가 벽시계 @p stall_seconds 안에 보고하지 않으면 뺀다. 빼는 까닭(틀린 줄 포함)은 `problems` 에 적고 세션 출력에 찍는다. 빠진 프로세스는 끊김을 보고 죽어 세션이 실패한다.
 - 속도 상한: @p paced 이거나 혼자 남은 참가자는 자기 프레임 길이보다 빨리 풀지 않는다. 장벽에 들 수 없는 바깥 일(서버의 저장소 · 해시 워커 · 캐시 TTL)이 벽시계로 끝나기 때문이다.
 """
 
@@ -75,6 +75,10 @@ class FrameBarrier:
                 self._drop(name)
         self._listener.close()
 
+    def _add_problem(self, text: str) -> None:
+        self.problems.append(f"frame barrier: {text}")
+        print(self.problems[-1])
+
     def _accept(self) -> None:
         while True:
             try:
@@ -93,7 +97,7 @@ class FrameBarrier:
                         raise ValueError(f"unknown command '{command}'")
                     self._report(name, connection, int(nanos))
         except ValueError as error:
-            self.problems.append(f"frame barrier: bad line from '{name}': {error}")
+            self._add_problem(f"bad line from '{name}': {error}")
         except OSError:
             pass   # 끊김 — 아래에서 뺀다
         finally:
@@ -157,7 +161,6 @@ class FrameBarrier:
                         continue
                     holds_others = participant.connection is None or (not participant.waiting and participant.time <= lowest + _EPSILON_NANOS)
                     if someone_waits and holds_others and now - participant.since > self._stall_seconds:
-                        self.problems.append(f"frame barrier: '{name}' reported no frame for {self._stall_seconds:g} s while the others waited")
-                        print(self.problems[-1])   # 빠진 프로세스는 다음 대기에서 끊김을 보고 죽는다 — 까닭은 여기에 남는다
+                        self._add_problem(f"'{name}' reported no frame for {self._stall_seconds:g} s while the others waited")
                         self._drop(name)
                 self._release()

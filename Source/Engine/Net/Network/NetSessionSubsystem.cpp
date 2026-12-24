@@ -554,6 +554,9 @@ namespace sw
                 }
             }
         }
+        // 장벽으로 도는 동안은 `pollTransport` 가 엔진 시계로 갱신한다. 스레드를 띄우면 첫 갱신이 벽시계 시각을 연결에 찍어 두 시계가 섞인다
+        if ( engine::getRunPolicy().getFrameBarrier() != nullptr )
+            return true;
         for ( const unique_ptr<Shard>& shard : _listShard )
         {
             if ( shard->_thread.start( &shard->_host ) == false )
@@ -713,7 +716,6 @@ namespace sw
         const MonotonicNanoseconds now = policy.getClock().now();
         for ( const unique_ptr<Shard>& shard : _listShard )
         {
-            shard->_thread.stop(); // 장벽을 걸기 전에 연 세션의 스레드도 여기서 멈춘다. 멈춰 있으면 아무것도 하지 않는다
             shard->_host.update( now );
         }
     }
