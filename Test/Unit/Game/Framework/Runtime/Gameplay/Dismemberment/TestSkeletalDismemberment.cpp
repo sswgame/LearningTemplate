@@ -7,6 +7,7 @@
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
+#include "Engine/Gameplay/UserSettings/UserSettingsVariables.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
@@ -24,10 +25,12 @@
 #include "Game/Framework/Runtime/Character/Control/Controller/ControlSceneRewindWorld.h"
 #include "Game/Framework/Runtime/Gameplay/Dismemberment/DismemberResult.h"
 #include "Game/Framework/Runtime/Gameplay/Dismemberment/SkeletalDismembermentComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/ThreatComponent.h"
 #include "Game/Framework/Runtime/Instance/GameInstance.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
 #include "Unit/Game/Framework/Runtime/Character/Control/ReplayBodyProbe.h"
@@ -386,6 +389,47 @@ SW_TEST_CASE( SkeletalDismembermentTest, SeveredPieceKeyReplaysExactly )
         world.stepTick();
         SW_EXPECT_TRUE( test::ReplayBodyProbe::isSame( test::ReplayBodyProbe::readPosition( manager.resolveGameObject( restoredPiece ) ), listRecorded[step] ) );
     }
+    manager.endPlay();
+}
+
+/** @brief [SkeletalDismembermentTest] 감염체의 다리가 부서지면 그 영역이 떨어지고, 연령 설정(`gv_gore`)을 끄면 몸은 온전한 채 기어 오기만 한다 */
+SW_TEST_CASE( SkeletalDismembermentTest, ThreatLegBreakSeversUnlessGoreIsOff )
+{
+    SW_EXPECT_LOG( "SkeletalDismemberment.AppearanceSurfaceMissing" ); // 외형 없는 몸이다
+    const test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "body.fit.xml" ), R"(<FitTables><Region name="Hand" bones="hand" minWeight="0.5"/></FitTables>)" ).has_value() );
+    shared_ptr<Skeleton> skeleton = make_shared<Skeleton>();
+    (void)skeleton->addBone( hashed_string( "spine" ), -1, BoneTransform{} );
+    (void)skeleton->addBone( hashed_string( "hand" ), 0, BoneTransform{} );
+
+    GameObjectManager manager;
+    const auto        makeBody = [&manager, &skeleton]( const utf8* pName ) -> GameObject*
+    {
+        GameObject*                     pObject = manager.createGameObject( hashed_string( pName ) );
+        SkeletalMeshComponent*          pUnit   = pObject->addComponent<SkeletalMeshComponent>();
+        SkeletalDismembermentComponent* pCut    = pObject->addComponent<SkeletalDismembermentComponent>();
+        ThreatComponent*                pThreat = pObject->addComponent<ThreatComponent>();
+        SkeletalDismembermentTestUtil::fillSeveredChannel( *pCut );
+        pCut->setRegionTablePath( test::ScopedScratchDomain::makeID( "body.fit.xml" ).str() );
+        test::ReflectedFieldRead::write( *pThreat, "_legHealth", 10.0f );
+        test::ReflectedFieldRead::write( *pThreat, "_legRegion", hashed_string( "Hand" ) );
+        pUnit->setSkeleton( skeleton );
+        pUnit->setSkinSourceMesh( SkeletalDismembermentTestUtil::makeBodyMesh() );
+        return pObject;
+    };
+    GameObject* pShown  = makeBody( "Shown" );
+    GameObject* pHidden = makeBody( "Hidden" );
+    manager.beginPlay();
+
+    pShown->getComponent<ThreatComponent>()->damage( manager, 0.0f, 10.0f );
+    SW_EXPECT_EQUAL( 1u, pShown->getComponent<SkeletalDismembermentComponent>()->getSeveredCount() );
+
+    const bool bPrevious = gv_gore;
+    gv_gore              = false;
+    pHidden->getComponent<ThreatComponent>()->damage( manager, 0.0f, 10.0f );
+    gv_gore = bPrevious;
+    SW_EXPECT_TRUE( pHidden->getComponent<ThreatComponent>()->isCrawling() );
+    SW_EXPECT_EQUAL( 0u, pHidden->getComponent<SkeletalDismembermentComponent>()->getSeveredCount() );
     manager.endPlay();
 }
 

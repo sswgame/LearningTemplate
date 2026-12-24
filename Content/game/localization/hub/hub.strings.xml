@@ -216,6 +216,11 @@
 				<item>game/ui/side_scroll_conquest/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Companions" source="Companions" context="TextWidget._text">
+			<origins>
+				<item>game/ui/survival_horde/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Cook level" source="Cook level" context="TextWidget._text">
 			<origins>
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
@@ -274,6 +279,13 @@
 		<entry key="Duster Coat" source="Duster Coat" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="E: gather, build, set traps, treat, rescue - J: swing - K: kick"
+		       source="E: gather, build, set traps, treat, rescue - J: swing - K: kick"
+		       context="TextWidget._text">
+			<origins>
+				<item>game/ui/survival_horde/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Elder" source="Elder" context="Dialogue speaker name">
@@ -439,6 +451,11 @@
 				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Health" source="Health" context="TextWidget._text">
+			<origins>
+				<item>game/ui/survival_horde/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Health Potion" source="Health Potion" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
@@ -563,6 +580,11 @@
 				<item>game/ui/coop_scavenger/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Infection" source="Infection" context="TextWidget._text">
+			<origins>
+				<item>game/ui/survival_horde/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Ink Ribbon" source="Ink Ribbon" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
@@ -641,6 +663,11 @@
 		<entry key="Keys" source="Keys" context="TextWidget._text">
 			<origins>
 				<item>game/ui/ghost_hunt/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Kills" source="Kills" context="TextWidget._text">
+			<origins>
+				<item>game/ui/survival_horde/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Knight Helmet" source="Knight Helmet" context="Item name">
@@ -1383,6 +1410,11 @@
 				<item>game/ui/monster_collector/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Traps set" source="Traps set" context="TextWidget._text">
+			<origins>
+				<item>game/ui/survival_horde/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Travel Cape" source="Travel Cape" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
@@ -1460,6 +1492,11 @@
 				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Wave" source="Wave" context="TextWidget._text">
+			<origins>
+				<item>game/ui/survival_horde/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="We need more time." source="We need more time." context="Dialogue choice">
 			<origins>
 				<item>game/dialogue/court/trial.dialogue.xml</item>
@@ -1505,9 +1542,19 @@
 				<item>game/dialogue/court/trial.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="Wood" source="Wood" context="TextWidget._text">
+			<origins>
+				<item>game/ui/survival_horde/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Wood Log" source="Wood Log" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Wound" source="Wound" context="TextWidget._text">
+			<origins>
+				<item>game/ui/survival_horde/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Wrong way!" source="Wrong way!" context="TextWidget._text">

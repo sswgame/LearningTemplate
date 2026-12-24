@@ -10,6 +10,7 @@
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
@@ -31,6 +32,24 @@ namespace sw
     }
 
     InventoryComponent::~InventoryComponent() = default;
+
+    InventoryComponent* InventoryComponent::findForUser( const GameObject& user )
+    {
+        InventoryComponent* pOwn = user.getComponent<InventoryComponent>();
+        if ( pOwn != nullptr )
+            return pOwn;
+        const GameObjectManager* pManager    = user.getManager();
+        const GameObject*        pController = pManager != nullptr ? PawnComponent::findControllerObject( *pManager, user ) : nullptr;
+        return pController != nullptr ? pController->getComponent<InventoryComponent>() : nullptr;
+    }
+
+    bool InventoryComponent::payFromUser( const GameObject& user, const hashed_string& itemID, int32 count )
+    {
+        if ( count <= 0 )
+            return true;
+        InventoryComponent* const pBag = findForUser( user ); // 실제 플레이어의 가방은 조종자에 있다
+        return pBag != nullptr && pBag->isOpen() && pBag->requireInventory().consumeItem( itemID, count );
+    }
 
     GameStateInitResult InventoryComponent::initialize( const ItemCatalog& itemCatalog, const InventoryDesc& settings )
     {
