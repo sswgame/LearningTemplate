@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 밤의 몹. 어두운 자리를 못 찾은 차례는 버린다(VoxelMobGroup). -->
+<SpawnTable pacing="Interval" minInterval="3" maxInterval="6" maxAlive="4">
+	<Entry id="night_walker" weight="1"/>
+</SpawnTable>

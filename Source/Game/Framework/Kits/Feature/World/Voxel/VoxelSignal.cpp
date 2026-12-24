@@ -20,9 +20,10 @@ namespace sw
     {
         struct VoxelSignalInternal
         {
-            static constexpr size_t kGateInputs = 4;  ///< `Or` 노드의 입력 A ~ D
-            static constexpr int32  kNoNetwork  = -1; ///< 전선이 아닌 칸
-            static constexpr uint32 kCellBytes  = sizeof( int32 ) * 3;
+            static constexpr size_t      kGateInputs                = 4;                          ///< `Or` 노드의 입력 A ~ D
+            static constexpr const utf8* kArrGateInput[kGateInputs] = { ".A", ".B", ".C", ".D" }; ///< 배선 끝(`노드.입력`)의 입력 꼬리
+            static constexpr int32       kNoNetwork                 = -1;                         ///< 전선이 아닌 칸
+            static constexpr uint32      kCellBytes                 = sizeof( int32 ) * 3;
 
             static hashed_string makeID( const utf8* pPrefix, size_t index )
             {
@@ -209,15 +210,23 @@ namespace sw
             {
                 const hashed_string gate = VoxelSignalInternal::makeID( "g", gateCount++ );
                 (void)def.addNode( gate, hashed_string( "Or" ) );
+                const auto wireToGate = [&def, &gate]( const string& from, size_t port )
+                {
+                    string to( gate.c_str() );
+                    to += VoxelSignalInternal::kArrGateInput[port];
+                    (void)def.addWire( from, to );
+                };
                 size_t port = 0;
                 if ( previous.empty() == false )
-                    (void)def.addWire( previous, string( gate.c_str() ) + "." + static_cast<utf8>( 'A' + port++ ) );
+                    wireToGate( previous, port++ );
                 for ( ; port < VoxelSignalInternal::kGateInputs && first < listInput.size(); ++port, ++first )
                 {
-                    const string from = string( VoxelSignalInternal::makeID( "s", listInput[first] ).c_str() ) + ".Active";
-                    (void)def.addWire( from, string( gate.c_str() ) + "." + static_cast<utf8>( 'A' + port ) );
+                    string from( VoxelSignalInternal::makeID( "s", listInput[first] ).c_str() );
+                    from += ".Active";
+                    wireToGate( from, port );
                 }
-                previous                   = string( gate.c_str() ) + ".Out";
+                previous = gate.c_str();
+                previous += ".Out";
                 listNetworkOutput[network] = gate;
             }
         }

@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Game/Framework/Kits/Genre/Action/AreaSurvival/AreaSurvivalMatch.h"
+#include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestAreaSurvivalMatch )
 

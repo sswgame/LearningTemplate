@@ -1,6 +1,6 @@
 /**
  * @file TagProximity.h
- * @brief 판 규칙이 쓰는 "태그를 가진 오브젝트가 가까이에 있나" 판정입니다(숨바꼭질).
+ * @brief 판 규칙이 쓰는 "태그를 가진 오브젝트가 가까이에 있나" 판정입니다(숨바꼭질 · 점령 거점 · 호위 화물).
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"

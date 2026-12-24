@@ -286,7 +286,7 @@ namespace sw
                     if ( stats._arrGroupBreak[reason] == 0 )
                         continue;
                     fixed_string<constant::buffer::kMax256> label;
-                    formatstring( label, "break %#", getEnumName( static_cast<DrawGroupBreak>( reason ) ) );
+                    formatTruncated( label, "break %#", getEnumName( static_cast<DrawGroupBreak>( reason ) ) );
                     writer.addLineFormat( label.view(), "%# draws", stats._arrGroupBreak[reason] );
                 }
             }

@@ -158,7 +158,7 @@ namespace sw
         void trainFromPrimary( SkirmishGameModeComponent& director, int32 productIndex );
         /** @brief 고른 건물(첫 유닛)의 생산 대기열 마지막 한 줄을 취소합니다(비용은 돌려받는다). 명령 값(`RTSCommandKind::CancelTrain`)으로 낸다 — 락스텝도 같은 길이다. */
         void cancelTrainFromPrimary( SkirmishGameModeComponent& director );
-        /** @brief 포인터가 가리키는 땅(y = 0) 위치를 반환합니다(`GameModeInput::findCursorPoint`, 기록 · 재생되는 답). 맵 밖이면 false 입니다. */
+        /** @brief 포인터가 가리키는 땅(y = 0) 위치를 반환합니다(`GameModeInput::tryFindCursorPoint`, 기록 · 재생되는 답). 맵 밖이면 false 입니다. */
         [[nodiscard]] bool       findGroundPoint( GameObjectManager& manager, const SkirmishGameModeComponent& director, const GameModeInput& inputMap, float3& outPoint ) const;
         CameraDirectorComponent* findCameraRig( GameObjectManager& manager ) const;
 
@@ -190,6 +190,20 @@ namespace sw
         hashed_string _holdAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Stop" )
         hashed_string _stopAction{};
+        PROPERTY( Category = "Input Actions", DisplayName = "Patrol", Tooltip = "Arms a patrol; the next left click is the other end" )
+        hashed_string _patrolAction{};
+        PROPERTY( Category = "Input Actions", DisplayName = "Stance", Tooltip = "Cycles aggressive, defensive, passive" )
+        hashed_string _stanceAction{};
+        PROPERTY( Category = "Input Actions", DisplayName = "Formation", Tooltip = "Toggles formation moving" )
+        hashed_string _formationAction{};
+        PROPERTY( Category = "Input Actions", DisplayName = "Unload", Tooltip = "Lets out the units inside the selection" )
+        hashed_string _unloadAction{};
+        PROPERTY( Category = "Input Actions", DisplayName = "Gate", Tooltip = "Opens or closes the selected gates" )
+        hashed_string _gateAction{};
+        PROPERTY( Category = "Input Actions", DisplayName = "Trade", Tooltip = "The selected markets sell the most plentiful resource for the scarcest" )
+        hashed_string _tradeAction{};
+        PROPERTY( Category = "Input Actions", DisplayName = "Replay", Tooltip = "Restarts the match and plays the commands again" )
+        hashed_string _replayAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Jump To Selection", Tooltip = "Moves the camera to the primary selected unit" )
         hashed_string _jumpToSelectionAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Faster" )
@@ -240,7 +254,11 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bDragPointValid : 1;
         PROPERTY( Transient )
-        uint8                  _bAttackMovePending : 1;
-        [[maybe_unused]] uint8 _reserved           : 4;
+        uint8 _bAttackMovePending : 1;
+        PROPERTY( Transient )
+        uint8 _bPatrolPending : 1; ///< 조준이 순찰이다(`_bAttackMovePending` 과 함께 켠다)
+        PROPERTY( Transient )
+        uint8                  _bFormation : 1;
+        [[maybe_unused]] uint8 _reserved   : 2;
     };
 } // namespace sw

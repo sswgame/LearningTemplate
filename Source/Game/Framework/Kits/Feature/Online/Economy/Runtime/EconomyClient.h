@@ -54,10 +54,10 @@ namespace sw
         void onCallSucceeded( EconomyMethod::Purchase, const EconomyPurchaseRequest& request, const EconomyPurchaseReply& reply );
         void onCallSucceeded( EconomyMethod::RedeemReceipt, const EconomyRedeemRequest& request, const EconomyRedeemReply& reply );
         void onCallSucceeded( EconomyMethod::WithdrawPurchase, const EconomyWithdrawRequest& request, const EconomyWithdrawReply& reply );
-        void onCallSucceeded( EconomyMethod::GetStash, const OnlineNoBody& request, const EconomyStashReply& reply ) { applyStash( reply ); }
-        void onCallSucceeded( EconomyMethod::StashDeposit, const EconomyStashMoveRequest& request, const EconomyStashReply& reply ) { applyStash( reply ); }
-        void onCallSucceeded( EconomyMethod::StashWithdraw, const EconomyStashMoveRequest& request, const EconomyStashReply& reply ) { applyStash( reply ); }
-        void onCallSucceeded( EconomyMethod::StashExpand, const OnlineNoBody& request, const EconomyStashReply& reply ) { applyStash( reply ); }
+        void onCallSucceeded( EconomyMethod::GetStash, const OnlineNoBody&, const EconomyStashReply& reply ) { applyStash( reply ); }
+        void onCallSucceeded( EconomyMethod::StashDeposit, const EconomyStashMoveRequest&, const EconomyStashReply& reply ) { applyStash( reply ); }
+        void onCallSucceeded( EconomyMethod::StashWithdraw, const EconomyStashMoveRequest&, const EconomyStashReply& reply ) { applyStash( reply ); }
+        void onCallSucceeded( EconomyMethod::StashExpand, const OnlineNoBody&, const EconomyStashReply& reply ) { applyStash( reply ); }
         /** @brief 잔액 변경 알림을 받으면 바뀐 잔액을 캐시에 넣습니다. */
         void onPush( EconomyMethod::BalanceChanged, const EconomyBalanceChanged& body );
         // OnlineClientService

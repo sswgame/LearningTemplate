@@ -44,6 +44,12 @@
             "_name": "Game_ActionPlatformer"
         },
         {
+            "_name": "Game_AreaSurvival"
+        },
+        {
+            "_name": "Game_LaneBattle"
+        },
+        {
             "_name": "Game_TacticsSRPG"
         },
         {

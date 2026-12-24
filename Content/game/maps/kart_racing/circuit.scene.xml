@@ -120,17 +120,17 @@
 							<entry key="Landed">KartRacingLanded</entry>
 							<entry key="RaceEnded"></entry>
 						</_arrEventSound>
-						<_raceSettings _step="0.016666668" _countdown="3" _finishTimeout="8" _gridFirstDistance="6" _gridRowSpacing="6" _wrongWayDelay="1" _wrongWaySpeed="2" _kartRadius="1" _itemBoxRadius="1.5" _itemBoxRespawn="2" _ownerGrace="0.5" _dropBehindDistance="2.5" _projectionRange="40" _rubberBandDistance="120" _rubberBandMaxBonus="0.15" _rubberBandLeadPenalty="0.05" _redShellLockDistance="120" _redShellLockAngle="75" _seed="7" _bRubberBand="true" _bItems="true">
+						<_raceSettings _step="0.016666668" _countdown="3" _finishTimeout="8" _gridFirstDistance="6" _gridRowSpacing="6" _wrongWayDelay="1" _wrongWaySpeed="2" _kartRadius="1" _itemBoxRadius="1.5" _itemBoxRespawn="2" _ownerGrace="0.5" _dropBehindDistance="2.5" _projectionRange="40" _rubberBandDistance="120" _rubberBandMaxBonus="0.15" _rubberBandLeadPenalty="0.05" _redShellLockDistance="120" _redShellLockAngle="75" _slipstreamDistance="10" _slipstreamTime="1" _slipstreamBoost="0.6" _startWindow="1" _startBoost="1" _seed="7" _bRubberBand="true" _bItems="true">
 							<_ai _lookAheadBase="6" _lookAheadPerSpeed="0.35" _steerGain="2.5" _racingLine="0.6" _cornerAngle="0.8" _cornerLookAhead="25" _driftStartAngle="0.9" _driftEndAngle="0.35" _brakeAngle="2.2" _brakeThrottle="0.4" _itemUseDelay="0.8" _itemMaxHold="8" _shellRange="45" _bananaRange="15" />
 						</_raceSettings>
 					</KartGameModeComponent>
 					<KartRaceViewComponent _localID="3445377818592114861" _componentName="KartRaceViewComponent" _bActive="true"
 					                       _moveAction="Move"
 					                       _driftAction="Kart.Drift"
-					                       _boostAction="Kart.Boost"
+					                       _boostAction="Kart.Boost" _guardAction="Kart.Guard"
 					                       _itemAction="Kart.Item"
 					                       _jumpAction="Kart.Jump"
-						                       _knockoutAction="Kart.Knockout"
+					                       _knockoutAction="Kart.Knockout"
 					                       _trackPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
 					                       _kartPrefab="guid:ee5df9761e9e8b5cb7a2e648025636ea"
 					                       _itemPrefab="guid:17f143aaafa52a5087125a89f2ac27c8"
@@ -139,7 +139,9 @@
 					                       _ghostColor="0.8,0.8,1,1"
 					                       _trackColor="0.35,0.35,0.38,1"
 					                       _finishColor="0.95,0.95,0.95,1"
-					                       _itemColor="1,0.85,0.2,1" />
+					                       _itemColor="1,0.85,0.2,1"
+					                       _antiGravityColor="0.6,0.35,0.9,1"
+					                       _waterColor="0.2,0.55,0.75,1" />
 					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent" _bActive="true"
 					                        _documentPath="guid:a69e2414bc417532acfd9a97b27406be" />
 				</_listComponent>

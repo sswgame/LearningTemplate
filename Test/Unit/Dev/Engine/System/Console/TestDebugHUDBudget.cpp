@@ -10,6 +10,8 @@
 
 SW_TEST_FILE_BEGIN( TestDebugHUDBudget )
 
+using namespace sw;
+
 SW_TEST_CASE( DebugStats, BudgetComparesFirstNumber )
 {
     DebugHUDRegistrySubsystem registry;

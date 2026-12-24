@@ -3,6 +3,7 @@
 #include "Game/Samples/Hub/FeatureDemo/CinematicActionDemoComponent.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/String/Name/TagID.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Platform/Input/Devices/GamepadDevice.h"
@@ -12,6 +13,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"

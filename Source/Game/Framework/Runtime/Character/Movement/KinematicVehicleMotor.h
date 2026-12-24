@@ -42,6 +42,7 @@ namespace sw
         float32 _speedScale{ 1.0f };        ///< 최고 속도 배율(길은 1, 풀밭 · 모래는 1 미만)
         float32 _rollingResistance{ 0.0f }; ///< 구름 저항 계수(무차원 — 감속 = 계수 × 중력 × cos 경사). 빙판 낮고 모래 · 눈 높다
         float32 _gripScale{ 1.0f };         ///< 옆 접지 배율(빙판은 1 미만)
+        float32 _gravityScale{ 1.0f };      ///< 낙하 중력 배율(수중은 1 미만). 활공 중에는 패드의 중력이 우선한다
     };
 } // namespace sw
 

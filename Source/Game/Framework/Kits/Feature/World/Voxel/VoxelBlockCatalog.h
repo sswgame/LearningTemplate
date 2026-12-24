@@ -120,6 +120,12 @@ namespace sw
         int32 _light{ 0 }; ///< 블록이 내는 광량(`light`, 횃불 14)
         PROPERTY()
         VoxelSignalRole _signal{ VoxelSignalRole::None }; ///< 신호 회로에서 맡는 일(`signal`)
+        PROPERTY( Name = "tool" )
+        hashed_string _tool{}; ///< 빨리 캐는 도구의 아이템 분류(`Pickaxe`). 비면 어느 도구도 빠르지 않다
+        PROPERTY( Name = "tier", Min = 0 )
+        int32 _toolTier{ 0 }; ///< 얻으려면 필요한 도구 등급(`tier`). 0 이면 맨손으로도 얻는다
+        PROPERTY( Name = "station" )
+        hashed_string _station{}; ///< 우클릭하면 여는 작업대 이름(레시피의 `station`)
     };
 } // namespace sw
 

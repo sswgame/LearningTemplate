@@ -629,15 +629,15 @@ SW_TEST_CASE( ActionPlatformerBodyTest, GrappleReelPullsTowardTheAnchor )
     const size_t at = xml.find( "  <Grading>" );
     xml.insert( at, "  <Body grappleReelSpeed=\"6\"/>\n" );
     sw::ActionPlatformerCatalog catalog;
-    SW_ASSERT_TRUE( catalog.loadFromDetachedText( xml, "ActionPlatformerBodyTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( xml, "ActionPlatformerBodyTest" ) );
     sw::PlatformTileMap   map;
     sw::ActionTerrainGrid terrain;
-    SW_ASSERT_TRUE( terrain.loadFromDetachedText( kOpenRoom, 1.0f, sw::float2{ 0.0f, 0.0f }, map ) );
+    SW_REQUIRE_TRUE( terrain.loadFromDetachedText( kOpenRoom, 1.0f, sw::float2{ 0.0f, 0.0f }, map ) );
     sw::ActionPlatformerBody body;
     body.initialize( catalog );
     body.setPosition( sw::float2{ 6.5f, 4.5f } );
     body.update( map, terrain, ActionPlatformerBodyTestUtil::makeGrappleInput( true, true ), sw::GameSeconds{ kBodyStep } );
-    SW_ASSERT_TRUE( body.getMode() == sw::ActionMoveMode::Grapple );
+    SW_REQUIRE_TRUE( body.getMode() == sw::ActionMoveMode::Grapple );
     const float32       startHeight = body.getPosition()._y;
     sw::ActionBodyInput reel        = ActionPlatformerBodyTestUtil::makeGrappleInput( false, true );
     reel._motor._bJumpHeld          = SW_TRUE;
@@ -655,10 +655,10 @@ SW_TEST_CASE( ActionPlatformerBodyTest, WallRunClimbsAfterTheJump )
     sw::string xml = kBodyCatalogXML;
     xml.insert( xml.find( "  <Grading>" ), "  <Body wallRunSpeed=\"6\" wallRunTime=\"0.6\"/>\n" );
     sw::ActionPlatformerCatalog catalog;
-    SW_ASSERT_TRUE( catalog.loadFromDetachedText( xml, "ActionPlatformerBodyTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( xml, "ActionPlatformerBodyTest" ) );
     sw::PlatformTileMap   map;
     sw::ActionTerrainGrid terrain;
-    SW_ASSERT_TRUE( terrain.loadFromDetachedText( kOpenRoom, 1.0f, sw::float2{ 0.0f, 0.0f }, map ) );
+    SW_REQUIRE_TRUE( terrain.loadFromDetachedText( kOpenRoom, 1.0f, sw::float2{ 0.0f, 0.0f }, map ) );
     sw::ActionPlatformerBody body;
     body.initialize( catalog );
     body.setPosition( sw::float2{ 10.6f, 1.46f } ); // 오른쪽 벽(x 11) 바로 앞
