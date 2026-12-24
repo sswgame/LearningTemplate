@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  대형 괴물 수렵 — 쇠뇌 장전 → 점프 공격으로 올라타기 → 흔들 때 버티기 → 때려 눕히기 → 절뚝이며 둥지로 도주 · 수면 → 깨우고 함정 → 마취 포획 → 승리.
+  공격 · 장전 · 버티기 · 함정 · 마취는 플레이어 입력(BeastHunt.*)이고, 자리 잡기와 긴 싸움은 개발 명령(beasthunt.*)으로 건너뛴다.
+-->
+<Scenario name="game.beast_hunt.beast_hunt_capture" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="beasthunt"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="BeastHunt.Preparing" equals="1" timeoutFrames="120"/>
+	<Action name="BeastHunt.Weapon"/>
+	<WaitUntil watch="BeastHunt.Weapon" equals="1" timeoutFrames="30"/>
+	<Action name="BeastHunt.Weapon"/>
+	<WaitUntil watch="BeastHunt.Weapon" equals="2" timeoutFrames="30"/>
+	<Action name="BeastHunt.Start"/>
+	<WaitUntil watch="BeastHunt.Stage" is="Hunt" timeoutFrames="30"/>
+	<DevCommand line="beasthunt.pacify Director 1"/>
+	<DevCommand line="beasthunt.stance Director 0"/>
+	<Expect watch="BeastHunt.Ammo" equals="3"/>
+	<!-- 탄창 셋을 비우고 장전한다 -->
+	<Action name="BeastHunt.Attack"/>
+	<WaitUntil watch="BeastHunt.Ammo" equals="2" timeoutFrames="40"/>
+	<AdvanceSimulation frames="20"/> <!-- 뒷동작(시간이 내용) -->
+	<Action name="BeastHunt.Attack"/>
+	<WaitUntil watch="BeastHunt.Ammo" equals="1" timeoutFrames="40"/>
+	<AdvanceSimulation frames="20"/>
+	<Action name="BeastHunt.Attack"/>
+	<WaitUntil watch="BeastHunt.Ammo" equals="0" timeoutFrames="40"/>
+	<AdvanceSimulation frames="20"/>
+	<Action name="BeastHunt.Reload"/>
+	<WaitUntil watch="BeastHunt.Reloads" equals="1" timeoutFrames="150"/>
+	<Expect watch="BeastHunt.Ammo" equals="3"/>
+	<!-- 점프 공격 셋(올라타기 값 10 씩, 필요 30) -->
+	<Action name="BeastHunt.Jump"/>
+	<AdvanceSimulation frames="40"/> <!-- 점프 공격(시간이 내용) -->
+	<Action name="BeastHunt.Jump"/>
+	<AdvanceSimulation frames="40"/>
+	<Action name="BeastHunt.Jump"/>
+	<WaitUntil watch="BeastHunt.Mood" is="Mounted" timeoutFrames="40"/>
+	<!-- 흔들기는 올라타고 2 초 뒤다. 그때 버티면 떨어지지 않는다 -->
+	<AdvanceSimulation frames="105"/> <!-- 흔들기 직전까지(시간이 내용) -->
+	<Action name="BeastHunt.Dodge"/>
+	<AdvanceSimulation frames="45"/> <!-- 흔들기를 지나고 버티기가 끝난다(시간이 내용) -->
+	<Expect watch="BeastHunt.Mood" is="Mounted"/>
+	<Expect watch="BeastHunt.HunterHealth" equals="1"/>
+	<Action name="BeastHunt.Attack"/>
+	<AdvanceSimulation frames="20"/> <!-- 올라탄 공격 한 번(시간이 내용) -->
+	<Action name="BeastHunt.Attack"/>
+	<AdvanceSimulation frames="20"/>
+	<Action name="BeastHunt.Attack"/>
+	<WaitUntil watch="BeastHunt.Topples" equals="1" timeoutFrames="30"/>
+	<Expect watch="BeastHunt.Mood" is="Fight"/>
+	<!-- 약해진 괴물은 일어나 둥지로 달아나 잔다 -->
+	<DevCommand line="beasthunt.pacify Director 0"/>
+	<DevCommand line="beasthunt.weaken Director 20"/>
+	<Expect watch="BeastHunt.QuarryHealth" near="0.2" tolerance="0.01"/>
+	<WaitUntil watch="BeastHunt.Flees" equals="1" timeoutFrames="300"/>
+	<WaitUntil watch="BeastHunt.Sleeps" equals="1" timeoutFrames="900"/>
+	<Expect watch="BeastHunt.Mood" is="Sleep"/>
+	<!-- 장전하고 첫 타격으로 깨운 뒤, 발밑에 함정을 놓는다 -->
+	<DevCommand line="beasthunt.stance Director 0"/>
+	<Action name="BeastHunt.Reload"/>
+	<WaitUntil watch="BeastHunt.Reloads" equals="2" timeoutFrames="150"/>
+	<Action name="BeastHunt.Attack"/>
+	<WaitUntil watch="BeastHunt.Mood" is="Fight" timeoutFrames="40"/>
+	<DevCommand line="beasthunt.pacify Director 1"/>
+	<DevCommand line="beasthunt.stance Director 0"/>
+	<AdvanceSimulation frames="20"/> <!-- 뒷동작(시간이 내용) -->
+	<Action name="BeastHunt.Trap"/>
+	<WaitUntil watch="BeastHunt.Mood" is="Trapped" timeoutFrames="30"/>
+	<Expect watch="BeastHunt.TrapCatches" equals="1"/>
+	<Action name="BeastHunt.Tranq"/>
+	<AdvanceSimulation frames="10"/> <!-- 누름 사이(시간이 내용) -->
+	<Action name="BeastHunt.Tranq"/>
+	<WaitUntil watch="BeastHunt.Stage" is="Captured" timeoutFrames="30"/>
+	<Expect watch="BeastHunt.Haul" equals="3"/>
+	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="30"/>
+	<Pass/>
+</Scenario>
