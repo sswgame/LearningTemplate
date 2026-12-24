@@ -4,6 +4,8 @@
   실행: App -EnableEditor -scenario=dev/automation/engine/editor/volume_bounds.scenario.xml -unattended
 -->
 <Scenario name="editor.volume_bounds" fixedDelta="0.0166667" timeoutFrames="600" startAfter="Immediately" input="exclusive">
+	<DevCommand line="scene.open dev/maps/zone_showcase.scene.xml"/> <!-- 지역 볼륨이 많은 씬 -->
+	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<ResizeWindow width="1920" height="1080"/>
 	<Variable name="gv_editorUiScale" value="1"/>
