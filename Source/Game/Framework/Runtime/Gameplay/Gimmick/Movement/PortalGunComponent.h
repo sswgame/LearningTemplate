@@ -40,6 +40,8 @@ namespace sw
         /** @brief 방향 @p direction(단위)으로 @p portal 을 쏩니다. */
         bool  shootDirection( int32 portal, const float3& direction );
         uint8 getPlacedMask() const { return _placedMask; }
+        /** @brief 두 포털을 끄고 놓임을 비웁니다(소멸 그릴). 게임 스레드, 틱 밖. */
+        void close();
 
         /**
          * @brief 맞은 점 @p point 의 면(@p normal, 단위)에 놓을 자리와 오일러 회전(+Z 가 면 바깥)입니다.

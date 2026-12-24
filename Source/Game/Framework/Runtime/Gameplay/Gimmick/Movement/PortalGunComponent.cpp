@@ -95,6 +95,19 @@ namespace sw
         return true;
     }
 
+    void PortalGunComponent::close()
+    {
+        _placedMask                       = 0;
+        GameObjectManager* const pManager = findMutableManager();
+        if ( pManager == nullptr )
+            return;
+        for ( const GameObjectHandle& handle : { _portalA, _portalB } )
+        {
+            if ( GameObject* const pObject = pManager->resolveGameObject( handle ) )
+                pObject->setActive( false );
+        }
+    }
+
     void PortalGunComponent::computePlacement( const float3& point, const float3& normal, float32 offset, const float3& aimDirection, float3& outPosition, float3& outRotation )
     {
         static constexpr float32 kFlatSurface = 0.999f;
