@@ -112,6 +112,9 @@
   <onlineServerAddress>127.0.0.1:17793</onlineServerAddress>
   <onlineHubServerID>hub_server</onlineHubServerID>
   <onlineHubReconnect>30</onlineHubReconnect>
+  <!-- 게임 서버 세션의 추방: 투표 추방은 대상을 뺀 멤버의 과반이면서 이 표 수 이상이어야 한다(로비의 _minKickVote 와 같은 규칙). -->
+  <minSessionKickVote>2</minSessionKickVote>
+  <maxSessionKickBan>64</maxSessionKickBan>
   <onlineRegion>local</onlineRegion>
   <onlineOfferCatalog>guid:759168d3d4fb5cdd2b8b822bf095eaf9</onlineOfferCatalog>
   <onlineShopDocument>guid:31d3621cede3fdd40788ddaf304c9288</onlineShopDocument>

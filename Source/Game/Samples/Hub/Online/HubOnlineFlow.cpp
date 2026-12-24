@@ -82,6 +82,7 @@ namespace sw
         , _listAssignmentScratch{}
         , _listTopKills{}
         , _listSanction{}
+        , _sessionKick{}
         , _lastAccountResult{ LoginResult::Ok }
         , _offers{}
         , _shopProvider{}
@@ -202,6 +203,12 @@ namespace sw
     {
         OnlineSessionSubsystem& session  = instance.getSubsystem<OnlineSessionSubsystem>();
         AccountClient* const    pAccount = session.find<AccountClient>();
+        // 전용 서버도 이 흐름을 돌린다. 서버의 같은 라우터는 `HubSessionKickServer` 가 같은 메시지 영역을 쥐므로 클라이언트 역할에만 단다.
+        NetSessionSubsystem& netSession = game::getSubsystem<NetSessionSubsystem>();
+        if ( netSession.getRole() == NetSessionRole::Client )
+            _sessionKick.open( netSession.getRouter() ); // 처리기가 내려갔으면 다시 단다
+        else if ( netSession.getRole() == NetSessionRole::Server )
+            _sessionKick.close();
         updateHubLoss( session, instance ); // 계정 없이 붙은 허브(실행 인자 · 개발 명령)도 잃는다
         if ( pAccount == nullptr )
             return;
@@ -359,6 +366,11 @@ namespace sw
         _lobby              = LobbySnapshot{};
         _lobbyRemovedReason = lobby._removedReason;
         SW_LOG_INFO_ID( "Hub.LobbyRemoved", "[Hub] removed from lobby %# (reason %#)", lobby._lobbyID, getEnumName( lobby._removedReason ) );
+    }
+
+    bool HubOnlineFlow::requestSessionKick( int32 memberIndex, KickReason reason )
+    {
+        return _sessionKick.request( game::getSubsystem<NetSessionSubsystem>().getPeers(), memberIndex, reason );
     }
 
     void HubOnlineFlow::pollMatches( OnlineSessionSubsystem& session )
@@ -566,6 +578,12 @@ namespace sw
         const bool bReconnectExpired = _reconnectDeadline != MonotonicNanoseconds{} && game::getSubsystem<DeterministicRunSubsystem>().getClock().now() >= _reconnectDeadline;
         if ( netSession.getLostReason().has_value() == false && bReconnectExpired == false )
             return;
+        if ( _sessionKick.consumeRemoval() )
+        {
+            SW_LOG_INFO_ID( "Hub.RemovedFromServer", "[Hub] removed from the hub server session - it is not joined again and the player leaves the server's hub" );
+            leaveHub();
+            return;
+        }
         const NetDisconnectReason          reason = netSession.getLostReason().value_or( NetDisconnectReason::Timeout );
         GameShutdownNotification           received;
         optional<GameShutdownNotification> notification;
