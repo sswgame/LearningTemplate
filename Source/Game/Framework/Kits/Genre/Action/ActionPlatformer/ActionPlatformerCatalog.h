@@ -93,6 +93,8 @@ namespace sw
         float32 _grappleSwingAcceleration{ 14.0f }; ///< 좌우 입력이 진자 접선 방향으로 주는 가속
         PROPERTY( Min = 1.0 )
         float32 _grappleMaxSpeed{ 24.0f };
+        PROPERTY()
+        bool _bGrappleAnySurface{ false }; ///< 갈고리 지점이 없으면 겨눈 쪽(입력 좌우 + 위)의 벽 타일 겉면에 건다
         PROPERTY( Min = 0.1 )
         float32 _drillSpeed{ 11.0f }; ///< 흙 속에서 굴착하는 속도
         PROPERTY( Min = 0.0 )

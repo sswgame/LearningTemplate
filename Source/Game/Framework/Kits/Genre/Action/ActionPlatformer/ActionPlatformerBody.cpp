@@ -197,7 +197,7 @@ namespace sw
         }
 
         // 일반 모드와 활공 모드는 갈고리, 드릴, 활공 순서로 확인한다.
-        if ( input._bGrapplePressed == SW_TRUE && tryAttachGrapple( terrain ) )
+        if ( input._bGrapplePressed == SW_TRUE && tryAttachGrapple( map, terrain, input._motor._move._x ) )
         {
             updateGrapple( map, input, deltaTime );
             return;
@@ -246,14 +246,41 @@ namespace sw
         _motor.setVelocity( velocity );
     }
 
-    bool ActionPlatformerBody::tryAttachGrapple( const ActionTerrainGrid& terrain )
+    optional<float2> ActionPlatformerBody::findSurfaceAnchor( const PlatformTileMap& map, const float2& position, float32 aimX ) const
+    {
+        const float32 side      = aimX > 0.0f ? 1.0f : ( aimX < 0.0f ? -1.0f : 0.0f );
+        const float2  direction = float2{ side, 1.0f }.normalize();
+        const float32 stride    = map.getTileSize() * kSurfaceProbeTile;
+        float2        previous  = position;
+        for ( float32 distance = stride; distance <= _settings._grappleRange; distance += stride )
+        {
+            const float2 point   = position + direction * distance;
+            const int32  x       = map.computeTileX( point._x );
+            const int32  y       = map.computeTileY( point._y );
+            const bool   bInside = 0 <= x && x < map.getWidth() && 0 <= y && y < map.getHeight();
+            if ( bInside && map.getTile( x, y ) == PlatformTile::Solid )
+            {
+                const bool bFarEnough = float2::getDistance( position, previous ) >= _settings._grappleMinLength;
+                return bFarEnough ? optional<float2>{ previous } : nullopt;
+            }
+            previous = point;
+        }
+        return nullopt;
+    }
+
+    bool ActionPlatformerBody::tryAttachGrapple( const PlatformTileMap& map, const ActionTerrainGrid& terrain, float32 aimX )
     {
         const float2          position = _motor.getPosition();
         const optional<int32> index    = terrain.findGrapplePoint( position, _settings._grappleMinLength, _settings._grappleRange );
-        if ( index.has_value() == false )
+        optional<float2>      anchor;
+        if ( index.has_value() )
+            anchor = terrain.getGrapplePoints()[static_cast<size_t>( *index )];
+        else if ( _settings._bGrappleAnySurface )
+            anchor = findSurfaceAnchor( map, position, aimX );
+        if ( anchor.has_value() == false )
             return false;
         leaveGlide();
-        _anchor     = terrain.getGrapplePoints()[static_cast<size_t>( *index )];
+        _anchor     = *anchor;
         _ropeLength = float2::getDistance( position, _anchor );
         _position   = position;
         _velocity   = _motor.getVelocity();

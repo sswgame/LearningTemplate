@@ -138,12 +138,16 @@ namespace sw
         void finishStateRead();
 
     private:
+        static constexpr float32 kSurfaceProbeTile = 0.25f; ///< 벽 겉면을 찾는 걸음(타일 크기의 비율)
+
         /** @brief 기반 몸에 적용할 설정을 만듭니다. 활공이면 낙하 속도 상한과 중력을 줄인 설정입니다. */
         PlatformerSettings makeMotorSettings( bool bGlide ) const;
         void               setGlide( bool bGlide );
         /** @brief 활공 중이면 접습니다(다른 모드로 들어가기 전에 부른다). */
         void               leaveGlide();
-        [[nodiscard]] bool tryAttachGrapple( const ActionTerrainGrid& terrain );
+        [[nodiscard]] bool tryAttachGrapple( const PlatformTileMap& map, const ActionTerrainGrid& terrain, float32 aimX );
+        /** @brief 위쪽(가로 입력이 있으면 그쪽 비스듬히)으로 밧줄 길이 안의 첫 벽 타일 겉면입니다. 지도 밖 경계에는 걸지 않는다. */
+        optional<float2>   findSurfaceAnchor( const PlatformTileMap& map, const float2& position, float32 aimX ) const;
         [[nodiscard]] bool tryEnterDrill( const ActionTerrainGrid& terrain, const ActionBodyInput& input );
         void               updateGrapple( const PlatformTileMap& map, const ActionBodyInput& input, float32 deltaTime );
         void               updateDrill( const PlatformTileMap& map, const ActionTerrainGrid& terrain, const ActionBodyInput& input, GameSeconds frameTime );

@@ -322,6 +322,31 @@ SW_TEST_CASE( ActionPlatformerBodyTest, GrappleKeepsRopeLengthAndHandsVelocityBa
 }
 
 /**
+ * @brief [ActionPlatformerBodyTest] 지점이 없을 때 벽 겉면 걸기를 켠 몸은 머리 위 벽에 걸고, 끈 몸은 걸지 않는다
+ */
+SW_TEST_CASE( ActionPlatformerBodyTest, GrappleHooksAnySolidSurfaceWhenTheBodyAllowsIt )
+{
+    for ( const bool bAnySurface : { false, true } )
+    {
+        sw::string catalogXML( kBodyCatalogXML );
+        if ( bAnySurface )
+            catalogXML.insert( catalogXML.find( "<Grading>" ), "<Body grappleAnySurface=\"true\"/>" );
+        sw::ActionPlatformerCatalog catalog;
+        SW_REQUIRE_TRUE( catalog.loadFromDetachedText( catalogXML, "ActionPlatformerBodyTest" ) );
+        sw::PlatformTileMap   map;
+        sw::ActionTerrainGrid terrain;
+        SW_REQUIRE_TRUE( terrain.loadFromDetachedText( kOpenRoom, 1.0f, sw::float2{}, map ) );
+        sw::ActionPlatformerBody body;
+        body.initialize( catalog );
+        body.setPosition( sw::float2{ 2.0f, 5.5f } ); // 갈고리 지점은 6 m 밖, 위 벽은 5.5 m 위
+        body.update( map, terrain, ActionPlatformerBodyTestUtil::makeGrappleInput( true, true ), sw::GameSeconds{ kBodyStep } );
+        SW_EXPECT_TRUE( ( body.getMode() == sw::ActionMoveMode::Grapple ) == bAnySurface );
+        if ( bAnySurface )
+            SW_EXPECT_NEAR( 11.0f, ActionPlatformerBodyTestUtil::getAnchor( body )._y, 0.26f );
+    }
+}
+
+/**
  * @brief [ActionPlatformerBodyTest] 활공 중에 걸면 활공 설정이 풀리고, 누르자마자 뗀 틱은 걸고 바로 놓는다
  */
 SW_TEST_CASE( ActionPlatformerBodyTest, GrappleFromGlideRestoresSettings )
