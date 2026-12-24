@@ -28,6 +28,8 @@
 		<AudioParameterDef _name="WaterRapid" _minValue="0" _maxValue="1" _defaultValue="0" _seekSpeed="2" />
 		<!-- 강체 접촉 속도(m/s) — 표면 반응(SurfaceReactionSubsystem)이 끌림 · 구름 반복 소리의 자리마다 건다(EngineConfig _rigidBodyReaction._speedParameter). -->
 		<AudioParameterDef _name="Speed" _minValue="0" _maxValue="10" _defaultValue="0" _seekSpeed="20" />
+		<!-- 1 이면 욕설 음성을 죽인다(ContentRatingSubsystem 이 연령 규칙대로 건다). 욕설이 든 음성 이벤트는 아래처럼 볼륨 곡선을 잇는다. -->
+		<AudioParameterDef _name="ContentVoiceMute" _minValue="0" _maxValue="1" _defaultValue="0" _seekSpeed="100" />
 	</_listParameter>
 	<_listAttenuation>
 		<AudioAttenuationDef _name="RTSBattlefield" _curve="Linear" _minDistance="8" _maxDistance="60" _bOcclusion="false" />
@@ -96,7 +98,20 @@
 				<AudioClipEntry _path="guid:a9cdbbc0d90e08595a54f70a3313eefe" _subtitleKey="Subtitle.ScoutLine" />
 			</_listClip>
 		</AudioEventDef>
-		<AudioEventDef _name="SubtitleLongLine" _bus="sfx" _priority="70" _cooldown="0" _maxInstances="1" _steal="Oldest" _subtitleSpeakerKey="Subtitle.Guide">
+		<AudioEventDef _name="SubtitleCurseLine" _bus="sfx" _priority="70" _cooldown="0" _maxInstances="1" _steal="Oldest" _subtitleSpeakerKey="Subtitle.Scout">
+			<_listClip>
+				<AudioClipEntry _path="guid:a9cdbbc0d90e08595a54f70a3313eefe" _subtitleKey="Subtitle.CurseLine" />
+			</_listClip>
+			<_listParameterMap>
+				<AudioParameterMapping _parameter="ContentVoiceMute" _target="Volume">
+					<_curve><_listKey>
+						<FloatCurveKey _interpolation="Linear" _time="0" _value="0" />
+						<FloatCurveKey _interpolation="Linear" _time="1" _value="-60" />
+					</_listKey></_curve>
+				</AudioParameterMapping>
+			</_listParameterMap>
+		</AudioEventDef>
+		<AudioEventDef _name="SubtitleLongLine"_bus="sfx" _priority="70" _cooldown="0" _maxInstances="1" _steal="Oldest" _subtitleSpeakerKey="Subtitle.Guide">
 			<_listClip>
 				<AudioClipEntry _path="guid:a9cdbbc0d90e08595a54f70a3313eefe" _subtitleKey="Subtitle.LongLine" />
 			</_listClip>

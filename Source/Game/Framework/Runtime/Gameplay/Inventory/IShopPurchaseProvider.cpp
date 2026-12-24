@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplaySubsystem.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
@@ -152,10 +153,16 @@ namespace sw
         command._count  = count;
         BitWriter bytes;
         // 기록은 명령 입구가 한다(언리얼 데모 녹화는 서버가 적용한 결과를 싣는다). 가방은 입구가 준 증표로만 빌린다.
-        receipt._status        = ShopPurchaseStatus::Rejected;
-        const bool bOwnerReady = pOwner != nullptr && pOwner->isStarted();
-        const bool bPriced     = offer.computeTotal( count, total ) && bOwnerReady;
-        if ( bPriced && command.write( bytes ) )
+        receipt._status                  = ShopPurchaseStatus::Rejected;
+        const bool           bOwnerReady = pOwner != nullptr && pOwner->isStarted();
+        const bool           bPriced     = offer.computeTotal( count, total ) && bOwnerReady;
+        const ItemDef* const pDef        = bOwnerReady ? pOwner->requireBag().getCatalog().find( command._itemID ) : nullptr;
+        const bool           bBlocked    = pDef != nullptr && ContentRatingSubsystem::isAllowed( pDef->_contentRule ) == false;
+        if ( bBlocked )
+        {
+            receipt._status = ShopPurchaseStatus::AgeRestricted;
+        }
+        else if ( bPriced && command.write( bytes ) )
         {
             (void)ControlSystem::acceptCommand( _commandTarget, bytes, [this, pOwner, &command, &receipt]( const AcceptedGameCommand& accepted )
             {

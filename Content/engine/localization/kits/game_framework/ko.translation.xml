@@ -56,6 +56,9 @@
 		<entry key="Enum.ServerState.Maintenance" text="점검 중" sourceHash="9e7f28b2e900e4a0" />
 		<entry key="Enum.ServerState.Open" text="열림" sourceHash="f84f97b4633670e9" />
 		<entry key="Enum.ServerState.Starting" text="시작 중" sourceHash="44c11cb1fc7fca39" />
+		<entry key="Enum.ShopPurchaseStatus.AgeRestricted"
+		       text="연령 제한으로 이용할 수 없습니다."
+		       sourceHash="04f14cd365c5c6bc" />
 		<entry key="Enum.ShopPurchaseStatus.Busy"
 		       text="구매가 아직 진행 중입니다."
 		       sourceHash="839e3be6e938c8ed" />

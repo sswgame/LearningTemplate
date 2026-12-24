@@ -15,6 +15,7 @@
 		<entry source="Amber Tonic" text="호박빛 토닉" />
 		<entry source="Ambermite" text="호박벌레" />
 		<entry source="Amberwing" text="호박날개" />
+		<entry source="An alcoholic drink." text="술이 든 음료입니다." />
 		<entry source="Another player wins" text="다른 사람이 우승했다" />
 		<entry source="Anvil" text="모루" />
 		<entry source="ArrivalCutA" text="도착 컷 A" />
@@ -40,6 +41,7 @@
 		<entry source="Buy (J)   Price up (K)   Price down (L)   Add station (F)   Open (Enter)"
 		       text="사기 (J)   가격 올리기 (K)   가격 내리기 (L)   스테이션 들이기 (F)   열기 (Enter)" />
 		<entry source="Buy more while open (J)" text="영업 중에도 살 수 있습니다 (J)" />
+		<entry source="Can of Beer" text="캔 맥주" />
 		<entry source="Card cost" text="카드 비용" />
 		<entry source="Caught" text="포획" />
 		<entry source="Charred Fish" text="구운 생선" />
@@ -229,6 +231,7 @@
 		<entry source="Reputation" text="평판" />
 		<entry source="Rest at the camp (E)" text="야영지에서 쉬기 (E)" />
 		<entry source="Rest at the inn (E)   Change class (F)" text="여관에서 쉬기 (E)   전직 (F)" />
+		<entry source="Revealing Heels" text="노출 구두" />
 		<entry source="Reward" text="보상" />
 		<entry source="Rifle Ammo" text="소총 탄약" />
 		<entry source="Ripplet" text="물결이" />
@@ -329,6 +332,8 @@
 		<entry source="Ward Gem" text="수호 보석" />
 		<entry source="Warden Boots" text="파수꾼 장화" />
 		<entry source="Warden Helm" text="파수꾼 투구" />
+		<entry source="Watch out, the damn lantern is broken!"
+		       text="조심해요, 저 젠장맞을 등불이 깨졌어요!" />
 		<entry source="Wave" text="물결" />
 		<entry source="We need more time." text="시간이 더 필요합니다." />
 		<entry source="Wear gear (Q)" text="장비 끼기 (Q)" />

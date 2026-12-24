@@ -7,6 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/CoreFwd.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
 namespace sw
@@ -20,7 +21,13 @@ namespace sw
     class SW_API ISubtitleSink
     {
     public:
+        /** @brief 보일 글을 고칩니다(연령 등급의 욕설 가리기). 고쳤으면 true 입니다. */
+        using TextFilter = Delegate<bool( string& )>;
+
         virtual ~ISubtitleSink() = default;
+
+        /** @brief 올라오는 줄의 푼 글에 @p filter 를 겁니다. 빈 델리게이트면 풉니다. 화면이 없는 구현은 걸 것이 없습니다. */
+        virtual void setTextFilter( const TextFilter& filter ) { (void)filter; }
 
         /**
          * @brief @p speaker 의 줄 @p text 를 자막으로 올립니다. 둘 다 현지화 키 · 메시지(`LocalizedMessage`) · 원문이며 그릴 때 풀립니다(푼 글을 넘기면 언어를 바꿔도 그대로다). 보이는 시간은 @p duration 이고 0 이하면 읽기 시간입니다(대화 진행은 읽기 시간, 시퀀서 자막은 구간 길이).

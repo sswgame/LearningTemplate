@@ -12,6 +12,7 @@
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/Condition/IGameFlagsOwner.h"
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRuleCatalog.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
@@ -80,15 +81,29 @@ namespace sw
 
     optional<int32> ContentRulesComponent::readRule( const GameObjectManager* pManager, const hashed_string& id )
     {
-        if ( pManager == nullptr )
-            return nullopt;
-        for ( const ContentRulesComponent* const pRules : pManager->getComponentRegistry().getAll<ContentRulesComponent>() )
+        if ( pManager != nullptr )
         {
-            const ContentRuleDef* const pDef = pRules->isRoomDraft() ? nullptr : pRules->findRule( id );
-            if ( pDef != nullptr )
-                return pRules->getEffectiveValue( *pDef );
+            for ( const ContentRulesComponent* const pRules : pManager->getComponentRegistry().getAll<ContentRulesComponent>() )
+            {
+                const ContentRuleDef* const pDef = pRules->isRoomDraft() ? nullptr : pRules->findRule( id );
+                if ( pDef != nullptr )
+                    return pRules->getEffectiveValue( *pDef );
+            }
         }
-        return nullopt;
+        // 씬이 선언하지 않은 규칙(등급 표)은 기기의 연령 기록이 정한다
+        ContentRatingSubsystem* const pRating = ContentRatingSubsystem::find();
+        return pRating != nullptr ? pRating->readRule( id ) : nullopt;
+    }
+
+    int32 ContentRulesComponent::getEffectiveValue( const ContentRuleDef& rule ) const
+    {
+        return rule.limitValue( getChosenValue( rule ), ContentRatingSubsystem::computeRuleAge( rule ) );
+    }
+
+    int32 ContentRulesComponent::getAllowedAge() const
+    {
+        ContentRatingSubsystem* const pRating = ContentRatingSubsystem::find();
+        return pRating != nullptr ? pRating->getAllowedAge() : MathUtil::kMaxInt32;
     }
 
     bool ContentRulesComponent::isRuleOn( const GameObjectManager* pManager, const hashed_string& id )
@@ -154,16 +169,6 @@ namespace sw
             return false;
         const int32 chosen = getChosenValue( *pDef );
         return setRule( id, chosen >= pDef->_maxValue ? pDef->_minValue : chosen + 1 );
-    }
-
-    bool ContentRulesComponent::setAgeLimits( int32 playerAge, int32 lockAge )
-    {
-        const bool bValid = playerAge >= ContentRegionRating::kUnknownAge && lockAge >= ContentRegionRating::kUnknownAge;
-        if ( bValid == false || hasWorldAuthority() == false )
-            return false;
-        _playerAge = playerAge;
-        _lockAge   = lockAge;
-        return true;
     }
 
     int32 ContentRulesComponent::readValue( const hashed_string& id ) const
