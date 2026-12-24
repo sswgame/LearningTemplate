@@ -650,13 +650,25 @@ namespace sw
         const SeaUpgradeDef* const pUpgrade = findNextUpgrade();
         if ( pUpgrade == nullptr || _wallet.trySpend( Wallet::getDefaultCurrency(), pUpgrade->_cost ) == false )
             return;
-        SeaShip& player = _arrShip[kPlayerShip];
-        player._damageBonus += pUpgrade->_cannonDamage;
-        player._leakScale *= pUpgrade->_leakScale;
-        player._crewBonus += pUpgrade->_crew;
         ++_upgradeCount;
+        applyUpgrades();
         if ( pUpgrade->_crew > 0 )
-            SeaVoyageSimInternal::placeCrew( player ); // 고용한 선원을 갑판에 다시 세운다
+            SeaVoyageSimInternal::placeCrew( _arrShip[kPlayerShip] ); // 고용한 선원을 갑판에 다시 세운다
+    }
+
+    void SeaVoyageSim::applyUpgrades()
+    {
+        SeaShip& player     = _arrShip[kPlayerShip];
+        player._damageBonus = 0.0f;
+        player._leakScale   = 1.0f;
+        player._crewBonus   = 0;
+        for ( int32 index = 0; index < _upgradeCount; ++index )
+        {
+            const SeaUpgradeDef& upgrade = _listUpgrade[static_cast<size_t>( index )];
+            player._damageBonus += upgrade._cannonDamage;
+            player._leakScale *= upgrade._leakScale;
+            player._crewBonus += upgrade._crew;
+        }
     }
 
     void SeaVoyageSim::stepWake( float32 deltaTime )
@@ -757,6 +769,7 @@ namespace sw
         _breath       = snapshot._breath;
         _diveDepth    = snapshot._diveDepth;
         _upgradeCount = snapshot._upgradeCount;
+        applyUpgrades(); // 강화 값(화력 · 누수 · 선원)은 목록 순서로 산 수에서 나오므로 와이어에 따로 싣지 않는다
         _wallet.setBalance( Wallet::getDefaultCurrency(), snapshot._gold );
         _bBoarding = snapshot._bBoarding;
         _bRaided   = snapshot._bRaided;

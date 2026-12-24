@@ -21,6 +21,7 @@
 namespace sw
 {
     class GameObjectManager;
+    struct SeaCrewInput;
     struct SeaVoyageSnapshot;
 
     /** @brief 배의 월드 기준 틀입니다(갑판 위의 것을 흔들리는 배에 얹는다). */
@@ -65,6 +66,10 @@ namespace sw
         void toggleAnchor() { _bAnchorToggled = SW_TRUE; }
         /** @brief 돛 활대를 @p delta 만큼 더 풉니다(0..1 안). */
         void adjustSailTrim( float32 delta );
+        /** @brief 원격 선원의 조작을 얹습니다(호스트). 축은 다음 입력까지 유지하고, 깃발 · 돛은 한 번 겁니다. 값은 다시 잘라 받습니다. */
+        void applyCrewInput( const SeaCrewInput& input );
+        /** @brief 지금까지 모인 이쪽 조작을 꺼내고 한 번짜리 요청을 비웁니다(클라이언트가 호스트에 올릴 때). */
+        SeaCrewInput takeCrewInput();
 
         // ---- 읽기 ----
         bool                isAcceptingInput() const override { return isStarted() && isMatchEnded() == false && isAutoPlayOn() == false; }
@@ -141,6 +146,12 @@ namespace sw
         float2 _helm{};
         PROPERTY( Transient )
         SeaOrders _orders{}; ///< 입력이 건 요청. 다음 갱신이 쓰고 비운다
+        PROPERTY( Transient )
+        float2 _crewWalk{}; ///< 원격 선원의 걷기. 다음 입력까지 유지
+        PROPERTY( Transient )
+        float2 _crewHelm{}; ///< 원격 선원의 조타. 다음 입력까지 유지
+        PROPERTY( Transient )
+        float32 _trimDelta{ 0.0f }; ///< 지난 `takeCrewInput` 뒤 이쪽이 돌린 돛(클라이언트가 올린다)
         PROPERTY( RuntimeState )
         float32 _sailTrim{ 0.5f };
         PROPERTY( Transient )

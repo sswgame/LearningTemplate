@@ -273,6 +273,36 @@ SW_TEST_CASE( SeaVoyageSimTest, UpgradeNeedsPortAndGold )
 
     sim.step( upgrade, SeaVoyageTestInternal::kStep ); // 더 살 것이 없다
     SW_EXPECT_TRUE( sim.getGold() == 20 );
+
+    // 호스트가 산 강화의 값은 클라이언트 배에도 붙는다. 같은 상태를 다시 덮어도 쌓이지 않는다.
+    sim.makeSnapshot( snapshot );
+    sw::SeaVoyageSim client;
+    client.initialize( ship, ship, { port }, { island }, { guns } );
+    SW_REQUIRE_TRUE( client.applySnapshot( snapshot ) );
+    SW_REQUIRE_TRUE( client.applySnapshot( snapshot ) );
+    SW_EXPECT_TRUE( client.getShip( sw::SeaVoyageSim::kPlayerShip )._damageBonus == sim.getShip( sw::SeaVoyageSim::kPlayerShip )._damageBonus );
+    SW_EXPECT_TRUE( client.getShip( sw::SeaVoyageSim::kPlayerShip )._damageBonus == guns._cannonDamage );
+}
+
+/**
+ * @brief [SeaVoyageSimTest] 선원 조작의 축은 길이 1 로 잘리고, 호스트가 잡지 않은 축만 선원 것을 쓴다
+ */
+SW_TEST_CASE( SeaVoyageSimTest, CrewInputClampsAndMerges )
+{
+    const sw::float2 clamped = sw::SeaCrewInput::clampStick( sw::float2{ 3.0f, 4.0f } );
+    SW_EXPECT_TRUE( clamped.getLength() < 1.001f && clamped.getLength() > 0.999f );
+    const sw::float2 local{ 0.5f, 0.0f };
+    const sw::float2 crew{ 0.0f, 1.0f };
+    SW_EXPECT_TRUE( sw::SeaCrewInput::mergeStick( local, crew )._x == 0.5f );
+    SW_EXPECT_TRUE( sw::SeaCrewInput::mergeStick( sw::float2{}, crew )._y == 1.0f );
+
+    sw::SeaCrewInput idle;
+    sw::SeaCrewInput moving = idle;
+    moving._walkX           = 1.0f;
+    SW_EXPECT_FALSE( idle.hasCommand() );
+    SW_EXPECT_TRUE( moving.hasDifferentStick( idle ) );
+    idle._bFire = SW_TRUE;
+    SW_EXPECT_TRUE( idle.hasCommand() );
 }
 
 /**

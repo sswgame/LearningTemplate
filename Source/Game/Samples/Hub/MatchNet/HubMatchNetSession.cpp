@@ -13,6 +13,11 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr size_t kMaxPendingSeaInput = 64;
+    } // namespace
+
     HubMatchNetSession::HubMatchNetSession()
         : _handlerSubscription{}
         , _pNetSession{ nullptr }
@@ -21,6 +26,7 @@ namespace sw
         , _remoteMech{}
         , _remoteHorror{}
         , _remoteSea{}
+        , _listSeaInput{}
         , _sinceSend{ 0.0f }
         , _bZoneReceived{ SW_FALSE }
     {
@@ -53,6 +59,12 @@ namespace sw
         _remoteMech.reset();
         _remoteHorror.reset();
         _remoteSea.reset();
+        _listSeaInput.clear();
+    }
+
+    bool HubMatchNetSession::isClient() const
+    {
+        return _pNetSession != nullptr && _pNetSession->getPeers().isServer() == false;
     }
 
     bool HubMatchNetSession::canSend() const
@@ -106,6 +118,26 @@ namespace sw
             (void)_writer.send( _pNetSession->getPeers(), NetSendTarget::all(), NetSendMode::failOnFull() );
     }
 
+    void HubMatchNetSession::sendSeaInput( const SeaCrewInput& input )
+    {
+        if ( isClient() && _writer.writeMessage<HubMatchNetMessage::Table, HubMatchNetMessage::SeaInput>( input ) )
+            (void)_writer.send( _pNetSession->getPeers(), NetSendTarget::connection( 0 ), NetSendMode::failOnFull() );
+    }
+
+    void HubMatchNetSession::takeSeaInputs( vector<SeaCrewInput>& outListInput )
+    {
+        outListInput.clear();
+        outListInput.swap( _listSeaInput );
+    }
+
+    NetHandleResult HubMatchNetSession::receive( HubMatchNetMessage::SeaInput, const NetMessageContext& /*context*/, const SeaCrewInput& body )
+    {
+        // 판이 꺼내지 않는 동안 쌓이지 않게 상한을 넘는 것은 버린다(다음 입력이 지금 값을 다시 싣는다).
+        if ( _listSeaInput.size() < kMaxPendingSeaInput )
+            _listSeaInput.push_back( body );
+        return NetHandleResult::Handled;
+    }
+
     NetHandleResult HubMatchNetSession::receive( HubMatchNetMessage::Sea, const NetMessageContext& /*context*/, const SeaVoyageSnapshot& body )
     {
         _remoteSea = body;
@@ -143,10 +175,13 @@ namespace sw
         _remoteMech.reset();
         _remoteHorror.reset();
         _remoteSea.reset();
+        _listSeaInput.clear();
     }
 
     void HubMatchNetSession::onPeerLeftWorld( int32 connectionID )
     {
         SW_LOG_INFO_ID( "HubMatchNet.PeerLeft", "[HubMatchNet] connection %# left the match world", connectionID );
+        // shortcut: 선원을 연결별로 가르지 않아, 한 사람이 떠나면 축을 모두 놓는다(남은 선원의 다음 입력이 다시 싣는다). 선원마다 몸을 세울 때 연결 번호별로 든다.
+        _listSeaInput.push_back( SeaCrewInput{} );
     }
 } // namespace sw

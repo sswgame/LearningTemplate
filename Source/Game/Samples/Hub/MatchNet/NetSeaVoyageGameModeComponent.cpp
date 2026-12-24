@@ -2,15 +2,17 @@
  * @file NetSeaVoyageGameModeComponent.cpp
  * @brief 항해 미니게임(seavoyage)의 디렉터 — 혼자 하면 키트의 디렉터 그대로이고, 넷 세션이 열려 있으면 서버(리슨 호스트)가 배 상태를 주기로 보내고 클라이언트는 그 상태를 자기 판에 덮습니다.
  * @details 항해 키트(`Game_SeaVoyage`)와 허브의 넷 메시지 표(`HubMatchNetMessage`)를 섞는 게임 몫이다(키트는 넷 세션을 모른다). 갑판 위의 사람은 배 로컬 좌표라 배가 옮겨 가도 그대로 따라간다.
- *          클라이언트의 입력은 아직 올려 보내지 않는다(호스트가 배를 몬다).
+ *          클라이언트는 조작(`SeaCrewInput`)을 올리고, 호스트 판이 자기 조작과 합쳐 배를 몬다(배를 모는 것은 호스트 하나).
  */
 #include "pch.h"
 
 #include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/Component/SeaVoyageGameModeComponent.h"
+#include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageSnapshot.h"
 #include "Game/Samples/Hub/MatchNet/HubMatchNetSession.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -42,10 +44,22 @@ namespace sw
         void               updateMatch( GameSeconds frameTime ) override;
 
     private:
+        /** @brief 클라이언트: 모인 조작을 간격(`kInputInterval`)마다, 바뀐 것이 있으면 올립니다. */
+        void sendInput( GameSeconds frameTime );
+
+    private:
+        static constexpr Duration kInputInterval = Duration::fromMilliseconds( 50 );
+
         PROPERTY( Category = "Net", DisplayName = "Send Interval", Tooltip = "Seconds between two ship states the host sends", Min = 0.02, Units = s )
         Duration _netSendInterval{ Duration::fromMilliseconds( 100 ) };
         PROPERTY( Transient )
         HubMatchNetSession _session; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
+        PROPERTY( Transient )
+        vector<SeaCrewInput> _listCrewInput; ///< 서버: 이번 걸음에 꺼낸 선원 조작
+        PROPERTY( Transient )
+        SeaCrewInput _sentInput; ///< 클라이언트: 마지막으로 올린 조작
+        PROPERTY( Transient )
+        float32 _sinceInput;
         PROPERTY( Transient )
         uint32 _sendTick; ///< 보낸 스냅샷의 걸음 번호. 세션과 함께 `startGame` 이 다시 센다
     };
@@ -56,6 +70,9 @@ namespace sw
     NetSeaVoyageGameModeComponent::NetSeaVoyageGameModeComponent( GameObject& owner )
         : SeaVoyageGameModeComponent{ owner }
         , _session{}
+        , _listCrewInput{}
+        , _sentInput{}
+        , _sinceInput{ 0.0f }
         , _sendTick{ 0 }
     {
     }
@@ -70,7 +87,9 @@ namespace sw
 
     bool NetSeaVoyageGameModeComponent::startGame()
     {
-        _sendTick = 0;
+        _sendTick   = 0;
+        _sentInput  = SeaCrewInput{};
+        _sinceInput = 0.0f;
         return SeaVoyageGameModeComponent::startGame() && _session.open();
     }
 
@@ -80,7 +99,15 @@ namespace sw
         {
             // 호스트의 상태가 있으면 이쪽 규칙을 돌리지 않는다. 판이 맞지 않는 상태(카탈로그가 다른 빌드)는 메시지 판이 이미 끊는다.
             if ( applyHostSnapshot( *pRemote, frameTime ) )
+            {
+                sendInput( frameTime );
                 return;
+            }
+        }
+        _session.takeSeaInputs( _listCrewInput );
+        for ( const SeaCrewInput& input : _listCrewInput )
+        {
+            applyCrewInput( input );
         }
         SeaVoyageGameModeComponent::updateMatch( frameTime );
         if ( _session.consumeSendTurn( frameTime.count(), _netSendInterval, isMatchEnded() ) == false )
@@ -89,6 +116,19 @@ namespace sw
         snapshot._tick = ++_sendTick;
         getSim().makeSnapshot( snapshot );
         _session.sendSea( snapshot );
+    }
+
+    void NetSeaVoyageGameModeComponent::sendInput( GameSeconds frameTime )
+    {
+        _sinceInput += frameTime.count();
+        if ( _session.isClient() == false || _sinceInput < kInputInterval.toSecondsFloat32() )
+            return;
+        _sinceInput              = 0.0f;
+        const SeaCrewInput input = takeCrewInput();
+        if ( input.hasCommand() == false && input.hasDifferentStick( _sentInput ) == false )
+            return;
+        _sentInput = input;
+        _session.sendSeaInput( input );
     }
 
     optional<int32> NetSeaVoyageGameModeComponent::findNetSnapshotTick() const
