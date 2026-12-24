@@ -103,7 +103,7 @@ namespace
             {
                 SceneDocument::StreamingCell cell{};
                 cell._cell = StreamingCellCoord{ index * 3, 0 };
-                cell._listSceneObjectNode.push_back( test::SceneTestNode::make( static_cast<uint64>( index + 1 ), index == 0 ? "Near" : "Far", index == 0 ? "2,0,5" : "32,0,5" ) );
+                cell._listSceneObjectNode.push_back( test::SceneTestNode::make( static_cast<uint64>( index ) + 1, index == 0 ? "Near" : "Far", index == 0 ? "2,0,5" : "32,0,5" ) );
                 doc._listStreamingCell.push_back( std::move( cell ) );
             }
             return doc;

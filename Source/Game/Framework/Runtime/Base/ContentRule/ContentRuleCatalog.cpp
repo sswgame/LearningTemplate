@@ -44,7 +44,7 @@ namespace sw
     {
         auto [policy, bRead] = XMLFields::readProperties<ContentRatingPolicy>( node, context );
         if ( bRead )
-            _policy = std::move( policy );
+            _policy = policy;
         return bRead;
     }
 
