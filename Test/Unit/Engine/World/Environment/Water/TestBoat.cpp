@@ -193,7 +193,7 @@ SW_TEST_CASE( BoatTest, CurrentPushesTheBoatDownstream )
     SW_EXPECT_NEAR( 0.0f, position._z, 1.0f );
 }
 
-/** @brief [BoatTest] 닻을 내린 배는 흐르는 물에서 닻줄 길이 곁에 머물고, 올리면 떠내려간다 */
+/** @brief [BoatTest] 닻을 내린 배는 흐르는 물에서 닻줄 길이 곁에 머물고(매 프레임 같은 값을 넣어도), 올리면 떠내려간다 */
 SW_TEST_CASE( BoatTest, AnchorHoldsTheBoatInACurrent )
 {
     using Internal = TestBoatInternal;
@@ -201,9 +201,12 @@ SW_TEST_CASE( BoatTest, AnchorHoldsTheBoatInACurrent )
     SW_REQUIRE_NOT_NULL( Internal::spawnWater( manager, true, 1.5f ) );
     BoatComponent* pBoat = Internal::spawnBoat( manager, "Anchored", float3{ -100.0f, 0.3f, 0.0f }, 0.5f * MathUtil::kPi );
     SW_REQUIRE_NOT_NULL( pBoat );
-    pBoat->setAnchorDown( true );
     manager.beginPlay();
-    test::PhysicsTestBodies::runFrames( manager,600 );
+    for ( uint32 frame = 0; frame < 600; ++frame )
+    {
+        pBoat->setAnchorDown( true );
+        test::PhysicsTestBodies::runFrames( manager, 1 );
+    }
     const float3 anchored = pBoat->getOwner().getPrimarySceneComponent()->getWorldPosition();
     SW_EXPECT_NEAR( -100.0f, anchored._x, 5.0f );
 

@@ -2,10 +2,11 @@
 <!--
   잿불 성채 레이드 — 관문 둘(적힌 순서가 입장 순서) · 직업 넷 · 각인 다섯. 스킬 갈래 마디는 ember_keep.skilltrees.xml 이다.
   무력화 게이지는 관문 보스의 <Health poiseMax>, 머리(High) · 꼬리(Back) 부위는 <Strike><Part>, 부위가 부서지면 그 부위를 쓰는 <Pattern part> 는 나오지 않는다.
+  poiseMax 는 네 사람의 첫 스킬 · 소환을 한꺼번에 받아도(약 300) 무너지지 않아야 한다. 낮으면 보스가 카운터할 장판을 내기 전에 무력화가 되풀이된다.
 -->
 <BossRaidCatalog startItemLevel="1300" weekResetOffset="522000" skillPoints="4" engravingPoints="4" gemCount="2" gemDamage="0.3" gemCooldownCut="0.2" potionCount="3" potionHeal="40" grenadeCount="2" grenadeStagger="40" bombCount="2" bombPartDamage="60" summonCapacity="300" summonDamage="150" summonStagger="80" mvpStaggerWeight="2" mvpCounterWeight="100">
 	<Gate id="gate_horn" name="1 관문: 뿔 화로지기" requiredItemLevel="1300" itemLevelReward="10" weeklyGold="1000" turnRate="2" enrageTime="120" enrageDamageScale="4" patternInterval="2" revives="3">
-		<Health maxHealth="1800" poiseMax="200" poiseRegenDelay="3" poiseRegenRate="6" poiseBreakDuration="4"/>
+		<Health maxHealth="4500" poiseMax="500" poiseRegenDelay="3" poiseRegenRate="6" poiseBreakDuration="4"/>
 		<Strike backDamageScale="1.15" brokenDamageScale="1.4" counterWindow="0.6" counterDamageScale="1.5" counterPoiseScale="3">
 			<Part name="horn" zone="High" damageScale="1.2" breakHealth="150"/>
 			<Part name="tail" zone="Back" damageScale="1.1" breakHealth="200"/>
@@ -18,7 +19,7 @@
 		<Gimmick id="seals" kind="Order" healthBelow="0.35" duration="12" radius="1.5"/>
 	</Gate>
 	<Gate id="gate_twin" name="2 관문: 쌍눈 용광로" requiredItemLevel="1310" itemLevelReward="15" weeklyGold="1500" turnRate="2.4" enrageTime="140" enrageDamageScale="4" patternInterval="1.6" revives="2">
-		<Health maxHealth="2600" poiseMax="240" poiseRegenDelay="3" poiseRegenRate="8" poiseBreakDuration="4"/>
+		<Health maxHealth="6000" poiseMax="500" poiseRegenDelay="3" poiseRegenRate="8" poiseBreakDuration="4"/>
 		<Strike backDamageScale="1.15" brokenDamageScale="1.4" counterWindow="0.5" counterDamageScale="1.5" counterPoiseScale="3">
 			<Part name="horn" zone="High" damageScale="1.2" breakHealth="200"/>
 			<Part name="tail" zone="Back" damageScale="1.1" breakHealth="250"/>

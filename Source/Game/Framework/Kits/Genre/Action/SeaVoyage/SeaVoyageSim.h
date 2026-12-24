@@ -207,6 +207,11 @@ namespace sw
         static SeaCrewTasks assignCrew( const SeaShip& ship, int32 crew, bool bBoarding );
 
     private:
+        /**
+         * @brief 얹힌 AI 배의 키 · 추력을 여울에서 나오는 쪽으로 바꿉니다. 뱃머리가 섬을 보면 후진하고, 깊은 쪽을 보면 전진합니다.
+         * @param previousThrottle 지난 걸음의 추력. 음수면 후진하던 중이라, 흘수를 막 넘은 자리에서 다시 섬으로 전진하지 않게 여유 수심까지 이어 뺀다.
+         */
+        void steerOffShoal( SeaShip& ship, float32 previousThrottle ) const;
         void stepShip( SeaShip& ship, float32 deltaTime );
         void stepWake( SeaShip& ship, float32 deltaTime );
         void fire( int32 shooter, int32 side );

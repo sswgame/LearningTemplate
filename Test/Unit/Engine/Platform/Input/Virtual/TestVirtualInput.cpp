@@ -129,6 +129,45 @@ SW_TEST_CASE( VirtualInputScriptTest, DelayKeepsReleaseOfEmittedTap )
     SW_REQUIRE_EQUAL( size_t( 1 ), emit( script, 9 ).size() );
 }
 
+/** @brief [VirtualInputScriptTest] 같은 키의 구간이 겹치면 마지막 구간의 끝에서만 뗀다 — 앞 단계의 떼기가 다음 단계의 누름을 끊지 않는다. 맞닿은 구간은 떼고 다시 누른다 */
+SW_TEST_CASE( VirtualInputScriptTest, OverlappingSpansReleaseOnce )
+{
+    const InputSlot    keyD{ InputDeviceKind::Keyboard, 0, static_cast<uint16>( Key::D ) };
+    const InputSlot    keyA{ InputDeviceKind::Keyboard, 0, static_cast<uint16>( Key::A ) };
+    VirtualInputScript script;
+    SW_REQUIRE_TRUE( script.addTap( 1, keyD, 6 ) );
+    SW_REQUIRE_TRUE( script.addTap( 2, keyA, 3 ) ); // 다른 키는 상관없다
+    SW_REQUIRE_TRUE( script.addTap( 3, keyD, 10 ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), emit( script, 1 ).size() );
+    script.delayEventsFrom( 2, 1 ); // 조건 대기 한 프레임: 뒤 구간은 4 ~ 14 가 되고 앞 구간의 끝은 7 에 남는다
+    SW_EXPECT_EQUAL( size_t( 1 ), emit( script, 4 ).size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), emit( script, 6 ).size() ); // A 떼기
+    SW_EXPECT_TRUE( emit( script, 7 ).empty() );
+    const vector<RawInputEvent> listRelease = emit( script, 14 );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listRelease.size() );
+    SW_EXPECT_TRUE( listRelease[0]._type == RawInputEventKind::KeyUp );
+
+    VirtualInputScript axis;
+    axis.addGamepadAxisHold( 1, 5, 0, 1.0f );
+    axis.addGamepadAxisHold( 3, 5, 0, -1.0f );
+    axis.addGamepadAxisHold( 3, 1, 1, 1.0f );
+    SW_EXPECT_EQUAL( size_t( 1 ), emit( axis, 4 ).size() ); // 다른 축의 되돌림
+    SW_EXPECT_TRUE( emit( axis, 6 ).empty() );
+    SW_EXPECT_EQUAL( size_t( 1 ), emit( axis, 8 ).size() );
+
+    // 겹쳐 있던 누르기가 밀려 앞 구간의 끝과 같은 프레임에 닿으면 떼기가 먼저 난다.
+    VirtualInputScript touching;
+    SW_REQUIRE_TRUE( touching.addTap( 1, keyD, 3 ) );
+    SW_REQUIRE_TRUE( touching.addTap( 3, keyD, 3 ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), emit( touching, 1 ).size() );
+    touching.delayEventsFrom( 2, 1 );
+    const vector<RawInputEvent> listTouching = emit( touching, 4 );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listTouching.size() );
+    SW_EXPECT_TRUE( listTouching[0]._type == RawInputEventKind::KeyUp );
+    SW_EXPECT_TRUE( listTouching[1]._type == RawInputEventKind::KeyDown );
+    SW_EXPECT_EQUAL( size_t( 1 ), emit( touching, 7 ).size() );
+}
+
 /** @brief [VirtualInputAttachmentTest] 위에 붙은 원천이 떨어지면 아래 원천이 제 프레임 번호(멈춘 동안에도 흐른다)로 다시 낸다. 구독이 사라지면 떼어진다 */
 SW_TEST_CASE( VirtualInputAttachmentTest, LowerSourceResumes )
 {

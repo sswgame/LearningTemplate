@@ -42,6 +42,7 @@ namespace sw
         /**
          * @brief @p startFrameIndex 에 시작한 입력 구간(누름 · 축 · 터치)을 끝내는 이벤트를 @p frameIndex 에 더합니다.
          * @details 구간의 시작이 이미 나갔으면 시계를 멈춰도(`delayEventsFrom`) 이 끝은 제 프레임에 난다 — 누른 길이는 실제 프레임이다.
+         *          같은 키 · 버튼 · 축의 구간이 겹치면 마지막 구간의 끝만 난다. 먼저 시작한 구간의 끝이 나중 구간을 끊지 않는다.
          */
         void addSpanEnd( uint32 frameIndex, const RawInputEvent& rawEvent, uint32 startFrameIndex );
         /** @brief 패드 축을 @p startFrameIndex 부터 @p holdFrameCount 프레임 동안 @p value 로 두고 0 으로 돌립니다(끝은 `addSpanEnd`). */
@@ -88,9 +89,8 @@ namespace sw
         [[nodiscard]] bool makeSlotEvent( uint32 frameIndex, const InputSlot& slot, bool bDown, RawInputEvent& outEvent ) const;
         /** @brief 이벤트를 프레임 순서 자리에 넣고 그 위치를 돌려줍니다. */
         size_t insertEvent( uint32 frameIndex, const RawInputEvent& rawEvent );
-
-    public:
-    private:
+        /** @brief 구간의 끝 @p endIndex 를 낼 때, 같은 키 · 버튼 · 축을 쥔 다른 구간이 아직 끝나지 않았는지입니다. 그러면 이 끝을 내지 않습니다. */
+        bool isHeldByLaterSpan( size_t endIndex ) const;
         /** @brief @p frameIndex 까지 더한 마지막 커서 위치(`addMousePosition`)입니다. 없으면 (0, 0) 입니다. */
         int2 getPointerPosition( uint32 frameIndex ) const;
 

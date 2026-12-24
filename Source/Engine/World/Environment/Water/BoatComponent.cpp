@@ -91,6 +91,8 @@ namespace sw
 
     void BoatComponent::setAnchorDown( bool bDown )
     {
+        if ( isAnchorDown() == bDown )
+            return; // 매 프레임 같은 값을 넣는 호출자가 있다 — 닻 자리를 다시 잡으면 붙들지 못한다
         _bAnchorDown = bDown ? SW_TRUE : SW_FALSE;
         _bAnchorSet  = SW_FALSE;
     }

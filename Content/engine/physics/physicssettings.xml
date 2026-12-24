@@ -62,12 +62,14 @@
 				<CollisionResponseDef _channel="Projectile" _response="Block" />
 			</_listResponse>
 		</CollisionProfileDef>
+		<!-- 파편 · 손에 든 무기 — 시선(Visibility)을 가리지 않는다. 사람이 든 도끼가 뒤의 물건 · 든 사람 자신을 가리면 안 된다 -->
 		<CollisionProfileDef _name="Debris" _objectChannel="Debris">
 			<_listResponse>
 				<CollisionResponseDef _channel="WorldStatic" _response="Block" />
 				<CollisionResponseDef _channel="WorldDynamic" _response="Block" />
 				<CollisionResponseDef _channel="Ragdoll" _response="Block" />
 				<CollisionResponseDef _channel="Debris" _response="Block" />
+				<CollisionResponseDef _channel="Visibility" _response="Ignore" />
 			</_listResponse>
 		</CollisionProfileDef>
 		<CollisionProfileDef _name="Trigger" _objectChannel="Trigger">

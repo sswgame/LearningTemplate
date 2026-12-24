@@ -165,9 +165,30 @@ namespace sw
         }
         if ( bKeptRelease )
         {
-            VectorUtil::sort<SortStability::Stable>( _listEntry, []( const VirtualInputScriptEntry& lhs, const VirtualInputScriptEntry& rhs )
-            { return lhs._frameIndex < rhs._frameIndex; } );
+            // 밀린 누르기가 제자리에 남은 떼기와 같은 프레임에 닿으면 떼기가 먼저다(뒤바뀌면 새로 누른 키를 곧바로 뗀다).
+            VectorUtil::sort<SortStability::Stable>( _listEntry, [firstFrameIndex]( const VirtualInputScriptEntry& lhs, const VirtualInputScriptEntry& rhs )
+            {
+                if ( lhs._frameIndex != rhs._frameIndex )
+                    return lhs._frameIndex < rhs._frameIndex;
+                const bool bLeftKept  = firstFrameIndex <= lhs._frameIndex && lhs._pressFrameIndex < firstFrameIndex;
+                const bool bRightKept = firstFrameIndex <= rhs._frameIndex && rhs._pressFrameIndex < firstFrameIndex;
+                return bLeftKept && bRightKept == false;
+            } );
         }
+    }
+
+    bool VirtualInputScript::isHeldByLaterSpan( size_t endIndex ) const
+    {
+        const VirtualInputScriptEntry& end = _listEntry[endIndex];
+        if ( end._pressFrameIndex == VirtualInputScriptEntry::kNoPress )
+            return false;
+        for ( size_t index = endIndex + 1; index < _listEntry.size(); ++index )
+        {
+            const VirtualInputScriptEntry& later = _listEntry[index];
+            if ( later._pressFrameIndex < end._frameIndex && later._event.isSameControl( end._event ) )
+                return true;
+        }
+        return false;
     }
 
     void VirtualInputScript::clear()
@@ -188,7 +209,8 @@ namespace sw
         }
         while ( _cursor < _listEntry.size() && _listEntry[_cursor]._frameIndex == frameIndex )
         {
-            outListEvent.push_back( _listEntry[_cursor]._event );
+            if ( isHeldByLaterSpan( _cursor ) == false )
+                outListEvent.push_back( _listEntry[_cursor]._event );
             ++_cursor;
         }
     }

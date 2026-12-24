@@ -59,8 +59,13 @@ namespace sw
         bool raycast( const float3& from, const float3& to, uint64 ignoreObjectID, WorldRayHit& outHit ) const override;
         /**
          * @brief @p from 에서 @p to 가 보이면 true 입니다. 보는 쪽(@p viewerObjectID)은 건너뛰고, 처음 맞은 것이 없거나 대상(@p targetObjectID) 자신이면 보이는 것으로 봅니다.
+         * @details `raycast` 와 달리 트레이스 채널 `Visibility` 를 막는 바디만 가린다(언리얼 `LineOfSightTo`). 손에 든 무기 · 파편은 그 채널을 무시한다(`physicssettings.xml` 의 `Debris`).
          */
         bool hasLineOfSight( const float3& from, const float3& to, uint64 viewerObjectID, uint64 targetObjectID ) const;
+
+    private:
+        /** @brief @p layerMask 에 든 레이어의 바디만 보는 `raycast` 입니다. */
+        bool raycastLayers( const float3& from, const float3& to, uint64 ignoreObjectID, uint32 layerMask, WorldRayHit& outHit ) const;
 
     private:
         const GameObjectManager& _manager;
