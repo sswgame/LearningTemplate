@@ -25,6 +25,7 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelFluid.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelSignal.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelTerrainRules.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
@@ -78,6 +79,8 @@ namespace sw
         void             logStatus() const override;
         FUNCTION( Watch = "Voxel.FlowingCells", Tooltip = "Cells of flowing water or lava (sources are not counted)" )
         uint32 getFlowingCellCount() const { return _fluid.getFlowingCellCount(); }
+        FUNCTION( Watch = "Voxel.PoweredCells", Tooltip = "Switched-on levers, sensors, wires and pistons" )
+        uint32 getPoweredCellCount() const { return _signal.getPoweredCount(); }
 
     protected:
         /** @brief 시드로 지형을 생성합니다. 블록 카탈로그가 없거나 블록 이름 PROPERTY 가 카탈로그에 없으면 오류를 남기고 false 를 반환합니다. */
@@ -125,6 +128,10 @@ namespace sw
         VoxelFluid _fluid;
         PROPERTY( Transient )
         Countdown _fluidTimer;
+        PROPERTY( CustomState )
+        VoxelSignal _signal;
+        PROPERTY( Transient )
+        Countdown _signalTimer;
         PROPERTY( Category = "Debug", DisplayName = "Status Log Interval", Tooltip = "Seconds between status log lines", Min = 0.1, Units = s )
         Duration _statusLogInterval{ Duration::fromSeconds( 5 ) };
 

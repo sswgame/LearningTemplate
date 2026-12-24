@@ -31,6 +31,14 @@
 	<WaitUntil watch="Voxel.HotbarSlot" equals="8" timeoutFrames="30"/>
 	<Tap slot="Mouse.Right" hold="1"/>
 
+	<!-- 신호 회로: 여섯째 칸의 스위치를 놓고, 겨눈 스위치를 한 번 더 눌러 켠다. -->
+	<Tap slot="Key.Digit6" hold="1"/>
+	<WaitUntil watch="Voxel.HotbarSlot" equals="5" timeoutFrames="30"/>
+	<Tap slot="Mouse.Right" hold="1"/>
+	<Tap slot="Mouse.Right" hold="30"/>
+	<WaitUntil watch="Voxel.PoweredCells" atLeast="1" timeoutFrames="120"/>
+	<Expect watch="Voxel.PoweredCells" atLeast="1"/>
+
 	<Variable name="gv_voxelCreative" value="0"/>
 	<Pass/>
 </Scenario>

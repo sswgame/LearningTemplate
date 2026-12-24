@@ -121,10 +121,10 @@
 						<_listStartBlock>
 							<item>planks</item>
 							<item>cobblestone</item>
-							<item>brick</item>
-							<item>log</item>
-							<item>sand</item>
-							<item>leaves</item>
+							<item>piston</item>
+							<item>signal_wire</item>
+							<item>sensor</item>
+							<item>lever</item>
 							<item>water</item>
 							<item>lava</item>
 							<item>torch</item>

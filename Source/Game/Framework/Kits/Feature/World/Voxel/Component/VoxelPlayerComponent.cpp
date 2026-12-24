@@ -19,6 +19,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/Component/VoxelGameModeComponent.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlockCatalog.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelLight.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelSignal.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -396,6 +397,13 @@ namespace sw
         const VoxelCoord  cell  = _target._previous;
         if ( _body.overlapsBlock( cell ) || world.isInside( cell._x, cell._y, cell._z ) == false )
             return; // 몸과 겹치는 곳이나 월드 밖에는 놓지 않습니다.
+        // 겨눈 것이 스위치면 놓지 않고 켜고 끈다(마인크래프트의 레버).
+        if ( const optional<VoxelBlockIndex> toggled = VoxelSignal::findToggled( catalog, _target._blockIndex ) )
+        {
+            _listPendingEdit.push_back( BlockEdit{ _target._block, *toggled } );
+            _soundQueue.queueEvent( _placeSound );
+            return;
+        }
         const VoxelBlockIndex existing = world.getBlock( cell );
         if ( existing != kVoxelAirBlock && catalog.isSolid( existing ) )
             return;

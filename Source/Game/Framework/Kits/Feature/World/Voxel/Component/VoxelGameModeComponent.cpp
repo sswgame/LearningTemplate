@@ -39,6 +39,8 @@ namespace sw
         , _world{}
         , _fluid{}
         , _fluidTimer{}
+        , _signal{}
+        , _signalTimer{}
         , _autoPlay{}
         , _centerChunkX{ 0 }
         , _centerChunkZ{ 0 }
@@ -64,6 +66,12 @@ namespace sw
         updateResidency();
         if ( _fluidTimer.updateRepeat( frameTime, _fluidStep, true ) )
             (void)_fluid.step( _world );
+        if ( _signalTimer.updateRepeat( frameTime, _fluidStep, true ) )
+        {
+            const VoxelPlayerComponent* pPlayer = findOn<VoxelPlayerComponent>( _player );
+            const float3                feet    = pPlayer != nullptr ? pPlayer->getBody().getPosition() : float3{};
+            _signal.step( _world, VoxelCoord{ GridTopology::floorToCoordinate( feet._x ), GridTopology::floorToCoordinate( feet._y ), GridTopology::floorToCoordinate( feet._z ) } );
+        }
         SW_PROFILE_COUNT( "GT.VoxelWorld.residentChunks", _world.getResidentChunkCount() ); // 감사 K-12 전후 비교
         SW_PROFILE_COUNT( "GT.VoxelWorld.storedChunks", _world.getStoredChunkCount() );
     }
@@ -112,6 +120,7 @@ namespace sw
         // 놓은 모래는 그 자리에서, 파낸 자리 위의 모래는 빈 곳으로 내려앉는다.
         _world.dropFallingBlocks( coord._x, coord._y, coord._z );
         _fluid.notifyEdit( coord );
+        _signal.notifyEdit( _world, coord );
         return true;
     }
 
@@ -155,6 +164,7 @@ namespace sw
             _world.relinkCatalog( *_pCatalog ); // 다시 읽힌 카탈로그면 새 판으로 읽는다(거절하면 베이스가 앞 판 바이트를 다시 읽는다)
         io.value( _world );
         io.value( _fluid );
+        io.value( _signal );
         io.end();
     }
 
@@ -195,6 +205,8 @@ namespace sw
         if ( resolveFluidBlocks() == false )
             return false;
         _fluid.clear();
+        _signal.clear();
+        _signal.setBlocks( *_pCatalog );
         // 지형은 청크를 올릴 때 생성한다(생성 훅). 처음에는 스폰 자리를 찾는 월드 가운데 둘레를 한 번에 올린다 — 몸을 놓기 전이다.
         _world.setChunkGenerator( VoxelTerrainRules::makeChunkGenerator( _terrain ) );
         _centerChunkX = VoxelWorld::toChunkCoord( _world.getSizeX() / 2 );

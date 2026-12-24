@@ -13,6 +13,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelFluid.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelHotbar.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelRayHit.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelSignal.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelTerrainRules.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
 
@@ -1199,6 +1200,53 @@ SW_TEST_CASE( VoxelLightTest, RoofedCellsDarkenAndTorchesLight )
     light.compute( rig._world, 0, 0, 32, 32 );
     SW_EXPECT_EQUAL( uint8( 14 ), light.getLevel( 8, 1, 8 ) );
     SW_EXPECT_EQUAL( uint8( 13 ), light.getLevel( 9, 1, 8 ) );
+}
+
+SW_TEST_CASE( VoxelSignalTest, LeverPowersWireAndStickyPistonLiftsTheBlockAbove )
+{
+    VoxelFixture rig;
+    rig.layFloor( 0 );
+    const auto addRole = [&rig]( const utf8* pID, VoxelSignalRole role )
+    {
+        VoxelBlockDef block;
+        block._id     = hashed_string( pID );
+        block._name   = pID;
+        block._signal = role;
+        return rig._catalog.addBlock( block ).value();
+    };
+    const VoxelBlockIndex leverOff = addRole( "lever", VoxelSignalRole::LeverOff );
+    const VoxelBlockIndex leverOn  = addRole( "lever_on", VoxelSignalRole::LeverOn );
+    const VoxelBlockIndex wire     = addRole( "wire", VoxelSignalRole::Wire );
+    const VoxelBlockIndex wireOn   = addRole( "wire_on", VoxelSignalRole::WireOn );
+    const VoxelBlockIndex piston   = addRole( "piston", VoxelSignalRole::Piston );
+    const VoxelBlockIndex pistonOn = addRole( "piston_on", VoxelSignalRole::PistonOn );
+    VoxelSignal           signal;
+    signal.setBlocks( rig._catalog );
+    const auto place = [&rig, &signal]( const VoxelCoord& coord, VoxelBlockIndex block )
+    {
+        SW_REQUIRE_TRUE( rig._world.setBlock( coord, block ) );
+        signal.notifyEdit( rig._world, coord );
+    };
+    const VoxelCoord farFeet{ 20, 1, 20 };
+    place( VoxelCoord{ 2, 1, 2 }, leverOff );
+    place( VoxelCoord{ 3, 1, 2 }, wire );
+    place( VoxelCoord{ 4, 1, 2 }, piston );
+    SW_REQUIRE_TRUE( rig._world.setBlock( 4, 2, 2, rig._stone ) );
+
+    signal.step( rig._world, farFeet );
+    SW_EXPECT_EQUAL( uint32( 0 ), signal.getPoweredCount() );
+
+    place( VoxelCoord{ 2, 1, 2 }, VoxelSignal::findToggled( rig._catalog, leverOff ).value() );
+    signal.step( rig._world, farFeet );
+    SW_EXPECT_EQUAL( uint32( 3 ), signal.getPoweredCount() );
+    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 3, 1, 2 } ) == wireOn );
+    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 4, 1, 2 } ) == pistonOn );
+    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 4, 3, 2 } ) == rig._stone );
+
+    place( VoxelCoord{ 2, 1, 2 }, VoxelSignal::findToggled( rig._catalog, leverOn ).value() );
+    signal.step( rig._world, farFeet );
+    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 4, 1, 2 } ) == piston );
+    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 4, 2, 2 } ) == rig._stone );
 }
 
 SW_TEST_FILE_END()
