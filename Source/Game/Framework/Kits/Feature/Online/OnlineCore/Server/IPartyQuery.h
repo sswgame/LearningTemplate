@@ -23,7 +23,7 @@ namespace sw
 
 namespace sw
 {
-    SW_DECLARE_DELEGATE( PartyQueryDelegate, void( uint64, const PartyQueryAnswer& ) );
+    SW_DECLARE_DELEGATE( void, PartyQueryDelegate, uint64, const PartyQueryAnswer& );
 
     /**
      * @class IPartyQuery
