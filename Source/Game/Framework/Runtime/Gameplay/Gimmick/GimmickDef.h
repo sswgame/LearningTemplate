@@ -41,6 +41,18 @@ namespace sw
         float32 _stepTime{ constant::time::kDefaultFixedStepSeconds };
     };
 
+    /** @brief `<Node>` 의 머리 칸입니다. 나머지 속성은 노드 종류의 매개변수입니다. */
+    REFLECT()
+    struct SW_GAME_API GimmickNodeHeadParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _id{};
+        PROPERTY()
+        hashed_string _kind{};
+    };
+
     class XMLCatalogRoot;
     class XMLDocument;
     class XMLNode;

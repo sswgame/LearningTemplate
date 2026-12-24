@@ -352,6 +352,16 @@ namespace sw
 
 namespace sw
 {
+    /** @brief `<PeltGrade>` 의 칸입니다. */
+    REFLECT()
+    struct WesternPeltGradeParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "scales" )
+        vector<float32> _listScale{}; ///< 0..3 성의 값 배율 넷
+    };
+
     /** @brief `<WesternCatalog>` 루트 속성의 스키마입니다. */
     REFLECT()
     struct WesternCatalogRootDef

@@ -116,6 +116,18 @@ namespace sw
         hashed_string _id{};
     };
 
+    /** @brief `<Material>` 의 머리 칸입니다. 나머지 속성은 이름 붙은 정수 수치입니다. */
+    REFLECT()
+    struct SW_GAME_API ElementMaterialParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _id{};
+        PROPERTY()
+        vector<hashed_string> _flags{};
+    };
+
     /** @brief 규칙표 루트(`<ElementRules stepTime>`)의 칸입니다. 적지 않은 칸은 이 선언의 기본값이다(`XMLFields::readProperties`). */
     REFLECT()
     struct SW_GAME_API ElementRuleRootParams

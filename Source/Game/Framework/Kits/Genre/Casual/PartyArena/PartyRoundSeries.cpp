@@ -3,11 +3,8 @@
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/PartyRoundSeries.h"
 
 #include "Core/Base/expected.h"
-#include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
@@ -44,26 +41,15 @@ namespace sw
     {
         // 승리 점수와 순위 점수는 적지 않으면 기본 설정이다(XMLCatalog 가 새 시리즈에 읽어 옮긴다). 적었으면 모두 읽혀야 한다. 깨진 값은 오류를 남기고 이 파일을 읽지 않는다(깨진 값을 건너뛰어 순위가 밀리지 않게).
         // 루트 속성의 판정은 문맥에 적고 파일을 버리는 자리에서 낸다.
-        int32 winScore = _seriesSettings._winScore;
-        if ( root.readAttributeInRange( "winScore", Requirement::Optional, 1, MathUtil::kMaxInt32, winScore, context ) == false )
+        PartyRoundSeriesRootParams params;
+        params._winScore = _seriesSettings._winScore;
+        if ( root.overlayProperties( params, context ) == false )
             return XMLElementReadResult::makeFailed();
-        const string_view points = root.getAttributeText( "placementPoints" );
-        vector<int32>     listPlacementPoint;
-        if ( points.empty() == false )
+        for ( const int32 point : params._listPlacementPoint )
         {
-            bool bPoints = true;
-            StringUtil::forEachToken( points, XMLReadUtil::kListSeparators, [&]( string_view token )
+            if ( point < 0 )
             {
-                int32      value  = 0;
-                const bool bValue = StringUtil::parseInt( token, value ) && value >= 0;
-                if ( bValue )
-                    listPlacementPoint.push_back( value );
-                else
-                    bPoints = false;
-            } );
-            if ( bPoints == false )
-            {
-                context.addError( "PartyRoundSeries.PlacementPointsNeedsIntegersMore", "<%# placementPoints=\"%#\"> needs integers of 0 or more", root.getName(), points );
+                context.addError( "PartyRoundSeries.PlacementPointsNeedsIntegersMore", "<%#> placement points need integers of 0 or more (%#)", root.getName(), point );
                 return XMLElementReadResult::makeFailed();
             }
         }
@@ -75,9 +61,9 @@ namespace sw
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         if ( result.isLoaded() == false )
             return result;
-        _seriesSettings._winScore = winScore;
-        if ( points.empty() == false )
-            _seriesSettings._listPlacementPoint = listPlacementPoint;
+        _seriesSettings._winScore = params._winScore;
+        if ( params._listPlacementPoint.empty() == false )
+            _seriesSettings._listPlacementPoint = std::move( params._listPlacementPoint );
         return result;
     }
 } // namespace sw

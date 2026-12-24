@@ -154,10 +154,7 @@ namespace sw
             context.addError( "Adventure.RegionEmptyBounds", "<Region id=\"%#\">: min must be below max on both axes", pID );
             bValid = false;
         }
-        bValid                  = bValid && Internal::validateInside( region, region._respawn, "respawn", context );
-        const utf8* pStartQuest = node.findAttribute( "startQuest" );
-        if ( pStartQuest != nullptr )
-            XMLReadUtil::parseNameList( pStartQuest, context, region._listStartQuest );
+        bValid = bValid && Internal::validateInside( region, region._respawn, "respawn", context );
 
         using Element                          = XMLCatalogElement<Internal::RegionReader>;
         static constexpr Element kArrElement[] = {

@@ -125,18 +125,17 @@ namespace sw
 
     /**
      * @brief 규칙 조건(`<When …/>`)의 칸입니다. `tag` · `characterTag` · `occupied` · `bodyShape` · `bodyType` 중 정확히 하나를 적는다(읽기가 본다).
-     * @details 몸 모양 · 몸 종류는 이름 목록이라 손으로 푼다. `target` 은 `tag` 와만 쓴다.
+     * @details 몸 모양 · 몸 종류는 이름 목록이다. `target` 은 `tag` 와만 쓴다.
      */
     REFLECT()
     struct SW_GAME_API AppearanceRuleWhenParams
     {
         REFLECT_BODY();
 
-        // 몸 이름 목록은 `AppearanceXMLUtil::readNameList` 가 손으로 푼다.
-        PROPERTY( HandRead )
-        string _bodyShape{};
-        PROPERTY( HandRead )
-        string _bodyType{};
+        PROPERTY( Name = "bodyShape" )
+        vector<hashed_string> _listBodyShape{};
+        PROPERTY( Name = "bodyType" )
+        vector<hashed_string> _listBodyType{};
         PROPERTY( Name = "not" )
         bool _bNot{ false };
         PROPERTY()

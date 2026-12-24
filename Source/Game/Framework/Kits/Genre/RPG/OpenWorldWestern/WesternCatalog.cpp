@@ -8,7 +8,7 @@
 
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternSurvival.h"
@@ -47,19 +47,23 @@ namespace sw
             /** @brief `<PeltGrade scales="0,0.3,0.6,1">` — 0..3 성 네 값이 모두 있고 음수가 아니어야 합니다(음수면 가죽 값이 음수다). 아니면 오류이고 표를 바꾸지 않습니다. */
             [[nodiscard]] static bool readGradeScales( const XMLNode& node, ValidationContext& context, vector<float32>& outListScale )
             {
-                float4 scales{};
-                if ( XMLReadUtil::parseFloat4( node.getAttributeText( "scales" ), scales ) == false )
+                auto [params, bRead] = XMLFields::readProperties<WesternPeltGradeParams>( node, context );
+                if ( bRead == false )
+                    return false;
+                if ( params._listScale.size() != 4 )
                 {
                     context.addError( "WesternCatalog.PeltGradeScalesNeedsExactly", "<PeltGrade scales> needs exactly four numbers (0..3 stars)" );
                     return false;
                 }
-                const bool bAnyNegative = scales._x < 0.0f || scales._y < 0.0f || scales._z < 0.0f || scales._w < 0.0f;
-                if ( bAnyNegative )
+                for ( const float32 scale : params._listScale )
                 {
-                    context.addError( "WesternCatalog.PeltGradeScalesNegative", "<PeltGrade scales> must not be negative" );
-                    return false;
+                    if ( scale < 0.0f )
+                    {
+                        context.addError( "WesternCatalog.PeltGradeScalesNegative", "<PeltGrade scales> must not be negative" );
+                        return false;
+                    }
                 }
-                outListScale.assign( { scales._x, scales._y, scales._z, scales._w } );
+                outListScale = std::move( params._listScale );
                 return true;
             }
         };

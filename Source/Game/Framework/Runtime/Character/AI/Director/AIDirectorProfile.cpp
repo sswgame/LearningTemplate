@@ -18,17 +18,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct AIDirectorProfileInternal
-        {
-            static constexpr const utf8* kArrRootAttribute[] = { "startPhase" };
-        };
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     AIDirectorProfile::AIDirectorProfile()
         : _intensity{}
         , _listPhase{}
@@ -89,10 +78,9 @@ namespace sw
 
     bool AIDirectorProfile::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        using Internal = AIDirectorProfileInternal;
         // 빈 프로필에 읽는다(`loadFromAsset` · `loadFromDetachedText` 가 새 값을 넘기고, 지면 버린다).
-        bool bValid = root.getRawNode().reportUnknownAttributes( Internal::kArrRootAttribute, context ); // 손 읽기: 루트 속성 이름만 본다
-        _startPhase = hashed_string( root.getAttributeText( "startPhase" ) );
+        auto [rootParams, bValid] = root.readProperties<AIDirectorRootParams>( context );
+        _startPhase               = rootParams._startPhase;
 
         /** 풀은 달력 이름를 받아야 해서 문맥을 든 읽는 쪽을 둔다. 함수 안의 형식이라 이 클래스의 비공개를 볼 수 있다. */
         struct DirectorElementReader

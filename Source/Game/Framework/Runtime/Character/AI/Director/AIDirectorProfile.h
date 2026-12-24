@@ -234,6 +234,19 @@ namespace sw
 
 namespace sw
 {
+    /** @brief `<AIDirector>` 루트의 속성입니다. */
+    REFLECT()
+    struct AIDirectorRootParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _startPhase{}; ///< 비면 첫 `<Phase>`
+    };
+} // namespace sw
+
+namespace sw
+{
     /**
      * @class AIDirectorProfile
      * @brief `*.director.xml` 하나입니다.

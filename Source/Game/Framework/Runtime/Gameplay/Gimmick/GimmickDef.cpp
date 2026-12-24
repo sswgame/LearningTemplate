@@ -120,18 +120,19 @@ namespace sw
 
     bool GimmickDef::loadNode( const XMLNode& element, ValidationContext& context )
     {
-        const utf8* pID   = element.findAttribute( "id" );
-        const utf8* pKind = element.findAttribute( "kind" );
-        if ( pID == nullptr || pKind == nullptr )
+        // 머리 칸 밖의 속성은 모두 노드 종류의 매개변수라 받아 둔다.
+        auto [head, bHead]  = XMLFields::readProperties<GimmickNodeHeadParams>( element, context, []( const utf8* )
+         { return true; } );
+        const bool bUnnamed = head._id.empty() || head._kind.empty();
+        if ( bHead == false || bUnnamed )
         {
             context.addWarning( "GimmickDef.NodeNeedsBothId", "<Node> needs both id and kind" );
             return false;
         }
-        GimmickNodeDef& node = addNode( hashed_string( pID ), hashed_string( pKind ) );
+        GimmickNodeDef& node = addNode( head._id, head._kind );
         for ( XMLAttribute attribute = element.getFirstAttribute(); attribute; attribute = attribute.getNext() )
         {
-            const bool bReserved = attribute.isNamed( "id" ) || attribute.isNamed( "kind" );
-            if ( bReserved == false )
+            if ( XMLFields::isFieldName<GimmickNodeHeadParams>( attribute.getName() ) == false )
                 node.setParam( hashed_string( attribute.getName() ), string_view( attribute.getValue() ) );
         }
         return true;

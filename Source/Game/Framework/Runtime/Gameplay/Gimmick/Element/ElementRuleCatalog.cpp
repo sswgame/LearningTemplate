@@ -6,7 +6,6 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/ReadResult.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
@@ -282,22 +281,18 @@ namespace sw
 
     bool ElementRuleCatalog::loadMaterial( const XMLNode& child, ValidationContext& context )
     {
-        bool bValid = true;
-
-        vector<hashed_string> listFlag;
-        StringUtil::forEachToken( child.getAttributeText( "flags" ), XMLReadUtil::kListSeparators, [&listFlag]( string_view token )
-        { listFlag.push_back( hashed_string( token ) ); } );
-        const optional<int32> material = addMaterial( hashed_string( child.getAttributeText( "id" ) ), listFlag );
+        // 머리 칸 밖의 속성은 모두 수치 이름이라 받아 둔다.
+        auto [head, bValid]            = XMLFields::readProperties<ElementMaterialParams>( child, context, []( const utf8* )
+                   { return true; } );
+        const optional<int32> material = addMaterial( head._id, head._flags );
         if ( material.has_value() == false )
         {
-            context.addWarning( "ElementRuleCatalog.MaterialIdDuplicateNames", "<Material id=\"%#\"> is a duplicate or names an undeclared flag", child.getAttributeText( "id" ) );
-            bValid = false;
+            context.addWarning( "ElementRuleCatalog.MaterialIdDuplicateNames", "<Material id=\"%#\"> is a duplicate or names an undeclared flag", head._id.c_str() );
             return false;
         }
         for ( XMLAttribute attribute = child.getFirstAttribute(); attribute; attribute = attribute.getNext() )
         {
-            const bool bReserved = attribute.isNamed( "id" ) || attribute.isNamed( "flags" );
-            if ( bReserved )
+            if ( XMLFields::isFieldName<ElementMaterialParams>( attribute.getName() ) )
                 continue;
             int32 value{ 0 };
             if ( XMLReadUtil::readAttribute( child, attribute.getName(), Requirement::Required, context, value ) == false )

@@ -74,7 +74,9 @@ namespace sw
             PropertyReadResult<BossRaidSkillDef> read = XMLFields::readProperties<BossRaidSkillDef>( skillNode, context );
             for ( const XMLNode tripodNode : skillNode.children( "Tripod" ) )
             {
-                read._value._listTripod.push_back( hashed_string( tripodNode.getAttributeText( "node" ) ) );
+                auto [tripod, bTripod] = XMLFields::readProperties<BossRaidTripodParams>( tripodNode, context );
+                read._bValid           = bTripod && read._bValid;
+                read._value._listTripod.push_back( tripod._node );
             }
             return read;
         } ) && bValid;

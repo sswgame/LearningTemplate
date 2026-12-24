@@ -115,8 +115,8 @@ namespace sw
         optional<string> _equippedTag{};
         PROPERTY()
         optional<string> _characterTag{};
-        PROPERTY( HandRead )
-        string _bodyShape{}; ///< 몸 이름 목록 글이라 카탈로그가 손으로 푼다
+        PROPERTY( Name = "bodyShape" )
+        vector<hashed_string> _listBodyShape{};
     };
 
     /** @brief 강화에 실패했을 때 장비 개체에 일어나는 일입니다. */

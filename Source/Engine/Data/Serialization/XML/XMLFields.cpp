@@ -18,6 +18,7 @@
 
 #include "Foundation/Reflection/IContainerWrapper.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -40,6 +41,9 @@ namespace sw
                     sequence.addElementDefault( pContainer );
                     void* const pElement = sequence.getElement( pContainer, sequence.getSize( pContainer ) - 1 );
                     bValid               = ValueSerializer::parseTextValue( MutableValueAddress{ pElement }, prop._container._elementTypeName, token, context, prop.findElementBinding() ) && bValid;
+                    // 빈 이름의 철자(`none`)가 이름 목록에 조용히 빈 이름으로 들어가지 않게 한다(`XMLReadUtil::appendNameList` 와 같은 판정).
+                    if ( ReflectBuiltinInfo::findBuiltinIndex( prop._container._elementTypeName ) == ReflectBuiltinIndex::khashed_string )
+                        bValid = static_cast<const hashed_string*>( pElement )->empty() == false && bValid;
                 } );
                 // 읽지 못한 낱말의 자리에는 기본값이 남아 있다 — 범위 검사가 그 값을 또 오류로 알리지 않게 비운다.
                 if ( bValid == false )

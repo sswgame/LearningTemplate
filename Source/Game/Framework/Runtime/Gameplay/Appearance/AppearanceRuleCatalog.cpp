@@ -26,10 +26,10 @@ namespace sw
             {
                 AppearanceRuleWhenParams params = GameDataXML::readDef<AppearanceRuleWhenParams>( node, source, context )._value; // 오류는 보고서에 쌓인다
                 outCondition._bNegate           = params._bNot ? SW_TRUE : SW_FALSE;
-                outCondition._target            = params._target;                    // 태그 조건에서만 쓰는 선택 이름
-                const utf8* pBodyShape          = node.findAttribute( "bodyShape" ); // 이름 목록은 칸이 아니라 손으로 푼다
-                const utf8* pBodyType           = node.findAttribute( "bodyType" );
-                const int32 predicateCount      = ( params._tag.has_value() ? 1 : 0 ) + ( params._characterTag.has_value() ? 1 : 0 ) + ( params._occupied.has_value() ? 1 : 0 ) + ( pBodyShape != nullptr ? 1 : 0 ) + ( pBodyType != nullptr ? 1 : 0 );
+                outCondition._target            = params._target; // 태그 조건에서만 쓰는 선택 이름
+                const bool  bBodyShape          = params._listBodyShape.empty() == false;
+                const bool  bBodyType           = params._listBodyType.empty() == false;
+                const int32 predicateCount      = ( params._tag.has_value() ? 1 : 0 ) + ( params._characterTag.has_value() ? 1 : 0 ) + ( params._occupied.has_value() ? 1 : 0 ) + ( bBodyShape ? 1 : 0 ) + ( bBodyType ? 1 : 0 );
                 const bool  bTargetUsed         = params._tag.has_value();
                 const bool  bTargetIgnored      = outCondition._target.empty() == false && bTargetUsed == false;
                 if ( predicateCount != 1 || bTargetIgnored )
@@ -56,8 +56,8 @@ namespace sw
                 }
                 else
                 {
-                    outCondition._kind = pBodyShape != nullptr ? AppearanceRuleConditionKind::BodyShape : AppearanceRuleConditionKind::BodyType;
-                    AppearanceXMLUtil::readNameList( node, pBodyShape != nullptr ? "bodyShape" : "bodyType", outCondition._listName, context );
+                    outCondition._kind     = bBodyShape ? AppearanceRuleConditionKind::BodyShape : AppearanceRuleConditionKind::BodyType;
+                    outCondition._listName = std::move( bBodyShape ? params._listBodyShape : params._listBodyType );
                 }
                 // 속성은 공통 조건 · 동작의 줄임말이다.
                 StringBuilder<constant::buffer::kMax256> text;

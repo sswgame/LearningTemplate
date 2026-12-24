@@ -34,8 +34,7 @@ namespace sw
                 auto [params, bParamsRead] = XMLFields::readProperties<EquipmentRequiresParams>( node, context );
                 if ( bParamsRead == false ) // 모르는 속성 · 깨진 pieces 는 오류다
                     return false;
-                const utf8* pBodyShape = node.findAttribute( "bodyShape" ); // 칸이 아니라 손으로 푸는 이름 목록이다
-                const int32 kindCount  = ( params._set.has_value() ? 1 : 0 ) + ( params._equippedTag.has_value() ? 1 : 0 ) + ( params._characterTag.has_value() ? 1 : 0 ) + ( pBodyShape != nullptr ? 1 : 0 );
+                const int32 kindCount = ( params._set.has_value() ? 1 : 0 ) + ( params._equippedTag.has_value() ? 1 : 0 ) + ( params._characterTag.has_value() ? 1 : 0 ) + ( params._listBodyShape.empty() ? 0 : 1 );
                 if ( kindCount != 1 )
                 {
                     context.addWarning( "ItemCatalog.ItemRequiresNeedsExactly", "item '%#' <Requires> needs exactly one of set / equippedTag / characterTag / bodyShape", pItemID );
@@ -72,15 +71,8 @@ namespace sw
                 {
                     outCondition._kind = EquipmentConditionKind::BodyShape;
                     text.append( "bodyShape(" );
-                    const uint32 openSize = text.size();
-                    StringUtil::forEachToken( string_view( pBodyShape ), XMLReadUtil::kListSeparators, [&]( string_view token )
-                    {
-                        if ( text.size() > openSize )
-                            text.append( ", " );
-                        text.append( token );
-                    } );
-                    if ( text.size() == openSize )
-                        return false;
+                    StringUtil::appendJoined( text, params._listBodyShape, ", ", []( const hashed_string& name )
+                    { return name.c_str(); } );
                     text.append( ')' );
                 }
                 return ConditionExpr::compile( text.view(), context.getSourceLabel(), outCondition._expr, GameFlags::makeNameResolver() );

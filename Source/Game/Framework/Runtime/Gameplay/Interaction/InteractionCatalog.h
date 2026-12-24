@@ -71,8 +71,8 @@ namespace sw
         hashed_string _prompt{}; ///< 안내 문구 키(지역화 테이블의 키)
         PROPERTY()
         hashed_string _montage{}; ///< 이 단계가 시작될 때 하는 쪽의 애니메이터(`SkeletalAnimatorComponent`)가 한 번 재생하는 상태 · 클립 이름. 비면 재생하지 않는다
-        PROPERTY( HandRead, Name = "pairedAnimation" )
-        vector<string> _listPairedAnimationPath{}; ///< 이 단계가 시작될 때 배치에 맞는 첫 세트로 시작할 페어드 애니메이션(`*.pairedanim.xml`). 비면 시작하지 않는다. `;` 목록이라 카탈로그가 손으로 푼다
+        PROPERTY( Name = "pairedAnimation" )
+        vector<string> _listPairedAnimationPath{}; ///< 이 단계가 시작될 때 배치에 맞는 첫 세트로 시작할 페어드 애니메이션(`*.pairedanim.xml`) `;` 목록. 비면 시작하지 않는다
         PROPERTY()
         hashed_string _interactorRole{}; ///< 페어드 애니메이션에서 하는 쪽의 애니메이터가 맡는 역할
         PROPERTY()

@@ -2,11 +2,8 @@
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/LockDef.h"
 
-#include "Core/String/StringUtil.h"
-
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 
@@ -24,26 +21,12 @@ namespace sw
         auto [lock, bRead] = XMLFields::readProperties<LockDef>( node, context );
         *this              = std::move( lock );
         bool bValid        = ConditionExpr::compile( _requires, context.getSourceLabel(), _condition, GameFlags::makeNameResolver() ) && bRead; // 람다가 잡으므로 구조적 바인딩이 아닌 변수다(C++17)
-        _listDigit.clear();
-        if ( node.hasAttribute( "code" ) == false )
-            return bValid;
-        StringUtil::forEachToken( node.getAttributeText( "code" ), XMLReadUtil::kListSeparators, [&]( string_view token )
+        // code 를 적었는데 비었으면 다이얼이 아닌 잠금으로 읽혀 아무 번호 없이 열린다. 깨진 번호(`bRead` 거짓)는 칸 읽기가 이미 알렸다.
+        const string code       = XMLFields::getFieldAttributeName( *this, _listDigit );
+        const bool   bCodeBlank = _listDigit.empty() && node.hasAttribute( code.c_str() );
+        if ( bRead && bCodeBlank )
         {
-            int32 digit = 0;
-            if ( StringUtil::parseInt( token, digit ) )
-            {
-                _listDigit.push_back( digit );
-            }
-            else
-            {
-                context.addError( "Lock.BadDigit", "lock '%#' has a bad digit '%#' in code", _id.c_str(), token );
-                bValid = false;
-            }
-        } );
-        // code 를 적었는데 비었으면 다이얼이 아닌 잠금으로 읽혀 아무 번호 없이 열린다.
-        if ( _listDigit.empty() )
-        {
-            context.addError( "Lock.EmptyCode", "lock '%#' has code=\"\" - write the digits or drop the attribute", _id.c_str() );
+            context.addError( "Lock.EmptyCode", "lock '%#' has %#=\"\" - write the digits or drop the attribute", _id.c_str(), code.c_str() );
             bValid = false;
         }
         return bValid;

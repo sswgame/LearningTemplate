@@ -477,7 +477,7 @@ SW_TEST_CASE( SurvivalHorrorTest, ItemRefusesUnknownFragment )
  */
 SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesBadDialDigit )
 {
-    SW_EXPECT_LOG( "Lock.BadDigit" );
+    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
     sw::test::declareTestFlags( { "f" } );
     SurvivalHorrorCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Lock id="a" code="1 x" flag="f"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );

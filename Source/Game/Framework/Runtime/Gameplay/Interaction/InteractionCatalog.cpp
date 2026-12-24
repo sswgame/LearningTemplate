@@ -49,16 +49,8 @@ namespace sw
             /** @brief 단계 속성(mode, prompt, montage, duration, presses, decay, maxParticipants, pairedAnimation, interactorRole, interactableRole)을 읽습니다. 빠진 속성은 @p inoutStep 의 값을 그대로 둡니다. */
             [[nodiscard]] static bool readStep( const XMLNode& node, InteractionStepDef& inoutStep, ValidationContext& context, XMLFields::AcceptAttributeFunction pfnOtherField )
             {
-                // 칸은 InteractionStepDef 의 PROPERTY(적지 않은 칸은 @p inoutStep 의 값 그대로). 페어드 애니메이션 경로 목록만 손으로 푼다.
-                const bool  bValid           = XMLFields::overlayProperties( node, inoutStep, context, pfnOtherField );
-                const utf8* pPairedAnimation = node.findAttribute( "pairedAnimation" );
-                if ( pPairedAnimation != nullptr )
-                {
-                    inoutStep._listPairedAnimationPath.clear();
-                    StringUtil::forEachToken( string_view( pPairedAnimation ), "; ", [&inoutStep]( string_view token )
-                    { inoutStep._listPairedAnimationPath.push_back( string{ token } ); } );
-                }
-                return bValid;
+                // 칸은 InteractionStepDef 의 PROPERTY(적지 않은 칸은 @p inoutStep 의 값 그대로).
+                return XMLFields::overlayProperties( node, inoutStep, context, pfnOtherField );
             }
 
             /** @brief 반응 단계의 때 범위는 뒤집히지 않아야 하고, 페어드 애니메이션을 쓰는 단계는 두 역할이 있어야 하고, 몽타주와 함께 쓰지 않습니다(둘 다 하는 쪽의 애니메이터를 재생한다). */
