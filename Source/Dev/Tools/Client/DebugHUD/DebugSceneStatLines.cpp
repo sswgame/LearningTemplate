@@ -47,25 +47,29 @@ namespace sw
                 uint32        _count{ 0 };
             };
 
-            /** @brief 레벨 하나가 쓰는 메시 메모리와 검증 오류입니다. */
+            /** @brief 레벨 하나가 쓰는 메시 · 텍스처 메모리와 검증 오류입니다. */
             struct LevelCost
             {
-                string              _name;
-                vector<const Mesh*> _listMesh; ///< 메모리를 세기 전에 겹침을 걷는다
-                uint32              _errorCount{ 0 };
-                vector<string>      _listTextureKey{}; ///< 머티리얼이 적은 텍스처의 캐시 키(겹침은 세기 전에 걷는다)
+                string                  _name;
+                vector<const Mesh*>     _listMesh; ///< 메모리를 세기 전에 겹침을 걷는다
+                uint32                  _errorCount{ 0 };
+                vector<const Material*> _listMaterial{}; ///< 텍스처를 세기 전에 겹침을 걷는다
             };
 
-            /** @brief @p pMaterial 이 적은 텍스처의 캐시 키를 더합니다. 인스턴스가 덮어쓴 텍스처는 세지 않는다. */
-            static void appendTextureKeys( const Material* pMaterial, vector<string>& outListKey )
+            /** @brief @p listMaterial 이 적은 텍스처의 캐시 키를 겹침 없이 모읍니다. 인스턴스가 덮어쓴 텍스처는 세지 않는다. */
+            static void collectTextureKeys( vector<const Material*>& inoutListMaterial, vector<string>& outListKey )
             {
-                if ( pMaterial == nullptr )
-                    return;
-                for ( const MaterialProperty& property : pMaterial->getProperties() )
+                VectorUtil::sortUnique( inoutListMaterial );
+                outListKey.clear();
+                for ( const Material* const pMaterial : inoutListMaterial )
                 {
-                    if ( MaterialPacking::isTextureType( property._type ) && property._assetPath.empty() == false )
-                        outListKey.push_back( AssetIndex::toCacheKey( property._assetPath ) );
+                    for ( const MaterialProperty& property : pMaterial->getProperties() )
+                    {
+                        if ( MaterialPacking::isTextureType( property._type ) && property._assetPath.empty() == false )
+                            outListKey.push_back( AssetIndex::toCacheKey( property._assetPath ) );
+                    }
                 }
+                VectorUtil::sortUnique( outListKey );
             }
 
             /** @brief 이름이 @p name 인 프로파일러 구간의 번호입니다. */
@@ -276,7 +280,9 @@ namespace sw
                 return;
             DebugSceneStatLinesInternal::LevelCost& cost = listCost[DebugSceneStatLinesInternal::findLevelIndex( subLevels, listCost, pComponent->getOwner().getObjectID() )];
             cost._listMesh.push_back( pMesh );
-            DebugSceneStatLinesInternal::appendTextureKeys( pComponent->getDrawMaterial(), cost._listTextureKey );
+            const Material* const pMaterial = pComponent->getDrawMaterial();
+            if ( pMaterial != nullptr )
+                cost._listMaterial.push_back( pMaterial );
         } );
         // 텍스처 크기는 캐시가 계산한 논리 바이트를 그대로 쓴다(메모리 스냅숏과 같은 수).
         unordered_map<string, uint64> mapTextureBytes;
@@ -327,9 +333,10 @@ namespace sw
             DebugSceneStatLinesInternal::addLevelLine( writer, cost._name, " triangles", listDrawCost[index]._triangleCount );
 #endif
             DebugSceneStatLinesInternal::addLevelLine( writer, cost._name, " mesh KiB", meshBytes / constant::memory::kBytesPerKilobyte );
-            VectorUtil::sortUnique( cost._listTextureKey );
+            vector<string> listTextureKey;
+            DebugSceneStatLinesInternal::collectTextureKeys( cost._listMaterial, listTextureKey );
             uint64 textureBytes = 0;
-            for ( const string& key : cost._listTextureKey )
+            for ( const string& key : listTextureKey )
             {
                 const auto found = mapTextureBytes.find( key );
                 if ( found != mapTextureBytes.end() )

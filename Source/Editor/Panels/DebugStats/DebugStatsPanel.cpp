@@ -66,7 +66,8 @@ namespace sw::editor
     {
         const uint32 sectionIndex = _viewState._sectionIndex;
         EditorChrome::setNextItemWidthColumns( DebugStatsPanelInternal::kSectionColumns );
-        const EditorMenuScope combo = EditorWidgets::beginCombo( "##debugStatsSection", _viewState._listSection[sectionIndex].c_str() );
+        // 섹션이 기본 목록 높이(8 줄)보다 많다 — 접힌 줄 없이 고르게 펼친다.
+        const EditorMenuScope combo = EditorWidgets::beginCombo( "##debugStatsSection", _viewState._listSection[sectionIndex].c_str(), ImGuiComboFlags_HeightLargest );
         EditorAutomationMarks::record( "debugStats.section" );
         if ( combo.isOpen() == false )
             return;

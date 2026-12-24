@@ -51,10 +51,19 @@
 	<EditorText value="RotatingPlatform"/>
 	<WaitUntil watch="Editor.DebugStatsRows" atMost="3" timeoutFrames="60"/>
 	<Expect watch="Editor.SelectionCount" equals="0"/>
+	<DevCommand line="camera.reset"/>
+	<DevCommand line="panel.focus scene_view"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.SceneViewOrbitDistance" atLeast="7.9"/> <!-- 새 세션의 거리 8 -->
+	<DevCommand line="panel.focus debugStats"/>
 	<EditorWaitStable/>
 	<EditorClick mark="debugStats.row.RotatingPlatform"/>
 	<WaitUntil watch="Editor.SelectionCount" equals="1" timeoutFrames="60"/>
 	<WaitUntil watch="Editor.DebugTargetFollowsSelection" is="Same" timeoutFrames="60"/>
+	<!-- 카메라가 그 자리로 옮겨 간다: 초점 반지름 2 m 의 궤도 거리 5 m. 씬 뷰가 그릴 때 적용한다 -->
+	<DevCommand line="panel.focus scene_view"/>
+	<WaitUntil watch="Editor.SceneViewOrbitDistance" atMost="5.01" timeoutFrames="60"/>
+	<Expect watch="Editor.SceneViewOrbitDistance" atLeast="4.99"/>
 	<DevCommand line="debug.target clear"/>
 	<EditorWaitStable/>
 	<Variable name="gv_editorUiScale" value="0"/>
