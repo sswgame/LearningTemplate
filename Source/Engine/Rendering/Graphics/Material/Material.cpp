@@ -605,7 +605,12 @@ namespace sw
 
     vector<string> Material::getShaderLayoutDefines() const
     {
-        return { MaterialPermutation::makeTextureCountDefine( getTextureSlotCount() ) };
+        vector<string> listDefine{ MaterialPermutation::makeTextureCountDefine( getTextureSlotCount() ) };
+        for ( const string& define : getPermutations()._listAlwaysDefine )
+        {
+            MaterialPermutation::mergeDefine( listDefine, define );
+        }
+        return listDefine;
     }
 
     shared_ptr<const ShaderReflectionData> Material::reflectMaterialSchema( RHIBackend targetFormat ) const

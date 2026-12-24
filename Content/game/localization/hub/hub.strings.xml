@@ -103,17 +103,22 @@
 				<item>game/data/monster_collector/glade.monstercollector.xml</item>
 			</origins>
 		</entry>
-		<entry key="An alcoholic drink." source="An alcoholic drink." context="Item description">
-			<origins>
-				<item>common/data/common.items.xml</item>
-			</origins>
-		</entry>
 		<entry key="Another player wins" source="Another player wins" context="TextWidget._text">
 			<origins>
 				<item>game/ui/party_arena/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Anvil" source="Anvil" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Apple" source="Apple" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Arming Sword" source="Arming Sword" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
 			</origins>
@@ -157,6 +162,23 @@
 				<item>game/ui/classic_jrpg/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Auto battle" source="Auto battle" context="ContentRuleDef._name">
+			<origins>
+				<item>game/maps/ability_arena/arena.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Back again, friend - the pond missed you."
+		       source="Back again, friend - the pond missed you."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/pixel_town/elder.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Baked Apple" source="Baked Apple" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Balls" source="Balls" context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_collector/hud.ui.xml</item>
@@ -177,6 +199,16 @@
 				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Bed" source="Bed" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Bedrock" source="Bedrock" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Bell rope" source="Bell rope" context="InvestigationSpot._name">
 			<origins>
 				<item>game/maps/court/case.scene.xml</item>
@@ -185,6 +217,11 @@
 		<entry key="Bell tower" source="Bell tower" context="InvestigationLocation._name">
 			<origins>
 				<item>game/maps/court/case.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Berry" source="Berry" context="Item name">
+			<origins>
+				<item>game/data/harvest_valley/harvest_valley.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Better than the helmet did." source="Better than the helmet did." context="Dialogue line">
@@ -217,9 +254,24 @@
 				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Bouquet" source="Bouquet" context="Item name">
+			<origins>
+				<item>game/data/harvest_valley/harvest_valley.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Bramble Sprite" source="Bramble Sprite" context="JRPG name">
 			<origins>
 				<item>game/data/classic_jrpg/classic_jrpg.jrpg.xml</item>
+			</origins>
+		</entry>
+		<entry key="Brewing Stand" source="Brewing Stand" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Bricks" source="Bricks" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Broth Bowl" source="Broth Bowl" context="Dish name">
@@ -258,6 +310,11 @@
 		<entry key="Card cost" source="Card cost" context="TextWidget._text">
 			<origins>
 				<item>game/ui/card_game/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Catfish" source="Catfish" context="Item name">
+			<origins>
+				<item>game/data/harvest_valley/harvest_valley.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Caught" source="Caught" context="TextWidget._text">
@@ -304,6 +361,21 @@
 				<item>game/ui/monster_hunt_rpg/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Coal" source="Coal" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Coal Ore" source="Coal Ore" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Cobblestone" source="Cobblestone" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Coins" source="Coins" context="TextWidget._text">
 			<origins>
 				<item>game/ui/ghost_hunt/hud.ui.xml</item>
@@ -340,6 +412,26 @@
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Copper Bar" source="Copper Bar" context="Item name">
+			<origins>
+				<item>game/data/harvest_valley/harvest_valley.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Copper Ore" source="Copper Ore" context="Item name">
+			<origins>
+				<item>game/data/harvest_valley/harvest_valley.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Crafting Table" source="Crafting Table" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Creature evolution" source="Creature evolution" context="ContentRuleDef._name">
+			<origins>
+				<item>game/maps/meadow_village/meadow.scene.xml</item>
+			</origins>
+		</entry>
 		<entry key="Credits" source="Credits" context="TextWidget._text">
 			<origins>
 				<item>game/ui/coop_scavenger/hud.ui.xml</item>
@@ -365,9 +457,24 @@
 				<item>game/ui/coop_scavenger/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Death penalty" source="Death penalty" context="ContentRuleDef._name">
+			<origins>
+				<item>game/maps/metroidvania/caverns.scene.xml</item>
+			</origins>
+		</entry>
 		<entry key="Dex" source="Dex" context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_collector/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Difficulty" source="Difficulty" context="ContentRuleDef._name">
+			<origins>
+				<item>game/maps/metroidvania/caverns.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Dirt" source="Dirt" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Do the horns suit me?" source="Do the horns suit me?" context="Dialogue line">
@@ -393,6 +500,11 @@
 		<entry key="Drawer" source="Drawer" context="InvestigationSpot._name">
 			<origins>
 				<item>game/maps/court/case.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Driftwood" source="Driftwood" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Dubious Food" source="Dubious Food" context="Item name">
@@ -422,9 +534,24 @@
 				<item>game/ui/survival_horde/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Eagle Tattoo" source="Eagle Tattoo" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Egg" source="Egg" context="Item name">
+			<origins>
+				<item>game/data/harvest_valley/harvest_valley.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Elder" source="Elder" context="Dialogue speaker name">
 			<origins>
 				<item>game/dialogue/pixel_town/elder.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Elite Warden Helm" source="Elite Warden Helm" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Ember Burst" source="Ember Burst" context="JRPG name">
@@ -445,6 +572,11 @@
 		<entry key="Ember Tome" source="Ember Tome" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Enchanting Table" source="Enchanting Table" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Enemy health" source="Enemy health" context="TextWidget._text">
@@ -477,6 +609,11 @@
 				<item>game/ui/card_game/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Energy Drink" source="Energy Drink" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Engraved on the back: the clockmaker's own mark. It opens the belfry."
 		       source="Engraved on the back: the clockmaker's own mark. It opens the belfry."
 		       context="Dialogue evidence description">
@@ -506,6 +643,11 @@
 				<item>game/ui/metroidvania/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Extended Magazine" source="Extended Magazine" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Fair-day film" source="Fair-day film" context="Dialogue evidence name">
 			<origins>
 				<item>game/dialogue/court/bell.dialogue.xml</item>
@@ -518,6 +660,26 @@
 				<item>game/ui/monster_hunt_rpg/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Fen Fang" source="Fen Fang" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Fen Hide" source="Fen Hide" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Fen Scale" source="Fen Scale" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Fen Tail" source="Fen Tail" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Fernling" source="Fernling" context="Monster name">
 			<origins>
 				<item>game/data/monster_collector/glade.monstercollector.xml</item>
@@ -528,6 +690,11 @@
 				<item>game/data/monster_collector/glade.monstercollector.xml</item>
 			</origins>
 		</entry>
+		<entry key="Field Anvil" source="Field Anvil" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Filter the wax cylinder" source="Filter the wax cylinder" context="ForensicTest._name">
 			<origins>
 				<item>game/maps/court/case.scene.xml</item>
@@ -536,6 +703,31 @@
 		<entry key="Finish!" source="Finish!" context="TextWidget._text">
 			<origins>
 				<item>game/ui/kart_racing/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Fire Bottle" source="Fire Bottle" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Fish Stew" source="Fish Stew" context="Item name">
+			<origins>
+				<item>game/data/harvest_valley/harvest_valley.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Flare Gun" source="Flare Gun" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Flash Grenade" source="Flash Grenade" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Flashed - you cannot see" source="Flashed - you cannot see" context="TextWidget._text">
+			<origins>
+				<item>game/ui/battle_royale/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Flasks" source="Flasks" context="TextWidget._text">
@@ -550,11 +742,46 @@
 				<item>game/ui/classic_jrpg/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Forged Knife" source="Forged Knife" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Frag Grenade" source="Frag Grenade" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Friendly fire" source="Friendly fire" context="ContentRuleDef._name">
+			<origins>
+				<item>game/maps/kit_demos/kit_demo_tactics.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Fuel Can" source="Fuel Can" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Furnace" source="Furnace" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="G: order - H: squad - J: target - F: support - R: rescue - V: spot - N: guard - B: swing - Z: push - X: pull"
 		       source="G: order - H: squad - J: target - F: support - R: rescue - V: spot - N: guard - B: swing - Z: push - X: pull"
 		       context="TextWidget._text">
 			<origins>
 				<item>game/ui/battlefield/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Game Meat" source="Game Meat" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Gem" source="Gem" context="Item name">
+			<origins>
+				<item>game/data/harvest_valley/harvest_valley.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Generators left" source="Generators left" context="TextWidget._text">
@@ -599,12 +826,22 @@
 				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="Grass Block" source="Grass Block" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Green Herb" source="Green Herb" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Green Shell" source="Green Shell" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Grinding Wheel" source="Grinding Wheel" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
 			</origins>
@@ -631,6 +868,21 @@
 				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Harbor Stew" source="Harbor Stew" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Hay" source="Hay" context="Item name">
+			<origins>
+				<item>game/data/harvest_valley/harvest_valley.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Healing Potion" source="Healing Potion" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Health" source="Health" context="TextWidget._text">
 			<origins>
 				<item>game/ui/survival_horde/hud.ui.xml</item>
@@ -646,12 +898,32 @@
 				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Heraldic Surcoat" source="Heraldic Surcoat" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Herbal Tonic" source="Herbal Tonic" context="Item name">
+			<origins>
+				<item>game/data/harvest_valley/harvest_valley.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Herbwife's Primer" source="Herbwife's Primer" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Hero" source="Hero" context="Dialogue speaker name">
 			<origins>
 				<item>game/dialogue/shooter_3d/mirror_talk.dialogue.xml</item>
 			</origins>
 		</entry>
 		<entry key="High Heels" source="High Heels" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Hip Pouch" source="Hip Pouch" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
 			</origins>
@@ -967,6 +1239,32 @@
 				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Inline Skates" source="Inline Skates" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Iron Bar" source="Iron Bar" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Iron Ingot" source="Iron Ingot" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Iron Ore" source="Iron Ore" context="Item name">
+			<origins>
+				<item>game/data/harvest_valley/harvest_valley.items.xml</item>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Iron Pickaxe" source="Iron Pickaxe" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Iron Shard" source="Iron Shard" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
@@ -995,6 +1293,11 @@
 		<entry key="Items" source="Items" context="TextWidget._text">
 			<origins>
 				<item>game/ui/survival_horror/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Jam" source="Jam" context="Item name">
+			<origins>
+				<item>game/data/harvest_valley/harvest_valley.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Jerky" source="Jerky" context="Item name">
@@ -1045,6 +1348,11 @@
 		<entry key="Keys" source="Keys" context="TextWidget._text">
 			<origins>
 				<item>game/ui/ghost_hunt/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Killed - watching your killer" source="Killed - watching your killer" context="TextWidget._text">
+			<origins>
+				<item>game/ui/battle_royale/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Kills" source="Kills" context="TextWidget._text">
@@ -1104,6 +1412,16 @@
 				<item>game/ui/kart_racing/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Large Egg" source="Large Egg" context="Item name">
+			<origins>
+				<item>game/data/harvest_valley/harvest_valley.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Large Milk" source="Large Milk" context="Item name">
+			<origins>
+				<item>game/data/harvest_valley/harvest_valley.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Last squad standing - you win" source="Last squad standing - you win" context="TextWidget._text">
 			<origins>
 				<item>game/ui/battle_royale/hud.ui.xml</item>
@@ -1112,6 +1430,11 @@
 		<entry key="Lathe" source="Lathe" context="InvestigationSpot._name">
 			<origins>
 				<item>game/maps/court/case.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Lava Bucket" source="Lava Bucket" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Leaf Slap" source="Leaf Slap" context="Monster name">
@@ -1127,6 +1450,21 @@
 		<entry key="Learn (3)   Mutagen (4)" source="Learn (3)   Mutagen (4)" context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_hunt_rpg/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Leather" source="Leather" context="Item name">
+			<origins>
+				<item>game/data/harvest_valley/harvest_valley.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Leaves" source="Leaves" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Lever" source="Lever" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Life" source="Life" context="TextWidget._text">
@@ -1183,9 +1521,24 @@
 				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="Marigold" source="Marigold" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Marigold Tonic" source="Marigold Tonic" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Masterwork Blade" source="Masterwork Blade" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Mayonnaise" source="Mayonnaise" context="Item name">
+			<origins>
+				<item>game/data/harvest_valley/harvest_valley.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Mech destroyed - special picks the next mech"
@@ -1193,6 +1546,11 @@
 		       context="TextWidget._text">
 			<origins>
 				<item>game/ui/mech_arena/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Milk" source="Milk" context="Item name">
+			<origins>
+				<item>game/data/harvest_valley/harvest_valley.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Mind the pond - nobody swims in it." source="Mind the pond - nobody swims in it." context="Dialogue line">
@@ -1225,6 +1583,11 @@
 				<item>game/ui/monster_collector/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Mushroom" source="Mushroom" context="Item name">
+			<origins>
+				<item>game/data/harvest_valley/harvest_valley.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Next day (Enter)" source="Next day (Enter)" context="TextWidget._text">
 			<origins>
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
@@ -1255,6 +1618,11 @@
 		<entry key="Nudge" source="Nudge" context="Monster name">
 			<origins>
 				<item>game/data/monster_collector/glade.monstercollector.xml</item>
+			</origins>
+		</entry>
+		<entry key="Oak Log" source="Oak Log" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Oath Sigil" source="Oath Sigil" context="Item name">
@@ -1315,6 +1683,16 @@
 				<item>game/dialogue/court/trial.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="Padded Vest" source="Padded Vest" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Pelt" source="Pelt" context="Item name">
+			<origins>
+				<item>game/data/harvest_valley/harvest_valley.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="People left" source="People left" context="TextWidget._text">
 			<origins>
 				<item>game/ui/battle_royale/hud.ui.xml</item>
@@ -1328,6 +1706,11 @@
 		<entry key="Place" source="Place" context="TextWidget._text">
 			<origins>
 				<item>game/ui/kart_racing/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Planks" source="Planks" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Points" source="Points" context="TextWidget._text">
@@ -1379,6 +1762,11 @@
 				<item>game/maps/harvest_valley/farm.scene.xml</item>
 			</origins>
 		</entry>
+		<entry key="Pressure Sensor" source="Pressure Sensor" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Price" source="Price" context="TextWidget._text">
 			<origins>
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
@@ -1404,6 +1792,11 @@
 				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Quilted Aketon" source="Quilted Aketon" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Quota left" source="Quota left" context="TextWidget._text">
 			<origins>
 				<item>game/ui/coop_scavenger/hud.ui.xml</item>
@@ -1417,6 +1810,21 @@
 		<entry key="Quota missed" source="Quota missed" context="TextWidget._text">
 			<origins>
 				<item>game/ui/coop_scavenger/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Rail" source="Rail" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Rail Cart" source="Rail Cart" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Raw Meat" source="Raw Meat" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Ready, Your Honor." source="Ready, Your Honor." context="Dialogue choice">
@@ -1466,9 +1874,19 @@
 				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Rifle Scope" source="Rifle Scope" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Ripplet" source="Ripplet" context="Monster name">
 			<origins>
 				<item>game/data/monster_collector/glade.monstercollector.xml</item>
+			</origins>
+		</entry>
+		<entry key="Riveted Hauberk" source="Riveted Hauberk" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Root Grip" source="Root Grip" context="Monster name">
@@ -1511,9 +1929,49 @@
 				<item>game/ui/asymmetric_horror/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Sage Warden Helm" source="Sage Warden Helm" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Sail Cloth" source="Sail Cloth" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Salvage Blade" source="Salvage Blade" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Salvage Bow" source="Salvage Bow" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Salvage Spear" source="Salvage Spear" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Sand" source="Sand" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Sardine" source="Sardine" context="Item name">
+			<origins>
+				<item>game/data/harvest_valley/harvest_valley.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Score" source="Score" context="TextWidget._text">
 			<origins>
 				<item>game/ui/rhythm/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Scrap Metal" source="Scrap Metal" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Scrap on the ship" source="Scrap on the ship" context="TextWidget._text">
@@ -1573,6 +2031,11 @@
 				<item>game/ui/monster_hunt_rpg/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Signal Wire" source="Signal Wire" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Simmered Dish" source="Simmered Dish" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
@@ -1593,9 +2056,34 @@
 				<item>game/ui/monster_hunt_rpg/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Slick Back" source="Slick Back" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Small Ale" source="Small Ale" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Small brass key" source="Small brass key" context="Dialogue evidence name">
 			<origins>
 				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Smith's Breastplate" source="Smith's Breastplate" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Smoke Grenade" source="Smoke Grenade" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Snow" source="Snow" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Something fights back" source="Something fights back" context="TextWidget._text">
@@ -1669,9 +2157,45 @@
 				<item>game/maps/court/case.scene.xml</item>
 			</origins>
 		</entry>
+		<entry key="Stetson" source="Stetson" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Stick" source="Stick" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Sticky Piston" source="Sticky Piston" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Stock" source="Stock" context="TextWidget._text">
 			<origins>
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Stone" source="Stone" context="Item name">
+			<origins>
+				<item>game/data/harvest_valley/harvest_valley.items.xml</item>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Stone Mortar" source="Stone Mortar" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Stone Pickaxe" source="Stone Pickaxe" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Stubborn Blade" source="Stubborn Blade" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Sturdy Herb" source="Sturdy Herb" context="Item name">
@@ -1723,6 +2247,11 @@
 				<item>game/ui/battlefield/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Suppressor" source="Suppressor" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Take the offer (J)   Ask for more (K)"
 		       source="Take the offer (J)   Ask for more (K)"
 		       context="TextWidget._text">
@@ -1730,10 +2259,20 @@
 				<item>game/ui/monster_hunt_rpg/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Taming Rope" source="Taming Rope" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Target" source="Target" context="TextWidget._text">
 			<origins>
 				<item>game/ui/battlefield/hud.ui.xml</item>
 				<item>game/ui/classic_jrpg/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Targeting Core" source="Targeting Core" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Tattered Cape" source="Tattered Cape" context="Item name">
@@ -1943,6 +2482,11 @@
 				<item>game/ui/party_arena/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Torch" source="Torch" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Toxicity" source="Toxicity" context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_hunt_rpg/hud.ui.xml</item>
@@ -1958,6 +2502,11 @@
 				<item>game/ui/survival_horde/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Travel Backpack" source="Travel Backpack" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Travel Cape" source="Travel Cape" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
@@ -1966,6 +2515,7 @@
 		<entry key="Trout" source="Trout" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
+				<item>game/data/harvest_valley/harvest_valley.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Turn" source="Turn" context="TextWidget._text">
@@ -2052,6 +2602,11 @@
 				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Water Bucket" source="Water Bucket" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Wave" source="Wave" context="TextWidget._text">
 			<origins>
 				<item>game/ui/survival_horde/hud.ui.xml</item>
@@ -2062,6 +2617,16 @@
 				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="Wayfarer's Cordial" source="Wayfarer's Cordial" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Wayward Compass" source="Wayward Compass" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="We need more time." source="We need more time." context="Dialogue choice">
 			<origins>
 				<item>game/dialogue/court/trial.dialogue.xml</item>
@@ -2070,6 +2635,11 @@
 		<entry key="Wear gear (Q)" source="Wear gear (Q)" context="TextWidget._text">
 			<origins>
 				<item>game/ui/classic_jrpg/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Wedding Ring" source="Wedding Ring" context="Item name">
+			<origins>
+				<item>game/data/harvest_valley/harvest_valley.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Welcome to Dry Gulch." source="Welcome to Dry Gulch." context="SequenceTrackItem._text">
@@ -2105,6 +2675,7 @@
 		<entry key="Wild Herb" source="Wild Herb" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
+				<item>game/data/harvest_valley/harvest_valley.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Window ledge" source="Window ledge" context="InvestigationSpot._name">
@@ -2125,6 +2696,16 @@
 		<entry key="Wood Log" source="Wood Log" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Wood Plank" source="Wood Plank" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Wooden Pickaxe" source="Wooden Pickaxe" context="Item name">
+			<origins>
+				<item>game/data/voxel_craft/voxel_craft.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Wound" source="Wound" context="TextWidget._text">
@@ -2215,8 +2796,107 @@
 				<item>game/ui/battle_royale/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="destroy the enemy Command Center"
+		       source="destroy the enemy Command Center"
+		       context="SkirmishTrigger._message">
+			<origins>
+				<item>game/maps/star_skirmish/skirmish.scene.xml</item>
+			</origins>
+		</entry>
 		<entry key="mail.parcel" source="Parcel" context="Mail title" />
 		<entry key="mail.parcel.lost" source="A parcel was lost" context="Mail title" />
 		<entry key="mail.reward" source="Reward" context="Mail title" />
+		<entry key="reinforcements have arrived" source="reinforcements have arrived" context="SkirmishTrigger._message">
+			<origins>
+				<item>game/maps/star_skirmish/skirmish.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="the enemy Command Center is gone"
+		       source="the enemy Command Center is gone"
+		       context="SkirmishTrigger._message">
+			<origins>
+				<item>game/maps/star_skirmish/skirmish.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="그건 좀 심했어." source="그건 좀 심했어." context="BarkLineDef._lineID">
+			<origins>
+				<item>game/maps/velmora/vale.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="껍질 병사" source="껍질 병사" context="BarkLineDef._speaker">
+			<origins>
+				<item>game/maps/velmora/vale.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="내가 붙잡을게!" source="내가 붙잡을게!" context="BarkLineDef._lineID">
+			<origins>
+				<item>game/maps/velmora/vale.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="누가 당했어." source="누가 당했어." context="BarkLineDef._lineID">
+			<origins>
+				<item>game/maps/velmora/vale.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="동행" source="동행" context="BarkLineDef._speaker">
+			<origins>
+				<item>game/maps/velmora/vale.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="마을 씨앗" source="마을 씨앗" context="AdventureTomeBoardComponent._regionName">
+			<origins>
+				<item>game/maps/hub/hub.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="반짝이는 걸 찾았네." source="반짝이는 걸 찾았네." context="BarkLineDef._lineID">
+			<origins>
+				<item>game/maps/velmora/vale.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="병동 기록" source="병동 기록" context="VoiceLogComponent._speaker">
+			<origins>
+				<item>game/maps/shooter_3d/ward.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="살살 해." source="살살 해." context="BarkLineDef._lineID">
+			<origins>
+				<item>game/maps/velmora/vale.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="언덕 씨앗" source="언덕 씨앗" context="CollectibleComponent._displayName">
+			<origins>
+				<item>game/maps/hub/hub.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="열렸어!" source="열렸어!" context="BarkLineDef._lineID">
+			<origins>
+				<item>game/maps/velmora/vale.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="우물가 씨앗" source="우물가 씨앗" context="CollectibleComponent._displayName">
+			<origins>
+				<item>game/maps/hub/hub.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="울타리 밑 씨앗" source="울타리 밑 씨앗" context="CollectibleComponent._displayName">
+			<origins>
+				<item>game/maps/hub/hub.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="이쪽이다!" source="이쪽이다!" context="BarkLineDef._lineID">
+			<origins>
+				<item>game/maps/velmora/vale.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="잘 받았어." source="잘 받았어." context="BarkLineDef._lineID">
+			<origins>
+				<item>game/maps/velmora/vale.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="저기 있다!" source="저기 있다!" context="BarkLineDef._lineID">
+			<origins>
+				<item>game/maps/velmora/vale.scene.xml</item>
+			</origins>
+		</entry>
 	</entries>
 </SourceStringTable>

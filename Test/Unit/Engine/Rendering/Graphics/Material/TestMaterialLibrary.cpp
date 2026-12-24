@@ -119,7 +119,7 @@ SW_TEST_CASE( MaterialLibraryTest, FeatureCombinationsMatchTheirRenderState )
  * @brief [MaterialLibraryTest] terrain.hlsl 을 쓰는 엔진 머티리얼은 모두 정점 변형(MATERIAL_VERTEX_DEFORM)을 켠다
  * @details 셰이더 경로는 `_base` 로 물려받을 수 있어(terrain_geomorph) 글이 아니라 읽은 머티리얼로 가른다.
  *          terrain.hlsl 은 표면 변형 층으로 정점을 내린다 — 정의가 빠진 지형 머티리얼은 깊이 프리패스에 남아 내린 정점과 프리패스 깊이가 어긋난다.
- *          셰이더의 #error 로는 막지 않는다: 머티리얼 상수 레이아웃 리플렉션(`Material::reflectMaterialSchema`)은 텍스처 칸 수만 정의해 컴파일하므로(`getShaderLayoutDefines`) 그 컴파일이 실패하면
+ *          셰이더의 #error 로는 막지 않는다: 머티리얼 상수 레이아웃 리플렉션(`Material::reflectMaterialSchema`)은 텍스처 칸 수와 `_alwaysDefines` 만 정의해 컴파일하므로(`getShaderLayoutDefines`) 그 컴파일이 실패하면
  *          머티리얼 바이트가 비워진다. 그래서 데이터(.material)에서 본다.
  */
 SW_TEST_CASE( MaterialLibraryTest, TerrainMaterialsDeformVertices )

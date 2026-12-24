@@ -9,7 +9,7 @@
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Voxel.OnGround" equals="1" timeoutFrames="120"/>
 	<MouseDelta x="0" y="300"/>
-	<WaitUntil watch="Voxel.ControlPitch" atMost="-0.6" timeoutFrames="30"/>
+	<WaitUntil watch="Pawn.ControlPitch" target="Player" atMost="-0.6" timeoutFrames="30"/>
 	<Expect watch="Voxel.IsNight" equals="0"/>
 	<Expect watch="Voxel.Health" equals="20"/>
 	<WaitUntil watch="Voxel.Hunger" atMost="19.8" timeoutFrames="360"/>

@@ -270,7 +270,7 @@ namespace sw
     struct AccountSanctionReply
     {
         REFLECT_BODY();
-        PROPERTY()
+        PROPERTY( MaxCount = ServiceSanctionState::kMaxSanctionCount )
         vector<AccountSanctionView> _listSanction{};
         PROPERTY()
         int32 _maxAppealCount{ 0 };

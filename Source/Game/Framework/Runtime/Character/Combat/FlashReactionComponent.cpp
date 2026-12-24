@@ -90,6 +90,20 @@ namespace sw
         Component::onEndPlay();
     }
 
+    SpawnStateReset FlashReactionComponent::resetToSpawnState()
+    {
+        _blindLeft = 0.0f;
+        _blindPeak = 0.0f;
+        _deafLeft  = 0.0f;
+        _deafPeak  = 0.0f;
+        refreshValues();
+        GameObjectManager* pManager = findMutableManager();
+        if ( pManager != nullptr && _bPresented == SW_TRUE )
+            present( *pManager );
+        _bShakePending = SW_FALSE;
+        return SpawnStateReset::Reset;
+    }
+
     void FlashReactionComponent::applyFlash( float32 screenIntensity, float32 deafness )
     {
         FlashReactionInternal::raise( screenIntensity, _blindDuration, _blindness, _blindPeak, _blindLeft );

@@ -10,6 +10,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
@@ -193,7 +194,7 @@ namespace sw
         PROPERTY( Min = 0.1 )
         float32 _reach{ 3.0f };
         PROPERTY( Min = 1.0, Max = 180.0 )
-        float32 _halfAngle{ 60.0f };
+        Radians _halfAngle{ Radians::fromDegrees( 60.0f ) };
         PROPERTY( Min = 0.1, Units = s )
         Duration _windup{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = 0.1, Units = s )

@@ -28,8 +28,8 @@ from assets.asset_reference_scan import (CONFIG_PATH, MISSING_TABLE_MESSAGE, Ref
                                          extract_config_patterns, extract_references, find_undeclared_path_values, is_checked_path, is_config_referrer, list_pattern_files,
                                          find_field_table, list_referrers, load_config, make_asset_set, read_staged_texts)
 from lint.index_cache import Facts, get_index_keys, open_facts
-from lint.lint_rule import LintRule, RulePart
-from lint.lint_scope import LintScope, read_staged_renames
+from lint.lint_rule import LintRule, RulePart, SourceFile
+from lint.lint_scope import LintScope, read_staged_renames, read_text
 from lint.rule_tables import Baseline, read_table
 
 NAMING_WORDS_FILE = "Config/Rules/Lint/NamingWords.json"   # 주인은 naming-words 규칙이다(inputs 에 적지 않는다). 새 낱말이 이미 있던 이름을 나누게 되면 저장소 전체 린트가 잡는다
@@ -414,6 +414,33 @@ class LayerPart(RulePart):
                                                                             ("game", "editor"), ("game", "dev"), ("engine", "dev")))
 
 
+CATALOG_TABLE_FILE = "Content/engine/settings/datacatalogreferences.xml"
+CATALOG_ROOT = re.compile(r'kXMLRootName\s*=\s*"(\w+)"')
+
+
+def find_missing_cooked_rows(map_root: Mapping[str, list[str]], table_text: str) -> list[str]:
+    set_cooked = set(re.findall(r'<Cooked root="(\w+)"', table_text))
+    return [f"{path}: 카탈로그 루트 <{root}> 에 `<Cooked root>` 줄이 {CATALOG_TABLE_FILE} 에 없다 — 첫 읽기가 XMLCatalog.RootNotCooked 로 실패한다"
+            for path, list_root in map_root.items() for root in list_root if root not in set_cooked]
+
+
+class CookedRootPart(RulePart):
+    """`XMLCatalog` 루트마다 쿠킹 줄이 있는가. 런타임은 그 카탈로그를 처음 읽을 때야 알려서, 읽는 테스트가 없으면 배포까지 남는다."""
+
+    key = "cookedRoot"
+    roots = ("Source/",)
+    suffixes = (".h",)
+
+    def inspect(self, file: SourceFile) -> list[str]:
+        return CATALOG_ROOT.findall(file.text) if "XMLCatalog<" in file.text else []
+
+    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
+        return find_missing_cooked_rows(found,read_text(self.root / CATALOG_TABLE_FILE) or "") if found else []
+
+    def self_check(self) -> None:
+        assert len(find_missing_cooked_rows({"a.h": ["A", "B"]}, '<Cooked root="A"/>')) == 1
+
+
 class AssetsRule(LintRule):
     id = "assets"
     group = "참조"
@@ -421,8 +448,8 @@ class AssetsRule(LintRule):
     why_not_type = ("정체성은 곁 .meta 의 글이라 형식이 말하지 못하고, 글로 남는 참조(CMake · 명령 줄 · 정체성 없는 폴더 · 작업 사본)가 있는지도 형식이 말하지 못한다"
                     "(고치는 것은 `asset-ids --fix` · `move-asset`). 에셋 자리는 파일 경로라 형식이 말하지 못한다")
     tables = ("Baseline",)
-    inputs = ("Config/Dev/AssetIdentity.json", "Config/Dev/AssetReferenceFields.json", CONTENT_FOLDERS_FILE)
-    parts = (IdentityPart, ReferencePart, PlacementPart, SnakeCasePart, LayerPart)
+    inputs = ("Config/Dev/AssetIdentity.json", "Config/Dev/AssetReferenceFields.json", CONTENT_FOLDERS_FILE, CATALOG_TABLE_FILE)
+    parts = (IdentityPart, ReferencePart, PlacementPart, SnakeCasePart, LayerPart, CookedRootPart)
     baseline_comment = ("Content 배치 이전 기준선(assets 의 placement) — ContentFolders.json 규칙 밖에 있는 옛 자리. 옮기면 `py -3 -m Scripts lint assets --ratchet` 으로 줄을 지운다. "
                         "새 줄을 더하지 않는다(새 파일은 규칙 자리에 둔다).")
 

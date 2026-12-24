@@ -9,9 +9,9 @@
 	<Tap slot="Key.A" hold="20"/>
 	<WaitUntil watch="Object.Property" target="Player" key="SizePowerComponent._glideCount" atLeast="1" timeoutFrames="90"/>
 	<Expect watch="Object.Property" target="Player" key="SizePowerComponent._glideCount" equals="1"/>
-	<Wait frames="30"/>
+	<AdvanceSimulation frames="30"/>
 	<Tap slot="Key.Space" hold="12"/>
-	<Wait frames="8"/>
+	<AdvanceSimulation frames="8"/>
 	<Tap slot="Key.Space" hold="4"/>
 	<WaitUntil watch="Traversal.Mode" target="Player" is="Glide" timeoutFrames="30"/>
 	<Expect watch="Traversal.Mode" target="Player" is="Glide"/>

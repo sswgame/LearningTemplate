@@ -12,6 +12,6 @@
 	<WaitUntil watch="Object.Property" target="Shelter" key="HordeSpawnerComponent._spawnedCount" equals="300" timeoutFrames="900"/>
 	<WaitUntil watch="Needs.LowestRatio" target="Defender" atMost="0.5" timeoutFrames="1800"/>
 	<!-- 긴장도 페이싱: 몰린 Outpost 는 쉼 단계를 거친다 -->
-	<WaitUntil watch="Horde.Phase" target="Outpost" equals="Relax" timeoutFrames="1800"/>
+	<WaitUntil watch="Horde.Phase" target="Outpost" is="Relax" timeoutFrames="1800"/>
 	<Pass/>
 </Scenario>

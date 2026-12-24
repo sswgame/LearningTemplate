@@ -324,17 +324,17 @@ namespace sw
         if ( bSharedGroup == false )
             return nullopt;
 
-        // 진화 전 형태를 거슬러 간다. 종 수만큼만 돌아 순환 데이터에서도 멈춘다.
+        // 진화 전 형태를 거슬러 간다. 여러 종이 같은 종으로 진화하면 카탈로그에서 먼저 적은 종이 조상이다. 종 수만큼만 돌아 순환 데이터에서도 멈춘다.
         hashed_string baseID = first._speciesID;
         for ( size_t step = 0; step < catalog.getSpecies().size(); ++step )
         {
             const hashed_string previous = baseID;
             for ( const MonsterSpeciesDef& species : catalog.getSpecies() )
             {
-                for ( const EvolutionDef& evolution : species._listEvolution )
+                if ( VectorUtil::findBy<&EvolutionDef::_targetID>( species._listEvolution, previous ) != nullptr )
                 {
-                    if ( evolution._targetID == previous )
-                        baseID = species._id;
+                    baseID = species._id;
+                    break;
                 }
             }
             if ( baseID == previous )

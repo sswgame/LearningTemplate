@@ -99,7 +99,7 @@ namespace sw
         float3 _playerHalfExtent{ 0.35f, 0.45f, 0.35f };
         PROPERTY( Required, Category = "View", DisplayName = "Player Color" )
         SRGBColor _playerColor{};
-        PROPERTY( Category = "View", DisplayName = "Cutscene Center", Tooltip = "World position of the middle of the cutscene pixel art", Units = m )
+        PROPERTY( Category = "View", DisplayName = "Cutscene Center", Tooltip = "World position of the middle of the cutscene art", Units = m )
         float2 _cutsceneCenter{ 12.0f, 7.0f };
         PROPERTY( Category = "View", DisplayName = "Cutscene Pixel Size", Min = 0.05, Units = m )
         float32 _cutscenePixel{ 0.3f };

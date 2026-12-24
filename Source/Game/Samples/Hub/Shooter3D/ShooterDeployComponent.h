@@ -26,9 +26,10 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( RuntimeState )
+        // 상태 칸 목록(`_listPlacement`)의 원소라 칸마다 역할을 달지 않는다(안쪽 구조체는 Transient 가 아닌 칸을 모두 싣는다).
+        PROPERTY()
         GameObjectHandle _object{};
-        PROPERTY( RuntimeState )
+        PROPERTY()
         uint32 _corpseNetID{ 0 }; ///< 부비트랩을 건 적의 복제 객체 번호(0 은 없음)
     };
 

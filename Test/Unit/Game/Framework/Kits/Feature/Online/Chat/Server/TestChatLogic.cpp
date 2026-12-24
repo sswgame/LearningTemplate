@@ -480,7 +480,7 @@ SW_TEST_CASE( ChatLogicTest, ScopedMuteAppliesOnlyToItsScope )
     MemoryServiceDatabase database;
     ChatFixture           rig( database, nullptr, kServerA, ChatTestUtil::makeOpenSettings() );
     ServiceSanctionState  state;
-    SW_REQUIRE_TRUE( ServiceSanction::setScoped( state, ServiceScopedSanctionKind::ChatMute, "channel.1", kNow + Duration::fromMilliseconds( 5000 ), kNow ) );
+    SW_REQUIRE_TRUE( ServiceSanction::setScoped( state, ServiceScopedSanctionKind::ChatMute, ChatChannelID::makeChannel( 1 ), kNow + Duration::fromMilliseconds( 5000 ), kNow ) );
     ServiceTransaction transaction;
     ServiceSanction::stageWrite( transaction, kAlice, state );
     SW_REQUIRE_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );

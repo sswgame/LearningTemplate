@@ -94,7 +94,7 @@ namespace sw
      *          따라잡을 수 없거나 닿지 않는 대상에는 쏘지 않는다. 날아가는 중인 탄은 값 목록(`ProjectileSimulation`)이고 상태로 싣는다(자리는 절대) — 불러온 뒤에도 날아와 맞는다.
      *          날아가는 탄은 걸음마다 막는 것을 본다(`TurretShotWorld`) — 쏜 뒤 끼어든 벽에 맞아 끝난다.
      */
-    REFLECT( Category = "Gimmick", DisplayName = "Turret", Tooltip = "Picks the nearest visible tagged target, turns, fires hitscan shots" )
+    REFLECT( TickMode = Main, Category = "Gimmick", DisplayName = "Turret", Tooltip = "Picks the nearest visible tagged target, turns, fires hitscan shots" )
     class SW_GAME_API TurretComponent : public Component
     {
     public:

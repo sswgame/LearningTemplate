@@ -32,7 +32,7 @@ namespace
         xml += gate;
         xml += R"(<Class id="a" name="a" tripodTree="t" maxHealth="200" speed="5">
                 <Skill id="hit" damage="30" stagger="10" range="8" cooldown="1" destruction="0"><Tripod node="strong"/><Tripod node="swift"/></Skill>
-                <Skill id="counter" damage="10" stagger="5" range="8" cooldown="1" destruction="0" bCounter="true"><Tripod node="deep"/></Skill>
+                <Skill id="counter" damage="10" stagger="5" range="8" cooldown="1" destruction="0" counter="true"><Tripod node="deep"/></Skill>
             </Class>
             <Engraving id="grudge" maxLevel="3"><Stats damage="0.1"/></Engraving>
         </BossRaidCatalog>)";
@@ -70,7 +70,7 @@ namespace
     constexpr const utf8* kShortGate = R"(<Gate id="g" turnRate="2" enrageTime="300" patternInterval="1" revives="1">
         <Health maxHealth="900" poiseMax="60" poiseBreakDuration="2"/>
         <Strike counterWindow="0.6"><Part name="horn" zone="High" breakHealth="40"/></Strike>
-        <Pattern id="slam" aim="Front" shape="Sector" radius="6" halfAngle="55" windup="1.4" damage="10" bCounterable="true"/>
+        <Pattern id="slam" aim="Front" shape="Sector" radius="6" halfAngle="55" windup="1.4" damage="10" counterable="true"/>
         <Gimmick id="shelter" kind="Position" healthBelow="0.5" duration="8" radius="1.8"/>
     </Gate>)";
 } // namespace
@@ -128,7 +128,7 @@ SW_TEST_CASE( BossRaidEncounterTest, CounterInTheWindowCancelsTheAttack )
     constexpr const utf8* kCounterGate = R"(<Gate id="g" turnRate="2" enrageTime="300" patternInterval="1">
         <Health maxHealth="100000"/>
         <Strike counterWindow="0.6"/>
-        <Pattern id="slam" aim="Front" shape="Sector" radius="6" halfAngle="55" windup="1.4" damage="0" bCounterable="true"/>
+        <Pattern id="slam" aim="Front" shape="Sector" radius="6" halfAngle="55" windup="1.4" damage="0" counterable="true"/>
     </Gate>)";
     Raid raid;
     SW_REQUIRE_TRUE( raid.open( kCounterGate ) );

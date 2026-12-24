@@ -160,7 +160,7 @@ namespace sw
         DataPath _worldScene;
         PROPERTY( Category = "World", DisplayName = "World Position", Tooltip = "Where the sub-level is placed (absolute, meters)", Units = m )
         float3 _worldPosition{};
-        PROPERTY( Category = "World", DisplayName = "World Rotation", Tooltip = "Rotation of the placed sub-level (radians)" )
+        PROPERTY( Category = "World", DisplayName = "World Rotation", Tooltip = "Rotation of the placed sub-level (radians)", Units = rad )
         float3 _worldRotation{};
         PROPERTY( Category = "World", DisplayName = "Exit Name", Tooltip = "Exit object name inside that world; used instead of Destination" )
         string _exitName{};

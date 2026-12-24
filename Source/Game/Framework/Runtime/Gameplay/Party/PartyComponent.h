@@ -66,9 +66,9 @@ namespace sw
         hashed_string _id{};
         PROPERTY()
         PartyMemberKind _kind{ PartyMemberKind::Companion };
-        PROPERTY( Tooltip = "Condition to recruit (flag names, reputation(x), questDone(x)); empty is always" )
+        PROPERTY( Tooltip = "Condition to recruit (flag names, reputation(x), questDone(x)); empty is always", Meta = "NotLocalizable" )
         string _recruitWhen{};
-        PROPERTY( Tooltip = "While true the member leaves the party; empty is never" )
+        PROPERTY( Tooltip = "While true the member leaves the party; empty is never", Meta = "NotLocalizable" )
         string _leaveWhen{};
         PROPERTY( Tooltip = "Quest to complete before this member can be recruited; failing it follows the quest retry policy" )
         CatalogKey<QuestDef> _recruitQuest{};
@@ -78,7 +78,7 @@ namespace sw
         AssetRef<PrefabAsset> _aiPrefab;
         PROPERTY( Tooltip = "Effect the member keeps on its owner (give it a short duration: it is applied again while the member is out)" )
         CatalogKey<AbilityEffectDef> _buffEffect{};
-        PROPERTY( Tooltip = "Condition for the co-op skill (reputationTier(x) >= n); empty is always" )
+        PROPERTY( Tooltip = "Condition for the co-op skill (reputationTier(x) >= n); empty is always", Meta = "NotLocalizable" )
         string _coopWhen{};
         PROPERTY( Tooltip = "Co-op skill effect kept on the owner while the member is out and the co-op condition holds (short duration, grants abilities)" )
         CatalogKey<AbilityEffectDef> _coopEffect{};

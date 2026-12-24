@@ -469,11 +469,25 @@ namespace sw
         // 흔들리는 갑판에서 떴다 내렸다 할 때마다 그렇게 앞서 나가 선원이 배보다 빨리 가 떨어졌다(boat). 이번 스텝의 발사만 남긴다.
         if ( _state._bGrounded && bLaunched == false )
             _airVelocity = float3{};
-        float3 moveVelocity = _walkVelocity + _fieldVelocity + surface + _airVelocity;
         // 서 있으면 떨어지는 속도를 지우고, 떠 있으면 중력을 쌓는다(필드의 중력 배율 · 부력 · 가속 · 저항). 점프는 그 위에 덮는다.
         if ( _state._bGrounded && _verticalSpeed < 0.0f )
             _verticalSpeed = 0.0f;
-        _verticalSpeed += gravityY * _gravityScale * field._gravityScale * fixedDeltaTime;
+        // 중력은 몸이 아직 도는 중이어도 필드의 아래로 바로 든다(언리얼 CMC 의 중력 방향). 몸의 아래를 따르면 도는 동안 옆으로 밀려 행성 아랫면에 내려앉지 못한다.
+        const float32 gravityStep = gravityY * _gravityScale * field._gravityScale * fixedDeltaTime;
+        if ( _gravityFrame == quaternion{} )
+        {
+            _verticalSpeed += gravityStep;
+        }
+        else
+        {
+            const bool   bNoFieldUp   = field._gravityUp.getLengthSquared() <= MathUtil::kEpsilon;
+            const float3 worldUp      = bNoFieldUp ? float3{ 0.0f, 1.0f, 0.0f } : field._gravityUp.normalize();
+            const float3 localGravity = toGravityLocal( worldUp * gravityStep );
+            _verticalSpeed += localGravity._y;
+            if ( _state._bGrounded == false )
+                _airVelocity = _airVelocity + float3{ localGravity._x, 0.0f, localGravity._z };
+        }
+        float3 moveVelocity = _walkVelocity + _fieldVelocity + surface + _airVelocity;
         _verticalSpeed += ( field.computeBuoyancy( MathUtil::abs( gravityY ), kBodyDensity ) + acceleration._y ) * fixedDeltaTime;
         if ( field._drag > 0.0f )
             _verticalSpeed += ( flow._y - _verticalSpeed ) * MathUtil::saturate( field._drag * fixedDeltaTime );

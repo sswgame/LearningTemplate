@@ -740,7 +740,7 @@ namespace sw
         shape._kind        = pattern._shape;
         shape._radius      = pattern._radius;
         shape._innerRadius = pattern._innerRadius;
-        shape._halfAngle   = Radians::fromDegrees( pattern._halfAngle );
+        shape._halfAngle   = pattern._halfAngle;
         shape._width       = pattern._width;
         const float2 delta = point - _patternOrigin;
         return shape.contains( delta.dot( BossRaidEncounterInternal::computeRight( _patternForward ) ), delta.dot( _patternForward ) );

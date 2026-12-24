@@ -34,12 +34,12 @@
 	<!-- 가판대에서 사료를 사고 닭을 돌본다: 쓰다듬기 → 먹이. 하룻밤을 넘기면 농부는 집 앞에서 깬다 -->
 	<DevCommand line="farm.goto FarmGameMode hay"/>
 	<Action name="Farm.Interact"/>
-	<WaitUntil watch="FarmLife.ItemCount" target="hay" equals="1" timeoutFrames="10"/>
+	<WaitUntil watch="FarmLife.ItemCount" key="hay" equals="1" timeoutFrames="10"/>
 	<DevCommand line="farm.goto FarmGameMode chicken"/>
 	<Action name="Farm.Interact"/>
 	<WaitUntil watch="Reputation.Value" target="chicken" equals="10" timeoutFrames="10"/>
 	<Action name="Farm.Interact"/>
-	<WaitUntil watch="FarmLife.ItemCount" target="hay" equals="0" timeoutFrames="10"/>
+	<WaitUntil watch="FarmLife.ItemCount" key="hay" equals="0" timeoutFrames="10"/>
 	<AdvanceGameTime hours="24"/>
 	<WaitUntil watch="Clock.Day" equals="1" timeoutFrames="10"/>
 	<DevCommand line="farm.goto FarmGameMode chicken"/>

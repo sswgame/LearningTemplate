@@ -9,7 +9,7 @@
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Voxel.OnGround" equals="1" timeoutFrames="120"/>
 	<MouseDelta x="0" y="300"/>
-	<WaitUntil watch="Voxel.ControlPitch" atMost="-0.6" timeoutFrames="30"/>
+	<WaitUntil watch="Pawn.ControlPitch" target="Player" atMost="-0.6" timeoutFrames="30"/>
 	<Expect watch="Voxel.Creative" equals="0"/>
 
 	<!-- 첫 칸을 가방의 돌 곡괭이와 맞바꾼다. -->

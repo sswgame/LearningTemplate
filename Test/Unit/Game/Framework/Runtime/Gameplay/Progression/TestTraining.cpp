@@ -33,7 +33,6 @@ namespace
 
         TrainingFixture()
         {
-            (void)_catalog.loadFromDetachedText( "<AbilityCatalog/>", "training test abilities" );
             GameObject* const pDummyObject = _manager.createGameObject( hashed_string( "Dummy" ) );
             _pDummyAbility                 = pDummyObject->addComponent<AbilitySystemComponent>();
             _pDummyAbility->setCatalog( &_catalog );

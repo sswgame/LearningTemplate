@@ -1,0 +1,13 @@
+<TranslationMemory culture="ko">
+	<entries>
+		<entry source="Erase" text="지우기" />
+		<entry source="Open a skirmish scene with a tile map to edit its placements"
+		       text="타일맵이 있는 교전 씬을 열면 배치를 고칠 수 있습니다" />
+		<entry source="Place" text="놓기" />
+		<entry source="Player" text="플레이어" />
+		<entry source="Reload" text="다시 읽기" />
+		<entry source="Start point" text="시작 지점" />
+		<entry source="Tool" text="도구" />
+		<entry source="Unit" text="유닛" />
+	</entries>
+</TranslationMemory>

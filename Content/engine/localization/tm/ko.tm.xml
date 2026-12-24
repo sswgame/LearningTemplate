@@ -228,6 +228,7 @@
 		<entry source="GM password" text="GM 비밀번호" />
 		<entry source="Gallop" text="질주" />
 		<entry source="Game" text="게임" />
+		<entry source="Game Rules" text="게임 규칙" />
 		<entry source="Game saved" text="게임을 저장했습니다" />
 		<entry source="Game time" text="게임 시각" />
 		<entry source="GameFramework" text="GameFramework" />

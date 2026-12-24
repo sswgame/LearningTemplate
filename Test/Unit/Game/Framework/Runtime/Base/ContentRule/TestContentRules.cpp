@@ -6,6 +6,7 @@
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentAgeProfile.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRuleCatalog.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRuleDef.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -29,6 +30,19 @@ SW_TEST_CASE( ContentRulesTest, AgeLimitsLowerTheValue )
     SW_EXPECT_EQUAL( 1, blood.limitValue( 2, 15 ) );
     SW_EXPECT_EQUAL( 0, blood.limitValue( 2, 11 ) );
     SW_EXPECT_EQUAL( 0, blood.limitValue( -3, 18 ) );
+}
+
+/** @brief [ContentRulesTest] 출하하는 등급 카탈로그 꼴(속성은 `_` 없이, 연령 제한은 `<AgeLimit>` 자식)이 읽히고 제한이 걸린다. 모르는 자식은 파일째 거절한다 */
+SW_TEST_CASE( ContentRulesTest, CatalogReadsAgeLimits )
+{
+    ContentRuleCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ContentRuleCatalog><Rule id="content.blood" maxValue="2" defaultValue="2" listChoice="Off, Reduced, Full"><AgeLimit belowAge="18" maxValue="1"/></Rule><Policy defaultRegion="kr" parentalLimitLow="12"/></ContentRuleCatalog>)", "test" ) );
+    const ContentRuleDef* const pBlood = catalog.find( hashed_string( "content.blood" ) );
+    SW_REQUIRE_TRUE( pBlood != nullptr );
+    SW_EXPECT_EQUAL( 1, pBlood->limitValue( 2, 15 ) );
+
+    SW_EXPECT_LOG( "Xml.UnknownElement" );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<ContentRuleCatalog><Rule id="a"><AgeLimits/></Rule></ContentRuleCatalog>)", "test" ) );
 }
 
 /** @brief [ContentRulesTest] 허용 나이는 지역 등급 · 확인한 나이 · 보호자 상한 가운데 가장 작고, 모르는 지역은 가장 낮은 등급이다 */

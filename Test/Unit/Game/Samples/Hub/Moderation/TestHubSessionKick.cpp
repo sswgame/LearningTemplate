@@ -82,6 +82,7 @@ SW_TEST_CASE( HubSessionKickTest, MajorityRemovesWithReasonAndRefusesRejoin )
     HubKickRig rig( 2 );
     rig.acceptEveryClient();
     SW_REQUIRE_EQUAL( 2, rig._arrClient[0].getMemberCount() );
+    const int32 targetConnectionID = rig.getConnectionID( kTargetIndex ); // 내보낸 뒤에는 클라이언트의 연결 번호가 없다
 
     SW_REQUIRE_TRUE( rig.request( 0, 1, KickReason::Abuse ) );
     rig.run();
@@ -96,8 +97,8 @@ SW_TEST_CASE( HubSessionKickTest, MajorityRemovesWithReasonAndRefusesRejoin )
     SW_EXPECT_TRUE( rig._arrClient[kTargetIndex].consumeRemoval() );
     SW_EXPECT_FALSE( rig._arrClient[kTargetIndex].consumeRemoval() );
 
-    rig._server.leave( rig.getConnectionID( kTargetIndex ) );
-    SW_EXPECT_FALSE( rig.accept( kTargetIndex ) );
+    rig._server.leave( targetConnectionID );
+    SW_EXPECT_FALSE( rig._server.accept( targetConnectionID, HubKickRig::getAccountID( kTargetIndex ) ) );
     SW_EXPECT_EQUAL( 2, rig._server.getMemberCount() );
 
     rig._server.leave( rig.getConnectionID( 0 ) );

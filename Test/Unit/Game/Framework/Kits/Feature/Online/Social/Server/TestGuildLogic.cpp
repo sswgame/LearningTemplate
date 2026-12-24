@@ -1703,9 +1703,9 @@ SW_TEST_CASE( GuildLogicTest, DonationScoresBothNodeAndSiegeWar )
     SW_REQUIRE_EQUAL( size_t( 3 ), scored._activity._listBase.size() );
     SW_EXPECT_EQUAL( otherID, scored._activity._listBase[0]._ownerGuildID );
     SW_EXPECT_EQUAL( guildID, scored._activity._listBase[0]._attackerGuildID );
-    SW_EXPECT_EQUAL( int64( 40 ), scored._activity._listBase[0]._attackerScore );
+    SW_EXPECT_EQUAL( int64( 48 ), scored._activity._listBase[0]._attackerScore ); // 40 에 성(castle)의 전쟁 점수 +20%
     SW_EXPECT_EQUAL( otherID, scored._activity._listBase[2]._attackerGuildID );
-    SW_EXPECT_EQUAL( int64( 40 ), scored._activity._listBase[2]._ownerScore );
+    SW_EXPECT_EQUAL( int64( 48 ), scored._activity._listBase[2]._ownerScore );
 }
 
 /** @brief [GuildLogicTest] 해산한 길드의 거점은 빈 거점이 된다 */

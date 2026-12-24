@@ -43,6 +43,8 @@ namespace sw
         void onTick( TickContext& context ) override;
         /** @brief 걸어 둔 화면 · 소리를 풉니다. */
         void onEndPlay() override;
+        /** @brief 걸린 섬광을 풀고 스폰 상태로 되돌립니다(프리팹 풀). */
+        [[nodiscard]] SpawnStateReset resetToSpawnState() override;
 
         /** @brief 섬광 하나를 받습니다(게임 스레드, 틱 밖). 지금보다 약한 섬광은 남은 것을 줄이지 않습니다. */
         void applyFlash( float32 screenIntensity, float32 deafness );

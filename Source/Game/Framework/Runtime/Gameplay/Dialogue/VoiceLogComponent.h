@@ -43,9 +43,9 @@ namespace sw
         void handleUsed( const GameObject& user );
 
     private:
-        PROPERTY( Category = "Voice Log", DisplayName = "Speaker", Tooltip = "Localization key or plain text" )
+        PROPERTY( Category = "Voice Log", DisplayName = "Speaker", Tooltip = "Localization key or plain text", Meta = "Localizable" )
         string _speaker{};
-        PROPERTY( Category = "Voice Log", DisplayName = "Lines", Tooltip = "Localization keys or plain text, shown in order" )
+        PROPERTY( Category = "Voice Log", DisplayName = "Lines", Tooltip = "Localization keys or plain text, shown in order", Meta = "Localizable" )
         vector<string> _listLine{};
         PROPERTY( Category = "Voice Log", DisplayName = "Recording" )
         AssetRef<AudioPlayableAsset> _voice{};

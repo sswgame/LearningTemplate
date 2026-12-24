@@ -151,6 +151,7 @@ namespace
 /** @brief [CoopGroupComponentTest] 클라이언트의 요청은 서버가 그 연결의 자리에 적용하고, 돌아온 상태는 그 자리를 클라이언트의 자리 0 에 입힌다 */
 SW_TEST_CASE( CoopGroupComponentTest, ReplicatesOwnSeatToClient )
 {
+    SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
     CoopNetRig rig;
     rig._clientID = 2;
     rig.enter( 1, 100 );
@@ -170,6 +171,7 @@ SW_TEST_CASE( CoopGroupComponentTest, ReplicatesOwnSeatToClient )
 /** @brief [CoopGroupComponentTest] 도중에 들어온 연결은 바뀐 것이 없어도 상태를 받는다. 자리 없는 연결의 요청과 정의에 없는 이름은 버린다 */
 SW_TEST_CASE( CoopGroupComponentTest, LateJoinerGetsStateAndStrangersAreRejected )
 {
+    SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
     CoopNetRig rig;
     rig.enter( 1, 100 );
     SW_EXPECT_TRUE( rig.updateServer().size() == 1 );
@@ -217,6 +219,7 @@ SW_TEST_CASE( CoopGroupComponentTest, BodiesOverLimitAreRejected )
 /** @brief [CoopGroupComponentTest] 표식은 서버가 판정해 자리에 세우고 자리에 앉은 연결에만 보낸다(셋째 연결은 받지 못한다). 닿지 않는 자리의 요청은 버리고, Move 는 그 자리의 동료를 보낸다 */
 SW_TEST_CASE( CoopGroupComponentTest, TeamMarksReachOnlySeatedConnections )
 {
+    SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
     CoopNetRig rig;
     rig._clientID = 1;
     rig.enter( 1, 100 );
@@ -250,6 +253,7 @@ SW_TEST_CASE( CoopGroupComponentTest, TeamMarksReachOnlySeatedConnections )
 /** @brief [CoopGroupComponentTest] 요청은 보낸 연결의 자리에만 적용하고, 자리가 없는 연결은 거절한다. 떠난 주체는 같은 자리를 되찾는다 */
 SW_TEST_CASE( CoopGroupComponentTest, SeatsAuthorizeAndRejoin )
 {
+    SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
     GameObjectManager manager;
     Util::Seats       seats = Util::spawn( manager );
     SW_EXPECT_TRUE( seats._pGroup->join( 3, 100 ) == optional<uint32>( 0u ) );
@@ -274,6 +278,7 @@ SW_TEST_CASE( CoopGroupComponentTest, SeatsAuthorizeAndRejoin )
 /** @brief [CoopGroupComponentTest] 자리가 비면 AI 조종자가 폰을 맡고, 돌아오면 플레이어가 되찾는다 */
 SW_TEST_CASE( CoopGroupComponentTest, StandInTakesThePawnWhileSeatIsVacant )
 {
+    SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
     GameObjectManager manager;
     Util::Seats       seats = Util::spawn( manager );
     SW_REQUIRE_TRUE( seats._pGroup->join( 1, 100 ).has_value() );
@@ -286,6 +291,7 @@ SW_TEST_CASE( CoopGroupComponentTest, StandInTakesThePawnWhileSeatIsVacant )
 /** @brief [CoopGroupComponentTest] 다른 자리의 폰이 한 일은 나누고 자기 폰은 나누지 않는다. 전리품은 차례 규칙이면 사람 자리를 돌아가며 받는다 */
 SW_TEST_CASE( CoopGroupComponentTest, SharesCreditAndRotatesLoot )
 {
+    SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
     GameObjectManager manager;
     Util::Seats       seats = Util::spawn( manager );
     SW_EXPECT_FALSE( seats._pGroup->isSharedCredit( *seats._arrPlayer[0], seats._arrPawn[1]->getOwner() ) ); // 빈 자리는 AI 조종자가 쥐어야 센다

@@ -51,7 +51,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        /** @brief 메시 구간 이름입니다. 비우면 메시 전체다 — 머티리얼이 하나라 임포터가 구간을 나누지 않은 메시에 별칭(`alias`)을 달 때 쓴다. 그때 부품의 구간은 이것 하나다. */
+        PROPERTY()
         hashed_string _name{};
         /** @brief 구간 머티리얼입니다 — 저장 꼴은 GUID 참조(`AssetRefBase`). 해석한 부품(`ResolvedPart::_listSection`)도 이 형식이라 변형 · 규칙이 바꾼 머티리얼이 여기 든다. */
         PROPERTY( Required )

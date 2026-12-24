@@ -61,6 +61,20 @@ namespace sw
         auto [rule, bRead] = XMLFields::readProperties<ContentRuleDef>( node, context );
         if ( bRead == false )
             return false;
+        for ( const XMLNode child : node.children() )
+        {
+            if ( child.isElement() == false )
+                continue;
+            if ( string_view( child.getName() ) != "AgeLimit" )
+            {
+                context.addError( "Xml.UnknownElement", "<Rule> has unknown element <%#>", child.getName() );
+                return false;
+            }
+            auto [limit, bLimitRead] = XMLFields::readProperties<ContentAgeLimit>( child, context );
+            if ( bLimitRead == false )
+                return false;
+            rule._listAgeLimit.push_back( limit );
+        }
         const bool bDefaultInRange = rule._minValue <= rule._defaultValue && rule._defaultValue <= rule._maxValue;
         if ( bDefaultInRange == false )
         {

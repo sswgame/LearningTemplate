@@ -65,7 +65,7 @@
 
 	<!-- ⑨ 기지 짓기: 빈손으로는 서지 않고, 나무를 주워 쓰면 선다 -->
 	<DevCommand line="stealth.use Site Builder"/>
-	<ExpectLog id="Barricade.NoMaterial"/>
+	<ExpectLog id="Barricade.NoMaterial" atLeast="1"/>
 	<Expect watch="Object.Property" target="Site" key="BarricadeComponent._bBuilt" equals="0"/>
 	<DevCommand line="stealth.use WoodPile Builder"/>
 	<WaitUntil watch="Inventory.ItemCount" target="Builder" key="wood_log" equals="2" timeoutFrames="30"/>

@@ -27,7 +27,7 @@ namespace sw
         LockOnRules rules;
         rules._maxDistance   = _maxDistance;
         rules._breakDistance = _maxDistance;
-        rules._maxAngle      = _acquireAngle;
+        rules._maxAngle      = _acquireAngle.degrees();
         rules._angleWeight   = _centerWeight;
         _selector.setSettings( rules );
 
@@ -35,7 +35,7 @@ namespace sw
         if ( _selector.update( frame._eye, listCandidate, frame._step ) )
         {
             const LockOnCandidate* pHeld = VectorUtil::findBy<&LockOnCandidate::_id>( listCandidate, _selector.getTarget() );
-            if ( OrientationUtil::isInCone( frame._eye, forward, _releaseAngle, _maxDistance, pHeld->_position ) == false )
+            if ( OrientationUtil::isInCone( frame._eye, forward, _releaseAngle.degrees(), _maxDistance, pHeld->_position ) == false )
                 _selector.release();
             else if ( frame._switchDirection != 0 )
                 (void)_selector.cycle( frame._eye, forward, listCandidate, frame._switchDirection );

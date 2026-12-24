@@ -299,6 +299,7 @@ SW_TEST_CASE( AdventureRelicStateTest, RegionReadsCellsAndRefusesRaceWithoutTime
     SW_EXPECT_TRUE( region._listCell.front()._material == AdventureMaterial::Water );
     SW_EXPECT_NEAR( 2.5f, region._listCell.front()._position._y, 0.001f );
     SW_EXPECT_LOG( "Adventure.RaceWithoutTime" );
+    SW_EXPECT_LOG( "Adventure.RegionSkipped" );
     AdventureRegionCatalog broken;
     SW_EXPECT_FALSE( broken.loadFromDetachedText( "<AdventureRegionCatalog><Region id=\"a\" min=\"-10,-8\" max=\"10,8\" respawn=\"0,0\" visitedFlag=\"adventureRelicTest.visited\">"
                                                   "<Plate id=\"race\" at=\"0,0\" radius=\"1\" flag=\"adventureRelicTest.plate\" kind=\"Race\" end=\"2,0\"/></Region></AdventureRegionCatalog>",

@@ -6,6 +6,7 @@
 	<Flag name="farm.harvested" />
 	<Flag name="meadow.picnicMissed" />
 	<Flag name="meadow.sproutGuardian" />
+	<Flag name="meadow.sproutKeepsake" />
 	<!-- 콘텐츠 규칙 "형태 진화"(meadow.scene.xml)의 적용 값 — 끄면 새싹이 형태가 바뀌지 않는다 -->
 	<Flag name="meadow.evolution" />
 </Flags>

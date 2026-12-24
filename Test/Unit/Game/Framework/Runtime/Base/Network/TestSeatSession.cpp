@@ -27,6 +27,8 @@ namespace
         {
             _server.initialize( &_serverPeers, kSeatCount, kHostSeats );
             _client.initialize( &_clientPeers );
+            _serverPeers.setWorldGeneration( 1 );
+            _clientPeers.setWorldGeneration( 1 ); // 클라이언트의 월드 범위 메시지는 세대가 0 이면 나가지 않는다
             _clientPeers.connectInWorld( 0 );
         }
 

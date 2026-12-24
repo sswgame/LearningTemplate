@@ -51,6 +51,7 @@ namespace
                                      uint8 bEntered )
         {
             sw::StateBytesTestUtil::appendHeader( outArchive, headerSource );
+            outArchive << int32{ 0 }; // `_phaseCount` — 선언 순서대로 쓴다
             outArchive << frame;
             outArchive << facing;
             outArchive << bEntered;

@@ -14,7 +14,7 @@
 			<GameObject _schemaVersion="0" _name="Receiver" _bActive="true">
 				<_listComponent>
 					<PointLightComponent _localID="2650983300142211713" _localPosition="0,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,0.2,0.2,1" _intensity="2" _radius="4" />
-					<GimmickComponent _localID="12667660158642495557" _stepTime="0.016666668"><_listNode><GimmickNodeDesc _id="beam" _kind="Laser" _params="direction=0 0 1; range=12" /><GimmickNodeDesc _id="light" _kind="Light" _params="intensity=1" /></_listNode><_listNodeTarget><item>0</item><item>0</item></_listNodeTarget><_listWire><GimmickWireDesc _from="beam.Active" _to="light.On" _bInvert="false" /></_listWire></GimmickComponent>
+					<GimmickComponent _localID="12667660158642495557" _stepTime="0.016666668"><_listNode><GimmickNodeDesc _id="beam" _kind="Laser" _params="direction=0 0 1; range=12" /><GimmickNodeDesc _id="light" _kind="Light" _params="intensity=1" /></_listNode><_listNodeTarget><item>0</item><item>0</item></_listNodeTarget><_listWire><GimmickWireDesc _from="beam.Blocked" _to="light.On" _bInvert="false" /></_listWire></GimmickComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -39,7 +39,7 @@
 			<GameObject _schemaVersion="0" _name="NoCube" _bActive="true">
 				<_listComponent>
 					<PointLightComponent _localID="2650983300142211713" _localPosition="-10,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,0.2,0.2,1" _intensity="2" _radius="4" />
-					<GimmickComponent _localID="12667660158642495557" _stepTime="0.016666668"><_listNode><GimmickNodeDesc _id="beam" _kind="Laser" _params="direction=0 0 1; range=12" /><GimmickNodeDesc _id="light" _kind="Light" _params="intensity=1" /></_listNode><_listNodeTarget><item>0</item><item>0</item></_listNodeTarget><_listWire><GimmickWireDesc _from="beam.Active" _to="light.On" _bInvert="false" /></_listWire></GimmickComponent>
+					<GimmickComponent _localID="12667660158642495557" _stepTime="0.016666668"><_listNode><GimmickNodeDesc _id="beam" _kind="Laser" _params="direction=0 0 1; range=12" /><GimmickNodeDesc _id="light" _kind="Light" _params="intensity=1" /></_listNode><_listNodeTarget><item>0</item><item>0</item></_listNodeTarget><_listWire><GimmickWireDesc _from="beam.Blocked" _to="light.On" _bInvert="false" /></_listWire></GimmickComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>

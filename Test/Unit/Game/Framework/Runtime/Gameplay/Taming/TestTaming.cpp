@@ -198,8 +198,10 @@ SW_TEST_CASE( TamingTest, EvolutionSelectionAndRejectedData )
     SW_EXPECT_TRUE( pYoung->findEvolution( 2, 59 ) == nullptr );
     SW_EXPECT_TRUE( pYoung->findEvolution( 2, 60 ) != nullptr );
 
+    SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     TamingCatalog unknown;
     SW_EXPECT_FALSE( unknown.loadFromDetachedText( makeText( "<Evolve to=\"dragon\" level=\"2\"/>" ).c_str(), "test" ) );
+    SW_EXPECT_LOG( "TamingCatalog.EvolutionConditionUnsupported" );
     TamingCatalog unsupported;
     SW_EXPECT_FALSE( unsupported.loadFromDetachedText( makeText( "<Evolve to=\"grown\" trade=\"true\"/>" ).c_str(), "test" ) );
 }

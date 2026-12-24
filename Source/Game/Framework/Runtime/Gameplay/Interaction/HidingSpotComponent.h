@@ -27,7 +27,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( HidingSpotComponent );
 
-        static constexpr TickGroup kTickGroup = TickGroup::PostPhysics; ///< 이번 프레임에 움직인 자리로 본다(상호작용과 같다)
+        static constexpr TickGroup kTickGroup = TickGroup::PostUpdate; ///< 상호작용(PostPhysics)이 이 오브젝트를 읽는 그룹에서는 돌지 않는다
 
         explicit HidingSpotComponent( GameObject& owner );
         ~HidingSpotComponent() override = default;

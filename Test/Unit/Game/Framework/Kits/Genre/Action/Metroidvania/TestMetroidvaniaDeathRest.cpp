@@ -678,7 +678,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, StateRoundTripAndRejection )
     sw::Archive written;
     original.writeState( written );
 
-    // 리플렉션 머리 뒤 체력 · 지구력(안쪽 구조체라 머리 없이), 받는 피해 배율(4), 방어 상태(누른 뒤 시간 원소 수 4 + 값 4, 반사 · 반격 · 브레이크 창 4 씩, 창 · 비용 배율 4 씩, 자세 8)가 끝이다.
+    // 리플렉션 머리 뒤 체력 · 지구력(안쪽 구조체라 머리 없이), 받는 피해 배율(4), 방어 상태(누른 뒤 시간 원소 수 4 + 값 4, 반사 · 반격 · 브레이크 창 4 씩, 창 · 비용 배율 4 씩, 자세 8, 가드 방향 8)가 끝이다.
     const size_t nestedBytes = sw::StateIOTestUtil::computeReflectedBytes( original.getHealthMachine() ) + sw::StateIOTestUtil::computeReflectedBytes( original.getStamina() ) -
                                2 * sw::StateIO::kReflectedHeaderBytes;
     const size_t size      = static_cast<size_t>( written.getSize() );
@@ -686,7 +686,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, StateRoundTripAndRejection )
     const size_t sinceAt   = scaleAt + 4 + 4;
     const size_t riposteAt = sinceAt + 4 + 4;
     const size_t stanceAt  = sinceAt + 24;
-    SW_REQUIRE_EQUAL( stanceAt + 8, sw::StateIOTestUtil::computeReflectedBytes( original ) );
+    SW_REQUIRE_EQUAL( stanceAt + 8 + 8, sw::StateIOTestUtil::computeReflectedBytes( original ) );
     MetroidvaniaDuelistBench targetBench{ catalog };
     SW_REQUIRE_TRUE( targetBench.isReady() );
     sw::MetroidvaniaDuelist& target         = targetBench.get();

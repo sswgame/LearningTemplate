@@ -919,6 +919,7 @@ namespace sw
         const ServiceStoreResult read = connection.readRecord( getJournalTable(), journalKey, record );
         if ( read != ServiceStoreResult::Ok )
             return read;
+        record._key = string( journalKey ); // 읽기는 키를 채우지 않는다(`listRecords` 만) - 빈 키면 되돌림 키가 분개마다 같아진다
         return decodeJournalRecord( record, outEntry ) ? ServiceStoreResult::Ok : ServiceStoreResult::Unavailable;
     }
 

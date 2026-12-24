@@ -24,10 +24,10 @@ namespace sw
 
         PROPERTY()
         hashed_string _event{}; ///< 이 줄이 반응하는 사건
-        PROPERTY()
+        PROPERTY( Meta = "Localizable" )
         hashed_string _speaker{};
-        PROPERTY()
-        hashed_string _lineID{}; ///< 자막 · 음성을 찾는 id
+        PROPERTY( Meta = "Localizable" )
+        hashed_string _lineID{}; ///< 자막 · 음성을 찾는 id(자막이 그대로 현지화 키로 푼다)
         PROPERTY()
         int32 _priority{ 0 };
         PROPERTY( Units = s )

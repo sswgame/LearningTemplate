@@ -6,8 +6,8 @@
 <Scenario name="game.testbed.scene_link_cells" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900">
 	<Launch variable="gv_firstScene" value="dev/maps/scene_link_cells.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
-	<WaitUntil watch="Object.Property" target="Door" key="SceneLinkComponent._state" equals="Open" timeoutFrames="300"/>
-	<Expect watch="Object.Property" target="Door" key="SceneLinkComponent._state" equals="Open"/>
+	<WaitUntil watch="Object.Property" target="Door" key="SceneLinkComponent._state" is="Open" timeoutFrames="300"/>
+	<Expect watch="Object.Property" target="Door" key="SceneLinkComponent._state" is="Open"/>
 	<Expect watch="Scene.SubLevelCount" equals="1"/>
 	<Expect watch="Object.X" target="Depot/Exit" near="600" tolerance="0.1"/>
 	<Pass/>

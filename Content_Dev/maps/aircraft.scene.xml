@@ -57,7 +57,7 @@
 					<VehicleSeatComponent _localID="4011" _seatOffset="0,0.6,0.5" _exitOffset="-2,0,0" />
 					<AircraftComponent _localID="4001" _rudderAnalog="Aircraft.Rudder">
 						<_flight _kind="FixedWing" _thrust="14">
-							<_aero _liftCoefficient="0.025" />
+							<_aero lift="0.025" />
 						</_flight>
 					</AircraftComponent>
 				</_listComponent>

@@ -51,7 +51,7 @@
 	<Action name="Farm.Interact"/>
 	<AdvanceGameTime hours="2"/>
 	<Action name="Farm.Interact"/>
-	<WaitUntil watch="FarmLife.ItemCount" target="copper_bar" equals="1" timeoutFrames="10"/>
+	<WaitUntil watch="FarmLife.ItemCount" key="copper_bar" equals="1" timeoutFrames="10"/>
 
 	<!-- 대장간: 구리 막대 3 개로 곡괭이를 강화하면 바위 하나의 기력이 3 에서 2 로 준다 -->
 	<DevCommand line="farm.give FarmGameMode copper_bar 2"/>
@@ -75,13 +75,13 @@
 	<Action name="Farm.Interact"/>
 	<AdvanceGameTime hours="1"/>
 	<Action name="Farm.Interact"/>
-	<WaitUntil watch="FarmLife.ItemCount" target="fish_stew" equals="1" timeoutFrames="10"/>
+	<WaitUntil watch="FarmLife.ItemCount" key="fish_stew" equals="1" timeoutFrames="10"/>
 	<DevCommand line="farm.goto FarmGameMode bush"/> <!-- 부엌은 farm_gate 에서 3.3 m 라 대화 반경(3 m)에 가깝다. 마을 사람이 없는 곳에서 먹는다 -->
 	<DevCommand line="farm.hold FarmGameMode fish_stew"/>
 	<WaitUntil watch="FarmLife.HeldItem" is="fish_stew" timeoutFrames="10"/>
 	<Action name="Farm.Gift"/>
 	<WaitUntil watch="Farm.Stamina" equals="100" timeoutFrames="10"/>
-	<Expect watch="FarmLife.ItemCount" target="fish_stew" equals="0"/>
+	<Expect watch="FarmLife.ItemCount" key="fish_stew" equals="0"/>
 
 	<!-- 물뿌리개 강화: 나란한 세 칸을 갈고 가운데 칸에 한 번 물을 주면 셋 다 젖는다 -->
 	<DevCommand line="farm.give FarmGameMode copper_bar 2"/>

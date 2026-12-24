@@ -36,7 +36,7 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
-        PROPERTY()
+        PROPERTY( Meta = "Localizable" )
         string _name{}; ///< 화면 글(비면 id)
         PROPERTY()
         hashed_string _category{}; ///< 화면의 묶음 이름
@@ -46,7 +46,7 @@ namespace sw
         int32 _maxValue{ 1 };
         PROPERTY()
         int32 _defaultValue{ 0 };
-        PROPERTY()
+        PROPERTY( Meta = "Localizable" )
         vector<string> _listChoice{}; ///< 값 `_minValue + i` 의 화면 글(비면 수를 그대로)
         PROPERTY()
         FlagName _flag{}; ///< 적으면 적용 값을 이 월드 플래그에도 적어 조건식 `flag(...)` 이 읽는다
@@ -85,7 +85,7 @@ namespace sw
         static int32 computeAllowedAge( const vector<ContentRegionRating>& listRating, const hashed_string& region, int32 playerAge, int32 lockAge );
     };
 
-    /** @brief 저장하는 나이 구간 하나의 시작 나이입니다(`<Band _minAge="14"/>`). 생년월일은 버리고 이 값만 남깁니다. */
+    /** @brief 저장하는 나이 구간 하나의 시작 나이입니다(`<Band minAge="14"/>`). 생년월일은 버리고 이 값만 남깁니다. */
     REFLECT()
     struct SW_GAME_API ContentAgeBand
     {
@@ -118,7 +118,7 @@ namespace sw
         int32 _parentalLimitLow{ 12 };
     };
 
-    /** @brief 가릴 말 하나입니다(`<Profanity _word="damn"/>`, ASCII 는 대소문자 무시). */
+    /** @brief 가릴 말 하나입니다(`<Profanity word="damn"/>`, ASCII 는 대소문자 무시). */
     REFLECT()
     struct SW_GAME_API ContentProfanityWord
     {

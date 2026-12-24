@@ -276,9 +276,9 @@ namespace sw
     {
         _run.reset(); // 열지 못하면 열리지 않은 판으로 남는다
         const bool bCatalogsBound = acquireBoundCatalog( _pCatalog ) && acquireBoundCatalog( _pItemCatalog );
-        if ( bCatalogsBound == false || acquireRequired( _elementChart.path(), _pChart ) == false )
-            return false;
-        if ( validateSetup() == false )
+        // 상성표보다 씬 데이터를 먼저 본다 — 영웅 · 보스 · 지역이 빈 판은 그 까닭으로 알린다
+        const bool bSetupValid = bCatalogsBound && validateSetup();
+        if ( bSetupValid == false || acquireRequired( _elementChart.path(), _pChart ) == false )
             return false;
         optional<JRPGParty> party = makeParty();
         if ( party.has_value() == false )

@@ -550,9 +550,13 @@ SW_TEST_CASE( JRPGGameModeTest, DungeonEntriesRunOutAndChaptersStayPerHero )
 {
     const test::ScopedScratchDomain domain;
     JRPGGameModeFixture             fixture;
-    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
-    SW_REQUIRE_TRUE( XMLSerializer::deserialize( fixture._pGameMode, *JRPGGameModeComponent::StaticType(), R"(<JRPGGameModeComponent _dungeonPosition="0,0.5">
-  <_storyRules><_listCharacter>
+    // 엄격 읽기는 읽는 글마다 필수 칸을 보므로, 던전 · 이야기 칸은 필수 소리 칸을 가진 판 XML 에 덧붙여 한 번에 읽는다.
+    constexpr const utf8* kOpenTag  = "<JRPGGameModeComponent ";
+    constexpr const utf8* kCloseTag = "</JRPGGameModeComponent>";
+    const string_view     scene{ kJRPGSceneXML };
+    const string_view     sceneBody = scene.substr( string_view( kOpenTag ).size(), scene.size() - string_view( kOpenTag ).size() - string_view( kCloseTag ).size() );
+    StringBuilder<constant::buffer::kMax4096> dungeonScene;
+    dungeonScene.appendFormat( "%#_dungeonPosition=\"0,0.5\" %#%#%#", kOpenTag, sceneBody, R"(  <_storyRules><_listCharacter>
     <StoryCharacterDef _id="guard"><_listChapter><item>guard_1</item></_listChapter></StoryCharacterDef>
     <StoryCharacterDef _id="lamp"><_listChapter><item>lamp_1</item></_listChapter></StoryCharacterDef>
   </_listCharacter></_storyRules>
@@ -562,8 +566,8 @@ SW_TEST_CASE( JRPGGameModeTest, DungeonEntriesRunOutAndChaptersStayPerHero )
   </_listChapter>
   <_listDungeon><item>bramble</item><item>bramble</item></_listDungeon>
   <_dungeonRules><_listAllowance><AllowanceDef _id="jrpg_dungeon" _limit="1" _period="Daily"/></_listAllowance></_dungeonRules>
-</JRPGGameModeComponent>)" )
-                         .isRead() );
+)", kCloseTag );
+    SW_REQUIRE_TRUE( fixture.initialize( domain, dungeonScene.c_str() ) );
     game::ScopedGameScope scopedScope( fixture._scope );
     fixture.beginPlay();
     SW_REQUIRE_TRUE( fixture._pGameMode->isStarted() );

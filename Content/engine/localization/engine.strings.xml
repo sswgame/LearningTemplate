@@ -412,6 +412,11 @@
 				<item>engine/ui/replay_bar.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Game Rules" source="Game Rules" context="TextWidget._text">
+			<origins>
+				<item>engine/ui/pause.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Keep" source="Keep" context="TextWidget._text">
 			<origins>
 				<item>engine/ui/confirm_countdown.ui.xml</item>

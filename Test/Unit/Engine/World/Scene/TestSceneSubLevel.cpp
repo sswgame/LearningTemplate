@@ -97,6 +97,7 @@ namespace
             doc._sceneSettings._cellGrid._cellSize      = 10.0f;
             doc._sceneSettings._cellGrid._loadingRadius = 6.0f;
             doc._sceneSettings._maxCellLoadsPerFrame    = 4;
+            doc._sceneSettings._addToWorldBudgetMicroseconds = 1000'000'000u; // 예산에 걸리지 않게 크게 둔다
             doc._bValid                                 = true;
             for ( int32 index = 0; index < 2; ++index )
             {

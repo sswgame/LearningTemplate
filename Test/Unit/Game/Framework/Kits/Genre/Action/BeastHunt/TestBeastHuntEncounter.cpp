@@ -31,7 +31,7 @@ namespace
         xml.append( R"(
             <Weapon id="blade" kind="Slash" reach="3">
                 <Move id="cut" windup="0.1" recovery="0.1" damage="20"/>
-                <Move id="leap" windup="0.1" recovery="0.1" damage="10" mount="20" bJump="true"/>
+                <Move id="leap" windup="0.1" recovery="0.1" damage="10" mount="20" jump="true"/>
                 <Sharpness points="10" scale="1" minHitzone="0.2"/>
                 <Sharpness points="10" scale="0.8" minHitzone="1.5"/>
             </Weapon>

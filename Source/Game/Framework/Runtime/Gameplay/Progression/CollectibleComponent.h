@@ -50,7 +50,7 @@ namespace sw
         hashed_string _statID{};
         PROPERTY( Required, Category = "Tome", DisplayName = "Region Stat", Tooltip = "Max stat holding how many collectibles of this region are found" )
         hashed_string _regionStatID{};
-        PROPERTY( Category = "Tome", DisplayName = "Name", Tooltip = "Name shown in the adventure tome" )
+        PROPERTY( Category = "Tome", DisplayName = "Name", Tooltip = "Name shown in the adventure tome", Meta = "Localizable" )
         string _displayName{};
     };
 } // namespace sw

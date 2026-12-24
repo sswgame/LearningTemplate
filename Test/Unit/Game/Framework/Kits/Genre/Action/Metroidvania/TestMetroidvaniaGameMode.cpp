@@ -294,7 +294,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, CrestScalesTheSwingAndAllowsAirFocus )
     SW_REQUIRE_TRUE( test.open( kMetroidvaniaDirectorXML ) );
     string catalogXML( kMetroidvaniaDirectorCatalogXML );
     catalogXML.insert( catalogXML.find( "</Metroidvania>" ),
-                       "<Rules soulPerHit=\"50\" focusCost=\"33\" focusTime=\"0.05\"/><Crest id=\"reaper\" damageScale=\"0.5\" intervalScale=\"10\" airFocus=\"true\"/>" );
+                       "<Rules soulPerHit=\"50\" focusCost=\"33\" focusTime=\"0.1\"/><Crest id=\"reaper\" damageScale=\"0.5\" intervalScale=\"10\" airFocus=\"true\"/>" );
     SW_REQUIRE_TRUE( test._catalog.loadFromDetachedText( catalogXML, "MetroidvaniaGameModeTest" ) );
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();
@@ -318,7 +318,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, CrestScalesTheSwingAndAllowsAirFocus )
     MetroidvaniaPlayerCommand focus;
     focus._bFocusHeld = SW_TRUE;
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( focus ) );
-    test.run( 6 );
+    test.run( 12 );
     SW_EXPECT_EQUAL( 1, test._pGameMode->getFocusCount() );
     test._manager.endPlay();
 }

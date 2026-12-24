@@ -14,13 +14,13 @@
 
 	<!-- ① -->
 	<Expect watch="Object.Exists" target="FarExit" equals="0"/>
-	<Expect watch="Object.Property" target="Door" key="SceneLinkComponent._state" equals="Closed"/>
+	<Expect watch="Object.Property" target="Door" key="SceneLinkComponent._state" is="Closed"/>
 
 	<!-- ② -->
 	<Press slot="Key.W"/>
 	<WaitUntil watch="Object.Z" target="Player" atLeast="2" timeoutFrames="120"/>
 	<Release slot="Key.W"/>
-	<WaitUntil watch="Object.Property" target="Door" key="SceneLinkComponent._state" equals="Open" timeoutFrames="180"/>
+	<WaitUntil watch="Object.Property" target="Door" key="SceneLinkComponent._state" is="Open" timeoutFrames="180"/>
 	<Expect watch="Object.Exists" target="FarExit" equals="1"/>
 
 	<!-- ③ -->

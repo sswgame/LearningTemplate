@@ -568,11 +568,11 @@ SW_TEST_CASE( ActionPlatformerBodyTest, ReadRejectsBrokenBytes )
     sw::Archive written;
     source.writeState( written );
 
-    // 리플렉션 머리 뒤 위치(8) 속도(8) 밧줄 끝(8) 길이(4) 드릴 시간(4) 모드(열거는 int64, 8) 흙 안 표시(1), 다음이 기반 몸(안쪽 구조체, 머리 없음)이다.
+    // 리플렉션 머리 뒤 위치(8) 속도(8) 밧줄 끝(8) 길이(4) 드릴 시간(4) 벽 달리기 시간(4) 벽 달리기 씀(1) 모드(열거는 int64, 8) 흙 안 표시(1), 다음이 기반 몸(안쪽 구조체, 머리 없음)이다.
     const size_t size       = static_cast<size_t>( written.getSize() );
     const size_t positionAt = sw::StateIO::kReflectedHeaderBytes;
     const size_t ropeAt     = positionAt + 3 * sizeof( sw::float2 );
-    const size_t modeAt     = ropeAt + sizeof( float32 ) + 4;
+    const size_t modeAt     = ropeAt + sizeof( float32 ) + 4 + 4 + 1;
     const size_t dirtAt     = modeAt + sizeof( int64 );
     SW_REQUIRE_TRUE( size > dirtAt + 1 );
 

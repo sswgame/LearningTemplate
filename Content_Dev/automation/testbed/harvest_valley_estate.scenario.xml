@@ -40,7 +40,7 @@
 	<!-- 연금: 창고에서 꺼낸 약초로 강장제를 만든다 -->
 	<DevCommand line="estate.withdraw FarmGameMode village wild_herb 4"/>
 	<DevCommand line="estate.job FarmGameMode brew_tonic"/>
-	<Expect watch="FarmLife.ItemCount" target="herbal_tonic" equals="1"/>
+	<Expect watch="FarmLife.ItemCount" key="herbal_tonic" equals="1"/>
 	<Expect watch="Life.Level" key="Alchemy" equals="2"/>
 	<Expect watch="Life.Energy" equals="80"/>
 

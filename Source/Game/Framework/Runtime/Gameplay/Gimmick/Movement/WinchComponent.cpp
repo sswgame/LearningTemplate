@@ -65,16 +65,16 @@ namespace sw
 
     bool WinchComponent::releaseHook()
     {
-        if ( _hooked.isValid() == false )
+        if ( _hookedObjectID == 0 )
             return false;
         vector<GameObject*> listChild;
         getOwner().getChildren( listChild );
         for ( GameObject* pChild : listChild )
         {
-            if ( pChild->getHandle() == _hooked )
+            if ( pChild->getObjectID() == _hookedObjectID )
                 pChild->detachFromParent( AttachRule::KeepWorld );
         }
-        _hooked = GameObjectHandle{};
+        _hookedObjectID = 0;
         return true; // 걸린 물건이 그새 사라졌어도 갈고리는 비운다
     }
 
@@ -103,13 +103,14 @@ namespace sw
         if ( pTarget == nullptr || pTarget->attachToParent( &getOwner(), AttachRule::KeepWorld ) == false )
             return false;
         // 로프 길이를 지금 거리에서 시작해야 걸자마자 튀지 않는다.
-        _paidOut = MathUtil::clamp( distance, _minLength, _maxLength ) - _startLength;
-        _hooked  = pTarget->getHandle();
+        _paidOut        = MathUtil::clamp( distance, _minLength, _maxLength ) - _startLength;
+        _hookedObjectID = pTarget->getObjectID();
         return true;
     }
 
     void WinchComponent::serializeState( StateIO& io )
     {
         io.reflected( *this );
+        io.objectID( _hookedObjectID );
     }
 } // namespace sw
