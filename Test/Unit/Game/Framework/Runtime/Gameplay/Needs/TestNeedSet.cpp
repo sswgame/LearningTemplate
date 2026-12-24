@@ -79,6 +79,24 @@ SW_TEST_CASE( NeedSetTest, DecayStressAndDelayedRecovery )
     SW_EXPECT_NEAR( 95.0f, fixture.get( "mood" ), kNeedTolerance );
 }
 
+/** @brief [NeedSetTest] 옷 · 차폐복(`reducedBy`)은 환경 압박을 그만큼 줄이고, 남는 쪽이 없어도 압박이 회복으로 뒤집히지 않습니다. */
+SW_TEST_CASE( NeedSetTest, StressIsReducedByProtection )
+{
+    NeedCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<NeedCatalog><Need id="warmth" max="100" startRatio="0.5"><Stress input="cold" rate="10" reducedBy="insulation"/></Need></NeedCatalog>)", "NeedTest" ) );
+    NeedSet needs;
+    needs.reset( catalog );
+    const hashed_string warmth( "warmth" );
+    NeedEnvironment     environment{};
+    environment.set( hashed_string( "cold" ), 2.0f );
+    environment.set( hashed_string( "insulation" ), 1.5f );
+    needs.advance( catalog, 1.0f, environment ); // (2 - 1.5) x 10
+    SW_EXPECT_NEAR( 45.0f, needs.getValue( warmth ), kNeedTolerance );
+    environment.set( hashed_string( "insulation" ), 5.0f );
+    needs.advance( catalog, 1.0f, environment );
+    SW_EXPECT_NEAR( 45.0f, needs.getValue( warmth ), kNeedTolerance );
+}
+
 SW_TEST_CASE( NeedSetTest, BufferStagesDriftAndModifiers )
 {
     NeedSetFixture      fixture;
