@@ -20,6 +20,11 @@
 		<Tag name="Explosive" />
 		<Tag name="Piercing" />
 	</Tag>
+	<!-- 설치 · 해체 테스트베드의 편 -->
+	<Tag name="Bomb">
+		<Tag name="Attacker" />
+		<Tag name="Defender" />
+	</Tag>
 	<!-- 붙잡는 힘장 테스트베드: 되돌려 맞는 사수와 붙잡히는 상자 -->
 	<Tag name="Capture">
 		<Tag name="Body" />
