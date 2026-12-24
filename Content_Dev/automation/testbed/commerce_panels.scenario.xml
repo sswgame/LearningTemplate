@@ -40,7 +40,17 @@
 	<Expect watch="Commerce.GuildReputation" target="CommerceDemo" equals="10"/>
 	<Expect watch="Commerce.GuildRank" target="CommerceDemo" equals="1"/>
 	<Expect watch="Commerce.Gold" target="CommerceDemo" equals="71"/>
-	<!-- ⑸ 거래소 창구 -->
+	<!-- ⑸ 확률 상자: 확률 표시 70 · 20 · 10, 하루 2 개까지(71 → 51) -->
+	<DevCommand line="exec CommerceDemo openPanel Boxes"/>
+	<Expect watch="Commerce.BoxOdds" target="CommerceDemo" key="potion_health" near="70"/>
+	<Expect watch="Commerce.BoxOdds" target="CommerceDemo" key="cape_rogue" near="10"/>
+	<DevCommand line="exec CommerceDemo openBox"/>
+	<DevCommand line="exec CommerceDemo openBox"/>
+	<Expect watch="Commerce.BoxesToday" target="CommerceDemo" equals="2"/>
+	<Expect watch="Commerce.Gold" target="CommerceDemo" equals="51"/>
+	<DevCommand line="exec CommerceDemo openBox"/>
+	<Expect watch="Commerce.LastResult" target="CommerceDemo" is="SoldOut"/>
+	<!-- ⑹ 거래소 창구 -->
 	<DevCommand line="exec CommerceDemo openPanel Auction"/>
 	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" timeoutFrames="30"/>
 	<Expect watch="Commerce.PanelOpen" target="CommerceDemo" equals="1"/>

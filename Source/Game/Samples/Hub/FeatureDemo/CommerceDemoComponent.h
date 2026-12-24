@@ -18,6 +18,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/AuctionHouse.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/BankAccount.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/DeliveryBoard.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/PlayerStall.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShopCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShoppingBasket.h"
@@ -66,7 +67,8 @@ namespace sw
         AuctionCancel,
         AuctionClaim,
         GuildJoin,
-        GuildTurnIn
+        GuildTurnIn,
+        OpenBox
     };
 
     /** @brief 시연 명령 하나입니다. 인자의 뜻은 종류마다 다릅니다(`CommerceDemoComponent` 의 개발 명령). */
@@ -122,13 +124,20 @@ namespace sw
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool auctionClaim();
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool guildJoin();
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool guildTurnIn();
+        /** @brief 확률 상자 하나를 게임 안 돈으로 삽니다. 하루 구매 제한이 있습니다. */
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool openBox();
+
+        FUNCTION( Watch = "Commerce.BoxOdds", Tooltip = "Disclosed drop chance of the item key from the box, in percent" )
+        float32 getBoxOdds( const hashed_string& itemID ) const;
+        FUNCTION( Watch = "Commerce.BoxesToday", Tooltip = "Boxes bought today" )
+        int32 getBoxesToday() const { return _boxesToday; }
 
         FUNCTION( Watch = "Commerce.GuildRank", Tooltip = "Rank in the NPC guild (0 to the maximum)" )
         int32 getGuildRank() const { return _guild.has_value() ? _guild->getRank() : 0; }
         FUNCTION( Watch = "Commerce.GuildReputation", Tooltip = "Reputation earned in the NPC guild" )
         int32 getGuildReputation() const { return _guild.has_value() ? _guild->getReputation() : 0; }
 
-        /** @brief 창구 종류(`Shop` 진열 비교 · 장바구니, `Storage` 은행 · 창고, `Post` 소포 · 화물, `Auction` 거래소, `Guild` NPC 길드)를 정하고 줄을 만듭니다. 화면은 `CommerceCounterComponent`(클라이언트)가 엽니다. */
+        /** @brief 창구 종류(`Shop` 진열 비교 · 장바구니, `Storage` 은행 · 창고, `Post` 소포 · 화물, `Auction` 거래소, `Guild` NPC 길드, `Boxes` 확률 상자)를 정하고 줄을 만듭니다. 화면은 `CommerceCounterComponent`(클라이언트)가 엽니다. */
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool selectCounter( const hashed_string& kind );
         /** @brief 창구의 줄을 다시 만듭니다. 머리 줄은 누를 수 없습니다. */
         void buildCounter( vector<CommerceCounterRow>& outListRow );
@@ -192,6 +201,9 @@ namespace sw
         void buildPostCounter();
         void buildAuctionCounter( const Inventory& bag );
         void buildGuildCounter();
+        void buildBoxCounter();
+        /** @brief 상자를 굴려 가방에 넣습니다. 거절하면 돈 · 횟수가 그대로라 같은 상자를 다시 굴려 고를 수 없습니다. */
+        void runOpenBox( Inventory& bag );
         /** @brief 길드 등급의 할인율을 가게 가격 배율에 겁니다. */
         void applyGuildDiscount();
         void addHeaderRow( string label );
@@ -282,6 +294,20 @@ namespace sw
         PROPERTY( Category = "Guild", DisplayName = "Discount Per Rank", Min = 0, Max = 20, Tooltip = "Shop discount percent per rank" )
         int32 _guildDiscount{ 0 };
 
+        PROPERTY( Category = "Box", DisplayName = "Box Table", Tooltip = "Loot catalog holding the box table" )
+        AssetRef<LootCatalog> _boxLootPath{};
+        PROPERTY( Category = "Box", DisplayName = "Table" )
+        hashed_string _boxTable{};
+        PROPERTY( Category = "Box", DisplayName = "Price", Min = 0 )
+        int32 _boxPrice{ 0 };
+        PROPERTY( Category = "Box", DisplayName = "Daily Limit", Min = 1 )
+        int32 _boxDailyLimit{ 1 };
+        PROPERTY( Category = "Box", DisplayName = "Seed", Min = 1 )
+        int32 _boxSeed{ 1 };
+
+        BoundAssetRef<LootCatalog> _pBoxLoot;
+        int32                      _boxesToday{ 0 };
+        int32                      _boxesOpened{ 0 }; ///< 난수 회차
         BoundAssetRef<ShopCatalog> _pShops;
         PROPERTY( CustomState )
         optional<ShopManager> _shop;

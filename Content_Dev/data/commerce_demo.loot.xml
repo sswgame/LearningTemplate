@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 상거래 시연의 확률 상자. 게임 안 돈으로만 사며(실제 결제와 잇지 않는다) 창구 Boxes 가 이 표의 확률을 그대로 보인다. -->
+<LootCatalog>
+	<Table id="counter_box" rolls="1">
+		<Entry item="potion_health" weight="70"/>
+		<Entry item="boots_low" weight="20"/>
+		<Entry item="cape_rogue" weight="10"/>
+	</Table>
+</LootCatalog>

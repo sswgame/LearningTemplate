@@ -11,6 +11,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
@@ -60,6 +61,7 @@ namespace sw
             static constexpr const utf8* kPostPanel          = "Post";
             static constexpr const utf8* kAuctionPanel       = "Auction";
             static constexpr const utf8* kGuildPanel         = "Guild";
+            static constexpr const utf8* kBoxPanel           = "Boxes";
             static constexpr int32       kBankStep           = 10; ///< 창구 단추 한 번의 금액
             static constexpr const utf8* kShelfFormat        = "Shelf_%#_%#";
             static constexpr const utf8* kPlayerName         = "Player"; ///< 거래소의 판매자 · 입찰자 이름
@@ -78,6 +80,7 @@ namespace sw
         , _stall{}
         , _auction{}
         , _guild{}
+        , _pBoxLoot{}
         , _contract{}
         , _basket{}
         , _listCounterRow{}
@@ -162,6 +165,8 @@ namespace sw
             buildAuctionCounter( bag );
         else if ( _counterKind == hashed_string( CommerceDemoInternal::kGuildPanel ) )
             buildGuildCounter();
+        else if ( _counterKind == hashed_string( CommerceDemoInternal::kBoxPanel ) )
+            buildBoxCounter();
         outListRow = _listCounterRow;
     }
 
@@ -331,11 +336,32 @@ namespace sw
         addCommandRow( string( line.view() ), CommerceOp::GuildTurnIn, rules._commissionItem, 0, 0, 0 );
     }
 
+    void CommerceDemoComponent::buildBoxCounter()
+    {
+        const LootTableDef* const pTable = _pBoxLoot->find( _boxTable );
+        if ( pTable == nullptr )
+            return;
+        // 확률 표시: 살 때 굴리는 표의 가중치에서 그대로 셈한다
+        for ( const LootEntry& entry : pTable->_listEntry )
+        {
+            StringBuilder<constant::buffer::kMax256> line;
+            line.appendFormat( "%#   %# percent", entry._itemID.c_str(), getBoxOdds( entry._itemID ) );
+            addHeaderRow( string( line.view() ) );
+        }
+        StringBuilder<constant::buffer::kMax256> line;
+        line.appendFormat( "Open box   price %#   today %#/%#", _boxPrice, _boxesToday, _boxDailyLimit );
+        addCommandRow( string( line.view() ), CommerceOp::OpenBox, hashed_string{}, 0, 0, 0 );
+    }
+
     bool CommerceDemoComponent::startGame()
     {
         if ( acquireRequired( _shopsPath, _pShops ) == false )
             return false;
-        _shop = makeShop();
+        if ( acquireRequired( _boxLootPath, _pBoxLoot ) == false )
+            return false;
+        _boxesToday  = 0;
+        _boxesOpened = 0;
+        _shop        = makeShop();
         if ( _shop.has_value() == false || _pShops->find( _shopID ) == nullptr )
         {
             SW_LOG_ERROR_ID( "CommerceDemo.NoItemsOrShop", "Commerce demo needs the item catalog (AppearanceDatabase) and the shop '%#' in %#", _shopID.c_str(), _shopsPath.c_str() );
@@ -492,7 +518,7 @@ namespace sw
         command._third     = reader.readVarInt<int32>();
         vector<uint8> nameBytes;
         const bool    bNameRead = reader.readBlob( nameBytes, CommerceDemoInternal::kMaxNameBytes );
-        const bool    bBroken   = bNameRead == false || reader.hasFailed() || op > static_cast<uint32>( CommerceOp::GuildTurnIn );
+        const bool    bBroken   = bNameRead == false || reader.hasFailed() || op > static_cast<uint32>( CommerceOp::OpenBox );
         if ( bBroken || isStarted() == false )
         {
             SW_LOG_ERROR_ID( "CommerceDemo.RecordedCommandSkipped", "A recorded commerce command could not be replayed (broken bytes or the demo has not started)" );
@@ -583,6 +609,7 @@ namespace sw
                 _contract.advanceDay();
                 _stall->advanceDay();
                 _auction->advanceDay();
+                _boxesToday = 0;
                 _lastResult = hashed_string( "Ok" );
                 break;
             }
@@ -604,6 +631,7 @@ namespace sw
             }
             case CommerceOp::Checkout:
             case CommerceOp::GuildTurnIn:
+            case CommerceOp::OpenBox:
             case CommerceOp::StoreItem:
             case CommerceOp::TakeItem:
             case CommerceOp::SendParcel:
@@ -672,6 +700,11 @@ namespace sw
             {
                 setResult( _guild->turnIn( bag, _wallet ) );
                 applyGuildDiscount();
+                break;
+            }
+            case CommerceOp::OpenBox:
+            {
+                runOpenBox( bag );
                 break;
             }
             case CommerceOp::Pick:
@@ -821,6 +854,55 @@ namespace sw
         return submit( CommerceOp::GuildTurnIn, hashed_string{}, 0, 0, 0 );
     }
 
+    bool CommerceDemoComponent::openBox()
+    {
+        return submit( CommerceOp::OpenBox, hashed_string{}, 0, 0, 0 );
+    }
+
+    float32 CommerceDemoComponent::getBoxOdds( const hashed_string& itemID ) const
+    {
+        return _pBoxLoot != nullptr ? _pBoxLoot->computeDropChance( _boxTable, itemID ) * CommerceDemoInternal::kPercent : 0.0f;
+    }
+
+    void CommerceDemoComponent::runOpenBox( Inventory& bag )
+    {
+        if ( _boxesToday >= _boxDailyLimit )
+        {
+            _lastResult = hashed_string( "SoldOut" );
+            return;
+        }
+        if ( _wallet.canAfford( _currency, _boxPrice ) == false )
+        {
+            _lastResult = hashed_string( "NotEnoughMoney" );
+            return;
+        }
+        // 회차로 씨앗을 정해 리플레이 · 세이브 불러오기에서 같은 상자는 같은 것이 나온다
+        DeterministicRandom32 random{ DeterministicRandom32::deriveSeed( static_cast<uint32>( _boxSeed ), static_cast<uint32>( _boxesOpened ) + 1 ) };
+        ItemStackList         drops;
+        if ( _pBoxLoot->roll( _boxTable, random, drops ) == false )
+        {
+            _lastResult = hashed_string( "Refused" );
+            return;
+        }
+        Inventory filled = bag;
+        for ( const ItemStack& stack : drops.getItems() )
+        {
+            if ( filled.addItem( stack._itemID, stack._count ) != stack._count )
+            {
+                _lastResult = hashed_string( "NoRoom" );
+                return;
+            }
+        }
+        (void)_wallet.trySpend( _currency, _boxPrice ); // 위에서 잔액을 확인했다
+        for ( const ItemStack& stack : drops.getItems() )
+        {
+            (void)bag.addItem( stack._itemID, stack._count ); // 사본에 넣어 자리를 확인했다
+        }
+        ++_boxesToday;
+        ++_boxesOpened;
+        _lastResult = hashed_string( "Ok" );
+    }
+
     void CommerceDemoComponent::updateGame( GameSeconds /*frameTime*/ )
     {
         if ( _bShelvesDirty == SW_TRUE )
@@ -896,6 +978,8 @@ namespace sw
         if ( bBasketRead == false )
             return;
         io.value( _contract );
+        io.value( _boxesToday );
+        io.value( _boxesOpened );
         if ( io.isReading() )
             _bShelvesDirty = SW_TRUE;
     }
