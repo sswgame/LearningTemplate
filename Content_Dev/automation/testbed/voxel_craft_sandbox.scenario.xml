@@ -24,6 +24,13 @@
 	<Expect watch="Voxel.BlueprintCells" atLeast="1"/>
 	<Tap slot="Key.V" hold="1"/>
 
+	<!-- 블록 광원: 땅을 파지 않은 지상의 눈 칸은 하늘빛으로 밝다. -->
+	<Expect watch="Voxel.BodyLight" atLeast="14"/>
+	<!-- 아홉째 칸의 횃불을 놓는다. -->
+	<Tap slot="Key.Digit9" hold="1"/>
+	<WaitUntil watch="Voxel.HotbarSlot" equals="8" timeoutFrames="30"/>
+	<Tap slot="Mouse.Right" hold="1"/>
+
 	<Variable name="gv_voxelCreative" value="0"/>
 	<Pass/>
 </Scenario>

@@ -9,6 +9,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlockCatalog.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlueprint.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBody.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelLight.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelFluid.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelHotbar.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelRayHit.h"
@@ -1165,6 +1166,39 @@ SW_TEST_CASE( VoxelBlueprintTest, CapturesSolidCellsRelativeToTheAnchor )
     SW_EXPECT_EQUAL( uint32( 2 ), blueprint.capture( rig._world, VoxelCoord{ 8, 1, 8 }, 2, 4 ) );
     SW_EXPECT_TRUE( blueprint.getCells()[0]._offset == ( VoxelCoord{ 0, 0, 0 } ) );
     SW_EXPECT_TRUE( blueprint.getCells()[1]._offset == ( VoxelCoord{ 1, 1, 0 } ) );
+}
+
+SW_TEST_CASE( VoxelLightTest, RoofedCellsDarkenAndTorchesLight )
+{
+    VoxelFixture rig;
+    rig.layFloor( 0 );
+    VoxelLight light;
+    light.compute( rig._world, 0, 0, 32, 32 );
+    SW_EXPECT_EQUAL( VoxelLight::kMaxLevel, light.getLevel( 8, 1, 8 ) );
+
+    // 9x9 지붕 아래 가운데는 지붕 밖 하늘빛이 다섯 칸을 걸어 들어온다.
+    for ( int32 z = 4; z <= 12; ++z )
+    {
+        for ( int32 x = 4; x <= 12; ++x )
+        {
+            SW_REQUIRE_TRUE( rig._world.setBlock( x, 2, z, rig._stone ) );
+        }
+    }
+    light.compute( rig._world, 0, 0, 32, 32 );
+    SW_EXPECT_EQUAL( uint8( 10 ), light.getLevel( 8, 1, 8 ) );
+    SW_EXPECT_EQUAL( uint8( 0 ), light.getLevel( 8, 2, 8 ) );
+
+    VoxelBlockDef torch;
+    torch._id      = hashed_string( "torch" );
+    torch._name    = "torch";
+    torch._bOpaque = false;
+    torch._bSolid  = false;
+    torch._light   = 14;
+    const VoxelBlockIndex torchIndex = rig._catalog.addBlock( torch ).value();
+    SW_REQUIRE_TRUE( rig._world.setBlock( 8, 1, 8, torchIndex ) );
+    light.compute( rig._world, 0, 0, 32, 32 );
+    SW_EXPECT_EQUAL( uint8( 14 ), light.getLevel( 8, 1, 8 ) );
+    SW_EXPECT_EQUAL( uint8( 13 ), light.getLevel( 9, 1, 8 ) );
 }
 
 SW_TEST_FILE_END()

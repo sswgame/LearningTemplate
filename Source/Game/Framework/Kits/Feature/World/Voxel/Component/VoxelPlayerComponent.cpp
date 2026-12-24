@@ -18,6 +18,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/Component/VoxelAutoPlayControllerComponent.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/Component/VoxelGameModeComponent.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlockCatalog.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelLight.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -413,6 +414,18 @@ namespace sw
         _listPendingEdit.push_back( BlockEdit{ cell, block } );
         _soundQueue.queueEvent( _placeSound );
         ++_placedCount;
+    }
+
+    int32 VoxelPlayerComponent::computeBodyLight() const
+    {
+        const VoxelGameModeComponent* pGameMode = findGameMode<VoxelGameModeComponent>();
+        if ( pGameMode == nullptr || pGameMode->isStarted() == false )
+            return 0;
+        const float3&    position = _body.getPosition();
+        const VoxelCoord eye{ GridTopology::floorToCoordinate( position._x ), GridTopology::floorToCoordinate( position._y ) + 1, GridTopology::floorToCoordinate( position._z ) };
+        VoxelLight       light;
+        light.compute( pGameMode->getWorld(), eye._x, eye._z, 1, 1 );
+        return light.getLevel( eye._x, eye._y, eye._z );
     }
 
     void VoxelPlayerComponent::updateBlueprint( const PawnComponent& pawn, const VoxelGameModeComponent& gameMode )

@@ -127,6 +127,7 @@
 							<item>leaves</item>
 							<item>water</item>
 							<item>lava</item>
+							<item>torch</item>
 						</_listStartBlock>
 					</VoxelPlayerComponent>
 				</_listComponent>

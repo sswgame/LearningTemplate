@@ -80,6 +80,9 @@ namespace sw
         FUNCTION( Watch = "Voxel.BrokenCount", Tooltip = "Blocks the player has broken" )
         uint32 getBrokenCount() const { return _brokenCount; }
         uint32 getPlacedCount() const { return _placedCount; }
+        /** @brief 눈높이 칸의 광량(0 ~ 15)입니다. 월드가 아직 없으면 0 입니다. */
+        FUNCTION( Watch = "Voxel.BodyLight", Tooltip = "Light level at the player's eye cell" )
+        int32 computeBodyLight() const;
         /** @brief 설계도에 담긴 블록 수입니다. */
         FUNCTION( Watch = "Voxel.BlueprintCells", Tooltip = "Blocks held in the copied blueprint" )
         uint32 getBlueprintCellCount() const { return static_cast<uint32>( _blueprint.getCells().size() ); }

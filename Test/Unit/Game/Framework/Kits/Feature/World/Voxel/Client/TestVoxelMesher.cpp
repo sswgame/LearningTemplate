@@ -9,6 +9,7 @@
 
 #include "Game/Framework/Kits/Feature/World/Voxel/Client/VoxelMesher.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlockCatalog.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelLight.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -107,6 +108,8 @@ namespace
                 const VoxelBlockIndex block = world.getBlock( coord );
                 return block != kVoxelAirBlock && catalog.isOpaque( block );
             };
+            VoxelLight light;
+            light.compute( world, chunkX * kVoxelChunkSize - 1, chunkZ * kVoxelChunkSize - 1, kVoxelChunkSize + 2, kVoxelChunkSize + 2 );
             uint32 wrongCount = 0;
             for ( size_t first = 0; first + 6 <= listVertex.size(); first += 6 )
             {
@@ -154,7 +157,8 @@ namespace
                     const int32   side2      = isOpaqueAt( front + arrSide[1] ) ? 1 : 0;
                     const int32   corner     = isOpaqueAt( front + arrSide[0] + arrSide[1] ) ? 1 : 0;
                     const int32   level      = ( side1 != 0 && side2 != 0 ) ? 0 : 3 - ( side1 + side2 + corner );
-                    const float32 expected   = VoxelMesher::getFaceShade( static_cast<VoxelFace>( face ) ) * VoxelMesher::getOcclusionShade( level );
+                    const float32 expected   = VoxelMesher::getFaceShade( static_cast<VoxelFace>( face ) ) * VoxelMesher::getOcclusionShade( level ) *
+                                             VoxelMesher::getLightShade( light.getLevel( front._x, front._y, front._z ) );
                     const float32 difference = vertex._color._x - expected;
                     if ( difference > 1.0e-5f || difference < -1.0e-5f )
                         ++wrongCount;

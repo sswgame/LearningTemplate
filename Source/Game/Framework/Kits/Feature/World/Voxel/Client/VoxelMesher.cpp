@@ -7,6 +7,7 @@
 
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelLight.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
 
 namespace sw
@@ -58,7 +59,9 @@ namespace sw
             static constexpr int32 kArrCornerU[4] = { 0, 1, 1, 0 };
             static constexpr int32 kArrCornerV[4] = { 0, 0, 1, 1 };
 
-            // 마스크 칸: 비트 31 있음, 비트 16 그늘이 고름(합칠 수 있음), 비트 8~15 꼭짓점 그늘 넷(2비트씩), 비트 0~7 블록 번호.
+            // 마스크 칸: 비트 31 있음, 비트 17~20 면 앞 칸의 광량, 비트 16 그늘이 고름(합칠 수 있음), 비트 8~15 꼭짓점 그늘 넷(2비트씩), 비트 0~7 블록 번호.
+            static constexpr uint32 kLightShift       = 17;
+            static constexpr uint32 kLightMask        = 0xfu;
             static constexpr uint32 kMaskPresent      = 1u << 31;
             static constexpr uint32 kMaskUniform      = 1u << 16;
             static constexpr uint32 kByteMask         = 0xffu;
@@ -195,7 +198,7 @@ namespace sw
 
             /** @brief 사각형 하나(원점 셀 @p base 에서 u 축으로 @p width, v 축으로 @p height 블록)를 삼각형 둘로 냅니다. 좌표는 청크 지역 좌표입니다. */
             static void appendQuad( const VoxelBlockCatalog& catalog, const VoxelBlockDef& block, const float4& linear, VoxelFace face, const VoxelCoord& base, int32 width, int32 height,
-                                    uint32 occlusionBits, vector<MeshBuildVertex>& outList )
+                                    uint32 occlusionBits, int32 lightLevel, vector<MeshBuildVertex>& outList )
             {
                 const VoxelFaceFrame& frame     = kArrFaceFrame[static_cast<int32>( face )];
                 const VoxelCoord      normal    = getVoxelFaceOffset( face );
@@ -204,7 +207,7 @@ namespace sw
                 const int32           atlasRow  = tile / catalog.getAtlasColumns();
                 const float2          tileBase  = float2{ static_cast<float32>( tile % catalog.getAtlasColumns() ) * VoxelMesher::kTileUVStride,
                                                 static_cast<float32>( atlasRow ) * VoxelMesher::kTileUVStride };
-                const float32         faceShade = VoxelMesher::getFaceShade( face );
+                const float32         faceShade = VoxelMesher::getFaceShade( face ) * VoxelMesher::getLightShade( lightLevel );
 
                 MeshBuildVertex arrVertex[4];
                 int32           arrOcclusion[4];
@@ -229,8 +232,8 @@ namespace sw
             }
 
             /** @brief 한 방향의 면을 평면마다 마스크로 모아 합칩니다. 고른 그늘의 칸은 u 로 먼저 늘이고 v 로 줄째 늘입니다. */
-            static void meshFaceDirection( const VoxelBlockCatalog& catalog, const VoxelMesherVolume& volume, const VoxelMesherBlockTable& table, VoxelFace face, int32 solidHeight,
-                                           VoxelChunkMesh& outMesh )
+            static void meshFaceDirection( const VoxelBlockCatalog& catalog, const VoxelMesherVolume& volume, const VoxelMesherBlockTable& table, const VoxelLight& light,
+                                           const VoxelCoord& chunkOrigin, VoxelFace face, int32 solidHeight, VoxelChunkMesh& outMesh )
             {
                 const VoxelFaceFrame& frame  = kArrFaceFrame[static_cast<int32>( face )];
                 const VoxelCoord      normal = getVoxelFaceOffset( face );
@@ -261,7 +264,14 @@ namespace sw
                             uint32&                      cell     = arrMask[maskIndex( v, u )];
                             const bool                   bVisible = table._arrDef[block] != nullptr && isFaceVisible( table, block, pBlock[normalStep] );
                             cell                                  = bVisible ? makeMaskCell( pBlock + normalStep, table, block, strideU, strideV ) : 0u;
-                            bAnyFace                              = bAnyFace || bVisible;
+                            if ( bVisible )
+                            {
+                                // 광원 블록의 면은 앞 칸보다 어둡지 않다.
+                                const VoxelCoord front = chunkOrigin + unit( frame._normalAxis, slice ) + unit( frame._axisU, u ) + unit( frame._axisV, v ) + normal;
+                                const int32      level = MathUtil::max( static_cast<int32>( light.getLevel( front._x, front._y, front._z ) ), table._arrDef[block]->_light );
+                                cell |= static_cast<uint32>( level ) << kLightShift;
+                            }
+                            bAnyFace = bAnyFace || bVisible;
                         }
                     }
                     if ( bAnyFace == false )
@@ -302,7 +312,8 @@ namespace sw
                             const VoxelBlockDef&     block      = *table._arrDef[blockIndex];
                             vector<MeshBuildVertex>& outList    = block._color._a < 0.999f ? outMesh._listTranslucentVertex : outMesh._listOpaqueVertex;
                             const VoxelCoord         base       = unit( frame._normalAxis, slice ) + unit( frame._axisU, u ) + unit( frame._axisV, v );
-                            appendQuad( catalog, block, table._arrLinearColor[blockIndex], face, base, width, height, ( cell >> 8 ) & kByteMask, outList );
+                            const int32              lightLevel = static_cast<int32>( ( cell >> kLightShift ) & kLightMask );
+                            appendQuad( catalog, block, table._arrLinearColor[blockIndex], face, base, width, height, ( cell >> 8 ) & kByteMask, lightLevel, outList );
                         }
                     }
                 }
@@ -333,6 +344,13 @@ namespace sw
         return 1.0f;
     }
 
+    float32 VoxelMesher::getLightShade( int32 lightLevel )
+    {
+        constexpr float32 kDarkShade = 0.08f;
+        const float32     ratio      = static_cast<float32>( MathUtil::clamp( lightLevel, 0, static_cast<int32>( VoxelLight::kMaxLevel ) ) ) / static_cast<float32>( VoxelLight::kMaxLevel );
+        return kDarkShade + ( 1.0f - kDarkShade ) * ratio * ratio; // 제곱 곡선이라 횃불 가장자리가 마인크래프트처럼 빨리 어두워진다
+    }
+
     float32 VoxelMesher::getOcclusionShade( int32 occlusionLevel )
     {
         constexpr float32 kArrShade[4] = { 0.45f, 0.65f, 0.82f, 1.0f };
@@ -352,9 +370,12 @@ namespace sw
             return; // 청크 안이 모두 공기다
         VoxelMesherBlockTable table;
         VoxelMesherInternal::fillBlockTable( *pCatalog, table );
+        const VoxelCoord chunkOrigin{ chunkX * kVoxelChunkSize, 0, chunkZ * kVoxelChunkSize };
+        VoxelLight       light;
+        light.compute( world, chunkOrigin._x - 1, chunkOrigin._z - 1, kVoxelChunkSize + 2, kVoxelChunkSize + 2 ); // 면 앞 칸은 청크 밖 한 칸까지다
         for ( int32 faceIndex = 0; faceIndex < kVoxelFaceCount; ++faceIndex )
         {
-            VoxelMesherInternal::meshFaceDirection( *pCatalog, volume, table, static_cast<VoxelFace>( faceIndex ), solidHeight, outMesh );
+            VoxelMesherInternal::meshFaceDirection( *pCatalog, volume, table, light, chunkOrigin, static_cast<VoxelFace>( faceIndex ), solidHeight, outMesh );
         }
         SW_PROFILE_COUNT( "GT.VoxelMesher.vertices", outMesh._listOpaqueVertex.size() + outMesh._listTranslucentVertex.size() );
     }
