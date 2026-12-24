@@ -2,6 +2,8 @@
 
 #include "Editor/Panels/DebugStats/DebugStatsPanel.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -20,6 +22,9 @@ namespace sw::editor
             static constexpr float32 kSearchColumns  = 24.0f;
             static constexpr float32 kLabelWeight    = 1.0f;
             static constexpr float32 kValueWeight    = 1.2f;
+            static constexpr float32 kMapColumns     = 24.0f; ///< 지도 한 변(글자 폭 배수)
+            static constexpr float32 kDotRadius      = 3.0f;
+            static constexpr float32 kPickRadius     = 8.0f;
         };
     } // namespace
 
@@ -51,7 +56,31 @@ namespace sw::editor
         ImGui::SameLine();
         if ( EditorWidgets::drawSearchField( "##debugStatsFilter", _filter, SW_LOCKEY( "EditorDebugStats", "FilterHint" ), EditorWidth::columns( DebugStatsPanelInternal::kSearchColumns ), true, "debugStats.filter" ) )
             _viewModel.setFilter( _filter.c_str() );
+        drawMap();
         drawTable();
+    }
+
+    void DebugStatsPanel::drawMap()
+    {
+        if ( _viewState._listMapDot.empty() )
+            return;
+        const float32 side = MathUtil::min( ImGui::GetContentRegionAvail().x, ImGui::GetFontSize() * DebugStatsPanelInternal::kMapColumns );
+        if ( side <= 0.0f )
+            return;
+        const ImVec2      origin    = ImGui::GetCursorScreenPos();
+        const bool        bClicked  = EditorWidgets::invisibleButton( "##debugStatsMap", EditorSize::measured( side, side ) );
+        ImDrawList* const pDrawList = ImGui::GetWindowDrawList();
+        pDrawList->AddRect( origin, ImVec2( origin.x + side, origin.y + side ), ImGui::GetColorU32( ImGuiCol_Border ) );
+        for ( const DebugStatsMapDot& dot : _viewState._listMapDot )
+        {
+            const ImVec2 center( origin.x + dot._position._x * side, origin.y + dot._position._y * side );
+            pDrawList->AddCircleFilled( center, DebugStatsPanelInternal::kDotRadius, ImGui::GetColorU32( dot._levelIndex == 0 ? ImGuiCol_Text : ImGuiCol_PlotHistogram ) );
+        }
+        if ( bClicked )
+        {
+            const ImVec2 mouse = ImGui::GetIO().MousePos;
+            (void)_viewModel.selectMapPoint( float2{ ( mouse.x - origin.x ) / side, ( mouse.y - origin.y ) / side }, DebugStatsPanelInternal::kPickRadius / side );
+        }
     }
 
     void DebugStatsPanel::drawTable()

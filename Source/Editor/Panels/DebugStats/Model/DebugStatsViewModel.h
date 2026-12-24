@@ -9,6 +9,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -29,12 +30,20 @@ namespace sw::editor
         uint8  _bLinked{ SW_FALSE }; ///< 누르면 그 오브젝트를 고른다
     };
 
+    /** @brief 지도의 점 하나입니다(그릴 값만). 자리는 지도 칸 [0, 1]² 입니다. */
+    struct DebugStatsMapDot
+    {
+        float2 _position{};
+        uint32 _levelIndex{ 0 }; ///< 0 은 영속 레벨
+    };
+
     /** @brief Debug Stats 창이 한 프레임 그릴 값입니다. */
     struct DebugStatsViewState
     {
         vector<string>             _listSection{}; ///< 섹션 이름
         uint32                     _sectionIndex{ 0 };
         vector<DebugStatsTableRow> _listRow{};
+        vector<DebugStatsMapDot>   _listMapDot{}; ///< `map` 섹션을 볼 때만 찹니다
     };
 
     /**
@@ -57,15 +66,21 @@ namespace sw::editor
         void setSort( uint32 column, SortOrder order );
         /** @brief 표의 @p row 줄이 가리키는 오브젝트를 고르고 디버그 대상으로 삼고 씬 뷰 카메라를 옮깁니다. 가리키는 것이 없거나 사라졌으면 false 입니다. */
         bool selectRow( uint32 row );
+        /** @brief 지도 칸 좌표 @p target 근처(@p maxDistance)의 점을 `selectRow` 처럼 고릅니다. 가까운 점이 없으면 false 입니다. */
+        bool selectMapPoint( const float2& target, float32 maxDistance );
 
     private:
         static constexpr uint32 kUnsorted = 0xFFFFFFFFu;
 
         void rebuild( DebugStatsViewState& outState );
+        void rebuildMap( DebugStatsViewState& outState );
+        bool selectObject( GameObjectHandle handle );
 
     private:
         unique_ptr<DebugHUDSectionWriter> _pWriter;
         vector<GameObjectHandle>          _listRowObject; ///< 마지막으로 낸 줄과 같은 번호
+        vector<float2>                    _listMapPosition;
+        vector<GameObjectHandle>          _listMapObject; ///< `_listMapPosition` 과 같은 번호
         string                            _filter;
         Duration                          _refreshTimer;
         uint32                            _sectionIndex;

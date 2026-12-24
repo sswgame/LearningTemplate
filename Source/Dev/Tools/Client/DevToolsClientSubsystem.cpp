@@ -427,7 +427,7 @@ namespace sw
                     DevOverlayScreensSubsystem& overlay = startup.emplaceSubsystem<DevOverlayScreensSubsystem>( *pUISystem );
                     (void)startup.emplaceSubsystem<DebugHUDSubsystem>( *pUISystem, overlay, startup.find<UserSettingsSubsystem>() );
                     // 값마다의 기본 예산(`DevConfig.json:_debugHUDBudget`) — 못 읽으면 오류만 남는다(예산 없이 뜬다)
-                    if ( DebugHUDRegistrySubsystem* const pRegistry = engine::findSubsystem<DebugHUDRegistrySubsystem>() )
+                    if ( DebugHUDRegistrySubsystem* const pRegistry = startup.find<DebugHUDRegistrySubsystem>() )
                         (void)DebugHUDSectionLines::applyDataBudgets( *pRegistry );
                 }
             }

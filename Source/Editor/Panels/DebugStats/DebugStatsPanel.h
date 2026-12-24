@@ -30,6 +30,7 @@ namespace sw::editor
         void drawContent() override;
 
     private:
+        void drawMap();
         void drawTable();
 
     private:

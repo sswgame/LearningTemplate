@@ -69,9 +69,33 @@
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] Shop mesh components: 0" count="0"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[levels] Shop triangles: " atLeast="1"/>
 
+	<!-- 위에서 본 지도: 영속 레벨과 더한 하위 레벨 Shop 의 XZ 범위 -->
+	<DevCommand line="hud.print map"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[map] persistent area: x " atLeast="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[map] Shop area: x " atLeast="1"/>
+
 	<!-- 캐릭터 분류와 씬 시스템 수(광원 · 방출기 · 내비 · 네트워크) -->
+	<!-- 무대에는 스켈레탈 메시가 없어 절단 데모(스켈레탈 메시 · 랙돌)를 하위 레벨로 더한다 -->
+	<DevCommand line="scene.sublevel add Body dev/maps/dismemberment.scene.xml 40 0 0"/>
+	<WaitUntil watch="Scene.LoadedSubLevelCount" equals="2" timeoutFrames="300"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="3"/> <!-- 첫 포즈 · LOD 판정 프레임이 내용 -->
 	<DevCommand line="hud.print characters"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[characters] skeletal meshes: " atLeast="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[characters] skeletal meshes: 0" count="0"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[characters] tier " atLeast="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[characters] lod " atLeast="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[characters] pose " atLeast="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[characters] mesh " atLeast="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[characters] ragdoll " atLeast="1"/>
+	<DevCommand line="hud.print audio"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[audio] voices: " atLeast="1"/>
+	<DevCommand line="profile.trace on"/>
+	<AdvanceSimulation frames="3"/> <!-- 프로파일러가 직전 프레임을 접는 것이 내용 -->
+	<DevCommand line="hud.print tickcost"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[tickcost] spawned last frame: " atLeast="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[tickcost] destroyed last frame: " atLeast="1"/>
+	<DevCommand line="profile.trace off"/>
 	<DevCommand line="hud.print world"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[world] shadow casting lights: " atLeast="1"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[world] lights: 0" count="0"/>
@@ -79,12 +103,15 @@
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[world] network: off" atLeast="1"/>
 	<DevCommand line="hud.print physics"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="Physics.SleepingBodies" atLeast="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="Physics.AwakeBodies" atLeast="1"/>
 	<Expect watch="Physics.SleepingBodies" atLeast="0"/>
 
 	<!-- 게임플레이 종류별 수(DevFeature_GameplayDebug) — 무대의 기믹은 0 이 아니다 -->
 	<DevCommand line="hud.print gameplay"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[gameplay] gimmicks: " atLeast="1"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[gameplay] gimmicks: 0" count="0"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[gameplay] gimmick kind " atLeast="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[gameplay] gimmick state " atLeast="1"/>
 	<!-- 개발 창과 같은 정렬 · 거르기, 줄을 누른 것과 같은 고르기(대상 지정 + 디버그 카메라) -->
 	<DevCommand line="hud.sort gameplay label asc Platform"/>
 	<ExpectLog id="DebugStats.Row" contains="[gameplay] row 0 LiftPlatform:" count="0"/>

@@ -14,6 +14,7 @@
 #include "Dev/Engine/System/Console/DebugHUDSectionFormat.h"
 #include "Dev/Engine/System/Console/GameplayDebugTarget.h"
 #include "Dev/Engine/World/Object/GameObject/Serialization/SceneValidationIssuesSubsystem.h"
+#include "Dev/Tools/Console/DebugLevelMapData.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -43,6 +44,7 @@ namespace sw
             static constexpr int32   kRenderSectionOrder    = 43;
             static constexpr int32   kLabelSectionOrder     = 225;
             static constexpr size_t  kMaxComponentTypes     = 12;
+            static constexpr int32   kMapSectionOrder       = 46;
             static constexpr size_t  kMaxPasses             = 12;
             static constexpr size_t  kMaxMeshes             = 8;
             static constexpr int32   kTickCostSectionOrder  = 44;
@@ -249,6 +251,29 @@ namespace sw
                 writeLevelCosts( writer, *pManager, count );
             }
 
+            /** @brief 위에서 본 지도의 요약입니다 — 점 그림은 Debug Stats 창이 같은 자료(`DebugLevelMapData`)로 그립니다. */
+            static void writeMap( DebugHUDSectionWriter& writer )
+            {
+                const GameObjectManager* const pManager = engine::findActiveObjectManager();
+                if ( pManager == nullptr )
+                {
+                    writer.addLine( "scene", "none" );
+                    return;
+                }
+                DebugLevelMapData data;
+                data.collect( writer.getSceneIterationKey(), *pManager );
+                writer.addLineFormat( "objects", "%#", static_cast<uint32>( data._listPoint.size() ) );
+                for ( uint32 level = 0; level < static_cast<uint32>( data._listLevelName.size() ); ++level )
+                {
+                    const DebugLevelMapBounds bounds = DebugLevelMapBounds::compute( data._listPoint, level );
+                    if ( bounds._bEmpty )
+                        continue;
+                    string label = data._listLevelName[level];
+                    label += " area";
+                    writer.addLineFormat( label, "x %.1f..%.1f z %.1f..%.1f", bounds._min._x, bounds._max._x, bounds._min._y, bounds._max._y );
+                }
+            }
+
             static void writeComponents( DebugHUDSectionWriter& writer )
             {
                 const GameObjectManager* const pManager = engine::findActiveObjectManager();
@@ -438,6 +463,7 @@ namespace sw
 
     SW_DEBUG_HUD_SECTION( levels, "levels", "Levels and sublevels", SceneStatDebugSectionsInternal::kLevelSectionOrder, DebugHUDSectionFlag::kNone, &SceneStatDebugSectionsInternal::writeLevels );
     SW_DEBUG_HUD_SECTION( components, "components", "Component types", SceneStatDebugSectionsInternal::kComponentSectionOrder, DebugHUDSectionFlag::kNone, &SceneStatDebugSectionsInternal::writeComponents );
+    SW_DEBUG_HUD_SECTION( map, "map", "Level map", SceneStatDebugSectionsInternal::kMapSectionOrder, DebugHUDSectionFlag::kNone, &SceneStatDebugSectionsInternal::writeMap );
     SW_DEBUG_HUD_SECTION( tickcost, "tickcost", "Spawn and tick cost", SceneStatDebugSectionsInternal::kTickCostSectionOrder, DebugHUDSectionFlag::kUsesFrameProfiler, &SceneStatDebugSectionsInternal::writeTickCost );
     SW_DEBUG_HUD_CATEGORY( labels, "labels", "Debug target labels (world text)", SceneStatDebugSectionsInternal::kLabelSectionOrder, DebugHUDSectionFlag::kNone, &SceneStatDebugSectionsInternal::writeLabels,
                            &SceneStatDebugSectionsInternal::drawLabels, nullptr );
