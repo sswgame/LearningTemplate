@@ -8,10 +8,6 @@
 	<Tag name="Telegraph">
 		<Tag name="Target" />
 	</Tag>
-	<!-- 깊은 눈 · 모래(DeepGroundComponent)를 헤치는 테스트 캐릭터 -->
-	<Tag name="Tread">
-		<Tag name="Walker" />
-	</Tag>
 	<Tag name="Tool">
 		<Tag name="Axe" />
 	</Tag>

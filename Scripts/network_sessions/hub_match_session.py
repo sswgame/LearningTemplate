@@ -4,7 +4,7 @@
 
   py -3 -m Scripts hub-match-session mecharena --preset Ninja-Release
 
-두 프로세스 모두 자동 플레이라 사람 입력은 없다. 값(받은 스냅샷 틱 · 자기장 반지름 · 롤백 걸음)은 짝 시나리오(`net_pair/hub_match_*`)가 감시 값으로 판정하고,
+두 프로세스 모두 자동 플레이라 사람 입력은 없다. 항해 클라이언트만 자동 플레이를 끄고 시나리오가 갑판을 걷는 입력을 넣는다. 값(받은 스냅샷 틱 · 자기장 반지름 · 롤백 걸음)은 짝 시나리오(`net_pair/hub_match_*`)가 감시 값으로 판정하고,
 여기는 두 프로세스의 종료 코드와 로그에 Error · Warning 이 없는지 본다.
 """
 
@@ -36,7 +36,9 @@ _CLIENT_SCENARIO_OF = {game: f"{PAIR_SCENARIO_FOLDER}/hub_match_{file_name}_clie
 _HOST_OF = {"mecharena": _HOST_SCENARIO, "asymmetrichorror": _HOST_SCENARIO, "battleroyale": _HOST_SCENARIO, "fighting": _FIGHTING_HOST_SCENARIO,
             "seavoyage": _HOST_SCENARIO, "lanebattle": f"{PAIR_SCENARIO_FOLDER}/hub_match_lane_battle_host.scenario.xml"}
 #: 항목의 시나리오는 ctest 등록 몫이라 같은 호스트 시나리오는 그것을 쓰는 첫 게임 항목에만 적는다(시험 목록에서 시나리오는 한 번만 나온다). 띄우기는 `_HOST_OF` 를 본다.
-_FIRST_GAME_OF_HOST = {host: game for game, host in reversed(list(_HOST_OF.items()))}
+#: 게임 → 클라이언트에만 덮는 변수. 항해는 선원 입력이 호스트로 건너가는지 보므로 클라이언트의 자동 플레이를 끈다(자동 플레이는 입력을 받지 않는다).
+_CLIENT_ARGS_OF = {"seavoyage": {"gv_hubAutoPlay": 0}}
+_FIRST_GAME_OF_HOST ={host: game for game, host in reversed(list(_HOST_OF.items()))}
 _ITEM_OF = {
     game: CtestItem(("hub-match-session", game), 600, ((host,) if _FIRST_GAME_OF_HOST[host] == game else ()) + (_CLIENT_SCENARIO_OF[game],))
     for game, host in _HOST_OF.items()}
@@ -55,7 +57,7 @@ def _run(game: str, preset: str) -> int:
         common = {"gv_firstMinigame": game, "gv_hubAutoPlay": 1}
         host = group.start_scenario("host", list_exe[0], host_scenario, {**common, "gv_netListenPort": port, "gv_userSettingsFile": group.out_dir / "host.usersettings.json"})
         client = group.start_scenario("client", list_exe[0], client_scenario,
-                                      {**common, "gv_netConnectAddress": f"127.0.0.1:{port}", "gv_userSettingsFile": group.out_dir / "client.usersettings.json"})
+                                      {**common, **_CLIENT_ARGS_OF.get(game, {}), "gv_netConnectAddress": f"127.0.0.1:{port}", "gv_userSettingsFile": group.out_dir / "client.usersettings.json"})
         for process in (client, host):
             process.wait(_TIMEOUT_SECONDS)
     problems = []

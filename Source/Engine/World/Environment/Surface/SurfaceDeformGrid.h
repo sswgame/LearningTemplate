@@ -57,10 +57,13 @@ namespace sw
         bool isReady() const { return _resolution > 0; }
 
         /**
-         * @brief 창의 중심을 @p centerX · @p centerZ 가까이(칸 단위)로 옮깁니다. 겹치는 칸의 내용을 밀고 새로 들어온 칸은 평평하다. 옮겼으면 true 입니다.
+         * @brief 창의 중심을 @p centerX · @p centerZ 가까이(칸 단위)로 옮깁니다. 겹치는 칸의 내용을 밀고, 벗어나는 자국은 보관하고, 새로 들어온 칸은 보관해 둔 자국이 있으면
+         *        그동안 메워진 만큼을 빼고 되살립니다(없으면 평평). 옮겼으면 true 입니다.
          * @details 창이 움직이면 텍스처 전부를 다시 보내므로 부르는 쪽이 문턱을 둔다(`SurfaceDeformSubsystem` — 창 너비의 일부만큼 벗어났을 때).
          */
         bool recenter( float32 centerX, float32 centerZ );
+        /** @brief 창 밖 자국을 보관할 바이트 예산입니다(0 = 버린다). 넘치면 가장 오래전에 벗어난 타일부터 버립니다. `reset` 은 보관분을 비우고 예산은 둡니다. */
+        void setStoreByteBudget( uint32 byteCount ) { _storeByteBudget = byteCount; }
         /** @brief 칸의 내용은 그대로 두고 칸의 월드 자리만 옮깁니다(월드 원점 이동). 칸 단위로 옮겨 자국이 반 칸까지 어긋난다. */
         void shiftOrigin( float32 deltaX, float32 deltaZ );
 
@@ -113,11 +116,44 @@ namespace sw
             float32 _fillSpeed{ 0.0f }; ///< 마지막으로 바꾼 도장의 메워지는 속도(m/s)
             float32 _wet{ 0.0f };       ///< 젖음(0..1)
             float32 _drySpeed{ 0.0f };  ///< 마지막으로 적신 자국의 마르는 속도(젖음/초)
+
+            /** @brief 자국(높이 · 젖음)이 남았는지입니다. */
+            bool isMarked() const { return _height != 0.0f || _wet > 0.0f; }
+            /** @brief @p seconds 만큼 메우고 말립니다. */
+            void advance( float32 seconds );
         };
 
     private:
         /** @brief 메우기 한 번의 작업입니다(정의는 .cpp). */
         struct FillJob;
+
+        /** @brief 창 밖에 보관한 칸 하나를 줄인 꼴입니다(10 바이트). */
+        struct StoredTexel
+        {
+            uint16 _cell{ 0 };      ///< 타일 안 번호(z × `kDirtyTileSize` + x)
+            int16  _height{ 0 };    ///< mm
+            uint16 _fillSpeed{ 0 }; ///< 0.1 mm/s
+            uint16 _wet{ 0 };       ///< 1/1000
+            uint16 _drySpeed{ 0 };  ///< 1/1000 /s
+        };
+
+        /** @brief 보관 타일 하나입니다(`kDirtyTileSize` 칸 정사각). 자국 있는 칸만 듭니다. */
+        struct StoredTile
+        {
+            vector<StoredTexel> _listTexel{};
+            float64             _time{ 0.0 }; ///< `_listTexel` 값의 기준 시각(`_clock`)
+            int32               _tileX{ 0 };
+            int32               _tileZ{ 0 };
+        };
+
+        static StoredTexel encodeTexel( uint16 cell, const Texel& texel );
+        static Texel       decodeTexel( const StoredTexel& stored );
+        /** @brief 창을 벗어난 칸(월드 칸 @p cellX · @p cellZ)을 보관합니다. @p inoutLastTile 은 직전 타일 번호라 같은 타일이 이어지면 찾지 않는다. */
+        void storeTexel( int32 cellX, int32 cellZ, const Texel& texel, uint32& inoutLastTile );
+        /** @brief 보관한 칸 중 창 안에 든 것을 흐른 시간만큼 메워 되살리고, 채운 칸을 @p inoutRect 에 더합니다. */
+        void restoreStoredTexels( TexelRect& inoutRect );
+        /** @brief 예산을 넘는 만큼 가장 오래된 타일을 버립니다. */
+        void trimStore();
 
         /** @brief @p rect 에 걸친 타일을 보낼 타일로 적습니다. */
         void markDirty( const TexelRect& rect );
@@ -136,13 +172,19 @@ namespace sw
 
     private:
         PROPERTY( Transient )
-        vector<Texel> _listTexel;
-        uint32        _resolution;
-        float32       _extent;
-        float32       _texelSize;
-        int32         _originCellX; ///< 창의 최소 모서리가 든 월드 칸
-        int32         _originCellZ;
-        TexelRect     _activeRect;    ///< 높이가 0 이 아닌 칸을 모두 품는 사각형
-        vector<uint8> _listDirtyTile; ///< 타일마다 지난번 보낸 뒤 바뀌었는지(행은 z)
+        vector<Texel>      _listTexel;
+        uint32             _resolution;
+        float32            _extent;
+        float32            _texelSize;
+        int32              _originCellX; ///< 창의 최소 모서리가 든 월드 칸
+        int32              _originCellZ;
+        TexelRect          _activeRect;    ///< 높이가 0 이 아닌 칸을 모두 품는 사각형
+        vector<uint8>      _listDirtyTile; ///< 타일마다 지난번 보낸 뒤 바뀌었는지(행은 z)
+        vector<StoredTile> _listStoredTile;
+        float64            _clock;       ///< `fill` 이 흘린 시간(s)
+        int32              _storeShiftX; ///< 보관 칸 번호 + 이 값 = 월드 칸(원점 이동)
+        int32              _storeShiftZ;
+        uint32             _storedTexelCount;
+        uint32             _storeByteBudget;
     };
 } // namespace sw

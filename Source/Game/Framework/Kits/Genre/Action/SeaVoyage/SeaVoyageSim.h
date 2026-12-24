@@ -216,6 +216,8 @@ namespace sw
         void walkPlayer( const float2& move, const SeaShipDef& deck, float32 deltaTime );
         void stepFishing( const SeaOrders& orders, float32 deltaTime );
         void buyNextUpgrade();
+        /** @brief 목록 순서로 산 `_upgradeCount` 개의 강화 값(화력 · 누수 · 선원)을 내 배에 다시 계산합니다. */
+        void applyUpgrades();
 
     private:
         SeaShip               _arrShip[2]{};

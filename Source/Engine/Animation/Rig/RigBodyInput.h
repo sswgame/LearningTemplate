@@ -62,6 +62,14 @@ namespace sw
         void    setRideFootLift( float32 meters ) { _rideFootLift = meters; }
         float32 getFootLift() const { return _footLift + _rideFootLift; }
 
+        /**
+         * @brief 발밑이 눌린 깊이(m, 깊은 눈 · 모래)와 다리를 높이 들 정도(0..1, high step)를 겁니다. 발 디딤 IK 가 땅 기준면을 이만큼 낮추고 디딤 안 하는 발을 더 높이 듭니다.
+         * @details 걸친 동안 넣는 쪽이 틱마다 다시 건다. 준비 단계가 옮기고 비우므로 범위를 벗어나거나 넣는 쪽이 사라지면 0 으로 돌아간다. 한 프레임에 여럿이면 큰 값이다.
+         */
+        void    addGroundSink( float32 sinkMeters, float32 highStep );
+        float32 getGroundSink() const { return _frameGroundSink; }
+        float32 getHighStep() const { return _frameHighStep; }
+
         /** @brief 동작 배율(0..`kMaxMotionScale`)입니다. 상태 태그(달리기 · 공격)가 정한다. 범위 밖은 자른다. */
         void    setMotionScale( float32 scale );
         float32 getMotionScale() const { return _motionScale; }
@@ -86,5 +94,9 @@ namespace sw
         float32                      _footLift;
         float32                      _rideFootLift;
         float32                      _motionScale;
+        float32                      _pendingGroundSink;
+        float32                      _pendingHighStep;
+        float32                      _frameGroundSink;
+        float32                      _frameHighStep;
     };
 } // namespace sw

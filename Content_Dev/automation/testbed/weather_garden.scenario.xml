@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   환경 마당(maps/weather_garden) — 풀베기 · 피 데칼 · 비 · 눈 · 웅덩이 · 실내 차폐 · 날씨 → 소리 · 조명 · 바람 → 천을 값으로 본다. 사진은 맑음과 폭풍이 다른지만 본다(골든 없음).
+  깊은 눈 · 모래: 파인 칸 · 감속 · 발 기준면(FootSink, Wader 의 골반) · 가루 효과 · 되메움 속도.
   ① 맑음: 해 1.2, 바람 1 m/s(천이 조금만 날린다), 날씨 소리 없음.
   ② 휘두르기(exec Fighter play 1H_Melee_Attack_Slice_Horizontal — Swing 구간의 HitWindow): 칼날 궤적 띠가 서고(WeaponTrail.SampleCount), 칼이 지난 풀이 베이고(Foliage.CutCount), 둘레 Target 이 맞아 데칼이 선다(Hit.DecalCount). 걷기로 돌아가면 3 초 뒤 풀이 다시 자란다.
   ③ 폭풍(cheat.weather storm): 해가 0.25 배, 풍속 8 m/s, 천이 크게 날리고, 빗소리 · 바람 소리가 나며, 웅덩이가 차고(Weather.y), 비가 시점 앞에 떨어진다.
@@ -33,6 +34,22 @@
 	<Expect watch="DeepGround.CarvedCellCount" atLeast="1"/>
 	<Expect watch="Surface.MoveScale" target="Wader" atMost="0.9"/>
 	<Expect watch="DeepGround.RefillSpeed" atMost="0.01"/> <!-- 눈이 안 오면 기본 속도(0.005) -->
+	<!-- 발 기준면: 도장 깊이(0.15)만큼 눌린 것이 Wader 의 발 디딤에 걸려 골반이 내려간다 -->
+	<Expect watch="DeepGround.FootSink" near="0.15" tolerance="0.001"/>
+	<WaitUntil watch="Rig.Output" target="Wader" key="Feet.pelvis_offset" near="-0.15" tolerance="0.03" timeoutFrames="120"/>
+	<!-- 새 눈 · 모래를 처음 헤친 자리의 가루(발자국 효과 풀) -->
+	<Expect watch="VFX.PoolPlayed" key="engine/vfx/footstep/snow.vfx.xml" atLeast="1"/>
+	<Expect watch="VFX.PoolPlayed" key="engine/vfx/footstep/sand.vfx.xml" atLeast="1"/>
+	<!-- 눈 밖으로 옮기면 눌린 기준면이 풀려 골반이 돌아온다 -->
+	<DevCommand line="object.place Wader 8 0.05 -2"/>
+	<WaitUntil watch="Rig.Output" target="Wader" key="Feet.pelvis_offset" near="0" tolerance="0.02" timeoutFrames="180"/>
+	<!-- 골 보관: 변형 창(카메라 앞 20 m)이 떠났다가 돌아와도 Wader 가 판 골이 남는다(Wader 는 밖에 있어 다시 찍지 않는다) -->
+	<DevCommand line="object.place GameCamera -40 3 -10"/>
+	<WaitUntil watch="Surface.DeformDeepestNear" key="8 -8 0.5" atMost="0.001" timeoutFrames="60"/>
+	<DevCommand line="object.place GameCamera 0 3 -10"/>
+	<WaitUntil watch="Surface.DeformDeepestNear" key="8 -8 0.5" atLeast="0.05" timeoutFrames="60"/>
+	<DevCommand line="object.place Wader 8 0.05 -8"/>
+	<WaitUntil watch="Rig.Output" target="Wader" key="Feet.pelvis_offset" atMost="-0.1" timeoutFrames="180"/>
 	<Screenshot file="weathergarden_clear.ppm"/>
 
 	<!-- ② 풀베기 · 피 데칼 -->

@@ -1322,7 +1322,7 @@ namespace sw
 
         /**
          * @brief 발 디딤(Foot Placement)입니다. 키는 `pelvis`, `feet`(`[{ "root", "mid", "end" }]`), `trace_up`, `trace_down`, `max_pelvis_drop`, `max_raise`,
-         *        `interp_speed`(초당 따라잡는 비율), `align_to_normal`, `max_align_degrees` 입니다.
+         *        `interp_speed`(초당 따라잡는 비율), `align_to_normal`, `max_align_degrees`, `high_step_gain` 입니다. 몸 입력의 눌린 깊이만큼 발 기준면이 낮아집니다.
          * @details 게임 스레드 준비 단계에서 발마다(지난 평가의 애니메이션 발 위치) 위에서 아래로 땅 광선을 쏜다. 평가에서는 발마다 땅 높이(유닛 바닥 기준)를
          *          부드럽게 따라가고, 낮은 쪽만큼 골반을 내린 뒤, 2 본 IK 로 발을 땅에 올리고 법선에 맞춰 돌린다. 언리얼의 Foot Placement 와 Leg IK 에 해당한다.
          *          체형(본 비율)이 다리 길이를 바꾸면 애니메이션의 디딘 발이 그만큼 땅 아래 · 위에 온다 — 다리 길이 비(지금 포즈의 마디 길이 ÷ 레퍼런스)만큼
@@ -1362,9 +1362,12 @@ namespace sw
 
             void prepare( const RigPrepareContext& context ) override
             {
-                const float3 up = float3::transformVector( float3::UnitY, context._worldFromModel ).normalize();
-                float4x4     modelFromWorld{};
-                bool         bInverted = false; // 땅 질의가 없거나 닿는 발이 없는 프레임은 4x4 역행렬을 풀지 않는다
+                float3        up      = float3::transformVector( float3::UnitY, context._worldFromModel );
+                const float32 upScale = up.getLength();
+                _modelPerWorld        = upScale > MathUtil::kEpsilon ? 1.0f / upScale : 1.0f; // 눌린 깊이(월드 m)를 모델 공간으로
+                up                    = up.normalize();
+                float4x4 modelFromWorld{};
+                bool     bInverted = false; // 땅 질의가 없거나 닿는 발이 없는 프레임은 4x4 역행렬을 풀지 않는다
                 // 출력 사본은 게임 스레드에서만 쓴다 — 지난 평가의 골반 · 발 높이(`getOutputValue`).
                 output( OutputPin::PelvisOffset ) = _pelvisOffset;
                 output( OutputPin::FootLift )     = _footLift;
@@ -1436,13 +1439,16 @@ namespace sw
                 }
                 _legLift     = _listFoot.empty() ? 0.0f : legLiftSum / static_cast<float32>( _listFoot.size() );
                 _restLegLift = _listFoot.empty() ? 0.0f : restLiftSum / static_cast<float32>( _listFoot.size() );
+                // 눌린 눈 · 모래는 땅 광선이 맞히는 바닥보다 낮게 그려진다 — 발 기준면을 그만큼 낮춘다(광선이 없어도).
+                const float32 sink = context._pInstance->getBodyInput().getGroundSink() * _modelPerWorld;
                 for ( Foot& foot : _listFoot )
                 {
-                    foot._animatedModel = pose.getModelPosition( foot._end ) + float3{ 0.0f, foot._legLift, 0.0f };
-                    const float32 goal  = ( foot._bHit == SW_TRUE ) ? MathUtil::clamp( foot._hitModel._y, -_params._maxPelvisDrop, _params._maxRaise ) : 0.0f;
-                    foot._offset        = foot._bInitialized == SW_TRUE ? MathUtil::lerp( foot._offset, goal, blend ) : goal;
-                    foot._bInitialized  = SW_TRUE;
-                    lowest              = MathUtil::min( lowest, foot._offset );
+                    foot._animatedModel  = pose.getModelPosition( foot._end ) + float3{ 0.0f, foot._legLift, 0.0f };
+                    const float32 ground = ( foot._bHit == SW_TRUE ? foot._hitModel._y : 0.0f ) - sink;
+                    const float32 goal   = MathUtil::clamp( ground, -_params._maxPelvisDrop, _params._maxRaise );
+                    foot._offset         = foot._bInitialized == SW_TRUE ? MathUtil::lerp( foot._offset, goal, blend ) : goal;
+                    foot._bInitialized   = SW_TRUE;
+                    lowest               = MathUtil::min( lowest, foot._offset );
                 }
                 // 골반은 가장 낮은 발만큼 내린다. 높은 쪽 발은 무릎을 굽혀 올린다.
                 const float32 pelvisGoal = MathUtil::max( lowest, -_params._maxPelvisDrop );
@@ -1454,10 +1460,14 @@ namespace sw
                 _footLift          = lift;
                 pose.setModelPosition( _pelvis, pose.getModelPosition( _pelvis ) + float3{ 0.0f, _pelvisOffset + lift + _legLift, 0.0f } );
 
+                const float32 stepGain = context._pInstance->getBodyInput().getHighStep() * _params._highStepGain;
                 for ( const Foot& foot : _listFoot )
                 {
                     const quaternion footRotation = pose.getModelRotation( foot._end );
-                    const float3     goal         = foot._animatedModel + float3{ 0.0f, foot._offset + lift, 0.0f };
+                    // 든 발(애니메이션 발목이 디딘 높이보다 위)만 헤치는 정도만큼 더 든다 — 디딘 발은 그대로라 걸음 위상을 따로 읽지 않는다.
+                    const float32 swing = MathUtil::max( foot._animatedModel._y - ( foot._referenceAnkleY + foot._legLift ), 0.0f );
+                    const float32 raise = MathUtil::min( swing * stepGain, _params._maxRaise );
+                    const float3  goal  = foot._animatedModel + float3{ 0.0f, foot._offset + lift + raise, 0.0f };
                     (void)RigIKSolver::solveTwoBone( pose, foot._root, foot._mid, foot._end, goal, nullptr, *context._pSpace );
                     quaternion aligned = footRotation;
                     if ( _params._bAlignToNormal && foot._bHit == SW_TRUE )
@@ -1467,7 +1477,7 @@ namespace sw
                     }
                     pose.setModelRotation( foot._end, aligned );
                 }
-                updateSoleGap( pose, lift, context._deltaSeconds );
+                updateSoleGap( pose, lift - sink, context._deltaSeconds ); // 눌린 기준면에서 잰다
             }
 
             void collectWrittenBones( vector<uint32>& inoutListBone ) const override
@@ -1587,6 +1597,7 @@ namespace sw
             /// 원소 없는 핀(`FootOffset` 앞 줄)의 게임 스레드 사본. `ground_hits` 는 땅에 닿은 발 수, `sole_gap_peak` 는 두 칸의 최댓값이다
             float32 _arrOutput[static_cast<uint32>( OutputPin::FootOffset )]{};
             float32 _maxAlignAngle{ 0.5f };
+            float32 _modelPerWorld{ 1.0f }; ///< 월드 1 m 가 모델 공간에서 몇인지(준비 단계)
             float32 _pelvisOffset{ 0.0f };
             float32 _footLift{ 0.0f }; ///< 지난 평가가 건 굽 높이(몸 입력의 발 들림)
             float32 _legLift{ 0.0f };  ///< 지난 평가가 체형의 다리 길이로 골반에 더한 높이(발 평균)

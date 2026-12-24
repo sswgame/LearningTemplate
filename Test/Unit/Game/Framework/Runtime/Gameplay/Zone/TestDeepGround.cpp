@@ -33,4 +33,27 @@ SW_TEST_CASE( DeepGroundTest, OutsideCellsAndMoveScale )
     SW_EXPECT_NEAR( 0.7f, DeepGroundGrid::computeMoveScale( 0.25f, 0.5f, 0.4f ), 1e-5f );
 }
 
+SW_TEST_CASE( DeepGroundTest, LargeBoxGrowsCellsAndRefillCarryStops )
+{
+    // 100 m 상자를 0.25 m 칸으로는 256 칸이 못 덮는다 — 칸을 키워 끝까지 덮는다.
+    const DeepGroundGrid grid = DeepGroundGrid::make( 50.0f, 2.0f, 0.25f, 256 );
+    SW_EXPECT_TRUE( grid.findCell( 49.9f, 0.0f ) < grid.getCellCount() );
+    SW_EXPECT_TRUE( grid.findCell( -49.9f, 0.0f ) < grid.getCellCount() );
+    // 오래 비운 몫은 칸 상한(2.55 m)에서 멈춰 다음 자국을 지우지 않는다.
+    float32 carry = 0.0f;
+    SW_EXPECT_EQUAL( 255, static_cast<int32>( DeepGroundGrid::takeRefillSteps( carry, 1000.0f ) ) );
+    SW_EXPECT_NEAR( 0.0f, carry, 1e-4f );
+    SW_EXPECT_EQUAL( 0, static_cast<int32>( DeepGroundGrid::takeRefillSteps( carry, 0.0f ) ) );
+}
+
+SW_TEST_CASE( DeepGroundTest, CarveCountsOnlyFreshCells )
+{
+    const DeepGroundGrid grid{ 8, 8, 0.25f };
+    vector<uint8>        listCellDepth( grid.getCellCount(), 0 );
+    SW_EXPECT_TRUE( grid.carve( listCellDepth, 0.1f, 0.1f, 0.25f, 30 ) > 0 );
+    SW_EXPECT_EQUAL( 0u, grid.carve( listCellDepth, 0.1f, 0.1f, 0.25f, 30 ) );
+    DeepGroundGrid::refill( listCellDepth, 10 ); // 조금 메워진 골은 새 눈이 아니다
+    SW_EXPECT_EQUAL( 0u, grid.carve( listCellDepth, 0.1f, 0.1f, 0.25f, 30 ) );
+}
+
 SW_TEST_FILE_END()

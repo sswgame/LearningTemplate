@@ -3,12 +3,14 @@
  * @brief 항해 한 판의 호스트 권위 상태입니다 — 두 배의 자세 · 칸 피해 · 침수 · 선원, 갑판 위의 사람, 포탄, 잠수, 골드 · 강화.
  * @details 바이트는 스키마 결합형(B, `LayoutSerializer`)이고 범위 밖 정수 · 상한을 넘는 목록은 쓰기 · 읽기가 실패합니다. 갑판 위의 사람은 배 로컬 좌표라
  *          배가 달려도 값이 거의 바뀌지 않습니다(언리얼 `MovementBase` 상대 좌표 복제). 게임이 넷 메시지 본문으로 싣습니다(허브 `HubMatchNetMessage`).
- *          필드 순서가 와이어 형식입니다.
+ *          필드 순서가 와이어 형식입니다. 거꾸로 클라이언트 선원의 조작은 `SeaCrewInput` 이 싣습니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/Math.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -137,5 +139,64 @@ namespace sw
         uint8 _bDiving{ SW_FALSE };
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bBiting{ SW_FALSE };
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @brief 클라이언트 선원이 호스트에 올리는 조작입니다. 축 · 돛은 지금 값, 깃발은 지난 번 보낸 뒤 눌린 것입니다.
+     * @details 호스트 판이 배를 몰고 이 조작을 자기 조작과 합칩니다(`SeaVoyageGameModeComponent::applyCrewInput`). Sea of Thieves 처럼 선원 누구나 조타 · 돛 · 닻 · 대포를 잡습니다.
+     *          shortcut: 갑판의 사람은 하나라 두 조작의 걷기가 한 사람을 움직인다. 선원마다 몸을 세울 때 선원 번호 칸을 늘린다.
+     */
+    REFLECT()
+    struct SeaCrewInput
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Step = 0.05, Min = -1, Max = 1 )
+        float32 _walkX{ 0.0f };
+        PROPERTY( Step = 0.05, Min = -1, Max = 1 )
+        float32 _walkY{ 0.0f };
+        PROPERTY( Step = 0.05, Min = -1, Max = 1 )
+        float32 _helmX{ 0.0f };
+        PROPERTY( Step = 0.05, Min = -1, Max = 1 )
+        float32 _helmY{ 0.0f };
+        PROPERTY( Step = 0.01, Min = -1, Max = 1 )
+        float32 _trimDelta{ 0.0f };
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bAttack{ SW_FALSE };
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bFire{ SW_FALSE };
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bDock{ SW_FALSE };
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bDive{ SW_FALSE };
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bFish{ SW_FALSE };
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bUpgrade{ SW_FALSE };
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bAnchor{ SW_FALSE };
+
+        /** @brief 축 값을 길이 1 안으로 자릅니다(바깥에서 온 값이라 호스트도 다시 자른다). */
+        static float2 clampStick( const float2& stick )
+        {
+            const float32 length = stick.getLength();
+            return length > 1.0f ? stick * ( 1.0f / length ) : stick;
+        }
+        /** @brief 호스트 조작이 있으면 그것, 없으면 선원 조작입니다. */
+        static float2 mergeStick( const float2& local, const float2& crew ) { return local.getLengthSquared() > MathUtil::kEpsilon ? local : crew; }
+
+        float2 getWalk() const { return float2{ _walkX, _walkY }; }
+        float2 getHelm() const { return float2{ _helmX, _helmY }; }
+        /** @brief 한 번짜리 명령이나 돛 조정이 있으면 true 입니다. */
+        bool hasCommand() const { return ( _bAttack | _bFire | _bDock | _bDive | _bFish | _bUpgrade | _bAnchor ) != 0 || _trimDelta != 0.0f; }
+        /** @brief 두 입력의 축이 다르면 true 입니다(양자화 걸음 이상). */
+        bool hasDifferentStick( const SeaCrewInput& other ) const
+        {
+            return MathUtil::nearEqual( _walkX, other._walkX, MathUtil::kCoarseEpsilon ) == false || MathUtil::nearEqual( _walkY, other._walkY, MathUtil::kCoarseEpsilon ) == false ||
+                   MathUtil::nearEqual( _helmX, other._helmX, MathUtil::kCoarseEpsilon ) == false || MathUtil::nearEqual( _helmY, other._helmY, MathUtil::kCoarseEpsilon ) == false;
+        }
     };
 } // namespace sw

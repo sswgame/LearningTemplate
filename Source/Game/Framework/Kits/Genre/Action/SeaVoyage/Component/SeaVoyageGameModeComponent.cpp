@@ -49,6 +49,9 @@ namespace sw
         _walk      = float2{};
         _helm      = float2{};
         _orders    = SeaOrders{};
+        _crewWalk  = float2{};
+        _crewHelm  = float2{};
+        _trimDelta = 0.0f;
         _bAnchored = SW_FALSE;
         if ( acquireBoundCatalog( _pCatalog ) == false )
             return false;
@@ -80,7 +83,53 @@ namespace sw
 
     void SeaVoyageGameModeComponent::adjustSailTrim( float32 delta )
     {
-        _sailTrim = MathUtil::saturate( _sailTrim + delta );
+        _sailTrim  = MathUtil::saturate( _sailTrim + delta );
+        _trimDelta = MathUtil::clamp( _trimDelta + delta, -1.0f, 1.0f );
+    }
+
+    void SeaVoyageGameModeComponent::applyCrewInput( const SeaCrewInput& input )
+    {
+        _crewWalk = SeaCrewInput::clampStick( input.getWalk() );
+        _crewHelm = SeaCrewInput::clampStick( input.getHelm() );
+        if ( input._trimDelta != 0.0f )
+            _sailTrim = MathUtil::saturate( _sailTrim + MathUtil::clamp( input._trimDelta, -1.0f, 1.0f ) );
+        if ( input._bAttack )
+            requestAttack();
+        if ( input._bFire )
+            requestFire();
+        if ( input._bDock )
+            requestDock();
+        if ( input._bDive )
+            requestDive();
+        if ( input._bFish )
+            requestFish();
+        if ( input._bUpgrade )
+            requestUpgrade();
+        if ( input._bAnchor )
+            toggleAnchor();
+    }
+
+    SeaCrewInput SeaVoyageGameModeComponent::takeCrewInput()
+    {
+        const float2 walk = SeaCrewInput::clampStick( _walk );
+        const float2 helm = SeaCrewInput::clampStick( _helm );
+        SeaCrewInput input;
+        input._walkX     = walk._x;
+        input._walkY     = walk._y;
+        input._helmX     = helm._x;
+        input._helmY     = helm._y;
+        input._trimDelta = _trimDelta;
+        input._bAttack   = _orders._bAttack;
+        input._bFire     = _orders._bFire;
+        input._bDock     = _orders._bDock;
+        input._bDive     = _orders._bDive;
+        input._bFish     = _orders._bFish;
+        input._bUpgrade  = _orders._bUpgrade;
+        input._bAnchor   = _bAnchorToggled;
+        _orders          = SeaOrders{};
+        _bAnchorToggled  = SW_FALSE;
+        _trimDelta       = 0.0f;
+        return input;
     }
 
     optional<SeaShipFrame> SeaVoyageGameModeComponent::findShipFrame( const GameObjectManager& manager, int32 ship ) const
@@ -132,10 +181,13 @@ namespace sw
                 continue;
             const SeaShip& state = _sim.getShip( ship );
             BoatHelmInput  helm;
-            const bool     bSteeredByPlayer = ship == SeaVoyageSim::kPlayerShip && isAutoPlayOn() == false;
-            helm._rudder                    = bSteeredByPlayer ? _helm._x : state._rudder;
-            helm._throttle                  = bSteeredByPlayer ? _helm._y : state._throttle;
-            const bool bNoHelm              = state.isSunk() || ( ship == SeaVoyageSim::kEnemyShip && _sim.isCaptured() );
+            // 원격 선원이 조타를 잡으면 자동 조타보다 그것이 앞선다.
+            const float2 manualHelm       = SeaCrewInput::mergeStick( isAutoPlayOn() ? float2{} : _helm, _crewHelm );
+            const bool   bCrewHelm        = _crewHelm.getLengthSquared() > MathUtil::kEpsilon;
+            const bool   bSteeredByPlayer = ship == SeaVoyageSim::kPlayerShip && ( isAutoPlayOn() == false || bCrewHelm );
+            helm._rudder                  = bSteeredByPlayer ? manualHelm._x : state._rudder;
+            helm._throttle                = bSteeredByPlayer ? manualHelm._y : state._throttle;
+            const bool bNoHelm            = state.isSunk() || ( ship == SeaVoyageSim::kEnemyShip && _sim.isCaptured() );
             // 얹히면 돛을 접고(돛이 계속 밀지 않게) 후진으로 뺀다.
             const bool bAground = _sim.isAground( ship );
             if ( bAground )
@@ -210,7 +262,7 @@ namespace sw
         if ( bShips == false )
             return;
         SeaOrders orders = _orders;
-        orders._move     = _walk;
+        orders._move     = SeaCrewInput::mergeStick( _walk, _crewWalk );
         _orders          = SeaOrders{};
         if ( _bAnchorToggled == SW_TRUE )
         {
