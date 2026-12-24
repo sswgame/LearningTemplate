@@ -21,6 +21,7 @@
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Rendering/Renderer/Interface/InstanceHighlight.h"
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/ITimeCatchUp.h"
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionView.h"
@@ -73,6 +74,8 @@ namespace sw
         void onBeginPlay() override;
         void onTick( TickContext& context ) override;
         void onPropertyChanged( hashed_string propertyName ) override;
+        /** @brief 스트리밍으로 내려가 있던 세계 시간만큼 쿨다운을 한 번에 흘립니다(`_bCooldownCatchUp` 일 때). */
+        void catchUpTime( GameSeconds away );
 
         /** @brief 정의를 코드로 넣습니다. 테이블보다 우선합니다. */
         void setDefinition( const InteractionDef& def );
@@ -171,6 +174,10 @@ namespace sw
         int32 _priority{ 0 };
         PROPERTY( Category = "Interaction", DisplayName = "Enabled" )
         uint8 _bEnabled : 1;
+        PROPERTY( Category = "Interaction", DisplayName = "Cooldown Catch Up", Tooltip = "The cooldown keeps running while the object is streamed out (applied when it comes back)" )
+        uint8 _bCooldownCatchUp : 1;
+        PROPERTY( Interface = ITimeCatchUp )
+        TimeCatchUpPort<InteractableComponent> _catchUpPort{ *this };
 
         shared_ptr<const InteractionDef> _pDef; ///< 코드로 넣은 정의이거나, 공유 테이블을 함께 쥐는 별칭 포인터(테이블의 정의)
         PROPERTY( Transient )

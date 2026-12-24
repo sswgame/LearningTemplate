@@ -29,6 +29,7 @@ namespace sw
     struct SurfaceSample;
     struct SurfaceReactionDef;
 
+    class GameObject;
     class GameObjectManager;
 
     /** @brief 표면 종류 하나의 발걸음 기록입니다 — 센 수와 그 종류를 마지막으로 밟은 반응. */
@@ -110,8 +111,8 @@ namespace sw
 
         /** @brief 젖은 발을 고칩니다 — 반응이 발을 적시면 다시 채우고, 마른 땅의 걸음이면 자국 하나를 찍고 줄입니다. */
         void updateWetFeet( const SurfaceKindTable& table, const SurfaceReactionDef& step, bool bGroundWet, const float3& point, float32 yaw, uint64 ownerObjectID );
-        /** @brief 소리 이벤트 @p sound 를 @p point 에서 냅니다. 소리 창구가 없으면(전용 서버) 아무것도 하지 않는다. */
-        void playSound( const hashed_string& sound, const float3& point ) const;
+        /** @brief 소리 이벤트 @p sound 를 @p point 에서 @p pSource 의 시계로 냅니다. 소리 창구가 없으면(전용 서버) 아무것도 하지 않는다. */
+        void playSound( const hashed_string& sound, const float3& point, const GameObject* pSource ) const;
 
     private:
         GameObjectManager*                           _pManager;

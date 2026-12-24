@@ -578,9 +578,18 @@ namespace sw
         const size_t                first    = _listParamWord.size();
         const float32               stepTime = constant::time::kDefaultFixedStepSeconds;
         // 수명 창보다 오래 밀린 단계(오래 숨었다 다시 실린 재생)는 일정만 옮긴다 — 그 입자는 이미 죽었다. 처음부터 디스패치당 상한씩 빨리감지 않는다.
+        // 단계 수가 줄었으면 되감기다 — 상태를 지우고 그 단계까지 다시 돈다.
+        const bool bRewound = request._stepCount < state._doneStepCount;
+        if ( bRewound )
+        {
+            state._clock.restart();
+            state._doneStepCount = 0;
+            state._bNeedsReset   = SW_TRUE;
+        }
         state._doneStepCount += state._clock.skipExpiredSteps( state._doneStepCount, request._stepCount, stepTime );
-        const uint64 behind         = request._stepCount > state._doneStepCount ? request._stepCount - state._doneStepCount : 0u;
-        const uint32 steps          = behind < SW_VFX_MAX_STEPS_PER_DISPATCH ? static_cast<uint32>( behind ) : SW_VFX_MAX_STEPS_PER_DISPATCH;
+        const uint64 behind = request._stepCount > state._doneStepCount ? request._stepCount - state._doneStepCount : 0u;
+        // shortcut: 되감은 프레임은 수명 창을 한 번에 돈다(상한을 두면 다음 프레임이 다시 지워 영영 닿지 못한다). 수명이 긴 GPU 효과가 되감기에서 무거우면 상태 스냅숏을 둔다.
+        const uint32 steps          = bRewound || behind < SW_VFX_MAX_STEPS_PER_DISPATCH ? static_cast<uint32>( behind ) : SW_VFX_MAX_STEPS_PER_DISPATCH;
         const uint64 baseSeed       = RandomMix::mix64( request._seed );
         const uint32 collisionFlags = Internal::computeCollisionFlags( def._collision );
         const bool   bDepthReady    = collisionFlags != 0u && depth._texture != nullptr && depth._uav != kInvalidDescriptorIndex;

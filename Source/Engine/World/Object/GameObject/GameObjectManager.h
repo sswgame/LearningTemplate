@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Base/PassKey.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
@@ -87,6 +88,19 @@ namespace sw
         Success,       ///< 무효 핸들이거나 대상의 타입이 맞습니다
         TypeMismatch,  ///< 대상이 있지만 다른 타입입니다
         TargetMissing, ///< 대상이 없습니다(파괴됨, 삭제 대기). 타입을 확인할 수 없어 성공으로 치지 않습니다
+    };
+
+    /**
+     * @class ObjectRemovalKey
+     * @brief 파괴를 맡는 컴포넌트(`IDestroyHandler`)에 묻지 않고 없애는 `GameObjectManager::removeGameObject` 의 열쇠입니다.
+     * @details 게임플레이의 파괴는 열쇠 없는 `destroyGameObject` 다. 월드를 내리거나 편집하는 쪽만 만들어 되감기를 우회하는 코드는 컴파일되지 않는다.
+     */
+    class ObjectRemovalKey : public PassKey
+    {
+        friend class Scene;                       // 셀 · 하위 레벨 · 씬 내리기
+        friend class RewindComponent;             // 맡아 둔 파괴의 확정
+        friend class KeyIssuer<ObjectRemovalKey>; // 에디터 · 테스트의 접근 형식
+        explicit ObjectRemovalKey() = default;
     };
 
     /// @brief 씬 하나의 얼굴입니다 — 저장소(`GameObjectRegistry`) · 틱 디스패치(`SceneTickScheduler`) · 틱 중 규칙(`StructuralChangeBuffer`) · 레지스트리 · 물리를 소유하고
@@ -678,8 +692,8 @@ namespace sw
         [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context );
 
         /**
-         * @brief GameObject 를 자식과 함께 지연 삭제 큐에 넣습니다(언리얼 `DestroyActor` 가 붙은 액터를 함께 없애는 것과 같다).
-         * @details 부모가 사라져도 남길 자식은 그 자식이 표시한다(`GameObject::setKeptWhenParentDestroyed`) — 부르는 쪽 깃발로 자식 전부를 남기는 길은 두지 않는다.
+         * @brief 게임플레이의 파괴입니다. GameObject 를 자식과 함께 지연 삭제 큐에 넣습니다(언리얼 `DestroyActor` 가 붙은 액터를 함께 없애는 것과 같다).
+         * @details 대상의 `IDestroyHandler` 컴포넌트(되감기의 파괴 취소)가 맡으면 지우지 않습니다. `GameObject::destroy` · 핸들 · 목록 판이 모두 여기를 지납니다. 부모가 사라져도 남길 자식은 그 자식이 표시한다(`GameObject::setKeptWhenParentDestroyed`) — 부르는 쪽 깃발로 자식 전부를 남기는 길은 두지 않는다.
          * @param pObject 삭제할 게임 오브젝트
          */
         void destroyGameObject( GameObject* pObject );
@@ -687,6 +701,8 @@ namespace sw
         void destroyGameObject( GameObjectHandle handle );
         /** @brief @p inoutListHandle 이 가리키는 오브젝트를 모두 지우고 목록을 비웁니다. 지운 핸들을 쥔 채 남지 않게 한다. */
         void destroyGameObjects( vector<GameObjectHandle>& inoutListHandle );
+        /** @brief 파괴를 맡는 컴포넌트에 묻지 않고 지연 삭제 큐에 넣습니다. 자식 규칙은 `destroyGameObject` 와 같습니다. */
+        void removeGameObject( GameObject* pObject, const ObjectRemovalKey& key );
 
         /** @brief Component 를 지연 삭제 큐에 넣습니다. 처리 때 핸들로 다시 찾으므로, 그 사이 다른 경로가 먼저 해제해도 안전합니다. */
         void destroyComponent( Component* pComp );

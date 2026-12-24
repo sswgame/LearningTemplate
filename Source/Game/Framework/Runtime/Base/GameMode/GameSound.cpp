@@ -9,7 +9,7 @@ namespace sw
     bool GameSound::play( const AssetID& assetID, const hashed_string& bus )
     {
         ISoundPlayer* pPlayer = game::findSubsystem<ISoundPlayer>();
-        return pPlayer != nullptr && pPlayer->play( assetID, bus ).isValid();
+        return pPlayer != nullptr && pPlayer->play( assetID, bus, nullptr ).isValid();
     }
 
     bool GameSound::playMusic( const AssetID& assetID )

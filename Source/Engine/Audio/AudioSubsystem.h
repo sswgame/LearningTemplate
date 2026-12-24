@@ -52,7 +52,7 @@ namespace sw
         AudioSoundPlayer( const AudioSoundPlayer& )            = delete;
         AudioSoundPlayer& operator=( const AudioSoundPlayer& ) = delete;
 
-        SoundPlayingID     play( const AssetID& assetID, const hashed_string& bus ) override;
+        SoundPlayingID     play( const AssetID& assetID, const hashed_string& bus, const GameObject* pClockSource ) override;
         bool               playMusic( const AssetID& assetID ) override;
         [[nodiscard]] bool playAdaptiveMusic( const AssetID& assetID ) override;
         void               stopMusic() override;
@@ -72,6 +72,10 @@ namespace sw
     private:
         /** @brief 오디오 엔진입니다. 서비스가 서지 않았으면 nullptr 입니다. */
         AudioEngine* findEngine() const;
+        /** @brief 한 번 쓰는 에미터를 @p position 에 세웁니다. @p pClockSource 가 있으면 그 배속으로 시작합니다. */
+        AudioEmitterID createOneShotEmitter( AudioEngine& engine, const float3& position, const GameObject* pClockSource );
+        /** @brief 낸 뒤의 마무리입니다. 따를 시계가 있으면 씬 오디오에 맡기고, 없으면 바로 지웁니다(엔진은 소리가 끝날 때까지 자리를 남긴다). */
+        static void finishOneShot( AudioEngine& engine, SoundPlayingID playingID, AudioEmitterID emitterID, const float3& position, const GameObject* pClockSource );
 
     private:
         /** @brief 한 번 쓰는 에미터 id 의 시작입니다 — 컴포넌트 id(작은 수부터 센다)와 겹치지 않는 높은 자리. */
@@ -192,9 +196,10 @@ namespace sw
         /**
          * @brief 클립 하나를 비동기로 재생합니다. 디코드는 워커에서 합니다.
          * @param bus 보낼 버스입니다. 비어 있으면 `sfx` 입니다(`voice`, `ambient`, `ui` 등).
+         * @param emitterID 시간 배속을 받을 에미터입니다. 0 이면 배속 없는 2D 입니다.
          * @return 재생 번호입니다. 경로가 비었거나 에셋이 없으면 0 을 반환합니다.
          */
-        SoundPlayingID play( const AssetID& assetID, const hashed_string& bus = hashed_string{} );
+        SoundPlayingID play( const AssetID& assetID, const hashed_string& bus = hashed_string{}, AudioEmitterID emitterID = AudioEmitterID{} );
 
         /**
          * @brief 소리를 지금 디코드해 캐시에 올립니다. 언리얼의 사운드 프리캐시, 유니티의 `AudioClip.LoadAudioData` 에 해당합니다.

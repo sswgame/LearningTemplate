@@ -4,6 +4,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/EngineConstants.h"
+#include "Engine/Rendering/VFX/VFXCPUSimulation.h"
 #include "Engine/Rendering/VFX/VFXEmitterClock.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -60,6 +61,41 @@ SW_TEST_CASE( VFXEmitterClockTest, SkipExpiredStepsKeepsScheduleWithinLifetimeWi
         SW_EXPECT_EQUAL( actual._count, expected._count );
         SW_EXPECT_EQUAL( actual._firstParticleIndex, expected._firstParticleIndex );
     }
+}
+
+/** @brief [VFXEmitterClockTest] 되감은 CPU 시뮬레이션은 같은 단계까지 처음 돌았을 때와 같은 입자를 냅니다. */
+SW_TEST_CASE( VFXEmitterClockTest, RewoundSimulationMatchesTheForwardRun )
+{
+    const float32                         step = constant::time::kDefaultFixedStepSeconds;
+    const shared_ptr<const VFXEmitterDef> pDef = VFXEmitterClockTestUtil::makeLoopingDef();
+    VFXCPUSimulation                      forward{ pDef, 7u, 1.0f };
+    VFXCPUSimulation                      rewound{ pDef, 7u, 1.0f };
+    for ( int32 index = 0; index < 90; ++index )
+    {
+        forward.step( step, nullptr );
+    }
+    for ( int32 index = 0; index < 200; ++index )
+    {
+        rewound.step( step, nullptr );
+    }
+    rewound.rewind( Duration::fromSeconds( step * 110.5f ), nullptr );
+    SW_EXPECT_EQUAL( rewound.getStepCount(), forward.getStepCount() );
+    SW_EXPECT_EQUAL( rewound.getAliveCount(), forward.getAliveCount() );
+    SW_EXPECT_EQUAL( rewound.getSpawnedCount(), forward.getSpawnedCount() );
+
+    vector<GPUParticle> listExpected;
+    vector<GPUParticle> listActual;
+    forward.writeParticles( listExpected );
+    rewound.writeParticles( listActual );
+    SW_REQUIRE_EQUAL( listExpected.size(), listActual.size() );
+    float32 expectedSum = 0.0f;
+    float32 actualSum   = 0.0f;
+    for ( size_t index = 0; index < listExpected.size(); ++index )
+    {
+        expectedSum += listExpected[index]._positionSize._y;
+        actualSum += listActual[index]._positionSize._y;
+    }
+    SW_EXPECT_NEAR( expectedSum, actualSum, 1.0e-3f ); // 풀 안의 자리는 다를 수 있어 합으로 견준다
 }
 
 /** @brief [VFXEmitterClockTest] 밀린 단계가 수명 창 안이면 건너뛰지 않습니다(처음 실린 재생 · 매 프레임 이어 도는 재생). */

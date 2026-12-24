@@ -92,6 +92,13 @@ namespace sw
         }
         /** @brief 입자를 모두 지우고 방출기 시간을 0 으로 되돌려 처음부터 다시 방출합니다(같은 씨앗이라 같은 입자가 나옵니다). */
         void restart();
+        /**
+         * @brief 되감을 시간만큼 앞 단계의 상태를 만듭니다(씨앗과 단계 수로 다시 돕니다). 바람 · 힘장 · 충돌 · 방출기 자리는 지금 것을 씁니다.
+         * @details shortcut: 되감는 프레임마다 처음 단계부터 일정을 옮기고 수명 창만큼 다시 적분한다. 긴 반복 효과에서 느려지면 주기 스냅숏을 둔다.
+         */
+        void rewind( Duration rewound, const IVFXCollisionScene* pCollision );
+        /** @brief 처음부터 지난 단계 수입니다. 0 이면 되감을 것이 없습니다. */
+        uint64 getStepCount() const { return _clock.getStepCount(); }
 
         /** @brief 살아 있는 입자 수입니다. */
         uint32 getAliveCount() const { return static_cast<uint32>( _listParticle.size() ); }

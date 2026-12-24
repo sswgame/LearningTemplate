@@ -9,6 +9,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -61,6 +62,186 @@ SW_TEST_CASE( RewindComponentTest, NegativeScaleRestoresRecordedPositions )
     SW_EXPECT_TRUE( pClock->setTimeScale( -1.0f ) );
     manager.update( GameSeconds{ 0.3f } ); // 0.1 초 간격 기록 셋쯤
     SW_EXPECT_NEAR( 6.0f, pRoot->getLocalPosition()._x, 1.001f );
+}
+
+/** @brief [RewindComponentTest] `Wait` 규칙은 되감기지 않는 물체가 지난 자리를 차지하면 기록을 쓰지 않고 기다리고, 비키면 이어 되감습니다. */
+SW_TEST_CASE( RewindComponentTest, WaitsWhileAnImmuneBodyOccupiesThePast )
+{
+    GameObjectManager  manager;
+    PhysicsShapeDesc3D box;
+    box._type        = PhysicsShapeType3D::Box;
+    box._halfExtents = float3{ 0.4f, 0.4f, 0.4f };
+
+    GameObject*         pCrate  = manager.createGameObject( hashed_string( "Crate" ) );
+    RigidBodyComponent* pBody   = pCrate->addComponent<RigidBodyComponent>();
+    TimeClockComponent* pClock  = pCrate->addComponent<TimeClockComponent>();
+    RewindComponent*    pRewind = pCrate->addComponent<RewindComponent>();
+    pBody->setShape( box );
+    pBody->setBodyType( PhysicsBodyType::Kinematic );
+    pRewind->setBlockRule( RewindBlockRule::Wait );
+
+    GameObject*         pWall     = manager.createGameObject( hashed_string( "Wall" ) );
+    RigidBodyComponent* pWallBody = pWall->addComponent<RigidBodyComponent>();
+    pWallBody->setShape( box );
+    pWallBody->setBodyType( PhysicsBodyType::Kinematic );
+    pWallBody->setLocalPosition( float3{ 0.0f, 10.0f, 0.0f } );
+
+    manager.beginPlay();
+    for ( int32 index = 0; index < 10; ++index )
+    {
+        pBody->setLocalPosition( float3{ static_cast<float32>( index ), 0.0f, 0.0f } );
+        manager.update( GameSeconds{ 0.1f } );
+    }
+    pWallBody->setLocalPosition( float3{ 5.0f, 0.0f, 0.0f } );
+    manager.update( GameSeconds{ 0.1f } );
+    SW_EXPECT_TRUE( pClock->setTimeScale( -1.0f ) );
+    for ( int32 index = 0; index < 10; ++index )
+    {
+        manager.update( GameSeconds{ 0.1f } );
+    }
+    SW_EXPECT_TRUE( pBody->getLocalPosition()._x > 5.5f ); // 벽(x = 5) 앞에서 멈춘다
+
+    pWallBody->setLocalPosition( float3{ 0.0f, 10.0f, 0.0f } );
+    for ( int32 index = 0; index < 5; ++index )
+    {
+        manager.update( GameSeconds{ 0.1f } );
+    }
+    SW_EXPECT_TRUE( pBody->getLocalPosition()._x < 5.0f );
+}
+
+/** @brief [RewindComponentTest] 예산을 다 쓰면 더 되감지 않습니다. */
+SW_TEST_CASE( RewindComponentTest, BudgetLimitsHowFarItRewinds )
+{
+    GameObjectManager   manager;
+    GameObject*         pObject = manager.createGameObject( hashed_string( "Crate" ) );
+    SceneComponent*     pRoot   = pObject->addComponent<SceneComponent>();
+    TimeClockComponent* pClock  = pObject->addComponent<TimeClockComponent>();
+    pObject->addComponent<RewindComponent>()->setRewindBudget( Duration::fromMilliseconds( 300 ) );
+    manager.beginPlay();
+    for ( int32 index = 0; index < 10; ++index )
+    {
+        pRoot->setLocalPosition( float3{ static_cast<float32>( index ), 0.0f, 0.0f } );
+        manager.update( GameSeconds{ 0.1f } );
+    }
+    SW_EXPECT_TRUE( pClock->setTimeScale( -1.0f ) );
+    for ( int32 index = 0; index < 8; ++index )
+    {
+        manager.update( GameSeconds{ 0.1f } );
+    }
+    SW_EXPECT_NEAR( 6.0f, pRoot->getLocalPosition()._x, 1.001f );
+}
+
+/** @brief [RewindComponentTest] 파괴는 꺼 둔 채 남아 되감으면 돌아오고, 기록 길이가 지나면 정말 지워집니다. */
+SW_TEST_CASE( RewindComponentTest, DestroyedObjectComesBackUntilHistoryExpires )
+{
+    GameObjectManager   manager;
+    GameObject*         pObject = manager.createGameObject( hashed_string( "Crate" ) );
+    SceneComponent*     pRoot   = pObject->addComponent<SceneComponent>();
+    TimeClockComponent* pClock  = pObject->addComponent<TimeClockComponent>();
+    RewindComponent*    pRewind = pObject->addComponent<RewindComponent>();
+    pRewind->setUndoLifetime( true, false );
+    const uint64 objectID = pObject->getObjectID();
+    manager.beginPlay();
+    manager.update( GameSeconds{ 0.1f } );
+
+    pRoot->setLocalPosition( float3{ 5.0f, 0.0f, 0.0f } ); // 파괴를 부른 코드가 먼저 바꾼 상태
+    pObject->destroy();
+    SW_EXPECT_TRUE( pObject->isDestroyed() );
+    manager.update( GameSeconds{ 0.1f } );
+    SW_EXPECT_TRUE( pRewind->isRetired() );
+    SW_EXPECT_TRUE( pObject->isDestroyed() );
+    SW_EXPECT_TRUE( pRoot->isActiveSelf() == false );
+
+    SW_EXPECT_TRUE( pClock->setTimeScale( -1.0f ) );
+    manager.update( GameSeconds{ 0.2f } );
+    SW_EXPECT_TRUE( pRewind->isRetired() == false );
+    SW_EXPECT_TRUE( pObject->isDestroyed() == false );
+    SW_EXPECT_TRUE( pRoot->isActiveSelf() );
+    SW_EXPECT_NEAR( 0.0f, pRoot->getLocalPosition()._x, 0.001f );
+
+    SW_EXPECT_TRUE( pClock->setTimeScale( 1.0f ) );
+    pObject->destroy();
+    for ( int32 index = 0; index < 13; ++index )
+    {
+        manager.update( GameSeconds{ 1.0f } ); // 기록 길이(10 초)를 넘긴다
+    }
+    SW_EXPECT_TRUE( manager.findGameObjectByID( objectID ) == nullptr );
+}
+
+/** @brief [RewindComponentTest] 틱이 돌지 않는 꺼진 오브젝트의 파괴는 맡지 않고 곧바로 지웁니다. */
+SW_TEST_CASE( RewindComponentTest, DestroyOfAnInactiveObjectIsNotSwallowed )
+{
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Crate" ) );
+    pObject->addComponent<RewindComponent>()->setUndoLifetime( true, false );
+    const uint64 objectID = pObject->getObjectID();
+    manager.beginPlay();
+    pObject->setActive( false );
+    pObject->destroy();
+    manager.update( GameSeconds{ 0.1f } );
+    SW_EXPECT_TRUE( manager.findGameObjectByID( objectID ) == nullptr );
+}
+
+/** @brief [RewindComponentTest] `_bUndoSpawn` 은 태어난 때보다 앞으로 되감으면 지웁니다. */
+SW_TEST_CASE( RewindComponentTest, RewindingPastSpawnRemovesTheObject )
+{
+    GameObjectManager manager;
+    manager.beginPlay();
+    GameObject* pObject = manager.createGameObject( hashed_string( "Bolt" ) );
+    pObject->addComponent<SceneComponent>();
+    TimeClockComponent* pClock = pObject->addComponent<TimeClockComponent>();
+    pObject->addComponent<RewindComponent>()->setUndoLifetime( true, true ); // 파괴를 맡는 오브젝트도 태어나기 전이면 정말 지운다
+    const uint64 objectID = pObject->getObjectID();
+    for ( int32 index = 0; index < 3; ++index )
+    {
+        manager.update( GameSeconds{ 0.1f } );
+    }
+    SW_EXPECT_TRUE( pClock->setTimeScale( -1.0f ) );
+    for ( int32 index = 0; index < 8; ++index )
+    {
+        manager.update( GameSeconds{ 0.1f } );
+    }
+    SW_EXPECT_TRUE( manager.findGameObjectByID( objectID ) == nullptr );
+}
+
+/** @brief [RewindComponentTest] 매니저의 파괴 입구(포인터 · 핸들 · 목록)는 모두 파괴를 맡기고, 열쇠를 든 제거와 플레이를 끝낸 뒤의 파괴는 곧바로 지웁니다. */
+SW_TEST_CASE( RewindComponentTest, EveryDestroyEntryIsUndoable )
+{
+    struct RemovalAccess : private KeyIssuer<ObjectRemovalKey>
+    {
+        static void remove( GameObjectManager& manager, GameObject* pObject ) { manager.removeGameObject( pObject, issueKey() ); }
+    };
+
+    GameObjectManager manager;
+    GameObject*       arrObject[5]{};
+    RewindComponent*  arrRewind[5]{};
+    uint64            arrObjectID[5]{};
+    for ( int32 index = 0; index < 5; ++index )
+    {
+        arrObject[index] = manager.createGameObject( hashed_string( "Crate" ) );
+        arrRewind[index] = arrObject[index]->addComponent<RewindComponent>();
+        arrRewind[index]->setUndoLifetime( true, false );
+        arrObjectID[index] = arrObject[index]->getObjectID();
+    }
+    manager.beginPlay();
+    manager.update( GameSeconds{ 0.1f } );
+
+    manager.destroyGameObject( arrObject[0] );
+    manager.destroyGameObject( arrObject[1]->getHandle() );
+    vector<GameObjectHandle> listHandle{ arrObject[2]->getHandle() };
+    manager.destroyGameObjects( listHandle );
+    RemovalAccess::remove( manager, arrObject[3] );
+    manager.update( GameSeconds{ 0.1f } );
+    for ( int32 index = 0; index < 3; ++index )
+    {
+        SW_EXPECT_TRUE( arrRewind[index]->isRetired() );
+    }
+    SW_EXPECT_TRUE( manager.findGameObjectByID( arrObjectID[3] ) == nullptr );
+
+    manager.endPlay();
+    manager.destroyGameObject( arrObject[4] );
+    manager.update( GameSeconds{ 0.1f } );
+    SW_EXPECT_TRUE( manager.findGameObjectByID( arrObjectID[4] ) == nullptr );
 }
 
 SW_TEST_FILE_END()

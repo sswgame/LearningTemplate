@@ -205,6 +205,8 @@ namespace sw
         void publishParticles();
         /** @brief 방출기마다 시뮬레이션을 처음으로 되돌립니다(GPU 방출기는 새 재생 번호를 받는다). */
         void restartSimulations();
+        /** @brief 방출기 가운데 하나라도 처음부터 지난 단계가 있으면(되감을 것이 있으면) true 입니다. */
+        bool hasElapsedSteps() const;
         /**
          * @brief 메시 방출기마다 인스턴스 배치를 만들어 레지스트리에 올립니다. 등록 전(레지스트리 없음)이면 아무것도 하지 않습니다.
          * @details 방출기 메시를 워커가 아직 읽는 중이면 배치 없이 메시 도착을 기다리고(`PrimitiveRegistry::addAssetWaiter`), 다 오면 씬 프레임의 도착 단계가 다시 만든다.

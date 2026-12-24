@@ -53,7 +53,7 @@ namespace sw
             _currentSpeaker  = pSpeaker->getHandle();
         }
         const GameObject*        pCounterpart    = findCounterpart( *pRunner, manager, *pSpeaker );
-        CameraDirectorComponent* pDirector       = CameraDirectorComponent::findViewDirector( manager );
+        CameraDirectorComponent* pDirector       = CameraDirectorComponent::findViewDirector( manager, _localPlayerIndex );
         const SceneComponent*    pSpeakerScene   = pSpeaker->getPrimarySceneComponent();
         const SceneComponent*    pListenerScene  = pCounterpart != nullptr ? pCounterpart->getPrimarySceneComponent() : nullptr;
         const bool               bMissingSubject = pDirector == nullptr || pSpeakerScene == nullptr || pListenerScene == nullptr;

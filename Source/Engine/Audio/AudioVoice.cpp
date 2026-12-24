@@ -385,15 +385,17 @@ namespace sw
             pFade[frameIndex]  = _fadeGain;
 
             position += rate;
-            if ( position >= clipFrames64 )
+            const bool bOutside = position < 0.0 || clipFrames64 <= position;
+            if ( bOutside )
             {
-                if ( _loopMode == LoopMode::Once )
+                _position = position;
+                wrapPosition();
+                position = _position;
+                if ( _bFinished == SW_TRUE )
                 {
-                    _bFinished   = SW_TRUE;
                     outActiveEnd = frameIndex + 1;
                     break;
                 }
-                position -= clipFrames64 * MathUtil::floor( position / clipFrames64 );
             }
         }
         _position = position;
@@ -456,13 +458,17 @@ namespace sw
     void AudioVoice::wrapPosition()
     {
         const float64 clipFrames = static_cast<float64>( _pClip->_frameCount );
-        if ( _position < clipFrames )
+        const bool    bInside    = 0.0 <= _position && _position < clipFrames;
+        if ( bInside )
             return;
+        // 거꾸로 읽는(되감기) 한 번 소리는 처음을 지나면 끝이다 — 그 소리가 나기 전으로 돌아갔다.
         if ( _loopMode == LoopMode::Once )
         {
             _bFinished = SW_TRUE;
             return;
         }
         _position -= clipFrames * MathUtil::floor( _position / clipFrames );
+        if ( clipFrames <= _position )
+            _position = 0.0; // 0 바로 아래에서 감으면 반올림이 끝 프레임 수가 된다
     }
 } // namespace sw
