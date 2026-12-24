@@ -271,8 +271,9 @@ namespace sw::editor
                 requestSanctionFromInput( session, accountID, 0 );
             EditorAutomationMarks::record( "admin.sanction.lift" );
 
+            EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "ChannelNumber" ) );
             EditorChrome::setNextItemWidthColumns( AdminToolPanelInternal::kNumberFieldColumns );
-            EditorWidgets::inputScalar( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "ChannelNumber" ), "ChannelNumber" ), ImGuiDataType_U32, &_channelNumber );
+            EditorWidgets::inputScalar( SW_WIDGET_ID( "##ChannelNumber" ), ImGuiDataType_U32, &_channelNumber );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AssignChannelOperator" ) } ) )
                 session.requestChannelOperator( accountID, _channelNumber, true, _memoText );
             if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "RemoveChannelOperator" ) } ) )

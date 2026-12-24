@@ -46,6 +46,7 @@
 		<entry key="EdPluginField.AnnouncementSeconds0UntilRemoved"
 		       text="공지 초(0 = 지울 때까지)"
 		       sourceHash="5ca50ca62e3f11de" />
+		<entry key="EdPluginField.ChannelNumber" text="채널 번호" sourceHash="bd2004e5a37e3a5d" />
 		<entry key="EdPluginField.GMPassword" text="GM 비밀번호" sourceHash="73021dd72e500432" />
 		<entry key="EdPluginField.MaintenanceSeconds0UntilCleared"
 		       text="점검 초(0 = 풀 때까지)"
@@ -63,7 +64,6 @@
 		<entry key="EdPluginWidget.AnnouncementText" text="공지 글" sourceHash="30c28e16a2b1dc84" />
 		<entry key="EdPluginWidget.AssetId" text="에셋 id" sourceHash="69d468f7fdd713f4" />
 		<entry key="EdPluginWidget.AuditLog" text="감사 기록" sourceHash="2bd16f12896a150a" />
-		<entry key="EdPluginWidget.ChannelNumber" text="채널 번호" sourceHash="bd2004e5a37e3a5d" />
 		<entry key="EdPluginWidget.EventId" text="이벤트 id" sourceHash="9b572c9af0cf6ef8" />
 		<entry key="EdPluginWidget.EventJson" text="이벤트 JSON" sourceHash="f9211a1af156135b" />
 		<entry key="EdPluginWidget.GrantRevoke" text="지급 / 회수" sourceHash="b43e7fa0410aeb6e" />

@@ -161,6 +161,11 @@
 				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdPluginField.ChannelNumber" source="Channel number">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdPluginField.GMPassword" source="GM password">
 			<origins>
 				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
@@ -223,11 +228,6 @@
 			</origins>
 		</entry>
 		<entry key="EdPluginWidget.AuditLog" source="Audit log">
-			<origins>
-				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdPluginWidget.ChannelNumber" source="Channel number">
 			<origins>
 				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
 			</origins>

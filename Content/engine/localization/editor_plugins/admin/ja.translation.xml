@@ -48,6 +48,7 @@
 		<entry key="EdPluginField.AnnouncementSeconds0UntilRemoved"
 		       text="お知らせ秒(0 = 削除まで)"
 		       sourceHash="5ca50ca62e3f11de" />
+		<entry key="EdPluginField.ChannelNumber" text="チャンネル番号" sourceHash="bd2004e5a37e3a5d" />
 		<entry key="EdPluginField.GMPassword" text="GM パスワード" sourceHash="73021dd72e500432" />
 		<entry key="EdPluginField.MaintenanceSeconds0UntilCleared"
 		       text="メンテナンス秒(0 = 解除まで)"
@@ -65,7 +66,6 @@
 		<entry key="EdPluginWidget.AnnouncementText" text="お知らせ本文" sourceHash="30c28e16a2b1dc84" />
 		<entry key="EdPluginWidget.AssetId" text="アセット id" sourceHash="69d468f7fdd713f4" />
 		<entry key="EdPluginWidget.AuditLog" text="監査ログ" sourceHash="2bd16f12896a150a" />
-		<entry key="EdPluginWidget.ChannelNumber" text="チャンネル番号" sourceHash="bd2004e5a37e3a5d" />
 		<entry key="EdPluginWidget.EventId" text="イベント id" sourceHash="9b572c9af0cf6ef8" />
 		<entry key="EdPluginWidget.EventJson" text="イベント JSON" sourceHash="f9211a1af156135b" />
 		<entry key="EdPluginWidget.GrantRevoke" text="付与 / 取り消し" sourceHash="b43e7fa0410aeb6e" />
