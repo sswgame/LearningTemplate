@@ -111,12 +111,7 @@ namespace sw
 
     void InventoryComponent::serializeState( StateIO& io )
     {
-        if ( _restore.writeBeforeOpen( io ) )
-            return;
-        io.reflected( *this );
-        if ( io.valueMade( _inventory, [this]()
-        { return makeInventory(); } ) == false )
-            return;
-        io.end();
+        _restore.serializeSlot( io, *this, _inventory, [this]()
+        { return makeInventory(); } );
     }
 } // namespace sw
