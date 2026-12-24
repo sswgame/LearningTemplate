@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShoppingBasket.h"
 
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
@@ -50,5 +52,10 @@ namespace sw
             return stockCount;
         const int32 left = stockCount - _items.getItemCount( itemID );
         return left > 0 ? left : 0;
+    }
+
+    void ShoppingBasket::serializeState( StateIO& io )
+    {
+        io.value( _items );
     }
 } // namespace sw

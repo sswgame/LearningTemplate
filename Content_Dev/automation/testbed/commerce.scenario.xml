@@ -52,6 +52,9 @@
 	<Expect watch="Commerce.Displayed" target="CommerceDemo" key="cape_rogue" equals="1"/>
 	<Expect watch="Commerce.Displayed" target="CommerceDemo" key="helmet_knight" equals="0"/>
 	<Expect watch="Commerce.Displayed" target="CommerceDemo" key="potion_health" equals="3"/>
+	<!-- 계산하지 않은 종이가방도 끝의 세이브 · 불러오기를 지난다 -->
+	<DevCommand line="exec CommerceDemo pick potion_health 1"/>
+	<Expect watch="Commerce.LastResult" target="CommerceDemo" is="Ok"/>
 	<DevCommand line="exec CommerceDemo repay 51"/>
 	<Expect watch="Commerce.LastResult" target="CommerceDemo" is="Ok"/>
 	<DevCommand line="exec CommerceDemo withdraw 10"/>
@@ -111,6 +114,7 @@
 	<WaitUntil watch="Appearance.Idle" target="Player" equals="1" timeoutFrames="300"/>
 	<Expect watch="Commerce.Gold" target="CommerceDemo" equals="100"/>
 	<Expect watch="Commerce.VaultCount" target="CommerceDemo" key="boots_low" equals="0"/>
+	<Expect watch="Commerce.Picked" target="CommerceDemo" key="potion_health" equals="0"/>
 	<Store watch="Save.Loaded" as="loadedBefore"/>
 	<DevCommand line="game.load empty/commerce"/>
 	<WaitUntil watch="Save.Loaded" differsFrom="loadedBefore" timeoutWall="60"/>
@@ -119,5 +123,6 @@
 	<Expect watch="Commerce.Gold" target="CommerceDemo" equals="50"/>
 	<Expect watch="Commerce.VaultCount" target="CommerceDemo" key="boots_low" equals="1"/>
 	<Expect watch="Equipment.ItemCount" target="Player" key="helmet_knight" equals="1"/>
+	<Expect watch="Commerce.Picked" target="CommerceDemo" key="potion_health" equals="1"/>
 	<Pass/>
 </Scenario>

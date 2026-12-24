@@ -153,9 +153,8 @@ namespace sw
             const InventorySlot& stack = inventory.getSlot( slot );
             if ( stack.isEmpty() )
                 return TradeServiceResult::fail( OnlineError::kInvalidRequest );
-            const ItemDef* const pDef    = inventory.getCatalog().find( stack._itemID );
-            const bool           bBound  = pDef != nullptr && pDef->_bBound;                     // 화면이 미리 거른다. 서버의 판정은 원장 정책(`isTradable`)이다
-            const bool           bUnique = stack.hasInstanceState() || stack._durability > 0.0f; // 원장은 id 와 수량만 옮긴다
+            const bool bBound  = inventory.getCatalog().isBound( stack._itemID );      // 화면이 미리 거른다. 서버의 판정은 원장 정책(`isTradable`)이다
+            const bool bUnique = stack.hasInstanceState() || stack._durability > 0.0f; // 원장은 id 와 수량만 옮긴다
             if ( bBound || bUnique )
                 return TradeResult::NotTradable;
             string assetText;

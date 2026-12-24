@@ -37,6 +37,7 @@ namespace sw
         Busy,           ///< 이미 의뢰를 맡았다
         Expired,        ///< 기한이 지났다
         Destroyed,      ///< 화물이 다 상했다
+        Bound,          ///< 귀속 아이템은 부치지 못한다
         Count
     };
 

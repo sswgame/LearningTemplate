@@ -40,6 +40,8 @@ namespace sw
         const bool           bNotEnough = pSlot == nullptr || pSlot->_count < count;
         if ( count <= 0 || bNotEnough )
             return StallResult::NotOwned;
+        if ( _pCatalog->isBound( pSlot->_itemID ) )
+            return StallResult::Bound;
         if ( askPrice <= 0 || askPrice > kMaxAskPrice )
             return StallResult::InvalidPrice;
         if ( static_cast<int32>( _listListing.size() ) >= _desc._maxListings )

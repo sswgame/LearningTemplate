@@ -1,6 +1,6 @@
 /**
  * @file ShoppingBasket.h
- * @brief 진열대에서 집어 계산대에서 치르는 장바구니입니다(GTA6 · 레드 데드의 매장 쇼핑).
+ * @brief 진열대에서 집어 계산대에서 치르는 장바구니입니다(레드 데드의 매장 쇼핑, GTA 6 의 것은 2 차 출처).
  * @details 재고의 정본은 `ShopManager` 하나입니다. 바구니는 집은 수만 들고, 진열대에 보이는 수는 재고에서 바구니 몫을 뺀 값입니다. 계산(`checkout`)할 때만 재고 · 돈 · 가방이 바뀝니다.
  */
 #pragma once
@@ -37,6 +37,9 @@ namespace sw
         int32                getPickedCount( const hashed_string& itemID ) const { return _items.getItemCount( itemID ); }
         const ItemStackList& getItems() const { return _items; }
         const hashed_string& getShopID() const { return _shopID; }
+
+        /** @brief 집은 물건만 씁니다(가게 id 는 만든 쪽의 것). 재고 · 진열과는 대조하지 않는다 — 하루가 지난 바구니도 정상이고 계산이 다시 본다. */
+        SW_DECLARE_STATE_IO();
 
     private:
         ItemStackList _items;

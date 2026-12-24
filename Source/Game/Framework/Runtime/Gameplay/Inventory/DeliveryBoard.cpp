@@ -7,6 +7,7 @@
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/StorageVault.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
@@ -45,6 +46,8 @@ namespace sw
         const bool           bNotEnough = pSlot == nullptr || pSlot->_count < count;
         if ( count <= 0 || bNotEnough )
             return DeliveryResult::NotOwned;
+        if ( bag.getCatalog().isBound( pSlot->_itemID ) )
+            return DeliveryResult::Bound;
         const optional<int64> computed = computeFee( distance, bLinked );
         if ( computed.has_value() == false )
             return DeliveryResult::NotHere;

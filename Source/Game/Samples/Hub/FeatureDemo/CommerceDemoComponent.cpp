@@ -221,8 +221,8 @@ namespace sw
         optional<PlayerStall> _stall;
         PROPERTY( CustomState )
         DeliveryContract _contract;
-        PROPERTY( Transient )
-        optional<ShoppingBasket> _basket; ///< 계산 전에는 재고가 그대로라 싣지 않는다 — 불러오면 빈 바구니다
+        PROPERTY( CustomState )
+        optional<ShoppingBasket> _basket; ///< 재고는 계산할 때만 바뀌므로 집은 것은 여기에만 있다
         PROPERTY( RuntimeState )
         Wallet _wallet{};
         PROPERTY( Transient )
@@ -705,12 +705,13 @@ namespace sw
         { return makeStall(); } );
         if ( bStallRead == false )
             return;
+        const bool bBasketRead = io.valueMade( _basket, [this]()
+        { return optional<ShoppingBasket>{ ShoppingBasket{ _shopID } }; } );
+        if ( bBasketRead == false )
+            return;
         io.value( _contract );
         if ( io.isReading() )
-        {
-            _basket.emplace( _shopID );
             _bShelvesDirty = SW_TRUE;
-        }
     }
 } // namespace sw
 
