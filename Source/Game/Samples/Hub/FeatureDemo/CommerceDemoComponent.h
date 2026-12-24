@@ -68,7 +68,8 @@ namespace sw
         AuctionClaim,
         GuildJoin,
         GuildTurnIn,
-        OpenBox
+        OpenBox,
+        Transfer
     };
 
     /** @brief 시연 명령 하나입니다. 인자의 뜻은 종류마다 다릅니다(`CommerceDemoComponent` 의 개발 명령). */
@@ -84,6 +85,7 @@ namespace sw
     /**
      * @class CommerceDemoComponent
      * @brief 지갑 하나와 가게 · 바구니 · 계좌 · 창고 · 택배 · 의뢰 · 노점 · 거래소를 든 시연 컴포넌트입니다.
+     * @details 날짜는 같은 오브젝트 앞에 붙은 `GameStateComponent` 의 시계를 따른다(날이 바뀔 때마다 이자 · 소포 · 의뢰 · 재고가 하루 지난다).
      */
     REFLECT( Category = "FeatureDemo", DisplayName = "Commerce Demo", Tooltip = "Shelf shopping, bank, storage, parcel, delivery job, stall and auction house over a character's bag" )
     class CommerceDemoComponent : public GameModeComponent
@@ -105,6 +107,8 @@ namespace sw
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool withdraw( int32 amount );
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool borrow( int32 amount );
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool repay( int32 amount );
+        /** @brief 예금을 상대 계좌로 보냅니다(송금). */
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool transfer( int32 amount );
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool buyTab();
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool storeItem( int32 bagSlot, int32 count );
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool takeItem( int32 tab, int32 slot, int32 count );
@@ -137,8 +141,11 @@ namespace sw
         FUNCTION( Watch = "Commerce.GuildReputation", Tooltip = "Reputation earned in the NPC guild" )
         int32 getGuildReputation() const { return _guild.has_value() ? _guild->getReputation() : 0; }
 
-        /** @brief 창구 종류(`Shop` 진열 비교 · 장바구니, `Storage` 은행 · 창고, `Post` 소포 · 화물, `Auction` 거래소, `Guild` NPC 길드, `Boxes` 확률 상자)를 정하고 줄을 만듭니다. 화면은 `CommerceCounterComponent`(클라이언트)가 엽니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool selectCounter( const hashed_string& kind );
+        /**
+         * @brief 창구 종류(`Shop` 진열 비교 · 장바구니, `Storage` 은행 · 창고, `Post` 소포 · 화물, `Auction` 거래소, `Guild` NPC 길드, `Boxes` 확률 상자)와
+         *        창구가 선 곳 @p place 를 정하고 줄을 만듭니다. 소포 받기 · 의뢰 넘기기는 그곳에서 이뤄집니다. 화면은 `CommerceCounterComponent`(클라이언트)가 엽니다.
+         */
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool selectCounter( const hashed_string& kind, const hashed_string& place );
         /** @brief 창구의 줄을 다시 만듭니다. 머리 줄은 누를 수 없습니다. */
         void buildCounter( vector<CommerceCounterRow>& outListRow );
         /** @brief 지금 창구의 @p row 번째 줄을 누릅니다(화면의 줄 단추와 같은 길). 머리 줄이면 false 입니다. */
@@ -157,6 +164,8 @@ namespace sw
         int64 getSavings() const { return _bank.has_value() ? _bank->getSavings() : 0; }
         FUNCTION( Watch = "Commerce.Debt", Tooltip = "Bank debt of the commerce demo" )
         int64 getDebt() const { return _bank.has_value() ? _bank->getDebt() : 0; }
+        FUNCTION( Watch = "Commerce.PartnerSavings", Tooltip = "Savings of the account money is transferred to" )
+        int64 getPartnerSavings() const { return _partnerBank.has_value() ? _partnerBank->getSavings() : 0; }
         FUNCTION( Watch = "Commerce.Displayed", Tooltip = "Items of the key left on the shelf (-1 unlimited)" )
         int32 countDisplayed( const hashed_string& itemID ) const;
         FUNCTION( Watch = "Commerce.Picked", Tooltip = "Items of the key in the paper bag" )
@@ -198,10 +207,12 @@ namespace sw
         void runWithBag( const CommerceCommand& command, Inventory& bag );
         void buildShopCounter( const Inventory& bag, const CharacterEquipmentComponent& character );
         void buildStorageCounter( const Inventory& bag );
-        void buildPostCounter();
+        void buildPostCounter( const Inventory& bag );
         void buildAuctionCounter( const Inventory& bag );
         void buildGuildCounter();
         void buildBoxCounter();
+        /** @brief 게임 날짜 하루를 넘깁니다(시계의 날 넘김과 개발 명령 `advanceDay` 가 함께 씁니다). */
+        void runDayAdvance();
         /** @brief 상자를 굴려 가방에 넣습니다. 거절하면 돈 · 횟수가 그대로라 같은 상자를 다시 굴려 고를 수 없습니다. */
         void runOpenBox( Inventory& bag );
         /** @brief 길드 등급의 할인율을 가게 가격 배율에 겁니다. */
@@ -305,14 +316,20 @@ namespace sw
         PROPERTY( Category = "Box", DisplayName = "Seed", Min = 1 )
         int32 _boxSeed{ 1 };
 
+        PROPERTY( Transient )
         BoundAssetRef<LootCatalog> _pBoxLoot;
-        int32                      _boxesToday{ 0 };
-        int32                      _boxesOpened{ 0 }; ///< 난수 회차
+        PROPERTY( CustomState )
+        int32 _boxesToday{ 0 };
+        PROPERTY( CustomState )
+        int32 _boxesOpened{ 0 }; ///< 난수 회차
+        PROPERTY( Transient )
         BoundAssetRef<ShopCatalog> _pShops;
         PROPERTY( CustomState )
         optional<ShopManager> _shop;
         PROPERTY( CustomState )
         optional<BankAccount> _bank;
+        PROPERTY( CustomState )
+        optional<BankAccount> _partnerBank; ///< 송금받는 상대 계좌
         PROPERTY( CustomState )
         optional<StorageVault> _vault;
         PROPERTY( CustomState )
@@ -334,10 +351,15 @@ namespace sw
         PROPERTY( Transient )
         hashed_string _currency;
         PROPERTY( Transient )
-        hashed_string              _lastResult;
-        vector<CommerceCounterRow> _listCounterRow;     ///< 마지막에 만든 창구 줄
-        vector<CommerceCommand>    _listCounterCommand; ///< 줄마다의 명령(머리 줄의 것은 쓰지 않는다)
-        hashed_string              _counterKind;
+        hashed_string _lastResult;
+        PROPERTY( Transient )
+        vector<CommerceCounterRow> _listCounterRow; ///< 마지막에 만든 창구 줄
+        PROPERTY( Transient )
+        vector<CommerceCommand> _listCounterCommand; ///< 줄마다의 명령(머리 줄의 것은 쓰지 않는다)
+        PROPERTY( Transient )
+        hashed_string _counterKind;
+        PROPERTY( Transient )
+        hashed_string _counterPlace; ///< 마지막에 연 창구가 선 곳
         PROPERTY( Transient )
         uint8 _bShelvesDirty : 1;
         PROPERTY( Interface = ICommandable )

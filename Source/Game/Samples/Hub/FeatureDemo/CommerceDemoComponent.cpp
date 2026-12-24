@@ -33,6 +33,7 @@
 #include "Game/Framework/Runtime/Character/Control/ICommandable.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
+#include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/AuctionHouse.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/BankAccount.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/DeliveryBoard.h"
@@ -75,6 +76,7 @@ namespace sw
         , _pShops{}
         , _shop{}
         , _bank{}
+        , _partnerBank{}
         , _vault{}
         , _board{}
         , _stall{}
@@ -86,6 +88,7 @@ namespace sw
         , _listCounterRow{}
         , _listCounterCommand{}
         , _counterKind{}
+        , _counterPlace{}
         , _currency{}
         , _lastResult{}
         , _bShelvesDirty{ SW_TRUE }
@@ -94,11 +97,12 @@ namespace sw
 
     CommerceDemoComponent::~CommerceDemoComponent() = default;
 
-    bool CommerceDemoComponent::selectCounter( const hashed_string& kind )
+    bool CommerceDemoComponent::selectCounter( const hashed_string& kind, const hashed_string& place )
     {
         if ( isStarted() == false )
             return false;
-        _counterKind = kind;
+        _counterKind  = kind;
+        _counterPlace = place;
         vector<CommerceCounterRow> listRow;
         buildCounter( listRow );
         return listRow.empty() == false;
@@ -160,7 +164,7 @@ namespace sw
         else if ( _counterKind == hashed_string( CommerceDemoInternal::kStoragePanel ) )
             buildStorageCounter( bag );
         else if ( _counterKind == hashed_string( CommerceDemoInternal::kPostPanel ) )
-            buildPostCounter();
+            buildPostCounter( bag );
         else if ( _counterKind == hashed_string( CommerceDemoInternal::kAuctionPanel ) )
             buildAuctionCounter( bag );
         else if ( _counterKind == hashed_string( CommerceDemoInternal::kGuildPanel ) )
@@ -258,9 +262,13 @@ namespace sw
                 addCommandRow( string( line.view() ), CommerceOp::TakeItem, pPiece->_itemID, tab, slot, pPiece->_count );
             }
         }
+        // 송금 줄은 맨 뒤에 둔다(앞줄의 번호가 유지된다)
+        line.clear();
+        line.appendFormat( "Transfer 10 to partner   partner savings %#", getPartnerSavings() );
+        addCommandRow( string( line.view() ), CommerceOp::Transfer, hashed_string{}, kStep, 0, 0 );
     }
 
-    void CommerceDemoComponent::buildPostCounter()
+    void CommerceDemoComponent::buildPostCounter( const Inventory& bag )
     {
         StringBuilder<constant::buffer::kMax256> line;
         for ( const DeliveryParcel& parcel : _board->getParcels() )
@@ -268,14 +276,14 @@ namespace sw
             line.clear();
             line.appendFormat( "Parcel %# to %#   days %#   due %#%#", parcel._id, parcel._destination.c_str(), parcel._daysLeft, parcel._feeDue,
                                parcel._bReturned == SW_TRUE ? "   returned" : "" );
-            addCommandRow( string( line.view() ), CommerceOp::ClaimParcel, parcel._destination, parcel._id, 0, 0 );
+            addCommandRow( string( line.view() ), CommerceOp::ClaimParcel, _counterPlace, parcel._id, 0, 0 ); // 도착지가 아니면 `NotHere` 다
         }
         if ( _contract.isActive() )
         {
             // 적재 표시: 동료가 지는 화물의 상태 · 남은 날
             line.clear();
             line.appendFormat( "Cargo %# percent on carrier   days left %#   to %#", getCargoPercent(), _contract.getDaysLeft(), _contract.getJob()._destination.c_str() );
-            addCommandRow( string( line.view() ), CommerceOp::CompleteJob, _contract.getJob()._destination, 0, 0, 0 );
+            addCommandRow( string( line.view() ), CommerceOp::CompleteJob, _counterPlace, 0, 0, 0 );
         }
         else
         {
@@ -286,6 +294,20 @@ namespace sw
             line.clear();
             line.appendFormat( "Claim %# auction mail", countAuctionMail() );
             addCommandRow( string( line.view() ), CommerceOp::AuctionClaim, hashed_string{}, 0, 0, 0 );
+        }
+        if ( _counterPlace != _depotName )
+            return; // 소포는 발송지 창구에서만 부친다
+        for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
+        {
+            const InventorySlot* const pPiece = bag.findFilledSlot( slot );
+            if ( pPiece == nullptr )
+                continue;
+            line.clear();
+            line.appendFormat( "Send %# x %# to %#", pPiece->_itemID.c_str(), pPiece->_count, _jobDestination.c_str() );
+            addCommandRow( string( line.view() ), CommerceOp::SendParcel, _jobDestination, slot, pPiece->_count, 0 );
+            line.clear();
+            line.appendFormat( "Send %# x %# to %#   collect on delivery", pPiece->_itemID.c_str(), pPiece->_count, _jobDestination.c_str() );
+            addCommandRow( string( line.view() ), CommerceOp::SendParcel, _jobDestination, slot, pPiece->_count, 1 );
         }
     }
 
@@ -359,6 +381,12 @@ namespace sw
             return false;
         if ( acquireRequired( _boxLootPath, _pBoxLoot ) == false )
             return false;
+        const GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
+        if ( pState == nullptr || pState->isInitialized() == false )
+        {
+            SW_LOG_ERROR_ID( "CommerceDemo.NoGameState", "Commerce demo needs an open GameStateComponent in front of it for the game date" );
+            return false;
+        }
         _boxesToday  = 0;
         _boxesOpened = 0;
         _shop        = makeShop();
@@ -367,13 +395,14 @@ namespace sw
             SW_LOG_ERROR_ID( "CommerceDemo.NoItemsOrShop", "Commerce demo needs the item catalog (AppearanceDatabase) and the shop '%#' in %#", _shopID.c_str(), _shopsPath.c_str() );
             return false;
         }
-        _currency = _shop->getCurrency( _shopID ); // 창고 · 노점 · 계좌 · 택배가 이 통화를 쓴다
-        _vault    = makeVault();
-        _bank     = makeBank();
-        _board    = makeBoard();
-        _stall    = makeStall();
-        _auction  = makeAuction();
-        _guild    = makeGuild();
+        _currency    = _shop->getCurrency( _shopID ); // 창고 · 노점 · 계좌 · 택배가 이 통화를 쓴다
+        _vault       = makeVault();
+        _bank        = makeBank();
+        _partnerBank = makeBank();
+        _board       = makeBoard();
+        _stall       = makeStall();
+        _auction     = makeAuction();
+        _guild       = makeGuild();
         _basket.emplace( _shopID );
         _wallet.clear();
         if ( _startingGold > 0 )
@@ -603,14 +632,13 @@ namespace sw
             }
             case CommerceOp::AdvanceDay:
             {
-                _shop->advanceDay();
-                _bank->advanceDay();
-                _board->advanceDay();
-                _contract.advanceDay();
-                _stall->advanceDay();
-                _auction->advanceDay();
-                _boxesToday = 0;
+                runDayAdvance();
                 _lastResult = hashed_string( "Ok" );
+                break;
+            }
+            case CommerceOp::Transfer:
+            {
+                setResult( _bank->transferTo( *_partnerBank, command._first ) );
                 break;
             }
             case CommerceOp::AuctionBid:
@@ -673,7 +701,8 @@ namespace sw
             }
             case CommerceOp::SendParcel:
             {
-                setResult( _board->send( bag, command._first, command._second, _depotName, command._name, _routeDistance, true, false, _wallet ) );
+                const bool bCollectOnDelivery = command._third != 0;
+                setResult( _board->send( bag, command._first, command._second, _depotName, command._name, _routeDistance, true, bCollectOnDelivery, _wallet ) );
                 break;
             }
             case CommerceOp::ListStall:
@@ -723,6 +752,7 @@ namespace sw
             case CommerceOp::AuctionBid:
             case CommerceOp::AuctionCancel:
             case CommerceOp::GuildJoin:
+            case CommerceOp::Transfer:
             {
                 break; // 가방이 필요 없는 명령은 `run` 이 처리한다
             }
@@ -762,6 +792,11 @@ namespace sw
     bool CommerceDemoComponent::repay( int32 amount )
     {
         return submit( CommerceOp::Repay, hashed_string{}, amount, 0, 0 );
+    }
+
+    bool CommerceDemoComponent::transfer( int32 amount )
+    {
+        return submit( CommerceOp::Transfer, hashed_string{}, amount, 0, 0 );
     }
 
     bool CommerceDemoComponent::buyTab()
@@ -903,8 +938,32 @@ namespace sw
         _lastResult = hashed_string( "Ok" );
     }
 
+    void CommerceDemoComponent::runDayAdvance()
+    {
+        refreshConditionContext();
+        _shop->advanceDay();
+        _bank->advanceDay();
+        _partnerBank->advanceDay();
+        _board->advanceDay();
+        _contract.advanceDay();
+        _stall->advanceDay();
+        _auction->advanceDay();
+        _boxesToday    = 0;
+        _bShelvesDirty = SW_TRUE;
+    }
+
     void CommerceDemoComponent::updateGame( GameSeconds /*frameTime*/ )
     {
+        // 시계에서 온 날 넘김은 명령 입구를 지나지 않는다 — 재생의 시계가 같은 날을 다시 낸다
+        const GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
+        if ( pState != nullptr )
+        {
+            for ( const WorldClockEvent& event : pState->getClockEvents() )
+            {
+                if ( event._kind == WorldClockEvent::Kind::DayChanged )
+                    runDayAdvance();
+            }
+        }
         if ( _bShelvesDirty == SW_TRUE )
             refreshShelves();
     }
@@ -952,6 +1011,10 @@ namespace sw
         const bool bBankRead = io.valueMade( _bank, [this]()
         { return optional<BankAccount>{ makeBank() }; } );
         if ( bBankRead == false )
+            return;
+        const bool bPartnerRead = io.valueMade( _partnerBank, [this]()
+        { return optional<BankAccount>{ makeBank() }; } );
+        if ( bPartnerRead == false )
             return;
         const bool bVaultRead = io.valueMade( _vault, [this]()
         { return makeVault(); } );

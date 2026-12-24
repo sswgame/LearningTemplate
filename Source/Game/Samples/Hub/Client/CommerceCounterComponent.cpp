@@ -4,8 +4,10 @@
 
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 #include "Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.h"
 
 namespace sw
@@ -19,8 +21,19 @@ namespace sw
 
     CommerceCounterComponent::~CommerceCounterComponent() = default;
 
+    void CommerceCounterComponent::onBeginPlay()
+    {
+        Component::onBeginPlay();
+        if ( _kind.empty() )
+            return; // 개발 명령으로만 여는 창구다
+        _usedSubscription = InteractableComponent::listenCompleted<&CommerceCounterComponent::handleUsed>( *this );
+        if ( _usedSubscription.isActive() == false )
+            SW_LOG_ERROR_ID( "CommerceCounter.NoInteractable", "Commerce counter '%#' has no InteractableComponent - nothing can open it", getOwnerName().c_str() );
+    }
+
     void CommerceCounterComponent::onEndPlay()
     {
+        _usedSubscription.reset();
         _screen = UIOwnedScreen{};
         Component::onEndPlay();
     }
@@ -28,9 +41,9 @@ namespace sw
     bool CommerceCounterComponent::openPanel( const hashed_string& kind )
     {
         UISubsystem* const           pUI    = game::findSubsystem<UISubsystem>();
-        CommerceDemoComponent* const pDemo  = getOwner().getComponent<CommerceDemoComponent>();
+        CommerceDemoComponent* const pDemo  = findDemo();
         const bool                   bReady = pUI != nullptr && pDemo != nullptr;
-        if ( bReady == false || pDemo->selectCounter( kind ) == false )
+        if ( bReady == false || pDemo->selectCounter( kind, _place ) == false )
             return false;
         // 화면은 `_screen` 이 쥐고 이 컴포넌트와 함께 닫히므로 this 를 그대로 붙인다.
         const RowPanelScreen::RowSource source = SW_DELEGATE_METHOD( RowPanelScreen::RowSource, &CommerceCounterComponent::buildRows, this );
@@ -40,10 +53,23 @@ namespace sw
         return _screen.isHeld();
     }
 
+    CommerceDemoComponent* CommerceCounterComponent::findDemo() const
+    {
+        GameObjectManager* const pManager = findMutableManager();
+        GameObject* const        pObject  = pManager != nullptr ? pManager->findGameObjectByName( _demoName ) : nullptr;
+        return pObject != nullptr ? pObject->getComponent<CommerceDemoComponent>() : nullptr;
+    }
+
+    void CommerceCounterComponent::handleUsed( const GameObject& /*user*/ )
+    {
+        if ( openPanel( _kind ) == false )
+            SW_LOG_WARNING_ID( "CommerceCounter.OpenRefused", "Commerce counter '%#' could not open the '%#' panel", getOwnerName().c_str(), _kind.c_str() );
+    }
+
     void CommerceCounterComponent::buildRows( vector<PanelRow>& outListRow )
     {
         outListRow.clear();
-        CommerceDemoComponent* const pDemo = getOwner().getComponent<CommerceDemoComponent>();
+        CommerceDemoComponent* const pDemo = findDemo();
         if ( pDemo == nullptr )
             return;
         vector<CommerceCounterRow> listRow;
@@ -56,7 +82,7 @@ namespace sw
 
     void CommerceCounterComponent::handleRow( int32 row )
     {
-        CommerceDemoComponent* const pDemo = getOwner().getComponent<CommerceDemoComponent>();
+        CommerceDemoComponent* const pDemo = findDemo();
         if ( pDemo != nullptr )
             (void)pDemo->pickRow( row ); // 거절된 까닭은 다시 만든 줄의 머리에 보인다
     }
