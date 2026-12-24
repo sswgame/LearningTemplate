@@ -40,6 +40,7 @@ namespace sw
             static constexpr int32   kLabelSectionOrder     = 225;
             static constexpr size_t  kMaxComponentTypes     = 12;
             static constexpr size_t  kMaxPasses             = 12;
+            static constexpr size_t  kMaxMeshes             = 8;
             static constexpr int32   kTickCostSectionOrder  = 44;
             static constexpr size_t  kMaxTickTypes          = 12;
             static constexpr float32 kLabelHeight           = 2.0f; ///< 대상 자리 위(m)에 글을 띄운다
@@ -259,6 +260,13 @@ namespace sw
                 {
                     const RenderPassStats& pass = stats._listPass[index];
                     writer.addLineFormat( pass._passName, "%# draws, %# tris", pass._drawCount, pass._triangleCount );
+                }
+                for ( size_t index = 0; index < stats._listMesh.size() && index < kMaxMeshes; ++index )
+                {
+                    const RenderMeshStats&                  mesh = stats._listMesh[index];
+                    fixed_string<constant::buffer::kMax256> label;
+                    formatTruncated( label, "mesh %#", mesh._meshName.c_str() );
+                    writer.addLineFormat( label.view(), "%# tris in %# batches", mesh._triangleCount, mesh._batchCount );
                 }
             }
 

@@ -103,8 +103,16 @@ SW_TEST_CASE( RenderDebugRegistryTest, StatsOnlyWhenWanted )
     registry.beginFrame( { pass } );
     SW_REQUIRE_TRUE( registry.isRecording() );
     SW_EXPECT_TRUE( registry.recordDraw( pass, 1, nullptr, 3, 1, 4 ) );
+    registry.recordMeshBatch( 7, "game/models/small.mesh", 4 );
+    registry.recordMeshBatch( 9, "game/models/big.mesh", 30 );
+    registry.recordMeshBatch( 7, "game/models/small.mesh", 4 );
     registry.endFrame();
     SW_EXPECT_EQUAL( uint64{ 1 }, registry.getStats()._serial );
+    const RenderFrameStats stats = registry.getStats();
+    SW_REQUIRE_EQUAL( size_t{ 2 }, stats._listMesh.size() );
+    SW_EXPECT_EQUAL( string( "game/models/big.mesh" ), stats._listMesh[0]._meshName );
+    SW_EXPECT_EQUAL( uint64{ 2 }, stats._listMesh[1]._batchCount );
+    SW_EXPECT_EQUAL( uint64{ 8 }, stats._listMesh[1]._triangleCount );
     SW_EXPECT_EQUAL( uint64{ 4 }, registry.getStats()._triangleCount );
     SW_EXPECT_EQUAL( uint64{ 0 }, registry.getDrawEventSerial() ); // 프레임 디버거가 꺼져 있어 기록은 없다
 }

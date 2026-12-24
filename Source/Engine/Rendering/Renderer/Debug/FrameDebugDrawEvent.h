@@ -41,6 +41,14 @@ namespace sw
         uint64 _triangleCount{ 0 }; ///< 삼각형 상한의 합
     };
 
+    /** @brief 메시 하나의 주 시점 씬 배치 합입니다. */
+    struct RenderMeshStats
+    {
+        string _meshName; ///< 원본 에셋 id. 코드로 만든 메시는 `(generated)` 하나로 묶인다
+        uint64 _batchCount{ 0 };
+        uint64 _triangleCount{ 0 }; ///< 삼각형 상한의 합
+    };
+
     /** @brief 주 시점 씬 드로우의 프레임 통계입니다. */
     struct RenderFrameStats
     {
@@ -48,5 +56,6 @@ namespace sw
         uint64                  _triangleCount{ 0 }; ///< 삼각형 상한의 합
         uint64                  _serial{ 0 };        ///< 공개 번호(0 이면 아직 없다)
         vector<RenderPassStats> _listPass;           ///< 드로우를 낸 패스만, 삼각형이 많은 것 먼저(같으면 이름순)
+        vector<RenderMeshStats> _listMesh;           ///< 낸 배치의 메시별 합, 삼각형이 많은 것 먼저(같으면 이름순)
     };
 } // namespace sw

@@ -2606,6 +2606,12 @@ namespace sw
             }
             if ( pDebug->recordDraw( context._passName, batchPSO.getPacked(), headPSO._pLayout, head._indexCount, groupCount, triangleCount ) == false )
                 return false;
+            for ( uint32 groupIndex = 0; groupIndex < groupCount; ++groupIndex )
+            {
+                const GPUMeshBatch& batch = inoutState._batches[headIndex + groupIndex];
+                pDebug->recordMeshBatch( batch._mesh->getSourceAssetHash(), batch._mesh->getSourceAsset().view(),
+                                         static_cast<uint64>( batch._indexCount / 3u ) * batch._visibleCapacity );
+            }
         }
         if ( inoutState._listShadowTile.empty() )
         {

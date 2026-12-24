@@ -104,6 +104,7 @@ namespace sw
             ScopedLock<mutex> lock{ _frameMutex };
             _frameSettings = settings;
             _mapPass.clear();
+            _mapMesh.clear();
             _mapPSOBinding.clear();
             _listFrameEvent.clear();
             _frameDrawCount     = 0;
@@ -172,6 +173,16 @@ namespace sw
         return bAllowed;
     }
 
+    void RenderDebugRegistrySubsystem::recordMeshBatch( uint32 meshHash, string_view meshName, uint64 triangleCount )
+    {
+        ScopedLock<mutex> lock{ _frameMutex };
+        RenderMeshStats&  mesh = _mapMesh[meshHash];
+        if ( mesh._batchCount == 0 )
+            mesh._meshName = meshName.empty() ? string( "(generated)" ) : string( meshName );
+        ++mesh._batchCount;
+        mesh._triangleCount += triangleCount;
+    }
+
     void RenderDebugRegistrySubsystem::endFrame()
     {
         if ( _bRecording.exchange( SW_FALSE, std::memory_order_relaxed ) == SW_FALSE )
@@ -194,6 +205,10 @@ namespace sw
                 if ( pass._issuedCount > 0 )
                     stats._listPass.push_back( RenderPassStats{ passName.c_str(), pass._issuedCount, pass._triangleCount } );
             }
+            for ( const auto& [meshHash, mesh] : _mapMesh )
+            {
+                stats._listMesh.push_back( mesh );
+            }
             bPublishEvents = _frameSettings._bEnabled != SW_FALSE;
             if ( bPublishEvents )
             {
@@ -206,6 +221,8 @@ namespace sw
         { return lhs._passOrder != rhs._passOrder ? lhs._passOrder < rhs._passOrder : lhs._drawIndex < rhs._drawIndex; } );
         VectorUtil::sort( stats._listPass, []( const RenderPassStats& lhs, const RenderPassStats& rhs )
         { return lhs._triangleCount != rhs._triangleCount ? lhs._triangleCount > rhs._triangleCount : lhs._passName < rhs._passName; } );
+        VectorUtil::sort( stats._listMesh, []( const RenderMeshStats& lhs, const RenderMeshStats& rhs )
+        { return lhs._triangleCount != rhs._triangleCount ? lhs._triangleCount > rhs._triangleCount : lhs._meshName < rhs._meshName; } );
         {
             ScopedLock<mutex> lock{ _mutex };
             stats._serial = _stats._serial + 1;

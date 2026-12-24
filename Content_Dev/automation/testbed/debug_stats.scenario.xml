@@ -35,6 +35,7 @@
 	<AdvanceSimulation frames="5"/> <!-- 첫 출력이 원한 패스 통계와 프로파일러가 접은 프레임이 내용 -->
 	<DevCommand line="hud.print renderstats"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains=" draws, " atLeast="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[renderstats] mesh " atLeast="1"/>
 	<DevCommand line="hud.print tickcost"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[tickcost] tick " atLeast="1"/>
 	<DevCommand line="profile.trace off"/>
