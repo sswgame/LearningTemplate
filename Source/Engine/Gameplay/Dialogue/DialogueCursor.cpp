@@ -31,6 +31,14 @@ namespace sw
             {
                 return input._choiceIndex.has_value() ? asset.findChoiceNextNodeID( node._id, *input._choiceIndex ) : asset.findDefaultNextNodeID( node._id );
             }
+            case DialogueNodeOutput::Testimony:
+            {
+                if ( input._bPresent )
+                    return asset.findLinkedNodeID( node._id, DialogueGraphAsset::kPinOffsetPresent );
+                if ( input._bPress )
+                    return asset.findLinkedNodeID( node._id, DialogueGraphAsset::kPinOffsetPress );
+                return asset.findDefaultNextNodeID( node._id );
+            }
         }
         return nullopt;
     }

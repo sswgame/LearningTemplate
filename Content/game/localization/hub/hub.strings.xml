@@ -1,5 +1,24 @@
 <SourceStringTable culture="en">
 	<entries>
+		<entry key="...I only went back for my coat." source="...I only went back for my coat." context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="A brass lantern found beside the well."
+		       source="A brass lantern found beside the well."
+		       context="Dialogue evidence description">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="A brass lantern. The soot on its glass is fresh."
+		       source="A brass lantern. The soot on its glass is fresh."
+		       context="Dialogue evidence description">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="Accuracy (%)" source="Accuracy (%)" context="TextWidget._text">
 			<origins>
 				<item>game/ui/rhythm/hud.ui.xml</item>
@@ -491,6 +510,25 @@
 				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="I have said what I saw." source="I have said what I saw." context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="I locked the shop at nine and went home."
+		       source="I locked the shop at nine and went home."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="I never went back to the shop that night."
+		       source="I never went back to the shop that night."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="In orbit - Move and Use buy from the terminal, the lever lands"
 		       source="In orbit - Move and Use buy from the terminal, the lever lands"
 		       context="TextWidget._text">
@@ -513,6 +551,11 @@
 				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Is the defense ready?" source="Is the defense ready?" context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="It is too dark to see" source="It is too dark to see" context="TextWidget._text">
 			<origins>
 				<item>game/ui/survival_horror/hud.ui.xml</item>
@@ -531,6 +574,11 @@
 		<entry key="Jerky" source="Jerky" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Judge" source="Judge" context="Dialogue speaker name">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
 			</origins>
 		</entry>
 		<entry key="K.O. - you lose the bout" source="K.O. - you lose the bout" context="TextWidget._text">
@@ -581,6 +629,13 @@
 		<entry key="Knight Sword (Merged)" source="Knight Sword (Merged)" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Lamp oil, sold to the witness at eleven at night."
+		       source="Lamp oil, sold to the witness at eleven at night."
+		       context="Dialogue evidence description">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
 			</origins>
 		</entry>
 		<entry key="Lantern Blade" source="Lantern Blade" context="Item name">
@@ -648,6 +703,13 @@
 		<entry key="Longbow" source="Longbow" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Look at the lantern glass again, counsel."
+		       source="Look at the lantern glass again, counsel."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
 			</origins>
 		</entry>
 		<entry key="Low Boots" source="Low Boots" context="Item name">
@@ -742,9 +804,28 @@
 				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Objection! This receipt says otherwise."
+		       source="Objection! This receipt says otherwise."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="Oil" source="Oil" context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_hunt_rpg/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Oil receipt" source="Oil receipt" context="Dialogue evidence name">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Only the defendant had a reason to be there."
+		       source="Only the defendant had a reason to be there."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
 			</origins>
 		</entry>
 		<entry key="People left" source="People left" context="TextWidget._text">
@@ -811,6 +892,11 @@
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Prosecutor" source="Prosecutor" context="Dialogue speaker name">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="Pump Shotgun" source="Pump Shotgun" context="Weapon name">
 			<origins>
 				<item>common/data/common.items.xml</item>
@@ -829,6 +915,11 @@
 		<entry key="Quota missed" source="Quota missed" context="TextWidget._text">
 			<origins>
 				<item>game/ui/coop_scavenger/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Ready, Your Honor." source="Ready, Your Honor." context="Dialogue choice">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
 			</origins>
 		</entry>
 		<entry key="Red Key" source="Red Key" context="Item name">
@@ -951,6 +1042,11 @@
 		<entry key="Shield" source="Shield" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Shop lantern" source="Shop lantern" context="Dialogue evidence name">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
 			</origins>
 		</entry>
 		<entry key="Shotgun Shells" source="Shotgun Shells" context="Item name">
@@ -1107,14 +1203,38 @@
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="The charge does not stand. Court is adjourned."
+		       source="The charge does not stand. Court is adjourned."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="The collection is complete" source="The collection is complete" context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_collector/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="The court has heard enough. Guilty." source="The court has heard enough. Guilty." context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="The court is now in session." source="The court is now in session." context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="The day is done" source="The day is done" context="TextWidget._text">
 			<origins>
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="The defendant took the shop lantern at midnight."
+		       source="The defendant took the shop lantern at midnight."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
 			</origins>
 		</entry>
 		<entry key="The ghosts won" source="The ghosts won" context="TextWidget._text">
@@ -1160,6 +1280,11 @@
 		<entry key="The warden has fallen" source="The warden has fallen" context="TextWidget._text">
 			<origins>
 				<item>game/ui/metroidvania/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="The witness gives nothing away." source="The witness gives nothing away." context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
 			</origins>
 		</entry>
 		<entry key="Thorn Burst" source="Thorn Burst" context="Monster name">
@@ -1252,6 +1377,11 @@
 				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="We need more time." source="We need more time." context="Dialogue choice">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="Wear gear (Q)" source="Wear gear (Q)" context="TextWidget._text">
 			<origins>
 				<item>game/ui/classic_jrpg/hud.ui.xml</item>
@@ -1287,6 +1417,11 @@
 				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Witness" source="Witness" context="Dialogue speaker name">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="Wood Log" source="Wood Log" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
@@ -1319,6 +1454,13 @@
 		<entry key="You got out" source="You got out" context="TextWidget._text">
 			<origins>
 				<item>game/ui/survival_horror/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="You notice the witness avoiding your eyes."
+		       source="You notice the witness avoiding your eyes."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
 			</origins>
 		</entry>
 		<entry key="You were defeated" source="You were defeated" context="TextWidget._text">

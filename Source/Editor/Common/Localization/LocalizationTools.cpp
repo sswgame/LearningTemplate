@@ -642,10 +642,18 @@ namespace sw
                 gatherer.addIssue( origin, "dialogue cannot be parsed", LogLevel::Error );
                 return;
             }
-            // 화자 이름(화자 목록) · 대사 · 선택지 — 키이거나 글 그대로인 값을 넣는다(대화 그래프가 같은 규칙으로 찾는다)
+            // 화자 이름(화자 목록) · 증거 · 대사 · 선택지 — 키이거나 글 그대로인 값을 넣는다(대화 그래프가 같은 규칙으로 찾는다)
             for ( const DialogueSpeaker& speaker : dialogue._listSpeaker )
             {
                 gatherer.addTextOrKey( speaker._name, "Dialogue speaker name", origin );
+            }
+            for ( const DialogueEvidence& evidence : dialogue._listEvidence )
+            {
+                gatherer.addTextOrKey( evidence._name, "Dialogue evidence name", origin );
+                for ( const string& description : evidence._listDescription )
+                {
+                    gatherer.addTextOrKey( description, "Dialogue evidence description", origin );
+                }
             }
             for ( const DialogueAssetNode& node : dialogue._listNode )
             {

@@ -1,9 +1,12 @@
 #pragma once
+#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/DelegateSlot.h"
+#include "Core/Math/DeterministicRandom32.h"
+#include "Core/Time/Countdown.h"
 
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Data/Asset/AssetRef.h"
@@ -13,6 +16,8 @@
 #include "Engine/Gameplay/Dialogue/DialogueGraphAsset.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/DeferredStateRestore.h"
+
+#include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRecord.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -34,16 +39,13 @@ namespace sw
         Finished
     };
 
-    REFLECT()
-    struct SW_GAME_API DialogueRunnerLine
+    /** @brief 대사를 넘기는 방식입니다. 선택지에서는 어느 방식이든 사람을 기다립니다. */
+    ENUM()
+    enum class DialoguePlaybackMode : uint8
     {
-        REFLECT_BODY();
-        PROPERTY()
-        string _speaker;
-        PROPERTY()
-        string _text;
-        PROPERTY()
-        uint32 _nodeID{ 0 };
+        Manual = 0,
+        Auto, /**< 글이 다 나오고 `_autoDelay` 뒤 넘긴다 */
+        Skip  /**< 본 적 있는 줄을 빨리 넘기고, 처음 보는 줄에서 `Manual` 로 돌아간다 */
     };
 
     /**
@@ -94,6 +96,12 @@ namespace sw
         PROPERTY( Category = "Dialogue", DisplayName = "Speakers", Tooltip = "Scene object for each speaker id of the graph" )
         vector<DialogueSpeakerSlot> _listSpeakerSlot{};
 
+        /** @brief 혼자 하는 판의 주사위 판정 씨앗입니다. 서버 월드는 운영체제 난수를 씁니다(`WorldSeed`). */
+        PROPERTY( Category = "Dialogue", DisplayName = "Check Seed", Tooltip = "Seed of the dice checks in a standalone game" )
+        uint32 _checkSeed{ 1 };
+        PROPERTY( Category = "Dialogue", DisplayName = "Auto Delay", Units = s, Min = 0.1, Tooltip = "Auto mode: pause after a line has been typed" )
+        Duration _autoDelay{ Duration::fromSeconds( 1.5 ) };
+
         static constexpr int32 kMaxChainedNodes = 64; ///< 사람을 기다리지 않고 한 번에 지나가는 노드 수의 상한
 
         explicit DialogueRunnerComponent( GameObject& owner );
@@ -113,11 +121,62 @@ namespace sw
         /** @brief 이미 만든 그래프를 씁니다. 코드로 만든 그래프나 에디터에서 넘긴 그래프를 받으며, 진행 중인 대화는 멈추지 않습니다. 틀린 조건 · 동작이 있으면 오류를 남기고 빈 그래프가 됩니다. */
         void setGraph( DialogueGraphAsset graph );
 
-        FUNCTION( Category = "Playback", DisplayName = "Start Dialogue", CallInEditor )
+        void onTick( TickContext& context ) override;
+        /**
+         * @brief 타자 출력 · 선택 제한 시간 · 자동/빨리 넘기기를 @p deltaTime 만큼 진행합니다. `onTick` 이 틱 뒤에 부릅니다(알림 · 소리 · 동작은 게임 스레드에서만).
+         */
+        void update( GameSeconds deltaTime );
+
+        FUNCTION( Category = "Playback", DisplayName = "Start Dialogue", CallInEditor, DevCommand = "dialogue.start" )
         bool startDialogue( uint32 startNodeID = 0 );
+        FUNCTION( DevCommand = "dialogue.advance", Tooltip = "Go to the next line" )
         bool advance();
+        /** @brief 글이 나오는 중이면 한 번에 다 보이고, 다 보였으면 넘깁니다(플레이어의 진행 입력). */
+        FUNCTION( DevCommand = "dialogue.confirm", Tooltip = "Player confirm: finish typing, or advance" )
+        bool confirm();
+        FUNCTION( DevCommand = "dialogue.choose", Tooltip = "Pick the choice with this index" )
         bool selectChoice( int32 choiceIndex );
-        void stopDialogue();
+        /** @brief 증언 문장을 추궁합니다. 추궁 핀이 없으면 false 입니다. */
+        FUNCTION( DevCommand = "dialogue.press", Tooltip = "Press the current testimony statement" )
+        bool press();
+        /** @brief 증언 문장에 법정 기록의 증거를 내밉니다. 맞으면 true, 틀리면 신뢰를 잃고 false, 가지지 않은 증거는 벌 없이 false 입니다. */
+        FUNCTION( DevCommand = "dialogue.present", Tooltip = "Present a court record entry against the current statement" )
+        bool present( string_view evidenceID );
+        /** @brief 증언의 앞 문장으로 돌아갑니다. */
+        FUNCTION( DevCommand = "dialogue.rewind", Tooltip = "Go back to the previous testimony statement" )
+        bool rewind();
+        /** @brief 넘기기 방식을 `Manual` · `Auto` · `Skip` 이름으로 정합니다. 모르는 이름은 false 입니다. */
+        FUNCTION( DevCommand = "dialogue.mode", Tooltip = "Playback mode: Manual, Auto or Skip" )
+        bool                 setPlaybackMode( string_view modeName );
+        DialoguePlaybackMode getPlaybackMode() const { return _mode; }
+        void                 stopDialogue();
+        /** @brief 새 장: 지난 대화 · 선택 · 판정 · 법정 기록을 지웁니다. */
+        void clearRecord() { _record.clear(); }
+
+        const DialogueRecord& getRecord() const { return _record; }
+        /** @brief 지금 글 가운데 타자 출력이 보인 만큼입니다(현지화를 푼 글). */
+        string getRevealedText() const;
+        FUNCTION( Watch = "Dialogue.Revealing" )
+        bool isRevealing() const { return _revealProgress < static_cast<float32>( _revealTotal ); }
+        /** @brief 지금 줄의 화자 자세(초상화) 이름입니다. */
+        const hashed_string& getCurrentPose() const { return _currentPose; }
+        FUNCTION( Watch = "Dialogue.Trust" )
+        int32 getTrust() const;
+        FUNCTION( Watch = "Dialogue.ChoiceRemaining" )
+        float32 getChoiceRemaining() const { return _choiceTimer.getRemaining(); }
+        FUNCTION( Watch = "Dialogue.Backlog" )
+        uint32 countBacklog() const { return static_cast<uint32>( _record.getBacklog().size() ); }
+        FUNCTION( Watch = "Dialogue.Checks" )
+        uint32 countChecks() const { return static_cast<uint32>( _record.getChecks().size() ); }
+        FUNCTION( Watch = "Dialogue.Choices" )
+        int32 countChoices() const { return _record.computeStats()._choiceCount; }
+        FUNCTION( Watch = "Dialogue.Remembered" )
+        int32 countRemembered() const { return _record.computeStats()._rememberedCount; }
+        FUNCTION( Watch = "Dialogue.Silent" )
+        int32 countSilent() const { return _record.computeStats()._silentCount; }
+        /** @brief 법정 기록에 든 증거의 설명 개정 번호입니다. 없으면 비어 있습니다. */
+        FUNCTION( Watch = "Dialogue.Evidence" )
+        optional<int32> findEvidenceRevision( const hashed_string& evidenceID ) const { return _record.getEvidence().findRevision( evidenceID ); }
         /**
          * @brief 에디터 대사 미리보기입니다. 이 러너의 그래프가 @p graphPath 면 줄을 보이고 화자 @p speakerID 에 묶인 오브젝트를 돌려줍니다(에디터가 그것을 고른다).
          * @details 다른 그래프의 러너는 아무것도 하지 않고 무효 핸들을 돌려준다. 화자 이름은 이 러너의 그래프 화자 목록에서 푼다 — 씬 오브젝트를 이름으로 찾지 않는다.
@@ -129,15 +188,17 @@ namespace sw
         /** @brief 화자 @p speakerID 를 @p object 에 묶습니다(칸이 있으면 바꾸고, 무효 핸들이면 칸을 지운다). 코드 · 테스트가 쓴다 — 씬 파일은 PROPERTY 로 든다. */
         void setSpeakerObject( uint32 speakerID, GameObjectHandle object );
 
-        /** @brief Branch 조건과 `flag.*` 동작이 읽고 쓰는 월드 플래그입니다. 빌려 쓰므로 러너보다 오래 살아야 하며, nullptr 이면 모든 플래그가 0 입니다. */
+        /** @brief Branch 조건 · 판정 · `flag.*` 동작이 읽고 쓰는 플래그를 따로 줄 때 씁니다(빌려 쓰므로 러너보다 오래 살아야 한다). nullptr 이면 씬의 열린 월드 플래그(`IGameFlagsOwner`)입니다. */
         void setFlags( GameFlags* pFlags );
         /** @brief 조건 · 동작이 쓸 문맥의 바탕입니다(태그 · 달력 칸 등). 값을 복사합니다. 플래그는 `setFlags` 가 얹습니다. */
         void setGameplayContext( const GameplayContext& context );
         /** @brief `_bPostSubtitles` 가 줄을 보낼 곳입니다. 테스트가 정하며 nullptr 이면 엔진 서비스(`ISubtitleSink`, 전용 서버는 없다)를 씁니다. 빌려 씁니다. */
         void setSubtitleSink( ISubtitleSink* pSubtitleSink ) { _pSubtitleSinkOverride = pSubtitleSink; }
 
+        FUNCTION( Watch = "Dialogue.State" )
         DialogueRunnerState getState() const;
-        uint32              getCurrentNodeID() const;
+        FUNCTION( Watch = "Dialogue.Node" )
+        uint32 getCurrentNodeID() const;
         /** @brief 지금 줄의 화자 이름 · 글 · 선택지입니다. 현지화 키이거나 원문이며 보이는 쪽(글 위젯 · 자막)이 그릴 때 풉니다 — 푼 글을 들면 대화 중에 언어를 바꿔도 그대로다. */
         const string& getCurrentSpeaker() const;
         /** @brief 지금 줄의 화자 id 입니다(없으면 `kDialogueNoSpeaker`). `findSpeakerObject` 로 오브젝트를 얻는다. */
@@ -154,6 +215,8 @@ namespace sw
     private:
         /** @brief `_graph` 의 Branch · Action 노드를 컴파일합니다. 틀린 글이 하나라도 있으면(오류는 로그에 남는다) 그래프를 비우고 false 입니다. 대화가 틀린 분기를 타지 않게 로드에서 멈춘다. */
         [[nodiscard]] bool compileGraph();
+        /** @brief 쓸 플래그입니다(`setFlags` 로 준 것, 없으면 씬의 월드 플래그). 둘 다 없으면 nullptr 입니다. */
+        GameFlags* findFlags() const;
         /** @brief 노드 @p nodeID 를 평가할 문맥입니다. 씨앗은 (진행 번호, 노드)입니다. */
         GameplayContext makeWorld( uint32 nodeID ) const;
         /** @brief Branch 노드의 컴파일된 조건을 평가합니다. 플래그 저장소가 없으면 모든 이름이 0 입니다. */
@@ -169,6 +232,18 @@ namespace sw
         [[nodiscard]] bool runNode( optional<uint32> nodeID, optional<uint32>& outNextNodeID );
         /** @brief 사람을 기다리는 노드(대사 · 선택)의 줄을 보이고 알립니다. 실행과 복원이 함께 쓴다. */
         void showNode( const DialogueAssetNode& node );
+        /** @brief 기다리는 노드에 들어갈 때 한 번 하는 일(지난 대화 · 본 노드 · 증거 · 곡 · 외침 · 흔들림)입니다. 복원은 부르지 않는다. */
+        void enterLine( const DialogueAssetNode& node );
+        /** @brief 지금 글의 타자 출력을 처음부터 시작합니다. */
+        void restartReveal();
+        void revealAll() { _revealProgress = static_cast<float32>( _revealTotal ); }
+        /** @brief 타자 출력을 진행하고 화자의 타자 소리를 냅니다. */
+        void stepReveal( GameSeconds deltaTime );
+        /** @brief Check 노드의 주사위 판정입니다. 성공한 판정과 다시 굴릴 수 없는 실패는 앞 결과를 그대로 씁니다. */
+        bool rollCheck( const DialogueAssetNode& node );
+        bool isWaiting() const { return _state == DialogueRunnerState::ShowingDialogue || _state == DialogueRunnerState::WaitingForChoice; }
+        /** @brief 지금 노드가 Statement 이면 그 노드, 아니면 nullptr 입니다. */
+        const DialogueAssetNode* findCurrentStatement() const;
         /** @brief 노드를 지나 다음 노드의 id 입니다. 노드가 그새 사라졌거나 다음이 없으면 비어 있습니다. */
         optional<uint32> findNextNode( uint32 nodeID, const DialogueStepInput& input ) const;
         /** @brief 상태를 Finished 로 두고 `_onFinished` 를 부릅니다. */
@@ -222,5 +297,25 @@ namespace sw
         uint32 _transitionSerial{ 0 };
         PROPERTY( Transient )
         uint32 _postedSubtitleID; ///< 이 러너가 올려 아직 내리지 않은 자막 줄 번호(`ISubtitleSink::postSubtitle`). 0 이면 없다
+        PROPERTY( RuntimeState )
+        DialogueRecord _record{};
+        PROPERTY( RuntimeState )
+        DialoguePlaybackMode _mode{ DialoguePlaybackMode::Manual };
+        PROPERTY( RuntimeState )
+        Countdown _choiceTimer{}; ///< 선택 제한 시간(글이 다 나온 뒤 흐른다)
+        PROPERTY( RuntimeState )
+        DeterministicRandom32 _checkRandom{};
+        PROPERTY( RuntimeState )
+        bool _bSeenBefore{ false }; // NOLINT(sw-bool-flag): 상태 칸이다. 지금 줄을 전에 본 적 있는지(빨리 넘기기)
+        PROPERTY( Transient )
+        hashed_string _currentPose{};
+        PROPERTY( Transient )
+        uint32 _revealTotal{ 0 }; ///< 지금 글의 글자(코드 포인트) 수
+        PROPERTY( Transient )
+        float32 _revealProgress{ 0.0f };
+        PROPERTY( Transient )
+        Countdown _autoTimer{};
+        PROPERTY( Transient )
+        float32 _tickDeltaSeconds{ 0.0f }; ///< 이번 틱의 시간(틱 뒤 `update` 가 읽는다)
     };
 } // namespace sw

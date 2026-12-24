@@ -21,6 +21,7 @@
   <Data kind="ScavengerCatalog" owner="coopscavenger" asset="eac9fde6ab3d48da96484a047b0fa5ed"/>
   <Data kind="minigame" owner="coopscavenger" asset="bd16db3ade924659a3d3f3889e107330"/>
   <Data kind="flags" owner="coopscavenger" asset="e70d93cc6551a451b6ebd55de4fcbb72"/>
+  <Data kind="flags" owner="court" asset="06b6502efed3c3150f159e060bcd7d5d"/>
   <Data kind="FighterCatalog" owner="fighting" asset="a125daf825f240b6a835de0e448f71b4"/>
   <Data kind="minigame" owner="fighting" asset="fe751b952dd04a80bea0a42147c22792"/>
   <Data kind="city" owner="frontiertown" asset="78f5b7d531117fa25596b595bcd1ae3d"/>
