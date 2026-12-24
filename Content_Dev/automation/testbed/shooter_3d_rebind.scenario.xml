@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  사격장 키 다시 잡기 — 옵션 메뉴와 같은 길(settings.apply → 사용자 설정 → 입력 맵)로 점프 키를 Space 에서 J 로 바꾸면 J 가 점프하고 Space 는 더는 점프하지 않으며,
+  사격장 키 다시 잡기 — 옵션 메뉴와 같은 길(settings.apply → 사용자 설정 → 입력 맵)로 점프 키를 Space 에서 숫자 9 로 바꾸면 9 가 점프하고 Space 는 더는 점프하지 않으며,
   같은 액션의 다른 바인딩(패드 A)은 그대로 점프한다(패드 실기 입력은 가상 패드 device="Gamepad" 로 같은 길을 지난다).
   무인 실행은 실행마다 새 사용자 설정 파일을 쓴다(UserSettingsSubsystem) — 예전의 -gv_userSettingsFile 돌리기는 필요 없다. 앞뒤 단계로 새는 바꾼 키는 단계 되돌리기(UserSettingsSubsystem::restoreStageBaseline)가 막는다.
   재시작 뒤 유지(저장 → 새 프로세스가 읽기 → 입력 맵 반영)는 sequence/rebind.1 · rebind.2 쌍이 본다. 개발 명령이 없는 구성(Shipping)은 건너뛴다.
@@ -16,17 +16,17 @@
 	<WaitUntil watch="Object.Y" target="Player" atLeast="1.9" timeout="0.1"/>
 	<WaitUntil watch="Object.Y" target="Player" atMost="1.70" timeout="1.2"/> <!-- 내려앉았다 -->
 
-	<!-- Jump 를 J 로 다시 잡는다. 이제 Space 는 점프하지 않는다. -->
+	<!-- Jump 를 숫자 9 로 다시 잡는다(사격장 레이어에서 빈 키 — J 는 조준 대상 전환이 써서 겹침으로 거절된다). 이제 Space 는 점프하지 않는다. -->
 	<WaitUntil watch="Shooter.OnGround" equals="1" timeoutFrames="30"/> <!-- 서 있다 -->
-	<DevCommand line="settings.apply controls.shooterJump=Key.J"/>
+	<DevCommand line="settings.apply controls.shooterJump=Key.Digit9"/>
 	<AdvanceSimulation frames="5"/> <!-- 바인딩 적용 간격(볼 상태가 없다) -->
 	<Tap slot="Key.Space" hold="1"/>
 	<AdvanceSimulation frames="12"/> <!-- 0.2 초 동안 점프하지 않는지 본다 -->
 	<Expect watch="Object.Y" target="Player" atMost="1.74"/>
 
-	<!-- J 가 점프한다. -->
+	<!-- 9 가 점프한다. -->
 	<WaitUntil watch="Shooter.OnGround" equals="1" timeoutFrames="30"/> <!-- 서 있다 -->
-	<Tap slot="Key.J" hold="1"/>
+	<Tap slot="Key.Digit9" hold="1"/>
 	<WaitUntil watch="Object.Y" target="Player" atLeast="1.9" timeout="0.1"/>
 	<WaitUntil watch="Object.Y" target="Player" atMost="1.70" timeout="1.2"/> <!-- 내려앉았다 -->
 

@@ -12,12 +12,12 @@
 	<!-- 조준선이 드럼통 앞면에서 끝난다 -->
 	<WaitUntil watch="Shooter.AimDistance" atMost="12.2" timeoutFrames="10"/>
 	<Expect watch="Gimmick.BarrelExploded" target="Ph.barrel_03_2" equals="0"/>
-	<Expect watch="Gimmick.BarrelExploded" target="Ph.barrel_03" equals="0"/>
+	<Expect watch="Gimmick.BarrelExploded" target="Ph.barrel_03[0]" equals="0"/> <!-- [0] 은 접미 없는 Ph.barrel_03 — 그냥 적으면 _2 … _7 과 갈리지 않는다 -->
 	<ActionPress name="Fire"/>
 	<WaitUntil watch="Gimmick.BarrelExploded" target="Ph.barrel_03_2" equals="1" timeout="2"/>
 	<ActionRelease name="Fire"/>
 	<!-- 옆 드럼통은 폭발에 맞아 다음 걸음에 터지고, 조준선은 드럼통이 있던 자리를 지나 바닥까지 간다 -->
-	<WaitUntil watch="Gimmick.BarrelExploded" target="Ph.barrel_03" equals="1" timeout="1"/>
+	<WaitUntil watch="Gimmick.BarrelExploded" target="Ph.barrel_03[0]" equals="1" timeout="1"/>
 	<WaitUntil watch="Shooter.AimDistance" atLeast="13" timeoutFrames="20"/>
 	<Pass/>
 </Scenario>
