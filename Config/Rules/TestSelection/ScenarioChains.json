@@ -34,6 +34,7 @@
                 "dev/automation/testbed/shooter_3d_invasion.scenario.xml",
                 "dev/automation/testbed/shooter_3d_killcam.scenario.xml",
                 "dev/automation/testbed/shooter_3d_moving_floor.scenario.xml",
+                "dev/automation/testbed/online_shop_random.scenario.xml",
                 "dev/automation/testbed/shooter_3d_online_match.scenario.xml",
                 "dev/automation/testbed/shooter_3d_online_session.scenario.xml",
                 "dev/automation/testbed/shooter_3d_online_shop.scenario.xml",

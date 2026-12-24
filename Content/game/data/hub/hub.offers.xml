@@ -14,4 +14,14 @@
     <Price asset="cur.gold" amount="500"/>
     <Grant asset="cur.gem" amount="6"/>
   </Offer>
+  <!-- automation/online_shop_random: 하루 한 번(period) · 확률 상품(Drop, 확인 창에 확률 공시, 연령 규칙 commerce.lootbox) -->
+  <Offer id="gem_daily" limit="1" period="Day">
+    <Price asset="cur.gold" amount="10"/>
+    <Grant asset="cur.gem" amount="1"/>
+  </Offer>
+  <Offer id="gem_box">
+    <Price asset="cur.gold" amount="20"/>
+    <Drop asset="cur.gem" amount="1" weight="9"/>
+    <Drop asset="cur.gem" amount="5" weight="1"/>
+  </Offer>
 </OfferCatalog>

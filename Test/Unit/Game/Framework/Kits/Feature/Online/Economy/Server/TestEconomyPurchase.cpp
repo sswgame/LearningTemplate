@@ -365,4 +365,65 @@ SW_TEST_CASE( EconomyPurchaseTest, AccountDeletionBurnsTheStash )
     SW_EXPECT_TRUE( listLeft.empty() );
 }
 
+/** @brief [EconomyPurchaseTest] 주기 한도(`period="Day"`)는 UTC 날짜가 바뀌면 다시 센다. 같은 날의 두 번째 구매는 LimitReached 다 */
+SW_TEST_CASE( EconomyPurchaseTest, PeriodLimitResetsOnTheNextDay )
+{
+    Fixture      fixture;
+    OfferCatalog offers;
+    SW_REQUIRE_TRUE( offers.loadFromDetachedText( R"(<OfferCatalog><Offer id="daily" limit="1" period="Day"><Price asset="cur.gem_paid" amount="1"/><Grant asset="item.hat" amount="1"/></Offer></OfferCatalog>)", "test" ) );
+    auto buyAt = [&]( UnixMilliseconds now, uint64 idempotencyLow )
+    {
+        EconomyPurchaseInput input;
+        input._offerID    = "daily";
+        input._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( kBuyer ), 7, idempotencyLow );
+        input._accountID  = kBuyer;
+        input._now        = now;
+        EconomyPurchaseReply reply;
+        return EconomyStoreLogic::purchase( fixture.database, fixture.currencies, offers, input, reply );
+    };
+    SW_EXPECT_TRUE( buyAt( kNow, 1 ) == EconomyResult::Ok );
+    SW_EXPECT_TRUE( buyAt( kNow, 2 ) == EconomyResult::LimitReached );
+    SW_EXPECT_TRUE( buyAt( UnixMilliseconds{ kNow.count() + 86400000ll }, 3 ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( getBalanceOf( fixture.database, "item.hat" ), int64( 2 ) );
+}
+
+/** @brief [EconomyPurchaseTest] 확률 상품은 서버 굴림이 가리키는 항목 하나를 주고, 같은 멱등 키의 재시도는 다른 굴림이 와도 처음 결과다. 굴림이 없으면 아무것도 바뀌지 않는다 */
+SW_TEST_CASE( EconomyPurchaseTest, RandomOfferRollsOnceAndDisclosesTheSameTable )
+{
+    Fixture      fixture;
+    OfferCatalog offers;
+    SW_REQUIRE_TRUE( offers.loadFromDetachedText( R"(<OfferCatalog><Offer id="box"><Price asset="cur.gem_paid" amount="1"/><Drop asset="item.common" amount="1" weight="9"/><Drop asset="item.rare" amount="1" weight="1"/></Offer></OfferCatalog>)", "test" ) );
+    SW_EXPECT_EQUAL( string( "item.common x1 90.0%, item.rare x1 10.0%" ), offers.findOffer( "box" )->makeOddsText() );
+
+    EconomyPurchaseInput input;
+    input._offerID    = "box";
+    input._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( kBuyer ), 7, 1 );
+    input._accountID  = kBuyer;
+    input._now        = kNow;
+    EconomyPurchaseReply reply;
+    const uint64         hashBefore = fixture.database.computeContentHash();
+    SW_EXPECT_TRUE( EconomyStoreLogic::purchase( fixture.database, fixture.currencies, offers, input, reply ) != EconomyResult::Ok );
+    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashBefore );
+
+    input._randomRoll   = 9; // 가중치 누적 0..8 은 common, 9 는 rare
+    input._bRandomReady = SW_TRUE;
+    SW_REQUIRE_TRUE( EconomyStoreLogic::purchase( fixture.database, fixture.currencies, offers, input, reply ) == EconomyResult::Ok );
+    input._randomRoll = 0;
+    SW_EXPECT_TRUE( EconomyStoreLogic::purchase( fixture.database, fixture.currencies, offers, input, reply ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( getBalanceOf( fixture.database, "item.rare" ), int64( 1 ) );
+    SW_EXPECT_EQUAL( getBalanceOf( fixture.database, "item.common" ), int64( 0 ) );
+    SW_EXPECT_EQUAL( getBalanceOf( fixture.database, "cur.gem_paid" ), int64( 99 ) );
+}
+
+/** @brief [EconomyPurchaseTest] 확률 항목은 화폐 상품 · 한 번에 하나만이고, `period` 는 `limit` 이 있어야 한다 */
+SW_TEST_CASE( EconomyPurchaseTest, BadRandomAndPeriodOffersAreRefused )
+{
+    OfferCatalog offers;
+    SW_EXPECT_FALSE( offers.loadFromDetachedText( R"(<OfferCatalog><Offer id="box" maxCount="5"><Price asset="cur.gold" amount="1"/><Drop asset="item.hat" amount="1" weight="1"/></Offer></OfferCatalog>)", "test" ) );
+    OfferCatalog store;
+    SW_EXPECT_FALSE( store.loadFromDetachedText( R"(<OfferCatalog><Offer id="box"><Product store="apple" id="a"/><Drop asset="item.hat" amount="1" weight="1"/></Offer></OfferCatalog>)", "test" ) );
+    OfferCatalog period;
+    SW_EXPECT_FALSE( period.loadFromDetachedText( R"(<OfferCatalog><Offer id="daily" period="Day"><Price asset="cur.gold" amount="1"/><Grant asset="item.hat" amount="1"/></Offer></OfferCatalog>)", "test" ) );
+}
+
 SW_TEST_FILE_END()

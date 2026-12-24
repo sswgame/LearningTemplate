@@ -3,8 +3,10 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/Time/CalendarDate.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
@@ -20,6 +22,55 @@ namespace sw
     namespace
     {
         constexpr const utf8* kAssetAttribute = "asset";
+
+        struct OfferCatalogInternal
+        {
+            static constexpr int64 kMillisecondsPerDay = 86400000;
+            static constexpr int64 kDaysPerWeek        = 7;
+            static constexpr int64 kEpochDayOfWeek     = 3; ///< 1970-01-01 은 목요일이다(월요일이 0)
+            static constexpr int64 kMonthsPerYear      = 12;
+            static constexpr int64 kDecimalBase        = 10;
+            static constexpr int64 kPercentScale       = 10000;   ///< 1% 를 소수 넷째 자리까지 센 수
+            static constexpr int64 kOddsScale          = 1000000; ///< 100% 를 같은 눈금으로 센 수
+
+            /** @brief 확률 @p weight / @p total 을 백분율 글로 붙입니다. 끝의 0 은 하나만 남기고, 0 이 아닌 확률이 0 으로 보이지 않게 가장 작은 눈금으로 올립니다. */
+            static void appendPercent( StringBuilder<constant::buffer::kMax1024>& outText, int64 weight, int64 total )
+            {
+                const int64 rounded  = ( weight * kOddsScale + total / 2 ) / total;
+                const int64 units    = rounded > 0 ? rounded : 1;
+                int64       divisor  = kPercentScale;
+                int64       fraction = units % kPercentScale;
+                outText.append( units / kPercentScale );
+                outText.append( "." );
+                do
+                {
+                    divisor /= kDecimalBase;
+                    outText.append( fraction / divisor );
+                    fraction %= divisor;
+                } while ( fraction != 0 );
+                outText.append( "%" );
+            }
+        };
+
+        /** @brief 확률 항목 하나를 읽습니다. 자산은 원장 형식이라 손으로 검증합니다. */
+        PropertyReadResult<OfferDrop> readOfferDrop( const XMLNode& node, ValidationContext& context )
+        {
+            PropertyReadResult<OfferDrop> read    = XMLFields::readProperties<OfferDrop>( node, context, []( const utf8* pName )
+               { return XMLNode::isSameName( pName, kAssetAttribute ); } );
+            const utf8* const             pText   = node.findAttribute( kAssetAttribute );
+            const optional<LedgerAssetID> assetID = pText != nullptr ? LedgerAssetID::tryParse( pText ) : nullopt;
+            const bool                    bAsset  = assetID.has_value() && assetID->isEmpty() == false;
+            const bool                    bAmount = 1 <= read._value._amount && read._value._amount <= LedgerConstant::kMaxAmount;
+            if ( bAsset == false || bAmount == false )
+            {
+                context.addError( "OfferCatalog.DropInvalid", "<%# %#=\"%#\" amount=\"%#\"> needs a ledger asset id and an amount in 1..%#", node.getName(), kAssetAttribute,
+                                  pText != nullptr ? pText : "", read._value._amount, LedgerConstant::kMaxAmount );
+                read._bValid = false;
+                return read;
+            }
+            read._value._assetID = *assetID;
+            return read;
+        }
 
         /**
          * @brief 가격 · 지급 원소 하나(자산과 양)를 읽습니다. 양은 반사 읽기이고, 자산 속성은 원장 형식(`LedgerAssetID`)이라 손으로 읽어 검증합니다.
@@ -51,11 +102,86 @@ namespace sw
 
 namespace sw
 {
+    int64 OfferDef::computeTotalWeight() const
+    {
+        int64 total = 0;
+        for ( const OfferDrop& drop : _listDrop )
+        {
+            total += drop._weight;
+        }
+        return total;
+    }
+
+    const OfferDrop* OfferDef::pickDrop( uint64 roll ) const
+    {
+        const int64 total = computeTotalWeight();
+        if ( total <= 0 )
+            return nullptr;
+        // shortcut: 나머지 연산의 치우침은 가중치 합(최대 수억) / 2^64 라 무시한다
+        int64 remaining = static_cast<int64>( roll % static_cast<uint64>( total ) );
+        for ( const OfferDrop& drop : _listDrop )
+        {
+            remaining -= drop._weight;
+            if ( remaining < 0 )
+                return &drop;
+        }
+        return nullptr;
+    }
+
+    string OfferDef::makeOddsText() const
+    {
+        const int64 total = computeTotalWeight();
+        if ( total <= 0 )
+            return string{};
+        StringBuilder<constant::buffer::kMax1024> text;
+        bool                                      bFirst = true;
+        for ( const OfferDrop& drop : _listDrop )
+        {
+            if ( bFirst == false )
+                text.append( ", " );
+            bFirst = false;
+            text.appendFormat( "%# x%# ", drop._assetID.getText(), drop._amount );
+            OfferCatalogInternal::appendPercent( text, drop._weight, total );
+        }
+        return text.toString();
+    }
+
+    int64 OfferDef::computeLimitPeriodIndex( UnixMilliseconds now ) const
+    {
+        const int64 day = MathUtil::floorDivide( now.count(), OfferCatalogInternal::kMillisecondsPerDay );
+        switch ( _limitPeriod )
+        {
+            case OfferLimitPeriod::Day:
+            {
+                return day;
+            }
+            case OfferLimitPeriod::Week:
+            {
+                return MathUtil::floorDivide( day + OfferCatalogInternal::kEpochDayOfWeek, OfferCatalogInternal::kDaysPerWeek );
+            }
+            case OfferLimitPeriod::Month:
+            {
+                const CalendarDate date = CalendarDate::fromUnixDays( day );
+                return date._year * OfferCatalogInternal::kMonthsPerYear + date._month - 1;
+            }
+            case OfferLimitPeriod::None:
+            case OfferLimitPeriod::Count:
+            {
+                return 0;
+            }
+        }
+        return 0;
+    }
+
     bool OfferCatalog::addOffer( const OfferDef& def )
     {
         const bool bPriceXorProduct = def._listPrice.empty() != def._listProduct.empty();
         const bool bWindowOk        = def._start >= UnixMilliseconds{} && def._end >= UnixMilliseconds{};
-        const bool bShapeOk         = def._listGrant.empty() == false && bPriceXorProduct && def._maxCountPerPurchase >= 1 && def._limitPerAccount >= 0 && bWindowOk;
+        const bool bHasReward       = def._listGrant.empty() == false || def.isRandom();
+        const bool bDropShapeOk     = def.isRandom() == false || ( def.isRealMoney() == false && def._maxCountPerPurchase == 1 );
+        const bool bPeriodOk        = def._limitPeriod < OfferLimitPeriod::Count && ( def._limitPeriod == OfferLimitPeriod::None || def._limitPerAccount > 0 );
+        const bool bCountsOk        = def._maxCountPerPurchase >= 1 && def._limitPerAccount >= 0;
+        const bool bShapeOk         = bHasReward && bPriceXorProduct && bCountsOk && bWindowOk && bDropShapeOk && bPeriodOk;
         const bool bInvalidOffer    = bShapeOk == false || LedgerAssetID::isValid( def._id ) == false || findOffer( def._id ) != nullptr;
         if ( bInvalidOffer )
             return false;
@@ -102,6 +228,11 @@ namespace sw
                         pUndefined = &leg._assetID;
                 }
             }
+            for ( const OfferDrop& drop : def._listDrop )
+            {
+                if ( pUndefined == nullptr && isUndefined( drop._assetID ) )
+                    pUndefined = &drop._assetID;
+            }
             if ( pUndefined == nullptr )
                 continue;
             StringBuilder<constant::buffer::kMax256> description;
@@ -130,11 +261,14 @@ namespace sw
         bValid = GameDataXML::readChildrenInto( node, "Price", def._listPrice, readLeg ) && bValid;
         bValid = GameDataXML::readChildrenInto( node, "Grant", def._listGrant, readLeg ) && bValid;
         bValid = GameDataXML::readChildrenInto( node, "Product", context, def._listProduct ) && bValid;
+        bValid = GameDataXML::readChildrenInto( node, "Drop", def._listDrop, [&context]( const XMLNode& child )
+        { return readOfferDrop( child, context ); } ) &&
+                 bValid;
         if ( bValid == false )
             return false;
         if ( addOffer( def ) == false )
         {
-            context.addError( "OfferCatalog.OfferMalformedNeedsGrants", "offer '%#' is malformed (needs grants and either prices or products, a lowercase offer id, a unique id, a sale window not before 1970)", def._id );
+            context.addError( "OfferCatalog.OfferMalformedNeedsGrants", "offer '%#' is malformed (needs grants or drops and either prices or products, a lowercase offer id, a unique id, a sale window not before 1970; drops need a virtual price and maxCount 1; period needs limit)", def._id );
             return false;
         }
         return true;

@@ -453,6 +453,30 @@ namespace sw
                         return EconomyServiceResult::fail( OnlineError::kInvalidRequest );
                     outRequest.addPosting( LedgerHolder::makeMint(), account, grant._assetID, grant._amount * count );
                 }
+                if ( offer.isRandom() == false )
+                    return nullopt;
+                // 뽑힌 항목이 잔액 상한에 걸리면 값이 나가지 않으므로, 상한까지 채운 계정은 원하는 항목이 나올 때까지 공짜로 다시 뽑는다 — 모든 항목의 자리를 먼저 본다
+                for ( const OfferDrop& drop : offer._listDrop )
+                {
+                    LedgerBalance balance;
+                    if ( Ledger::readBalance( connection, account, drop._assetID, balance ) != ServiceStoreResult::Ok )
+                        return EconomyServiceResult::fail( OnlineError::kUnavailable );
+                    const int64 cap = currencies.getLedgerPolicy().getBalanceCap( drop._assetID.getText() );
+                    if ( cap <= 0 || balance._amount <= cap - drop._amount )
+                        continue;
+                    if ( const optional<EconomyServiceResult> replayed = findReplay( connection, outRequest, input._accountID, outReply ) )
+                        return replayed;
+                    return EconomyServiceResult::fail( OnlineError::kCapExceeded );
+                }
+                // 확률 상품은 한 번에 하나다(카탈로그가 maxCount 1 을 강제한다). 같은 멱등 키의 재시도는 저장된 분개로 재생하므로 다시 뽑지 않는다
+                const OfferDrop* pDrop = input._bRandomReady == SW_TRUE ? offer.pickDrop( input._randomRoll ) : nullptr;
+                if ( pDrop == nullptr )
+                    return EconomyServiceResult::fail( OnlineError::kUnavailable );
+                LedgerPosting* pSame = VectorUtil::findBy<&LedgerPosting::_assetID>( outRequest._listPosting, pDrop->_assetID );
+                if ( pSame != nullptr && pSame->_from == LedgerHolder::makeMint() )
+                    pSame->_amount += pDrop->_amount;
+                else
+                    outRequest.addPosting( LedgerHolder::makeMint(), account, pDrop->_assetID, pDrop->_amount );
                 return nullopt;
             }
 
@@ -472,11 +496,15 @@ namespace sw
                 const ServiceStoreResult      read         = EconomyStoreLogic::getPurchaseCountTable().read( connection, countKey.view(), countRecord, &countVersion );
                 if ( ServiceStoreResultInfo::isReadAnswered( read ) == false )
                     return EconomyServiceResult::fail( OnlineError::kUnavailable );
-                const int64 bought = read == ServiceStoreResult::Ok ? countRecord._count : 0; // 깨진 수(Corrupt)는 위에서 거절했다 — 0 으로 읽으면 계정 한도가 다시 열린다
+                // 깨진 수(Corrupt)는 위에서 거절했다 — 0 으로 읽으면 계정 한도가 다시 열린다. 주기 번호가 다르면 지난 주기의 수다
+                const int64 periodIndex = offer.computeLimitPeriodIndex( input._now );
+                const bool  bSamePeriod = read == ServiceStoreResult::Ok && countRecord._periodIndex == periodIndex;
+                const int64 bought      = bSamePeriod ? countRecord._count : 0;
                 if ( bought + count > offer._limitPerAccount )
                     return EconomyResult::LimitReached;
-                EconomyPurchaseCountRecord next;
-                next._count = bought + count;
+                EconomyPurchaseCountRecord next = countRecord; // 모르는 칸을 지니고 다시 쓴다
+                next._count                     = bought + count;
+                next._periodIndex               = periodIndex;
                 inoutTransaction.put( EconomyStoreLogic::getPurchaseCountTable(), countKey.view(), next, countVersion );
                 return nullopt;
             }
@@ -587,7 +615,8 @@ namespace sw
             const LedgerResult   staged = Ledger::stageTransfer( attempt, request, transaction, serviceResult );
             if ( staged != LedgerResult::Ok )
             {
-                if ( staged == LedgerResult::InsufficientFunds )
+                // 동시에 온 같은 멱등 키의 확률 구매는 굴림이 달라 내용이 다르다 — 저장된 분개로 재생한다
+                if ( staged == LedgerResult::InsufficientFunds || staged == LedgerResult::JournalKeyReused )
                 {
                     if ( const optional<EconomyServiceResult> replayed = EconomyStoreLogicInternal::findReplay( attempt, request, input._accountID, outReply ) )
                         return EconomyStoreLogicInternal::finish( outReply, *replayed );
@@ -605,6 +634,11 @@ namespace sw
             const LedgerResult committed = Ledger::commitTransfer( attempt, transaction, request, serviceResult );
             if ( committed == LedgerResult::Conflict )
                 return nullopt; // 잔액이나 구매 수가 그사이 바뀌었으므로 다시 읽어 다시 짠다
+            if ( committed == LedgerResult::JournalKeyReused )
+            {
+                if ( const optional<EconomyServiceResult> replayed = EconomyStoreLogicInternal::findReplay( attempt, request, input._accountID, outReply ) )
+                    return EconomyStoreLogicInternal::finish( outReply, *replayed );
+            }
             if ( committed != LedgerResult::Ok )
                 return Ledger::toRequestResult<EconomyResult>( committed );
             collectAccountBalances( serviceResult, input._accountID, outReply._listBalance );
