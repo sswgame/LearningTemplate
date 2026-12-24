@@ -126,6 +126,10 @@ SW_TEST_CASE( ShaderCookCoverageTest, DisplacementRequestsSkipFormatsWithoutMate
     uint32 tessellatedVertexCount = 0;
     for ( const ShaderCookRequest& request : listRequest )
     {
+        // 레이아웃 리플렉션 변형(파이프라인 스테이지 없음)의 VS 도 뺀다 — 그 VS 도 Tint 가 옮기지 못한다.
+        const bool bLayoutVertex = request._stage == ShaderStage::Vertex && request._pipelineStages == ShaderStageFlag::None;
+        if ( bLayoutVertex && MaterialPermutation::hasDefineName( request._listPermutation, kMaterialDisplacementDefine ) )
+            SW_EXPECT_TRUE( request._bMaterialTessellation != SW_FALSE );
         if ( request._bMaterialTessellation == SW_FALSE )
             continue;
         SW_EXPECT_TRUE( MaterialPermutation::hasDefineName( request._listPermutation, kMaterialDisplacementDefine ) );

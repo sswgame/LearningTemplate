@@ -13,6 +13,7 @@
 #include "Editor/Common/Asset/ModelImport/ModelImportJSON.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 #include "Editor/Common/Asset/ModelImport/VrmMtoon1Params.h"
+#include "Editor/Common/Asset/Texture/RawImageData.h"
 
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
@@ -481,7 +482,51 @@ namespace sw::editor
         _root.setAttribute( "twoSidedLighting", "true" );
     }
 
-    string ToonMaterialDef::makeMaterialXML( const ToonMaterialDef& desc, const vector<string>& listTexturePath, string_view templateText )
+    bool ToonMaterialDef::packMaskImage( const RawImageData* pShift, const RawImageData* pOutline, const RawImageData* pUVMask, RawImageData& outMask )
+    {
+        outMask                                     = RawImageData{};
+        static constexpr size_t   kMaskChannelCount = 3;
+        static constexpr uint8    kOpaque           = 255;
+        static constexpr uint8    kArrMissing[kMaskChannelCount]{ 0, kOpaque, kOpaque }; // toon.hlsl 이 마스크 없이 내던 값
+        const RawImageData* const arrSource[kMaskChannelCount]{ pShift, pOutline, pUVMask };
+        int32                     width  = 0;
+        int32                     height = 0;
+        for ( const RawImageData* pSource : arrSource )
+        {
+            if ( pSource == nullptr || pSource->isValid() == false )
+                continue;
+            width  = MathUtil::max( width, pSource->_width );
+            height = MathUtil::max( height, pSource->_height );
+        }
+        if ( width == 0 )
+            return false;
+        const size_t pixelCount     = static_cast<size_t>( width ) * static_cast<size_t>( height );
+        outMask._width              = width;
+        outMask._height             = height;
+        outMask._sourceChannelCount = RawImageData::kChannelCount;
+        outMask._bytes.assign( pixelCount * RawImageData::kChannelCount, kOpaque );
+        for ( size_t channel = 0; channel < kMaskChannelCount; ++channel )
+        {
+            const RawImageData* pSource = arrSource[channel];
+            const bool          bSource = pSource != nullptr && pSource->isValid();
+            for ( size_t pixel = 0; pixel < pixelCount; ++pixel )
+            {
+                uint8 value = kArrMissing[channel];
+                if ( bSource )
+                {
+                    // shortcut: 최근접 표본, 크기가 다른 마스크에서 계단이 보이면 쌍선형으로 올린다.
+                    const size_t sourceX = ( pixel % static_cast<size_t>( width ) ) * static_cast<size_t>( pSource->_width ) / static_cast<size_t>( width );
+                    const size_t sourceY = ( pixel / static_cast<size_t>( width ) ) * static_cast<size_t>( pSource->_height ) / static_cast<size_t>( height );
+                    value                = pSource->_bytes[( sourceY * static_cast<size_t>( pSource->_width ) + sourceX ) * RawImageData::kChannelCount + channel];
+                }
+                outMask._bytes[pixel * RawImageData::kChannelCount + channel] = value;
+            }
+        }
+        return true;
+    }
+
+    string ToonMaterialDef::makeMaterialXML( const ToonMaterialDef& desc, const vector<string>& listTexturePath, const vector<string>& listNormalPath, string_view maskPath,
+                                             string_view templateText )
     {
         XMLDocument            document;
         MaterialTemplateEditor editor;
@@ -493,11 +538,13 @@ namespace sw::editor
 
         auto setValue = [&]( string_view name, const string& value )
         { editor.setProperty( name, "defaultValue", value ); };
-        auto setTexture = [&]( string_view name, optional<uint32> textureIndex )
+        auto findPath = []( const vector<string>& listPath, optional<uint32> textureIndex )
         {
-            const bool bInRange = textureIndex.has_value() && *textureIndex < listTexturePath.size();
-            editor.setProperty( name, "assetPath", bInRange ? string_view( listTexturePath[*textureIndex] ) : string_view{} );
+            const bool bInRange = textureIndex.has_value() && *textureIndex < listPath.size();
+            return bInRange ? string_view( listPath[*textureIndex] ) : string_view{};
         };
+        auto setTexture = [&]( string_view name, optional<uint32> textureIndex )
+        { editor.setProperty( name, "assetPath", findPath( listTexturePath, textureIndex ) ); };
         // 다른 머티리얼과 같은 이름의 칸(발광 · 노멀 · 알파 컷)은 표준 칸 표에서 이름을 얻는다 — 복셀러 · 미리보기가 같은 이름으로 읽는다.
         setValue( MaterialStandardPropertyInfo::getName( MaterialStandardProperty::BaseColor ), ModelImportUtil::formatMaterialColor( desc._baseColor ) );
         setValue( "_shadeColor", ModelImportUtil::formatMaterialColor( desc._shadeColor ) );
@@ -526,11 +573,9 @@ namespace sw::editor
         setTexture( "_shadeMap", desc._shadeTexture );
         setTexture( "_emissiveMap", desc._emissiveTexture );
         setTexture( "_matcapMap", desc._matcapTexture );
-        setTexture( MaterialStandardPropertyInfo::getName( MaterialStandardProperty::NormalMap ), desc._normalTexture );
-        setTexture( "_shadingShiftMap", desc._shadingShiftTexture );
+        editor.setProperty( MaterialStandardPropertyInfo::getName( MaterialStandardProperty::NormalMap ), "assetPath", findPath( listNormalPath, desc._normalTexture ) );
         setTexture( "_rimMultiplyMap", desc._rimMultiplyTexture );
-        setTexture( "_outlineWidthMap", desc._outlineWidthTexture );
-        setTexture( "_uvAnimationMaskMap", desc._uvAnimationMaskTexture );
+        editor.setProperty( "_toonMaskMap", "assetPath", maskPath );
         if ( editor._bMissingProperty )
             return {};
 

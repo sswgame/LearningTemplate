@@ -159,8 +159,17 @@ namespace sw
                 pSnapshot->_depthWidth                      = meta._depthWidth;
                 pSnapshot->_depthHeight                     = meta._depthHeight;
                 pSnapshot->_serial                          = serial;
-                pSnapshot->_listTileDepth.resize( bytes.size() / sizeof( float32 ) );
-                Memory::copy( pSnapshot->_listTileDepth.data(), bytes.data(), pSnapshot->_listTileDepth.size() * sizeof( float32 ) );
+                // 타일마다 (최소, 최대) 깊이다(hzb_build.hlsl).
+                const size_t tileCount = bytes.size() / sizeof( float2 );
+                pSnapshot->_listTileDepth.resize( tileCount );
+                pSnapshot->_listTileMinDepth.resize( tileCount );
+                for ( size_t tile = 0; tile < tileCount; ++tile )
+                {
+                    float2 minMax{};
+                    Memory::copy( &minMax, bytes.data() + tile * sizeof( float2 ), sizeof( float2 ) );
+                    pSnapshot->_listTileMinDepth[tile] = minMax._x;
+                    pSnapshot->_listTileDepth[tile]    = minMax._y;
+                }
                 if ( pSnapshot->isValid() )
                     _mailbox.publish( std::move( pSnapshot ) );
                 else
@@ -178,7 +187,7 @@ namespace sw
             _readback.shutdown();
             _mailbox.clear();
         }
-        if ( _readback.isInitialized() == false && _readback.initialize( pDevice, sizeof( float32 ), elementCount ) == false )
+        if ( _readback.isInitialized() == false && _readback.initialize( pDevice, sizeof( float2 ), elementCount ) == false )
             return; // 만들지 못했다 — 이유는 initialize 가 남겼다. 가림을 보지 않는 채로 둔다.
 
         ReadbackMeta meta{};

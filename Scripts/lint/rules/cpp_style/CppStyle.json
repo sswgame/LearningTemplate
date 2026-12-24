@@ -47,6 +47,8 @@
         "Source/Core/String/fixed_string.h": "std::basic_string 과 오가는 변환 생성자 · 대입 · 변환 연산자다(STL 상호 운용)",
         "Source/Engine/Data/Serialization/JSON/JSONDocument.cpp": "nlohmann::basic_json 의 형식 인자다. 배열 · 문자열 칸이 std::vector · std::basic_string 틀을 받는다",
         "Source/Programs/ReflectionParser/Config/ParserConfig.cpp": "nlohmann::json 의 문자열 칸(std::string)을 get_ref · key() 로 바로 읽는다",
+        "Source/Editor/Common/Asset/StrandGroomImporter.cpp": "Alembic IFactory::getArchive 가 std::vector<std::istream*> 를 받고, 그 스트림(std::istringstream)이 std::string 을 받는다(서드파티 상호 운용)",
+        "Test/Unit/Editor/Common/Asset/TestStrandGroomImporter.cpp": "Alembic WriteArchive 가 쓰는 std::ostringstream 이 바이트를 std::string 으로 돌려준다(서드파티 상호 운용)",
         "Source/Engine/World/Physics/Jolt/JoltPhysicsScene.cpp": "Jolt StateRecorderImpl::GetData 가 std::string 을 돌려준다(서드파티 상호 운용)"
     },
     "_stateMutator": {

@@ -59,6 +59,30 @@ namespace sw
         } );
     };
 
+    /** @brief meshlet_cull.hlsl — 가시 인스턴스 ID 는 컬링이 방금 쓴 UAV 를 그대로 읽는다(전이 없음). */
+    struct MeshletCullShader
+    {
+        ENUM()
+        enum Parameter : uint8
+        {
+            MeshletCullParams,
+            Instances,
+            Meshlets,
+            HZB,
+            IndirectArgs,
+            VisibleInstanceIDs,
+            Count
+        };
+        static constexpr auto kParameters = makeKeyedEnumTable<Parameter, ComputeShaderParameterInfo>( {
+            { MeshletCullParams, { "MeshletCullParams", computeshader::Kind::ConstantBuffer }},
+            {         Instances,               { "g_Instances", computeshader::Kind::Buffer }},
+            {          Meshlets,                { "g_Meshlets", computeshader::Kind::Buffer }},
+            {               HZB,                     { "g_HZB", computeshader::Kind::Buffer }},
+            {      IndirectArgs,               { "g_IndirectArgs", computeshader::Kind::UAV }},
+            {VisibleInstanceIDs,         { "g_VisibleInstanceIDs", computeshader::Kind::UAV }},
+        } );
+    };
+
     /** @brief instance_sort.hlsl — 그룹 정렬(`InstanceSort`)과 여러 단계 정렬(`InstanceSortMultiPass`)이 같은 표를 쓴다. */
     struct InstanceSortShader
     {
@@ -144,6 +168,26 @@ namespace sw
             {  SkinPalette,      { "g_SkinPalette", computeshader::Kind::Buffer }},
             {SkinInstances,    { "g_SkinInstances", computeshader::Kind::Buffer }},
             {MorphVertices,     { "g_MorphVerticesRW", computeshader::Kind::UAV }},
+        } );
+    };
+
+    /** @brief strand_hair_simulate.hlsl */
+    struct StrandHairSimulateShader
+    {
+        ENUM()
+        enum Parameter : uint8
+        {
+            StrandHairParams,
+            RestPoints,
+            State,
+            Density,
+            Count
+        };
+        static constexpr auto kParameters = makeKeyedEnumTable<Parameter, ComputeShaderParameterInfo>( {
+            {StrandHairParams, { "StrandHairParams", computeshader::Kind::ConstantBuffer }},
+            {      RestPoints,         { "g_StrandHairRest", computeshader::Kind::Buffer }},
+            {           State,           { "g_StrandHairState", computeshader::Kind::UAV }},
+            {         Density,         { "g_StrandHairDensity", computeshader::Kind::UAV }},
         } );
     };
 

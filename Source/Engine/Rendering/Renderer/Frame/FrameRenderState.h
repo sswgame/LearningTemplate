@@ -26,6 +26,7 @@
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFrameSettings.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/EngineConstantRing.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/FrameRainOcclusion.h"
+#include "Engine/Rendering/Renderer/Frame/Resource/FrameVirtualShadow.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/PathTextureSet.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUFrameClock.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUPassTimeline.h"
@@ -34,6 +35,7 @@
 #include "Engine/Rendering/Renderer/Frame/View/RenderView.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraph.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphAliasPlan.h"
+#include "Engine/Rendering/Renderer/Hair/StrandHairRenderer.h"
 #include "Engine/Rendering/Renderer/Lighting/DeferredTileLightingPSOTable.h"
 #include "Engine/Rendering/Renderer/Lighting/FrameShadowData.h"
 #include "Engine/Rendering/Renderer/Lighting/GPULightBuffer.h"
@@ -278,6 +280,10 @@ namespace sw
         vector<LocalFogVolumeDrawData> _listFrameLocalFogVolume{};
         /** @brief 이번 프레임의 연막 구멍입니다(패킷 `_listSmokeHole`). 올릴 때 볼륨 원소 뒤에 붙인다. */
         vector<SmokeHoleDrawData> _listFrameSmokeHole{};
+        /** @brief 이번 프레임의 가닥 머리카락 그룸입니다(패킷 `_listStrandHair`). `_strandHairRenderer` 가 기록 전에 읽습니다. */
+        vector<StrandHairDrawData> _listFrameStrandHair{};
+        /// @brief 가닥 머리카락의 GPU 상태 · 시뮬레이션 · 그리기입니다(`gv_strandHair`).
+        StrandHairRenderer _strandHairRenderer{};
         /** @brief 지역 안개 볼륨 구조 버퍼(volumetric_fog.hlsl `g_SwLocalFogVolumes`)의 원소 하나입니다. 칸은 셰이더와 함께 컴파일하는 local_fog_volume_data.hlsli 에 있다. */
         using GPULocalFogVolume = shadermath::LocalFogVolumeData;
         vector<GPULocalFogVolume> _listLocalFogVolumeUploadScratch{}; ///< 이번 프레임 올릴 원소(화면에 걸린 것만, 상한까지)
@@ -290,6 +296,7 @@ namespace sw
         TextureHandle             _skyHdriLoad{};                     ///< HDRI 하늘 텍스처의 로드 핸들입니다(참조를 쥔다). 스카이 패스가 준비된 것만 읽는다
         SurfaceDeformBinding      _surfaceDeform{};                   ///< 이번 프레임의 표면 변형 층(패킷에서 — 핸들이 참조를 쥔다). 준비된 텍스처는 모든 패스가 건다(`FrameRecorder::registerSurfaceDeformLayer`), 창은 프레임 시드(`FrameRenderer::updateEngineConstants`)
         FrameRainOcclusion        _rainOcclusion{};                   ///< 비 가림 맵(깊이 · 컬링 입력 · 강수 사본) — 씬이 켜지 않으면 비어 있다
+        FrameVirtualShadow        _virtualShadow{};                   ///< 방향광의 가상 그림자 페이지(풀 · 컬링 입력) — `gv_virtualShadowMap` 이 꺼지면 비어 있다
         MaterialGlobals           _materialGlobals{};                 ///< 이번 프레임의 전역 머티리얼 값(패킷에서) — 프레임 시드가 PassCB `g_MaterialGlobal*` 에 쓴다(`FrameRenderer::updateEngineConstants`)
         float32                   _previousEnvironmentTime{ 0.0f };   ///< 지난번 그린 프레임의 환경 시간(`MaterialGlobals::selectPreviousEnvironmentTime`) — PassCB `g_PrevEnvironmentTime`
         /** @brief 2D 빛 쿠키 아틀라스입니다(칸 나누기 · 쿠키 텍스처 수명 · 아틀라스 렌더 타깃). */

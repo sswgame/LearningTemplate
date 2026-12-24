@@ -1639,7 +1639,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, MobilePipelineDropsFullResolutionRoundTri
 {
     RenderPipelineAsset mobile;
     SW_REQUIRE_TRUE( mobile.load( AssetID{ "engine/pipeline/forward/forward_mobile_pipeline.xml" }, SerializeFormat::XML ) );
-    for ( const RenderPassKind type : { RenderPassKind::VolumetricClouds, RenderPassKind::CloudShadow, RenderPassKind::VolumetricFog, RenderPassKind::VolumetricFogIntegrate,
+    for ( const RenderPassKind type : { RenderPassKind::VolumetricClouds, RenderPassKind::CloudShadow, RenderPassKind::CloudFarBake, RenderPassKind::VolumetricFog, RenderPassKind::VolumetricFogIntegrate,
                                         RenderPassKind::DepthOfField, RenderPassKind::MotionBlur, RenderPassKind::DepthPrepass, RenderPassKind::TAA } )
     {
         SW_EXPECT_FALSE( mobile.hasPass( type ) );

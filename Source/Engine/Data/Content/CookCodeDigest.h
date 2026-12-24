@@ -44,7 +44,8 @@ namespace sw
     X( ModelImport )            \
     X( HeightfieldImport )      \
     X( OutfitAtlasImport )      \
-    X( LipSyncImport )
+    X( LipSyncImport )          \
+    X( GroomImport )
 
 #define SW_COOKER_ID_ENUMERATOR( Name ) Name,
     ENUM()

@@ -57,6 +57,8 @@ namespace sw
             state                    = RenderState{};
             state._bEnableDepthTest  = info.usesDepthTest() ? SW_TRUE : SW_FALSE;
             state._bEnableDepthWrite = ( info.usesDepthTest() && info.writesDepth() ) ? SW_TRUE : SW_FALSE;
+            if ( info.usesDepthCompareAlways() )
+                state._depthCompare = CompareOp::Always;
             switch ( info.getBlend() )
             {
                 case RenderPassBlend::None:

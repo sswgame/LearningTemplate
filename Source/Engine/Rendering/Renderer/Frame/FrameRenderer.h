@@ -364,6 +364,18 @@ namespace sw
         uint32 getPublishedOcclusionTwoPhase() const { return _publishedOcclusionTwoPhase.load(); }
         /** @brief 마지막 프레임에 2 단계 가림의 뒤 단계 컬링을 기록했으면 1 입니다(감시 값 `Render.OcclusionLatePhase`). */
         uint32 getPublishedOcclusionLatePhase() const { return _publishedOcclusionLatePhase.load(); }
+        /** @brief 마지막 프레임에 주 시점이 meshlet 인자로 낸 간접 드로우 수입니다(감시 값 `Render.MeshletDraws`, 패스마다 셉니다). */
+        uint32 getPublishedMeshletDraws() const { return _publishedMeshletDraws.load(); }
+        /** @brief 마지막 프레임에 그림자 캐스케이드가 meshlet 인자로 낸 간접 드로우 수입니다(감시 값 `Render.MeshletShadowDraws`). */
+        uint32 getPublishedMeshletShadowDraws() const { return _publishedMeshletShadowDraws.load(); }
+        /** @brief 마지막 프레임에 풀에 있던 가상 그림자 페이지 수입니다(감시 값 `Render.VirtualShadowPages`). 꺼져 있거나 지원하지 않으면 0 입니다. */
+        uint32 getPublishedVirtualShadowPages() const { return _publishedVirtualShadowPages.load(); }
+        /** @brief 마지막 프레임에 새로 그린 가상 그림자 페이지 수입니다(감시 값 `Render.VirtualShadowPagesDrawn`). 카메라와 씬이 서 있으면 0 으로 가라앉습니다. */
+        uint32 getPublishedVirtualShadowPagesDrawn() const { return _publishedVirtualShadowPagesDrawn.load(); }
+        /** @brief 마지막 프레임에 시뮬레이션해 그린 가닥 머리카락 수입니다(감시 값 `Render.StrandHairStrands`). 끄거나 컴퓨트가 없으면 0 입니다. */
+        uint32 getPublishedStrandHairStrands() const { return _publishedStrandHairStrands.load(); }
+        /** @brief 마지막 프레임에 가닥 머리카락을 그린 그림자 타일 수입니다(감시 값 `Render.StrandHairShadowDraws`). */
+        uint32 getPublishedStrandHairShadowDraws() const { return _publishedStrandHairShadowDraws.load(); }
         /** @brief 마지막 프레임에 머티리얼 변형 PSO 가 준비 전이라 기본 변형으로 대신 그린 배치 묶음 수와 그 누적입니다(감시 값 `Render.PSOBaseFallbackBatches*`). */
         uint32            getPublishedPSOBaseFallbackBatches() const { return _publishedPSOBaseFallbackBatches.load(); }
         const DevCounter& getPublishedPSOBaseFallbackBatchesTotal() const { return _publishedPSOBaseFallbackBatchesTotal; }
@@ -372,6 +384,8 @@ namespace sw
         uint32 getPublishedUnreadCulledPasses() const { return _publishedUnreadCulledPasses.load(); }
         /** @brief 마지막 프레임 주 시점에서 구운 대기 LUT 패스 수입니다(0..4, 감시 값 `Render.SkyLUTBakedPasses`). 대기 값 · 해 · 카메라가 그대로면 0 이다. */
         uint32 getPublishedSkyLUTBakedPasses() const { return _publishedSkyLUTBakedPasses.load(); }
+        /** @brief 주 시점이 먼 구름 맵을 구운 횟수의 누적입니다(감시 값 `Render.CloudFarBakes`). 구름 · 빛 값이 그대로면 늘지 않는다. */
+        uint32 getPublishedCloudFarBakes() const { return _publishedCloudFarBakes.load(); }
         /** @brief GPU 메시 입자의 되읽기입니다(감시 값 `VFX.GPUMesh*`). 게임 스레드는 원자값만 읽습니다(`hasValue` · `getEmitterCount` · `readCounts`). */
         const VFXGPUMeshReadback& getVFXGPUMeshReadback() const { return _state._vfxMeshReadback; }
         /** @brief 주 시점 GPU 컬링 통계(그린 · 후보 인스턴스 수, 몇 프레임 늦게 되읽은 값)입니다. 어느 스레드에서 불러도 됩니다(렌더 디버거). */
@@ -458,6 +472,10 @@ namespace sw
         uint32 prepareCascadeCullInputs();
         /** @brief 이번 프레임의 비 가림 맵을 준비합니다(`FrameRainOcclusion::beginFrame`) — 읽는 것(날씨 값 · 맵을 읽는 강수)이 있을 때만 그린다. 엔진 상수를 채우기 전에 부른다. */
         void prepareRainOcclusion( const RenderFramePacket& packet );
+        /**
+         * @brief 이번 프레임의 가상 그림자 페이지를 정합니다(`FrameVirtualShadow::beginFrame`) — 셰이더가 읽는 원소를 타일 원소 뒤에 붙인다. 그림자 배치 뒤, 라이트 버퍼를 채우기 전에 부른다.
+         */
+        void prepareVirtualShadow( const RenderFramePacket& packet );
         /**
          * @brief 점광 · 스폿 그림자 타일(점광은 큐브 면)마다의 컬링 슬롯을 맞춥니다(상수 버퍼 · 절두체 = 그 타일의 뷰-투영). 상한은 `RenderSettings::_shadowLocalCullSlotLimit`(감사 RN-5).
          * @return 이번 프레임에 자기 슬롯을 가진 타일 수(앞에서부터. 0 이면 모든 타일이 합친 칸)
@@ -636,11 +654,18 @@ namespace sw
         atomic<uint32> _publishedVisibilitySkippedPasses; ///< 마지막 프레임 주 시점에서 화면에 없는 배치 종류 때문에 뺀 패스 수(`Render.VisibilitySkippedPasses`)
         atomic<uint32> _publishedUnreadCulledPasses;      ///< 마지막 프레임 주 시점에서 출력을 읽는 쪽이 없어 뺀 패스 수(`Render.UnreadCulledPasses`)
         atomic<uint32> _publishedSkyLUTBakedPasses;       ///< 마지막 프레임 주 시점에서 구운 대기 LUT 패스 수(`Render.SkyLUTBakedPasses`)
+        atomic<uint32> _publishedCloudFarBakes;           ///< 주 시점이 먼 구름 맵을 구운 횟수의 누적(`Render.CloudFarBakes`)
+        atomic<uint32> _publishedMeshletDraws;            ///< 마지막 프레임 주 시점에서 meshlet 인자로 낸 간접 드로우 수(`Render.MeshletDraws`)
+        atomic<uint32> _publishedMeshletShadowDraws;      ///< 그림자 캐스케이드 몫(`Render.MeshletShadowDraws`)
+        atomic<uint32> _publishedVirtualShadowPages;      ///< 마지막 프레임에 풀에 있던 가상 그림자 페이지 수(`Render.VirtualShadowPages`)
+        atomic<uint32> _publishedVirtualShadowPagesDrawn; ///< 마지막 프레임에 그린 가상 그림자 페이지 수(`Render.VirtualShadowPagesDrawn`)
+        atomic<uint32> _publishedStrandHairStrands;       ///< 마지막 프레임에 시뮬레이션한 가닥 머리카락 수(`Render.StrandHairStrands`)
         DevCounter     _publishedViewTransientRebuildCount;
         DevCounter     _publishedPSOBaseFallbackBatchesTotal; ///< 기동 뒤 기본 변형으로 대신 그린 묶음의 누적 수(`Render.PSOBaseFallbackBatchesTotal`)
         atomic<uint8>  _publishedOcclusionTilesBuilt;
         atomic<uint8>  _publishedOcclusionTwoPhase;
         atomic<uint8>  _publishedOcclusionLatePhase;
+        atomic<uint32> _publishedStrandHairShadowDraws; ///< 마지막 프레임에 가닥 머리카락을 그린 그림자 타일 수(`Render.StrandHairShadowDraws`)
 
         SW_SUBSYSTEM_SLOT( FrameRenderer, Optional, HostOnly );
     };

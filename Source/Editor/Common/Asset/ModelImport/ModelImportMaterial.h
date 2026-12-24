@@ -26,6 +26,7 @@ namespace sw::editor
 namespace sw
 {
     class AssetPaths;
+    struct AssetImportOverride;
     struct AssetMeta;
 } // namespace sw
 
@@ -148,7 +149,14 @@ namespace sw::editor
          * @return 쓰지 못하면 오류를 남기고 false 입니다.
          */
         [[nodiscard]] static bool writeEmbeddedImage( const AssetPaths& assetPaths, const ModelImportTexture& texture, TextureKind kind, string_view group, const AbsolutePath& rawTextureFolder,
-                                                      string& outAssetPath );
+                                                      string& outAssetPath, const vector<AssetImportOverride>& listExtraOverride );
+
+        /**
+         * @brief 툰 머티리얼의 마스크 셋(`ToonMaterialDef::packMaskImage`)을 한 장으로 합쳐 공유 원본으로 꺼냅니다. 마스크가 없으면 @p outMaskPath 는 빕니다.
+         * @return 원본을 디코드하지 못하거나 쓰지 못하면 오류를 남기고 false 입니다.
+         */
+        [[nodiscard]] static bool writeToonMask( const AssetPaths& assetPaths, const ModelImportResult& result, const ToonMaterialDef& toon, const AbsolutePath& sourcePath,
+                                                 const AbsolutePath& rawTextureFolder, string& outMaskPath );
 
         /**
          * @brief 원본 경로에서 원본 텍스처 폴더를 구합니다(`Content_Raw/<x>/models/<y>.vrm` → `Content_Raw/<x>/textures/<y>`, 작업 도메인 사본도 같다). 원본 트리의 `models/` 아래가 아니면 빈 경로입니다.

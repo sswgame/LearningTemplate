@@ -19,6 +19,17 @@
 // 디스패치 하나가 거르는 컬링 슬롯 수의 상한(C++ FrameRendererUtil::kMaxCullViewsPerDispatch). 뷰 표가 상수 버퍼라 GL 의 UBO 최소 상한(16 KB) 안에 든다.
 #define SW_MAX_CULL_VIEWS 16
 
+// 가닥 머리카락 상태 버퍼의 머리 원소 수(GPUStrandHairParams).
+#define SW_STRAND_HAIR_HEADER_COUNT 2
+// 그룸 하나를 밀어내는 몸 캡슐의 상한.
+#define SW_STRAND_HAIR_CAPSULE_CAPACITY 16
+// 가닥끼리 밀어내는 밀도 격자의 한 축 칸 수(그룸을 감싸는 정육면체).
+#define SW_STRAND_HAIR_GRID_SIZE 32
+// 시뮬레이션 디스패치 종류(GPUStrandHairParams::_strandHairMode).
+#define SW_STRAND_HAIR_MODE_CLEAR 0
+#define SW_STRAND_HAIR_MODE_SPLAT 1
+#define SW_STRAND_HAIR_MODE_SOLVE 2
+
 SW_SHADER_SHARED_BEGIN
 
 /**
@@ -82,6 +93,32 @@ struct GPUMorphParams
     uint  _vertexCount;
 };
 
+/**
+ * 메시렛 하나(meshlet_cull.hlsl t1) — 메시 그릴 인덱스 흐름의 이어진 삼각형 구간과 메시 공간 경계. C++ MeshletSet 이 만든다.
+ * 원뿔은 meshopt_computeClusterBounds 의 값이다: dot(중심 - 눈, 축) >= 값 × 거리 + 반지름이면 모든 삼각형이 뒷면이다(퇴화 메시렛은 값 1, 축 0).
+ */
+struct GPUMeshlet
+{
+    float3 _center;
+    float  _radius;
+    float3 _coneAxis;
+    float  _coneCutoff;
+    uint   _firstIndex; // 메시의 그릴 인덱스 흐름(LOD 0 뒤에 낮은 단계) 안 첫 인덱스
+    uint   _indexCount;
+    uint2  _pad;
+};
+
+/** 메시렛 컬링 디스패치 상수(meshlet_cull.hlsl `MeshletCullParams`, b0). 컬링 슬롯 하나(주 시점 또는 태양 캐스케이드)의 인자를 읽는다. */
+struct GPUMeshletCullParams
+{
+    float4   _frustumPlanes[6];
+    float4   _coneView;    // 원뿔 판정의 눈: w 1 이면 xyz 월드 눈 위치(원근), 2 면 xyz 시선 방향(직교 — 태양 그림자), 0 이면 판정하지 않는다
+    uint4    _control;     // x 1 이면 빠진 메시렛을 센다, y 통계 원소, z 이 컬링 슬롯의 인자 시작 원소
+    float4x4 _hzbViewProj; // HZB 셋은 GPUCullView 와 같은 값이다(가림은 주 시점만 — 다른 슬롯은 _hzbControl.w 0)
+    uint4    _hzbControl;
+    float4   _hzbParams;
+};
+
 /** 메시 스킨 디스패치 상수(mesh_skin.hlsl `SkinParams`, b0). */
 struct GPUSkinParams
 {
@@ -90,6 +127,29 @@ struct GPUSkinParams
     uint  _skinBoneCount;     // 팔레트의 본 수. 범위 밖 번호를 막는다
     uint  _skinInstanceCount; // 인스턴스 표의 줄 수
     uint4 _pad;
+};
+
+/**
+ * 가닥 머리카락 시뮬레이션 상수(strand_hair_simulate.hlsl `StrandHairParams`, b0). 그룸 하나의 디스패치 종류(밀도 비우기 · 뿌리기 · 풀기)마다 하나다.
+ * 상태 버퍼(float4)는 머리 SW_STRAND_HAIR_HEADER_COUNT 원소(0 색 · 거칠기, 1 x 뿌리 굵기 y 점 수 z 가닥 수), 이번 점(가닥 × 점), 지난 점(가닥 × 점)이다.
+ */
+struct GPUStrandHairParams
+{
+    float4x4 _strandHairWorld;
+    float4   _strandHairColorRoughness;    // rgb 선형 색, w 거칠기
+    float4   _strandHairAccelerationDelta; // xyz 가속도(중력 + 바람, m/s^2), w 이번 걸음(초, 0 이면 멈춤)
+    float4   _strandHairHead;              // xyz 머리 구의 월드 중심, w 반지름
+    float4   _strandHairControl;           // x 복원 비율, y 감쇠(둘 다 60 Hz 한 걸음 기준), z 속도 보정(이번 걸음 / 지난 걸음), w 뿌리 굵기(m)
+    float4   _strandHairGrid;              // xyz 밀도 격자의 최소 모서리(월드), w 칸 한 변(m)
+    uint     _strandHairStrandCount;
+    uint     _strandHairPointCount;
+    uint     _strandHairReset; // 1 이면 쉬는 모양에서 다시 시작한다
+    uint     _strandHairMode;  // SW_STRAND_HAIR_MODE_*
+    uint     _strandHairCapsuleCount;
+    float    _strandHairRepulsion; // 걸음마다 붐비는 칸에서 벗어나는 거리(칸 한 변 비율). 0 이면 격자를 만들지 않는다
+    uint2    _strandHairPad;
+    float4   _arrStrandHairCapsuleStart[SW_STRAND_HAIR_CAPSULE_CAPACITY]; // xyz 월드 시작점, w 반지름
+    float4   _arrStrandHairCapsuleEnd[SW_STRAND_HAIR_CAPSULE_CAPACITY];   // xyz 월드 끝점(구는 시작점과 같다)
 };
 
 SW_SHADER_SHARED_END

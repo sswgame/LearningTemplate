@@ -187,6 +187,7 @@ struct Shadow
     static float findBlockerDepth( uint atlasIndex, uint atlasSlot, float2 uv, float depth, float texelUv, float2 clampMin, float2 clampMax, float searchTexels, out bool outFound );
     static float filterDisk( uint atlasIndex, uint atlasSlot, float2 uv, float depth, float texelUv, float2 clampMin, float2 clampMax, float radiusTexels );
     static float sampleCascade( uint cascadeIndex, float3 worldPosition, float3 worldNormal, out bool outInside );
+    static float sampleVirtualPages( float3 worldPosition, float3 worldNormal );
     static float sampleAtWorld( float3 worldPosition, float3 worldNormal );
     static float sampleBeforeLightLoop( float3 worldPosition, float3 worldNormal );
 };
@@ -379,6 +380,70 @@ static float Shadow::sampleCascade( uint cascadeIndex, float3 worldPosition, flo
 }
 
 /**
+ * @brief 가상 그림자 페이지에서 방향광 가림을 잽니다(1 = 빛, g_ShadowParams.y 세기 적용). 페이지가 없는 점은 1 이다 — 캐스케이드와의 최솟값으로 쓴다.
+ * @details 머리 원소 둘(빛 축 · 상수, 레벨 창)과 페이지 표는 g_SwLights 의 빛 뒤 g_VirtualShadowElement - 1 자리다(C++ VirtualShadowClipmap::appendElements).
+ *          가장 촘촘한 레벨부터 그 점의 페이지가 풀에 있는지 본다. 페이지는 정적 메시만 담으므로 움직이는 메시의 그림자는 캐스케이드가 맡는다.
+ */
+#if defined( SW_NATIVE_BINDLESS )
+static float Shadow::sampleVirtualPages( float3 worldPosition, float3 worldNormal )
+{
+    float result = 1.0f;
+    SW_BRANCH if ( g_VirtualShadowElement != 0u )
+    {
+        const uint      first  = g_SwLightCount + g_VirtualShadowElement - 1u;
+        const LightData header = LightBuffer::loadElement( first );
+        const LightData levels = LightBuffer::loadElement( first + 1u );
+        // 레벨마다 (창 원점 x, y, 페이지 한 변 m, 0)
+        const float4 arrLevel[4] = { levels._positionRadius, levels._colorIntensity, levels._directionType, levels._params };
+        bool         bFound      = false;
+        for ( uint level = 0u; level < 4u; ++level )
+        {
+            const float pageSize   = arrLevel[level].z;
+            const float texelWorld = pageSize / header._extra.z;
+            // 페이지를 고르기 전에 노멀 오프셋을 먹인다 — 텍셀 크기가 레벨마다 다르다.
+            const float3 samplePosition = worldPosition + worldNormal * ( header._extra.y * texelWorld );
+            const float2 pageCoord      = float2( dot( samplePosition, header._positionRadius.xyz ), dot( samplePosition, header._colorIntensity.xyz ) ) / pageSize;
+            const int2   local          = int2( floor( pageCoord ) ) - int2( arrLevel[level].xy );
+            const bool   bInWindow      = bFound == false && all( local >= int2( 0, 0 ) ) && all( local < int2( 16, 16 ) );
+            SW_BRANCH if ( bInWindow )
+            {
+                const uint      entryIndex   = level * 256u + uint( local.y ) * 16u + uint( local.x );
+                const LightData table        = LightBuffer::loadElement( first + 2u + entryIndex / 20u );
+                const float4    arrVector[5] = { table._positionRadius, table._colorIntensity, table._directionType, table._params, table._extra };
+                const uint      entry        = uint( arrVector[( entryIndex % 20u ) / 4u][entryIndex % 4u] );
+                SW_BRANCH if ( entry != 0u )
+                {
+                    bFound                = true;
+                    const float  depth    = ( dot( samplePosition, header._directionType.xyz ) - header._colorIntensity.w ) * header._directionType.w;
+                    const float2 fraction = pageCoord - floor( pageCoord );
+                    const float2 pageUv   = fraction * header._params.y + header._params.x;
+                    const uint   slot     = entry - 1u;
+                    const float2 cell     = float2( slot % 16u, slot / 16u );
+                    const float2 uv       = ( cell + float2( pageUv.x, 1.0f - pageUv.y ) ) * header._params.z;
+                    const float  texelUv  = header._params.w;
+                    const float2 clampMin = cell * header._params.z + 0.5f * texelUv;
+                    const float2 clampMax = ( cell + 1.0f ) * header._params.z - 0.5f * texelUv;
+                    const float  bias     = header._extra.x * texelWorld * header._directionType.w;
+                    SW_BRANCH if ( depth >= 0.0f && depth <= 1.0f )
+                    {
+                        const float lit = Shadow::filterAtlas( uint( header._extra.w ), 0u, uv, depth - bias, texelUv, true, clampMin, clampMax );
+                        result          = lerp( 1.0f - g_ShadowParams.y, 1.0f, saturate( lit ) );
+                    }
+                }
+            }
+        }
+    }
+    return result;
+}
+#else
+// 페이지 풀은 bindless 번호로만 읽는다 — 에뮬 백엔드(DX11 · GL · WebGPU)는 C++ 가 가상 그림자를 켜지 않는다.
+static float Shadow::sampleVirtualPages( float3 worldPosition, float3 worldNormal )
+{
+    return 1.0f;
+}
+#endif
+
+/**
  * @brief 이 픽셀이 방향광 그림자 맵에서 얼마나 가려졌는지 — 1 이면 빛을 다 받고, 0 에 가까울수록 그늘이다.
  * @param worldNormal 받는 면의 월드 노멀(정규화) — 노멀 오프셋에 쓴다
  * @details 월드 위치를 **라이트 클립 공간으로 투영해** 샘플한다. 그림자 맵을 화면 UV 로 읽으면 그림자가 아니라
@@ -416,6 +481,8 @@ static float Shadow::sampleAtWorld( float3 worldPosition, float3 worldNormal )
                 const float second      = Shadow::sampleCascade( nextIndex, worldPosition, worldNormal, bNextInside );
                 result                  = ( bInside == false ) ? second : lerp( first, second, bNextInside ? blend : 0.0f );
             }
+            // 가상 그림자 페이지가 있는 프레임의 주 시점 캐스케이드는 움직이는 메시만 담는다 — 정적 메시는 페이지에서 온다.
+            result = min( result, Shadow::sampleVirtualPages( worldPosition, worldNormal ) );
             // 그림자 거리 끝 — g_ShadowCascadeLayout.w 에서 마지막 캐스케이드 끝까지 1 로 옅어진다(언리얼 ShadowDistanceFadeoutFraction). 1e30 이면 옅어지지 않는다.
             const float fadeStart = g_ShadowCascadeLayout.w;
             const float shadowEnd = ShadowCascade::load( cascadeCount - 1u ).w;

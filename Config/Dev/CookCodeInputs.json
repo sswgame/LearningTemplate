@@ -15,5 +15,6 @@
     "ModelImport": [ "Source/Editor/Common/Asset/ModelImport", "Source/Editor/Common/Asset/ImportedAssetStore.cpp" ],
     "HeightfieldImport": [ "Source/Editor/Common/Asset/Texture/HeightfieldImporter.cpp", "Source/Editor/Common/Asset/Texture/RawImageData.cpp", "Source/Engine/World/Environment/Terrain/LayerWeightsAsset.cpp" ],
     "OutfitAtlasImport": [ "Source/Editor/Common/Asset/OutfitAtlasDef.cpp", "Source/Editor/Common/Asset/OutfitAtlasComposer.cpp", "Source/Editor/Common/Asset/Texture/RawImageData.cpp", "Source/Editor/Common/Asset/Texture/TextureImporter.cpp", "Source/Editor/Common/Asset/Texture/TextureBlockEncoder.cpp", "Source/Engine/World/Character/Fit/CharacterMeshUtil.cpp" ],
-    "LipSyncImport": [ "Source/Editor/Common/Asset/LipSyncImporter.cpp", "Source/Engine/Animation/Facial/VisemeTrack.cpp", "Source/Engine/Audio/AudioVoiceDecoder.cpp", "Source/Engine/Audio/AudioPCM.cpp" ]
+    "LipSyncImport": [ "Source/Editor/Common/Asset/LipSyncImporter.cpp", "Source/Engine/Animation/Facial/VisemeTrack.cpp", "Source/Engine/Audio/AudioVoiceDecoder.cpp", "Source/Engine/Audio/AudioPCM.cpp" ],
+    "GroomImport": [ "Source/Editor/Common/Asset/StrandGroomImporter.cpp", "Source/Engine/Rendering/Visual/StrandGroomAsset.cpp" ]
 }

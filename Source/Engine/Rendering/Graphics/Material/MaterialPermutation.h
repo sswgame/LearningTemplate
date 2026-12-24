@@ -67,6 +67,11 @@ namespace sw
     inline constexpr const utf8* kMaterialDisplacementMapProperty = "_displacementMap";
     /** @brief `twoSidedLighting="true"` 머티리얼의 define 입니다. 셰이더가 뒷면 노멀을 뒤집습니다. 머티리얼 XML 에 직접 적지 않습니다(읽기 오류). */
     inline constexpr const utf8* kMaterialTwoSidedDefine = "MATERIAL_TWO_SIDED";
+    /**
+     * @brief 큰 정적 메시를 meshlet 단위로 컬링하는 머티리얼의 define 입니다(`GPUMeshletCulling`). `.material` 의 `_alwaysDefines` 에 적습니다.
+     * @details 컬링은 정점 버퍼의 위치로 만든 경계 · 원뿔을 쓰므로 정점을 옮기거나 뒷면을 그리는 머티리얼에는 켤 수 없습니다(읽기 오류). 셰이더는 이 define 을 읽지 않습니다.
+     */
+    inline constexpr const utf8* kMaterialMeshletCullingDefine = "MATERIAL_MESHLET_CULLING";
 
     /// @brief 머티리얼 사용 플래그 종류입니다.
     ENUM( Flags )

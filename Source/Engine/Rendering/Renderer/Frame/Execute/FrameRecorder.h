@@ -216,6 +216,10 @@ namespace sw
         uint32 getPendingPSOBatchCount() const { return _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _baseFallbackPSOBatchCount.load( std::memory_order_relaxed ); }
         /** @brief 지난 `submitGraph` 가 기본 변형으로 대신 그린 배치 묶음 수입니다(감시 값 `Render.PSOBaseFallbackBatches`). */
         uint32 getBaseFallbackPSOBatchCount() const { return _baseFallbackPSOBatchCount.load( std::memory_order_relaxed ); }
+        /** @brief 지난 `submitGraph` 가 meshlet 인자로 낸 간접 드로우 수입니다(감시 값 `Render.MeshletDraws`). 컬링이 인자를 써도 그리는 쪽이 배치 인자를 쓰면 0 이다. */
+        uint32 getMeshletDrawCount() const { return _meshletDrawCount.load( std::memory_order_relaxed ); }
+        /** @brief 지난 `submitGraph` 가 그림자 캐스케이드 슬롯의 meshlet 인자로 낸 간접 드로우 수입니다(감시 값 `Render.MeshletShadowDraws`). */
+        uint32 getMeshletShadowDrawCount() const { return _meshletShadowDrawCount.load( std::memory_order_relaxed ); }
 
     private:
         friend class ExtensionPassContext;
@@ -285,7 +289,8 @@ namespace sw
             uint32                                             _batchOffset{ 0 };                        ///< 간접 인자 슬롯의 시작(불투명 다음 투명)
             uint32                                             _particleSlotCursor{ 0 };
             uint32                                             _drawCallCount{ 0 };
-            bool                                               _bMerge{ false }; ///< 연속 배치를 멀티 드로우 한 번으로 묶는지
+            bool                                               _bMerge{ false };        ///< 연속 배치를 멀티 드로우 한 번으로 묶는지
+            bool                                               _bMeshletDraws{ false }; ///< 지금 바퀴가 meshlet 배치를 meshlet 인자로 그리는지(뒷면 컬링 패스 · Lit — 컬링 슬롯에 인자가 없으면 배치 인자)
 
             /** @brief @p batchIndex 배치를 그릴 PSO 입니다. */
             const GPUMeshBatchPSO& getBatchPSO( uint32 batchIndex ) const;
@@ -370,6 +375,8 @@ namespace sw
          * @param pNamedTextureSRV 이름 바인딩 패스가 머티리얼 칸 띠에 차례로 거는 SRV(`shaderslot::kMaterialTextureCount` 개, `bindForDraw` 의 머티리얼 칸 인자). 없으면 nullptr.
          */
         void executeFullscreenInto( FramePassContext& context, RHIPipelineStateHandle pso, const hashed_string& targetName, const RHITextureSRVIndex* pNamedTextureSRV = nullptr );
+        /** @brief @p targetName 의 열 묶음 @p slice(폭을 @p sliceCount 로 나눈 것) 하나에만 풀스크린 삼각형을 그립니다. 첨부는 Load 라 나머지 열은 남습니다. */
+        void executeFullscreenColumnSlice( FramePassContext& context, RHIPipelineStateHandle pso, const hashed_string& targetName, uint32 slice, uint32 sliceCount );
         /**
          * @brief 출력 위에 그리는 풀스크린 패스(안개 · 화면 공간 반사 · 왜곡 적용 · TAA)의 뼈대입니다. 선언 입력을 걸고 첫 컬러 출력을 열어 삼각형 하나를 그립니다.
          * @details PSO 가 없으면 입력도 걸지 않고 패스도 열지 않아 출력은 앞 패스의 그림 그대로다. `executeFullscreenInto` 는 PSO 가 없어도 첫 사용의 Clear 로 출력을 비우므로
@@ -652,6 +659,8 @@ namespace sw
          * @return 그렸으면 true 입니다. 그 보기 모드의 머티리얼 변형이 없으면(만들 때 오류를 남겼다) 그리지 않고 false 입니다.
          */
         bool drawBatchGroup( FramePassContext& context, BatchDrawState& inoutState, uint32 headIndex, const DrawGroup& group );
+        /** @brief 컬링 슬롯 @p cullSlot 의 meshlet 인자로 일 @p jobIndex 의 배치를 그립니다. 그 슬롯에 인자가 없으면 false 이고 부르는 쪽이 배치 인자로 그립니다. */
+        [[nodiscard]] bool drawMeshletArgs( FramePassContext& context, RHIBufferHandle argsBuffer, uint32 cullSlot, uint32 jobIndex );
         /** @brief 슬롯 구간(@p argsBase 원소부터)의 배치 인자 [@p firstArgument, +@p groupCount) 를 그립니다. 압축 구간으로 나뉘면 개수 버퍼 간접 그리기(`GPUScene::collectCompactSegments`), 아니면 멀티 드로우 한 번입니다. */
         void drawGroupArgs( FramePassContext& context, RHIBufferHandle argsBuffer, uint32 argsBase, uint32 firstArgument, uint32 groupCount ) const;
         /** @brief 투명 큐(메시 투명 배치와 입자 그리기를 한 순서로)를 지금 열린 투명 패스에 그립니다. */
@@ -672,6 +681,12 @@ namespace sw
          * @return 입자 상태를 걸었으면 true 입니다(그릴 것이 없거나 PSO 가 없으면 false — 상태도 그대로다)
          */
         bool drawParticleSlots( FramePassContext& context, vector_reference<const GPUTransparentParticleSlot> listSlot );
+        /** @brief 주 시점의 불투명 메시 뒤에 가닥 머리카락을 그립니다(`StrandHairRenderer`). PSO 나 그룸이 없으면 아무것도 하지 않습니다. */
+        void drawStrandHair( FramePassContext& context );
+        /** @brief 열린 그림자 패스의 타일마다 가닥을 그립니다(@p bLocalShadow 면 점광 · 스폿 타일, 아니면 캐스케이드). */
+        void drawStrandHairShadows( FramePassContext& context, bool bLocalShadow );
+        /** @brief 지금 패스의 가닥 깊이 PSO 로 그립니다. @p shadowTexelNdc 는 그림자 타일 텍셀의 NDC 폭이고 0 이면 카메라입니다. 그렸으면 true 입니다. */
+        [[nodiscard]] bool drawStrandHairDepth( FramePassContext& context, float32 shadowTexelNdc );
         /**
          * @brief @p listSlot 의 @p inOutCursor 부터 자리가 @p position 이하인 입자를 그리고 커서를 그 뒤로 옮깁니다. 메시 드로우로 돌아갈 에뮬 텍스처 슬롯을 다시 겁니다.
          * @return 입자 상태를 걸었으면 true 입니다 — 부르는 쪽은 자기가 기억한 PSO · 정점 버퍼를 잊어야 한다(다음 묶음이 PSO 와 정점 스트림을 다시 건다)
@@ -681,6 +696,10 @@ namespace sw
         void drawLightCookieAtlas();
         /** @brief 비 가림 맵(위에서 내려다본 깊이)을 그림자 PSO 와 맵의 컬링 슬롯으로 그립니다(`FrameRainOcclusion` 이 켠 프레임만). 끝에 셰이더 읽기로 둡니다. */
         void drawRainOcclusion();
+        /**
+         * @brief 이번 프레임에 새로 둔 가상 그림자 페이지를 그립니다(프레임 프리패스 리스트). 칸마다 1 로 지우고 그 레벨의 컬링 슬롯으로 정적 메시만 그린 뒤 풀을 셰이더 읽기로 둡니다.
+         */
+        void drawVirtualShadowPages();
         /** @brief 이번 프레임의 비 가림 맵을 "RainOcclusion" 이름으로 겁니다. 그리지 않은 프레임은 걸지 않습니다(셰이더는 트인 하늘로 본다). */
         void registerRainOcclusion( FramePassContext& context ) const;
         /**
@@ -851,6 +870,10 @@ namespace sw
         atomic<uint32> _fallbackPSOBatchCount;
         /// @brief `_fallbackPSOBatchCount` 가운데 기본 변형으로 그린 묶음 수입니다(`getBaseFallbackPSOBatchCount`).
         atomic<uint32> _baseFallbackPSOBatchCount;
+        /// @brief 이번 프레임에 meshlet 인자로 낸 간접 드로우 수입니다(`getMeshletDrawCount`). 병렬 기록이라 atomic 입니다.
+        atomic<uint32> _meshletDrawCount;
+        /// @brief 그림자 캐스케이드 몫(`getMeshletShadowDrawCount`).
+        atomic<uint32> _meshletShadowDrawCount;
         /// @brief `setInputRoleEnabled( role, false )` 가 켠 비트입니다. 그 역할의 입력은 바인딩하지 않습니다.
         uint32 _disabledInputRoleMask;
 

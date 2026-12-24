@@ -30,6 +30,8 @@ namespace sw
 {
     class IRHICommandList;
     class Texture2D;
+    struct FrameSkyState;
+    class Duration;
 
     /** @brief 첨부 풀 안에서 뷰가 그리는 구간입니다(원점 0,0, 픽셀). 언리얼 `FViewInfo::ViewRect` 자리다. */
     struct RenderViewRect
@@ -82,6 +84,34 @@ namespace sw
     {
         float4 _arrAtmosphere[4]{}; ///< 레일리 · 미 · 기하 · 땅 색(`FrameSkyState` 의 g_SkyAtmosphere* · g_SkyGround)
         float4 _toLight{};          ///< 키 라이트가 나아가는 방향(xyz, w 는 0 — 세기는 LUT 가 읽지 않는다)
+    };
+
+    /**
+     * @struct CloudFarInputs
+     * @brief 먼 구름 맵(volumetric_clouds.hlsl 의 `SW_PASS_CLOUD_FAR_BAKE`)이 읽는 프레임 값입니다. 지난번 구운 값과 같으면 맵을 다시 굽지 않는다.
+     * @details 시선 · 카메라 · 기록 비율 · 지터는 읽지 않는다(층이 카메라를 따라온다). 바람은 흘린 거리를 맵 텍셀 폭의 칸 번호로 바꿔 담아, 칸이 바뀔 때만 다시 굽는다.
+     */
+    struct CloudFarInputs
+    {
+        /// @brief 값이 바뀌면 맵을 이 수의 열 묶음으로 나눠 한 프레임에 하나씩 굽는다(언리얼 실시간 스카이 캡처의 시간 분할). 맵이 없던 프레임은 통째로 굽는다.
+        static constexpr uint32 kColumnSliceCount = 8;
+
+        float4 _shape{};           ///< g_SkyCloudShape
+        float4 _wind{};            ///< g_SkyCloudWind
+        float4 _color{};           ///< g_SkyCloudColor
+        float4 _volume{};          ///< g_SkyCloudVolume(z 기록 비율은 0 — 맵이 읽지 않는다)
+        float4 _sun{};             ///< g_SkyCloudSun
+        float4 _ambient{};         ///< g_SkyCloudAmbient
+        float4 _ground{};          ///< g_SkyCloudGround
+        float4 _keyLightColor{};   ///< g_KeyLightColor
+        float4 _keyLight{};        ///< g_KeyLightDirIntensity
+        float4 _windStepAndMode{}; ///< x 바람이 흘린 칸 번호, y 대기 모드 값(g_SkyAtmosphereRayleigh.w), zw 0
+
+        /**
+         * @brief 이 프레임의 값을 모읍니다. @p materialClock 은 셰이더의 `g_SwMaterialTime` 과 같은 머티리얼 시계입니다.
+         * @param mapWidth 파이프라인 XML 이 정한 맵 첨부의 폭입니다(방위 텍셀 하나의 폭이 바람의 다시 굽기 칸이다). 맵이 없는 파이프라인은 0 입니다.
+         */
+        [[nodiscard]] static SW_API CloudFarInputs make( const FrameSkyState& sky, const float4& keyLightColor, const float4& keyLight, Duration materialClock, uint32 mapWidth );
     };
 
     /**
@@ -203,8 +233,15 @@ namespace sw
         vector<uint8> _listPassDisabled;
         /// @brief 남은 출력을 다시 읽는 패스(`RenderPassKindInfo::getCacheInputs`)가 마지막으로 구운 값(`SkyLUTInputs` · 뷰-투영)과, 파이프라인 패스마다 그 값으로 구운 출력이 첨부에 남았으면 1 인 표입니다.
         ///        풀을 새로 만들거나 패스가 한 프레임이라도 빠지면 그 칸이 내린다. 나눠 쓰는 풀(추가 뷰)은 늘 0 이다.
-        SkyLUTInputs  _skyLUTInputs{};
-        float4x4      _skyLUTViewProj{};
+        SkyLUTInputs _skyLUTInputs{};
+        float4x4     _skyLUTViewProj{};
+        /// @brief 먼 구름 맵을 마지막으로 구운 값입니다(`_listPassCacheValid` 와 함께 본다).
+        CloudFarInputs _cloudFarInputs{};
+        /// @brief 이번 프레임에 구울 열 묶음입니다. `CloudFarInputs::kColumnSliceCount` 면 통째로 굽는다.
+        uint32 _cloudFarDrawSlice{ CloudFarInputs::kColumnSliceCount };
+        /// @brief 다음에 구울 열 묶음(돌려 가며 굽는다)과, 값이 바뀐 뒤 아직 굽지 않은 묶음 수입니다.
+        uint32        _cloudFarSliceCursor{ 0 };
+        uint32        _cloudFarPendingSlices{ 0 };
         vector<uint8> _listPassCacheValid;
         /**
          * @brief FSR 1 의 중간 RT(EASU 출력 = Present 뷰포트 크기, RGB10A2)입니다. 이 뷰가 FSR 로 키울 때만 있다(`prepareUpscale`).

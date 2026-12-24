@@ -476,8 +476,17 @@ namespace sw
                 Row( RenderPassKind::VolumetricClouds )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderVolumetricClouds )
-                    .contract( makeContract( { Role::SceneDepth }, {} ) )
+                    // 먼 구름 맵(CloudFarBake 출력)은 원본 역할로 읽는다. 구름 패스 둘만 읽어 엔진 칸을 따로 두지 않는다.
+                    .contract( makeContract( { Role::SceneDepth }, { Role::SourceColor } ) )
                     .historyRole( Role::GBufferAlbedo )
+                    .flags( Flag::kGenericFullscreen | Flag::kCullWhenUnconsumed ),
+                // 입력 없이 구름 상수로 굽는다. 값(`CloudFarInputs`)이 그대로면 남은 맵을 읽힌다.
+                Row( RenderPassKind::CloudFarBake )
+                    .scope( Scope::View )
+                    .shader( &EngineDefaultAssets::_shaderVolumetricClouds )
+                    .passDefine( kPassCloudFarBakeDefine )
+                    .contract( makeContract( {}, {} ) )
+                    .cacheInputs( RenderPassCacheInputs::CloudLayer )
                     .flags( Flag::kGenericFullscreen | Flag::kCullWhenUnconsumed ),
                 // 대기 LUT 넷은 하늘 셰이더의 퍼뮤테이션이고 고정 크기 첨부에 쓰는 일반 풀스크린 패스다. 컴퓨트가 아닌 까닭: 텍셀마다 따로 적분해 그룹 공유가 얻을 것이 없고,
                 // 에뮬 백엔드(DX11 · GL)의 컴퓨트는 샘플 텍스처를 읽지 못해 앞 LUT 를 읽는 셋이 돌 수 없다. 픽셀 패스는 다섯 백엔드 · 웹에서 같은 길이다.
@@ -584,6 +593,11 @@ namespace sw
                     .scope( Scope::Frame )
                     .shader( &EngineDefaultAssets::_shaderMeshSkin )
                     .compute<MeshSkinShader>(),
+                // 가닥 머리카락 시뮬레이션 — 구조 버퍼 UAV 만 쓴다(DX11 도 돈다). 파이프라인 선언 없이 머리카락이 있는 프레임에 `StrandHairRenderer` 가 디스패치한다.
+                Row( RenderPassKind::StrandHairSimulate )
+                    .scope( Scope::Internal )
+                    .shader( &EngineDefaultAssets::_shaderStrandHairSimulate )
+                    .compute<StrandHairSimulateShader>(),
                 // 구조 버퍼 UAV 와 그룹 공유 메모리 원자 연산만 쓴다 — 간접 인자 능력과 무관하다(DX11 도 돈다).
                 Row( RenderPassKind::LightGrid )
                     .scope( Scope::Frame )
@@ -643,6 +657,12 @@ namespace sw
                     .shader( &EngineDefaultAssets::_shaderShadowCacheRestore )
                     .colorTargets( 0 )
                     .flags( Flag::kDepthTest | Flag::kDepthWrite | Flag::kWritesPixelDepth ),
+                // 가상 그림자 페이지 풀(깊이만)의 칸 하나를 1 로 지우는 풀스크린 — 비교 Always 로 덮어쓴다. 입력 · 컬러 RT 가 없다.
+                Row( RenderPassKind::VirtualShadowPageClear )
+                    .scope( Scope::Internal )
+                    .shader( &EngineDefaultAssets::_shaderVirtualShadowPageClear )
+                    .colorTargets( 0 )
+                    .flags( Flag::kDepthTest | Flag::kDepthWrite | Flag::kDepthCompareAlways | Flag::kWritesPixelDepth ),
                 // 컬링 셰이더의 다른 커널이다(같은 CullParams · 배치 표 · 간접 인자 바인딩). 컬링과 같은 조건(간접 인자 능력)이다.
                 Row( RenderPassKind::IndirectArgsReset )
                     .scope( Scope::Internal )
@@ -669,6 +689,12 @@ namespace sw
                     .shader( &EngineDefaultAssets::_shaderGPUCull )
                     .passDefine( kPassIndirectArgsCompactDefine )
                     .compute<GPUCullShader>()
+                    .flags( Flag::kRequiresGPUCulling ),
+                // 컬링이 압축한 가시 목록을 읽고 간접 인자를 쓴다 — 컬링과 같은 조건(간접 인자 능력)이다. 그리기는 개수 버퍼까지 있어야 한다(`GPUScene::setMeshletCulling`).
+                Row( RenderPassKind::MeshletCull )
+                    .scope( Scope::Internal )
+                    .shader( &EngineDefaultAssets::_shaderMeshletCull )
+                    .compute<MeshletCullShader>()
                     .flags( Flag::kRequiresGPUCulling ),
                 // 부동소수 출력 텍스처를 엔진 텍스처(bindless)로 읽는 컴퓨트 — 샘플 텍스처를 컴퓨트에서 읽을 수 없는 에뮬 백엔드(DX11 · GL)에는 만들지 않는다.
                 Row( RenderPassKind::NanCheck )

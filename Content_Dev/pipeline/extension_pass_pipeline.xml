@@ -18,6 +18,7 @@
 		<RenderGraphPassDesc _name="SceneDepthCopy" _op="Remove" />
 		<RenderGraphPassDesc _name="SceneColorCopy" _op="Remove" />
 		<RenderGraphPassDesc _name="VolumetricClouds" _op="Remove" />
+		<RenderGraphPassDesc _name="CloudFarBake" _op="Remove" />
 		<!-- 대기 LUT · 구름 그림자 첨부도 scenecopyrenderfeature 에 있어 함께 뺀다(하늘은 그러데이션 · HDRI 만 그린다). -->
 		<RenderGraphPassDesc _name="SkyTransmittanceLUT" _op="Remove" />
 		<RenderGraphPassDesc _name="SkyMultiScatteringLUT" _op="Remove" />

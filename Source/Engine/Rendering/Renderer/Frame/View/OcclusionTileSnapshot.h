@@ -25,6 +25,7 @@ namespace sw
         uint32 _batchCount{ 0 };
         uint32 _frustumCulled{ 0 };            ///< 절두체 밖이라 빠진 인스턴스 수(`_bCullReasonsValid` 일 때만)
         uint32 _occluded{ 0 };                 ///< 가려서 빠진 인스턴스 수(2 단계 가림은 뒤 단계의 마지막 판정)
+        uint32 _meshletCulled{ 0 };            ///< 절두체 · 원뿔로 빠진 (인스턴스, meshlet) 쌍 수(`_bCullReasonsValid` 일 때만)
         uint8  _bValid{ SW_FALSE };            ///< 되읽은 값이 있다(컬링이 없는 백엔드 · 첫 프레임들은 없다)
         uint8  _bCullReasonsValid{ SW_FALSE }; ///< 나눈 수가 있다(`requestCullReasons` 뒤 몇 프레임). LOD 크로스페이드 · GPU 메시 입자 빈 칸 · 패스 · 레이어로 뺀 칸이 없으면 둘의 합이 후보 - 그린 수다
     };
@@ -41,8 +42,9 @@ namespace sw
         uint32          _tileSize{ 0 };      ///< 타일 한 변(px)
         float32         _depthWidth{ 0.0f }; ///< 깊이 히스토리 크기(px)
         float32         _depthHeight{ 0.0f };
-        uint64          _serial{ 0 };     ///< 이 사본을 요청한 번호(커질수록 최근)
-        vector<float32> _listTileDepth{}; ///< 타일마다 최대 깊이, 행 우선(`_columns` x `_rows`)
+        uint64          _serial{ 0 };        ///< 이 사본을 요청한 번호(커질수록 최근)
+        vector<float32> _listTileDepth{};    ///< 타일마다 최대 깊이, 행 우선(`_columns` x `_rows`)
+        vector<float32> _listTileMinDepth{}; ///< 타일마다 최소 깊이(가상 그림자 페이지 마킹). 비면 마킹하지 않는다
 
         /** @brief 격자와 타일 수가 맞아 판정에 쓸 수 있는가. */
         bool isValid() const

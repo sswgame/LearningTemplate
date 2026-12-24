@@ -24,9 +24,11 @@
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 #include "Editor/Common/Asset/ModelImport/ToonMaterialDef.h"
+#include "Editor/Common/Asset/Texture/RawImageData.h"
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 
+#include "Engine/Data/Asset/Image/ImageFileWriter.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
@@ -266,7 +268,8 @@ namespace sw::editor
         for ( const ModelImportSection& section : inoutResult._listSection )
         {
             const ToonMaterialDef& toon = inoutResult._listToonMaterial[section._materialIndex];
-            for ( const optional<uint32>& textureIndex : { toon._baseColorTexture, toon._shadeTexture, toon._emissiveTexture, toon._matcapTexture } )
+            for ( const optional<uint32>& textureIndex : { toon._baseColorTexture, toon._shadeTexture, toon._emissiveTexture, toon._matcapTexture, toon._normalTexture,
+                                                           toon._rimMultiplyTexture, toon._shadingShiftTexture, toon._outlineWidthTexture, toon._uvAnimationMaskTexture } )
             {
                 if ( textureIndex.has_value() && *textureIndex < data.textures_count )
                     listUsed[*textureIndex] = SW_TRUE;
@@ -323,14 +326,36 @@ namespace sw::editor
             return true;
         }
         const AbsolutePath rawTextureFolder = makeRawTextureFolder( sourcePath );
-        vector<string>     listTexturePath( result._listTexture.size() );
-        for ( size_t textureIndex = 0; textureIndex < result._listTexture.size(); ++textureIndex )
+        // 쓰임마다 따로 꺼낸다 — 색(sRGB) · 노멀(BC5) · 마스크(셋을 합친 선형 한 장, `writeToonMask`). 같은 glTF 텍스처가 두 쓰임이면 두 벌이다.
+        const size_t   textureCount = result._listTexture.size();
+        vector<string> listTexturePath( textureCount );
+        vector<string> listNormalPath( textureCount );
+        vector<uint8>  listColorUse( textureCount, SW_FALSE );
+        vector<uint8>  listNormalUse( textureCount, SW_FALSE );
+        auto           markUse = [textureCount]( vector<uint8>& listUse, optional<uint32> textureIndex )
+        {
+            if ( textureIndex.has_value() && *textureIndex < textureCount )
+                listUse[*textureIndex] = SW_TRUE;
+        };
+        for ( const ModelImportSection& section : result._listSection )
+        {
+            const ToonMaterialDef& toon = result._listToonMaterial[section._materialIndex];
+            for ( const optional<uint32>& textureIndex : { toon._baseColorTexture, toon._shadeTexture, toon._emissiveTexture, toon._matcapTexture, toon._rimMultiplyTexture } )
+            {
+                markUse( listColorUse, textureIndex );
+            }
+            markUse( listNormalUse, toon._normalTexture );
+        }
+        for ( size_t textureIndex = 0; textureIndex < textureCount; ++textureIndex )
         {
             const ModelImportTexture& texture = result._listTexture[textureIndex];
             if ( texture._bytes.empty() || rawTextureFolder.empty() )
                 continue;
-            // 툰 머티리얼이 읽는 이미지(기본색 · 그림자 · 발광 · 맷캡)는 모두 색이다(`collectSectionTextures`).
-            if ( writeEmbeddedImage( assetPaths, texture, TextureKind::Color, kToonImageGroup, rawTextureFolder, listTexturePath[textureIndex] ) == false )
+            if ( listColorUse[textureIndex] == SW_TRUE &&
+                 writeEmbeddedImage( assetPaths, texture, TextureKind::Color, kToonImageGroup, rawTextureFolder, listTexturePath[textureIndex], {} ) == false )
+                return false;
+            if ( listNormalUse[textureIndex] == SW_TRUE &&
+                 writeEmbeddedImage( assetPaths, texture, TextureKind::Normal, getEnumName( TextureKind::Normal ), rawTextureFolder, listNormalPath[textureIndex], {} ) == false )
                 return false;
         }
 
@@ -354,7 +379,11 @@ namespace sw::editor
             // 같은 머티리얼의 구간(1인칭 가시성이 다른)은 머티리얼 파일 하나를 쓴다.
             if ( uniqueWrittenStem.insert( section._fileStem ).second == false )
                 continue;
-            const string materialText = ToonMaterialDef::makeMaterialXML( result._listToonMaterial[section._materialIndex], listTexturePath, toonTemplateText );
+            const ToonMaterialDef& toon = result._listToonMaterial[section._materialIndex];
+            string                 maskPath;
+            if ( writeToonMask( assetPaths, result, toon, sourcePath, rawTextureFolder, maskPath ) == false )
+                return false;
+            const string materialText = ToonMaterialDef::makeMaterialXML( toon, listTexturePath, listNormalPath, maskPath, toonTemplateText );
             if ( materialText.empty() || writeSharedMaterial( assetPaths, materialText, toonTemplateText, pDefaultAssets->_toonMaterialTemplate.get(), section._fileStem, sourceMeta, sourcePath, sideFolder ) == false )
             {
                 SW_LOG_ERROR_ID( "ModelImporter.FailedWriteToonMaterial", "Failed to write toon material '%#' of %#", section._fileStem.c_str(), sourcePath.str() );
@@ -368,6 +397,48 @@ namespace sw::editor
         }
         SW_LOG_INFO_ID( "ModelImporter.VRMMaterialSectionsTexture", "VRM '%#': %# material sections, %# texture sources", sourcePath.str(), result._listSection.size(), result._listTexture.size() );
         return true;
+    }
+
+    bool ModelImportMaterial::writeToonMask( const AssetPaths& assetPaths, const ModelImportResult& result, const ToonMaterialDef& toon, const AbsolutePath& sourcePath,
+                                             const AbsolutePath& rawTextureFolder, string& outMaskPath )
+    {
+        outMaskPath.clear();
+        static constexpr size_t kMaskChannelCount = 3;
+        const optional<uint32>  arrIndex[kMaskChannelCount]{ toon._shadingShiftTexture, toon._outlineWidthTexture, toon._uvAnimationMaskTexture };
+        RawImageData            arrImage[kMaskChannelCount];
+        const RawImageData*     arrSource[kMaskChannelCount]{};
+        string                  stem;
+        for ( size_t channel = 0; channel < kMaskChannelCount; ++channel )
+        {
+            if ( arrIndex[channel].has_value() == false || *arrIndex[channel] >= result._listTexture.size() )
+                continue;
+            const ModelImportTexture& texture = result._listTexture[*arrIndex[channel]];
+            if ( texture._bytes.empty() )
+                continue; // 읽을 바이트가 없는 텍스처는 `collectSectionTextures` 가 알렸다
+            if ( RawImageData::loadImageFromMemory( texture._bytes.data(), texture._bytes.size(), arrImage[channel] ) == false )
+            {
+                SW_LOG_ERROR_ID( "ModelImporter.ToonMaskUndecodable", "glTF '%#': mask image '%#' cannot be decoded", sourcePath.str(), texture._fileStem.c_str() );
+                return false;
+            }
+            arrSource[channel] = &arrImage[channel];
+            if ( stem.empty() )
+                stem = texture._fileStem;
+        }
+        RawImageData mask;
+        if ( rawTextureFolder.empty() || ToonMaterialDef::packMaskImage( arrSource[0], arrSource[1], arrSource[2], mask ) == false )
+            return true;
+        ModelImportTexture packed;
+        packed._fileStem = stem;
+        packed._fileStem.append( "_toonmask" );
+        packed._extension = ".png";
+        ImageFileWriter::encodePNGRGBA8( mask._bytes, static_cast<uint32>( mask._width ), static_cast<uint32>( mask._height ), packed._bytes );
+        if ( packed._bytes.empty() )
+            return false; // 인코더가 까닭을 남겼다
+        // 채널마다 뜻이 다른 선형 데이터다. 선형인 Data 쓰임에 채널이 따로 노는 BC7 을 쓴다(ORM 의 BC1 은 채널이 색 끝점을 나눠 갖는다).
+        AssetImportOverride formatOverride;
+        formatOverride._key   = "format";
+        formatOverride._value = "\"BC7\"";
+        return writeEmbeddedImage( assetPaths, packed, TextureKind::Data, kToonImageGroup, rawTextureFolder, outMaskPath, { formatOverride } );
     }
 
     bool ModelImportMaterial::readImageBytes( const cgltf_image& image, const AbsolutePath& sourcePath, ModelImportTexture& outTexture )
@@ -514,7 +585,7 @@ namespace sw::editor
                 return true;
             }
             // 묶음은 쓰임 이름이다 — 같은 바이트를 색과 노멀로 함께 써도 원본이 갈린다.
-            return writeEmbeddedImage( assetPaths, texture, kind, getEnumName( kind ), rawTextureFolder, outAssetPath );
+            return writeEmbeddedImage( assetPaths, texture, kind, getEnumName( kind ), rawTextureFolder, outAssetPath, {} );
         };
         string     albedoPath;
         string     normalPath;
@@ -561,7 +632,7 @@ namespace sw::editor
     }
 
     bool ModelImportMaterial::writeEmbeddedImage( const AssetPaths& assetPaths, const ModelImportTexture& texture, TextureKind kind, string_view group, const AbsolutePath& rawTextureFolder,
-                                                  string& outAssetPath )
+                                                  string& outAssetPath, const vector<AssetImportOverride>& listExtraOverride )
     {
         const AbsolutePath                                logicalPath = rawTextureFolder.join( texture._fileStem ).appendSuffix( texture._extension );
         const AbsolutePath                                contentRoot = AssetPaths::findContentRootOf( logicalPath ).value_or( AbsolutePath{} );
@@ -579,7 +650,9 @@ namespace sw::editor
         AssetImportOverride kindOverride;
         kindOverride._key   = string( TextureImportConfig::kKindKey );
         kindOverride._value = kindValue.toString();
-        if ( ImportedAssetStore::writeSourceIfAbsent( assetPaths, rawPath, texture._bytes.data(), texture._bytes.size(), { kindOverride } ) == false )
+        vector<AssetImportOverride> listOverride{ kindOverride };
+        listOverride.insert( listOverride.end(), listExtraOverride.begin(), listExtraOverride.end() );
+        if ( ImportedAssetStore::writeSourceIfAbsent( assetPaths, rawPath, texture._bytes.data(), texture._bytes.size(), listOverride ) == false )
             return false;
         outAssetPath = TextureImporter::makeImportedTexturePath( AssetPaths::toContentAssetID( contentRoot, rawPath.str() ) );
         return true;

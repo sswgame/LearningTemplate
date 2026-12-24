@@ -614,8 +614,10 @@
 // 깊이 클리어 값(아무것도 그리지 않은 픽셀 — 모션 블러 · TAA).
 #define SW_CLOUD_HORIZON_FADE_START 0.02f
 #define SW_CLOUD_HORIZON_FADE_RANGE 0.18f
-#define SW_MOTION_BLUR_MAX_UV       0.05f
-#define SW_DEPTH_CLEAR_FAR          1.0f
+// 층까지의 거리가 이보다 먼 시선은 먼 구름 맵을 읽는다(volumetric_clouds.hlsl). C++ `CloudFarInputs::make` 는 같은 거리로 바람의 다시 굽기 칸을 정한다.
+#define SW_CLOUD_FAR_START_KM 6.0f
+#define SW_MOTION_BLUR_MAX_UV 0.05f
+#define SW_DEPTH_CLEAR_FAR    1.0f
 // 셰이더와 그 CPU 짝(굽기 · 기준 구현 · 같은 판정)이 같은 식을 돌려야 맞는 값이다. 짝은 줄마다 적는다.
 // 가림 판정의 클립 w 하한(gpu_cull.hlsl · C++ HZBScreenRect::projectBox) — 이보다 작으면 카메라 뒤 · 눈 가까이로 본다.
 #define SW_OCCLUSION_MIN_CLIP_W 1.0e-4f
@@ -695,6 +697,13 @@
 #define SW_GOLDEN_ANGLE 2.39996323f
 // HZB 밉 수 상한, 깊이 한 축 2^16 px 까지 1 x 1 에 닿는다(hzb.hlsli HZB::computeMipOffset · C++ HZBLayout).
 #define SW_HZB_MAX_MIP_COUNT 16u
+// 메시렛 컬링의 단계(meshlet_cull.hlsl 루트 상수 _step · C++ FramePassRecorder::dispatchMeshletCull). 살아남은 그리기를 (칸, 메시렛) 차례를 지켜 앞으로 모은다.
+// 보임 마스크는 그리기 32 개마다 낱말 하나라 낱말 뒤에 낱말마다의 시작 자리가 붙는다(C++ GPUMeshletDrawJob::getArgsElementCount).
+#define SW_MESHLET_STEP_RESET   0u
+#define SW_MESHLET_STEP_CULL    1u
+#define SW_MESHLET_STEP_OFFSETS 2u
+#define SW_MESHLET_STEP_COMPACT 3u
+#define SW_MESHLET_MASK_BITS    32u
 // 지형 레이어 규칙 띠의 페이드 폭 하한. 0 으로 나누지 않게 한다(material_functions.hlsli · C++ TerrainLayerRule).
 #define SW_TERRAIN_RULE_MIN_FADE 1.0e-4f
 // SDR 화면이 신호를 보이는 감마(display_encode.hlsli · C++ FrameDisplayEncode 의 UI 휘도 역변환).

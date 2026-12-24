@@ -1872,6 +1872,30 @@ namespace sw
                 return issueCount;
             }
 
+            /** @brief 3-4c) 먼 구름 맵(CloudFarBake 출력)은 고정 크기 첨부다. 폭이 바람의 다시 굽기 칸과 열 묶음의 폭을 정하고, 앞 프레임의 열이 남아야 해 `_loadOp="Load"` 다. */
+            static uint32 validateCloudFarExtent( const RenderPipelineDesc& desc, string_view sourcePath )
+            {
+                uint32 issueCount{ 0 };
+                for ( const RenderGraphPassDesc& pass : desc._listPass )
+                {
+                    if ( pass._type != RenderPassKind::CloudFarBake )
+                        continue;
+                    for ( const hashed_string& outputName : pass._listOutput )
+                    {
+                        const RenderPassAttachment* pAttachment = desc.findAttachment( outputName );
+                        if ( pAttachment == nullptr )
+                            continue;
+                        const bool bFixedSize = pAttachment->_width > 0 && pAttachment->_height > 0;
+                        if ( bFixedSize && pAttachment->_loadOp == RHIRenderPassLoadOp::Load )
+                            continue;
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassCloudFarExtent", "[%#] pass '%#': '%#' needs a fixed _width and _height and _loadOp=\"Load\" (the map is baked in column slices)", sourcePath,
+                                         pass._name, pAttachment->_name );
+                        ++issueCount;
+                    }
+                }
+                return issueCount;
+            }
+
             /**
              * @brief 3-5) 후처리 품질로 건너뛰는 패스(`_minPostQuality`)는 후처리를 끈 뷰처럼 건너뛸 수 있는 타입(`shouldSkipWithoutPostProcess` — 출력이 원본을 가리키거나 없다)만이다.
              * @details 다른 타입을 건너뛰면 출력 첨부에 지난 프레임 값이 남는다.
@@ -2272,6 +2296,7 @@ namespace sw
         issueCount += Internal::validateInputContracts( _desc, sourcePath );
         issueCount += Internal::validateCanvasAndSky( _desc, sourcePath );
         issueCount += Internal::validateFogVolumeExtents( _desc, sourcePath );
+        issueCount += Internal::validateCloudFarExtent( _desc, sourcePath );
         issueCount += Internal::validateMinPostQuality( _desc, sourcePath );
         issueCount += Internal::validateBypassPasses( _desc, sourcePath );
         issueCount += Internal::validateOmittedPasses( _desc, sourcePath );

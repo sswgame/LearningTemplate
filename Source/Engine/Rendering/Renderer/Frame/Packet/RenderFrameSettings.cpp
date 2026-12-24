@@ -41,6 +41,8 @@ namespace sw
         SW_GLOBAL_VARIABLE( bool, gv_occlusionCulling, kDefaultSettings._bOcclusionCulling != SW_FALSE, "GPU 컬링의 가림 판정 — 지난 프레임 장면 깊이의 타일 최대 깊이 뒤의 인스턴스를 거른다 (컬링이 있는 백엔드)" );
         /** @brief `-gv_shadowCache=1`: 서 있는 점광 · 스폿 그림자의 정적 메시를 캐시 층에 한 번 그려 다시 씁니다(그림은 같다). */
         SW_GLOBAL_VARIABLE( bool, gv_shadowCache, kDefaultSettings._bShadowCache != SW_FALSE, "서 있는 점광 · 스폿 그림자의 정적 메시를 캐시 층에 한 번 그려 다시 쓴다 (정적 메시 MeshComponent::_bStatic 만, 그림은 같다)" );
+        /** @brief `-gv_virtualShadowMap=1`: 방향광의 정적 그림자를 클립맵 페이지에 캐시합니다(`VirtualShadowClipmap`). 네이티브 bindless · GPU 컬링이 없는 백엔드는 켜지지 않습니다. */
+        SW_GLOBAL_VARIABLE( bool, gv_virtualShadowMap, kDefaultSettings._bVirtualShadowMap != SW_FALSE, "방향광의 정적 그림자를 가상 그림자 페이지에 캐시한다 (정적 메시 MeshComponent::_bStatic 만, DX12 · Vulkan)" );
         /**
          * @brief `-gv_shadowCascadeCulling=1`: 주 시점의 방향광 그림자를 캐스케이드마다 따로 컬링합니다(캐스케이드마다 컬링 슬롯 하나) — 같은 바이너리로 전/후를 비교합니다.
          * @details 0(기본)이면 모든 타일을 덮는 합친 상자 하나로 거른다. 이득은 `perf-compare --cases shadowCascadeCulling` 이 정한다.
@@ -48,6 +50,10 @@ namespace sw
          *          그림은 같고 비용만 다른 성능 설정이라 배포본에도 둔다(언리얼 `r.Shadow.*` cvar 와 같은 자리).
          */
         SW_GLOBAL_VARIABLE( bool, gv_shadowCascadeCulling, kDefaultSettings._bShadowCascadeCulling != SW_FALSE, "방향광 그림자를 캐스케이드마다 따로 컬링한다(0 이면 모든 타일을 덮는 상자 하나 — 전/후 비교용)" );
+        /** @brief `-gv_meshletCulling=0`: `MATERIAL_MESHLET_CULLING` 배치도 배치 단위 간접 인자로 그립니다(그림은 같다). 개수 버퍼 간접 드로우가 없는 백엔드는 늘 배치 단위입니다. */
+        SW_GLOBAL_VARIABLE( bool, gv_meshletCulling, kDefaultSettings._bMeshletCulling != SW_FALSE, "큰 정적 메시의 meshlet 컬링 (MATERIAL_MESHLET_CULLING 머티리얼, 개수 버퍼 간접 드로우가 있는 백엔드 — 그림은 같다)" );
+        /** @brief `-gv_strandHair=0`: 가닥 머리카락을 시뮬레이션도 그리기도 하지 않습니다(품질 설정이라 배포에도 있다, 언리얼 `r.HairStrands.Enable`). */
+        SW_GLOBAL_VARIABLE( bool, gv_strandHair, kDefaultSettings._bStrandHair != SW_FALSE, "가닥 머리카락(StrandHairComponent)의 시뮬레이션과 그리기 (컴퓨트가 있는 백엔드)" );
         /**
          * @brief `-gv_shadowRadiusThreshold=<값>` · `-gv_viewRadiusThreshold=<값>`: GPU 컬링이 화면 반지름(경계 구, NDC 세로)이 문턱보다 작은 인스턴스를 뺍니다(0 = 끔, 컬링이 있는 백엔드만).
          * @details 그림자와 시점의 문턱은 따로다(언리얼 `r.Shadow.RadiusThreshold`, 기본 0.01 — https://indxzero.github.io/ue544cvarwiki/articles/r.shadow.radiusthreshold 가 옮긴 ShadowSetup.cpp).
@@ -60,6 +66,8 @@ namespace sw
                                   std::numeric_limits<float32>::max() );
         /** @brief `-gv_cloudShadows=0`: 볼륨 구름의 그림자 맵(CloudShadow 패스)을 끕니다 — 지면이 구름 그늘을 받지 않는다(언리얼 `r.VolumetricCloud.ShadowMap` 자리, 품질 설정이라 배포에도 있다). */
         SW_GLOBAL_VARIABLE( bool, gv_cloudShadows, kDefaultSettings._bCloudShadows != SW_FALSE, "볼륨 구름의 그림자 맵 — 끄면 지면 · 볼륨 안개가 구름 그늘을 받지 않는다 (CloudShadow 패스)" );
+        /** @brief `-gv_cloudFarBake=1`: 볼륨 구름의 먼 부분을 맵에 구워 다시 읽습니다(CloudFarBake 패스, 품질 설정이라 배포에도 있다). 켜면 낮은 시선의 걸음 잡음이 고정됩니다. */
+        SW_GLOBAL_VARIABLE( bool, gv_cloudFarBake, kDefaultSettings._bCloudFarBake != SW_FALSE, "먼 볼륨 구름을 맵에 구워 다시 읽는다 — 구름 · 빛 값이 그대로인 프레임은 먼 시선을 걷지 않는다 (CloudFarBake 패스)" );
 
         // --- 사용자 설정(Config 의 사용자 설정 스키마가 이름으로 쓴다 — `UserSettingsVariables.h` 의 다른 사용자 설정과 같은 값 경로) ---
 
@@ -108,9 +116,13 @@ namespace sw
         settings._bOcclusionCulling     = gv_occlusionCulling ? SW_TRUE : SW_FALSE;
         settings._bShadowCache          = gv_shadowCache ? SW_TRUE : SW_FALSE;
         settings._bShadowCascadeCulling = gv_shadowCascadeCulling ? SW_TRUE : SW_FALSE;
+        settings._bVirtualShadowMap     = gv_virtualShadowMap ? SW_TRUE : SW_FALSE;
+        settings._bMeshletCulling       = gv_meshletCulling ? SW_TRUE : SW_FALSE;
+        settings._bStrandHair           = gv_strandHair ? SW_TRUE : SW_FALSE;
         settings._bMotionBlur           = gv_motionBlur ? SW_TRUE : SW_FALSE;
         settings._antiAliasing          = gv_antiAliasing;
         settings._bCloudShadows         = gv_cloudShadows ? SW_TRUE : SW_FALSE;
+        settings._bCloudFarBake         = gv_cloudFarBake ? SW_TRUE : SW_FALSE;
         // 설정 층(플랫폼 · 품질 단계)이 끈 기능은 파이프라인에 패스가 있어도 돌리지 않는다. 씬 쿠킹의 대조와 같은 판정이다(언리얼 r.DepthOfFieldQuality · r.MotionBlurQuality).
         // 렌더러 기동 때(엔진 서비스가 묶이기 전) 뜬 사본은 기본값(켬)이다. 패킷은 패킷마다 다시 뜬 사본을 쓴다.
         if ( engine::isEveryEngineSubsystemBound() )

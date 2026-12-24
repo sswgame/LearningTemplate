@@ -295,6 +295,7 @@ namespace sw
         SwLightGridBase,              ///< 지금 뷰의 라이트 그리드 첫 단어. 없으면 constant::invalid_index::kUint32 이고 셰이더는 목록 전체를 돈다
         SwLightGridWordCount,         ///< 라이트 그리드 버퍼의 단어 수. 셰이더가 그 밖을 읽지 않는다(LightGrid::loadWord)
         SwLightProbeElementCount,     ///< 라이트 프로브 버퍼의 원소(float4) 수. 셰이더가 그 밖을 읽지 않는다
+        VirtualShadowElement,         ///< 라이트 버퍼의 빛 뒤에서 가상 그림자 머리 원소의 자리 + 1. 0 이면 끔(캐스케이드만 읽는다)
         SwVertexAnimationCount,       ///< VAT 표(g_SwVertexAnimation)의 원소 수
         SwVertexAnimationTime,        ///< VAT 시계(초)
         SwMaterialTime,               ///< 머티리얼 애니메이션 시계(초). VAT 표가 없어도 패스마다 건다(툰 UV 애니메이션)
@@ -954,6 +955,7 @@ namespace sw
             {             EngineConstant::SwLightGridBase,            { "g_SwLightGridBase", EngineConstantBuffer::Pass }},
             {        EngineConstant::SwLightGridWordCount,       { "g_SwLightGridWordCount", EngineConstantBuffer::Pass }},
             {    EngineConstant::SwLightProbeElementCount,   { "g_SwLightProbeElementCount", EngineConstantBuffer::Pass }},
+            {        EngineConstant::VirtualShadowElement,       { "g_VirtualShadowElement", EngineConstantBuffer::Pass }},
             {      EngineConstant::SwVertexAnimationCount,     { "g_SwVertexAnimationCount", EngineConstantBuffer::Pass }},
             {       EngineConstant::SwVertexAnimationTime,      { "g_SwVertexAnimationTime", EngineConstantBuffer::Pass }},
             {              EngineConstant::SwMaterialTime,             { "g_SwMaterialTime", EngineConstantBuffer::Pass }},
@@ -1080,6 +1082,9 @@ namespace sw
             { cbname::kSort, sizeof( shadermath::GPUSortParams ) },
             { "MorphParams", sizeof( shadermath::GPUMorphParams ) },
             { "SkinParams", sizeof( shadermath::GPUSkinParams ) },
+            { "StrandHairParams", sizeof( shadermath::GPUStrandHairParams ) },
+            { "MeshletCullParams", sizeof( shadermath::GPUMeshletCullParams ) },
+            { "g_Meshlets", sizeof( shadermath::GPUMeshlet ) }, // meshlet_cull
             // 루트 상수 블록(셰이더마다 SW_ROOT_CONSTANTS_BEGIN 의 마지막 멤버 끝, root_constant_blocks.hlsli 두 언어 공유 선언)
             { cbname::kRootConstants, sizeof( shadermath::FSRRootConstants ), "engine/shaders/fsr1.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::AutoExposureRootConstants ), "engine/shaders/auto_exposure.hlsl" },
@@ -1091,6 +1096,7 @@ namespace sw
             { cbname::kRootConstants, sizeof( shadermath::ParticleRootConstants ), "engine/shaders/particle.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::VFXSimulateRootConstants ), "engine/shaders/vfx/vfx_simulate.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::NanCheckRootConstants ), "engine/shaders/gpu/gpu_nan_check.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::MeshletCullRootConstants ), "engine/shaders/gpu/meshlet_cull.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::RHIContractRootConstants ), "engine/shaders/rhi_contract.hlsl" },
             // 숫자 줄 — C++ 쪽 static_assert 가 본다(단어 하나 · 단어 배열 패커 · 에디터 셰이더)
             { cbname::kRootConstants, 4, "engine/shaders/depth_history.hlsl" }, // FramePassRecorder::drawDepthCopy

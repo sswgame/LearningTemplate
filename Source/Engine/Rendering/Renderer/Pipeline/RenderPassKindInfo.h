@@ -97,6 +97,8 @@ namespace sw
     inline constexpr const utf8* kPassSkyAerialPerspectiveDefine  = "SW_PASS_SKY_AERIAL_PERSPECTIVE=1";
     /// @brief 볼륨 구름 셰이더(volumetric_clouds.hlsl)를 구름 그림자 맵 굽기로 만드는 define 입니다(`RenderPassKind::CloudShadow`).
     inline constexpr const utf8* kPassCloudShadowDefine = "SW_PASS_CLOUD_SHADOW=1";
+    /// @brief 볼륨 구름 셰이더(volumetric_clouds.hlsl)를 먼 구름 맵 굽기로 만드는 define 입니다(`RenderPassKind::CloudFarBake`).
+    inline constexpr const utf8* kPassCloudFarBakeDefine = "SW_PASS_CLOUD_FAR_BAKE=1";
 
     /** @brief FSR 1 의 RCAS 단계가 fsr1.hlsl 에 추가하는 define 입니다. 없으면 같은 파일이 EASU 단계입니다. */
     inline constexpr const utf8* kPassFSRRcasDefine = "SW_PASS_FSR_RCAS=1";
@@ -236,6 +238,8 @@ namespace sw
         // 진단 패스인지는 깃발이 아니라 그 패스를 켜는 진단 정책 칸(`RenderPassKindInfo::_pDiagnosticRequest`)이 답한다.
         /** @brief HDR 화면 출력 패스다(인코딩 둘 · UI 합성). 모니터가 HDR 을 받을 때만 PSO 를 만든다(`FramePSOManager::createPassPSOs`). */
         static constexpr uint32 kDisplayOutput = BitUtil::bit( 21 );
+        /** @brief 내부 패스가 깊이 비교를 Always 로 쓴다(가상 그림자 페이지의 칸 지우기 — 이미 든 깊이를 1 로 덮는다). `kDepthTest` · `kDepthWrite` 와 함께 쓴다. */
+        static constexpr uint32 kDepthCompareAlways = BitUtil::bit( 22 );
         /**
          * @brief 컬러 출력 밖에도 남는 일(바깥 UAV 쓰기 · 되읽기 · 캡처)을 하는 패스다. 출력을 읽는 패스가 없어도 뷰 패스 고르기가 빼지 않는다(언리얼 RDG `ERDGPassFlags::NeverCull` 자리).
          * @details 읽는 쪽 수로 빼는 판정(`FrameViewResources::applyViewPassSelection`)은 출력을 혼자 쓰는 패스 모두에 돈다. 기록 첨부를 쓰는 패스와 깊이를 쓰는 패스는 칸 없이도 빼지 않는다(다음 프레임 · 뒤 패스가 읽는다).
@@ -332,8 +336,8 @@ namespace sw
     /**
      * @enum RenderPassCacheInputs
      * @brief 지난 프레임에 구운 출력을 다시 읽어도 되는 패스가 기대는 프레임 값입니다(패스 종류 표의 칸 `_cacheInputs`). 그 값이 지난번과 같으면 뷰 패스 고르기가 패스를 빼고 남은 출력을 읽힌다.
-     * @details 뒤 값은 앞 값을 모두 포함한다(차례로 견준다 — `FrameViewResources::applyViewPassSelection`). 값은 대기 LUT 넷이 읽는 `SkyLUTInputs` · 뷰-투영이다.
-     *          언리얼은 대기 LUT 를 프레임마다 굽는다. 여기서는 모바일 타일 GPU 의 패스 수 · 대역폭 때문에 값이 그대로인 프레임을 건너뛴다.
+     * @details `AtmosphereLightView` 까지는 뒤 값이 앞 값을 모두 포함한다(차례로 견준다 — `FrameViewResources::applyViewPassSelection`). 값은 대기 LUT 넷이 읽는 `SkyLUTInputs` · 뷰-투영이다.
+     *          `CloudLayer` 는 차례에 들지 않고 `CloudFarInputs` 를 따로 견준다. 언리얼은 대기 LUT 를 프레임마다 굽는다. 여기서는 모바일 타일 GPU 의 패스 수 · 대역폭 때문에 값이 그대로인 프레임을 건너뛴다.
      */
     ENUM()
     enum class RenderPassCacheInputs : uint8
@@ -342,6 +346,7 @@ namespace sw
         Atmosphere,          ///< 대기 칸(`SkyLUTInputs::_arrAtmosphere`)만 본다(전달률 · 다중 산란 LUT)
         AtmosphereLight,     ///< 대기 칸과 해 방향(하늘 보기 LUT)
         AtmosphereLightView, ///< 대기 칸 · 해 방향 · 뷰-투영(공중 원근 LUT)
+        CloudLayer,          ///< 차례 밖 — 구름 · 빛 값과 바람이 흘린 칸(`CloudFarInputs`)만 본다. 시선 · 카메라는 보지 않는다(먼 구름 맵)
     };
 
     struct RenderPassKindTable;
@@ -467,6 +472,7 @@ namespace sw
         constexpr bool isGPUMessageTarget() const { return hasFlag( RenderPassTraitFlag::kGPUMessageTarget ); }
         constexpr bool writesVelocity() const { return hasFlag( RenderPassTraitFlag::kWritesVelocity ); }
         constexpr bool writesPixelDepth() const { return hasFlag( RenderPassTraitFlag::kWritesPixelDepth ); }
+        constexpr bool usesDepthCompareAlways() const { return hasFlag( RenderPassTraitFlag::kDepthCompareAlways ); }
         constexpr bool shouldCullWhenUnconsumed() const { return hasFlag( RenderPassTraitFlag::kCullWhenUnconsumed ); }
         constexpr bool usesBoxVolume() const { return hasFlag( RenderPassTraitFlag::kDrawsBoxVolume ); }
         constexpr bool overlapsAsyncCompute() const { return hasFlag( RenderPassTraitFlag::kOverlapsAsyncCompute ); }

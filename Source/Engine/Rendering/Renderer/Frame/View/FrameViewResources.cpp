@@ -7,6 +7,7 @@
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewResources.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Duration.h"
 #include "Core/Base/EnumUtil.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
@@ -19,6 +20,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Rendering/Renderer/Extension/FrameExtensionHost.h"
 #include "Engine/Rendering/Renderer/Frame/AttachmentNames.h"
+#include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFrameSettings.h"
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameAutoExposure.h"
@@ -33,12 +35,34 @@
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
 #include "Engine/System/Config/EngineConfig.h"
 
+#include "binding/binding_slots.hlsli" // SW_CLOUD_FAR_START_KM(셰이더와 한 벌)
+
 namespace sw
 {
     // 줄 밖에 둔다: 새 값과 맞바꾸면 직렬 명령 목록(`unique_ptr<IRHICommandList>`)의 소멸자가 돌아, 헤더만 읽는 TU 에서는 형식이 완전하지 않다.
     void FrameViewTarget::resetState()
     {
         static_cast<FrameViewState&>( *this ) = FrameViewState{};
+    }
+
+    CloudFarInputs CloudFarInputs::make( const FrameSkyState& sky, const float4& keyLightColor, const float4& keyLight, Duration materialClock, uint32 mapWidth )
+    {
+        // 맵 방위 텍셀 하나가 가장 가까운 먼 거리에서 덮는 폭(km)이다 — 바람이 이만큼 흘러야 다시 굽는다. 더 먼 구름은 오차가 더 작다.
+        const float32  windStepKm = SW_CLOUD_FAR_START_KM * MathUtil::kTwoPi / static_cast<float32>( MathUtil::max( mapWidth, 1u ) );
+        CloudFarInputs inputs{};
+        inputs._shape              = sky._cloudShape;
+        inputs._wind               = sky._cloudWind;
+        inputs._color              = sky._cloudColor;
+        inputs._volume             = sky._cloudVolume;
+        inputs._volume._z          = 0.0f;
+        inputs._sun                = sky._cloudSun;
+        inputs._ambient            = sky._cloudAmbient;
+        inputs._ground             = sky._cloudGround;
+        inputs._keyLightColor      = keyLightColor;
+        inputs._keyLight           = keyLight;
+        inputs._windStepAndMode._x = MathUtil::floor( sky._cloudWind._z * materialClock.toSecondsFloat32() / windStepKm );
+        inputs._windStepAndMode._y = sky._atmosphereRayleigh._w;
+        return inputs;
     }
 
     const TransientAttachmentPool::Attachment& FrameViewTarget::findSceneDepth() const
@@ -62,6 +86,25 @@ namespace sw
     {
         struct FrameViewResourcesInternal
         {
+            /**
+             * @brief 이번 프레임에 먼 구름 맵의 어디를 구울지 정합니다. 맵이 없던 프레임(처음 · 패스가 빠졌다 돌아온 뒤)은 통째로, 그 뒤 값이 바뀌면 열 묶음을 돌려 가며 하나씩 굽는다.
+             * @details 값이 프레임마다 바뀌어도(시간대 변화) 처음 묶음부터 다시 시작하지 않아 모든 열이 차례로 갱신된다.
+             */
+            static void selectCloudFarSlice( FrameViewTarget& view, bool bHadMap )
+            {
+                if ( bHadMap == false )
+                {
+                    view._cloudFarDrawSlice     = CloudFarInputs::kColumnSliceCount;
+                    view._cloudFarPendingSlices = 0;
+                    return;
+                }
+                if ( view._cloudFarPendingSlices == 0 )
+                    return;
+                view._cloudFarDrawSlice   = view._cloudFarSliceCursor;
+                view._cloudFarSliceCursor = ( view._cloudFarSliceCursor + 1 ) % CloudFarInputs::kColumnSliceCount;
+                --view._cloudFarPendingSlices;
+            }
+
             /** @brief 선언한 첨부 @p index 의 칸을 올립니다. 칸은 선언한 첨부 자리마다 하나다(선언 밖 이름은 번호가 없어 적지 않는다). */
             static void setFlag( const optional<uint32>& index, vector<uint8>& outListFlag )
             {
@@ -205,6 +248,8 @@ namespace sw
                         return bShowsClouds;
                     case RenderPassKind::CloudShadow:
                         return bShowsClouds && frameSettings._bCloudShadows != SW_FALSE;
+                    case RenderPassKind::CloudFarBake:
+                        return bShowsClouds && frameSettings._bCloudFarBake != SW_FALSE;
                     case RenderPassKind::SkyTransmittanceLUT:
                     case RenderPassKind::SkyMultiScatteringLUT:
                     case RenderPassKind::SkyViewLUT:
@@ -237,6 +282,7 @@ namespace sw
                     case RenderPassKind::ProbeUpdate:
                     case RenderPassKind::CanvasMarker:
                     case RenderPassKind::ShadowCacheRestore:
+                    case RenderPassKind::VirtualShadowPageClear:
                     case RenderPassKind::NanCheck:
                     case RenderPassKind::IndirectArgsReset:
                     case RenderPassKind::VisibleInstanceBlockOffsets:
@@ -247,6 +293,8 @@ namespace sw
                     case RenderPassKind::DisplayEncodeHDR10:
                     case RenderPassKind::DisplayEncodeScRGB:
                     case RenderPassKind::DisplayCompositeUI:
+                    case RenderPassKind::MeshletCull:
+                    case RenderPassKind::StrandHairSimulate:
                     case RenderPassKind::Count:
                         break;
                 }
@@ -452,7 +500,7 @@ namespace sw
         view._occlusionColumns = MathUtil::divideAndRoundUp( depth._width, FrameRendererUtil::kOcclusionTileSize );
         view._occlusionRows    = MathUtil::divideAndRoundUp( depth._height, FrameRendererUtil::kOcclusionTileSize );
         const bool bCreated    = view._hzb.ensureCapacity( _pDevice, static_cast<uint32>( 2 * sizeof( float32 ) ), layout._texelCount, kRHIStructuredReadWriteUsage, true, true, nullptr ) &&
-                              view._occlusionTiles.ensureCapacity( _pDevice, sizeof( float32 ), view._occlusionColumns * view._occlusionRows, kRHIStructuredReadWriteUsage, true, true, nullptr );
+                              view._occlusionTiles.ensureCapacity( _pDevice, static_cast<uint32>( 2 * sizeof( float32 ) ), view._occlusionColumns * view._occlusionRows, kRHIStructuredReadWriteUsage, true, true, nullptr );
         if ( bCreated == false )
         {
             SW_LOG_ERROR_ONCE_ID( "FrameViewResources.FailedCreateHZB",
@@ -638,21 +686,27 @@ namespace sw
         // 남은 출력을 다시 읽는 패스(대기 LUT) — 읽는 값이 지난번과 같으면 패스는 기록하지 않고(빠진 패스 목록) 첨부는 도는 패스처럼 쥐어 읽는 쪽이 남은 내용을 건다.
         // 칸은 패스마다 읽고 바로 내린다. 아래에서 돌거나 다시 읽힌 패스만 올린다.
         const RenderPassCacheInputs unchangedInputs = Internal::findUnchangedCacheInputs( view, sceneState._skyLUTInputs, viewProj );
-        vector<uint8>&              listCacheValid  = view._listPassCacheValid;
+        if ( Memory::compare( &view._cloudFarInputs, &sceneState._cloudFarInputs, sizeof( CloudFarInputs ) ) != 0 )
+            view._cloudFarPendingSlices = CloudFarInputs::kColumnSliceCount;
+        vector<uint8>& listCacheValid = view._listPassCacheValid;
         if ( listCacheValid.size() != listPass.size() )
             listCacheValid.assign( listPass.size(), SW_FALSE );
         // 뒤에서부터 본다 — 패스가 돌지는 뒤의 패스가 그 출력을 읽는지로 정해진다(읽는 쪽은 늘 쓰는 쪽보다 뒤에 선언한다).
         for ( size_t passIndex = listPass.size(); passIndex-- > 0; )
         {
-            const RenderGraphPassDesc&  pass         = listPass[passIndex];
-            const RenderPassKindInfo&   info         = RenderPassKindInfo::find( pass._type );
-            const bool                  bEffectOff   = Internal::isPassEnabledInView( pass, view._settings, _frameSettings, sceneState, bMotionStill ) == false;
-            const bool                  bKindHidden  = bEffectOff == false && isHiddenKind( info.getRequiredVisibleBatches() );
-            const bool                  bTransparent = info.usesTransparentBatch();
-            const bool                  bSkipCopies  = bTransparent && sceneState._bRefractionBatches == SW_FALSE;
-            const RenderPassCacheInputs cacheInputs  = info.getCacheInputs();
-            const bool                  bCacheValid  = listCacheValid[passIndex] == SW_TRUE && cacheInputs != RenderPassCacheInputs::None && cacheInputs <= unchangedInputs;
-            listCacheValid[passIndex]                = SW_FALSE;
+            const RenderGraphPassDesc&  pass        = listPass[passIndex];
+            const RenderPassKindInfo&   info        = RenderPassKindInfo::find( pass._type );
+            const RenderPassCacheInputs cacheInputs = info.getCacheInputs();
+            // 나눠 쓰는 풀(추가 뷰)은 맵을 남기지 못해 매번 구워야 한다 — 그 뷰는 굽지 않고 구름 패스가 끝까지 걷는다.
+            const bool bNeverCached   = cacheInputs == RenderPassCacheInputs::CloudLayer && pool.hasLeases();
+            const bool bEffectOff     = bNeverCached || Internal::isPassEnabledInView( pass, view._settings, _frameSettings, sceneState, bMotionStill ) == false;
+            const bool bKindHidden    = bEffectOff == false && isHiddenKind( info.getRequiredVisibleBatches() );
+            const bool bTransparent   = info.usesTransparentBatch();
+            const bool bSkipCopies    = bTransparent && sceneState._bRefractionBatches == SW_FALSE;
+            const bool bSameInputs    = cacheInputs == RenderPassCacheInputs::CloudLayer ? view._cloudFarPendingSlices == 0 : cacheInputs <= unchangedInputs;
+            const bool bHadOutput     = listCacheValid[passIndex] == SW_TRUE;
+            const bool bCacheValid    = listCacheValid[passIndex] == SW_TRUE && cacheInputs != RenderPassCacheInputs::None && bSameInputs;
+            listCacheValid[passIndex] = SW_FALSE;
             if ( pass._bSelectable == SW_FALSE )
             {
                 // 비활성인 덧그리는 패스는 출력이 그대로라 입력을 필요로 하지 않는다 — 그것만 읽는 사본이 아래에서 빠진다.
@@ -717,8 +771,12 @@ namespace sw
             if ( cacheInputs != RenderPassCacheInputs::None )
             {
                 listCacheValid[passIndex] = SW_TRUE;
+                if ( cacheInputs == RenderPassCacheInputs::CloudLayer )
+                    Internal::selectCloudFarSlice( view, bHadOutput );
                 if ( bCacheValid )
                     view._listPassDisabled[passIndex] = SW_TRUE;
+                else if ( cacheInputs == RenderPassCacheInputs::CloudLayer )
+                    ++result._cloudFarBakedCount;
                 else
                     ++result._skyLUTBakedCount;
             }
@@ -735,6 +793,7 @@ namespace sw
             listCacheValid.assign( listPass.size(), SW_FALSE );
         view._skyLUTInputs   = sceneState._skyLUTInputs;
         view._skyLUTViewProj = viewProj;
+        view._cloudFarInputs = sceneState._cloudFarInputs;
         // 첨부는 도는 패스가 쓸 때만 있다 — 패스의 종류 · 실행 방식을 가리지 않는다. 아무 패스도 쓰지 않은 첨부는 읽는 쪽이 걸지 않는다(`FrameRecorder::registerPassTexture`).
         // 빠진 패스의 출력은 이어서 오래(`TransientAttachmentPool::kIdleFramesBeforeRelease`) 빠져 있으면 놓는다. 놓은 GPU 자원은 백엔드 해제 큐가 앞 프레임들이 끝난 뒤에 지운다.
         const bool bAllocated = makeAttachments( view, aliasPlan );

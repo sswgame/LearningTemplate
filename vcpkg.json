@@ -4,6 +4,10 @@
   "builtin-baseline": "0699a19d0c6386247ce50d4dedbb8217d484d536",
   "dependencies": [
     {
+      "name": "alembic",
+      "platform": "(windows & !uwp) | linux"
+    },
+    {
       "name": "astc-encoder",
       "platform": "windows | (linux & x64)"
     },

@@ -95,11 +95,18 @@ namespace sw
         , _publishedVisibilitySkippedPasses{ 0 }
         , _publishedUnreadCulledPasses{ 0 }
         , _publishedSkyLUTBakedPasses{ 0 }
+        , _publishedCloudFarBakes{ 0 }
+        , _publishedMeshletDraws{ 0 }
+        , _publishedMeshletShadowDraws{ 0 }
+        , _publishedVirtualShadowPages{ 0 }
+        , _publishedVirtualShadowPagesDrawn{ 0 }
+        , _publishedStrandHairStrands{ 0 }
         , _publishedViewTransientRebuildCount{}
         , _publishedPSOBaseFallbackBatchesTotal{}
         , _publishedOcclusionTilesBuilt{ 0 }
         , _publishedOcclusionTwoPhase{ 0 }
         , _publishedOcclusionLatePhase{ 0 }
+        , _publishedStrandHairShadowDraws{ 0 }
     {
     }
 
@@ -419,6 +426,7 @@ namespace sw
         // 그림자 배치도 패킷으로만 온다. 맞바꾸기라 지난 프레임의 저장소가 패킷으로 돌아간다.
         std::swap( _state._frameShadow, packet._shadow );
         applyFrameShadow();
+        prepareVirtualShadow( packet ); // 페이지 원소를 타일 원소 뒤에 붙이므로 라이트 버퍼를 채우기 앞이다
         // 씬의 모든 라이트다. 방향광과 점광이 한 버퍼에 섞여 올라가고 포워드와 디퍼드가 같이 읽는다. 점광 · 스폿 그림자 타일은 그 뒤에 붙는다.
         // 비어 있으면 셰이더는 앰비언트만 더한다 — 라이트 컴포넌트가 없는 씬은 어둡다(키 라이트로 대신 비추지 않는다).
         {
@@ -429,6 +437,7 @@ namespace sw
             std::swap( _state._listFrameDecal, packet._listDecal ); // 맞바꾸기 — 지난 프레임의 저장소가 패킷으로 돌아간다
             std::swap( _state._listFrameLocalFogVolume, packet._listLocalFogVolume );
             std::swap( _state._listFrameSmokeHole, packet._listSmokeHole );
+            std::swap( _state._listFrameStrandHair, packet._listStrandHair );
             _state._lightBuffer.populate( packet._listLight, _state._frameShadow._listTileElement, packet._listMaskVolume, packet._pLightProbe, _state._listFrameRealtimeProbe.empty() == false );
         }
 
@@ -563,6 +572,7 @@ namespace sw
         // 모프 풀 오프셋은 배치 테이블에 실려 업로드 시점에 완성되어 있어야 한다.
         _passExecutor.getFramePassRecorder().prepareMeshMorphPool( phase );
         _state._gpuScene.setVertexPoolEnabled( _state._settings._bVertexPool != SW_FALSE );
+        _state._gpuScene.setMeshletCulling( _state._settings._bMeshletCulling != SW_FALSE );
         _state._gpuScene.upload( phase, engine::getSubsystem<EngineConfig>()._render._meshPoolMaxVertices );
     }
 
@@ -841,6 +851,12 @@ namespace sw
         _publishedOcclusionTilesBuilt.store( _state.getMainView()._bOcclusionTilesThisFrame == SW_TRUE ? 1u : 0u );
         _publishedOcclusionTwoPhase.store( _passExecutor.getFramePassRecorder().isTwoPhaseOcclusionEnabled() ? 1u : 0u );
         _publishedOcclusionLatePhase.store( _passExecutor.getFramePassRecorder().hasLatePhaseRun() ? 1u : 0u );
+        _publishedMeshletDraws.store( _passExecutor.getMeshletDrawCount() );
+        _publishedMeshletShadowDraws.store( _passExecutor.getMeshletShadowDrawCount() );
+        _publishedVirtualShadowPages.store( _state._virtualShadow.getResidentPageCount() );
+        _publishedVirtualShadowPagesDrawn.store( static_cast<uint32>( _state._virtualShadow.getPageDraws().size() ) );
+        _publishedStrandHairStrands.store( _state._strandHairRenderer.computeSimulatedStrandCount() );
+        _publishedStrandHairShadowDraws.store( _state._strandHairRenderer.getShadowDrawCount() );
         _lastPendingPSOBatchCount = _passExecutor.getPendingPSOBatchCount();
         _publishedPSOBaseFallbackBatches.store( _passExecutor.getBaseFallbackPSOBatchCount() );
         _publishedPSOBaseFallbackBatchesTotal.add( _passExecutor.getBaseFallbackPSOBatchCount() );
@@ -962,6 +978,12 @@ namespace sw
         sceneState._skyLUTInputs._arrAtmosphere[2] = _state._frameSky._atmosphereGeometry;
         sceneState._skyLUTInputs._arrAtmosphere[3] = _state._frameSky._groundIntensity;
         sceneState._skyLUTInputs._toLight          = float4{ lightDir._x, lightDir._y, lightDir._z, 0.0f };
+        const Duration materialClock               = Duration::fromSeconds( _state._gpuScene.getVertexAnimationTime() ); // 셰이더의 g_SwMaterialTime 과 같은 값
+        // 먼 구름 맵의 폭은 파이프라인 XML 의 첨부가 정본이다. 패스가 없는 파이프라인은 0(맵을 굽지 않는다).
+        const RenderGraphPassDesc*  pCloudFarPass = _pipelineResource.findUniquePass<RenderPassKind::CloudFarBake>();
+        const RenderPassAttachment* pCloudFarMap  = pCloudFarPass != nullptr ? _pipelineResource.getDesc().findAttachment( pCloudFarPass->_listOutput[0] ) : nullptr;
+        const uint32                cloudFarWidth = pCloudFarMap != nullptr ? pCloudFarMap->_width : 0u;
+        sceneState._cloudFarInputs                = CloudFarInputs::make( _state._frameSky, _state._frameLight._colorAmbient, lightDir, materialClock, cloudFarWidth );
         // 볼륨 안개 — 파이프라인의 froxel 패스와 그 PSO 가 있어야 켠다(없으면 상태가 이유를 낸다). 추가 뷰는 고르기에서 뺀다(`prepareExtraView`).
         const RenderGraphPassDesc* pFogVolumePass = _pipelineResource.findUniquePass<RenderPassKind::VolumetricFog>();
         const bool                 bFogPassReady  = pFogVolumePass != nullptr && _psoManager.getPassPSO( *pFogVolumePass ) != nullptr;
@@ -1009,6 +1031,7 @@ namespace sw
         _publishedVisibilitySkippedPasses.store( selection._visibilitySkippedCount );
         _publishedUnreadCulledPasses.store( selection._unreadCulledCount );
         _publishedSkyLUTBakedPasses.store( selection._skyLUTBakedCount );
+        _publishedCloudFarBakes.fetch_add( selection._cloudFarBakedCount );
         if ( selection._bTargetsRebound == SW_TRUE || selection._bTargetsChanged == SW_TRUE )
             publishRenderTargets();
         if ( selection._bTargetsChanged == SW_TRUE )
@@ -1402,10 +1425,14 @@ namespace sw
         // 점광 · 스폿 컬링 슬롯은 캐스케이드 슬롯 뒤다. 잡아 둔 칸(`_listLocalShadowCullInput`) 수만큼 슬롯을 지켜 빛이 들고 나도 슬롯 수가 흔들리지 않는다.
         _state._localShadowCullSlotBase = _state._cascadeCullSlotBase + _state._cascadeCullCount;
         _state._localShadowCullCount    = prepareLocalShadowCullInputs();
-        // 비 가림 맵의 컬링 슬롯은 맨 뒤다 — 맵을 그리는 프레임만 하나 늘린다.
+        // 비 가림 맵의 컬링 슬롯은 그 뒤다 — 맵을 그리는 프레임만 하나 늘린다.
         const uint32 rainCullSlot = _state._localShadowCullSlotBase + static_cast<uint32>( _state._listLocalShadowCullInput.size() );
         _state._rainOcclusion.setCullSlot( rainCullSlot );
-        assignCullSlotVisibility( rainCullSlot + ( _state._rainOcclusion.isActive() ? 1u : 0u ) );
+        // 가상 그림자 페이지의 컬링 슬롯은 맨 뒤다(레벨마다 하나) — 그릴 페이지가 있는 프레임만 늘린다.
+        const uint32 pageCullSlot = rainCullSlot + ( _state._rainOcclusion.isActive() ? 1u : 0u );
+        _state._virtualShadow.setCullSlotBase( pageCullSlot );
+        const bool bHasPageDraws = _state._virtualShadow.getPageDraws().empty() == false;
+        assignCullSlotVisibility( pageCullSlot + ( bHasPageDraws ? VirtualShadowClipmap::kLevelCount : 0u ) );
     }
 
     void FrameRenderer::assignCullSlotVisibility( uint32 slotCount )
@@ -1450,6 +1477,11 @@ namespace sw
         // 비 가림 맵은 보이는 물체가 비를 막으므로 메인 패스 비트를 본다(그림자만 드리우는 대역은 막지 않는다). 뷰에 매이지 않은 맵이라 레이어는 모두다.
         if ( _state._rainOcclusion.isActive() )
             setSlot( _state._rainOcclusion.getCullSlot(), GPUCullSlotVisibility::makeView( GPUInstance::Flag::MainPass, GPUInstance::kAllLayers ) );
+        for ( uint32 level = 0; level < VirtualShadowClipmap::kLevelCount; ++level )
+        {
+            if ( _state._virtualShadow.isLevelDrawn( level ) )
+                setSlot( _state._virtualShadow.getCullSlot( level ), GPUCullSlotVisibility::makeShadow( mainShadow._arrCascadeTile[0]._lightingChannels ) );
+        }
         _state._gpuScene.setCullSlots( listSlot );
     }
 
@@ -1464,6 +1496,42 @@ namespace sw
         const RHIPipelineStateHandle shadowPSO   = FrameRainOcclusion::findShadowPSO( _psoManager, _pipelineResource, pShadowPass );
         const RHIFormat              depthFormat = shadowPSO != nullptr ? _psoManager.getCache().findDepthStencilFormat( shadowPSO ) : RHIFormat::Unknown;
         _state._rainOcclusion.beginFrame( _pDevice, packet._rainOcclusion, packet._cameraPosition, depthFormat, bWet || bParticles, bParticles );
+    }
+
+    void FrameRenderer::prepareVirtualShadow( const RenderFramePacket& packet )
+    {
+        // 페이지는 컬링 뷰의 간접 인자로 그리고 셰이더는 bindless 번호로 읽는다 — 둘이 없는 백엔드는 끈다(캐스케이드만 쓴다).
+        const bool bSupported = _pDevice != nullptr && _pDevice->supportsNativeBindlessSampling() && _passExecutor.getFramePassRecorder().usesGPUGeneratedCommands();
+        const bool bEnabled   = bSupported && _state._settings._bVirtualShadowMap != SW_FALSE;
+
+        // 지난 프레임 깊이의 타일 — 고운 레벨의 페이지를 보이는 곳으로 거른다. 입력이 사는 동안 잡는다.
+        const shared_ptr<const OcclusionTileSnapshot> pDepthTiles = _passExecutor.getOcclusionSnapshot();
+
+        VirtualShadowInput        input{};
+        const VirtualShadowInput* pInput      = nullptr;
+        RHIFormat                 depthFormat = RHIFormat::Unknown;
+        const ViewShadowData&     shadow      = _state.getMainView()._shadow;
+        const bool                bHasSun     = shadow._cascadeCount > 0 && shadow._shadowParams._y > 0.0f;
+        if ( bEnabled && bHasSun )
+        {
+            const RenderGraphPassDesc*   pShadowPass = nullptr;
+            const RHIPipelineStateHandle shadowPSO   = FrameRainOcclusion::findShadowPSO( _psoManager, _pipelineResource, pShadowPass );
+            if ( shadowPSO != nullptr && _psoManager.getEnginePSO( RenderPassKind::VirtualShadowPageClear ) != nullptr )
+            {
+                const float4 column = shadow._lightViewProj.getColumn( 0 );
+                const float3 scale{ column._x, column._y, column._z };
+                depthFormat           = _psoManager.getCache().findDepthStencilFormat( shadowPSO );
+                input._lightViewProj  = shadow._lightViewProj;
+                input._cameraViewProj = packet._viewProj;
+                input._cameraPosition = packet._cameraPosition;
+                // 마지막 캐스케이드의 깊이 끝. 직교 카메라는 끝이 없어 방향광 볼륨의 폭이 상한이다.
+                input._shadowDistance   = MathUtil::min( shadow._arrCascade[shadow._cascadeCount - 1]._w, 2.0f / MathUtil::max( scale.getLength(), MathUtil::kEpsilon ) );
+                input._staticGeneration = _state._gpuScene.getStaticShadowGeneration();
+                input._pDepthTiles      = pDepthTiles.get();
+                pInput                  = &input;
+            }
+        }
+        _state._virtualShadow.beginFrame( _pDevice, bEnabled, pInput, depthFormat, _state._frameShadow._listTileElement );
     }
 
     uint32 FrameRenderer::prepareLocalShadowCullInputs()
@@ -1920,6 +1988,7 @@ namespace sw
         }
         static void releaseLightBuffer( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._lightBuffer.release( pDevice ); }
         static void releaseRainOcclusion( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._rainOcclusion.release( pDevice ); }
+        static void releaseVirtualShadow( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._virtualShadow.release( pDevice ); }
         // 볼륨 안개는 froxel 패스 둘(뷰 그래프)이 그린다. 켤지는 패스 고르기(`prepareViewPassSceneState`)가, 지역 볼륨 버퍼는 주 시점 뷰-투영이 정해진 뒤(`uploadLocalFogVolumes`)가 올린다.
         static void releaseVolumetricFog( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._localFogVolumeBuffer.release( pDevice ); }
         static void releaseRealtimeProbes( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._probeUpdater.release( pDevice ); }
@@ -1990,11 +2059,38 @@ namespace sw
                                                   renderer._passExecutor.getFramePassRecorder().makeVFXSimulationInput() );
         }
         static void releaseParticles( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._particleRenderer.release( pDevice ); }
+        static void warmStrandHair( FrameRenderer& renderer, vector<RHIPipelineStateDesc>& inoutListDesc )
+        {
+            // 가닥 머리카락 PSO 는 불투명 패스 PSO 의 서술 위에 짓는다(디퍼드는 ForwardOnlyOpaque).
+            RHIPipelineStateDesc opaqueDesc{};
+            const bool           bHasOpaqueDesc = renderer._psoManager.getCache().findDesc( renderer._psoManager.getEnginePSO( RenderPassKind::ForwardOpaque ), opaqueDesc ) ||
+                                        renderer._psoManager.getCache().findDesc( renderer._psoManager.getEnginePSO( RenderPassKind::ForwardOnlyOpaque ), opaqueDesc );
+            if ( bHasOpaqueDesc )
+                inoutListDesc.push_back( StrandHairRenderer::makePSODesc( opaqueDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderStrandHair.get() ) );
+            for ( const RenderGraphPassDesc& pass : renderer._pipelineResource.getDesc()._listPass )
+            {
+                const bool           bDepthPass = pass._type == RenderPassKind::Shadow || pass._type == RenderPassKind::DepthPrepass;
+                RHIPipelineStateDesc passDesc{};
+                if ( bDepthPass && renderer._psoManager.getCache().findDesc( renderer._psoManager.getPassPSO( pass ), passDesc ) )
+                    inoutListDesc.push_back( StrandHairRenderer::makeDepthPSODesc( passDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderStrandHairDepth.get() ) );
+            }
+        }
+        static void preRenderStrandHair( FrameRenderer& renderer, const RHIUploadPhase& phase )
+        {
+            // 그룸 버퍼 · PSO 를 기록 전에 갖춘다. 끄면 그룸이 없는 것과 같아 버퍼를 놓는다.
+            FrameRenderState& state = renderer._state;
+            if ( state._settings._bStrandHair == SW_FALSE )
+                state._listFrameStrandHair.clear();
+            state._strandHairRenderer.ensurePSO( renderer._psoManager, renderer._pipelineResource.getDesc()._listPass, state._listFrameStrandHair.empty() == false );
+            state._strandHairRenderer.prepareFrame( phase, state._listFrameStrandHair, state._materialGlobals._environment._w, state._materialGlobals._wind );
+        }
+        static void releaseStrandHair( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._strandHairRenderer.release( pDevice ); }
 
         // clang-format off
         static constexpr Row kArrRow[] = {
             { nullptr,                    nullptr,              &beginLightBuffer,    nullptr,             &releaseLightBuffer, nullptr }, // LightBuffer
             { nullptr,                    nullptr,              nullptr,              nullptr,             &releaseRainOcclusion, nullptr }, // RainOcclusion
+            { nullptr,                    nullptr,              nullptr,              nullptr,             &releaseVirtualShadow, nullptr }, // VirtualShadow
             { nullptr,                    nullptr,              nullptr,              nullptr,             &releaseVolumetricFog, nullptr }, // VolumetricFog
             { nullptr,                    nullptr,              nullptr,              nullptr,             &releaseRealtimeProbes, &discardRealtimeProbeHistory }, // RealtimeProbes(갖추기는 beginLightBuffer)
             { nullptr,                    nullptr,              nullptr,              nullptr,             &releaseLensFlare, nullptr }, // LensFlare
@@ -2008,6 +2104,7 @@ namespace sw
             { nullptr,                    &warmTextureLayerBake, nullptr,             nullptr,             nullptr, nullptr }, // TextureLayerBake
             { nullptr,                    nullptr,              nullptr,              &preRenderCanvas,    &releaseCanvas, nullptr }, // Canvas
             { nullptr,                    &warmParticles,       nullptr,              &preRenderParticles, &releaseParticles, nullptr }, // Particles
+            { nullptr,                    &warmStrandHair,      nullptr,              &preRenderStrandHair, &releaseStrandHair, nullptr }, // StrandHair
         };
         // clang-format on
     };

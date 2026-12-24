@@ -20,6 +20,11 @@ namespace sw
 
 namespace sw::editor
 {
+    struct RawImageData;
+} // namespace sw::editor
+
+namespace sw::editor
+{
     /** @brief 외곽선 두께 모드입니다. MToon 의 outlineWidthMode 에 해당합니다. */
     enum class ToonOutlineMode : uint8
     {
@@ -102,10 +107,20 @@ namespace sw::editor
 
         /**
          * @brief 엔진 툰 머티리얼을 템플릿으로 @p desc 의 값을 넣은 `.material` 문자열을 만듭니다. 템플릿을 파싱하지 못하거나 템플릿에 쓸 프로퍼티가 없으면 빈 문자열입니다.
-         * @param listTexturePath glTF 텍스처 번호에서 에셋 경로(DDS)로의 대응입니다. 비어 있는 항목은 그 텍스처가 없는 것으로 씁니다.
+         * @param listTexturePath glTF 텍스처 번호에서 색 텍스처 에셋 경로(DDS)로의 대응입니다. 비어 있는 항목은 그 텍스처가 없는 것으로 씁니다.
+         * @param listNormalPath 같은 번호의 노멀 쓰임 경로입니다.
+         * @param maskPath `packMaskImage` 로 합친 마스크의 경로입니다. 비면 마스크가 없는 머티리얼입니다.
          * @param templateText 툰 머티리얼 템플릿의 글입니다(`EngineDefaultAssets::_toonMaterialTemplate`). 부르는 쪽이 모델마다 한 번 읽어 머티리얼마다 넘긴다 — 머티리얼마다 읽으면 같은 파일을 머티리얼 수만큼 연다.
          */
-        static string makeMaterialXML( const ToonMaterialDef& desc, const vector<string>& listTexturePath, string_view templateText );
+        static string makeMaterialXML( const ToonMaterialDef& desc, const vector<string>& listTexturePath, const vector<string>& listNormalPath, string_view maskPath,
+                                       string_view templateText );
+
+        /**
+         * @brief 마스크 셋을 `toon.hlsl` 의 `_toonMaskMap` 한 장으로 합칩니다 — r = 셰이딩 시프트의 r, g = 외곽선 두께의 g, b = UV 애니메이션의 b, a = 255.
+         * @details 없는 원본의 채널은 셰이더가 마스크 없이 내던 값(r 0 · g 1 · b 1)입니다. 크기는 가장 큰 원본이고 작은 원본은 최근접으로 늘립니다.
+         * @return 셋 다 없으면 false 입니다(@p outMask 는 빕니다).
+         */
+        [[nodiscard]] static bool packMaskImage( const RawImageData* pShift, const RawImageData* pOutline, const RawImageData* pUVMask, RawImageData& outMask );
     };
 
     /**

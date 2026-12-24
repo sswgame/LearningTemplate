@@ -15,7 +15,7 @@ SW_ROOT_CONSTANTS_BEGIN
 SW_ROOT_CONSTANTS_END
 
 SW_DECLARE_RW_STRUCTURED_BUFFER( float2, g_HZBRW, 0 );
-SW_DECLARE_RW_STRUCTURED_BUFFER( float, g_OcclusionTilesRW, 1 );
+SW_DECLARE_RW_STRUCTURED_BUFFER( float2, g_OcclusionTilesRW, 1 ); // (최소, 최대) 깊이 — 최소는 가상 그림자의 페이지 마킹이 읽는다
 
 /// 텍셀 하나가 16 px 인 밉 — C++ `HZBLayout::kTileMip`.
 static const uint kTileMip = SW_HZB_TILE_MIP;
@@ -56,5 +56,5 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
     // 타일 격자는 텍스처 크기에서, 밉은 사각형 크기에서 나온다 — 사각형 밖 타일은 아무것도 가리지 않는다(깊이 1 — 컬링 자리표와 같은 값).
     const bool bTile = mip == kTileMip && texel.x < SW_ROOT( g_Root )._tileColumns && texel.y < SW_ROOT( g_Root )._tileRows;
     if ( bTile )
-        g_OcclusionTilesRW[texel.y * SW_ROOT( g_Root )._tileColumns + texel.x] = bInMip ? minMax.y : 1.0f;
+        g_OcclusionTilesRW[texel.y * SW_ROOT( g_Root )._tileColumns + texel.x] = bInMip ? minMax : float2( 1.0f, 1.0f );
 }

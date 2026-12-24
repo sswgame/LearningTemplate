@@ -37,6 +37,7 @@
 	</_listAttachment>
 	<_listPass>
 		<RenderGraphPassDesc _name="CloudShadow" _op="Remove" />
+		<RenderGraphPassDesc _name="CloudFarBake" _op="Remove" />
 		<RenderGraphPassDesc _name="VolumetricClouds" _op="Remove" />
 		<RenderGraphPassDesc _name="VolumetricFog" _op="Remove" />
 		<RenderGraphPassDesc _name="VolumetricFogIntegrate" _op="Remove" />
