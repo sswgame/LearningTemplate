@@ -4,7 +4,11 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/String/StringBuilder.h"
 
+#include "Game/Framework/Kits/Feature/Online/Mailbox/Server/MailboxKitConfig.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "Game/Framework/Runtime/Online/Mail/Server/ServiceMail.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
@@ -13,6 +17,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw
 {
@@ -38,15 +43,18 @@ namespace sw
                 view._titleKey       = record._message._titleKey;
                 view._body           = record._message._body;
                 view._senderName     = record._message._senderName;
-                view._created        = record._message._created;
+                view._created        = ServiceMail::getArrivalTime( record._message );
                 view._expires        = record._message._expires;
                 view._state          = record._state;
                 view._bLiteralText   = record._message._bLiteralText;
                 view._listAttachment = record._message._listAttachment;
+                view._feeDue         = record._message._feeDue;
                 return view;
             }
 
             static bool isExpired( const ServiceMailMessage& message, UnixMilliseconds now ) { return message._expires.count() > 0 && message._expires <= now; }
+            /** @brief 아직 배송 중이면 true 입니다. 받는 쪽에는 없는 우편처럼 답한다. */
+            static bool isInTransit( const ServiceMailMessage& message, UnixMilliseconds now ) { return message._available > now; }
 
             /** @brief 우편 하나를 읽어 해독합니다. 받는 계정 확인도 포함합니다. */
             static MailboxServiceResult readMail( IServiceStoreConnection& connection, uint64 accountID, string_view mailKey, ServiceMailRecord& outRecord )
@@ -170,8 +178,9 @@ namespace sw
                                   const ILedgerPolicy& ledgerPolicy, MailboxClaimReply& inoutReply, MailboxServiceResult& inoutFirstFailure )
             {
                 ServiceMailRecord mail;
-                const bool        bClaimable = ServiceMail::decodeRecord( record, mail ) && mail._state != ServiceMailState::Claimed && mail._message._listAttachment.empty() == false &&
-                                        isExpired( mail._message, now ) == false;
+                // 착불은 모두 받기로 받지 않는다. 요금을 내는 데 동의를 따로 받는다
+                const bool bClaimable = ServiceMail::decodeRecord( record, mail ) && mail._state != ServiceMailState::Claimed && mail._message._listAttachment.empty() == false &&
+                                        isExpired( mail._message, now ) == false && isInTransit( mail._message, now ) == false && mail._message._feeDue._amount == 0;
                 if ( bClaimable == false )
                     return;
                 MailboxClaimInput input;
@@ -210,26 +219,38 @@ namespace sw
                 const bool bEscrowed = mail._message._fundingHolder._kind != LedgerHolderKind::Mint && mail._message._listAttachment.empty() == false;
                 if ( bEscrowed == false )
                     return true;
-                const LedgerHolder escrow                  = ServiceMail::makeEscrowHolder( mailKey );
-                outbReturned                               = mail._message._expiryAction == ServiceMailExpiryAction::ReturnToSender;
-                outbDiscarded                              = outbReturned == false;
-                const LedgerHolder                  target = outbReturned ? mail._message._fundingHolder : LedgerHolder::makeSink();
+                outbReturned  = mail._message._expiryAction == ServiceMailExpiryAction::ReturnToSender;
+                outbDiscarded = outbReturned == false;
+                if ( stageEscrowRelease( connection, mail, mailKey, outbReturned, now, inoutTransaction, outListChange ) == false )
+                    return false;
+                outbDiscarded = outbReturned == false; // 돌려줄 계정이 지워졌으면 소각으로 바뀐다
+                return true;
+            }
+
+            /**
+             * @brief 맡긴 첨부를 보낸 계정에 돌려주거나(@p inoutbReturn) 소각하는 분개를 붙입니다. 만료와 돌려보내기가 같은 분개 키를 써 한 번만 움직입니다.
+             * @details 돌려줄 계정이 탈퇴로 지워졌으면 소각하고 @p inoutbReturn 을 끕니다.
+             */
+            [[nodiscard]] static bool stageEscrowRelease( IServiceStoreConnection& connection, const ServiceMailRecord& mail, string_view mailKey, bool& inoutbReturn, UnixMilliseconds now,
+                                                          ServiceTransaction& inoutTransaction, vector<LedgerBalanceChange>& outListChange )
+            {
+                const LedgerHolder                  escrow = ServiceMail::makeEscrowHolder( mailKey );
+                const LedgerHolder                  target = inoutbReturn ? mail._message._fundingHolder : LedgerHolder::makeSink();
                 static const MailReturnLedgerPolicy s_returnPolicy;
                 LedgerTransferRequest               request{ s_returnPolicy };
                 if ( LedgerJournalKey::makeFromToken( "mail.expire", escrow._escrowToken, request._journalKey ) == false )
                     return false;
-                request._reason         = outbReturned ? "mail.return" : "mail.expire";
+                request._reason         = inoutbReturn ? "mail.return" : "mail.expire";
                 request._time           = now;
                 request._instigatorKind = LedgerInstigatorKind::System;
                 if ( ServiceMail::addAttachmentLegs( mail._message._listAttachment, escrow, target, request ) == false )
                     return false;
                 LedgerTransferResult serviceResult;
                 LedgerResult         staged = Ledger::stageTransfer( connection, request, inoutTransaction, serviceResult );
-                if ( staged == LedgerResult::AccountDeleted && outbReturned )
+                if ( staged == LedgerResult::AccountDeleted && inoutbReturn )
                 {
                     // 보낸 계정이 탈퇴로 지워졌다 — 돌려줄 곳이 없으므로 버리는 만료와 같이 소각한다(같은 분개 키)
-                    outbReturned    = false;
-                    outbDiscarded   = true;
+                    inoutbReturn    = false;
                     request._reason = "mail.expire";
                     for ( LedgerPosting& posting : request._listPosting )
                     {
@@ -239,7 +260,7 @@ namespace sw
                 }
                 if ( staged != LedgerResult::Ok || serviceResult._bReplayed == SW_TRUE )
                     return false;
-                if ( outbReturned )
+                if ( inoutbReturn )
                     serviceResult.appendAccountChanges( outListChange );
                 return true;
             }
@@ -258,7 +279,7 @@ namespace sw
                 }
                 if ( mail._message._expires.count() > 0 )
                     inoutTransaction.erase( ServiceMail::getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( mail._message._expires, record._key ) );
-                inoutTransaction.erase( ServiceMail::getNotificationTable(), ServiceTTLRule::makeTTLIndexKey( mail._message._created, record._key ) ); // 알림 키는 만든 시각 + 우편 키다
+                inoutTransaction.erase( ServiceMail::getNotificationTable(), ServiceTTLRule::makeTTLIndexKey( ServiceMail::getArrivalTime( mail._message ), record._key ) ); // 알림 키는 도착 시각 + 우편 키다
                 const bool bEscrowed = mail._state != ServiceMailState::Claimed && mail._message._fundingHolder._kind != LedgerHolderKind::Mint && mail._message._listAttachment.empty() == false;
                 if ( bEscrowed == false )
                     return true;
@@ -322,8 +343,8 @@ namespace sw
                 SW_LOG_ERROR_ID( "MailboxStoreLogic.MailUnreadable", "Mail '%#' is unreadable", record._key );
                 continue;
             }
-            if ( MailboxStoreLogicInternal::isExpired( mail._message, now ) )
-                continue; // 곧 정리될 우편이므로 목록에는 보이지 않는다
+            if ( MailboxStoreLogicInternal::isExpired( mail._message, now ) || MailboxStoreLogicInternal::isInTransit( mail._message, now ) )
+                continue; // 곧 정리될 우편과 배송 중인 소포는 목록에 보이지 않는다
             mail._mailKey = record._key;
             outReply._listMail.push_back( MailboxStoreLogicInternal::makeView( mail ) );
         }
@@ -362,6 +383,8 @@ namespace sw
             const MailboxServiceResult read = MailboxStoreLogicInternal::readMail( attempt, input._accountID, mailKey, mail );
             if ( read != MailboxResult::Ok )
                 return read;
+            if ( MailboxStoreLogicInternal::isInTransit( mail._message, input._now ) )
+                return MailboxServiceResult::fail( OnlineError::kNotFound );
             if ( mail._state == ServiceMailState::Claimed )
                 return MailboxResult::AlreadyClaimed;
             if ( MailboxStoreLogicInternal::isExpired( mail._message, input._now ) )
@@ -389,9 +412,15 @@ namespace sw
                 request._instigatorKind = LedgerInstigatorKind::Player;
                 if ( ServiceMail::addAttachmentLegs( mail._message._listAttachment, funding, LedgerHolder::makeAccount( input._accountID ), request ) == false )
                     return MailboxStoreLogicInternal::toResult( LedgerResult::Invalid );
+                const LedgerAssetAmount& due = mail._message._feeDue;
+                if ( due._amount > 0 ) // 착불 요금은 첨부와 같은 분개로 낸다(금화를 받아 그 금화로 내도 순변화로 맞는다)
+                    request.addPosting( LedgerHolder::makeAccount( input._accountID ), LedgerHolder::makeSink(), due._assetID, due._amount );
                 const LedgerResult staged = Ledger::stageTransfer( attempt, request, transaction, serviceResult );
                 if ( staged != LedgerResult::Ok )
                 {
+                    const bool bFeeShort = due._amount > 0 && serviceResult._failedPostingIndex == static_cast<int32>( request._listPosting.size() ) - 1;
+                    if ( staged == LedgerResult::InsufficientFunds && bFeeShort )
+                        return MailboxResult::NotEnoughFunds;
                     if ( staged == LedgerResult::InsufficientFunds )
                         SW_LOG_ERROR_ID( "MailboxStoreLogic.MailEscrowHoldsLess", "Mail '%#' escrow holds less than its attachments", mailKey );
                     return MailboxStoreLogicInternal::toResult( staged );
@@ -483,6 +512,230 @@ namespace sw
         } );
     }
 
+    const ServiceRecordTable<MailboxParcelQuotaRecord>& MailboxStoreLogic::getParcelQuotaTable()
+    {
+        static const ServiceRecordTable<MailboxParcelQuotaRecord> s_table{ "mail_parcel_quota" };
+        return s_table;
+    }
+
+    MailboxServiceResult MailboxStoreLogic::sendParcel( IServiceStoreConnection& connection, const MailboxParcelRequest& request, const MailboxParcelInput& input,
+                                                        const ILedgerPolicy& ledgerPolicy, MailboxParcelReply& outReply )
+    {
+        static constexpr int64 kMillisecondsPerDay = 24ll * 60 * 60 * 1000;
+
+        outReply                                  = MailboxParcelReply{};
+        const MailboxParcelPolicy&    policy      = input._policy;
+        const int32                   itemCount   = static_cast<int32>( request._listAttachment.size() );
+        const bool                    bCountOk    = 0 < itemCount && itemCount <= ServiceMailConstant::kMaxAttachmentCount;
+        const bool                    bShapeOk    = bCountOk && request._recipientName.empty() == false;
+        const bool                    bKeyOk      = input._keyHigh != 0 || input._keyLow != 0;
+        const optional<LedgerAssetID> feeCurrency = LedgerAssetID::tryParse( policy._feeCurrency );
+        if ( feeCurrency.has_value() == false )
+            return MailboxServiceResult::fail( OnlineError::kUnavailable );
+        if ( bShapeOk == false || bKeyOk == false )
+            return MailboxServiceResult::fail( OnlineError::kInvalidRequest );
+        for ( const LedgerAssetAmount& attachment : request._listAttachment )
+        {
+            if ( attachment._assetID.isValidAmount( attachment._amount ) == false )
+                return MailboxServiceResult::fail( OnlineError::kInvalidRequest );
+            if ( ledgerPolicy.isTransferable( attachment._assetID.getText() ) == false )
+                return MailboxResult::NotTradable;
+        }
+        const bool             bInsured  = request._bInsured == SW_TRUE;
+        const int64            fee       = policy._baseFee + policy._attachmentFee * itemCount + ( bInsured ? policy._insuranceFee : 0 );
+        const bool             bDue      = request._bCashOnDelivery == SW_TRUE && fee > 0;
+        const bool             bLost     = bInsured == false && input._lossRoll < policy._lossPermille;
+        const UnixMilliseconds available = input._now + policy._deliveryDelay;
+        const LedgerHolder     sender    = LedgerHolder::makeAccount( input._accountID );
+
+        // 토큰에 보낸 계정이 들어가 다른 계정의 같은 멱등 키와 겹치지 않는다
+        string token = "parcel.";
+        ServiceKeyUtil::appendHex64( token, input._accountID );
+        token.push_back( '.' );
+        ServiceKeyUtil::appendHex64( token, input._keyHigh );
+        ServiceKeyUtil::appendHex64( token, input._keyLow );
+
+        bool                       bReplayed = false;
+        const MailboxServiceResult result    = ServiceCommitRunner::run<MailboxServiceResult>( connection, "Mailbox.SendParcel", [&]( ServiceCommitAttempt& attempt ) -> optional<MailboxServiceResult>
+           {
+            bReplayed = false;
+            string                   mailKey;
+            const ServiceStoreResult sent = ServiceMail::readSent( attempt, input._accountID, token, mailKey );
+            if ( sent == ServiceStoreResult::Ok )
+            {
+                bReplayed = true; // 이미 보냈다. 상한을 세지 않고 분실도 다시 정하지 않는다
+                return MailboxServiceResult{ MailboxResult::Ok };
+            }
+            if ( sent != ServiceStoreResult::NotFound )
+                return MailboxServiceResult::fail( OnlineError::kUnavailable );
+
+            AccountIdentity          recipient;
+            const ServiceStoreResult found = input._nameIndex.readIdentityByDisplayName( attempt, request._recipientName, recipient );
+            if ( found != ServiceStoreResult::Ok && found != ServiceStoreResult::NotFound )
+                return MailboxServiceResult::fail( OnlineError::kUnavailable );
+            const bool bNoRecipient = recipient._accountID == kInvalidAccountID || recipient._accountID == input._accountID;
+            if ( found == ServiceStoreResult::NotFound || bNoRecipient )
+                return MailboxResult::UnknownRecipient;
+            if ( input._pBlockList != nullptr )
+            {
+                AccountBlockState        blockState = AccountBlockState::Unknown;
+                const ServiceStoreResult blockRead  = input._pBlockList->readBlockState( attempt, recipient._accountID, input._accountID, blockState );
+                if ( blockRead != ServiceStoreResult::Ok || blockState == AccountBlockState::Unknown )
+                    return MailboxServiceResult::fail( OnlineError::kUnavailable ); // 모르면 보내지 않는다
+                if ( blockState == AccountBlockState::Blocked )
+                    return MailboxResult::RecipientRefused;
+            }
+
+            const string             quotaKey = ServiceKeyUtil::makeHex64( input._accountID );
+            const int64              day      = input._now.count() / kMillisecondsPerDay;
+            MailboxParcelQuotaRecord quota;
+            uint64                   quotaVersion = ServiceRecord::kAbsentVersion;
+            ServiceRecord            quotaRaw;
+            const ServiceStoreResult quotaRead = attempt.readRecord( getParcelQuotaTable(), quotaKey, quotaRaw );
+            if ( quotaRead == ServiceStoreResult::Ok )
+            {
+                if ( getParcelQuotaTable().decode( quotaRaw, quota ) == false )
+                    return MailboxServiceResult::fail( OnlineError::kUnavailable );
+                quotaVersion = quotaRaw._version;
+            }
+            else if ( quotaRead != ServiceStoreResult::NotFound )
+            {
+                return MailboxServiceResult::fail( OnlineError::kUnavailable );
+            }
+            if ( quota._day != day )
+            {
+                quota._day   = day;
+                quota._count = 0;
+            }
+            if ( quota._count >= policy._maxSendPerDay )
+                return MailboxResult::SendLimitReached;
+            ++quota._count;
+
+            ServiceTransaction transaction;
+            transaction.put( getParcelQuotaTable(), quotaKey, quota, quotaVersion );
+            if ( bLost )
+            {
+                // 잃은 소포: 첨부와 보낸 쪽 요금을 소각하고 보낸 계정에 알림만 보낸다. 알림의 보낸 기록이 재전송을 가린다
+                ServiceMailMessage lostMail   = ServiceMail::makeMintMessage( input._accountID, token, input._now );
+                lostMail._titleKey            = MailboxProtocol::kParcelLostTitleKey;
+                lostMail._available           = available;
+                lostMail._expires             = available + policy._retention;
+                bool               bLostSent  = false;
+                const LedgerResult stagedLost = ServiceMail::stageSend( attempt, lostMail, transaction, mailKey, bLostSent );
+                if ( stagedLost != LedgerResult::Ok || bLostSent )
+                    return MailboxServiceResult::fail( OnlineError::kUnavailable );
+                LedgerTransferRequest burn = LedgerTransferRequest::makeWithoutPolicy();
+                if ( LedgerJournalKey::makeFromToken( "mail.lost", token, burn._journalKey ) == false )
+                    return MailboxServiceResult::fail( OnlineError::kInvalidRequest );
+                burn._reason         = "mail.lost";
+                burn._time           = input._now;
+                burn._instigatorID   = input._accountID;
+                burn._instigatorKind = LedgerInstigatorKind::Player;
+                if ( ServiceMail::addAttachmentLegs( request._listAttachment, sender, LedgerHolder::makeSink(), burn ) == false )
+                    return MailboxServiceResult::fail( OnlineError::kInvalidRequest );
+                if ( bDue == false && fee > 0 )
+                    burn.addPosting( sender, LedgerHolder::makeSink(), *feeCurrency, fee );
+                LedgerTransferResult serviceResult;
+                const LedgerResult   staged = Ledger::stageTransfer( attempt, burn, transaction, serviceResult );
+                if ( staged == LedgerResult::InsufficientFunds )
+                    return MailboxResult::NotEnoughFunds;
+                if ( staged != LedgerResult::Ok )
+                    return MailboxStoreLogicInternal::toResult( staged );
+                const LedgerResult committed = Ledger::commitTransfer( attempt, transaction, burn, serviceResult );
+                if ( committed == LedgerResult::Conflict )
+                    return nullopt;
+                return MailboxStoreLogicInternal::toCommitResult( committed );
+            }
+
+            AccountIdentity senderIdentity;
+            if ( input._nameIndex.readIdentity( attempt, input._accountID, senderIdentity ) != ServiceStoreResult::Ok )
+                return MailboxServiceResult::fail( OnlineError::kUnavailable );
+            ServiceMailMessage message;
+            message._listAttachment     = request._listAttachment;
+            message._titleKey           = MailboxProtocol::kParcelTitleKey;
+            message._senderName         = senderIdentity._displayName;
+            message._idempotencyKey     = token;
+            message._fundingHolder      = sender;
+            message._recipientAccountID = recipient._accountID;
+            message._instigatorID       = input._accountID;
+            message._instigatorKind     = LedgerInstigatorKind::Player;
+            message._created            = input._now;
+            message._available          = available;
+            message._expires            = available + policy._retention;
+            message._expiryAction       = ServiceMailExpiryAction::ReturnToSender;
+            vector<LedgerPosting> listFee;
+            if ( bDue )
+                message._feeDue = LedgerAssetAmount{ *feeCurrency, fee };
+            else if ( fee > 0 )
+                listFee.push_back( LedgerPosting{ sender, LedgerHolder::makeSink(), *feeCurrency, fee } );
+
+            bool               bMailExists = false;
+            const LedgerResult staged      = ServiceMail::stageSend( attempt, message, transaction, mailKey, bMailExists, listFee );
+            if ( staged == LedgerResult::InsufficientFunds )
+                return MailboxResult::NotEnoughFunds;
+            if ( staged != LedgerResult::Ok )
+                return MailboxStoreLogicInternal::toResult( staged );
+            if ( bMailExists )
+                return MailboxServiceResult::fail( OnlineError::kUnavailable ); // 보낸 계정의 기록 없이 받는 쪽 기록만 있을 수 없다(한 트랜잭션)
+            ServiceMail::stageSentMarker( input._accountID, token, mailKey, input._now, transaction );
+            return attempt.commitAnswer( transaction, MailboxServiceResult{ MailboxResult::Ok } );
+        } );
+        outReply._result                     = result._result;
+        if ( result != MailboxResult::Ok )
+            return result;
+
+        outReply._fee     = LedgerAssetAmount{ *feeCurrency, fee };
+        outReply._arrival = bReplayed ? UnixMilliseconds{} : available;
+        vector<LedgerAssetID> listAsset{ *feeCurrency };
+        for ( const LedgerAssetAmount& attachment : request._listAttachment )
+        {
+            if ( VectorUtil::contains( listAsset, attachment._assetID ) == false )
+                listAsset.push_back( attachment._assetID );
+        }
+        for ( const LedgerAssetID& assetID : listAsset )
+        {
+            LedgerBalance balance;
+            if ( Ledger::readBalance( connection, sender, assetID, balance ) == ServiceStoreResult::Ok )
+                outReply._listBalance.push_back( balance ); // 못 읽으면 싣지 않는다. 클라이언트는 다음 조회에서 본다
+        }
+        return result;
+    }
+
+    MailboxServiceResult MailboxStoreLogic::returnParcel( IServiceStoreConnection& connection, uint64 accountID, string_view mailKey, UnixMilliseconds now,
+                                                          vector<LedgerBalanceChange>& outListChange )
+    {
+        outListChange.clear();
+        vector<LedgerBalanceChange> listChange;
+        const MailboxServiceResult  result = ServiceCommitRunner::run<MailboxServiceResult>( connection, "Mailbox.ReturnParcel", [&]( ServiceCommitAttempt& attempt ) -> optional<MailboxServiceResult>
+         {
+            listChange.clear();
+            ServiceMailRecord          mail;
+            const MailboxServiceResult read = MailboxStoreLogicInternal::readMail( attempt, accountID, mailKey, mail );
+            if ( read != MailboxResult::Ok )
+                return read;
+            if ( MailboxStoreLogicInternal::isInTransit( mail._message, now ) )
+                return MailboxServiceResult::fail( OnlineError::kNotFound );
+            const bool bPlayerParcel = mail._message._fundingHolder._kind == LedgerHolderKind::Account && mail._message._listAttachment.empty() == false;
+            if ( mail._state == ServiceMailState::Claimed || bPlayerParcel == false )
+                return MailboxResult::ReturnRefused;
+            if ( MailboxStoreLogicInternal::isExpired( mail._message, now ) )
+                return MailboxResult::Expired; // 만료 정리가 돌려준다
+
+            ServiceTransaction transaction;
+            transaction.erase( ServiceMail::getMailTable(), mail._mailKey, mail._version );
+            if ( mail._message._expires.count() > 0 )
+                transaction.erase( ServiceMail::getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( mail._message._expires, mailKey ) );
+            transaction.erase( ServiceMail::getNotificationTable(), ServiceTTLRule::makeTTLIndexKey( ServiceMail::getArrivalTime( mail._message ), mailKey ) );
+            bool bReturn = true;
+            if ( MailboxStoreLogicInternal::stageEscrowRelease( attempt, mail, mailKey, bReturn, now, transaction, listChange ) == false )
+                return MailboxServiceResult::fail( OnlineError::kUnavailable );
+            return attempt.commitAnswer( transaction, MailboxServiceResult{ MailboxResult::Ok } );
+        } );
+        if ( result == MailboxResult::Ok )
+            outListChange = std::move( listChange );
+        return result;
+    }
+
     ServiceStoreResult MailboxStoreLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now )
     {
         using Internal      = MailboxStoreLogicInternal;
@@ -508,6 +761,11 @@ namespace sw
         const ServiceStoreResult sent = ServiceCommitRunner::erasePrefix( connection, ServiceMail::getSentTable(), prefix );
         if ( sent != ServiceStoreResult::Ok )
             return sent;
+        ServiceTransaction quota;
+        quota.erase( getParcelQuotaTable(), ServiceKeyUtil::makeHex64( accountID ) );
+        const ServiceStoreResult quotaErased = ServiceCommitRunner::commitOnce( connection, quota );
+        if ( quotaErased != ServiceStoreResult::Ok )
+            return quotaErased;
         vector<ServiceMailCampaign> listCampaign;
         const ServiceStoreResult    read = ServiceMailCampaign::listCampaigns( connection, listCampaign );
         if ( read != ServiceStoreResult::Ok )

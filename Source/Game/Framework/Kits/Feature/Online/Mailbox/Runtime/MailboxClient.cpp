@@ -62,6 +62,13 @@ namespace sw
             return;
         VectorUtil::removeAt( _listMail, static_cast<size_t>( *mailIndex ) );
     }
+
+    void MailboxClient::onCallSucceeded( MailboxMethod::ReturnParcel, const MailboxMailRequest& request, const MailboxResultReply& /*reply*/ )
+    {
+        const optional<int32> mailIndex = findMailIndex( request._mailKey );
+        if ( mailIndex.has_value() )
+            VectorUtil::removeAt( _listMail, static_cast<size_t>( *mailIndex ) ); // 돌려보낸 소포는 우편함에 없다
+    }
 } // namespace sw
 
 namespace sw

@@ -8,7 +8,9 @@
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Server/MailboxStoreLogic.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IBalanceChangedListener.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IOfflinePushSink.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 #include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailCampaign.h"
@@ -27,7 +29,8 @@ namespace sw
          * @brief 우편함 키트의 서버 조립입니다.
          */
         // 원장 정책은 필수다. 수령이 계정 상한과 이전 불가 자산을 가르는 기준이라 경제 키트 없이 서면 다른 계정이 맡긴 유료 재화도 받는다.
-        class MailboxOnlineServerKit final : public OnlineServerKit<OnlineKitRequired<const ILedgerPolicy>, OnlineKitOptional<AccountPresence, IBalanceChangedListener, IOfflinePushSink>>
+        class MailboxOnlineServerKit final : public OnlineServerKit<OnlineKitRequired<const ILedgerPolicy>,
+                                                                    OnlineKitOptional<AccountPresence, IBalanceChangedListener, IOfflinePushSink, const IAccountNameIndex, const IAccountBlockList>>
         {
         public:
             MailboxOnlineServerKit()
@@ -48,6 +51,7 @@ namespace sw
                 _settings._maxClaimAllCount                      = kitConfig._maxClaimAllCount;
                 _settings._maxClaimAllScanCount                  = kitConfig._maxClaimAllScanCount;
                 _settings._claimedRetention                      = Duration::fromDays( kitConfig._claimedRetentionDays );
+                _settings._parcel                                = kitConfig._parcel;
                 expected<void> registerServerServiceResult       = registerServerService( context, entry, &_service );
                 if ( registerServerServiceResult.has_value() == false )
                     return registerServerServiceResult;
@@ -62,6 +66,8 @@ namespace sw
                 _settings._pBalanceNotification = interfaces.find<IBalanceChangedListener>(); // 경제 키트(수령 · 만료 반환의 잔액 변경 알림)
                 _settings._pOfflinePush         = interfaces.find<IOfflinePushSink>();        // 라이브 운영 키트(접속하지 않은 계정의 기기 푸시)
                 _settings._pScheduler           = context._pScheduler;                        // 만료 정리를 예약 작업(`mail.sweep`)으로 서버 하나만 돌린다
+                _settings._pNameIndex           = interfaces.find<const IAccountNameIndex>(); // 계정 키트(소포를 받는 사람)
+                _settings._pBlockList           = interfaces.find<const IAccountBlockList>(); // 친구 키트(차단)
                 if ( _service.initialize( *context._pStore, interfaces.get<const ILedgerPolicy>(), _settings, context._metricRegistry ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the mailbox service needs a store, a sweep interval of at least a minute and a claimed-mail retention" } );
                 return {};

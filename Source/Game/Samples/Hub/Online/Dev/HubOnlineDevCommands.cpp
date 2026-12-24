@@ -4,6 +4,7 @@
  */
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/expected.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -68,6 +69,33 @@ namespace sw
                 return DevCommandReply::ok( "hub.online: login sent" );
             }
 
+            static DevCommandResult runSendParcel( const vector<string>& listArgument )
+            {
+                int32      amount          = 0;
+                const bool bCashOnDelivery = listArgument.size() == 3 && listArgument[2] == "cod";
+                const bool bUnknownExtra   = listArgument.size() == 3 && bCashOnDelivery == false;
+                if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, MathUtil::kMaxInt32, amount ) == false || bUnknownExtra )
+                    return DevCommandFailure::invalidArguments();
+                OnlineSessionSubsystem* pSession = nullptr;
+                HubOnlineFlow*          pFlow    = nullptr;
+                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
+                pFlow->requestSendParcel( *pSession, listArgument[0], amount, bCashOnDelivery );
+                return DevCommandReply::ok( "hub.online: parcel sent" );
+            }
+
+            static DevCommandResult runLogout( const vector<string>& /*listArgument*/ )
+            {
+                OnlineSessionSubsystem* pSession = nullptr;
+                HubOnlineFlow*          pFlow    = nullptr;
+                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
+                (void)pSession->get<AccountClient>().logout();
+                return DevCommandReply::ok( "hub.online: logout sent" );
+            }
+
+            static constexpr utf8 kClaimParcelReply[]   = "hub.online: parcel claim asked";
+            static constexpr utf8 kReturnParcelReply[]  = "hub.online: parcel return asked";
             static constexpr utf8 kListMailReply[]      = "hub.online: mail list sent";
             static constexpr utf8 kClaimAllReply[]      = "hub.online: claim sent";
             static constexpr utf8 kTopKillsReply[]      = "hub.online: top scores sent";
@@ -161,6 +189,16 @@ namespace sw
                 return true;
             }
 
+            [[nodiscard]] static bool readUnclaimedMailCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+                if ( pSession == nullptr )
+                    return false;
+                const vector<MailView>& listMail = pSession->get<MailboxClient>().getMails();
+                outValue                         = static_cast<float64>( listMail.size() - static_cast<size_t>( VectorUtil::countBy<&MailView::_state>( listMail, ServiceMailState::Claimed ) ) );
+                return true;
+            }
+
             /** @brief gamesettings 칸 @p TCurrency 가 적은 재화의 잔액입니다. */
             template <auto TCurrency>
             [[nodiscard]] static bool readBalance( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -179,6 +217,16 @@ namespace sw
                     (&HubOnlineDevCommandsInternal::runRequest<&HubOnlineFlow::requestMailList, HubOnlineDevCommandsInternal::kListMailReply>));
     SW_DEV_COMMAND( HubOnlineClaimAll, "hub.online.claimall", "hub.online.claimall", "Claim all mail (the economy client follows the server's balance push)",
                     (&HubOnlineDevCommandsInternal::runRequest<&HubOnlineFlow::requestClaimAll, HubOnlineDevCommandsInternal::kClaimAllReply>));
+    SW_DEV_COMMAND( HubOnlineLogout, "hub.online.logout", "hub.online.logout", "Log out (the server closes the connection and the client reconnects anonymously)", &HubOnlineDevCommandsInternal::runLogout );
+    SW_DEV_COMMAND( HubOnlineSendParcel, "hub.online.sendparcel", "hub.online.sendparcel <name> <amount> [cod]", "Send a parcel with soft currency to the account of that display name", &HubOnlineDevCommandsInternal::runSendParcel );
+    SW_DEV_COMMAND( HubOnlineClaimParcel, "hub.online.claimparcel", "hub.online.claimparcel", "Claim the first parcel of the cached mail list (pays cash-on-delivery fee)",
+                    (&HubOnlineDevCommandsInternal::runRequest<&HubOnlineFlow::requestClaimParcel, HubOnlineDevCommandsInternal::kClaimParcelReply>));
+    SW_DEV_COMMAND( HubOnlineReturnParcel, "hub.online.returnparcel", "hub.online.returnparcel", "Return the first parcel of the cached mail list to its sender",
+                    (&HubOnlineDevCommandsInternal::runRequest<&HubOnlineFlow::requestReturnParcel, HubOnlineDevCommandsInternal::kReturnParcelReply>));
+    SW_AUTOMATION_WATCH( hubOnlineParcelSent, "Hub.OnlineParcelSent", "Parcels the server accepted", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getParcelSentCount>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineParcelClaimed, "Hub.OnlineParcelClaimed", "Parcels claimed one by one", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getParcelClaimedCount>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineParcelReturned, "Hub.OnlineParcelReturned", "Parcels returned to their sender", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getParcelReturnedCount>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineParcelRefused, "Hub.OnlineParcelRefused", "Parcel requests the server refused (or had no parcel to act on)", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getParcelRefusedCount>, Simulation );
     SW_DEV_COMMAND( HubOnlineSubmitKills, "hub.online.submitkills", "hub.online.submitkills <kills>", "Submit kills to the arena_kills leaderboard as a client (the board refuses it - the match server submits)", &HubOnlineDevCommandsInternal::runSubmitKills );
     SW_DEV_COMMAND( HubOnlineJoinHub, "hub.online.joinhub", "hub.online.joinhub <hubHost:port>", "Ask for the hub server ticket (GameSettings onlineHubServerID) and join the hub with it", &HubOnlineDevCommandsInternal::runJoinHub );
     SW_DEV_COMMAND( HubOnlineTopKills, "hub.online.topkills", "hub.online.topkills", "Ask the arena_kills leaderboard for its top entries",
@@ -190,6 +238,7 @@ namespace sw
 
     SW_AUTOMATION_WATCH( hubOnlineLoggedIn, "Hub.OnlineLoggedIn", "1 while the account kit client is logged in", &HubOnlineDevCommandsInternal::readLoggedIn, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineMailCount, "Hub.OnlineMailCount", "Mails in the mailbox kit client's first page cache", &HubOnlineDevCommandsInternal::readMailCount, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineUnclaimedMailCount, "Hub.OnlineUnclaimedMailCount", "Mails of the cached first page that are not claimed", &HubOnlineDevCommandsInternal::readUnclaimedMailCount, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineGold, "Hub.OnlineGold", "Gold balance in the economy kit client's cache", &HubOnlineDevCommandsInternal::readBalance<&GameSettings::_onlineSoftCurrency>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineGem, "Hub.OnlineGem", "Gem balance in the economy kit client's cache", &HubOnlineDevCommandsInternal::readBalance<&GameSettings::_onlineHardCurrency>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineMatchFound, "Hub.OnlineMatchFound", "1 once the matchmaking kit assigned this player a match", &HubOnlineDevCommandsInternal::readMatchFound, Simulation );

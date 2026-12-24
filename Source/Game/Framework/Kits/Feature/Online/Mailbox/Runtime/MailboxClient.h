@@ -40,6 +40,7 @@ namespace sw
         void onCallSucceeded( MailboxMethod::MarkRead, const MailboxMailRequest& request, const MailboxResultReply& reply );
         void onCallSucceeded( MailboxMethod::Claim, const MailboxMailRequest& request, const MailboxClaimReply& reply );
         void onCallSucceeded( MailboxMethod::Delete, const MailboxMailRequest& request, const MailboxResultReply& reply );
+        void onCallSucceeded( MailboxMethod::ReturnParcel, const MailboxMailRequest& request, const MailboxResultReply& reply );
         void onPush( MailboxMethod::NewMail, const MailboxNewMail& body ) { _newMailBuffer.push( body ); }
 
     private:

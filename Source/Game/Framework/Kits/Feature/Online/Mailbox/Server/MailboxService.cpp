@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Server/MailboxService.h"
 
+#include "Core/Base/Constants.h"
+#include "Core/Math/SecureRandom.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
@@ -12,6 +14,7 @@
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IOfflinePushSink.h"
+#include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 #include "Game/Framework/Runtime/Online/Mail/Server/ServiceMail.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
@@ -34,6 +37,13 @@ namespace sw
             Duration                    _claimedRetention{};
             int32                       _maxClaimAllCount{ 0 };
             int32                       _maxClaimAllScanCount{ 0 };
+            // 아래는 소포가 쓴다. 정책은 복사본이고 포인터는 서버 조립보다 오래 사는 포트다
+            MailboxParcelPolicy      _parcel{};
+            const IAccountNameIndex* _pNameIndex{ nullptr };
+            const IAccountBlockList* _pBlockList{ nullptr };
+            uint64                   _keyHigh{ 0 };
+            uint64                   _keyLow{ 0 };
+            int32                    _lossRoll{ 0 };
         };
 
         /** @brief 메서드마다의 저장 함수입니다. 오버로드라 표에 메서드를 더하고 줄을 빠뜨리면 컴파일되지 않습니다. */
@@ -75,6 +85,28 @@ namespace sw
                 outReply._result                         = serviceResult._result;
                 return serviceResult;
             }
+
+            static MailboxServiceResult run( MailboxMethod::SendParcel, IServiceStoreConnection& connection, const MailboxParcelRequest& request, const MailboxCallInput& input, MailboxParcelReply& outReply )
+            {
+                SW_ASSERT( input._pNameIndex != nullptr ); // `initialize` 가 거절한다
+                const MailboxParcelInput parcel{ input._parcel, *input._pNameIndex, input._pBlockList, input._accountID, input._keyHigh, input._keyLow, input._now, input._lossRoll };
+                return MailboxStoreLogic::sendParcel( connection, request, parcel, input._policy, outReply );
+            }
+
+            static MailboxServiceResult run( MailboxMethod::ReturnParcel, IServiceStoreConnection& connection, const MailboxMailRequest& request, const MailboxCallInput& input, MailboxResultReply& outReply,
+                                             vector<LedgerBalanceChange>& outListChange )
+            {
+                const MailboxServiceResult serviceResult = MailboxStoreLogic::returnParcel( connection, input._accountID, request._mailKey, input._now, outListChange );
+                outReply._result                         = serviceResult._result;
+                return serviceResult;
+            }
+        };
+
+        /** @brief 저장 작업의 답에 다른 계정의 잔액 변경(돌려보내기)을 더한 것입니다. */
+        template <typename TReply>
+        struct MailboxCallDone : ServiceStoreCallResult<MailboxServiceResult, TReply>
+        {
+            vector<LedgerBalanceChange> _listChange{};
         };
 
     } // namespace
@@ -113,6 +145,14 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "MailboxService.ClaimAllLimitsMissing", "MailboxService needs _maxClaimAllCount above zero (%#) and _maxClaimAllScanCount at least that (%#) from the mailbox kit settings",
                              settings._maxClaimAllCount, settings._maxClaimAllScanCount );
+            return false;
+        }
+        if ( ConfigRangeUtil::acceptRanges( settings._parcel, "MailboxService (mailbox kit _parcel)" ) == false )
+            return false;
+        const bool bTimingValid = settings._parcel._retention > Duration::zero() && settings._parcel._deliveryDelay >= Duration::zero();
+        if ( bTimingValid == false || LedgerAssetID::isValid( settings._parcel._feeCurrency ) == false )
+        {
+            SW_LOG_ERROR_ID( "MailboxService.ParcelPolicyInvalid", "MailboxService needs a parcel retention above zero and a valid fee currency ('%#')", settings._parcel._feeCurrency );
             return false;
         }
         if ( settings._pScheduler == nullptr )
@@ -186,10 +226,10 @@ namespace sw
         if ( getAttachedHost() != nullptr && _notificationJob.tryStart( now ) )
         {
             const int32 batchCount = _settings._notificationBatchCount;
-            _store.submit( [batchCount]( IServiceStoreConnection& connection )
+            _store.submit( [now, batchCount]( IServiceStoreConnection& connection )
             {
                 ServiceStoreRead<vector<ServiceMailNotification>> read;
-                read._result = ServiceMail::claimNotifications( connection, batchCount, read._value );
+                read._result = ServiceMail::claimNotifications( connection, now, batchCount, read._value );
                 return read;
             }, [this]( ServiceStoreRead<vector<ServiceMailNotification>>& read )
             { completeNotifications( read._result, read._value ); } );
@@ -222,12 +262,12 @@ namespace sw
         }
     }
 
-    void MailboxService::notifyClaimedBalances( AccountID accountID, const MailboxServiceResult& serviceResult, const MailboxClaimReply& reply ) const
+    void MailboxService::notifyAccountBalances( AccountID accountID, const MailboxServiceResult& serviceResult, const vector<LedgerBalance>& listBalance ) const
     {
-        const bool bNothingChanged = serviceResult.isFailed() || reply._listBalance.empty() || _settings._pBalanceNotification == nullptr;
+        const bool bNothingChanged = serviceResult.isFailed() || listBalance.empty() || _settings._pBalanceNotification == nullptr;
         if ( bNothingChanged )
             return;
-        _settings._pBalanceNotification->notifyBalancesChanged( accountID, reply._listBalance ); // 지갑은 서버의 잔액 변경 알림으로 맞는다 — 게임이 응답의 잔액을 옮기지 않는다
+        _settings._pBalanceNotification->notifyBalancesChanged( accountID, listBalance ); // 지갑은 서버의 잔액 변경 알림으로 맞는다 — 게임이 응답의 잔액을 옮기지 않는다
     }
 
     void MailboxService::handleMailPresenceResult( AccountID accountID, const AccountPresenceResult& result, const MailboxNewMail& newMail )
@@ -267,6 +307,14 @@ namespace sw
             return;
         }
         SW_ASSERT( _pLedgerPolicy != nullptr ); // 저장소가 있으면 `initialize` 를 지났다
+        if constexpr ( std::is_same_v<TMethod, MailboxMethod::SendParcel> )
+        {
+            if ( _settings._pNameIndex == nullptr )
+            {
+                (void)fail( call, OnlineError::kUnavailable ); // 계정 키트가 없는 구성은 받는 사람을 이름으로 찾지 못한다
+                return;
+            }
+        }
         MailboxCallInput input{ *_pLedgerPolicy };
         input._accountID            = context._accountID;
         input._now                  = context._now;
@@ -278,18 +326,33 @@ namespace sw
             if ( request._cursor.empty() ) // 캠페인은 첫 페이지 앞에 끼운다
                 input._listCampaign = _listCampaign;
         }
+        if constexpr ( std::is_same_v<TMethod, MailboxMethod::SendParcel> )
+        {
+            // 요금 · 분실 · 받는 사람은 서버가 정한다. 요청 본문에는 이름 · 첨부 · 착불 · 보험만 있다
+            input._parcel     = _settings._parcel;
+            input._pNameIndex = _settings._pNameIndex;
+            input._pBlockList = _settings._pBlockList;
+            input._keyHigh    = context._idempotencyKey.getHigh();
+            input._keyLow     = context._idempotencyKey.getLow();
+            input._lossRoll   = static_cast<int32>( SecureRandom::nextUint64() % constant::ratio::kPermille<uint64> );
+        }
         _store.submit( [request, input = std::move( input )]( IServiceStoreConnection& connection )
         {
-            ServiceStoreCallResult<MailboxServiceResult, typename TMethod::Reply> done;
-            done._serviceResult = MailboxStoreCall::run( TMethod{}, connection, request, input, done._reply );
-            return done;
-        }, [this, call, accountID = context._accountID]( const ServiceStoreCallResult<MailboxServiceResult, typename TMethod::Reply>& done )
-        {
-            if constexpr ( std::is_same_v<typename TMethod::Reply, MailboxClaimReply> )
-                notifyClaimedBalances( accountID, done._serviceResult, done._reply );
+            MailboxCallDone<typename TMethod::Reply> done;
+            if constexpr ( std::is_same_v<TMethod, MailboxMethod::ReturnParcel> )
+                done._serviceResult = MailboxStoreCall::run( TMethod{}, connection, request, input, done._reply, done._listChange );
             else
-                (void)accountID;                                    // 잔액 알림이 있는 메서드만 쓴다(캡처에는 [[maybe_unused]] 를 달 수 없다)
-            (void)finish( call, done._serviceResult, done._reply ); // 모르는 표지는 호출 표가 경고한다
+                done._serviceResult = MailboxStoreCall::run( TMethod{}, connection, request, input, done._reply );
+            return done;
+        }, [this, call, accountID = context._accountID]( const MailboxCallDone<typename TMethod::Reply>& done )
+        {
+            if constexpr ( std::is_same_v<typename TMethod::Reply, MailboxClaimReply> || std::is_same_v<typename TMethod::Reply, MailboxParcelReply> )
+                notifyAccountBalances( accountID, done._serviceResult, done._reply._listBalance );
+            else
+                (void)accountID; // 잔액 알림이 있는 메서드만 쓴다(캡처에는 [[maybe_unused]] 를 달 수 없다)
+            if ( _settings._pBalanceNotification != nullptr && done._listChange.empty() == false )
+                _settings._pBalanceNotification->notifyChanges( done._listChange ); // 돌려받은 보낸 계정이 접속해 있으면 지갑이 바로 맞는다
+            (void)finish( call, done._serviceResult, done._reply );                 // 모르는 표지는 호출 표가 경고한다
         } );
     }
 
@@ -299,6 +362,8 @@ namespace sw
     template void MailboxService::handleCall<MailboxMethod::Claim>( OnlineServerCall<MailboxMethod::Claim>, const OnlineCallContext&, const MailboxMailRequest& );
     template void MailboxService::handleCall<MailboxMethod::ClaimAll>( OnlineServerCall<MailboxMethod::ClaimAll>, const OnlineCallContext&, const OnlineNoBody& );
     template void MailboxService::handleCall<MailboxMethod::Delete>( OnlineServerCall<MailboxMethod::Delete>, const OnlineCallContext&, const MailboxMailRequest& );
+    template void MailboxService::handleCall<MailboxMethod::SendParcel>( OnlineServerCall<MailboxMethod::SendParcel>, const OnlineCallContext&, const MailboxParcelRequest& );
+    template void MailboxService::handleCall<MailboxMethod::ReturnParcel>( OnlineServerCall<MailboxMethod::ReturnParcel>, const OnlineCallContext&, const MailboxMailRequest& );
 
     void MailboxService::completeSweep( const MailboxSweepStats& stats, ServiceStoreCompletion completion )
     {
