@@ -83,10 +83,27 @@ namespace sw
         return standing < _minSupports;
     }
 
+    bool CollapseComponent::pollRunnerPassed( GameObjectManager& manager )
+    {
+        const SceneComponent* const pScene = getOwner().getPrimarySceneComponent();
+        if ( _startDistance <= 0.0f || pScene == nullptr )
+            return false;
+        const float3 origin    = pScene->getWorldPosition();
+        float3       direction = _direction;
+        direction              = direction.normalize();
+        TagProximity::collectWithin( manager, _runnerTags, getOwner(), _radius, _listFound );
+        for ( const GameObject* const pRunner : _listFound )
+        {
+            if ( ( pRunner->getPrimarySceneComponent()->getWorldPosition() - origin ).dot( direction ) >= _startDistance )
+                return true;
+        }
+        return false;
+    }
+
     void CollapseComponent::advanceStep( GameObjectManager& manager )
     {
-        if ( _bStarted == SW_FALSE && pollLostSupports( manager ) )
-            _bStarted = SW_TRUE;
+        if ( _bStarted == SW_FALSE )
+            _bStarted = pollLostSupports( manager ) || pollRunnerPassed( manager ) ? SW_TRUE : SW_FALSE;
         const bool                  bIdle  = _bStarted == SW_FALSE || _bFinished == SW_TRUE;
         const SceneComponent* const pScene = getOwner().getPrimarySceneComponent();
         if ( bIdle || pScene == nullptr )

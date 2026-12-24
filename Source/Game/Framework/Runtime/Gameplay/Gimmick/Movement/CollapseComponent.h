@@ -53,6 +53,8 @@ namespace sw
         void advance( GameObjectManager& manager );
         void advanceStep( GameObjectManager& manager );
         bool pollLostSupports( GameObjectManager& manager );
+        /** @brief 달아나는 쪽이 `_startDistance` 를 지났으면 true 입니다(추격 장면의 계기). */
+        bool pollRunnerPassed( GameObjectManager& manager );
         /** @brief 앞선에 든 조각을 떨어뜨리고 아직 서 있는 조각 수를 돌려줍니다. */
         uint32 dropPieces( GameObjectManager& manager, const float3& origin, const float3& direction );
 
@@ -79,6 +81,8 @@ namespace sw
         float32 _catchDamage{ 1000.0f };
         PROPERTY( Category = "Collapse", DisplayName = "Min Supports", Min = 0, Tooltip = "Collapses when fewer supports than this stand (0 = only on command)" )
         int32 _minSupports{ 0 };
+        PROPERTY( Category = "Collapse", DisplayName = "Start Distance", Min = 0.0, Units = m, Tooltip = "Collapses when a runner gets this far along the direction (0 = off)" )
+        float32 _startDistance{ 0.0f };
 
         PROPERTY( RuntimeState, Watch = "Collapse.Front", Tooltip = "Distance the front has advanced" )
         float32 _front{ 0.0f };

@@ -26,6 +26,31 @@
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,-20" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<CommanderComponent _localID="6120000000000000001" _team="0" _supportPrefab="guid:7b2e91c4d05a4f3e9c618a2d4e7f1a03" _supportCooldown="10" />
+					<PawnComponent _localID="6120000000000000002" _moveAction="None" _lookAction="None" _upAction="None" _autoPossess="Player0" _bLockMouse="false">
+						<_listButton>
+							<item>BattleOrder</item>
+							<item>BattleNextSquad</item>
+							<item>BattleNextTarget</item>
+							<item>BattleSupport</item>
+							<item>BattleRescue</item>
+							<item>BattleSpot</item>
+							<item>BladeSwing</item>
+							<item>ForcePush</item>
+							<item>ForcePull</item>
+							<item>BladeGuard</item>
+						</_listButton>
+						<_listInputLayer>
+							<item>Movement</item>
+							<item>Battlefield</item>
+						</_listInputLayer>
+					</PawnComponent>
+					<BattleCommandComponent _localID="6120000000000000003" _duelist="DuelistA" _spotRadius="40">
+						<_listSquad><item>0</item><item>1</item><item>2</item></_listSquad>
+						<_listTarget><item>RallyPoint</item><item>SupportTarget</item><item>ChaseExit</item></_listTarget>
+					</BattleCommandComponent>
+					<MarkComponent _localID="6120000000000000004"><_rules _maxMarks="8" _cooldown="0" /></MarkComponent>
+					<HUDControllerComponent _localID="6120000000000000005" _documentPath="guid:3f9a61c7d20e4b58a4c1d9e37b6f5a21" />
+					<BattleHUDComponent _localID="6120000000000000006" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -86,6 +111,7 @@
 					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Objective.TeamA</item></_listTag></_tags></TagComponent>
 					<InventoryComponent _localID="5205000000000000003" _openSlotCount="8" />
 					<BattleSoldierComponent _localID="6120000000000000010" _team="0" _squad="0" _classID="assault" _respawnDelay="2" _spawnProtection="0.5" _engagedRadius="8">
+						<_healthRules _bDownedEnabled="1" _reviveTime="1" />
 						<_listPreset>
 							<LoadoutPreset _id="assault" _damage="25" _range="10" _fireInterval="0.4" _moveSpeed="6">
 								<_listItem><LoadoutItem _item="scifi_rifle" _count="1" /><LoadoutItem _item="ammo_rifle" _count="90" /></_listItem>
@@ -107,6 +133,7 @@
 					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Objective.TeamA</item></_listTag></_tags></TagComponent>
 					<InventoryComponent _localID="5205000000000000003" _openSlotCount="8" />
 					<BattleSoldierComponent _localID="6120000000000000010" _team="0" _squad="0" _classID="support" _respawnDelay="2" _spawnProtection="0.5" _engagedRadius="8">
+						<_healthRules _bDownedEnabled="1" _reviveTime="1" />
 						<_listPreset>
 							<LoadoutPreset _id="support" _damage="18" _range="8" _fireInterval="0.6" _moveSpeed="5">
 								<_listItem><LoadoutItem _item="scifi_shotgun" _count="1" /><LoadoutItem _item="potion_health" _count="3" /></_listItem>
@@ -331,7 +358,7 @@
 			<GameObject _schemaVersion="0" _name="Chase" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="20,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<CollapseComponent _localID="6120000000000000100" _radius="20" _speed="3" _maxLead="6" _catchUpScale="2" _escapeDistance="16"><_pieceTags><_listTag><item>Collapse.Piece</item></_listTag></_pieceTags><_runnerTags><_listTag><item>Collapse.Runner</item></_listTag></_runnerTags></CollapseComponent>
+					<CollapseComponent _localID="6120000000000000100" _radius="20" _speed="3" _maxLead="6" _catchUpScale="2" _startDistance="5" _escapeDistance="16"><_pieceTags><_listTag><item>Collapse.Piece</item></_listTag></_pieceTags><_runnerTags><_listTag><item>Collapse.Runner</item></_listTag></_runnerTags></CollapseComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>

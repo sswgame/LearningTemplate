@@ -370,6 +370,11 @@
 				<item>game/ui/fighting/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Downed" source="Downed" context="TextWidget._text">
+			<origins>
+				<item>game/ui/battlefield/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Draw pile" source="Draw pile" context="TextWidget._text">
 			<origins>
 				<item>game/ui/card_game/hud.ui.xml</item>
@@ -530,6 +535,13 @@
 				<item>game/ui/classic_jrpg/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="G: order - H: squad - J: target - F: support - R: rescue - V: spot - N: guard - B: swing - Z: push - X: pull"
+		       source="G: order - H: squad - J: target - F: support - R: rescue - V: spot - N: guard - B: swing - Z: push - X: pull"
+		       context="TextWidget._text">
+			<origins>
+				<item>game/ui/battlefield/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Generators left" source="Generators left" context="TextWidget._text">
 			<origins>
 				<item>game/ui/asymmetric_horror/hud.ui.xml</item>
@@ -580,6 +592,11 @@
 		<entry key="Green Shell" source="Green Shell" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Guard" source="Guard" context="TextWidget._text">
+			<origins>
+				<item>game/ui/battlefield/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="HP" source="HP" context="TextWidget._text">
@@ -1475,6 +1492,11 @@
 				<item>game/data/monster_collector/glade.monstercollector.xml</item>
 			</origins>
 		</entry>
+		<entry key="Spotted" source="Spotted" context="TextWidget._text">
+			<origins>
+				<item>game/ui/battlefield/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Spring" source="Spring" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
@@ -1482,6 +1504,7 @@
 		</entry>
 		<entry key="Squad" source="Squad" context="TextWidget._text">
 			<origins>
+				<item>game/ui/battlefield/hud.ui.xml</item>
 				<item>game/ui/side_scroll_conquest/hud.ui.xml</item>
 			</origins>
 		</entry>
@@ -1549,6 +1572,11 @@
 				<item>game/audio/hub/hub.audioevents.xml</item>
 			</origins>
 		</entry>
+		<entry key="Support wait" source="Support wait" context="TextWidget._text">
+			<origins>
+				<item>game/ui/battlefield/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Take the offer (J)   Ask for more (K)"
 		       source="Take the offer (J)   Ask for more (K)"
 		       context="TextWidget._text">
@@ -1558,6 +1586,7 @@
 		</entry>
 		<entry key="Target" source="Target" context="TextWidget._text">
 			<origins>
+				<item>game/ui/battlefield/hud.ui.xml</item>
 				<item>game/ui/classic_jrpg/hud.ui.xml</item>
 			</origins>
 		</entry>

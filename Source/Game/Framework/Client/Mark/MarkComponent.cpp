@@ -162,10 +162,15 @@ namespace sw
         const optional<float3> position = findAimPoint( target );
         const bool             bNothing = position.has_value() == false || target.isValid() == false;
         // 같은 대상을 다시 세우면 거두므로(핑의 토글) 이미 단 적은 건너뛴다.
-        if ( bNothing || VectorUtil::findIf( _board.getMarks(), [target]( const Mark& mark )
-        { return mark._target == target; } ) != nullptr )
+        if ( bNothing || hasTargetMark( target ) )
             return;
         (void)markAt( MarkKind::Enemy, *position, target ); // 도배 제한이면 다음 틱에 다시 본다
+    }
+
+    bool MarkComponent::hasTargetMark( const GameObjectHandle& target ) const
+    {
+        return VectorUtil::findIf( _board.getMarks(), [target]( const Mark& mark )
+        { return mark._target == target; } ) != nullptr;
     }
 
     bool MarkComponent::markAhead( const string& kindName )

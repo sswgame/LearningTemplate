@@ -44,6 +44,7 @@ namespace sw
         rules._delay            = _respawnDelay;
         rules._invulnerableTime = _spawnProtection;
         (void)_respawn.initialize( rules ); // 거절되면 initialize 가 까닭을 남긴다
+        (void)_health.initialize( _healthRules );
 
         const LoadoutPreset* const pPreset = findPreset( _classID );
         if ( pPreset == nullptr )
@@ -75,9 +76,14 @@ namespace sw
     {
         const float32     stepSeconds = kTickInterval.toSecondsFloat32();
         const GameSeconds stepTime{ stepSeconds };
-        if ( _health.isAlive() == false )
+        if ( _health.isDead() )
         {
             respawn( manager );
+            return;
+        }
+        if ( _health.isDowned() )
+        {
+            advanceDowned( manager, stepTime );
             return;
         }
         _health.update( stepTime );
@@ -134,24 +140,65 @@ namespace sw
         BattleSoldierComponent* const pAttacker = hit._pInstigator != nullptr ? hit._pInstigator->getComponent<BattleSoldierComponent>() : nullptr;
         if ( pAttacker != nullptr && pAttacker->_team == _team )
             return; // 같은 편의 총알은 지나간다
-        (void)_health.applyDamage( hit._damage );
-        if ( _health.isAlive() )
-            IHealthSource::notifyHealthChanged( _healthSourcePort, &getOwner(), false );
-        else
+        applyHit( hit._damage, pAttacker );
+    }
+
+    void BattleSoldierComponent::applyHit( float32 damage, BattleSoldierComponent* pAttacker )
+    {
+        const HealthDamageResult result = _health.applyDamage( damage );
+        if ( result._bDied )
             die( pAttacker );
+        else if ( result._bDowned )
+            fall( pAttacker );
+        else
+            IHealthSource::notifyHealthChanged( _healthSourcePort, &getOwner(), false );
+    }
+
+    void BattleSoldierComponent::fall( BattleSoldierComponent* pKiller )
+    {
+        IHealthSource::notifyHealthChanged( _healthSourcePort, &getOwner(), false ); // 쓰러짐 태그 — 포탑 · 거점이 뺀다
+        (void)KillStreak::endStreak( _streak );
+        _bHasOrder = SW_FALSE;
+        if ( pKiller != nullptr )
+            pKiller->creditKill( getPosition() ); // 처치는 쓰러뜨린 때 센다(살아나도 남는다 — 배틀필드)
     }
 
     void BattleSoldierComponent::die( BattleSoldierComponent* pKiller )
     {
-        _health.kill();                                                              // 기절 규칙을 두지 않는다
-        IHealthSource::notifyHealthChanged( _healthSourcePort, &getOwner(), false ); // 쓰러짐 태그 — 포탑 · 거점이 뺀다
+        _health.kill();
+        fall( pKiller );
         ++_deaths;
-        (void)KillStreak::endStreak( _streak );
-        _bHasOrder = SW_FALSE;
         (void)_respawn.notifyDied( getPosition(), 0.0f );
         GimmickUtil::setBodyActive( getOwner(), false, this );
-        if ( pKiller != nullptr )
-            pKiller->creditKill( getPosition() );
+    }
+
+    void BattleSoldierComponent::advanceDowned( GameObjectManager& manager, GameSeconds stepTime )
+    {
+        const float3 position = getPosition();
+        bool         bNear    = false;
+        manager.forEachActiveRegistered<BattleSoldierComponent>( _listSoldierScratch, [this, &position, &bNear]( BattleSoldierComponent& other )
+        {
+            const bool bAlly = &other != this && other._team == _team;
+            if ( bAlly == false || other.isAlive() == false )
+                return;
+            float3 offset = other.getPosition() - position;
+            offset._y     = 0.0f;
+            bNear         = bNear || offset.getLength() <= _reviveRadius;
+        } );
+        if ( bNear )
+            (void)_health.startRevive( 0 );
+        else
+            _health.stopRevive();
+        _health.update( stepTime );
+        if ( _health.isDead() )
+        {
+            die( nullptr ); // 출혈사 — 처치는 쓰러뜨릴 때 이미 셌다
+        }
+        else if ( _health.isAlive() )
+        {
+            ++_revives;
+            IHealthSource::notifyHealthChanged( _healthSourcePort, &getOwner(), true );
+        }
     }
 
     void BattleSoldierComponent::creditKill( const float3& victimPosition )
@@ -262,9 +309,17 @@ namespace sw
 
     bool BattleSoldierComponent::eliminate()
     {
-        if ( _health.isAlive() == false )
+        if ( _health.isDead() )
             return false;
         die( nullptr );
+        return true;
+    }
+
+    bool BattleSoldierComponent::wound()
+    {
+        if ( _health.isAlive() == false || _health.shouldIgnoreDamage() )
+            return false;
+        applyHit( _health.getSettings()._maxHealth + _health.getSettings()._maxShield, nullptr );
         return true;
     }
 

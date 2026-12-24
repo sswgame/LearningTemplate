@@ -10,21 +10,32 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<!-- 에너지 검: 탄을 맞다가 가드를 올리면 되받아치고, 휘두르는 검끼리 맞부딪친다 -->
 	<WaitUntil watch="Blade.Health" target="DuelistA" atMost="96" timeoutFrames="300"/>
-	<DevCommand line="exec DuelistA guard"/>
+	<ActionPress name="BladeGuard"/> <!-- 누르고 있는 동안 가드 -->
+	<WaitUntil watch="Command.Guard" target="Commander" equals="1" timeoutFrames="30"/>
 	<WaitUntil watch="Blade.Reflects" target="DuelistA" atLeast="1" timeoutFrames="200"/>
 	<DevCommand line="exec SparringA swing"/>
-	<DevCommand line="exec DuelistA swing"/>
+	<ActionPress name="BladeSwing"/>
+	<AdvanceSimulation frames="3"/>
+	<ActionRelease name="BladeSwing"/>
+	<AdvanceSimulation frames="3"/>
 	<Expect watch="Blade.Clashes" target="DuelistA" equals="1"/>
 	<Expect watch="Blade.Blocks" target="DuelistA" atLeast="1"/>
 	<!-- 밀기 -->
-	<DevCommand line="exec DuelistA push"/>
+	<ActionPress name="ForcePush"/>
+	<AdvanceSimulation frames="3"/>
+	<ActionRelease name="ForcePush"/>
+	<AdvanceSimulation frames="3"/>
 	<Expect watch="Force.Moved" target="DuelistA" equals="1"/>
 	<WaitUntil watch="Object.Z" target="ForceCrate" atLeast="-3" timeoutFrames="120"/>
 	<!-- 가드 게이지: 비용이 게이지보다 크면 가드가 깨진다 -->
 	<AdvanceSimulation frames="60"/> <!-- 앞 휘두르기가 끝난다(일어나지 않음 — 시간이 내용) -->
 	<DevCommand line="exec SparringA guard"/>
-	<DevCommand line="exec DuelistA swing"/>
+	<ActionPress name="BladeSwing"/>
+	<AdvanceSimulation frames="3"/>
+	<ActionRelease name="BladeSwing"/>
+	<AdvanceSimulation frames="3"/>
 	<Expect watch="Blade.GuardBreaks" target="SparringA" equals="1"/>
+	<ActionRelease name="BladeGuard"/>
 	<!-- 병과 -->
 	<WaitUntil watch="Inventory.ItemCount" target="AssaultA" key="scifi_rifle" equals="1" timeoutFrames="120"/>
 	<DevCommand line="exec AssaultA selectClass support"/>
@@ -41,25 +52,78 @@
 	<WaitUntil watch="Battle.SquadSpawns" target="SupportA" equals="1" timeoutFrames="240"/>
 	<Expect watch="Battle.Deaths" target="AssaultA" equals="2"/>
 	<Expect watch="Battle.SquadSpawns" target="AssaultA" equals="1"/>
+	<!-- 쓰러진 아군: 구조 명령이 분대원을 보내 살린다 -->
+	<AdvanceSimulation frames="90"/> <!-- 부활 직후의 무적이 끝난다(일어나지 않음 — 시간이 내용) -->
+	<DevCommand line="exec AssaultA wound"/>
+	<WaitUntil watch="Battle.Downed" target="Commander" equals="1" timeoutFrames="30"/>
+	<ActionPress name="BattleRescue"/>
+	<AdvanceSimulation frames="3"/>
+	<ActionRelease name="BattleRescue"/>
+	<AdvanceSimulation frames="3"/>
+	<WaitUntil watch="Battle.Revives" target="AssaultA" equals="1" timeoutFrames="600"/>
+	<!-- 적 발견: 아군 가까이의 적에 표식이 선다 -->
+	<ActionPress name="BattleSpot"/>
+	<AdvanceSimulation frames="3"/>
+	<ActionRelease name="BattleSpot"/>
+	<AdvanceSimulation frames="3"/>
+	<Expect watch="Battle.Found" target="Commander" atLeast="1"/>
+	<Expect watch="Mark.Count" target="Commander" atLeast="1"/>
 	<!-- 지휘관 지원: 포격이 건물 받침을 부수면 바닥판 셋이 무너지고 아래 사람이 깔린다 -->
 	<Expect watch="Collapse.Fallen" target="Tower" equals="0"/>
-	<DevCommand line="exec Commander callSupport SupportTarget"/>
+	<ActionPress name="BattleNextTarget"/>
+	<AdvanceSimulation frames="3"/>
+	<ActionRelease name="BattleNextTarget"/>
+	<AdvanceSimulation frames="3"/>
+	<ActionPress name="BattleSupport"/>
+	<AdvanceSimulation frames="3"/>
+	<ActionRelease name="BattleSupport"/>
+	<AdvanceSimulation frames="3"/>
 	<Expect watch="Commander.Supports" target="Commander" equals="1"/>
 	<WaitUntil watch="Object.Property" target="ArtilleryShell" key="ExplosiveBarrelComponent._bExploded" equals="1" timeoutFrames="180"/>
 	<WaitUntil watch="Collapse.Fallen" target="Tower" equals="3" timeoutFrames="120"/>
 	<Expect watch="Collapse.Caught" target="Tower" equals="1"/>
 	<WaitUntil watch="Object.Y" target="TowerFloor3" atMost="3" timeoutFrames="180"/>
 	<!-- 추격 장면: 뒤에서 무너지는 다리를 앞질러 출구로 빠져나간다 -->
-	<DevCommand line="exec Commander orderSquad 2 ChaseExit"/>
-	<DevCommand line="exec Chase collapse"/>
+	<ActionPress name="BattleNextSquad"/>
+	<AdvanceSimulation frames="3"/>
+	<ActionRelease name="BattleNextSquad"/>
+	<AdvanceSimulation frames="3"/>
+	<ActionPress name="BattleNextSquad"/>
+	<AdvanceSimulation frames="3"/>
+	<ActionRelease name="BattleNextSquad"/>
+	<AdvanceSimulation frames="3"/>
+	<ActionPress name="BattleNextTarget"/>
+	<AdvanceSimulation frames="3"/>
+	<ActionRelease name="BattleNextTarget"/>
+	<AdvanceSimulation frames="3"/>
+	<ActionPress name="BattleOrder"/>
+	<AdvanceSimulation frames="3"/>
+	<ActionRelease name="BattleOrder"/>
+	<AdvanceSimulation frames="3"/>
 	<WaitUntil watch="Collapse.Escaped" target="Chase" equals="1" timeoutFrames="360"/>
 	<Expect watch="Collapse.Caught" target="Chase" equals="0"/>
+	<Expect watch="Command.Orders" target="Commander" atLeast="2"/>
 	<Expect watch="Collapse.Fallen" target="Chase" atLeast="2"/>
 	<Expect watch="Collapse.Front" target="Chase" atLeast="7"/>
 	<!-- 작전 홀로그램: 아군이 집결지에 오기 전에는 접혀 있다 -->
 	<Expect watch="Hologram.Reveal" target="Hologram" atMost="0"/>
 	<!-- 분대 명령 · 연속 처치 -->
-	<DevCommand line="exec Commander orderSquad 1 RallyPoint"/>
+	<ActionPress name="BattleNextSquad"/>
+	<AdvanceSimulation frames="3"/>
+	<ActionRelease name="BattleNextSquad"/>
+	<AdvanceSimulation frames="3"/>
+	<ActionPress name="BattleNextSquad"/>
+	<AdvanceSimulation frames="3"/>
+	<ActionRelease name="BattleNextSquad"/>
+	<AdvanceSimulation frames="3"/>
+	<ActionPress name="BattleNextTarget"/>
+	<AdvanceSimulation frames="3"/>
+	<ActionRelease name="BattleNextTarget"/>
+	<AdvanceSimulation frames="3"/>
+	<ActionPress name="BattleOrder"/>
+	<AdvanceSimulation frames="3"/>
+	<ActionRelease name="BattleOrder"/>
+	<AdvanceSimulation frames="3"/>
 	<WaitUntil watch="Battle.Kills" target="AceA" atLeast="3" timeoutFrames="900"/>
 	<Expect watch="Battle.Streak" target="AceA" atLeast="3"/>
 	<Expect watch="Battle.Deaths" target="RecruitB1" equals="1"/>

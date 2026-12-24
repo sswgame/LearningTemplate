@@ -45,6 +45,8 @@ namespace sw
         [[nodiscard]] FUNCTION( Category = "Mark", Exec ) bool markAhead( const string& kindName );
         /** @brief 월드 자리에 표식을 세웁니다(같은 자리면 거둔다). @p target 이 있으면 그 대상을 따라갑니다. */
         [[nodiscard]] bool markAt( MarkKind kind, const float3& position, const GameObjectHandle& target = GameObjectHandle{} );
+        /** @brief @p target 을 따라가는 표식이 있으면 true 입니다(같은 대상을 다시 세우면 거두므로 먼저 묻는다). */
+        bool hasTargetMark( const GameObjectHandle& target ) const;
         /** @brief 핑 휠을 엽니다. */
         [[nodiscard]] FUNCTION( Category = "Mark", Exec ) bool openMarkWheel();
         /** @brief 핑 휠의 칸 번호(`MarkKind` 차례)를 고릅니다. */

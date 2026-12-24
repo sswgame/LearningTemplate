@@ -3,4 +3,4 @@
   전장 — 거점 · 티켓 · 화물 위에 분대 부활 · 병과 · 지휘관 · 연속 처치 보상을 얹은 판이다.
   허브 입구는 자리 56 이다. 시나리오 automation/hub/battlefield.scenario.xml 이 판정한다.
 -->
-<Minigame name="battlefield" map="guid:e93a6c1d8f274b05a2d47c9e10b36f58" entry="SceneSwitch" portalSlot="56" inputContexts="Movement"/>
+<Minigame name="battlefield" map="guid:e93a6c1d8f274b05a2d47c9e10b36f58" entry="SceneSwitch" portalSlot="56" inputContexts="Movement,Battlefield"/>

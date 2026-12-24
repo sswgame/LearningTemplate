@@ -97,12 +97,15 @@ namespace sw
         [[nodiscard]] FUNCTION( Category = "Match", Exec ) bool selectClass( const string& classID );
         /** @brief 곧바로 죽입니다. 이미 죽었으면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "Match", Exec ) bool eliminate();
+        /** @brief 체력을 모두 깎습니다(기절 규칙이면 쓰러지고 아니면 죽는다). 서 있지 않거나 무적이면 false 입니다. */
+        [[nodiscard]] FUNCTION( Category = "Match", Exec ) bool wound();
         /** @brief 지휘관의 이동 명령입니다. */
         void orderMove( const float3& position );
 
         int32 getTeam() const { return _team; }
         int32 getSquad() const { return _squad; }
         bool  isAlive() const { return _health.isAlive(); }
+        bool  isDowned() const { return _health.isDowned(); }
 
     private:
         void queueStep() { ++_pendingStepCount; }
@@ -110,6 +113,10 @@ namespace sw
         void advance( GameObjectManager& manager );
         void advanceStep( GameObjectManager& manager );
         void respawn( GameObjectManager& manager );
+        void advanceDowned( GameObjectManager& manager, GameSeconds stepTime );
+        void applyHit( float32 damage, BattleSoldierComponent* pAttacker );
+        /** @brief 서 있다가 쓰러진 순간입니다(기절 · 죽음 공통). */
+        void fall( BattleSoldierComponent* pKiller );
         void die( BattleSoldierComponent* pKiller );
         void creditKill( const float3& victimPosition );
         void spawnRewards( GameObjectManager& manager );
@@ -137,6 +144,10 @@ namespace sw
         Duration _spawnProtection{ Duration::fromSeconds( 1 ) };
         PROPERTY( Category = "Soldier", DisplayName = "Engaged Radius", Min = 0.0, Units = m, Tooltip = "A squad mate with an enemy this close cannot be spawned on" )
         float32 _engagedRadius{ 8.0f };
+        PROPERTY( Category = "Soldier", DisplayName = "Health Rules", Tooltip = "Downed Enabled lets a squad mate revive instead of dying at zero health" )
+        HealthRules _healthRules{};
+        PROPERTY( Category = "Soldier", DisplayName = "Revive Radius", Min = 0.0, Units = m, Tooltip = "A standing team mate this close revives a downed soldier" )
+        float32 _reviveRadius{ 2.0f };
 
         PROPERTY( RuntimeState )
         HealthStateMachine _health{};
@@ -158,6 +169,8 @@ namespace sw
         int32 _streak{ 0 };
         PROPERTY( RuntimeState, Watch = "Battle.SquadSpawns", Tooltip = "Respawns beside a squad mate" )
         int32 _squadSpawns{ 0 };
+        PROPERTY( RuntimeState, Watch = "Battle.Revives", Tooltip = "Times a team mate revived this soldier" )
+        int32 _revives{ 0 };
         PROPERTY( RuntimeState )
         int32 _pendingStepCount{ 0 };
         PROPERTY( Transient )

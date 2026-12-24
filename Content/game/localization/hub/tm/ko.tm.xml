@@ -87,6 +87,7 @@
 		<entry source="Defeated" text="쓰러짐" />
 		<entry source="Dex" text="도감" />
 		<entry source="Double K.O. - the bout is a draw" text="더블 K.O. 시합이 무승부입니다" />
+		<entry source="Downed" text="쓰러진 아군" />
 		<entry source="Draw pile" text="뽑을 더미" />
 		<entry source="Drawer" text="서랍" />
 		<entry source="Dubious Food" text="수상한 음식" />
@@ -127,6 +128,8 @@
 		<entry source="Follow the lantern path to the old bridge." text="등불 길을 따라 옛 다리로 가세요." />
 		<entry source="Follow the lantern trail to its end" text="등불 길의 끝까지 가세요" />
 		<entry source="G" text="초록" />
+		<entry source="G: order - H: squad - J: target - F: support - R: rescue - V: spot - N: guard - B: swing - Z: push - X: pull"
+		       text="G: 명령 - H: 분대 - J: 목표 - F: 지원 - R: 구조 - V: 적 발견 - N: 가드 - B: 베기 - Z: 밀기 - X: 당기기" />
 		<entry source="Gate locked" text="문 잠김" />
 		<entry source="GateCut" text="문 컷" />
 		<entry source="Generators left" text="남은 발전기" />
@@ -139,6 +142,7 @@
 		<entry source="Gotcha!" text="잡았다!" />
 		<entry source="Green Herb" text="녹색 허브" />
 		<entry source="Green Shell" text="초록 껍데기" />
+		<entry source="Guard" text="가드" />
 		<entry source="Guide" text="안내인" />
 		<entry source="HP" text="체력" />
 		<entry source="Handgun Bullets" text="권총 탄약" />
@@ -325,6 +329,7 @@
 		<entry source="Spark" text="불씨" />
 		<entry source="Speed (km/h)" text="속도(km/h)" />
 		<entry source="Splash Jab" text="물보라 찌르기" />
+		<entry source="Spotted" text="발견한 적" />
 		<entry source="Spring" text="스프링" />
 		<entry source="Squad" text="부대" />
 		<entry source="Stained cloth" text="얼룩진 천" />
@@ -333,6 +338,7 @@
 		<entry source="Stock" text="재고" />
 		<entry source="Sturdy Herb" text="튼튼한 약초" />
 		<entry source="Sturdy Stew" text="든든한 스튜" />
+		<entry source="Support wait" text="지원 대기" />
 		<entry source="Take the offer (J)   Ask for more (K)" text="제안 받기 (J)   더 부르기 (K)" />
 		<entry source="Target" text="대상" />
 		<entry source="Tattered Cape" text="해진 망토" />
