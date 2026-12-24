@@ -17,9 +17,9 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 
-#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestTurret )
@@ -162,9 +162,7 @@ SW_TEST_CASE( TurretTest, HiddenTargetIsNotPicked )
     pPlayer->addComponent<SceneComponent>()->setLocalPosition( float3{ 0.0f, 0.0f, 5.0f } );
     pPlayer->addTag( "Player"_tag );
     TurretComponent* const    pTurret     = pTurretObject->addComponent<TurretComponent>();
-    const PropertyInfo* const pTargetTags = TurretComponent::StaticType()->findProperty( hashed_string( "_targetTags" ) );
-    SW_REQUIRE_NOT_NULL( pTargetTags );
-    static_cast<TagContainer*>( pTargetTags->getRawPointer( static_cast<void*>( pTurret ) ) )->addTag( "Player"_tag );
+    test::ReflectedFieldRead::edit<TagContainer>( *pTurret, "_targetTags" ).addTag( "Player"_tag );
     manager.beginPlay();
 
     pTurret->stepOnce();
@@ -187,9 +185,7 @@ SW_TEST_CASE( TurretTest, TickedHitscanShotPunchesSmoke )
     pPlayer->addComponent<SceneComponent>()->setLocalPosition( float3{ 0.0f, 0.0f, 5.0f } );
     pPlayer->addTag( "Player"_tag );
     TurretComponent* const    pTurret     = pTurretObject->addComponent<TurretComponent>();
-    const PropertyInfo* const pTargetTags = TurretComponent::StaticType()->findProperty( hashed_string( "_targetTags" ) );
-    SW_REQUIRE_NOT_NULL( pTargetTags );
-    static_cast<TagContainer*>( pTargetTags->getRawPointer( static_cast<void*>( pTurret ) ) )->addTag( "Player"_tag );
+    test::ReflectedFieldRead::edit<TagContainer>( *pTurret, "_targetTags" ).addTag( "Player"_tag );
     // 신관이 남은 연막: 시야는 막지 않고 구멍은 받는다.
     SmokeCloudComponent* const pCloud = manager.createGameObject( hashed_string( "Smoke" ) )->addComponent<SmokeCloudComponent>();
     pCloud->setLocalPosition( float3{ 0.0f, 0.0f, 2.5f } );
@@ -251,9 +247,7 @@ SW_TEST_CASE( TurretTest, DeadTargetIsNotPicked )
     SW_REQUIRE_NOT_NULL( pStats->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() ) );
     SW_REQUIRE_TRUE( pStats->setAttributeBaseValue( CombatAttributes::health(), 10.0f ) );
     TurretComponent* const    pTurret     = pTurretObject->addComponent<TurretComponent>();
-    const PropertyInfo* const pTargetTags = TurretComponent::StaticType()->findProperty( hashed_string( "_targetTags" ) );
-    SW_REQUIRE_NOT_NULL( pTargetTags );
-    static_cast<TagContainer*>( pTargetTags->getRawPointer( static_cast<void*>( pTurret ) ) )->addTag( "Player"_tag );
+    test::ReflectedFieldRead::edit<TagContainer>( *pTurret, "_targetTags" ).addTag( "Player"_tag );
     manager.beginPlay();
 
     pTurret->stepOnce();
@@ -281,10 +275,7 @@ SW_TEST_CASE( TurretTest, StateCarriesTrackedTargetWithoutProjectiles )
     pPlayer->addComponent<SceneComponent>()->setLocalPosition( float3{ 0.0f, 0.0f, 5.0f } );
     pPlayer->addTag( "Player"_tag );
     TurretComponent* const    pTurret     = pTurretObject->addComponent<TurretComponent>();
-    const PropertyInfo* const pTargetTags = TurretComponent::StaticType()->findProperty( hashed_string( "_targetTags" ) );
-    const PropertyInfo&       previous    = TurretComponent::StaticType()->requireCodeProperty( hashed_string( "_previousTargetPosition" ) ); // CustomState 칸은 개발 목록이라 findProperty 가 못 본다
-    SW_REQUIRE_NOT_NULL( pTargetTags );
-    static_cast<TagContainer*>( pTargetTags->getRawPointer( static_cast<void*>( pTurret ) ) )->addTag( "Player"_tag );
+    test::ReflectedFieldRead::edit<TagContainer>( *pTurret, "_targetTags" ).addTag( "Player"_tag );
     manager.beginPlay();
     pTurret->stepOnce();
 
@@ -295,8 +286,8 @@ SW_TEST_CASE( TurretTest, StateCarriesTrackedTargetWithoutProjectiles )
     TurretComponent* const pRestored = pRestoredObject->addComponent<TurretComponent>();
     ComponentStateCodec::restoreObject( *pRestoredObject, bytes );
 
-    const float3* const pPosition = static_cast<const float3*>( previous.getRawPointer( static_cast<void*>( pRestored ) ) );
-    SW_EXPECT_NEAR( 5.0f, pPosition->_z, 1.0e-4f );
+    const float3& position = test::ReflectedFieldRead::readReference<float3>( *pRestored, "_previousTargetPosition" );
+    SW_EXPECT_NEAR( 5.0f, position._z, 1.0e-4f );
 }
 
 SW_TEST_FILE_END()

@@ -12,10 +12,10 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/WinchComponent.h"
 #include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
 
-#include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestPulleyRig )
 
@@ -93,9 +93,7 @@ SW_TEST_CASE( PulleyRigTest, ShorterRopeLiftsSingleLoad )
     GameObjectManager manager;
     JointComponent*   pJoint = Internal::addPulley( manager );
     SW_REQUIRE_NOT_NULL( pJoint );
-    const PropertyInfo* pPoint = pJoint->getTypeInfo()->findProperty( hashed_string( "_pulleyPointA" ) );
-    SW_REQUIRE_NOT_NULL( pPoint );
-    pPoint->setValue<float3>( static_cast<void*>( pJoint ), float3{} );
+    test::ReflectedFieldRead::write( *pJoint, "_pulleyPointA", float3{} );
     RigidBodyComponent* pLoad = Internal::addLoad( manager, *pJoint, "Load", float3{ 0.0f, 1.0f, 0.0f }, 10.0f );
     SW_REQUIRE_NOT_NULL( pLoad );
     manager.beginPlay();
@@ -115,14 +113,10 @@ SW_TEST_CASE( PulleyRigTest, WinchHooksAndReleasesTheNearestLooseBody )
     GameObjectManager manager;
     JointComponent*   pJoint = Internal::addPulley( manager );
     SW_REQUIRE_NOT_NULL( pJoint );
-    const PropertyInfo* pPoint = pJoint->getTypeInfo()->findProperty( hashed_string( "_pulleyPointA" ) );
-    SW_REQUIRE_NOT_NULL( pPoint );
-    pPoint->setValue<float3>( static_cast<void*>( pJoint ), float3{} );
+    test::ReflectedFieldRead::write( *pJoint, "_pulleyPointA", float3{} );
     WinchComponent* pWinch = pJoint->getOwner().addComponent<WinchComponent>();
     SW_REQUIRE_NOT_NULL( pWinch );
-    const PropertyInfo* pRange = pWinch->getTypeInfo()->findProperty( hashed_string( "_hookRange" ) );
-    SW_REQUIRE_NOT_NULL( pRange );
-    pRange->setValue<float32>( static_cast<void*>( pWinch ), 6.0f );
+    test::ReflectedFieldRead::write( *pWinch, "_hookRange", 6.0f );
     RigidBodyComponent* pNear = test::PhysicsTestBodies::addBox( manager, "Near", float3{ 0.0f, 1.0f, 0.0f }, float3{ Internal::kHalf, Internal::kHalf, Internal::kHalf }, PhysicsBodyType::Dynamic );
     RigidBodyComponent* pFar  = test::PhysicsTestBodies::addBox( manager, "Far", float3{ 30.0f, 1.0f, 0.0f }, float3{ Internal::kHalf, Internal::kHalf, Internal::kHalf }, PhysicsBodyType::Dynamic );
     SW_REQUIRE_NOT_NULL( pNear );

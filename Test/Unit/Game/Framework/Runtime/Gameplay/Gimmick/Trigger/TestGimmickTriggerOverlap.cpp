@@ -10,10 +10,9 @@
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 
-#include "Foundation/Reflection/PropertyInfo.h"
-#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestGimmickTriggerOverlap )
 
@@ -78,9 +77,7 @@ SW_TEST_CASE( GimmickTriggerOverlapTest, BodyAndTriggerLeaveSeparately )
     (void)test::PhysicsTestBodies::addBox2D( *pPlate, float3{}, 2.0f, PhysicsBodyType::Static, true );
     GimmickTriggerComponent* pTrigger = pPlate->addComponent<GimmickTriggerComponent>();
     SW_REQUIRE_NOT_NULL( pTrigger );
-    const PropertyInfo* pCountTriggers = pTrigger->getTypeInfo()->findProperty( hashed_string( "_bCountTriggers" ) );
-    SW_REQUIRE_NOT_NULL( pCountTriggers );
-    pCountTriggers->setValue<bool>( pTrigger, true ); // 비트필드 깃발이라 주소가 없다
+    test::ReflectedFieldRead::write<bool>( *pTrigger, "_bCountTriggers", true );
     manager.beginPlay();
     Internal::run( manager, 2 );
 

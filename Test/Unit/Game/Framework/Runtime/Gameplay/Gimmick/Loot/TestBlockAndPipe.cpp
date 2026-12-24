@@ -11,8 +11,8 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Loot/ItemBoxComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/TeleportTriggerComponent.h"
 
-#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestBlockAndPipe )
 
@@ -38,9 +38,7 @@ SW_TEST_CASE( PipeTest, ButtonPipeWaitsAndRoundTrips )
         SceneComponent* const pScene  = pObject->addComponent<SceneComponent>();
         pScene->setLocalPosition( float3{ static_cast<float32>( index ) * 10.0f, 0.0f, 0.0f } );
         arrPipe[index]                    = pObject->addComponent<TeleportTriggerComponent>();
-        const PropertyInfo* const pButton = TeleportTriggerComponent::StaticType()->findProperty( hashed_string( "_enterButton" ) );
-        SW_REQUIRE_NOT_NULL( pButton );
-        *static_cast<hashed_string*>( pButton->getRawPointer( static_cast<void*>( arrPipe[index] ) ) ) = hashed_string( "Duck" );
+        test::ReflectedFieldRead::write( *arrPipe[index], "_enterButton", hashed_string( "Duck" ) );
     }
     arrPipe[0]->setDestination( arrPipe[1]->getOwner().getHandle() );
     arrPipe[1]->setDestination( arrPipe[0]->getOwner().getHandle() );
