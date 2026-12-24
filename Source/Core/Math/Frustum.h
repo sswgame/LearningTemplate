@@ -69,16 +69,16 @@ namespace sw
         }
 
         /**
-         * @brief 구를 @p start 에서 @p end 까지 쓸고 간 캡슐이 절두체와 겹치면 true 입니다(그림자를 드리우는 물체처럼 늘인 범위).
-         * @details 한 평면의 바깥에 양 끝이 모두 있어야 바깥입니다. `overlapsBox` 와 같이 보수적입니다.
+         * @brief 두 구(@p start · @p startRadius 와 @p end · @p endRadius)를 감싸는 볼록 껍질이 절두체와 겹치면 true 입니다(그림자를 드리우는 물체처럼 늘인 범위).
+         * @details 한 평면의 바깥에 양 끝 구가 모두 있어야 바깥입니다. `overlapsBox` 와 같이 보수적입니다.
          */
-        bool overlapsSweptSphere( const float3& start, const float3& end, float32 radius ) const noexcept
+        bool overlapsSweptSphere( const float3& start, float32 startRadius, const float3& end, float32 endRadius ) const noexcept
         {
             for ( const float4& plane : _arrPlane )
             {
                 const float32 startDistance = plane._x * start._x + plane._y * start._y + plane._z * start._z + plane._w;
                 const float32 endDistance   = plane._x * end._x + plane._y * end._y + plane._z * end._z + plane._w;
-                if ( startDistance < -radius && endDistance < -radius )
+                if ( startDistance < -startRadius && endDistance < -endRadius )
                     return false;
             }
             return true;

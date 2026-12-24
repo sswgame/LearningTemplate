@@ -18,10 +18,14 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Visual/Component/DirectionalLightComponent.h"
+#include "Engine/Rendering/Visual/Component/PointLightComponent.h"
+#include "Engine/Rendering/Visual/Component/SpotLightComponent.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 
@@ -113,7 +117,38 @@ namespace sw
                 const LODViewSet*           _pViews{ nullptr };
                 const AnimationLODSettings* _pSettings{ nullptr };
                 AnimationLODState*          _pState{ nullptr };
-                float3                      _shadowSweep{}; ///< 그림자를 드리우는 방향광이 가는 벡터(길이 = 그림자 거리). 0 이면 그림자를 보지 않는다
+                float3                      _shadowSweep{};           ///< 그림자를 드리우는 방향광이 가는 벡터(길이 = 그림자 거리). 0 이면 방향광 그림자가 없다
+                const AnimationShadowLight* _pShadowLight{ nullptr }; ///< 그림자 점광 · 스포트
+                uint32                      _shadowLightCount{ 0 };
+
+                /** @brief 화면 밖 유닛의 그림자가 어느 빛으로든 화면에 닿으면 그 유닛의 화면 크기, 아니면 0 입니다. */
+                float32 computeShadowScreenSize( const float3& center, float32 radius ) const
+                {
+                    float32 screenSize = 0.0f;
+                    if ( _shadowSweep.getLengthSquared() > 0.0f )
+                        screenSize = _pViews->computeShadowScreenSize( center, radius, center + _shadowSweep, radius );
+                    for ( uint32 lightIndex = 0; lightIndex < _shadowLightCount && screenSize <= 0.0f; ++lightIndex )
+                    {
+                        const AnimationShadowLight& light    = _pShadowLight[lightIndex];
+                        const float3                toCaster = center - light._position;
+                        const float32               distance = toCaster.getLength();
+                        if ( distance >= light._radius + radius )
+                            continue;
+                        if ( distance <= radius )
+                        {
+                            // 빛이 유닛 안이면 빛이 닿는 어디든 그림자가 진다
+                            screenSize = _pViews->computeShadowScreenSize( center, radius, light._position, light._radius );
+                            continue;
+                        }
+                        const float32 offAxis = MathUtil::acos( float3::dot( toCaster, light._direction ) / distance );
+                        if ( offAxis > light._coneHalfAngle + MathUtil::asin( radius / distance ) )
+                            continue;
+                        // 그림자는 빛 반대쪽으로 빛의 반지름까지 뻗고, 거리에 비례해 넓어진다
+                        const float3 shadowEnd = light._position + toCaster * ( light._radius / distance );
+                        screenSize             = _pViews->computeShadowScreenSize( center, radius, shadowEnd, radius * light._radius / distance );
+                    }
+                    return screenSize;
+                }
 
                 void runRange( uint32 start, uint32 end ) const
                 {
@@ -134,9 +169,8 @@ namespace sw
                         {
                             screenSize = _pViews->computeScreenSize( center, radius );
                             // 화면 밖이어도 그림자가 화면에 드리우면 보이는 것이다 — 아니면 `AlwaysTickPose` 유닛의 그림자가 멈춘 포즈로 남는다.
-                            const bool bCanCastIntoView = screenSize <= 0.0f && pClient->isShadowCaster() && _shadowSweep.getLengthSquared() > 0.0f;
-                            if ( bCanCastIntoView )
-                                screenSize = _pViews->computeShadowScreenSize( center, center + _shadowSweep, radius );
+                            if ( screenSize <= 0.0f && pClient->isShadowCaster() )
+                                screenSize = computeShadowScreenSize( center, radius );
                             bVisible = screenSize > 0.0f;
                         }
                         AnimationLODState& state = _pState[clientIndex];
@@ -349,6 +383,7 @@ namespace sw
         , _lodViews{}
         , _listScratchLODState{}
         , _listScratchBudgetItem{}
+        , _listScratchShadowLight{}
         , _listScratchEdge{}
         , _listScratchPendingCount{}
         , _listScratchDependentStart{}
@@ -492,6 +527,34 @@ namespace sw
         _lodSettingsState = RequiredTableState::Ready;
     }
 
+    void AnimationSubsystem::collectShadowLights()
+    {
+        _listScratchShadowLight.clear();
+        const auto addLight = [this]( const LightComponent& light, float32 radius, float32 coneHalfAngle )
+        {
+            if ( light.isActiveInHierarchy() == false || light.castsShadow() == false )
+                return;
+            const float3 position = light.getLightPosition();
+            // 그림자는 빛이 닿는 구 안에만 진다 — 그 구가 어느 뷰에도 없는 빛은 보지 않는다
+            if ( _lodViews.computeScreenSize( position, radius ) <= 0.0f )
+                return;
+            _listScratchShadowLight.push_back( AnimationShadowLight{ position, light.getLightDirection(), radius, coneHalfAngle } );
+        };
+        for ( const LightComponent* pLight : _pManager->getComponentRegistry().getAll<LightComponent>( shaderslot::kLightTypePoint ) )
+        {
+            if ( pLight != nullptr )
+                addLight( *pLight, static_cast<const PointLightComponent*>( pLight )->getRadius(), MathUtil::kPi );
+        }
+        for ( const LightComponent* pLight : _pManager->getComponentRegistry().getAll<LightComponent>( shaderslot::kLightTypeSpot ) )
+        {
+            if ( pLight != nullptr )
+            {
+                const SpotLightComponent* pSpot = static_cast<const SpotLightComponent*>( pLight );
+                addLight( *pSpot, pSpot->getRadius(), pSpot->getOuterConeAngle() );
+            }
+        }
+    }
+
     void AnimationSubsystem::updateLOD()
     {
         if ( _lodClientList.getCount() == 0 )
@@ -534,7 +597,9 @@ namespace sw
         job._pViews    = &_lodViews;
         job._pSettings = &_lodSettings;
         job._pState    = _listScratchLODState.data();
-        // shortcut: 점광 · 스포트의 그림자는 보지 않는다. 실내 무대에서 화면 밖 그림자가 멈춰 보이면 빛마다 늘인 범위를 더한다.
+        collectShadowLights();
+        job._pShadowLight                           = _listScratchShadowLight.data();
+        job._shadowLightCount                       = static_cast<uint32>( _listScratchShadowLight.size() );
         const DirectionalLightComponent* const pSun = DirectionalLightComponent::findShadowCasting( _pManager );
         if ( pSun != nullptr )
         {

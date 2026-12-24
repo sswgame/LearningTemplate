@@ -544,6 +544,15 @@ namespace sw
         uint32 _upstream;  ///< 위 유닛 번호다
         uint32 _dependent; ///< 아래 유닛 번호다
     };
+
+    /** @brief 그림자를 드리우는 점광 · 스포트 하나의 닿는 범위입니다(화면 밖 유닛의 그림자가 화면에 닿는지 판정). */
+    struct AnimationShadowLight
+    {
+        float3  _position;
+        float3  _direction;     ///< 스포트 원뿔 축
+        float32 _radius;        ///< 빛이 닿는 거리 — 그림자도 여기까지다
+        float32 _coneHalfAngle; ///< 스포트 바깥 원뿔 반각(라디안). 점광은 π 라 모든 방향이다
+    };
 } // namespace sw
 
 namespace sw
@@ -767,6 +776,8 @@ namespace sw
     private:
         /** @brief LOD 판정(가시성, 화면 크기, 주기, 본 LOD, 예산)을 하고 클라이언트에 알립니다. */
         void updateLOD();
+        /** @brief 빛이 닿는 구가 어느 뷰에든 걸리는 그림자 점광 · 스포트를 `_listScratchShadowLight` 에 모읍니다(게임 스레드). */
+        void collectShadowLights();
         /**
          * @brief 의존을 해석해 성분을 다시 만듭니다. 간선을 모아 위상 정렬(Kahn)하고, 같은 간선으로 유닛을 성분으로 묶은 뒤(union-find) 성분마다 위상 순서대로 유닛을 놓습니다.
          *        임시 버퍼(`_listScratch*`)와 성분 벡터의 용량을 재사용합니다.
@@ -838,6 +849,7 @@ namespace sw
         LODViewSet                                  _lodViews;                   ///< 판정에 쓰는 뷰들과 대기 뷰(`setLODViews` · `setPendingLODView`)
         vector<AnimationLODState>                   _listScratchLODState;        ///< 판정 중 클라이언트별 상태다(재사용)
         vector<AnimationBudgetItem>                 _listScratchBudgetItem;      ///< 예산 배분 입력(재사용)
+        vector<AnimationShadowLight>                _listScratchShadowLight;     ///< 어느 뷰에든 닿는 그림자 점광 · 스포트(재사용)
         vector<AnimationDependencyEdge>             _listScratchEdge;            ///< 성분을 지을 때 모은 의존 간선이다(재사용)
         vector<uint32>                              _listScratchPendingCount;    ///< 유닛마다 아직 놓이지 않은 위 유닛 수다(재사용)
         vector<uint32>                              _listScratchDependentStart;  ///< 위 유닛마다 `_listScratchDependent` 안의 아래 유닛 구간 시작이다(끝 하나 더, 재사용)

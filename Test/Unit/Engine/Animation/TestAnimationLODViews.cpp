@@ -5,6 +5,8 @@
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Rendering/Graphics/View/LODView.h"
 #include "Engine/Rendering/Visual/Component/DirectionalLightComponent.h"
+#include "Engine/Rendering/Visual/Component/PointLightComponent.h"
+#include "Engine/Rendering/Visual/Component/SpotLightComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
@@ -112,6 +114,86 @@ SW_TEST_CASE( AnimationLODViewsTest, ShadowCasterBehindTheCameraStaysVisible )
     SW_EXPECT_TRUE( caster._lastState._bVisible == SW_TRUE );
     SW_EXPECT_TRUE( caster._lastState._screenSize > 0.0f );
     SW_EXPECT_TRUE( other._lastState._bVisible == SW_FALSE );
+}
+
+/** @brief [AnimationLODViewsTest] 방향광이 없어도 점광 그림자가 화면에 드리우는 화면 밖 유닛은 보인다. 그림자를 끄거나 빛이 닿지 않으면 화면 밖이다 */
+SW_TEST_CASE( AnimationLODViewsTest, PointLightShadowKeepsOffscreenCasterVisible )
+{
+    GameObjectManager    manager;
+    PointLightComponent* pLamp = manager.createGameObject( hashed_string( "Lamp" ) )->addComponent<PointLightComponent>();
+    SW_REQUIRE_TRUE( pLamp != nullptr );
+    pLamp->setLocalPosition( float3{ 0.0f, 0.0f, -40.0f } );
+    pLamp->setRadius( 60.0f );
+    pLamp->setCastShadow( true );
+
+    AnimationSubsystem& animation = manager.getSubsystem<AnimationSubsystem>();
+    CountingLODClient   caster;
+    caster._center                  = float3{ 0.0f, 0.0f, -30.0f };
+    caster._bShadowCaster           = true;
+    const Subscription registration = animation.registerLODClient( &caster );
+    animation.setLODViews( vector<LODView>{ test::LODTestView::make() } );
+
+    animation.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_TRUE( caster._lastState._bVisible == SW_TRUE );
+
+    pLamp->setCastShadow( false );
+    animation.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_TRUE( caster._lastState._bVisible == SW_FALSE );
+
+    pLamp->setCastShadow( true );
+    pLamp->setRadius( 5.0f );
+    animation.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_TRUE( caster._lastState._bVisible == SW_FALSE );
+}
+
+/**
+ * @brief [AnimationLODViewsTest] 지역 빛의 그림자는 멀수록 넓어진다 — 빛 가까이의 유닛(반지름 1, 거리 1.2)은 끝이 뷰 밖으로 비껴가도 넓어진 그림자가 걸린다
+ * @details 유닛 반지름을 그대로 늘이면 가까운 면 바깥(-1.74)이라 놓친다. 끝 반지름은 1 × 9 / 1.2 = 7.5 다.
+ */
+SW_TEST_CASE( AnimationLODViewsTest, LocalShadowWidensWithDistance )
+{
+    GameObjectManager    manager;
+    PointLightComponent* pLamp = manager.createGameObject( hashed_string( "Lamp" ) )->addComponent<PointLightComponent>();
+    SW_REQUIRE_TRUE( pLamp != nullptr );
+    pLamp->setLocalPosition( float3{ 0.0f, 0.0f, -18.0f } );
+    pLamp->setRadius( 9.0f );
+    pLamp->setCastShadow( true );
+
+    AnimationSubsystem& animation = manager.getSubsystem<AnimationSubsystem>();
+    CountingLODClient   caster;
+    caster._center                  = float3{ 0.85f, 0.0f, -17.15f };
+    caster._bShadowCaster           = true;
+    const Subscription registration = animation.registerLODClient( &caster );
+    animation.setLODViews( vector<LODView>{ test::LODTestView::make() } );
+
+    animation.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_TRUE( caster._lastState._bVisible == SW_TRUE );
+}
+
+/** @brief [AnimationLODViewsTest] 스포트는 원뿔 안의 유닛만 그림자를 드리운다 */
+SW_TEST_CASE( AnimationLODViewsTest, SpotLightShadowNeedsCasterInsideCone )
+{
+    GameObjectManager   manager;
+    SpotLightComponent* pSpot = manager.createGameObject( hashed_string( "Spot" ) )->addComponent<SpotLightComponent>();
+    SW_REQUIRE_TRUE( pSpot != nullptr );
+    pSpot->setLocalPosition( float3{ 0.0f, 0.0f, -40.0f } );
+    pSpot->setRadius( 60.0f );
+    pSpot->setCastShadow( true );
+    pSpot->setLocalLightDirection( float3{ 0.0f, 0.0f, 1.0f } );
+
+    AnimationSubsystem& animation = manager.getSubsystem<AnimationSubsystem>();
+    CountingLODClient   caster;
+    caster._center                  = float3{ 0.0f, 0.0f, -30.0f };
+    caster._bShadowCaster           = true;
+    const Subscription registration = animation.registerLODClient( &caster );
+    animation.setLODViews( vector<LODView>{ test::LODTestView::make() } );
+
+    animation.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_TRUE( caster._lastState._bVisible == SW_TRUE );
+
+    pSpot->setLocalLightDirection( float3{ 0.0f, 0.0f, -1.0f } );
+    animation.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_TRUE( caster._lastState._bVisible == SW_FALSE );
 }
 
 SW_TEST_FILE_END()
