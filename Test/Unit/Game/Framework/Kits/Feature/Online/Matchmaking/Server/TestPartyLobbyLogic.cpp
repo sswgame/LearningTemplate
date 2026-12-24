@@ -160,6 +160,18 @@ namespace
             return take( 7 )._result;
         }
 
+        PartyLobbyCompletion kick( AccountID ownerID, uint64 lobbyID, AccountID targetID )
+        {
+            _service.kickFromLobby( ownerID, lobbyID, targetID, LobbyKickReason::Abuse, 12 );
+            return take( 12 );
+        }
+
+        PartyLobbyCompletion voteKick( AccountID voterID, uint64 lobbyID, AccountID targetID )
+        {
+            _service.voteKickFromLobby( voterID, lobbyID, targetID, LobbyKickReason::Idle, 13 );
+            return take( 13 );
+        }
+
         vector<LobbySnapshot> list( string_view modeID = "duel" )
         {
             _service.listLobbies( modeID, 8 );
@@ -697,6 +709,58 @@ SW_TEST_CASE( PartyLobbyLogicTest, RemoveAccountLeavesPartyAndLobby )
     const vector<LobbySnapshot> listLobby = rig.list();
     SW_REQUIRE_EQUAL( size_t( 1 ), listLobby.size() );
     SW_EXPECT_FALSE( listLobby[0].hasMember( kBob ) );
+}
+
+/** @brief [PartyLobbyLogicTest] 방장만 내보내고, 내보낸 계정은 다시 들어오지 못한다. 사유는 빠진 계정의 알림에만 실리고 차단 목록은 밖으로 나가지 않는다 */
+SW_TEST_CASE( PartyLobbyLogicTest, OwnerKickBlocksRejoinAndHidesTheBanList )
+{
+    PartyFixture rig;
+    const uint64 lobbyID = rig.makeLobby( kAlice );
+    (void)rig.join( kBob, lobbyID );
+    (void)rig.join( kCarol, lobbyID );
+    (void)rig.takeNotifications();
+
+    SW_EXPECT_TRUE( rig.kick( kBob, lobbyID, kCarol )._result == MatchmakingResult::NotLobbyOwner );
+    SW_EXPECT_TRUE( rig.kick( kAlice, lobbyID, kAlice )._result != MatchmakingResult::Ok );
+    const PartyLobbyCompletion kicked = rig.kick( kAlice, lobbyID, kBob );
+    SW_EXPECT_TRUE( kicked._result == MatchmakingResult::Ok );
+    SW_EXPECT_FALSE( kicked._lobby.hasMember( kBob ) );
+    SW_EXPECT_TRUE( kicked._lobby._listBannedID.empty() );
+
+    bool bToldReason = false;
+    for ( const PartyLobbyNotification& notification : rig.takeNotifications() )
+    {
+        SW_EXPECT_TRUE( notification._lobby._listBannedID.empty() );
+        if ( notification._lobby._listMember.empty() )
+            bToldReason = notification._lobby._removedReason == LobbyKickReason::Abuse;
+    }
+    SW_EXPECT_TRUE( bToldReason );
+
+    SW_EXPECT_TRUE( rig.join( kBob, lobbyID )._result == MatchmakingResult::BannedFromLobby );
+    const vector<LobbySnapshot> listLobby = rig.list();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listLobby.size() );
+    SW_EXPECT_TRUE( listLobby[0]._listBannedID.empty() );
+}
+
+/** @brief [PartyLobbyLogicTest] 투표 추방은 과반이고 두 표 이상일 때만 통과한다. 방장과 자신은 대상이 아니다 */
+SW_TEST_CASE( PartyLobbyLogicTest, VoteKickNeedsMajorityAndProtectsTheOwner )
+{
+    PartyFixture rig;
+    const uint64 lobbyID = rig.makeLobby( kAlice );
+    (void)rig.join( kBob, lobbyID );
+
+    SW_EXPECT_TRUE( rig.voteKick( kAlice, lobbyID, kBob )._lobby.hasMember( kBob ) ); // 두 명 로비에서는 통과하지 않는다
+    (void)rig.join( kCarol, lobbyID );
+    (void)rig.join( kDave, lobbyID );
+    SW_EXPECT_TRUE( rig.voteKick( kBob, lobbyID, kAlice )._result != MatchmakingResult::Ok );
+    SW_EXPECT_TRUE( rig.voteKick( kBob, lobbyID, kBob )._result != MatchmakingResult::Ok );
+
+    // 네 명이면 대상을 뺀 세 명 가운데 두 표. 방장의 앞 표가 남아 있어 한 표를 더하면 통과한다
+    const PartyLobbyCompletion passed = rig.voteKick( kCarol, lobbyID, kBob );
+    SW_EXPECT_TRUE( passed._result == MatchmakingResult::Ok );
+    SW_EXPECT_FALSE( passed._lobby.hasMember( kBob ) );
+    SW_EXPECT_TRUE( passed._lobby._listKickVote.empty() );
+    SW_EXPECT_TRUE( rig.join( kBob, lobbyID )._result == MatchmakingResult::BannedFromLobby );
 }
 
 SW_TEST_FILE_END()

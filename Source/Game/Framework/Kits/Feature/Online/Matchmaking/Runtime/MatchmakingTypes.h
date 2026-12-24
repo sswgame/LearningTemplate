@@ -37,6 +37,7 @@ namespace sw
         LobbyNotReady,
         InviteMissing,
         RatingUnavailable, ///< 실력 모드인데 이 서버가 아직 멤버의 통계를 읽지 않았다. 잠시 뒤 다시 줄을 선다
+        BannedFromLobby,   ///< 그 로비에서 내보내져 다시 들어갈 수 없다
         Count
     };
 
@@ -294,6 +295,29 @@ namespace sw
         Starting, ///< 방장이 시작했고 전용 서버를 배정하는 중이다. 실패하면 Open 으로 돌아온다
         Count
     };
+
+    /** @brief 로비에서 내보낸 사유입니다. 와이어 값이고 화면 문구는 클라이언트가 정합니다(사용자 글을 받지 않아 검열할 것이 없다). */
+    ENUM()
+    enum class LobbyKickReason : uint8
+    {
+        None = 0, ///< 내보내진 것이 아니다(스스로 떠났거나 로비가 사라졌다)
+        Abuse,
+        Cheating,
+        Idle,
+        Other,
+        Count
+    };
+
+    /** @brief 투표 추방의 한 표입니다. 한 사람은 표 하나를 가지며 다시 던지면 옮깁니다. */
+    REFLECT()
+    struct LobbyKickVote
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        AccountID _voterID{ kInvalidAccountID };
+        PROPERTY()
+        AccountID _targetID{ kInvalidAccountID };
+    };
 } // namespace sw
 
 namespace sw
@@ -323,11 +347,32 @@ namespace sw
         int32 _maxMemberCount{ 8 };
         PROPERTY()
         LobbyState _state{ LobbyState::Open };
+        /** @brief 진행 중인 투표 추방의 표입니다. 표를 던진 사람이나 대상이 로비를 떠나면 지웁니다. */
+        PROPERTY( MaxCount = PartyLobbyLimit::kMaxLobbySize )
+        vector<LobbyKickVote> _listKickVote{};
+        /** @brief 다시 들어올 수 없는 계정입니다. 캐시 기록에만 남고 응답 · 알림 · 목록에는 싣지 않습니다(`clearServerData`). */
+        PROPERTY( MaxCount = PartyLobbyLimit::kMaxLobbyBan )
+        vector<AccountID> _listBannedID{};
+        /** @brief 빠진 계정에게 보내는 알림에만 적는 내보낸 사유입니다. */
+        PROPERTY()
+        LobbyKickReason _removedReason{ LobbyKickReason::None };
 
         AccountID getOwnerID() const { return _listMember.empty() ? kInvalidAccountID : _listMember.front()._accountID; }
         bool      hasMember( AccountID accountID ) const;
+        bool      isBanned( AccountID accountID ) const;
         /** @brief 방장을 뺀 모두가 준비했고 인원이 둘 이상이면 true 입니다. */
         bool isEveryoneReady() const;
+        /** @brief 멤버를 빼고 그 사람이 던진 표 · 그 사람을 겨눈 표도 지웁니다. 멤버가 아니면 false 입니다. */
+        [[nodiscard]] bool removeMember( AccountID accountID );
+        /** @brief 내보내고 다시 들어오지 못하게 적습니다. 목록이 `kMaxLobbyBan` 에 차면 가장 오래된 것을 지웁니다. */
+        [[nodiscard]] bool kickMember( AccountID accountID );
+        /**
+         * @brief @p voterID 의 표를 @p targetID 에게 둡니다. 대상을 뺀 멤버의 과반이고 두 표 이상이면 true 입니다.
+         * @details 두 명 로비에서는 한 표뿐이라 통과하지 않습니다. 방장은 호출하는 쪽이 대상에서 뺍니다.
+         */
+        [[nodiscard]] bool castKickVote( AccountID voterID, AccountID targetID );
+        /** @brief 클라이언트에게 보내기 전에 서버만 아는 칸을 비웁니다. */
+        void clearServerData() { _listBannedID.clear(); }
     };
 } // namespace sw
 
@@ -346,6 +391,8 @@ namespace sw
         static constexpr int32 kMaxSettingValueSize = 64;
         static constexpr int32 kMaxLobbyNameSize    = 48;
         static constexpr int32 kMaxLobbyList        = 50;
+        static constexpr int32 kMaxLobbyBan         = 64; ///< 로비 하나의 재입장 차단 목록 상한
+        static constexpr int32 kMinKickVote         = 2;  ///< 투표 추방에 필요한 표의 하한. 한 사람이 혼자 내보내지 못한다
     };
 } // namespace sw
 
