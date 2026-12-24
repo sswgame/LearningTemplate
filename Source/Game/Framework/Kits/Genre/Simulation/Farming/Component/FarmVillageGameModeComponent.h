@@ -68,6 +68,11 @@ namespace sw
         float32        getBodySnapDistance() const { return _bodySnapDistance; }
         /** @brief 마을 사람 @p npcIndex 의 일정 계산을 간이(지역 단위) 또는 고운 단계로 둡니다. 틱 밖에서 부릅니다. */
         void setVillagerSimplified( int32 npcIndex, bool bSimplified );
+        /**
+         * @brief @p position(절대)에서 `_talkRadius` 안의 가장 가까운 마을 사람에게 말을 겁니다. 플레이어 평판의 그 NPC 세력(id 가 NPC id)에 `talk` 활동을 합니다.
+         * @return 가까이에 사람이 없거나 평판이 없으면 false 입니다. 하루 횟수를 넘긴 것은 말은 건 것이라 true 입니다.
+         */
+        bool talkToVillager( const float3& position );
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -112,6 +117,10 @@ namespace sw
         PROPERTY( Category = "Navigation", DisplayName = "Body Slow Distance", Tooltip = "The body starts slowing this close to its scheduled spot (lag is about this / catch up scale)",
                   Min = 0.0, Units = m )
         float32 _bodySlowDistance{ 1.0f };
+        PROPERTY( Category = "Friendship", DisplayName = "Talk Radius", Tooltip = "The farmer can talk to a villager scheduled within this distance", Min = 0.0, Units = m )
+        float32 _talkRadius{ 3.0f };
+        PROPERTY( Transient, ReadOnly, Watch = "Village.TalkCount", Tooltip = "Times the farmer talked to a villager since the scene started" )
+        int32 _talkCount{ 0 };
 
         BoundAssetRef<ScheduleCatalog> _pCatalog;
         PROPERTY( Transient )

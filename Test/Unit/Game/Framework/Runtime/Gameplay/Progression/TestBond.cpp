@@ -2,6 +2,8 @@
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
+#include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
+#include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -85,6 +87,37 @@ SW_TEST_CASE( BondTest, NeglectDecayAndStateRoundTrip )
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_EQUAL( 25, restored.getValue( kFriend ) );
     SW_EXPECT_TRUE( restored.canPerform( kFriend, kGift, 0 ) == BondResult::DailyLimit );
+}
+
+/** @brief [BondTest] NPC id 세력의 단계가 일정의 호감도로 들어가 `minAffinity` 루틴을 연다. 세력이 없는 NPC 의 호감도는 그대로다. */
+SW_TEST_CASE( BondTest, TierOpensScheduleRoutine )
+{
+    ScheduleCatalog schedules;
+    SW_REQUIRE_TRUE( schedules.loadFromDetachedText( R"(<Schedules>
+  <Place id="home" position="0 0 0"/><Place id="gate" position="5 0 0"/>
+  <NPC id="friend" home="home" speed="10"><Routine id="visit" minAffinity="1"><Block start="9:00" end="12:00" activity="GoTo" place="gate"/></Routine></NPC>
+  <NPC id="other" home="home" speed="10"><Routine id="nap"><Block start="9:00" end="12:00" activity="Sleep"/></Routine></NPC>
+</Schedules>)",
+                                                     "BondScheduleTest" ) );
+    ReputationCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ReputationCatalog><Faction id="friend" min="0" max="100" start="0">
+  <Tier name="Stranger" min="0"/><Tier name="Friend" min="10"/><Activity id="talk" points="12" perDay="1"/>
+</Faction></ReputationCatalog>)",
+                                                   "BondScheduleTest" ) );
+
+    ScheduleSimulation schedule;
+    SW_REQUIRE_TRUE( schedule.initialize( schedules, ScheduleSimulationRules{}, 8 * 60 ) );
+    const int32 friendIndex = schedule.findNPCIndex( kFriend ).value();
+    const int32 otherIndex  = schedule.findNPCIndex( hashed_string{ "other" } ).value();
+    schedule.setNPCAffinity( otherIndex, 3 );
+
+    ReputationState state{ catalog };
+    SW_REQUIRE_TRUE( state.perform( kFriend, kTalk, 0 ) == BondResult::Ok );
+    state.writeScheduleAffinity( schedule );
+    SW_EXPECT_EQUAL( 1, schedule.getNPCAffinity( friendIndex ) );
+    SW_EXPECT_EQUAL( 3, schedule.getNPCAffinity( otherIndex ) );
+    schedule.advanceTo( 10 * 60 );
+    SW_EXPECT_NEAR( 5.0f, schedule.getNPCView( friendIndex )._location._position._x, 0.01f );
 }
 
 SW_TEST_FILE_END()
