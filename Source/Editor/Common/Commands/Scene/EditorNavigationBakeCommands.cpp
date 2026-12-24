@@ -40,10 +40,7 @@ namespace sw::editor
     };
 
     SW_EDITOR_SUBSYSTEM( EditorNavigationBakeSubsystem, EditorNavigationBakeSubsystem::kSubsystemOrder );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct EditorNavigationBakeCommandInternal

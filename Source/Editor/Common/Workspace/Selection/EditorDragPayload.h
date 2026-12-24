@@ -27,10 +27,7 @@ namespace sw::editor
         Count
     };
     static_assert( static_cast<uint32>( EditorPayloadKind::Count ) <= 32, "EditorPayloadKindSet 은 uint32 비트 하나에 종류 하나를 담는다" );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorDragPayload
      * @brief 끄는 것 하나입니다. 문자열 · 포인터를 담지 않는 POD 라 ImGui 페이로드 버퍼에 그대로 복사된다.
@@ -55,10 +52,7 @@ namespace sw::editor
          */
         [[nodiscard]] SW_EDITOR_API static optional<string_view> findAssetIDView( uint64 id );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorDragPayloadSubsystem
      * @brief 페이로드 이름 표(종류마다 id → 이름)의 주인입니다. 쓰는 쪽은 `EditorDragPayload` 의 정적 함수다.
@@ -76,10 +70,7 @@ namespace sw::editor
 
         NameTable _arrMapName{};
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorPayloadKindSet
      * @brief 받는 쪽이 받을 페이로드 종류의 집합입니다. 집합 밖 종류는 놓을 자리로 보이지도 않는다.

@@ -52,10 +52,7 @@ namespace sw::editor
         vector<EditorAssetReference> _listResult;
         uint8                        _bDependencyQuery : 1; ///< 마지막 질의가 Show Dependencies 였다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class ContentBrowserTypeFilter
      * @brief 종류 필터 목록을 종류 등록에서 만들고, 고른 필터로 항목을 거릅니다.
@@ -93,10 +90,7 @@ namespace sw::editor
         uint8                            _bSelectedOther : 1; ///< Other 를 골랐다
         uint8                            _bBuilt         : 1; ///< 목록을 한 번이라도 만들었다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief `ContentBrowserViewModel::collectVisibleEntries` 의 지난 입력과 결과입니다. 입력이 모두 같으면 결과를 다시 짓지 않습니다. */
     struct ContentBrowserVisibleCache
     {
@@ -134,10 +128,7 @@ namespace sw::editor
     private:
         LockedSwapQueue<string> _pendingPath;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     struct EditorNewAssetTemplate;
 
     /** @brief 이름이 있는 콘텐츠 루트입니다. 표시 이름과 절대 경로를 가집니다. */
@@ -172,10 +163,7 @@ namespace sw::editor
         AbsolutePath _assetAbs;
         bool         _bFile{ false }; ///< 폴더가 아닌 파일이다. 선택이 바뀐 프레임에 한 번 디스크에서 본다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class ContentBrowserRequestSubsystem
      * @brief 에셋 명령과 콘텐츠 브라우저 창 사이에 오가는 값(명령이 쌓은 요청 · 창이 내건 선택)의 주인입니다. 에디터 범위 서브시스템이고 UI 스레드에서만 쓴다.
@@ -194,10 +182,7 @@ namespace sw::editor
         vector<ContentBrowserRequest>    _listRequest{};
         ContentBrowserPublishedSelection _selection{};
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class ContentBrowserViewModel
      * @brief 콘텐츠 브라우저 창(`ContentBrowserPanel`)의 모델입니다. 창은 이것을 들고 그리기만 하고, 디스크 · 선택 · 색인을 바꾸는 일은 모두 여기를 지납니다.

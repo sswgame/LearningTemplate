@@ -6,7 +6,7 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
-#include "Dev/Game/Network/NetSimulation/NetSimHarness.h"
+#include "Dev/Game/Network/NetSimulation/NetSimulationHarness.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
@@ -14,21 +14,21 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Plugin/Editor/NetSimulation/Model/NetSimEditorSubsystem.h"
+#include "Game/Framework/Plugin/Editor/NetSimulation/Model/NetSimulationEditorSubsystem.h"
 
-// 한 프로세스 재생의 자동화 감시 값(`Editor.NetSim*`) — 에디터 시나리오(`dev/automation/engine/editor/net_sim.scenario.xml`)가 세션(에디터 서브시스템)을 읽는다.
-// 세션이 돌지 않으면 값을 내지 않는다(0 으로 지어내지 않는다) — 단, 돌고 있는지 묻는 `Editor.NetSimRunning` 은 0 · 1 이다.
+// 한 프로세스 재생의 자동화 감시 값(`Editor.NetSimulation*`) — 에디터 시나리오(`dev/automation/engine/editor/net_sim.scenario.xml`)가 세션(에디터 서브시스템)을 읽는다.
+// 세션이 돌지 않으면 값을 내지 않는다(0 으로 지어내지 않는다) — 단, 돌고 있는지 묻는 `Editor.NetSimulationRunning` 은 0 · 1 이다.
 
 namespace sw::editor
 {
     namespace
     {
-        struct NetSimAutomationInternal
+        struct NetSimulationAutomationInternal
         {
             /** @brief 돌고 있는 한 프로세스 재생 세션입니다(에디터 서브시스템이 없거나 돌지 않으면 nullptr). */
-            static const NetSimEditorSubsystem* findRunningSession()
+            static const NetSimulationEditorSubsystem* findRunningSession()
             {
-                const NetSimEditorSubsystem* pSession = editor::findSubsystem<NetSimEditorSubsystem>();
+                const NetSimulationEditorSubsystem* pSession = editor::findSubsystem<NetSimulationEditorSubsystem>();
                 return pSession != nullptr && pSession->isRunning() ? pSession : nullptr;
             }
 
@@ -39,10 +39,10 @@ namespace sw::editor
             }
 
             /** @brief 돌고 있는 세션의 값 하나를 냅니다. 세션이 돌지 않으면 값을 내지 않습니다. 값은 `Read` 가 세션에서 얻는다(람다 대신 함수 인자로 받아 감시 값 등록이 함수 포인터를 그대로 쓴다). */
-            template <float64 ( *Read )( const NetSimEditorSubsystem& )>
+            template <float64 ( *Read )( const NetSimulationEditorSubsystem& )>
             [[nodiscard]] static bool tryGetSessionNumber( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const NetSimEditorSubsystem* pSession = findRunningSession();
+                const NetSimulationEditorSubsystem* pSession = findRunningSession();
                 if ( pSession == nullptr )
                     return false;
                 outValue = Read( *pSession );
@@ -50,15 +50,15 @@ namespace sw::editor
             }
 
             /** @brief 서버 하나와 살아 있는 클라이언트의 합입니다. */
-            static float64 getWorldCount( const NetSimEditorSubsystem& session ) { return static_cast<float64>( 1 + session.getHarness()->getClientCount() ); }
-            static float64 getInputFocus( const NetSimEditorSubsystem& session ) { return static_cast<float64>( session.getInputFocus() ); }
-            static float64 getViewportCount( const NetSimEditorSubsystem& session ) { return static_cast<float64>( session.getViewportCount() ); }
+            static float64 getWorldCount( const NetSimulationEditorSubsystem& session ) { return static_cast<float64>( 1 + session.getHarness()->getClientCount() ); }
+            static float64 getInputFocus( const NetSimulationEditorSubsystem& session ) { return static_cast<float64>( session.getInputFocus() ); }
+            static float64 getViewportCount( const NetSimulationEditorSubsystem& session ) { return static_cast<float64>( session.getViewportCount() ); }
 
             /**
              * @brief 질의의 `target`(월드 번호)과 비지 않은 `key` 를 읽어 돌고 있는 세션의 그 월드를 찾습니다. 못 찾으면 이유를 @p outValue 글로 적고 nullptr 입니다.
              * @param pKeyMeaning 오류 글에 쓸 `key` 의 뜻입니다.
              */
-            static NetSimWorld* findQueryWorld( const AutomationWatchQuery& query, const utf8* pKeyMeaning, AutomationWatchValue& outValue, int32& outWorldIndex )
+            static NetSimulationWorld* findQueryWorld( const AutomationWatchQuery& query, const utf8* pKeyMeaning, AutomationWatchValue& outValue, int32& outWorldIndex )
             {
                 if ( StringUtil::parseInt( query._target, outWorldIndex ) == false || query._key.empty() )
                 {
@@ -67,14 +67,14 @@ namespace sw::editor
                     outValue.setText( textBuilder.view() );
                     return nullptr;
                 }
-                const NetSimEditorSubsystem* pSession = findRunningSession();
-                NetSimHarness*               pHarness = pSession != nullptr ? pSession->getHarness() : nullptr;
+                const NetSimulationEditorSubsystem* pSession = findRunningSession();
+                NetSimulationHarness*               pHarness = pSession != nullptr ? pSession->getHarness() : nullptr;
                 if ( pHarness == nullptr )
                 {
                     outValue.setText( "no one-process play session is running" );
                     return nullptr;
                 }
-                NetSimWorld* pWorld = pHarness->findWorld( outWorldIndex );
+                NetSimulationWorld* pWorld = pHarness->findWorld( outWorldIndex );
                 if ( pWorld == nullptr )
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;
@@ -91,8 +91,8 @@ namespace sw::editor
              */
             [[nodiscard]] static bool tryGetObjectAxis( const AutomationWatchQuery& query, AutomationWatchValue& outValue, bool bX )
             {
-                int32              worldIndex = 0;
-                NetSimWorld* const pWorld     = findQueryWorld( query, "object name", outValue, worldIndex );
+                int32                     worldIndex = 0;
+                NetSimulationWorld* const pWorld     = findQueryWorld( query, "object name", outValue, worldIndex );
                 if ( pWorld == nullptr )
                     return false;
                 const expected<GameObject*> found = AutomationTarget::find( &pWorld->getObjectManager(), query._key );
@@ -111,14 +111,14 @@ namespace sw::editor
                 return true;
             }
 
-            /** @brief `target` = 월드 번호, `key` = 게임이 정한 값 이름으로 그 월드 세션의 값을 냅니다(`INetSimSession::readValue`). */
+            /** @brief `target` = 월드 번호, `key` = 게임이 정한 값 이름으로 그 월드 세션의 값을 냅니다(`INetSimulationSession::readValue`). */
             [[nodiscard]] static bool tryGetSessionValue( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                int32              worldIndex = 0;
-                NetSimWorld* const pWorld     = findQueryWorld( query, "value name", outValue, worldIndex );
+                int32                     worldIndex = 0;
+                NetSimulationWorld* const pWorld     = findQueryWorld( query, "value name", outValue, worldIndex );
                 if ( pWorld == nullptr )
                     return false;
-                const INetSimSession* pGame = pWorld->getSession();
+                const INetSimulationSession* pGame = pWorld->getSession();
                 if ( pGame == nullptr || pGame->readValue( query._key, outValue ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;
@@ -135,26 +135,26 @@ namespace sw::editor
                 int32 clientCount = 0;
                 if ( StringUtil::parseInt( listArgument.front(), clientCount ) == false )
                     return DevCommandFailure::invalidArguments();
-                EditorNetSimDesc settings;
-                settings._clientCount          = clientCount;
-                settings._gameName             = StringUtil::join( span<const string>( listArgument ).subspan( 1 ), " " );
-                NetSimEditorSubsystem& session = editor::getSubsystem<NetSimEditorSubsystem>();
-                const expected<void>   started = session.start( settings );
+                EditorNetSimulationDesc settings;
+                settings._clientCount                 = clientCount;
+                settings._gameName                    = StringUtil::join( span<const string>( listArgument ).subspan( 1 ), " " );
+                NetSimulationEditorSubsystem& session = editor::getSubsystem<NetSimulationEditorSubsystem>();
+                const expected<void>          started = session.start( settings );
                 if ( started.has_value() == false )
                     return DevCommandFailure::makeFormat( "netsim.start: %#", started.error() );
                 return DevCommandReply::okFormat( "netsim.start: %# with %# client(s)", settings._gameName, clientCount );
             }
 
-            /** @brief `netsim.act <world> <action> <argument>` — 그 월드의 게임 세션에 동작을 시킵니다(`INetSimSession::runAction`). */
+            /** @brief `netsim.act <world> <action> <argument>` — 그 월드의 게임 세션에 동작을 시킵니다(`INetSimulationSession::runAction`). */
             static DevCommandResult runAct( const vector<string>& listArgument )
             {
                 int32 worldIndex = 0;
                 if ( StringUtil::parseInt( listArgument[0], worldIndex ) == false )
                     return DevCommandFailure::invalidArguments();
-                const NetSimEditorSubsystem* pSession = findRunningSession();
-                NetSimHarness*               pHarness = pSession != nullptr ? pSession->getHarness() : nullptr;
-                NetSimWorld*                 pWorld   = pHarness != nullptr ? pHarness->findWorld( worldIndex ) : nullptr;
-                INetSimSession*              pGame    = pWorld != nullptr ? pWorld->getSession() : nullptr;
+                const NetSimulationEditorSubsystem* pSession = findRunningSession();
+                NetSimulationHarness*               pHarness = pSession != nullptr ? pSession->getHarness() : nullptr;
+                NetSimulationWorld*                 pWorld   = pHarness != nullptr ? pHarness->findWorld( worldIndex ) : nullptr;
+                INetSimulationSession*              pGame    = pWorld != nullptr ? pWorld->getSession() : nullptr;
                 if ( pGame == nullptr || pGame->runAction( listArgument[1], listArgument[2] ) == false )
                     return DevCommandFailure::makeFormat( "netsim.act: world %# did not run '%# %#'", worldIndex, listArgument[1], listArgument[2] );
                 return DevCommandReply::okFormat( "netsim.act: world %# ran '%# %#'", worldIndex, listArgument[1], listArgument[2] );
@@ -163,7 +163,7 @@ namespace sw::editor
             /** @brief `netsim.addclient` — 돌고 있는 세션에 클라이언트 하나를 늦게 붙입니다(늦은 참가 시나리오). 입력 초점은 그대로 둔다. */
             static DevCommandResult runAddClient( const vector<string>& /*listArgument*/ )
             {
-                NetSimEditorSubsystem* pSession = editor::findSubsystem<NetSimEditorSubsystem>();
+                NetSimulationEditorSubsystem* pSession = editor::findSubsystem<NetSimulationEditorSubsystem>();
                 if ( pSession == nullptr || pSession->isRunning() == false )
                     return DevCommandFailure::make( "netsim.addclient: no in-process play session is running" );
                 const expected<int32> client = pSession->addClient();
@@ -177,19 +177,19 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_AUTOMATION_WATCH( editorNetSimRunning, "Editor.NetSimRunning", "1 while the In process tab runs a one-process play session", &NetSimAutomationInternal::tryGetRunning, Simulation );
-    SW_AUTOMATION_WATCH( editorNetSimWorldCount, "Editor.NetSimWorldCount", "Worlds of the one-process play session: the server plus the live clients", &NetSimAutomationInternal::tryGetSessionNumber<&NetSimAutomationInternal::getWorldCount>, Simulation );
-    SW_AUTOMATION_WATCH( editorNetSimInputFocus, "Editor.NetSimInputFocus", "World that takes the human input in the one-process play session (0 server, N client, -1 none)",
-                         &NetSimAutomationInternal::tryGetSessionNumber<&NetSimAutomationInternal::getInputFocus>, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( editorNetSimObjectX, "Editor.NetSimObjectX", "X of an object of one world of the one-process play session (target = world number, key = object name)",
-                               &NetSimAutomationInternal::tryGetObjectX, true, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( editorNetSimObjectZ, "Editor.NetSimObjectZ", "Z of an object of one world of the one-process play session (target = world number, key = object name)",
-                               &NetSimAutomationInternal::tryGetObjectZ, true, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( editorNetSimValue, "Editor.NetSimValue", "Value a game exposes for one world of the one-process play session (target = world number, key = value name)",
-                               &NetSimAutomationInternal::tryGetSessionValue, true, true, Simulation );
-    SW_DEV_COMMAND( NetSimAct, "netsim.act", "netsim.act <world> <action> <argument>", "Ask the game session of one world of the one-process play session to do an action (names are the game's)", &NetSimAutomationInternal::runAct );
-    SW_DEV_COMMAND( NetSimAddClient, "netsim.addclient", "netsim.addclient", "Join one more client world to the running one-process play session (late join)", &NetSimAutomationInternal::runAddClient );
-    SW_DEV_COMMAND( NetSimStart, "netsim.start", "netsim.start <clients> <game name...>", "Start the one-process play session of a registered game (the In process tab must stay visible for it to run)", &NetSimAutomationInternal::runStart );
-    SW_AUTOMATION_WATCH( editorNetSimViewportCount, "Editor.NetSimViewportCount", "Worlds of the one-process play session whose preview viewport the tab has drawn at least once",
-                         &NetSimAutomationInternal::tryGetSessionNumber<&NetSimAutomationInternal::getViewportCount>, Simulation );
+    SW_AUTOMATION_WATCH( editorNetSimulationRunning, "Editor.NetSimulationRunning", "1 while the In process tab runs a one-process play session", &NetSimulationAutomationInternal::tryGetRunning, Simulation );
+    SW_AUTOMATION_WATCH( editorNetSimulationWorldCount, "Editor.NetSimulationWorldCount", "Worlds of the one-process play session: the server plus the live clients", &NetSimulationAutomationInternal::tryGetSessionNumber<&NetSimulationAutomationInternal::getWorldCount>, Simulation );
+    SW_AUTOMATION_WATCH( editorNetSimulationInputFocus, "Editor.NetSimulationInputFocus", "World that takes the human input in the one-process play session (0 server, N client, -1 none)",
+                         &NetSimulationAutomationInternal::tryGetSessionNumber<&NetSimulationAutomationInternal::getInputFocus>, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( editorNetSimulationObjectX, "Editor.NetSimulationObjectX", "X of an object of one world of the one-process play session (target = world number, key = object name)",
+                               &NetSimulationAutomationInternal::tryGetObjectX, true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( editorNetSimulationObjectZ, "Editor.NetSimulationObjectZ", "Z of an object of one world of the one-process play session (target = world number, key = object name)",
+                               &NetSimulationAutomationInternal::tryGetObjectZ, true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( editorNetSimulationValue, "Editor.NetSimulationValue", "Value a game exposes for one world of the one-process play session (target = world number, key = value name)",
+                               &NetSimulationAutomationInternal::tryGetSessionValue, true, true, Simulation );
+    SW_DEV_COMMAND( NetSimulationAct, "netsim.act", "netsim.act <world> <action> <argument>", "Ask the game session of one world of the one-process play session to do an action (names are the game's)", &NetSimulationAutomationInternal::runAct );
+    SW_DEV_COMMAND( NetSimulationAddClient, "netsim.addclient", "netsim.addclient", "Join one more client world to the running one-process play session (late join)", &NetSimulationAutomationInternal::runAddClient );
+    SW_DEV_COMMAND( NetSimulationStart, "netsim.start", "netsim.start <clients> <game name...>", "Start the one-process play session of a registered game (the In process tab must stay visible for it to run)", &NetSimulationAutomationInternal::runStart );
+    SW_AUTOMATION_WATCH( editorNetSimulationViewportCount, "Editor.NetSimulationViewportCount", "Worlds of the one-process play session whose preview viewport the tab has drawn at least once",
+                         &NetSimulationAutomationInternal::tryGetSessionNumber<&NetSimulationAutomationInternal::getViewportCount>, Simulation );
 } // namespace sw::editor

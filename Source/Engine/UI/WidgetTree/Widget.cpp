@@ -34,10 +34,7 @@ namespace sw
         static constexpr WidgetPropertyDirty kOverrideFlowDirection{ SW_PROPERTY_NAME_TEXT( Widget, _bOverrideFlowDirection ), WidgetDirty::kArrange };
         static constexpr WidgetPropertyDirty kArrRow[] = { kOpacity, kRenderTransform, kVisibility, kEnabled, kStyleClass, kFlowDirection, kOverrideFlowDirection };
     };
-} // namespace sw
 
-namespace sw
-{
     static_assert( CursorShape{} == CursorShape::Arrow, "Widget::_cursorShape{} relies on Arrow being the zero value (the header sees only the forward declaration)" );
 
     Widget::Widget()

@@ -42,10 +42,7 @@ namespace sw
         PROPERTY( Tooltip = "Game actions run when the result comes back, separated by ';'" )
         string _actions{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class DelayedResultComponent
      * @brief 플레이어에 둡니다. 동작의 대상은 그 오브젝트이고, 플래그와 날짜는 씬의 판 상태(`GameStateComponent`)입니다.

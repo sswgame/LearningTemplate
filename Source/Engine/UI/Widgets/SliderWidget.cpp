@@ -26,10 +26,7 @@ namespace sw
             static constexpr uint32 kPaintDirty = WidgetDirty::kPaint;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     struct SliderWidget::BoundProperty
     {
         static constexpr WidgetPropertyDirty kArrRow[] = {
@@ -39,10 +36,7 @@ namespace sw
             {SW_PROPERTY_NAME_TEXT( SliderWidget,     _step ), SliderWidgetInternal::kPaintDirty}
         };
     };
-} // namespace sw
 
-namespace sw
-{
     struct ProgressBarWidget::BoundProperty
     {
         static constexpr WidgetPropertyDirty kArrRow[] = {
@@ -51,10 +45,7 @@ namespace sw
             {SW_PROPERTY_NAME_TEXT( ProgressBarWidget, _backgroundColor ), SliderWidgetInternal::kPaintDirty}
         };
     };
-} // namespace sw
 
-namespace sw
-{
     SliderWidget::SliderWidget()
         : Widget{}
         , _onValueChanged{}
@@ -318,10 +309,7 @@ namespace sw
         fill._color      = _fillColor;
         painter.fillRect( float2{ isRightToLeft() ? size._x - fillWidth : 0.0f, 0.0f }, float2{ fillWidth, size._y }, fill );
     }
-} // namespace sw
 
-namespace sw
-{
     void SliderWidget::describeAccessible( AccessibleInfo& outInfo )
     {
         outInfo._role       = AccessibleRole::Slider;

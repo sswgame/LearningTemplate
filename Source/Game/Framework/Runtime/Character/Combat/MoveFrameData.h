@@ -70,10 +70,7 @@ namespace sw
         PROPERTY()
         HitboxShape _shape{ HitboxShape::Box };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 캔슬 창 하나입니다. 이 프레임 구간에 이어 낼 수 있는 기술을 담습니다. */
     REFLECT()
     struct SW_GAME_API MoveCancelWindow
@@ -91,10 +88,7 @@ namespace sw
 
         MoveCancelWindow();
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 기술 하나의 프레임 데이터입니다. 프레임 수는 모두 정수, 피해는 게임이 정한 단위입니다. */
     REFLECT()
     struct SW_GAME_API MoveFrameData
@@ -147,10 +141,7 @@ namespace sw
         /** @brief 마지막 지속 프레임 번호입니다. */
         int32 getLastActiveFrame() const { return _startup + _active - 1; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 콤보 하나입니다. 같은 `MoveCatalog` 의 기술 id 를 순서대로 연결하며, 다음 기술로 가려면 그 기술의 캔슬 창이 열려 있어야 합니다.
      * @details 키트마다 콤보 형식을 따로 두지 않는다. 액션 플랫포머의 무기 콤보와 메카의 근접 콤보가 이 표를 읽는다.
@@ -172,10 +163,7 @@ namespace sw
         PROPERTY( Name = "switchCooldown", Min = 0 )
         int32 _switchCooldownFrames{ 0 }; ///< 이 콤보로 전환한 뒤 다시 전환하지 못하는 프레임 수
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MoveCatalog
      * @brief 기술의 프레임 데이터와 콤보 표(`<MoveCatalog>`)를 읽습니다.
@@ -215,10 +203,7 @@ namespace sw
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<MoveCatalog>::acquire` 로 한 벌을 받습니다. */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, MoveCatalog );
-} // namespace sw
 
-namespace sw
-{
     /** @brief 기술이 진행되는 위상입니다. */
     enum class MovePhase : uint8
     {

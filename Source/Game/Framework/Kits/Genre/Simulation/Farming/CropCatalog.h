@@ -66,10 +66,7 @@ namespace sw
         /** @brief @p season 에 자라면 true 를 반환합니다. */
         bool canGrowIn( const hashed_string& season ) const { return VectorUtil::contains( _listSeason, season ); }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<CropCatalog>` 루트의 속성입니다. */
     REFLECT()
     struct CropCatalogRootParams
@@ -81,10 +78,7 @@ namespace sw
         PROPERTY()
         hashed_string _currency{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CropCatalog
      * @brief `<CropCatalog seasons="Spring,Summer,Fall,Winter"><Crop id="turnip" name="Turnip" seed="turnip_seed" produce="turnip" days="4" regrow="0" seasons="Spring,Fall"

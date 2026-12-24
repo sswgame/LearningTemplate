@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Plugin/Editor/NetSimulation/Sample/NetSimSampleGame.h"
+#include "Game/Framework/Plugin/Editor/NetSimulation/Sample/NetSimulationSampleGame.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
@@ -12,7 +12,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
-#include "Dev/Game/Network/NetSimulation/NetSimGameRegistry.h"
+#include "Dev/Game/Network/NetSimulation/NetSimulationGameRegistry.h"
 
 #include "Engine/Net/Network/NetMessageBodyCodec.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
@@ -32,7 +32,7 @@ namespace sw
 {
     namespace
     {
-        struct NetSimSampleGameInternal
+        struct NetSimulationSampleGameInternal
         {
             static constexpr float32 kSlotSpacing    = 2.0f; ///< 시작 위치 사이의 간격(미터)
             static constexpr float32 kAvatarHalfSize = 0.5f; ///< 아바타 상자 한 변의 절반 — 아레나 벽에 닿는 거리를 정한다
@@ -40,10 +40,10 @@ namespace sw
             static constexpr float32 kFloorMargin    = 2.0f;   ///< 뷰포트가 깔아 주는 바닥이 아레나 벽 밖으로 더 나가는 폭(미터)
             static constexpr float32 kSmoothing      = 0.5f;   ///< 클라이언트가 받은 위치로 틱마다 다가가는 비율
             static constexpr float32 kSnapDistance   = 0.001f; ///< 이 거리 안이면 받은 위치로 붙는다(멈춘 뒤 서버와 같은 값이 되게)
-            /** @brief 클라이언트 → 서버: 이동 입력(`NetSimSampleInputBody`). */
-            using InputMessage = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelKind::Unreliable, NetSimSampleInputBody>, NetRequestLimit::kPerTick>;
-            /** @brief 서버 → 클라이언트: 아바타 목록(`NetSimSampleStateBody`). */
-            using StateMessage = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelKind::Unreliable, NetSimSampleStateBody>;
+            /** @brief 클라이언트 → 서버: 이동 입력(`NetSimulationSampleInputBody`). */
+            using InputMessage = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelKind::Unreliable, NetSimulationSampleInputBody>, NetRequestLimit::kPerTick>;
+            /** @brief 서버 → 클라이언트: 아바타 목록(`NetSimulationSampleStateBody`). */
+            using StateMessage = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelKind::Unreliable, NetSimulationSampleStateBody>;
             using MessageTable = NetMessageTable<NetMessageRange::kGame, InputMessage, StateMessage>;
 
             /** @brief 아바타 외곽선 색입니다. 복제 객체 id 로 고른다. */
@@ -66,7 +66,7 @@ namespace sw
                 return hashed_string( name.view() );
             }
 
-            /** @brief 키보드 이동 액션의 이름입니다(`NetSimSampleGame::readKeyboardMove` 가 입력 맵에 묶는다). */
+            /** @brief 키보드 이동 액션의 이름입니다(`NetSimulationSampleGame::readKeyboardMove` 가 입력 맵에 묶는다). */
             static const hashed_string& getMoveAction() { return Names::get()._moveAction; }
 
             /** @brief 키보드 이동 바인딩이 드는 레이어입니다. 게임 맵 파일의 게임플레이 레이어와 같이 켜지고 꺼진다. */
@@ -75,7 +75,7 @@ namespace sw
             /** @brief 이름을 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
             struct Names
             {
-                hashed_string _moveAction{ "NetSimSample.Move" };
+                hashed_string _moveAction{ "NetSimulationSample.Move" };
                 hashed_string _moveLayer{ "Gameplay" };
 
                 static const Names& get()
@@ -86,7 +86,7 @@ namespace sw
             };
 
             /** @brief 이동 입력을 정수 축으로 양자화합니다. */
-            static int32 quantizeAxis( float32 value ) { return MathUtil::clamp( MathUtil::roundToInt<int32>( value ), NetSimSampleLimit::kAxisMin, NetSimSampleLimit::kAxisMax ); }
+            static int32 quantizeAxis( float32 value ) { return MathUtil::clamp( MathUtil::roundToInt<int32>( value ), NetSimulationSampleLimit::kAxisMin, NetSimulationSampleLimit::kAxisMax ); }
 
             /** @brief 아바타 오브젝트를 만들거나 찾아 위치를 놓습니다. */
             static void placeAvatar( GameObjectManager& manager, uint32 netObjectID, float32 x, float32 z )
@@ -99,7 +99,7 @@ namespace sw
                     MeshComponent* pMesh = pObject != nullptr ? pObject->addComponent<MeshComponent>() : nullptr;
                     if ( pMesh == nullptr )
                     {
-                        SW_LOG_ERROR_ID( "NetSimSampleGame.AvatarCouldNotGet", "Avatar %# could not get a mesh", netObjectID );
+                        SW_LOG_ERROR_ID( "NetSimulationSampleGame.AvatarCouldNotGet", "Avatar %# could not get a mesh", netObjectID );
                         return;
                     }
                     pMesh->setMeshID( "Cube" );
@@ -122,10 +122,10 @@ namespace sw
          * @brief 서버 월드의 세션입니다 — 연결마다 아바타를 만들고, 받은 이동 입력으로 움직여 모든 클라이언트에 보냅니다.
          * @details 메시지 처리(`INetMessageHandler`)는 상속하지 않는다. 라우터는 처리기 포인터 하나만 빌리므로 세션이 가진 어댑터 멤버를 건다.
          */
-        class NetSimSampleServerSession final : public INetSimSession
+        class NetSimulationSampleServerSession final : public INetSimulationSession
         {
         public:
-            NetSimSampleServerSession( NetSimWorld& world, const NetSimSampleSettings& settings )
+            NetSimulationSampleServerSession( NetSimulationWorld& world, const NetSimulationSampleSettings& settings )
                 : _settings{ settings }
                 , _listAvatar{}
                 , _listPendingMove{}
@@ -137,10 +137,10 @@ namespace sw
             {
                 _routerSubscription = world.getRouter().registerHandler( &_messageHandler );
                 if ( _routerSubscription.isActive() == false )
-                    SW_LOG_ERROR_ID( "NetSimSampleGame.NetSimSampleGameServerCouldNot", "NetSimSampleGame: the server could not claim its message kinds - no input arrives" );
+                    SW_LOG_ERROR_ID( "NetSimulationSampleGame.NetSimulationSampleGameServerCouldNot", "NetSimulationSampleGame: the server could not claim its message kinds - no input arrives" );
             }
 
-            NetHandleResult receive( NetSimSampleGameInternal::InputMessage, const NetMessageContext& context, const NetSimSampleInputBody& body )
+            NetHandleResult receive( NetSimulationSampleGameInternal::InputMessage, const NetMessageContext& context, const NetSimulationSampleInputBody& body )
             {
                 const uint32 clientTick = body._clientTick;
                 const int32  x          = body._moveX;
@@ -163,10 +163,10 @@ namespace sw
                 removePendingMove( connectionID );
             }
 
-            void onTickBegin( NetSimWorld& world, float32 deltaTime ) override
+            void onTickBegin( NetSimulationWorld& world, float32 deltaTime ) override
             {
                 syncAvatars( world );
-                const float32 limit = _settings._arenaHalfSize - NetSimSampleGameInternal::kAvatarHalfSize;
+                const float32 limit = _settings._arenaHalfSize - NetSimulationSampleGameInternal::kAvatarHalfSize;
                 for ( Avatar& avatar : _listAvatar )
                 {
                     const PendingMove* pPending = findPendingMove( avatar._connectionID );
@@ -179,27 +179,27 @@ namespace sw
                     avatar._z              = nextZ;
                     if ( bNeedsPlace )
                     {
-                        NetSimSampleGameInternal::placeAvatar( world.getObjectManager(), avatar._netObjectID, avatar._x, avatar._z );
+                        NetSimulationSampleGameInternal::placeAvatar( world.getObjectManager(), avatar._netObjectID, avatar._x, avatar._z );
                         avatar._bPlaced = true;
                     }
                 }
             }
 
-            void onTickEnd( NetSimWorld& world, float32 /*deltaTime*/ ) override
+            void onTickEnd( NetSimulationWorld& world, float32 /*deltaTime*/ ) override
             {
                 // 이동은 onTickBegin 에서 끝났다
-                NetSimSampleStateBody& body = _stateBody; // 틱마다 새 벡터를 짓지 않고 저장 공간을 다시 쓴다
-                body._serverTick            = world.getLocalTick();
+                NetSimulationSampleStateBody& body = _stateBody; // 틱마다 새 벡터를 짓지 않고 저장 공간을 다시 쓴다
+                body._serverTick                   = world.getLocalTick();
                 body._listAvatar.clear();
                 for ( const Avatar& avatar : _listAvatar )
                 {
-                    NetSimSampleAvatarState state;
+                    NetSimulationSampleAvatarState state;
                     state._netObjectID = avatar._netObjectID;
                     state._x           = avatar._x;
                     state._z           = avatar._z;
                     body._listAvatar.push_back( state );
                 }
-                if ( _stateWriter.writeMessage<NetSimSampleGameInternal::MessageTable, NetSimSampleGameInternal::StateMessage>( body ) )
+                if ( _stateWriter.writeMessage<NetSimulationSampleGameInternal::MessageTable, NetSimulationSampleGameInternal::StateMessage>( body ) )
                     (void)_stateWriter.send( world.getPeers(), NetSendTarget::all() ); // 보낸 수는 쓰지 않는다 — 못 보낸 틱은 다음 틱이 덮는다
             }
 
@@ -222,20 +222,20 @@ namespace sw
 
         private:
             /** @brief 월드 라우터에 거는 메시지 처리기입니다. 영역 · 마스크 · 디스패치는 표가 맡고, 받은 입력과 연결 사건을 세션으로 넘깁니다(수명은 세션과 같다). */
-            class MessageHandler final : public NetTableHandler<MessageHandler, NetSimSampleGameInternal::MessageTable, NetSimSampleGameInternal::InputMessage>
+            class MessageHandler final : public NetTableHandler<MessageHandler, NetSimulationSampleGameInternal::MessageTable, NetSimulationSampleGameInternal::InputMessage>
             {
             public:
-                explicit MessageHandler( NetSimSampleServerSession& owner )
+                explicit MessageHandler( NetSimulationSampleServerSession& owner )
                     : _owner{ owner }
                 {
                 }
 
-                NetHandleResult receive( NetSimSampleGameInternal::InputMessage message, const NetMessageContext& context, const NetSimSampleInputBody& body ) { return _owner.receive( message, context, body ); }
+                NetHandleResult receive( NetSimulationSampleGameInternal::InputMessage message, const NetMessageContext& context, const NetSimulationSampleInputBody& body ) { return _owner.receive( message, context, body ); }
                 void            onConnectionOpened( int32 connectionID ) override { _owner.onConnectionOpened( connectionID ); }
                 void            onConnectionClosed( int32 connectionID, NetDisconnectReason reason ) override { _owner.onConnectionClosed( connectionID, reason ); }
 
             private:
-                NetSimSampleServerSession& _owner;
+                NetSimulationSampleServerSession& _owner;
             };
 
             struct Avatar
@@ -278,7 +278,7 @@ namespace sw
             }
 
             /** @brief 연결된 클라이언트마다 아바타 하나를 두고, 떠난 연결의 아바타는 지웁니다. */
-            void syncAvatars( NetSimWorld& world )
+            void syncAvatars( NetSimulationWorld& world )
             {
                 vector<int32>& listConnection = _listConnectionScratch; // 틱마다 부르므로 저장 공간을 다시 쓴다
                 world.getPeers().collectConnected( listConnection );
@@ -287,7 +287,7 @@ namespace sw
                 {
                     if ( VectorUtil::contains( listConnection, avatar._connectionID ) )
                         return false;
-                    NetSimSampleGameInternal::removeAvatar( manager, avatar._netObjectID );
+                    NetSimulationSampleGameInternal::removeAvatar( manager, avatar._netObjectID );
                     return true;
                 } );
                 for ( const int32 connectionID : listConnection )
@@ -297,28 +297,28 @@ namespace sw
                     Avatar avatar;
                     avatar._connectionID = connectionID;
                     avatar._netObjectID  = static_cast<uint32>( connectionID ) + 1u;
-                    const int32 slot     = connectionID % NetSimSampleGame::kSlotCount;
-                    avatar._x            = ( static_cast<float32>( slot ) - 0.5f * static_cast<float32>( NetSimSampleGame::kSlotCount - 1 ) ) * NetSimSampleGameInternal::kSlotSpacing;
+                    const int32 slot     = connectionID % NetSimulationSampleGame::kSlotCount;
+                    avatar._x            = ( static_cast<float32>( slot ) - 0.5f * static_cast<float32>( NetSimulationSampleGame::kSlotCount - 1 ) ) * NetSimulationSampleGameInternal::kSlotSpacing;
                     _listAvatar.push_back( avatar );
                 }
             }
 
         private:
-            NetSimSampleSettings  _settings;
-            vector<Avatar>        _listAvatar;
-            vector<PendingMove>   _listPendingMove;
-            vector<int32>         _listConnectionScratch; ///< `syncAvatars` 가 틱마다 채우는 연결 목록
-            NetSimSampleStateBody _stateBody;             ///< `onTickEnd` 가 틱마다 채워 보내는 상태 본문
-            NetMessageWriter      _stateWriter;
-            MessageHandler        _messageHandler;     ///< 라우터에 거는 처리기. 등록(`_routerSubscription`)보다 앞에 두어 등록이 먼저 떨어진다
-            Subscription          _routerSubscription; ///< 월드 라우터에 단 이 세션의 등록. 세션이 사라지면 뗀다
+            NetSimulationSampleSettings  _settings;
+            vector<Avatar>               _listAvatar;
+            vector<PendingMove>          _listPendingMove;
+            vector<int32>                _listConnectionScratch; ///< `syncAvatars` 가 틱마다 채우는 연결 목록
+            NetSimulationSampleStateBody _stateBody;             ///< `onTickEnd` 가 틱마다 채워 보내는 상태 본문
+            NetMessageWriter             _stateWriter;
+            MessageHandler               _messageHandler;     ///< 라우터에 거는 처리기. 등록(`_routerSubscription`)보다 앞에 두어 등록이 먼저 떨어진다
+            Subscription                 _routerSubscription; ///< 월드 라우터에 단 이 세션의 등록. 세션이 사라지면 뗀다
         };
 
         /** @brief 클라이언트 월드의 세션입니다 — 이동 입력을 보내고 받은 아바타 목록으로 자기 씬의 아바타를 옮깁니다. */
-        class NetSimSampleClientSession final : public INetSimSession
+        class NetSimulationSampleClientSession final : public INetSimulationSession
         {
         public:
-            NetSimSampleClientSession( NetSimWorld& world, const NetSimSampleSettings& settings )
+            NetSimulationSampleClientSession( NetSimulationWorld& world, const NetSimulationSampleSettings& settings )
                 : _settings{ settings }
                 , _listTarget{}
                 , _listShown{}
@@ -331,10 +331,10 @@ namespace sw
             {
                 _routerSubscription = world.getRouter().registerHandler( &_messageHandler );
                 if ( _routerSubscription.isActive() == false )
-                    SW_LOG_ERROR_ID( "NetSimSampleGame.NetSimSampleGameClientCouldNot", "NetSimSampleGame: the client could not claim its message kinds - nothing is shown" );
+                    SW_LOG_ERROR_ID( "NetSimulationSampleGame.NetSimulationSampleGameClientCouldNot", "NetSimulationSampleGame: the client could not claim its message kinds - nothing is shown" );
             }
 
-            NetHandleResult receive( NetSimSampleGameInternal::StateMessage, const NetMessageContext& /*context*/, const NetSimSampleStateBody& body )
+            NetHandleResult receive( NetSimulationSampleGameInternal::StateMessage, const NetMessageContext& /*context*/, const NetSimulationSampleStateBody& body )
             {
                 // 서버(연결 0)가 보낸 것뿐이다
                 const uint32 serverTick = body._serverTick;
@@ -347,7 +347,7 @@ namespace sw
                 return NetHandleResult::Handled;
             }
 
-            void onTickBegin( NetSimWorld& world, float32 /*deltaTime*/ ) override
+            void onTickBegin( NetSimulationWorld& world, float32 /*deltaTime*/ ) override
             {
                 // 이동은 틱마다 고정 비율로 다가간다
                 if ( world.isConnected() )
@@ -357,43 +357,43 @@ namespace sw
 
         private:
             /** @brief 월드 라우터에 거는 메시지 처리기입니다. 영역 · 마스크 · 디스패치는 표가 맡고, 받은 상태를 세션으로 넘깁니다(수명은 세션과 같다). */
-            class MessageHandler final : public NetTableHandler<MessageHandler, NetSimSampleGameInternal::MessageTable, NetSimSampleGameInternal::StateMessage>
+            class MessageHandler final : public NetTableHandler<MessageHandler, NetSimulationSampleGameInternal::MessageTable, NetSimulationSampleGameInternal::StateMessage>
             {
             public:
-                explicit MessageHandler( NetSimSampleClientSession& owner )
+                explicit MessageHandler( NetSimulationSampleClientSession& owner )
                     : _owner{ owner }
                 {
                 }
 
-                NetHandleResult receive( NetSimSampleGameInternal::StateMessage message, const NetMessageContext& context, const NetSimSampleStateBody& body ) { return _owner.receive( message, context, body ); }
+                NetHandleResult receive( NetSimulationSampleGameInternal::StateMessage message, const NetMessageContext& context, const NetSimulationSampleStateBody& body ) { return _owner.receive( message, context, body ); }
 
             private:
-                NetSimSampleClientSession& _owner;
+                NetSimulationSampleClientSession& _owner;
             };
 
             /** @brief 이번 틱의 이동 입력을 서버로 보냅니다. 입력 초점이 없는 월드도 0 이동을 보낸다(서버가 마지막 입력을 계속 쓰지 않게). */
-            void sendMove( NetSimWorld& world )
+            void sendMove( NetSimulationWorld& world )
             {
-                const NetSimSampleMoveSource pfnSource = _settings._pfnMoveSource != nullptr ? _settings._pfnMoveSource : &NetSimSampleGame::readKeyboardMove;
-                const float2                 move      = world.hasInputFocus() ? pfnSource( world ) : float2{ 0.0f, 0.0f };
-                NetSimSampleInputBody        body;
+                const NetSimulationSampleMoveSource pfnSource = _settings._pfnMoveSource != nullptr ? _settings._pfnMoveSource : &NetSimulationSampleGame::readKeyboardMove;
+                const float2                        move      = world.hasInputFocus() ? pfnSource( world ) : float2{ 0.0f, 0.0f };
+                NetSimulationSampleInputBody        body;
                 body._clientTick = _nextInputTick;
-                body._moveX      = NetSimSampleGameInternal::quantizeAxis( move._x );
-                body._moveY      = NetSimSampleGameInternal::quantizeAxis( move._y );
-                if ( _inputWriter.writeMessage<NetSimSampleGameInternal::MessageTable, NetSimSampleGameInternal::InputMessage>( body ) == false )
+                body._moveX      = NetSimulationSampleGameInternal::quantizeAxis( move._x );
+                body._moveY      = NetSimulationSampleGameInternal::quantizeAxis( move._y );
+                if ( _inputWriter.writeMessage<NetSimulationSampleGameInternal::MessageTable, NetSimulationSampleGameInternal::InputMessage>( body ) == false )
                     return; // 축은 범위로 잘랐으므로 닿지 않는다
                 ++_nextInputTick;
                 (void)_inputWriter.send( world.getPeers(), NetSendTarget::peers() ); // 못 보낸 입력은 다음 틱의 입력이 덮는다
             }
 
             /** @brief 받은 목록의 아바타를 만들고 옮기며, 목록에서 빠진 아바타는 지웁니다. */
-            void showAvatars( NetSimWorld& world )
+            void showAvatars( NetSimulationWorld& world )
             {
                 GameObjectManager& manager = world.getObjectManager();
-                for ( const NetSimSampleAvatarState& target : _listTarget )
+                for ( const NetSimulationSampleAvatarState& target : _listTarget )
                 {
-                    NetSimSampleAvatarState* pShown   = findShown( target._netObjectID );
-                    bool                     bChanged = pShown == nullptr; // 처음 보이면 씬에 놓아야 한다
+                    NetSimulationSampleAvatarState* pShown   = findShown( target._netObjectID );
+                    bool                            bChanged = pShown == nullptr; // 처음 보이면 씬에 놓아야 한다
                     if ( pShown == nullptr )
                     {
                         _listShown.push_back( target ); // 처음 보이면 그 위치에 선다
@@ -405,81 +405,81 @@ namespace sw
                     pShown->_x          = nextX;
                     pShown->_z          = nextZ;
                     if ( bChanged ) // 멈춘 아바타는 이름 짓기 · 오브젝트 찾기 · 위치 쓰기를 틱마다 되풀이하지 않는다
-                        NetSimSampleGameInternal::placeAvatar( manager, pShown->_netObjectID, pShown->_x, pShown->_z );
+                        NetSimulationSampleGameInternal::placeAvatar( manager, pShown->_netObjectID, pShown->_x, pShown->_z );
                 }
-                VectorUtil::removeIf( _listShown, [this, &manager]( const NetSimSampleAvatarState& shown )
+                VectorUtil::removeIf( _listShown, [this, &manager]( const NetSimulationSampleAvatarState& shown )
                 {
-                    if ( VectorUtil::containsBy<&NetSimSampleAvatarState::_netObjectID>( _listTarget, shown._netObjectID ) )
+                    if ( VectorUtil::containsBy<&NetSimulationSampleAvatarState::_netObjectID>( _listTarget, shown._netObjectID ) )
                         return false;
-                    NetSimSampleGameInternal::removeAvatar( manager, shown._netObjectID );
+                    NetSimulationSampleGameInternal::removeAvatar( manager, shown._netObjectID );
                     return true;
                 } );
             }
 
-            NetSimSampleAvatarState* findShown( uint32 netObjectID )
+            NetSimulationSampleAvatarState* findShown( uint32 netObjectID )
             {
-                return VectorUtil::findBy<&NetSimSampleAvatarState::_netObjectID>( _listShown, netObjectID );
+                return VectorUtil::findBy<&NetSimulationSampleAvatarState::_netObjectID>( _listShown, netObjectID );
             }
 
             static float32 approach( float32 current, float32 target )
             {
                 const float32 difference = target - current;
-                return MathUtil::abs( difference ) < NetSimSampleGameInternal::kSnapDistance ? target : current + difference * NetSimSampleGameInternal::kSmoothing;
+                return MathUtil::abs( difference ) < NetSimulationSampleGameInternal::kSnapDistance ? target : current + difference * NetSimulationSampleGameInternal::kSmoothing;
             }
 
         private:
-            NetSimSampleSettings            _settings;
-            vector<NetSimSampleAvatarState> _listTarget; ///< 마지막으로 받은 아바타 목록
-            vector<NetSimSampleAvatarState> _listShown;  ///< 지금 그리는 위치. 받은 위치로 틱마다 다가간다
-            NetMessageWriter                _inputWriter;
-            uint32                          _nextInputTick;
-            uint32                          _lastStateTick;
-            uint8                           _bHasState : 1;
-            MessageHandler                  _messageHandler;     ///< 라우터에 거는 처리기. 등록(`_routerSubscription`)보다 앞에 두어 등록이 먼저 떨어진다
-            Subscription                    _routerSubscription; ///< 월드 라우터에 단 이 세션의 등록. 세션이 사라지면 뗀다
+            NetSimulationSampleSettings            _settings;
+            vector<NetSimulationSampleAvatarState> _listTarget; ///< 마지막으로 받은 아바타 목록
+            vector<NetSimulationSampleAvatarState> _listShown;  ///< 지금 그리는 위치. 받은 위치로 틱마다 다가간다
+            NetMessageWriter                       _inputWriter;
+            uint32                                 _nextInputTick;
+            uint32                                 _lastStateTick;
+            uint8                                  _bHasState : 1;
+            MessageHandler                         _messageHandler;     ///< 라우터에 거는 처리기. 등록(`_routerSubscription`)보다 앞에 두어 등록이 먼저 떨어진다
+            Subscription                           _routerSubscription; ///< 월드 라우터에 단 이 세션의 등록. 세션이 사라지면 뗀다
         };
     } // namespace
 } // namespace sw
 
 namespace sw
 {
-    NetSimSampleGame::NetSimSampleGame( const NetSimSampleSettings& settings )
+    NetSimulationSampleGame::NetSimulationSampleGame( const NetSimulationSampleSettings& settings )
         : _settings{ settings }
     {
     }
 
-    unique_ptr<INetSimSession> NetSimSampleGame::createSession( NetSimWorld& world )
+    unique_ptr<INetSimulationSession> NetSimulationSampleGame::createSession( NetSimulationWorld& world )
     {
         if ( world.isServer() )
-            return make_unique<NetSimSampleServerSession>( world, _settings );
-        return make_unique<NetSimSampleClientSession>( world, _settings );
+            return make_unique<NetSimulationSampleServerSession>( world, _settings );
+        return make_unique<NetSimulationSampleClientSession>( world, _settings );
     }
 
-    unique_ptr<INetSimGame> NetSimSampleGame::create()
+    unique_ptr<INetSimulationGame> NetSimulationSampleGame::create()
     {
-        return make_unique<NetSimSampleGame>();
+        return make_unique<NetSimulationSampleGame>();
     }
 
-    float2 NetSimSampleGame::readKeyboardMove( const NetSimWorld& world )
+    float2 NetSimulationSampleGame::readKeyboardMove( const NetSimulationWorld& world )
     {
         InputSubsystem* pInput = world.hasInputFocus() ? game::findSubsystem<InputSubsystem>() : nullptr;
         if ( pInput == nullptr )
             return float2{ 0.0f, 0.0f };
         // 장치를 직접 묻지 않고 입력 맵 액션으로 읽는다 — 처음 읽을 때 WASD · 화살표를 한 액션에 묶는다(이미 있으면 그대로).
         InputMap&            inputMap = pInput->getInputMap();
-        const hashed_string& action   = NetSimSampleGameInternal::getMoveAction();
+        const hashed_string& action   = NetSimulationSampleGameInternal::getMoveAction();
         if ( inputMap.getActionHandle( action ).isValid() == false )
         {
-            const hashed_string& layer = NetSimSampleGameInternal::getMoveLayer();
+            const hashed_string& layer = NetSimulationSampleGameInternal::getMoveLayer();
             inputMap.bindVector2D( action, Key::W, Key::S, Key::A, Key::D, 0.0f, layer );
             inputMap.bindVector2D( action, Key::Up, Key::Down, Key::Left, Key::Right, 0.0f, layer );
         }
         return inputMap.getVector2D( action );
     }
 
-    GameObject* NetSimSampleGame::findAvatar( NetSimWorld& world, uint32 netObjectID )
+    GameObject* NetSimulationSampleGame::findAvatar( NetSimulationWorld& world, uint32 netObjectID )
     {
-        return world.getObjectManager().findGameObjectByName( NetSimSampleGameInternal::makeAvatarName( netObjectID ) );
+        return world.getObjectManager().findGameObjectByName( NetSimulationSampleGameInternal::makeAvatarName( netObjectID ) );
     }
 } // namespace sw
 
@@ -488,14 +488,14 @@ namespace sw::editor
     namespace
     {
         /** @brief 아레나 전체가 보이는 위에서 내려다보는 카메라입니다(등록하는 기본 조정 값의 아레나 크기). */
-        const NetSimSampleSettings kSampleSettings{};
-        const NetSimPreviewFraming kSampleFraming{
+        const NetSimulationSampleSettings kSampleSettings{};
+        const NetSimulationPreviewFraming kSampleFraming{
             float3{ 0.0f, 0.0f, 0.0f },
             kSampleSettings._arenaHalfSize * 3.0f, 0.0f, 1.0f,
-            kSampleSettings._arenaHalfSize * 2.0f + NetSimSampleGameInternal::kFloorMargin
+            kSampleSettings._arenaHalfSize * 2.0f + NetSimulationSampleGameInternal::kFloorMargin
         };
 
         /** @brief 이 확장 모듈이 로드된 동안 본보기 게임을 한 프로세스 재생의 게임 목록에 등록합니다. 실제 게임은 자기 모듈에서 같은 줄로 등록한다. */
-        const NetSimGameRegistrar s_netSimSampleRegistrar{ NetSimSampleGame::kName, &NetSimSampleGame::create, kSampleFraming };
+        const NetSimulationGameRegistrar s_netSimulationSampleRegistrar{ NetSimulationSampleGame::kName, &NetSimulationSampleGame::create, kSampleFraming };
     } // namespace
 } // namespace sw::editor

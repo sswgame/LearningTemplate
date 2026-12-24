@@ -36,10 +36,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _scoreLimit{ 0 }; ///< 0 이면 제한이 없다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<PartySeries>` 루트의 속성입니다. */
     REFLECT()
     struct PartyRoundSeriesRootParams
@@ -51,10 +48,7 @@ namespace sw
         PROPERTY( Name = "placementPoints" )
         vector<int32> _listPlacementPoint{}; ///< 비면 기본 설정의 순위 점수
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PartyRoundSeries
      * @brief `<PartySeries winScore="5" placementPoints="3,2,1,0"><Round id="trampoline" timeLimit="60" scoreLimit="5"/>...</PartySeries>` 를 읽습니다.

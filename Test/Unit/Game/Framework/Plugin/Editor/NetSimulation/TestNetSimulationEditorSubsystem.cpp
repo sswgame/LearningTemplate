@@ -2,26 +2,26 @@
 
 #include "Core/Registry/RegistrationList.h"
 
-#include "Dev/Game/Network/NetSimulation/NetSimGameRegistry.h"
+#include "Dev/Game/Network/NetSimulation/NetSimulationGameRegistry.h"
 
 #include "Game/Framework/Plugin/Editor/NetSimulation/Model/MultiplayerInProcessViewModel.h"
-#include "Game/Framework/Plugin/Editor/NetSimulation/Model/NetSimEditorSubsystem.h"
-#include "Game/Framework/Plugin/Editor/NetSimulation/Sample/NetSimSampleGame.h"
+#include "Game/Framework/Plugin/Editor/NetSimulation/Model/NetSimulationEditorSubsystem.h"
+#include "Game/Framework/Plugin/Editor/NetSimulation/Sample/NetSimulationSampleGame.h"
 
 #include "Framework/TestCaseRegistration.h"
 
 #include <limits>
 
-SW_TEST_FILE_BEGIN( TestNetSimEditorSubsystem )
+SW_TEST_FILE_BEGIN( TestNetSimulationEditorSubsystem )
 
-// NetSimStepPacerTest · MultiplayerInProcessViewModelTest · NetSimEditorSubsystemTest — 한 프로세스 재생: 프레임 시간 → 고정 스텝, 뷰포트 칸 크기, 돌지 않는 세션의 답과 시작 거절(에디터 케이스, 씬을 세우지 않는다).
+// NetSimulationStepPacerTest · MultiplayerInProcessViewModelTest · NetSimulationEditorSubsystemTest — 한 프로세스 재생: 프레임 시간 → 고정 스텝, 뷰포트 칸 크기, 돌지 않는 세션의 답과 시작 거절(에디터 케이스, 씬을 세우지 않는다).
 
 using namespace sw;
 using namespace sw::editor;
 
-SW_TEST_CASE( NetSimStepPacerTest, FrameTimeBecomesFixedSteps )
+SW_TEST_CASE( NetSimulationStepPacerTest, FrameTimeBecomesFixedSteps )
 {
-    NetSimStepPacer pacer;
+    NetSimulationStepPacer pacer;
     SW_EXPECT_EQUAL( uint32( 0 ), pacer.consume( 0.5, Duration::fromSeconds( 1 ), 4 ) ); // 아직 한 스텝이 안 된다
     SW_EXPECT_EQUAL( uint32( 1 ), pacer.consume( 0.5, Duration::fromSeconds( 1 ), 4 ) );
     SW_EXPECT_NEAR( 0.0, pacer.getAccumulatedSeconds(), 1e-9 );
@@ -32,26 +32,26 @@ SW_TEST_CASE( NetSimStepPacerTest, FrameTimeBecomesFixedSteps )
 }
 
 /** @brief 중단점 뒤 밀린 시간은 몰아 돌지 않는다. */
-SW_TEST_CASE( NetSimStepPacerTest, BacklogBeyondTheCapIsDropped )
+SW_TEST_CASE( NetSimulationStepPacerTest, BacklogBeyondTheCapIsDropped )
 {
-    NetSimStepPacer pacer;
+    NetSimulationStepPacer pacer;
     SW_EXPECT_EQUAL( uint32( 4 ), pacer.consume( 100.0, Duration::fromSeconds( 1 ), 4 ) );
     SW_EXPECT_EQUAL( 0.0, pacer.getAccumulatedSeconds() );
     SW_EXPECT_EQUAL( uint32( 0 ), pacer.consume( 0.25, Duration::fromSeconds( 1 ), 4 ) );
 }
 
 /** @brief 결함: 상한에 딱 닿기만 해도 남은 몫을 버려, 느린 프레임이 이어지면 재생 시간이 그만큼 빠졌다. */
-SW_TEST_CASE( NetSimStepPacerTest, ReachingTheCapKeepsTheRemainder )
+SW_TEST_CASE( NetSimulationStepPacerTest, ReachingTheCapKeepsTheRemainder )
 {
-    NetSimStepPacer pacer;
+    NetSimulationStepPacer pacer;
     SW_EXPECT_EQUAL( uint32( 4 ), pacer.consume( 4.5, Duration::fromSeconds( 1 ), 4 ) );
     SW_EXPECT_NEAR( 0.5, pacer.getAccumulatedSeconds(), 1e-9 );
 }
 
 /** @brief 결함: NaN 프레임 시간 하나로 모은 시간이 영원히 NaN 이 되어 재생이 말없이 멈췄다. 음수는 시간을 되돌렸다. */
-SW_TEST_CASE( NetSimStepPacerTest, UnusableFrameTimeIsIgnored )
+SW_TEST_CASE( NetSimulationStepPacerTest, UnusableFrameTimeIsIgnored )
 {
-    NetSimStepPacer pacer;
+    NetSimulationStepPacer pacer;
     SW_EXPECT_EQUAL( uint32( 0 ), pacer.consume( 0.5, Duration::fromSeconds( 1 ), 4 ) );
     SW_EXPECT_EQUAL( uint32( 0 ), pacer.consume( std::numeric_limits<float64>::quiet_NaN(), Duration::fromSeconds( 1 ), 4 ) );
     SW_EXPECT_EQUAL( uint32( 0 ), pacer.consume( -3.0, Duration::fromSeconds( 1 ), 4 ) );
@@ -77,9 +77,9 @@ SW_TEST_CASE( MultiplayerInProcessViewModelTest,ViewSizeSplitsTheWidthAndKeepsAM
 }
 
 /** @brief 돌지 않는 세션은 값을 지어내지 않는다 — 탭과 자동화 감시 값이 돌기 전에도 부른다. */
-SW_TEST_CASE( NetSimEditorSubsystemTest, IdleSessionAnswersEmpty )
+SW_TEST_CASE( NetSimulationEditorSubsystemTest, IdleSessionAnswersEmpty )
 {
-    NetSimEditorSubsystem session;
+    NetSimulationEditorSubsystem session;
     SW_EXPECT_FALSE( session.isRunning() );
     SW_EXPECT_EQUAL( uint32( 0 ), session.update( 1.0 ) );
     SW_EXPECT_FALSE( session.setInputFocus( 1 ) );
@@ -93,19 +93,19 @@ SW_TEST_CASE( NetSimEditorSubsystemTest, IdleSessionAnswersEmpty )
     session.stop(); // 두 번 내려도 된다
 }
 
-SW_TEST_CASE( NetSimEditorSubsystemTest, StartRefusesWhatCannotRunAndLeavesNothing )
+SW_TEST_CASE( NetSimulationEditorSubsystemTest, StartRefusesWhatCannotRunAndLeavesNothing )
 {
-    NetSimEditorSubsystem session;
-    EditorNetSimDesc      settings;
+    NetSimulationEditorSubsystem session;
+    EditorNetSimulationDesc      settings;
     settings._gameName           = "no such game";
     const expected<void> unknown = session.start( settings );
     SW_REQUIRE_FALSE( unknown.has_value() );
     SW_EXPECT_TRUE( unknown.error().detail() == "no such game" );
     SW_EXPECT_FALSE( session.isRunning() );
 
-    settings._gameName = NetSimSampleGame::kName; // 이 확장이 올린다
-    SW_REQUIRE_NOT_NULL( NetSimGameRegistry::find( settings._gameName ) );
-    for ( const int32 clientCount : { 0, -1, NetSimEditorSubsystem::kMaxClients + 1 } )
+    settings._gameName = NetSimulationSampleGame::kName; // 이 확장이 올린다
+    SW_REQUIRE_NOT_NULL( NetSimulationGameRegistry::find( settings._gameName ) );
+    for ( const int32 clientCount : { 0, -1, NetSimulationEditorSubsystem::kMaxClients + 1 } )
     {
         settings._clientCount        = clientCount;
         const expected<void> started = session.start( settings ); // 범위로 맞추지 않는다
@@ -116,10 +116,10 @@ SW_TEST_CASE( NetSimEditorSubsystemTest, StartRefusesWhatCannotRunAndLeavesNothi
 }
 
 /** @brief 본보기 게임이 등록할 때 뷰포트에 아레나 전체를 잡아 준다(기본 조정 값의 아레나). */
-SW_TEST_CASE( NetSimEditorSubsystemTest, SampleGameFramesItsArena )
+SW_TEST_CASE( NetSimulationEditorSubsystemTest, SampleGameFramesItsArena )
 {
-    const NetSimSampleSettings settings;
-    const NetSimGameEntry*     pEntry = NetSimGameRegistry::find( NetSimSampleGame::kName );
+    const NetSimulationSampleSettings settings;
+    const NetSimulationGameEntry*     pEntry = NetSimulationGameRegistry::find( NetSimulationSampleGame::kName );
     SW_REQUIRE_NOT_NULL( pEntry );
     SW_REQUIRE_TRUE( pEntry->_framing.has_value() );
     SW_EXPECT_NEAR( settings._arenaHalfSize * 3.0f, pEntry->_framing->_distance, 0.001f );

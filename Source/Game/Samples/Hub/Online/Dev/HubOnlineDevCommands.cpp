@@ -43,10 +43,7 @@ namespace sw
         PROPERTY( Required, ExternalKey = "_password" )
         string _password{};
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /** @brief 개발 명령과 감시 값입니다. 세션과 흐름은 게임 범위에서 찾습니다. */

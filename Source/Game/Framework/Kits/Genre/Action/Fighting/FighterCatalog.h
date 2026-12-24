@@ -162,7 +162,7 @@ namespace sw
 {
     /** @brief 대전 무대 하나입니다(`<Stage>`). 무대 투표(`FightingMatchSetup`)가 고른 무대가 대전 규칙의 크기 · 시작 거리를 덮습니다. */
     REFLECT()
-    struct SW_KIT_API FighterStage
+    struct SW_KIT_API FighterStageDef
     {
         REFLECT_BODY();
 
@@ -225,9 +225,9 @@ namespace sw
         /** @brief 캐릭터를 더하고 인덱스를 돌려줍니다. 빈 id · 겹친 id 는 더하지 않고 오류입니다(`GameCatalog::tryAdd`). */
         [[nodiscard]] expected<int32> addFighter( const FighterDef& fighter );
         /** @brief 읽은 순서의 무대입니다. 없으면 무대 투표를 열 수 없습니다. */
-        const vector<FighterStage>& getStages() const { return _listStage; }
+        const vector<FighterStageDef>& getStages() const { return _listStage; }
         /** @brief id 의 무대입니다. 없으면 nullptr 입니다. */
-        const FighterStage* findStage( const hashed_string& id ) const;
+        const FighterStageDef* findStage( const hashed_string& id ) const;
 
     private:
         /** @brief 에셋 경로의 카탈로그를 읽습니다. 루트의 `moves` 가 가리키는 기술 카탈로그를 공유 캐시에서 받아 기반으로 씁니다. 종류의 로더(공유 캐시)만 부른다. */
@@ -237,7 +237,7 @@ namespace sw
         XMLElementReadResult loadRoot( const XMLCatalogRoot& root, const MoveCatalog& moveCatalog, ValidationContext& context );
 
     private:
-        vector<FighterStage> _listStage{};
+        vector<FighterStageDef> _listStage{};
     };
 
     /** @brief 캐릭터 카탈로그를 경로마다 한 벌 나눠 줍니다("FighterCatalog", 인스턴스화는 `FighterCatalog.cpp`). 제자리에서 다시 읽습니다(쥔 쪽은 id 로 찾는다). */

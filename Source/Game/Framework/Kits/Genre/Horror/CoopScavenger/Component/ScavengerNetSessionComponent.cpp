@@ -68,10 +68,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ScavengerNetSessionComponent::ScavengerNetSessionComponent( GameObject& owner )
         : SeatNetSessionComponent{ owner }
     {

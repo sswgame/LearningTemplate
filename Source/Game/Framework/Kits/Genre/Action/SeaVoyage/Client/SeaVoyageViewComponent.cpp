@@ -217,11 +217,11 @@ namespace sw
 
     void SeaVoyageViewComponent::showVoyage( GameObjectManager& manager, const SeaVoyageGameModeComponent& director )
     {
-        const SeaVoyageSim& sim = director.getSim();
-        for ( const int32 ship : { SeaVoyageSim::kPlayerShip, SeaVoyageSim::kEnemyShip } )
+        const SeaVoyageSimulation& sim = director.getSim();
+        for ( const int32 ship : { SeaVoyageSimulation::kPlayerShip, SeaVoyageSimulation::kEnemyShip } )
         {
             const SeaShip&               state  = sim.getShip( ship );
-            const bool                   bOwn   = ship == SeaVoyageSim::kPlayerShip;
+            const bool                   bOwn   = ship == SeaVoyageSimulation::kPlayerShip;
             const optional<SeaShipFrame> frame  = director.findShipFrame( manager, ship );
             const bool                   bAway  = bOwn && sim.isBoarding() && sim.isRaided() == false; // 건너간 선원은 적선에 그린다
             const bool                   bShown = frame.has_value() && bAway == false;
@@ -234,7 +234,7 @@ namespace sw
             }
             for ( const SeaWakePoint& point : state._listWake )
             {
-                const float32 width = kFoamWidth + kFoamSpread * point._age / SeaVoyageSim::kWakeLife.toSecondsFloat32();
+                const float32 width = kFoamWidth + kFoamSpread * point._age / SeaVoyageSimulation::kWakeLife.toSecondsFloat32();
                 // 거품은 지금 파도의 수면에 얹는다(폭풍에 잠기지 않게).
                 float3  local = manager.getWorldOrigin().toLocal( AbsolutePosition{
                     float3{ point._position._x, 0.0f, point._position._y }
@@ -311,11 +311,11 @@ namespace sw
 
     void SeaVoyageViewComponent::updateHUD( const SeaVoyageGameModeComponent& director )
     {
-        RunHUDViewModel&    hud    = ensureHUDViewModel( _hudViewModel );
-        const SeaVoyageSim& sim    = director.getSim();
-        const SeaShip&      player = sim.getShip( SeaVoyageSim::kPlayerShip );
-        const SeaShip&      enemy  = sim.getShip( SeaVoyageSim::kEnemyShip );
-        StringBuilder       status;
+        RunHUDViewModel&           hud    = ensureHUDViewModel( _hudViewModel );
+        const SeaVoyageSimulation& sim    = director.getSim();
+        const SeaShip&             player = sim.getShip( SeaVoyageSimulation::kPlayerShip );
+        const SeaShip&             enemy  = sim.getShip( SeaVoyageSimulation::kEnemyShip );
+        StringBuilder              status;
         status.append( "HP " ).append( static_cast<int32>( sim.getPlayer()._health ) );
         status.append( "  HULL " ).append( static_cast<int32>( player.computeHull() * kPercent ) ).append( "%  WATER " ).append( static_cast<int32>( player.computeFlood() * kPercent ) ).append( '%' );
         status.append( "  ENEMY " ).append( static_cast<int32>( enemy.computeHull() * kPercent ) ).append( "%  G " ).append( sim.getGold() );
@@ -354,7 +354,7 @@ namespace sw
             line.append( "CREW " ).append( static_cast<int32>( player._listCrew.size() ) ).append( "  FISH " ).append( sim.getFishCount() );
             if ( sim.isBiting() )
                 line.append( "  BITE!" );
-            if ( sim.isAground( SeaVoyageSim::kPlayerShip ) )
+            if ( sim.isAground( SeaVoyageSimulation::kPlayerShip ) )
                 line.append( "  AGROUND" );
             const SeaUpgradeDef* const pUpgrade = sim.findNextUpgrade();
             if ( sim.isInPort() && pUpgrade != nullptr )

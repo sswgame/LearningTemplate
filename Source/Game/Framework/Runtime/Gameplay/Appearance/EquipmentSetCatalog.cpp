@@ -26,10 +26,7 @@ namespace sw
         PROPERTY( Name = "items" )
         vector<hashed_string> _listItem{}; ///< `items="a,b"`
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct EquipmentSetCatalogInternal
@@ -174,10 +171,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool EquipmentSetCatalog::load( const XMLNode& root, ValidationContext& context, const XMLSourceText& source )
     {
         clear();

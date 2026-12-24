@@ -189,8 +189,8 @@ SW_TEST_CASE( RuinTrialEncounterTest, InvaderArrivesAndTheGiantCanBeClimbedAndFe
     RuinTrialCommand attack;
     attack._bAttack = true;
     trial.run( 5.0f, attack, [&encounter]()
-    { return encounter.getStage() == RuinTrialStage::Cleared; } );
-    SW_EXPECT_TRUE( encounter.getStage() == RuinTrialStage::Cleared );
+    { return encounter.getPhase() == RuinTrialPhase::Cleared; } );
+    SW_EXPECT_TRUE( encounter.getPhase() == RuinTrialPhase::Cleared );
 }
 
 SW_TEST_CASE( RuinTrialEncounterTest, MessagesKeepOnlyTheNewestAndMountBlocksRolling )

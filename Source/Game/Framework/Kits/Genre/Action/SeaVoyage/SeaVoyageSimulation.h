@@ -1,5 +1,5 @@
 /**
- * @file SeaVoyageSim.h
+ * @file SeaVoyageSimulation.h
  * @brief 항해 한 판의 규칙입니다 — 선체 칸 피해 · 침수 · 침몰, 선원의 일 배정, 현측 함포, 승선 전투, 갑판 걷기, 해도 · 정박, 잠수, 항적.
  * @details 배를 움직이지 않는다. 자세(위치 · 선수 방향 · 속력)는 물리 배(`BoatComponent`)에서 받고, 침수는 칸 번호 = 폰툰 번호로 돌려준다.
  *          갑판 위의 사람은 **배 로컬 좌표**(x 우현 +, y 선수 +)로만 둔다 — 배가 돌고 흔들려도 같은 자리고, 저장 · 복제도 이 좌표를 싣는다
@@ -114,10 +114,10 @@ namespace sw
     };
 
     /**
-     * @class SeaVoyageSim
+     * @class SeaVoyageSimulation
      * @brief 파일 머리말 참고. 배 0 이 플레이어, 1 이 적이다.
      */
-    class SW_KIT_API SeaVoyageSim
+    class SW_KIT_API SeaVoyageSimulation
     {
     public:
         static constexpr int32    kPlayerShip   = 0;

@@ -36,10 +36,7 @@ namespace sw
         PROPERTY( Tooltip = "Game actions run when the contact is called, separated by ';'" )
         string _actions{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PhoneComponent
      * @brief `_openButton` 으로 연락처 화면을 엽니다. 아직 열리지 않은 연락처는 꺼 둡니다.

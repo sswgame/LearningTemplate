@@ -24,10 +24,7 @@ namespace sw::editor
         PROPERTY()
         string _stack{}; ///< 하위 스택 문서의 글(`MeshModifierStack::makeJSONText`)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     DeformableModifier::DeformableModifier()
         : MeshModifier()
         , _stack{}

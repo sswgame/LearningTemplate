@@ -46,10 +46,7 @@ namespace sw
         /** @brief `_ownerID` 가 속한 공간입니다. 찾지 못한 참조를 남길 때만 의미가 있습니다. 다른 공간으로 저장할 때는 id 를 비우고 이름만 남깁니다. */
         ObjectIDSpace _idSpace{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @enum TeleportType
      * @brief 순간이동이 물리 운동을 어떻게 다루는지입니다(언리얼 `ETeleportType`).
@@ -454,10 +451,7 @@ namespace sw
         PROPERTY( Transient )
         uint32 _childIndex;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SceneTransformSlotRef
      * @brief 자기 씬 컴포넌트를 틱마다 쓰는 컴포넌트가 들고 있는 트랜스폼 칸 참조입니다.

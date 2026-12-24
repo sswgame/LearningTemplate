@@ -121,10 +121,7 @@ namespace sw::editor
     {
         _pState = make_unique<EditorAutomationInputState>();
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct EditorAutomationInputInternal
@@ -366,10 +363,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     void EditorAutomationMarks::record( const utf8* pKey )
     {
         EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findRecordingState( pKey );

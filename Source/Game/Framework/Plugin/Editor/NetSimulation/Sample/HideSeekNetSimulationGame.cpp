@@ -1,7 +1,7 @@
 /**
- * @file HideSeekNetSimGame.cpp
+ * @file HideSeekNetSimulationGame.cpp
  * @brief 숨바꼭질 복제를 서버 월드와 클라이언트 월드로 돌리는 본보기 게임입니다(`Sample: hide and seek`). 월드마다 `hide_seek` 씬을 풀고, 복제는 씬의 `HideSeekNetSessionComponent` 가 합니다.
- * @details 여기서는 시나리오가 볼 값을 내고(`Editor.NetSimValue`, 씬의 `GamePaint` 판) 두 가지만 대신합니다. 첫 클라이언트(PaintHider 자리)는 첫 상태를 받으면 자세 · 복제 행동을 한 번 보내고,
+ * @details 여기서는 시나리오가 볼 값을 내고(`Editor.NetSimulationValue`, 씬의 `GamePaint` 판) 두 가지만 대신합니다. 첫 클라이언트(PaintHider 자리)는 첫 상태를 받으면 자세 · 복제 행동을 한 번 보내고,
  *          서버는 술래 편이 이긴 뒤 PaintSeeker 를 옮겨 클라이언트가 받은 위치를 적용하는지 보게 합니다.
  */
 #include "pch.h"
@@ -11,8 +11,8 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
-#include "Dev/Game/Network/NetSimulation/NetSimGameRegistry.h"
-#include "Dev/Game/Network/NetSimulation/NetSimHarness.h"
+#include "Dev/Game/Network/NetSimulation/NetSimulationGameRegistry.h"
+#include "Dev/Game/Network/NetSimulation/NetSimulationHarness.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -30,24 +30,24 @@
 namespace sw
 {
     /** @brief 숨바꼭질의 한 프로세스 재생 게임입니다. 파일 머리말 참고. */
-    class HideSeekNetSimGame final : public INetSimGame
+    class HideSeekNetSimulationGame final : public INetSimulationGame
     {
     public:
-        static constexpr const utf8* kName  = "Sample: hide and seek"; ///< `NetSimGameRegistry` 에 등록하는 이름
+        static constexpr const utf8* kName  = "Sample: hide and seek"; ///< `NetSimulationGameRegistry` 에 등록하는 이름
         static constexpr const utf8* kScene = "dev/maps/hide_seek.scene.xml";
 
-        unique_ptr<INetSimSession> createSession( NetSimWorld& world ) override;
+        unique_ptr<INetSimulationSession> createSession( NetSimulationWorld& world ) override;
 
-        /** @brief `NetSimGameRegistry` 가 부르는 만드는 함수입니다. */
-        static unique_ptr<INetSimGame> create();
+        /** @brief `NetSimulationGameRegistry` 가 부르는 만드는 함수입니다. */
+        static unique_ptr<INetSimulationGame> create();
 
     private:
-        class HideSeekNetSimSession final : public INetSimSession
+        class HideSeekNetSimulationSession final : public INetSimulationSession
         {
         public:
             static constexpr float3 kMovedSeekerPosition{ -5.0f, 0.05f, 100.0f }; ///< 처음 자리(x 0)와 다른 판 안의 자리
 
-            explicit HideSeekNetSimSession( GameObjectManager& manager )
+            explicit HideSeekNetSimulationSession( GameObjectManager& manager )
                 : _pManager{ &manager }
                 , _bDone{ SW_FALSE }
             {
@@ -73,7 +73,7 @@ namespace sw
                 return true;
             }
 
-            void onTickBegin( NetSimWorld& world, float32 /*deltaTime*/ ) override
+            void onTickBegin( NetSimulationWorld& world, float32 /*deltaTime*/ ) override
             {
                 const HideSeekComponent* pGame = findComponent<HideSeekComponent>( "GamePaint" );
                 if ( _bDone == SW_TRUE || pGame == nullptr )
@@ -131,21 +131,21 @@ namespace sw
         };
     };
 
-    unique_ptr<INetSimSession> HideSeekNetSimGame::createSession( NetSimWorld& world )
+    unique_ptr<INetSimulationSession> HideSeekNetSimulationGame::createSession( NetSimulationWorld& world )
     {
         if ( world.instantiateScene( kScene ) == false )
             return nullptr; // 이유는 월드가 남겼다
-        return make_unique<HideSeekNetSimSession>( world.getObjectManager() );
+        return make_unique<HideSeekNetSimulationSession>( world.getObjectManager() );
     }
 
-    unique_ptr<INetSimGame> HideSeekNetSimGame::create()
+    unique_ptr<INetSimulationGame> HideSeekNetSimulationGame::create()
     {
-        return make_unique<HideSeekNetSimGame>();
+        return make_unique<HideSeekNetSimulationGame>();
     }
 
     namespace
     {
-        struct HideSeekNetSimGameInternal
+        struct HideSeekNetSimulationGameInternal
         {
             static constexpr float3  kPaintArenaCenter{ 0.0f, 0.0f, 100.0f }; ///< 씬의 `GamePaint` 자리
             static constexpr float32 kCameraDistance = 12.0f;
@@ -153,9 +153,9 @@ namespace sw
         };
 
         // 씬이 바닥을 가져 뷰포트 바닥은 깔지 않는다(크기 0).
-        const NetSimGameRegistrar s_hideSeekNetSimRegistrar{
-            HideSeekNetSimGame::kName, &HideSeekNetSimGame::create,
-            NetSimPreviewFraming{ HideSeekNetSimGameInternal::kPaintArenaCenter, HideSeekNetSimGameInternal::kCameraDistance, 0.0f, HideSeekNetSimGameInternal::kCameraPitch, 0.0f }
+        const NetSimulationGameRegistrar s_hideSeekNetSimulationRegistrar{
+            HideSeekNetSimulationGame::kName, &HideSeekNetSimulationGame::create,
+            NetSimulationPreviewFraming{ HideSeekNetSimulationGameInternal::kPaintArenaCenter, HideSeekNetSimulationGameInternal::kCameraDistance, 0.0f, HideSeekNetSimulationGameInternal::kCameraPitch, 0.0f }
         };
     } // namespace
 } // namespace sw

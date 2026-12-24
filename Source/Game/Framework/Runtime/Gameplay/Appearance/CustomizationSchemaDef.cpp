@@ -89,10 +89,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _palette{};
     };
-} // namespace sw
 
-namespace sw
-{
     bool CustomizationDriveDef::isDrivenSection( const AppearanceSectionDef& section ) const
     {
         if ( _kind == CustomizationDriveKind::DyeChannel && section._bDyeable == false )
@@ -530,10 +527,7 @@ namespace sw
             static constexpr int32 kHashPlaceholderDigits = 8; ///< 32 비트 해시의 16 진 자리 수
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     const CustomizationOptionDef* CustomizationParamDef::findOption( const hashed_string& option ) const
     {
         return VectorUtil::findBy<&CustomizationOptionDef::_name>( _listOption, option );

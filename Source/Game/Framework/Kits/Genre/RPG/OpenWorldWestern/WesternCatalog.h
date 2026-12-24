@@ -27,10 +27,7 @@
 namespace sw
 {
     class XMLNode;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 명예 단계 하나의 효과입니다(값 범위는 `ReputationTier` 입니다). */
     REFLECT()
     struct WesternHonorTierDef
@@ -44,10 +41,7 @@ namespace sw
         PROPERTY( Name = "discount", Min = -1.0, Max = 1.0 )
         float32 _shopDiscount{ 0.0f }; ///< 상점 값 할인 비율(음수면 웃돈)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 명예가 바뀌는 행동 하나입니다. */
     REFLECT()
     struct WesternHonorActionDef
@@ -59,10 +53,7 @@ namespace sw
         PROPERTY()
         int32 _delta{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 말 품종 하나입니다. */
     REFLECT()
     struct WesternHorseDef
@@ -100,10 +91,7 @@ namespace sw
         PROPERTY( Name = "exhaustRatio", Required, Min = 0.0, Max = 1.0 )
         float32 _exhaustRatio{ 0.0f }; ///< 바닥난 스태미나가 이 비율까지 차야 다시 달린다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 말 유대 단계 하나입니다. */
     REFLECT()
     struct WesternBondLevelDef
@@ -123,10 +111,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _level{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<Breeding>` — 말 교배 규칙입니다. */
     REFLECT()
     struct WesternBreedingDef
@@ -162,10 +147,7 @@ namespace sw
         PROPERTY( Name = "brushCooldown", Min = 0.0 )
         float32 _brushCooldownHours{ 6.0f }; ///< 다시 손질해도 경험치가 붙기까지의 시간(게임 시간)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 서부극 음식의 아이템 조각입니다(`<Item id="jerky"><WesternFood healthCore="25" health="20"/></Item>`, 공통 `ItemCatalog`).
      *        말 먹이와 사람 음식이 같은 구조입니다(코어 회복, 바로 회복, 유대). 조각이 없는 아이템은 먹지 못합니다.
@@ -190,10 +172,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _bond{ 0.0f }; ///< 말 먹이일 때의 유대 경험치(비어 있으면 `WesternBondExperience::_feed`)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서부극 옷 한 벌의 아이템 조각입니다(`<WesternClothing warmth="15" mask="true"/>`, 겹쳐 입습니다). 조각이 없는 아이템은 입지 못합니다. */
     REFLECT()
     struct WesternClothingFragment
@@ -207,10 +186,7 @@ namespace sw
         PROPERTY( Name = "mask" )
         bool _bMask{ false }; ///< 복면이다. 입고 저지른 범죄는 지역의 `_maskedBountyScale` 만큼만 현상금이 붙는다(얼굴을 못 봤다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 플레이어 생존 수치입니다. 온도는 섭씨이고, 코어는 0..100 입니다. */
     REFLECT()
     struct SW_KIT_API WesternSurvivalDef
@@ -257,10 +233,7 @@ namespace sw
         /** @brief 코어 @p core 일 때의 게이지 회복 배율입니다(0 이면 `_minRegenScale`, 가득이면 1). 플레이어와 말이 함께 쓴다. */
         float32 computeRegenScale( float32 core ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 데드아이 단계 하나입니다. */
     REFLECT()
     struct WesternDeadEyeLevelDef
@@ -276,10 +249,7 @@ namespace sw
         PROPERTY( Name = "hunts", Min = 0 )
         int32 _huntCount{ 0 }; ///< 이 단계가 열리는 데 필요한 지금까지의 사냥 수(단계가 오를수록 같거나 커야 한다 — `WesternCatalog::findDeadEyeLevelForHuntCount`)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 동물 크기입니다. 크기마다 알맞은 무기가 다릅니다. */
     ENUM()
     enum class WesternAnimalSize : uint8
@@ -310,10 +280,7 @@ namespace sw
         PROPERTY()
         WesternAnimalSize _size{ WesternAnimalSize::Medium };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 사냥에 쓴 무기의 아이템 조각입니다(`<WesternHuntWeapon sizes="Small" ruinsPelt="true"/>`). 조각이 없는 무기는 크기 감점 없이 친다. */
     REFLECT()
     struct SW_KIT_API WesternHuntWeaponFragment
@@ -330,10 +297,7 @@ namespace sw
         /** @brief 스키마 칸을 읽습니다. 모르는 크기 · 빈 크기 목록은 오류이고 false 입니다. */
         [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 명중 부위 하나입니다. */
     REFLECT()
     struct WesternHitZoneDef
@@ -345,10 +309,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _penalty{ 0 }; ///< 떨어지는 등급
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<PeltGrade>` 의 칸입니다. */
     REFLECT()
     struct WesternPeltGradeParams
@@ -370,10 +331,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _extraHitPenalty{ 1 }; ///< 첫 발 뒤 한 발마다 떨어지는 등급
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<Honor>` 의 값 범위(최소 · 최대 · 시작)입니다. 시작은 범위 안이어야 합니다. */
     REFLECT()
     struct WesternHonorRangeDef
@@ -387,10 +345,7 @@ namespace sw
         PROPERTY( Min = "_min", Max = "_max" )
         int32 _start{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<Honor><Tier>` 하나의 경계입니다(효과는 `WesternHonorTierDef`). */
     REFLECT()
     struct WesternHonorTierBoundDef
@@ -400,10 +355,7 @@ namespace sw
         PROPERTY( Required )
         int32 _min{ 0 }; ///< 이 단계가 시작하는 명예 값
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 무기 손질 규칙입니다(레드 데드 2 의 총기 상태 — 쏠수록 더러워져 성능이 떨어지고 총포상에서 닦으면 돌아옵니다. 망가지지 않습니다). `foulPerShot` 0 이면 더러워지지 않습니다. */
     REFLECT()
     struct WesternWeaponCareDef
@@ -419,10 +371,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _cleanCost{ 0 }; ///< 총포상의 손질 값(카탈로그 통화)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 살 수 있는 부동산 · 사업 하나입니다. 산 뒤 `periodDays` 게임 일마다 `income` 이 들어옵니다. */
     REFLECT()
     struct WesternBusinessDef
@@ -440,10 +389,7 @@ namespace sw
         PROPERTY()
         hashed_string _owner{}; ///< 이 주인공(`WesternProtagonistComponent` 의 id)만 산다. 비면 누구나 산다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class WesternCatalog
      * @brief 서부극 키트의 XML 하나를 읽는 카탈로그입니다. 형식은 다음과 같습니다.

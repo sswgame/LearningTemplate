@@ -45,10 +45,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _part{};
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct ItemVisualInternal
@@ -579,10 +576,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     optional<float4> AppearanceMaterialValueDef::makeValue( const vector<float32>& listComponent )
     {
         if ( listComponent.empty() || listComponent.size() > 4 )

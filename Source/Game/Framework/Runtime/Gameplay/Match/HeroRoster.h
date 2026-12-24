@@ -60,10 +60,7 @@ namespace sw
 
         const HeroDef* findHero( const hashed_string& id ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 고르기의 결과입니다. */
     ENUM()
     enum class HeroPickResult : uint8

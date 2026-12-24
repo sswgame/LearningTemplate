@@ -43,10 +43,7 @@ namespace sw::editor
     private:
         unique_ptr<EditorAutomationInputState> _pState;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 레이블 하나입니다. 위젯이 그려진 프레임의 ID 와 화면 사각형(ImGui 좌표)을 담습니다. */
     struct EditorAutomationMark
     {
@@ -65,10 +62,7 @@ namespace sw::editor
          */
         [[nodiscard]] bool isStable() const { return _frame > _stableStartFrame; }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorAutomationMarks
      * @brief 패널이 위젯을 그린 직후 남기는 레이블입니다. 테스트가 켜졌을 때만 기록합니다.
@@ -122,10 +116,7 @@ namespace sw::editor
         /** @brief 레이블을 기록하는 중이면 true 입니다. 레이블 문자열을 만드는 데 비용이 드는 곳(항목마다 다른 레이블)이 먼저 확인합니다. */
         static bool isEnabled();
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 레이블의 누를 점에 포인터를 두었을 때 그 점의 입력을 받는 쪽입니다(`EditorAutomationInput::hoverMark` · `pressMark`). */
     enum class EditorMarkHit : uint8
     {

@@ -6,12 +6,12 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/formatString.h"
 
-#include "Dev/Game/Network/NetSimulation/NetSimGameRegistry.h"
+#include "Dev/Game/Network/NetSimulation/NetSimulationGameRegistry.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
-#include "Game/Framework/Plugin/Editor/NetSimulation/Model/NetSimEditorSubsystem.h"
+#include "Game/Framework/Plugin/Editor/NetSimulation/Model/NetSimulationEditorSubsystem.h"
 
 namespace sw::editor
 {
@@ -20,7 +20,7 @@ namespace sw::editor
         struct MultiplayerInProcessViewModelInternal
         {
             /** @brief 이 확장의 에디터 서브시스템입니다(필수 — 확장이 올라와 있으면 있다). */
-            static NetSimEditorSubsystem& getSession() { return editor::getSubsystem<NetSimEditorSubsystem>(); }
+            static NetSimulationEditorSubsystem& getSession() { return editor::getSubsystem<NetSimulationEditorSubsystem>(); }
         };
     } // namespace
 
@@ -31,34 +31,34 @@ namespace sw::editor
 
     void MultiplayerInProcessViewModel::gather( MultiplayerInProcessViewState& outState ) const
     {
-        const vector<const NetSimGameEntry*>& listGame = NetSimGameRegistry::getGames();
+        const vector<const NetSimulationGameEntry*>& listGame = NetSimulationGameRegistry::getGames();
         outState._listGameName.resize( listGame.size() );
         for ( size_t index = 0; index < listGame.size(); ++index )
         {
             outState._listGameName[index] = listGame[index]->_name;
         }
-        const NetSimEditorSubsystem& session = MultiplayerInProcessViewModelInternal::getSession();
-        outState._lastError                  = _lastError;
-        outState._maxClientCount             = NetSimEditorSubsystem::kMaxClients;
-        outState._bRunning                   = session.isRunning() ? SW_TRUE : SW_FALSE;
-        outState._tick                       = session.isRunning() ? static_cast<uint64>( session.getHarness()->getTick() ) : 0;
-        outState._inputFocus                 = session.getInputFocus(); // 월드 목록은 탭이 진행 뒤에 `gatherWorlds` 로 한 번만 모은다(프레임마다 두 번 모으지 않는다)
+        const NetSimulationEditorSubsystem& session = MultiplayerInProcessViewModelInternal::getSession();
+        outState._lastError                         = _lastError;
+        outState._maxClientCount                    = NetSimulationEditorSubsystem::kMaxClients;
+        outState._bRunning                          = session.isRunning() ? SW_TRUE : SW_FALSE;
+        outState._tick                              = session.isRunning() ? static_cast<uint64>( session.getHarness()->getTick() ) : 0;
+        outState._inputFocus                        = session.getInputFocus(); // 월드 목록은 탭이 진행 뒤에 `gatherWorlds` 로 한 번만 모은다(프레임마다 두 번 모으지 않는다)
     }
 
     void MultiplayerInProcessViewModel::gatherWorlds( MultiplayerInProcessViewState& outState ) const
     {
-        const NetSimEditorSubsystem& session = MultiplayerInProcessViewModelInternal::getSession();
-        outState._inputFocus                 = session.getInputFocus();
+        const NetSimulationEditorSubsystem& session = MultiplayerInProcessViewModelInternal::getSession();
+        outState._inputFocus                        = session.getInputFocus();
         session.collectWorldIndices( outState._listWorldIndex );
     }
 
     void MultiplayerInProcessViewModel::start( int32 gameIndex, int32 clientCount )
     {
-        const vector<const NetSimGameEntry*>& listGame = NetSimGameRegistry::getGames();
+        const vector<const NetSimulationGameEntry*>& listGame = NetSimulationGameRegistry::getGames();
         if ( gameIndex < 0 || static_cast<size_t>( gameIndex ) >= listGame.size() )
             return;
-        NetSimEditorSubsystem& session = MultiplayerInProcessViewModelInternal::getSession();
-        EditorNetSimDesc       settings;
+        NetSimulationEditorSubsystem& session = MultiplayerInProcessViewModelInternal::getSession();
+        EditorNetSimulationDesc       settings;
         settings._gameName    = listGame[static_cast<size_t>( gameIndex )]->_name;
         settings._clientCount = clientCount;
         _lastError.clear();

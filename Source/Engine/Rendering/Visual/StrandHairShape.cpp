@@ -14,10 +14,7 @@ namespace sw
             static constexpr float32 kMinLength   = 0.001f;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void StrandHairShape::sanitize()
     {
         _strandCount = MathUtil::clamp( _strandCount, 1u, kMaxStrandCount );

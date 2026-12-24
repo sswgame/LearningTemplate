@@ -85,20 +85,20 @@ namespace sw
     namespace
     {
         /** @brief 같은 프레임을 다시 도는 걸음에서 입력의 눌림 · 뗌을 가립니다. 나갈 때 되돌립니다. */
-        class RepeatedStepInputScope
+        class ScopedRepeatedStepInput
         {
         public:
-            RepeatedStepInputScope()
+            ScopedRepeatedStepInput()
                 : _pInput{ nullptr }
             {
             }
-            ~RepeatedStepInputScope()
+            ~ScopedRepeatedStepInput()
             {
                 if ( _pInput != nullptr )
                     _pInput->restoreFrameEdges();
             }
-            RepeatedStepInputScope( const RepeatedStepInputScope& )            = delete;
-            RepeatedStepInputScope& operator=( const RepeatedStepInputScope& ) = delete;
+            ScopedRepeatedStepInput( const ScopedRepeatedStepInput& )            = delete;
+            ScopedRepeatedStepInput& operator=( const ScopedRepeatedStepInput& ) = delete;
 
             void hideFrameEdges()
             {
@@ -1179,11 +1179,11 @@ namespace sw
     {
         if ( _bContinueFrame == SW_FALSE )
             ++_frameNumber;
-        _bContinueFrame                   = SW_FALSE;
-        SceneTimeClocks&       clocks     = _pState->_timeClocks;
-        const float32          worldScale = clocks.computeScale( SceneTimeClocks::kWorldClock );
-        const uint32           stepCount  = clocks.beginUpdate( hostDeltaTime );
-        RepeatedStepInputScope repeatedInput;
+        _bContinueFrame                    = SW_FALSE;
+        SceneTimeClocks&        clocks     = _pState->_timeClocks;
+        const float32           worldScale = clocks.computeScale( SceneTimeClocks::kWorldClock );
+        const uint32            stepCount  = clocks.beginUpdate( hostDeltaTime );
+        ScopedRepeatedStepInput repeatedInput;
         for ( uint32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             // 눌림 · 뗌은 프레임의 첫 걸음(늘 세계 걸음)만 본다.

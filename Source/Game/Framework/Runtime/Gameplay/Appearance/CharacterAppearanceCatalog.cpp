@@ -81,10 +81,7 @@ namespace sw
         PROPERTY()
         bool _bClear{ false }; ///< 부모가 채운 슬롯을 비운다. `item` 과 함께 적지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct CharacterAppearanceInternal
@@ -455,10 +452,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AppearanceSlotRequest* ExpandedAppearance::findSlot( const hashed_string& slot )
     {
         return VectorUtil::findBy<&AppearanceSlotRequest::_slot>( _listSlot, slot );

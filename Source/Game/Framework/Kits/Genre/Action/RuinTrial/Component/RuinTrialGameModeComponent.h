@@ -56,8 +56,8 @@ namespace sw
 
         FUNCTION( Watch = "RuinTrial.Preparing", Tooltip = "1 while the gear is being chosen" )
         optional<int32> findPreparing() const;
-        FUNCTION( Watch = "RuinTrial.Stage", Tooltip = "RuinTrialStage name" )
-        optional<RuinTrialStage> findStage() const;
+        FUNCTION( Watch = "RuinTrial.Phase", Tooltip = "RuinTrialPhase name" )
+        optional<RuinTrialPhase> findStage() const;
         FUNCTION( Watch = "RuinTrial.Cue", Tooltip = "RuinTrialCue name of the standoff" )
         optional<RuinTrialCue> findCue() const;
         FUNCTION( Watch = "RuinTrial.Gear", Tooltip = "Chosen gear index" )

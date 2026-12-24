@@ -36,10 +36,7 @@ namespace sw
         PROPERTY( Step = 0.1, Min = 0, Max = 10000 )
         float32 _health{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 선체 칸 하나입니다. */
     REFLECT()
     struct SeaSectionSnapshot
@@ -50,10 +47,7 @@ namespace sw
         PROPERTY( Step = 0.001, Min = 0, Max = 1 )
         float32 _water{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 배 한 척입니다. */
     REFLECT()
     struct SeaShipSnapshot
@@ -76,10 +70,7 @@ namespace sw
         PROPERTY( MaxCount = kMaxCrew )
         vector<SeaFighterSnapshot> _listCrew{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 날아가는 포탄 하나입니다. */
     REFLECT()
     struct SeaBallSnapshot
@@ -98,10 +89,7 @@ namespace sw
         PROPERTY( Step = 0.01, Min = 0, Max = 60 )
         float32 _flightTime{ 1.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 한 걸음의 판 전체 상태입니다. */
     REFLECT()
     struct SW_KIT_API SeaVoyageSnapshot
@@ -140,10 +128,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bBiting{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 클라이언트 선원이 호스트에 올리는 조작입니다. 축 · 돛은 지금 값, 깃발은 지난 번 보낸 뒤 눌린 것입니다.
      * @details 호스트 판이 배를 몰고 이 조작을 자기 조작과 합칩니다(`SeaVoyageGameModeComponent::applyCrewInput`). Sea of Thieves 처럼 선원 누구나 조타 · 돛 · 닻 · 대포를 잡습니다.

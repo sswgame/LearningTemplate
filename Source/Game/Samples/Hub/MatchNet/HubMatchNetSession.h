@@ -4,7 +4,7 @@
  * @details 서버(리슨 호스트)의 판이 상태를 주기로 보내고, 붙은 클라이언트는 마지막 값을 들고 있다. 클라이언트가 올리는 것은 항해 선원의 조작뿐이고 요청 상한(`NetRequestLimit`)과 대기 상한을 건다.
  *          - 배틀로얄 자기장은 복제 스키마(`BattleRoyaleZone::writeState`)로 싣는다. 설정과 시드는 양쪽이 같다고 보므로 클라이언트가 자기 판의 자기장을 본으로 삼아 읽는다.
  *          - 메카 · 호러 스냅샷은 `makeSnapshot` 결과(`REFLECT` 레이아웃)를 그대로 싣는다. 화면용으로 양자화한 값이라 판 상태로 복원하지 않는다(`MechArenaSnapshot` 설명).
- *          - 항해 상태(`SeaVoyageSnapshot`)는 클라이언트가 자기 판에 덮는다(`SeaVoyageSim::applySnapshot`).
+ *          - 항해 상태(`SeaVoyageSnapshot`)는 클라이언트가 자기 판에 덮는다(`SeaVoyageSimulation::applySnapshot`).
  *          - 월드 범위 표(`NetWorldMessageTable`)라 서버가 씬을 바꾸면 앞 월드의 메시지는 라우터가 버린다. 영역 자리는 `HubNetMessageRange` 가 정한다.
  *          - 판마다 한 처리기만 단다. 혼자 하는 판(넷 세션 없음)이면 아무것도 하지 않는다.
  */

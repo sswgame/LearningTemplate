@@ -108,7 +108,7 @@ namespace sw
 
     void RuinTrialEncounter::update( GameSeconds frameTime, const RuinTrialCommand& command )
     {
-        if ( _pCatalog == nullptr || _stage != RuinTrialStage::Explore )
+        if ( _pCatalog == nullptr || _phase != RuinTrialPhase::Explore )
             return;
         _player.update( frameTime );
         _boss.update( frameTime );
@@ -376,7 +376,7 @@ namespace sw
         {
             _ash += _pCatalog->getBoss()._ash;
             _bClimbing = false;
-            _stage     = RuinTrialStage::Cleared;
+            _phase     = RuinTrialPhase::Cleared;
             return;
         }
         killFoe( foeIndex );
@@ -465,7 +465,7 @@ namespace sw
         _listGhost     = _listTrail;
         if ( _stats._deaths > rules._maxDeaths )
         {
-            _stage = RuinTrialStage::Failed;
+            _phase = RuinTrialPhase::Failed;
             return;
         }
         respawn();
@@ -777,7 +777,7 @@ namespace sw
 
     void RuinTrialEncounter::hurtPlayer( float32 damage )
     {
-        if ( _pCatalog != nullptr && _stage == RuinTrialStage::Explore )
+        if ( _pCatalog != nullptr && _phase == RuinTrialPhase::Explore )
             applyPlayerDamage( damage );
     }
 
@@ -835,7 +835,7 @@ namespace sw
         using Internal = RuinTrialEncounterInternal;
 
         RuinTrialCommand command;
-        if ( _pCatalog == nullptr || _stage != RuinTrialStage::Explore )
+        if ( _pCatalog == nullptr || _phase != RuinTrialPhase::Explore )
             return command;
         const RuinTrialGearDef& gear   = _pCatalog->getGears()[static_cast<size_t>( _gear )];
         const int32             target = findTarget( gear._reach );

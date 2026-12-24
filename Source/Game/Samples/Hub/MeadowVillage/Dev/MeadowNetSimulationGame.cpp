@@ -1,10 +1,10 @@
 /**
- * @file MeadowNetSimGame.cpp
- * @brief 초원 마을 미니게임(`minigames/meadow_village`)의 맵을 한 프로세스 가상 서버(`NetSimHarness`, 에디터 Multiplayer 창의 In process 탭)에서 돌리는 `INetSimGame` 입니다 — 하우징 서버 권위 배치를 둘 이상의 월드로 본다.
+ * @file MeadowNetSimulationGame.cpp
+ * @brief 초원 마을 미니게임(`minigames/meadow_village`)의 맵을 한 프로세스 가상 서버(`NetSimulationHarness`, 에디터 Multiplayer 창의 In process 탭)에서 돌리는 `INetSimulationGame` 입니다 — 하우징 서버 권위 배치를 둘 이상의 월드로 본다.
  * @details 월드마다 마을 씬(미니게임 `meadowvillage` 의 맵)을 그 월드의 씬에 풀어 넣는다. 씬의 하우징 부지와 `HousingNetSessionComponent` 는 월드의 넷 링크로
  *          역할을 받으므로 서버 월드는 판정 · 방송하고 클라이언트 월드는 요청을 보낸다(자동 플레이의 집 디렉터가 짓는다). 늦게 붙은 클라이언트 월드도 같은 길로 서고
  *          다음 서버 틱에 부지 상태를 받는다. 이 게임의 세션은 가진 메시지가 없다 — 복제는 하우징 키트의 처리기가 넷 링크의 라우터에 직접 단다.
- *          게임 모듈이 올라오면 `NetSimGameRegistry` 에 등록하고, 내려가기 전에 뺀다.
+ *          게임 모듈이 올라오면 `NetSimulationGameRegistry` 에 등록하고, 내려가기 전에 뺀다.
  */
 #include "pch.h"
 
@@ -12,8 +12,8 @@
 #include "Core/Memory/Memory.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
-#include "Dev/Game/Network/NetSimulation/NetSimGameRegistry.h"
-#include "Dev/Game/Network/NetSimulation/NetSimHarness.h"
+#include "Dev/Game/Network/NetSimulation/NetSimulationGameRegistry.h"
+#include "Dev/Game/Network/NetSimulation/NetSimulationHarness.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -26,20 +26,20 @@
 namespace sw
 {
     /** @brief 초원 마을의 한 프로세스 재생 게임입니다. 파일 머리말 참고. */
-    class MeadowNetSimGame final : public INetSimGame
+    class MeadowNetSimulationGame final : public INetSimulationGame
     {
     public:
-        static constexpr const utf8* kName         = "MeadowVillage: housing"; ///< `NetSimGameRegistry` 에 등록하는 이름
+        static constexpr const utf8* kName         = "MeadowVillage: housing"; ///< `NetSimulationGameRegistry` 에 등록하는 이름
         static constexpr const utf8* kMinigame     = "meadowvillage";          ///< 맵을 가진 미니게임(`minigames/meadow_village/meadow_village.minigame.xml`)
         static constexpr float32     kViewTargetX  = 4.0f;                     ///< 밭과 집 부지 사이(m)
         static constexpr float32     kViewTargetZ  = -2.0f;                    ///< 집 부지(z -7 ~ -1)와 밭(z 0 ~ 2) 사이(m)
         static constexpr float32     kViewDistance = 24.0f;
         static constexpr float32     kViewPitch    = 0.9f; ///< 씬의 게임 카메라와 비슷한 내려다보기(라디안)
 
-        unique_ptr<INetSimSession> createSession( NetSimWorld& world ) override;
+        unique_ptr<INetSimulationSession> createSession( NetSimulationWorld& world ) override;
 
-        /** @brief `NetSimGameRegistry` 에 등록할 생성 함수입니다. */
-        static unique_ptr<INetSimGame> create();
+        /** @brief `NetSimulationGameRegistry` 에 등록할 생성 함수입니다. */
+        static unique_ptr<INetSimulationGame> create();
     };
 } // namespace sw
 
@@ -48,13 +48,13 @@ namespace sw
     namespace
     {
         /**
-         * @class MeadowNetSimSession
-         * @brief 월드 하나의 초원 마을 세션입니다 — 메시지는 없고, 시나리오가 볼 부지 값을 낸다(`Editor.NetSimValue`).
+         * @class MeadowNetSimulationSession
+         * @brief 월드 하나의 초원 마을 세션입니다 — 메시지는 없고, 시나리오가 볼 부지 값을 낸다(`Editor.NetSimulationValue`).
          */
-        class MeadowNetSimSession final : public INetSimSession
+        class MeadowNetSimulationSession final : public INetSimulationSession
         {
         public:
-            explicit MeadowNetSimSession( GameObjectManager& manager )
+            explicit MeadowNetSimulationSession( GameObjectManager& manager )
                 : _pManager{ &manager }
             {
             }
@@ -144,25 +144,25 @@ namespace sw
         };
 
         /** @brief 마을을 내려다보는 카메라입니다(씬이 자기 땅을 가지므로 바닥은 깔지 않는다). */
-        const NetSimPreviewFraming kMeadowFraming{
-            float3{ MeadowNetSimGame::kViewTargetX, 0.0f, MeadowNetSimGame::kViewTargetZ },
-            MeadowNetSimGame::kViewDistance, 0.0f,
-            MeadowNetSimGame::kViewPitch, 0.0f
+        const NetSimulationPreviewFraming kMeadowFraming{
+            float3{ MeadowNetSimulationGame::kViewTargetX, 0.0f, MeadowNetSimulationGame::kViewTargetZ },
+            MeadowNetSimulationGame::kViewDistance, 0.0f,
+            MeadowNetSimulationGame::kViewPitch, 0.0f
         };
 
         /** @brief 게임 모듈이 로드된 동안 이 게임을 한 프로세스 재생의 게임 목록에 올립니다(만드는 함수가 이 모듈의 코드라 모듈이 내려가기 전에 빠진다). */
-        const NetSimGameRegistrar s_meadowNetSimRegistrar{ MeadowNetSimGame::kName, &MeadowNetSimGame::create, kMeadowFraming };
+        const NetSimulationGameRegistrar s_meadowNetSimulationRegistrar{ MeadowNetSimulationGame::kName, &MeadowNetSimulationGame::create, kMeadowFraming };
     } // namespace
 
-    unique_ptr<INetSimSession> MeadowNetSimGame::createSession( NetSimWorld& world )
+    unique_ptr<INetSimulationSession> MeadowNetSimulationGame::createSession( NetSimulationWorld& world )
     {
         if ( world.instantiateMinigameMap( kMinigame ) == false )
             return nullptr; // 이유는 월드가 남겼다
-        return make_unique<MeadowNetSimSession>( world.getObjectManager() );
+        return make_unique<MeadowNetSimulationSession>( world.getObjectManager() );
     }
 
-    unique_ptr<INetSimGame> MeadowNetSimGame::create()
+    unique_ptr<INetSimulationGame> MeadowNetSimulationGame::create()
     {
-        return make_unique<MeadowNetSimGame>();
+        return make_unique<MeadowNetSimulationGame>();
     }
 } // namespace sw

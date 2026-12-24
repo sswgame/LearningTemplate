@@ -48,10 +48,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _maxRepairers{ 4 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 치료 수치입니다(`<Heal>`). */
     REFLECT()
     struct AsymmetricHorrorHealDef
@@ -67,10 +64,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _maxHealers{ 3 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스킬 체크 창에 판정 폭(`TimingWindow`)과 함께 적는 키트의 칸입니다(`<Window grade="Great" bonus="0.02">`). */
     REFLECT()
     struct AsymmetricHorrorSkillCheckWindowDef
@@ -82,10 +76,7 @@ namespace sw
         PROPERTY()
         optional<float32> _bonus{}; ///< 이 등급이 더하는 진행량이다. 비면 더하지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스킬 체크 수치입니다(`<SkillCheck>`). 창(`<Window grade early late score bonus>`)은 기반 `TimingJudge` 가 판정합니다. */
     REFLECT()
     struct AsymmetricHorrorSkillCheckDef
@@ -98,10 +89,7 @@ namespace sw
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _failPenalty{ 0.1f }; ///< 놓쳤을 때 깎는 진행량이다(폭발과 퇴행)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 갈고리 수치입니다(`<Hook>`). */
     REFLECT()
     struct AsymmetricHorrorHookDef
@@ -119,10 +107,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _stages{ 3 }; ///< 이 횟수만큼 걸리면 바로 희생된다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 판자 수치입니다(`<Pallet>`). */
     REFLECT()
     struct AsymmetricHorrorPalletDef
@@ -136,10 +121,7 @@ namespace sw
         PROPERTY( Min = 0.0, Units = s )
         Duration _breakTime{ Duration::fromSeconds( 2.6 ) };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 창틀 수치입니다(`<Window>`). */
     REFLECT()
     struct AsymmetricHorrorWindowDef
@@ -161,10 +143,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _blockCount{ 3 }; ///< 추격 중 같은 창을 이만큼 넘으면 막힌다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 사물함 수치입니다(`<Locker>`). */
     REFLECT()
     struct AsymmetricHorrorLockerDef
@@ -174,10 +153,7 @@ namespace sw
         PROPERTY( Min = 0.0, Units = s )
         Duration _searchTime{ Duration::fromSeconds( 1 ) };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 탈출 수치입니다(`<Endgame>`). */
     REFLECT()
     struct AsymmetricHorrorEndgameDef
@@ -193,10 +169,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _hatchRemaining{ 1 }; ///< 남은 생존자가 이만큼이면 해치가 열린다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 판 규칙의 수치입니다. 시간은 초, 거리와 속도는 m 와 m/s, 진행량은 0..1 입니다.
      * @details 루트 속성이 이 스키마이고, 원소마다 하위 Def(발전기, 치료, 스킬 체크, 갈고리, 판자, 창틀, 사물함, 탈출)가 따로 스키마다 —
@@ -230,10 +203,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _generatorsRequired{ 5 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 살인마 하나입니다. */
     REFLECT()
     struct AsymmetricHorrorKillerDef
@@ -269,10 +239,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _carrySpeedScale{ 0.8f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 블러드포인트를 주는 행동입니다(`<Score action="...">`). 데이터의 철자가 틀리면 읽기가 오류로 멈춘다. */
     ENUM()
     enum class AsymmetricHorrorScoreAction : uint8
@@ -305,10 +272,7 @@ namespace sw
         PROPERTY( Required )
         float32 _points{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<Category id="Objectives" cap="8000"/>` — 블러드포인트 범주 하나의 상한입니다. */
     REFLECT()
     struct AsymmetricHorrorScoreCategoryDef
@@ -320,10 +284,7 @@ namespace sw
         PROPERTY( Required, Min = 0.0 )
         float32 _cap{ 0.0f }; ///< 0 이면 상한이 없다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AsymmetricHorrorRulesCatalog
      * @brief `<AsymmetricHorrorRules survivorSpeed="4" generatorsRequired="5"><Generator time="80" scales="1,1.7,2.1,2.4" .../><Heal .../>

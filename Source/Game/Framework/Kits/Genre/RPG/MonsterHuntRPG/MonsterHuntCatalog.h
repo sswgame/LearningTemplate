@@ -48,10 +48,7 @@ namespace sw
         PROPERTY()
         MonsterHuntWeaknessKind _kind{ MonsterHuntWeaknessKind::Oil };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 괴물 한 종입니다. */
     REFLECT()
     struct MonsterHuntMonsterDef
@@ -76,10 +73,7 @@ namespace sw
         PROPERTY( Min = 0, Max = "_maxKnowledge" )
         int32 _investigateLevel{ 1 }; ///< 흔적을 조사하면 이 단계까지 오른다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 연금술 물건의 종류입니다. */
     ENUM()
     enum class MonsterHuntAlchemyKind : uint8
@@ -117,10 +111,7 @@ namespace sw
         /** @brief 스키마로 읽고, 오일이면 적중 횟수(`hits`)가 1 이상인지 봅니다. 틀리면 오류를 남기고 false 입니다(아이템을 넣지 않는다). */
         [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 표식 하나입니다. */
     REFLECT()
     struct MonsterHuntSignDef
@@ -144,10 +135,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _altPowerScale{ 1.5f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 괴물에게 걸리는 상태이상 하나입니다. 표식의 속성이 상성표의 `<Status element status chance/>` 확률로 건다(`MonsterHuntCombat::castSign` 이 굴린다).
      * @details 걸려 있는 동안 괴물이 `_speedScale` 배로 걷고, `_tickDamage` 가 0 보다 크면 `_tickInterval` 마다 그만큼 피해를 입는다(상성과 무관한 고정 피해).
@@ -168,10 +156,7 @@ namespace sw
         PROPERTY( Name = "speed", Min = 0.0, Max = 1.0 )
         float32 _speedScale{ 1.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 전투 수치입니다. */
     REFLECT()
     struct MonsterHuntCombatDef
@@ -203,10 +188,7 @@ namespace sw
         PROPERTY( Name = "adrenalineBonus", Min = 0.0 )
         float32 _adrenalineDamageBonus{ 0.1f }; ///< 쌓인 포인트(정수) 하나마다 피해 배율에 더하는 값
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 연금술 수치입니다. */
     REFLECT()
     struct MonsterHuntAlchemyRuleDef
@@ -220,10 +202,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _toxicityDecay{ 2.0f }; ///< 초당 감소량이며, 묶이지 않은 독성만 줄어든다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스킬 하나의 색입니다(변이원 색 맞춤에 씁니다). */
     REFLECT()
     struct MonsterHuntSkillColorDef
@@ -235,10 +214,7 @@ namespace sw
         PROPERTY()
         hashed_string _color{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 변이원 하나입니다. */
     REFLECT()
     struct MonsterHuntMutagenDef
@@ -256,10 +232,7 @@ namespace sw
         PROPERTY()
         float32 _matchValue{ 0.0f }; ///< 같은 그룹에서 색이 맞는 스킬마다 더하는 값
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스킬 슬롯 그룹 하나입니다(변이원 슬롯 하나를 공유합니다). */
     REFLECT()
     struct MonsterHuntSlotGroupDef
@@ -271,10 +244,7 @@ namespace sw
         PROPERTY( Name = "slots", Min = 1, Max = 16 )
         int32 _slotCount{ 3 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 사냥꾼의 직업 하나입니다(`JobTree` 의 조건에 레벨마다의 능력치를 더한다). 능력치는 지금 직업 것만 받는다.
      * @code
@@ -294,10 +264,7 @@ namespace sw
         float32                _valuePerLevel{ 0.0f }; ///< 직업 레벨 하나가 주는 능력치
         vector<JobRequirement> _listRequire{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 계약의 단서 하나입니다. */
     REFLECT()
     struct MonsterHuntClueDef
@@ -313,10 +280,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _order{ 0 }; ///< 같은 단계에서 이보다 작은 순서의 단서를 모두 찾아야 열린다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 계약의 조사 단계 하나입니다. */
     REFLECT()
     struct MonsterHuntContractStepDef
@@ -327,10 +291,7 @@ namespace sw
         hashed_string              _id{};
         vector<MonsterHuntClueDef> _listClue{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 계약 하나입니다. */
     REFLECT()
     struct MonsterHuntContractDef
@@ -357,10 +318,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _angerPerRound{ 0.1f }; ///< 흥정할 때마다 오르는 분노
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MonsterHuntCatalog
      * @brief 위쳐 키트의 XML 하나를 읽는 카탈로그입니다. 형식은 다음과 같습니다.

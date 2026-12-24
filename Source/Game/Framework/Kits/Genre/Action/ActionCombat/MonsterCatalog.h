@@ -50,10 +50,7 @@ namespace sw
         FlyingPursuer,
         ChargerRush
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 몬스터가 한 번 쏠 때 나가는 탄 하나입니다. 한 번에 여러 발을 쏘려면 `MonsterDef::_listShot` 에 여러 개를 적습니다(겨냥한 한 발과 옆으로 한 발 같은 패턴).
      * @details *.monsters.xml 의 `<Shot angle="90" projectile="boss_orb"/>` 한 줄에 해당한다. 쏘는 법(각도)만 여기 두고, 탄속 · 수명 · 반지름 · 피해는 탄 정의
@@ -69,10 +66,7 @@ namespace sw
         PROPERTY( Name = "projectile", Required )
         CatalogKey<ProjectileDef> _projectileID{}; ///< 탄 정의 id(`ProjectileCatalog`). 액션 룸은 수명이나 사거리가 있는 탄만 받는다(벽이 없는 방에서 영원히 남지 않게)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 몬스터 한 종의 기본 스탯입니다(`<Stats>`). `applyTo` 가 오브젝트의 어빌리티 시스템(전투 세트)에 그대로 옮깁니다.
      * @details 단위는 월드 단위다. 거리는 m, 속도는 m/s, 시간은 s 이다. 이동 속도의 상한은 50 m/s 다 —
@@ -105,10 +99,7 @@ namespace sw
          */
         [[nodiscard]] bool applyTo( AbilitySystemComponent& abilities, const hashed_string& setID ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 몬스터 한 종의 사격 시간 수치입니다(`<AI>`). 시간은 s 입니다.
      * @details 순찰 · 감지 · 공격 거리와 탄 프리팹 칸은 읽기만 하고 액션 룸이 쓰지 않아 지웠다(적은 데이터도 없었다). 액션 룸의 적은 언제나 플레이어를 쫓는다 — 거리 판정이 생기면 그때 칸을 둔다.
@@ -123,10 +114,7 @@ namespace sw
         PROPERTY( Name = "firstDelay", Min = 0.0, Units = s )
         Duration _firstAttackDelay{}; ///< 나타나서 첫 공격까지의 시간
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 처치 보상 하나입니다(`<Monster drop="exp:10 gold:5">` 의 한 낱말). 보상 종류를 코드가 정하지 않는다 — 소울, 탄약, 파편을 주는 게임도 이 킷을 쓴다. */
     REFLECT()
     struct MonsterDropDef
@@ -138,10 +126,7 @@ namespace sw
         PROPERTY( Required, Min = 0 )
         int32 _amount{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 몬스터 한 종의 데이터 정의입니다(이름과 행동 유형, 스탯, AI, 사격, 드롭 보상).
      * @details 스탯(`_stats`)과 AI(`_ai`)는 각자의 스키마로 읽는다 — 원소 하나가 스키마 하나다(언리얼 DataTable 행의 하위 구조체 자리).
@@ -182,10 +167,7 @@ namespace sw
             return amount;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief *.monsters.xml 몬스터 데이터 카탈로그 서비스입니다. 순서는 읽은 순서다(`GameCatalog::getAll`). */
     class SW_KIT_API MonsterCatalog : public GameCatalog<MonsterDef, XMLCatalog<MonsterCatalog>>
     {

@@ -106,10 +106,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _level{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 직업 하나입니다. 레벨 L 의 능력치는 레벨이 오를 때마다 성장치를 더해서 계산합니다(전직하면 절반에서 다시 시작합니다). */
     REFLECT()
     struct JRPGClassDef
@@ -141,10 +138,7 @@ namespace sw
         JRPGStats              _base{ 20, 0, 5, 5, 5, 5, 5 };  ///< 레벨 1 능력치(원소의 속성)
         JRPGStats              _growth{ 5, 0, 2, 2, 2, 1, 1 }; ///< 레벨당 성장치(`<Growth>` 자식)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 주문, 특기, 무공 초식 하나입니다. */
     REFLECT()
     struct JRPGSpellDef
@@ -178,10 +172,7 @@ namespace sw
         PROPERTY()
         JRPGTargetKind _target{ JRPGTargetKind::One };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 합동기 하나(씨 오브 스타즈)입니다. 적힌 멤버가 모두 살아 있고 콤보 포인트가 있으면 쓸 수 있습니다. */
     REFLECT()
     struct JRPGComboDef
@@ -203,10 +194,7 @@ namespace sw
         PROPERTY()
         JRPGTargetKind _target{ JRPGTargetKind::One };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 패시브가 전투에서 하는 일입니다. */
     ENUM()
     enum class JRPGPassiveEffect : uint8
@@ -241,10 +229,7 @@ namespace sw
         PROPERTY( Name = "class" )
         hashed_string _classID{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 비급 숙련 단계 하나입니다. 숙련이 이 값 이상이면 이 초식이 열립니다. */
     REFLECT()
     struct JRPGManualStage
@@ -256,10 +241,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _proficiency{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 무공 비급 하나(완다링 소드)입니다. 단계는 숙련 오름차순입니다. */
     REFLECT()
     struct JRPGManualDef
@@ -272,10 +254,7 @@ namespace sw
         string                  _name{};
         vector<JRPGManualStage> _listStage{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 적 연속 공격의 한 타가 어떤 공격인지입니다. 받는 방법이 다르다(33 원정대). */
     ENUM()
     enum class JRPGHitKind : uint8
@@ -295,10 +274,7 @@ namespace sw
         PROPERTY( Min = 0.0, Max = 1.0, Units = ratio )
         float32 _scale{ 1.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 적 하나입니다. */
     REFLECT()
     struct JRPGEnemyDef
@@ -334,10 +310,7 @@ namespace sw
         PROPERTY( Min = 1.0 )
         float32 _weakSpotMultiplier{ 2.0f }; ///< 조준 사격이 급소에 맞았을 때의 배율
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 인카운터 무리 하나입니다. */
     REFLECT()
     struct JRPGEncounterGroup
@@ -349,10 +322,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _weight{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 인카운터 지역 하나입니다. */
     REFLECT()
     struct JRPGAreaDef
@@ -367,10 +337,7 @@ namespace sw
         PROPERTY( Name = "grace", Min = 0 )
         int32 _graceSteps{ 0 }; ///< 조우한 뒤 이 걸음 수 동안은 조우하지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class JRPGCatalog
      * @brief 다음 구조의 XML 을 읽는 카탈로그입니다. `<JRPGCatalog><ExperienceCurve .../><Class/><Spell/><Combo/><Manual><Stage/></Manual><Enemy/><Area><Group/></Area></JRPGCatalog>`

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Dev/Game/Network/NetSimulation/NetSimHarness.h"
+#include "Dev/Game/Network/NetSimulation/NetSimulationHarness.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
@@ -26,7 +26,7 @@ namespace sw
     namespace
     {
         /** @brief 시드 하나에서 엔드포인트마다 다른 시드를 만듭니다(splitmix64 한 단계). */
-        uint64 mixNetSimSeed( uint64 seed, uint64 salt )
+        uint64 mixNetSimulationSeed( uint64 seed, uint64 salt )
         {
             uint64 value = seed + RandomMix::kGoldenRatio64 * ( salt + 1u );
             return RandomMix::mix64( value );
@@ -36,14 +36,14 @@ namespace sw
 
 namespace sw
 {
-    NetSimTrafficCounter::NetSimTrafficCounter( INetTransport* pInner )
+    NetSimulationTrafficCounter::NetSimulationTrafficCounter( INetTransport* pInner )
         : _pInner{ pInner }
         , _listDestination{}
         , _traffic{}
     {
     }
 
-    bool NetSimTrafficCounter::send( const NetAddress& to, const uint8* pData, int32 size )
+    bool NetSimulationTrafficCounter::send( const NetAddress& to, const uint8* pData, int32 size )
     {
         if ( _pInner == nullptr )
             return false;
@@ -59,7 +59,7 @@ namespace sw
         return _pInner->send( to, pData, size );
     }
 
-    bool NetSimTrafficCounter::receive( NetAddress& outFrom, SecretBuffer& outBuffer )
+    bool NetSimulationTrafficCounter::receive( NetAddress& outFrom, SecretBuffer& outBuffer )
     {
         if ( _pInner == nullptr || _pInner->receive( outFrom, outBuffer ) == false )
             return false;
@@ -68,23 +68,23 @@ namespace sw
         return true;
     }
 
-    NetAddress NetSimTrafficCounter::getLocalAddress() const
+    NetAddress NetSimulationTrafficCounter::getLocalAddress() const
     {
         return _pInner != nullptr ? _pInner->getLocalAddress() : NetAddress{};
     }
 
-    void NetSimTrafficCounter::update( MonotonicNanoseconds now )
+    void NetSimulationTrafficCounter::update( MonotonicNanoseconds now )
     {
         if ( _pInner != nullptr )
             _pInner->update( now );
     }
 
-    bool NetSimTrafficCounter::waitForReceive( Duration timeout )
+    bool NetSimulationTrafficCounter::waitForReceive( Duration timeout )
     {
         return _pInner != nullptr ? _pInner->waitForReceive( timeout ) : INetTransport::waitForReceive( timeout );
     }
 
-    void NetSimTrafficCounter::wake()
+    void NetSimulationTrafficCounter::wake()
     {
         if ( _pInner != nullptr )
             _pInner->wake();
@@ -92,13 +92,13 @@ namespace sw
             INetTransport::wake(); // 안쪽 전송이 없으면 기본 대기에서 잔다(`waitForReceive`)
     }
 
-    void NetSimTrafficCounter::markHandshakeComplete( const NetAddress& remote )
+    void NetSimulationTrafficCounter::markHandshakeComplete( const NetAddress& remote )
     {
         if ( _pInner != nullptr )
             _pInner->markHandshakeComplete( remote );
     }
 
-    uint64 NetSimTrafficCounter::getSentBytesTo( const NetAddress& to ) const
+    uint64 NetSimulationTrafficCounter::getSentBytesTo( const NetAddress& to ) const
     {
         const Destination* pDestination = VectorUtil::findBy<&Destination::_to>( _listDestination, to );
         return pDestination != nullptr ? pDestination->_sentBytes : 0;
@@ -107,12 +107,12 @@ namespace sw
 
 namespace sw
 {
-    NetSimWorld::NetSimWorld( const SceneEngineSubsystems& services, NetPeerRole role, int32 worldIndex, INetTransport* pTransport, INetSimSceneSource* pSceneSource,
-                              Scene* pBorrowedScene )
+    NetSimulationWorld::NetSimulationWorld( const SceneEngineSubsystems& services, NetPeerRole role, int32 worldIndex, INetTransport* pTransport, INetSimulationSceneSource* pSceneSource,
+                                            Scene* pBorrowedScene )
         : _counter{ pTransport }
         , _host{}
         , _router{}
-        , _pOwnedScene{ pBorrowedScene == nullptr ? make_unique<Scene>( role == NetPeerRole::Server ? "NetSimServer" : "NetSimClient", services ) : unique_ptr<Scene>{} }
+        , _pOwnedScene{ pBorrowedScene == nullptr ? make_unique<Scene>( role == NetPeerRole::Server ? "NetSimulationServer" : "NetSimulationClient", services ) : unique_ptr<Scene>{} }
         , _pSceneSource{ pBorrowedScene != nullptr ? pSceneSource : nullptr }
         , _pScene{ pBorrowedScene != nullptr ? pBorrowedScene : _pOwnedScene.get() }
         , _pSession{}
@@ -124,22 +124,22 @@ namespace sw
     {
     }
 
-    NetSimWorld::~NetSimWorld()
+    NetSimulationWorld::~NetSimulationWorld()
     {
         stop();
     }
 
-    bool NetSimWorld::isConnected() const
+    bool NetSimulationWorld::isConnected() const
     {
         return isServer() || _host.getConnectionState( 0 ) == NetConnectionState::Connected;
     }
 
-    GameObjectManager& NetSimWorld::getObjectManager()
+    GameObjectManager& NetSimulationWorld::getObjectManager()
     {
         return *_pScene->getObjectManager();
     }
 
-    bool NetSimWorld::instantiateMinigameMap( string_view minigame )
+    bool NetSimulationWorld::instantiateMinigameMap( string_view minigame )
     {
         GamePack packConfig{};
         packConfig._packRoot = game::getSubsystem<const GameConfig>()._packRoot;
@@ -149,23 +149,23 @@ namespace sw
         return instantiateScene( definition._map.get() );
     }
 
-    bool NetSimWorld::instantiateScene( string_view scenePath )
+    bool NetSimulationWorld::instantiateScene( string_view scenePath )
     {
         SceneDocument document{};
         if ( document.load( AssetID{ scenePath } ) == false )
         {
-            SW_LOG_ERROR_ID( "NetSimHarness.SceneNotLoaded", "넷 시뮬 월드 %#: 맵 '%#' 을 읽지 못했다 - 월드는 빈 채로 남는다", _worldIndex, scenePath );
+            SW_LOG_ERROR_ID( "NetSimulationHarness.SceneNotLoaded", "넷 시뮬 월드 %#: 맵 '%#' 을 읽지 못했다 - 월드는 빈 채로 남는다", _worldIndex, scenePath );
             return false;
         }
         if ( _pScene->instantiate( document ) == false )
         {
-            SW_LOG_ERROR_ID( "NetSimHarness.SceneNotInstantiated", "넷 시뮬 월드 %#: 맵 '%#' 을 풀지 못했다 - 월드는 덜 찬 채로 남는다", _worldIndex, scenePath );
+            SW_LOG_ERROR_ID( "NetSimulationHarness.SceneNotInstantiated", "넷 시뮬 월드 %#: 맵 '%#' 을 풀지 못했다 - 월드는 덜 찬 채로 남는다", _worldIndex, scenePath );
             return false;
         }
         return true;
     }
 
-    void NetSimWorld::start( INetSimGame* pGame )
+    void NetSimulationWorld::start( INetSimulationGame* pGame )
     {
         // 이 월드의 넷 링크 — 게임 컴포넌트가 전역 세션이 아니라 자기 월드의 호스트 · 라우터를 보게 한다(세션 · 컴포넌트보다 먼저 올린다).
         NetLinkValue link;
@@ -173,13 +173,13 @@ namespace sw
         link._pRouter = &_router;
         link._role    = isServer() ? NetPeerRole::Server : NetPeerRole::Client;
         if ( getObjectManager().getSubsystem<SceneNetLinkSubsystem>().link( link, 0 ) == false )
-            SW_LOG_ERROR_ID( "NetSimHarness.NetSimWorldCould", "Net sim world %# could not bind its net link", _worldIndex );
+            SW_LOG_ERROR_ID( "NetSimulationHarness.NetSimulationWorldCould", "Net sim world %# could not bind its net link", _worldIndex );
         if ( pGame != nullptr )
             _pSession = pGame->createSession( *this );
         getObjectManager().beginPlay();
     }
 
-    void NetSimWorld::update( float32 deltaTime )
+    void NetSimulationWorld::update( float32 deltaTime )
     {
         _listEvent.clear();
         vector<NetReceivedMessage> listDiscarded; // 받아 가면 라우터가 처리기 없는 메시지를 보류하지 않는다(같은 영역의 뒤 메시지가 막히지 않게)
@@ -199,7 +199,7 @@ namespace sw
         ++_localTick;
     }
 
-    void NetSimWorld::stop()
+    void NetSimulationWorld::stop()
     {
         if ( _pScene == nullptr )
             return;
@@ -223,7 +223,7 @@ namespace sw
 
 namespace sw
 {
-    NetSimHarness::NetSimHarness()
+    NetSimulationHarness::NetSimulationHarness()
         : _settings{}
         , _services{}
         , _pNetwork{}
@@ -238,17 +238,17 @@ namespace sw
     {
     }
 
-    NetSimHarness::~NetSimHarness()
+    NetSimulationHarness::~NetSimulationHarness()
     {
         shutdown();
     }
 
-    bool NetSimHarness::initialize( const SceneEngineSubsystems& services, const NetSimDesc& settings, INetSimGame* pGame )
+    bool NetSimulationHarness::initialize( const SceneEngineSubsystems& services, const NetSimulationDesc& settings, INetSimulationGame* pGame )
     {
         shutdown();
         if ( settings._tickInterval <= Duration::zero() )
         {
-            SW_LOG_ERROR_ID( "NetSimHarness.NetSimHarnessTickIntervalMust", "NetSimHarness: tick interval must be positive (%# ns)", settings._tickInterval.toNanoseconds() );
+            SW_LOG_ERROR_ID( "NetSimulationHarness.NetSimulationHarnessTickIntervalMust", "NetSimulationHarness: tick interval must be positive (%# ns)", settings._tickInterval.toNanoseconds() );
             return false;
         }
         _settings = settings;
@@ -270,7 +270,7 @@ namespace sw
         }
         if ( _pServer->_host.listen() == false )
         {
-            SW_LOG_ERROR_ID( "NetSimHarness.NetSimHarnessServerHostFailed", "NetSimHarness: server host failed to listen" );
+            SW_LOG_ERROR_ID( "NetSimulationHarness.NetSimulationHarnessServerHostFailed", "NetSimulationHarness: server host failed to listen" );
             shutdown();
             return false;
         }
@@ -278,9 +278,9 @@ namespace sw
         return true;
     }
 
-    void NetSimHarness::shutdown()
+    void NetSimulationHarness::shutdown()
     {
-        SW_ASSERT( _bStepping == false && "NetSimHarness::shutdown called from inside step" );
+        SW_ASSERT( _bStepping == false && "NetSimulationHarness::shutdown called from inside step" );
         _listClient.clear();
         _pServer.reset();
         _listLink.clear();
@@ -288,33 +288,33 @@ namespace sw
         _pGame = nullptr;
     }
 
-    NetSimHarness::Link* NetSimHarness::createLink( int32 worldIndex )
+    NetSimulationHarness::Link* NetSimulationHarness::createLink( int32 worldIndex )
     {
         const uint32       portOffset = static_cast<uint32>( worldIndex );
         const uint16       port       = static_cast<uint16>( static_cast<uint32>( _settings._serverPort ) + portOffset );
         LoopbackTransport* pEndpoint  = _pNetwork->createEndpoint( port );
         if ( pEndpoint == nullptr )
         {
-            SW_LOG_ERROR_ID( "NetSimHarness.NetSimHarnessPortTaken", "NetSimHarness: port %# is taken", port );
+            SW_LOG_ERROR_ID( "NetSimulationHarness.NetSimulationHarnessPortTaken", "NetSimulationHarness: port %# is taken", port );
             return nullptr;
         }
         unique_ptr<Link> pLink = make_unique<Link>();
-        pLink->_pEmulation     = make_unique<NetEmulationTransport>( pEndpoint, static_cast<uint32>( mixNetSimSeed( _settings._seed, portOffset ) ) );
+        pLink->_pEmulation     = make_unique<NetEmulationTransport>( pEndpoint, static_cast<uint32>( mixNetSimulationSeed( _settings._seed, portOffset ) ) );
         pLink->_address        = pEndpoint->getLocalAddress();
         pLink->_worldIndex     = worldIndex;
         _listLink.push_back( std::move( pLink ) );
         return _listLink.back().get();
     }
 
-    NetSimHarness::Link* NetSimHarness::findLink( int32 worldIndex )
+    NetSimulationHarness::Link* NetSimulationHarness::findLink( int32 worldIndex )
     {
         return VectorUtil::findBy<&Link::_worldIndex>( _listLink, worldIndex );
     }
 
-    unique_ptr<NetSimWorld> NetSimHarness::createWorld( NetPeerRole role, int32 worldIndex, Link& link )
+    unique_ptr<NetSimulationWorld> NetSimulationHarness::createWorld( NetPeerRole role, int32 worldIndex, Link& link )
     {
         NetEndpointDesc hostSettings = _settings._hostSettings;
-        hostSettings._saltSeed       = mixNetSimSeed( _settings._seed, 0x10000u + static_cast<uint64>( worldIndex ) ) | 1u;
+        hostSettings._saltSeed       = mixNetSimulationSeed( _settings._seed, 0x10000u + static_cast<uint64>( worldIndex ) ) | 1u;
         // 송신 간격이 틱의 배수일 때 틱 시각(틱 × 간격)의 반올림 오차로 한 틱 늦게 나갈 수 있다. 반 틱 앞당겨서 "k 틱마다 한 번" 이 정확히 지켜지게 한다.
         hostSettings._sendInterval = MathUtil::max( Duration::zero(), hostSettings._sendInterval - _settings._tickInterval / 2 );
         Scene* pBorrowedScene      = nullptr;
@@ -323,19 +323,19 @@ namespace sw
             pBorrowedScene = _settings._pSceneSource->acquireScene( role, worldIndex );
             if ( pBorrowedScene == nullptr )
             {
-                SW_LOG_ERROR_ID( "NetSimHarness.NetSimHarnessSceneSourceGave", "NetSimHarness: the scene source gave no scene for world %#", worldIndex );
+                SW_LOG_ERROR_ID( "NetSimulationHarness.NetSimulationHarnessSceneSourceGave", "NetSimulationHarness: the scene source gave no scene for world %#", worldIndex );
                 return {};
             }
         }
-        unique_ptr<NetSimWorld> pWorld = make_unique<NetSimWorld>( _services, role, worldIndex, link._pEmulation.get(), _settings._pSceneSource, pBorrowedScene );
+        unique_ptr<NetSimulationWorld> pWorld = make_unique<NetSimulationWorld>( _services, role, worldIndex, link._pEmulation.get(), _settings._pSceneSource, pBorrowedScene );
         if ( pWorld->_host.initialize( &pWorld->_counter, hostSettings ) == false )
             return {}; // initialize 가 알렸다 — 빌린 씬은 월드 소멸(`stop`)이 돌려준다
         return pWorld;
     }
 
-    expected<int32> NetSimHarness::addClient( const NetSimLinkConditions& conditions )
+    expected<int32> NetSimulationHarness::addClient( const NetSimulationLinkConditions& conditions )
     {
-        SW_ASSERT( _bStepping == false && "NetSimHarness::addClient called from inside step" );
+        SW_ASSERT( _bStepping == false && "NetSimulationHarness::addClient called from inside step" );
         if ( _pServer == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "the harness has no server world (initialize first)" } );
         const int32 worldIndex = _nextWorldIndex;
@@ -344,12 +344,12 @@ namespace sw
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not create the client link" } );
         ++_nextWorldIndex;
         setLinkConditions( worldIndex, conditions );
-        unique_ptr<NetSimWorld> pWorld = createWorld( NetPeerRole::Client, worldIndex, *pLink );
+        unique_ptr<NetSimulationWorld> pWorld = createWorld( NetPeerRole::Client, worldIndex, *pLink );
         if ( pWorld == nullptr )
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not borrow a scene for the client world (see the log)" } ); // createWorld 가 알렸다
         if ( pWorld->_host.connect( NetConnectDesc{ _pServer->getAddress() } ) == false )
         {
-            SW_LOG_ERROR_ID( "NetSimHarness.NetSimHarnessClientFailedStart", "NetSimHarness: client %# failed to start connecting", worldIndex );
+            SW_LOG_ERROR_ID( "NetSimulationHarness.NetSimulationHarnessClientFailedStart", "NetSimulationHarness: client %# failed to start connecting", worldIndex );
             return unexpected( Error{ ErrorKind::ExternalFailure, "the client failed to start connecting" } );
         }
         pWorld->start( _pGame );
@@ -357,12 +357,12 @@ namespace sw
         return worldIndex;
     }
 
-    void NetSimHarness::removeClient( int32 worldIndex )
+    void NetSimulationHarness::removeClient( int32 worldIndex )
     {
-        SW_ASSERT( _bStepping == false && "NetSimHarness::removeClient called from inside step" );
+        SW_ASSERT( _bStepping == false && "NetSimulationHarness::removeClient called from inside step" );
         for ( size_t index = 0; index < _listClient.size(); ++index )
         {
-            NetSimWorld& world = *_listClient[index];
+            NetSimulationWorld& world = *_listClient[index];
             if ( world.getWorldIndex() != worldIndex )
                 continue;
             // 끊김 알림을 흉내 큐에 넣는다. 엔드포인트(Link)는 남아 있으므로 이후 망 단계에서 마저 내보낸다.
@@ -373,7 +373,7 @@ namespace sw
         }
     }
 
-    void NetSimHarness::setLinkConditions( int32 worldIndex, const NetSimLinkConditions& conditions )
+    void NetSimulationHarness::setLinkConditions( int32 worldIndex, const NetSimulationLinkConditions& conditions )
     {
         Link*      pClientLink   = findLink( worldIndex );
         Link*      pServerLink   = findLink( 0 );
@@ -384,14 +384,14 @@ namespace sw
         pServerLink->_pEmulation->setConditions( pClientLink->_address, conditions._downstream );
     }
 
-    bool NetSimHarness::setInputFocus( int32 worldIndex )
+    bool NetSimulationHarness::setInputFocus( int32 worldIndex )
     {
-        NetSimWorld* const pTarget = findWorld( worldIndex );
+        NetSimulationWorld* const pTarget = findWorld( worldIndex );
         if ( worldIndex != constant::invalid_index::kInt32 && pTarget == nullptr )
             return false;
         if ( _pServer != nullptr )
             _pServer->_bInputFocus = SW_FALSE;
-        for ( unique_ptr<NetSimWorld>& pWorld : _listClient )
+        for ( unique_ptr<NetSimulationWorld>& pWorld : _listClient )
         {
             pWorld->_bInputFocus = SW_FALSE;
         }
@@ -400,11 +400,11 @@ namespace sw
         return true;
     }
 
-    int32 NetSimHarness::getInputFocus() const
+    int32 NetSimulationHarness::getInputFocus() const
     {
         if ( _pServer != nullptr && _pServer->_bInputFocus )
             return 0;
-        for ( const unique_ptr<NetSimWorld>& pWorld : _listClient )
+        for ( const unique_ptr<NetSimulationWorld>& pWorld : _listClient )
         {
             if ( pWorld->_bInputFocus )
                 return pWorld->getWorldIndex();
@@ -412,40 +412,40 @@ namespace sw
         return constant::invalid_index::kInt32;
     }
 
-    NetSimWorld* NetSimHarness::findClient( int32 worldIndex ) const
+    NetSimulationWorld* NetSimulationHarness::findClient( int32 worldIndex ) const
     {
-        return VectorUtil::findBy<&NetSimWorld::getWorldIndex>( _listClient, worldIndex );
+        return VectorUtil::findBy<&NetSimulationWorld::getWorldIndex>( _listClient, worldIndex );
     }
 
-    NetSimWorld* NetSimHarness::findWorld( int32 worldIndex ) const
+    NetSimulationWorld* NetSimulationHarness::findWorld( int32 worldIndex ) const
     {
         if ( worldIndex == 0 )
             return _pServer.get();
         return worldIndex > 0 ? findClient( worldIndex ) : nullptr;
     }
 
-    void NetSimHarness::collectClients( vector<NetSimWorld*>& outListWorld ) const
+    void NetSimulationHarness::collectClients( vector<NetSimulationWorld*>& outListWorld ) const
     {
         outListWorld.clear();
-        for ( const unique_ptr<NetSimWorld>& pWorld : _listClient )
+        for ( const unique_ptr<NetSimulationWorld>& pWorld : _listClient )
         {
             outListWorld.push_back( pWorld.get() );
         }
     }
 
-    void NetSimHarness::collectWorldIndices( vector<int32>& outListWorldIndex ) const
+    void NetSimulationHarness::collectWorldIndices( vector<int32>& outListWorldIndex ) const
     {
         outListWorldIndex.clear();
         outListWorldIndex.push_back( 0 );
-        for ( const unique_ptr<NetSimWorld>& pWorld : _listClient )
+        for ( const unique_ptr<NetSimulationWorld>& pWorld : _listClient )
         {
             outListWorldIndex.push_back( pWorld->getWorldIndex() );
         }
     }
 
-    bool NetSimHarness::isEveryClientConnected() const
+    bool NetSimulationHarness::isEveryClientConnected() const
     {
-        for ( const unique_ptr<NetSimWorld>& pWorld : _listClient )
+        for ( const unique_ptr<NetSimulationWorld>& pWorld : _listClient )
         {
             if ( pWorld->isConnected() == false )
                 return false;
@@ -453,7 +453,7 @@ namespace sw
         return true;
     }
 
-    void NetSimHarness::step()
+    void NetSimulationHarness::step()
     {
         if ( _pServer == nullptr )
             return;
@@ -462,7 +462,7 @@ namespace sw
         _time                   = MonotonicNanoseconds{} + _settings._tickInterval * static_cast<int64>( _tick ); // 틱 수에서 셈해 흘림이 쌓이지 않는다
         const float32 deltaTime = _settings._tickInterval.toSecondsFloat32();
         _pServer->update( deltaTime );
-        for ( unique_ptr<NetSimWorld>& pWorld : _listClient )
+        for ( unique_ptr<NetSimulationWorld>& pWorld : _listClient )
         {
             pWorld->update( deltaTime );
         }
@@ -470,12 +470,12 @@ namespace sw
         _bStepping = SW_FALSE;
     }
 
-    void NetSimHarness::updateNetwork()
+    void NetSimulationHarness::updateNetwork()
     {
         const auto updateEndpoints = [this]()
         {
             _pServer->_host.update( _time );
-            for ( unique_ptr<NetSimWorld>& pWorld : _listClient )
+            for ( unique_ptr<NetSimulationWorld>& pWorld : _listClient )
             {
                 pWorld->_host.update( _time );
             }
@@ -492,7 +492,7 @@ namespace sw
         updateEndpoints();
     }
 
-    void NetSimHarness::stepTicks( uint32 tickCount )
+    void NetSimulationHarness::stepTicks( uint32 tickCount )
     {
         for ( uint32 index = 0; index < tickCount; ++index )
         {
@@ -500,7 +500,7 @@ namespace sw
         }
     }
 
-    optional<uint32> NetSimHarness::stepUntil( bool ( *pPredicate )( const NetSimHarness&, void* ), void* pContext, uint32 maxTicks )
+    optional<uint32> NetSimulationHarness::stepUntil( bool ( *pPredicate )( const NetSimulationHarness&, void* ), void* pContext, uint32 maxTicks )
     {
         SW_ASSERT( pPredicate != nullptr );
         for ( uint32 index = 0; index <= maxTicks; ++index )

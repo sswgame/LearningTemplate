@@ -50,10 +50,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _entryFee{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<FlatRide>` 한 줄의 스키마입니다. */
     REFLECT()
     struct ParkFlatRideDef
@@ -101,10 +98,7 @@ namespace sw
         PROPERTY( Required )
         SRGBColor _color{}; ///< `r,g,b,a` 네 성분을 모두 적는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief `<Exhibit>` 한 줄(동물 우리)의 스키마입니다. 관람 줄은 평지 놀이기구의 칸을 그대로 쓰고, 면적은 `sizeX` × `sizeZ` 입니다.
      */
@@ -132,10 +126,7 @@ namespace sw
         PROPERTY( Required, Min = 0, Max = 1 )
         float32 _likesWater{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<Coaster>` 한 줄의 스키마입니다. 레이아웃은 코스터 카탈로그의 id 입니다. */
     REFLECT()
     struct ParkCoasterDef
@@ -159,10 +150,7 @@ namespace sw
         PROPERTY( Required )
         SRGBColor _color{}; ///< `r,g,b,a` 네 성분을 모두 적는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ParkRidePlacement
      * @brief 지을 수 있는 놀이기구 하나(배치 데이터의 한 줄)입니다. `_layoutID` 가 비어 있으면 평지 놀이기구이고, 아니면 코스터 레이아웃입니다.
@@ -182,10 +170,7 @@ namespace sw
         Duration      _loadTime{};      ///< 코스터 칸이다
         int32         _buildCost{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ParkLayout
      * @brief 공원 배치 데이터 한 장입니다. 게임은 읽은 정의로 놀이기구를 만들기만 하며, 형식과 검증은 이 클래스가 한 곳에서 맡습니다.

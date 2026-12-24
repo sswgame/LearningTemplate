@@ -49,10 +49,7 @@ namespace sw
          */
         bool attempt( float32 sweetAngle, float32 tolerance, int32 pickDurability );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LockpickComponent
      * @brief 같은 오브젝트의 상호작용을 끝낸 쪽이 따개(`_pickItem`)를 가지고 한 번 돌려 봅니다. 열리면 문의 몸(메시 · 콜라이더)을 끄고 안의 보상(`_rewardItem`)을 내줍니다.

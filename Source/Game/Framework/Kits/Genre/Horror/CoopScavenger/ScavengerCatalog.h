@@ -45,10 +45,7 @@ namespace sw
         PROPERTY( Name = "credits", Min = 0 )
         int32 _startCredits{ 60 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 남은 날에 대한 매입률 점 하나입니다. 점 사이는 선형으로 보간합니다. */
     REFLECT()
     struct ScavengerBuyRatePoint
@@ -60,10 +57,7 @@ namespace sw
         PROPERTY( Required, Min = 0.0 )
         float32 _rate{ 1.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 하루 시각입니다(0..24시). */
     REFLECT()
     struct ScavengerDayDef
@@ -79,10 +73,7 @@ namespace sw
         PROPERTY( Name = "depart", Min = "_duskHour", Max = 48.0 )
         float32 _departHour{ 24.0f }; ///< 이 시각(자정)에 우주선이 저절로 떠난다. 밖에 남은 사람은 죽는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 들고 다니기 규칙입니다. */
     REFLECT()
     struct ScavengerCarryDef
@@ -98,10 +89,7 @@ namespace sw
         PROPERTY( Name = "slots", Min = 1, Max = 16 )
         int32 _slotCount{ 4 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 죽음과 전멸 규칙입니다. */
     REFLECT()
     struct ScavengerPenaltyDef
@@ -117,10 +105,7 @@ namespace sw
         PROPERTY( Name = "allDeadKeep", Min = 0 )
         int32 _allDeadMaxKept{ 0 }; ///< 그래도 최소한 이만큼은 남긴다(0 이면 비율 그대로 잃는다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 시설(실내) 생성 규칙입니다. */
     REFLECT()
     struct ScavengerFacilityDef
@@ -145,10 +130,7 @@ namespace sw
         /** @brief 문이 잠길 수 있는 방(1 번부터) 수만큼 잠금 해제 플래그가 있으면 true 입니다. 잠기지 않는 시설(`_lockedChance` 0)은 플래그가 없어도 된다. */
         bool hasUnlockFlagForEveryRoom() const { return _lockedChance <= 0.0f || static_cast<int32>( _listUnlockFlag.size() ) >= _maxRooms - 1; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 고철 한 종류입니다. */
     REFLECT()
     struct ScavengerScrapDef
@@ -168,10 +150,7 @@ namespace sw
         PROPERTY()
         bool _bTwoHanded{ false }; ///< 양손 아이템이다. 드는 동안 다른 것을 줍지 못한다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 위성(달) 하나입니다. */
     REFLECT()
     struct ScavengerMoonDef
@@ -199,10 +178,7 @@ namespace sw
         PROPERTY()
         bool _bCompany{ false }; ///< 회사 위성이다. 시설과 위협이 없고 고철을 판다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 괴물이 승무원을 찾는 방법입니다. */
     ENUM()
     enum class ScavengerHunt : uint8
@@ -253,10 +229,7 @@ namespace sw
         PROPERTY( Name = "warnTime", Min = 0.05, Units = s )
         Duration _warnTime{ Duration::fromSeconds( 8 ) }; ///< 들은 경고를 기억하는 시간
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<ScavengerCatalog>` 루트 속성의 스키마입니다. */
     REFLECT()
     struct ScavengerRootDef
@@ -270,10 +243,7 @@ namespace sw
         PROPERTY( Min = 1.0 )
         float32 _crewHealth{ 100.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ScavengerCatalog
      * @brief `<ScavengerCatalog terminalShop="terminal" currency="Credits" crewHealth="100"><Quota start="130" days="3" increase="100" steepness="16" randomness="0.5" overtime="5" credits="60"/>

@@ -371,8 +371,8 @@
 		<entry source="No fog in this scene. Add a Fog component to see volumetric fog."
 		       text="このシーンにはフォグがありません。ボリュメトリックフォグを見るには Fog コンポーネントを追加してください。" />
 		<entry source="No friends yet" text="フレンドはまだいません" />
-		<entry source="No in-process game is registered (NetSimGameRegistry) - only games with a kit session (INetSimSession) can run here."
-		       text="インプロセスゲームが登録されていません(NetSimGameRegistry) — キットセッション(INetSimSession)のあるゲームだけがここで動きます。" />
+		<entry source="No in-process game is registered (NetSimulationGameRegistry) - only games with a kit session (INetSimulationSession) can run here."
+		       text="インプロセスゲームが登録されていません(NetSimulationGameRegistry) — キットセッション(INetSimulationSession)のあるゲームだけがここで動きます。" />
 		<entry source="No login handler is bound: GM commands are refused as not logged in"
 		       text="ログインハンドラがありません: GM コマンドは未ログインとして拒否されます" />
 		<entry source="No mesh sections. List sections with aliases in the item visual."

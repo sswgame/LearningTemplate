@@ -25,10 +25,7 @@ namespace sw
             static constexpr const utf8* kFrameSystemKey = "UtilityGridSystem";
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     UtilityGridComponent::UtilityGridComponent( GameObject& owner )
         : Component{ owner }
     {

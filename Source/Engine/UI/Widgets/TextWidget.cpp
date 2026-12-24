@@ -34,10 +34,7 @@ namespace sw
             static constexpr uint32 kTextDirty  = WidgetDirty::kLayout | WidgetDirty::kPaint;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     struct TextWidget::BoundProperty
     {
         static constexpr WidgetPropertyDirty kArrPaintRow[] = {
@@ -52,10 +49,7 @@ namespace sw
             {SW_PROPERTY_NAME_TEXT( TextWidget, _bLocalized ), TextWidgetInternal::kTextDirty}
         };
     };
-} // namespace sw
 
-namespace sw
-{
     TextWidget::TextWidget()
         : Widget{}
         , _displayText{}
@@ -307,10 +301,7 @@ namespace sw
             (void)painter.drawGlyph( glyph._origin, glyph._face, glyph._glyphIndex, glyphStyle, *context._pGlyphCache, context._frameIndex );
         }
     }
-} // namespace sw
 
-namespace sw
-{
     void TextWidget::describeAccessible( AccessibleInfo& outInfo )
     {
         outInfo._role = AccessibleRole::Text;

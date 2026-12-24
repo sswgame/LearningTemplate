@@ -1,9 +1,9 @@
-// HideSeekNetSimTest — 숨바꼭질 여러 사람 플레이를 서버 월드와 클라이언트 월드 둘로 돌린다: 원격 붓칠이 클라이언트 몸에 닿고, 참가자가 판을 나가도 자리가 밀리지 않는다(nogpu, 루프백).
+// HideSeekNetSimulationTest — 숨바꼭질 여러 사람 플레이를 서버 월드와 클라이언트 월드 둘로 돌린다: 원격 붓칠이 클라이언트 몸에 닿고, 참가자가 판을 나가도 자리가 밀리지 않는다(nogpu, 루프백).
 #include "pch.h"
 
 #include "Core/String/Name/hashed_string.h"
 
-#include "Dev/Game/Network/NetSimulation/NetSimHarness.h"
+#include "Dev/Game/Network/NetSimulation/NetSimulationHarness.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/TagContainer.h"
@@ -32,13 +32,13 @@ namespace sw
     };
 } // namespace sw
 
-SW_TEST_FILE_BEGIN( TestHideSeekNetSim )
+SW_TEST_FILE_BEGIN( TestHideSeekNetSimulation )
 
 using namespace sw;
 
 namespace
 {
-    struct HideSeekNetSimGame final : public INetSimGame
+    struct HideSeekNetSimulationGame final : public INetSimulationGame
     {
         static constexpr uint32      kPlayerCount = 3;
         static constexpr float32     kSpacing     = 8.0f; ///< 잡는 반지름보다 멀다
@@ -47,25 +47,25 @@ namespace
 
         bool _bClientPawn{ false }; ///< 클라이언트의 1 번 자리 몸에도 폰을 둬 세션이 입력을 보내고 예측을 남기게 한다
 
-        static GameObject* findPlayer( NetSimWorld& world, uint32 index ) { return world.getObjectManager().findGameObjectByName( hashed_string( kArrPlayerName[index] ) ); }
+        static GameObject* findPlayer( NetSimulationWorld& world, uint32 index ) { return world.getObjectManager().findGameObjectByName( hashed_string( kArrPlayerName[index] ) ); }
 
-        static size_t countStrokes( NetSimWorld& world, uint32 index )
+        static size_t countStrokes( NetSimulationWorld& world, uint32 index )
         {
             const GameObject*          pPlayer = findPlayer( world, index );
             const PaintColorComponent* pPaint  = pPlayer != nullptr ? pPlayer->getComponent<PaintColorComponent>() : nullptr;
             return pPaint != nullptr ? pPaint->getStrokes().size() : 0;
         }
 
-        static bool isEveryClientConnected( const NetSimHarness& harness, void* /*pContext*/ ) { return harness.isEveryClientConnected(); }
+        static bool isEveryClientConnected( const NetSimulationHarness& harness, void* /*pContext*/ ) { return harness.isEveryClientConnected(); }
 
         /** @brief 클라이언트 월드(번호 @p pContext)의 1 번 자리 몸에 붓 자국이 닿았으면 참입니다. */
-        static bool hasRemoteStroke( const NetSimHarness& harness, void* pContext )
+        static bool hasRemoteStroke( const NetSimulationHarness& harness, void* pContext )
         {
-            NetSimWorld* pWorld = harness.findClient( *static_cast<const int32*>( pContext ) );
+            NetSimulationWorld* pWorld = harness.findClient( *static_cast<const int32*>( pContext ) );
             return pWorld != nullptr && countStrokes( *pWorld, 1 ) > 0;
         }
 
-        unique_ptr<INetSimSession> createSession( NetSimWorld& world ) override
+        unique_ptr<INetSimulationSession> createSession( NetSimulationWorld& world ) override
         {
             GameObjectManager& manager = world.getObjectManager();
             GameObject*        pMatch  = manager.createGameObject( hashed_string( "Match" ) );
@@ -89,26 +89,26 @@ namespace
     };
 
     /** @brief 왕복 지연이 있는 회선입니다. */
-    NetSimLinkConditions makeLatency( int64 milliseconds )
+    NetSimulationLinkConditions makeLatency( int64 milliseconds )
     {
         NetEmulationConditions conditions;
         conditions._latency = Duration::fromMilliseconds( milliseconds );
-        return NetSimLinkConditions::makeSymmetric( conditions );
+        return NetSimulationLinkConditions::makeSymmetric( conditions );
     }
 
-    float32 getPlayerX( NetSimWorld& world, uint32 index ) { return HideSeekNetSimGame::findPlayer( world, index )->getPrimarySceneComponent()->getWorldPosition()._x; }
+    float32 getPlayerX( NetSimulationWorld& world, uint32 index ) { return HideSeekNetSimulationGame::findPlayer( world, index )->getPrimarySceneComponent()->getWorldPosition()._x; }
 
-    void setPlayerX( NetSimWorld& world, uint32 index, float32 x )
+    void setPlayerX( NetSimulationWorld& world, uint32 index, float32 x )
     {
-        SceneComponent* pScene = HideSeekNetSimGame::findPlayer( world, index )->getPrimarySceneComponent();
+        SceneComponent* pScene = HideSeekNetSimulationGame::findPlayer( world, index )->getPrimarySceneComponent();
         float3          position = pScene->getWorldPosition();
         position._x              = x;
         pScene->setLocalPosition( position );
     }
 } // namespace
 
-/** @brief [HideSeekNetSimTest] 첫 참가자가 판을 나가도 1 번 자리의 원격 붓칠은 같은 몸에 남고, 클라이언트의 그 몸에 닿는다 */
-SW_TEST_CASE( HideSeekNetSimTest, RemoteBrushReachesItsSeatAfterAPlayerLeaves, ._timeout = Duration::fromSeconds( 120 ) )
+/** @brief [HideSeekNetSimulationTest] 첫 참가자가 판을 나가도 1 번 자리의 원격 붓칠은 같은 몸에 남고, 클라이언트의 그 몸에 닿는다 */
+SW_TEST_CASE( HideSeekNetSimulationTest, RemoteBrushReachesItsSeatAfterAPlayerLeaves, ._timeout = Duration::fromSeconds( 120 ) )
 {
     constexpr uint32 kConnectTickLimit = 600;
     constexpr uint32 kWarmUpTicks      = 20;
@@ -117,22 +117,22 @@ SW_TEST_CASE( HideSeekNetSimTest, RemoteBrushReachesItsSeatAfterAPlayerLeaves, .
     SW_EXPECT_LOG( "Control.IntentButtonNotInInputMap" ); // 클라이언트의 감독이 플레이어 조종자에게 폰을 쥐이는데 테스트에는 입력 맵이 없다
     SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" );
 
-    HideSeekNetSimGame game;
-    NetSimHarness      harness;
+    HideSeekNetSimulationGame game;
+    NetSimulationHarness      harness;
     SceneSubsystem&    sceneManager = game::getSubsystem<SceneSubsystem>();
-    SW_REQUIRE_TRUE( harness.initialize( sceneManager.getSceneEngineSubsystems(), NetSimDesc{}, &game ) );
-    const expected<int32> client = harness.addClient( NetSimLinkConditions{} );
+    SW_REQUIRE_TRUE( harness.initialize( sceneManager.getSceneEngineSubsystems(), NetSimulationDesc{}, &game ) );
+    const expected<int32> client = harness.addClient( NetSimulationLinkConditions{} );
     SW_REQUIRE_TRUE( client.has_value() );
     int32 worldIndex = *client;
-    SW_REQUIRE_TRUE( harness.stepUntil( &HideSeekNetSimGame::isEveryClientConnected, nullptr, kConnectTickLimit ).has_value() );
+    SW_REQUIRE_TRUE( harness.stepUntil( &HideSeekNetSimulationGame::isEveryClientConnected, nullptr, kConnectTickLimit ).has_value() );
     harness.stepTicks( kWarmUpTicks );
 
-    GameObject* pFirstPlayer = HideSeekNetSimGame::findPlayer( harness.getServer(), 0 );
+    GameObject* pFirstPlayer = HideSeekNetSimulationGame::findPlayer( harness.getServer(), 0 );
     SW_REQUIRE_NOT_NULL( pFirstPlayer );
-    pFirstPlayer->getPrimarySceneComponent()->setLocalPosition( float3{ 0.0f, 0.0f, HideSeekNetSimGame::kOutside } );
+    pFirstPlayer->getPrimarySceneComponent()->setLocalPosition( float3{ 0.0f, 0.0f, HideSeekNetSimulationGame::kOutside } );
     harness.stepTicks( kWarmUpTicks );
 
-    NetSimWorld* pClient = harness.findClient( worldIndex );
+    NetSimulationWorld* pClient = harness.findClient( worldIndex );
     SW_REQUIRE_NOT_NULL( pClient );
     // 자리를 받은 컴포넌트의 세션으로 보낸다. 따로 만든 세션은 자리를 몰라 아무것도 보내지 않는다.
     GameObject* pMatch = pClient->getObjectManager().findGameObjectByName( hashed_string( "Match" ) );
@@ -145,14 +145,14 @@ SW_TEST_CASE( HideSeekNetSimTest, RemoteBrushReachesItsSeatAfterAPlayerLeaves, .
     input._buttonMask = 1u; // HS.Brush 를 누르고 있다
     sender.sendInput( input );
 
-    SW_EXPECT_TRUE( harness.stepUntil( &HideSeekNetSimGame::hasRemoteStroke, &worldIndex, kPaintTickLimit ).has_value() );
-    SW_EXPECT_EQUAL( size_t{ 1 }, HideSeekNetSimGame::countStrokes( *pClient, 1 ) );
-    SW_EXPECT_EQUAL( size_t{ 0 }, HideSeekNetSimGame::countStrokes( *pClient, 2 ) );
-    SW_EXPECT_EQUAL( size_t{ 0 }, HideSeekNetSimGame::countStrokes( harness.getServer(), 2 ) );
+    SW_EXPECT_TRUE( harness.stepUntil( &HideSeekNetSimulationGame::hasRemoteStroke, &worldIndex, kPaintTickLimit ).has_value() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, HideSeekNetSimulationGame::countStrokes( *pClient, 1 ) );
+    SW_EXPECT_EQUAL( size_t{ 0 }, HideSeekNetSimulationGame::countStrokes( *pClient, 2 ) );
+    SW_EXPECT_EQUAL( size_t{ 0 }, HideSeekNetSimulationGame::countStrokes( harness.getServer(), 2 ) );
 }
 
-/** @brief [HideSeekNetSimTest] 남의 몸은 상태 사이(4 틱)에도 틱마다 조금씩 가고, 순간 이동은 사이를 잇지 않는다 */
-SW_TEST_CASE( HideSeekNetSimTest, RemoteBodyIsInterpolatedBetweenStates, ._timeout = Duration::fromSeconds( 120 ) )
+/** @brief [HideSeekNetSimulationTest] 남의 몸은 상태 사이(4 틱)에도 틱마다 조금씩 가고, 순간 이동은 사이를 잇지 않는다 */
+SW_TEST_CASE( HideSeekNetSimulationTest, RemoteBodyIsInterpolatedBetweenStates, ._timeout = Duration::fromSeconds( 120 ) )
 {
     constexpr uint32  kConnectTickLimit = 600;
     constexpr uint32  kWarmUpTicks      = 60; ///< 걷는 동안 판 반경(30 m) 안에 있다
@@ -165,14 +165,14 @@ SW_TEST_CASE( HideSeekNetSimTest, RemoteBodyIsInterpolatedBetweenStates, ._timeo
     SW_EXPECT_LOG( "Control.IntentButtonNotInInputMap" ); // 서버의 감독이 호스트 폰을 플레이어 조종자에게 돌려주는데 테스트에는 입력 맵이 없다
     SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" );
 
-    HideSeekNetSimGame game;
-    NetSimHarness      harness;
+    HideSeekNetSimulationGame game;
+    NetSimulationHarness      harness;
     SceneSubsystem&    sceneManager = game::getSubsystem<SceneSubsystem>();
-    SW_REQUIRE_TRUE( harness.initialize( sceneManager.getSceneEngineSubsystems(), NetSimDesc{}, &game ) );
+    SW_REQUIRE_TRUE( harness.initialize( sceneManager.getSceneEngineSubsystems(), NetSimulationDesc{}, &game ) );
     const expected<int32> client = harness.addClient( makeLatency( 80 ) );
     SW_REQUIRE_TRUE( client.has_value() );
-    SW_REQUIRE_TRUE( harness.stepUntil( &HideSeekNetSimGame::isEveryClientConnected, nullptr, kConnectTickLimit ).has_value() );
-    NetSimWorld* pClient = harness.findClient( *client );
+    SW_REQUIRE_TRUE( harness.stepUntil( &HideSeekNetSimulationGame::isEveryClientConnected, nullptr, kConnectTickLimit ).has_value() );
+    NetSimulationWorld* pClient = harness.findClient( *client );
     SW_REQUIRE_NOT_NULL( pClient );
 
     float32    serverX     = getPlayerX( harness.getServer(), 2 );
@@ -215,8 +215,8 @@ SW_TEST_CASE( HideSeekNetSimTest, RemoteBodyIsInterpolatedBetweenStates, ._timeo
     SW_EXPECT_TRUE( bArrived );
 }
 
-/** @brief [HideSeekNetSimTest] 지연이 있어도 예측한 내 걸음은 되돌리지 않고, 서버가 옮긴 몫만큼만 고친다 */
-SW_TEST_CASE( HideSeekNetSimTest, LocalBodyIsCorrectedOnlyByTheServerDifference, ._timeout = Duration::fromSeconds( 120 ) )
+/** @brief [HideSeekNetSimulationTest] 지연이 있어도 예측한 내 걸음은 되돌리지 않고, 서버가 옮긴 몫만큼만 고친다 */
+SW_TEST_CASE( HideSeekNetSimulationTest, LocalBodyIsCorrectedOnlyByTheServerDifference, ._timeout = Duration::fromSeconds( 120 ) )
 {
     constexpr uint32  kConnectTickLimit = 600;
     constexpr uint32  kWarmUpTicks      = 60; ///< 걷는 동안 판 반경(30 m) 안에 있다
@@ -230,15 +230,15 @@ SW_TEST_CASE( HideSeekNetSimTest, LocalBodyIsCorrectedOnlyByTheServerDifference,
     SW_EXPECT_LOG( "Control.IntentButtonNotInInputMap" );
     SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" );
 
-    HideSeekNetSimGame game;
+    HideSeekNetSimulationGame game;
     game._bClientPawn = true;
-    NetSimHarness   harness;
+    NetSimulationHarness   harness;
     SceneSubsystem& sceneManager = game::getSubsystem<SceneSubsystem>();
-    SW_REQUIRE_TRUE( harness.initialize( sceneManager.getSceneEngineSubsystems(), NetSimDesc{}, &game ) );
+    SW_REQUIRE_TRUE( harness.initialize( sceneManager.getSceneEngineSubsystems(), NetSimulationDesc{}, &game ) );
     const expected<int32> client = harness.addClient( makeLatency( 100 ) );
     SW_REQUIRE_TRUE( client.has_value() );
-    SW_REQUIRE_TRUE( harness.stepUntil( &HideSeekNetSimGame::isEveryClientConnected, nullptr, kConnectTickLimit ).has_value() );
-    NetSimWorld* pClient = harness.findClient( *client );
+    SW_REQUIRE_TRUE( harness.stepUntil( &HideSeekNetSimulationGame::isEveryClientConnected, nullptr, kConnectTickLimit ).has_value() );
+    NetSimulationWorld* pClient = harness.findClient( *client );
     SW_REQUIRE_NOT_NULL( pClient );
 
     GameObject* pServerMatch = harness.getServer().getObjectManager().findGameObjectByName( hashed_string( "Match" ) );

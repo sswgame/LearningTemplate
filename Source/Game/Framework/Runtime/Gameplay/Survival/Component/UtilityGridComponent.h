@@ -31,10 +31,7 @@ namespace sw
         PROPERTY()
         vector<hashed_string> _listTarget{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class UtilityGridComponent
      * @brief 판 시계(`GameStateComponent`)의 날이 공급마다 끊는 날에 이르면 끊습니다. 끊는 날은 씨앗과 줄 번호에서 다시 계산하므로 저장하지 않습니다.

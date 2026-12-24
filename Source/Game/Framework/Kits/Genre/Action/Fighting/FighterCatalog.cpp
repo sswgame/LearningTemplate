@@ -224,9 +224,9 @@ namespace sw
         return tryAdd( copy );
     }
 
-    const FighterStage* FighterCatalog::findStage( const hashed_string& id ) const
+    const FighterStageDef* FighterCatalog::findStage( const hashed_string& id ) const
     {
-        return VectorUtil::findIf( _listStage, [&id]( const FighterStage& stage )
+        return VectorUtil::findIf( _listStage, [&id]( const FighterStageDef& stage )
         { return stage._id == id; } );
     }
 
@@ -296,7 +296,7 @@ namespace sw
 
             bool loadStage( const XMLNode& node, ValidationContext& context )
             {
-                auto [stage, bValid] = XMLFields::readProperties<FighterStage>( node, context );
+                auto [stage, bValid] = XMLFields::readProperties<FighterStageDef>( node, context );
                 if ( bValid == false )
                     return false;
                 if ( _catalog.findStage( stage._id ) != nullptr )

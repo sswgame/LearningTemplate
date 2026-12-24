@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Plugin/Editor/NetSimulation/Model/NetSimPreviewSceneSource.h"
+#include "Game/Framework/Plugin/Editor/NetSimulation/Model/NetSimulationPreviewSceneSource.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/fixed_string.h"
@@ -10,23 +10,23 @@
 
 namespace sw
 {
-    NetSimPreviewSceneSource::NetSimPreviewSceneSource( SceneSubsystem& sceneManager )
+    NetSimulationPreviewSceneSource::NetSimulationPreviewSceneSource( SceneSubsystem& sceneManager )
         : _pSceneManager{ &sceneManager }
         , _listBorrowed{}
     {
     }
 
-    NetSimPreviewSceneSource::~NetSimPreviewSceneSource()
+    NetSimulationPreviewSceneSource::~NetSimulationPreviewSceneSource()
     {
         // 하니스가 먼저 내려가 모두 돌려받았어야 한다. 남았으면 씬 매니저에서 내린다(씬이 남아 렌더되지 않게).
-        SW_ASSERT( _listBorrowed.empty() && "NetSimPreviewSceneSource destroyed before the harness returned its scenes" );
+        SW_ASSERT( _listBorrowed.empty() && "NetSimulationPreviewSceneSource destroyed before the harness returned its scenes" );
         for ( const BorrowedScene& borrowed : _listBorrowed )
         {
             (void)_pSceneManager->destroyPreviewScene( borrowed._pScene );
         }
     }
 
-    Scene* NetSimPreviewSceneSource::acquireScene( NetPeerRole role, int32 worldIndex )
+    Scene* NetSimulationPreviewSceneSource::acquireScene( NetPeerRole role, int32 worldIndex )
     {
         ScenePreviewPolicy policy{};
         policy._tick     = ScenePreviewTick::External; // 하니스가 고정 스텝으로 매니저를 직접 틱한다 — 씬 매니저가 한 번 더 틱하면 두 배로 간다
@@ -34,7 +34,7 @@ namespace sw
         policy._bAudio   = false;
         policy._bPlay    = false; // 하니스가 세션을 만든 뒤 `beginPlay` 를 부른다
         fixed_string<constant::buffer::kMax32> name;
-        formatstring( name, "%#%#", role == NetPeerRole::Server ? "NetSimServer" : "NetSimClient", worldIndex );
+        formatstring( name, "%#%#", role == NetPeerRole::Server ? "NetSimulationServer" : "NetSimulationClient", worldIndex );
         Scene* pScene = _pSceneManager->createPreviewScene( name.view(), policy );
         if ( pScene == nullptr )
             return nullptr;
@@ -42,19 +42,19 @@ namespace sw
         return pScene;
     }
 
-    void NetSimPreviewSceneSource::releaseScene( Scene& scene )
+    void NetSimulationPreviewSceneSource::releaseScene( Scene& scene )
     {
         const optional<size_t> index = VectorUtil::findIndexBy<&BorrowedScene::_pScene>( _listBorrowed, &scene );
         if ( index.has_value() == false )
         {
-            SW_ASSERT( false && "NetSimPreviewSceneSource::releaseScene got a scene it did not lend" );
+            SW_ASSERT( false && "NetSimulationPreviewSceneSource::releaseScene got a scene it did not lend" );
             return;
         }
         (void)_pSceneManager->destroyPreviewScene( &scene );
         VectorUtil::removeAt( _listBorrowed, *index );
     }
 
-    optional<SceneKey> NetSimPreviewSceneSource::findSceneKey( int32 worldIndex ) const
+    optional<SceneKey> NetSimulationPreviewSceneSource::findSceneKey( int32 worldIndex ) const
     {
         const BorrowedScene* pBorrowed = VectorUtil::findBy<&BorrowedScene::_worldIndex>( _listBorrowed, worldIndex );
         if ( pBorrowed == nullptr )

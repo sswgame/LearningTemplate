@@ -54,10 +54,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void StrandHairColliderUtil::collectDrawData( Scene& scene, vector<StrandHairDrawData>& outList )
     {
         outList.clear();

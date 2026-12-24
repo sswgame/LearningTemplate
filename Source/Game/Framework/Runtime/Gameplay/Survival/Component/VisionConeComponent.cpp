@@ -43,10 +43,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     VisionConeComponent::VisionConeComponent( GameObject& owner )
         : Component{ owner }
         , _listScratch{}

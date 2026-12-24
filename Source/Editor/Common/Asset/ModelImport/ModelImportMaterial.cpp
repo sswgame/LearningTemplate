@@ -267,10 +267,7 @@ namespace sw::editor
             return kArrPBRTextureSlot[slot];
         }
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     bool ModelImportMaterial::readToonMaterials( const cgltf_data& data, string_view sourcePath, vector<ToonMaterialDef>& outListToon,
                                                  vector<string>& outListIgnored )
     {

@@ -21,7 +21,8 @@ Scripts/lint/rules/naming_words/naming_words.py
   귀납으로 성립해 파일 하나만 보고 판정한다. 접미가 빠진 컴포넌트(옛 말 따라가기 AI 조종자)가 있었다(TypeNamingAudit 2026-11-21). `Component` 로 시작하는 이름(`ComponentHandle`)은 해당 없음.
 - suffix — 형식 끝말의 모양(`_suffixRules`): 기반 끝말이 이름을 정하거나(`baseNeedsName` — Subsystem), 이름 끝말이 기반을 정하거나(`nameNeedsBase` — System),
   멤버 짝이 있어야 하거나(`members` — Codec 은 write/read · encode/decode), 템플릿 · 코드 상수 표에 쓰지 않거나(`notTemplate` · `notConstantTable` — Def 는 Desc),
-  같은 헤더의 주인 형식 옆에 두지 않는다(`notBesideOwner` — `TUtil` 은 `T` 의 멤버). 낱말 표는 끝말이 무엇과 짝인지 보지 못한다.
+  같은 헤더의 주인 형식 옆에 두지 않는다(`notBesideOwner` — `TUtil` 은 `T` 의 멤버), 비복사 + 소멸자 해제 형식이면 접두가 정해지거나(`raiiPrefix` — `…Scope` 는 `Scoped…`),
+  어떤 뿌리 아래에서는 못 쓰거나(`bannedUnder` — 게임 쪽 `…Stage`), 별칭 꼬리로 못 쓴다(`aliasTail` — `Fn` · `Func`). 낱말 표는 끝말이 무엇과 짝인지 보지 못한다.
 - interface — `REFLECT( Interface )` 형식(상태 없는 리플렉션 인터페이스)은 `I` + 대문자로 시작한다(NamingCpp 인터페이스 규칙). 상태가 붙는 것은 생성 코드의 `static_assert` 가 막고,
   이름은 형식이 말하지 못해 여기서 본다 — 역할을 베이스로 만들어 `I` 없는 계약(옛 체력 원천 베이스)이 생겼던 자리다.
 - word — 모든 선언 이름(형식 · 열거자 · 별칭 · 함수 · 멤버 · 상수 · 변수 · 매크로)과 `Source` 의 파일 · 폴더 이름, 스크립트(`Scripts` · `.claude/hooks` ·
@@ -139,6 +140,8 @@ TYPE_DEFINITION = re.compile(r"\b(?:class|struct)\s+(?:(?:SW_\w+|alignas\s*\([^)
 TEMPLATE_TYPE = re.compile(r"\btemplate\s*<[^;{]*?>\s*(?:class|struct)\s+(?:SW_\w+\s+)*([A-Za-z_]\w*)\s*(?:final\s*)?[:{]")
 CONSTANT_TABLE = re.compile(r"\bconstexpr\s+(?:const\s+)?(?:\w+::)*([A-Za-z_]\w*)\s+[A-Za-z_]\w*\s*\[")   # 코드 상수 표 `constexpr XDef kTable[] =`
 OWNER_DECLARATION = re.compile(r"\bnamespace\s+([A-Za-z_]\w*)\s*\{")
+#: 별칭 이름 — `using X = …` 과 함수 포인터 `typedef R (*X)(…)`
+TYPE_ALIAS = re.compile(r"\busing\s+([A-Za-z_]\w*)\s*=|\btypedef\b[^;{}]*?\(\s*(?:\w+::)*\*\s*([A-Za-z_]\w*)\s*\)\s*\(")
 REFLECT_INTERFACE_TYPE = re.compile(r"\bREFLECT\(\s*Interface\b[^)]*\)\s*(?:class|struct)\s+(?:SW_\w+\s+)*([A-Za-z_]\w*)")
 TIMING_ACCESSOR = re.compile(r"(?<![\w.>:])(get[A-Z]\w*(?:Nanoseconds|Microseconds|Milliseconds))\s*\(")   # 선언 자리만 — `x.get…(` · `p->get…(` · `A::get…(` 부르기는 뺀다
 PYTHON_CLASS_HEAD = re.compile(r"^[ \t]*class[ \t]+([A-Za-z_]\w*)[ \t]*\(([^)]*)\)", re.M)
@@ -182,6 +185,15 @@ def find_component_problem(name: str, first_base: str) -> str | None:
     if name.endswith(COMPONENT_SUFFIX) and name != COMPONENT_SUFFIX and not base_is_component:
         return f"'{name}' 는 컴포넌트가 아닌데(첫 기반 {first_base or '없음'}) 이름이 Component 로 끝난다 — 하는 일 이름으로 바꾸거나 Component 를 잇는다"
     return None
+
+
+def is_non_copyable_raii(name: str, body: str) -> bool:
+    """형식 몸통이 복사를 지우고 일하는 소멸자(`= default` 아님)를 두는가 — 선언만으로 보는 RAII 모양."""
+    escaped = re.escape(name)
+    if re.search(rf"\b{escaped}\s*\(\s*const\s+{escaped}\s*(?:<[^()]*>)?\s*&\s*\w*\s*\)\s*=\s*delete", body) is None:
+        return False
+    destructor = re.search(rf"~\s*{escaped}\s*\(\s*\)[^;{{]*", body)
+    return destructor is not None and "default" not in destructor.group(0)
 
 
 def is_third_person_verb(word: str) -> bool:
@@ -334,7 +346,18 @@ class NameTable:
                     body = code[end - 1:match_brace(code, end - 1) + 1]
                     if not any(all(re.search(rf"\b{member}\w*\s*\(", body) for member in pair) for pair in pairs):
                         record(suffix, name, f"에 {' · '.join('/'.join(pair) for pair in pairs)} 멤버 짝이 없다")
+                # 아래 둘은 이름이 끝말 그 자체인 중첩 형식(`MaterialCache::Scope`)도 본다
+                if (prefix := rule.get("raiiPrefix")) and name.endswith(suffix) and not name.startswith(prefix):
+                    if is_non_copyable_raii(name, code[end - 1:match_brace(code, end - 1) + 1]):
+                        record(suffix, name, f"는 비복사 + 소멸자 해제(RAII)인데 {prefix} 로 시작하지 않는다")
+                if (roots := rule.get("bannedUnder")) and name.endswith(suffix) and is_under(to_source_form(path), roots) and not any(word in name for word in rule.get("keepCompounds", ())):
+                    record(suffix, name, f"는 {' · '.join(roots)} 의 형식인데 끝말이 {suffix} 다")
         for suffix, rule in self.suffix_rules.items():
+            if tail := rule.get("aliasTail"):
+                for match in TYPE_ALIAS.finditer(code):
+                    name = match.group(1) or match.group(2)
+                    if name.endswith(suffix):
+                        record(suffix, name, f"는 별칭 꼬리가 {suffix} 다 — {tail} 로 쓴다")
             if rule.get("notTemplate"):
                 for match in TEMPLATE_TYPE.finditer(code):
                     if match.group(1).endswith(suffix):
@@ -518,6 +541,10 @@ class NameTable:
                     list_problem.append(f"{CONFIG_PATH}: _concepts '{concept}' 의 동의어 '{synonym}' 를 막는 줄이 없다 — _bannedTerms · _bannedPhrases · _scopedWords · _banned 의 하나에 올린다")
         return list_problem
 
+    def find_scope_problems(self) -> list[str]:
+        """범위 낱말(`_scopedWords`)이 `_words` 에도 있는가 — 있으면 아는 낱말이라 범위 판정이 돌지 않는다(`erase` 의 범위 줄이 그렇게 죽어 있었다)."""
+        return [f"{CONFIG_PATH}: '{word}' 가 _words 와 _scopedWords 에 함께 있어 범위 판정이 돌지 않는다 — _words 에서 뺀다" for word in sorted(self.scoped) if word in self.known]
+
 
 def compile_any(patterns: Iterable[re.Pattern]) -> re.Pattern:
     """@p patterns 가운데 하나라도 맞는지 한 번에 묻는 정규식(대소문자 무시). 비면 아무것도 맞지 않는다."""
@@ -622,7 +649,7 @@ class NamingWordsRule(LintRule):
         for section, name in {*self.names.set_kept, *((row.key, row.name) for rows in found.values() for row in rows if row.rule == "kept")}:
             table.mark_used(section, name)
         list_missing = baseline.list_missing(set(scope.list_file)) if scope.whole_repo else []
-        return (list_problems(list_over) + list_lowered + list_missing + self.names.find_concept_problems() + table.list_problems(scope.whole_repo)
+        return (list_problems(list_over) + list_lowered + list_missing + self.names.find_concept_problems() + self.names.find_scope_problems() + table.list_problems(scope.whole_repo)
                 + find_banned_names_end_problem(self.names.banned_names) + find_banned_names_cycle_problem(self.names.banned_names))
 
     baseline_comment = BASELINE_COMMENT
@@ -721,6 +748,33 @@ class NamingWordsRule(LintRule):
         found = find_word_problems([("function", "sw_scene_key", "cmake/a.cmake"), ("function", "sw_sceneKey", "cmake/a.cmake"), ("function", "scene_key", "Source/CMakeLists.txt")],
                                table_words | {"_words": {"a": ["sw", "scene", "key"], "b": []}})
         assert set(found) == {"sw_sceneKey", "scene_key"} and all("sw_snake_case" in hint for hint in found.values()), found   # CMake 함수 꼴
+
+        # suffix 의 선언 모양 — RAII …Scope, 게임 쪽 …Stage, 함수 형식 별칭 꼬리
+        shape_table = dict(table, _suffixRules={"Scope": {"raiiPrefix": "Scoped", "hint": "h"}, "Stage": {"bannedUnder": ["Source/Game"], "keepCompounds": ["TickStage"], "hint": "h"},
+                                                "Fn": {"aliasTail": "Function", "hint": "h"}, "Func": {"aliasTail": "Function", "hint": "h"}})
+        raii = ("struct LoadScope { LoadScope( const LoadScope& ) = delete; ~LoadScope(); };"
+                "struct Outer { class Scope { public: Scope( const Scope& ) = delete; ~Scope() { release(); } }; };"
+                "struct ScopedEditorScope { ScopedEditorScope( const ScopedEditorScope& ) = delete; ~ScopedEditorScope(); };"
+                "struct RuleScope { int _root; };"
+                "struct PlainScope { ~PlainScope(); };"
+                "struct DefaultScope { DefaultScope( const DefaultScope& ) = delete; ~DefaultScope() = default; };")
+        assert find_code_problems(raii, shape_table)["suffix"] == {"LoadScope", "Scope"}   # 음성: Scoped… · 값 형식 · 복사 가능 · 기본 소멸자
+        stage = "struct RoleStage {}; enum class BossStage { A }; struct TickStage {}; struct RolePhase {};"
+        assert find_code_problems(stage, shape_table, "Source/Game/a.h")["suffix"] == {"RoleStage", "BossStage"}
+        assert find_code_problems(stage, shape_table, "Source/Engine/a.h")["suffix"] == set()
+        alias = "using DrawFn = void (*)( int ); using DrawFunc = Delegate<void()>; typedef int ( *ReadFunc )( int ); using DrawFunction = void (*)(); void call( void ( *pFunc )( int ) );"
+        assert find_code_problems(alias, shape_table)["suffix"] == {"DrawFn", "DrawFunc", "ReadFunc"}   # 음성: …Function · 함수 포인터 매개변수
+
+        # 실제 표 — 범위 낱말이 _words 에도 있으면 범위 판정이 돌지 않는다
+        real = self.names
+        assert real.find_scope_problems() == []
+        assert len(NameTable(dict(table, _words={"a": ["lease"], "b": []}, _scopedWords={"lease": {"paths": [], "hint": "h"}})).find_scope_problems()) == 1
+        for name, path, bad_path in (("CookLedger", "Source/Game/Framework/Runtime/Online/a.h", "Source/Dev/Tools/a.h"),
+                                     ("AssetFootprint", "Source/Game/Framework/a.h", "Source/Editor/Common/a.h"),
+                                     ("MatchLease", "Source/Game/Framework/Kits/Feature/Online/a.h", "Source/Core/a.h")):
+            assert real.find_word_problem("type", name, path) is None, (name, path)
+            assert real.find_word_problem("type", name, bad_path) is not None, (name, bad_path)
+        assert real.find_term("CoopSimWorld") == ("term", "Sim") and real.find_term("SimdSimulation") is None
 
         # 스크립트의 verb · term · phrase · exception · cmake-verb
         script_table = dict(table, _bannedTerms={"Tier": "layer"}, _bannedPhrases={"LiveReload": "HotReload"}, _keep={"RunStop": "멈춤 신호"},  # keep-old-name

@@ -1,7 +1,7 @@
 <TranslationTable culture="ko">
 	<entries>
-		<entry key="EdPlugin.NoInProcessGameIsRegisteredNetSimGameRegistryOnly"
-		       text="한 프로세스 게임이 등록되지 않았습니다(NetSimGameRegistry) — 키트 세션(INetSimSession)이 있는 게임만 여기서 돕니다."
+		<entry key="EdPlugin.NoInProcessGameIsRegisteredNetSimulationGameRegistryOnly"
+		       text="한 프로세스 게임이 등록되지 않았습니다(NetSimulationGameRegistry) — 키트 세션(INetSimulationSession)이 있는 게임만 여기서 돕니다."
 		       sourceHash="89f0528658a0433b" />
 		<entry key="EdPlugin.StartInProcess" text="한 프로세스로 시작" sourceHash="a2fef448b6708fdf" />
 		<entry key="EdPlugin.Stop" text="정지" sourceHash="d9ad53251f2330a5" />

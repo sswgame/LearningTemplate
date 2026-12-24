@@ -49,10 +49,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RHIPipelineStateDesc StrandHairRenderer::makePSODesc( const RHIPipelineStateDesc& opaqueDesc, const string& shaderPath )
     {
         RHIPipelineStateDesc desc = opaqueDesc;

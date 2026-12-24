@@ -47,10 +47,7 @@ namespace sw::editor
         PROPERTY( Required, Tooltip = "Favorite folders in list order" )
         vector<ContentBrowserFavorite> _listFavorite{};
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class ContentBrowserFavoriteList
      * @brief 읽은 즐겨찾기 표와 지금 언어로 푼 이름입니다(`ContentBrowserViewModel` 이 소유한다).

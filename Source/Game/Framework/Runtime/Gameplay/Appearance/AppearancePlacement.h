@@ -48,10 +48,7 @@ namespace sw
 
         AppearancePlacement makePlacement() const { return AppearancePlacement{ _listSocket, _offset, _rotation }; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이름 붙은 소켓 하나를 옮기거나 새로 만듭니다. 외형 레이어이며, 스켈레톤과 메시 레이어 위에 이름으로 덮어씁니다. */
     struct AppearanceSocketOverride
     {

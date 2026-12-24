@@ -87,7 +87,7 @@ namespace sw
                 startTrial();
             return;
         }
-        const RuinTrialStage before       = _encounter.getStage();
+        const RuinTrialPhase before       = _encounter.getPhase();
         const float32        bossHealth   = _encounter.getBossHealth().getHealth();
         const float32        playerHealth = _encounter.getPlayerHealth().getHealth();
         _encounter.update( frameTime, isAutoPlayOn() ? _encounter.makeAutoCommand() : _command );
@@ -102,11 +102,11 @@ namespace sw
             getSoundQueue().queueEvent( _hitSound );
         if ( _encounter.getPlayerHealth().getHealth() < playerHealth )
             getSoundQueue().queueEvent( _hurtSound );
-        const RuinTrialStage stage = _encounter.getStage();
-        if ( stage == before || stage == RuinTrialStage::Explore )
+        const RuinTrialPhase phase = _encounter.getPhase();
+        if ( phase == before || phase == RuinTrialPhase::Explore )
             return;
-        SW_LOG_INFO_ID( "RuinTrial.Result", "[RuinTrial] 단계 %# · 재 %# · 죽음 %#", static_cast<int32>( stage ), _encounter.getAsh(), _encounter.getStats()._deaths );
-        finishMatch( stage == RuinTrialStage::Cleared ? MatchResult::Win : MatchResult::Lose );
+        SW_LOG_INFO_ID( "RuinTrial.Result", "[RuinTrial] 단계 %# · 재 %# · 죽음 %#", static_cast<int32>( phase ), _encounter.getAsh(), _encounter.getStats()._deaths );
+        finishMatch( phase == RuinTrialPhase::Cleared ? MatchResult::Win : MatchResult::Lose );
     }
 
     void RuinTrialGameModeComponent::placeByBoss( int32 bBehind )
@@ -166,9 +166,9 @@ namespace sw
         return RuinTrialGameModeComponentInternal::when<int32>( hasRun(), _bMonochrome == SW_TRUE ? 1 : 0 );
     }
 
-    optional<RuinTrialStage> RuinTrialGameModeComponent::findStage() const
+    optional<RuinTrialPhase> RuinTrialGameModeComponent::findStage() const
     {
-        return RuinTrialGameModeComponentInternal::when( isPlaying(), _encounter.getStage() );
+        return RuinTrialGameModeComponentInternal::when( isPlaying(), _encounter.getPhase() );
     }
 
     optional<RuinTrialCue> RuinTrialGameModeComponent::findCue() const

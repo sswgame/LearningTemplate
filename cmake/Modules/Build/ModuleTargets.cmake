@@ -378,7 +378,7 @@ function(sw_link_engine_dev_internal TARGET_NAME)
 endfunction()
 
 # sw_link_game_framework_dev_internal — 게임 모듈 TARGET_NAME(과 그 공유 PCH 소유자)이 개발 구성에서 GameFrameworkDev 를 링크한다. 그 헤더는 `Dev/` · 테스트 소스만 본다(TargetLayers `[devAllow]`).
-#   게임의 한 프로세스 재생 본보기(`NetSimGame`)가 쓰는 하니스가 거기 있다. 배포 구성은 GameFrameworkDev 를 짓지 않고(타깃이 없다) `Dev/` 도 짓지 않는다.
+#   게임의 한 프로세스 재생 본보기(`NetSimulationGame`)가 쓰는 하니스가 거기 있다. 배포 구성은 GameFrameworkDev 를 짓지 않고(타깃이 없다) `Dev/` 도 짓지 않는다.
 function(sw_link_game_framework_dev_internal TARGET_NAME)
 	if(TARGET GameFrameworkDev AND TARGET ${TARGET_NAME})
 		target_link_libraries(${TARGET_NAME} PRIVATE GameFrameworkDev)

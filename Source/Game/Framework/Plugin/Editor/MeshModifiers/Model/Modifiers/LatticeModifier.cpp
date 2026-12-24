@@ -50,10 +50,7 @@ namespace sw::editor
         PROPERTY( Required, Name = "controlPoints" )
         vector<float32> _listControlPoint{};
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct LatticeModifierInternal
@@ -69,10 +66,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     LatticeModifier::LatticeModifier( int32 resolution )
         : MeshModifier()
         , _box{ AABB::empty() }
@@ -376,10 +370,7 @@ namespace sw::editor
         setScalar( _resolutionYParam, static_cast<float32>( _countY ) );
         setScalar( _resolutionZParam, static_cast<float32>( _countZ ) );
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         /** @brief 해상도 @p TResolution 의 격자입니다. FFD 2x2x2(삼선형) · 3x3x3(2차) · 4x4x4(3차)는 시작 해상도만 다른 같은 모디파이어라 파생 형식 없이 등록 id 만 나눈다. */
@@ -394,10 +385,7 @@ namespace sw::editor
     SW_MESH_MODIFIER_PRESET( LatticeFFD2, "ffd2", "FFD 2x2x2", "Lattice", &createLatticePreset<2>, SW_MODIFIER_FFD2 );
     SW_MESH_MODIFIER_PRESET( LatticeFFD3, "ffd3", "FFD 3x3x3", "Lattice", &createLatticePreset<3>, SW_MODIFIER_FFD3 );
     SW_MESH_MODIFIER_PRESET( LatticeFFD4, "ffd4", "FFD 4x4x4", "Lattice", &createLatticePreset<4>, SW_MODIFIER_FFD4 );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 스프라이트 사각형 메시(XY 평면)에 2 차원 격자 자유 형태 변형(베른슈타인 FFD)을 거는 모디파이어입니다. Z 는 그대로 둡니다.
      * @details 스프라이트 메시(`SlicedSpriteDef`)는 XY 평면에 폭 · 높이로 놓인 사각형이라, 3 차원 격자(`LatticeModifier`) 대신 XY 만 보는 단순판을 따로 둔다.

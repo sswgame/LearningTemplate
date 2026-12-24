@@ -46,15 +46,15 @@ namespace sw
 
     void NetStrangerRoadServer::onPeerEnteredWorld( int32 connectionID )
     {
-        erasePeer( connectionID );
+        removePeer( connectionID );
     }
 
     void NetStrangerRoadServer::onPeerLeftWorld( int32 connectionID )
     {
-        erasePeer( connectionID );
+        removePeer( connectionID );
     }
 
-    void NetStrangerRoadServer::erasePeer( int32 connectionID )
+    void NetStrangerRoadServer::removePeer( int32 connectionID )
     {
         (void)VectorUtil::removeSingle( _listPing, connectionID );
         (void)VectorUtil::removeSingleBy<&Sent::_connectionID>( _listSent, connectionID );

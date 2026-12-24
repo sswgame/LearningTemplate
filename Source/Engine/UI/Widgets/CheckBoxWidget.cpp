@@ -20,10 +20,7 @@ namespace sw
         static constexpr WidgetPropertyDirty kChecked{ SW_PROPERTY_NAME_TEXT( CheckBoxWidget, _bChecked ), WidgetDirty::kStyle | WidgetDirty::kPaint };
         static constexpr WidgetPropertyDirty kArrRow[] = { kChecked };
     };
-} // namespace sw
 
-namespace sw
-{
     CheckBoxWidget::CheckBoxWidget()
         : ButtonWidget{}
         , _onCheckedChanged{}
@@ -114,10 +111,7 @@ namespace sw
         mark._cornerRadius = skin._mark._cornerRadius;
         painter.fillRect( float2{ boxPosition._x + inset._x, boxPosition._y + inset._y }, float2{ skin._boxSize._x - inset._x - inset._z, skin._boxSize._y - inset._y - inset._w }, mark );
     }
-} // namespace sw
 
-namespace sw
-{
     void CheckBoxWidget::describeAccessible( AccessibleInfo& outInfo )
     {
         ButtonWidget::describeAccessible( outInfo );

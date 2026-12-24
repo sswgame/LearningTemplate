@@ -60,10 +60,7 @@ namespace sw::editor
         bool                                _bSessionBegun{ false };
         bool                                _bMounted{ false };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct EditorAutosaveCommandsInternal

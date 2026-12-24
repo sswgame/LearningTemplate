@@ -99,10 +99,7 @@ namespace sw
         PROPERTY()
         MechWeaponKind _kind{ MechWeaponKind::Shot };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 형태 하나(MS, 비행형 등)입니다. 변형하면 속도와 무기 세트가 통째로 바뀝니다. */
     REFLECT()
     struct MechModeDef
@@ -117,10 +114,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _boostCostScale{ 1.0f }; ///< 이 형태에서 부스트를 소비하는 배율
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 기체 하나입니다. */
     REFLECT()
     struct SW_KIT_API MechDef
@@ -194,10 +188,7 @@ namespace sw
         /** @brief 기체 전체 슬롯 목록의 @p slotIndex 번째 슬롯입니다. 범위 밖이면 nullptr 입니다. */
         const MechWeaponSlotDef* findSlot( int32 slotIndex ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스킬 하나입니다. `_modifier` 는 `<Stats attack="1.2"/>` 처럼 "attack", "defense", "speed", "boostRegen", "downResist" 같은 이름과 배율(곱)을 짝지은 것입니다. */
     REFLECT()
     struct MechSkillDef
@@ -216,10 +207,7 @@ namespace sw
         PROPERTY()
         MechSkillTrigger _trigger{ MechSkillTrigger::Manual };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 도색 하나(`<Livery>`)입니다. 몸 · 무기(탄) 색과 몸에 붙이는 데칼을 고릅니다(아머드 코어의 도색 · 데칼). 선택은 `MechHangar` 가 듭니다. */
     REFLECT()
     struct SW_KIT_API LiveryDef
@@ -237,10 +225,7 @@ namespace sw
         PROPERTY( Name = "decal" )
         AssetRef<PrefabAsset> _decalPrefab{}; ///< 몸 위에 올리는 데칼 프리팹. 비면 데칼이 없다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 거리 분류 하나의 보정입니다(`<Class id="Near" modifier="melee:1.2 shot:0.9"/>`). 이름은 "melee", "shot", "down"(받는 다운치 배율)이다. */
     REFLECT()
     struct MechClassDef
@@ -252,10 +237,7 @@ namespace sw
         PROPERTY()
         StatBlock _modifier{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 루트 `<MechCatalog>` 의 속성입니다. */
     REFLECT()
     struct MechCatalogRootDef
@@ -265,10 +247,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _deckCostLimit{ 0 }; ///< 0이면 제한 없음
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MechCatalog
      * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<MechCatalog deckCostLimit="1200"><Class id="Near" modifier="melee:1.2 shot:0.9"/><Mech id=".." name=".." class="Near" rank="S" cost="400" ...>

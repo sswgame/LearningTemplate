@@ -42,10 +42,7 @@ namespace sw
         PROPERTY( Name = "_compatibility", Required )
         SQLMigrationCompatibility _compatibility{ SQLMigrationCompatibility::Backward };
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct SQLMigrationRunnerInternal
@@ -178,10 +175,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     expected<void> SQLMigrationRunner::loadMigrations( string_view folder, string_view driverName, vector<SQLMigration>& outListMigration )
     {
         vector<SQLMigrationListEntry> listEntry;

@@ -54,7 +54,7 @@ namespace sw
             int32               _connectionID{ 0 };
         };
 
-        void erasePeer( int32 connectionID );
+        void removePeer( int32 connectionID );
 
     private:
         StrangerPairSet  _pairSet;

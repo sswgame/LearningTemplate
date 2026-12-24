@@ -49,10 +49,7 @@ namespace sw::editor
         TaskStageHandle _stage{};
         StopSource      _stop{};
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 잡 본문을 @p after 가 끝난 뒤에 TaskSubsystem 워커에서 돌리고 낸 잡의 핸들을 돌려줍니다. @p after 가 빈 핸들이면 바로 돈다.
      *        같은 파일에 쓰는 잡처럼 낸 차례대로 끝나야 하는 잡을 잇는다. TaskSubsystem 가 없으면(테스트 · 초기화 전) 같은 스레드에서 바로 돌리고 빈 핸들을 돌려준다.
@@ -74,10 +71,7 @@ namespace sw::editor
     void requestEditorBackgroundStop();
     /** @brief 에디터 잡 하나가 제출 때 잡아 둔 중단 신호입니다(`beginRequest` 가 채운다). 에디터 범위가 없으면 nullptr — 멈출 일이 없다. */
     [[nodiscard]] StopToken acquireEditorBackgroundStopSignal();
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief `EditorBackgroundJob::take` 가 한 번에 돌려주는 잡 상태입니다. */
     enum class EditorJobPoll : uint8
     {
@@ -85,10 +79,7 @@ namespace sw::editor
         Running, ///< 워커가 아직 실행 중입니다.
         Ready,   ///< 결과를 꺼냈습니다.
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorBackgroundJob
      * @brief 워커가 만들고 게임 스레드가 가져가는 잡의 공통 뼈대입니다. 락, 세대, 완료 플래그를 담당합니다.

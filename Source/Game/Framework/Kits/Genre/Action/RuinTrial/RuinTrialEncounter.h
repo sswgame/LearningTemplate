@@ -27,7 +27,7 @@ namespace sw
 
     /** @brief 판의 단계입니다. */
     ENUM()
-    enum class RuinTrialStage : uint8
+    enum class RuinTrialPhase : uint8
     {
         Explore = 0,
         Cleared,
@@ -185,7 +185,7 @@ namespace sw
         void fillFocus();
 
         // ---- 읽기 ----
-        RuinTrialStage                   getStage() const { return _stage; }
+        RuinTrialPhase                   getPhase() const { return _phase; }
         RuinTrialCue                     getCue() const { return _cue; }
         const RuinTrialStats&            getStats() const { return _stats; }
         const HealthStateMachine&        getPlayerHealth() const { return _player; }
@@ -338,7 +338,7 @@ namespace sw
         PROPERTY( RuntimeState )
         bool _bPacified{ false };
         PROPERTY( RuntimeState )
-        RuinTrialStage _stage{ RuinTrialStage::Explore };
+        RuinTrialPhase _phase{ RuinTrialPhase::Explore };
         PROPERTY( RuntimeState )
         RuinTrialCue _cue{ RuinTrialCue::None };
     };

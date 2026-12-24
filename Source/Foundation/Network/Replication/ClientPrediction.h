@@ -31,10 +31,7 @@ namespace sw
         TickAhead,      ///< 서버 틱이 마지막으로 기록한 틱보다 앞이거나 아직 기록이 없다. 틱 번호를 서버와 다르게 세고 있다는 뜻이다. 아무것도 바꾸지 않았다
         TickOverwritten ///< 그 틱의 기록이 고리에서 밀려났다. 예측이 기록 크기보다 앞서 있다. 아무것도 바꾸지 않았으며 게임은 서버 상태로 바로 맞추거나 기록 크기를 키운다
     };
-} // namespace sw
 
-namespace sw
-{
     template <typename TState, typename TInput>
     class ClientPrediction
     {
@@ -108,20 +105,14 @@ namespace sw
         uint32                 _correctionCount{ 0 };
         uint8                  _bHasRecord : 1;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 시각 보정 설정입니다. */
     struct PredictionSmootherDesc
     {
         Duration _halfLife{ Duration::fromSeconds( 0.05 ) }; ///< 오프셋이 반으로 주는 시간. 0 이하는 `PredictionSmoother::initialize` 가 거절한다
         float32  _snapDistance{ 2.0f };                      ///< 이보다 큰 보정은 녹이지 않고 바로 맞춘다(월드 단위). 0 이하는 거절한다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PredictionSmoother
      * @brief 보정 오프셋 하나를 들고 프레임마다 줄입니다. 게임 스레드 하나가 씁니다.

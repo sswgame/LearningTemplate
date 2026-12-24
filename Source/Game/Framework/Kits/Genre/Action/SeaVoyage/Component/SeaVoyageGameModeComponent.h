@@ -1,6 +1,6 @@
 /**
  * @file SeaVoyageGameModeComponent.h
- * @brief 항해 키트(`Game_SeaVoyage`)의 디렉터 — 씬의 물리 배 두 척과 규칙(`SeaVoyageSim`)을 잇고 판을 돌립니다.
+ * @brief 항해 키트(`Game_SeaVoyage`)의 디렉터 — 씬의 물리 배 두 척과 규칙(`SeaVoyageSimulation`)을 잇고 판을 돌립니다.
  * @details 배의 움직임은 `BoatComponent` · `BuoyancyComponent` 가 내고, 디렉터는 자세를 읽어 규칙에 넣은 뒤 조타 · 돛 · 닻 · 칸 침수를 돌려줍니다.
  *          적선을 가라앉히거나 빼앗으면 이기고, 내 배가 가라앉거나 플레이어가 쓰러지면 집니다. 시나리오: `dev/automation/sea_voyage/voyage.scenario.xml`.
  */
@@ -11,7 +11,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageSim.h"
+#include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageSimulation.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 
@@ -72,9 +72,9 @@ namespace sw
         SeaCrewInput takeCrewInput();
 
         // ---- 읽기 ----
-        bool                isAcceptingInput() const override { return isStarted() && isMatchEnded() == false && isAutoPlayOn() == false; }
-        bool                hasVoyage() const { return _bReady == SW_TRUE; }
-        const SeaVoyageSim& getSim() const { return _sim; }
+        bool                       isAcceptingInput() const override { return isStarted() && isMatchEnded() == false && isAutoPlayOn() == false; }
+        bool                       hasVoyage() const { return _bReady == SW_TRUE; }
+        const SeaVoyageSimulation& getSim() const { return _sim; }
         /** @brief 배 @p ship 의 지금 기준 틀입니다. 배 오브젝트가 없으면 비어 있습니다. */
         optional<SeaShipFrame> findShipFrame( const GameObjectManager& manager, int32 ship ) const;
 
@@ -127,7 +127,7 @@ namespace sw
         /** @brief 승패가 났으면 판을 끝냅니다. */
         void finishIfDecided();
         /** @brief 배 번호 @p ship 의 씬 오브젝트 핸들입니다. */
-        const GameObjectHandle& getShipHandle( int32 ship ) const { return ship == SeaVoyageSim::kPlayerShip ? _playerShip : _enemyShip; }
+        const GameObjectHandle& getShipHandle( int32 ship ) const { return ship == SeaVoyageSimulation::kPlayerShip ? _playerShip : _enemyShip; }
 
     private:
         PROPERTY( Required, Category = "Ships", DisplayName = "Player Ship", Tooltip = "Object with BoatComponent and BuoyancyComponent the player sails" )
@@ -141,7 +141,7 @@ namespace sw
 
         BoundAssetRef<SeaVoyageCatalog> _pCatalog;
         PROPERTY( Transient )
-        SeaVoyageSim _sim; // shortcut: 판 상태는 저장하지 않는다(다시 열면 새 판), 항해를 저장해야 할 때 StateIO 로 싣는다
+        SeaVoyageSimulation _sim; // shortcut: 판 상태는 저장하지 않는다(다시 열면 새 판), 항해를 저장해야 할 때 StateIO 로 싣는다
         PROPERTY( Transient )
         float2 _walk{};
         PROPERTY( Transient )

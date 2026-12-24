@@ -14,10 +14,7 @@ namespace sw
             static constexpr uint32  kHoldFrameCount = 10;   ///< 말이 끊긴 뒤에도 보내는 프레임 수(200 ms, 말끝이 잘리지 않게)
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     VoiceCapture::VoiceCapture()
         : _microphone{}
         , _encoder{}

@@ -40,7 +40,7 @@ namespace sw
         _arrDefaultID[1] = defaultOpponent;
         _seed            = seed;
         _listStageID.clear();
-        for ( const FighterStage& stage : catalog.getStages() )
+        for ( const FighterStageDef& stage : catalog.getStages() )
         {
             _listStageID.push_back( stage._id );
         }
@@ -64,8 +64,8 @@ namespace sw
             SW_LOG_ERROR_ID( "Fighting.UnknownFighter", "Fighting game mode: fighter '%#' or '%#' is not in the catalog - the match does not open", playerID.c_str(), opponentID.c_str() );
             return false;
         }
-        FightingRules       rules  = _rules;
-        const FighterStage* pStage = _pickedStage.empty() ? nullptr : _pCatalog->findStage( _pickedStage );
+        FightingRules          rules  = _rules;
+        const FighterStageDef* pStage = _pickedStage.empty() ? nullptr : _pCatalog->findStage( _pickedStage );
         if ( pStage != nullptr )
         {
             rules._stageHalfSize = pStage->_halfSize;

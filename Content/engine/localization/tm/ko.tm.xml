@@ -380,8 +380,8 @@
 		<entry source="No fog in this scene. Add a Fog component to see volumetric fog."
 		       text="이 씬에 안개가 없습니다. 볼륨 안개를 보려면 Fog 컴포넌트를 더하세요." />
 		<entry source="No friends yet" text="아직 친구가 없습니다" />
-		<entry source="No in-process game is registered (NetSimGameRegistry) - only games with a kit session (INetSimSession) can run here."
-		       text="한 프로세스 게임이 등록되지 않았습니다(NetSimGameRegistry) — 키트 세션(INetSimSession)이 있는 게임만 여기서 돕니다." />
+		<entry source="No in-process game is registered (NetSimulationGameRegistry) - only games with a kit session (INetSimulationSession) can run here."
+		       text="한 프로세스 게임이 등록되지 않았습니다(NetSimulationGameRegistry) — 키트 세션(INetSimulationSession)이 있는 게임만 여기서 돕니다." />
 		<entry source="No login handler is bound: GM commands are refused as not logged in"
 		       text="로그인 처리기가 없습니다: GM 명령은 로그인하지 않은 것으로 거절됩니다" />
 		<entry source="No mesh sections. List sections with aliases in the item visual."

@@ -18,10 +18,7 @@ namespace sw
             static constexpr float32 kToneAmplitude = 8000.0f;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     VoiceChatEncoder::VoiceChatEncoder()
         : _pEncoder{ nullptr }
     {

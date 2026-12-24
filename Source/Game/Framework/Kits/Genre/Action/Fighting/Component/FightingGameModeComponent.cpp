@@ -137,7 +137,7 @@ namespace sw
     {
         if ( _setup.isStagePhase() )
         {
-            const FighterStage* const pStage = _pCatalog->findStage( id );
+            const FighterStageDef* const pStage = _pCatalog->findStage( id );
             return pStage != nullptr ? pStage->_name.c_str() : id.c_str();
         }
         const FighterDef* const pFighter = _pCatalog->find( id );

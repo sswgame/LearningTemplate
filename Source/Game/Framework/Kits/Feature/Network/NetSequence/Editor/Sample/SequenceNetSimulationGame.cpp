@@ -1,13 +1,13 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetSequence/Editor/Sample/SequenceNetSimGame.h"
+#include "Game/Framework/Kits/Feature/Network/NetSequence/Editor/Sample/SequenceNetSimulationGame.h"
 
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/vector.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
-#include "Dev/Game/Network/NetSimulation/NetSimGameRegistry.h"
+#include "Dev/Game/Network/NetSimulation/NetSimulationGameRegistry.h"
 
 #include "Engine/Gameplay/Behavior/FlagRegistry.h"
 #include "Engine/Gameplay/Sequencer/SequenceAsset.h"
@@ -76,10 +76,10 @@ namespace sw
         }
 
         /** @brief 월드 하나의 세션입니다 — 등록한 게임이면 서버가 정해진 차례로 진입을 열고, 감시 값을 냅니다. */
-        class SequenceNetSimSession final : public INetSimSession
+        class SequenceNetSimulationSession final : public INetSimulationSession
         {
         public:
-            SequenceNetSimSession( NetSimWorld& world, SequenceNetSimSchedule schedule )
+            SequenceNetSimulationSession( NetSimulationWorld& world, SequenceNetSimulationSchedule schedule )
                 : _pWorld{ &world }
                 , _scheduleTick{ 0 }
                 , _schedule{ schedule }
@@ -87,28 +87,28 @@ namespace sw
             {
             }
 
-            void onTickEnd( NetSimWorld& world, float32 /*deltaTime*/ ) override
+            void onTickEnd( NetSimulationWorld& world, float32 /*deltaTime*/ ) override
             {
-                if ( world.isServer() == false || _schedule != SequenceNetSimSchedule::Scheduled )
+                if ( world.isServer() == false || _schedule != SequenceNetSimulationSchedule::Scheduled )
                     return;
                 if ( _scheduleTick == 0 )
                 {
                     vector<int32> listConnection;
                     world.getPeers().collectConnected( listConnection );
                     if ( listConnection.size() >= 2 )
-                        _scheduleTick = world.getLocalTick() + SequenceNetSimGame::kScheduleDelay;
+                        _scheduleTick = world.getLocalTick() + SequenceNetSimulationGame::kScheduleDelay;
                     return;
                 }
                 if ( world.getLocalTick() == _scheduleTick )
                 {
-                    (void)SequenceNetSimGame::activateTrigger( world, SequenceNetSimGame::kEveryoneTrigger, 1 );
-                    (void)SequenceNetSimGame::activateTrigger( world, SequenceNetSimGame::kPlayerTrigger, 1 );
+                    (void)SequenceNetSimulationGame::activateTrigger( world, SequenceNetSimulationGame::kEveryoneTrigger, 1 );
+                    (void)SequenceNetSimulationGame::activateTrigger( world, SequenceNetSimulationGame::kPlayerTrigger, 1 );
                     return;
                 }
-                const bool bFirstDone = world.getLocalTick() > _scheduleTick && SequenceNetSimGame::isTriggerPlaying( world, SequenceNetSimGame::kPlayerTrigger ) == false;
+                const bool bFirstDone = world.getLocalTick() > _scheduleTick && SequenceNetSimulationGame::isTriggerPlaying( world, SequenceNetSimulationGame::kPlayerTrigger ) == false;
                 if ( bFirstDone && _bSecondOpened == SW_FALSE )
                 {
-                    (void)SequenceNetSimGame::activateTrigger( world, SequenceNetSimGame::kPlayerTrigger, 2 );
+                    (void)SequenceNetSimulationGame::activateTrigger( world, SequenceNetSimulationGame::kPlayerTrigger, 2 );
                     _bSecondOpened = SW_TRUE;
                 }
             }
@@ -118,7 +118,7 @@ namespace sw
                 // 키가 가리키는 디렉터만 찾는다(키마다 이름 조회 둘을 하지 않는다)
                 if ( key == "EveryonePlaying" || key == "EveryoneFrame" )
                 {
-                    const SequencePlayerComponent* pEveryone = SequenceNetSimGame::findDirector( *_pWorld, SequenceNetSimGame::kEveryoneDirector );
+                    const SequencePlayerComponent* pEveryone = SequenceNetSimulationGame::findDirector( *_pWorld, SequenceNetSimulationGame::kEveryoneDirector );
                     if ( pEveryone == nullptr )
                         return false;
                     outValue.setNumber( key == "EveryonePlaying" ? pEveryone->isPlaying() : pEveryone->getCurrentFrame() );
@@ -126,7 +126,7 @@ namespace sw
                 }
                 if ( key == "PlayerPlaying" || key == "PlayerStarts" )
                 {
-                    const SequencePlayerComponent* pPlayer = SequenceNetSimGame::findDirector( *_pWorld, SequenceNetSimGame::kPlayerDirector );
+                    const SequencePlayerComponent* pPlayer = SequenceNetSimulationGame::findDirector( *_pWorld, SequenceNetSimulationGame::kPlayerDirector );
                     if ( pPlayer == nullptr )
                         return false;
                     outValue.setNumber( key == "PlayerPlaying" ? pPlayer->isPlaying() : pPlayer->getHistory().countKind( SequenceHistoryKind::Started ) );
@@ -140,7 +140,7 @@ namespace sw
             {
                 if ( _pWorld->isServer() == false )
                     return false;
-                const SequenceNetSessionComponent* pNet = SequenceNetSimGame::findNetSession( *_pWorld );
+                const SequenceNetSessionComponent* pNet = SequenceNetSimulationGame::findNetSession( *_pWorld );
                 if ( key == "SkipRejected" && pNet != nullptr )
                 {
                     outValue.setNumber( pNet->getServer().getStats()._skipRejectedCount );
@@ -155,7 +155,7 @@ namespace sw
                 {
                     const GameObject*         pSessionObject = _pWorld->getObjectManager().findGameObjectByName( hashed_string( kSessionName ) );
                     const GameStateComponent* pSession       = pSessionObject != nullptr ? pSessionObject->getComponent<GameStateComponent>() : nullptr;
-                    const optional<FlagName>  everyoneFlag   = FlagRegistry::find( SequenceNetSimGame::kEveryoneFlag );
+                    const optional<FlagName>  everyoneFlag   = FlagRegistry::find( SequenceNetSimulationGame::kEveryoneFlag );
                     if ( pSession == nullptr || everyoneFlag.has_value() == false )
                         return false;
                     outValue.setNumber( pSession->getFlags().getFlag( *everyoneFlag ) );
@@ -166,11 +166,11 @@ namespace sw
                 if ( StringUtil::startsWith( key, kSeenPrefix ) == false )
                     return false;
                 int32      playerNumber = 0;
-                const bool bNumberValid = StringUtil::parseInt( key.substr( kSeenPrefix.size() ), playerNumber ) && 1 <= playerNumber && playerNumber <= SequenceNetSimGame::kMaxPlayerCount;
+                const bool bNumberValid = StringUtil::parseInt( key.substr( kSeenPrefix.size() ), playerNumber ) && 1 <= playerNumber && playerNumber <= SequenceNetSimulationGame::kMaxPlayerCount;
                 if ( bNumberValid == false )
                     return false;
-                const PlayerStateComponent* pState     = SequenceNetSimGame::findPlayerState( *_pWorld, playerNumber );
-                const optional<FlagName>    playerFlag = FlagRegistry::find( SequenceNetSimGame::kPlayerFlag );
+                const PlayerStateComponent* pState     = SequenceNetSimulationGame::findPlayerState( *_pWorld, playerNumber );
+                const optional<FlagName>    playerFlag = FlagRegistry::find( SequenceNetSimulationGame::kPlayerFlag );
                 if ( pState == nullptr || playerFlag.has_value() == false )
                     return false;
                 outValue.setNumber( pState->getProgressFlags().getFlag( *playerFlag ) );
@@ -178,24 +178,24 @@ namespace sw
             }
 
         private:
-            NetSimWorld*           _pWorld;       ///< 이 세션을 가진 월드(월드가 세션보다 오래 산다)
-            uint32                 _scheduleTick; ///< 첫 진입을 열 서버 틱(0 = 클라이언트 둘을 기다린다)
-            SequenceNetSimSchedule _schedule;
-            uint8                  _bSecondOpened; ///< 둘째 플레이어의 진입을 열었다
+            NetSimulationWorld*           _pWorld;       ///< 이 세션을 가진 월드(월드가 세션보다 오래 산다)
+            uint32                        _scheduleTick; ///< 첫 진입을 열 서버 틱(0 = 클라이언트 둘을 기다린다)
+            SequenceNetSimulationSchedule _schedule;
+            uint8                         _bSecondOpened; ///< 둘째 플레이어의 진입을 열었다
         };
     } // namespace
 
-    SequenceNetSimGame::SequenceNetSimGame( SequenceNetSimSchedule schedule )
+    SequenceNetSimulationGame::SequenceNetSimulationGame( SequenceNetSimulationSchedule schedule )
         : _schedule{ schedule }
     {
     }
 
-    unique_ptr<INetSimGame> SequenceNetSimGame::create()
+    unique_ptr<INetSimulationGame> SequenceNetSimulationGame::create()
     {
-        return make_unique<SequenceNetSimGame>( SequenceNetSimSchedule::Scheduled );
+        return make_unique<SequenceNetSimulationGame>( SequenceNetSimulationSchedule::Scheduled );
     }
 
-    bool SequenceNetSimGame::isTriggerPlaying( NetSimWorld& world, const utf8* triggerName )
+    bool SequenceNetSimulationGame::isTriggerPlaying( NetSimulationWorld& world, const utf8* triggerName )
     {
         const GameObjectManager&        manager  = world.getObjectManager();
         const GameObject*               pObject  = manager.findGameObjectByName( hashed_string( triggerName ) );
@@ -212,7 +212,7 @@ namespace sw
         return false;
     }
 
-    unique_ptr<INetSimSession> SequenceNetSimGame::createSession( NetSimWorld& world )
+    unique_ptr<INetSimulationSession> SequenceNetSimulationGame::createSession( NetSimulationWorld& world )
     {
         GameObjectManager& manager        = world.getObjectManager();
         GameObject*        pSessionObject = manager.createGameObject( hashed_string( kSessionName ) );
@@ -258,10 +258,10 @@ namespace sw
         GameObject* pNet = manager.createGameObject( hashed_string( kNetSessionName ) );
         if ( pNet != nullptr )
             (void)pNet->addComponent<SequenceNetSessionComponent>();
-        return make_unique<SequenceNetSimSession>( world, _schedule );
+        return make_unique<SequenceNetSimulationSession>( world, _schedule );
     }
 
-    bool SequenceNetSimGame::activateTrigger( NetSimWorld& world, const utf8* triggerName, int32 playerNumber )
+    bool SequenceNetSimulationGame::activateTrigger( NetSimulationWorld& world, const utf8* triggerName, int32 playerNumber )
     {
         GameObjectManager&        manager        = world.getObjectManager();
         GameObject*               pTriggerObject = manager.findGameObjectByName( hashed_string( triggerName ) );
@@ -270,19 +270,19 @@ namespace sw
         return pTrigger != nullptr && pTrigger->activate( pPawn );
     }
 
-    SequencePlayerComponent* SequenceNetSimGame::findDirector( NetSimWorld& world, const utf8* directorName )
+    SequencePlayerComponent* SequenceNetSimulationGame::findDirector( NetSimulationWorld& world, const utf8* directorName )
     {
         GameObject* pDirector = world.getObjectManager().findGameObjectByName( hashed_string( directorName ) );
         return pDirector != nullptr ? pDirector->getComponent<SequencePlayerComponent>() : nullptr;
     }
 
-    SequenceNetSessionComponent* SequenceNetSimGame::findNetSession( NetSimWorld& world )
+    SequenceNetSessionComponent* SequenceNetSimulationGame::findNetSession( NetSimulationWorld& world )
     {
         GameObject* pNet = world.getObjectManager().findGameObjectByName( hashed_string( kNetSessionName ) );
         return pNet != nullptr ? pNet->getComponent<SequenceNetSessionComponent>() : nullptr;
     }
 
-    PlayerStateComponent* SequenceNetSimGame::findPlayerState( NetSimWorld& world, int32 playerNumber )
+    PlayerStateComponent* SequenceNetSimulationGame::findPlayerState( NetSimulationWorld& world, int32 playerNumber )
     {
         GameObject* pController = world.getObjectManager().findGameObjectByName( makeControllerName( playerNumber ) );
         return pController != nullptr ? pController->getComponent<PlayerStateComponent>() : nullptr;
@@ -294,6 +294,6 @@ namespace sw::editor
     namespace
     {
         /** @brief 이 확장 모듈이 로드된 동안 본보기 게임을 한 프로세스 재생의 게임 목록에 등록합니다. 실제 게임은 자기 모듈에서 같은 줄로 등록한다. */
-        const NetSimGameRegistrar s_sequenceNetSimRegistrar{ SequenceNetSimGame::kName, &SequenceNetSimGame::create };
+        const NetSimulationGameRegistrar s_sequenceNetSimulationRegistrar{ SequenceNetSimulationGame::kName, &SequenceNetSimulationGame::create };
     } // namespace
 } // namespace sw::editor

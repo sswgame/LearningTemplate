@@ -91,9 +91,6 @@ namespace sw
         return AssetIO::readWholeBinaryAsset( assetID, "가닥 그룸", [this, &assetID]( const vector<uint8>& bytes )
         { return readFromBytes( bytes.data(), bytes.size(), assetID.view() ); } );
     }
-} // namespace sw
 
-namespace sw
-{
     SW_SHARED_ASSET_CACHE( StrandGroom, StrandGroomAsset, StrandGroomAsset::kAssetType.withLoader( AssetTypeLoader::of<StrandGroomAsset>( MemoryTag::RenderCPU ) ) );
 } // namespace sw

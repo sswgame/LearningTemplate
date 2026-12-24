@@ -179,10 +179,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     bool StrandGroomImporter::readGroom( const vector<uint8>& bytes, string_view sourceLabel, StrandGroomAsset& outGroom )
     {
         using Internal = StrandGroomImporterInternal;

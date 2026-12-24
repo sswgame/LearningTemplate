@@ -32,10 +32,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _reach{ 0 }; ///< 들리는 칸 수
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 위성 위의 위협 하나입니다. 원정의 스폰 감독이 낸 번호로 묶입니다. */
     REFLECT()
     struct SW_KIT_API ScavengerThreat
