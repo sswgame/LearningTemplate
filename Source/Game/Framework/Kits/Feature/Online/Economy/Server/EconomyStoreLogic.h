@@ -43,17 +43,19 @@ namespace sw
 {
     class CurrencyCatalog;
     class OfferCatalog;
+    class ItemCatalog;
 
     /** @brief 구매 입력입니다. */
     struct EconomyPurchaseInput
     {
-        string           _offerID{};
-        string           _journalKey{}; ///< `LedgerJournalKey::makeFromIdempotency( makeAccountScope( 계정 ), 멱등 키 )`
-        uint64           _accountID{ 0 };
-        UnixMilliseconds _now{};
-        uint64           _randomRoll{ 0 }; ///< 확률 상품의 추첨 굴림. 서비스가 보안 난수로 채운다(클라이언트 값이 아니다)
-        int32            _count{ 1 };
-        uint8            _bRandomReady{ SW_FALSE }; ///< 난수를 채웠다. 거짓이면 확률 상품은 `kUnavailable` 이다
+        string             _offerID{};
+        string             _journalKey{}; ///< `LedgerJournalKey::makeFromIdempotency( makeAccountScope( 계정 ), 멱등 키 )`
+        uint64             _accountID{ 0 };
+        UnixMilliseconds   _now{};
+        uint64             _randomRoll{ 0 };         ///< 확률 상품의 추첨과 장비 개체의 id · 부옵션 굴림. 서비스가 보안 난수로 채운다(클라이언트 값이 아니다)
+        const ItemCatalog* _pItemCatalog{ nullptr }; ///< 상태가 있는 아이템(`ItemDef::hasInstanceData`)을 장비 개체로 발행한다. 없으면 아이템을 주는 상품은 카탈로그 읽기가 거절한다
+        int32              _count{ 1 };
+        uint8              _bRandomReady{ SW_FALSE }; ///< 난수를 채웠다. 거짓이면 확률 상품은 `kUnavailable` 이다
     };
 } // namespace sw
 

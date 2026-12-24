@@ -184,6 +184,8 @@ namespace sw
     {
         REFLECT_BODY();
 
+        static constexpr int32 kNoTransferLimit = -1; ///< `_transferLimit` 이 이 값이면 몇 번이든 넘긴다
+
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY()
@@ -229,12 +231,14 @@ namespace sw
         PROPERTY( Name = "rerollGold", Min = 0 )
         int32 _rerollGold{ 0 }; ///< 재설정 한 번의 게임 안 통화 비용
         PROPERTY( Name = "bound" )
-        bool                       _bBound{ false };      ///< 귀속. 버리거나 거래할 수 없다
-        vector<EvolutionDef>       _listEvolution{};      ///< 진화 분기(`<Evolve>`). 레벨 조건은 강화 단계다
-        vector<ItemOptionDef>      _listOption{};         ///< 부옵션 후보(`<Option id weight min max/>`)
-        ItemStackList              _salvage{};            ///< 분해하면 나오는 재료(`<Salvage item count/>`). 없으면 분해할 수 없다
-        vector<ItemFragmentSlot>   _listFragment{};       ///< 키트가 붙인 조각(`<Item>` 의 자식 원소, 형식마다 하나까지)
-        vector<ItemOpaqueFragment> _listOpaqueFragment{}; ///< 키트가 올라오지 않아 읽지 못한 조각의 원문
+        bool _bBound{ false }; ///< 귀속. 버리거나 거래할 수 없다
+        PROPERTY( Name = "transferLimit", Min = -1 )
+        int32                      _transferLimit{ kNoTransferLimit }; ///< 온라인 장비 개체가 다른 계정으로 넘어갈 수 있는 횟수(메이플스토리의 교환 가능 횟수)
+        vector<EvolutionDef>       _listEvolution{};                   ///< 진화 분기(`<Evolve>`). 레벨 조건은 강화 단계다
+        vector<ItemOptionDef>      _listOption{};                      ///< 부옵션 후보(`<Option id weight min max/>`)
+        ItemStackList              _salvage{};                         ///< 분해하면 나오는 재료(`<Salvage item count/>`). 없으면 분해할 수 없다
+        vector<ItemFragmentSlot>   _listFragment{};                    ///< 키트가 붙인 조각(`<Item>` 의 자식 원소, 형식마다 하나까지)
+        vector<ItemOpaqueFragment> _listOpaqueFragment{};              ///< 키트가 올라오지 않아 읽지 못한 조각의 원문
 
         /** @brief @p TFragment 조각입니다. 붙어 있지 않으면 nullptr 입니다. */
         template <typename TFragment>
@@ -251,6 +255,14 @@ namespace sw
         bool hasTagUnder( TagID parentTag ) const;
         bool hasEquipConditions() const { return _listEquipCondition.empty() == false; }
         bool isEquipment() const { return _equipSlot.empty() == false; }
+        /** @brief 한 개마다 상태(내구도 · 부옵션 · 칸 · 강화 · 진화 · 이전 횟수)가 생기면 true 입니다. 온라인 서버는 이런 아이템을 개수가 아니라 장비 개체로 발행합니다. */
+        bool hasInstanceData() const
+        {
+            const bool bGrows   = _enhanceTableID.empty() == false || _listEvolution.empty() == false;
+            const bool bFitted  = _listSocket.empty() == false || _optionCount > 0;
+            const bool bLimited = _maxDurability > 0.0f || _transferLimit >= 0;
+            return bGrows || bFitted || bLimited;
+        }
         /** @brief 이 장비의 어빌리티 칸 @p socket 에 @p socketed 를 끼울 수 있는 종류인지입니다. */
         bool canSocket( int32 socket, const ItemDef& socketed ) const;
         /** @brief 상점 비교 툴팁(WoW · 디아블로의 `+3` · `-1`)입니다. @p pCurrent 를 낀 자리에 이 아이템을 끼면 바뀌는 능력치를 "attack +3, armor -1" 꼴로 냅니다. 같으면 빈 글입니다. */

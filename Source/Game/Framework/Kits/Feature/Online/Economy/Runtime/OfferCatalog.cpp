@@ -225,6 +225,39 @@ namespace sw
         return nullptr;
     }
 
+    bool OfferCatalog::isEquipmentShapeValid( const OfferDef& def, const ItemCatalog* pItems )
+    {
+        // 환불 · 영수증 회수 · 선물은 지급 다리를 거꾸로 적는데, 이미 남에게 넘어간 개체는 거둘 수도 빚으로 둘 수도 없다
+        const auto findEquipment = [pItems]( const LedgerAssetID& assetID ) -> const ItemDef*
+        {
+            const ItemDef* pDef = assetID.getKind() == LedgerAssetKind::Item && pItems != nullptr ? pItems->find( hashed_string( assetID.getName() ) ) : nullptr;
+            return pDef != nullptr && pDef->hasInstanceData() ? pDef : nullptr;
+        };
+        int64 grantedCount = 0;
+        int64 dropCount    = 0;
+        bool  bEncodable   = true;
+        for ( const LedgerAssetAmount& grant : def._listGrant )
+        {
+            if ( findEquipment( grant._assetID ) == nullptr )
+                continue;
+            bEncodable = bEncodable && LedgerAssetID::makeItemInstance( grant._assetID.getName(), 1 ).has_value();
+            grantedCount += MathUtil::min( grant._amount, kMaxEquipmentPerPurchase + 1 );
+        }
+        for ( const OfferDrop& drop : def._listDrop )
+        {
+            if ( findEquipment( drop._assetID ) == nullptr )
+                continue;
+            bEncodable = bEncodable && LedgerAssetID::makeItemInstance( drop._assetID.getName(), 1 ).has_value();
+            dropCount  = MathUtil::max( dropCount, MathUtil::min( drop._amount, kMaxEquipmentPerPurchase + 1 ) );
+        }
+        if ( grantedCount == 0 && dropCount == 0 )
+            return true;
+        const int64 perPurchase = ( grantedCount + dropCount ) * def._maxCountPerPurchase;
+        const bool  bTakeBack   = def.isRealMoney() || def._refundDays > 0 || def._bGiftable;
+        const bool  bFits       = bEncodable && perPurchase <= kMaxEquipmentPerPurchase;
+        return bTakeBack == false && bFits;
+    }
+
     optional<string> OfferCatalog::findUndefinedAsset( const CurrencyCatalog& currencies, const ItemCatalog* pItems ) const
     {
         auto isUndefined = [&currencies, pItems]( const LedgerAssetID& assetID )
@@ -249,6 +282,13 @@ namespace sw
             {
                 if ( pUndefined == nullptr && isUndefined( drop._assetID ) )
                     pUndefined = &drop._assetID;
+            }
+            if ( pUndefined == nullptr && isEquipmentShapeValid( def, pItems ) == false )
+            {
+                StringBuilder<constant::buffer::kMax256> refusal;
+                refusal.appendFormat( "offer '%#' grants equipment it cannot issue (only a virtual-price offer without refundDays or giftable may, at most %# per purchase, id up to %# characters)", def._id,
+                                      kMaxEquipmentPerPurchase, LedgerAssetID::kMaxItemDefIDSize );
+                return refusal.toString();
             }
             if ( pUndefined == nullptr )
                 continue;

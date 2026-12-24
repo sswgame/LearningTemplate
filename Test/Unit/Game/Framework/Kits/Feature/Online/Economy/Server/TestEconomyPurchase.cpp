@@ -407,6 +407,51 @@ SW_TEST_CASE( EconomyPurchaseTest, EquipmentTransferLimit )
     SW_EXPECT_TRUE( handOver( kOtherAccount, kBuyer, "test/hand/2" ) == LedgerResult::Invalid );
 }
 
+/** @brief [EconomyPurchaseTest] 장비를 주는 상품은 서버가 개체를 발행한다 — 카탈로그의 상태를 싣고, 같은 멱등 키의 재시도는 둘째 개체를 만들지 않는다. 환불 · 선물 상품은 기동 검사가 거절한다 */
+SW_TEST_CASE( EconomyPurchaseTest, PurchaseIssuesEquipmentInstance )
+{
+    Fixture     fixture;
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText(
+        R"(<ItemCatalog><Item id="core" category="Armor" slot="Head" options="1" transferLimit="2"><Option id="power" min="7" max="7"/></Item></ItemCatalog>)", "test" ) );
+    OfferCatalog offers;
+    SW_REQUIRE_TRUE( offers.loadFromDetachedText( R"(<OfferCatalog><Offer id="core"><Price asset="cur.gem_paid" amount="1"/><Grant asset="item.core" amount="1"/></Offer></OfferCatalog>)", "test" ) );
+
+    EconomyPurchaseInput input;
+    input._offerID      = "core";
+    input._journalKey   = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( kBuyer ), 7, 1 );
+    input._accountID    = kBuyer;
+    input._now          = kNow;
+    input._pItemCatalog = &items;
+    input._randomRoll   = 0x1234;
+    input._bRandomReady = SW_TRUE;
+    EconomyPurchaseReply reply;
+    SW_REQUIRE_TRUE( EconomyStoreLogic::purchase( fixture.database, fixture.currencies, offers, input, reply ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( getBalanceOf( fixture.database, "item.core" ), int64( 0 ) ); // 수량이 아니라 개체로 들어간다
+    const LedgerBalance* pInstance = nullptr;
+    for ( const LedgerBalance& balance : reply._listBalance )
+    {
+        if ( balance._assetID.getKind() == LedgerAssetKind::ItemInstance )
+            pInstance = &balance;
+    }
+    SW_REQUIRE_TRUE( pInstance != nullptr );
+    LedgerItemState state;
+    SW_REQUIRE_TRUE( Ledger::readItem( fixture.database, pInstance->_assetID, state ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( int32( 2 ), state._transferLeft );
+    SW_REQUIRE_EQUAL( size_t( 1 ), state._listOption.size() );
+    SW_EXPECT_EQUAL( int32( 7 ), state._listOption[0]._value );
+
+    const uint64 hashAfterFirst = fixture.database.computeContentHash();
+    input._randomRoll           = 0x5678; // 재시도는 새 난수를 뽑는다
+    SW_EXPECT_TRUE( EconomyStoreLogic::purchase( fixture.database, fixture.currencies, offers, input, reply ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashAfterFirst );
+
+    SW_EXPECT_FALSE( offers.findUndefinedAsset( fixture.currencies, &items ).has_value() );
+    OfferCatalog gift;
+    SW_REQUIRE_TRUE( gift.loadFromDetachedText( R"(<OfferCatalog><Offer id="core" giftable="true"><Price asset="cur.gem_paid" amount="1"/><Grant asset="item.core" amount="1"/></Offer></OfferCatalog>)", "test" ) );
+    SW_EXPECT_TRUE( gift.findUndefinedAsset( fixture.currencies, &items ).has_value() );
+}
+
 /** @brief [EconomyPurchaseTest] 칸은 자산 종류 수다. 가득 차면 새 종류를 거절하고, 확장은 값을 한 번만 치르며 상한에서 거절한다 */
 SW_TEST_CASE( EconomyPurchaseTest, StashSlotsAndExpansion )
 {
