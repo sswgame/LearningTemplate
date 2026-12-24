@@ -132,6 +132,7 @@
   <Item id="blade_rune" name="Runed Blade" category="Weapon" slot="Weapon" visual="blade_skeleton" sockets="Gem,Gem" enhance="ForgeWeapon"><Stats attack="6"/><Salvage item="iron_shard" count="2"/></Item>
   <Item id="blade_master" name="Masterwork Blade" category="Weapon" slot="Weapon" visual="blade_skeleton" sockets="Gem,Gem" enhance="ForgeWeapon"><Stats attack="10"/><Salvage item="iron_shard" count="3"/></Item>
   <Item id="blade_cursed" name="Cursed Blade" category="Weapon" slot="Weapon" visual="blade_skeleton" enhance="Cursed"><Stats attack="4"/></Item>
+  <Item id="blade_stubborn" name="Stubborn Blade" category="Weapon" slot="Weapon" visual="blade_skeleton" enhance="Stubborn"><Stats attack="2"/></Item>
   <Item id="sigil_oath" name="Oath Sigil" category="Quest" bound="true"/>
   <Item id="gem_nova" name="Nova Gem" category="Material" socketKind="Gem" wornEffects="GE_GemNova"/>
   <Item id="gem_ward" name="Ward Gem" category="Material" socketKind="Gem" wornEffects="GE_GemWard"/>
@@ -143,7 +144,11 @@
   </EnhanceTable>
   <EnhanceTable id="ForgeWeapon">
     <Level success="1" gold="10"><Stats attack="3"/><Material item="iron_shard" count="1"/><Salvage item="iron_shard" count="1"/></Level>
-    <Level success="0.6" fail="Downgrade" gold="30"><Stats attack="8"/><Material item="iron_shard" count="2"/><Salvage item="iron_shard" count="2"/></Level>
+    <Level success="0.6" pity="0.1" fail="Downgrade" gold="30"><Stats attack="8"/><Material item="iron_shard" count="2"/><Salvage item="iron_shard" count="2"/></Level>
+  </EnhanceTable>
+  <!-- 고집 센 검 — 첫 강화는 반드시 실패하고 실패 누적이 다음 확률을 100% 로 올린다(누적 보정 시나리오). -->
+  <EnhanceTable id="Stubborn">
+    <Level success="0" pity="1"><Stats attack="4"/><Material item="iron_shard" count="1"/></Level>
   </EnhanceTable>
   <!-- 저주받은 검 — 거의 실패하고 실패하면 부서진다. -->
   <EnhanceTable id="Cursed">

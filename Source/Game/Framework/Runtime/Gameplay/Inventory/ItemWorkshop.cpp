@@ -17,6 +17,8 @@ namespace sw
     {
         struct ItemWorkshopInternal
         {
+            static constexpr float32 kPercent = 100.0f;
+
             /** @brief 대상이 없을 때의 까닭입니다. */
             static InventoryCommandResult explainMissingTarget( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot )
             {
@@ -266,6 +268,14 @@ namespace sw
         return pDef != nullptr ? bag.getCatalog().findEnhanceLevel( *pDef, pTarget->_enhanceLevel + 1 ) : nullptr;
     }
 
+    optional<float32> ItemWorkshop::findEnhanceChancePercent( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot )
+    {
+        const EnhanceLevelDef* const pLevel = findNextEnhanceLevel( bag, equipment, equipSlot, bagSlot );
+        if ( pLevel == nullptr )
+            return nullopt;
+        return pLevel->computeChance( findTarget( bag, equipment, equipSlot, bagSlot )->_enhanceFailCount ) * ItemWorkshopInternal::kPercent;
+    }
+
     InventoryCommandResult ItemWorkshop::evaluateEnhance( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot )
     {
         if ( findTarget( bag, equipment, equipSlot, bagSlot ) == nullptr )
@@ -292,7 +302,7 @@ namespace sw
         ItemWorkshopInternal::consumeMaterials( bag, level._materials, equipSlot.empty() ? bagSlot : InventoryCommand::kNoSlot );
 
         EnhanceResult result = EnhanceResult::Success;
-        if ( random.nextChance( level._success ) )
+        if ( random.nextChance( level.computeChance( updated._enhanceFailCount ) ) )
         {
             ++updated._enhanceLevel;
         }
@@ -305,6 +315,9 @@ namespace sw
         {
             result = level._fail == EnhanceFailResult::Destroy ? EnhanceResult::Destroyed : EnhanceResult::Kept;
         }
+
+        // 성공하면 누적을 비우고 실패하면 하나 더한다(파괴는 장비가 사라진다).
+        updated._enhanceFailCount = result == EnhanceResult::Success ? 0 : updated._enhanceFailCount + 1;
 
         if ( result == EnhanceResult::Destroyed )
         {

@@ -49,7 +49,7 @@ namespace sw
     class SW_GAME_API StorageVault
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "STVT", 1 }; ///< 1: 가방 슬롯에 진화 기록. 옛 판은 읽지 않는다
+        static constexpr FormatDesc kStateFormat{ "STVT", 2 }; ///< 2: 가방 슬롯에 강화 실패 누적. 옛 판은 읽지 않는다
 
         StorageVault( const ItemCatalog& catalog, const StorageVaultDesc& desc );
 

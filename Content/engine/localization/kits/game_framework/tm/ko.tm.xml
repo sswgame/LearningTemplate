@@ -20,6 +20,7 @@
 		<entry source="Disassemble item?" text="아이템을 분해할까요?" />
 		<entry source="Done." text="완료했습니다." />
 		<entry source="Drop how many?" text="몇 개를 버릴까요?" />
+		<entry source="Enhancement chance: {percent}%" text="강화 성공 확률: {percent}%" />
 		<entry source="Enhancement failed and the level dropped." text="강화에 실패해 단계가 내려갔습니다." />
 		<entry source="Enhancement failed. The level is unchanged."
 		       text="강화에 실패했습니다. 단계는 그대로입니다." />

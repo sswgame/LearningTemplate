@@ -131,6 +131,13 @@ namespace sw
         return pWorn->_enhanceLevel;
     }
 
+    optional<float32> CharacterEquipmentComponent::findBagEnhanceChance( int32 bagSlot ) const
+    {
+        if ( _bag.has_value() == false || _equipment.has_value() == false )
+            return nullopt;
+        return ItemWorkshop::findEnhanceChancePercent( *_bag, *_equipment, hashed_string{}, bagSlot );
+    }
+
     optional<int32> CharacterEquipmentComponent::findBagEnhanceLevel( int32 bagSlot ) const
     {
         const InventorySlot* const pItem = _bag.has_value() ? _bag->findFilledSlot( bagSlot ) : nullptr;
