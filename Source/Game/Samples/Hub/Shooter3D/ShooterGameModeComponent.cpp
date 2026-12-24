@@ -471,25 +471,24 @@ namespace sw
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
+        // 방금 터진 드럼통 · 설치물의 섬광과 플레이어 피해다(적과 다른 드럼통은 폭발이 때린다). 냈는지는 드럼통의 상태 칸이라 저장이 사이에 끼어도 한 번이다.
+        vector<const ExplosiveBarrelComponent*> listExploded;
+        for ( ExplosiveBarrelComponent* pBarrel : pManager->getComponentRegistry().getAll<ExplosiveBarrelComponent>() )
+        {
+            if ( pBarrel->consumeBlast() )
+                listExploded.push_back( pBarrel );
+        }
+        for ( const ExplosiveBarrelComponent* pBarrel : listExploded )
+        {
+            presentBlast( *pBarrel );
+        }
         size_t blockingCount = 0;
         for ( const ShooterBlockerComponent* pBlocker : pManager->getComponentRegistry().getAll<ShooterBlockerComponent>() )
         {
             blockingCount += pBlocker->isBlocking() ? 1u : 0u;
         }
-        if ( blockingCount == _listBox.size() )
-            return;
-        // 아직 상자가 있는데 터진 드럼통이 방금 터진 것이다. 적과 다른 드럼통은 드럼통이 때리고, 섬광과 플레이어 피해는 여기서 낸다.
-        vector<const ExplosiveBarrelComponent*> listExploded;
-        for ( const ExplosiveBarrelComponent* pBarrel : pManager->getComponentRegistry().getAll<ExplosiveBarrelComponent>() )
-        {
-            if ( pBarrel->hasExploded() && VectorUtil::containsBy<&ShooterArenaBox::_ownerID>( _listBox, pBarrel->getOwner().getObjectID() ) )
-                listExploded.push_back( pBarrel );
-        }
-        collectBoxes();
-        for ( const ExplosiveBarrelComponent* pBarrel : listExploded )
-        {
-            presentBlast( *pBarrel );
-        }
+        if ( blockingCount != _listBox.size() )
+            collectBoxes();
     }
 
     void ShooterGameModeComponent::presentBlast( const ExplosiveBarrelComponent& barrel )
@@ -937,6 +936,8 @@ namespace sw
         }
         if ( pAppearance != nullptr )
             pAppearance->setPreset( kind._preset.key(), seed );
+        if ( kindIndex == kInvaderKindIndex )
+            pEnemy->holdPosition(); // 저격수는 제자리에서 쏜다
         return pEnemy;
     }
 

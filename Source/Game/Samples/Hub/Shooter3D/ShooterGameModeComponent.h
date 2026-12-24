@@ -206,8 +206,6 @@ namespace sw
         void reportPlayerDamage( float32 amount );
         /** @brief 탄착과 총구 섬광 구 하나를 풀에서 꺼내 보입니다(게임 스레드). @p linearColor 는 선형 HDR 색이라 1 을 넘으면 빛난다. */
         void spawnEffect( const float3& position, float32 size, const float4& linearColor, Duration lifetimeSeconds );
-        /** @brief 터진 드럼통 · 설치물 @p barrel 의 섬광을 보이고 반경 안의 플레이어에게 거리 감쇠 피해를 줍니다(틱 뒤). */
-        void presentBlast( const ExplosiveBarrelComponent& barrel );
         /** @brief 탄도선 하나(@p from 에서 @p to 까지, 굵기 @p width 의 길쭉한 상자)를 풀에서 꺼내 보입니다(게임 스레드). 에디터 없이도 보입니다. 색은 `spawnEffect` 처럼 선형 HDR 이다. */
         void spawnTracer( const float3& from, const float3& to, float32 width, const float4& linearColor, Duration lifetimeSeconds );
 
@@ -323,8 +321,10 @@ namespace sw
         };
 
         void collectBoxes();
-        /** @brief 막는 소품이 사라졌거나 돌아왔으면 상자를 다시 모읍니다. 방금 터진 드럼통은 섬광을 내고 반경의 플레이어를 때립니다(게임 스레드). */
+        /** @brief 방금 터진 드럼통은 섬광을 내고 반경의 플레이어를 때리고, 막는 소품이 사라졌거나 돌아왔으면 상자를 다시 모읍니다(게임 스레드). */
         void refreshBoxes();
+        /** @brief 터진 드럼통 · 설치물 @p barrel 의 섬광을 보이고 반경 안의 플레이어에게 거리 감쇠 피해를 줍니다(틱 뒤). */
+        void presentBlast( const ExplosiveBarrelComponent& barrel );
         /** @brief 씬의 움직이는 바닥(`InterpToMovementComponent` 를 가진 상자 강체)을 이름 차례로 모읍니다 — 차례가 곧 복제하는 바닥 번호라 서버 · 클라이언트가 같아야 한다. */
         void collectFloors();
         /** @brief 이번 프레임의 바닥 걸음을 냅니다(`getFloorSteps`). */

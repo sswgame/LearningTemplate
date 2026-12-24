@@ -11,7 +11,6 @@
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
@@ -70,7 +69,7 @@ namespace sw
         if ( _killsToInvade > 0 && kills - _baseKillCount >= static_cast<uint32>( _killsToInvade ) )
             _invasion.call();
 
-        GameObject* const                  pObject = manager.resolveGameObject( _invader );
+        GameObject* const                  pObject = manager.resolveGameObject( pGame->findEnemyObject( _invaderNetID ) );
         const ShooterEnemyComponent* const pEnemy  = pObject != nullptr ? pObject->getComponent<ShooterEnemyComponent>() : nullptr;
         const WorldOrigin&                 origin  = manager.getWorldOrigin();
         const float3                       target  = origin.toAbsolute( pPlayer->getEyePosition() );
@@ -87,11 +86,10 @@ namespace sw
         const ShooterInvasionAction action = _invasion.step( _stepSeconds, bAlive, bInSight, _warning, _aim, _reload );
         if ( action == ShooterInvasionAction::Spawn )
         {
-            _invader                                      = pGame->spawnInvader( manager, AbsolutePosition{ target }, _invaderHealth, Internal::kInvaderSpeed );
-            GameObject* const                   pNew      = manager.resolveGameObject( _invader );
-            ShooterBodyMovementComponent* const pMovement = pNew != nullptr ? pNew->getComponent<ShooterBodyMovementComponent>() : nullptr;
-            if ( pMovement != nullptr )
-                _invaderHold = pMovement->suspend();
+            const GameObject* const            pNew     = manager.resolveGameObject( pGame->spawnInvader( manager, AbsolutePosition{ target }, _invaderHealth, Internal::kInvaderSpeed ) );
+            const ShooterEnemyComponent* const pInvader = pNew != nullptr ? pNew->getComponent<ShooterEnemyComponent>() : nullptr;
+            if ( pInvader != nullptr )
+                _invaderNetID = pInvader->getNetObjectID();
             else
                 _invasion._state = ShooterInvasionState::Resolved; // 세우지 못했다(이유는 감독이 남겼다) — 프레임마다 다시 시도하지 않는다
             return;
@@ -112,10 +110,9 @@ namespace sw
 
     void ShooterInvasionComponent::reset()
     {
-        _invasion  = ShooterInvasion{};
-        _invader   = GameObjectHandle{};
-        _shotCount = 0;
-        _invaderHold.reset();
+        _invasion                                   = ShooterInvasion{};
+        _invaderNetID                               = 0;
+        _shotCount                                  = 0;
         const ShooterGameModeComponent* const pGame = findGameMode<ShooterGameModeComponent>();
         _baseKillCount                              = pGame != nullptr ? pGame->getKillCount() : 0u;
     }

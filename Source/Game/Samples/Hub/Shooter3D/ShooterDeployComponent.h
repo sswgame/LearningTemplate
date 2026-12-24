@@ -17,6 +17,19 @@
 namespace sw
 {
     class GameObjectManager;
+    class ShooterEnemyComponent;
+
+    /** @brief 놓은 설치물 하나입니다. */
+    REFLECT()
+    struct ShooterPlacement
+    {
+        REFLECT_BODY();
+
+        PROPERTY( RuntimeState )
+        GameObjectHandle _object{};
+        PROPERTY( RuntimeState )
+        uint32 _corpseNetID{ 0 }; ///< 부비트랩을 건 적의 복제 객체 번호(0 은 없음)
+    };
 
     /**
      * @class ShooterDeployComponent
@@ -34,7 +47,6 @@ namespace sw
         explicit ShooterDeployComponent( GameObject& owner );
         ~ShooterDeployComponent() override = default;
 
-        void onBeginPlay() override;
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
@@ -42,28 +54,23 @@ namespace sw
         void clearPlacements();
 
         FUNCTION( Watch = "Shooter.CarryingBody", Tooltip = "True while the first shooter player carries an enemy body" )
-        bool isCarryingBody() const { return _carried.isValid(); }
+        bool isCarryingBody() const { return _carriedNetID != 0; }
 
         FUNCTION( Watch = "Shooter.MineCount", Tooltip = "Mines the first shooter player can still place" )
-        int32 getMineCount() const { return _mineLeft; }
+        int32 getMineCount() const { return _mineCapacity - _mineUsed; }
         FUNCTION( Watch = "Shooter.TripwireCount", Tooltip = "Tripwires the first shooter player can still place" )
-        int32 getTripwireCount() const { return _tripwireLeft; }
+        int32 getTripwireCount() const { return _tripwireCapacity - _tripwireUsed; }
 
     private:
-        struct Placement
-        {
-            GameObjectHandle _object;
-            GameObjectHandle _corpse; ///< 부비트랩이 걸린 적(없으면 빈 핸들)
-            bool             _bSpent{ false };
-        };
-
         void flushDeploy();
         /** @brief 발 앞 @p ahead m(곁에 시체가 있으면 시체)에 @p prefab 을 @p pName 으로 놓습니다. */
-        void deploy( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName, float32 ahead, int32& left );
+        void deploy( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName, float32 ahead, int32& used, int32 capacity );
         void stepPlacements( GameObjectManager& manager );
-        void releaseCorpse( GameObjectManager& manager, Placement& placement ) const;
-        /** @brief @p feet 에서 `_corpseReach` 안의 아직 아무도 쥐지 않은 시체입니다. 없으면 빈 핸들입니다. */
-        GameObjectHandle findCorpse( GameObjectManager& manager, const float3& feet ) const;
+        void releaseCorpse( GameObjectManager& manager, ShooterPlacement& placement ) const;
+        /** @brief 감독이 세운 적 가운데 복제 객체 번호가 @p netObjectID 인 적입니다. 없으면 nullptr 입니다. */
+        ShooterEnemyComponent* findEnemy( GameObjectManager& manager, uint32 netObjectID ) const;
+        /** @brief @p feet 에서 `_corpseReach` 안의 아직 아무도 쥐지 않은 시체입니다. 없으면 nullptr 입니다. */
+        ShooterEnemyComponent* findCorpse( GameObjectManager& manager, const float3& feet ) const;
         /** @brief 곁의 시체를 들거나, 들고 있으면 발밑에 내려놓습니다. */
         void toggleCarry( GameObjectManager& manager );
         /** @brief 든 시체를 플레이어 발밑에 내려놓습니다(들고 있지 않으면 아무것도 하지 않습니다). */
@@ -83,21 +90,20 @@ namespace sw
         PROPERTY( Category = "Deploy", DisplayName = "Corpse Reach", Min = 0.0, Units = m, Tooltip = "A dead enemy within this distance can be carried or takes the placed trap" )
         float32 _corpseReach{ 2.0f };
 
-        PROPERTY( Transient )
-        int32 _mineLeft{ 0 };
-        PROPERTY( Transient )
-        int32 _tripwireLeft{ 0 };
-
-        // shortcut: 놓은 것은 상태에 싣지 않는다 — 판 중간에 되살리면 사라진다. 저장이 필요해지면 `SpawnLifetime::Persistent` 로 세운다.
-        PROPERTY( Transient )
-        vector<Placement> _listPlacement;
+        // 남은 수 대신 쓴 수를 싣는다 — 첫 값을 `onBeginPlay` 에서 두면 읽은 값을 덮는다.
+        PROPERTY( RuntimeState )
+        int32 _mineUsed{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _tripwireUsed{ 0 };
+        PROPERTY( RuntimeState )
+        vector<ShooterPlacement> _listPlacement{};
         PROPERTY( Transient )
         uint8 _bMineRequested{ SW_FALSE };
         PROPERTY( Transient )
         uint8 _bTripwireRequested{ SW_FALSE };
         PROPERTY( Transient )
         uint8 _bCarryRequested{ SW_FALSE };
-        PROPERTY( Transient )
-        GameObjectHandle _carried{}; ///< 들고 있는 시체(없으면 빈 핸들)
+        PROPERTY( RuntimeState )
+        uint32 _carriedNetID{ 0 }; ///< 들고 있는 시체의 복제 객체 번호(0 은 없음)
     };
 } // namespace sw

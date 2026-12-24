@@ -7,6 +7,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/Data/Serialization/Serializer/PropertyConstraints.h"
 
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
@@ -110,6 +111,33 @@ SW_TEST_CASE( GimmickDamageHealthTest, RestoredBarrelStandsAgain )
     pBlast->stepOnce();
     SW_EXPECT_FALSE( pBlast->hasExploded() );
     SW_EXPECT_EQUAL( 0.0f, pBlast->getDamageTaken() );
+}
+
+/** @brief [GimmickDamageHealthTest] 터진 것을 거뒀는지는 저장을 왕복한다 — 거두기 전 저장은 읽은 뒤 한 번 거두고, 거둔 뒤 저장은 다시 거두지 않는다 */
+SW_TEST_CASE( GimmickDamageHealthTest, ConsumedBlastSurvivesSaveAndLoad )
+{
+    GameObjectManager manager;
+    GameObject*       pBarrel = manager.createGameObject( hashed_string( "Barrel" ) );
+    pBarrel->addComponent<SceneComponent>();
+    GimmickTriggerComponent*  pTrigger = pBarrel->addComponent<GimmickTriggerComponent>();
+    ExplosiveBarrelComponent* pBlast   = pBarrel->addComponent<ExplosiveBarrelComponent>();
+    SW_REQUIRE_TRUE( pTrigger != nullptr && pBlast != nullptr );
+    manager.beginPlay();
+    pTrigger->applyDamage( 50.0f );
+    pBlast->stepOnce();
+    SW_REQUIRE_TRUE( pBlast->hasExploded() );
+
+    for ( const bool bExpected : { true, false } )
+    {
+        vector<uint8> bytes;
+        SW_REQUIRE_TRUE( ObjectStateSerializer::save( pBarrel, bytes, ObjectSaveParams{ SerializePurpose::SaveGame } ) );
+        GameObject* pRestored = manager.createGameObject( hashed_string( "Restored" ) );
+        SW_REQUIRE_TRUE( ObjectStateSerializer::load( pRestored, bytes.data(), bytes.size(), ObjectLoadContext{ SerializePurpose::SaveGame } ) != 0 );
+        ExplosiveBarrelComponent* pLoaded = pRestored->getComponent<ExplosiveBarrelComponent>();
+        SW_REQUIRE_NOT_NULL( pLoaded );
+        SW_EXPECT_TRUE( pLoaded->consumeBlast() == bExpected );
+        (void)pBlast->consumeBlast();
+    }
 }
 
 /**

@@ -36,8 +36,8 @@ namespace sw
     ExplosiveBarrelComponent::ExplosiveBarrelComponent( GameObject& owner )
         : Component{ owner }
         , _bExploded{ SW_FALSE }
+        , _bBlastConsumed{ SW_FALSE }
         , _blastCenter{}
-        , _instigator{}
     {
     }
 
@@ -46,11 +46,20 @@ namespace sw
         GimmickTriggerComponent* pTrigger = getOwner().getComponent<GimmickTriggerComponent>();
         if ( pTrigger != nullptr )
             (void)pTrigger->consumeDamage(); // 아직 읽지 않은 피해는 앞 판의 것이다
-        _damageTaken   = 0.0f;
-        _bExploded     = SW_FALSE;
-        _fuseStepsLeft = constant::invalid_index::kInt32;
-        _instigator    = GameObjectHandle{};
+        _damageTaken    = 0.0f;
+        _bExploded      = SW_FALSE;
+        _bBlastConsumed = SW_FALSE;
+        _fuseStepsLeft  = constant::invalid_index::kInt32;
+        _instigator     = GameObjectHandle{};
         onStateApplied( true );
+    }
+
+    bool ExplosiveBarrelComponent::consumeBlast()
+    {
+        if ( _bExploded == SW_FALSE || _bBlastConsumed == SW_TRUE )
+            return false;
+        _bBlastConsumed = SW_TRUE;
+        return true;
     }
 
     void ExplosiveBarrelComponent::onStateApplied( bool /*bRestored*/ )

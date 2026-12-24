@@ -129,6 +129,8 @@ namespace sw
         bool isRemovable() const { return isDead() && _corpseGrip == ShooterCorpseGrip::Free && _phaseTime >= _corpse.toSecondsFloat32(); }
         /** @brief 아직 아무도 쥐지 않은 시체면 true 입니다. */
         bool isLooseCorpse() const { return isDead() && _corpseGrip == ShooterCorpseGrip::Free && isRemovable() == false; }
+        /** @brief 몸을 선 자리에 묶습니다(난입 저격수). 풀에 돌려줄 때 풉니다. 게임 스레드, 틱 밖. */
+        void holdPosition();
         /** @brief 시체에 부비트랩을 겁니다. 게임 스레드, 틱 밖. */
         void trapCorpse() { _corpseGrip = ShooterCorpseGrip::Trapped; }
         /** @brief 걸었던 부비트랩이 없어졌습니다. 옮기는 중인 시체에는 아무것도 하지 않습니다. 게임 스레드, 틱 밖. */
@@ -182,6 +184,7 @@ namespace sw
     private:
         Subscription _notifySubscription; ///< 애니메이션 알림 사건 구독(`handleAnimationNotify`)
         Subscription _bodySuspension;     ///< 쫓지 않는 동안의 몸 멈춤(`ShooterBodyMovementComponent::suspend`)
+        Subscription _positionHold;       ///< `holdPosition` 의 몸 멈춤. 감독이 몸을 세울 때마다 종류를 보고 다시 건다
         PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 코덱이 주고 `launchRestored` 가 아직 입히지 않은 상태. 열기는 `launchRestored`, 닫기는 풀 반환이다
         PROPERTY( Category = "Enemy", DisplayName = "Radius", Tooltip = "Capsule radius of the hit box and the body", Min = 0.0, Units = m )
@@ -250,7 +253,7 @@ namespace sw
         PROPERTY( Transient )
         uint8                  _bReplica : 1; ///< 네트 클라이언트의 복제 모습이다(규칙이 돌지 않는다). 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
         [[maybe_unused]] uint8 _reserved : 1;
-        PROPERTY( Transient )
+        PROPERTY( RuntimeState )
         ShooterCorpseGrip _corpseGrip{ ShooterCorpseGrip::Free };
 
     private:

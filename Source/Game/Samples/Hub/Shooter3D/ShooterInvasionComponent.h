@@ -6,12 +6,10 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -40,11 +38,17 @@ namespace sw
     };
 
     /** @brief 난입의 시간 규칙(예고 · 조준 · 다음 발까지)입니다. 씬을 모르는 값이라 따로 테스트한다. */
+    REFLECT()
     struct ShooterInvasion
     {
+        REFLECT_BODY();
+
+        PROPERTY( RuntimeState )
         ShooterInvasionState _state{ ShooterInvasionState::Dormant };
-        float32              _elapsed{ 0.0f }; ///< 예고 중이면 예고 경과, 판에 있으면 조준 경과(s)
-        float32              _reload{ 0.0f };  ///< 다음 조준까지 남은 시간(s)
+        PROPERTY( RuntimeState )
+        float32 _elapsed{ 0.0f }; ///< 예고 중이면 예고 경과, 판에 있으면 조준 경과(s)
+        PROPERTY( RuntimeState )
+        float32 _reload{ 0.0f }; ///< 다음 조준까지 남은 시간(s)
 
         /** @brief 난입을 부릅니다. 이미 부른 판에서는 아무것도 하지 않습니다. */
         void call()
@@ -145,16 +149,13 @@ namespace sw
         PROPERTY( Category = "Invasion", DisplayName = "Aim Line Color", Tooltip = "Linear HDR color of the aim line and the shot" )
         float4 _aimColor{ 6.0f, 0.2f, 0.2f, 1.0f };
 
-        // 난입은 상태에 싣지 않는다 — 판 중간에 되살리면 다시 처치 수를 센다(설치물과 같다).
-        PROPERTY( Transient )
+        PROPERTY( RuntimeState )
         ShooterInvasion _invasion{};
-        PROPERTY( Transient )
-        GameObjectHandle _invader{};
-        PROPERTY( Transient )
-        Subscription _invaderHold{}; ///< 저격수는 제자리에서 쏜다
-        PROPERTY( Transient )
+        PROPERTY( RuntimeState )
+        uint32 _invaderNetID{ 0 }; ///< 저격수의 복제 객체 번호(0 은 없음). 되살리면 감독이 몸을 새로 세워 핸들이 바뀐다
+        PROPERTY( RuntimeState )
         uint32 _baseKillCount{ 0 }; ///< 이 판을 연 때의 처치 수
-        PROPERTY( Transient )
+        PROPERTY( RuntimeState )
         int32 _shotCount{ 0 };
         PROPERTY( Transient )
         float32 _stepSeconds{ 0.0f };

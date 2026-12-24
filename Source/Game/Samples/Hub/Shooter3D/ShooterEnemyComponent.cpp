@@ -60,6 +60,7 @@ namespace sw
         : GameComponent{ owner }
         , _notifySubscription{}
         , _bodySuspension{}
+        , _positionHold{}
         , _restore{}
         , _replicaVelocity{ 0.0f, 0.0f, 0.0f }
         , _netObjectID{ 0 }
@@ -136,6 +137,8 @@ namespace sw
         _bLaunched        = SW_TRUE;
         GameObject& owner = getOwner();
         syncSceneTransform();
+        if ( _corpseGrip == ShooterCorpseGrip::Carried )
+            setMeshesVisible( false ); // 메시의 보임은 상태에 싣지 않는다 — 든 시체를 되살리면 다시 감춘다
         IHealthSource::notifyHealthChanged( _healthSourcePort, &getOwner(), true );
         // 걷기는 몸 이동(플레이어와 같은 코드)이 의도로 한다 — 빠르기는 웨이브마다 달라 걷기 빠르기로 넣는다. 내비메시 에이전트(SteerOnly)는 속도만 낸다:
         // 최고 속도가 걷기 빠르기와 같아야 AI 조종자가 낸 이동 축(속도 / 최고 속도)이 그 빠르기로 걷는다.
@@ -205,7 +208,15 @@ namespace sw
         _bHitEventMissingReported = SW_FALSE;
         _bReplica                 = SW_FALSE;
         _bodySuspension.reset();
+        _positionHold.reset();
         return SpawnStateReset::Reset;
+    }
+
+    void ShooterEnemyComponent::holdPosition()
+    {
+        ShooterBodyMovementComponent* pMovement = getOwner().getComponent<ShooterBodyMovementComponent>();
+        if ( pMovement != nullptr )
+            _positionHold = pMovement->suspend();
     }
 
     void ShooterEnemyComponent::releaseTrap()
