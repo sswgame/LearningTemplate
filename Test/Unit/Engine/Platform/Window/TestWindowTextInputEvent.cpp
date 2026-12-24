@@ -90,6 +90,7 @@ namespace
         void* getNativeHandle() const override { return nullptr; }
         void  applyTextInputWanted( bool /*bWanted*/ ) override {}
         void  applyTextInputArea( const WindowTextInputArea& /*area*/ ) override {}
+        void  applyMotionSensorWanted( bool /*bWanted*/ ) override {}
     };
 
     /** @brief 창 → 입력 관리자 → 글 콜백을 잇고 받은 글을 적어 둡니다. 실제 경로의 `App::onWindowMessage` · `processNativeEvent` 자리입니다. */

@@ -12,15 +12,15 @@
 #include "Core/Time/Countdown.h"
 
 #include "Engine/Platform/Input/Devices/GamepadDevice.h"
-#include "Engine/Platform/Input/Windows/DualSenseHidPad.h"
+#include "Engine/Platform/Input/Windows/HidGamepad.h"
 
 namespace sw
 {
     /**
      * @class XInputGamepadBackend
      * @brief Windows XInput API 로 하드웨어 게임패드를 폴링하고 진동을 보내는 `GamepadDevice` 의 백엔드입니다.
-     * @details 0 번 칸은 XInput 패드가 없으면 DualSense 를 HID 로 읽는다(자이로 포함).
-     * shortcut: DualSense 가 0 번 칸을 쥔 동안 새로 꽂은 XInput 0 번은 DualSense 를 뽑아야 잡힌다. 두 패드를 함께 쓰는 요청이 오면 칸 배정을 붙인다.
+     * @details 0 번 칸은 XInput 패드가 없으면 DualSense · DualShock 4 · Switch Pro 를 HID 로 읽는다(자이로 포함, `HidGamepad`).
+     * shortcut: HID 패드가 0 번 칸을 쥔 동안 새로 꽂은 XInput 0 번은 그 패드를 뽑아야 잡힌다. 두 패드를 함께 쓰는 요청이 오면 칸 배정을 붙인다.
      */
     class SW_API XInputGamepadBackend final : public IGamepadBackend
     {
@@ -33,12 +33,12 @@ namespace sw
         void               stopVibration() override;
 
     private:
-        void pollDualSense( GamepadDevice& pad );
+        void pollHidPad( GamepadDevice& pad, float32 deltaTime );
 
     private:
-        uint32          _userIndex;      ///< XInput 사용자 번호(패드 칸 번호와 같다)
-        RealCountdown   _reconnectTimer; ///< 끊긴 동안 다음에 물어볼 때까지 남은 시간(쉬면 첫 프레임에 바로 묻는다)
-        DualSenseHidPad _dualSense;
+        uint32        _userIndex;      ///< XInput 사용자 번호(패드 칸 번호와 같다)
+        RealCountdown _reconnectTimer; ///< 끊긴 동안 다음에 물어볼 때까지 남은 시간(쉬면 첫 프레임에 바로 묻는다)
+        HidGamepad    _hidPad;
     };
 } // namespace sw
 

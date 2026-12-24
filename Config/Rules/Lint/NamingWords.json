@@ -183,7 +183,8 @@
     "PlatformFileSystem": "파일 시스템은 업계 용어(언리얼 IPlatformFile, std::filesystem) — 프레임 시스템이 아니다",
     "_settings": "넷 플레이 프리셋(EditorNetPlayPreset)의 리플렉션 칸 — 직렬화 키 settings 가 사용자 프리셋 파일(LocalState/Editor)에 들어 있어 이름을 바꾸면 옛 파일을 못 읽는다(settings 범위 예외)",
     "SealThenOpenRoundTrips": "봉인 금고의 seal/open(복호) 왕복 테스트 — open 은 봉인 풀기이고 round trip 은 왕복이다(금지 구절 OpenRound 의 게임 라운드가 아니다)",
-    "pSortSpecs": "ImGui::TableGetSortSpecs 가 돌려주는 ImGuiTableSortSpecs — 바깥 API 의 낱말(spec 범위 예외)"
+    "pSortSpecs": "ImGui::TableGetSortSpecs 가 돌려주는 ImGuiTableSortSpecs — 바깥 API 의 낱말(spec 범위 예외)",
+    "supportedFields": "Emscripten 구조체 EmscriptenDeviceMotionEvent 의 칸 이름 — 바깥 API 의 철자(Fields 범위 예외)"
   },
   "_words": {
     "_comment": "낱말 표(word 규칙) — 모든 이름(형식 · 함수 · 멤버 · 상수 · 매크로 · 파일 · 폴더)의 모든 낱말(소문자, 숫자 · 한 글자 · 출력 인자 머리 out · inout 은 뺀다)이 a(업계 · 일반 용어) 나 b(게임 · 도메인) 에 있어야 한다. 새 낱말은 언리얼 · 유니티 · Godot 과 대조한 뒤 올린다. 업계 낱말이 따로 있는 조어는 올리지 않는다(지금 이름은 NamingWordsBaseline.json 의 word, 개명은 이름 전수 대조 목록).",
@@ -4213,6 +4214,7 @@
       "nimh",
       "nine",
       "ninja",
+      "nintendo",
       "ninth",
       "nits",
       "no",
@@ -5928,6 +5930,7 @@
       "shipping",
       "shlwapi",
       "shm",
+      "shock",
       "shoot",
       "shooter",
       "shooting",
@@ -6115,6 +6118,7 @@
       "solver",
       "some",
       "soname",
+      "sony",
       "soon",
       "sort",
       "sorted",

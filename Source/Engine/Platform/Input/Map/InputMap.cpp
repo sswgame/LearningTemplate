@@ -2201,16 +2201,30 @@ namespace sw
         const InputAccessibilitySettings& settings = getAccessibilitySettings();
         if ( settings._gyroMode == GyroAimMode::Off )
             return false;
-        const GamepadDevice* pPad = findBindingPad( binding );
-        if ( pPad == nullptr )
-            return false;
-        const InputSlot& hold          = binding._arrSlot[0];
-        const bool       bHoldRequired = settings._gyroMode == GyroAimMode::WhileAiming && hold._deviceKind == InputDeviceKind::Gamepad;
-        if ( bHoldRequired && pPad->isButtonDown( static_cast<GamepadButton>( hold._controlIndex ) ) == false )
-            return false;
+        const GamepadDevice* pPad          = findBindingPad( binding );
+        const InputSlot&     hold          = binding._arrSlot[0];
+        const bool           bHoldRequired = settings._gyroMode == GyroAimMode::WhileAiming && hold._deviceKind == InputDeviceKind::Gamepad;
+        // 조준 버튼은 패드 버튼이라 패드가 없으면 누를 수 없다 — 패드 없는 폰은 설정을 "늘" 로 두어야 기기 자이로가 돈다
+        if ( bHoldRequired )
+        {
+            // `_controlIndex` 는 게임패드 슬롯일 때만 버튼 번호라 여기 안에서 읽는다
+            const bool bHeld = pPad != nullptr && pPad->isButtonDown( static_cast<GamepadButton>( hold._controlIndex ) );
+            if ( bHeld == false )
+                return false;
+        }
+
+        // 기기 본체의 자이로(폰)는 패드 연결과 무관하게 0 번 칸에 실린다. 로컬 멀티의 사용자 맵에는 주지 않는다(누구의 기기인지 없다).
+        float3 rate = pPad != nullptr ? pPad->getGyro() : float3{};
+        if ( _userDevices.has_value() == false && binding._deviceIndex == 0 )
+        {
+            if ( const GamepadDevice* const pHostSlot = _pInput->getGamepad( 0 ) )
+            {
+                const float3 deviceRate = pHostSlot->getDeviceGyro();
+                rate                    = float3{ rate._x + deviceRate._x, rate._y + deviceRate._y, rate._z + deviceRate._z };
+            }
+        }
 
         // 마우스 이동과 같은 부호로 낸다(x 오른쪽 +, y 아래 +). 데드존은 두 성분의 크기에 건다.
-        const float3  rate = pPad->getGyro();
         const float2  turnRate{ rate._y, -rate._x };
         const float32 speed = MathUtil::sqrt( turnRate._x * turnRate._x + turnRate._y * turnRate._y );
         if ( speed <= binding._deadzone )

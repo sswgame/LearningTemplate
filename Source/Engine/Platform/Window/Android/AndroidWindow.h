@@ -12,6 +12,7 @@
 #include "Core/Container/string.h"
 
 #include "Engine/Platform/Input/Core/GamepadButton.h"
+#include "Engine/Platform/Window/Android/AndroidGyroSensor.h"
 #include "Engine/Platform/Window/CallbackInputWindow.h"
 #include "Engine/Platform/Window/PlatformInputEvent.h"
 
@@ -85,6 +86,8 @@ namespace sw
         void applyTextInputWanted( bool bWanted ) override;
         /** @brief 받지 않는다 — NativeActivity 에는 글 커서 자리를 입력기에 알리는 API 가 없다(GameTextInput 의 `setImeInsets` 자리). */
         void applyTextInputArea( const WindowTextInputArea& /*area*/ ) override {}
+        /** @brief 원하고 포커스가 있을 때만 기기 자이로 센서를 켭니다. */
+        void applyMotionSensorWanted( bool bWanted ) override;
 
     private:
         /** @brief 지금 표면 크기 · density · 안전 여백을 읽어 크기 콜백까지 맞춥니다(회전 · 크기 변경 · 표면 복귀). */
@@ -95,6 +98,8 @@ namespace sw
         [[nodiscard]] optional<uint32> findOrAssignGamepadSlot( int32 deviceId );
         /** @brief 지금 붙은 패드 장치를 JNI 로 읽어 칸과 대조합니다 — 사라진 장치는 끊김, 새 장치는 연결을 알린다(`processMessages` 가 주기적으로). */
         void syncGamepadDevices();
+        /** @brief 모인 자이로 표본의 평균을 화면 회전과 함께 `DeviceGyro` 입력 하나로 싣습니다(표본이 없으면 싣지 않는다). */
+        void queueDeviceGyro();
         /** @brief 패드 장치의 키 이벤트를 칸에 실어 보냅니다. 패드 장치가 아니면 false 입니다(키보드 길로 간다). */
         [[nodiscard]] bool queueGamepadKey( AInputEvent* pEvent );
         /** @brief 패드 · 조이스틱 장치의 축 이벤트를 칸에 실어 보냅니다. 그런 장치가 아니면 false 입니다(손가락 길로 간다). */
@@ -113,6 +118,8 @@ namespace sw
         int32                        _arrGamepadDeviceID[kMaxGamepadSlot]; ///< 칸마다 붙은 입력 장치 번호(-1 이면 빈 칸)
         uint32                       _gamepadScanCountdown;                ///< 다음 장치 대조까지 남은 메시지 처리 수
         unique_ptr<AndroidInputView> _pInputView;                          ///< 입력기 조합을 받는 Java 뷰의 짝(창이 선 동안)
+        AndroidGyroSensor            _gyroSensor;
+        int32                        _displayQuarterTurns; ///< `Display.getRotation`(0 ~ 3)
     };
 } // namespace sw
 

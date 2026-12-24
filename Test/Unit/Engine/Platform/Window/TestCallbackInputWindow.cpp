@@ -21,6 +21,7 @@ namespace
     {
     public:
         uint32 _wantedChangeCount{ 0 };
+        uint32 _motionChangeCount{ 0 };
 
         bool              initializeWindow( const utf8* /*pTitle*/, uint32 /*width*/, uint32 /*height*/ ) override { return true; }
         void              destroy() override {}
@@ -45,6 +46,7 @@ namespace
         void* getNativeHandle() const override { return nullptr; }
         void  applyTextInputWanted( bool /*bWanted*/ ) override { ++_wantedChangeCount; }
         void  applyTextInputArea( const WindowTextInputArea& /*area*/ ) override {}
+        void  applyMotionSensorWanted( bool /*bWanted*/ ) override { ++_motionChangeCount; }
     };
 } // namespace
 
@@ -132,6 +134,22 @@ SW_TEST_CASE( CallbackInputWindowTest, TextInputRequestReachesPlatform )
     SW_EXPECT_EQUAL( 1u, window._wantedChangeCount );
     window.requestTextInput( WindowTextInputClient::Editor, false );
     SW_EXPECT_EQUAL( 2u, window._wantedChangeCount );
+}
+
+/**
+ * @brief [CallbackInputWindowTest] 기기 자이로 요청은 값이 바뀔 때만 플랫폼(`applyMotionSensorWanted`)에 닿는다 — 입력 관리자가 매 프레임 같은 값을 보낸다. 처음 값(원하지 않음)은 닿지 않는다.
+ */
+SW_TEST_CASE( CallbackInputWindowTest, MotionSensorRequestReachesPlatformOnChange )
+{
+    FakeCallbackWindow window;
+    window.requestMotionSensor( false );
+    SW_EXPECT_EQUAL( 0u, window._motionChangeCount );
+    window.requestMotionSensor( true );
+    window.requestMotionSensor( true );
+    SW_EXPECT_EQUAL( 1u, window._motionChangeCount );
+    window.requestMotionSensor( false );
+    SW_EXPECT_EQUAL( 2u, window._motionChangeCount );
+    SW_EXPECT_FALSE( window.isMotionSensorWanted() );
 }
 
 /**
