@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/optional.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/Name/hashed_string.h"
@@ -14,6 +14,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
 

@@ -234,28 +234,38 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _bodyFoundCount{ 0 };
 
-        // PROPERTY 가 없는 아래 칸은 저장하지 않는다 — `startGame` 이 처음 값으로 둔다.
+        // `Transient` 칸은 저장하지 않는다 — `startGame` 이 처음 값으로 둔다.
         // shortcut: 날던 무기 · 장치 연료 · 대사 대기는 싣지 않아 전투 중 키 복원 뒤 무기는 손에, 연료는 가득이다. 던지기 중 리플레이 키가 어긋나면 `ReturningWeapon` · `GadgetSlot` 에 상태 칸을 단다.
         BoundAssetRef<RecipeCatalog>   _pRecipes;
         BoundAssetRef<HapticEffectDef> _pHitHaptic;
         BoundAssetRef<HapticEffectDef> _pMetalHaptic;
         BoundAssetRef<HapticEffectDef> _pWoodHaptic;
-        unique_ptr<Crafter>            _pCrafter;
-        ReturningWeapon                _weapon;
-        BarkBoard                      _barkBoard;
-        ListenSense                    _listenSense;
-        GadgetSlot                     _gadget;
-        VelmoraHeroCommand             _command;
-        vector<ActionCombatRoomEnemy>  _listEnemy; ///< 걸음마다 다시 채우는 룸의 적
-        vector<float2>                 _listHeardPosition;
+        PROPERTY( Transient )
+        unique_ptr<Crafter> _pCrafter;
+        PROPERTY( Transient )
+        ReturningWeapon _weapon;
+        PROPERTY( Transient )
+        BarkBoard _barkBoard;
+        PROPERTY( Transient )
+        ListenSense _listenSense;
+        PROPERTY( Transient )
+        GadgetSlot _gadget;
+        PROPERTY( Transient )
+        VelmoraHeroCommand _command;
+        PROPERTY( Transient )
+        vector<ActionCombatRoomEnemy> _listEnemy; ///< 걸음마다 다시 채우는 룸의 적
+        PROPERTY( Transient )
+        vector<float2> _listHeardPosition;
         PROPERTY( RuntimeState )
         vector<uint32> _listNewlyAwake{}; ///< 다음 걸음에 외칠 적
         PROPERTY( RuntimeState )
         Countdown _finisherShot{};
         PROPERTY( RuntimeState )
-        Countdown     _upgrading{};
+        Countdown _upgrading{};
+        PROPERTY( Transient )
         hashed_string _lineID;
-        int32         _awakeCount;
+        PROPERTY( Transient )
+        int32 _awakeCount;
         PROPERTY( RuntimeState )
         uint8 _bFightSeen : 1; ///< 이 싸움의 적을 이미 처음 상태로 두었다
         PROPERTY( RuntimeState )

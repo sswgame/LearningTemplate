@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/KickShellComponent.h"
 
-#include "Core/Container/VectorUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -26,7 +26,6 @@ namespace sw
     KickShellComponent::KickShellComponent( GameObject& owner )
         : Component{ owner }
         , _listTagged{}
-        , _listInside{}
     {
     }
 
@@ -142,15 +141,15 @@ namespace sw
         pManager->getTagIndex().findObjectsWithTags( _touchTags, _listTagged );
         for ( GameObject* const pOther : _listTagged )
         {
-            const uint64 id = pOther->getObjectID();
+            const GameObjectHandle handle = pOther->getHandle();
             if ( isWithin( *pOther ) == false )
             {
-                (void)VectorUtil::removeSingleSwap( _listInside, id );
+                (void)VectorUtil::removeSingleSwap( _listInside, handle );
                 continue;
             }
-            if ( VectorUtil::contains( _listInside, id ) )
+            if ( VectorUtil::contains( _listInside, handle ) )
                 continue;
-            _listInside.push_back( id );
+            _listInside.push_back( handle );
             touch( *pOther );
         }
     }

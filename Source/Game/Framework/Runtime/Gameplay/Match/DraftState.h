@@ -11,7 +11,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/string.h"
 
 namespace sw
 {

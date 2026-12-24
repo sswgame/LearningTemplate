@@ -73,7 +73,7 @@ namespace sw
         int32 _blockerCount{ 0 };
         PROPERTY( RuntimeState, Category = "Payload", DisplayName = "Reached End", Tooltip = "Runtime" )
         uint8 _bReachedEnd : 1;
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Units = s )
         Duration _idleTime{};
         PROPERTY( RuntimeState )
         float3 _startPosition{}; ///< 월드 원점 0 기준
