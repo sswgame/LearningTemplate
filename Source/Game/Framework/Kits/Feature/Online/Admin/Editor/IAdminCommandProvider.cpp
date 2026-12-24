@@ -16,6 +16,13 @@ namespace sw::editor
         struct AdminCommandProviderInternal
         {
             static constexpr int64 kSeedPlayerGold = 100;
+            /** @brief 메모리 제공자의 제재 등급 표입니다. 서버는 키트 설정에서 읽는다. */
+            static constexpr AdminSanctionRoleTable kSanctionRole = makeKeyedEnumTable<ServiceSanctionKind, AdminRole>( {
+                {ServiceSanctionKind::ChatMute,  AdminRole::Support},
+                { ServiceSanctionKind::Suspend, AdminRole::Operator},
+                {     ServiceSanctionKind::Ban,    AdminRole::Super},
+                {ServiceSanctionKind::MatchBan, AdminRole::Operator},
+            } );
 
             static void deliver( const AdminClient::ReplyDelegate& onReply, uint16 method, const NetIdempotencyKey& key, uint16 errorCode, const AdminReply& reply )
             {
@@ -78,6 +85,7 @@ namespace sw::editor
         , _listRecorded{}
         , _now{ now }
         , _actingRole{ AdminRole::Operator }
+        , _sanctionRole{ AdminCommandProviderInternal::kSanctionRole }
     {
         FakeAdminAccount playerOne;
         playerOne._accountID   = kSeedPlayerID;
@@ -134,7 +142,7 @@ namespace sw::editor
 
     AdminServiceResult FakeAdminProvider::execute( uint16 method, const AdminRequest& request, AdminReply& outReply )
     {
-        const AdminRole required = AdminProtocol::getRequiredRole( method, request._sanctionKind );
+        const AdminRole required = AdminProtocol::getRequiredRole( method, request._sanctionKind, _sanctionRole );
         if ( AdminProtocol::isRoleAllowed( _actingRole, required ) == false )
             return AdminServiceResult::fail( OnlineError::kForbidden );
         if ( AdminProtocol::Table::needsIdempotencyKey( method ) && AdminProtocol::isMemoValid( request._memo ) == false )

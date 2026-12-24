@@ -16,6 +16,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Diagnostics/Automation/IAutomationStepContext.h"
 
+#include "Engine/Platform/Input/Devices/GamepadDevice.h"
 #include "Engine/Platform/Input/IInputDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
@@ -198,6 +199,17 @@ namespace sw
                         // 슬롯: 0 음 · 1 양
                         if ( valueX != 0.0f )
                             bOk = script.addTap( first, pBinding->_arrSlot[valueX < 0.0f ? 0 : 1], frames );
+                        break;
+                    }
+                    case BindingKind::GamepadGyro2D:
+                    {
+                        // 값은 도/초이고 방향은 마우스와 같다(x 오른쪽, y 아래). 조준 버튼이 걸린 바인딩은 그 버튼을 함께 누른다.
+                        const uint8 pad = pBinding->_deviceIndex;
+                        script.addGamepadConnection( first, pad );
+                        script.addGamepadAxisHold( first, frames, static_cast<uint16>( GamepadDevice::Axis::GyroYaw ), valueX, pad );
+                        script.addGamepadAxisHold( first, frames, static_cast<uint16>( GamepadDevice::Axis::GyroPitch ), -valueY, pad );
+                        if ( pBinding->_arrSlot[0]._deviceKind == InputDeviceKind::Gamepad )
+                            bOk = script.addTap( first, pBinding->_arrSlot[0], frames );
                         break;
                     }
                     default:

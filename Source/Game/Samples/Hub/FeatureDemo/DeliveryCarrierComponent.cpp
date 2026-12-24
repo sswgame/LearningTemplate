@@ -17,5 +17,3 @@ namespace sw
         return DeliveryCarrierDef{ getOwnerName(), _walkSpeed, _runSpeed, _runImpact };
     }
 } // namespace sw
-
-#include "DeliveryCarrierComponent.cpp.gen.inl"

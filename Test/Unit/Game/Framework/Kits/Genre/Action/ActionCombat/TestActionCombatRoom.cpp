@@ -1013,4 +1013,37 @@ SW_TEST_CASE( ActionCombatRoomTest, FacingFromOffsetPicksTheDominantAxis )
     SW_EXPECT_TRUE( sw::FacingDirectionInfo::fromOffset( 0.0f, 0.0f ) == sw::FacingDirection::Right );
 }
 
+/**
+ * @brief [ActionCombatRoomTest] 붙잡히거나 알아채지 못한 적은 걷지 않고, 상자 밖 타격은 죽은 적에게 다시 들어가지 않는다
+ */
+SW_TEST_CASE( ActionCombatRoomTest, HeldAndDormantEnemiesStandAndStrikesKill )
+{
+    RoomBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    sw::game::ScopedGameScope scopedScope( bench._scope );
+    sw::ActionCombatRoom      room;
+    room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
+    sw::ActionCombatRoomLayout layout;
+    layout._listHallSpawn = { sw::ActionCombatRoomSpawnDef{ kWalker, sw::float2{ 5.0f, 0.0f } }, sw::ActionCombatRoomSpawnDef{ kWalker, sw::float2{ -5.0f, 0.0f } } };
+    room.setLayout( layout );
+    room.startHall();
+    room.holdEnemy( 0, sw::Duration::fromSeconds( 1 ) );
+    room.setEnemyDormant( 1, true );
+    (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput() );
+
+    sw::vector<sw::ActionCombatRoomEnemy> listEnemy;
+    room.collectEnemies( listEnemy );
+    SW_REQUIRE_TRUE( listEnemy.size() == 2 );
+    SW_EXPECT_NEAR( 5.0f, listEnemy[0]._position._x, kRoomTolerance );
+    SW_EXPECT_NEAR( -5.0f, listEnemy[1]._position._x, kRoomTolerance );
+    SW_EXPECT_TRUE( listEnemy[0]._bHeld );
+    SW_EXPECT_TRUE( listEnemy[1]._bDormant );
+
+    sw::ActionCombatRoomFrameResult result;
+    SW_EXPECT_TRUE( room.strikeEnemy( 0, 1000.0f, result ) );
+    SW_EXPECT_TRUE( room.strikeEnemy( 0, 1000.0f, result ) == false );
+    SW_EXPECT_TRUE( result._listDefeatedMonster.size() == 1 );
+    SW_EXPECT_TRUE( room.getAliveEnemyCount() == 1 );
+}
+
 SW_TEST_FILE_END()

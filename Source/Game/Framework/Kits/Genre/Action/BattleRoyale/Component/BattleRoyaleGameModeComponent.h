@@ -443,7 +443,8 @@ namespace sw
         PROPERTY( Transient, ReadOnly, Watch = "BattleRoyale.StepsHeard", Tooltip = "Footsteps the player heard" )
         int32 _stepsHeard{ 0 };
         PROPERTY( Transient, ReadOnly, Watch = "BattleRoyale.SeasonXP", Tooltip = "Battle pass experience this match gave" )
-        int32               _seasonXP{ 0 };
+        int32 _seasonXP{ 0 };
+        PROPERTY( Transient )
         BattleRoyaleCommand _command{}; ///< 누른 채인 값과 다음 걸음이 쓸 누름 — 클라이언트 입력이라 싣지 않는다
         PROPERTY( Transient )
         uint8 _bFireQueued : 1; ///< 다음 걸음이 쓸 사격 누름(반자동 총)

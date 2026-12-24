@@ -27,4 +27,8 @@
 		<bind source="Key" code="K"/>
 		<bind source="Gamepad" code="B"/>
 	</action>
+	<action name="Kart.Guard" layer="KartRacing" trigger="Down">
+		<bind source="Key" code="G"/>
+		<bind source="Gamepad" code="LeftShoulder"/>
+	</action>
 </InputMap>

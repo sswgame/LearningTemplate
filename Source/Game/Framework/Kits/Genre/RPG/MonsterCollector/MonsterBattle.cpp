@@ -610,7 +610,7 @@ namespace sw
         for ( int32 slot = 0; slot < _slotCount; ++slot )
         {
             if ( isStanding( computePosition( foeTeam, slot ) ) )
-                applyStatChange( computePosition( foeTeam, slot ), pTrait->_stat, pTrait->_stages );
+                applyStatChange( computePosition( foeTeam, slot ), pTrait->_changedStat, pTrait->_stages );
         }
     }
 

@@ -192,9 +192,14 @@ namespace sw
             SW_LOG_INFO_ID( "FarmLife.MineDescended", "[Farm] %#층으로 내려갔다", _state._mineFloor );
             return true;
         }
-        FarmGameModeComponent* const pFarm   = getOwner().getComponent<FarmGameModeComponent>();
-        const bool                   bNoRock = pFarm == nullptr || _state._rocksBroken >= mine._rocksPerFloor;
-        if ( bNoRock || pFarm->tryUseStamina( mine._stamina ) == false )
+        FarmGameModeComponent* const    pFarm   = getOwner().getComponent<FarmGameModeComponent>();
+        const GameStateComponent* const pState  = GameStateComponent::findOnOwner( *this );
+        const bool                      bNoRock = pFarm == nullptr || pState == nullptr || _state._rocksBroken >= mine._rocksPerFloor;
+        if ( bNoRock )
+            return false;
+        const bool  bSharp = _sharpPickaxeFlag.isValid() && pState->getFlags().hasFlag( _sharpPickaxeFlag );
+        const int32 cost   = bSharp ? ( mine._stamina + 1 ) / 2 : mine._stamina;
+        if ( pFarm->tryUseStamina( cost ) == false )
             return false;
         const optional<FarmRockHit> hit = _state.hitRock( *_pLife, day, _seed );
         if ( hit.has_value() == false )
@@ -230,17 +235,30 @@ namespace sw
         const GameStateComponent* const           pState      = GameStateComponent::findOnOwner( *this );
         ReputationComponent* const                pReputation = findOnPlayerState<ReputationComponent>();
         Inventory* const                          pBag        = findBag();
-        const bool                                bNoScene    = pVillage == nullptr || pState == nullptr;
-        const bool                                bNoOwner    = pBag == nullptr || pReputation == nullptr;
-        const bool                                bMissing    = bNoScene || bNoOwner;
-        if ( bMissing || pReputation->isOpen() == false )
+        if ( pBag == nullptr )
             return false;
-        const optional<hashed_string> npc = pVillage->findVillagerNear( position );
+        const optional<hashed_string> npc = pVillage != nullptr ? pVillage->findVillagerNear( position ) : optional<hashed_string>{};
         if ( npc.has_value() == false )
+            return eatHeld( *pBag );
+        const bool bNoOwner = pState == nullptr || pReputation == nullptr;
+        if ( bNoOwner || pReputation->isOpen() == false )
             return false;
         const FarmGiftResult result = _state.give( _pLife->getFamily(), *npc, _state._heldItem, pReputation->requireReputation(), *pBag, pState->getClock().getDay() );
         SW_LOG_INFO_ID( "FarmLife.Gift", "[Farm] %# 에게 %#: %#", npc->c_str(), _state._heldItem.c_str(), getEnumName( result ) );
         return result != FarmGiftResult::Refused;
+    }
+
+    bool FarmLifeGameModeComponent::eatHeld( Inventory& bag )
+    {
+        FarmGameModeComponent* const pFarm = getOwner().getComponent<FarmGameModeComponent>();
+        if ( pFarm == nullptr )
+            return false;
+        const optional<int32> stamina = FarmLifeState::eat( *_pLife, _state._heldItem, bag );
+        if ( stamina.has_value() == false )
+            return false;
+        pFarm->restoreStamina( *stamina );
+        SW_LOG_INFO_ID( "FarmLife.Ate", "[Farm] %# 을(를) 먹었다 (기력 +%#)", _state._heldItem.c_str(), *stamina );
+        return true;
     }
 
     void FarmLifeGameModeComponent::cycleHeld()
@@ -274,7 +292,7 @@ namespace sw
 
     int32 FarmLifeGameModeComponent::getProjectsDone() const
     {
-        if ( _pLife == false )
+        if ( _pLife == nullptr )
             return 0;
         int32 count = 0;
         for ( const FarmProjectDef& project : _pLife->getProjects() )
@@ -288,6 +306,14 @@ namespace sw
     {
         Inventory* const pBag = findBag();
         return pBag != nullptr && pBag->addItem( itemID, count ) == count;
+    }
+
+    bool FarmLifeGameModeComponent::holdItem( const hashed_string& itemID )
+    {
+        if ( findItemCount( itemID ) <= 0 )
+            return false;
+        _state._heldItem = itemID;
+        return true;
     }
 
     bool FarmLifeGameModeComponent::gotoSpot( const hashed_string& spotID )

@@ -19,6 +19,8 @@
 
 SW_TEST_FILE_BEGIN( TestDebugHUDSectionLines )
 
+using namespace sw;
+
 SW_TEST_CASE( DebugStats, FilterAndFileName )
 {
     SW_EXPECT_TRUE( DebugHUDSectionLines::matchesFilter( "sublevels total", "" ) );

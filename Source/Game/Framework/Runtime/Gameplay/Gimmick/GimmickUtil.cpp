@@ -14,6 +14,8 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/TagIndex.h"
+#include "Engine/World/Physics/Component/CharacterControllerComponent.h"
+#include "Engine/World/Physics/Component/RigidBodyComponent.h"
 #include "Engine/World/Physics/Field/ForceFieldSubsystem.h"
 #include "Engine/World/Physics/Lattice/LatticeDeformComponent.h"
 #include "Engine/World/Physics/Smoke/SmokeHoleSubsystem.h"
@@ -49,6 +51,23 @@ namespace sw
                     pComp->setActive( bActive );
             }
         } );
+    }
+
+    optional<float3> GimmickUtil::findBodyVelocity( const GameObject& object )
+    {
+        if ( const RigidBodyComponent* const pBody = object.getComponent<RigidBodyComponent>() )
+            return pBody->getLinearVelocity();
+        if ( const CharacterControllerComponent* const pCharacter = object.getComponent<CharacterControllerComponent>() )
+            return pCharacter->getVelocity();
+        return nullopt;
+    }
+
+    void GimmickUtil::launchBody( GameObject& object, const float3& velocity )
+    {
+        if ( RigidBodyComponent* const pBody = object.getComponent<RigidBodyComponent>() )
+            pBody->setLinearVelocity( velocity );
+        else if ( CharacterControllerComponent* const pCharacter = object.getComponent<CharacterControllerComponent>() )
+            pCharacter->launch( velocity );
     }
 
     void GimmickUtil::setInteractableEnabled( GameObject& object, bool bEnabled )

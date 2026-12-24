@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  벨모라 카메라. follow 는 비스듬히 위에서 플레이어를 따라가고 finisher 는 처형 때 낮게 다가간다. 기본 블렌드는 컷이지만 디렉터의 원테이크 길이(_oneTakeBlend)가
+  모든 전환을 블렌드로 바꿔 컷 없이 이어진다.
+-->
+<CameraPresetCatalog>
+	<DefaultBlend curve="Cut" duration="0" />
+	<Preset id="follow">
+		<View mode="Fixed" offset="0,14,-10" yaw="0" pitch="54.46" />
+		<Lens fieldOfViewY="40.107045" nearPlane="0.1" farPlane="120" />
+	</Preset>
+	<Preset id="finisher">
+		<View mode="Fixed" offset="0,6,-5" yaw="0" pitch="48" />
+		<Lens fieldOfViewY="36" nearPlane="0.1" farPlane="120" />
+	</Preset>
+</CameraPresetCatalog>

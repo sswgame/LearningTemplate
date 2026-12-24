@@ -11,7 +11,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Diagnostics/Telemetry/TelemetryEvent.h"
 #include "Engine/Diagnostics/Telemetry/TelemetrySubsystem.h"
@@ -556,7 +555,7 @@ namespace sw
         if ( bSwitchRequired )
             frame._switchDirection = intent._arrAnalog[*analogIndex] > 0.0f ? 1 : -1;
 
-        const InputSubsystem* pInput = engine::findSubsystem<InputSubsystem>();
+        const InputSubsystem* pInput = game::findSubsystem<InputSubsystem>();
         frame._bGamepad              = pInput != nullptr && pInput->getActiveGlyphStyle() != InputGlyphStyle::KeyboardMouse;
 
         vector<LockOnCandidate> listCandidate;

@@ -103,6 +103,11 @@
 				<item>game/data/monster_collector/glade.monstercollector.xml</item>
 			</origins>
 		</entry>
+		<entry key="An alcoholic drink." source="An alcoholic drink." context="Item description">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Another player wins" source="Another player wins" context="TextWidget._text">
 			<origins>
 				<item>game/ui/party_arena/hud.ui.xml</item>
@@ -238,6 +243,11 @@
 		<entry key="Buy more while open (J)" source="Buy more while open (J)" context="TextWidget._text">
 			<origins>
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Can of Beer" source="Can of Beer" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Card cost" source="Card cost" context="TextWidget._text">
@@ -635,6 +645,26 @@
 		<entry key="Howler Oil" source="Howler Oil" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Hub.RemovedForAbuse" source="You were removed from the room for abusive behavior.">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/HubOnlineFlow.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Hub.RemovedForCheating" source="You were removed from the room for cheating.">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/HubOnlineFlow.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Hub.RemovedForIdling" source="You were removed from the room for being idle.">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/HubOnlineFlow.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Hub.RemovedForOther" source="You were removed from the room.">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/HubOnlineFlow.cpp</item>
 			</origins>
 		</entry>
 		<entry key="HubCard.Blue" source="B">
@@ -1259,6 +1289,11 @@
 				<item>game/ui/classic_jrpg/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Revealing Heels" source="Revealing Heels" context="Item name">
+			<origins>
+				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Reward" source="Reward" context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_hunt_rpg/hud.ui.xml</item>
@@ -1478,6 +1513,13 @@
 		<entry key="Sturdy Stew" source="Sturdy Stew" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Subtitle.CurseLine"
+		       source="Watch out, the damn lantern is broken!"
+		       context="Subtitle line with a word the age filter masks">
+			<origins>
+				<item>game/audio/hub/hub.audioevents.xml</item>
 			</origins>
 		</entry>
 		<entry key="Subtitle.Guide" source="Guide" context="Subtitle speaker (audio event SubtitleGuideLine)">

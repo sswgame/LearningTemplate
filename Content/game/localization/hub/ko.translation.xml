@@ -39,6 +39,7 @@
 		<entry key="Amber Tonic" text="호박빛 토닉" sourceHash="e71d54cabca505a5" />
 		<entry key="Ambermite" text="호박벌레" sourceHash="4c88b147eaa5ac9d" />
 		<entry key="Amberwing" text="호박날개" sourceHash="8bb70b9b483a27eb" />
+		<entry key="An alcoholic drink." text="술이 든 음료입니다." sourceHash="316001705c153414" />
 		<entry key="Another player wins" text="다른 사람이 우승했다" sourceHash="cdb3fdf6a7c0f200" />
 		<entry key="Anvil" text="모루" sourceHash="dd971bd8a3fe0755" />
 		<entry key="ArrivalCutA" text="도착 컷 A" sourceHash="26b905e2200d2699" />
@@ -73,6 +74,7 @@
 		       text="사기 (J)   가격 올리기 (K)   가격 내리기 (L)   스테이션 들이기 (F)   열기 (Enter)"
 		       sourceHash="5eaf4e0df278044f" />
 		<entry key="Buy more while open (J)" text="영업 중에도 살 수 있습니다 (J)" sourceHash="5a2d858e87b12bb2" />
+		<entry key="Can of Beer" text="캔 맥주" sourceHash="ea4b6b6617877948" />
 		<entry key="Card cost" text="카드 비용" sourceHash="41a0e7d730a44d50" />
 		<entry key="Caught" text="포획" sourceHash="124f7a6bf27434e5" />
 		<entry key="Charred Fish" text="구운 생선" sourceHash="632c66152fbc17ce" />
@@ -166,6 +168,16 @@
 		<entry key="Hollow Stag" text="텅 빈 수사슴" sourceHash="0b3a71e1453de039" />
 		<entry key="Hour" text="시각" sourceHash="6b0bffd88024372f" />
 		<entry key="Howler Oil" text="하울러 오일" sourceHash="ede06b44ef7fada0" />
+		<entry key="Hub.RemovedForAbuse"
+		       text="욕설 · 괴롭힘으로 방에서 내보내졌습니다."
+		       sourceHash="bcfcf7b03b7df9e7" />
+		<entry key="Hub.RemovedForCheating"
+		       text="부정 행위로 방에서 내보내졌습니다."
+		       sourceHash="3f072de4b1babc29" />
+		<entry key="Hub.RemovedForIdling"
+		       text="자리를 비워 방에서 내보내졌습니다."
+		       sourceHash="724be95eb1936e33" />
+		<entry key="Hub.RemovedForOther" text="방에서 내보내졌습니다." sourceHash="d87f3cfd7d55cd2f" />
 		<entry key="HubCard.Blue" text="파랑" sourceHash="af63ff4c86022805" />
 		<entry key="HubCard.Card" text="{color}{value}" sourceHash="70ba07cecf43eed9" />
 		<entry key="HubCard.DrawTwo" text="+2" sourceHash="07e48c07b4a95568" />
@@ -330,6 +342,7 @@
 		<entry key="Rest at the inn (E)   Change class (F)"
 		       text="여관에서 쉬기 (E)   전직 (F)"
 		       sourceHash="9517be2c638c4cff" />
+		<entry key="Revealing Heels" text="노출 구두" sourceHash="e57b67c5bde0384f" />
 		<entry key="Reward" text="보상" sourceHash="f04b30586054b5da" />
 		<entry key="Rifle Ammo" text="소총 탄약" sourceHash="ed6ae1c9694f9861" />
 		<entry key="Ripplet" text="물결이" sourceHash="f309afbd4e7031f9" />
@@ -374,6 +387,9 @@
 		<entry key="Stock" text="재고" sourceHash="04e13613e8f15f55" />
 		<entry key="Sturdy Herb" text="튼튼한 약초" sourceHash="6c42281ece538639" />
 		<entry key="Sturdy Stew" text="든든한 스튜" sourceHash="3dc673d1c24c51dd" />
+		<entry key="Subtitle.CurseLine"
+		       text="조심해요, 저 젠장맞을 등불이 깨졌어요!"
+		       sourceHash="22bc6a3bfbb79137" />
 		<entry key="Subtitle.Guide" text="안내인" sourceHash="7bf3b283b3f22c4b" />
 		<entry key="Subtitle.GuideLine" text="등불 길을 따라 옛 다리로 가세요." sourceHash="330029ad4a1d3f28" />
 		<entry key="Subtitle.LongLine"

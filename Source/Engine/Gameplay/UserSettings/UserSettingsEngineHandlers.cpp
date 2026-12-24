@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Base/EnumUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
@@ -16,6 +17,8 @@
 #include "Engine/Platform/Window/MainWindowSubsystem.h"
 #include "Engine/Platform/Window/WindowMonitor.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {
@@ -39,6 +42,12 @@ namespace sw
 
             static bool parseValue( string_view text, float32& outValue ) { return StringUtil::parseFloat( text, outValue ); }
             static bool parseValue( string_view text, bool& outValue ) { return StringUtil::tryParseBool( text, outValue ); }
+            static bool parseValue( string_view text, GyroAimMode& outValue )
+            {
+                const auto mode = tryParseEnum<GyroAimMode>( text );
+                outValue        = mode.value_or( GyroAimMode::Off );
+                return mode.has_value();
+            }
 
             /**
              * @brief 입력 접근성 칸 하나를 고치는 핸들러의 몸통입니다 — 글을 @p TValue 로 읽고, 입력 맵이 있으면 @p apply 로 칸에 넣습니다.
@@ -94,6 +103,8 @@ namespace sw
         _listRegistration.push_back( registry.registerHandler( "input.invertX", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyInvertX, this ) ) );
         _listRegistration.push_back( registry.registerHandler( "input.invertY", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyInvertY, this ) ) );
         _listRegistration.push_back( registry.registerHandler( "input.stickDeadzone", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyStickDeadzone, this ) ) );
+        _listRegistration.push_back( registry.registerHandler( "input.gyroAim", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyGyroAim, this ) ) );
+        _listRegistration.push_back( registry.registerHandler( "input.gyroSensitivity", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyGyroSensitivity, this ) ) );
         _listRegistration.push_back( registry.registerHandler( "input.toggleMode", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyToggleMode, this ),
                                                                SW_DELEGATE_FUNCTION( UserSettingValueFilterDelegate, &UserSettingsEngineHandlersInternal::isToggleModeName ) ) );
         _listRegistration.push_back( registry.registerHandler( "input.keyBinding", SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsEngineHandlers::applyKeyBinding, this ) ) );
@@ -201,6 +212,18 @@ namespace sw
     {
         return UserSettingsEngineHandlersInternal::applyAccessibility<float32>( _targets._pInputMap, context._value, []( InputAccessibilitySettings& settings, float32 sensitivity )
         { settings._gamepadSensitivity = float2{ sensitivity, sensitivity }; } );
+    }
+
+    bool UserSettingsEngineHandlers::applyGyroAim( const UserSettingApplyParams& context ) const
+    {
+        return UserSettingsEngineHandlersInternal::applyAccessibility<GyroAimMode>( _targets._pInputMap, context._value, []( InputAccessibilitySettings& settings, GyroAimMode mode )
+        { settings._gyroMode = mode; } );
+    }
+
+    bool UserSettingsEngineHandlers::applyGyroSensitivity( const UserSettingApplyParams& context ) const
+    {
+        return UserSettingsEngineHandlersInternal::applyAccessibility<float32>( _targets._pInputMap, context._value, []( InputAccessibilitySettings& settings, float32 sensitivity )
+        { settings._gyroSensitivity = sensitivity; } );
     }
 
     bool UserSettingsEngineHandlers::applyInvertX( const UserSettingApplyParams& context ) const

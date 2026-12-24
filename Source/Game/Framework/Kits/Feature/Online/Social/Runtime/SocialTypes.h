@@ -251,6 +251,19 @@ namespace sw
         AccountID _depositorID{ kInvalidAccountID }; ///< 맡긴 사람별 몫의 주인이다. 공용 창고 자산이면 `kInvalidAccountID`
     };
 
+    /** @brief 내가 준 꺼내기 허용 하나입니다. */
+    REFLECT()
+    struct GuildStorageGrant
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        AccountID _otherID{ kInvalidAccountID }; ///< 허용을 받은 멤버
+        PROPERTY()
+        LedgerAssetID _assetID{};
+        PROPERTY()
+        int64 _remaining{ 0 }; ///< 남은 한도. 꺼낼 때마다 줄어든다
+    };
+
     /**
      * @struct GuildStorageCursor
      * @brief 길드 창고 목록의 키셋 커서입니다 — 앞 쪽의 마지막 품목(맡긴 사람, 자산)이며 다음 쪽은 그 뒤부터다. 자산이 비면 처음부터(요청) · 끝(응답)이다.
@@ -395,6 +408,11 @@ namespace sw
         GuildRole _role{ GuildRole::Member };
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bCheckedIn{ SW_FALSE };
+        /** @brief 내 역할이 서버 설정의 모집(초대 · 신청 · 공개) · 공지 최소 역할 이상인지입니다. 화면이 줄을 고를 때만 쓰고 판정은 요청마다 서버가 한다. */
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bMayRecruit{ SW_FALSE };
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bMayAnnounce{ SW_FALSE };
     };
 
     /** @brief 길드 창의 목록 한 줄입니다(공개 길드 · 받은 초대). */

@@ -34,11 +34,27 @@ namespace sw
         };
         static constexpr AssetTypeDef kAssetType{ "ContentRuleCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
+        /** @brief 등급 카탈로그의 지역 등급 표 · 나이 구간 · 정책 · 가릴 말입니다. 규칙만 적는 카탈로그는 비어 있습니다. */
+        const vector<ContentRegionRating>&  getRatings() const { return _listRating; }
+        const vector<ContentAgeBand>&       getBands() const { return _listBand; }
+        const vector<ContentProfanityWord>& getProfanity() const { return _listProfanity; }
+        const ContentRatingPolicy&          getPolicy() const { return _policy; }
+
     private:
         static constexpr const utf8* kXMLRootName = "ContentRuleCatalog"; ///< XML 루트 원소 이름(`XMLCatalog` 가 쓴다)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         /** @brief `<Rule>` 한 줄입니다. 기본값이 범위 밖이면 넣지 않고 false 입니다. */
         [[nodiscard]] bool loadRule( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool loadRating( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool loadBand( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool loadPolicy( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool loadProfanity( const XMLNode& node, ValidationContext& context );
+
+    private:
+        vector<ContentRegionRating>  _listRating{};
+        vector<ContentAgeBand>       _listBand{};
+        vector<ContentProfanityWord> _listProfanity{};
+        ContentRatingPolicy          _policy{};
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. */

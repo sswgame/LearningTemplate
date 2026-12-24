@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/World/Housing/HousingFurnitureState.h"
 
-#include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
@@ -63,7 +63,7 @@ namespace sw
                 layout.computeRooms( listRoom );
                 for ( const HousingRoom& room : listRoom )
                 {
-                    if ( ContainerUtil::contains( room._listPlacementID, placementID ) == false )
+                    if ( VectorUtil::contains( room._listPlacementID, placementID ) == false )
                         continue;
                     const HousingPartCatalogRootDef& root = layout.getCatalog()->getRoot();
                     _restedUntilDay                       = today + root._restBaseDays + room._decor / root._restDecorPerDay;

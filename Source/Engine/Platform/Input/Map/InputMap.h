@@ -58,6 +58,15 @@ namespace sw
         Circular = 0,   ///< 대각선 입력의 반경을 1.0 으로 정규화한다(표준 3D/FPS 액션).
         IndependentAxes ///< X/Y 를 각각 독립적으로 1.0 까지 유지한다(2D 그리드, 탑다운).
     };
+
+    /** @brief 자이로 조준을 언제 쓰는지입니다(`controls.gyroAim`). */
+    ENUM()
+    enum class GyroAimMode : uint8
+    {
+        Off = 0,
+        WhileAiming, ///< 바인딩의 `hold` 버튼을 누른 동안만. `hold` 가 없는 바인딩은 늘 씁니다.
+        Always,
+    };
 } // namespace sw
 
 namespace sw
@@ -72,8 +81,10 @@ namespace sw
         float2               _mouseSensitivity;
         float2               _gamepadSensitivity;
         float32              _stickDeadzoneOverride; ///< 게임패드 스틱 바인딩의 안쪽 데드존을 덮어쓴다. 0 미만이면 바인딩마다의 값(`ActionBinding::_stickDeadzone`)
+        float32              _gyroSensitivity;       ///< 자이로 바인딩 값의 배율
         DeadzoneShape        _deadzoneShape;
         DigitalNormalization _digitalNormalization;
+        GyroAimMode          _gyroMode;
         uint8                _bInvertX : 1;
         uint8                _bInvertY : 1;
 
@@ -151,6 +162,7 @@ namespace sw
 {
     struct InputPressInstant;
 
+    class GamepadDevice;
     class InputSubsystem;
     class XMLDocument;
     class XMLNode;
@@ -305,6 +317,12 @@ namespace sw
         void bindGamepadStick2D( const hashed_string& action, GamepadStick stick, optional<float32> deadzone, const hashed_string& layer, uint8 padIndex = 0, float32 outerDeadzone = 1.0f, float32 responseExponent = 1.0f,
                                  float2 axisScale = float2{ 1.0f, 1.0f }, bool bScaleByDelta = false, GamepadStickAxis axis = GamepadStickAxis::Both );
         void bindMouseDelta( const hashed_string& action, float32 sensitivity, const hashed_string& layer );
+        /**
+         * @brief 패드 자이로를 2D 이동량으로 등록합니다. 값은 이번 프레임에 돈 각(도)에 @p scale 을 곱한 것이라 마우스 이동과 같은 액션에 합쳐집니다.
+         * @param deadzone 이 각속도(도/초)보다 느린 움직임은 0 입니다(손 떨림 · 센서 바이어스).
+         * @param holdButton 조준 중(`GyroAimMode::WhileAiming`)을 판정할 패드 버튼입니다. 없으면 늘 읽습니다.
+         */
+        void bindGamepadGyro( const hashed_string& action, float32 scale, float32 deadzone, optional<GamepadButton> holdButton, const hashed_string& layer, uint8 padIndex = 0 );
         /** @brief 마우스 휠을 1D 축으로 등록합니다. 값은 이번 프레임 휠 이동량(한 칸 = 1, 위가 +)에 @p scale 을 곱한 값이며, 휠을 굴린 프레임에만 0 이 아닙니다. */
         void bindMouseWheel( const hashed_string& action, float32 scale, const hashed_string& layer );
         /** @brief 마우스 드래그로 움직이는 가상 조이스틱 2D 축 바인딩을 등록합니다(앵커는 activationButton 을 누른 지점에 놓입니다). */
@@ -690,6 +708,10 @@ namespace sw
         bool isBaseKeySuppressedByModifier( const ActionBinding& binding, SlotRead read ) const;
         /** @brief 게임패드 스틱 바인딩의 값을 데드존 · 응답 곡선 · 감도를 적용해 읽습니다. 연결이 없으면 false 입니다. */
         bool evaluateGamepadStick( const ActionBinding& binding, float2& outValue ) const;
+        /** @brief 자이로 바인딩이 이번 프레임에 돈 각을 모드 · `hold` 버튼 · 감도를 적용해 읽습니다. */
+        bool evaluateGamepadGyro( const ActionBinding& binding, float2& outValue ) const;
+        /** @brief 패드 바인딩이 읽는 패드입니다(이 맵 사용자의 패드, 없으면 바인딩의 칸). 연결돼 있지 않으면 nullptr 입니다. */
+        GamepadDevice* findBindingPad( const ActionBinding& binding ) const;
         /** @brief 가상 조이스틱 바인딩의 값을 읽습니다. 활성화 버튼을 처음 누른 지점이 앵커입니다. */
         bool evaluateVirtualJoystick( const ActionBinding& binding, float2& outValue, SlotRead read ) const;
         /** @brief 눌린 수정 키(Ctrl · Shift · Alt · Super)가 단축키 바인딩의 마스크와 정확히 같은지 봅니다. 방아쇠 키 자신이 수정 키면 그 키는 비교에서 뺍니다. */

@@ -59,13 +59,57 @@ namespace sw
         const SkirmishMatch& getMatch() const { return _match; }
         /** @brief `IBehaviorTreeDebugSource` 포트의 몸통입니다 — 컴퓨터 상대(`SkirmishMatch::findAI`)마다 실행기 하나를 @p outList 에 더합니다. 행동 트리 창이 `findInterface` 로 찾는다. */
         void collectBehaviorTreeRunners( vector<BehaviorTreeDebugRunner>& outList ) const;
-        bool isLocalPlayerHuman() const override { return _match.isHumanPlayer( getLocalPlayer() ); }
+        bool isLocalPlayerHuman() const override { return _match.isReplaying() == false && _match.isHumanPlayer( getLocalPlayer() ); } ///< 리플레이는 구경이다
         /** @brief 두 진영의 유닛 · 건물 수의 합입니다(AI 가 일꾼 · 군대를 늘리는지 본다). */
         FUNCTION( Watch = "Skirmish.UnitCount", Tooltip = "Units and buildings of both players" )
         optional<uint32> findUnitCount() const;
         /** @brief 한 단계 넘게 진급한 살아 있는 유닛 수입니다. 판이 열리기 전이면 값이 없다. */
         FUNCTION( Watch = "Skirmish.VeteranCount", Tooltip = "Living units with at least one veteran rank" )
         optional<uint32> findVeteranCount() const;
+        /** @brief 이 화면 플레이어의 모자란 전력(쓰는 양 - 내는 양, 넉넉하면 0)입니다. */
+        FUNCTION( Watch = "Skirmish.PowerShortage", Tooltip = "Power the local player is short of (0 when powered)" )
+        optional<uint32> findPowerShortage() const;
+        /** @brief 이 화면 플레이어가 끝낸 연구 · 시대 · 진영 보너스 수입니다. */
+        FUNCTION( Watch = "Skirmish.ResearchCount", Tooltip = "Researches the local player finished" )
+        optional<uint32> findResearchCount() const;
+        /** @brief 이 화면 플레이어의 충전이 끝난 초무기 수입니다. */
+        FUNCTION( Watch = "Skirmish.SuperweaponReadyCount", Tooltip = "Charged superweapons of the local player" )
+        optional<uint32> findSuperweaponReadyCount() const;
+        /** @brief 이 화면 플레이어의 순찰 중인 유닛 수입니다. */
+        FUNCTION( Watch = "Skirmish.PatrolCount", Tooltip = "Local player units on patrol" )
+        optional<uint32> findPatrolCount() const;
+        /** @brief 이 화면 플레이어의 살아 있는 영웅 수입니다. */
+        FUNCTION( Watch = "Skirmish.HeroCount", Tooltip = "Living heroes of the local player" )
+        optional<uint32> findHeroCount() const;
+        /** @brief 이 화면 플레이어의 건물 · 수송에 타고 있는 유닛 수입니다. */
+        FUNCTION( Watch = "Skirmish.GarrisonCount", Tooltip = "Local player units inside buildings or transports" )
+        optional<uint32> findGarrisonCount() const;
+        /** @brief 이 화면 플레이어의 잔액이 0 보다 큰 자원 종류 수입니다. */
+        FUNCTION( Watch = "Skirmish.OwnedResourceCount", Tooltip = "Resources the local player has any of" )
+        optional<uint32> findOwnedResourceCount() const;
+        /** @brief 명령 없이 서 있는 이 화면 플레이어의 배 수입니다. */
+        FUNCTION( Watch = "Skirmish.IdleShipCount", Tooltip = "Local player ships without orders" )
+        optional<uint32> findIdleShipCount() const;
+        /** @brief 이 화면 플레이어가 가진 건물(성벽 포함) 수입니다. */
+        FUNCTION( Watch = "Skirmish.OwnedBuildingCount", Tooltip = "Buildings the local player owns" )
+        optional<uint32> findOwnedBuildingCount() const;
+        /** @brief 열려 있는 성문 수입니다. */
+        FUNCTION( Watch = "Skirmish.OpenGateCount", Tooltip = "Gates standing open" )
+        optional<uint32> findOpenGateCount() const;
+        /** @brief 첩보원이 전력을 끊어 둔 플레이어 수입니다. */
+        FUNCTION( Watch = "Skirmish.BlackoutCount", Tooltip = "Players whose power a spy has cut" )
+        optional<uint32> findBlackoutCount() const;
+        /** @brief 터진 임무 트리거 수입니다. */
+        FUNCTION( Watch = "Skirmish.TriggerCount", Tooltip = "Mission triggers that fired" )
+        optional<uint32> findTriggerCount() const;
+        /** @brief 리플레이 중이면 1 입니다. */
+        FUNCTION( Watch = "Skirmish.Replaying", Tooltip = "1 while a replay runs" )
+        optional<uint32> findReplaying() const;
+        /** @brief 리플레이에서 아직 내지 않은 명령 수입니다. */
+        FUNCTION( Watch = "Skirmish.PendingReplayCount", Tooltip = "Replay commands not issued yet" )
+        optional<uint32> findPendingReplayCount() const;
+        /** @brief 지금 판을 처음부터 다시 돌리며 낸 명령을 그대로 냅니다(구경). 처음부터 적지 못한 판 · 네트워크 대전은 false 입니다. */
+        [[nodiscard]] bool startReplay();
         /** @brief 컴퓨터가 맡은 플레이어 수입니다.자동 플레이로 열렸으면 지도의 플레이어 수다. */
         FUNCTION( Watch = "Skirmish.AIPlayerCount", Tooltip = "Players the AI commander plays - every player of the map when the match opened in autoplay" )
         int32 countAIPlayers() const;
@@ -82,6 +126,10 @@ namespace sw
          * @details 유닛 id(슬롯 · 세대)는 판마다 처음부터 다시 나가 다른 판의 id 와 겹친다. 락스텝 체크섬(판 상태)에는 들지 않는다 — 두 프로세스가 저마다 뽑는다.
          */
         uint64 getMatchID() const { return _matchID; }
+        /** @brief 씬이 적은 지도를 고치는 창구입니다(RTS Map 창). 다음 판을 열 때 읽는다. */
+        SkirmishMap& editMap() { return _map; }
+        /** @brief 판을 바로 고치는 창구입니다(2 인 대전 파생, 판을 꾸미는 개발 명령). 락스텝으로 보내지 않습니다. */
+        SkirmishMatch& getMutableMatch() { return _match; }
 
         // ---- 명령(판이 열려 끝나기 전까지만 받는다, 게임 스레드) ----
         /**
@@ -105,9 +153,10 @@ namespace sw
          * @details 2 인 대전 파생이 덮어 대전 링크를 열고 두 플레이어를 낸다. 없음(nullopt)이면 판을 열지 않는다 — 까닭은 덮은 쪽이 남긴다.
          */
         [[nodiscard]] virtual optional<uint8> openPlayers( bool bAutoPlay );
+        /** @brief 이 판을 다시 열어 리플레이할 수 있는지입니다. 네트워크 대전 파생은 아니라고 답합니다. */
+        virtual bool isReplayAllowed() const { return true; }
         /** @brief 한 프레임만큼 판을 진행합니다. 여기서는 일시정지가 아니면 배속대로 한 번이고, 2 인 대전 파생은 모인 락스텝 틱만큼이다. */
-        virtual void   stepMatch( GameSeconds frameTime );
-        SkirmishMatch& getMutableMatch() { return _match; }
+        virtual void stepMatch( GameSeconds frameTime );
         /** @brief 씬이 적은 지도입니다(플레이어 수 — 판을 열기 전에도 읽는다). */
         const SkirmishMap& getMap() const { return _map; }
         /** @brief 판(월드, AI 진행)을 씁니다. 배속 · 일시정지는 리플렉션 칸 `_speed` 다. `ComponentStateCodec::captureObject` 가 부릅니다. */

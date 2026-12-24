@@ -207,6 +207,17 @@ namespace sw
         return true;
     }
 
+    bool VelmoraEncounterGameModeComponent::strikeEnemy( uint32 index, float32 damage )
+    {
+        AdventureGameModeComponent* const pDirector = getOwner().getComponent<AdventureGameModeComponent>();
+        ActionCombatRoomFrameResult       result;
+        const bool                        bOpen = pDirector != nullptr && isFighting();
+        if ( bOpen == false || _room.strikeEnemy( index, damage, result ) == false )
+            return false;
+        payDrops( result, *pDirector );
+        return true;
+    }
+
     void VelmoraEncounterGameModeComponent::stopEncounter()
     {
         _room.clear();

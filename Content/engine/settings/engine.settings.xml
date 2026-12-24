@@ -193,6 +193,12 @@
 	<Setting id="controls.gamepadSensitivity" category="controls" type="Float" default="1" min="0.1" max="5" step="0.05" target="handler:input.gamepadSensitivity" text="settings.controls.gamepadSensitivity"/>
 	<Setting id="controls.invertY" category="controls" type="Bool" default="false" target="handler:input.invertY" text="settings.controls.invertY"/>
 	<Setting id="controls.stickDeadzone" category="controls" type="Float" default="0.15" min="0" max="0.5" step="0.01" target="handler:input.stickDeadzone" text="settings.controls.stickDeadzone"/>
+	<Setting id="controls.gyroAim" category="controls" type="Enum" default="WhileAiming" target="handler:input.gyroAim" text="settings.controls.gyroAim">
+		<Option value="Off" text="settings.controls.gyroAim.off"/>
+		<Option value="WhileAiming" text="settings.controls.gyroAim.aiming"/>
+		<Option value="Always" text="settings.controls.gyroAim.always"/>
+	</Setting>
+	<Setting id="controls.gyroSensitivity" category="controls" type="Float" default="1" min="0.1" max="5" step="0.05" target="handler:input.gyroSensitivity" text="settings.controls.gyroSensitivity"/>
 	<Setting id="controls.aimMode" category="controls" type="Enum" default="hold" target="handler:input.toggleMode" param="Aim" text="settings.controls.aimMode">
 		<Option value="hold" text="settings.controls.hold"/>
 		<Option value="toggle" text="settings.controls.toggle"/>
@@ -256,4 +262,6 @@
 		<Option value="ask" text="settings.privacy.crashReports.ask"/>
 		<Option value="send" text="settings.privacy.crashReports.send"/>
 	</Setting>
+	<!-- 마이크 — 동의해야 녹음 장치를 연다(MicrophoneDevice). 소리의 세기만 읽고 저장 · 전송하지 않는다. 연령 제한은 게임의 콘텐츠 규칙 content.microphone 이 더 건다. -->
+	<Setting id="privacy.microphone" category="privacy" type="Bool" default="false" target="gv:gv_microphoneConsent" text="settings.privacy.microphone" description="settings.privacy.microphone.description"/>
 </UserSettingsSchema>

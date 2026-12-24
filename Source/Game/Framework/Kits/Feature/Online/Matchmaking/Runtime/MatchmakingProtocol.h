@@ -107,7 +107,7 @@ namespace sw
         PROPERTY()
         AccountID _targetID{ kInvalidAccountID };
         PROPERTY()
-        LobbyKickReason _reason{ LobbyKickReason::Other };
+        KickReason _reason{ KickReason::Other };
     };
 } // namespace sw
 

@@ -111,6 +111,18 @@ namespace sw
             flow.requestStash( session );
     }
 
+    bool HubOnlineCounterComponent::typeText( const string& text )
+    {
+        RowPanelScreen* const pScreen = static_cast<RowPanelScreen*>( _screen.find() ); // 이 컴포넌트는 `RowPanelScreen` 만 연다
+        return pScreen != nullptr && pScreen->setInputText( text );
+    }
+
+    string HubOnlineCounterComponent::getTypedText() const
+    {
+        RowPanelScreen* const pScreen = static_cast<RowPanelScreen*>( _screen.find() );
+        return pScreen != nullptr ? pScreen->getInputText() : string{};
+    }
+
     bool HubOnlineCounterComponent::pickAction( const string& action, int32 nth )
     {
         const optional<Verb> verb = tryParseEnum<Verb>( action.c_str() );
@@ -215,10 +227,16 @@ namespace sw
 
         const GuildInfo&         guild    = model.getGuild();
         const GuildActivityInfo& activity = model.getActivity();
-        const bool               bOfficer = activity._role >= GuildRole::Officer;
+        const bool               bRecruit = activity._bMayRecruit == SW_TRUE;
         line.appendFormat( "%#   level %#   funds %#   experience %#   donated %# / %#", guild._name.c_str(), activity._level, activity._funds, activity._experience,
                            activity._donatedToday, activity._dailyDonationLimit );
         addRow( string( line.view() ), Verb::None, 0 );
+        if ( guild._announcement.empty() == false )
+            addRow( string( "Announcement: " ).append( guild._announcement ), Verb::None, 0 ); // 공지(256 바이트)는 줄 버퍼보다 길다
+        if ( activity._bMayAnnounce == SW_TRUE )
+            addRow( "Set the typed text as the guild announcement", Verb::GuildAnnounce, 0 );
+        if ( bRecruit )
+            addRow( "Invite the typed account name", Verb::GuildInvite, 0 );
         addRow( "Check in", Verb::GuildCheckIn, 0 );
         line.clear();
         line.appendFormat( "Donate %#", _amount );
@@ -252,7 +270,7 @@ namespace sw
             line.clear();
             line.appendFormat( "Member %#   %#", member._accountID, HubOnlineCounterInternal::getRoleName( member._role ) );
             addRow( string( line.view() ), Verb::None, 0 );
-            if ( bOfficer == false || member._role >= activity._role ) // 나와 나 이상의 역할에는 할 수 있는 일이 없다
+            if ( member._role >= activity._role ) // 나와 나 이상의 역할에는 할 수 있는 일이 없다
                 continue;
             if ( activity._role == GuildRole::Master )
             {
@@ -274,7 +292,7 @@ namespace sw
             line.appendFormat( "Reject application %#", application._accountID );
             addTargetRow( string( line.view() ), Verb::GuildReject, application._accountID );
         }
-        if ( bOfficer )
+        if ( bRecruit )
             addRow( guild._bOpenToApply == SW_TRUE ? "Close applications" : "Open applications", Verb::GuildOpen, guild._bOpenToApply == SW_TRUE ? 0 : 1 );
 
         const string& currency = session.getGameSettings()._onlineSoftCurrency;
@@ -287,6 +305,32 @@ namespace sw
         line.clear();
         line.appendFormat( "Put %# %# into the guild storage", _amount, currency.c_str() );
         addTargetRow( string( line.view() ), Verb::GuildDeposit, 0, currency );
+        if ( _shareAsset.empty() == false )
+        {
+            line.clear();
+            line.appendFormat( "Put %# %# into the guild storage", _amount, _shareAsset.c_str() );
+            addTargetRow( string( line.view() ), Verb::GuildDeposit, 0, _shareAsset );
+        }
+        // 꺼내기 허용: 내 몫(맡긴 사람별 — 이전 불가 자산)마다 다른 멤버에게 준다. 준 것은 남은 한도와 함께 거둘 수 있다
+        for ( const GuildStorageItem& item : model.getStorage() )
+        {
+            if ( item._depositorID != model.getAccountID() )
+                continue;
+            for ( const GuildMember& member : guild._listMember )
+            {
+                if ( member._accountID == model.getAccountID() )
+                    continue;
+                line.clear();
+                line.appendFormat( "Let %# take up to %# %#", member._accountID, _grantLimit, item._assetID.getText().c_str() );
+                addTargetRow( string( line.view() ), Verb::GuildGrant, member._accountID, item._assetID.getText() );
+            }
+        }
+        for ( const GuildStorageGrant& grant : model.getGrants() )
+        {
+            line.clear();
+            line.appendFormat( "Stop %# taking %# (%# left)", grant._otherID, grant._assetID.getText().c_str(), grant._remaining );
+            addTargetRow( string( line.view() ), Verb::GuildRevoke, grant._otherID, grant._assetID.getText() );
+        }
         addRow( "Leave the guild", Verb::GuildLeave, 0 );
     }
 
@@ -374,6 +418,29 @@ namespace sw
             case Verb::GuildBase:
             {
                 model.send<SocialMethod::GuildClaimBase>( session, GuildNamedRequest{ name } );
+                break;
+            }
+            case Verb::GuildInvite:
+            case Verb::GuildAnnounce:
+            {
+                const string text    = getTypedText();
+                const bool   bUsable = text.empty() == false && text.size() <= static_cast<size_t>( GuildLimit::kMaxAnnouncementSize ); // 와이어 상한은 바이트다
+                if ( bUsable == false )
+                    SW_LOG_INFO_ID( "Hub.OnlineGuildTextRefused", "[Hub] type 1 to %# bytes of text first", GuildLimit::kMaxAnnouncementSize );
+                else if ( verb == Verb::GuildInvite )
+                    model.send<SocialMethod::GuildInviteByName>( session, SocialTextRequest{ text } );
+                else
+                    model.send<SocialMethod::GuildSetAnnouncement>( session, SocialTextRequest{ text } );
+                break;
+            }
+            case Verb::GuildGrant:
+            {
+                model.send<SocialMethod::GuildGrantWithdrawal>( session, GuildWithdrawalGrantRequest{ id, LedgerAssetID::parseOrEmpty( name ), _grantLimit } );
+                break;
+            }
+            case Verb::GuildRevoke:
+            {
+                model.send<SocialMethod::GuildRevokeWithdrawal>( session, GuildWithdrawalGrantRequest{ id, LedgerAssetID::parseOrEmpty( name ), 0 } );
                 break;
             }
             case Verb::None:
@@ -525,6 +592,10 @@ namespace sw
             case Verb::GuildDonate:
             case Verb::GuildBuff:
             case Verb::GuildBase:
+            case Verb::GuildInvite:
+            case Verb::GuildAnnounce:
+            case Verb::GuildGrant:
+            case Verb::GuildRevoke:
             {
                 // 여는 줄의 `_argument` 는 값(열기 1 · 닫기 0)이고, 나머지 길드 줄은 `_listShownID` 의 자리다
                 handleGuildRow( *pSession, pFlow->getGuildModel(), static_cast<Verb>( pressed._verb ), argument );
@@ -533,5 +604,3 @@ namespace sw
         }
     }
 } // namespace sw
-
-#include "HubOnlineCounterComponent.cpp.gen.inl"

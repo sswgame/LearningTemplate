@@ -14,6 +14,7 @@
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRuleCatalog.h"
 #include "Game/Framework/Runtime/Online/Directory/ServerRecord.h"
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
+#include "Game/Framework/Runtime/Online/Moderation/KickBallot.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -41,6 +42,7 @@ namespace sw
         InviteMissing,
         RatingUnavailable, ///< 실력 모드인데 이 서버가 아직 멤버의 통계를 읽지 않았다. 잠시 뒤 다시 줄을 선다
         BannedFromLobby,   ///< 그 로비에서 내보내져 다시 들어갈 수 없다
+        MatchBanned,       ///< 나나 파티원에게 매칭 제한(`ServiceSanctionKind::MatchBan`)이 걸려 있다
         Count
     };
 
@@ -49,6 +51,24 @@ namespace sw
      * @details 규칙 밖 값은 `kInvalidRequest`, 저장소 · 캐시 장애는 `kUnavailable`, 다시 해도 경합이면 `kBusy` 이다. 전용 서버 배정 결과는 `MatchQueueResult` 가 따로 든다(옛 `NoServer` 는 쓰는 곳이 없어 지웠다).
      */
     using MatchmakingServiceResult = OnlineServiceResult<MatchmakingResult>;
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 파티와 로비의 상한 값들입니다. */
+    struct PartyLobbyLimit
+    {
+        static constexpr int32 kMaxPartySize        = 8;
+        static constexpr int32 kMinPartySize        = 2; ///< 서버 설정 파티 최대 인원(`PartyLobbyLogic::initialize`)의 하한
+        static constexpr int32 kMaxLobbySize        = 32;
+        static constexpr int32 kMinLobbySize        = 2;
+        static constexpr int32 kLobbyTeamCount      = 2; ///< 로비는 두 팀이며, 들어오면 인원이 적은 팀에 들어간다
+        static constexpr int32 kMaxLobbySetting     = 8;
+        static constexpr int32 kMaxSettingKeySize   = 16;
+        static constexpr int32 kMaxSettingValueSize = 64;
+        static constexpr int32 kMaxLobbyNameSize    = 48;
+        static constexpr int32 kMaxLobbyList        = 50;
+    };
 } // namespace sw
 
 namespace sw
@@ -75,6 +95,8 @@ namespace sw
         int32 _teamCount{ 2 }; ///< 1 ~ `MatchmakingLimit::kMaxTeamCount`
         PROPERTY( Min = 1, Max = MatchmakingLimit::kMaxTeamSize )
         int32 _teamSize{ 3 }; ///< 1 ~ `MatchmakingLimit::kMaxTeamSize`
+        PROPERTY( Min = 1, Max = PartyLobbyLimit::kMaxLobbySize )
+        int32 _minStartMemberCount{ PartyLobbyLimit::kMinLobbySize }; ///< 로비 경기를 시작하는 최소 인원이다. 혼자 여는 방 전용 모드는 1 이다
         // 실력 칸의 상한은 넓힘 × 최대 대기 초(3600)가 int32 안에 들게 둔다. 음수 넓힘은 창을 좁혀 매칭이 끝내 안 된다.
         PROPERTY( Min = 0, Max = 100000 )
         int32 _baseRatingWindow{ 100 }; ///< 실력 허용 범위는 기본값에 초당 넓힘을 기다린 초만큼 곱해 더한 값이며 상한이 있다
@@ -136,26 +158,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 파티와 로비의 상한 값들입니다. */
-    struct PartyLobbyLimit
-    {
-        static constexpr int32 kMaxPartySize        = 8;
-        static constexpr int32 kMinPartySize        = 2; ///< 서버 설정 파티 최대 인원(`PartyLobbyLogic::initialize`)의 하한
-        static constexpr int32 kMaxLobbySize        = 32;
-        static constexpr int32 kMinLobbySize        = 2;
-        static constexpr int32 kLobbyTeamCount      = 2; ///< 로비는 두 팀이며, 들어오면 인원이 적은 팀에 들어간다
-        static constexpr int32 kMaxLobbySetting     = 8;
-        static constexpr int32 kMaxSettingKeySize   = 16;
-        static constexpr int32 kMaxSettingValueSize = 64;
-        static constexpr int32 kMaxLobbyNameSize    = 48;
-        static constexpr int32 kMaxLobbyList        = 50;
-        static constexpr int32 kMaxLobbyBan         = 64; ///< 로비 하나의 재입장 차단 목록 상한
-        static constexpr int32 kMinKickVote         = 2;  ///< 투표 추방에 필요한 표의 하한. 한 사람이 혼자 내보내지 못한다
-    };
-} // namespace sw
-
-namespace sw
-{
     /** @brief 로비 설정 한 줄입니다. 맵이나 규칙을 담습니다. 상한은 `PartyLobbyLimit` 와 같은 값입니다. */
     REFLECT()
     struct LobbySetting
@@ -204,6 +206,8 @@ namespace sw
         int32 _averageRating{ 0 };
         PROPERTY( MaxCount = PartyLobbyLimit::kMaxLobbySetting )
         vector<LobbySetting> _listSetting{}; ///< 로비 경기의 방 설정이다. 매치 서버가 검사한 값이고 게임 서버가 규칙에 적용한다
+        PROPERTY()
+        AccountID _ownerID{ kInvalidAccountID }; ///< 로비 경기의 방장이다. 게임 서버가 방장 추방을 판정한다. 큐 경기 · 백필 명단은 0 이다
     };
 } // namespace sw
 
@@ -323,29 +327,6 @@ namespace sw
         Starting, ///< 방장이 시작했고 전용 서버를 배정하는 중이다. 실패하면 Open 으로 돌아온다
         Count
     };
-
-    /** @brief 로비에서 내보낸 사유입니다. 와이어 값이고 화면 문구는 클라이언트가 정합니다(사용자 글을 받지 않아 검열할 것이 없다). */
-    ENUM()
-    enum class LobbyKickReason : uint8
-    {
-        None = 0, ///< 내보내진 것이 아니다(스스로 떠났거나 로비가 사라졌다)
-        Abuse,
-        Cheating,
-        Idle,
-        Other,
-        Count
-    };
-
-    /** @brief 투표 추방의 한 표입니다. 한 사람은 표 하나를 가지며 다시 던지면 옮깁니다. */
-    REFLECT()
-    struct LobbyKickVote
-    {
-        REFLECT_BODY();
-        PROPERTY()
-        AccountID _voterID{ kInvalidAccountID };
-        PROPERTY()
-        AccountID _targetID{ kInvalidAccountID };
-    };
 } // namespace sw
 
 namespace sw
@@ -375,32 +356,32 @@ namespace sw
         int32 _maxMemberCount{ 8 };
         PROPERTY()
         LobbyState _state{ LobbyState::Open };
-        /** @brief 진행 중인 투표 추방의 표입니다. 표를 던진 사람이나 대상이 로비를 떠나면 지웁니다. */
-        PROPERTY( MaxCount = PartyLobbyLimit::kMaxLobbySize )
-        vector<LobbyKickVote> _listKickVote{};
-        /** @brief 다시 들어올 수 없는 계정입니다. 캐시 기록에만 남고 응답 · 알림 · 목록에는 싣지 않습니다(`clearServerData`). */
-        PROPERTY( MaxCount = PartyLobbyLimit::kMaxLobbyBan )
-        vector<AccountID> _listBannedID{};
+        /** @brief 진행 중인 투표 추방의 표와 재입장 차단 목록입니다. 차단 목록은 캐시 기록에만 남는다(`clearServerData`). */
+        PROPERTY()
+        KickBallot _kickBallot{};
         /** @brief 빠진 계정에게 보내는 알림에만 적는 내보낸 사유입니다. */
         PROPERTY()
-        LobbyKickReason _removedReason{ LobbyKickReason::None };
+        KickReason _removedReason{ KickReason::None };
+        /** @brief 시작에 필요한 인원입니다(`MatchModeDef::_minStartMemberCount`). 만들 때 서버가 모드의 값으로 덮어 클라이언트가 보낸 값은 버립니다. */
+        PROPERTY( Min = 1, Max = PartyLobbyLimit::kMaxLobbySize )
+        int32 _minStartMemberCount{ PartyLobbyLimit::kMinLobbySize };
 
         AccountID getOwnerID() const { return _listMember.empty() ? kInvalidAccountID : _listMember.front()._accountID; }
         bool      hasMember( AccountID accountID ) const;
         bool      isBanned( AccountID accountID ) const;
-        /** @brief 방장을 뺀 모두가 준비했고 인원이 둘 이상이면 true 입니다. */
+        /** @brief 방장을 뺀 모두가 준비했고 인원이 `_minStartMemberCount` 이상이면 true 입니다. */
         bool isEveryoneReady() const;
         /** @brief 멤버를 빼고 그 사람이 던진 표 · 그 사람을 겨눈 표도 지웁니다. 멤버가 아니면 false 입니다. */
         [[nodiscard]] bool removeMember( AccountID accountID );
-        /** @brief 내보내고 다시 들어오지 못하게 적습니다. 목록이 `kMaxLobbyBan` 에 차면 가장 오래된 것을 지웁니다. */
-        [[nodiscard]] bool kickMember( AccountID accountID );
+        /** @brief 내보내고 다시 들어오지 못하게 적습니다(`KickBallot::ban`). 멤버가 아니면 false 입니다. */
+        [[nodiscard]] bool kickMember( AccountID accountID, int32 maxBanCount );
         /**
-         * @brief @p voterID 의 표를 @p targetID 에게 둡니다. 대상을 뺀 멤버의 과반이고 두 표 이상이면 true 입니다.
+         * @brief @p voterID 의 표를 @p targetID 에게 둡니다. 통과 판정은 `KickBallot::cast`(대상을 뺀 멤버의 과반이고 @p minVoteCount 이상)입니다.
          * @details 두 명 로비에서는 한 표뿐이라 통과하지 않습니다. 방장은 호출하는 쪽이 대상에서 뺍니다.
          */
-        [[nodiscard]] bool castKickVote( AccountID voterID, AccountID targetID );
+        [[nodiscard]] bool castKickVote( AccountID voterID, AccountID targetID, int32 minVoteCount );
         /** @brief 클라이언트에게 보내기 전에 서버만 아는 칸을 비웁니다. */
-        void clearServerData() { _listBannedID.clear(); }
+        void clearServerData() { _kickBallot._listBannedID.clear(); }
     };
 } // namespace sw
 

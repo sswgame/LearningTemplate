@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  능력 파워업(minigames/cloud_step) — 깃털을 먹고 뛴 뒤 공중에서 점프를 다시 누르면 활강한다.
+  실행: App -scenario=dev/automation/cloud_step/cloud_step_glide.scenario.xml -unattended
+-->
+<Scenario name="game.cloud_step.glide" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="cloudstep"/>
+	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
+	<Tap slot="Key.A" hold="20"/>
+	<WaitUntil watch="Object.Property" target="Player" key="SizePowerComponent._glideCount" atLeast="1" timeoutFrames="90"/>
+	<Expect watch="Object.Property" target="Player" key="SizePowerComponent._glideCount" equals="1"/>
+	<Wait frames="30"/>
+	<Tap slot="Key.Space" hold="12"/>
+	<Wait frames="8"/>
+	<Tap slot="Key.Space" hold="4"/>
+	<WaitUntil watch="Traversal.Mode" target="Player" is="Glide" timeoutFrames="30"/>
+	<Expect watch="Traversal.Mode" target="Player" is="Glide"/>
+	<Pass/>
+</Scenario>

@@ -160,6 +160,8 @@ namespace sw
         SW_REGISTERED_COMPONENT( TrainingComponent );
 
         static constexpr int32 kMaxFatigue = 100;
+        /** @brief 진행 상태를 코덱 상태 바이트로 싣습니다(`io.reflected`). */
+        static constexpr bool kStateBytesRoot = true;
 
         explicit TrainingComponent( GameObject& owner );
         ~TrainingComponent() override = default;

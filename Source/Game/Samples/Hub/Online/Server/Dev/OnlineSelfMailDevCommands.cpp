@@ -96,14 +96,14 @@ namespace sw
                 store.submit( make_unique<OnlineSelfMailJob>( flow, std::move( message ) ) );
             }
 
-            /** @brief 이 프로세스 안에 세운 서버의 저장소에 로그인한 계정 앞으로 금화 우편을 넣습니다. @return 안에 세운 서버가 없거나 로그인 전이면 false 입니다. */
-            static bool sendOnLocalServer( OnlineSessionSubsystem& session, HubOnlineFlow& flow, int64 amount, UnixMilliseconds now )
+            /** @brief 이 프로세스 안에 세운 서버의 저장소에 로그인한 계정 앞으로 @p currency 우편을 넣습니다. @return 안에 세운 서버가 없거나 로그인 전이면 false 입니다. */
+            static bool sendOnLocalServer( OnlineSessionSubsystem& session, HubOnlineFlow& flow, const string& currency, int64 amount, UnixMilliseconds now )
             {
                 ServiceStore* const  pStore  = session.findLocalServerStore();
                 const AccountClient& account = session.get<AccountClient>();
                 if ( pStore == nullptr || account.isLoggedIn() == false )
                     return false;
-                submitMail( *pStore, flow, session.getGameSettings()._onlineSoftCurrency, account.getIdentity()._accountID, amount, now );
+                submitMail( *pStore, flow, currency, account.getIdentity()._accountID, amount, now );
                 return true;
             }
 
@@ -132,13 +132,30 @@ namespace sw
                 if ( HubOnlineFlow::requireSetting( currency, "onlineSoftCurrency" ) == false )
                     return DevCommandFailure::make( "hub.online.sendmail: the game setting onlineSoftCurrency is empty" );
                 const UnixMilliseconds now   = WallClock::nowUnixMilliseconds();
-                const bool             bSent = listArgument.size() == 2 ? sendOnDedicatedServer( *pFlow, currency, listArgument[1], amount, now ) : sendOnLocalServer( *pSession, *pFlow, amount, now );
+                const bool             bSent = listArgument.size() == 2 ? sendOnDedicatedServer( *pFlow, currency, listArgument[1], amount, now ) : sendOnLocalServer( *pSession, *pFlow, currency, amount, now );
                 if ( ( bSent ) == false )
                     return DevCommandFailure::make( "hub.online: needs the in-process server and a login, or a dedicated server and the name of an online account" );
+                return DevCommandReply::ok( "hub.online: mail queued" );
+            }
+
+            /** @brief `hub.online.sendasset` 입니다. 게임 설정의 화폐가 아닌 자산(유료 젬)을 시나리오가 받는 길입니다. */
+            static DevCommandResult runSendAsset( const vector<string>& listArgument )
+            {
+                int32                         amount = 0;
+                const optional<LedgerAssetID> asset  = LedgerAssetID::tryParse( listArgument[0] );
+                if ( asset.has_value() == false || DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, MathUtil::kMaxInt32, amount ) == false )
+                    return DevCommandFailure::invalidArguments();
+                OnlineSessionSubsystem* pSession = nullptr;
+                HubOnlineFlow*          pFlow    = nullptr;
+                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
+                if ( sendOnLocalServer( *pSession, *pFlow, listArgument[0], amount, WallClock::nowUnixMilliseconds() ) == false )
+                    return DevCommandFailure::make( "hub.online.sendasset: needs the in-process server and a login" );
                 return DevCommandReply::ok( "hub.online: mail queued" );
             }
         };
     } // namespace
 
     SW_DEV_COMMAND( HubOnlineSendMail, "hub.online.sendmail", "hub.online.sendmail <amount> [<display name>]", "Write a gold mail for the logged-in account into the in-process server's store, or on a dedicated server for an online account", &OnlineSelfMailInternal::runSendMail );
+    SW_DEV_COMMAND( HubOnlineSendAsset, "hub.online.sendasset", "hub.online.sendasset <currency id> <amount>", "Write a mail of any currency for the logged-in account into the in-process server's store", &OnlineSelfMailInternal::runSendAsset );
 } // namespace sw
