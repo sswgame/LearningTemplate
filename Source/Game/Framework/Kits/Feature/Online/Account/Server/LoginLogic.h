@@ -80,20 +80,26 @@ namespace sw
         ListLinks,
         RequestDeletion,
         CancelDeletion,
-        IssueLoginNonce ///< 저장 일이 아니다 — 휘발 저장소에 nonce 를 쓴다
+        IssueLoginNonce, ///< 저장 일이 아니다 — 휘발 저장소에 nonce 를 쓴다
+        SubmitAppeal,
+        ReadSanctions
     };
 
     /** @brief 끝난 요청 하나입니다. 바인딩이 요청 태그로 응답 대상을 찾습니다. */
     struct LoginCompletion
     {
-        LoginGrant         _grant{};       ///< Login, GuestLogin, PlatformLogin, Resume 의 결과이다. Validate 는 `_revokeReason` 만, RequestDeletion 은 `_deletionDue` 만 쓴다
-        NetGameTicket      _ticket{};      ///< IssueGameTicket
-        AccountIdentity    _identity{};    ///< Validate, Register(계정 id), Link* 의 결과이다
-        AccountLinkSummary _linkSummary{}; ///< ListLinks
-        string             _loginNonce{};  ///< IssueLoginNonce
-        uint64             _requestTag{ 0 };
-        LoginServiceResult _result{ LoginResult::Ok };
-        LoginOperation     _operation{ LoginOperation::Login };
+        LoginGrant                  _grant{};       ///< Login, GuestLogin, PlatformLogin, Resume 의 결과이다. Validate 는 `_revokeReason` 만, RequestDeletion 은 `_deletionDue` 만 쓴다
+        NetGameTicket               _ticket{};      ///< IssueGameTicket
+        AccountIdentity             _identity{};    ///< Validate, Register(계정 id), Link* 의 결과이다
+        AccountLinkSummary          _linkSummary{}; ///< ListLinks
+        string                      _loginNonce{};  ///< IssueLoginNonce
+        uint64                      _requestTag{ 0 };
+        LoginServiceResult          _result{ LoginResult::Ok };
+        LoginOperation              _operation{ LoginOperation::Login };
+        vector<AccountSanctionView> _listSanction{};          ///< SubmitAppeal, ReadSanctions
+        int32                       _maxAppealCount{ 0 };     ///< SubmitAppeal, ReadSanctions
+        uint64                      _suspendedAccountID{ 0 }; ///< 정지로 거절한 로그인의 계정이다. 바인딩이 그 연결에 이의 신청만 연다
+        UnixMilliseconds            _appealExpiry{};
 
         /** @brief 세션(토큰 · 신원)을 주는 작업(Login · GuestLogin · PlatformLogin · Resume)이면 true 입니다. */
         bool isGrantOperation() const
@@ -194,6 +200,10 @@ namespace sw
         void linkPlatform( const LoginSessionToken& token, string_view provider, const SecretBytes& ticketBytes, const SecretText& password, uint64 clientKey, UnixMilliseconds now, uint64 requestTag );
         void unlinkPlatform( const LoginSessionToken& token, string_view provider, UnixMilliseconds now, uint64 requestTag );
         void listLinks( const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag );
+        /** @brief 이의 신청을 냅니다. @p accountID 는 서버가 연결에서 정한 값이며 @p clientKey 는 로그인과 같은 시도 제한의 단위입니다. */
+        void submitAppeal( uint64 accountID, ServiceSanctionKind kind, string_view text, uint64 clientKey, UnixMilliseconds now, uint64 requestTag );
+        /** @brief 걸린 제재를 조회합니다. 제한은 `submitAppeal` 과 같습니다. */
+        void readSanctions( uint64 accountID, uint64 clientKey, UnixMilliseconds now, uint64 requestTag );
         /**
          * @brief 탈퇴를 예약합니다. 유예 시간이 지나면 계정을 지우고 세션을 끊습니다. 유예 안에 다시 로그인해 `cancelDeletion` 으로 취소할 수 있습니다.
          * @details 비밀번호가 있는 계정은 @p password 를 다시 확인한다(세션 토큰만 훔쳐도 계정을 지우지 못하게). 로그인과 같은 시도 창(`acceptCredentialAttempt`)과 해시 줄을 지나므로

@@ -73,26 +73,28 @@ namespace sw
     /** @brief 로그인 요청 하나의 입력입니다. 저장소 스레드가 읽는 값 복사이고, 돈 뒤 비밀(비밀번호 · 장치 비밀 · 외부 주체)을 지운다. */
     struct LoginCallInput
     {
-        LoginCredential   _credential{};
-        LoginSessionToken _token{};
-        hashed_string     _serverID{};
-        string            _provider{};
-        string            _subject{};
-        string            _displayNameHint{};
-        string            _storeURL{};
-        vector<uint8>     _listSealedLinkSecret{}; ///< 외부 로그인이 준 연동 비밀(이미 암호화됨). 없으면 비어 있다
-        SecretBytes       _ticketBytes{};          ///< 외부 연동(LinkPlatform)의 제공자 티켓. 비밀번호 확인을 마친 뒤 제공자 확인으로 넘기려고 든다
-        uint64            _accountID{ 0 };
-        uint64            _requestTag{ 0 };
-        UnixMilliseconds  _now{ 0 };
-        LoginOperation    _operation{ LoginOperation::Login };
-        LoginRevokeReason _revokeReason{ LoginRevokeReason::Administrative };
-        Secret32          _deviceSecret{};
-        string            _attemptPairKey{};     ///< 비밀번호 로그인의 (이름, 주소) 시도 키. 서비스 스레드만 쓰고, 로그인이 되면 지운다
-        string            _attemptAccountKey{};  ///< 비밀번호 로그인의 계정(이름) 시도 키. 규칙 밖 이름이면 비어 있다. 낯익은 곳이면 낯익은 곳의 창 키로 바뀐다. 로그인이 되면 지운다
-        string            _familiarAccountKey{}; ///< 낯익은 곳의 계정 창 키. 규칙 밖 이름이면 비어 있다
-        string            _familiarKey{};        ///< 이 (이름, 주소) 의 낯익은 곳 표지 키. 규칙 밖 이름이면 비어 있다. 로그인이 되면 쓴다
-        uint8             _bUpdateRecommended{ SW_FALSE };
+        LoginCredential     _credential{};
+        LoginSessionToken   _token{};
+        hashed_string       _serverID{};
+        string              _provider{};
+        string              _subject{};
+        string              _displayNameHint{};
+        string              _storeURL{};
+        vector<uint8>       _listSealedLinkSecret{}; ///< 외부 로그인이 준 연동 비밀(이미 암호화됨). 없으면 비어 있다
+        SecretBytes         _ticketBytes{};          ///< 외부 연동(LinkPlatform)의 제공자 티켓. 비밀번호 확인을 마친 뒤 제공자 확인으로 넘기려고 든다
+        uint64              _accountID{ 0 };
+        uint64              _requestTag{ 0 };
+        UnixMilliseconds    _now{ 0 };
+        LoginOperation      _operation{ LoginOperation::Login };
+        LoginRevokeReason   _revokeReason{ LoginRevokeReason::Administrative };
+        string              _appealText{};
+        ServiceSanctionKind _sanctionKind{ ServiceSanctionKind::Suspend };
+        Secret32            _deviceSecret{};
+        string              _attemptPairKey{};     ///< 비밀번호 로그인의 (이름, 주소) 시도 키. 서비스 스레드만 쓰고, 로그인이 되면 지운다
+        string              _attemptAccountKey{};  ///< 비밀번호 로그인의 계정(이름) 시도 키. 규칙 밖 이름이면 비어 있다. 낯익은 곳이면 낯익은 곳의 창 키로 바뀐다. 로그인이 되면 지운다
+        string              _familiarAccountKey{}; ///< 낯익은 곳의 계정 창 키. 규칙 밖 이름이면 비어 있다
+        string              _familiarKey{};        ///< 이 (이름, 주소) 의 낯익은 곳 표지 키. 규칙 밖 이름이면 비어 있다. 로그인이 되면 쓴다
+        uint8               _bUpdateRecommended{ SW_FALSE };
 
         /** @brief 빌드 확인 결과 @p buildGrant 의 권장 표시와 상점 주소를 싣습니다. */
         void setBuildGrant( const LoginGrant& buildGrant )
@@ -270,6 +272,20 @@ namespace sw
                     case LoginOperation::IssueLoginNonce:
                     {
                         completion._result = LoginServiceResult::fail( OnlineError::kInternal ); // 저장 일로 맡기지 않는다(`issueLoginNonce`)
+                        break;
+                    }
+                    case LoginOperation::SubmitAppeal:
+                    {
+                        completion._result = logic.submitAppeal( input._accountID, input._sanctionKind, input._appealText, now );
+                        if ( completion._result == LoginResult::Ok )
+                            completion._result = logic.readSanctions( input._accountID, now, completion._listSanction );
+                        completion._maxAppealCount = context._settings._maxAppealCount;
+                        break;
+                    }
+                    case LoginOperation::ReadSanctions:
+                    {
+                        completion._result         = logic.readSanctions( input._accountID, now, completion._listSanction );
+                        completion._maxAppealCount = context._settings._maxAppealCount;
                         break;
                     }
                 }
@@ -875,6 +891,24 @@ namespace sw
         { submitCall( std::move( input ) ); } );
     }
 
+    void LoginLogic::submitAppeal( uint64 accountID, ServiceSanctionKind kind, string_view text, uint64 clientKey, UnixMilliseconds now, uint64 requestTag )
+    {
+        LoginCallInput input = makeCallInput( LoginOperation::SubmitAppeal, requestTag, now );
+        input._accountID     = accountID;
+        input._sanctionKind  = kind;
+        input._appealText    = string( text );
+        acceptAttempt( clientKey, LoginOperation::SubmitAppeal, requestTag, LoginGrant{}, [this, input = std::move( input )]( LoginGrant&& ) mutable
+        { submitCall( std::move( input ) ); } );
+    }
+
+    void LoginLogic::readSanctions( uint64 accountID, uint64 clientKey, UnixMilliseconds now, uint64 requestTag )
+    {
+        LoginCallInput input = makeCallInput( LoginOperation::ReadSanctions, requestTag, now );
+        input._accountID     = accountID;
+        acceptAttempt( clientKey, LoginOperation::ReadSanctions, requestTag, LoginGrant{}, [this, input = std::move( input )]( LoginGrant&& ) mutable
+        { submitCall( std::move( input ) ); } );
+    }
+
     void LoginLogic::validateSession( const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag )
     {
         submitTokenCall( LoginOperation::Validate, token, now, requestTag );
@@ -1329,6 +1363,11 @@ namespace sw
 
     void LoginLogic::applyCompletion( LoginCompletion&& completion, const LoginStoreResult& serviceResult )
     {
+        if ( completion._result == LoginResult::AccountSuspended )
+        {
+            completion._suspendedAccountID = serviceResult._suspendedAccountID;
+            completion._appealExpiry       = serviceResult._appealExpiry;
+        }
         for ( const LoginSessionRef& revoked : serviceResult._listRevoked )
         {
             const auto onlineIt = _mapAccountToSession.find( revoked._accountID );

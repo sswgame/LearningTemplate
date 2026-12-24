@@ -25,6 +25,7 @@
 #include "Game/Samples/Hub/Online/Dev/HubOnlineDevParts.h"
 
 #include "Foundation/Network/NetAddress.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {
@@ -76,6 +77,51 @@ namespace sw
                 }
                 (void)pSession->get<AccountClient>().login( loginName, password );
                 return DevCommandReply::ok( "hub.online: login sent" );
+            }
+
+            /** @brief `hub.online.appeal read | submit <kind> <text>` — 걸린 제재를 조회하거나 이의를 냅니다. */
+            static DevCommandResult runAppeal( const vector<string>& listArgument )
+            {
+                OnlineSessionSubsystem* pSession = nullptr;
+                HubOnlineFlow*          pFlow    = nullptr;
+                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
+                if ( listArgument.size() == 1 && listArgument[0] == "read" )
+                {
+                    pFlow->requestSanctions( *pSession );
+                    return DevCommandReply::ok( "hub.online.appeal: read sent" );
+                }
+                const bool bSubmit = listArgument.size() == 3 && listArgument[0] == "submit";
+                if ( bSubmit == false )
+                    return DevCommandFailure::invalidArguments();
+                const optional<ServiceSanctionKind> kind = tryParseEnum<ServiceSanctionKind>( listArgument[1] );
+                if ( kind.has_value() == false )
+                    return DevCommandFailure::invalidArguments();
+                pFlow->requestSubmitAppeal( *pSession, *kind, listArgument[2] );
+                return DevCommandReply::ok( "hub.online.appeal: submit sent" );
+            }
+
+            [[nodiscard]] static bool readAccountResult( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+            {
+                const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
+                if ( pFlow == nullptr )
+                    return false;
+                const LoginServiceResult& result = pFlow->getLastAccountResult();
+                if ( result.isFailed() )
+                    outValue.setText( OnlineError::getName( result._errorCode ) );
+                else
+                    outValue.setEnum( result._result );
+                return true;
+            }
+
+            /** @brief 마지막으로 받은 첫 제재의 이의 신청 수입니다. 제재를 받은 적이 없으면 값이 없습니다. */
+            [[nodiscard]] static bool readAppealCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
+                if ( pFlow == nullptr || pFlow->getSanctions().empty() )
+                    return false;
+                outValue = static_cast<float64>( pFlow->getSanctions().front()._appealCount );
+                return true;
             }
 
             static constexpr utf8 kListMailReply[]      = "hub.online: mail list sent";
@@ -185,6 +231,8 @@ namespace sw
     } // namespace
 
     SW_DEV_COMMAND( HubOnlineLogin, "hub.online.login", "hub.online.login [1|2 | <name> <password>]", "Log the online session in with a development account (first by default) of Config/Server/Online/Hub.online.json, or with the given account", &HubOnlineDevCommandsInternal::runLogin );
+    SW_DEV_COMMAND( HubOnlineAppeal, "hub.online.appeal", "hub.online.appeal read | submit <kind> <text>", "Read this account's sanctions or appeal one (also while suspended)",
+                    &HubOnlineDevCommandsInternal::runAppeal );
     SW_DEV_COMMAND( HubOnlineListMail, "hub.online.listmail", "hub.online.listmail", "Ask the mailbox kit for the first mail page",
                     (&HubOnlineDevCommandsInternal::runRequest<&HubOnlineFlow::requestMailList, HubOnlineDevCommandsInternal::kListMailReply>));
     SW_DEV_COMMAND( HubOnlineClaimAll, "hub.online.claimall", "hub.online.claimall", "Claim all mail (the economy client follows the server's balance push)",
@@ -199,6 +247,8 @@ namespace sw
                     (&HubOnlineDevCommandsInternal::runRequest<&HubOnlineFlow::requestServiceStatus, HubOnlineDevCommandsInternal::kServiceStatusReply>));
 
     SW_AUTOMATION_WATCH( hubOnlineLoggedIn, "Hub.OnlineLoggedIn", "1 while the account kit client is logged in", &HubOnlineDevCommandsInternal::readLoggedIn, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( hubAccountResult, "Hub.AccountResult", "Result of the last account request: a LoginResult name or an OnlineError name", &HubOnlineDevCommandsInternal::readAccountResult, false, false, Simulation );
+    SW_AUTOMATION_WATCH( hubAppealCount, "Hub.AppealCount", "Appeals counted on the first sanction this player last read", &HubOnlineDevCommandsInternal::readAppealCount, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineMailCount, "Hub.OnlineMailCount", "Mails in the mailbox kit client's first page cache", &HubOnlineDevCommandsInternal::readMailCount, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineGold, "Hub.OnlineGold", "Gold balance in the economy kit client's cache", &HubOnlineDevCommandsInternal::readBalance<&GameSettings::_onlineSoftCurrency>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineGem, "Hub.OnlineGem", "Gem balance in the economy kit client's cache", &HubOnlineDevCommandsInternal::readBalance<&GameSettings::_onlineHardCurrency>, Simulation );

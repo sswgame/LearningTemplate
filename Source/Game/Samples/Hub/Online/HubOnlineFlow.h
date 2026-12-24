@@ -104,6 +104,14 @@ namespace sw
         /** @brief 마지막 로비 요청의 결과입니다(업무 결과 또는 공통 범주). */
         const MatchmakingServiceResult& getLastLobbyResult() const { return _lastLobbyResult; }
 
+        // 제재 — 조회 · 이의 신청(계정 키트). 정지로 로그인을 거절당한 연결에서도 보낸다. 개발 명령은 `Dev/HubOnlineDevCommands.cpp` 다.
+        void requestSanctions( OnlineSessionSubsystem& session );
+        void requestSubmitAppeal( OnlineSessionSubsystem& session, ServiceSanctionKind kind, string_view text );
+        /** @brief 마지막 계정 요청(로그인 · 재접속 · 이의 신청 …)의 결과입니다. */
+        const LoginServiceResult& getLastAccountResult() const { return _lastAccountResult; }
+        /** @brief 마지막으로 받은 걸린 제재입니다. */
+        const vector<AccountSanctionView>& getSanctions() const { return _listSanction; }
+
         void requestMailList( OnlineSessionSubsystem& session );
         void requestClaimAll( OnlineSessionSubsystem& session );
         /** @brief 허브 서버 @p address 에 접속 티켓(gamesettings `onlineHubServerID`)으로 붙습니다 — 티켓을 청하고 답이 오면 세션을 엽니다. 허브 이름이 없거나 매치 중이면 알리고 false 입니다. */
@@ -188,6 +196,8 @@ namespace sw
         vector<AccountClientReply>              _listReplyScratch;
         vector<MatchAssignment>                 _listAssignmentScratch;
         vector<LeaderboardEntry>                _listTopKills;
+        vector<AccountSanctionView>             _listSanction;
+        LoginServiceResult                      _lastAccountResult;
         shared_ptr<const OfferCatalog>          _offers;       ///< 상점 상품(처음 상점을 열 때 읽는다)
         unique_ptr<EconomyShopPurchaseProvider> _shopProvider; ///< 상점 화면의 온라인 공급자(`findShopProvider`)
         FriendList                              _friends;      ///< 친구 목록 모델(`update` 가 친구 클라이언트에 붙인다)

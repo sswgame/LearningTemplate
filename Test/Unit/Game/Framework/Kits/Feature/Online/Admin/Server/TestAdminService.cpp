@@ -837,4 +837,24 @@ SW_TEST_CASE( AdminServiceTest, MailWithAttachmentsCannotTargetTheSender )
     SW_EXPECT_EQUAL( 2, test::AdminTestAudit::countDenied( rig._database, kSuper ) );
 }
 
+/** @brief [AdminServiceTest] 이의 신청 횟수는 제재마다 센다 — 걸린 제재를 늘리면 남고, 풀었다가 새로 걸면 0 부터다 */
+SW_TEST_CASE( AdminServiceTest, AppealCountResetsOnlyForANewSanction )
+{
+    AdminFixture rig;
+    SW_REQUIRE_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + kDay ) )._serviceResult == AdminResult::Ok );
+
+    ServiceSanctionState state;
+    SW_REQUIRE_TRUE( ServiceSanction::readState( rig._database, kPlayer, state ) == ServiceStoreResult::Ok );
+    state._arrAppealCount[ServiceSanctionKind::Suspend] = 2;
+    ServiceTransaction transaction;
+    ServiceSanction::stageWrite( transaction, kPlayer, state );
+    SW_REQUIRE_TRUE( rig._database.commit( transaction ) == ServiceStoreResult::Ok );
+
+    const AdminTestReply extended = rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + 2 * kDay ) );
+    SW_EXPECT_EQUAL( 2, extended._sanction._arrAppealCount[ServiceSanctionKind::Suspend] );
+    SW_REQUIRE_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, UnixMilliseconds{ 0 } ) )._serviceResult == AdminResult::Ok );
+    const AdminTestReply again = rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + kDay ) );
+    SW_EXPECT_EQUAL( 0, again._sanction._arrAppealCount[ServiceSanctionKind::Suspend] );
+}
+
 SW_TEST_FILE_END()

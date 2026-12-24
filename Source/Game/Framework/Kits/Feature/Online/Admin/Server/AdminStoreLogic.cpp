@@ -200,6 +200,9 @@ namespace sw
                 // 자기 상한보다 긴 제재는 풀거나 줄이지도 못한다(Operator 가 Super 의 장기 제재를 덮어쓰지 않는다)
                 if ( instigatorRole < AdminRole::Super && state._arrUntil[request._sanctionKind] > command._now + command._roleLimit.getMaxSanction( instigatorRole, request._sanctionKind ) )
                     return rejectForRole( connection, command, "role-limit", outReply );
+                // 풀렸거나 끝난 종류를 새로 거는 것은 새 제재라 이의 신청 횟수를 다시 센다. 걸린 채 늘리거나 줄이면 같은 제재다.
+                if ( ServiceSanction::isActive( state, request._sanctionKind, command._now ) == false )
+                    state._arrAppealCount[request._sanctionKind] = 0;
                 state._arrUntil[request._sanctionKind] = getStoredUntil( request );
                 if ( request._reasonCode.empty() == false )
                     state._reasonCode = request._reasonCode;

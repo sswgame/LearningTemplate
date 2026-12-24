@@ -81,6 +81,8 @@ namespace sw
         : _listReplyScratch{}
         , _listAssignmentScratch{}
         , _listTopKills{}
+        , _listSanction{}
+        , _lastAccountResult{ LoginResult::Ok }
         , _offers{}
         , _shopProvider{}
         , _friends{}
@@ -209,7 +211,22 @@ namespace sw
         (void)pAccount->pollReplies( _listReplyScratch );
         for ( const AccountClientReply& reply : _listReplyScratch )
         {
-            if ( reply._errorCode != OnlineError::kOk || reply._result != LoginResult::Ok )
+            _lastAccountResult           = reply._result;
+            const bool bSanctionReply    = reply._operation == AccountMethodName::ReadSanctions || reply._operation == AccountMethodName::SubmitAppeal;
+            const bool bSuspendedRefusal = reply._result == LoginResult::AccountSuspended;
+            if ( bSuspendedRefusal )
+            {
+                // 정지는 오류가 아니라 사유를 보일 결과다
+                SW_LOG_INFO_ID( "Hub.AccountSuspended", "[Hub] the account is suspended (reason '%#') - only the sanction list and an appeal are open", reply._grant._sanctionReasonCode.c_str() );
+            }
+            else if ( bSanctionReply )
+            {
+                if ( reply.isOk() )
+                    _listSanction = reply._listSanction;
+                SW_LOG_INFO_ID( "Hub.SanctionReply", "[Hub] sanction request answered (error %#, result %#, %# sanctions)", reply._errorCode, static_cast<int32>( reply._result._result ),
+                                static_cast<uint32>( reply._listSanction.size() ) );
+            }
+            else if ( reply._errorCode != OnlineError::kOk || reply._result != LoginResult::Ok )
             {
                 SW_LOG_WARNING_ID( "Hub.OnlineAccountFailed", "[Hub] online account call failed (error %#, result %#)", reply._errorCode, static_cast<int32>( reply._result._result ) );
                 if ( reply._operation == AccountMethodName::IssueGameTicket )
@@ -228,6 +245,16 @@ namespace sw
         pollMatches( session );
         updateMatchConnect( session );
         updateMatchExit( session );
+    }
+
+    void HubOnlineFlow::requestSanctions( OnlineSessionSubsystem& session )
+    {
+        (void)session.get<AccountClient>().readSanctions();
+    }
+
+    void HubOnlineFlow::requestSubmitAppeal( OnlineSessionSubsystem& session, ServiceSanctionKind kind, string_view text )
+    {
+        (void)session.get<AccountClient>().submitAppeal( kind, text );
     }
 
     void HubOnlineFlow::requestCreateLobby( OnlineSessionSubsystem& session, string_view modeID )

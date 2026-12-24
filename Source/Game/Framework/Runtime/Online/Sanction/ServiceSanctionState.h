@@ -42,8 +42,11 @@ namespace sw
         PROPERTY( MaxCount = kMaxReasonCodeSize )
         string _reasonCode{}; ///< 표시용 사유 코드(로컬라이제이션 키). 가장 최근 것이다
         PROPERTY( Name = "_arrUntilMs" )
-        EnumArray<ServiceSanctionKind, UnixMilliseconds> _arrUntil{};          ///< 기준점(0) = 없음. 텍스트 키는 열거자 이름(`EnumArrayWrapper`), 스키마 결합형 본문은 `int64[4]` 와 같다(스키마 해시는 칸 철자를 섞어 바뀐다 — 같은 빌드끼리의 바이트라 변환이 필요 없다)
-        uint64                                           _version{ 0 };        ///< 레코드 판(0 = 레코드 없음). 저장하지 않는다
-        ServiceRecordUnknownFields                       _unknownProperties{}; ///< 제재 표(`service_sanction`) 레코드가 이 빌드가 모르는 칸을 든다
+        EnumArray<ServiceSanctionKind, UnixMilliseconds> _arrUntil{}; ///< 기준점(0) = 없음. 텍스트 키는 열거자 이름(`EnumArrayWrapper`), 스키마 결합형 본문은 `int64[4]` 와 같다(스키마 해시는 칸 철자를 섞어 바뀐다 — 같은 빌드끼리의 바이트라 변환이 필요 없다)
+        /** @brief 지금 걸린 제재마다 받은 이의 신청 수입니다. 그 종류가 새로 걸리면 0 부터 다시 센다(`AdminStoreLogic`). */
+        PROPERTY()
+        EnumArray<ServiceSanctionKind, int32> _arrAppealCount{};
+        uint64                                _version{ 0 };        ///< 레코드 판(0 = 레코드 없음). 저장하지 않는다
+        ServiceRecordUnknownFields            _unknownProperties{}; ///< 제재 표(`service_sanction`) 레코드가 이 빌드가 모르는 칸을 든다
     };
 } // namespace sw

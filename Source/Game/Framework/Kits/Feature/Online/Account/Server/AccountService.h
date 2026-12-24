@@ -80,6 +80,8 @@ namespace sw
         void handleCall( OnlineServerCall<AccountMethod::RequestDeletion> call, const OnlineCallContext& context, const AccountDeletionRequest& request );
         void handleCall( OnlineServerCall<AccountMethod::CancelDeletion> call, const OnlineCallContext& context, const OnlineNoBody& request );
         void handleCall( OnlineServerCall<AccountMethod::IssueLoginNonce> call, const OnlineCallContext& context, const OnlineNoBody& request );
+        void handleCall( OnlineServerCall<AccountMethod::SubmitAppeal> call, const OnlineCallContext& context, const AccountAppealRequest& request );
+        void handleCall( OnlineServerCall<AccountMethod::ReadSanctions> call, const OnlineCallContext& context, const OnlineNoBody& request );
 
         // IOnlineServerService
         /** @brief 두 리슨 모두에서 받습니다 — GM 도구도 GM 포트에서 로그인합니다. */
@@ -139,6 +141,16 @@ namespace sw
         template <typename TMethod>
         [[nodiscard]] const LoginSessionToken* beginSessionCall( OnlineServerCall<TMethod> call, const OnlineCallContext& context );
 
+        /** @brief 정지라 로그인을 거절한 연결의 좁은 자격입니다. 이의 신청 · 조회에만 쓴다(그 밖의 요청은 호스트가 연결에 계정이 없어 거절한다). */
+        struct AppealGrant
+        {
+            AccountID        _accountID{ kInvalidAccountID };
+            UnixMilliseconds _expiry{};
+        };
+
+        /** @brief 이 요청의 이의 신청 대상 계정입니다. 로그인한 계정, 아니면 끝나지 않은 좁은 자격의 계정이며 둘 다 없으면 `kInvalidAccountID` 입니다. */
+        AccountID findAppealAccount( const OnlineCallContext& context ) const;
+
         void trackLogin( uint64 callID, const PendingCall& call );
         void handleCompletion( OnlineServiceHost& host, const PendingCall& call, const LoginCompletion& completion );
         void handleEvent( OnlineServiceHost& host, const LoginEvent& event );
@@ -158,6 +170,7 @@ namespace sw
         unordered_map<AccountID, BoundSession>       _mapAccountToSession;
         unordered_map<AccountID, string>             _mapAccountToReasonCode;
         unordered_map<uint64, uint64>                _mapLoginConnectionToCall; ///< 로그인을 맡겨 두고 완료를 기다리는 연결(packed) → 호출 번호다 — 묶기 전이라 호스트의 연결 주체로는 겹친 로그인을 가리지 못한다
+        unordered_map<uint64, AppealGrant>           _mapConnectionToAppeal;    ///< 연결 → 좁은 자격
         vector<LoginCompletion>                      _listCompletionScratch;
         vector<LoginEvent>                           _listEventScratch;
         MetricRegistry&                              _metricRegistry; ///< 호출 표 지표를 올린다(`initialize`)
