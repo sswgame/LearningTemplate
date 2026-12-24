@@ -1,0 +1,22 @@
+{
+    "_name": "Game_Client_HiddenRole",
+    "_version": "1.0.0",
+    "_kind": "Kit",
+    "_description": "숨은 역할 키트(클라이언트) — 시야 안의 사람 · 시신을 보이고 걸음 · 투표와 마이크 말을 디렉터에 넘긴다. 규칙 · 디렉터는 Game_HiddenRole",
+    "_listDependency": [
+        {
+            "_name": "GameFramework"
+        },
+        {
+            "_name": "Game_HiddenRole"
+        }
+    ],
+    "_listConfiguration": [
+        "Dev",
+        "Shipping"
+    ],
+    "_listTarget": [
+        "Client"
+    ],
+    "_bEnabledByDefault": true
+}

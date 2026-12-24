@@ -152,6 +152,11 @@ namespace sw
                 bValid = false;
             }
         }
+        if ( def._secretCardID.empty() == false && findIndex( def._secretCardID ).has_value() == false )
+        {
+            context.addError( "CardRun.UnknownSecretCard", "run '%#' hides an unknown card '%#' (cards come before runs)", def._id.c_str(), def._secretCardID.c_str() );
+            bValid = false;
+        }
         RunMapRules mapRules;
         mapRules._floorCount = def._floorCount;
         for ( const RunForcedFloorDef& forced : def._listForcedFloor )
