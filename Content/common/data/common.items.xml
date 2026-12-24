@@ -172,6 +172,9 @@
   <!-- 테이밍(*.taming.xml 의 food · tool)의 먹이와 도구. 외형이 없다. -->
   <Item id="taming_meat" name="Raw Meat" category="Food" maxStack="10" weight="0.5"/>
   <Item id="taming_rope" name="Taming Rope" category="Tool" weight="1"/>
+  <!-- 좀비 생존의 착용 강화복(PowerArmorComponent)과 동력 코어. 외형이 없다. -->
+  <Item id="power_suit" name="Power Suit" category="Armor" weight="6"/>
+  <Item id="power_core" name="Power Core" category="Material" maxStack="10" weight="1"/>
   <!-- 사실주의 중세 RPG(maps/medieval, MedievalDemoComponent). 겹 갑옷(ArmorLayer)의 피해 감소는 덮는 부위마다 곱한다. 외형이 없다. -->
   <Item id="med_gambeson" name="Quilted Aketon" category="Armor" slot="Gambeson" tags="Cloth"><ArmorLayer parts="Torso,Arm" blunt="0.4" slash="0.2" pierce="0.1"/></Item>
   <Item id="med_hauberk" name="Riveted Hauberk" category="Armor" slot="Mail" tags="Armor.Heavy"><ArmorLayer parts="Torso,Arm" blunt="0.1" slash="0.6" pierce="0.3"/></Item>
