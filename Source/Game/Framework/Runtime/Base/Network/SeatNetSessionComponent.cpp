@@ -4,12 +4,15 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Time/IClock.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Network/VoiceCodec.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
 {
@@ -43,7 +46,7 @@ namespace sw
     {
         _listHeard.clear();
         _sendElapsed    = 0.0f;
-        _lastUpdateTime = MonotonicClock::now();
+        _lastUpdateTime = game::getSubsystem<DeterministicRunSubsystem>().getClock().now();
         if ( isServer() )
         {
             _server.initialize( link._pPeers, getSeatCount(), kHostSeat + 1 );
@@ -59,7 +62,7 @@ namespace sw
     void SeatNetSessionComponent::updateNetSession( GameObjectManager& manager )
     {
         using Internal                 = SeatNetSessionComponentInternal;
-        const MonotonicNanoseconds now = MonotonicClock::now();
+        const MonotonicNanoseconds now = game::getSubsystem<DeterministicRunSubsystem>().getClock().now();
         const float32              dt  = MathUtil::min( ( now - _lastUpdateTime ).toSecondsFloat32(), Internal::kMaxStepTime );
         _lastUpdateTime                = now;
         if ( isServer() == false )

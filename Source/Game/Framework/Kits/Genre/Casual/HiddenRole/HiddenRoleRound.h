@@ -286,7 +286,8 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _hiddenTaskDone{ 0 }; ///< 가린 판에서 지운 사람들의 끝낸 임무 수
         PROPERTY( RuntimeState )
-        int32  _hiddenTaskTotal{ 0 };
+        int32 _hiddenTaskTotal{ 0 };
+        PROPERTY( Transient )
         uint32 _humanMask{ 0 }; ///< 접속에서 매 프레임 다시 정한다(저장 상태 아님)
     };
 } // namespace sw

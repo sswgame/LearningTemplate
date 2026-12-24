@@ -48,7 +48,7 @@ namespace sw
     {
     public:
         static constexpr const utf8* kTableName     = "match_state";
-        static constexpr uint32      kRecordVersion = 1;
+        static constexpr uint32      kRecordVersion = 0;
 
         /** @brief 저장소 일과 나눠 드는 상태입니다(일이 이 객체보다 늦게 끝날 수 있다). */
         struct Shared

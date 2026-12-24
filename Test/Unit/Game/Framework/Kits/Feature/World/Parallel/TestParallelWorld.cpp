@@ -10,6 +10,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestParallelWorld )
@@ -50,7 +51,7 @@ SW_TEST_CASE( ParallelWorldTest, EchoFollowsTheSourceAndItsRemoval )
     sw::test::reflectedField<sw::GameObjectHandle>( *pLink, "_source" )       = pSource->getHandle();
     sw::test::reflectedField<sw::GameObjectHandle>( *pLink, "_echo" )         = pEcho->getHandle();
     sw::test::reflectedField<sw::ParallelActiveRule>( *pLink, "_activeRule" ) = sw::ParallelActiveRule::Same;
-    sw::test::reflectedField<bool>( *pLink, "_bMirrorPosition" )              = true;
+    sw::test::ReflectedFieldRead::write( *pLink, "_bMirrorPosition", true );
 
     pLink->synchronize( manager ); // 처음 간격(100)을 잡는다
     pSourceRoot->setLocalPosition( sw::float3{ 0.0f, 0.0f, 4.0f } );

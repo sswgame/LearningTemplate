@@ -20,6 +20,7 @@
 #include "Game/Framework/Runtime/Gameplay/Match/PaintColorComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 namespace sw

@@ -5,14 +5,16 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/Time/IClock.h"
 
 #include "Engine/Audio/AudioClipData.h"
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioSubsystem.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/DeterministicRunSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Network/VoiceCodec.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
 {
@@ -29,7 +31,7 @@ namespace sw
             /** @brief 쓸 수 있는 오디오 서브시스템입니다. 장치가 없는 프로세스(전용 서버)면 nullptr 입니다. */
             static AudioSubsystem* findAudio()
             {
-                AudioSubsystem* pAudio = engine::findSubsystem<AudioSubsystem>();
+                AudioSubsystem* pAudio = game::findSubsystem<AudioSubsystem>();
                 return pAudio != nullptr && pAudio->isInitialized() ? pAudio : nullptr;
             }
         };
@@ -56,7 +58,7 @@ namespace sw
             pStream->_seat = block._seat;
         }
         pStream->_gain     = block._gain;
-        pStream->_lastPush = MonotonicClock::now();
+        pStream->_lastPush = game::getSubsystem<DeterministicRunSubsystem>().getClock().now();
         for ( const uint8 code : block._bytes )
         {
             pStream->_listSample.push_back( static_cast<float32>( VoiceCodec::decode( code ) ) / VoicePlaybackInternal::kFullScale );
@@ -67,7 +69,7 @@ namespace sw
 
     void VoicePlayback::update()
     {
-        const MonotonicNanoseconds now = MonotonicClock::now();
+        const MonotonicNanoseconds now = game::getSubsystem<DeterministicRunSubsystem>().getClock().now();
         for ( Stream& stream : _listStream )
         {
             if ( stream._listSample.empty() == false && now - stream._lastPush >= VoicePlaybackInternal::kFlushDelay )

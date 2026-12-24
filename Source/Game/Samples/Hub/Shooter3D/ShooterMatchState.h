@@ -30,7 +30,7 @@ namespace sw
     /** @brief 저장 바이트의 형식입니다. */
     struct ShooterMatchState
     {
-        static constexpr uint8 kVersion = 1;
+        static constexpr uint8 kVersion = 0;
 
         vector<ShooterMatchSeat> _listSeat{};
 

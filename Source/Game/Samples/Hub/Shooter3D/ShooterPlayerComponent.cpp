@@ -1243,7 +1243,7 @@ namespace sw
                 {
                     // 다른 플레이어는 서버의 되감은 캡슐로만 맞는다(사격의 `resolveShots` 와 같다).
                     ShooterPlayerComponent* pVictim = bRewound ? rayHit.findMutableObject( manager )->getComponent<ShooterPlayerComponent>() : nullptr;
-                    if ( pVictim != nullptr && strikePlayer( *pVictim, damage ) )
+                    if ( pVictim != nullptr && strikePlayer( *pNetPawn, *pVictim, damage ) )
                     {
                         pNetPawn->recordRewoundBulletHit();
                         ++_hitCount;

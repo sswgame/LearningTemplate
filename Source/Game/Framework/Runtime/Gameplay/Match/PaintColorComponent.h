@@ -87,7 +87,7 @@ namespace sw
     private:
         PROPERTY( Category = "Paint", DisplayName = "Color", Tooltip = "sRGB color" )
         float3 _color{ 1.0f, 1.0f, 1.0f };
-        PROPERTY( Category = "Paint", DisplayName = "Color Parameter", Tooltip = "Vector parameter of the mesh material that takes the color" )
+        PROPERTY( DefaultName, Category = "Paint", DisplayName = "Color Parameter", Tooltip = "Vector parameter of the mesh material that takes the color" )
         hashed_string _colorParameter{ "_baseColor" };
         PROPERTY( RuntimeState )
         vector<PaintStroke> _listStroke{};

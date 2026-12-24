@@ -19,9 +19,9 @@ SW_TEST_CASE( PaintStrokeTest, StrokeWrapsAroundAndLaterWins )
 {
     sw::vector<sw::PaintStroke> listStroke;
     listStroke.push_back( makeStroke( 0.0f, 0.5f, 0.1f, sw::float3{ 1.0f, 0.0f, 0.0f } ) );
-    sw::vector<sw::uint8> pixels;
+    sw::vector<uint8> pixels;
     sw::PaintStroke::rasterize( sw::float3{ 0.0f, 0.0f, 1.0f }, listStroke, pixels );
-    constexpr sw::uint32 kSize = sw::PaintStroke::kCanvasSize;
+    constexpr uint32 kSize = sw::PaintStroke::kCanvasSize;
     SW_REQUIRE_EQUAL( static_cast<size_t>( kSize ) * kSize * 4, pixels.size() );
     const size_t left    = static_cast<size_t>( kSize / 2 ) * kSize * 4;
     const size_t right   = left + static_cast<size_t>( kSize - 1 ) * 4;

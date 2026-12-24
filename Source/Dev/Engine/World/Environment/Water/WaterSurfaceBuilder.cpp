@@ -203,7 +203,7 @@ namespace sw
                 {
                     const float32 cell   = cellSize * static_cast<float32>( 1u << level );
                     const bool    bHole  = level > 0;
-                    const auto    isHole = [bHole, holeCells]( int32 x, int32 z )
+                    const auto    isHole = [bHole]( int32 x, int32 z )
                     { return bHole && -holeCells <= x && x < holeCells && -holeCells <= z && z < holeCells; };
                     for ( int32 z = -innerCells; z < innerCells; ++z )
                     {

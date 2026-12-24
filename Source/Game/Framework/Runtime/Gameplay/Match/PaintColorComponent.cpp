@@ -119,23 +119,23 @@ namespace sw
 
     void PaintColorComponent::addStroke( PaintStroke stroke )
     {
-        if ( PaintCanvas::tryNormalize( stroke ) == false )
+        if ( PaintStroke::tryNormalize( stroke ) == false )
             return;
-        if ( _listStroke.size() >= PaintCanvas::kMaxStrokes )
+        if ( _listStroke.size() >= PaintStroke::kMaxCount )
             _listStroke.erase( _listStroke.begin() );
         _listStroke.push_back( stroke );
-        _meanColor = PaintCanvas::computeMeanColor( _color, _listStroke );
+        _meanColor = PaintStroke::computeMeanColor( _color, _listStroke );
     }
 
     void PaintColorComponent::setPaint( const float3& base, vector<PaintStroke> listStroke )
     {
-        if ( listStroke.size() > PaintCanvas::kMaxStrokes )
-            listStroke.erase( listStroke.begin(), listStroke.begin() + static_cast<std::ptrdiff_t>( listStroke.size() - PaintCanvas::kMaxStrokes ) );
+        if ( listStroke.size() > PaintStroke::kMaxCount )
+            listStroke.erase( listStroke.begin(), listStroke.begin() + static_cast<std::ptrdiff_t>( listStroke.size() - PaintStroke::kMaxCount ) );
         if ( _color == base && _listStroke == listStroke )
             return;
         _color      = base;
         _listStroke = std::move( listStroke );
-        _meanColor  = _listStroke.empty() ? _color : PaintCanvas::computeMeanColor( _color, _listStroke );
+        _meanColor  = _listStroke.empty() ? _color : PaintStroke::computeMeanColor( _color, _listStroke );
     }
 
     void PaintColorComponent::releaseCanvas()
@@ -175,7 +175,7 @@ namespace sw
         if ( bBaked && _listBaked == _listStroke )
             return;
         vector<uint8> pixels;
-        PaintCanvas::rasterize( _color, _listStroke, pixels );
+        PaintStroke::rasterize( _color, _listStroke, pixels );
         if ( _canvasPath.empty() )
         {
             StringBuilder<constant::buffer::kMax128> stem;
