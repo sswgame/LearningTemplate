@@ -91,8 +91,10 @@
 	<Expect watch="Cine.MicrophoneAllowed" target="Director" equals="0"/>
 	<Variable name="gv_microphoneConsent" value="1"/>
 	<Expect watch="Cine.MicrophoneAllowed" target="Director" equals="1"/>
-	<DevCommand line="exec Director setAgeLimits 11 -1"/>
+	<DevCommand line="rating.reset"/>
+	<DevCommand line="rating.answer 2020 1"/>
 	<Expect watch="Cine.MicrophoneAllowed" target="Director" equals="0"/>
+	<DevCommand line="rating.reset"/> <!-- 나이 답은 기기 저장이라 뒤 단계로 남기지 않는다 -->
 	<Variable name="gv_microphoneConsent" value="0"/>
 
 	<!-- 입김: 장치 없이 세기를 넣어 바람이 작은 물체를 민다 -->
