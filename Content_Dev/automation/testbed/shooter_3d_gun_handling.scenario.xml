@@ -40,6 +40,7 @@
 	<DevCommand line="cheat.shooter.projectile marksman_round"/>
 	<WaitUntil watch="Shooter.ShotDamage" equals="40" timeoutFrames="10"/>
 	<DevCommand line="cheat.shooter.attach long_scope"/>
+	<DevCommand line="cheat.shooter.aim AngledWall"/> <!-- 반드시 닿는 벽을 본다 -->
 	<!-- 날아가는 탄은 숨을 참는 동안 닿을 자리를 보인다. 숨을 놓으면 사라진다. -->
 	<ActionPress name="Aim"/>
 	<ActionPress name="HoldBreath"/>

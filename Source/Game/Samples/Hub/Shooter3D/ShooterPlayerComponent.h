@@ -353,8 +353,8 @@ namespace sw
         void toggleCover( const ShooterGameModeComponent& gameMode );
         /** @brief 엄폐한 면에서 멀어졌으면 엄폐를 풉니다. */
         void updateCover( const ShooterGameModeComponent& gameMode );
-        /** @brief 날아가는 탄이 지금 받는 바람(가속)입니다. */
-        float3 computeBulletWind( GameObjectManager& manager ) const;
+        /** @brief 쏜 지 @p sinceShot 지난 탄이 받는 바람(가속)입니다. 돌풍은 그 시각을 따른다. */
+        float3 computeBulletWind( GameObjectManager& manager, Duration sinceShot ) const;
         /** @brief 숨을 참은 걸음이면 탄이 닿을 자리에 표시를 냅니다(게임 스레드 — 물리 질의). */
         void showPredictedImpact( GameObjectManager& manager );
         /** @brief 날아가는 탄 · 투척물을 @p seconds 만큼 진행하고 맞음 · 터짐을 처리합니다(게임 스레드). */

@@ -1111,12 +1111,12 @@ namespace sw
         --_arrThrowCount[_throwKind];
     }
 
-    float3 ShooterPlayerComponent::computeBulletWind( GameObjectManager& manager ) const
+    float3 ShooterPlayerComponent::computeBulletWind( GameObjectManager& manager, Duration sinceShot ) const
     {
         WindSettings settings;
         if ( WindComponent::findWind( manager, settings ) == false )
             return float3{};
-        return settings.computeVelocity( getEyePosition(), _timeSinceShot ) * _windInfluence;
+        return settings.computeVelocity( getEyePosition(), sinceShot.toSecondsFloat32() ) * _windInfluence;
     }
 
     void ShooterPlayerComponent::showPredictedImpact( GameObjectManager& manager )
@@ -1132,7 +1132,7 @@ namespace sw
         const float3           origin     = computeAimOrigin();
         ProjectileState        projectile = ProjectileState::launch( loaded, origin, direction, PhysicsSubsystem::getConfiguredGravityMagnitude() );
         const optional<uint32> mask       = Internal::findLayerMask( manager, _hitboxLayer );
-        const ShooterShotWorld world( manager, *pGameMode, mask.value_or( 0u ), getOwnerObjectID(), computeBulletWind( manager ) );
+        const ShooterShotWorld world( manager, *pGameMode, mask.value_or( 0u ), getOwnerObjectID(), computeBulletWind( manager, Duration{} ) );
         projectile._payload = static_cast<uint32>( _weaponIndex );
         // shortcut: 숨 참는 동안 프레임마다 탄 걸음 전체를 광선으로 묻는다. 비용이 보이면 조준선이 움직였을 때만 다시 잰다.
         const optional<float3> impact = ProjectileSimulation::predictImpact( projectile, Duration::fromSeconds( Internal::kBulletStep ), Internal::kPredictHorizon, world );
@@ -1156,7 +1156,7 @@ namespace sw
         if ( bIdle )
             return;
         const optional<uint32>   mask = Internal::findLayerMask( manager, _hitboxLayer );
-        const ShooterShotWorld   world( manager, *pGameMode, mask.value_or( 0u ), getOwnerObjectID(), computeBulletWind( manager ) );
+        const ShooterShotWorld   world( manager, *pGameMode, mask.value_or( 0u ), getOwnerObjectID(), computeBulletWind( manager, Duration::fromSeconds( _timeSinceShot ) ) );
         ShooterNetPawnComponent* pNetPawn   = findNetPawn( manager );
         const bool               bPredicted = pNetPawn != nullptr && pNetPawn->isClient();
         GameObject&              owner      = getOwner();
