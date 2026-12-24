@@ -6,7 +6,7 @@
  *          커맨드 표기 · 자세 목록 · 프레임 데이터처럼 칸 하나로 담지 않는 값은 손으로 읽는다.
  */
 #pragma once
-#include "Core/Base/EnumUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -32,7 +32,7 @@ namespace sw
     class XMLCatalogRoot;
     class XMLNode;
 
-    /** @brief 기술을 낼 수 있는 자세입니다. 순서가 비트 번호입니다(`FighterMove::_postureMask`). */
+    /** @brief 기술을 낼 수 있는 자세입니다. */
     ENUM()
     enum class FighterPosture : uint8
     {
@@ -57,7 +57,6 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _pushback{ 0.1f };  ///< 맞거나 막은 쪽이 밀려나는 거리
         uint16  _breakButtons{ 0 }; ///< 잡기 기술에서 이 버튼을 풀기 창 안에 누르면 풀린다(`_breakButtonsNotation` 에서 만든다)
-        uint8   _postureMask{ 1 };  ///< `1 << FighterPosture` 값의 합(기본은 서기). 읽기가 `_listFrom` · `_stance` 에서 만든다
         // 아래 칸은 데이터 속성이다. 읽기가 `_command` · `_frame` · `_breakButtons` 로 옮긴다.
         PROPERTY( Required, Name = "id" )
         hashed_string _moveID{};
@@ -72,7 +71,7 @@ namespace sw
         PROPERTY( Name = "breakButtons" )
         string _breakButtonsNotation{}; ///< 커맨드 표기("1" 또는 "1+2")
         PROPERTY( Name = "from" )
-        vector<FighterPosture> _listFrom{}; ///< 기술을 낼 수 있는 자세 이름 목록(`from="Standing,Crouching"`). 비면 `_postureMask` 의 기본값이다
+        vector<FighterPosture> _listFrom{ FighterPosture::Standing }; ///< 기술을 낼 수 있는 자세(`from="Standing,Crouching"`). `_stance` 를 적은 기술은 읽기가 `Stance` 하나로 바꾼다
         PROPERTY()
         bool _bStringOnly{ false }; ///< 스트링의 뒷부분이라 앞 기술의 캔슬 창 안에서만 나간다
         PROPERTY()
@@ -91,7 +90,7 @@ namespace sw
         bool _bHeatBurst{ false }; ///< 히트 발동 기술이다. 히트가 켜진 대전에서 라운드마다 한 번 쓴다
 
         /** @brief @p posture 에서 낼 수 있는지 반환합니다. 자세 이름은 따로 확인합니다. */
-        bool allowsPosture( FighterPosture posture ) const { return ( _postureMask & EnumUtil::bit<uint32>( posture ) ) != 0; }
+        bool allowsPosture( FighterPosture posture ) const { return VectorUtil::contains( _listFrom, posture ); }
     };
 } // namespace sw
 

@@ -40,16 +40,16 @@ namespace sw
         Energy
     };
 
-    /** @brief 효과 하나입니다. */
+    /** @brief 효과 하나입니다. 데이터는 `종류:양` 이다(`effects="Damage:6,Block:4"`). */
     REFLECT()
     struct CardBattleEffect
     {
         REFLECT_BODY();
 
-        PROPERTY( Min = 0 )
-        int32 _amount{ 0 }; ///< 음수 공격은 `endTurn` 의 빼기가 더하기로 뒤집혀 체력과 방어를 채운다 — 읽기는 `Min` 이 거절한다
-        PROPERTY()
+        PROPERTY( Required )
         CardBattleEffectKind _kind{ CardBattleEffectKind::Damage };
+        PROPERTY( Required, Min = 0 )
+        int32 _amount{ 0 }; ///< 음수 공격은 `endTurn` 의 빼기가 더하기로 뒤집혀 체력과 방어를 채운다 — 읽기는 `Min` 이 거절한다
     };
 } // namespace sw
 
@@ -65,8 +65,8 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         string _name{};
-        PROPERTY( HandRead, Name = "effects" )
-        vector<CardBattleEffect> _listEffect{}; ///< `종류:양` 목록 글이라 카탈로그가 손으로 푼다
+        PROPERTY( Name = "effects" )
+        vector<CardBattleEffect> _listEffect{};
         PROPERTY( Min = 0 )
         int32 _cost{ 1 };
         PROPERTY()
@@ -115,8 +115,8 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         string _name{};
-        PROPERTY( HandRead, Name = "intents" )
-        vector<CardBattleEffect> _listIntent{}; ///< 턴마다 차례대로 하는 일(Damage · Block, `종류:양` 목록 글이라 카탈로그가 손으로 푼다)
+        PROPERTY( Name = "intents" )
+        vector<CardBattleEffect> _listIntent{}; ///< 턴마다 차례대로 하는 일(Damage · Block)
         PROPERTY( Name = "hp", Required, Min = 1 )
         int32 _hp{ 1 };
     };
@@ -202,7 +202,6 @@ namespace sw
         static constexpr const utf8* kXMLRootName = "CardBattleCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadCard( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool           loadEnemy( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadRun( const XMLNode& node, ValidationContext& context );
 
     private:

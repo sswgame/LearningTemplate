@@ -65,25 +65,13 @@ namespace sw
                 move._command._priority = move._commandPriority;
                 move._command._maxGap   = move._commandMaxGap;
                 // 구분자만 적은 목록만 따로 거절한다. 읽지 못한 이름이 있으면 목록 칸 읽기가 비워 두고 그 이름으로 이미 알렸다.
-                const bool bFromWritten = node.findAttribute( XMLFields::getFieldAttributeName( move, move._listFrom ).c_str() ) != nullptr;
-                const bool bFromEmpty   = bFromWritten && move._listFrom.empty();
-                if ( bRead && bFromEmpty )
+                if ( bRead && move._listFrom.empty() )
                 {
                     context.addError( "FighterCatalog.MoveFromEmpty", "move '%#' has an empty from list (Standing, Crouching, Airborne, Stance)", pMoveID );
                     bValid = false;
                 }
                 if ( move._stance.empty() == false )
-                {
-                    move._postureMask = EnumUtil::bit<uint8>( FighterPosture::Stance );
-                }
-                else if ( move._listFrom.empty() == false )
-                {
-                    move._postureMask = 0;
-                    for ( const FighterPosture posture : move._listFrom )
-                    {
-                        move._postureMask = static_cast<uint8>( move._postureMask | EnumUtil::bit<uint32>( posture ) );
-                    }
-                }
+                    move._listFrom = { FighterPosture::Stance };
                 const string& breakButtons = move._breakButtonsNotation;
                 if ( breakButtons.empty() == false )
                 {

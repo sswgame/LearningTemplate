@@ -11,7 +11,6 @@
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
-#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -111,18 +110,11 @@ namespace sw
 
     bool MechCatalog::loadClass( const XMLNode& node, ValidationContext& context )
     {
-        const utf8* pID = XMLReadUtil::findRequiredID( node, context );
-        if ( pID == nullptr )
+        const auto [def, bDefRead] = XMLFields::readProperties<MechClassDef>( node, context );
+        if ( bDefRead == false )
             return false;
-        const optional<MechRangeClass> rangeClass = tryParseEnum<MechRangeClass>( string_view( pID ) );
-        if ( rangeClass.has_value() == false )
-        {
-            context.addError( "MechCatalog.UnknownMechClassNear", "unknown mech class '%#' (Near, Mid, Far)", pID );
-            return false;
-        }
-        StatBlock& modifier = _arrClassModifier[*rangeClass];
-        modifier.clear();
-        return modifier.readAttributes( node, context, { "id" } ); // 속성이 없으면 보정이 없는 것이다
+        _arrClassModifier[def._rangeClass] = def._modifier;
+        return true;
     }
 
     bool MechCatalog::loadMech( const XMLNode& node, ValidationContext& context )

@@ -120,15 +120,13 @@ namespace sw
                 return bValid;
             }
 
-            /** @brief 칸이 목록 하나뿐인 구조체 값(`TagContainer`)이면 그 형식입니다. 속성 글을 그 목록으로 읽는다. */
-            [[nodiscard]] static const TypeInfo* findListStruct( const PropertyInfo& prop, const SerializeContext& context )
+            /** @brief 칸이 하나뿐인 구조체 값(목록이면 `TagContainer`, 글이면 `LedgerAssetID`)이면 그 형식입니다. 속성 글을 그 한 칸으로 읽는다. */
+            [[nodiscard]] static const TypeInfo* findSingleFieldStruct( const PropertyInfo& prop, const SerializeContext& context )
             {
                 if ( PropertySerializer::classifyProperty( prop ) != PropertyFieldKind::Value || prop.hasValueAccessor() )
                     return nullptr;
                 const TypeInfo* const pType = ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context );
-                if ( pType == nullptr || pType->getProperties().size() != 1 )
-                    return nullptr;
-                return PropertySerializer::findTextList( pType->getProperties()[0], context ) != nullptr ? pType : nullptr;
+                return pType != nullptr && pType->getProperties().size() == 1 ? pType : nullptr;
             }
 
             /** @brief 칸 하나를 속성 글로 읽습니다. 목록 칸은 속성 하나에 낱말을 잇는다(`days="Mon, Tue"`, `times="60, 120"`). */
@@ -137,14 +135,18 @@ namespace sw
                 const ISequenceContainerWrapper* const pList = PropertySerializer::findTextList( prop, context );
                 if ( pList != nullptr )
                     return readTextList( prop, *pList, pInstance, text, context );
-                const TypeInfo* const pListStruct = findListStruct( prop, context );
-                if ( pListStruct == nullptr )
+                const TypeInfo* const pStructType = findSingleFieldStruct( prop, context );
+                // 직렬화기가 쓰는 구조체 글(JSON 객체)은 칸 수와 상관없이 그대로 읽는다.
+                const bool bObjectText = StringUtil::startsWith( StringUtil::trim( text ), "{" );
+                if ( pStructType == nullptr || bObjectText )
                     return PropertySerializer::applyPropertyText( prop, MutableObjectAddress{ pInstance }, text, context );
-                void* const         pStruct  = prop.getRawPointer( pInstance );
-                const PropertyInfo& listProp = pListStruct->getProperties()[0];
-                if ( readTextList( listProp, *PropertySerializer::findTextList( listProp, context ), pStruct, text, context ) == false )
+                // 필수 구조체 칸의 빈 글은 값을 준 것이 아니다 — 필수 판정(`isRequiredValueMissing`)은 이름 형식의 빈 글만 본다.
+                if ( text.empty() && prop._metadata->hasFlag( PropertyMetadataFlag::kRequired ) )
                     return false;
-                SerializePostReadEntry::apply( pListStruct->_fullyQualifiedName.view(), pStruct );
+                void* const pStruct = prop.getRawPointer( pInstance );
+                if ( readAttributeText( pStructType->getProperties()[0], pStruct, text, context ) == false )
+                    return false;
+                SerializePostReadEntry::apply( pStructType->_fullyQualifiedName.view(), pStruct );
                 return true;
             }
         };

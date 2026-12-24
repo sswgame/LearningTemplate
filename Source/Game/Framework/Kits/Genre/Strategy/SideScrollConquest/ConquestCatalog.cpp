@@ -3,7 +3,6 @@
 #include "Game/Framework/Kits/Genre/Strategy/SideScrollConquest/ConquestCatalog.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
@@ -39,28 +38,6 @@ namespace sw
                 outStats.clear();
                 const XMLNode child = node.findChild( pChildName );
                 return child ? readResources( child, context, outStats ) : true;
-            }
-
-            /** @brief "spearman:3,archer:2" 를 읽습니다. 개수를 빼면 하나이고, 깨진 개수는 @p context 에 오류로 적고 false 입니다. */
-            [[nodiscard]] static bool readGarrison( string_view text, vector<ConquestGarrisonDef>& outListGarrison, ValidationContext& context, const hashed_string& siteID )
-            {
-                outListGarrison.clear();
-                bool bAllValid = true;
-                XMLReadUtil::forEachNamedNumber( text, ConquestGarrisonDef{}._count, XMLReadUtil::MissingValue::UseDefault,
-                                                 [&]( string_view token, string_view unitName, int32 count, bool bValid )
-                {
-                    if ( bValid == false || count < 0 )
-                    {
-                        context.addError( "ConquestCatalog.SiteBadGarrisonCount", "site '%#' has a bad garrison count '%#'", siteID.c_str(), token );
-                        bAllValid = false;
-                        return;
-                    }
-                    ConquestGarrisonDef garrison;
-                    garrison._unitID = hashed_string( unitName );
-                    garrison._count  = count;
-                    outListGarrison.push_back( garrison );
-                } );
-                return bAllValid;
             }
         };
     } // namespace
@@ -113,9 +90,7 @@ namespace sw
 
     bool ConquestCatalog::loadSite( const XMLNode& node, ValidationContext& context )
     {
-        auto [site, bValid] = XMLFields::readProperties<ConquestSiteDef>( node, context );
-        bValid              = ConquestCatalogInternal::readGarrison( node.getAttributeText( "garrison" ), site._listGarrison, context, site._id ) && bValid;
-        // 판이 중립 병사를 만들지 않는다(`spawnUnit`) — 중립 거점의 주둔군은 말없이 사라진다.
+        auto [site, bValid] = XMLFields::readProperties<ConquestSiteDef>( node, context ); // 판이 중립 병사를 만들지 않는다(`spawnUnit`) — 중립 거점의 주둔군은 말없이 사라진다.
         if ( site._owner == kNoTeam && site._listGarrison.empty() == false )
         {
             context.addError( "ConquestCatalog.NeutralSiteGarrison", "neutral site '%#' cannot have a garrison", site._id.c_str() );

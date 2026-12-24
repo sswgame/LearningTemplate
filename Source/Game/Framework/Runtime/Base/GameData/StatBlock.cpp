@@ -84,19 +84,11 @@ namespace sw
         }
     }
 
-    bool StatBlock::readAttributes( const XMLNode& node, ValidationContext& context, std::initializer_list<string_view> listSkipName )
+    bool StatBlock::readAttributes( const XMLNode& node, ValidationContext& context )
     {
         bool bValid = true;
         for ( XMLAttribute attribute = node.getFirstAttribute(); attribute; attribute = attribute.getNext() )
         {
-            const string_view name( attribute.getName() );
-            bool              bSkip = false;
-            for ( const string_view skipName : listSkipName )
-            {
-                bSkip = bSkip || StringUtil::equals( skipName, name, TextCase::IgnoreCase );
-            }
-            if ( bSkip )
-                continue;
             float32 statValue = 0.0f;
             if ( StringUtil::parseFloat( string_view( attribute.getValue() ), statValue ) == false || MathUtil::isFinite( statValue ) == false )
             {

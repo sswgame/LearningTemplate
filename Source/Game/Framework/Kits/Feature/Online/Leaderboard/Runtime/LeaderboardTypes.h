@@ -76,8 +76,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( HandRead, Name = "asset" )
-        LedgerAssetID _assetID{}; ///< 원장 자산 id 이다(예: "cur.gem", "item.badge_gold"). `asset` 속성이며 카탈로그 읽기(`LeaderboardCatalog`)가 검증해 손으로 넣는다
+        PROPERTY( Name = "asset", Required )
+        LedgerAssetID _assetID{}; ///< 원장 자산 id 이다(예: "cur.gem", "item.badge_gold"). 규칙 밖 글은 읽기 검사(`LedgerAssetID::validateRead`)가 거절한다
         PROPERTY( Name = "mailTitle", Required )
         string _mailTitleKey{}; ///< 우편 제목의 로컬라이제이션 키이다
         PROPERTY( Required, Min = 1 )
@@ -206,8 +206,8 @@ namespace sw
         string _achievementID{}; ///< `[0-9a-z_]` 형식이다
         PROPERTY( Name = "stat", Required )
         string _statName{};
-        PROPERTY( HandRead, Name = "rewardAsset" )
-        LedgerAssetID _rewardAssetID{}; ///< 비어 있으면 보상이 없다. `rewardAsset` 속성이며 카탈로그 읽기(`LeaderboardCatalog`)가 검증해 손으로 넣는다
+        PROPERTY( Name = "rewardAsset" )
+        LedgerAssetID _rewardAssetID{}; ///< 비어 있으면 보상이 없다. 규칙 밖 글은 읽기 검사(`LedgerAssetID::validateRead`)가 거절한다
         PROPERTY( Name = "mailTitle" )
         string _mailTitleKey{};
         PROPERTY( Min = 1 )

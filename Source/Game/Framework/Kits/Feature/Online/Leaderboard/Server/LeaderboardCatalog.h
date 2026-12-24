@@ -9,7 +9,7 @@
  *                 <Reward from="1" to="10" asset="cur.gem" amount="100" mailTitle="mail.season_reward"/>
  *             </Season>
  *         </Board>
- *         <Achievement id="first_blood" statID="kills" threshold="1" rewardAsset="cur.gold" rewardAmount="100" mailTitle="mail.achievement"/>
+ *         <Achievement id="first_blood" stat="kills" threshold="1" rewardAsset="cur.gold" rewardAmount="100" mailTitle="mail.achievement"/>
  *     </LeaderboardCatalog>
  * @endcode
  *          순위표 정의를 데이터로 두는 것은 PlayFab 의 Leaderboard 정의나 EOS 개발자 포털의 Leaderboard 설정에 해당합니다.
@@ -27,22 +27,11 @@
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardTypes.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 
-#include "Foundation/Reflection/ReflectionMacros.h"
-
 namespace sw
 {
     class XMLNode;
     template <typename TDef>
     struct PropertyReadResult;
-
-    /** @brief `<Achievement>` 의 `rewardAsset` 속성 글입니다(`LedgerAssetID::tryParse` 로 검사해 정의에 넣는다). */
-    REFLECT()
-    struct LeaderboardAchievementAsset
-    {
-        REFLECT_BODY();
-        PROPERTY()
-        string _rewardAsset{};
-    };
 
     /**
      * @class LeaderboardCatalog
@@ -67,8 +56,6 @@ namespace sw
         static constexpr const utf8* kXMLRootName = "LeaderboardCatalog";
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadBoard( const XMLNode& node, ValidationContext& context );
-        /** @brief `<Achievement>` 를 스키마로 읽고 `rewardAsset` 속성을 원장 자산 id 로 검증해 넣습니다. */
-        [[nodiscard]] bool loadAchievement( const XMLNode& node, ValidationContext& context );
         /** @brief `<Board>` 와 그 `<Season>` · `<Reward>` 를 스키마로 새 값에 읽어 돌려줍니다. 하나라도 틀리면 오류를 남기고 `_bValid` 가 false 입니다(그 보드는 넣지 않는다). */
         [[nodiscard]] static PropertyReadResult<LeaderboardDef> readBoard( const XMLNode& node, ValidationContext& context );
 

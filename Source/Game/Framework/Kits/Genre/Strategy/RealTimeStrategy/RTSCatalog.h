@@ -34,10 +34,15 @@ namespace sw
     };
 
     /** @brief 값 한 줄(`cost="Minerals:400,Gas:100"` 의 한 항목)입니다. 자원 id 는 `<Rules resources="…">` 가 선언한 지갑 통화입니다. */
+    REFLECT()
     struct RTSResourceAmount
     {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
         hashed_string _resource{};
-        int32         _amount{ 0 };
+        PROPERTY( Required, Min = 0 )
+        int32 _amount{ 0 };
     };
 
     /** @brief 공격할 수 있는 대상입니다(`<Unit targets="Ground,Air">`). */
@@ -83,8 +88,7 @@ namespace sw
         PROPERTY( Min = 0.1, Units = s )
         Duration _gatherTime{ Duration::fromSeconds( 2.8 ) };
         PROPERTY( Name = "cost" )
-        string                    _costText{}; ///< 값(`자원:양` 목록). 읽기가 아래 목록을 만든다. 비면 공짜다
-        vector<RTSResourceAmount> _listCost{};
+        vector<RTSResourceAmount> _listCost{}; ///< 비면 공짜다
         PROPERTY( Name = "supply", Min = 0 )
         int32 _supplyCost{ 0 };
         PROPERTY( Name = "provides", Min = 0 )
@@ -112,7 +116,7 @@ namespace sw
         PROPERTY()
         bool _bNaval{ false }; ///< 유닛: 물 위에서만 다닌다. 이 유닛을 만드는 건물은 물에 닿은 곳에만 짓는다
         PROPERTY( Name = "targets" )
-        vector<RTSAttackTarget> _listTarget{}; ///< 적었으면 그것만 공격한다(비면 지상). 읽기가 아래 두 깃발을 만든다
+        vector<RTSAttackTarget> _listTarget{ RTSAttackTarget::Ground }; ///< 적으면 그것만 공격한다. 읽기가 아래 두 깃발을 만든다
         bool                    _bTargetsGround{ true };
         bool                    _bTargetsAir{ false };
         PROPERTY()

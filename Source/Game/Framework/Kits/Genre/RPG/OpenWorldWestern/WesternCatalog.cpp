@@ -3,7 +3,6 @@
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/EnumUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Content/AssetTypeRegistry.h"
@@ -142,20 +141,10 @@ namespace sw
     {
         auto [fragment, bFragmentRead] = XMLFields::readProperties<WesternHuntWeaponFragment>( node, context );
         *this                          = std::move( fragment );
-        const bool bSizesWritten       = node.findAttribute( XMLFields::getFieldAttributeName( *this, _listSize ).c_str() ) != nullptr;
-        const bool bSizesEmpty         = bSizesWritten && _listSize.empty(); // 구분자만 적으면 맞는 크기가 하나도 없는 무기가 된다
-        if ( bFragmentRead && bSizesEmpty )
+        if ( bFragmentRead && _listSize.empty() ) // 구분자만 적으면 맞는 크기가 하나도 없는 무기가 된다
         {
             context.addError( "WesternCatalog.HuntWeaponSizesEmpty", "<HuntWeapon sizes> is empty (Small, Medium, Large)" );
             return false;
-        }
-        if ( _listSize.empty() == false )
-        {
-            _sizeMask = 0;
-            for ( const WesternAnimalSize size : _listSize )
-            {
-                _sizeMask = static_cast<uint8>( _sizeMask | EnumUtil::bit<uint32>( size ) );
-            }
         }
         return bFragmentRead;
     }

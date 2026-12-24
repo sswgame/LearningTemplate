@@ -1238,7 +1238,8 @@ SW_TEST_CASE_F( WesternSurvivalTest, FragmentsDecideFoodClothingAndWeapon )
     SW_EXPECT_NEAR( 15.0f, _survival.computeWarmth(), kWesternTolerance );
     const sw::WesternHuntWeaponFragment* pSmallWeapon = _items.findFragment<sw::WesternHuntWeaponFragment>( "varmint" );
     SW_REQUIRE_TRUE( pSmallWeapon != nullptr );
-    SW_EXPECT_EQUAL( static_cast<uint32>( 1u << static_cast<uint32>( sw::WesternAnimalSize::Small ) ), static_cast<uint32>( pSmallWeapon->_sizeMask ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, pSmallWeapon->_listSize.size() );
+    SW_EXPECT_TRUE( pSmallWeapon->_listSize[0] == sw::WesternAnimalSize::Small );
 }
 
 /** @brief [WesternHorseTest] 회복 빠르기와 탈진 문턱은 품종 데이터다 — 느리게 차고 가득 차야 풀리는 품종은 보통 품종이 풀리는 10 초 뒤에도 탈진이다 */

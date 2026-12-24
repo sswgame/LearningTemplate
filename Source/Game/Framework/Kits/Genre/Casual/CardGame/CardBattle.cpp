@@ -8,15 +8,12 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
-#include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 #include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
-#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
@@ -31,33 +28,6 @@ namespace sw
                 const int32 absorbed = MathUtil::min( block, amount );
                 block -= absorbed;
                 DepletingValue::take( hp, amount - absorbed );
-            }
-
-            /** @brief 원소의 쉼표 목록 속성 @p pAttribute(`종류:양`)를 읽습니다. 읽을 수 없는 칸이 있으면 오류를 남기고 false 입니다. */
-            [[nodiscard]] static bool readEffects( const XMLNode& node, const utf8* pAttribute, const hashed_string& id, ValidationContext& context, vector<CardBattleEffect>& outListEffect )
-            {
-                bool bValid = true;
-                XMLReadUtil::forEachNamedNumber( node.getAttributeText( pAttribute ), 0, XMLReadUtil::MissingValue::Reject,
-                                                 [&]( string_view token, string_view kindName, int32 amount, bool bAmount )
-                {
-                    CardBattleEffect                     effect;
-                    const optional<CardBattleEffectKind> kind  = tryParseEnum<CardBattleEffectKind>( kindName );
-                    const bool                           bKind = kind.has_value();
-                    effect._kind                               = kind.value_or( effect._kind ); // 읽지 못하면 아래에서 오류로 버린다
-                    effect._amount                             = amount;
-                    // 이 목록은 칸 읽기(readProperties)를 거치지 않으므로 `_amount` 의 `PROPERTY( Min )` 을 여기서 본다. 음수 공격은 상대 방어를 채운다.
-                    const bool bParsed = bKind && bAmount;
-                    if ( bParsed && ConfigRangeUtil::describeRangeErrors( effect ).empty() )
-                    {
-                        outListEffect.push_back( effect );
-                    }
-                    else
-                    {
-                        context.addError( "CardBattle.CardUnreadableEffect", "'%#' has an unreadable or out-of-range effect '%#'", id.c_str(), token );
-                        bValid = false;
-                    }
-                } );
-                return bValid;
             }
 
             /** @brief 더미 넷이 덱(@p cardCount 장)을 빠짐없이 한 장씩 나눠 가지는지 반환합니다. 전투 중에 카드는 더미 사이를 옮겨 다닐 뿐 늘거나 줄지 않습니다. */
@@ -107,7 +77,7 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&CardBattleCatalog::loadCard>( "Card" ),
             Element::of<&CardBattleCatalog::_deckCatalog>( "Deck" ).uncounted(),
-            Element::of<&CardBattleCatalog::loadEnemy>( "Enemy" ).uncounted(),
+            Element::of<&CardBattleCatalog::_enemyCatalog>( "Enemy" ).uncounted(),
             Element::of<&CardBattleCatalog::loadRun>( "Run" ).uncounted(),
         };
         return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
@@ -115,16 +85,8 @@ namespace sw
 
     bool CardBattleCatalog::loadCard( const XMLNode& node, ValidationContext& context )
     {
-        auto [def, bRead]   = XMLFields::readProperties<CardBattleCardDef>( node, context );
-        const bool bEffects = CardBattleInternal::readEffects( node, "effects", def._id, context, def._listEffect );
-        return bRead && bEffects && GameDataXML::addUnique( def, context, *this );
-    }
-
-    bool CardBattleCatalog::loadEnemy( const XMLNode& node, ValidationContext& context )
-    {
-        auto [def, bRead]   = XMLFields::readProperties<CardBattleEnemyDef>( node, context );
-        const bool bIntents = CardBattleInternal::readEffects( node, "intents", def._id, context, def._listIntent );
-        return bRead && bIntents && GameDataXML::addUnique( def, context, _enemyCatalog );
+        const auto [def, bRead] = XMLFields::readProperties<CardBattleCardDef>( node, context );
+        return bRead && GameDataXML::addUnique( def, context, *this );
     }
 
     bool CardBattleCatalog::loadRun( const XMLNode& node, ValidationContext& context )

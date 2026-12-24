@@ -20,11 +20,11 @@ namespace sw
         struct JRPGCatalogInternal
         {
             /** @brief 최대 HP 는 1 이상이어야 합니다(0 이면 처음부터 쓰러진 상태다). 성장치도 같은 `JRPGStats` 라 칸의 `Min` 은 0 이다. */
-            [[nodiscard]] static bool validateMaxHP( const JRPGStats& stats, const XMLNode& node, ValidationContext& context )
+            [[nodiscard]] static bool validateMaxHP( const JRPGStats& stats, const XMLNode& node, const hashed_string& id, ValidationContext& context )
             {
                 if ( stats._maxHP >= 1 )
                     return true;
-                context.addError( "JRPGCatalog.IdNeedsHpMore", "<%# id=\"%#\"> needs hp of 1 or more", node.getName(), node.getAttributeText( "id" ) );
+                context.addError( "JRPGCatalog.IdNeedsHpMore", "<%# id=\"%#\"> needs hp of 1 or more", node.getName(), id.c_str() );
                 return false;
             }
         };
@@ -104,7 +104,7 @@ namespace sw
         const XMLNode growth = node.findChild( "Growth" );
         if ( growth.isValid() )
             bValid = XMLFields::overlayProperties( growth, def._growth, context ) && bValid;
-        bValid = Internal::validateMaxHP( def._base, node, context ) && bValid;
+        bValid = Internal::validateMaxHP( def._base, node, def._id, context ) && bValid;
         bValid = GameDataXML::readChildrenInto( node, "Learn", context, def._listLearn ) && bValid;
         bValid = GameDataXML::readChildrenInto( node, "Require", context, def._listRequire ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _classCatalog );
@@ -135,7 +135,7 @@ namespace sw
         using Internal     = JRPGCatalogInternal;
         auto [def, bValid] = XMLFields::readProperties<JRPGEnemyDef>( node, context, &XMLFields::isFieldName<JRPGStats> );
         bValid             = XMLFields::overlayProperties( node, def._stats, context, &XMLFields::isFieldName<JRPGEnemyDef> ) && bValid;
-        bValid             = Internal::validateMaxHP( def._stats, node, context ) && bValid;
+        bValid             = Internal::validateMaxHP( def._stats, node, def._id, context ) && bValid;
         bValid             = GameDataXML::readChildrenInto( node, "Hit", context, def._listHit ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _enemyCatalog );
     }
