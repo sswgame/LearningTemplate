@@ -2,7 +2,7 @@
     "name": "clangd-assist",
     "displayName": "clangd Assist",
     "description": "clangd 를 보조하는 C++ 리팩터링 · 코드 생성: 시그니처 변경, inline · introduce, 안전 삭제, 연산자 · 정의 생성, 식 다시 쓰기",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "publisher": "sw",
     "private": true,
     "license": "MIT",
@@ -231,6 +231,7 @@
         "compile": "tsc -p .",
         "pretest": "npm run compile",
         "test": "node --test \"out/Tests/**/*.test.js\"",
+        "test:vscode": "npm run compile && node out/Tests/vscode/run.js",
         "package": "npm run compile && vsce package --no-dependencies --allow-missing-repository"
     },
     "devDependencies": {

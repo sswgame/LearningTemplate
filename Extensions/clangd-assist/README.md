@@ -127,8 +127,9 @@ clangd 에 없는 ReSharper C++ 의 편의 기능을 더하는 VS Code 확장입
 ```
 npm ci
 npm test            # 컴파일 + 단위 테스트 + 실제 clangd 테스트(clangd 가 없으면 건너뜀, CLANGD_PATH 로 지정)
+npm run test:vscode # 설치된 VS Code 를 임시 프로필로 띄워 명령 · 편집 적용 확인(VSCODE_EXE)
 npm run package     # clangd-assist-<판>.vsix
-code --install-extension clangd-assist-0.2.0.vsix
+code --install-extension clangd-assist-0.2.1.vsix
 ```
 
 `src/core/` 는 VS Code · clangd 를 모르는 함수, `src/features/` 는 `Host`(LSP 요청 + 문서 열기)만 아는 기능, `src/extension.ts` 는 VS Code 배선입니다.

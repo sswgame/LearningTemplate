@@ -6,7 +6,11 @@ import { Document, emptyResult, FeatureResult, Host, Session } from './host';
 
 export type Rewrite = 'toIf' | 'toConditional' | 'mergeIf' | 'invertIf' | 'deMorgan' | 'splitDeclaration' | 'joinDeclaration';
 
-interface Context { document: Document; root: Tree; offset: number; indentUnit: string; eol: string; edits: Edits }
+interface Context { document: Document; root: Tree; offset: number; indentUnit: string; eol: string; edits: Edits; gap: string; pad: string }
+
+/** 새로 쓰는 괄호는 파일의 첫 `if` 표기를 따른다(`gap` 은 `if` 와 `(` 사이, `pad` 는 괄호 안). */
+const group = (context: Context, inner: string): string => `(${context.pad}${inner}${context.pad})`;
+const ifHead = (context: Context, condition: string): string => `if${context.gap}${group(context, condition)}`;
 
 const textOf = (context: Context, tree: Tree): string => context.document.text.slice(tree.start, tree.end);
 
@@ -36,7 +40,7 @@ function negate(context: Context, tree: Tree): string {
         }
     }
     if (isLogical(t)) return joinLogical(context, t, detail === '&&' ? '||' : '&&', c => negate(context, c));
-    return isAtomic(t) ? `!${textOf(context, t)}` : `!( ${textOf(context, t)} )`;
+    return isAtomic(t) ? `!${textOf(context, t)}` : `!${group(context, textOf(context, t))}`;
 }
 
 /** 두 피연산자를 part 로 바꿔 operator 로 잇는다. `&&` 안의 `||` 는 괄호로 감싼다. */
@@ -44,7 +48,7 @@ function joinLogical(context: Context, t: Tree, operator: string, part: (child: 
     return t.children.map(child => {
         const out = part(child);
         const loose = operator === '&&' && /\|\|/.test(out.replace(/\([^()]*\)/g, '')) || /[=?](?![=])/.test(out.replace(/[=!<>]=|\([^()]*\)/g, ''));
-        return loose ? `( ${out} )` : out;
+        return loose ? group(context, out) : out;
     }).join(` ${operator} `);
 }
 
@@ -92,7 +96,7 @@ function toIf(context: Context): string | undefined {
     } else return '`return` · 대입 · 선언 문장 전체가 `?:` 일 때만 바꿉니다';
     const indent = context.document.lines.indentAt(statement.start);
     const lines = [
-        `if( ${textOf(context, core(condition))} )`, block(context, indent, `${target}${textOf(context, a)};`),
+        ifHead(context, textOf(context, core(condition))), block(context, indent, `${target}${textOf(context, a)};`),
         `${indent}else`, block(context, indent, `${target}${textOf(context, b)};`),
     ].join(context.eol);
     const prefix = declaration ? `${declaration}${context.eol}${indent}` : '';
@@ -125,7 +129,7 @@ function toConditional(context: Context): string | undefined {
     if (/\/[/*]/.test(textOf(context, statement))) return '주석이 있어 바꾸지 않았습니다';
     const test = core(condition);
     const conditionText = isAtomic(test) || isLogical(test) || test.kind === 'BinaryOperator' && OPPOSITE[test.node.detail ?? '']
-        ? textOf(context, test) : `( ${textOf(context, test)} )`;
+        ? textOf(context, test) : group(context, textOf(context, test));
     context.edits.replace(context.document, statement.start, statementEnd(context, statement.children[statement.children.length - 1]),
         `${head}${conditionText} ? ${textOf(context, x)} : ${textOf(context, y)};`);
     return undefined;
@@ -153,7 +157,7 @@ function mergeIf(context: Context): string | undefined {
     const innerIndent = context.document.lines.indentAt(inner[0].start);
     const dedented = innerIndent.length > outerIndent.length
         ? body.split('\n').map(l => (l.startsWith(innerIndent) ? outerIndent + l.slice(innerIndent.length) : l)).join('\n') : body;
-    context.edits.replace(context.document, outerIf.start, statementEnd(context, outerIf), `if( ${joined} )${dedented}`);
+    context.edits.replace(context.document, outerIf.start, statementEnd(context, outerIf), `${ifHead(context, joined)}${dedented}`);
     return undefined;
 }
 
@@ -183,8 +187,8 @@ function deMorgan(context: Context): string | undefined {
     if (not) {
         const parent = outerParent(not);
         const wrap = operator === '||' && parent && isLogical(parent) && parent.node.detail === '&&';
-        context.edits.replace(context.document, not.start, not.end, wrap ? `( ${inner} )` : inner);
-    } else context.edits.replace(context.document, logical.start, logical.end, `!( ${inner} )`);
+        context.edits.replace(context.document, not.start, not.end, wrap ? group(context, inner) : inner);
+    } else context.edits.replace(context.document, logical.start, logical.end, `!${group(context, inner)}`);
     return undefined;
 }
 
@@ -231,7 +235,9 @@ const REWRITES: Record<Rewrite, (context: Context) => string | undefined> =
 export async function rewrite(host: Host, uri: string, position: Position, kind: Rewrite, indentUnit: string): Promise<FeatureResult> {
     const session = new Session(host);
     const document = await session.document(uri);
+    const style = /\bif\b([ \t]*)\(([ \t]*)/.exec(maskCode(document.text));
     const context: Context = {
+        gap: style?.[1] ?? '', pad: style?.[2] ?? ' ',
         document, root: await treeOf(session, document), offset: document.lines.offsetAt(position),
         indentUnit, eol: eolOf(document.text), edits: new Edits(),
     };
