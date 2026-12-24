@@ -21,12 +21,15 @@
 	<Release slot="Key.W"/>
 	<WaitUntil watch="Object.Property" target="Door" key="SceneLinkComponent._state" equals="Ready" timeoutFrames="180"/>
 	<Expect watch="Scene.SubLevelCount" equals="1"/>
+	<Expect watch="Object.Property" target="DoorCamera" key="SceneLinkViewComponent._bShown" equals="0"/>
 
 	<!-- ③ -->
 	<Press slot="Key.W"/>
 	<WaitUntil watch="Object.Z" target="Player" atLeast="2.5" timeoutFrames="120"/>
 	<Release slot="Key.W"/>
 	<WaitUntil watch="Object.Property" target="Door" key="SceneLinkComponent._state" equals="Open" timeoutFrames="180"/>
+	<WaitUntil watch="Object.Property" target="DoorCamera" key="SceneLinkViewComponent._bShown" equals="1" timeoutFrames="10"/>
+	<WaitUntil watch="Object.X" target="DoorCamera" near="200" tolerance="2" timeoutFrames="10"/> <!-- 저작 자리는 x 0 — 눈에 맞춰 건너편에 섰다 -->
 
 	<!-- ④ -->
 	<Press slot="Key.W"/>
@@ -50,6 +53,7 @@
 	<Expect watch="Object.Property" target="Sun" key="SceneWorldEnvironmentComponent._bShown" equals="1"/>
 	<WaitUntil watch="Scene.SubLevelCount" equals="0" timeoutFrames="60"/>
 	<Expect watch="Object.Property" target="Door" key="SceneLinkComponent._state" equals="Closed"/>
+	<Expect watch="Object.Property" target="DoorCamera" key="SceneLinkViewComponent._bShown" equals="0"/>
 
 	<!-- ⑥ 로딩 전환 -->
 	<Press slot="Key.S"/>

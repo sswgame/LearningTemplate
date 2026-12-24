@@ -75,7 +75,7 @@ SW_TEST_CASE( PlanarReflectionTest, EyeOnThePlaneHasNoView )
 {
     const sw::float4x4       mirrorWorld = sw::float4x4::makeTrs( sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 1.0f, 1.0f, 1.0f } );
     SW_EXPECT_FALSE( sw::PlanarReflectionComponent::computeView( mirrorWorld, sw::float3{ 5.0f, 0.0f, 0.0f } ).has_value() );
-    const sw::optional<sw::PlanarReflectionView> view = sw::PlanarReflectionComponent::computeView( mirrorWorld, sw::float3{ 0.0f, 0.0f, 3.0f } );
+    const sw::optional<sw::CameraWindowView> view = sw::PlanarReflectionComponent::computeView( mirrorWorld, sw::float3{ 0.0f, 0.0f, 3.0f } );
     SW_REQUIRE_TRUE( view.has_value() );
     SW_EXPECT_NEAR( -3.0f, view->_eye._z, 1e-4f );
 }

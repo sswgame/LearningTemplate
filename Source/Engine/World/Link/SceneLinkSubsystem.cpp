@@ -11,6 +11,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/World/Link/SceneLinkViewComponent.h"
 #include "Engine/World/Object/Component/SceneLinkComponent.h"
 #include "Engine/World/Object/Component/SceneWorldEnvironmentComponent.h"
 #include "Engine/World/Object/Component/SceneWorldMemberComponent.h"
@@ -104,6 +105,26 @@ namespace sw
         updateLinks();
         applyWorldClocks();
         applyWorldEnvironment();
+        applyViews();
+    }
+
+    void SceneLinkSubsystem::applyViews()
+    {
+        const auto showObject = []( GameObject* pObject, bool bShow )
+        {
+            if ( pObject != nullptr && pObject->isActiveSelf() != bShow )
+                pObject->setActive( bShow );
+        };
+        for ( SceneLinkViewComponent* pView : _manager.getComponentRegistry().getAll<SceneLinkViewComponent>() )
+        {
+            const GameObject* const         pLinkObject = _manager.resolveGameObject( pView->_linkObject );
+            const SceneLinkComponent* const pLink       = pLinkObject != nullptr ? pLinkObject->getComponent<SceneLinkComponent>() : nullptr;
+            // 열린 링크만 건너편이 서 있다 — 닫혀 있으면 그리지도 않고 화면도 감춘다
+            const bool bShow = pLink != nullptr && pLink->getState() == SceneLinkState::Open;
+            showObject( &pView->getOwner(), bShow );
+            showObject( _manager.resolveGameObject( pView->_screenObject ), bShow );
+            pView->_bShown = bShow ? SW_TRUE : SW_FALSE;
+        }
     }
 
     string SceneLinkSubsystem::findWorld( const GameObject& object ) const

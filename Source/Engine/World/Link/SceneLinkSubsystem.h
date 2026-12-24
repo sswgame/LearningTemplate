@@ -85,6 +85,8 @@ namespace sw
         void applyWorldClocks();
         /** @brief 보는 자가 든 세계의 환경만 켠다. */
         void applyWorldEnvironment();
+        /** @brief 링크 너머 화면(`SceneLinkViewComponent`)은 링크가 열린 동안만 켠다. */
+        void applyViews();
         void releaseCrossedObjects( Scene& scene );
         void holdExistingWorlds();
         void collectSources();

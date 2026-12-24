@@ -7,6 +7,7 @@
 
 #include "Engine/Data/Serialization/Serializer/SerializeFormat.h"
 #include "Engine/World/Link/SceneLinkSubsystem.h"
+#include "Engine/World/Link/SceneLinkViewComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/SceneLinkComponent.h"
 #include "Engine/World/Object/Component/SceneWorldMemberComponent.h"
@@ -60,7 +61,9 @@ namespace
             const string host  = test::makeSceneObjectsXML(
                 "Host", { makeObject( "1", "Door", door.view() ),
                           makeObject( "2", "Viewer", "<SceneComponent _localID=\"1\" _localPosition=\"100,0,0\" /><SignificanceSourceComponent _localID=\"2\" />" ),
-                          makeObject( "3", "Home", "<SceneComponent _localID=\"1\" _localPosition=\"0,0,3\" />" ), makeObject( "4", "Sun", environment ) } );
+                          makeObject( "3", "Home", "<SceneComponent _localID=\"1\" _localPosition=\"0,0,3\" />" ), makeObject( "4", "Sun", environment ),
+                          makeObject( "5", "DoorCamera", "<CameraComponent _localID=\"1\" _role=\"Capture\" /><SceneLinkViewComponent _localID=\"2\" _linkObject=\"1\" _screenObject=\"6\" />", "false" ),
+                          makeObject( "6", "DoorScreen", "<SceneComponent _localID=\"1\" />", "false" ) } );
             SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( "deep.scene.xml" ), deep ).has_value() );
             SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( "annex.scene.xml" ), middle ).has_value() );
             SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( "host.scene.xml" ), host ).has_value() );
@@ -390,6 +393,49 @@ SW_TEST_CASE( SceneLinkSubsystemTest, RestoredWorldKeepsItsTimeScale )
     Util::step( scene );
     objects.getTimeClocks().beginFrame( GameSeconds{ 0.1f } );
     SW_EXPECT_NEAR( 0.5f, pViewer->computeTimeScale(), 0.001f );
+}
+
+/** @brief [SceneLinkSubsystemTest] 링크 너머 화면은 열린 동안만 켜고, 눈과 출구 사각형에 맞춰 카메라를 놓는다 */
+SW_TEST_CASE( SceneLinkSubsystemTest, LinkViewShowsWhileOpenAndFitsTheExit )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+    Util::writeNestedScenes( domain );
+    SceneDocument host{};
+    SW_REQUIRE_TRUE( host.load( test::ScopedScratchDomain::makeID( "host.scene.xml" ), SerializeFormat::XML ) );
+    Scene scene{ "Host" };
+    SW_REQUIRE_TRUE( scene.instantiate( host ) );
+    GameObjectManager&        objects = *scene.getObjectManager();
+    const GameObject*         pCamera = objects.findGameObjectByName( hashed_string( "DoorCamera" ) );
+    const GameObject*         pScreen = objects.findGameObjectByName( hashed_string( "DoorScreen" ) );
+    const SceneLinkComponent* pDoor   = Util::findLink( objects, "Door" );
+    SW_REQUIRE_TRUE( pCamera != nullptr && pScreen != nullptr && pDoor != nullptr );
+    Util::step( scene );
+    SW_EXPECT_FALSE( pScreen->isActiveSelf() );
+
+    Util::moveTo( objects, "Viewer", float3{ 3.0f, 0.0f, 0.0f } );
+    for ( uint32 frame = 0; frame < 3; ++frame )
+    {
+        Util::step( scene );
+    }
+    SW_EXPECT_TRUE( pCamera->isActiveSelf() );
+    SW_EXPECT_TRUE( pScreen->isActiveSelf() );
+
+    // 문(반 크기 1 x 1.5, 앞 +Z) 앞 3 m, 가운데에서 0.5 m 옆 — 건너편에서는 출구(x 200) 뒤 3 m 다
+    const optional<CameraWindowView> view = SceneLinkViewComponent::computeView( *pDoor, float3{ 0.5f, 0.0f, 3.0f } );
+    SW_REQUIRE_TRUE( view.has_value() );
+    SW_EXPECT_NEAR( 199.5f, view->_eye._x, 0.001f );
+    SW_EXPECT_NEAR( -3.0f, view->_eye._z, 0.001f );
+    SW_EXPECT_NEAR( 3.0f, view->_planeDistance, 0.001f );
+    SW_EXPECT_NEAR( 0.25f, view->_lensShift._x, 0.001f );
+    SW_EXPECT_NEAR( 2.0f / 3.0f, view->_aspect, 0.001f );
+    SW_EXPECT_FALSE( SceneLinkViewComponent::computeView( *pDoor, float3{ 0.0f, 0.0f, -3.0f } ).has_value() ); // 문 뒤
+
+    Util::moveTo( objects, "Viewer", float3{ 100.0f, 0.0f, 0.0f } );
+    Util::step( scene );
+    Util::step( scene );
+    SW_EXPECT_FALSE( pCamera->isActiveSelf() );
+    SW_EXPECT_FALSE( pScreen->isActiveSelf() );
 }
 
 SW_TEST_FILE_END()

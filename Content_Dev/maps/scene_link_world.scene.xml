@@ -2,6 +2,7 @@
 	<!-- 링크 너머 세계의 읽기 · 놓기 테스트 장소. 시나리오 automation/testbed/scene_link_world 가 쓴다.
 	     Door(z 5, 앞 -Z)는 maps/scene_link_annex 를 (200,0,0)에 올리는 세계 링크다: 4 m 안에서 읽고, 3 m 안에서 지어 열고, 8 m 밖에서 놓는다.
 	     별관의 Back 문으로 돌아오면 Home(z 3)에 선다. 별관은 배속 0.5 이고, 별관에 든 동안은 별관의 해를 켠다.
+	     Door 가 열린 동안 DoorScreen(문 사각형)에 DoorCamera 가 그린 별관이 보인다.
 	     LoadDoor(z -12, 앞 +Z)는 로딩 전환이다: 미리 읽지 않고, 넘은 뒤에 같은 씬을 Cellar 로 (400,0,0)에 지어 옮긴다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
@@ -54,6 +55,25 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,1.3,0" _localRotation="0,0,0" _localScale="2.2,0.1,0.1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="2" />
 					<SceneLinkComponent _localID="6301528874120931001" _localPosition="0,0,0" _localRotation="0,3.1415927,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _boundary="Rectangle" _halfExtents="1,1.2,1" _worldName="Annex" _worldScene="guid:4ab0610ea9094531902d27357fbb4758" _worldPosition="200,0,0" _exitName="Exit" _worldTimeScale="0.5" _preloadDistance="4" _openDistance="3" _releaseDistance="8" />
 					<TeleportTriggerComponent _localID="4021243564544822838" _activatorTag="Player" _bOnce="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="9" name="DoorScreen">
+			<GameObject _schemaVersion="0" _name="DoorScreen" _bActive="false">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903305" _localPosition="0,1,5" _localRotation="0,0,0" _localScale="2,2.4,1" _attachOwner="None" _attachComponent="None" _meshID="Sprite" _materialPath="guid:9db339191e5046bb90b69e1440046254" _boundsRadius="0.866">
+						<_renderFlags _bRenderInCapture="false" />
+					</MeshComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="10" name="DoorCamera">
+			<GameObject _schemaVersion="0" _name="DoorCamera" _bActive="false">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727999" _localPosition="0,1,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="43.6" _nearZ="0.1" _farZ="100" _orthoHeight="10" _priority="0" _role="Capture" _bOrthographic="false">
+						<_renderOutput _screenRect="0,0,1,1" _renderTexture="rendertarget/scene_link_view" _renderTextureWidth="320" _renderTextureHeight="384" _resolutionScale="1" _updateRate="0" _visibilityObject="9" _target="RenderTexture" _bShadows="true" _bPostProcess="false" />
+					</CameraComponent>
+					<SceneLinkViewComponent _localID="6301528874120931010" _linkObject="4" _screenObject="9" />
 				</_listComponent>
 			</GameObject>
 		</entity>

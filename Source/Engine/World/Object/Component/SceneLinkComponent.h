@@ -71,6 +71,7 @@ namespace sw
         SceneLinkBoundary getBoundary() const { return _boundary; }
         void              setBoundary( SceneLinkBoundary boundary ) { _boundary = boundary; }
         void              setHalfExtents( const float3& halfExtents ) { _halfExtents = halfExtents; }
+        const float3&     getHalfExtents() const { return _halfExtents; }
 
         /** @brief 출구를 정하는 칸(`_destination` 또는 `_exitName`)이 있으면 true 입니다. */
         bool hasExit() const { return _destination.isValid() || _exitName.empty() == false; }
