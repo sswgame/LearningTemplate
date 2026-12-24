@@ -70,11 +70,10 @@ namespace sw
         {
             if ( role < AdminProtocol::getRequiredRole( AdminMethod::SetSanction::kID, kind, _sanctionRole ) )
                 return Duration::zero();
+            const Duration operatorMax = kind == ServiceSanctionKind::MatchBan ? _operatorMaxMatchBan : _operatorMaxSanction;
             if ( role == AdminRole::Support )
-                return _supportMaxSanction;
-            if ( role != AdminRole::Operator )
-                return Duration::zero();
-            return kind == ServiceSanctionKind::MatchBan ? _operatorMaxMatchBan : _operatorMaxSanction;
+                return _supportMaxSanction < operatorMax ? _supportMaxSanction : operatorMax; // 아래 등급이 위 등급보다 길게 걸지 않는다
+            return role == AdminRole::Operator ? operatorMax : Duration::zero();
         }
         /** @brief @p role 이 명령 하나로 자산 하나에 만들어 낼 수 있는 최대 양입니다. 지급 명령을 쓸 수 없는 등급은 0 이다. */
         [[nodiscard]] int64 getMaxGrant( AdminRole role ) const

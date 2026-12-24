@@ -175,6 +175,13 @@ namespace sw
                 return AdminResult::Ok;
             }
 
+            /** @brief 제재 요청이 저장할 끝 시각입니다. 영구 정지(`Ban`)는 0 이 아니면 `kPermanent` 입니다. */
+            static UnixMilliseconds getStoredUntil( const AdminRequest& request )
+            {
+                const bool bBan = request._sanctionKind == ServiceSanctionKind::Ban && request._until != UnixMilliseconds{};
+                return bBan ? ServiceSanctionState::kPermanent : request._until;
+            }
+
             /**
              * @brief 제재를 붙입니다. 대상의 GM 등급이 @p instigatorRole 과 같거나 높으면 거절 감사 줄을 남기고 Forbidden 이다(관리자 위계 — Operator 가 Super 를, 같은 등급끼리 서로를 정지시키지 못한다).
              * @details 위계 판정은 `validateTargetRole` 하나가 한다(회수와 같은 규칙).
@@ -193,8 +200,7 @@ namespace sw
                 // 자기 상한보다 긴 제재는 풀거나 줄이지도 못한다(Operator 가 Super 의 장기 제재를 덮어쓰지 않는다)
                 if ( instigatorRole < AdminRole::Super && state._arrUntil[request._sanctionKind] > command._now + command._roleLimit.getMaxSanction( instigatorRole, request._sanctionKind ) )
                     return rejectForRole( connection, command, "role-limit", outReply );
-                const bool bBan                        = request._sanctionKind == ServiceSanctionKind::Ban && request._until != UnixMilliseconds{};
-                state._arrUntil[request._sanctionKind] = bBan ? ServiceSanctionState::kPermanent : request._until;
+                state._arrUntil[request._sanctionKind] = getStoredUntil( request );
                 if ( request._reasonCode.empty() == false )
                     state._reasonCode = request._reasonCode;
                 ServiceSanction::stageWrite( inoutTransaction, request._accountID, state );
@@ -278,13 +284,14 @@ namespace sw
                 return AdminResult::Ok;
             }
 
-            /** @brief @p role 이 거는 제재가 등급의 최대 길이 안이면 true 입니다. 풀기(지난 시각 · 0)는 늘 된다. */
+            /** @brief @p role 이 거는 제재가 등급의 최대 길이 안이면 true 입니다. 풀기(지난 시각 · 0)는 늘 된다. 저장할 값으로 본다(영구 정지는 요청 시각이 지났어도 영구다). */
             static bool isSanctionWithinLimit( const AdminCommand& command, AdminRole role )
             {
-                if ( role >= AdminRole::Super || command._request._until <= command._now )
+                const UnixMilliseconds until = getStoredUntil( command._request );
+                if ( role >= AdminRole::Super || until <= command._now )
                     return true;
                 const Duration maxLength = command._roleLimit.getMaxSanction( role, command._request._sanctionKind );
-                return command._request._until <= command._now + maxLength; // 상한이 없으면(0) 어떤 기한도 넘는다 — 설정이 빠진 조립은 기한 있는 제재를 걸지 못한다
+                return until <= command._now + maxLength; // 상한이 없으면(0) 어떤 기한도 넘는다 — 설정이 빠진 조립은 기한 있는 제재를 걸지 못한다
             }
 
             /**
