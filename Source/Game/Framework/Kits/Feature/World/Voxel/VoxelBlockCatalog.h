@@ -98,6 +98,8 @@ namespace sw
         bool _bOpaque{ true }; ///< 이웃 면을 가린다
         PROPERTY()
         bool _bBreakable{ true };
+        PROPERTY()
+        bool _bFalls{ false }; ///< 아래가 비면(공기 · 물) 떨어진다(모래)
         PROPERTY( Name = "drop" )
         hashed_string _dropID{}; ///< 부수면 얻는 블록 id(`drop`). 비면 자기 자신이다. 같은 카탈로그의 블록이어야 한다(참조 표가 본다)
     };
