@@ -39,7 +39,10 @@
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="0,0.05,-5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.6,0.9,0.6" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="Capsule" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
 					<PawnComponent _localID="11149290121538025405" _moveAction="Move" _lookAction="None" _upAction="None" _aiControllerPrefab="" _maxPitch="80.21409" _autoPossess="Player0" _bLockMouse="false">
-						<_listButton />
+						<_listButton>
+							<item>Jump</item>
+							<item>Duck</item>
+						</_listButton>
 						<_listAnalog />
 					</PawnComponent>
 					<CharacterMovementComponent _localID="14594004469458933705" _sprintButton="None" _jumpButton="Jump" _walkSpeed="4" _sprintSpeed="4" _acceleration="30" _deceleration="40" _jumpSpeed="6" _turnRate="12" _facingMode="MoveDirection" />
@@ -50,6 +53,7 @@
 							</_listTag>
 						</_tags>
 					</TagComponent>
+					<InventoryComponent _localID="6041785841110900339" _openSlotCount="8" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -129,6 +133,100 @@
 						</_listShape>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1.5,3" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="3" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="10" name="Block">
+			<GameObject _schemaVersion="0" _name="Block" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,3,-5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.4,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,0.8,1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="1.5" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="11" name="BlockSensor">
+			<GameObject _schemaVersion="0" _name="BlockSensor" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,2.48,-5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.45,0.08,0.45" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<ItemBoxComponent _localID="3391175520117733801" _openBy="Bump" _maxOpenCount="1" _bHideWhenOpened="false">
+						<_listChoice>
+							<ItemBoxChoice _item="sword_iron" _weight="1" _count="1" />
+						</_listChoice>
+					</ItemBoxComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="12" name="PipeWest">
+			<GameObject _schemaVersion="0" _name="PipeWest" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-4,0.1,-5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.6,0.1,0.6" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.2,0.2,1.2" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="1.5" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="13" name="PipeEast">
+			<GameObject _schemaVersion="0" _name="PipeEast" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="8,0.1,-5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.6,0.1,0.6" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.2,0.2,1.2" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="1.5" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="14" name="PipeWestMouth">
+			<GameObject _schemaVersion="0" _name="PipeWestMouth" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-4,0.6,-5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.6,0.4,0.6" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<TeleportTriggerComponent _localID="3391175520117733802" _destination="15" _enterButton="Duck" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="15" name="PipeEastMouth">
+			<GameObject _schemaVersion="0" _name="PipeEastMouth" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="8,0.6,-5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.6,0.4,0.6" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<TeleportTriggerComponent _localID="3391175520117733802" _destination="14" _enterButton="Duck" />
 				</_listComponent>
 			</GameObject>
 		</entity>

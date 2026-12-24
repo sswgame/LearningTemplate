@@ -73,6 +73,10 @@ namespace sw
         void removeArrival( GameObjectHandle object );
         /** @brief 지켜보는 몸 가운데 이번에 경계를 넘은 것을 `_listCrossed` 에 모아 틱 뒤에 발동시킵니다. */
         void updateLinkCrossing( TickContext& context, const SceneLinkComponent& link );
+        /** @brief `_enterButton` 을 누른 안의 몸을 `_listCrossed` 에 모아 틱 뒤에 발동시킵니다. */
+        void updateButtonEntry( TickContext& context );
+        /** @brief `_listCrossed` 를 틱 뒤에 발동시킵니다. */
+        void deferCrossed( TickContext& context );
         /** @brief 넘은 것을 발동시킵니다(틱 뒤 — 남의 오브젝트를 옮긴다). */
         void activateCrossed( GameObjectManager& manager );
 
@@ -88,6 +92,8 @@ namespace sw
         GameObjectHandle _destination{};
         PROPERTY( Category = "Teleport", DisplayName = "Match Facing", Tooltip = "Turn the body and the control rotation to the destination's forward" )
         uint8 _bMatchFacing : 1;
+        PROPERTY( Category = "Teleport", DisplayName = "Enter Button", Tooltip = "Intent button pressed inside to go through (a pipe); empty teleports on entry" )
+        hashed_string _enterButton{};
         PROPERTY( RuntimeState, Category = "Teleport", DisplayName = "Arrivals", Tooltip = "Objects that arrived here and have not left yet; their entry is ignored (runtime)" )
         vector<GameObjectHandle> _listArrival{};
         PROPERTY( RuntimeState, Category = "Teleport", DisplayName = "Link Approaches", Tooltip = "Bodies inside that have not crossed the link boundary yet (runtime)" )
