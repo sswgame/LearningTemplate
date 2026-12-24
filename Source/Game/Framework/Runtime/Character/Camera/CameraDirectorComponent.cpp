@@ -262,6 +262,7 @@ namespace sw
         // 저장한 상태(핫 리로드, 세이브)가 있으면 시작 프리셋 대신 그 스택에서 이어 간다. 카메라는 `onStateApplied` 가 맞춘다.
         if ( _restore.open( *this ) == GameStateInitResult::Restored )
             return;
+        _director.setOneTakeBlend( _oneTakeBlend );
         const hashed_string startID = resolveStartPreset();
         if ( _director.activatePreset( *_pCatalog, startID ) == false )
             SW_LOG_ERROR_ID( "Camera.UnknownPreset", "Camera preset '%#' is not in '%#'", startID.c_str(), _catalogPath.c_str() );

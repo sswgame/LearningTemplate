@@ -27,6 +27,24 @@ struct CameraDirectorTestAccess
     }
 };
 
+/** @brief [CameraDirectorTest] 원테이크: 길이를 주면 컷 전환이 블렌드가 되고 컷 신호가 서지 않는다 */
+SW_TEST_CASE( CameraDirectorTest, OneTakeBlendReplacesCuts )
+{
+    CameraDirector director;
+    BlendCurveDef  cut;
+    cut._curve = BlendCurve::Cut;
+    director.activatePreset( CameraPresetDef{}, cut );
+    const CameraTarget target{};
+    director.step( 1.0f / 60.0f, target );
+    director.consumeCut();
+
+    director.setOneTakeBlend( Duration::fromSeconds( 0.5 ) );
+    director.activatePreset( CameraPresetDef{}, cut );
+    SW_EXPECT_TRUE( director.isBlending() );
+    director.step( 1.0f / 60.0f, target );
+    SW_EXPECT_FALSE( director.consumeCut() );
+}
+
 /** @brief [CameraDirectorTest] 후처리 덧칠: 가중치만큼 섞인 포즈의 후처리 위에 얹고, 같은 출처는 바꾸며, 가중치 0 이면 빠져 프리셋 값으로 돌아온다 */
 SW_TEST_CASE( CameraDirectorTest, PostProcessOverlayBlendsByWeight )
 {

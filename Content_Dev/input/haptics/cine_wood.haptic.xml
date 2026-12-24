@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 나무 — 두 모터가 짧게 한 번. -->
+<HapticEffectDef>
+	<_listKey>
+		<HapticKeyDef _time="0" _low="0.5" _high="0.4" />
+		<HapticKeyDef _time="0.05" _low="0" _high="0" />
+	</_listKey>
+</HapticEffectDef>

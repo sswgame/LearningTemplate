@@ -4,6 +4,7 @@
  * @details 활성 프리셋, 모드 상태, 블렌드 스택, 감쇠, 흔들림을 시간으로 굴린다. 컴포넌트와 씬은 모른다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
@@ -91,6 +92,11 @@ namespace sw
          * @details 디렉터는 전역 변수를 읽지 않는다. 컴포넌트가 `CameraUserSettings::makeFromGlobalVariables` 로 읽어 넣고, 테스트는 값을 직접 넣는다.
          */
         void setUserSettings( const CameraUserSettings& settings ) { _userSettings = settings; }
+        /**
+         * @brief 원테이크 연출입니다. 0 보다 크면 화면이 이미 있는 동안의 컷 전환을 이 길이의 SmoothStep 블렌드로 바꿉니다(컷 신호가 나지 않는다). 0 이면 끕니다.
+         * @details 갓 오브 워처럼 처음부터 끝까지 끊지 않는 화면을 데이터의 블렌드 표에 맡기지 않고 디렉터가 지킨다(표에 빠진 짝이 컷이 되는 일이 없다).
+         */
+        void setOneTakeBlend( Duration duration ) { _oneTakeBlend = duration; }
 
         /** @brief 시간을 흘리고 이번 프레임의 포즈를 반환합니다. 켠 프리셋이 없으면 지난 포즈를 그대로 반환하며, 처음에는 기본값입니다. */
         const CameraPose& step( float32 deltaTime, const CameraTarget& target );
@@ -183,6 +189,7 @@ namespace sw
         CameraModeState              _emptyState;             ///< 켠 프리셋이 없을 때 `getModeState` 가 내주는 빈 상태
         CameraPose                   _outputPose;
         CameraUserSettings           _userSettings;
+        Duration                     _oneTakeBlend; ///< `setOneTakeBlend` — 컴포넌트가 데이터에서 넣으므로 저장하지 않는다
         const ICameraCollisionProbe* _pProbe;
         uint8                        _bHasPose   : 1;
         uint8                        _bCutQueued : 1;
