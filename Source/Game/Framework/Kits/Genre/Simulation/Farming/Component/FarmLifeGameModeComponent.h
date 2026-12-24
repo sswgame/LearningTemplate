@@ -27,6 +27,7 @@ namespace sw
 {
     class FarmGameModeComponent;
     class FarmSpotComponent;
+    enum class LifeSkillKind : uint8;
     class Inventory;
 
     /**
@@ -99,6 +100,8 @@ namespace sw
         bool                     useMine( const hashed_string& spotID, int32 day, Inventory& bag );
         bool                     buyFromStall( const hashed_string& itemID, Inventory& bag );
         bool                     eatHeld( Inventory& bag );
+        /** @brief 플레이어 상태에 생활 레벨(`LifeSkillComponent`)이 있으면 @p kind 에 경험치를 더합니다. */
+        void gainLifeXP( LifeSkillKind kind );
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Life Data", Tooltip = "Farm life catalog XML (forage, fish, mine, animals, projects, stall, family)" )
@@ -113,6 +116,8 @@ namespace sw
         uint32 _seed{ 20261224 };
         PROPERTY( Category = "Life", DisplayName = "Sharp Pickaxe Flag", Tooltip = "Game flag of the upgraded pickaxe, which halves the mine stamina cost; empty means no upgrade" )
         FlagName _sharpPickaxeFlag{};
+        PROPERTY( Category = "Life", DisplayName = "Life XP", Tooltip = "Life-skill experience per successful action", Min = 0 )
+        int32 _lifeXPPerAction{ 10 };
 
         BoundAssetRef<FarmLifeCatalog> _pLife;
         BoundAssetRef<RecipeCatalog>   _pRecipes;

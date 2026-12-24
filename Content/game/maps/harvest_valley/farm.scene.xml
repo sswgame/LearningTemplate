@@ -1267,6 +1267,7 @@
 					<WalletComponent _localID="7202751467146875245" _componentName="WalletComponent" _bActive="true" />
 					<InventoryComponent _localID="6041785841110900339" _componentName="InventoryComponent" _bActive="true" />
 					<ReputationComponent _localID="5830174926618450237" _componentName="ReputationComponent" _bActive="true" _bOpenAtBeginPlay="true" _catalogPath="guid:3f9c2a7b51d84e06a1c4b8d27e5f90a3" />
+					<LifeSkillComponent _localID="5830174926618450238" _componentName="LifeSkillComponent" _bActive="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -1675,7 +1676,7 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmSpotComponent _localID="7400000000000000054" _componentName="FarmSpotComponent"
-					                   _bActive="true" _kind="Machine" _spotID="kitchen" />
+					                   _bActive="true" _kind="Kitchen" _spotID="kitchen" />
 				</_listComponent>
 			</GameObject>
 		</entity>

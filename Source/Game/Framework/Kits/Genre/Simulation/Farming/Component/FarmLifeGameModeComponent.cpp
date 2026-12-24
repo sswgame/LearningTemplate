@@ -15,6 +15,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/LifeSkillComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationComponent.h"
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 
@@ -85,6 +86,9 @@ namespace sw
         if ( bNewGame )
             return;
         _state.advanceAnimals( *_pLife );
+        LifeSkillComponent* const pLifeSkill = findOnPlayerState<LifeSkillComponent>();
+        if ( pLifeSkill != nullptr )
+            pLifeSkill->recoverEnergy( FarmLifeState::kMinutesPerDay / FarmLifeGameModeComponentInternal::kMinutesPerHour );
         const ReputationComponent* const pReputation = findOnPlayerState<ReputationComponent>();
         if ( pReputation != nullptr && pReputation->isOpen() )
             _state.advanceFamily( _pLife->getFamily(), pReputation->requireReputation(), day );
@@ -119,6 +123,7 @@ namespace sw
                 if ( item.has_value() == false || pBag->addItem( *item, 1 ) == 0 )
                     return false;
                 _state.markForaged( spotID, day );
+                gainLifeXP( LifeSkillKind::Gathering );
                 SW_LOG_INFO_ID( "FarmLife.Foraged", "[Farm] %# 을(를) 땄다", item->c_str() );
                 return true;
             }
@@ -132,6 +137,7 @@ namespace sw
                 const optional<hashed_string> fish = _state.reelIn();
                 if ( fish.has_value() == false || pBag->addItem( *fish, 1 ) == 0 )
                     return false;
+                gainLifeXP( LifeSkillKind::Fishing );
                 SW_LOG_INFO_ID( "FarmLife.FishCaught", "[Farm] %# 을(를) 낚았다", fish->c_str() );
                 return true;
             }
@@ -140,10 +146,16 @@ namespace sw
                 return useMine( spotID, day, *pBag );
             }
             case FarmSpotKind::Machine:
+            case FarmSpotKind::Kitchen:
             {
                 const int32 minute = FarmLifeGameModeComponentInternal::computeMinute( clock );
                 if ( _state.findMachine( spotID ) != nullptr )
-                    return _state.collectMachine( *_pRecipes, spotID, *pBag, minute );
+                {
+                    if ( _state.collectMachine( *_pRecipes, spotID, *pBag, minute ) == false )
+                        return false;
+                    gainLifeXP( pSpot->getKind() == FarmSpotKind::Kitchen ? LifeSkillKind::Cooking : LifeSkillKind::Processing );
+                    return true;
+                }
                 return _state.startMachine( *_pRecipes, spotID, *pBag, minute );
             }
             case FarmSpotKind::Animal:
@@ -155,7 +167,10 @@ namespace sw
                     return false;
                 const FarmTendResult result = _state.tendAnimal( *pAnimal, pReputation->requireReputation(), *pBag, day );
                 SW_LOG_INFO_ID( "FarmLife.Tended", "[Farm] %#: %#", spotID.c_str(), getEnumName( result ) );
-                return result != FarmTendResult::Nothing;
+                if ( result == FarmTendResult::Nothing )
+                    return false;
+                gainLifeXP( LifeSkillKind::Taming );
+                return true;
             }
             case FarmSpotKind::Project:
             {
@@ -176,6 +191,13 @@ namespace sw
             }
         }
         return false;
+    }
+
+    void FarmLifeGameModeComponent::gainLifeXP( LifeSkillKind kind )
+    {
+        LifeSkillComponent* const pLifeSkill = findOnPlayerState<LifeSkillComponent>();
+        if ( pLifeSkill != nullptr && pLifeSkill->gain( kind, _lifeXPPerAction ) > 0 )
+            SW_LOG_INFO_ID( "FarmLife.LifeLevelUp", "[Farm] %# 생활 레벨 %#", getEnumName( kind ), pLifeSkill->getLevel( kind ) );
     }
 
     bool FarmLifeGameModeComponent::useMine( const hashed_string& spotID, int32 day, Inventory& bag )
@@ -205,6 +227,7 @@ namespace sw
         if ( hit.has_value() == false )
             return false;
         (void)bag.addItem( hit->_ore, 1 ); // 가방이 차면 광석은 남지 않는다
+        gainLifeXP( LifeSkillKind::Gathering );
         SW_LOG_INFO_ID( "FarmLife.RockBroken", "[Farm] %# 을(를) 캤다%#", hit->_ore.c_str(), hit->_bLadderFound ? " - 사다리를 찾았다" : "" );
         return true;
     }
