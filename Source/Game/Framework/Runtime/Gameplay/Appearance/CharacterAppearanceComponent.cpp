@@ -384,6 +384,7 @@ namespace sw
         , _listSlotOverride{}
         , _listHiddenSlot{}
         , _listRigUnit{}
+        , _listAppliedMaterialName{}
         , _taskUnit{}
         , _selection{}
         , _pPreviewDatabase{ nullptr }
@@ -1762,10 +1763,32 @@ namespace sw
         using Internal                     = CharacterAppearanceComponentInternal;
         const ResolvedAppearance& resolved = _state.getResolved();
         const ResolvedPart*       pBody    = _bodyPart >= 0 ? &resolved._listPart[static_cast<size_t>( _bodyPart )] : nullptr;
+        // 지난 조립이 건 값을 먼저 지운다 — 값이 사라진 조립(염색 끄기 · 조건이 깨진 매개변수)에서 살아남는 메시의 인스턴스에 옛 색이 남는다.
+        const auto clearApplied = [this]( MeshComponent& mesh, const hashed_string& /*source*/ )
+        {
+            MaterialInstance* pInstance = mesh.getMaterialInstance().get();
+            if ( pInstance == nullptr )
+                return;
+            for ( const hashed_string& name : _listAppliedMaterialName )
+            {
+                pInstance->clearParameter( name );
+            }
+        };
+        clearApplied( body, hashed_string{} );
+        for ( const TComponentHandle<MeshSectionComponent>& handle : _listBodySection )
+        {
+            MeshSectionComponent* pSection = manager.resolveComponent( handle );
+            if ( pSection != nullptr )
+                clearApplied( *pSection, hashed_string{} );
+        }
+        for ( const SpawnedPart& spawned : _listSpawnedPart )
+        {
+            forEachPartMesh( manager, spawned, clearApplied );
+        }
+        _listAppliedMaterialName.clear();
         for ( const ResolvedMaterialValue& value : resolved._listMaterialValue )
         {
-            if ( value._target == ResolvedMaterialTarget::DyeChannel )
-                continue; // 염색 마스크 채널은 그것을 읽는 머티리얼이 생기면 적용한다. 팔레트 칸(`_swapTo0` 류)은 값 그대로 매개변수다
+            (void)VectorUtil::addUnique( _listAppliedMaterialName, value._name );
             // 구간을 적은 값은 그 구간을 그리는 메시에만 건다(@p source 는 그 메시가 그리는 원본 구간 이름) — 부품마다, 구간마다 셰이더 효과를 달리한다.
             const auto applyToMesh = [&value]( MeshComponent& mesh, const hashed_string& source )
             {

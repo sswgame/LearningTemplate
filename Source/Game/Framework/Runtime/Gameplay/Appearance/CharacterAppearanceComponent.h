@@ -619,6 +619,8 @@ namespace sw
         PROPERTY( Transient )
         vector<hashed_string> _listRigUnit; ///< 후처리 리그에 강체 유닛으로 이은 칸(`linkRigUnits`)
         PROPERTY( Transient )
+        vector<hashed_string> _listAppliedMaterialName; ///< 지난 조립이 머티리얼 인스턴스에 건 이름(`applyMaterialValues` 가 지우고 다시 건다)
+        PROPERTY( Transient )
         TComponentHandle<SkeletalMeshComponent> _taskUnit; ///< 단계 작업을 등록한 몸 유닛
         PROPERTY( CustomState )
         AppearanceSelection       _selection;        ///< 선택 입히기의 선택(`applySelection` · `previewSelection` — `_bSelectionSet` 일 때만 쓴다)

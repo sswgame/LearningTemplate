@@ -11,6 +11,8 @@
   <Palette id="MakeupWarm"><Swatch name="Rose" color="0.85 0.4 0.45 1"/><Swatch name="Coral" color="0.95 0.5 0.4 1"/><Swatch name="Crimson" color="0.7 0.08 0.12 1"/><Swatch name="Nude" color="0.75 0.5 0.45 1"/></Palette>
   <Palette id="InkTattoo"><Swatch name="Black" color="0.08 0.08 0.1 1"/><Swatch name="Blue" color="0.1 0.2 0.6 1"/><Swatch name="Red" color="0.6 0.1 0.1 1"/></Palette>
   <Palette id="Iris"><Swatch name="Brown" color="0.35 0.2 0.1 1"/><Swatch name="Hazel" color="0.5 0.4 0.2 1"/><Swatch name="Green" color="0.25 0.5 0.25 1"/><Swatch name="Blue" color="0.25 0.45 0.8 1"/><Swatch name="Grey" color="0.55 0.6 0.65 1"/><Swatch name="Amber" color="0.85 0.55 0.1 1"/><Swatch name="Red" color="0.7 0.1 0.1 1"/></Palette>
+  <!-- 마스크 염색(DyeChannel) 견본 — 알파가 칠하는 무게라 Natural(0)은 텍스처 그대로다. -->
+  <Palette id="MaskDye"><Swatch name="Natural" color="1 1 1 0"/><Swatch name="Crimson" color="0.75 0.12 0.14 1"/><Swatch name="Forest" color="0.2 0.45 0.22 1"/><Swatch name="Royal" color="0.18 0.28 0.7 1"/><Swatch name="Violet" color="0.45 0.2 0.6 1"/><Swatch name="Gold" color="0.95 0.75 0.25 1"/><Swatch name="Night" color="0.12 0.12 0.16 1"/></Palette>
   <Palette id="Hair"><Swatch name="Black" color="0.04 0.03 0.03 1"/><Swatch name="DarkBrown" color="0.18 0.1 0.06 1"/><Swatch name="Auburn" color="0.45 0.15 0.08 1"/><Swatch name="Blonde" color="0.85 0.7 0.45 1"/><Swatch name="Silver" color="0.8 0.8 0.82 1"/><Swatch name="Pink" color="0.9 0.5 0.65 1"/></Palette>
   <Schema id="Adventurer">
     <Color name="OutfitDye" category="Dye" default="1 1 1 1"><Drive kind="MaterialColor" target="_color"/></Color>
@@ -115,6 +117,10 @@
     <Color name="DyeLegs" category="Dye" palette="Cloth" default="1 1 1 1"><Condition parameter="Dyed" options="On"/><Drive kind="MaterialColor" target="_color" owner="Outfit" include="legs"/></Color>
     <Color name="DyeBoots" category="Dye" palette="Cloth" default="1 1 1 1"><Condition parameter="Dyed" options="On"/><Drive kind="MaterialColor" target="_color" owner="Outfit" include="boots"/></Color>
     <Color name="DyeTrim" category="Dye" palette="Cloth" default="1 1 1 1"><Condition parameter="Dyed" options="On"/><Drive kind="MaterialColor" target="_color" owner="Outfit" include="trim"/></Color>
+    <!-- 한 조각 안의 천 · 가죽 · 금속을 따로 염색한다 — 옷 머티리얼의 `_dyeMask` 채널 0 · 1 · 2. 위의 구간 염색(곱하기)과 겹쳐 쓸 수 있다. -->
+    <Color name="DyeCloth" category="Dye" palette="MaskDye" default="1 1 1 0"><Condition parameter="Dyed" options="On"/><Drive kind="DyeChannel" target="_dye" channel="0" owner="Outfit"/><Drive kind="DyeChannel" target="_dye" channel="0" owner="Hood"/></Color>
+    <Color name="DyeLeather" category="Dye" palette="MaskDye" default="1 1 1 0"><Condition parameter="Dyed" options="On"/><Drive kind="DyeChannel" target="_dye" channel="1" owner="Outfit"/><Drive kind="DyeChannel" target="_dye" channel="1" owner="Hood"/></Color>
+    <Color name="DyeMetal" category="Dye" palette="MaskDye" default="1 1 1 0"><Condition parameter="Dyed" options="On"/><Drive kind="DyeChannel" target="_dye" channel="2" owner="Outfit"/><Drive kind="DyeChannel" target="_dye" channel="2" owner="Hood"/></Color>
     <!-- 목소리 — 대사 타자 소리(Voice.<항목>)를 고른다. Default 는 그래프 화자의 소리 그대로다. -->
     <Choice name="Voice" category="Voice" default="Default">
       <Option name="Default"/>
@@ -186,6 +192,10 @@
     <Color name="DyeLegs" category="Dye" palette="Cloth" default="1 1 1 1"><Condition parameter="Dyed" options="On"/><Drive kind="MaterialColor" target="_color" owner="Outfit" include="legs"/></Color>
     <Color name="DyeBoots" category="Dye" palette="Cloth" default="1 1 1 1"><Condition parameter="Dyed" options="On"/><Drive kind="MaterialColor" target="_color" owner="Outfit" include="boots"/></Color>
     <Color name="DyeTrim" category="Dye" palette="Cloth" default="1 1 1 1"><Condition parameter="Dyed" options="On"/><Drive kind="MaterialColor" target="_color" owner="Outfit" include="trim"/></Color>
+    <!-- 한 조각 안의 천 · 가죽 · 금속을 따로 염색한다 — 옷 머티리얼의 `_dyeMask` 채널 0 · 1 · 2. 위의 구간 염색(곱하기)과 겹쳐 쓸 수 있다. -->
+    <Color name="DyeCloth" category="Dye" palette="MaskDye" default="1 1 1 0"><Condition parameter="Dyed" options="On"/><Drive kind="DyeChannel" target="_dye" channel="0" owner="Outfit"/><Drive kind="DyeChannel" target="_dye" channel="0" owner="Hood"/></Color>
+    <Color name="DyeLeather" category="Dye" palette="MaskDye" default="1 1 1 0"><Condition parameter="Dyed" options="On"/><Drive kind="DyeChannel" target="_dye" channel="1" owner="Outfit"/><Drive kind="DyeChannel" target="_dye" channel="1" owner="Hood"/></Color>
+    <Color name="DyeMetal" category="Dye" palette="MaskDye" default="1 1 1 0"><Condition parameter="Dyed" options="On"/><Drive kind="DyeChannel" target="_dye" channel="2" owner="Outfit"/><Drive kind="DyeChannel" target="_dye" channel="2" owner="Hood"/></Color>
     <!-- 목소리 — 대사 타자 소리(Voice.<항목>)를 고른다. Default 는 그래프 화자의 소리 그대로다. -->
     <Choice name="Voice" category="Voice" default="Default">
       <Option name="Default"/>

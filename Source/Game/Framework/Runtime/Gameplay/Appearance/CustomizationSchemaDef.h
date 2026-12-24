@@ -45,7 +45,7 @@ namespace sw
         BoneProportion, ///< 본 비율 보정(슬라이더, `BoneProportion` 대상 이름)
         MaterialScalar, ///< 머티리얼 스칼라(슬라이더)
         MaterialColor,  ///< 머티리얼 색 값(색)
-        DyeChannel,     ///< 마스크 염색 채널 0..3(색)
+        DyeChannel,     ///< 마스크 염색 채널 0..2(색)
         PaletteSwap     ///< 스프라이트 팔레트 슬롯(색, 2D 종이 인형)
     };
 
@@ -61,8 +61,8 @@ namespace sw
         float32 _from{ 0.0f }; ///< 적지 않으면 매개변수 범위의 아래 끝(읽기가 채운 뒤 읽는다)
         PROPERTY()
         float32 _to{ 1.0f };
-        PROPERTY( Min = 0, Max = 3 )
-        int32 _channel{ 0 }; ///< DyeChannel 0..3
+        PROPERTY( Min = 0, Max = 2 )
+        int32 _channel{ 0 }; ///< DyeChannel 0 천 · 1 가죽 · 2 금속(머티리얼 매개변수 `<target><channel>`)
         PROPERTY( Required )
         CustomizationDriveKind _kind{ CustomizationDriveKind::Morph };
         /**

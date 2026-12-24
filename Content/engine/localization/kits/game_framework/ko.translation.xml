@@ -37,7 +37,10 @@
 		<entry key="Customization.Option.Tinted" text="색 바꿈" sourceHash="30750adbfe031e9d" />
 		<entry key="Customization.Param.ArmLength" text="팔 길이" sourceHash="306d9d9f5bc0c53f" />
 		<entry key="Customization.Param.DyeBoots" text="신발 염색" sourceHash="b4caf3d2f136c867" />
+		<entry key="Customization.Param.DyeCloth" text="천 염색" sourceHash="7e464ffcf235fb25" />
+		<entry key="Customization.Param.DyeLeather" text="가죽 염색" sourceHash="9e11ddbd8cc2a04c" />
 		<entry key="Customization.Param.DyeLegs" text="하의 염색" sourceHash="4cd5230fa73e8226" />
+		<entry key="Customization.Param.DyeMetal" text="금속 염색" sourceHash="cb383662df604a6a" />
 		<entry key="Customization.Param.DyeTop" text="상의 염색" sourceHash="afb110a848b3caea" />
 		<entry key="Customization.Param.DyeTrim" text="장식 염색" sourceHash="ff0f53e10c822a4b" />
 		<entry key="Customization.Param.Dyed" text="옷 염색" sourceHash="f5dfda859b0fa669" />

@@ -14,6 +14,7 @@
 		<entry source="Cancel" text="キャンセル" />
 		<entry source="Canter" text="キャンター" />
 		<entry source="Choose where to put it." text="置く場所を選んでください。" />
+		<entry source="Cloth dye" text="布の染色" />
 		<entry source="Color {index} of {count}" text="色 {index} / {count}" />
 		<entry source="Confirm Purchase" text="購入の確認" />
 		<entry source="Could not reach the store. The wallet shows what the server holds."
@@ -44,6 +45,7 @@
 		<entry source="Horns" text="角" />
 		<entry source="Iris color" text="瞳の色" />
 		<entry source="Keep" text="やめる" />
+		<entry source="Leather dye" text="革の染色" />
 		<entry source="Leg length" text="脚の長さ" />
 		<entry source="Legwear dye" text="下衣の染色" />
 		<entry source="Load Failed" text="ロード失敗" />
@@ -53,6 +55,7 @@
 		<entry source="Mark position across" text="横位置" />
 		<entry source="Mark position down" text="縦位置" />
 		<entry source="Mark size" text="大きさ" />
+		<entry source="Metal dye" text="金属の染色" />
 		<entry source="Name" text="名前" />
 		<entry source="Natural" text="元の色" />
 		<entry source="No enhancement yet." text="まだ強化していません。" />

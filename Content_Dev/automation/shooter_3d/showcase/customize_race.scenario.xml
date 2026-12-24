@@ -2,7 +2,7 @@
 <!--
   게임 중 꾸미기 — 종족 부위 · 오드아이 · 재질별 염색 · 목소리. 무대 maps/customization_showcase 의 Hero(Twin 은 대조).
   ⑴ 뿔 · 귀 · 꼬리를 고르면 소켓 부품이 붙고, 투구를 쓰면 뿔 · 귀만 숨는다(HelmetHidesRaceHead), 꼬리는 남는다.
-  ⑵ 눈 색을 오드아이로 바꾸면 두 눈의 색 값이 따로다. ⑶ 옷 염색을 켜고 상의만 칠한다. ⑷ 목소리 고르기 값이 남는다.
+  ⑵ 눈 색을 오드아이로 바꾸면 두 눈의 색 값이 따로다. ⑶ 옷 염색을 켜고 상의만 칠한 뒤, 마스크로 천 · 가죽 · 금속을 따로 칠하고 끈다. ⑷ 목소리 고르기 값이 남는다.
   실행: App -scenario=dev/automation/shooter_3d/showcase/customize_race.scenario.xml -unattended
 -->
 <Scenario name="game.shooter_3d.customize_race" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -38,8 +38,9 @@
 	<DevCommand line="exec Hero applyOptionValue EyeColor Heterochromia"/>
 	<DevCommand line='exec Hero applyColorValue IrisColor "0.9 0.1 0.1 1"'/>
 	<DevCommand line='exec Hero applyColorValue IrisColorRight "0.1 0.3 0.9 1"'/>
-	<WaitUntil watch="Appearance.Value" target="Hero" key="IrisColorRight.b" near="0.9" tolerance="0.01" timeoutFrames="10"/>
-	<Expect watch="Appearance.Value" target="Hero" key="IrisColor.r" near="0.9" tolerance="0.01"/>
+	<!-- 감시 값은 견본(팔레트 Iris)으로 맞춘 값이다 — 위의 색은 Red · Blue 로 맞춰진다. -->
+	<WaitUntil watch="Appearance.Value" target="Hero" key="IrisColorRight.b" near="0.8" tolerance="0.01" timeoutFrames="10"/>
+	<Expect watch="Appearance.Value" target="Hero" key="IrisColor.r" near="0.7" tolerance="0.01"/>
 	<Expect watch="Appearance.Value" target="Hero" key="EyeColor" is="Heterochromia"/>
 
 	<!-- ⑶ 재질(조각)별 염색 -->
@@ -54,6 +55,34 @@
 	<WaitRenderStable/>
 	<Screenshot file="race_dyed.ppm"/>
 	<ExpectImagesDiffer first="race_undyed.ppm" second="race_dyed.ppm" minDiffering="0.001"/>
+
+	<!-- ⑶-2 옷 한 조각 안의 천 · 가죽 · 금속을 하나씩 칠한다(레인저 옷의 `_dyeMask`). 값은 견본 MaskDye 의 색이다. -->
+	<DevCommand line='exec Hero applyColorValue DyeTop "1 1 1 1"'/>
+	<DevCommand line='exec Hero applyColorValue DyeCloth "0.75 0.12 0.14 1"'/>
+	<WaitUntil watch="Appearance.Value" target="Hero" key="DyeCloth.r" near="0.75" tolerance="0.01" timeoutFrames="10"/>
+	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
+	<WaitRenderStable/>
+	<Screenshot file="race_dye_cloth.ppm"/>
+	<ExpectImagesDiffer first="race_undyed.ppm" second="race_dye_cloth.ppm" minDiffering="0.001"/>
+	<DevCommand line='exec Hero applyColorValue DyeLeather "0.18 0.28 0.7 1"'/>
+	<WaitUntil watch="Appearance.Value" target="Hero" key="DyeLeather.b" near="0.7" tolerance="0.01" timeoutFrames="10"/>
+	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
+	<WaitRenderStable/>
+	<Screenshot file="race_dye_leather.ppm"/>
+	<ExpectImagesDiffer first="race_dye_cloth.ppm" second="race_dye_leather.ppm" minDiffering="0.001"/>
+	<DevCommand line='exec Hero applyColorValue DyeMetal "0.95 0.75 0.25 1"'/>
+	<WaitUntil watch="Appearance.Value" target="Hero" key="DyeMetal.r" near="0.95" tolerance="0.01" timeoutFrames="10"/>
+	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
+	<WaitRenderStable/>
+	<Screenshot file="race_dye_metal.ppm"/>
+	<ExpectImagesDiffer first="race_dye_leather.ppm" second="race_dye_metal.ppm" minDiffering="0.0001"/>
+	<!-- 염색을 끄면 머티리얼 인스턴스에 건 값이 지워져 처음 모습이다 -->
+	<DevCommand line="exec Hero applyOptionValue Dyed Off"/>
+	<WaitUntil watch="Appearance.Value" target="Hero" key="Dyed" is="Off" timeoutFrames="10"/>
+	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
+	<WaitRenderStable/>
+	<Screenshot file="race_dye_off.ppm"/>
+	<ExpectImagesDiffer first="race_undyed.ppm" second="race_dye_off.ppm" minDiffering="0" maxDiffering="0.002"/>
 
 	<!-- 문신 · 흉터: 두 층을 함께 놓고 하나만 지운다 -->
 	<Screenshot file="race_unmarked.ppm"/>

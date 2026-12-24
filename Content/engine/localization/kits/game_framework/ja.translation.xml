@@ -37,7 +37,10 @@
 		<entry key="Customization.Option.Tinted" text="色変更" sourceHash="30750adbfe031e9d" />
 		<entry key="Customization.Param.ArmLength" text="腕の長さ" sourceHash="306d9d9f5bc0c53f" />
 		<entry key="Customization.Param.DyeBoots" text="靴の染色" sourceHash="b4caf3d2f136c867" />
+		<entry key="Customization.Param.DyeCloth" text="布の染色" sourceHash="7e464ffcf235fb25" />
+		<entry key="Customization.Param.DyeLeather" text="革の染色" sourceHash="9e11ddbd8cc2a04c" />
 		<entry key="Customization.Param.DyeLegs" text="下衣の染色" sourceHash="4cd5230fa73e8226" />
+		<entry key="Customization.Param.DyeMetal" text="金属の染色" sourceHash="cb383662df604a6a" />
 		<entry key="Customization.Param.DyeTop" text="上衣の染色" sourceHash="afb110a848b3caea" />
 		<entry key="Customization.Param.DyeTrim" text="飾りの染色" sourceHash="ff0f53e10c822a4b" />
 		<entry key="Customization.Param.Dyed" text="服を染める" sourceHash="f5dfda859b0fa669" />

@@ -178,7 +178,7 @@
   </ItemVisual>  <ItemVisual id="outfit_peasant_male" tags="Outfit.Peasant">
     <Part name="Arms" kind="Skinned" mesh="guid:3c583f57407c477c49fe377ca04a7454" fit="guid:2872da9ec56132e9f8634f9943fb4f4d">
       <Section name="mi_peasant" alias="top" material="guid:8965a7c3e904f37318f73f5744acd63f"/>
-      <Section name="mi_regular_male" material="guid:351449027397627d2d4f61daed823747"/>
+      <Section name="mi_regular_male" material="guid:351449027397627d2d4f61daed823747" dyeable="false"/>
     </Part>
     <Part name="Body" kind="Skinned" mesh="guid:fe1d53f46218cf772de342f1552bd23d" fit="guid:730a2049f02ecddd32ed4b0852f5e111">
       <Section name="mi_peasant" alias="top" material="guid:8965a7c3e904f37318f73f5744acd63f"/>
@@ -207,7 +207,7 @@
   <ItemVisual id="outfit_ranger_male" tags="Outfit.Ranger">
     <Part name="Arms" kind="Skinned" mesh="guid:fbb2f2de46e0b49af9574769a00725de" fit="guid:0293d9bd58dd01c28b216f99e832979a">
       <Section name="mi_ranger" alias="top" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
-      <Section name="mi_regular_male" material="guid:351449027397627d2d4f61daed823747"/>
+      <Section name="mi_regular_male" material="guid:351449027397627d2d4f61daed823747" dyeable="false"/>
     </Part>
     <Part name="Body" kind="Skinned" mesh="guid:c9688c3dd8d7ade8705d1ebb2a6508fe" fit="guid:a429bf0ac4bbf4f4c922f4e12249e530">
       <Section name="mi_ranger" alias="top" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
@@ -225,7 +225,7 @@
   <ItemVisual id="outfit_ranger_female" tags="Outfit.Ranger">
     <Part name="Arms" kind="Skinned" mesh="guid:3f46ae3a8fdbb15fe2e2bedcaa9c2ade" fit="guid:f5d9e980742fe19e399dbbe87d7a46f5">
       <Section name="mi_ranger" alias="top" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
-      <Section name="mi_regular_female" material="guid:102257686e902ec35b352f408395cb93"/>
+      <Section name="mi_regular_female" material="guid:102257686e902ec35b352f408395cb93" dyeable="false"/>
     </Part>
     <Part name="Body" kind="Skinned" mesh="guid:419cb73cc46cf9e06e6d4e0cc8624314" fit="guid:83e6746f3eef6c65c8e8584604ba7ac3">
       <Section name="mi_ranger" alias="top" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>

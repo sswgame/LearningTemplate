@@ -41,7 +41,10 @@
 		<entry key="Customization.Option.Tinted" source="Tinted" />
 		<entry key="Customization.Param.ArmLength" source="Arm length" />
 		<entry key="Customization.Param.DyeBoots" source="Boot dye" />
+		<entry key="Customization.Param.DyeCloth" source="Cloth dye" />
+		<entry key="Customization.Param.DyeLeather" source="Leather dye" />
 		<entry key="Customization.Param.DyeLegs" source="Legwear dye" />
+		<entry key="Customization.Param.DyeMetal" source="Metal dye" />
 		<entry key="Customization.Param.DyeTop" source="Top dye" />
 		<entry key="Customization.Param.DyeTrim" source="Trim dye" />
 		<entry key="Customization.Param.Dyed" source="Dye clothes" />

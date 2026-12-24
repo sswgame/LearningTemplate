@@ -14,6 +14,7 @@
 		<entry source="Cancel" text="취소" />
 		<entry source="Canter" text="구보" />
 		<entry source="Choose where to put it." text="놓을 곳을 고르세요." />
+		<entry source="Cloth dye" text="천 염색" />
 		<entry source="Color {index} of {count}" text="색 {index} / {count}" />
 		<entry source="Confirm Purchase" text="구매 확인" />
 		<entry source="Could not reach the store. The wallet shows what the server holds."
@@ -43,6 +44,7 @@
 		<entry source="Horns" text="뿔" />
 		<entry source="Iris color" text="눈동자 색" />
 		<entry source="Keep" text="그대로 두기" />
+		<entry source="Leather dye" text="가죽 염색" />
 		<entry source="Leg length" text="다리 길이" />
 		<entry source="Legwear dye" text="하의 염색" />
 		<entry source="Load Failed" text="불러오기 실패" />
@@ -52,6 +54,7 @@
 		<entry source="Mark position across" text="가로 위치" />
 		<entry source="Mark position down" text="세로 위치" />
 		<entry source="Mark size" text="크기" />
+		<entry source="Metal dye" text="금속 염색" />
 		<entry source="Name" text="이름" />
 		<entry source="Natural" text="원래 색" />
 		<entry source="No enhancement yet." text="강화한 적이 없습니다." />

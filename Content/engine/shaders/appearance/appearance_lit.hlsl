@@ -54,6 +54,9 @@ SW_MATERIAL_BEGIN
     float4 _sheenColor;      ///< 천 시엔 색 · 털 반사 색
     float4 _subsurfaceColor; ///< 산란 · 투과 색(피부는 채널마다 번지는 정도 — 빨강이 가장 크다)
     float4 _glowColor;       ///< 눈 반사판(눈빛) 색, HDR
+    float4 _dye0;            ///< 마스크 염색 — 천. rgb 색, a 무게(0 이면 텍스처 그대로)
+    float4 _dye1;            ///< 가죽
+    float4 _dye2;            ///< 금속
     float  _roughness;
     float  _metallic;
     float  _occlusionStrength; ///< ORM R 의 무게. 0 이면 R 을 읽지 않는다(차폐를 굽지 않은 팩의 맵)
@@ -108,9 +111,9 @@ SW_MATERIAL_BEGIN
     uint  _wetMask;
     uint  _residueMask;
     uint  _skinLayerSurfaceMap; ///< 피부 층 굽기의 표면 덮어쓰기(SkinLayerBakeBinding — R 거칠기 값 · G 그 무게 · B 금속 값 · A 그 무게, 프리멀티플라이).
+    uint  _dyeMask;             ///< 염색 마스크(bake_dye_masks.py) — R 천 · G 가죽 · B 금속, A 명암(0.5 = 그 영역의 평균 밝기). 없으면 염색하지 않는다
     SW_MATERIAL_PADDING( 0 );   // 원소(StructuredBuffer)는 16 의 배수
     SW_MATERIAL_PADDING( 1 );
-    SW_MATERIAL_PADDING( 2 );
 }
 SW_MATERIAL_END
 
@@ -367,6 +370,16 @@ float3 applySplitIris( float3 albedo, PixelContext context )
 }
 #endif
 
+/** @brief 마스크가 덮은 영역의 바탕색을 그 영역의 염색 색 × 텍스처 명암으로 바꿉니다 — 어두운 옷도 밝게 물든다(곱하기 염색은 못 한다). */
+float3 applyMaskDye( float3 albedo, PixelContext context )
+{
+    const MaterialData material = context._material;
+    const float4       mask     = MaterialTexture::sampleIndex( material._dyeMask, context._uv );
+    const float3       weight   = mask.rgb * float3( material._dye0.a, material._dye1.a, material._dye2.a );
+    const float3       dyed     = weight.r * material._dye0.rgb + weight.g * material._dye1.rgb + weight.b * material._dye2.rgb;
+    return albedo * ( 1.0f - saturate( weight.r + weight.g + weight.b ) ) + dyed * ( mask.a * 2.0f );
+}
+
 static AppearanceSurface AppearanceSurface::make( PixelContext context )
 {
     const MaterialData material = context._material;
@@ -377,7 +390,12 @@ static AppearanceSurface AppearanceSurface::make( PixelContext context )
     const float curvature = length( fwidth( context._normal ) ) / max( length( fwidth( context._worldPosition ) ), 1e-5f );
 
     AppearanceSurface surface;
-    surface._albedo = context._color * material._color * AppearanceSurface::sampleBaseTexture( context );
+    float4            baseColor = AppearanceSurface::sampleBaseTexture( context );
+    SW_BRANCH if ( material._dyeMask != kInvalidIndex )
+    {
+        baseColor.rgb = applyMaskDye( baseColor.rgb, context );
+    }
+    surface._albedo = context._color * material._color * baseColor;
 #if defined( MATERIAL_SPLIT_IRIS )
     surface._albedo.rgb = applySplitIris( surface._albedo.rgb, context );
 #endif
