@@ -40,6 +40,7 @@ namespace sw
         // 모습의 크기(m)와 입력 문턱입니다.
         static constexpr float3  kGoalSize        = float3( 1.0f, 1.6f, 1.0f );
         static constexpr float3  kRestSize        = float3( 1.2f, 0.3f, 1.2f );
+        static constexpr float3  kNPCSize         = float3( 0.4f, 1.4f, 0.4f );
         static constexpr float3  kBodyScale       = float3( 1.2f, 1.2f, 1.2f );
         static constexpr float32 kRowSpacing      = 1.0f; ///< 한 줄에 선 몸 사이
         static constexpr float32 kBattleDistance  = 3.0f; ///< 전투 중 파티와 적 줄 사이
@@ -144,6 +145,10 @@ namespace sw
         hashed_string _subJobAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Equip Passive Action", Tooltip = "InputMap action that equips every learned passive (required)" )
         hashed_string _equipPassiveAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Field Command Action", Tooltip = "InputMap action that uses the story hero's field command on a nearby NPC (required)" )
+        hashed_string _fieldAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Party Chat Action", Tooltip = "InputMap action that plays a party chat at the inn (required)" )
+        hashed_string _chatAction{};
         PROPERTY( Category = "Input", DisplayName = "Class Change Member", Tooltip = "Party member whose class the action changes", Min = 0 )
         int32 _classChangeMember{ 0 };
 
@@ -163,6 +168,8 @@ namespace sw
         SRGBColor _goalColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Rest Color" )
         SRGBColor _restColor{};
+        PROPERTY( Required, Category = "Look", DisplayName = "NPC Color" )
+        SRGBColor _npcColor{};
 
         PROPERTY( Transient )
         PrefabViewBatch _bodies;
@@ -254,6 +261,10 @@ namespace sw
             (void)director.submitSubJob( _classChangeMember );
         if ( input.wasActionTriggered( _equipPassiveAction ) )
             (void)director.submitEquipPassive();
+        if ( input.wasActionTriggered( _fieldAction ) )
+            (void)director.submitFieldCommand();
+        if ( input.wasActionTriggered( _chatAction ) )
+            (void)director.submitPartyChat();
     }
 
     void JRPGAvatarComponent::updateTarget( const JRPGGameModeComponent& director, float32 axis )
@@ -380,6 +391,7 @@ namespace sw
         _hudViewModel->setTiming( director.computeTimingRatio(), director.getTimingStep() >= party.getMemberCount() );
         _hudViewModel->setLeaderAttack( director.getLeaderAttack() );
         _hudViewModel->setRestShown( director.getPhase() == JRPGGamePhase::Explore && director.isNearRest() );
+        _hudViewModel->setMessage( director.getMessage() );
         const JRPGMember&   member = party.getMember( director.findCommandMember().value_or( 0 ) ); // 열린 판의 파티는 비지 않는다 — 걷는 동안은 맨 앞 멤버를 보인다
         const JRPGClassDef* pClass = pCatalog->findClass( member._classID );
         _hudViewModel->setMember( pClass != nullptr ? string_view{ pClass->_name } : string_view{}, member._hp, member.getStat( JRPGStat::MaxHP ), member._mp );
@@ -396,6 +408,11 @@ namespace sw
     {
         _markers.showStanding( manager, _markerPrefab, director.getGoalPosition(), kGoalSize, _goalColor );
         _markers.showStanding( manager, _markerPrefab, director.getRestPosition(), kRestSize, _restColor );
+        for ( const JRPGFieldNPCDef& npc : director.getNPCList() )
+        {
+            if ( director.isNPCDone( npc._id ) == false )
+                _markers.showStanding( manager, _markerPrefab, AbsolutePosition::fromGround( npc._position ), kNPCSize, _npcColor );
+        }
         const AbsolutePosition player      = director.getPlayerPosition();
         const JRPGParty&       party       = director.getParty();
         const size_t           memberCount = static_cast<size_t>( party.getMemberCount() );

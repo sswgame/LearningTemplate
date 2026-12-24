@@ -86,6 +86,15 @@ namespace sw
         All
     };
 
+    /** @brief 주인공이 NPC 에게 쓰는 필드 커맨드입니다(옥토패스의 패스 액션). */
+    ENUM()
+    enum class JRPGFieldCommand : uint8
+    {
+        None = 0,
+        Challenge, ///< 겨루기: NPC 의 상대와 전투
+        Ask        ///< 캐묻기: NPC 가 돈 · 물건을 내준다
+    };
+
     /** @brief 직업 레벨에 배우는 주문 하나입니다. */
     REFLECT()
     struct JRPGLearnEntry
@@ -124,7 +133,9 @@ namespace sw
         PROPERTY( Name = "resourceOnAttack", Min = 0 )
         int32 _resourceOnAttack{ 0 }; ///< 기본 공격 한 번에 얻는 자원
         PROPERTY( Name = "resourceOnSpell", Min = 0 )
-        int32                  _resourceOnSpell{ 0 }; ///< 자원을 쓰지 않는 주문 한 번에 얻는 자원
+        int32 _resourceOnSpell{ 0 }; ///< 자원을 쓰지 않는 주문 한 번에 얻는 자원
+        PROPERTY( Name = "fieldCommand" )
+        JRPGFieldCommand       _fieldCommand{ JRPGFieldCommand::None }; ///< 이 직업의 주인공이 NPC 에게 쓰는 커맨드
         vector<JRPGLearnEntry> _listLearn{};
         vector<JobRequirement> _listRequire{};                 ///< `<Require job="..." level="..."/>` 선행 직업 조건(`JobTree::isMet`)
         JRPGStats              _base{ 20, 0, 5, 5, 5, 5, 5 };  ///< 레벨 1 능력치(원소의 속성)

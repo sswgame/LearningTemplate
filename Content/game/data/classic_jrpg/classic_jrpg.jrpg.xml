@@ -7,11 +7,11 @@
 <JRPGCatalog>
 	<ExperienceCurve base="60" exponent="1.5" maxLevel="20"/>
 	<!-- 캐릭터별 전투 자원(resourceMax): 등불지기는 공격으로, 심지술사는 자원을 안 쓰는 주문으로 쌓고, resource 가 있는 주문이 쌓인 것을 모두 써 점마다 resourceBonus 만큼 세진다. -->
-	<Class id="lantern_guard" name="Lantern Guard" hp="100" mp="0" str="80" agi="50" vit="20" intellect="5" luck="5" attackSound="JRPGBlade" attackType="Sword" resourceMax="3" resourceOnAttack="1">
+	<Class id="lantern_guard" name="Lantern Guard" hp="100" mp="0" str="80" agi="50" vit="20" intellect="5" luck="5" attackSound="JRPGBlade" attackType="Sword" resourceMax="3" resourceOnAttack="1" fieldCommand="Challenge">
 		<Growth hp="12" mp="0" str="4" agi="2" vit="3" intellect="1" luck="1"/>
 		<Learn level="1" spell="lantern_overcharge"/>
 	</Class>
-	<Class id="wick_mage" name="Wick Mage" hp="80" mp="24" str="60" agi="40" vit="12" intellect="40" luck="5" attackSound="JRPGStaff" attackType="Blunt" resourceMax="3" resourceOnSpell="1">
+	<Class id="wick_mage" name="Wick Mage" hp="80" mp="24" str="60" agi="40" vit="12" intellect="40" luck="5" attackSound="JRPGStaff" attackType="Blunt" resourceMax="3" resourceOnSpell="1" fieldCommand="Ask">
 		<Growth hp="7" mp="4" str="2" agi="2" vit="2" intellect="5" luck="1"/>
 		<Learn level="1" spell="spark"/>
 		<Learn level="3" spell="balm"/>

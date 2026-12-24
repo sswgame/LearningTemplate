@@ -74,4 +74,10 @@
 	<action name="JRPG.EquipPassive" layer="JRPG" trigger="Pressed">
 		<bind source="Key" code="M"/>
 	</action>
+	<action name="JRPG.FieldCommand" layer="JRPG" trigger="Pressed">
+		<bind source="Key" code="X"/>
+	</action>
+	<action name="JRPG.PartyChat" layer="JRPG" trigger="Pressed">
+		<bind source="Key" code="I"/>
+	</action>
 </InputMap>

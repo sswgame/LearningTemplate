@@ -35,8 +35,8 @@ namespace
     // 영웅이 늘 먼저 움직이고(민첩) 풀숲의 적은 한 번, 보스(HP 100)는 두 라운드에 쓰러진다 — 물리 피해는 (공격 / 2) × 0.875..1.125 라 80 은 35..45, 60 은 26..33 이다.
     constexpr const utf8* kJRPGGameModeXML = R"(<JRPGCatalog>
   <ExperienceCurve base="1000" exponent="0" maxLevel="10"/>
-  <Class id="guard" name="Guard" hp="100" mp="0" str="80" agi="50" vit="20"/>
-  <Class id="lamp" name="Lamp" hp="80" mp="10" str="60" agi="40" vit="20" manual="lore"/>
+  <Class id="guard" name="Guard" hp="100" mp="0" str="80" agi="50" vit="20" fieldCommand="Challenge"/>
+  <Class id="lamp" name="Lamp" hp="80" mp="10" str="60" agi="40" vit="20" manual="lore" fieldCommand="Ask"/>
   <Class id="sage" name="Sage" hp="70" mp="20" str="30" agi="36" vit="10" requires="tome" manual="tome_lore"/>
   <Spell id="glow" name="Glow" manual="lore" power="10"/>
   <Spell id="page" name="Page" manual="tome_lore" power="10"/>
@@ -585,6 +585,51 @@ SW_TEST_CASE( JRPGGameModeTest, DungeonEntriesRunOutAndChaptersStayPerHero )
     SW_REQUIRE_TRUE( fixture.attackWithAll() );
     SW_EXPECT_EQUAL( MatchResult::Win, fixture._pGameMode->getMatchResult() );
     SW_EXPECT_EQUAL( 1, fixture._pGameMode->getHeroChapters() );
+    fixture._manager.endPlay();
+}
+
+/** @brief [JRPGGameModeTest] 필드 커맨드는 조종 주인공의 직업이 정하고 NPC 는 한 번만 받으며, 파티 대화는 쉼터에서 한 번씩 본다 */
+SW_TEST_CASE( JRPGGameModeTest, FieldCommandFollowsTheHeroAndPartyChatPlaysOnce )
+{
+    const test::ScopedScratchDomain domain;
+    JRPGGameModeFixture             fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
+    SW_REQUIRE_TRUE( XMLSerializer::deserialize( fixture._pGameMode, *JRPGGameModeComponent::StaticType(), R"(<JRPGGameModeComponent _restPosition="0,0.5">
+  <_storyRules>
+    <_listCharacter>
+      <StoryCharacterDef _id="guard"><_listChapter><item>guard_1</item></_listChapter></StoryCharacterDef>
+      <StoryCharacterDef _id="lamp"><_listChapter><item>lamp_1</item></_listChapter></StoryCharacterDef>
+    </_listCharacter>
+    <_listChat><PartyChatDef _id="oath"><_listMember><item>guard</item><item>lamp</item></_listMember></PartyChatDef></_listChat>
+  </_storyRules>
+  <_listChapter>
+    <JRPGChapterDef _id="guard_1"><_listBoss><item>bramble</item></_listBoss></JRPGChapterDef>
+    <JRPGChapterDef _id="lamp_1"><_listBoss><item>hollow</item></_listBoss></JRPGChapterDef>
+  </_listChapter>
+  <_listChatLine><JRPGChatLineDef _id="oath" _line="together"/></_listChatLine>
+  <_listNPC>
+    <JRPGFieldNPCDef _id="sentry" _position="0.5,0" _duelEnemy="bramble"/>
+    <JRPGFieldNPCDef _id="keeper" _position="0,0.5" _gold="5" _line="take this"/>
+  </_listNPC>
+</JRPGGameModeComponent>)" )
+                         .isRead() );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture.beginPlay();
+    SW_REQUIRE_TRUE( fixture._pGameMode->isStarted() );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitFieldCommand() ); // guard: 겨루기
+    SW_REQUIRE_EQUAL( JRPGGamePhase::Battle, fixture._pGameMode->getPhase() );
+    SW_EXPECT_EQUAL( 0, fixture._pGameMode->getFieldDoneCount() ); // 이겨야 끝난다
+    SW_REQUIRE_TRUE( fixture.attackWithAll() );
+    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getFieldDoneCount() );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitFieldCommand() );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitHero( hashed_string( "lamp" ) ) );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitFieldCommand() ); // lamp: 캐묻기
+    SW_EXPECT_EQUAL( 13, fixture._pGameMode->getGold() );        // 시작 5 + 겨루기 3 + 보상 5
+    SW_EXPECT_EQUAL( 2, fixture._pGameMode->getFieldDoneCount() );
+    SW_EXPECT_TRUE( fixture._pGameMode->getMessage() == "take this" );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitPartyChat() );
+    SW_EXPECT_TRUE( fixture._pGameMode->getMessage() == "together" );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitPartyChat() );
     fixture._manager.endPlay();
 }
 
