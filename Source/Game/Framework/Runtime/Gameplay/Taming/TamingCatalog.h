@@ -6,14 +6,18 @@
  *     <Taming>
  *       <Species id="wolf" creaturePrefab="guid:…" controllerPrefab="guid:…" food="taming_meat" tool="taming_rope"
  *                maxHealthRatio="0.5" baseChance="0.2" chancePerAffinity="0.01" affinityPerAttempt="20"
- *                startLoyalty="50" loyaltyPerFeed="10" fightLoyalty="30"/>
+ *                startLoyalty="50" loyaltyPerFeed="10" fightLoyalty="30" experiencePerFeed="100">
+ *         <Evolve to="direwolf" level="2" friendship="60"/>
+ *       </Species>
  *     </Taming>
  * @endcode
+ *          `<Evolve>` 는 레벨(같은 오브젝트의 `CharacterGrowthComponent`)과 친밀도(충성도) 조건만 받는다. `to` 는 같은 파일의 종이어야 한다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
@@ -24,6 +28,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/EvolutionDef.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -45,7 +50,9 @@ namespace sw
         Dead,         ///< 쓰러졌다
         TooHealthy,   ///< 아직 충분히 약해지지 않았다
         NoTool,       ///< 도구가 없다
-        NoFood        ///< 먹이가 없다
+        NoFood,       ///< 먹이가 없다
+        TooFar,       ///< 종의 `reach` 밖이다
+        NotAuthorized ///< 상태를 정하는 월드가 아니다(접속한 클라이언트는 의도만 보낸다)
     };
 
     /** @brief 종 하나의 테이밍 규칙입니다. */
@@ -64,6 +71,10 @@ namespace sw
         CatalogKey<ItemDef> _food{};
         PROPERTY( Name = "tool", Tooltip = "Item the tamer must carry (not consumed); empty = none" )
         CatalogKey<ItemDef> _tool{};
+        PROPERTY( Min = 0.0, Units = m, Tooltip = "Taming, feeding and orders work only within this horizontal distance" )
+        float32 _reach{ 4.0f };
+        PROPERTY( Min = 0, Max = 100, Tooltip = "Loyalty lost each time the tamed creature is downed" )
+        int32 _loyaltyLossOnDown{ 10 };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Attempts are possible at or below this health ratio" )
         float32 _maxHealthRatio{ 0.5f };
         PROPERTY( Min = 0.0, Max = 1.0 )
@@ -78,11 +89,16 @@ namespace sw
         int32 _loyaltyPerFeed{ 10 };
         PROPERTY( Min = 0, Max = 100, Tooltip = "A tamed creature fights only at or above this loyalty" )
         int32 _fightLoyalty{ 30 };
+        PROPERTY( Min = 0, Tooltip = "Experience the tamed creature gains from each feeding (needs a Character Growth component)" )
+        int32                _experiencePerFeed{ 0 };
+        vector<EvolutionDef> _listEvolution{}; ///< `<Evolve>` 자식. 앞에 적은 분기가 먼저다
 
         /** @brief 호감 @p affinity 일 때의 성공 확률(0..1)입니다. */
         float32 computeChance( int32 affinity ) const;
+        /** @brief 레벨 @p level · 충성도 @p loyalty 에서 조건이 맞는 첫 진화 분기입니다. 없으면 nullptr 입니다. */
+        const EvolutionDef* findEvolution( int32 level, int32 loyalty ) const;
         /** @brief 난수를 쓰기 전의 조건 판정입니다. 모두 맞으면 비어 있습니다 — 거절은 난수와 먹이를 쓰지 않는다. */
-        [[nodiscard]] optional<TamingResult> findRejection( float32 healthRatio, bool bHasTool, bool bHasFood ) const;
+        [[nodiscard]] optional<TamingResult> findRejection( float32 healthRatio, float32 distance, bool bHasTool, bool bHasFood ) const;
     };
 } // namespace sw
 

@@ -4,9 +4,11 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
@@ -15,7 +17,9 @@
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/CharacterGrowthComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Taming/TamedFollowerAIControllerComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -35,15 +39,44 @@ namespace sw
         , _bTamed{ SW_FALSE }
         , _bSeeded{ SW_FALSE }
         , _bPendingHealth{ SW_FALSE }
+        , _bDowned{ SW_FALSE }
         , _bControlRefused{ SW_FALSE }
+        , _bSeatsReserved{ SW_FALSE }
     {
     }
 
-    bool TameableComponent::tame( const hashed_string& tamerName )
+    void TameableComponent::onBeginPlay()
     {
+        Component::onBeginPlay();
+        reserveSeats();
+    }
+
+    void TameableComponent::reserveSeats()
+    {
+        // 접속한 클라이언트는 서버의 탑승을 따라 태우고 길든 상태를 모르므로 막지 않는다.
+        if ( hasAuthority() == false )
+            return;
+        const GameObjectHandle rider = _bTamed == SW_TRUE ? _tamer : GameObjectHandle{};
+        getOwner().forEachComponentOfType<VehicleSeatComponent>( [&rider]( VehicleSeatComponent* pSeat )
+        { pSeat->setReservedRider( rider ); } );
+        _reservedRider  = rider;
+        _bSeatsReserved = SW_TRUE;
+    }
+
+    bool TameableComponent::isRidden() const
+    {
+        bool bRidden = false;
+        getOwner().forEachComponentOfType<VehicleSeatComponent>( [&bRidden]( const VehicleSeatComponent* pSeat )
+        { bRidden = bRidden || pSeat->isFree() == false; } );
+        return bRidden;
+    }
+
+    bool TameableComponent::tame( GameObject& tamer )
+    {
+        if ( hasAuthority() == false )
+            return finish( TamingResult::NotAuthorized );
         GameObjectManager* const      pManager = findMutableManager();
-        GameObject* const             pTamer   = pManager != nullptr ? pManager->findGameObjectByName( tamerName ) : nullptr;
-        InventoryComponent* const     pBag     = pTamer != nullptr ? pTamer->getComponent<InventoryComponent>() : nullptr;
+        InventoryComponent* const     pBag     = tamer.getComponent<InventoryComponent>();
         const auto                    pCatalog = _catalogPath.acquire();
         const TamingSpeciesDef* const pSpecies = pCatalog != nullptr ? pCatalog->findSpecies( _speciesID ) : nullptr;
         const optional<float32>       ratio    = findHealthRatio();
@@ -57,7 +90,7 @@ namespace sw
         Inventory&                   bag       = pBag->requireInventory();
         const bool                   bHasTool  = bag.getItemCount( pSpecies->_tool.key() ) > 0;
         const bool                   bHasFood  = bag.getItemCount( pSpecies->_food.key() ) > 0;
-        const optional<TamingResult> rejection = pSpecies->findRejection( *ratio, bHasTool, bHasFood );
+        const optional<TamingResult> rejection = pSpecies->findRejection( *ratio, computeDistance( tamer ), bHasTool, bHasFood );
         if ( rejection.has_value() )
             return finish( *rejection );
         if ( bag.consumeItem( pSpecies->_food.key(), 1 ) == false )
@@ -74,56 +107,94 @@ namespace sw
             return finish( TamingResult::RollFailed );
         }
         _bTamed  = SW_TRUE;
-        _tamer   = pTamer->getHandle();
+        _tamer   = tamer.getHandle();
         _loyalty = pSpecies->_startLoyalty;
         syncTamedState( *pManager );
         return finish( TamingResult::Tamed );
     }
 
-    bool TameableComponent::feed( const hashed_string& tamerName )
+    bool TameableComponent::feed( GameObject& tamer )
     {
-        const GameObjectManager* const pManager = findManager();
-        const GameObject* const        pTamer   = pManager != nullptr ? pManager->findGameObjectByName( tamerName ) : nullptr;
-        const bool                     bOwner   = pTamer != nullptr && pTamer->getHandle() == _tamer;
-        if ( _bTamed == SW_FALSE || bOwner == false )
+        if ( hasAuthority() == false )
+            return finish( TamingResult::NotAuthorized );
+        if ( _bTamed == SW_FALSE || tamer.getHandle() != _tamer )
             return finish( TamingResult::NotTamed );
-        InventoryComponent* const     pBag     = findMutableManager()->resolveGameObject( _tamer )->getComponent<InventoryComponent>();
+        InventoryComponent* const     pBag     = tamer.getComponent<InventoryComponent>();
         const auto                    pCatalog = _catalogPath.acquire();
         const TamingSpeciesDef* const pSpecies = pCatalog != nullptr ? pCatalog->findSpecies( _speciesID ) : nullptr;
         const bool                    bNoBag   = pBag == nullptr || pBag->isOpen() == false;
         if ( pSpecies == nullptr || bNoBag )
             return finish( TamingResult::NotTameable );
+        if ( computeDistance( tamer ) > pSpecies->_reach )
+            return finish( TamingResult::TooFar );
         if ( pBag->requireInventory().consumeItem( pSpecies->_food.key(), 1 ) == false )
             return finish( TamingResult::NoFood );
         _loyalty = MathUtil::min( _loyalty + pSpecies->_loyaltyPerFeed, TameableComponentInternal::kMaxPoints );
+        if ( pSpecies->_experiencePerFeed > 0 )
+            _pendingExperience += pSpecies->_experiencePerFeed;
         return finish( TamingResult::Fed );
     }
 
-    bool TameableComponent::finish( TamingResult result )
+    bool TameableComponent::cycleOrder( const GameObject& tamer )
     {
-        _lastResult = result;
-        SW_LOG_INFO_ID( "Taming.Result", "'%#' 테이밍 결과 %# (호감 %#, 충성도 %#)", getOwner().getName().c_str(), getEnumName( result ), _affinity, _loyalty );
-        return result == TamingResult::Tamed || result == TamingResult::Fed;
-    }
-
-    bool TameableComponent::cycleOrder()
-    {
-        if ( isObedient() == false )
+        if ( hasAuthority() == false )
+            return finish( TamingResult::NotAuthorized );
+        if ( tamer.getHandle() != _tamer || isObedient() == false )
             return false;
         _order = static_cast<PartyOrder>( ( static_cast<uint32>( _order ) + 1 ) % static_cast<uint32>( PartyOrder::Count ) );
         SW_LOG_INFO_ID( "Taming.OrderChanged", "'%#' 명령 %#", getOwner().getName().c_str(), getEnumName( _order ) );
         return true;
     }
 
-    void TameableComponent::restoreTamed( const GameObjectHandle& owner, int32 affinity, int32 loyalty, float32 healthRatio, PartyOrder order )
+    bool TameableComponent::tameByName( const hashed_string& tamerName )
     {
-        _order              = order;
+        GameObjectManager* const pManager = findMutableManager();
+        GameObject* const        pTamer   = pManager != nullptr ? pManager->findGameObjectByName( tamerName ) : nullptr;
+        return pTamer != nullptr ? tame( *pTamer ) : finish( TamingResult::NotTameable );
+    }
+
+    void TameableComponent::restoreTamed( const GameObjectHandle& owner, const TamedCreatureRecord& record )
+    {
+        _order              = record._order;
         _bTamed             = SW_TRUE;
         _tamer              = owner;
-        _affinity           = affinity;
-        _loyalty            = loyalty;
-        _pendingHealthRatio = healthRatio;
+        _affinity           = record._affinity;
+        _loyalty            = record._loyalty;
+        _pendingExperience  = record._experience;
+        _pendingHealthRatio = record._healthRatio;
         _bPendingHealth     = SW_TRUE;
+    }
+
+    TamedCreatureRecord TameableComponent::makeRecord( float32 healthRatio ) const
+    {
+        const CharacterGrowthComponent* const pGrowth = getOwner().getComponent<CharacterGrowthComponent>();
+        TamedCreatureRecord                   record;
+        record._speciesID   = _speciesID;
+        record._healthRatio = healthRatio;
+        record._experience  = _pendingExperience + ( pGrowth != nullptr ? pGrowth->getState()._level.getTotalXP() : 0 );
+        record._affinity    = _affinity;
+        record._loyalty     = _loyalty;
+        record._order       = _order;
+        return record;
+    }
+
+    GameObject* TameableComponent::spawnFromRecord( GameObjectManager& manager, const TamingSpeciesDef& species, const TamedCreatureRecord& record, const GameObjectHandle& owner,
+                                                    const float3& position, const utf8* pName )
+    {
+        GameObject* const        pCreature = PrefabCache::spawnInScene( manager, species._creaturePrefab.path(), SpawnLifetime::Persistent, pName );
+        TameableComponent* const pTameable = pCreature != nullptr ? pCreature->getComponent<TameableComponent>() : nullptr;
+        if ( pTameable == nullptr || pTameable->_speciesID != record._speciesID )
+        {
+            SW_LOG_ERROR_ID( "Taming.SpawnFailed", "종 '%#' 의 프리팹이 그 종의 길들일 수 있는 생물을 세우지 못했다", record._speciesID.c_str() );
+            if ( pCreature != nullptr )
+                manager.destroyGameObject( pCreature );
+            return nullptr;
+        }
+        SceneComponent* const pRoot = pCreature->getPrimarySceneComponent();
+        if ( pRoot != nullptr )
+            pRoot->setLocalPosition( position );
+        pTameable->restoreTamed( owner, record );
+        return pCreature;
     }
 
     void TameableComponent::releaseControl( GameObjectManager& manager )
@@ -159,6 +230,13 @@ namespace sw
         return bAlive && _loyalty >= pSpecies->_fightLoyalty;
     }
 
+    bool TameableComponent::isWithinReach( const GameObject& tamer ) const
+    {
+        const auto                    pCatalog = _catalogPath.acquire();
+        const TamingSpeciesDef* const pSpecies = pCatalog != nullptr ? pCatalog->findSpecies( _speciesID ) : nullptr;
+        return pSpecies != nullptr && computeDistance( tamer ) <= pSpecies->_reach;
+    }
+
     optional<float32> TameableComponent::findHealthRatio() const
     {
         const AbilitySystemComponent* const pAbility = getOwner().getComponent<AbilitySystemComponent>();
@@ -177,7 +255,21 @@ namespace sw
         const PawnComponent* const pPawn         = getOwner().getComponent<PawnComponent>();
         const bool                 bControlMoved = pPawn != nullptr && ( _appliedControl.isValid() == false || pPawn->getController() != _appliedControl );
         const bool                 bControlStale = _bTamed == SW_TRUE && _bControlRefused == SW_FALSE && bControlMoved;
-        if ( bControlStale == false && _bPendingHealth == SW_FALSE )
+        // 쓰러짐이 바뀐 틱만 큐에 건다. 벌은 상태를 정하는 월드만 매긴다.
+        const optional<float32> ratio        = _bTamed == SW_TRUE ? findHealthRatio() : nullopt;
+        const bool              bFlipped     = ratio.has_value() && ( *ratio <= 0.0f ) != ( _bDowned == SW_TRUE );
+        const bool              bDownChanged = bFlipped && hasAuthority();
+        const bool              bPending     = _bPendingHealth == SW_TRUE || _pendingExperience > 0;
+        const bool              bGrown       = _bTamed == SW_TRUE && ( getGrowthLevel() != _checkedLevel || _loyalty != _checkedLoyalty );
+        const bool              bRestore     = bPending || bDownChanged;
+        const bool              bFreeToGrow  = bGrown && isRidden() == false;
+        const bool              bEvolve      = bFreeToGrow && hasAuthority();
+        const GameObjectHandle  seatRider    = _bTamed == SW_TRUE ? _tamer : GameObjectHandle{};
+        const bool              bSeatMoved   = _bSeatsReserved == SW_FALSE || _reservedRider != seatRider;
+        const bool              bSeatStale   = bSeatMoved && hasAuthority();
+        const bool              bRuleDue     = bEvolve || bSeatStale;
+        const bool              bIdle        = bRestore == false && bRuleDue == false;
+        if ( bControlStale == false && bIdle )
             return;
         context.deferPostTickOnComponent( *this, []( TameableComponent& self, GameObjectManager& manager )
         { self.syncTamedState( manager ); } );
@@ -185,6 +277,15 @@ namespace sw
 
     void TameableComponent::syncTamedState( GameObjectManager& manager )
     {
+        if ( _pendingExperience > 0 )
+        {
+            CharacterGrowthComponent* const pGrowth = getOwner().getComponent<CharacterGrowthComponent>();
+            if ( pGrowth != nullptr )
+                (void)pGrowth->addExperience( _pendingExperience ); // 오른 레벨 수는 아래 진화 판정이 레벨로 본다
+            else
+                SW_LOG_ERROR_ID( "Taming.GrowthMissing", "'%#': 경험치를 받을 CharacterGrowthComponent 가 없다", getOwner().getName().c_str() );
+            _pendingExperience = 0;
+        }
         if ( _bPendingHealth == SW_TRUE )
         {
             AbilitySystemComponent* const pAbility = getOwner().getComponent<AbilitySystemComponent>();
@@ -195,8 +296,15 @@ namespace sw
                     _bPendingHealth = pAbility->setAttributeBaseValue( pAbility->getHealthAttribute(), reading._maxHealth * _pendingHealthRatio ) ? SW_FALSE : SW_TRUE;
             }
         }
+        reserveSeats();
         if ( _bTamed == SW_FALSE )
             return;
+        if ( hasAuthority() )
+        {
+            applyDownPenalty();
+            if ( evolveIfReady( manager ) )
+                return;
+        }
         syncTeam( manager );
         syncController( manager );
     }
@@ -251,5 +359,73 @@ namespace sw
                 manager.destroyGameObject( pPrevious );
         }
         _appliedControl = pPawn->getController();
+    }
+
+    bool TameableComponent::evolveIfReady( GameObjectManager& manager )
+    {
+        if ( isRidden() )
+            return false; // 내린 뒤의 틱이 다시 본다
+        _checkedLevel                            = getGrowthLevel();
+        _checkedLoyalty                          = _loyalty;
+        const auto                    pCatalog   = _catalogPath.acquire();
+        const TamingSpeciesDef* const pSpecies   = pCatalog != nullptr ? pCatalog->findSpecies( _speciesID ) : nullptr;
+        const EvolutionDef* const     pEvolution = pSpecies != nullptr ? pSpecies->findEvolution( _checkedLevel, _checkedLoyalty ) : nullptr;
+        const optional<float32>       ratio      = findHealthRatio();
+        const bool                    bAlive     = ratio.has_value() && *ratio > 0.0f;
+        const SceneComponent* const   pRoot      = findOwnerScene();
+        const bool                    bReady     = pEvolution != nullptr && bAlive;
+        if ( bReady == false || pRoot == nullptr )
+            return false;
+        TamedCreatureRecord record            = makeRecord( *ratio );
+        record._speciesID                     = pEvolution->_targetID;
+        const TamingSpeciesDef* const pTarget = pCatalog->findSpecies( record._speciesID ); // 로드가 대상 종을 보장한다
+        if ( spawnFromRecord( manager, *pTarget, record, _tamer, pRoot->getWorldPosition(), "Evolved" ) == nullptr )
+            return false;
+        SW_LOG_INFO_ID( "Taming.Evolved", "'%#' 가 종 '%#' 로 진화했다", getOwner().getName().c_str(), record._speciesID.c_str() );
+        releaseControl( manager );
+        manager.destroyGameObject( &getOwner() );
+        return true;
+    }
+
+    int32 TameableComponent::getGrowthLevel() const
+    {
+        const CharacterGrowthComponent* const pGrowth = getOwner().getComponent<CharacterGrowthComponent>();
+        return pGrowth != nullptr ? pGrowth->getLevel() : 0;
+    }
+
+    void TameableComponent::applyDownPenalty()
+    {
+        const optional<float32> ratio  = findHealthRatio();
+        const bool              bDown  = ratio.has_value() && *ratio <= 0.0f;
+        const bool              bNewly = bDown && _bDowned == SW_FALSE;
+        _bDowned                       = bDown ? SW_TRUE : SW_FALSE;
+        if ( bNewly == false )
+            return;
+        const auto                    pCatalog = _catalogPath.acquire();
+        const TamingSpeciesDef* const pSpecies = pCatalog != nullptr ? pCatalog->findSpecies( _speciesID ) : nullptr;
+        if ( pSpecies != nullptr )
+            _loyalty = MathUtil::max( _loyalty - pSpecies->_loyaltyLossOnDown, 0 );
+    }
+
+    bool TameableComponent::hasAuthority() const
+    {
+        const GameObjectManager* const pManager = findManager();
+        return pManager != nullptr && pManager->getSubsystem<SceneNetLinkSubsystem>().hasAuthority();
+    }
+
+    float32 TameableComponent::computeDistance( const GameObject& tamer ) const
+    {
+        const SceneComponent* const pTamerRoot = tamer.getPrimarySceneComponent();
+        const SceneComponent* const pRoot      = findOwnerScene();
+        if ( pTamerRoot == nullptr || pRoot == nullptr )
+            return MathUtil::kMaxFloat;
+        return float3::getHorizontalDistance( pTamerRoot->getWorldPosition(), pRoot->getWorldPosition() );
+    }
+
+    bool TameableComponent::finish( TamingResult result )
+    {
+        _lastResult = result;
+        SW_LOG_INFO_ID( "Taming.Result", "'%#' 테이밍 결과 %# (호감 %#, 충성도 %#)", getOwner().getName().c_str(), getEnumName( result ), _affinity, _loyalty );
+        return result == TamingResult::Tamed || result == TamingResult::Fed;
     }
 } // namespace sw
