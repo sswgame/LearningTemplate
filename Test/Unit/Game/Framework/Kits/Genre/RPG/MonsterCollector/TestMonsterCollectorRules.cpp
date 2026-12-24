@@ -111,11 +111,13 @@ namespace
             // 양쪽 · 난수 · 잡은 개체 · 턴 순서 · 판 수 칸은 리플렉션 상태 칸이다(턴 순서는 기본값 그대로 쓴다). 머리 · 칸 순서 · 열거 폭을 베끼지 않게 전투 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
             sw::MonsterBattle                   reflected{ catalog, chart, 7 };
             sw::MonsterBattle::TeamState* const pTeam = &sw::test::ReflectedFieldRead::edit<sw::MonsterBattle::TeamState>( reflected, "_arrTeam" );
+            sw::MonsterBattle::PositionState* const pPosition = &sw::test::ReflectedFieldRead::edit<sw::MonsterBattle::PositionState>( reflected, "_arrPosition" );
             pTeam[0]._listMonster                     = _listPlayer;
-            pTeam[0]._arrStage[0]                     = _stage;
-            pTeam[0]._action                          = sw::MonsterAction{ _ballMultiplier, _actionIndex, static_cast<sw::MonsterActionKind>( _actionKind ) };
-            pTeam[0]._activeIndex                     = _activeIndex;
+            pPosition[0]._arrStage[0]                 = _stage;
+            pPosition[0]._action                      = sw::MonsterAction{ _ballMultiplier, _actionIndex, static_cast<sw::MonsterActionKind>( _actionKind ), 0 };
+            pPosition[0]._activeIndex                 = _activeIndex;
             pTeam[1]._listMonster.push_back( _foe );
+            pPosition[1]._activeIndex = 0;
             sw::test::ReflectedFieldRead::edit<sw::DeterministicRandom32>( reflected, "_random" ).setSeed( 3 );
             sw::test::ReflectedFieldRead::edit<sw::MonsterInstance>( reflected, "_captured" ) = _captured;
             sw::test::ReflectedFieldRead::edit<sw::hashed_string>( reflected, "_weatherID" )  = _weatherID;
@@ -124,7 +126,7 @@ namespace
             sw::test::ReflectedFieldRead::edit<sw::MatchResult>( reflected, "_result" )       = _result;
             const auto writeReflected                                                               = [&]( bool bNeedsSwitch )
             {
-                pTeam[0]._bNeedsSwitch = bNeedsSwitch;
+                pPosition[0]._bNeedsSwitch = bNeedsSwitch;
                 sw::Archive bytes;
                 sw::StateIO io( bytes );
                 io.reflected( reflected );
@@ -211,7 +213,7 @@ namespace
         {
             _battle.pollEvents( _listEvent );
             const sw::MonsterBattleEvent* pEvent = sw::VectorUtil::findBy<&sw::MonsterBattleEvent::_kind>( _listEvent, sw::MonsterBattleEvent::Kind::MoveUsed );
-            const int32                   team   = pEvent != nullptr ? pEvent->_team : -1;
+            const int32                   team   = pEvent != nullptr ? pEvent->_position : -1;
             _listEvent.clear();
             return team;
         }
@@ -1657,6 +1659,74 @@ SW_TEST_CASE( MonsterCollectorTest, SurvivesSeedEqualToMixConstant )
     const sw::ElementChart            chart{};
     const sw::MonsterBattle           battle{ catalog, chart, 0x5bd1e995u };
     SW_EXPECT_TRUE( battle.getResult() == sw::MatchResult::Ongoing );
+}
+
+/**
+ * @brief [MonsterCollectorRulesTest] 2:2: 자리마다 명령을 받고, 쓰러진 상대를 노린 기술은 남은 상대에게 가며, 서 있는 둘이 경험치를 받는다
+ */
+SW_TEST_CASE_F( MonsterCollectorRulesTest, DoubleBattleTakesOneCommandPerSlot )
+{
+    using Battle       = sw::MonsterBattle;
+    const int32 player = Battle::kPlayerTeam;
+    const int32 second = Battle::computePosition( player, 1 );
+    _battle.start( { make( "normie", 50, "strike" ), make( "normie", 50, "strike" ) }, { make( "normie", 5 ), make( "normie", 5 ) }, false, 2 );
+    SW_EXPECT_EQUAL( 2, _battle.countStanding( player ) );
+    SW_EXPECT_EQUAL( 2, _battle.countStanding( Battle::kFoeTeam ) );
+
+    SW_EXPECT_TRUE( _battle.findCommandPosition( player ) == player );
+    SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeMove( 0, 0 ) ) );
+    SW_EXPECT_TRUE( _battle.findCommandPosition( player ) == second );
+    SW_EXPECT_TRUE( _battle.setAction( second, sw::MonsterAction::makeMove( 0, 0 ) ) ); // 같은 상대를 노린다
+    SW_EXPECT_FALSE( _battle.findCommandPosition( player ).has_value() );
+    _battle.resolveRound();
+    SW_EXPECT_EQUAL( sw::MatchResult::Win, _battle.getResult() );
+    SW_EXPECT_EQUAL( 4, countEvents( sw::MonsterBattleEvent::Kind::ExpGained ) );
+}
+
+/**
+ * @brief [MonsterCollectorRulesTest] 2:2 에서 두 자리가 함께 쓰러지면 남은 개체 수만큼만 교체를 기다린다(0 은 패배, 1 은 한 자리만, 2 는 두 자리 — 같은 개체를 두 번 부를 수 없다)
+ */
+SW_TEST_CASE_F( MonsterCollectorRulesTest, DoubleBattleFaintsWaitOnlyForRemainingReserves )
+{
+    using Battle       = sw::MonsterBattle;
+    const int32 player = Battle::kPlayerTeam;
+    const int32 foe    = Battle::kFoeTeam;
+    const int32 second = Battle::computePosition( player, 1 );
+    for ( int32 reserveCount = 0; reserveCount <= 2; ++reserveCount )
+    {
+        sw::vector<sw::MonsterInstance> listPlayer;
+        for ( int32 index = 0; index < 2 + reserveCount; ++index )
+        {
+            listPlayer.push_back( make( "normie", 5 ) );
+        }
+        _battle.start( listPlayer, { make( "normie", 50, "strike" ), make( "normie", 50, "strike" ) }, false, 2 );
+        SW_EXPECT_TRUE( _battle.setAction( foe, sw::MonsterAction::makeMove( 0, 0 ) ) );
+        SW_EXPECT_TRUE( _battle.setAction( Battle::computePosition( foe, 1 ), sw::MonsterAction::makeMove( 0, 1 ) ) );
+        _battle.resolveRound();
+        if ( reserveCount == 0 )
+        {
+            SW_EXPECT_EQUAL( sw::MatchResult::Lose, _battle.getResult() );
+            continue;
+        }
+        SW_EXPECT_EQUAL( sw::MatchResult::Ongoing, _battle.getResult() );
+        SW_EXPECT_EQUAL( reserveCount, static_cast<int32>( _battle.needsSwitch( player ) ) + static_cast<int32>( _battle.needsSwitch( second ) ) );
+
+        // 빈 자리와 교체 대기가 있는 2:2 상태도 왕복한다.
+        sw::Archive written;
+        _battle.writeState( written );
+        Battle restored{ _catalog, _chart, 99 };
+        SW_EXPECT_TRUE( sw::StateBytesTestUtil::readFrom( written, restored ) );
+
+        const int32 firstWaiting = _battle.findSwitchPosition( player ).value_or( second );
+        SW_EXPECT_TRUE( _battle.switchFainted( firstWaiting, 2 ) );
+        if ( reserveCount == 2 )
+        {
+            SW_EXPECT_FALSE( _battle.switchFainted( second, 2 ) ); // 이미 나갔다
+            SW_EXPECT_TRUE( _battle.switchFainted( second, 3 ) );
+        }
+        SW_EXPECT_FALSE( _battle.findSwitchPosition( player ).has_value() );
+        SW_EXPECT_EQUAL( reserveCount, _battle.countStanding( player ) );
+    }
 }
 
 SW_TEST_FILE_END()

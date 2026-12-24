@@ -115,12 +115,17 @@ namespace sw
         if ( isStarted() == false )
             return nullptr;
         const MonsterCollectorRun& run = requireRun();
-        return _phase == MonsterCollectorPhase::Battle ? &run._battle.getActive( MonsterBattle::kPlayerTeam ) : &run._storage.getParty().front(); // 열린 판의 파티는 비지 않는다
+        return _phase == MonsterCollectorPhase::Battle ? &run._battle.getActive( getCommandPosition() ) : &run._storage.getParty().front(); // 열린 판의 파티는 비지 않는다
     }
 
     int32 MonsterCollectorGameModeComponent::getFoeHP() const
     {
-        return _phase == MonsterCollectorPhase::Battle ? getBattle().getActive( MonsterBattle::kFoeTeam )._hp : 0;
+        if ( _phase != MonsterCollectorPhase::Battle )
+            return 0;
+        // 2:2 에서 첫 자리가 비었으면 남은 상대의 HP 다.
+        const MonsterBattle& battle   = getBattle();
+        const int32          position = battle.isStanding( MonsterBattle::kFoeTeam ) ? MonsterBattle::kFoeTeam : MonsterBattle::computePosition( MonsterBattle::kFoeTeam, battle.getSlotCount() - 1 );
+        return battle.getActive( position )._hp;
     }
 
     int32 MonsterCollectorGameModeComponent::getLeaderXP() const
@@ -151,9 +156,9 @@ namespace sw
         return true;
     }
 
-    bool MonsterCollectorGameModeComponent::submitAttack( int32 moveSlot )
+    bool MonsterCollectorGameModeComponent::submitAttack( int32 moveSlot, int32 targetSlot )
     {
-        return playRound( MonsterAction::makeMove( moveSlot ) );
+        return playRound( MonsterAction::makeMove( moveSlot, targetSlot ) );
     }
 
     bool MonsterCollectorGameModeComponent::submitBall()
@@ -167,7 +172,7 @@ namespace sw
     bool MonsterCollectorGameModeComponent::submitSwitch( int32 partyIndex )
     {
         if ( isAwaitingSwitch() )
-            return requireRun()._battle.switchFainted( MonsterBattle::kPlayerTeam, partyIndex );
+            return requireRun()._battle.switchFainted( getCommandPosition(), partyIndex );
         return playRound( MonsterAction::makeSwitch( partyIndex ) );
     }
 
@@ -230,18 +235,38 @@ namespace sw
 
     bool MonsterCollectorGameModeComponent::submitChallenge()
     {
-        const bool bCanChallenge = isMatchInProgress() && _phase == MonsterCollectorPhase::Explore && _listTrainerFoe.empty() == false && _trainerWinCount == 0 && isNear( _trainerPosition );
+        const bool bCanChallenge = isMatchInProgress() && _phase == MonsterCollectorPhase::Explore;
         if ( bCanChallenge == false || requireRun()._storage.hasUsableMonster() == false )
             return false;
+        const bool bTrainerWaiting = _listTrainerFoe.empty() == false && _trainerWinCount == 0;
+        if ( bTrainerWaiting && isNear( _trainerPosition ) )
+        {
+            startTrainerBattle( _listTrainerFoe, 1 );
+            return true;
+        }
+        int32 usableCount = 0;
+        for ( const MonsterInstance& monster : requireRun()._storage.getParty() )
+        {
+            if ( monster.isFainted() == false )
+                ++usableCount;
+        }
+        const bool bTwinReady = _listTwinFoe.empty() == false && _twinWinCount == 0 && isNear( _twinPosition ) && usableCount >= MonsterBattle::kMaxSlotCount;
+        if ( bTwinReady == false )
+            return false;
+        startTrainerBattle( _listTwinFoe, MonsterBattle::kMaxSlotCount );
+        return true;
+    }
+
+    void MonsterCollectorGameModeComponent::startTrainerBattle( const vector<CatalogKey<MonsterSpeciesDef>>& listSpecies, int32 slotCount )
+    {
         vector<MonsterInstance> listFoe;
-        for ( const CatalogKey<MonsterSpeciesDef>& foe : _listTrainerFoe )
+        for ( const CatalogKey<MonsterSpeciesDef>& foe : listSpecies )
         {
             listFoe.push_back( MonsterInstance::createMonster( *_pCatalog, foe.key(), _trainerLevel, _random ) );
         }
-        startBattle( listFoe, false );
-        SW_LOG_INFO_ID( "MonsterCollector.TrainerBattleStarted", "[MonsterCollector] battle %# - the trainer sends %# monsters of level %#", _battleCount, listFoe.size(), _trainerLevel );
+        startBattle( listFoe, false, slotCount );
+        SW_LOG_INFO_ID( "MonsterCollector.TrainerBattleStarted", "[MonsterCollector] battle %# - the trainer sends %# monsters of level %#, %# at a time", _battleCount, listFoe.size(), _trainerLevel, slotCount );
         settleBattle();
-        return true;
     }
 
     bool MonsterCollectorGameModeComponent::submitUseStone()
@@ -351,19 +376,19 @@ namespace sw
             return; // 다시 읽은 카탈로그가 조우 표를 지웠다
         vector<MonsterInstance> listFoe;
         listFoe.push_back( MonsterInstance::createMonster( *_pCatalog, speciesID, level, _random ) );
-        startBattle( listFoe, true );
+        startBattle( listFoe, true, 1 );
         SW_LOG_INFO_ID( "MonsterCollector.BattleStarted", "[MonsterCollector] battle %# - a wild '%#' of level %#", _battleCount, speciesID.c_str(), level );
         settleBattle(); // 모두 쓰러진 파티로 열린 전투는 바로 끝난다
     }
 
-    void MonsterCollectorGameModeComponent::startBattle( const vector<MonsterInstance>& listFoe, bool bWild )
+    void MonsterCollectorGameModeComponent::startBattle( const vector<MonsterInstance>& listFoe, bool bWild, int32 slotCount )
     {
         _commandMove = float2{ 0.0f, 0.0f };
         _stride.reset();
         ++_battleCount;
         MonsterCollectorRun& run = requireRun();
         run._battle              = MonsterBattle{ *_pCatalog, *_pChart, DeterministicRandom32::deriveSeed( _seed, static_cast<uint32>( _battleCount ) ) };
-        run._battle.start( run._storage.getParty(), listFoe, bWild );
+        run._battle.start( run._storage.getParty(), listFoe, bWild, slotCount );
         for ( const MonsterInstance& foe : listFoe )
         {
             run._storage.markSeen( foe._speciesID );
@@ -372,25 +397,40 @@ namespace sw
         getSoundQueue().queueEvent( _encounterSound );
     }
 
-    optional<int32> MonsterCollectorGameModeComponent::findFoeMoveSlot() const
+    int32 MonsterCollectorGameModeComponent::getCommandPosition() const
     {
-        const MonsterBattle&   battle = getBattle();
-        const MonsterInstance& foe    = battle.getActive( MonsterBattle::kFoeTeam );
-        const MonsterInstance& player = battle.getActive( MonsterBattle::kPlayerTeam );
-        optional<int32>        bestSlot;
-        float32                bestDamage = 0.0f;
-        for ( int32 slot = 0; slot < MonsterInstance::kMoveSlotCount; ++slot )
+        const MonsterBattle&  battle         = getBattle();
+        const optional<int32> switchPosition = battle.findSwitchPosition( MonsterBattle::kPlayerTeam );
+        if ( switchPosition.has_value() )
+            return *switchPosition;
+        const optional<int32> commandPosition = battle.findCommandPosition( MonsterBattle::kPlayerTeam );
+        return commandPosition.has_value() ? *commandPosition : MonsterBattle::kPlayerTeam;
+    }
+
+    optional<MonsterAction> MonsterCollectorGameModeComponent::findFoeAction( int32 position ) const
+    {
+        const MonsterBattle&    battle = getBattle();
+        const MonsterInstance&  foe    = battle.getActive( position );
+        optional<MonsterAction> best;
+        float32                 bestDamage = 0.0f;
+        for ( int32 targetSlot = 0; targetSlot < battle.getSlotCount(); ++targetSlot )
         {
-            const MonsterMoveSlot& move = foe._arrMove[slot];
-            if ( move.isEmpty() || move._pp <= 0 )
+            const int32 targetPosition = MonsterBattle::computePosition( MonsterBattle::kPlayerTeam, targetSlot );
+            if ( battle.isStanding( targetPosition ) == false )
                 continue;
-            const float32 damage = battle.computeExpectedDamage( MonsterBattle::kFoeTeam, foe, move._moveID, MonsterBattle::kPlayerTeam, player );
-            if ( bestSlot.has_value() && damage <= bestDamage )
-                continue;
-            bestSlot   = slot;
-            bestDamage = damage;
+            for ( int32 slot = 0; slot < MonsterInstance::kMoveSlotCount; ++slot )
+            {
+                const MonsterMoveSlot& move = foe._arrMove[slot];
+                if ( move.isEmpty() || move._pp <= 0 )
+                    continue;
+                const float32 damage = battle.computeExpectedDamage( position, foe, move._moveID, targetPosition, battle.getActive( targetPosition ) );
+                if ( best.has_value() && damage <= bestDamage )
+                    continue;
+                best       = MonsterAction::makeMove( slot, targetSlot );
+                bestDamage = damage;
+            }
         }
-        return bestSlot;
+        return best;
     }
 
     bool MonsterCollectorGameModeComponent::playRound( const MonsterAction& action )
@@ -399,11 +439,20 @@ namespace sw
         if ( bNoCommand )
             return false;
         MonsterBattle& battle = requireRun()._battle;
-        if ( battle.setAction( MonsterBattle::kPlayerTeam, action ) == false )
+        if ( battle.setAction( getCommandPosition(), action ) == false )
             return false;
-        const optional<int32> foeSlot = findFoeMoveSlot();
-        if ( foeSlot.has_value() )
-            (void)battle.setAction( MonsterBattle::kFoeTeam, MonsterAction::makeMove( *foeSlot ) ); // 빈 슬롯이 아닌 것을 골랐다
+        // 2:2 는 남은 자리의 명령을 마저 받은 뒤에 라운드를 돌린다.
+        if ( battle.findCommandPosition( MonsterBattle::kPlayerTeam ).has_value() )
+            return true;
+        for ( int32 slot = 0; slot < battle.getSlotCount(); ++slot )
+        {
+            const int32 position = MonsterBattle::computePosition( MonsterBattle::kFoeTeam, slot );
+            if ( battle.isStanding( position ) == false )
+                continue;
+            const optional<MonsterAction> foeAction = findFoeAction( position );
+            if ( foeAction.has_value() )
+                (void)battle.setAction( position, *foeAction ); // 빈 슬롯이 아닌 것을 골랐다
+        }
         battle.resolveRound();
         settleBattle();
         return true;
@@ -427,11 +476,11 @@ namespace sw
             queueBattleSound( event );
             if ( event._kind == MonsterBattleEvent::Kind::Fainted )
             {
-                SW_LOG_INFO_ID( "MonsterCollector.Fainted", "[MonsterCollector] '%#' of team %# fainted", event._id.c_str(), event._team );
+                SW_LOG_INFO_ID( "MonsterCollector.Fainted", "[MonsterCollector] '%#' of team %# fainted", event._id.c_str(), MonsterBattle::computeTeam( event._position ) );
             }
             else if ( event._kind == MonsterBattleEvent::Kind::LevelUp )
             {
-                SW_LOG_INFO_ID( "MonsterCollector.LevelUp", "[MonsterCollector] the lead reached level %#", event._value );
+                SW_LOG_INFO_ID( "MonsterCollector.LevelUp", "[MonsterCollector] a party monster reached level %#", event._value );
             }
             else if ( event._kind == MonsterBattleEvent::Kind::BrokeFree )
             {
@@ -439,8 +488,8 @@ namespace sw
             }
             else if ( event._kind == MonsterBattleEvent::Kind::MoveLearnBlocked )
             {
-                _pendingMove    = event._id; // 경험치를 받은 개체는 지금 나선 개체다
-                _pendingMonster = run._battle.getActiveIndex( MonsterBattle::kPlayerTeam );
+                _pendingMove    = event._id; // 경험치를 받은 개체는 그 자리에 선 개체다
+                _pendingMonster = run._battle.getActiveIndex( event._position );
                 SW_LOG_INFO_ID( "MonsterCollector.MoveLearnBlocked", "[MonsterCollector] the moves are full - '%#' waits for a slot to forget", event._id.c_str() );
             }
         }
@@ -457,8 +506,12 @@ namespace sw
         _phase = MonsterCollectorPhase::Explore;
         if ( run._battle.isWild() == false )
         {
-            ++_trainerWinCount; // 트레이너전은 포획이 없다
-            SW_LOG_INFO_ID( "MonsterCollector.TrainerBeaten", "[MonsterCollector] the trainer is beaten (%# wins)", _trainerWinCount );
+            // 트레이너전은 포획이 없다. 2:2 는 쌍둥이뿐이다.
+            if ( run._battle.getSlotCount() > 1 )
+                ++_twinWinCount;
+            else
+                ++_trainerWinCount;
+            SW_LOG_INFO_ID( "MonsterCollector.TrainerBeaten", "[MonsterCollector] the trainer is beaten (%# wins)", _trainerWinCount + _twinWinCount );
             return;
         }
         if ( run._battle.isCaptured() == false )
@@ -512,7 +565,7 @@ namespace sw
     void MonsterCollectorGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outListValue ) const
     {
         if ( getMatchResult() != MatchResult::Lose )
-            MinigameResultValue::addMoney( outListValue, static_cast<int64>( _captureCount ) * _captureReward + static_cast<int64>( _trainerWinCount ) * _trainerReward );
+            MinigameResultValue::addMoney( outListValue, static_cast<int64>( _captureCount ) * _captureReward + static_cast<int64>( _trainerWinCount + _twinWinCount ) * _trainerReward );
     }
 
     void MonsterCollectorGameModeComponent::serializeGameState( StateIO& io )

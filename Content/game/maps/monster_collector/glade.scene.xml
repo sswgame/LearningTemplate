@@ -82,6 +82,7 @@
 						                                   _stoneItem="leaf_stone"
 						                                   _stoneCount="1"
 						                                   _trainerPosition="0,0"
+						                                   _twinPosition="7.5,0"
 						                                   _trainerLevel="3"
 						                                   _trainerReward="20"
 						                                   _tradePosition="0,0"
@@ -130,10 +131,15 @@
 						<_listTrainerFoe>
 							<item>ripplet</item>
 						</_listTrainerFoe>
+						<_listTwinFoe>
+							<item>glintbug</item>
+							<item>ripplet</item>
+						</_listTwinFoe>
 					</MonsterCollectorGameModeComponent>
 					<MonsterCollectorAvatarComponent _localID="3541121106675105712"
 					                                 _moveAction="Move"
 					                                 _attackAction="MonsterCollector.Attack"
+					                                 _targetAction="MonsterCollector.Target"
 					                                 _ballAction="MonsterCollector.Ball"
 					                                 _switchAction="MonsterCollector.Switch"
 					                                 _runAction="MonsterCollector.Run"

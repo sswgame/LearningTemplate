@@ -382,6 +382,7 @@
 	<CatalogKey tag="MonsterSpeciesDef" catalog="MonsterCollectorCatalog" entry="Species"/>
 	<Field owner="MonsterCollectorGameModeComponent" field="_listStarter" tag="MonsterSpeciesDef"/>
 	<Field owner="MonsterCollectorGameModeComponent" field="_listTrainerFoe" tag="MonsterSpeciesDef"/>
+	<Field owner="MonsterCollectorGameModeComponent" field="_listTwinFoe" tag="MonsterSpeciesDef"/>
 	<Field owner="MonsterCollectorGameModeComponent" field="_tradeWant" tag="MonsterSpeciesDef"/>
 	<Field owner="MonsterCollectorGameModeComponent" field="_tradeGive" tag="MonsterSpeciesDef"/>
 	<Field owner="MonsterCollectorGameModeComponent" field="_stoneItem" tag="ItemDef"/>

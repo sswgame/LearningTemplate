@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  몬스터 수집의 2:2 — 한 마리를 잡아 둘이 된 뒤 풀밭 동쪽의 쌍둥이 트레이너(7.5, 0)에게 도전한다. 자리마다 명령을 하나씩 받고 둘째 명령에 라운드가 돈다.
+  감시 값: MonsterCollector.CommandSlot(명령을 받는 플레이어 자리) · PlayerStanding · FoeStanding.
+  실행: ctest -R Scenario.hub
+-->
+<Scenario name="game.monster_collector.monster_collector_twins" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="monstercollector"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="MonsterCollector.BallCount" equals="3" timeoutFrames="120"/>
+	<ActionAxis name="Move" x="1" holdTime="1.2"/>
+	<WaitUntil watch="MonsterCollector.Phase" is="Battle" timeoutFrames="120"/>
+	<AdvanceSimulation frames="30"/> <!-- 누른 이동이 끝나는 시간(시간이 내용) -->
+	<Action name="MonsterCollector.Ball"/>
+	<WaitUntil watch="MonsterCollector.PartySize" equals="2" timeoutFrames="30"/>
+	<!-- 조우 직후 세 걸음은 조우가 없다 -->
+	<ActionAxis name="Move" x="1" holdTime="0.75"/>
+	<WaitUntil watch="MonsterCollector.PlayerX" atLeast="6.6" timeoutFrames="90"/>
+	<Action name="MonsterCollector.Challenge"/>
+	<WaitUntil watch="MonsterCollector.PlayerStanding" equals="2" timeoutFrames="30"/>
+	<Expect watch="MonsterCollector.FoeStanding" equals="2"/>
+	<Expect watch="MonsterCollector.CommandSlot" equals="0"/>
+	<Action name="MonsterCollector.Attack"/>
+	<WaitUntil watch="MonsterCollector.CommandSlot" equals="1" timeoutFrames="30"/>
+	<Expect watch="MonsterCollector.FoeStanding" equals="2"/>
+	<Action name="MonsterCollector.Target"/>
+	<Action name="MonsterCollector.Attack"/>
+	<WaitUntil watch="MonsterCollector.CommandSlot" equals="0" timeoutFrames="30"/>
+	<Pass/>
+</Scenario>

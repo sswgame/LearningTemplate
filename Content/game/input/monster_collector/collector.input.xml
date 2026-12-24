@@ -11,6 +11,10 @@
 		<bind source="Key" code="J"/>
 		<bind source="Gamepad" code="X"/>
 	</action>
+	<action name="MonsterCollector.Target" layer="MonsterCollector" trigger="Pressed">
+		<bind source="Key" code="F"/>
+		<bind source="Gamepad" code="DPadUp"/>
+	</action>
 	<action name="MonsterCollector.Ball" layer="MonsterCollector" trigger="Pressed">
 		<bind source="Key" code="K"/>
 		<bind source="Gamepad" code="Y"/>
