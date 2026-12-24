@@ -204,6 +204,205 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 자세(엎드리기 · 기울여 보기)와 1인칭 조종 설정입니다. */
+    REFLECT()
+    struct BattleRoyaleStanceDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0.0, Units = "m/s" )
+        float32 _proneSpeed{ 1.5f };
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _proneHitScale{ 0.5f }; ///< 엎드린 사람이 맞을 확률의 배율
+        PROPERTY( Min = 0.0, Units = m )
+        float32 _proneSightRange{ 20.0f }; ///< 이 거리 밖의 엎드린 사람은 보이지 않는다
+        PROPERTY( Min = 0.0, Units = m )
+        float32 _leanOffset{ 0.8f }; ///< 다 기울였을 때 눈이 옆으로 나가는 거리
+        PROPERTY( Min = 0.0 )
+        float32 _turnRate{ 2.5f }; ///< 1인칭에서 좌우 축이 도는 속도(라디안/초)
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 발소리 · 총성 감지 설정입니다. */
+    REFLECT()
+    struct BattleRoyaleSenseDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0.0, Units = m )
+        float32 _footstepRadius{ 12.0f };
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _proneNoiseScale{ 0.3f }; ///< 엎드려 기는 발소리 반지름의 배율
+        PROPERTY( Min = 0.0, Units = m )
+        float32 _farShot{ 20.0f }; ///< 이보다 먼 총성은 먼 소리 이벤트로 낸다
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 위험 지대 종류입니다. `Bombing` 은 카탈로그 `<Bombing>` 의 것이고 투척물 정의는 쓰지 않습니다. */
+    ENUM()
+    enum class BattleRoyaleHazardKind : uint8
+    {
+        Frag = 0, ///< 파편(신관 뒤 한 번 터진다)
+        Smoke,    ///< 연막(시야를 가린다)
+        Flash,    ///< 섬광(눈이 멀어 쏘지 못한다)
+        Fire,     ///< 화염(남아 있는 동안 초당 피해)
+        Bombing   ///< 폭격 구역
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 투척물 하나입니다. id 는 인벤토리 아이템 id 입니다(`<Throwable id="br_frag" kind="Frag" .../>`). */
+    REFLECT()
+    struct BattleRoyaleThrowableDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required )
+        BattleRoyaleHazardKind _kind{ BattleRoyaleHazardKind::Frag };
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _fuse{ Duration::fromSeconds( 2 ) }; ///< 던진 뒤 터지기까지(날아가는 시간 포함)
+        PROPERTY( Min = 0.1, Units = m )
+        float32 _radius{ 4.0f };
+        PROPERTY( Min = 0.0 )
+        float32 _damage{ 0.0f }; ///< 파편은 한 번의 피해, 화염은 초당 피해
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _duration{}; ///< 연막 · 화염이 남는 시간, 섬광의 가장 긴 실명 시간
+        PROPERTY( Min = 1.0, Units = m )
+        float32 _range{ 15.0f }; ///< 던지는 거리
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 폭격 구역(PUBG 레드 존)입니다. */
+    REFLECT()
+    struct BattleRoyaleBombingDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "times", Min = 0 )
+        vector<float32> _listTime{}; ///< 전투 시작 뒤 구역이 잡히는 시각(초, 오름차순)
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _warning{ Duration::fromSeconds( 4 ) };
+        PROPERTY( Min = 0.1, Units = s )
+        Duration _duration{ Duration::fromSeconds( 6 ) };
+        PROPERTY( Min = 0.05, Units = s )
+        Duration _interval{ Duration::fromMilliseconds( 500 ) }; ///< 포탄 사이
+        PROPERTY( Min = 0.1, Units = m )
+        float32 _radius{ 12.0f };
+        PROPERTY( Min = 0.1, Units = m )
+        float32 _blastRadius{ 4.0f };
+        PROPERTY( Min = 0.0 )
+        float32 _damage{ 40.0f };
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 차량 설정입니다. */
+    REFLECT()
+    struct BattleRoyaleVehicleDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0.1, Units = "m/s" )
+        float32 _speed{ 10.0f };
+        PROPERTY( Min = 0.0 )
+        float32 _fuel{ 100.0f };
+        PROPERTY( Min = 0.0 )
+        float32 _fuelPerMeter{ 1.0f };
+        PROPERTY( Min = 1.0 )
+        float32 _partHealth{ 100.0f }; ///< 엔진과 타이어 하나마다의 내구
+        PROPERTY( Min = 0.0 )
+        float32 _zoneDamage{ 20.0f }; ///< 안전 구역 밖에서 초당 엔진 · 타이어 피해
+        PROPERTY( Min = 0.0 )
+        float32 _zoneFuelLeak{ 5.0f }; ///< 안전 구역 밖에서 초당 새는 연료
+        PROPERTY( Min = 0.1, Units = m )
+        float32 _enterRange{ 3.0f };
+        PROPERTY( Min = 1 )
+        int32 _seats{ 4 };
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _seatHitScale{ 0.5f }; ///< 차 안에서 쏠 때의 명중 배율(탑승 사격)
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _coverChance{ 0.5f }; ///< 탄 사람을 맞힌 탄이 차체에 박힐 확률
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 소모품 종류입니다. */
+    ENUM()
+    enum class BattleRoyaleConsumableKind : uint8
+    {
+        Flare = 0, ///< 조명탄 — 그 자리에 보급 상자를 부른다(PUBG 플레어 건)
+        Boost,     ///< 에너지 음료 — `_amount` 초 동안 빨라진다(PUBG 부스트)
+        Fuel       ///< 연료통 — 곁의 차에 `_amount` 를 넣는다
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 소모품 하나입니다. id 는 아이템 id 입니다. */
+    REFLECT()
+    struct BattleRoyaleConsumableDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required )
+        BattleRoyaleConsumableKind _kind{ BattleRoyaleConsumableKind::Boost };
+        PROPERTY( Min = 0.0 )
+        float32 _amount{ 0.0f }; ///< 음료는 지속 초, 연료통은 연료량
+        PROPERTY( Min = 1.0 )
+        float32 _speedScale{ 1.25f }; ///< 음료가 도는 동안의 속도 배율
+        PROPERTY( Min = 0.0 )
+        float32 _healPerSecond{ 2.0f }; ///< 음료가 도는 동안 초당 차는 체력
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 배틀 패스(시즌) 경험치 설정입니다. */
+    REFLECT()
+    struct BattleRoyaleSeasonDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0 )
+        int32 _xpPerMatch{ 100 };
+        PROPERTY( Min = 0 )
+        int32 _xpPerKill{ 50 };
+        PROPERTY( Min = 0 )
+        int32 _xpPerWin{ 300 };
+        PROPERTY( Min = 1 )
+        int32 _xpPerTier{ 200 };
+        PROPERTY( Min = 1 )
+        int32 _maxTier{ 50 };
+
+        /** @brief 누적 경험치 @p xp 의 시즌 단계(0.._maxTier)입니다. */
+        int32 computeTier( int64 xp ) const
+        {
+            const int64 tier = xp / static_cast<int64>( _xpPerTier );
+            return static_cast<int32>( tier < _maxTier ? tier : _maxTier );
+        }
+        /** @brief 처치 @p kills 로 끝난 한 판의 경험치입니다. */
+        int64 computeMatchXP( int32 kills, bool bWon ) const
+        {
+            return static_cast<int64>( _xpPerMatch ) + static_cast<int64>( _xpPerKill ) * kills + ( bWon ? _xpPerWin : 0 );
+        }
+    };
+} // namespace sw
+
+namespace sw
+{
     /**
      * @class BattleRoyaleCatalog
      * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<BattleRoyaleCatalog mapSize="1000"><Player health="100" .../><Flight .../><Fall .../><Zone startRadius="0"><Phase wait="60" shrink="30" ratio="0.5" damage="1"/></Zone>
@@ -235,21 +434,39 @@ namespace sw
         const BattleRoyalePlayerDef&     getPlayerSettings() const { return _player; }
         const BattleRoyaleSupplyDropDef& getSupplyDropSettings() const { return _supplyDrop; }
         float32                          getMapSize() const { return _mapSize; }
+        const BattleRoyaleStanceDef&     getStanceSettings() const { return _stance; }
+        const BattleRoyaleSenseDef&      getSenseSettings() const { return _sense; }
+        const BattleRoyaleBombingDef&    getBombingSettings() const { return _bombing; }
+        const BattleRoyaleVehicleDef&    getVehicleSettings() const { return _vehicle; }
+        const BattleRoyaleSeasonDef&     getSeasonSettings() const { return _season; }
+        const BattleRoyaleThrowableDef*  findThrowable( const hashed_string& id ) const { return _throwableCatalog.find( id ); }
+        const BattleRoyaleConsumableDef* findConsumable( const hashed_string& id ) const { return _consumableCatalog.find( id ); }
+        /** @brief 투척물 · 소모품의 적은 차례입니다(가진 것 가운데 앞의 것부터 쓴다). */
+        const vector<BattleRoyaleThrowableDef>&  getThrowables() const { return _throwableCatalog.getAll(); }
+        const vector<BattleRoyaleConsumableDef>& getConsumables() const { return _consumableCatalog.getAll(); }
 
     private:
         static constexpr const utf8* kXMLRootName = "BattleRoyaleCatalog"; ///< 루트 원소(`XMLCatalog`)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadZone( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadSupplyDrop( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadBombing( const XMLNode& node, ValidationContext& context );
 
     private:
-        GameCatalog<BattleRoyaleLootSpotDef> _lootSpotCatalog;
-        BattleRoyaleZoneDef                  _zone;
-        BattleRoyaleFlightDef                _flight;
-        SkydiveDef                           _fall;
-        BattleRoyalePlayerDef                _player;
-        BattleRoyaleSupplyDropDef            _supplyDrop;
-        float32                              _mapSize;
+        GameCatalog<BattleRoyaleThrowableDef>  _throwableCatalog;
+        GameCatalog<BattleRoyaleConsumableDef> _consumableCatalog;
+        BattleRoyaleStanceDef                  _stance;
+        BattleRoyaleSenseDef                   _sense;
+        BattleRoyaleBombingDef                 _bombing;
+        BattleRoyaleVehicleDef                 _vehicle;
+        BattleRoyaleSeasonDef                  _season;
+        GameCatalog<BattleRoyaleLootSpotDef>   _lootSpotCatalog;
+        BattleRoyaleZoneDef                    _zone;
+        BattleRoyaleFlightDef                  _flight;
+        SkydiveDef                             _fall;
+        BattleRoyalePlayerDef                  _player;
+        BattleRoyaleSupplyDropDef              _supplyDrop;
+        float32                                _mapSize;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<BattleRoyaleCatalog>::acquire` 로 한 벌을 받습니다. */

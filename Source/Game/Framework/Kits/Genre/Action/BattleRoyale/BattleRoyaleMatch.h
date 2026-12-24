@@ -148,6 +148,10 @@ namespace sw
          * @details 같은 팀끼리의 피해는 받지 않는다.
          */
         float32 applyDamage( int32 victim, int32 attacker, float32 damage, BattleRoyaleHitZone hitZone );
+        /** @brief 서 있는 @p player 의 체력을 채우고 실제로 찬 양을 반환합니다(부스트). */
+        float32 healPlayer( int32 player, float32 amount );
+        /** @brief 보급 상자 하나를 @p position 에 내립니다(시각 일정 · 조명탄). 전리품 카탈로그가 없는 판이면 false 입니다. */
+        [[nodiscard]] bool callSupplyDrop( const float2& position );
         /** @brief @p reviver 가 기절한 팀원 @p target 을 살리기 시작합니다. 같은 팀이고, 서 있고, 상대가 기절했고, 붙을 자리가 남아 있어야 합니다. */
         [[nodiscard]] bool beginRevive( int32 reviver, int32 target );
         /** @brief 살리기를 그만둡니다(움직였거나 떠난 경우). */

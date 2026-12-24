@@ -12,11 +12,21 @@
 		<Entry item="ammo_light" weight="3" min="12" max="24"/>
 		<Entry item="ammo_shell" weight="2" min="5" max="10"/>
 		<Entry item="ammo_rifle" weight="3" min="24" max="48"/>
+		<Entry item="br_frag" weight="2"/>
+		<Entry item="br_smoke" weight="1"/>
+		<Entry item="br_flash" weight="1"/>
+		<Entry item="br_molotov" weight="1"/>
+		<Entry item="br_suppressor" weight="1"/>
+		<Entry item="br_scope" weight="1"/>
+		<Entry item="br_extmag" weight="1"/>
+		<Entry item="br_energy" weight="2"/>
+		<Entry item="br_fuel" weight="1"/>
 	</Table>
 	<Table id="airdrop" rolls="1">
 		<Entry item="helmet_knight" weight="1"/>
 		<Always item="shield_round" chance="1"/>
 		<Always item="scifi_rifle" chance="1"/>
 		<Always item="ammo_rifle" chance="1" min="48" max="72"/>
+		<Always item="br_flare" chance="0.5"/>
 	</Table>
 </LootCatalog>
