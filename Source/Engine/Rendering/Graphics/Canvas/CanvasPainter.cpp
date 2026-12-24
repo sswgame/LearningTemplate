@@ -101,7 +101,32 @@ namespace sw
         , _uiScale{ uiScale }
         , _anchor{ constant::invalid_index::kUint32 }
         , _deferredGlyphCount{ 0 }
+        , _bGlyphLookupOnly{ SW_FALSE }
     {
+    }
+
+    CanvasPainter::State CanvasPainter::captureState() const
+    {
+        State state{};
+        if ( _listTransform.empty() == false )
+            state._transform = _listTransform.back();
+        if ( _listClip.empty() == false )
+            state._clip = _listClip.back();
+        state._uiScale = _uiScale;
+        state._anchor  = _anchor;
+        return state;
+    }
+
+    void CanvasPainter::restoreState( const State& state )
+    {
+        _listTransform.clear();
+        if ( state._transform.has_value() )
+            _listTransform.push_back( *state._transform );
+        _listClip.clear();
+        if ( state._clip.has_value() )
+            _listClip.push_back( *state._clip );
+        _uiScale = state._uiScale;
+        _anchor  = state._anchor;
     }
 
     void CanvasPainter::fillRect( const float2& position, const float2& size, const CanvasBrush& brush )
@@ -173,7 +198,7 @@ namespace sw
 
     bool CanvasPainter::drawGlyph( const float2& origin, FontFaceID face, uint32 glyphIndex, const CanvasGlyphStyle& style, GlyphCache& glyphCache, uint64 frameIndex )
     {
-        const GlyphLookup lookup = glyphCache.getOrCreateGlyph( face, glyphIndex, frameIndex );
+        const GlyphLookup lookup = _bGlyphLookupOnly == SW_TRUE ? glyphCache.findGlyph( face, glyphIndex ) : glyphCache.getOrCreateGlyph( face, glyphIndex, frameIndex );
         if ( lookup._status == GlyphLookupStatus::Deferred )
             ++_deferredGlyphCount;
         const CachedGlyph* pGlyph            = lookup._pGlyph;

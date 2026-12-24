@@ -265,6 +265,17 @@ namespace sw
         return true;
     }
 
+    void TextWidget::prepareGlyphs( const UIPaintContext& context ) const
+    {
+        const bool bNothingToPaintText = context._pTextLayout == nullptr || context._pGlyphCache == nullptr || _text.empty();
+        if ( bNothingToPaintText )
+            return;
+        for ( const LaidOutGlyph& glyph : _layoutCache._listGlyph )
+        {
+            (void)context._pGlyphCache->getOrCreateGlyph( glyph._face, glyph._glyphIndex, context._frameIndex );
+        }
+    }
+
     void TextWidget::paint( CanvasPainter& painter, const UIPaintContext& context ) const
     {
         const bool bNothingToPaintText = context._pTextLayout == nullptr || context._pGlyphCache == nullptr || _text.empty();

@@ -100,6 +100,12 @@ namespace sw
          */
         [[nodiscard]] bool prepareTextLayout( const UIPaintContext& context, UITextLayoutRequest& outRequest ) const;
 
+        /**
+         * @brief `paint` 가 그릴 글리프를 캐시에 만들고 사용 표시를 합니다. 배치(`prepareTextLayout` · `run`)가 끝난 뒤에 부릅니다.
+         * @details 그리기 순회가 병렬 칠하기 앞에서 그리기 순서로 부른다. 래스터화 순서가 직렬 칠하기와 같아 아틀라스 배치가 같다.
+         */
+        void prepareGlyphs( const UIPaintContext& context ) const;
+
         /** @brief 마지막 칠하기의 배치 결과입니다(테스트와 커서 위치용). */
         const TextLayoutResult& getLastLayout() const { return _layoutCache; }
         /**

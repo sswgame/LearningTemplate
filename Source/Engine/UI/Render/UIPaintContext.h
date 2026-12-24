@@ -10,17 +10,17 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
-#include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
 namespace sw
 {
     struct CanvasTransform;
     struct UIActionGlyphSource;
-    struct UIPaintLayoutBatch;
+    struct UIPaintPass;
     struct WidgetGeometry;
 
     class CanvasPainter;
     class GlyphCache;
+    class IClock;
     class LocalizationSubsystem;
     class TextLayoutEngine;
     class Widget;
@@ -37,10 +37,10 @@ namespace sw
      */
     struct SW_API UIPaintScratch
     {
-        vector<vector<uint32>>         _listPaintOrderByDepth; ///< 깊이마다의 그리기 순서(자식 인덱스)
-        uint32                         _paintOrderDepth;       ///< 지금 칠하는 z 순서 패널의 깊이
-        vector<WidgetID>               _listGlyphRetryWidget;  ///< 래스터화 예산 때문에 글리프를 미룬 위젯입니다. 순회가 끝나면 `paint` 가 이 위젯을 다시 무효화한다.
-        unique_ptr<UIPaintLayoutBatch> _pLayoutBatch;          ///< 병렬 글 배치의 요청 목록과 스레드 칸마다의 배치기입니다(처음 쓸 때 만든다).
+        vector<vector<uint32>>  _listPaintOrderByDepth; ///< 깊이마다의 그리기 순서(자식 인덱스)
+        uint32                  _paintOrderDepth;       ///< 지금 칠하는 z 순서 패널의 깊이
+        unique_ptr<UIPaintPass> _pPass;                 ///< 순회가 모은 목록과 스레드 칸마다의 배치기 · 칠하기 도구입니다(처음 쓸 때 만든다).
+        const IClock*           _pScheduleClock;        ///< 병렬로 나눌지 재는 시계(`ParallelSchedule::byCost`). nullptr 은 운영 시계이고 테스트가 제 시계를 넣는다.
 
         UIPaintScratch();
         ~UIPaintScratch();
@@ -69,7 +69,8 @@ namespace sw
         const UIActionGlyphSource*   _pActionGlyphs{ nullptr }; ///< `[action=이름]` 태그의 글리프 출처입니다(레이아웃 컨텍스트와 같은 값).
 
         // 트리 하나를 그리기 목록으로 냅니다(언리얼 Slate 의 캐시된 요소 목록과 전역 무효화, 유니티 UIR 의 더티 요소 다시 칠하기에 해당).
-        // 그리기 순서(자식 순서이며, z 순서 패널은 `collectPaintOrder`)로 트리를 순회하면서 위젯마다 두 가지를 한다.
+        // 그리기 순서(자식 순서이며, z 순서 패널은 `collectPaintOrder`)로 트리를 순회해 다시 칠할 위젯과 이어 붙일 캐시의 순서를 모은다(직렬).
+        // 그다음 글 배치(병렬) → 글리프 만들기(직렬, 그리기 순서) → 위젯 캐시 다시 칠하기(병렬) → 캐시 이어 붙이기(직렬) 순으로 돈다.
         /**
          * @brief @p tree 를 칠해 @p outCanvas 뒤에 이어 붙입니다. @p painter 는 칠할 목록을 위젯 캐시마다 바꿔 쓰고, 끝나면 @p outCanvas 로 되돌려 놓습니다.
          * @return 이번에 다시 칠한 위젯 수입니다(`Widget::paint` 호출 수이며 프로파일 카운터 UI.PaintWidgets).
@@ -84,22 +85,22 @@ namespace sw
 
     private:
         /**
-         * @brief 순회에 앞서, 바뀐 텍스트 위젯 중 보이는 것의 배치를 나눠 돕니다. 순회는 배치가 유효한 위젯을 건너뛰므로 결과는 직렬과 같고, 여기서 빠진 위젯은 순회가 그 자리에서 배치합니다.
-         * @details 글리프 캐시와 그리기 목록은 호출 순서에 결과가 달려 있어 나누지 않습니다. 바뀐 위젯이 적으면 아무것도 하지 않습니다.
-         */
-        static void layoutDirtyText( const WidgetTree& tree, const UIPaintContext& context, CanvasPainter& painter );
-        /**
-         * @brief 위젯 하나와 그 아래를 칠합니다. @p bForce 면 이 위젯과 자손을 모두 다시 칠하며, 다시 칠한 수를 반환합니다.
+         * @brief 위젯 하나와 그 아래를 순회해 다시 칠할 위젯과 이어 붙일 캐시를 @p pass 에 그리기 순서로 담습니다. @p bForce 면 이 위젯과 자손을 모두 다시 칠합니다.
+         * @param painter       조상의 자르기 · 앵커를 쌓아 가는 도구입니다(칠하지 않는다). 다시 칠할 위젯마다 그 상태를 떠 둡니다.
          * @param parentOpacity 조상 불투명도의 곱입니다. 캐시를 이어 붙일 때 곱한다(`CanvasDrawList::appendDrawList`).
          */
-        static uint32 paintWidget( Widget& widget, const UIPaintContext& context, CanvasPainter& painter, CanvasDrawList& outCanvas, float32 parentOpacity,
-                                   bool bForce, bool bAtlasChanged );
-        /** @brief 패널의 자식 하나를 처리합니다. 지금 자르기 영역 밖에 통째로 있으면 순회하지 않고(강제 칠하기는 비트로 남깁니다), 아니면 `paintWidget` 을 부릅니다. */
-        static uint32 paintChild( Widget& widget, const UIPaintContext& context, CanvasPainter& painter, CanvasDrawList& outCanvas, float32 parentOpacity,
-                                  bool bForce, bool bAtlasChanged );
+        static void collectWidget( Widget& widget, const UIPaintContext& context, CanvasPainter& painter, UIPaintPass& pass, float32 parentOpacity, bool bForce,
+                                   bool bAtlasChanged );
+        /** @brief 패널의 자식 하나를 처리합니다. 지금 자르기 영역 밖에 통째로 있으면 순회하지 않고(강제 칠하기는 비트로 남깁니다), 아니면 `collectWidget` 을 부릅니다. */
+        static void collectChild( Widget& widget, const UIPaintContext& context, CanvasPainter& painter, UIPaintPass& pass, float32 parentOpacity, bool bForce,
+                                  bool bAtlasChanged );
+        /** @brief 다시 칠할 텍스트 위젯의 배치를 나눠 돌고, 그 글리프를 그리기 순서로 만듭니다. */
+        static void prepareText( const UIPaintContext& context, UIPaintPass& pass );
+        /** @brief 모은 위젯의 캐시를 나눠 다시 칠합니다. 위젯마다 자기 캐시만 씁니다. */
+        static void repaintWidgets( const UIPaintContext& context, UIPaintPass& pass, const float2& targetSize );
         /** @brief 위젯 하나의 캐시(@p outCache)를 다시 칠합니다. 목록을 비우고 위젯 변환 아래에서 @p bOver 에 따라 `paint` 또는 `paintOverChildren` 을 부릅니다. */
-        static void repaintCache( const Widget& widget, const UIPaintContext& context, CanvasPainter& painter, const CanvasDrawList& outCanvas,
-                                  CanvasDrawList& outCache, bool bOver );
+        static void repaintCache( const Widget& widget, const UIPaintContext& context, CanvasPainter& painter, const float2& targetSize, CanvasDrawList& outCache,
+                                  bool bOver );
     };
 } // namespace sw
 
