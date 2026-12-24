@@ -4,8 +4,11 @@
   실행: App -scenario=dev/automation/ghost_hunt/ghost_hunt_vhs.scenario.xml -unattended
 -->
 <Scenario name="game.ghost_hunt.ghost_hunt_vhs" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/maps/ghost_hunt/mansion.scene.xml"/>
+	<!-- 맵만 열면 카탈로그가 묶이지 않아 판이 서지 않는다(방 · 유령이 안 보인다). 미니게임으로 들어간다. -->
+	<Launch variable="gv_firstMinigame" value="ghosthunt"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<Launch variable="gv_renderScale" value="1"/>
+	<WaitUntil watch="GhostHunt.PlayerZ" near="4" tolerance="0.01" timeoutFrames="120"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Variable name="gv_timeScale" value="0"/>
 	<DevCommand line="camera.cut"/>
