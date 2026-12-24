@@ -45,7 +45,7 @@
 							</_listTierContribution>
 						</_eventRules>
 						<_speedRange _minTimeScale="0.5" _maxTimeScale="4" _stepFactor="2" />
-						<_bondRules_pairRange="30" _warmRange="3" _energyMax="100" _warmPerSecond="1000" _pingBonus="10" />
+						<_bondRules _pairRange="30" _warmRange="3" _energyMax="100" _warmPerSecond="1000" _pingBonus="10" />
 						<_liveRules _seasonDays="30" _seasonFirstDay="0" _seasonPointsPerRank="100">
 							<_listSeasonReward>
 								<item>banner</item>

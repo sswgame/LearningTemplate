@@ -114,6 +114,43 @@ SW_TEST_CASE( HeroShooterRulesTest, SharesEnergyWithStrangerAndKeepsLastOrder )
 }
 
 /**
+ * @brief [HeroShooterRulesTest] 접속자 짝은 거리 안의 남과만 맺고, 신호는 보낸 사람의 짝에게만 가며(연타 거절), 상대가 나가면 풀린다
+ */
+SW_TEST_CASE( HeroShooterRulesTest, PairsConnectedStrangersAndDropsThePairWhenOneLeaves )
+{
+    const sw::StrangerBondRules              rules;
+    sw::StrangerPairSet                      pairSet;
+    sw::vector<sw::StrangerCandidate>        listCandidate{ sw::StrangerCandidate{ sw::float3{}, 4 } };
+    pairSet.update( rules, listCandidate, sw::GameSeconds{ 1.0f } );
+    SW_EXPECT_FALSE( pairSet.describe( 4 )._bPaired ); // 자기 자신과는 맺지 않는다
+
+    listCandidate.push_back( sw::StrangerCandidate{ sw::float3{ 100.0f, 0.0f, 0.0f }, 7 } );
+    pairSet.update( rules, listCandidate, sw::GameSeconds{ 1.0f } );
+    SW_EXPECT_FALSE( pairSet.describe( 4 )._bPaired ); // 짝 거리 밖
+    SW_EXPECT_FALSE( pairSet.ping( rules, 4 ) );
+
+    listCandidate[1]._position = sw::float3{ 10.0f, 0.0f, 0.0f };
+    pairSet.update( rules, listCandidate, sw::GameSeconds{ 1.0f } );
+    SW_REQUIRE_TRUE( pairSet.describe( 4 )._bPaired );
+    SW_EXPECT_TRUE( pairSet.describe( 7 )._bPaired );
+
+    listCandidate[1]._position = sw::float3{ 2.0f, 0.0f, 0.0f };
+    pairSet.update( rules, listCandidate, sw::GameSeconds{ 1.0f } );
+    SW_EXPECT_TRUE( pairSet.ping( rules, 7 ) );
+    SW_EXPECT_FALSE( pairSet.ping( rules, 7 ) ); // 간격이 지나기 전
+    SW_EXPECT_EQUAL( 30, pairSet.describe( 4 )._myEnergy );
+    SW_EXPECT_EQUAL( 20, pairSet.describe( 4 )._partnerEnergy );
+    SW_EXPECT_EQUAL( 20, pairSet.describe( 7 )._myEnergy );
+    SW_EXPECT_EQUAL( 30, pairSet.describe( 7 )._partnerEnergy );
+    SW_EXPECT_EQUAL( 1, pairSet.describe( 4 )._pingCount );
+    SW_EXPECT_FALSE( pairSet.describe( 9 )._bPaired );
+
+    listCandidate.pop_back();
+    pairSet.update( rules, listCandidate, sw::GameSeconds{ 1.0f } );
+    SW_EXPECT_TRUE( pairSet.describe( 4 ) == sw::StrangerPartnerView{} );
+}
+
+/**
  * @brief [HeroShooterRulesTest] 시즌 점수로 등급 보상을 차례로 받고, 시즌이 바뀌면 처음부터다
  */
 SW_TEST_CASE( HeroShooterRulesTest, ResetsSeasonRankWithTheSeason )

@@ -218,6 +218,16 @@ namespace sw
         bool hasController( const GameObject& pawnObject ) const;
         /** @brief 판을 두는 몸을 모읍니다 — 서버는 연결이 조종하는 몸들(하나도 없으면 씬의 몸), 그 밖에는 씬의 몸 하나입니다. */
         void collectPlayerObjects( vector<GameObjectHandle>& outListObject ) const;
+        /** @brief 서버 — 접속이 조종 중인 몸마다 `visit( 연결 번호, 몸 오브젝트 )` 를 부릅니다. 나간 자리는 빼고, 클라이언트에는 자리가 없습니다. */
+        template <typename TVisit>
+        void forEachConnectedPawn( TVisit&& visit ) const
+        {
+            for ( const ServerPawn& pawn : _listServerPawn )
+            {
+                if ( pawn.hasConnection() && pawn._bLeft == SW_FALSE )
+                    visit( pawn._connectionID, pawn._object );
+            }
+        }
         /** @brief 지금 보이는 남의 몸 수입니다(클라이언트). */
         FUNCTION( Watch = "Shooter.RemotePawnCount", Tooltip = "Other players' bodies this client sees" )
         uint32 getRemotePawnCount() const { return static_cast<uint32>( _remotePawnTable.getCount() ); }
