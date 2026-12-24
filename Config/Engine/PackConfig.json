@@ -81,7 +81,8 @@
       { "_field": "bodyProfile", "_kind": "bodyprofile" },
       { "_field": "_presetID", "_kind": "preset" },
       { "_field": "_preset", "_kind": "preset" },
-      { "_field": "previewPreset", "_kind": "preset" }
+      { "_field": "previewPreset", "_kind": "preset" },
+      { "_field": "_entryID", "_kind": "item" }
     ]
   }
 }
