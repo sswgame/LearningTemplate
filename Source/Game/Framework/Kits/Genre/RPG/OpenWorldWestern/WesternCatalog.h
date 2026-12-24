@@ -127,6 +127,24 @@ namespace sw
 
 namespace sw
 {
+    /** @brief `<Breeding>` — 말 교배 규칙입니다. */
+    REFLECT()
+    struct WesternBreedingDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 1 )
+        int32 _bondLevel{ 2 }; ///< 두 말 모두 이 유대 단계 이상이어야 한다
+        PROPERTY( Min = 0 )
+        int32 _maxBreed{ 2 }; ///< 한 말이 교배에 쓰이는 횟수
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _upChance{ 0.5f }; ///< 새끼의 세대가 부모의 낮은 세대보다 하나 오를 확률
+        PROPERTY( Min = 0.0 )
+        float32 _bonusPerGeneration{ 0.05f }; ///< 세대 하나마다 체력 · 스태미나 최대에 더하는 비율
+        PROPERTY( Min = 1 )
+        int32 _maxGeneration{ 8 };
+    };
+
     /** @brief 말의 유대 경험치를 주는 행동입니다. */
     REFLECT()
     struct WesternBondExperience
@@ -440,6 +458,7 @@ namespace sw
         /** @brief 유대 단계 사이의 경험치 테이블(기반 `ExperienceCurve`)입니다. 레벨 L 은 `getBondLevels()[L − 1]` 단계입니다. */
         const ExperienceCurve&       getBondCurve() const { return _bondCurve; }
         const WesternBondExperience& getBondExperience() const { return _bondExperience; }
+        const WesternBreedingDef&    getBreeding() const { return _breeding; }
         const WesternSurvivalDef&    getSurvival() const { return _survival; }
         /** @brief 명예 세력 하나가 가진 평판 카탈로그입니다(`ReputationState` 가 빌려 씁니다). */
         const ReputationCatalog& getHonorReputation() const { return _honorReputation; }
@@ -470,6 +489,7 @@ namespace sw
         vector<float32>                    _listGradeScale;   ///< 등급 0..3
         ReputationCatalog                  _honorReputation;
         WesternBondExperience              _bondExperience;
+        WesternBreedingDef                 _breeding;
         ExperienceCurve                    _bondCurve; ///< 단계 사이 경험치(정렬한 `_listBondLevel` 의 임계값 차이)
         WesternSurvivalDef                 _survival;
         LawCatalog                         _law;

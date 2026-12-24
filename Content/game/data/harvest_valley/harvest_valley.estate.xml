@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  허브 농장의 거점 경영 — 기여도 거점망 · 일꾼 · 무역품 · 생산 작업 · 지식 대화. 거점의 town 이 자기 id 면 마을이다(늘 이어져 있고 창고를 둔다).
+  x · y · perKm 의 단위는 km, jobHours · 운송 · 회복의 단위는 게임 시간이다.
+-->
+<EstateCatalog contribution="4" transportSpeed="5" trader="pierre" affinityBonus="0.01" tradeXP="10">
+	<Node id="village" town="village" x="0" y="0"/>
+	<Node id="harbor" town="harbor" x="10" y="0"/>
+	<Node id="herb_field" town="village" cost="1" x="0" y="2" product="wild_herb" amount="2" jobHours="4" knowledge="herbs"/>
+	<Node id="copper_mine" town="village" cost="2" x="0" y="4" product="copper_ore" jobHours="6" knowledge="ores"/>
+	<Node id="pier" town="harbor" cost="1" x="10" y="2" product="sardine" jobHours="4" knowledge="tides"/>
+	<Node id="deep_forest" town="harbor" cost="2" x="10" y="4" product="mushroom" jobHours="6"/>
+
+	<Link from="village" to="herb_field"/>
+	<Link from="herb_field" to="copper_mine"/>
+	<Link from="harbor" to="pier"/>
+	<Link from="harbor" to="deep_forest"/>
+
+	<Worker id="milo" hire="100" speed="1" stamina="3"/>
+	<Worker id="nora" hire="150" speed="1.5" stamina="6"/>
+	<Worker id="borin" hire="200" speed="2" stamina="10" person="pierre" affinity="5"/>
+
+	<Food item="fish_stew" stamina="5"/>
+	<Food item="herbal_tonic" stamina="3"/>
+
+	<Good item="jam" origin="village" price="60" perKm="0.05" drop="0.1" recovery="0.02"/>
+	<Good item="copper_bar" origin="village" price="80" perKm="0.05" drop="0.1" recovery="0.02"/>
+	<Good item="herbal_tonic" origin="village" price="40" perKm="0.06" drop="0.08" recovery="0.02"/>
+	<Good item="leather" origin="harbor" price="90" perKm="0.04" drop="0.1" recovery="0.02"/>
+	<Good item="sardine" origin="harbor" price="30" perKm="0.08" drop="0.05" recovery="0.03"/>
+
+	<Job id="brew_tonic" skill="Alchemy" energy="10" xp="30">
+		<In item="wild_herb" count="2"/>
+		<Out item="herbal_tonic"/>
+	</Job>
+	<Job id="hunt_boar" skill="Hunting" energy="15" xp="30">
+		<Out item="pelt"/>
+	</Job>
+	<Job id="tan_hide" skill="Processing" energy="10" xp="20">
+		<In item="pelt" count="2"/>
+		<Out item="leather"/>
+	</Job>
+
+	<Topic id="herbs" group="nature" interest="3" affinity="5"/>
+	<Topic id="tides" group="nature" interest="2" affinity="3"/>
+	<Topic id="harvest" group="farm" interest="3" affinity="4"/>
+	<Topic id="ores" group="craft" interest="2" affinity="2"/>
+
+	<Person id="pierre" turns="3" need="5" energy="10" combo="2" knowledge="harvest"/>
+</EstateCatalog>

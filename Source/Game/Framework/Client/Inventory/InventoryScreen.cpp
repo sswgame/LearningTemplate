@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Platform/Input/InputSubsystem.h"
@@ -379,6 +380,9 @@ namespace sw
         enable( InventoryScreenCommand::ActSocket, bSocket );
         enable( InventoryScreenCommand::ActUnsocket, bUnsocket );
         enable( InventoryScreenCommand::ActEnhance, bEnhance );
+        const optional<float32> chance = ItemWorkshop::findEnhanceChancePercent( bag, equipment, onBag, _menuSlot );
+        if ( chance.has_value() )
+            setStatus( SW_LOCALIZED_MESSAGE( "Inventory", "EnhanceChance" ).addInteger( "percent", static_cast<int64>( MathUtil::round( *chance ) ) ).str() );
         enable( InventoryScreenCommand::ActDisassemble, bDisassemble );
         enable( InventoryScreenCommand::ActNextForm, listForm.size() > 1 );
         enable( InventoryScreenCommand::ActEvolve, listForm.empty() == false );

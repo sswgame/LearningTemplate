@@ -38,18 +38,19 @@ namespace sw
         vector<hashed_string> _listSocketed{};     ///< 어빌리티 칸에 끼운 아이템 id(칸 번호 순서, 빈 칸은 빈 이름). 뒤의 빈 이름은 지운다(`setSocketed`)
         hashed_string         _itemID{};
         int32                 _count{ 0 };
-        EvolutionRecord       _evolution{};        ///< 진화를 되돌릴 앞 아이템 id. 뗀 채로는 겹치지 않는다
-        int32                 _enhanceLevel{ 0 };  ///< 강화 단계(0 은 강화 전)
-        float32               _durability{ 0.0f }; ///< 닳는 아이템에만 쓴다(겹치지 않음)
-        float32               _damage{ 0.0f };     ///< 맞아서 입은 외형 피해(0..1). 내구도와 별개로 쌓으며, 외형 피해 단계는 둘 중 큰 쪽을 따른다
+        EvolutionRecord       _evolution{};           ///< 진화를 되돌릴 앞 아이템 id. 뗀 채로는 겹치지 않는다
+        int32                 _enhanceLevel{ 0 };     ///< 강화 단계(0 은 강화 전)
+        int32                 _enhanceFailCount{ 0 }; ///< 지난 성공 뒤로 강화에 실패한 수(`EnhanceLevelDef::computeChance`)
+        float32               _durability{ 0.0f };    ///< 닳는 아이템에만 쓴다(겹치지 않음)
+        float32               _damage{ 0.0f };        ///< 맞아서 입은 외형 피해(0..1). 내구도와 별개로 쌓으며, 외형 피해 단계는 둘 중 큰 쪽을 따른다
 
         bool isEmpty() const { return _count <= 0; }
         /** @brief 겹치면 잃게 되는 인스턴스 상태가 있으면 true 입니다. */
-        bool hasInstanceState() const { return _customization.isEmpty() == false || _listDetachedPart.empty() == false || _listSocketed.empty() == false || _enhanceLevel > 0 || _damage > 0.0f || _evolution.canRevert(); }
+        bool hasInstanceState() const { return _customization.isEmpty() == false || _listDetachedPart.empty() == false || _listSocketed.empty() == false || _enhanceLevel > 0 || _enhanceFailCount > 0 || _damage > 0.0f || _evolution.canRevert(); }
         /** @brief id · 개수 · 개체 상태가 모두 같으면 true 입니다. 칸을 더하면 이것과 `copyInstanceState` 를 함께 고친다(바깥에서 칸을 나열하지 않는다). */
         bool isSameContent( const InventorySlot& other ) const
         {
-            return _itemID == other._itemID && _count == other._count && _enhanceLevel == other._enhanceLevel && _durability == other._durability && _damage == other._damage &&
+            return _itemID == other._itemID && _count == other._count && _enhanceLevel == other._enhanceLevel && _enhanceFailCount == other._enhanceFailCount && _durability == other._durability && _damage == other._damage &&
                    _evolution._listPastForm == other._evolution._listPastForm && _listDetachedPart == other._listDetachedPart && _listSocketed == other._listSocketed && _customization.isEquivalent( other._customization );
         }
         /** @brief id · 개수는 두고 개체 상태(내구도 · 피해 · 뗀 부품 · 끼운 것 · 강화 · 진화 기록 · 꾸미기)만 @p source 에서 옮깁니다. */
@@ -58,6 +59,7 @@ namespace sw
             _listDetachedPart = source._listDetachedPart;
             _listSocketed     = source._listSocketed;
             _enhanceLevel     = source._enhanceLevel;
+            _enhanceFailCount = source._enhanceFailCount;
             _evolution        = source._evolution;
             _durability       = source._durability;
             _damage           = source._damage;
@@ -116,7 +118,7 @@ namespace sw
     class SW_GAME_API Inventory
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "INVT", 2 }; ///< 2: 슬롯에 진화 기록. 옛 판은 읽지 않는다
+        static constexpr FormatDesc kStateFormat{ "INVT", 3 }; ///< 3: 슬롯에 강화 실패 누적. 옛 판은 읽지 않는다
 
         /**
          * @brief 빈 슬롯 @p slotCount 개의 가방을 만듭니다. 카탈로그는 빌리므로 가방보다 오래 살아야 한다 — 아이템 정의가 없는 판은 줄 없는 카탈로그를 준다(겹침 수 1).
@@ -221,7 +223,7 @@ namespace sw
          * @details 이 모양을 바꾸면 이것이나 `Inventory` 를 품은 상태 형식(INVT · CEQP · CRFT · SHOP 과 가방을 든 키트의 게임 모드 상태)의 판을 모두 올린다(배포 전에는 옛 판을 읽지 않는다).
          */
         static void serializeSlot( StateIO& io, InventorySlot& inoutSlot );
-        /** @brief `serializeSlot` 하나의 최소 바이트입니다 — 이름(4) + 개수 · 내구도 · 피해(12) + 꾸미기 판(4) + 꾸미기 수 · 부품 수(8) + 강화 단계(4) + 어빌리티 칸 수(4). 담은 개수를 읽을 때 남은 바이트로 거르는 데 쓴다. */
+        /** @brief `serializeSlot` 하나의 최소 바이트입니다 — 이름(4) + 개수 · 내구도 · 피해(12) + 꾸미기 판(4) + 꾸미기 수 · 부품 수(8) + 강화 단계 · 실패 누적(8) + 어빌리티 칸 수(4). 담은 개수를 읽을 때 남은 바이트로 거르는 데 쓴다. */
         static constexpr uint32 kSlotStateMinBytes = 40;
 
     private:
