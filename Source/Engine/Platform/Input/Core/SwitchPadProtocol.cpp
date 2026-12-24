@@ -13,17 +13,42 @@ namespace sw
     {
         struct SwitchPadProtocolInternal
         {
-            static constexpr uint8 kUsbCommandReportID     = 0x80;
-            static constexpr uint8 kUsbReplyReportID       = 0x81;
-            static constexpr uint8 kSubcommandReportID     = 0x01;
-            static constexpr uint8 kSubcommandReplyID      = 0x21;
-            static constexpr uint8 kFullReportID           = 0x30;
-            static constexpr uint8 kUsbHandshake           = 0x02;
-            static constexpr uint8 kUsbHighSpeed           = 0x03;
-            static constexpr uint8 kUsbNoTimeout           = 0x04;
-            static constexpr uint8 kSubcommandMode         = 0x03;
-            static constexpr uint8 kSubcommandReadFlash    = 0x10;
-            static constexpr uint8 kSubcommandEnableMotion = 0x40;
+            static constexpr uint8 kUsbCommandReportID        = 0x80;
+            static constexpr uint8 kUsbReplyReportID          = 0x81;
+            static constexpr uint8 kSubcommandReportID        = 0x01;
+            static constexpr uint8 kSubcommandReplyID         = 0x21;
+            static constexpr uint8 kFullReportID              = 0x30;
+            static constexpr uint8 kUsbHandshake              = 0x02;
+            static constexpr uint8 kUsbHighSpeed              = 0x03;
+            static constexpr uint8 kUsbNoTimeout              = 0x04;
+            static constexpr uint8 kSubcommandMode            = 0x03;
+            static constexpr uint8 kSubcommandReadFlash       = 0x10;
+            static constexpr uint8 kSubcommandEnableMotion    = 0x40;
+            static constexpr uint8 kSubcommandEnableVibration = 0x48;
+            static constexpr uint8 kVibrationReportID         = 0x10;
+
+            static constexpr uint32 kUserMotionAddress   = 0x8026; ///< 매직 2 + 공장 보정과 같은 24 바이트
+            static constexpr uint32 kUserMotionSize      = 26;
+            static constexpr uint32 kUserStickAddress    = 0x8010; ///< 매직 2 + 왼 9, 매직 2 + 오른 9
+            static constexpr uint32 kUserStickSize       = 22;
+            static constexpr uint32 kUserStickBlockSize  = 11;
+            static constexpr uint32 kStickBlockSize      = 9;
+            static constexpr uint32 kMagicSize           = 2;
+            static constexpr uint8  kArrUserMagic[]      = { 0xB2, 0xA1 };
+            static constexpr uint32 kVibrationReportSize = 10;
+
+            static constexpr float32 kVibrationHighAmplitude = 0.23f; ///< 이 위는 log2(amp * 8.7) * 32
+            static constexpr float32 kVibrationLowAmplitude  = 0.12f; ///< 이 위는 log2(amp * 17) * 16, 아래는 진폭 표(2 배마다 4)에 맞춘 log2(amp * 118) * 4
+            static constexpr float32 kVibrationHighGain      = 8.7f;
+            static constexpr float32 kVibrationHighScale     = 32.0f;
+            static constexpr float32 kVibrationMidGain       = 17.0f;
+            static constexpr float32 kVibrationMidScale      = 16.0f;
+            static constexpr float32 kVibrationLowGain       = 118.0f;
+            static constexpr float32 kVibrationLowScale      = 4.0f;
+            static constexpr uint8   kHighFrequencyByte      = 0x74; ///< 320 Hz
+            static constexpr uint8   kLowFrequencyByte       = 0x3D; ///< 160 Hz
+            static constexpr uint8   kLowAmplitudeOddBit     = 0x80; ///< 저주파 진폭의 홀수 자리(주파수 바이트에 싣는다)
+            static constexpr uint8   kLowAmplitudeBase       = 0x40;
 
             static constexpr uint32 kGyroCalibrationAddress  = 0x6020; ///< 가속도 오프셋 · 배율, 자이로 오프셋 · 배율(각 int16 셋)
             static constexpr uint32 kGyroCalibrationSize     = 24;
@@ -86,6 +111,57 @@ namespace sw
             static constexpr uint32 kRightTriggerBit = 7;  ///< ZR 은 디지털이다
             static constexpr uint32 kLeftTriggerBit  = 23; ///< ZL
 
+            /** @brief 가로로 쥔 왼쪽 Joy-Con. 방향 버튼이 얼굴 버튼이 되고 SL · SR 이 어깨 버튼이다(SDL `HandleMiniControllerStateL`). */
+            static constexpr ButtonBit kArrLeftSidewaysBit[] = {
+                { 8,         GamepadButton::Start}, // -
+                {11,     GamepadButton::LeftThumb},
+                {16,             GamepadButton::B}, // 아래 방향
+                {17,             GamepadButton::X}, // 위 방향
+                {18,             GamepadButton::Y}, // 오른 방향
+                {19,             GamepadButton::A}, // 왼 방향
+                {20, GamepadButton::RightShoulder}, // SR
+                {21,  GamepadButton::LeftShoulder}, // SL
+            };
+            /** @brief 가로로 쥔 오른쪽 Joy-Con(SDL `HandleMiniControllerStateR`). */
+            static constexpr ButtonBit kArrRightSidewaysBit[] = {
+                { 0,             GamepadButton::Y}, // Y
+                { 1,             GamepadButton::B}, // X
+                { 2,             GamepadButton::X}, // B
+                { 3,             GamepadButton::A}, // A
+                { 4, GamepadButton::RightShoulder}, // SR
+                { 5,  GamepadButton::LeftShoulder}, // SL
+                { 9,         GamepadButton::Start}, // +
+                {10,     GamepadButton::LeftThumb},
+            };
+
+            template <uint32 Count>
+            static uint32 makeMask( const ButtonBit ( &arrButtonBit )[Count], uint32 bits )
+            {
+                uint32 mask = 0;
+                for ( const ButtonBit& entry : arrButtonBit )
+                {
+                    if ( ( bits & ( 1u << entry._bit ) ) != 0 )
+                        mask |= EnumUtil::bit<uint32>( entry._button );
+                }
+                return mask;
+            }
+
+            /** @brief 진폭 [0, 1] 의 부호 값(0 ~ 100)입니다. */
+            static uint32 encodeAmplitude( float32 amplitude )
+            {
+                if ( amplitude <= 0.0f )
+                    return 0;
+                const float32 clamped = MathUtil::min( amplitude, 1.0f );
+                float32       encoded = 0.0f;
+                if ( clamped > kVibrationHighAmplitude )
+                    encoded = MathUtil::log2( clamped * kVibrationHighGain ) * kVibrationHighScale;
+                else if ( clamped > kVibrationLowAmplitude )
+                    encoded = MathUtil::log2( clamped * kVibrationMidGain ) * kVibrationMidScale;
+                else
+                    encoded = MathUtil::log2( clamped * kVibrationLowGain ) * kVibrationLowScale;
+                return static_cast<uint32>( MathUtil::max( MathUtil::roundToInt<int32>( encoded ), 1 ) );
+            }
+
             static int32 readInt16( const uint8* pData )
             {
                 return static_cast<int16>( static_cast<uint16>( pData[0] | ( pData[1] << 8 ) ) );
@@ -116,14 +192,31 @@ namespace sw
         , _gyroScale{}
         , _arrStick{}
         , _waited{}
+        , _sinceVibration{}
+        , _vibrationLow{ 0.0f }
+        , _vibrationHigh{ 0.0f }
         , _attempts{ 0 }
         , _step{ Step::Handshake }
+        , _kind{ SwitchPadKind::Pro }
         , _packetNumber{ 0 }
+        , _bSideways{ SW_FALSE }
+        , _bVibrationDirty{ SW_FALSE }
     {
         reset();
     }
 
-    void SwitchPadProtocol::reset()
+    optional<SwitchPadKind> SwitchPadProtocol::findKind( uint16 productID )
+    {
+        if ( productID == kProductID )
+            return SwitchPadKind::Pro;
+        if ( productID == kJoyConLeftID )
+            return SwitchPadKind::JoyConLeft;
+        if ( productID == kJoyConRightID )
+            return SwitchPadKind::JoyConRight;
+        return nullopt;
+    }
+
+    void SwitchPadProtocol::reset( SwitchPadKind kind )
     {
         using Internal      = SwitchPadProtocolInternal;
         _gyroOffset         = float3{};
@@ -133,10 +226,23 @@ namespace sw
         {
             axis = StickAxis{ Internal::kDefaultStickCenter, Internal::kDefaultStickRange, Internal::kDefaultStickRange };
         }
-        _waited       = Duration::zero();
-        _attempts     = 0;
-        _step         = Step::Handshake;
-        _packetNumber = 0;
+        _waited          = Duration::zero();
+        _attempts        = 0;
+        _kind            = kind;
+        _step            = kind == SwitchPadKind::Pro ? Step::Handshake : Step::ReadGyroCalibration;
+        _packetNumber    = 0;
+        _bSideways       = kind != SwitchPadKind::Pro ? SW_TRUE : SW_FALSE;
+        _sinceVibration  = kVibrationRefresh;
+        _vibrationLow    = 0.0f;
+        _vibrationHigh   = 0.0f;
+        _bVibrationDirty = SW_FALSE;
+    }
+
+    bool SwitchPadProtocol::isOptionalStep( Step step )
+    {
+        const bool bUsbSpeed  = step == Step::HighSpeed || step == Step::HandshakeAgain;
+        const bool bUserFlash = step == Step::ReadUserMotionCalibration || step == Step::ReadUserStickCalibration;
+        return bUsbSpeed || bUserFlash;
     }
 
     void SwitchPadProtocol::advance()
@@ -148,10 +254,11 @@ namespace sw
 
     uint32 SwitchPadProtocol::takeCommand( float32 deltaSeconds, span<uint8> outBytes )
     {
-        using Internal   = SwitchPadProtocolInternal;
-        const bool bDone = _step == Step::Ready || _step == Step::Failed;
-        if ( bDone || outBytes.size() < kMaxCommandSize )
+        using Internal = SwitchPadProtocolInternal;
+        if ( outBytes.size() < kMaxCommandSize || _step == Step::Failed )
             return 0;
+        if ( _step == Step::Ready )
+            return takeVibration( deltaSeconds, outBytes );
 
         if ( _attempts > 0 )
         {
@@ -165,7 +272,8 @@ namespace sw
             // USB 핸드셰이크에 답이 없으면 블루투스 패드다(hid-nintendo). 속도 올리기와 두 번째 핸드셰이크는 실패해도 된다(SDL `BTrySetupUSB`).
             if ( _step == Step::Handshake )
                 _step = Step::ReadGyroCalibration;
-            else if ( _step == Step::HighSpeed || _step == Step::HandshakeAgain )
+            // 사용자 보정은 없어도 되는 값이라 답이 없으면 공장 보정으로 넘어간다
+            else if ( isOptionalStep( _step ) )
                 _step = static_cast<Step>( static_cast<uint8>( _step ) + 1 );
             else
                 _step = Step::Failed;
@@ -220,9 +328,29 @@ namespace sw
                 readSize   = Internal::kStickCalibrationSize;
                 break;
             }
+            case Step::ReadUserMotionCalibration:
+            {
+                subcommand = Internal::kSubcommandReadFlash;
+                address    = Internal::kUserMotionAddress;
+                readSize   = Internal::kUserMotionSize;
+                break;
+            }
+            case Step::ReadUserStickCalibration:
+            {
+                subcommand = Internal::kSubcommandReadFlash;
+                address    = Internal::kUserStickAddress;
+                readSize   = Internal::kUserStickSize;
+                break;
+            }
             case Step::EnableMotion:
             {
                 subcommand = Internal::kSubcommandEnableMotion;
+                argument   = Internal::kEnableArgument;
+                break;
+            }
+            case Step::EnableVibration:
+            {
+                subcommand = Internal::kSubcommandEnableVibration;
                 argument   = Internal::kEnableArgument;
                 break;
             }
@@ -266,6 +394,67 @@ namespace sw
         return Internal::kSubcommandOffset + 6;
     }
 
+    void SwitchPadProtocol::setVibration( float32 low, float32 high )
+    {
+        const bool bChanged = low != _vibrationLow || high != _vibrationHigh;
+        _vibrationLow       = low;
+        _vibrationHigh      = high;
+        _bVibrationDirty    = bChanged || _bVibrationDirty == SW_TRUE ? SW_TRUE : SW_FALSE;
+    }
+
+    void SwitchPadProtocol::encodeVibration( float32 low, float32 high, uint8* pOutFour )
+    {
+        using Internal           = SwitchPadProtocolInternal;
+        const uint32 highEncoded = Internal::encodeAmplitude( high ) * 2; // 0 ~ 0xC8
+        const uint32 lowEncoded  = Internal::encodeAmplitude( low );      // 0 ~ 100
+        const bool   bIdle       = highEncoded == 0 && lowEncoded == 0;
+        if ( bIdle )
+        {
+            for ( uint32 index = 0; index < Internal::kMotorSize; ++index )
+            {
+                pOutFour[index] = Internal::kArrMotorIdle[index];
+            }
+            return;
+        }
+        // 저주파 진폭은 기준값 + 반값이고 홀수면 주파수 바이트의 최상위 비트에 싣는다
+        pOutFour[0] = Internal::kHighFrequencyByte;
+        pOutFour[1] = static_cast<uint8>( highEncoded );
+        pOutFour[2] = static_cast<uint8>( Internal::kLowFrequencyByte | ( ( lowEncoded & 1u ) != 0 ? Internal::kLowAmplitudeOddBit : 0 ) );
+        pOutFour[3] = static_cast<uint8>( Internal::kLowAmplitudeBase + lowEncoded / 2 );
+    }
+
+    uint32 SwitchPadProtocol::takeVibration( float32 deltaSeconds, span<uint8> outBytes )
+    {
+        using Internal = SwitchPadProtocolInternal;
+        _sinceVibration += Duration::fromSeconds( deltaSeconds );
+        const bool bActive  = _vibrationLow > 0.0f || _vibrationHigh > 0.0f;
+        const bool bChanged = _bVibrationDirty == SW_TRUE && _sinceVibration >= kVibrationInterval;
+        const bool bRefresh = bActive && _sinceVibration >= kVibrationRefresh;
+        if ( bChanged == false && bRefresh == false )
+            return 0;
+        _sinceVibration  = Duration::zero();
+        _bVibrationDirty = SW_FALSE;
+
+        outBytes[0]   = Internal::kVibrationReportID;
+        outBytes[1]   = _packetNumber;
+        _packetNumber = static_cast<uint8>( ( _packetNumber + 1 ) & Internal::kNibbleMask );
+        encodeVibration( _vibrationLow, _vibrationHigh, outBytes.data() + Internal::kMotorOffset );
+        encodeVibration( _vibrationLow, _vibrationHigh, outBytes.data() + Internal::kMotorOffset + Internal::kMotorSize );
+        return Internal::kVibrationReportSize;
+    }
+
+    HidPadState SwitchPadProtocol::mergeJoyConStates( const HidPadState& left, const HidPadState& right )
+    {
+        HidPadState merged{};
+        merged._buttonMask   = left._buttonMask | right._buttonMask;
+        merged._leftStick    = left._leftStick;
+        merged._rightStick   = right._rightStick;
+        merged._leftTrigger  = left._leftTrigger;
+        merged._rightTrigger = right._rightTrigger;
+        merged._sensorGyro   = right._sensorGyro;
+        return merged;
+    }
+
     void SwitchPadProtocol::readGyroCalibration( const uint8* pData )
     {
         using Internal           = SwitchPadProtocolInternal;
@@ -281,30 +470,38 @@ namespace sw
         _gyroScale  = float3{ scale( sensitivity._x, offset._x ), scale( sensitivity._y, offset._y ), scale( sensitivity._z, offset._z ) };
     }
 
-    void SwitchPadProtocol::readStickCalibration( const uint8* pData )
+    void SwitchPadProtocol::readStick( uint32 stickIndex, const uint8* pData )
+    {
+        using Internal = SwitchPadProtocolInternal;
+        uint32 arrValue[6]{};
+        for ( uint32 pairIndex = 0; pairIndex < 3; ++pairIndex )
+        {
+            Internal::unpackPair( pData + pairIndex * 3, arrValue[pairIndex * 2], arrValue[pairIndex * 2 + 1] );
+        }
+        // 왼쪽은 (위 폭, 중심, 아래 폭), 오른쪽은 (중심, 아래 폭, 위 폭) 순서이고 각각 X · Y 다
+        const uint32 centerAt = stickIndex == 0 ? 2 : 0;
+        const uint32 aboveAt  = stickIndex == 0 ? 0 : 4;
+        const uint32 belowAt  = stickIndex == 0 ? 4 : 2;
+        for ( uint32 axisIndex = 0; axisIndex < 2; ++axisIndex )
+        {
+            const uint32 center      = arrValue[centerAt + axisIndex];
+            const uint32 above       = arrValue[aboveAt + axisIndex];
+            const uint32 below       = arrValue[belowAt + axisIndex];
+            const bool   bEmptyWidth = above == 0 || below == 0;
+            if ( center == Internal::kUnsetStickValue || bEmptyWidth )
+                continue;
+            _arrStick[stickIndex * 2 + axisIndex] = StickAxis{ static_cast<float32>( center ), static_cast<float32>( above ), static_cast<float32>( below ) };
+        }
+    }
+
+    void SwitchPadProtocol::readUserStickCalibration( const uint8* pData )
     {
         using Internal = SwitchPadProtocolInternal;
         for ( uint32 stickIndex = 0; stickIndex < 2; ++stickIndex )
         {
-            uint32 arrValue[6]{};
-            for ( uint32 pairIndex = 0; pairIndex < 3; ++pairIndex )
-            {
-                Internal::unpackPair( pData + stickIndex * 9 + pairIndex * 3, arrValue[pairIndex * 2], arrValue[pairIndex * 2 + 1] );
-            }
-            // 왼쪽은 (위 폭, 중심, 아래 폭), 오른쪽은 (중심, 아래 폭, 위 폭) 순서이고 각각 X · Y 다
-            const uint32 centerAt = stickIndex == 0 ? 2 : 0;
-            const uint32 aboveAt  = stickIndex == 0 ? 0 : 4;
-            const uint32 belowAt  = stickIndex == 0 ? 4 : 2;
-            for ( uint32 axisIndex = 0; axisIndex < 2; ++axisIndex )
-            {
-                const uint32 center      = arrValue[centerAt + axisIndex];
-                const uint32 above       = arrValue[aboveAt + axisIndex];
-                const uint32 below       = arrValue[belowAt + axisIndex];
-                const bool   bEmptyWidth = above == 0 || below == 0;
-                if ( center == Internal::kUnsetStickValue || bEmptyWidth )
-                    continue;
-                _arrStick[stickIndex * 2 + axisIndex] = StickAxis{ static_cast<float32>( center ), static_cast<float32>( above ), static_cast<float32>( below ) };
-            }
+            const uint8* pBlock = pData + stickIndex * Internal::kUserStickBlockSize;
+            if ( pBlock[0] == Internal::kArrUserMagic[0] && pBlock[1] == Internal::kArrUserMagic[1] )
+                readStick( stickIndex, pBlock + Internal::kMagicSize );
         }
     }
 
@@ -324,29 +521,90 @@ namespace sw
             return;
 
         const uint8 subcommand = report[Internal::kReplyIDOffset];
-        const bool  bGyro      = _step == Step::ReadGyroCalibration;
-        if ( bGyro || _step == Step::ReadStickCalibration )
+        uint32      address    = 0;
+        uint32      size       = 0;
+        switch ( _step )
         {
-            const uint32 address = bGyro ? Internal::kGyroCalibrationAddress : Internal::kStickCalibrationAddress;
-            const uint32 size    = bGyro ? Internal::kGyroCalibrationSize : Internal::kStickCalibrationSize;
-            if ( subcommand != Internal::kSubcommandReadFlash || report.size() < Internal::kReplyFlashDataOffset + size )
+            case Step::ReadGyroCalibration:
+            {
+                address = Internal::kGyroCalibrationAddress;
+                size    = Internal::kGyroCalibrationSize;
+                break;
+            }
+            case Step::ReadStickCalibration:
+            {
+                address = Internal::kStickCalibrationAddress;
+                size    = Internal::kStickCalibrationSize;
+                break;
+            }
+            case Step::ReadUserMotionCalibration:
+            {
+                address = Internal::kUserMotionAddress;
+                size    = Internal::kUserMotionSize;
+                break;
+            }
+            case Step::ReadUserStickCalibration:
+            {
+                address = Internal::kUserStickAddress;
+                size    = Internal::kUserStickSize;
+                break;
+            }
+            case Step::EnableMotion:
+            {
+                if ( subcommand == Internal::kSubcommandEnableMotion )
+                    advance();
                 return;
-            const uint8* pAddress = report.data() + Internal::kReplyDataOffset;
-            const uint32 replied  = static_cast<uint32>( pAddress[0] ) | ( static_cast<uint32>( pAddress[1] ) << 8 ) | ( static_cast<uint32>( pAddress[2] ) << 16 ) |
-                                   ( static_cast<uint32>( pAddress[3] ) << 24 );
-            if ( replied != address )
+            }
+            case Step::EnableVibration:
+            {
+                if ( subcommand == Internal::kSubcommandEnableVibration )
+                    advance();
                 return;
-            if ( bGyro )
-                readGyroCalibration( report.data() + Internal::kReplyFlashDataOffset );
-            else
-                readStickCalibration( report.data() + Internal::kReplyFlashDataOffset );
-            advance();
-            return;
+            }
+            case Step::SetReportMode:
+            {
+                if ( subcommand == Internal::kSubcommandMode )
+                    advance();
+                return;
+            }
+            case Step::Handshake:
+            case Step::HighSpeed:
+            case Step::HandshakeAgain:
+            case Step::NoTimeout:
+            case Step::Ready:
+            case Step::Failed:
+            {
+                return;
+            }
         }
-        const bool bMotion = _step == Step::EnableMotion && subcommand == Internal::kSubcommandEnableMotion;
-        const bool bMode   = _step == Step::SetReportMode && subcommand == Internal::kSubcommandMode;
-        if ( bMotion || bMode )
-            advance();
+
+        if ( subcommand != Internal::kSubcommandReadFlash || report.size() < Internal::kReplyFlashDataOffset + size )
+            return;
+        const uint8* pAddress = report.data() + Internal::kReplyDataOffset;
+        const uint32 replied  = static_cast<uint32>( pAddress[0] ) | ( static_cast<uint32>( pAddress[1] ) << 8 ) | ( static_cast<uint32>( pAddress[2] ) << 16 ) |
+                               ( static_cast<uint32>( pAddress[3] ) << 24 );
+        if ( replied != address )
+            return;
+
+        const uint8* pData = report.data() + Internal::kReplyFlashDataOffset;
+        if ( _step == Step::ReadGyroCalibration )
+        {
+            readGyroCalibration( pData );
+        }
+        else if ( _step == Step::ReadStickCalibration )
+        {
+            readStick( 0, pData );
+            readStick( 1, pData + Internal::kStickBlockSize );
+        }
+        else if ( _step == Step::ReadUserStickCalibration )
+        {
+            readUserStickCalibration( pData );
+        }
+        else if ( pData[0] == Internal::kArrUserMagic[0] && pData[1] == Internal::kArrUserMagic[1] )
+        {
+            readGyroCalibration( pData + Internal::kMagicSize );
+        }
+        advance();
     }
 
     bool SwitchPadProtocol::parseInput( span<const uint8> report, HidPadState& outState )
@@ -364,15 +622,6 @@ namespace sw
 
         const uint8* pButtons = report.data() + Internal::kButtonOffset;
         const uint32 bits     = static_cast<uint32>( pButtons[0] ) | ( static_cast<uint32>( pButtons[1] ) << 8 ) | ( static_cast<uint32>( pButtons[2] ) << 16 );
-        uint32       mask     = 0;
-        for ( const Internal::ButtonBit& entry : Internal::kArrButtonBit )
-        {
-            if ( ( bits & ( 1u << entry._bit ) ) != 0 )
-                mask |= EnumUtil::bit<uint32>( entry._button );
-        }
-        outState._buttonMask   = mask;
-        outState._leftTrigger  = ( bits & ( 1u << Internal::kLeftTriggerBit ) ) != 0 ? 1.0f : 0.0f;
-        outState._rightTrigger = ( bits & ( 1u << Internal::kRightTriggerBit ) ) != 0 ? 1.0f : 0.0f;
 
         float32 arrAxis[4];
         for ( uint32 stickIndex = 0; stickIndex < 2; ++stickIndex )
@@ -383,8 +632,25 @@ namespace sw
             arrAxis[stickIndex * 2]     = _arrStick[stickIndex * 2].normalize( rawX );
             arrAxis[stickIndex * 2 + 1] = _arrStick[stickIndex * 2 + 1].normalize( rawY ); // 원시 Y 는 위가 +
         }
-        outState._leftStick  = float2{ arrAxis[0], arrAxis[1] };
-        outState._rightStick = float2{ arrAxis[2], arrAxis[3] };
+
+        const bool bLeft = _kind == SwitchPadKind::JoyConLeft;
+        if ( _bSideways == SW_TRUE )
+        {
+            // 한 짝을 가로로 쥐면 제 스틱 하나가 왼 스틱이 된다. 왼쪽은 반시계, 오른쪽은 시계 방향으로 90 도 돌아 있다
+            outState._buttonMask   = bLeft ? Internal::makeMask( Internal::kArrLeftSidewaysBit, bits ) : Internal::makeMask( Internal::kArrRightSidewaysBit, bits );
+            outState._leftTrigger  = 0.0f;
+            outState._rightTrigger = 0.0f;
+            outState._leftStick    = bLeft ? float2{ -arrAxis[1], arrAxis[0] } : float2{ arrAxis[3], -arrAxis[2] };
+            outState._rightStick   = float2{};
+        }
+        else
+        {
+            outState._buttonMask   = Internal::makeMask( Internal::kArrButtonBit, bits );
+            outState._leftTrigger  = ( bits & ( 1u << Internal::kLeftTriggerBit ) ) != 0 ? 1.0f : 0.0f;
+            outState._rightTrigger = ( bits & ( 1u << Internal::kRightTriggerBit ) ) != 0 ? 1.0f : 0.0f;
+            outState._leftStick    = float2{ arrAxis[0], arrAxis[1] };
+            outState._rightStick   = float2{ arrAxis[2], arrAxis[3] };
+        }
 
         // 보고 하나에 5 ms 간격 표본 셋이 든다 — 평균을 낸다
         float3 sum{};
@@ -396,7 +662,12 @@ namespace sw
             sum._z += ( raw._z - _gyroOffset._z ) * _gyroScale._z;
         }
         const float32 inverse = 1.0f / static_cast<float32>( Internal::kMotionSampleCount );
-        outState._sensorGyro  = toSensorGyro( float3{ sum._x * inverse, sum._y * inverse, sum._z * inverse } );
+        float3        rate    = toSensorGyro( float3{ sum._x * inverse, sum._y * inverse, sum._z * inverse } );
+        if ( _kind == SwitchPadKind::JoyConRight )
+            rate = float3{ -rate._x, -rate._y, rate._z }; // 오른쪽 Joy-Con 은 IMU 가 반대로 달려 있다
+        if ( _bSideways == SW_TRUE )
+            rate = bLeft ? float3{ rate._z, rate._y, -rate._x } : float3{ -rate._z, rate._y, rate._x };
+        outState._sensorGyro = rate;
         return true;
     }
 } // namespace sw

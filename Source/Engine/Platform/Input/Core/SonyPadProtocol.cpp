@@ -3,6 +3,7 @@
 #include "Engine/Platform/Input/Core/SonyPadProtocol.h"
 
 #include "Core/Base/EnumUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Platform/Input/Core/GamepadButton.h"
@@ -24,6 +25,15 @@ namespace sw
             // 입력 보고 공통 구조체의 자리(보고 ID · 블루투스 앞머리 뒤부터 센다)
             static constexpr uint32 kStickOffset = 0; ///< 왼 X · Y, 오른 X · Y
             static constexpr uint32 kHatBits     = 0x0F;
+
+            static constexpr uint8  kInputChecksumSeed     = 0xA1; ///< HIDP 입력 머리(DATA | INPUT)
+            static constexpr uint32 kChecksumSize          = 4;
+            static constexpr uint32 kDongleStatusOffset    = 31;
+            static constexpr uint8  kDongleAbsentBit       = 0x04;
+            static constexpr uint32 kDualShock4PresenceAt  = 1;    ///< DualShock 4 블루투스 0x11 의 둘째 바이트
+            static constexpr uint8  kDualShock4HasStateBit = 0x80; ///< 이 비트가 없는 보고에는 패드 상태가 없다
+            static constexpr uint32 kSerialOffset          = 1;
+            static constexpr uint32 kSerialSize            = 6;
 
             static constexpr float32 kStickCenter = 127.5f;
             static constexpr float32 kByteMax     = 255.0f;
@@ -100,7 +110,8 @@ namespace sw
     {
         if ( productID == kDualSenseProductID || productID == kDualSenseEdgeProductID )
             return SonyPadModel::DualSense;
-        if ( productID == kDualShock4ProductID || productID == kDualShock4V2ProductID )
+        const bool bDualShock4 = productID == kDualShock4ProductID || productID == kDualShock4V2ProductID || productID == kDualShock4DongleProductID;
+        if ( bDualShock4 )
             return SonyPadModel::DualShock4;
         return nullopt;
     }
@@ -132,8 +143,8 @@ namespace sw
             return false;
         const uint8* pData    = report.data();
         const int32  speedSum = Internal::readInt16( pData + Internal::kSpeedPlusOffset ) + Internal::readInt16( pData + Internal::kSpeedMinusOffset );
-        // DualShock 4 블루투스만 + 셋, - 셋 순서이고 나머지는 축마다 +, - 쌍이다
-        const bool bGrouped = _model == SonyPadModel::DualShock4 && _bBluetooth;
+        // DualShock 4 블루투스 · 동글은 + 셋, - 셋 순서이고 나머지는 축마다 +, - 쌍이다
+        const bool bGrouped = _model == SonyPadModel::DualShock4 && ( _bBluetooth || _bDongle );
         float32    arrScale[Internal::kAxisCount];
         for ( uint32 axisIndex = 0; axisIndex < Internal::kAxisCount; ++axisIndex )
         {
@@ -151,10 +162,21 @@ namespace sw
 
     bool SonyPadProtocol::parseInput( span<const uint8> report, HidPadState& outState ) const
     {
-        using Internal          = SonyPadProtocolInternal;
-        const uint32 reportSize = _bBluetooth ? kBluetoothReportSize : kUsbReportSize;
-        if ( report.size() < reportSize || report[0] != getInputReportID() )
+        using Internal            = SonyPadProtocolInternal;
+        const uint32 reportSize   = _bBluetooth ? kBluetoothReportSize : kUsbReportSize;
+        const bool   bWrongReport = report.size() < reportSize || report[0] != getInputReportID();
+        if ( bWrongReport || isPadAbsent( report ) )
             return false;
+        if ( _bBluetooth )
+        {
+            const bool bNoState = _model == SonyPadModel::DualShock4 && ( report[Internal::kDualShock4PresenceAt] & Internal::kDualShock4HasStateBit ) == 0;
+            // Windows 의 보고 버퍼는 더 길 수 있어 CRC 는 버퍼 끝이 아니라 78 바이트 보고의 끝에 있다
+            const uint8* pTail  = report.data() + kBluetoothReportSize - Internal::kChecksumSize;
+            const uint32 stored = static_cast<uint32>( pTail[0] ) | ( static_cast<uint32>( pTail[1] ) << 8 ) | ( static_cast<uint32>( pTail[2] ) << 16 ) |
+                                  ( static_cast<uint32>( pTail[3] ) << 24 );
+            if ( bNoState || stored != computeInputChecksum( report.data() ) )
+                return false;
+        }
 
         const Internal::Layout layout  = Internal::getLayout( *this );
         const uint8*           pData   = report.data() + layout._dataOffset;
@@ -179,5 +201,37 @@ namespace sw
                                        static_cast<float32>( Internal::readInt16( pRate + Internal::kValueBytes ) ) * _gyroScale._y,
                                        static_cast<float32>( Internal::readInt16( pRate + Internal::kValueBytes * 2 ) ) * _gyroScale._z };
         return true;
+    }
+
+    bool SonyPadProtocol::isPadAbsent( span<const uint8> report ) const
+    {
+        using Internal = SonyPadProtocolInternal;
+        return _bDongle && report.size() > Internal::kDongleStatusOffset && report[0] == kUsbReportID &&
+               ( report[Internal::kDongleStatusOffset] & Internal::kDongleAbsentBit ) != 0;
+    }
+
+    bool SonyPadProtocol::hasPairedSerial( span<const uint8> report )
+    {
+        using Internal = SonyPadProtocolInternal;
+        if ( report.size() < Internal::kSerialOffset + Internal::kSerialSize || report[0] != kPairingReportID )
+            return false;
+        for ( uint32 index = 0; index < Internal::kSerialSize; ++index )
+        {
+            if ( report[Internal::kSerialOffset + index] != 0 )
+                return true;
+        }
+        return false;
+    }
+
+    uint32 SonyPadProtocol::computeInputChecksum( const uint8* pReport )
+    {
+        using Internal = SonyPadProtocolInternal;
+        uint8 arrBytes[1 + kBluetoothReportSize - Internal::kChecksumSize];
+        arrBytes[0] = Internal::kInputChecksumSeed;
+        for ( uint32 index = 0; index < kBluetoothReportSize - Internal::kChecksumSize; ++index )
+        {
+            arrBytes[index + 1] = pReport[index];
+        }
+        return Hash::compute<HashAlgorithm::CRC32>( arrBytes, sizeof( arrBytes ) );
     }
 } // namespace sw

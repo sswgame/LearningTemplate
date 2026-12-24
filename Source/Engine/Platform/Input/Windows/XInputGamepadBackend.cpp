@@ -156,7 +156,7 @@ namespace sw
             return;
         }
         if ( _hidPad.isReady() == false )
-            return; // Switch 패드는 초기화가 끝나야 연결이다
+            return; // Switch 는 초기화가, Sony 는 첫 입력 보고가 있어야 연결이다
         pad.setHardwareConnected( true );
         pad.setButtonMask( state._buttonMask );
 
@@ -173,7 +173,7 @@ namespace sw
     bool XInputGamepadBackend::setVibration( float32 leftMotor, float32 rightMotor )
     {
         if ( _hidPad.isOpen() )
-            return false; // HID 패드의 진동 출력 보고는 만들지 않는다
+            return _hidPad.setVibration( MathUtil::clamp( leftMotor, 0.0f, 1.0f ), MathUtil::clamp( rightMotor, 0.0f, 1.0f ) );
 
         XInputGamepadBackendInternal::PFN_XInputSetState pfnSetState = XInputGamepadBackendInternal::resolveXInputSetState();
         if ( pfnSetState == nullptr )
