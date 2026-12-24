@@ -26,6 +26,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 
 namespace sw::editor
 {
@@ -55,6 +56,7 @@ namespace sw::editor
         , _listCanvasLink{}
         , _basePath{}
         , _previewPath{}
+        , _previewShaderPath{}
         , _pendingEdit{}
         , _previewFramesLeft{ 0 }
         , _seenAssetReloadCount{ getAssetReloadCount() } // 창을 만들기 전의 리로드는 이미 디스크에 있다
@@ -453,6 +455,7 @@ namespace sw::editor
     {
         _preview.populateScene( scene );
         _previewPath.clear();
+        _previewShaderPath.clear();
         _bPreviewDirty = SW_TRUE;
     }
 
@@ -476,6 +479,7 @@ namespace sw::editor
         uint32                            writtenCount = 0;
         if ( MaterialGraphGeneratedPaths::writeGenerated( assetPaths, documentPath, previewPaths, _result, &writtenCount ) == false )
             return;
+        _previewShaderPath = MaterialGraphGeneratedPaths::makeShaderPath( previewPaths, _result );
         if ( _previewPath == previewPaths._materialPath )
         {
             if ( writtenCount > 0 )
@@ -484,6 +488,13 @@ namespace sw::editor
         }
         _previewPath = previewPaths._materialPath;
         _preview.syncPreviewSubject( pScene, _previewPath );
+    }
+
+    optional<string> MaterialGraphViewModel::findPreviewCompileFailure() const
+    {
+        if ( _previewShaderPath.empty() )
+            return nullopt;
+        return editor::getSubsystem<ShaderCacheSubsystem>().findCompileFailure( _previewShaderPath );
     }
 
     void MaterialGraphViewModel::markCommentsEdited( EditorGraphCommentEdit edit )

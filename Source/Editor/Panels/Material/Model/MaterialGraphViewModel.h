@@ -147,6 +147,8 @@ namespace sw::editor
         void populatePreview( Scene& scene );
         /** @brief 컴파일이 통과한 새 내용을 미리보기 자리에 쓰고 구에 겁니다. 문제가 있으면 앞 그림을 그대로 둡니다. 간격(`kPreviewIntervalFrames`)마다 한 번입니다. */
         void refreshPreview( Scene* pScene, string_view documentPath );
+        /** @brief 구에 건 생성 셰이더가 컴파일에 졌으면 그 컴파일러 글입니다. 그래프 검사를 통과해도 HLSL 은 틀릴 수 있습니다(`Custom` 본문). */
+        [[nodiscard]] optional<string> findPreviewCompileFailure() const;
 
     private:
         struct NodePins
@@ -187,6 +189,7 @@ namespace sw::editor
         vector<MaterialGraphCanvasLink> _listCanvasLink;        ///< 그릴 링크(`_bLinksDirty` 가 꺼져 있으면 사본의 링크와 같다)
         string                          _basePath;              ///< 파일의 `_base`(저장이 부모와 다른 칸만 적는다)
         string                          _previewPath;           ///< 구에 건 미리보기 머티리얼
+        string                          _previewShaderPath;     ///< 그 머티리얼이 가리키는 생성 셰이더
         MaterialGraphEdit               _pendingEdit;
         uint32                          _previewFramesLeft;
         uint32                          _seenAssetReloadCount; ///< 마지막으로 선언을 읽을 때의 `getAssetReloadCount`

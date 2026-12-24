@@ -17,6 +17,8 @@
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderRequestLog.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderSourceResolver.h"
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionLibrary.h"
 
 namespace sw
@@ -85,6 +87,13 @@ namespace sw
         // (따로 채우는 목록은 채우는 쪽을 빠뜨리면 단축키가 빈 목록을 돈다).
         vector<ShaderCompileDesc> listDesc;
         pShaderCache->collectCompiledDescs( listDesc );
+        // 그 뒤에 지운 소스(본문을 고칠 때마다 새 해시 이름을 쓰는 그래프 생성물, 지운 `<Scratch>` 사본)는 뺀다 — 남기면 매번 진 목록에 남는다.
+        const optional<ShaderSourceResolver> resolver = ShaderSourceResolver::make( *pPaths );
+        if ( resolver.has_value() )
+        {
+            vector<string> listMissing;
+            ShaderRequestLog::removeMissingSources( listDesc, *resolver, listMissing );
+        }
 
         UniqueLock<shared_mutex> lock{ _mutex };
         _listPendingReload = std::move( listDesc );

@@ -207,6 +207,7 @@ SW_TEST_CASE( ShaderCacheTest, FailedFirstLoadStaysInReloadList )
     cache.collectCompiledDescs( listDesc );
     SW_REQUIRE_TRUE( listDesc.size() == 1 );
     SW_EXPECT_TRUE( listDesc[0]._entryPoint == desc._entryPoint );
+    SW_EXPECT_EQUAL( string( "syntax error" ), cache.findCompileFailure( desc._source.str() ).value_or( string{} ) );
 
     ShaderCompileResult recompiled;
     recompiled._bytecode = { 2 };
@@ -214,6 +215,7 @@ SW_TEST_CASE( ShaderCacheTest, FailedFirstLoadStaysInReloadList )
     SW_REQUIRE_TRUE( cache.replaceCompiled( listDesc[0], recompiled ) );
     cache.collectCompiledDescs( listDesc );
     SW_EXPECT_EQUAL( size_t{ 1 }, listDesc.size() );
+    SW_EXPECT_FALSE( cache.findCompileFailure( desc._source.str() ).has_value() );
 }
 
 /**

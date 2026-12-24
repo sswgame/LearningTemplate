@@ -16,6 +16,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<ExpectLog id="ShaderCompiler.DXCFailed" contains="deliberateUndeclaredName" atLeast="1"/>
+	<ExpectLog id="Material.ShaderReflectionMaterialNot" atLeast="1"/>
 	<ExpectLog id="RenderPSOCache.MaterialPSOVariantFailed" atLeast="1"/>
 	<Screenshot file="broken.ppm"/>
 

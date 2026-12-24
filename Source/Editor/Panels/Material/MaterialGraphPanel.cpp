@@ -420,6 +420,15 @@ namespace sw::editor
         const vector<MaterialGraphIssue>& listIssue = _model.getIssues();
         if ( listIssue.empty() )
         {
+            const optional<string> failure = _model.findPreviewCompileFailure();
+            if ( failure.has_value() )
+            {
+                const EditorStyleScope errorText{
+                    { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Error" ) }
+                };
+                ImGui::TextWrapped( "%s", failure->c_str() );
+                return;
+            }
             EditorThemeUtil::textMuted( SW_LOCKEY( "EditorMaterialGraph", "CompiledStatus" ) );
             return;
         }
