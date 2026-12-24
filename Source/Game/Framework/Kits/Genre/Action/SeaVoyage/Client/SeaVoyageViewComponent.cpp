@@ -243,7 +243,7 @@ namespace sw
                 float3  flow;
                 if ( WaterBodyComponent::findSurfaceAt( manager, local._x, local._z, surface, flow ) != nullptr )
                     local._y = surface;
-                (void)_boxViews.show( manager, _boxPrefab, manager.getWorldOrigin().toAbsolute( local ), float3{ width, kFoamHeight, width }, 0.0f, _foamColor );
+                (void)_boxViews.show( manager, _boxPrefab, AbsolutePosition{ manager.getWorldOrigin().toAbsolute( local ) }, float3{ width, kFoamHeight, width }, 0.0f, _foamColor );
             }
         }
         const optional<SeaShipFrame> deckFrame = director.findShipFrame( manager, sim.getPlayerDeck() );

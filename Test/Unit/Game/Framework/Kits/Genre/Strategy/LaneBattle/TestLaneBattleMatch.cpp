@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/LaneBattle/LaneBattleMatch.h"
+#include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestLaneBattleMatch )
 

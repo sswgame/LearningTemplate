@@ -200,7 +200,7 @@ namespace sw
         const bool bPropertiesRead = XMLFields::overlayProperties( node, rules, context );
         if ( GameDataXML::readChildrenInto( node, "Activity", context, rules._listActivity ) == false || bPropertiesRead == false )
             return false;
-        if ( rules.findActivity( kLevelUpActivity ) == nullptr )
+        if ( rules.findActivity( hashed_string( kLevelUpActivity ) ) == nullptr )
         {
             context.addError( "MonsterCollectorCatalog.FriendshipNeedsLevelUp", "<Friendship> needs <Activity id=\"levelUp\">" );
             return false;

@@ -17,6 +17,7 @@
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Gameplay/Behavior/FlagName.h"
 #include "Engine/Platform/Input/Feedback/HapticEffectDef.h"
 
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/ActionCombatRoom.h"
@@ -169,7 +170,7 @@ namespace sw
         PROPERTY( Category = "World", DisplayName = "Lever", Units = m )
         float2 _leverPosition{};
         PROPERTY( Category = "World", DisplayName = "Lever Flag" )
-        hashed_string _leverFlag{};
+        FlagName _leverFlag{};
         PROPERTY( Category = "World", DisplayName = "Lever Gold", Min = 0 )
         int32 _leverGold{ 15 };
         PROPERTY( Category = "World", DisplayName = "Barrel Object" )

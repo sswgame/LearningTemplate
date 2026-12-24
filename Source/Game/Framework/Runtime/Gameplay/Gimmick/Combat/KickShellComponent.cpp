@@ -118,7 +118,7 @@ namespace sw
         {
             const SceneComponent* const pOther = object.getPrimarySceneComponent();
             const bool                  bSelf  = object.getObjectID() == getOwner().getObjectID();
-            const bool                  bGone  = pOther == nullptr || pOther->isActive() == false;
+            const bool                  bGone  = pOther == nullptr || pOther->isActiveInHierarchy() == false;
             if ( bSelf || bGone )
                 return false;
             const float3 delta = pOther->getWorldPosition() - position;

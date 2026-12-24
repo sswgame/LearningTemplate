@@ -16,7 +16,7 @@
 
 namespace sw
 {
-    class AudioPlayableAsset;
+    struct AudioPlayableAsset;
 
     /**
      * @class VoiceLogComponent

@@ -3,6 +3,7 @@
 #include "Game/Samples/Hub/FeatureDemo/CinematicActionDemoComponent.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/String/Name/TagID.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Platform/Input/Devices/GamepadDevice.h"

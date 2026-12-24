@@ -36,8 +36,6 @@ namespace sw
 {
     VoxelGameModeComponent::VoxelGameModeComponent( GameObject& owner )
         : GameModeComponent{ owner }
-        , _pCatalog{}
-        , _world{}
         , _fluid{}
         , _fluidTimer{}
         , _signal{}
@@ -45,6 +43,8 @@ namespace sw
         , _pSpawnTable{}
         , _mobs{}
         , _cart{}
+        , _pCatalog{}
+        , _world{}
         , _autoPlay{}
         , _centerChunkX{ 0 }
         , _centerChunkZ{ 0 }

@@ -74,7 +74,7 @@ namespace sw
 
         void onWorldOriginShifted( const float3& delta ) override;
 
-        SW_DECLARE_REFLECTED_STATE_IO();
+        SW_DECLARE_STATE_IO_OR_REVERT() { io.reflected( *this ); }
 
     private:
         PROPERTY( DefaultName, Category = "Auto Hunt", DisplayName = "Toggle Action", Tooltip = "Input action that switches auto hunt on and off" )

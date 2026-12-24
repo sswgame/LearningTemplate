@@ -2,7 +2,6 @@
 
 #include "Game/Framework/Kits/Feature/World/Housing/HousingLayout.h"
 
-#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/EnumArray.h"
@@ -478,7 +477,7 @@ namespace sw
                     for ( const HousingPartLayer layer : { HousingPartLayer::Floor, HousingPartLayer::Furniture } )
                     {
                         const uint32 owner = findOwner( layer, level, current._x, current._y );
-                        if ( owner != 0 && ContainerUtil::contains( room._listPlacementID, owner ) == false )
+                        if ( owner != 0 && VectorUtil::contains( room._listPlacementID, owner ) == false )
                             room._listPlacementID.push_back( owner );
                     }
                     for ( int32 direction = 0; direction < Internal::kNeighbourCount; ++direction )
@@ -583,7 +582,7 @@ namespace sw
             return HousingPlaceResult::UnknownPart;
         if ( supportsOthers( *pPlacement ) )
             return HousingPlaceResult::SupportsOthers;
-        if ( ContainerUtil::contains( _listLockedID, placementID ) )
+        if ( VectorUtil::contains( _listLockedID, placementID ) )
             return HousingPlaceResult::InUse;
         if ( materials.isEmpty() == false )
         {

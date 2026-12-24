@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeekState.h"
+#include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestHideSeekState )
 

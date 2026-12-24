@@ -31,6 +31,11 @@ namespace sw
     {
         return CameraUserSettingVariables{ static_cast<float32>( gv_cameraFieldOfView ), static_cast<float32>( gv_cameraShakeScale ), static_cast<bool>( gv_cameraHeadBob ), static_cast<float32>( gv_flashIntensityScale ) };
     }
+
+    bool GameplayUserSettingVariables::isGoreEnabled()
+    {
+        return static_cast<bool>( gv_gore );
+    }
 } // namespace sw
 
 // 개발 도구: 스키마는 `engine/settings/debughud.settings.xml` 이며 Dev 만 읽는다.
