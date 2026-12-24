@@ -712,12 +712,12 @@
 	<ExpectLog id="Hub.MatchNeedsLogin" count="2"/>
 	<Expect watch="Minigame.Active" is="none"/>
 
-	<!-- pixelgallery — 자리 61 -->
+	<!-- pixelgallery — 자리 63(여덟째 줄 여덟째 칸) -->
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
-	<Expect watch="Object.X" target="MinigamePortal_pixelgallery" near="11" tolerance="0.01"/>
+	<Expect watch="Object.X" target="MinigamePortal_pixelgallery" near="25" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_pixelgallery" near="81" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_pixelgallery"/>
-	<DevCommand line="teleport Player 11 0.05 81"/>
+	<DevCommand line="teleport Player 25 0.05 81"/>
 	<WaitUntil watch="Minigame.Active" is="pixelgallery" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:c48ddae2d46e4a3291f4e037c0f00d40"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
