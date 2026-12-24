@@ -42,8 +42,9 @@ namespace sw
 
         SW_DECLARE_STATE_IO_IN_PLACE();
 
-        const SkillMacro*  findMacro( const hashed_string& name ) const;
-        const MacroPolicy& getPolicy() const { return _policy; }
+        const SkillMacro*         findMacro( const hashed_string& name ) const;
+        const vector<SkillMacro>& getMacros() const { return _listMacro; }
+        const MacroPolicy&        getPolicy() const { return _policy; }
 
         /** @brief 매크로를 겁니다(도는 중이면 멈춘다). 없거나 금지면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool run( const hashed_string& name );
