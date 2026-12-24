@@ -128,6 +128,8 @@
   <inputMap path="guid:d18917eeabae49beabdff16d4c16b36c"/>
   <!-- 중세 RPG 시연(maps/medieval) -->
   <inputMap path="guid:c4e7a92b1d634a08bf5e3c19d720a6f5"/>
+  <!-- 칠하기 숨바꼭질(HideSeekComponent) — 꺼진 레이어 HideSeek(폰의 입력 레이어가 켠다) -->
+  <inputMap path="guid:7f3c2a91e5b84d06a1c94e58b0d3f627"/>
   <!-- 온라인 세션(OnlineSessionSubsystem) — 연결은 게임이 connect 로 연다(접속하지 않으면 혼자 하는 허브다). 서버 설정은 Config/Server/Online/Hub.json.
        onlineHubServerID 는 매치(minigames/shooter3d_match)를 마친 클라이언트가 돌아올 허브 서버의 접속 티켓 이름이다.
        onlineHubReconnect 는 잃은 허브(서버 재시작)에 다시 붙기를 기다리는 최대 초다 — 넘으면 접속 전 자리로 돌아간다 -->
