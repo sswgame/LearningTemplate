@@ -5,5 +5,6 @@
 	<Shop id="terminal" currency="Credits" buybackLimit="0">
 		<Stock item="lockpick" price="15" count="1"/>
 		<Stock item="boots_low" price="30" count="1"/>
+		<Stock item="walkie_talkie" price="12" count="1"/>
 	</Shop>
 </ShopCatalog>

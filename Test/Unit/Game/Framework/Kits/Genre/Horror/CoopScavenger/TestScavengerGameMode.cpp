@@ -11,6 +11,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/Component/ScavengerGameModeComponent.h"
+#include "Game/Framework/Kits/Genre/Horror/CoopScavenger/Component/ScavengerNetSessionComponent.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
@@ -42,7 +43,7 @@ namespace
 </ScavengerCatalog>)";
 
     constexpr const utf8* kScavengerGameModeThreats = R"(<SpawnTable budgetPerMinute="0" maxBudget="1" startBudget="0" refund="false"><Entry id="lurker" cost="1" weight="1" tags="Indoor"/></SpawnTable>)";
-    constexpr const utf8* kScavengerGameModeItems   = R"(<ItemCatalog><Item id="lockpick" category="Tool"/><Item id="boots" category="Tool"/></ItemCatalog>)";
+    constexpr const utf8* kScavengerGameModeItems   = R"(<ItemCatalog><Item id="lockpick" category="Tool"/><Item id="boots" category="Tool"/><Item id="radio" category="Tool"/></ItemCatalog>)";
     constexpr const utf8* kScavengerGameModeShops   = R"(<ShopCatalog><Shop id="terminal" currency="Credits" buybackLimit="0"><Stock item="lockpick" price="15" count="1"/><Stock item="boots" price="100"/></Shop></ShopCatalog>)";
     constexpr const utf8* kScavengerGameModeWeather = R"(<WeatherCatalog transition="1"><Weather id="clear" minDuration="86400" maxDuration="86400"><Values scrapValue="1" threat="1"/></Weather>
   <Weather id="eclipse" seasons="rust:100000000" minDuration="86400" maxDuration="86400"><Values scrapValue="2" threat="3"/></Weather></WeatherCatalog>)";
@@ -78,6 +79,7 @@ namespace
                               PropertyTestUtil::applyText( *pDirector, "_weatherCatalog", test::ScopedScratchDomain::makeID( "scavenger/data/moon.weather.xml" ).str() ) &&
                               PropertyTestUtil::applyText( *pDirector, "_shopCatalog", test::ScopedScratchDomain::makeID( "scavenger/data/terminal.shops.xml" ).str() ) && PropertyTestUtil::applyText( *pDirector, "_unlockItem", "lockpick" ) &&
                               PropertyTestUtil::applyText( *pDirector, "_speedItem", "boots" ) && PropertyTestUtil::applyText( *pDirector, "_speedItemStepScale", "0.5" ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_radioItem", "radio" ) &&
                               PropertyTestUtil::applyText( *pDirector, "_step", "0.1" ) && PropertyTestUtil::applyText( *pDirector, "_resultHold", "1000" ) && PropertyTestUtil::applyText( *pDirector, "_bAutoPlay", bAutoPlay ? "true" : "false" ) &&
                               PropertyTestUtil::applyText( *pDirector, "_pickupSound", "ScavengerPickup" ) && PropertyTestUtil::applyText( *pDirector, "_loadedSound", "ScavengerLoaded" ) &&
                               PropertyTestUtil::applyText( *pDirector, "_unlockedSound", "ScavengerUnlocked" ) && PropertyTestUtil::applyText( *pDirector, "_boughtSound", "ScavengerBought" ) &&
@@ -87,6 +89,20 @@ namespace
         }
     };
 } // namespace
+
+/** @brief [ScavengerGameModeTest] 말은 이웃한 곳까지만 들리고, 무전기는 거리를 없애며, 죽은 이의 말은 죽은 이만 듣는다 */
+SW_TEST_CASE( ScavengerGameModeTest, TalkReachFollowsDistanceRadioAndDeath )
+{
+    using Session = ScavengerNetSessionComponent;
+    SW_EXPECT_EQUAL( 1.0f, Session::computeTalkGain( false, false, false, 0, 0.5f ) );
+    SW_EXPECT_EQUAL( 0.5f, Session::computeTalkGain( false, false, false, 1, 0.5f ) );
+    SW_EXPECT_EQUAL( 0.0f, Session::computeTalkGain( false, false, false, 2, 0.5f ) );
+    SW_EXPECT_EQUAL( 0.0f, Session::computeTalkGain( false, false, false, -1, 0.5f ) );
+    SW_EXPECT_EQUAL( 1.0f, Session::computeTalkGain( false, false, true, -1, 0.5f ) );
+    SW_EXPECT_EQUAL( 0.0f, Session::computeTalkGain( true, false, true, 0, 0.5f ) );
+    SW_EXPECT_EQUAL( 1.0f, Session::computeTalkGain( true, true, false, 3, 0.5f ) );
+    SW_EXPECT_EQUAL( 1.0f, Session::computeTalkGain( false, true, false, 3, 0.5f ) );
+}
 
 /** @brief [ScavengerGameModeTest] 판이 열리기 전의 명령은 거절한다 */
 SW_TEST_CASE( ScavengerGameModeTest, CommandsBeforeTheExpeditionOpensAreRefused )

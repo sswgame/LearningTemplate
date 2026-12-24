@@ -6,6 +6,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
+#include "Engine/Data/Compression/VoiceChatFormat.h"
+
 #include "Foundation/Network/Connection/NetEndpoint.h"
 
 namespace sw
@@ -30,6 +32,7 @@ namespace sw
         , _pPeers{ nullptr }
         , _seatCount{ 0 }
         , _firstRemoteSeat{ 0 }
+        , _lastVoiceEpoch{ 0 }
     {
     }
 
@@ -64,6 +67,7 @@ namespace sw
         onPeerLeftWorld( connectionID );
         Peer peer;
         peer._connectionID = connectionID;
+        peer._voiceEpoch   = ++_lastVoiceEpoch;
         for ( int32 seat = _firstRemoteSeat; seat < _seatCount; ++seat )
         {
             if ( findPeerBySeat( seat ) != nullptr )
@@ -152,19 +156,23 @@ namespace sw
     NetHandleResult SeatSessionServer::receive( SeatSessionMessage::Voice, const NetMessageContext& context, BitReader& body )
     {
         SeatVoiceBlock block;
-        if ( body.readBlob( block._bytes, static_cast<int32>( SeatSessionMessage::kVoiceBlockSamples ) ) == false )
+        block._sequence = body.readVarUint<uint32>();
+        if ( body.readBlob( block._bytes, static_cast<int32>( VoiceChatFormat::kMaxPacketBytes ) ) == false )
             return NetHandleResult::Malformed;
-        const bool bWhole = body.readEnd() && block._bytes.size() == SeatSessionMessage::kVoiceBlockSamples;
-        if ( bWhole == false )
+        if ( body.readEnd() == false || block._bytes.empty() )
             return NetHandleResult::Malformed;
         Peer* pPeer = findPeerByConnection( context._connectionID );
         if ( pPeer == nullptr || pPeer->_seat == SeatSessionMessage::kNoSeat )
             return NetHandleResult::Handled;
+        if ( block._sequence <= pPeer->_voiceSequence )
+            return NetHandleResult::Handled; // 중복 · 뒤바뀐 낡은 패킷
         const bool bRoom = pPeer->_voiceBudget >= 1.0f && _listVoice.size() < SeatSessionMessage::kMaxQueuedVoice;
         if ( bRoom == false )
             return NetHandleResult::Handled;
         pPeer->_voiceBudget -= 1.0f;
-        block._seat = pPeer->_seat;
+        pPeer->_voiceSequence = block._sequence;
+        block._seat           = pPeer->_seat;
+        block._epoch          = pPeer->_voiceEpoch;
         _listVoice.push_back( std::move( block ) );
         return NetHandleResult::Handled;
     }
@@ -226,15 +234,17 @@ namespace sw
         return true;
     }
 
-    void SeatSessionServer::sendHeard( int32 listenerSeat, int32 speakerSeat, float32 gain, const vector<uint8>& bytes )
+    void SeatSessionServer::sendHeard( int32 listenerSeat, const SeatVoiceBlock& block )
     {
         const Peer* pPeer = findPeerBySeat( listenerSeat );
         if ( _pPeers == nullptr || pPeer == nullptr )
             return;
         BitWriter& writer = _writer.beginMessage<SeatSessionMessage::Table, SeatSessionMessage::Heard>();
-        writer.writeVarUint( static_cast<uint32>( speakerSeat ) );
-        writer.writeVarUint( static_cast<uint32>( MathUtil::clamp( gain, 0.0f, 1.0f ) * static_cast<float32>( SeatSessionMessage::kFullGainByte ) ) );
-        SeatSessionInternal::writeBytes( writer, bytes );
+        writer.writeVarUint( static_cast<uint32>( block._seat ) );
+        writer.writeVarUint( block._epoch );
+        writer.writeVarUint( block._sequence );
+        writer.writeVarUint( static_cast<uint32>( MathUtil::clamp( block._gain, 0.0f, 1.0f ) * static_cast<float32>( SeatSessionMessage::kFullGainByte ) ) );
+        SeatSessionInternal::writeBytes( writer, block._bytes );
         (void)_writer.send( *_pPeers, NetSendTarget::connection( pPeer->_connectionID ) );
     }
 
@@ -281,6 +291,7 @@ namespace sw
         , _pPeers{ nullptr }
         , _seat{ SeatSessionMessage::kNoSeat }
         , _stateSequence{ 0 }
+        , _voiceSequence{ 0 }
         , _bHasState{ SW_FALSE }
     {
     }
@@ -298,6 +309,7 @@ namespace sw
         _listHeard.clear();
         _seat          = SeatSessionMessage::kNoSeat;
         _stateSequence = 0;
+        _voiceSequence = 0;
         _bHasState     = SW_FALSE;
     }
 
@@ -347,11 +359,13 @@ namespace sw
     {
         SeatVoiceBlock block;
         const uint32   seat = body.readVarUint<uint32>();
-        const uint32   gain = body.readVarUint<uint32>();
-        if ( body.readBlob( block._bytes, static_cast<int32>( SeatSessionMessage::kVoiceBlockSamples ) ) == false || body.readEnd() == false )
+        block._epoch        = body.readVarUint<uint32>();
+        block._sequence     = body.readVarUint<uint32>();
+        const uint32 gain   = body.readVarUint<uint32>();
+        if ( body.readBlob( block._bytes, static_cast<int32>( VoiceChatFormat::kMaxPacketBytes ) ) == false || body.readEnd() == false )
             return NetHandleResult::Malformed;
         const bool bInRange = seat < static_cast<uint32>( SeatSessionMessage::kMaxSeatCount ) && gain <= SeatSessionMessage::kFullGainByte;
-        if ( bInRange == false || block._bytes.size() != SeatSessionMessage::kVoiceBlockSamples )
+        if ( bInRange == false || block._bytes.empty() )
             return NetHandleResult::Malformed;
         block._seat = static_cast<int32>( seat );
         block._gain = static_cast<float32>( gain ) / static_cast<float32>( SeatSessionMessage::kFullGainByte );
@@ -386,9 +400,11 @@ namespace sw
     void SeatSessionClient::sendVoice( const vector<uint8>& bytes )
     {
         const bool bSeated = _pPeers != nullptr && _seat != SeatSessionMessage::kNoSeat;
-        if ( bSeated == false || bytes.size() != SeatSessionMessage::kVoiceBlockSamples )
+        const bool bSized  = bytes.empty() == false && bytes.size() <= VoiceChatFormat::kMaxPacketBytes;
+        if ( bSeated == false || bSized == false )
             return;
         BitWriter& writer = _writer.beginMessage<SeatSessionMessage::Table, SeatSessionMessage::Voice>();
+        writer.writeVarUint( ++_voiceSequence );
         SeatSessionInternal::writeBytes( writer, bytes );
         (void)_writer.send( *_pPeers, NetSendTarget::connection( 0 ) ); // 늦은 음성은 버리는 편이 낫다
     }

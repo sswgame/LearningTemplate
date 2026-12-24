@@ -15,8 +15,11 @@
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Client/View/PrefabViewBatch.h"
+#include "Game/Framework/Client/View/VoiceCapture.h"
+#include "Game/Framework/Client/View/VoicePlayback.h"
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/Client/ScavengerHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/Component/ScavengerGameModeComponent.h"
+#include "Game/Framework/Kits/Genre/Horror/CoopScavenger/Component/ScavengerNetSessionComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
@@ -60,12 +63,14 @@ namespace sw
         ~ScavengerAvatarComponent() override;
 
     protected:
-        /** @brief 세운 표식을 지웁니다. */
+        /** @brief 세운 표식을 지우고 마이크 · 받은 소리를 놓습니다. */
         void destroyViews( GameObjectManager& manager ) override;
 
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 판을 그리며 HUD 를 채웁니다. */
         void updateAvatar( GameObjectManager& manager, ScavengerGameModeComponent& director );
+        /** @brief 들린 말을 재생하고, 원정 중에 말하면 마이크 패킷을 세션에 넘깁니다(듣는 이 · 세기는 세션이 정한다). */
+        void updateVoice( const ScavengerGameModeComponent& director );
         /** @brief 입력 맵을 읽어 디렉터 명령으로 넘깁니다. */
         void submitInput( const GameModeInput& input, ScavengerGameModeComponent& director );
         /** @brief 궤도의 터미널 — 걷기 축의 좌우로 물건을 고르고 쓰기로 고른 물건의 id 를 @p outCommand 에 적습니다. 사용자 0 만 쓴다. */
@@ -115,6 +120,10 @@ namespace sw
         uint32 _terminalIndex; ///< 터미널에서 고른 진열 칸(화면의 상태라 싣지 않는다)
         PROPERTY( Transient )
         AxisStepEdge _terminalEdge; ///< 눌린 동안 한 칸만 옮긴다
+        PROPERTY( Transient )
+        VoiceCapture _voiceCapture; ///< 마이크 — 다시 켜면 새로 연다
+        PROPERTY( Transient )
+        VoicePlayback _voicePlayback;
     };
 
     ScavengerAvatarComponent::ScavengerAvatarComponent( GameObject& owner )
@@ -123,6 +132,8 @@ namespace sw
         , _hudViewModel{}
         , _terminalIndex{ 0 }
         , _terminalEdge{}
+        , _voiceCapture{}
+        , _voicePlayback{}
     {
     }
 
@@ -131,14 +142,35 @@ namespace sw
     void ScavengerAvatarComponent::destroyViews( GameObjectManager& manager )
     {
         _markers.destroyAll( manager );
+        _voiceCapture.close();
+        _voicePlayback.release();
     }
 
     void ScavengerAvatarComponent::updateAvatar( GameObjectManager& manager, ScavengerGameModeComponent& director )
     {
         dispatchInput( manager, director );
+        updateVoice( director );
         drawFrame( std::tie( _markers ), manager, &ScavengerAvatarComponent::drawGame, manager, director );
         (void)ensureHUDViewModel( _hudViewModel );
         fillHUD( *_hudViewModel, director );
+    }
+
+    void ScavengerAvatarComponent::updateVoice( const ScavengerGameModeComponent& director )
+    {
+        ScavengerNetSessionComponent* const pSession = getOwner().getComponent<ScavengerNetSessionComponent>();
+        if ( pSession == nullptr )
+            return;
+        for ( const SeatVoiceBlock& block : pSession->takeHeard() )
+        {
+            _voicePlayback.push( block );
+        }
+        _voicePlayback.update();
+        vector<vector<uint8>> listPacket;
+        _voiceCapture.update( getOwner().getManager(), director.isAcceptingInput(), listPacket );
+        for ( const vector<uint8>& packet : listPacket )
+        {
+            pSession->submitVoice( packet );
+        }
     }
 
     void ScavengerAvatarComponent::updateTerminal( const ScavengerGameModeComponent& director, float32 axis, bool bBuy, ScavengerCommand& outCommand )
@@ -156,8 +188,9 @@ namespace sw
 
     void ScavengerAvatarComponent::submitInput( const GameModeInput& input, ScavengerGameModeComponent& director )
     {
-        const uint32     user   = input.getLocalUser(); // 로컬 사용자 n 이 승무원 n 을 잡는다
-        const int32      player = static_cast<int32>( user );
+        const uint32 user = input.getLocalUser(); // 로컬 사용자 n 이 승무원 n 을 잡는다(클라이언트는 받은 자리부터)
+        // shortcut: 클라이언트의 HUD · 플레이어 색은 승무원 0 을 보인다, 여러 사람 판을 콘텐츠로 열 때 `getLocalCrew` 를 따른다
+        const int32      player = director.getLocalCrew() + static_cast<int32>( user );
         ScavengerCommand command;
         command._moveTo          = director.findNeighborToward( player, input.getVector2D( _moveAction ) );
         command._bUseTriggered   = input.wasActionTriggered( _useAction ) ? SW_TRUE : SW_FALSE;

@@ -11,7 +11,6 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Network/VoiceCodec.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
@@ -23,6 +22,7 @@ namespace sw
             static constexpr Duration kStateInterval = Duration::fromMilliseconds( 66 ); ///< 상태를 보내는 간격
             static constexpr float32  kMaxStepTime   = 1.0f;                             ///< 멈췄다 돌아온 뒤의 한 번이 세는 상한(초)
             static constexpr float32  kToneHertz     = 440.0f;
+            static constexpr uint32   kToneEpoch     = 0xFFFFFFFFu; ///< 시험음의 흐름 번호(연결 · 호스트와 겹치지 않는다)
         };
     } // namespace
 } // namespace sw
@@ -78,7 +78,7 @@ namespace sw
         updateServerGame( manager, _server );
         for ( const SeatVoiceBlock& block : _server.takeVoice() )
         {
-            routeVoice( manager, block._seat, block._bytes );
+            routeVoice( manager, block );
         }
         _sendElapsed += dt;
         if ( _sendElapsed < Internal::kStateInterval.toSecondsFloat32() )
@@ -96,18 +96,18 @@ namespace sw
         }
     }
 
-    void SeatNetSessionComponent::submitVoice( const vector<uint8>& block )
+    void SeatNetSessionComponent::submitVoice( const vector<uint8>& packet )
     {
-        if ( block.size() != SeatSessionMessage::kVoiceBlockSamples )
+        if ( packet.empty() || packet.size() > VoiceChatFormat::kMaxPacketBytes )
             return;
         if ( isReplica() )
         {
-            _client.sendVoice( block );
+            _client.sendVoice( packet );
             return;
         }
         GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr )
-            routeVoice( *pManager, kHostSeat, block );
+            routeVoice( *pManager, SeatVoiceBlock{ packet, 1.0f, kHostSeat, 0, ++_hostVoiceSequence } );
     }
 
     vector<SeatVoiceBlock> SeatNetSessionComponent::takeHeard()
@@ -125,12 +125,21 @@ namespace sw
         const bool         bCanRoute = bInRange && isReplica() == false;
         if ( bCanRoute == false || pManager == nullptr )
             return false;
-        routeVoice( *pManager, seat, VoiceCodec::makeToneBlock( SeatNetSessionComponentInternal::kToneHertz ) );
+        using Internal            = SeatNetSessionComponentInternal;
+        const vector<int16> frame = VoiceChatEncoder::makeToneFrame( Internal::kToneHertz, _toneSequence * VoiceChatFormat::kFrameSamples );
+        SeatVoiceBlock      block;
+        block._seat  = seat;
+        block._epoch = Internal::kToneEpoch;
+        if ( _toneEncoder.encode( frame.data(), block._bytes ) == false )
+            return false;
+        block._sequence = ++_toneSequence;
+        routeVoice( *pManager, block );
         return true;
     }
 
-    void SeatNetSessionComponent::routeVoice( GameObjectManager& manager, int32 speaker, const vector<uint8>& block )
+    void SeatNetSessionComponent::routeVoice( GameObjectManager& manager, const SeatVoiceBlock& block )
     {
+        const int32 speaker = block._seat;
         onVoiceReceived( manager, speaker );
         const uint32 mask = isStarted() ? _server.getRemoteMask() : 0u;
         for ( int32 listener = 0; listener < getSeatCount(); ++listener )
@@ -141,10 +150,12 @@ namespace sw
             const float32 gain = computeVoiceGain( speaker, listener );
             if ( gain <= 0.0f )
                 continue;
+            SeatVoiceBlock heard = block;
+            heard._gain          = gain;
             if ( listener == kHostSeat )
-                pushHeard( SeatVoiceBlock{ block, gain, speaker } );
+                pushHeard( std::move( heard ) );
             else
-                _server.sendHeard( listener, speaker, gain, block );
+                _server.sendHeard( listener, heard );
         }
     }
 

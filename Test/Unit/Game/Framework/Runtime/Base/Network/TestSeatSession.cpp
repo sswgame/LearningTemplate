@@ -1,6 +1,8 @@
 // SeatSessionTest — 자리 기반 여러 사람 플레이의 전송 규약: 들어온 연결의 자리 배정, 입력 자르기, 행동의 자리 도장, 낡은 상태 버리기, 음성 속도 제한(nogpu, 연결 없음 — 가짜 상대).
 #include "pch.h"
 
+#include "Engine/Data/Compression/VoiceChatFormat.h"
+
 #include "Game/Framework/Runtime/Base/Network/SeatSessionMessage.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -123,23 +125,63 @@ SW_TEST_CASE( SeatSessionTest, StaleStateIsDroppedAndRecordsReachLateJoiners )
     SW_EXPECT_TRUE( state == vector<uint8>{ uint8{ 2 } } );
 }
 
-/** @brief [SeatSessionTest] 음성은 정한 크기만 받고, 몰아 보낸 블록은 몫만큼만 남는다 */
+/** @brief [SeatSessionTest] 음성은 빈 것 · 상한 초과를 보내지 않고, 몰아 보낸 패킷은 몫만큼만 남으며 순번이 이어진다 */
 SW_TEST_CASE( SeatSessionTest, VoiceIsSizeCheckedAndRateLimited )
 {
     SeatSessionTestRig rig;
     rig.join( 0 );
     rig._server.flush( 0.0f );
     rig.deliverToClient( 0 );
-    rig._client.sendVoice( vector<uint8>( 10, uint8{ 0 } ) );
+    rig._client.sendVoice( vector<uint8>{} );
+    rig._client.sendVoice( vector<uint8>( VoiceChatFormat::kMaxPacketBytes + 1, uint8{ 0 } ) );
     SW_EXPECT_TRUE( rig._clientPeers.takeSent().empty() );
     const int32         sendCount = static_cast<int32>( SeatSessionMessage::kVoiceBurstBlocks ) * 2;
-    const vector<uint8> block( SeatSessionMessage::kVoiceBlockSamples, uint8{ 0 } );
+    const vector<uint8> packet( 40, uint8{ 7 } );
     for ( int32 index = 0; index < sendCount; ++index )
     {
-        rig._client.sendVoice( block );
+        rig._client.sendVoice( packet );
     }
     rig.deliverToServer( 0 );
-    SW_EXPECT_EQUAL( static_cast<size_t>( SeatSessionMessage::kVoiceBurstBlocks ), rig._server.takeVoice().size() );
+    const vector<SeatVoiceBlock> listVoice = rig._server.takeVoice();
+    SW_REQUIRE_EQUAL( static_cast<size_t>( SeatSessionMessage::kVoiceBurstBlocks ), listVoice.size() );
+    SW_EXPECT_EQUAL( 1, listVoice.front()._seat );
+    SW_EXPECT_EQUAL( uint32{ 1 }, listVoice.front()._sequence );
+    SW_EXPECT_EQUAL( static_cast<uint32>( listVoice.size() ), listVoice.back()._sequence );
+}
+
+/** @brief [SeatSessionTest] 다시 온 음성 패킷은 버리고, 넘겨받은 쪽은 흐름 · 순번 · 감쇠를 그대로 받으며 잘린 메시지는 거절한다 */
+SW_TEST_CASE( SeatSessionTest, VoiceReplaysAreDroppedAndTruncatedHeardIsRejected )
+{
+    SeatSessionTestRig rig;
+    rig.join( 0 );
+    rig._server.flush( 0.0f );
+    rig.deliverToClient( 0 );
+    const vector<uint8> packet( 40, uint8{ 7 } );
+    rig._client.sendVoice( packet );
+    const vector<test::FakeNetPeers::Sent> listSent = rig._clientPeers.takeSent();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listSent.size() );
+    SW_EXPECT_TRUE( rig._server.handleMessage( 0, listSent[0]._bytes ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( rig._server.handleMessage( 0, listSent[0]._bytes ) == NetHandleResult::Handled );
+    SW_EXPECT_EQUAL( size_t( 1 ), rig._server.takeVoice().size() );
+
+    SeatVoiceBlock block;
+    block._bytes    = packet;
+    block._gain     = 1.0f;
+    block._seat     = 0;
+    block._epoch    = 3;
+    block._sequence = 9;
+    rig._server.sendHeard( 1, block );
+    vector<test::FakeNetPeers::Sent> listHeardSent = rig._serverPeers.takeSent();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listHeardSent.size() );
+    vector<uint8> truncated = listHeardSent[0]._bytes;
+    truncated.resize( truncated.size() / 2 );
+    SW_EXPECT_TRUE( rig._client.handleMessage( 0, truncated ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( rig._client.handleMessage( 0, listHeardSent[0]._bytes ) == NetHandleResult::Handled );
+    const vector<SeatVoiceBlock> listHeard = rig._client.takeHeard();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listHeard.size() );
+    SW_EXPECT_EQUAL( uint32{ 3 }, listHeard[0]._epoch );
+    SW_EXPECT_EQUAL( uint32{ 9 }, listHeard[0]._sequence );
+    SW_EXPECT_TRUE( listHeard[0]._bytes == packet );
 }
 
 SW_TEST_FILE_END()

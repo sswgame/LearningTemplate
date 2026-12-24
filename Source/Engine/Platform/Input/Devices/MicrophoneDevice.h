@@ -4,7 +4,8 @@
  * @details 입력은 플레이어가 설정에서 동의했고 게임이 켜 달라고 할 때만 연다(개인 정보 — 상용 콘솔도 마이크는 명시적으로 켠다). 장치는 표본을 저장하지 않는다.
  *          표본을 받는 쪽은 음성 채팅으로 같은 판의 사람에게 보낼 수 있고(동의 문구가 그렇게 말한다) 파일에 쓰지 않는다.
  *          연령 제한은 게임 층의 콘텐츠 규칙(`ContentRulesComponent::isMicrophoneAllowed`)이 더 건다.
- *          Windows(waveIn)와 Linux(ALSA)만 구현한다. Android · 웹은 권한 요청 창구가 없어 `open` 이 false 다.
+ *          Windows(waveIn) · Linux(ALSA) · Android(AAudio, 처음 열 때 RECORD_AUDIO 권한을 한 번 묻는다) · 웹(getUserMedia)이다.
+ *          Android 는 허락 전에 `open` 이 false 이고, 웹은 권한 대화가 비동기라 `open` 이 true 여도 허락 전에는 표본이 없다.
  */
 #pragma once
 #include "Core/Base/Duration.h"

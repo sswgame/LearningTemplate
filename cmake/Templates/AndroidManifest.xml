@@ -13,6 +13,9 @@
 
     <uses-feature android:name="android.hardware.vulkan.version" android:version="${vulkanVersion}" android:required="true" />
     <uses-feature android:glEsVersion="0x00030000" android:required="false" />
+    <!-- 음성 대화 · 입김 입력. 권한은 플레이어가 동의한 뒤 처음 열 때 묻고(MicrophoneDevice), 마이크 없는 기기도 설치된다 -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <application android:label="${label}"
                  android:hasCode="true"

@@ -6,7 +6,8 @@
  *          걸음은 이어진 곳(방 · 바깥 · 우주선) 한 칸이고, 든 무게가 걸음 시간을 늘린다. 승무원 0 은 늘 사람이고, 나머지는 그 승무원의 입력이 처음 온 때부터 사람이 잡는다(그 전에는 봇).
  *          한 판의 지갑 · 깃발 · 우주선 창고는 디렉터가 가지며 바탕 판에는 번 돈만 결과로 나간다. 자리는 모두 절대 자리다.
  *          시계 · 날씨는 같은 오브젝트의 월드 상태(`GameStateComponent`, 맨 앞)의 것이다 — 하루 길이는 카탈로그를 따르고 내려 있는 동안만 흐르며, 날씨는 해 · 하늘(`<SceneBinding>`)과 고철 값 · 위협에 걸린다.
- *          터미널에서 산 물건은 우주선 창고에 들어 판이 끝날 때까지 승무원 모두가 쓴다: 자물쇠 따개(`_unlockItem`)는 잠긴 문을 열게 하고, 장화(`_speedItem`)는 걸음을 줄인다.
+ *          터미널에서 산 물건은 우주선 창고에 들어 판이 끝날 때까지 승무원 모두가 쓴다: 자물쇠 따개(`_unlockItem`)는 잠긴 문을 열게 하고, 장화(`_speedItem`)는 걸음을 줄이고,
+ *          무전기(`_radioItem`)는 말을 어디서든 들리게 한다(음성은 `ScavengerNetSessionComponent`). 서버의 판을 받는 클라이언트의 디렉터는 판을 돌리지 않는다.
  *          시나리오: `dev/automation/testbed/coop_scavenger_slice.scenario.xml`.
  */
 #pragma once
@@ -121,6 +122,10 @@ namespace sw
          * @return 판이 진행 중이고 그 승무원이 있으면 true 입니다.
          */
         [[nodiscard]] bool submitCrewCommand( int32 player, const ScavengerCommand& command );
+        /** @brief 승무원 @p player 가 받아 둔 명령을 꺼내고 비웁니다(클라이언트가 서버로 보낸다). 없는 승무원이면 빈 명령입니다. */
+        ScavengerCommand takeCrewCommand( int32 player );
+        /** @brief 접속한 사람이 잡은 승무원의 비트입니다. 빠진 자리는 다시 봇이 잡습니다. */
+        void setRemoteSeats( uint32 mask );
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 이 판의 원정입니다. 판을 열기 전에 부르면 오류로 멈춥니다. */
@@ -129,6 +134,18 @@ namespace sw
         /** @brief 판이 열렸고 결과가 나지 않았으면 true 입니다. */
         bool isAcceptingInput() const override { return isMatchInProgress(); }
         bool isHuman( int32 player ) const;
+        /** @brief 서버의 판을 받기만 하는 클라이언트면 true 입니다. */
+        bool isReplica() const;
+        /** @brief 이 화면의 첫 사용자가 잡는 승무원입니다. 클라이언트가 자리를 모르면 음수입니다. */
+        int32 getLocalCrew() const;
+        /** @brief 승무원 @p from 의 곳에서 @p to 의 곳까지 걸음 수입니다(잠긴 문은 지나지 못한다). 길이 없거나 없는 승무원이면 `kNoPath` 입니다. */
+        int32                  computeCrewSteps( int32 from, int32 to ) const;
+        static constexpr int32 kNoPath = -1;
+        FUNCTION( Watch = "Scavenger.CrewSteps", Tooltip = "Areas between crew member 0 and crew member 1; -1 without a path" )
+        optional<int32> findCrewSteps() const;
+        /** @brief 우주선에 무전기가 있으면 true 입니다. */
+        FUNCTION( Watch = "Scavenger.HasRadio", Tooltip = "1 while the ship holds a walkie-talkie" )
+        bool hasRadio() const { return _storage.has_value() && _storage->hasItem( _radioItem.key() ); }
         /** @brief 승무원 @p player 가 있는 곳에서 @p direction(x 오른쪽 · y 앞) 쪽의 이웃입니다. 그쪽에 이웃이 없으면 빈 이름입니다(잠긴 문의 이웃도 답한다). */
         hashed_string findNeighborToward( int32 player, const float2& direction ) const;
         /** @brief 곳 @p areaID 의 절대 자리입니다(지도 칸 × 간격). 지도에 없는 곳(착륙 전의 우주선)은 원점입니다. */
@@ -236,6 +253,8 @@ namespace sw
         CatalogKey<ItemDef> _speedItem{};
         PROPERTY( Category = "Terminal", DisplayName = "Speed Item Step Scale", Tooltip = "Step time scale with the speed item on the ship", Min = 0.01, Max = 1.0 )
         float32 _speedItemStepScale{ 1.0f };
+        PROPERTY( Category = "Terminal", DisplayName = "Radio Item", Tooltip = "Item that carries talk to every crew member, however far" )
+        CatalogKey<ItemDef> _radioItem{};
         PROPERTY( Category = "Expedition", DisplayName = "Seed", Min = 1 )
         uint32 _seed{ 11 };
         PROPERTY( Category = "Expedition", DisplayName = "Crew", Min = 1, Max = 8 )
@@ -291,6 +310,8 @@ namespace sw
         uint32 _humanMask{ 0 }; ///< 사람이 잡은 승무원의 비트(승무원 0 은 늘 사람이라 넣지 않는다)
         PROPERTY( RuntimeState )
         vector<Countdown> _listStep{}; ///< 승무원마다 다음 걸음까지. 수는 승무원 수와 같다(손 본문이 본다)
+        PROPERTY( Transient )
+        uint32 _remoteMask{ 0 }; ///< 지금 접속한 사람이 잡은 승무원의 비트(서버)
 
     private:
         PROPERTY( Interface = ICameraFocusSource )
