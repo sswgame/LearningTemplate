@@ -11,6 +11,7 @@
  *          `SceneSubsystem` 를 직접 불러 한 씬 로드는 레벨 이벤트를 내지 않는다. 엔진은 GameFramework 를 모르기 때문이다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -51,9 +52,10 @@ namespace sw
     /** @brief 게임 상태 불러오기(`SaveGameSubsystem::load`)가 끝났음을 알립니다. 실패는 `LoadingScreenSubsystem` 가 대화 상자로 알린다. 되살린 상태는 컴포넌트가 복원 길로 직접 받는다. */
     struct SW_GAME_API SaveGameLoadedEvent final : EventBase
     {
-        string _slot;                 ///< 읽은(읽으려 한) 로컬 저장 슬롯 이름
-        bool   _bSuccess{ true };     ///< 씬과 상태를 모두 복원했으면 true
-        bool   _bSuperseded{ false }; ///< 플레이어가 뒤에 고른 이동(타이틀로 · 다른 슬롯)이 물렸다 — 실패로 알릴 것이 아니다
+        string   _slot;                 ///< 읽은(읽으려 한) 로컬 저장 슬롯 이름
+        bool     _bSuccess{ true };     ///< 씬과 상태를 모두 복원했으면 true
+        bool     _bSuperseded{ false }; ///< 플레이어가 뒤에 고른 이동(타이틀로 · 다른 슬롯)이 물렸다 — 실패로 알릴 것이 아니다
+        Duration _awayTime{};           ///< 이 세이브를 쓴 뒤 게임이 꺼져 있던 시간입니다. 같은 실행에서 읽었거나 실패면 0 입니다(방치 진행)
         SW_DECLARE_GAMEPLAY_EVENT( SaveGameLoadedEvent );
     };
 } // namespace sw

@@ -90,6 +90,8 @@ SW_TEST_CASE( TrainingTest, DrillTakesTimeCostAndFatigue )
 {
     TrainingFixture rig;
     rig.addDrill( "drill", 30, 60 );
+    SW_EXPECT_TRUE( rig._pTraining->evaluateStart( hashed_string( "drill" ) ) == TrainingResult::Started );
+    SW_EXPECT_FALSE( rig._pTraining->isTraining() ); // 판정만 하고 시작 · 결제하지 않는다
     SW_EXPECT_TRUE( rig._pTraining->start( hashed_string( "nothing" ) ) == TrainingResult::UnknownDrill );
     SW_EXPECT_TRUE( rig._pTraining->start( hashed_string( "drill" ) ) == TrainingResult::Started );
     SW_EXPECT_TRUE( rig._pTraining->start( hashed_string( "drill" ) ) == TrainingResult::Busy );
@@ -132,6 +134,43 @@ SW_TEST_CASE( TrainingTest, TrialPromotesOnlyWithTheRecord )
     SW_EXPECT_TRUE( rig._pTraining->isLastPassed() );
     SW_EXPECT_EQUAL( 1, rig._pTraining->getRank() );
     SW_EXPECT_TRUE( rig._pTraining->start( hashed_string( "advanced" ) ) == TrainingResult::Started );
+}
+
+/** @brief [TrainingTest] 게임을 끈 시간은 반복 과정을 비용 · 피로가 되는 만큼 끝내고, 상한을 넘는 시간과 시험 과정은 진행하지 않는다 */
+SW_TEST_CASE( TrainingTest, OfflineTimeFinishesRepeatingDrills )
+{
+    TrainingFixture rig;
+    rig.addDrill( "drill", 30, 40 ); // 1 초
+    rig._pTraining->setDrillRepeat( true );
+    SW_REQUIRE_TRUE( rig._pTraining->start( hashed_string( "drill" ) ) == TrainingResult::Started );
+    rig._pTraining->advanceOffline( Duration::fromSeconds( 100.0f ) );
+    SW_EXPECT_EQUAL( 2, rig._pTraining->getOfflineCompletedCount() ); // 피로 40 + 40, 셋째는 지친다
+    SW_EXPECT_FALSE( rig._pTraining->isTraining() );
+    SW_EXPECT_EQUAL( 40, rig._pWallet->getWallet().getBalance( Wallet::getDefaultCurrency() ) );
+    SW_EXPECT_EQUAL( 0, rig._pTraining->getFatigue() ); // 남은 시간은 쉰다
+
+    rig.addDrill( "trial", 0, 0 );
+    rig.drillList().back()._trialDummy = hashed_string( "Dummy" );
+    SW_REQUIRE_TRUE( rig._pTraining->start( hashed_string( "trial" ) ) == TrainingResult::Started );
+    rig._pTraining->advanceOffline( Duration::fromSeconds( 100.0f ) );
+    SW_EXPECT_TRUE( rig._pTraining->isTraining() );
+}
+
+/** @brief [TrainingTest] 대련 상대에게 맞은 수가 한도를 넘으면 시험에 지고, 연습이라 체력은 1 아래로 내려가지 않는다 */
+SW_TEST_CASE( TrainingTest, SparringHitsCountAgainstTheTrial )
+{
+    TrainingFixture rig;
+    rig.addDrill( "bout", 0, 0 );
+    rig.drillList().back()._trialDummy    = hashed_string( "Dummy" );
+    rig.drillList().back()._trialHitLimit = 1;
+    SW_EXPECT_FALSE( rig._pTraining->receiveSparHit( 5.0f ) ); // 대련 중이 아니다
+    SW_REQUIRE_TRUE( rig._pTraining->start( hashed_string( "bout" ) ) == TrainingResult::Started );
+    SW_EXPECT_TRUE( rig._pTraining->isSparringWith( hashed_string( "Dummy" ) ) );
+    SW_EXPECT_TRUE( rig._pTraining->receiveSparHit( 5.0f ) );
+    SW_EXPECT_TRUE( rig._pTraining->receiveSparHit( 5.0f ) );
+    rig.run( 1.5f );
+    SW_EXPECT_EQUAL( 2, rig._pTraining->getSparHits() );
+    SW_EXPECT_FALSE( rig._pTraining->isLastPassed() );
 }
 
 SW_TEST_FILE_END()

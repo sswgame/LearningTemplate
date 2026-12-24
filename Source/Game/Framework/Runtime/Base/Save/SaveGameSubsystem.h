@@ -5,6 +5,7 @@
  *          무엇을 언제 어느 슬롯에 쓰는지는 여기서 정한다. 언리얼 `UGameplayStatics::AsyncSaveGameToSlot` 을 부르는 게임 인스턴스 서브시스템 자리다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
@@ -143,6 +144,7 @@ namespace sw
          */
         Subscription _brokenRestoreBlock;
         float64      _playTime; ///< 이 진행의 플레이 시간(초)
+        Duration     _awayTime; ///< 지금 적용한 세이브를 쓴 뒤 게임이 꺼져 있던 시간
         // 성공한 슬롯 쓰기 · 읽기(복원까지) 수다. 감시 값만 읽으므로 getter 없이 필드를 올린다. 세이브 찍기 시간은 프로파일러 구간으로 잰다.
         PROPERTY( Transient, ReadOnly, Watch = "Save.Written", Tooltip = "Game state save slots written successfully by the running game" )
         uint32 _writtenSlotCount{ 0 };

@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Progression/TrainingComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
@@ -14,7 +15,9 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/CharacterGrowthComponent.h"
@@ -130,6 +133,89 @@ namespace sw
         io.end();
     }
 
+    void TrainingComponent::onBeginPlay()
+    {
+        Component::onBeginPlay();
+        EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
+        if ( pDispatcher != nullptr )
+            _saveLoadedSubscription = pDispatcher->subscribe<SaveGameLoadedEvent, &TrainingComponent::onSaveGameLoaded>( gameEventChannel(), this );
+    }
+
+    void TrainingComponent::onEndPlay()
+    {
+        _saveLoadedSubscription = Subscription{};
+        Component::onEndPlay();
+    }
+
+    void TrainingComponent::onSaveGameLoaded( const SaveGameLoadedEvent& event )
+    {
+        if ( event._bSuccess && event._awayTime > Duration::zero() )
+            advanceOffline( event._awayTime );
+    }
+
+    void TrainingComponent::advanceOffline( Duration away )
+    {
+        const int32 completedBefore = _completedCount;
+        float32     remaining       = MathUtil::max( 0.0f, MathUtil::min( away.toSecondsFloat32(), _offlineCap.toSecondsFloat32() ) );
+        while ( remaining > 0.0f && isTraining() )
+        {
+            const TrainingDrillDef* const pDrill = findDrill( _drill );
+            // 시험은 표적 기록이 필요하고, 길이 0 과정은 시간을 쓰지 않아 반복이 끝나지 않는다
+            if ( pDrill == nullptr )
+                break;
+            const bool bTrial = pDrill->_trialDummy.empty() == false;
+            if ( bTrial || pDrill->_duration <= Duration::zero() )
+                break;
+            const float32 left = MathUtil::max( 0.0f, pDrill->_duration.toSecondsFloat32() - _elapsed );
+            if ( remaining < left )
+            {
+                _elapsed += remaining;
+                remaining = 0.0f;
+                break;
+            }
+            remaining -= left;
+            _elapsed = pDrill->_duration.toSecondsFloat32();
+            finishDrill();
+        }
+        if ( isTraining() == false )
+            _fatigue = MathUtil::max( 0.0f, _fatigue - _recoveryPerSecond * remaining );
+        _offlineCompletedCount = _completedCount - completedBefore;
+    }
+
+    bool TrainingComponent::simulateAway( float32 seconds )
+    {
+        if ( seconds <= 0.0f )
+            return false;
+        advanceOffline( Duration::fromSeconds( seconds ) );
+        return true;
+    }
+
+    bool TrainingComponent::isSparringWith( const hashed_string& objectName ) const
+    {
+        const TrainingDrillDef* const pDrill = isTraining() ? findDrill( _drill ) : nullptr;
+        return pDrill != nullptr && pDrill->_trialDummy == objectName;
+    }
+
+    bool TrainingComponent::receiveSparHit( float32 damage )
+    {
+        if ( isTraining() == false || damage <= 0.0f )
+            return false;
+        ++_sparHits;
+        AbilitySystemComponent* const pAbility = getOwner().getComponent<AbilitySystemComponent>();
+        if ( pAbility == nullptr )
+            return true;
+        const optional<float32> health = pAbility->getAttributeBaseValue( pAbility->getHealthAttribute() );
+        if ( health.has_value() )
+            (void)pAbility->setAttributeBaseValue( pAbility->getHealthAttribute(), MathUtil::max( 1.0f, *health - damage ) ); // 연습이라 쓰러지지 않는다
+        return true;
+    }
+
+    float32 TrainingComponent::computeRemainingSeconds() const
+    {
+        const TrainingDrillDef* const pDrill = isTraining() ? findDrill( _drill ) : nullptr;
+        return pDrill != nullptr ? MathUtil::max( 0.0f, pDrill->_duration.toSecondsFloat32() - _elapsed ) : 0.0f;
+    }
+
     void TrainingComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
@@ -163,7 +249,7 @@ namespace sw
             (void)start( pDrill->_id ); // 비용 · 피로가 안 되면 그대로 쉰다
     }
 
-    TrainingResult TrainingComponent::start( const hashed_string& drillID )
+    TrainingResult TrainingComponent::evaluateStart( const hashed_string& drillID )
     {
         const TrainingDrillDef* const pDrill = findDrill( drillID );
         if ( pDrill == nullptr )
@@ -176,20 +262,36 @@ namespace sw
             return TrainingResult::RankTooLow;
         if ( isTrainerNear( *pDrill ) == false )
             return TrainingResult::NoTrainer;
-        TrainingDummyComponent* const pDummy = findTrialDummy( *pDrill );
-        if ( pDrill->_trialDummy.empty() == false && pDummy == nullptr )
+        if ( pDrill->_trialDummy.empty() == false && findTrialDummy( *pDrill ) == nullptr )
             return TrainingResult::NoTrialDummy;
         if ( pDrill->_cost > 0 )
         {
-            WalletComponent* const pWallet = WalletComponent::findForObject( findManager(), getOwner() );
-            const bool             bPaid   = pWallet != nullptr && pWallet->getWallet().trySpend( Wallet::getDefaultCurrency(), pDrill->_cost );
-            if ( bPaid == false )
+            const WalletComponent* const pWallet = WalletComponent::findForObject( findManager(), getOwner() );
+            const bool                   bAfford = pWallet != nullptr && pWallet->getWallet().canAfford( Wallet::getDefaultCurrency(), pDrill->_cost );
+            if ( bAfford == false )
                 return TrainingResult::NotEnoughMoney;
         }
+        return TrainingResult::Started;
+    }
+
+    TrainingResult TrainingComponent::start( const hashed_string& drillID )
+    {
+        const TrainingResult result = evaluateStart( drillID );
+        if ( result != TrainingResult::Started )
+            return result;
+        const TrainingDrillDef* const pDrill = findDrill( drillID ); // 판정이 있음을 확인했다
+        if ( pDrill->_cost > 0 )
+        {
+            WalletComponent* const pWallet = WalletComponent::findForObject( findManager(), getOwner() );
+            if ( pWallet->getWallet().trySpend( Wallet::getDefaultCurrency(), pDrill->_cost ) == false )
+                return TrainingResult::NotEnoughMoney;
+        }
+        TrainingDummyComponent* const pDummy = findTrialDummy( *pDrill );
         if ( pDummy != nullptr )
             (void)pDummy->resetRecord(); // 시험은 이 과정 동안의 기록으로 판정한다
-        _drill   = pDrill->_id;
-        _elapsed = 0.0f;
+        _drill    = pDrill->_id;
+        _elapsed  = 0.0f;
+        _sparHits = 0;
         return TrainingResult::Started;
     }
 
@@ -234,7 +336,8 @@ namespace sw
         {
             const bool bCombo  = pDummy != nullptr && pDummy->getRecord()._bestCombo >= drill._trialCombo;
             const bool bDamage = pDummy != nullptr && pDummy->getRecord()._damage >= drill._trialDamage;
-            bPassed            = bCombo && bDamage;
+            const bool bGuard  = drill._trialHitLimit == 0 || _sparHits <= drill._trialHitLimit;
+            bPassed            = bCombo && bDamage && bGuard;
         }
         _drill       = hashed_string{};
         _elapsed     = 0.0f;

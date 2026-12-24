@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  대련 상대(SparringAIControllerComponent)의 판단. 대련 중이면 1.6 m 까지 다가가 1 초마다 때리고, 아니면 처음 자리로 돌아가 선다.
+-->
+<BehaviorTree>
+	<Selector id="root" name="Sparring">
+		<Sequence id="strike" name="Strike">
+			<Condition test="hasBlackboard(TargetPosition) &amp;&amp; blackboard(TargetDistance) &lt;= 1.6"/>
+			<Action name="Stop" task="ai.stop"/>
+			<Action name="Focus" task="ai.focus" key="TargetPosition"/>
+			<ForceSuccess>
+				<Cooldown duration="1">
+					<Action name="Hit" task="training.sparStrike" damage="5" range="1.8"/>
+				</Cooldown>
+			</ForceSuccess>
+		</Sequence>
+		<Sequence id="chase" name="Chase">
+			<Condition test="hasBlackboard(TargetPosition)"/>
+			<Action name="Chase" task="ai.moveTo" key="TargetPosition"/>
+		</Sequence>
+		<Sequence id="back" name="Back">
+			<Action name="Home" task="ai.arrive" key="HomePosition" self="SelfPosition" tolerance="0.3"/>
+		</Sequence>
+	</Selector>
+</BehaviorTree>
