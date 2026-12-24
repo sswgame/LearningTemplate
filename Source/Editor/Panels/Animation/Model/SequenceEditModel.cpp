@@ -707,7 +707,7 @@ namespace sw::editor
         // 파일 읽기(`SequenceAsset::validateFile`)가 거절하는 것부터 — 저장하면 다시 열리지 않는다.
         if ( pInfo == nullptr )
             return SequenceTrackIssue::UnknownKind;
-        if ( track._listChannel.size() != pInfo->_channelCount )
+        if ( SequenceKeyTrack::supportsChannelCount( track._kind, track._listChannel.size() ) == false )
             return SequenceTrackIssue::ChannelCount;
         if ( _asset.findBinding( track._binding ) == nullptr )
             return SequenceTrackIssue::MissingBinding;
@@ -907,6 +907,18 @@ namespace sw::editor
             if ( track.removeKeysAt( frame ) == false )
                 return false;
             clearKeySelection(); // 지운 키를 고른 채 두지 않는다
+            return true;
+        } );
+    }
+
+    bool SequenceEditModel::setPropertyChannelCount( SequenceKeyTrack& track, uint32 channelCount )
+    {
+        return getEditRecorder().edit( "Edit Sequence Track", [&]()
+        {
+            if ( SequenceKeyTrack::supportsChannelCount( track._kind, channelCount ) == false || track._listChannel.size() == channelCount )
+                return false;
+            track._listChannel.resize( channelCount );
+            clearKeySelection(); // 없어진 채널의 키를 고른 채 두지 않는다
             return true;
         } );
     }

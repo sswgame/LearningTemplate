@@ -294,7 +294,7 @@ namespace sw
         for ( const SequenceKeyTrack& track : _listTrack )
         {
             const uint32 channelCount = SequenceKeyTrack::getChannelCount( track._kind );
-            if ( channelCount == 0 || track._listChannel.size() != channelCount )
+            if ( SequenceKeyTrack::supportsChannelCount( track._kind, track._listChannel.size() ) == false )
                 context.addError( "SequenceAsset.SequenceTrackNeedsChannel", "track '%#' needs %# channel(s) for its kind, has %#", track._name, channelCount, track._listChannel.size() );
             if ( track._binding == kSequenceNoBinding || isKnownBinding( track._binding ) == false )
                 context.addError( "SequenceAsset.TrackBindingUnknown", "track '%#' refers to binding %# that the sequence does not have", track._name, track._binding );
@@ -551,6 +551,13 @@ namespace sw
         return MathUtil::abs( left - right ) < kSequenceKeyFrameTolerance;
     }
 
+    bool SequenceKeyTrack::supportsChannelCount( const SequenceTrackKind kind, const size_t channelCount )
+    {
+        if ( kind == SequenceTrackKind::Property )
+            return 1 <= channelCount && channelCount <= kSequencePropertyChannelLimit;
+        return channelCount != 0 && channelCount == getChannelCount( kind );
+    }
+
     const utf8* SequenceKeyTrack::getChannelName( uint32 channelIndex ) const
     {
         if ( channelIndex >= _listChannel.size() )
@@ -559,13 +566,18 @@ namespace sw
         const bool                   bHasChannelName = pInfo != nullptr && pInfo->_pArrChannelName != nullptr && channelIndex < pInfo->_channelCount;
         if ( bHasChannelName )
             return pInfo->_pArrChannelName[channelIndex];
+        // 성분이 여럿인 프로퍼티는 성분 이름이 줄을 가른다(벡터 xyzw, 색 rgba 도 같은 자리다).
+        static constexpr const utf8* kArrComponentName[] = { "x", "y", "z", "w" };
+        static_assert( SW_COUNT_OF( kArrComponentName ) == kSequencePropertyChannelLimit, "성분마다 이름이 하나" );
+        if ( _listChannel.size() > 1 && channelIndex < kSequencePropertyChannelLimit )
+            return kArrComponentName[channelIndex];
         return _propertyPath.empty() ? "Value" : _propertyPath.c_str();
     }
 
     void SequenceKeyTrack::fitChannelsToKind()
     {
         const uint32 channelCount = getChannelCount( _kind );
-        if ( channelCount != 0 )
+        if ( channelCount != 0 && supportsChannelCount( _kind, _listChannel.size() ) == false )
             _listChannel.resize( channelCount );
     }
 

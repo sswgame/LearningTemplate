@@ -34,6 +34,8 @@
 		       text="2D 뷰(XY 평면 그리드)입니다. 클릭하면 3D 로 바뀝니다." />
 		<entry source="3D view (XZ plane grid). Click to switch to 2D."
 		       text="3D 뷰(XZ 평면 그리드)입니다. 클릭하면 2D 로 바뀝니다." />
+		<entry source="&lt;ComponentType>.&lt;Path> - a number, vector, color, bool or enum value (for example LightComponent._color, MeshComponent.material.tint)"
+		       text="&lt;컴포넌트 타입>.&lt;경로> — 수 · 벡터 · 색 · bool · 열거 값(예: LightComponent._color, MeshComponent.material.tint)" />
 		<entry source="&lt;ComponentType>.&lt;Property> - a float32 or int32 property (for example CameraComponent._fov)"
 		       text="&lt;컴포넌트 타입>.&lt;프로퍼티> — float32 · int32 프로퍼티(예: CameraComponent._fov)" />
 		<entry source="> command or gv_name [value] (Tab completes, Up/Down history, help)"
@@ -913,6 +915,8 @@
 		<entry source="Gather Text" text="원문 수집" />
 		<entry source="Geometry &amp; Rounding" text="모양 · 둥글기" />
 		<entry source="Gimmick Graph" text="기믹 그래프" />
+		<entry source="Give the track one channel per component of the target value"
+		       text="대상 값의 성분마다 채널 하나를 둔다" />
 		<entry source="Give this action's binding a different key to resolve the conflict."
 		       text="충돌을 풀려고 이 액션의 바인딩에 다른 키를 지정합니다." />
 		<entry source="Give this combo to the selected command and remove it from the other command"
@@ -1171,6 +1175,7 @@
 		       text="맵은 이 이름으로 브러시를 칠합니다. 겹치면 안 됩니다." />
 		<entry source="Marker Slots" text="표지 칸" />
 		<entry source="Mask" text="마스크" />
+		<entry source="Match channels" text="채널 맞추기" />
 		<entry source="Material" text="머티리얼" />
 		<entry source="Material Graph" text="머티리얼 그래프" />
 		<entry source="Materials" text="머티리얼" />
@@ -2583,6 +2588,7 @@
 		<entry source="Target has no Camera" text="대상에 Camera 가 없습니다" />
 		<entry source="Target has no Pose Modifier" text="대상에 Pose Modifier 가 없습니다" />
 		<entry source="Target object not found" text="대상 오브젝트를 찾을 수 없습니다" />
+		<entry source="Target or animatable value not found" text="대상이나 움직일 값을 찾지 못함" />
 		<entry source="Target or numeric property not found"
 		       text="대상이나 숫자 프로퍼티를 찾을 수 없습니다" />
 		<entry source="Target spawned" text="타깃을 스폰했습니다" />

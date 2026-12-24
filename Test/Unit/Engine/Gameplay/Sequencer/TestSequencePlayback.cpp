@@ -8,6 +8,8 @@
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Audio/Interface/ISoundPlayer.h"
+#include "Engine/Rendering/Visual/Component/PointLightComponent.h"
+#include "Engine/World/Object/Component/AnimatedValue.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -1142,6 +1144,73 @@ SW_TEST_CASE( SequencePlaybackTest, RemoteDrivenClearsWhenPlaybackFinishesLocall
     SW_EXPECT_TRUE( pPlayer->requestSkip() );
     SW_EXPECT_FALSE( pPlayer->isPlaying() );
     SW_EXPECT_FALSE( pPlayer->consumeSkipRequest() );
+}
+
+/** @brief [SequencePlaybackTest] 프로퍼티 트랙은 색 성분과 비트필드 깃발을 몬다. 깃발은 키 사이를 섞지 않고, 키 없는 성분은 그대로이며 되돌리면 재생 전 값이다 */
+SW_TEST_CASE( SequencePlaybackTest, PropertyTrackDrivesColorComponentsAndFlags )
+{
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Lamp" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    PointLightComponent* pLight = pObject->addComponent<PointLightComponent>();
+    SW_REQUIRE_NOT_NULL( pLight );
+    pLight->setColor( SRGBColor{ 0.0f, 0.0f, 0.0f, 1.0f } );
+    pLight->setUseTemperature( false );
+
+    SequenceAsset    asset;
+    const uint32     lampID = asset.addBinding( "Lamp" );
+    SequenceKeyTrack color{};
+    color._kind         = SequenceTrackKind::Property;
+    color._binding      = lampID;
+    color._propertyPath = "PointLightComponent._color";
+    color._listChannel.resize( 3 );
+    (void)color.setChannelKey( 0, 0.0f, 0.0f );
+    (void)color.setChannelKey( 0, 10.0f, 1.0f );
+    (void)color.setChannelKey( 2, 0.0f, 0.5f );
+    asset._listTrack.push_back( color );
+    SequenceKeyTrack flag{};
+    flag._kind         = SequenceTrackKind::Property;
+    flag._binding      = lampID;
+    flag._propertyPath = "PointLightComponent._bUseTemperature";
+    flag.fitChannelsToKind();
+    (void)flag.setChannelKey( 0, 0.0f, 0.0f );
+    (void)flag.setChannelKey( 0, 8.0f, 1.0f );
+    asset._listTrack.push_back( flag );
+
+    SequenceBindingSlot slot;
+    slot._binding = lampID;
+    slot._object  = pObject->getHandle();
+    vector<SequenceBindingSlot> listSlot;
+    listSlot.push_back( slot );
+    SequenceBindingView view;
+    view._pAsset    = &asset;
+    view._pListSlot = &listSlot;
+
+    vector<SequenceRestoreEntry> listRestore;
+    SequenceTimelineUtil::captureRestoreState( &manager, asset, view, listRestore );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listRestore.size() );
+
+    Subscription cameraCut;
+    SequenceTimelineUtil::applyFrame( &manager, asset, view, 5, cameraCut );
+    AnimatedValue value{};
+    SW_REQUIRE_TRUE( pLight->readAnimatedValue( "_color", value ) );
+    SW_REQUIRE_EQUAL( 4u, value._channelCount );
+    SW_EXPECT_NEAR( 0.5f, static_cast<float32>( value._arrChannel[0] ), 1e-3f );
+    SW_EXPECT_NEAR( 0.0f, static_cast<float32>( value._arrChannel[1] ), 1e-4f );
+    SW_EXPECT_NEAR( 0.5f, static_cast<float32>( value._arrChannel[2] ), 1e-4f );
+    SW_REQUIRE_TRUE( pLight->readAnimatedValue( "_bUseTemperature", value ) );
+    SW_EXPECT_EQUAL( 0.0, value._arrChannel[0] );
+
+    SequenceTimelineUtil::applyFrame( &manager, asset, view, 9, cameraCut );
+    SW_REQUIRE_TRUE( pLight->readAnimatedValue( "_bUseTemperature", value ) );
+    SW_EXPECT_EQUAL( 1.0, value._arrChannel[0] );
+
+    SequenceTimelineUtil::applyRestoreState( &manager, asset, view, listRestore );
+    SW_REQUIRE_TRUE( pLight->readAnimatedValue( "_color", value ) );
+    SW_EXPECT_EQUAL( 0.0, value._arrChannel[0] );
+    SW_EXPECT_EQUAL( 0.0, value._arrChannel[2] );
+    SW_REQUIRE_TRUE( pLight->readAnimatedValue( "_bUseTemperature", value ) );
+    SW_EXPECT_EQUAL( 0.0, value._arrChannel[0] );
 }
 
 SW_TEST_FILE_END()

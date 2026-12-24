@@ -14,6 +14,7 @@
 
 #include "Engine/Gameplay/Sequencer/SequenceAsset.h"
 #include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
+#include "Engine/World/Object/Component/AnimatedValue.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
@@ -144,7 +145,7 @@ namespace sw::editor
     bool SequencerViewModel::readTrackValues( const SequenceAsset& asset, string_view documentPath, const SequenceKeyTrack& track, float32* pOutArrValue, const uint32 valueCapacity ) const
     {
         GameObject*  pTarget      = SequenceTimelineUtil::findTarget( editor::getActiveObjectManager(), makeBindingView( asset, findBindingContext( documentPath ) ), track._binding );
-        const uint32 channelCount = SequenceKeyTrack::getChannelCount( track._kind );
+        const uint32 channelCount = static_cast<uint32>( track._listChannel.size() );
         float64      arrValue[kSequenceMaxChannelCount]{};
         const bool   bValuesRead = pOutArrValue != nullptr && valueCapacity >= channelCount && SequenceTimelineUtil::readTrackValues( pTarget, track, arrValue, kSequenceMaxChannelCount );
         if ( bValuesRead == false )
@@ -155,6 +156,15 @@ namespace sw::editor
             pOutArrValue[channelIndex] = static_cast<float32>( arrValue[channelIndex] );
         }
         return true;
+    }
+
+    uint32 SequencerViewModel::findPropertyChannelCount( const SequenceAsset& asset, string_view documentPath, const SequenceKeyTrack& track ) const
+    {
+        GameObject*   pTarget = SequenceTimelineUtil::findTarget( editor::getActiveObjectManager(), makeBindingView( asset, findBindingContext( documentPath ) ), track._binding );
+        Component*    pComponent{ nullptr };
+        string_view   path;
+        AnimatedValue value{};
+        return SequenceTimelineUtil::readProperty( pTarget, track, pComponent, path, value ) ? value._channelCount : 0;
     }
 
     void SequencerViewModel::applyPreviewFrame( const SequenceAsset& asset, string_view documentPath, const int32 frame )

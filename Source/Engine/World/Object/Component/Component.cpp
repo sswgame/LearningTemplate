@@ -10,6 +10,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Object/Component/AnimatedValue.h"
 #include "Engine/World/Object/GameObject/DerivedKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -518,6 +519,22 @@ namespace sw
 
     void Component::onPropertyChanged( hashed_string /*propertyName*/ )
     {
+    }
+
+    bool Component::readAnimatedValue( const string_view path, AnimatedValue& outValue ) const
+    {
+        const TypeInfo* pTypeInfo = getTypeInfo();
+        return pTypeInfo != nullptr && ReflectedAnimation::read( *pTypeInfo, this, path, outValue );
+    }
+
+    bool Component::writeAnimatedValue( const string_view path, const AnimatedValue& value )
+    {
+        const TypeInfo* pTypeInfo = getTypeInfo();
+        hashed_string   rootName;
+        if ( pTypeInfo == nullptr || ReflectedAnimation::write( *pTypeInfo, this, path, value, rootName ) == false )
+            return false;
+        onPropertyChanged( rootName );
+        return true;
     }
 
     void Component::notifyStateWritten()
