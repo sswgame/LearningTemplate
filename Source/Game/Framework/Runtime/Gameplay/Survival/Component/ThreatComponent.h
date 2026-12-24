@@ -12,6 +12,7 @@
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"
 
 #include "Game/Framework/Runtime/Character/AI/AIPerception.h"
@@ -47,6 +48,9 @@ namespace sw
 
         /** @brief @p watcher 가 @p watcherForward 를 볼 때 @p target 이 시야 반각 @p halfAngle 안이면 true 입니다(수평). */
         static bool isFacing( const float3& watcher, const float3& watcherForward, const float3& target, Radians halfAngle );
+
+        /** @brief 쫓던 자리를 절대 자리로 싣습니다(저장한 때와 불러온 때의 월드 원점이 다를 수 있다). */
+        SW_DECLARE_STATE_IO_IN_PLACE();
 
     private:
         /** @brief 감각 기억에서 쫓을 자리를 고르고, 공격 거리 안에서 보이는 가장 가까운 대상을 돌려줍니다(없으면 nullptr). */
@@ -85,12 +89,11 @@ namespace sw
         uint8 _bFrozen{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _attackCount{ 0 };
-        // shortcut: 쫓던 자리 · 쿨다운은 저장하지 않는다(불러오면 감각이 다시 채운다).
-        PROPERTY( Transient )
+        PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bHasGoal{ SW_FALSE };
-        PROPERTY( Transient )
+        PROPERTY( CustomState )
         float3 _goal{};
-        PROPERTY( Transient )
+        PROPERTY( RuntimeState, Min = 0.0 )
         float32 _cooldownLeft{ 0.0f };
         PROPERTY( Transient )
         float32 _frameTime{ 0.0f };

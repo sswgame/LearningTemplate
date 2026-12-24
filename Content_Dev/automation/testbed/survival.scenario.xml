@@ -13,18 +13,20 @@
 
 	<!-- ① 좀비 · 바리케이드 · 감염 -->
 	<DevCommand line="object.place Survivor 0 0 6"/>
-	<WaitUntil watch="Object.Property" target="Barricade" key="BarricadeComponent._health" equals="0" timeoutFrames="600"/>
+	<WaitUntil watch="Object.Property" target="Barricade" key="BarricadeComponent._damageTaken" equals="30" timeoutFrames="600"/>
 	<WaitUntil watch="Needs.LowestRatio" target="Survivor" atMost="0.75" timeoutFrames="600"/>
 	<DevCommand line="object.place Survivor 0 0 -100"/>
 	<DevCommand line="survival.act Survivor bandage"/>
 	<DevCommand line="survival.act Survivor antibiotic"/>
 	<DevCommand line="survival.repair Barricade 20"/>
-	<Expect watch="Object.Property" target="Barricade" key="BarricadeComponent._health" equals="20"/>
+	<Expect watch="Object.Property" target="Barricade" key="BarricadeComponent._damageTaken" equals="10"/>
 
 	<!-- ② 보면 멈춤 · 직전 지점 재시도 -->
 	<DevCommand line="object.place Survivor 60 0 0"/>
-	<WaitUntil watch="Object.Property" target="Survivor" key="RetryPointComponent._retryCount" equals="1" timeoutFrames="300"/>
+	<AdvanceSimulation frames="30"/> <!-- 보는 석상은 움직이지 않음 — 시간이 내용. 등 뒤의 석상은 아직 닿지 않는다 -->
+	<Expect watch="Object.Property" target="WatchedStatue" key="ThreatComponent._bFrozen" equals="1"/>
 	<Expect watch="Object.Z" target="WatchedStatue" atMost="-7.9"/>
+	<WaitUntil watch="Object.Property" target="Survivor" key="RetryPointComponent._retryCount" equals="1" timeoutFrames="300"/>
 	<Expect watch="Object.DistanceTo" target="Survivor" key="BlindHunter" atLeast="100"/>
 
 	<!-- ③ 빛에 굳음 -->

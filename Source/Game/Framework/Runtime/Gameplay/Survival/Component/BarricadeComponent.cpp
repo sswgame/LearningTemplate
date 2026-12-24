@@ -20,19 +20,18 @@ namespace sw
     void BarricadeComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _health = MathUtil::min( _health, _maxHealth );
         showState();
     }
 
     void BarricadeComponent::damage( float32 amount )
     {
-        DepletingValue::take( _health, amount );
+        _damageTaken = MathUtil::min( _maxHealth, _damageTaken + amount );
         showState();
     }
 
     void BarricadeComponent::repair( float32 amount )
     {
-        _health = MathUtil::min( _maxHealth, _health + amount );
+        DepletingValue::take( _damageTaken, amount );
         showState();
     }
 

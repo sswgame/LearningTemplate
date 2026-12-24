@@ -34,8 +34,7 @@ namespace sw
         void damage( float32 amount );
         /** @brief 내구도를 @p amount 만큼 고칩니다(최대까지). */
         void    repair( float32 amount );
-        bool    isStanding() const { return _health > 0.0f; }
-        float32 getHealth() const { return _health; }
+        bool    isStanding() const { return _damageTaken < _maxHealth; }
         float32 getRadius() const { return _radius; }
 
     private:
@@ -48,6 +47,6 @@ namespace sw
         PROPERTY( Category = "Barricade", DisplayName = "Radius", Min = 0.0, Units = m )
         float32 _radius{ 1.0f };
         PROPERTY( RuntimeState, Min = 0.0 )
-        float32 _health{ 100.0f };
+        float32 _damageTaken{ 0.0f }; ///< 내구도는 `_maxHealth - _damageTaken` 이라 시작 값을 따로 맞추지 않는다
     };
 } // namespace sw

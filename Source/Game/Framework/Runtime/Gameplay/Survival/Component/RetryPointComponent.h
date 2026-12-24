@@ -7,6 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -34,13 +35,16 @@ namespace sw
         /** @brief 지금 자리를 되돌아올 지점으로 삼습니다. */
         void setPointHere();
         /** @brief 지점으로 되돌리고 횟수를 셉니다. 씬 컴포넌트가 없으면 아무것도 하지 않습니다. */
-        void  retry();
-        int32 getRetryCount() const { return _retryCount; }
+        void retry();
+
+        /** @brief 지점을 절대 자리로 싣습니다(저장한 때와 불러온 때의 월드 원점이 다를 수 있다). */
+        SW_DECLARE_STATE_IO_IN_PLACE();
 
     private:
-        // shortcut: 지점은 저장하지 않는다(불러오면 불러온 자리가 지점). 저장에 싣게 되면 원점 변환을 거쳐 싣는다.
-        PROPERTY( Transient )
+        PROPERTY( CustomState )
         float3 _point{};
+        PROPERTY( RuntimeState, Min = 0, Max = 1 )
+        uint8 _bHasPoint{ SW_FALSE }; ///< 불러온 지점을 시작이 덮지 않게 한다
         PROPERTY( RuntimeState, Min = 0 )
         int32 _retryCount{ 0 };
     };

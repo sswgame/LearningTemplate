@@ -4,6 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -12,6 +13,7 @@
 #include "Engine/World/Object/GameObject/Tick/ComponentFrameSystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/BarricadeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/RetryPointComponent.h"
@@ -32,10 +34,35 @@ namespace sw
 
 namespace sw
 {
+    namespace
+    {
+        const StatefulComponentRegistrar<ThreatComponent> s_threatStateRegistration{ "ThreatComponent" };
+
+        struct ThreatComponentInternal
+        {
+            static constexpr FormatDesc kStateFormat{ "THRT" };
+        };
+    } // namespace
+
     ThreatComponent::ThreatComponent( GameObject& owner )
         : Component{ owner }
         , _perception{}
     {
+    }
+
+    void ThreatComponent::serializeState( StateIO& io )
+    {
+        const GameObjectManager* const pManager = findManager();
+        if ( pManager == nullptr )
+            return;
+        float3 goal = pManager->getWorldOrigin().toAbsolute( _goal );
+        io.header( ThreatComponentInternal::kStateFormat );
+        io.value( goal );
+        if ( io.isWriting() )
+            return;
+        io.end();
+        if ( io.isOk() )
+            _goal = pManager->getWorldOrigin().toLocal( goal );
     }
 
     void ThreatComponent::onRegister( GameObjectManager& manager )
