@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  폐허 시련(3D 소울라이크) 데이터 — RuinTrial 키트. 규칙 값 · 장비 무게별 구르기 · 자세 · 적 · 거인 · 술법 · 소환 · 메시지 문구.
+-->
+<RuinTrialCatalog playerHealth="100" playerSpeed="5" capacity="60" arenaRadius="45" stakeX="0" stakeZ="0" maxDeaths="3"
+                  revives="1" reviveRatio="0.5" flasks="3" flaskHeal="50" criticalScale="2" guardCounterWindow="0.7" guardCounterScale="1.8"
+                  mountSpeed="9" mountDamageScale="1.2" chargeScale="1.5" mountThrowDamage="20" climbDamageScale="2.5" climbStamina="8"
+                  shakeInterval="3" shakeDamage="25" focusMax="100" focusPerHit="10" terrifyRadius="8" terrifyDuration="3"
+                  standoffRange="6" standoffWindow="0.4" standoffDelay="1" standoffMaxFeints="2" maxMessages="3" interactRange="2.5">
+	<Load id="light" name="가벼움" maxRatio="0.3" rollDistance="5" rollTime="0.45" invulnerable="0.45" stamina="12"/>
+	<Load id="medium" name="보통" maxRatio="0.7" rollDistance="4" rollTime="0.55" invulnerable="0.3" stamina="18"/>
+	<Load id="heavy" name="무거움" maxRatio="1.0" rollDistance="2.5" rollTime="0.75" invulnerable="0.15" stamina="25"/>
+	<Load id="overloaded" name="과적" maxRatio="10" rollDistance="1" rollTime="0.9" invulnerable="0" stamina="30"/>
+
+	<Gear id="duelist" name="결투가" weight="15" damage="20" poise="15" reach="2.5" windup="0.2" recovery="0.3" stamina="12"/>
+	<Gear id="knight" name="기사" weight="36" damage="28" poise="24" reach="2.8" windup="0.3" recovery="0.4" stamina="18"/>
+	<Gear id="bulwark" name="중갑" weight="54" damage="40" poise="45" reach="3.0" windup="0.5" recovery="0.6" stamina="26"/>
+
+	<Stance id="stone" name="바위" strongAgainst="sword" damageScale="1.0" poiseScale="2"/>
+	<Stance id="water" name="물" strongAgainst="shield" damageScale="0.9" poiseScale="2.5"/>
+	<Stance id="wind" name="바람" strongAgainst="spear" damageScale="1.0" poiseScale="2"/>
+	<Stance id="moon" name="달" strongAgainst="brute" damageScale="1.1" poiseScale="1.8"/>
+
+	<Foe id="ronin" name="낭인" kind="sword" x="0" z="14" health="80" poise="30" damage="30" reach="2.2" aggroRange="5" bDuelist="true" ash="80"/>
+	<Foe id="spearman" name="창병" kind="spear" x="0" z="17" health="60" poise="30" damage="15" reach="3" aggroRange="5" ash="40"/>
+	<Foe id="swordsman" name="검병" kind="sword" x="16" z="-3" health="60" poise="30" damage="12" aggroRange="7" ash="40"/>
+	<Foe id="shieldman" name="방패병" kind="shield" x="17" z="3" health="90" poise="50" damage="12" aggroRange="7" ash="50"/>
+	<Foe id="captain" name="우두머리" kind="brute" x="19" z="0" health="120" poise="60" damage="20" aggroRange="7" bLeader="true" ash="120"/>
+	<Foe id="intruder" name="침입자" kind="sword" x="24" z="-8" health="90" poise="40" damage="18" speed="4" aggroRange="30" bInvader="true" ash="200"/>
+
+	<Boss name="폐허의 거인" kind="brute" x="32" z="0" damage="30" reach="4" speed="2" aggroRange="10" windup="1.1" interval="2" ash="800" invasionRatio="0.5">
+		<Health maxHealth="900" poiseMax="200" poiseRegenRate="10" poiseBreakDuration="4"/>
+	</Boss>
+
+	<Transform focusCost="40" duration="8" damageScale="1.6" takenScale="0.5"/>
+	<Clone focusCost="40" duration="5" damage="8" count="2" interval="1"/>
+	<Immobilize focusCost="30" duration="5" breakDamage="100"/>
+	<Summon x="4" z="-4" damage="10" interval="1.5" duration="30"/>
+
+	<Phrase id="beware" text="조심하라"/>
+	<Phrase id="ahead" text="앞에"/>
+	<Phrase id="praise" text="찬미하라"/>
+	<Word id="giant" text="거인"/>
+	<Word id="ambush" text="매복"/>
+	<Word id="treasure" text="보물"/>
+
+	<Defense guardArc="360" guardChip="0.2" guardPoise="0.5" riposteMultiplier="2" riposteTime="1" parryStagger="1.2">
+		<Parry><Window grade="Perfect" early="0.2" late="0.05"/></Parry>
+	</Defense>
+	<Stamina max="100" regenRate="30" regenDelay="0.8"/>
+</RuinTrialCatalog>
