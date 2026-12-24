@@ -45,6 +45,9 @@ namespace sw
         static constexpr float32 kItemLift          = 0.8f;  ///< 아이템을 길 위로 띄우는 높이(m)
         static constexpr float32 kHoverLift         = 0.6f;  ///< 반중력 구간에서 차를 띄워 보이는 높이(m)
         static constexpr float32 kSpeedDisplayScale = 3.6f;  ///< m/s → km/h
+        static constexpr float32 kBalloonLift       = 2.0f;  ///< 풍선을 차 위로 띄우는 높이(m)
+        static constexpr float32 kBalloonSpacing    = 0.6f;  ///< 풍선 사이(m)
+        static constexpr float32 kBalloonScale      = 0.4f;  ///< 아이템 프리팹을 줄인 풍선 크기
 
     public:
         REFLECT_BODY();
@@ -218,6 +221,17 @@ namespace sw
             const bool   bHover  = director.getTrack().findZoneAt( race.findRacer( racer )->_motor.getPosition(), KartZoneKind::AntiGravity ) != nullptr;
             const float3 lift{ 0.0f, bHover ? kHoverLift : 0.0f, 0.0f };
             (void)_kartViews.show( manager, _kartPrefab, director.getRacerPosition( racer ) + lift, unitScale, race.findRacer( racer )->_motor.getYaw(), bPlayer ? _playerColor : _opponentColor );
+        }
+        for ( int32 racer = 0; racer < race.getRacerCount(); ++racer )
+        {
+            const bool  bPlayer      = racer == KartGameModeComponent::kPlayerRacer;
+            const int32 balloonCount = race.findRacer( racer )->_balloonCount;
+            for ( int32 balloon = 0; balloon < balloonCount; ++balloon )
+            {
+                const float3 offset{ ( static_cast<float32>( balloon ) - static_cast<float32>( balloonCount - 1 ) * 0.5f ) * kBalloonSpacing, kBalloonLift, 0.0f };
+                (void)_itemViews.show( manager, _itemPrefab, director.getRacerPosition( racer ) + offset, float3{ kBalloonScale, kBalloonScale, kBalloonScale }, 0.0f,
+                                       bPlayer ? _playerColor : _opponentColor );
+            }
         }
         const KinematicVehicleMotor* const pGhost = director.findGhostMotor();
         if ( pGhost != nullptr )

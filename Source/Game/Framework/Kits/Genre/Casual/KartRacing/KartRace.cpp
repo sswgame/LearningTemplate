@@ -62,12 +62,13 @@ namespace sw
                 io.value( kart._nextCheckpoint );
                 io.value( kart._place );
                 io.value( kart._finishPlace );
+                io.value( kart._balloonCount );
                 io.value( kart._lastBoostPad );
                 io.flag( kart._bFinished );
                 io.flag( kart._bWrongWay );
                 if ( io.isWriting() )
                     return;
-                io.check( 0 <= kart._place && kart._place <= racerCount && 0 <= kart._finishPlace && kart._finishPlace <= racerCount );
+                io.check( 0 <= kart._place && kart._place <= racerCount && 0 <= kart._finishPlace && kart._finishPlace <= racerCount && 0 <= kart._balloonCount );
                 // 체크포인트 수는 문 번호로 바로 쓰인다(`computeProgress`). 트랙 데이터가 바뀐 세이브면 문 밖을 읽는다.
                 io.check( 0 <= kart._nextCheckpoint && kart._nextCheckpoint <= pTrack->getCheckpointCount() && 0 <= kart._lap && kart._lap <= pTrack->getLapCount() + 1 );
                 // 비교는 NaN 에서 거짓이다. 기록이 NaN 이면 최고 기록이 줄줄이 깨진다.
@@ -172,6 +173,12 @@ namespace sw
             SW_LOG_ERROR_ID( "KartRace.AISettingsMissing", "KartRace: refused - the AI driving values are not all written" );
             return false;
         }
+        const bool bBattleIncomplete = settings._balloonCount > 0 && ( settings._battleTime <= Duration::zero() || settings._bItems == false );
+        if ( bBattleIncomplete )
+        {
+            SW_LOG_ERROR_ID( "KartRace.BattleUnplayable", "KartRace: refused - a battle needs a time limit and items" );
+            return false;
+        }
         _settings = settings;
         _pTrack   = &track;
         _items.reset();
@@ -266,6 +273,7 @@ namespace sw
             kart._previousPosition = position;
             kart._distance         = _pTrack->project( position )._distance;
             kart._lap              = 0;
+            kart._balloonCount     = _settings._balloonCount;
             kart._nextCheckpoint   = _pTrack->getCheckpointCount(); // 출발선 전에는 "체크포인트를 다 지난" 것으로 본다
             kart._ai.reset();
             kart._progress = computeProgress( kart );
@@ -405,7 +413,8 @@ namespace sw
     {
         KartRacer& kart = _listRacer[static_cast<size_t>( racer )];
         outUseItem      = false;
-        if ( kart._spinTime.isActive() )
+        const bool bOut = isBattle() && kart._bFinished == SW_TRUE; // 빠진 차는 선다
+        if ( bOut || kart._spinTime.isActive() )
         {
             kart._input = KartRacerInput{}; // 도는 동안의 눌림은 버린다
             return KinematicVehicleInput{};
@@ -554,7 +563,7 @@ namespace sw
         ++kart._lap;
         kart._nextCheckpoint = 0;
         kart._lapStartStep   = _raceStep;
-        if ( kart._lap > _pTrack->getLapCount() )
+        if ( kart._lap > _pTrack->getLapCount() && isBattle() == false ) // 배틀은 바퀴로 끝나지 않는다
         {
             finishRacer( racer );
             return;
@@ -575,6 +584,15 @@ namespace sw
             _firstFinishStep = _raceStep;
         if ( _pGhost != nullptr && racer == _ghostRacer )
             _pGhost->setFinishTime( getRaceTime() );
+        pushEvent( KartRaceEvent::Kind::Finished, racer, nullopt, kart._finishPlace, getRaceTime() );
+    }
+
+    void KartRace::eliminateRacer( int32 racer )
+    {
+        KartRacer& kart   = _listRacer[static_cast<size_t>( racer )];
+        kart._bFinished   = SW_TRUE;
+        kart._finishPlace = static_cast<int32>( _listRacer.size() ) - _finishedCount;
+        ++_finishedCount;
         pushEvent( KartRaceEvent::Kind::Finished, racer, nullopt, kart._finishPlace, getRaceTime() );
     }
 
@@ -841,6 +859,8 @@ namespace sw
         kart._spinTime.extendTo( def._spinTime );
         pushEvent( KartRaceEvent::Kind::Hit, victim, attacker, static_cast<int32>( def._kind ), getRaceTime() );
         _eventBuffer.getLast()._itemID = itemID;
+        if ( isBattle() && --kart._balloonCount <= 0 )
+            eliminateRacer( victim );
         return true;
     }
 
@@ -857,6 +877,8 @@ namespace sw
         {
             const KartRacer& left  = _listRacer[static_cast<size_t>( lhs )];
             const KartRacer& right = _listRacer[static_cast<size_t>( rhs )];
+            if ( left._balloonCount != right._balloonCount )
+                return left._balloonCount > right._balloonCount; // 레이스는 모두 0 이다
             if ( left._finishPlace > 0 || right._finishPlace > 0 )
             {
                 if ( left._finishPlace > 0 && right._finishPlace > 0 )
@@ -919,18 +941,24 @@ namespace sw
     {
         if ( _phase != MatchPhase::InProgress )
             return;
-        const bool bAllFinished = _finishedCount >= static_cast<int32>( _listRacer.size() );
-        const bool bTimedOut    = _firstFinishStep.has_value() && _raceStep.getElapsedSince( *_firstFinishStep, StepSeconds{ _settings._step } ).count() >= _settings._finishTimeout.toSecondsFloat32();
-        if ( bAllFinished == false && bTimedOut == false )
+        const int32 racerCount = static_cast<int32>( _listRacer.size() );
+        const bool  bBattle    = isBattle();
+        // 배틀은 혼자 남거나 시간이 다 되면 끝난다. 레이스는 모두 들어오거나 1등 뒤 시한이 지나면 끝난다.
+        const bool bDecided  = bBattle ? _finishedCount >= racerCount - 1 : _finishedCount >= racerCount;
+        const bool bTimedOut = bBattle ? getRaceTime() >= _settings._battleTime.toSecondsFloat32()
+                                       : _firstFinishStep.has_value() && _raceStep.getElapsedSince( *_firstFinishStep, StepSeconds{ _settings._step } ).count() >= _settings._finishTimeout.toSecondsFloat32();
+        if ( bDecided == false && bTimedOut == false )
             return;
-        // 남은 차는 지금 순위대로 확정한다(기록 없음).
-        for ( const int32 racer : _listPlaceOrder )
+        // 남은 차는 지금 순위대로 확정한다(기록 없음). 배틀의 빠진 차는 뒤 순위를 이미 받았다.
+        for ( size_t order = 0; order < _listPlaceOrder.size(); ++order )
         {
-            KartRacer& kart = _listRacer[static_cast<size_t>( racer )];
+            const int32 racer = _listPlaceOrder[order];
+            KartRacer&  kart  = _listRacer[static_cast<size_t>( racer )];
             if ( kart._finishPlace > 0 )
                 continue;
             kart._bFinished   = SW_TRUE;
-            kart._finishPlace = ++_finishedCount;
+            kart._finishPlace = bBattle ? static_cast<int32>( order ) + 1 : _finishedCount + 1;
+            ++_finishedCount;
             pushEvent( KartRaceEvent::Kind::Finished, racer, nullopt, kart._finishPlace, 0.0f );
         }
         _phase = MatchPhase::Ended;

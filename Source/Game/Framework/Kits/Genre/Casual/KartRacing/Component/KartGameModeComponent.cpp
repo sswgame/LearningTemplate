@@ -27,7 +27,7 @@ namespace sw
     {
         struct KartGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "KRGM", 1 };
+            static constexpr FormatDesc kStateFormat{ "KRGM", 2 };
 
             static constexpr int32 kFirstPlace = 1;
 
@@ -147,6 +147,8 @@ namespace sw
     {
         _bGhostRacing = SW_FALSE;
         _bestGhost    = KartGhost{};
+        if ( _race.isBattle() )
+            return;                                                // 배틀에는 시간 기록이 없다
         _race.startGhostRecording( kPlayerRacer, _recordedGhost ); // 격자에 선 뒤라 출발 자리를 그대로 적는다
         LocalStoreSubsystem* const pStore = game::findSubsystem<LocalStoreSubsystem>();
         if ( pStore == nullptr )
@@ -261,6 +263,18 @@ namespace sw
                 ++count;
         }
         return count;
+    }
+
+    int32 KartGameModeComponent::getBalloonLostCount() const
+    {
+        int32 lost = 0;
+        for ( int32 racer = 0; racer < _race.getRacerCount(); ++racer )
+        {
+            const KartRacer* const pRacer = _race.findRacer( racer );
+            if ( pRacer != nullptr && _race.isBattle() )
+                lost += _raceSettings._balloonCount - pRacer->_balloonCount;
+        }
+        return lost;
     }
 
     int32 KartGameModeComponent::countByZone( KartZoneKind kind ) const

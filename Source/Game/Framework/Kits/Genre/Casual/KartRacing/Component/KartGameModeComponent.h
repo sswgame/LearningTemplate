@@ -88,6 +88,8 @@ namespace sw
         int32 getAntiGravityCount() const { return countByZone( KartZoneKind::AntiGravity ); }
         FUNCTION( Watch = "KartRacing.UnderwaterCount", Tooltip = "Karts in an underwater zone right now" )
         int32 getUnderwaterCount() const { return countByZone( KartZoneKind::Water ); }
+        FUNCTION( Watch = "KartRacing.BalloonLostCount", Tooltip = "Balloons popped so far in a battle" )
+        int32 getBalloonLostCount() const;
 
     protected:
         [[nodiscard]] bool startGame() override;

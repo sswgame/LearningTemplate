@@ -205,6 +205,10 @@ namespace sw
         bool _bRubberBand{ false };
         PROPERTY( Required, Tooltip = "Races with item boxes; off is the only way to race without items" )
         bool _bItems{ false }; ///< 아이템 상자가 있는 경기다 — 켜면 카탈로그가 필요하다(`KartRace::initialize`)
+        PROPERTY( Min = 0, Tooltip = "Balloons per kart in a battle; 0 is a lap race" )
+        int32 _balloonCount{ 0 }; ///< 0 보다 크면 배틀이다 — 맞을 때마다 풍선을 잃고 다 잃으면 빠진다. 아이템이 켜져 있어야 한다
+        PROPERTY( Min = 0.0, Tooltip = "Battle time limit (needed when balloons are on)", Units = s )
+        Duration _battleTime{};
     };
 } // namespace sw
 
@@ -243,7 +247,8 @@ namespace sw
         int32                    _lap{ 0 };            ///< 지금 바퀴이다(0 은 출발선 전)
         int32                    _nextCheckpoint{ 0 }; ///< 이번 바퀴에 지난 체크포인트 수
         int32                    _place{ 0 };
-        int32                    _finishPlace{ 0 }; ///< 확정 순위이다(0 은 아직 정해지지 않음)
+        int32                    _finishPlace{ 0 };  ///< 확정 순위이다(0 은 아직 정해지지 않음)
+        int32                    _balloonCount{ 0 }; ///< 배틀에서 남은 풍선(레이스는 0)
         int32                    _lastBoostPad{ constant::invalid_index::kInt32 };
         uint8                    _bAI{ SW_FALSE };
         uint8                    _bFinished{ SW_FALSE };
@@ -378,6 +383,8 @@ namespace sw
         float32 toSeconds( KartStep steps ) const { return steps.getElapsed( StepSeconds{ _settings._step } ).count(); }
         float32 toSeconds( uint64 stepCount ) const { return toSeconds( KartStep{ stepCount } ); }
         int32   getRacerCount() const { return static_cast<int32>( _listRacer.size() ); }
+        /** @brief 풍선 배틀이면 true 입니다(`KartRaceRules::_balloonCount`). */
+        bool isBattle() const { return _settings._balloonCount > 0; }
         /** @brief 순위가 확정된 차 수입니다(결승한 차와 시한에 끝낸 차). */
         int32            getFinishedCount() const { return _finishedCount; }
         const KartRacer* findRacer( int32 racer ) const;
@@ -404,10 +411,12 @@ namespace sw
         const ProjectileDef*  findItemProjectile( const KartItemFragment& item ) const;
         KinematicVehicleInput resolveInput( int32 racer, bool& outUseItem );
         /** @brief 차가 이번 걸음에 낸 일 가운데 경기가 알릴 것을 경기 알림으로 옮깁니다. */
-        void    pushVehicleEvents( int32 racer );
-        void    updateProgress( int32 racer );
-        void    finishLap( int32 racer );
-        void    finishRacer( int32 racer );
+        void pushVehicleEvents( int32 racer );
+        void updateProgress( int32 racer );
+        void finishLap( int32 racer );
+        void finishRacer( int32 racer );
+        /** @brief 풍선을 다 잃은 차를 남은 순위의 꼴찌로 빼냅니다(배틀). */
+        void    eliminateRacer( int32 racer );
         float32 computeProgress( const KartRacer& kart ) const;
         void    updateItemBoxes( StepSeconds step );
         /** @brief 반중력 구간에서 맞닿은 두 차에 부스트를 겁니다(구간의 `_spinBoost`). 부스트 중인 차는 건너뛰어 맞닿아 있어도 한 번만 겁니다. */

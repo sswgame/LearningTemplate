@@ -517,6 +517,31 @@ SW_TEST_CASE_F( KartRaceTest, AntiGravityContactBoostsBoth )
 }
 
 /**
+ * @brief [KartRaceTest] 배틀은 맞을 때마다 풍선을 잃고, 다 잃은 차는 뒤 순위로 빠지며, 혼자 남으면 끝난다
+ */
+SW_TEST_CASE_F( KartRaceTest, BalloonBattleRanksByBalloonsAndEndsWithOneLeft )
+{
+    _settings._balloonCount = 2;
+    _settings._battleTime   = sw::Duration::fromSeconds( 60 );
+    open( KartTestUtil::makeRingDef( 3, {} ), 3 );
+    stepTimes( 2 );
+    sw::KartItemFragment shell;
+    shell._spinTime = sw::Duration::fromSeconds( 1 );
+    SW_EXPECT_EQUAL( 2, racer( 1 )._balloonCount );
+    SW_EXPECT_TRUE( _race.applyHit( 1, 0, sw::hashed_string( "shell" ), shell ) );
+    SW_EXPECT_EQUAL( 1, racer( 1 )._balloonCount );
+    SW_EXPECT_TRUE( _race.applyHit( 1, 0, sw::hashed_string( "shell" ), shell ) );
+    SW_EXPECT_EQUAL( 3, racer( 1 )._finishPlace );
+    SW_EXPECT_FALSE( _race.applyHit( 1, 0, sw::hashed_string( "shell" ), shell ) ); // 빠진 차는 맞지 않는다
+    SW_EXPECT_TRUE( _race.applyHit( 2, 0, sw::hashed_string( "shell" ), shell ) );
+    SW_EXPECT_TRUE( _race.applyHit( 2, 0, sw::hashed_string( "shell" ), shell ) );
+    stepTimes( 1 );
+    SW_EXPECT_EQUAL( sw::MatchPhase::Ended, _race.getPhase() );
+    SW_EXPECT_EQUAL( 1, racer( 0 )._finishPlace );
+    SW_EXPECT_EQUAL( 2, racer( 2 )._finishPlace );
+}
+
+/**
  * @brief [KartTrackTest] 관성 이동: 같은 페달로 1 초 — 내리막 트랙이 평지보다 빠르고, 눈 구간(높은 구름 저항)이 빙판 구간보다 느리며, 빙판은 옆으로 더 미끄러진다
  */
 SW_TEST_CASE( KartTrackTest, SlopeAndSurfaceZonesChangeTheKart )
