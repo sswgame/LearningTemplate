@@ -82,6 +82,8 @@ namespace sw
         int32 getFinishedCount() const;
         FUNCTION( Watch = "KartRacing.AirborneCount", Tooltip = "Karts in the air right now (glide pad or ledge)" )
         int32 getAirborneCount() const;
+        FUNCTION( Watch = "KartRacing.GhostRunning", Tooltip = "1 while this race runs the saved best run as a ghost" )
+        int32 getGhostRunning() const { return findGhostMotor() != nullptr ? 1 : 0; }
 
     protected:
         [[nodiscard]] bool startGame() override;
