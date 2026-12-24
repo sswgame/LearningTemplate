@@ -28,7 +28,19 @@
 	<DevCommand line="exec CommerceDemo pickRow 1"/>
 	<Expect watch="Commerce.CargoShown" target="CommerceDemo" equals="1"/>
 	<Expect watch="Commerce.CargoPercent" target="CommerceDemo" equals="100"/>
-	<!-- ⑷ 거래소 창구 -->
+	<!-- ⑷ 길드: 바구니 계산(90 → 70), 가입비 3(→ 67), 산 포션을 내면 평판 10 · 1 등급 · 보수 4(→ 71) -->
+	<DevCommand line="exec CommerceDemo checkout"/>
+	<Expect watch="Commerce.Gold" target="CommerceDemo" equals="70"/>
+	<DevCommand line="exec CommerceDemo openPanel Guild"/>
+	<DevCommand line="exec CommerceDemo pickRow 1"/>
+	<Expect watch="Commerce.LastResult" target="CommerceDemo" is="Ok"/>
+	<Expect watch="Commerce.Gold" target="CommerceDemo" equals="67"/>
+	<DevCommand line="exec CommerceDemo pickRow 2"/>
+	<Expect watch="Commerce.LastResult" target="CommerceDemo" is="Ok"/>
+	<Expect watch="Commerce.GuildReputation" target="CommerceDemo" equals="10"/>
+	<Expect watch="Commerce.GuildRank" target="CommerceDemo" equals="1"/>
+	<Expect watch="Commerce.Gold" target="CommerceDemo" equals="71"/>
+	<!-- ⑸ 거래소 창구 -->
 	<DevCommand line="exec CommerceDemo openPanel Auction"/>
 	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" timeoutFrames="30"/>
 	<Expect watch="Commerce.PanelOpen" target="CommerceDemo" equals="1"/>

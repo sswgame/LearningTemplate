@@ -59,6 +59,7 @@ namespace sw
             static constexpr const utf8* kStoragePanel       = "Storage";
             static constexpr const utf8* kPostPanel          = "Post";
             static constexpr const utf8* kAuctionPanel       = "Auction";
+            static constexpr const utf8* kGuildPanel         = "Guild";
             static constexpr int32       kBankStep           = 10; ///< 창구 단추 한 번의 금액
             static constexpr const utf8* kShelfFormat        = "Shelf_%#_%#";
             static constexpr const utf8* kPlayerName         = "Player"; ///< 거래소의 판매자 · 입찰자 이름
@@ -76,6 +77,7 @@ namespace sw
         , _board{}
         , _stall{}
         , _auction{}
+        , _guild{}
         , _contract{}
         , _basket{}
         , _listCounterRow{}
@@ -158,6 +160,8 @@ namespace sw
             buildPostCounter();
         else if ( _counterKind == hashed_string( CommerceDemoInternal::kAuctionPanel ) )
             buildAuctionCounter( bag );
+        else if ( _counterKind == hashed_string( CommerceDemoInternal::kGuildPanel ) )
+            buildGuildCounter();
         outListRow = _listCounterRow;
     }
 
@@ -309,6 +313,24 @@ namespace sw
             addCommandRow( "Claim mail", CommerceOp::AuctionClaim, hashed_string{}, 0, 0, 0 );
     }
 
+    void CommerceDemoComponent::buildGuildCounter()
+    {
+        const NPCGuildRules& rules = _guild->getRules();
+        if ( _guild->isMember() == false )
+        {
+            StringBuilder<constant::buffer::kMax256> line;
+            line.appendFormat( "Join the guild   fee %#", rules._joinFee );
+            addCommandRow( string( line.view() ), CommerceOp::GuildJoin, hashed_string{}, 0, 0, 0 );
+            return;
+        }
+        StringBuilder<constant::buffer::kMax256> line;
+        line.appendFormat( "Rank %#/%#   reputation %#   shop discount %# percent", _guild->getRank(), rules._maxRank, _guild->getReputation(), _guild->getDiscountPercent() );
+        addHeaderRow( string( line.view() ) );
+        line.clear();
+        line.appendFormat( "Commission: bring %# x %#   reward %#", rules._commissionItem.c_str(), rules._commissionCount, rules._commissionReward );
+        addCommandRow( string( line.view() ), CommerceOp::GuildTurnIn, rules._commissionItem, 0, 0, 0 );
+    }
+
     bool CommerceDemoComponent::startGame()
     {
         if ( acquireRequired( _shopsPath, _pShops ) == false )
@@ -325,6 +347,7 @@ namespace sw
         _board    = makeBoard();
         _stall    = makeStall();
         _auction  = makeAuction();
+        _guild    = makeGuild();
         _basket.emplace( _shopID );
         _wallet.clear();
         if ( _startingGold > 0 )
@@ -383,6 +406,28 @@ namespace sw
         rules._commissionPercent    = _auctionCommissionPercent;
         rules._historyLimit         = CommerceDemoInternal::kAuctionHistory;
         return AuctionHouse{ pDatabase->requireItemCatalog(), rules };
+    }
+
+    NPCGuild CommerceDemoComponent::makeGuild() const
+    {
+        NPCGuildRules rules{};
+        rules._currency             = _currency;
+        rules._commissionItem       = _guildItem;
+        rules._joinFee              = _guildJoinFee;
+        rules._commissionReward     = _guildReward;
+        rules._commissionCount      = _guildItemCount;
+        rules._commissionReputation = _guildReputation;
+        rules._rankStep             = _guildRankStep;
+        rules._maxRank              = _guildMaxRank;
+        rules._discountPerRank      = _guildDiscount;
+        return NPCGuild{ rules };
+    }
+
+    void CommerceDemoComponent::applyGuildDiscount()
+    {
+        const float32 buy = 1.0f - static_cast<float32>( _guild->getDiscountPercent() ) / CommerceDemoInternal::kPercent;
+        if ( _shop->setPriceModifier( _shopID, buy, 1.0f ) == false )
+            _lastResult = hashed_string( "DiscountRefused" ); // 되파는 값보다 싸지는 할인은 가게가 거절한다
     }
 
     BankAccount CommerceDemoComponent::makeBank() const
@@ -447,7 +492,7 @@ namespace sw
         command._third     = reader.readVarInt<int32>();
         vector<uint8> nameBytes;
         const bool    bNameRead = reader.readBlob( nameBytes, CommerceDemoInternal::kMaxNameBytes );
-        const bool    bBroken   = bNameRead == false || reader.hasFailed() || op > static_cast<uint32>( CommerceOp::AuctionClaim );
+        const bool    bBroken   = bNameRead == false || reader.hasFailed() || op > static_cast<uint32>( CommerceOp::GuildTurnIn );
         if ( bBroken || isStarted() == false )
         {
             SW_LOG_ERROR_ID( "CommerceDemo.RecordedCommandSkipped", "A recorded commerce command could not be replayed (broken bytes or the demo has not started)" );
@@ -552,7 +597,13 @@ namespace sw
                 setResult( _auction->cancel( hashed_string( CommerceDemoInternal::kPlayerName ), command._first ) );
                 break;
             }
+            case CommerceOp::GuildJoin:
+            {
+                setResult( _guild->join( _wallet ) );
+                break;
+            }
             case CommerceOp::Checkout:
+            case CommerceOp::GuildTurnIn:
             case CommerceOp::StoreItem:
             case CommerceOp::TakeItem:
             case CommerceOp::SendParcel:
@@ -617,6 +668,12 @@ namespace sw
                 setResult( _auction->claim( hashed_string( CommerceDemoInternal::kPlayerName ), _wallet, bag ) );
                 break;
             }
+            case CommerceOp::GuildTurnIn:
+            {
+                setResult( _guild->turnIn( bag, _wallet ) );
+                applyGuildDiscount();
+                break;
+            }
             case CommerceOp::Pick:
             case CommerceOp::ReturnItem:
             case CommerceOp::Deposit:
@@ -632,6 +689,7 @@ namespace sw
             case CommerceOp::AdvanceDay:
             case CommerceOp::AuctionBid:
             case CommerceOp::AuctionCancel:
+            case CommerceOp::GuildJoin:
             {
                 break; // 가방이 필요 없는 명령은 `run` 이 처리한다
             }
@@ -753,6 +811,16 @@ namespace sw
         return submit( CommerceOp::AuctionClaim, hashed_string{}, 0, 0, 0 );
     }
 
+    bool CommerceDemoComponent::guildJoin()
+    {
+        return submit( CommerceOp::GuildJoin, hashed_string{}, 0, 0, 0 );
+    }
+
+    bool CommerceDemoComponent::guildTurnIn()
+    {
+        return submit( CommerceOp::GuildTurnIn, hashed_string{}, 0, 0, 0 );
+    }
+
     void CommerceDemoComponent::updateGame( GameSeconds /*frameTime*/ )
     {
         if ( _bShelvesDirty == SW_TRUE )
@@ -818,6 +886,10 @@ namespace sw
         const bool bAuctionRead = io.valueMade( _auction, [this]()
         { return makeAuction(); } );
         if ( bAuctionRead == false )
+            return;
+        const bool bGuildRead = io.valueMade( _guild, [this]()
+        { return optional<NPCGuild>{ makeGuild() }; } );
+        if ( bGuildRead == false )
             return;
         const bool bBasketRead = io.valueMade( _basket, [this]()
         { return optional<ShoppingBasket>{ ShoppingBasket{ _shopID } }; } );

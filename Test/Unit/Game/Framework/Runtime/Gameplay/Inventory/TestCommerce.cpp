@@ -12,6 +12,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShoppingBasket.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/StorageVault.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/NPCGuild.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -113,6 +114,35 @@ SW_TEST_CASE( CommerceTest, StatDeltaComparesWornAndOfferedItem )
     SW_EXPECT_TRUE( delta.find( "attack +3" ) != sw::string::npos );
     SW_EXPECT_TRUE( delta.find( "speed -1" ) != sw::string::npos );
     SW_EXPECT_TRUE( pOffered->describeStatDelta( pOffered ).empty() );
+}
+
+SW_TEST_CASE( CommerceTest, NPCGuildRanksUpByCommissionAndKeepsItemsWhenShort )
+{
+    CommerceFixture   fixture;
+    sw::Inventory     bag{ fixture._items, 4 };
+    sw::NPCGuildRules rules{};
+    rules._currency             = CommerceFixture::gold();
+    rules._commissionItem       = CommerceFixture::name( "potion" );
+    rules._joinFee              = 10;
+    rules._commissionCount      = 2;
+    rules._commissionReputation = 10;
+    rules._commissionReward     = 5;
+    rules._rankStep             = 10;
+    rules._maxRank              = 1;
+    rules._discountPerRank      = 10;
+    sw::NPCGuild guild{ rules };
+    SW_EXPECT_TRUE( guild.turnIn( bag, fixture._wallet ) == sw::NPCGuildResult::NotMember );
+    SW_EXPECT_TRUE( guild.join( fixture._wallet ) == sw::NPCGuildResult::Ok );
+    SW_EXPECT_EQUAL( 1, bag.addItem( CommerceFixture::name( "potion" ), 1 ) );
+    SW_EXPECT_TRUE( guild.turnIn( bag, fixture._wallet ) == sw::NPCGuildResult::MissingItem );
+    SW_EXPECT_EQUAL( 1, bag.getItemCount( CommerceFixture::name( "potion" ) ) );
+    SW_EXPECT_EQUAL( 3, bag.addItem( CommerceFixture::name( "potion" ), 3 ) );
+    SW_EXPECT_TRUE( guild.turnIn( bag, fixture._wallet ) == sw::NPCGuildResult::Ok );
+    SW_EXPECT_TRUE( guild.turnIn( bag, fixture._wallet ) == sw::NPCGuildResult::Ok );
+    SW_EXPECT_EQUAL( 1, guild.getRank() );
+    SW_EXPECT_EQUAL( 10, guild.getReputation() );
+    SW_EXPECT_EQUAL( 10, guild.getDiscountPercent() );
+    SW_EXPECT_EQUAL( 100, fixture._wallet.getBalance( CommerceFixture::gold() ) );
 }
 
 SW_TEST_CASE( CommerceTest, BarterBelowSellValueClosesShop )

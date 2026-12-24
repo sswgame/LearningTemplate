@@ -23,6 +23,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShoppingBasket.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/StorageVault.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/NPCGuild.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -63,7 +64,9 @@ namespace sw
         AuctionList,
         AuctionBid,
         AuctionCancel,
-        AuctionClaim
+        AuctionClaim,
+        GuildJoin,
+        GuildTurnIn
     };
 
     /** @brief 시연 명령 하나입니다. 인자의 뜻은 종류마다 다릅니다(`CommerceDemoComponent` 의 개발 명령). */
@@ -117,8 +120,15 @@ namespace sw
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool auctionBid( const hashed_string& bidder, int32 listingID, int32 amount );
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool auctionCancel( int32 listingID );
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool auctionClaim();
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool guildJoin();
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool guildTurnIn();
 
-        /** @brief 창구 종류(`Shop` 진열 비교 · 장바구니, `Storage` 은행 · 창고, `Post` 소포 · 화물, `Auction` 거래소)를 정하고 줄을 만듭니다. 화면은 `CommerceCounterComponent`(클라이언트)가 엽니다. */
+        FUNCTION( Watch = "Commerce.GuildRank", Tooltip = "Rank in the NPC guild (0 to the maximum)" )
+        int32 getGuildRank() const { return _guild.has_value() ? _guild->getRank() : 0; }
+        FUNCTION( Watch = "Commerce.GuildReputation", Tooltip = "Reputation earned in the NPC guild" )
+        int32 getGuildReputation() const { return _guild.has_value() ? _guild->getReputation() : 0; }
+
+        /** @brief 창구 종류(`Shop` 진열 비교 · 장바구니, `Storage` 은행 · 창고, `Post` 소포 · 화물, `Auction` 거래소, `Guild` NPC 길드)를 정하고 줄을 만듭니다. 화면은 `CommerceCounterComponent`(클라이언트)가 엽니다. */
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool selectCounter( const hashed_string& kind );
         /** @brief 창구의 줄을 다시 만듭니다. 머리 줄은 누를 수 없습니다. */
         void buildCounter( vector<CommerceCounterRow>& outListRow );
@@ -181,6 +191,9 @@ namespace sw
         void buildStorageCounter( const Inventory& bag );
         void buildPostCounter();
         void buildAuctionCounter( const Inventory& bag );
+        void buildGuildCounter();
+        /** @brief 길드 등급의 할인율을 가게 가격 배율에 겁니다. */
+        void applyGuildDiscount();
         void addHeaderRow( string label );
         void addCommandRow( string label, CommerceOp op, const hashed_string& name, int32 first, int32 second, int32 third );
         /** @brief 진열대 · 종이가방 · 화물 메시의 보임을 재고 · 의뢰에 맞춥니다. */
@@ -198,6 +211,7 @@ namespace sw
         [[nodiscard]] optional<AuctionHouse> makeAuction() const;
         [[nodiscard]] BankAccount            makeBank() const;
         [[nodiscard]] DeliveryBoard          makeBoard() const;
+        [[nodiscard]] NPCGuild               makeGuild() const;
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Shops", Tooltip = "Shop catalog of the shelf shop" )
@@ -251,6 +265,23 @@ namespace sw
         PROPERTY( Category = "Auction", DisplayName = "NPC Gold", Min = 0, Tooltip = "Starting gold of the NPC bidder" )
         int32 _npcStartingGold{ 0 };
 
+        PROPERTY( Category = "Guild", DisplayName = "Join Fee", Min = 0 )
+        int32 _guildJoinFee{ 0 };
+        PROPERTY( Category = "Guild", DisplayName = "Commission Item" )
+        hashed_string _guildItem{};
+        PROPERTY( Category = "Guild", DisplayName = "Commission Count", Min = 1 )
+        int32 _guildItemCount{ 1 };
+        PROPERTY( Category = "Guild", DisplayName = "Commission Reputation", Min = 0 )
+        int32 _guildReputation{ 0 };
+        PROPERTY( Category = "Guild", DisplayName = "Commission Reward", Min = 0 )
+        int32 _guildReward{ 0 };
+        PROPERTY( Category = "Guild", DisplayName = "Reputation Per Rank", Min = 1 )
+        int32 _guildRankStep{ 1 };
+        PROPERTY( Category = "Guild", DisplayName = "Max Rank", Min = 1 )
+        int32 _guildMaxRank{ 1 };
+        PROPERTY( Category = "Guild", DisplayName = "Discount Per Rank", Min = 0, Max = 20, Tooltip = "Shop discount percent per rank" )
+        int32 _guildDiscount{ 0 };
+
         BoundAssetRef<ShopCatalog> _pShops;
         PROPERTY( CustomState )
         optional<ShopManager> _shop;
@@ -264,6 +295,8 @@ namespace sw
         optional<PlayerStall> _stall;
         PROPERTY( CustomState )
         optional<AuctionHouse> _auction;
+        PROPERTY( CustomState )
+        optional<NPCGuild> _guild;
         PROPERTY( CustomState )
         DeliveryContract _contract;
         PROPERTY( CustomState )
