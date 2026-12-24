@@ -2078,5 +2078,24 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<!-- 야영지 창고 — 육포 자루를 주워 창고에 다가가면 물자가 늘고, 하루마다 줄어든다(automation/wild_west/wild_west_camp). -->
+		<entity id="213" name="JerkySack">
+			<GameObject _schemaVersion="0" _name="JerkySack" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-30,0,30" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.3,0" _localRotation="0,0,0" _localScale="0.4,0.4,0.4" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<PickupComponent _localID="6323976741138821867" _componentName="PickupComponent" _bActive="true" _activator="4" _radius="1.5" _itemID="jerky" _count="8" _bPickUpOnTouch="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="214" name="CampStore">
+			<GameObject _schemaVersion="0" _name="CampStore" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-30,0,36" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.3,0" _localRotation="0,0,0" _localScale="1.2,0.6,0.8" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<CampSupplyComponent _localID="7812340559001220040" _componentName="CampSupplyComponent" _bActive="true" _activator="4" _radius="1.5" _bOnce="false" _item="jerky" _supplyPerItem="1" _dailyUse="2" _goodDays="3" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 	</entities>
 </Scene>

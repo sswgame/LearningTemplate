@@ -48,7 +48,7 @@ namespace sw
             return;
         }
         if ( verb == SocialVerb::Taunt || verb == SocialVerb::Provoke )
-            _rememberEnd = findDay() + _rememberDays + 1;
+            _rememberEnd = GameStateComponent::readDay( getOwner().getManager() ) + _rememberDays + 1;
         int32 change = 0;
         switch ( verb )
         {
@@ -92,13 +92,7 @@ namespace sw
 
     bool SocialResponseComponent::hasMemory() const
     {
-        return isRememberedOn( _rememberEnd, findDay() );
-    }
-
-    int32 SocialResponseComponent::findDay() const
-    {
-        const GameStateComponent* const pWorld = GameStateComponent::findOpen( getOwner().getManager() );
-        return pWorld != nullptr ? pWorld->getClock().getDay() : 0;
+        return isRememberedOn( _rememberEnd, GameStateComponent::readDay( getOwner().getManager() ) );
     }
 
     int32 SocialResponseComponent::computeMood( int32 mood, SocialVerb verb, int32 change )

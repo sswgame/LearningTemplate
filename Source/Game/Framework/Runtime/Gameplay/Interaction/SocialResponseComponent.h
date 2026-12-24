@@ -82,8 +82,6 @@ namespace sw
         static bool isRememberedOn( int32 rememberEnd, int32 day ) { return rememberEnd > 0 && day < rememberEnd - 1; }
 
     private:
-        /** @brief 씬 판 상태의 날짜입니다. 시계가 없는 씬은 0 일입니다(날이 넘어가지 않는다). */
-        int32 findDay() const;
         /** @brief 같은 오브젝트의 진열(`GoodsDisplayComponent`)에 지금 반응을 넣습니다. */
         void showReaction();
 
