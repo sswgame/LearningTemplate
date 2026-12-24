@@ -438,8 +438,11 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, Evolution )
     SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, monster, {} ).empty() );
     monster._level = 3;
     SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, monster, {} ) == sw::hashed_string( "flamor" ) );
-    SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, monster, sw::EvolutionContext{ "stone" } ) == sw::hashed_string( "flamox" ) );
-    SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, monster, sw::EvolutionContext{ "moon" } ).empty() );
+    sw::EvolutionContext used{};
+    used._itemID = sw::hashed_string( "stone" );
+    SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, monster, used ) == sw::hashed_string( "flamox" ) );
+    used._itemID = sw::hashed_string( "moon" );
+    SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, monster, used ).empty() );
 
     sw::MonsterInstance pal = make( "pal", 5 );
     SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, pal, {} ).empty() );
