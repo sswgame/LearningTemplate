@@ -21,8 +21,6 @@ namespace sw
     {
         REFLECT_BODY();
 
-        /** @brief 구멍 가장자리에서 걷힘이 0 → 1 로 서는 폭(반경에 대한 비율)입니다. volumetric_fog.hlsl 의 `kSmokeHoleSoftness` 와 같다. */
-        static constexpr float32 kEdgeSoftness = 0.5f;
         // shortcut: 탄도 원통은 froxel 한 칸(10 m 에서 약 0.15 m)보다 얇으면 화면에서 사라져 0.3 m 로 둔다. 볼륨 해상도를 올리면 줄인다.
         static constexpr float32 kTracerRadius = 0.3f;
         static constexpr float32 kSweepRadius  = 0.6f;

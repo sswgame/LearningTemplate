@@ -37,7 +37,7 @@ namespace sw
         float32 _roughnessWeight{ 0.0f };
         float32 _metallic{ 0.0f };
         float32 _metallicWeight{ 0.0f };
-        uint8   _blend{ 0 };          ///< 0 보통 · 1 곱하기 · 2 오버레이(`skin_layer_composite.hlsli` 의 kSkinLayerBlend*)
+        uint8   _blend{ 0 };          ///< 섞기 번호(`TextureLayerBakeConstants::kBlendNormal` · `kBlendMultiply` · `kBlendOverlay`)
         uint8   _bPlaced{ SW_FALSE }; ///< 배치(이동 · 회전 · 크기)를 쓴다
         uint8   _bMirror{ SW_FALSE }; ///< u = 0.5 에 대칭인 짝도 덮는다
     };
@@ -100,6 +100,9 @@ namespace sw
         static constexpr uint32  kBlendShift       = 16;
         static constexpr uint32  kUnorm16Max       = 0xFFFFu; ///< 16 비트 격자의 끝 칸
         static constexpr uint32  kBlendMask        = 0x3u;    ///< 섞기 두 비트
+        static constexpr uint32  kBlendNormal      = SW_LAYER_BAKE_BLEND_NORMAL;
+        static constexpr uint32  kBlendMultiply    = SW_LAYER_BAKE_BLEND_MULTIPLY;
+        static constexpr uint32  kBlendOverlay     = SW_LAYER_BAKE_BLEND_OVERLAY;
 
         uint32 _arrDword[kRootDwordCount]{};
 

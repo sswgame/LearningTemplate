@@ -20,6 +20,12 @@
 
 namespace sw
 {
+    // 섞기 번호와 격자 범위는 층 값 그대로 굽기 셰이더로 간다 — 셰이더 정의(binding_slots.hlsli SW_LAYER_BAKE_*)와 어긋나면 여기서 컴파일이 멈춘다.
+    static_assert( static_cast<uint32>( SkinLayerBlend::Normal ) == TextureLayerBakeConstants::kBlendNormal && static_cast<uint32>( SkinLayerBlend::Multiply ) == TextureLayerBakeConstants::kBlendMultiply &&
+                   static_cast<uint32>( SkinLayerBlend::Overlay ) == TextureLayerBakeConstants::kBlendOverlay );
+    static_assert( SkinLayerValue::kMinScale == TextureLayerBakeConstants::kMinScale && SkinLayerValue::kMaxScale == TextureLayerBakeConstants::kMaxScale &&
+                   SkinLayerValue::kMaxRotation == TextureLayerBakeConstants::kMaxRotation );
+
     namespace
     {
         struct SkinLayerBakeInternal

@@ -619,6 +619,8 @@
 // 셰이더와 그 CPU 짝(굽기 · 기준 구현 · 같은 판정)이 같은 식을 돌려야 맞는 값이다. 짝은 줄마다 적는다.
 // 가림 판정의 클립 w 하한(gpu_cull.hlsl · C++ HZBScreenRect::projectBox) — 이보다 작으면 카메라 뒤 · 눈 가까이로 본다.
 #define SW_OCCLUSION_MIN_CLIP_W 1.0e-4f
+// LOD 깊이의 클립 w 하한(gpu_cull.hlsl computeViewDepth · C++ LODView) — 이보다 작으면 카메라 뒤로 보고 눈까지의 거리로 잰다.
+#define SW_LOD_MIN_CLIP_W 1.0e-5f
 // 디퍼드 타일 분류 컴퓨트의 일 종류(deferred_tile_classify.hlsl 루트 상수 `_mode` · C++ FrameRecorder).
 #define SW_DEFERRED_TILE_MODE_CLEAR    0u
 #define SW_DEFERRED_TILE_MODE_CLASSIFY 1u
@@ -643,6 +645,10 @@
 #define SW_LAYER_BAKE_SMEAR_RANGE  0.25f
 #define SW_LAYER_BAKE_FLAG_PLACED  0x40000u
 #define SW_LAYER_BAKE_FLAG_MIRROR  0x80000u
+// 층 섞기 번호(skin_layer_composite.hlsli kSkinLayerBlend* · C++ TextureLayerBakeLayer::_blend).
+#define SW_LAYER_BAKE_BLEND_NORMAL   0u
+#define SW_LAYER_BAKE_BLEND_MULTIPLY 1u
+#define SW_LAYER_BAKE_BLEND_OVERLAY  2u
 // 렌즈 플레어 가림 판정의 깊이 여유(lens_flare.hlsl · C++ LensFlareSpriteBuffer).
 #define SW_LENS_FLARE_DEPTH_BIAS 1.0e-4f
 // 렌즈 플레어 원소 모양(lens_flare.hlsl kLensFlareShape* · C++ LensFlareShape).
@@ -655,6 +661,11 @@
 #define SW_DECAL_CHANNEL_ALBEDO   1u
 #define SW_DECAL_CHANNEL_NORMAL   2u
 #define SW_DECAL_CHANNEL_MATERIAL 4u
+// 데칼 상자 한 번의 정점 수 — 면 여섯 × 삼각형 둘 × 정점 셋(decal.hlsl kDecalBoxCorner · C++ FrameRecorder).
+#define SW_DECAL_BOX_VERTEX_COUNT 36
+// 연막 가장자리(volumetric_fog.hlsl · C++ SmokeCloudComponent, SmokeHole) — 타원체 가장자리가 옅어지는 폭, 구멍 가장자리 폭(반경에 대한 비율). 시야 판정이 화면과 같은 식을 돈다.
+#define SW_SMOKE_EDGE_SOFTNESS 0.25f
+#define SW_SMOKE_HOLE_SOFTNESS 0.5f
 // 캔버스 사각형 종류와 플래그 비트(canvas.hlsl kCanvasQuad* · kCanvasFlag* · C++ CanvasQuadKind · CanvasQuadFlag).
 #define SW_CANVAS_QUAD_RECT                0u
 #define SW_CANVAS_QUAD_IMAGE               1u
@@ -670,7 +681,9 @@
 // 3 축 투영 무게(material_functions.hlsli · C++ MaterialProjection) — 축 성분 하한과 날카로움 하한.
 #define SW_TRIPLANAR_MIN_AXIS      1.0e-5f
 #define SW_TRIPLANAR_MIN_SHARPNESS 1.0f
-// 입자 그리기의 플래그 루트 상수(particle.hlsl · C++ VFXParticleRenderer) — 빌보드 정렬 두 비트의 시작과 마스크, 순서 구간의 시작 비트.
+// 입자 그리기의 플래그 루트 상수(particle.hlsl · C++ VFXParticleRenderer) — 더하기 · 띠 비트, 빌보드 정렬 두 비트의 시작과 마스크, 순서 구간의 시작 비트.
+#define SW_PARTICLE_FLAG_ADDITIVE   1u
+#define SW_PARTICLE_FLAG_RIBBON     2u
 #define SW_PARTICLE_ALIGNMENT_SHIFT 2u
 #define SW_PARTICLE_ALIGNMENT_MASK  3u
 #define SW_PARTICLE_ORDER_SHIFT     4u

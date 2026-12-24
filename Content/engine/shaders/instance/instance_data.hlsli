@@ -81,6 +81,47 @@ struct InstanceData
 #endif
 };
 
+/** @brief 정점 애니메이션(VAT)이 보간하는 두 프레임과 사이 비율입니다. */
+struct VertexAnimationFrame
+{
+    uint _first  SW_SHADER_SHARED_VALUE_INIT;
+    uint _second SW_SHADER_SHARED_VALUE_INIT;
+    float _alpha SW_SHADER_SHARED_VALUE_INIT;
+};
+
+/** @brief VAT 프레임 고르기. 그리기(binding.hlsli `InstanceData::computeVertexAnimationElements`)와 CPU 판(C++ `MeshVertexAnimation::samplePosition`)이 함께 부른다. */
+struct VertexAnimationMath
+{
+    /**
+     * @brief 시각 @p time 의 프레임입니다. @p frameCount 는 1 이상이다.
+     * @details 시계와 인스턴스 오프셋은 CPU 가 같은 주기로 접어 보낸다(EngineConfig _shaderTimeRollover, 감사 C-12). 오프셋을 적은 뒤 시계가 한 번 접히면 합이 음수가 된다 —
+     *          반복 클립은 감아 이어 돌고(주기마다 한 번 위상이 뛴다, Godot TIME 과 같다), 한 번 도는 클립은 접힘이 지난 시간이라 끝 프레임이다.
+     */
+    static VertexAnimationFrame computeFrame( float time, float frameRate, uint frameCount, bool bLoop )
+    {
+        const float frameTotal    = float( frameCount );
+        const float framePosition = time * frameRate;
+        float       wrapped       = framePosition;
+        if ( bLoop )
+        {
+            wrapped = framePosition - float( int( framePosition / frameTotal ) ) * frameTotal; // int 는 0 쪽으로 자르므로 음수는 한 바퀴를 더한다
+            wrapped = wrapped < 0.0f ? wrapped + frameTotal : wrapped;
+        }
+        else
+        {
+            const bool bPastEnd = framePosition < 0.0f || framePosition > frameTotal - 1.0f;
+            wrapped             = bPastEnd ? frameTotal - 1.0f : framePosition;
+        }
+        const uint           lastFrame = frameCount - 1u;
+        const uint           frame     = uint( wrapped );
+        VertexAnimationFrame result;
+        result._first  = frame < lastFrame ? frame : lastFrame;
+        result._second = result._first < lastFrame ? result._first + 1u : ( bLoop ? 0u : lastFrame );
+        result._alpha  = wrapped - float( result._first );
+        return result;
+    }
+};
+
 SW_SHADER_SHARED_END
 
 #if !defined( __cplusplus )

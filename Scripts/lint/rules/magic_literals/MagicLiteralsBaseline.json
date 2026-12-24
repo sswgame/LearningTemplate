@@ -335,7 +335,7 @@
     "Source/Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h": {"integer": 1},
     "Source/Engine/Rendering/VFX/VFXCPUSimulation.cpp": {"integer": 1},
     "Source/Engine/Rendering/Visual/2D/PixelPerfectCameraComponent.cpp": {"float": 2},
-    "Source/Engine/Rendering/Visual/2D/PointLight2DComponent.cpp": {"float": 6},
+    "Source/Engine/Rendering/Visual/2D/PointLight2DComponent.cpp": {"float": 4},
     "Source/Engine/Rendering/Visual/2D/SpriteComponent.h": {"float": 1},
     "Source/Engine/Rendering/Visual/Component/DirectionalLightComponent.cpp": {"float": 3},
     "Source/Engine/Text/FreeType/FreeTypeRasterizer.cpp": {"float": 1},

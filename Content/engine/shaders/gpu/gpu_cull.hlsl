@@ -110,8 +110,8 @@ static const uint kCompactBlockShift = SW_CULL_COMPACT_BLOCK_SHIFT;
 static const uint kCompactBlockCells = 1u << SW_CULL_COMPACT_BLOCK_SHIFT;
 /// 이보다 작은 클립 w 는 카메라 뒤로 본다(화면 크기를 눈까지의 거리로 잰다 — 눈이 경계 구 안이면 1 이다).
 static const float kMinOcclusionClipW = SW_OCCLUSION_MIN_CLIP_W;
-/// 이보다 작은 클립 w 는 카메라 뒤 · 눈 가까이로 본다(눈까지의 거리로 잰다. CPU `LODView::computeAllowedError` 의 `kEpsilon` 자리).
-static const float kMinLODClipW = 1.0e-5f;
+/// 이보다 작은 클립 w 는 카메라 뒤 · 눈 가까이로 본다(눈까지의 거리로 잰다. CPU `LODView::computeAllowedError` 와 같은 정의).
+static const float kMinLODClipW = SW_LOD_MIN_CLIP_W;
 /// 크로스페이드 코드(가시 항목의 위쪽 5비트, instance_data.hlsli) = (직전 단계면 kLODFadeOutgoing) | 진행 L(1 ~ 15).
 static const uint kLODFadeOutgoing = 16u;
 /// LOD 전환 상태의 위쪽 8비트에 적어 두는 칸 차례(InstanceData::_slotSerial 의 아래 8비트)의 자리 — 다르면 칸을 다른 물체가 받은 것이라 전환을 처음부터 한다.
@@ -267,7 +267,7 @@ bool isTooSmallOnScreen( uint viewIndex, float3 center, float radius )
 }
 
 /**
- * @brief LOD 그룹(머리 배치 @p headBatch)에서 허용 오차 @p allowedError 안의 가장 거친 단계(0 이 가장 고운 쪽)를 고릅니다. C++ `Mesh::selectLOD` 와 같은 규칙이다.
+ * @brief LOD 그룹(머리 배치 @p headBatch)에서 허용 오차 @p allowedError 안의 가장 거친 단계(0 이 가장 고운 쪽)를 고릅니다. C++ `MeshLODTable::selectLOD` 와 같은 규칙이다.
  *        단계 k 배치 행(머리 + k)이 그 단계의 오차를 들고, 오차는 단계가 낮아질수록 작아지지 않는다.
  */
 uint selectLODLevel( uint headBatch, uint levelCount, float allowedError )

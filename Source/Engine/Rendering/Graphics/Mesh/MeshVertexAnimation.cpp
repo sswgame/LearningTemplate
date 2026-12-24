@@ -5,7 +5,6 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/AABB.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteOrderCodec.h"
@@ -15,6 +14,7 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetTypeRegistrar.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 namespace sw
 {
@@ -86,20 +86,10 @@ namespace sw
     {
         if ( isEmpty() || vertexIndex >= _vertexCount )
             return float3{};
-        // 셰이더(swLoadVertexAnimation)와 같은 식이다. 반복이면 프레임 수로 감고, 아니면 마지막 프레임에 멈춘다.
-        const float32 framePosition = MathUtil::max( time, 0.0f ) * _framesPerSecond;
-        const float32 frameCount    = static_cast<float32>( _frameCount );
-        float32       wrapped       = framePosition;
-        if ( _loopMode == LoopMode::Loop )
-            wrapped = framePosition - MathUtil::floor( framePosition / frameCount ) * frameCount;
-        else
-            wrapped = MathUtil::min( framePosition, frameCount - 1.0f );
-        const uint32  firstFrame  = MathUtil::min( static_cast<uint32>( wrapped ), _frameCount - 1u );
-        const uint32  secondFrame = ( _loopMode == LoopMode::Loop ) ? ( firstFrame + 1u ) % _frameCount : MathUtil::min( firstFrame + 1u, _frameCount - 1u );
-        const float32 alpha       = wrapped - static_cast<float32>( firstFrame );
-        const float3  first       = unpackPosition( _listFrameVertex[static_cast<size_t>( firstFrame ) * _vertexCount + vertexIndex] );
-        const float3  second      = unpackPosition( _listFrameVertex[static_cast<size_t>( secondFrame ) * _vertexCount + vertexIndex] );
-        return float3{ first._x + ( second._x - first._x ) * alpha, first._y + ( second._y - first._y ) * alpha, first._z + ( second._z - first._z ) * alpha };
+        const shadermath::VertexAnimationFrame frame  = shadermath::VertexAnimationMath::computeFrame( time, _framesPerSecond, _frameCount, _loopMode == LoopMode::Loop );
+        const float3                           first  = unpackPosition( _listFrameVertex[static_cast<size_t>( frame._first ) * _vertexCount + vertexIndex] );
+        const float3                           second = unpackPosition( _listFrameVertex[static_cast<size_t>( frame._second ) * _vertexCount + vertexIndex] );
+        return first + ( second - first ) * frame._alpha;
     }
 
     void MeshVertexAnimation::makeBytes( vector<uint8>& outBytes ) const

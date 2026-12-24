@@ -4,6 +4,8 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
+
 namespace sw
 {
     namespace
@@ -18,6 +20,7 @@ namespace sw
             static constexpr float32 kSweepRefill    = 1.0f;
             static constexpr float32 kWakeHoldTime   = 0.5f;
             static constexpr float32 kWakeRefill     = 2.0f;
+            static constexpr float32 kEdgeSoftness   = SW_SMOKE_HOLE_SOFTNESS; ///< 가장자리에서 걷힘이 0 → 1 로 서는 폭(반경에 대한 비율, volumetric_fog.hlsl 과 같은 정의)
 
             static SmokeHole makeHole( const float3& start, const float3& end, float32 radius, float32 holdTime, float32 refillTime )
             {
@@ -73,7 +76,7 @@ namespace sw
 
     float32 SmokeHole::computeClearance( const float3& position ) const
     {
-        const float32 edge = _radius * kEdgeSoftness;
+        const float32 edge = _radius * SmokeHoleInternal::kEdgeSoftness;
         if ( edge <= 0.0f )
             return 0.0f;
         const float32 distance = MathUtil::sqrt( float3::getDistanceSquaredToSegment( position, _start, _end ) );

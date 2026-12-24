@@ -25,10 +25,10 @@
  * g_PrevViewProj · g_PrevViewPosition, 지역 안개 볼륨 t11(g_SwLocalFogVolumes — 수가 0 이면 걸지 않고 읽지 않는다), 역할 ShadowMap(선택) · GBufferAlbedo(주입의 기록) · SourceColor(누적의 원본), 라이트 버퍼 · 그리드(t8 · t12). C++: FrameRecorder::executeVolumetricFogPass.
  */
 
-static const float kFogMinExtinction  = 1.0e-6f; // 나눗셈 보호 — σt 가 0 이면 rgb 도 0 이다
-static const float kSmokeEdgeSoftness = 0.25f;   // 연막 타원체 가장자리의 옅어지는 폭(SmokeCloudComponent 의 시야 적분과 같은 값)
-static const float kSmokeHoleSoftness = 0.5f;    // 구멍 가장자리 폭(반경에 대한 비율, SmokeHole::kEdgeSoftness)
-static const float kSmokeHoleHistory  = 0.5f;    // 구멍 근처 칸의 기록 비율 상한 — 0.9 대로 두면 구멍이 열 프레임 넘게 뭉개져 보인다
+static const float kFogMinExtinction  = 1.0e-6f;                // 나눗셈 보호 — σt 가 0 이면 rgb 도 0 이다
+static const float kSmokeEdgeSoftness = SW_SMOKE_EDGE_SOFTNESS; // 연막 타원체 가장자리의 옅어지는 폭(SmokeCloudComponent 의 시야 적분과 같은 정의)
+static const float kSmokeHoleSoftness = SW_SMOKE_HOLE_SOFTNESS; // 구멍 가장자리 폭(반경에 대한 비율, SmokeHole::computeClearance 와 같은 정의)
+static const float kSmokeHoleHistory  = 0.5f;                   // 구멍 근처 칸의 기록 비율 상한 — 0.9 대로 두면 구멍이 열 프레임 넘게 뭉개져 보인다
 
 SW_DECLARE_STRUCTURED_BUFFER( LocalFogVolumeData, g_SwLocalFogVolumes, SW_SLOT_PASS_SRV );
 
