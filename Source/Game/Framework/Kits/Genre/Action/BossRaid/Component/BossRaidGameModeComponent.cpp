@@ -4,6 +4,7 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/Time/WallClock.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
@@ -11,6 +12,8 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidCatalog.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 
 namespace sw
 {
@@ -18,7 +21,9 @@ namespace sw
     {
         struct BossRaidGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "BRAD" };
+            static constexpr FormatDesc  kStateFormat{ "BRAD" };
+            static constexpr const utf8* kProgressFile          = "bossraid.progress"; ///< 플랫폼 클라우드 저장의 파일 이름
+            static constexpr int64       kMillisecondsPerSecond = 1000;
 
             static int32 wrap( int32 value, int32 count ) { return count > 0 ? ( value % count + count ) % count : 0; }
 
@@ -67,6 +72,7 @@ namespace sw
         }
         _encounter = BossRaidEncounter{};
         _build.reset( *_pCatalog );
+        openProgress();
         _row        = 0;
         _gateIndex  = 0;
         _bPreparing = SW_TRUE;
@@ -119,7 +125,26 @@ namespace sw
         {
             case BossRaidRowKind::Gate:
             {
-                label.append( "관문 " ).append( _pCatalog->getGates()[static_cast<size_t>( _gateIndex )]._name.c_str() );
+                const BossRaidGateDef& gate = _pCatalog->getGates()[static_cast<size_t>( _gateIndex )];
+                label.append( "관문 " ).append( gate._name.c_str() );
+                switch ( _progress.getEntry( *_pCatalog, _gateIndex ) )
+                {
+                    case BossRaidEntry::Open:
+                    {
+                        label.append( _progress.isCleared( _gateIndex ) ? " (이번 주 보상 받음)" : "" );
+                        break;
+                    }
+                    case BossRaidEntry::ItemLevelTooLow:
+                    {
+                        label.append( " (아이템 레벨 " ).append( gate._requiredItemLevel ).append( " 필요)" );
+                        break;
+                    }
+                    case BossRaidEntry::PreviousGateNotCleared:
+                    {
+                        label.append( " (앞 관문을 먼저)" );
+                        break;
+                    }
+                }
                 break;
             }
             case BossRaidRowKind::Class:
@@ -222,8 +247,46 @@ namespace sw
             startRaid();
     }
 
+    void BossRaidGameModeComponent::openProgress()
+    {
+        using Internal = BossRaidGameModeComponentInternal;
+
+        _progress.reset( *_pCatalog );
+        _refusalCount                      = 0;
+        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
+        vector<uint8>               bytes;
+        const bool                  bSaved = pStats != nullptr && pStats->readProgressFile( Internal::kProgressFile, bytes );
+        if ( bSaved && _progress.fromText( string_view( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() ) ) == false )
+            SW_LOG_ERROR_ID( "BossRaid.ProgressRefused", "[BossRaid] 저장한 진행 '%#' 을 읽지 못해 처음부터 시작한다", Internal::kProgressFile );
+        _progress.advanceTo( *_pCatalog, WallClock::nowUnixMilliseconds().count() / Internal::kMillisecondsPerSecond );
+    }
+
+    void BossRaidGameModeComponent::saveProgress() const
+    {
+        const string                text   = _progress.toText();
+        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
+        const bool                  bSaved = pStats != nullptr && pStats->writeProgressFile( BossRaidGameModeComponentInternal::kProgressFile, vector<uint8>( text.begin(), text.end() ) );
+        if ( bSaved == false )
+            SW_LOG_WARNING_ID( "BossRaid.ProgressNotSaved", "[BossRaid] 진행을 저장하지 못했다 — 게임을 끄면 사라진다" );
+    }
+
+    void BossRaidGameModeComponent::resetProgress()
+    {
+        if ( hasRun() == false )
+            return;
+        _progress.reset( *_pCatalog );
+        _progress.advanceTo( *_pCatalog, WallClock::nowUnixMilliseconds().count() / BossRaidGameModeComponentInternal::kMillisecondsPerSecond );
+        saveProgress();
+    }
+
     void BossRaidGameModeComponent::startRaid()
     {
+        if ( _progress.getEntry( *_pCatalog, _gateIndex ) != BossRaidEntry::Open )
+        {
+            ++_refusalCount;
+            SW_LOG_INFO_ID( "BossRaid.EntryRefused", "[BossRaid] 관문 %# 의 입장 조건이 안 된다", _gateIndex );
+            return;
+        }
         if ( _encounter.start( *_pCatalog, *_pTrees, _build, _gateIndex, _seed ) == false )
         {
             SW_LOG_ERROR_ID( "BossRaid.RaidRefused", "[BossRaid] 관문 %# 을 열지 못했다(데이터 확인)", _gateIndex );
@@ -288,6 +351,8 @@ namespace sw
         if ( stage == BossRaidStage::Cleared || stage == BossRaidStage::Wiped )
         {
             SW_LOG_INFO_ID( "BossRaid.Result", "[BossRaid] %#", findResultLine().c_str() );
+            if ( stage == BossRaidStage::Cleared && _progress.settleClear( *_pCatalog, _gateIndex ) )
+                saveProgress();
             finishMatch( stage == BossRaidStage::Cleared ? MatchResult::Win : MatchResult::Lose );
         }
     }
@@ -345,6 +410,26 @@ namespace sw
     optional<int32> BossRaidGameModeComponent::findTripodCount() const
     {
         return hasRun() ? optional<int32>{ static_cast<int32>( _build.getTripods().size() ) } : nullopt;
+    }
+
+    optional<int32> BossRaidGameModeComponent::findGold() const
+    {
+        return hasRun() ? optional<int32>{ _progress.getGold() } : nullopt;
+    }
+
+    optional<int32> BossRaidGameModeComponent::findItemLevel() const
+    {
+        return hasRun() ? optional<int32>{ _progress.getItemLevel() } : nullopt;
+    }
+
+    optional<BossRaidEntry> BossRaidGameModeComponent::findEntry() const
+    {
+        return hasRun() ? optional<BossRaidEntry>{ _progress.getEntry( *_pCatalog, _gateIndex ) } : nullopt;
+    }
+
+    optional<int32> BossRaidGameModeComponent::findRefusalCount() const
+    {
+        return hasRun() ? optional<int32>{ _refusalCount } : nullopt;
     }
 
     void BossRaidGameModeComponent::serializeGameState( StateIO& io )

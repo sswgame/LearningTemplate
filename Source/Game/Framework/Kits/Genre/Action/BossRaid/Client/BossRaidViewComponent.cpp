@@ -293,7 +293,9 @@ namespace sw
             StringBuilder row;
             row.append( director.getRow() + 1 ).append( '/' ).append( static_cast<int32>( director.collectRows().size() ) ).append( "  " );
             row.append( director.findRowLabel( director.getRow() ).c_str() );
-            hud.setLines( string{ "출정 준비: 위아래로 칸, 좌우로 변경" }, row.toString(), string{} );
+            StringBuilder wallet;
+            wallet.append( "아이템 레벨 " ).append( director.findItemLevel().value_or( 0 ) ).append( "  골드 " ).append( director.findGold().value_or( 0 ) );
+            hud.setLines( string{ "출정 준비: 위아래로 칸, 좌우로 변경" }, row.toString(), wallet.toString() );
             return;
         }
 

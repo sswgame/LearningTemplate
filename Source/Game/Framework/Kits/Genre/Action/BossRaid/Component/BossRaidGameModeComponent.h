@@ -19,6 +19,7 @@
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidBuild.h"
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidEncounter.h"
+#include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidProgress.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/SkillTreeCatalog.h"
@@ -112,6 +113,17 @@ namespace sw
         optional<int32> findPlayerRank() const;
         FUNCTION( Watch = "BossRaid.Tripods", Tooltip = "Skill branch nodes picked" )
         optional<int32> findTripodCount() const;
+        FUNCTION( Watch = "BossRaid.Gold", Tooltip = "Gold earned from weekly gate rewards" )
+        optional<int32> findGold() const;
+        FUNCTION( Watch = "BossRaid.ItemLevel", Tooltip = "Party item level that gates require" )
+        optional<int32> findItemLevel() const;
+        FUNCTION( Watch = "BossRaid.Entry", Tooltip = "Whether the selected gate can be entered this week" )
+        optional<BossRaidEntry> findEntry() const;
+        FUNCTION( Watch = "BossRaid.Refusals", Tooltip = "Times a gate refused entry" )
+        optional<int32> findRefusalCount() const;
+
+        FUNCTION( DevCommand = "bossraid.reset", Tooltip = "Forget weekly clears, gold and item level" )
+        void resetProgress();
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -119,6 +131,9 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
+        /** @brief 저장한 진행을 읽고 이번 주로 넘깁니다. */
+        void openProgress();
+        void saveProgress() const;
         void startRaid();
         /** @brief 걸음 뒤의 일(소리 · 결과 로그 · 끝내기)을 합니다. */
         void settle( BossRaidStage before, int32 counterCount, int32 staggerCount );
@@ -146,7 +161,9 @@ namespace sw
         PROPERTY( CustomState )
         BossRaidBuild _build;
         PROPERTY( RuntimeState )
-        Countdown _autoPlayTimer{};
+        Countdown        _autoPlayTimer{};
+        BossRaidProgress _progress{}; ///< 판 상태가 아니라 저장 파일에 남는 누적 진행
+        int32            _refusalCount{ 0 };
         PROPERTY( CustomState )
         int32 _row;
         PROPERTY( CustomState )
