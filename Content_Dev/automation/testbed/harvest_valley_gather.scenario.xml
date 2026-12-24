@@ -71,6 +71,7 @@
 	<AdvanceGameTime hours="1"/>
 	<Action name="Farm.Interact"/>
 	<WaitUntil watch="FarmLife.ItemCount" target="fish_stew" equals="1" timeoutFrames="10"/>
+	<DevCommand line="farm.goto FarmGameMode bush"/> <!-- 부엌은 farm_gate 에서 3.3 m 라 대화 반경(3 m)에 가깝다. 마을 사람이 없는 곳에서 먹는다 -->
 	<DevCommand line="farm.hold FarmGameMode fish_stew"/>
 	<WaitUntil watch="FarmLife.HeldItem" is="fish_stew" timeoutFrames="10"/>
 	<Action name="Farm.Gift"/>
@@ -82,8 +83,9 @@
 	<DevCommand line="farm.goto FarmGameMode watering_can_upgrade"/>
 	<Action name="Farm.Interact"/>
 	<WaitUntil watch="FarmLife.ProjectsDone" equals="3" timeoutFrames="10"/>
-	<!-- 대장간 앞(X 10.5, Z -4.5)에서 밭까지 걸어 올라가 위를 본다 -->
-	<ActionAxis name="Move" y="1" holdTime="1.275"/>
+	<!-- 대장간 앞(X 10.5, Z -4.5)에서 밭까지 걸어 올라가 위를 본다. 대상 칸은 Z + 0.9 의 내림이라, 아래의 짧은 걸음 세 번(합 0.6 m 안팎)에도
+	     같은 줄에 남게 줄 1 의 앞쪽(Z + 0.9 = 1.15)에서 멈춘다 -->
+	<ActionAxis name="Move" y="1" holdTime="1.19"/>
 	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
 	<Action name="Farm.Use"/>
 	<WaitUntil watch="Farm.TilledCount" equals="1" timeoutFrames="60"/>
