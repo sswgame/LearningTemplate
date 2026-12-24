@@ -105,6 +105,7 @@ namespace sw
         PROPERTY( Transient )
         vector<ComponentHandle> _listSoldierScratch{};
 
+        PROPERTY( Transient )
         optional<int32> _arrButtonIndex[kButtonCount]{};
     };
 } // namespace sw
