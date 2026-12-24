@@ -3,6 +3,9 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
 #include "Game/Framework/Runtime/Gameplay/Arcana/ArcanaComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -10,6 +13,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestArcana )
 
@@ -73,6 +77,38 @@ SW_TEST_CASE( ArcanaTest, BrewSpendsIngredientsAndRevealsSharedEffect )
     SW_EXPECT_EQ( pArcana->getRevealedCount(), 2.0f );
     SW_EXPECT_TRUE( pArcana->taste( bag, hashed_string( "moonbell" ) ) );
     SW_EXPECT_EQ( pArcana->getRevealedCount(), 3.0f );
+}
+
+SW_TEST_CASE( ArcanaTest, DrinkAppliesTheEffectAndSpendsThePotion )
+{
+    ItemCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCatalogXML, "ArcanaTest" ) );
+    AbilityCatalog abilities;
+    SW_REQUIRE_TRUE( abilities.loadFromDetachedText( R"(<AbilityCatalog>
+  <AbilityEffect id="GE_PotionVigor" durationPolicy="Instant"><Modifier attribute="Mana" op="Add" magnitude="30"/></AbilityEffect>
+</AbilityCatalog>)",
+                                                     "ArcanaTest" ) );
+    GameObjectManager manager;
+    GameObject* const pMage   = manager.createGameObject( hashed_string( "Mage" ) );
+    ArcanaComponent*  pArcana = pMage->addComponent<ArcanaComponent>();
+    ArcanaPotion      potion;
+    potion._effect      = hashed_string( "vigor" );
+    potion._item        = hashed_string( "potion" );
+    potion._drinkEffect = hashed_string( "GE_PotionVigor" );
+    pArcana->addPotion( potion );
+    Inventory bag{ catalog, 8 };
+    (void)bag.addItem( hashed_string( "potion" ), 1 );
+    // 걸 곳이 없으면 물약을 쓰지 않는다.
+    SW_EXPECT_FALSE( pArcana->drink( bag, hashed_string( "potion" ) ) );
+    SW_EXPECT_EQ( bag.getItemCount( hashed_string( "potion" ) ), 1 );
+
+    AbilitySystemComponent* const pAbility = pMage->addComponent<AbilitySystemComponent>();
+    pAbility->setCatalog( &abilities );
+    (void)pAbility->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() );
+    (void)pAbility->setAttributeBaseValue( CombatAttributes::mana(), 10.0f );
+    SW_EXPECT_TRUE( pArcana->drink( bag, hashed_string( "potion" ) ) );
+    SW_EXPECT_EQ( bag.getItemCount( hashed_string( "potion" ) ), 0 );
+    SW_EXPECT_NEAR( 40.0f, pAbility->getAttributeBaseValue( CombatAttributes::mana() ).value_or( 0.0f ), 0.01f );
 }
 
 SW_TEST_CASE( ArcanaTest, EnchantNeedsDisenchantedKnowledgeAndSoulGem )

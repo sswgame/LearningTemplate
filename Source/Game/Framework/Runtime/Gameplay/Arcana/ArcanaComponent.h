@@ -39,6 +39,8 @@ namespace sw
         hashed_string _effect{};
         PROPERTY( Required, Tooltip = "Item id of the potion" )
         hashed_string _item{};
+        PROPERTY( Tooltip = "AbilityEffect applied to the drinker; empty = the potion cannot be drunk" )
+        hashed_string _drinkEffect{};
     };
 
     /** @brief 마법 하나입니다. `_sourceItem` 을 분해하면 배우고, 장비에는 부옵션 `_stat` 으로 걸립니다. */
@@ -128,6 +130,8 @@ namespace sw
         bool brew( Inventory& bag, const hashed_string& first, const hashed_string& second );
         /** @brief 재료 하나를 먹어 첫 효과를 알아냅니다. */
         bool taste( Inventory& bag, const hashed_string& item );
+        /** @brief 물약 @p item 하나를 마셔 그 이펙트를 자신의 `AbilitySystemComponent` 에 겁니다. 효과가 없는 물약이거나 걸 곳이 없으면 false 이고 아무것도 쓰지 않습니다. */
+        bool drink( Inventory& bag, const hashed_string& item );
         /** @brief 마법 물건 @p item 하나를 없애고 그 마법을 배웁니다. 이미 배웠으면 false 입니다. */
         bool disenchant( Inventory& bag, const hashed_string& item );
         /** @brief 배운 마법을 가방의 장비 @p item 에 영혼석 @p gem 을 써서 겁니다. */

@@ -50,4 +50,9 @@
 	<DevCommand line="dialogue.choose Altar 9"/>
 	<WaitUntil watch="Arcana.Enchanted" target="Player" equals="1" timeoutFrames="30"/>
 	<Expect watch="Inventory.ItemCount" target="Player" key="soul_gem_common" equals="0"/>
+
+	<!-- ⑺ 활력 물약을 마신다: 마나 63.7 → 93.7, 물약은 없어진다. -->
+	<DevCommand line="dialogue.choose Altar 10"/>
+	<WaitUntil watch="Ability.Attribute" target="Player" key="Mana" near="93.7" tolerance="0.3" timeoutFrames="30"/>
+	<Expect watch="Inventory.ItemCount" target="Player" key="potion_vigor" equals="0"/>
 </Scenario>

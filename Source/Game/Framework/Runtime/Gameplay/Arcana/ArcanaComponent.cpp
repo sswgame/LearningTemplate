@@ -15,6 +15,8 @@
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
@@ -94,6 +96,12 @@ namespace sw
                 { return arcana.taste( bag, params._item ); } );
             }
 
+            static ActionResult runDrink( ActionContext& context, const ArcanaItemActionParams& params )
+            {
+                return runOnBag( context, [&params]( ArcanaComponent& arcana, Inventory& bag )
+                { return arcana.drink( bag, params._item ); } );
+            }
+
             static ActionResult runDisenchant( ActionContext& context, const ArcanaItemActionParams& params )
             {
                 return runOnBag( context, [&params]( ArcanaComponent& arcana, Inventory& bag )
@@ -110,6 +118,7 @@ namespace sw
         SW_GAME_ACTION( ArcanaTakeSupplies, "arcana.takeSupplies", EmptyParams, &ArcanaComponentInternal::runTakeSupplies );
         SW_GAME_ACTION( ArcanaBrew, "arcana.brew", ArcanaBrewActionParams, &ArcanaComponentInternal::runBrew );
         SW_GAME_ACTION( ArcanaTaste, "arcana.taste", ArcanaItemActionParams, &ArcanaComponentInternal::runTaste );
+        SW_GAME_ACTION( ArcanaDrink, "arcana.drink", ArcanaItemActionParams, &ArcanaComponentInternal::runDrink );
         SW_GAME_ACTION( ArcanaDisenchant, "arcana.disenchant", ArcanaItemActionParams, &ArcanaComponentInternal::runDisenchant );
         SW_GAME_ACTION( ArcanaEnchant, "arcana.enchant", ArcanaEnchantActionParams, &ArcanaComponentInternal::runEnchant );
     } // namespace
@@ -174,6 +183,21 @@ namespace sw
         if ( bKnown == false || bag.consumeItem( item, 1 ) == false )
             return false;
         reveal( item, pIngredient->_listEffect.front() );
+        return true;
+    }
+
+    bool ArcanaComponent::drink( Inventory& bag, const hashed_string& item )
+    {
+        const ArcanaPotion* const     pPotion = VectorUtil::findBy<&ArcanaPotion::_item>( _listPotion, item );
+        AbilitySystemComponent* const pCaster = getOwner().getComponent<AbilitySystemComponent>();
+        const bool                    bHasUse = pPotion != nullptr && pPotion->_drinkEffect.empty() == false;
+        if ( bHasUse == false || pCaster == nullptr )
+            return false;
+        // 걸 수 있는 것을 먼저 확인한다 — 카탈로그에 없는 이펙트에 물약을 잃지 않는다.
+        const AbilityEffectSpec effect = pCaster->makeOutgoingSpecByID( pPotion->_drinkEffect );
+        if ( effect.isValid() == false || bag.consumeItem( item, 1 ) == false )
+            return false;
+        (void)pCaster->applyGameplayEffectSpecToTarget( effect, pCaster ); // 틱 중이면 미뤄 걸려 핸들이 없다
         return true;
     }
 

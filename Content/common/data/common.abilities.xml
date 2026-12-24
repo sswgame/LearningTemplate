@@ -84,6 +84,10 @@
   </AbilityEffect>
 
   <!-- 주문 조합(SpellbookComponent) — 크기는 만든 주문이 SetByCaller 로 넣고, 지속 효과의 시간은 주문이 덮는다. 마나는 Data.Mana(음수)로 뺀다. -->
+  <!-- 연금 물약 — 마신 값은 여기서 정한다(ArcanaPotion 의 drinkEffect 가 가리킨다) -->
+  <AbilityEffect id="GE_PotionVigor" durationPolicy="Instant">
+    <Modifier attribute="Mana" op="Add" magnitude="30"/>
+  </AbilityEffect>
   <AbilityEffect id="GE_SpellManaCost" durationPolicy="Instant">
     <Modifier attribute="Mana" op="Add" source="SetByCaller" name="Data.Mana"/>
   </AbilityEffect>
