@@ -68,7 +68,7 @@
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
 				<_listComponent>
 					<MonsterCollectorGameModeComponent _localID="10936037393071947912"
-					                                   _elementChart="guid:5173e28da92f4761b80d5c26a16e1f75"
+					                                   _elementChart="guid:3bfe8629c189f66bac7263017ff470aa"
 					                                   _starterLevel="10"
 					                                   _boxCapacity="30"
 					                                   _area="glade"

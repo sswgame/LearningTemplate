@@ -21,6 +21,7 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/JRPGBattle.h"
@@ -29,6 +30,7 @@
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
+#include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
 #include "Game/Framework/Runtime/Character/Input/TimingJudge.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
@@ -247,6 +249,8 @@ namespace sw
         float32 _useRadius{ 1.0f };
         PROPERTY( Category = "Trail", DisplayName = "Step Length", Tooltip = "Distance walked per encounter step", Min = 0.1, Units = m )
         float32 _stepLength{ 1.0f };
+        PROPERTY( Category = "Battle", DisplayName = "Element Chart", Tooltip = "Affinity table that decides enemy weakness and resistance (required)" )
+        AssetRef<ElementChart> _elementChart;
         PROPERTY( Category = "Battle", DisplayName = "Battle Settings" )
         JRPGBattleRules _battleSettings{};
         PROPERTY( Category = "Timing", DisplayName = "Timing Windows", Tooltip = "Windows that count as a timed hit or block; empty = rounds run without timing" )
@@ -292,8 +296,9 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Rest Sound" )
         hashed_string _restSound;
 
-        BoundAssetRef<JRPGCatalog> _pCatalog;
-        BoundAssetRef<ItemCatalog> _pItemCatalog;
+        BoundAssetRef<JRPGCatalog>  _pCatalog;
+        BoundAssetRef<ItemCatalog>  _pItemCatalog;
+        BoundAssetRef<ElementChart> _pChart;
         PROPERTY( CustomState )
         optional<Inventory> _bag; ///< 이 판의 가방(파티가 빌린다). 판을 열 때 만든다 — 판이 있으면 가방도 있다
         PROPERTY( Transient )

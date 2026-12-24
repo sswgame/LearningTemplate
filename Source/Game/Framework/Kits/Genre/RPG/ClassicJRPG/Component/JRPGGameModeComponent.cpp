@@ -28,6 +28,7 @@ namespace sw
         : MatchGameModeComponent{ owner }
         , _pCatalog{}
         , _pItemCatalog{}
+        , _pChart{}
         , _bag{}
         , _judge{}
         , _run{}
@@ -126,7 +127,8 @@ namespace sw
     bool JRPGGameModeComponent::startGame()
     {
         _run.reset(); // 열지 못하면 열리지 않은 판으로 남는다
-        if ( acquireBoundCatalog( _pCatalog ) == false || acquireBoundCatalog( _pItemCatalog ) == false )
+        const bool bCatalogsBound = acquireBoundCatalog( _pCatalog ) && acquireBoundCatalog( _pItemCatalog );
+        if ( bCatalogsBound == false || acquireRequired( _elementChart.path(), _pChart ) == false )
             return false;
         if ( validateSetup() == false )
             return false;
@@ -137,7 +139,7 @@ namespace sw
         _wallet.clear();
         if ( _startGold > 0 )
             _wallet.add( Wallet::getDefaultCurrency(), _startGold );
-        _run.emplace( std::move( *party ), JRPGEncounterWalker{ *_pCatalog, _seed }, JRPGBattle{ *_pCatalog, _judge, _battleSettings, _seed } );
+        _run.emplace( std::move( *party ), JRPGEncounterWalker{ *_pCatalog, _seed }, JRPGBattle{ *_pCatalog, *_pChart, _judge, _battleSettings, _seed } );
         _run->_walker.restartGrace(); // 첫 걸음에 조우하지 않는다
         _playerPosition = _startPosition;
         _commandMove    = float2{ 0.0f, 0.0f };
@@ -466,7 +468,7 @@ namespace sw
         _stride.reset();
         ++_battleCount;
         JRPGRun& run = requireRun();
-        run._battle  = JRPGBattle{ *_pCatalog, _judge, _battleSettings, DeterministicRandom32::deriveSeed( _seed, static_cast<uint32>( _battleCount ) ) };
+        run._battle  = JRPGBattle{ *_pCatalog, *_pChart, _judge, _battleSettings, DeterministicRandom32::deriveSeed( _seed, static_cast<uint32>( _battleCount ) ) };
         if ( run._battle.start( run._party, listEnemyID ) == false )
             return; // 까닭은 전투가 남겼다
         _bBossBattle   = bBoss ? SW_TRUE : SW_FALSE;
@@ -689,7 +691,7 @@ namespace sw
         {
             // 규칙 상태는 같은 카탈로그로 새로 만들어 읽고 끝까지 맞을 때만 갈아 끼운다(`StateIO::valueInitialized` 는 기본 생성을 요구해 못 쓴다).
             optional<JRPGRun> made;
-            made.emplace( JRPGParty{ *_pCatalog, *_pItemCatalog, *_bag, _wallet }, JRPGEncounterWalker{ *_pCatalog, _seed }, JRPGBattle{ *_pCatalog, _judge, _battleSettings, _seed } );
+            made.emplace( JRPGParty{ *_pCatalog, *_pItemCatalog, *_bag, _wallet }, JRPGEncounterWalker{ *_pCatalog, _seed }, JRPGBattle{ *_pCatalog, *_pChart, _judge, _battleSettings, _seed } );
             io.value( made->_party );
             io.value( made->_walker );
             if ( bInBattle )

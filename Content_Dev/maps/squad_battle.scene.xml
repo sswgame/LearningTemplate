@@ -50,7 +50,7 @@
 						</_listInputLayer>
 					</PawnComponent>
 					<ReputationComponent _localID="11873402516690285731" _componentName="ReputationComponent" _bActive="true" _bOpenAtBeginPlay="true" _catalogPath="guid:f3b7a9d04c1e4f8692ae5d70b8c41e3a" />
-					<SquadBattleDemoComponent _localID="7315546122093884602" _weaponPath="dev/data/squad_battle.weapons.xml" _projectilePath="dev/data/squad_battle.projectiles.xml" _elementPath="dev/data/squad_battle.elementchart.xml" _boonPath="dev/data/squad_battle.runupgrades.xml" _guildTimeLimit="3" _guildBossScale="10" _seed="7" _portraitObject="9">
+					<SquadBattleDemoComponent _localID="7315546122093884602" _weaponPath="dev/data/squad_battle.weapons.xml" _projectilePath="dev/data/squad_battle.projectiles.xml" _elementPath="common/data/combat.elementchart.xml" _boonPath="dev/data/squad_battle.runupgrades.xml" _guildTimeLimit="3" _guildBossScale="10" _seed="7" _portraitObject="9">
 						<_setup _bossAttack="10" _bossAttackInterval="2" _distance="20" _fullBurstDuration="10" _fullBurstScale="1.5" _levelBonus="0.02" _syncTopCount="3">
 							<_listMember>
 								<SquadMemberDef _id="vela" _weaponID="squad_rifle" _element="Fire" _company="Aster" _level="10" _burstStage="1" _coverHP="60" _memberHP="100" />

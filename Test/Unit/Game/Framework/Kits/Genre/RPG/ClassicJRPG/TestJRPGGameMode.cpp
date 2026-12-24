@@ -15,6 +15,7 @@
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
@@ -84,6 +85,8 @@ namespace
   <_listBoss><item>hollow</item></_listBoss>
 </JRPGGameModeComponent>)";
 
+    constexpr const utf8* kJRPGChartXML = R"(<ElementChart><Element id="Sword"/></ElementChart>)";
+
     constexpr const utf8* kJRPGItemXML = R"(<ItemCatalog>
   <Item id="blade" slot="Weapon"><Stats attack="20"/></Item>
   <Item id="tome"/>
@@ -143,15 +146,21 @@ namespace
         GameObjectManager      _manager;
         JRPGGameModeComponent* _pGameMode{ nullptr };
 
-        [[nodiscard]] bool initialize( const utf8* pSceneXML = kJRPGSceneXML )
+        /** @brief 상성표는 임시 도메인의 파일이다(`domain` 은 테스트마다 하나 — 두 디렉터가 같이 쓴다). */
+        [[nodiscard]] bool initialize( const test::ScopedScratchDomain& domain, const utf8* pSceneXML = kJRPGSceneXML )
         {
+            if ( FileUtil::writeFile( domain.makeDiskPath( "types.elementchart.xml" ), kJRPGChartXML ).has_value() == false )
+                return false;
             const bool bCatalogBound = _catalog.loadFromDetachedText( kJRPGGameModeXML, "JRPGGameModeTest" ) && _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) && _scope.registerBorrowed<const JRPGCatalog>( &_catalog );
             if ( bCatalogBound == false )
                 return false;
             if ( _itemCatalog.loadFromDetachedText( kJRPGItemXML, "JRPGGameModeTest" ) == false || _scope.registerBorrowed<const ItemCatalog>( &_itemCatalog ) == false )
                 return false;
             _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<JRPGGameModeComponent>();
-            return _pGameMode != nullptr && XMLSerializer::deserialize( _pGameMode, *JRPGGameModeComponent::StaticType(), pSceneXML ).isRead();
+            StringBuilder<constant::buffer::kMax4096> sceneText;
+            sceneText.appendFormat( "<JRPGGameModeComponent _elementChart=\"%#\" %#", test::ScopedScratchDomain::makeID( "types.elementchart.xml" ).str(),
+                                    pSceneXML + string_view( "<JRPGGameModeComponent " ).size() );
+            return _pGameMode != nullptr && XMLSerializer::deserialize( _pGameMode, *JRPGGameModeComponent::StaticType(), sceneText.view() ).isRead();
         }
 
         /** @brief 판을 열고 빈 프레임 하나를 돌립니다(첫 프레임은 틱 그룹을 옮기는 일이 든다). */
@@ -240,8 +249,9 @@ SW_TEST_CASE( JRPGGameModeTest, TrailWithoutSceneDataDoesNotOpen )
 /** @brief [JRPGGameModeTest] 유예 걸음 뒤의 걸음이 전투를 열고, 멤버마다 명령 하나 뒤에 라운드가 돌아 이기면 보상을 받고 다시 걷는다 */
 SW_TEST_CASE( JRPGGameModeTest, StepEncounterRunsOneRoundPerPartyAndPaysRewards )
 {
+    const test::ScopedScratchDomain domain;
     JRPGGameModeFixture fixture;
-    SW_REQUIRE_TRUE( fixture.initialize() );
+    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
     game::ScopedGameScope scopedScope( fixture._scope );
     fixture.beginPlay();
     SW_REQUIRE_TRUE( fixture._pGameMode->isStarted() );
@@ -269,8 +279,9 @@ SW_TEST_CASE( JRPGGameModeTest, StepEncounterRunsOneRoundPerPartyAndPaysRewards 
 /** @brief [JRPGGameModeTest] 길 끝에 닿으면 보스전이 열리고 도망칠 수 없으며, 이기면 승리로 끝난다 */
 SW_TEST_CASE( JRPGGameModeTest, ReachingTheGoalOpensTheBossBattleToVictory )
 {
+    const test::ScopedScratchDomain domain;
     JRPGGameModeFixture fixture;
-    SW_REQUIRE_TRUE( fixture.initialize() );
+    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
     game::ScopedGameScope scopedScope( fixture._scope );
     fixture.beginPlay();
     fixture.walkEast( 8 ); // 4 m — 첫 조우
@@ -291,8 +302,9 @@ SW_TEST_CASE( JRPGGameModeTest, ReachingTheGoalOpensTheBossBattleToVictory )
 /** @brief [JRPGGameModeTest] 전투 중의 상태를 새 디렉터에 복원하면 같은 단계 · 멤버 · 적으로 이어지고, 잘린 바이트는 거절해 판이 그대로다 */
 SW_TEST_CASE( JRPGGameModeTest, BattleStateSurvivesARoundTrip )
 {
+    const test::ScopedScratchDomain domain;
     JRPGGameModeFixture source;
-    SW_REQUIRE_TRUE( source.initialize() );
+    SW_REQUIRE_TRUE( source.initialize( domain ) );
     game::ScopedGameScope scopedScope( source._scope );
     source.beginPlay();
     source.walkEast( 8 );
@@ -302,7 +314,7 @@ SW_TEST_CASE( JRPGGameModeTest, BattleStateSurvivesARoundTrip )
     vector<uint8> bytes( state.getData(), state.getData() + state.getSize() );
 
     JRPGGameModeFixture restored;
-    SW_REQUIRE_TRUE( restored.initialize() );
+    SW_REQUIRE_TRUE( restored.initialize( domain ) );
     restored.beginPlay();
     vector<uint8> truncated( bytes.begin(), bytes.end() - 4 );
     SW_EXPECT_LOG( "ComponentStateCodec.SavedStateUnreadable" );
@@ -323,8 +335,9 @@ SW_TEST_CASE( JRPGGameModeTest, BattleStateSurvivesARoundTrip )
 /** @brief [JRPGGameModeTest] 창이 있는 판은 공격마다 · 막기에 한 번 누를 때를 기다리고, 누를 때에 누른 공격은 한 번 더 친다 — 놓친 누름은 세지 않는다 */
 SW_TEST_CASE( JRPGGameModeTest, TimedPressStrikesTwiceAndAMissedPressDoesNot )
 {
+    const test::ScopedScratchDomain domain;
     JRPGGameModeFixture fixture;
-    SW_REQUIRE_TRUE( fixture.initialize( kJRPGFullSceneXML ) );
+    SW_REQUIRE_TRUE( fixture.initialize( domain, kJRPGFullSceneXML ) );
     game::ScopedGameScope scopedScope( fixture._scope );
     fixture.beginPlay();
     fixture.walkEast( 8 );
@@ -357,8 +370,9 @@ SW_TEST_CASE( JRPGGameModeTest, TimedPressStrikesTwiceAndAMissedPressDoesNot )
 /** @brief [JRPGGameModeTest] 가방의 검은 첫 멤버의 빈 무기 칸으로 가 공격력을 올리고, 쉼터에서는 책을 가진 멤버가 전직한다 — 낄 것이 없거나 쉼터 밖이면 거절한다 */
 SW_TEST_CASE( JRPGGameModeTest, GearRaisesAttackAndTheInnChangesClass )
 {
+    const test::ScopedScratchDomain domain;
     JRPGGameModeFixture fixture;
-    SW_REQUIRE_TRUE( fixture.initialize( kJRPGFullSceneXML ) );
+    SW_REQUIRE_TRUE( fixture.initialize( domain, kJRPGFullSceneXML ) );
     game::ScopedGameScope scopedScope( fixture._scope );
     fixture.beginPlay();
     SW_REQUIRE_TRUE( fixture._pGameMode->isStarted() );
@@ -379,8 +393,9 @@ SW_TEST_CASE( JRPGGameModeTest, GearRaisesAttackAndTheInnChangesClass )
 /** @brief [JRPGGameModeTest] 낀 장비 · 타이밍 단계의 누름이 저장을 거쳐 이어진다 */
 SW_TEST_CASE( JRPGGameModeTest, GearAndTimingSurviveARoundTrip )
 {
+    const test::ScopedScratchDomain domain;
     JRPGGameModeFixture source;
-    SW_REQUIRE_TRUE( source.initialize( kJRPGFullSceneXML ) );
+    SW_REQUIRE_TRUE( source.initialize( domain, kJRPGFullSceneXML ) );
     game::ScopedGameScope scopedScope( source._scope );
     source.beginPlay();
     SW_REQUIRE_TRUE( source._pGameMode->submitEquip() );
@@ -393,7 +408,7 @@ SW_TEST_CASE( JRPGGameModeTest, GearAndTimingSurviveARoundTrip )
     source._pGameMode->writeState( state );
 
     JRPGGameModeFixture restored;
-    SW_REQUIRE_TRUE( restored.initialize( kJRPGFullSceneXML ) );
+    SW_REQUIRE_TRUE( restored.initialize( domain, kJRPGFullSceneXML ) );
     restored.beginPlay();
     sw::ComponentStateCodec::restoreComponent( *restored._pGameMode, vector<uint8>( state.getData(), state.getData() + state.getSize() ) );
     SW_REQUIRE_EQUAL( JRPGGamePhase::Timing, restored._pGameMode->getPhase() );
@@ -406,8 +421,9 @@ SW_TEST_CASE( JRPGGameModeTest, GearAndTimingSurviveARoundTrip )
 /** @brief [JRPGGameModeTest] 자동 플레이는 장비를 끼고 조우 · 타이밍 · 보스를 플레이어와 같은 명령으로 넘어 이긴다 */
 SW_TEST_CASE( JRPGGameModeTest, AutoPlayWinsTheTrail )
 {
+    const test::ScopedScratchDomain domain;
     JRPGGameModeFixture fixture;
-    SW_REQUIRE_TRUE( fixture.initialize( kJRPGFullSceneXML ) );
+    SW_REQUIRE_TRUE( fixture.initialize( domain, kJRPGFullSceneXML ) );
     game::ScopedGameScope scopedScope( fixture._scope );
     SW_REQUIRE_TRUE( XMLSerializer::deserialize( fixture._pGameMode, *JRPGGameModeComponent::StaticType(), R"(<JRPGGameModeComponent _bAutoPlay="true" _hurtSound="JRPGHurt" _encounterSound="JRPGEncounter" _healSound="JRPGHeal" _levelUpSound="JRPGLevelUp" _equipSound="JRPGEquip" _learnedSound="JRPGLearned" _classChangeSound="JRPGClassChange" _restSound="JRPGRest" _wonSound="JRPGWon" _lostSound="JRPGLost">
   <_arrEventSound>
@@ -459,8 +475,9 @@ SW_TEST_CASE( JRPGGameModeTest, AutoPlayWinsTheTrail )
 /** @brief [JRPGGameModeTest] 합동기는 콤보 포인트가 모이면 쓸 수 있고, 참여 멤버의 라운드 행동을 대신해 한 번에 라운드를 돌린다 — 포인트가 모자라거나 합동기를 정하지 않은 판은 거절한다 */
 SW_TEST_CASE( JRPGGameModeTest, ComboNeedsPointsAndReplacesTheParticipantsRound )
 {
+    const test::ScopedScratchDomain domain;
     JRPGGameModeFixture fixture;
-    SW_REQUIRE_TRUE( fixture.initialize() );
+    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
     fixture.setCombo( "duo" );
     game::ScopedGameScope scopedScope( fixture._scope );
     fixture.beginPlay();
@@ -482,8 +499,9 @@ SW_TEST_CASE( JRPGGameModeTest, ComboNeedsPointsAndReplacesTheParticipantsRound 
 /** @brief [JRPGGameModeTest] 합동기를 정하지 않은 판은 합동기 명령을 받지 않는다 */
 SW_TEST_CASE( JRPGGameModeTest, ComboIsRefusedWhenTheTrailNamesNone )
 {
+    const test::ScopedScratchDomain domain;
     JRPGGameModeFixture fixture;
-    SW_REQUIRE_TRUE( fixture.initialize() );
+    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
     game::ScopedGameScope scopedScope( fixture._scope );
     fixture.beginPlay();
     fixture.walkEast( 8 );
@@ -497,8 +515,9 @@ SW_TEST_CASE( JRPGGameModeTest, ComboIsRefusedWhenTheTrailNamesNone )
 SW_TEST_CASE( JRPGGameModeTest, TrailWithAnUnknownComboDoesNotOpen )
 {
     SW_EXPECT_LOG( "JRPG.UnknownCombo" );
+    const test::ScopedScratchDomain domain;
     JRPGGameModeFixture fixture;
-    SW_REQUIRE_TRUE( fixture.initialize() );
+    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
     fixture.setCombo( "nope" );
     game::ScopedGameScope scopedScope( fixture._scope );
     fixture.beginPlay();
@@ -509,8 +528,9 @@ SW_TEST_CASE( JRPGGameModeTest, TrailWithAnUnknownComboDoesNotOpen )
 /** @brief [JRPGGameModeTest] 직업이 적은 비급은 멤버가 처음 들어올 때와 전직할 때 익히고, 비급의 첫 초식은 숙련 0 에서 연다 */
 SW_TEST_CASE( JRPGGameModeTest, ClassManualIsLearnedAtJoinAndAtClassChange )
 {
+    const test::ScopedScratchDomain domain;
     JRPGGameModeFixture fixture;
-    SW_REQUIRE_TRUE( fixture.initialize( kJRPGFullSceneXML ) );
+    SW_REQUIRE_TRUE( fixture.initialize( domain, kJRPGFullSceneXML ) );
     game::ScopedGameScope scopedScope( fixture._scope );
     fixture.beginPlay();
     SW_REQUIRE_TRUE( fixture._pGameMode->isStarted() );
