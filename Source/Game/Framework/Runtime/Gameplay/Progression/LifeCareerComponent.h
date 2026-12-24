@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -111,6 +112,9 @@ namespace sw
         /** @brief 근무 기분(0..1)입니다. 같은 오브젝트의 `NeedsComponent` 에서 가장 낮은 욕구 비율이고 욕구가 없으면 1 입니다. */
         FUNCTION( Watch = "Career.Mood", Tooltip = "Lowest need ratio of the worker (1 without needs); scales the performance of a shift" )
         float32 getMood() const;
+        /** @brief HUD 한 줄입니다(단계 · 세대 · 직업 · 직급 · 성과). 직업이 없으면 `NO JOB` 입니다. */
+        FUNCTION( Watch = "Career.Summary", Tooltip = "Stage, generation and job as one HUD line" )
+        string makeSummary() const;
 
     private:
         const LifeCareerDef* findCareer() const;

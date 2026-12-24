@@ -9,12 +9,14 @@
 	<WaitUntil watch="Object.Exists" target="Villager.pierre" equals="1" timeoutFrames="60"/>
 	<Expect watch="Career.Stage" is="YoungAdult"/>
 	<Expect watch="Career.Level" equals="0"/>
+	<Expect watch="Career.Summary" is="YoungAdult G1  NO JOB"/> <!-- 밭 HUD 의 직업 줄 -->
 
 	<Action name="Farm.Career"/>
 	<WaitUntil watch="Career.Level" equals="1" timeoutFrames="10"/>
 	<Action name="Farm.Shift"/>
 	<WaitUntil watch="Career.Earned" equals="40" timeoutFrames="10"/>
 	<Expect watch="Career.Performance" equals="80"/>
+	<Expect watch="Career.Summary" is="YoungAdult G1  forager Lv1 80/100"/>
 	<Expect watch="Career.Mood" atMost="0.75"/> <!-- 근무가 기력 30 · 배고픔 20 을 쓴다 -->
 
 	<AdvanceGameTime hours="24"/>

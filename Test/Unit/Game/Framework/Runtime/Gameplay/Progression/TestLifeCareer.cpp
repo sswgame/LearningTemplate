@@ -56,6 +56,7 @@ SW_TEST_CASE( LifeCareerTest, ShiftsBuildPerformanceAndPromote )
     SW_EXPECT_EQ( life.getCareerLevel(), 2 );
     SW_EXPECT_EQ( life.getPerformance(), LifeCareerComponent::kStartPerformance );
     SW_EXPECT_EQ( life.getEarned(), 20 );
+    SW_EXPECT_TRUE( life.makeSummary() == "Adult G1  cook Lv2 50/100" );
 }
 
 SW_TEST_CASE( LifeCareerTest, AgingRetiresAndEnds )

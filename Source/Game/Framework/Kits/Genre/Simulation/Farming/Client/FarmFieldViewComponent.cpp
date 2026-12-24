@@ -37,6 +37,7 @@
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/MaterialTintCache.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/LifeCareerComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -296,7 +297,11 @@ namespace sw
 
         StringBuilder                          choice;
         StringBuilder                          dialogue;
-        const FarmLifeGameModeComponent* const pLife = director.getOwner().getComponent<FarmLifeGameModeComponent>();
+        const GameObject* const                pPlayer = director.findPlayerState();
+        const LifeCareerComponent* const       pCareer = pPlayer != nullptr ? pPlayer->getComponent<LifeCareerComponent>() : nullptr;
+        const FarmLifeGameModeComponent* const pLife   = director.getOwner().getComponent<FarmLifeGameModeComponent>();
+        if ( pCareer != nullptr )
+            choice.append( pCareer->makeSummary().c_str() ).append( "  " );
         if ( pLife != nullptr )
         {
             const hashed_string held = pLife->getHeldItem();

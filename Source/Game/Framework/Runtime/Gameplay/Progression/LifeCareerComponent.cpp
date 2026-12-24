@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
@@ -78,6 +79,17 @@ namespace sw
     {
         const NeedsComponent* const pNeeds = getOwner().getComponent<NeedsComponent>();
         return pNeeds != nullptr ? pNeeds->getLowestRatio() : 1.0f;
+    }
+
+    string LifeCareerComponent::makeSummary() const
+    {
+        StringBuilder line;
+        line.append( getStageName().c_str() ).append( " G" ).append( _generation );
+        if ( _career.empty() )
+            line.append( "  NO JOB" );
+        else
+            line.append( "  " ).append( _career.c_str() ).append( " Lv" ).append( getCareerLevel() ).append( " " ).append( _performance ).append( "/" ).append( kFullPerformance );
+        return line.toString();
     }
 
     int32 LifeCareerComponent::advanceDay( int32 day )
