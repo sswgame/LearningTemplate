@@ -286,6 +286,39 @@ SW_TEST_CASE( SceneLinkSubsystemTest, EnvironmentFollowsViewerWithoutLinks )
     SW_EXPECT_FALSE( pSun->isActiveSelf() );
 }
 
+/** @brief [SceneLinkSubsystemTest] 링크 없이 연 세계에 적은 배속은 그 하위 레벨이 서 있는 동안 소속 오브젝트의 시계에 걸린다 */
+SW_TEST_CASE( SceneLinkSubsystemTest, DeclaredWorldScaleFollowsTheSubLevel )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+    Util::writeScenes( domain, "Seamless" );
+    SceneDocument host{};
+    SW_REQUIRE_TRUE( host.load( test::ScopedScratchDomain::makeID( "host.scene.xml" ), SerializeFormat::XML ) );
+    Scene scene{ "Host" };
+    SW_REQUIRE_TRUE( scene.instantiate( host ) );
+    GameObjectManager&                      objects   = *scene.getObjectManager();
+    SceneLinkSubsystem&                     links     = objects.getSubsystem<SceneLinkSubsystem>();
+    SceneSubLevelSubsystem&                 subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+    const SceneSubLevelSubsystem::Placement placement{ float3{ 0.0f, 0.0f, 500.0f }, float3{} };
+    SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Domain_1", test::ScopedScratchDomain::makeID( "annex.scene.xml" ).str(), placement ) );
+    Util::step( scene );
+    Util::step( scene );
+    GameObject* pViewer = objects.findGameObjectByName( hashed_string( "Viewer" ) );
+    SW_REQUIRE_NOT_NULL( pViewer );
+    SceneWorldMemberComponent::assign( *pViewer, "Domain_1" );
+    objects.mergePendingAdds();
+
+    links.setWorldTimeScale( "Domain_1", 0.5f );
+    Util::step( scene );
+    SW_EXPECT_NEAR( 0.5f, pViewer->computeTimeScale(), 1.0e-3f );
+
+    SW_REQUIRE_TRUE( subLevels.removeSubLevel( "Domain_1" ) );
+    SceneWorldMemberComponent::assign( *pViewer, "" );
+    Util::step( scene );
+    Util::step( scene );
+    SW_EXPECT_NEAR( 1.0f, pViewer->computeTimeScale(), 1.0e-3f );
+}
+
 /** @brief [SceneLinkSubsystemTest] 링크 밖에서 선 세계(세이브 복원)를 이어받아 멀어지면 놓는다 */
 SW_TEST_CASE( SceneLinkSubsystemTest, RestoredWorldIsAdopted )
 {

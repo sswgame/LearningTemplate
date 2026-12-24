@@ -54,6 +54,7 @@ namespace sw
         , _listLink{}
         , _listStreamingSource{}
         , _listClock{}
+        , _listDeclaredScale{}
         , _bFedSources{ SW_FALSE }
     {
     }
@@ -85,6 +86,7 @@ namespace sw
             _manager.getTimeClocks().removeClock( entry._clock );
         }
         _listClock.clear();
+        _listDeclaredScale.clear();
         _bFedSources = SW_FALSE;
     }
 
@@ -96,7 +98,8 @@ namespace sw
             _listLink.push_back( LinkFrame{ pLink, false } );
         }
         // 링크가 없어도 세계별 환경은 고른다 — 영역 선포의 새 세계는 링크 없이 옮긴다
-        const bool bIdle = _listLink.empty() && _listHeld.empty() && _manager.getComponentRegistry().getAll<SceneWorldEnvironmentComponent>().empty();
+        const bool bNoWorld = _listLink.empty() && _listHeld.empty() && _listClock.empty() && _listDeclaredScale.empty();
+        const bool bIdle    = bNoWorld && _manager.getComponentRegistry().getAll<SceneWorldEnvironmentComponent>().empty();
         if ( bIdle && _bFedSources == SW_FALSE )
             return;
         releaseCrossedObjects( scene ); // 하위 레벨을 내리기 전에
@@ -319,23 +322,65 @@ namespace sw
         }
     }
 
+    void SceneLinkSubsystem::setWorldTimeScale( const string& world, float32 scale )
+    {
+        for ( DeclaredScale& entry : _listDeclaredScale )
+        {
+            if ( entry._world == world )
+            {
+                entry._scale = scale;
+                return;
+            }
+        }
+        _listDeclaredScale.push_back( DeclaredScale{ world, scale } );
+    }
+
     void SceneLinkSubsystem::applyWorldClocks()
     {
-        SceneTimeClocks& clocks    = _manager.getTimeClocks();
-        const auto       findClock = [this]( const string& world ) -> uint16
+        SceneTimeClocks&              clocks    = _manager.getTimeClocks();
+        const SceneSubLevelSubsystem& subLevels = _manager.getSubsystem<SceneSubLevelSubsystem>();
+        // 적힌 배속은 그 하위 레벨이 서 있는 동안만 둔다
+        VectorUtil::removeIf( _listDeclaredScale, [&subLevels]( const DeclaredScale& entry )
+        {
+            SubLevelState state{ SubLevelState::Queued };
+            return subLevels.findSubLevelState( entry._world, state ) == false || state == SubLevelState::Removing;
+        } );
+        const auto needsClock = [this]( const string& world )
+        { return isHeld( world ) || VectorUtil::containsBy<&DeclaredScale::_world>( _listDeclaredScale, world ); };
+        const auto findClock = [this, &needsClock]( const string& world ) -> uint16
         {
             const WorldClock* const pEntry = VectorUtil::findBy<&WorldClock::_world>( _listClock, world );
-            return pEntry != nullptr && isHeld( world ) ? pEntry->_clock : SceneTimeClocks::kInheritClock;
+            return pEntry != nullptr && needsClock( world ) ? pEntry->_clock : SceneTimeClocks::kInheritClock;
         };
 
         // 앵커를 먼저 잇는다 — 새 시계의 부모는 링크가 앵커에게서 물려받는 시계다
-        const SceneSubLevelSubsystem& subLevels = _manager.getSubsystem<SceneSubLevelSubsystem>();
         for ( const WorldClock& entry : _listClock )
         {
             GameObject* const pAnchor = _manager.findGameObjectByName( hashed_string( entry._world.c_str() ) );
             if ( pAnchor != nullptr && subLevels.isObjectInSubLevel( entry._world, pAnchor->getObjectID() ) )
                 pAnchor->setTimeClock( findClock( entry._world ) );
         }
+
+        // 앵커는 그 세계의 자식이 아니라 시계를 물려받지 못하므로, 부모가 기본 묶음이 아니면 1 배속도 시계를 둔다
+        const auto setClock = [this, &clocks]( const string& world, float32 scale, uint16 parent )
+        {
+            const WorldClock* pEntry = VectorUtil::findBy<&WorldClock::_world>( _listClock, world );
+            if ( pEntry == nullptr )
+            {
+                const bool bSameRate = MathUtil::abs( scale - 1.0f ) <= MathUtil::kEpsilon;
+                if ( bSameRate && parent == SceneTimeClocks::kDefaultGroupClock )
+                    return;
+                _listClock.push_back( WorldClock{ world, clocks.addClock( parent ) } );
+                pEntry = &_listClock.back();
+            }
+            else
+            {
+                // 링크의 앵커가 늦게 시계를 받으면 부모를 옮긴다. 서로를 여는 두 세계면 순환이라 거절되고 앞 부모를 둔다
+                (void)clocks.setParent( pEntry->_clock, parent );
+            }
+            if ( clocks.setScale( pEntry->_clock, scale ) == false )
+                SW_LOG_ERROR_ONCE_ID( "SceneLinks.WorldTimeScaleRefused", "세계 '%#' 의 배속 %# 은 시계가 받지 않는 값입니다", world, scale );
+        };
 
         // 시계는 요청이 아니라 링크에서 정한다 — 세이브 복원처럼 든 것만 남긴 세계의 요청에는 링크가 없다
         for ( const string& world : _listHeld )
@@ -352,25 +397,12 @@ namespace sw
             if ( pLink == nullptr )
                 continue;
 
-            // 배속은 링크가 선 세계에 대한 값이다. 앵커는 그 세계의 자식이 아니라 시계를 물려받지 못하므로, 부모가 기본 묶음이 아니면 1 배속도 시계를 둔다
-            const float32     scale  = pLink->_worldTimeScale;
-            const uint16      parent = pLink->getOwner().getTimeClock();
-            const WorldClock* pEntry = VectorUtil::findBy<&WorldClock::_world>( _listClock, world );
-            if ( pEntry == nullptr )
-            {
-                const bool bSameRate = MathUtil::abs( scale - 1.0f ) <= MathUtil::kEpsilon;
-                if ( bSameRate && parent == SceneTimeClocks::kDefaultGroupClock )
-                    continue;
-                _listClock.push_back( WorldClock{ world, clocks.addClock( parent ) } );
-                pEntry = &_listClock.back();
-            }
-            else
-            {
-                // 링크의 앵커가 늦게 시계를 받으면 부모를 옮긴다. 서로를 여는 두 세계면 순환이라 거절되고 앞 부모를 둔다
-                (void)clocks.setParent( pEntry->_clock, parent );
-            }
-            if ( clocks.setScale( pEntry->_clock, scale ) == false )
-                SW_LOG_ERROR_ONCE_ID( "SceneLinks.WorldTimeScaleRefused", "세계 '%#' 의 배속 %# 은 시계가 받지 않는 값입니다", world, scale );
+            // 배속은 링크가 선 세계에 대한 값이다
+            setClock( world, pLink->_worldTimeScale, pLink->getOwner().getTimeClock() );
+        }
+        for ( const DeclaredScale& entry : _listDeclaredScale )
+        {
+            setClock( entry._world, entry._scale, SceneTimeClocks::kDefaultGroupClock );
         }
 
         for ( SceneWorldMemberComponent* pMember : _manager.getComponentRegistry().getAll<SceneWorldMemberComponent>() )
@@ -386,11 +418,11 @@ namespace sw
         // 놓는 세계의 시계는 앵커와 오브젝트를 뗀 뒤에 지운다
         for ( const WorldClock& entry : _listClock )
         {
-            if ( isHeld( entry._world ) == false )
+            if ( needsClock( entry._world ) == false )
                 clocks.removeClock( entry._clock );
         }
-        VectorUtil::removeIf( _listClock, [this]( const WorldClock& entry )
-        { return isHeld( entry._world ) == false; } );
+        VectorUtil::removeIf( _listClock, [&needsClock]( const WorldClock& entry )
+        { return needsClock( entry._world ) == false; } );
     }
 
     void SceneLinkSubsystem::applyWorldEnvironment()

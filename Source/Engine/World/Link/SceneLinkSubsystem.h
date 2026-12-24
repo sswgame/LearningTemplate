@@ -48,6 +48,11 @@ namespace sw
         uint32 getHeldWorldCount() const { return static_cast<uint32>( _listHeld.size() ); }
         /** @brief @p object 가 든 세계(하위 레벨 이름)입니다. 적힌 소속(`SceneWorldMemberComponent`)이 없으면 지은 하위 레벨이고, 비면 바탕 씬입니다. */
         string findWorld( const GameObject& object ) const;
+        /**
+         * @brief 링크 없이 연 세계(영역 선포의 새 세계)의 배속을 적습니다(세계 시계 기준). 하위 레벨 @p world 가 서 있는 동안 링크 세계처럼 시계를 둡니다.
+         * @details 세이브에 싣지 않으니 여는 쪽이 프레임마다 다시 적어도 됩니다(같은 값이면 바뀌는 것이 없다).
+         */
+        void setWorldTimeScale( const string& world, float32 scale );
 
     private:
         /** @brief 원천 하나 — 자리와 든 세계입니다. 프레임 안에서만 씁니다. */
@@ -73,6 +78,13 @@ namespace sw
         {
             SceneLinkComponent* _pLink{ nullptr };
             bool                _bWanted{ false };
+        };
+
+        /** @brief 링크 없이 연 세계에 적힌 배속입니다. */
+        struct DeclaredScale
+        {
+            string  _world;
+            float32 _scale{ 1.0f };
         };
 
         /** @brief 세계 하나의 시계입니다. */
@@ -108,7 +120,8 @@ namespace sw
         vector<WorldRequest>    _listRequest;
         vector<LinkFrame>       _listLink;
         vector<StreamingSource> _listStreamingSource;
-        vector<WorldClock>      _listClock;       ///< 배속이 다른 세계의 시계. 세계를 놓을 때 지운다
-        uint8                   _bFedSources : 1; ///< 링크 원점을 넣어 두었다 — 비면 빈 목록을 한 번 더 넣는다
+        vector<WorldClock>      _listClock;         ///< 배속이 다른 세계의 시계. 세계를 놓을 때 지운다
+        vector<DeclaredScale>   _listDeclaredScale; ///< 링크 없이 연 세계의 배속(`setWorldTimeScale`)
+        uint8                   _bFedSources : 1;   ///< 링크 원점을 넣어 두었다 — 비면 빈 목록을 한 번 더 넣는다
     };
 } // namespace sw
