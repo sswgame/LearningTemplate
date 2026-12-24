@@ -58,6 +58,10 @@ namespace sw
                 io.value( kart._wrongWaySince );
                 io.value( kart._itemTakenStep );
                 io.value( kart._speedScale );
+                io.value( kart._draftTime );
+                io.value( kart._throttleTime );
+                io.value( kart._slipstreamCount );
+                io.value( kart._startBoostCount );
                 io.value( kart._lap );
                 io.value( kart._nextCheckpoint );
                 io.value( kart._place );
@@ -323,10 +327,12 @@ namespace sw
         const float32     deltaTime = step.count();
         if ( _phase == MatchPhase::Warmup )
         {
+            updateThrottleTime( step );
             _countdown.update( step );
             if ( _countdown.isActive() == false )
             {
                 _phase = MatchPhase::InProgress;
+                applyStartBoost();
                 pushEvent( KartRaceEvent::Kind::RaceStarted, nullopt, nullopt, 0, 0.0f );
             }
             return;
@@ -364,10 +370,66 @@ namespace sw
         // 2) 맞닿음, 상자, 아이템, 순위, 종료 순서로 처리한다.
         // shortcut: 맞닿음 부스트는 고스트(혼자 달린다)에 없다 — 고스트가 길을 벗어나면 기록에 효과를 싣는 것으로 올린다
         updateSpinBoost();
+        updateSlipstream( step );
         updateItemBoxes( step );
         updateProjectiles( deltaTime );
         updatePlaces();
         resolveRaceEnd();
+    }
+
+    void KartRace::updateThrottleTime( StepSeconds step )
+    {
+        for ( KartRacer& kart : _listRacer )
+        {
+            const bool bHeld   = kart._bAI == SW_FALSE && kart._input._vehicle._throttle > 0.5f;
+            kart._throttleTime = bHeld ? kart._throttleTime + step.count() : 0.0f;
+        }
+    }
+
+    void KartRace::applyStartBoost()
+    {
+        const float32 window = _settings._startWindow.toSecondsFloat32();
+        for ( KartRacer& kart : _listRacer )
+        {
+            const bool bTimed = 0.0f < kart._throttleTime && kart._throttleTime <= window;
+            if ( bTimed == false )
+                continue;
+            kart._motor.startBoost( _settings._startBoost );
+            ++kart._startBoostCount;
+        }
+    }
+
+    void KartRace::updateSlipstream( StepSeconds step )
+    {
+        constexpr float32 kLineCosine = 0.95f; // 진행 방향에서 약 18 도 안이 "같은 줄" 이다
+        const float32     reach       = _settings._slipstreamDistance;
+        if ( reach <= 0.0f )
+            return;
+        for ( KartRacer& kart : _listRacer )
+        {
+            const float3  position = kart._motor.getPosition();
+            const float32 moveX    = position._x - kart._previousPosition._x;
+            const float32 moveZ    = position._z - kart._previousPosition._z;
+            const float32 moveSq   = moveX * moveX + moveZ * moveZ;
+            bool          bDraft   = false;
+            for ( const KartRacer& other : _listRacer )
+            {
+                const float32 gapX   = other._motor.getPosition()._x - position._x;
+                const float32 gapZ   = other._motor.getPosition()._z - position._z;
+                const float32 gapSq  = gapX * gapX + gapZ * gapZ;
+                const float32 along  = gapX * moveX + gapZ * moveZ;
+                const bool    bNear  = &other != &kart && gapSq <= reach * reach;
+                const bool    bAhead = along > 0.0f && along * along >= kLineCosine * kLineCosine * gapSq * moveSq;
+                bDraft               = bDraft || ( bNear && bAhead );
+            }
+            const bool bRacing = kart._bFinished == SW_FALSE && kart._spinTime.isActive() == false;
+            kart._draftTime    = bDraft && bRacing ? kart._draftTime + step.count() : 0.0f;
+            if ( kart._draftTime <= 0.0f || kart._draftTime < _settings._slipstreamTime.toSecondsFloat32() )
+                continue;
+            kart._draftTime = 0.0f;
+            kart._motor.startBoost( _settings._slipstreamBoost );
+            ++kart._slipstreamCount;
+        }
     }
 
     void KartRace::pushVehicleEvents( int32 racer )

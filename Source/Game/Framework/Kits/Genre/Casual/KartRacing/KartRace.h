@@ -199,6 +199,16 @@ namespace sw
         float32 _redShellLockDistance{ 0.0f };
         PROPERTY( Required ) // 글은 도(Radians 칸)
         Radians _redShellLockAngle{};
+        PROPERTY( Min = 0.0, Tooltip = "A kart this close behind another in its line builds a slipstream (0: no slipstream)", Units = m )
+        float32 _slipstreamDistance{ 0.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Time in the slipstream before the boost", Units = s )
+        Duration _slipstreamTime{};
+        PROPERTY( Min = 0.0, Tooltip = "Boost given by a full slipstream", Units = s )
+        Duration _slipstreamBoost{};
+        PROPERTY( Min = 0.0, Tooltip = "Pressing the throttle this late in the countdown gives a start boost (0: none)", Units = s )
+        Duration _startWindow{};
+        PROPERTY( Min = 0.0, Tooltip = "Start boost length", Units = s )
+        Duration _startBoost{};
         PROPERTY( Required )
         uint32 _seed{ 0 };
         PROPERTY( Required )
@@ -241,11 +251,15 @@ namespace sw
         optional<float32>        _finishTime{};  ///< 결승 전이거나 들어오지 못했으면(남은 차를 순위대로 끝냄) 비어 있다
         Countdown                _spinTime{};    ///< 남아 있으면 맞아서 도는 중이다(조작 불가)
         Countdown                _shieldTime{};
-        optional<KartStep>       _wrongWaySince{};     ///< 이어서 거꾸로 달리기 시작한 걸음. 앞으로 달리거나 멈추면 비운다
-        optional<KartStep>       _itemTakenStep{};     ///< 지금 든 아이템을 받은 걸음(빈 손이면 비어 있다)
-        float32                  _speedScale{ 1.0f };  ///< 러버밴딩 배율
-        int32                    _lap{ 0 };            ///< 지금 바퀴이다(0 은 출발선 전)
-        int32                    _nextCheckpoint{ 0 }; ///< 이번 바퀴에 지난 체크포인트 수
+        optional<KartStep>       _wrongWaySince{};      ///< 이어서 거꾸로 달리기 시작한 걸음. 앞으로 달리거나 멈추면 비운다
+        optional<KartStep>       _itemTakenStep{};      ///< 지금 든 아이템을 받은 걸음(빈 손이면 비어 있다)
+        float32                  _speedScale{ 1.0f };   ///< 러버밴딩 배율
+        float32                  _draftTime{ 0.0f };    ///< 앞차 뒤에 이어서 붙어 있는 시간
+        float32                  _throttleTime{ 0.0f }; ///< 카운트다운 중 가속을 이어서 누른 시간
+        int32                    _slipstreamCount{ 0 }; ///< 뒤 바람 부스트를 받은 횟수
+        int32                    _startBoostCount{ 0 }; ///< 출발 부스트를 받은 횟수(0 또는 1)
+        int32                    _lap{ 0 };             ///< 지금 바퀴이다(0 은 출발선 전)
+        int32                    _nextCheckpoint{ 0 };  ///< 이번 바퀴에 지난 체크포인트 수
         int32                    _place{ 0 };
         int32                    _finishPlace{ 0 };  ///< 확정 순위이다(0 은 아직 정해지지 않음)
         int32                    _balloonCount{ 0 }; ///< 배틀에서 남은 풍선(레이스는 0)
@@ -430,8 +444,14 @@ namespace sw
         optional<int32> findLeaderInRace() const;
         void            updatePlaces();
         void            updateRubberBand( int32 racer );
-        void            resolveRaceEnd();
-        void            pushEvent( KartRaceEvent::Kind kind, optional<int32> racer, optional<int32> other, int32 value, float32 time );
+        /** @brief 카운트다운 중 가속을 누른 시간을 셉니다. */
+        void updateThrottleTime( StepSeconds step );
+        /** @brief 출발 순간, 늦게 누르기 시작해 누르고 있는 차에 부스트를 줍니다(일찍부터 누르면 없다). */
+        void applyStartBoost();
+        /** @brief 진행 방향 앞 가까이에 다른 차가 있는 시간을 쌓아 다 차면 부스트를 줍니다. */
+        void updateSlipstream( StepSeconds step );
+        void resolveRaceEnd();
+        void pushEvent( KartRaceEvent::Kind kind, optional<int32> racer, optional<int32> other, int32 value, float32 time );
 
     private:
         /// 차마다 Runtime 형식(KinematicVehicleMotor · KartAIDriver)과 트랙에 묶인 검사(체크포인트 수)를 가져 손 본문이 싣는다. 차 수는 설정이 정한다(expect).

@@ -275,6 +275,17 @@ namespace sw
         return count;
     }
 
+    int32 KartGameModeComponent::sumByRacer( int32 KartRacer::* pCount ) const
+    {
+        int32 sum = 0;
+        for ( int32 racer = 0; racer < _race.getRacerCount(); ++racer )
+        {
+            const KartRacer* const pRacer = _race.findRacer( racer );
+            sum += pRacer != nullptr ? pRacer->*pCount : 0;
+        }
+        return sum;
+    }
+
     int32 KartGameModeComponent::getBalloonLostCount() const
     {
         int32 lost = 0;

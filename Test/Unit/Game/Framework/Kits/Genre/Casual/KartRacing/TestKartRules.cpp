@@ -1938,4 +1938,45 @@ SW_TEST_CASE_F( KartRaceTest, AIDrivingValuesAreRequired )
     SW_EXPECT_NEAR( 12.0f, getAISettings( _race.findRacer( 0 )->_ai )._shellRange, kKartTolerance );
 }
 
+SW_TEST_CASE_F( KartRaceTest, ThrottlePressedLateInTheCountdownBoostsTheStart )
+{
+    _settings._countdown   = sw::Duration::fromSeconds( 1 );
+    _settings._startWindow = sw::Duration::fromSeconds( 0.5 );
+    _settings._startBoost  = sw::Duration::fromSeconds( 1 );
+    open( KartTestUtil::makeRingDef( 3, {} ), 2 );
+
+    sw::KartRacerInput press;
+    press._vehicle._throttle = 1.0f;
+    _race.setInput( 0, press ); // 처음부터 누른다: 너무 이르다
+    for ( int32 step = 0; step < 120; ++step )
+    {
+        if ( step == 45 )
+            _race.setInput( 1, press ); // 끝 0.25 초에 누른다
+        (void)_race.update( sw::GameSeconds{ _settings._step } );
+    }
+    SW_EXPECT_EQUAL( 0, _race.findRacer( 0 )->_startBoostCount );
+    SW_EXPECT_EQUAL( 1, _race.findRacer( 1 )->_startBoostCount );
+}
+
+SW_TEST_CASE_F( KartRaceTest, KartBehindAnotherGetsASlipstreamBoost )
+{
+    _settings._slipstreamDistance = 10.0f;
+    _settings._slipstreamTime     = sw::Duration::fromSeconds( 0.5 );
+    _settings._slipstreamBoost    = sw::Duration::fromSeconds( 0.5 );
+    open( KartTestUtil::makeRingDef( 3, {} ), 3 ); // 셋째 차는 첫째 차 바로 뒤 줄이다
+
+    sw::KartRacerInput press;
+    press._vehicle._throttle = 1.0f;
+    for ( int32 step = 0; step < 90; ++step )
+    {
+        for ( int32 racer = 0; racer < 3; ++racer )
+        {
+            _race.setInput( racer, press );
+        }
+        (void)_race.update( sw::GameSeconds{ _settings._step } );
+    }
+    SW_EXPECT_TRUE( _race.findRacer( 2 )->_slipstreamCount >= 1 );
+    SW_EXPECT_EQUAL( 0, _race.findRacer( 0 )->_slipstreamCount );
+}
+
 SW_TEST_FILE_END()
