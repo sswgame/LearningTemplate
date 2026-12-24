@@ -45,6 +45,8 @@
 	<DevCommand line="rating.reset"/>
 	<DevCommand line="rating.answer 2010 1"/>
 	<DevCommand line="hub.online.storepurchase gem_whale" expect="Failed"/>
+	<ExpectLog id="StorePurchaseFlow.AgeRestricted" count="1"/> <!-- 나이 미상의 gem_pack -->
+	<ExpectLog id="StorePurchaseFlow.MonthlyLimit" count="1"/> <!-- 19 세 미만의 gem_whale(99,000 원) -->
 	<Expect watch="Hub.StorePurchaseOpened" equals="1"/>
 	<DevCommand line="hub.online.storepurchase gem_pack"/>
 	<Expect watch="Hub.StorePurchaseOpened" equals="2"/>
