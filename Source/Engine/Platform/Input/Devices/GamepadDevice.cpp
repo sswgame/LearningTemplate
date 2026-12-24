@@ -45,6 +45,9 @@ namespace sw
         , _gyro{}
         , _previousLeftTrigger{ 0.0f }
         , _previousRightTrigger{ 0.0f }
+        , _hiddenButtonMask{ 0 }
+        , _hiddenLeftTrigger{ 0.0f }
+        , _hiddenRightTrigger{ 0.0f }
         , _leftMotorSpeed{ 0.0f }
         , _rightMotorSpeed{ 0.0f }
         , _triggerDeadzone{ 0.0f }
@@ -147,6 +150,23 @@ namespace sw
 
     void GamepadDevice::onFrameEnd()
     {
+    }
+
+    void GamepadDevice::hideFrameEdges()
+    {
+        _hiddenButtonMask     = _previousButtonMask;
+        _hiddenLeftTrigger    = _previousLeftTrigger;
+        _hiddenRightTrigger   = _previousRightTrigger;
+        _previousButtonMask   = _buttonMask;
+        _previousLeftTrigger  = _leftTrigger;
+        _previousRightTrigger = _rightTrigger;
+    }
+
+    void GamepadDevice::restoreFrameEdges()
+    {
+        _previousButtonMask   = _hiddenButtonMask;
+        _previousLeftTrigger  = _hiddenLeftTrigger;
+        _previousRightTrigger = _hiddenRightTrigger;
     }
 
     void GamepadDevice::resetState()

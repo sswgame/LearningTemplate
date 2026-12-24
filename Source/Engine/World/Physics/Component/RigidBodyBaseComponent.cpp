@@ -170,6 +170,8 @@ namespace sw
     template <typename TDimension>
     void RigidBodyMotion<TDimension>::addForce( const Vector& force )
     {
+        if ( _owner.getOwner().isRepeatTick() )
+            return; // 힘 · 토크 · 표면 속도는 물리 프레임마다 쌓는 값이다 — 배속 걸음이 곱하지 않는다
         _pPosePage->editCommand( getPoseIndex(), [&force]( PhysicsBodyCommand<TDimension>& command )
         { command._force += force; } );
     }
@@ -184,6 +186,8 @@ namespace sw
     template <typename TDimension>
     void RigidBodyMotion<TDimension>::addTorque( const Angular& torque )
     {
+        if ( _owner.getOwner().isRepeatTick() )
+            return;
         _pPosePage->editCommand( getPoseIndex(), [&torque]( PhysicsBodyCommand<TDimension>& command )
         { command._torque += torque; } );
     }
@@ -218,6 +222,8 @@ namespace sw
     template <typename TDimension>
     void RigidBodyMotion<TDimension>::addSurfaceVelocity( const Vector& velocity )
     {
+        if ( _owner.getOwner().isRepeatTick() )
+            return;
         _pPosePage->editCommand( getPoseIndex(), [&velocity]( PhysicsBodyCommand<TDimension>& command )
         { command._surfaceVelocity += velocity; } );
     }

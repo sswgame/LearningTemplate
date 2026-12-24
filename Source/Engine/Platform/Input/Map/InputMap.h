@@ -278,6 +278,13 @@ namespace sw
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceAssetPath );
         /** @brief 한 프레임의 입력 상태를 평가하고 델리게이트를 디스패치합니다. */
         void update( float32 deltaSeconds );
+        /**
+         * @brief 이번 프레임의 액션 값을 따로 두고, 순간 값이 없는 장치 상태로 다시 평가합니다. 장치를 숨긴 뒤 `InputSubsystem::hideFrameEdges` 가 부릅니다.
+         * @details 눌림 · 뗌 · 상대 이동(마우스 · 휠)은 사라지고 누르고 있는 값은 남습니다 — 1 배속의 다음 프레임이 보는 값이다.
+         */
+        void hideFrameEdges();
+        /** @brief `hideFrameEdges` 가 따로 둔 액션 값을 되돌립니다(콜백은 다시 부르지 않는다). */
+        void restoreFrameEdges();
 
         // ------------------------------------------------------------------------------
         // 3) 통합 바인딩 API: InputSlot, 키, 패드, 마우스, 1D 합성, 2D 합성, 스틱, 조합 키
@@ -652,6 +659,7 @@ namespace sw
             ActionDef               _definition;
             vector<BindingEntry>    _listBinding;
             ActionFrameState        _state;
+            ActionFrameState        _hiddenState; ///< `hideFrameEdges` 가 따로 둔 값(칸 안에 두어 액션이 늘고 줄어도 어긋나지 않는다)
             static constexpr size_t kPhaseCount = static_cast<size_t>( ActionPhase::Canceled ) + 1;
 
             MulticastDelegate<void()> _onTriggered; ///< `bindActionCallback`
@@ -665,6 +673,7 @@ namespace sw
                 : _definition{}
                 , _listBinding{}
                 , _state{}
+                , _hiddenState{}
                 , _onTriggered{}
                 , _arrOnPhase{}
                 , _onVector2D{}

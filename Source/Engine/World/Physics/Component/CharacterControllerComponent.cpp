@@ -131,6 +131,8 @@ namespace sw
 
     void CharacterControllerComponent::addSurfaceVelocity( const float3& velocity )
     {
+        if ( getOwner().isRepeatTick() )
+            return; // 물리 프레임마다 쌓는 값이다 — 배속 걸음이 곱하지 않는다
         _commandSlot.edit( [&velocity]( CharacterCommand3D& command )
         { command._pendingSurfaceVelocity += velocity; } );
     }
@@ -143,6 +145,8 @@ namespace sw
 
     void CharacterControllerComponent::applyPhysicsField( const PhysicsFieldSample& sample )
     {
+        if ( getOwner().isRepeatTick() )
+            return; // 가속 · 흐름은 합이다(`PhysicsFieldSample::combine`)
         _commandSlot.edit( [&sample]( CharacterCommand3D& command )
         { command._pendingField.combine( sample ); } );
     }

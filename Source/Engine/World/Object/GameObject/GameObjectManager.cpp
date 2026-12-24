@@ -26,6 +26,7 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Diagnostics/Profiling/ProfileStatGroup.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Rendering/Graphics/DebugDraw/IDebugDrawQueue.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/Component.h"
@@ -82,6 +83,35 @@ namespace sw
 {
     namespace
     {
+        /** @brief 같은 프레임을 다시 도는 걸음에서 입력의 눌림 · 뗌을 가립니다. 나갈 때 되돌립니다. */
+        class RepeatedStepInputScope
+        {
+        public:
+            RepeatedStepInputScope()
+                : _pInput{ nullptr }
+            {
+            }
+            ~RepeatedStepInputScope()
+            {
+                if ( _pInput != nullptr )
+                    _pInput->restoreFrameEdges();
+            }
+            RepeatedStepInputScope( const RepeatedStepInputScope& )            = delete;
+            RepeatedStepInputScope& operator=( const RepeatedStepInputScope& ) = delete;
+
+            void hideFrameEdges()
+            {
+                if ( _pInput != nullptr )
+                    return;
+                _pInput = engine::findSubsystem<InputSubsystem>();
+                if ( _pInput != nullptr )
+                    _pInput->hideFrameEdges();
+            }
+
+        private:
+            InputSubsystem* _pInput;
+        };
+
         struct GameObjectManagerInternal
         {
             /**
@@ -1083,7 +1113,24 @@ namespace sw
 
     void GameObjectManager::update( GameSeconds hostDeltaTime )
     {
-        _pState->_timeClocks.beginFrame( hostDeltaTime );
+        SceneTimeClocks&       clocks     = _pState->_timeClocks;
+        const float32          worldScale = clocks.computeScale( SceneTimeClocks::kWorldClock );
+        const uint32           stepCount  = hostDeltaTime > GameSeconds{} ? SceneTimeClocks::computeStepCount( worldScale ) : 1u;
+        RepeatedStepInputScope repeatedInput;
+        for ( uint32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
+        {
+            if ( stepIndex > 0 )
+                repeatedInput.hideFrameEdges();
+            clocks.beginFrame( hostDeltaTime, stepCount );
+            runUpdateStep();
+            // 걸음 안에서 세계 배속을 바꿨으면(정지 등) 남은 걸음은 돌지 않는다.
+            if ( clocks.computeScale( SceneTimeClocks::kWorldClock ) != worldScale )
+                break;
+        }
+    }
+
+    void GameObjectManager::runUpdateStep()
+    {
         const GameSeconds deltaTime = _pState->_timeClocks.getDelta( SceneTimeClocks::kWorldClock );
         ++_updateCount;
         if ( deltaTime > GameSeconds{} )
@@ -1152,7 +1199,7 @@ namespace sw
                 _pState->_tickScheduler.setFrameTimes( _pState->_timeClocks.getFrameTimes() ); // 두 틱 단계가 같은 프레임 시간을 본다
                 // 오브젝트가 없으면 컴포넌트 틱만 건너뛴다(적용 · 병합 · 파괴는 늘 돈다).
                 if ( _pState->_registry.hasMergedObjects() )
-                    _pState->_tickScheduler.tickPhase( 0, static_cast<uint32>( TickGroup::PostPhysics ) );
+                    tickClockPasses( 0, static_cast<uint32>( TickGroup::PostPhysics ) );
                 break;
             }
             case SceneFrameStep::ApplyPrePhysics:
@@ -1180,7 +1227,7 @@ namespace sw
             case SceneFrameStep::TickPostPhysics:
             {
                 if ( _pState->_registry.hasMergedObjects() )
-                    _pState->_tickScheduler.tickPhase( static_cast<uint32>( TickGroup::PostPhysics ), TickRegistry::kGroupCount );
+                    tickClockPasses( static_cast<uint32>( TickGroup::PostPhysics ), TickRegistry::kGroupCount );
                 break;
             }
             case SceneFrameStep::FlushEnd:
@@ -1209,6 +1256,27 @@ namespace sw
                 break;
             }
         }
+    }
+
+    void GameObjectManager::tickClockPasses( uint32 firstGroup, uint32 endGroup )
+    {
+        SceneTimeClocks&       clocks    = _pState->_timeClocks;
+        const uint32           passCount = clocks.getTickPassCount();
+        RepeatedStepInputScope repeatedInput;
+        for ( uint32 pass = 0; pass < passCount; ++pass )
+        {
+            if ( pass > 0 )
+            {
+                // 걸음 사이에도 프레임 사이처럼 미룬 변경과 틱 중 트랜스폼 쓰기를 적용한다. 안 하면 다음 걸음이 옛 자리를 읽어 한 걸음만큼만 간다.
+                // 앞 걸음이 미룬 일이 그 걸음의 눌림 사건을 보도록 사건은 적용 뒤에 가린다.
+                _structuralChangeBuffer.flush( *this );
+                repeatedInput.hideFrameEdges();
+            }
+            _pState->_tickScheduler.setFrameTimes( clocks.beginTickPass( pass ) );
+            _pState->_tickScheduler.tickPhase( firstGroup, endGroup );
+        }
+        clocks.endTickPasses();
+        _pState->_tickScheduler.setFrameTimes( clocks.getFrameTimes() );
     }
 
     void GameObjectManager::waitSceneSubsystemJobs()

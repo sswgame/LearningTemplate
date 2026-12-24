@@ -268,6 +268,49 @@ namespace sw
     };
 
     /**
+     * @brief 틱마다 받은 시간과 선행 컴포넌트가 그때까지 돈 수를 적는 컴포넌트입니다(`TestSceneTimeClocks.cpp` — 배속 걸음).
+     * @details 주인에게 루트가 있으면 받은 시간만큼 x 로 옮긴다(읽고 더해 쓴다 — 앞 걸음의 쓰기를 읽는지 본다).
+     */
+    REFLECT( HideInMenu )
+    class TickStepRecorderTestComponent : public Component
+    {
+    public:
+        REFLECT_BODY();
+
+        vector<float32>                _listDeltaSeconds;
+        vector<uint32>                 _listLeaderTickCount; ///< 틱마다 본 `_pLeader` 의 틱 수
+        TickStepRecorderTestComponent* _pLeader{ nullptr };
+        uint32                         _repeatTickCount = 0; ///< `GameObject::isRepeatTick` 이 참인 틱 수
+
+        explicit TickStepRecorderTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
+
+        void onBeginPlay() override
+        {
+            Component::onBeginPlay();
+            if ( _pLeader != nullptr )
+                (void)addTickPrerequisite( kMainTickID, _pLeader->getTickHandle(), TickPrerequisiteKind::ReadsWrites );
+        }
+
+        void onTick( TickContext& context ) override
+        {
+            _listDeltaSeconds.push_back( context.getDeltaTime().count() );
+            if ( _pLeader != nullptr )
+                _listLeaderTickCount.push_back( static_cast<uint32>( _pLeader->_listDeltaSeconds.size() ) );
+            if ( getOwner().isRepeatTick() )
+                ++_repeatTickCount;
+            SceneComponent* const pRoot = getOwner().getComponent<SceneComponent>();
+            if ( pRoot == nullptr )
+                return;
+            float3 position = pRoot->getLocalPosition();
+            position._x += context.getDeltaTime().count();
+            pRoot->setLocalPosition( position );
+        }
+    };
+
+    /**
      * @brief 주 틱에 주기를 선언하고 서브틱에 다른 주기를 건 컴포넌트입니다(`TestTickInterval.cpp`). 돈 프레임과 받은 시간을 적는다.
      */
     REFLECT( HideInMenu )

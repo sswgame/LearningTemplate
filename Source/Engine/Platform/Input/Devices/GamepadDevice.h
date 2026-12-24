@@ -138,6 +138,9 @@ namespace sw
         void onPolled() override;
         void onFrameEnd() override;
         void resetState() override;
+        /** @brief 패드의 순간 값은 직전 값과의 차이라 직전 값을 지금 값으로 둔다. */
+        void hideFrameEdges() override;
+        void restoreFrameEdges() override;
         /** @brief 연결 여부를 반환합니다. 가상 세션 동안은 가상 연결 이벤트가, 아니면 하드웨어가 정합니다(`isHardwareConnected`). */
         bool isConnected() const override { return _bVirtualSession == SW_TRUE ? _bVirtualConnected == SW_TRUE : isHardwareConnected(); }
         /** @brief 실제 장치가 연결돼 있는지 반환합니다(백엔드 · 창 이벤트가 `setHardwareConnected` 로 넣는다). */
@@ -227,6 +230,9 @@ namespace sw
         float3                      _gyro;                   /**< 자이로 각속도(도/초, `getGyro`)입니다. */
         float32                     _previousLeftTrigger;    /**< 직전 프레임의 왼쪽 트리거 값입니다. wasControlPressed/Released 의 눌림 문턱 판정에 씁니다. */
         float32                     _previousRightTrigger;   /**< 직전 프레임의 오른쪽 트리거 값입니다. */
+        uint32                      _hiddenButtonMask;       /**< `hideFrameEdges` 가 따로 둔 직전 버튼 비트마스크 */
+        float32                     _hiddenLeftTrigger;      /**< 직전 왼쪽 트리거 값(같은 용도) */
+        float32                     _hiddenRightTrigger;     /**< 직전 오른쪽 트리거 값(같은 용도) */
         float32                     _leftMotorSpeed;         /**< 마지막으로 설정한 왼쪽(저주파) 진동 모터 세기 [0.0, 1.0] 입니다. */
         float32                     _rightMotorSpeed;        /**< 마지막으로 설정한 오른쪽(고주파) 진동 모터 세기 [0.0, 1.0] 입니다. */
         float32                     _triggerDeadzone;        /**< 트리거 축 노이즈를 거르는 데드존입니다. 이 값 미만이면 0 으로 취급한다. `setAxis` 가 적용합니다. */

@@ -57,6 +57,8 @@ namespace sw
         void onEventsDispatched( float32 deltaTime ) override;
         void onFrameEnd() override;
         void resetState() override;
+        void hideFrameEdges() override;
+        void restoreFrameEdges() override;
 
         bool isControlDown( uint16 controlIndex ) const override;
         bool wasControlPressed( uint16 controlIndex ) const override;
@@ -175,6 +177,21 @@ namespace sw
     private:
         static constexpr size_t kButtonCount = kEnumCount<MouseButton>;
 
+        /** @brief `hideFrameEdges` 가 따로 둔 이번 프레임의 순간 값입니다. */
+        struct HiddenFrame
+        {
+            InputButtonState<kButtonCount> _buttons{};
+            int2                           _delta{};
+            float2                         _rawDelta{};
+            float2                         _smoothDelta{};
+            float32                        _wheel{ 0.0f };
+            float32                        _wheelHorizontal{ 0.0f };
+            uint8                          _bRawMotionThisFrame{ SW_FALSE };
+            uint8                          _bPointerEntered{ SW_FALSE };
+            uint8                          _bPointerLeft{ SW_FALSE };
+        };
+
+        HiddenFrame                    _hiddenFrame;
         InputButtonState<kButtonCount> _buttons;                   /**< MouseButton 번호의 눌림 · 순간 비트입니다. 순간은 onFrameBegin/onFrameEnd 에서 지운다. */
         int2                           _mouse;                     /**< 현재 프레임의 마우스 화면 좌표입니다(창 클라이언트 기준). */
         int2                           _previousMouse;             /**< 직전 프레임의 마우스 좌표입니다. 델타 계산에 씁니다. */
@@ -228,6 +245,8 @@ namespace sw
         void onFrameBegin( float32 deltaTime ) override;
         void onFrameEnd() override;
         void resetState() override;
+        void hideFrameEdges() override;
+        void restoreFrameEdges() override { _pointers = _hiddenPointers; }
 
         bool isControlDown( uint16 controlIndex ) const override;
         bool wasControlPressed( uint16 controlIndex ) const override;
@@ -240,6 +259,7 @@ namespace sw
 
     private:
         int2                               _arrPosition[kMaxPointerCount];
-        InputButtonState<kMaxPointerCount> _pointers; ///< 손가락 번호의 눌림 · 순간 비트입니다
+        InputButtonState<kMaxPointerCount> _pointers;       ///< 손가락 번호의 눌림 · 순간 비트입니다
+        InputButtonState<kMaxPointerCount> _hiddenPointers; ///< `hideFrameEdges` 가 따로 둔 값
     };
 } // namespace sw

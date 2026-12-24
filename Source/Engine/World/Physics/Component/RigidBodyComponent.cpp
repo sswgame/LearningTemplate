@@ -85,6 +85,8 @@ namespace sw
 
     void RigidBodyComponent::applyPhysicsField( const PhysicsFieldSample& sample )
     {
+        if ( getOwner().isRepeatTick() )
+            return; // 가속 · 흐름은 합이다(`PhysicsFieldSample::combine`)
         // 필드도 명령과 같은 칸 잠금 아래다(`_pendingField` 설명).
         ScopedLock<SpinLock> lock{ _motion.getCommandLock() };
         _pendingField.combine( sample );

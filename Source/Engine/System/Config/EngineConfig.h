@@ -1035,12 +1035,20 @@ namespace sw
         float32 _fixedDeltaTime{};
 
         /**
-         * @brief 한 프레임이 돌릴 수 있는 고정 스텝 수의 상한입니다.
+         * @brief 게임 걸음 하나가 돌릴 수 있는 고정 스텝 수의 상한입니다(1 배속은 걸음 하나가 프레임 하나).
          * @details 상한을 넘긴 남은 시간은 버립니다. 남기면 느린 프레임이 더 많은 스텝을 불러
          *          더 느려지는 악순환이 됩니다. FrameClock 이 이 값을 적용합니다.
          */
         PROPERTY( Min = 1 )
         uint32 _maxFixedStepPerFrame{};
+
+        /**
+         * @brief 배속이 벽시계 실행의 한 프레임에 돌릴 수 있는 게임 걸음 수의 상한입니다. 넘는 배속은 실제로 이 배수까지만 빨라집니다.
+         * @details 걸음마다 게임 · 씬 시뮬레이션을 통째로 돌므로 상한이 없으면 무거운 장면에서 프레임이 끝없이 길어진다(언리얼 `MaxSubsteps` · 유니티 `maximumDeltaTime` 자리).
+         *          고정 프레임 시간(자동화 · 리플레이)은 결과가 같아야 하므로 자르지 않습니다.
+         */
+        PROPERTY( Min = 1, Max = 1024 )
+        uint32 _maxGameStepPerFrame{};
 
         PROPERTY()
         vector<string> _listAssetSearchPriority{}; ///< 에셋 검색 우선순위(앞이 먼저)

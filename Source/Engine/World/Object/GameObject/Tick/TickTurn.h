@@ -23,6 +23,7 @@ namespace sw
         float64     _startSeconds{ 0.0 };
         float64     _endSeconds{ 0.0 };
         GameSeconds _deltaTime{};
+        bool        _bDone{ false }; ///< 이 시계의 걸음을 이미 다 돌았다(`SceneTimeClocks::beginTickPass`) — 주기가 없는 틱도 돌지 않는다
     };
 
     /** @struct TickTurn @brief 틱 하나가 이번 프레임에 돌 차례입니다. `_intervalCount` 가 0 이면 차례가 아니다(돌지 않는다). */
@@ -56,6 +57,8 @@ namespace sw
         /** @brief 주기 @p interval 인 틱이 이번 프레임에 돌 차례인지, 돌면 얼마만큼인지 셉니다. 주기가 0 이면 늘 한 번(프레임 델타)입니다. */
         static TickTurn compute( Duration interval, uint64 tickKey, const TickFrameTime& time )
         {
+            if ( time._bDone )
+                return TickTurn{};
             if ( interval <= Duration::zero() )
                 return TickTurn{ time._deltaTime, 1 };
             // 씬 시간은 float 델타의 누적이라 주기도 float32 초로 견준다(고정 스텝 델타와 같은 값이어야 프레임마다 한 번씩 찬다).

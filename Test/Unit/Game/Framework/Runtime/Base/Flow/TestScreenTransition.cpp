@@ -47,7 +47,7 @@ namespace
     {
         ManualClock clock{ MonotonicMilliseconds{ 1000 } };
         FrameClock  frameClock{
-            FrameClockParams{ 0.1f, 1.0f / 60.0f, 6 },
+            FrameClockParams{ 0.1f, 1.0f / 60.0f, 6, 8 },
             clock
         };
         frameClock.start();

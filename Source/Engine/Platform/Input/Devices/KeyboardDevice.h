@@ -39,6 +39,8 @@ namespace sw
         void onFrameBegin( float32 deltaTime ) override;
         void onFrameEnd() override;
         void resetState() override;
+        void hideFrameEdges() override;
+        void restoreFrameEdges() override { _keys = _hiddenKeys; }
 
         bool isControlDown( uint16 controlIndex ) const override;
         bool wasControlPressed( uint16 controlIndex ) const override;
@@ -57,6 +59,7 @@ namespace sw
     private:
         static constexpr size_t kKeyCount = kEnumCount<Key>;
 
-        InputButtonState<kKeyCount> _keys; /**< Key 번호의 눌림 · 순간 비트입니다. 순간은 onFrameBegin/onFrameEnd 에서 지운다. */
+        InputButtonState<kKeyCount> _keys;       /**< Key 번호의 눌림 · 순간 비트입니다. 순간은 onFrameBegin/onFrameEnd 에서 지운다. */
+        InputButtonState<kKeyCount> _hiddenKeys; /**< `hideFrameEdges` 가 따로 둔 값 */
     };
 } // namespace sw

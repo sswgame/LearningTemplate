@@ -147,6 +147,14 @@ namespace sw
         void beginFrame( RealSeconds unscaledDeltaTime );
         /** @brief 프레임을 마치며 엣지 플래그와 원시 델타를 리셋합니다. */
         void endFrame();
+        /**
+         * @brief 이번 프레임의 순간 입력(눌림 · 뗌 · 마우스 이동 · 휠)을 숨기고 입력 맵을 다시 평가합니다. 누르고 있는 상태는 그대로입니다.
+         * @details 배속 프레임은 게임 걸음을 여러 번 돌고 입력은 한 프레임 것이라, 둘째 걸음부터 숨겨야 누름이 한 번만 발동한다. 겹쳐 부를 수 있고 마지막 `restoreFrameEdges` 가 되돌린다.
+         *          게임 스레드에서 걸음 사이에만 부른다(틱 워커가 도는 동안 부르지 않는다).
+         */
+        void hideFrameEdges();
+        /** @brief `hideFrameEdges` 와 짝입니다. 마지막 짝이 숨긴 값을 되돌려 UI · 프레임 관찰자가 이번 프레임의 입력을 봅니다. */
+        void restoreFrameEdges();
         /** @brief 창이 포커스를 잃으면 모든 장치 입력 상태를 초기화하고 마우스 클리핑을 풉니다. */
         void onWindowFocusLost();
         /** @brief 창이 포커스를 가지고 있는지입니다(포커스 메시지로 갱신하며, 창 없는 테스트에서는 true). 감시 값 `Input.WindowFocused` 가 읽는다. */
@@ -624,6 +632,9 @@ namespace sw
         vector<QueuedRawEvent>                    _listQueuedEvent;         /**< 큐에서 꺼낸 칸입니다 — 뒤 입력 프레임 번호가 붙은 칸은 그 프레임의 beginFrame() 까지 넣은 순서대로 남는다. */
         vector<FramePress>                        _listFramePress;          /**< 이번 프레임에 눌린 컨트롤마다 첫 누름 순간입니다(beginFrame 이 비우고 채운다). */
         float2                                    _frameLookDelta;          /**< 이번 프레임에 적용한 마우스 원시 이동량의 합입니다. */
+        vector<FramePress>                        _listHiddenFramePress;    /**< `hideFrameEdges` 가 따로 둔 `_listFramePress` */
+        float2                                    _hiddenFrameLookDelta;    /**< 따로 둔 `_frameLookDelta` */
+        uint32                                    _hiddenEdgeDepth;         /**< 겹친 `hideFrameEdges` 수입니다. 0 이면 숨기지 않았다 */
         [[maybe_unused]] optional<int2>           _lastRawMouseAbsolute;    /**< 직전 절대 원시 마우스 보고의 화면 픽셀 좌표입니다(Win32 원격 데스크톱 · 가상 머신 — `Win32RawMouseUtil::readMotion`). 등록을 바꾸면 비운다. */
         ClockFunction                             _pfnNow;                  /**< 이벤트 시각과 프레임 창을 측정하는 시계입니다(`setClock`). */
         int64                                     _frameEndMicroseconds;    /**< 이번 `beginFrame` 의 시각입니다(폴링한 누름의 순간). 녹화 파일에 저장하는 이벤트 시각(`RawInputEvent::_timeMicroseconds`)과 견주므로 그 단위로 든다. */

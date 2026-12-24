@@ -1940,6 +1940,23 @@ namespace sw
         _listPendingDispatch = std::move( listDispatch );
     }
 
+    void InputMap::hideFrameEdges()
+    {
+        for ( ActionEntry& actionEntry : _def._listActionEntry )
+        {
+            actionEntry._hiddenState = actionEntry._state;
+        }
+        update( 0.0f );
+    }
+
+    void InputMap::restoreFrameEdges()
+    {
+        for ( ActionEntry& actionEntry : _def._listActionEntry )
+        {
+            actionEntry._state = actionEntry._hiddenState;
+        }
+    }
+
     void InputMap::updateBinding( const ActionBinding& binding, InputBindingState& state, float32 deltaSeconds, const int2& mousePosition, ActionFrameAccum& accum ) const
     {
         // 꺼진 레이어의 바인딩이나 콘솔이 가린 키도 장치를 읽어 눌림을 추적한다. 다시 보이는 프레임에 이미 눌려 있던 입력을 새 누름으로 읽지 않기 위해서다(`InputTriggerRules::advance`).

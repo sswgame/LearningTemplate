@@ -107,6 +107,9 @@ namespace sw
         , _listQueuedEvent{}
         , _listFramePress{}
         , _frameLookDelta{}
+        , _listHiddenFramePress{}
+        , _hiddenFrameLookDelta{}
+        , _hiddenEdgeDepth{ 0 }
         , _lastRawMouseAbsolute{ nullopt }
         , _pfnNow{ &MonotonicClock::now }
         , _frameEndMicroseconds{ 0 }
@@ -882,6 +885,48 @@ namespace sw
         {
             if ( pDev != nullptr )
                 pDev->onFrameEnd();
+        }
+    }
+
+    void InputSubsystem::hideFrameEdges()
+    {
+        if ( _hiddenEdgeDepth++ > 0 )
+            return;
+        for ( unique_ptr<IInputDevice>& pDev : _listDevice )
+        {
+            if ( pDev != nullptr )
+                pDev->hideFrameEdges();
+        }
+        _listHiddenFramePress.clear();
+        _listHiddenFramePress.swap( _listFramePress );
+        _hiddenFrameLookDelta = _frameLookDelta;
+        _frameLookDelta       = float2{};
+        // 맵은 숨긴 장치를 다시 읽는다(장치보다 뒤).
+        if ( _pInputMap != nullptr )
+            _pInputMap->hideFrameEdges();
+        for ( const unique_ptr<InputMap>& pUserMap : _listUserMap )
+        {
+            pUserMap->hideFrameEdges();
+        }
+    }
+
+    void InputSubsystem::restoreFrameEdges()
+    {
+        SW_ASSERT( _hiddenEdgeDepth > 0 && "hideFrameEdges 없이 restoreFrameEdges 를 불렀다" );
+        if ( --_hiddenEdgeDepth > 0 )
+            return;
+        for ( unique_ptr<IInputDevice>& pDev : _listDevice )
+        {
+            if ( pDev != nullptr )
+                pDev->restoreFrameEdges();
+        }
+        _listFramePress.swap( _listHiddenFramePress );
+        _frameLookDelta = _hiddenFrameLookDelta;
+        if ( _pInputMap != nullptr )
+            _pInputMap->restoreFrameEdges();
+        for ( const unique_ptr<InputMap>& pUserMap : _listUserMap )
+        {
+            pUserMap->restoreFrameEdges();
         }
     }
 

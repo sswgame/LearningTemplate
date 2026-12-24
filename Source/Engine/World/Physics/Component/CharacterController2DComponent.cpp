@@ -70,6 +70,8 @@ namespace sw
 
     void CharacterController2DComponent::addSurfaceVelocity( float32 velocity )
     {
+        if ( getOwner().isRepeatTick() )
+            return; // 물리 프레임마다 쌓는 값이다 — 배속 걸음이 곱하지 않는다
         _commandSlot.edit( [velocity]( CharacterCommand2D& command )
         { command._pendingSurfaceVelocity += velocity; } );
     }

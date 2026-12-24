@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/FrameClock.h"
 #include "Core/Time/IClock.h"
@@ -35,7 +36,31 @@ namespace
     /** @brief 만들 때 넘기는 정책(엔진에서는 `EngineConfig.json` 의 값)이다. 몫이 6 이 되게 둔다. */
     FrameClockParams makeTimestepDefaults()
     {
-        return FrameClockParams{ 0.1f, 1.0f / 60.0f, 6 };
+        return FrameClockParams{ 0.1f, 1.0f / 60.0f, 6, 8 };
+    }
+
+    /** @brief 게임 걸음을 모두 돌리며 모은 합입니다. */
+    struct FrameStepSum
+    {
+        uint32  _stepCount{ 0 };
+        uint32  _fixedStepCount{ 0 };
+        float32 _deltaSeconds{ 0.0f };
+        float32 _maxDeltaSeconds{ 0.0f };
+    };
+
+    /** @brief `advance` 가 준 첫 걸음부터 `nextStep` 이 끝날 때까지 호스트 루프(App)처럼 돕니다. */
+    void addFrameSteps( FrameClock& timeline, FrameTime step, float32 timeScale, FrameStepSum& outSum )
+    {
+        while ( true )
+        {
+            ++outSum._stepCount;
+            outSum._fixedStepCount += step._fixedStepCount;
+            outSum._deltaSeconds += step._deltaTime.count();
+            outSum._maxDeltaSeconds = MathUtil::max( outSum._maxDeltaSeconds, step._deltaTime.count() );
+            if ( timeline.hasPendingStep() == false )
+                return;
+            step = timeline.nextStep( timeScale );
+        }
     }
 } // namespace
 
@@ -47,7 +72,7 @@ SW_TEST_CASE( FrameClockTest, VariableDeltaIsClampedAndSplitIntoFixedSteps )
     ManualClock clock = makeClock();
     FrameClock  timeline{ makeTimestepDefaults(), clock };
     // 2의 거듭제곱 분수로 준다 — 몫이 부동소수 오차 없이 딱 떨어진다(0.25 / 0.0625 = 4).
-    timeline.configure( FrameClockParams{ 0.25f, 0.0625f, 8 } );
+    timeline.configure( FrameClockParams{ 0.25f, 0.0625f, 8, 8 } );
     timeline.start();
 
     clock.advance( kLongerThanAnyClamp );
@@ -69,7 +94,7 @@ SW_TEST_CASE( FrameClockTest, StepCountIsCappedAndTheOverflowIsDropped )
     ManualClock clock = makeClock();
     FrameClock  timeline{ makeTimestepDefaults(), clock };
     // 0.25초가 쌓이면 4스텝이 필요하지만 상한은 2 — 0.125초가 남는다.
-    timeline.configure( FrameClockParams{ 0.25f, 0.0625f, 2 } );
+    timeline.configure( FrameClockParams{ 0.25f, 0.0625f, 2, 8 } );
     timeline.start();
 
     clock.advance( kLongerThanAnyClamp );
@@ -82,29 +107,116 @@ SW_TEST_CASE( FrameClockTest, StepCountIsCappedAndTheOverflowIsDropped )
 }
 
 /**
- * @brief [FrameClockTest] 시간 배율은 자른 델타에 곱해지고 고정 스텝 수도 따라간다 — 0 이면 멈춘다
+ * @brief [FrameClockTest] 1 이하 배율은 자른 델타에 곱해지고, 1 초과 배율은 1 배속 크기의 걸음을 늘린다 — 0 이면 멈춘다
  */
-SW_TEST_CASE( FrameClockTest, TimeScaleMultipliesTheClampedDelta )
+SW_TEST_CASE( FrameClockTest, TimeScaleShrinksTheStepOrAddsSteps )
 {
     ManualClock clock = makeClock();
     FrameClock  timeline{ makeTimestepDefaults(), clock };
-    timeline.configure( FrameClockParams{ 0.25f, 0.0625f, 16 } );
+    timeline.configure( FrameClockParams{ 0.25f, 0.0625f, 16, 8 } );
     timeline.start();
 
     clock.advance( kLongerThanAnyClamp );
     const FrameTime slow = timeline.advance( 0.5f );
     SW_EXPECT_NEAR( 0.125f, slow._deltaTime.count(), 0.0001f );
     SW_EXPECT_EQUAL( 2u, slow._fixedStepCount );
+    SW_EXPECT_FALSE( timeline.hasPendingStep() );
 
     clock.advance( kLongerThanAnyClamp );
     const FrameTime fast = timeline.advance( 2.0f );
-    SW_EXPECT_NEAR( 0.5f, fast._deltaTime.count(), 0.0001f );
-    SW_EXPECT_EQUAL( 8u, fast._fixedStepCount );
+    SW_EXPECT_NEAR( 0.25f, fast._deltaTime.count(), 0.0001f );
+    SW_EXPECT_EQUAL( 4u, fast._fixedStepCount );
+    SW_REQUIRE_TRUE( timeline.hasPendingStep() );
+    const FrameTime second = timeline.nextStep( 2.0f );
+    SW_EXPECT_NEAR( 0.25f, second._deltaTime.count(), 0.0001f );
+    SW_EXPECT_EQUAL( 4u, second._fixedStepCount );
+    SW_EXPECT_NEAR( 0.0f, second._unscaledDeltaTime.count(), 0.0001f ); // 실제 경과는 첫 걸음만 받는다
+    SW_EXPECT_FALSE( timeline.hasPendingStep() );
 
     clock.advance( kLongerThanAnyClamp );
     const FrameTime frozen = timeline.advance( 0.0f );
     SW_EXPECT_NEAR( 0.0f, frozen._deltaTime.count(), 0.0001f );
     SW_EXPECT_EQUAL( 0u, frozen._fixedStepCount );
+    SW_EXPECT_FALSE( timeline.hasPendingStep() );
+}
+
+/**
+ * @brief [FrameClockTest] 고정 프레임 델타에서 4 배속 30 프레임은 1 배속 120 프레임과 같은 걸음 · 고정 스텝을 낸다
+ * @details 배율을 곱한 델타 하나를 넘기면 고정 스텝이 프레임 상한(6)에서 버려지고 가변 틱이 네 배 큰 델타를 받는다.
+ */
+SW_TEST_CASE( FrameClockTest, ScaledFramesGiveTheSameStepsAsOneTimesFrames )
+{
+    constexpr float32 kFrameSeconds = 1.0f / 60.0f;
+    FrameClock        oneTimes{ makeTimestepDefaults() };
+    FrameClock        fast{ makeTimestepDefaults() };
+    oneTimes.start();
+    fast.start();
+
+    FrameStepSum expected{};
+    for ( uint32 frameIndex = 0; frameIndex < 120; ++frameIndex )
+    {
+        addFrameSteps( oneTimes, oneTimes.advance( 1.0f, RealSeconds{ kFrameSeconds } ), 1.0f, expected );
+    }
+    FrameStepSum actual{};
+    for ( uint32 frameIndex = 0; frameIndex < 30; ++frameIndex )
+    {
+        addFrameSteps( fast, fast.advance( 4.0f, RealSeconds{ kFrameSeconds } ), 4.0f, actual );
+    }
+
+    SW_EXPECT_EQUAL( expected._stepCount, actual._stepCount );
+    SW_EXPECT_EQUAL( expected._fixedStepCount, actual._fixedStepCount );
+    SW_EXPECT_NEAR( expected._deltaSeconds, actual._deltaSeconds, 1e-5f );
+    SW_EXPECT_NEAR( kFrameSeconds, actual._maxDeltaSeconds, 1e-6f );
+}
+
+/** @brief [FrameClockTest] 소수 배속은 남는 몫을 누적한다 — 2.5 배속 두 프레임은 다섯 걸음이다 */
+SW_TEST_CASE( FrameClockTest, FractionalScaleCarriesTheRemainder )
+{
+    FrameClock timeline{ makeTimestepDefaults() };
+    timeline.start();
+
+    FrameStepSum first{};
+    addFrameSteps( timeline, timeline.advance( 2.5f, RealSeconds{ 1.0f / 60.0f } ), 2.5f, first );
+    FrameStepSum second{};
+    addFrameSteps( timeline, timeline.advance( 2.5f, RealSeconds{ 1.0f / 60.0f } ), 2.5f, second );
+
+    SW_EXPECT_EQUAL( 2u, first._stepCount );
+    SW_EXPECT_EQUAL( 3u, second._stepCount );
+}
+
+/**
+ * @brief [FrameClockTest] 벽시계 실행은 걸음 수를 상한에서 자르고(걸음을 키우지 않는다), 고정 프레임 델타 실행은 자르지 않는다
+ */
+SW_TEST_CASE( FrameClockTest, OnlyWallClockRunsCapTheStepCount )
+{
+    ManualClock clock = makeClock();
+    FrameClock  timeline{ makeTimestepDefaults(), clock };
+    timeline.start();
+
+    clock.advance( sw::Duration::fromMilliseconds( 20 ) );
+    FrameStepSum capped{};
+    addFrameSteps( timeline, timeline.advance( 16.0f ), 16.0f, capped );
+    SW_EXPECT_EQUAL( 8u, capped._stepCount );
+    SW_EXPECT_NEAR( 0.02f, capped._maxDeltaSeconds, 1e-6f );
+
+    FrameStepSum deterministic{};
+    addFrameSteps( timeline, timeline.advance( 16.0f, RealSeconds{ 1.0f / 60.0f } ), 16.0f, deterministic );
+    SW_EXPECT_EQUAL( 16u, deterministic._stepCount );
+}
+
+/** @brief [FrameClockTest] 걸음 안에서 배속을 바꾸면(정지) 남은 걸음을 버린다 */
+SW_TEST_CASE( FrameClockTest, ChangingTheScaleDuringAFrameDropsTheRemainingSteps )
+{
+    FrameClock timeline{ makeTimestepDefaults() };
+    timeline.start();
+
+    (void)timeline.advance( 4.0f, RealSeconds{ 1.0f / 60.0f } );
+    SW_REQUIRE_TRUE( timeline.hasPendingStep() );
+    const FrameTime stopped = timeline.nextStep( 0.0f );
+
+    SW_EXPECT_NEAR( 0.0f, stopped._deltaTime.count(), 1e-6f );
+    SW_EXPECT_EQUAL( 0u, stopped._fixedStepCount );
+    SW_EXPECT_FALSE( timeline.hasPendingStep() );
 }
 
 /**
@@ -141,7 +253,7 @@ SW_TEST_CASE( FrameClockTest, StartRewindsTheTimerBeforeTheFirstFrame )
 {
     ManualClock clock = makeClock();
     FrameClock  timeline{ makeTimestepDefaults(), clock };
-    timeline.configure( FrameClockParams{ 0.25f, 0.0625f, 8 } );
+    timeline.configure( FrameClockParams{ 0.25f, 0.0625f, 8, 8 } );
 
     // 만든 시점과 루프 진입 사이에 시간이 흐른다.
     clock.advance( kLongerThanAnyClamp );
@@ -162,7 +274,7 @@ SW_TEST_CASE( FrameClockTest, OverrideFrameSecondsIgnoresTheWallClock )
 {
     ManualClock clock = makeClock();
     FrameClock  timeline{ makeTimestepDefaults(), clock };
-    timeline.configure( FrameClockParams{ 0.1f, 1.0f / 60.0f, 6 } );
+    timeline.configure( FrameClockParams{ 0.1f, 1.0f / 60.0f, 6, 8 } );
     timeline.start();
 
     for ( const float32 overrideSeconds : { 1.0f / 60.0f, 0.0166667f } )
@@ -186,7 +298,7 @@ SW_TEST_CASE( FrameClockTest, OverrideFrameSecondsIgnoresTheWallClock )
 SW_TEST_CASE( FrameClockTest, UnscaledDeltaIgnoresTheTimeScale )
 {
     FrameClock timeline{ makeTimestepDefaults() };
-    timeline.configure( FrameClockParams{ 0.1f, 1.0f / 60.0f, 6 } );
+    timeline.configure( FrameClockParams{ 0.1f, 1.0f / 60.0f, 6, 8 } );
     timeline.start();
     const FrameTime paused = timeline.advance( 0.0f, RealSeconds{ 0.02f } );
     SW_EXPECT_NEAR( 0.0f, paused._deltaTime.count(), 1e-6f );
@@ -194,14 +306,17 @@ SW_TEST_CASE( FrameClockTest, UnscaledDeltaIgnoresTheTimeScale )
     SW_EXPECT_NEAR( 0.02f, paused._unscaledDeltaTime.count(), 1e-6f );
     const FrameTime fast = timeline.advance( 4.0f, RealSeconds{ 0.5f } );
     SW_EXPECT_NEAR( 0.1f, fast._unscaledDeltaTime.count(), 1e-6f ); // 최대 델타로 자른 값, 배율은 곱하지 않는다
-    SW_EXPECT_NEAR( 0.4f, fast._deltaTime.count(), 1e-5f );
+    FrameStepSum sum{};
+    addFrameSteps( timeline, fast, 4.0f, sum );
+    SW_EXPECT_EQUAL( 4u, sum._stepCount );
+    SW_EXPECT_NEAR( 0.4f, sum._deltaSeconds, 1e-5f );
 }
 
 /** @brief [FrameClockTest] 자식 역할: 0 고정 스텝 정책을 건다. 멈춰야 한다(단언만이면 단언 없는 구성이 앞 정책 0 을 남겨 시간이 멈췄다). */
 SW_TEST_CHILD_ROLE( FrameClockTest, ZeroPolicyChild )
 {
     FrameClock timeline;
-    timeline.configure( FrameClockParams{ 0.1f, 0.0f, 6 } );
+    timeline.configure( FrameClockParams{ 0.1f, 0.0f, 6, 8 } );
     SW_EXPECT_TRUE( false ); // 여기까지 오면 멈추지 않은 것이다
 }
 

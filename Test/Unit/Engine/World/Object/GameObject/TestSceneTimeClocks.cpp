@@ -9,6 +9,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickTurn.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Object/GameObject/TickModeMoverTestComponent.h"
 
 SW_TEST_FILE_BEGIN( TestSceneTimeClocks )
 
@@ -88,6 +89,135 @@ SW_TEST_CASE( SceneTimeClocksTest, IntervalTicksFollowClockAndNegativeScaleRewin
     SW_EXPECT_EQUAL( 0.0f, clocks.getDelta( slow ).count() );
     SW_EXPECT_NEAR( 0.5f, clocks.getRewindDelta( slow ).count(), 1.0e-6f );
     SW_EXPECT_EQUAL( 0.0f, clocks.getRewindDelta( SceneTimeClocks::kDefaultGroupClock ).count() );
+}
+
+/**
+ * @brief [SceneTimeClocksTest] 4 배속 시계의 오브젝트는 1 배속 크기의 틱을 네 번 받는다 — 1 배속 네 프레임과 같고, 같은 시계의 오브젝트는 걸음마다 순서대로 돈다
+ * @details 변이: 델타를 네 배로 키우면 틱이 한 번이고, 오브젝트마다 네 번 몰아 돌면 뒤 컴포넌트가 선행의 틱 수를 4, 4, 4, 4 로 본다.
+ *          걸음 사이에 트랜스폼 쓰기를 적용하지 않으면 네 번 모두 옛 자리를 읽어 한 걸음만 간다.
+ */
+SW_TEST_CASE( SceneTimeClocksTest, FasterClockTicksInOneTimesSteps )
+{
+    constexpr GameSeconds kFrame{ 1.0f / 64.0f };
+
+    GameObjectManager manager;
+    SceneTimeClocks&  clocks = manager.getTimeClocks();
+    const uint16      fast   = clocks.addClock( SceneTimeClocks::kDefaultGroupClock );
+    SW_EXPECT_TRUE( clocks.setScale( fast, 4.0f ) );
+
+    GameObject* const pLeaderObject   = manager.createGameObject( hashed_string( "Leader" ) );
+    GameObject* const pFollowerObject = manager.createGameObject( hashed_string( "Follower" ) );
+    GameObject* const pNormalObject   = manager.createGameObject( hashed_string( "Normal" ) );
+    pLeaderObject->setTimeClock( fast );
+    pFollowerObject->setTimeClock( fast );
+    TickStepRecorderTestComponent* const pLeader   = pLeaderObject->addComponent<TickStepRecorderTestComponent>();
+    TickStepRecorderTestComponent* const pFollower = pFollowerObject->addComponent<TickStepRecorderTestComponent>();
+    TickStepRecorderTestComponent* const pNormal   = pNormalObject->addComponent<TickStepRecorderTestComponent>();
+    SceneComponent* const                pRoot     = pLeaderObject->addComponent<SceneComponent>();
+    pFollower->_pLeader                            = pLeader;
+    manager.beginPlay();
+
+    manager.update( kFrame );
+
+    SW_REQUIRE_EQUAL( size_t{ 4 }, pLeader->_listDeltaSeconds.size() );
+    for ( const float32 deltaSeconds : pLeader->_listDeltaSeconds )
+    {
+        SW_EXPECT_EQUAL( kFrame.count(), deltaSeconds );
+    }
+    SW_REQUIRE_EQUAL( size_t{ 4 }, pFollower->_listLeaderTickCount.size() );
+    for ( uint32 pass = 0; pass < 4; ++pass )
+    {
+        SW_EXPECT_EQUAL( pass + 1, pFollower->_listLeaderTickCount[pass] );
+    }
+    SW_EXPECT_EQUAL( 3u, pLeader->_repeatTickCount );
+    SW_EXPECT_EQUAL( kFrame.count() * 4.0f, pRoot->getLocalPosition()._x );
+    SW_EXPECT_EQUAL( size_t{ 1 }, pNormal->_listDeltaSeconds.size() );
+    SW_EXPECT_EQUAL( 0u, pNormal->_repeatTickCount );
+    SW_EXPECT_FALSE( clocks.isRepeatPass() );
+}
+
+/** @brief [SceneTimeClocksTest] 세계 시계 4 배속은 씬 한 프레임을 1 배속 크기로 네 번 돈다 */
+SW_TEST_CASE( SceneTimeClocksTest, FasterWorldRepeatsTheSceneStep )
+{
+    constexpr GameSeconds kFrame{ 1.0f / 64.0f };
+
+    GameObjectManager manager;
+    SW_EXPECT_TRUE( manager.getTimeClocks().setScale( SceneTimeClocks::kWorldClock, 4.0f ) );
+    TickStepRecorderTestComponent* const pRecorder = manager.createGameObject( hashed_string( "Normal" ) )->addComponent<TickStepRecorderTestComponent>();
+    manager.beginPlay();
+
+    manager.update( kFrame );
+
+    SW_EXPECT_EQUAL( uint64{ 4 }, manager.getRunningUpdateCount() );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, pRecorder->_listDeltaSeconds.size() );
+    for ( const float32 deltaSeconds : pRecorder->_listDeltaSeconds )
+    {
+        SW_EXPECT_EQUAL( kFrame.count(), deltaSeconds );
+    }
+    SW_EXPECT_EQUAL( 0u, pRecorder->_repeatTickCount ); // 걸음마다 물리도 돈다 — 쌓는 입력을 거르지 않는다
+}
+
+/** @brief [SceneTimeClocksTest] 소수 배속 시계는 1 배속을 넘지 않는 걸음으로 고르게 나뉘고, 멈춘 시계는 델타 0 으로 한 번 돈다 */
+SW_TEST_CASE( SceneTimeClocksTest, FractionalClockSplitsEvenlyAndStoppedClockTicksOnce )
+{
+    constexpr GameSeconds kFrame{ 0.5f };
+
+    GameObjectManager manager;
+    SceneTimeClocks&  clocks  = manager.getTimeClocks();
+    const uint16      fast    = clocks.addClock( SceneTimeClocks::kDefaultGroupClock );
+    const uint16      stopped = clocks.addClock( SceneTimeClocks::kDefaultGroupClock );
+    SW_EXPECT_TRUE( clocks.setScale( fast, 2.5f ) );
+    SW_EXPECT_TRUE( clocks.setScale( stopped, 0.0f ) );
+    GameObject* const pFastObject    = manager.createGameObject( hashed_string( "Fast" ) );
+    GameObject* const pStoppedObject = manager.createGameObject( hashed_string( "Stopped" ) );
+    pFastObject->setTimeClock( fast );
+    pStoppedObject->setTimeClock( stopped );
+    TickStepRecorderTestComponent* const pFast    = pFastObject->addComponent<TickStepRecorderTestComponent>();
+    TickStepRecorderTestComponent* const pStopped = pStoppedObject->addComponent<TickStepRecorderTestComponent>();
+    manager.beginPlay();
+
+    manager.update( kFrame );
+
+    SW_REQUIRE_EQUAL( size_t{ 3 }, pFast->_listDeltaSeconds.size() );
+    float32 sum = 0.0f;
+    for ( const float32 deltaSeconds : pFast->_listDeltaSeconds )
+    {
+        SW_EXPECT_TRUE( deltaSeconds <= kFrame.count() );
+        sum += deltaSeconds;
+    }
+    SW_EXPECT_NEAR( 1.25f, sum, 1.0e-5f );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, pStopped->_listDeltaSeconds.size() );
+    SW_EXPECT_EQUAL( 0.0f, pStopped->_listDeltaSeconds[0] );
+}
+
+/**
+ * @brief [SceneTimeClocksTest] 4 배속 시계의 주기 틱은 1 배속 네 배 프레임과 같은 횟수 · 같은 시간을 받는다
+ */
+SW_TEST_CASE( SceneTimeClocksTest, FasterClockFillsTheSameIntervals )
+{
+    constexpr GameSeconds kFrame{ 1.0f / 64.0f };
+
+    uint32            frameNumber = 0;
+    GameObjectManager manager;
+    SceneTimeClocks&  clocks = manager.getTimeClocks();
+    const uint16      fast   = clocks.addClock( SceneTimeClocks::kDefaultGroupClock );
+    SW_EXPECT_TRUE( clocks.setScale( fast, 4.0f ) );
+    GameObject* const pObject = manager.createGameObject( hashed_string( "Interval" ) );
+    pObject->setTimeClock( fast );
+    TickIntervalTestComponent* const pInterval = pObject->addComponent<TickIntervalTestComponent>();
+    pInterval->_pFrame                         = &frameNumber;
+    manager.beginPlay();
+
+    for ( uint32 frame = 0; frame < 32; ++frame )
+    {
+        manager.update( kFrame );
+    }
+
+    // 2 초(1 배속 128 프레임): 125 ms 주기 16 번, 500 ms 서브틱 4 번.
+    SW_EXPECT_EQUAL( size_t{ 16 }, pInterval->_listTickFrame.size() );
+    SW_EXPECT_EQUAL( 16u, pInterval->_tickCount );
+    SW_EXPECT_NEAR( 2.0f, pInterval->_tickElapsedSeconds, 1.0e-5f );
+    SW_EXPECT_EQUAL( 4u, pInterval->_slowCount );
 }
 
 /** @brief [SceneTimeClocksTest] 지운 시계의 자리를 다시 써도 앞 시계의 정지 구독이 새 시계를 풀지 않는다. */
