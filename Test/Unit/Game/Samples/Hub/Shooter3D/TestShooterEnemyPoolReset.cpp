@@ -104,6 +104,33 @@ SW_TEST_CASE( ShooterEnemyPoolResetTest, DeadEnemyComesBackAsFreshSpawn )
     SW_EXPECT_TRUE( pEnemy->isAlive() );
 }
 
+/** @brief [ShooterEnemyPoolResetTest] 쓰러진 적의 시체를 들었다 내려놓으면 그 자리에 다시 쓰러져 있고, 살아 있는 적은 들 수 있는 시체가 아니다 */
+SW_TEST_CASE( ShooterEnemyPoolResetTest, CarriedCorpseIsDroppedAtTheNewPlace )
+{
+    GameObjectManager manager;
+    PrefabPool        pool    = Util::makePool();
+    GameObject*       pObject = pool.acquire( manager, "QuadShell" );
+    SW_REQUIRE_NOT_NULL( pObject );
+    ShooterEnemyComponent* pEnemy   = pObject->getComponent<ShooterEnemyComponent>();
+    RagdollComponent*      pRagdoll = pObject->getComponent<RagdollComponent>();
+    SW_REQUIRE_TRUE( pEnemy != nullptr && pRagdoll != nullptr );
+    SW_REQUIRE_TRUE( pEnemy->launch( GameObjectHandle{
+    },
+                                     AbsolutePosition{ float3{ 1.0f, 0.0f, 2.0f } }, 0.5f, 30.0f, 3.0f ) );
+    SW_EXPECT_FALSE( pEnemy->isLooseCorpse() );
+    CharacterRayHit::deliverHit( *pObject, Util::makeFatalDamage() );
+    SW_REQUIRE_TRUE( pEnemy->isLooseCorpse() );
+
+    pEnemy->pickUpCorpse();
+    SW_EXPECT_FALSE( pEnemy->isLooseCorpse() );
+    pEnemy->releaseTrap(); // 옮기는 중인 시체는 함정 해제가 놓지 않는다
+    SW_EXPECT_FALSE( pEnemy->isLooseCorpse() );
+    pEnemy->dropCorpse( AbsolutePosition{ float3{ 4.0f, 0.0f, -3.0f } } );
+    SW_EXPECT_TRUE( pEnemy->isLooseCorpse() );
+    SW_EXPECT_TRUE( pEnemy->getPosition()._value == float3( 4.0f, 0.0f, -3.0f ) );
+    SW_EXPECT_TRUE( pRagdoll->getState() == RagdollState::Ragdoll );
+}
+
 /** @brief [ShooterEnemyPoolResetTest] 몸 멈춤은 건 쪽마다 따로다 — 다른 쪽이 멈춘 몸은 적을 돌려줘도 멈춰 있고(제 몫만 푼다), 그쪽이 놓아야 움직인다 */
 SW_TEST_CASE( ShooterEnemyPoolResetTest, BodySuspensionsAreOwnedSeparately )
 {
@@ -194,6 +221,37 @@ SW_TEST_CASE( ShooterEnemyPoolResetTest, RestoredEnemyContinuesFromTheWrittenSta
     SW_EXPECT_TRUE( pTargetMovement->getFeetPosition()._value == pSourceMovement->getFeetPosition()._value );
     SW_EXPECT_EQUAL( pSourceMovement->getTeleportCount(), pTargetMovement->getTeleportCount() );
     SW_EXPECT_TRUE( pTargetMovement->isSuspended() ); // 일어나는 중이라 멈춘 채로 선다
+}
+
+/** @brief [ShooterEnemyPoolResetTest] 옮기는 중인 시체는 다시 세워도 옮기는 중이다 — 함정 해제가 놓지 않고 내려놓아야 풀린다 */
+SW_TEST_CASE( ShooterEnemyPoolResetTest, RestoredCorpseKeepsItsGrip )
+{
+    GameObjectManager manager;
+    PrefabPool        pool      = Util::makePool();
+    GameObject*       pWritten  = pool.acquire( manager, "QuadShell" );
+    GameObject*       pRestored = pool.acquire( manager, "QuadShell" );
+    SW_REQUIRE_TRUE( pWritten != nullptr && pRestored != nullptr );
+    ShooterEnemyComponent* pSource = pWritten->getComponent<ShooterEnemyComponent>();
+    ShooterEnemyComponent* pTarget = pRestored->getComponent<ShooterEnemyComponent>();
+    SW_REQUIRE_TRUE( pSource != nullptr && pTarget != nullptr );
+    SW_REQUIRE_TRUE( pSource->launch( GameObjectHandle{
+    },
+                                      AbsolutePosition{ float3{ 1.0f, 0.0f, 2.0f } }, 0.5f, 30.0f, 3.0f ) );
+    CharacterRayHit::deliverHit( *pWritten, Util::makeFatalDamage() );
+    pSource->pickUpCorpse();
+
+    Archive archive;
+    StateIO::writeObject( *pSource, archive );
+    vector<uint8> bytes;
+    archive.writeData( bytes );
+    SW_REQUIRE_TRUE( pTarget->launchRestored( GameObjectHandle{} ) );
+    sw::ComponentStateCodec::restoreComponent( *pTarget, std::move( bytes ) );
+
+    SW_REQUIRE_TRUE( pTarget->isDead() );
+    pTarget->releaseTrap();
+    SW_EXPECT_FALSE( pTarget->isLooseCorpse() );
+    pTarget->dropCorpse( AbsolutePosition{ float3{ 4.0f, 0.0f, -3.0f } } );
+    SW_EXPECT_TRUE( pTarget->isLooseCorpse() );
 }
 
 /** @brief [ShooterEnemyPoolResetTest] 월드 원점을 옮긴 씬에서 선 적의 시뮬레이션 자리는 절대 그대로이고, 모습만 원점만큼 옮긴 씬 자리에 선다 */

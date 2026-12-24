@@ -41,8 +41,10 @@ namespace sw
 
         float32 getAimBlend() const { return _aimBlend; }
         float32 getBreath() const { return _breath; }
-        bool    isExhausted() const { return _bExhausted; }
-        bool    isRested() const { return _bRested; }
+        /** @brief 지금 숨을 참아 조준선이 멎어 있으면 true 입니다. */
+        bool isHoldingBreath() const { return _bHolding; }
+        bool isExhausted() const { return _bExhausted; }
+        bool isRested() const { return _bRested; }
         /** @brief 기울기입니다(-1 왼쪽 ~ 1 오른쪽). 0.2 초에 다 기운다(배틀그라운드 Q/E). */
         float32 getLeanBlend() const { return _leanBlend; }
         /** @brief 심박(분당)입니다. 걷거나 숨이 다하면 올라 천천히 내려오고, 높을수록 조준선이 더 흔들립니다(스나이퍼 엘리트). */

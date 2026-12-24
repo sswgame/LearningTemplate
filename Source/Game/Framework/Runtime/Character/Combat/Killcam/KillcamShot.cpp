@@ -5,6 +5,10 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Animation/Component/SkeletalMeshComponent.h"
+#include "Engine/Animation/Skeletal/Skeleton.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 
 namespace sw
@@ -61,7 +65,28 @@ namespace sw
         , _bKilled{ SW_FALSE }
         , _bSevered{ SW_FALSE }
         , _reserved{ 0 }
+        , _listBoneSegment{}
     {
+    }
+
+    void KillcamHit::captureSkeleton( const GameObject& target )
+    {
+        _listBoneSegment.clear();
+        const SkeletalMeshComponent* const pMesh = target.getComponent<SkeletalMeshComponent>();
+        if ( pMesh == nullptr || pMesh->hasDataSkeleton() == false )
+            return;
+        const float4x4          world      = pMesh->getWorldMatrix();
+        const vector<int32>&    listParent = pMesh->getSkeleton().getParentIndices();
+        const vector<float4x4>& listModel  = pMesh->getModelSpaceTransforms();
+        const size_t            boneCount  = MathUtil::min( listParent.size(), listModel.size() );
+        for ( size_t boneIndex = 0; boneIndex < boneCount; ++boneIndex )
+        {
+            const int32 parentIndex = listParent[boneIndex];
+            if ( parentIndex < 0 )
+                continue;
+            _listBoneSegment.push_back( float3::transform( listModel[static_cast<size_t>( parentIndex )].getTranslation(), world ) );
+            _listBoneSegment.push_back( float3::transform( listModel[boneIndex].getTranslation(), world ) );
+        }
     }
 
     KillcamShot::KillcamShot()
@@ -119,6 +144,10 @@ namespace sw
         for ( KillcamHit& hit : _listHit )
         {
             hit._position += delta;
+            for ( float3& point : hit._listBoneSegment )
+            {
+                point += delta;
+            }
         }
         _origin += delta;
         _end += delta;

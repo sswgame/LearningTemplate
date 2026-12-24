@@ -45,6 +45,7 @@ namespace sw
     struct AbsolutePosition;
     class FirstPersonCameraComponent;
     class GameObjectManager;
+    class KillcamShot;
     class PawnComponent;
     class ShooterBodyMovementComponent;
     class ShooterGameModeComponent;
@@ -115,6 +116,14 @@ namespace sw
          * @details 혼자 하는 몸은 보이는 몸의 눈 소켓(@p bodyEyeHeight — 조립 전이면 0)에 다리 올림을 더한 값입니다.
          */
         [[nodiscard]] static float32 chooseEyeHeight( float32 settingHeight, float32 bodyEyeHeight, float32 bodyLegLift, bool bNetDriven );
+        /**
+         * @brief 방금 쓰러뜨린 발을 바로 X선 킬캠으로 보일지 고릅니다(스나이퍼 엘리트). 이 화면의 사람이 혼자 하는 판에서 조준경으로 먼 거리를 맞힌 처치만입니다.
+         * @details 가까운 난전의 처치마다 카메라를 뺏지 않고, 자동 플레이 · 네트 판은 멈추지 않는다.
+         */
+        [[nodiscard]] static bool isKillcamWorthy( bool bLocalSolo, float32 adsBlend, float32 distance, float32 minDistance )
+        {
+            return bLocalSolo && adsBlend >= 0.5f && distance >= minDistance;
+        }
 
         explicit ShooterPlayerComponent( GameObject& owner );
         ~ShooterPlayerComponent() override;
@@ -283,6 +292,7 @@ namespace sw
             float32         _tracerWidth{ 0.0f };   ///< 탄의 궤적 두께
             float32         _coverDistance{ 0.0f }; ///< 막는 상자 · 바닥 · 사거리 중 가까운 것(m)
             float3          _coverNormal{};         ///< 막은 상자 면 · 바닥의 밖 법선(사거리 끝이면 0 — 닿은 면이 없다)
+            uint64          _coverBlockerID{ 0 };   ///< 막은 상자를 낸 오브젝트(상자에 막혔을 때만, 아니면 0)
             float32         _range{ 0.0f };         ///< 탄 사거리(m) — 이보다 짧으면 무언가에 닿았다
             int32           _weaponIndex{ 0 };      ///< 쏜 무기 — 거리에 따른 피해(감쇠 · 유효 구간)를 그 장전에 묻는다
             int32           _pierceCount{ 0 };      ///< 탄이 더 꿰뚫는 적 수(`ResolvedShot::_pierceCount`)
@@ -343,12 +353,18 @@ namespace sw
         void toggleCover( const ShooterGameModeComponent& gameMode );
         /** @brief 엄폐한 면에서 멀어졌으면 엄폐를 풉니다. */
         void updateCover( const ShooterGameModeComponent& gameMode );
+        /** @brief 쏜 지 @p sinceShot 지난 탄이 받는 바람(가속)입니다. 돌풍은 그 시각을 따른다. */
+        float3 computeBulletWind( GameObjectManager& manager, Duration sinceShot ) const;
+        /** @brief 숨을 참은 걸음이면 탄이 닿을 자리에 표시를 냅니다(게임 스레드 — 물리 질의). */
+        void showPredictedImpact( GameObjectManager& manager );
         /** @brief 날아가는 탄 · 투척물을 @p seconds 만큼 진행하고 맞음 · 터짐을 처리합니다(게임 스레드). */
         void stepBullets( GameObjectManager& manager, float32 seconds );
         /** @brief 투척물 @p kind 이 @p position 에서 끝났습니다. */
         void burst( GameObjectManager& manager, int32 kind, const float3& position );
         /** @brief @p center 에서 @p radius 안의 적에게 거리에 따라 주는 피해입니다. 산 적을 맞혔으면 true 입니다. */
         bool hurtEnemies( GameObjectManager& manager, const float3& center, float32 radius, float32 damage );
+        /** @brief 탄 · 폭발이 오브젝트 @p objectID 를 @p damage 만큼 때립니다. 피해를 받는 소품(폭발 드럼통 · 가스통)만 반응하고, 그 폭발의 처치는 이 플레이어 것입니다. */
+        void strikeProp( GameObjectManager& manager, uint64 objectID, float32 damage ) const;
         /** @brief 불 지대의 적에게 피해를 줍니다. */
         void burnFireZone( GameObjectManager& manager );
         /** @brief @p from ~ @p to 로 날아간 @p weapon 의 탄이 스친 산 적을 제압합니다. */
@@ -366,6 +382,8 @@ namespace sw
          * @details 질의 거리는 막는 상자까지라 엄폐물 뒤의 적은 맞지 않는다. 피해 배율은 맞은 바디의 히트 존(머리 ×2 등)이 정한다(`CharacterRayHit::makeHitInfo`).
          */
         void resolveShots( GameObjectManager& manager );
+        /** @brief 판정이 끝난 발 @p record 를 킬캠에 남기고, 볼 만한 처치면 바로 재생합니다(`isKillcamWorthy`, 게임 스레드). */
+        void recordKillcamShot( GameObjectManager& manager, const KillcamShot& record );
         /** @brief 다른 플레이어 @p inoutVictim 을 때립니다(서버, 틱 뒤 · 게임 스레드). 쓰러뜨렸으면 처치로 셉니다. 산 사람을 때렸으면 true 입니다. */
         bool strikePlayer( ShooterPlayerComponent& inoutVictim, float32 damage );
         /** @brief 근접 창의 이번 프레임 칼날을 쓸어 맞힙니다(틱 뒤 · 게임 스레드). 클라이언트는 맞음을 서버에 주장합니다. */
@@ -474,9 +492,17 @@ namespace sw
         uint32 _impactCount{ 0 };
         PROPERTY( RuntimeState, Watch = "Shooter.AimDistance", Category = "Ballistics", DisplayName = "Aim Distance", Units = m, Tooltip = "Range finder distance to the aimed point, 0 when not aiming" )
         float32 _aimDistance{ 0.0f }; ///< 정조준한 곳까지의 거리(거리 측정기). 조준하지 않거나 닿는 것이 없으면 0
+        PROPERTY( Transient, ReadOnly, Watch = "Shooter.PredictedImpact", Tooltip = "Distance to where a flying bullet would land while holding breath, 0 when not shown" )
+        float32 _predictedImpactDistance{ 0.0f };
+        PROPERTY( Transient )
+        float3 _predictAimDirection{}; ///< 이번 걸음에 숨을 참고 겨눈 쪽(0 = 표시 없음)
+        PROPERTY( Category = "Ballistics", DisplayName = "Impact Marker Color", Tooltip = "Color of the predicted impact point shown while holding breath" )
+        float4 _predictMarkerColor{ 1.0f, 0.1f, 0.05f, 1.0f };
 
         PROPERTY( Category = "Ballistics", DisplayName = "Wind Influence", Tooltip = "Acceleration of a flying bullet per m/s of scene wind", Min = 0.0 )
         float32 _windInfluence{ 0.4f };
+        PROPERTY( Category = "Ballistics", DisplayName = "Killcam Distance", Tooltip = "An aimed kill at least this far replays at once with the X-ray killcam", Min = 0.0, Units = m )
+        float32 _killcamDistance{ 12.0f };
         PROPERTY( Category = "Cover", DisplayName = "Cover Reach", Tooltip = "Distance from a box face that still snaps to it", Min = 0.0, Units = m )
         float32 _coverReach{ 1.2f };
 
@@ -611,5 +637,7 @@ namespace sw
         uint8 _bInCover : 1; ///< 상자 옆면에 붙었다
         PROPERTY( RuntimeState )
         uint8 _bNoiseHeld : 1; ///< 지난 틱에 총성을 냈다 — 다음 틱에 거둔다
+        PROPERTY( Transient )
+        uint8 _bKillcamTriggered : 1; ///< 처치가 저절로 켠 킬캠이 있다 — 맞으면 거둔다
     };
 } // namespace sw

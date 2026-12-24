@@ -54,6 +54,7 @@
 #include "Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterHUDViewModel.h"
+#include "Game/Samples/Hub/Shooter3D/ShooterInvasionComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterNetPawnComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
 
@@ -136,6 +137,23 @@ namespace sw
                     pPlayer->setDamageImmune( bImmune );
                 }
                 return DevCommandReply::okFormat( "%#%# player(s)", string( bImmune ? "cheat.shooter.god on for " : "cheat.shooter.god off for " ), listPlayer.size() );
+            }
+
+            /** @brief `cheat.shooter.invade` — 처치 수를 기다리지 않고 난입 저격수를 부릅니다. */
+            static DevCommandResult runInvade( const vector<string>& /*listArgument*/ )
+            {
+                expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
+                if ( collected.has_value() == false )
+                    return DevCommandFailure::make( collected.error() );
+                for ( ShooterPlayerComponent* pPlayer : *collected )
+                {
+                    ShooterInvasionComponent* const pInvasion = pPlayer->getOwner().getComponent<ShooterInvasionComponent>();
+                    if ( pInvasion == nullptr )
+                        continue;
+                    pInvasion->callInvasion();
+                    return DevCommandReply::ok( "cheat.shooter.invade called the invading sniper" );
+                }
+                return DevCommandFailure::make( "cheat.shooter.invade: no shooter player takes invasions" );
             }
 
             /** @brief `cheat.shooter.down` — 살아 있는 슈터 플레이어를 바로 쓰러뜨립니다(면역은 끈다). 쓰러짐 뒤 판 다시 열기 · 매치 끝내기를 적을 기다리지 않고 보는 시나리오의 손입니다. */
@@ -313,6 +331,7 @@ namespace sw
     SW_DEV_COMMAND( CheatAmmo, "cheat.ammo", "cheat.ammo", "Add two magazines of reserve ammo to every weapon of every shooter player", &ShooterDevCommandsInternal::runAmmo );
     SW_DEV_COMMAND( CheatShooterHeal, "cheat.shooter.heal", "cheat.shooter.heal", "Fill the health of every living shooter player", &ShooterDevCommandsInternal::runHeal );
     SW_DEV_COMMAND( CheatShooterGod, "cheat.shooter.god", "cheat.shooter.god", "Toggle damage immunity of every shooter player", &ShooterDevCommandsInternal::runGod );
+    SW_DEV_COMMAND( CheatShooterInvade, "cheat.shooter.invade", "cheat.shooter.invade", "Call the invading sniper into the round now", &ShooterDevCommandsInternal::runInvade );
     SW_DEV_COMMAND( CheatShooterDown, "cheat.shooter.down", "cheat.shooter.down", "Down every living shooter player at once (clears damage immunity)", &ShooterDevCommandsInternal::runDown );
     SW_DEV_COMMAND( CheatShooterFace, "cheat.shooter.face", "cheat.shooter.face", "Turn the connected player toward the nearest other player", &ShooterDevCommandsInternal::runFace );
     SW_DEV_COMMAND( CheatShooterAim, "cheat.shooter.aim", "cheat.shooter.aim <object|enemy> [height]",

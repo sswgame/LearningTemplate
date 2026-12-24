@@ -45,6 +45,15 @@ namespace sw
         return true;
     }
 
+    bool TrapComponent::isTouching( const float4x4& world, const float3& point ) const
+    {
+        const float3 forward = float3::transformVector( float3{ 1.0f, 0.0f, 0.0f }, world );
+        const float3 half    = float3{ forward._x, 0.0f, forward._z }.normalize() * ( _wireLength * 0.5f ); // 메시 배율은 길이에 들지 않는다. 원판은 길이 0 선분
+        const float3 center{ world._41, 0.0f, world._43 };
+        const float3 flat{ point._x, 0.0f, point._z };
+        return float3::getDistanceSquaredToSegment( flat, center - half, center + half ) <= _radius * _radius;
+    }
+
     bool TrapComponent::trigger()
     {
         if ( isArmed() == false )

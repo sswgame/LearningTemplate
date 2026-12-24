@@ -19,6 +19,7 @@
 
 namespace sw
 {
+    class GameObject;
     struct KillcamSettings;
     struct KillcamPose;
 
@@ -34,8 +35,12 @@ namespace sw
         uint8                  _bKilled  : 1; ///< 이 명중으로 쓰러졌다
         uint8                  _bSevered : 1; ///< 이 명중이 부위를 잘랐다
         [[maybe_unused]] uint8 _reserved : 6;
+        vector<float3>         _listBoneSegment; ///< 맞은 순간의 뼈대(월드, 두 점이 뼈 하나) — X선 연출이 그린다. 뼈대가 없으면 비어 있다
 
         KillcamHit();
+
+        /** @brief @p target 의 스켈레톤 메시의 지금 자세를 `_listBoneSegment` 에 담습니다. 쓰러뜨린 순간(래그돌 앞)에 부른다. */
+        void captureSkeleton( const GameObject& target );
     };
 
     /**
