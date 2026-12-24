@@ -26,9 +26,9 @@ namespace sw
                 return parsed;
             const AutomationStep&                   step          = scenario.getSteps().front();
             const AutomationStepRegistration* const pRegistration = AutomationStepRegistry::find( step._kind );
-            if ( pRegistration == nullptr || pRegistration->_pValidate == nullptr )
+            if ( pRegistration == nullptr )
                 return unexpected( Error{ ErrorKind::NotFound, "no registered step validator", step._kind } );
-            return pRegistration->_pValidate( step );
+            return pRegistration->_schema.validate( step );
         }
     };
 } // namespace sw

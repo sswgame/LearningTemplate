@@ -18,12 +18,14 @@
 
 namespace sw
 {
+    struct AutomationExpectParams;
+    struct AutomationWaitUntilParams;
     struct AutomationWatchValue;
     struct GlobalVariableInfo;
 
     /**
      * @struct AutomationStepArgsUtil
-     * @brief 단계 인자 읽기(`read*` · `parse*`)와 비교(`matchesNumber` · `compareVariable`)입니다. 형식이 틀리면 그 이유(위치는 부르는 쪽이 붙인다)이고 값은 그대로입니다.
+     * @brief 읽은 인자 구조체의 뜻 풀이(`find*` · `parse*`)와 비교(`matchesNumber` · `compareVariable`)입니다. 형식이 틀리면 그 이유(위치는 부르는 쪽이 붙인다)이고 값은 그대로입니다.
      */
     struct AutomationStepArgsUtil
     {
@@ -47,10 +49,10 @@ namespace sw
             OppositeOf,
             IncreaseBy,
         };
-        /** @brief 비교 속성 이름입니다(`WatchRule` 차례). */
+        /** @brief 비교 속성 이름입니다(`WatchRule` 차례). 오류 글이 쓴다 — 값은 `AutomationExpectParams` 의 칸에서 읽는다. */
         static constexpr const utf8* kArrWatchRuleAttribute[] = { "equals", "near", "atLeast", "atMost", "is", "isAsset", "isOneOf", "sameAs", "differsFrom", "oppositeOf", "increaseBy" };
 
-        /** @brief 단계에 적힌 비교 하나입니다. @p _pOperand 는 그 속성의 글이고 단계가 사는 동안 산다. */
+        /** @brief 단계에 적힌 비교 하나입니다. @p _pOperand 는 그 칸의 글이고 읽은 인자 구조체가 사는 동안 산다. */
         struct WatchComparison
         {
             const string* _pOperand{ nullptr };
@@ -77,7 +79,7 @@ namespace sw
             bool     _bSeconds{ false };
             Duration _wallTimeout{}; ///< `timeoutWall`
             bool     _bWallSeconds{ false };
-            uint32   _declaredCount{ 0 }; ///< 적은 시한 속성 수(0 이면 대기를 선언하지 않았다, 둘 이상이면 검사가 거절한다)
+            uint32   _declaredCount{ 0 }; ///< 적은 시한 칸 수(0 이면 대기를 선언하지 않았다, 둘 이상이면 검사가 거절한다)
         };
 
         /** @brief `ExpectImage` 의 인자입니다(`file` · `golden` · `region` · 상한 덮기 `tolerance` · `maxMeanDistance` · `maxRegionPixels`). */
@@ -103,19 +105,12 @@ namespace sw
             }
         };
 
-        /** @brief 있으면 수로 읽습니다. 없으면 @p inoutValue 를 둡니다(기본값은 인자 구조체의 초기값). 형식이 틀리면 이유이고 값은 그대로입니다. */
-        [[nodiscard]] static expected<void> readFloat( const AutomationStep& step, string_view name, float32& inoutValue );
-        /** @brief 있으면 음이 아닌 정수로 읽습니다. 없으면 @p inoutValue 를 둡니다. */
-        [[nodiscard]] static expected<void> readUint( const AutomationStep& step, string_view name, uint32& inoutValue );
-        /** @brief 있으면 한 단위가 @p unitNanoseconds 나노초인 수로 길이를 읽습니다(`Duration::fromKeyUnit`). 수가 아니거나 범위 밖이면 이유이고 값은 그대로입니다. */
-        [[nodiscard]] static expected<void> readDuration( const AutomationStep& step, string_view name, int64 unitNanoseconds, Duration& inoutValue );
-
-        /** @brief 감시 값 단계의 비교 속성(`kArrWatchRuleAttribute`)이 정확히 하나면 그것입니다. 없거나 둘 이상이면 이름 목록을 적은 오류입니다. */
-        [[nodiscard]] static expected<WatchComparison> findWatchComparison( const AutomationStep& step );
+        /** @brief 적은 비교 칸(`kArrWatchRuleAttribute`)이 정확히 하나면 그것입니다. 없거나 둘 이상이면 이름 목록을 적은 오류입니다. */
+        [[nodiscard]] static expected<WatchComparison> findWatchComparison( const AutomationExpectParams& params );
         /** @brief 값을 글 그대로 견주는 비교(`is` · `isAsset` · `isOneOf` · `sameAs` · `differsFrom`)인지입니다. 나머지는 수 감시 값에만 맞다. */
         static bool isTextComparison( WatchRule rule );
         /** @brief 수 비교 하나를 읽습니다. 단계의 비교(`findWatchComparison`)가 `equals` · `near` · `atLeast` · `atMost` 가 아니면 오류입니다. */
-        [[nodiscard]] static expected<NumberComparison> parseNumberComparison( const AutomationStep& step, float32 nearTolerance );
+        [[nodiscard]] static expected<NumberComparison> parseNumberComparison( const AutomationExpectParams& params, float32 nearTolerance );
         /** @brief @p comparison 대로 @p value 를 비교합니다. */
         static bool matchesNumber( const NumberComparison& comparison, float64 value );
         /** @brief 실패 메시지의 규칙 글(`>= 5`)을 @p outRule 에 씁니다. 글이 필요할 때만 부른다(비교는 `matchesNumber`). */
@@ -124,8 +119,9 @@ namespace sw
          * @brief `increaseFrom` · `increaseBy` 비교입니다 — @p value 가 기억한 수(@p pStoredText, `<Store>` 의 글)에서 `increaseBy` 이상 늘었으면 true 입니다.
          * @details 기억한 값이 없거나(nullptr) 수가 아니면, 또는 `increaseBy` 를 수로 읽지 못하면 오류입니다(`compareWatch` 가 그 이유를 실패로 적는다).
          */
-        [[nodiscard]] static expected<bool>            matchesIncrease( const AutomationStep& step, float64 value, const string* pStoredText );
-        [[nodiscard]] static expected<WaitTimeoutArgs> parseWaitTimeout( const AutomationStep& step );
+        [[nodiscard]] static expected<bool> matchesIncrease( const AutomationExpectParams& params, float64 value, const string* pStoredText );
+        /** @brief `WaitUntil` 의 시한 칸을 모읍니다(몇 개를 적었는지는 검사가 본다). */
+        static WaitTimeoutArgs                         resolveWaitTimeout( const AutomationWaitUntilParams& params );
         [[nodiscard]] static expected<ExpectImageArgs> parseExpectImage( const AutomationStep& step );
 
         /**

@@ -179,26 +179,24 @@ namespace sw::editor
                 { return waitingFor; }, target );
             }
 
-            /** @brief 레이블 @p pMark 가 그려졌는지 · 자리 잡았는지 봅니다. 잘려 있으면 그 창을 스크롤해 보이게 하고 자리 잡지 않은 것으로 센다. nullptr(적지 않은 칸)는 둘 다 참입니다. */
-            static void updateMarkState( const string* pMark, bool& inoutDrawn, bool& inoutStable )
+            /** @brief 레이블 @p mark 가 그려졌는지 · 자리 잡았는지 봅니다. 잘려 있으면 그 창을 스크롤해 보이게 하고 자리 잡지 않은 것으로 센다. 빈 글(적지 않은 칸)은 둘 다 참입니다. */
+            static void updateMarkState( const string& mark, bool& inoutDrawn, bool& inoutStable )
             {
-                if ( pMark == nullptr )
+                if ( mark.empty() )
                     return;
                 EditorAutomationMark found{};
-                const bool           bDrawn = EditorAutomationMarks::find( *pMark, found );
+                const bool           bDrawn = EditorAutomationMarks::find( mark, found );
                 if ( bDrawn && found._bClipped )
-                    EditorAutomationMarks::requestScrollIntoView( *pMark );
+                    EditorAutomationMarks::requestScrollIntoView( mark );
                 inoutDrawn  = inoutDrawn && bDrawn;
                 inoutStable = inoutStable && bDrawn && found.isStable() && found._bClipped == false;
             }
 
             /** @brief 누른 채 둔 버튼 · 키를 놓는 단계(`state="Up"`)나 호버를 푸는 단계(`release`)면 true 입니다 — 기다리면 누른 시간이 길어진다(뷰포트 비행이 더 간다). */
-            [[nodiscard]] static bool isRelease( const AutomationStep& step )
-            {
-                // 속성 글을 단계 인자(`EditorClickParams::_state`)와 같은 열거 이름 표로 읽어 견준다(옛 이름 리다이렉트도 따라온다).
-                const string* pState = step.findAttribute( "state" );
-                return ( pState != nullptr && tryParseEnum<PressState>( *pState ) == PressState::Up ) || step.findAttribute( "release" ) != nullptr;
-            }
+            [[nodiscard]] static bool isRelease( const EditorClickParams& params ) { return params._state == PressState::Up; }
+            [[nodiscard]] static bool isRelease( const EditorDragParams& /*params*/ ) { return false; }
+            [[nodiscard]] static bool isRelease( const EditorHoverParams& params ) { return params._release.has_value(); }
+            [[nodiscard]] static bool isRelease( const EditorKeyParams& params ) { return params._state == PressState::Up; }
 
             /**
              * @brief 클릭 · 끌기 · 호버는 포인터를 레이블에 옮기고, 포인터가 거기 있는 상태로 레이블이 멈추고 그 점의 최상위 창이 판정될 때까지 시나리오 시계를 붙잡습니다.
@@ -212,13 +210,16 @@ namespace sw::editor
             {
                 // 기록을 쓰는 단계가 직접 다시 켠다. 백엔드 교체 · 모듈 리로드가 에디터 범위를 새로 만들면 새 저장소는 꺼져 있고, 시나리오 준비는 한 번뿐이라 다시 오지 않는다.
                 // 켤 범위가 없으면 단계가 돌며 실패를 적는다. 호버 풀기 · 누른 것 놓기는 누를 곳이 없어 기다리지 않는다.
-                if ( EditorAutomationMarks::setEnabled( true ) == false || isRelease( step ) )
+                if ( EditorAutomationMarks::setEnabled( true ) == false )
                     return AutomationStepHold::Run;
-                const TParams& params  = readHeldProperties<TParams>( runner, step ); // 프레임마다 다시 풀지 않는다 — 참조는 이 함수가 돌아올 때까지 산다
-                bool           bDrawn  = true;
-                bool           bStable = true;
-                updateMarkState( &params._mark, bDrawn, bStable );
-                updateMarkState( step.findAttribute( "toMark" ), bDrawn, bStable );
+                const TParams& params = readHeldProperties<TParams>( runner, step ); // 프레임마다 다시 풀지 않는다 — 참조는 이 함수가 돌아올 때까지 산다
+                if ( isRelease( params ) )
+                    return runner.holdUntilReady( step, input, true, 0, {} ); // 바로 놓는다 — 맡긴 속성 상태도 함께 걷힌다
+                bool bDrawn  = true;
+                bool bStable = true;
+                updateMarkState( params._mark, bDrawn, bStable );
+                if constexpr ( std::is_same_v<TParams, EditorDragParams> )
+                    updateMarkState( params._toMark, bDrawn, bStable );
                 const bool bInputFlushed = EditorAutomationInput::hasPendingEvents() == false;
                 // 플랫폼이 다음 프레임에 실제 커서를 다시 넣으므로 옮기기 한 번으로는 머물지 않는다 - 입구가 프레임마다 붙잡는다. 단계가 놓는다.
                 string              coverName;
@@ -271,8 +272,10 @@ namespace sw::editor
              */
             static AutomationStepHold holdUntilKeyboardStable( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
             {
-                if ( EditorAutomationMarks::setEnabled( true ) == false || isRelease( step ) )
+                if ( EditorAutomationMarks::setEnabled( true ) == false )
                     return AutomationStepHold::Run;
+                if ( isRelease( readHeldProperties<EditorKeyParams>( runner, step ) ) )
+                    return runner.holdUntilReady( step, input, true, 0, {} );
                 const bool bReady = EditorAutomationInput::hasPendingEvents() == false && EditorAutomationInput::isKeyboardTargetStable();
                 return holdInputTarget( runner, step, input, bReady, "the keyboard focus to settle (no pending input)", "KeyboardFocus" );
             }
@@ -382,8 +385,8 @@ namespace sw::editor
                 EditorAutomationInput::releaseMouseHold(); // 조준 붙잡기를 놓는다 — 아래 누름 · 이동이 끌기 경로를 넣는다
                 uint8 modifierMask{ 0 };
                 (void)Validation::parseModifiers( params._mods, modifierMask ); // 시작 때 검사했다
-                float64             deltaX       = static_cast<float64>( params._dx );
-                float64             deltaY       = static_cast<float64>( params._dy );
+                float64             deltaX       = static_cast<float64>( params._dx.value_or( 0.0f ) );
+                float64             deltaY       = static_cast<float64>( params._dy.value_or( 0.0f ) );
                 const int32         button       = params._button;
                 const vector<int32> listModifier = makeImGuiModifiers( modifierMask );
                 // `anchor` 는 누르기 시작할 자리를 레이블 안 비율로 잡는다 — 넓은 캔버스(씬 뷰)의 빈 구석에서 끄는 상자 선택처럼 가운데가 아닌 곳에서 시작할 때.
@@ -694,15 +697,15 @@ namespace sw::editor
 
     SW_EDITOR_SUBSYSTEM( EditorSelfTestStepSubsystem, EditorSelfTestStepSubsystem::kSubsystemOrder );
 
-    SW_AUTOMATION_STEP( editorClick, "EditorClick", &EditorScenarioStepsInternal::runClick, &EditorScenarioStepValidation::validateClick, AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilHoverReady<EditorClickParams> ), Render );
-    SW_AUTOMATION_STEP( editorDrag, "EditorDrag", &EditorScenarioStepsInternal::runDrag, &EditorScenarioStepValidation::validateDrag, AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilHoverReady<EditorDragParams> ), Render );
-    SW_AUTOMATION_STEP( editorDropFiles, "EditorDropFiles", &EditorScenarioStepsInternal::runDropFiles, &AutomationStep::validateProperties<EditorDropFilesParams>, AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ), Render );
-    SW_AUTOMATION_STEP( editorHover, "EditorHover", &EditorScenarioStepsInternal::runHover, &EditorScenarioStepValidation::validateHover, AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilHoverReady<EditorHoverParams> ), Render );
-    SW_AUTOMATION_STEP( editorText, "EditorText", &EditorScenarioStepsInternal::runText, &AutomationStep::validateProperties<EditorTextParams>, AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilTextTarget ), Simulation );
-    SW_AUTOMATION_STEP( editorKey, "EditorKey", &EditorScenarioStepsInternal::runKey, &EditorScenarioStepValidation::validateKey, AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareKey ).withHold( &EditorScenarioStepsInternal::holdUntilKeyboardStable ), Simulation );
-    SW_AUTOMATION_STEP( editorExpectObject, "EditorExpectObject", &EditorScenarioStepsInternal::runExpectObject, &AutomationStep::validateProperties<EditorExpectObjectParams>, AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareExpectObject ), Simulation );
-    SW_AUTOMATION_STEP( editorExpectDockLayout, "EditorExpectDockLayout", &EditorScenarioStepsInternal::runDockLayout, &AutomationStep::validateProperties<EditorDockLayoutParams>, AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ), Simulation );
-    SW_AUTOMATION_STEP( editorWaitStable, "EditorWaitStable", nullptr, &AutomationStep::validateProperties<EditorNoParams>, AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilScreenStable ), Render );
-    SW_AUTOMATION_STEP( editorSelfTest, "EditorSelfTest", &EditorScenarioStepsInternal::runSelfTest, &AutomationStep::validateProperties<EditorSelfTestParams>, AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilSelfTestsEnd ), Simulation );
+    SW_AUTOMATION_STEP( editorClick, "EditorClick", &EditorScenarioStepsInternal::runClick, AutomationStepSchema::of<EditorClickParams>( &EditorScenarioStepValidation::validateClick ), AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilHoverReady<EditorClickParams> ), Render );
+    SW_AUTOMATION_STEP( editorDrag, "EditorDrag", &EditorScenarioStepsInternal::runDrag, AutomationStepSchema::of<EditorDragParams>( &EditorScenarioStepValidation::validateDrag ), AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilHoverReady<EditorDragParams> ), Render );
+    SW_AUTOMATION_STEP( editorDropFiles, "EditorDropFiles", &EditorScenarioStepsInternal::runDropFiles, AutomationStepSchema::of<EditorDropFilesParams>(), AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ), Render );
+    SW_AUTOMATION_STEP( editorHover, "EditorHover", &EditorScenarioStepsInternal::runHover, AutomationStepSchema::of<EditorHoverParams>( &EditorScenarioStepValidation::validateHover ), AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilHoverReady<EditorHoverParams> ), Render );
+    SW_AUTOMATION_STEP( editorText, "EditorText", &EditorScenarioStepsInternal::runText, AutomationStepSchema::of<EditorTextParams>(), AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilTextTarget ), Simulation );
+    SW_AUTOMATION_STEP( editorKey, "EditorKey", &EditorScenarioStepsInternal::runKey, AutomationStepSchema::of<EditorKeyParams>( &EditorScenarioStepValidation::validateKey ), AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareKey ).withHold( &EditorScenarioStepsInternal::holdUntilKeyboardStable ), Simulation );
+    SW_AUTOMATION_STEP( editorExpectObject, "EditorExpectObject", &EditorScenarioStepsInternal::runExpectObject, AutomationStepSchema::of<EditorExpectObjectParams>(), AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareExpectObject ), Simulation );
+    SW_AUTOMATION_STEP( editorExpectDockLayout, "EditorExpectDockLayout", &EditorScenarioStepsInternal::runDockLayout, AutomationStepSchema::of<EditorDockLayoutParams>(), AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ), Simulation );
+    SW_AUTOMATION_STEP( editorWaitStable, "EditorWaitStable", nullptr, AutomationStepSchema::of<EditorNoParams>(), AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilScreenStable ), Render );
+    SW_AUTOMATION_STEP( editorSelfTest, "EditorSelfTest", &EditorScenarioStepsInternal::runSelfTest, AutomationStepSchema::of<EditorSelfTestParams>(), AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilSelfTestsEnd ), Simulation );
 
 } // namespace sw::editor

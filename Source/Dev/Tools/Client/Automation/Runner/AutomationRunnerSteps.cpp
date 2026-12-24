@@ -65,7 +65,7 @@ namespace sw
         //     검사가 읽어 본 뒤 실행이 결과를 버리며 다시 읽던 것을 없앤다. 실행 때 읽기가 실패하면(핫 리로드로 바뀐 단계) 버리지 않고 오류로 끝낸다.
         //     기본값은 구조체의 초기값 하나다.
 
-        /** @brief `Press` · `Release` · `Tap` 의 인자입니다. */
+        /** @brief `Press` · `Release` · `Tap` 의 읽은 값입니다. */
         struct SlotStepArgs
         {
             InputSlot _slot{};
@@ -87,21 +87,13 @@ namespace sw
 
         // --- 엔진 단계의 검사 함수(`AutomationStepValidateFunction`). 속성의 허용 값과 오류 메시지가 여기 있다 -------------
 
-        /** @brief `Tap` 입니다(`hold` 를 받는다). */
-        static expected<void> validateTapStep( const AutomationStep& step )
+        /** @brief `Press` · `Release` · `Tap` 의 슬롯 글을 봅니다. `hold` 는 `Tap` 의 스키마에만 있다. */
+        static expected<void> validateSlot( const AutomationStep& step )
         {
             const expected<SlotStepArgs> args = parseSlotStep( step );
             if ( args.has_value() == false )
                 return unexpected( args.error() );
             return {};
-        }
-
-        /** @brief `Press` · `Release` 입니다. `hold` 는 `Tap` 에만 씁니다. */
-        static expected<void> validatePressOrRelease( const AutomationStep& step )
-        {
-            if ( step.findAttribute( "hold" ) != nullptr )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "hold is only for <Tap>" } );
-            return validateTapStep( step );
         }
 
         /** @brief `WaitRenderStable` 은 늘 렌더 정착을 기다린다(`AutomationStepRegistration::_pNeedsRenderStable`). */
@@ -115,12 +107,29 @@ namespace sw
         }
 
         /** @brief `ExpectLog` 의 `id` 는 나올 것이라는 선언이다. `count="0"` 은 "없어야 한다" 는 단언이라 선언이 아니다. */
-        static const string* findDeclaredLog( const AutomationStep& step )
+        static optional<string> findDeclaredLog( const AutomationStep& step )
         {
-            const expected<AutomationExpectLogParams> params  = step.readProperties<AutomationExpectLogParams>();
-            const bool                                bAbsent = params.has_value() && params->_count.has_value() && *params->_count == 0;
-            const string*                             pID     = bAbsent ? nullptr : step.findAttribute( "id" );
-            return pID != nullptr && pID->empty() == false ? pID : nullptr;
+            const expected<AutomationExpectLogParams> params = step.readProperties<AutomationExpectLogParams>();
+            if ( params.has_value() == false || params->_id.empty() )
+                return {};
+            const bool bAbsent = params->_count.has_value() && *params->_count == 0;
+            return bAbsent ? optional<string>{} : optional<string>{ params->_id };
+        }
+
+        /** @brief `WaitUntil` 에 적은 시한입니다(`AutomationStepRegistration::_pDeclaredWait`). 읽지 못하면 0 이다(시작 검사가 거절한다). */
+        static AutomationDeclaredWait findDeclaredWait( const AutomationStep& step )
+        {
+            const expected<AutomationWaitUntilParams> params = step.readProperties<AutomationWaitUntilParams>();
+            if ( params.has_value() == false )
+                return {};
+            const AutomationStepArgsUtil::WaitTimeoutArgs timeout = AutomationStepArgsUtil::resolveWaitTimeout( *params );
+            if ( timeout._declaredCount == 0 )
+                return {};
+            if ( timeout._bWallSeconds )
+                return AutomationDeclaredWait{ timeout._wallTimeout, 0 };
+            if ( timeout._bSeconds )
+                return AutomationDeclaredWait{ timeout._gameTimeout, 0 };
+            return AutomationDeclaredWait{ Duration{}, timeout._timeoutFrames };
         }
 
         /** @brief 등록된 전역 변수입니다. 엔진 서비스가 묶이기 전이거나 모르는 이름이면 nullptr 입니다. */
@@ -194,23 +203,20 @@ namespace sw
         }
 
         /** @brief 감시 값 이름과 그 감시 값이 꼭 받아야 하는 `target` · `key` 를 봅니다. */
-        static expected<void> validateWatchReference( const AutomationStep& step )
+        static expected<void> validateWatchReference( const AutomationRecordParams& params )
         {
-            const expected<const string*> watch = step.requireAttribute( "watch" );
-            if ( watch.has_value() == false )
-                return unexpected( watch.error() );
-            const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::find( **watch );
+            const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::find( params._watch );
             if ( pRegistration == nullptr )
-                return unexpected( Error{ ErrorKind::NotFound, "unknown watch (is the game that registers it running?)", **watch } );
+                return unexpected( Error{ ErrorKind::NotFound, "unknown watch (is the game that registers it running?)", params._watch } );
             // 항목 함수 감시 값(반사 `FUNCTION( Watch )` · `PROPERTY( Watch )`)은 컴포넌트면 `target` 을 받는다 — 서브시스템 것의 `target` 은 읽을 때 그 함수가 거절한다.
             // `key` 는 인자 하나를 받는 감시 함수만 받는다(`_bNeedsKey`).
             const bool bTakesKey           = pRegistration->_pQueryFunction != nullptr || pRegistration->_bNeedsKey;
-            const bool bQueryOnlyAttribute = ( pRegistration->canTakeQuery() == false && step.findAttribute( "target" ) != nullptr ) || ( bTakesKey == false && step.findAttribute( "key" ) != nullptr );
+            const bool bQueryOnlyAttribute = ( pRegistration->canTakeQuery() == false && params._target.empty() == false ) || ( bTakesKey == false && params._key.empty() == false );
             if ( bQueryOnlyAttribute )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "this watch takes no target or key", **watch } );
-            if ( pRegistration->_bNeedsTarget && step.findAttribute( "target" ) == nullptr )
+                return unexpected( Error{ ErrorKind::InvalidArgument, "this watch takes no target or key", params._watch } );
+            if ( pRegistration->_bNeedsTarget && params._target.empty() )
                 return unexpected( Error{ ErrorKind::NotFound, "needs the attribute", "target" } );
-            if ( pRegistration->_bNeedsKey && step.findAttribute( "key" ) == nullptr )
+            if ( pRegistration->_bNeedsKey && params._key.empty() )
                 return unexpected( Error{ ErrorKind::NotFound, "needs the attribute", "key" } );
             return {};
         }
@@ -223,19 +229,18 @@ namespace sw
         }
 
         /** @brief 감시 값 단계(`Expect`, `WaitUntil`)의 공통 부분입니다. 감시 값이 있고 비교가 정확히 하나이며 수 비교는 수로 읽혀야 합니다(`is` 는 글 비교). */
-        static expected<void> validateWatchComparison( const AutomationStep& step )
+        static expected<void> validateWatchComparison( const AutomationExpectParams& params )
         {
-            const expected<void> reference = validateWatchReference( step );
+            const expected<void> reference = validateWatchReference( params );
             if ( reference.has_value() == false )
                 return reference;
             using Rule                                                    = AutomationStepArgsUtil::WatchRule;
-            const expected<AutomationStepArgsUtil::WatchComparison> found = AutomationStepArgsUtil::findWatchComparison( step );
+            const expected<AutomationStepArgsUtil::WatchComparison> found = AutomationStepArgsUtil::findWatchComparison( params );
             if ( found.has_value() == false )
                 return unexpected( found.error() );
             // `increaseFrom` 은 `increaseBy` 의 짝이다 — 한쪽만 있으면 무엇에서 늘었는지 모른다.
-            if ( ( found->_rule == Rule::IncreaseBy ) != ( step.findAttribute( "increaseFrom" ) != nullptr ) )
+            if ( ( found->_rule == Rule::IncreaseBy ) != params._increaseFrom.has_value() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "increaseBy=\"N\" and increaseFrom=\"<stored name>\" go together" } );
-            float32 number = MathUtil::kLooseEpsilon;
             switch ( found->_rule )
             {
                 case Rule::Is:
@@ -245,7 +250,7 @@ namespace sw
                     // 에셋 경로 글을 `is` 에 적으면 에셋을 옮길 때 낡는다. 읽는 경계에서 막고 `isAsset` 으로 적게 한다.
                     if ( found->_rule == Rule::Is && isAssetPathText( *found->_pOperand ) )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "is=\"…\" holds an asset path - write it as isAsset=\"guid:…\" so asset moves follow it", *found->_pOperand } );
-                    if ( step.findAttribute( "tolerance" ) != nullptr )
+                    if ( params._tolerance.has_value() )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "tolerance goes with near · oppositeOf · sameAs · differsFrom (is · isAsset · isOneOf compare text)" } );
                     return {};
                 }
@@ -253,18 +258,21 @@ namespace sw
                 case Rule::DiffersFrom:
                 case Rule::OppositeOf:
                 {
-                    return AutomationStepArgsUtil::readFloat( step, "tolerance", number ); // 기억한 값은 실행 때 본다(sameAs · differsFrom 은 tolerance 가 있으면 수로 견준다)
+                    return {}; // 기억한 값은 실행 때 본다(sameAs · differsFrom 은 tolerance 가 있으면 수로 견준다)
                 }
                 case Rule::IncreaseBy:
                 {
-                    return AutomationStepArgsUtil::readFloat( step, "increaseBy", number ); // 기억한 수는 실행 때 본다
+                    float32 increase = 0.0f; // 기억한 수는 실행 때 본다
+                    if ( StringUtil::parseFloat( string_view{ *found->_pOperand }, increase ) == false )
+                        return unexpected( Error{ ErrorKind::InvalidArgument, "increaseBy needs a number", *found->_pOperand } );
+                    return {};
                 }
                 case Rule::Equals:
                 case Rule::Near:
                 case Rule::AtLeast:
                 case Rule::AtMost:
                 {
-                    const expected<AutomationStepArgsUtil::NumberComparison> comparison = AutomationStepArgsUtil::parseNumberComparison( step, MathUtil::kLooseEpsilon );
+                    const expected<AutomationStepArgsUtil::NumberComparison> comparison = AutomationStepArgsUtil::parseNumberComparison( params, MathUtil::kLooseEpsilon );
                     if ( comparison.has_value() == false )
                         return unexpected( comparison.error() );
                     return {};
@@ -275,8 +283,8 @@ namespace sw
 
         static expected<void> validateExpect( const AutomationStep& step )
         {
-            return step.readProperties<AutomationExpectParams>().and_then( [&]( const AutomationExpectParams& )
-            { return validateWatchComparison( step ); } );
+            return step.readProperties<AutomationExpectParams>().and_then( []( const AutomationExpectParams& params )
+            { return validateWatchComparison( params ); } );
         }
 
         /** @brief `WaitUntil` 입니다. 그 프레임에 혼자 있는지는 준비 함수(`AutomationRunnerEngineSteps::prepareWaitUntil`)가 시나리오 전체를 보고 확인합니다. */
@@ -285,17 +293,15 @@ namespace sw
             const expected<AutomationWaitUntilParams> read = step.readProperties<AutomationWaitUntilParams>();
             if ( read.has_value() == false )
                 return unexpected( read.error() );
-            const expected<AutomationStepArgsUtil::WaitTimeoutArgs> timeout = AutomationStepArgsUtil::parseWaitTimeout( step );
-            if ( timeout.has_value() == false )
-                return unexpected( timeout.error() );
-            if ( timeout->_declaredCount > 1 )
+            const AutomationStepArgsUtil::WaitTimeoutArgs timeout = AutomationStepArgsUtil::resolveWaitTimeout( *read );
+            if ( timeout._declaredCount > 1 )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "give one of timeoutFrames, timeout or timeoutWall" } );
-            const expected<void> comparison = validateWatchComparison( step );
+            const expected<void> comparison = validateWatchComparison( *read );
             if ( comparison.has_value() == false )
                 return comparison;
             // 바깥 일을 따르는 값(`SW_AUTOMATION_WALL_WATCH`)은 벽시계로만 기다린다 — 프레임은 실시간보다 빨리 돌아 시한이 몇 초인지 정하지 못한다.
-            const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::findRegistrationForStep( step );
-            if ( pRegistration->_bWallClock && timeout->_bWallSeconds == false )
+            const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::find( read->_watch );
+            if ( pRegistration->_bWallClock && timeout._bWallSeconds == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "this watch follows work outside the engine frame - wait for it with timeoutWall", pRegistration->_pName } );
             return {};
         }
@@ -306,30 +312,30 @@ namespace sw
             const expected<AutomationExpectVisitedParams> params = step.readProperties<AutomationExpectVisitedParams>();
             if ( params.has_value() == false )
                 return unexpected( params.error() );
-            const expected<void> watch = validateWatchReference( step );
+            const expected<void> watch = validateWatchReference( *params );
             if ( watch.has_value() == false )
                 return watch;
-            if ( countComparisons( step, { "is", "sequence" } ) == false )
+            if ( params->_is.has_value() == params->_sequence.has_value() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "needs exactly one of is · sequence" } );
             // 값이 하나도 없는 sequence 는 늘 맞는다(거칠 값이 없다) - 실행이 아니라 읽기에서 진다.
-            const bool bEmptySequence = step.findAttribute( "sequence" ) != nullptr && StringUtil::split( params->_sequence, ",", StringUtil::kSplitTrimDropEmpty ).empty();
+            const bool bEmptySequence = params->_sequence.has_value() && StringUtil::split( *params->_sequence, ",", StringUtil::kSplitTrimDropEmpty ).empty();
             if ( bEmptySequence )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "sequence lists no value", params->_sequence } );
+                return unexpected( Error{ ErrorKind::InvalidArgument, "sequence lists no value", *params->_sequence } );
             return {};
         }
 
         /** @brief `Record` 입니다. 감시 값 값을 보고의 `records` 에 남깁니다. */
         static expected<void> validateRecord( const AutomationStep& step )
         {
-            return step.readProperties<AutomationRecordParams>().and_then( [&]( const AutomationRecordParams& )
-            { return validateWatchReference( step ); } );
+            return step.readProperties<AutomationRecordParams>().and_then( []( const AutomationRecordParams& params )
+            { return validateWatchReference( params ); } );
         }
 
         /** @brief `Store` 입니다. 감시 값 값을 `as` 이름으로 기억합니다(뒤 단계의 `sameAs` · `differsFrom` 이 비교한다). */
         static expected<void> validateStore( const AutomationStep& step )
         {
-            return step.readProperties<AutomationStoreParams>().and_then( [&]( const AutomationStoreParams& )
-            { return validateWatchReference( step ); } );
+            return step.readProperties<AutomationStoreParams>().and_then( []( const AutomationStoreParams& params )
+            { return validateWatchReference( params ); } );
         }
 
         static expected<void> validateExpectLog( const AutomationStep& step )
@@ -365,17 +371,6 @@ namespace sw
             if ( args.has_value() == false )
                 return unexpected( args.error() );
             return {};
-        }
-
-        /** @brief 값 비교 단계(`Expect`)의 비교 하나를 읽습니다. 정확히 하나여야 합니다. */
-        static bool countComparisons( const AutomationStep& step, std::initializer_list<string_view> listName )
-        {
-            uint32 count = 0;
-            for ( const string_view name : listName )
-            {
-                count += step.findAttribute( name ) != nullptr ? 1u : 0u;
-            }
-            return count == 1;
         }
 
         /** @brief 엔진 단계는 실행기 자신의 상태(가상 입력 원천 · 스크린샷 대기열 · 종료 시한)를 만진다. 그래서 문맥을 실행기로 되돌려 쓴다 — 이 단계들은 실행기에만 등록되어 돈다. */
@@ -645,10 +640,11 @@ namespace sw
         /** @brief 감시 값이 0 이면 건너뛴다(장치 능력이 없다고 선언된 백엔드). 못 읽으면 실패다 — 읽지 못한 것을 능력 없음으로 짐작하지 않는다. */
         static bool runSkipUnless( IAutomationStepContext& context, const AutomationStep& step )
         {
-            AutomationRunner&    runner = asRunner( context );
-            AutomationWatchValue value{};
-            string               message;
-            if ( runner._evaluator.readWatchValue( context, step, AutomationWatchText::Build, value, message ) == false || value._bText )
+            AutomationRunner&                runner = asRunner( context );
+            const AutomationSkipUnlessParams params = step.readValidatedProperties<AutomationSkipUnlessParams>();
+            AutomationWatchValue             value{};
+            string                           message;
+            if ( runner._evaluator.readWatchValue( context, params._watch, {}, {}, AutomationWatchText::Build, value, message ) == false || value._bText )
             {
                 StringBuilder<constant::buffer::kMax256> reason;
                 reason.appendFormat( "<SkipUnless> could not read a number: %#", message );
@@ -657,7 +653,7 @@ namespace sw
                 return true;
             }
             if ( value._number == 0.0 )
-                runner.finish( AutomationRunResult::skipped( step.readValidatedProperties<AutomationSkipUnlessParams>()._reason, false ) ); // reason 은 필수 칸이다
+                runner.finish( AutomationRunResult::skipped( params._reason, false ) ); // reason 은 필수 칸이다
             return true;
         }
 
@@ -872,35 +868,36 @@ namespace sw
 namespace sw
 {
     // 엔진 단계입니다. 다른 모듈의 단계와 같은 레지스트리에 올라, 같은 이름의 등록은 중복으로 거절됩니다.
-    SW_AUTOMATION_STEP( runnerPress, "Press", nullptr, &AutomationRunnerEngineSteps::validatePressOrRelease, AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::preparePress ), Simulation );
-    SW_AUTOMATION_STEP( runnerRelease, "Release", nullptr, &AutomationRunnerEngineSteps::validatePressOrRelease, AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareRelease ), Simulation );
-    SW_AUTOMATION_STEP( runnerTap, "Tap", nullptr, &AutomationRunnerEngineSteps::validateTapStep, AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareTap ).withPressDuration(), Simulation );
-    SW_AUTOMATION_STEP( runnerMouseDelta, "MouseDelta", nullptr, &AutomationStep::validateProperties<AutomationAxisPairParams>, AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareMouseDelta ), Simulation );
-    SW_AUTOMATION_STEP( runnerWheel, "Wheel", nullptr, &AutomationStep::validateProperties<AutomationAxisPairParams>, AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareWheel ), Simulation );
-    SW_AUTOMATION_STEP( runnerMousePosition, "MousePosition", nullptr, &AutomationStep::validateProperties<AutomationMousePositionParams>, AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareMousePosition ), Simulation );
-    SW_AUTOMATION_STEP( runnerTouch, "Touch", nullptr, &AutomationStep::validateProperties<AutomationTouchParams>, AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareTouch ), Simulation );
-    SW_AUTOMATION_STEP( runnerGamepadAxis, "GamepadAxis", nullptr, &AutomationStep::validateProperties<AutomationGamepadAxisParams>, AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareGamepadAxis ), Simulation );
-    SW_AUTOMATION_STEP( runnerText, "Text", nullptr, &AutomationStep::validateProperties<AutomationTextStepParams>, AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareText ), Simulation );
-    SW_AUTOMATION_STEP( runnerVariable, "Variable", &AutomationRunnerEngineSteps::runVariable, &AutomationRunnerEngineSteps::validateVariable, AutomationStepDesc{}.withReference( AutomationStepReference::GlobalVariable ), Simulation );
+    SW_AUTOMATION_STEP( runnerPress, "Press", nullptr, AutomationStepSchema::of<AutomationSlotParams>( &AutomationRunnerEngineSteps::validateSlot ), AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::preparePress ), Simulation );
+    SW_AUTOMATION_STEP( runnerRelease, "Release", nullptr, AutomationStepSchema::of<AutomationSlotParams>( &AutomationRunnerEngineSteps::validateSlot ), AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareRelease ), Simulation );
+    SW_AUTOMATION_STEP( runnerTap, "Tap", nullptr, AutomationStepSchema::of<AutomationSlotStepParams>( &AutomationRunnerEngineSteps::validateSlot ), AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareTap ).withPressDuration(), Simulation );
+    SW_AUTOMATION_STEP( runnerMouseDelta, "MouseDelta", nullptr, AutomationStepSchema::of<AutomationAxisPairParams>(), AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareMouseDelta ), Simulation );
+    SW_AUTOMATION_STEP( runnerWheel, "Wheel", nullptr, AutomationStepSchema::of<AutomationAxisPairParams>(), AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareWheel ), Simulation );
+    SW_AUTOMATION_STEP( runnerMousePosition, "MousePosition", nullptr, AutomationStepSchema::of<AutomationMousePositionParams>(), AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareMousePosition ), Simulation );
+    SW_AUTOMATION_STEP( runnerTouch, "Touch", nullptr, AutomationStepSchema::of<AutomationTouchParams>(), AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareTouch ), Simulation );
+    SW_AUTOMATION_STEP( runnerGamepadAxis, "GamepadAxis", nullptr, AutomationStepSchema::of<AutomationGamepadAxisParams>(), AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareGamepadAxis ), Simulation );
+    SW_AUTOMATION_STEP( runnerText, "Text", nullptr, AutomationStepSchema::of<AutomationTextStepParams>(), AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareText ), Simulation );
+    SW_AUTOMATION_STEP( runnerVariable, "Variable", &AutomationRunnerEngineSteps::runVariable, AutomationStepSchema::of<AutomationVariableParams>( &AutomationRunnerEngineSteps::validateVariable ), AutomationStepDesc{}.withReference( AutomationStepReference::GlobalVariable ), Simulation );
     SW_AUTOMATION_QUERY_WATCH( runnerGlobalVariable, "GlobalVariable.Value", "Value of the global variable named by key (a number for int and float variables, text otherwise)",
                                &AutomationRunnerEngineSteps::readGlobalVariable, false, true, Simulation );
-    SW_AUTOMATION_STEP( runnerExpect, "Expect", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runExpect>, &AutomationRunnerEngineSteps::validateExpect, AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( runnerWaitUntil, "WaitUntil", nullptr, &AutomationRunnerEngineSteps::validateWaitUntil, AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareWaitUntil ).withHold( &AutomationRunnerEngineSteps::holdWaitUntil ), Simulation );
-    SW_AUTOMATION_STEP( runnerExpectVisited, "ExpectVisited", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runExpectVisited>, &AutomationRunnerEngineSteps::validateExpectVisited, AutomationStepDesc{}.withFrameHistory(), Simulation );
-    SW_AUTOMATION_STEP( runnerRecord, "Record", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runRecord>, &AutomationRunnerEngineSteps::validateRecord, AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( runnerStore, "Store", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runStore>, &AutomationRunnerEngineSteps::validateStore, AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( runnerExpectLog, "ExpectLog", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runExpectLog>, &AutomationRunnerEngineSteps::validateExpectLog,
+    SW_AUTOMATION_STEP( runnerExpect, "Expect", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runExpect>, AutomationStepSchema::of<AutomationExpectParams>( &AutomationRunnerEngineSteps::validateExpect ), AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( runnerWaitUntil, "WaitUntil", nullptr, AutomationStepSchema::of<AutomationWaitUntilParams>( &AutomationRunnerEngineSteps::validateWaitUntil ),
+                        AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareWaitUntil ).withHold( &AutomationRunnerEngineSteps::holdWaitUntil ).withDeclaredWait( &AutomationRunnerEngineSteps::findDeclaredWait ), Simulation );
+    SW_AUTOMATION_STEP( runnerExpectVisited, "ExpectVisited", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runExpectVisited>, AutomationStepSchema::of<AutomationExpectVisitedParams>( &AutomationRunnerEngineSteps::validateExpectVisited ), AutomationStepDesc{}.withFrameHistory(), Simulation );
+    SW_AUTOMATION_STEP( runnerRecord, "Record", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runRecord>, AutomationStepSchema::of<AutomationRecordParams>( &AutomationRunnerEngineSteps::validateRecord ), AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( runnerStore, "Store", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runStore>, AutomationStepSchema::of<AutomationStoreParams>( &AutomationRunnerEngineSteps::validateStore ), AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( runnerExpectLog, "ExpectLog", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runExpectLog>, AutomationStepSchema::of<AutomationExpectLogParams>( &AutomationRunnerEngineSteps::validateExpectLog ),
                         AutomationStepDesc{}.withLogDeclaration( &AutomationRunnerEngineSteps::findDeclaredLog ), Simulation );
-    SW_AUTOMATION_STEP( runnerScreenshot, "Screenshot", &AutomationRunnerEngineSteps::runScreenshot, &AutomationStep::validateProperties<AutomationScreenshotParams>,
+    SW_AUTOMATION_STEP( runnerScreenshot, "Screenshot", &AutomationRunnerEngineSteps::runScreenshot, AutomationStepSchema::of<AutomationScreenshotParams>(),
                         AutomationStepDesc{}.withHold( &AutomationRunnerEngineSteps::holdScreenshot ).withRenderStableWait( &AutomationRunnerEngineSteps::needsRenderStableForScreenshot ).withImageOutput(), Render );
-    SW_AUTOMATION_STEP( runnerWaitRenderStable, "WaitRenderStable", nullptr, &AutomationStep::validateProperties<AutomationNoParams>,
+    SW_AUTOMATION_STEP( runnerWaitRenderStable, "WaitRenderStable", nullptr, AutomationStepSchema::of<AutomationNoParams>(),
                         AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareWaitUntil ).withHold( &AutomationRunnerEngineSteps::holdWaitRenderStable ).withRenderStableWait( &AutomationRunnerEngineSteps::needsRenderStableAlways ), Render );
-    SW_AUTOMATION_STEP( runnerExpectImage, "ExpectImage", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::deferExpectImage>, &AutomationRunnerEngineSteps::validateExpectImage, AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( runnerExpectImagesDiffer, "ExpectImagesDiffer", &AutomationRunnerEngineSteps::runExpectImagesDiffer, &AutomationRunnerEngineSteps::validateExpectImagesDiffer, AutomationStepDesc{}.withImageComparison(), Simulation );
-    SW_AUTOMATION_STEP( runnerCloseWindow, "CloseWindow", &AutomationRunnerEngineSteps::runCloseWindow, &AutomationStep::validateProperties<AutomationCloseWindowParams>, AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( runnerExpectExitWithin, "ExpectExitWithin", &AutomationRunnerEngineSteps::runExpectExitWithin, &AutomationStep::validateProperties<AutomationExpectExitWithinParams>, AutomationStepDesc{}.withPassEnd(), Simulation );
-    SW_AUTOMATION_STEP( runnerPass, "Pass", &AutomationRunnerEngineSteps::runPass, &AutomationStep::validateProperties<AutomationNoParams>, AutomationStepDesc{}.withHold( &AutomationRunnerEngineSteps::holdPass ).withPassEnd(), Simulation );
-    SW_AUTOMATION_STEP( runnerFail, "Fail", &AutomationRunnerEngineSteps::runFail, &AutomationStep::validateProperties<AutomationEndStepParams>, AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( runnerSkip, "Skip", &AutomationRunnerEngineSteps::runSkip, &AutomationStep::validateProperties<AutomationEndStepParams>, AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( runnerSkipUnless, "SkipUnless", &AutomationRunnerEngineSteps::runSkipUnless, &AutomationStep::validateProperties<AutomationSkipUnlessParams>, AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( runnerExpectImage, "ExpectImage", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::deferExpectImage>, AutomationStepSchema::of<AutomationExpectImageParams>( &AutomationRunnerEngineSteps::validateExpectImage ), AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( runnerExpectImagesDiffer, "ExpectImagesDiffer", &AutomationRunnerEngineSteps::runExpectImagesDiffer, AutomationStepSchema::of<AutomationExpectImagesDifferParams>( &AutomationRunnerEngineSteps::validateExpectImagesDiffer ), AutomationStepDesc{}.withImageComparison(), Simulation );
+    SW_AUTOMATION_STEP( runnerCloseWindow, "CloseWindow", &AutomationRunnerEngineSteps::runCloseWindow, AutomationStepSchema::of<AutomationCloseWindowParams>(), AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( runnerExpectExitWithin, "ExpectExitWithin", &AutomationRunnerEngineSteps::runExpectExitWithin, AutomationStepSchema::of<AutomationExpectExitWithinParams>(), AutomationStepDesc{}.withPassEnd(), Simulation );
+    SW_AUTOMATION_STEP( runnerPass, "Pass", &AutomationRunnerEngineSteps::runPass, AutomationStepSchema::of<AutomationNoParams>(), AutomationStepDesc{}.withHold( &AutomationRunnerEngineSteps::holdPass ).withPassEnd(), Simulation );
+    SW_AUTOMATION_STEP( runnerFail, "Fail", &AutomationRunnerEngineSteps::runFail, AutomationStepSchema::of<AutomationEndStepParams>(), AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( runnerSkip, "Skip", &AutomationRunnerEngineSteps::runSkip, AutomationStepSchema::of<AutomationEndStepParams>(), AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( runnerSkipUnless, "SkipUnless", &AutomationRunnerEngineSteps::runSkipUnless, AutomationStepSchema::of<AutomationSkipUnlessParams>(), AutomationStepDesc{}, Simulation );
 } // namespace sw

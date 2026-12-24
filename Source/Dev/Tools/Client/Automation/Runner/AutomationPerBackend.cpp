@@ -20,7 +20,9 @@
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
+#include "Dev/Engine/Diagnostics/Automation/AutomationRunnerParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationTimeLimits.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
@@ -134,23 +136,23 @@ namespace sw
             }
 
             /**
-             * @brief 판정이 백엔드에 달린 단계(종류 · 그 판정을 켜는 속성, 비면 늘) — 이것이 있는 시나리오는 백엔드마다 결과가 다를 수 있어 나눌 때도 모든 백엔드에서 돈다.
+             * @brief 판정이 백엔드에 달린 단계(종류 · `everyBackend` 를 적어야 하는지) — 이것이 있는 시나리오는 백엔드마다 결과가 다를 수 있어 나눌 때도 모든 백엔드에서 돈다.
              *        그린 화소를 보는 단계와, GPU 수명 결함을 백엔드 검증 레이어(Vulkan)의 로그로만 드러내는 에디터 자체 테스트(`EditorSelfTest`)와,
              *        백엔드 사이에 같아야 하는 값을 남기는 `Record`(부모가 자식 보고의 `records[]` 를 견준다 — `findRecordMismatches`, 한 백엔드에서만 돌면 견줄 것이 없다)다.
              */
             struct BackendEvaluationStep
             {
                 string_view _kind;
-                string_view _attribute;
+                bool        _bNeedsEveryBackend; ///< `everyBackend` 를 적은 단계만(`AutomationEveryBackendParams`)
             };
             // `CaptureEditorUI` 는 그림이 렌더러에서 나온다고 적은 것(`everyBackend`)만이다 — 마젠타는 문턱을 적지 않아도 늘 0 으로 보고, 패널 · 글자 화면은 백엔드 하나에서 보면 된다
             // (UI 렌더러는 백엔드가 같이 쓰는 하나이고 `ui_capture` 가 모든 백엔드에서 본다). 예전에는 마젠타 문턱을 적은 캡처가 이 뜻을 겸해, 기본값과 같은 "0" 을 베껴 적은 화면 40 개가 네 번씩 돌았다.
             static constexpr BackendEvaluationStep kArrBackendEvaluationStep[] = {
-                {       "ExpectImage",             {}},
-                {"ExpectImagesDiffer",             {}},
-                {   "CaptureEditorUI", "everyBackend"},
-                {    "EditorSelfTest",             {}},
-                {            "Record",             {}}
+                {       "ExpectImage", false},
+                {"ExpectImagesDiffer", false},
+                {   "CaptureEditorUI",  true},
+                {    "EditorSelfTest", false},
+                {            "Record", false}
             };
             /**
              * @brief 값이 렌더러 · 백엔드에서 나오는 감시 값의 이름 묶음입니다(`<묶음>.<값>`) — 그 값을 보는 단계(`Expect` · `WaitUntil` · `SkipUnless` …)가 있는 시나리오도 백엔드마다 다를 수 있다.
@@ -174,13 +176,15 @@ namespace sw
 
             static bool isEvaluatedPerBackend( const AutomationStep& step )
             {
-                if ( std::any_of( std::begin( kArrBackendEvaluationStep ), std::end( kArrBackendEvaluationStep ), [&step]( const BackendEvaluationStep& evaluation )
-                { return step._kind == evaluation._kind && ( evaluation._attribute.empty() || step.findAttribute( evaluation._attribute ) != nullptr ); } ) )
+                const expected<AutomationEveryBackendParams> every         = step.readPart<AutomationEveryBackendParams>();
+                const bool                                   bEveryBackend = every.has_value() == false || every->_bEveryBackend.has_value(); // 틀린 값도 적은 것이다
+                if ( std::any_of( std::begin( kArrBackendEvaluationStep ), std::end( kArrBackendEvaluationStep ), [&step, bEveryBackend]( const BackendEvaluationStep& evaluation )
+                { return step._kind == evaluation._kind && ( evaluation._bNeedsEveryBackend == false || bEveryBackend ); } ) )
                     return true;
-                const string* pWatch = step.findAttribute( "watch" );
-                if ( pWatch == nullptr )
+                const expected<AutomationRecordParams> watched = step.readPart<AutomationRecordParams>();
+                if ( watched.has_value() == false )
                     return false;
-                const string_view watch{ *pWatch };
+                const string_view watch{ watched->_watch };
                 // 렌더 스레드 · GPU 가 낸다고 등록한 감시 값(`AutomationReadSource::Render`)은 묶음 표에 없어도 백엔드마다 돈다 — 새 렌더 감시 값이 표를 고치지 않아도 빠지지 않는다.
                 // 표는 시뮬레이션으로 등록됐어도 값이 백엔드를 따르는 묶음(RHI · Display …)과 이 프로세스가 올리지 않은 모듈의 감시 값을 위한 것이다.
                 const AutomationWatchRegistration* const pRegistration = AutomationWatchRegistry::find( watch );

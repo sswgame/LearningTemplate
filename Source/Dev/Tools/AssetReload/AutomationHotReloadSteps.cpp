@@ -130,8 +130,8 @@ namespace sw
         return {};
     }
 
-    SW_AUTOMATION_STEP( reloadOverwriteConfig, "OverwriteConfig", &AutomationHotReloadStepsInternal::runOverwriteConfig, &AutomationHotReloadStepsInternal::validateOverwriteConfig,
+    SW_AUTOMATION_STEP( reloadOverwriteConfig, "OverwriteConfig", &AutomationHotReloadStepsInternal::runOverwriteConfig, AutomationStepSchema::of<AutomationOverwriteConfigParams>( &AutomationHotReloadStepsInternal::validateOverwriteConfig ),
                         AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( reloadRestoreOverwrites, "RestoreOverwrites", &AutomationHotReloadStepsInternal::runRestoreFiles, &AutomationStep::validateProperties<AutomationNoParams>,
+    SW_AUTOMATION_STEP( reloadRestoreOverwrites, "RestoreOverwrites", &AutomationHotReloadStepsInternal::runRestoreFiles, AutomationStepSchema::of<AutomationNoParams>(),
                         AutomationStepDesc{}, Simulation );
 } // namespace sw

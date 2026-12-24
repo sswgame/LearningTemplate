@@ -19,7 +19,6 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
@@ -187,35 +186,20 @@ namespace sw::editor
                 return runner.holdUntilReady( step, input, bHasResult, std::numeric_limits<uint32>::max(), "the editor UI capture to be read back" );
             }
 
-            /**
-             * @brief 속성 @p attributeName 의 상한을 읽습니다. 속성이 없으면 @p defaultLimit 입니다. 둘 다 비었거나 읽지 못하면(검사가 거른다) false - 보지 않는다.
-             * @param outDescription 실패 줄의 앞머리(`CaptureEditorUI <속성> <상한>`)
-             */
-            static bool parseLimit( const AutomationStep& step, string_view attributeName, string_view defaultLimit, float64& outLimit, string& outDescription )
+            /** @brief 실패 줄의 앞머리(`CaptureEditorUI <속성> <상한>`)입니다. */
+            static string describeLimit( string_view attributeName, float32 limit )
             {
-                const string* pAttribute = step.findAttribute( attributeName ); // 상한의 글을 실패 줄에 그대로 적는다(값은 스키마가 이미 봤다)
-                const string  limitText  = pAttribute != nullptr ? *pAttribute : string( defaultLimit );
-                float32       limit{ 0.0f };
-                if ( limitText.empty() || StringUtil::parseFloat( limitText, limit ) == false )
-                    return false;
-                outLimit       = static_cast<float64>( limit );
-                outDescription = "CaptureEditorUI ";
-                outDescription.append( attributeName );
-                outDescription.append( " " );
-                outDescription.append( limitText );
-                return true;
+                StringBuilder<constant::buffer::kMax256> text;
+                text.appendFormat( "CaptureEditorUI %# %#", attributeName, limit );
+                return string( text.view() );
             }
 
-            /** @brief 속성 @p attributeName 의 상한을 넘으면 실패를 남깁니다. 속성이 없으면 @p defaultLimit(비면 보지 않음)입니다. */
-            static void expectAtMost( IAutomationStepContext& runner, const AutomationStep& step, string_view attributeName, float64 value, string_view detail,
-                                      string_view defaultLimit = {} )
+            /** @brief @p value 가 상한 @p limit 을 넘으면 실패를 남깁니다. 적지 않은 상한(`kEditorCaptureNoLimit`)은 보지 않습니다. */
+            static void expectAtMost( IAutomationStepContext& runner, const AutomationStep& step, string_view attributeName, float32 limit, float64 value, string_view detail )
             {
-                float64 limit = 0.0;
-                string  message;
-                if ( parseLimit( step, attributeName, defaultLimit, limit, message ) == false )
+                if ( limit < 0.0f || value <= static_cast<float64>( limit ) )
                     return;
-                if ( value <= limit )
-                    return;
+                string                                   message = describeLimit( attributeName, limit );
                 StringBuilder<constant::buffer::kMax256> number;
                 number.appendFormat( "%#", value );
                 message.append( ", got " );
@@ -248,11 +232,10 @@ namespace sw::editor
                 }
                 // 마젠타(빠진 텍스처 · 디버그 색)는 어느 화면에서든 결함이라 문턱을 적지 않으면 0 이다 — 일부러 빠진 텍스처를 보이는 캡처만 문턱을 적어 푼다.
                 // 비율은 쓰기 워커가 내므로 판정은 `<Pass/>` 로 미룬다(`<ExpectImage>` 와 같다) - 끝 차단 조건(아래 `getCaptureFileWritesReadiness`)이 그때까지 쓰기를 기다린다.
-                float64 magentaLimit = 0.0;
-                string  magentaDescription;
-                if ( parseLimit( step, "maxMagentaFraction", "0", magentaLimit, magentaDescription ) )
-                    runner.deferExpectAtMost( step, std::move( magentaDescription ), magentaLimit, result._pMagentaFraction );
-                expectAtMost( runner, step, "maxClippedWindows", static_cast<float64>( result._job._clippedWindowCount ), result._job._clippedWindowNames );
+                const EditorCaptureParams params       = step.readValidatedProperties<EditorCaptureParams>();
+                const float32             magentaLimit = params._maxMagentaFraction < 0.0f ? 0.0f : params._maxMagentaFraction;
+                runner.deferExpectAtMost( step, describeLimit( "maxMagentaFraction", magentaLimit ), static_cast<float64>( magentaLimit ), result._pMagentaFraction );
+                expectAtMost( runner, step, "maxClippedWindows", params._maxClippedWindows, static_cast<float64>( result._job._clippedWindowCount ), result._job._clippedWindowNames );
                 return true;
             }
         };
@@ -278,5 +261,5 @@ namespace sw
 
 namespace sw::editor
 {
-    SW_AUTOMATION_STEP( editorCaptureUI, "CaptureEditorUI", &EditorCaptureStepsInternal::runCapture, &EditorScenarioStepValidation::validateCapture, AutomationStepDesc{}.withHold( &EditorCaptureStepsInternal::holdCapture ).withWallBudget( EditorScenarioStepValidation::kCaptureWallSeconds ), Render );
+    SW_AUTOMATION_STEP( editorCaptureUI, "CaptureEditorUI", &EditorCaptureStepsInternal::runCapture, AutomationStepSchema::of<EditorCaptureParams>( &EditorScenarioStepValidation::validateCapture ), AutomationStepDesc{}.withHold( &EditorCaptureStepsInternal::holdCapture ).withWallBudget( EditorScenarioStepValidation::kCaptureWallSeconds ), Render );
 } // namespace sw::editor

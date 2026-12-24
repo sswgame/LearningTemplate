@@ -137,9 +137,9 @@ namespace sw::test
                 if ( bResolved == false )
                     continue;
                 const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
-                if ( pRegistration == nullptr || pRegistration->_pValidate == nullptr )
+                if ( pRegistration == nullptr )
                     continue;
-                SW_EXPECT_EQUAL( string(), makeScenarioFailureText( pRegistration->_pValidate( step ), location.view() ) );
+                SW_EXPECT_EQUAL( string(), makeScenarioFailureText( pRegistration->_schema.validate( step ), location.view() ) );
             }
         }
         return listScenario.empty() == false;

@@ -10,7 +10,6 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationRunnerParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 namespace sw
 {
@@ -20,70 +19,47 @@ namespace sw
         {
             /** @brief 단계 속성 @p name 의 값 @p value 가 틀렸다는 오류입니다(대상이 `이름=값` 꼴이다). */
             static Error makeBadAttribute( const utf8* pReason, string_view name, string_view value ) { return Error{ ErrorKind::InvalidArgument, pReason, name }.appendDetail( "=" ).appendDetail( value ); }
+            /** @brief 적은 비교 값의 글입니다. 적지 않았으면 nullptr 입니다. */
+            static const string* findOperand( const optional<string>& operand ) { return operand.has_value() ? &*operand : nullptr; }
         };
     } // namespace
 
-    expected<bool> AutomationStepArgsUtil::matchesIncrease( const AutomationStep& step, float64 value, const string* pStoredText )
+    expected<bool> AutomationStepArgsUtil::matchesIncrease( const AutomationExpectParams& params, float64 value, const string* pStoredText )
     {
         float64 remembered = 0.0;
         if ( pStoredText == nullptr || StringUtil::parseDouble( string_view{ *pStoredText }, remembered ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "no number was stored under increaseFrom (add <Store as=\"<name>\"> on a number watch before this step)" } );
-        const string* pIncrease = step.findAttribute( "increaseBy" );
-        float32       increase  = 0.0f;
-        if ( pIncrease == nullptr || StringUtil::parseFloat( string_view{ *pIncrease }, increase ) == false )
+        float32 increase = 0.0f;
+        if ( params._increaseBy.has_value() == false || StringUtil::parseFloat( string_view{ *params._increaseBy }, increase ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "increaseBy needs a number" } );
         return value - remembered >= static_cast<float64>( increase );
     }
 
-    expected<void> AutomationStepArgsUtil::readFloat( const AutomationStep& step, string_view name, float32& inoutValue )
+    expected<AutomationStepArgsUtil::WatchComparison> AutomationStepArgsUtil::findWatchComparison( const AutomationExpectParams& params )
     {
-        const string* pValue = step.findAttribute( name );
-        if ( pValue == nullptr )
-            return {};
-        float32 value = 0.0f;
-        if ( StringUtil::parseFloat( string_view{ *pValue }, value ) )
-        {
-            inoutValue = value;
-            return {};
-        }
-        return unexpected( AutomationStepArgsUtilInternal::makeBadAttribute( "must be a number", name, *pValue ) );
-    }
-
-    expected<void> AutomationStepArgsUtil::readDuration( const AutomationStep& step, string_view name, const int64 unitNanoseconds, Duration& inoutValue )
-    {
-        const string* pValue = step.findAttribute( name );
-        if ( pValue == nullptr )
-            return {};
-        float64 value = 0.0;
-        if ( StringUtil::parseDouble( string_view{ *pValue }, value ) && Duration::fromKeyUnit( value, unitNanoseconds, inoutValue ) )
-            return {};
-        return unexpected( AutomationStepArgsUtilInternal::makeBadAttribute( "must be a duration in range", name, *pValue ) );
-    }
-
-    expected<void> AutomationStepArgsUtil::readUint( const AutomationStep& step, string_view name, uint32& inoutValue )
-    {
-        const string* pValue = step.findAttribute( name );
-        if ( pValue == nullptr )
-            return {};
-        int32 value = 0;
-        if ( DevCommandRegistrySubsystem::readIntArgument( string_view{ *pValue }, 0, MathUtil::kMaxInt32, value ) )
-        {
-            inoutValue = static_cast<uint32>( value );
-            return {};
-        }
-        return unexpected( AutomationStepArgsUtilInternal::makeBadAttribute( "must be a non-negative integer", name, *pValue ) );
-    }
-
-    expected<AutomationStepArgsUtil::WatchComparison> AutomationStepArgsUtil::findWatchComparison( const AutomationStep& step )
-    {
+        using Internal = AutomationStepArgsUtilInternal;
+        // `WatchRule` 차례
+        const string* const arrOperand[] = {
+            Internal::findOperand( params._equals ),
+            Internal::findOperand( params._near ),
+            Internal::findOperand( params._atLeast ),
+            Internal::findOperand( params._atMost ),
+            Internal::findOperand( params._is ),
+            params._isAsset.isSet() ? &params._isAsset.get() : nullptr,
+            Internal::findOperand( params._isOneOf ),
+            Internal::findOperand( params._sameAs ),
+            Internal::findOperand( params._differsFrom ),
+            Internal::findOperand( params._oppositeOf ),
+            Internal::findOperand( params._increaseBy ),
+        };
+        static_assert( SW_COUNT_OF( arrOperand ) == SW_COUNT_OF( kArrWatchRuleAttribute ) );
         WatchComparison comparison;
         uint32          count = 0;
-        for ( size_t index = 0; index < SW_COUNT_OF( kArrWatchRuleAttribute ); ++index )
+        for ( size_t index = 0; index < SW_COUNT_OF( arrOperand ); ++index )
         {
-            const string* pText = step.findAttribute( kArrWatchRuleAttribute[index] );
-            if ( pText == nullptr )
+            if ( arrOperand[index] == nullptr )
                 continue;
-            comparison._pOperand = pText;
+            comparison._pOperand = arrOperand[index];
             comparison._rule     = static_cast<WatchRule>( index );
             ++count;
         }
@@ -113,22 +89,19 @@ namespace sw
         return false;
     }
 
-    expected<AutomationStepArgsUtil::NumberComparison> AutomationStepArgsUtil::parseNumberComparison( const AutomationStep& step, float32 nearTolerance )
+    expected<AutomationStepArgsUtil::NumberComparison> AutomationStepArgsUtil::parseNumberComparison( const AutomationExpectParams& params, float32 nearTolerance )
     {
-        const expected<WatchComparison> found = findWatchComparison( step );
+        const expected<WatchComparison> found = findWatchComparison( params );
         if ( found.has_value() == false )
             return unexpected( found.error() );
         if ( found->_rule > WatchRule::AtMost )
             return unexpected( Error{ ErrorKind::InvalidArgument, "needs one of equals · near · atLeast · atMost" } );
         NumberComparison comparison;
-        comparison._tolerance = nearTolerance;
+        comparison._tolerance = params._tolerance.value_or( nearTolerance );
         comparison._rule      = found->_rule;
         comparison._text      = *found->_pOperand;
         if ( StringUtil::parseDouble( string_view{ comparison._text }, comparison._expected ) == false )
             return unexpected( AutomationStepArgsUtilInternal::makeBadAttribute( "must be a number", kArrWatchRuleAttribute[static_cast<size_t>( found->_rule )], comparison._text ) );
-        const expected<void> read = readFloat( step, "tolerance", comparison._tolerance );
-        if ( read.has_value() == false )
-            return unexpected( read.error() );
         return comparison;
     }
 
@@ -167,19 +140,15 @@ namespace sw
         return false;
     }
 
-    expected<AutomationStepArgsUtil::WaitTimeoutArgs> AutomationStepArgsUtil::parseWaitTimeout( const AutomationStep& step )
+    AutomationStepArgsUtil::WaitTimeoutArgs AutomationStepArgsUtil::resolveWaitTimeout( const AutomationWaitUntilParams& params )
     {
         WaitTimeoutArgs args;
-        args._bSeconds            = step.findAttribute( "timeout" ) != nullptr;
-        args._bWallSeconds        = step.findAttribute( "timeoutWall" ) != nullptr;
-        args._declaredCount       = ( step.findAttribute( "timeoutFrames" ) != nullptr ? 1u : 0u ) + ( args._bSeconds ? 1u : 0u ) + ( args._bWallSeconds ? 1u : 0u );
-        const expected<void> read = readUint( step, "timeoutFrames", args._timeoutFrames )
-                                        .and_then( [&]()
-        { return readDuration( step, "timeout", constant::time::kNanosecondsPerSecond, args._gameTimeout ); } )
-                                        .and_then( [&]()
-        { return readDuration( step, "timeoutWall", constant::time::kNanosecondsPerSecond, args._wallTimeout ); } );
-        if ( read.has_value() == false )
-            return unexpected( read.error() );
+        args._timeoutFrames = params._timeoutFrames.value_or( args._timeoutFrames );
+        args._bSeconds      = params._timeout.has_value();
+        args._gameTimeout   = params._timeout.value_or( Duration{} );
+        args._bWallSeconds  = params._timeoutWall.has_value();
+        args._wallTimeout   = params._timeoutWall.value_or( Duration{} );
+        args._declaredCount = ( params._timeoutFrames.has_value() ? 1u : 0u ) + ( args._bSeconds ? 1u : 0u ) + ( args._bWallSeconds ? 1u : 0u );
         return args;
     }
 

@@ -37,9 +37,9 @@ namespace sw
         {
             // 나올 로그를 선언하는 단계(`_pDeclaredLog`)가 그 id 를 준다.
             const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
-            const string*                     pID           = pRegistration != nullptr && pRegistration->_pDeclaredLog != nullptr ? pRegistration->_pDeclaredLog( step ) : nullptr;
-            if ( pID != nullptr )
-                listExpectedID.push_back( *pID );
+            optional<string>                  id            = pRegistration != nullptr && pRegistration->_pDeclaredLog != nullptr ? pRegistration->_pDeclaredLog( step ) : optional<string>{};
+            if ( id.has_value() )
+                listExpectedID.push_back( std::move( *id ) );
         }
         ScopedLock<mutex> lock{ _mutex };
         _listExpectedID = std::move( listExpectedID );

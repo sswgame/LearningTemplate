@@ -3,6 +3,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Engine/Diagnostics/Automation/AutomationRunnerParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationGoldenUtil.h"
 
@@ -60,11 +61,13 @@ namespace
                 const string goldenFolder = AutomationGoldenUtil::makeGoldenFolderID( scenarioID.view() );
                 for ( const AutomationStep& step : scenario.getSteps() )
                 {
-                    const string* pGolden = string_view{ step._kind } == "ExpectImage" ? step.findAttribute( "golden" ) : nullptr;
-                    if ( pGolden == nullptr )
+                    if ( string_view{ step._kind } != "ExpectImage" )
                         continue;
+                    const expected<AutomationExpectImageParams> image = step.readPart<AutomationExpectImageParams>();
+                    if ( image.has_value() == false )
+                        continue; // 틀린 인자는 ScenarioFilesTest 가 낸다
                     StringBuilder<constant::buffer::kMax256> message;
-                    message.appendFormat( "%# golden '%#' has no golden for:", scenarioID.view(), *pGolden );
+                    message.appendFormat( "%# golden '%#' has no golden for:", scenarioID.view(), image->_golden );
                     uint32 foundCount   = 0;
                     uint32 missingCount = 0;
                     for ( const string& tag : listTag )

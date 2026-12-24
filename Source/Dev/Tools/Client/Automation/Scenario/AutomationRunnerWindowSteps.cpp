@@ -436,10 +436,10 @@ namespace sw
 #endif
     }
 
-    SW_AUTOMATION_STEP( windowAppSuspend, "SimulateAppSuspend", &AutomationRunnerWindowStepsInternal::runAppSuspend, &AutomationRunnerWindowStepsInternal::validateAppSuspend, AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( windowMessage, "PostWindowMessage", &AutomationRunnerWindowStepsInternal::runMessage, &AutomationStep::validateProperties<AutomationWindowMessageParams>, AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( windowSendInput, "SendInput", &AutomationRunnerWindowStepsInternal::runSendInput, &AutomationRunnerWindowStepsInternal::validateSendInput, AutomationStepDesc{}.withDesktop(), Simulation );
-    SW_AUTOMATION_STEP( windowDOMEvent, "DispatchDOMEvent", &AutomationRunnerWindowStepsInternal::runDOMEvent, &AutomationStep::validateProperties<AutomationDOMEventParams>, AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( windowCursorClip, "ExpectCursorClip", &AutomationRunnerWindowStepsInternal::runClip, &AutomationStep::validateProperties<AutomationCursorClipParams>, AutomationStepDesc{}.withDesktop(), Simulation );
-    SW_AUTOMATION_STEP( windowCapture, "CaptureWindow", &AutomationRunnerWindowStepsInternal::runCapture, &AutomationRunnerWindowStepsInternal::validateCapture, AutomationStepDesc{}.withDesktop(), Render );
+    SW_AUTOMATION_STEP( windowAppSuspend, "SimulateAppSuspend", &AutomationRunnerWindowStepsInternal::runAppSuspend, AutomationStepSchema::of<AutomationAppSuspendParams>( &AutomationRunnerWindowStepsInternal::validateAppSuspend ), AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( windowMessage, "PostWindowMessage", &AutomationRunnerWindowStepsInternal::runMessage, AutomationStepSchema::of<AutomationWindowMessageParams>(), AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( windowSendInput, "SendInput", &AutomationRunnerWindowStepsInternal::runSendInput, AutomationStepSchema::of<AutomationSendInputParams>( &AutomationRunnerWindowStepsInternal::validateSendInput ), AutomationStepDesc{}.withDesktop(), Simulation );
+    SW_AUTOMATION_STEP( windowDOMEvent, "DispatchDOMEvent", &AutomationRunnerWindowStepsInternal::runDOMEvent, AutomationStepSchema::of<AutomationDOMEventParams>(), AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( windowCursorClip, "ExpectCursorClip", &AutomationRunnerWindowStepsInternal::runClip, AutomationStepSchema::of<AutomationCursorClipParams>(), AutomationStepDesc{}.withDesktop(), Simulation );
+    SW_AUTOMATION_STEP( windowCapture, "CaptureWindow", &AutomationRunnerWindowStepsInternal::runCapture, AutomationStepSchema::of<AutomationFileStepParams>( &AutomationRunnerWindowStepsInternal::validateCapture ), AutomationStepDesc{}.withDesktop(), Render );
 } // namespace sw

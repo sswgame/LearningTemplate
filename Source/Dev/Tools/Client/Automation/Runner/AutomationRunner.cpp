@@ -736,13 +736,10 @@ namespace sw
             // 읽지 못한 값은 시작 때 검사가 읽기 오류로 멈춘다 — 묻는 함수는 그때 false 다.
             if ( pRegistration != nullptr && pRegistration->needsRenderStable( step ) )
                 limit += AutomationTimeLimits::kMaxRenderStableWall;
-            const expected<AutomationStepArgsUtil::WaitTimeoutArgs> timeout       = AutomationStepArgsUtil::parseWaitTimeout( step );
-            const bool                                              bDeclaresWait = timeout.has_value() && timeout->_declaredCount > 0;
-            if ( bDeclaresWait ) // 틀린 시한은 시작 때 검사가 읽기 오류로 멈춘다 — 여기서는 더하지 않는다
+            if ( pRegistration != nullptr && pRegistration->_pDeclaredWait != nullptr ) // 틀린 시한은 시작 때 검사가 읽기 오류로 멈춘다 — 그때 0 이다
             {
-                limit += timeout->_bWallSeconds ? timeout->_wallTimeout
-                       : timeout->_bSeconds     ? timeout->_gameTimeout
-                                                : Duration::fromSeconds( scenario.getFixedDelta() ) * static_cast<int64>( timeout->_timeoutFrames );
+                const AutomationDeclaredWait wait = pRegistration->_pDeclaredWait( step );
+                limit += wait._time + Duration::fromSeconds( scenario.getFixedDelta() ) * static_cast<int64>( wait._frames );
             }
         }
         return scaleWallTime( limit ); // 기계가 느린 만큼(소프트웨어 렌더러) 데이터로 늘린다 — 시나리오마다 시한을 고치지 않는다
@@ -979,7 +976,7 @@ namespace sw
                 reason.appendFormat( "%#: unknown step (nothing registered under that name)", step.describe() );
                 return unexpected( reason.toString() );
             }
-            const expected<void> validated = pRegistration->_pValidate != nullptr ? pRegistration->_pValidate( step ) : expected<void>{};
+            const expected<void> validated = pRegistration->_schema.validate( step );
             const expected<void> prepared  = validated.has_value() && pRegistration->_pPrepare != nullptr ? pRegistration->_pPrepare( *this, step ) : validated;
             if ( prepared.has_value() == false )
                 return unexpected( step.describeError( prepared.error() ) );
@@ -1084,20 +1081,15 @@ namespace sw
     bool AutomationRunner::shouldHoldForCondition( const AutomationStep& step, InputSubsystem& input )
     {
         // 맞았는지만 본다(`Skip`) — 대기 프레임마다 주어 · 값 · 규칙 글을 짓지 않는다. 글이 필요한 길은 `describeWait` 가 `Build` 로 다시 읽어 짓는다.
-        bool                                                    bMatched = false;
-        string                                                  message;
-        const bool                                              bHasValue     = _evaluator.compareWatch<AutomationWaitUntilParams>( *this, step, AutomationWatchText::Skip, bMatched, message );
-        const bool                                              bReady        = bHasValue && bMatched;
-        const expected<AutomationStepArgsUtil::WaitTimeoutArgs> parsedTimeout = AutomationStepArgsUtil::parseWaitTimeout( step );
-        if ( parsedTimeout.has_value() == false )
-        {
-            recordFailure( step, toString( parsedTimeout.error() ) ); // 검사 뒤 단계가 바뀌었다(핫 리로드) — 기다리지 않고 실패로 적는다
-            _run._bSimulationOnlyWait = SW_FALSE;
-            return false;
-        }
-        const AutomationStepArgsUtil::WaitTimeoutArgs& timeout        = *parsedTimeout;
-        const uint32                                   heldFrameCount = _run._holdFrameCount;
-        const uint32                                   timeoutFrames  = timeout._bSeconds ? convertToFrames( timeout._gameTimeout ) : timeout._timeoutFrames;
+        // 붙잡는 프레임마다 다시 풀지 않는다(단계 상태). 참조는 이 함수가 돌아올 때까지 산다.
+        const AutomationWaitUntilParams&              params   = readHeldProperties<AutomationWaitUntilParams>( *this, step );
+        bool                                          bMatched = false;
+        string                                        message;
+        const bool                                    bHasValue      = _evaluator.compareWatch( *this, params, AutomationWatchText::Skip, bMatched, message );
+        const bool                                    bReady         = bHasValue && bMatched;
+        const AutomationStepArgsUtil::WaitTimeoutArgs timeout        = AutomationStepArgsUtil::resolveWaitTimeout( params );
+        const uint32                                  heldFrameCount = _run._holdFrameCount;
+        const uint32                                  timeoutFrames  = timeout._bSeconds ? convertToFrames( timeout._gameTimeout ) : timeout._timeoutFrames;
         // 대기 까닭 글(단계 글 + 감시 값)은 붙잡는 프레임마다 짓지 않는다 — 시작 프레임과 이후 일정 간격에만 짓고, 놓이는 길(실패 문구)은 그때 지어 쓴다.
         StringBuilder<constant::buffer::kMax256> waitingForText;
         const auto                               describeWait = [&]() -> string_view
@@ -1105,20 +1097,19 @@ namespace sw
             if ( waitingForText.view().empty() )
             {
                 bool bBuiltMatched = false;
-                (void)_evaluator.compareWatch<AutomationWaitUntilParams>( *this, step, AutomationWatchText::Build, bBuiltMatched, message ); // 못 읽은 이유도 글로 남는다
+                (void)_evaluator.compareWatch( *this, params, AutomationWatchText::Build, bBuiltMatched, message ); // 못 읽은 이유도 글로 남는다
                 waitingForText.appendFormat( "%# (%#)", step.describe(), message );
             }
             return waitingForText.view();
         };
         const string_view heldWaitingFor = isWaitingForDue() ? describeWait() : string_view{};
-        const string*     pWatch         = step.findAttribute( "watch" );
-        const string_view watchName      = pWatch != nullptr ? string_view{ *pWatch } : string_view{};
+        const string_view watchName      = params._watch;
         // 감시 값의 지금 글이다. 그려 보기 판정에만 읽는다(그리지 않는 대기의 첫 프레임에 한 번, 시한에 닿았을 때 두 번).
         const auto readValueText = [&]()
         {
             AutomationWatchValue value{};
             string               reason;
-            return _evaluator.readWatchValue( *this, step, AutomationWatchText::Skip, value, reason ) ? AutomationStepArgsUtil::makeValueText( value ) : string{};
+            return _evaluator.readWatchValue( *this, params._watch, params._target, params._key, AutomationWatchText::Skip, value, reason ) ? AutomationStepArgsUtil::makeValueText( value ) : string{};
         };
         if ( _run._bDrawnProbe )
         {
@@ -1149,7 +1140,7 @@ namespace sw
         }
         if ( hold == AutomationStepHold::Hold )
         {
-            if ( holdWhileWallWatchActive( step ) == false )
+            if ( holdWhileWallWatchActive( step, watchName ) == false )
             {
                 _run._bSimulationOnlyWait = SW_FALSE;
                 return false;
@@ -1177,11 +1168,10 @@ namespace sw
         return false;
     }
 
-    bool AutomationRunner::holdWhileWallWatchActive( const AutomationStep& step )
+    bool AutomationRunner::holdWhileWallWatchActive( const AutomationStep& step, string_view watchName )
     {
         // 벽시계 감시 값만 활동 수를 낸다(`SW_AUTOMATION_WALL_WATCH`) — 프레임 감시 값의 대기는 시한만 본다.
-        const string*                      pWatch        = step.findAttribute( "watch" );
-        const AutomationWatchRegistration* pRegistration = pWatch != nullptr ? AutomationWatchRegistry::find( *pWatch ) : nullptr;
+        const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::find( watchName );
         if ( pRegistration == nullptr || pRegistration->_pActivityFunction == nullptr )
             return true;
         const AutomationRunPolicy* pPolicy = loadRunPolicy( step );
@@ -1193,7 +1183,7 @@ namespace sw
             return true;
         StringBuilder<constant::buffer::kMax256> textBuilder;
         textBuilder.appendFormat( "WaitUntil stalled - %# made no progress (activity %#) for %# s", pRegistration->_pName, activity, static_cast<uint32>( unchanged.toSeconds() ) );
-        giveUpWait( step, AutomationFailureKind::WaitStalled, *pWatch, textBuilder.view() );
+        giveUpWait( step, AutomationFailureKind::WaitStalled, watchName, textBuilder.view() );
         return false;
     }
 

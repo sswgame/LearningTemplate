@@ -12,6 +12,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Diagnostics/Automation/AutomationRunnerParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
@@ -104,8 +105,8 @@ namespace sw
 
     const AutomationWatchRegistration* AutomationWatchRegistry::findRegistrationForStep( const AutomationStep& step )
     {
-        const string* pWatch = step.findAttribute( "watch" );
-        return pWatch != nullptr ? find( *pWatch ) : nullptr;
+        const expected<AutomationRecordParams> params = step.readPart<AutomationRecordParams>();
+        return params.has_value() ? find( params->_watch ) : nullptr;
     }
 
     bool AutomationWatchRegistry::read( const AutomationWatchRegistration& registration, const AutomationWatchQuery& query, AutomationWatchValue& outValue )

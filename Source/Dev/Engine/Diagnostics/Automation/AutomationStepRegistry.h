@@ -12,14 +12,13 @@
 #include "Core/Container/string.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
+#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Engine/Diagnostics/Automation/Scenario/AutomationReadiness.h"
 
 namespace sw
 {
-    struct AutomationStep;
-
     class GameObjectManager;
     class IAutomationStepContext;
     class InputSubsystem;
@@ -30,7 +29,7 @@ namespace sw
     using AutomationStepValidateFunction = expected<void> ( * )( const AutomationStep& step );
     /**
      * @brief 검사를 통과한 단계를 시작할 때 실행기에 준비합니다(입력 단계는 가상 입력 원천으로 옮기고, 같은 프레임의 다른 단계와의 관계를 봅니다). 틀렸으면 그 이유입니다.
-     * @details 검사(`_pValidate`)와 같은 때(시작 조건이 참인 프레임) 단계마다 한 번 돈다.
+     * @details 검사(`AutomationStepSchema::validate`)와 같은 때(시작 조건이 참인 프레임) 단계마다 한 번 돈다.
      */
     using AutomationStepPrepareFunction = expected<void> ( * )( IAutomationStepContext& context, const AutomationStep& step );
 
@@ -45,8 +44,24 @@ namespace sw
     using AutomationStepHoldFunction = AutomationStepHold ( * )( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input );
     /** @brief 이 단계가 렌더 정착(TAA 기록 · 노출 적응)을 기다리면 true 입니다. 속성을 읽지 못하면 false 다(시작 검사가 따로 거절한다). */
     using AutomationStepRenderStableFunction = bool ( * )( const AutomationStep& step );
-    /** @brief 이 단계가 나올 것이라 선언한 로그 id 입니다(로그 게이트가 그 줄을 오류로 세지 않는다). 선언하지 않으면 nullptr 입니다. */
-    using AutomationStepLogFunction = const string* (*)( const AutomationStep& step );
+    /** @brief 이 단계가 나올 것이라 선언한 로그 id 입니다(로그 게이트가 그 줄을 오류로 세지 않는다). 선언하지 않으면 비어 있습니다. */
+    using AutomationStepLogFunction = optional<string> ( * )( const AutomationStep& step );
+
+    /** @brief 단계에 적은 대기 시한입니다. 시나리오의 벽시계 상한이 더한다(`AutomationRunner::computeWallLimit`). 적지 않았으면 둘 다 0 입니다. */
+    struct AutomationDeclaredWait
+    {
+        Duration _time{};
+        uint32   _frames{ 0 }; ///< 시나리오 프레임 수(고정 델타를 곱한다)
+    };
+    /** @brief 이 단계에 적은 대기 시한을 냅니다. */
+    using AutomationStepWaitFunction = AutomationDeclaredWait ( * )( const AutomationStep& step );
+    /** @brief `optional<uint32> _timeoutFrames` 칸을 가진 인자 형식의 `AutomationStepWaitFunction` 입니다. */
+    template <typename TParams>
+    [[nodiscard]] AutomationDeclaredWait readDeclaredFrameWait( const AutomationStep& step )
+    {
+        const expected<TParams> read = step.readProperties<TParams>();
+        return AutomationDeclaredWait{ Duration{}, read.has_value() ? read->_timeoutFrames.value_or( 0u ) : 0u };
+    }
 
     /** @brief 단계 속성 하나가 가리키는 다른 등록 표입니다. 시작 검사가 그 이름이 이 프로세스에 있는지 본다(`AutomationStepValidation::findUnresolvedDependency`). */
     enum class AutomationStepReference : uint8
@@ -70,6 +85,8 @@ namespace sw
         AutomationStepRenderStableFunction _pNeedsRenderStable{ nullptr };
         /// 나올 것이라 선언한 로그 id(nullptr 이면 선언하지 않는다, `AutomationLogPolicy::prepare`)
         AutomationStepLogFunction _pDeclaredLog{ nullptr };
+        /// 단계에 적은 대기 시한(nullptr 이면 시한 칸이 없다)
+        AutomationStepWaitFunction _pDeclaredWait{ nullptr };
         /**
          * @brief 이 단계 하나가 시나리오의 벽시계 상한에 더하는 시간입니다. 0 이면 더하지 않는다.
          * @details 단계 하나가 몇 초씩 드는 종류(백엔드 교체)가 쓴다. 상한이 그 수에 맞게 는다(`AutomationRunner::computeWallLimit`).
@@ -115,6 +132,8 @@ namespace sw
         [[nodiscard]] constexpr AutomationStepDesc withRenderStableWait( AutomationStepRenderStableFunction pNeedsRenderStable ) const { return withField( &AutomationStepDesc::_pNeedsRenderStable, pNeedsRenderStable ); }
         /** @brief 나올 로그 id 를 선언합니다(`AutomationStepRegistration::_pDeclaredLog`). */
         [[nodiscard]] constexpr AutomationStepDesc withLogDeclaration( AutomationStepLogFunction pDeclaredLog ) const { return withField( &AutomationStepDesc::_pDeclaredLog, pDeclaredLog ); }
+        /** @brief 단계에 적은 대기 시한을 냅니다(`AutomationStepRegistration::_pDeclaredWait`). */
+        [[nodiscard]] constexpr AutomationStepDesc withDeclaredWait( AutomationStepWaitFunction pDeclaredWait ) const { return withField( &AutomationStepDesc::_pDeclaredWait, pDeclaredWait ); }
         /** @brief 속성 하나가 다른 등록 표의 이름입니다(`AutomationStepRegistration::_reference`). */
         [[nodiscard]] constexpr AutomationStepDesc withReference( AutomationStepReference reference ) const { return withField( &AutomationStepDesc::_reference, reference ); }
         /** @brief `hold` 속성이 누르고 있는 프레임 수입니다(`AutomationStepRegistration::_bPressDuration`). */
@@ -146,15 +165,53 @@ namespace sw
     };
 
     /**
+     * @struct AutomationStepSchema
+     * @brief 단계의 인자 형식(`PROPERTY` 구조체)과 의미 검사입니다. 인자 이름 · 필수 · 범위의 원본은 그 형식 하나이고, 도구 · 테스트는 `_pParamsType` 으로 실행 없이 압니다.
+     */
+    struct AutomationStepSchema
+    {
+        const TypeInfo& ( *_pParamsType )(){ nullptr };
+        AutomationStepValidateFunction _pRead{ nullptr };  ///< 그 형식으로 읽히는지(모르는 속성 · 필수 · 범위)
+        AutomationStepValidateFunction _pCheck{ nullptr }; ///< 형식으로 못 보는 검사. nullptr 이면 없다
+
+        /** @brief 인자 형식 @p TParams 의 스키마입니다. */
+        template <typename TParams>
+        [[nodiscard]] static constexpr AutomationStepSchema of( AutomationStepValidateFunction pCheck = nullptr )
+        {
+            return AutomationStepSchema{ &getParamsType<TParams>, &readAs<TParams>, pCheck };
+        }
+        /** @brief 형식으로 읽고, 읽히면 의미 검사를 합니다. */
+        [[nodiscard]] expected<void> validate( const AutomationStep& step ) const
+        {
+            expected<void> read = _pRead( step );
+            if ( read.has_value() == false || _pCheck == nullptr )
+                return read;
+            return _pCheck( step );
+        }
+
+    private:
+        template <typename TParams>
+        static const TypeInfo& getParamsType()
+        {
+            return *TParams::StaticType();
+        }
+        template <typename TParams>
+        static expected<void> readAs( const AutomationStep& step )
+        {
+            return step.readProperties<TParams>().transform( []( const TParams& ) {} );
+        }
+    };
+
+    /**
      * @struct AutomationStepRegistration
      * @brief 등록 항목 하나입니다. 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다. 엔진 단계(`Tap`, `Expect` 등)도 같은 모양으로 등록합니다.
      * @details 선택 항목은 기반(`AutomationStepDesc`)의 칸 그대로다 — 칸을 두 번 선언하면 하나를 더할 때 옮기는 줄을 빠뜨린다.
      */
     struct AutomationStepRegistration : AutomationStepDesc
     {
-        const utf8*                    _pKind{};     ///< 요소 이름입니다.
-        AutomationStepFunction         _pRun{};      ///< nullptr 이면 프레임에 할 일이 없습니다(입력 단계 — 준비에서 가상 입력으로 옮긴다).
-        AutomationStepValidateFunction _pValidate{}; ///< nullptr 이면 검사하지 않습니다.
+        const utf8*            _pKind{};  ///< 요소 이름입니다.
+        AutomationStepFunction _pRun{};   ///< nullptr 이면 프레임에 할 일이 없습니다(입력 단계 — 준비에서 가상 입력으로 옮긴다).
+        AutomationStepSchema   _schema{}; ///< 인자 형식과 의미 검사
         /**
          * @brief 단계 구현이 렌더 결과(GPU 판독 · 그린 화면 · 창 캡처 · 뷰포트 고르기)를 읽으면 `Render` 입니다. 등록 매크로가 꼭 받는 인자라 기본값이 없다(`AutomationReadSource`).
          * @details 앞의 `<WaitUntil>` · `<AdvanceSimulation>` 은 그리는 프레임을 남긴다(`AutomationScenario::needsDrawnFramesFrom` · `hasDrawnResultReaderFrom`). 그리지 않은 뒤 첫 그린 프레임은 뷰 기록을 버리기 때문이다.
@@ -316,17 +373,17 @@ namespace sw
 
 /**
  * @brief 단계 종류를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 모양이 다른 단계도 이 매크로 하나이고, 다른 점은 @p desc 에만 적습니다.
- * @details @p pValidate 는 스키마 구조체만 읽으면 되는 단계라면 `&AutomationStep::validateProperties<TParams>` 입니다(모르는 속성 · 필수 · 범위가 `PROPERTY` 에서 나온다). 의미 검사가 더 있을 때만 함수를 씁니다.
+ * @details 넷째 인자는 `AutomationStepSchema::of<TParams>()` 입니다(모르는 속성 · 필수 · 범위가 `PROPERTY` 에서 나온다). 의미 검사가 더 있을 때만 `of<TParams>( &검사 )` 로 씁니다.
  * @code
- *     SW_AUTOMATION_STEP( controlMount, "Mount", &runMount, &AutomationStep::validateProperties<MountStepParams>, AutomationStepDesc{}, Simulation );
- *     SW_AUTOMATION_STEP( runnerPress, "Press", nullptr, &validatePressOrRelease, AutomationStepDesc{}.withPrepare( &preparePress ), Simulation );
+ *     SW_AUTOMATION_STEP( controlMount, "Mount", &runMount, AutomationStepSchema::of<MountStepParams>(), AutomationStepDesc{}, Simulation );
+ *     SW_AUTOMATION_STEP( runnerPress, "Press", nullptr, AutomationStepSchema::of<AutomationSlotParams>( &validateSlot ), AutomationStepDesc{}.withPrepare( &preparePress ), Simulation );
  * @endcode
  *          @p pKind 는 글자 리터럴만 받는다(`"" pKind` — 상수 변수면 컴파일 오류). 바뀐 소스가 닿는 시나리오를 고르는 `Scripts/verify/scenario/affected_scenarios.py` 가 등록 줄의 글자를 읽는다.
  *          @p source 는 `Simulation` 이나 `Render` 낱말이다(`AutomationStepRegistration::_source`). 단계 구현이 렌더 결과를 읽으면 `Render`, 애매해도 `Render` 다.
  */
-#define SW_AUTOMATION_STEP( id, pKind, pRun, pValidate, desc, source ) \
-    SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_STEP" );            \
-    SW_STATIC_REGISTRATION( automationStep, ::sw::AutomationStepRegistration, ::sw::AutomationStepRegistrar, id, desc, "" pKind, pRun, pValidate, ::sw::AutomationReadSource::source )
+#define SW_AUTOMATION_STEP( id, pKind, pRun, schema, desc, source ) \
+    SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_STEP" );         \
+    SW_STATIC_REGISTRATION( automationStep, ::sw::AutomationStepRegistration, ::sw::AutomationStepRegistrar, id, desc, "" pKind, pRun, schema, ::sw::AutomationReadSource::source )
 
 /**
  * @brief 차단 조건을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 진행 중(`AutomationReadiness::waiting`)인 동안 @p scope 가 정한 것을 미룬다.

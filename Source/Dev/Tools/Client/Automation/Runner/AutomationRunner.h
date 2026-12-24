@@ -354,7 +354,7 @@ namespace sw
          * @brief 붙잡은 `WaitUntil` 이 벽시계 감시 값을 기다리면 그 활동 수(`AutomationWatchRegistration::_pActivityFunction`)로 정지 시한(`_stallWall`)을 겁니다.
          * @return 계속 붙잡으면 true, 활동 수가 정지 시한 동안 그대로여서 `WaitStalled` 로 끝냈으면(또는 정책을 읽지 못했으면) false 입니다. 활동 수가 없는 감시 값은 늘 true(시한만 본다).
          */
-        [[nodiscard]] bool holdWhileWallWatchActive( const AutomationStep& step );
+        [[nodiscard]] bool holdWhileWallWatchActive( const AutomationStep& step, string_view watchName );
         /**
          * @brief 지금 붙잡은 `WaitUntil`(@p step, 순번 `_run._nextStepIndex`)을 그리지 않는 프레임으로 기다려도 되면 true 입니다. 붙잡은 첫 프레임에 한 번 정한다(`_run._bSimulationOnlyWait`).
          * @details 감시 값이 `AutomationReadSource::Simulation` 이어야 한다. 그리지 않은 프레임 뒤의 첫 그린 프레임은 뷰 기록(TAA · 노출)을 버리고 그 사이 렌더 값은 옛 값이라,

@@ -94,8 +94,9 @@ namespace sw
                     runner.recordFailure( step, "backend switching is not available in this process (no RHI)" );
                     return true;
                 }
-                const string& requested = *step.findAttribute( "backend" );
-                RHIBackend    backend{};
+                const AutomationSwapBackendParams params    = step.readValidatedProperties<AutomationSwapBackendParams>();
+                const string&                     requested = params._backend;
+                RHIBackend                        backend{};
                 if ( requested == kOtherBackend )
                 {
                     if ( RHIAvailability::findOtherBackend( committed, backend ) == false )
@@ -307,7 +308,7 @@ namespace sw
                     "Remove the GPU device as a TDR would (DirectX 12; Vulkan marks it lost) to check that the engine then answers by _deviceLostPolicy (Quit: exit code DeviceLost; Recreate: a new device) without hanging; with a wait, the render thread first blocks that long where the fence wait is",
                     &RHIBackendSwitchSubsystemInternal::runRemoveDevice );
 #if SW_WITH_DYNAMIC_MODULES
-    SW_AUTOMATION_STEP( swapBackend, "SwapBackend", &RHIBackendSwitchSubsystemInternal::runSwapBackend, &RHIBackendSwitchSubsystemInternal::validateSwapBackend, AutomationStepDesc{}.withPrepare( &RHIBackendSwitchSubsystemInternal::prepareSwapBackend ).withWallBudget( RHIBackendSwitchSubsystemInternal::kSwapBackendWallSeconds ), Simulation );
+    SW_AUTOMATION_STEP( swapBackend, "SwapBackend", &RHIBackendSwitchSubsystemInternal::runSwapBackend, AutomationStepSchema::of<AutomationSwapBackendParams>( &RHIBackendSwitchSubsystemInternal::validateSwapBackend ), AutomationStepDesc{}.withPrepare( &RHIBackendSwitchSubsystemInternal::prepareSwapBackend ).withWallBudget( RHIBackendSwitchSubsystemInternal::kSwapBackendWallSeconds ), Simulation );
 #endif
     // 설명의 백엔드 이름 목록은 쿠킹 표에서 만든다 — 손으로 적은 목록이 WebGPU 를 빠뜨렸다.
 #define SW_RHI_BACKEND_WATCH_NAME_ROW( Backend, ShaderFolder, Argument, CommandLineName, ... ) " " #Backend
