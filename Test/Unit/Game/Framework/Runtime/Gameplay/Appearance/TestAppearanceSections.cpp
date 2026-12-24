@@ -274,4 +274,29 @@ SW_TEST_CASE( AppearanceSectionsTest, DyeChangesResolveHashButNotMeshHash )
     SW_EXPECT_NOT_EQUAL( dyed._hash, plain._hash );
 }
 
+/** @brief [AppearanceSectionsTest] 주인(`owner`)이 있는 드라이브의 구간 별칭은 몸이 아니라 그 고르기의 선택지 외형에서 찾고, 어느 선택지에도 없으면 로드 오류다 */
+SW_TEST_CASE( AppearanceSectionsTest, OwnerDriveSectionTagsComeFromOptionVisuals )
+{
+    using Util = AppearanceSectionsTestUtil;
+    const ItemCatalog kNoItems;
+    for ( const bool bKnown : { true, false } )
+    {
+        AppearanceDatabase database;
+        Util::load( database, Util::kSlotsXML );
+        Util::load( database, R"(<ItemVisualCatalog>
+            <ItemVisual id="body"><Part name="Body" kind="Skinned" mesh="body.mesh" material="body.material"/></ItemVisual>
+            <ItemVisual id="robe"><Part name="Robe" kind="Skinned" mesh="robe.mesh"><Section name="cloth" alias="top" material="cloth.material"/></Part></ItemVisual>
+        </ItemVisualCatalog>)" );
+        fixed_string<constant::buffer::kMax1024> schema;
+        formatTruncated( schema, R"(<CustomizationSchemaCatalog><Schema id="Look">
+            <Choice name="Outfit"><Option name="Robe" visual="robe"/></Choice>
+            <Color name="Dye" default="1 1 1 1"><Drive kind="MaterialColor" target="_color" owner="Outfit" include="%#"/></Color>
+        </Schema></CustomizationSchemaCatalog>)",
+                         bKnown ? "top" : "hem" );
+        Util::load( database, schema.c_str() );
+        (void)database.finishLoad( kNoItems );
+        SW_EXPECT_EQUAL( ValidationContextTestAccess::countWithLogID( database.getLoadIssues(), "Appearance.SectionTagUnknown" ), bKnown ? uint32{ 0 } : uint32{ 1 } );
+    }
+}
+
 SW_TEST_FILE_END()

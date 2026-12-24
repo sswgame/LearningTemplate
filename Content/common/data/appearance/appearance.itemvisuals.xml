@@ -132,6 +132,7 @@
           sockets="guid:89d2b1466b6b74523be3316c9f791976" fitTables="guid:5c0a422d5a727ce7aaed19a746802f10" fit="guid:f53d87c773c4998a3769bfe89af9b96c" bodyShapes="guid:f549d6ea71184b4db8d07a439514d4a8">
       <Section name="mi_superhero_male" material="guid:a85d7649e43085562eef19f734b61092"/>
       <Section name="mi_eyes" material="guid:ce2a0ffa572ee49a5e76d3e7069b6ff6"/>
+      <MaterialVariant name="TintedIris"><Section name="mi_eyes" material="guid:5f0c2a9d7e1b4c38a6d94b21f7e8c301"/></MaterialVariant>
     </Part>
   </ItemVisual>
   <ItemVisual id="body_ubc_female">
@@ -139,6 +140,7 @@
           sockets="guid:89d2b1466b6b74523be3316c9f791976" fitTables="guid:5c0a422d5a727ce7aaed19a746802f10" fit="guid:273ff62e5ff767bd1d8e3fd1bdc64bfa" bodyShapes="guid:f549d6ea71184b4db8d07a439514d4a8">
       <Section name="mi_superhero_female" material="guid:46deafb5d7510788f488c175310edaee"/>
       <Section name="mi_eyes" material="guid:ebf75801bbc740b0b7be96afd829c2d8"/>
+      <MaterialVariant name="TintedIris"><Section name="mi_eyes" material="guid:5f0c2a9d7e1b4c38a6d94b21f7e8c301"/></MaterialVariant>
     </Part>
   </ItemVisual>
   <ItemVisual id="hair_simpleparted">
@@ -175,38 +177,68 @@
     <Part name="Hair" mesh="guid:cd4e5c7d653cd6f8aab320dfabc72b35" material="guid:0ce7ebadacf3e963f227506afd1fa9cd"/>
   </ItemVisual>  <ItemVisual id="outfit_peasant_male" tags="Outfit.Peasant">
     <Part name="Arms" kind="Skinned" mesh="guid:3c583f57407c477c49fe377ca04a7454" fit="guid:2872da9ec56132e9f8634f9943fb4f4d">
-      <Section name="mi_peasant" material="guid:8965a7c3e904f37318f73f5744acd63f"/>
-      <Section name="mi_regular_male" material="guid:351449027397627d2d4f61daed823747"/>
+      <Section name="mi_peasant" alias="top" material="guid:8965a7c3e904f37318f73f5744acd63f"/>
+      <Section name="mi_regular_male" material="guid:351449027397627d2d4f61daed823747" dyeable="false"/>
     </Part>
-    <Part name="Body" kind="Skinned" mesh="guid:fe1d53f46218cf772de342f1552bd23d" fit="guid:730a2049f02ecddd32ed4b0852f5e111" material="guid:8965a7c3e904f37318f73f5744acd63f"/>
-    <Part name="Legs" kind="Skinned" mesh="guid:b112d2ff7edf1b2b2641d23bcb5e57e7" fit="guid:448438516209afe9e03ac30cc02e98cd" material="guid:8965a7c3e904f37318f73f5744acd63f"/>
-    <Part name="Feet" kind="Skinned" mesh="guid:f2af80afe7e818d8f08782800d82c27a" fit="guid:8e39b99ee0e210e567d3738659a13767" material="guid:8965a7c3e904f37318f73f5744acd63f"/>
+    <Part name="Body" kind="Skinned" mesh="guid:fe1d53f46218cf772de342f1552bd23d" fit="guid:730a2049f02ecddd32ed4b0852f5e111">
+      <Section name="mi_peasant" alias="top" material="guid:8965a7c3e904f37318f73f5744acd63f"/>
+    </Part>
+    <Part name="Legs" kind="Skinned" mesh="guid:b112d2ff7edf1b2b2641d23bcb5e57e7" fit="guid:448438516209afe9e03ac30cc02e98cd">
+      <Section name="mi_peasant" alias="legs" material="guid:8965a7c3e904f37318f73f5744acd63f"/>
+    </Part>
+    <Part name="Feet" kind="Skinned" mesh="guid:f2af80afe7e818d8f08782800d82c27a" fit="guid:8e39b99ee0e210e567d3738659a13767">
+      <Section name="mi_peasant" alias="boots" material="guid:8965a7c3e904f37318f73f5744acd63f"/>
+    </Part>
   </ItemVisual>
   <ItemVisual id="outfit_peasant_female" tags="Outfit.Peasant">
-    <Part name="Arms" kind="Skinned" mesh="guid:ca00103bd567fe34b6f979db95b4a427" fit="guid:991bce2a13c990d13c4fbab6f68f69e0" material="guid:8965a7c3e904f37318f73f5744acd63f"/>
-    <Part name="Body" kind="Skinned" mesh="guid:22d3db7afc0ea277a4a273587c42029d" fit="guid:85edcd44b574a64c1244f578eec495be" material="guid:8965a7c3e904f37318f73f5744acd63f"/>
-    <Part name="Legs" kind="Skinned" mesh="guid:9039fc5f4ee84be0b6fcc5c905fb17b7" fit="guid:797bf970da2fdf17e010ee0e6595c25f" material="guid:8965a7c3e904f37318f73f5744acd63f"/>
-    <Part name="Feet" kind="Skinned" mesh="guid:81a8d3a01045e63967f9e0a45f2c1d10" fit="guid:6de1330e81b0a608f9eb3cc85c503fb3" material="guid:8965a7c3e904f37318f73f5744acd63f"/>
+    <Part name="Arms" kind="Skinned" mesh="guid:ca00103bd567fe34b6f979db95b4a427" fit="guid:991bce2a13c990d13c4fbab6f68f69e0">
+      <Section name="mi_peasant" alias="top" material="guid:8965a7c3e904f37318f73f5744acd63f"/>
+    </Part>
+    <Part name="Body" kind="Skinned" mesh="guid:22d3db7afc0ea277a4a273587c42029d" fit="guid:85edcd44b574a64c1244f578eec495be">
+      <Section name="mi_peasant" alias="top" material="guid:8965a7c3e904f37318f73f5744acd63f"/>
+    </Part>
+    <Part name="Legs" kind="Skinned" mesh="guid:9039fc5f4ee84be0b6fcc5c905fb17b7" fit="guid:797bf970da2fdf17e010ee0e6595c25f">
+      <Section name="mi_peasant" alias="legs" material="guid:8965a7c3e904f37318f73f5744acd63f"/>
+    </Part>
+    <Part name="Feet" kind="Skinned" mesh="guid:81a8d3a01045e63967f9e0a45f2c1d10" fit="guid:6de1330e81b0a608f9eb3cc85c503fb3">
+      <Section name="mi_peasant" alias="boots" material="guid:8965a7c3e904f37318f73f5744acd63f"/>
+    </Part>
   </ItemVisual>
   <ItemVisual id="outfit_ranger_male" tags="Outfit.Ranger">
     <Part name="Arms" kind="Skinned" mesh="guid:fbb2f2de46e0b49af9574769a00725de" fit="guid:0293d9bd58dd01c28b216f99e832979a">
-      <Section name="mi_ranger" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
-      <Section name="mi_regular_male" material="guid:351449027397627d2d4f61daed823747"/>
+      <Section name="mi_ranger" alias="top" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
+      <Section name="mi_regular_male" material="guid:351449027397627d2d4f61daed823747" dyeable="false"/>
     </Part>
-    <Part name="Body" kind="Skinned" mesh="guid:c9688c3dd8d7ade8705d1ebb2a6508fe" fit="guid:a429bf0ac4bbf4f4c922f4e12249e530" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
-    <Part name="Legs" kind="Skinned" mesh="guid:0a485783ecb570a4ff78c94fb4138f10" fit="guid:8dd035ab94eaa24a869e06e7cb02a76d" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
-    <Part name="Feet_boots" kind="Skinned" mesh="guid:c7e1c96a7e8001b775cd7c719d718360" fit="guid:b5ec0bea2e6ada30f5886bd37ee1ee65" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
-    <Part name="Pauldron" kind="Skinned" mesh="guid:d803893b6817ad6f7c89299f74641626" fit="guid:d13fe600144ca3f37391b139d1d2e9d8" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
+    <Part name="Body" kind="Skinned" mesh="guid:c9688c3dd8d7ade8705d1ebb2a6508fe" fit="guid:a429bf0ac4bbf4f4c922f4e12249e530">
+      <Section name="mi_ranger" alias="top" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
+    </Part>
+    <Part name="Legs" kind="Skinned" mesh="guid:0a485783ecb570a4ff78c94fb4138f10" fit="guid:8dd035ab94eaa24a869e06e7cb02a76d">
+      <Section name="mi_ranger" alias="legs" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
+    </Part>
+    <Part name="Feet_boots" kind="Skinned" mesh="guid:c7e1c96a7e8001b775cd7c719d718360" fit="guid:b5ec0bea2e6ada30f5886bd37ee1ee65">
+      <Section name="mi_ranger" alias="boots" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
+    </Part>
+    <Part name="Pauldron" kind="Skinned" mesh="guid:d803893b6817ad6f7c89299f74641626" fit="guid:d13fe600144ca3f37391b139d1d2e9d8">
+      <Section name="mi_ranger" alias="trim" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
+    </Part>
   </ItemVisual>
   <ItemVisual id="outfit_ranger_female" tags="Outfit.Ranger">
     <Part name="Arms" kind="Skinned" mesh="guid:3f46ae3a8fdbb15fe2e2bedcaa9c2ade" fit="guid:f5d9e980742fe19e399dbbe87d7a46f5">
-      <Section name="mi_ranger" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
-      <Section name="mi_regular_female" material="guid:102257686e902ec35b352f408395cb93"/>
+      <Section name="mi_ranger" alias="top" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
+      <Section name="mi_regular_female" material="guid:102257686e902ec35b352f408395cb93" dyeable="false"/>
     </Part>
-    <Part name="Body" kind="Skinned" mesh="guid:419cb73cc46cf9e06e6d4e0cc8624314" fit="guid:83e6746f3eef6c65c8e8584604ba7ac3" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
-    <Part name="Legs" kind="Skinned" mesh="guid:c9546a67f1a517dc29200920696fd571" fit="guid:792c8d9caec19b5873c7362c68501b44" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
-    <Part name="Feet" kind="Skinned" mesh="guid:c259809e5c49a8b0f0f331d592fdccac" fit="guid:056799a1f289e6fa03a8515682af75d8" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
-    <Part name="Pauldrons" kind="Skinned" mesh="guid:a7398cac61cd82ca3d591cd351600343" fit="guid:0dde1a4954b910270a682d7252a298e8" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
+    <Part name="Body" kind="Skinned" mesh="guid:419cb73cc46cf9e06e6d4e0cc8624314" fit="guid:83e6746f3eef6c65c8e8584604ba7ac3">
+      <Section name="mi_ranger" alias="top" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
+    </Part>
+    <Part name="Legs" kind="Skinned" mesh="guid:c9546a67f1a517dc29200920696fd571" fit="guid:792c8d9caec19b5873c7362c68501b44">
+      <Section name="mi_ranger" alias="legs" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
+    </Part>
+    <Part name="Feet" kind="Skinned" mesh="guid:c259809e5c49a8b0f0f331d592fdccac" fit="guid:056799a1f289e6fa03a8515682af75d8">
+      <Section name="mi_ranger" alias="boots" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
+    </Part>
+    <Part name="Pauldrons" kind="Skinned" mesh="guid:a7398cac61cd82ca3d591cd351600343" fit="guid:0dde1a4954b910270a682d7252a298e8">
+      <Section name="mi_ranger" alias="trim" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
+    </Part>
   </ItemVisual>
   <!-- 레인저 두건(Quaternius Modular Character Outfits — Fantasy, 몸과 같은 UBC 리그) — 꾸미기 고르기 "Hood" 의 외형. 머리카락은 규칙이 감춘다(*.appearancerules.xml). -->
   <ItemVisual id="hood_ranger_male" tags="Hood.Ranger">
@@ -214,5 +246,28 @@
   </ItemVisual>
   <ItemVisual id="hood_ranger_female" tags="Hood.Ranger">
     <Part name="Hood" kind="Skinned" mesh="guid:c5cd45e0b3cb9c94ae5b954543710a46" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
+  </ItemVisual>
+  <!-- 종족 부위 — 원뿔 프리팹을 몸 소켓에 단다(자리 · 크기는 ubc_humanoid.sockets.xml). -->
+  <ItemVisual id="horns_straight" tags="Race.Horns">
+    <Part name="HornL" kind="SocketPrefab" prefab="guid:a1d4f7c2b9e84a6f8c3d5e1f70429b61" socket="HornL"/>
+    <Part name="HornR" kind="SocketPrefab" prefab="guid:a1d4f7c2b9e84a6f8c3d5e1f70429b61" socket="HornR"/>
+  </ItemVisual>
+  <ItemVisual id="horns_swept" tags="Race.Horns">
+    <Part name="HornL" kind="SocketPrefab" prefab="guid:a1d4f7c2b9e84a6f8c3d5e1f70429b61" socket="HornSweptL"/>
+    <Part name="HornR" kind="SocketPrefab" prefab="guid:a1d4f7c2b9e84a6f8c3d5e1f70429b61" socket="HornSweptR"/>
+  </ItemVisual>
+  <ItemVisual id="ears_pointed" tags="Race.Ears">
+    <Part name="EarL" kind="SocketPrefab" prefab="guid:b2e5a8d3c0f94b709d4e6f20815a3c72" socket="EarL"/>
+    <Part name="EarR" kind="SocketPrefab" prefab="guid:b2e5a8d3c0f94b709d4e6f20815a3c72" socket="EarR"/>
+  </ItemVisual>
+  <ItemVisual id="ears_long" tags="Race.Ears">
+    <Part name="EarL" kind="SocketPrefab" prefab="guid:b2e5a8d3c0f94b709d4e6f20815a3c72" socket="EarLongL"/>
+    <Part name="EarR" kind="SocketPrefab" prefab="guid:b2e5a8d3c0f94b709d4e6f20815a3c72" socket="EarLongR"/>
+  </ItemVisual>
+  <ItemVisual id="tail_thin" tags="Race.Tail">
+    <Part name="Tail" kind="SocketPrefab" prefab="guid:c3f6b9e4d10a4c81ae5f7031926b4d83" socket="Tail"/>
+  </ItemVisual>
+  <ItemVisual id="tail_thick" tags="Race.Tail">
+    <Part name="Tail" kind="SocketPrefab" prefab="guid:c3f6b9e4d10a4c81ae5f7031926b4d83" socket="TailThick"/>
   </ItemVisual>
 </ItemVisualCatalog>

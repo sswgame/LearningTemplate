@@ -54,6 +54,9 @@
 							<entry key="PilotLevelUp">SRPGLevelUp</entry>
 							<entry key="UnitLevelUp">SRPGLevelUp</entry>
 							<entry key="Developed">SRPGLevelUp</entry>
+							<entry key="Shoved">SRPGHit</entry>
+							<entry key="Fell">SRPGDestroyed</entry>
+							<entry key="Burned">SRPGHit</entry>
 						</_arrEventSound>
 						<_aiSettings _counterRiskPercent="100" _killBonus="1000" _commanderBonus="500" />
 						<!-- 작전 지도: 두 층. 노드 종류는 나올 수 있는 층으로 가른다(1 층 Battle · 2 층 Boss) -->
@@ -79,11 +82,15 @@
 								</_listEnemyPlacement>
 							</SRPGMissionLayout>
 							<SRPGMissionLayout _kind="Boss" _width="6" _height="3" _defaultTerrain="plain">
+								<_listTerrainPatch>
+									<SRPGTerrainPatch _terrainID="ledge" _from="2,1" _to="2,1" />
+									<SRPGTerrainPatch _terrainID="grass" _from="3,1" _to="3,1" />
+								</_listTerrainPatch>
 								<_listDeployCell>
 									<SRPGDeployCell _cell="0,1" />
 								</_listDeployCell>
 								<_listEnemyPlacement>
-									<SRPGUnitPlacement _unitID="demo_guard" _cell="2,1" _bCommander="1" />
+									<SRPGUnitPlacement _unitID="demo_brute" _cell="2,1" _bCommander="1" />
 								</_listEnemyPlacement>
 							</SRPGMissionLayout>
 						</_listMission>
@@ -94,6 +101,8 @@
 					                     _confirmAction="KitDemo.Confirm"
 					                     _endTurnAction="KitDemo.EndTurn"
 					                     _developAction="KitDemo.Develop"
+					                     _shoveAction="KitDemo.Shove"
+					                     _burningColor="1,0.55,0.05,1"
 					                     _cubePrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
 					                     _spherePrefab="guid:b92426b2b59ef865478a176cc6ad30e7"
 					                     _tileColor="0.3,0.35,0.3,1"

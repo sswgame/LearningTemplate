@@ -10,6 +10,9 @@
 		<item name="_sheenColor" type="Color" defaultValue="0 0 0 1" displayName="Sheen Color" group="Cloth" bHdr="0" bSrgb="1"/>
 		<item name="_subsurfaceColor" type="Color" defaultValue="1 0.4 0.25 1" displayName="Subsurface / Transmission Color" group="Subsurface" bHdr="0" bSrgb="1"/>
 		<item name="_glowColor" type="Color" defaultValue="0 0 0 1" displayName="Eye Shine Color" group="Eye" bHdr="1" bSrgb="1"/>
+		<item name="_dye0" type="Color" defaultValue="1 1 1 0" displayName="Dye Cloth (A = weight)" group="Dye" bHdr="0" bSrgb="1"/>
+		<item name="_dye1" type="Color" defaultValue="1 1 1 0" displayName="Dye Leather (A = weight)" group="Dye" bHdr="0" bSrgb="1"/>
+		<item name="_dye2" type="Color" defaultValue="1 1 1 0" displayName="Dye Metal (A = weight)" group="Dye" bHdr="0" bSrgb="1"/>
 		<item name="_roughness" type="Range" defaultValue="0.5" min="0.0" max="1.0" group="Surface"/>
 		<item name="_metallic" type="Range" defaultValue="0" min="0.0" max="1.0" group="Surface"/>
 		<item name="_occlusionStrength" type="Range" defaultValue="1" min="0.0" max="1.0" displayName="Occlusion Strength (ORM R)" group="Surface"/>
@@ -63,6 +66,7 @@
 		<item name="_wetMask" type="Texture2D" displayName="Wet Mask (runtime)" group="Textures" bSrgb="0"/>
 		<item name="_residueMask" type="Texture2D" displayName="Residue Mask (runtime)" group="Textures" bSrgb="0"/>
 		<item name="_skinLayerSurfaceMap" type="Texture2D" displayName="Skin Layer Surface (runtime: R roughness, G its weight, B metallic, A its weight)" group="Textures" bSrgb="0"/>
+		<item name="_dyeMask" type="Texture2D" displayName="Dye Mask (R cloth, G leather, B metal, A shade)" group="Dye" bSrgb="0"/>
 	</_properties>
 	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
 		<_alwaysDefines>
