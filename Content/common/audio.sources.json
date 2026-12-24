@@ -1861,73 +1861,91 @@
           "name": "pistol_1911_a.ogg",
           "member": "Prepared SFX Library/1911/A_34P.wav",
           "source_sha256": "df95fc52049f3d1e4cf0a8c018fc0f0b4abded12de1d615a279422206c415935",
-          "sha256": "2bb770fac538b3f4661d82cfbf573cc8d5ae1beda8708c974dd63bd205bd1e25",
+          "sha256": "2153f4e0063a410f0ec3697d4cb64451b8c03b47217411c493045e25de14d7d0",
           "cut": "shot1",
-          "gain": 0.944
+          "gain": 0.944,
+          "seconds": 0.6,
+          "fade_out_seconds": 0.15
         },
         {
           "name": "pistol_1911_b.ogg",
           "member": "Prepared SFX Library/1911/A_34P.wav",
           "source_sha256": "df95fc52049f3d1e4cf0a8c018fc0f0b4abded12de1d615a279422206c415935",
-          "sha256": "cd900c394a0c3707e25533764fdaedd679464412dfe11bd8398b0a974846462d",
+          "sha256": "4d072db1de5d5490088483aa38027503120c3b93193740f3438f698495a59132",
           "cut": "shot2",
-          "gain": 0.945
+          "gain": 0.945,
+          "seconds": 0.6,
+          "fade_out_seconds": 0.15
         },
         {
           "name": "pistol_1911_c.ogg",
           "member": "Prepared SFX Library/1911/A_42P.wav",
           "source_sha256": "8e84438e771c157155a6a1ff47a6a7a7d81b6f39b185d41e426c57337a82254a",
-          "sha256": "a38fc6afefee6eb0fd52789bca93d920cbe118e00cdfb64df2573e9834009ce9",
+          "sha256": "bf5f41fa3041ac8c4008253096eb5600a91fc361b63fff9665c8aafb46888b56",
           "cut": "shot1",
-          "gain": 0.943
+          "gain": 0.943,
+          "seconds": 0.6,
+          "fade_out_seconds": 0.15
         },
         {
           "name": "rifle_ar15_a.ogg",
           "member": "Prepared SFX Library/AR-15/D_24P.wav",
           "source_sha256": "4c6a54ca0583150bbb32b7f658bc64da9ad9ba42fd3aca769c6120b44af8d3f0",
-          "sha256": "36399856241ad5b39e6fb8f49abd2bb35c6894830e9938ea59fb6ca41384c3af",
+          "sha256": "b11779e81b7a8ffeb243a816197a135b2b56f67cdc9caacdfe7875fa77a0ae10",
           "cut": "shot1",
-          "gain": 0.937
+          "gain": 0.937,
+          "seconds": 0.6,
+          "fade_out_seconds": 0.15
         },
         {
           "name": "rifle_ar15_b.ogg",
           "member": "Prepared SFX Library/AR-15/D_24P.wav",
           "source_sha256": "4c6a54ca0583150bbb32b7f658bc64da9ad9ba42fd3aca769c6120b44af8d3f0",
-          "sha256": "64f49560078d68a2ab57320e68195a6975ab0b9f300a37054e3ef22fb19653f7",
+          "sha256": "fbc48db1048ccc011d92c5e15de2527c8d35c8d6f1b170b0eab068eb8c3cb006",
           "cut": "shot2",
-          "gain": 0.919
+          "gain": 0.919,
+          "seconds": 0.6,
+          "fade_out_seconds": 0.15
         },
         {
           "name": "rifle_ar15_c.ogg",
           "member": "Prepared SFX Library/AR-15/D_32P.wav",
           "source_sha256": "acee9d2106b68fe5956225a19d7aedf943d97793817f9bda9d486a2b74b0a812",
-          "sha256": "c534f2460e9c72469421ab5da7b698095ad9ce161c62e53d688190b906da4992",
+          "sha256": "fabdb38266c8a1083b456d22457472f1a6723c7d0c30276e782fdadad4aa627a",
           "cut": "shot1",
-          "gain": 1.037
+          "gain": 1.037,
+          "seconds": 0.6,
+          "fade_out_seconds": 0.15
         },
         {
           "name": "shotgun_mossberg_a.ogg",
           "member": "Prepared SFX Library/Mossberg/N_26P.wav",
           "source_sha256": "311a5b016bebc21e7d812ef0756174fbdc77454229512bd5a64101ec055e8807",
-          "sha256": "de02a4ad848b59b212185fcd2852796313fe874fe93875bb8ad5eaee9dde64ab",
+          "sha256": "08d931fc69f5fb9428507b422582d05ec80f5585840264a3ae23943ceab3ece1",
           "cut": "shot1",
-          "gain": 0.893
+          "gain": 0.893,
+          "seconds": 0.9,
+          "fade_out_seconds": 0.15
         },
         {
           "name": "shotgun_mossberg_b.ogg",
           "member": "Prepared SFX Library/Mossberg/N_26P.wav",
           "source_sha256": "311a5b016bebc21e7d812ef0756174fbdc77454229512bd5a64101ec055e8807",
-          "sha256": "c8b0951f51e9acfa7955d567dfc7aaa2165f23193fb3edd0e7ab6be01340c6ac",
+          "sha256": "321f9f4df8941632da2f5eddd79744e4f883d9ef70da525444845d8743ae3175",
           "cut": "shot2",
-          "gain": 0.889
+          "gain": 0.889,
+          "seconds": 0.9,
+          "fade_out_seconds": 0.15
         },
         {
           "name": "shotgun_mossberg_c.ogg",
           "member": "Prepared SFX Library/Mossberg/N_26P.wav",
           "source_sha256": "311a5b016bebc21e7d812ef0756174fbdc77454229512bd5a64101ec055e8807",
-          "sha256": "bd8f2e39057af9b0a443b20c22c032e0a3e4b94235814030093eee8547adffa9",
+          "sha256": "3ce6966d393f7f474debbff755360bb22871ce9328552709eed1f944b4a8d0a4",
           "cut": "shot3",
-          "gain": 0.926
+          "gain": 0.926,
+          "seconds": 0.9,
+          "fade_out_seconds": 0.15
         }
       ]
     },
