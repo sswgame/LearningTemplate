@@ -108,3 +108,9 @@
 | `lane_nexus.gltf` | Crystal — iPoly3D | <https://poly.pizza/m/WzWPKHFMkL> | `1229e8e24ed4e3cc011bdf2e1750765ec282743b09f12a10f170e175eb04ed74` |
 | `lane_turret.gltf` | Tower — Quaternius | <https://poly.pizza/m/iuMDwgTRMU> | `fb6985609c3ef0ac47b77306d90065e75f31e2f0a985ea475c1aca7f28b8a37d` |
 | `lane_ward.gltf` | Robot Enemy — Quaternius | <https://poly.pizza/m/1gNo5ezvmr> | `d5d1de1481560415c9006dd1989c2dd09ee1b59955c43bcd8d331445a5e69cb7` |
+
+## 활공 깃털(2026-12-24 받음)
+
+CC0 1.0(<https://creativecommons.org/publicdomain/zero/1.0/>)이다. `raw/game/models/poly_pizza/` 에 두고, 텍스처 색을 정점 색으로 옮겨 내장 도형의 단위 상자에 맞췄다.
+
+`glide_feather.gltf` 의 원본은 Proof of Play "piratenation-art" 의 `Voxel Game Assets/world items/props/feather/GLTF/feather.gltf` <https://github.com/proofofplay/piratenation-art/tree/2bcf5e2924cc0ff5d75879cd4dbfb7dadcdfb197> (Git LFS). 라이선스 <https://github.com/proofofplay/piratenation-art/blob/2bcf5e2924cc0ff5d75879cd4dbfb7dadcdfb197/LICENSE>(CC0). 원본 SHA-256 `7056e6d8e26a01e9e76cbcbe4fd4c1388912989914220085a19844b335ee6ff6`. 저장소 주인 GitHub 조직 `proofofplay`(Proof of Play, proofofplay.gg)가 원 권리자다. 깃대를 세우고 넓은 면을 앞으로 돌렸다.

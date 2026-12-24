@@ -158,6 +158,9 @@ b3ff5eda9a12cd4f 0bb8520a3d858a1e poly_pizza/farm_soil.gltf
 9d19b32b736492c5 6e947a1db1cdde6b poly_pizza/frontier_tile.gltf
 @ raw/game/models/poly_pizza/frontier_tile.bin
 @ raw/game/models/poly_pizza/frontier_tile.clips.json
+72f3330e9fe3cd13 f5ac0f04eaabc63a poly_pizza/glide_feather.gltf
+@ raw/game/models/poly_pizza/glide_feather.bin
+@ raw/game/models/poly_pizza/glide_feather.clips.json
 2b7186a6ef608552 4defc29719b93c92 poly_pizza/kart.gltf
 @ raw/game/models/poly_pizza/kart.bin
 @ raw/game/models/poly_pizza/kart.clips.json

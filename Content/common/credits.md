@@ -105,3 +105,13 @@
 | `battle_drone.gltf` | Robot Enemy Flying — Quaternius | <https://poly.pizza/m/lF3jeRJwiH> | `7e3a27532b43807b375e3d3ad9cbe1f7e20d8bb723f2dcc2a3c9efb38da73a5b` |
 | `lever.gltf` | Lever — Quaternius | <https://poly.pizza/m/KfauRUSZer> | `97e5345e623f3827d4d9962a1924bf98b65e8f9dbafddf2ae28f47a772491936` |
 | `spring.gltf` | Spring — Quaternius | <https://poly.pizza/m/vKySckBbyb> | `5ac89d36b8d748e6b2fe6974d4d8cc19b04682835b38c8b6dd90496e367184e5` |
+
+## 종족 외형 귀 · 뿔 · 꼬리(2026-12-24 받음)
+
+`raw/common/models/poly_pizza/race_{ear,horn,tail}.gltf` 다. 원본은 poly.pizza 모델 페이지가 CC0 1.0 으로 표시한 Quaternius 모델이고(라이선스 <https://creativecommons.org/publicdomain/zero/1.0/>, GLB 주소 `https://static.poly.pizza/<uuid>.glb`), 부위만 떼어 곧게 세운 뒤(귀 · 뿔은 중심선을 펴고 +x 반쪽을 거울상으로 붙여 좌우 대칭) 원뿔의 단위 상자에 축마다 맞췄다. 정점 색은 흰색이라 색은 프리팹 머티리얼이 정한다.
+
+| 파일 | 원본 · 떼어 낸 부위 | 페이지 · GLB uuid | 원본 GLB SHA-256 |
+| --- | --- | --- | --- |
+| `race_ear.gltf` | Fox — Quaternius, 왼 귀(귀 뼈가 걸린 삼각형을 y=2.33 · x=0.23 평면에서 자르고 세운 자세의 아래 32%를 다시 자름) | <https://poly.pizza/m/Bc97C66HKi> · `e18e86df-1692-48d8-ac6e-1e25ab4ad574` | `9917771e1414c46557b011cbaaee6de82a827605008227a364c3862f0be62ddc` |
+| `race_horn.gltf` | Bull — Quaternius, 따로 된 뿔 성분 하나 | <https://poly.pizza/m/a8PIIYwF7r> · `5704ef69-2c27-4de8-a942-70a29458af21` | `545642d15d4d062efb45915ac6e776c2b5921ff89de3544f65e450bbfd16ce16` |
+| `race_tail.gltf` | Fox — Quaternius, 꼬리 뼈 가중치 0.7 초과 삼각형 | 위 Fox | 위 Fox |
