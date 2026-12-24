@@ -8,24 +8,34 @@ SW_TEST_FILE_BEGIN( TestCommandMoveRunner )
 
 namespace
 {
+    constexpr const utf8* kCommandFrameXML = R"(<MoveCatalog>
+  <Move id="strike" recovery="15"><Cancel moves="rush,awaken,swap"/></Move>
+  <Move id="rush" recovery="20"/>
+  <Move id="awaken"/>
+  <Move id="swap"/>
+</MoveCatalog>)";
+
     struct CommandMoveTestUtil
     {
+        /** @brief 러너에 기술과 그 프레임 표를 겁니다. */
+        [[nodiscard]] static bool setMoves( sw::CommandMoveRunner& outRunner, const sw::vector<sw::CommandMoveDef>& listMove )
+        {
+            sw::MoveCatalog frames;
+            return frames.loadFromDetachedText( kCommandFrameXML, "CommandMoveRunnerTest" ) && outRunner.setMoves( listMove, frames );
+        }
+
         static sw::vector<sw::CommandMoveDef> makeMoves()
         {
             sw::CommandMoveDef strike;
-            strike._id       = sw::hashed_string( "strike" );
-            strike._command  = "1";
-            strike._recovery = 15;
-            strike._listCancelInto.push_back( sw::hashed_string( "rush" ) );
+            strike._id      = sw::hashed_string( "strike" );
+            strike._command = "1";
             sw::CommandMoveDef rush;
-            rush._id       = sw::hashed_string( "rush" );
-            rush._command  = "f,f+1";
-            rush._recovery = 20;
+            rush._id      = sw::hashed_string( "rush" );
+            rush._command = "f,f+1";
             sw::CommandMoveDef awaken;
             awaken._id      = sw::hashed_string( "awaken" );
             awaken._command = "1+2";
             awaken._effect  = sw::CommandMoveEffect::Awaken;
-            strike._listCancelInto.push_back( sw::hashed_string( "awaken" ) );
             return { strike, rush, awaken };
         }
 
@@ -43,7 +53,7 @@ namespace
 SW_TEST_CASE( CommandMoveRunnerTest, RushCancelsStrikeRecovery )
 {
     sw::CommandMoveRunner runner;
-    SW_REQUIRE_TRUE( runner.setMoves( CommandMoveTestUtil::makeMoves() ) );
+    SW_REQUIRE_TRUE( CommandMoveTestUtil::setMoves( runner, CommandMoveTestUtil::makeMoves() ) );
 
     const sw::optional<int32> strike = runner.step( CommandMoveTestUtil::makeFrame( 5, 1 ), 1 );
     SW_REQUIRE_TRUE( strike.has_value() );
@@ -64,7 +74,7 @@ SW_TEST_CASE( CommandMoveRunnerTest, RushCancelsStrikeRecovery )
 SW_TEST_CASE( CommandMoveRunnerTest, ButtonsOneStepApartCountAsTogether )
 {
     sw::CommandMoveRunner runner;
-    SW_REQUIRE_TRUE( runner.setMoves( CommandMoveTestUtil::makeMoves() ) );
+    SW_REQUIRE_TRUE( CommandMoveTestUtil::setMoves( runner, CommandMoveTestUtil::makeMoves() ) );
     (void)runner.step( CommandMoveTestUtil::makeFrame( 5, 1 ), 1 );
     const sw::optional<int32> awaken = runner.step( CommandMoveTestUtil::makeFrame( 5, 2 ), 1 );
     SW_REQUIRE_TRUE( awaken.has_value() );
@@ -80,10 +90,9 @@ SW_TEST_CASE( CommandMoveRunnerTest, SwapCancelsOnlyListedRecovery )
     swap._command = "3";
     swap._effect  = sw::CommandMoveEffect::SwapWeapon;
     listMove.push_back( swap );
-    listMove[0]._listCancelInto.push_back( swap._id );
 
     sw::CommandMoveRunner runner;
-    SW_REQUIRE_TRUE( runner.setMoves( listMove ) );
+    SW_REQUIRE_TRUE( CommandMoveTestUtil::setMoves( runner, listMove ) );
     (void)runner.step( CommandMoveTestUtil::makeFrame( 5, 1 ), 1 );
     (void)runner.step( CommandMoveTestUtil::makeFrame( 5 ), 1 );
     (void)runner.step( CommandMoveTestUtil::makeFrame( 5 ), 1 );
@@ -111,7 +120,18 @@ SW_TEST_CASE( CommandMoveRunnerTest, UnreadableCommandRejectsTheList )
     sw::vector<sw::CommandMoveDef> listMove = CommandMoveTestUtil::makeMoves();
     listMove[1]._command                    = "zz";
     sw::CommandMoveRunner runner;
-    SW_EXPECT_FALSE( runner.setMoves( listMove ) );
+    SW_EXPECT_FALSE( CommandMoveTestUtil::setMoves( runner, listMove ) );
+    SW_EXPECT_FALSE( runner.hasMoves() );
+}
+
+/** @brief [CommandMoveRunnerTest] 기술 표에 없는 커맨드 기술이 있으면 목록 전체를 거절한다 */
+SW_TEST_CASE( CommandMoveRunnerTest, MoveMissingFromTheTableRejectsTheList )
+{
+    SW_EXPECT_LOG( "CommandMove.UnknownMove" );
+    sw::vector<sw::CommandMoveDef> listMove = CommandMoveTestUtil::makeMoves();
+    listMove[1]._id                         = sw::hashed_string( "nothing" );
+    sw::CommandMoveRunner runner;
+    SW_EXPECT_FALSE( CommandMoveTestUtil::setMoves( runner, listMove ) );
     SW_EXPECT_FALSE( runner.hasMoves() );
 }
 

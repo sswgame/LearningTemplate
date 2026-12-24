@@ -70,7 +70,6 @@ namespace sw
 
     ActionPlatformerCatalog::ActionPlatformerCatalog()
         : _stageCatalog{}
-        , _comboCatalog{}
         , _patternCatalog{}
         , _roomCatalog{}
         , _spellCatalog{}
@@ -91,7 +90,6 @@ namespace sw
         using Element                          = XMLCatalogElement<ActionPlatformerCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&ActionPlatformerCatalog::loadStage>( "Stage" ),
-            Element::of<&ActionPlatformerCatalog::loadCombo>( "Combo" ),
             Element::of<&ActionPlatformerCatalog::loadPattern>( "Pattern" ),
             Element::of<&ActionPlatformerCatalog::loadGrading>( "Grading" ),
             Element::of<&ActionPlatformerCatalog::_bodySettings>( "Body" ),
@@ -221,11 +219,6 @@ namespace sw
         for ( const ActionRogueDef& rogue : _rogueCatalog.getAll() )
         {
             vector<hashed_string> listMissing;
-            for ( const hashed_string& comboID : rogue._listCombo )
-            {
-                if ( _comboCatalog.find( comboID ) == nullptr )
-                    listMissing.push_back( comboID );
-            }
             for ( const hashed_string& spellID : rogue._listSpell )
             {
                 if ( _spellCatalog.find( spellID ) == nullptr )
@@ -243,7 +236,7 @@ namespace sw
             }
             for ( const hashed_string& missing : listMissing )
             {
-                context.addError( "ActionPlatformerCatalog.RogueUnknownName", "<Rogue id=\"%#\"> names '%#' that no <Combo>, <Spell> or <Room> declares", rogue._id.c_str(), missing.c_str() );
+                context.addError( "ActionPlatformerCatalog.RogueUnknownName", "<Rogue id=\"%#\"> names '%#' that no <Spell> or <Room> declares", rogue._id.c_str(), missing.c_str() );
                 bValid = false;
             }
         }
@@ -308,19 +301,6 @@ namespace sw
             stage._respawn = std::move( respawn );
         }
         return GameDataXML::addUnique( stage, context, _stageCatalog );
-    }
-
-    bool ActionPlatformerCatalog::loadCombo( const XMLNode& node, ValidationContext& context )
-    {
-        auto [combo, bComboRead] = XMLFields::readProperties<ActionComboDef>( node, context );
-        if ( bComboRead == false )
-            return false;
-        if ( combo._listMove.empty() )
-        {
-            context.addError( "ActionPlatformerCatalog.ComboIdNeedsMoves", "<Combo id=\"%#\"> needs moves=\"...\" with at least one move", combo._id.c_str() );
-            return false;
-        }
-        return GameDataXML::addUnique( combo, context, _comboCatalog );
     }
 
     bool ActionPlatformerCatalog::loadPattern( const XMLNode& node, ValidationContext& context )

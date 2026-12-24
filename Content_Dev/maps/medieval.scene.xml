@@ -66,7 +66,7 @@
 						</_listInputLayer>
 					</PawnComponent>
 					<InventoryComponent _localID="11873402516690285731" />
-					<MedievalDemoComponent _localID="7315546122093884602" _recipePath="dev/data/medieval.recipes.xml" _npcObject="5" _bookItem="med_primer" _alchemyTool="med_mortar" _forgeTool="med_anvil" _sharpenTool="med_whetstone" _weaponItem="med_sword" _saveItem="med_cordial" _slotLayout="Gambeson,Mail,Plate,Coat">
+					<MedievalDemoComponent _localID="7315546122093884602" _recipePath="dev/data/medieval.recipes.xml" _npcObject="5" _bookItem="med_primer" _alchemyTool="med_mortar" _forgeTool="med_anvil" _sharpenTool="med_whetstone" _weaponItem="med_sword" _saveItem="med_cordial" _slotLayout="Gambeson,Mail,Plate,Coat" _moveDataPath="dev/data/medieval.moves.xml">
 						<_listStartItem>
 							<item>med_gambeson</item>
 							<item>med_hauberk</item>
@@ -91,12 +91,8 @@
 							<item>med_surcoat</item>
 						</_listOutfit>
 						<_listCombo>
-							<CommandMoveDef _id="jab" _command="1" _startup="2" _active="2" _recovery="40">
-								<_listCancelInto>
-									<item>heavy</item>
-								</_listCancelInto>
-							</CommandMoveDef>
-							<CommandMoveDef _id="heavy" _command="2" _startup="4" _active="2" _recovery="20" _damageScale="2" />
+							<CommandMoveDef _id="jab" _command="1" />
+							<CommandMoveDef _id="heavy" _command="2" _damageScale="2" />
 						</_listCombo>
 					</MedievalDemoComponent>
 				</_listComponent>

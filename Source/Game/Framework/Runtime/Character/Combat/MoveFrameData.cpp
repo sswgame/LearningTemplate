@@ -36,6 +36,7 @@ namespace sw
     // MoveCatalog
     // ------------------------------------------------------------------------------
     MoveCatalog::MoveCatalog()
+        : _comboCatalog{}
     {
     }
 
@@ -44,8 +45,32 @@ namespace sw
         using Element                          = XMLCatalogElement<MoveCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&MoveCatalog::loadMove>( "Move" ),
+            Element::of<&MoveCatalog::loadCombo>( "Combo" ).uncounted(), // 기술 없이 콤보만 있는 파일은 빈 파일이다
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        return XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement ); // 콤보는 기술을 다 읽은 뒤에 이름을 본다
+    }
+
+    bool MoveCatalog::loadCombo( const XMLNode& node, ValidationContext& context )
+    {
+        auto [combo, bComboRead] = XMLFields::readProperties<MoveComboDef>( node, context );
+        if ( bComboRead == false )
+            return false;
+        if ( combo._listMove.empty() )
+        {
+            context.addError( "FrameData.ComboNeedsMoves", "<Combo id=\"%#\"> needs moves=\"...\" with at least one move", combo._id.c_str() );
+            return false;
+        }
+        vector<hashed_string> listName = combo._listMove;
+        if ( combo._switchMove.empty() == false )
+            listName.push_back( combo._switchMove );
+        for ( const hashed_string& moveID : listName )
+        {
+            if ( find( moveID ) != nullptr )
+                continue;
+            context.addError( "FrameData.ComboUnknownMove", "<Combo id=\"%#\"> names move '%#' that no <Move> declares", combo._id.c_str(), moveID.c_str() );
+            return false;
+        }
+        return GameDataXML::addUnique( combo, context, _comboCatalog );
     }
 
     bool MoveCatalog::loadMove( const XMLNode& node, ValidationContext& context )

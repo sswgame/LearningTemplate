@@ -25,7 +25,7 @@
 
 namespace sw
 {
-    struct ActionComboDef;
+    struct MoveComboDef;
 
     class ActionPlatformerCatalog;
     class Archive;
@@ -79,7 +79,7 @@ namespace sw
         /** @brief 화면 평면 위의 탄 하나입니다(적의 탄 · 테스트). 수명 @p lifetimeSeconds 가 지나면 사라집니다. @p team 은 `kPlayerTeam` · `kEnemyTeam` 입니다. */
         [[nodiscard]] static ProjectileState makeProjectile( const float2& position, const float2& velocity, int32 team, float32 damage, Duration lifetimeSeconds );
 
-        /** @brief 사용할 콤보를 정하고 판을 비웁니다. 모르는 콤보이거나 콤보가 기술 테이블에 없는 기술을 들면 false 를 반환합니다(근접 없이 총과 패리만 씁니다). */
+        /** @brief 사용할 콤보를 정하고 판을 비웁니다. 모르는 콤보면 false 를 반환합니다(근접 없이 총과 패리만 씁니다). */
         [[nodiscard]] bool initialize( const hashed_string& comboID );
         /**
          * @brief 무기 전환입니다. 콤보를 @p comboID 로 바꿉니다. 탄 · 무기 상태와 이어 낸 기술 수는 그대로입니다.
@@ -87,8 +87,6 @@ namespace sw
          * @return 모르는 콤보, 지금 콤보, 쿨다운 중, 창이 닫힌 때면 false 이며 그대로입니다.
          */
         [[nodiscard]] bool switchCombo( const hashed_string& comboID );
-        /** @brief @p comboID 가 카탈로그에 있고 그 기술이 모두 기술 테이블에 있으면 true 입니다. 모르는 기술은 오류를 남깁니다. */
-        [[nodiscard]] bool canPlayCombo( const hashed_string& comboID ) const { return findPlayableCombo( comboID ) != nullptr; }
         /** @brief 지금 콤보의 id 입니다. 콤보가 없으면 빈 이름입니다. */
         hashed_string getComboID() const;
         /**
@@ -137,9 +135,8 @@ namespace sw
     private:
         [[nodiscard]] bool startMove( int32 comboIndex );
         /** @brief 기술을 내고 콤보 차례를 @p comboIndex 로 적습니다(전환 진입 공격은 −1). */
-        [[nodiscard]] bool    playMove( const hashed_string& moveID, int32 comboIndex );
-        const ActionComboDef* findPlayableCombo( const hashed_string& comboID ) const;
-        void                  startHitstop( int32 frames );
+        [[nodiscard]] bool playMove( const hashed_string& moveID, int32 comboIndex );
+        void               startHitstop( int32 frames );
         /** @brief 시간을 60Hz 프레임 수로 반올림합니다(창 · 히트스톱은 데이터에 초로 적는다). */
         static int32 toFrames( Duration duration );
         void         pushEvent( ActionPlatformerCombatEventKind type, const hashed_string& id, int32 value );
@@ -147,7 +144,7 @@ namespace sw
     private:
         const ActionPlatformerCatalog* _pCatalog;
         const MoveCatalog*             _pMoves;
-        const ActionComboDef*          _pCombo;
+        const MoveComboDef*            _pCombo;
         PROPERTY( CustomState )
         MoveTimeline _timeline; ///< 손 본문이 싣는다 — 기술을 `initialize` 의 기술 표에서 id 로 다시 찾는다
         PROPERTY( RuntimeState )

@@ -20,7 +20,7 @@
 SW_TEST_FILE_BEGIN( TestActionPlatformerCombatSimulation )
 
 // ActionCombatSimulationTest — 플랫포머 싸움: 콤보 잇기(캔슬 창 · 공격 기억 · 끝난 뒤 시작), 히트스톱이 세상을 멈춤, 패리 반사 경계, 탄 수명 · 벽 · 맞은 탄 꺼내기, 총, 상태 왕복과 깨진 탄 거절.
-// 결함: 기술 표에 없는 기술을 든 콤보가 공격을 말없이 삼킴 · 음수 반경이 맞음 · 겹치는 탄 id · 수치가 깨진 탄을 받음. 키트 Game_ActionPlatformer(nogpu).
+// 결함: 기술 표에 없는 기술을 든 콤보가 공격을 말없이 삼킴(이제 기술 표 읽기가 거절) · 음수 반경이 맞음 · 겹치는 탄 id · 수치가 깨진 탄을 받음. 키트 Game_ActionPlatformer(nogpu).
 
 namespace
 {
@@ -28,10 +28,6 @@ namespace
   <Motor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <Grading><Grade id="S" min="90"/></Grading>
   <Defense reflectRadius="2" reflectSpeed="2" reflectDamage="3" reflectTime="0.0666"><Cue kind="Parried" hitstop="0.0834"/></Defense>
-  <Combo id="sword" moves="slash1,slash2" buffer="3"/>
-  <Combo id="long" moves="heavy" buffer="3"/>
-  <Combo id="ghost" moves="slash1,missing" buffer="3"/>
-  <Combo id="spear" moves="slash2" buffer="3" switchMove="heavy" switchCooldown="5"/>
 </ActionPlatformer>)";
 
     // slash1 전체 6 프레임(캔슬 창 2..6), slash2 전체 2 프레임, heavy 전체 9 프레임.
@@ -39,6 +35,9 @@ namespace
   <Move id="slash1" startup="2" active="1" recovery="4" hitstop="3"><Cancel from="2" to="6" moves="slash2,heavy"/></Move>
   <Move id="slash2" startup="1" active="1" recovery="1"/>
   <Move id="heavy" startup="1" active="1" recovery="8"/>
+  <Combo id="sword" moves="slash1,slash2" buffer="3"/>
+  <Combo id="long" moves="heavy" buffer="3"/>
+  <Combo id="spear" moves="slash2" buffer="3" switchMove="heavy" switchCooldown="5"/>
 </MoveCatalog>)";
 
     const sw::hashed_string kSword{ "sword" };
@@ -231,11 +230,17 @@ SW_TEST_CASE( ActionCombatSimulationTest, AttackBufferExpires )
 }
 
 /**
- * @brief [ActionCombatSimulationTest] 결함: 기술 표에 없는 기술을 든 콤보를 받아, 그 차례의 공격이 말없이 사라졌다. 모르는 콤보 · 기술 표 없음과 함께 초기화가 거절하고, 총과 패리는 그대로 쓴다
+ * @brief [ActionCombatSimulationTest] 결함: 기술 표에 없는 기술을 든 콤보를 받아, 그 차례의 공격이 말없이 사라졌다. 그런 콤보는 기술 표 읽기가 거절하고, 모르는 콤보는 초기화가 거절하며 총과 패리는 그대로 쓴다
  */
 SW_TEST_CASE( ActionCombatSimulationTest, ComboWithUnknownMoveIsRejected )
 {
-    SW_EXPECT_LOG( "ActionPlatformerCombatSimulation.ComboMoveUnknown" );
+    SW_EXPECT_LOG( "FrameData.ComboUnknownMove" );
+    SW_EXPECT_LOG( "FrameData.ComboNeedsMoves" );
+    sw::MoveCatalog broken;
+    SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<MoveCatalog><Move id="slash1"/><Combo id="empty"/></MoveCatalog>)", "ActionCombatSimulationTest" ) );
+    SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<MoveCatalog><Move id="slash1"/><Combo id="ghost" moves="slash1,missing"/></MoveCatalog>)", "ActionCombatSimulationTest" ) );
+    SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<MoveCatalog><Move id="slash1"/><Combo id="ghost" moves="slash1" switchMove="missing"/></MoveCatalog>)", "ActionCombatSimulationTest" ) );
+
     sw::ActionPlatformerCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRigCatalogXML, "ActionCombatSimulationTest" ) );
     sw::MoveCatalog moves;
@@ -243,7 +248,6 @@ SW_TEST_CASE( ActionCombatSimulationTest, ComboWithUnknownMoveIsRejected )
 
     sw::ActionPlatformerCombatSimulation rig{ catalog, moves };
     SW_EXPECT_FALSE( rig.initialize( sw::hashed_string( "nothing" ) ) );
-    SW_EXPECT_FALSE( rig.initialize( sw::hashed_string( "ghost" ) ) );
 
     rig.pressAttack();
     rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );

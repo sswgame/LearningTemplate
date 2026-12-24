@@ -33,7 +33,7 @@ namespace
 
     constexpr const utf8* kMechDirectorCatalogXML = R"(<MechCatalog>
   <Mech id="gunner" name="Gunner" cost="100" hp="100" lockOnBreak="1.2"><Weapon id="rifle" kind="Shot" weapon="rifle" down="0"/></Mech>
-  <Mech id="fencer" name="Fencer" cost="100" hp="100" lockOnBreak="1.2"><Weapon id="saber" kind="Melee" moves="mech_slash,mech_cleave" range="5" down="0"/></Mech>
+  <Mech id="fencer" name="Fencer" cost="100" hp="100" lockOnBreak="1.2"><Weapon id="saber" kind="Melee" combo="mech_saber" range="5" down="0"/></Mech>
   <Mech id="target" name="Target" cost="100" hp="10" lockOnBreak="1.2"/>
 </MechCatalog>)";
 

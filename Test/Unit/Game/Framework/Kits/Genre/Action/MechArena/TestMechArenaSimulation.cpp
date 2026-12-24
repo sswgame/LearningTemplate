@@ -41,6 +41,7 @@ namespace
     constexpr const utf8* kMechMoveXML = R"(<MoveCatalog>
   <Move id="slash1" startup="2" active="2" recovery="6" damage="15" hitstun="4"><Cancel moves="slash2" from="1" to="9"/></Move>
   <Move id="slash2" startup="2" active="2" recovery="2" damage="20" hitstun="4" knockdown="true"/>
+  <Combo id="saber" moves="slash1,slash2"/>
 </MoveCatalog>)";
 
     constexpr const utf8* kMechCatalogXML = R"(<MechCatalog deckCostLimit="2000">
@@ -49,10 +50,10 @@ namespace
   <Mech id="gunner" name="Gunner" cost="300" hp="100" down="100" downRecovery="0" downTime="1" wakeInvulnerable="1" boostRegen="0" overheatPenalty="0" dashSpeed="20" dashTime="0.1" dashCost="25" jumpCost="15" jumpSpeed="10" hoverPerSecond="30" lockOnBreak="1.2">
     <Weapon id="rifle" kind="Shot" weapon="rifle" down="10" stagger="0.2" knockback="1"/>
     <Weapon id="missile" kind="Special" projectile="missile" homing="90" cooldown="1" down="0" stagger="0"/>
-    <Weapon id="saber" kind="Melee" moves="slash1,slash2" range="2" down="0"/>
+    <Weapon id="saber" kind="Melee" combo="saber" range="2" down="0"/>
   </Mech>
   <Mech id="brawler" name="Brawler" class="Near" cost="300" hp="100" down="100" downTime="1" boostRegen="0" lockOnBreak="1.2">
-    <Weapon id="saber" kind="Melee" moves="slash1,slash2" range="2" down="0"/>
+    <Weapon id="saber" kind="Melee" combo="saber" range="2" down="0"/>
   </Mech>
   <Mech id="sniper" name="Sniper" class="Far" cost="300" hp="100" down="100" downRecovery="0" boostRegen="0" lockOnBreak="1.2"/>
   <Mech id="plain" name="Plain" cost="200" hp="100" boostRegen="0" lockOnBreak="1.2"/>
@@ -66,7 +67,7 @@ namespace
   <Mech id="ghostspecial" name="GhostSpecial" cost="100" lockOnBreak="1.2"><Weapon id="x" kind="Special" projectile="ghost"/></Mech>
   <Mech id="flatspecial" name="FlatSpecial" cost="100" lockOnBreak="1.2"><Weapon id="x" kind="Special" projectile="flat"/></Mech>
   <Mech id="ghostgun" name="GhostGun" cost="100" lockOnBreak="1.2"><Weapon id="x" kind="Shot" weapon="ghost"/></Mech>
-  <Mech id="ghostmove" name="GhostMove" cost="100" lockOnBreak="1.2"><Weapon id="x" kind="Melee" moves="ghost" range="1"/></Mech>
+  <Mech id="ghostmove" name="GhostMove" cost="100" lockOnBreak="1.2"><Weapon id="x" kind="Melee" combo="ghost" range="1"/></Mech>
   <Mech id="nomoves" name="NoMoves" cost="100" lockOnBreak="1.2"><Weapon id="x" kind="Melee" range="1"/></Mech>
   <Skill id="iron" trigger="Manual" duration="1" cooldown="5"><Stats defense="2"/></Skill>
   <Skill id="rage" trigger="HealthBelow" threshold="0.5" duration="100"><Stats attack="2"/></Skill>
@@ -1012,8 +1013,7 @@ SW_TEST_CASE( MechArenaTest, CatalogReadsMechsAndSkills )
     SW_REQUIRE_EQUAL( size_t( 3 ), listWeapon.size() );
     SW_EXPECT_TRUE( listWeapon[1]._kind == MechWeaponKind::Special );
     SW_EXPECT_TRUE( listWeapon[1]._projectileID.key() == hashed_string( "missile" ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listWeapon[2]._listMoveID.size() );
-    SW_EXPECT_TRUE( listWeapon[2]._listMoveID[1].key() == hashed_string( "slash2" ) );
+    SW_EXPECT_TRUE( listWeapon[2]._combo.key() == hashed_string( "saber" ) );
 
     const MechDef* pFlyer = catalog.findMech( hashed_string( "flyer" ) );
     SW_REQUIRE_NOT_NULL( pFlyer );
@@ -1044,7 +1044,7 @@ SW_TEST_CASE( MechArenaTest, CatalogRefusesBrokenElements )
     MechCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MechCatalog>
   <Mech id="good" name="Good" lockOnBreak="1.2"/>
-  <Mech id="norange" name="A" lockOnBreak="1.2"><Weapon id="x" kind="Melee" moves="m"/></Mech>
+  <Mech id="norange" name="A" lockOnBreak="1.2"><Weapon id="x" kind="Melee" combo="m"/></Mech>
   <Mech id="noprojectile" name="D" lockOnBreak="1.2"><Weapon id="x" kind="Special" cooldown="1"/></Mech>
   <Mech id="speedy" name="B" speed="3" lockOnBreak="1.2"><Mode id="ms"/></Mech>
   <Mech id="mixed" name="C" lockOnBreak="1.2"><Mode id="ms"/><Weapon id="x" kind="Shot"/></Mech>

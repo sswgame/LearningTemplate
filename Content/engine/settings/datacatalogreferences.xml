@@ -332,7 +332,7 @@
 	<Element type="ItemStackParams" catalog="ItemCatalog" path="EnhanceTable/Level/Salvage"/>
 	<CatalogKey tag="ProjectileDef" catalog="ProjectileCatalog" entry="Projectile"/>
 	<CatalogKey tag="MonsterDef" catalog="MonsterCatalog" entry="Monster"/>
-	<CatalogKey tag="MoveFrameData" catalog="MoveCatalog" entry="Move"/>
+	<CatalogKey tag="MoveComboDef" catalog="MoveCatalog" entry="Combo"/>
 	<CatalogKey tag="LootTableDef" catalog="LootCatalog" entry="Table"/>
 	<Element type="WeaponDef" catalog="WeaponCatalog" path="Weapon"/>
 	<Field owner="WeaponDef" field="ammo" tag="ItemDef"/>
@@ -342,7 +342,7 @@
 	<Element type="MechWeaponSlotDef" catalog="MechCatalog" path="Mech/Mode/Weapon"/>
 	<Field owner="MechWeaponSlotDef" field="weapon" tag="WeaponDef"/>
 	<Field owner="MechWeaponSlotDef" field="projectile" tag="ProjectileDef"/>
-	<Field owner="MechWeaponSlotDef" field="moves" tag="MoveFrameData"/>
+	<Field owner="MechWeaponSlotDef" field="combo" tag="MoveComboDef"/>
 	<Element type="MonsterShotDef" catalog="MonsterCatalog" path="Monster/Shot"/>
 	<Field owner="MonsterShotDef" field="projectile" tag="ProjectileDef"/>
 	<Element type="KartItemFragment" catalog="ItemCatalog" path="Item/KartItem"/>

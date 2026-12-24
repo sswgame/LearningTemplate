@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/Component/ActionCombatGameModeComponent.h"
 
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
@@ -70,7 +71,15 @@ namespace sw
                 return false;
             }
         }
-        return _moveRunner.setMoves( _listCommandMove );
+        return bindCommandMoves();
+    }
+
+    bool ActionCombatGameModeComponent::bindCommandMoves()
+    {
+        _moveRunner = CommandMoveRunner{};
+        if ( _listCommandMove.empty() )
+            return true;
+        return acquireRequired( _moveDataPath, _pMoves ) && _moveRunner.setMoves( _listCommandMove, *_pMoves );
     }
 
     void ActionCombatGameModeComponent::onGameStarted()
@@ -243,7 +252,7 @@ namespace sw
         if ( bRoom == false )
             return;
         // 새로 만든 컴포넌트가 상태를 읽는 길에도 기술 목록이 있어야 옛 단일 공격으로 돌아가지 않는다
-        if ( io.isReading() && _moveRunner.setMoves( _listCommandMove ) == false )
+        if ( io.isReading() && bindCommandMoves() == false )
             return;
         // 보스 지연 · 자리 · 방향 · HP · 단계는 상태 칸이다(`GameModeComponent::serializeState`). 손 본문은 룸만.
         io.end();

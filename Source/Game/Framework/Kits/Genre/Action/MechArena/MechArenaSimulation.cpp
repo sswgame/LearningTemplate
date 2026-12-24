@@ -157,7 +157,7 @@ namespace sw
              * @brief 읽은 근접 상태가 지금 기체와 맞는지 봅니다. 콤보 중이면 근접 타임라인이 돌고, 슬롯이 지금 형태의 근접 슬롯이고, 단이 그 슬롯의 기술 수 안이어야 합니다.
              * @details `stepMelee` 가 `_meleeSlot` 으로 지금 형태의 무기 목록을 그대로 찾는다. 이 값이 어긋나면 목록 밖을 읽는다.
              */
-            [[nodiscard]] static bool isMeleeStateValid( const MechPilot& pilot )
+            [[nodiscard]] static bool isMeleeStateValid( const MechPilot& pilot, const MoveCatalog& moves )
             {
                 if ( pilot._comboStage < 0 )
                     return pilot._meleeSlot == constant::invalid_index::kInt32 && pilot._melee.isPlaying() == false;
@@ -167,7 +167,8 @@ namespace sw
                 const MechWeaponSlotDef* const   pSlot      = VectorUtil::findAt( listWeapon, slotInMode );
                 if ( pilot._melee.isPlaying() == false || pSlot == nullptr )
                     return false;
-                return pSlot->_kind == MechWeaponKind::Melee && pilot._comboStage < static_cast<int32>( pSlot->_listMoveID.size() );
+                const MoveComboDef* const pCombo = moves.findCombo( pSlot->_combo.key() );
+                return pSlot->_kind == MechWeaponKind::Melee && pCombo != nullptr && pilot._comboStage < static_cast<int32>( pCombo->_listMove.size() );
             }
 
             /** @brief 읽은 조종사 상태와 체력 상태가 맞는지 봅니다. 나와 있으면 살아 있고, 격추됐으면 죽어 있습니다(판이 끝나 내려간 조종사와 출격 전은 어느 쪽이든 됩니다). */
@@ -574,16 +575,10 @@ namespace sw
                     bComplete                        = pProjectile != nullptr && pProjectile->_range > 0.0f;
                 }
                 if ( slot._kind == MechWeaponKind::Melee )
-                {
-                    bComplete = slot._listMoveID.empty() == false;
-                    for ( size_t stage = 0; bComplete && stage < slot._listMoveID.size(); ++stage )
-                    {
-                        bComplete = _pMoveCatalog->find( slot._listMoveID[stage] ) != nullptr;
-                    }
-                }
+                    bComplete = _pMoveCatalog->findCombo( slot._combo.key() ) != nullptr; // 콤보의 기술은 카탈로그 읽기가 보았다
                 if ( bComplete )
                     continue;
-                SW_LOG_ERROR_ID( "MechArenaSimulation.MechSlotMissingData", "Mech '%#' slot '%#' points at a weapon, projectile or move that is not in the catalogs", mech._id.c_str(), slot._id.c_str() );
+                SW_LOG_ERROR_ID( "MechArenaSimulation.MechSlotMissingData", "Mech '%#' slot '%#' points at a weapon, projectile or combo that is not in the catalogs", mech._id.c_str(), slot._id.c_str() );
                 return false;
             }
         }
@@ -1151,7 +1146,7 @@ namespace sw
             io.value( pilot._listSpecialCooldown[index] );
         }
         if ( io.isReading() && io.isOk() )
-            io.check( MechArenaSimulationInternal::isMeleeStateValid( pilot ) && MechArenaSimulationInternal::isHealthMachineFittingState( pilot ) );
+            io.check( MechArenaSimulationInternal::isMeleeStateValid( pilot, *_pMoveCatalog ) && MechArenaSimulationInternal::isHealthMachineFittingState( pilot ) );
     }
 
     void MechArenaSimulation::stepPilot( int32 pilotIndex, StepSeconds step )
@@ -1336,7 +1331,8 @@ namespace sw
                 return;
             const int32              slotIndex = *foundSlot;
             const MechWeaponSlotDef& slot      = pilot.getSlot( slotIndex );
-            const MoveFrameData*     pMove     = slot._listMoveID.empty() ? nullptr : _pMoveCatalog->find( slot._listMoveID.front() );
+            const MoveComboDef*      pCombo    = _pMoveCatalog->findCombo( slot._combo.key() );
+            const MoveFrameData*     pMove     = pCombo != nullptr ? _pMoveCatalog->find( pCombo->_listMove.front() ) : nullptr;
             if ( pMove == nullptr )
                 return;
             (void)acquireLockOnTarget( pilotIndex ); // 고르는 부수 효과만 쓴다 — 대상이 없으면 앞으로 친다
@@ -1354,8 +1350,9 @@ namespace sw
             if ( bPressedMelee )
                 pilot._bMeleeQueued = SW_TRUE;
             const int32          nextStage          = pilot._comboStage + 1;
-            const bool           bHasNext           = nextStage < static_cast<int32>( slot._listMoveID.size() );
-            const MoveFrameData* pNext              = bHasNext ? _pMoveCatalog->find( slot._listMoveID[static_cast<size_t>( nextStage )] ) : nullptr;
+            const MoveComboDef*  pCombo             = _pMoveCatalog->findCombo( slot._combo.key() );
+            const bool           bHasNext           = pCombo != nullptr && nextStage < static_cast<int32>( pCombo->_listMove.size() );
+            const MoveFrameData* pNext              = bHasNext ? _pMoveCatalog->find( pCombo->_listMove[static_cast<size_t>( nextStage )] ) : nullptr;
             const bool           bCanCancelIntoNext = pilot._bMeleeQueued == SW_TRUE && pNext != nullptr && pilot._melee.canCancelInto( pNext->_id );
             if ( bCanCancelIntoNext )
             {

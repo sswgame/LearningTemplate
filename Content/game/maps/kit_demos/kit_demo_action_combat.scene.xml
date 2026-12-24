@@ -31,17 +31,12 @@
 					                               _bossDelayDuration="1"
 						                               _zoneID="kitdemo_actioncombat"
 						                               _mapPath="maps/kit_demos/kit_demo_action_combat"
-						                               _returnMapPath="hub">
+						                               _returnMapPath="hub"
+							                               _moveDataPath="game/data/kit_demos/action_combat.moves.xml">
 						<_roomSettings _dashCooldown="0.85" _dashInvulnerable="0.22" _hitInvulnerable="0.7" _attackCooldown="0.28" _playerAttackDamage="34" _playerRadius="0.28" _attackReach="0.85" _attackRadius="0.45" />
 						<_listCommandMove>
-							<CommandMoveDef _id="strike" _command="1" _startup="1" _active="1" _recovery="15" _damageScale="1">
-								<_listCancelInto>
-									<item>rush</item>
-									<item>awaken</item>
-									<item>swap</item>
-								</_listCancelInto>
-							</CommandMoveDef>
-							<CommandMoveDef _id="rush" _command="f,f+1" _startup="1" _active="1" _recovery="20" _damageScale="2" />
+							<CommandMoveDef _id="strike" _command="1" _damageScale="1" />
+							<CommandMoveDef _id="rush" _command="f,f+1" _damageScale="2" />
 							<CommandMoveDef _id="awaken" _command="1+2" _effect="Awaken" />
 							<CommandMoveDef _id="swap" _command="3" _effect="SwapWeapon" />
 						</_listCommandMove>

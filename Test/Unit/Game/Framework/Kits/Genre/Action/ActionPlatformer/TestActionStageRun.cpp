@@ -487,23 +487,21 @@ SW_TEST_CASE( ActionPlatformerCatalogTest, DuplicateNamesAreRejected )
 }
 
 /**
- * @brief [ActionPlatformerCatalogTest] 빈 콤보, 모르는 원소는 오류를 남기고 파일째 거절한다(카탈로그는 전부 아니면 없음)
+ * @brief [ActionPlatformerCatalogTest] 모르는 원소(기술 표로 옮긴 `<Combo>` 도)는 오류를 남기고 파일째 거절한다(카탈로그는 전부 아니면 없음)
  */
 SW_TEST_CASE( ActionPlatformerCatalogTest, BrokenElementsAreSkipped )
 {
-    SW_EXPECT_LOG( "ActionPlatformerCatalog.ComboIdNeedsMoves" );
     SW_EXPECT_LOG( "Xml.UnknownElement" );
 
     sw::ActionPlatformerCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<ActionPlatformer>
   <Motor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <Grading><Grade id="S" min="90"/></Grading>
-  <Combo id="empty"/>
+  <Combo id="moved" moves="a"/>
   <Pattern id="fine" start="a"><State id="a"/></Pattern>
   <Mystery/>
 </ActionPlatformer>)",
                                                    "broken" ) );
-    SW_EXPECT_TRUE( catalog.findCombo( sw::hashed_string( "empty" ) ) == nullptr );
     SW_EXPECT_TRUE( catalog.findPattern( sw::hashed_string( "fine" ) ) == nullptr );
 }
 

@@ -144,6 +144,14 @@ namespace sw
                 SW_LOG_ERROR_ID( "ActionPlatformer.UnknownRogue", "Action platformer game mode: rogue '%#' is not in the catalog or the scene writes no Combo - the stage does not open", _rogueID.c_str() );
                 return false;
             }
+            // 판마다 뽑는 콤보는 기술 카탈로그의 것이라 카탈로그 읽기가 못 본다 — 열 때 모두 본다(뽑힌 뒤에야 근접이 없는 판이 되지 않게).
+            for ( const hashed_string& comboID : pRogue->_listCombo )
+            {
+                if ( _pMoves->findCombo( comboID ) != nullptr )
+                    continue;
+                SW_LOG_ERROR_ID( "ActionPlatformer.UnknownRogueCombo", "Action platformer game mode: rogue '%#' names combo '%#' that the move catalog lacks - the stage does not open", _rogueID.c_str(), comboID.c_str() );
+                return false;
+            }
             if ( acquireRequired( _upgradeDataPath, _pUpgrades ) == false )
                 return false;
             _rogue.initialize( *pRogue, *_pUpgrades, _rogueSeed );
@@ -183,13 +191,12 @@ namespace sw
         combat.emplace( *_pCatalog, *_pMoves );
         if ( combat->initialize( getActiveComboID() ) == false )
         {
-            SW_LOG_ERROR_ID( "ActionPlatformer.UnknownCombo", "Action platformer game mode: combo '%#' is not in the catalog or lists a move the move table lacks - the stage does not open",
-                             getActiveComboID().c_str() );
+            SW_LOG_ERROR_ID( "ActionPlatformer.UnknownCombo", "Action platformer game mode: combo '%#' is not in the move catalog - the stage does not open", getActiveComboID().c_str() );
             return nullopt;
         }
-        if ( _switchComboID.empty() == false && combat->canPlayCombo( _switchComboID ) == false )
+        if ( _switchComboID.empty() == false && _pMoves->findCombo( _switchComboID ) == nullptr )
         {
-            SW_LOG_ERROR_ID( "ActionPlatformer.UnknownSwitchCombo", "Action platformer game mode: switch combo '%#' is not in the catalog or lists a move the move table lacks - the stage does not open", _switchComboID.c_str() );
+            SW_LOG_ERROR_ID( "ActionPlatformer.UnknownSwitchCombo", "Action platformer game mode: switch combo '%#' is not in the move catalog - the stage does not open", _switchComboID.c_str() );
             return nullopt;
         }
         if ( _weaponID.empty() )

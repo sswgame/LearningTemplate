@@ -26,9 +26,6 @@
 	<Defense reflectRadius="4" reflectSpeed="1.5" reflectDamage="2" reflectTime="2.5">
 		<Cue kind="Parried" hitstop="0.1"/>
 	</Defense>
-	<!-- 싸움 시연(maps/kitdemo_platformercombat): 콤보는 같은 폴더의 platformer_combat.moves.xml 의 기술을 잇는다 -->
-	<Combo id="slash" moves="kd_slash,kd_cleave" buffer="8" switchMove="kd_slash_in" switchCooldown="30"/>
-	<Combo id="spear" moves="kd_thrust,kd_sweep" buffer="8" switchMove="kd_spear_in" switchCooldown="30"/>
 	<!-- 적 패턴. 상태의 moveX 는 플레이어 쪽이 양수다(적은 늘 플레이어를 본다). near · onNear 로 플레이어가 가까워지면 깨어난다 -->
 	<Pattern id="dummy" start="idle">
 		<State id="idle"/>

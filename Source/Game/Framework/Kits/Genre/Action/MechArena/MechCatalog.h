@@ -29,7 +29,7 @@
 namespace sw
 {
     class XMLNode;
-    struct MoveFrameData;
+    struct MoveComboDef;
     struct ProjectileDef;
     struct WeaponDef;
 
@@ -48,7 +48,7 @@ namespace sw
     enum class MechWeaponKind : uint8
     {
         Shot = 0, ///< 주무기이며 기반 `WeaponDef`(탄창, 재장전, 연사)를 쓴다
-        Melee,    ///< 근접이며 `MoveCatalog` 기술 목록이 콤보 단이 된다(1단, 2단, ...)
+        Melee,    ///< 근접이며 `MoveCatalog` 콤보의 기술이 콤보 단이 된다(1단, 2단, ...)
         Special   ///< 특수기이며 슬롯의 탄(`ProjectileCatalog`)을 쿨다운마다 한 발 쏜다
     };
 
@@ -77,8 +77,8 @@ namespace sw
         CatalogKey<WeaponDef> _weaponID{}; ///< Shot 일 때 `WeaponCatalog` 의 id
         PROPERTY( Name = "projectile" )
         CatalogKey<ProjectileDef> _projectileID{}; ///< Special 일 때 `ProjectileCatalog` 의 id(탄속 0 이면 사거리 안을 바로 맞히는 광선)
-        PROPERTY( Name = "moves" )
-        vector<CatalogKey<MoveFrameData>> _listMoveID{}; ///< Melee 일 때 콤보 단마다의 `MoveCatalog` id(개수가 콤보 단수다, 속성 `moves`)
+        PROPERTY()
+        CatalogKey<MoveComboDef> _combo{}; ///< Melee 일 때 `MoveCatalog` 의 콤보 id(그 기술 수가 콤보 단수다)
         PROPERTY( Name = "down", Min = 0.0 )
         float32 _downValue{ 10.0f }; ///< 한 번 맞힐 때 쌓는 다운치
         PROPERTY( Min = 0.0 )
@@ -234,7 +234,7 @@ namespace sw
      * @class MechCatalog
      * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<MechCatalog deckCostLimit="1200"><Class id="Near" melee="1.2" shot="0.9"/><Mech id=".." name=".." class="Near" rank="S" cost="400" ...>
      *        <Mode id="ms" speed="9"><Weapon id="rifle" kind="Shot" weapon="beam_rifle" down="30" homing="90"/>
-     *        <Weapon id="saber" kind="Melee" moves="slash1,slash2,slash3" range="4"/></Mode></Mech><Skill id=".." trigger="HealthBelow"><Stats attack="1.2"/></Skill></MechCatalog>`
+     *        <Weapon id="saber" kind="Melee" combo="saber" range="4"/></Mode></Mech><Skill id=".." trigger="HealthBelow"><Stats attack="1.2"/></Skill></MechCatalog>`
      * @details `<Mode>` 없이 `<Weapon>` 이 `<Mech>` 바로 아래에 있으면 형태 하나("default")로 읽고, 그 형태의 속도는 `<Mech speed>` 다(`<Mode>` 가 있으면 `<Mech speed>` 는 오류다).
      *          분류 보정 이름은 "melee", "shot", "down"(받는 다운치 배율)이다. 스키마를 어긴 원소와 겹친 id 는 넣지 않고 오류로 남긴다. 루트 속성이 틀리면 파일을 읽지 않는다.
      */

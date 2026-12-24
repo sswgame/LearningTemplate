@@ -83,7 +83,10 @@ namespace sw
                 (void)pBagOwner->requireInventory().addItem( itemID, 1 );
             }
         }
-        if ( _stamina.initialize( _staminaRules ) == false || _moveRunner.setMoves( _listCombo ) == false )
+        const bool bStamina = _stamina.initialize( _staminaRules );
+        if ( bStamina == false || acquireRequired( _moveDataPath, _pMoves ) == false )
+            return false;
+        if ( _moveRunner.setMoves( _listCombo, *_pMoves ) == false )
             return false;
         _crafter.emplace( *_pRecipes );
         _moveTimer.reset();
