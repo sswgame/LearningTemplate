@@ -11,6 +11,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -280,7 +281,9 @@ namespace sw
         vector<float32>                _listDeltaSeconds;
         vector<uint32>                 _listLeaderTickCount; ///< 틱마다 본 `_pLeader` 의 틱 수
         TickStepRecorderTestComponent* _pLeader{ nullptr };
-        uint32                         _repeatTickCount = 0; ///< `GameObject::isRepeatTick` 이 참인 틱 수
+        uint32                         _repeatTickCount    = 0; ///< `GameObject::isRepeatTick` 이 참인 틱 수
+        uint32                         _deferredCount      = 0; ///< 틱이 미룬 일이 돈 수
+        uint32                         _deferredFirstCount = 0; ///< 그중 `isRepeatTick` 이 거짓일 때 돈 수
 
         explicit TickStepRecorderTestComponent( GameObject& owner )
             : Component{ owner }
@@ -301,6 +304,12 @@ namespace sw
                 _listLeaderTickCount.push_back( static_cast<uint32>( _pLeader->_listDeltaSeconds.size() ) );
             if ( getOwner().isRepeatTick() )
                 ++_repeatTickCount;
+            context.deferPostTickOnComponent( *this, []( TickStepRecorderTestComponent& self )
+            {
+                ++self._deferredCount;
+                if ( self.getOwner().isRepeatTick() == false )
+                    ++self._deferredFirstCount;
+            } );
             SceneComponent* const pRoot = getOwner().getComponent<SceneComponent>();
             if ( pRoot == nullptr )
                 return;

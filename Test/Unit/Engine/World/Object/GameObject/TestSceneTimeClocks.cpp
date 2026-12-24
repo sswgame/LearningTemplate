@@ -15,6 +15,15 @@ SW_TEST_FILE_BEGIN( TestSceneTimeClocks )
 
 using namespace sw;
 
+/** @brief 루트를 받은 시간만큼 옮기는 기록 컴포넌트를 가진 오브젝트를 만듭니다. */
+static GameObject* spawnRecordingMover( GameObjectManager& manager )
+{
+    GameObject* const pObject = manager.createGameObject( hashed_string( "Mover" ) );
+    (void)pObject->addComponent<SceneComponent>();
+    (void)pObject->addComponent<TickStepRecorderTestComponent>();
+    return pObject;
+}
+
 /**
  * @brief [SceneTimeClocksTest] 세계 배속 0 인 씬은 `update` 가 돌아도 시간이 흐른 프레임으로 세지 않고, 범위 밖 배속은 거절하고 앞 값을 둔다.
  * @details 변이: `update` 가 세계 배속을 곱하지 않으면 0 배속에서도 흐른 프레임 수가 늘어 단언이 진다.
@@ -134,6 +143,50 @@ SW_TEST_CASE( SceneTimeClocksTest, FasterClockTicksInOneTimesSteps )
     SW_EXPECT_EQUAL( size_t{ 1 }, pNormal->_listDeltaSeconds.size() );
     SW_EXPECT_EQUAL( 0u, pNormal->_repeatTickCount );
     SW_EXPECT_FALSE( clocks.isRepeatPass() );
+}
+
+/**
+ * @brief [SceneTimeClocksTest] 4 배속 한 프레임과 1 배속 네 프레임은 같은 상태다 — 세계 시계와 객체 시계 각각
+ * @details 변이: 마지막 걸음이 미룬 일을 나눠 돌기 밖에서 적용하면 객체 시계 쪽의 "첫 걸음" 횟수가 2 가 된다.
+ */
+SW_TEST_CASE( SceneTimeClocksTest, FasterFrameEqualsOneTimesFrames )
+{
+    constexpr GameSeconds kFrame{ 1.0f / 64.0f };
+
+    GameObjectManager oneTimes;
+    GameObjectManager fastWorld;
+    GameObjectManager fastClock;
+    SW_EXPECT_TRUE( fastWorld.getTimeClocks().setScale( SceneTimeClocks::kWorldClock, 4.0f ) );
+    const uint16 fast = fastClock.getTimeClocks().addClock( SceneTimeClocks::kDefaultGroupClock );
+    SW_EXPECT_TRUE( fastClock.getTimeClocks().setScale( fast, 4.0f ) );
+
+    GameObject* const pExpected = spawnRecordingMover( oneTimes );
+    GameObject* const pWorld    = spawnRecordingMover( fastWorld );
+    GameObject* const pClock    = spawnRecordingMover( fastClock );
+    pClock->setTimeClock( fast );
+    oneTimes.beginPlay();
+    fastWorld.beginPlay();
+    fastClock.beginPlay();
+
+    for ( uint32 frame = 0; frame < 4; ++frame )
+    {
+        oneTimes.update( kFrame );
+    }
+    fastWorld.update( kFrame );
+    fastClock.update( kFrame );
+
+    const TickStepRecorderTestComponent* const pExpectedRecorder = pExpected->getComponent<TickStepRecorderTestComponent>();
+    const float32                              expectedX         = pExpected->getComponent<SceneComponent>()->getLocalPosition()._x;
+    for ( GameObject* const pObject : { pWorld, pClock } )
+    {
+        const TickStepRecorderTestComponent* const pRecorder = pObject->getComponent<TickStepRecorderTestComponent>();
+        SW_EXPECT_TRUE( pExpectedRecorder->_listDeltaSeconds == pRecorder->_listDeltaSeconds );
+        SW_EXPECT_EQUAL( expectedX, pObject->getComponent<SceneComponent>()->getLocalPosition()._x );
+        SW_EXPECT_EQUAL( pExpectedRecorder->_deferredCount, pRecorder->_deferredCount );
+    }
+    // 객체 시계의 나눈 걸음은 물리가 함께 돌지 않아 첫 걸음만 "처음" 이다. 세계 시계는 걸음마다 씬 전체가 돈다.
+    SW_EXPECT_EQUAL( 4u, pWorld->getComponent<TickStepRecorderTestComponent>()->_deferredFirstCount );
+    SW_EXPECT_EQUAL( 1u, pClock->getComponent<TickStepRecorderTestComponent>()->_deferredFirstCount );
 }
 
 /** @brief [SceneTimeClocksTest] 세계 시계 4 배속은 씬 한 프레임을 1 배속 크기로 네 번 돈다 */

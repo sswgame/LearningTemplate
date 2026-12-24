@@ -1266,14 +1266,13 @@ namespace sw
         for ( uint32 pass = 0; pass < passCount; ++pass )
         {
             if ( pass > 0 )
-            {
-                // 걸음 사이에도 프레임 사이처럼 미룬 변경과 틱 중 트랜스폼 쓰기를 적용한다. 안 하면 다음 걸음이 옛 자리를 읽어 한 걸음만큼만 간다.
-                // 앞 걸음이 미룬 일이 그 걸음의 눌림 사건을 보도록 사건은 적용 뒤에 가린다.
-                _structuralChangeBuffer.flush( *this );
                 repeatedInput.hideFrameEdges();
-            }
             _pState->_tickScheduler.setFrameTimes( clocks.beginTickPass( pass ) );
             _pState->_tickScheduler.tickPhase( firstGroup, endGroup );
+            // 걸음마다 프레임 사이처럼 미룬 변경과 틱 중 트랜스폼 쓰기를 적용한다. 안 하면 다음 걸음이 옛 자리를 읽어 한 걸음만큼만 간다.
+            // 그 걸음 안에서 적용해야 미룬 일이 그 걸음의 눌림 사건 · `isRepeatTick` 을 본다.
+            if ( passCount > 1 )
+                _structuralChangeBuffer.flush( *this );
         }
         clocks.endTickPasses();
         _pState->_tickScheduler.setFrameTimes( clocks.getFrameTimes() );
