@@ -53,5 +53,11 @@
 	<!-- 비: 판 상태 날씨를 비로 바꾸면 농장 디렉터 · 마을 일정이 같은 값을 읽는다(농장의 비 판정은 따로 굴리지 않는다) -->
 	<DevCommand line="cheat.weather rain 200000"/>
 	<WaitUntil watch="Farm.Raining" equals="1" timeoutFrames="5"/>
+	<!-- 중요도: 농부 곁의 마을 사람은 0 단계, 농부가 멀어지면 마지막(간이) 단계, 돌아오면 그 프레임에 0 단계 -->
+	<Expect watch="Significance.Tier" target="Villager.pierre" equals="0"/>
+	<DevCommand line="teleport Farmer 400 0 0"/>
+	<WaitUntil watch="Significance.Tier" target="Villager.pierre" equals="2" timeoutFrames="10"/>
+	<DevCommand line="teleport Farmer 6 0 -1.2"/>
+	<WaitUntil watch="Significance.Tier" target="Villager.pierre" equals="0" timeoutFrames="10"/>
 	<Pass/>
 </Scenario>
