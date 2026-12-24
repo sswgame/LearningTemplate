@@ -1833,11 +1833,12 @@ namespace sw
             const bool           bVisible     = _bPartsVisible && ( owner.empty() || VectorUtil::contains( _listHiddenSlot, owner ) == false );
             const bool           bDrawn       = bVisible && isAwaitingFit( spawned ) == false;
             const bool           bOwnerHidden = bFirstPerson && owner.empty() == false && VectorUtil::contains( _listFirstPersonHiddenSlot, owner );
-            forEachPartMesh( manager, spawned, [bDrawn, bFirstPerson, bOwnerHidden]( MeshComponent& mesh, const hashed_string& /*source*/ )
+            const bool           bReplaced    = bFirstPerson && owner.empty() == false && VectorUtil::contains( _listViewModelSlot, owner );
+            forEachPartMesh( manager, spawned, [bDrawn, bFirstPerson, bOwnerHidden, bReplaced]( MeshComponent& mesh, const hashed_string& /*source*/ )
             {
                 mesh.setVisible( bDrawn );
                 mesh.setFirstPersonView( bFirstPerson );
-                mesh.setHiddenFromMainView( bOwnerHidden );
+                mesh.setHiddenFromMainView( bOwnerHidden || bReplaced, bReplaced == false );
             } );
             // 숨긴 동안 그 리그는 그리지 않는 유닛이라 쉬었을 수 있다 — 다시 보이는 순간 옛 입자 자리에서 튀지 않게 지금 포즈에서 다시 시작한다.
             if ( bVisible && spawned._bShown == SW_FALSE )

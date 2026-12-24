@@ -778,7 +778,10 @@ namespace sw
         candidate._sortKey               = pMeshComp->getSortKey();
         PrimitiveRenderFlags renderFlags = pMeshComp->getRenderFlags();
         if ( pMeshComp->isHiddenFromMainView() )
-            renderFlags._bRenderInMainPass = false; // 1인칭의 머리 — 그림자 · 캡처 패스는 그대로 그린다
+        {
+            renderFlags._bRenderInMainPass = false; // 1인칭의 머리 · 몸의 무기 — 캡처 패스는 그대로 그린다
+            renderFlags._bCastShadow       = renderFlags._bCastShadow && pMeshComp->castsHiddenShadow();
+        }
         candidate._instanceFlags = makeInstanceFlags( renderFlags );
         // 소유권을 싣는다. RT 가 upload() 에서 역참조한다. 스냅샷은 머티리얼과 인스턴스의 소유권도
         // 함께 싣는다(렌더 스레드가 패킷을 다 쓸 때까지 살아 있어야 한다). 세 줄 모두 **원시 포인터로

@@ -277,10 +277,15 @@ namespace sw
         static void setFirstPersonViewOnObject( const GameObject& owner, bool bFirstPerson );
         /** @brief 그리는 구간이 지금 시점(1인칭 · 3인칭)에 있는 것인지입니다. 거짓이면 그림자까지 그리지 않습니다(3인칭의 `FirstPersonOnly`). 구간이 없으면 늘 참입니다. */
         bool isVisibleInCurrentPerson() const;
-        /** @brief 구간 태그 없이 이 메시를 주 화면에서만 감춥니다(저장하지 않는 런타임 값 — 1인칭의 투구 · 머리카락 · 얼굴 장식 부품). */
-        void setHiddenFromMainView( bool bHidden );
         /**
-         * @brief 주 화면에서만 감추는지입니다(`setHiddenFromMainView` 했거나 1인칭의 `ThirdPersonOnly` 구간). 그림자 · 렌더 텍스처 캡처(거울 · CCTV)는 그립니다(언리얼 Owner No See + Cast Hidden Shadow).
+         * @brief 구간 태그 없이 이 메시를 주 화면에서만 감춥니다(저장하지 않는 런타임 값 — 1인칭의 투구 · 머리카락 · 얼굴 장식 · 몸의 무기).
+         * @param bCastHiddenShadow 감춘 동안 그림자를 남길지(언리얼 `bCastHiddenShadow`). 시점 모델이 대신 그리는 부품은 거짓 — 남기면 안 보이는 몸의 총이 손에 든 총에 그림자를 드리운다.
+         */
+        void setHiddenFromMainView( bool bHidden, bool bCastHiddenShadow );
+        /** @brief 주 화면에서 감춘 동안 그림자를 드리우는지입니다(`setHiddenFromMainView`). */
+        bool castsHiddenShadow() const { return _bCastHiddenShadow == SW_TRUE; }
+        /**
+         * @brief 주 화면에서만 감추는지입니다(`setHiddenFromMainView` 했거나 1인칭의 `ThirdPersonOnly` 구간). 렌더 텍스처 캡처(거울 · CCTV)는 그리고, 그림자는 `castsHiddenShadow` 가 정합니다(언리얼 Owner No See).
          * shortcut: 화면 사각형 뷰(분할 화면)도 주 화면 패스라 다른 플레이어에게도 감춰진다, 뷰에 주인 칸이 생기면 뷰마다 가른다.
          */
         bool isHiddenFromMainView() const;
@@ -460,6 +465,8 @@ namespace sw
         uint8 _bFirstPersonView : 1; ///< 1인칭 시점인지(저장하지 않음, `setFirstPersonView`) — 게임 스레드만 쓴다
         PROPERTY( Transient )
         uint8 _bHiddenFromMainView : 1; ///< `setHiddenFromMainView`(저장하지 않음) — 게임 스레드만 쓴다
+        PROPERTY( Transient )
+        uint8 _bCastHiddenShadow : 1; ///< 감춘 동안 그림자를 남긴다(`setHiddenFromMainView`, 저장하지 않음)
         PROPERTY( Transient )
         uint8 _bAwaitingAppearance : 1; ///< 등장을 미루는 중이다(`holdAppearanceUntilReady`, 저장하지 않음)
         PROPERTY( Category = "Rendering", DisplayName = "Appear On Teleport", Tooltip = "Dither in again after teleportTo (respawn); off for network corrections and camera cuts" )

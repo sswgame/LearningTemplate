@@ -59,6 +59,7 @@ namespace sw
         , _bVisible{ SW_TRUE }
         , _bFirstPersonView{ SW_FALSE }
         , _bHiddenFromMainView{ SW_FALSE }
+        , _bCastHiddenShadow{ SW_TRUE }
         , _bAwaitingAppearance{ SW_FALSE }
         , _bAppearOnTeleport{ SW_FALSE }
         , _bStatic{ SW_FALSE }
@@ -363,12 +364,14 @@ namespace sw
         GameObjectEvents::broadcast( owner, &GameObjectEvents::_firstPersonViewChanged, bFirstPerson );
     }
 
-    void MeshComponent::setHiddenFromMainView( bool bHidden )
+    void MeshComponent::setHiddenFromMainView( bool bHidden, bool bCastHiddenShadow )
     {
         const uint8 hiddenFlag = bHidden ? SW_TRUE : SW_FALSE;
-        if ( _bHiddenFromMainView == hiddenFlag )
+        const uint8 shadowFlag = bCastHiddenShadow ? SW_TRUE : SW_FALSE;
+        if ( _bHiddenFromMainView == hiddenFlag && _bCastHiddenShadow == shadowFlag )
             return;
         _bHiddenFromMainView = hiddenFlag;
+        _bCastHiddenShadow   = shadowFlag;
         markRenderStateDirty();
     }
 
