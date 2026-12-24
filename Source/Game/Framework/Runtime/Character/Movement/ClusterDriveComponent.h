@@ -41,7 +41,7 @@ namespace sw
         void push( RigidBodyComponent& body, const float3& move ) const;
 
     private:
-        PROPERTY( Category = "Move", DisplayName = "Acceleration", Min = 0.0, Units = "m/s^2", Tooltip = "Acceleration given to every body of the bundle" )
+        PROPERTY( Category = "Move", DisplayName = "Acceleration", Min = 0.0, Units = "m/s2", Tooltip = "Acceleration given to every body of the bundle" )
         float32 _acceleration{ 12.0f };
         PROPERTY( Category = "Move", DisplayName = "Max Speed", Min = 0.0, Units = "m/s", Tooltip = "Bodies this fast along the move are not pushed further" )
         float32 _maxSpeed{ 3.0f };
