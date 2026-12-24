@@ -56,6 +56,7 @@
 					</TagComponent>
 					<InventoryComponent _localID="6041785841110900339" _openSlotCount="8" />
 					<SizePowerComponent _localID="6041785841110900340" />
+					<JumpMoveComponent _localID="6041785841110900341" _jumpButton="Jump" _poundButton="Duck" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -439,6 +440,26 @@
 						</_listShape>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="8,0.5,5" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="4.8" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="28" name="PoundBox">
+			<GameObject _schemaVersion="0" _name="PoundBox" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0.125,-2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.8,0.125,0.8" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.6,0.25,1.6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="1.5" />
+					<ItemBoxComponent _localID="3391175520117733808" _openBy="Bump" _maxOpenCount="1" _bHideWhenOpened="false">
+						<_listChoice>
+							<ItemBoxChoice _item="sword_iron" _weight="1" _count="1" />
+						</_listChoice>
+					</ItemBoxComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>

@@ -123,6 +123,8 @@ namespace sw
 
         float32        getWalkSpeed() const { return _walkSpeed; }
         void           setWalkSpeed( float32 speed ) { _walkSpeed = speed; }
+        float32        getJumpSpeed() const { return _jumpSpeed; }
+        void           setJumpSpeed( float32 speed ) { _jumpSpeed = speed; }
         float32        getSprintSpeed() const { return _sprintSpeed; }
         void           setSprintSpeed( float32 speed ) { _sprintSpeed = speed; }
         void           setAcceleration( float32 acceleration ) { _acceleration = acceleration; }
