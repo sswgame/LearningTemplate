@@ -21,6 +21,8 @@
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
     AdventureGameModeComponent::AdventureGameModeComponent( GameObject& owner )
@@ -47,6 +49,8 @@ namespace sw
         , _bUseQueued{ SW_FALSE }
         , _bCookQueued{ SW_FALSE }
         , _bTorchQueued{ SW_FALSE }
+        , _bPowerNextQueued{ SW_FALSE }
+        , _bPowerUseQueued{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -107,9 +111,12 @@ namespace sw
         _dishEffect          = hashed_string{};
         _dishTier            = 0;
         _dishRemaining.clear();
-        _bUseQueued   = SW_FALSE;
-        _bCookQueued  = SW_FALSE;
-        _bTorchQueued = SW_FALSE;
+        _bUseQueued       = SW_FALSE;
+        _bCookQueued      = SW_FALSE;
+        _bTorchQueued     = SW_FALSE;
+        _bPowerNextQueued = SW_FALSE;
+        _bPowerUseQueued  = SW_FALSE;
+        _relicState.reset( *_pRegions, _relicRules );
         return true;
     }
 
@@ -129,13 +136,19 @@ namespace sw
             _bCookQueued = SW_TRUE;
         if ( command._bTorch )
             _bTorchQueued = SW_TRUE;
+        if ( command._bPowerNext )
+            _bPowerNextQueued = SW_TRUE;
+        if ( command._bPowerUse )
+            _bPowerUseQueued = SW_TRUE;
         return true;
     }
 
     void AdventureGameModeComponent::movePlayer( const float2& move, float32 deltaTime, const AdventureRegionCatalog& regions )
     {
         FacingDirectionInfo::turnByAxisX( _facing, move._x );
-        const float2 next = _playerPosition + move * _moveSpeed * deltaTime; // (이동 * 속도) * dt 차례를 지킨다 — 축마다 쓰던 셈과 비트가 같아 리플레이 · 되감기 키가 그대로다
+        const float2 next = _playerPosition + move * ( _moveSpeed * _relicState.computeSpeedScale( _relicRules ) ) * deltaTime;
+        if ( _relicState.isBlocked( next ) )
+            return; // 바위 · 얼음 기둥
         if ( _encounterRegion.empty() == false )
         {
             // 전투 중에는 게이트가 닫힌다 — 그 지역 경계 안에 묶는다.
@@ -195,6 +208,9 @@ namespace sw
         const bool bGuarded = quarters > 0 && _dishTier > 0 && _dishEffect == _guardEffect;
         if ( bGuarded )
             taken = quarters > _dishTier ? quarters - _dishTier : 1; // 막아도 4분의 1 하트는 든다
+        const int32 maskGuard = _relicState.computeGuardQuarters( _relicRules );
+        if ( taken > 0 && maskGuard > 0 )
+            taken = taken > maskGuard ? taken - maskGuard : 1;
         if ( _campaign.getVitals().applyDamage( taken ) == false )
             return false;
         handlePlayerDowned( *pRegions );
@@ -462,7 +478,122 @@ namespace sw
             exchangeOrbsAtCamp();
             return;
         }
+        if ( greetNPC( region ) )
+            return;
         searchRuins( region, state );
+    }
+
+    bool AdventureGameModeComponent::greetNPC( const AdventureRegionDef& region )
+    {
+        for ( const AdventureNPCDef& npc : region._listNPC )
+        {
+            if ( float2::getDistanceSquared( computeNPCPosition( npc ), _playerPosition ) > _useRadius * _useRadius )
+                continue;
+            SW_LOG_INFO_ID( "Adventure.Greeted", "[Adventure] spoke with '%#' (day %#, %#)", npc._id.c_str(), _relicState.getDay(), _relicState.isNight( _relicRules ) ? "night" : "daytime" );
+            return true;
+        }
+        return false;
+    }
+
+    float2 AdventureGameModeComponent::computeForward() const
+    {
+        return float2{ static_cast<float32>( FacingDirectionInfo::getStepX( _facing ) ), static_cast<float32>( FacingDirectionInfo::getStepY( _facing ) ) };
+    }
+
+    void AdventureGameModeComponent::usePower( const AdventureRegionCatalog& regions )
+    {
+        const AdventureRelicUseResult useResult = _relicState.usePower( _relicRules, _playerPosition, computeForward() );
+        SW_LOG_INFO_ID( "Adventure.Power", "[Adventure] power %# - result %# ('%#')", getEnumName( _relicState.getPower() ), getEnumName( useResult._result ), useResult._propID.c_str() );
+        if ( useResult._result == AdventureRelicResult::IceRequested )
+        {
+            const bool bInsideX = _waterMin._x <= useResult._point._x && useResult._point._x < _waterMax._x;
+            const bool bInsideY = _waterMin._y <= useResult._point._y && useResult._point._y < _waterMax._y;
+            if ( bInsideX && bInsideY )
+                _relicState.raisePillar( useResult._point );
+            return;
+        }
+        if ( useResult._result == AdventureRelicResult::BombBurst )
+        {
+            const optional<int2> cell = findElementCell( useResult._point );
+            if ( cell.has_value() )
+                (void)_elements->applyFire( *cell );
+            if ( float2::getDistanceSquared( useResult._point, _playerPosition ) <= _relicRules._bombRadius * _relicRules._bombRadius )
+                (void)applyPlayerDamage( _relicRules._bombDamageQuarters );
+            return;
+        }
+        const bool bHomeward = useResult._result == AdventureRelicResult::SongPlayed && useResult._propID == hashed_string( getEnumName( AdventureSong::Homeward ) );
+        if ( bHomeward == false )
+            return;
+        if ( const AdventureRegionDef* const pRespawn = regions.find( _campaign.getRespawnRegion() ) )
+        {
+            _playerPosition = pRespawn->_respawn;
+            _currentRegion  = hashed_string{}; // 옮긴 자리의 진입을 다음 걸음이 처리한다
+        }
+    }
+
+    void AdventureGameModeComponent::updateRelicState( float32 deltaTime, const AdventureRegionCatalog& regions, GameStateComponent& state )
+    {
+        const AdventureRelicTick tick = _relicState.update( _relicRules, regions, _playerPosition, computeForward(), deltaTime );
+        if ( tick._bStruckPlayer )
+        {
+            SW_LOG_INFO_ID( "Adventure.LightningHit", "[Adventure] lightning struck the metal the player carries" );
+            (void)applyPlayerDamage( _relicRules._lightningQuarters );
+        }
+        if ( tick._bStruckGround )
+        {
+            const optional<int2> cell = findElementCell( tick._groundStrikePoint );
+            if ( cell.has_value() )
+                (void)_elements->applyElectric( *cell );
+        }
+        if ( tick._bLooped )
+            SW_LOG_INFO_ID( "Adventure.TimeLooped", "[Adventure] the days ran out - the world returns to the first day (%# loops)", _relicState.getLoopCount() );
+        for ( const AdventureRegionDef& region : regions.getAll() )
+        {
+            for ( const AdventurePlateDef& plate : region._listPlate )
+            {
+                const bool bSolvedNow = state.getFlags().hasFlag( plate._flag ) == false && _relicState.isPlateWeighed( plate, _playerPosition );
+                if ( bSolvedNow == false )
+                    continue;
+                state.getFlags().setFlag( plate._flag );
+                SW_LOG_INFO_ID( "Adventure.PlateSolved", "[Adventure] solved '%#' - %# gold", plate._id.c_str(), plate._gold );
+                if ( plate._gold > 0 )
+                    grantReward( hashed_string( AdventureCampaign::kRewardGold ), plate._gold, plate._id );
+            }
+        }
+    }
+
+    optional<string> AdventureGameModeComponent::getPowerName() const
+    {
+        return string( getEnumName( _relicState.getPower() ) );
+    }
+
+    optional<string> AdventureGameModeComponent::getMaskName() const
+    {
+        return string( getEnumName( _relicState.getMask() ) );
+    }
+
+    optional<float32> AdventureGameModeComponent::findPropX( const hashed_string& propID ) const
+    {
+        const AdventurePropState* const pProp = _relicState.findProp( propID );
+        if ( pProp == nullptr )
+            return nullopt;
+        return pProp->_position._x;
+    }
+
+    optional<float32> AdventureGameModeComponent::findNPCPositionX( const hashed_string& npcID ) const
+    {
+        const AdventureRegionCatalog* const pRegions = findRegions();
+        if ( pRegions == nullptr )
+            return nullopt;
+        for ( const AdventureRegionDef& region : pRegions->getAll() )
+        {
+            for ( const AdventureNPCDef& npc : region._listNPC )
+            {
+                if ( npc._id == npcID )
+                    return computeNPCPosition( npc )._x;
+            }
+        }
+        return nullopt;
     }
 
     void AdventureGameModeComponent::handlePlayerDowned( const AdventureRegionCatalog& regions )
@@ -514,12 +645,16 @@ namespace sw
         const bool                          bPlayerStateFound = pQuestLog != nullptr && pWallet != nullptr;
         if ( bWorldFound == false || bPlayerStateFound == false )
             return;
-        const bool bUse   = _bUseQueued == SW_TRUE;
-        const bool bCook  = _bCookQueued == SW_TRUE;
-        _bUseQueued       = SW_FALSE;
-        const bool bTorch = _bTorchQueued == SW_TRUE;
-        _bCookQueued      = SW_FALSE;
-        _bTorchQueued     = SW_FALSE;
+        const bool bUse       = _bUseQueued == SW_TRUE;
+        const bool bCook      = _bCookQueued == SW_TRUE;
+        _bUseQueued           = SW_FALSE;
+        const bool bTorch     = _bTorchQueued == SW_TRUE;
+        _bCookQueued          = SW_FALSE;
+        _bTorchQueued         = SW_FALSE;
+        const bool bPowerNext = _bPowerNextQueued == SW_TRUE;
+        const bool bPowerUse  = _bPowerUseQueued == SW_TRUE;
+        _bPowerNextQueued     = SW_FALSE;
+        _bPowerUseQueued      = SW_FALSE;
         movePlayer( _commandMove, deltaTime, *pRegions );
         visitArea();
         updateRegion( *pRegions, *pState, pQuestLog->requireQuestLog() );
@@ -527,6 +662,11 @@ namespace sw
         if ( bTorch && _encounterRegion.empty() )
             torchAhead();
         updateElements( frameTime );
+        if ( bPowerNext )
+            _relicState.cyclePower();
+        if ( bPowerUse && _encounterRegion.empty() )
+            usePower( *pRegions );
+        updateRelicState( deltaTime, *pRegions, *pState );
         const bool bAnyPress = bUse || bCook;
         if ( bAnyPress && _encounterRegion.empty() )
         {

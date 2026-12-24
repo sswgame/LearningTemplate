@@ -29,6 +29,7 @@
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureDungeonCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureElementGrid.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureRegionCatalog.h"
+#include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureRelicState.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureVitals.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureWorldMap.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
@@ -52,9 +53,11 @@ namespace sw
     struct AdventurePlayerCommand
     {
         float2 _move{ 0.0f, 0.0f };
-        bool   _bUse{ false };   ///< 봉화 켜기 · 야영지에서 쉬기
-        bool   _bCook{ false };  ///< 야영지 냄비에서 가방의 재료로 요리해 먹기
-        bool   _bTorch{ false }; ///< 바라보는 앞 칸의 풀에 횃불을 댄다
+        bool   _bUse{ false };       ///< 봉화 켜기 · 야영지에서 쉬기
+        bool   _bCook{ false };      ///< 야영지 냄비에서 가방의 재료로 요리해 먹기
+        bool   _bTorch{ false };     ///< 바라보는 앞 칸의 풀에 횃불을 댄다
+        bool   _bPowerNext{ false }; ///< 다음 유물 능력으로 넘긴다
+        bool   _bPowerUse{ false };  ///< 고른 유물 능력을 쓴다(`AdventureRelicState`)
     };
 
     /**
@@ -145,7 +148,45 @@ namespace sw
         FUNCTION( Watch = "Adventure.Hearts", Tooltip = "Adventure player heart containers" )
         int32 getHeartCount() const { return _campaign.getVitals().getHeartCount(); }
         FUNCTION( Watch = "Adventure.Falls", Tooltip = "Times the adventure player fell this game" )
-        int32                getFallCount() const { return _fallCount; }
+        int32 getFallCount() const { return _fallCount; }
+        // ---- 유물 능력(클라이언트 모듈 · 전투를 도는 쪽 · 감시 값) ----
+        const AdventureRelicState& getRelicState() const { return _relicState; }
+        /** @brief 지금 시각의 주민 자리입니다. */
+        const float2& computeNPCPosition( const AdventureNPCDef& npc ) const { return _relicState.isNight( _relicRules ) ? npc._nightPosition : npc._dayPosition; }
+        /** @brief 무기에 합친 재료가 더하는 피해입니다(전투를 도는 쪽이 읽는다). */
+        FUNCTION( Watch = "Adventure.FuseBonus", Tooltip = "Weapon damage added by the fused material" )
+        int32 computeWeaponFuseBonus() const { return _relicState.computeFuseBonus( _relicRules ); }
+        FUNCTION( Watch = "Adventure.Power", Tooltip = "Selected relic power" )
+        optional<string> getPowerName() const;
+        FUNCTION( Watch = "Adventure.Mask", Tooltip = "Mask worn by the player" )
+        optional<string> getMaskName() const;
+        FUNCTION( Watch = "Adventure.HeldProp", Tooltip = "Id of the prop the magnet holds (empty: none)" )
+        optional<string> getHeldPropName() const { return string( _relicState.getHeldProp().c_str() ); }
+        FUNCTION( Watch = "Adventure.FrozenProp", Tooltip = "Id of the prop stopped in time (empty: none)" )
+        optional<string> getFrozenPropName() const { return string( _relicState.getFrozenProp().c_str() ); }
+        FUNCTION( Watch = "Adventure.PropX", Tooltip = "Plane X (m) of the prop given as key" )
+        optional<float32> findPropX( const hashed_string& propID ) const;
+        FUNCTION( Watch = "Adventure.NpcX", Tooltip = "Plane X (m) of the villager given as key at the current time of day" )
+        optional<float32> findNPCPositionX( const hashed_string& npcID ) const;
+        FUNCTION( Watch = "Adventure.PropsBroken", Tooltip = "Rocks and ice pillars broken by bombs" )
+        int32 getBrokenPropCount() const { return _relicState.countBroken(); }
+        FUNCTION( Watch = "Adventure.Pillars", Tooltip = "Ice pillars standing on water" )
+        int32 getPillarCount() const { return _relicState.countPillar(); }
+        FUNCTION( Watch = "Adventure.Riding", Tooltip = "1 while riding an attached device" )
+        int32 getRidingValue() const { return _relicState.isRiding() ? 1 : 0; }
+        FUNCTION( Watch = "Adventure.Copies", Tooltip = "Objects summoned by copying" )
+        int32 getCopyCount() const { return _relicState.getCopyCount(); }
+        FUNCTION( Watch = "Adventure.High", Tooltip = "1 while above a ceiling" )
+        int32 getHighValue() const { return _relicState.isHigh() ? 1 : 0; }
+        FUNCTION( Watch = "Adventure.SurfCharges", Tooltip = "Shield surfs left before the shield wears out" )
+        int32 getSurfCharges() const { return _relicState.getSurfCharges(); }
+        FUNCTION( Watch = "Adventure.Night", Tooltip = "1 during the night half of the day" )
+        int32 getNightValue() const { return _relicState.isNight( _relicRules ) ? 1 : 0; }
+        FUNCTION( Watch = "Adventure.Day", Tooltip = "Day of the current time loop, from 0" )
+        int32 getDay() const { return _relicState.getDay(); }
+        FUNCTION( Watch = "Adventure.Storm", Tooltip = "1 while the storm song holds" )
+        int32 getStormValue() const { return _relicState.isStorming() ? 1 : 0; }
+
         const hashed_string& getCurrentRegion() const { return _currentRegion; }
         const hashed_string& getRespawnRegion() const { return _campaign.getRespawnRegion(); }
         /** @brief 지금 지역 id 입니다. 디렉터는 씬에 하나라 씬에 둘이면 값이 없다(번호가 작은 쪽을 고르지 않는다, `findUnique`). */
@@ -180,6 +221,14 @@ namespace sw
         [[nodiscard]] optional<int2> findElementCell( const float2& position ) const;
         /** @brief 바라보는 앞 칸에 불을 붙입니다. */
         void torchAhead();
+        /** @brief 고른 유물 능력을 쓰고, 판 상태 밖에 미치는 결과(불 · 물 · 피해 · 귀환)를 적용합니다. */
+        void usePower( const AdventureRegionCatalog& regions );
+        /** @brief 유물의 걸음(벼락 · 시간 순환)과 발판 퍼즐을 적용합니다. */
+        void updateRelicState( float32 deltaTime, const AdventureRegionCatalog& regions, GameStateComponent& state );
+        /** @brief 곁의 주민에게 말을 겁니다. 곁에 없으면 false 입니다. */
+        [[nodiscard]] bool greetNPC( const AdventureRegionDef& region );
+        /** @brief 바라보는 쪽의 단위 벡터입니다. */
+        float2 computeForward() const;
         /** @brief 격자를 시간만큼 진행하고 알림을 비웁니다. 타는 칸에 선 플레이어는 걸음마다 피해를 입습니다. */
         void updateElements( GameSeconds frameTime );
         /** @brief 탑 · 사당 진행과 던전 진행을 공유 에셋에서 새로 짓습니다(처음 판과 저장을 읽을 때). 에셋 자체는 바꾸지 않는다. */
@@ -229,6 +278,12 @@ namespace sw
         int32 _windZ{ 0 };
         PROPERTY( Category = "Elements", DisplayName = "Burn Damage", Tooltip = "Quarter hearts a player standing in a burning cell loses each grid step", Min = 0 )
         int32 _burnQuarters{ 1 };
+        PROPERTY( Category = "Relics", DisplayName = "Relic Rules" )
+        AdventureRelicRules _relicRules{};
+        PROPERTY( Category = "Relics", DisplayName = "Water Min", Tooltip = "Plane corner (x, z) of the pond ice pillars rise from; equal corners mean no water", Units = m )
+        float2 _waterMin{ 0.0f, 0.0f };
+        PROPERTY( Category = "Relics", DisplayName = "Water Max", Tooltip = "Opposite corner of the pond", Units = m )
+        float2 _waterMax{ 0.0f, 0.0f };
         PROPERTY( Required, Category = "World", DisplayName = "Area Data", Tooltip = "Area graph of the rooms (areas.xml), rectangles on the plane in meters" )
         AssetRef<AreaGraph> _areaDataPath;
         PROPERTY( Required, Category = "World", DisplayName = "World Map Data", Tooltip = "Towers and shrines (worldmap.xml): a tower is a beacon id, a shrine is an encounter region id" )
@@ -261,6 +316,8 @@ namespace sw
         shared_ptr<const QuestCatalog> _pQuests;  ///< 일지가 처음 열 때의 판을 계속 빌린다(`QuestLogComponent::initialize` 는 첫 호출만 듣는다) — 그 판을 쥔다
         PROPERTY( RuntimeState )
         AdventureCampaign _campaign{};
+        PROPERTY( RuntimeState )
+        AdventureRelicState _relicState{};
         PROPERTY( RuntimeState )
         float2 _playerPosition{ 0.0f, 0.0f };
         PROPERTY( RuntimeState )
@@ -302,8 +359,12 @@ namespace sw
         PROPERTY( RuntimeState )
         uint8 _bCookQueued : 1; ///< 다음 걸음이 쓸 요리 누름
         PROPERTY( RuntimeState )
-        uint8                  _bTorchQueued : 1; ///< 다음 걸음이 쓸 횃불 누름
-        [[maybe_unused]] uint8 _reserved     : 5;
+        uint8 _bTorchQueued : 1; ///< 다음 걸음이 쓸 횃불 누름
+        PROPERTY( RuntimeState )
+        uint8 _bPowerNextQueued : 1; ///< 다음 걸음이 쓸 능력 넘기기 누름
+        PROPERTY( RuntimeState )
+        uint8                  _bPowerUseQueued : 1; ///< 다음 걸음이 쓸 능력 누름
+        [[maybe_unused]] uint8 _reserved        : 3;
 
     private:
         PROPERTY( Interface = ICameraFocusSource )
