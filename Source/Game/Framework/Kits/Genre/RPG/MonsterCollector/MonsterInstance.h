@@ -105,8 +105,6 @@ namespace sw
 
         // 개체에 대한 규칙입니다(상태 없음).
         // 능력치 공식(3세대 이후)은 다음과 같다.
-        static constexpr const utf8* kLevelUpActivity = "levelUp"; ///< 레벨업마다 적용하는 친밀도 활동(`<Friendship>` 의 `<Activity>`)
-
         static constexpr int32 kMaxIv          = 31;
         static constexpr int32 kMaxEvPerStat   = 252;
         static constexpr int32 kMaxEvTotal     = 510;

@@ -170,7 +170,10 @@ namespace
             sw::MonsterInstance          monster;
             monster._speciesID = speciesID;
             monster._level     = level;
-            monster._nickname  = pSpecies != nullptr ? pSpecies->_name : sw::string{};
+
+            monster._friendship._value = _catalog.getFriendshipRules()._startValue;
+
+            monster._nickname = pSpecies != nullptr ? pSpecies->_name : sw::string{};
             monster._exp       = pSpecies != nullptr ? _catalog.getXPCurve( pSpecies->_expGroup ).computeTotalXP( level ) : 0;
             sw::MonsterInstance::computeStats( _catalog, monster );
             if ( moveA.empty() == false )

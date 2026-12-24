@@ -362,7 +362,7 @@ namespace sw
      *          상태이상을 거는 기술은 `statusChance` 를 적어야 한다(변화 기술도 100 을 적는다).
      *          `<Nature id="Adamant" up="Attack" down="SpecialAttack" upPercent="110" downPercent="90"/>`, `<Weather id="Rain" boost="Water" weaken="Fire" turns="5"/>`
      *          `<StatusImmunity status="Burn" types="Fire"/>`
-     *          `<Friendship min="0" max="255" start="70"><Activity id="levelUp" points="5"/></Friendship>`(관계 규칙 `BondRules` — 평판과 같은 값 · 규칙)
+     *          `<Friendship min="0" max="255" start="70"><Activity id="levelUp" points="5"/></Friendship>`(관계 규칙 `BondRules`. 개체는 min · max · start 와 `levelUp` 활동의 points 만 쓰고, `<Friendship>` 를 적으면 `levelUp` 이 있어야 한다)
      *          `<Species id="charmander" name="Charmander" types="Fire" stats="39 52 43 60 50 65" catchRate="45" baseExp="62" expGroup="Medium" evYield="0 0 0 0 0 1">`
      *          `<Learn level="1" move="scratch"/><Evolve to="charmeleon" level="16"/></Species>`
      *          `<Encounter id="route1_night" area="route1" time="Night"><Slot species="hoothoot" min="2" max="4" weight="30"/></Encounter>`
@@ -385,7 +385,8 @@ namespace sw
         static constexpr AssetTypeDef kAssetType =
             AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
-        static constexpr int32 kMaxLevel = 100;
+        static constexpr int32       kMaxLevel        = 100;
+        static constexpr const utf8* kLevelUpActivity = "levelUp"; ///< 레벨업마다 적용하는 친밀도 활동(`<Friendship>` 의 `<Activity>`)
 
         MonsterCollectorCatalog();
 

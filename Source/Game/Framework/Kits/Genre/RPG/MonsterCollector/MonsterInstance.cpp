@@ -219,7 +219,7 @@ namespace sw
         const int32            target          = curve.computeLevel( inoutMonster._exp );
         int32                  gained          = 0;
         const BondRules&       friendshipRules = catalog.getFriendshipRules();
-        const BondActivityDef* pLevelUp        = friendshipRules.findActivity( kLevelUpActivity );
+        const BondActivityDef* pLevelUp        = friendshipRules.findActivity( MonsterCollectorCatalog::kLevelUpActivity );
         while ( inoutMonster._level < target )
         {
             ++inoutMonster._level;

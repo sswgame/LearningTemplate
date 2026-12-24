@@ -24,10 +24,10 @@ namespace sw
     {
         struct MonsterCollectorCatalogInternal
         {
-            /** @brief `<Friendship>` 가 적지 않은 칸의 값입니다(3 세대 이후의 범위와 잡은 개체의 시작값). */
             static constexpr int32 kFriendshipMax   = 255;
             static constexpr int32 kFriendshipStart = 70;
 
+            /** @brief `<Friendship>` 가 적지 않은 칸의 값입니다(3 세대 이후의 범위와 잡은 개체의 시작값). */
             static BondRules makeFriendshipRules()
             {
                 BondRules rules{};
@@ -197,6 +197,11 @@ namespace sw
         const bool bPropertiesRead = XMLFields::overlayProperties( node, rules, context );
         if ( GameDataXML::readChildrenInto( node, "Activity", context, rules._listActivity ) == false || bPropertiesRead == false )
             return false;
+        if ( rules.findActivity( kLevelUpActivity ) == nullptr )
+        {
+            context.addError( "MonsterCollectorCatalog.FriendshipNeedsLevelUp", "<Friendship> needs <Activity id=\"levelUp\">" );
+            return false;
+        }
         _friendshipRules = std::move( rules );
         return true;
     }
