@@ -44,6 +44,11 @@
 	<DevCommand line="hud.print components"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[components] MeshComponent: " atLeast="1"/>
 
+	<!-- 게임플레이 종류별 수(DevFeature_GameplayDebug) — 무대의 기믹은 0 이 아니다 -->
+	<DevCommand line="hud.print gameplay"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[gameplay] gimmicks: " atLeast="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[gameplay] gimmicks: 0" count="0"/>
+
 	<!-- 예산: 오브젝트 상한 1 을 넘으므로 그 줄만 경고 -->
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="(warning)" count="0"/>
 	<DevCommand line="hud.budget levels objects 1"/>
