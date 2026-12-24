@@ -26,7 +26,8 @@
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
 	<WaitRenderStable/>
 	<Screenshot file="race_parts.ppm"/>
-	<ExpectImagesDiffer first="race_base.ppm" second="race_parts.ppm" minDiffering="0.0005"/>
+	<!-- 뿔 · 귀는 화면에서 몇십 화소라 골든 크기로 줄이면 평균이 지운다. 영역은 Hero 머리 -->
+	<ExpectImagesDiffer first="race_base.ppm" second="race_parts.ppm" region="0.25,0.30,0.34,0.42" minDiffering="0.002" fullResolution="true"/>
 	<DevCommand line="exec Hero setSlotItem Head helmet_knight"/>
 	<WaitUntil watch="Appearance.HiddenBy" target="Hero" key="Horns.HornL" is="HelmetHidesRaceHead" timeoutFrames="60"/>
 	<Expect watch="Appearance.HiddenBy" target="Hero" key="Ears.EarR" is="HelmetHidesRaceHead"/>
