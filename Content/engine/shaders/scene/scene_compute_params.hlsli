@@ -19,6 +19,9 @@
 // 디스패치 하나가 거르는 컬링 슬롯 수의 상한(C++ FrameRendererUtil::kMaxCullViewsPerDispatch). 뷰 표가 상수 버퍼라 GL 의 UBO 최소 상한(16 KB) 안에 든다.
 #define SW_MAX_CULL_VIEWS 16
 
+// 가닥 머리카락 상태 버퍼의 머리 원소 수(GPUStrandHairParams).
+#define SW_STRAND_HAIR_HEADER_COUNT 2
+
 SW_SHADER_SHARED_BEGIN
 
 /**
@@ -113,6 +116,23 @@ struct GPUSkinParams
     uint  _skinBoneCount;     // 팔레트의 본 수. 범위 밖 번호를 막는다
     uint  _skinInstanceCount; // 인스턴스 표의 줄 수
     uint4 _pad;
+};
+
+/**
+ * 가닥 머리카락 시뮬레이션 상수(strand_hair_simulate.hlsl `StrandHairParams`, b0). 그룸 하나의 디스패치마다 하나다.
+ * 상태 버퍼(float4)는 머리 SW_STRAND_HAIR_HEADER_COUNT 원소(0 색 · 거칠기, 1 x 뿌리 굵기 y 점 수 z 가닥 수), 이번 점(가닥 × 점), 지난 점(가닥 × 점)이다.
+ */
+struct GPUStrandHairParams
+{
+    float4x4 _strandHairWorld;
+    float4   _strandHairColorRoughness;    // rgb 선형 색, w 거칠기
+    float4   _strandHairAccelerationDelta; // xyz 가속도(중력 + 바람, m/s^2), w 이번 걸음(초, 0 이면 멈춤)
+    float4   _strandHairHead;              // xyz 머리 구의 월드 중심, w 반지름
+    float4   _strandHairControl;           // x 복원 비율, y 감쇠(둘 다 60 Hz 한 걸음 기준), z 속도 보정(이번 걸음 / 지난 걸음), w 뿌리 굵기(m)
+    uint     _strandHairStrandCount;
+    uint     _strandHairPointCount;
+    uint     _strandHairReset; // 1 이면 쉬는 모양에서 다시 시작한다
+    uint     _strandHairPad;
 };
 
 SW_SHADER_SHARED_END

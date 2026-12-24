@@ -665,6 +665,8 @@ namespace sw
          * @return 입자 상태를 걸었으면 true 입니다(그릴 것이 없거나 PSO 가 없으면 false — 상태도 그대로다)
          */
         bool drawParticleSlots( FramePassContext& context, vector_reference<const GPUTransparentParticleSlot> listSlot );
+        /** @brief 주 시점의 불투명 메시 뒤에 가닥 머리카락을 그립니다(`StrandHairRenderer`). PSO 나 그룸이 없으면 아무것도 하지 않습니다. */
+        void drawStrandHair( FramePassContext& context );
         /**
          * @brief @p listSlot 의 @p inOutCursor 부터 자리가 @p position 이하인 입자를 그리고 커서를 그 뒤로 옮깁니다. 메시 드로우로 돌아갈 에뮬 텍스처 슬롯을 다시 겁니다.
          * @return 입자 상태를 걸었으면 true 입니다 — 부르는 쪽은 자기가 기억한 PSO · 정점 버퍼를 잊어야 한다(다음 묶음이 PSO 와 정점 스트림을 다시 건다)

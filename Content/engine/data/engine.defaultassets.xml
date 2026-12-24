@@ -67,6 +67,7 @@
                      _shaderInstanceAnimation="guid:f36091c0756cdf6dc1857dad62daa73b"
                      _shaderMeshMorph="guid:d57c984cc67b23a7ac87864fd5e74214"
                      _shaderMeshSkin="guid:c1678a177a2d8855c8cf7766c31aa3a9"
+                     _shaderStrandHairSimulate="guid:e232d74b1296c932dc231116d08d74b5"
                      _shaderInstanceSort="guid:0d51c7baa92083120cae8979a7a5023f"
                      _shaderLightGrid="guid:bb845a0a9e35d81e06803f7765aac644"
                      _shaderVFXSimulation="guid:c5f1bb05c2df8391019ee4e409e2e261"
@@ -109,6 +110,7 @@
                      _shaderSprite2D="guid:1716be9212ab90d26c0efebad20545cf"
                      _shaderSprite2DLit="guid:3289a236d42cad1bd2e481bb223928f2"
                      _shaderParticle="guid:c637ae70e6091cc67d93492dfacda75d"
+                     _shaderStrandHair="guid:ab5f249e587158284d589c3a0e3cee63"
                      _shaderProbeSampleCompute="guid:52af06792f0f577f5a832bf22a5a5018"
                      _shaderProbeComputeTextureWrite="guid:9e5213357ecf4a7718b1dbc217d7d638"
                      _shaderProbeWaterWave="guid:e32f00b8f003ded56d02fce8a3e3d1a9" />

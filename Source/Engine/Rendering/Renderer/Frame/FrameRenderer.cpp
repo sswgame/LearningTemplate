@@ -98,6 +98,7 @@ namespace sw
         , _publishedMeshletDraws{ 0 }
         , _publishedVirtualShadowPages{ 0 }
         , _publishedVirtualShadowPagesDrawn{ 0 }
+        , _publishedStrandHairStrands{ 0 }
         , _publishedViewTransientRebuildCount{}
         , _publishedPSOBaseFallbackBatchesTotal{}
         , _publishedOcclusionTilesBuilt{ 0 }
@@ -433,6 +434,7 @@ namespace sw
             std::swap( _state._listFrameDecal, packet._listDecal ); // 맞바꾸기 — 지난 프레임의 저장소가 패킷으로 돌아간다
             std::swap( _state._listFrameLocalFogVolume, packet._listLocalFogVolume );
             std::swap( _state._listFrameSmokeHole, packet._listSmokeHole );
+            std::swap( _state._listFrameStrandHair, packet._listStrandHair );
             _state._lightBuffer.populate( packet._listLight, _state._frameShadow._listTileElement, packet._listMaskVolume, packet._pLightProbe, _state._listFrameRealtimeProbe.empty() == false );
         }
 
@@ -849,6 +851,7 @@ namespace sw
         _publishedMeshletDraws.store( _passExecutor.getMeshletDrawCount() );
         _publishedVirtualShadowPages.store( _state._virtualShadow.getResidentPageCount() );
         _publishedVirtualShadowPagesDrawn.store( static_cast<uint32>( _state._virtualShadow.getPageDraws().size() ) );
+        _publishedStrandHairStrands.store( _state._strandHairRenderer.computeSimulatedStrandCount() );
         _lastPendingPSOBatchCount = _passExecutor.getPendingPSOBatchCount();
         _publishedPSOBaseFallbackBatches.store( _passExecutor.getBaseFallbackPSOBatchCount() );
         _publishedPSOBaseFallbackBatchesTotal.add( _passExecutor.getBaseFallbackPSOBatchCount() );
@@ -2039,6 +2042,25 @@ namespace sw
                                                   renderer._passExecutor.getFramePassRecorder().makeVFXSimulationInput() );
         }
         static void releaseParticles( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._particleRenderer.release( pDevice ); }
+        static void warmStrandHair( FrameRenderer& renderer, vector<RHIPipelineStateDesc>& inoutListDesc )
+        {
+            // 가닥 머리카락 PSO 는 불투명 패스 PSO 의 서술 위에 짓는다(디퍼드는 ForwardOnlyOpaque).
+            RHIPipelineStateDesc opaqueDesc{};
+            const bool           bHasOpaqueDesc = renderer._psoManager.getCache().findDesc( renderer._psoManager.getEnginePSO( RenderPassKind::ForwardOpaque ), opaqueDesc ) ||
+                                        renderer._psoManager.getCache().findDesc( renderer._psoManager.getEnginePSO( RenderPassKind::ForwardOnlyOpaque ), opaqueDesc );
+            if ( bHasOpaqueDesc )
+                inoutListDesc.push_back( StrandHairRenderer::makePSODesc( opaqueDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderStrandHair.get() ) );
+        }
+        static void preRenderStrandHair( FrameRenderer& renderer, const RHIUploadPhase& phase )
+        {
+            // 그룸 버퍼 · PSO 를 기록 전에 갖춘다. 끄면 그룸이 없는 것과 같아 버퍼를 놓는다.
+            FrameRenderState& state = renderer._state;
+            if ( state._settings._bStrandHair == SW_FALSE )
+                state._listFrameStrandHair.clear();
+            state._strandHairRenderer.ensurePSO( renderer._psoManager, state._listFrameStrandHair.empty() == false );
+            state._strandHairRenderer.prepareFrame( phase, state._listFrameStrandHair, state._materialGlobals._environment._w, state._materialGlobals._wind );
+        }
+        static void releaseStrandHair( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._strandHairRenderer.release( pDevice ); }
 
         // clang-format off
         static constexpr Row kArrRow[] = {
@@ -2058,6 +2080,7 @@ namespace sw
             { nullptr,                    &warmTextureLayerBake, nullptr,             nullptr,             nullptr, nullptr }, // TextureLayerBake
             { nullptr,                    nullptr,              nullptr,              &preRenderCanvas,    &releaseCanvas, nullptr }, // Canvas
             { nullptr,                    &warmParticles,       nullptr,              &preRenderParticles, &releaseParticles, nullptr }, // Particles
+            { nullptr,                    &warmStrandHair,      nullptr,              &preRenderStrandHair, &releaseStrandHair, nullptr }, // StrandHair
         };
         // clang-format on
     };

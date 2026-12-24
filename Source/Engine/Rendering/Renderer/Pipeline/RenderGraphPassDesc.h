@@ -368,6 +368,8 @@ namespace sw
          *        메시의 메시렛을 절두체 · 뒷면 원뿔로 걸러 메시렛 하나당 간접 인자 하나를 쓴다. 간접 인자 압축 다음 디스패치다.
          */
         MeshletCull,
+        /** @brief 가닥 머리카락 시뮬레이션 컴퓨트입니다(strand_hair_simulate.hlsl). 그룸 하나가 디스패치 하나이고 스레드 하나가 가닥 하나를 푼다(`StrandHairRenderer`). */
+        StrandHairSimulate,
         /** @brief 끝 표식(패스 종류의 수)이라 패스 종류가 아닙니다. */
         Count,
     };

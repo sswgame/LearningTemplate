@@ -175,6 +175,8 @@ namespace sw
         PROPERTY( Required )
         DataPath _shaderMeshSkin; ///< 스키닝(컴퓨트)
         PROPERTY( Required )
+        DataPath _shaderStrandHairSimulate; ///< 가닥 머리카락 시뮬레이션(컴퓨트)
+        PROPERTY( Required )
         DataPath _shaderInstanceSort; ///< 투명 인스턴스 바이토닉 정렬(컴퓨트)
         PROPERTY( Required )
         DataPath _shaderLightGrid; ///< 라이트 그리드 생산(컴퓨트) — 클러스터드 라이팅의 빛 목록
@@ -258,6 +260,8 @@ namespace sw
         DataPath _shaderSprite2DLit; ///< 빛 받는 스프라이트(2D 빛 · 그림자) 머티리얼 셰이더 — 머티리얼 없이 쿠킹 목록에도 든다
         PROPERTY( Required )
         DataPath _shaderParticle; ///< 파티클 빌보드(VFX) — 방출기 하나 = 그리기 하나, 입자 하나 = 인스턴스 하나. 투명 패스 PSO 를 물려받는다
+        PROPERTY( Required )
+        DataPath _shaderStrandHair; ///< 가닥 머리카락 그리기 — 가닥 하나 = 인스턴스 하나. 불투명 패스 PSO 를 물려받는다
 
         // RHI · 렌더 테스트의 프로브 셰이더 — 런타임은 쓰지 않지만 Shipping 테스트가 쿠킹된 바이너리를 읽으므로 쿠킹 목록에 든다.
         PROPERTY( Required )

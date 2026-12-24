@@ -3604,7 +3604,21 @@ namespace sw
                                                            : nullptr;
         const RHIPipelineStateHandle psoForward        = psoNoDepthWrite != nullptr ? psoNoDepthWrite : _psoManager.getPassPSO( input._passDesc );
         drawSceneMeshes( context, psoForward, input._bTransparentBatch );
+        const bool bOpaquePass = input._passType == RenderPassKind::ForwardOpaque || input._passType == RenderPassKind::ForwardOnlyOpaque;
+        if ( bOpaquePass && _pActiveView == _pMainView )
+            drawStrandHair( context );
         context.endRenderPass();
+    }
+
+    void FrameRecorder::drawStrandHair( FramePassContext& context )
+    {
+        const RHIPipelineStateHandle pso       = _state._strandHairRenderer.findPSO( _psoManager );
+        const bool                   bNoTarget = _pDevice == nullptr || context._pCmd == nullptr;
+        if ( bNoTarget || pso == nullptr )
+            return;
+        context.setPipeline( pso );
+        if ( bindForDraw( context, pso, kInvalidDescriptorIndex ) )
+            _state._strandHairRenderer.draw( *context._pCmd );
     }
 
     void FrameRecorder::executeGBufferPass( const PassExecuteInput& input )

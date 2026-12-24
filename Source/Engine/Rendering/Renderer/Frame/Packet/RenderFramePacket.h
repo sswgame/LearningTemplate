@@ -16,6 +16,7 @@
 #include "Engine/Rendering/Renderer/Lighting/LensFlareSpriteBuffer.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 #include "Engine/Rendering/Visual/Component/DecalComponent.h"
+#include "Engine/Rendering/Visual/Component/StrandHairComponent.h"
 #include "Engine/Text/GlyphAtlas.h"
 #include "Engine/World/Environment/Fog/FogSettings.h"
 #include "Engine/World/Environment/Fog/LocalFogVolumeComponent.h"
@@ -120,6 +121,8 @@ namespace sw
         vector<LocalFogVolumeDrawData> _listLocalFogVolume{};
         /** @brief 켜진 연막 구름의 구멍(`SmokeCloudComponent::getHoles`)입니다. 지역 안개 볼륨 원소 뒤에 붙여 올린다. */
         vector<SmokeHoleDrawData> _listSmokeHole{};
+        /** @brief 씬의 가닥 머리카락(`StrandHairComponent`)입니다. 컴퓨트가 시뮬레이션하고 주 시점의 불투명 뒤에 그린다(`StrandHairRenderer`). */
+        vector<StrandHairDrawData> _listStrandHair{};
         /** @brief 씬의 마스크 볼륨(`MaskVolumeComponent::collectGPUElements`) 원소입니다. 렌더러가 라이트 버퍼의 그림자 타일 뒤에 붙인다(binding_slots.hlsli 10 절 SW_MASK_*). */
         vector<GPULight> _listMaskVolume{};
         /** @brief 씬의 표면 변형 층(`SurfaceDeformSubsystem`)입니다. 핸들이 비면 층이 없고 셰이더는 정점을 옮기지 않는다(`g_SurfaceDeformParams.z` 가 0). */
@@ -222,6 +225,7 @@ namespace sw
             _fog      = FogSettings{};
             _listLocalFogVolume.clear();
             _listSmokeHole.clear();
+            _listStrandHair.clear();
             _listMaskVolume.clear();
             _surfaceDeform   = SurfaceDeformBinding{};
             _rainOcclusion   = RainOcclusionSettings{};

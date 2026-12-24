@@ -169,6 +169,24 @@ namespace sw
         } );
     };
 
+    /** @brief strand_hair_simulate.hlsl */
+    struct StrandHairSimulateShader
+    {
+        ENUM()
+        enum Parameter : uint8
+        {
+            StrandHairParams,
+            RestPoints,
+            State,
+            Count
+        };
+        static constexpr auto kParameters = makeKeyedEnumTable<Parameter, ComputeShaderParameterInfo>( {
+            {StrandHairParams, { "StrandHairParams", computeshader::Kind::ConstantBuffer }},
+            {      RestPoints,         { "g_StrandHairRest", computeshader::Kind::Buffer }},
+            {           State,           { "g_StrandHairState", computeshader::Kind::UAV }},
+        } );
+    };
+
     /** @brief light_grid.hlsl */
     struct LightGridShader
     {

@@ -225,6 +225,8 @@ namespace sw
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedVirtualShadowPages>, Render );
     SW_AUTOMATION_WATCH( renderVirtualShadowPagesDrawn, "Render.VirtualShadowPagesDrawn", "Virtual shadow map pages drawn last frame (settles to 0 while the camera and static casters stay still)",
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedVirtualShadowPagesDrawn>, Render );
+    SW_AUTOMATION_WATCH( renderStrandHairStrands, "Render.StrandHairStrands", "Hair strands simulated and drawn last frame (0 = gv_strandHair off, no groom or no compute)",
+                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedStrandHairStrands>, Render );
     SW_AUTOMATION_WATCH( renderMeshletsCulled, "Render.MeshletsCulled", "Main view (instance, meshlet) pairs the meshlet cull dropped (read back a few frames late; reading asks the cull to count)",
                          &RendererWatchesInternal::tryGetMeshletsCulled, Render );
     SW_AUTOMATION_WATCH( renderViewOverflowCount, "RenderView.OverflowCount", "Extra views that got no view slot last frame (more cameras than EngineConfig _render._maxExtraViewCount)",

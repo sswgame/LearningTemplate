@@ -582,6 +582,11 @@ namespace sw
                     .scope( Scope::Frame )
                     .shader( &EngineDefaultAssets::_shaderMeshSkin )
                     .compute<MeshSkinShader>(),
+                // 가닥 머리카락 시뮬레이션 — 구조 버퍼 UAV 만 쓴다(DX11 도 돈다). 파이프라인 선언 없이 머리카락이 있는 프레임에 `StrandHairRenderer` 가 디스패치한다.
+                Row( RenderPassKind::StrandHairSimulate )
+                    .scope( Scope::Internal )
+                    .shader( &EngineDefaultAssets::_shaderStrandHairSimulate )
+                    .compute<StrandHairSimulateShader>(),
                 // 구조 버퍼 UAV 와 그룹 공유 메모리 원자 연산만 쓴다 — 간접 인자 능력과 무관하다(DX11 도 돈다).
                 Row( RenderPassKind::LightGrid )
                     .scope( Scope::Frame )

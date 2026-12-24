@@ -35,6 +35,7 @@
 #include "Engine/Rendering/Renderer/Frame/View/RenderView.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraph.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphAliasPlan.h"
+#include "Engine/Rendering/Renderer/Hair/StrandHairRenderer.h"
 #include "Engine/Rendering/Renderer/Lighting/DeferredTileLightingPSOTable.h"
 #include "Engine/Rendering/Renderer/Lighting/FrameShadowData.h"
 #include "Engine/Rendering/Renderer/Lighting/GPULightBuffer.h"
@@ -279,6 +280,10 @@ namespace sw
         vector<LocalFogVolumeDrawData> _listFrameLocalFogVolume{};
         /** @brief 이번 프레임의 연막 구멍입니다(패킷 `_listSmokeHole`). 올릴 때 볼륨 원소 뒤에 붙인다. */
         vector<SmokeHoleDrawData> _listFrameSmokeHole{};
+        /** @brief 이번 프레임의 가닥 머리카락 그룸입니다(패킷 `_listStrandHair`). `_strandHairRenderer` 가 기록 전에 읽습니다. */
+        vector<StrandHairDrawData> _listFrameStrandHair{};
+        /// @brief 가닥 머리카락의 GPU 상태 · 시뮬레이션 · 그리기입니다(`gv_strandHair`).
+        StrandHairRenderer _strandHairRenderer{};
         /** @brief 지역 안개 볼륨 구조 버퍼(volumetric_fog.hlsl `g_SwLocalFogVolumes`)의 원소 하나입니다. 칸은 셰이더와 함께 컴파일하는 local_fog_volume_data.hlsli 에 있다. */
         using GPULocalFogVolume = shadermath::LocalFogVolumeData;
         vector<GPULocalFogVolume> _listLocalFogVolumeUploadScratch{}; ///< 이번 프레임 올릴 원소(화면에 걸린 것만, 상한까지)

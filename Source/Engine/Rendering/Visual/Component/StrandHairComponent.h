@@ -1,0 +1,80 @@
+/**
+ * @file StrandHairComponent.h
+ * @brief 가닥 머리카락 컴포넌트입니다. 원점을 중심으로 한 머리 구에서 가닥이 자라고, 컴퓨트 시뮬레이션이 움직임을 풉니다(언리얼 Groom Component 와 같은 자리).
+ * @details 카드 머리카락(`hair.hlsl`)과 같은 셰이딩(`hair_shading.hlsli`)을 씁니다. 가닥은 주 시점의 불투명 뒤에만 그리고 그림자를 드리우지 않습니다.
+ */
+#pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Math/Color.h"
+#include "Core/Math/MatrixMath.h"
+#include "Core/Math/VectorMath.h"
+
+#include "Engine/Rendering/Visual/StrandHairShape.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    /** @brief 가닥 머리카락 하나의 그리기 · 시뮬레이션 값입니다(게임 스레드가 패킷에 싣고 렌더 스레드가 읽는다). */
+    struct StrandHairDrawData
+    {
+        float4x4        _world{};
+        StrandHairShape _shape{};
+        float4          _color{ 1.0f, 1.0f, 1.0f, 1.0f }; ///< 선형 RGB
+        uint64          _key{ 0 };                        ///< 컴포넌트 id. 렌더 쪽 GPU 상태를 프레임 사이에 잇는 키
+        float32         _width{ 0.004f };                 ///< 뿌리의 가닥 굵기(m). 끝으로 가며 가늘어진다
+        float32         _roughness{ 0.4f };
+        float32         _stiffness{ 0.1f };    ///< 쉬는 모양으로 당기는 비율(0..1, 60 Hz 한 걸음 기준)
+        float32         _damping{ 0.1f };      ///< 한 걸음에 잃는 속도 비율(0..1)
+        float32         _gravityScale{ 1.0f }; ///< 중력(9.81 m/s^2)에 곱하는 값
+        uint16          _teleportSerial{ 0 };  ///< 바뀌면 시뮬레이션을 쉬는 모양에서 다시 시작한다
+    };
+
+    /**
+     * @class StrandHairComponent
+     * @brief 가닥 머리카락 컴포넌트입니다. 컴포넌트 변환이 머리 구의 자리 · 방향 · 크기입니다.
+     */
+    REFLECT( Category = "Rendering 3D", DisplayName = "Strand Hair", Tooltip = "Simulates and draws individual hair strands rooted on a head sphere", Meta = "Icon=Cube" )
+    class SW_API StrandHairComponent : public SceneComponent
+    {
+    public:
+        REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( StrandHairComponent );
+
+        explicit StrandHairComponent( GameObject& owner )
+            : SceneComponent{ owner }
+        {
+        }
+        ~StrandHairComponent() override = default;
+
+        /** @brief 그리기 값을 채웁니다(게임 스레드 — 패킷 수집). 모양은 `StrandHairShape::sanitize` 를 거친다. */
+        void writeDrawData( StrandHairDrawData& outData ) const;
+
+    private:
+        PROPERTY( Category = "Groom", DisplayName = "Strand Count", Min = 1, Tooltip = "Number of hair strands" )
+        uint32 _strandCount{ 1024 };
+        PROPERTY( Category = "Groom", DisplayName = "Points Per Strand", Min = 2, Max = 32, Tooltip = "Simulated points along one strand, root included" )
+        uint32 _pointCount{ 8 };
+        PROPERTY( Category = "Groom", DisplayName = "Length", Min = 0.001, Units = m, Tooltip = "Strand length" )
+        float32 _length{ 0.3f };
+        PROPERTY( Category = "Groom", DisplayName = "Root Radius", Min = 0.001, Units = m, Tooltip = "Radius of the head sphere the strands grow from and collide with" )
+        float32 _rootRadius{ 0.15f };
+        PROPERTY( Category = "Groom", DisplayName = "Cap Angle", Min = 0.0, Max = 180.0, Tooltip = "How far from the top of the sphere the roots spread, in degrees" )
+        float32 _capAngleDegrees{ 70.0f };
+        PROPERTY( Category = "Groom", DisplayName = "Droop", Min = 0.0, Tooltip = "How much the resting strands bend down from the surface normal" )
+        float32 _droop{ 0.6f };
+        PROPERTY( Category = "Appearance", DisplayName = "Color", Tooltip = "Hair color (alpha unused)" )
+        SRGBColor _color{ 0.35f, 0.2f, 0.1f };
+        PROPERTY( Category = "Appearance", DisplayName = "Width", Min = 0.0001, Units = m, Tooltip = "Strand width at the root; it tapers toward the tip" )
+        float32 _width{ 0.004f };
+        PROPERTY( Category = "Appearance", DisplayName = "Roughness", Min = 0.0, Max = 1.0, Tooltip = "Roughness of the hair highlight" )
+        float32 _roughness{ 0.4f };
+        PROPERTY( Category = "Simulation", DisplayName = "Stiffness", Min = 0.0, Max = 1.0, Tooltip = "How strongly strands return to their resting shape" )
+        float32 _stiffness{ 0.1f };
+        PROPERTY( Category = "Simulation", DisplayName = "Damping", Min = 0.0, Max = 1.0, Tooltip = "Fraction of velocity lost per simulation step" )
+        float32 _damping{ 0.1f };
+        PROPERTY( Category = "Simulation", DisplayName = "Gravity Scale", Min = 0.0, Tooltip = "Multiplier on gravity" )
+        float32 _gravityScale{ 1.0f };
+    };
+} // namespace sw

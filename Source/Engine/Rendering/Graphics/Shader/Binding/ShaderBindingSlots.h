@@ -1082,6 +1082,7 @@ namespace sw
             { cbname::kSort, sizeof( shadermath::GPUSortParams ) },
             { "MorphParams", sizeof( shadermath::GPUMorphParams ) },
             { "SkinParams", sizeof( shadermath::GPUSkinParams ) },
+            { "StrandHairParams", sizeof( shadermath::GPUStrandHairParams ) },
             { "MeshletCullParams", sizeof( shadermath::GPUMeshletCullParams ) },
             { "g_Meshlets", sizeof( shadermath::GPUMeshlet ) }, // meshlet_cull
             // 루트 상수 블록(셰이더마다 SW_ROOT_CONSTANTS_BEGIN 의 마지막 멤버 끝, root_constant_blocks.hlsli 두 언어 공유 선언)
