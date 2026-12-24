@@ -1,0 +1,95 @@
+/**
+ * @file ChannelLogic.h
+ * @brief 채널 좌석 · 대기열 · 비우기의 메모리 로직입니다. 저장소를 읽지 않으며, 제재 · 조건 · 권한 판정은 부르는 쪽(`ServerDirectoryService`)이 한 뒤 부릅니다.
+ */
+#pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
+#include "Core/Container/unordered_map.h"
+#include "Core/Container/vector.h"
+#include "Core/Time/TimePoint.h"
+
+#include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ChannelPolicy.h"
+
+namespace sw
+{
+    /** @brief 계정 하나의 채널 이동입니다. 0 은 채널 밖입니다. */
+    struct ChannelMove
+    {
+        AccountID _accountID{ 0 };
+        uint32    _from{ 0 };
+        uint32    _to{ 0 };
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @class ChannelLogic
+     * @brief 채널 로직입니다. 서비스 스레드 하나에서 씁니다. 이동은 `takeMoves` 로 거둡니다.
+     */
+    class SW_KIT_SERVER_API ChannelLogic final
+    {
+    public:
+        ChannelLogic();
+
+        /** @brief 설정을 검사해 받습니다. 번호 중복 · 빠진 값은 오류입니다(채널이 없으면 꺼진 채 성공). */
+        [[nodiscard]] expected<void> initialize( const ChannelPolicy& policy );
+
+        /** @brief @p listMember(파티는 함께)를 채널 @p number 로 옮깁니다. 모두 앉지 못하면 함께 대기열에 섭니다. */
+        ChannelResult enter( const vector<AccountID>& listMember, uint32 number, UnixMilliseconds now, int32& outQueuePosition );
+        /** @brief 좌석과 대기를 모두 내놓습니다. */
+        void leave( AccountID accountID );
+        /** @brief 채널에서 내보내고 `_kickBanDuration` 동안 다시 못 들어오게 합니다. */
+        void kick( AccountID accountID, UnixMilliseconds now );
+        /** @brief 점검 창에 맞춰 채널을 닫고 엽니다. 닫으면 사람을 가장 한산한 열린 채널로 옮기고(자리가 없으면 밖으로), 그 채널의 대기를 버립니다. */
+        void setClosed( uint32 number, bool bClosed );
+        /** @brief 시한이 지난 대기를 버리고 자리가 난 채널의 대기열 앞부터 앉힙니다. */
+        void update( UnixMilliseconds now );
+        void takeMoves( vector<ChannelMove>& outListMove );
+
+        const ChannelPolicy& getPolicy() const { return _policy; }
+        const ChannelDef*    findDef( uint32 number ) const;
+        uint32               getChannelOf( AccountID accountID ) const;
+        int32                getMemberCount( uint32 number ) const;
+        /** @brief 대기 중이면 그 채널 번호, 아니면 0 입니다. */
+        uint32 getQueuedChannel( AccountID accountID ) const;
+        bool   isKicked( AccountID accountID, uint32 number, UnixMilliseconds now ) const;
+        /** @brief 앉아 있는 모든 계정입니다(제재 다시 읽기). */
+        void getSeatedAccounts( vector<AccountID>& outListAccount ) const;
+        void makeEntries( UnixMilliseconds now, vector<ChannelEntry>& outListEntry ) const;
+
+    private:
+        struct Channel
+        {
+            int32 _memberCount{ 0 };
+            uint8 _bClosed{ SW_FALSE };
+        };
+
+        struct Waiting
+        {
+            vector<AccountID> _listMember{};
+            UnixMilliseconds  _since{};
+            uint32            _number{ 0 };
+        };
+
+        struct Kick
+        {
+            UnixMilliseconds _until{};
+            uint32           _number{ 0 };
+        };
+
+        int32 findIndex( uint32 number ) const;
+        void  move( AccountID accountID, uint32 to );
+        void  dropWaiting( AccountID accountID );
+        bool  hasRoom( int32 index, const vector<AccountID>& listMember, uint32 number ) const;
+
+    private:
+        ChannelPolicy                    _policy;
+        vector<Channel>                  _listChannel; ///< `_policy._listChannel` 과 같은 순서
+        vector<Waiting>                  _listWaiting; ///< 앞이 먼저 선 것
+        vector<ChannelMove>              _listMove;
+        unordered_map<AccountID, uint32> _mapAccountToChannel;
+        unordered_map<AccountID, Kick>   _mapAccountToKick;
+    };
+} // namespace sw

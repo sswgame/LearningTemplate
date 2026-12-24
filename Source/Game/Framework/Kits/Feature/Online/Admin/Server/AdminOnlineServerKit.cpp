@@ -12,6 +12,7 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IBalanceChangedListener.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ILiveEventControl.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IServerDirectoryControl.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IStaffDirectory.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotency.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
@@ -76,6 +77,20 @@ namespace sw
 
     namespace
     {
+        /** @brief 채널 운영자 조치가 GM 을 대상으로 하지 못하게 등급을 읽어 줍니다. */
+        class AdminStaffDirectory final : public IStaffDirectory
+        {
+        public:
+            ServiceStoreResult readIsStaff( IServiceStoreConnection& connection, AccountID accountID, bool& outStaff ) const override
+            {
+                AdminRole                role    = AdminRole::None;
+                uint64                   version = 0;
+                const ServiceStoreResult read    = AdminStoreLogic::readRole( connection, accountID, role, version );
+                outStaff                         = role != AdminRole::None;
+                return read;
+            }
+        };
+
         /**
          * @class AdminOnlineServerKit
          * @brief GM 키트의 서버 조립입니다.
@@ -87,7 +102,8 @@ namespace sw
         {
         public:
             AdminOnlineServerKit()
-                : _service{}
+                : _staffDirectory{}
+                , _service{}
                 , _listSeed{}
                 , _roleLimit{}
             {
@@ -123,7 +139,8 @@ namespace sw
                 expected<void> registerServerServiceResult = registerServerService( context, entry, &_service );
                 if ( registerServerServiceResult.has_value() == false )
                     return registerServerServiceResult;
-                return ServiceIdempotency::addTTLRule( context, entry );
+                return ServiceIdempotency::addTTLRule( context, entry ).and_then( [&]
+                { return exposeInterface<const IStaffDirectory>( context, entry, _staffDirectory ); } );
             }
 
             expected<void> start( OnlineServerKitContext& context, const Dependencies& interfaces, const UnorderedDependencies& ) override
@@ -160,6 +177,7 @@ namespace sw
             }
 
         private:
+            AdminStaffDirectory                                                                               _staffDirectory;
             AdminService                                                                                      _service;
             vector<AdminSeedEntry>                                                                            _listSeed;
             AdminRoleLimit                                                                                    _roleLimit; ///< 키트 설정의 등급별 제재 최대 길이

@@ -25,7 +25,39 @@ namespace sw
         // OnlineProtocolClient 의 훅
         using OnlineProtocolClient::onCallSucceeded;
         void onPush( ServerDirectoryMethod::Status, const ServerDirectoryStatus& body );
+        void onPush( ServerDirectoryMethod::ChannelChanged, const ChannelReply& body ) { _channelNumber = body._number; }
+        void onCallSucceeded( ServerDirectoryMethod::ListChannels, const OnlineNoBody& /*request*/, const ChannelListReply& reply )
+        {
+            _channelList   = reply;
+            _channelNumber = reply._currentNumber;
+        }
+        void onCallSucceeded( ServerDirectoryMethod::EnterChannel, const ChannelRequest& /*request*/, const ChannelReply& reply ) { applyChannelReply( reply ); }
+        void onCallSucceeded( ServerDirectoryMethod::LeaveChannel, const OnlineNoBody& /*request*/, const ChannelReply& reply ) { applyChannelReply( reply ); }
+        /** @brief 마지막으로 받은 채널 목록입니다(채널 고르기 화면). */
+        const ChannelListReply& getChannelList() const { return _channelList; }
+        /** @brief 지금 채널입니다(0 이면 없음). */
+        uint32 getChannelNumber() const { return _channelNumber; }
+        /** @brief 마지막 이동 요청의 결과입니다. 요청한 적이 없으면 `UnknownChannel` 입니다. */
+        ChannelResult getChannelResult() const { return _channelResult; }
         // OnlineClientService
-        void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {} // 서비스 상태는 계정과 무관하다
+        void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override // 서비스 상태는 계정과 무관하고 채널은 계정의 것이다
+        {
+            _channelList   = ChannelListReply{};
+            _channelNumber = 0;
+            _channelResult = ChannelResult::UnknownChannel;
+        }
+
+    private:
+        void applyChannelReply( const ChannelReply& reply )
+        {
+            _channelResult = reply._channelResult;
+            if ( reply._channelResult != ChannelResult::Queued )
+                _channelNumber = reply._number;
+        }
+
+    private:
+        ChannelListReply _channelList{};
+        uint32           _channelNumber{ 0 };
+        ChannelResult    _channelResult{ ChannelResult::UnknownChannel };
     };
 } // namespace sw

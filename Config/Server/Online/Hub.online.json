@@ -78,6 +78,21 @@
         },
         "directory": {
             "_refresh": { "_reloadPeriod": 30000, "_registryRefreshPeriod": 2000, "_stale": 15000 },
+            "_channel": {
+                "_busyPercent": 50,
+                "_crowdedPercent": 80,
+                "_queueCapacity": 100,
+                "_queueTimeout": 300000,
+                "_operatorMaxMute": 600000,
+                "_kickBanDuration": 600000,
+                "_sanctionRecheck": 30000,
+                "_listChannel": [
+                    { "_number": 1, "_nameKey": "channel.normal", "_capacity": 100, "_experiencePercent": 100 },
+                    { "_number": 2, "_nameKey": "channel.pvp", "_capacity": 100, "_bAllowPlayerAttack": 1, "_experiencePercent": 150,
+                      "_listEvent": [ { "_eventID": "worldboss", "_startMinute": 720, "_lengthMinutes": 30 } ] },
+                    { "_number": 3, "_nameKey": "channel.veteran", "_capacity": 50, "_experiencePercent": 100, "_requiredStat": "arena.rating", "_requiredStatValue": 1500 }
+                ]
+            },
             "_endedAnnouncementTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500 }
         },
         "economy": {

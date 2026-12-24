@@ -3,6 +3,10 @@
 #include "Core/Base/Constants.h"
 #include "Core/Registry/RegistrationList.h"
 
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IAccountStatSource.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IGroupChannelMembership.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IPartyQuery.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IStaffDirectory.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Server/ServerDirectoryKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Server/ServerDirectoryLogic.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Server/ServerDirectoryService.h"
@@ -23,13 +27,16 @@ namespace sw
          * @class ServerDirectoryOnlineServerKit
          * @brief 서버 디렉터리 키트의 서버 조립입니다.
          */
-        class ServerDirectoryOnlineServerKit final : public OnlineServerKit<>
+        // 채널이 쓰는 바깥은 순서 없는 의존이다 — GM 키트가 이 키트의 점검 창을 순서 있는 의존으로 받아 순환이 된다
+        class ServerDirectoryOnlineServerKit final
+            : public OnlineServerKit<OnlineKitRequired<>, OnlineKitOptional<>, OnlineKitUnordered<IAccountStatSource, IGroupChannelMembership, IPartyQuery, const IStaffDirectory>>
         {
         public:
             ServerDirectoryOnlineServerKit()
                 : _service{}
                 , _server{}
                 , _settings{}
+                , _channelPolicy{}
             {
             }
 
@@ -41,6 +48,7 @@ namespace sw
                     return result;
                 static_cast<ServerDirectoryPolicy&>( _settings ) = kitConfig._refresh;
                 _settings._listServerKind                        = std::move( kitConfig._listServerKind );
+                _channelPolicy                                   = std::move( kitConfig._channel );
                 // 점검 · 공지 창은 GM 키트가 `start` 에서 읽는다(GM 키트의 선택 의존). 점검 받아들이기 정책은 같은 서버의 `gameConnect` 가 게임 포트에 건다.
                 const ServiceTTLConfig& announcementTTL = kitConfig._endedAnnouncementTTL;
                 return registerServerService( context, entry, &_server )
@@ -54,7 +62,7 @@ namespace sw
                 { return addTTLRule( context, entry, ServerDirectoryLogic::makeMaintenanceTTLRule( announcementTTL.getExpireAfter() ), announcementTTL ); } );
             }
 
-            expected<void> start( OnlineServerKitContext& context, const Dependencies&, const UnorderedDependencies& ) override
+            expected<void> start( OnlineServerKitContext& context, const Dependencies&, const UnorderedDependencies& unordered ) override
             {
                 if ( context._pRouter == nullptr )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the server directory needs a cache" } );
@@ -72,11 +80,18 @@ namespace sw
                     return unexpected( Error{ ErrorKind::ExternalFailure, "the server directory could not read its maintenance and notice tables at startup" } );
                 }
                 _server.initialize( &_service, context._metricRegistry );
-                return {};
+                ChannelDependencies channel;
+                channel._pStore   = context._pStore;
+                channel._pStats   = unordered.find<IAccountStatSource>();
+                channel._pChat    = unordered.find<IGroupChannelMembership>();
+                channel._pParty   = unordered.find<IPartyQuery>();
+                channel._pStaff   = unordered.find<const IStaffDirectory>();
+                channel._serverID = context._serverID;
+                return _server.initializeChannels( _channelPolicy, channel );
             }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 저장소에 맡긴 서버 등록 · 배정 요청. */
-            int32 getOpenJobCount() const override { return _service.getPendingCount(); }
+            int32 getOpenJobCount() const override { return _service.getPendingCount() + _server.getOpenJobCount(); }
 
             /** @brief 서버 목록 · 점검 공지 표에는 계정이 없다. */
             const IAccountDeletionHook* getAccountDeletionHook() const override { return nullptr; }
@@ -93,6 +108,7 @@ namespace sw
             ServerDirectoryLogic     _service;
             ServerDirectoryService   _server;
             ServerDirectoryLogicDesc _settings;
+            ChannelPolicy            _channelPolicy;
         };
     } // namespace
 } // namespace sw
