@@ -18,6 +18,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIInitResult.h"
 #include "Engine/Rendering/Renderer/Interface/IEngineRenderer.h"
 #include "Engine/System/Launch/HeadlessSubsystem.h"
+#include "Engine/System/Launch/SteppedFrameEvents.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
@@ -226,8 +227,9 @@ namespace sw
         RHIInitResult _rhiInitResult;
         /** @brief 이번 프레임 씬이 흘린 시간(초)입니다. 씬을 틱하지 않은 프레임은 0 — 디버그 드로우의 지속 시간이 이 값으로 흐릅니다. */
         GameSeconds _sceneDeltaSeconds;
-        uint8       _bGamePaused;           ///< 이번 프레임에 게임 시간이 섰는가(`update` 가 프레임에 한 번 정한다 — 오디오와 자막이 같은 값을 본다)
-        uint8       _bOncePerFrameConsumed; ///< 앞 걸음(`advanceGameStep`)이 눌림 · 뗌과 실제 경과를 썼는가 — 켜진 동안 둘 다 가려져 있다
+        uint8       _bGamePaused; ///< 이번 프레임에 게임 시간이 섰는가(`update` 가 프레임에 한 번 정한다 — 오디오와 자막이 같은 값을 본다)
+        /** @brief 앞 걸음(`advanceGameStep`)이 쓴 눌림 · 뗌과 실제 경과를 `update` 의 씬 틱 뒤까지 가립니다. */
+        SteppedFrameEvents _steppedFrameEvents;
         /** @brief 이번 프레임의 게임 시간입니다(`beginFrame` · `update` 가 받은 값, `update` 뒤에는 모든 걸음의 합). 프레임 관찰자 문맥의 `_deltaTime` 입니다. */
         GameSeconds _frameDeltaTime;
         /** @brief 이번 프레임의 실제 경과입니다(`beginFrame` 이 받은 값). 프레임 관찰자 문맥의 `_unscaledDeltaTime` 입니다. */

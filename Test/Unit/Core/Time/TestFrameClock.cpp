@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/FrameClock.h"
@@ -198,10 +199,74 @@ SW_TEST_CASE( FrameClockTest, OnlyWallClockRunsCapTheStepCount )
     addFrameSteps( timeline, timeline.advance( 16.0f ), 16.0f, capped );
     SW_EXPECT_EQUAL( 8u, capped._stepCount );
     SW_EXPECT_NEAR( 0.02f, capped._maxDeltaSeconds, 1e-6f );
+    SW_EXPECT_TRUE( timeline.isStepCapped() ); // 호스트가 이것을 보고 한 번 로그를 남긴다
 
     FrameStepSum deterministic{};
     addFrameSteps( timeline, timeline.advance( 16.0f, RealSeconds{ 1.0f / 60.0f } ), 16.0f, deterministic );
     SW_EXPECT_EQUAL( 16u, deterministic._stepCount );
+    SW_EXPECT_FALSE( timeline.isStepCapped() );
+
+    (void)timeline.advance( 8.0f );
+    SW_EXPECT_FALSE( timeline.isStepCapped() ); // 상한과 같으면 다 난다
+}
+
+/**
+ * @brief [FrameClockTest] 남은 걸음 루프는 씬 진행 → 결정적 시계 → 다음 걸음의 게임 갱신 순서로 돌고, 종료 요청 · 걸음 안의 정지에서 멈춘다
+ */
+SW_TEST_CASE( FrameClockTest, PendingStepsDriveTheHostInOrder )
+{
+    enum class Call : uint8
+    {
+        AdvanceScene,
+        AdvanceClock,
+        UpdateGame
+    };
+    struct RecordingStepHost
+    {
+        vector<Call> _listCall;
+        float32      _timeScale{ 4.0f };
+        float32      _scaleAfterFirstStep{ 4.0f };
+        GameSeconds  _sceneDelta{};
+        bool         _bQuitAfterFirstStep{ false };
+        bool         _bQuit{ false };
+
+        bool    isQuitRequested() const { return _bQuit; }
+        float32 getTimeScale() const { return _timeScale; }
+        void    advanceStepClock() { _listCall.push_back( Call::AdvanceClock ); }
+        void    updateGameStep( const FrameTime& ) { _listCall.push_back( Call::UpdateGame ); }
+        void    advanceGameStep( GameSeconds deltaTime )
+        {
+            _listCall.push_back( Call::AdvanceScene );
+            _sceneDelta += deltaTime;
+            _timeScale = _scaleAfterFirstStep;
+            _bQuit     = _bQuitAfterFirstStep;
+        }
+    };
+
+    constexpr float32 kFrameSeconds = 1.0f / 60.0f;
+    FrameClock        timeline{ makeTimestepDefaults() };
+    timeline.start();
+
+    RecordingStepHost full{};
+    const FrameTime   last = timeline.runPendingSteps( timeline.advance( 4.0f, RealSeconds{ kFrameSeconds } ), full );
+    SW_REQUIRE_EQUAL( size_t{ 9 }, full._listCall.size() );
+    for ( size_t index = 0; index < full._listCall.size(); ++index )
+    {
+        SW_EXPECT_TRUE( full._listCall[index] == static_cast<Call>( index % 3 ) );
+    }
+    SW_EXPECT_NEAR( kFrameSeconds * 3.0f, full._sceneDelta.count(), 1e-6f ); // 마지막 걸음은 부른 쪽의 `Engine::update` 가 흘린다
+    SW_EXPECT_NEAR( kFrameSeconds, last._deltaTime.count(), 1e-6f );
+
+    RecordingStepHost stopping{};
+    stopping._scaleAfterFirstStep = 0.0f;
+    const FrameTime stopped       = timeline.runPendingSteps( timeline.advance( 4.0f, RealSeconds{ kFrameSeconds } ), stopping );
+    SW_EXPECT_EQUAL( size_t{ 3 }, stopping._listCall.size() );
+    SW_EXPECT_EQUAL( 0.0f, stopped._deltaTime.count() );
+
+    RecordingStepHost quit{};
+    quit._bQuitAfterFirstStep = true;
+    (void)timeline.runPendingSteps( timeline.advance( 4.0f, RealSeconds{ kFrameSeconds } ), quit );
+    SW_EXPECT_EQUAL( size_t{ 3 }, quit._listCall.size() );
 }
 
 /** @brief [FrameClockTest] 걸음 안에서 배속을 바꾸면(정지) 남은 걸음을 버린다 */

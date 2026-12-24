@@ -15,6 +15,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 #include "Engine/World/Scene/SceneObjectHash.h"
 
@@ -255,7 +256,12 @@ namespace sw
         // 여기서 조종자가 의도를 내면 기록 조종자가 트랙을 한 칸 넘기고 AI 가 판단을 돌려, 키를 되돌린 뒤 dt 0 프레임을 지난 재생이 첫 틱부터 기록과 갈렸다.
         // 언리얼도 일시 정지 동안 폰 · AI 컨트롤러를 틱하지 않는다(`bTickEvenWhenPaused` 를 켠 액터만 돈다).
         if ( ( deltaTime > GameSeconds{} ) == false )
+        {
+            // 세계보다 빠른 시계만 도는 추가 걸음: 조종자는 세계 걸음마다 한 번 판단한다(리플레이는 세계 틱마다 의도 하나를 적는다).
+            // 빠른 폰은 누르고 있는 입력을 이어 쓰고 발동은 첫 걸음에만 본다.
+            clearRepeatedTriggers( manager );
             return;
+        }
         // 리플레이 해시는 기록과 재생 모두 여기서만 잰다(이 틱의 판단 전 상태). 재생 세계는 이 값을 틱 뒤에 읽는다(`IIntentRewindWorld::stepReplayTick`).
         // 언리얼 데모 재생은 패킷을 다시 틀어 해시로 견주지 않는다. 의도 재생은 결정성에 기대므로 갈라짐을 틱마다 같은 자리에서 잡는다.
         const bool bReplayTick = _pReplayRecorder != nullptr;
@@ -325,6 +331,18 @@ namespace sw
         // dt 0 프레임은 첫머리에서 돌아갔으니 틱도 세지 않는다. 물리 · 캐릭터는 멈춰 있는데 틱만 오르면 틱의 함수로 자리를 내는 바닥(`InterpToMovementComponent`)이
         // 혼자 앞서 간다. 언리얼 GameState 의 서버 월드 시각도 일시 정지 동안 흐르지 않는다.
         ++_tick;
+    }
+
+    void ControlSystem::clearRepeatedTriggers( GameObjectManager& manager )
+    {
+        const SceneTimeClocks& clocks = manager.getTimeClocks();
+        if ( clocks.isExtraStep() == false )
+            return;
+        for ( PawnComponent* pPawn : manager.getComponentRegistry().getAll<PawnComponent>() )
+        {
+            if ( pPawn != nullptr && clocks.isSteppedOut( pPawn->getOwner().getTimeClock() ) == false )
+                pPawn->clearTriggers();
+        }
     }
 
     void ControlSystem::applyQueuedPossess( GameObjectManager& manager )

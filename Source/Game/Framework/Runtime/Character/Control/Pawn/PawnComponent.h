@@ -204,6 +204,8 @@ namespace sw
         friend class ControllerComponent;
 
         void applyIntent( const ControlIntent& intent ) { _intent = intent; }
+        /** @brief 누름 · 축은 두고 발동 사건만 지웁니다. */
+        void clearTriggers() { _intent._listTrigger.clear(); }
         /** @brief 조종자가 없을 때의 처리입니다. 이동, 버튼, 아날로그를 0 으로 두고 조종 회전은 그대로 둡니다. */
         void clearMotion();
         /** @brief 쌓인 조종 회전 오프셋(요와 피치)을 꺼내고 0 으로 돌립니다. */

@@ -23,7 +23,7 @@ namespace sw
         float64     _startSeconds{ 0.0 };
         float64     _endSeconds{ 0.0 };
         GameSeconds _deltaTime{};
-        bool        _bDone{ false }; ///< 이 시계의 걸음을 이미 다 돌았다(`SceneTimeClocks::beginTickPass`) — 주기가 없는 틱도 돌지 않는다
+        bool        _bDone{ false }; ///< 이 시계는 이 걸음에 들지 않는다(`SceneTimeClocks::beginStep`) — 주기가 없는 틱도 돌지 않는다
     };
 
     /** @struct TickTurn @brief 틱 하나가 이번 프레임에 돌 차례입니다. `_intervalCount` 가 0 이면 차례가 아니다(돌지 않는다). */

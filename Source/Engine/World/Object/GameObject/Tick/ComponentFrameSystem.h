@@ -11,10 +11,12 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
+#include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/ISceneFrameSystem.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 
 #include "Foundation/Object/ComponentHandle.h"
 
@@ -45,11 +47,16 @@ namespace sw
         /** @brief 틱 뒤 큐에 일을 넣기만 한다 — 씬 데이터를 읽거나 쓰지 않는다. 붙인 순서를 지키려고 게임 스레드에 둔다(레인 안전을 선언하지 않는다). */
         SceneFrameAccess getFrameAccess() const override { return SceneFrameAccess{}; }
 
-        /** @brief 켜진 @p TComponent 마다 @p TPass 를 등록 순서로 부릅니다. 게임 스레드, 틱 밖(테스트도 부른다). */
+        /** @brief 켜진 @p TComponent 마다 @p TPass 를 등록 순서로 부릅니다. 지금 걸음에 들지 않는 시계의 것은 뺍니다. 게임 스레드, 틱 밖(테스트도 부른다). */
         void runFramePass( GameObjectManager& manager )
         {
-            manager.forEachActiveRegistered<TComponent>( _listHandleScratch, [&manager]( TComponent& component )
-            { ( component.*TPass )( manager ); } );
+            const SceneTimeClocks& clocks = manager.getTimeClocks();
+            manager.forEachActiveRegistered<TComponent>( _listHandleScratch, [&manager, &clocks]( TComponent& component )
+            {
+                // 빠른 시계의 추가 걸음에 남의 컴포넌트가 지난 틱의 시간을 다시 쓰지 않게.
+                if ( clocks.isSteppedOut( component.getOwner().getTimeClock() ) == false )
+                    ( component.*TPass )( manager );
+            } );
         }
 
     private:

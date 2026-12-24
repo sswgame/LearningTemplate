@@ -383,7 +383,7 @@ namespace sw
 
     bool GameObject::isRepeatTick() const
     {
-        return _pOwnerManager != nullptr && static_cast<const GameObjectManager*>( _pOwnerManager )->getTimeClocks().isRepeatPass();
+        return _pOwnerManager != nullptr && static_cast<const GameObjectManager*>( _pOwnerManager )->getTimeClocks().isExtraStep();
     }
 
     void GameObject::refreshActiveInHierarchy()

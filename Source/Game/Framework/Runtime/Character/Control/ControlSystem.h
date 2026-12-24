@@ -237,6 +237,8 @@ namespace sw
         void autoPossess( GameObjectManager& manager );
         /** @brief `queuePossess` 로 미룬 빙의를 넣은 순서대로 처리합니다. */
         void applyQueuedPossess( GameObjectManager& manager );
+        /** @brief 빠른 시계만 도는 추가 걸음이면 그 걸음에 드는 폰의 발동 사건을 지웁니다(첫 걸음이 이미 봤다). */
+        static void clearRepeatedTriggers( GameObjectManager& manager );
         /** @brief 틱마다 모든 폰의 의도를 기록에 넣습니다. */
         void recordIntents( GameObjectManager& manager );
 

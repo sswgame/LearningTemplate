@@ -142,7 +142,7 @@ SW_TEST_CASE( SceneTimeClocksTest, FasterClockTicksInOneTimesSteps )
     SW_EXPECT_EQUAL( kFrame.count() * 4.0f, pRoot->getLocalPosition()._x );
     SW_EXPECT_EQUAL( size_t{ 1 }, pNormal->_listDeltaSeconds.size() );
     SW_EXPECT_EQUAL( 0u, pNormal->_repeatTickCount );
-    SW_EXPECT_FALSE( clocks.isRepeatPass() );
+    SW_EXPECT_FALSE( clocks.isExtraStep() ); // 프레임 사이의 게임 코드는 추가 걸음이 아니다
 }
 
 /**
@@ -184,9 +184,77 @@ SW_TEST_CASE( SceneTimeClocksTest, FasterFrameEqualsOneTimesFrames )
         SW_EXPECT_EQUAL( expectedX, pObject->getComponent<SceneComponent>()->getLocalPosition()._x );
         SW_EXPECT_EQUAL( pExpectedRecorder->_deferredCount, pRecorder->_deferredCount );
     }
-    // 객체 시계의 나눈 걸음은 물리가 함께 돌지 않아 첫 걸음만 "처음" 이다. 세계 시계는 걸음마다 씬 전체가 돈다.
+    // 객체 시계만 도는 추가 걸음이라 첫 걸음만 "처음" 이다. 세계 시계는 걸음마다 씬 전체가 돈다.
     SW_EXPECT_EQUAL( 4u, pWorld->getComponent<TickStepRecorderTestComponent>()->_deferredFirstCount );
     SW_EXPECT_EQUAL( 1u, pClock->getComponent<TickStepRecorderTestComponent>()->_deferredFirstCount );
+}
+
+/**
+ * @brief [SceneTimeClocksTest] 세계보다 느린 시계도 세계의 걸음을 모두 받는다 — 4 배속 세계의 0.25 배 오브젝트 한 프레임은 1 배속 네 프레임과 같다
+ * @details 변이: 시계의 걸음 수를 자기 배속(4 x 0.25 = 1)만으로 정하면 틱이 한 번이고 델타가 네 배다.
+ */
+SW_TEST_CASE( SceneTimeClocksTest, SlowerClockInAFasterWorldJoinsEveryWorldStep )
+{
+    constexpr GameSeconds kFrame{ 1.0f / 64.0f };
+
+    GameObjectManager oneTimes;
+    GameObjectManager fast;
+    SW_EXPECT_TRUE( fast.getTimeClocks().setScale( SceneTimeClocks::kWorldClock, 4.0f ) );
+    GameObject* const pExpected = spawnRecordingMover( oneTimes );
+    GameObject* const pActual   = spawnRecordingMover( fast );
+    for ( GameObjectManager* const pManager : { &oneTimes, &fast } )
+    {
+        const uint16 slow = pManager->getTimeClocks().addClock( SceneTimeClocks::kDefaultGroupClock );
+        SW_EXPECT_TRUE( pManager->getTimeClocks().setScale( slow, 0.25f ) );
+        ( pManager == &fast ? pActual : pExpected )->setTimeClock( slow );
+        pManager->beginPlay();
+    }
+
+    for ( uint32 frame = 0; frame < 4; ++frame )
+    {
+        oneTimes.update( kFrame );
+    }
+    fast.update( kFrame );
+
+    SW_EXPECT_TRUE( pExpected->getComponent<TickStepRecorderTestComponent>()->_listDeltaSeconds == pActual->getComponent<TickStepRecorderTestComponent>()->_listDeltaSeconds );
+}
+
+/**
+ * @brief [SceneTimeClocksTest] 빠른 시계의 걸음 번호(세계의 흐른 걸음 수 + 그 시계의 추가 걸음 수)는 프레임을 넘어 끊김 없이 이어지고, 걸음 델타의 합은 배속만큼이다
+ * @details 중요도 · 애니메이션 차례가 이 번호와 `computeStepDelta` 로 돈다. 번호가 겹치거나 건너뛰면 1 배속과 다른 걸음에 차례가 온다.
+ */
+SW_TEST_CASE( SceneTimeClocksTest, ExtraStepsKeepTheFastClockNumberingContinuous )
+{
+    constexpr GameSeconds kFrame{ 1.0f / 64.0f };
+
+    SceneTimeClocks clocks;
+    const uint16    fast = clocks.addClock( SceneTimeClocks::kDefaultGroupClock );
+    SW_EXPECT_TRUE( clocks.setScale( fast, 4.0f ) );
+
+    uint64  worldStepCount = 0;
+    uint64  expectedNumber = 0;
+    float32 fastSeconds    = 0.0f;
+    float32 worldSeconds   = 0.0f;
+    for ( uint32 frame = 0; frame < 2; ++frame )
+    {
+        const uint32 stepCount = clocks.beginUpdate( kFrame );
+        SW_REQUIRE_EQUAL( 4u, stepCount );
+        for ( uint32 step = 0; step < stepCount; ++step )
+        {
+            clocks.beginStep( step );
+            if ( clocks.isSteppedOut( SceneTimeClocks::kWorldClock ) == false )
+                ++worldStepCount;
+            SW_EXPECT_EQUAL( ++expectedNumber, worldStepCount + clocks.getExtraStepCount( fast ) );
+            const GameSeconds worldDelta = clocks.getDelta( SceneTimeClocks::kWorldClock );
+            fastSeconds += clocks.computeStepDelta( fast, worldDelta ).count();
+            worldSeconds += clocks.computeStepDelta( SceneTimeClocks::kWorldClock, worldDelta ).count();
+        }
+        clocks.endUpdate();
+    }
+
+    SW_EXPECT_EQUAL( kFrame.count() * 8.0f, fastSeconds );
+    SW_EXPECT_EQUAL( kFrame.count() * 2.0f, worldSeconds );
+    SW_EXPECT_EQUAL( uint64{ 6 }, clocks.getExtraStepTotal() );
 }
 
 /** @brief [SceneTimeClocksTest] 세계 시계 4 배속은 씬 한 프레임을 1 배속 크기로 네 번 돈다 */

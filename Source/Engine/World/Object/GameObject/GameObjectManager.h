@@ -824,8 +824,6 @@ namespace sw
         void runFrameStep( SceneFrameStep step, GameSeconds deltaTime );
         /** @brief 시계를 진행한 뒤 씬 한 걸음(`SceneFrameStep` 전부)을 돕니다. */
         void runUpdateStep();
-        /** @brief 틱 그룹 [@p firstGroup, @p endGroup) 을 돕니다. 세계보다 빠른 시계가 있으면 그 시계의 1 배속 걸음 수만큼 나눠 돌고, 걸음 사이에 미룬 변경을 적용합니다. */
-        void tickClockPasses( uint32 firstGroup, uint32 endGroup );
 
     private:
         /** @brief 미룬 등록 · 로드 뒤 처리의 한 묶음과, 나눠 부를 때 어디까지 불렀는지입니다. */

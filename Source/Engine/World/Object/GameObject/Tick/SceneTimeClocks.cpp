@@ -9,10 +9,12 @@ namespace sw
     SceneTimeClocks::SceneTimeClocks()
         : _listClock{}
         , _listFrameTime{}
-        , _listPassTime{}
         , _pauseSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &SceneTimeClocks::releasePauseRequest, this ) }
-        , _tickPassCount{ 1 }
-        , _bRepeatPass{ SW_FALSE }
+        , _hostDelta{}
+        , _extraStepTotal{ 0 }
+        , _worldStepCount{ 1 }
+        , _totalStepCount{ 1 }
+        , _bExtraStep{ SW_FALSE }
     {
         Clock world{};
         world._bUsed = SW_TRUE;
@@ -86,6 +88,8 @@ namespace sw
         node._elapsedSeconds = _listClock[kWorldClock]._elapsedSeconds;
         node._scale          = 1.0f;
         node._frameScale     = _listClock[kWorldClock]._frameScale;
+        node._stepCount      = _worldStepCount; // 프레임 도중에 더한 시계는 남은 세계 걸음을 세계처럼 든다
+        node._extraStepCount = 0;
         node._rewindDelta    = GameSeconds{};
         node._pauseCount     = 0;
         node._parent         = parent;
@@ -138,10 +142,51 @@ namespace sw
         return scale > 1.0f ? static_cast<uint32>( MathUtil::ceil( scale - MathUtil::kLooseEpsilon ) ) : 1u;
     }
 
-    void SceneTimeClocks::beginFrame( GameSeconds hostDeltaTime, uint32 worldStepCount )
+    void SceneTimeClocks::beginFrame( GameSeconds hostDeltaTime )
     {
+        prepareSteps( hostDeltaTime, false );
+        beginStep( 0 );
+    }
+
+    uint32 SceneTimeClocks::beginUpdate( GameSeconds hostDeltaTime )
+    {
+        prepareSteps( hostDeltaTime, true );
+        return _totalStepCount;
+    }
+
+    void SceneTimeClocks::prepareSteps( GameSeconds hostDeltaTime, bool bSplit )
+    {
+        _hostDelta          = hostDeltaTime;
+        const bool bRunning = bSplit && hostDeltaTime > GameSeconds{};
+        _worldStepCount     = bRunning ? computeStepCount( computeScale( kWorldClock ) ) : 1u;
+        _totalStepCount     = _worldStepCount;
+        for ( uint16 index = 0; index < _listClock.size(); ++index )
+        {
+            Clock& clock = _listClock[index];
+            if ( clock._bUsed == SW_FALSE )
+                continue;
+            clock._frameScale = computeScale( index );
+            // 선 시계 · 되감는 시계도 세계 걸음은 든다(1 배속의 N 프레임이 델타 0 으로 N 번 도는 것과 같다).
+            const uint32 ownCount = bRunning && clock._frameScale > 0.0f ? computeStepCount( clock._frameScale ) : 1u;
+            clock._stepCount      = MathUtil::max( _worldStepCount, ownCount );
+            _totalStepCount       = MathUtil::max( _totalStepCount, clock._stepCount );
+        }
+    }
+
+    void SceneTimeClocks::beginStep( uint32 stepIndex )
+    {
+        SW_ASSERT( stepIndex < _totalStepCount );
+        // 세계 걸음은 첫 걸음부터 고르게 흩는다. 앞의 세계 걸음 수는 ceil( stepIndex * 세계 / 전체 ).
+        const auto countWorldStepsBefore = [this]( uint32 index )
+        { return ( index * _worldStepCount + _totalStepCount - 1u ) / _totalStepCount; };
+        const uint32 worldBefore = countWorldStepsBefore( stepIndex );
+        const bool   bWorldStep  = countWorldStepsBefore( stepIndex + 1u ) > worldBefore;
+        const uint32 extraBefore = stepIndex - worldBefore;
+        _bExtraStep              = bWorldStep ? SW_FALSE : SW_TRUE;
+        if ( bWorldStep == false )
+            ++_extraStepTotal;
+
         _listFrameTime.resize( _listClock.size() );
-        _tickPassCount = 1;
         for ( uint16 index = 0; index < _listClock.size(); ++index )
         {
             Clock& clock = _listClock[index];
@@ -149,51 +194,38 @@ namespace sw
             {
                 // 지운 시계를 아직 읽는 오브젝트(풀 효과)는 월드 시간을 따른다 — 옛 델타가 남지 않게.
                 _listFrameTime[index] = _listFrameTime[kWorldClock];
-                clock._stepCount      = _listClock[kWorldClock]._stepCount;
                 continue;
             }
-            clock._frameScale            = computeScale( index );
-            const float32  stepScale     = clock._frameScale / static_cast<float32>( worldStepCount );
-            const float32  signedSeconds = hostDeltaTime.count() * stepScale;
+            const bool     bTurn         = bWorldStep || extraBefore < clock._stepCount - _worldStepCount;
+            const bool     bStepping     = bTurn && computeScale( index ) == clock._frameScale;
+            const float32  stepScale     = bStepping ? clock._frameScale / static_cast<float32>( clock._stepCount ) : 0.0f;
+            const float32  signedSeconds = _hostDelta.count() * stepScale;
             const float32  advanced      = signedSeconds > 0.0f ? signedSeconds : 0.0f; // NaN · 음수는 쌓지 않는다 — 한 번 섞이면 모든 주기가 멈춘다
             TickFrameTime& time          = _listFrameTime[index];
             time._startSeconds           = clock._elapsedSeconds;
             clock._elapsedSeconds += static_cast<float64>( advanced );
             time._endSeconds   = clock._elapsedSeconds;
             time._deltaTime    = GameSeconds{ advanced };
+            time._bDone        = bStepping == false;
             clock._rewindDelta = GameSeconds{ signedSeconds < 0.0f ? -signedSeconds : 0.0f };
-            clock._stepCount   = advanced > 0.0f ? computeStepCount( stepScale ) : 1u; // 선 시간(델타 0)은 배속과 무관하게 한 번
-            _tickPassCount     = MathUtil::max( _tickPassCount, clock._stepCount );
+            if ( bStepping && bWorldStep == false )
+                ++clock._extraStepCount;
         }
     }
 
-    span<const TickFrameTime> SceneTimeClocks::beginTickPass( uint32 pass )
+    bool SceneTimeClocks::isSteppedOut( uint16 clock ) const
     {
-        SW_ASSERT( pass < _tickPassCount );
-        _bRepeatPass = pass > 0 ? SW_TRUE : SW_FALSE;
-        if ( _tickPassCount == 1 )
-            return getFrameTimes();
-        _listPassTime = _listFrameTime;
-        for ( size_t index = 0; index < _listPassTime.size(); ++index )
-        {
-            const uint32   stepCount = _listClock[index]._stepCount;
-            TickFrameTime& time      = _listPassTime[index];
-            if ( pass >= stepCount )
-            {
-                time._bDone = true;
-                continue;
-            }
-            if ( stepCount == 1 )
-                continue;
-            // 구간을 걸음 수로 고르게 나눈다. 경계는 앞 걸음의 끝과 같은 식이라 주기 틱이 두 번 세지 않는다.
-            const float64 frameStart = time._startSeconds;
-            const float64 length     = ( time._endSeconds - frameStart ) / static_cast<float64>( stepCount );
-            time._startSeconds       = frameStart + length * static_cast<float64>( pass );
-            if ( pass + 1 < stepCount )
-                time._endSeconds = frameStart + length * static_cast<float64>( pass + 1 );
-            time._deltaTime = GameSeconds{ time._deltaTime.count() / static_cast<float32>( stepCount ) };
-        }
-        return span<const TickFrameTime>{ _listPassTime.data(), _listPassTime.size() };
+        return clock < _listFrameTime.size() ? _listFrameTime[clock]._bDone : _listFrameTime[kWorldClock]._bDone;
+    }
+
+    GameSeconds SceneTimeClocks::computeStepDelta( uint16 clock, GameSeconds worldDelta ) const
+    {
+        return _totalStepCount > 1u ? getDelta( clock ) : worldDelta * getRelativeScale( clock );
+    }
+
+    uint64 SceneTimeClocks::getExtraStepCount( uint16 clock ) const
+    {
+        return isUsed( clock ) ? _listClock[clock]._extraStepCount : _listClock[kWorldClock]._extraStepCount;
     }
 
     GameSeconds SceneTimeClocks::getDelta( uint16 clock ) const

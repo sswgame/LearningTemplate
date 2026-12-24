@@ -15,6 +15,7 @@ namespace sw
         , _frameDelta{}
         , _frameScale{ 1.0f }
         , _pendingStepCount{ 0 }
+        , _bStepCapped{ SW_FALSE }
     {
     }
 
@@ -32,6 +33,7 @@ namespace sw
         , _frameDelta{}
         , _frameScale{ 1.0f }
         , _pendingStepCount{ 0 }
+        , _bStepCapped{ SW_FALSE }
     {
         configure( params );
     }
@@ -73,6 +75,7 @@ namespace sw
 
         // 배속 1 초과는 걸음 수로 낸다. 벽시계 실행은 상한에서 자르고(프레임이 길어져 걸음이 커지는 것을 막는다), 결정적 실행은 자르지 않는다(같은 입력 = 같은 결과).
         uint32 stepCount = 1;
+        _bStepCapped     = ( bDeterministic == false && timeScale > static_cast<float32>( _params._maxGameStepPerFrame ) ) ? SW_TRUE : SW_FALSE;
         if ( timeScale > 1.0f )
         {
             const int32 maxStepCount = bDeterministic ? std::numeric_limits<int32>::max() : static_cast<int32>( _params._maxGameStepPerFrame );

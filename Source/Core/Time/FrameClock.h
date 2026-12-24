@@ -92,6 +92,26 @@ namespace sw
          *                  1 배속에서 그 변경이 다음 프레임부터 드는 것과 같다.
          */
         FrameTime nextStep( float32 timeScale );
+        /** @brief 이번 프레임의 걸음이 상한(`_maxGameStepPerFrame`)에 잘렸으면 true 입니다(벽시계 실행). */
+        bool isStepCapped() const { return _bStepCapped != SW_FALSE; }
+        /**
+         * @brief 이번 프레임의 남은 게임 걸음을 @p host 로 돌리고 마지막 걸음(렌더 제출에 넘길 것)을 돌려줍니다.
+         * @details 앞 걸음의 씬 진행(`advanceGameStep`) → 결정적 시계(`advanceStepClock`) → 다음 걸음 → 게임 갱신(`updateGameStep`) 순서이고, 종료 요청이 들면 멈춥니다.
+         *          THost 는 `bool isQuitRequested()` · `void advanceGameStep( GameSeconds )` · `void advanceStepClock()` · `float32 getTimeScale()` ·
+         *          `void updateGameStep( const FrameTime& )` 를 가집니다.
+         */
+        template <typename THost>
+        FrameTime runPendingSteps( FrameTime step, THost& host )
+        {
+            while ( hasPendingStep() && host.isQuitRequested() == false )
+            {
+                host.advanceGameStep( step._deltaTime );
+                host.advanceStepClock();
+                step = nextStep( host.getTimeScale() ); // 걸음 안에서 배속을 바꾸면(정지 등) 여기서 끝난다
+                host.updateGameStep( step );
+            }
+            return step;
+        }
 
     private:
         /** @brief 게임 시간 @p deltaTime 짜리 걸음을 만들고 고정 스텝 수를 셉니다. */
@@ -108,5 +128,6 @@ namespace sw
         RealSeconds    _frameDelta;       ///< 이번 프레임의 실제 경과(최대 델타로 자른 값)
         float32        _frameScale;       ///< 이번 프레임을 연 배율
         uint32         _pendingStepCount; ///< `nextStep` 이 낼 남은 걸음 수
+        uint8          _bStepCapped;      ///< 이번 프레임의 걸음이 상한에 잘렸다
     };
 } // namespace sw

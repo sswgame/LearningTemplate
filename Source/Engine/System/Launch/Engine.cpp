@@ -120,7 +120,7 @@ namespace sw
         , _rhiInitResult{ RHIInitResult::NotStarted }
         , _sceneDeltaSeconds{}
         , _bGamePaused{ SW_FALSE }
-        , _bOncePerFrameConsumed{ SW_FALSE }
+        , _steppedFrameEvents{}
         , _frameDeltaTime{}
         , _frameUnscaledDeltaTime{}
         , _steppedDeltaTime{}
@@ -527,12 +527,7 @@ namespace sw
             tickActiveScene( deltaTime );
         }
         _steppedDeltaTime += deltaTime;
-        if ( _bOncePerFrameConsumed != SW_FALSE )
-            return;
-        _bOncePerFrameConsumed = SW_TRUE;
-        engine::getSubsystem<GameTimeScaleSubsystem>().setUnscaledDeltaTime( RealSeconds{} );
-        if ( _pInputManager != nullptr )
-            _pInputManager->hideFrameEdges();
+        _steppedFrameEvents.consume( _pInputManager, engine::getSubsystem<GameTimeScaleSubsystem>() );
     }
 
     void Engine::updateScenes( GameSeconds deltaTime, const FrameViewports& views, uint32 vpWidth, uint32 vpHeight, SceneTick sceneTick )
@@ -625,13 +620,7 @@ namespace sw
         updateScenes( deltaTime, views, vpWidth, vpHeight, sceneTick );
 
         // 게임 걸음이 끝났다 — 관찰자 · UI 는 이번 프레임의 눌림 · 뗌과 실제 경과를 본다.
-        if ( _bOncePerFrameConsumed != SW_FALSE )
-        {
-            _bOncePerFrameConsumed = SW_FALSE;
-            engine::getSubsystem<GameTimeScaleSubsystem>().setUnscaledDeltaTime( _frameUnscaledDeltaTime );
-            if ( _pInputManager != nullptr )
-                _pInputManager->restoreFrameEdges();
-        }
+        _steppedFrameEvents.restore( _pInputManager, engine::getSubsystem<GameTimeScaleSubsystem>(), _frameUnscaledDeltaTime );
 
         // 관찰자 훅 `onAfterSceneTick` — 이 프레임의 게임 상태가 정해진 뒤(씬 틱 뒤), 런타임 UI · 렌더 패킷 앞이라는 순서가 뜻이 있다(텔레메트리의 장면별 프레임 시간,
         // 디버그 HUD 범주의 그리기 — 이번 프레임에 넣은 선이 endFrame 에서 확정된다).

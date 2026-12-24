@@ -106,7 +106,7 @@ namespace sw
         uint16 getOwnTimeClock() const { return _timeClock; }
         /** @brief 세계 시계에 대한 이 오브젝트의 배속입니다(멈춘 · 되감는 시계면 0). 세계 시계의 고정 스텝을 나눠 쓰는 물리가 곱합니다. */
         float32 computeTimeScale() const;
-        /** @brief 지금 틱이 같은 물리 프레임 안의 두 번째 이후 걸음인가입니다(`SceneTimeClocks::isRepeatPass`). 물리 프레임마다 쌓는 입력이 거절하는 데 씁니다. */
+        /** @brief 지금 걸음에 물리가 돌지 않는 추가 걸음인가입니다(`SceneTimeClocks::isExtraStep`). 물리 프레임마다 쌓는 입력이 거절하는 데 씁니다. */
         bool isRepeatTick() const;
         /**
          * @brief 지금까지 받은 핸들이 이 오브젝트를 더는 가리키지 않게 합니다 — 풀이 돌려받을 때(앞 생이 끝날 때) 부릅니다. 파괴한 것처럼 앞 핸들은 nullptr 로 풀립니다.

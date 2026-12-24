@@ -253,7 +253,8 @@ namespace sw
         uint8                  _bRenderPaused        : 1; ///< 지난 틱에 표면이 없거나 앱이 멈춰 프레임을 돌지 않았다. 다시 돌 때 시계를 새로 잡는다
         uint8                  _bShowWindowPending   : 1; ///< 첫 그림이 나오면 스플래시를 닫고 주 창을 띄운다(`onStartupFrameEnded`)
         uint8                  _bActiveSceneSeen     : 1; ///< 지난 프레임 끝에 활성 씬이 있었다 — 다음 프레임 끝에 그 씬의 첫 그림이 나와 있다
-        [[maybe_unused]] uint8 _reserved             : 4;
+        uint8                  _bStepCapLogged       : 1; ///< 배속 걸음이 상한에 잘렸다고 이미 남겼다
+        [[maybe_unused]] uint8 _reserved             : 3;
     };
 } // namespace sw
 
@@ -276,6 +277,7 @@ namespace sw
         , _bRenderPaused{ SW_FALSE }
         , _bShowWindowPending{ SW_FALSE }
         , _bActiveSceneSeen{ SW_FALSE }
+        , _bStepCapLogged{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -554,6 +556,12 @@ namespace sw
         engine::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock();
         const FrameTime frameTime =
             _frameClock.advance( engine::getSubsystem<GameTimeScaleSubsystem>().get(), RealSeconds{ engine::getRunPolicy().getFixedFrameDelta().toSecondsFloat32() } );
+        if ( _frameClock.isStepCapped() && _bStepCapLogged == SW_FALSE )
+        {
+            _bStepCapLogged = SW_TRUE;
+            SW_LOG_WARNING_ID( "App.GameStepCapped", "게임 배속 %#배가 한 프레임 걸음 상한(EngineConfig _maxGameStepPerFrame)에 잘려 상한 배수까지만 빨라집니다",
+                               engine::getSubsystem<GameTimeScaleSubsystem>().get() );
+        }
 
         // 사용자 설정의 화면 변경(창 방식, 해상도, VSync)은 OS 리사이즈와 같은 시점인 프레임 시작 전에 처리한다.
         _userSettingsHost.update( frameTime._unscaledDeltaTime ); // 확인 카운트다운은 정지 · 배율과 무관하게 흐른다
@@ -609,16 +617,21 @@ namespace sw
 
     FrameTime App::runExtraGameSteps( FrameTime step )
     {
-        GameTimeScaleSubsystem& timeScale = engine::getSubsystem<GameTimeScaleSubsystem>();
-        while ( _frameClock.hasPendingStep() && _launch.getEngine().isQuitRequested() == false )
+        /** @brief `FrameClock::runPendingSteps` 가 부르는 일을 엔진 · 게임 호스트 루프에 잇습니다. */
+        struct GameStepHost
         {
-            _launch.getEngine().advanceGameStep( step._deltaTime );
+            Engine&       _engine;
+            GameHostLoop& _hostLoop;
+
+            bool    isQuitRequested() const { return _engine.isQuitRequested(); }
+            float32 getTimeScale() const { return engine::getSubsystem<GameTimeScaleSubsystem>().get(); }
+            void    advanceGameStep( GameSeconds deltaTime ) { _engine.advanceGameStep( deltaTime ); }
             // 결정적 실행의 엔진 시계(게임 시한)도 걸음마다 민다 — 고정 델타 N 배속 한 프레임이 1 배속 N 프레임만큼 흐른다.
-            engine::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock();
-            step = _frameClock.nextStep( timeScale.get() ); // 걸음 안에서 배속을 바꾸면(정지 등) 여기서 끝난다
-            getHostLoop()->updateGameFrame( step._fixedDeltaTime, step._fixedStepCount, step._deltaTime );
-        }
-        return step;
+            void advanceStepClock() { engine::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock(); }
+            void updateGameStep( const FrameTime& time ) { _hostLoop.updateGameFrame( time._fixedDeltaTime, time._fixedStepCount, time._deltaTime ); }
+        };
+        GameStepHost host{ _launch.getEngine(), *getHostLoop() };
+        return _frameClock.runPendingSteps( step, host );
     }
 
     bool App::beginMainLoop()

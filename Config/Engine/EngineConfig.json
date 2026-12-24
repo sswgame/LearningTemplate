@@ -7,7 +7,7 @@
     "_maxFrameDeltaTime": 0.1,
     "_fixedDeltaTime": 0.016666668,
     "_maxFixedStepPerFrame": 6,
-    "_maxGameStepPerFrame": 8,
+    "_maxGameStepPerFrame": 16,
     "_listAssetSearchPriority": [ "game", "dev", "common", "engine", "editor" ],
     "_splashImage": "editor/textures/splash.dds",
     "_retargetedClipFolder": "common/models/_retargeted",
