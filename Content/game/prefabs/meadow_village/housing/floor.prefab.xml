@@ -6,14 +6,14 @@
 			                _localScale="1,1,1"
 			                _attachOwner="None"
 			                _attachComponent="None" />
-			<MeshComponent _localID="163493842152903304" _localPosition="0,0.05,0"
+			<MeshComponent _localID="163493842152903304" _localPosition="0,0.067,0"
 			               _localRotation="0,0,0"
-			               _localScale="1,0.1,1"
+			               _localScale="0.25,0.667,0.25"
 			               _attachOwner="None"
 			               _attachComponent="#ae80bcb72e918025"
-			               _meshID="Cube"
-			               _materialPath="guid:8c9750760f544d393d0405c50debad00"
-			               _boundsRadius="0.866"
+			               _meshID="guid:6132b543de2fb384650f5551fcd8207a"
+			               _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc"
+			               _boundsRadius="2.83"
 			               _gpuSpinSeed="0"
 			               _bVisible="true" />
 		</_listComponent>

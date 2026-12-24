@@ -1,5 +1,27 @@
 SWMODELIMPORT 0
 < raw/common/models
+6ac378a9d892ddf5 fd33771ea6ec67d0 kaykit/dungeon/chest.glb
+@ raw/common/models/kaykit/dungeon/chest.clips.json
+bcc36d3c289bfe68 1ebb53032279a474 kaykit/dungeon/floor_wood_large.glb
+@ raw/common/models/kaykit/dungeon/floor_wood_large.clips.json
+b2cefbfa9b6cc497 daf907ec11db6934 kaykit/furniture/bed_double_a.gltf
+@ raw/common/models/kaykit/furniture/bed_double_a.bin
+@ raw/common/models/kaykit/furniture/bed_double_a.clips.json
+85a0c45d322f5cce cb7d0b7e349923fb kaykit/furniture/cabinet_medium.gltf
+@ raw/common/models/kaykit/furniture/cabinet_medium.bin
+@ raw/common/models/kaykit/furniture/cabinet_medium.clips.json
+3704d047fb90752d 8240d241d002a015 kaykit/furniture/chair_a_wood.gltf
+@ raw/common/models/kaykit/furniture/chair_a_wood.bin
+@ raw/common/models/kaykit/furniture/chair_a_wood.clips.json
+30c169332098225a fcf62e11af6c0c14 kaykit/furniture/lamp_standing.gltf
+@ raw/common/models/kaykit/furniture/lamp_standing.bin
+@ raw/common/models/kaykit/furniture/lamp_standing.clips.json
+6483910da88697c4 d4300da2947fcb24 kaykit/furniture/shelf_b_large.gltf
+@ raw/common/models/kaykit/furniture/shelf_b_large.bin
+@ raw/common/models/kaykit/furniture/shelf_b_large.clips.json
+51a10850ea422462 3a463b0c2549fad6 kaykit/furniture/table_medium_long.gltf
+@ raw/common/models/kaykit/furniture/table_medium_long.bin
+@ raw/common/models/kaykit/furniture/table_medium_long.clips.json
 a1b8b2d0cbd79a5a 54f3539e049b7846 kaykit/knight/knight.glb
 @ raw/common/models/kaykit/knight/knight.clips.json
 555b142307416318 d2358b181e98c69a kaykit/knight/knight_cape_chain.glb
@@ -10,6 +32,15 @@ a1b8b2d0cbd79a5a 54f3539e049b7846 kaykit/knight/knight.glb
 @ raw/common/models/kaykit/knight/knight_merge_shield_round.clips.json
 a6f1d9331b115c32 8a1ba5ac747f8000 kaykit/knight/knight_merge_sword.glb
 @ raw/common/models/kaykit/knight/knight_merge_sword.clips.json
+5995e70d1431865b f6646f91fd5ed618 kaykit/restaurant/door_a.gltf
+@ raw/common/models/kaykit/restaurant/door_a.bin
+@ raw/common/models/kaykit/restaurant/door_a.clips.json
+bc90c4d17c12b015 855951ed88efac89 kaykit/restaurant/kitchen_table_a.gltf
+@ raw/common/models/kaykit/restaurant/kitchen_table_a.bin
+@ raw/common/models/kaykit/restaurant/kitchen_table_a.clips.json
+01d08929c4a15987 c79f26a0f8e4a962 kaykit/restaurant/wall.gltf
+@ raw/common/models/kaykit/restaurant/wall.bin
+@ raw/common/models/kaykit/restaurant/wall.clips.json
 af8780350ef54503 497de1b9f3ec32ad kaykit/rogue.glb
 @ raw/common/models/kaykit/rogue.clips.json
 75eb31ae4377e899 40d6baac71f37959 kaykit/skeleton/skeleton_axe.glb
