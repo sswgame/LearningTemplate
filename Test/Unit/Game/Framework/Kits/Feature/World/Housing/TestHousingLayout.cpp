@@ -278,6 +278,20 @@ SW_TEST_CASE( HousingLayoutTest, CostRefundAndSupport )
                                       HousingPlacementMode::Grid ) == HousingPlaceResult::SupportsOthers );
 }
 
+// 꾸밈 점수는 지금 놓인 부품의 합이다 — 치우면 빠지고 되돌리면 돌아온다.
+SW_TEST_CASE( HousingLayoutTest, DecorScoreFollowsPlacements )
+{
+    HousingFixture rig( false, R"(<HousingPartCatalog currency="Gold"><Part id="rug" name="Rug" prefab="r.prefab.xml" layer="Floor" decor="3"/></HousingPartCatalog>)" );
+    SW_EXPECT_EQUAL( 0, rig._layout.computeDecorScore() );
+    SW_REQUIRE_TRUE( rig.place( "rug", 0.5f, 0.5f ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( rig.place( "rug", 1.5f, 0.5f ) == HousingPlaceResult::Ok );
+    SW_EXPECT_EQUAL( 6, rig._layout.computeDecorScore() );
+    SW_EXPECT_TRUE( rig._layout.remove( rig._layout.getPlacements().front()._placementID ) == HousingPlaceResult::Ok );
+    SW_EXPECT_EQUAL( 3, rig._layout.computeDecorScore() );
+    SW_EXPECT_TRUE( rig._layout.undo() == HousingPlaceResult::Ok );
+    SW_EXPECT_EQUAL( 6, rig._layout.computeDecorScore() );
+}
+
 // ---- 되돌리기 ----
 
 // 이력은 편집의 역이고 값도 그대로 되돌린다. 되돌린 배치는 같은 안정 id 로 돌아온다. 새 편집은 다시 할 것을 버린다.

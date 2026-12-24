@@ -81,6 +81,8 @@ namespace sw
         float32 _height{ 1.0f }; ///< 높이(m). 고스트 상자와 소켓 범위 검사가 쓴다
         PROPERTY( Min = 0 )
         int32 _cost{ 0 }; ///< 놓을 때 카탈로그 통화로 내는 값
+        PROPERTY( Min = 0 )
+        int32 _decor{ 0 }; ///< 놓여 있는 동안 부지 꾸밈 점수에 더하는 값(심즈의 환경 점수)
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _refundRatio{ 1.0f }; ///< 치울 때 돌려받는 비율(내림)
         PROPERTY( Min = 0 )

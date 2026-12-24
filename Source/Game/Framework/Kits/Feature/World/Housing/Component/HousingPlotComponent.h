@@ -95,6 +95,8 @@ namespace sw
         /** @brief 지금 서 있는 부품 뷰 수입니다(고스트 제외). 배치 수와 같아야 한다 — 다시 세우기의 중복 · 누락을 시나리오가 본다. */
         FUNCTION( Watch = "Housing.ViewCount", Tooltip = "Part objects standing for the target housing plot" )
         uint32 getViewCount() const;
+        FUNCTION( Watch = "Housing.DecorScore", Tooltip = "Sum of the decor values of the parts placed on the target housing plot" )
+        int32 getDecorScore() const { return _layout.computeDecorScore(); }
         FUNCTION( Watch = "Housing.LastResult", Tooltip = "Result of the target housing plot's last preview or edit" )
         HousingPlaceResult getLastResult() const { return _lastResult; }
         /** @brief 고스트가 서 있고 놓을 수 있는 자리면 true 입니다. */

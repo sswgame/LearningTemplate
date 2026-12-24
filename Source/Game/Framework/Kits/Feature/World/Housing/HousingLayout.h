@@ -200,9 +200,11 @@ namespace sw
         bool                            canRedo() const { return _editCursor < _listEdit.size(); }
         const HousingPlacement*         findPlacement( uint32 placementID ) const;
         const vector<HousingPlacement>& getPlacements() const { return _listPlacement; }
-        const HousingPlotDesc&          getSettings() const { return _settings; }
-        const HousingPartCatalog*       getCatalog() const { return _pCatalog; }
-        uint32                          getNextPlacementID() const { return _placementIDAllocator.getNextValue(); }
+        /** @brief 놓인 부품의 `_decor` 합입니다. 배치에서 셈하므로 따로 저장 · 복제하지 않습니다. */
+        int32                     computeDecorScore() const;
+        const HousingPlotDesc&    getSettings() const { return _settings; }
+        const HousingPartCatalog* getCatalog() const { return _pCatalog; }
+        uint32                    getNextPlacementID() const { return _placementIDAllocator.getNextValue(); }
         /** @brief 배치가 바뀔 때마다 오릅니다. 뷰가 다시 맞출 때를 압니다. */
         uint32 getRevision() const { return _revision; }
         /** @brief 부지 기준 3D 자리(층 높이를 더한 바닥)입니다. */

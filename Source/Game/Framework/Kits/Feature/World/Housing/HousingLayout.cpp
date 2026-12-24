@@ -348,6 +348,18 @@ namespace sw
         return false;
     }
 
+    int32 HousingLayout::computeDecorScore() const
+    {
+        int32 score = 0;
+        for ( const HousingPlacement& placement : _listPlacement )
+        {
+            const HousingPartDef* pPart = _pCatalog != nullptr ? _pCatalog->findPart( placement._partID ) : nullptr;
+            if ( pPart != nullptr )
+                score += pPart->_decor;
+        }
+        return score;
+    }
+
     HousingPlaceCheck HousingLayout::evaluate( const HousingCandidate& candidate ) const
     {
         const HousingPartDef* pPart = _pCatalog != nullptr ? _pCatalog->findPart( candidate._partID ) : nullptr;
