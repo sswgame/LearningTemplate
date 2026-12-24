@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="SurvivalHordeArena">
-	<!-- 좀비 물결 생존(minigames/survival_horde). 거점(원점) 둘레 18 m 고리에서 안 보이는 쪽에 감염체가 선다. 물결 3 · 5 · 7 마리. -->
+	<!-- 좀비 물결 생존(minigames/survival_horde). 거점(원점) 둘레 18 m 고리에서 안 보이는 쪽에 감염체가 선다. 첫 물결은 맵에 놓인 두 마리(_count 0 — 다가오지 않아 불러오는 동안 물리지 않는다), 다음부터 3 · 6 · 9 마리. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
@@ -37,7 +37,7 @@
 			<GameObject _schemaVersion="0" _name="Shelter" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0.8,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<HordeSpawnerComponent _localID="8802144070180022001" _prefab="guid:d2ebe47cdae04232843a339d03f606b7" _count="3" _batch="3" _interval="1" _spawnRadius="18" _bNightOnly="0" _waveCount="3" _waveGrowth="2" _restDuration="4" _downNeed="health" _recoverAction="recover" />
+					<HordeSpawnerComponent _localID="8802144070180022001" _prefab="guid:d2ebe47cdae04232843a339d03f606b7" _count="0" _batch="3" _interval="1" _spawnRadius="18" _bNightOnly="0" _waveCount="4" _waveGrowth="3" _restDuration="4" _downNeed="health" _recoverAction="recover" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -65,7 +65,7 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
-		<!-- 시작하자마자 앞에 선 감염체 — 공격과 절단 모습을 익힌다. -->
+		<!-- 앞에 선 감염체(다가오지 않는다) — 공격과 절단 모습을 익힌다. -->
 		<entity id="6" name="Shambler">
 			<GameObject _schemaVersion="0" _name="Shambler" _bActive="true">
 				<_listComponent>
@@ -79,7 +79,7 @@
 							<item>Leg_L</item>
 						</_listSeverableRegion>
 					</SkeletalDismembermentComponent>
-					<ThreatComponent _localID="8802144070180021001" _moveSpeed="1" _biteAction="bitten" _legHealth="40" _legRegion="Leg_L" _deathRegion="Head" />
+					<ThreatComponent _localID="8802144070180021001" _moveSpeed="0" _biteAction="bitten" _legHealth="40" _legRegion="Leg_L" _deathRegion="Head" />
 				</_listComponent>
 			</GameObject>
 		</entity>
