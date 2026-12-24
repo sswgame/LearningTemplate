@@ -34,6 +34,8 @@ namespace sw
     private:
         PROPERTY( Category = "Perception", DisplayName = "Eye Height", Min = 0.0, Units = m )
         float32 _eyeHeight{ 1.0f };
+        PROPERTY( Category = "Perception", DisplayName = "Guard Radius", Tooltip = "With the follow order only enemies within this range are engaged", Min = 0.0, Units = m )
+        float32 _guardRadius{ 4.0f };
         PROPERTY( Category = "Perception", DisplayName = "Senses" )
         AIPerceptionSettings _perceptionSettings{};
         PROPERTY( Transient )
