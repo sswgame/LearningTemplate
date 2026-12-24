@@ -139,7 +139,7 @@ namespace sw::editor
                     const DiskPath&          path  = sheet._listTablePath[tableIndex];
                     const SourceStringTable& table = listTable[tableIndex];
                     bAllWritten                    = transaction.writeFile( writer, path, [&]()
-                                       { return writer.saveAsset( path, table ); } );
+                    { return writer.saveAsset( path, table ); } );
                 }
                 for ( size_t cultureIndex = 0; bAllWritten && cultureIndex < listTranslation.size(); ++cultureIndex )
                 {

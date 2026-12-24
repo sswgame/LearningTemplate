@@ -376,7 +376,7 @@ namespace sw
                 const int32 recordCount = ContainerUtil::countIf( _listCaughtRoomGhost, [&caught]( const CaughtRoomGhost& other )
                 { return other._room == caught._room && other._ghost == caught._ghost; } );
                 const int32 slotCount   = ContainerUtil::countIf( pRoom->_listGhost, [&caught]( const hashed_string& ghostID )
-                  { return ghostID == caught._ghost; } );
+                { return ghostID == caught._ghost; } );
                 io.check( recordCount <= slotCount );
             }
             _eventBuffer.clear();

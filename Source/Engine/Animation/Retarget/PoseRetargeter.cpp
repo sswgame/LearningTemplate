@@ -198,7 +198,7 @@ namespace sw
             uint32     sourceBone = 0;
             uint32     targetBone = 0;
             const bool bOk        = PoseRetargeterInternal::findBone( sourceSkeleton, namePair._source, "source", sourceBone ) &&
-                             PoseRetargeterInternal::findBone( targetSkeleton, namePair._target, "target", targetBone );
+                                    PoseRetargeterInternal::findBone( targetSkeleton, namePair._target, "target", targetBone );
             if ( bOk == false )
                 return false;
             inoutListSourceBone.push_back( sourceBone );
@@ -393,7 +393,7 @@ namespace sw
         // 루트 모션 트랙은 원본 루트를 가리켰으면 대상 루트로 옮긴다.
         const int32 sourceRootMotion        = sourceClip.getRootMotionTrack();
         const bool  bRootMotionOnSourceRoot = 0 <= sourceRootMotion && static_cast<size_t>( sourceRootMotion ) < listTrackToBone.size() &&
-                                             listTrackToBone[static_cast<size_t>( sourceRootMotion )] == retargeter.getSourceRootBone();
+                                              listTrackToBone[static_cast<size_t>( sourceRootMotion )] == retargeter.getSourceRootBone();
         if ( bRootMotionOnSourceRoot )
             outClip.setRootMotionTrack( static_cast<int32>( retargeter.getTargetRootBone() ) );
         return true;
@@ -409,17 +409,17 @@ namespace sw
         Skeleton        targetSkeleton;
         AnimationClip   sourceClip;
         const bool      bLoaded = profile.loadCopyFromAsset( profileID ) && sourceSkeleton.loadCopyFromAsset( AssetID{ profile.getSourceSkeletonPath() } ) &&
-                             targetSkeleton.loadCopyFromAsset( AssetID{ profile.getTargetSkeletonPath() } ) && sourceClip.loadCopyFromAsset( sourceClipID );
+                                  targetSkeleton.loadCopyFromAsset( AssetID{ profile.getTargetSkeletonPath() } ) && sourceClip.loadCopyFromAsset( sourceClipID );
         if ( bLoaded == false )
         {
             SW_LOG_ERROR_ID( "PoseRetargeter.RetargetBakeCouldNot", "Retarget bake: '%#' / '%#' could not be loaded", profilePath, sourceClipPath );
             return false;
         }
-        const IAnimationCodec* pCodec = AnimationCodecRegistry::findCodec( sourceClip.getCodecID() );
-        PoseRetargeter         retargeter;
-        AnimationClip          baked;
-        const bool             bBaked = pCodec != nullptr && retargeter.initialize( profile, sourceSkeleton, targetSkeleton, nullptr ) &&
-                            bakeClip( key, retargeter, sourceClip, sourceSkeleton, targetSkeleton, PoseRetargeterInternal::kBakeSampleRate, *pCodec, AnimationCodecSettings{}, baked );
+        const IAnimationCodec*       pCodec = AnimationCodecRegistry::findCodec( sourceClip.getCodecID() );
+        PoseRetargeter               retargeter;
+        AnimationClip                baked;
+        const bool                   bBaked   = pCodec != nullptr && retargeter.initialize( profile, sourceSkeleton, targetSkeleton, nullptr ) &&
+                                                bakeClip( key, retargeter, sourceClip, sourceSkeleton, targetSkeleton, PoseRetargeterInternal::kBakeSampleRate, *pCodec, AnimationCodecSettings{}, baked );
         const optional<AbsolutePath> clipFile = AbsolutePath::tryMake( outClipPath );
         const bool                   bCanSave = clipFile.has_value() && bBaked;
         if ( bCanSave == false || baked.saveToFile( *clipFile ) == false )

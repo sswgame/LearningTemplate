@@ -59,14 +59,14 @@ static const uint kDecalBoxCorner[SW_DECAL_BOX_VERTEX_COUNT] = { 1, 3, 5, 5, 3, 
 
 struct DecalVSOutput
 {
-    float4               _position : SV_POSITION;
+    float4               _position   : SV_POSITION;
     nointerpolation uint _decalIndex : TEXCOORD0; // g_SwDecals 의 원소 — 픽셀이 같은 원소를 다시 읽는다
 };
 
 struct DecalOutput
 {
-    float4 _color : SV_TARGET0;    // DBufferA — rgb 색 × 덮임, a 덮임
-    float4 _normal : SV_TARGET1;   // DBufferB — rgb (월드 노멀 × 0.5 + 0.5) × 덮임, a 덮임
+    float4 _color    : SV_TARGET0; // DBufferA — rgb 색 × 덮임, a 덮임
+    float4 _normal   : SV_TARGET1; // DBufferB — rgb (월드 노멀 × 0.5 + 0.5) × 덮임, a 덮임
     float4 _material : SV_TARGET2; // DBufferC — r 거칠기 × 덮임, g 금속도 × 덮임, a 덮임
 };
 

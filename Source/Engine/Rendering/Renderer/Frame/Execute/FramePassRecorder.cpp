@@ -166,7 +166,7 @@ namespace sw
         const RHIBufferUsage cullPlaceholderUsage = RHIBufferUsage::Structured | RHIBufferUsage::UnorderedAccess;
         const bool           bCullsOnGPU          = _pDevice != nullptr && _pDevice->getCapabilities()._bGPUCulling != SW_FALSE;
         const bool           bPlaceholderFailed   = bCullsOnGPU && ( _lodStatePlaceholder.ensureCapacity( _pDevice, sizeof( uint32 ), 1, cullPlaceholderUsage, false, true, nullptr ) == false ||
-                                                         _occludedOrdersPlaceholder.ensureCapacity( _pDevice, sizeof( uint32 ), 1, cullPlaceholderUsage, false, true, nullptr ) == false );
+                                                                     _occludedOrdersPlaceholder.ensureCapacity( _pDevice, sizeof( uint32 ), 1, cullPlaceholderUsage, false, true, nullptr ) == false );
         if ( bPlaceholderFailed )
             SW_LOG_ERROR_ID( "FramePassRecorder.FailedCreateCullPlaceholder", "Failed to create the GPU cull UAV placeholders - culling binds no buffer at the unused LOD state / occluded order slots" );
         if ( _lateCullCb.isValid() == false && _lateCullCb.create( _pDevice, sizeof( GPUCullParams ) ) == false )

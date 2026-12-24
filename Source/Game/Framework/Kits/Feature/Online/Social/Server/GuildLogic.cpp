@@ -478,7 +478,7 @@ namespace sw
                 {
                     _bGrantErasePending = SW_FALSE;
                     result              = ServiceCommitRunner::runStatus<ServiceStoreResult>( connection, "Guild.Request", [this]( ServiceCommitAttempt& attempt )
-                                 {
+                    {
                         _serviceResult = GuildResult{};
                         return runOnce( attempt );
                     } );
@@ -689,7 +689,7 @@ namespace sw
                 const GuildInviteKey inviteKey{ _request._accountID, _request._guildID };
                 const string         guildKey = GuildKey{ _request._guildID }.str();
                 const bool           bInvited = connection.readRecord( GuildLogic::getInviteTable(), inviteKey.view(), inviteRecord ) == ServiceStoreResult::Ok &&
-                                      Internal::decodeInviteExpiry( inviteRecord, expires );
+                                                Internal::decodeInviteExpiry( inviteRecord, expires );
                 if ( bInvited == false )
                     return fail( SocialServiceResult::fail( OnlineError::kNotFound ) );
                 if ( _request._now >= expires )
@@ -722,7 +722,7 @@ namespace sw
                 GuildMember   selfMember;
                 const string  guildKey = GuildKey{ guildID }.str();
                 const bool    bReadOk  = Internal::readGuild( connection, guildID, guildRecord, info ) &&
-                                     Internal::readMember( connection, guildID, _request._accountID, selfMemberRecord, selfMember );
+                                         Internal::readMember( connection, guildID, _request._accountID, selfMemberRecord, selfMember );
                 if ( bReadOk == false )
                     return ServiceStoreResult::Unavailable;
                 _serviceResult._guildID = guildID;
@@ -829,7 +829,7 @@ namespace sw
                 AccountBlockState selfBlock   = AccountBlockState::Unknown;
                 AccountBlockState targetBlock = AccountBlockState::Unknown;
                 const bool        bBlockRead  = SocialLogic::readBlockState( connection, _request._accountID, targetID, selfBlock ) == ServiceStoreResult::Ok &&
-                                        SocialLogic::readBlockState( connection, targetID, _request._accountID, targetBlock ) == ServiceStoreResult::Ok;
+                                                SocialLogic::readBlockState( connection, targetID, _request._accountID, targetBlock ) == ServiceStoreResult::Ok;
                 if ( bBlockRead == false )
                     return ServiceStoreResult::Unavailable;
                 if ( selfBlock == AccountBlockState::Blocked )
@@ -925,11 +925,11 @@ namespace sw
                 ServiceStoreResult       stopped = ServiceStoreResult::Ok;
                 const ServiceStoreResult listed  = ServiceRecordReader::visitAll( connection, GuildLogic::getDepositorTable(), GuildDepositorKey::makePrefix( guildID ), GuildLimit::kMaxMember,
                                                                                   [&]( const ServiceRecord& record )
-                 {
+                {
                     uint64     keyGuildID  = 0;
                     AccountID  depositorID = kInvalidAccountID;
                     const bool bShareRead  = GuildDepositorKey::tryParse( record._key, keyGuildID, depositorID ) &&
-                                            Ledger::listBalances( connection, Internal::makeDepositorHolder( guildID, depositorID ), listBalance ) == ServiceStoreResult::Ok;
+                                             Ledger::listBalances( connection, Internal::makeDepositorHolder( guildID, depositorID ), listBalance ) == ServiceStoreResult::Ok;
                     if ( bShareRead == false )
                         stopped = ServiceStoreResult::Unavailable;
                     else if ( listBalance.empty() == false )
@@ -1141,7 +1141,7 @@ namespace sw
                         UnixMilliseconds expires;
                         uint64           keyGuildID = 0;
                         const bool       bLive      = Internal::decodeApplication( record, application._applied, expires ) && _request._now < expires &&
-                                           GuildApplicationKey::tryParse( record._key, keyGuildID, application._accountID );
+                                                      GuildApplicationKey::tryParse( record._key, keyGuildID, application._accountID );
                         if ( bLive )
                             _serviceResult._listApplication.push_back( application );
                         return _serviceResult._listApplication.size() < static_cast<size_t>( GuildLimit::kMaxApplication );
@@ -1153,7 +1153,7 @@ namespace sw
                 UnixMilliseconds          expires;
                 const GuildApplicationKey applicationKey{ guildID, _request._targetID };
                 const bool                bApplicationRead = connection.readRecord( GuildLogic::getApplicationTable(), applicationKey.view(), applicationRecord ) == ServiceStoreResult::Ok &&
-                                              Internal::decodeApplication( applicationRecord, applied, expires );
+                                                             Internal::decodeApplication( applicationRecord, applied, expires );
                 if ( bApplicationRead == false )
                     return fail( SocialServiceResult::fail( OnlineError::kNotFound ) );
                 ServiceTransaction transaction;
@@ -1192,7 +1192,7 @@ namespace sw
                 const GuildMemberKey targetMemberKey{ guildID, _request._targetID };
                 const string         guildKey  = GuildKey{ guildID }.str();
                 const bool           bTargetOk = _request._targetID != _request._accountID &&
-                                       Internal::readMember( connection, guildID, _request._targetID, targetMemberRecord, targetMember );
+                                                 Internal::readMember( connection, guildID, _request._targetID, targetMemberRecord, targetMember );
                 if ( bTargetOk == false )
                     return fail( SocialServiceResult::fail( OnlineError::kNotFound ) );
                 ServiceTransaction transaction;
@@ -1251,7 +1251,7 @@ namespace sw
                 using Internal      = GuildLogicInternal;
                 const bool bDeposit = _request._operation == GuildOperation::Deposit;
                 const bool bValid   = _request._assetID.isValidAmount( _request._amount ) &&
-                                    LedgerJournalKey::isValid( _request._journalKey );
+                                      LedgerJournalKey::isValid( _request._journalKey );
                 if ( bValid == false )
                     return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) );
                 const bool bShare = _ledgerPolicy.isTransferable( _request._assetID.getText() ) == false;
@@ -1691,16 +1691,16 @@ namespace sw
             /** @brief 성공한 뒤 멤버 목록을 읽습니다. 조회이면 정보로, 변경이면 알림 대상으로 씁니다. 창고 요청(이동 · 목록 · 허용)은 멤버 정보가 바뀌지 않으므로 읽지 않습니다. */
             void collectMembers( IServiceStoreConnection& connection )
             {
-                const bool bStorage = _request._operation == GuildOperation::Deposit || _request._operation == GuildOperation::Withdraw ||
-                                      _request._operation == GuildOperation::ListStorage || _request._operation == GuildOperation::GrantWithdrawal ||
-                                      _request._operation == GuildOperation::RevokeWithdrawal;
+                const bool bStorage     = _request._operation == GuildOperation::Deposit || _request._operation == GuildOperation::Withdraw ||
+                                          _request._operation == GuildOperation::ListStorage || _request._operation == GuildOperation::GrantWithdrawal ||
+                                          _request._operation == GuildOperation::RevokeWithdrawal;
                 const bool bApplication = _request._operation == GuildOperation::Apply || _request._operation == GuildOperation::ListApplications ||
                                           _request._operation == GuildOperation::Reject;
                 // 조회 · 출석 · 납품은 남의 화면을 바꾸라고 알릴 일이 아니다. 버프 · 거점은 알린다
                 const bool bActivity = _request._operation == GuildOperation::ViewActivity || _request._operation == GuildOperation::CheckIn ||
                                        _request._operation == GuildOperation::Donate;
-                const bool bSkip = _serviceResult._guildID == 0 || _request._operation == GuildOperation::Attach || _request._operation == GuildOperation::Invite || bStorage ||
-                                   bApplication || bActivity;
+                const bool bSkip     = _serviceResult._guildID == 0 || _request._operation == GuildOperation::Attach || _request._operation == GuildOperation::Invite || bStorage ||
+                                       bApplication || bActivity;
                 if ( bSkip )
                     return;
                 vector<ServiceRecord> listRecord;
@@ -1775,7 +1775,7 @@ namespace sw
                 ServiceStoreResult       committed = ServiceStoreResult::Ok;
                 const ServiceStoreResult listed    = ServiceRecordReader::visitAll( connection, GuildLogic::getGrantTable(), GuildGrantKey::makePrefix( guildID ), GuildLogicInternal::kGrantPageSize,
                                                                                     [&]( const ServiceRecord& record )
-                   {
+                {
                     uint64      keyGuildID  = 0;
                     AccountID   depositorID = kInvalidAccountID;
                     AccountID   granteeID   = kInvalidAccountID;
@@ -2007,7 +2007,7 @@ namespace sw
         {
             const uint32 codepoint = StringUtil::decodeUTF8( name, offset );
             const bool   bBad      = codepoint == GuildLogicInternal::kReplacementChar || codepoint < GuildLogicInternal::kFirstPrintable ||
-                              codepoint == GuildLogicInternal::kDeleteChar;
+                                     codepoint == GuildLogicInternal::kDeleteChar;
             if ( bBad )
                 return false;
         }

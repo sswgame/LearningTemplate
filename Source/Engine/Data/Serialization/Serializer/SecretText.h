@@ -43,6 +43,7 @@ namespace sw
     public:
         REFLECT_BODY();
         static constexpr int32 kSize = 32;
+        using Bytes                  = uint8[kSize];
 
         /** @brief 글 처리기(쓰기는 `kSecretRedactedText`, 읽기는 실패)를 직렬화 문맥에 등록합니다. 기본 문맥이 만들어질 때 한 번 부른다. */
         static void registerSerializeHandler( SerializeContext& context );
@@ -54,8 +55,8 @@ namespace sw
         Secret32& operator=( const Secret32& ) = default;
 
         /** @brief 값을 꺼냅니다(암호 연산 · 전송에 넘길 때만). */
-        uint8 ( &reveal() )[kSize] { return _arrByte; }
-        const uint8 ( &reveal() const )[kSize] { return _arrByte; }
+        Bytes&       reveal() { return _arrByte; }
+        const Bytes& reveal() const { return _arrByte; }
         /** @brief 걸리는 시간이 값에 매이지 않는 비교입니다. */
         [[nodiscard]] bool isEqual( const Secret32& other ) const;
         void               secureZero();

@@ -194,7 +194,7 @@ namespace sw
     {
         const bool bTranslucent = VectorUtil::contains( listMaterialDefine, kMaterialTranslucentDefine );
         const bool bSceneColor  = ContainerUtil::containsIf( _desc._listPass, [&]( const RenderGraphPassDesc& pass )
-         {
+        {
             const RenderPassKindInfo& info = RenderPassKindInfo::find( pass._type );
             return info.shouldDrawSceneMeshes() && info.shouldApplyViewMode() && info.usesTransparentBatch() == bTranslucent &&
                    pass._resolvedMaterialFilter.shouldDraw( &listMaterialDefine );
@@ -599,12 +599,12 @@ namespace sw
                     const RenderPassKindInfo& info                = RenderPassKindInfo::find( pass._type );
                     const bool                bEffectType         = info.isGenericFullscreen() || info.shouldBypassToSource() || info.shouldCullWhenUnconsumed();
                     const bool                bWritesHistory      = ContainerUtil::containsIf( pass._listResolvedColorOutput, []( const RenderGraphPassDesc::ResolvedAttachment& output )
-                                        { return output._historyResource.empty() == false; } );
+                    { return output._historyResource.empty() == false; } );
                     const bool                bSideEffects        = info.hasSideEffects() || info.isOutputPass() || info.writesDepth() || bWritesHistory;
                     const bool                bKeptForSideEffects = bEffectType == false && bSideEffects;
                     const bool                bHasColorOutput     = pass._listResolvedColorOutput.empty() == false;
                     const bool                bSoleWriter         = VectorUtil::allOf( pass._listResolvedColorOutput, [&desc]( const RenderGraphPassDesc::ResolvedAttachment& output )
-                                           { return countWriters( desc._listPass, output._attachment ) == 1; } );
+                    { return countWriters( desc._listPass, output._attachment ) == 1; } );
                     pass._bSelectable                             = ( bKeptForSideEffects == false && bHasColorOutput && bSoleWriter ) ? SW_TRUE : SW_FALSE;
 
                     bool bConsumed = false;
@@ -687,8 +687,8 @@ namespace sw
                     attachment._bRenderPassLocal = SW_FALSE;
                     const hashed_string& name    = attachment._name;
                     const bool           bKept   = attachment.hasHistory() || attachment._storeOp == RHIRenderPassStoreOp::DontCare || attachment.getOps().usesPreviousFrameContent() ||
-                                       isEngineExtractedRole( attachment._resolvedRole ) || RenderGraphPassDesc::isUnorderedAccessAttachment( desc._listPass, name, true ) ||
-                                       RenderGraphPassDesc::isUnorderedAccessAttachment( desc._listPass, name, false );
+                                                   isEngineExtractedRole( attachment._resolvedRole ) || RenderGraphPassDesc::isUnorderedAccessAttachment( desc._listPass, name, true ) ||
+                                                   RenderGraphPassDesc::isUnorderedAccessAttachment( desc._listPass, name, false );
                     if ( bKept )
                         continue;
                     listOpener.clear();
@@ -1988,7 +1988,7 @@ namespace sw
                     const RenderPassAttachment* pOutput    = desc.findAttachment( outputName );
                     const RenderPassAttachment* pSourceAtt = desc.findAttachment( sourceName );
                     const bool                  bSameShape = pOutput != nullptr && pSourceAtt != nullptr && pOutput->_format == pSourceAtt->_format && pOutput->_resolutionDivisor == pSourceAtt->_resolutionDivisor &&
-                                            pOutput->_width == pSourceAtt->_width && pOutput->_height == pSourceAtt->_height;
+                                                             pOutput->_width == pSourceAtt->_width && pOutput->_height == pSourceAtt->_height;
                     if ( bSameShape == false )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassOutputSourceDiffer", "[%#] pass '%#' (%#): output '%#' and source '%#' differ in format or divisor - when the effect is off the output names the source",

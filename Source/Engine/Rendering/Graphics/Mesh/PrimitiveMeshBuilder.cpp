@@ -147,8 +147,8 @@ namespace sw
             const float32 phi      = MathUtil::kPi * static_cast<float32>( stack ) / static_cast<float32>( stackCount );
             const float32 theta    = sliceAngle( slice, sliceCount );
             const float3  position = float3{ radius * MathUtil::sin( phi ) * MathUtil::cos( theta ),
-                                            radius * MathUtil::cos( phi ),
-                                            radius * MathUtil::sin( phi ) * MathUtil::sin( theta ) };
+                                             radius * MathUtil::cos( phi ),
+                                             radius * MathUtil::sin( phi ) * MathUtil::sin( theta ) };
             const float32 v        = static_cast<float32>( stack ) / static_cast<float32>( stackCount );
             return MeshBuildVertex{ position, radialNormal( position ), revolvedUV( slice, sliceCount, v ) };
         }

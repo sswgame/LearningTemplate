@@ -323,15 +323,15 @@ namespace sw::editor
         const bool        bObjectRow = treeRow._kind == HierarchyRowKind::Object;
         const string_view compName   = bObjectRow ? string_view{} : treeRow._pComponent->getComponentName().view();
         const uint64      textKey    = Hasher{}
-                                   .add( treeRow._id )
-                                   .add( treeRow._kind )
-                                   .add( _rowModel.getRebuildCount() )
-                                   .add( editor::getSubsystem<TypeRegistry>().getGeneration() )
-                                   .add( object.getName().view(), TextCase::Exact )
-                                   .add( compName, TextCase::Exact )
-                                   .finish();
-        const bool bBuildText = outEntry._textKey != textKey;
-        outEntry._textKey     = textKey;
+                                           .add( treeRow._id )
+                                           .add( treeRow._kind )
+                                           .add( _rowModel.getRebuildCount() )
+                                           .add( editor::getSubsystem<TypeRegistry>().getGeneration() )
+                                           .add( object.getName().view(), TextCase::Exact )
+                                           .add( compName, TextCase::Exact )
+                                           .finish();
+        const bool        bBuildText = outEntry._textKey != textKey;
+        outEntry._textKey            = textKey;
 
         if ( bObjectRow )
         {

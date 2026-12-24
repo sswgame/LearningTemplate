@@ -22,7 +22,7 @@ from common.stage_report import PASSED_RESULTS, SKIP_EXIT_LABELS, StageRun, read
 
 
 DEFAULT_DATABASE = Path(DIR_STATE) / "TestHistory" / "history.sqlite"   # 지우면 잃는 이력이라 파생물 폴더가 아니다
-QUARANTINE_PATH = Path("Config") / "Rules" / "TestSelection" / "Quarantine.json"
+QUARANTINE_PATH = Path("Config") / "Verify" / "Quarantine.json"
 RUN_KINDS = ("verify", "manual", "rerun")
 STAGE_RESULTS = ("passed", "failed", "skipped")
 PARENT_REPORT_NAME = "parent.json"   # `-scenario-report` 없이 돈 per-backend 실행의 부모 보고(기본 폴더 안)

@@ -429,7 +429,7 @@ namespace sw::editor
                     const size_t sizeEnd   = nameEnd == string_view::npos ? string_view::npos : text.find( '\n', nameEnd + 1 );
                     uint64       size      = 0;
                     const bool   bSizeRead = sizeEnd != string_view::npos && sizeEnd - nameEnd - 1 == CharUtil::kMaxHexDigitCount &&
-                                           CharUtil::tryParseHexFixed( text.substr( nameEnd + 1, CharUtil::kMaxHexDigitCount ), size );
+                                             CharUtil::tryParseHexFixed( text.substr( nameEnd + 1, CharUtil::kMaxHexDigitCount ), size );
                     if ( bSizeRead == false || size > text.size() - sizeEnd - 1 )
                         return false;
                     Entry entry;

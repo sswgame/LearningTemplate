@@ -162,7 +162,7 @@ namespace sw::editor
         {
             const string_view name   = action.view();
             const bool        bKnown = VectorUtil::contains( listCodeAction, name ) || ContainerUtil::containsIf( listCommand, [name]( const EditorCommandDesc& desc )
-                   { return desc._inputAction == name; } );
+            { return desc._inputAction == name; } );
             if ( bKnown == false )
                 outListUnknown.push_back( string{ name } );
         }

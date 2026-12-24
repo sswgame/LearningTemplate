@@ -157,7 +157,7 @@ namespace sw::editor
         }
         const string           completeText = _model.write(); // 차이(`_base`)면 부모와 같은 칸을 뺐다 — 펼친 글이 짝이다
         const AssetWriteResult saved        = writer.save( *diskPath, [&saveText, &completeText]( const AbsolutePath& writable )
-               { return AssetComposer::saveText( writable, AssetSaveText::makeWithComplete( *saveText, completeText ) ); } );
+        { return AssetComposer::saveText( writable, AssetSaveText::makeWithComplete( *saveText, completeText ) ); } );
         if ( saved == AssetWriteResult::Refused )
         {
             _statusText = SW_LOCKEY( "EdPlugin", "BTreeNotSavedRefused" );

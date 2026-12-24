@@ -159,9 +159,9 @@ struct MaterialVaryings
     float4 _instanceData0 : TEXCOORD9; ///< 인스턴스 값 0(눈: x 동공 확장, 털: y 껍질 비율 · z 밀어 낸 거리)
 #if defined( MATERIAL_EYE )
     float4 _instanceData1 : TEXCOORD10; ///< 인스턴스 값 1(눈: rgb 이 눈의 홍채 색, a 무게)
-    float3 _axisX : TEXCOORD11;         ///< 오브젝트 축의 월드 방향 — 시선을 눈 공간으로 옮긴다
-    float3 _axisY : TEXCOORD12;
-    float3 _axisZ : TEXCOORD13;
+    float3 _axisX         : TEXCOORD11; ///< 오브젝트 축의 월드 방향 — 시선을 눈 공간으로 옮긴다
+    float3 _axisY         : TEXCOORD12;
+    float3 _axisZ         : TEXCOORD13;
 #endif
 };
 #include "material/material_shader.hlsli"

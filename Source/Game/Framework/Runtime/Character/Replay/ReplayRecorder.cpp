@@ -105,7 +105,7 @@ namespace sw
             const hashed_string&         name      = source._pawnName;
             const ControlIntentTrackKind kind      = source._kind;
             const auto                   found     = std::find_if( inoutListTrack.begin(), inoutListTrack.end(), [&name, kind, tick]( const NamedTrack& track )
-                                  { return track._kind == kind && track._name == name && ( track._bWritten == SW_FALSE || track._lastTick != tick ); } );
+            { return track._kind == kind && track._name == name && ( track._bWritten == SW_FALSE || track._lastTick != tick ); } );
             const size_t                 fileIndex = static_cast<size_t>( found - inoutListTrack.begin() );
             if ( found == inoutListTrack.end() )
                 inoutListTrack.push_back( NamedTrack{ name, 0, kind, SW_FALSE } );

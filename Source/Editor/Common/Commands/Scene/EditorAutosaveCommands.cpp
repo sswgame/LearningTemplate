@@ -574,7 +574,7 @@ namespace sw::editor
         vector<EditorDocumentAutosaveEntry>& listEntry = EditorAutosaveCommandsInternal::getState()._listRecoverableDocument;
         const ComparableDiskPath             copyKey   = PathText::makeComparableDiskPath( copyPath ); // 항목마다 견주는 고정 쪽은 한 번 접는다
         const auto                           found     = std::find_if( listEntry.begin(), listEntry.end(), [&copyKey]( const EditorDocumentAutosaveEntry& entry )
-                                      { return PathText::isSameDiskPath( copyKey, entry._textAbs.str() ); } );
+        { return PathText::isSameDiskPath( copyKey, entry._textAbs.str() ); } );
         if ( found == listEntry.end() )
             return false;
         const expected<FileWriteTarget> target = FileWriteTarget::open( found->_textAbs );

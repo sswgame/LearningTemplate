@@ -147,7 +147,7 @@ namespace sw::editor
         const float32 smoothness = 1.0f - inputs._roughness;
         const float32 exponent   = 2.0f + smoothness * smoothness * 254.0f;
         const float32 specular   = MathUtil::pow( MathUtil::max( 0.0f, normalX * halfX + normalY * halfY + normalZ * halfZ ), exponent ) * ( 0.04f + 0.96f * smoothness ) *
-                                 ( diffuse > 0.0f ? 1.0f : 0.0f );
+                                   ( diffuse > 0.0f ? 1.0f : 0.0f );
 
         const float32 diffuseWeight = 1.0f - inputs._metallic;
         float32       arrChannel[3]{ inputs._baseColor._x, inputs._baseColor._y, inputs._baseColor._z };

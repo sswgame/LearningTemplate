@@ -368,7 +368,7 @@ namespace sw
                 // 콤보에서 고른 항목이면 선택지 순번을, 아니면 보일 텍스트(텍스트 키)를 쓴다.
                 const bool bIndex = leafName == ChoiceButtonWidget::getSelectedIndexPropertyName().get() &&
                                     binding._target._kind == ReflectBuiltinClass::Number;
-                outSourceKind = bIndex ? ReflectBuiltinClass::Number : ReflectBuiltinClass::Text;
+                outSourceKind     = bIndex ? ReflectBuiltinClass::Number : ReflectBuiltinClass::Text;
                 if ( bIndex )
                     binding._optionList = UIBindingManagerInternal::findOptionalPath( type, ChoiceButtonWidget::getChoicesPropertyName().get().c_str() );
                 break;

@@ -389,7 +389,7 @@ namespace sw
                 const bool    bRising  = before < limit && after >= limit;
                 const bool    bFalling = before > limit && after <= limit;
                 const bool    bCrossed = ( curveEvent._crossing == UICurveCrossing::Rising && bRising ) || ( curveEvent._crossing == UICurveCrossing::Falling && bFalling ) ||
-                                      ( curveEvent._crossing == UICurveCrossing::Either && ( bRising || bFalling ) );
+                                         ( curveEvent._crossing == UICurveCrossing::Either && ( bRising || bFalling ) );
                 if ( bCrossed == false )
                     continue;
                 const float32 crossedTime = previousTime + ( time - previousTime ) * ( ( limit - before ) / ( after - before ) ); // 지났으면 after != before 다

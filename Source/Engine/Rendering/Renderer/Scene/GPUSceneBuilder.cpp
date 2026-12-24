@@ -813,7 +813,7 @@ namespace sw
         // 배치를 가진 컴포넌트를 끄면(자기 비트나 소유 오브젝트의 계층 활성) 빠진다. `fillCandidateFromPrimitive` 와 같은 규칙이다.
         const Component* pOwnerComponent = pBatch->getOwnerComponent();
         const bool       bOwnerHidden    = pOwnerComponent != nullptr && ( pOwnerComponent->isActiveInHierarchy() == false ||
-                                                                  ( pOwnerComponent->getOwner().isRenderHidden() ) );
+                                                                           ( pOwnerComponent->getOwner().isRenderHidden() ) );
         if ( bOwnerHidden )
             return CandidateFillResult::Excluded;
         Mesh* pMesh = pBatch->getRawMesh();
@@ -971,8 +971,8 @@ namespace sw
                 continue;
             const DrawCandidate& candidate = _listBuiltCandidate[slot];
             const bool           bUses     = std::binary_search( listOwner.begin(), listOwner.end(), static_cast<const void*>( candidate._material.get() ) ) ||
-                               ( candidate._instance != nullptr &&
-                                 std::binary_search( listOwner.begin(), listOwner.end(), static_cast<const void*>( candidate._instance.get() ) ) );
+                                             ( candidate._instance != nullptr &&
+                                               std::binary_search( listOwner.begin(), listOwner.end(), static_cast<const void*>( candidate._instance.get() ) ) );
             if ( bUses )
                 _listPermutationDirtySlot.push_back( slot );
         }
@@ -1147,7 +1147,7 @@ namespace sw
         // 이 칸 목록이 성립하면 수집은 부분 수집으로 갈 수 있다 — 전체 수집으로 떨어지면 `_bPermutationSame` 이 거짓이라 모든 칸의 해시를 다시 구한다.
         const bool bPermutationTargeted = input._bPermutationSame == false && input._bSetSame && permutationGeneration != 0 && _lastPermutationGeneration != 0 &&
                                           collectPermutationDirtySlots( _lastPermutationGeneration, permutationGeneration );
-        const bool bPermutationLocal = input._bPermutationSame || bPermutationTargeted;
+        const bool bPermutationLocal    = input._bPermutationSame || bPermutationTargeted;
 
         // 아무도 "바뀌었다" 고 말하지 않았고 카메라도 그대로면 수집 자체를 하지 않는다.
         // 바꾼 쪽이 알려 주므로 정지한 씬의 비용은 0에 수렴한다. 주의: 이 판단을 위해 모든 GameObject 의
@@ -1215,9 +1215,9 @@ namespace sw
         // 조건이 하나라도 어긋나면 아래 전체 수집으로 떨어진다. 부분 갱신이 틀리는 것보다 느린
         // 것이 낫고, 두 경로가 같은 `fillCandidateFromPrimitive` 를 쓰므로 채우는 규칙이 갈리지 않는다.
         // 칸 수는 배치 세대가 같으면 줄지 않는다(끝에 붙은 인스턴스 항목만큼 는다) — 는 칸은 모두 더티로 오므로 부분 수집이 표를 늘려 채운다.
-        const bool bCanPartial = input._bSetSame && bPermutationLocal && _listPrimitiveToCandidate.size() <= input._slotCount &&
-                                 _lastCandidateCount <= _listScratchCandidate.size() + _listBuiltCandidate.size() &&
-                                 _listDirtyPrimitive.size() * 4 < input._slotCount;
+        const bool        bCanPartial = input._bSetSame && bPermutationLocal && _listPrimitiveToCandidate.size() <= input._slotCount &&
+                                        _lastCandidateCount <= _listScratchCandidate.size() + _listBuiltCandidate.size() &&
+                                        _listDirtyPrimitive.size() * 4 < input._slotCount;
         MeshCollectResult collect{};
         _listMeshSwapCandidate.clear();
         if ( bCanPartial )
@@ -2506,10 +2506,10 @@ namespace sw
                                                                 ? ( pBatchHead->_material != current._material )
                                                                 : ( ( pBatchHead->_material == nullptr ) != ( current._material == nullptr ) );
                     const bool           bSectionChange     = pBatchHead->_sectionFirstIndex != current._sectionFirstIndex ||
-                                                pBatchHead->_sectionIndexCount != current._sectionIndexCount;
-                    bKeyChange = ( pBatchHead->_mesh != current._mesh ) || bSectionChange || ( pBatchHead->_permutationHash != current._permutationHash ) ||
-                                 ( pBatchHead->_bReverseCulling != current._bReverseCulling ) || bKeyMaterialChange ||
-                                 ( _bMergeAcrossMaterials == SW_FALSE && pBatchHead->_instance != current._instance );
+                                                              pBatchHead->_sectionIndexCount != current._sectionIndexCount;
+                    bKeyChange                              = ( pBatchHead->_mesh != current._mesh ) || bSectionChange || ( pBatchHead->_permutationHash != current._permutationHash ) ||
+                                                              ( pBatchHead->_bReverseCulling != current._bReverseCulling ) || bKeyMaterialChange ||
+                                                              ( _bMergeAcrossMaterials == SW_FALSE && pBatchHead->_instance != current._instance );
                 }
                 if ( bEnd || bKeyChange )
                 {

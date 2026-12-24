@@ -117,7 +117,7 @@ namespace sw
                 string_view nodeName;
                 string_view outputName;
                 const bool  bThreeNames = StringUtil::trySplitOnce( query._key, '.', partName, rest ) && StringUtil::trySplitOnce( rest, '.', nodeName, outputName ) && partName.empty() == false &&
-                                         nodeName.empty() == false && outputName.empty() == false;
+                                          nodeName.empty() == false && outputName.empty() == false;
                 if ( bThreeNames == false )
                 {
                     outValue.setText( "key must be '<part>.<node>.<output>'" );

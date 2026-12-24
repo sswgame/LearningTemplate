@@ -400,7 +400,7 @@ namespace sw
                             continue;
                         AutomationBackendRecords records{ child._backend, stageReport->_listRecord };
                         auto                     it = std::find_if( listScenarioRecords.begin(), listScenarioRecords.end(), [&]( const auto& entry )
-                                            { return entry.first == listPath[stage]; } );
+                        { return entry.first == listPath[stage]; } );
                         if ( it == listScenarioRecords.end() )
                             it = listScenarioRecords.emplace( listScenarioRecords.end(), listPath[stage], vector<AutomationBackendRecords>{} );
                         it->second.push_back( std::move( records ) );
@@ -538,8 +538,8 @@ namespace sw
         {
             const string_view key    = CommandLine::getArgumentName( argument );
             const bool        bOwned = std::any_of( std::begin( kArrOwnedSpelling ), std::end( kArrOwnedSpelling ), [key]( const utf8* pOwned )
-                   { return key == pOwned; } ) ||
-                                RHIBackendInfoTable::findByCommandLineName( key ) != nullptr;
+            { return key == pOwned; } ) ||
+                                       RHIBackendInfoTable::findByCommandLineName( key ) != nullptr;
             if ( bOwned == false )
                 listArgument.push_back( argument );
         }
@@ -602,8 +602,8 @@ namespace sw
             const AutomationScenario* const pScenario   = Internal::findScenario( table, path );
             const bool                      bLoaded     = pScenario != nullptr;
             const bool                      bPerBackend = params._split == AutomationBackendSplit::Independent && bLoaded &&
-                                     std::any_of( pScenario->getSteps().begin(), pScenario->getSteps().end(), &Internal::isEvaluatedPerBackend );
-            const bool bSplit = params._split != AutomationBackendSplit::None && bLoaded && bPerBackend == false;
+                                                          std::any_of( pScenario->getSteps().begin(), pScenario->getSteps().end(), &Internal::isEvaluatedPerBackend );
+            const bool                      bSplit      = params._split != AutomationBackendSplit::None && bLoaded && bPerBackend == false;
             for ( size_t i = 0; i < listScenarioList.size(); ++i )
             {
                 if ( bSplit == false || i == nextBackend % listScenarioList.size() )

@@ -861,7 +861,7 @@ namespace sw::editor
         { return DiskPath{ FileUtil::toDiskPath( MeshModifierStack::makeBakedMeshPath( meshPath.str() ) ) }; } );
         AssetWriter              writer; // 구운 메시는 연 문서가 아니다 — 읽기 전용만 본다
         const AssetWriteResult   saved = path.has_value() ? writer.save( *path, [&baked]( const AbsolutePath& writable )
-          { return MeshAssetFormat::saveToFile( writable, baked ); } )
+        { return MeshAssetFormat::saveToFile( writable, baked ); } )
                                                           : AssetWriteResult::Failed;
         if ( saved == AssetWriteResult::Refused )
             return false; // 문이 이미 알렸다

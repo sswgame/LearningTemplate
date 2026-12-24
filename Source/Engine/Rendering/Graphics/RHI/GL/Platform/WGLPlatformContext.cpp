@@ -221,7 +221,7 @@ namespace sw
         PIXELFORMATDESCRIPTOR pfd{};
         const HDC             hDC        = GetDC( hWnd );
         const bool            bFormatSet = hDC != nullptr && mainFormat != 0 && DescribePixelFormat( hMainDC, mainFormat, sizeof( pfd ), &pfd ) != 0 &&
-                                ( GetPixelFormat( hDC ) == mainFormat || SetPixelFormat( hDC, mainFormat, &pfd ) != FALSE );
+                                           ( GetPixelFormat( hDC ) == mainFormat || SetPixelFormat( hDC, mainFormat, &pfd ) != FALSE );
         if ( bFormatSet == false )
         {
             SW_LOG_ERROR_ID( "OpenGL.WindowPixelFormatFailed", "Could not give a window the main window's pixel format (err=%#)", static_cast<uint32>( GetLastError() ) );

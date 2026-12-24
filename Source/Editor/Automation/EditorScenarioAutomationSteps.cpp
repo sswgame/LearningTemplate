@@ -603,7 +603,7 @@ namespace sw::editor
                 const float32        widthDelta    = pMain->Size.x - static_cast<float32>( pWindow->getWidth() );
                 const float32        heightDelta   = pMain->Size.y - static_cast<float32>( pWindow->getHeight() );
                 const bool           bSameAsWindow = -kPixelTolerance <= widthDelta && widthDelta <= kPixelTolerance && -kPixelTolerance <= heightDelta &&
-                                           heightDelta <= kPixelTolerance;
+                                                     heightDelta <= kPixelTolerance;
                 if ( bSameAsWindow == false )
                     runner.recordFailure( step, "the main viewport does not match the window client size" );
 
@@ -619,8 +619,8 @@ namespace sw::editor
                 const ImVec2 workMax{ pMain->WorkPos.x + pMain->WorkSize.x, pMain->WorkPos.y + pMain->WorkSize.y };
                 for ( const ImGuiDockNode* pLeaf : listLeaf )
                 {
-                    const bool bInside = pMain->WorkPos.x - kPixelTolerance <= pLeaf->Pos.x && pMain->WorkPos.y - kPixelTolerance <= pLeaf->Pos.y &&
-                                         pLeaf->Pos.x + pLeaf->Size.x <= workMax.x + kPixelTolerance && pLeaf->Pos.y + pLeaf->Size.y <= workMax.y + kPixelTolerance;
+                    const bool  bInside     = pMain->WorkPos.x - kPixelTolerance <= pLeaf->Pos.x && pMain->WorkPos.y - kPixelTolerance <= pLeaf->Pos.y &&
+                                              pLeaf->Pos.x + pLeaf->Size.x <= workMax.x + kPixelTolerance && pLeaf->Pos.y + pLeaf->Size.y <= workMax.y + kPixelTolerance;
                     const utf8* pWindowName = ( pLeaf->VisibleWindow != nullptr ) ? pLeaf->VisibleWindow->Name : "(empty)";
                     if ( bInside == false )
                         runner.recordFailureFormat( step, "dock node '%#' lies outside the main viewport", pWindowName );

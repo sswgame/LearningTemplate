@@ -61,7 +61,7 @@ namespace sw
                     uint64       virtualAddress{ 0 };
                     uint64       fileSize{ 0 };
                     const bool   bRead = readAt( bytes, base, type ) && readAt( bytes, base + kProgramFileOffset, fileOffset ) &&
-                                       readAt( bytes, base + kProgramAddress, virtualAddress ) && readAt( bytes, base + kProgramFileSize, fileSize );
+                                         readAt( bytes, base + kProgramAddress, virtualAddress ) && readAt( bytes, base + kProgramFileSize, fileSize );
                     if ( bRead == false || type != kSegmentLoad )
                         continue;
                     if ( virtualAddress <= address && address < virtualAddress + fileSize )
@@ -127,7 +127,7 @@ namespace sw
                 uint64     stringAddress{ 0 };
                 bool       bHasStringTable   = false;
                 const bool bEntriesRead      = forEachDynamicEntry( bytes, outView._dynamicOffset, outView._dynamicSize, [&]( int64 tag, uint64 value )
-                     {
+                {
                     if ( tag == kTagStringTable )
                     {
                         stringAddress   = value;
@@ -221,7 +221,7 @@ namespace sw
                     uint32       rawSize{ 0 };
                     uint32       rawOffset{ 0 };
                     const bool   bRead = readAt( bytes, base + kSectionVirtualSize, virtualSize ) && readAt( bytes, base + kSectionVirtualAddress, virtualAddress ) &&
-                                       readAt( bytes, base + kSectionRawSize, rawSize ) && readAt( bytes, base + kSectionRawOffset, rawOffset );
+                                         readAt( bytes, base + kSectionRawSize, rawSize ) && readAt( bytes, base + kSectionRawOffset, rawOffset );
                     if ( bRead == false )
                         return false;
                     const uint64 extent = ( virtualSize > rawSize ) ? virtualSize : rawSize;

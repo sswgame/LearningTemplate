@@ -33,9 +33,9 @@ namespace sw::editor
             _waitSerial = EditorAutomationInput::beginStabilityWait();
             _stability  = ScreenStabilityState{};
         }
-        const EditorDockLayout* pDockLayout   = editor::findSubsystem<EditorDockLayout>();
-        const bool              bScreenStable = AutomationEnvironmentSteps::isWindowResizeApplied() && pDockLayout != nullptr && pDockLayout->isApplyPending() == false &&
-                                   EditorAutomationInput::hasPendingEvents() == false && EditorAutomationInput::isLayoutStableAfter( _waitSerial );
+        const EditorDockLayout*                 pDockLayout   = editor::findSubsystem<EditorDockLayout>();
+        const bool                              bScreenStable = AutomationEnvironmentSteps::isWindowResizeApplied() && pDockLayout != nullptr && pDockLayout->isApplyPending() == false &&
+                                                                EditorAutomationInput::hasPendingEvents() == false && EditorAutomationInput::isLayoutStableAfter( _waitSerial );
         const bool                              bSceneStable  = editor::getSubsystem<SceneSubsystem>().isTransitioning() == false;
         const bool                              bAssetsStable = CaptureReadiness::countPendingJobs( pActiveManager ) == 0;
         const AutomationWaitingCondition        pendingJob    = AutomationBlocker::findWaiting( AutomationBlockScope::Finish ); // 뒤에 끝날 일(저장 · 스크린샷 · 캡처 쓰기) — 모듈이 제 일을 등록한다

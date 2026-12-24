@@ -118,7 +118,7 @@ namespace sw
         /** @brief 빈 글입니다. */
         GlobalString() = default;
         /** @brief 정의 매크로의 기본값(`type name = ( "…" )`)을 받습니다. 매크로가 복사 초기화로 쓰므로 explicit 이 아니다. */
-        GlobalString( const utf8* pValue ) noexcept // NOLINT(google-explicit-constructor, hicpp-explicit-conversions) — 정적 초기화에서 던질 길은 메모리 부족뿐이다(`StaticRegistrarSite`)
+        GlobalString( const utf8* pValue ) noexcept // NOLINT(misc-explicit-constructor) — 정적 초기화에서 던질 길은 메모리 부족뿐이다(`StaticRegistrarSite`)
             : _value( pValue )
             , _generation{ 0 }
         {
@@ -327,7 +327,7 @@ namespace sw
         using Storage = GlobalValueStorage<Bits>;
 
         /** @brief 정의 매크로의 기본값(`type name = ( value )`)을 받습니다. 매크로가 복사 초기화로 쓰므로 explicit 이 아니다. */
-        GlobalValue( T value ) noexcept // NOLINT(google-explicit-constructor, hicpp-explicit-conversions)
+        GlobalValue( T value ) noexcept // NOLINT(misc-explicit-constructor)
             : Storage{ toBits( value ) }
         {
         }
@@ -337,7 +337,7 @@ namespace sw
         GlobalValue& operator=( const GlobalValue& ) = delete;
 
         /** @brief 지금 값입니다. */
-        operator T() const { return fromBits( this->loadBits() ); } // NOLINT(google-explicit-constructor, hicpp-explicit-conversions)
+        operator T() const { return fromBits( this->loadBits() ); } // NOLINT(misc-explicit-constructor)
         /** @brief 값을 바꿉니다. 변경 콜백은 부르지 않습니다(콜백이 필요하면 `GlobalVariableInfo::setValue`). */
         GlobalValue& operator=( T value )
         {
@@ -388,7 +388,7 @@ namespace sw
         GlobalRangedValue& operator=( T value ) = delete;
 
         /** @brief 지금 값입니다. */
-        operator T() const { return this->loadBits(); } // NOLINT(google-explicit-constructor, hicpp-explicit-conversions)
+        operator T() const { return this->loadBits(); } // NOLINT(misc-explicit-constructor)
         /** @brief @p value 가 범위 안이면 쓰고 true 입니다. 범위 밖(NaN 포함)이면 값을 그대로 두고 false 입니다. 변경 콜백은 부르지 않는다. */
         [[nodiscard]] bool trySet( T value )
         {

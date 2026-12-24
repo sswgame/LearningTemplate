@@ -531,7 +531,7 @@ namespace sw::editor
             {
                 const float32 topY                    = otherBox._max._y;
                 const bool    bSupportsPlacementOnTop = topY <= translation._y + 10.0f && ( topY > hitY || bHit == false ) && otherBox._min._x <= translation._x &&
-                                                     translation._x <= otherBox._max._x && otherBox._min._z <= translation._z && translation._z <= otherBox._max._z;
+                                                        translation._x <= otherBox._max._x && otherBox._min._z <= translation._z && translation._z <= otherBox._max._z;
                 if ( bSupportsPlacementOnTop )
                 {
                     hitY = topY;

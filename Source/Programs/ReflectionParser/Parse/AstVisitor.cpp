@@ -515,8 +515,8 @@ namespace sw
             // 조용히 깨진 헤더를 내보내지 않고 그 자리에서 알린다.
             const CXCursorKind parentKind = clang_getCursorKind( clang_getCursorSemanticParent( cursor ) );
             const bool         bNested    = parentKind == CXCursor_ClassDecl || parentKind == CXCursor_StructDecl ||
-                                 parentKind == CXCursor_ClassTemplate || parentKind == CXCursor_UnionDecl;
-            enumInfo._bNestedInType = bNested ? SW_TRUE : SW_FALSE;
+                                            parentKind == CXCursor_ClassTemplate || parentKind == CXCursor_UnionDecl;
+            enumInfo._bNestedInType       = bNested ? SW_TRUE : SW_FALSE;
         }
 
         bool bHidden = false;

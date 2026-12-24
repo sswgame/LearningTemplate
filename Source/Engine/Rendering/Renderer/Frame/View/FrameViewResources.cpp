@@ -343,8 +343,8 @@ namespace sw
         const uint32  renderWidth    = TransientAttachmentPool::computeRenderExtent( width, renderScale );
         const uint32  renderHeight   = TransientAttachmentPool::computeRenderExtent( height, renderScale );
         const bool    bPoolUnchanged = renderWidth == pool.getWidth() && renderHeight == pool.getHeight() && width == pool.getOutputWidth() && height == pool.getOutputHeight() &&
-                                    view._shadowMapResolution == shadowResolution && view._transientAliasGeneration == aliasGeneration &&
-                                    view._skyCloudResolutionDivisor == _skyCloudResolutionDivisor;
+                                       view._shadowMapResolution == shadowResolution && view._transientAliasGeneration == aliasGeneration &&
+                                       view._skyCloudResolutionDivisor == _skyCloudResolutionDivisor;
         if ( bPoolUnchanged )
             return false;
 
@@ -500,7 +500,7 @@ namespace sw
         view._occlusionColumns = MathUtil::divideAndRoundUp( depth._width, FrameRendererUtil::kOcclusionTileSize );
         view._occlusionRows    = MathUtil::divideAndRoundUp( depth._height, FrameRendererUtil::kOcclusionTileSize );
         const bool bCreated    = view._hzb.ensureCapacity( _pDevice, static_cast<uint32>( 2 * sizeof( float32 ) ), layout._texelCount, kRHIStructuredReadWriteUsage, true, true, nullptr ) &&
-                              view._occlusionTiles.ensureCapacity( _pDevice, static_cast<uint32>( 2 * sizeof( float32 ) ), view._occlusionColumns * view._occlusionRows, kRHIStructuredReadWriteUsage, true, true, nullptr );
+                                 view._occlusionTiles.ensureCapacity( _pDevice, static_cast<uint32>( 2 * sizeof( float32 ) ), view._occlusionColumns * view._occlusionRows, kRHIStructuredReadWriteUsage, true, true, nullptr );
         if ( bCreated == false )
         {
             SW_LOG_ERROR_ONCE_ID( "FrameViewResources.FailedCreateHZB",
@@ -594,7 +594,7 @@ namespace sw
                 // 한 렌더 패스 묶음 안에서만 사는 첨부는 타일 GPU 에서 메모리 없는 텍스처다(별칭 계획은 이 첨부를 넣지 않았다, `FrameRecorder::rebuildTransientAliasPlan`).
                 const bool bMemoryless = attachment.isMemoryless( _pDevice->getCapabilities()._bLazilyAllocatedMemory != SW_FALSE ) && bShadowAtlas == false && bSkyClouds == false &&
                                          attachment.isFixedSize() == false && bCompute == false;
-                bool bMade = false;
+                bool       bMade       = false;
                 if ( bMemoryless )
                     bMade = pool.allocateMemoryless( _pDevice, name, attachment._format, bDepth, attachment.getOps(), attachment._resolutionSpace, divisor );
                 else if ( bShadowAtlas )

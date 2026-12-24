@@ -223,7 +223,7 @@ namespace sw::editor
                 const string       guidText    = reader.readString();
                 EditorAssetContent content;
                 const bool         bLinks     = reader.readCountedList( content._listLink, kMinLinkBytes, [&reader]( EditorAssetLink& outLink )
-                            {
+                {
                     outLink._target   = reader.readString();
                     outLink._line     = reader.readUint32();
                     outLink._bInlined = reader.readUint8() != 0;

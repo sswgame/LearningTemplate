@@ -288,13 +288,13 @@ namespace sw
         const float32     inversions = static_cast<float32>( stats._inversionCount );
         const float32     drops      = static_cast<float32>( stats._dropCount );
         const float32     intensity  = positiveG * weights._intensityPerPositiveG + negativeG * weights._intensityPerNegativeG + stats._maxLateralG * weights._intensityPerLateralG +
-                                  stats._maxSpeed / weights._intensitySpeedScale;
-        stats._intensity     = MathUtil::clamp( intensity, 0.0f, weights._maxRating );
-        const float32 nausea = stats._maxLateralG * weights._nauseaPerLateralG + inversions * weights._nauseaPerInversion + stats._airtime * weights._nauseaPerAirtime +
-                               stats._intensity * weights._nauseaPerIntensity;
-        stats._nausea      = MathUtil::clamp( nausea, 0.0f, weights._maxRating );
-        float32 excitement = stats._maxSpeed / weights._excitementSpeedScale + stats._airtime * weights._excitementPerAirtime + inversions * weights._excitementPerInversion +
-                             drops * weights._excitementPerDrop + stats._maxDropHeight / weights._excitementDropHeightScale + stats._length / weights._excitementLengthScale;
+                                       stats._maxSpeed / weights._intensitySpeedScale;
+        stats._intensity             = MathUtil::clamp( intensity, 0.0f, weights._maxRating );
+        const float32 nausea         = stats._maxLateralG * weights._nauseaPerLateralG + inversions * weights._nauseaPerInversion + stats._airtime * weights._nauseaPerAirtime +
+                                       stats._intensity * weights._nauseaPerIntensity;
+        stats._nausea                = MathUtil::clamp( nausea, 0.0f, weights._maxRating );
+        float32 excitement           = stats._maxSpeed / weights._excitementSpeedScale + stats._airtime * weights._excitementPerAirtime + inversions * weights._excitementPerInversion +
+                                       drops * weights._excitementPerDrop + stats._maxDropHeight / weights._excitementDropHeightScale + stats._length / weights._excitementLengthScale;
         if ( intensity > weights._excitementIntensityLimit )
             excitement -= intensity - weights._excitementIntensityLimit;
         if ( stats._bCompleted == SW_FALSE )

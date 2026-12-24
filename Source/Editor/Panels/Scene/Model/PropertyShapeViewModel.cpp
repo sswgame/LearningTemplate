@@ -469,7 +469,7 @@ namespace sw::editor
             }
             const bool    bSelected = decl._pSelectorProperty != nullptr;
             const bool    bRange    = ContainerUtil::containsIf( listKind, []( PropertyShapeKind kind )
-                  { return Internal::usesRange( kind ); } );
+            { return Internal::usesRange( kind ); } );
             const string* pRange    = prop.findCustomMeta( s_rangeKey );
             if ( bRange )
             {
@@ -521,14 +521,14 @@ namespace sw::editor
             {
                 const optional<PropertyShapeScaleRule> rule      = tryParseEnum<PropertyShapeScaleRule>( *pScale );
                 const bool                             bScalable = ContainerUtil::containsIf( listKind, []( PropertyShapeKind kind ) // 반각 · 방향은 배율과 상관없다
-                                            { return kind == PropertyShapeKind::Cone || kind == PropertyShapeKind::Arrow; } ) == false;
+                { return kind == PropertyShapeKind::Cone || kind == PropertyShapeKind::Arrow; } ) == false;
                 const bool                             bPoints   = VectorUtil::contains( listKind, PropertyShapeKind::Points );
                 // 월드 행렬 그대로(Transform)는 축마다 배율을 받을 수 있는 모양만이다 — 원 · 캡슐은 쓰는 쪽(물리)이 한 배율만 먹인다.
                 const bool bPerAxisScale = ContainerUtil::containsIf( listKind, []( PropertyShapeKind kind )
                 { return kind != PropertyShapeKind::Points && kind != PropertyShapeKind::Box && kind != PropertyShapeKind::Sphere &&
                          kind != PropertyShapeKind::Cylinder; } ) == false;
                 const bool bFits         = rule.has_value() &&
-                                   ( *rule == PropertyShapeScaleRule::None || ( *rule == PropertyShapeScaleRule::Transform ? bPerAxisScale : bPoints == false ) );
+                                           ( *rule == PropertyShapeScaleRule::None || ( *rule == PropertyShapeScaleRule::Transform ? bPerAxisScale : bPoints == false ) );
                 if ( bFits == false || bScalable == false )
                 {
                     return unexpected( Error{ ErrorKind::InvalidArgument,

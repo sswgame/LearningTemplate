@@ -245,7 +245,7 @@ namespace sw
                 {
                     const string* pBaseState = findPrefabBaseState( *pAssetManager, inoutMapBaseState, sceneObject._prefab );
                     bStateMade               = pBaseState != nullptr && PrefabOverrides::makeInstanceState( *pBaseState, sceneObject._prefabOverrideXML, sceneObject._name, outPrefabInstanceState ) &&
-                                 applyInstanceOverrides( sceneObject._listInstanceOverrideXML, sceneObject._name, outPrefabInstanceState );
+                                               applyInstanceOverrides( sceneObject._listInstanceOverrideXML, sceneObject._name, outPrefabInstanceState );
                 }
                 GameObject* pGo = bStateMade ? objects.createGameObject( hashed_string( sceneObject._name.c_str() ) ) : nullptr;
                 if ( pGo == nullptr )
@@ -691,7 +691,7 @@ namespace sw
             {
                 const uint64 childID   = pChild->getObjectID();
                 const bool   bSeparate = pChild->isPendingDestroy() || pChild->isTransient() || pChild->isKeptWhenParentDestroyed() || streaming.isListedObject( childID ) ||
-                                       dataLayers.isListedObject( childID ) || subLevels.isListedObject( childID ) || ( netObjects.findID( *pChild ) & NetObjectTableSubsystem::kSpawnedBit ) != 0;
+                                         dataLayers.isListedObject( childID ) || subLevels.isListedObject( childID ) || ( netObjects.findID( *pChild ) & NetObjectTableSubsystem::kSpawnedBit ) != 0;
                 if ( bSeparate == false && uniqueObjectID.insert( childID ).second )
                     outListObjectID.push_back( childID );
             }
@@ -1031,7 +1031,7 @@ namespace sw
         for ( const SceneDocument::SceneObjectNode& sceneObject : listNode )
         {
             const float3    shift{ static_cast<float32>( sceneObject._worldOrigin._x - origin._x ), static_cast<float32>( sceneObject._worldOrigin._y - origin._y ),
-                                static_cast<float32>( sceneObject._worldOrigin._z - origin._z ) };
+                                   static_cast<float32>( sceneObject._worldOrigin._z - origin._z ) };
             GameObject*     pObject = shift == float3{} || sceneObject._fileID == 0 ? nullptr : batch.findBySavedID( sceneObject._fileID );
             SceneComponent* pRoot   = pObject != nullptr && pObject->getParent() == nullptr ? pObject->getPrimarySceneComponent() : nullptr;
             if ( pRoot != nullptr )

@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file ThirdParty/mimalloc/vcpkg-port/mimalloc/portfile.cmake
-# @brief vcpkg 내장 mimalloc 포트(3.5.3)와 같고 아래 셋만 다르다. 엔진 힙(SW_MEMORY_BACKEND)과 Windows 의 Vulkan 검증 레이어가 쓴다.
+# @brief vcpkg 내장 mimalloc 포트에서 상류 3.7.3 을 짓고(3.7 에 들어간 내장 포트 패치는 뺀다), 아래 셋이 다르다. 엔진 힙(SW_MEMORY_BACKEND)과 Windows 의 Vulkan 검증 레이어가 쓴다.
 #        1) 모든 triplet 에서 정적 라이브러리 — Windows DLL 은 `MI_OVERRIDE` 를 꺼도 mimalloc-redirect.dll 을 임포트해 프로세스의 ucrt malloc 을 통째로 갈아 끼운다.
 #           Engine 이 그 DLL 을 링크하면 서드파티 힙까지 바뀐다. 언리얼도 mimalloc 을 정적으로 링크하고 엔진 입구(FMalloc)만 바꾼다. 배포할 DLL 도 없다.
 #        2) Debug 는 `MI_DEBUG=FULL` 대신 `ON` — FULL 은 할당마다 힙 전체 불변식을 다시 봐 엔진 전체 할당을 얹을 수 없다. ON 은 이중 해제 · 넘쳐 쓰기(패딩)를
@@ -14,10 +14,8 @@ vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO microsoft/mimalloc
     REF "v${VERSION}"
-    SHA512 ef24d926153eb81c95e6c79c335eed12c6e14523a2dd817faddc3f666909a244eab5f4be43cc01a6d8c8d62b5695d29fb535b3762128cdef50a7ee55302b2886
+    SHA512 2f69e1fcffb01bb836d607d87f7c3e0277868ca537cd7609f71bdbfa9281c2cffb9d7680db7103ddb4f80972963b74fade95566f7cc8ce5cf3beca86d54acff5
     HEAD_REF dev3
-    PATCHES
-        pkgconfig-cxx.diff
 )
 
 vcpkg_check_features(OUT_FEATURE_OPTIONS FEATURE_OPTIONS
@@ -41,6 +39,8 @@ vcpkg_cmake_configure(
         -DMI_PROFILE=OFF
     OPTIONS_DEBUG
         -DMI_DEBUG=ON
+    OPTIONS_RELEASE
+        -DMI_DEBUG=OFF
 )
 
 vcpkg_cmake_install()

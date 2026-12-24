@@ -513,8 +513,8 @@ namespace sw
         const float2     topLeft{ -_pivot._x * size._x, -_pivot._y * size._y };
         const float2     bottomRight{ topLeft._x + size._x, topLeft._y + size._y };
         const bool       bSlotChanged = slot._offsetMin != topLeft || slot._offsetMax != bottomRight || slot._anchorMin != float2{} || slot._anchorMax != float2{} ||
-                                  slot._bAutoSize != ( bFixed == false ) || slot._widthOverride != ( bFixed ? size._x : 0.0f ) ||
-                                  slot._heightOverride != ( bFixed ? size._y : 0.0f );
+                                        slot._bAutoSize != ( bFixed == false ) || slot._widthOverride != ( bFixed ? size._x : 0.0f ) ||
+                                        slot._heightOverride != ( bFixed ? size._y : 0.0f );
         if ( bSlotChanged )
         {
             slot._anchorMin      = float2{};

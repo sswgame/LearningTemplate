@@ -353,7 +353,7 @@ namespace sw::editor
     {
         const EditorHeadlessEntryInternal::ServiceScope serviceScope{ pService };
         const bool                                      bSucceeded = EditorHeadlessEntryInternal::runTask( static_cast<EditorLocalizationTask>( task ), pPoPath != nullptr ? FileUtil::toDiskPath( pPoPath ) : AbsolutePath{},
-                                                                      pProjectArgument != nullptr ? pProjectArgument : "" );
+                                                                                                           pProjectArgument != nullptr ? pProjectArgument : "" );
         return bSucceeded ? 0 : 1;
     }
 

@@ -792,7 +792,7 @@ namespace sw
         string              relative;
         const ProcessRoots& roots  = ProcessRoots::get();
         const bool          bUnder = std::any_of( std::begin( AssetPathsRootInternal::kArrRow ), std::end( AssetPathsRootInternal::kArrRow ), [&]( const AssetPathsRootInternal::Row& row )
-                 { return PathText::tryMakePathUnderRoot( roots._project.join( row._folder ).str(), diskPath, relative ); } );
+        { return PathText::tryMakePathUnderRoot( roots._project.join( row._folder ).str(), diskPath, relative ); } );
         if ( bUnder == false )
             return {}; // 콘텐츠 뿌리 밖(산출물 · 다른 붙인 디스크 도메인 · 임시 폴더)은 이 규칙이 아니다
         const bool bUppercase = std::any_of( relative.begin(), relative.end(), []( utf8 ch )

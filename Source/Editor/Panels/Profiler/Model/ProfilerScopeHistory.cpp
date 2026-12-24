@@ -233,7 +233,7 @@ namespace sw::editor
         const string_view windowLine       = StringUtil::trim( listLine[1] );
         const string_view capturedLine     = StringUtil::trim( listLine[2] );
         const bool        bMalformedHeader = windowLine.substr( 0, 7 ) != "window " || capturedLine.substr( 0, 9 ) != "captured " || StringUtil::parseUint64( windowLine.substr( 7 ), windowFrame ) == false ||
-                                      StringUtil::parseUint64( capturedLine.substr( 9 ), capturedFrame ) == false || windowFrame == 0 || windowFrame > ProfilerScopeHistoryInternal::kMaxLoadedWindow;
+                                             StringUtil::parseUint64( capturedLine.substr( 9 ), capturedFrame ) == false || windowFrame == 0 || windowFrame > ProfilerScopeHistoryInternal::kMaxLoadedWindow;
         if ( bMalformedHeader )
             return false;
 

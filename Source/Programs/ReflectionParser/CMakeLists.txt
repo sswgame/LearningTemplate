@@ -50,12 +50,15 @@ add_dependencies(ReflectionParser ReflectionParserEmit)
 # 헤더는 같은 폴더면 짧은 이름, 아니면 `Source/` 기준 전체 경로다 — 이 폴더를 include 경로에 두지 않는다(`sw_require_source_include_roots`).
 sw_add_pch_entry_folder(ReflectionParser PRIVATE core "Core/pch.h")
 # 외부 헤더는 SYSTEM 으로 — 우리 경고 규칙(-Werror=covered-switch-default 등)이 그 안에 걸리지 않는다.
-target_include_directories(ReflectionParser SYSTEM PRIVATE "${libclang_include_dir}" "${CMAKE_SOURCE_DIR}/ThirdParty/nlohmann-json")
+target_include_directories(ReflectionParser SYSTEM PRIVATE "${libclang_include_dir}")
 target_include_directories(ReflectionParser PRIVATE "${SW_GENERATED_DIR}")
 
+# vcpkg 의 가져온 타깃은 `find_package` 를 부른 디렉터리에서만 보인다(ThirdParty 의 것은 여기서 안 보인다).
+find_package(nlohmann_json CONFIG REQUIRED)
 target_link_libraries(ReflectionParser
 	PRIVATE
 	Core
+	nlohmann_json::nlohmann_json
 	"${libclang_lib}"
 	sw_global_options
 )

@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file ThirdParty/joltphysics/vcpkg-port/joltphysics/portfile.cmake
-# @brief vcpkg 내장 joltphysics 포트(5.6.0#1)와 같고, `CROSS_PLATFORM_DETERMINISTIC=ON` 과 아래 패치만 다르다.
+# @brief vcpkg 내장 joltphysics 포트(5.7.0)와 같고, `CROSS_PLATFORM_DETERMINISTIC=ON` 과 아래 패치만 다르다.
 #        no-step-up-on-characters.patch 는 `CharacterVirtual` 의 턱 오르기가 다른 캐릭터를 턱으로 보지 않게 한다(언리얼 캡슐의 `CanCharacterStepUpOn = No`).
 #        캡슐 옆구리 접촉은 늘 가파른 면이라 무리에서는 막힌 캐릭터마다 오르기 쓸기를 헛돌았다. 벽 · 계단이 함께 막으면 그쪽은 그대로 오른다.
 #        내장 포트는 끄고 짓는다 — 그러면 Jolt 가 /fp:fast 로 지어져 Debug · Release 가 다른 시뮬레이션을 낸다(천 쇼케이스의 깃발이 구성마다 달랐다).
@@ -12,7 +12,7 @@ vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO jrouwe/JoltPhysics
     REF "v${VERSION}"
-    SHA512 bc6f2436bef91a6ffd09eee98186be645f6e9a9b3f65a7a645abf00432ac40ada03320c1fe946661817a94eda372cf8d88e4889991cdd25f1c16ecf9a4486677
+    SHA512 bacc3bba8b91f63c5e18c2fb1eb9e56b3d301214cf465c30ceca8995aeb016a24e8fcfc9d3f52f6458e03727707b14438b40127acb348b22b3ebd780623ec5f2
     HEAD_REF master
     PATCHES
         no-step-up-on-characters.patch
@@ -26,6 +26,9 @@ vcpkg_check_features(OUT_FEATURE_OPTIONS FEATURE_OPTIONS
         profiler            PROFILER_IN_DEBUG_AND_RELEASE
         rtti                CPP_RTTI_ENABLED
 )
+
+vcpkg_cmake_get_vars(cmake_vars_file)
+include("${cmake_vars_file}")
 
 vcpkg_cmake_configure(
     SOURCE_PATH "${SOURCE_PATH}/Build"
@@ -43,6 +46,9 @@ vcpkg_cmake_configure(
         -DJPH_USE_DX12=OFF
         -DJPH_USE_VK=OFF
         -DJPH_USE_MTL=OFF
+        -DJPH_USE_CPU_COMPUTE=ON
+        -DENABLE_OBJECT_STREAM=ON
+        -DFLOATING_POINT_EXCEPTIONS_ENABLED=ON
         ${FEATURE_OPTIONS}
     OPTIONS_RELEASE
         -DGENERATE_DEBUG_SYMBOLS=OFF
@@ -55,25 +61,26 @@ vcpkg_fixup_pkgconfig()
 file(REMOVE_RECURSE "${CURRENT_PACKAGES_DIR}/debug/include")
 vcpkg_cmake_config_fixup(PACKAGE_NAME Jolt CONFIG_PATH "lib/cmake/Jolt")
 
+set(direct_definitions JPH_USE_CPU_COMPUTE JPH_OBJECT_STREAM)
 if(VCPKG_LIBRARY_LINKAGE STREQUAL "dynamic")
-    vcpkg_replace_string(
-        "${CURRENT_PACKAGES_DIR}/include/Jolt/Core/Core.h"
-        "#pragma once"
-        [=[#pragma once
-
-#ifndef JPH_SHARED_LIBRARY
-#define JPH_SHARED_LIBRARY
-#endif
-#ifndef JPH_FLOATING_POINT_EXCEPTIONS_ENABLED
-#define JPH_FLOATING_POINT_EXCEPTIONS_ENABLED
-#endif
-#ifndef JPH_USE_CPU_COMPUTE
-#define JPH_USE_CPU_COMPUTE
-#endif
-#ifndef JPH_OBJECT_STREAM
-#define JPH_OBJECT_STREAM
-#endif]=]
-    )
+    list(APPEND direct_definitions JPH_SHARED_LIBRARY)
+endif()
+# Match the library compiler check in https://github.com/jrouwe/JoltPhysics/blob/cf16769bb0ede9c45d57d06068ff0689e9702f5c/Jolt/Jolt.cmake#L848-L851
+if(VCPKG_DETECTED_CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    list(APPEND direct_definitions JPH_FLOATING_POINT_EXCEPTIONS_ENABLED)
+endif()
+if("debugrenderer" IN_LIST FEATURES)
+    list(APPEND direct_definitions JPH_DEBUG_RENDERER)
+endif()
+if("profiler" IN_LIST FEATURES)
+    list(APPEND direct_definitions JPH_PROFILE_ENABLED)
 endif()
 
+set(core_preamble "#pragma once\n")
+foreach(definition IN LISTS direct_definitions)
+    string(APPEND core_preamble "\n#ifndef ${definition}\n#define ${definition}\n#endif")
+endforeach()
+vcpkg_replace_string("${CURRENT_PACKAGES_DIR}/include/Jolt/Core/Core.h" "#pragma once" "${core_preamble}")
+
+file(INSTALL "${CMAKE_CURRENT_LIST_DIR}/usage" DESTINATION "${CURRENT_PACKAGES_DIR}/share/${PORT}")
 vcpkg_install_copyright(FILE_LIST "${SOURCE_PATH}/LICENSE")

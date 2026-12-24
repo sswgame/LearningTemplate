@@ -218,7 +218,7 @@ namespace sw
             root._draw      = batchIndex;
             root._drawCount = static_cast<uint32>( listBatch.size() );
             root._flags     = ( batch._bAdditive == SW_TRUE ? Root::kFlagAdditive : 0u ) | ( batch._bRibbon == SW_TRUE ? Root::kFlagRibbon : 0u ) |
-                          ( static_cast<uint32>( batch._sprite._alignment ) << kRootFlagAlignmentShift );
+                              ( static_cast<uint32>( batch._sprite._alignment ) << kRootFlagAlignmentShift );
             // 정렬하는 방출기는 이 뷰의 순서 구간을 싣는다(첫 칸 + 1, 0 = 순서 없음). CPU 방출기는 게임 스레드가 정렬한 목록, GPU 방출기는 컴퓨트가 이번 프레임에 쓴 버퍼다
             // (정렬 일이 기록되지 않은 GPU 방출기는 옛 칸을 읽지 않게 순서 없이 그린다).
             const bool              bHasOrder = slot._order._first != constant::invalid_index::kUint32;

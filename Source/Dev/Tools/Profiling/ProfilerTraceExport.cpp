@@ -403,7 +403,7 @@ namespace sw
                     int64      wallMilliseconds     = 0;
                     int64      monotonicNanoseconds = 0;
                     const bool bClockRead           = other.readMember( "wallUnixMilliseconds", Requirement::Required, wallMilliseconds ) &&
-                                            other.readMember( "monotonicNanoseconds", Requirement::Required, monotonicNanoseconds );
+                                                      other.readMember( "monotonicNanoseconds", Requirement::Required, monotonicNanoseconds );
                     if ( bClockRead == false )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "has a clock header that is not integers" } );
                     // 단조 시계는 부팅부터라 벽시계(1970 부터)보다 작다. 범위를 보면 두 파일의 기점 차가 int64 안에 들어 곱 · 차가 넘치지 않는다.

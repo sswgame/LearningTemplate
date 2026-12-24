@@ -406,9 +406,9 @@ namespace sw
                             const float2      uv      = v0.getUV() * w0 + v1.getUV() * w1 + v2.getUV() * w2;
                             const float4      texture = sampleSurface( surface, uv._x, uv._y );
                             float4            color   = float4{ v0._arrColor[0] * w0 + v1._arrColor[0] * w1 + v2._arrColor[0] * w2, v0._arrColor[1] * w0 + v1._arrColor[1] * w1 + v2._arrColor[1] * w2,
-                                                   v0._arrColor[2] * w0 + v1._arrColor[2] * w1 + v2._arrColor[2] * w2, v0._arrColor[3] * w0 + v1._arrColor[3] * w1 + v2._arrColor[3] * w2 };
+                                                                v0._arrColor[2] * w0 + v1._arrColor[2] * w1 + v2._arrColor[2] * w2, v0._arrColor[3] * w0 + v1._arrColor[3] * w1 + v2._arrColor[3] * w2 };
                             color                     = float4{ color._x * texture._x * surface._baseColor._x, color._y * texture._y * surface._baseColor._y, color._z * texture._z * surface._baseColor._z,
-                                            color._w * texture._w * surface._baseColor._w };
+                                                                color._w * texture._w * surface._baseColor._w };
                             if ( surface._alphaCutoff > 0.0f && color._w < surface._alphaCutoff )
                                 continue;
                             float3 normal = ( v0.getNormal() * w0 + v1.getNormal() * w1 + v2.getNormal() * w2 ).normalizeOr( direction, MathUtil::kEpsilon );
@@ -1096,7 +1096,7 @@ namespace sw
                 const float3 faceTangent   = ( edge1 * dv2 - edge2 * dv1 ) / determinant;
                 const float3 faceBitangent = ( edge1 * du2 - edge2 * du1 ) / determinant;
                 const bool   bUsable       = MathUtil::isFinite( faceTangent.getLengthSquared() ) && faceTangent.getLengthSquared() > 0.0f &&
-                                     MathUtil::isFinite( faceBitangent.getLengthSquared() ) && faceBitangent.getLengthSquared() > 0.0f;
+                                             MathUtil::isFinite( faceBitangent.getLengthSquared() ) && faceBitangent.getLengthSquared() > 0.0f;
                 if ( bUsable == false )
                     continue;
                 const float3 unitTangent   = faceTangent / faceTangent.getLength();

@@ -56,7 +56,7 @@ namespace sw::editor
             return state;
         state._bActive = listObject[0]->isActiveSelf();
         state._bMixed  = step( static_cast<uint32>( listObject.size() ), computeValuesPerStep( 1 ), [&]( uint32 index )
-         { return listObject[index]->isActiveSelf() != state._bActive; } );
+        { return listObject[index]->isActiveSelf() != state._bActive; } );
         return state;
     }
 

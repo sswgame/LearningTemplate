@@ -142,7 +142,7 @@ namespace sw
 
         const bool bStanceCovers = ( _stance == DefenseStance::Standing && ( height == AttackHeight::High || height == AttackHeight::Mid ) ) ||
                                    ( _stance == DefenseStance::Crouching && height == AttackHeight::Low );
-        const bool bCovers = bStanceCovers && bFront && attack._bUnblockable == SW_FALSE && _brokenSpan.isActive() == false;
+        const bool bCovers       = bStanceCovers && bFront && attack._bUnblockable == SW_FALSE && _brokenSpan.isActive() == false;
 
         const bool         bJustAllowed = bFront && attack._bUnblockable == SW_FALSE && ( bCovers || rules._bJustGuardNeedsGuard == false );
         const TimingResult justGuard    = _sincePress.has_value() && bJustAllowed ? rules._justGuard.judge( 0.0f, pressTime ) : TimingResult{};

@@ -418,7 +418,7 @@ namespace sw::editor
         overlayDesc._rounding       = desc._rounding;
         overlayDesc._borderSize     = desc._borderSize;
         overlayDesc._flags          = EditorOverlayFlags::NoTitleBar | EditorOverlayFlags::NoResize |
-                             EditorOverlayFlags::NoMove | EditorOverlayFlags::NoSavedSettings;
+                                      EditorOverlayFlags::NoMove | EditorOverlayFlags::NoSavedSettings;
 
         const EditorStyleScope::Pushed colors = EditorStyleScope::pushDetached(
             {

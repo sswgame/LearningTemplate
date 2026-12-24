@@ -167,7 +167,7 @@ namespace sw
         StringBuilder<constant::buffer::kMax1024> namedArgument;
         const bool                                bBackendInArgs = std::any_of( input._listOriginalArgument.begin(), input._listOriginalArgument.end(),
                                                                                 [&]( const string& argument )
-                                       { return Rules::isBackendName( CommandLine::getArgumentName( argument ) ); } );
+        { return Rules::isBackendName( CommandLine::getArgumentName( argument ) ); } );
         if ( input._backendName.empty() == false && bBackendInArgs == false )
         {
             namedArgument.clear();

@@ -144,7 +144,7 @@ namespace sw
             return;
         const FrameRecord* pRecord       = _listRecord.find( static_cast<uint32>( frame ) );
         const bool         bMispredicted = pRecord != nullptr && pRecord->_listInput.size() == static_cast<size_t>( _playerCount ) &&
-                                   pRecord->_listInput[static_cast<size_t>( player )] != input;
+                                           pRecord->_listInput[static_cast<size_t>( player )] != input;
         if ( bMispredicted )
             _pendingRollbackFrame = _pendingRollbackFrame < 0 ? frame : MathUtil::min( _pendingRollbackFrame, frame );
     }

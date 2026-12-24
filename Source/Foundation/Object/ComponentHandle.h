@@ -97,7 +97,7 @@ namespace sw
 
         /** @brief 파생 타입 @p U 의 핸들에서 업캐스트합니다. 확인이 필요 없으므로 암시적입니다. */
         template <typename U, typename = std::enable_if_t<std::is_base_of_v<T, U> && std::is_same_v<T, U> == false>>
-        constexpr TComponentHandle( const TComponentHandle<U>& other ) noexcept // NOLINT(google-explicit-constructor): 업캐스트는 암시적이다
+        constexpr TComponentHandle( const TComponentHandle<U>& other ) noexcept // NOLINT(misc-explicit-constructor): 업캐스트는 암시적이다
             : _handle{ other.untyped() }
         {
         }

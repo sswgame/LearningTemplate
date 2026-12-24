@@ -117,7 +117,7 @@ namespace sw
     {
         const int32 waistY = GridTopology::floorToCoordinate( _position._y + _settings._height * 0.4f );
         _bInWater          = ( _waterBlock != kVoxelAirBlock &&
-                      world.getBlock( GridTopology::floorToCoordinate( _position._x ), waistY, GridTopology::floorToCoordinate( _position._z ) ) == _waterBlock )
+                               world.getBlock( GridTopology::floorToCoordinate( _position._x ), waistY, GridTopology::floorToCoordinate( _position._z ) ) == _waterBlock )
                                ? SW_TRUE
                                : SW_FALSE;
 

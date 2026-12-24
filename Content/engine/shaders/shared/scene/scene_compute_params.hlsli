@@ -41,11 +41,11 @@ struct GPUCullView
     float4   _lodView;     // xyz 눈 위치, w 투영 y 배율 ÷ 허용 오차 NDC(MeshLODSettings::computeErrorNDC). 허용 월드 오차 = 깊이 / w
     uint4    _lodControl;  // x 인스턴스 LOD 선택 켬 1 · 끔 0, y 전환 상태 비우기 1, z 이번 프레임의 전환 진행량(0 ~ 255, 0 이면 바로 바꾸고 상태 버퍼를 읽지 않는다),
                            // w 고운 쪽 여유(asfloat, MeshLODSettings::_refineHysteresis)
-    uint4  _cullPhase;     // x 0 한 단계 · 1 앞 단계(가려진 차례를 적는다) · 2 뒤 단계(적힌 차례만 다시 판정한다). gpu_cull.hlsl 머리말
-    uint4  _cullStats;     // x 1 이면 빠진 수를 센다(렌더 디버거가 켰을 때만), y 센 값을 적는 간접 인자 원소(GPUScene::getCullStatsArgumentIndex)
-    uint4  _segment;       // 슬롯 구간의 시작(GPUCullLayout): x 간접 인자 원소, y 가시 목록 칸, z LOD 전환 상태 칸
-    uint4  _visibility;    // x 이 행의 패스 비트(GPUInstance::Flag), y 이 행이 거르는 비트(GPUCullSlotVisibility::getViewBits — 카메라 행은 렌더 레이어, 그림자 행은 조명 채널). 둘 중 하나라도 인스턴스에 없으면 세지 않는다
-    float4 _sizeCull;      // x 화면 크기 문턱 ÷ 투영 y 배율: 경계 구 반지름 < x × 거리(원근은 눈까지, 직교는 _lodDepthRow.w)면 그리지 않는다(0 이면 끔). yzw 남음
+    uint4    _cullPhase;   // x 0 한 단계 · 1 앞 단계(가려진 차례를 적는다) · 2 뒤 단계(적힌 차례만 다시 판정한다). gpu_cull.hlsl 머리말
+    uint4    _cullStats;   // x 1 이면 빠진 수를 센다(렌더 디버거가 켰을 때만), y 센 값을 적는 간접 인자 원소(GPUScene::getCullStatsArgumentIndex)
+    uint4    _segment;     // 슬롯 구간의 시작(GPUCullLayout): x 간접 인자 원소, y 가시 목록 칸, z LOD 전환 상태 칸
+    uint4    _visibility;  // x 이 행의 패스 비트(GPUInstance::Flag), y 이 행이 거르는 비트(GPUCullSlotVisibility::getViewBits — 카메라 행은 렌더 레이어, 그림자 행은 조명 채널). 둘 중 하나라도 인스턴스에 없으면 세지 않는다
+    float4   _sizeCull;    // x 화면 크기 문턱 ÷ 투영 y 배율: 경계 구 반지름 < x × 거리(원근은 눈까지, 직교는 _lodDepthRow.w)면 그리지 않는다(0 이면 끔). yzw 남음
 };
 
 /** 컬링 디스패치 상수(gpu_cull.hlsl `CullParams`, b0). 앞 칸은 슬롯이 모두 같은 값(장면 크기)이고 뒤는 슬롯마다의 뷰 표다. */

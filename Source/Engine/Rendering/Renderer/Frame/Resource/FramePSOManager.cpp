@@ -445,7 +445,7 @@ namespace sw
             // 표에 기본 셰이더가 없는 종류(Fullscreen)는 패스가 고른 셰이더로 만든다 — 둘 다 없으면 검증이 로드 오류로 알렸다.
             const bool bHasShader = info.getDefaultShader() != nullptr || pass._shaderPath.empty() == false;
             const bool bSkipped   = bHasShader == false || info.isComputePass() || _impl->shouldCreatePassPSO( pass._type, caps ) == false ||
-                                  Impl::hasRenderTargetFormatSource( info, &pass ) == false;
+                                    Impl::hasRenderTargetFormatSource( info, &pass ) == false;
             if ( bSkipped )
                 continue;
             Impl::PassPSOJob job;

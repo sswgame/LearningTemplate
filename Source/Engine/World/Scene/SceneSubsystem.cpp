@@ -1208,7 +1208,7 @@ namespace sw
         const double3& sourceOrigin = pFrom->getWorldOrigin();
         const double3& targetOrigin = pTo->getWorldOrigin();
         const float3   originShift{ static_cast<float32>( sourceOrigin._x - targetOrigin._x ), static_cast<float32>( sourceOrigin._y - targetOrigin._y ),
-                                  static_cast<float32>( sourceOrigin._z - targetOrigin._z ) };
+                                    static_cast<float32>( sourceOrigin._z - targetOrigin._z ) };
 
         vector<uint64> listKept;
         for ( const uint64 rootID : _listPersistentObjectID )

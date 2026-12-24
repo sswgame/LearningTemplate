@@ -1279,7 +1279,7 @@ namespace sw
         // inertialization 중이면 남은 차이가 유닛마다 달라 묶음의 포즈와 같지 않다.
         const bool bInertializing = _inertializer.isActive() || _bInertializationPending == SW_TRUE;
         const bool bNotShareable  = bNotClip || bNextNotClip || bInertializing || _bCarryingOver == SW_TRUE || player.getCurrentLoopMode() != LoopMode::Loop || bLayered ||
-                                   hasSequencerOverride();
+                                    hasSequencerOverride();
         if ( bNotShareable )
             return false;
         outRequest._pClip             = static_cast<const AnimationClip*>( pPlaying );

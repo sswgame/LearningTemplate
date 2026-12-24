@@ -890,7 +890,7 @@ namespace sw
         WebGPUTimestampReadback&   readback = _arrTimestampReadback[ringSlot];
         readback._bQueued                   = SW_FALSE;
         const bool bNoResolve               = mask.any() == false || _timestampQuerySet == nullptr || _timestampResolveBuffer == nullptr || readback._buffer == nullptr ||
-                                _frameEncoder == nullptr;
+                                              _frameEncoder == nullptr;
         if ( bNoResolve )
             return;
         // 이 칸의 앞 프레임은 끝났고 그 결과는 beginFrame 이 읽었다(`collectTimestampReadback`) — 버퍼가 비어 있다.

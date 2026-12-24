@@ -8,7 +8,6 @@
 
 #include <acl/compression/compress.h>
 #include <acl/compression/track_array.h>
-#include <acl/compression/transform_error_metrics.h>
 #include <acl/core/iallocator.h>
 #include <acl/decompression/decompress.h>
 
@@ -108,7 +107,7 @@ namespace sw
             return false;
 
         ACLAllocator          allocator;
-        acl::track_array_qvvf listTrack( allocator, trackCount );
+        acl::track_array_vqvf listTrack( allocator, trackCount );
         for ( uint32 trackIndex = 0; trackIndex < trackCount; ++trackIndex )
         {
             acl::track_desc_transformf desc{};
@@ -118,7 +117,7 @@ namespace sw
             desc.precision      = settings._precision;
             desc.shell_distance = settings._shellDistance;
 
-            acl::track_qvvf track = acl::track_qvvf::make_reserve( desc, allocator, rawClip._sampleCount, rawClip._sampleRate );
+            acl::track_vqvf track = acl::track_vqvf::make_reserve( desc, allocator, rawClip._sampleCount, rawClip._sampleRate );
             for ( uint32 sampleIndex = 0; sampleIndex < rawClip._sampleCount; ++sampleIndex )
             {
                 const BoneTransform& transform = rawClip.getSample( sampleIndex, trackIndex );
@@ -126,14 +125,14 @@ namespace sw
                     rtm::quat_set( transform._rotation._x, transform._rotation._y, transform._rotation._z, transform._rotation._w ) );
                 const rtm::vector4f translation = rtm::vector_set( transform._translation._x, transform._translation._y, transform._translation._z );
                 const rtm::vector4f scale       = rtm::vector_set( transform._scale._x, transform._scale._y, transform._scale._z );
-                track[sampleIndex]              = rtm::qvv_set( rotation, translation, scale );
+                track[sampleIndex]              = rtm::vqv_set( rotation, translation, scale );
             }
             listTrack[trackIndex] = std::move( track );
         }
 
-        acl::qvvf_transform_error_metric errorMetric;
-        acl::compression_settings        compressionSettings = acl::get_default_compression_settings();
-        compressionSettings.error_metric                     = &errorMetric;
+        acl::compression_settings compressionSettings = acl::get_default_compression_settings();
+        // 런타임이 TRS(qvv)로 합성하므로 오차도 그 합성으로 잰다. 기본값 automatic 은 행렬 합성(vqmf)이다.
+        compressionSettings.transform_runtime_type = acl::transform_runtime_type_t::vqvf;
 
         acl::output_stats       stats;
         acl::compressed_tracks* pCompressed = nullptr;
@@ -156,7 +155,7 @@ namespace sw
         const acl::compressed_tracks* pTracks = findCompressedTracks( pBytes, byteCount );
         // 해시까지 본다(본문 전체를 한 번 읽는 비용이라 클립을 읽을 때 한 번만 한다). 변환 트랙이 아니면 아래 쓰개가 다른 꼴로 읽는다.
         const bool bTracksValid = pTracks != nullptr && pTracks->is_valid( true ).any() == false;
-        if ( bTracksValid == false || pTracks->get_track_type() != acl::track_type8::qvvf )
+        if ( bTracksValid == false || pTracks->get_track_type() != acl::track_type8::vqvf )
             return false;
         outTrackCount = pTracks->get_num_tracks();
         return true;

@@ -83,8 +83,8 @@ namespace sw
                 const string_view header          = DerivedDataCache::kEntryHeader;
                 uint64            descriptionSize = 0;
                 const bool        bHeaderValid    = text.size() >= kEntryHeaderSize && text.substr( 0, header.size() ) == header && text[kEntryHeaderSize - 1] == '\n' &&
-                                          Hash::tryParseText( text.substr( header.size() + 1, CharUtil::kMaxHexDigitCount ), descriptionSize ) &&
-                                          Hash::tryParseText( text.substr( kEntryHeaderSize - 1 - CharUtil::kMaxHexDigitCount, CharUtil::kMaxHexDigitCount ), outPayloadHash );
+                                                    Hash::tryParseText( text.substr( header.size() + 1, CharUtil::kMaxHexDigitCount ), descriptionSize ) &&
+                                                    Hash::tryParseText( text.substr( kEntryHeaderSize - 1 - CharUtil::kMaxHexDigitCount, CharUtil::kMaxHexDigitCount ), outPayloadHash );
                 if ( bHeaderValid == false )
                     return DerivedDataEntryState::InvalidFormat;
                 if ( descriptionSize != keyDescription.size() )
@@ -188,10 +188,10 @@ namespace sw
                 };
                 if ( isSameEntry() )
                     return true;
-                const string     head = makeEntryHead( keyDescription, payloadHash );
-                AtomicFileWriter writer;
-                const bool       bStaged = writer.open( path ).has_value() &&
-                                     writer.append( reinterpret_cast<const uint8*>( head.data() ), head.size() ).has_value() && appendPayload( writer );
+                const string         head = makeEntryHead( keyDescription, payloadHash );
+                AtomicFileWriter     writer;
+                const bool           bStaged         = writer.open( path ).has_value() &&
+                                                       writer.append( reinterpret_cast<const uint8*>( head.data() ), head.size() ).has_value() && appendPayload( writer );
                 const expected<void> committed       = bStaged ? writer.commit( FileFailureLog::Quiet )
                                                                : expected<void>{ unexpected( Error{ ErrorKind::ExternalFailure, "DDC entry was not staged", path.str() } ) };
                 const bool           bLostRace       = committed.has_value() == false && committed.error().kind() == ErrorKind::Conflict;

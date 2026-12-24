@@ -421,7 +421,7 @@ namespace sw
             {
                 const AdminRequest& request   = command._request;
                 const bool          bHasGrant = ContainerUtil::containsIf( request._listAttachment, []( const LedgerAssetAmount& attachment )
-                         { return attachment._amount > 0; } );
+                { return attachment._amount > 0; } );
                 switch ( command._method )
                 {
                     case AdminMethod::SetRole::kID:

@@ -1791,7 +1791,7 @@ namespace sw
         if ( bSolidPair && bOverlapPair == false )
         {
             JPH::CollisionEstimationResult estimate;
-            JPH::EstimateCollisionResponse( bodyA, bodyB, manifold, estimate, ioSettings.mCombinedFriction, ioSettings.mCombinedRestitution );
+            JPH::EstimateCollisionResponse( bodyA, bodyB, manifold, estimate, ioSettings );
             float32 impulse = 0.0f;
             for ( const float32 contactImpulse : estimate.mContactImpulse )
             {
@@ -2292,7 +2292,7 @@ namespace sw
         // 접촉 쌍은 바디를 다시 짓기 전에 사본으로 채우고, 모두 되돌린 뒤에만 바꿔 넣는다(`restoreSavedPairs` 는 지면 쌍을 비운다). 핸들은 다시 지어도 그대로라 지금 핸들로 채워도 된다.
         PhysicsContactTracker<PhysicsDimension3D> restoredTracker = _contactTracker;
         const bool                                bPairsRead      = restoredTracker.restoreSavedPairs( state._listPair, [&listLive, &listLiveIndex]( uint32 savedIndex, PhysicsContactBody& inoutBody )
-                                            {
+        {
             if ( savedIndex >= listLiveIndex.size() )
                 return false;
             const SimulationBody& live = listLive[listLiveIndex[savedIndex]];
@@ -3117,7 +3117,7 @@ namespace sw
                     continue;
                 const float32 projectedVelocity = ( movedVelocity - contact.mLinearVelocity ).Dot( contact.mContactNormal );
                 const float32 deltaVelocity     = -projectedVelocity * JoltPhysicsSceneInternal::kCharacterPushDamping -
-                                              MathUtil::min( contact.mDistance, 0.0f ) * JoltPhysicsSceneInternal::kCharacterPushPenetrationResolution / deltaTime;
+                                                  MathUtil::min( contact.mDistance, 0.0f ) * JoltPhysicsSceneInternal::kCharacterPushPenetrationResolution / deltaTime;
                 if ( deltaVelocity < 0.0f )
                     continue; // 떨어지는 중이다
                 JPH::Vec3 worldImpulse = JPH::Vec3::sZero();
@@ -3424,9 +3424,9 @@ namespace sw
         const JPH::RefConst<JPH::Shape> pShape = createJoltShape( span<const PhysicsShapeDesc3D>{ &shape, 1 }, hashed_string{}, false );
         if ( pShape == nullptr )
             return 0;
-        const JoltPhysicsSceneInternal::QueryFilters filters{ *this, findBodyID( filter._ignoreBody ), filter };
-        const JPH::RMat44                            transform = JPH::RMat44::sRotationTranslation( JoltUtil::toJolt( rotation ), JoltUtil::toJolt( position ) ) *
-                                      JPH::Mat44::sTranslation( pShape->GetCenterOfMass() );
+        const JoltPhysicsSceneInternal::QueryFilters              filters{ *this, findBodyID( filter._ignoreBody ), filter };
+        const JPH::RMat44                                         transform = JPH::RMat44::sRotationTranslation( JoltUtil::toJolt( rotation ), JoltUtil::toJolt( position ) ) *
+                                                                              JPH::Mat44::sTranslation( pShape->GetCenterOfMass() );
         JPH::CollideShapeSettings                                 settings;
         JPH::AllHitCollisionCollector<JPH::CollideShapeCollector> collector;
         _system.GetNarrowPhaseQuery().CollideShape( pShape.GetPtr(), JPH::Vec3::sReplicate( 1.0f ), transform, settings, JPH::RVec3::sZero(), collector,

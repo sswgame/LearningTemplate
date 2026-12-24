@@ -392,7 +392,7 @@ namespace sw
         {
             UniqueLock<shared_mutex> lock{ _mutex };
             const size_t             removedCount = VectorUtil::removeIf( _listProject, [scope]( const MountedProject& project )
-                        { return project._scope == scope; } );
+            { return project._scope == scope; } );
             if ( removedCount == 0 )
                 return;
             rebuildTablesLocked();

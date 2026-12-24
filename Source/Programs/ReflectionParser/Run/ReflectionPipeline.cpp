@@ -828,7 +828,7 @@ namespace sw
             TaskHandle          handle   = taskManager.emplaceTask(
                 "ParseHeader",
                 SW_DELEGATE_LAMBDA( TaskDelegate, [this, pPending, pPch, &errorCount]()
-                       {
+            {
                 if ( parseAndGenerate( *pPending, pPch ) == false )
                     errorCount.fetch_add( 1 );
             } ) );
@@ -875,7 +875,7 @@ namespace sw
             // 대소문자만 바뀐 폴더 이름(`GUI` → `GUI`)은 같은 파일이다 — Windows 에서는 옛 철자로도 exists 가 참이다.
             const AbsolutePath& recordedSource = record._manifest->_sourcePath;
             const bool          bOtherOwner    = recordedSource.empty() == false && recordedSource.isSamePath( inputFile ) == false &&
-                                     FileUtil::exists( recordedSource );
+                                                 FileUtil::exists( recordedSource );
             if ( bOtherOwner )
             {
                 SW_LOG_ERROR_ID( "ReflectionPipeline.GeneratedFileNameCollision", "Generated file name collision: '%#' and '%#' both generate '%#'. "
@@ -935,8 +935,8 @@ namespace sw
             manifest._listFlagEnum = std::move( listFlagEnum );
         const string sourceText = paths.isInline() ? generator.makeInlineText() : generator.makeSourceText();
         const bool   bWritten   = GeneratedFileUtil::writeIfChanged( paths._cppPath, sourceText ) &&
-                              ( paths.isInline() || GeneratedFileUtil::writeIfChanged( paths._editorMetadataPath, generator.makeEditorMetadataText() ) ) &&
-                              manifest.write( paths._manifestPath );
+                                  ( paths.isInline() || GeneratedFileUtil::writeIfChanged( paths._editorMetadataPath, generator.makeEditorMetadataText() ) ) &&
+                                  manifest.write( paths._manifestPath );
         if ( bWritten == false )
         {
             SW_LOG_ERROR_ID( "ReflectionPipeline.CodeGenerationFailed", "Code generation failed: %#", inputFile.str() );

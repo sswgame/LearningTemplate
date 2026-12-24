@@ -107,7 +107,7 @@ namespace sw
         const UnixMilliseconds now      = context._now;
         const uint64           callID   = call._callID;
         const bool             bFinding = _presenceFinds.findByAccount( targetID, leaderID, [this, leaderID, targetID, now, callID]( const AccountPresenceResult& result, PendingRequestEnd end )
-                    {
+        {
             const bool bLobbyGone = end == PendingRequestEnd::Cancelled || _pPartyLobby == nullptr;
             if ( bLobbyGone || result.isLookupFailed() )
             {
@@ -343,7 +343,7 @@ namespace sw
             const AccountID accountID = graceIt->first;
             graceIt                   = _mapAccountToGraceEnd.erase( graceIt );
             const bool bFinding       = _presenceFinds.findByAccount( accountID, accountID, [this, accountID]( const AccountPresenceResult& result, PendingRequestEnd end )
-                  { handleGracePresenceResult( accountID, result, end ); } );
+            { handleGracePresenceResult( accountID, result, end ); } );
             if ( bFinding == false )
                 _pPartyLobby->removeAccount( accountID ); // 서버가 한 대이고 돌아오지 않았다
         }

@@ -17,7 +17,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIVertexAttributeFormat.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
-#include <glad/glad.h>
+#include <glad/gl.h>
 
 namespace sw
 {

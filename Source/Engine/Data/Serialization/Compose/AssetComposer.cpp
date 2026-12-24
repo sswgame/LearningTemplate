@@ -362,7 +362,7 @@ namespace sw
                 const string_view parentName     = sourceParent.getName();
                 const uint32      sameNamed      = sourceParent.children( source.getName() ).count();
                 const bool        bTargetHasSame = ContainerUtil::containsIf( listTarget, [name]( const XMLNode& target )
-                       { return string_view( target.getName() ) == name; } );
+                { return string_view( target.getName() ) == name; } );
                 return sameNamed <= 1u && bTargetHasSame == false && StringUtil::startsWith( parentName, "_list" ) == false;
             }
 
@@ -450,7 +450,7 @@ namespace sw
                     SourceChild& entry = listSource.emplace_back();
                     entry._node        = child;
                     entry._bRemoved    = ContainerUtil::containsIf( listChildWhen, []( const When& when )
-                       { return when._bTrue == SW_TRUE && when._bRemove == SW_TRUE; } )
+                    { return when._bTrue == SW_TRUE && when._bRemove == SW_TRUE; } )
                                            ? SW_TRUE
                                            : SW_FALSE;
                 }

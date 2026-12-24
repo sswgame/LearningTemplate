@@ -4,7 +4,7 @@ Scripts/common/clang_format.py
 clang-format 을 찾고, 고정 버전이 없으면 설치합니다. 포맷을 돌리는 쪽과 설치하는 쪽이 같은 규칙을 쓰도록 한 곳에 둡니다.
 
 주의: 두 쪽이 규칙을 따로 들면 포맷하는 쪽이 toolchain 의 LLVM 경로나 PATH 를 버전 확인 없이 먼저 쓰게 된다 —
-toolchain 이 시스템 LLVM(21.x)을 가리키는 PC 는 고정 버전(`Tools/LLVM/bin`, 20.1.8)이 설치돼 있어도 다른 판으로 포맷한다.
+toolchain 이 시스템 LLVM(21.x)을 가리키는 PC 는 고정 버전(`Tools/LLVM/bin`, 23.1.8)이 설치돼 있어도 다른 판으로 포맷한다.
 그래서 고정본을 먼저 보는 규칙이 여기 하나뿐이고, `setup` 도 이 모듈을 부른다(`common` 은 `setup` 을 import 하지 않는다).
 
   resolve_clang_format()   포맷을 돌릴 clang-format — 고정본, 없으면 설치, 그래도 없으면 RuntimeError

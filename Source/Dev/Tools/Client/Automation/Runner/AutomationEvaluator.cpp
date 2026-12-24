@@ -454,7 +454,7 @@ namespace sw
         // 읽기가 통과했으니 등록이 있다. 측정값 표지를 칸에 실어 부모(백엔드별 실행)가 등록을 찾지 않고 가른다
         const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::findRegistrationForStep( step );
         AutomationRecord                   record{ context.getFrameIndex(), std::move( message ), AutomationStepArgsUtil::makeValueText( value ),
-                                 pRegistration != nullptr && pRegistration->_bMeasured };
+                                                   pRegistration != nullptr && pRegistration->_bMeasured };
         SW_LOG_INFO_ID( "Automation.Record", "[Scenario] record frame %# %#%# = %#", record._frame, record._watch, record._bMeasured ? " (measured)" : "", record._value );
         _listRecord.push_back( std::move( record ) );
     }
@@ -656,7 +656,7 @@ namespace sw
         // 골든은 처음 가리킨 단언의 것이다 — 같은 골든을 허용치를 바꿔 다시 대조하는 단언(업스케일한 장을 배율 1 골든에 견주기)은 대조만 하고 쓰지 않는다.
         // 기록 실행에서 뒤 단언이 잘린 그림으로 원본 골든을 덮었다(temporalupscale_native). 영역이 다르면 골든과 같은 화면이 아니라 견줄 수 없다.
         const auto owner       = std::find_if( _listReferencedGolden.begin(), _listReferencedGolden.end(), [&]( const ReferencedGolden& referenced )
-              { return referenced._goldenID == goldenID; } );
+        { return referenced._goldenID == goldenID; } );
         const bool bOwnsGolden = owner == _listReferencedGolden.end();
         const bool bRegionDiffers =
             bOwnsGolden == false && ( owner->_region._x0 != args._region._x0 || owner->_region._y0 != args._region._y0 || owner->_region._x1 != args._region._x1 || owner->_region._y1 != args._region._y1 );
@@ -807,7 +807,7 @@ namespace sw
         {
             const AbsolutePath writableImage = DevToolsAssetWriteAccess::toWritablePath( *imagePath );
             bWritten                         = FileUtil::writeFile( writableImage, listEncoded ).has_value() &&
-                       FileUtil::writeFile( DevToolsAssetWriteAccess::toWritablePath( *metaPath ), AutomationGoldenUtil::makeMetaText( meta ) ).has_value();
+                                               FileUtil::writeFile( DevToolsAssetWriteAccess::toWritablePath( *metaPath ), AutomationGoldenUtil::makeMetaText( meta ) ).has_value();
         }
         if ( bWritten == false )
         {

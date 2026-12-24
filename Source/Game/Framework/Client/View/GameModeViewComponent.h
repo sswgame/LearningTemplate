@@ -147,7 +147,7 @@ namespace sw
      */
     struct GameModeViewBinding
     {
-        using FindFunction   = GameModeComponent* (*)( GameObject& );
+        using FindFunction   = GameModeComponent* ( * )( GameObject& );
         using UpdateFunction = void ( * )( GameModeViewComponent&, GameObjectManager&, GameModeComponent& );
         using InputFunction  = void ( * )( GameModeViewComponent&, const GameModeInput&, GameModeComponent& );
 

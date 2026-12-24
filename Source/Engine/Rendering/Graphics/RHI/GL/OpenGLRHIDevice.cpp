@@ -239,7 +239,7 @@ namespace sw
                 continue;
             const OpenGLTextureRecord* pRecord                 = resolveTexture( key._arrColor[colorIndex] );
             const bool                 bInvalidColorAttachment = pRecord == nullptr || pRecord->_bDepthStencil != SW_FALSE || key._arrColorSlice[colorIndex] >= pRecord->_arraySize ||
-                                                 key._arrColorMip[colorIndex] >= pRecord->_mipLevels;
+                                                                 key._arrColorMip[colorIndex] >= pRecord->_mipLevels;
             if ( bInvalidColorAttachment )
                 return 0;
             arrColorSlice[attachedColors]    = key._arrColorSlice[colorIndex];
@@ -352,8 +352,8 @@ namespace sw
          *          나가고 화면만 비는 결함이 스모크의 `[Error]` 수로 드러납니다.
          *          알림(NOTIFICATION)은 드라이버 잡담("Buffer detailed info")이라 glDebugMessageControl 로 아예 끕니다.
          */
-        void APIENTRY onOpenGLDebugMessage( GLenum /*source*/, GLenum type, GLuint id, GLenum severity, GLsizei /*length*/, const GLchar* pMessage,
-                                            const void* /*pUserParam*/ )
+        void GLAPIENTRY onOpenGLDebugMessage( GLenum /*source*/, GLenum type, GLuint id, GLenum severity, GLsizei /*length*/, const GLchar* pMessage,
+                                              const void* /*pUserParam*/ )
         {
             if ( pMessage == nullptr || severity == GL_DEBUG_SEVERITY_NOTIFICATION )
                 return;
@@ -407,7 +407,7 @@ namespace sw
         _pHRC = contextHandles._pRenderContext;
         markInitPhase( "context" );
 
-        if ( gladLoadGL() != 0 )
+        if ( gladLoaderLoadGL() != 0 ) // opengl32 · libGL 을 직접 열어 함수를 읽는다. 실패하면 0 이다.
         {
             markInitPhase( "glad" );
             SW_LOG_INFO_ID( "OpenGL.OpenGLGladLoadedSuccessfully", "OpenGL glad Loaded Successfully." );
@@ -566,7 +566,7 @@ namespace sw
         }
         else
         {
-            SW_LOG_WARNING_ID( "OpenGL.GladLoadGLReturnedOpenGLDevice", "gladLoadGL returned 0, OpenGL device initialization failed" );
+            SW_LOG_WARNING_ID( "OpenGL.GladLoadGLReturnedOpenGLDevice", "gladLoaderLoadGL returned 0, OpenGL device initialization failed" );
             return false;
         }
 

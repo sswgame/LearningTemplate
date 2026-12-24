@@ -333,7 +333,7 @@ namespace sw
         // 적지 않은 칸이 채운 값으로 남아야 둘을 견줄 수 있다 — 덮어쓰기 읽기다.
         ValidationContext stateIssues( sourceName );
         const bool        bStateRead = XMLFields::overlayProperties( root, &overZeros, stateType, stateIssues, isOtherAttribute ) &&
-                                XMLFields::overlayProperties( root, &overOnes, stateType, stateIssues, isOtherAttribute );
+                                       XMLFields::overlayProperties( root, &overOnes, stateType, stateIssues, isOtherAttribute );
         (void)stateIssues.report();
         if ( bStateRead == false )
             return false;
@@ -459,8 +459,8 @@ namespace sw
             FixedRenderState& values           = stateOverride._values;
             FixedRenderState& written          = stateOverride._mask;
             const bool        bReservedWritten = ( written._stencilRef != 0 && ( values._stencilRef & kReserved ) != 0 ) ||
-                                          ( written._stencilReadMask != 0 && ( values._stencilReadMask & kReserved ) != 0 ) ||
-                                          ( written._stencilWriteMask != 0 && ( values._stencilWriteMask & kReserved ) != 0 );
+                                                 ( written._stencilReadMask != 0 && ( values._stencilReadMask & kReserved ) != 0 ) ||
+                                                 ( written._stencilWriteMask != 0 && ( values._stencilWriteMask & kReserved ) != 0 );
             if ( bReservedWritten )
             {
                 SW_LOG_ERROR_ID( "Material.StencilReservedBit", "%#: stencil bit %# is reserved for the engine silhouette passes - keep it out of stencilRef, stencilReadMask and stencilWriteMask", sourceName,

@@ -1352,8 +1352,8 @@ namespace sw::editor
                 }
                 AssetWriter            writer;
                 const bool             bBaked    = stage.has_value() && writer.save( *outFile, [&entry, &stage]( const AbsolutePath& writable )
-                               { return PoseRetargeter::bakeClipFile( stage->makeKey<PoseRetargeter>(), AssetID{ entry._retargetProfile },
-                                                                      AssetID{ entry._retargetSourceClip }, writable.str() ); } ) == AssetWriteResult::Written;
+                { return PoseRetargeter::bakeClipFile( stage->makeKey<PoseRetargeter>(), AssetID{ entry._retargetProfile },
+                                                       AssetID{ entry._retargetSourceClip }, writable.str() ); } ) == AssetWriteResult::Written;
                 const optional<string> bakedText = bBaked ? ModelImporterInternal::makeRetargetDigestText( *stage, *outFile ) : nullopt;
                 if ( bakedText.has_value() == false || writer.writeText( digestFile, *bakedText ) != AssetWriteResult::Written )
                 {

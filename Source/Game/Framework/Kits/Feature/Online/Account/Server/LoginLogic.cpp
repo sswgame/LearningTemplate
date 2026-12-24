@@ -796,11 +796,11 @@ namespace sw
         const LoginOperation operation  = input._operation;
         string               addressKey;
         const bool           bAccountKeysMade = nameKey.empty() ||
-                                      ( tryMakeLimitKey( LoginLogicInternal::kAccountKeyPrefix, LoginLogicInternal::kAccountKeyAddress, nameKey, input._attemptAccountKey ) &&
-                                        tryMakeLimitKey( LoginLogicInternal::kFamiliarAccountKeyPrefix, LoginLogicInternal::kAccountKeyAddress, nameKey, input._familiarAccountKey ) &&
-                                        tryMakeLimitKey( LoginLogicInternal::kFamiliarKeyPrefix, clientKey, nameKey, input._familiarKey ) );
-        const bool bKeysMade = tryMakeLimitKey( LoginLogicInternal::kPairKeyPrefix, clientKey, nameKey, input._attemptPairKey ) &&
-                               tryMakeLimitKey( LoginLogicInternal::kAddressKeyPrefix, clientKey, string_view{}, addressKey ) && bAccountKeysMade;
+                                                ( tryMakeLimitKey( LoginLogicInternal::kAccountKeyPrefix, LoginLogicInternal::kAccountKeyAddress, nameKey, input._attemptAccountKey ) &&
+                                                  tryMakeLimitKey( LoginLogicInternal::kFamiliarAccountKeyPrefix, LoginLogicInternal::kAccountKeyAddress, nameKey, input._familiarAccountKey ) &&
+                                                  tryMakeLimitKey( LoginLogicInternal::kFamiliarKeyPrefix, clientKey, nameKey, input._familiarKey ) );
+        const bool           bKeysMade        = tryMakeLimitKey( LoginLogicInternal::kPairKeyPrefix, clientKey, nameKey, input._attemptPairKey ) &&
+                                                tryMakeLimitKey( LoginLogicInternal::kAddressKeyPrefix, clientKey, string_view{}, addressKey ) && bAccountKeysMade;
         if ( bKeysMade == false )
         {
             input._credential._password.secureZero();

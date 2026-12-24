@@ -303,7 +303,7 @@ namespace sw
                     event._time                 = reader.readFloat32();
                     const float32 lengthSeconds = reader.readFloat32();
                     bValidNotifyLength          = bValidNotifyLength && lengthSeconds >= 0.0f &&
-                                         Duration::fromKeyUnit( lengthSeconds, constant::time::kNanosecondsPerSecond, event._duration );
+                                                  Duration::fromKeyUnit( lengthSeconds, constant::time::kNanosecondsPerSecond, event._duration );
                     staged._notifyTrack.addEvent( event );
                 }
             }
@@ -322,9 +322,9 @@ namespace sw
             // 본 LOD 마스크는 트랙 이름 수 길이이고 코덱은 블롭의 트랙 수만큼 읽는다. 다른 파일에서 온 블롭(모드 팩)이면 마스크 밖을 읽으므로 여기서 맞춘다.
             uint32     codecTrackCount = 0;
             const bool bTracksMatch    = pCodec != nullptr && pCodec->readTrackCount( staged.getCodecData(), staged._codecByteCount, codecTrackCount ) &&
-                                      codecTrackCount == staged._listTrackName.size();
-            const bool bRootInRange = constant::invalid_index::kInt32 <= staged._rootMotionTrack && staged._rootMotionTrack < static_cast<int32>( staged._listTrackName.size() );
-            const bool bValidHeader = durationSeconds >= 0.0f && Duration::fromKeyUnit( durationSeconds, constant::time::kNanosecondsPerSecond, staged._duration );
+                                         codecTrackCount == staged._listTrackName.size();
+            const bool bRootInRange    = constant::invalid_index::kInt32 <= staged._rootMotionTrack && staged._rootMotionTrack < static_cast<int32>( staged._listTrackName.size() );
+            const bool bValidHeader    = durationSeconds >= 0.0f && Duration::fromKeyUnit( durationSeconds, constant::time::kNanosecondsPerSecond, staged._duration );
             // 커브 평가(`AnimationClipCurve::evaluate`)는 키 시각이 오름차순이라고 믿는다. NaN 도 여기서 진다.
             bool bCurveTimesSorted = true;
             for ( const AnimationClipCurve& curve : staged._listCurve )

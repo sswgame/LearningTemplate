@@ -78,7 +78,7 @@ namespace sw::editor
         {
             const string& name      = listNode[nodeIndex]._name;
             const bool    bRepeated = std::any_of( listNode.begin(), listNode.begin() + static_cast<ptrdiff_t>( nodeIndex ), [&name]( const AnimationGraphNode& earlier )
-               { return earlier._name == name; } );
+            { return earlier._name == name; } );
             if ( bRepeated == false )
                 continue;
             listNode[nodeIndex]._name = EditorNaming::makeUnique( name, "", [&inoutGraph]( string_view candidate )

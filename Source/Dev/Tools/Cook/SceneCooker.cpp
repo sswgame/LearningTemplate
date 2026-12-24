@@ -264,7 +264,7 @@ namespace sw
             [[nodiscard]] static bool validatePlacement( const SceneEngineSubsystems& services, const SceneDocument& doc, const CookSourceFile& source, const ShippedRenderFeatureCheck& featureCheck )
             {
                 const bool bCheckLayers   = ContainerUtil::containsIf( doc._listSceneObjectNode, []( const SceneDocument::SceneObjectNode& sceneObject )
-                  { return sceneObject._listDataLayer.empty() == false; } );
+                { return sceneObject._listDataLayer.empty() == false; } );
                 const bool bCheckFeatures = featureCheck.shouldCheck( source.getAssetID() );
                 if ( bCheckLayers == false && bCheckFeatures == false )
                     return true;
@@ -355,7 +355,7 @@ namespace sw
                     return CookOutputResult::Skipped;
                 MeshAssetData data{};
                 const bool    bMeshBuilt = SceneCooker::packStaticMeshes( services, doc, scenePath.str() ) && SceneCellSplitter::split( services, doc, scenePath.str() ) &&
-                                        SceneHLODMeshCooker::buildMesh( services, doc, scenePath.str(), data );
+                                           SceneHLODMeshCooker::buildMesh( services, doc, scenePath.str(), data );
                 if ( bMeshBuilt == false )
                     return CookOutputResult::Failed;
                 if ( data._listSection.empty() )
@@ -563,7 +563,7 @@ namespace sw
                 const AbsolutePath sidePath   = cookedDir.join( sideID );
                 const CookJobDesc  sideDesc   = CookJobDesc::make( pTransform->_cooker, reflectionDigest );
                 const CookResult   sideResult = cookCache.cookFile( sideDesc, sideID, sidePath, [&]()
-                  { return mount.writeTransform( services, sideDesc, *pTransform, scenePath, sidePath ); } );
+                { return mount.writeTransform( services, sideDesc, *pTransform, scenePath, sidePath ); } );
                 inoutPass.addSideOutput( sideResult );
             }
 

@@ -54,7 +54,7 @@ namespace sw::editor
             {
                 const ImGuiPayload* pPeek       = ImGui::GetDragDropPayload();
                 const bool          bOurPayload = pPeek != nullptr && pPeek->IsDataType( EditorInputGUI::kPayloadTypeName ) &&
-                                         pPeek->DataSize == static_cast<int32>( sizeof( EditorDragPayload ) );
+                                                  pPeek->DataSize == static_cast<int32>( sizeof( EditorDragPayload ) );
                 if ( bOurPayload == false )
                     return false;
                 std::memcpy( &outPayload, pPeek->Data, sizeof( outPayload ) );

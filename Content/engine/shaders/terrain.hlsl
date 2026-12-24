@@ -173,11 +173,11 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     SurfaceFunction::blendByHeight8( weightLow, weightHigh, detailLow, detailHigh, material._terrainParams.z );
 
     // 4. 레이어 값 섞기. 0.5 가 중립 — 디테일 세기만큼 색을 0..2 배로 흔든다.
-    const float4 shadeLow  = lerp( float4( 1.0f, 1.0f, 1.0f, 1.0f ), detailLow * 2.0f, material._layerDetail );
-    const float4 shadeHigh = lerp( float4( 1.0f, 1.0f, 1.0f, 1.0f ), detailHigh * 2.0f, material._layerDetail1 );
-    float3       albedo    = material._layer0Color.rgb * shadeLow.x * weightLow.x + material._layer1Color.rgb * shadeLow.y * weightLow.y + material._layer2Color.rgb * shadeLow.z * weightLow.z +
-                    material._layer3Color.rgb * shadeLow.w * weightLow.w + material._layer4Color.rgb * shadeHigh.x * weightHigh.x + material._layer5Color.rgb * shadeHigh.y * weightHigh.y +
-                    material._layer6Color.rgb * shadeHigh.z * weightHigh.z + material._layer7Color.rgb * shadeHigh.w * weightHigh.w;
+    const float4 shadeLow     = lerp( float4( 1.0f, 1.0f, 1.0f, 1.0f ), detailLow * 2.0f, material._layerDetail );
+    const float4 shadeHigh    = lerp( float4( 1.0f, 1.0f, 1.0f, 1.0f ), detailHigh * 2.0f, material._layerDetail1 );
+    float3       albedo       = material._layer0Color.rgb * shadeLow.x * weightLow.x + material._layer1Color.rgb * shadeLow.y * weightLow.y + material._layer2Color.rgb * shadeLow.z * weightLow.z +
+                                material._layer3Color.rgb * shadeLow.w * weightLow.w + material._layer4Color.rgb * shadeHigh.x * weightHigh.x + material._layer5Color.rgb * shadeHigh.y * weightHigh.y +
+                                material._layer6Color.rgb * shadeHigh.z * weightHigh.z + material._layer7Color.rgb * shadeHigh.w * weightHigh.w;
     float        roughness    = dot( weightLow, material._layerRoughness ) + dot( weightHigh, material._layerRoughness1 );
     const float  porosity     = dot( weightLow, material._layerPorosity ) + dot( weightHigh, material._layerPorosity1 );
     const float  layerWet     = dot( weightLow, material._layerWetness ) + dot( weightHigh, material._layerWetness1 );

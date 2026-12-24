@@ -84,7 +84,7 @@ namespace sw
             TBase* _pBase;
 
             template <class TObject>
-            TypedSlot( TObject* pObject ) // NOLINT(google-explicit-constructor): 등록 함수가 메시 포인터를 그대로 받는다
+            TypedSlot( TObject* pObject ) // NOLINT(misc-explicit-constructor): 등록 함수가 메시 포인터를 그대로 받는다
                 : _pMesh{ pObject }
                 , _pBase{ pObject }
             {

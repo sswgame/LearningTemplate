@@ -125,7 +125,7 @@ namespace sw
     {
         const vector<SpawnEntryDef>& listEntry = _pTable->getEntries();
         const optional<int32>        index     = _random.pickWeightedIndex( listEntry, [this, &listEntry]( const SpawnEntryDef& entry )
-                   { return isEligible( static_cast<int32>( &entry - listEntry.data() ) ) ? entry._weight : 0.0f; } );
+        { return isEligible( static_cast<int32>( &entry - listEntry.data() ) ) ? entry._weight : 0.0f; } );
         _pendingIndex                          = index.has_value() ? *index : -1;
     }
 

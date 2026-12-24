@@ -1149,12 +1149,12 @@ namespace sw
             // 클리어 색은 텍스처가 받는 값(sRGB 로 적은 배경색은 풀린 값)이라야 같은 클리어 값끼리 나눈다.
             const bool   bUnordered = RenderGraphPassDesc::isUnorderedAccessAttachment( listPass, attachment._name, _pDevice != nullptr && _pDevice->supportsNativeBindlessSampling() );
             const uint64 descKey    = Hasher{}
-                                       .add( static_cast<uint32>( attachment._format ) )
-                                       .add( attachment._resolutionDivisor )
-                                       .add( static_cast<uint32>( attachment._resolutionSpace ) )
-                                       .add( bUnordered )
-                                       .add( attachment.getOps()._clearColor )
-                                       .finish();
+                                          .add( static_cast<uint32>( attachment._format ) )
+                                          .add( attachment._resolutionDivisor )
+                                          .add( static_cast<uint32>( attachment._resolutionSpace ) )
+                                          .add( bUnordered )
+                                          .add( attachment.getOps()._clearColor )
+                                          .finish();
             // 힙에 겹쳐 놓으려면 프레임의 첫 쓰기가 지우기여야 한다(앞 텍스처가 남긴 바이트가 내용이 된다) — RW(컴퓨트가 처음 쓴다)는 빼고 Clear 만 받는다.
             const uint8 bPlaceable  = attachment._loadOp == RHIRenderPassLoadOp::Clear && bUnordered == false ? 1 : 0;
             mapCandidateIndex[name] = listCandidate.size();
@@ -1295,7 +1295,7 @@ namespace sw
         const uint32 frameSlot        = GPUTimestampSlotLayout::findFramePassSlot( passIndex );
         const bool   bQueueComparable = pCmd == _pCmd || ( _pDevice != nullptr && _pDevice->isComputeQueueTimestampComparable() );
         const bool   bWriteGPUTime    = _pDevice != nullptr && bQueueComparable && _state._gpuPassTimeline.isRecording() && frameSlot != constant::invalid_index::kUint32 &&
-                                   ( frameSlot + 1u ) < _pDevice->getTimestampSlotCount();
+                                        ( frameSlot + 1u ) < _pDevice->getTimestampSlotCount();
         if ( bWriteGPUTime )
             timestampBeginSlot = frameSlot;
 #endif
@@ -1567,7 +1567,7 @@ namespace sw
             if ( isPassDisabledInView( passIndex ) == false )
                 continue;
             const bool bForwarded            = ContainerUtil::containsIf( listPass[passIndex]._listResolvedColorOutput, [&pool]( const RenderGraphPassDesc::ResolvedAttachment& output )
-                       { return pool.isForwarded( output._attachment ) && pool.resolveName( output._attachment ).empty() == false; } );
+            { return pool.isForwarded( output._attachment ) && pool.resolveName( output._attachment ).empty() == false; } );
             _listScratchPassState[passIndex] = bForwarded ? kForwarded : kOmitted;
         }
         if ( _state._graph.selectPlan( _listScratchPassState ) )
@@ -1785,7 +1785,7 @@ namespace sw
         // 정점 셰이더는 인스턴스 슬롯 ÷ 슬롯당 칸 수로 타일을 고른다 — 슬롯마다 가시 구간이 따로인 GPU 개수 길에서만 맞다(`GPUScene::fillSlotArgs`).
         const GPUScene& scene      = _state._gpuScene;
         const bool      bScenePath = isDrawMergeEnabled() && _framePassRecorder.isGPUCullingActive() && scene.isIndirectCountGPUFilled() &&
-                                _state._listShadowTileView.empty() == false && _state._shadowTileViews._srv != kInvalidDescriptorIndex;
+                                     _state._listShadowTileView.empty() == false && _state._shadowTileViews._srv != kInvalidDescriptorIndex;
         if ( bScenePath == false )
             return false;
         // 표를 선언하지 않은 셰이더(단계 저장 버퍼 한도 8 인 형식 — CookContract stage_storage_buffer_limit)는 타일을 고르지 못한다. 백엔드 이름 대신 리플렉션으로 본다. 배치 변형은 모두 같은 binding.hlsli 를 읽어 패스 셰이더와 같다.
@@ -2169,7 +2169,7 @@ namespace sw
         // 목록은 모든 슬롯이 나눠 쓰는 하나다. 슬롯의 구간은 간접 인자의 시작 인스턴스가 건너뛴다(`GPUScene::fillSlotArgs`), 칸 수는 모든 슬롯의 합이다.
         const RHIStructuredBuffer& cullVisible               = _state._gpuScene.getCullVisibleInstances();
         const bool                 bVisibleInstanceListReady = _framePassRecorder.isGPUCullingActive() != SW_FALSE && _state._gpuScene.isCullSlotReady( context._cullViewIndex ) &&
-                                               cullVisible._srv != kInvalidDescriptorIndex;
+                                                               cullVisible._srv != kInvalidDescriptorIndex;
         if ( bVisibleInstanceListReady )
         {
             context._resourceRegistry.registerBuffer( EngineStructuredBuffer::VisibleInstanceIDs, cullVisible._buffer, cullVisible._srv );
@@ -2454,9 +2454,9 @@ namespace sw
             // 다음 배치를 읽는 판정은 번호가 이어질 때만 한다
             if ( nextBatchIndex != batchIndex + groupCount )
                 return DrawGroup{ groupCount, DrawGroupBreak::NotContiguous };
-            const bool bNextExcluded = shouldDrawCasterBatch( state._casterFilter, state._batches[nextBatchIndex] ) == false ||
-                                       shouldDrawHighlightBatch( state._highlightStyleFilter, state._batches[nextBatchIndex] ) == false;
-            const DrawGroupBreak groupBreak = bNextExcluded ? DrawGroupBreak::Excluded : findDrawGroupBreak( state, batchIndex, nextBatchIndex );
+            const bool           bNextExcluded = shouldDrawCasterBatch( state._casterFilter, state._batches[nextBatchIndex] ) == false ||
+                                                 shouldDrawHighlightBatch( state._highlightStyleFilter, state._batches[nextBatchIndex] ) == false;
+            const DrawGroupBreak groupBreak    = bNextExcluded ? DrawGroupBreak::Excluded : findDrawGroupBreak( state, batchIndex, nextBatchIndex );
             if ( groupBreak != DrawGroupBreak::None )
                 return DrawGroup{ groupCount, groupBreak };
             ++groupCount;
@@ -2479,7 +2479,7 @@ namespace sw
             const GPUMeshBatch&        head             = inoutState._batches[batchIndex];
             const GPUMeshBatchBinding& headBinding      = inoutState._bindings[batchIndex];
             const bool                 bHeadNotDrawable = headBinding.hasGeometry() == false || head.hasDrawSlots() == false || shouldDrawBatchInPass( *inoutState._pMaterialFilter, head, headBinding ) == false ||
-                                          shouldDrawCasterBatch( inoutState._casterFilter, head ) == false || shouldDrawHighlightBatch( inoutState._highlightStyleFilter, head ) == false;
+                                                          shouldDrawCasterBatch( inoutState._casterFilter, head ) == false || shouldDrawHighlightBatch( inoutState._highlightStyleFilter, head ) == false;
             if ( bHeadNotDrawable )
             {
                 ++orderIndex;
@@ -3813,13 +3813,13 @@ namespace sw
         const hashed_string* pNormalTarget   = Internal::pickColorOutput( input._declaredColor, EngineTextureRole::GBufferNormal, 1, pAlbedoTarget );
         const hashed_string* pMaterialTarget = Internal::pickColorOutput( input._declaredColor, EngineTextureRole::GBufferMaterial, 2, pNormalTarget );
         // 화면 속도는 명세의 넷째 슬롯이다(GBufferLayout::kVelocitySlot — 셰이더 SV_TARGET3). 사용자 칸 · 장면 색(자체 발광)이 뒤를 잇는다(SV_TARGET4 · 5).
-        const hashed_string* pVelocityTarget = Internal::pickColorOutput( input._declaredColor, EngineTextureRole::Velocity, GBufferLayout::kVelocitySlot, pMaterialTarget );
-        const hashed_string* pCustomTarget   = Internal::pickColorOutput( input._declaredColor, EngineTextureRole::GBufferCustomData, GBufferLayout::kVelocitySlot + 1, pVelocityTarget );
-        const hashed_string* pSceneTarget    = Internal::pickColorOutput( input._declaredColor, EngineTextureRole::SourceColor, GBufferLayout::kVelocitySlot + 2, pCustomTarget );
-        const bool           bHasTargets     = pAlbedoTarget != nullptr && pNormalTarget != nullptr && findTransient( *pNormalTarget ) != nullptr &&
-                                 pMaterialTarget != nullptr && findTransient( *pMaterialTarget ) != nullptr && pVelocityTarget != nullptr && findTransient( *pVelocityTarget ) != nullptr &&
-                                 pCustomTarget != nullptr && findTransient( *pCustomTarget ) != nullptr && pSceneTarget != nullptr && findTransient( *pSceneTarget ) != nullptr;
-        const RHIPipelineStateHandle psoGBuffer = _psoManager.getPassPSO( input._passDesc );
+        const hashed_string*         pVelocityTarget = Internal::pickColorOutput( input._declaredColor, EngineTextureRole::Velocity, GBufferLayout::kVelocitySlot, pMaterialTarget );
+        const hashed_string*         pCustomTarget   = Internal::pickColorOutput( input._declaredColor, EngineTextureRole::GBufferCustomData, GBufferLayout::kVelocitySlot + 1, pVelocityTarget );
+        const hashed_string*         pSceneTarget    = Internal::pickColorOutput( input._declaredColor, EngineTextureRole::SourceColor, GBufferLayout::kVelocitySlot + 2, pCustomTarget );
+        const bool                   bHasTargets     = pAlbedoTarget != nullptr && pNormalTarget != nullptr && findTransient( *pNormalTarget ) != nullptr &&
+                                                       pMaterialTarget != nullptr && findTransient( *pMaterialTarget ) != nullptr && pVelocityTarget != nullptr && findTransient( *pVelocityTarget ) != nullptr &&
+                                                       pCustomTarget != nullptr && findTransient( *pCustomTarget ) != nullptr && pSceneTarget != nullptr && findTransient( *pSceneTarget ) != nullptr;
+        const RHIPipelineStateHandle psoGBuffer      = _psoManager.getPassPSO( input._passDesc );
         if ( bHasTargets == false || psoGBuffer == nullptr )
             return;
         const hashed_string&      albedoTarget = *pAlbedoTarget;
@@ -4179,7 +4179,7 @@ namespace sw
         const RHIPipelineStateHandle pso     = _psoManager.getPassPSO( input._passDesc );
         const LensFlareSpriteBuffer& sprites = _state._lensFlare;
         const bool                   bDraws  = pso != nullptr && sprites.getSpriteCount() > 0 && isRenderingExtraView() == false &&
-                            usesSceneEffects();
+                                               usesSceneEffects();
         if ( bDraws == false )
             return;
 

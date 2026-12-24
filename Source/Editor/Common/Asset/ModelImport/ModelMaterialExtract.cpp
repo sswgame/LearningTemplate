@@ -180,9 +180,9 @@ namespace sw::editor
             const Internal::PendingMaterial& pending = listPending[index];
             const string                     assetID = AssetPaths::toContentAssetID( contentRoot, pending._path.str() );
             bWritten                                 = transaction.setAside( pending._path ) && transaction.setAside( AssetMeta::makePath( pending._path ) ) &&
-                       FileUtil::ensureParentFolderExists( pending._path ).has_value() && rules.writeAssetText( pending._path, assetID, pending._text );
-            const optional<AssetGUID> guid = bWritten ? rules.readIdentity( pending._path, assetID ) : nullopt;
-            bWritten                       = guid.has_value();
+                                                       FileUtil::ensureParentFolderExists( pending._path ).has_value() && rules.writeAssetText( pending._path, assetID, pending._text );
+            const optional<AssetGUID> guid           = bWritten ? rules.readIdentity( pending._path, assetID ) : nullopt;
+            bWritten                                 = guid.has_value();
             if ( bWritten )
             {
                 AssetMaterialRemap remap;

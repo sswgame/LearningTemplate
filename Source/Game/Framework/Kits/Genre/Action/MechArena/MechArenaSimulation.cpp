@@ -618,7 +618,7 @@ namespace sw
                 const WeaponDef*     pWeapon     = slot._kind == MechWeaponKind::Shot ? _pWeaponCatalog->find( slot._weaponID ) : nullptr;
                 const ProjectileDef* pProjectile = pWeapon != nullptr ? _pProjectileCatalog->find( pWeapon->_projectileID.key() ) : nullptr;
                 const bool           bEquipped   = pProjectile == nullptr || pilot._listWeaponState[static_cast<size_t>( slotIndex )].equip(
-                                                                     *pWeapon, *pProjectile, pWeapon->_maxReserveAmmo, WorldSeed::makeFixed( mixMechArenaSeed( _settings._seed, pilotIndex, slotIndex ) ) );
+                                                                                 *pWeapon, *pProjectile, pWeapon->_maxReserveAmmo, WorldSeed::makeFixed( mixMechArenaSeed( _settings._seed, pilotIndex, slotIndex ) ) );
                 if ( bEquipped == false )
                     return false;
                 ++slotIndex;
@@ -858,7 +858,7 @@ namespace sw
         }
         const float32 finalDamage = damage * scale / MathUtil::max( 0.01f, computeModifier( victim, MechArenaSimulationInternal::getDefenseName() ) );
         float32       finalDown   = downValue * _pMechCatalog->getClassModifier( pVictimMech->_rangeClass ).getScale( Internal::getDownName() ) /
-                            MathUtil::max( 0.01f, computeModifier( victim, MechArenaSimulationInternal::getDownResistName() ) );
+                                    MathUtil::max( 0.01f, computeModifier( victim, MechArenaSimulationInternal::getDownResistName() ) );
         if ( bKnockdown )
             finalDown = MathUtil::max( finalDown, pVictimMech->_downMax ); // 눕히는 기술은 다운치를 한 번에 채운다
 

@@ -162,8 +162,8 @@ namespace sw
                     pModulus  = BN_bin2bn( publicKey._modulus.data(), static_cast<int32>( publicKey._modulus.size() ), nullptr );
                     pExponent = BN_bin2bn( publicKey._exponent.data(), static_cast<int32>( publicKey._exponent.size() ), nullptr );
                     bBuilt    = publicKey._modulus.empty() == false && publicKey._exponent.empty() == false && pModulus != nullptr && pExponent != nullptr &&
-                             OSSL_PARAM_BLD_push_BN( pBuilder, OSSL_PKEY_PARAM_RSA_N, pModulus ) == 1 &&
-                             OSSL_PARAM_BLD_push_BN( pBuilder, OSSL_PKEY_PARAM_RSA_E, pExponent ) == 1;
+                                OSSL_PARAM_BLD_push_BN( pBuilder, OSSL_PKEY_PARAM_RSA_N, pModulus ) == 1 &&
+                                OSSL_PARAM_BLD_push_BN( pBuilder, OSSL_PKEY_PARAM_RSA_E, pExponent ) == 1;
                 }
                 else
                 {
@@ -280,7 +280,7 @@ namespace sw
                 uint8      arrPoint[1 + kEcCoordinateSize * 2];
                 size_t     pointSize = 0;
                 const bool bRead     = EVP_PKEY_get_octet_string_param( pKey, OSSL_PKEY_PARAM_ENCODED_PUBLIC_KEY, arrPoint, sizeof( arrPoint ), &pointSize ) == 1 &&
-                                   pointSize == sizeof( arrPoint ) && arrPoint[0] == 0x04;
+                                       pointSize == sizeof( arrPoint ) && arrPoint[0] == 0x04;
                 if ( bRead == false )
                     return false;
                 outPublicKey._x.assign( arrPoint + 1, arrPoint + 1 + kEcCoordinateSize );
@@ -313,9 +313,13 @@ namespace sw
                 bMade = bMade && X509_gmtime_adj( X509_getm_notBefore( pCertificate ), -60 ) != nullptr &&
                         X509_gmtime_adj( X509_getm_notAfter( pCertificate ), static_cast<long>( validDays * constant::time::kSecondsPerDay ) ) != nullptr &&
                         X509_set_pubkey( pCertificate, pSubjectKey ) == 1;
-                X509_NAME* pName = bMade ? X509_get_subject_name( pCertificate ) : nullptr;
-                bMade            = bMade && X509_NAME_add_entry_by_txt( pName, "CN", MBSTRING_UTF8, reinterpret_cast<const uint8*>( pCommonName ), -1, -1, 0 ) == 1 &&
-                        X509_set_issuer_name( pCertificate, pIssuer == nullptr ? pName : X509_get_subject_name( pIssuer ) ) == 1;
+                // OpenSSL 4 의 `X509_get_subject_name` 은 const 라 이름을 따로 만들어 넣는다(`X509_set_subject_name` 은 복사한다).
+                X509_NAME* pName = bMade ? X509_NAME_new() : nullptr;
+                bMade            = bMade && pName != nullptr &&
+                                   X509_NAME_add_entry_by_txt( pName, "CN", MBSTRING_UTF8, reinterpret_cast<const uint8*>( pCommonName ), -1, -1, 0 ) == 1 &&
+                                   X509_set_subject_name( pCertificate, pName ) == 1 &&
+                                   X509_set_issuer_name( pCertificate, pIssuer == nullptr ? pName : X509_get_subject_name( pIssuer ) ) == 1;
+                X509_NAME_free( pName );
                 if ( bMade )
                 {
                     X509V3_CTX extensionContext{}; // db 는 0(X509V3_set_ctx_nodb 와 같다)
@@ -362,7 +366,7 @@ namespace sw
             {
                 const bool bReady = _pEncrypt != nullptr && _pDecrypt != nullptr && EVP_EncryptInit_ex( _pEncrypt, pCipher, nullptr, pKey, nullptr ) == 1 &&
                                     EVP_DecryptInit_ex( _pDecrypt, pCipher, nullptr, pKey, nullptr ) == 1;
-                _bValid = bReady ? SW_TRUE : SW_FALSE;
+                _bValid           = bReady ? SW_TRUE : SW_FALSE;
             }
             ~OpenSSLSealer() override
             {
@@ -380,10 +384,10 @@ namespace sw
                 int32      length      = 0;
                 int32      finalLength = 0;
                 const bool bSealed     = EVP_EncryptInit_ex( _pEncrypt, nullptr, nullptr, nullptr, pNonce ) == 1 &&
-                                     ( aadSize == 0 || EVP_EncryptUpdate( _pEncrypt, nullptr, &length, pAad, aadSize ) == 1 ) &&
-                                     ( plainSize == 0 || EVP_EncryptUpdate( _pEncrypt, pOut, &length, pPlain, plainSize ) == 1 ) &&
-                                     EVP_EncryptFinal_ex( _pEncrypt, pOut + ( plainSize == 0 ? 0 : length ), &finalLength ) == 1 &&
-                                     EVP_CIPHER_CTX_ctrl( _pEncrypt, EVP_CTRL_AEAD_GET_TAG, NetSecurityConstant::kAEADTagSize, pOut + plainSize ) == 1;
+                                         ( aadSize == 0 || EVP_EncryptUpdate( _pEncrypt, nullptr, &length, pAad, aadSize ) == 1 ) &&
+                                         ( plainSize == 0 || EVP_EncryptUpdate( _pEncrypt, pOut, &length, pPlain, plainSize ) == 1 ) &&
+                                         EVP_EncryptFinal_ex( _pEncrypt, pOut + ( plainSize == 0 ? 0 : length ), &finalLength ) == 1 &&
+                                         EVP_CIPHER_CTX_ctrl( _pEncrypt, EVP_CTRL_AEAD_GET_TAG, NetSecurityConstant::kAEADTagSize, pOut + plainSize ) == 1;
                 return bSealed;
             }
 
@@ -449,9 +453,12 @@ namespace sw
                 if ( serverName.empty() == false )
                 {
                     (void)SSL_set_tlsext_host_name( _pSSL, serverName.c_str() ); // SNI 는 알림일 뿐이다 — 실패해도 검증은 아래가 한다
-                    if ( SSL_set1_host( _pSSL, serverName.c_str() ) != 1 )       // 인증서 이름(SAN)이 같아야 검증이 통과한다 — 걸지 못하면 이름 검증 없이 잇지 않는다
+                    // 인증서 SAN 이 같아야 검증이 통과한다. IP 글자면 IP 로, 아니면 DNS 이름으로 걸고, 둘 다 못 걸면 이름 검증 없이 잇지 않는다.
+                    // 출처: https://docs.openssl.org/4.1/man3/SSL_set1_host/
+                    const bool bNameSet = SSL_set1_ipaddr( _pSSL, serverName.c_str() ) == 1 || SSL_set1_dnsname( _pSSL, serverName.c_str() ) == 1;
+                    if ( bNameSet == false )
                     {
-                        (void)fail( "SSL_set1_host failed" );
+                        (void)fail( "the expected server name could not be set on the TLS session" );
                         return;
                     }
                 }
@@ -712,7 +719,7 @@ namespace sw
         size_t     publicSize  = NetSecurityConstant::kX25519KeySize;
         size_t     privateSize = NetSecurityConstant::kX25519KeySize;
         const bool bExtracted  = EVP_PKEY_get_raw_public_key( pKey, outKeyPair._arrPublicKey, &publicSize ) == 1 &&
-                                EVP_PKEY_get_raw_private_key( pKey, outKeyPair._arrPrivateKey, &privateSize ) == 1;
+                                 EVP_PKEY_get_raw_private_key( pKey, outKeyPair._arrPrivateKey, &privateSize ) == 1;
         EVP_PKEY_free( pKey );
         return bExtracted;
     }
@@ -724,7 +731,7 @@ namespace sw
         EVP_PKEY_CTX* pContext = pPrivate != nullptr ? EVP_PKEY_CTX_new( pPrivate, nullptr ) : nullptr;
         size_t        size     = NetSecurityConstant::kX25519KeySize;
         bool          bDerived = pContext != nullptr && pPeer != nullptr && EVP_PKEY_derive_init( pContext ) == 1 && EVP_PKEY_derive_set_peer( pContext, pPeer ) == 1 &&
-                        EVP_PKEY_derive( pContext, pOutSecret, &size ) == 1 && size == static_cast<size_t>( NetSecurityConstant::kX25519KeySize );
+                                 EVP_PKEY_derive( pContext, pOutSecret, &size ) == 1 && size == static_cast<size_t>( NetSecurityConstant::kX25519KeySize );
         // 작은 차수 점(위조한 공개 키)이면 공유 비밀이 0 이다 — OpenSSL 은 이미 실패로 돌려주지만 한 번 더 본다.
         uint8 accumulated = 0;
         for ( int32 index = 0; bDerived && index < NetSecurityConstant::kX25519KeySize; ++index )
@@ -816,7 +823,7 @@ namespace sw
         const bool bServer  = settings._role == NetPeerRole::Server;
         SSL_CTX*   pContext = SSL_CTX_new( bServer ? TLS_server_method() : TLS_client_method() );
         bool       bReady   = pContext != nullptr && SSL_CTX_set_min_proto_version( pContext, Internal::toOpenSSLVersion( settings._minVersion ) ) == 1 &&
-                      SSL_CTX_set_max_proto_version( pContext, Internal::toOpenSSLVersion( settings._maxVersion ) ) == 1;
+                              SSL_CTX_set_max_proto_version( pContext, Internal::toOpenSSLVersion( settings._maxVersion ) ) == 1;
         // 쓸 수 없는 ALPN 이름을 받으면 컨텍스트를 만들지 않는다. ALPN 없이 서면 부르는 쪽이 청한 프로토콜 협상이 말없이 빠진다.
         string alpnWire = OpenSSLContext::makeALPNWire( settings._listALPNProtocol );
         bReady          = bReady && alpnWire.empty() == settings._listALPNProtocol.empty();
@@ -924,7 +931,7 @@ namespace sw
         const size_t  checkedSize = bRsa ? static_cast<size_t>( signatureSize ) : derSignatureBytes.size();
         EVP_MD_CTX*   pDigest     = EVP_MD_CTX_new();
         const bool    bVerified   = bStrongOk && bShapeOk && pDigest != nullptr && EVP_DigestVerifyInit( pDigest, nullptr, EVP_sha256(), nullptr, pKey ) == 1 &&
-                               EVP_DigestVerify( pDigest, pChecked, checkedSize, pData, static_cast<size_t>( dataSize ) ) == 1;
+                                    EVP_DigestVerify( pDigest, pChecked, checkedSize, pData, static_cast<size_t>( dataSize ) ) == 1;
         EVP_MD_CTX_free( pDigest );
         EVP_PKEY_free( pKey );
         ERR_clear_error(); // 틀린 서명은 정상 흐름이다 — 오류 큐를 남기지 않는다
@@ -957,12 +964,12 @@ namespace sw
             return false;
         BIO* pKeyBio = BIO_new_mem_buf( privateKeyPem.data(), static_cast<int32>( privateKeyPem.size() ) );
         // 콜백이 비면 OpenSSL 기본 콜백이 암호 걸린 키의 암호를 콘솔에서 물어 서버 스레드가 멈춘다. 암호 없는 콜백은 0 을 돌려 읽기를 실패시킨다
-        EVP_PKEY*   pKey       = pKeyBio != nullptr ? PEM_read_bio_PrivateKey( pKeyBio, nullptr, &Internal::providePassphrase, nullptr ) : nullptr;
-        const bool  bTypeOk    = pKey != nullptr && EVP_PKEY_is_a( pKey, algorithm == NetSignatureAlgorithm::RsaPkcs1SHA256 ? "RSA" : "EC" ) == 1;
-        EVP_MD_CTX* pDigest    = EVP_MD_CTX_new();
-        size_t      signedSize = 0;
-        bool        bSigned    = bTypeOk && pDigest != nullptr && EVP_DigestSignInit( pDigest, nullptr, EVP_sha256(), nullptr, pKey ) == 1 &&
-                       EVP_DigestSign( pDigest, nullptr, &signedSize, pData, static_cast<size_t>( dataSize ) ) == 1;
+        EVP_PKEY*     pKey       = pKeyBio != nullptr ? PEM_read_bio_PrivateKey( pKeyBio, nullptr, &Internal::providePassphrase, nullptr ) : nullptr;
+        const bool    bTypeOk    = pKey != nullptr && EVP_PKEY_is_a( pKey, algorithm == NetSignatureAlgorithm::RsaPkcs1SHA256 ? "RSA" : "EC" ) == 1;
+        EVP_MD_CTX*   pDigest    = EVP_MD_CTX_new();
+        size_t        signedSize = 0;
+        bool          bSigned    = bTypeOk && pDigest != nullptr && EVP_DigestSignInit( pDigest, nullptr, EVP_sha256(), nullptr, pKey ) == 1 &&
+                                   EVP_DigestSign( pDigest, nullptr, &signedSize, pData, static_cast<size_t>( dataSize ) ) == 1;
         vector<uint8> signature( signedSize, 0 );
         bSigned = bSigned && EVP_DigestSign( pDigest, signature.data(), &signedSize, pData, static_cast<size_t>( dataSize ) ) == 1;
         signature.resize( signedSize );

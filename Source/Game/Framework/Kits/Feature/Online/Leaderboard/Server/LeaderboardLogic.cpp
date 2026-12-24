@@ -510,7 +510,7 @@ namespace sw
                 // 누적 · 덮어쓰기는 다시 적용하면 값이 달라진다 — 멱등 기록이 재시도를 가린다(Best 는 다시 해도 같다)
                 const bool bRecorded = input._idempotencyKey.isValid() && ( input._update == LeaderboardUpdate::Sum || input._update == LeaderboardUpdate::Latest );
                 write._result        = ServiceCommitRunner::run<LeaderboardServiceResult>( connection, "Leaderboard.Write", [&]( ServiceCommitAttempt& attempt ) -> optional<LeaderboardServiceResult>
-                       {
+                {
                     if ( bRecorded )
                     {
                         const ServiceStoreResult replayed = findReplayedValue( attempt, input, write._finalValue );
@@ -543,7 +543,7 @@ namespace sw
                     if ( readResult == ServiceStoreResult::NotFound && input._expiryBase.has_value() ) // 계정 · 기간마다 한 번이다(같은 줄을 여럿이 쓰지 않는다)
                     {
                         transaction.put( LeaderboardLogic::getScoreExpiryTable(), ServiceTTLRule::makeTTLIndexKey( *input._expiryBase, input._key ),
-                                                ServiceRecord::kAnyVersion );
+                                         ServiceRecord::kAnyVersion );
                     }
                     ServiceStoreResult committed = ServiceStoreResult::Ok;
                     if ( bRecorded )
@@ -602,7 +602,7 @@ namespace sw
                 LeaderboardRead<LeaderboardStatsReply> read;
                 const bool                             bRead = readAccountPage<LeaderboardStatKey>( connection, LeaderboardLogic::getStatTable(), accountID, cursor, maxCount, read._value._nextCursor,
                                                                                                     [&]( string_view name, const ServiceRecord& record )
-                                            {
+                {
                     LeaderboardStat stat;
                     stat._name = string( name );
                     if ( LeaderboardLogicInternal::decodeScore( record, stat._value ) == false )
@@ -626,7 +626,7 @@ namespace sw
                 bool                                     bDecode = true;
                 const ServiceStoreResult                 listed  = ServiceRecordReader::visitAll( connection, LeaderboardLogic::getStatTable(), LeaderboardStatKey::makePrefix( accountID ),
                                                                                                   LeaderboardLimit::kMaxStatCount, [&]( const ServiceRecord& record )
-                                 {
+                {
                     LeaderboardStat stat;
                     AccountID       ownerID = kInvalidAccountID;
                     bDecode                 = LeaderboardStatKey::tryParse( record._key, ownerID, stat._name ) && LeaderboardLogicInternal::decodeScore( record, stat._value );
@@ -669,7 +669,7 @@ namespace sw
                 LeaderboardRead<LeaderboardAchievementsReply> read;
                 const bool                                    bRead = readAccountPage<LeaderboardAchievementKey>( connection, LeaderboardLogic::getAchievementTable(), accountID, cursor, maxCount, read._value._nextCursor,
                                                                                                                   [&]( string_view achievementID, const ServiceRecord& record )
-                                                   {
+                {
                     AchievementState achievement;
                     achievement._achievementID = string( achievementID );
                     int64 unlockedCount        = 0; // 업적 표는 점수 표와 같은 정수 값 레코드다
@@ -938,8 +938,8 @@ namespace sw
         // 보드 id 규칙(`[0-9a-z_]`)은 키 칸 글자(`ServiceKeySegment`) 안이다. 여기서 한 번 만들어 두면 키를 만드는 곳마다 실패 분기가 없다.
         const optional<ServiceKeySegment> keyID  = ServiceKeySegment::tryMake( definition._boardID );
         const bool                        bValid = keyID.has_value() && LeaderboardNameRule::isValidID( definition._boardID ) &&
-                            ( definition._sourceStat.empty() || LeaderboardNameRule::isValidID( definition._sourceStat ) ) &&
-                            definition._order < LeaderboardOrder::Count && definition._update < LeaderboardUpdate::Count && definition._reset < LeaderboardReset::Count;
+                                                   ( definition._sourceStat.empty() || LeaderboardNameRule::isValidID( definition._sourceStat ) ) &&
+                                                   definition._order < LeaderboardOrder::Count && definition._update < LeaderboardUpdate::Count && definition._reset < LeaderboardReset::Count;
         // 통계에 연결된 보드는 통계의 누적값을 받는다 — Sum 이면 누적값을 또 더해 부풀린다.
         const bool bSourceOk = definition._sourceStat.empty() || definition._update != LeaderboardUpdate::Sum;
         // 클라이언트 제출 보드는 위조를 감수하는 기록용이다 — 시즌 보상(발행)이 붙으면 위조한 순위가 화폐를 만든다.

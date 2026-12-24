@@ -343,9 +343,9 @@ namespace sw::editor
         const cgltf_size colorComponentCount = accessors._pColor != nullptr ? cgltf_num_components( accessors._pColor->type ) : 0;
         const bool       bSkinnedPrimitive   = pSkin != nullptr && accessors._pJoint != nullptr && accessors._pWeight != nullptr;
         const bool       bAttributesRead     = ModelImportUtil::unpackFloats( accessors._pPosition, 3, listPosition ) && unpackOptionalFloats( accessors._pNormal, 3, vertexCount, listNormal ) &&
-                                     unpackOptionalFloats( accessors._pUV, 2, vertexCount, listUV ) &&
-                                     unpackOptionalFloats( accessors._pColor, colorComponentCount, vertexCount, listColor ) &&
-                                     ( bSkinnedPrimitive == false || unpackOptionalFloats( accessors._pWeight, ModelImportUtil::kInfluenceCount, vertexCount, listWeight ) );
+                                               unpackOptionalFloats( accessors._pUV, 2, vertexCount, listUV ) &&
+                                               unpackOptionalFloats( accessors._pColor, colorComponentCount, vertexCount, listColor ) &&
+                                               ( bSkinnedPrimitive == false || unpackOptionalFloats( accessors._pWeight, ModelImportUtil::kInfluenceCount, vertexCount, listWeight ) );
         if ( bAttributesRead == false )
             return false;
 

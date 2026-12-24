@@ -496,7 +496,7 @@ namespace sw
         }
         _pAppearanceDatabase = make_unique<AppearanceDatabase>();
         const bool bLoaded   = loadRequiredData( AppearanceDatabase::kDataKind, [this]( const string& folder )
-          {
+        {
             if ( _pAppearanceDatabase->loadFromFolder( folder, *_pItemCatalog.get() ) == false )
             {
                 const ValidationContext& issues = _pAppearanceDatabase->getLoadIssues();

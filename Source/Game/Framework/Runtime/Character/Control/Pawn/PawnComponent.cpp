@@ -289,7 +289,7 @@ namespace sw
             return false;
         const float32 scale = PawnComponentInternal::kRotationOffsetUnitsPerRadian;
         outRotation         = float2{ static_cast<float32>( _requestedYawUnits.load( std::memory_order_relaxed ) ) / scale,
-                              static_cast<float32>( _requestedPitchUnits.load( std::memory_order_relaxed ) ) / scale };
+                                      static_cast<float32>( _requestedPitchUnits.load( std::memory_order_relaxed ) ) / scale };
         return true;
     }
 

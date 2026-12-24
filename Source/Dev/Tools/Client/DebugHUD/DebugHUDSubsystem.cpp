@@ -206,7 +206,7 @@ namespace sw
                 {
                     float32    opacity = 0.0f;
                     const bool bRead   = listArgument.size() >= 2 &&
-                                       DevCommandRegistrySubsystem::readFloatArgument( listArgument[1], DebugHUDSubsystem::kMinOpacity, DebugHUDSubsystem::kMaxOpacity, opacity );
+                                         DevCommandRegistrySubsystem::readFloatArgument( listArgument[1], DebugHUDSubsystem::kMinOpacity, DebugHUDSubsystem::kMaxOpacity, opacity );
                     if ( bRead == false )
                         return DevCommandFailure::invalidArguments();
                     pHUD->setOpacity( opacity );

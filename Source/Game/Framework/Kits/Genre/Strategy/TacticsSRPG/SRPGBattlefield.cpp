@@ -1008,9 +1008,9 @@ namespace sw
             ( defender._pDef->_armor + defender.computeStat( SRPGPilotStat::Defense ) ) * ( kPercent<int32> + ( pTerrain != nullptr ? pTerrain->_defenseBonus : 0 ) ) / kPercent<int32>;
         const int32 damage = MathUtil::max( settings._minimumDamage, attackPower - defensePower ) * MathUtil::max( 0, damagePercent ) / kPercent<int32>;
 
-        int32 hit = settings._baseHit + pWeapon->_hitBonus + attacker.computeStat( SRPGPilotStat::Reaction ) - defender.computeStat( SRPGPilotStat::Reaction ) +
-                    ( static_cast<int32>( defender._pDef->_size ) - static_cast<int32>( attacker._pDef->_size ) ) * settings._sizeHitStep - ( pTerrain != nullptr ? pTerrain->_evasionBonus : 0 ) -
-                    defender._pDef->_mobility - defender._dodge;
+        int32       hit  = settings._baseHit + pWeapon->_hitBonus + attacker.computeStat( SRPGPilotStat::Reaction ) - defender.computeStat( SRPGPilotStat::Reaction ) +
+                           ( static_cast<int32>( defender._pDef->_size ) - static_cast<int32>( attacker._pDef->_size ) ) * settings._sizeHitStep - ( pTerrain != nullptr ? pTerrain->_evasionBonus : 0 ) -
+                           defender._pDef->_mobility - defender._dodge;
         const int32 rise = computeHeight( attackerCell ) - computeHeight( defenderCell );
         if ( rise > 0 )
             hit += settings._heightHitBonus;
@@ -1049,7 +1049,7 @@ namespace sw
         const SRPGUnit* pAttacker = findUnit( attackerIndex );
         const SRPGUnit* pDefender = findUnit( defenderIndex );
         const bool      bTargetOk = pAttacker != nullptr && pDefender != nullptr && pAttacker->_bAlive == SW_TRUE && pDefender->_bAlive == SW_TRUE &&
-                               isHostileTeam( pAttacker->_team, pDefender->_team );
+                                    isHostileTeam( pAttacker->_team, pDefender->_team );
         if ( bTargetOk == false )
             return outForecast._status = SRPGWeaponStatus::InvalidTarget;
         outForecast._status = computeWeaponStatus( *pAttacker, weaponIndex, bAfterMove );
@@ -1091,7 +1091,7 @@ namespace sw
         {
             const SRPGWeaponDef& weapon  = *pDefender->_listWeapon[static_cast<size_t>( weaponIndex )];
             const bool           bUsable = weapon._bCounter == SW_TRUE && weapon.isMap() == false &&
-                                 computeWeaponStatus( *pDefender, weaponIndex, false ) == SRPGWeaponStatus::Ok;
+                                           computeWeaponStatus( *pDefender, weaponIndex, false ) == SRPGWeaponStatus::Ok;
             if ( bUsable == false || SRPGBattlefield::isInWeaponRange( weapon, pDefender->_cell, attackerCell ) == false )
                 continue;
             const int32 expected =

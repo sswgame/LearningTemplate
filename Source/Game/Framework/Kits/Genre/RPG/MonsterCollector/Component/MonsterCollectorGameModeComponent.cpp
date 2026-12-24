@@ -797,7 +797,7 @@ namespace sw
             return;
         const MonsterCollectorRun& run         = *_run;
         const bool                 bBattleOpen = run._battle.getResult() == MatchResult::Ongoing && run._battle.getParty( MonsterBattle::kPlayerTeam ).empty() == false &&
-                                 run._battle.getParty( MonsterBattle::kFoeTeam ).empty() == false;
+                                                 run._battle.getParty( MonsterBattle::kFoeTeam ).empty() == false;
         // 자리는 상태 칸이라 앞에서 읽혔다. 들판 밖 · NaN 은 들판 자르기를 망치니 고쳐 받지 않고 거절한다(걸음 몫은 그 칸의 코덱이 거절한다).
         const bool bInField        = AABB2D{ _walkSettings._min, _walkSettings._max }.contains( _playerPosition );
         const bool bPendingKnown   = _pendingMove.empty() || _pendingMonster < static_cast<int32>( run._storage.getParty().size() );

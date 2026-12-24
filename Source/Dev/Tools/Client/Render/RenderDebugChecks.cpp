@@ -314,7 +314,7 @@ namespace sw
                     RHITextureMipSpan layout{};
                     float4            value{};
                     const bool        bRead = RHITransferUtil::readbackTexture2DAndWait( device, target._texture, 0, 0, bytes, layout ) &&
-                                       RenderTargetReadback::readPixel( bytes, layout, target._format, bDepth, x, y, value );
+                                              RenderTargetReadback::readPixel( bytes, layout, target._format, bDepth, x, y, value );
                     if ( bRead == false )
                     {
                         SW_LOG_WARNING_ID( "GPUInspect.ReadFailed", "pixel %#,%#: '%#' could not be read back", x, y, target._name.c_str() );

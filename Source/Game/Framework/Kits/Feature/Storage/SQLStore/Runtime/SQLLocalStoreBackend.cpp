@@ -76,7 +76,7 @@ namespace sw
         const SQLValue  arrParam[3] = { SQLValue::makeText( slot ), SQLValue::makeBlob( envelopeBytes.data(), envelopeBytes.size() ),
                                         SQLValue::makeInt64( SQLLocalStoreBackendInternal::makeNow().count() ) };
         const SQLResult result      = _connection->execute( "INSERT INTO sw_local_slot ( slot, bytes, written_at_ms ) VALUES ( ?, ?, ? ) "
-                                                                 "ON CONFLICT ( slot ) DO UPDATE SET bytes = excluded.bytes, written_at_ms = excluded.written_at_ms",
+                                                            "ON CONFLICT ( slot ) DO UPDATE SET bytes = excluded.bytes, written_at_ms = excluded.written_at_ms",
                                                             arrParam, 3, nullptr );
         return result == SQLResult::Ok ? LocalStoreResult::Ok : LocalStoreResult::IOError;
     }

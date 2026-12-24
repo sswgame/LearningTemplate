@@ -62,7 +62,7 @@ namespace sw::editor
             const uint64 pointCount          = static_cast<uint64>( vertexCount ) * frameCount;
             const size_t payloadSize         = bytes.size() - kHeaderSize;
             const bool   bInvalidCacheHeader = vertexCount == 0 || frameCount == 0 || MathUtil::isFinite( fps ) == false || fps <= 0.0f ||
-                                             payloadSize % sizeof( float3 ) != 0 || payloadSize / sizeof( float3 ) != pointCount;
+                                               payloadSize % sizeof( float3 ) != 0 || payloadSize / sizeof( float3 ) != pointCount;
             if ( bInvalidCacheHeader )
                 return false;
             outData._listFramePosition.resize( static_cast<size_t>( pointCount ) );

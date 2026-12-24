@@ -1833,7 +1833,7 @@ namespace sw
         GPUTransparentSorter::computeViewTailSlots( vector_reference<const uint32>( *pOrder->_pListRank ), pOrder->_tailBase, _state._gpuScene.getTransparentBatches(), _listScratchTailSlot );
         const uint32 instanceCount = pOrder->_tailBase + tailCount;
         const bool   bSameContent  = view._instanceSlotStream.isValid() && view._listInstanceSlot.size() == instanceCount &&
-                                  Memory::compare( view._listInstanceSlot.data() + pOrder->_tailBase, _listScratchTailSlot.data(), tailCount * sizeof( uint32 ) ) == 0;
+                                     Memory::compare( view._listInstanceSlot.data() + pOrder->_tailBase, _listScratchTailSlot.data(), tailCount * sizeof( uint32 ) ) == 0;
         if ( bSameContent == false )
         {
             // 수가 같으면 버퍼를 그대로 두고 내용만 덮는다 — 카메라가 도는 동안 뷰마다 · 프레임마다 버퍼를 새로 만들지 않는다.
@@ -2012,7 +2012,7 @@ namespace sw
             constexpr uint32 kStride   = static_cast<uint32>( sizeof( float4x4 ) );
             const uint32     count     = static_cast<uint32>( state._listShadowTileView.size() );
             const bool       bUploaded = state._shadowTileViews.ensureCapacity( &phase.getDevice(), kStride, count, kRHIStructuredReadUsage, true, false, nullptr ) &&
-                                   state._shadowTileViews.upload( phase, state._listShadowTileView.data(), count * kStride ) == RHISubmitResult::Accepted;
+                                         state._shadowTileViews.upload( phase, state._listShadowTileView.data(), count * kStride ) == RHISubmitResult::Accepted;
             // 못 올린 프레임은 표 없이 타일마다 따로 그린다(그림은 같다).
             if ( bUploaded == false )
                 state._listShadowTileView.clear();
@@ -2064,7 +2064,7 @@ namespace sw
             // 가닥 머리카락 PSO 는 불투명 패스 PSO 의 서술 위에 짓는다(디퍼드는 ForwardOnlyOpaque).
             RHIPipelineStateDesc opaqueDesc{};
             const bool           bHasOpaqueDesc = renderer._psoManager.getCache().findDesc( renderer._psoManager.getEnginePSO( RenderPassKind::ForwardOpaque ), opaqueDesc ) ||
-                                        renderer._psoManager.getCache().findDesc( renderer._psoManager.getEnginePSO( RenderPassKind::ForwardOnlyOpaque ), opaqueDesc );
+                                                  renderer._psoManager.getCache().findDesc( renderer._psoManager.getEnginePSO( RenderPassKind::ForwardOnlyOpaque ), opaqueDesc );
             if ( bHasOpaqueDesc )
                 inoutListDesc.push_back( StrandHairRenderer::makePSODesc( opaqueDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderStrandHair.get() ) );
             for ( const RenderGraphPassDesc& pass : renderer._pipelineResource.getDesc()._listPass )

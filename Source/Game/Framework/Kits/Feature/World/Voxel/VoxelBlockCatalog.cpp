@@ -111,7 +111,7 @@ namespace sw
         {
             const bool bSame = catalog.validateAtlasGrid( pOpaqueGrid != nullptr ? *pOpaqueGrid : float4{}, materialName ) &&
                                catalog.validateAtlasGrid( pWaterGrid != nullptr ? *pWaterGrid : float4{}, materialName );
-            _state = bSame ? State::Matches : State::Differs;
+            _state           = bSame ? State::Matches : State::Differs;
         }
         return canDraw();
     }

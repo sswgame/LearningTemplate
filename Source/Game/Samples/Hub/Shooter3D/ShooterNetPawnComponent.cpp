@@ -520,7 +520,7 @@ namespace sw
         // 세션 역할만 보면 티켓을 요구하지 않는 설정의 매치 서버가 아무 연결에나 배정받은 사람의 몸을 넘긴다. 매칭 없는 서버(개발 접속 · 한 프로세스 재생)는 붙은 차례다.
         const bool bAccountRequired = ShooterNetPawnComponentInternal::findOptionalKit<IMatchBackfillSink>( game::findSubsystem<IServerKitLocator>() ) != nullptr;
         bool       bArenaEmpty      = VectorUtil::findIf( _listServerPawn, []( const ServerPawn& pawn )
-                   { return pawn._connectionID >= 0; } ) == nullptr;
+        { return pawn._connectionID >= 0; } ) == nullptr;
         _listConnectionScratch.clear();
         peers.collectInWorld( _listConnectionScratch ); // 씬을 읽는 중인 연결의 몸은 아직 세우지 않는다 — 조종할 사람이 없다
         for ( const int32 connectionID : _listConnectionScratch )
@@ -1262,7 +1262,7 @@ namespace sw
                 pose._yaw  = MathUtil::wrapAngle( pose._yaw + floorYaw );
             }
             RemotePawn* const pRemote      = &_remotePawnTable.acquire( netObjectID, [pSelf, &manager]( RemotePawn& added )
-                 {
+            {
                 added._object = pSelf->spawnBodyObject( manager, "RemotePlayerBody" );
                 if ( GameObject* const pBody = manager.resolveGameObject( added._object ) )
                     pBody->setTransient( true ); // 받은 복제에서 다시 세운다
@@ -1415,7 +1415,7 @@ namespace sw
                 const ShooterEnemyView* pView   = VectorUtil::findBy<&ShooterEnemyView::_netObjectID>( pGameMode->getEnemyViews(), past._netObjectID );
                 const GameObject*       pObject = pView != nullptr ? manager.resolveGameObject( pView->_object ) : nullptr;
                 const bool              bMissed = pObject == nullptr || past.mayIntersect( absoluteRay, maxDistance ) == false ||
-                                     raycastRewoundBodies( manager, *pObject, past, ray, maxDistance, layerMask, _listRewindCastScratch, hit ) == false;
+                                                  raycastRewoundBodies( manager, *pObject, past, ray, maxDistance, layerMask, _listRewindCastScratch, hit ) == false;
                 if ( bMissed )
                     continue;
             }

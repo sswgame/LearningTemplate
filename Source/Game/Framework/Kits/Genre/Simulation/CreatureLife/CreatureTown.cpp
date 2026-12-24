@@ -524,7 +524,7 @@ namespace sw
             {
                 const HabitatInstance& old                = _listHabitat[oldIndex];
                 const bool             bMatchesOldHabitat = listKept[oldIndex] == SW_FALSE && old._habitatID == match._habitatID && old._rotation == match._rotation && old._origin._x == match._origin._x &&
-                                                old._origin._y == match._origin._y;
+                                                            old._origin._y == match._origin._y;
                 if ( bMatchesOldHabitat )
                 {
                     match._id          = old._id;

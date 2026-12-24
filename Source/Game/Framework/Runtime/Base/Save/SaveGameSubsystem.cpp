@@ -264,7 +264,7 @@ namespace sw
         _pendingSlotRestore = PendingSlotRestore{ slot, std::move( bytes ), sessionTravel, onApplied };
         // 미니게임 밖의 세이브는 장치 밖 이동이다 — 켜진 미니게임이 있으면 흐름이 비운다.
         const GameSceneSubsystem::SceneLoadedFunction onLoaded   = SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneLoadedFunction, [this, sessionTravel]( Scene* pScene )
-          { onSaveSceneLoaded( pScene, sessionTravel ); } );
+        { onSaveSceneLoaded( pScene, sessionTravel ); } );
         const bool                                    bRequested = listFrame.empty() ? sceneFlow.requestSceneThen( savedSceneID, onLoaded, sessionTravel )
                                                                                      : minigameFlow.travelToSavedMinigame( std::move( listFrame ), savedSceneID, onLoaded, sessionTravel );
         if ( bRequested == false )

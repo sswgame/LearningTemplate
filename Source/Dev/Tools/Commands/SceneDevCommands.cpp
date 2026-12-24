@@ -101,8 +101,8 @@ namespace sw
                 SceneSubLevelSubsystem::Placement placement{};
                 float32                           yawDegrees{ 0.0f };
                 const bool                        bParsed = listArgument[0] == "add" && ( listArgument.size() == 6 || listArgument.size() == 7 ) &&
-                                     DevCommandRegistrySubsystem::readFloat3Argument( listArgument, 3, placement._position ) &&
-                                     ( listArgument.size() == 6 || StringUtil::parseFloat( listArgument[6], yawDegrees ) );
+                                                            DevCommandRegistrySubsystem::readFloat3Argument( listArgument, 3, placement._position ) &&
+                                                            ( listArgument.size() == 6 || StringUtil::parseFloat( listArgument[6], yawDegrees ) );
                 if ( bParsed == false )
                     return DevCommandFailure::invalidArguments();
                 placement._rotation._y = yawDegrees * MathUtil::kDegreeToRadian;

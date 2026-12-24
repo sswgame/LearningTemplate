@@ -335,7 +335,7 @@ namespace sw::editor
         const ComparableDiskPath selectedFolder       = PathText::makeComparableDiskPath( _selectedFolderAbs.str() );
         const string             gamePacksFolder      = findAssetFile( constant::path::kGamePack ).str();
         const bool               bSelectedIsUnderRoot = ContainerUtil::containsIf( _listRoot, [&]( const ContentBrowserRoot& root )
-                      { return selectedFolder.isAtOrUnderComponent( PathText::makeComparableDiskPath( root._absolutePath.str() ) ); } );
+        { return selectedFolder.isAtOrUnderComponent( PathText::makeComparableDiskPath( root._absolutePath.str() ) ); } );
         const bool               bInHiddenGamePack =
             bSelectedIsUnderRoot == false && gamePacksFolder.empty() == false && selectedFolder.isAtOrUnderComponent( PathText::makeComparableDiskPath( gamePacksFolder ) );
         const bool bNeedsRoot = selectedFolder.empty() || bInHiddenGamePack;
@@ -459,7 +459,7 @@ namespace sw::editor
         ContentBrowserVisibleCache& cache              = _visibleCache;
         const uint32                registryGeneration = EditorAssetTypeRegistry::getGeneration();
         const bool                  bSameInput         = cache._inputRevision == _visibleInputRevision && cache._typeRevision == _typeFilter.getRevision() && cache._registryGeneration == registryGeneration &&
-                                ( string_view{ cache._searchText } == searchText );
+                                                         ( string_view{ cache._searchText } == searchText );
         if ( bSameInput )
             return cache._listVisible;
         cache._inputRevision                      = _visibleInputRevision;

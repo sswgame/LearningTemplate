@@ -622,7 +622,7 @@ namespace sw
                     void* const pInstance    = _instance.get();
                     void* const pPropPointer = prop.getRawPointer( pInstance );
                     const bool  entered      = tryNameOrAlias( prop, [&]( const utf8* pName )
-                          {
+                    {
                         return _backend.pushChild( pName );
                     } );
                     if ( entered == false )
@@ -651,7 +651,7 @@ namespace sw
                     void* const pInstance    = _instance.get();
                     void* const pPropPointer = prop.getRawPointer( pInstance );
                     const bool  entered      = tryNameOrAlias( prop, [&]( const utf8* pName )
-                          {
+                    {
                         return _backend.pushChild( pName );
                     } );
                     if ( entered == false )
@@ -671,7 +671,7 @@ namespace sw
                     void* const pPropPointer = prop.getRawPointer( pInstance );
                     string      stringValue;
                     const bool  readOk = tryNameOrAlias( prop, [&]( const utf8* pName )
-                     {
+                    {
                         return _backend.readAttribute( pName, stringValue );
                     } );
                     if ( readOk == false )

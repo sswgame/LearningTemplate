@@ -229,7 +229,7 @@ namespace sw
             {
                 const GameObjectHandle target = pTarget->getHandle();
                 const bool             bHeld  = ContainerUtil::containsIf( listHeld, [moduleIndex, target]( const ModuleTarget& held )
-                             { return held._module == moduleIndex && held._target == target; } );
+                { return held._module == moduleIndex && held._target == target; } );
                 if ( bHeld )
                     continue;
                 ModuleTarget entered;

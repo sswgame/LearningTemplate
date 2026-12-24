@@ -1630,7 +1630,7 @@ namespace sw
                 {
                     const RTSUnit* pOther       = findUnit( otherID );
                     const bool     bFreeMineral = pOther != nullptr && pOther != pTarget && pOther->isResource() &&
-                                              pOther->_pDef->_resource == pTarget->_pDef->_resource && pOther->_pDef->_bNeedsExtractor == false && findUnit( pOther->_harvester ) == nullptr;
+                                                  pOther->_pDef->_resource == pTarget->_pDef->_resource && pOther->_pDef->_bNeedsExtractor == false && findUnit( pOther->_harvester ) == nullptr;
                     if ( bFreeMineral )
                     {
                         order._targetUnit = otherID;

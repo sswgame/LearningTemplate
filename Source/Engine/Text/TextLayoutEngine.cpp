@@ -481,11 +481,11 @@ namespace sw
             /** @brief 4) 정렬: 상자 너비는 maxWidth 이다(무한이면 가장 넓은 줄). Start 와 End 는 문단 방향을 따른다(RTL 이면 Start 가 오른쪽). */
             static void alignLines( const TextLayoutStyle& style, float32 maxWidth, float32 maxLineWidth, uint8 paragraphLevel, TextLayoutResult& inoutResult )
             {
-                const float32 boxWidth   = maxWidth > 0.0f ? maxWidth : maxLineWidth;
-                const bool    bRightPara = TextBidi::isRightToLeftLevel( paragraphLevel );
-                const bool    bCenter    = style._alignment == TextAlignment::Center;
-                const bool    bEnd       = style._alignment == TextAlignment::Right || ( style._alignment == TextAlignment::End && bRightPara == false ) ||
-                                  ( style._alignment == TextAlignment::Start && bRightPara );
+                const float32 boxWidth    = maxWidth > 0.0f ? maxWidth : maxLineWidth;
+                const bool    bRightPara  = TextBidi::isRightToLeftLevel( paragraphLevel );
+                const bool    bCenter     = style._alignment == TextAlignment::Center;
+                const bool    bEnd        = style._alignment == TextAlignment::Right || ( style._alignment == TextAlignment::End && bRightPara == false ) ||
+                                            ( style._alignment == TextAlignment::Start && bRightPara );
                 const float32 alignFactor = bCenter ? 0.5f : ( bEnd ? 1.0f : 0.0f );
                 if ( alignFactor == 0.0f )
                     return;
@@ -654,7 +654,7 @@ namespace sw
         const uint32 glyphCount = static_cast<uint32>( _listShapedScratch.size() );
         resolveGlyphLevels( text, style._paragraphDirection );
         const bool                 bReorder       = ContainerUtil::containsIf( _listGlyphLevelScratch, []( uint8 level )
-                              { return level != 0; } ); // 모두 0 이면 줄 안 재배열을 건너뛴다
+        { return level != 0; } ); // 모두 0 이면 줄 안 재배열을 건너뛴다
         const uint8                paragraphLevel = TextBidi::getParagraphLevel( style._paragraphDirection );
         const bool                 bWrap          = style._bWrap && maxWidth > 0.0f;
         const Internal::ShapedView view{ _listShapedScratch, _listWidthScratch, _listSizeScratch, _listColorScratch, _listFauxScratch, _listBreakScratch, _listGlyphLevelScratch };

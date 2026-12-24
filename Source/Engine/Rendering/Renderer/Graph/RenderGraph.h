@@ -122,7 +122,7 @@ namespace sw
         hashed_string _name;
 
         /** @brief 패스 선언의 접근 한 줄입니다. */
-        operator RenderGraphResourceAccess() const { return RenderGraphResourceAccess{ _name, kAccess, kViewable }; } // NOLINT(google-explicit-constructor): 선언 목록 `{ srv, uav }` 가 핸들을 그대로 받는다
+        operator RenderGraphResourceAccess() const { return RenderGraphResourceAccess{ _name, kAccess, kViewable }; } // NOLINT(misc-explicit-constructor): 선언 목록 `{ srv, uav }` 가 핸들을 그대로 받는다
     };
 
     using RenderGraphTextureSRV             = RenderGraphHandle<RenderGraphViewableKind::Texture, RenderGraphAccess::ShaderRead>;

@@ -29,7 +29,7 @@ namespace sw
             static constexpr int32 kSizeXZ = kVoxelChunkSize + 2;
             static constexpr int32 kSizeY  = kVoxelChunkHeight + 2;
 
-            array<VoxelBlockIndex, static_cast<size_t>( kSizeXZ* kSizeY* kSizeXZ )> _arrBlock;
+            array<VoxelBlockIndex, static_cast<size_t>( kSizeXZ * kSizeY * kSizeXZ )> _arrBlock;
 
             static constexpr int32 computeIndex( int32 localX, int32 y, int32 localZ ) { return ( ( y + 1 ) * kSizeXZ + ( localZ + 1 ) ) * kSizeXZ + ( localX + 1 ); }
             /** @brief 축(0 X, 1 Y, 2 Z)을 한 칸 가는 인덱스 걸음입니다. */
@@ -206,7 +206,7 @@ namespace sw
                 const int32           tile      = block._arrFaceTile[static_cast<int32>( face )];
                 const int32           atlasRow  = tile / catalog.getAtlasColumns();
                 const float2          tileBase  = float2{ static_cast<float32>( tile % catalog.getAtlasColumns() ) * VoxelMesher::kTileUVStride,
-                                                static_cast<float32>( atlasRow ) * VoxelMesher::kTileUVStride };
+                                                          static_cast<float32>( atlasRow ) * VoxelMesher::kTileUVStride };
                 const float32         faceShade = VoxelMesher::getFaceShade( face ) * VoxelMesher::getLightShade( lightLevel );
 
                 MeshBuildVertex arrVertex[4];

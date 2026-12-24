@@ -278,7 +278,7 @@ namespace sw
         const expected<string> leftText     = JSONSerializer::serialize( pLeft, typeInfo );
         const expected<string> rightText    = JSONSerializer::serialize( pRight, typeInfo );
         const bool             bParseFailed = leftText.has_value() == false || rightText.has_value() == false || fileDoc.parse( jsonString ) == false ||
-                                  leftDoc.parse( *leftText ) == false || rightDoc.parse( *rightText ) == false;
+                                              leftDoc.parse( *leftText ) == false || rightDoc.parse( *rightText ) == false;
         if ( bParseFailed )
             return false;
         collectEqualMembers( fileDoc.getRoot(), leftDoc.getRoot(), rightDoc.getRoot(), string(), outListKey );
@@ -311,7 +311,7 @@ namespace sw
         {
             const bool bOverrideChanged = ( source._resolvedOverridePath.empty() == false && PathText::isSameDiskPath( changedKey, source._resolvedOverridePath.str() ) ) ||
                                           ( source._resolvedQualityPath.empty() == false && PathText::isSameDiskPath( changedKey, source._resolvedQualityPath.str() ) );
-            const bool bSourceChanged = PathText::isSameDiskPath( changedKey, source._resolvedPath.str() ) || bOverrideChanged;
+            const bool bSourceChanged   = PathText::isSameDiskPath( changedKey, source._resolvedPath.str() ) || bOverrideChanged;
             if ( source._pReload != nullptr && bSourceChanged )
                 return source._pReload( *this, source ) ? ReloadResult::Reloaded : ReloadResult::Failed;
         }

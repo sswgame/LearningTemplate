@@ -123,7 +123,7 @@ namespace sw
             BitReader              fromReader( pFrom->_buffer.data(), static_cast<int32>( pFrom->_buffer.size() ) );
             BitReader              toReader( pTo->_buffer.data(), static_cast<int32>( pTo->_buffer.size() ) );
             const bool             bRead = ReplicatedLayout::readFull( fromReader, sample._from, nullptr ) == LayoutReadResult::Ok &&
-                               ReplicatedLayout::readFull( toReader, sample._to, nullptr ) == LayoutReadResult::Ok;
+                                           ReplicatedLayout::readFull( toReader, sample._to, nullptr ) == LayoutReadResult::Ok;
             if ( bRead == false )
                 return nullopt;
             sample._ratio.breakAt( sample._from._teleportCount, sample._to._teleportCount );

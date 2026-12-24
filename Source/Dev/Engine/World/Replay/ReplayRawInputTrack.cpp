@@ -217,8 +217,8 @@ namespace sw
             frame._deltaTime        = reader.readFloat32();
             const uint32 eventCount = reader.readUint32();
             const bool   bRead      = chunk._tick == listFrame.size() && reader.hasFailed() == false && frame._deltaTime >= 0.0f &&
-                               reader.readPodList( frame._listRawEvent, eventCount ) && reader.getRemainingByteCount() == 0 &&
-                               VectorUtil::allOf( frame._listRawEvent, &ReplayRawInputTrackInternal::isPlayableEvent );
+                                      reader.readPodList( frame._listRawEvent, eventCount ) && reader.getRemainingByteCount() == 0 &&
+                                      VectorUtil::allOf( frame._listRawEvent, &ReplayRawInputTrackInternal::isPlayableEvent );
             if ( bRead == false )
             {
                 SW_LOG_ERROR_ID( "Replay.RawInputChunkBroken", "Replay '%#': raw input chunk of frame %# is broken (expected frame %#)", sourceName, chunk._tick, static_cast<uint32>( listFrame.size() ) );

@@ -249,7 +249,7 @@ namespace sw
         outLight._positionRadius = float4{ position._x, position._y, getGPUNormalMapHeight(), _outerRadius };
         outLight._directionType  = float4{ direction2D._x, direction2D._y, _innerRadius, outLight._directionType._w };
         outLight._params         = float4{ getGPUCastShadows(), Internal::computeHalfAngleCos( _outerAngle.radians() ), Internal::computeHalfAngleCos( _innerAngle.radians() ),
-                                   MathUtil::max( _falloffExponent, 1e-3f ) };
+                                           MathUtil::max( _falloffExponent, 1e-3f ) };
         outLight._extra          = makeGPUExtra( 0 );
     }
 

@@ -156,7 +156,7 @@ namespace sw
             {
                 const uint32 skeletalMeshIndex = pTable->getSocketUnit( socketID );
                 const bool   bOwnUnit          = skeletalMeshIndex < _owner._listTableUnit.size() && _owner._phaseTaskLink.findSkeletalMesh() != nullptr &&
-                                      _owner._listTableUnit[skeletalMeshIndex] == _owner._phaseTaskLink.findSkeletalMesh()->getHandle();
+                                                 _owner._listTableUnit[skeletalMeshIndex] == _owner._phaseTaskLink.findSkeletalMesh()->getHandle();
                 if ( bOwnUnit == false )
                     return RigSocketLookup::OtherUnit;
                 // 표면 기준 소켓은 체형 보정을 더한 로컬이다(테이블이 계산해 둔다).

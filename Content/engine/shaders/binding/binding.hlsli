@@ -880,7 +880,7 @@ void InstanceData::computeVertexAnimationElements( uint vertexID, out bool outVa
     outSecondElement                        = base + SW_VERTEX_ANIMATION_HEADER_WORDS + ( frame._second * vertexCount + meshLocal ) * SW_VERTEX_ANIMATION_WORDS_PER_ELEMENT;
     outAlpha                                = frame._alpha;
     outValid                                = bTable && ( headerFrames > 0u ) && ( meshLocal < vertexCount ) && ( outFirstElement + 1u < g_SwVertexAnimationCount ) &&
-               ( outSecondElement + 1u < g_SwVertexAnimationCount );
+                                              ( outSecondElement + 1u < g_SwVertexAnimationCount );
 }
 
 /**

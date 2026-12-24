@@ -156,9 +156,9 @@ namespace sw
                 }
                 if ( StringUtil::startsWith( typeName, kStoragePrefix ) )
                 {
-                    ioBinding._kind  = Kind::StorageTexture;
-                    const bool bRead = readTextureShape( typeName.substr( kStoragePrefix.size() ), ioBinding ) && readTemplateArguments( ioCursor, first, second ) &&
-                                       readAccess( second, ioBinding._access );
+                    ioBinding._kind        = Kind::StorageTexture;
+                    const bool bRead       = readTextureShape( typeName.substr( kStoragePrefix.size() ), ioBinding ) && readTemplateArguments( ioCursor, first, second ) &&
+                                             readAccess( second, ioBinding._access );
                     ioBinding._texelFormat = first;
                     return bRead;
                 }

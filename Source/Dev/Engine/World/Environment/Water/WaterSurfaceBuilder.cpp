@@ -299,7 +299,7 @@ namespace sw
         WaterSurfacePreview                   s_waterSurfacePreview;
         const IWaterSurfacePreview::Registrar s_waterSurfacePreviewRegistrar{ &s_waterSurfacePreview };
         const SceneCookTransformRegistrar     s_waterSurfaceCookRegistrar{ WaterSurfaceBuilder::kCookTransform, WaterSurfaceBuilder::kBakedMeshSuffix, "WaterBodyComponent",
-                                                                       &WaterSurfaceBuilder::bakeObject, &WaterSurfaceBuilder::writeBakedSurface };
+                                                                           &WaterSurfaceBuilder::bakeObject, &WaterSurfaceBuilder::writeBakedSurface };
     } // namespace
 } // namespace sw
 

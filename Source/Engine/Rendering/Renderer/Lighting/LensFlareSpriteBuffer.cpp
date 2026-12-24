@@ -80,7 +80,7 @@ namespace sw
                 LensFlareSprite sprite;
                 sprite._centerHalfSize = float4{ center._x, center._y, halfY / safeAspect, halfY };
                 sprite._colorShape     = float4{ request._color._x * element._color._x, request._color._y * element._color._y, request._color._z * element._color._z,
-                                             static_cast<float32>( element._shape ) };
+                                                 static_cast<float32>( element._shape ) };
                 sprite._lightUVKernel  = lightUVKernel;
                 sprite._depthFade      = float4{ ndcDepth._z, fade, 0.0f, 0.0f };
                 if ( element._shape == LensFlareShape::Image )

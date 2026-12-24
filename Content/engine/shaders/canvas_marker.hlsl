@@ -93,7 +93,7 @@ void CSMain( uint3 dispatchID : SV_DispatchThreadID )
 
         const float4 world4 = float4( world, 1.0f );
         const float4 clip   = world4.x * g_MarkerRows[kRowViewProjection] + world4.y * g_MarkerRows[kRowViewProjection + 1u] + world4.z * g_MarkerRows[kRowViewProjection + 2u] +
-                            world4.w * g_MarkerRows[kRowViewProjection + 3u];
+                              world4.w * g_MarkerRows[kRowViewProjection + 3u];
         SW_GPU_ASSERT( message, GPUMessage::isFinite( clip ), SW_GPU_ASSERT_ID_MARKER_CLIP_NAN, clip.w );
         const CanvasMarkerScreen screen = CanvasMarkerMath::placeOnScreen( clip.x, clip.y, clip.w, viewSize.x, viewSize.y, rowB.x, rowB.y, margin, limits.x,
                                                                            ( bits & kMarkerFlagClamp ) != 0u );

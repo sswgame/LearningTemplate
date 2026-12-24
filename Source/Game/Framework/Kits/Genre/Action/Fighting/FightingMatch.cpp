@@ -762,7 +762,7 @@ namespace sw
         const FighterInstance& fighter    = _arrFighter[attacker];
         const FighterInstance& other      = _arrFighter[1 - attacker];
         const bool             bCannotHit = fighter._state != FighterState::Attacking || fighter._timeline.isInHitstop() || fighter._timeline.hasContact() ||
-                                fighter._timeline.getPhase() != MovePhase::Active;
+                                            fighter._timeline.getPhase() != MovePhase::Active;
         if ( bCannotHit )
             return false;
         const FighterMove* pMove = fighter.findCurrentMove();

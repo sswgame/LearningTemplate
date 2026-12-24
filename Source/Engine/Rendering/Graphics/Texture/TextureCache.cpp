@@ -1070,7 +1070,7 @@ namespace sw
             const shared_ptr<Impl::StreamingReadResult> pResult = sw::make_shared<Impl::StreamingReadResult>();
             const AsyncReadHandle                       handle  = AssetIO::readBinaryAssetAsync( AssetID{ readPath }, ByteRange{ rangeOffset, rangeSize }, request._priority,
                                                                                                  SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [pResult]( bool bSuccess, vector<uint8>& bytes )
-                                   {
+            {
                 if ( bSuccess )
                     pResult->getValueToFill().swap( bytes );
                 pResult->publish( bSuccess ? AsyncLoadState::Ready : AsyncLoadState::Failed );
@@ -1812,7 +1812,7 @@ namespace sw
         const RHITextureSRVIndex failedSRV        = _failedSRV.load( std::memory_order_acquire );
         IRHIDevice* const        pFailedSRVDevice = _pFailedSRVDevice.load( std::memory_order_acquire );
         const bool               bReleaseFailed   = failedSRV != kInvalidDescriptorIndex && pFailedSRVDevice != nullptr &&
-                                    pFailedSRVDevice == pCache->_pBoundDevice.load( std::memory_order_acquire );
+                                                    pFailedSRVDevice == pCache->_pBoundDevice.load( std::memory_order_acquire );
         if ( bReleaseFailed )
             pFailedSRVDevice->releaseBindlessIndex( failedSRV );
         if ( _bHoldsReference )

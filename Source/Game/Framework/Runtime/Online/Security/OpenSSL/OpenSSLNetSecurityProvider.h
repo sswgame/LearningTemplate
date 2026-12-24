@@ -1,6 +1,6 @@
 /**
  * @file OpenSSLNetSecurityProvider.h
- * @brief OpenSSL 3 로 구현한 `INetSecurityProvider` 입니다. OpenSSL 헤더는 이 폴더의 .cpp 에서만 include 한다.
+ * @brief OpenSSL 4 로 구현한 `INetSecurityProvider` 입니다. OpenSSL 헤더는 이 폴더의 .cpp 에서만 include 한다.
  * @details GameFramework 의 모듈 서브시스템(`OpenSSLNetSecuritySubsystem`, `SW_MODULE_SUBSYSTEM( Process, … )`)이 이 제공자를 멤버로 들고 공개한다 — 프로세스 범위 아래
  *          GameFramework 의 자식 범위에 서서 게임 · 키트 모듈 리로드와 엔진 기동 단계 다시 세우기에 살아남고, GameFramework 가 내려갈 때 함께 걷힌다.
  *          다른 코드는 이 헤더가 아니라 공개한 인터페이스로 찾는다(`game::getSubsystem<INetSecurityProvider>()`, 엔진은 `engine::findSubsystem<INetSecurityProvider>()`).

@@ -215,7 +215,7 @@ namespace sw
                     continue;
                 const string& path    = pLight->getLensFlarePath();
                 auto*         pCached = VectorUtil::findIf( _listLensFlareAsset, [&path]( const pair<string, SharedAssetRef<LensFlareAsset>>& entry )
-                        { return entry.first == path; } );
+                { return entry.first == path; } );
                 if ( pCached == nullptr )
                 {
                     _listLensFlareAsset.emplace_back( path, SharedAssetCache<LensFlareAsset>::acquire( path ) );

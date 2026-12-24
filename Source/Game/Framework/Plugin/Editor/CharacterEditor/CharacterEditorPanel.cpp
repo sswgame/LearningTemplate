@@ -558,7 +558,7 @@ namespace sw::editor
         _published._bodyDataSerializeMicros = _document.getBodyDataSerializeMicros();
         _published._bodyLayerCount          = static_cast<uint32>( state._listLayer.size() );
         _published._bodyHiddenSlotCount     = static_cast<uint32>( std::count_if( state._listSlot.begin(), state._listSlot.end(), []( const BodyCustomizationViewState::SlotRow& row )
-            { return row._bHidden == SW_TRUE; } ) );
+        { return row._bHidden == SW_TRUE; } ) );
         if ( _document.isDatabaseLoaded() == false )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdPlugin", "LoadTheItemsFileAndTheAppearanceFolder" ) );
@@ -1130,13 +1130,13 @@ namespace sw::editor
             hashed_string pickedPreset;
             const bool    bPresetPicked = CharacterEditorPanelInternal::drawNameCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "BasePreset" ), "Base preset" ), selection._basePresetID,
                                                                                        [&database]( vector<hashed_string>& outListName )
-               {
+            {
                 for ( const CharacterAppearanceDef& preset : database.getPresets().getPresets() )
                 {
                     outListName.push_back( preset._id );
                 }
             },
-                                                                                       pickedPreset, "charactereditor.basePreset.first" );
+                                                                                    pickedPreset, "charactereditor.basePreset.first" );
             EditorAutomationMarks::record( "charactereditor.basePreset" );
             if ( bPresetPicked )
                 (void)appearance.setBasePreset( pickedPreset ); // 같은 값이면 false 이고 그대로 둔다
@@ -1188,13 +1188,13 @@ namespace sw::editor
         hashed_string pickedSet;
         const bool    bSetPicked = CharacterEditorPanelInternal::drawNameCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "EquipmentSet" ), "Equip set" ), hashed_string{},
                                                                                 [&database]( vector<hashed_string>& outListName )
-           {
+        {
             for ( const EquipmentSetDef& set : database.getSets().getSets() )
             {
                 outListName.push_back( set._id );
             }
         },
-                                                                                pickedSet, "charactereditor.equipSet.first" );
+                                                                             pickedSet, "charactereditor.equipSet.first" );
         EditorAutomationMarks::record( "charactereditor.equipSet" );
         if ( bSetPicked && pickedSet.empty() == false )
             (void)appearance.equipSet( database, pickedSet ); // 이미 입고 있으면 false 이고 그대로 둔다

@@ -75,7 +75,7 @@ namespace sw
     struct SW_API LayoutSchema : LayoutSchemaBase
     {
         /** @brief 파생 객체 주소에서 기반 클래스 부분의 주소를 얻습니다. 생성 코드의 캡처 없는 람다입니다(기반이 오프셋 0 이 아닐 수 있다). */
-        using BaseCastFunction = const void* (*)( const void* pObject );
+        using BaseCastFunction = const void* ( * )( const void* pObject );
 
         /** @brief 이 스키마가 실행 시간에 찾아 부르는 다른 타입의 스키마입니다(기반 클래스, 펼치지 못한 중첩 타입). */
         struct SW_API Dependency

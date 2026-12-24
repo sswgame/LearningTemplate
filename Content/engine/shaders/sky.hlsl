@@ -29,7 +29,7 @@
 struct PSInput
 {
     float4 _position : SV_POSITION;
-    float2 _clipXy : TEXCOORD0;
+    float2 _clipXy   : TEXCOORD0;
 };
 
 // 대기 상수는 C++ SkyAtmosphere 와 같은 정본(sky_atmosphere.hlsli)에서 읽는다.

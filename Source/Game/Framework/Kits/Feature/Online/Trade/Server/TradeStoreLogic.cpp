@@ -240,7 +240,7 @@ namespace sw
                 AccountBlockState selfBlock  = AccountBlockState::Unknown;
                 AccountBlockState peerBlock  = AccountBlockState::Unknown;
                 const bool        bBlockRead = pBlockList->readBlockState( attempt, fromID, toID, selfBlock ) == ServiceStoreResult::Ok &&
-                                        pBlockList->readBlockState( attempt, toID, fromID, peerBlock ) == ServiceStoreResult::Ok;
+                                               pBlockList->readBlockState( attempt, toID, fromID, peerBlock ) == ServiceStoreResult::Ok;
                 if ( bBlockRead == false )
                     return TradeServiceResult::fail( OnlineError::kUnavailable );
                 if ( selfBlock == AccountBlockState::Blocked )
@@ -403,7 +403,7 @@ namespace sw
         TradeServiceResult       recovered = TradeResult::Ok;
         const ServiceStoreResult listed    = ServiceRecordReader::visitAll( _connection, getOwnerTable(), TradeOwnerKey::makePrefix( _serverID ), Internal::kRecoverPageSize,
                                                                             [&]( const ServiceRecord& owned )
-           {
+        {
             recovered = recoverOne( owned, now, outListClosed );
             return recovered == TradeResult::Ok;
         } );

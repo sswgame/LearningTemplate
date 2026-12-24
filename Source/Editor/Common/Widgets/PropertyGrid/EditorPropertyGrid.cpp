@@ -676,9 +676,9 @@ namespace sw::editor
         // 되돌리기 구간은 행 단위다 — 행을 그리는 사이 활성 위젯이 그려졌으면 그 행의 구간이 이어진다(위젯 여럿인 행도 하나다).
         const bool bActiveDrawnBefore = PropertyGridUndo::isActiveItemDrawn();
         // 노드 머리는 펼치면 들여쓰기를 연 채 자식 행으로 이어져 묶음으로 감싸지 않는다 — 그 행의 휠클릭 자리는 이름 칸이다.
-        const bool bNodeRow = row._kind == PropertyRowKind::Sequence || row._kind == PropertyRowKind::KeyedSequence || row._kind == PropertyRowKind::Map ||
-                              row._kind == PropertyRowKind::Struct;
-        bool bTreeOpen = false;
+        const bool bNodeRow  = row._kind == PropertyRowKind::Sequence || row._kind == PropertyRowKind::KeyedSequence || row._kind == PropertyRowKind::Map ||
+                               row._kind == PropertyRowKind::Struct;
+        bool       bTreeOpen = false;
         if ( bNodeRow )
         {
             bTreeOpen = drawRowWidget( row );
@@ -1030,7 +1030,7 @@ namespace sw::editor
                 drawMethodFavoriteToggle( pTypeInfo, method );
                 const string_view labelView   = pLabelName;
                 const string&     buttonLabel = _mapRunLabel[Hash::compute( labelView, TextCase::Exact )].acquireByText( labelView, [labelView]
-                    {
+                {
                     return SW_LOCKEYFORMAT( "EdFormat", "RunMethod", TextArgumentList().addText( "method", labelView ) );
                 } );
                 if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( buttonLabel.c_str(), EditorSize{ EditorWidth::fill(), EditorHeight::inherit() } ) ) )

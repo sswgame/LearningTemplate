@@ -90,11 +90,11 @@ SW_MATERIAL_END
 #define SW_MATERIAL_CUSTOM_VARYINGS
 struct MaterialVaryings
 {
-    float4 _waterColor : TEXCOORD8; // rgb = 깊이로 섞은 물 색, a = 불투명도
-    float4 _toView : TEXCOORD9;     // xyz = 표면에서 카메라 쪽(정규화 전), w = 물가 원의 거품 양(0..1 로 자르기 전 — 거리에 선형이라 보간이 맞다)
-    float4 _shading : TEXCOORD10;   // x = 거품, y = 파도 시간, z = 잔물결 세기, w = 깊이(m)
-    float3 _skyColor : TEXCOORD11;
-    float4 _flow : TEXCOORD12;       // xy = 한 주기에 흐르는 거리(m), z = 파도 시간 / 흐름 주기, w = 옆 가장자리 흩어짐(0..1)
+    float4 _waterColor : TEXCOORD8;  // rgb = 깊이로 섞은 물 색, a = 불투명도
+    float4 _toView     : TEXCOORD9;  // xyz = 표면에서 카메라 쪽(정규화 전), w = 물가 원의 거품 양(0..1 로 자르기 전 — 거리에 선형이라 보간이 맞다)
+    float4 _shading    : TEXCOORD10; // x = 거품, y = 파도 시간, z = 잔물결 세기, w = 깊이(m)
+    float3 _skyColor   : TEXCOORD11;
+    float4 _flow       : TEXCOORD12; // xy = 한 주기에 흐르는 거리(m), z = 파도 시간 / 흐름 주기, w = 옆 가장자리 흩어짐(0..1)
     float3 _waveNormal : TEXCOORD13; // 거스트너 파도의 노멀(정규화 전 — 메시 노멀이 아니다)
 };
 #include "material/material_functions.hlsli"

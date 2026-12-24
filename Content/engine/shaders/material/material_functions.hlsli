@@ -670,8 +670,8 @@ static void SurfaceFunction::applySparkle( inout float inoutRoughness, inout flo
                                 HashMix::toUnit( HashMix::mix32( hash + 2u ) ) ) *
                             2.0f -
                         1.0f;
-    inoutNormal    = bLit ? normalize( inoutNormal + tilt * kSparkleTiltScale ) : inoutNormal;
-    inoutRoughness = bLit ? kSparkleRoughness : inoutRoughness;
+    inoutNormal       = bLit ? normalize( inoutNormal + tilt * kSparkleTiltScale ) : inoutNormal;
+    inoutRoughness    = bLit ? kSparkleRoughness : inoutRoughness;
 }
 
 // ------------------------------------------------------------------------------

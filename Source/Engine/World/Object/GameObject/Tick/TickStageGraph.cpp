@@ -769,7 +769,7 @@ namespace sw
             {
                 const TickStageGraphInternal::StageCandidate& entry = listNew[cursor];
                 bWaits                                              = bWaits || ( entry._externalWriteGroup.has_value() &&
-                                     *entry._externalWriteGroup >= TickStageGraphInternal::getPhaseFirstGroup( group ) );
+                                                                                  *entry._externalWriteGroup >= TickStageGraphInternal::getPhaseFirstGroup( group ) );
                 const bool     bLastOfGroup                         = cursor + 1 == listNew.size() || listNew[cursor + 1]._stageItem._item._group != group;
                 StageInsertion insertion{};
                 insertion._stageItem        = entry._stageItem;

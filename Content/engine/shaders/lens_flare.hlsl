@@ -28,11 +28,11 @@ static const uint  kLensFlareSampleCount = 9u;
 
 struct PSInput
 {
-    float4                 _position : SV_POSITION;
-    float2                 _local : TEXCOORD0; // 스프라이트 안 좌표(-1 ~ 1)
-    nointerpolation float4 _colorShape : TEXCOORD1;
+    float4                 _position      : SV_POSITION;
+    float2                 _local         : TEXCOORD0; // 스프라이트 안 좌표(-1 ~ 1)
+    nointerpolation float4 _colorShape    : TEXCOORD1;
     nointerpolation float4 _lightUVKernel : TEXCOORD2;
-    nointerpolation float2 _depthFade : TEXCOORD3;
+    nointerpolation float2 _depthFade     : TEXCOORD3;
 };
 
 static const float2 kCornerTable[6] = { float2( -1.0f, -1.0f ), float2( 1.0f, -1.0f ), float2( -1.0f, 1.0f ),

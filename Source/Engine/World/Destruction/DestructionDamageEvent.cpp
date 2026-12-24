@@ -24,7 +24,7 @@ namespace sw
             return;
         const bool bFilter = event._groupID != 0 && listLeafGroup.size() == graph._leafCount;
         const bool bHint   = event._leafHint >= 0 && static_cast<uint32>( event._leafHint ) < graph._leafCount &&
-                           ( bFilter == false || listLeafGroup[static_cast<uint32>( event._leafHint )] == event._groupID );
+                             ( bFilter == false || listLeafGroup[static_cast<uint32>( event._leafHint )] == event._groupID );
         if ( event._radius <= 0.0f )
         {
             uint32  target = bHint ? static_cast<uint32>( event._leafHint ) : 0u;

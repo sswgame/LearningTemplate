@@ -155,7 +155,7 @@ namespace sw
             const CanvasBatch& lhs            = _listBatch[index];
             const CanvasBatch& rhs            = other._listBatch[index];
             const bool         bBatchMismatch = lhs._firstQuad != rhs._firstQuad || lhs._quadCount != rhs._quadCount || lhs._textureCount != rhs._textureCount ||
-                                        lhs.hasSameScissor( rhs ) == false;
+                                                lhs.hasSameScissor( rhs ) == false;
             if ( bBatchMismatch )
                 return false;
             for ( uint32 slot = 0; slot < lhs._textureCount; ++slot )

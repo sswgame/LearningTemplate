@@ -71,7 +71,7 @@ namespace sw
         {
         }
         /** @brief 선언 목록(`TypeInfo::_listProperty`)을 그대로 봅니다 — 목록을 받는 도구(`PropertySerializer::findPropertyIndexByKey`)에 자기 선언만 넘길 때 쓴다. */
-        PropertyListView( const vector<PropertyInfo>& listProperty ) noexcept // NOLINT(google-explicit-constructor): 선언 목록도 같은 뷰로 받는다
+        PropertyListView( const vector<PropertyInfo>& listProperty ) noexcept // NOLINT(misc-explicit-constructor): 선언 목록도 같은 뷰로 받는다
             : PropertyListView{ listProperty.data(), listProperty.size() }
         {
         }
@@ -234,7 +234,7 @@ namespace sw
         {
             const Snapshot* const pCurrent     = _pPublished.load( std::memory_order_relaxed );
             const bool            bSameContent = pCurrent != nullptr && pCurrent->_listProperty == pSnapshot->_listProperty && pCurrent->_interfaces == pSnapshot->_interfaces &&
-                                      pCurrent->_listRegisteredComponentType == pSnapshot->_listRegisteredComponentType;
+                                                 pCurrent->_listRegisteredComponentType == pSnapshot->_listRegisteredComponentType;
             if ( bSameContent )
                 return;
             _pPublished.store( pSnapshot.get(), std::memory_order_release );

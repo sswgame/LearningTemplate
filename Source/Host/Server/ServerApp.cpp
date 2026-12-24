@@ -364,7 +364,7 @@ namespace sw
         {
             pDevToolsModule = createDevToolsModule();
             _pDebugControl  = pDevToolsModule->createServerDebugControl( SW_DELEGATE_LAMBDA( ServerTickCountDelegate, [this]()
-             { return _tickCount; } ) );
+            { return _tickCount; } ) );
         }
         if ( _launch.initializeHostScope( SW_DELEGATE_METHOD( ModuleTypeLoaderDelegate, &ServerApp::loadModuleLibraries, this ), "ServerApp", std::move( pDevToolsModule ) ) == false )
             return false;

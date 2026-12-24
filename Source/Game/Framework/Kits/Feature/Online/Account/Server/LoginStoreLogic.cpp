@@ -882,7 +882,7 @@ namespace sw
         const LoginAccountKey    accountKeyOwner{ identity._accountID };
         const string_view        accountKey = accountKeyOwner.view();
         const LoginServiceResult erased     = ServiceCommitRunner::run<LoginServiceResult>( _connection, "Account.Logout", [&]( ServiceCommitAttempt& attempt ) -> optional<LoginServiceResult>
-            {
+        {
             ServiceRecord      linkRaw;
             ServiceTransaction transaction;
             transaction.erase( Internal::getSessionTable(), LoginSessionKey{ token._sessionID }.view() );

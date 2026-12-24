@@ -24,7 +24,8 @@ from environment_setup.tool_search import find_first_valid_root, natural_version
 from common.host_platform import download_key, platform_key
 from common.project_paths import normalize_path
 from common.host_platform import is_windows_host
-from common.project_constants import KEY_NINJA_DOWNLOAD_URLS, KEY_NINJA_PATH, KEY_NINJA_SEARCH_ROOTS, KEY_NINJA_SHA256, KEY_NINJA_TOOLS_SUBDIR
+from common.project_constants import KEY_NINJA_DOWNLOAD_URLS, KEY_NINJA_PATH, KEY_NINJA_SEARCH_ROOTS, KEY_NINJA_SHA256, KEY_NINJA_TOOLS_SUBDIR, KEY_NINJA_VERSION
+from common.run_process import run_process
 from common.tool_download import ensure_cached_download, extract_archive_safe, resolve_tools_subdir, tools_cache_dir
 from common.toolchain_config import load_search_paths, record_engine_path
 
@@ -180,7 +181,8 @@ def _setup_build_tool(tool_name: str,
                            search_roots_key: str,
                            download_urls_key: str,
                            sha256_key: str,
-                           path_key: str) -> str:
+                           path_key: str,
+                           is_current: Callable[[Path], bool]) -> str:
     """도구 탐색 및 다운로드(zip 으로 받아 `Tools/<이름>` 에 푼다). 찾은 실행 파일은 툴체인 캐시의 @p path_key 에 적는다(CMake · setup 이 읽는 키)."""
     import logging
     logger = logging.getLogger("Environment")
@@ -192,7 +194,7 @@ def _setup_build_tool(tool_name: str,
 
     def _is_usable(root: Path) -> bool:
         exe_path = root if root.is_file() else root / exe_name
-        return exe_path.is_file()
+        return exe_path.is_file() and is_current(exe_path)
 
     desc = ToolDesc(
         name=tool_name,
@@ -227,11 +229,17 @@ def _setup_build_tool(tool_name: str,
     return record_engine_path(path_key, local_exe_path)
 
 
+def is_current_ninja(executable: str | Path) -> bool:
+    """`ninja --version` 이 `ninja_version` 이상인가. 판을 올려도 PATH · Tools · 툴체인 캐시의 옛 ninja 가 계속 쓰이지 않게 한다."""
+    result = run_process([executable, "--version"], timeout_seconds=20)
+    return result.succeeded and natural_version_key(result.stdout.strip()) >= natural_version_key(str(load_search_paths()[KEY_NINJA_VERSION]))
+
+
 def setup_ninja() -> str:
     """시스템 PATH 또는 SearchPaths.json에서 Ninja 빌드 도구를 탐색하며, 없을 경우 다운로드하여 Tools/Ninja에 설치합니다."""
     exe_name = "ninja.exe" if is_windows_host() else "ninja"
 
-    return _setup_build_tool("Ninja", exe_name, KEY_NINJA_TOOLS_SUBDIR, KEY_NINJA_SEARCH_ROOTS, KEY_NINJA_DOWNLOAD_URLS, KEY_NINJA_SHA256, KEY_NINJA_PATH)
+    return _setup_build_tool("Ninja", exe_name, KEY_NINJA_TOOLS_SUBDIR, KEY_NINJA_SEARCH_ROOTS, KEY_NINJA_DOWNLOAD_URLS, KEY_NINJA_SHA256, KEY_NINJA_PATH, is_current_ninja)
 
 
 def setup_render_doc() -> Path | None:
@@ -244,13 +252,16 @@ def setup_render_doc() -> Path | None:
         return None   # Linux 는 배포판 꾸러미(librenderdoc.so)를 동적 링커가 찾는다
     search = load_search_paths()
     tools_dir = resolve_tools_subdir("renderdoc_tools_subdir", search)
-    if (tools_dir / "renderdoc.dll").is_file():
+    url = search["renderdoc_download_urls"][platform_key()]   # 필수 키 — 없으면 KeyError
+    archive_sha256 = search["renderdoc_sha256"][platform_key()]
+    # 폴더 이름에 판이 없어, 푼 압축본의 SHA-256 을 안에 적고 고정 값과 견준다(cmdline-tools 설치와 같다).
+    stamp = tools_dir / ".sw_archive_sha256"
+    if (tools_dir / "renderdoc.dll").is_file() and stamp.is_file() and stamp.read_text(encoding="utf-8") == archive_sha256:
         return tools_dir
     if tools_dir.exists():   # 사람이 둔 것일 수 있다 — 지우지 않고 멈춘다
-        raise RuntimeError(f"[RenderDoc] {tools_dir} 가 있지만 renderdoc.dll 이 없습니다. 폴더를 치운 뒤 다시 설치하세요")
-    url = search["renderdoc_download_urls"][platform_key()]   # 필수 키 — 없으면 KeyError
+        raise RuntimeError(f"[RenderDoc] {tools_dir} 가 있지만 고정한 판이 아닙니다. 폴더를 치운 뒤 다시 설치하세요")
     archive_name = url.rsplit("/", 1)[-1]
-    archive_path = ensure_cached_download(url, tools_cache_dir() / archive_name, search["renderdoc_sha256"][platform_key()], label="RenderDoc")
+    archive_path = ensure_cached_download(url, tools_cache_dir() / archive_name, archive_sha256, label="RenderDoc")
     staging = tools_dir.with_name(f"_{tools_dir.name}_staging")   # 같은 볼륨이라 rename 이 한 번에 옮긴다
     shutil.rmtree(staging, ignore_errors=True)
     extract_archive_safe(archive_path, staging)
@@ -258,6 +269,7 @@ def setup_render_doc() -> Path | None:
     for required in ("renderdoc.dll", "renderdoccmd.exe"):
         if not (unpacked / required).is_file():
             raise RuntimeError(f"[RenderDoc] 압축을 풀었지만 {unpacked / required} 가 없습니다: {archive_path}")
+    (unpacked / stamp.name).write_text(archive_sha256, encoding="utf-8")
     unpacked.rename(tools_dir)
     shutil.rmtree(staging, ignore_errors=True)
     logging.getLogger("Environment").info(f"[RenderDoc] Installed {search['renderdoc_version']}: {tools_dir}")

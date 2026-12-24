@@ -70,7 +70,7 @@ namespace sw
             const float32     scaleY = poolHeight > 0 ? static_cast<float32>( height ) / static_cast<float32>( poolHeight ) : 1.0f;
             constants._scale         = float4{ scaleX, scaleY, previousScale._x, previousScale._y };
             constants._size          = float4{ static_cast<float32>( width ), static_cast<float32>( height ), poolWidth > 0 ? 1.0f / static_cast<float32>( poolWidth ) : 0.0f,
-                                      poolHeight > 0 ? 1.0f / static_cast<float32>( poolHeight ) : 0.0f };
+                                               poolHeight > 0 ? 1.0f / static_cast<float32>( poolHeight ) : 0.0f };
             return constants;
         }
         /**

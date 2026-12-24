@@ -557,7 +557,7 @@ namespace sw
 
         bool                       bReplayed = false;
         const MailboxServiceResult result    = ServiceCommitRunner::run<MailboxServiceResult>( connection, "Mailbox.SendParcel", [&]( ServiceCommitAttempt& attempt ) -> optional<MailboxServiceResult>
-           {
+        {
             bReplayed = false;
             string                   mailKey;
             const ServiceStoreResult sent = ServiceMail::readSent( attempt, input._accountID, token, mailKey );
@@ -707,7 +707,7 @@ namespace sw
         outListChange.clear();
         vector<LedgerBalanceChange> listChange;
         const MailboxServiceResult  result = ServiceCommitRunner::run<MailboxServiceResult>( connection, "Mailbox.ReturnParcel", [&]( ServiceCommitAttempt& attempt ) -> optional<MailboxServiceResult>
-         {
+        {
             listChange.clear();
             ServiceMailRecord          mail;
             const MailboxServiceResult read = MailboxStoreLogicInternal::readMail( attempt, accountID, mailKey, mail );
@@ -788,7 +788,7 @@ namespace sw
         // 그래서 쪽을 넘기며 정리한 수만 세고, maxCount 개를 정리한 뒤에도 정리할 줄이 남았을 때만 `_bMore` 다.
         int32                    sweptCount = 0;
         const ServiceStoreResult visited    = ServiceRecordReader::visitAll( connection, ServiceMail::getExpiryTable(), "", maxCount, [&]( const ServiceRecord& index ) -> bool
-           {
+        {
             UnixMilliseconds expires{};
             string_view      mailKey;
             if ( ServiceTTLRule::parseTTLIndexKey( index._key, expires, mailKey ) == false )

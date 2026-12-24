@@ -43,16 +43,16 @@
 struct MaterialControlPoint
 {
     float3 _worldPosition : TEXCOORD2; ///< 위치 오프셋 훅까지 더한 월드 위치(변위 전)
-    float3 _normal : TEXCOORD1;
-    float2 _uv : TEXCOORD0;
-    float4 _color : COLOR;
-    float4 _tangent : TEXCOORD3;   ///< 탄젠트를 쓰지 않는 셰이더는 0
-    float  _seam : TEXCOORD7;      ///< 이음매 꼭짓점이면 1 + 변 묶음, 아니면 0(정점 탄젠트 w 의 크기)
-    float  _viewDepth : TEXCOORD6; ///< 카메라 뷰 깊이(카메라 뷰-투영의 w) — 변 계수와 꼭짓점 밉이 읽는다
-    float2 _meanEdge : TEXCOORD9;  ///< 배치 메시의 평균 변 — x 월드 길이, y UV 길이(UV 가 없으면 0)
+    float3 _normal        : TEXCOORD1;
+    float2 _uv            : TEXCOORD0;
+    float4 _color         : COLOR;
+    float4 _tangent       : TEXCOORD3; ///< 탄젠트를 쓰지 않는 셰이더는 0
+    float  _seam          : TEXCOORD7; ///< 이음매 꼭짓점이면 1 + 변 묶음, 아니면 0(정점 탄젠트 w 의 크기)
+    float  _viewDepth     : TEXCOORD6; ///< 카메라 뷰 깊이(카메라 뷰-투영의 w) — 변 계수와 꼭짓점 밉이 읽는다
+    float2 _meanEdge      : TEXCOORD9; ///< 배치 메시의 평균 변 — x 월드 길이, y UV 길이(UV 가 없으면 0)
     uint   _materialIndex : TEXCOORD4;
-    uint   _instanceSlot : TEXCOORD5;
-    float2 _appearance : TEXCOORD15; ///< Appearance::makeVarying 의 (등장 비율, 카메라 가림)
+    uint   _instanceSlot  : TEXCOORD5;
+    float2 _appearance    : TEXCOORD15; ///< Appearance::makeVarying 의 (등장 비율, 카메라 가림)
 #if SW_WRITES_VELOCITY && !defined( SW_MATERIAL_DEPTH_ONLY )
     float3 _previousWorldPosition : TEXCOORD8; ///< 화면 속도의 지난 월드 위치(VertexContext::computePreviousWorldPosition — 지난 행렬 · 정점 · 시간으로 푼 오프셋 훅) — 도메인이 같은 변위를 더해 지난 클립 위치를 만든다
 #endif
@@ -342,12 +342,12 @@ void storeDisplacedVaryings( inout MaterialInterpolants output, MaterialControlP
                                              patch[2]._uv, tangent, bitangent );
         const float2 step         = exp2( heightMip ) / heightSize;
         const float  heightSlopeU = ( MaterialTexture::sampleLevel( material._displacementMap, controlPoint._uv + float2( step.x, 0.0f ), heightMip ).r -
-                                     MaterialTexture::sampleLevel( material._displacementMap, controlPoint._uv - float2( step.x, 0.0f ), heightMip ).r ) /
-                                   ( 2.0f * step.x );
-        const float heightSlopeV = ( MaterialTexture::sampleLevel( material._displacementMap, controlPoint._uv + float2( 0.0f, step.y ), heightMip ).r -
-                                     MaterialTexture::sampleLevel( material._displacementMap, controlPoint._uv - float2( 0.0f, step.y ), heightMip ).r ) /
-                                   ( 2.0f * step.y );
-        controlPoint._normal = Displacement::computeDisplacementNormal( meshNormal, tangent, bitangent, heightSlopeU, heightSlopeV, material._displacementScale * seamFade );
+                                      MaterialTexture::sampleLevel( material._displacementMap, controlPoint._uv - float2( step.x, 0.0f ), heightMip ).r ) /
+                                    ( 2.0f * step.x );
+        const float  heightSlopeV = ( MaterialTexture::sampleLevel( material._displacementMap, controlPoint._uv + float2( 0.0f, step.y ), heightMip ).r -
+                                      MaterialTexture::sampleLevel( material._displacementMap, controlPoint._uv - float2( 0.0f, step.y ), heightMip ).r ) /
+                                    ( 2.0f * step.y );
+        controlPoint._normal      = Displacement::computeDisplacementNormal( meshNormal, tangent, bitangent, heightSlopeU, heightSlopeV, material._displacementScale * seamFade );
     }
 
     // 0 으로 시작한다 — 칸 채우기(storeDisplaced*)가 inout 으로 받아 일부만 쓰므로 FXC(DX11)는 덜 채운 구조체를 넘긴다고 거절한다(X3508).

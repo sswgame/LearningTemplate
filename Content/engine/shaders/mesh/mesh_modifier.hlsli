@@ -1126,13 +1126,13 @@ static bool MeshDeform::rayHitsBox( float3 origin, float3 direction, float3 boxM
 {
     const float3 safeDirection = float3( abs( direction.x ) < 1.0e-20f ? 1.0e-20f : direction.x, abs( direction.y ) < 1.0e-20f ? 1.0e-20f : direction.y,
                                          abs( direction.z ) < 1.0e-20f ? 1.0e-20f : direction.z );
-    const float3 inverse = 1.0f / safeDirection;
-    const float3 t0      = ( boxMin - origin ) * inverse;
-    const float3 t1      = ( boxMax - origin ) * inverse;
-    const float3 nearT   = min( t0, t1 );
-    const float3 farT    = max( t0, t1 );
-    const float  tNear   = max( max( nearT.x, nearT.y ), max( nearT.z, 0.0f ) );
-    const float  tFar    = min( min( farT.x, farT.y ), farT.z );
+    const float3 inverse       = 1.0f / safeDirection;
+    const float3 t0            = ( boxMin - origin ) * inverse;
+    const float3 t1            = ( boxMax - origin ) * inverse;
+    const float3 nearT         = min( t0, t1 );
+    const float3 farT          = max( t0, t1 );
+    const float  tNear         = max( max( nearT.x, nearT.y ), max( nearT.z, 0.0f ) );
+    const float  tFar          = min( min( farT.x, farT.y ), farT.z );
     return tNear <= tFar && tNear <= maxDistance;
 }
 

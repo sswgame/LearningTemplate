@@ -292,7 +292,7 @@ namespace sw
         {
             const GhostInstance* const pGhost = requireMansion().getEncounter().findGhost( event._ghostID );
             const bool                 bHit   = event._type == GhostEventKind::AttackLanded && pGhost != nullptr &&
-                              float3::getHorizontalDistance( pGhost->_position, getPlayerPosition()._value ) <= _ghostReach;
+                                                float3::getHorizontalDistance( pGhost->_position, getPlayerPosition()._value ) <= _ghostReach;
             if ( bHit )
                 (void)DepletingValue::take( _health, event._amount ); // 다했는지는 아래에서 본다
             const hashed_string& ghostSound = bHit ? _hurtSound : _arrGhostSound[event._type];

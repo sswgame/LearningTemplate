@@ -91,9 +91,9 @@ namespace sw::editor
                 if ( tracker.isDragging() )
                     args._pTools->getMouseCapture().acquire( &session );
 
-                const ImVec2 mouse        = ImGui::GetMousePos();
-                const bool   bMouseInside = mouse.x >= args._canvasPosition._x && mouse.y >= args._canvasPosition._y && mouse.x <= args._canvasPosition._x + args._canvasSize._x &&
-                                          mouse.y <= args._canvasPosition._y + args._canvasSize._y && ImGui::IsWindowHovered();
+                const ImVec2               mouse           = ImGui::GetMousePos();
+                const bool                 bMouseInside    = mouse.x >= args._canvasPosition._x && mouse.y >= args._canvasPosition._y && mouse.x <= args._canvasPosition._x + args._canvasSize._x &&
+                                                             mouse.y <= args._canvasPosition._y + args._canvasSize._y && ImGui::IsWindowHovered();
                 const PropertyShapeHandle& active          = tracker.getActive();
                 const PropertyShapeHandle* pHovered        = nullptr;
                 float32                    hoveredDistance = kPickRadius;

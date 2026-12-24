@@ -117,7 +117,7 @@ namespace sw
         // 상품(글을 든다)을 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 공유 사본으로 넘긴다.
         const shared_ptr<const ShopOffer> pConfirmed = make_shared<const ShopOffer>( offer );
         const UIScreenHandle              dialog     = ConfirmDialogScreen::open( *pUI, desc, SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [pUI, shop, pConfirmed]( ConfirmDialogResult result )
-                         { onConfirmed( *pUI, shop, *pConfirmed, result ); } ) );
+        { onConfirmed( *pUI, shop, *pConfirmed, result ); } ) );
         if ( dialog != kInvalidUIScreenHandle )
             _bBusy = SW_TRUE;
         return true;

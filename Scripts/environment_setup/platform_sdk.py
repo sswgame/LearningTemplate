@@ -79,10 +79,11 @@ class PlatformSdk:
         `bin/java` 만 있는 반쪽 JDK 가 남고, `bin/java` 로 판정하면 다음 실행이 그것을 설치로 본다. 설치 판정은 다 푼 JDK 에만 있는 `lib/modules` 다.
         """
         root = resolve_tools_subdir("jdk_tools_subdir", self._search)
-        if (home := find_jdk_home(root)) is not None:
+        folder_name = f"jdk-{self.require('jdk_version')}"   # Temurin 압축의 맨 위 폴더 이름
+        if (home := find_jdk_home(root)) is not None and home.name == folder_name:
             return home
         if root.exists() and any(root.iterdir()):   # 사람이 둔 것일 수 있다 — 지우지 않고 멈춘다
-            raise RuntimeError(f"[PlatformSdk] {root} 가 있지만 다 푼 JDK(<판>/lib/modules)가 없습니다. 폴더를 치운 뒤 다시 설치하세요")
+            raise RuntimeError(f"[PlatformSdk] {root} 가 있지만 다 푼 {folder_name}(lib/modules)가 없습니다. 폴더를 치운 뒤 다시 설치하세요")
         url = self.require("jdk_download_urls")
         archive = ensure_cached_download(url, tools_cache_dir() / f"jdk-{self.require('jdk_version').replace('+', '_')}-{self._host_key}{'.zip' if is_windows_host() else '.tar.gz'}",
                                          self.require("jdk_sha256"), label="JDK")
@@ -100,12 +101,18 @@ class PlatformSdk:
         java_home = self.install_jdk()
         root = resolve_tools_subdir("android_sdk_tools_subdir", self._search)
         latest = root / "cmdline-tools" / "latest"
+        # 폴더 이름(`latest`)에 판이 없어, 푼 압축본의 SHA-256 을 안에 적고 고정 값과 견준다.
+        archive_sha256 = self.require("android_cmdline_tools_sha256")
+        stamp = latest / ".sw_archive_sha256"
+        if latest.is_dir() and (not stamp.is_file() or stamp.read_text(encoding="utf-8") != archive_sha256):
+            raise RuntimeError(f"[PlatformSdk] {latest} 는 고정한 cmdline-tools 판이 아닙니다. 폴더를 치운 뒤 다시 설치하세요")
         if not latest.is_dir():
             archive = ensure_cached_download(self.require("android_cmdline_tools_urls"), tools_cache_dir() / f"android-cmdline-tools-{self._host_key}.zip",
-                                             self.require("android_cmdline_tools_sha256"), label="Android")
+                                             archive_sha256, label="Android")
             staging = root / "cmdline-tools" / "_staging"
             shutil.rmtree(staging, ignore_errors=True)
             extract_archive_safe(archive, staging)
+            (staging / "cmdline-tools" / stamp.name).write_text(archive_sha256, encoding="utf-8")
             (staging / "cmdline-tools").rename(latest)
             shutil.rmtree(staging, ignore_errors=True)
         # sdkmanager 는 Android CLI(`android sdk`)로 넘기는 껍데기가 됐고, Windows 배치 인자 분리가 `ndk;<판>` 의 `;` 를 끊어 "not found" 를 내고도 0 으로 끝났다.

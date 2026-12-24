@@ -93,7 +93,7 @@ namespace sw
         placement._position = _worldOrigin + float3{ static_cast<float32>( domain._slot ) * _worldSpacing, 0.0f, 0.0f };
         domain._center      = placement._position;
         const bool bAdded   = pScene != nullptr && pScene->getObjectManager() == pManager &&
-                            pManager->getSubsystem<SceneSubLevelSubsystem>().addSubLevel( *pScene, makeSubLevelName( *opened ).c_str(), pDef->_scene.get(), placement );
+                              pManager->getSubsystem<SceneSubLevelSubsystem>().addSubLevel( *pScene, makeSubLevelName( *opened ).c_str(), pDef->_scene.get(), placement );
         if ( bAdded == false )
             _tree.erase( *opened ); // 까닭은 하위 레벨 서비스가 남겼다
         return bAdded;

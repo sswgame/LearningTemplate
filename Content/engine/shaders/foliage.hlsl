@@ -43,7 +43,7 @@ SW_MATERIAL_END
 struct MaterialVaryings
 {
     float4               _tintedColor : TEXCOORD8; // 정점 색 × 머티리얼 색 × 인스턴스 밝기 × 뿌리 그늘
-    nointerpolation uint _albedoMap : TEXCOORD9;   // 머티리얼 텍스처 인덱스(픽셀은 머티리얼을 읽지 않는다)
+    nointerpolation uint _albedoMap   : TEXCOORD9; // 머티리얼 텍스처 인덱스(픽셀은 머티리얼을 읽지 않는다)
 #if defined( MATERIAL_ALPHA_CUTOFF )
     nointerpolation float _alphaCutoff : TEXCOORD10; // 머티리얼 알파 컷오프(픽셀은 머티리얼을 읽지 않는다)
 #endif

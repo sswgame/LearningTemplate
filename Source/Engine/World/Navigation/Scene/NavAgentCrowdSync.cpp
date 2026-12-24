@@ -178,7 +178,7 @@ namespace sw
         // 마지막 쓰기 뒤 월드 변경 번호가 그대로면 바깥이 옮기지 않았다 — 거리를 재지 않는다. 순간이동이거나 통로로 이어 갈 수 없게 멀리 옮겼으면 `Teleport` 다.
         const bool bMovedOutside = agent._bHasWritten == SW_TRUE && pScene->getWorldTransformVersion() != agent._writtenTransformVersion;
         const bool bTeleported   = inoutCursor.consume( *pScene ).has_value() ||
-                                 ( bMovedOutside && float3::getHorizontalDistance( pScene->getWorldPosition(), agent._writtenPosition ) > NavAgentCrowdSyncInternal::kTeleportDistance );
+                                   ( bMovedOutside && float3::getHorizontalDistance( pScene->getWorldPosition(), agent._writtenPosition ) > NavAgentCrowdSyncInternal::kTeleportDistance );
         if ( bTeleported )
             return NavOutsideMove::Teleport;
         return bMovedOutside ? NavOutsideMove::Push : NavOutsideMove::None;

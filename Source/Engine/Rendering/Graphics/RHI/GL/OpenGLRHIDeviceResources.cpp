@@ -22,7 +22,7 @@
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
 
-#include <glad/glad.h>
+#include <glad/gl.h>
 
 namespace sw
 {

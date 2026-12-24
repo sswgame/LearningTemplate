@@ -42,8 +42,8 @@ SW_MATERIAL_END
 #define SW_MATERIAL_CUSTOM_VARYINGS
 struct MaterialVaryings
 {
-    nointerpolation float4 _color : TEXCOORD8;
-    nointerpolation float2 _surface : TEXCOORD9; // x 거칠기, y 금속도
+    nointerpolation float4 _color     : TEXCOORD8;
+    nointerpolation float2 _surface   : TEXCOORD9; // x 거칠기, y 금속도
     nointerpolation uint   _albedoMap : TEXCOORD10;
 };
 #include "material/material_functions.hlsli"

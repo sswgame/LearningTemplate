@@ -1,6 +1,6 @@
 {
   "name": "nfrechette-acl",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Animation Compression Library — header-only skeletal animation compression",
   "homepage": "https://github.com/nfrechette/acl",
   "license": "MIT",

@@ -421,7 +421,7 @@ namespace sw
             const WeaponDef* const     pWeapon     = _pWeaponCatalog->find( weaponID.key() );
             const ProjectileDef* const pProjectile = pWeapon != nullptr ? _pProjectileCatalog->find( pWeapon->_projectileID.key() ) : nullptr;
             const bool                 bUsable     = pProjectile != nullptr && pWeapon->canAccept( *pProjectile ) && _pItemCatalog->find( pWeapon->_itemID.key() ) != nullptr &&
-                                 _pItemCatalog->find( pWeapon->_ammoID.key() ) != nullptr;
+                                                     _pItemCatalog->find( pWeapon->_ammoID.key() ) != nullptr;
             if ( bUsable == false )
             {
                 SW_LOG_ERROR_ID( "BattleRoyale.WeaponRefused", "Battle royale game mode: weapon '%#' needs a projectile it accepts, an item and an ammo item in the tables - the match does not open",

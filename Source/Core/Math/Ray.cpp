@@ -104,8 +104,8 @@ namespace sw
         float32    nearDistance = 0.0f;
         float32    farDistance  = maxDistance;
         const bool bHit         = clipSlab( ray._origin._x, ray._direction._x, boxMin._x, boxMax._x, nearDistance, farDistance ) &&
-                          clipSlab( ray._origin._y, ray._direction._y, boxMin._y, boxMax._y, nearDistance, farDistance ) &&
-                          clipSlab( ray._origin._z, ray._direction._z, boxMin._z, boxMax._z, nearDistance, farDistance );
+                                  clipSlab( ray._origin._y, ray._direction._y, boxMin._y, boxMax._y, nearDistance, farDistance ) &&
+                                  clipSlab( ray._origin._z, ray._direction._z, boxMin._z, boxMax._z, nearDistance, farDistance );
         if ( bHit )
             outDistance = nearDistance;
         return bHit;

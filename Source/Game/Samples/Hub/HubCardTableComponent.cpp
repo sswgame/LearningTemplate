@@ -265,7 +265,7 @@ namespace sw
     {
         int32      currentSeat = room._currentSeat;
         const bool bReplayed   = visitReplay( room, [&currentSeat]( auto& game ) // 받은 행동은 이미 목록에 있다
-          {
+        {
             currentSeat = HubCardTableInternal::getCurrentSeat( game );
             return true;
         } );

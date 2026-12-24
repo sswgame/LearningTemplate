@@ -368,7 +368,7 @@ namespace sw
         AsymmetricHorrorSurvivor&  target        = _listSurvivor[static_cast<size_t>( survivor )];
         AsymmetricHorrorGenerator& gen           = *pGen;
         const bool                 bCannotRepair = target.canAct() == false || gen._bBlocked == SW_TRUE || gen._progress.isCompleted() ||
-                                   isNear( target._position, gen._position, _pCatalog->getRules()._interactRange ) == false;
+                                                   isNear( target._position, gen._position, _pCatalog->getRules()._interactRange ) == false;
         if ( bCannotRepair )
             return false;
         if ( target._activity == SurvivorActivity::Repairing && target._activityTarget == generator )
@@ -457,7 +457,7 @@ namespace sw
         AsymmetricHorrorSurvivor& helper        = _listSurvivor[static_cast<size_t>( rescuer )];
         AsymmetricHorrorSurvivor& target        = _listSurvivor[static_cast<size_t>( hooked )];
         const bool                bCannotRescue = helper.canAct() == false || target._state != SurvivorState::Hooked ||
-                                   isNear( helper._position, target._position, _pCatalog->getRules()._interactRange ) == false;
+                                                  isNear( helper._position, target._position, _pCatalog->getRules()._interactRange ) == false;
         if ( bCannotRescue )
             return false;
         leaveActivity( rescuer );
@@ -726,7 +726,7 @@ namespace sw
         AsymmetricHorrorGenerator&   gen       = *pGen;
         const AsymmetricHorrorRules& rules     = _pCatalog->getRules();
         const bool                   bKickable = gen._progress.isCompleted() == false && gen._bBlocked == SW_FALSE && gen._bKicked == SW_FALSE && gen._progress.getProgress() > 0.0f &&
-                               gen._progress.getParticipantCount() == 0;
+                                                 gen._progress.getParticipantCount() == 0;
         if ( bKickable == false || isNear( _killer._position, gen._position, rules._interactRange ) == false )
             return false;
         const float32 progress = MathUtil::max( 0.0f, gen._progress.getProgress() - rules._generator._kickPenalty );
@@ -1237,7 +1237,7 @@ namespace sw
         const bool              bStarted        = _bStarted == SW_TRUE;
         const MatchParticipant* pKillerEntry    = _match.findParticipant( _killer._participant );
         const bool              bMatchInvalid   = bStarted ? ( _match.findTeam( _survivorTeam ) == nullptr || _match.findTeam( _killerTeam ) == nullptr || _survivorTeam == _killerTeam || pKillerEntry == nullptr || pKillerEntry->_team != _killerTeam ||
-                                                ( _bEndReported == SW_TRUE ) != isMatchEnded() )
+                                                               ( _bEndReported == SW_TRUE ) != isMatchEnded() )
                                                            : ( _survivorTeam != constant::invalid_index::kInt32 || _killerTeam != constant::invalid_index::kInt32 || _killer._participant != constant::invalid_index::kInt32 || _bEndReported == SW_TRUE );
         const bool              bEndgameInvalid = ( _bHatchOpen == SW_TRUE && ( _bHatchPlaced == SW_FALSE || _bHatchClosed == SW_TRUE ) ) || ( _bCollapseStarted == SW_FALSE && _collapseRemaining.isActive() );
         if ( bMatchInvalid || bEndgameInvalid )

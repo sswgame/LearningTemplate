@@ -36,11 +36,11 @@ SW_ROOT_CONSTANTS_END
 
 struct PSInput
 {
-    float4                _position : SV_POSITION;
-    float2                _local : TEXCOORD0; // 사각형 안 픽셀(0..너비, 0..높이) — 넓힌 가장자리는 밖
-    float2                _uv : TEXCOORD1;
-    float2                _screen : TEXCOORD2; // 대상 픽셀(둥근 자르기)
-    nointerpolation uint  _quadIndex : TEXCOORD3;
+    float4                _position    : SV_POSITION;
+    float2                _local       : TEXCOORD0; // 사각형 안 픽셀(0..너비, 0..높이) — 넓힌 가장자리는 밖
+    float2                _uv          : TEXCOORD1;
+    float2                _screen      : TEXCOORD2; // 대상 픽셀(둥근 자르기)
+    nointerpolation uint  _quadIndex   : TEXCOORD3;
     nointerpolation float _markerDebug : TEXCOORD4; // 보기 모드 MarkerSlots — 앵커의 네 번째 값(0 끔 · 1 칸 있음 · 2 칸 없음 · 3 칸이 버퍼 밖)
 };
 

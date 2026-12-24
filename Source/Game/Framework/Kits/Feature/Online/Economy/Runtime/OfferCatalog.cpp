@@ -185,7 +185,7 @@ namespace sw
         // 환불 · 선물은 가상 화폐로 산 확정 상품에만 연다 — 확률 상품은 뽑은 뒤 되돌릴 수 없고, 결제 상품은 스토어가 환불한다
         const bool bShopOnlyOk      = ( def._refundDays == 0 && def._bGiftable == false ) || ( def.isRandom() == false && def.isRealMoney() == false );
         const bool bGiftGrantsOk    = def._bGiftable == false || ContainerUtil::containsIf( def._listGrant, []( const LedgerAssetAmount& grant )
-           { return grant._assetID.getKind() == LedgerAssetKind::Currency; } ) == false;
+        { return grant._assetID.getKind() == LedgerAssetKind::Currency; } ) == false;
         const bool bTryOnOk         = def._tryOnSlot.empty() == def._tryOnItem.empty();
         const bool bPayOk           = def.isRealMoney() == ( def._payAmount > 0 );
         const bool bPriceXorProduct = def._listPrice.empty() != def._listProduct.empty();
@@ -198,8 +198,8 @@ namespace sw
         // 장비 개체는 상태를 실은 발행으로만 생긴다(`Ledger::stageTransfer`) — 상품에 적으면 결제 뒤에야 거절되므로 읽을 때 막는다
         const auto isInstance = []( const auto& leg )
         { return leg._assetID.getKind() == LedgerAssetKind::ItemInstance; };
-        const bool bNoInstance = ContainerUtil::containsIf( def._listPrice, isInstance ) == false && ContainerUtil::containsIf( def._listGrant, isInstance ) == false &&
-                                 ContainerUtil::containsIf( def._listDrop, isInstance ) == false;
+        const bool bNoInstance   = ContainerUtil::containsIf( def._listPrice, isInstance ) == false && ContainerUtil::containsIf( def._listGrant, isInstance ) == false &&
+                                   ContainerUtil::containsIf( def._listDrop, isInstance ) == false;
         const bool bShapeOk      = bNoInstance && bHasReward && bPriceXorProduct && bCountsOk && bWindowOk && bDropShapeOk && bPeriodOk && bCashShopOk;
         const bool bInvalidOffer = bShapeOk == false || LedgerAssetID::isValid( def._id ) == false || findOffer( def._id ) != nullptr;
         if ( bInvalidOffer )

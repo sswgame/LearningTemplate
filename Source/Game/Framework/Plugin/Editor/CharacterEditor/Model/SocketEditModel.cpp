@@ -249,11 +249,11 @@ namespace sw::editor
             return unexpected( Error{ ErrorKind::NotFound, "Socket does not exist", name.view() } );
         const float3 scaleDelta    = scale - pSocket->_scale;
         const bool   bScaleChanged = MathUtil::abs( scaleDelta._x ) > MathUtil::kLooseEpsilon || MathUtil::abs( scaleDelta._y ) > MathUtil::kLooseEpsilon ||
-                                   MathUtil::abs( scaleDelta._z ) > MathUtil::kLooseEpsilon;
-        const uint16 fieldBits = static_cast<uint16>( SocketFieldBit::kTranslation | SocketFieldBit::kRotation | ( bScaleChanged ? SocketFieldBit::kScale : 0u ) );
-        SocketDef    socket    = *pSocket;
-        socket._translation    = translation;
-        socket._rotation       = rotation;
+                                     MathUtil::abs( scaleDelta._z ) > MathUtil::kLooseEpsilon;
+        const uint16 fieldBits     = static_cast<uint16>( SocketFieldBit::kTranslation | SocketFieldBit::kRotation | ( bScaleChanged ? SocketFieldBit::kScale : 0u ) );
+        SocketDef    socket        = *pSocket;
+        socket._translation        = translation;
+        socket._rotation           = rotation;
         if ( bScaleChanged )
             socket._scale = scale;
         commitField( "Move Socket", socket, fieldBits );

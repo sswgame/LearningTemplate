@@ -143,7 +143,7 @@ namespace sw
         const uint32           drawIndex = pass._drawCount++;
         const optional<uint32> passOrder = pass._order;
         const bool             bAllowed  = _frameSettings._bEnabled == SW_FALSE || _stopOrder.has_value() == false ||
-                              isPastStop( passOrder, drawIndex, *_stopOrder, _frameSettings._stopDraw ) == false;
+                                           isPastStop( passOrder, drawIndex, *_stopOrder, _frameSettings._stopDraw ) == false;
         if ( bAllowed )
         {
             ++_frameDrawCount;

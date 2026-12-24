@@ -532,7 +532,7 @@ SW_SHADER_SHARED_DEFINITION HairLobes ShadingMath::computeHairLobes( float sinTh
     const float innerFresnel = ShadingMath::computeFresnelSchlick( f0, cosThetaD * 0.5f );
     lobes._innerPower        = 0.8f / cosThetaD;
     lobes._innerScale        = ShadingMath::computeHairLongitudinal( width * 2.0f, sumSin - 4.0f * shift ) * exp( 17.0f * cosPhi - 16.78f ) * ( 1.0f - innerFresnel ) *
-                        ( 1.0f - innerFresnel ) * innerFresnel;
+                               ( 1.0f - innerFresnel ) * innerFresnel;
     return lobes;
 }
 

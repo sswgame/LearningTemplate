@@ -242,7 +242,7 @@ namespace sw::editor
             {
                 const ImGuiViewport* const pViewport = platformIO.Viewports[index];
                 const bool                 bDrawable = ( pViewport->Flags & ImGuiViewportFlags_IsMinimized ) == 0 && pViewport->RendererUserData != nullptr && pViewport->DrawData != nullptr &&
-                                       pViewport->DrawData->Valid;
+                                                       pViewport->DrawData->Valid;
                 if ( bDrawable == false )
                     continue;
                 if ( _pImpl->_platformWindowCount == _pImpl->_listPlatformWindow.size() )

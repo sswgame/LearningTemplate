@@ -102,7 +102,7 @@ namespace sw
                 {
                     const string generationName = ModuleLibraryPatch::makeGenerationName( inoutLibraryName._original, ++inoutSerials._libraryNameGeneration );
                     const bool   bRenamed       = generationName.empty() == false &&
-                                          ModuleLibraryPatch::replaceDynamicString( inoutBytes, ModuleLibraryPatch::kTagSoname, inoutLibraryName._original, generationName ) > 0;
+                                                  ModuleLibraryPatch::replaceDynamicString( inoutBytes, ModuleLibraryPatch::kTagSoname, inoutLibraryName._original, generationName ) > 0;
                     if ( bRenamed )
                         inoutLibraryName._current = generationName;
                 }

@@ -214,7 +214,7 @@ class ServerImageCommand(Command):
         parser.add_argument("--package", type=Path, required=True, help="`build-package --target Server` 가 만든 리눅스 서버 패키지 폴더")
         parser.add_argument("--config", type=Path, required=True, help="운영 설정(ServerConfig JSON) — 비밀은 넣지 않는다")
         parser.add_argument("--image", help="docker 이미지 태그 — 주면 deploy/docker/Dockerfile 로 이미지도 짓는다")
-        parser.add_argument("--base-image", help="이미지의 바탕(기본 debian:bookworm-slim). 빌드한 배포판의 glibc 가 더 새로우면 그 배포판을 준다(예: ubuntu:24.04)")
+        parser.add_argument("--base-image", help="이미지의 바탕(기본 debian:trixie-slim). 빌드한 배포판의 glibc 가 더 새로우면 그 배포판을 준다(예: ubuntu:26.04)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         out_path = make_server_image(args.package, args.config, GAME_NAME, context.root / DIR_CACHE / "ServerImages", args.image, args.base_image)

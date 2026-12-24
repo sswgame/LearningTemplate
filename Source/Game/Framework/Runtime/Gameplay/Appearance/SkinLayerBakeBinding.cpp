@@ -227,7 +227,7 @@ namespace sw
         {
             // 번짐이 있으면 주인마다 한 벌을 계속 다시 굽는다(우는 동안 프레임마다 새 타깃을 만들지 않게), 없으면 열쇠마다 한 벌을 캐릭터끼리 나눈다.
             const bool   bSmear  = ContainerUtil::containsIf( listSmearRevision, []( uint32 revision )
-               { return revision != 0u; } );
+            { return revision != 0u; } );
             const uint64 pathKey = bSmear ? Hash::compute<HashAlgorithm::Local>( ownerKey, Internal::kOwnerPathSalt ) : key;
             BakeSet      set{};
             set._key                     = key;

@@ -179,7 +179,7 @@ namespace sw
                     return;
                 const vector<uint8>& listHoleCell = heightfield.getHoleCells();
                 const bool           bAdded       = outGeometry.addHeightfield( heightfield.getHeightSamples().data(), heightfield.getResolution(), heightfield.getOrigin(), heightfield.getCellSize(),
-                                                                listHoleCell.empty() ? nullptr : listHoleCell.data(), area );
+                                                                                listHoleCell.empty() ? nullptr : listHoleCell.data(), area );
                 if ( bAdded == false )
                     NavMeshGeometry::reportLeftOut( component.getOwnerName().view(), "terrain heightfield" );
             }
@@ -699,9 +699,9 @@ namespace sw
         const float32 cells    = static_cast<float32>( _layout._chunkCells );
         const float32 margin   = static_cast<float32>( Internal::kEditedAreaMarginCells );
         outMin                 = float2{ origin._x + ( static_cast<float32>( chunkRect._minX ) * cells - margin ) * cellSize._x,
-                         origin._z + ( static_cast<float32>( chunkRect._minZ ) * cells - margin ) * cellSize._y };
+                                         origin._z + ( static_cast<float32>( chunkRect._minZ ) * cells - margin ) * cellSize._y };
         outMax                 = float2{ origin._x + ( static_cast<float32>( chunkRect._maxX + 1 ) * cells + margin ) * cellSize._x,
-                         origin._z + ( static_cast<float32>( chunkRect._maxZ + 1 ) * cells + margin ) * cellSize._y };
+                                         origin._z + ( static_cast<float32>( chunkRect._maxZ + 1 ) * cells + margin ) * cellSize._y };
         return true;
     }
 
@@ -757,11 +757,11 @@ namespace sw
         }
         // 크기를 먼저 비교해 맞지 않는 수로 버퍼를 잡지 않는다. 해상도가 달라도 되는 것은 크기를 바꾼 편집(`replaceHeightfield`)뿐이다.
         // 디스크 에셋을 다른 해상도로 다시 가져왔으면 낡은 편집이 그것을 덮지 않는다.
-        const uint32 current    = _heightfield.getResolution();
-        const bool   bSameSize  = resolution == current;
-        const bool   bSizeKnown = bSameSize || ( bResized && isResolutionUsable( resolution ) );
-        const bool   bFits      = io.isOk() && bSizeKnown && static_cast<uint64>( sampleCount ) == static_cast<uint64>( resolution ) * resolution &&
-                           archive.hasBytesAvailable( static_cast<uint64>( sampleCount ) * sizeof( float32 ) );
+        const uint32    current    = _heightfield.getResolution();
+        const bool      bSameSize  = resolution == current;
+        const bool      bSizeKnown = bSameSize || ( bResized && isResolutionUsable( resolution ) );
+        const bool      bFits      = io.isOk() && bSizeKnown && static_cast<uint64>( sampleCount ) == static_cast<uint64>( resolution ) * resolution &&
+                                     archive.hasBytesAvailable( static_cast<uint64>( sampleCount ) * sizeof( float32 ) );
         vector<float32> listHeight( bFits ? sampleCount : 0u ); // 위 bFits 가 남은 바이트로 걸렀다
         if ( bFits )
             archive.readFiniteFloats( listHeight.data(), sampleCount ); // NaN 높이는 물리 · 렌더 어디서도 걸러지지 않는다

@@ -315,7 +315,7 @@ namespace sw
                         if ( StringUtil::isNullOrEmpty( pAfter ) )
                             continue;
                         const bool    bFound = ContainerUtil::containsIf( listBase, [pAfter]( const KeyedComponentNode& component )
-                           { return component.isKey( pAfter ); } );
+                        { return component.isKey( pAfter ); } );
                         const XMLNode added  = findFirstElement( entry );
                         if ( bFound || added.isValid() == false )
                             continue;
@@ -367,7 +367,7 @@ namespace sw
                     {
                         const utf8* pKey     = entry.findAttribute( kKey );
                         const bool  bMatched = pKey != nullptr && ContainerUtil::containsIf( listBase, [pKey]( const KeyedComponentNode& component )
-                         { return component.isKey( pKey ) && component._bUsed; } );
+                        { return component.isKey( pKey ) && component._bUsed; } );
                         if ( bMatched == false )
                         {
                             SW_LOG_WARNING_ID( "Prefab.OverrideComponentDropped", "Prefab override for component '%#' of '%#' is dropped - the prefab no longer has that component", pKey != nullptr ? pKey : "",

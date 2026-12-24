@@ -64,7 +64,7 @@ namespace sw
                 {
                     const vector<ScavengerScrapDef>& listScrap = catalog.getScraps();
                     const optional<int32>            index     = random.pickWeightedIndex( listScrap, []( const ScavengerScrapDef& def )
-                                   { return def._spawnWeight; } );
+                    { return def._spawnWeight; } );
                     return index.has_value() ? listScrap.data() + *index : nullptr;
                 }
                 // 목록의 모르는 이름은 카탈로그가 읽을 때 오류로 알렸다 — 뽑히지 않게 무게 0 으로 친다(내리는 순간 빈 포인터를 읽지 않는다).

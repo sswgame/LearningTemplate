@@ -33,13 +33,13 @@ SW_MATERIAL_END
 #define SW_MATERIAL_CUSTOM_VARYINGS
 struct MaterialVaryings
 {
-    float4                 _uv01 : TEXCOORD8;        // 프레임 0 · 1 의 프레임 안 UV
+    float4                 _uv01       : TEXCOORD8;  // 프레임 0 · 1 의 프레임 안 UV
     float4                 _uv2Weights : TEXCOORD9;  // xy 프레임 2 의 UV, zw 프레임 0 · 1 의 무게(프레임 2 는 1 - 둘)
-    nointerpolation uint4  _frames : TEXCOORD10;     // x 알베도 텍스처, y 노멀 · 깊이 텍스처, z 프레임 0 · 1 (x | y << 8 | x << 16 | y << 24), w 프레임 2 (x | y << 8) | 프레임 수 << 16 | log2 해상도 << 24
+    nointerpolation uint4  _frames     : TEXCOORD10; // x 알베도 텍스처, y 노멀 · 깊이 텍스처, z 프레임 0 · 1 (x | y << 8 | x << 16 | y << 24), w 프레임 2 (x | y << 8) | 프레임 수 << 16 | log2 해상도 << 24
     nointerpolation float4 _tintCutoff : TEXCOORD11; // rgb 머티리얼 색 × 인스턴스 밝기, a 알파 컷오프
-    nointerpolation float4 _axisX : TEXCOORD12;      // xyz 메시 공간 축의 월드 방향(정규화) — 아틀라스 노멀(메시 공간)을 월드로 옮긴다. w 구 중심 y / 그늘 높이
-    nointerpolation float4 _axisY : TEXCOORD13;      // w 구 반지름 / 그늘 높이(뿌리 그늘 — `computeRootShade`)
-    nointerpolation float3 _axisZ : TEXCOORD14;
+    nointerpolation float4 _axisX      : TEXCOORD12; // xyz 메시 공간 축의 월드 방향(정규화) — 아틀라스 노멀(메시 공간)을 월드로 옮긴다. w 구 중심 y / 그늘 높이
+    nointerpolation float4 _axisY      : TEXCOORD13; // w 구 반지름 / 그늘 높이(뿌리 그늘 — `computeRootShade`)
+    nointerpolation float3 _axisZ      : TEXCOORD14;
 };
 #include "material/material_shader.hlsli"
 

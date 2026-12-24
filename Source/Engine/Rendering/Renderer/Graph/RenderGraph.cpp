@@ -805,7 +805,7 @@ namespace sw
                 {
                     const unordered_map<hashed_string, RenderGraphAccess>& mapAccess = listSubLevelAccess[subLevel];
                     const bool                                             bConflict = ContainerUtil::containsIf( pass._listAccess, [&mapAccess]( const RenderGraphResourceAccess& access )
-                                                                {
+                    {
                         const auto it = mapAccess.find( access._resource );
                         return it != mapAccess.end() && ( it->second != access._access || isRenderGraphWriteAccess( access._access ) );
                     } );

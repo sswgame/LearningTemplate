@@ -139,12 +139,12 @@ namespace sw::editor
             // 이름 글은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 두 델리게이트가 공유 상태로 쥔다.
             const shared_ptr<const string> pSectionID = make_shared<const string>( _pSelected->_pID );
             source._capture                           = SW_DELEGATE_LAMBDA( Delegate<string()>, [pSectionID]()
-                                      {
+            {
                 const EditorPreferencesRegistration* pSection = PreferencesRegistry::find( *pSectionID );
                 return pSection != nullptr ? JSONSerializer::serialize( pSection->_pInstance, *pSection->_pfnGetType() ).value_or( string{} ) : string{};
             } );
             source._restore                           = SW_DELEGATE_LAMBDA( Delegate<bool( string_view )>, [this, pSectionID]( string_view text )
-                                      { return restoreSection( *pSectionID, text ); } );
+            { return restoreSection( *pSectionID, text ); } );
         }
         _pHistory->selectSource( source );
     }

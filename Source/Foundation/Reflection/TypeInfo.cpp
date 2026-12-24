@@ -454,7 +454,7 @@ namespace sw
         const bool   bValidator     = ReflectionValidation::computeHasValidator( *this, resolver );
         const bool   bReadValidator = ReflectionValidation::computeHasReadValidator( *this, resolver );
         const uint32 flags          = kDerivedFlagsBuilt | ( bPOD ? kDerivedPODFastPath : 0u ) | ( bSaveGame ? kDerivedHasSaveGameProperty : 0u ) | ( bValidator ? kDerivedHasValidator : 0u ) |
-                             ( bRequired ? kDerivedHasRequiredProperty : 0u ) | ( bReadValidator ? kDerivedHasReadValidator : 0u );
+                                      ( bRequired ? kDerivedHasRequiredProperty : 0u ) | ( bReadValidator ? kDerivedHasReadValidator : 0u );
         _derived._derivedFlags.store( static_cast<uint8>( flags ), std::memory_order_release ); // 한 번에 바꾼다 — 읽기는 옛 판정이나 새 판정 하나를 본다
     }
 

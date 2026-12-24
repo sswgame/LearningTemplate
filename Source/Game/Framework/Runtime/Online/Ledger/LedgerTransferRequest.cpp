@@ -81,7 +81,7 @@ namespace sw
                 const size_t separator  = name.size() - hexWidth - 1;
                 uint64       instanceID = 0;
                 const bool   bInstance  = name[separator] == kInstanceSeparator && StringUtil::isTokenText( name.substr( 0, separator ), LedgerAssetID::kMaxItemDefIDSize, "_" ) &&
-                                       ServiceKeyUtil::parseHex64( name.substr( separator + 1 ), instanceID ) && instanceID != 0;
+                                          ServiceKeyUtil::parseHex64( name.substr( separator + 1 ), instanceID ) && instanceID != 0;
                 return bInstance ? optional<size_t>{ separator } : nullopt;
             }
 

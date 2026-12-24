@@ -659,16 +659,16 @@ namespace sw
                     state.markIneligible( prop, "field type was not classified" );
                     return;
                 }
-                const ParsedLayoutType& type     = *prop._layoutType;
-                const ParsedLayoutType& leaf     = type.getLeaf();
-                const LayoutValueKind   leafKind = leaf._kind;
-                const int32             variable = countVariableLengthLevels( type );
-                const bool              bNumeric = leafKind == LayoutValueKind::Integer || leafKind == LayoutValueKind::Float32 || leafKind == LayoutValueKind::Float64 ||
-                                      leafKind == LayoutValueKind::Math;
-                const bool   bHasRange    = prop._minRangeExpr._text.empty() == false || prop._maxRangeExpr._text.empty() == false;
-                const bool   bMath        = leafKind == LayoutValueKind::Math;
-                const size_t elementCount = bMath ? leaf._listMathMember.size() : 1;
-                const bool   bIntegerMath = bMath && leaf._bIntegerMath == SW_TRUE;
+                const ParsedLayoutType& type         = *prop._layoutType;
+                const ParsedLayoutType& leaf         = type.getLeaf();
+                const LayoutValueKind   leafKind     = leaf._kind;
+                const int32             variable     = countVariableLengthLevels( type );
+                const bool              bNumeric     = leafKind == LayoutValueKind::Integer || leafKind == LayoutValueKind::Float32 || leafKind == LayoutValueKind::Float64 ||
+                                                       leafKind == LayoutValueKind::Math;
+                const bool              bHasRange    = prop._minRangeExpr._text.empty() == false || prop._maxRangeExpr._text.empty() == false;
+                const bool              bMath        = leafKind == LayoutValueKind::Math;
+                const size_t            elementCount = bMath ? leaf._listMathMember.size() : 1;
+                const bool              bIntegerMath = bMath && leaf._bIntegerMath == SW_TRUE;
 
                 // 1) 키 검사. 생성 오류입니다
                 const bool bRangeOnNonNumeric = bHasRange && bNumeric == false && leafKind != LayoutValueKind::Ineligible;
@@ -1027,7 +1027,7 @@ namespace sw
     {
         vector<pair<string, string>>& listDependency = _tables._listDependency;
         const optional<uint32>        found          = VectorUtil::findIndexIf<uint32>( listDependency, [&fqn]( const pair<string, string>& dependency )
-                        { return dependency.second == fqn; } );
+        { return dependency.second == fqn; } );
         if ( found.has_value() )
             return *found;
         listDependency.emplace_back( fieldName, fqn );

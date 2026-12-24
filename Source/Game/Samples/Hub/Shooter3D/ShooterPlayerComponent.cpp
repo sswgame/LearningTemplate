@@ -967,7 +967,7 @@ namespace sw
         const hashed_string   switchName( Internal::kSwitchWeaponButton );
         const optional<int32> analogIndex            = pawn.findAnalog( switchName );
         const bool            bWeaponSwitchRequested = intent.wasTriggered( pawn.findButton( switchName ) ) && analogIndex.has_value() && 0 <= *analogIndex &&
-                                          *analogIndex < ControlIntent::kAnalogCount;
+                                                     *analogIndex < ControlIntent::kAnalogCount;
         if ( bWeaponSwitchRequested )
         {
             const float32 direction = intent._arrAnalog[*analogIndex];
@@ -1606,13 +1606,13 @@ namespace sw
                 bool    bPierced    = false;
                 for ( ;; )
                 {
-                    CharacterRayHit rayHit;
-                    const float32   maxDistance = shot._coverDistance - travelled;
-                    const bool      bRayHit     = bHasMask && maxDistance > 0.0f &&
-                                         ( bRewound ? pNetPawn->raycastRewound( manager, owner, segment, maxDistance, hitboxMask, ignoreID, shot._viewTick, rayHit )
-                                                    : CharacterRayHit::raycast3D( manager, segment._origin, segment._direction, maxDistance, hitboxMask, ignoreID, rayHit ) );
-                    ShooterEnemyComponent*  pEnemy  = bRayHit && rayHit._pObject != nullptr ? rayHit._pObject->getComponent<ShooterEnemyComponent>() : nullptr;
-                    ShooterPlayerComponent* pVictim = bRewound && bRayHit && pEnemy == nullptr ? rayHit.findMutableObject( manager )->getComponent<ShooterPlayerComponent>() : nullptr; // 다른 플레이어는 되감은 캡슐로만 맞는다
+                    CharacterRayHit         rayHit;
+                    const float32           maxDistance = shot._coverDistance - travelled;
+                    const bool              bRayHit     = bHasMask && maxDistance > 0.0f &&
+                                                          ( bRewound ? pNetPawn->raycastRewound( manager, owner, segment, maxDistance, hitboxMask, ignoreID, shot._viewTick, rayHit )
+                                                                     : CharacterRayHit::raycast3D( manager, segment._origin, segment._direction, maxDistance, hitboxMask, ignoreID, rayHit ) );
+                    ShooterEnemyComponent*  pEnemy      = bRayHit && rayHit._pObject != nullptr ? rayHit._pObject->getComponent<ShooterEnemyComponent>() : nullptr;
+                    ShooterPlayerComponent* pVictim     = bRewound && bRayHit && pEnemy == nullptr ? rayHit.findMutableObject( manager )->getComponent<ShooterPlayerComponent>() : nullptr; // 다른 플레이어는 되감은 캡슐로만 맞는다
                     if ( pEnemy == nullptr && pVictim == nullptr )
                     {
                         if ( bPierced )

@@ -807,7 +807,7 @@ namespace sw
         const TerrainPlacementSurface surface( pTerrain->getHeightfield() );
         vector<PlacementCandidate>&   listCandidate = *pCandidates; // 지형 위면 부르는 쪽이 이 레이어의 목록을 넘긴다
         const bool                    bResampled    = pDirtyArea != nullptr &&
-                                PlacementScatter::resampleCandidates( layer._rule, _builtRegion, &surface, listExclusion, *pDirtyArea, listCandidate );
+                                                      PlacementScatter::resampleCandidates( layer._rule, _builtRegion, &surface, listExclusion, *pDirtyArea, listCandidate );
         if ( bResampled == false )
             PlacementScatter::sampleCandidates( layer._rule, _builtRegion, &surface, listExclusion, listCandidate );
         PlacementScatter::resolveCandidates( layer._rule, _builtRegion, listCandidate, listMeshWeight, outListInstance );

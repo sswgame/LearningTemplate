@@ -1205,7 +1205,7 @@ namespace sw
         // 정의는 새 값에 읽고 다 읽었을 때만 옮긴다. 진 다시 읽기(에디터 미리보기)가 그리던 머티리얼을 반쯤 바꾸지 않게.
         vector<MaterialProperty> listProperty;
         const bool               bRead = StagedRead::into( _desc, [&]( MaterialDef& desc )
-                      {
+        {
             desc._name       = rootParams._name;
             desc._parentPath = parentPath;
             desc._shaderPath = _desc._shaderPath; // 옮긴 뒤 setShaderPath 가 바꾼다. 경로 해시 표시가 함께 가야 한다
@@ -1258,7 +1258,7 @@ namespace sw
             if ( textureCount > shaderslot::kMaterialTextureCount )
             {
                 SW_LOG_ERROR_ID( "Material.TooManyTextures", "Material '%#' (%#): %# texture properties - DX11, OpenGL and WebGPU bind at most %#", desc._name, sourceLabel, textureCount,
-                                               shaderslot::kMaterialTextureCount );
+                                 shaderslot::kMaterialTextureCount );
                 return false;
             }
             vector<vector<string>> listVariantDefine;

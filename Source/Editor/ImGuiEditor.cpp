@@ -1126,7 +1126,7 @@ namespace sw::editor
         {
             const float32 fontScaleDPI = ImGui::GetStyle().FontScaleDpi;
             const bool    bDPIMoved    = ImGui::GetIO().ConfigDpiScaleFonts && fontScaleDPI > 0.0f &&
-                                   MathUtil::abs( fontScaleDPI - EditorThemeUtil::getDPIScale() ) > MathUtil::kCoarseEpsilon;
+                                         MathUtil::abs( fontScaleDPI - EditorThemeUtil::getDPIScale() ) > MathUtil::kCoarseEpsilon;
             if ( bDPIMoved )
                 EditorThemeUtil::setDPIScale( fontScaleDPI );
         }

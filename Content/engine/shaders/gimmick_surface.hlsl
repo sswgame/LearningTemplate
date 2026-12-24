@@ -167,14 +167,14 @@ GimmickResult evaluateGimmick( PixelContext context )
         const float  ripple = sin( ( sandUv.x / max( scale.y, 1.0e-4f ) + warp ) * 6.2831853f );
         result._albedo      = material._baseColor.rgb * ( 1.0f + kSandRippleShade * ripple );
         // 낱알마다 기울인 거울 면이 시선을 향할 때만 빛난다(Journey 의 glitter 방식) — 카메라가 움직이거나 모래가 흐르면 반짝이는 낱알이 바뀐다.
-        const uint   hash = SurfaceFunction::hashCell( int3( int2( floor( sandUv / max( scale.x, 1.0e-4f ) ) ), int( kGimmickSeed ) ) );
-        const float3 tilt = float3( HashMix::toUnit( HashMix::mix32( hash ) ), HashMix::toUnit( HashMix::mix32( hash + 1u ) ),
-                                    HashMix::toUnit( HashMix::mix32( hash + 2u ) ) ) *
-                                2.0f -
-                            1.0f;
-        const float glint = pow( saturate( dot( normalize( normal + tilt ), toView ) ), kSandGlintPower );
-        const float fade  = saturate( 2.0f - pixelSize / max( scale.x, 1.0e-4f ) );
-        result._emissive  = glow * ( HashMix::toUnit( hash ) < scale.z ? glint * fade : 0.0f );
+        const uint   hash  = SurfaceFunction::hashCell( int3( int2( floor( sandUv / max( scale.x, 1.0e-4f ) ) ), int( kGimmickSeed ) ) );
+        const float3 tilt  = float3( HashMix::toUnit( HashMix::mix32( hash ) ), HashMix::toUnit( HashMix::mix32( hash + 1u ) ),
+                                     HashMix::toUnit( HashMix::mix32( hash + 2u ) ) ) *
+                                 2.0f -
+                             1.0f;
+        const float  glint = pow( saturate( dot( normalize( normal + tilt ), toView ) ), kSandGlintPower );
+        const float  fade  = saturate( 2.0f - pixelSize / max( scale.x, 1.0e-4f ) );
+        result._emissive   = glow * ( HashMix::toUnit( hash ) < scale.z ? glint * fade : 0.0f );
     }
     else if ( isEffect( kind, kEffectFoil ) )
     {

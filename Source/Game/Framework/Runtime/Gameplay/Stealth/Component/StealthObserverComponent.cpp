@@ -225,7 +225,7 @@ namespace sw
             GameObject&           body   = pBody->getOwner();
             const SceneComponent* pScene = body.getPrimarySceneComponent();
             const bool            bSkip  = pBody->isFound() || &body == &getOwner() || pScene == nullptr || body.isActiveInHierarchy() == false ||
-                               StealthObserverComponentInternal::isDown( body ) == false || HidingSpotComponent::isHidden( body );
+                                           StealthObserverComponentInternal::isDown( body ) == false || HidingSpotComponent::isHidden( body );
             if ( bSkip )
                 continue;
             const float3 position = pScene->getWorldPosition();
@@ -260,7 +260,7 @@ namespace sw
         {
             const SceneComponent* pScene = pOther->getOwner().getPrimarySceneComponent();
             const bool            bSkip  = pOther == this || pOther->_team != _team || pOther->_bDisabled != SW_FALSE || pScene == nullptr ||
-                               StealthObserverComponentInternal::isDown( pOther->getOwner() );
+                                           StealthObserverComponentInternal::isDown( pOther->getOwner() );
             if ( bSkip || float3::getDistance( eye, pScene->getWorldPosition() ) > _alarmRadius )
                 continue;
             pOther->_awareness.investigate( pOther->_awarenessSettings, _awareness._lastKnownPosition );

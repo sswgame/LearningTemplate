@@ -649,7 +649,7 @@ namespace sw::editor
             const string          keyName{ keyAttribute };
             const XMLNode         flatOwner  = CatalogInheritanceView::findByPath( _inheritance.findFlatEntry( row ), ownerPath );
             const string          key        = EditorNaming::makeUnique( "new", "_", [&]( string_view candidate )
-                            {
+            {
                 for ( const XMLNode child : flatOwner.children( nameText.c_str() ) )
                 {
                     if ( child.getAttributeText( keyName.c_str() ) == candidate )
@@ -737,7 +737,7 @@ namespace sw::editor
             const int32   ownerIndex     = draft.find( ownerPath ).value(); // 지운 원소를 담던 원소다
             const XMLNode parentOwner    = parentEntry.isValid() ? CatalogInheritanceView::findByPath( parentEntry, ownerPath ) : XMLNode{};
             const bool    bAnyLeft       = ContainerUtil::containsIf( draft.get( ownerIndex )._listChild, [&]( int32 childIndex )
-                     { return draft.get( childIndex )._name == path.back()._name; } );
+            { return draft.get( childIndex )._name == path.back()._name; } );
             const bool    bParentHasKind = bAnyLeft == false && parentOwner.isValid() && parentOwner.findChild( path.back()._name.c_str() ).isValid();
             if ( bParentHasKind &&
                  draft.appendChild( ownerIndex, path.back()._name, {

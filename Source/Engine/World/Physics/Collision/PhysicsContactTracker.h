@@ -481,8 +481,8 @@ namespace sw
             event._bTriggerB  = state._second._bTrigger ? SW_TRUE : SW_FALSE;
             const bool bSolid = state._first._bTrigger == false && state._second._bTrigger == false && state._first._bOverlapOnly == false &&
                                 state._second._bOverlapOnly == false;
-            event._bOverlap = bSolid ? SW_FALSE : SW_TRUE;
-            event._impulse  = ( bSolid && phase != PhysicsContactPhase::End ) ? state._impulse : 0.0f;
+            event._bOverlap   = bSolid ? SW_FALSE : SW_TRUE;
+            event._impulse    = ( bSolid && phase != PhysicsContactPhase::End ) ? state._impulse : 0.0f;
             return event;
         }
 

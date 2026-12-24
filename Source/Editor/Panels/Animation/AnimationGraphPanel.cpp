@@ -855,7 +855,7 @@ namespace sw::editor
             return;
         AnimationGraphPoseNodeDef& result            = edit(); // 끌기를 놓은 프레임은 고친 값 없이 초안을 들인다
         const bool                 bBranchIncomplete = ContainerUtil::containsIf( result._listSection, []( const AnimationMontageSection& section )
-                        { return section._branch.empty() != section._branchParameter.empty(); } );
+        { return section._branch.empty() != section._branchParameter.empty(); } );
         if ( bEdited == false || bBranchIncomplete )
         {
             _poseDraft       = std::move( result );
@@ -881,9 +881,9 @@ namespace sw::editor
                 const size_t                            index  = static_cast<size_t>( row );
                 const GraphLink&                        link   = _graph._listLink[index];
                 const auto                              itFrom = std::find_if( _graph._listNode.begin(), _graph._listNode.end(), [&link]( const GraphNode& node )
-                                             { return node._id == link._fromNode; } );
+                { return node._id == link._fromNode; } );
                 const auto                              itTo   = std::find_if( _graph._listNode.begin(), _graph._listNode.end(), [&link]( const GraphNode& node )
-                                               { return node._id == link._toNode; } );
+                { return node._id == link._toNode; } );
                 fixed_string<constant::buffer::kMax128> label;
                 formatTruncated( label, "%# -> %#%#", itFrom != _graph._listNode.end() ? itFrom->_name.c_str() : "?", itTo != _graph._listNode.end() ? itTo->_name.c_str() : "?",
                                  link._condition != AnimationConditionKind::None ? "  [if]" : "" );

@@ -555,7 +555,7 @@ namespace sw
             {
                 const ActionBinding& other      = otherEntry._binding;
                 bool                 bSameInput = other._kind == pBinding->_kind && other._layer == pBinding->_layer && other._trigger == pBinding->_trigger &&
-                                  other._modifierMask == pBinding->_modifierMask;
+                                                  other._modifierMask == pBinding->_modifierMask;
                 for ( uint32 slotIndex = 0; bSameInput && slotIndex < slotCount; ++slotIndex )
                 {
                     bSameInput = other._arrSlot[slotIndex] == pBinding->_arrSlot[slotIndex];

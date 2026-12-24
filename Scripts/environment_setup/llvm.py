@@ -36,6 +36,7 @@ from common.project_constants import (
     KEY_LLVM_SEARCH_ROOTS,
     KEY_LLVM_SHA256,
     KEY_LLVM_TOOLS_SUBDIR,
+    KEY_LLVM_VERSION,
 )
 from common.host_platform import download_key, shared_library_names
 from common.project_paths import get_project_root, normalize_path
@@ -140,11 +141,11 @@ def read_clang_include_major(path: str) -> int:
 
 def required_llvm_major() -> int:
     """
-    Windows 환경의 최신 MSVC STL(VS 2022/18)은 Clang 22 이상 버전을 요구합니다 (STL1000 오류 방지).
-    다른 플랫폼은 기본 최소 키트만 만족하면 됩니다.
+    Windows 는 `llvm_version` 의 메이저를 요구합니다. 그보다 낮으면 `setup --install` 이 `Tools/LLVM` 을 다시 풉니다(판을 올리면 옛 키트가 남지 않는다).
+    MSVC STL 의 하한(STL1000)도 고정 판이 넘긴다. 다른 플랫폼은 기본 최소 키트만 만족하면 됩니다.
     """
     if is_windows_host():
-        return 22
+        return int(str(load_search_paths()[KEY_LLVM_VERSION]).split(".", 1)[0])
     return 0
 
 def is_minimal_llvm_root(path: str) -> bool:
@@ -407,7 +408,7 @@ def _ensure_bin_from_archive(root: Path, search: dict, file_name: str, debugger:
 
 @contextlib.contextmanager
 def _extract_from_kit_archive(root: Path, search: dict, select: Callable[[str], bool], debugger: bool = False) -> Iterator[Path]:
-    """키트를 만든 압축본(@p debugger 면 lldb 압축본 — 공식 Windows 22 판에는 lldb 가 없다)에서 @p select 가 고른 항목만 임시 폴더에 풀어 넘기고, 끝나면 그 폴더를 지운다."""
+    """키트를 만든 압축본(@p debugger 면 lldb 압축본 — 공식 Windows 22 · 23 판에는 lldb 가 없다)에서 @p select 가 고른 항목만 임시 폴더에 풀어 넘기고, 끝나면 그 폴더를 지운다."""
     url = search[KEY_LLDB_ARCHIVE_URL] if debugger else search[KEY_LLVM_DOWNLOAD_URLS][download_key()]
     sha256 = search[KEY_LLDB_ARCHIVE_SHA256] if debugger else search[KEY_LLVM_SHA256][download_key()]
     archive = ensure_cached_download(url, tools_cache_dir() / url.rsplit("/", 1)[-1], sha256, label="Llvm")
@@ -487,7 +488,7 @@ def setup_llvm(allow_bootstrap: bool = False) -> str:
         if need > 0 and major > 0 and major < need:
             print(
                 f"[Llvm] Tools/LLVM is Clang {major}; "
-                f"VS STL requires Clang {need}+ - re-bootstrapping"
+                f"SearchPaths llvm_version requires Clang {need}+ - re-bootstrapping"
             )
 
     if not auto_bootstrap_enabled(

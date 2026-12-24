@@ -539,9 +539,9 @@ float LightData::sampleLocalShadow( float3 worldPosition, float3 worldNormal )
     const float3 ndc            = lightClip.xyz / lightClip.w;
     const float2 uv             = ndc.xy * float2( 0.5f, -0.5f ) + 0.5f;
     const bool   bInside        = lightClip.w > 0.0f && ndc.z >= 0.0f && ndc.z <= 1.0f && uv.x >= info._positionRadius.x && uv.x <= info._positionRadius.z &&
-                         uv.y >= info._positionRadius.y && uv.y <= info._positionRadius.w;
-    const float texelUv = info._colorIntensity.z;
-    float       lit     = 1.0f;
+                                  uv.y >= info._positionRadius.y && uv.y <= info._positionRadius.w;
+    const float  texelUv        = info._colorIntensity.z;
+    float        lit            = 1.0f;
     // 분기는 "칸 안 → 그 안에서 품질" 으로 겹친다(Shadow::sampleCascade 와 같은 까닭 — `a && b` / `else if ( a )` 모양을 NVIDIA GL 이 잘못 컴파일했다).
     SW_BRANCH if ( bInside )
     {
@@ -960,13 +960,13 @@ float4 LightData::sampleReflectionProbe( float3 worldPosition, float3 reflectDir
         // 시차 보정: 표면에서 반사 방향으로 상자 벽에 닿는 점을 찾고, 찍은 위치에서 그 점을 보는 방향으로 읽는다(언리얼 Box Reflection Capture 와 같다). CPU 기준 구현은 테스트 TestReflectionProbeAsset 에 있다.
         const float3 safeDirection = float3( abs( reflectDirection.x ) < 1e-5f ? 1e-5f : reflectDirection.x, abs( reflectDirection.y ) < 1e-5f ? 1e-5f : reflectDirection.y,
                                              abs( reflectDirection.z ) < 1e-5f ? 1e-5f : reflectDirection.z );
-        const float3 toMax       = ( _positionRadius.xyz + halfExtent - worldPosition ) / safeDirection;
-        const float3 toMin       = ( _positionRadius.xyz - halfExtent - worldPosition ) / safeDirection;
-        const float3 farAxis     = max( toMax, toMin );
-        const float  hitDistance = min( farAxis.x, min( farAxis.y, farAxis.z ) );
-        const float3 toHit       = worldPosition + reflectDirection * hitDistance - _directionType.xyz;
-        const float2 uv          = ReflectionProbe::encodeOctahedral( normalize( toHit ) );
-        radiance                 = ReflectionProbe::sampleRoughness( firstTexel, resolution, levelCount, uv, roughness );
+        const float3 toMax         = ( _positionRadius.xyz + halfExtent - worldPosition ) / safeDirection;
+        const float3 toMin         = ( _positionRadius.xyz - halfExtent - worldPosition ) / safeDirection;
+        const float3 farAxis       = max( toMax, toMin );
+        const float  hitDistance   = min( farAxis.x, min( farAxis.y, farAxis.z ) );
+        const float3 toHit         = worldPosition + reflectDirection * hitDistance - _directionType.xyz;
+        const float2 uv            = ReflectionProbe::encodeOctahedral( normalize( toHit ) );
+        radiance                   = ReflectionProbe::sampleRoughness( firstTexel, resolution, levelCount, uv, roughness );
     }
     return float4( radiance, bUsable ? weight : 0.0f );
 }
@@ -1081,7 +1081,7 @@ float3 LightData::evaluateRectLight( float3 worldPosition, float3 normal, float3
         const float3 specularVector = RectLight::integrateQuad( RectLight::applyInverseMatrix( inverseMatrix, corner0 ), RectLight::applyInverseMatrix( inverseMatrix, corner1 ),
                                                                 RectLight::applyInverseMatrix( inverseMatrix, corner2 ), RectLight::applyInverseMatrix( inverseMatrix, corner3 ) ) *
                                       winding;
-        const float specularFactor = ShadingMath::computeLTCClippedSphereFormFactor( length( specularVector ), specularVector.z );
+        const float  specularFactor = ShadingMath::computeLTCClippedSphereFormFactor( length( specularVector ), specularVector.z );
         // 점 · 방향 빛과 같은 다중 산란 배율(SurfacePBR::computeEnergyCompensation)을 곱한다. 면광원만 거친 금속에서 어두우면 빛 종류마다 그림이 갈린다.
         const float3 compensation = float3( ShadingMath::computeMultipleScatteringCompensation( specularColor.r, roughness ),
                                             ShadingMath::computeMultipleScatteringCompensation( specularColor.g, roughness ),
@@ -1364,15 +1364,15 @@ float3 SurfaceBRDF::shadeLights( float3 worldPosition, uint receiverChannels )
     const float3 reflectDirection    = getReflectionDirection();
     const float3 diffuseColor        = getAmbientDiffuseColor() * ( _occlusion * _bentOcclusion );
     const float  specularOcclusion   = ShadingMath::computeSpecularOcclusion( _normalDotView, _occlusion, reflectionAlpha ) *
-                                    ShadingMath::computeBentNormalSpecularOcclusion( _bentOcclusion, reflectionAlpha, dot( _bentNormal, reflectDirection ), dot( _normal, reflectDirection ) );
+                                       ShadingMath::computeBentNormalSpecularOcclusion( _bentOcclusion, reflectionAlpha, dot( _bentNormal, reflectDirection ), dot( _normal, reflectDirection ) );
     const float3 environmentSpecular = computeEnvironmentSpecular() * specularOcclusion;
     // 클리어 코트는 둘째 반사층이다 — 코트 거칠기 · 표면 노멀의 반사로 프로브를 따로 읽는다(언리얼 ClearCoat 의 반사 환경과 같은 두 번 읽기). 코트 없는 표면은 컴파일러가 지운다.
-    const bool   bCoatLayer            = hasCoatLayer();
-    const float  coatRoughness         = getCoatReflectionRoughness();
-    const float  coatAlpha             = coatRoughness * coatRoughness;
-    const float3 coatReflectDirection  = reflect( -_toView, _normal );
-    const float  coatSpecularOcclusion = ShadingMath::computeSpecularOcclusion( _normalDotView, _occlusion, coatAlpha ) *
-                                        ShadingMath::computeBentNormalSpecularOcclusion( _bentOcclusion, coatAlpha, dot( _bentNormal, coatReflectDirection ), _normalDotView );
+    const bool   bCoatLayer              = hasCoatLayer();
+    const float  coatRoughness           = getCoatReflectionRoughness();
+    const float  coatAlpha               = coatRoughness * coatRoughness;
+    const float3 coatReflectDirection    = reflect( -_toView, _normal );
+    const float  coatSpecularOcclusion   = ShadingMath::computeSpecularOcclusion( _normalDotView, _occlusion, coatAlpha ) *
+                                           ShadingMath::computeBentNormalSpecularOcclusion( _bentOcclusion, coatAlpha, dot( _bentNormal, coatReflectDirection ), _normalDotView );
     const float3 coatEnvironmentSpecular = computeCoatEnvironmentSpecular() * coatSpecularOcclusion;
     // 프로브 밖의 환경광(확산 · 바탕층 반사 · 코트층 반사). 하늘이 없으면 셋 다 앰비언트 색이고 아래 식은 예전 그대로다 — 하늘 없는 장면에 연산을 더하지 않는다.
     float3 diffuseAmbient  = ambient;

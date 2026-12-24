@@ -85,7 +85,7 @@ namespace sw
                 // 기동을 마친 뒤 RUNNING 을 알려 오케스트레이터가 기동 실패와 성공을 구분하게 한다.
                 // 기동 실패는 START_PENDING 에서 곧장 STOPPED + 종료 코드다.
                 const int32      exitCode = ServerEntry::run( s_argc, s_ppArgv, []( uint32 stopTimeoutMilliseconds )
-                     {
+                {
                     const ScopedLock lock{ s_statusMutex };
                     s_status._stopWaitHintMilliseconds = stopTimeoutMilliseconds; // RUNNING 을 알리기 전에 정한다. 정지는 그 뒤에야 온다
                     reportStatus( SERVICE_RUNNING, 0 );

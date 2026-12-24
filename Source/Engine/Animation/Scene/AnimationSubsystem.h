@@ -145,7 +145,7 @@ namespace sw
          */
         using PrepareFunction = void ( * )( void* pOwner, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
         /** @brief 동기 그룹에 속하면 그룹 이름과 가중치, 맞출 플레이어를 반환합니다(`AnimationPlayer* ( hashed_string&, float32& )`). 아니면 nullptr 입니다(게임 스레드 · 성분 작업의 워커가 자기 유닛에 부른다). */
-        using SyncPlayerFunction = AnimationPlayer* (*)( void* pOwner, hashed_string& outGroupName, float32& outWeight );
+        using SyncPlayerFunction = AnimationPlayer* ( * )( void* pOwner, hashed_string& outGroupName, float32& outWeight );
         /** @brief 모든 단계 뒤 게임 스레드에서 불립니다(`void ( SkeletalMeshComponent& )`, 루트 모션 적용 등). 유닛 해제 알림도 같은 서명입니다(`withMeshDetached`). */
         using MeshFunction = void ( * )( void* pOwner, SkeletalMeshComponent& skeletalMesh );
         /**

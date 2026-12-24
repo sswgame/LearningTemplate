@@ -203,10 +203,10 @@ namespace sw::editor
 
                 const ImVec2 mouse        = ImGui::GetMousePos();
                 const bool   bMouseInside = mouse.x >= args._canvasPosition._x && mouse.y >= args._canvasPosition._y && mouse.x <= args._canvasPosition._x + args._canvasSize._x &&
-                                          mouse.y <= args._canvasPosition._y + args._canvasSize._y && ImGui::IsWindowHovered();
-                Ray        ray{};
-                const bool bHasRay   = state._bAvailable && EditorViewportProjectionUtil::makeMouseRay( args._pViewProj->inverse(), args._canvasPosition, args._canvasSize, ray );
-                const bool bDragging = MeshModifierHandleCommand::step( state, ImGui::IsMouseDown( ImGuiMouseButton_Left ), bHasRay ? &ray : nullptr, listCommand );
+                                            mouse.y <= args._canvasPosition._y + args._canvasSize._y && ImGui::IsWindowHovered();
+                Ray          ray{};
+                const bool   bHasRay   = state._bAvailable && EditorViewportProjectionUtil::makeMouseRay( args._pViewProj->inverse(), args._canvasPosition, args._canvasSize, ray );
+                const bool   bDragging = MeshModifierHandleCommand::step( state, ImGui::IsMouseDown( ImGuiMouseButton_Left ), bHasRay ? &ray : nullptr, listCommand );
                 if ( listCommand.empty() == false )
                     MeshModifierHandleCommand::apply( listCommand );
                 if ( state._bAvailable == false )

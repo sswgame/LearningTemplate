@@ -423,10 +423,10 @@ namespace sw
             return RHISubmitResult::Accepted;
         // 같은 버퍼에 바뀐 구간의 기준 목록(빌더가 앞에 발행한 것)이 올라가 있으면 그 구간만 올린다 — 목록을 견주지 않는다. 아니면(받지 못한 스냅샷 · 새 버퍼 ·
         // 항등 목록 · 지난 업로드 실패) 통째로 올린다.
-        const uint32 orderBytes      = orderCount * static_cast<uint32>( sizeof( uint32 ) );
-        const bool   bBaseIsUploaded = _instanceOrder._generation == generationBefore && _pUploadedInstanceOrder != nullptr &&
-                                     _pUploadedInstanceOrder == _snapshot._pListInstanceSlotBase;
-        RHISubmitResult result = RHISubmitResult::Accepted;
+        const uint32    orderBytes      = orderCount * static_cast<uint32>( sizeof( uint32 ) );
+        const bool      bBaseIsUploaded = _instanceOrder._generation == generationBefore && _pUploadedInstanceOrder != nullptr &&
+                                          _pUploadedInstanceOrder == _snapshot._pListInstanceSlotBase;
+        RHISubmitResult result          = RHISubmitResult::Accepted;
         if ( bBaseIsUploaded )
         {
             {
@@ -1051,7 +1051,7 @@ namespace sw
             return;
         const uint32 count     = static_cast<uint32>( _cpuFiltered._listEntry.size() );
         const bool   bUploaded = _cpuFilteredList.ensureCapacity( &phase.getDevice(), static_cast<uint32>( sizeof( uint32 ) ), count, kRHIStructuredReadUsage, true, false, nullptr ) &&
-                               _cpuFilteredList.upload( phase, _cpuFiltered._listEntry.data(), count * static_cast<uint32>( sizeof( uint32 ) ) ) == RHISubmitResult::Accepted;
+                                 _cpuFilteredList.upload( phase, _cpuFiltered._listEntry.data(), count * static_cast<uint32>( sizeof( uint32 ) ) ) == RHISubmitResult::Accepted;
         if ( bUploaded )
             return;
         // 목록을 걸 수 없으면 거르는 슬롯은 그리지 않는다. 마스크 없이 그리면 숨긴 레이어나 그림자를 끈 물체가 보인다. 다음 업로드가 다시 올린다.

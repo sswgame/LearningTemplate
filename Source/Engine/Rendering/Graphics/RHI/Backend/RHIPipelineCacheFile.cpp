@@ -97,7 +97,7 @@ namespace sw
         // 새 파이프라인이 없던 실행은 같은 바이트다 — 다시 쓰지 않는다. 드라이버가 같은 내용에 다른 바이트를 내면 쓴다.
         vector<uint8> listSavedData;
         const bool    bUnchanged = FileUtil::exists( _path ) && FileUtil::readFile( _path, listSavedData ).has_value() && listSavedData.size() == listCacheData.size() &&
-                                Memory::compare( listSavedData.data(), listCacheData.data(), listCacheData.size() ) == 0;
+                                   Memory::compare( listSavedData.data(), listCacheData.data(), listCacheData.size() ) == 0;
         if ( bUnchanged )
             SW_LOG_INFO_ID( "RHI.PipelineCacheUnchanged", "Pipeline cache unchanged (%# bytes) - not saved.", listCacheData.size() );
         else if ( FileUtil::writeFile( _path, listCacheData ).has_value() )
@@ -156,7 +156,7 @@ namespace sw
         };
         vector<LoadedEntry> listLoaded;
         const bool          bRead = reader.readCountedList( listLoaded, kProgramTableMinEntryBytes, [&reader]( LoadedEntry& outLoaded )
-                 {
+        {
             outLoaded._key          = reader.readUint64();
             outLoaded._binaryFormat = reader.readUint32();
             outLoaded._binary       = reader.readByteVector();

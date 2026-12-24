@@ -234,7 +234,7 @@ namespace sw
     struct TypeDesc
     {
         using DestroyFunction      = void ( * )( void* pInstance );
-        using AddComponentFunction = void* (*)( void* pOwner );
+        using AddComponentFunction = void* ( * )( void* pOwner );
 
         const utf8*              _pName;
         const utf8*              _pFullyQualifiedName;

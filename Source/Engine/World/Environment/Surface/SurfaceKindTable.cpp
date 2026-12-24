@@ -59,9 +59,9 @@ namespace sw
                 }
                 const SurfaceReactionDef plain{};
                 const bool               bHasProjectileField = reaction._result != plain._result || reaction._chance != plain._chance || reaction._minAngle != plain._minAngle ||
-                                                 reaction._maxAngle != plain._maxAngle || reaction._minSpeed != plain._minSpeed || reaction._maxSpeed != plain._maxSpeed ||
-                                                 reaction._speedScale != plain._speedScale || reaction._penetrationDepth != plain._penetrationDepth ||
-                                                 reaction._stickDuration != plain._stickDuration || reaction._maxStuck != plain._maxStuck || reaction._fluidDrag != plain._fluidDrag;
+                                                               reaction._maxAngle != plain._maxAngle || reaction._minSpeed != plain._minSpeed || reaction._maxSpeed != plain._maxSpeed ||
+                                                               reaction._speedScale != plain._speedScale || reaction._penetrationDepth != plain._penetrationDepth ||
+                                                               reaction._stickDuration != plain._stickDuration || reaction._maxStuck != plain._maxStuck || reaction._fluidDrag != plain._fluidDrag;
                 if ( reaction._event != SurfaceEvent::ProjectileHit && bHasProjectileField )
                 {
                     SW_LOG_ERROR_ID( "Surface.ReactionProjectileOnlyField", "%#: 표면 '%#' 의 반응 '%#' 가 탄 맞음 줄만 읽는 칸(_result · _chance · 각도 · 속도 등)을 적었습니다", path,

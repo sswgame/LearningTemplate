@@ -40,7 +40,7 @@ namespace sw::editor
         using Internal = AnimationGraphLayerEditModelInternal;
         AnimationGraphLayerDef layer{};
         layer._name     = EditorNaming::makeUniqueInterned( "Layer", "", [&inoutGraph]( const hashed_string& name )
-            { return inoutGraph.findLayer( name ) != nullptr; } );
+        { return inoutGraph.findLayer( name ) != nullptr; } );
         layer._clipName = Internal::findFirstClipName( inoutGraph );
         inoutGraph._listLayer.push_back( layer );
         return static_cast<int32>( inoutGraph._listLayer.size() ) - 1;

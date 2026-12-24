@@ -223,10 +223,10 @@ namespace sw
                                                              &_playerPanAction, &_spectatorPanAction, &_patrolAction, &_stanceAction, &_formationAction,
                                                              &_unloadAction, &_gateAction, &_tradeAction, &_replayAction },
                                                            kOwner ) &&
-                 bValid;
-        bValid = inputMap.hasAllActions( _listGroupAction, static_cast<size_t>( RTSSelection::kGroupCount ), kOwner ) && bValid;
-        bValid = inputMap.hasAllActions( _listTrainAction, _listTrainAction.size(), kOwner ) && bValid;
-        bValid = inputMap.hasAllActions( _listBuildAction, _listBuildAction.size(), kOwner ) && bValid;
+                                   bValid;
+        bValid                   = inputMap.hasAllActions( _listGroupAction, static_cast<size_t>( RTSSelection::kGroupCount ), kOwner ) && bValid;
+        bValid                   = inputMap.hasAllActions( _listTrainAction, _listTrainAction.size(), kOwner ) && bValid;
+        bValid                   = inputMap.hasAllActions( _listBuildAction, _listBuildAction.size(), kOwner ) && bValid;
         return bValid;
     }
 

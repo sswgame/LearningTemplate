@@ -60,7 +60,7 @@ namespace sw
 
         /**
          * @brief 주소의 호스트 글입니다 — 이름을 푼 가짜 주소면 그 이름, 아니면 숫자 주소입니다.
-         * @details Emscripten 은 이름을 풀지 못해 이름마다 172.29.x.x 를 주고 `getnameinfo` 로 되찾게 한다(6.0.13 `src/lib/libcore.js` 의 `$DNS`). 숫자 주소는 `NI_NAMEREQD` 가 실패로 알린다.
+         * @details Emscripten 은 이름을 풀지 못해 이름마다 172.29.x.x 를 주고 `getnameinfo` 로 되찾게 한다(7.0.5 `src/lib/libcore.js` 의 `$DNS`). 숫자 주소는 `NI_NAMEREQD` 가 실패로 알린다.
          *          호스트 이름은 버퍼보다 길 수 있다(`NI_MAXHOST`). 잘린 주소로 다른 곳에 붙지 않게 넘치면 false 다.
          */
         [[nodiscard]] static bool formatURL( const NetAddress& remote, fixed_string<constant::buffer::kMax512>& outURL )

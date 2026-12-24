@@ -338,9 +338,9 @@ namespace sw
                 const string  selfCountKey  = SocialCountKey{ _accountID }.str();
                 const string  otherCountKey = SocialCountKey{ _otherID }.str();
                 const bool    bReadOk       = Internal::readOrAbsent( connection, SocialLogic::getLinkTable(), SocialLinkKey{ _accountID, _otherID }.view(), selfLink ) &&
-                                     Internal::readOrAbsent( connection, SocialLogic::getLinkTable(), SocialLinkKey{ _otherID, _accountID }.view(), otherLink ) &&
-                                     Internal::readOrAbsent( connection, SocialLogic::getCountTable(), selfCountKey, selfCount ) &&
-                                     Internal::readOrAbsent( connection, SocialLogic::getCountTable(), otherCountKey, otherCount );
+                                              Internal::readOrAbsent( connection, SocialLogic::getLinkTable(), SocialLinkKey{ _otherID, _accountID }.view(), otherLink ) &&
+                                              Internal::readOrAbsent( connection, SocialLogic::getCountTable(), selfCountKey, selfCount ) &&
+                                              Internal::readOrAbsent( connection, SocialLogic::getCountTable(), otherCountKey, otherCount );
                 if ( bReadOk == false )
                     return ServiceStoreResult::Unavailable;
 
@@ -349,7 +349,7 @@ namespace sw
                 SocialCounts    selfCounts;
                 SocialCounts    otherCounts;
                 const bool      bDecoded = Internal::readLinkState( selfLink, selfState ) && Internal::readLinkState( otherLink, otherState ) && Internal::readCounts( selfCount, selfCounts ) &&
-                                      Internal::readCounts( otherCount, otherCounts );
+                                           Internal::readCounts( otherCount, otherCounts );
                 if ( bDecoded == false )
                     return ServiceStoreResult::Corrupt; // 다시 읽어도 같다 — runAttempts 가 kUnavailable 로 돌려준다
 

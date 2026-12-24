@@ -251,7 +251,7 @@ namespace sw
                 // 쓰기와 같은 걷기다(`ReflectPropertyVisitor`) — 차례가 어긋날 수 없다.
                 const ReflectPropertyVisitor propertyVisitor{ ReflectVisitParams{} };
                 const bool                   bAllRead = propertyVisitor.visitProperties( state._typeInfo, static_cast<const void*>( state._pInstance ), [&]( const ReflectVisitConstField& field )
-                                  {
+                {
                     const PropertyInfo& prop = field._property;
                     if ( PropertySerializer::shouldSerializeProperty( state._typeInfo, prop, state._context ) == false )
                         return ReflectVisitFlow::Continue;
@@ -423,8 +423,8 @@ namespace sw
                 const bool               bRead         = runVersionedDeserialize(
                     readVersion, MutableObjectAddress{ pInstance }, typeInfo, params.getExpectedVersion(), SchemaVersionSource::Stream, orphanPolicy,
                     SW_DELEGATE_LAMBDA( SoftDeserializeFn,
-                                                              [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& ) -> bool
-                                      {
+                                        [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& ) -> bool
+                {
                     return readSoft( target.get(), targetType, pBody, bodySize, &listOrphan, context ) == SerializeReadResult::Read;
                 } ) );
                 if ( bRead )

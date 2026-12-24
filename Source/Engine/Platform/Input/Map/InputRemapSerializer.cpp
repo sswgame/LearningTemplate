@@ -369,10 +369,10 @@ namespace sw
                         params._trigger = binding._trigger;
                         InputBindSource positiveSource{};
                         int32           positivePad{ 0 };
-                        const bool      bNamed = tryNameSlot( binding._arrSlot[0], params._source, params._negative, params._pad ) &&
-                                            tryNameSlot( binding._arrSlot[1], positiveSource, params._positive, positivePad );
-                        const bool bSameDevice = positiveSource == params._source && positivePad == params._pad;
-                        const bool bOneDevice  = bNamed && bSameDevice;
+                        const bool      bNamed      = tryNameSlot( binding._arrSlot[0], params._source, params._negative, params._pad ) &&
+                                                      tryNameSlot( binding._arrSlot[1], positiveSource, params._positive, positivePad );
+                        const bool      bSameDevice = positiveSource == params._source && positivePad == params._pad;
+                        const bool      bOneDevice  = bNamed && bSameDevice;
                         if ( bOneDevice == false || params._source == InputBindSource::Mouse )
                             break; // 두 장치에 걸친 축은 이 형식이 이름 붙이지 못한다
                         XMLFields::writeProperties( actionNode.appendChild( pElementName ), params );

@@ -540,7 +540,7 @@ namespace sw
         const GameObject& owner             = getOwner();
         const GameObject& ownerObject       = pParent->getOwner();
         const bool        bWouldCreateCycle = &ownerObject != &owner && owner.getPrimarySceneComponent() == this &&
-                                       ownerObject.isDescendantOf( &owner );
+                                              ownerObject.isDescendantOf( &owner );
         if ( bWouldCreateCycle )
         {
             SW_LOG_WARNING_ID( "SceneComponent.AttachToComponentWouldBecomeDescendant", "attachToComponent: '%#' would become a descendant of its own child '%#' - rejected", owner.getName().c_str(),

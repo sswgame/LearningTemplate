@@ -45,7 +45,7 @@ namespace sw
      */
     struct SW_API RHIStaticBackendRegistrar
     {
-        using CreateFunction = IRHIDevice* (*)( uint32 deviceGeneration );
+        using CreateFunction = IRHIDevice* ( * )( uint32 deviceGeneration );
 
         RHIBackend                       _backend;
         CreateFunction                   _pCreate;

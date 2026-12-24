@@ -107,7 +107,7 @@ namespace sw
             // 비워 두면 한 빌드 안의 배치 순서가 대신 그리기 여부를 정한다. 채운 뒤에는 이 분기에 들지 않는다.
             const uint32 index        = it->second;
             const bool   bBaseMissing = inoutSnapshot._pListShaderPermutation != nullptr && index < inoutSnapshot._pListShaderPermutation->size() &&
-                                      ( *inoutSnapshot._pListShaderPermutation )[index]._basePermutation == kInvalidShaderPermutation;
+                                        ( *inoutSnapshot._pListShaderPermutation )[index]._basePermutation == kInvalidShaderPermutation;
             if ( bBaseMissing && pMaterial->getPermutations().hasEnabledCookedRuntimeSwitch() )
             {
                 shared_ptr<vector<GPUShaderPermutation>> pList     = make_shared<vector<GPUShaderPermutation>>( *inoutSnapshot._pListShaderPermutation );
@@ -325,7 +325,7 @@ namespace sw
         {
             const MaterialCache* const pCache = MaterialCache::findBound();
             bTargeted                         = pCache != nullptr &&
-                        pCache->getRenderValueLog().collectChangedOwners( _lastRefreshInputs._materialRevision, inputs._materialRevision, _listChangedOwnerScratch );
+                                                pCache->getRenderValueLog().collectChangedOwners( _lastRefreshInputs._materialRevision, inputs._materialRevision, _listChangedOwnerScratch );
         }
         _bAllElementsStale = SW_FALSE;
         _lastRefreshInputs = inputs;

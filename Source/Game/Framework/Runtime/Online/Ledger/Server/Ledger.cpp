@@ -249,8 +249,8 @@ namespace sw
                     const bool bPolicyMissing = request.findPolicy() == nullptr && posting._to._kind == LedgerHolderKind::Account &&
                                                 posting._assetID.getKind() != LedgerAssetKind::ItemInstance;
                     // 장비를 수량으로 발행하면 상태 · 이전 횟수가 없는 잔액이 거래를 돈다 — 우편 · GM · 길드 보상 어느 길이든 여기서 막는다
-                    const bool bStackedIssue = posting._from._kind == LedgerHolderKind::Mint && posting._assetID.getKind() == LedgerAssetKind::Item &&
-                                               request.findPolicy() != nullptr && request.findPolicy()->needsInstance( posting._assetID.getText() );
+                    const bool bStackedIssue   = posting._from._kind == LedgerHolderKind::Mint && posting._assetID.getKind() == LedgerAssetKind::Item &&
+                                                 request.findPolicy() != nullptr && request.findPolicy()->needsInstance( posting._assetID.getText() );
                     const bool bRefusedCredit  = bPolicyMissing || bStackedIssue;
                     const bool bInvalidPosting = bHolderOk == false || bSystemOnly || bAmountOk == false || bRefusedCredit || LedgerAssetID::isValid( posting._assetID.getText() ) == false;
                     if ( bInvalidPosting )
@@ -740,7 +740,7 @@ namespace sw
             return ServiceStoreResult::Ok;
         ServiceStoreResult       burnResult = ServiceStoreResult::Ok;
         const ServiceStoreResult visited    = ServiceRecordReader::visitAll( connection, getDeletionQueueTable(), "", maxCount, [&]( const ServiceRecord& queued ) -> bool
-           {
+        {
             const optional<LedgerHolder> holder = LedgerHolder::tryParseKey( queued._key );
             if ( holder.has_value() == false || holder->_kind != LedgerHolderKind::Account )
             {

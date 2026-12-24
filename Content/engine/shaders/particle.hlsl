@@ -99,10 +99,10 @@ float computeEmitterSizeScale()
 
 struct PSInput
 {
-    float4                 _position : SV_POSITION;
-    float4                 _color : COLOR0;
-    float2                 _uv : TEXCOORD0;            // 플립북 이번 프레임 칸의 UV
-    nointerpolation float4 _subImage : TEXCOORD1;      // xy = 다음 프레임 칸의 UV 에서 이번 칸의 UV 를 뺀 값, z = 다음 프레임 섞기 비율(0 = 섞지 않음), w = 소프트 파티클 거리(m)
+    float4                 _position      : SV_POSITION;
+    float4                 _color         : COLOR0;
+    float2                 _uv            : TEXCOORD0; // 플립북 이번 프레임 칸의 UV
+    nointerpolation float4 _subImage      : TEXCOORD1; // xy = 다음 프레임 칸의 UV 에서 이번 칸의 UV 를 뺀 값, z = 다음 프레임 섞기 비율(0 = 섞지 않음), w = 소프트 파티클 거리(m)
     float3                 _worldPosition : TEXCOORD2; // 소프트 파티클이 장면 깊이와 견주는 자리
 };
 

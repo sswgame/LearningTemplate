@@ -713,7 +713,7 @@ namespace sw
         fixedArch >> headSize >> contentSize;
         vector<uint8> head;
         const bool    bHeadRead = headSize > SceneDocumentInternal::kFixedHeadBytes &&
-                               AssetIO::readBinaryAsset( assetID, ByteRange{ SceneDocumentInternal::kFixedHeadBytes, headSize - SceneDocumentInternal::kFixedHeadBytes }, head );
+                                  AssetIO::readBinaryAsset( assetID, ByteRange{ SceneDocumentInternal::kFixedHeadBytes, headSize - SceneDocumentInternal::kFixedHeadBytes }, head );
         if ( fixedArch.isError() || bHeadRead == false )
         {
             SW_LOG_ERROR_ID( "SceneDocument.BinarySceneHeadUnreadable", "Binary scene head (%# bytes) could not be read: %#", headSize, absPath );

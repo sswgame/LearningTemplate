@@ -66,7 +66,7 @@ namespace sw
         };
         vector<LoadedEntry> listLoaded;
         const bool          bRead = reader.readCountedList( listLoaded, Internal::kMinEntryBytes, [&reader]( LoadedEntry& outLoaded )
-                 {
+        {
             outLoaded._key                        = reader.readString();
             outLoaded._entry._fileStat._sizeBytes = reader.readUint64();
             outLoaded._entry._fileStat._writeTime = reader.readUint64();

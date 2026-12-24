@@ -127,7 +127,7 @@ namespace sw
         const size_t byteCount  = inoutNetObject._buffer.size();
         const size_t chunkCount = computeChunkCount( byteCount );
         const bool   bSameShape = pPrevious != nullptr && pPrevious->_typeID == inoutNetObject._typeID && pPrevious->_buffer.size() == byteCount &&
-                                pPrevious->_listChunkRevision.size() == chunkCount;
+                                  pPrevious->_listChunkRevision.size() == chunkCount;
         if ( bSameShape == false )
         {
             inoutNetObject._shapeRevision = inoutNetObject._revision;

@@ -48,7 +48,7 @@ namespace sw
                 const bool bSuspension = isNonNegative( wheel._suspensionMinLength ) && isNonNegative( wheel._suspensionMaxLength ) &&
                                          wheel._suspensionMinLength <= wheel._suspensionMaxLength && isNonNegative( wheel._suspensionFrequency ) &&
                                          isNonNegative( wheel._suspensionDamping );
-                const bool bControl = isFiniteValue( wheel._maxSteerAngle ) && isNonNegative( wheel._maxBrakeTorque ) && isNonNegative( wheel._maxHandBrakeTorque );
+                const bool bControl    = isFiniteValue( wheel._maxSteerAngle ) && isNonNegative( wheel._maxBrakeTorque ) && isNonNegative( wheel._maxHandBrakeTorque );
                 return isFiniteValue( wheel._position ) && bSize && bSuspension && bControl;
             }
 
@@ -187,8 +187,8 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsScene.BodyLayerOutOfRange", "createBody: layer %# is out of range (%# layers)", _layer, CollisionLayers::kLayerCount );
             return false;
         }
-        const bool bFinitePose = Internal::isFiniteValue( _position ) && Internal::isFiniteValue( _rotation ) && Internal::isFiniteValue( _linearVelocity ) &&
-                                 Internal::isFiniteValue( _angularVelocity );
+        const bool bFinitePose   = Internal::isFiniteValue( _position ) && Internal::isFiniteValue( _rotation ) && Internal::isFiniteValue( _linearVelocity ) &&
+                                   Internal::isFiniteValue( _angularVelocity );
         const bool bUsableValues = Internal::isNonNegative( _mass ) && Internal::isNonNegative( _linearDamping ) && Internal::isNonNegative( _angularDamping ) &&
                                    Internal::isFiniteValue( _gravityFactor );
         if ( bFinitePose == false || bUsableValues == false )

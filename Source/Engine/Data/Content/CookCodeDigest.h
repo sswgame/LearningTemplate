@@ -51,7 +51,8 @@ namespace sw
     ENUM()
     enum class CookerID : uint8
     {
-        SW_COOKER_ID_TABLE( SW_COOKER_ID_ENUMERATOR ) Count,
+        SW_COOKER_ID_TABLE( SW_COOKER_ID_ENUMERATOR )
+        Count,
     };
 #undef SW_COOKER_ID_ENUMERATOR
 

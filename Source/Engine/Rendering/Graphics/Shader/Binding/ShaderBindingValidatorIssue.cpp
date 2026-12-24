@@ -497,7 +497,7 @@ namespace sw
                             continue;
                         const string_view name( shaderslot::kEngineConstants[constant]._pName );
                         const bool        bFound = ContainerUtil::containsIf( buffer._listVariable, [&]( const ShaderVariableInfo& variable )
-                               { return string_view( variable._name ) == name; } );
+                        { return string_view( variable._name ) == name; } );
                         if ( bFound )
                             continue;
                         reportFormat( buffer._name, "%# 에 엔진 상수 필드 %# 가 없습니다 (binding.hlsli 의 선언 자리와 EngineConstantInfo::getBuffer 가 어긋났다)", buffer._name,
@@ -649,7 +649,7 @@ namespace sw
                 // SPIR-V 의 StorageBuffer 는 읽기 · 쓰기를 모른다(Vulkan · GL) — 다만 WebGPU 리플렉션은 띠로 정확히 가른 이름을 준다(`reflectWebGPU`).
                 const bool bAmbiguousStorage = Internal::isSPIRV( _targetFormat ) && _targetFormat != RHIBackend::WebGPU;
                 const bool bWritableKind     = Internal::getRegisterClassOf( reflected._kind ) == Internal::RegisterClass::UnorderedAccess ||
-                                           ( bAmbiguousStorage && reflected._kind == ShaderBindingKind::StructuredBuffer );
+                                               ( bAmbiguousStorage && reflected._kind == ShaderBindingKind::StructuredBuffer );
                 if ( reflected._registerSpace != 0 || bWritableKind == false )
                     return;
                 const uint32 bindOffset   = _targetFormat == RHIBackend::Vulkan ? shaderslot::vk::kUShift : ( _targetFormat == RHIBackend::OpenGL ? shaderslot::gl::kUAVBinding0 : 0u );
@@ -820,7 +820,7 @@ namespace sw
                 for ( const ShaderVertexInputInfo& input : reflection._listVertexInput )
                 {
                     const RHIVertexAttribute*               pAttribute = VectorUtil::findIf( constant::render::arrPackedMeshVertexAttribute, [&]( const RHIVertexAttribute& attribute ) // 두 형식 표의 시맨틱 · location 은 같다
-                                  { return input._semantic == attribute._pSemanticName; } );
+                    { return input._semantic == attribute._pSemanticName; } );
                     StringBuilder<constant::buffer::kMax64> labelBuilder;
                     labelBuilder.appendFormat( "%#%#", input._semantic, input._semanticIndex );
                     const string label = labelBuilder.toString();

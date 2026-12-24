@@ -844,7 +844,7 @@ namespace sw
             DXGI_ADAPTER_DESC1 softwareDesc{};
             const LUID         deviceLuid = _device->GetAdapterLuid();
             _bSoftwareAdapter             = SUCCEEDED( softwareAdapter->GetDesc1( &softwareDesc ) ) && softwareDesc.AdapterLuid.LowPart == deviceLuid.LowPart &&
-                                softwareDesc.AdapterLuid.HighPart == deviceLuid.HighPart;
+                                            softwareDesc.AdapterLuid.HighPart == deviceLuid.HighPart;
         }
 
         // 루트 시그니처의 끝없는 텍스처 배열(bindless)은 Resource Binding Tier 2 이상이 있어야 만든다. 필수 기능이 없으면 경고 뒤 `DriverUnsupported` 로 물러나
@@ -882,8 +882,8 @@ namespace sw
             // 큐는 장치 실패 때만 비운다(flushDebugMessages). 경고가 나는 그 자리에서 보이게 콜백을 단다(Windows 11 의 디버그 레이어부터 있다).
             Microsoft::WRL::ComPtr<ID3D12InfoQueue1> infoQueue1;
             const bool                               bCallbackRegistered = SUCCEEDED( _device.As( &infoQueue1 ) ) &&
-                                             SUCCEEDED( infoQueue1->RegisterMessageCallback( &D3D12RHIDevice::onValidationMessage, D3D12_MESSAGE_CALLBACK_FLAG_NONE,
-                                                                                             this, &_validationCallbackCookie ) );
+                                                                           SUCCEEDED( infoQueue1->RegisterMessageCallback( &D3D12RHIDevice::onValidationMessage, D3D12_MESSAGE_CALLBACK_FLAG_NONE,
+                                                                                                                           this, &_validationCallbackCookie ) );
             if ( bCallbackRegistered == false )
             {
                 _validationCallbackCookie = 0;
@@ -1206,7 +1206,7 @@ namespace sw
         D3D12_FEATURE_DATA_SHADER_CACHE       shaderCache{};
         Microsoft::WRL::ComPtr<ID3D12Device1> device1;
         const bool                            bSupported = SUCCEEDED( _device->CheckFeatureSupport( D3D12_FEATURE_SHADER_CACHE, &shaderCache, sizeof( shaderCache ) ) ) &&
-                                ( shaderCache.SupportFlags & D3D12_SHADER_CACHE_SUPPORT_LIBRARY ) != 0 && SUCCEEDED( _device.As( &device1 ) );
+                                                           ( shaderCache.SupportFlags & D3D12_SHADER_CACHE_SUPPORT_LIBRARY ) != 0 && SUCCEEDED( _device.As( &device1 ) );
         if ( bSupported == false || _bValidationLayer != SW_FALSE )
         {
             SW_LOG_INFO_ID( "D3D12.PipelineLibraryOff", "Pipeline library is not used (%#) - pipelines are built from scratch", bSupported ? "validation layer is on" : "the driver does not support it" );
@@ -2233,7 +2233,7 @@ namespace sw
                 // 슬롯 번호는 패스 인덱스로 고정이라 병렬 기록에도 경쟁이 없다.
                 const GPUTimestampSlotMask writtenMask              = _timestampRing.closeFrame( _frameFenceRing.getRecordingSlot() );
                 const bool                 bShouldResolveTimestamps = _bTimestampEnabled.load( std::memory_order_relaxed ) != SW_FALSE && _timestampHeap != nullptr && _timestampReadback != nullptr &&
-                                                      writtenMask.any();
+                                                                      writtenMask.any();
                 if ( bShouldResolveTimestamps )
                 {
                     // 적힌 칸의 연속 구간만 옮긴다. 한 번도 적지 않은 칸을 Resolve 하면 디버그 레이어 오류(1319 "Cannot Resolve query that has never been performed")다.

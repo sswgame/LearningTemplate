@@ -226,9 +226,9 @@ namespace sw
                 }
 
                 // 접을 대상: 충분히 길고, 여는 태그이며, 속성이 둘 이상인 줄.
-                const bool bOpenTag = bInRawText == false && ( indentLength + 1 < line.size() ) && line[indentLength] == '<' &&
-                                      line[indentLength + 1] != '/' && line[indentLength + 1] != '!' && line[indentLength + 1] != '?';
-                size_t boundPosition = line.find( bInRawText ? kRawTextEnd : kRawTextBegin );
+                const bool bOpenTag      = bInRawText == false && ( indentLength + 1 < line.size() ) && line[indentLength] == '<' &&
+                                           line[indentLength + 1] != '/' && line[indentLength + 1] != '!' && line[indentLength + 1] != '?';
+                size_t     boundPosition = line.find( bInRawText ? kRawTextEnd : kRawTextBegin );
                 while ( boundPosition != string_view::npos ) // 나눠 담은 글은 한 줄에 CDATA 가 여럿이다
                 {
                     boundPosition += bInRawText ? kRawTextEnd.size() : kRawTextBegin.size();

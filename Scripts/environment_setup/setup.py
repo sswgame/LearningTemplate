@@ -45,6 +45,7 @@ from generators.toolchain_cmake_variables import generate_toolchain_cmake
 from environment_setup.toolchain_detect import (
     find_manifest_tool_path,
     find_windows_sdk_path,
+    is_current_ninja,
     setup_ninja,
     setup_render_doc,
 )
@@ -128,7 +129,7 @@ class EnvironmentSetupManager:
             path = setup_vcpkg(allow_bootstrap=self.install)   # 허락이 없어도 vcpkg_auto_bootstrap · SW_VCPKG_AUTO_BOOTSTRAP 을 본다
             vcpkg_path = normalize_path(str(path)) if path else ""
 
-        ninja_found = get_or_find_cached(self.existing_config, KEY_NINJA_PATH, lambda: normalize_path(setup_ninja() or ""))
+        ninja_found = get_or_find_cached(self.existing_config, KEY_NINJA_PATH, lambda: normalize_path(setup_ninja() or ""), validate=is_current_ninja)
         ninja_path = normalize_path(str(ninja_found)) if ninja_found else ""
 
         return vcpkg_path, ninja_path

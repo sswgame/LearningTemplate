@@ -189,7 +189,7 @@ namespace sw
         {
             const auto& key       = getEntryKey<TKeyMember>( entry );
             const bool  bRepeated = ContainerUtil::containsIf( outList, [&]( const TEntry& other )
-             { return getEntryKey<TKeyMember>( other ) == key; } );
+            { return getEntryKey<TKeyMember>( other ) == key; } );
             if ( key.empty() || bRepeated )
             {
                 reportEntryAddFailed( source, node, context, key.c_str(), ownerID );

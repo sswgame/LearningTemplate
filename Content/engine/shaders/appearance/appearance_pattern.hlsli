@@ -158,7 +158,7 @@ static void AppearancePattern::apply( inout AppearanceSurface surface, PixelCont
 {
     const float coverage = AppearancePattern::computeNetCoverage( context._uv * surface._patternScale, surface._patternWidth, surface._patternAmount, false ) *
                            ( 1.0f - surface._tearCut );
-    surface._albedo.rgb = lerp( surface._layerColor, surface._albedo.rgb, coverage );
+    surface._albedo.rgb  = lerp( surface._layerColor, surface._albedo.rgb, coverage );
     surface._sheenWeight *= coverage;
     surface._subsurfaceWrap *= 1.0f - coverage;
     surface._roughness = lerp( surface._layerRoughness, surface._roughness, coverage );

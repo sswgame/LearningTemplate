@@ -212,7 +212,7 @@ namespace sw
     {
         const uint64 plotHash = body._plotHash;
         const bool   bQueued  = ContainerUtil::containsIf( _listSnapshotRequest, [&context, plotHash]( const SnapshotRequestEntry& entry )
-           { return entry._connectionID == context._connectionID && entry._plotHash == plotHash; } );
+        { return entry._connectionID == context._connectionID && entry._plotHash == plotHash; } );
         // 그 부지의 상태를 이미 보내는 중이면 그것이 답이다 — 받으면 전송을 처음부터 다시 해 끝나지 않을 수 있다
         const bool bAnswered = bQueued || hasTransfer( plotHash, context._connectionID );
         if ( bAnswered == false && acceptRequest( context._connectionID ) )
@@ -963,7 +963,7 @@ namespace sw
     {
         const uint64      plotHash = HousingReplicationInternal::computeIDHash( plotID );
         const OwnerEntry* pEntry   = VectorUtil::findIf( _listOwner, [plotHash]( const OwnerEntry& entry )
-          { return entry._plotHash == plotHash; } );
+        { return entry._plotHash == plotHash; } );
         return pEntry != nullptr ? pEntry->_owner : HousingPlotOwner::None;
     }
 } // namespace sw

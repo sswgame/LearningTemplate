@@ -171,7 +171,7 @@ namespace sw
                 continue;
             const uint64 ownerID     = pStep->_ownerID;
             const bool   bSubscribed = ContainerUtil::containsIf( _listOwnerSubscription, [ownerID]( const OwnerSubscription& subscription )
-              { return subscription._ownerID == ownerID; } );
+            { return subscription._ownerID == ownerID; } );
             if ( bSubscribed == false )
                 _listOwnerSubscription.push_back( OwnerSubscription{ ownerID, pStep->_pOwner->subscribeReleased( SW_DELEGATE_METHOD( editor::UndoStepOwner::ReleasedDelegate, &CommandStack::onOwnerReleased, this ) ) } );
         }

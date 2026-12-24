@@ -359,7 +359,7 @@ namespace sw
             // 비트필드는 주소를 가질 수 없어 값으로 읽고 setter 로 넣는다. bool 은 객체째 실패를 알 수 없으므로 실패는 이 필드의 것이다.
             bool       bValue = false;
             const bool bRead  = ValueSerializer::deserializeValueBinary( MutableValueAddress{ &bValue }, hashed_string( "bool" ), pPayload, payloadSize, offset, context, wireVersion ) ==
-                               FieldReadResult::Read;
+                                FieldReadResult::Read;
             if ( bRead == false || offset != payloadSize )
                 return FieldReadResult::FieldFailed;
             prop.setValue<bool>( pInstance, bValue );

@@ -146,7 +146,7 @@ namespace sw::editor
         const uint64 tagGeneration       = manager.getTagIndex().getGeneration();
         const bool   bSameManager        = _pManager == &manager;
         const bool   bUpToDate           = bSameManager && _structureGeneration == structureGeneration && _tagGeneration == tagGeneration &&
-                               _filterText.view() == filterText && _hiddenRootID == hiddenRootID;
+                                           _filterText.view() == filterText && _hiddenRootID == hiddenRootID;
         if ( bUpToDate )
         {
             if ( _bRowsDirty )

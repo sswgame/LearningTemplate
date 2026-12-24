@@ -262,7 +262,7 @@ namespace sw
         WindowTileSlot slot;
         const bool     bTile     = bHasTile || bHasTileColumns;
         const bool     bTileRead = bHasTile && bHasTileColumns && commandLine.getArgument( EngineDevArguments::kWindowTile, slot._index ) &&
-                               commandLine.getArgument( EngineDevArguments::kWindowTileColumns, slot._columnCount ) && slot.isValid();
+                                   commandLine.getArgument( EngineDevArguments::kWindowTileColumns, slot._columnCount ) && slot.isValid();
         if ( bTile && bTileRead == false )
         {
             SW_LOG_ERROR_ID( "Window.WindowTileNeedsBoth", "Window tile needs both -WinTile=<index 0..%#> and -WinTileColumns=<count 1..%#> - the window is not created",

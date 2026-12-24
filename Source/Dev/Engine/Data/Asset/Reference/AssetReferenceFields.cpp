@@ -505,7 +505,7 @@ namespace sw
         vector<string> listConfigFile;
         const size_t   prefixLength = projectRoot.str().size() + 1;
         const bool     bListed      = FileUtil::forEachFolderEntry( projectRoot.join( config::kDirConfig ), ScanDepth::Recursive, [this, &listConfigFile, prefixLength]( const FolderEntry& entry )
-                 {
+        {
             const string_view relativePath  = entry._path.size() > prefixLength ? entry._path.substr( prefixLength ) : string_view{};
             const bool        bReferrerFile = entry._bFolder == false && ( isConfigReferrer( relativePath ) || hasConfigPatterns( relativePath ) );
             if ( bReferrerFile )
@@ -900,7 +900,7 @@ namespace sw
             {
                 AssetReferenceRewriteRule rule{ std::move( oldPrefix ), std::move( newPrefix ), true };
                 const bool                bNewRule = rule._oldPath.empty() == false && rule._newPath.empty() == false && ContainerUtil::containsIf( listRule, [&rule]( const AssetReferenceRewriteRule& existing )
-                               { return existing._oldPath == rule._oldPath && existing._newPath == rule._newPath; } ) == false;
+                { return existing._oldPath == rule._oldPath && existing._newPath == rule._newPath; } ) == false;
                 if ( bNewRule )
                     listRule.push_back( std::move( rule ) );
             };

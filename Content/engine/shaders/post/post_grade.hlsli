@@ -170,7 +170,7 @@ static float3 CameraGrade::sampleLensed( float2 uv, float2 texel )
         const float3 neighbors = ( PassTexture::sampleSourceLevelZero( lensUv + float2( texel.x, 0.0f ) ).rgb + PassTexture::sampleSourceLevelZero( lensUv - float2( texel.x, 0.0f ) ).rgb +
                                    PassTexture::sampleSourceLevelZero( lensUv + float2( 0.0f, texel.y ) ).rgb + PassTexture::sampleSourceLevelZero( lensUv - float2( 0.0f, texel.y ) ).rgb ) *
                                  0.25f;
-        color = max( 0.0f, color + ( center - neighbors ) * g_LensParams.w );
+        color                  = max( 0.0f, color + ( center - neighbors ) * g_LensParams.w );
     }
     return color;
 }

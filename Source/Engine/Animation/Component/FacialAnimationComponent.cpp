@@ -388,7 +388,7 @@ namespace sw
         shared_ptr<VoiceDecodeJob> pJob = make_shared<VoiceDecodeJob>();
         pJob->_assetID                  = assetID;
         TaskHandle task                 = engine::getSubsystem<TaskSubsystem>().emplaceTask( "VoiceDecode", SW_DELEGATE_LAMBDA( TaskDelegate, [pDecoder, pJob]()
-                        {
+        {
             pJob->_bDecoded = pDecoder->decodeMono( pJob->_assetID, pJob->_listSample, pJob->_sampleRate );
             pJob->_bDone.store( true, std::memory_order_release );
         } ) );

@@ -265,8 +265,8 @@ namespace sw
             {
                 // 변위 변형의 PSO 는 VS · PS 까지 테셀레이션 없는 백엔드에서 만들지 않는다(변위 VS 는 SV_Position 없이 제어점을 헐에 넘긴다).
                 PipelineUse use;
-                use._stages = ShaderStageFlag::Vertex | ( drawVariant._bHasPixelStage ? ShaderStageFlag::Pixel : ShaderStageFlag::None ) |
-                              ( drawVariant._bTessellates ? ShaderStageFlag::Hull | ShaderStageFlag::Domain : ShaderStageFlag::None );
+                use._stages                = ShaderStageFlag::Vertex | ( drawVariant._bHasPixelStage ? ShaderStageFlag::Pixel : ShaderStageFlag::None ) |
+                                             ( drawVariant._bTessellates ? ShaderStageFlag::Hull | ShaderStageFlag::Domain : ShaderStageFlag::None );
                 use._bMaterialTessellation = drawVariant._bTessellates;
                 const uint64 anyRole       = RenderPassKindInfo::kAnyRoleMask;
                 outListRequest.appendRequestUniqueGroups( drawVariant._shaderPath, passInfo._vertexEntryPoint, ShaderStage::Vertex, listDefine, drawVariant._listOriginGroupID, anyRole, use );
@@ -704,7 +704,7 @@ namespace sw
                         const string& shaderPath           = ( passInfo._bUsesMaterialShader || bMaterialDepthShader ) ? variant._shaderPath : passInfo._shaderPath;
                         const bool    bHasPixelStage =
                             bMaterialDepthShader ? passKind.hasMaterialDepthPixelStage( &variant._listDefine )
-                                                    : ( passInfo._bHasPixelStage || passKind.needsAppearanceDitherPixelStage( &variant._listDefine ) );
+                                                 : ( passInfo._bHasPixelStage || passKind.needsAppearanceDitherPixelStage( &variant._listDefine ) );
                         const bool     bTessellates = passKind.isMaterialTessellated( &variant._listDefine );
                         vector<uint32> listOriginGroup;
                         listOriginGroup.reserve( listPassOrigin.size() * listVariantOrigins[variantIndex].size() );
@@ -853,7 +853,7 @@ namespace sw
         Internal::collectEngineShaderRequests( *loadedAssets, requests );
         vector<ShippedRenderLayer> listLayer;
         const bool                 bMaterialsCollected = ShippedRenderLayer::collect( listLayer ) && Internal::collectMaterialRequests( rootDir, listLayer, listMaterialVariant, requests ) &&
-                                         Internal::validateShippedPipelinesDrawMaterials( listLayer, listMaterialVariant );
+                                                         Internal::validateShippedPipelinesDrawMaterials( listLayer, listMaterialVariant );
         if ( bMaterialsCollected == false )
             return false;
         Internal::collectMeshPassVariantRequests( listMeshPass, listMaterialVariant, requests );

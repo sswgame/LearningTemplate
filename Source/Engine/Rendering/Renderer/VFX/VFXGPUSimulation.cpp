@@ -594,8 +594,8 @@ namespace sw
         const uint32 collisionFlags = Internal::computeCollisionFlags( def._collision );
         const bool   bDepthReady    = collisionFlags != 0u && depth._texture != nullptr && depth._uav != kInvalidDescriptorIndex;
         const uint32 flags          = ( state._bNeedsReset ? SW_VFX_FLAG_RESET : 0u ) | ( bRibbon ? SW_VFX_FLAG_RIBBON : 0u ) | collisionFlags |
-                             ( bDepthReady ? SW_VFX_FLAG_DEPTH_READY : 0u );
-        const uint32 historyIndex = computeshader::rwTextureIndex( VFXSimulationShader::kSceneDepthSlot, _frameInput._bNativeBindless, depth._uav );
+                                      ( bDepthReady ? SW_VFX_FLAG_DEPTH_READY : 0u );
+        const uint32 historyIndex   = computeshader::rwTextureIndex( VFXSimulationShader::kSceneDepthSlot, _frameInput._bNativeBindless, depth._uav );
 
         // 머리 행(0 ~ 첫 단계 앞)은 셰이더가 읽는 행 번호로 쓴다. 비워 둔 커브 행 셋은 키를 붙인 뒤 채운다.
         _listParamWord.resize( first + static_cast<size_t>( SW_VFX_PARAM_ROW_FIRST_STEP ) * Internal::kWordsPerRow, 0u );

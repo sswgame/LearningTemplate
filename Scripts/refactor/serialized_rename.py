@@ -25,7 +25,8 @@ DATA_ROOTS = ("Content/", "Content_Dev/", "Config/", "Test/")
 #: 손 읽기 원소의 읽기를 판정할 때 보는 코드.
 READER_SUFFIXES = (".h", ".cpp", ".xxx", ".inl")
 #: 파이썬 도구도 읽는 설정. 키를 조립해 읽는 것이 있어 형식이 안 정해진 원소의 `_` 이름은 읽는 곳을 판정할 수 없다.
-TOOL_CONFIG_ROOTS = ("Config/Dev/", "Config/Rules/")
+RULE_CONFIG_ROOTS = ("Config/Build/", "Config/Lint/", "Config/Verify/")
+TOOL_CONFIG_ROOTS = ("Config/Dev/", *RULE_CONFIG_ROOTS)
 #: 값 속의 `형식._칸` (에디터 시나리오의 `inspector.property.<형식>._칸` · 참조 규칙의 태그.속성).
 QUALIFIED_MEMBER = re.compile(r"(?<![\w])([A-Za-z]\w*)\.(_[A-Za-z]\w*)")
 #: 어느 형식의 칸도 아닌 공용 머리 — `XMLFields::isCommonHeaderName` · `DataInheritance` 의 속성 · 판 번호.
@@ -489,7 +490,7 @@ class DataMigration:
                 elif not (self._is_read_name(element, text, attribute.name) if is_xml else
                           not attribute.name.startswith("_") or path.startswith(TOOL_CONFIG_ROOTS) or lowered in self.schema.field_names or attribute.name in self.literal_files):
                     list_problem.append((attribute.name_span[0], f"<{element.tag}> 의 '{attribute.name}' 을 읽는 칸 · 코드가 없다"))
-        if not path.startswith("Config/Rules/"):
+        if not path.startswith(RULE_CONFIG_ROOTS):
             list_problem += [(match.start(), f"<{element.tag}> {name} 의 '{match.group()}' — {match.group(1)} 에 그 칸이 없다")
                              for element, name, span in _list_values(root) for match in QUALIFIED_MEMBER.finditer(text, *span)
                              if match.group(1) in self.schema.types and not self.schema.find_field(match.group(1), match.group(2), ignore_case=False)]

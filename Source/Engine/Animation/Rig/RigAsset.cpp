@@ -225,7 +225,7 @@ namespace sw
         // 접촉 대상은 자기 유닛 본에서 쏜다 — 광선 길이 · 방향은 필수다(기본값으로 조용히 0 길이 광선이 되지 않게).
         const bool bTracePropertiesWithoutTrace = bTrace == false && ( params._traceDistance > 0.0f || params._traceDirection.getLengthSquared() > 0.0f );
         const bool bTraceInvalid                = bTrace && ( params._traceDistance <= 0.0f || params._traceDirection.getLengthSquared() < MathUtil::kEpsilon || target._skeletalMesh.empty() == false ||
-                                               target._space.empty() == false );
+                                                              target._space.empty() == false );
         if ( bTracePropertiesWithoutTrace || bTraceInvalid )
         {
             issues.addError( "RigAsset.RigTraceTargetInvalid",

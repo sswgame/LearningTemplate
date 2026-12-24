@@ -255,8 +255,8 @@ namespace sw
             candidate._viewID                         = request._viewID;
             candidate._updateRate                     = MathUtil::max( 0.0f, output._updateRate );
             candidate._pixelCount                     = FrameRendererUtil::computeViewPoolExtent( static_cast<float32>( request._outputWidth ), request._settings._resolutionScale, zoom ) *
-                                    FrameRendererUtil::computeViewPoolExtent( static_cast<float32>( request._outputHeight ), request._settings._resolutionScale, zoom );
-            candidate._bBudgeted = request._outputKind == RenderViewOutputKind::RenderTexture ? SW_TRUE : SW_FALSE;
+                                                        FrameRendererUtil::computeViewPoolExtent( static_cast<float32>( request._outputHeight ), request._settings._resolutionScale, zoom );
+            candidate._bBudgeted                      = request._outputKind == RenderViewOutputKind::RenderTexture ? SW_TRUE : SW_FALSE;
             listCameraOutput.push_back( &output );
             outListView.push_back( std::move( request ) );
         }
@@ -268,7 +268,7 @@ namespace sw
         // 보임을 재는 후보가 없으면(모니터 없는 카메라만) 화면 목록을 짓지 않는다 — 프레임마다 힙을 잡지 않게 한다.
         vector<LODView> listVisibilityView;
         const bool      bAnyVisibilityObject = ContainerUtil::containsIf( listCameraOutput, []( const CameraRenderOutput* pOutput )
-             { return pOutput->_visibilityObject.isValid(); } );
+        { return pOutput->_visibilityObject.isValid(); } );
         if ( bAnyVisibilityObject )
         {
             listVisibilityView.reserve( outListView.size() + 1 );

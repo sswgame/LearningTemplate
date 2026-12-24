@@ -900,7 +900,7 @@ namespace sw
         // 다른 서버에 있으면 접속 상태로 서버를 찾는다. 답은 항상 나중에 온다(접속 상태 · 버스가 없으면 맡지 않는다)
         const uint64 requestTag = send._requestTag;
         const bool   bFinding   = _presenceFinds.findByAccount( send._recipientID, accountID, [this, message = std::move( message ), requestTag]( const AccountPresenceResult& result ) mutable
-            { handleWhisperPresenceResult( result, std::move( message ), requestTag ); } );
+        { handleWhisperPresenceResult( result, std::move( message ), requestTag ); } );
         if ( bFinding == false )
             completeSimple( method, requestTag, ChatResult::TargetOffline );
     }
@@ -1054,7 +1054,7 @@ namespace sw
             const bool             bNewWhisper  = bNewGroup && ChatChannelID::tryParseWhisper( message._channelID, low, high );
             const size_t           whisperCount = bNewWhisper ? whisperWrites.countNewWrites( low, high, sentDayEnd ) : 0;
             const size_t           writeCount   = ( takeCount + 1 ) * 2 + listIndexKey.size() + listSenderIndexKey.size() + whisperWrites.getWriteCount() + ( bNewGroup ? 1 : 0 ) +
-                                      ( bNewSender ? 1 : 0 ) + whisperCount;
+                                                  ( bNewSender ? 1 : 0 ) + whisperCount;
             if ( writeCount > static_cast<size_t>( ServiceTransaction::kMaxWriteCount ) )
                 break;
             if ( bNewGroup )
@@ -1240,7 +1240,7 @@ namespace sw
     {
         ChatChannelKind kind                   = ChatChannelKind::World;
         const bool      bInvalidHistoryRequest = ChatChannelID::tryParse( channelID, kind ) == false || maxCount < 1 || maxCount > ChatLimit::kMaxHistoryPage ||
-                                            cursor.size() > static_cast<size_t>( ChatProtocol::kMaxCursorSize );
+                                                 cursor.size() > static_cast<size_t>( ChatProtocol::kMaxCursorSize );
         if ( bInvalidHistoryRequest )
         {
             completeSimple( ChatMethod::History::kID, requestTag, ChatServiceResult::fail( OnlineError::kInvalidRequest ) );
@@ -1302,7 +1302,7 @@ namespace sw
     {
         ChatChannelKind kind           = ChatChannelKind::World;
         const bool      bInvalidReport = ChatChannelID::tryParse( request._channelID, kind ) == false || request._sent.count() < 0 ||
-                                    ServiceReportStore::isValidCode( request._reason, ChatLimit::kMaxReasonSize ) == false;
+                                         ServiceReportStore::isValidCode( request._reason, ChatLimit::kMaxReasonSize ) == false;
         if ( bInvalidReport )
         {
             completeSimple( ChatMethod::Report::kID, requestTag, ChatServiceResult::fail( OnlineError::kInvalidRequest ) );

@@ -107,7 +107,7 @@ namespace sw::editor
         // 줄은 단계 루트 · 구조 세대(이름 · 부모 · 생성 · 파괴) · 선택 차례가 같으면 그대로다. 창이 열린 동안 프레임마다 하위 전체를 다시 펴지 않는다(BoneHierarchyViewModel 과 같은 열쇠).
         const uint64 generation = pManager != nullptr ? pManager->getStructureGeneration() : 0;
         const bool   bUnchanged = pTop != nullptr && outState._listChildRow.empty() == false && _gatheredRootID == rootID && _gatheredGeneration == generation &&
-                                _gatheredSelectionRevision == selection.getRevision();
+                                  _gatheredSelectionRevision == selection.getRevision();
         if ( bUnchanged )
             return;
         outState._listChildRow.clear();

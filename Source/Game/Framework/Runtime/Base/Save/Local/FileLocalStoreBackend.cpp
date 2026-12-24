@@ -73,7 +73,7 @@ namespace sw
         const string            extension    = kSlotExtension;
         vector<LocalSlotEntry>& listSlotInfo = outListSlotInfo;
         const bool              bListed      = FileUtil::forEachFolderEntry( _rootFolder, ScanDepth::Recursive, [&]( const FolderEntry& entry )
-                          {
+        {
             const bool bSlotFile = entry._bFolder == false && entry._path.size() > rootSize + extension.size() &&
                                    entry._path.substr( entry._path.size() - extension.size() ) == extension;
             if ( bSlotFile == false )

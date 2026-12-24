@@ -173,7 +173,7 @@ namespace sw
             const SceneDocument::StreamingCell& cell           = listCell[cellIndex];
             vector<uint32>&                     listSeenIndex  = mapSeen[makeCellKey( cell._cell )];
             const bool                          bRepeated      = ContainerUtil::containsIf( listSeenIndex, [&listCell, &cell]( const uint32 seenIndex )
-                                          { return listCell[seenIndex]._listDataLayer == cell._listDataLayer; } );
+            { return listCell[seenIndex]._listDataLayer == cell._listDataLayer; } );
             const bool                          bNoContentFile = cell.hasFileContent() && contentPath.empty();
             if ( bRepeated || bNoContentFile )
             {
@@ -370,7 +370,7 @@ namespace sw
     {
         const auto    indexIt = _mapCellIndex.find( makeCellKey( cell ) );
         const uint32* pFound  = indexIt != _mapCellIndex.end() ? VectorUtil::findIf( indexIt->second, [this, &listDataLayer]( const uint32 slotIndex )
-         { return getSlot( slotIndex )._listDataLayer == listDataLayer; } )
+        { return getSlot( slotIndex )._listDataLayer == listDataLayer; } )
                                                                : nullptr;
         if ( pFound != nullptr )
             return *pFound;

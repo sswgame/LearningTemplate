@@ -67,7 +67,7 @@ namespace sw
         const size_t pixelRowBytes = static_cast<size_t>( layout._width ) * bytesPerPixel;
         const bool   bEmpty        = layout._width == 0 || layout._height == 0;
         const bool   bShort        = bEmpty == false && ( layout._rowBytes < pixelRowBytes ||
-                                                 bytes.size() < static_cast<size_t>( layout._height - 1 ) * layout._rowBytes + pixelRowBytes );
+                                                          bytes.size() < static_cast<size_t>( layout._height - 1 ) * layout._rowBytes + pixelRowBytes );
         if ( bShort )
             return false;
 

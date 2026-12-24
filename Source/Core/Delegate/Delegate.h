@@ -42,7 +42,7 @@ namespace sw
             Destroy
         };
 
-        using manager_function = void* (*)( DelegateManagerOp, void*, const void* );
+        using manager_function = void* ( * )( DelegateManagerOp, void*, const void* );
         /** @brief 델리게이트 하나의 크기 상한입니다(캐시 줄 하나). 틱 뒤 큐 · 멀티캐스트 항목이 델리게이트를 값으로 든다. */
         static constexpr size_t kObjectSize = 64;
         /**

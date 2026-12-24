@@ -78,7 +78,7 @@ namespace sw
                 {
                     const ParkRide& ride        = listRide[rideIndex];
                     const bool      bListsValid = isGuestListValid( ride._listQueue, listGuest, static_cast<int32>( rideIndex ), ParkGuestState::Queuing, listListed ) &&
-                                             isGuestListValid( ride._listRider, listGuest, static_cast<int32>( rideIndex ), ParkGuestState::Riding, listListed );
+                                                  isGuestListValid( ride._listRider, listGuest, static_cast<int32>( rideIndex ), ParkGuestState::Riding, listListed );
                     if ( bListsValid == false )
                         return false;
                 }
@@ -735,7 +735,7 @@ namespace sw
             const float32 averageNausea = totalNausea / static_cast<float32>( guestCount );
             const float32 queueShare    = static_cast<float32>( complaintCount ) / static_cast<float32>( guestCount );
             rating                      = _settings._ratingBase + totalHappiness / static_cast<float32>( guestCount ) * _settings._ratingPerHappiness - averageNausea * _settings._ratingPerNausea +
-                     rideBonus - queueShare * _settings._ratingPerQueueComplaint;
+                                          rideBonus - queueShare * _settings._ratingPerQueueComplaint;
         }
         rating -= static_cast<float32>( _listLitter.size() ) * _settings._ratingPerLitter + _accidentPenalty;
         _parkRating = static_cast<int32>( MathUtil::clamp( rating, 0.0f, static_cast<float32>( kMaxParkRating ) ) );

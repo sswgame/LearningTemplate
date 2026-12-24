@@ -354,10 +354,10 @@ namespace sw
         // 지휘관: 쓰러지면 체력이 0 이고, 입력과 바라보는 쪽은 setCommanderMove 가 정한 범위다.
         const bool bCommanderHealthValid = _commander._bAlive == SW_TRUE ? ( 0.0f < _commander._health && _commander._health <= rules._commanderHealth ) : _commander._health == 0.0f;
         const bool bCommanderInputValid  = -1.0f <= _commander._moveAxis && _commander._moveAxis <= 1.0f && ( _commander._facing == 1.0f || _commander._facing == -1.0f ) &&
-                                          ( _commander._bAlive == SW_TRUE ) != _commander._respawn.isDead();
-        const bool bTimersValid = _elapsed >= 0.0f && _incomeTimer._remaining >= 0.0f && _waveTimer._remaining >= 0.0f;           // 간격마다 바로 다시 걸어 걸음 사이에는 늦음이 남지 않는다
-        const bool bResultKnown = _result == MatchResult::Ongoing || _result == MatchResult::Win || _result == MatchResult::Lose; // 정복은 비기거나 도망치지 않는다
-        const bool bHeaderValid = bCommanderHealthValid && bCommanderInputValid && bTimersValid && bResultKnown;
+                                           ( _commander._bAlive == SW_TRUE ) != _commander._respawn.isDead();
+        const bool bTimersValid          = _elapsed >= 0.0f && _incomeTimer._remaining >= 0.0f && _waveTimer._remaining >= 0.0f;           // 간격마다 바로 다시 걸어 걸음 사이에는 늦음이 남지 않는다
+        const bool bResultKnown          = _result == MatchResult::Ongoing || _result == MatchResult::Win || _result == MatchResult::Lose; // 정복은 비기거나 도망치지 않는다
+        const bool bHeaderValid          = bCommanderHealthValid && bCommanderInputValid && bTimersValid && bResultKnown;
         if ( bHeaderValid == false )
             return false;
 

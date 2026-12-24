@@ -37,7 +37,7 @@ namespace sw
                     const optional<AssetIdentityRedirect> redirect = def._value.parse();
                     const bool                            bBad     = redirect.has_value() == false || redirect->_from == redirect->_to;
                     const bool                            bTwice   = bBad == false && ContainerUtil::containsIf( _listRow, [&redirect]( const AssetIdentityRedirect& row )
-                                                 { return row._from == redirect->_from; } );
+                    { return row._from == redirect->_from; } );
                     if ( bBad || bTwice )
                     {
                         StringBuilder<constant::buffer::kMax256> message;

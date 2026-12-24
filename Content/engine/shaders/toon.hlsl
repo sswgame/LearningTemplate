@@ -89,7 +89,7 @@ SW_MATERIAL_END
 struct MaterialVaryings
 {
     nointerpolation float4 _outlineColor : TEXCOORD8; // rgb 색 · a 빛 섞기
-    nointerpolation float4 _alphaParams : TEXCOORD9;  // x 기본색 알파 · y 컷오프
+    nointerpolation float4 _alphaParams  : TEXCOORD9; // x 기본색 알파 · y 컷오프
     nointerpolation uint   _baseColorMap : TEXCOORD10;
 };
 #elif !defined( MATERIAL_DISPLACEMENT )

@@ -266,7 +266,7 @@ namespace sw
         }
         const float32 averageGap = ( partyCount > 0 ? partyAgility / static_cast<float32>( partyCount ) : 0.0f ) -
                                    ( enemyCount > 0 ? enemyAgility / static_cast<float32>( enemyCount ) : 0.0f );
-        const float32 chance = _settings._fleeBase + averageGap * _settings._fleePerAgility + static_cast<float32>( _fleeAttempts ) * _settings._fleePerAttempt;
+        const float32 chance     = _settings._fleeBase + averageGap * _settings._fleePerAgility + static_cast<float32>( _fleeAttempts ) * _settings._fleePerAttempt;
         return MathUtil::clamp( chance, _settings._fleeChanceMin, _settings._fleeChanceMax );
     }
 

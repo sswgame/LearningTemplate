@@ -444,7 +444,7 @@ namespace sw::editor
     void SequenceEditModel::selectKey( int32 trackIndex, float32 frame, SelectionMode mode )
     {
         auto       itFound   = std::find_if( _listSelectedKey.begin(), _listSelectedKey.end(), [trackIndex, frame]( const SequenceKeyRef& key )
-                { return key._track == trackIndex && SequenceKeyTrack::isSameKeyFrame( key._frame, frame ); } );
+        { return key._track == trackIndex && SequenceKeyTrack::isSameKeyFrame( key._frame, frame ); } );
         const bool bSelected = itFound != _listSelectedKey.end();
         switch ( mode )
         {
@@ -504,7 +504,7 @@ namespace sw::editor
             {
                 const float32 target   = MathUtil::round( key._frame + delta );
                 const bool    bOutside = key._track < 0 || key._track >= static_cast<int32>( _asset._listTrack.size() ) || target < static_cast<float32>( _asset._frameMin ) ||
-                                      target > static_cast<float32>( _asset._frameMax );
+                                         target > static_cast<float32>( _asset._frameMax );
                 if ( bOutside )
                     return false;
             }

@@ -306,7 +306,7 @@ namespace sw
                 const uint32 distance    = FontSubsystemInternal::computeWeightDistance( weight, face._weight );
                 const bool   bHeavierTie = pBest != nullptr && distance == bestDistance && static_cast<uint16>( face._weight ) > static_cast<uint16>( pBest->_weight );
                 const bool   bBetter     = pBest == nullptr || ( bSlantMatch && bBestSlantMatch == false ) ||
-                                     ( bSlantMatch == bBestSlantMatch && ( distance < bestDistance || bHeavierTie ) );
+                                           ( bSlantMatch == bBestSlantMatch && ( distance < bestDistance || bHeavierTie ) );
                 if ( bBetter )
                 {
                     pBest           = &face;

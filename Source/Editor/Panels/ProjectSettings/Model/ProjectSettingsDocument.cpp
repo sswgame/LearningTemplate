@@ -415,7 +415,7 @@ namespace sw::editor
         {
             XMLDocument document; // 차이 글은 파일이 아니라 그 요소 하나다
             const bool  bElementRead = document.parse( differenceText, _path.str() ) &&
-                                      ConfigSubsystem::readConfigXMLElement( fresh.get(), *_pType, document.getRoot(), _path.c_str() );
+                                       ConfigSubsystem::readConfigXMLElement( fresh.get(), *_pType, document.getRoot(), _path.c_str() );
             if ( bElementRead == false )
                 return false;
         }

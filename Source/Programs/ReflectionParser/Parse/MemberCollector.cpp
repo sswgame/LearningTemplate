@@ -619,12 +619,12 @@ namespace sw
 
     CXChildVisitResult MemberCollector::memberCollectVisitor( CXCursor cursor, CXCursor, CXClientData data )
     {
-        MemberCollector&   collector = *static_cast<MemberCollector*>( data );
-        const CXCursorKind kind      = clang_getCursorKind( cursor );
-        const bool         bFunction = kind == CXCursor_CXXMethod || kind == CXCursor_Constructor || kind == CXCursor_FunctionTemplate ||
-                               kind == CXCursor_FunctionDecl || kind == CXCursor_Destructor;
-        const bool bExportAttribute = kind == CXCursor_DLLExport || kind == CXCursor_DLLImport || kind == CXCursor_VisibilityAttr;
-        const bool bBusVersion      = kind == CXCursor_VarDecl && CursorReader::isStringEqual( clang_getCursorSpelling( cursor ), annotation::kBusVersionMember );
+        MemberCollector&   collector        = *static_cast<MemberCollector*>( data );
+        const CXCursorKind kind             = clang_getCursorKind( cursor );
+        const bool         bFunction        = kind == CXCursor_CXXMethod || kind == CXCursor_Constructor || kind == CXCursor_FunctionTemplate ||
+                                              kind == CXCursor_FunctionDecl || kind == CXCursor_Destructor;
+        const bool         bExportAttribute = kind == CXCursor_DLLExport || kind == CXCursor_DLLImport || kind == CXCursor_VisibilityAttr;
+        const bool         bBusVersion      = kind == CXCursor_VarDecl && CursorReader::isStringEqual( clang_getCursorSpelling( cursor ), annotation::kBusVersionMember );
         if ( kind == CXCursor_CXXBaseSpecifier )
         {
             collector.collectBase( cursor );
@@ -807,7 +807,7 @@ namespace sw
         const CXType resultType = clang_getCursorResultType( cursor );
         const CXType valueType  = clang_getPointeeType( resultType );
         const bool   bShapeOk   = clang_CXXMethod_isStatic( cursor ) == 0 && clang_Cursor_getNumArguments( cursor ) == 0 &&
-                              resultType.kind == CXType_LValueReference && clang_isConstQualifiedType( valueType ) == 0;
+                                  resultType.kind == CXType_LValueReference && clang_isConstQualifiedType( valueType ) == 0;
         if ( bShapeOk == false )
         {
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYMethodNeeds", CursorReader::makeSourceSite( cursor ),

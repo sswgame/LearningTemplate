@@ -253,7 +253,7 @@ namespace sw::editor
         {
             const cgltf_animation_channel& channel                = animation.channels[channelIndex];
             const bool                     bNotMorphWeightChannel = channel.target_path != cgltf_animation_path_type_weights || channel.sampler == nullptr || channel.target_node == nullptr ||
-                                                channel.target_node->mesh == nullptr || channel.sampler->input == nullptr || channel.sampler->output == nullptr;
+                                                                    channel.target_node->mesh == nullptr || channel.sampler->input == nullptr || channel.sampler->output == nullptr;
             if ( bNotMorphWeightChannel )
                 continue;
             const cgltf_mesh& mesh        = *channel.target_node->mesh;

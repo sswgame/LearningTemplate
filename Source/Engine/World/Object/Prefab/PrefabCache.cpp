@@ -804,8 +804,8 @@ namespace sw
             // 노드가 부품 아래에 덮어쓴 것(`<Part>`)은 스폰과 같은 규칙(`composeInnerParts`)으로 아래 노드의 펼친 상태에 베이크한다.
             vector<PrefabPartOverride> listInnerPart;
             const bool                 bStateMade = PrefabOverrides::makeInstanceState( baseState, node._overrideXML, flat._name, flat._resolvedStateXML ) &&
-                                    PrefabCacheInternal::applyPartOverrides( listPartOverride, partPath, flat._resolvedStateXML ) &&
-                                    PrefabCacheInternal::composeInnerParts( node, *pSource, partPath, listPartOverride, listInnerPart );
+                                                    PrefabCacheInternal::applyPartOverrides( listPartOverride, partPath, flat._resolvedStateXML ) &&
+                                                    PrefabCacheInternal::composeInnerParts( node, *pSource, partPath, listPartOverride, listInnerPart );
             if ( bStateMade == false || flat.isResolved() == false )
             {
                 SW_LOG_ERROR_ID( "PrefabAsset.OverridesNestedPrefabInstance3", "Overrides of nested prefab instance '%#' in '%#' could not be applied - the prefab is not flattened", flat._name, asset.getName() );

@@ -80,7 +80,7 @@ namespace sw
     {
         const bool bContractKnown = _pCatalog->findContract( _contract.key() ) != nullptr && _pCatalog->findMonster( _monster.key() ) != nullptr;
         const bool bGearKnown     = _pItemCatalog->findFragment<MonsterHuntAlchemyFragment>( _oil.key() ) != nullptr &&
-                                _pItemCatalog->findFragment<MonsterHuntAlchemyFragment>( _potion.key() ) != nullptr && _pCatalog->findSign( _sign.key() ) != nullptr;
+                                    _pItemCatalog->findFragment<MonsterHuntAlchemyFragment>( _potion.key() ) != nullptr && _pCatalog->findSign( _sign.key() ) != nullptr;
         if ( bContractKnown == false || bGearKnown == false )
         {
             SW_LOG_ERROR_ID( "MonsterHunt.SetupIncomplete",

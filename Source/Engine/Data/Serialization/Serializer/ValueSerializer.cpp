@@ -466,7 +466,7 @@ namespace sw
         const TypeRegistry& registry         = context.getTypeRegistry();
         const TypeInfo*     pTypeInfo        = registry.findType( typeName );
         const bool          bHasCustomWriter = pTypeInfo != nullptr && pTypeInfo->_name.empty() == false &&
-                                      ( context.findBinaryWriter( pTypeInfo->_name ) != nullptr || context.findTextWriter( pTypeInfo->_name ) != nullptr );
+                                               ( context.findBinaryWriter( pTypeInfo->_name ) != nullptr || context.findTextWriter( pTypeInfo->_name ) != nullptr );
         if ( bHasCustomWriter )
             return pTypeInfo->_name;
 
@@ -555,7 +555,7 @@ namespace sw
             const bool bOwnHandler  = context.findBinaryWriter( typeName ) != nullptr || context.findTextWriter( typeName ) != nullptr;
             const bool bTypeHandler = bOwnHandler == false && facts._pType != nullptr && facts._pType->_name.empty() == false &&
                                       ( context.findBinaryWriter( facts._pType->_name ) != nullptr || context.findTextWriter( facts._pType->_name ) != nullptr );
-            codecs._handlerName = bTypeHandler ? facts._pType->_name : typeName;
+            codecs._handlerName     = bTypeHandler ? facts._pType->_name : typeName;
             return codecs;
         }
         codecs._handlerName = ValueSerializer::resolveHandlerTypeName( typeName, context );

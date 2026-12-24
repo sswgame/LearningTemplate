@@ -289,7 +289,7 @@ namespace sw
         // 합성 경로로 보낸다. 그러지 않으면 Load 로 연 패스가 앞 패스의 그림을 지운다(Present 가 그린 캡처 위의 Canvas).
         const bool bSingleTextureKeepsContent = colorCount == 1 && colorHandles[0] != kRHIBackBufferTexture && ( beginInfo._arrLoadOp[0] != RHIRenderPassLoadOp::Clear || beginInfo._arrStoreOp[0] != RHIRenderPassStoreOp::Store );
         const bool bUseComposite              = ( colorCount > 1 ) || ( colorCount == 1 && colorHandles[0] != kRHIBackBufferTexture && bHasDepth ) ||
-                                   ( colorCount == 0 && bHasDepth ) || bSingleTextureKeepsContent;
+                                                ( colorCount == 0 && bHasDepth ) || bSingleTextureKeepsContent;
 
         VkRenderPass  renderPass  = VK_NULL_HANDLE;
         VkFramebuffer framebuffer = VK_NULL_HANDLE;

@@ -48,7 +48,7 @@ namespace sw
         {
             const float3& position = socket._position;
             const bool    bInside  = MathUtil::abs( position._x ) <= halfX && MathUtil::abs( position._z ) <= halfZ && -MathUtil::kCoarseEpsilon <= position._y &&
-                                 position._y <= part._height + MathUtil::kCoarseEpsilon;
+                                     position._y <= part._height + MathUtil::kCoarseEpsilon;
             if ( bInside == false )
             {
                 context.addError( "HousingPartCatalog.PartInvalid", "part '%#' has socket '%#' at %#,%#,%# outside its %#x%# footprint and %# m height", part._id.c_str(), socket._kind.c_str(),

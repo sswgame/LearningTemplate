@@ -422,7 +422,7 @@ namespace sw
         IModuleStateTable* const pStateStore = engine::findSubsystem<IModuleStateTable>();
         vector<uint8>            listSavedState;
         const bool               bHasSavedState = _gameAPI.deserializeState != nullptr && pStateStore != nullptr &&
-                                    pStateStore->take( GameHostLoopInternal::kGameStateKey, listSavedState ) && listSavedState.empty() == false;
+                                                  pStateStore->take( GameHostLoopInternal::kGameStateKey, listSavedState ) && listSavedState.empty() == false;
         if ( bHasSavedState )
         {
             if ( _gameAPI.deserializeState( _game, listSavedState.data(), static_cast<uint32>( listSavedState.size() ) ) == false )
@@ -444,7 +444,7 @@ namespace sw
         DeviceChangeSequence sequence;
         // API 표는 놓지 않는다. 모듈을 언로드하지 않고 같은 표로 다시 만든다(편집기는 리로드와 같은 길로 상태를 맡겼다 되찾는다 — `IModuleStateTable`).
         sequence._suspendModules  = SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
-         { suspendModules( ModuleScope::Both, false, FlushReason::BackendSwap ); } );
+        { suspendModules( ModuleScope::Both, false, FlushReason::BackendSwap ); } );
         sequence._recreateModules = SW_DELEGATE_LAMBDA( Delegate<bool()>, [this]()
         {
             // 기동과 같은 순서다. 게임이 먼저 스폰되고 호스트 모듈(에디터)이 그 타입과 서비스를 본다. 하나가 실패해도 다른 하나는 세운다(끝내기 전 로그가 둘 다 남는다).

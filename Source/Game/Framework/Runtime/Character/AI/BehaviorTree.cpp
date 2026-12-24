@@ -529,8 +529,8 @@ namespace sw
             return;
         const size_t nodeCount   = _listActive.size();
         const bool   bSameLength = _listCursor.size() == nodeCount && _listTimer.size() == nodeCount && _listCooldownUntil.size() == nodeCount && _listCounter.size() == nodeCount &&
-                                 _listLastCondition.size() == nodeCount && _listMoveTarget.size() == nodeCount && _listMoveSerial.size() == nodeCount;
-        bool bInRange = _tickCount >= 0;
+                                   _listLastCondition.size() == nodeCount && _listMoveTarget.size() == nodeCount && _listMoveSerial.size() == nodeCount;
+        bool         bInRange    = _tickCount >= 0;
         for ( size_t index = 0; bSameLength && index < nodeCount; ++index )
         {
             bInRange = bInRange && _listActive[index] <= SW_TRUE && _listLastCondition[index] <= SW_TRUE && _listCursor[index] >= 0 && _listCounter[index] >= 0;

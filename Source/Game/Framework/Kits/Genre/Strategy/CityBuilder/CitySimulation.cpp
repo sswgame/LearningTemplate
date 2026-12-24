@@ -905,7 +905,7 @@ namespace sw
         {
             const CityBuilding& storage          = _listBuilding[static_cast<size_t>( buildingIndex )];
             const bool          bStorageRejected = storage._bAlive == SW_FALSE || storage._pDef->_kind != CityBuildingKind::Storage || storage._efficiency <= 0.0f || roadComponent < 0 ||
-                                          getRoadComponent( storage._accessTile ) != roadComponent;
+                                                   getRoadComponent( storage._accessTile ) != roadComponent;
             if ( bStorageRejected )
                 continue;
             if ( VectorUtil::contains( storage._pDef->_listGood, goodID ) == false )

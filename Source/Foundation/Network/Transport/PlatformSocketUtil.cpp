@@ -403,7 +403,7 @@ namespace sw
             int32                                    socketError = 0;
             PlatformSocketUtilInternal::SocketLength errorLength = sizeof( socketError );
             const bool                               bConnected  = isPending() && waitWritable( handle, timeoutMilli ) &&
-                                    getsockopt( native, SOL_SOCKET, SO_ERROR, reinterpret_cast<utf8*>( &socketError ), &errorLength ) == 0 && socketError == 0;
+                                                                   getsockopt( native, SOL_SOCKET, SO_ERROR, reinterpret_cast<utf8*>( &socketError ), &errorLength ) == 0 && socketError == 0;
             if ( bConnected == false )
             {
                 closeSocket( handle );

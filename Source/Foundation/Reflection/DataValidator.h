@@ -23,7 +23,7 @@ namespace sw
     struct SW_API DataValidator
     {
         /** @brief 검증할 형식을 찾는 함수입니다. `&findStaticType<T>` 를 넣어 철자가 아니라 C++ 형식으로 묶는다. */
-        using FindTypeFunction = const TypeInfo* (*)();
+        using FindTypeFunction = const TypeInfo* ( * )();
 
         static constexpr const utf8* kEntryKind = "Data validator";
 

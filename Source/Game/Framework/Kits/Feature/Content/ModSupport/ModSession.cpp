@@ -168,7 +168,7 @@ namespace sw
                     const uint64 size = MathUtil::min( kDigestChunkBytes, fileSize - offset );
                     PackDigest   chunkDigest;
                     const bool   bHashed = FileUtil::readFile( packPath, chunk, ByteRange{ offset, size } ).has_value() && chunk.size() == size &&
-                                         pProvider->computeSHA256( chunk.data(), static_cast<int32>( chunk.size() ), chunkDigest._arrByte );
+                                           pProvider->computeSHA256( chunk.data(), static_cast<int32>( chunk.size() ), chunkDigest._arrByte );
                     if ( bHashed == false )
                         return false;
                     listChunkDigest.insert( listChunkDigest.end(), chunkDigest._arrByte, chunkDigest._arrByte + kPackDigestSize );
@@ -274,7 +274,7 @@ namespace sw
         const AbsolutePath packPath     = exportFolder.join( ModPackBuilder::kPackFileName );
         const AbsolutePath manifestPath = exportFolder.join( ModManifest::kFileName );
         const bool         bExported    = FileUtil::ensureFolderExists( exportFolder ).has_value() && ModSessionInternal::buildPack( sourceFolder, packPath, settings ) &&
-                               FileUtil::copyFile( modFolder.join( ModManifest::kFileName ), manifestPath ).has_value();
+                                          FileUtil::copyFile( modFolder.join( ModManifest::kFileName ), manifestPath ).has_value();
         if ( bExported == false )
         {
             (void)FileUtil::removeFile( packPath ); // 반쯤 쓴 배포 형태를 남기지 않는다(패키지가 베끼지 않게)
