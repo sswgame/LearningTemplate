@@ -149,14 +149,6 @@ namespace sw
         return position.has_value() && markAt( kind, *position, tagged );
     }
 
-    bool MarkComponent::markObject( const string& objectName )
-    {
-        const GameObjectManager* const pManager = findManager();
-        const GameObject* const        pTarget  = pManager != nullptr ? pManager->findGameObjectByName( hashed_string( objectName.c_str() ) ) : nullptr;
-        const SceneComponent* const    pRoot    = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
-        return pRoot != nullptr && markAt( MarkKind::Enemy, pRoot->getWorldPosition(), pTarget->getHandle() );
-    }
-
     void MarkComponent::followTargets( GameObjectManager& manager )
     {
         bool bRemoved = false;
