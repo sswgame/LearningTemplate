@@ -8,6 +8,7 @@
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="4,14,-18" _localRotation="0.62,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="51.5662" _nearZ="0.1" _farZ="200" _orthoHeight="10" _priority="10" _role="Game" _bOrthographic="false" />
+					<GroupCameraComponent _localID="3391175520117733806" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -382,6 +383,31 @@
 							<GimmickWireDesc _from="allStars.Out" _to="crown.Open" _bInvert="false" />
 						</_listWire>
 					</GimmickComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="25" name="Player2">
+			<GameObject _schemaVersion="0" _name="Player2" _bActive="true">
+				<_listComponent>
+					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="-1.5,0.05,-7" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.6,0.9,0.6" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="Capsule" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
+					<PawnComponent _localID="11149290121538025405" _moveAction="Move" _lookAction="None" _upAction="None" _aiControllerPrefab="" _maxPitch="80.21409" _autoPossess="Player1" _bLockMouse="false">
+						<_listButton>
+							<item>Jump</item>
+							<item>Duck</item>
+						</_listButton>
+						<_listAnalog />
+					</PawnComponent>
+					<CharacterMovementComponent _localID="14594004469458933705" _sprintButton="None" _jumpButton="Jump" _walkSpeed="4" _sprintSpeed="4" _acceleration="30" _deceleration="40" _jumpSpeed="6" _turnRate="12" _facingMode="MoveDirection" />
+					<TagComponent _localID="5249839963692551013">
+						<_tags>
+							<_listTag>
+								<item>Player</item>
+							</_listTag>
+						</_tags>
+					</TagComponent>
+					<InventoryComponent _localID="6041785841110900339" _openSlotCount="8" />
+					<SizePowerComponent _localID="6041785841110900340" />
 				</_listComponent>
 			</GameObject>
 		</entity>

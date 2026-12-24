@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  한 화면 협동(minigames/cloud_step) — 패드 0 의 둘째 플레이어가 서쪽으로 벌어지면 카메라가 두 폰의 가운데로 옮기고 뒤로 물러난다.
+  실행: App -scenario=dev/automation/cloud_step/cloud_step_coop.scenario.xml -unattended
+-->
+<Scenario name="game.cloud_step.coop" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="cloudstep"/>
+	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
+	<WaitUntil watch="Pawn.Controller" target="Player2" is="PlayerController" timeoutFrames="60"/>
+	<Expect watch="Object.Property" target="GameCamera" key="GroupCameraComponent._zoom" atMost="1.01"/>
+	<GamepadAxis axis="0" value="-1" pad="0"/>
+	<WaitUntil watch="Object.Property" target="GameCamera" key="GroupCameraComponent._zoom" atLeast="1.3" timeoutFrames="300"/>
+	<GamepadAxis axis="0" value="0" pad="0"/>
+	<Expect watch="Object.X" target="GameCamera" atMost="-3"/>
+	<Pass/>
+</Scenario>
