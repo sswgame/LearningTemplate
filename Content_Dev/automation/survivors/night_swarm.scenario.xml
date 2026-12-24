@@ -7,6 +7,8 @@
 	<Launch variable="gv_firstMinigame" value="nightswarm"/>
 	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Survivors.Phase" is="Prepare" timeoutFrames="120"/>
+	<!-- 앞 실행의 계정 진행을 지운다 -->
+	<DevCommand line="survivors.reset_progress Director"/>
 	<Expect watch="Survivors.Choices" equals="7"/>
 	<Expect watch="Survivors.SelectedSlot" equals="0"/>
 	<!-- 첫 장신구를 건 뒤 시작 자리로 돌아온다 -->
@@ -14,6 +16,10 @@
 	<WaitUntil watch="Survivors.SelectedSlot" equals="1" timeoutFrames="30"/>
 	<Action name="Swarm.Confirm"/>
 	<WaitUntil watch="Survivors.Keepsake" equals="1" timeoutFrames="30"/>
+	<!-- 계정 진행: 파일에서 다시 열어도 건 장신구가 남는다 -->
+	<DevCommand line="survivors.reload_progress Director"/>
+	<Expect watch="Survivors.Keepsake" equals="1"/>
+	<Expect watch="Survivors.Heat" equals="0"/>
 	<ActionAxis name="Move" x="-1" holdTime="0.1"/>
 	<WaitUntil watch="Survivors.SelectedSlot" equals="0" timeoutFrames="30"/>
 	<Action name="Swarm.Confirm"/>

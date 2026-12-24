@@ -165,6 +165,16 @@ namespace sw
         return true;
     }
 
+    bool RunBuild::cycle( const RunUpgradeCatalog& catalog, const hashed_string& id )
+    {
+        const RunUpgradeDef* pDef = catalog.find( id );
+        if ( pDef == nullptr || getRank( id ) < pDef->_maxRank )
+            return take( catalog, id );
+        VectorUtil::removeIf( _listRank, [&id]( const SkillRank& rank )
+        { return rank._id == id; } );
+        return true;
+    }
+
     bool RunBuild::buy( const RunUpgradeCatalog& catalog, const hashed_string& id, int32& inoutGold )
     {
         const RunUpgradeDef* pDef        = catalog.find( id );

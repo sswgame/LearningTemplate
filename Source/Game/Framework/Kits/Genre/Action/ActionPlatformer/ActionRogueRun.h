@@ -24,6 +24,7 @@ namespace sw
 {
     struct ActionRogueDef;
     struct ActionSpellDef;
+    struct RunAccountProgress;
 
     /** @brief 갈림길 판의 단계입니다. */
     ENUM()
@@ -50,6 +51,10 @@ namespace sw
 
         /** @brief 준비 단계로 엽니다. 금화와 영구 강화는 비어 있습니다. */
         void initialize( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, uint32 seed );
+        /** @brief 판을 넘어 남는 것(영구 강화 · 금화 · 판 수)입니다. */
+        RunAccountProgress captureProgress() const;
+        /** @brief 저장한 진행을 얹습니다. `initialize` 뒤에 부릅니다. */
+        void applyProgress( const RunAccountProgress& progress );
         /** @brief 지금 단계의 @p slot 번째 선택지를 고릅니다. 없는 칸이거나 고를 수 없으면 false 이고 바뀌지 않습니다. */
         [[nodiscard]] bool choose( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, int32 slot );
         /** @brief 방의 적을 다 쓰러뜨렸습니다. 금화를 받고 저주를 한 방 줄이고, 마지막 방이면 `Won`, 아니면 축복을 고릅니다. */

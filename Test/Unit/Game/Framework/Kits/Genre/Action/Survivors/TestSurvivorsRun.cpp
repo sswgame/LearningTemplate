@@ -3,6 +3,7 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Kits/Genre/Action/Survivors/SurvivorsRun.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/RunAccountProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/RunUpgradeCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -231,6 +232,44 @@ SW_TEST_CASE( SurvivorsRunTest, KeepsakeGrowsWithEachRunCarried )
         SW_REQUIRE_TRUE( run.choose( catalog, rules, 0 ) );
     }
     SW_EXPECT_EQUAL( 2, run.getKeepsakeRank() );
+}
+
+SW_TEST_CASE( SurvivorsRunTest, AccountProgressRoundTripAndRefusal )
+{
+    constexpr const utf8* kProgressXML = R"(<RunUpgradeCatalog>
+        <Upgrade id="knife" kind="Weapon" behavior="nearest"><Stats damage="10" cooldown="0.2" range="3" count="1"/></Upgrade>
+        <Upgrade id="lamp" kind="Permanent" maxRank="3" price="1"><Stats maxHP="30"/></Upgrade>
+        <Upgrade id="horde" kind="Condition" heat="2"><Stats spawn="1"/></Upgrade>
+        <Upgrade id="bell" kind="Keepsake" maxRank="2"><Stats maxHP="10"/></Upgrade>
+    </RunUpgradeCatalog>)";
+    RunUpgradeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kProgressXML, "SurvivorsRunTest" ) );
+    const SurvivorsRules rules = makeRules();
+
+    SurvivorsRun run;
+    SW_REQUIRE_TRUE( run.initialize( catalog, rules, 2 ) );
+    SW_REQUIRE_TRUE( run.choose( catalog, rules, 1 ) ); // [시작, bell, horde, lamp]
+    SW_REQUIRE_TRUE( run.choose( catalog, rules, 2 ) );
+    SW_EXPECT_EQUAL( 2, run.getHeat( catalog ) );
+
+    RunAccountProgress saved = run.captureProgress();
+    saved._gold              = 4;
+    RunAccountProgress read;
+    SW_REQUIRE_TRUE( read.fromText( catalog, saved.toText() ) );
+    SurvivorsRun reopened;
+    SW_REQUIRE_TRUE( reopened.initialize( catalog, rules, 2 ) );
+    reopened.applyProgress( read );
+    SW_EXPECT_EQUAL( 4, reopened.getGold() );
+    SW_EXPECT_EQUAL( 2, reopened.getHeat( catalog ) );
+    SW_EXPECT_EQUAL( 1, reopened.getKeepsakeRank() );
+    SW_REQUIRE_TRUE( reopened.choose( catalog, rules, 2 ) ); // 최대 랭크에서 다시 고르면 끈다
+    SW_EXPECT_EQUAL( 0, reopened.getHeat( catalog ) );
+
+    for ( const utf8* pBad : { "permanent=lamp:4", "permanent=horde:1", "permanent=ghost:1", "gold=-1", "keepsake=bell", "nonsense" } )
+    {
+        RunAccountProgress refused;
+        SW_EXPECT_FALSE( refused.fromText( catalog, pBad ) );
+    }
 }
 
 SW_TEST_FILE_END()

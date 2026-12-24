@@ -58,7 +58,7 @@
 						        _gemSpeed="10" _spawnRadius="10" _spawnPerSecond="2" _spawnGrowthPerSecond="0.45" _maxEnemyCount="3000"
 						        _enemyHP="10" _enemySpeed="2" _enemyDamagePerSecond="5" _gemXP="1" _eliteCount="3" _eliteScale="5" _hordeScale="1.5"
 						        _woundRatio="0.25" _segmentTime="40" _floorCount="4" _columnCount="3" _pathCount="3" _rerollCount="2" _banishCount="1"
-						        _killsPerGold="5" _heatGoldBonus="0.2" _xpBase="5" _xpLinear="1" _maxLevel="40" _startWeaponID="knife" />
+						        _killsPerGold="5" _heatGoldBonus="0.2" _heatBountyGold="50" _xpBase="5" _xpLinear="1" _maxLevel="40" _startWeaponID="knife" />
 					</SurvivorsGameModeComponent>
 					<SurvivorsViewComponent _localID="8813604729150346721" _componentName="SurvivorsViewComponent" _bActive="true"
 					                        _moveAction="Move"

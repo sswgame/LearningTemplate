@@ -11,14 +11,17 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
+#include "Game/Framework/Runtime/Gameplay/Progression/RunAccountProgress.h"
+
 namespace sw
 {
     namespace
     {
         struct SurvivorsGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "SVRN" };
-            static constexpr Duration   kAutoPlayTurn = Duration::fromSeconds( 4 ); ///< 자동 플레이가 한 바퀴 도는 시간
+            static constexpr FormatDesc  kStateFormat{ "SVRN" };
+            static constexpr const utf8* kProgressFile = "survivors_progress.txt";
+            static constexpr Duration    kAutoPlayTurn = Duration::fromSeconds( 4 ); ///< 자동 플레이가 한 바퀴 도는 시간
         };
     } // namespace
 
@@ -28,6 +31,7 @@ namespace sw
         , _run{}
         , _move{}
         , _bReady{ SW_FALSE }
+        , _bKeepProgress{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -42,6 +46,7 @@ namespace sw
             return false;
         if ( _run.initialize( *_pCatalog, _rules, _seed ) == false )
             return false;
+        openProgress();
         _bReady = SW_TRUE;
         _autoPlayTimer.start( _autoPlayInterval );
         return true;
@@ -133,6 +138,8 @@ namespace sw
         }
         getSoundQueue().queueEvent( _chooseSound );
         settle( before );
+        if ( before == SurvivorsPhase::Prepare )
+            saveProgress(); // 산 강화 · 건 조건 · 장신구
         return true;
     }
 
@@ -163,6 +170,43 @@ namespace sw
         }
         if ( phase == SurvivorsPhase::Victory )
             finishMatch( MatchResult::Win );
+        if ( phase == SurvivorsPhase::Fallen || phase == SurvivorsPhase::Victory )
+            saveProgress();
+    }
+
+    void SurvivorsGameModeComponent::openProgress()
+    {
+        RunAccountProgress progress;
+        _bKeepProgress = progress.load( *_pCatalog, SurvivorsGameModeComponentInternal::kProgressFile ) ? SW_TRUE : SW_FALSE;
+        _run.applyProgress( progress );
+    }
+
+    void SurvivorsGameModeComponent::saveProgress() const
+    {
+        if ( _bKeepProgress == SW_TRUE )
+            _run.captureProgress().save( SurvivorsGameModeComponentInternal::kProgressFile );
+    }
+
+    void SurvivorsGameModeComponent::resetProgress()
+    {
+        if ( hasRun() == false || _run.initialize( *_pCatalog, _rules, _seed ) == false )
+            return;
+        _bKeepProgress = SW_TRUE;
+        saveProgress();
+    }
+
+    void SurvivorsGameModeComponent::reloadProgress()
+    {
+        if ( hasRun() == false || _run.initialize( *_pCatalog, _rules, _seed ) == false )
+            return;
+        openProgress();
+    }
+
+    optional<int32> SurvivorsGameModeComponent::findHeat() const
+    {
+        if ( hasRun() == false )
+            return nullopt;
+        return optional<int32>{ _run.getHeat( *_pCatalog ) };
     }
 
     void SurvivorsGameModeComponent::stepAutoPlay( GameSeconds frameTime )

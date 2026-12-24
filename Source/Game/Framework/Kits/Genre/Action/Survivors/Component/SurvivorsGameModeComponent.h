@@ -2,7 +2,7 @@
  * @file SurvivorsGameModeComponent.h
  * @brief 서바이버 키트(`Game_Survivors`)의 디렉터 — 한 판(`SurvivorsRun`)을 진행합니다.
  * @details 명령은 `choose(자리)` · `reroll()` · `banish(자리)` · `setMoveInput` 넷이다. 죽으면 준비 화면으로 돌아가 영구 강화를 사고 다시 시작하며(미니게임은 계속),
- *          마지막 구간을 버티면 `win` 으로 끝낸다. 영구 강화 · 조건 · 죽은 횟수는 판 상태에 있어 디렉터를 새로 세우면 사라진다.
+ *          마지막 구간을 버티면 `win` 으로 끝낸다. 영구 강화 · 조건 · 인연 · 금화 · 죽은 횟수는 계정 진행 파일(`RunAccountProgress`)에 남아 다음에 이어진다.
  *          시나리오: `dev/automation/survivors/night_swarm.scenario.xml`.
  */
 #pragma once
@@ -45,6 +45,12 @@ namespace sw
         [[nodiscard]] bool banish( int32 slot );
         /** @brief 이동 방향입니다(길이 1 이하). 다음 갱신까지 유지합니다. */
         void setMoveInput( const float2& move ) { _move = move; }
+        /** @brief 저장한 계정 진행을 지우고 준비 화면을 새로 엽니다. */
+        FUNCTION( DevCommand = "survivors.reset_progress", Tooltip = "Forget permanent upgrades, conditions, gold and deaths" )
+        void resetProgress();
+        /** @brief 지금 판을 버리고 저장한 계정 진행을 다시 읽어 준비 화면을 엽니다. */
+        FUNCTION( DevCommand = "survivors.reload_progress", Tooltip = "Reopen the preparation from the saved account progress" )
+        void reloadProgress();
 
         // ---- 읽기 ----
         bool isAwaitingCommand() const { return isStarted() && isMatchEnded() == false && isAutoPlayOn() == false; }
@@ -72,6 +78,8 @@ namespace sw
         optional<int32> findDeathCount() const;
         FUNCTION( Watch = "Survivors.Keepsake", Tooltip = "Rank of the equipped keepsake, 0 when none" )
         optional<int32> findKeepsakeRank() const;
+        FUNCTION( Watch = "Survivors.Heat", Tooltip = "Heat of the difficulty conditions that are on" )
+        optional<int32> findHeat() const;
         FUNCTION( Watch = "Survivors.Choices", Tooltip = "Choices in the current phase" )
         optional<int32> findChoiceCount() const;
 
@@ -83,6 +91,10 @@ namespace sw
     private:
         /** @brief 단계가 바뀐 뒤의 일(소리 · 죽음 대사 · 승리 종료)을 합니다. */
         void settle( SurvivorsPhase before );
+        /** @brief 저장한 계정 진행을 지금 판에 얹습니다. */
+        void openProgress();
+        /** @brief 계정 진행을 파일에 씁니다(읽기를 거절한 파일은 덮지 않는다). */
+        void saveProgress() const;
         void stepAutoPlay( GameSeconds frameTime );
 
     private:
@@ -107,7 +119,9 @@ namespace sw
         PROPERTY( Transient )
         float2 _move;
         PROPERTY( Transient )
-        uint8                  _bReady   : 1;
-        [[maybe_unused]] uint8 _reserved : 7;
+        uint8 _bReady : 1;
+        PROPERTY( Transient )
+        uint8                  _bKeepProgress : 1;
+        [[maybe_unused]] uint8 _reserved      : 6;
     };
 } // namespace sw
