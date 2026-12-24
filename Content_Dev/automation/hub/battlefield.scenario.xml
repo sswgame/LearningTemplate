@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  전장(minigames/battlefield). 병과 바꾸기 → 분대원 곁 부활 → 분대원이 없으면 본진 부활 → 지휘관의 포격 지원 → 분대 이동 명령 →
+  연속 처치 보상(드론) → 거점 점령 · 상대 티켓 감소.
+  실행: ctest -R Scenario.game.hub.battlefield
+-->
+<Scenario name="game.hub.battlefield" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="battlefield"/>
+	<WaitUntil watch="Minigame.Active" is="battlefield" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<!-- 병과 -->
+	<WaitUntil watch="Inventory.ItemCount" target="AssaultA" key="scifi_rifle" equals="1" timeoutFrames="120"/>
+	<DevCommand line="exec AssaultA selectClass support"/>
+	<Expect watch="Inventory.ItemCount" target="AssaultA" key="scifi_rifle" equals="0"/>
+	<Expect watch="Inventory.ItemCount" target="AssaultA" key="scifi_shotgun" equals="1"/>
+	<!-- 분대원 곁 부활 -->
+	<DevCommand line="exec AssaultA eliminate"/>
+	<Expect watch="Battle.Deaths" target="AssaultA" equals="1"/>
+	<WaitUntil watch="Battle.SquadSpawns" target="AssaultA" equals="1" timeoutFrames="240"/>
+	<!-- 분대원이 죽어 있으면 본진에서 나온다 -->
+	<DevCommand line="exec AssaultA eliminate"/>
+	<AdvanceSimulation frames="60"/>
+	<DevCommand line="exec SupportA eliminate"/>
+	<WaitUntil watch="Battle.SquadSpawns" target="SupportA" equals="1" timeoutFrames="240"/>
+	<Expect watch="Battle.Deaths" target="AssaultA" equals="2"/>
+	<Expect watch="Battle.SquadSpawns" target="AssaultA" equals="1"/>
+	<!-- 지휘관 지원 -->
+	<DevCommand line="exec Commander callSupport SupportTarget"/>
+	<Expect watch="Commander.Supports" target="Commander" equals="1"/>
+	<WaitUntil watch="Object.Property" target="ArtilleryShell" key="ExplosiveBarrelComponent._bExploded" equals="1" timeoutFrames="180"/>
+	<!-- 분대 명령 · 연속 처치 -->
+	<DevCommand line="exec Commander orderSquad 1 RallyPoint"/>
+	<WaitUntil watch="Battle.Kills" target="AceA" atLeast="3" timeoutFrames="900"/>
+	<Expect watch="Battle.Streak" target="AceA" atLeast="3"/>
+	<Expect watch="Battle.Deaths" target="RecruitB1" equals="1"/>
+	<WaitUntil watch="Object.Y" target="BattleDrone" atLeast="0" timeoutFrames="60"/>
+	<!-- 거점 · 티켓 · 화물 -->
+	<WaitUntil watch="Object.Property" target="FrontPoint" key="CapturePointComponent._ownerTeam" equals="0" timeoutFrames="900"/>
+	<WaitUntil watch="Object.Property" target="Tickets" key="TicketBoardComponent._secondTickets" atMost="99" timeoutFrames="300"/>
+	<WaitUntil watch="Object.Property" target="Cart" key="PayloadComponent._distance" atLeast="1" timeoutFrames="300"/>
+	<Pass/>
+</Scenario>

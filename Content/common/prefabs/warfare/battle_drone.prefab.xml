@@ -1,0 +1,15 @@
+<Prefab formatVersion="0" name="BattleDrone">
+	<GameObject _schemaVersion="0" _name="BattleDrone" _bActive="true">
+		<_listComponent>
+			<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+			<MeshComponent _localID="163493842152903304" _localPosition="0,3,0" _localRotation="0,0,0" _localScale="0.8,0.3,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+			<TurretComponent _localID="209058562689039049" _range="12" _viewAngle="0" _turnSpeed="6.2831855" _aimTolerance="10" _fireInterval="0.5" _damage="10">
+				<_targetTags>
+					<_listTag>
+						<item>Objective.TeamB</item>
+					</_listTag>
+				</_targetTags>
+			</TurretComponent>
+		</_listComponent>
+	</GameObject>
+</Prefab>

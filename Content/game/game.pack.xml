@@ -26,6 +26,7 @@
   <Data kind="BossRaidCatalog" owner="emberkeep" asset="4f1c8a2b9d3e4c70a5b6e1f2087c9d34"/>
   <Data kind="minigame" owner="emberkeep" asset="e5a07c3d94b14f28a6c2d8b1f5e39a47"/>
   <Data kind="minigame" owner="bombmission" asset="b4bb16c102d6e093eaae491ebbdc76cc"/>
+  <Data kind="minigame" owner="battlefield" asset="2d5f8a0c9b3e41f7866a1c4d7e2b90a5"/>
   <Data kind="JRPGCatalog" owner="classicjrpg" asset="88fd79e4364c4ce9bc3b60ba874b33da"/>
   <Data kind="minigame" owner="classicjrpg" asset="00572bcfedee4f2eabd3c77f1b4c2542"/>
   <Data kind="minigame" owner="cloudstep" asset="3717427306a54ea2b2dd4c90e79eee0d"/>

@@ -1,0 +1,168 @@
+<Scene formatVersion="0" name="Front">
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<entities>
+		<entity id="1" name="Camera">
+			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="0,30,-32" _localRotation="0.75,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="50" _nearZ="0.1" _farZ="200" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="2" name="Ground">
+			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,-0.6,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="44,0.2,44" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="3" name="Commander">
+			<GameObject _schemaVersion="0" _name="Commander" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,-20" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<CommanderComponent _localID="6120000000000000001" _team="0" _supportPrefab="guid:7b2e91c4d05a4f3e9c618a2d4e7f1a03" _supportCooldown="10" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="4" name="FrontPoint">
+			<GameObject _schemaVersion="0" _name="FrontPoint" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,-0.4,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="3,0.1,3" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<CapturePointComponent _localID="7301592846105379421" _radius="5" _captureTime="2"><_firstTeamTags><_listTag><item>Objective.TeamA</item></_listTag></_firstTeamTags><_secondTeamTags><_listTag><item>Objective.TeamB</item></_listTag></_secondTeamTags></CapturePointComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="5" name="Tickets">
+			<GameObject _schemaVersion="0" _name="Tickets" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<TicketBoardComponent _localID="8463029175648201739" _startTickets="100" _drainPerSecond="1" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="6" name="Cart">
+			<GameObject _schemaVersion="0" _name="Cart" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="14,0,-12" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.2,0.8,1.2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
+					<PayloadComponent _localID="5928174630295817346" _radius="4" _speed="2" _rollbackSpeed="0.5"><_listPathPoint><item>0,0,24</item></_listPathPoint><_pusherTags><_listTag><item>Objective.TeamA</item></_listTag></_pusherTags><_blockerTags><_listTag><item>Objective.TeamB</item></_listTag></_blockerTags></PayloadComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="7" name="CartEscort">
+			<GameObject _schemaVersion="0" _name="CartEscort" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="13,1,-12" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Objective.TeamA</item></_listTag></_tags></TagComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="8" name="RallyPoint">
+			<GameObject _schemaVersion="0" _name="RallyPoint" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,1,2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="9" name="SupportTarget">
+			<GameObject _schemaVersion="0" _name="SupportTarget" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-18,0,16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="10" name="AssaultA">
+			<GameObject _schemaVersion="0" _name="AssaultA" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-2,1,-16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,1.6,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Objective.TeamA</item></_listTag></_tags></TagComponent>
+					<InventoryComponent _localID="5205000000000000003" _openSlotCount="8" />
+					<BattleSoldierComponent _localID="6120000000000000010" _team="0" _squad="0" _classID="assault" _respawnDelay="2" _spawnProtection="0.5" _engagedRadius="8">
+						<_listPreset>
+							<LoadoutPreset _id="assault" _damage="25" _range="10" _fireInterval="0.4" _moveSpeed="6">
+								<_listItem><LoadoutItem _item="scifi_rifle" _count="1" /><LoadoutItem _item="ammo_rifle" _count="90" /></_listItem>
+							</LoadoutPreset>
+							<LoadoutPreset _id="support" _damage="18" _range="8" _fireInterval="0.6" _moveSpeed="5">
+								<_listItem><LoadoutItem _item="scifi_shotgun" _count="1" /><LoadoutItem _item="potion_health" _count="3" /></_listItem>
+							</LoadoutPreset>
+						</_listPreset>
+						<_listReward><KillStreakReward _kills="2" _prefab="guid:7b2e91c4d05a4f3e9c618a2d4e7f1a03" _bAtTarget="true" /><KillStreakReward _kills="3" _prefab="guid:c48d0f7a2b6e41d98a35f1e60b9c7d24" _bAtTarget="false" /></_listReward>
+					</BattleSoldierComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="11" name="SupportA">
+			<GameObject _schemaVersion="0" _name="SupportA" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="2,1,-16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,1.6,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Objective.TeamA</item></_listTag></_tags></TagComponent>
+					<InventoryComponent _localID="5205000000000000003" _openSlotCount="8" />
+					<BattleSoldierComponent _localID="6120000000000000010" _team="0" _squad="0" _classID="support" _respawnDelay="2" _spawnProtection="0.5" _engagedRadius="8">
+						<_listPreset>
+							<LoadoutPreset _id="support" _damage="18" _range="8" _fireInterval="0.6" _moveSpeed="5">
+								<_listItem><LoadoutItem _item="scifi_shotgun" _count="1" /><LoadoutItem _item="potion_health" _count="3" /></_listItem>
+							</LoadoutPreset>
+						</_listPreset>
+					</BattleSoldierComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="12" name="AceA">
+			<GameObject _schemaVersion="0" _name="AceA" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,1,-18" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,1.8,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Objective.TeamA</item></_listTag></_tags></TagComponent>
+					<BattleSoldierComponent _localID="6120000000000000010" _team="0" _squad="1" _classID="sniper" _respawnDelay="2" _spawnProtection="0.5" _engagedRadius="8">
+						<_listPreset>
+							<LoadoutPreset _id="sniper" _damage="100" _range="10" _fireInterval="0.5" _moveSpeed="6" />
+						</_listPreset>
+						<_listReward><KillStreakReward _kills="2" _prefab="guid:7b2e91c4d05a4f3e9c618a2d4e7f1a03" _bAtTarget="true" /><KillStreakReward _kills="3" _prefab="guid:c48d0f7a2b6e41d98a35f1e60b9c7d24" _bAtTarget="false" /></_listReward>
+					</BattleSoldierComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="13" name="RecruitB1">
+			<GameObject _schemaVersion="0" _name="RecruitB1" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,1,9" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,1.6,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Objective.TeamB</item></_listTag></_tags></TagComponent>
+					<BattleSoldierComponent _localID="6120000000000000010" _team="1" _squad="0" _classID="recruit" _respawnDelay="30" _spawnProtection="0.5">
+						<_listPreset><LoadoutPreset _id="recruit" _damage="4" _range="5" _fireInterval="0.8" _moveSpeed="3" /></_listPreset>
+					</BattleSoldierComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="14" name="RecruitB2">
+			<GameObject _schemaVersion="0" _name="RecruitB2" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="2,1,10" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,1.6,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Objective.TeamB</item></_listTag></_tags></TagComponent>
+					<BattleSoldierComponent _localID="6120000000000000010" _team="1" _squad="0" _classID="recruit" _respawnDelay="30" _spawnProtection="0.5">
+						<_listPreset><LoadoutPreset _id="recruit" _damage="4" _range="5" _fireInterval="0.8" _moveSpeed="3" /></_listPreset>
+					</BattleSoldierComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="15" name="RecruitB3">
+			<GameObject _schemaVersion="0" _name="RecruitB3" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-2,1,10" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,1.6,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Objective.TeamB</item></_listTag></_tags></TagComponent>
+					<BattleSoldierComponent _localID="6120000000000000010" _team="1" _squad="0" _classID="recruit" _respawnDelay="30" _spawnProtection="0.5">
+						<_listPreset><LoadoutPreset _id="recruit" _damage="4" _range="5" _fireInterval="0.8" _moveSpeed="3" /></_listPreset>
+					</BattleSoldierComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+	</entities>
+</Scene>
