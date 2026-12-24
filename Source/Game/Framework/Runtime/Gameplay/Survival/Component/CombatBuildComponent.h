@@ -40,6 +40,7 @@ namespace sw
         int32 getBuildCount() const { return _buildCount; }
 
     private:
+        PROPERTY( Transient )
         optional<int32> _buttonIndex;
         PROPERTY( Category = "Build", DisplayName = "Build Button", Tooltip = "Pawn button that builds at once" )
         hashed_string _buildButton{};

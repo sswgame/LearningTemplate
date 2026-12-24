@@ -46,6 +46,7 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
+        PROPERTY( Transient )
         vector<ComponentHandle> _listScratch;
         PROPERTY( Category = "Vision", DisplayName = "Range", Min = 0.0, Units = m )
         float32 _range{ 20.0f };

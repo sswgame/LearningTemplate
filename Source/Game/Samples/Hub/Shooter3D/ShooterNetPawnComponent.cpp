@@ -63,7 +63,7 @@ namespace sw
              * @details 백필 · 경기 상태 저장 창구는 매칭 키트가 `gameServer` 로 선 서버에만 있다.
              */
             template <typename T>
-            static T* findOptionalKit( IServerKitLocator* pLocator )
+            static T* findOptionalKit( const IServerKitLocator* pLocator )
             {
                 const optional<ShooterServerKits> kits = ShooterServerKits::resolve( pLocator );
                 return kits.has_value() ? kits->find<T>() : nullptr;

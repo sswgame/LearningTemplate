@@ -77,7 +77,8 @@ namespace sw
         PROPERTY( Category = "AI", DisplayName = "Team", Min = 0, Max = 3, Tooltip = "Team index; AI senses only look at teams other than their own" )
         uint8 _team{ 0 };
         PROPERTY( Category = "AI", DisplayName = "Visible", Tooltip = "Registers the body for sight; turn off for sources that are only heard" )
-        uint8 _bVisible      : 1;
+        uint8 _bVisible : 1;
+        PROPERTY( Transient )
         uint8 _bClearPending : 1; ///< 미룬 거두기가 아직 유효한지
 
         PROPERTY( Transient )

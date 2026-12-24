@@ -628,7 +628,8 @@ namespace sw
         PROPERTY( CustomState )
         vector<AppearanceSlotItem> _listSlotOverride;
         PROPERTY( Transient )
-        vector<hashed_string>  _listHiddenSlot;     ///< 보임과 따로 숨기는 슬롯(`setHiddenSlots`)
+        vector<hashed_string> _listHiddenSlot; ///< 보임과 따로 숨기는 슬롯(`setHiddenSlots`)
+        PROPERTY( Transient )
         vector<BodyShapeValue> _listRuntimeChannel; ///< 플레이 중 상태가 더하는 체형 축 값(`setRuntimeBodyChannel`)
         PROPERTY( Transient )
         vector<hashed_string> _listRigUnit; ///< 후처리 리그에 강체 유닛으로 이은 칸(`linkRigUnits`)

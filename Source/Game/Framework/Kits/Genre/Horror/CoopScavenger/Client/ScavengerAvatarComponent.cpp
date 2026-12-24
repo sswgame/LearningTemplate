@@ -158,8 +158,9 @@ namespace sw
         PROPERTY( Transient )
         int32 _selectedCrew; ///< 보기 액션으로 고른 승무원(화면의 상태라 싣지 않는다)
         PROPERTY( Transient, ReadOnly, Watch = "Scavenger.ViewCrew" )
-        int32        _viewCrew{ 0 }; ///< 이번 프레임에 화면이 보이는 승무원
-        VoiceCapture _voiceCapture;  ///< 마이크 — 다시 켜면 새로 연다
+        int32 _viewCrew{ 0 }; ///< 이번 프레임에 화면이 보이는 승무원
+        PROPERTY( Transient )
+        VoiceCapture _voiceCapture; ///< 마이크 — 다시 켜면 새로 연다
         PROPERTY( Transient )
         VoicePlayback _voicePlayback;
     };

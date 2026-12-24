@@ -45,13 +45,17 @@ namespace sw
         int32 getMarkedCount() const { return static_cast<int32>( _listMarked.size() ); }
 
     private:
+        PROPERTY( Transient )
         vector<TComponentHandle<InteractableComponent>> _listMarked;
-        optional<int32>                                 _senseIndex;
+        PROPERTY( Transient )
+        optional<int32> _senseIndex;
         PROPERTY( Category = "Sense", DisplayName = "Sense Button", Tooltip = "Pawn button held to sense" )
         hashed_string _senseButton{};
         PROPERTY( Category = "Sense", DisplayName = "Radius", Min = 0.0, Units = m )
         float32 _radius{ 12.0f };
-        uint8   _bHeld{ SW_FALSE };    ///< 버튼 상태(틱이 적는다)
-        uint8   _bApplied{ SW_FALSE }; ///< 지금 강조에 반영된 상태
+        PROPERTY( Transient )
+        uint8 _bHeld{ SW_FALSE }; ///< 버튼 상태(틱이 적는다)
+        PROPERTY( Transient )
+        uint8 _bApplied{ SW_FALSE }; ///< 지금 강조에 반영된 상태
     };
 } // namespace sw
