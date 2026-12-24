@@ -1095,14 +1095,15 @@ namespace sw
                     return ServiceStoreResult::Unavailable;
                 for ( const ServiceRecord& record : listRecord )
                 {
-                    uint64      keyGuildID  = 0;
-                    AccountID   depositorID = kInvalidAccountID;
-                    AccountID   granteeID   = kInvalidAccountID;
-                    string_view assetID;
-                    int64       remaining = 0;
-                    const bool  bRead     = GuildGrantKey::tryParse( record._key, keyGuildID, depositorID, granteeID, assetID ) && GuildLogicInternal::decodeGrant( record, remaining );
-                    if ( bRead )
-                        _serviceResult._listGrant.push_back( GuildStorageGrant{ granteeID, LedgerAssetID::parseOrEmpty( assetID ), remaining } );
+                    uint64                        keyGuildID  = 0;
+                    AccountID                     depositorID = kInvalidAccountID;
+                    AccountID                     granteeID   = kInvalidAccountID;
+                    string_view                   assetID;
+                    int64                         remaining = 0;
+                    const bool                    bRead     = GuildGrantKey::tryParse( record._key, keyGuildID, depositorID, granteeID, assetID ) && GuildLogicInternal::decodeGrant( record, remaining );
+                    const optional<LedgerAssetID> parsed    = bRead ? LedgerAssetID::tryParse( assetID ) : nullopt;
+                    if ( parsed.has_value() )
+                        _serviceResult._listGrant.push_back( GuildStorageGrant{ granteeID, *parsed, remaining } );
                 }
                 return ServiceStoreResult::Ok;
             }
