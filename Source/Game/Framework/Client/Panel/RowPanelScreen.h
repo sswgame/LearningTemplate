@@ -1,7 +1,7 @@
 /**
  * @file RowPanelScreen.h
  * @brief 줄 목록으로 고치는 화면입니다(스킬 트리 · 매크로 편집). 줄은 연 쪽이 만들고, 누른 줄의 번호를 연 쪽에 알립니다.
- * @details 문서가 갖출 위젯: 가상 목록 `Rows`(`ListViewWidget`)와 명령 `Close` 단추. 줄마다 게임 화면 클래스를 짓지 않으려는 공통 틀이다(언리얼의 `ListView` 행 위젯 재사용).
+ * @details 문서가 갖출 위젯: 가상 목록 `Rows`(`ListViewWidget`)와 명령 `Close` 단추. 글을 받는 화면은 글 칸 `Input`(`TextInputWidget`)을 더한다.줄마다 게임 화면 클래스를 짓지 않으려는 공통 틀이다(언리얼의 `ListView` 행 위젯 재사용).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -36,7 +36,8 @@ namespace sw
     class SW_GAME_API RowPanelScreen : public UIScreen
     {
     public:
-        static constexpr const utf8* kRowsName = "Rows";
+        static constexpr const utf8* kRowsName  = "Rows";
+        static constexpr const utf8* kInputName = "Input";
 
         /** @brief 지금 줄 목록을 채웁니다. */
         using RowSource = Delegate<void( vector<PanelRow>& )>;
@@ -55,6 +56,11 @@ namespace sw
 
         bool onCommand( const hashed_string& command, Widget& source ) override;
         void onTick( float32 deltaSeconds ) override;
+
+        /** @brief 문서의 글 칸 `Input`(`TextInputWidget`) 글입니다. 글 칸이 없는 문서면 빈 글입니다. */
+        string getInputText() const;
+        /** @brief 글 칸에 @p text 를 넣습니다(사람이 친 것과 같은 자리 — 자동화가 씁니다). 글 칸이 없으면 false 입니다. */
+        [[nodiscard]] bool setInputText( string_view text );
 
     private:
         [[nodiscard]] bool buildList();

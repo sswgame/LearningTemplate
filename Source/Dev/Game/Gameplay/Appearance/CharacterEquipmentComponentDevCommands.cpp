@@ -210,6 +210,25 @@ namespace sw
                 return runAndReply( listArgument[0], command );
             }
 
+            /** @brief `equipment.evolve <object> <slot|bagSlot> <item>` */
+            static DevCommandResult runEvolve( const vector<string>& listArgument )
+            {
+                InventoryCommand command{};
+                command._kind   = InventoryCommandKind::Evolve;
+                command._itemID = hashed_string( listArgument[2] );
+                setTarget( command, listArgument[1] );
+                return runAndReply( listArgument[0], command );
+            }
+
+            /** @brief `equipment.devolve <object> <slot|bagSlot>` */
+            static DevCommandResult runDevolve( const vector<string>& listArgument )
+            {
+                InventoryCommand command{};
+                command._kind = InventoryCommandKind::Devolve;
+                setTarget( command, listArgument[1] );
+                return runAndReply( listArgument[0], command );
+            }
+
             /** @brief `equipment.disassemble <object> <bagSlot>` */
             static DevCommandResult runDisassemble( const vector<string>& listArgument )
             {
@@ -261,5 +280,9 @@ namespace sw
                     &CharacterEquipmentComponentDevCommandsInternal::runEnhance );
     SW_DEV_COMMAND( EquipmentDisassemble, "equipment.disassemble", "equipment.disassemble <object> <bagSlot>", "Turn the equipment of a bag slot into its salvage materials",
                     &CharacterEquipmentComponentDevCommandsInternal::runDisassemble );
+    SW_DEV_COMMAND( EquipmentEvolve, "equipment.evolve", "equipment.evolve <object> <slot|bagSlot> <item>", "Evolve the target equipment into an item (condition item and materials from the bag)",
+                    &CharacterEquipmentComponentDevCommandsInternal::runEvolve );
+    SW_DEV_COMMAND( EquipmentDevolve, "equipment.devolve", "equipment.devolve <object> <slot|bagSlot>", "Revert the target equipment to the item it evolved from",
+                    &CharacterEquipmentComponentDevCommandsInternal::runDevolve );
     SW_DEV_COMMAND( EquipmentDrop, "equipment.drop", "equipment.drop <object> <bagSlot>", "Drop one item of a bag slot into the world (refused for bound items)", &CharacterEquipmentComponentDevCommandsInternal::runDrop );
 } // namespace sw

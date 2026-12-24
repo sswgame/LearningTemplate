@@ -8,13 +8,20 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/Ability.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Macro/GameMacroComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
+#include "Game/Framework/Runtime/Gameplay/QuickSlot/QuickSlotComponent.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 
@@ -124,7 +131,8 @@ namespace sw
         if ( io.isWriting() || io.isOk() == false )
             return;
         // 랭크는 트리의 규칙으로 닿을 수 있어야 한다. 어긋나면 상태를 통째로 거절한다.
-        if ( state._listSkillRank.empty() == false && makeSkillState( state ).has_value() == false )
+        const bool bFits = validateSkillRankList( state ) && validateSkillFormList( state._listSkillForm );
+        if ( bFits == false )
         {
             SW_LOG_ERROR_ID( "CharacterGrowthComponent.SavedSkillRanksRefused", "Character growth of '%#': the saved skill ranks do not fit the skill tree - refused", getOwnerName().c_str() );
             io.fail();
@@ -214,62 +222,115 @@ namespace sw
 
     SkillResult CharacterGrowthComponent::rankUpSkill( const hashed_string& skillID )
     {
-        optional<SkillTreeState> skills = makeSkillState( _state );
+        const optional<int32>    treeIndex = acquireSkillTreeIndex( skillID );
+        optional<SkillTreeState> skills    = treeIndex.has_value() ? makeSkillState( _state, *treeIndex ) : nullopt;
         if ( skills.has_value() == false )
             return SkillResult::UnknownSkill;
         const SkillResult result = skills->rankUp( skillID, getLevel() );
         if ( result != SkillResult::Ok )
             return result;
-        skills->captureRankList( _state._listSkillRank );
-        _state._skillPoints                    = skills->getPoints();
-        const SkillDef* const         pSkill   = skills->getTree()->findSkill( skillID );
-        AbilitySystemComponent* const pAbility = findAbilitySystem();
-        if ( pAbility != nullptr && pSkill->_ability.empty() == false )
-            syncAbility( *pAbility, pSkill->_ability );
+        storeSkillRankList( *skills );
+        const hashed_string abilityID = SkillForm::findAbility( _state._listSkillForm, *skills->getTree()->findSkill( skillID ) );
+        if ( abilityID.empty() == false )
+            syncOrRemoveAbility( abilityID );
         return result;
     }
 
     SkillResult CharacterGrowthComponent::rankDownSkill( const hashed_string& skillID )
     {
-        optional<SkillTreeState> skills = makeSkillState( _state );
+        const optional<int32>    treeIndex = acquireSkillTreeIndex( skillID );
+        optional<SkillTreeState> skills    = treeIndex.has_value() ? makeSkillState( _state, *treeIndex ) : nullopt;
         if ( skills.has_value() == false )
             return SkillResult::UnknownSkill;
         const SkillResult result = skills->rankDown( skillID );
         if ( result != SkillResult::Ok )
             return result;
-        skills->captureRankList( _state._listSkillRank );
-        _state._skillPoints                    = skills->getPoints();
-        const SkillDef* const         pSkill   = skills->getTree()->findSkill( skillID );
-        AbilitySystemComponent* const pAbility = findAbilitySystem();
-        if ( pAbility != nullptr && pSkill->_ability.empty() == false )
-        {
-            vector<SkillRank> listAbility;
-            skills->collectAbilities( listAbility );
-            // 랭크가 0 이 된 어빌리티만 잊는다(`resetSkills` 도 같은 규칙).
-            if ( VectorUtil::containsBy<&SkillRank::_id>( listAbility, pSkill->_ability ) )
-                syncAbility( *pAbility, pSkill->_ability );
-            else
-                (void)pAbility->removeLearnedAbility( pSkill->_ability );
-        }
+        storeSkillRankList( *skills );
+        const hashed_string abilityID = SkillForm::findAbility( _state._listSkillForm, *skills->getTree()->findSkill( skillID ) );
+        if ( abilityID.empty() == false )
+            syncOrRemoveAbility( abilityID );
         return result;
     }
 
-    bool CharacterGrowthComponent::resetSkills()
+    bool CharacterGrowthComponent::resetSkills( int32 treeIndex )
     {
-        optional<SkillTreeState> skills = makeSkillState( _state );
+        optional<SkillTreeState> skills = makeSkillState( _state, treeIndex );
         if ( skills.has_value() == false || skills->getSpentPoints() == 0 )
             return false;
+        if ( trySpendResetCost( skills->getTree()->_resetCost ) == false )
+            return false;
         vector<SkillRank> listAbility;
-        skills->collectAbilities( listAbility ); // 랭크가 있던 스킬의 어빌리티만 잊는다. 다른 경로로 배운 것은 남는다
-        (void)skills->refundAll();               // 돌려받은 점수는 아래 `getPoints` 에 들어 있다
-        skills->captureRankList( _state._listSkillRank );
-        _state._skillPoints                    = skills->getPoints();
-        AbilitySystemComponent* const pAbility = findAbilitySystem();
-        if ( pAbility == nullptr )
-            return true;
+        skills->collectAbilities( listAbility, _state._listSkillForm ); // 랭크가 있던 스킬의 어빌리티만 맞춘다. 다른 경로로 배운 것은 남는다
+        (void)skills->refundAll();                                      // 돌려받은 점수는 `storeSkillRankList` 가 적는다
+        storeSkillRankList( *skills );
         for ( const SkillRank& ability : listAbility )
         {
-            (void)pAbility->removeLearnedAbility( ability._id );
+            syncOrRemoveAbility( ability._id );
+        }
+        return true;
+    }
+
+    bool CharacterGrowthComponent::saveSkillPreset( int32 slot )
+    {
+        if ( slot < 0 || _state._listSkillRank.empty() )
+            return false;
+        GrowthSkillPreset* pPreset = VectorUtil::findBy<&GrowthSkillPreset::_slot>( _state._listSkillPreset, slot );
+        if ( pPreset == nullptr )
+        {
+            _state._listSkillPreset.push_back( GrowthSkillPreset{ slot, {} } );
+            pPreset = &_state._listSkillPreset.back();
+        }
+        pPreset->_listRank = _state._listSkillRank;
+        return true;
+    }
+
+    bool CharacterGrowthComponent::applySkillPreset( int32 slot )
+    {
+        const GrowthSkillPreset* const pPreset = VectorUtil::findBy<&GrowthSkillPreset::_slot>( _state._listSkillPreset, slot );
+        if ( pPreset == nullptr )
+            return false;
+        // 점수는 트리가 함께 쓰므로 모든 트리를 되돌린 점수에서 프리셋이 쓰는 만큼 뺀다.
+        CharacterGrowthState applied = _state;
+        applied._listSkillRank       = pPreset->_listRank;
+        int32 points                 = _state._skillPoints;
+        int64 cost                   = 0;
+        for ( int32 treeIndex = 0; treeIndex < getSkillTreeCount(); ++treeIndex )
+        {
+            const optional<SkillTreeState> current = makeSkillState( _state, treeIndex );
+            if ( current.has_value() == false )
+                return false;
+            points += current->getSpentPoints();
+            const SkillTreeDef* const pTree    = current->getTree();
+            bool                      bLowered = false;
+            for ( const SkillDef& skill : pTree->_listSkill )
+            {
+                const SkillRank* const pTarget = VectorUtil::findBy<&SkillRank::_id>( pPreset->_listRank, skill._id );
+                const int32            rank    = pTarget != nullptr ? pTarget->_rank : 0;
+                points -= rank * skill._cost;
+                bLowered = bLowered || rank < current->getRank( skill._id );
+            }
+            if ( bLowered )
+                cost += pTree->_resetCost;
+        }
+        points -= reclaimGrantedPoints( applied._listSkillRank, applied._listGrantedSkill );
+        applied._skillPoints   = points;
+        const bool bApplicable = points >= 0 && validateSkillRankList( applied );
+        if ( bApplicable == false || trySpendResetCost( cost ) == false )
+            return false;
+        vector<SkillRank> listTouched;
+        collectTreeAbilities( listTouched );
+        _state._listSkillRank    = std::move( applied._listSkillRank );
+        _state._listGrantedSkill = std::move( applied._listGrantedSkill );
+        _state._skillPoints      = points;
+        vector<SkillRank> listAfter;
+        collectTreeAbilities( listAfter );
+        for ( const SkillRank& ability : listAfter )
+        {
+            listTouched.push_back( ability );
+        }
+        for ( const SkillRank& ability : listTouched )
+        {
+            syncOrRemoveAbility( ability._id );
         }
         return true;
     }
@@ -290,7 +351,132 @@ namespace sw
         const int32                   gained   = pProficiency->_progress.addXP( curve, amount );
         AbilitySystemComponent* const pAbility = findAbilitySystem();
         if ( gained > 0 && pAbility != nullptr )
+        {
             syncAbility( *pAbility, abilityID );
+            for ( const SkillForm& form : _state._listSkillForm )
+            {
+                if ( acquireBaseAbility( form._ability ) == abilityID )
+                    syncAbility( *pAbility, form._ability );
+            }
+        }
+        return true;
+    }
+
+    const SkillDef* CharacterGrowthComponent::acquireSkill( const hashed_string& skillID )
+    {
+        const optional<int32> treeIndex = acquireSkillTreeIndex( skillID );
+        return treeIndex.has_value() ? acquireSkillTree( *treeIndex )->findSkill( skillID ) : nullptr;
+    }
+
+    void CharacterGrowthComponent::collectSkillEvolveTargets( const hashed_string& skillID, vector<hashed_string>& outListTarget )
+    {
+        outListTarget.clear();
+        const SkillDef* const pSkill    = acquireSkill( skillID );
+        const bool            bBaseForm = VectorUtil::containsBy<&SkillForm::_skillID>( _state._listSkillForm, skillID ) == false;
+        const bool            bReady    = pSkill != nullptr && bBaseForm;
+        if ( bReady == false || findSkillRank( skillID ) == 0 )
+            return;
+        EvolutionContext context;
+        context._level = findProficiencyLevel( pSkill->_ability );
+        EvolutionDef::collectMet( pSkill->_listEvolution, context, acquireBag(), outListTarget );
+    }
+
+    bool CharacterGrowthComponent::evolveSkill( const hashed_string& skillID, const hashed_string& targetID )
+    {
+        vector<hashed_string> listTarget;
+        collectSkillEvolveTargets( skillID, listTarget );
+        if ( VectorUtil::contains( listTarget, targetID ) == false )
+            return false;
+        const SkillDef* const pSkill = acquireSkill( skillID );
+        // 대상 어빌리티가 없으면 재료만 사라지고 앞 어빌리티를 잊는다 — 치르기 전에 본다.
+        const AbilitySystemComponent* const pAbility = findAbilitySystem();
+        const AbilityCatalog* const         pCatalog = pAbility != nullptr ? pAbility->findCatalog() : nullptr;
+        if ( pCatalog != nullptr && pCatalog->findAbility( targetID ) == nullptr )
+        {
+            SW_LOG_ERROR_ID( "CharacterGrowthComponent.UnknownEvolutionTarget", "Character growth of '%#': skill '%#' evolves into unknown ability '%#'", getOwnerName().c_str(), skillID.c_str(), targetID.c_str() );
+            return false;
+        }
+        Inventory* const pBag = acquireBag();
+        EvolutionContext context;
+        context._level                    = findProficiencyLevel( pSkill->_ability );
+        const EvolutionDef* const pChoice = EvolutionDef::findChoice( pSkill->_listEvolution, context, targetID, pBag );
+        SkillForm                 form{ skillID, targetID, EvolutionRecord{} };
+        if ( pChoice == nullptr || form._evolution.commit( *pChoice, pSkill->_ability, pBag, true ) == false )
+            return false;
+        _state._listSkillForm.push_back( std::move( form ) );
+        syncOrRemoveAbility( pSkill->_ability );
+        syncOrRemoveAbility( targetID );
+        replaceSlotAbility( pSkill->_ability, targetID );
+        return true;
+    }
+
+    bool CharacterGrowthComponent::canDevolveSkill( const hashed_string& skillID ) const
+    {
+        const SkillForm* const pForm = VectorUtil::findBy<&SkillForm::_skillID>( _state._listSkillForm, skillID );
+        return pForm != nullptr && pForm->_evolution.canRevert();
+    }
+
+    bool CharacterGrowthComponent::devolveSkill( const hashed_string& skillID )
+    {
+        if ( canDevolveSkill( skillID ) == false )
+            return false;
+        const hashed_string evolved = VectorUtil::findBy<&SkillForm::_skillID>( _state._listSkillForm, skillID )->_ability;
+        const SkillDef*     pSkill  = acquireSkill( skillID );
+        if ( pSkill == nullptr )
+            return false;
+        // 분기가 한 단계라 되돌린 형태는 정의의 어빌리티다 — 진화 기록을 통째로 지운다.
+        VectorUtil::removeIf( _state._listSkillForm, [&skillID]( const SkillForm& form )
+        { return form._skillID == skillID; } );
+        syncOrRemoveAbility( evolved );
+        syncOrRemoveAbility( pSkill->_ability );
+        replaceSlotAbility( evolved, pSkill->_ability );
+        return true;
+    }
+
+    void CharacterGrowthComponent::replaceSlotAbility( const hashed_string& fromID, const hashed_string& toID )
+    {
+        vector<SkillRank> listAbility;
+        collectTreeAbilities( listAbility );
+        if ( VectorUtil::containsBy<&SkillRank::_id>( listAbility, fromID ) )
+            return;
+        if ( QuickSlotComponent* const pQuickSlot = getOwner().getComponent<QuickSlotComponent>() )
+            pQuickSlot->replaceAbility( fromID, toID );
+        if ( GameMacroComponent* const pMacros = getOwner().getComponent<GameMacroComponent>() )
+            pMacros->replaceAbility( fromID, toID );
+    }
+
+    hashed_string CharacterGrowthComponent::acquireBaseAbility( const hashed_string& abilityID )
+    {
+        const SkillForm* const pForm  = VectorUtil::findBy<&SkillForm::_ability>( _state._listSkillForm, abilityID );
+        const SkillDef* const  pSkill = pForm != nullptr ? acquireSkill( pForm->_skillID ) : nullptr;
+        return pSkill != nullptr ? pSkill->_ability : abilityID;
+    }
+
+    Inventory* CharacterGrowthComponent::acquireBag()
+    {
+        // 가방은 조종자 오브젝트의 것이다(`WalletComponent::findForObject` 와 같은 자리). 없으면 이 오브젝트의 것.
+        GameObjectManager* const pManager    = findMutableManager();
+        GameObject* const        pController = pManager != nullptr ? PawnComponent::findControllerObject( *pManager, getOwner() ) : nullptr;
+        InventoryComponent*      pBag        = pController != nullptr ? pController->getComponent<InventoryComponent>() : nullptr;
+        if ( pBag == nullptr )
+            pBag = getOwner().getComponent<InventoryComponent>();
+        return pBag != nullptr && pBag->isOpen() ? &pBag->requireInventory() : nullptr;
+    }
+
+    bool CharacterGrowthComponent::validateSkillFormList( const vector<SkillForm>& listForm )
+    {
+        for ( const SkillForm& form : listForm )
+        {
+            const SkillDef* const pSkill = acquireSkill( form._skillID );
+            if ( pSkill == nullptr || VectorUtil::containsBy<&EvolutionDef::_targetID>( pSkill->_listEvolution, form._ability ) == false )
+                return false;
+            const vector<hashed_string>& listPast  = form._evolution._listPastForm;
+            const bool                   bBaseOnly = listPast.size() == 1 && listPast.front() == pSkill->_ability;
+            const bool                   bPastOk   = listPast.empty() || bBaseOnly;
+            const SkillForm* const       pFirst    = VectorUtil::findBy<&SkillForm::_skillID>( listForm, form._skillID );
+            if ( bPastOk == false || pFirst != &form )
+                return false;
+        }
         return true;
     }
 
@@ -311,8 +497,10 @@ namespace sw
         return getOwner().getComponent<AbilitySystemComponent>();
     }
 
-    const SkillTreeDef* CharacterGrowthComponent::acquireSkillTree()
+    const SkillTreeDef* CharacterGrowthComponent::acquireSkillTree( int32 treeIndex )
     {
+        if ( treeIndex < 0 || treeIndex >= getSkillTreeCount() )
+            return nullptr;
         const SkillTreeCatalog* pCatalog = _pCatalogOverride;
         if ( pCatalog == nullptr )
         {
@@ -320,19 +508,160 @@ namespace sw
                 _pSkillTreeShared = SharedAssetCache<SkillTreeCatalog>::acquire( _skillTreeCatalog.path() );
             pCatalog = _pSkillTreeShared.get();
         }
-        return pCatalog != nullptr ? pCatalog->find( _skillTree.key() ) : nullptr;
+        const CatalogKey<SkillTreeDef>& key = treeIndex == 0 ? _skillTree : _listExtraSkillTree[static_cast<size_t>( treeIndex - 1 )];
+        return pCatalog != nullptr ? pCatalog->find( key.key() ) : nullptr;
     }
 
-    optional<SkillTreeState> CharacterGrowthComponent::makeSkillState( const CharacterGrowthState& state )
+    optional<SkillTreeState> CharacterGrowthComponent::makeSkillState( const CharacterGrowthState& state, int32 treeIndex )
     {
-        const SkillTreeDef* const pTree = acquireSkillTree();
+        const SkillTreeDef* const pTree = acquireSkillTree( treeIndex );
         if ( pTree == nullptr )
             return nullopt;
+        vector<SkillRank> listRank;
+        for ( const SkillRank& rank : state._listSkillRank )
+        {
+            if ( pTree->findSkill( rank._id ) != nullptr )
+                listRank.push_back( rank );
+        }
         SkillTreeState skills;
         skills.initialize( pTree );
-        if ( skills.restoreRankList( state._listSkillRank, state._skillPoints, state._level.getLevel() ) == false )
+        if ( skills.restoreRankList( listRank, state._skillPoints, state._level.getLevel() ) == false )
             return nullopt;
         return skills;
+    }
+
+    optional<int32> CharacterGrowthComponent::acquireSkillTreeIndex( const hashed_string& skillID )
+    {
+        for ( int32 treeIndex = 0; treeIndex < getSkillTreeCount(); ++treeIndex )
+        {
+            const SkillTreeDef* const pTree = acquireSkillTree( treeIndex );
+            if ( pTree != nullptr && pTree->findSkill( skillID ) != nullptr )
+                return treeIndex;
+        }
+        return nullopt;
+    }
+
+    bool CharacterGrowthComponent::validateSkillRankList( const CharacterGrowthState& state )
+    {
+        if ( state._listSkillRank.empty() )
+            return true;
+        for ( const SkillRank& rank : state._listSkillRank )
+        {
+            if ( acquireSkillTreeIndex( rank._id ).has_value() == false )
+                return false;
+        }
+        for ( int32 treeIndex = 0; treeIndex < getSkillTreeCount(); ++treeIndex )
+        {
+            if ( makeSkillState( state, treeIndex ).has_value() == false )
+                return false;
+        }
+        return true;
+    }
+
+    void CharacterGrowthComponent::storeSkillRankList( const SkillTreeState& skills )
+    {
+        const SkillTreeDef* const pTree = skills.getTree();
+        VectorUtil::removeIf( _state._listSkillRank, [pTree]( const SkillRank& rank )
+        { return pTree->findSkill( rank._id ) != nullptr; } );
+        vector<SkillRank> listRank;
+        skills.captureRankList( listRank );
+        for ( const SkillRank& rank : listRank )
+        {
+            _state._listSkillRank.push_back( rank );
+        }
+        _state._skillPoints = skills.getPoints();
+        _state._skillPoints -= reclaimGrantedPoints( _state._listSkillRank, _state._listGrantedSkill );
+    }
+
+    int32 CharacterGrowthComponent::reclaimGrantedPoints( const vector<SkillRank>& listRank, vector<hashed_string>& inoutListGranted )
+    {
+        int32 points = 0;
+        for ( int32 treeIndex = 0; treeIndex < getSkillTreeCount(); ++treeIndex )
+        {
+            const SkillTreeDef* const pTree = acquireSkillTree( treeIndex );
+            if ( pTree == nullptr )
+                continue;
+            for ( const SkillDef& skill : pTree->_listSkill )
+            {
+                const bool bDropped = VectorUtil::contains( inoutListGranted, skill._id ) && VectorUtil::containsBy<&SkillRank::_id>( listRank, skill._id ) == false;
+                if ( bDropped == false )
+                    continue;
+                points += skill._cost;
+                VectorUtil::removeIf( inoutListGranted, [&skill]( const hashed_string& granted )
+                { return granted == skill._id; } );
+            }
+        }
+        return points;
+    }
+
+    void CharacterGrowthComponent::collectTreeAbilities( vector<SkillRank>& outListAbility )
+    {
+        outListAbility.clear();
+        vector<SkillRank> listTreeAbility;
+        for ( int32 treeIndex = 0; treeIndex < getSkillTreeCount(); ++treeIndex )
+        {
+            const optional<SkillTreeState> skills = makeSkillState( _state, treeIndex );
+            if ( skills.has_value() == false )
+                continue;
+            skills->collectAbilities( listTreeAbility, _state._listSkillForm );
+            for ( const SkillRank& ability : listTreeAbility )
+            {
+                SkillRank* const pFound = VectorUtil::findBy<&SkillRank::_id>( outListAbility, ability._id );
+                if ( pFound != nullptr )
+                    pFound->_rank += ability._rank;
+                else
+                    outListAbility.push_back( ability );
+            }
+        }
+    }
+
+    void CharacterGrowthComponent::syncOrRemoveAbility( const hashed_string& abilityID )
+    {
+        AbilitySystemComponent* const pAbility = findAbilitySystem();
+        if ( pAbility == nullptr )
+            return;
+        vector<SkillRank> listAbility;
+        collectTreeAbilities( listAbility );
+        if ( VectorUtil::containsBy<&SkillRank::_id>( listAbility, abilityID ) )
+            syncAbility( *pAbility, abilityID );
+        else
+            (void)pAbility->removeLearnedAbility( abilityID );
+    }
+
+    bool CharacterGrowthComponent::trySpendResetCost( int64 cost )
+    {
+        if ( cost <= 0 )
+            return true;
+        WalletComponent* const pWallet = WalletComponent::findForObject( findManager(), getOwner() );
+        if ( pWallet == nullptr )
+        {
+            SW_LOG_ERROR_ID( "CharacterGrowthComponent.NoWallet", "Character growth of '%#': resetting skills costs %# but there is no WalletComponent to pay it", getOwnerName().c_str(), cost );
+            return false;
+        }
+        return pWallet->getWallet().trySpend( Wallet::getDefaultCurrency(), cost );
+    }
+
+    bool CharacterGrowthComponent::grantSkill( const hashed_string& skillID )
+    {
+        if ( findSkillRank( skillID ) > 0 )
+            return false;
+        for ( int32 treeIndex = 0; treeIndex < getSkillTreeCount(); ++treeIndex )
+        {
+            const SkillTreeDef* const pTree  = acquireSkillTree( treeIndex );
+            const SkillDef* const     pSkill = pTree != nullptr ? pTree->findSkill( skillID ) : nullptr;
+            if ( pSkill == nullptr )
+                continue;
+            const int32 pointsBefore = _state._skillPoints;
+            _state._skillPoints += pSkill->_cost;
+            if ( rankUpSkill( skillID ) == SkillResult::Ok )
+            {
+                _state._listGrantedSkill.push_back( skillID );
+                return true;
+            }
+            _state._skillPoints = pointsBefore;
+            return false;
+        }
+        return false;
     }
 
     void CharacterGrowthComponent::syncEffect( AbilitySystemComponent& ability, const hashed_string& effectID, int32 level ) const
@@ -356,22 +685,14 @@ namespace sw
 
     void CharacterGrowthComponent::syncAbility( AbilitySystemComponent& ability, const hashed_string& abilityID )
     {
-        const int32               proficiencyLevel = findProficiencyLevel( abilityID );
-        const SkillTreeDef* const pTree            = acquireSkillTree();
-        const bool                bFromTree        = pTree != nullptr && VectorUtil::containsBy<&SkillDef::_ability>( pTree->_listSkill, abilityID );
-        if ( bFromTree )
+        const int32       proficiencyLevel = findProficiencyLevel( acquireBaseAbility( abilityID ) );
+        vector<SkillRank> listAbility;
+        collectTreeAbilities( listAbility );
+        const SkillRank* const pRank = VectorUtil::findBy<&SkillRank::_id>( listAbility, abilityID );
+        if ( pRank != nullptr )
         {
-            const optional<SkillTreeState> skills = makeSkillState( _state );
-            if ( skills.has_value() == false )
-                return;
-            vector<SkillRank> listAbility;
-            skills->collectAbilities( listAbility );
-            const SkillRank* const pRank = VectorUtil::findBy<&SkillRank::_id>( listAbility, abilityID );
-            if ( pRank != nullptr )
-            {
-                (void)ability.learnAbility( abilityID, pRank->_rank + proficiencyLevel - 1 );
-                return;
-            }
+            (void)ability.learnAbility( abilityID, pRank->_rank + proficiencyLevel - 1 );
+            return;
         }
         // 트리 랭크가 없는 어빌리티(트리 밖, 다른 경로로 배운 것)는 있는 스펙의 레벨만 맞춘다.
         // shortcut: 그 레벨은 숙련 레벨이 정한다(세트가 1 보다 높게 준 것은 덮는다). 그런 세트가 생기면 세트 레벨을 더한다.
@@ -398,6 +719,9 @@ namespace sw
         // 다시 세우는 발동(불러오기)이 끝나는 것은 이미 센 사용이다.
         if ( bWasCancelled || ability.isRestoringActivation() )
             return;
-        (void)addAbilityExperience( ability.getDef()._id, _proficiencyExperiencePerUse ); // 숙련 대상이 아니면 아무 일도 없다
+        // 부여하면 발동하는 패시브는 배우기 · 진화만으로 끝난다 — 사용이 아니다.
+        if ( ability.getDef()._bActivateOnGranted == SW_TRUE )
+            return;
+        (void)addAbilityExperience( acquireBaseAbility( ability.getDef()._id ), _proficiencyExperiencePerUse ); // 숙련 대상이 아니면 아무 일도 없다
     }
 } // namespace sw

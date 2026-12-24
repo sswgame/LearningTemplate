@@ -121,6 +121,7 @@ namespace sw
         , _offers{}
         , _shopProvider{}
         , _friends{}
+        , _guildModel{}
         , _listTradeReplyScratch{}
         , _listTradeUpdateScratch{}
         , _listNewMailScratch{}
@@ -946,6 +947,7 @@ namespace sw
             _shownFriendRevision = _friends.getRevision();
             SW_LOG_INFO_ID( "Hub.FriendList", "[Hub] friend list: %# friends, %# pending requests", static_cast<uint32>( _friends.getEntries().size() ), _friends.getPendingRequestCount() );
         }
+        _guildModel.setAccountID( session.get<AccountClient>().getIdentity()._accountID );
         TradeClient* const pTrade = session.find<TradeClient>();
         if ( pTrade == nullptr )
             return;
@@ -988,7 +990,7 @@ namespace sw
     {
         const int32 parcel = _parcelSentCount + _parcelClaimedCount + _parcelReturnedCount + _parcelRefusedCount;
         const int32 other  = _stashDoneCount + _stashRefusedCount + _mailListCount;
-        return static_cast<uint64>( parcel ) + static_cast<uint64>( other );
+        return static_cast<uint64>( parcel ) + static_cast<uint64>( other ) + _guildModel.getRevision();
     }
 
     void HubOnlineFlow::requestClaimAll( OnlineSessionSubsystem& session )

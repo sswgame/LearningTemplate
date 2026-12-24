@@ -6,6 +6,7 @@
  *          보관 · 소환은 주인의 `TamingRosterComponent` 가 합니다.
  *          탈것은 같은 오브젝트의 `VehicleSeatComponent` 입니다. 야생은 아무도, 길든 뒤에는 주인만 앉고, 타고 있는 동안은 보관 · 진화하지 않습니다.
  *          성장은 같은 오브젝트의 `CharacterGrowthComponent` 이고, 진화 조건이 맞으면 대상 종의 프리팹으로 바꿔 세웁니다(보관 · 소환과 같은 기록).
+ *          아이템 · 재료가 드는 분기는 저절로 일어나지 않고 보관함이 주인의 가방으로 치릅니다(`TamingRosterComponent::evolve`).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -50,6 +51,10 @@ namespace sw
         int32 _loyalty{ 0 };
         PROPERTY()
         PartyOrder _order{ PartyOrder::Attack };
+        PROPERTY( Min = 0 )
+        int32 _level{ 0 }; ///< 담을 때의 성장 레벨(성장이 없으면 0). 보관함의 진화 조건이 본다
+        PROPERTY()
+        EvolutionRecord _evolution{}; ///< 되돌리기 기록. 보관 · 소환 · 진화를 건너 남는다
     };
 } // namespace sw
 
@@ -159,6 +164,8 @@ namespace sw
         int32 _affinity{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _loyalty{ 0 };
+        PROPERTY( RuntimeState )
+        EvolutionRecord _evolution{}; ///< 보관 · 소환을 건너 남는 되돌리기 기록
         PROPERTY( RuntimeState )
         PartyOrder _order{ PartyOrder::Attack }; ///< 길들인 직후는 거리와 상관없이 적을 친다
         PROPERTY( RuntimeState )

@@ -19,7 +19,7 @@ namespace sw
     {
         struct MonsterCollectorGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "MCGM", 3 };
+            static constexpr FormatDesc kStateFormat{ "MCGM", 4 };
             static constexpr uint32     kFieldMonsterStream = 0x46494c44u; ///< 들판 야생의 난수를 걸음 조우의 수열과 가른다
         };
     } // namespace
@@ -119,6 +119,8 @@ namespace sw
         _tradeCount          = 0;
         _eggCount            = 0;
         _pendingMove         = hashed_string{};
+        _pendingEvolution.cancel();
+        _evolutionMember = 0;
         spawnFieldMonster();
         return true;
     }
@@ -215,9 +217,14 @@ namespace sw
         return true;
     }
 
+    bool MonsterCollectorGameModeComponent::canWalk() const
+    {
+        return isMatchInProgress() && _phase == MonsterCollectorPhase::Explore && _pendingEvolution.isActive() == false;
+    }
+
     bool MonsterCollectorGameModeComponent::isCampUsable() const
     {
-        return isMatchInProgress() && _phase == MonsterCollectorPhase::Explore && isNearRest();
+        return canWalk() && isNearRest();
     }
 
     bool MonsterCollectorGameModeComponent::submitDeposit()
@@ -256,7 +263,7 @@ namespace sw
 
     bool MonsterCollectorGameModeComponent::submitChallenge()
     {
-        const bool bCanChallenge = isMatchInProgress() && _phase == MonsterCollectorPhase::Explore;
+        const bool bCanChallenge = canWalk();
         if ( bCanChallenge == false || requireRun()._storage.hasUsableMonster() == false )
             return false;
         const bool bTrainerWaiting = _listTrainerFoe.empty() == false && _trainerWinCount == 0;
@@ -292,20 +299,98 @@ namespace sw
 
     bool MonsterCollectorGameModeComponent::submitUseStone()
     {
-        const bool bInExplore = isMatchInProgress() && _phase == MonsterCollectorPhase::Explore;
-        if ( bInExplore == false || _remainingStoneCount <= 0 )
+        if ( canWalk() == false || _remainingStoneCount <= 0 )
             return false;
-        MonsterInstance&    lead     = requireRun()._storage.getParty().front(); // 열린 판의 파티는 비지 않는다
-        const hashed_string targetID = MonsterInstance::findEvolution( *_pCatalog, lead, makeEvolutionContext( _stoneItem.key() ) );
-        if ( targetID.empty() || MonsterInstance::evolve( *_pCatalog, lead, targetID ) == false )
+        const MonsterInstance& lead = requireRun()._storage.getParty().front(); // 열린 판의 파티는 비지 않는다
+        if ( startEvolution( 0, makeEvolutionContext( lead, _stoneItem.key(), false ) ) == false )
         {
             SW_LOG_INFO_ID( "MonsterCollector.StoneRefused", "[MonsterCollector] the stone '%#' does nothing to '%#'", _stoneItem.c_str(), lead._speciesID.c_str() );
             return false;
         }
-        --_remainingStoneCount;
+        // 분기가 하나면 바로 진화하고, 여럿이면 고를 때까지 기다린다(돌은 확인할 때 뺀다).
+        return getPendingBranchCount() > 1 || completeEvolution( _pendingEvolution._listTarget.front() );
+    }
+
+    bool MonsterCollectorGameModeComponent::submitEvolve( int32 branch )
+    {
+        const bool bInRange     = 0 <= branch && branch < getPendingBranchCount();
+        const bool bExploreOpen = isMatchInProgress() && _phase == MonsterCollectorPhase::Explore;
+        if ( bExploreOpen == false || bInRange == false )
+            return false;
+        return completeEvolution( _pendingEvolution._listTarget[static_cast<size_t>( branch )] );
+    }
+
+    bool MonsterCollectorGameModeComponent::submitCancelEvolution()
+    {
+        if ( isMatchInProgress() == false || _pendingEvolution.isActive() == false )
+            return false;
+        MonsterInstance& monster = requireRun()._storage.getParty()[static_cast<size_t>( _evolutionMember )];
+        const bool       bGrowth = _pendingEvolution._itemID.empty() && _pendingEvolution._bTrade == false;
+        _pendingEvolution.cancel();
+        SW_LOG_INFO_ID( "MonsterCollector.EvolutionCancelled", "[MonsterCollector] '%#' did not evolve", monster._speciesID.c_str() );
+        if ( bGrowth )
+        {
+            monster._evolution.decline( monster._level );
+            evolveParty(); // 다음 개체
+        }
+        return true;
+    }
+
+    bool MonsterCollectorGameModeComponent::submitDevolve()
+    {
+        if ( isCampUsable() == false )
+            return false;
+        MonsterInstance&              lead   = requireRun()._storage.getParty().front();
+        const optional<hashed_string> formID = lead._evolution.revert();
+        if ( formID.has_value() == false || MonsterInstance::evolve( *_pCatalog, lead, *formID ) == false )
+            return false;
+        lead._evolution.decline( lead._level );
+        SW_LOG_INFO_ID( "MonsterCollector.Devolved", "[MonsterCollector] the lead went back to '%#'", formID->c_str() );
+        return true;
+    }
+
+    bool MonsterCollectorGameModeComponent::startEvolution( int32 member, const EvolutionContext& context )
+    {
+        const MonsterInstance&         monster  = requireRun()._storage.getParty()[static_cast<size_t>( member )];
+        const MonsterSpeciesDef* const pSpecies = _pCatalog->findSpecies( monster._speciesID );
+        if ( pSpecies == nullptr || _pendingEvolution.start( pSpecies->_listEvolution, context, nullptr ) == false )
+            return false;
+        _evolutionMember = member;
+        SW_LOG_INFO_ID( "MonsterCollector.EvolutionStarted", "[MonsterCollector] '%#' is evolving (%# branches)", monster._speciesID.c_str(), getPendingBranchCount() );
+        return true;
+    }
+
+    bool MonsterCollectorGameModeComponent::completeEvolution( const hashed_string& targetID )
+    {
+        MonsterInstance&               monster  = requireRun()._storage.getParty()[static_cast<size_t>( _evolutionMember )];
+        const MonsterSpeciesDef* const pSpecies = _pCatalog->findSpecies( monster._speciesID );
+        const hashed_string            itemID   = _pendingEvolution._itemID;
+        const bool                     bTrade   = _pendingEvolution._bTrade;
+        const EvolutionDef*            pChoice  = nullptr;
+        if ( pSpecies != nullptr && _pCatalog->findSpecies( targetID ) != nullptr )
+            pChoice = EvolutionDef::findChoice( pSpecies->_listEvolution, makeEvolutionContext( monster, itemID, bTrade ), targetID, nullptr );
+        _pendingEvolution.cancel();
+        if ( pChoice == nullptr || monster._evolution.commit( *pChoice, monster._speciesID, nullptr, false ) == false )
+            return false;
+        if ( MonsterInstance::evolve( *_pCatalog, monster, targetID ) == false )
+            return false;
+        monster._evolution.decline( monster._level ); // 같은 레벨에서 잇따라 진화하지 않는다
         requireRun()._storage.markCaught( targetID );
         getSoundQueue().queueEvent( _evolvedSound );
-        SW_LOG_INFO_ID( "MonsterCollector.StoneEvolved", "[MonsterCollector] the lead evolved into '%#' with the stone '%#' (%# stones left)", targetID.c_str(), _stoneItem.c_str(), _remainingStoneCount );
+        if ( itemID.empty() == false )
+        {
+            --_remainingStoneCount;
+            SW_LOG_INFO_ID( "MonsterCollector.StoneEvolved", "[MonsterCollector] the lead evolved into '%#' with the stone '%#' (%# stones left)", targetID.c_str(), itemID.c_str(), _remainingStoneCount );
+        }
+        else if ( bTrade )
+        {
+            SW_LOG_INFO_ID( "MonsterCollector.TradeEvolved", "[MonsterCollector] the traded monster evolved into '%#'", targetID.c_str() );
+        }
+        else
+        {
+            SW_LOG_INFO_ID( "MonsterCollector.Evolved", "[MonsterCollector] a party monster evolved into '%#'", targetID.c_str() );
+            evolveParty(); // 다음 개체
+        }
         return true;
     }
 
@@ -346,7 +431,7 @@ namespace sw
 
     bool MonsterCollectorGameModeComponent::isTradeReady() const
     {
-        const bool bCanTrade = isMatchInProgress() && _phase == MonsterCollectorPhase::Explore && _tradeGive.empty() == false && _tradeCount == 0 && isNear( _tradePosition );
+        const bool bCanTrade = canWalk() && _tradeGive.empty() == false && _tradeCount == 0 && isNear( _tradePosition );
         return bCanTrade && getStorage().getParty().front()._speciesID == _tradeWant.key();
     }
 
@@ -362,16 +447,9 @@ namespace sw
         ++_tradeCount;
         SW_LOG_INFO_ID( "MonsterCollector.Traded", "[MonsterCollector] traded '%#' for '%#'", _tradeWant.c_str(), _tradeGive.c_str() );
 
-        // 교환으로 받은 개체만 교환 진화 조건을 본다.
-        EvolutionContext context     = makeEvolutionContext( hashed_string{} );
-        context._bTrade              = true;
-        const hashed_string targetID = MonsterInstance::findEvolution( *_pCatalog, lead, context );
-        if ( targetID.empty() == false && MonsterInstance::evolve( *_pCatalog, lead, targetID ) )
-        {
-            storage.markCaught( targetID );
-            getSoundQueue().queueEvent( _evolvedSound );
-            SW_LOG_INFO_ID( "MonsterCollector.TradeEvolved", "[MonsterCollector] the traded monster evolved into '%#'", targetID.c_str() );
-        }
+        // 교환으로 받은 개체만 교환 진화 조건을 본다. 분기가 하나면 바로 진화한다.
+        if ( startEvolution( 0, makeEvolutionContext( lead, hashed_string{}, true ) ) && getPendingBranchCount() == 1 )
+            (void)completeEvolution( _pendingEvolution._listTarget.front() );
         return true;
     }
 
@@ -403,9 +481,8 @@ namespace sw
 
     bool MonsterCollectorGameModeComponent::submitThrowBall()
     {
-        const bool bInExplore = isMatchInProgress() && _phase == MonsterCollectorPhase::Explore;
         const bool bHasTarget = _fieldMonster._speciesID.empty() == false && _remainingBallCount > 0;
-        const bool bCanThrow  = bInExplore && bHasTarget;
+        const bool bCanThrow  = canWalk() && bHasTarget;
         if ( bCanThrow == false || requireRun()._storage.hasUsableMonster() == false )
             return false;
         if ( float2::getDistanceSquared( _playerPosition, _fieldMonsterPosition ) > _throwRange * _throwRange )
@@ -446,6 +523,13 @@ namespace sw
 
     void MonsterCollectorGameModeComponent::updateExplore( float32 deltaTime )
     {
+        if ( _pendingEvolution.isActive() ) // 진화 연출 동안은 걷지 않는다
+        {
+            const optional<hashed_string> targetID = _pendingEvolution.advance( deltaTime, _evolutionShow );
+            if ( targetID.has_value() )
+                (void)completeEvolution( *targetID );
+            return;
+        }
         const StepEncounterRule rule{ StepEncounterMode::Chance, _encounterRate, _graceSteps };
         const int32             stepCount = _walkSettings.walkSteps( findManager(), _playerPosition, _commandMove, deltaTime, _stepLength, _stride );
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
@@ -623,30 +707,35 @@ namespace sw
             acceptCapture( run._battle.getCaptured() );
     }
 
-    EvolutionContext MonsterCollectorGameModeComponent::makeEvolutionContext( const hashed_string& itemID ) const
+    EvolutionContext MonsterCollectorGameModeComponent::makeEvolutionContext( const MonsterInstance& monster, const hashed_string& itemID, bool bTrade ) const
     {
         EvolutionContext context{};
-        context._itemID    = itemID;
-        context._timeOfDay = _timeOfDay;
-        context._place     = _area;
+        context._itemID     = itemID;
+        context._timeOfDay  = _timeOfDay;
+        context._place      = _area;
+        context._level      = monster._level;
+        context._friendship = monster._friendship._value;
+        context._bTrade     = bTrade;
         return context;
     }
 
     void MonsterCollectorGameModeComponent::evolveParty()
     {
-        for ( MonsterInstance& monster : requireRun()._storage.getParty() )
+        const vector<MonsterInstance>& listParty = requireRun()._storage.getParty();
+        for ( size_t member = 0; member < listParty.size() && _pendingEvolution.isActive() == false; ++member )
         {
-            const hashed_string targetID = MonsterInstance::findEvolution( *_pCatalog, monster, makeEvolutionContext( hashed_string{} ) );
-            if ( targetID.empty() || MonsterInstance::evolve( *_pCatalog, monster, targetID ) == false )
-                continue;
-            requireRun()._storage.markCaught( targetID );
-            getSoundQueue().queueEvent( _evolvedSound );
-            SW_LOG_INFO_ID( "MonsterCollector.Evolved", "[MonsterCollector] a party monster evolved into '%#'", targetID.c_str() );
+            const MonsterInstance& monster = listParty[member];
+            if ( monster._evolution.isDeclined( monster._level ) == false )
+                (void)startEvolution( static_cast<int32>( member ), makeEvolutionContext( monster, hashed_string{}, false ) ); // 맞는 분기가 없으면 다음 개체
         }
     }
 
     void MonsterCollectorGameModeComponent::finishGame( MatchResult result )
     {
+        // 판이 끝나면 기다릴 곳이 없다 — 고를 것이 없는 진화는 마저 한다.
+        while ( getPendingBranchCount() == 1 && completeEvolution( _pendingEvolution._listTarget.front() ) )
+        {
+        }
         finishMatch( result );
         if ( result == MatchResult::Win )
             SW_LOG_INFO_ID( "MonsterCollector.Victory", "[MonsterCollector] %# monsters caught in %# battles", _captureCount, _battleCount );
@@ -710,10 +799,11 @@ namespace sw
         const bool                 bBattleOpen = run._battle.getResult() == MatchResult::Ongoing && run._battle.getParty( MonsterBattle::kPlayerTeam ).empty() == false &&
                                  run._battle.getParty( MonsterBattle::kFoeTeam ).empty() == false;
         // 자리는 상태 칸이라 앞에서 읽혔다. 들판 밖 · NaN 은 들판 자르기를 망치니 고쳐 받지 않고 거절한다(걸음 몫은 그 칸의 코덱이 거절한다).
-        const bool bInField      = AABB2D{ _walkSettings._min, _walkSettings._max }.contains( _playerPosition );
-        const bool bPendingKnown = _pendingMove.empty() || _pendingMonster < static_cast<int32>( run._storage.getParty().size() );
-        const bool bFieldKnown   = _fieldMonster._speciesID.empty() || _fieldMonster.isKnownTo( *_pCatalog );
+        const bool bInField        = AABB2D{ _walkSettings._min, _walkSettings._max }.contains( _playerPosition );
+        const bool bPendingKnown   = _pendingMove.empty() || _pendingMonster < static_cast<int32>( run._storage.getParty().size() );
+        const bool bEvolutionKnown = _pendingEvolution.isActive() == false || _evolutionMember < static_cast<int32>( run._storage.getParty().size() );
+        const bool bFieldKnown     = _fieldMonster._speciesID.empty() || _fieldMonster.isKnownTo( *_pCatalog );
         io.check( run._storage.getParty().empty() == false && ( bInBattle == false || bBattleOpen ) );
-        io.check( bInField && bPendingKnown && bFieldKnown );
+        io.check( bInField && bPendingKnown && bEvolutionKnown && bFieldKnown );
     }
 } // namespace sw

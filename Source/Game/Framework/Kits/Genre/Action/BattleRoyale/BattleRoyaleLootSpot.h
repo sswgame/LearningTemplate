@@ -42,6 +42,10 @@ namespace sw
         int32 _count{ 0 };
         PROPERTY()
         int32 _spotIndex{ constant::invalid_index::kInt32 }; ///< 나온 지점(보급 상자면 −1)
+        PROPERTY()
+        float32 _durability{ -1.0f }; ///< 떨어진 방어구의 남은 내구(−1 = 새것)
+        PROPERTY()
+        int32 _crate{ constant::invalid_index::kInt32 }; ///< 죽은 사람의 상자면 그 사람 번호
 
         // 배치를 만드는 규칙입니다. 지점마다 난수를 (지점 번호, 시드) 해시로 따로 만들므로, 목록 끝에 지점을 더해도 앞 지점의 아이템은 그대로입니다(중간을 빼면 뒤 지점의 번호가 바뀌어 달라집니다).
         // 지점의 확률(`_chance`)을 넘으면 `_minRolls`..`_maxRolls` 번 테이블을 굴리고, 같은 아이템은 합쳐서 id 사전순으로 놓는다(결정적이다).

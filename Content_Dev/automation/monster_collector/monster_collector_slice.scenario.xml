@@ -62,6 +62,16 @@
 	<Action name="MonsterCollector.Stone"/>
 	<WaitUntil watch="MonsterCollector.StoneCount" equals="0" timeoutFrames="20"/>
 	<ExpectLog id="MonsterCollector.StoneEvolved" count="1"/>
+	<!-- 되돌리기(B): 쉼터에서 앞 종으로 돌아가고, 쉬어 돌을 채운 뒤 다시 진화한다 -->
+	<Action name="MonsterCollector.Devolve"/>
+	<WaitUntil watch="MonsterCollector.DexCaught" atLeast="3" timeoutFrames="20"/>
+	<ExpectLog id="MonsterCollector.Devolved" count="1"/>
+	<Action name="MonsterCollector.Rest"/>
+	<WaitUntil watch="MonsterCollector.StoneCount" equals="1" timeoutFrames="20"/>
+	<Action name="MonsterCollector.Stone"/>
+	<WaitUntil watch="MonsterCollector.StoneCount" equals="0" timeoutFrames="20"/>
+	<Expect watch="MonsterCollector.Evolving" equals="0"/>
+	<ExpectLog id="MonsterCollector.StoneEvolved" count="2"/>
 	<Action name="MonsterCollector.Challenge"/>
 	<WaitUntil watch="MonsterCollector.Phase" is="Battle" timeoutFrames="20"/>
 	<ExpectLog id="MonsterCollector.TrainerBattleStarted" count="1"/>

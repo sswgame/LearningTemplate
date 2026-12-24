@@ -1,9 +1,10 @@
 /**
  * @file HubMatchNetSession.h
- * @brief 허브 미니게임 셋(배틀로얄 · 메카 아레나 · 비대칭 호러)의 호스트 권위 상태를 같은 세션의 클라이언트에 알리는 넷 메시지 표와 처리기입니다.
+ * @brief 허브 미니게임 넷(배틀로얄 · 메카 아레나 · 비대칭 호러 · 항해)의 호스트 권위 상태를 같은 세션의 클라이언트에 알리는 넷 메시지 표와 처리기입니다.
  * @details 서버(리슨 호스트)의 판이 상태를 주기로 보내고, 붙은 클라이언트는 마지막 값을 들고 있다(서버 → 클라이언트 한 방향뿐이라 서버가 받는 메시지가 없고 요청 상한도 필요 없다).
  *          - 배틀로얄 자기장은 복제 스키마(`BattleRoyaleZone::writeState`)로 싣는다. 설정과 시드는 양쪽이 같다고 보므로 클라이언트가 자기 판의 자기장을 본으로 삼아 읽는다.
  *          - 메카 · 호러 스냅샷은 `makeSnapshot` 결과(`REFLECT` 레이아웃)를 그대로 싣는다. 화면용으로 양자화한 값이라 판 상태로 복원하지 않는다(`MechArenaSnapshot` 설명).
+ *          - 항해 상태(`SeaVoyageSnapshot`)는 클라이언트가 자기 판에 덮는다(`SeaVoyageSim::applySnapshot`).
  *          - 월드 범위 표(`NetWorldMessageTable`)라 서버가 씬을 바꾸면 앞 월드의 메시지는 라우터가 버린다. 허브 서버 처리기(`kGame` 영역)와 겹치지 않게 다음 영역을 쓴다.
  *          - 판마다 한 처리기만 단다. 혼자 하는 판(넷 세션 없음)이면 아무것도 하지 않는다.
  */
@@ -19,6 +20,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleZone.h"
 #include "Game/Framework/Kits/Genre/Action/MechArena/MechArenaSnapshot.h"
+#include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageSnapshot.h"
 #include "Game/Framework/Kits/Genre/Horror/AsymmetricHorror/AsymmetricHorrorSnapshot.h"
 
 #include "Foundation/Network/Message/INetMessageHandler.h"
@@ -44,21 +46,23 @@ namespace sw
     };
 
     /**
-     * @brief 허브 판 상태 메시지의 표입니다. 셋 모두 서버 → 클라이언트입니다. 스냅샷은 신뢰 순서 채널이라(255 개 목록이 한 패킷을 넘을 수 있다) 보내는 간격을 판 디렉터가 늦춘다.
+     * @brief 허브 판 상태 메시지의 표입니다. 넷 모두 서버 → 클라이언트입니다. 스냅샷은 신뢰 순서 채널이라(255 개 목록이 한 패킷을 넘을 수 있다) 보내는 간격을 판 디렉터가 늦춘다.
      */
     struct HubMatchNetMessage
     {
         using Zone   = HubBattleRoyaleZoneDesc;
         using Mech   = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, MechArenaSnapshot>;
         using Horror = NetMessageBodyDesc<2, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, AsymmetricHorrorSnapshot>;
-        using Table  = NetWorldMessageTable<static_cast<uint8>( NetMessageRange::kGame + NetMessageRange::kSize ), Zone, Mech, Horror>;
+        using Sea    = NetMessageBodyDesc<3, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, SeaVoyageSnapshot>;
+        using Table  = NetWorldMessageTable<static_cast<uint8>( NetMessageRange::kGame + NetMessageRange::kSize ), Zone, Mech, Horror, Sea>;
     };
 
     /**
      * @class HubMatchNetSession
      * @brief 넷 세션에 처리기를 달고(`open`), 서버면 상태를 보내고 클라이언트면 받은 마지막 값을 듭니다. 게임 스레드에서 씁니다.
      */
-    class HubMatchNetSession : public NetTableHandler<HubMatchNetSession, HubMatchNetMessage::Table, HubMatchNetMessage::Zone, HubMatchNetMessage::Mech, HubMatchNetMessage::Horror>
+    class HubMatchNetSession
+        : public NetTableHandler<HubMatchNetSession, HubMatchNetMessage::Table, HubMatchNetMessage::Zone, HubMatchNetMessage::Mech, HubMatchNetMessage::Horror, HubMatchNetMessage::Sea>
     {
     public:
         HubMatchNetSession();
@@ -90,15 +94,18 @@ namespace sw
         void sendZone( const BattleRoyaleZone& zone );
         void sendMech( const MechArenaSnapshot& snapshot );
         void sendHorror( const AsymmetricHorrorSnapshot& snapshot );
+        void sendSea( const SeaVoyageSnapshot& snapshot );
 
         /** @brief 서버가 보낸 마지막 값입니다. 받은 적이 없으면(서버이거나 혼자 하는 판 포함) nullptr 입니다. */
         const BattleRoyaleZone*         findRemoteZone() const { return _bZoneReceived == SW_TRUE ? &*_remoteZone : nullptr; }
         const MechArenaSnapshot*        findRemoteMech() const { return _remoteMech.findValue(); }
         const AsymmetricHorrorSnapshot* findRemoteHorror() const { return _remoteHorror.findValue(); }
+        const SeaVoyageSnapshot*        findRemoteSea() const { return _remoteSea.findValue(); }
 
         NetHandleResult receive( HubMatchNetMessage::Zone, const NetMessageContext& context, BitReader& body );
         NetHandleResult receive( HubMatchNetMessage::Mech, const NetMessageContext& context, const MechArenaSnapshot& body );
         NetHandleResult receive( HubMatchNetMessage::Horror, const NetMessageContext& context, const AsymmetricHorrorSnapshot& body );
+        NetHandleResult receive( HubMatchNetMessage::Sea, const NetMessageContext& context, const SeaVoyageSnapshot& body );
         /** @brief 새 월드입니다 — 앞 월드의 값을 잊습니다. */
         void onWorldOpened( uint32 generation ) override;
         /** @brief 서버 — 클라이언트가 이 월드를 떠났습니다(로그 하나를 남긴다. 두 프로세스 시나리오가 호스트를 끝내는 신호다). */
@@ -111,6 +118,7 @@ namespace sw
         optional<BattleRoyaleZone>         _remoteZone;
         optional<MechArenaSnapshot>        _remoteMech;
         optional<AsymmetricHorrorSnapshot> _remoteHorror;
+        optional<SeaVoyageSnapshot>        _remoteSea;
         float32                            _sinceSend;
         uint8                              _bZoneReceived;
     };

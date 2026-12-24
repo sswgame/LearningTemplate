@@ -340,7 +340,7 @@ SW_TEST_CASE( RTSSimulationTest, ScriptedMatchDigestIsPinned )
     {
         for ( int32 x = 0; x < kMapSize; ++x )
         {
-            exploredCount += match._world->getVisibility( 0, sw::int2{ x, y } ) != sw::RTSVisibility::Unexplored ? 1 : 0;
+            exploredCount += match._world->getVisibility( 0, sw::int2{ x, y } ) != sw::FogVisibility::Unexplored ? 1 : 0;
         }
     }
     SW_EXPECT_TRUE( damagedCount > 0 );

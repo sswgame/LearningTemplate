@@ -7,6 +7,7 @@
  *          스레드: 게임 스레드에서만 쓴다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -112,10 +113,19 @@ namespace sw
         /** @brief 봉투 머리에 실린 이 세이브의 정보입니다(불러올 씬 · 미니게임 칸 · 불러오기 목록 · 이어 하기의 플레이 시간). */
         struct SaveHeader
         {
-            string           _sceneID;         ///< 찍은 씬의 지금 에셋 id(씬 없이 찍었으면 빈 글)
-            vector<uint8>    _minigameBytes;   ///< 찍을 때의 미니게임 칸 스택 바이트(미니게임 밖이면 빈 바이트)
-            float64          _playTime{ 0.0 }; ///< 찍을 때까지의 플레이 시간(초)
-            UnixMilliseconds _savedTime{ 0 };  ///< 찍은 벽시계 시각(UTC)
+            string           _sceneID;               ///< 찍은 씬의 지금 에셋 id(씬 없이 찍었으면 빈 글)
+            vector<uint8>    _minigameBytes;         ///< 찍을 때의 미니게임 칸 스택 바이트(미니게임 밖이면 빈 바이트)
+            float64          _playTime{ 0.0 };       ///< 찍을 때까지의 플레이 시간(초)
+            UnixMilliseconds _savedTime{ 0 };        ///< 찍은 벽시계 시각(UTC)
+            bool             _bSameProcess{ false }; ///< 이 실행이 찍은 세이브다
+
+            /** @brief @p now 까지 게임이 꺼져 있던 시간입니다. 이 실행이 찍었거나 시각이 없거나 시계가 거꾸로면 0 입니다. */
+            Duration computeAwayTime( UnixMilliseconds now ) const
+            {
+                const int64 milliseconds = now.count() - _savedTime.count();
+                // shortcut: 기기 시계를 믿는다(앞으로 돌리면 방치 보상이 는다). 상한은 쓰는 쪽이 두고, 온라인 저장을 붙이면 서버 시각으로 바꾼다
+                return _bSameProcess || _savedTime.count() == 0 || milliseconds <= 0 ? Duration::zero() : Duration::fromMilliseconds( milliseconds );
+            }
         };
         /**
          * @brief 봉투의 머리만 읽어 이 세이브의 정보를 돌려줍니다. 머리가 없거나 판이 다르거나 잘렸거나 그 씬이 없으면 없음입니다(까닭은 알린다).

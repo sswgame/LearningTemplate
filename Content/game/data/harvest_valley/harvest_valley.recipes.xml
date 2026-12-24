@@ -4,4 +4,5 @@
 	<Recipe id="smelt_copper" station="furnace" time="60" known="true"><In item="copper_ore" count="3"/><Out item="copper_bar"/></Recipe>
 	<Recipe id="preserve_berry" station="preserves" time="120" known="true"><In item="berry"/><Out item="jam"/></Recipe>
 	<Recipe id="whisk_egg" station="mayonnaise_machine" time="60" known="true"><In item="egg"/><Out item="mayonnaise"/></Recipe>
+	<Recipe id="cook_stew" station="kitchen" time="30" known="true"><In item="sardine"/><In item="wild_herb"/><Out item="fish_stew"/></Recipe>
 </RecipeCatalog>

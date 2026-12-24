@@ -315,6 +315,17 @@ namespace sw
                 return true;
             }
 
+            /** @brief 길드 모델의 수 @p TGetter 입니다. */
+            template <auto TGetter>
+            [[nodiscard]] static bool readGuild( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
+                if ( pFlow == nullptr )
+                    return false;
+                outValue = static_cast<float64>( ( pFlow->getGuildModel().*TGetter )() );
+                return true;
+            }
+
             /** @brief gamesettings 칸 @p TCurrency 가 적은 재화의 잔액입니다. */
             template <auto TCurrency>
             [[nodiscard]] static bool readBalance( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -323,6 +334,16 @@ namespace sw
                 if ( pSession == nullptr )
                     return false;
                 outValue = static_cast<float64>( pSession->get<EconomyClient>().getBalance( pSession->getGameSettings().*TCurrency ) );
+                return true;
+            }
+
+            /** @brief 결제 젬(`hub.currencies.xml` 의 `cur.gem_paid`) 잔액입니다. 길드 창고의 맡긴 사람별 몫 시나리오가 봅니다. */
+            [[nodiscard]] static bool readPaidGem( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+                if ( pSession == nullptr )
+                    return false;
+                outValue = static_cast<float64>( pSession->get<EconomyClient>().getBalance( "cur.gem_paid" ) );
                 return true;
             }
         };
@@ -357,6 +378,21 @@ namespace sw
     SW_AUTOMATION_WATCH( hubOnlineStashSlots, "Hub.OnlineStashSlots", "Stash slot count of the last stash reply", &HubOnlineDevCommandsInternal::readStashSlots, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineStashDone, "Hub.OnlineStashDone", "Stash requests the server applied", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getStashDoneCount>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineStashRefused, "Hub.OnlineStashRefused", "Stash requests the server refused", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getStashRefusedCount>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineGuildDone, "Hub.OnlineGuildDone", "Guild requests the server applied", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getDoneCount>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineGuildRefused, "Hub.OnlineGuildRefused", "Guild requests the server refused", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getRefusedCount>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineGuildMembers, "Hub.OnlineGuildMembers", "Members of the own guild (0 without a guild)", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getMemberCount>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineGuildApplications, "Hub.OnlineGuildApplications", "Join applications the own guild can answer", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getApplicationCount>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineGuildFunds, "Hub.OnlineGuildFunds", "Funds of the own guild", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getFunds>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineGuildStorage, "Hub.OnlineGuildStorage", "Amount held in the own guild storage", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getStorageAmount>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineGuildEndedWars, "Hub.OnlineGuildEndedWars", "Own base wars past their end that are not read again yet", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::countEndedWars>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineGuildWarScore, "Hub.OnlineGuildWarScore", "Score of the own side in the base wars", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getWarScore>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineGuildOpenCount, "Hub.OnlineGuildOpenCount", "Open guilds the guild browse lists", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getOpenGuildCount>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineGuildBuffs, "Hub.OnlineGuildBuffs", "Active buffs of the own guild", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::countActiveBuffs>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineGuildBases, "Hub.OnlineGuildBases", "Bases the own guild holds", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::countOwnedBases>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineGuildInvites, "Hub.OnlineGuildInvites", "Guild invites the account has received", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getInviteCount>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineGuildAnnouncementSize, "Hub.OnlineGuildAnnouncementSize", "Bytes of the own guild announcement", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getAnnouncementSize>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineGuildGrantLimit, "Hub.OnlineGuildGrantLimit", "Remaining amount of the storage grants this account gave", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getGrantRemaining>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineGuildWars, "Hub.OnlineGuildWars", "Base wars the own guild takes part in", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::countWars>, Simulation );
     SW_DEV_COMMAND( HubOnlineSubmitKills, "hub.online.submitkills", "hub.online.submitkills <kills>", "Submit kills to the arena_kills leaderboard as a client (the board refuses it - the match server submits)", &HubOnlineDevCommandsInternal::runSubmitKills );
     SW_DEV_COMMAND( HubOnlineJoinHub, "hub.online.joinhub", "hub.online.joinhub <hubHost:port>", "Ask for the hub server ticket (GameSettings onlineHubServerID) and join the hub with it", &HubOnlineDevCommandsInternal::runJoinHub );
     SW_DEV_COMMAND( HubOnlineTopKills, "hub.online.topkills", "hub.online.topkills", "Ask the arena_kills leaderboard for its top entries",
@@ -376,6 +412,7 @@ namespace sw
     SW_AUTOMATION_WATCH( hubOnlineUnclaimedMailCount, "Hub.OnlineUnclaimedMailCount", "Mails of the cached first page that are not claimed", &HubOnlineDevCommandsInternal::readUnclaimedMailCount, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineGold, "Hub.OnlineGold", "Gold balance in the economy kit client's cache", &HubOnlineDevCommandsInternal::readBalance<&GameSettings::_onlineSoftCurrency>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineGem, "Hub.OnlineGem", "Gem balance in the economy kit client's cache", &HubOnlineDevCommandsInternal::readBalance<&GameSettings::_onlineHardCurrency>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlinePaidGem, "Hub.OnlinePaidGem", "Paid gem balance in the economy kit client's cache", &HubOnlineDevCommandsInternal::readPaidGem, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineMatchFound, "Hub.OnlineMatchFound", "1 once the matchmaking kit assigned this player a match", &HubOnlineDevCommandsInternal::readMatchFound, Simulation );
     SW_AUTOMATION_WATCH( hubMatchState, "Hub.MatchState", "HubMatchState name of the match session step", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getMatchState>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineTopKillsScore, "Hub.OnlineTopKillsScore", "Best score in the last arena_kills top list", &HubOnlineDevCommandsInternal::readTopKillsScore, Simulation );

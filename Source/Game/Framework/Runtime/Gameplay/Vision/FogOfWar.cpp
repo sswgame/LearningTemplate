@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/FogOfWar.h"
+#include "Game/Framework/Runtime/Gameplay/Vision/FogOfWar.h"
 
 #include "Core/Base/Duration.h"
 #include "Core/Math/MathUtil.h"
@@ -21,7 +21,7 @@ namespace sw
     {
         while ( getTeamCount() < teamCount )
         {
-            _listTeamCell.emplace_back( static_cast<size_t>( _topology.getCellCount() ), static_cast<uint8>( RTSVisibility::Unexplored ) );
+            _listTeamCell.emplace_back( static_cast<size_t>( _topology.getCellCount() ), static_cast<uint8>( FogVisibility::Unexplored ) );
         }
     }
 
@@ -40,8 +40,8 @@ namespace sw
         {
             for ( uint8& visibility : listCell )
             {
-                if ( visibility == static_cast<uint8>( RTSVisibility::Visible ) )
-                    visibility = static_cast<uint8>( RTSVisibility::Explored );
+                if ( visibility == static_cast<uint8>( FogVisibility::Visible ) )
+                    visibility = static_cast<uint8>( FogVisibility::Explored );
             }
         }
     }
@@ -61,18 +61,18 @@ namespace sw
                 const float32 dx = static_cast<float32>( x - center._x );
                 const float32 dy = static_cast<float32>( y - center._y );
                 if ( dx * dx + dy * dy <= sightSquared )
-                    listCell[static_cast<size_t>( _topology.toIndex( x, y ) )] = static_cast<uint8>( RTSVisibility::Visible );
+                    listCell[static_cast<size_t>( _topology.toIndex( x, y ) )] = static_cast<uint8>( FogVisibility::Visible );
             }
         }
     }
 
-    RTSVisibility FogOfWar::get( int32 team, const int2& cell ) const
+    FogVisibility FogOfWar::get( int32 team, const int2& cell ) const
     {
         const optional<size_t> cellIndex  = _topology.findOffset( cell );
         const bool             bKnownTeam = 0 <= team && team < getTeamCount();
         if ( bKnownTeam == false || cellIndex.has_value() == false )
-            return RTSVisibility::Unexplored;
-        return static_cast<RTSVisibility>( _listTeamCell[static_cast<size_t>( team )][*cellIndex] );
+            return FogVisibility::Unexplored;
+        return static_cast<FogVisibility>( _listTeamCell[static_cast<size_t>( team )][*cellIndex] );
     }
 
     void FogOfWar::serializeState( StateIO& io )
@@ -85,7 +85,7 @@ namespace sw
             io.check( listCell.size() == static_cast<size_t>( _topology.getCellCount() ) );
             for ( const uint8 visibility : listCell )
             {
-                io.check( visibility <= static_cast<uint8>( RTSVisibility::Visible ) );
+                io.check( visibility <= static_cast<uint8>( FogVisibility::Visible ) );
             }
         } );
         io.value( _repaintTimer );

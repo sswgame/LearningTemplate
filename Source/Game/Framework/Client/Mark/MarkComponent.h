@@ -43,8 +43,8 @@ namespace sw
 
         /** @brief 조준 자리(카메라 광선, 없으면 캐릭터 앞 `MarkRules::_reach`)에 @p kindName(`MarkKind` 이름) 표식을 세웁니다. 도배 제한 · 모르는 이름이면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "Mark", Exec ) bool markAhead( const string& kindName );
-        /** @brief 월드 자리에 표식을 세웁니다(같은 자리면 거둔다). */
-        [[nodiscard]] bool markAt( MarkKind kind, const float3& position );
+        /** @brief 월드 자리에 표식을 세웁니다(같은 자리면 거둔다). @p target 이 있으면 그 대상을 따라갑니다. */
+        [[nodiscard]] bool markAt( MarkKind kind, const float3& position, const GameObjectHandle& target = GameObjectHandle{} );
         /** @brief 핑 휠을 엽니다. */
         [[nodiscard]] FUNCTION( Category = "Mark", Exec ) bool openMarkWheel();
         /** @brief 핑 휠의 칸 번호(`MarkKind` 차례)를 고릅니다. */
@@ -54,12 +54,17 @@ namespace sw
         int32 countMarks() const { return static_cast<int32>( _board.getMarks().size() ); }
         FUNCTION( Watch = "Mark.Kinds", Tooltip = "Kinds of the marks of the target, oldest first" )
         string describeKinds() const;
+        FUNCTION( Watch = "Mark.NewestX", Tooltip = "World X of the newest mark of the target (0 when none)" )
+        float32 getNewestPositionX() const { return _board.getMarks().empty() ? 0.0f : _board.getMarks().back()._position._x; }
 
     private:
         /** @brief 이번 틱의 버튼 입력을 적용합니다(틱 뒤). */
-        void                           applyInput();
-        [[nodiscard]] bool             placeAhead( MarkKind kind );
-        [[nodiscard]] optional<float3> findAimPoint() const;
+        void               applyInput();
+        [[nodiscard]] bool placeAhead( MarkKind kind );
+        /** @brief 조준 자리입니다. 광선이 전투원(능력 컴포넌트)에 닿았으면 @p outTarget 에 적습니다. */
+        [[nodiscard]] optional<float3> findAimPoint( GameObjectHandle& outTarget ) const;
+        /** @brief 대상을 따라가는 표식의 자리를 맞춥니다(틱 뒤). */
+        void followTargets( GameObjectManager& manager );
         /** @brief 표식 목록에 맞춰 표시 오브젝트를 다시 둡니다(틱 뒤에). */
         void syncMarkers();
         void rebuildMarkers( GameObjectManager& manager );

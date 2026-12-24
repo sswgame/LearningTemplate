@@ -8,6 +8,9 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 
+#include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
+
 namespace sw
 {
     namespace
@@ -23,6 +26,12 @@ namespace sw
     {
     }
 
+    bool TamingRosterComponent::hasAuthority() const
+    {
+        const GameObjectManager* const pManager = findManager();
+        return pManager != nullptr && pManager->getSubsystem<SceneNetLinkSubsystem>().hasAuthority();
+    }
+
     bool TamingRosterComponent::storeByName( const hashed_string& creatureName )
     {
         GameObjectManager* const pManager  = findMutableManager();
@@ -32,16 +41,15 @@ namespace sw
 
     bool TamingRosterComponent::store( GameObject& creature )
     {
-        GameObjectManager* const      pManager   = findMutableManager();
-        const bool                    bAuthority = pManager != nullptr && pManager->getSubsystem<SceneNetLinkSubsystem>().hasAuthority();
-        TameableComponent* const      pTameable  = bAuthority ? creature.getComponent<TameableComponent>() : nullptr;
-        const bool                    bMine      = pTameable != nullptr && pTameable->isTamed() && pTameable->getTamer() == getOwner().getHandle();
-        const auto                    pCatalog   = _catalogPath.acquire();
-        const TamingSpeciesDef* const pSpecies   = bMine && pCatalog != nullptr ? pCatalog->findSpecies( pTameable->getSpeciesID() ) : nullptr;
-        const optional<float32>       ratio      = pSpecies != nullptr ? pTameable->findHealthRatio() : nullopt;
-        const bool                    bDead      = ratio.has_value() == false || *ratio <= 0.0f;
-        const bool                    bRidden    = pSpecies != nullptr && pTameable->isRidden();
-        const bool                    bRefused   = bDead || bRidden;
+        GameObjectManager* const      pManager  = findMutableManager();
+        TameableComponent* const      pTameable = hasAuthority() ? creature.getComponent<TameableComponent>() : nullptr;
+        const bool                    bMine     = pTameable != nullptr && pTameable->isTamed() && pTameable->getTamer() == getOwner().getHandle();
+        const auto                    pCatalog  = _catalogPath.acquire();
+        const TamingSpeciesDef* const pSpecies  = bMine && pCatalog != nullptr ? pCatalog->findSpecies( pTameable->getSpeciesID() ) : nullptr;
+        const optional<float32>       ratio     = pSpecies != nullptr ? pTameable->findHealthRatio() : nullopt;
+        const bool                    bDead     = ratio.has_value() == false || *ratio <= 0.0f;
+        const bool                    bRidden   = pSpecies != nullptr && pTameable->isRidden();
+        const bool                    bRefused  = bDead || bRidden;
         if ( bRefused || getStoredCount() >= _capacity )
         {
             SW_LOG_INFO_ID( "Taming.StoreRefused", "'%#' 은 '%#' 를 보관할 수 없다(자기 것이 아니거나 쓰러졌거나 타는 중이거나 자리가 없다)", getOwner().getName().c_str(), creature.getName().c_str() );
@@ -55,10 +63,9 @@ namespace sw
 
     bool TamingRosterComponent::summon( int32 index )
     {
-        GameObjectManager* const pManager   = findMutableManager();
-        const bool               bInRange   = 0 <= index && index < getStoredCount();
-        const bool               bAuthority = pManager != nullptr && pManager->getSubsystem<SceneNetLinkSubsystem>().hasAuthority();
-        if ( bAuthority == false || bInRange == false )
+        GameObjectManager* const pManager = findMutableManager();
+        const bool               bInRange = 0 <= index && index < getStoredCount();
+        if ( hasAuthority() == false || bInRange == false )
             return false;
         const TamedCreatureRecord&    record   = _listRecord[static_cast<size_t>( index )];
         const auto                    pCatalog = _catalogPath.acquire();
@@ -71,6 +78,45 @@ namespace sw
         if ( TameableComponent::spawnFromRecord( *pManager, *pSpecies, record, getOwner().getHandle(), position, "Summoned" ) == nullptr )
             return false;
         _listRecord.erase( _listRecord.begin() + index );
+        return true;
+    }
+
+    bool TamingRosterComponent::evolve( int32 index, const hashed_string& targetID )
+    {
+        const bool bInRange = 0 <= index && index < getStoredCount();
+        if ( hasAuthority() == false || bInRange == false )
+            return false;
+        TamedCreatureRecord&          record     = _listRecord[static_cast<size_t>( index )];
+        const auto                    pCatalog   = _catalogPath.acquire();
+        const TamingSpeciesDef* const pSpecies   = pCatalog != nullptr ? pCatalog->findSpecies( record._speciesID ) : nullptr;
+        InventoryComponent* const     pBag       = InventoryComponent::findForUser( getOwner() );
+        Inventory* const              pInventory = pBag != nullptr && pBag->isOpen() ? &pBag->requireInventory() : nullptr;
+        EvolutionContext              context;
+        context._level                    = record._level;
+        context._friendship               = record._loyalty;
+        const EvolutionDef* const pChoice = pSpecies != nullptr ? EvolutionDef::findChoice( pSpecies->_listEvolution, context, targetID, pInventory ) : nullptr;
+        if ( pChoice == nullptr || record._evolution.commit( *pChoice, record._speciesID, pInventory, true ) == false )
+        {
+            SW_LOG_WARNING_ID( "Taming.EvolveRefused", "'%#' 는 지금 '%#' 로 진화할 수 없다(충성도 · 레벨 · 아이템 · 재료)", record._speciesID.c_str(), targetID.c_str() );
+            return false;
+        }
+        SW_LOG_INFO_ID( "Taming.StoredEvolved", "보관한 '%#' 가 '%#' 로 진화했다", record._speciesID.c_str(), targetID.c_str() );
+        record._speciesID = targetID;
+        return true;
+    }
+
+    bool TamingRosterComponent::devolve( int32 index )
+    {
+        const bool bInRange = 0 <= index && index < getStoredCount();
+        if ( hasAuthority() == false || bInRange == false )
+            return false;
+        TamedCreatureRecord&          record = _listRecord[static_cast<size_t>( index )];
+        const optional<hashed_string> past   = record._evolution.revert();
+        if ( past.has_value() == false )
+            return false;
+        record._evolution.decline( record._level ); // 소환하자마자 같은 조건으로 다시 진화하지 않는다
+        SW_LOG_INFO_ID( "Taming.Devolved", "보관한 '%#' 를 '%#' 로 되돌렸다", record._speciesID.c_str(), past->c_str() );
+        record._speciesID = *past;
         return true;
     }
 } // namespace sw

@@ -1,0 +1,23 @@
+<UIDocument _schemaVersion="0">
+	<!-- 글 칸이 있는 줄 목록 화면(`RowPanelScreen`) — 길드 창의 초대 · 공지. 누른 줄의 연 쪽이 `Input` 의 글을 읽는다. UI.Back(패드 B · Esc)으로도 닫는다. -->
+	<UIScreenDef _defaultFocus="Close" _bModal="true" _bPausesGame="false" />
+	<SafeZonePanel>
+		<CanvasPanel>
+			<BorderPanel _name="Window" _styleClass="window">
+				<_slot _anchorMin="0.5,0.5"
+				       _anchorMax="0.5,0.5"
+				       _offsetMin="-360,-280"
+				       _offsetMax="360,280" />
+				<BoxPanel _spacing="12" _orientation="Vertical">
+					<ListViewWidget _name="Rows" _rowHeight="36">
+						<_slot _sizeRule="Fill" />
+					</ListViewWidget>
+					<TextInputWidget _name="Input" _hintText="Account name or guild announcement" _bLocalized="false" _maxLength="256" />
+					<ButtonWidget _name="Close" _command="Close">
+						<TextWidget _text="Close" />
+					</ButtonWidget>
+				</BoxPanel>
+			</BorderPanel>
+		</CanvasPanel>
+	</SafeZonePanel>
+</UIDocument>

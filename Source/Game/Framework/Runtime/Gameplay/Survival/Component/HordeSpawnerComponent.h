@@ -14,9 +14,9 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Asset/PrefabAssetKind.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"
-#include "Engine/World/Object/Prefab/PrefabAssetKind.h"
 
 #include "Game/Framework/Runtime/Character/AI/Director/AIDirector.h"
 #include "Game/Framework/Runtime/Character/AI/Director/AIDirectorProfile.h"

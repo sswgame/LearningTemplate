@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 분대전(maps/squad_battle) — 폰의 _listButton 이름이 같고 SquadBattleDemoComponent 가 읽는다. 폰의 _listInputLayer 가 켠다. -->
+<InputMap>
+	<layers>
+		<layer name="Squad" enabled="0" blockLower="0"/>
+	</layers>
+	<action name="Squad.Fire" layer="Squad" trigger="Down">
+		<bind source="Key" code="J"/>
+	</action>
+	<action name="Squad.Switch" layer="Squad" trigger="Pressed">
+		<bind source="Key" code="K"/>
+	</action>
+	<action name="Squad.AimMode" layer="Squad" trigger="Pressed">
+		<bind source="Key" code="L"/>
+	</action>
+	<action name="Squad.AimNext" layer="Squad" trigger="Pressed">
+		<bind source="Key" code="H"/>
+	</action>
+	<action name="Squad.Burst" layer="Squad" trigger="Pressed">
+		<bind source="Key" code="U"/>
+	</action>
+	<action name="Squad.Reload" layer="Squad" trigger="Pressed">
+		<bind source="Key" code="R"/>
+	</action>
+	<action name="Squad.Mode" layer="Squad" trigger="Pressed">
+		<bind source="Key" code="M"/>
+	</action>
+	<action name="Squad.Start" layer="Squad" trigger="Pressed">
+		<bind source="Key" code="N"/>
+	</action>
+	<action name="Squad.Pick1" layer="Squad" trigger="Pressed">
+		<bind source="Key" code="I"/>
+	</action>
+	<action name="Squad.Pick2" layer="Squad" trigger="Pressed">
+		<bind source="Key" code="O"/>
+	</action>
+	<action name="Squad.Pick3" layer="Squad" trigger="Pressed">
+		<bind source="Key" code="P"/>
+	</action>
+	<action name="Squad.Touch" layer="Squad" trigger="Pressed">
+		<bind source="Key" code="T"/>
+	</action>
+</InputMap>

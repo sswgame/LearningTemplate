@@ -6,7 +6,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Math/VectorTypes.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/World/Object/Component/Component.h"
@@ -17,6 +16,7 @@ namespace sw
 {
     class GameObject;
     class GameObjectManager;
+    struct float3;
 
     /**
      * @class LawPursuitComponent

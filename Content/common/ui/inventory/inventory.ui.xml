@@ -47,6 +47,15 @@
 						<ButtonWidget _name="ActDisassemble" _command="ActDisassemble">
 							<TextWidget _text="Disassemble" />
 						</ButtonWidget>
+						<ButtonWidget _name="ActNextForm" _command="ActNextForm">
+							<TextWidget _text="Next form" />
+						</ButtonWidget>
+						<ButtonWidget _name="ActEvolve" _command="ActEvolve">
+							<TextWidget _text="Evolve" />
+						</ButtonWidget>
+						<ButtonWidget _name="ActDevolve" _command="ActDevolve">
+							<TextWidget _text="Revert" />
+						</ButtonWidget>
 						<ButtonWidget _name="ActClose" _command="ActClose">
 							<TextWidget _text="Cancel" />
 						</ButtonWidget>

@@ -9,6 +9,7 @@
 #include "Engine/UI/Widgets/ButtonWidget.h"
 #include "Engine/UI/Widgets/ImageWidget.h"
 #include "Engine/UI/Widgets/ListViewWidget.h"
+#include "Engine/UI/Widgets/TextInputWidget.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 
 namespace sw
@@ -107,6 +108,21 @@ namespace sw
         ListViewWidget* const pRows = findListView( kRowsName );
         if ( pRows != nullptr )
             pRows->setItemCount( static_cast<uint32>( _listRow.size() ) ); // 줄 위젯은 그대로 두고 다시 잇는다
+    }
+
+    string RowPanelScreen::getInputText() const
+    {
+        const TextInputWidget* const pInput = getTree().findWidget<TextInputWidget>( hashed_string( kInputName ) );
+        return pInput != nullptr ? pInput->getText() : string{};
+    }
+
+    bool RowPanelScreen::setInputText( string_view text )
+    {
+        TextInputWidget* const pInput = getTree().findWidget<TextInputWidget>( hashed_string( kInputName ) );
+        if ( pInput == nullptr )
+            return false;
+        pInput->setText( text );
+        return true;
     }
 
     bool RowPanelScreen::onCommand( const hashed_string& command, Widget& source )

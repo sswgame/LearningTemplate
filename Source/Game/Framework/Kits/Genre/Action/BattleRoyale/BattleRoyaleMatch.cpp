@@ -419,8 +419,23 @@ namespace sw
 
     void BattleRoyaleMatch::dropSupply()
     {
+        float2 position{};
+        (void)_zone.pickPointInside( _random, position );
+        (void)callSupplyDrop( position ); // 시각을 적은 판은 `make` 가 전리품 카탈로그를 확인했다
+    }
+
+    float32 BattleRoyaleMatch::healPlayer( int32 player, float32 amount )
+    {
+        BattleRoyalePlayer* pPlayer = findPlayerMutable( player );
+        return pPlayer != nullptr ? pPlayer->_healthMachine.heal( amount ) : 0.0f;
+    }
+
+    bool BattleRoyaleMatch::callSupplyDrop( const float2& position )
+    {
+        if ( _pLootCatalog == nullptr )
+            return false;
         BattleRoyaleSupplyDrop drop;
-        (void)_zone.pickPointInside( _random, drop._position );
+        drop._position = position;
         (void)BattleRoyaleGroundItem::rollTableAt( *_pLootCatalog, _pCatalog->getSupplyDropSettings()._tableID.key(), drop._position, constant::invalid_index::kInt32, 1, _random, drop._listItem );
         _listSupplyDrop.push_back( drop );
         BattleRoyaleEvent event;
@@ -428,6 +443,7 @@ namespace sw
         event._value    = static_cast<int32>( _listSupplyDrop.size() ) - 1;
         event._position = drop._position;
         _eventBuffer.push( event );
+        return true;
     }
 
     void BattleRoyaleMatch::collectMatchEvents()

@@ -20,6 +20,10 @@
   <Data kind="minigame" owner="cardrun" asset="9a2e6d14c7b34f58a1e0d9c4b8f35a62"/>
   <Data kind="RunUpgradeCatalog" owner="nightswarm" asset="3b8e5f21a94c4d07b6c2e8f10d5a7349"/>
   <Data kind="minigame" owner="nightswarm" asset="a7d31c5e90f84b6c8e2a4f17d9c05b82"/>
+  <Data kind="SeaVoyageCatalog" owner="seavoyage" asset="4f7a2c9d1b8e4a35a6d0e92c8b5f1470"/>
+  <Data kind="minigame" owner="seavoyage" asset="6a0e9c27f5b14d83a27c4b90d1e83f65"/>
+  <Data kind="BossRaidCatalog" owner="emberkeep" asset="4f1c8a2b9d3e4c70a5b6e1f2087c9d34"/>
+  <Data kind="minigame" owner="emberkeep" asset="e5a07c3d94b14f28a6c2d8b1f5e39a47"/>
   <Data kind="minigame" owner="bombmission" asset="b4bb16c102d6e093eaae491ebbdc76cc"/>
   <Data kind="JRPGCatalog" owner="classicjrpg" asset="88fd79e4364c4ce9bc3b60ba874b33da"/>
   <Data kind="minigame" owner="classicjrpg" asset="00572bcfedee4f2eabd3c77f1b4c2542"/>
@@ -27,6 +31,7 @@
   <Data kind="minigame" owner="coopscavenger" asset="bd16db3ade924659a3d3f3889e107330"/>
   <Data kind="flags" owner="coopscavenger" asset="e70d93cc6551a451b6ebd55de4fcbb72"/>
   <Data kind="flags" owner="court" asset="06b6502efed3c3150f159e060bcd7d5d"/>
+  <Data kind="minigame" owner="courtcase" asset="eb52c46f9618735bf724aea15d0638f5"/>
   <Data kind="FighterCatalog" owner="fighting" asset="a125daf825f240b6a835de0e448f71b4"/>
   <Data kind="minigame" owner="fighting" asset="fe751b952dd04a80bea0a42147c22792"/>
   <Data kind="city" owner="frontiertown" asset="78f5b7d531117fa25596b595bcd1ae3d"/>

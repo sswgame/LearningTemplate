@@ -68,10 +68,13 @@ namespace sw
         ActEquip,
         ActSplit,
         ActDrop,
-        ActSocket,     ///< 메뉴를 열기 전에 집은 아이템을 이 장비의 첫 빈 어빌리티 칸에 끼운다
-        ActUnsocket,   ///< 마지막으로 채운 어빌리티 칸을 뺀다
-        ActEnhance,    ///< 한 단계 강화한다
-        ActDisassemble ///< 확인을 받고 분해한다
+        ActSocket,      ///< 메뉴를 열기 전에 집은 아이템을 이 장비의 첫 빈 어빌리티 칸에 끼운다
+        ActUnsocket,    ///< 마지막으로 채운 어빌리티 칸을 뺀다
+        ActEnhance,     ///< 한 단계 강화한다
+        ActDisassemble, ///< 확인을 받고 분해한다
+        ActNextForm,    ///< 진화 분기가 여럿이면 다음 분기를 고른다(고른 아이템 이름을 상태 줄에 보인다)
+        ActEvolve,      ///< 고른 분기로 진화한다. 메뉴를 닫으면 취소다
+        ActDevolve      ///< 진화 앞 아이템으로 되돌린다
     };
 
     /**
@@ -139,6 +142,8 @@ namespace sw
         static void onConfirmed( UISubsystem& ui, UIScreenHandle screen, InventoryCommand command, ConfirmDialogResult result );
         /** @brief 동작 메뉴의 끼우기 · 빼기 · 강화 · 분해 단추를 지금 대상에 맞춰 켜고 끕니다. */
         void enableWorkshopActions();
+        /** @brief 메뉴를 연 칸의 진화 분기 가운데 고른 것입니다. 진화할 수 없으면 빈 이름입니다. */
+        hashed_string findChosenForm() const;
 
     private:
         vector<InventorySlotWidget*>         _listSlotWidget; ///< 가방 칸 순서(트리가 소유)
@@ -149,6 +154,7 @@ namespace sw
         int32                                _heldSlot;       ///< 집은 칸(놓을 곳을 기다린다)
         int32                                _menuSlot;       ///< 동작 메뉴가 열린 칸
         int32                                _gemSlot;        ///< 메뉴를 열 때 집고 있던 칸(끼울 것). 없으면 `kNoSlot`
+        int32                                _formChoice;     ///< 고른 진화 분기 번호(`ActNextForm`)
         uint32                               _shownBagRevision;
         uint32                               _shownEquipmentRevision;
         DevCounter                           _commandCount; ///< 낸 명령 수(성공 · 실패 모두 — 감시 값)

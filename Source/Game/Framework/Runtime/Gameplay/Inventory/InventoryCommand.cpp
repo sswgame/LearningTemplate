@@ -90,6 +90,10 @@ namespace sw
             return ItemWorkshop::evaluateSocket( bag, equipment, _equipSlot, _toSlot, _fromSlot, _count );
         if ( _kind == InventoryCommandKind::Disassemble )
             return ItemWorkshop::evaluateDisassemble( bag, _fromSlot );
+        if ( _kind == InventoryCommandKind::Evolve )
+            return ItemWorkshop::evaluateEvolve( bag, equipment, _equipSlot, _toSlot, _itemID );
+        if ( _kind == InventoryCommandKind::Devolve )
+            return ItemWorkshop::evaluateDevolve( bag, equipment, _equipSlot, _toSlot );
         if ( Internal::isBagSlot( bag, _fromSlot ) == false )
             return InventoryCommandResult::InvalidSlot;
         const InventorySlot& from = bag.getSlot( _fromSlot );
@@ -138,6 +142,8 @@ namespace sw
             case InventoryCommandKind::Unsocket:
             case InventoryCommandKind::Enhance:
             case InventoryCommandKind::Disassemble:
+            case InventoryCommandKind::Evolve:
+            case InventoryCommandKind::Devolve:
             {
                 break; // 위에서 끝났다
             }
@@ -203,6 +209,14 @@ namespace sw
             {
                 return ItemWorkshop::disassemble( bag, _fromSlot );
             }
+            case InventoryCommandKind::Evolve:
+            {
+                return ItemWorkshop::evolve( bag, equipment, _equipSlot, _toSlot, _itemID );
+            }
+            case InventoryCommandKind::Devolve:
+            {
+                return ItemWorkshop::devolve( bag, equipment, _equipSlot, _toSlot );
+            }
             case InventoryCommandKind::SetCustomization:
             case InventoryCommandKind::PickUp:
             case InventoryCommandKind::Craft:
@@ -256,7 +270,7 @@ namespace sw
             *pName = hashed_string( string_view( reinterpret_cast<const utf8*>( nameBytes.data() ), nameBytes.size() ) );
         }
         loaded._value._number = reader.readFiniteFloat4();
-        if ( reader.hasFailed() || kind > static_cast<uint32>( InventoryCommandKind::Disassemble ) )
+        if ( reader.hasFailed() || kind > static_cast<uint32>( InventoryCommandKind::Devolve ) )
             return false;
         loaded._kind = static_cast<InventoryCommandKind>( kind );
         *this        = loaded;

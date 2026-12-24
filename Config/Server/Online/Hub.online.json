@@ -123,7 +123,28 @@
         },
         "social": {
             "_links": { "_maxFriend": 200, "_maxIncoming": 100, "_maxOutgoing": 100, "_maxBlocked": 500 },
-            "_guild": { "_maxMember": 100, "_maxApplication": 50, "_maxStorageGrant": 32, "_inviteLifetime": 604800000, "_applicationLifetime": 604800000 },
+            "_guild": {
+                "_maxMember": 100, "_maxApplication": 50, "_maxStorageGrant": 32, "_inviteLifetime": 604800000, "_applicationLifetime": 604800000,
+                "_minRecruitRole": "Officer", "_minAnnouncementRole": "Officer", "_minStorageRole": "Officer",
+                "_activity": {
+                    "_currency": "cur.gold", "_dailyDonationLimit": 1000, "_experiencePerCurrency": 1, "_checkInExperience": 50, "_checkInFunds": 20,
+                    "_questPeriod": 604800000, "_warDuration": 10000, "_baseProtection": 3600000, "_maxActiveBuff": 2, "_minBuffRole": "Officer", "_minWarRole": "Officer",
+                    "_listQuest": [
+                        { "_id": "donate_weekly", "_metric": "Donation", "_target": 50, "_experience": 50, "_funds": 30 },
+                        { "_id": "checkin_weekly", "_metric": "CheckIn", "_target": 3, "_experience": 200, "_funds": 100 }
+                    ],
+                    "_listBuff": [
+                        { "_id": "xp_boost", "_effect": "ExperienceBonus", "_percent": 10, "_cost": 50, "_minLevel": 1, "_duration": 86400000 },
+                        { "_id": "funds_boost", "_effect": "FundsBonus", "_percent": 10, "_cost": 100, "_minLevel": 2, "_duration": 86400000 },
+                        { "_id": "war_banner", "_effect": "WarScoreBonus", "_percent": 20, "_cost": 150, "_minLevel": 2, "_duration": 86400000 }
+                    ],
+                    "_listBase": [
+                        { "_id": "harbor", "_effect": "FundsBonus", "_percent": 10, "_cost": 50, "_minLevel": 1 },
+                        { "_id": "quarry", "_effect": "ExperienceBonus", "_percent": 10, "_cost": 200, "_minLevel": 2 }
+                    ]
+                }
+            },
+            "_listGuildLevelExperience": [100, 300, 700, 1500, 3000, 6000, 10000],
             "_expiredInviteTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 5000, "_maxDeletePerSweep": 1000 },
             "_expiredApplicationTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 5000, "_maxDeletePerSweep": 1000 }
         },

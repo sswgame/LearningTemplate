@@ -151,6 +151,74 @@ namespace sw
                 }
             }
 
+            /** @brief 셀 (@p x0, @p z0)-(@p x1, @p z1) 를 가운데 부채꼴로 넣습니다. 더 촘촘한 단과 맞닿는 변(@p bMidPoints, -x · +z · +x · -z 순)은 변의 중점을 넣어 틈(T 접합)을 없앱니다. */
+            static void appendStitchedCell( vector<MeshVertex>& outListVertex, float32 x0, float32 z0, float32 x1, float32 z1, const bool ( &bMidPoints )[4] )
+            {
+                const float32 midX = 0.5f * ( x0 + x1 );
+                const float32 midZ = 0.5f * ( z0 + z1 );
+                // `appendQuad` 와 같은 도는 방향: (x0,z0) → (x0,z1) → (x1,z1) → (x1,z0). 변마다 시작 모서리 뒤에 중점을 끼운다.
+                const float2 arrCorner[4] = {
+                    float2{x0, z0},
+                    float2{x0, z1},
+                    float2{x1, z1},
+                    float2{x1, z0}
+                };
+                const float2 arrMidPoint[4] = {
+                    float2{  x0, midZ},
+                    float2{midX,   z1},
+                    float2{  x1, midZ},
+                    float2{midX,   z0}
+                };
+                float2 arrLoop[8]{};
+                size_t loopCount = 0;
+                for ( size_t edge = 0; edge < 4; ++edge )
+                {
+                    arrLoop[loopCount++] = arrCorner[edge];
+                    if ( bMidPoints[edge] )
+                        arrLoop[loopCount++] = arrMidPoint[edge];
+                }
+                const MeshVertex center = makeVertex( float3{ midX, 0.0f, midZ }, float2{}, 0.0f, kOpenWaterDepth );
+                for ( size_t index = 0; index < loopCount; ++index )
+                {
+                    const float2& from = arrLoop[index];
+                    const float2& to   = arrLoop[( index + 1 ) % loopCount];
+                    outListVertex.push_back( center );
+                    outListVertex.push_back( makeVertex( float3{ from._x, 0.0f, from._y }, float2{}, 0.0f, kOpenWaterDepth ) );
+                    outListVertex.push_back( makeVertex( float3{ to._x, 0.0f, to._y }, float2{}, 0.0f, kOpenWaterDepth ) );
+                }
+            }
+
+            /**
+             * @brief 바다의 LOD 격자입니다(원점 중심, 단마다 셀과 반 변이 두 배). 안쪽 단이 덮는 셀은 비우고, 그 경계의 바깥 셀만 중점을 넣어 잇습니다.
+             * @details 지형 깊이를 굽지 않는다 — 시점을 따라 옮겨 다니는 메시라 한 자리의 깊이가 아니다. shortcut: 바다 해안선에는 거품이 없다. 해안 거품이 필요하면 지형 높이 텍스처를 셰이더가 읽는다.
+             */
+            static void makeOceanVertices( const WaterBodyComponent& water, vector<MeshVertex>& outListVertex )
+            {
+                const float32 cellSize   = water.getCellSize();
+                const float32 halfExtent = 0.5f * MathUtil::max( water.getSize()._x, water.getSize()._y );
+                const uint32  levelCount = WaterBodyComponent::computeOceanLevelCount( halfExtent, cellSize );
+                const int32   innerCells = static_cast<int32>( WaterBodyComponent::kOceanInnerHalfCells );
+                const int32   holeCells  = innerCells / 2; // 안쪽 단의 반 변을 이 단의 셀 수로
+                for ( uint32 level = 0; level < levelCount; ++level )
+                {
+                    const float32 cell   = cellSize * static_cast<float32>( 1u << level );
+                    const bool    bHole  = level > 0;
+                    const auto    isHole = [bHole, holeCells]( int32 x, int32 z )
+                    { return bHole && -holeCells <= x && x < holeCells && -holeCells <= z && z < holeCells; };
+                    for ( int32 z = -innerCells; z < innerCells; ++z )
+                    {
+                        for ( int32 x = -innerCells; x < innerCells; ++x )
+                        {
+                            if ( isHole( x, z ) )
+                                continue;
+                            const bool bMidPoints[4] = { isHole( x - 1, z ), isHole( x, z + 1 ), isHole( x + 1, z ), isHole( x, z - 1 ) };
+                            appendStitchedCell( outListVertex, static_cast<float32>( x ) * cell, static_cast<float32>( z ) * cell, static_cast<float32>( x + 1 ) * cell,
+                                                static_cast<float32>( z + 1 ) * cell, bMidPoints );
+                        }
+                    }
+                }
+            }
+
             /** @brief 강 띠 삼각형 정점입니다. 점이 둘 미만이면 비어 있습니다. */
             static void makeRiverVertices( const WaterBodyComponent& water, const float3& origin, const TerrainHeightfield* pTerrain, vector<MeshVertex>& outListVertex )
             {
@@ -245,6 +313,8 @@ namespace sw
         const bool         bRiver = water.getShape() == WaterBodyShape::River;
         if ( bRiver )
             Internal::makeRiverVertices( water, origin, pTerrain, listVertex );
+        else if ( water.getShape() == WaterBodyShape::Ocean )
+            Internal::makeOceanVertices( water, listVertex );
         else
             Internal::makeLakeVertices( water, origin, pTerrain, listVertex );
         if ( listVertex.empty() )

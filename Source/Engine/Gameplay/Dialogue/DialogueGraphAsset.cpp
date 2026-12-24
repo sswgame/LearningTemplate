@@ -219,6 +219,10 @@ namespace sw
             const bool              bBadID   = evidence._id.empty() || findEvidence( evidence._id ) != &evidence;
             if ( bBadID || evidence._listDescription.empty() )
                 context.addError( "Dialogue.EvidenceInvalid", "evidence %# needs a unique _id and at least one description", evidenceIndex );
+            const bool bHasDetail = evidence._detailTolerance > 0.0f;
+            const bool bRevision  = 0 < evidence._detailRevision && static_cast<size_t>( evidence._detailRevision ) < evidence._listDescription.size();
+            if ( bHasDetail && bRevision == false )
+                context.addError( "Dialogue.EvidenceDetailInvalid", "evidence %# has a hidden detail but no later description revision %#", evidenceIndex, evidence._detailRevision );
         }
         bool bHasStatement = false;
         for ( const DialogueAssetNode& node : _listNode )
@@ -226,9 +230,12 @@ namespace sw
             const bool bStatement  = node._type == DialogueAssetNodeKind::Statement;
             bHasStatement          = bHasStatement || bStatement;
             const bool bHasPresent = findLinkedNodeID( node._id, kPinOffsetPresent ).has_value();
-            const bool bBreakable  = node._evidence.empty() == false || node._conflictNode != 0;
+            const bool bHasTic     = node._tellTo > node._tellFrom;
+            const bool bBreakable  = node._evidence.empty() == false || node._conflictNode != 0 || bHasTic;
             if ( bStatement && bHasPresent != bBreakable )
-                context.addError( "Dialogue.StatementEvidence", "node %# needs both a Present link and _evidence or _conflictNode, or neither", node._id );
+                context.addError( "Dialogue.StatementEvidence", "node %# needs both a Present link and _evidence, _conflictNode or a tic, or neither", node._id );
+            if ( bHasTic && bStatement == false )
+                context.addError( "Dialogue.TicInvalid", "node %# has a tic but is not a Statement", node._id );
             if ( node._conflictNode != 0 )
             {
                 const DialogueAssetNode* pConflict = findNode( node._conflictNode );
