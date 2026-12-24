@@ -37,6 +37,8 @@ namespace sw
         : GameModeComponent{ owner }
         , _pCatalog{}
         , _world{}
+        , _fluid{}
+        , _fluidTimer{}
         , _autoPlay{}
         , _centerChunkX{ 0 }
         , _centerChunkZ{ 0 }
@@ -56,10 +58,12 @@ namespace sw
         GameModeComponent::onEndPlay();
     }
 
-    void VoxelGameModeComponent::updateGame( GameSeconds /*frameTime*/ )
+    void VoxelGameModeComponent::updateGame( GameSeconds frameTime )
     {
         // 상주 갱신은 몸 자리만 본다
         updateResidency();
+        if ( _fluidTimer.updateRepeat( frameTime, _fluidStep, true ) )
+            (void)_fluid.step( _world );
         SW_PROFILE_COUNT( "GT.VoxelWorld.residentChunks", _world.getResidentChunkCount() ); // 감사 K-12 전후 비교
         SW_PROFILE_COUNT( "GT.VoxelWorld.storedChunks", _world.getStoredChunkCount() );
     }
@@ -75,6 +79,31 @@ namespace sw
         return pManager != nullptr && _autoPlay.isStale( *pManager, findOn<PawnComponent>( _player ), isAutoPlayOn() );
     }
 
+    bool VoxelGameModeComponent::resolveFluidBlocks()
+    {
+        VoxelFluidBlocks blocks;
+        const auto       resolve = [this]( const CatalogKey<VoxelBlockDef>& key, VoxelBlockIndex& outBlock )
+        {
+            const optional<VoxelBlockIndex> index = _pCatalog->findBlockIndex( key.key() );
+            if ( index.has_value() == false )
+            {
+                SW_LOG_ERROR_ID( "VoxelGameMode.FluidBlockNotInCatalog", "[Voxel] fluid block '%#' is not in the block catalog", key.c_str() );
+                return false;
+            }
+            outBlock = *index;
+            return true;
+        };
+        if ( resolve( _terrain._waterBlock, blocks._water ) == false )
+            return false;
+        if ( _lavaBlock.empty() == false )
+        {
+            if ( resolve( _lavaBlock, blocks._lava ) == false || resolve( _lavaSolidBlock, blocks._lavaWaterResult ) == false )
+                return false;
+        }
+        _fluid.setBlocks( blocks );
+        return true;
+    }
+
     bool VoxelGameModeComponent::applyBlockEdit( const VoxelCoord& coord, VoxelBlockIndex block )
     {
         // 바뀐 청크와 경계면에 맞닿은 이웃 청크의 판 번호는 월드가 올립니다. 뷰가 그 번호를 보고 다시 메싱합니다.
@@ -82,6 +111,7 @@ namespace sw
             return false;
         // 놓은 모래는 그 자리에서, 파낸 자리 위의 모래는 빈 곳으로 내려앉는다.
         _world.dropFallingBlocks( coord._x, coord._y, coord._z );
+        _fluid.notifyEdit( coord );
         return true;
     }
 
@@ -124,6 +154,7 @@ namespace sw
         if ( io.isReading() && _pCatalog != nullptr )
             _world.relinkCatalog( *_pCatalog ); // 다시 읽힌 카탈로그면 새 판으로 읽는다(거절하면 베이스가 앞 판 바이트를 다시 읽는다)
         io.value( _world );
+        io.value( _fluid );
         io.end();
     }
 
@@ -161,6 +192,9 @@ namespace sw
                 return false;
             }
         }
+        if ( resolveFluidBlocks() == false )
+            return false;
+        _fluid.clear();
         // 지형은 청크를 올릴 때 생성한다(생성 훅). 처음에는 스폰 자리를 찾는 월드 가운데 둘레를 한 번에 올린다 — 몸을 놓기 전이다.
         _world.setChunkGenerator( VoxelTerrainRules::makeChunkGenerator( _terrain ) );
         _centerChunkX = VoxelWorld::toChunkCoord( _world.getSizeX() / 2 );

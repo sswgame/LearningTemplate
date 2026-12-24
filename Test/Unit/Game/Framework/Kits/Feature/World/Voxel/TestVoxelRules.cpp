@@ -8,6 +8,7 @@
 
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlockCatalog.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBody.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelFluid.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelHotbar.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelRayHit.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelTerrainRules.h"
@@ -1106,6 +1107,52 @@ SW_TEST_CASE( VoxelTerrainTest, BiomesAndCavesAreDeterministicAndStayDeep )
     SW_EXPECT_TRUE( desertCount > 0 );
     SW_EXPECT_TRUE( snowyCount > 0 );
     SW_EXPECT_TRUE( caveCount > 0 );
+}
+
+SW_TEST_CASE( VoxelFluidTest, WaterSpreadsToItsReachAndDriesWithoutASource )
+{
+    VoxelFixture rig;
+    rig.layFloor( 0 );
+    VoxelFluid fluid;
+    fluid.setBlocks( VoxelFluidBlocks{ rig._water, kVoxelAirBlock, kVoxelAirBlock } );
+    const VoxelCoord source{ 16, 1, 16 };
+    SW_REQUIRE_TRUE( rig._world.setBlock( source, rig._water ) );
+    fluid.notifyEdit( source );
+    for ( int32 step = 0; step < 16; ++step )
+    {
+        (void)fluid.step( rig._world );
+    }
+    SW_EXPECT_EQUAL( uint8( 7 ), fluid.getLevel( VoxelCoord{ 23, 1, 16 } ) );
+    SW_EXPECT_EQUAL( kVoxelAirBlock, rig._world.getBlock( 24, 1, 16 ) );
+
+    SW_REQUIRE_TRUE( rig._world.setBlock( source, kVoxelAirBlock ) );
+    fluid.notifyEdit( source );
+    for ( int32 step = 0; step < 64; ++step )
+    {
+        (void)fluid.step( rig._world );
+    }
+    SW_EXPECT_EQUAL( uint32( 0 ), fluid.getFlowingCellCount() );
+    SW_EXPECT_EQUAL( kVoxelAirBlock, rig._world.getBlock( 20, 1, 16 ) );
+}
+
+SW_TEST_CASE( VoxelFluidTest, LavaHardensNextToWaterAndFallsFirst )
+{
+    VoxelFixture          rig;
+    const VoxelBlockIndex lava = rig.addBlock( "lava", false, false );
+    rig.layFloor( 0 );
+    VoxelFluid fluid;
+    fluid.setBlocks( VoxelFluidBlocks{ rig._water, lava, rig._stone } );
+    SW_REQUIRE_TRUE( rig._world.setBlock( VoxelCoord{ 4, 3, 4 }, rig._water ) );
+    fluid.notifyEdit( VoxelCoord{ 4, 3, 4 } );
+    (void)fluid.step( rig._world );
+    SW_EXPECT_EQUAL( rig._water, rig._world.getBlock( 4, 2, 4 ) );
+    SW_EXPECT_EQUAL( kVoxelAirBlock, rig._world.getBlock( 5, 3, 4 ) ); // 떨어질 수 있으면 옆으로 번지지 않는다
+
+    SW_REQUIRE_TRUE( rig._world.setBlock( VoxelCoord{ 10, 1, 10 }, lava ) );
+    SW_REQUIRE_TRUE( rig._world.setBlock( VoxelCoord{ 11, 1, 10 }, rig._water ) );
+    fluid.notifyEdit( VoxelCoord{ 10, 1, 10 } );
+    (void)fluid.step( rig._world );
+    SW_EXPECT_EQUAL( rig._stone, rig._world.getBlock( 10, 1, 10 ) );
 }
 
 SW_TEST_FILE_END()

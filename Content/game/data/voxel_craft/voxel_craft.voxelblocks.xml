@@ -19,4 +19,5 @@
   <Block id="snow" name="Snow" tile="13" hardness="0.3"/>
   <Block id="coal_ore" name="Coal Ore" tile="14" hardness="2.0"/>
   <Block id="iron_ore" name="Iron Ore" tile="15" hardness="2.5"/>
+  <Block id="lava" name="Lava" tile="5" solid="false" opaque="false" breakable="false" color="1,0.35,0.05,1"/>
 </VoxelBlockCatalog>
