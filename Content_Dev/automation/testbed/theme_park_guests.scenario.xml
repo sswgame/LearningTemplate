@@ -23,6 +23,8 @@
 	<WaitUntil watch="Object.X" target="ParkGuest[0]" differsFrom="gateX" timeout="20"/>
 	<!-- 자동 건설이 첫 놀이기구를 짓는다. -->
 	<WaitUntil watch="Object.Exists" target="RideEntrance[0]" equals="1" timeout="30"/>
+	<!-- 손님 수치(기분)는 NeedSet 이 든다. 들어온 손님은 0.7 에서 시작해 떠날 선(0.15) 위에 있다. -->
+	<Expect watch="ThemePark.AverageHappiness" atLeast="0.15"/>
 	<Record watch="ThemePark.GuestCount"/>
 	<Pass/>
 </Scenario>

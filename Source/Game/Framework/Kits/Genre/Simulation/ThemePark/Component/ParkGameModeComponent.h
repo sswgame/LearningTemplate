@@ -78,6 +78,8 @@ namespace sw
         const ThemeParkSimulation& getSimulation() const { return _simulation; }
         FUNCTION( Watch = "ThemePark.GuestCount", Tooltip = "Guests in the park of the first park game mode" )
         uint32 getGuestCount() const { return _simulation.getGuestCount(); }
+        FUNCTION( Watch = "ThemePark.AverageHappiness", Tooltip = "Average happiness (0..1) of the guests in the first park game mode" )
+        float32 getAverageHappiness() const { return _simulation.getAverageHappiness(); }
         /** @brief 지금까지 난 놀이기구 고장 수입니다. */
         FUNCTION( Watch = "ThemePark.BreakdownCount", Tooltip = "Ride breakdowns so far in the first park game mode" )
         uint32                       getBreakdownCount() const;
