@@ -23,6 +23,7 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 #include "Foundation/Network/DevOnlineExtension.h"
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 
 namespace sw
 {
@@ -466,6 +467,9 @@ namespace sw
                 purchase._accountID  = accountID;
                 purchase._now        = now;
                 purchase._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( accountID ), call._idempotencyKey.getHigh(), call._idempotencyKey.getLow() );
+                // 추첨 난수는 서버가 만든다. 멱등 키로 정하면 클라이언트가 키를 골라 좋은 항목을 찾을 수 있다
+                const bool bRolled     = _settings._pRandomSource != nullptr && _settings._pRandomSource->fillRandomBytes( reinterpret_cast<uint8*>( &purchase._randomRoll ), static_cast<int32>( sizeof( purchase._randomRoll ) ) );
+                purchase._bRandomReady = bRolled ? SW_TRUE : SW_FALSE;
                 submitStoreCall<EconomyPurchaseReply>( callID, [pCurrencies, pOffers, purchase]( IServiceStoreConnection& connection, EconomyPurchaseReply& outReply )
                 { return EconomyStoreLogic::purchase( connection, *pCurrencies, *pOffers, purchase, outReply ); } );
                 return;

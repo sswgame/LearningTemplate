@@ -10,6 +10,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
 
 namespace sw
 {
@@ -41,8 +42,8 @@ namespace sw
                 return true;
             }
 
-            /** @brief 상품이 움직이는 자산(값 화폐 · 지급 자산)과 그 기대 변화(값은 음수)입니다. */
-            static bool collectExpectedChanges( const OfferDef& def, int32 count, vector<LedgerBalance>& outListChange )
+            /** @brief 상품이 움직이는 자산(값 화폐 · 지급 자산, 확률 상품이면 뽑힌 항목 @p pDrop)과 그 기대 변화(값은 음수)입니다. */
+            static bool collectExpectedChanges( const OfferDef& def, int32 count, const OfferDrop* pDrop, vector<LedgerBalance>& outListChange )
             {
                 outListChange.clear();
                 for ( const LedgerAssetAmount& price : def._listPrice )
@@ -54,16 +55,42 @@ namespace sw
                 }
                 for ( const LedgerAssetAmount& grant : def._listGrant )
                 {
-                    int64 total = 0;
-                    if ( multiplyInRange( grant._amount, count, total ) == false )
+                    if ( addGain( grant._assetID, grant._amount, count, outListChange ) == false )
                         return false;
-                    LedgerBalance* pSame = VectorUtil::findBy<&LedgerBalance::_assetID>( outListChange, grant._assetID );
-                    if ( pSame != nullptr )
-                        pSame->_amount += total; // 같은 자산을 내고 받는 상품(교환)은 순변화를 본다
-                    else
-                        outListChange.push_back( LedgerBalance{ grant._assetID, total, 0 } );
                 }
+                return pDrop == nullptr || addGain( pDrop->_assetID, pDrop->_amount, count, outListChange );
+            }
+
+            static bool addGain( const LedgerAssetID& assetID, int64 amount, int32 count, vector<LedgerBalance>& inoutListChange )
+            {
+                int64 total = 0;
+                if ( multiplyInRange( amount, count, total ) == false )
+                    return false;
+                LedgerBalance* pSame = VectorUtil::findBy<&LedgerBalance::_assetID>( inoutListChange, assetID );
+                if ( pSame != nullptr )
+                    pSame->_amount += total; // 같은 자산을 내고 받는 상품(교환)은 순변화를 본다
+                else
+                    inoutListChange.push_back( LedgerBalance{ assetID, total, 0 } );
                 return true;
+            }
+
+            /** @brief 성공 답의 잔액이 @p listChange 와 맞으면 true 입니다. */
+            static bool matchesReply( const OfferDef& def, const vector<LedgerBalance>& listChange, const vector<LedgerBalance>& listBefore, const EconomyPurchaseReply& reply )
+            {
+                for ( const LedgerBalance& after : reply._listBalance )
+                {
+                    const LedgerBalance* pChange  = VectorUtil::findBy<&LedgerBalance::_assetID>( listChange, after._assetID );
+                    const bool           bInRange = -LedgerConstant::kMaxAmount <= after._amount && after._amount <= LedgerConstant::kMaxAmount;
+                    if ( pChange == nullptr || bInRange == false )
+                        return false; // 이 상품과 무관한 자산 · 범위 밖 잔액
+                    if ( reply._bReplayed == SW_TRUE )
+                        continue; // 같은 키의 지난 답 — 그 사이 다른 변화가 있어 차이로 대조할 수 없다
+                    const LedgerBalance* pBefore = VectorUtil::findBy<&LedgerBalance::_assetID>( listBefore, after._assetID );
+                    if ( pBefore == nullptr || after._amount - pBefore->_amount != pChange->_amount )
+                        return false; // 값 · 수량만큼 움직이지 않았다
+                }
+                // 값 화폐가 답에 없으면 서버가 돈을 받았는지 모른다 — 대조할 수 없다.
+                return def._listPrice.empty() == false && VectorUtil::containsBy<&LedgerBalance::_assetID>( reply._listBalance, def._listPrice[0]._assetID );
             }
 
             /** @brief 서버에 보내지 않고 @p status 로 바로 답합니다(중복 누름 · 검사 실패). */
@@ -113,7 +140,8 @@ namespace sw
 
     bool EconomyShopPurchaseProvider::makeOffer( const OfferDef& def, ShopOffer& outOffer )
     {
-        const bool bOneVirtualPrice = def.isRealMoney() == false && def._listPrice.size() == 1 && def._listGrant.empty() == false;
+        const bool bHasReward       = def._listGrant.empty() == false || def.isRandom();
+        const bool bOneVirtualPrice = def.isRealMoney() == false && def._listPrice.size() == 1 && bHasReward;
         const bool bPriceInRange    = bOneVirtualPrice && 1 <= def._listPrice[0]._amount && def._listPrice[0]._amount <= LedgerConstant::kMaxAmount;
         if ( bPriceInRange == false || def._maxCountPerPurchase < 1 )
             return false;
@@ -124,6 +152,7 @@ namespace sw
         outOffer._unitPrice   = def._listPrice[0]._amount;
         outOffer._maxCount    = def._maxCountPerPurchase;
         outOffer._stock       = ShopOffer::kUnlimitedStock;
+        outOffer._oddsText    = def.makeOddsText(); // 확률 상품은 확인 창에 확률을 공시한다
         return true;
     }
 
@@ -169,11 +198,24 @@ namespace sw
         ShopOffer             checked{};
         int64                 total = 0;
         vector<LedgerBalance> listChange;
-        const bool            bValid = pDef != nullptr && makeOffer( *pDef, checked ) && checked.computeTotal( count, total ) && Internal::collectExpectedChanges( *pDef, count, listChange );
+        const bool            bValid = pDef != nullptr && makeOffer( *pDef, checked ) && checked.computeTotal( count, total ) && Internal::collectExpectedChanges( *pDef, count, nullptr, listChange );
         if ( bValid == false )
         {
             Internal::refuse( refused, ShopPurchaseStatus::Rejected, onFinished );
             return;
+        }
+        // 확률 상품은 연령 규칙(`commerce.lootbox`)이 꺼진 기기에서 팔지 않는다(확인하지 않은 나이는 막는다). 연령 기록은 기기에만 있어 서버는 모른다
+        static const hashed_string s_lootboxRule( "commerce.lootbox" );
+        if ( pDef->isRandom() && ContentRatingSubsystem::isAllowed( s_lootboxRule ) == false )
+        {
+            Internal::refuse( refused, ShopPurchaseStatus::AgeRestricted, onFinished );
+            return;
+        }
+        // 뽑힌 항목은 답을 받아야 알므로, 대조할 이전 잔액은 모든 항목의 자산을 담는다
+        for ( const OfferDrop& drop : pDef->_listDrop )
+        {
+            if ( VectorUtil::findBy<&LedgerBalance::_assetID>( listChange, drop._assetID ) == nullptr )
+                listChange.push_back( LedgerBalance{ drop._assetID, 0, 0 } );
         }
         _state->_listBefore.clear();
         for ( const LedgerBalance& change : listChange )
@@ -207,25 +249,16 @@ namespace sw
         const ShopPurchaseStatus status = Internal::toStatus( result._reply._result );
         if ( status != ShopPurchaseStatus::Succeeded )
             return status;
-        vector<LedgerBalance> listChange;
-        if ( Internal::collectExpectedChanges( def, count, listChange ) == false )
-            return ShopPurchaseStatus::Unverified;
-        for ( const LedgerBalance& after : result._reply._listBalance )
+        // 확률 상품은 항목 하나를 가정한 기대값 중 하나와 맞아야 한다(공시한 표 밖의 지급은 `Unverified`)
+        const size_t candidateCount = def.isRandom() ? def._listDrop.size() : size_t{ 1 };
+        for ( size_t index = 0; index < candidateCount; ++index )
         {
-            const LedgerBalance* pChange  = VectorUtil::findBy<&LedgerBalance::_assetID>( listChange, after._assetID );
-            const bool           bInRange = -LedgerConstant::kMaxAmount <= after._amount && after._amount <= LedgerConstant::kMaxAmount;
-            if ( pChange == nullptr || bInRange == false )
-                return ShopPurchaseStatus::Unverified; // 이 상품과 무관한 자산 · 범위 밖 잔액
-            if ( result._reply._bReplayed == SW_TRUE )
-                continue; // 같은 키의 지난 답 — 그 사이 다른 변화가 있어 차이로 대조할 수 없다
-            const LedgerBalance* pBefore = VectorUtil::findBy<&LedgerBalance::_assetID>( listBefore, after._assetID );
-            if ( pBefore == nullptr || after._amount - pBefore->_amount != pChange->_amount )
-                return ShopPurchaseStatus::Unverified; // 값 · 수량만큼 움직이지 않았다
+            vector<LedgerBalance> listChange;
+            const OfferDrop*      pDrop = def.isRandom() ? &def._listDrop[index] : nullptr;
+            if ( Internal::collectExpectedChanges( def, count, pDrop, listChange ) && Internal::matchesReply( def, listChange, listBefore, result._reply ) )
+                return ShopPurchaseStatus::Succeeded;
         }
-        // 값 화폐가 답에 없으면 서버가 돈을 받았는지 모른다 — 대조할 수 없다.
-        if ( def._listPrice.empty() || VectorUtil::containsBy<&LedgerBalance::_assetID>( result._reply._listBalance, def._listPrice[0]._assetID ) == false )
-            return ShopPurchaseStatus::Unverified;
-        return ShopPurchaseStatus::Succeeded;
+        return ShopPurchaseStatus::Unverified;
     }
 
     void EconomyShopPurchaseProvider::onReply( const weak_ptr<PurchaseState>& weakState, const OnlineResult<EconomyPurchaseReply>& result )

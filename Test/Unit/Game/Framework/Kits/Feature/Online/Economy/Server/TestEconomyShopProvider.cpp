@@ -47,6 +47,27 @@ namespace
     }
 } // namespace
 
+/** @brief [EconomyShopProviderTest] 확률 상품은 공시한 항목 중 하나가 는 답만 Succeeded 이고, 줄에 확률 글이 실린다 */
+SW_TEST_CASE( EconomyShopProviderTest, RandomOfferAcceptsOnlyADisclosedDrop )
+{
+    OfferDef def = makeGemOffer();
+    def._listGrant.clear();
+    def._maxCountPerPurchase = 1;
+    OfferDrop drop{};
+    drop._assetID = LedgerAssetID::parseOrEmpty( "cur.gem" );
+    drop._amount  = 1;
+    drop._weight  = 1;
+    def._listDrop.push_back( drop );
+    drop._assetID = LedgerAssetID::parseOrEmpty( "item.hat" );
+    def._listDrop.push_back( drop );
+
+    ShopOffer row{};
+    SW_REQUIRE_TRUE( EconomyShopPurchaseProvider::makeOffer( def, row ) );
+    SW_EXPECT_EQUAL( string( "cur.gem x1 50.0%, item.hat x1 50.0%" ), row._oddsText );
+    SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 1, makeBefore(), makeReply( { makeBalance( "cur.gold", 150 ), makeBalance( "cur.gem", 1 ) } ) ) == ShopPurchaseStatus::Succeeded );
+    SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 1, makeBefore(), makeReply( { makeBalance( "cur.gold", 150 ), makeBalance( "cur.wood", 1 ) } ) ) == ShopPurchaseStatus::Unverified );
+}
+
 /** @brief [EconomyShopProviderTest] 값 × 수만큼 줄고 지급 × 수만큼 는 성공 답만 Succeeded 다 */
 SW_TEST_CASE( EconomyShopProviderTest, SucceededOnlyWhenTheReplyMatchesTheOffer )
 {

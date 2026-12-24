@@ -61,6 +61,7 @@ namespace sw
     class CurrencyCatalog;
     class IAccountExternalLinks;
     class ItemCatalog;
+    class INetSecurityProvider;
     class AccountPresence;
     class ServiceStore;
     class MetricRegistry;
@@ -76,6 +77,7 @@ namespace sw
         const ItemCatalog*           _pItemCatalog{ nullptr };     ///< 상품이 주는 아이템을 대조한다(키트 설정 `_itemCatalog`). 없으면 아이템을 주는 상품 카탈로그를 받지 않는다
         ReceiptValidatorRegistry*    _pReceiptRegistry{ nullptr }; ///< 없으면 RedeemReceipt 는 ReceiptInvalid 로 끝난다
         ServiceScheduler*            _pScheduler{ nullptr };       ///< 필수. 원장 보존 검사를 예약한다. 없으면 기동 실패다
+        INetSecurityProvider*        _pRandomSource{ nullptr };    ///< 확률 상품 추첨의 보안 난수. 없으면 확률 상품 구매는 `kUnavailable` 이다
         AccountPresence*             _pPresence{ nullptr };        ///< 다른 서버에 붙은 계정에 잔액 변경 알림을 중계한다. 서버 한 대 구성(`OnlineServerTopology`)에서만 null 이다
         const IAccountExternalLinks* _pExternalLinks{ nullptr };   ///< 영수증 구매자를 외부 로그인으로 묶는 제공자(`ReceiptBuyerBinding::LinkedLogin`)가 있으면 필수다. 없으면 기동 실패다
         uint8                        _bAcceptSandboxReceipts{ SW_FALSE };

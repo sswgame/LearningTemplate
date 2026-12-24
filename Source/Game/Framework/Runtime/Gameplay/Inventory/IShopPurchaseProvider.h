@@ -39,6 +39,7 @@ namespace sw
         int64         _unitPrice{ 0 };
         int32         _maxCount{ 1 };            ///< 한 번에 살 수 있는 수
         int32         _stock{ kUnlimitedStock }; ///< 남은 재고
+        string        _oddsText{};               ///< 사기 전 확인 창에 함께 보일 확률 공시 글(확률 상품). 비면 없다
 
         /**
          * @brief @p count 개를 살 때의 합계를 @p outTotal 에 씁니다. 수량이 1 ~ `_maxCount` 밖이거나, 단가가 음수이거나, 곱이 int64 를 넘으면 false 입니다.

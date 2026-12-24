@@ -114,6 +114,8 @@ namespace sw
         REFLECT_BODY();
         PROPERTY( Min = 0 )
         int64 _count{ 0 };
+        PROPERTY()
+        int64 _periodIndex{ 0 }; ///< `_count` 를 센 한도 주기(`OfferDef::computeLimitPeriodIndex`). 평생 한도는 0 입니다
 
         ServiceRecordUnknownFields _unknownProperties{};
     };

@@ -3,8 +3,9 @@
  * @brief 상품(가격표)입니다. 형식은 `<OfferCatalog><Offer id="starter_pack" limit="1" maxCount="1" startMs="0" endMs="0"><Price asset="cur.gem" amount="100"/>
  *        <Grant asset="item.sword" amount="1"/><Grant asset="cur.gold" amount="500"/></Offer><Offer id="gem_100"><Product store="apple" id="com.x.gem100"/>
  *        <Grant asset="cur.gem_paid" amount="100"/></Offer></OfferCatalog>` 입니다.
- * @details 상품은 가격(`<Price>`, 화폐로 산다)과 스토어 상품(`<Product>`, 결제 영수증으로 받는다) 중 하나만 가진다. 지급은 하나 이상이다.
- *          `limit` 는 계정당 평생 구매 수이며 0이면 제한이 없다. `maxCount` 는 한 번에 살 수 있는 수이다.
+ * @details 상품은 가격(`<Price>`, 화폐로 산다)과 스토어 상품(`<Product>`, 결제 영수증으로 받는다) 중 하나만 가진다. 지급(`<Grant>`)이나 확률 항목(`<Drop weight>`)이 하나 이상이다.
+ *          확률 항목은 화폐 상품만 가지고 한 번에 하나만 산다(`maxCount` 1). `limit` 는 계정당 구매 수이며 0이면 제한이 없고, `period`(`Day` · `Week` · `Month`)가 있으면 주기마다 다시 센다.
+ *          `maxCount` 는 한 번에 살 수 있는 수이다.
  *          `startMs` 와 `endMs` 는 판매 기간이며 유닉스 밀리초이다. 0이면 열려 있고 끝은 열린 구간이다.
  */
 #pragma once
@@ -40,13 +41,37 @@ namespace sw
         PROPERTY( Name = "id", Required )
         string _productID{};
     };
+
+    /** @brief 구매 한도 `limit` 을 다시 세는 주기입니다(UTC). `None` 은 계정 평생입니다. 열거자 이름이 XML 값입니다. */
+    ENUM()
+    enum class OfferLimitPeriod : uint8
+    {
+        None = 0,
+        Day,
+        Week, ///< 월요일 0 시(UTC)에 바뀝니다
+        Month,
+        Count
+    };
+
+    /** @brief 확률 상품의 항목 하나입니다(`<Drop asset amount weight/>`). 구매마다 서버가 항목 하나를 가중치 비율로 뽑아 지급합니다. */
+    REFLECT()
+    struct OfferDrop
+    {
+        REFLECT_BODY();
+
+        LedgerAssetID _assetID{}; ///< `asset` 속성(원장 형식이라 읽기 코드가 손으로 읽습니다)
+        PROPERTY( Name = "amount", Required, Min = 1 )
+        int64 _amount{ 0 };
+        PROPERTY( Name = "weight", Required, Min = 1, Max = 1000000 )
+        int32 _weight{ 0 };
+    };
 } // namespace sw
 
 namespace sw
 {
     /** @brief 상품 하나입니다. */
     REFLECT()
-    struct OfferDef
+    struct SW_KIT_API OfferDef
     {
         REFLECT_BODY();
 
@@ -63,9 +88,22 @@ namespace sw
         int32 _limitPerAccount{ 0 };
         PROPERTY( Name = "maxCount", Min = 1 )
         int32 _maxCountPerPurchase{ 1 };
+        PROPERTY( Name = "period" )
+        OfferLimitPeriod  _limitPeriod{ OfferLimitPeriod::None };
+        vector<OfferDrop> _listDrop{}; ///< `<Drop>` 자식에서 읽는다. 있으면 확률 상품(한 번에 하나)입니다
 
         bool isRealMoney() const { return _listProduct.empty() == false; }
-        bool isOnSale( UnixMilliseconds now ) const { return now.isWithinPeriod( _start, _end ); } // 시작은 음수가 없어(`addOffer`) 0 이 곧 열린 시작이다
+        /** @brief 확률 상품이면 true 입니다. */
+        bool isRandom() const { return _listDrop.empty() == false; }
+        /** @brief 추첨 가중치의 합입니다. */
+        int64 computeTotalWeight() const;
+        /** @brief 가중치 굴림 @p roll 이 가리키는 항목입니다. 항목이 없으면 nullptr 입니다. 뽑기와 공시가 같은 표를 씁니다. */
+        const OfferDrop* pickDrop( uint64 roll ) const;
+        /** @brief 항목별 확률의 공시 글입니다(`cur.gem x1 90.0%, …`). 확률 상품이 아니면 비어 있습니다. */
+        string makeOddsText() const;
+        /** @brief @p now 가 속한 한도 주기의 번호입니다(`None` 이면 0). 번호가 바뀌면 산 수를 0 부터 다시 셉니다. */
+        int64 computeLimitPeriodIndex( UnixMilliseconds now ) const;
+        bool  isOnSale( UnixMilliseconds now ) const { return now.isWithinPeriod( _start, _end ); } // 시작은 음수가 없어(`addOffer`) 0 이 곧 열린 시작이다
     };
 } // namespace sw
 

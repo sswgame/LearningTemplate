@@ -51,7 +51,9 @@ namespace sw
         string           _journalKey{}; ///< `LedgerJournalKey::makeFromIdempotency( makeAccountScope( 계정 ), 멱등 키 )`
         uint64           _accountID{ 0 };
         UnixMilliseconds _now{};
+        uint64           _randomRoll{ 0 }; ///< 확률 상품의 추첨 굴림. 서비스가 보안 난수로 채운다(클라이언트 값이 아니다)
         int32            _count{ 1 };
+        uint8            _bRandomReady{ SW_FALSE }; ///< 난수를 채웠다. 거짓이면 확률 상품은 `kUnavailable` 이다
     };
 } // namespace sw
 

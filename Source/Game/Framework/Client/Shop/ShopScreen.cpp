@@ -104,8 +104,13 @@ namespace sw
             return true;
         }
         ConfirmDialogDesc desc{};
-        desc._title               = SW_LOCKEYREF( "Shop", "ConfirmTitle" );
-        desc._message             = SW_LOCALIZED_MESSAGE( "Shop", "ConfirmMessage" ).addKey( "item", offer._displayName ).addInteger( "price", total ).addKey( "currency", offer._currency.c_str() ).str();
+        desc._title   = SW_LOCKEYREF( "Shop", "ConfirmTitle" );
+        desc._message = SW_LOCALIZED_MESSAGE( "Shop", "ConfirmMessage" ).addKey( "item", offer._displayName ).addInteger( "price", total ).addKey( "currency", offer._currency.c_str() ).str();
+        if ( offer._oddsText.empty() == false )
+        {
+            desc._message = LocalizedMessage::join( "\n", vector<string>{ desc._message, offer._oddsText } );
+            SW_LOG_INFO_ID( "ShopScreen.OddsDisclosed", "Shop: '%#' shows its odds before purchase: %#", offer._offerID.c_str(), offer._oddsText.c_str() );
+        }
         desc._acceptText          = SW_LOCKEYREF( "Shop", "ConfirmAccept" );
         desc._cancelText          = SW_LOCKEYREF( "Shop", "ConfirmCancel" );
         const UIScreenHandle shop = getHandle();
