@@ -15,7 +15,8 @@
 	<Expect watch="City.UtilityShortages" equals="0"/> <!-- 사는 집이 없어 모자란 망도 없다 -->
 	<Action name="Nile.PrevTool"/>
 	<WaitUntil watch="City.Tool" atLeast="1" timeoutFrames="10"/>
-	<MousePosition x="0.3" y="0.5"/>
+	<!-- 화면 가운데 칸은 nile_city_control 이 도로를 까는 빈 칸이다. -->
+	<MousePosition x="0.5" y="0.5"/>
 	<WaitUntil watch="City.CursorCellX" atLeast="0" timeoutFrames="10"/>
 	<Tap slot="Mouse.Left" hold="1"/>
 	<WaitUntil watch="City.ZonedTiles" atLeast="1" timeoutFrames="10"/>
