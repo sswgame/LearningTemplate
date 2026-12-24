@@ -4,6 +4,7 @@
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트, 엔진 시계 · 렌더를 모른다)을 들고 씬과 잇는다. 입력 · 모습 · HUD 는 클라이언트 모듈
  *          (`Game_Client_MechArena` 의 `MechArenaViewComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          조종사 번호는 플레이어(0) → 동료 → 적 순서다. 기체는 게임 기능이 건 `MechCatalog`, 무기 · 탄은 게임 범위의 `WeaponCatalog` · `ProjectileCatalog`, 근접 기술은 씬이 가리키는 `MoveCatalog` 다.
+ *          씬이 개발 트리(`_hangarTreePath`)를 걸면 플레이어 덱은 개발한 기체만 출격하고, 판이 끝날 때 개발 포인트를 받는다(`MechHangar`). 소유는 플랫폼 클라우드 저장에 남는다.
  *          판이 끝나면 `_resultHold` 뒤 미니게임을 끝낸다(디렉터 계약 ③) — 이기면 결과 값 `money`(`_winReward`). 자동 플레이면 플레이어도 컴퓨터가 쥔다.
  *          장르 완결 루프 시나리오: `dev/automation/mech_arena/mech_arena_slice.scenario.xml`.
  */
@@ -26,6 +27,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/MechArena/MechArenaSimulation.h"
 #include "Game/Framework/Kits/Genre/Action/MechArena/MechCatalog.h"
+#include "Game/Framework/Kits/Genre/Action/MechArena/MechHangar.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
@@ -87,6 +89,8 @@ namespace sw
         [[nodiscard]] bool submitPlayerInput( const MechInput& input );
         /** @brief 격추되어 리스폰을 기다리는 플레이어의 다음 기체를 덱의 다음 슬롯으로 바꿉니다. 격추되지 않았거나 덱이 하나거나 팀 게이지가 모자라면 false 입니다. */
         [[nodiscard]] bool requestNextMech();
+        /** @brief 개발 트리에서 다음 기체를 포인트로 개발해 저장합니다. 출격 목록에는 다음 판부터 든다. 트리가 없거나 개발할 수 있는 기체가 없으면 false 입니다. */
+        [[nodiscard]] bool developNextMech();
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 판이 열렸고 끝나지 않아 입력 명령을 받으면 true 입니다. */
@@ -117,6 +121,10 @@ namespace sw
             return _world.transform( []( const MechArenaSimulation& world )
             { return world.isMatchEnded() ? 1 : 0; } );
         }
+        FUNCTION( Watch = "MechArena.DevelopPoints", Tooltip = "Unspent development points of the hangar" )
+        int32 getDevelopPoints() const { return _hangar.getPoints(); }
+        FUNCTION( Watch = "MechArena.SortieCount", Tooltip = "Mechs of the player deck that sortie in this match (owned ones)" )
+        int32 getSortieCount() const { return static_cast<int32>( _listSortie.size() ); }
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -140,6 +148,9 @@ namespace sw
         /** @brief 판의 알림 @p event 의 소리입니다 — 특수기는 슬롯, 근접은 기술 표, 나머지는 알림마다 하나다. 없으면 빈 이름입니다. */
         hashed_string findEventSound( const MechArenaEvent& event ) const;
         void          settle();
+        /** @brief 개발 트리와 저장된 소유를 열고 이번 판의 출격 목록을 정합니다. 트리를 걸지 않은 씬은 덱 전부가 출격합니다. 걸었는데 못 읽으면 false 입니다. */
+        [[nodiscard]] bool openHangar();
+        void               saveHangar() const;
 
     private:
         PROPERTY( Category = "Match", DisplayName = "Rules", Tooltip = "Match rules (seconds, meters)" )
@@ -150,6 +161,14 @@ namespace sw
         vector<CatalogKey<MechDef>> _listPlayerMech{};
         PROPERTY( Category = "Player", DisplayName = "Player Skills", Tooltip = "Skill ids (catalog) the player equips" )
         vector<CatalogKey<MechSkillDef>> _listPlayerSkill{};
+        PROPERTY( Category = "Hangar", DisplayName = "Development Tree File", Tooltip = "Skill tree catalog whose skill ids are mech ids; empty = the whole deck is owned" )
+        AssetRef<SkillTreeCatalog> _hangarTreePath;
+        PROPERTY( Category = "Hangar", DisplayName = "Development Tree", Tooltip = "Tree id inside the development tree file" )
+        hashed_string _hangarTreeID{};
+        PROPERTY( Category = "Hangar", DisplayName = "Points For Win", Tooltip = "Development points for a won match", Min = 0 )
+        int32 _developPointsWin{ 100 };
+        PROPERTY( Category = "Hangar", DisplayName = "Points For Loss", Tooltip = "Development points for a lost or drawn match", Min = 0 )
+        int32 _developPointsLoss{ 50 };
         PROPERTY( Category = "Player", DisplayName = "Player Spawn", Units = m )
         float3 _playerSpawn{ 0.0f, 0.0f, 0.0f };
         PROPERTY( Category = "Teams", DisplayName = "Allies", Tooltip = "Mech and spawn of each computer pilot on the player's team" )
@@ -171,10 +190,13 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "MechArenaEventKind Sounds", Tooltip = "Sound event per MechArenaEventKind; an empty value is silent (every key must be written)" )
         EnumArray<MechArenaEventKind, hashed_string> _arrEventSound;
 
-        BoundAssetRef<MechCatalog>       _pMechs;
-        BoundAssetRef<WeaponCatalog>     _pWeapons;
-        BoundAssetRef<ProjectileCatalog> _pProjectiles;
-        BoundAssetRef<MoveCatalog>       _pMoves;
+        BoundAssetRef<MechCatalog>         _pMechs;
+        BoundAssetRef<WeaponCatalog>       _pWeapons;
+        BoundAssetRef<ProjectileCatalog>   _pProjectiles;
+        BoundAssetRef<MoveCatalog>         _pMoves;
+        shared_ptr<const SkillTreeCatalog> _pHangarCatalog; ///< `_hangar` 가 가리키는 트리의 주인
+        MechHangar                         _hangar;
+        vector<hashed_string>              _listSortie; ///< 판을 열 때 정한 출격 덱. 판 상태는 덱을 기체 id 로 따로 싣는다
         PROPERTY( CustomState )
         optional<MechArenaSimulation> _world; ///< 열린 판만 있다. 읽을 때는 같은 설정 · 카탈로그로 다시 연 판에 읽는다(`valueMade`)
         PROPERTY( RuntimeState )

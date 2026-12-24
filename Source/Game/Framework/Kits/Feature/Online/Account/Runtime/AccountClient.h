@@ -101,6 +101,7 @@ namespace sw
         // OnlineClientService
         void onClientReady( OnlineServiceClient& client ) override;
         void onClientDisconnected( OnlineServiceClient& client ) override;
+        void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {} // 바뀜을 알리는 쪽이다 — 앞 계정의 값은 새 승인이 덮는다
 
     private:
         /** @brief 재접속을 보냅니다. 세션 요청 보류를 먼저 건다 — 응답(`finishResume`)이 푼다. */

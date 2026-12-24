@@ -9,7 +9,9 @@
 	<Horse id="morgan" health="110" stamina="100" speed="1.0" courage="0.6" gallopDrain="14" coreDrain="2" gallopCoreDrain="6" healthRegenRatio="0.02" healthRegenDelay="3" staminaRegenRatio="0.1" staminaRegenDelay="1" exhaustRatio="0.25"/>
 	<Horse id="mustang" health="90" stamina="80" speed="1.1" courage="0.4" gallopDrain="18" coreDrain="2" gallopCoreDrain="8" healthRegenRatio="0.02" healthRegenDelay="3" staminaRegenRatio="0.1" staminaRegenDelay="1" exhaustRatio="0.25"/>
 	<Crime id="theft" reportTime="1" bounty="25" wanted="1" reputation="-20"/>
-	<Region id="frontier" wantedCooldown="2" disguiseScale="2" maskedBountyScale="0.5" bountyDecayPerDay="1" maxWanted="3"/>
+	<Crime id="vandalism" reportTime="1" bounty="5" wanted="1" reputation="-5"/>
+	<Crime id="jailbreak" reportTime="1" bounty="30" wanted="2" reputation="0"/>
+	<Region id="frontier" wantedCooldown="2" disguiseScale="2" maskedBountyScale="0.5" bountyDecayPerDay="1" maxWanted="3" bountyPerJailDay="25" bailScale="1" escapeCrime="jailbreak"/>
 	<Pursuit level="1" name="Search" lawmen="2"/>
 	<Pursuit level="2" name="Posse" lawmen="3" shootOnSight="true"/>
 	<Pursuit level="3" name="Bounty Hunters" lawmen="4" shootOnSight="true" bountyHunter="true"/>

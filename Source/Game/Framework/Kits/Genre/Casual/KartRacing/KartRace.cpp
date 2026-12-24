@@ -65,6 +65,7 @@ namespace sw
                 io.value( kart._lastBoostPad );
                 io.flag( kart._bFinished );
                 io.flag( kart._bWrongWay );
+                io.flag( kart._bEliminated );
                 if ( io.isWriting() )
                     return;
                 io.check( 0 <= kart._place && kart._place <= racerCount && 0 <= kart._finishPlace && kart._finishPlace <= racerCount );
@@ -192,8 +193,11 @@ namespace sw
         _countdown.clear();
         _bestLapTime.reset();
         _firstFinishStep.reset();
-        _finishedCount = 0;
-        _phase         = MatchPhase::Waiting;
+        _finishedCount   = 0;
+        _eliminatedCount = 0;
+        _knockoutPerCut  = 0;
+        _knockoutStage   = 0;
+        _phase           = MatchPhase::Waiting;
         if ( _items.has_value() == false )
             return true;
         // 뽑기 표와 아이템은 다른 파일이라 여기서 대조한다. 날거나 놓이는 아이템은 탄 정의가 운동을 정한다. 없는 탄은 여기서 한 번 알리고, 그 아이템은 써도 나가지 않는다(`useItem`).
@@ -529,6 +533,15 @@ namespace sw
             }
         }
         kart._progress = computeProgress( kart );
+        // 진행값을 갱신한 뒤에 정한다(뒤 차를 진행값으로 가른다). 바퀴 · 체크포인트를 방금 넘지 않았으면 같은 단계라 아무 일도 없다.
+        applyKnockout( computeKnockoutStage( kart ) );
+    }
+
+    int32 KartRace::computeKnockoutStage( const KartRacer& kart ) const
+    {
+        if ( _pTrack->getDef()._bCheckpointKnockout == false )
+            return kart._lap - 1;
+        return ( kart._lap - 1 ) * ( _pTrack->getCheckpointCount() + 1 ) + kart._nextCheckpoint;
     }
 
     void KartRace::finishLap( int32 racer )
@@ -559,6 +572,56 @@ namespace sw
         }
         if ( kart._lap == _pTrack->getLapCount() )
             pushEvent( KartRaceEvent::Kind::FinalLap, racer, nullopt, kart._lap, getRaceTime() );
+    }
+
+    bool KartRace::setKnockoutPerCut( int32 countPerCut )
+    {
+        const bool bBeforeStart = _phase == MatchPhase::Waiting || _phase == MatchPhase::Warmup;
+        if ( bBeforeStart == false || countPerCut < 0 )
+            return false;
+        _knockoutPerCut = countPerCut;
+        return true;
+    }
+
+    void KartRace::applyKnockout( int32 completedStage )
+    {
+        const int32 stagesPerLap = _pTrack->getDef()._bCheckpointKnockout ? _pTrack->getCheckpointCount() + 1 : 1;
+        // 마지막 단계(결승)는 탈락이 아니라 순위로 끝낸다.
+        const bool bNewStage = _knockoutStage < completedStage && completedStage < _pTrack->getLapCount() * stagesPerLap;
+        if ( _knockoutPerCut <= 0 || bNewStage == false )
+            return;
+        const int32 racerCount = static_cast<int32>( _listRacer.size() );
+        const int32 survivors  = MathUtil::max( 1, racerCount - _knockoutPerCut * completedStage );
+        int32       passed     = 0;
+        for ( const KartRacer& kart : _listRacer )
+        {
+            if ( kart._bEliminated == SW_FALSE && computeKnockoutStage( kart ) >= completedStage )
+                ++passed;
+        }
+        if ( passed < survivors )
+            return;
+        _knockoutStage = completedStage;
+        // 처진 차를 뒤부터 꼴찌 순위에 채운다. 진행값이 같으면 번호가 큰 차가 뒤다(결정적).
+        for ( ;; )
+        {
+            optional<int32> last;
+            for ( int32 racer = 0; racer < racerCount; ++racer )
+            {
+                const KartRacer& kart = _listRacer[static_cast<size_t>( racer )];
+                if ( kart._bFinished == SW_TRUE || computeKnockoutStage( kart ) >= completedStage )
+                    continue;
+                if ( last.has_value() == false || kart._progress <= _listRacer[static_cast<size_t>( *last )]._progress )
+                    last = racer;
+            }
+            if ( last.has_value() == false )
+                break;
+            KartRacer& kart   = _listRacer[static_cast<size_t>( *last )];
+            kart._bFinished   = SW_TRUE;
+            kart._bEliminated = SW_TRUE;
+            kart._finishPlace = racerCount - _eliminatedCount;
+            ++_eliminatedCount;
+            pushEvent( KartRaceEvent::Kind::Finished, *last, nullopt, kart._finishPlace, getRaceTime() );
+        }
     }
 
     void KartRace::finishRacer( int32 racer )
@@ -832,6 +895,9 @@ namespace sw
         {
             const KartRacer& left  = _listRacer[static_cast<size_t>( lhs )];
             const KartRacer& right = _listRacer[static_cast<size_t>( rhs )];
+            // 탈락한 차는 달리는 차 뒤다(순위는 이미 꼴찌부터 정해졌다).
+            if ( left._bEliminated != right._bEliminated )
+                return right._bEliminated == SW_TRUE;
             if ( left._finishPlace > 0 || right._finishPlace > 0 )
             {
                 if ( left._finishPlace > 0 && right._finishPlace > 0 )
@@ -894,7 +960,7 @@ namespace sw
     {
         if ( _phase != MatchPhase::InProgress )
             return;
-        const bool bAllFinished = _finishedCount >= static_cast<int32>( _listRacer.size() );
+        const bool bAllFinished = getFinishedCount() >= static_cast<int32>( _listRacer.size() );
         const bool bTimedOut    = _firstFinishStep.has_value() && _raceStep.getElapsedSince( *_firstFinishStep, StepSeconds{ _settings._step } ).count() >= _settings._finishTimeout.toSecondsFloat32();
         if ( bAllFinished == false && bTimedOut == false )
             return;
@@ -971,7 +1037,7 @@ namespace sw
         {
             // 첫 결승이 경기 걸음보다 뒤면 시한 셈이 멈춘다. 순위 · 들어온 수의 상한은 차 수가 정한다.
             io.check( _listItemBoxTimer.size() == savedBoxCount && ( _listPlaceOrder.empty() || _listPlaceOrder.size() == static_cast<size_t>( racerCount ) ) &&
-                      ( _firstFinishStep.has_value() == false || *_firstFinishStep <= _raceStep ) && _finishedCount <= racerCount );
+                      ( _firstFinishStep.has_value() == false || *_firstFinishStep <= _raceStep ) && getFinishedCount() <= racerCount );
             for ( const int32 racer : _listPlaceOrder )
             {
                 io.check( racer < racerCount );

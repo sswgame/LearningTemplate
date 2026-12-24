@@ -1,0 +1,249 @@
+#include "pch.h"
+
+#include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.h"
+
+#include "Core/Base/Constants.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
+
+#include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCatalog.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct ActionRogueRunInternal
+        {
+            static constexpr int32 kBoonCount = 3;
+
+            static constexpr const utf8* kStartChoiceID = "start";
+            static constexpr const utf8* kStatHealth    = "health";
+            static constexpr const utf8* kStatMana      = "mana";
+            static constexpr const utf8* kStatTaken     = "taken";
+            static constexpr const utf8* kStatGold      = "gold";
+        };
+    } // namespace
+
+    void ActionRogueRun::serializeState( StateIO& io )
+    {
+        io.reflected( *this );
+    }
+
+    void ActionRogueRun::initialize( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, uint32 seed )
+    {
+        *this = ActionRogueRun{};
+        _random.setSeed( seed );
+        _health = def._health;
+        _mana   = def._mana;
+        openPrepare( upgrades );
+    }
+
+    bool ActionRogueRun::choose( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, int32 slot )
+    {
+        if ( slot < 0 || slot >= static_cast<int32>( _listChoice.size() ) )
+            return false;
+        const hashed_string id = _listChoice[static_cast<size_t>( slot )];
+        switch ( _phase )
+        {
+            case ActionRoguePhase::Prepare:
+            {
+                if ( slot == kStartSlot )
+                {
+                    startRun( def, upgrades );
+                    return _phase == ActionRoguePhase::Path;
+                }
+                return _permanent.buy( upgrades, id, _gold );
+            }
+            case ActionRoguePhase::Path:
+            {
+                vector<int32> listNode;
+                _map.collectChoices( listNode );
+                if ( slot >= static_cast<int32>( listNode.size() ) || _map.moveTo( listNode[static_cast<size_t>( slot )] ) == false )
+                    return false;
+                _listChoice.clear();
+                _phase = ActionRoguePhase::Room;
+                return true;
+            }
+            case ActionRoguePhase::Boon:
+            {
+                if ( _build.take( upgrades, id ) == false )
+                    return false;
+                _health = MathUtil::min( _health, getMaxHealth( def, upgrades ) );
+                _mana   = MathUtil::min( _mana, getMaxMana( def, upgrades ) );
+                openPath();
+                return true;
+            }
+            case ActionRoguePhase::Room:
+            case ActionRoguePhase::Won:
+            {
+                break;
+            }
+        }
+        return false;
+    }
+
+    void ActionRogueRun::startRun( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
+    {
+        const uint32 mapSeed = _random.nextUint() | 1u; // 지도 시드는 0 이 아니어야 한다
+        const bool   bPools  = def._listCombo.empty() == false && def._listSpell.empty() == false;
+        if ( bPools == false || _map.generate( def.buildMapRules(), mapSeed ) == false )
+            return; // 준비 단계에 남는다. 까닭은 지도 · 카탈로그 읽기가 남긴다
+        _build.clear();
+        _comboID = def._listCombo[static_cast<size_t>( _random.nextInt( 0, static_cast<int32>( def._listCombo.size() ) - 1 ) )];
+        _spellID = def._listSpell[static_cast<size_t>( _random.nextInt( 0, static_cast<int32>( def._listSpell.size() ) - 1 ) )];
+        _health  = getMaxHealth( def, upgrades );
+        _mana    = getMaxMana( def, upgrades );
+        ++_runCount;
+        openPath();
+    }
+
+    void ActionRogueRun::openPrepare( const RunUpgradeCatalog& upgrades )
+    {
+        _phase = ActionRoguePhase::Prepare;
+        _listChoice.clear();
+        _listChoice.push_back( hashed_string( ActionRogueRunInternal::kStartChoiceID ) );
+        for ( const RunUpgradeDef& upgrade : upgrades.getAll() )
+        {
+            if ( upgrade._kind == RunUpgradeKind::Permanent )
+                _listChoice.push_back( upgrade._id );
+        }
+    }
+
+    void ActionRogueRun::openPath()
+    {
+        _phase = ActionRoguePhase::Path;
+        _listChoice.clear();
+        vector<int32> listNode;
+        _map.collectChoices( listNode );
+        for ( const int32 nodeIndex : listNode )
+        {
+            const RunNode* pNode = _map.findNode( nodeIndex );
+            _listChoice.push_back( pNode != nullptr ? pNode->_kind : hashed_string{} );
+        }
+    }
+
+    void ActionRogueRun::clearRoom( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
+    {
+        if ( _phase != ActionRoguePhase::Room )
+            return;
+        _gold += def._gold + getBonus( upgrades, hashed_string( ActionRogueRunInternal::kStatGold ) );
+        _build.clearRoom();
+        if ( _map.isFinished() )
+        {
+            _listChoice.clear();
+            _phase = ActionRoguePhase::Won;
+            return;
+        }
+        _build.roll( upgrades, RunBuild::makeMask( RunUpgradeKind::Boon ), ActionRogueRunInternal::kBoonCount, _random, _listChoice );
+        if ( _listChoice.empty() )
+            openPath();
+        else
+            _phase = ActionRoguePhase::Boon;
+    }
+
+    void ActionRogueRun::fail( const RunUpgradeCatalog& upgrades )
+    {
+        _build.clear();
+        openPrepare( upgrades );
+    }
+
+    void ActionRogueRun::hurt( const RunUpgradeCatalog& upgrades, int32 damage )
+    {
+        (void)DepletingValue::take( _health, MathUtil::max( 0, damage + getBonus( upgrades, hashed_string( ActionRogueRunInternal::kStatTaken ) ) ) );
+    }
+
+    bool ActionRogueRun::spendMana( int32 cost )
+    {
+        if ( _mana < cost )
+            return false;
+        _mana -= cost;
+        return true;
+    }
+
+    void ActionRogueRun::gainMana( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
+    {
+        _mana = MathUtil::min( _mana + def._manaPerKill, getMaxMana( def, upgrades ) );
+    }
+
+    int32 ActionRogueRun::getBonus( const RunUpgradeCatalog& upgrades, const hashed_string& stat ) const
+    {
+        StatBlock stats;
+        _permanent.computeStats( upgrades, stats );
+        _build.computeStats( upgrades, stats );
+        return static_cast<int32>( stats.getValue( stat ) );
+    }
+
+    int32 ActionRogueRun::getMaxHealth( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades ) const
+    {
+        return MathUtil::max( 1, def._health + getBonus( upgrades, hashed_string( ActionRogueRunInternal::kStatHealth ) ) );
+    }
+
+    int32 ActionRogueRun::getMaxMana( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades ) const
+    {
+        return MathUtil::max( 0, def._mana + getBonus( upgrades, hashed_string( ActionRogueRunInternal::kStatMana ) ) );
+    }
+
+    void ActionRogueRun::describeChoices( const RunUpgradeCatalog& upgrades, vector<string>& outListText ) const
+    {
+        outListText.clear();
+        for ( const hashed_string& choice : _listChoice )
+        {
+            const RunUpgradeDef* pDef = _phase == ActionRoguePhase::Path ? nullptr : upgrades.find( choice );
+            if ( pDef == nullptr )
+            {
+                outListText.push_back( string( choice.c_str() ) );
+                continue;
+            }
+            StringBuilder<constant::buffer::kMax128> builder;
+            if ( pDef->_kind == RunUpgradeKind::Permanent )
+                builder.appendFormat( "%# (%# gold)", pDef->_name.c_str(), pDef->_price );
+            else if ( pDef->_curseRooms > 0 )
+                builder.appendFormat( "%# (cursed for %# rooms)", pDef->_name.c_str(), pDef->_curseRooms );
+            else
+                builder.appendFormat( "%#", pDef->_name.c_str() );
+            outListText.push_back( string( builder.view() ) );
+        }
+    }
+
+    hashed_string ActionRogueRun::getRoomKind() const
+    {
+        const RunNode* pNode = _map.findNode( _map.getCurrent() );
+        return pNode != nullptr ? pNode->_kind : hashed_string{};
+    }
+
+    int32 ActionRogueRun::getRoomVariant() const
+    {
+        const RunNode* pNode = _map.findNode( _map.getCurrent() );
+        return pNode != nullptr ? pNode->_floor + pNode->_column : 0;
+    }
+
+    void ActionRogueRun::findSpellTargets( const ActionSpellDef& spell, const float2& origin, int32 facing, float32 height, const vector<float2>& listPosition, vector<int32>& outListIndex )
+    {
+        outListIndex.clear();
+        optional<int32> nearest;
+        float32         nearestDistance = spell._range;
+        for ( size_t index = 0; index < listPosition.size(); ++index )
+        {
+            const float2& position = listPosition[index];
+            const float32 distance = float2::getDistance( origin, position );
+            if ( distance > spell._range )
+                continue;
+            if ( spell._kind == ActionSpellKind::Nova )
+            {
+                outListIndex.push_back( static_cast<int32>( index ) );
+                continue;
+            }
+            const bool bAhead      = ( position._x - origin._x ) * static_cast<float32>( facing ) >= 0.0f;
+            const bool bSameHeight = MathUtil::abs( position._y - origin._y ) <= height;
+            const bool bCloser     = bAhead && bSameHeight && distance <= nearestDistance;
+            if ( bCloser )
+            {
+                nearest         = static_cast<int32>( index );
+                nearestDistance = distance;
+            }
+        }
+        if ( nearest.has_value() )
+            outListIndex.push_back( *nearest );
+    }
+} // namespace sw

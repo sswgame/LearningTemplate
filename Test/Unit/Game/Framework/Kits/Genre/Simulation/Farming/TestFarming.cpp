@@ -2,7 +2,10 @@
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmVillageGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Simulation/Farming/CropCatalog.h"
 #include "Game/Framework/Kits/Genre/Simulation/Farming/FarmField.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -11,6 +14,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestFarming )
 
@@ -364,6 +368,39 @@ SW_TEST_CASE( FarmingTest, FieldDeterminism )
         field.advanceDay( season, stepIndex % 7 == 0 );
     };
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::isDeterministic<FarmFieldRun>( setup, step, 90 ) );
+}
+
+/**
+ * @brief [FarmingTest] 말 걸기는 반경(3 m, 높이 무시) 안의 가장 가까운 마을 사람의 일정에 끼어들고, 아무도 없으면 아무 일도 없다
+ */
+SW_TEST_CASE( FarmingTest, TalkInterruptsTheNearestVillagerInReach )
+{
+    sw::ScheduleCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<Schedules><Place id="home" position="0 0 0"/><Interrupt id="Talk" priority="10" timeout="20"/>
+  <NPC id="far" home="home" speed="10"><Routine id="r"><Block start="9:00" end="10:00" activity="GoTo" place="home"/></Routine></NPC>
+  <NPC id="near" home="home" speed="10"><Routine id="r"><Block start="9:00" end="10:00" activity="GoTo" place="home"/></Routine></NPC></Schedules>)",
+                                                   "FarmTalk" ) );
+    sw::GameObjectManager             manager;
+    sw::GameObject*                   pObject  = manager.createGameObject( sw::hashed_string( "Farm" ) );
+    sw::FarmVillageGameModeComponent* pVillage = pObject->addComponent<sw::FarmVillageGameModeComponent>();
+    SW_REQUIRE_TRUE( pVillage != nullptr );
+    sw::ScheduleSimulation& schedule = sw::test::ReflectedFieldRead::edit<sw::ScheduleSimulation>( *pVillage, "_schedule" );
+    SW_REQUIRE_TRUE( schedule.initialize( catalog, sw::ScheduleSimulationRules{}, 6 * 60 ) );
+    const int32             farIndex     = schedule.findNPCIndex( sw::hashed_string( "far" ) ).value();
+    const int32             nearIndex    = schedule.findNPCIndex( sw::hashed_string( "near" ) ).value();
+    sw::vector<sw::float3>& listPosition = sw::test::ReflectedFieldRead::edit<sw::vector<sw::float3>>( *pVillage, "_listPosition" );
+    listPosition.assign( 2, sw::float3{} );
+    listPosition[static_cast<size_t>( farIndex )]  = sw::float3{ 2.8f, 0.0f, 0.0f };
+    listPosition[static_cast<size_t>( nearIndex )] = sw::float3{ 2.0f, 5.0f, 0.0f };
+
+    SW_EXPECT_FALSE( pVillage->talkToVillager( sw::float3{ 100.0f, 0.0f, 0.0f } ) );
+    SW_EXPECT_TRUE( schedule.getInterruptions( nearIndex ).empty() );
+    SW_EXPECT_EQUAL( 0, sw::test::ReflectedFieldRead::read<int32>( *pVillage, "_talkCount" ) );
+
+    SW_EXPECT_TRUE( pVillage->talkToVillager( sw::float3{} ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), schedule.getInterruptions( nearIndex ).size() );
+    SW_EXPECT_TRUE( schedule.getInterruptions( farIndex ).empty() );
+    SW_EXPECT_EQUAL( 1, sw::test::ReflectedFieldRead::read<int32>( *pVillage, "_talkCount" ) );
 }
 
 SW_TEST_FILE_END()

@@ -20,6 +20,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -38,6 +39,19 @@ namespace sw
         Structure, ///< 벽 · 문. 위층 바닥을 받친다
         Furniture,
         Count ///< 끝 표식(리플렉션 센티널). 층 수는 `kEnumCount<HousingPartLayer>` 가 읽는다
+    };
+
+    /** @brief 가구가 하는 일입니다(심즈의 오브젝트 기능 · 발하임의 작업대 · 침대 · 상자 자리). 방 인식이 방의 쓰임을 이것으로 가른다. */
+    ENUM()
+    enum class HousingFurnitureFunction : uint8
+    {
+        None = 0,
+        Storage,   ///< 보관함 — 부지의 주인이 아이템을 맡기고 꺼낸다
+        Workbench, ///< 제작대 — 레시피의 `station` 이 부품의 `station` 과 같은 것을 만든다
+        Bed,       ///< 침대 — 쉬면 휴식 버프
+        Seat,      ///< 좌석
+        Light,     ///< 켜고 끄는 조명
+        Count      ///< 끝 표식(방의 기능 비트 수)
     };
 
     /** @brief 부품 하나의 스냅 지점(소켓)입니다. 다른 부품의 `snapTo` 가 이 종류를 가리키면 그 부품이 이 점에 붙습니다. */
@@ -81,6 +95,8 @@ namespace sw
         float32 _height{ 1.0f }; ///< 높이(m). 고스트 상자와 소켓 범위 검사가 쓴다
         PROPERTY( Min = 0 )
         int32 _cost{ 0 }; ///< 놓을 때 카탈로그 통화로 내는 값
+        PROPERTY( Min = 0 )
+        int32 _decor{ 0 }; ///< 놓여 있는 동안 부지 꾸밈 점수에 더하는 값(심즈의 환경 점수)
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _refundRatio{ 1.0f }; ///< 치울 때 돌려받는 비율(내림)
         PROPERTY( Min = 0 )
@@ -92,13 +108,41 @@ namespace sw
         PROPERTY( Name = "snapTo" )
         hashed_string _snapKind{}; ///< 가까이 있으면 붙을 소켓 종류(비면 격자만)
         PROPERTY()
+        HousingFurnitureFunction _function{ HousingFurnitureFunction::None };
+        /** @brief 켠 조명이 세우는 프리팹입니다(`_function` 이 `Light` 면 필수). */
+        PROPERTY( Name = "prefabOn" )
+        AssetRef<PrefabAsset> _switchedOnPrefabPath;
+        PROPERTY()
+        hashed_string _station{}; ///< 작업대 이름(`Workbench` 면 필수) — 레시피의 `station` 과 같은 것을 만든다
+        PROPERTY( Min = 0, Max = 256 )
+        int32 _storageSlots{ 0 }; ///< 보관함 칸 수(`Storage` 면 1 이상)
+        PROPERTY()
         bool                     _bFreePlacement{ false }; ///< 자유 배치(격자 · 90 도 밖)를 허락한다. 부지도 허락해야 한다
         vector<HousingSocketDef> _listSocket{};            ///< `<Socket>` 자식(손으로 읽는다)
+        ItemStackList            _materials{};             ///< `<Material item count/>` 자식 — 놓을 때 가방에서 쓰고 치우면 `_refundRatio` 만큼(내림) 돌려준다
     };
 } // namespace sw
 
 namespace sw
 {
+    /** @brief 입주 NPC 한 명입니다(`<Resident>`). 조건에 맞는 침실이 있으면 들어와 살고, id 가 평판 세력 · 파티 일원 id 를 겸합니다. */
+    REFLECT()
+    struct HousingResidentDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required )
+        string _name{};
+        PROPERTY( Min = 0 )
+        int32 _minDecor{ 0 }; ///< 살 침실에 필요한 방 꾸밈 점수(테라리아 · 림월드의 방 조건)
+        PROPERTY( Name = "requiresPet" )
+        hashed_string _petID{}; ///< 파티에 이 펫이 있어야 온다(비면 조건 없음)
+        PROPERTY( Name = "companion" )
+        bool _bCompanion{ false }; ///< 말 · 선물 뒤에 파티 영입을 시도한다(파티 일원 데이터의 `recruitWhen` 이 호감 문턱)
+    };
+
     /** @brief `<HousingPartCatalog>` 루트 속성의 스키마입니다. 칸 크기와 층 높이는 부품이 그 크기로 저작됐으므로 카탈로그가 정본이다(부지가 따로 들지 않는다). */
     REFLECT()
     struct HousingPartCatalogRootDef
@@ -113,6 +157,12 @@ namespace sw
         float32 _levelHeight{ 3.0f }; ///< 층 높이(m)
         PROPERTY( Min = 0.0 )
         float32 _socketSnapRadius{ 0.5f }; ///< 소켓에 붙는 거리(m)
+        PROPERTY( Min = 1 )
+        int32 _restBaseDays{ 1 }; ///< 방 안 침대에서 쉬면 받는 휴식 버프의 기본 날 수(발하임의 편안함)
+        PROPERTY( Min = 1 )
+        int32 _restDecorPerDay{ 10 }; ///< 방 꾸밈 점수 이만큼마다 휴식 날 수가 하루 는다
+        PROPERTY( Min = 0 )
+        int32 _restAffinity{ 0 }; ///< 휴식 버프: 쉰 몫이 남은 동안 입주 NPC 와의 활동에 더하는 호감
     };
 } // namespace sw
 
@@ -145,18 +195,22 @@ namespace sw
         /** @brief 부품의 스냅 지점과 판을 봅니다. 문제마다 @p context 에 오류를 더하고 문제가 없으면 true 입니다(카탈로그 읽기와 부지 검증이 쓴다). */
         bool validatePart( const HousingPartDef& part, ValidationContext& context ) const;
 
-        const vector<HousingPartDef>&    getParts() const { return _catalog.getAll(); }
-        const HousingPartCatalogRootDef& getRoot() const { return _root; }
+        const vector<HousingPartDef>&     getParts() const { return _catalog.getAll(); }
+        const vector<HousingResidentDef>& getResidents() const { return _listResident; }
+        const HousingPartCatalogRootDef&  getRoot() const { return _root; }
 
     private:
         static constexpr const utf8* kXMLRootName = "HousingPartCatalog"; ///< 루트 요소(`XMLCatalog`)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         /** @brief `<Part>` 하나와 `<Socket>` 자식을 읽습니다. 오류면 넣지 않고 false 입니다. */
         [[nodiscard]] bool loadPart( const XMLNode& node, ValidationContext& context );
+        /** @brief `<Resident>` 하나를 읽습니다. 오류나 겹친 id 면 넣지 않고 false 입니다. */
+        [[nodiscard]] bool loadResident( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<HousingPartDef> _catalog;
         HousingPartCatalogRootDef   _root;
+        vector<HousingResidentDef>  _listResident;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 `SharedAssetCache<HousingPartCatalog>::acquire` 로 한 벌을 받습니다. */

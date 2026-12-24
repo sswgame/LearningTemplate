@@ -12,6 +12,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/Color.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
@@ -23,6 +24,7 @@
 #include "Game/Framework/Runtime/Character/Movement/PlatformerMotor2D.h"
 #include "Game/Framework/Runtime/Gameplay/Defense/DefenseState.h"
 #include "Game/Framework/Runtime/Gameplay/Match/GradeThreshold.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/RunMap.h"
 #include "Game/Framework/Runtime/Gameplay/Respawn/RespawnRules.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -93,6 +95,14 @@ namespace sw
         float32 _grappleSwingAcceleration{ 14.0f }; ///< 좌우 입력이 진자 접선 방향으로 주는 가속
         PROPERTY( Min = 1.0 )
         float32 _grappleMaxSpeed{ 24.0f };
+        PROPERTY()
+        bool _bGrappleAnySurface{ false }; ///< 갈고리 지점이 없으면 겨눈 쪽(입력 좌우 + 위)의 벽 타일 겉면에 건다
+        PROPERTY( Min = 0.0 )
+        float32 _wallRunSpeed{ 0.0f }; ///< 벽을 타고 달려 오르는 속도(0 은 끔)
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _wallRunTime{ Duration::fromSeconds( 0.6 ) };
+        PROPERTY( Min = 0.0 )
+        float32 _grappleReelSpeed{ 0.0f }; ///< 걸린 채 점프를 누르고 있으면 이 속도로 줄을 감아 당겨 붙는다(0 은 끔)
         PROPERTY( Min = 0.1 )
         float32 _drillSpeed{ 11.0f }; ///< 흙 속에서 굴착하는 속도
         PROPERTY( Min = 0.0 )
@@ -101,6 +111,39 @@ namespace sw
         float32 _drillJumpSpeed{ 16.0f }; ///< 튀어나올 때 점프를 누르고 있으면 적용하는 위쪽 속도(페퍼 그라인더의 도약)
         PROPERTY( Min = 0.0, Units = s )
         Duration _drillEntryTime{ Duration::fromSeconds( 0.2 ) }; ///< 흙에 닿지 못한 채 이 시간이 지나면 드릴을 그만둔다
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 적 · 탄을 거는 사슬(`<Hook>`)입니다. `range` 0 은 끔입니다. */
+    REFLECT()
+    struct ActionHookDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0.0 )
+        float32 _range{ 0.0f }; ///< 이 거리 안의 적 · 적 탄에 건다(0 은 끔)
+        PROPERTY( Min = 0.0 )
+        float32 _height{ 1.5f }; ///< 걸 수 있는 높이 차
+        PROPERTY( Min = 0.1 )
+        float32 _pullSpeed{ 18.0f };
+        PROPERTY( Min = 0.0 )
+        float32 _holdDistance{ 0.9f }; ///< 끌려온 것이 머무는 눈앞 거리
+        PROPERTY( Min = 0.1 )
+        float32 _throwSpeed{ 18.0f };
+        PROPERTY( Min = 0.1 )
+        float32 _throwRange{ 8.0f }; ///< 던진 적이 이만큼 날면 떨어져 다친다
+        PROPERTY( Min = 1 )
+        int32 _throwDamage{ 1 }; ///< 던진 적과 맞은 적이 받는 피해
+        PROPERTY( Min = 1 )
+        int32 _dashDamage{ 3 }; ///< 건 채 공격으로 돌진해 베는 피해
+        PROPERTY( Min = 0.05, Max = 1.0 )
+        float32 _aimScale{ 0.35f }; ///< 조준 중 세상 시간 배율
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _aimTime{ Duration::fromSeconds( 1.5 ) }; ///< 감속을 이어 쓸 수 있는 시간
+        PROPERTY( Min = 0.0 )
+        float32 _aimRecover{ 0.5f }; ///< 쓰지 않는 1 초에 다시 차는 초
     };
 } // namespace sw
 
@@ -158,6 +201,21 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 보스 패턴의 단계 하나(`<Phase below="0.5" start="rage"/>`)입니다. 남은 체력 비율이 `below` 이하로 내려가면 `start` 상태로 갑니다. */
+    REFLECT()
+    struct ActionPatternPhaseDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _start{};
+        PROPERTY( Required, Min = 0.0, Max = 1.0 )
+        float32 _below{ 0.5f };
+    };
+} // namespace sw
+
+namespace sw
+{
     /** @brief 적 패턴 하나입니다. 상태 목록과 시작 상태를 가집니다. */
     REFLECT()
     struct SW_KIT_API ActionPatternDef
@@ -169,9 +227,165 @@ namespace sw
         PROPERTY( Required )
         hashed_string                 _start{}; ///< 상태 목록에 있는 id 여야 한다(참조 표가 본다)
         vector<ActionPatternStateDef> _listState{};
+        vector<ActionPatternPhaseDef> _listPhase{}; ///< 자식 `<Phase>`, `below` 가 큰 것부터 적는다
 
         /** @brief 상태 인덱스를 반환합니다. 없으면 −1 입니다. */
         [[nodiscard]] optional<int32> findStateIndex( const hashed_string& stateID ) const;
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 글자 격자 한 줄(`<Row tiles="##..O.."/>`)입니다. 방에서는 씬의 지형 글자, 컷신에서는 잉크 글자('.' 은 빈 점)입니다. */
+    REFLECT()
+    struct ActionRoomRowDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _tiles{};
+    };
+
+    /** @brief 방의 적 하나(`<Enemy pattern="dummy" x="6" y="1.45" health="2"/>`)입니다. */
+    REFLECT()
+    struct ActionRoomEnemyDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "pattern", Required )
+        hashed_string _patternID{};
+        PROPERTY( Required )
+        float32 _x{ 0.0f };
+        PROPERTY( Required )
+        float32 _y{ 0.0f };
+        PROPERTY( Min = 1 )
+        int32 _health{ 2 };
+    };
+
+    /** @brief 갈림길의 방 하나(`<Room id kind startX startY>`)입니다. 적을 모두 쓰러뜨리면 지난다. */
+    REFLECT()
+    struct ActionRoomDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required )
+        hashed_string _kind{}; ///< 갈림길 노드 종류
+        PROPERTY( Required )
+        float32 _startX{ 0.0f };
+        PROPERTY( Required )
+        float32 _startY{ 0.0f };
+        PROPERTY()
+        hashed_string              _cutscene{};  ///< 들어설 때 보이는 `<Cutscene>` id(비면 없음)
+        vector<ActionRoomRowDef>   _listRow{};   ///< 자식 `<Row>`, 위 줄부터
+        vector<ActionRoomEnemyDef> _listEnemy{}; ///< 자식 `<Enemy>`
+    };
+
+    /** @brief 컷신의 색 하나(`<Ink key="r" color="0.9,0.2,0.2,1"/>`)입니다. */
+    REFLECT()
+    struct ActionCutsceneInkDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _key{}; ///< `<Row>` 에 쓰는 한 글자
+        PROPERTY( Required )
+        SRGBColor _color{};
+    };
+
+    /** @brief 컷신의 그림 한 장(`<Panel text time>` 과 `<Row>`)입니다. */
+    REFLECT()
+    struct ActionCutscenePanelDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _text{};
+        PROPERTY( Required, Min = 0.1, Units = s )
+        Duration                 _time{ Duration::fromSeconds( 1 ) };
+        vector<ActionRoomRowDef> _listRow{};
+    };
+
+    /** @brief 도트 컷신(`<Cutscene id>`)입니다. 그림은 데이터의 글자 격자라 새 에셋이 없다(상용 엔진의 시퀀서 자리를 이 키트의 상자 그리기에 맞춘 것). */
+    REFLECT()
+    struct SW_KIT_API ActionCutsceneDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string                  _id{};
+        vector<ActionCutsceneInkDef>   _listInk{};
+        vector<ActionCutscenePanelDef> _listPanel{};
+
+        /** @brief 시작에서 @p elapsed 초 뒤에 보이는 그림 번호입니다. 다 지났으면 비어 있습니다. */
+        [[nodiscard]] optional<int32> findPanelIndex( float32 elapsed ) const;
+        /** @brief 글자 @p key 의 잉크입니다. 없으면(빈 점) nullptr 입니다. */
+        const ActionCutsceneInkDef* findInk( utf8 key ) const;
+    };
+
+    /** @brief 주문의 맞는 범위입니다. */
+    ENUM()
+    enum class ActionSpellKind : uint8
+    {
+        Bolt = 0, ///< 눈앞의 가장 가까운 적 하나
+        Nova      ///< 범위 안의 적 모두
+    };
+
+    /** @brief 주문 하나(`<Spell>`)입니다. 마나를 내고 그 자리에서 맞힙니다. */
+    REFLECT()
+    struct ActionSpellDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required )
+        string _name{};
+        PROPERTY( Required )
+        ActionSpellKind _kind{ ActionSpellKind::Bolt };
+        PROPERTY( Required, Min = 1 )
+        int32 _damage{ 1 };
+        PROPERTY( Required, Min = 0 )
+        int32 _mana{ 1 };
+        PROPERTY( Required, Min = 0.5 )
+        float32 _range{ 6.0f };
+    };
+
+    /**
+     * @brief 방 갈림길을 도는 판(`<Rogue>`)의 규칙입니다. 자식 `<Node>` · `<Floor>` 는 `RunMap` 의 것이다.
+     * @details 판마다 `combos` · `spells` 에서 하나씩 뽑는다(Have a Nice Death 의 망토 무기 · 주문 조합).
+     */
+    REFLECT()
+    struct SW_KIT_API ActionRogueDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Name = "combos" )
+        vector<hashed_string> _listCombo{};
+        PROPERTY( Name = "spells" )
+        vector<hashed_string> _listSpell{};
+        PROPERTY( Required, Min = 1 )
+        int32 _health{ 1 };
+        PROPERTY( Required, Min = 0 )
+        int32 _mana{ 0 };
+        PROPERTY( Name = "manaPerKill", Min = 0 )
+        int32 _manaPerKill{ 0 };
+        PROPERTY( Min = 0 )
+        int32 _gold{ 0 }; ///< 방 하나를 지날 때마다 받는 금화(영구 강화의 값)
+        PROPERTY( Name = "floors", Min = 2 )
+        int32 _floorCount{ 2 };
+        PROPERTY( Name = "columns", Min = 1 )
+        int32 _columnCount{ 1 };
+        PROPERTY( Name = "paths", Min = 1 )
+        int32                     _pathCount{ 1 };
+        vector<RunNodeRule>       _listNodeRule{};
+        vector<RunForcedFloorDef> _listForcedFloor{};
+
+        /** @brief 이 판의 갈림길 설정입니다(음수 층 번호는 끝에서 센다). */
+        RunMapRules buildMapRules() const;
     };
 } // namespace sw
 
@@ -205,11 +419,17 @@ namespace sw
 
         ActionPlatformerCatalog();
 
-        const ActionStageDef*     findStage( const hashed_string& id ) const { return _stageCatalog.find( id ); }
-        const ActionComboDef*     findCombo( const hashed_string& id ) const { return _comboCatalog.find( id ); }
-        const ActionPatternDef*   findPattern( const hashed_string& id ) const { return _patternCatalog.find( id ); }
+        const ActionStageDef*    findStage( const hashed_string& id ) const { return _stageCatalog.find( id ); }
+        const ActionComboDef*    findCombo( const hashed_string& id ) const { return _comboCatalog.find( id ); }
+        const ActionPatternDef*  findPattern( const hashed_string& id ) const { return _patternCatalog.find( id ); }
+        const ActionCutsceneDef* findCutscene( const hashed_string& id ) const { return _cutsceneCatalog.find( id ); }
+        const ActionSpellDef*    findSpell( const hashed_string& id ) const { return _spellCatalog.find( id ); }
+        const ActionRogueDef*    findRogue( const hashed_string& id ) const { return _rogueCatalog.find( id ); }
+        /** @brief 종류 @p kind 의 방 중 @p variant 번째(방 수로 돌린다)입니다. 그 종류의 방이 없으면 nullptr 입니다. */
+        const ActionRoomDef*      findRoom( const hashed_string& kind, int32 variant ) const;
         const ActionGradingRules& getGrading() const { return _grading; }
         const ActionBodyDef&      getBodySettings() const { return _bodySettings; }
+        const ActionHookDef&      getHookSettings() const { return _hook; }
         /** @brief 몸의 움직임 규칙(`<Motor>`)입니다. 로드에 성공한 카탈로그는 반드시 한 줄을 가진다. */
         const PlatformerSettings& getMotorSettings() const { return _motorSettings; }
         const DefenseRules&       getDefenseRules() const { return _defense; }
@@ -223,18 +443,30 @@ namespace sw
         [[nodiscard]] bool           loadCombo( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadPattern( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadDefense( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadHook( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadRoom( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadSpell( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadCutscene( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadRogue( const XMLNode& node, ValidationContext& context );
+        /** @brief `<Rogue>` 가 적은 콤보 · 주문 · 방 종류가 모두 있는지 봅니다(파일 순서와 상관없이 다 읽은 뒤에). */
+        [[nodiscard]] bool validateRogues( ValidationContext& context ) const;
         /** @brief `<Motor>` 한 줄을 읽습니다. 칸이 빠졌거나 범위 밖이면 false 입니다. */
         [[nodiscard]] bool loadMotor( const XMLNode& node, ValidationContext& context );
 
     private:
-        GameCatalog<ActionStageDef>   _stageCatalog;
-        GameCatalog<ActionComboDef>   _comboCatalog;
-        GameCatalog<ActionPatternDef> _patternCatalog;
-        ActionGradingRules            _grading;
-        ActionBodyDef                 _bodySettings;
-        DefenseRules                  _defense;
-        PlatformerSettings            _motorSettings;
-        int32                         _motorCount; ///< 읽은 `<Motor>` 줄 수(1 이상이어야 로드가 성공한다)
+        GameCatalog<ActionStageDef>    _stageCatalog;
+        GameCatalog<ActionComboDef>    _comboCatalog;
+        GameCatalog<ActionPatternDef>  _patternCatalog;
+        GameCatalog<ActionRoomDef>     _roomCatalog;
+        GameCatalog<ActionSpellDef>    _spellCatalog;
+        GameCatalog<ActionCutsceneDef> _cutsceneCatalog;
+        GameCatalog<ActionRogueDef>    _rogueCatalog;
+        ActionGradingRules             _grading;
+        ActionBodyDef                  _bodySettings;
+        ActionHookDef                  _hook;
+        DefenseRules                   _defense;
+        PlatformerSettings             _motorSettings;
+        int32                          _motorCount; ///< 읽은 `<Motor>` 줄 수(1 이상이어야 로드가 성공한다)
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<ActionPlatformerCatalog>::acquire` 로 한 벌을 받습니다. */

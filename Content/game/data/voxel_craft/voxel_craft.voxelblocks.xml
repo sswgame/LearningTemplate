@@ -19,4 +19,13 @@
   <Block id="snow" name="Snow" tile="13" hardness="0.3"/>
   <Block id="coal_ore" name="Coal Ore" tile="14" hardness="2.0"/>
   <Block id="iron_ore" name="Iron Ore" tile="15" hardness="2.5"/>
+  <Block id="lava" name="Lava" tile="5" solid="false" opaque="false" breakable="false" color="1,0.35,0.05,1"/>
+  <Block id="torch" name="Torch" tile="5" solid="false" opaque="false" light="14" hardness="0.1" color="1,0.82,0.45,1"/>
+  <Block id="lever" name="Lever" signal="LeverOff" tile="5" solid="false" opaque="false" hardness="0.2" color="0.55,0.35,0.2,1"/>
+  <Block id="lever_on" name="Lever (On)" signal="LeverOn" tile="5" solid="false" opaque="false" hardness="0.2" drop="lever" color="0.95,0.6,0.2,1"/>
+  <Block id="signal_wire" name="Signal Wire" signal="Wire" tile="5" solid="false" opaque="false" hardness="0.1" color="0.35,0.05,0.05,1"/>
+  <Block id="signal_wire_on" name="Signal Wire (On)" signal="WireOn" tile="5" solid="false" opaque="false" hardness="0.1" drop="signal_wire" color="1,0.15,0.1,1"/>
+  <Block id="piston" name="Sticky Piston" signal="Piston" tile="5" hardness="0.6" color="0.6,0.55,0.4,1"/>
+  <Block id="piston_extended" name="Sticky Piston (Extended)" signal="PistonOn" tile="5" hardness="0.6" drop="piston" color="0.8,0.75,0.55,1"/>
+  <Block id="sensor" name="Pressure Sensor" signal="Sensor" tile="5" hardness="0.4" color="0.45,0.6,0.65,1"/>
 </VoxelBlockCatalog>

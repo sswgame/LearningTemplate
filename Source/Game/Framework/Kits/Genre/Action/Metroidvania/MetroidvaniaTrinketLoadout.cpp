@@ -25,16 +25,27 @@ namespace sw
     optional<MetroidvaniaTrinketLoadout> MetroidvaniaTrinketLoadout::make( const MetroidvaniaCatalog& catalog, const ItemCatalog& items )
     {
         MetroidvaniaTrinketLoadout loadout{ catalog, items };
-        // 줍는 것과 아이템은 다른 파일이라 여기서 대조한다. 조각 없는 부적을 주는 판은 주워도 끼지 못하므로 만들지 않는다.
-        bool bComplete = true;
+        // 부적을 가리키는 줄과 아이템은 다른 파일이라 여기서 대조한다. 조각 없는 부적은 얻어도 끼지 못하므로 판을 열지 않는다.
+        bool       bComplete = true;
+        const auto check     = [&loadout, &bComplete]( const hashed_string& owner, const hashed_string& charmID )
+        {
+            if ( charmID.empty() || loadout.findTrinket( charmID ) != nullptr )
+                return;
+            SW_LOG_ERROR_ID( "MetroidvaniaTrinketLoadout.CharmNotTrinket", "Metroidvania '%#' names charm '%#' that has no <MetroidvaniaTrinket> fragment in the item catalog", owner.c_str(), charmID.c_str() );
+            bComplete = false;
+        };
         for ( const MetroidvaniaPickupDef& pickup : catalog.getPickups() )
         {
-            if ( pickup._charm.empty() == false && loadout.findTrinket( pickup._charm.key() ) == nullptr )
-            {
-                SW_LOG_ERROR_ID( "MetroidvaniaTrinketLoadout.PickupCharmNotTrinket", "Metroidvania pickup '%#' gives charm '%#' that has no <MetroidvaniaTrinket> fragment in the item catalog", pickup._id.c_str(),
-                                 pickup._charm.c_str() );
-                bComplete = false;
-            }
+            check( pickup._id, pickup._charm.key() );
+        }
+        for ( const MetroidvaniaQuestDef& quest : catalog.getQuests() )
+        {
+            check( quest._id, quest._charm.key() );
+        }
+        for ( const MetroidvaniaSynergyDef& synergy : catalog.getSynergies() )
+        {
+            check( synergy._id, synergy._first );
+            check( synergy._id, synergy._second );
         }
         if ( bComplete == false )
             return nullopt;
@@ -83,24 +94,6 @@ namespace sw
         return VectorUtil::removeSingle( _listEquipped, charmID ) != 0 ? MetroidvaniaTrinketResult::Unequipped : MetroidvaniaTrinketResult::NotEquipped;
     }
 
-    void MetroidvaniaTrinketLoadout::toggleAll()
-    {
-        if ( _listEquipped.empty() == false )
-        {
-            const vector<hashed_string> listEquipped = _listEquipped; // 벗으며 원본이 줄어든다
-            for ( const hashed_string& charmID : listEquipped )
-            {
-                (void)unequip( charmID );
-            }
-            return;
-        }
-        for ( const hashed_string& charmID : _listOwned )
-        {
-            if ( equip( charmID ) != MetroidvaniaTrinketResult::Equipped )
-                break;
-        }
-    }
-
     void MetroidvaniaTrinketLoadout::mergeStats( StatBlock& outStats ) const
     {
         for ( const hashed_string& charmID : _listEquipped )
@@ -127,6 +120,28 @@ namespace sw
         if ( isOvercharmed() == false )
             return 1.0f;
         return _pCatalog->getRules()._overcharmDamageTakenScale;
+    }
+
+    float32 MetroidvaniaTrinketLoadout::computeSynergyDamageScale() const
+    {
+        float32 scale = 1.0f;
+        for ( const MetroidvaniaSynergyDef& synergy : _pCatalog->getSynergies() )
+        {
+            if ( isEquipped( synergy._first ) && isEquipped( synergy._second ) )
+                scale *= synergy._damageScale;
+        }
+        return scale;
+    }
+
+    bool MetroidvaniaTrinketLoadout::hasCompass() const
+    {
+        for ( const hashed_string& charmID : _listEquipped )
+        {
+            const MetroidvaniaTrinketFragment* pCharm = findTrinket( charmID );
+            if ( pCharm != nullptr && pCharm->_bCompass )
+                return true;
+        }
+        return false;
     }
 
     bool MetroidvaniaTrinketLoadout::isOwned( const hashed_string& charmID ) const

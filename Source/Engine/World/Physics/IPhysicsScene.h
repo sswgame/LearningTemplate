@@ -414,6 +414,12 @@ namespace sw
         [[nodiscard]] virtual bool restoreSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapUserData ) = 0;
 
         /**
+         * @brief 캐릭터의 위 방향(단위 벡터)을 바꿉니다. 캡슐 · 바닥 판정 · 계단 · 경사 한계가 이 축을 따릅니다. 없는 캐릭터는 아무 일도 하지 않습니다.
+         * @details 걸음마다 그 캐릭터를 옮기기 전에 부른다(행성 중력). 서로 다른 캐릭터는 함께 불러도 된다.
+         */
+        virtual void setCharacterUp( PhysicsCharacterHandle character, const float3& up ) = 0;
+
+        /**
          * @brief 도르래(`Pulley`) 관절의 로프 최대 길이를 바꿉니다(윈치가 감고 풀기). 다른 종류 · 죽은 핸들은 아무 일도 하지 않습니다.
          * @details 길이는 구속 상태(`saveSimulationState`)에 들지 않아 감는 쪽이 자기 상태에서 매 걸음 다시 준다.
          */
@@ -462,6 +468,8 @@ namespace sw
          * @details 정점 · 구속은 그대로 두고 다음 스텝부터 반복 수만 바뀐다. 다시 만들지 않으므로 튀지 않는다.
          */
         virtual void setSoftBodyIterationCount( PhysicsSoftBodyHandle softBody, uint32 iterationCount ) = 0;
+        /** @brief 중력 배율(`PhysicsSoftBodyDesc::_gravityFactor` 자리)을 바꿉니다. 값이 바뀔 때만 자는 바디를 깨웁니다. 무효 핸들이면 아무것도 하지 않습니다. */
+        virtual void setSoftBodyGravityFactor( PhysicsSoftBodyHandle softBody, float32 factor ) = 0;
         /**
          * @brief 한 스텝(@p seconds)의 바람을 면마다 겁니다. 면에 대한 공기의 상대 속도가 면 법선 쪽으로 미는 힘을 세 정점의 속도에 더합니다. 무효 핸들이면 아무것도 하지 않습니다.
          * @details 힘은 ½ · @p dragDensity · 넓이 · |v·n| · (v·n) · n 이다(언리얼 Chaos Cloth 의 Drag 자리). 한 정점이 한 스텝에 받는 속도 변화는 공기에 대한 상대 속도를 넘지 않는다

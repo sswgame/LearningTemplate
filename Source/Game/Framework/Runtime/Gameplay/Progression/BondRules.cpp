@@ -61,8 +61,9 @@ namespace sw
         if ( result != BondResult::Ok )
             return result;
 
-        BondUse* pUse = VectorUtil::findBy<&BondUse::_activityID>( bond._listUse, activityID );
-        if ( pUse == nullptr )
+        BondUse*   pUse   = VectorUtil::findBy<&BondUse::_activityID>( bond._listUse, activityID );
+        const bool bFirst = pUse == nullptr;
+        if ( bFirst )
         {
             bond._listUse.push_back( BondUse{} );
             pUse              = &bond._listUse.back();
@@ -80,6 +81,12 @@ namespace sw
 
         const BondTasteDef* pTaste = VectorUtil::findBy<&BondTasteDef::_itemID>( _listTaste, CatalogKey<ItemDef>{ giftItemID } );
         outPoints                  = pTaste != nullptr ? pTaste->_points : findActivity( activityID )->_points;
+        const bool bGift           = giftItemID.empty() == false;
+        const bool bBirthdayGift   = bGift && day % _yearDays == _birthday;
+        if ( bBirthdayGift )
+            outPoints *= _birthdayScale; // 싫어하는 선물도 생일에는 크게 깎는다
+        if ( bFirst )
+            outPoints += findActivity( activityID )->_firstBonus;
         if ( _dailyCap > 0 && outPoints > 0 )
         {
             if ( bond._capDay != day )

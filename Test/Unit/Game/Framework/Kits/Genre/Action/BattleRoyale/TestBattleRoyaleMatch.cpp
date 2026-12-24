@@ -338,6 +338,25 @@ SW_TEST_CASE( BattleRoyaleMatchTest, TeamWipeEndsTheMatch )
 }
 
 /**
+ * @brief [BattleRoyaleMatchTest] 죽은 사람의 관전은 살아 있는 팀원을 먼저 고르고, 팀원이 없으면 다른 사람을 돈다
+ */
+SW_TEST_CASE( BattleRoyaleMatchTest, DeadPlayerSpectatesMatesThenOthers )
+{
+    MatchBench bench;
+    SW_REQUIRE_TRUE( bench.setUp( kMatchXML, 1 ) );
+    (void)bench._match->applyDamage( 0, 1, 150.0f, sw::BattleRoyaleHitZone::Limb );
+    SW_REQUIRE_TRUE( bench.player( 0 ).isDead() );
+
+    const sw::optional<sw::int32> first = bench._match->findSpectatorTarget( 0, sw::constant::invalid_index::kInt32 );
+    SW_REQUIRE_TRUE( first.has_value() );
+    SW_EXPECT_TRUE( *first != 0 );
+    const sw::optional<sw::int32> second = bench._match->findSpectatorTarget( 0, *first );
+    SW_REQUIRE_TRUE( second.has_value() );
+    SW_EXPECT_TRUE( bench.player( *second ).isDead() == false );
+    SW_EXPECT_TRUE( *second != 0 );
+}
+
+/**
  * @brief [BattleRoyaleMatchTest] 혼자인 팀은 기절이 곧 죽음이다
  */
 SW_TEST_CASE( BattleRoyaleMatchTest, SoloPlayerDiesOnKnock )

@@ -2,6 +2,7 @@
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
+#include "Game/Framework/Runtime/Gameplay/Inventory/AuctionHouse.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/BankAccount.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/DeliveryBoard.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -11,6 +12,9 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShoppingBasket.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/StorageVault.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/NPCGuild.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -97,6 +101,52 @@ SW_TEST_CASE( CommerceTest, CartIsAllOrNothingAndBarterConsumesMaterial )
     SW_EXPECT_EQUAL( 60, fixture._wallet.getBalance( CommerceFixture::gold() ) );
 }
 
+SW_TEST_CASE( CommerceTest, StatDeltaComparesWornAndOfferedItem )
+{
+    sw::ItemCatalog items;
+    SW_EXPECT_TRUE( items.loadFromDetachedText( R"(<ItemCatalog>
+  <Item id="sword_old" slot="MainHand"><Stats attack="4" speed="1"/></Item>
+  <Item id="sword_new" slot="MainHand"><Stats attack="7"/></Item>
+</ItemCatalog>)",
+                                                "CommerceTest" ) );
+    const sw::ItemDef* const pWorn = items.find( sw::hashed_string( "sword_old" ) );
+    const sw::ItemDef* const pOffered  = items.find( sw::hashed_string( "sword_new" ) );
+    SW_ASSERT( pWorn != nullptr && pOffered != nullptr );
+    const sw::string delta = pOffered->describeStatDelta( pWorn );
+    SW_EXPECT_TRUE( delta.find( "attack +3" ) != sw::string::npos );
+    SW_EXPECT_TRUE( delta.find( "speed -1" ) != sw::string::npos );
+    SW_EXPECT_TRUE( pOffered->describeStatDelta( pOffered ).empty() );
+}
+
+SW_TEST_CASE( CommerceTest, NPCGuildRanksUpByCommissionAndKeepsItemsWhenShort )
+{
+    CommerceFixture   fixture;
+    sw::Inventory     bag{ fixture._items, 4 };
+    sw::NPCGuildRules rules{};
+    rules._currency             = CommerceFixture::gold();
+    rules._commissionItem       = CommerceFixture::name( "potion" );
+    rules._joinFee              = 10;
+    rules._commissionCount      = 2;
+    rules._commissionReputation = 10;
+    rules._commissionReward     = 5;
+    rules._rankStep             = 10;
+    rules._maxRank              = 1;
+    rules._discountPerRank      = 10;
+    sw::NPCGuild guild{ rules };
+    SW_EXPECT_TRUE( guild.turnIn( bag, fixture._wallet ) == sw::NPCGuildResult::NotMember );
+    SW_EXPECT_TRUE( guild.join( fixture._wallet ) == sw::NPCGuildResult::Ok );
+    SW_EXPECT_EQUAL( 1, bag.addItem( CommerceFixture::name( "potion" ), 1 ) );
+    SW_EXPECT_TRUE( guild.turnIn( bag, fixture._wallet ) == sw::NPCGuildResult::MissingItem );
+    SW_EXPECT_EQUAL( 1, bag.getItemCount( CommerceFixture::name( "potion" ) ) );
+    SW_EXPECT_EQUAL( 3, bag.addItem( CommerceFixture::name( "potion" ), 3 ) );
+    SW_EXPECT_TRUE( guild.turnIn( bag, fixture._wallet ) == sw::NPCGuildResult::Ok );
+    SW_EXPECT_TRUE( guild.turnIn( bag, fixture._wallet ) == sw::NPCGuildResult::Ok );
+    SW_EXPECT_EQUAL( 1, guild.getRank() );
+    SW_EXPECT_EQUAL( 10, guild.getReputation() );
+    SW_EXPECT_EQUAL( 10, guild.getDiscountPercent() );
+    SW_EXPECT_EQUAL( 100, fixture._wallet.getBalance( CommerceFixture::gold() ) );
+}
+
 SW_TEST_CASE( CommerceTest, BarterBelowSellValueClosesShop )
 {
     CommerceFixture fixture;
@@ -109,6 +159,39 @@ SW_TEST_CASE( CommerceTest, BarterBelowSellValueClosesShop )
     SW_EXPECT_LOG( "Shop.StockBelowSellPrice" );
     sw::ShopManager shop{ shops, fixture._items };
     SW_EXPECT_TRUE( shop.findRuntime( CommerceFixture::name( "leak" ) ) == nullptr );
+}
+
+/** @brief [CommerceTest] 할인은 조건(점원 호감 단계)이 맞을 때만 걸리고, 가장 싼 할인으로도 되파는 값보다 싸게 파는 가게는 열지 않는다. */
+SW_TEST_CASE( CommerceTest, TierDiscountAppliesOnlyWhenTheConditionHolds )
+{
+    CommerceFixture fixture;
+    sw::ShopCatalog shops;
+    SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="regular" buybackLimit="0">
+  <Discount requires="reputationTier(npc.merchant) >= 1" multiplier="0.75"/>
+  <Stock item="potion" price="20"/>
+</Shop></ShopCatalog>)",
+                                                 "CommerceTest" ) );
+    sw::ReputationCatalog friendship;
+    SW_REQUIRE_TRUE( friendship.loadFromDetachedText( R"(<ReputationCatalog><Faction id="npc.merchant"><Tier name="Stranger" min="0"/><Tier name="Regular" min="10"/></Faction></ReputationCatalog>)", "CommerceTest" ) );
+    sw::ReputationState reputation{ friendship };
+    sw::GameplayContext context;
+    context.set<sw::ReputationSlot>( &reputation );
+    sw::ShopManager shop{ shops, fixture._items };
+    shop.setConditionContext( &context );
+    const auto regular = CommerceFixture::name( "regular" );
+    const auto potion  = CommerceFixture::name( "potion" );
+
+    SW_EXPECT_EQUAL( 20, shop.computeBuyPrice( regular, potion ).value() );
+    SW_EXPECT_EQUAL( 10, reputation.changeValue( CommerceFixture::name( "npc.merchant" ), 10 ) );
+    SW_EXPECT_EQUAL( 15, shop.computeBuyPrice( regular, potion ).value() );
+
+    // 되파는 값(20 × 0.5 = 10)보다 싸지는 할인은 조건이 안 맞아도 가게를 열지 않는다
+    sw::ShopCatalog cheap;
+    SW_REQUIRE_TRUE( cheap.loadFromDetachedText( R"(<ShopCatalog><Shop id="leak" buybackLimit="0"><Discount requires="reputationTier(npc.merchant) >= 1" multiplier="0.25"/><Stock item="potion" price="20"/></Shop></ShopCatalog>)",
+                                                   "CommerceTest" ) );
+    SW_EXPECT_LOG( "Shop.StockBelowSellPrice" );
+    sw::ShopManager closed{ cheap, fixture._items };
+    SW_EXPECT_TRUE( closed.findRuntime( CommerceFixture::name( "leak" ) ) == nullptr );
 }
 
 SW_TEST_CASE( CommerceTest, RotationIsDeterministicAndSurvivesState )
@@ -343,6 +426,41 @@ SW_TEST_CASE( CommerceTest, JobPaysByCargoConditionAndExpires )
     SW_EXPECT_EQUAL( 115, fixture._wallet.getBalance( CommerceFixture::gold() ) );
 }
 
+SW_TEST_CASE( CommerceTest, JobCargoTravelsAndRunningDamagesIt )
+{
+    CommerceFixture    fixture;
+    sw::DeliveryJobDef job{};
+    job._destination = CommerceFixture::name( "Harbor" );
+    job._currency    = CommerceFixture::gold();
+    job._reward      = 20;
+    job._distance    = 8.0f;
+    sw::DeliveryCarrierDef carrier{};
+    carrier._name      = CommerceFixture::name( "Cart" );
+    carrier._walkSpeed = 2.0f;
+    carrier._runSpeed  = 4.0f;
+    carrier._runImpact = 0.125f;
+    sw::DeliveryContract contract;
+    int64                paid = 0;
+
+    SW_EXPECT_TRUE( contract.load( carrier ) == sw::DeliveryResult::NoContract );
+    SW_EXPECT_TRUE( contract.accept( job ) == sw::DeliveryResult::Ok );
+    contract.setMovement( sw::DeliveryMovement::Walk ); // 싣기 전에는 움직이지 않는다
+    contract.advance( sw::GameSeconds{ 1.0f } );
+    SW_EXPECT_NEAR( 0.0f, contract.getProgress(), 1e-4f );
+    SW_EXPECT_TRUE( contract.complete( job._destination, fixture._wallet, paid ) == sw::DeliveryResult::InTransit );
+    SW_EXPECT_TRUE( contract.load( carrier ) == sw::DeliveryResult::Ok );
+    SW_EXPECT_TRUE( contract.load( carrier ) == sw::DeliveryResult::Busy );
+    contract.setMovement( sw::DeliveryMovement::Walk );
+    contract.advance( sw::GameSeconds{ 2.0f } ); // 4 m, 화물은 그대로다
+    SW_EXPECT_NEAR( 0.5f, contract.getProgress(), 1e-4f );
+    SW_EXPECT_NEAR( 1.0f, contract.getCondition(), 1e-4f );
+    contract.setMovement( sw::DeliveryMovement::Run );
+    contract.advance( sw::GameSeconds{ 5.0f } ); // 남은 4 m 만 간다: 4 × 0.125 = 0.5 가 깎인다
+    SW_EXPECT_NEAR( 0.5f, contract.getCondition(), 1e-4f );
+    SW_EXPECT_TRUE( contract.complete( job._destination, fixture._wallet, paid ) == sw::DeliveryResult::Ok );
+    SW_EXPECT_EQUAL( 10, paid );
+}
+
 SW_TEST_CASE( CommerceTest, StallSellsAtValueAndExpiresOverpriced )
 {
     CommerceFixture fixture;
@@ -371,6 +489,67 @@ SW_TEST_CASE( CommerceTest, StallSellsAtValueAndExpiresOverpriced )
     SW_EXPECT_EQUAL( 1, bag.getItemCount( CommerceFixture::name( "potion" ) ) );
     SW_EXPECT_TRUE( restored.collect( fixture._wallet ) == sw::StallResult::Ok );
     SW_EXPECT_EQUAL( 118, fixture._wallet.getBalance( CommerceFixture::gold() ) );
+}
+
+SW_TEST_CASE( CommerceTest, AuctionEscrowsBidsAndSettlesByMail )
+{
+    CommerceFixture  fixture;
+    sw::AuctionRules rules{};
+    rules._currency             = CommerceFixture::gold();
+    rules._maxListingsPerSeller = 2;
+    rules._durationDays         = 2;
+    rules._depositPercent       = 10;
+    rules._commissionPercent    = 10;
+    rules._historyLimit         = 4;
+    sw::AuctionHouse auction{ fixture._items, rules };
+    sw::Inventory    bag{ fixture._items, 4 };
+    SW_REQUIRE_TRUE( bag.addStack( CommerceFixture::stack( "sword", 1 ) ) );
+    SW_REQUIRE_TRUE( bag.addStack( CommerceFixture::stack( "gem", 1 ) ) );
+    SW_REQUIRE_TRUE( bag.addStack( CommerceFixture::stack( "sigil", 1 ) ) );
+    const sw::hashed_string player = CommerceFixture::name( "Player" );
+    const sw::hashed_string npc    = CommerceFixture::name( "Npc" );
+    const sw::hashed_string second  = CommerceFixture::name( "Second" );
+    sw::Wallet              npcWallet;
+    sw::Wallet              secondWallet;
+    npcWallet.add( CommerceFixture::gold(), 100 );
+    secondWallet.add( CommerceFixture::gold(), 100 );
+
+    int32 swordID = 0;
+    SW_EXPECT_TRUE( auction.list( player, bag, fixture._wallet, 2, 1, 20, 0 ) == sw::AuctionResult::Bound );
+    SW_EXPECT_TRUE( auction.list( player, bag, fixture._wallet, 0, 1, 20, 19 ) == sw::AuctionResult::InvalidPrice );
+    SW_REQUIRE_TRUE( auction.list( player, bag, fixture._wallet, 0, 1, 20, 50, &swordID ) == sw::AuctionResult::Ok );
+    SW_EXPECT_EQUAL( 98, fixture._wallet.getBalance( CommerceFixture::gold() ) );
+    SW_EXPECT_EQUAL( 50, auction.findCheapestBuyout( CommerceFixture::name( "sword" ) ) );
+
+    SW_EXPECT_TRUE( auction.bid( player, fixture._wallet, swordID, 30 ) == sw::AuctionResult::OwnListing );
+    SW_EXPECT_TRUE( auction.bid( npc, npcWallet, swordID, 19 ) == sw::AuctionResult::BidTooLow );
+    SW_EXPECT_TRUE( auction.bid( npc, npcWallet, swordID, 20 ) == sw::AuctionResult::Ok );
+    SW_EXPECT_TRUE( auction.cancel( player, swordID ) == sw::AuctionResult::HasBids );
+    SW_EXPECT_TRUE( auction.bid( second, secondWallet, swordID, 20 ) == sw::AuctionResult::BidTooLow );
+    SW_EXPECT_TRUE( auction.bid( second, secondWallet, swordID, 21 ) == sw::AuctionResult::Ok );
+    SW_EXPECT_TRUE( auction.claim( npc, npcWallet, bag ) == sw::AuctionResult::Ok );
+    SW_EXPECT_EQUAL( 100, npcWallet.getBalance( CommerceFixture::gold() ) ); // 밀린 입찰금은 돌려받는다
+
+    auction.advanceDay();
+    auction.advanceDay();
+    SW_EXPECT_TRUE( auction.getListings().empty() );
+    SW_EXPECT_EQUAL( 21, auction.computeAveragePrice( CommerceFixture::name( "sword" ) ) );
+    SW_EXPECT_TRUE( auction.claim( player, fixture._wallet, bag ) == sw::AuctionResult::Ok );
+    SW_EXPECT_EQUAL( 119, fixture._wallet.getBalance( CommerceFixture::gold() ) ); // 21 - 수수료 2 + 보증금 2
+
+    // 유찰 — 저장을 지나 돌려받고 보증금은 잃는다
+    SW_REQUIRE_TRUE( auction.list( player, bag, fixture._wallet, 1, 1, 100, 0 ) == sw::AuctionResult::Ok );
+    sw::Archive archive;
+    auction.writeState( archive );
+    archive.setReadModeAndResetPosition( true );
+    sw::AuctionHouse restored{ fixture._items, rules };
+    SW_REQUIRE_TRUE( restored.readState( archive ) );
+    restored.advanceDay();
+    restored.advanceDay();
+    SW_EXPECT_EQUAL( 1, restored.countMail( player ) );
+    SW_EXPECT_TRUE( restored.claim( player, fixture._wallet, bag ) == sw::AuctionResult::Ok );
+    SW_EXPECT_EQUAL( 1, bag.getItemCount( CommerceFixture::name( "gem" ) ) );
+    SW_EXPECT_EQUAL( 109, fixture._wallet.getBalance( CommerceFixture::gold() ) );
 }
 
 SW_TEST_FILE_END()

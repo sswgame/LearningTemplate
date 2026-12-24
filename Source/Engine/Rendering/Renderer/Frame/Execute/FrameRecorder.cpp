@@ -2313,6 +2313,7 @@ namespace sw
             if ( bMissing )
                 return false;
         }
+#endif
 
         const EngineConstantRing::SlotBytes* pUploadBytes = bCbUpToDate || passBytes.has_value() == false ? nullptr : &*passBytes;
         ShaderParameterBinder::bindGraphics( *context._pCmd, *pLayout, context._resourceRegistry, engineBuffers, materialCb,
@@ -2379,28 +2380,32 @@ namespace sw
         return _pBatchPSO[_listVariant[batchIndex]];
     }
 
-    uint32 FrameRecorder::countDrawGroup( const BatchDrawState& state, uint32 orderIndex, bool bDrawsParticles ) const
+    FrameRecorder::DrawGroup FrameRecorder::countDrawGroup( const BatchDrawState& state, uint32 orderIndex, bool bDrawsParticles ) const
     {
         const uint32 batchCount = static_cast<uint32>( state._batches.size() );
         const uint32 batchIndex = ( state._pOrder != nullptr ) ? ( *state._pOrder )[orderIndex] : orderIndex;
         uint32       groupCount = 1;
-        if ( state._bMerge == false )
-            return groupCount;
         while ( orderIndex + groupCount < batchCount )
         {
+            if ( state._bMerge == false )
+                return DrawGroup{ groupCount, DrawGroupBreak::NoMultiDraw };
             const uint32 nextBatchIndex = ( state._pOrder != nullptr ) ? ( *state._pOrder )[orderIndex + groupCount] : orderIndex + groupCount;
             // 다음 입자의 자리가 묶음 안에 들면 멀티 드로우 묶음을 그 자리에서 끊는다.
             const bool bParticleInside = bDrawsParticles && state._particleSlotCursor < state._listParticleSlot.size() &&
                                          state._listParticleSlot[state._particleSlotCursor]._drawPosition <= orderIndex + groupCount;
-            const bool bGroupEnds = nextBatchIndex != batchIndex + groupCount || bParticleInside;
-            // 다음 배치를 읽는 판정은 묶음이 이어질 때만 한다 — 차례 그대로 이어 부른다.
-            const bool bNextExcluded = bGroupEnds || shouldDrawCasterBatch( state._casterFilter, state._batches[nextBatchIndex] ) == false ||
+            if ( bParticleInside )
+                return DrawGroup{ groupCount, DrawGroupBreak::Particle };
+            // 다음 배치를 읽는 판정은 번호가 이어질 때만 한다
+            if ( nextBatchIndex != batchIndex + groupCount )
+                return DrawGroup{ groupCount, DrawGroupBreak::NotContiguous };
+            const bool bNextExcluded = shouldDrawCasterBatch( state._casterFilter, state._batches[nextBatchIndex] ) == false ||
                                        shouldDrawHighlightBatch( state._highlightStyleFilter, state._batches[nextBatchIndex] ) == false;
-            if ( bNextExcluded || isSameDrawGroup( state, batchIndex, nextBatchIndex ) == false )
-                break;
+            const DrawGroupBreak groupBreak = bNextExcluded ? DrawGroupBreak::Excluded : findDrawGroupBreak( state, batchIndex, nextBatchIndex );
+            if ( groupBreak != DrawGroupBreak::None )
+                return DrawGroup{ groupCount, groupBreak };
             ++groupCount;
         }
-        return groupCount;
+        return DrawGroup{ groupCount, DrawGroupBreak::None };
     }
 
     void FrameRecorder::drawBatchRound( FramePassContext& context, BatchDrawState& inoutState, bool bDrawsParticles )
@@ -2424,12 +2429,12 @@ namespace sw
                 ++orderIndex;
                 continue;
             }
-            const uint32 groupCount = countDrawGroup( inoutState, orderIndex, bDrawsParticles );
+            const DrawGroup group = countDrawGroup( inoutState, orderIndex, bDrawsParticles );
             // 이 패스의 뷰가 만든 인자를 쓴다. 그림자 패스가 메인 카메라 인자를 쓰면 화면 밖에서
             // 화면 안으로 그림자를 드리우는 물체가 사라진다.
-            if ( drawBatchGroup( context, inoutState, batchIndex, groupCount ) )
+            if ( drawBatchGroup( context, inoutState, batchIndex, group ) )
                 ++inoutState._drawCallCount;
-            orderIndex += groupCount;
+            orderIndex += group._count;
         }
     }
 
@@ -2519,31 +2524,34 @@ namespace sw
         SW_PROFILE_COUNT( ProfileKey::kDrawIndirectCalls.c_str(), state._drawCallCount );
     }
 
-    bool FrameRecorder::isSameDrawGroup( const BatchDrawState& state, uint32 headIndex, uint32 otherIndex ) const
+    DrawGroupBreak FrameRecorder::findDrawGroupBreak( const BatchDrawState& state, uint32 headIndex, uint32 otherIndex ) const
     {
         const GPUMeshBatch&        other                  = state._batches[otherIndex];
         const GPUMeshBatchBinding& otherBinding           = state._bindings[otherIndex];
         const GPUMeshBatchBinding& headBinding            = state._bindings[headIndex];
         const bool                 bOtherBatchNotDrawable = otherBinding.hasGeometry() == false || other.hasDrawSlots() == false || shouldDrawBatchInPass( *state._pMaterialFilter, other, otherBinding ) == false;
         if ( bOtherBatchNotDrawable )
-            return false;
+            return DrawGroupBreak::Excluded;
         // 정점 · 인덱스 버퍼는 짝이다(풀의 둘, 아니면 메시의 둘) — 정점 버퍼가 같으면 인덱스 버퍼도 같다.
         const GPUMeshBatchPSO& headPSO  = state.getBatchPSO( headIndex );
         const GPUMeshBatchPSO& otherPSO = state.getBatchPSO( otherIndex );
         // 상태도 같아야 한다 — 직전 변형으로 그리는 묶음이 다 된 묶음에 섞이면 기다리는 수에서 빠진다.
         const bool bSamePSO = otherPSO._pso == headPSO._pso && otherPSO._state == headPSO._state && otherPSO._bBaseFallback == headPSO._bBaseFallback;
-        if ( otherBinding._vertexBuffer != headBinding._vertexBuffer || bSamePSO == false )
-            return false;
+        if ( bSamePSO == false )
+            return DrawGroupBreak::Pipeline;
+        if ( otherBinding._vertexBuffer != headBinding._vertexBuffer )
+            return DrawGroupBreak::VertexBuffer;
         // 머티리얼을 읽지 않는 셰이더(깊이 · 그림자의 불투명 변형)는 머티리얼이 병합 키가 아니다.
         if ( headPSO._pLayout != nullptr && headPSO._pLayout->usesMaterialData() == false )
-            return true;
-        // 머티리얼 CB 는 그 슬롯을 실제로 거는 셰이더에서만 병합 키다(`GPUMeshBatchBinding::canShareMaterialBinding`).
+            return DrawGroupBreak::None;
+        // 머티리얼 CB 는 그 슬롯을 실제로 거는 셰이더에서만 병합 키다(`GPUMeshBatchBinding::findMaterialBindingBreak`).
         const bool bMaterialCbIsKey = otherBinding._materialCb != headBinding._materialCb && headPSO._pLayout != nullptr && headPSO._pLayout->usesMaterialCb();
-        return GPUMeshBatchBinding::canShareMaterialBinding( headBinding, otherBinding, bMaterialCbIsKey );
+        return GPUMeshBatchBinding::findMaterialBindingBreak( headBinding, otherBinding, bMaterialCbIsKey );
     }
 
-    bool FrameRecorder::drawBatchGroup( FramePassContext& context, BatchDrawState& inoutState, uint32 headIndex, uint32 groupCount )
+    bool FrameRecorder::drawBatchGroup( FramePassContext& context, BatchDrawState& inoutState, uint32 headIndex, const DrawGroup& group )
     {
+        const uint32 groupCount = group._count;
         // 이 머티리얼의 퍼뮤테이션으로 그린다. 주의: 패스 PSO 하나로 모두 그리면 머티리얼이 선언한
         // 정적 스위치(유리의 MATERIAL_BLEND_TRANSLUCENT 같은)가 쿠킹되기만 하고 한 번도 걸리지 않는다.
         // 표는 기록 전에 다 풀렸다(`FramePSOManager::buildBatchPSOTable`). 여기서는 읽기만 한다.
@@ -2585,26 +2593,19 @@ namespace sw
             inoutState._boundVertexBuffer = headBinding._vertexBuffer;
         }
 
-        // 루트 상수 = { 머티리얼 원소 수 }. 그룹 안에서 같다(머티리얼 버퍼가 같은 배치만 묶인다 — `canShareMaterialBinding`).
+        // 루트 상수 = { 머티리얼 원소 수 }. 그룹 안에서 같다(머티리얼 버퍼가 같은 배치만 묶인다 — `findMaterialBindingBreak`).
         if ( registerMaterialBuffer( context, headBinding, batchPSO ) == false )
             return false;
         // 네이티브 bindless 는 배치 텍스처 칸이 비어 있다(번호는 머티리얼 원소에 있고, 생존 검사는 GPUScene::upload 가 한다).
         const RHITextureSRVIndex* pEmulatedTextureSRV = _pDevice->supportsNativeBindlessSampling() ? nullptr : headBinding._emulatedMaterialTextures._arrSRV;
         if ( bindForDraw( context, batchPSO, headBinding._materialCb, pEmulatedTextureSRV ) == false )
             return false;
-        // 렌더링 런타임 디버그(주 시점만 — 렌더 타깃 창이 보는 풀): 프레임 디버거의 멈춤 지점 뒤 드로우는 내지 않고, 통계는 삼각형 상한(GPU 컬링 전)을 센다.
-        // 배포에서는 기록을 켜는 `beginFrame` 호출(`FrameRenderer::drawPacket`)이 빠져 `isRecording` 이 늘 거짓이다.
-        RenderDebugRegistrySubsystem* const pDebug     = _state._pRenderDebug;
-        const bool                          bRecording = pDebug != nullptr && pDebug->isRecording();
-        if ( bRecording && isRenderingExtraView() == false )
+        // 렌더링 런타임 디버그(주 시점만 — 렌더 타깃 창이 보는 풀): 프레임 디버거의 멈춤 지점 뒤 드로우는 내지 않고, 통계는 삼각형 상한(GPU 컬링 전)을 센다. 검사를 끈 구성(배포 · 벤치)에는 컴파일하지 않는다.
+#if defined( SW_DO_CHECKS )
         {
-            uint64 triangleCount = 0;
-            for ( uint32 groupIndex = 0; groupIndex < groupCount; ++groupIndex )
-            {
-                const GPUMeshBatch& batch = inoutState._batches[headIndex + groupIndex];
-                triangleCount += static_cast<uint64>( batch._indexCount / 3u ) * batch._visibleCapacity;
-            }
-            if ( pDebug->recordDraw( context._passName, batchPSO.getPacked(), headPSO._pLayout, head._indexCount, groupCount, triangleCount ) == false )
+            const RenderDebugRegistrySubsystem* const pDebug     = _state._pRenderDebug;
+            const bool                                bRecording = pDebug != nullptr && pDebug->isRecording() && isRenderingExtraView() == false;
+            if ( bRecording && recordDrawGroup( context, inoutState, headIndex, group ) == false )
                 return false;
         }
         if ( inoutState._listShadowTile.empty() )
@@ -2623,6 +2624,39 @@ namespace sw
             drawGroupArgs( context, inoutState._argsBuffer, layout.getArgsBase( tile._cullSlot ), argumentIndex, groupCount );
         }
         inoutState._drawCallCount += static_cast<uint32>( inoutState._listShadowTile.size() ) - 1u; // 부르는 쪽이 묶음마다 하나를 센다
+        return true;
+    }
+
+    bool FrameRecorder::recordDrawGroup( const FramePassContext& context, const BatchDrawState& state, uint32 headIndex, const DrawGroup& group ) const
+    {
+        RenderDebugRegistrySubsystem& debug         = *_state._pRenderDebug;
+        const GPUMeshBatchPSO&        headPSO       = state.getBatchPSO( headIndex );
+        uint64                        triangleCount = 0;
+        for ( uint32 groupIndex = 0; groupIndex < group._count; ++groupIndex )
+        {
+            const GPUMeshBatch& batch = state._batches[headIndex + groupIndex];
+            triangleCount += static_cast<uint64>( batch._indexCount / 3u ) * batch._visibleCapacity;
+        }
+        if ( debug.recordDraw( context._passName, headPSO._pso.getPacked(), headPSO._pLayout, state._batches[headIndex]._indexCount, group._count, triangleCount ) == false )
+            return false;
+        debug.recordGroupBreak( group._break );
+        for ( uint32 groupIndex = 0; groupIndex < group._count; ++groupIndex )
+        {
+            const GPUMeshBatch& batch        = state._batches[headIndex + groupIndex];
+            string_view         materialName = "(none)";
+    #if defined( SW_DO_CHECKS )
+            const vector<GPUMaterialGroup>& listMaterialGroup = _state._gpuScene.getMaterialGroups();
+            const bool                      bHasMaterial      = batch._materialGroup < listMaterialGroup.size() && batch._materialIndex < listMaterialGroup[batch._materialGroup]._listEntry.size();
+            if ( bHasMaterial )
+            {
+                const shared_ptr<const MaterialRenderSnapshot>& data = listMaterialGroup[batch._materialGroup]._listEntry[batch._materialIndex]._binding._data;
+                if ( data != nullptr && data->_debugName.empty() == false )
+                    materialName = data->_debugName.c_str();
+            }
+    #endif
+            debug.recordBatch( batch._mesh->getSourceAssetHash(), batch._mesh->getSourceAsset().view(), materialName,
+                               static_cast<uint64>( batch._indexCount / 3u ) * batch._visibleCapacity );
+        }
         return true;
     }
 

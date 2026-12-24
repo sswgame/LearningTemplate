@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  사격장 조준 보조(`AimAssistComponent`) — 조준을 누르면 화면 가운데 적을 록온하고, 패드는 겨눔이 어긋나면 적 쪽으로 끌어당긴다. 조준을 풀면 놓는다.
+  `cheat.shooter.aim enemy 0.8` 은 가장 가까운 적의 가슴에서 0.8 m 위로 시점을 돌린다. 그 어긋남을 줄이는 것은 조준 보조뿐이다.
+  적이 4 m 안에 온 뒤에 겨눈다(0.8 m 어긋남이 약 0.2 rad 라 줄어드는 동안을 잡을 수 있고, 엄폐물에 가릴 일이 적다). 록온하면 대상 위에 표시 구가 뜬다.
+  실행: ctest -R Scenario.hub · App -scenario=dev/automation/testbed/shooter_3d_aim_assist.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.shooter_3d_aim_assist" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="shooter3d"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
+	<DevCommand line="cheat.shooter.god"/>
+	<WaitUntil watch="Shooter.NearestEnemyDistance" atMost="4" timeoutFrames="1800"/>
+	<Expect watch="AimAssist.HasTarget" equals="0"/>
+	<DevCommand line="cheat.shooter.aim enemy"/>
+	<Press slot="Gamepad.LeftShoulder"/>
+	<WaitUntil watch="AimAssist.HasTarget" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="Shooter.EffectsShowing" atLeast="1" timeoutFrames="5"/>
+	<DevCommand line="cheat.shooter.aim enemy 0.8"/>
+	<WaitUntil watch="AimAssist.AimError" atLeast="0.05" timeoutFrames="10"/>
+	<WaitUntil watch="AimAssist.AimError" atMost="0.02" timeoutFrames="60"/>
+	<!-- 대상이 없으면 어긋남이 -1 이라, 쥔 채로 줄었는지 함께 본다. -->
+	<Expect watch="AimAssist.HasTarget" equals="1"/>
+	<Release slot="Gamepad.LeftShoulder"/>
+	<WaitUntil watch="AimAssist.HasTarget" equals="0" timeoutFrames="10"/>
+	<Pass/>
+</Scenario>

@@ -6,17 +6,15 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
-#include "Engine/Gameplay/Behavior/ConditionRegistry.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
-#include "Game/Framework/Runtime/Character/Control/Controller/PlayerStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
@@ -26,31 +24,6 @@ namespace sw
     namespace
     {
         const StatefulComponentRegistrar<PartyComponent> s_partyStateRegistration{ "PartyComponent" };
-
-        /** @brief 조건 `questDone` 이 읽는 그 플레이어의 일지입니다. */
-        struct PartyQuestSlot
-        {
-            using Type                      = const QuestLog;
-            static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "PQST" );
-        };
-
-        struct PartyComponentInternal
-        {
-            static float64 readReputation( const GameplayContext& context, const ConditionNameArgument& args )
-            {
-                const ReputationState* pReputation = context.find<ReputationSlot>();
-                return pReputation != nullptr ? static_cast<float64>( pReputation->getValue( args._name ) ) : 0.0;
-            }
-
-            static bool isQuestDone( const GameplayContext& context, const ConditionNameArgument& args )
-            {
-                const QuestLog* pLog = context.find<PartyQuestSlot>();
-                return pLog != nullptr && pLog->getStatus( args._name ) == QuestStatus::Completed;
-            }
-        };
-
-        SW_CONDITION( reputation, ConditionNameArgument, &PartyComponentInternal::readReputation );
-        SW_CONDITION( questDone, ConditionNameArgument, &PartyComponentInternal::isQuestDone );
     } // namespace
 } // namespace sw
 
@@ -71,8 +44,16 @@ namespace sw
             CompiledRule& rule     = _listRule.emplace_back();
             const bool    bRecruit = ConditionExpr::compile( def._recruitWhen, def._id.view(), rule._recruitCondition, names );
             const bool    bLeave   = ConditionExpr::compile( def._leaveWhen, def._id.view(), rule._leaveCondition, names );
-            rule._bValid           = bRecruit && bLeave;
+            const bool    bCoop    = ConditionExpr::compile( def._coopWhen, def._id.view(), rule._coopCondition, names );
+            rule._bValid           = bRecruit && bLeave && bCoop;
         }
+    }
+
+    bool PartyComponent::isCoopReady( const hashed_string& id ) const
+    {
+        const PartyMemberDef* pDef      = findDefinition( id );
+        const size_t          ruleIndex = pDef != nullptr ? static_cast<size_t>( pDef - _listDefinition.data() ) : _listRule.size();
+        return ruleIndex < _listRule.size() && _listRule[ruleIndex]._bValid && evaluateRule( _listRule[ruleIndex]._coopCondition );
     }
 
     void PartyComponent::onTick( TickContext& context )
@@ -233,20 +214,8 @@ namespace sw
     {
         if ( expr.isEmpty() )
             return true;
-        GameplayContext                 context;
-        const GameStateComponent* const pWorld = GameStateComponent::findOpen( findManager() );
-        const PlayerStateComponent*     pState = getOwner().getComponent<PlayerStateComponent>();
-        // 월드 플래그가 있으면 그것을, 판 상태가 없는 씬은 플레이어의 진행 플래그를 읽는다(칸이 하나다).
-        if ( pWorld != nullptr )
-            context.set<GameFlagsSlot>( &pWorld->getFlags() );
-        else if ( pState != nullptr )
-            context.set<GameFlagsSlot>( &pState->getProgressFlags() );
-        const ReputationComponent* pReputation = getOwner().getComponent<ReputationComponent>();
-        if ( pReputation != nullptr && pReputation->isOpen() )
-            context.set<ReputationSlot>( const_cast<ReputationState*>( &pReputation->requireReputation() ) );
-        const QuestLogComponent* pQuestLog = getOwner().getComponent<QuestLogComponent>();
-        if ( pQuestLog != nullptr && pQuestLog->isOpen() )
-            context.set<PartyQuestSlot>( &pQuestLog->requireQuestLog() );
+        GameplayContext context;
+        PlayerConditions::fill( getOwner(), findManager(), context );
         return expr.evaluate( context );
     }
 

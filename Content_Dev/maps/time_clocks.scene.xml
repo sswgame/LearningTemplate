@@ -83,5 +83,23 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<!-- 트윈(TweenComponent): 반지름을 0.5 초에 키운 뒤(intro) 밝기를 8 초에 걸쳐 0 → 8 로 올린다(ramp). 자기 시계가 없어 시간 정지를 따른다. -->
+		<entity id="8" name="Lamp">
+			<GameObject _schemaVersion="0" _name="Lamp" _bActive="true">
+				<_listComponent>
+					<PointLightComponent _localID="6048688584444471341" _localPosition="-2,2,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,0.45,0.2,1" _intensity="0" _radius="1" />
+					<TweenComponent _localID="4611686018427387910">
+						<_listTween>
+							<TweenDesc _path="PointLightComponent._radius" _to="10,0,0,0" _group="intro" _playOnFinish="ramp" _bAutoPlay="true">
+								<_timing _duration="0.5" _curve="SineOut" />
+							</TweenDesc>
+							<TweenDesc _path="PointLightComponent._intensity" _to="8,0,0,0" _group="ramp" _bAutoPlay="false">
+								<_timing _duration="8" _curve="Linear" />
+							</TweenDesc>
+						</_listTween>
+					</TweenComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
 	</entities>
 </Scene>

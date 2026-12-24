@@ -236,6 +236,27 @@ namespace sw
         return count;
     }
 
+    optional<int32> BattleRoyaleMatch::findSpectatorTarget( int32 viewer, int32 after ) const
+    {
+        const BattleRoyalePlayer* const pViewer = findPlayer( viewer );
+        if ( pViewer == nullptr )
+            return nullopt;
+        const int32 count = getPlayerCount();
+        for ( const bool bTeamOnly : { true, false } )
+        {
+            for ( int32 offset = 1; offset <= count; ++offset )
+            {
+                const int32               index       = ( after + offset ) % count;
+                const BattleRoyalePlayer& candidate   = _listPlayer[static_cast<size_t>( index )];
+                const bool                bTeamFits   = bTeamOnly == false || candidate._team == pViewer->_team;
+                const bool                bOtherAlive = index != viewer && candidate.isDead() == false;
+                if ( bOtherAlive && bTeamFits )
+                    return index;
+            }
+        }
+        return nullopt;
+    }
+
     void BattleRoyaleMatch::stepFixed( StepSeconds step )
     {
         const float32 deltaTime = step.count();

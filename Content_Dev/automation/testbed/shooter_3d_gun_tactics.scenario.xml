@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  사격장 총기 전술 — 기울이기 · 심박 · 거리 측정기 · 총성 반경(소음기) · 섬광탄 · 연막 프리팹을 감시 값으로 확인한다.
+  사격장 총기 전술 — 기울이기 · 심박 · 거리 측정기 · 반동 · 탄착 · 총성 반경(소음기) · 섬광탄 · 연막 프리팹을 감시 값으로 확인한다.
   실행: App -scenario=dev/automation/testbed/shooter_3d_gun_tactics.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
 <Scenario name="game.testbed.shooter_3d_gun_tactics" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -24,6 +24,9 @@
 	<!-- 소총 총성 60 m, 소음기를 달면 4 분의 1. -->
 	<Tap slot="Mouse.Left" hold="1"/>
 	<WaitUntil watch="Shooter.ShotNoise" equals="60" timeoutFrames="10"/>
+	<!-- 쏜 발은 카메라를 위로 차고, 맞은 자리에 탄착 반응을 낸다 -->
+	<Expect watch="Shooter.ShotRecoil" atLeast="0.001"/>
+	<WaitUntil watch="Shooter.ImpactCount" atLeast="1" timeout="3"/>
 	<DevCommand line="cheat.shooter.attach suppressor"/>
 	<AdvanceSimulation frames="10"/> <!-- 연사 간격 -->
 	<Tap slot="Mouse.Left" hold="1"/>

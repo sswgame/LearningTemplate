@@ -320,6 +320,7 @@ namespace sw
             // 맞은 뒤 무적이 남은 적은 공격이 닿지 않는다(쿨다운이 무적보다 짧은 설정에서 연타가 같은 적을 연속으로 깎지 못한다).
             if ( combatant._invulnerableTimer.isActive() )
                 continue;
+            ++outResult._hitCount;
             const MonsterStatsDef& stats   = _listMonsterDef[combatant._defIndex]._stats;
             const float32          defense = static_cast<float32>( stats._def );
             if ( DepletingValue::take( combatant._hp, DamageMath::applyArmor( input._attackDamage.value_or( _settings._playerAttackDamage ), defense, 0.0f, 1.0f ) )._bDepleted == SW_FALSE )

@@ -18,7 +18,6 @@ namespace sw
 {
     class GameObject;
     class GameObjectManager;
-    struct PartyMemberDef;
 
     /**
      * @class CompanionAIControllerComponent
@@ -33,8 +32,6 @@ namespace sw
         REFLECT_BODY();
         static constexpr BlackboardKey<bool>    kOrderWaitKey{ "OrderWait" };
         static constexpr BlackboardKey<bool>    kOrderAttackKey{ "OrderAttack" };
-        static constexpr BlackboardKey<float3>  kPickupPositionKey{ "PickupPosition" };
-        static constexpr BlackboardKey<float32> kPickupDistanceKey{ "PickupDistance" };
         static constexpr BlackboardKey<float3>  kCoopPositionKey{ "CoopPosition" };
         static constexpr BlackboardKey<float32> kCoopDistanceKey{ "CoopDistance" };
 
@@ -50,10 +47,8 @@ namespace sw
     private:
         /** @brief 누가 시작한 함께 하기(`CoopActionComponent`)의 빈 자리를 맡으면 그 위치를 칸에 적습니다. @p bAssist 가 false 면 맡은 자리를 내놓습니다. */
         void writeCoopSense( GameObjectManager& manager, const PawnComponent& pawn, bool bAssist );
-        /** @brief 주인 @p owner 에게 일원의 효과가 없으면 겁니다. */
-        static void keepBuff( const PartyMemberDef& def, GameObject& owner );
-        /** @brief 주인 곁(`_fetchRadius`)의 가장 가까운 줍는 것을 칸에 적고, 닿았으면 편성 오브젝트의 가방에 넣습니다. */
-        void collectPickup( GameObjectManager& manager, const GameObject& bagOwner, const float3& petPosition, const float3& ownerPosition );
+        /** @brief 주인 @p owner 에게 일원의 효과 @p effectID 가 없으면 겁니다. 빈 이름은 효과가 없는 일원입니다. */
+        static void keepEffect( const hashed_string& effectID, GameObject& owner );
 
     private:
         PROPERTY( Category = "Pet", DisplayName = "Fetch Radius", Tooltip = "A pet fetches pickups this close to its owner", Min = 0.0, Units = m )

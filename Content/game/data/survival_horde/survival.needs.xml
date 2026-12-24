@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  생존 시연(maps/survival_demo)의 몸 상태 표다. 시간 단위는 1 초(시연용).
+  좀비 생존의 몸 상태 표다(minigames/survival_horde 와 개발 시연 맵이 함께 쓴다). 시간 단위는 1 초.
   wound · infection · health 는 가득 찬 것이 멀쩡함이다. wound 와 infection 은 progressOnceHurt 라 한 번 다친 뒤에만 나빠지고, 붕대 · 항생제가 가득 채우면 멈춘다
   (좀보이드의 상처 · 감염). breath 는 물속(zones/underwater 지역이 넣는 underwater)에서만 줄고 다 떨어지면 익사가 시작된다(INSIDE).
 -->
@@ -37,10 +37,19 @@
 		<Change need="wound" amount="-30"/>
 		<Change need="infection" amount="-10"/>
 	</Action>
+	<Action id="acid">
+		<Change need="health" amount="-10"/>
+	</Action>
 	<Action id="bandage">
 		<Change need="wound" amount="100"/>
 	</Action>
 	<Action id="antibiotic">
+		<Change need="infection" amount="100"/>
+	</Action>
+	<!-- 쓰러진 뒤 다시 시작할 때 몸을 되돌린다 -->
+	<Action id="recover">
+		<Change need="health" amount="100"/>
+		<Change need="wound" amount="100"/>
 		<Change need="infection" amount="100"/>
 	</Action>
 </NeedCatalog>

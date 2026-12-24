@@ -9,7 +9,7 @@
 	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
 	<DevCommand line="hub.online.joinhub {gv_gameServerAddress}"/>
 	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeoutWall="60"/>
-	<DevCommand line="hub.online.lobby join arena_duo shooter3d_match"/>
+	<DevCommand line="hub.online.lobby join arena_room shooter3d_match"/>
 	<WaitUntil watch="Hub.LobbyMemberCount" equals="2" timeoutWall="30"/>
 	<DevCommand line="hub.online.lobby ready"/>
 	<WaitUntil watch="Hub.RemovedCount" equals="1" timeoutWall="150"/>

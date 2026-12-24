@@ -33,6 +33,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( NeedsComponent );
 
         explicit NeedsComponent( GameObject& owner );
         ~NeedsComponent() override = default;
@@ -51,6 +52,9 @@ namespace sw
         [[nodiscard]] bool applyAction( const hashed_string& actionID, float32 age = 0.0f );
 
         const NeedSet& getNeeds() const { return _needs; }
+        /** @brief 수치 하나의 비율(0..1)입니다. 표가 없거나 표에 없는 수치면 1(멀쩡함)입니다. */
+        FUNCTION( Watch = "Needs.Ratio", Tooltip = "Value of the need (key) as a ratio of its maximum on target (0..1); 1 when the table lacks it" )
+        float32 getRatio( const hashed_string& needID ) const;
         /** @brief 켜진 단계들의 @p name 배율입니다(이동 속도 · 조준 흔들림). 없으면 1 입니다. */
         float32 computeModifier( const hashed_string& name ) const;
 

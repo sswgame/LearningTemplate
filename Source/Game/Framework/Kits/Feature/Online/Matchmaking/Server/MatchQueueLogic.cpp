@@ -254,6 +254,26 @@ namespace sw
             return MatchmakingResult::UnknownMode;
         if ( lobby._maxMemberCount > pMode->_teamCount * pMode->_teamSize )
             return MatchmakingServiceResult::fail( OnlineError::kInvalidRequest );
+        // 방 설정은 클라이언트가 보낸 값이다 — 모드가 선언한 규칙의 범위 안 정수만 받고 모르는 키 · 겹친 키는 거절한다.
+        for ( size_t index = 0; index < lobby._listSetting.size(); ++index )
+        {
+            const LobbySetting& setting = lobby._listSetting[index];
+            bool                bAccepted{ false };
+            for ( const ContentRuleDef& rule : pMode->_listRoomRule )
+            {
+                if ( rule._id.view() != setting._key )
+                    continue; // 받은 글은 이름 표(hashed_string)에 넣지 않고 견준다
+                int32 value = 0;
+                bAccepted   = StringUtil::parseInt( setting._value, value ) && rule._minValue <= value && value <= rule._maxValue;
+                break;
+            }
+            for ( size_t other = 0; other < index; ++other )
+            {
+                bAccepted = bAccepted && lobby._listSetting[other]._key != setting._key;
+            }
+            if ( bAccepted == false )
+                return MatchmakingServiceResult::fail( OnlineError::kInvalidRequest );
+        }
         return MatchmakingResult::Ok;
     }
 
@@ -818,9 +838,10 @@ namespace sw
     {
         ModeState*  pState = findModeState( lobby._modeID );
         MatchFormed match;
-        match._modeID  = lobby._modeID;
-        match._matchID = allocateID();
-        match._ownerID = lobby.getOwnerID();
+        match._modeID      = lobby._modeID;
+        match._matchID     = allocateID();
+        match._ownerID     = lobby.getOwnerID();
+        match._listSetting = lobby._listSetting;
         match._listTeam.resize( static_cast<size_t>( PartyLobbyLimit::kLobbyTeamCount ) );
         const MatchModeDef* pMode       = findMode( lobby._modeID );
         const int32         lobbyRating = pMode != nullptr ? pMode->_initialRating : 0; // 모르는 모드는 아래 배치가 거절한다

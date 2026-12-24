@@ -8,12 +8,23 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 콘텐츠 규칙 `survival.needs` 가 0 이면 욕구 수치가 흐르지 않습니다. */
+        bool isDecayOn( const GameObject& owner )
+        {
+            static const hashed_string s_needsRule( "survival.needs" );
+            return ContentRulesComponent::isRuleOn( owner.getManager(), s_needsRule );
+        }
+    } // namespace
+
     NeedsComponent::NeedsComponent( GameObject& owner )
         : Component{ owner }
         , _pCatalog{}
@@ -83,7 +94,8 @@ namespace sw
         Component::onTick( context );
         const NeedCatalog* pCatalog = findUsableCatalog();
         const float32      seconds  = context.getDeltaTime().count();
-        if ( pCatalog == nullptr || seconds <= 0.0f )
+        const bool         bIdle    = pCatalog == nullptr || seconds <= 0.0f;
+        if ( bIdle || isDecayOn( getOwner() ) == false )
             return;
         NeedEnvironment environment{};
         environment._listInput = _listEnvironment;
@@ -100,7 +112,7 @@ namespace sw
 
     void NeedsComponent::catchUpTime( GameSeconds away )
     {
-        if ( _bCatchUp == SW_FALSE )
+        if ( _bCatchUp == SW_FALSE || isDecayOn( getOwner() ) == false )
             return;
         if ( _pCatalog == nullptr )
             _pCatalog = _catalog.acquire(); // 다시 지은 셀은 `onBeginPlay` 앞이다
@@ -165,6 +177,12 @@ namespace sw
     {
         const NeedCatalog* pCatalog = findUsableCatalog();
         return pCatalog != nullptr ? _needs.computeModifier( *pCatalog, name ) : 1.0f;
+    }
+
+    float32 NeedsComponent::getRatio( const hashed_string& needID ) const
+    {
+        const NeedCatalog* pCatalog = findUsableCatalog();
+        return pCatalog != nullptr && _needs.find( needID ) != nullptr ? _needs.getRatio( *pCatalog, needID ) : 1.0f;
     }
 
     float32 NeedsComponent::getLowestRatio() const

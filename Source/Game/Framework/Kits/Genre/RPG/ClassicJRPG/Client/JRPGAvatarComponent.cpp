@@ -100,7 +100,7 @@ namespace sw
         /** @brief 고른 적을 살아 있는 적으로 맞추고, `Move` 축을 한 번 기울였으면 다음 산 적으로 옮깁니다. */
         void updateTarget( const JRPGGameModeComponent& director, float32 axis );
         /** @brief 명령 멤버가 지금 쓸 수 있는 첫 주문을 명령으로 냅니다(피해는 고른 적, 회복은 HP 가 가장 낮은 멤버, 부활은 쓰러진 멤버). 쓸 주문이 없으면 아무 일도 없습니다. */
-        void castFirstSpell( JRPGGameModeComponent& director, int32 memberIndex ) const;
+        void castFirstSpell( JRPGGameModeComponent& director, int32 memberIndex );
         void updateHUD( const JRPGGameModeComponent& director );
         /** @brief 길 · 파티 · 적을 그립니다. */
         void draw( const JRPGGameModeComponent& director, GameObjectManager& manager );
@@ -128,6 +128,12 @@ namespace sw
         hashed_string _equipAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Class Change Action", Tooltip = "InputMap action that changes the class of a member at the inn (required)" )
         hashed_string _classChangeAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Boost Action", Tooltip = "InputMap action that raises the boost of the next attack or damage spell (required)" )
+        hashed_string _boostAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Shot Action", Tooltip = "InputMap action that shoots the weak spot of the target (required)" )
+        hashed_string _shotAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Ultimate Action", Tooltip = "InputMap action that fires the ultimate of the command member (required)" )
+        hashed_string _ultimateAction{};
         PROPERTY( Category = "Input", DisplayName = "Class Change Member", Tooltip = "Party member whose class the action changes", Min = 0 )
         int32 _classChangeMember{ 0 };
 
@@ -157,6 +163,8 @@ namespace sw
         PROPERTY( Transient )
         int32 _target; ///< 고른 적
         PROPERTY( Transient )
+        int32 _boost; ///< 다음 공격 · 피해 주문에 걸 부스트 점수
+        PROPERTY( Transient )
         AxisStepEdge _targetEdge; ///< 놓아야 다음 적을 고른다
     };
 
@@ -166,6 +174,7 @@ namespace sw
         , _markers{}
         , _hudViewModel{}
         , _target{ 0 }
+        , _boost{ 0 }
         , _targetEdge{}
     {
     }
@@ -176,6 +185,7 @@ namespace sw
     {
         GameModeViewComponent::onBeginPlay();
         _target = 0;
+        _boost  = 0;
         _targetEdge.reset();
     }
 
@@ -245,7 +255,7 @@ namespace sw
         }
     }
 
-    void JRPGAvatarComponent::castFirstSpell( JRPGGameModeComponent& director, int32 memberIndex ) const
+    void JRPGAvatarComponent::castFirstSpell( JRPGGameModeComponent& director, int32 memberIndex )
     {
         const JRPGCatalog* const pCatalog = director.findCatalog();
         if ( pCatalog == nullptr )
@@ -262,7 +272,14 @@ namespace sw
                 target = findWeakestMember( party );
             else if ( pSpell->_kind == JRPGSpellKind::Revive )
                 target = findFallenMember( party );
-            return target.has_value() && director.submitCommand( JRPGCommand::makeSpell( spellID, *target ) );
+            if ( target.has_value() == false )
+                return false;
+            JRPGCommand command = JRPGCommand::makeSpell( spellID, *target );
+            command._boost      = pSpell->_kind == JRPGSpellKind::Damage ? _boost : 0;
+            if ( director.submitCommand( command ) == false )
+                return false;
+            _boost = 0;
+            return true;
         };
         // 배운 주문 다음에 비급이 연 초식이 온다(`JRPGParty::canUseSpell` 과 같은 규칙). 쓰면 바로 끝나므로 훑는 목록은 바뀌지 않는다.
         for ( const hashed_string& spellID : caster._listSpell )
@@ -290,16 +307,43 @@ namespace sw
         if ( member.has_value() == false )
             return;
         // 쓸 수 없는 명령(MP 부족 · 보스전 도망)은 디렉터가 거절하고 판은 그대로다.
-        if ( input.wasActionTriggered( _attackAction ) )
-            (void)director.submitCommand( JRPGCommand::makeAttack( _target ) );
+        if ( input.wasActionTriggered( _boostAction ) )
+        {
+            // 누를 때마다 하나씩 올리고, 가진 점수를 넘으면 0 으로 돌아간다.
+            _boost = MathUtil::wrapIndex( _boost + 1, director.getBattle().getBoostPoint( *member ) + 1 );
+        }
+        else if ( input.wasActionTriggered( _attackAction ) )
+        {
+            JRPGCommand command = JRPGCommand::makeAttack( _target );
+            command._boost      = _boost;
+            if ( director.submitCommand( command ) )
+                _boost = 0;
+        }
+        else if ( input.wasActionTriggered( _shotAction ) )
+        {
+            if ( director.submitShot( _target ) )
+                _boost = 0;
+        }
+        else if ( input.wasActionTriggered( _ultimateAction ) )
+        {
+            (void)director.submitUltimate( *member, _target );
+        }
         else if ( input.wasActionTriggered( _spellAction ) )
+        {
             castFirstSpell( director, *member );
+        }
         else if ( input.wasActionTriggered( _comboAction ) )
+        {
             (void)director.submitCombo( _target );
+        }
         else if ( input.wasActionTriggered( _defendAction ) )
+        {
             (void)director.submitCommand( JRPGCommand::makeDefend() );
+        }
         else if ( input.wasActionTriggered( _fleeAction ) )
+        {
             (void)director.submitFlee();
+        }
     }
 
     void JRPGAvatarComponent::updateHUD( const JRPGGameModeComponent& director )

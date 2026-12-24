@@ -419,8 +419,10 @@ namespace sw
         PROPERTY( Transient )
         int32 _pendingStepCount; ///< 클라이언트 — 이번 프레임 틱 뒤에 돌 입력 틱 수
         PROPERTY( Transient )
-        uint8                  _bSeatsReported : 1; ///< 서버 — 자리 수를 매칭에 알렸다
-        [[maybe_unused]] uint8 _reserved       : 7;
+        uint8 _bSeatsReported : 1; ///< 서버 — 자리 수를 매칭에 알렸다
+        PROPERTY( Transient )
+        uint8                  _bCustomRoom : 1; ///< 서버 — 방 설정을 바꾼 판이다. 점수를 순위표에 내지 않는다
+        [[maybe_unused]] uint8 _reserved    : 6;
         PROPERTY( Transient )
         HubSessionKickServer _sessionKick; ///< 서버 — 이 판의 내보내기. 역할을 놓을 때 닫는다
     };

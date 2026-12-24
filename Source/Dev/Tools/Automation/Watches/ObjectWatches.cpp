@@ -21,13 +21,14 @@
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/EnumInfo.h"
 #include "Foundation/Reflection/ReflectValueBinding.h"
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/TypeInfo.h"
@@ -83,10 +84,17 @@ namespace sw
             return s_name;
         }
 
+        /** @brief 에셋 참조(`AssetRef<T>`) 형식 이름입니다. */
+        [[nodiscard]] const hashed_string& getAssetRefTypeName()
+        {
+            static const hashed_string s_name{ AssetRefBase::kTypeName };
+            return s_name;
+        }
+
         /**
          * @brief 감시 값 `Object.Property` 입니다. 대상 오브젝트의 컴포넌트 PROPERTY 값(`key="<컴포넌트 타입>.<프로퍼티>"`)입니다.
-         * @details 수(float32 · int32 · uint32)와 글(string)을 읽는다. 선택과 무관하게 이름으로 고르므로 여러 오브젝트를 한 프레임에 비교할 수 있다
-         *          (프리팹 인스턴스마다의 값, 플레이 전후의 값). 카탈로그 키(`CatalogKey`)는 항목 id 글로 읽는다. bool · 비트필드 깃발은 0/1 이다(`PropertyInfo::readObjectNumber`).
+         * @details 수(float32 · int32 · uint32)와 글(string), 열거(열거자 이름)를 읽는다. 선택과 무관하게 이름으로 고르므로 여러 오브젝트를 한 프레임에 비교할 수 있다
+         *          (프리팹 인스턴스마다의 값, 플레이 전후의 값). 카탈로그 키(`CatalogKey`)는 항목 id 글로, `AssetRef` 는 경로 글로 읽는다. bool · 비트필드 깃발은 0/1 이다(`PropertyInfo::readObjectNumber`).
          */
         [[nodiscard]] bool tryGetObjectProperty( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
@@ -120,7 +128,8 @@ namespace sw
             }
             // 갈래는 내장 타입 표 한 곳(`reflect` 이름공간)이 정한다 — 숫자 · bool 은 수, 글 갈래는 글로 읽는다.
             // Other 가 아닌 갈래는 내장 타입에서만 나오므로 아래 갈래 안에서는 자리가 있다.
-            const ReflectBuiltinIndex builtinIndex = pProperty->resolveValueFacts( engine::getSubsystem<TypeRegistry>() )._builtinIndex;
+            const ReflectValueFacts   facts        = pProperty->resolveValueFacts( engine::getSubsystem<TypeRegistry>() );
+            const ReflectBuiltinIndex builtinIndex = facts._builtinIndex;
             const ReflectBuiltinClass builtinClass = ReflectBuiltinInfo::getBuiltinClass( builtinIndex );
             const void* const         pValue       = pProperty->getRawPointer( static_cast<const void*>( pComponent ) );
             float64                   number{ 0.0 };
@@ -136,6 +145,14 @@ namespace sw
             else if ( pProperty->_typeName == getCatalogKeyTypeName() && pValue != nullptr )
             {
                 outValue.setText( static_cast<const CatalogKeyBase*>( pValue )->toText() ); // 카탈로그 키는 항목 id 글이다(인스펙터 · XML 과 같은 글)
+            }
+            else if ( pProperty->_typeName == getAssetRefTypeName() && pValue != nullptr )
+            {
+                outValue.setText( static_cast<const AssetRefBase*>( pValue )->path() ); // 에셋 참조는 지금 경로다. `isAsset` 으로 견준다
+            }
+            else if ( facts._pEnum != nullptr && pValue != nullptr )
+            {
+                outValue.setText( facts._pEnum->toStringFlags( facts._pEnum->readValueFromMemory( pValue ) ) ); // 열거는 열거자 이름 글이다(XML 과 같은 글)
             }
             else
             {
@@ -203,7 +220,7 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( objectY, "Object.Y", "World Y of the target object (m)", &tryGetObjectAxis<1>, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( objectZ, "Object.Z", "World Z of the target object (m)", &tryGetObjectAxis<2>, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( objectExists, "Object.Exists", "1 when the active scene has an object named target", &tryGetObjectExists, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( objectProperty, "Object.Property", "Component property of the target object (key = <ComponentType>.<property>; numbers and strings)",
+    SW_AUTOMATION_QUERY_WATCH( objectProperty, "Object.Property", "Component property of the target object (key = <ComponentType>.<property>; numbers, strings and enum names)",
                                &tryGetObjectProperty, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( objectDistanceTo, "Object.DistanceTo", "World distance from the target object to the object named key (m)", &tryGetObjectDistanceTo, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( cameraFrameObject, "Camera.FrameObject", "Name of the object whose camera draws this frame (a sequencer cut camera while one covers the frame)", &tryGetFrameCameraObject, false, false, Simulation );

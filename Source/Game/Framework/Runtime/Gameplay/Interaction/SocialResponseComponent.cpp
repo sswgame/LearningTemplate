@@ -1,0 +1,107 @@
+#include "pch.h"
+
+#include "Game/Framework/Runtime/Gameplay/Interaction/SocialResponseComponent.h"
+
+#include "Core/Math/Math.h"
+
+#include "Engine/World/Object/GameObject/GameObject.h"
+
+#include "Game/Framework/Runtime/Gameplay/Inventory/GoodsDisplayComponent.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct SocialResponseComponentInternal
+        {
+            static constexpr int32 kFriendlyMood = 20;  ///< 이상이면 반긴다
+            static constexpr int32 kAnnoyedMood  = -20; ///< 이하면 언짢다
+            static constexpr int32 kAngryMood    = -60; ///< 이하면 화났다
+        };
+    } // namespace
+
+    SocialResponseComponent::SocialResponseComponent( GameObject& owner )
+        : Component{ owner }
+    {
+        setCanEverTick( false );
+    }
+
+    void SocialResponseComponent::onStateApplied( bool bRestored )
+    {
+        Component::onStateApplied( bRestored );
+        if ( bRestored )
+            showReaction();
+    }
+
+    void SocialResponseComponent::onBeginPlay()
+    {
+        Component::onBeginPlay();
+        showReaction();
+    }
+
+    void SocialResponseComponent::respond( SocialVerb verb )
+    {
+        int32 change = 0;
+        switch ( verb )
+        {
+            case SocialVerb::Greet:
+                change = _greetChange;
+                break;
+            case SocialVerb::Taunt:
+                change = _tauntChange;
+                break;
+            case SocialVerb::Calm:
+                change = _calmChange;
+                break;
+            case SocialVerb::Provoke:
+                change = _provokeChange;
+                break;
+            case SocialVerb::Count:
+                return;
+        }
+        _mood = computeMood( _mood, verb, change );
+        showReaction();
+    }
+
+    int32 SocialResponseComponent::computeMood( int32 mood, SocialVerb verb, int32 change )
+    {
+        const bool bBadMood = mood < 0;
+        if ( verb == SocialVerb::Greet && bBadMood )
+            return mood;
+        if ( verb == SocialVerb::Calm )
+            return bBadMood ? MathUtil::min( mood + change, 0 ) : mood;
+        return MathUtil::clamp( mood + change, -kMaxMood, kMaxMood );
+    }
+
+    SocialMood SocialResponseComponent::computeState( int32 mood )
+    {
+        if ( mood >= SocialResponseComponentInternal::kFriendlyMood )
+            return SocialMood::Friendly;
+        if ( mood <= SocialResponseComponentInternal::kAngryMood )
+            return SocialMood::Angry;
+        return mood <= SocialResponseComponentInternal::kAnnoyedMood ? SocialMood::Annoyed : SocialMood::Neutral;
+    }
+
+    void SocialResponseComponent::showReaction()
+    {
+        GoodsDisplayComponent* pDisplay = getOwner().getComponent<GoodsDisplayComponent>();
+        if ( pDisplay == nullptr )
+            return;
+        ItemStackList shown;
+        switch ( getMoodState() )
+        {
+            case SocialMood::Friendly:
+                (void)shown.addItem( hashed_string( "friendly" ), 1 );
+                break;
+            case SocialMood::Neutral:
+                break;
+            case SocialMood::Annoyed:
+                (void)shown.addItem( hashed_string( "annoyed" ), 1 );
+                break;
+            case SocialMood::Angry:
+                (void)shown.addItem( hashed_string( "angry" ), 1 );
+                break;
+        }
+        pDisplay->setItems( shown );
+    }
+} // namespace sw

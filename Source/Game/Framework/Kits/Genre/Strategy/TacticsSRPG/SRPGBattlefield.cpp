@@ -1022,7 +1022,7 @@ namespace sw
         return outResult._status;
     }
 
-    SRPGWeaponStatus SRPGBattlefield::executeMapAttack( int32 attackerIndex, int32 weaponIndex, const int2& aimCell, SRPGCombatResult& outResult )
+    SRPGWeaponStatus SRPGBattlefield::executeMapAttack( int32 attackerIndex, int32 weaponIndex, const int2& aimCell, bool bFriendlyFire, SRPGCombatResult& outResult )
     {
         outResult = SRPGCombatResult{};
         if ( SRPGCombatInternal::canStartAttack( *this, attackerIndex ) == false )
@@ -1035,7 +1035,6 @@ namespace sw
         if ( collectMapCells( attackerIndex, weaponIndex, aimCell, listCell ) == false )
             return outResult._status = SRPGWeaponStatus::InvalidWeapon;
 
-        const bool                bFriendlyFire = getSettings()._bMapFriendlyFire;
         vector<SRPGStrikePreview> listStrike;
         for ( const int2& cell : listCell )
         {

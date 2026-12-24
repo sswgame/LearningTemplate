@@ -222,6 +222,7 @@
 		<entry key="settings.gameplay.cameraPreset" text="カメラ視点" sourceHash="66c7042fa9ddfce3" />
 		<entry key="settings.gameplay.cameraShake" text="カメラの揺れ" sourceHash="0d4412b117d8c5c4" />
 		<entry key="settings.gameplay.fieldOfView" text="視野角" sourceHash="cfc03af4e2ec2dd9" />
+		<entry key="settings.gameplay.gore" text="ゴア表現" sourceHash="c453fc7e0d661d7a" />
 		<entry key="settings.gameplay.headBob" text="頭の揺れ" sourceHash="6b009c84219aa0f8" />
 		<entry key="settings.gameplay.showTutorials" text="チュートリアルを表示" sourceHash="f7f7f982c0020167" />
 		<entry key="settings.graphics.antiAliasing" text="アンチエイリアス" sourceHash="c10147d24b9e334c" />

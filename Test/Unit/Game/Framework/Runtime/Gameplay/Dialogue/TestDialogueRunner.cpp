@@ -635,6 +635,42 @@ SW_TEST_CASE( DialogueRunnerTest, TestimonyPressPresentAndTrust )
     SW_EXPECT_EQUAL( kGameOver, runner.getCurrentNodeID() );
 }
 
+/** @brief [DialogueRunnerTest] 증언 대조: 붙잡은 문장과 어긋나는 문장을 맞대면 제시 핀으로 가고, 어긋나지 않는 짝은 신뢰를 잃는다 */
+SW_TEST_CASE( DialogueRunnerTest, ContrastingConflictStatements )
+{
+    constexpr uint32   kThird = 14;
+    DialogueGraphAsset asset  = makeTestimony();
+    DialogueAssetNode  third{};
+    third._id        = kThird;
+    third._type      = DialogueAssetNodeKind::Statement;
+    third._text      = "The window was lit";
+    third._conflictNode = kFirst;
+    asset._listNode.push_back( third );
+    asset._listLink.push_back( DialogueAssetLink{ 100, DialogueGraphAsset::encodePin( kThird, DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodeInputPin( kFirst ) } );
+    asset._listLink.push_back( DialogueAssetLink{ 101, DialogueGraphAsset::encodePin( kThird, DialogueGraphAsset::kPinOffsetPresent ), DialogueGraphAsset::encodeInputPin( kBroken ) } );
+
+    GameObject              runnerOwner;
+    DialogueRunnerComponent runner{ runnerOwner };
+    runner.setGraph( std::move( asset ) );
+    SW_REQUIRE_TRUE( runner.startDialogue( kFirst ) );
+    SW_EXPECT_FALSE( runner.contrast() ); // 붙잡은 것이 없으면 벌이 없다
+    SW_REQUIRE_TRUE( runner.mark() );
+    SW_EXPECT_FALSE( runner.contrast() ); // 같은 문장
+    SW_EXPECT_EQUAL( 2, runner.getTrust() );
+    SW_REQUIRE_TRUE( runner.advance() );
+    SW_EXPECT_FALSE( runner.contrast() ); // 어긋나지 않는 짝
+    SW_EXPECT_EQUAL( 1, runner.getTrust() );
+
+    SW_REQUIRE_TRUE( runner.startDialogue( kThird ) );
+    SW_EXPECT_EQUAL( 0u, runner.getMarkedStatement() ); // 새 시도는 붙잡은 것을 놓는다
+    SW_REQUIRE_TRUE( runner.mark() );
+    SW_REQUIRE_TRUE( runner.advance() );
+    SW_REQUIRE_EQUAL( kFirst, runner.getCurrentNodeID() );
+    SW_REQUIRE_TRUE( runner.contrast() ); // 붙잡은 쪽이 어긋남을 가진 경우
+    SW_EXPECT_EQUAL( kBroken, runner.getCurrentNodeID() );
+    SW_EXPECT_EQUAL( 0u, runner.getMarkedStatement() );
+}
+
 /** @brief [DialogueRunnerTest] 능력치가 오르지 않은 판정은 다시 굴리지 않고 앞 결과를 쓴다 */
 SW_TEST_CASE( DialogueRunnerTest, CheckIsNotRerolledAtSameSkill )
 {

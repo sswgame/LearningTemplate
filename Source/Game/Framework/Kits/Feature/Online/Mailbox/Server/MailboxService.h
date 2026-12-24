@@ -38,6 +38,8 @@ namespace sw
     class IBalanceChangedListener;
     class ILedgerPolicy;
     class IOfflinePushSink;
+    class IAccountBlockList;
+    class IAccountNameIndex;
     class ServiceStore;
     class MetricCounter;
     class MetricRegistry;
@@ -54,6 +56,9 @@ namespace sw
         AccountPresence*         _pPresence{ nullptr };            ///< 다른 서버에 붙은 계정을 찾고 알림을 넘긴다. 서버 한 대 구성(`OnlineServerTopology`)에서만 null 이다
         IBalanceChangedListener* _pBalanceNotification{ nullptr }; ///< 수령 · 만료 반환으로 바뀐 잔액을 그 계정에 알린다. 경제 키트가 없으면 null 이다
         IOfflinePushSink*        _pOfflinePush{ nullptr };         ///< 접속하지 않은 계정의 기기 푸시이다(라이브 운영 키트). 없으면 오프라인 계정에는 알리지 않는다
+        MailboxParcelPolicy      _parcel{};                        ///< 필수. 소포 요금 · 배송 · 분실 · 하루 상한(`MailboxKitConfig::_parcel`)
+        const IAccountNameIndex* _pNameIndex{ nullptr };           ///< 소포를 받는 사람을 이름으로 찾는다(계정 키트). 없으면 소포 보내기는 kUnavailable 이다
+        const IAccountBlockList* _pBlockList{ nullptr };           ///< 받는 사람이 보낸 사람을 막았는지 본다(친구 키트). 그 키트가 없으면 차단도 없다
     };
 } // namespace sw
 
@@ -106,8 +111,8 @@ namespace sw
         /** @brief 다른 서버에 있을 수 있는 계정을 찾은 답입니다. 붙어 있으면 중계하고, 아니면 기기 푸시를 보낸다. */
         void handleMailPresenceResult( AccountID accountID, const AccountPresenceResult& result, const MailboxNewMail& newMail );
         void sendOfflinePush( AccountID accountID );
-        /** @brief 수령으로 바뀐 잔액을 그 계정에 알립니다(경제 키트의 `BalanceChanged`). 경제 키트가 없으면 하지 않는다. */
-        void notifyClaimedBalances( AccountID accountID, const MailboxServiceResult& serviceResult, const MailboxClaimReply& reply ) const;
+        /** @brief 수령 · 소포 보내기로 바뀐 잔액을 그 계정에 알립니다(경제 키트의 `BalanceChanged`). 경제 키트가 없으면 하지 않는다. */
+        void notifyAccountBalances( AccountID accountID, const MailboxServiceResult& serviceResult, const vector<LedgerBalance>& listBalance ) const;
 
     private:
         vector<ServiceMailCampaign> _listCampaign;
@@ -128,4 +133,6 @@ namespace sw
     extern template void MailboxService::handleCall<MailboxMethod::Claim>( OnlineServerCall<MailboxMethod::Claim>, const OnlineCallContext&, const MailboxMailRequest& );
     extern template void MailboxService::handleCall<MailboxMethod::ClaimAll>( OnlineServerCall<MailboxMethod::ClaimAll>, const OnlineCallContext&, const OnlineNoBody& );
     extern template void MailboxService::handleCall<MailboxMethod::Delete>( OnlineServerCall<MailboxMethod::Delete>, const OnlineCallContext&, const MailboxMailRequest& );
+    extern template void MailboxService::handleCall<MailboxMethod::SendParcel>( OnlineServerCall<MailboxMethod::SendParcel>, const OnlineCallContext&, const MailboxParcelRequest& );
+    extern template void MailboxService::handleCall<MailboxMethod::ReturnParcel>( OnlineServerCall<MailboxMethod::ReturnParcel>, const OnlineCallContext&, const MailboxMailRequest& );
 } // namespace sw

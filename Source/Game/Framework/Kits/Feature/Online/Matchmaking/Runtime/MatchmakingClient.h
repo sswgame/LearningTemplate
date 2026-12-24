@@ -38,6 +38,14 @@ namespace sw
         void onPush( MatchmakingMethod::PartyInvited, const PartyInvite& body );
         void onPush( MatchmakingMethod::Lobby, const LobbySnapshot& body );
         void onPush( MatchmakingMethod::Match, const MatchAssignment& body );
+        // OnlineClientService
+        void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override
+        {
+            _partyBuffer.clear();
+            _inviteBuffer.clear();
+            _lobbyBuffer.clear();
+            _matchBuffer.clear();
+        }
 
     private:
         // 넷 다 서버 푸시라 게임이 꺼내지 않으면 최근 것만 남긴다.

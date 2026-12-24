@@ -65,7 +65,7 @@ namespace sw
     void MonsterInstance::validateRead( ValidationContext& context ) const
     {
         if ( isStateConsistent() == false )
-            context.addError( "monster PP exceeds its max PP, effort values exceed the total cap, HP exceeds max HP, or friendship is out of range" );
+            context.addError( "monster PP exceeds its max PP, effort values exceed the total cap, or HP exceeds max HP" );
     }
 
     bool MonsterInstance::isStateConsistent() const
@@ -75,8 +75,7 @@ namespace sw
             if ( slot._pp > slot._ppMax )
                 return false;
         }
-        const bool bFriendshipInRange = 0 <= _friendship._value && _friendship._value <= kMaxFriendship;
-        return bFriendshipInRange && getEvTotal() <= kMaxEvTotal && _hp <= getMaxHP();
+        return getEvTotal() <= kMaxEvTotal && _hp <= getMaxHP();
     }
 
     int32 MonsterInstance::getEvTotal() const
@@ -91,8 +90,15 @@ namespace sw
 
     bool MonsterInstance::isKnownTo( const MonsterCollectorCatalog& catalog ) const
     {
-        const bool bUnknownNature = _natureID.empty() == false && catalog.findNature( _natureID ) == nullptr;
-        if ( catalog.findSpecies( _speciesID ) == nullptr || bUnknownNature )
+        const bool       bUnknownNature     = _natureID.empty() == false && catalog.findNature( _natureID ) == nullptr;
+        const BondRules& friendshipRules    = catalog.getFriendshipRules();
+        const bool       bFriendshipOutside = _friendship._value < friendshipRules._minValue || friendshipRules._maxValue < _friendship._value;
+        const bool       bUnknown           = catalog.findSpecies( _speciesID ) == nullptr || bUnknownNature;
+        if ( bUnknown || bFriendshipOutside )
+            return false;
+        const MonsterTraitDef* const pHeld        = catalog.findTrait( _heldItemID );
+        const bool                   bUnknownItem = _heldItemID.empty() == false && ( pHeld == nullptr || pHeld->_bItem == false );
+        if ( bUnknownItem )
             return false;
         for ( const MonsterMoveSlot& slot : _arrMove )
         {
@@ -145,7 +151,9 @@ namespace sw
         monster._speciesID = speciesID;
         monster._nickname  = pSpecies->_name;
         monster._level     = level;
-        monster._exp       = catalog.getXPCurve( pSpecies->_expGroup ).computeTotalXP( monster._level );
+
+        monster._friendship._value = catalog.getFriendshipRules()._startValue;
+        monster._exp               = catalog.getXPCurve( pSpecies->_expGroup ).computeTotalXP( monster._level );
         for ( int32& iv : monster._arrIv )
         {
             iv = random.nextInt( 0, kMaxIv );
@@ -210,15 +218,18 @@ namespace sw
             return 0;
 
         // 레벨마다 능력치 · 기술 · 알림이 따로 나므로 `LevelProgress::addXP` 대신 곡선의 역으로 목표 레벨만 구해 한 단계씩 오른다.
-        const ExperienceCurve& curve = catalog.getXPCurve( pSpecies->_expGroup );
-        inoutMonster._exp            = MathUtil::min( curve.computeTotalXP( MonsterCollectorCatalog::kMaxLevel ), inoutMonster._exp + amount );
-        const int32 target           = curve.computeLevel( inoutMonster._exp );
-        int32       gained           = 0;
+        const ExperienceCurve& curve           = catalog.getXPCurve( pSpecies->_expGroup );
+        inoutMonster._exp                      = MathUtil::min( curve.computeTotalXP( MonsterCollectorCatalog::kMaxLevel ), inoutMonster._exp + amount );
+        const int32            target          = curve.computeLevel( inoutMonster._exp );
+        int32                  gained          = 0;
+        const BondRules&       friendshipRules = catalog.getFriendshipRules();
+        const BondActivityDef* pLevelUp        = friendshipRules.findActivity( MonsterCollectorCatalog::kLevelUpActivity );
         while ( inoutMonster._level < target )
         {
             ++inoutMonster._level;
             ++gained;
-            (void)inoutMonster._friendship.add( kFriendshipPerLevel, 0, kMaxFriendship ); // 바뀐 양은 쓰지 않는다
+            if ( pLevelUp != nullptr )
+                (void)inoutMonster._friendship.add( pLevelUp->_points, friendshipRules._minValue, friendshipRules._maxValue ); // 바뀐 양은 쓰지 않는다
             computeStats( catalog, inoutMonster );
             outListEvent.push_back( MonsterGrowthEvent{ hashed_string{}, inoutMonster._level, MonsterGrowthEvent::Kind::LevelUp } );
             learnLevelMoves( catalog, *pSpecies, inoutMonster, inoutMonster._level, outListEvent );
@@ -294,6 +305,61 @@ namespace sw
         {
             slot._pp = slot._ppMax;
         }
+    }
+
+    optional<MonsterInstance> MonsterInstance::breed( const MonsterCollectorCatalog& catalog, const MonsterInstance& first, const MonsterInstance& second,
+                                                      DeterministicRandom32& random )
+    {
+        const MonsterSpeciesDef* pFirst  = catalog.findSpecies( first._speciesID );
+        const MonsterSpeciesDef* pSecond = catalog.findSpecies( second._speciesID );
+        if ( pFirst == nullptr || pSecond == nullptr )
+            return nullopt;
+        bool bSharedGroup = false;
+        for ( const hashed_string& group : pFirst->_listEggGroup )
+        {
+            bSharedGroup = bSharedGroup || VectorUtil::contains( pSecond->_listEggGroup, group );
+        }
+        if ( bSharedGroup == false )
+            return nullopt;
+
+        // 진화 전 형태를 거슬러 간다. 종 수만큼만 돌아 순환 데이터에서도 멈춘다.
+        hashed_string baseID = first._speciesID;
+        for ( size_t step = 0; step < catalog.getSpecies().size(); ++step )
+        {
+            const hashed_string previous = baseID;
+            for ( const MonsterSpeciesDef& species : catalog.getSpecies() )
+            {
+                for ( const EvolutionDef& evolution : species._listEvolution )
+                {
+                    if ( evolution._targetID == previous )
+                        baseID = species._id;
+                }
+            }
+            if ( baseID == previous )
+                break;
+        }
+
+        MonsterInstance child = createMonster( catalog, baseID, 1, random );
+        if ( child._speciesID.empty() )
+            return nullopt;
+        int32 arrStatIndex[kMonsterStatCount];
+        for ( int32 index = 0; index < kMonsterStatCount; ++index )
+        {
+            arrStatIndex[index] = index;
+        }
+        for ( int32 pick = 0; pick < kInheritedIvCount; ++pick )
+        {
+            const int32 swapWith          = random.nextInt( pick, kMonsterStatCount - 1 );
+            const int32 stat              = arrStatIndex[swapWith];
+            arrStatIndex[swapWith]        = arrStatIndex[pick];
+            const MonsterInstance& parent = random.nextInt( 0, 1 ) == 0 ? first : second;
+            child._arrIv[stat]            = parent._arrIv[stat];
+        }
+        child._natureID = random.nextInt( 0, 1 ) == 0 ? first._natureID : second._natureID;
+        child._hp       = 1;
+        computeStats( catalog, child );
+        child._hp = child.getMaxHP();
+        return child;
     }
 
     MonsterStorage::MonsterStorage( const MonsterCollectorCatalog& catalog, int32 boxCapacity )

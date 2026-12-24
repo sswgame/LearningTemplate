@@ -53,6 +53,11 @@
 	</Catalog>
 	<Catalog root="Metroidvania">
 		<Reference owner="Pickup" attribute="ability" target="Ability"/>
+		<Reference owner="Crest" attribute="tool" target="Tool"/>
+		<Reference owner="Site" attribute="quest" target="Quest"/>
+		<Reference owner="Site" attribute="rush" target="Rush"/>
+		<Reference owner="Quest" attribute="enemy" target="Enemy"/>
+		<Reference owner="Rush" attribute="enemy" target="Enemy"/>
 	</Catalog>
 	<!-- 무기(WeaponCatalog)의 projectile · item 은 다른 파일(탄 · 아이템 카탈로그)을 가리켜 이 표에 적지 않는다 — 둘을 함께 쥐는 쪽(게임 · 키트 월드)이
 	     시작할 때 WeaponCatalog::validateProjectiles · findUnknownItems 로 보고, 깨지면 서지 않는다(게임 기능 Shooter3D · MechArenaSimulation). -->
@@ -79,6 +84,7 @@
 	<Catalog root="MonsterCollectorCatalog">
 		<Reference owner="Move" attribute="weather" target="Weather"/>
 		<Reference owner="Species/Learn" attribute="move" target="Move"/>
+		<Reference owner="Species" attribute="trait" target="Trait"/>
 		<Reference owner="Species/Evolve" attribute="to" target="Species"/>
 		<Reference owner="Encounter/Slot" attribute="species" target="Species"/>
 	</Catalog>
@@ -116,6 +122,7 @@
 		<Reference owner="Pattern/State" attribute="next" target="State" inEntry="true"/>
 		<Reference owner="Pattern/State" attribute="onNear" target="State" inEntry="true"/>
 		<Reference owner="Pattern/State" attribute="onHit" target="State" inEntry="true"/>
+		<Reference owner="Pattern/Phase" attribute="start" target="State" inEntry="true"/>
 	</Catalog>
 	<!-- 격투 캐릭터의 기술은 루트 moves 가 가리키는 기술 카탈로그(MoveCatalog)의 프레임 데이터다 — frames 를 적지 않으면 자기 id. -->
 	<Catalog root="FighterCatalog">
@@ -224,6 +231,7 @@
 	<CatalogKey tag="WesternHitZoneDef" catalog="WesternCatalog" entry="HitZone"/>
 	<Field owner="WesternGameModeComponent" field="_regionID" tag="LawRegionDef"/>
 	<Field owner="WesternGameModeComponent" field="_horseFood" tag="ItemDef"/>
+	<Field owner="WesternGameModeComponent" field="_unpaidCrime" tag="LawCrimeDef"/>
 	<Field owner="WesternHorseComponent" field="_breed" tag="WesternHorseDef"/>
 	<Field owner="WesternDeedComponent" field="_weapon" tag="ItemDef"/>
 	<Field owner="WesternDeedComponent" field="_zone" tag="WesternHitZoneDef"/>
@@ -276,6 +284,7 @@
 	<Field owner="WesternDeedComponent" field="_animal" tag="WesternAnimalDef"/>
 	<Field owner="WesternDeedComponent" field="_food" tag="ItemDef"/>
 	<Field owner="WesternDeedComponent" field="_clothing" tag="ItemDef"/>
+	<Field owner="WesternDeedComponent" field="_goods" tag="ItemDef"/>
 	<Field owner="PickupComponent" field="_itemID" tag="ItemDef"/>
 	<Element type="TamingSpeciesDef" catalog="Taming" path="Species"/>
 	<Field owner="TamingSpeciesDef" field="food" tag="ItemDef"/>
@@ -355,6 +364,8 @@
 	<Field owner="JRPGGameModeComponent" field="_combo" tag="JRPGComboDef"/>
 	<Field owner="JRPGGameModeComponent" field="_listStartItem" tag="ItemDef"/>
 	<Element type="JRPGClassDef" catalog="JRPGCatalog" path="Class"/>
+	<Element type="JobRequirement" catalog="JRPGCatalog" path="Class/Require"/>
+	<Field owner="JobRequirement" field="job" tag="JRPGClassDef"/>
 	<Field owner="JRPGClassDef" field="requires" tag="ItemDef"/>
 	<Element type="ShopStockDef" catalog="ShopCatalog" path="Shop/Stock"/>
 	<Field owner="ShopStockDef" field="item" tag="ItemDef"/>
@@ -373,7 +384,10 @@
 	<Field owner="ItemStackParams" field="_item" tag="ItemDef"/>
 	<CatalogKey tag="MonsterSpeciesDef" catalog="MonsterCollectorCatalog" entry="Species"/>
 	<Field owner="MonsterCollectorGameModeComponent" field="_listStarter" tag="MonsterSpeciesDef"/>
+	<CatalogKey tag="MonsterTraitDef" catalog="MonsterCollectorCatalog" entry="Trait"/>
+	<Field owner="MonsterCollectorGameModeComponent" field="_listHeldItem" tag="MonsterTraitDef"/>
 	<Field owner="MonsterCollectorGameModeComponent" field="_listTrainerFoe" tag="MonsterSpeciesDef"/>
+	<Field owner="MonsterCollectorGameModeComponent" field="_listTwinFoe" tag="MonsterSpeciesDef"/>
 	<Field owner="MonsterCollectorGameModeComponent" field="_tradeWant" tag="MonsterSpeciesDef"/>
 	<Field owner="MonsterCollectorGameModeComponent" field="_tradeGive" tag="MonsterSpeciesDef"/>
 	<Field owner="MonsterCollectorGameModeComponent" field="_stoneItem" tag="ItemDef"/>
@@ -396,6 +410,22 @@
 	<Field owner="MonsterHuntGameModeComponent" field="_sign" tag="MonsterHuntSignDef"/>
 	<Element type="DishDef" catalog="RestaurantCatalog" path="Dish"/>
 	<Field owner="DishDef" field="recipe" tag="RecipeDef"/>
+	<Element type="FarmForageDef" catalog="FarmLifeCatalog" path="Forage"/>
+	<Field owner="FarmForageDef" field="_item" tag="ItemDef"/>
+	<Element type="FarmFishDef" catalog="FarmLifeCatalog" path="Fish"/>
+	<Field owner="FarmFishDef" field="_item" tag="ItemDef"/>
+	<Element type="FarmOreDef" catalog="FarmLifeCatalog" path="Ore"/>
+	<Field owner="FarmOreDef" field="_item" tag="ItemDef"/>
+	<Element type="FarmAnimalDef" catalog="FarmLifeCatalog" path="Animal"/>
+	<Field owner="FarmAnimalDef" field="_feed" tag="ItemDef"/>
+	<Field owner="FarmAnimalDef" field="_product" tag="ItemDef"/>
+	<Field owner="FarmAnimalDef" field="_largeProduct" tag="ItemDef"/>
+	<Element type="FarmStockDef" catalog="FarmLifeCatalog" path="Stock"/>
+	<Field owner="FarmStockDef" field="_item" tag="ItemDef"/>
+	<Element type="FarmFamilyDef" catalog="FarmLifeCatalog" path="Family"/>
+	<Field owner="FarmFamilyDef" field="_bouquet" tag="ItemDef"/>
+	<Field owner="FarmFamilyDef" field="_ring" tag="ItemDef"/>
+	<Element type="ItemStackParams" catalog="FarmLifeCatalog" path="Project/Need"/>
 	<!-- 팩에 이진 쿠킹본(XMLBinary)으로 담는 카탈로그 루트입니다. 카탈로그 프레임(XMLCatalog)의 새 루트는 줄을 더합니다 — 없으면 개발 실행의 첫 읽기가 XMLCatalog.RootNotCooked 로 알립니다. -->
 	<Cooked root="AbilityCatalog"/>
 	<Cooked root="ActionPlatformer"/>
@@ -420,6 +450,7 @@
 	<Cooked root="DomainCatalog"/>
 	<Cooked root="ElementChart"/>
 	<Cooked root="ElementRules"/>
+	<Cooked root="FarmLifeCatalog"/>
 	<Cooked root="FighterCatalog"/>
 	<Cooked root="GhostHunt"/>
 	<Cooked root="HousingPartCatalog"/>

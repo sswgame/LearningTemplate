@@ -17,6 +17,8 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmAutoFarmerAIComponent.h"
+#include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmLifeGameModeComponent.h"
+#include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmVillageGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
@@ -75,7 +77,11 @@ namespace sw
                 {        FarmButton::Ship,                 "Farm.Ship"},
                 {         FarmButton::Buy,                  "Farm.Buy"},
                 {       FarmButton::Sleep,                "Farm.Sleep"},
+                {        FarmButton::Talk,                 "Farm.Talk"},
                 {      FarmButton::Status, CommonInputActions::kStatus},
+                {    FarmButton::Interact,             "Farm.Interact"},
+                {        FarmButton::Gift,                 "Farm.Gift"},
+                {    FarmButton::ItemNext,             "Farm.ItemNext"},
             } );
         };
     } // namespace
@@ -86,6 +92,7 @@ namespace sw
     FarmGameModeComponent::FarmGameModeComponent( GameObject& owner )
         : GameModeComponent{ owner }
         , _pCropCatalog{}
+        , _pGoods{}
         , _itemCatalog{}
         , _field{}
         , _shipment{}
@@ -115,7 +122,7 @@ namespace sw
 
     void FarmGameModeComponent::onGameStarted()
     {
-        SW_LOG_INFO_ID( "FarmGameMode.FarmReadyWASDMove", "[Farm] farm is ready - WASD move, Space use tool, 1-4 tool (hoe/can/seeds/hand), Q/E seed, B buy, F ship, Z sleep" );
+        SW_LOG_INFO_ID( "FarmGameMode.FarmReadyWASDMove", "[Farm] farm is ready - WASD move, Space use tool, 1-4 tool (hoe/can/seeds/hand), Q/E seed, B buy, F ship, Z sleep, G interact, H gift, C next item" );
         logFarmStatus( true );
     }
 
@@ -217,7 +224,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     void FarmGameModeComponent::applyCropCatalog()
     {
-        _itemCatalog = ItemCatalog{}; // 가방이 주소를 빌린다 — 제자리에서 다시 채운다
+        _itemCatalog = _pGoods ? *_pGoods : ItemCatalog{}; // 가방이 주소를 빌린다 — 제자리에서 다시 채운다
         _pCropCatalog->fillItemCatalog( _itemCatalog, _itemStackSize );
         _listSeed.clear();
         for ( const CropDef& crop : _pCropCatalog->getCrops() )
@@ -251,6 +258,9 @@ namespace sw
             SW_LOG_ERROR_ID( "FarmGameMode.DirectorShippingBinShop", "[Farm] the game mode's Shipping Bin and Shop must point at objects in the scene - the farm cannot start" );
             return false;
         }
+        _pGoods = BoundAssetRef<ItemCatalog>{};
+        if ( _goodsDataPath.empty() == false && acquireRequired( _goodsDataPath, _pGoods ) == false )
+            return false;
         applyCropCatalog();
         GameStateDesc settings     = _stateSettings;
         settings._pWeatherCatalog  = std::move( pWeatherCatalog ); // 비는 판 상태 날씨다(계절 가중치 · 하루 길이 — 카탈로그 데이터)
@@ -382,8 +392,53 @@ namespace sw
             (void)buySelectedSeed();
         if ( wasTriggered( FarmButton::Sleep ) )
             finishDay( false );
+        if ( wasTriggered( FarmButton::Talk ) )
+        {
+            // 마을 디렉터는 같은 오브젝트다. 마을이 없는 농장이면 말을 걸 사람도 없다.
+            FarmVillageGameModeComponent* const pVillage = getOwner().getComponent<FarmVillageGameModeComponent>();
+            if ( pVillage != nullptr )
+                (void)pVillage->talkToVillager( _playerPosition ); // 아무도 없으면 아무 일도 없다
+        }
+        // 생활 디렉터도 같은 오브젝트다. 지점 · 생활 데이터가 없는 농장이면 아무 일도 없다.
+        FarmLifeGameModeComponent* const pLife = getOwner().getComponent<FarmLifeGameModeComponent>();
+        if ( pLife != nullptr )
+        {
+            if ( wasTriggered( FarmButton::ItemNext ) )
+                pLife->cycleHeld();
+            if ( wasTriggered( FarmButton::Interact ) )
+                (void)pLife->interact( _playerPosition );
+            if ( wasTriggered( FarmButton::Gift ) )
+                (void)pLife->gift( _playerPosition );
+        }
         if ( wasTriggered( FarmButton::Status ) )
             logFarmStatus( true );
+    }
+
+    bool FarmGameModeComponent::tryUseStamina( int32 cost )
+    {
+        if ( getStamina() < cost )
+        {
+            SW_LOG_INFO_ID( "FarmGameMode.TooTiredPressZ", "[Farm] too tired - press Z to sleep" );
+            return false;
+        }
+        (void)_needs.change( _staminaCatalog, FarmGameModeComponentInternal::getStaminaName(), static_cast<float32>( -cost ) );
+        return true;
+    }
+
+    void FarmGameModeComponent::waterTiles( int32 count )
+    {
+        FarmField& field = requireField();
+        for ( int32 y = 0; y < field.getHeight(); ++y )
+        {
+            for ( int32 x = 0; x < field.getWidth() && count > 0; ++x )
+            {
+                if ( field.water( x, y ) == FarmActionResult::Done )
+                {
+                    --count;
+                    ++_fieldRevision;
+                }
+            }
+        }
     }
 
     void FarmGameModeComponent::movePlayer( const float3& direction, float32 deltaTime )
@@ -496,6 +551,16 @@ namespace sw
             if ( count > 0 && _shipment.shipItem( bag, crop._produceItem, count ) )
                 shipped += count;
         }
+        if ( _pGoods )
+        {
+            // 값이 0 인 물건(꽃다발 · 반지 · 사료)은 팔지 않는다
+            for ( const ItemDef& good : _pGoods->getAll() )
+            {
+                const int32 count = good._value > 0 ? bag.getItemCount( good._id ) : 0;
+                if ( count > 0 && _shipment.shipItem( bag, good._id, count ) )
+                    shipped += count;
+            }
+        }
         if ( shipped > 0 )
         {
             SW_LOG_INFO_ID( "FarmGameMode.ShippedItemsPaidTonight", "[Farm] shipped %# items - paid tonight", shipped );
@@ -543,7 +608,7 @@ namespace sw
         if ( pState == nullptr || pWallet == nullptr )
             return;
         WorldClock&         clock        = pState->getClock();
-        const int64         earned       = _shipment.settleShipping( *_pCropCatalog, pWallet->getWallet() );
+        const int64         earned       = _shipment.settleShipping( *_pCropCatalog, pWallet->getWallet(), _pGoods.get() );
         const hashed_string seasonBefore = clock.getSeasonName();
         const float32       hoursBefore  = static_cast<float32>( clock.getDay() ) * 24.0f + clock.getHour();
         clock.advanceToHour( _stateSettings._clock._startHour ); // 수면. 다음 날 아침이 된다.

@@ -38,6 +38,8 @@
   <inputMap path="guid:571a8d2965e699bc57a96a8e7be01bd4"/>
   <!-- 몸 이동(점프 · 달리기) — 서부 평원의 질주와 야외 활동 장소(maps/outdoors)의 점프가 함께 쓴다. Traversal 레이어라 시연 점프(Gameplay) · 상호작용(Interaction)의 Space 와 겹치지 않는다. -->
   <inputMap path="guid:822cfbe204ffa909045f4e7b99be6b7a"/>
+  <!-- 새긴 주문을 쓰는 V(SpellbookComponent, 시나리오 testbed/spell_altar). -->
+  <inputMap path="guid:8a914ff6790f4021aca3a28d2b7427d3"/>
   <!-- 항공기의 스로틀 · 콜렉티브 · 방향타(maps/aircraft). -->
   <inputMap path="guid:d2a6c81f4e7b4a0395cd1f60b8e24973"/>
   <!-- 야외 활동 장소의 위아래(헤엄 · 사다리) · 이모트. -->
@@ -94,6 +96,8 @@
   <inputMap path="guid:ba9e21a841a2866ff3441acabb29b13e"/>
   <!-- 서바이버 미니게임(minigames/night_swarm)의 고르기 · 다시 뽑기 · 제외 — 꺼진 레이어 Survivors(미니게임이 켠다). 걷기는 공통. -->
   <inputMap path="guid:c40a9d6e1f7b4852a3e9b05c8d2f6a17"/>
+  <!-- 좀비 물결 생존 미니게임(minigames/survival_horde)의 휘두르기 · 발차기 — 꺼진 레이어 SurvivalHorde(미니게임이 켠다). 걷기 · 상호작용은 공통. -->
+  <inputMap path="guid:30db7f5e06da4313bc9649323618f5ea"/>
   <!-- 등불 길 미니게임(minigames/classic_jrpg)의 공격 · 주문 · 방어 · 도망 · 쉬기 — 꺼진 레이어 JRPG(미니게임이 켠다). -->
   <inputMap path="guid:ba657f7694adfc4d129184809dde6004"/>
   <!-- 풀밭 수집 미니게임(minigames/monster_collector)의 기술 · 볼 · 교체 · 도망 · 쉬기 — 꺼진 레이어 MonsterCollector(미니게임이 켠다). -->
@@ -104,8 +108,12 @@
   <inputMap path="guid:6daddf826b0f060c7432f01d06267673"/>
   <!-- 퀵슬롯 휠 열기 · 쪽 넘기기(maps/inventory_rules_demo 의 폰) -->
   <inputMap path="guid:7f2b91c04d5e4a86b3c19a5d60e8f417"/>
+  <!-- 테이밍(maps/taming_demo · taming_growth 의 TamerComponent) -->
+  <inputMap path="guid:5e0a7c93d1b84f26a3c9e4b17f6d02a8"/>
   <!-- 표식(핑) 휠 · 이동 표식 -->
   <inputMap path="guid:c9a35e1d7b2f4068a4d9136e8f50b2a3"/>
+  <!-- 업적 목록 · 보상 화면(AchievementScreenComponent) -->
+  <inputMap path="guid:e3a1c4b7d5f24c0e9a62b8140d7f3c51"/>
   <!-- 온라인 세션(OnlineSessionSubsystem) — 연결은 게임이 connect 로 연다(접속하지 않으면 혼자 하는 허브다). 서버 설정은 Config/Server/Online/Hub.json.
        onlineHubServerID 는 매치(minigames/shooter3d_match)를 마친 클라이언트가 돌아올 허브 서버의 접속 티켓 이름이다.
        onlineHubReconnect 는 잃은 허브(서버 재시작)에 다시 붙기를 기다리는 최대 초다 — 넘으면 접속 전 자리로 돌아간다 -->

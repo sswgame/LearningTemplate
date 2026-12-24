@@ -57,6 +57,8 @@ namespace sw
         hashed_string _input{}; ///< `NeedEnvironment` 의 이름(cold · heat · darkness …)
         PROPERTY( Required )
         float32 _rate{ 0.0f }; ///< 환경 값 1 당 시간 단위당 깎는 양
+        PROPERTY()
+        hashed_string _reducedBy{}; ///< 적으면 그 환경 값만큼 `_input` 을 먼저 줄인다(옷 보온 · 방수 · 방사능 차폐복). 0 아래로는 가지 않는다
     };
 
     /** @brief 수치의 비율 구간 하나의 효과입니다. 단계는 지금 값만으로 정해진다(따로 저장하지 않는다). */

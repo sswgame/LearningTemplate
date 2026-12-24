@@ -86,14 +86,16 @@ namespace sw
                 const RunUpgradeDef* pDef = catalog.find( id );
                 if ( pDef == nullptr )
                     return false;
+                if ( pDef->_kind == RunUpgradeKind::Keepsake )
+                {
+                    if ( _bondBuild.getRank( id ) == 0 && _bondBuild.take( catalog, id ) == false )
+                        return false;
+                    _keepsakeID = id;
+                    return true;
+                }
                 if ( pDef->_kind == RunUpgradeKind::Condition )
                     return _conditions.take( catalog, id );
-                // 영구 강화는 금화를 낸다.
-                const bool bAffordable = _gold >= pDef->_price;
-                if ( bAffordable == false || _permanent.take( catalog, id ) == false )
-                    return false;
-                _gold -= pDef->_price;
-                return true;
+                return _permanent.buy( catalog, id, _gold ); // 영구 강화는 금화를 낸다
             }
             case SurvivorsPhase::LevelUp:
             {
@@ -166,7 +168,7 @@ namespace sw
     {
         _listChoice.clear();
         _listChoice.push_back( hashed_string( SurvivorsRunInternal::kStart ) );
-        for ( const RunUpgradeKind kind : { RunUpgradeKind::Condition, RunUpgradeKind::Permanent } )
+        for ( const RunUpgradeKind kind : { RunUpgradeKind::Keepsake, RunUpgradeKind::Condition, RunUpgradeKind::Permanent } )
         {
             for ( const RunUpgradeDef& def : catalog.getAll() )
             {
@@ -179,6 +181,13 @@ namespace sw
     void SurvivorsRun::startRun( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules )
     {
         _build = _conditions;
+        if ( _keepsakeID.empty() == false )
+        {
+            SkillRank keepsake;
+            keepsake._id   = _keepsakeID;
+            keepsake._rank = getKeepsakeRank();
+            _build._listRank.push_back( keepsake );
+        }
         (void)_build.take( catalog, rules._startWeaponID ); // 초기화가 카탈로그에 있음을 봤다
         _listEnemy.clear();
         _listGem.clear();
@@ -488,7 +497,7 @@ namespace sw
         _listGem.clear();
         if ( _map.isFinished() )
         {
-            earnGold( catalog, rules );
+            settleRun( catalog, rules );
             _phase = SurvivorsPhase::Victory;
             _listChoice.assign( 1, hashed_string( SurvivorsRunInternal::kContinue ) );
             return;
@@ -506,16 +515,18 @@ namespace sw
     void SurvivorsRun::fall( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules )
     {
         ++_deathCount;
-        earnGold( catalog, rules );
+        settleRun( catalog, rules );
         _playerHP = 0.0f;
         _phase    = SurvivorsPhase::Fallen;
         _listChoice.assign( 1, hashed_string( SurvivorsRunInternal::kContinue ) );
     }
 
-    void SurvivorsRun::earnGold( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules )
+    void SurvivorsRun::settleRun( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules )
     {
         const float32 bonus = 1.0f + rules._heatGoldBonus * static_cast<float32>( getHeat( catalog ) ) + _stats.getValue( hashed_string( "greed" ) );
         _gold += static_cast<int32>( static_cast<float32>( _killCount / rules._killsPerGold ) * bonus );
+        if ( _keepsakeID.empty() == false )
+            (void)_bondBuild.take( catalog, _keepsakeID ); // 최대 랭크면 그대로다
     }
 
     void SurvivorsRun::serializeState( StateIO& io )

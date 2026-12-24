@@ -25,6 +25,7 @@
 	<Expect watch="Dialogue.Remembered" target="CourtTrial" equals="1"/>
 	<Expect watch="Dialogue.Silent" target="CourtTrial" equals="0"/>
 	<Expect watch="Dialogue.Checks" target="CourtTrial" equals="1"/>
+	<Expect watch="Reputation.Value" target="court.judge" equals="55"/> <!-- 첫 선택의 동작이 판사의 호감을 올렸다(50 + 5) -->
 	<!-- 판정 성패는 씨앗이 정하고, 두 갈래 모두 첫 증언(9)으로 모인다 -->
 	<DevCommand line="dialogue.advance CourtTrial"/>
 	<Expect watch="Dialogue.Node" target="CourtTrial" equals="9"/>
@@ -49,9 +50,18 @@
 	<Expect watch="Dialogue.Node" target="CourtTrial" equals="13"/>
 	<DevCommand line="dialogue.advance CourtTrial"/>
 	<DevCommand line="dialogue.advance CourtTrial"/>
+	<!-- 배심원 증언 대조: 같은 문장은 벌 없이 거절하고, 어긋나는 짝은 판결로 간다 -->
+	<Expect watch="Dialogue.Node" target="CourtTrial" equals="19"/>
+	<DevCommand line="dialogue.mark CourtTrial"/>
+	<Expect watch="Dialogue.Marked" target="CourtTrial" equals="19"/>
+	<DevCommand line="dialogue.contrast CourtTrial" expect="Failed"/>
+	<DevCommand line="dialogue.advance CourtTrial"/>
+	<DevCommand line="dialogue.contrast CourtTrial"/>
+	<Expect watch="Dialogue.Node" target="CourtTrial" equals="16"/>
+	<Expect watch="Dialogue.Marked" target="CourtTrial" equals="0"/>
 	<DevCommand line="dialogue.advance CourtTrial"/>
 	<Expect watch="Dialogue.State" target="CourtTrial" is="Finished"/>
-	<Expect watch="Dialogue.Backlog" target="CourtTrial" equals="12"/>
+	<Expect watch="Dialogue.Backlog" target="CourtTrial" equals="14"/>
 
 	<DevCommand line="dialogue.start CourtTrial 5"/>
 	<Expect watch="Dialogue.Trust" target="CourtTrial" equals="3"/>

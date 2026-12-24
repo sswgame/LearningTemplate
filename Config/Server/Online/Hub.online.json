@@ -82,7 +82,7 @@
             "_policy": { "_withdrawalSpan": 604800000, "_refundCursorRetry": 30000, "_deliveryScanInterval": 300000, "_deliveryAlarmMargin": 86400000, "_deliveryScanMaxCount": 200, "_auditMinuteOfDay": 270, "_receiptRedeemLimit": 10, "_receiptRedeemSpan": 60000 },
             "_currencyCatalog": "guid:1b7458f641a694023d9c6418cd8e1977",
             "_offerCatalog": "guid:759168d3d4fb5cdd2b8b822bf095eaf9",
-            "_refundRecovery": "Debt"
+            "_refundRecovery": "Debt", "_stash": { "_baseSlotCount": 8, "_slotsPerExpansion": 4, "_maxExpansionCount": 4, "_expansionCurrency": "cur.gold", "_expansionPrice": 100 }
         },
         "gameConnect": {
             "_serverName": "0000000000000001"
@@ -108,6 +108,7 @@
             "_maxClaimAllCount": 16,
             "_maxClaimAllScanCount": 500,
             "_claimedRetentionDays": 30,
+            "_parcel": { "_deliveryDelay": 2000, "_retention": 2592000000, "_feeCurrency": "cur.gold", "_baseFee": 5, "_attachmentFee": 1, "_insuranceFee": 10, "_lossPermille": 0, "_maxSendPerDay": 20 },
             "_endedCampaignTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 20000, "_maxDeletePerSweep": 5000 }
         },
         "matchmaking": {

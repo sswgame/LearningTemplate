@@ -6,6 +6,11 @@
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/Rendering/VFX/VFXEffectDef.h"
+#include "Engine/Rendering/VFX/VFXEffectPoolSubsystem.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/Rendering/Visual/Component/PointLightComponent.h"
+#include "Engine/Rendering/Visual/Component/SpotLightComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -15,9 +20,12 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Dismemberment/SkeletalDismembermentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/BarricadeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/RetryPointComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/TrapComponent.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 
 namespace sw
@@ -41,7 +49,25 @@ namespace sw
 
         struct ThreatComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "THRT" };
+            static constexpr FormatDesc kStateFormat{ "THRT", 2 };
+            static constexpr float32    kLandingMargin   = 0.2f; ///< 벽 너머에 내릴 때 벽 반경에 더하는 여유(m)
+            static constexpr float32    kPoolPulsePeriod = 1.0f; ///< 웅덩이가 행동을 거는 간격(초)
+            static constexpr uint32     kPoolEffectCount = 4;    ///< 한꺼번에 트는 웅덩이 효과 수
+            static constexpr float32    kSeverImpulse    = 2.0f; ///< 떨어지는 부위를 위로 튕기는 충격(N s)
+
+            /** @brief @p center 에서 수평 거리 @p radius 안의 몸 모두에 @p action 을 겁니다(폭발 · 산성 웅덩이). */
+            static void applyInRadius( GameObjectManager& manager, const float3& center, float32 radius, const hashed_string& action )
+            {
+                for ( NeedsComponent* pNeeds : manager.getComponentRegistry().getAll<NeedsComponent>() )
+                {
+                    const SceneComponent* pVictim = pNeeds->getOwner().getPrimarySceneComponent();
+                    if ( pVictim == nullptr )
+                        continue;
+                    const float3 position = pVictim->getWorldPosition();
+                    if ( float3{ position._x - center._x, 0.0f, position._z - center._z }.getLength() <= radius )
+                        (void)pNeeds->applyAction( action ); // 실패는 컴포넌트가 알린다
+                }
+            }
         };
     } // namespace
 
@@ -56,14 +82,22 @@ namespace sw
         const GameObjectManager* const pManager = findManager();
         if ( pManager == nullptr )
             return;
-        float3 goal = pManager->getWorldOrigin().toAbsolute( _goal );
+        float3 goal       = pManager->getWorldOrigin().toAbsolute( _goal );
+        float3 climbTo    = pManager->getWorldOrigin().toAbsolute( _climbTo );
+        float3 poolCenter = pManager->getWorldOrigin().toAbsolute( _poolCenter );
         io.header( ThreatComponentInternal::kStateFormat );
         io.value( goal );
+        io.value( climbTo );
+        io.value( poolCenter );
         if ( io.isWriting() )
             return;
         io.end();
         if ( io.isOk() )
-            _goal = pManager->getWorldOrigin().toLocal( goal );
+        {
+            _goal       = pManager->getWorldOrigin().toLocal( goal );
+            _climbTo    = pManager->getWorldOrigin().toLocal( climbTo );
+            _poolCenter = pManager->getWorldOrigin().toLocal( poolCenter );
+        }
     }
 
     void ThreatComponent::onRegister( GameObjectManager& manager )
@@ -95,14 +129,83 @@ namespace sw
         return dot >= MathUtil::cos( halfAngle.radians() ) * lengths;
     }
 
+    void ThreatComponent::onBeginPlay()
+    {
+        Component::onBeginPlay();
+        showState();
+    }
+
+    void ThreatComponent::showState()
+    {
+        const bool bVisible = isDead() == false;
+        getOwner().forEachComponentOfType<MeshComponent>( [bVisible]( MeshComponent* pMesh )
+        { pMesh->setVisible( bVisible ); } );
+    }
+
+    void ThreatComponent::damage( GameObjectManager& manager, float32 amount, float32 legAmount )
+    {
+        if ( isDead() )
+            return;
+        const bool bWasCrawling = isCrawling();
+        _damageTaken            = MathUtil::min( _maxHealth, _damageTaken + amount );
+        _legDamageTaken         = MathUtil::min( _legHealth, _legDamageTaken + legAmount );
+        if ( bWasCrawling == false && isCrawling() )
+            severRegion( _legRegion );
+        if ( isDead() == false )
+            return;
+        severRegion( _deathRegion );
+        showState();
+        const SceneComponent* pScene    = getOwner().getPrimarySceneComponent();
+        const bool            bHasBlast = _blastRadius > 0.0f && _blastAction.empty() == false;
+        if ( pScene == nullptr || bHasBlast == false )
+            return;
+        ThreatComponentInternal::applyInRadius( manager, pScene->getWorldPosition(), _blastRadius, _blastAction );
+    }
+
+    void ThreatComponent::severRegion( const hashed_string& region )
+    {
+        if ( region.empty() )
+            return;
+        SkeletalDismembermentComponent* pBody = getOwner().getComponent<SkeletalDismembermentComponent>();
+        if ( pBody == nullptr )
+        {
+            SW_LOG_ERROR_ID( "Threat.NoDismemberment", "'%#': region '%#' needs a SkeletalDismembermentComponent on the same object", getOwnerName().c_str(), region.c_str() );
+            return;
+        }
+        // false 는 연령 설정 · 이미 잘림 · 몸 메시 전이다. 없는 영역은 절단 컴포넌트가 알린다.
+        (void)pBody->severRegion( region, float3{ 0.0f, ThreatComponentInternal::kSeverImpulse, 0.0f } );
+    }
+
+    void ThreatComponent::stepOnTrap( GameObjectManager& manager, const float3& from, const float3& to )
+    {
+        for ( TrapComponent* pTrap : manager.getComponentRegistry().getAll<TrapComponent>() )
+        {
+            const SceneComponent* pScene = pTrap->getOwner().getPrimarySceneComponent();
+            if ( pScene == nullptr || pTrap->isArmed() == false )
+                continue;
+            const float3  center = pScene->getWorldPosition();
+            const float32 before = float3{ center._x - from._x, 0.0f, center._z - from._z }.getLength();
+            const float32 after  = float3{ center._x - to._x, 0.0f, center._z - to._z }.getLength();
+            // 들어서는 걸음만 밟은 것이다 — 안에 서 있는 동안 횟수를 다 쓰지 않는다.
+            const bool bEntered = before > pTrap->getRadius() && after <= pTrap->getRadius();
+            if ( bEntered && pTrap->trigger() )
+                damage( manager, pTrap->getDamage(), pTrap->getLegDamage() );
+        }
+    }
+
     void ThreatComponent::update( GameObjectManager& manager )
     {
         SceneComponent* pScene = getOwner().getPrimarySceneComponent();
         if ( pScene == nullptr || _frameTime <= 0.0f )
             return;
+        updatePool( manager );
+        if ( isDead() || updateTurn() == false )
+            return;
         const float3 eye     = pScene->getWorldPosition();
         const float3 forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pScene->getWorldMatrix() );
         _cooldownLeft        = MathUtil::max( 0.0f, _cooldownLeft - _frameTime );
+        if ( updateClimb( *pScene ) )
+            return;
 
         _perception.setSettings( _senses );
         _perception.sense( manager, _team, eye, forward, nullptr, _frameTime );
@@ -111,7 +214,7 @@ namespace sw
         const bool bLit     = _freezeLight > 0.0f && LightExposure::computeExposure( manager, eye, true, getOwner().getObjectID() ) >= _freezeLight;
         const bool bWatched = _bFreezeWhenWatched == SW_TRUE && isWatched( manager, eye );
         _bFrozen            = bLit || bWatched ? SW_TRUE : SW_FALSE;
-        if ( _bFrozen == SW_TRUE || _bHasGoal == SW_FALSE )
+        if ( _bFrozen == SW_TRUE )
             return;
 
         if ( pVictim != nullptr )
@@ -120,7 +223,17 @@ namespace sw
                 bite( *pVictim );
             return;
         }
-        const float3  toGoal{ _goal._x - eye._x, 0.0f, _goal._z - eye._z };
+        if ( trySpit( manager, *pScene, eye ) )
+            return;
+        float3 goal = _goal;
+        if ( _bHasGoal == SW_FALSE )
+        {
+            const optional<float3> light = findLight( manager, eye ); // 기억하지 않는다 — 끄면 그 자리에 선다
+            if ( light.has_value() == false )
+                return;
+            goal = *light;
+        }
+        const float3  toGoal{ goal._x - eye._x, 0.0f, goal._z - eye._z };
         const float32 distance = toGoal.getLength();
         if ( distance <= _attackRange )
         {
@@ -130,10 +243,46 @@ namespace sw
         if ( _moveSpeed <= 0.0f )
             return;
         // shortcut: 직선으로 간다. 벽을 돌아가야 하는 무대가 생기면 NavAgent 로 옮긴다.
-        const float3 next = eye + toGoal * ( MathUtil::min( distance, _moveSpeed * _frameTime ) / distance );
+        float32 speed = _moveSpeed;
+        if ( isCrawling() )
+            speed *= _crawlSpeedRatio;
+        else if ( distance <= _chargeRange )
+            speed *= _chargeSpeedScale;
+        const float3 next = pushApart( manager, eye + toGoal * ( MathUtil::min( distance, speed * _frameTime ) / distance ) );
         pScene->setLocalRotation( float3{ 0.0f, MathUtil::atan2( toGoal._x, toGoal._z ), 0.0f } );
-        if ( attackBarrier( manager, eye, next ) == false )
-            pScene->setWorldPosition( next );
+        if ( attackBarrier( manager, eye, next ) )
+            return;
+        pScene->setWorldPosition( next );
+        stepOnTrap( manager, eye, next );
+    }
+
+    GameObject* ThreatComponent::pickSmell( GameObjectManager& manager, const float3& eye )
+    {
+        if ( _smellNeed.empty() || _smellRange <= 0.0f )
+            return nullptr;
+        GameObject* pNearest = nullptr;
+        float32     nearest  = _smellRange;
+        for ( NeedsComponent* pNeeds : manager.getComponentRegistry().getAll<NeedsComponent>() )
+        {
+            const SceneComponent* pScene = pNeeds->getOwner().getPrimarySceneComponent();
+            if ( pScene == nullptr || pNeeds->getRatio( _smellNeed ) >= 1.0f )
+                continue;
+            const ThreatComponent* pOther = pNeeds->getOwner().getComponent<ThreatComponent>();
+            if ( pOther != nullptr && pOther->isDormant() == false )
+                continue; // 이미 감염체인 몸의 피 냄새는 좇지 않는다
+            const float3  position = pScene->getWorldPosition();
+            const float32 distance = float3{ position._x - eye._x, 0.0f, position._z - eye._z }.getLength();
+            if ( distance <= nearest )
+            {
+                pNearest  = &pNeeds->getOwner();
+                nearest   = distance;
+                _goal     = position;
+                _bHasGoal = SW_TRUE;
+            }
+        }
+        const bool bReachable = pNearest != nullptr && nearest <= _attackRange &&
+                                ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( eye, _goal, getOwner().getObjectID(), pNearest->getObjectID() );
+        return bReachable ? pNearest : nullptr;
     }
 
     GameObject* ThreatComponent::pickGoal( GameObjectManager& manager, const float3& eye )
@@ -156,7 +305,7 @@ namespace sw
             }
         }
         if ( pBest == nullptr )
-            return nullptr;
+            return pickSmell( manager, eye );
         _goal     = pBest->_lastKnownPosition;
         _bHasGoal = SW_TRUE;
         if ( pBest->_bSeen == SW_FALSE || nearest > _attackRange )
@@ -165,6 +314,74 @@ namespace sw
         const bool  bClear  = pObject != nullptr &&
                             ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( eye, _goal, getOwner().getObjectID(), pObject->getObjectID() );
         return bClear ? pObject : nullptr;
+    }
+
+    float3 ThreatComponent::pushApart( const GameObjectManager& manager, const float3& next ) const
+    {
+        float3 pushed = next;
+        if ( _spacing <= 0.0f )
+            return pushed;
+        // shortcut: 감염체 쌍을 모두 본다(300 마리에 9 만 번). 천 마리 무대가 생기면 `SceneSpatialGridSubsystem` 층으로 옮긴다.
+        for ( const ThreatComponent* pOther : manager.getComponentRegistry().getAll<ThreatComponent>() )
+        {
+            const SceneComponent* pScene = pOther == this || pOther->isDead() ? nullptr : pOther->getOwner().getPrimarySceneComponent();
+            if ( pScene == nullptr )
+                continue;
+            const float3  away{ pushed._x - pScene->getWorldPosition()._x, 0.0f, pushed._z - pScene->getWorldPosition()._z };
+            const float32 distance = away.getLength();
+            if ( distance < _spacing && distance > MathUtil::kLooseEpsilon )
+                pushed += away * ( ( _spacing - distance ) * 0.5f / distance ); // 상대도 제 몫만큼 물러선다
+        }
+        return pushed;
+    }
+
+    bool ThreatComponent::updateTurn()
+    {
+        if ( _turnNeed.empty() )
+            return true;
+        if ( _bTurned == SW_FALSE )
+        {
+            const NeedsComponent* pNeeds = getOwner().getComponent<NeedsComponent>();
+            if ( pNeeds == nullptr || pNeeds->getRatio( _turnNeed ) > 0.0f )
+                return false;
+            _bTurned = SW_TRUE;
+        }
+        // 팀은 저장 상태가 아니라 되살린 뒤에도 다시 옮긴다(같으면 아무 일도 없다).
+        if ( AIStimulusSourceComponent* pStimulus = getOwner().getComponent<AIStimulusSourceComponent>() )
+            pStimulus->setTeam( _team );
+        return true;
+    }
+
+    optional<float3> ThreatComponent::findLight( const GameObjectManager& manager, const float3& eye ) const
+    {
+        if ( _lightRange <= 0.0f )
+            return nullopt;
+        optional<float3> found{};
+        float32          nearest  = _lightRange;
+        const auto       consider = [&]( const LightComponent& light, float32 radius )
+        {
+            const bool bLit = light.isPendingDestroy() == false && light.isActiveInHierarchy() && light.getIntensity() > 0.0f && radius > 0.0f;
+            if ( bLit == false )
+                return;
+            const float3  position = light.getLightPosition();
+            const float32 distance = float3{ position._x - eye._x, 0.0f, position._z - eye._z }.getLength();
+            const bool    bSeen    = distance <= nearest && ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( eye, position, getOwner().getObjectID(), light.getOwner().getObjectID() );
+            if ( bSeen )
+            {
+                nearest = distance;
+                found   = position;
+            }
+        };
+        const ComponentRegistry& registry = manager.getComponentRegistry();
+        for ( const LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( LightKind::Point ) ) )
+        {
+            consider( *pLight, static_cast<const PointLightComponent*>( pLight )->getRadius() );
+        }
+        for ( const LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( LightKind::Spot ) ) )
+        {
+            consider( *pLight, static_cast<const SpotLightComponent*>( pLight )->getRadius() );
+        }
+        return found;
     }
 
     bool ThreatComponent::isWatched( const GameObjectManager& manager, const float3& eye ) const
@@ -196,6 +413,26 @@ namespace sw
             const float32 after  = float3{ center._x - next._x, 0.0f, center._z - next._z }.getLength();
             if ( after > pBarrier->getRadius() || after >= before ) // 멀어지는 걸음은 막지 않는다
                 continue;
+            if ( _climbReach > 0.0f && isCrawling() == false )
+            {
+                const bool bCanPile = _bOnPile == SW_FALSE && _pileStep > 0.0f;
+                if ( bCanPile && pBarrier->allowsClimb( _climbReach ) == false )
+                {
+                    pBarrier->addPile( _pileStep );
+                    _bOnPile = SW_TRUE;
+                }
+                if ( pBarrier->allowsClimb( _climbReach ) )
+                {
+                    const float3  step{ next._x - position._x, 0.0f, next._z - position._z };
+                    const float32 length = step.getLength();
+                    const float32 past   = pBarrier->getRadius() + ThreatComponentInternal::kLandingMargin;
+                    _climbTo             = float3{ center._x, position._y, center._z } + step * ( past / length );
+                    _climbLeft           = _climbDuration.toSecondsFloat32();
+                    if ( SceneComponent* pBody = getOwner().getPrimarySceneComponent() )
+                        pBody->setWorldPosition( float3{ position._x, position._y + pBarrier->getHeight(), position._z } );
+                    return true;
+                }
+            }
             if ( _cooldownLeft <= 0.0f )
             {
                 pBarrier->damage( _barrierDamage );
@@ -205,6 +442,66 @@ namespace sw
             return true;
         }
         return false;
+    }
+
+    bool ThreatComponent::updateClimb( SceneComponent& scene )
+    {
+        if ( _climbLeft <= 0.0f )
+            return false;
+        _climbLeft = MathUtil::max( 0.0f, _climbLeft - _frameTime );
+        if ( _climbLeft <= 0.0f )
+        {
+            scene.setWorldPosition( _climbTo );
+            _bOnPile = SW_FALSE; // 다음 벽에서 다시 디딤대가 된다
+        }
+        return true;
+    }
+
+    bool ThreatComponent::trySpit( GameObjectManager& manager, SceneComponent& scene, const float3& eye )
+    {
+        if ( _spitRange <= 0.0f )
+            return false;
+        for ( const AIPerceivedTarget& target : _perception.getTargets() )
+        {
+            const float3 toTarget{ target._lastKnownPosition._x - eye._x, 0.0f, target._lastKnownPosition._z - eye._z };
+            if ( target._bSeen == SW_FALSE || toTarget.getLength() > _spitRange )
+                continue;
+            const GameObject* pObject = manager.resolveGameObject( GameObjectHandle::fromValue( target._id ) );
+            const bool        bClear  = pObject != nullptr && ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( eye, target._lastKnownPosition,
+                                                                                                                  getOwner().getObjectID(), pObject->getObjectID() );
+            if ( bClear == false )
+                continue;
+            scene.setLocalRotation( float3{ 0.0f, MathUtil::atan2( toTarget._x, toTarget._z ), 0.0f } );
+            if ( _cooldownLeft <= 0.0f )
+            {
+                _poolCenter    = target._lastKnownPosition;
+                _poolLeft      = _poolDuration.toSecondsFloat32();
+                _poolPulseLeft = 0.0f;
+                _cooldownLeft  = _attackCooldownDuration.toSecondsFloat32();
+                ++_attackCount;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    void ThreatComponent::updatePool( GameObjectManager& manager )
+    {
+        if ( _poolLeft <= 0.0f )
+            return;
+        if ( _poolPulseLeft <= 0.0f )
+        {
+            _poolPulseLeft += ThreatComponentInternal::kPoolPulsePeriod;
+            if ( _poolAction.empty() == false )
+                ThreatComponentInternal::applyInRadius( manager, _poolCenter, _poolRadius, _poolAction );
+            if ( _poolEffect.empty() == false )
+            {
+                (void)manager.getSubsystem<VFXEffectPoolSubsystem>().play( hashed_string( _poolEffect.path().c_str() ), _poolCenter,
+                                                                           ThreatComponentInternal::kPoolEffectCount ); // 전용 서버는 틀지 않는다
+            }
+        }
+        _poolPulseLeft -= _frameTime;
+        _poolLeft = MathUtil::max( 0.0f, _poolLeft - _frameTime );
     }
 
     void ThreatComponent::bite( GameObject& victim )

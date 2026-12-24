@@ -20,9 +20,12 @@
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternOutlaw.h"
+#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternStore.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Interaction/SocialResponseComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ShopCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawState.h"
 #include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 
@@ -31,8 +34,10 @@
 
 namespace sw
 {
+    class InventoryComponent;
     class PawnComponent;
     class SceneComponent;
+    class WalletComponent;
     class WesternDeedComponent;
     class WesternHorseComponent;
 
@@ -53,7 +58,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "WWDR" };
+        static constexpr FormatDesc kStateFormat{ "WWDR", 1 }; ///< 1: 가게 상태
 
         explicit WesternGameModeComponent( GameObject& owner );
         ~WesternGameModeComponent() override;
@@ -79,6 +84,10 @@ namespace sw
         optional<int32> countPendingReports() const { return _outlaw.transform( &WesternOutlaw::countPendingReports ); }
         FUNCTION( Watch = "Western.Money", Tooltip = "Money in the catalog currency of the western game mode on target" )
         optional<int64> findMoney() const { return _outlaw.transform( &WesternOutlaw::getMoney ); }
+        FUNCTION( Watch = "Western.SentenceDays", Tooltip = "Days left in jail on the western game mode on target (0 when free)" )
+        optional<int32> findSentenceDays() const { return _outlaw.transform( &WesternOutlaw::getSentenceDays ); }
+        FUNCTION( Watch = "Western.Day", Tooltip = "World clock day of the western game mode on target" )
+        optional<int32> findDay() const { return _outlaw.transform( &WesternOutlaw::getDay ); }
         FUNCTION( Watch = "Western.Carcasses", Tooltip = "Carcasses held by the western game mode on target" )
         optional<int32> countCarcasses() const { return _outlaw.transform( &WesternOutlaw::getCarcassCount ); }
         FUNCTION( Watch = "Western.Pelts", Tooltip = "Pelts held by the western game mode on target" )
@@ -114,6 +123,19 @@ namespace sw
             { return outlaw.getSurvival().getDeadEyeLevel(); } );
         }
 
+        FUNCTION( Watch = "Western.Basket", Tooltip = "Goods picked and not yet paid on the western game mode on target" )
+        optional<int32> countBasket() const
+        {
+            return _store.transform( []( const WesternStore& store )
+            { return store.getBasketItems().getTotalCount(); } );
+        }
+        FUNCTION( Watch = "Western.Loaded", Tooltip = "Goods loaded on the horse on the western game mode on target" )
+        optional<int32> countLoaded() const
+        {
+            return _store.transform( []( const WesternStore& store )
+            { return store.getLoadedItems().getTotalCount(); } );
+        }
+
         /** @brief 기수 폰입니다. 없으면 nullptr 입니다. */
         const PawnComponent* findPlayerPawn() const;
 
@@ -132,6 +154,10 @@ namespace sw
         void whistleHorses();
         /** @brief 곁의 행동 자리를 씁니다. 데드아이가 켜져 있으면 쓰는 대신 곁의 사냥 자리를 표시합니다. 틱 뒤에 돕니다. */
         void useDeed();
+        /** @brief 기수 곁의 가장 가까운 사람(`SocialResponseComponent`)에게 청한 말 걸기를 합니다. 틱 뒤에 돕니다. */
+        void talkToNearest();
+        /** @brief 가게 주인(`_shopkeeper`)이 화나지 않았는지입니다. 주인을 정하지 않은 맵은 늘 true 입니다. */
+        bool isShopkeeperServing() const;
         /** @brief 데드아이를 켜고, 켜져 있으면 끄며 표시한 사냥 자리를 표시한 차례로 쏩니다. 틱 뒤에 돕니다. */
         void toggleDeadEye();
         /** @brief 탄 말이 있으면 그 말을, 아니면 기수 곁의 가장 가까운 말(`_careRange` 안)을 돌봅니다(달래기 · 솔질 · 먹이 — `WesternHorse::care`, 탄 채로는 솔질하지 않는다). 곁에 말이 없으면 아무것도 하지 않습니다. 틱 뒤에 돕니다. */
@@ -150,6 +176,8 @@ namespace sw
          *          shortcut: 여러 플레이어가 한 월드를 나누는 온라인 판이면 한 명의 데드아이가 모두를 늦추므로 플레이어별 효과(그 폰의 이동 · 애니메이션 배율)로 내려야 한다 — 서부극 키트에는 네트워크가 없다.
          */
         void applyOutlawToWorld();
+        /** @brief 보안관(`LawResponderComponent`)을 걷게 합니다. 수배가 있을 때만 마지막 확인 위치를 넘깁니다(목격 · 신고가 있어야 움직인다). */
+        void moveLawmen();
         /** @brief 사냥 수가 데드아이 다음 단계를 열었으면 단계를 올립니다(내리지 않는다). */
         void raiseDeadEyeLevel();
         /** @brief 쓴 행동 자리의 총소리 · 소동이 닿는 거리 안의 말을 놀라게 합니다(세기 0 이면 아무것도 하지 않는다). */
@@ -161,6 +189,14 @@ namespace sw
         void mountNearestHorse();
         /** @brief 법 · 명예의 알림을 소리와 로그로 알립니다. */
         void reportEvents();
+        /** @brief 가게 카탈로그를 읽고 지갑 · 가방을 빌려 가게를 엽니다. 가방이 없거나 가게를 못 열면 오류이고 false 입니다. */
+        [[nodiscard]] bool openStore( WalletComponent& wallet, InventoryComponent* pBag );
+        /** @brief 재입고 · 값을 안 치르고 나가기 · 진열 갱신입니다. 틱 뒤에 돕니다. */
+        void updateStore();
+        /** @brief 계산대에서 `_storeLeaveRange` 를 벗어난 바구니를 훔친 것으로 처리합니다(목격자가 있어야 신고된다). */
+        void leaveStoreUnpaid( GameObjectManager& manager, const float3& position );
+        /** @brief 진열대 · 계산대 · 기수 · 말의 `GoodsDisplayComponent` 에 가게의 목록을 넣습니다. */
+        void refreshGoods( GameObjectManager& manager );
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Western Data", Tooltip = "WesternCatalog XML (horse breeds, bond levels, survival)" )
@@ -197,18 +233,42 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Honor Tier Sound" )
         hashed_string _honorTierSound;
 
+        PROPERTY( Category = "Store", DisplayName = "Shops", Tooltip = "Shop catalog of the town store; empty means this map has no store" )
+        AssetRef<ShopCatalog> _shopDataPath;
+        PROPERTY( Category = "Store", DisplayName = "Shop", Tooltip = "Shop id in the shop catalog" )
+        hashed_string _shopID{};
+        PROPERTY( Category = "Store", DisplayName = "Unpaid Crime", Tooltip = "<Crime id> committed when goods leave the store unpaid" )
+        CatalogKey<LawCrimeDef> _unpaidCrime{};
+        PROPERTY( Category = "Store", DisplayName = "Leave Range", Min = 0.1, Tooltip = "Farther than this from the counter counts as leaving the store", Units = m )
+        float32 _storeLeaveRange{ 8.0f };
+        PROPERTY( Category = "Store", DisplayName = "Shopkeeper", Tooltip = "Object with a Social Response; while angry the counter refuses to sell" )
+        GameObjectHandle _shopkeeper{};
+        PROPERTY( Required, Category = "Control", DisplayName = "Social Buttons", Tooltip = "Intent button on the rider pawn per SocialVerb (every key must be written)" )
+        EnumArray<SocialVerb, hashed_string> _arrSocialButton;
+
         PROPERTY( CustomState )
-        optional<WesternOutlaw>       _outlaw;
+        optional<WesternOutlaw> _outlaw;
+        PROPERTY( CustomState )
+        optional<WesternStore>        _store;
         BoundAssetRef<WesternCatalog> _pWesternCatalog;
         BoundAssetRef<ItemCatalog>    _pItemCatalog; ///< 음식 · 옷 · 사냥 무기 조각(게임 범위의 아이템 카탈로그)
+        BoundAssetRef<ShopCatalog>    _pShopCatalog;
         PROPERTY( Transient )
         vector<LawEvent> _listLawEvent; ///< `reportEvents` 의 임시 목록(용량만 넘긴다)
         PROPERTY( Transient )
         vector<ReputationEvent> _listHonorEvent; ///< `reportEvents` 의 임시 목록(용량만 넘긴다)
         PROPERTY( Transient )
-        vector<LawWitness> _listWitness; ///< `updateLawSight` 가 프레임마다 다시 채우는 목격자 목록(용량을 다시 쓴다 — 상태가 아니다)
+        vector<LawWitness>   _listWitness;   ///< `updateLawSight` 가 프레임마다 다시 채우는 목격자 목록(용량을 다시 쓴다 — 상태가 아니다)
+        optional<SocialVerb> _requestedVerb; ///< 이번 프레임에 누른 말 걸기(틱 뒤에 쓴다)
+        PROPERTY( RuntimeState )
+        float3 _lastKnownPosition{}; ///< 법이 마지막으로 확인한 자리(절대 자리)
+        PROPERTY( RuntimeState )
+        uint8 _bPositionKnown{ SW_FALSE };
+        PROPERTY( Transient )
+        float32 _frameSeconds{ 0.0f }; ///< 이번 프레임의 게임 시간(초, 틱 뒤의 보안관 걷기가 읽는다)
         PROPERTY( Transient )
         uint8                  _bAutoMountRequested : 1; ///< 자동 플레이가 기수를 태우라고 한 번 청했다
-        [[maybe_unused]] uint8 _reserved            : 7;
+        uint8                  _bGoodsDirty         : 1; ///< 진열 메시를 다시 맞춰야 한다
+        [[maybe_unused]] uint8 _reserved            : 6;
     };
 } // namespace sw

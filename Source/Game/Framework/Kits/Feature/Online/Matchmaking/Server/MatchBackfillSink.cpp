@@ -68,4 +68,13 @@ namespace sw
         SW_ASSERT( _pAgent != nullptr ); // `initialize` 전에 부르지 않는다
         return _pAgent->isMatchOwner( callerID, targetID );
     }
+
+    optional<vector<LobbySetting>> MatchBackfillSink::findSeatSettings( AccountID accountID ) const
+    {
+        SW_ASSERT( _pAgent != nullptr ); // `initialize` 전에 부르지 않는다
+        const MatchSeat* const pSeat = _pAgent->findSeat( accountID );
+        if ( pSeat == nullptr )
+            return nullopt;
+        return pSeat->_listSetting;
+    }
 } // namespace sw

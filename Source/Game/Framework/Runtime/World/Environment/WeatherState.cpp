@@ -163,7 +163,7 @@ namespace sw
         return Duration::fromSeconds( random.nextRange( weather._minDuration.toSecondsFloat32(), weather._maxDuration.toSecondsFloat32() + 1.0e-3f ) ); // 난수 흐름이 float 범위다
     }
 
-    bool WeatherState::update( float32 gameSeconds, const hashed_string& season )
+    bool WeatherState::update( float32 gameSeconds, const hashed_string& season, bool bHoldWeather )
     {
         if ( MathUtil::isFinite( gameSeconds ) == false || gameSeconds <= 0.0f )
             return false; // NaN 은 아래 비교를 모두 빠져 남은 시간 · 전환 경과를 NaN 으로 만든다
@@ -177,6 +177,8 @@ namespace sw
             return true;
         }
         _transitionElapsed += gameSeconds;
+        if ( bHoldWeather )
+            return false;
         _remaining -= gameSeconds;
         if ( _remaining > 0.0f )
             return false;

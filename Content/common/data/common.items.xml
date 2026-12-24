@@ -7,7 +7,7 @@
 
 <ItemCatalog>
   <!-- 벨모라 골짜기의 시작 무기. 휘두를 때마다 닳아(durability 40 번) 부서진다(AdventureWeaponWear). 부서진 채 다음 싸움에 들어서면 새로 받는다. -->
-  <Item id="sword_iron" name="Iron Sword" category="Weapon" durability="40"/>
+  <Item id="sword_iron" name="Iron Sword" category="Weapon" durability="40" tags="Metal"/>
   <Item id="helmet_knight" name="Knight Helmet" category="Armor" slot="Head" visual="helmet_knight" tags="Armor.Heavy,Set.Knight"><Stats armor="3"/><BattleRoyaleArmor slot="Helmet" tier="1" reduction="0.3" durability="60"/></Item>
   <Item id="cape_rogue" name="Travel Cape" category="Armor" slot="Back" visual="cape_rogue" tags="Cloth,Set.Knight"><BattleRoyaleBackpack tier="1" capacity="50"/></Item>
   <Item id="shield_round" name="Round Shield" category="Armor" slot="Shield" visual="shield_round" tags="Armor.Light,Set.Knight"><Stats armor="2"/><BattleRoyaleArmor slot="Vest" tier="1" reduction="0.3" durability="80"/></Item>
@@ -42,6 +42,7 @@
   <Item id="lockpick" name="Lockpick" category="Tool" weight="0.2" value="10"/>
   <!-- 채집 · 낚시가 주는 재료(gamemaps/outdoors). 외형이 없다. -->
   <Item id="wood_log" name="Wood Log" category="Material" maxStack="20" weight="2"/>
+  <Item id="wood_plank" name="Wood Plank" category="Material" maxStack="40" weight="1"/>
   <Item id="herb_wild" name="Wild Herb" category="Material" maxStack="20" weight="0.1"/>
   <Item id="fish_trout" name="Trout" category="Material" maxStack="10" weight="1"/>
   <!-- 등불 길 미니게임(gameclassicjrpg)의 장비(JRPG 파티의 attack · defense)와 전직에 쓰는 책. 외형이 없다. -->
@@ -66,12 +67,17 @@
   <Item id="herbMix" name="Mixed Herbs" category="Consumable"><SurvivalHorrorItem kind="Heal" heal="60"/></Item>
   <Item id="ribbon" name="Ink Ribbon" category="Consumable"><SurvivalHorrorItem kind="SaveItem"/></Item>
   <Item id="bullet" name="Handgun Bullets" category="Ammo" maxStack="10"><SurvivalHorrorItem kind="Ammo"/></Item>
+  <Item id="hipPouch" name="Hip Pouch" category="Consumable"><SurvivalHorrorItem bagRows="1"/></Item>
   <!-- 서부 평원 미니게임(*.western.xml)의 말 먹이 · 음식 · 옷 · 사냥 무기. 쓰임은 <WesternFood> · <WesternClothing> · <WesternHuntWeapon> 조각이다. 외형이 없다. -->
   <Item id="oats" name="Oats" category="Food" maxStack="10"><WesternFood stamina="100" staminaCore="10"/></Item>
   <Item id="jerky" name="Jerky" category="Food" maxStack="10"><WesternFood healthCore="25" staminaCore="25" health="20"/></Item>
   <Item id="duster" name="Duster Coat" category="Armor"><WesternClothing warmth="5"/></Item>
   <Item id="bandana" name="Bandana" category="Armor"><WesternClothing warmth="1" mask="true"/></Item>
   <Item id="rifle" name="Hunting Rifle" category="Weapon"><WesternHuntWeapon sizes="Medium,Large"/></Item>
+  <!-- 서부 마을 가게(data/wild_west/frontier.shops.xml). Hair · Tattoo 는 시술이라 분류마다 하나만 걸치고, 값을 치르지 않고 나가면 원래대로 돌아온다(WesternStore). -->
+  <Item id="stetson" name="Stetson" category="Armor"><WesternClothing warmth="1"/></Item>
+  <Item id="hair_slick" name="Slick Back" category="Hair"/>
+  <Item id="tattoo_eagle" name="Eagle Tattoo" category="Tattoo"/>
   <!-- 카트 경기 미니게임(gamedata/kart_racing/circuit.kartitems.xml 의 순위별 뽑기 표)의 아이템. 쓰는 법 · 맞은 뒤 반응은 <KartItem> 조각, 운동은 *.projectiles.xml 의 kart_* 탄이다. 외형이 없다. -->
   <Item id="banana" name="Banana" category="KartItem"><KartItem kind="Banana" projectile="kart_banana" spin="1" hitSpeedScale="0.5"/></Item>
   <Item id="green" name="Green Shell" category="KartItem"><KartItem kind="GreenShell" projectile="kart_green" spin="1"/></Item>
@@ -86,6 +92,8 @@
   <Item id="edge" name="Keen Edge" category="Trinket"><Stats damage="5"/><MetroidvaniaTrinket cost="2"/></Item>
   <!-- 허물이 떨어뜨리는 부적(game/data/metroidvania/caverns.loot.xml). 슬롯 하나를 쓴다. -->
   <Item id="husk_charm" name="Husk Charm" category="Trinket"><Stats damage="1"/><MetroidvaniaTrinket cost="1"/></Item>
+  <!-- 게시판 의뢰 보상(caverns.metroidvania.xml 의 <Quest charm>). 끼고 그 지역 지도를 사면 HUD 가 지금 방을 보인다. -->
+  <Item id="compass" name="Wayward Compass" category="Trinket"><MetroidvaniaTrinket cost="1" compass="true"/></Item>
   <!-- 파수꾼 장비(시연 maps/equipment_demo) — 낀 동안의 효과(wornEffects) · 어빌리티 칸(sockets) · 강화(enhance) · 분해(<Salvage>) · 귀속(bound).
        투구와 장화는 세트 Warden 이다(appearance.equipmentsets.xml). -->
   <Item id="helm_warden" name="Warden Helm" category="Armor" slot="Head" visual="helmet_knight_gilded" tags="Armor.Heavy" wornEffects="GE_WardenVigor" sockets="Gem" enhance="ForgeArmor"><Stats armor="3"/><Salvage item="iron_shard" count="1"/></Item>

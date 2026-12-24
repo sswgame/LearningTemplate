@@ -62,10 +62,10 @@ namespace sw
         return true;
     }
 
-    hashed_string MetroidvaniaDeathRestState::die( const hashed_string& areaID, const float2& position, HealthStateMachine& healthMachine )
+    hashed_string MetroidvaniaDeathRestState::die( const hashed_string& areaID, const float2& position, HealthStateMachine& healthMachine, bool bDropCurrency )
     {
         // 되찾지 못한 시체가 있으면 그 통화는 영영 사라진다. 두 번째 죽음의 대가다.
-        if ( _corpse._bActive == SW_TRUE )
+        if ( bDropCurrency && _corpse._bActive == SW_TRUE )
         {
             _lostCurrency += _corpse._currency;
             pushEvent( MetroidvaniaDeathRestEventKind::CurrencyLost, _corpse._area, _corpse._currency );
@@ -73,7 +73,7 @@ namespace sw
         }
         const hashed_string currency = getCurrencyName();
         const int64         carried  = _pWallet->getBalance( currency );
-        if ( carried > 0 )
+        if ( bDropCurrency && carried > 0 )
         {
             _corpse._area     = areaID;
             _corpse._position = position;
@@ -159,6 +159,12 @@ namespace sw
     bool MetroidvaniaDeathRestState::isSpawnAlive( const hashed_string& spawnID ) const
     {
         return VectorUtil::containsBy<&MetroidvaniaKillRecord::_spawnID>( _listKill, spawnID ) == false;
+    }
+
+    void MetroidvaniaDeathRestState::reviveSpawn( const hashed_string& spawnID )
+    {
+        VectorUtil::removeIf( _listKill, [&spawnID]( const MetroidvaniaKillRecord& record )
+        { return record._spawnID == spawnID; } );
     }
 
     void MetroidvaniaDeathRestState::pollEvents( vector<MetroidvaniaDeathRestEvent>& outListEvent )

@@ -25,6 +25,11 @@
     <Stage id="wait" next="done" time="10" checkpoint="true"><Objective kind="Talk" target="sprout"/></Stage>
     <Stage id="done" complete="true"/>
   </Quest>
+  <!-- 친해진(Friend, level="1" 은 호감 단계 번호) sprout 만 건네는 전용 부탁 -->
+  <Quest id="meadow_keepsake" level="1">
+    <Stage id="share" next="done"><Objective kind="Talk" target="sprout"/></Stage>
+    <Stage id="done" complete="true"><Reward><Action call="flag.set(meadow.sproutKeepsake)"/></Reward></Stage>
+  </Quest>
   <!-- 10 초를 넘기면 3 초 뒤에 다시 받는다 -->
   <Quest id="meadow_weeding" retry="Delayed" retryDelay="3">
     <Stage id="weed" next="done" time="10"><Objective kind="Talk" target="sprout"/></Stage>

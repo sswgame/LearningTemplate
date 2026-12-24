@@ -1063,8 +1063,7 @@ namespace sw
                     vector<LedgerBalance> listBalance;
                     if ( Ledger::listBalances( connection, storage, listBalance ) != ServiceStoreResult::Ok )
                         return ServiceStoreResult::Unavailable;
-                    const bool bHeld = VectorUtil::containsBy<&LedgerBalance::_assetID>( listBalance, _request._assetID );
-                    if ( bHeld == false && listBalance.size() >= static_cast<size_t>( GuildLimit::kMaxDepositorAsset ) )
+                    if ( Ledger::hasRoomForAsset( listBalance, _request._assetID, GuildLimit::kMaxDepositorAsset ) == false )
                         return fail( SocialResult::StorageLimit ); // 떠날 때 몫 전체를 이동 하나(다리 상한)로 돌려준다
                     transaction.put( GuildLogic::getDepositorTable(), GuildDepositorKey{ guildID, depositorID }.view(), depositorID );
                 }
@@ -1280,50 +1279,6 @@ namespace sw
         /** @brief 탈퇴 정리의 저장 부분입니다. 단계마다 커밋하므로 중간에 멈춰도 다음 회차가 남은 것부터 다시 한다. */
         struct GuildDeleteAccountInternal
         {
-            /** @brief 맡김 @p holder 의 잔액을 모두 소각합니다. 분개는 자산 `kMaxPostingCount` 개씩, 키는 @p journalPrefix + 첫 자산입니다. */
-            static ServiceStoreResult burnEscrow( IServiceStoreConnection& connection, const LedgerHolder& holder, const string& journalPrefix, UnixMilliseconds now )
-            {
-                bool       bDone    = false;
-                const auto burnStep = [&]( ServiceCommitAttempt& attempt ) -> ServiceStoreResult
-                {
-                    vector<LedgerBalance> listBalance;
-                    if ( Ledger::listBalances( attempt, holder, listBalance ) != ServiceStoreResult::Ok )
-                        return ServiceStoreResult::Unavailable;
-                    bDone = listBalance.empty();
-                    if ( bDone )
-                        return ServiceStoreResult::Ok;
-                    LedgerTransferRequest                    request = LedgerTransferRequest::makeWithoutPolicy(); // 맡김을 소각만 한다
-                    StringBuilder<constant::buffer::kMax128> journalKey;
-                    journalKey.appendFormat( "%#%#", journalPrefix, listBalance.front()._assetID.getText() );
-                    request._journalKey     = journalKey.toString();
-                    request._reason         = "account.delete";
-                    request._time           = now;
-                    request._instigatorKind = LedgerInstigatorKind::System;
-                    const size_t count      = listBalance.size() < static_cast<size_t>( LedgerConstant::kMaxPostingCount ) ? listBalance.size()
-                                                                                                                           : static_cast<size_t>( LedgerConstant::kMaxPostingCount );
-                    for ( size_t index = 0; index < count; ++index )
-                    {
-                        request.addPosting( holder, LedgerHolder::makeSink(), listBalance[index]._assetID, listBalance[index]._amount );
-                    }
-                    ServiceTransaction   transaction;
-                    LedgerTransferResult result;
-                    LedgerResult         moved = Ledger::stageTransfer( attempt, request, transaction, result );
-                    if ( moved == LedgerResult::Ok && result._bReplayed == SW_FALSE )
-                        moved = Ledger::commitTransfer( attempt, transaction, request, result );
-                    if ( moved == LedgerResult::Unavailable )
-                        return ServiceStoreResult::Unavailable;
-                    if ( moved != LedgerResult::Ok || result._bReplayed == SW_TRUE )
-                        return ServiceStoreResult::Conflict; // 그사이 바뀌었거나 같은 키가 이미 쓰였다 — 다시 읽는다
-                    return ServiceStoreResult::Ok;
-                };
-                while ( true )
-                {
-                    const ServiceStoreResult burned = ServiceCommitRunner::runStatus<ServiceStoreResult>( connection, "Guild.BurnEscrow", burnStep );
-                    if ( burned != ServiceStoreResult::Ok || bDone )
-                        return burned;
-                }
-            }
-
             /** @brief 길드 @p guildID 의 허용 중 @p accountID 가 주거나(@p bAll 이면 모두) 받은 것을 지웁니다. */
             static ServiceStoreResult removeGrants( IServiceStoreConnection& connection, uint64 guildID, AccountID accountID, bool bAll )
             {
@@ -1359,7 +1314,7 @@ namespace sw
                 journalPrefixBuilder.appendFormat( "%#/guild.share.%#.%#.", LedgerJournalKey::makeAccountScope( deletedID ), ServiceKeyUtil::makeHex64( guildID ),
                                                    ServiceKeyUtil::makeHex64( depositorID ) );
                 const string             journalPrefix = journalPrefixBuilder.toString();
-                const ServiceStoreResult burned        = burnEscrow( connection, Internal::makeDepositorHolder( guildID, depositorID ), journalPrefix, now );
+                const ServiceStoreResult burned        = Ledger::burnEscrow( connection, Internal::makeDepositorHolder( guildID, depositorID ), journalPrefix, now );
                 if ( burned != ServiceStoreResult::Ok )
                     return burned;
                 ServiceTransaction transaction;
@@ -1429,7 +1384,7 @@ namespace sw
                     StringBuilder<constant::buffer::kMax128> storagePrefixBuilder;
                     storagePrefixBuilder.appendFormat( "%#/guild.storage.%#.", LedgerJournalKey::makeAccountScope( accountID ), guildKey );
                     const string             storagePrefix = storagePrefixBuilder.toString();
-                    const ServiceStoreResult storage       = burnEscrow( connection, Internal::makeStorageHolder( guildID ), storagePrefix, now );
+                    const ServiceStoreResult storage       = Ledger::burnEscrow( connection, Internal::makeStorageHolder( guildID ), storagePrefix, now );
                     if ( storage != ServiceStoreResult::Ok )
                         return storage;
                     // 맡긴 몫을 끝까지 태운다 — 한 쪽만 보면 뒤의 몫이 해산한 길드에 남는다

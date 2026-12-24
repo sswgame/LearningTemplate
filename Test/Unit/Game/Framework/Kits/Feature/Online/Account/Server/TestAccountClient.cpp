@@ -41,10 +41,10 @@ namespace
             return token;
         }
 
-        static vector<uint8> makeGrantBody( LoginResult result, uint8 secretByte = 5, const utf8* pDisplayName = "alice" )
+        static vector<uint8> makeGrantBody( LoginResult result, uint8 secretByte = 5, const utf8* pDisplayName = "alice", AccountID accountID = kAccountID )
         {
             AccountGrantReply reply;
-            reply._grant._identity._accountID   = kAccountID;
+            reply._grant._identity._accountID   = accountID;
             reply._grant._identity._displayName = pDisplayName;
             reply._grant._token                 = makeToken( secretByte );
             reply._result                       = result;
@@ -525,6 +525,23 @@ SW_TEST_CASE( AccountClientTest, LogoutAndDeletionDropTheToken )
     SW_EXPECT_TRUE( rig.take()._result == LoginResult::Ok );
     SW_EXPECT_FALSE( rig._account.isLoggedIn() );
     SW_EXPECT_TRUE( rig._account.getToken().isEmpty() );
+}
+
+/** @brief [AccountClientTest] 다른 계정으로 로그인하면 키트에 계정 전환을 알린다. 같은 계정의 다시 로그인에는 알리지 않는다 */
+SW_TEST_CASE( AccountClientTest, AnotherAccountNotifiesKits )
+{
+    AccountClientFixture rig;
+    rig.logIn();
+    rig._service.setBody( AccountMethod::Logout::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok ) );
+    (void)rig._account.logout();
+    SW_EXPECT_TRUE( rig.take()._result == LoginResult::Ok );
+    rig.logIn();
+    SW_EXPECT_EQUAL( 0u, rig._account.getAccountRevision() );
+
+    rig._service.setBody( AccountMethod::Login::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok, 5, "bob", kAccountID + 1 ) );
+    (void)rig._account.login( "bob", "password123" );
+    SW_EXPECT_TRUE( rig.take()._result == LoginResult::Ok );
+    SW_EXPECT_EQUAL( 1u, rig._account.getAccountRevision() );
 }
 
 /** @brief [AccountClientTest] 연동 성공은 신원만 갈아 끼우고 토큰은 그대로다(연동 응답은 토큰을 싣지 않는다) */

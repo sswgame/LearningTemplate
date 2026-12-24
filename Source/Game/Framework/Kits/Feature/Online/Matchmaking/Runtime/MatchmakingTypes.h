@@ -9,6 +9,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Engine/Data/Asset/AssetRef.h"
+
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRuleCatalog.h"
 #include "Game/Framework/Runtime/Online/Directory/ServerRecord.h"
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Moderation/KickBallot.h"
@@ -87,6 +90,9 @@ namespace sw
         string _ratingStat{}; ///< 실력으로 쓰는 계정 통계 이름(순위표 키트 통계)이다. 비우면 실력을 보지 않는 모드이고 모두 `_initialRating` 이다
         PROPERTY( Min = 0, Max = 100000 )
         int32 _initialRating{ 1500 }; ///< 통계가 한 번도 바뀌지 않은 계정의 실력이고, 실력을 보지 않는 모드와 로비 경기의 실력이다
+        PROPERTY()
+        AssetRef<ContentRuleCatalog> _roomRules;      ///< 방 설정으로 받을 규칙 선언이다. 없으면 설정을 가진 로비를 거절한다
+        vector<ContentRuleDef>       _listRoomRule{}; ///< `_roomRules` 의 선언이다. 모드 표를 읽을 때 채우고 로비 설정 검사가 읽는다
     };
 } // namespace sw
 
@@ -132,6 +138,38 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 파티와 로비의 상한 값들입니다. */
+    struct PartyLobbyLimit
+    {
+        static constexpr int32 kMaxPartySize        = 8;
+        static constexpr int32 kMinPartySize        = 2; ///< 서버 설정 파티 최대 인원(`PartyLobbyLogic::initialize`)의 하한
+        static constexpr int32 kMaxLobbySize        = 32;
+        static constexpr int32 kMinLobbySize        = 2;
+        static constexpr int32 kLobbyTeamCount      = 2; ///< 로비는 두 팀이며, 들어오면 인원이 적은 팀에 들어간다
+        static constexpr int32 kMaxLobbySetting     = 8;
+        static constexpr int32 kMaxSettingKeySize   = 16;
+        static constexpr int32 kMaxSettingValueSize = 64;
+        static constexpr int32 kMaxLobbyNameSize    = 48;
+        static constexpr int32 kMaxLobbyList        = 50;
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 로비 설정 한 줄입니다. 맵이나 규칙을 담습니다. 상한은 `PartyLobbyLimit` 와 같은 값입니다. */
+    REFLECT()
+    struct LobbySetting
+    {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = PartyLobbyLimit::kMaxSettingKeySize )
+        string _key{}; ///< `[0-9a-z_.]` 형식이며 16바이트 이하이다
+        PROPERTY( MaxCount = PartyLobbyLimit::kMaxSettingValueSize )
+        string _value{}; ///< 64바이트 이하이다
+    };
+} // namespace sw
+
+namespace sw
+{
     /** @brief 만들어진 경기의 팀 하나입니다. */
     REFLECT()
     struct MatchFormedTeam
@@ -164,6 +202,8 @@ namespace sw
         UnixMilliseconds _placed{}; ///< 이 명단을 서버에 배정한 시각(UTC 밀리초)이다. 게임 서버가 같은 계정의 두 명단 중 새것을 고른다. 이 칸이 없는 빌드의 명단은 0 이라 가장 오래된 것이 된다
         PROPERTY()
         int32 _averageRating{ 0 };
+        PROPERTY( MaxCount = PartyLobbyLimit::kMaxLobbySetting )
+        vector<LobbySetting> _listSetting{}; ///< 로비 경기의 방 설정이다. 매치 서버가 검사한 값이고 게임 서버가 규칙에 적용한다
         PROPERTY()
         AccountID _ownerID{ kInvalidAccountID }; ///< 로비 경기의 방장이다. 게임 서버가 방장 추방을 판정한다. 큐 경기 · 백필 명단은 0 이다
     };
@@ -277,20 +317,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 로비 설정 한 줄입니다. 맵이나 규칙을 담습니다. 상한은 `PartyLobbyLimit` 와 같은 값입니다. */
-    REFLECT()
-    struct LobbySetting
-    {
-        REFLECT_BODY();
-        PROPERTY( MaxCount = PartyLobbyLimit::kMaxSettingKeySize )
-        string _key{}; ///< `[0-9a-z_.]` 형식이며 16바이트 이하이다
-        PROPERTY( MaxCount = PartyLobbyLimit::kMaxSettingValueSize )
-        string _value{}; ///< 64바이트 이하이다
-    };
-} // namespace sw
-
-namespace sw
-{
     /** @brief 로비 상태입니다. 와이어 값입니다. */
     ENUM()
     enum class LobbyState : uint8
@@ -351,24 +377,6 @@ namespace sw
         [[nodiscard]] bool castKickVote( AccountID voterID, AccountID targetID, int32 minVoteCount );
         /** @brief 클라이언트에게 보내기 전에 서버만 아는 칸을 비웁니다. */
         void clearServerData() { _kickBallot._listBannedID.clear(); }
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 파티와 로비의 상한 값들입니다. */
-    struct PartyLobbyLimit
-    {
-        static constexpr int32 kMaxPartySize        = 8;
-        static constexpr int32 kMinPartySize        = 2; ///< 서버 설정 파티 최대 인원(`PartyLobbyLogic::initialize`)의 하한
-        static constexpr int32 kMaxLobbySize        = 32;
-        static constexpr int32 kMinLobbySize        = 2;
-        static constexpr int32 kLobbyTeamCount      = 2; ///< 로비는 두 팀이며, 들어오면 인원이 적은 팀에 들어간다
-        static constexpr int32 kMaxLobbySetting     = 8;
-        static constexpr int32 kMaxSettingKeySize   = 16;
-        static constexpr int32 kMaxSettingValueSize = 64;
-        static constexpr int32 kMaxLobbyNameSize    = 48;
-        static constexpr int32 kMaxLobbyList        = 50;
     };
 } // namespace sw
 

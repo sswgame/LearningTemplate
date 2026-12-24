@@ -245,9 +245,14 @@ namespace sw
         const bool bOk = reply._result == LoginResult::Ok;
         if ( bOk && AccountClientInternal::isGrantOperation( reply._operation ) )
         {
-            _bLoggedIn = SW_TRUE;
-            _token     = reply._grant._token;
-            _identity  = reply._grant._identity;
+            // 로그아웃 뒤에도 `_identity` 는 남는다 — 다른 계정으로 들어오면 앞 계정의 캐시를 비운다
+            const bool                 bAccountChanged = _identity._accountID != kInvalidAccountID && _identity._accountID != reply._grant._identity._accountID;
+            OnlineServiceClient* const pServiceClient  = getServiceClient();
+            _bLoggedIn                                 = SW_TRUE;
+            _token                                     = reply._grant._token;
+            _identity                                  = reply._grant._identity;
+            if ( bAccountChanged && pServiceClient != nullptr )
+                pServiceClient->notifyAccountChanged();
         }
         const bool bLinkOperation = reply._operation == AccountMethodName::LinkCredential || reply._operation == AccountMethodName::LinkPlatform;
         if ( bOk && bLinkOperation )

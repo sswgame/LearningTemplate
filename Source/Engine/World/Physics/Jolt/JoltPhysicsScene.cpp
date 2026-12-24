@@ -2588,6 +2588,11 @@ namespace sw
         _softBodies.setIterationCount( softBody, iterationCount );
     }
 
+    void JoltPhysicsScene::setSoftBodyGravityFactor( PhysicsSoftBodyHandle softBody, float32 factor )
+    {
+        _softBodies.setGravityFactor( softBody, factor );
+    }
+
     void JoltPhysicsScene::applySoftBodyWind( PhysicsSoftBodyHandle softBody, const float3& windVelocity, float32 dragDensity, float32 seconds )
     {
         _softBodies.applyWind( softBody, windVelocity, dragDensity, seconds );
@@ -2887,13 +2892,13 @@ namespace sw
             virtualCharacter.UpdateGroundVelocity();
             record._carriedVelocity = JoltUtil::toEngine( virtualCharacter.GetGroundVelocity() );
             // 청크가 도는 동안의 쓰기는 속 바디 옮기기뿐이고 속 바디는 바닥이 되지 않는다(`CharacterBodyFilter`) — 잠그지 않고 읽는다.
-            record._groundYawRate = _system.GetBodyInterfaceNoLock().GetAngularVelocity( virtualCharacter.GetGroundBodyID() ).GetY();
+            record._groundYawRate = _system.GetBodyInterfaceNoLock().GetAngularVelocity( virtualCharacter.GetGroundBodyID() ).Dot( virtualCharacter.GetUp() );
         }
         record._movedVelocity = velocity + record._carriedVelocity;
         virtualCharacter.SetLinearVelocity( JoltUtil::toJolt( record._movedVelocity ) );
         JPH::CharacterVirtual::ExtendedUpdateSettings updateSettings;
-        updateSettings.mWalkStairsStepUp                                = JPH::Vec3{ 0.0f, record._desc._stepHeight, 0.0f };
-        updateSettings.mStickToFloorStepDown                            = JPH::Vec3{ 0.0f, -record._desc._stepHeight, 0.0f };
+        updateSettings.mWalkStairsStepUp                                = record._desc._stepHeight * virtualCharacter.GetUp();
+        updateSettings.mStickToFloorStepDown                            = -record._desc._stepHeight * virtualCharacter.GetUp();
         const JPH::ObjectLayer                              objectLayer = JoltLayerUtil::makeObjectLayer( record._desc._layer, true );
         const JoltPhysicsSceneInternal::CharacterBodyFilter bodyFilter{ *this };
         const JPH::ShapeFilter                              shapeFilter;
@@ -3071,6 +3076,19 @@ namespace sw
         _characterSnapshot.setPosition( *pRecord->_pCharacter, JoltUtil::toJolt( position ) );
         pRecord->_state._position   = position;
         pRecord->_state._groundBody = PhysicsBodyHandle{};
+    }
+
+    void JoltPhysicsScene::setCharacterUp( PhysicsCharacterHandle character, const float3& up )
+    {
+        CharacterRecord* pRecord = _characters.find( character.getSlot() );
+        if ( pRecord == nullptr || pRecord->_pCharacter == nullptr )
+            return;
+        JPH::CharacterVirtual& virtualCharacter = *pRecord->_pCharacter;
+        const JPH::Vec3        joltUp           = JoltUtil::toJolt( up );
+        if ( virtualCharacter.GetUp() == joltUp )
+            return;
+        virtualCharacter.SetUp( joltUp );
+        virtualCharacter.SetRotation( JPH::Quat::sFromTo( JPH::Vec3::sAxisY(), joltUp ) ); // 캡슐은 발(원점) 둘레로 눕는다. 다른 캐릭터가 보는 사본은 확정 때 따라간다
     }
 
     void JoltPhysicsScene::refreshCharacterContacts( PhysicsCharacterHandle character )

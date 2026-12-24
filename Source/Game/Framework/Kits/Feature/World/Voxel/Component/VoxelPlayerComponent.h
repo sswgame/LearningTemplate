@@ -19,6 +19,7 @@
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/DeferredStateRestore.h"
 
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlueprint.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBody.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelHotbar.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelRayHit.h"
@@ -79,6 +80,12 @@ namespace sw
         FUNCTION( Watch = "Voxel.BrokenCount", Tooltip = "Blocks the player has broken" )
         uint32 getBrokenCount() const { return _brokenCount; }
         uint32 getPlacedCount() const { return _placedCount; }
+        /** @brief 눈높이 칸의 광량(0 ~ 15)입니다. 월드가 아직 없으면 0 입니다. */
+        FUNCTION( Watch = "Voxel.BodyLight", Tooltip = "Light level at the player's eye cell" )
+        int32 computeBodyLight() const;
+        /** @brief 설계도에 담긴 블록 수입니다. */
+        FUNCTION( Watch = "Voxel.BlueprintCells", Tooltip = "Blocks held in the copied blueprint" )
+        uint32 getBlueprintCellCount() const { return static_cast<uint32>( _blueprint.getCells().size() ); }
         /** @brief 몸을 처음 놓은 위치입니다. 테스트와 감시 값이 걸은 거리를 측정할 때 기준으로 씁니다. */
         const AbsolutePosition& getStartPosition() const { return _startPosition; }
         FUNCTION( Watch = "Voxel.HotbarSlot", Tooltip = "Selected hotbar slot (0-based)" )
@@ -110,6 +117,8 @@ namespace sw
             optional<int32> _sprint{};
             optional<int32> _break{};
             optional<int32> _place{};
+            optional<int32> _copy{};
+            optional<int32> _paste{};
             optional<int32> _arrSlot[VoxelHotbar::kSlotCount]{};
             optional<int32> _hotbarScroll{};
         };
@@ -127,6 +136,8 @@ namespace sw
         void updateTarget( const VoxelGameModeComponent& gameMode, const FirstPersonCameraComponent& camera );
         void updateBreaking( float32 deltaTime, const VoxelBlockCatalog& catalog, bool bBreakHeld );
         void placeBlock( const VoxelGameModeComponent& gameMode, const VoxelBlockCatalog& catalog );
+        /** @brief 창작 모드에서 복사(겨눈 블록 둘레를 뜬다) · 붙여넣기(겨눈 면 앞에 놓는다)를 처리합니다. */
+        void updateBlueprint( const PawnComponent& pawn, const VoxelGameModeComponent& gameMode );
         void scheduleFlush();
         void flushPending();
 
@@ -150,6 +161,10 @@ namespace sw
         hashed_string _breakButton{};
         PROPERTY( Category = "Intent", DisplayName = "Place Button" )
         hashed_string _placeButton{};
+        PROPERTY( Category = "Intent", DisplayName = "Copy Button" )
+        hashed_string _copyButton{};
+        PROPERTY( Category = "Intent", DisplayName = "Paste Button" )
+        hashed_string _pasteButton{};
         PROPERTY( Category = "Intent", DisplayName = "Hotbar Scroll Analog" )
         hashed_string _hotbarScrollAnalog{};
         PROPERTY( Category = "Intent", DisplayName = "Slot Buttons", Tooltip = "One button per hotbar slot" )
@@ -174,6 +189,7 @@ namespace sw
         VoxelRayHit _target;
         PROPERTY( Transient )
         vector<BlockEdit> _listPendingEdit;
+        VoxelBlueprint    _blueprint; ///< 떠 둔 설계도. 클립보드라 저장하지 않는다
         PROPERTY( Transient )
         GameSoundQueue _soundQueue; ///< 재생할 소리입니다. 오디오는 게임 스레드에서 틱이 끝난 뒤 재생합니다.
         PROPERTY( CustomState )

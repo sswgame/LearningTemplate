@@ -25,6 +25,7 @@ namespace sw
     struct WesternHonorActionDef;
     class GameObject;
     class GameObjectManager;
+    class WesternStore;
 
     /**
      * @class WesternDeedComponent
@@ -44,12 +45,16 @@ namespace sw
             : Component{ owner }
             , _bOnce{ SW_FALSE }
             , _bHideWhenUsed{ SW_FALSE }
+            , _bAlarm{ SW_FALSE }
         {
         }
         ~WesternDeedComponent() override = default;
 
         /** @brief @p position 곁에서 쓸 수 있는 가장 가까운 자리를 @p outlaw 에게 행하게 합니다. 게임 스레드에서 부릅니다. 행했으면 그 자리이고, 없거나 거절되면 nullptr 입니다. */
-        static WesternDeedComponent* useNearest( GameObjectManager& manager, const float3& position, WesternOutlaw& outlaw );
+        static WesternDeedComponent* useNearest( GameObjectManager& manager, const float3& position, WesternOutlaw& outlaw, WesternStore* pStore, bool bSkipCargo );
+        /** @brief 씬의 @p kind 자리 가운데 처음 것입니다. 없으면 nullptr 입니다. */
+        static const WesternDeedComponent* findFirst( const GameObjectManager& manager, WesternDeedKind kind );
+        WesternDeedKind                    getKind() const { return _kind; }
         /**
          * @brief @p position 곁에서 쓸 수 있는 가장 가까운 사냥 자리를 데드아이로 표시합니다(표시 개수는 데드아이 단계가 정한다). 이미 표시한 자리는 건너뜁니다.
          *        표시한 자리이면 그 자리이고, 곁에 사냥 자리가 없거나 데드아이가 꺼졌거나 표시가 가득 찼으면 nullptr 입니다. 게임 스레드에서 부릅니다.
@@ -69,12 +74,12 @@ namespace sw
 
     private:
         /** @brief @p position 곁에서 쓸 수 있는 가장 가까운 자리입니다(`_reach` 안). @p bHuntOnly 면 사냥 자리만 보고 @p listSkipID(오브젝트 id)는 건너뜁니다. 없으면 nullptr 입니다. */
-        static WesternDeedComponent* findNearest( GameObjectManager& manager, const float3& position, bool bHuntOnly, const vector<uint64>& listSkipID );
-        /** @brief 이 자리의 행동을 @p outlaw 가 행하게 하고 썼음을 적습니다. 거절되면 false 이고 아무것도 쓰지 않습니다. */
-        [[nodiscard]] bool perform( GameObjectManager& manager, WesternOutlaw& outlaw );
+        static WesternDeedComponent* findNearest( GameObjectManager& manager, const float3& position, bool bHuntOnly, bool bSkipCargo, const vector<uint64>& listSkipID );
+        /** @brief 이 자리의 행동을 @p outlaw (가게 행동은 @p pStore — 없으면 거절)가 행하게 하고 썼음을 적습니다. 거절되면 false 이고 아무것도 쓰지 않습니다. */
+        [[nodiscard]] bool perform( GameObjectManager& manager, WesternOutlaw& outlaw, WesternStore* pStore );
         /** @brief 오브젝트 자리에서 일어난 행동으로 만듭니다. */
         WesternDeed makeDeed( const float3& position ) const;
-        /** @brief 종류가 가리키는 항목 id 입니다(그 종류의 칸). 항목이 없는 종류(가죽 벗기기 · 팔기 · 현상금)는 빈 이름입니다. */
+        /** @brief 종류가 가리키는 항목 id 입니다(그 종류의 칸). 항목이 없는 종류(가죽 벗기기 · 팔기 · 현상금 · 구금 · 계산 · 짐)는 빈 이름입니다. */
         hashed_string findKindID() const;
         /** @brief 썼음을 적고, 정한 대로 오브젝트를 끕니다. */
         void markUsed();
@@ -92,6 +97,8 @@ namespace sw
         CatalogKey<ItemDef> _food{};
         PROPERTY( Category = "Deed", DisplayName = "Clothing", Tooltip = "Change clothes: <Item id> with a WesternClothing fragment in the item catalog", EditCondition = "_kind == ChangeClothes", EditConditionHides )
         CatalogKey<ItemDef> _clothing{};
+        PROPERTY( Category = "Deed", DisplayName = "Goods", Tooltip = "Pick goods: <Item id> the store of the director stocks", EditCondition = "_kind == PickGoods", EditConditionHides )
+        CatalogKey<ItemDef> _goods{};
         PROPERTY( Category = "Hunt", DisplayName = "Weapon", Tooltip = "Hunt: <Item id> of the killing shot (its WesternHuntWeapon fragment)" )
         CatalogKey<ItemDef> _weapon{};
         PROPERTY( Category = "Hunt", DisplayName = "Hit Zone", Tooltip = "Hunt: <HitZone id> of the killing shot" )
@@ -110,5 +117,7 @@ namespace sw
         uint8 _bOnce : 1;
         PROPERTY( Category = "Deed", DisplayName = "Hide When Used", Tooltip = "Turn the object off after it is used (a hunted animal)" )
         uint8 _bHideWhenUsed : 1;
+        PROPERTY( Category = "Deed", DisplayName = "Alarm", Tooltip = "A crime here rings an alarm: it is reported even with no witness" )
+        uint8 _bAlarm : 1;
     };
 } // namespace sw

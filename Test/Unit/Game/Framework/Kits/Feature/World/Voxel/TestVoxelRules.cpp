@@ -7,9 +7,13 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlockCatalog.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlueprint.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBody.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelLight.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelFluid.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelHotbar.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelRayHit.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelSignal.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelTerrainRules.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
 
@@ -1073,6 +1077,176 @@ SW_TEST_CASE( VoxelTerrainTest, DecorationsFollowSeed )
     const uint64 first = computeOreDigest( 7u );
     SW_EXPECT_EQUAL( first, computeOreDigest( 7u ) );
     SW_EXPECT_TRUE( first != computeOreDigest( 8u ) );
+}
+
+SW_TEST_CASE( VoxelTerrainTest, BiomesAndCavesAreDeterministicAndStayDeep )
+{
+    VoxelTerrainRules settings = VoxelTerrainTestUtil::makeSettings();
+    SW_EXPECT_TRUE( VoxelTerrainRules::computeBiome( 5, 5, settings ) == VoxelBiome::Plains ); // 0 이면 끈다
+    settings._biomeScale  = 0.05f;
+    settings._desertBelow = 0.5f;
+    settings._snowyAbove  = 0.5f;
+    settings._caveScale   = 0.05f;
+    settings._caveWidth   = 0.1f;
+    uint32 desertCount = 0;
+    uint32 snowyCount  = 0;
+    uint32 caveCount   = 0;
+    for ( int32 z = 0; z < 128; ++z )
+    {
+        for ( int32 x = 0; x < 128; ++x )
+        {
+            const VoxelBiome biome = VoxelTerrainRules::computeBiome( x, z, settings );
+            desertCount += biome == VoxelBiome::Desert ? 1u : 0u;
+            snowyCount += biome == VoxelBiome::Snowy ? 1u : 0u;
+            for ( int32 y = 0; y < 32; ++y )
+            {
+                if ( VoxelTerrainRules::isCaveCell( x, y, z, 30, settings ) == false )
+                    continue;
+                ++caveCount;
+                SW_EXPECT_TRUE( 2 <= y && y <= 30 - VoxelTerrainRules::kCaveDepth );
+            }
+        }
+    }
+    SW_EXPECT_TRUE( desertCount > 0 );
+    SW_EXPECT_TRUE( snowyCount > 0 );
+    SW_EXPECT_TRUE( caveCount > 0 );
+}
+
+SW_TEST_CASE( VoxelFluidTest, WaterSpreadsToItsReachAndDriesWithoutASource )
+{
+    VoxelFixture rig;
+    rig.layFloor( 0 );
+    VoxelFluid fluid;
+    fluid.setBlocks( VoxelFluidBlocks{ rig._water, kVoxelAirBlock, kVoxelAirBlock } );
+    const VoxelCoord source{ 16, 1, 16 };
+    SW_REQUIRE_TRUE( rig._world.setBlock( source, rig._water ) );
+    fluid.notifyEdit( source );
+    for ( int32 step = 0; step < 16; ++step )
+    {
+        (void)fluid.step( rig._world );
+    }
+    SW_EXPECT_EQUAL( uint8( 7 ), fluid.getLevel( VoxelCoord{ 23, 1, 16 } ) );
+    SW_EXPECT_EQUAL( kVoxelAirBlock, rig._world.getBlock( 24, 1, 16 ) );
+
+    SW_REQUIRE_TRUE( rig._world.setBlock( source, kVoxelAirBlock ) );
+    fluid.notifyEdit( source );
+    for ( int32 step = 0; step < 64; ++step )
+    {
+        (void)fluid.step( rig._world );
+    }
+    SW_EXPECT_EQUAL( uint32( 0 ), fluid.getFlowingCellCount() );
+    SW_EXPECT_EQUAL( kVoxelAirBlock, rig._world.getBlock( 20, 1, 16 ) );
+}
+
+SW_TEST_CASE( VoxelFluidTest, LavaHardensNextToWaterAndFallsFirst )
+{
+    VoxelFixture          rig;
+    const VoxelBlockIndex lava = rig.addBlock( "lava", false, false );
+    rig.layFloor( 0 );
+    VoxelFluid fluid;
+    fluid.setBlocks( VoxelFluidBlocks{ rig._water, lava, rig._stone } );
+    SW_REQUIRE_TRUE( rig._world.setBlock( VoxelCoord{ 4, 3, 4 }, rig._water ) );
+    fluid.notifyEdit( VoxelCoord{ 4, 3, 4 } );
+    (void)fluid.step( rig._world );
+    SW_EXPECT_EQUAL( rig._water, rig._world.getBlock( 4, 2, 4 ) );
+    SW_EXPECT_EQUAL( kVoxelAirBlock, rig._world.getBlock( 5, 3, 4 ) ); // 떨어질 수 있으면 옆으로 번지지 않는다
+
+    SW_REQUIRE_TRUE( rig._world.setBlock( VoxelCoord{ 10, 1, 10 }, lava ) );
+    SW_REQUIRE_TRUE( rig._world.setBlock( VoxelCoord{ 11, 1, 10 }, rig._water ) );
+    fluid.notifyEdit( VoxelCoord{ 10, 1, 10 } );
+    (void)fluid.step( rig._world );
+    SW_EXPECT_EQUAL( rig._stone, rig._world.getBlock( 10, 1, 10 ) );
+}
+
+SW_TEST_CASE( VoxelBlueprintTest, CapturesSolidCellsRelativeToTheAnchor )
+{
+    VoxelFixture rig;
+    SW_REQUIRE_TRUE( rig._world.setBlock( 8, 1, 8, rig._stone ) );
+    SW_REQUIRE_TRUE( rig._world.setBlock( 9, 2, 8, rig._glass ) );
+    VoxelBlueprint blueprint;
+    SW_EXPECT_EQUAL( uint32( 2 ), blueprint.capture( rig._world, VoxelCoord{ 8, 1, 8 }, 2, 4 ) );
+    SW_EXPECT_TRUE( blueprint.getCells()[0]._offset == ( VoxelCoord{ 0, 0, 0 } ) );
+    SW_EXPECT_TRUE( blueprint.getCells()[1]._offset == ( VoxelCoord{ 1, 1, 0 } ) );
+}
+
+SW_TEST_CASE( VoxelLightTest, RoofedCellsDarkenAndTorchesLight )
+{
+    VoxelFixture rig;
+    rig.layFloor( 0 );
+    VoxelLight light;
+    light.compute( rig._world, 0, 0, 32, 32 );
+    SW_EXPECT_EQUAL( VoxelLight::kMaxLevel, light.getLevel( 8, 1, 8 ) );
+
+    // 9x9 지붕 아래 가운데는 지붕 밖 하늘빛이 다섯 칸을 걸어 들어온다.
+    for ( int32 z = 4; z <= 12; ++z )
+    {
+        for ( int32 x = 4; x <= 12; ++x )
+        {
+            SW_REQUIRE_TRUE( rig._world.setBlock( x, 2, z, rig._stone ) );
+        }
+    }
+    light.compute( rig._world, 0, 0, 32, 32 );
+    SW_EXPECT_EQUAL( uint8( 10 ), light.getLevel( 8, 1, 8 ) );
+    SW_EXPECT_EQUAL( uint8( 0 ), light.getLevel( 8, 2, 8 ) );
+
+    VoxelBlockDef torch;
+    torch._id      = hashed_string( "torch" );
+    torch._name    = "torch";
+    torch._bOpaque = false;
+    torch._bSolid  = false;
+    torch._light   = 14;
+    const VoxelBlockIndex torchIndex = rig._catalog.addBlock( torch ).value();
+    SW_REQUIRE_TRUE( rig._world.setBlock( 8, 1, 8, torchIndex ) );
+    light.compute( rig._world, 0, 0, 32, 32 );
+    SW_EXPECT_EQUAL( uint8( 14 ), light.getLevel( 8, 1, 8 ) );
+    SW_EXPECT_EQUAL( uint8( 13 ), light.getLevel( 9, 1, 8 ) );
+}
+
+SW_TEST_CASE( VoxelSignalTest, LeverPowersWireAndStickyPistonLiftsTheBlockAbove )
+{
+    VoxelFixture rig;
+    rig.layFloor( 0 );
+    const auto addRole = [&rig]( const utf8* pID, VoxelSignalRole role )
+    {
+        VoxelBlockDef block;
+        block._id     = hashed_string( pID );
+        block._name   = pID;
+        block._signal = role;
+        return rig._catalog.addBlock( block ).value();
+    };
+    const VoxelBlockIndex leverOff = addRole( "lever", VoxelSignalRole::LeverOff );
+    const VoxelBlockIndex leverOn  = addRole( "lever_on", VoxelSignalRole::LeverOn );
+    const VoxelBlockIndex wire     = addRole( "wire", VoxelSignalRole::Wire );
+    const VoxelBlockIndex wireOn   = addRole( "wire_on", VoxelSignalRole::WireOn );
+    const VoxelBlockIndex piston   = addRole( "piston", VoxelSignalRole::Piston );
+    const VoxelBlockIndex pistonOn = addRole( "piston_on", VoxelSignalRole::PistonOn );
+    VoxelSignal           signal;
+    signal.setBlocks( rig._catalog );
+    const auto place = [&rig, &signal]( const VoxelCoord& coord, VoxelBlockIndex block )
+    {
+        SW_REQUIRE_TRUE( rig._world.setBlock( coord, block ) );
+        signal.notifyEdit( rig._world, coord );
+    };
+    const VoxelCoord farFeet{ 20, 1, 20 };
+    place( VoxelCoord{ 2, 1, 2 }, leverOff );
+    place( VoxelCoord{ 3, 1, 2 }, wire );
+    place( VoxelCoord{ 4, 1, 2 }, piston );
+    SW_REQUIRE_TRUE( rig._world.setBlock( 4, 2, 2, rig._stone ) );
+
+    signal.step( rig._world, farFeet );
+    SW_EXPECT_EQUAL( uint32( 0 ), signal.getPoweredCount() );
+
+    place( VoxelCoord{ 2, 1, 2 }, VoxelSignal::findToggled( rig._catalog, leverOff ).value() );
+    signal.step( rig._world, farFeet );
+    SW_EXPECT_EQUAL( uint32( 3 ), signal.getPoweredCount() );
+    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 3, 1, 2 } ) == wireOn );
+    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 4, 1, 2 } ) == pistonOn );
+    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 4, 3, 2 } ) == rig._stone );
+
+    place( VoxelCoord{ 2, 1, 2 }, VoxelSignal::findToggled( rig._catalog, leverOn ).value() );
+    signal.step( rig._world, farFeet );
+    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 4, 1, 2 } ) == piston );
+    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 4, 2, 2 } ) == rig._stone );
 }
 
 SW_TEST_FILE_END()

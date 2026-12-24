@@ -746,7 +746,7 @@ namespace sw
         const bool bExcludedMeshComponent = pMeshComp->isActiveInHierarchy() == false || pMeshComp->getOwner().isRenderHidden();
         if ( bExcludedMeshComponent )
             return CandidateFillResult::Excluded;
-        Mesh* pMesh = pMeshComp->getRawMesh();
+        Mesh* pMesh = pMeshComp->getDrawMesh().get(); // 대리 그림(임포스터)이면 카드 메시다
         if ( pMesh == nullptr || pMesh->getVertexCount() == 0 )
             return CandidateFillResult::Excluded;
         // 3인칭의 1인칭 전용 구간(VRM firstPerson) — 후보가 아니다. 1인칭의 머리는 후보에 남고 주 화면 깃발만 끈다(아래).
@@ -784,10 +784,11 @@ namespace sw
         // 함께 싣는다(렌더 스레드가 패킷을 다 쓸 때까지 살아 있어야 한다). 세 줄 모두 **원시 포인터로
         // 먼저 비교**한다. 같으면 대입하지 않아 참조 카운트를 건드리지 않는다.
         if ( candidate._mesh.get() != pMesh )
-            candidate._mesh = pMeshComp->getMesh();
-        if ( candidate._instance.get() != pMeshComp->getRawMaterialInstance() )
-            candidate._instance = pMeshComp->getMaterialInstance();
-        const CandidateFillResult materialFill = fillCandidateMaterial( candidate, pMeshComp->getMaterial(), pScene );
+            candidate._mesh = pMeshComp->getDrawMesh();
+        const shared_ptr<MaterialInstance>& drawInstance = pMeshComp->getDrawMaterialInstance();
+        if ( candidate._instance.get() != drawInstance.get() )
+            candidate._instance = drawInstance;
+        const CandidateFillResult materialFill = fillCandidateMaterial( candidate, pMeshComp->getDrawMaterial(), pScene );
         if ( materialFill != CandidateFillResult::Included )
             return materialFill;
         applyGPULODGroup( candidate );
@@ -860,6 +861,38 @@ namespace sw
         applyGPULODGroup( candidate ); // LOD 를 가진 메시의 인스턴스 배치(식생)도 그룹이다 — 항목마다 컬링이 단계를 고른다
         return CandidateFillResult::Included;
     }
+
+#if defined( SW_DO_CHECKS )
+    void GPUSceneBuilder::collectMainViewDraws( Scene& scene, bool bMergeAcrossMaterials, vector<SceneDrawRecord>& outListDraw )
+    {
+        outListDraw.clear();
+        const GameObjectManager* const pObjects = Scene::findObjectManager( &scene );
+        if ( pObjects == nullptr )
+            return;
+        const unique_ptr<GPUSceneBuilder> pBuilder = make_unique<GPUSceneBuilder>();
+        pBuilder->_bMergeAcrossMaterials           = bMergeAcrossMaterials ? SW_TRUE : SW_FALSE;
+        DrawCandidate candidate{};
+        const auto    record = [&]( CandidateFillResult fill, uint64 objectID )
+        {
+            if ( fill != CandidateFillResult::Included || ( candidate._instanceFlags & static_cast<uint32>( GPUInstance::Flag::MainPass ) ) == 0u )
+                return;
+            pBuilder->assignPermutationHash( candidate );
+            const uint32 indexCount = candidate._sectionIndexCount != 0 ? candidate._sectionIndexCount : candidate._mesh->getIndexCount();
+            outListDraw.push_back( SceneDrawRecord{ objectID, pBuilder->makeOpaqueSortKey( candidate ).computeHash(), indexCount / 3u } );
+        };
+        const PrimitiveRegistry& primitives = pObjects->getPrimitiveRegistry();
+        for ( MeshComponent* const pMesh : primitives.getAll() )
+        {
+            if ( pMesh != nullptr )
+                record( pBuilder->fillCandidateFromPrimitive( pMesh, &scene, candidate ), pMesh->getOwner().getObjectID() );
+        }
+        for ( const PrimitiveInstanceEntry& entry : primitives.getInstanceEntries() )
+        {
+            const Component* const pOwner = entry._pBatch != nullptr ? entry._pBatch->getOwnerComponent() : nullptr;
+            record( pBuilder->fillCandidateFromInstanceEntry( entry, &scene, candidate ), pOwner != nullptr ? pOwner->getOwner().getObjectID() : 0u );
+        }
+    }
+#endif
 
     void GPUSceneBuilder::applyGPULODGroup( DrawCandidate& candidate ) const
     {

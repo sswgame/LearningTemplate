@@ -2,6 +2,7 @@
 
 #include "Game/Samples/Hub/Online/HubOnlineFlow.h"
 
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 
@@ -12,6 +13,7 @@
 #include "Engine/UI/Interface/IPlayerNotificationSink.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
@@ -23,6 +25,7 @@
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingClient.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryClient.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialClient.h"
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -58,6 +61,30 @@ namespace sw
                     pNotifications->postNotification( kNotificationKeys[static_cast<size_t>( reason ) - 1], Duration::fromSeconds( 6 ), PlayerNotificationKind::Warning );
             }
 
+            /** @brief 활성 씬의 방 설정 초안(`ContentRulesComponent::isRoomDraft`)에서 선언 기본값과 다르게 고른 값을 로비 설정으로 옮깁니다. 범위 검사는 매치 서버가 다시 한다. */
+            static vector<LobbySetting> readRoomSettings()
+            {
+                vector<LobbySetting>           listSetting;
+                const GameObjectManager* const pManager = Scene::findObjectManager( game::getSubsystem<SceneSubsystem>().getActiveScene() );
+                if ( pManager == nullptr )
+                    return listSetting;
+                for ( const ContentRulesComponent* const pRules : pManager->getComponentRegistry().getAll<ContentRulesComponent>() )
+                {
+                    if ( pRules->isRoomDraft() == false )
+                        continue;
+                    for ( const ContentRuleDef& rule : pRules->getRules() )
+                    {
+                        const int32 value = pRules->getChosenValue( rule );
+                        if ( value == rule._defaultValue )
+                            continue;
+                        StringBuilder<constant::buffer::kMax64> builder;
+                        builder.appendFormat( "%#", value );
+                        listSetting.push_back( LobbySetting{ string( rule._id.view() ), builder.toString() } );
+                    }
+                }
+                return listSetting;
+            }
+
             static void onLiveEvents( const OnlineResult<LiveOpsStateReply>& result )
             {
                 if ( result.isOk() )
@@ -78,14 +105,6 @@ namespace sw
                     SW_LOG_WARNING_ID( "Hub.OnlineServiceStatusFailed", "[Hub] online service status failed (error %#)", result._errorCode );
                 }
             }
-
-            static void onMailList( const OnlineResult<MailboxListReply>& result )
-            {
-                if ( result.isOk() )
-                    SW_LOG_INFO_ID( "Hub.OnlineMailList", "[Hub] online mail list: %# mails", result._reply._listMail.size() );
-                else
-                    SW_LOG_WARNING_ID( "Hub.OnlineMailListFailed", "[Hub] online mail list failed (error %#)", result._errorCode );
-            }
         };
     } // namespace
 } // namespace sw
@@ -104,6 +123,8 @@ namespace sw
         , _friends{}
         , _listTradeReplyScratch{}
         , _listTradeUpdateScratch{}
+        , _listNewMailScratch{}
+        , _mailLease{}
         , _matchLease{}
         , _listLobbyScratch{}
         , _lobbyLease{}
@@ -117,11 +138,19 @@ namespace sw
         , _hubAddress{}
         , _reconnectDeadline{}
         , _shownFriendRevision{ 0 }
+        , _accountRevision{ 0 }
         , _submittedScoreCount{ 0 }
         , _refusedScoreCount{ 0 }
         , _peopleRefusedCount{ 0 }
         , _tradeSettledCount{ 0 }
         , _selfMailSentCount{ 0 }
+        , _parcelSentCount{ 0 }
+        , _parcelClaimedCount{ 0 }
+        , _parcelReturnedCount{ 0 }
+        , _parcelRefusedCount{ 0 }
+        , _stashDoneCount{ 0 }
+        , _stashRefusedCount{ 0 }
+        , _mailListCount{ 0 }
         , _matchState{ HubMatchState::None }
         , _lastTradeRefusal{ TradeResult::Ok }
         , _bHubTicket{ SW_FALSE }
@@ -153,11 +182,25 @@ namespace sw
         const string& region = pSession->getGameSettings()._onlineRegion;
         if ( requireSetting( region, "onlineRegion" ) == false )
             return false;
+        _matchMinigame = definition._name;
+        // 방 설정을 바꿨으면 대기열 대신 방(로비)을 만든다 — 설정 없는 판은 남과 섞는 대기열 그대로다.
+        const vector<LobbySetting> listSetting = definition._roomMode.empty() ? vector<LobbySetting>{} : HubOnlineFlowInternal::readRoomSettings();
+        if ( listSetting.empty() == false )
+        {
+            _matchState    = HubMatchState::RoomQueued;
+            _lobbyMinigame = hashed_string{}; // 새 방이 앞서 든 로비를 대신한다
+            LobbySnapshot lobby;
+            lobby._name           = string( definition._name.view() );
+            lobby._modeID         = definition._roomMode;
+            lobby._maxMemberCount = PartyLobbyLimit::kMinLobbySize;
+            lobby._listSetting    = listSetting;
+            (void)pSession->get<MatchmakingClient>().call<MatchmakingMethod::LobbyCreate>( lobby, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::LobbyCreate>, &HubOnlineFlow::onRoomLobbyCreated, this ) );
+            return true;
+        }
+        _matchState = HubMatchState::Queued;
         MatchmakingModeRequest request;
         request._modeID = definition._matchMode;
         request._region = region;
-        _matchMinigame  = definition._name;
-        _matchState     = HubMatchState::Queued;
         (void)pSession->get<MatchmakingClient>().call<MatchmakingMethod::QueueJoin>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::QueueJoin>, &HubOnlineFlow::onQueueJoined, this ) );
         return true;
     }
@@ -184,6 +227,52 @@ namespace sw
             return false;
         }
         return true;
+    }
+
+    void HubOnlineFlow::onRoomLobbyCreated( const OnlineResult<MatchmakingLobbyReply>& result )
+    {
+        onLobbyReply( result ); // `_lobby` 가 만든 방이 된다
+        OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+        if ( result.isOk() == false || pSession == nullptr )
+        {
+            failRoomMatch( result );
+            return;
+        }
+        MatchmakingIDRequest request;
+        request._id = result._reply._lobby._lobbyID;
+        (void)pSession->get<MatchmakingClient>().call<MatchmakingMethod::LobbyStart>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::LobbyStart>, &HubOnlineFlow::onRoomLobbyStarted, this ) );
+    }
+
+    void HubOnlineFlow::onRoomLobbyStarted( const OnlineResult<MatchmakingLobbyReply>& result )
+    {
+        onLobbyReply( result );
+        if ( result.isOk() )
+        {
+            SW_LOG_INFO_ID( "Hub.OnlineRoomStarted", "[Hub] online room started (lobby %#)", result._reply._lobby._lobbyID );
+            return;
+        }
+        if ( OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>() )
+            requestLeaveLobby( *pSession ); // 시작하지 못한 방을 남기지 않는다
+        failRoomMatch( result );
+    }
+
+    void HubOnlineFlow::failRoomMatch( const OnlineResult<MatchmakingLobbyReply>& result )
+    {
+        SW_LOG_WARNING_ID( "Hub.OnlineRoomFailed", "[Hub] online room failed (error %#, result %#)", result._errorCode, static_cast<int32>( result._reply._result ) );
+        if ( _matchState == HubMatchState::RoomQueued )
+            clearMatch();
+    }
+
+    void HubOnlineFlow::clearAccountState()
+    {
+        _listSanction.clear();
+        _lobby              = LobbySnapshot{};
+        _lobbyRemovedReason = KickReason::None;
+        _lastLobbyResult    = MatchmakingServiceResult{ MatchmakingResult::Ok };
+        _lobbyMinigame      = hashed_string{};
+        const bool bWaiting = _matchState == HubMatchState::Queued || _matchState == HubMatchState::RoomQueued;
+        if ( bWaiting )
+            clearMatch(); // 앞 계정의 줄 · 방의 배정은 오지 않는다
     }
 
     void HubOnlineFlow::onQueueJoined( const OnlineResult<MatchmakingTicketReply>& result )
@@ -238,8 +327,14 @@ namespace sw
         updateHubLoss( session, instance ); // 계정 없이 붙은 허브(실행 인자 · 개발 명령)도 잃는다
         if ( pAccount == nullptr )
             return;
+        if ( _accountRevision != pAccount->getAccountRevision() )
+        {
+            _accountRevision = pAccount->getAccountRevision();
+            clearAccountState();
+        }
         openTicketSession( session ); // 앞 프레임에 받은 티켓
         updatePeople( session );
+        updateMail( session );
         _listReplyScratch.clear();
         (void)pAccount->pollReplies( _listReplyScratch );
         for ( const AccountClientReply& reply : _listReplyScratch )
@@ -433,26 +528,28 @@ namespace sw
         pMatchmaking->acquireMatchPoller().moveAllTo( _matchLease, _listAssignmentScratch );
         for ( const MatchAssignment& assignment : _listAssignmentScratch )
         {
+            // 로비 경기의 배정은 티켓이 없다. 기다리는 배정은 줄 서기면 티켓이 있고 방 설정 판이면 로비 경기다 — 서로의 것으로 읽지 않는다
+            const bool bLobbyMatch = assignment._ticketID == 0;
+            const bool bAwaited    = _matchState == ( bLobbyMatch ? HubMatchState::RoomQueued : HubMatchState::Queued );
+            if ( bAwaited && bLobbyMatch )
+                requestLeaveLobby( session ); // 방 설정 판의 방은 배정 결과가 오면 일이 끝난다
             if ( assignment._result != MatchQueueResult::Found )
             {
                 SW_LOG_WARNING_ID( "Hub.OnlineMatchNotFound", "[Hub] online match not found (result %#)", static_cast<int32>( assignment._result ) );
-                if ( _matchState == HubMatchState::Queued )
+                if ( bAwaited )
                     clearMatch();
                 continue;
             }
             SW_LOG_INFO_ID( "Hub.OnlineMatchFound", "[Hub] online match found (match %#, mode %#, server %#:%#)", assignment._matchID, assignment._modeID.c_str(),
                             assignment._address.c_str(), assignment._port );
-            if ( assignment._ticketID == 0 )
+            if ( bAwaited == false )
             {
-                // 로비 경기의 배정은 티켓이 없고 이 흐름이 줄을 서지 않았다 — 만들거나 들어간 로비의 미니게임으로 간다. 줄을 선 매치의 미니게임으로 읽지 않는다
-                if ( _lobbyMinigame.empty() || canLeaveForMatch( session, _lobbyMinigame.c_str() ) == false )
+                // 기다리지 않은 배정은 손으로 만들거나 들어간 로비의 경기만 그 로비의 미니게임으로 옮긴다. 줄 배정(다시 연결 뒤 늦게 온 것)은 옮기지 않는다
+                const bool bFromMyLobby = bLobbyMatch && _lobbyMinigame.empty() == false;
+                if ( bFromMyLobby == false || canLeaveForMatch( session, _lobbyMinigame.c_str() ) == false )
                     continue;
                 _matchMinigame = _lobbyMinigame;
                 _lobbyMinigame = hashed_string{};
-            }
-            else if ( _matchState != HubMatchState::Queued )
-            {
-                continue; // 이 흐름이 서지 않은 줄(다시 연결 뒤 늦게 온 배정)이다 — 옮기지 않는다
             }
             _assignment = assignment;
             startMatch( session );
@@ -874,7 +971,23 @@ namespace sw
 
     void HubOnlineFlow::requestMailList( OnlineSessionSubsystem& session )
     {
-        (void)session.get<MailboxClient>().call<MailboxMethod::List>( MailboxListRequest{}, SW_DELEGATE_FUNCTION( OnlineReplyDelegate<MailboxMethod::List>, &HubOnlineFlowInternal::onMailList ) );
+        (void)session.get<MailboxClient>().call<MailboxMethod::List>( MailboxListRequest{}, SW_DELEGATE_METHOD( OnlineReplyDelegate<MailboxMethod::List>, &HubOnlineFlow::onMailList, this ) );
+    }
+
+    void HubOnlineFlow::onMailList( const OnlineResult<MailboxListReply>& result )
+    {
+        ++_mailListCount;
+        if ( result.isOk() )
+            SW_LOG_INFO_ID( "Hub.OnlineMailList", "[Hub] online mail list: %# mails", result._reply._listMail.size() );
+        else
+            SW_LOG_WARNING_ID( "Hub.OnlineMailListFailed", "[Hub] online mail list failed (error %#)", result._errorCode );
+    }
+
+    uint64 HubOnlineFlow::computeReplyRevision() const
+    {
+        const int32 parcel = _parcelSentCount + _parcelClaimedCount + _parcelReturnedCount + _parcelRefusedCount;
+        const int32 other  = _stashDoneCount + _stashRefusedCount + _mailListCount;
+        return static_cast<uint64>( parcel ) + static_cast<uint64>( other );
     }
 
     void HubOnlineFlow::requestClaimAll( OnlineSessionSubsystem& session )
@@ -889,5 +1002,137 @@ namespace sw
             SW_LOG_WARNING_ID( "Hub.OnlineClaimFailed", "[Hub] online mail claim failed (error %#, result %#)", result._errorCode, static_cast<int32>( result._reply._result ) );
             return;
         }
+    }
+
+    void HubOnlineFlow::updateMail( OnlineSessionSubsystem& session )
+    {
+        MailboxClient* const pMailbox = session.find<MailboxClient>();
+        if ( pMailbox == nullptr || pMailbox->acquireNewMailPoller().claim( _mailLease ) == false )
+            return;
+        _listNewMailScratch.clear();
+        pMailbox->acquireNewMailPoller().moveAllTo( _mailLease, _listNewMailScratch );
+        if ( _listNewMailScratch.empty() == false )
+            requestMailList( session );
+    }
+
+    void HubOnlineFlow::requestSendParcel( OnlineSessionSubsystem& session, string_view recipientName, int64 amount, bool bCashOnDelivery )
+    {
+        const string& currency = session.getGameSettings()._onlineSoftCurrency;
+        if ( requireSetting( currency, "onlineSoftCurrency" ) == false )
+            return;
+        MailboxParcelRequest request;
+        request._recipientName = string( recipientName );
+        request._listAttachment.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( currency ), amount } ); // 규칙 밖 설정은 서버가 거절한다
+        request._bCashOnDelivery = bCashOnDelivery ? SW_TRUE : SW_FALSE;
+        (void)session.get<MailboxClient>().call<MailboxMethod::SendParcel>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MailboxMethod::SendParcel>, &HubOnlineFlow::onParcelSent, this ) );
+    }
+
+    void HubOnlineFlow::onParcelSent( const OnlineResult<MailboxParcelReply>& result )
+    {
+        if ( result.isOk() && result._reply._result == MailboxResult::Ok )
+        {
+            ++_parcelSentCount;
+            return;
+        }
+        ++_parcelRefusedCount;
+        SW_LOG_INFO_ID( "Hub.OnlineParcelRefused", "[Hub] parcel refused (error %#, result %#)", result._errorCode, static_cast<int32>( result._reply._result ) );
+    }
+
+    const MailView* HubOnlineFlow::findCachedParcel( OnlineSessionSubsystem& session )
+    {
+        for ( const MailView& mail : session.get<MailboxClient>().getMails() )
+        {
+            if ( mail._titleKey == MailboxProtocol::kParcelTitleKey && mail._state != ServiceMailState::Claimed )
+                return &mail;
+        }
+        ++_parcelRefusedCount;
+        SW_LOG_INFO_ID( "Hub.OnlineParcelMissing", "[Hub] the mail list has no unclaimed parcel" );
+        return nullptr;
+    }
+
+    void HubOnlineFlow::requestClaimParcel( OnlineSessionSubsystem& session )
+    {
+        const MailView* const pParcel = findCachedParcel( session );
+        if ( pParcel == nullptr )
+            return;
+        requestClaimParcel( session, pParcel->_mailKey, pParcel->_kind );
+    }
+
+    void HubOnlineFlow::requestClaimParcel( OnlineSessionSubsystem& session, const string& mailKey, MailboxMailKind kind )
+    {
+        (void)session.get<MailboxClient>().call<MailboxMethod::Claim>( MailboxMailRequest{ mailKey, kind },
+                                                                       SW_DELEGATE_METHOD( OnlineReplyDelegate<MailboxMethod::Claim>, &HubOnlineFlow::onParcelClaimed, this ) );
+    }
+
+    void HubOnlineFlow::onParcelClaimed( const OnlineResult<MailboxClaimReply>& result )
+    {
+        if ( result.isOk() && result._reply._result == MailboxResult::Ok )
+        {
+            ++_parcelClaimedCount;
+            return;
+        }
+        ++_parcelRefusedCount;
+        SW_LOG_INFO_ID( "Hub.OnlineParcelClaimRefused", "[Hub] parcel claim refused (error %#, result %#)", result._errorCode, static_cast<int32>( result._reply._result ) );
+    }
+
+    void HubOnlineFlow::requestReturnParcel( OnlineSessionSubsystem& session )
+    {
+        const MailView* const pParcel = findCachedParcel( session );
+        if ( pParcel == nullptr )
+            return;
+        requestReturnParcel( session, pParcel->_mailKey, pParcel->_kind );
+    }
+
+    void HubOnlineFlow::requestReturnParcel( OnlineSessionSubsystem& session, const string& mailKey, MailboxMailKind kind )
+    {
+        (void)session.get<MailboxClient>().call<MailboxMethod::ReturnParcel>( MailboxMailRequest{ mailKey, kind },
+                                                                              SW_DELEGATE_METHOD( OnlineReplyDelegate<MailboxMethod::ReturnParcel>, &HubOnlineFlow::onParcelReturned, this ) );
+    }
+
+    void HubOnlineFlow::onParcelReturned( const OnlineResult<MailboxResultReply>& result )
+    {
+        if ( result.isOk() && result._reply._result == MailboxResult::Ok )
+        {
+            ++_parcelReturnedCount;
+            // 반송은 클라이언트 목록 캐시를 고치지 않는다 — 다시 읽어 화면에서 뺀다
+            if ( OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>() )
+                requestMailList( *pSession );
+            return;
+        }
+        ++_parcelRefusedCount;
+        SW_LOG_INFO_ID( "Hub.OnlineParcelReturnRefused", "[Hub] parcel return refused (error %#, result %#)", result._errorCode, static_cast<int32>( result._reply._result ) );
+    }
+
+    void HubOnlineFlow::requestStash( OnlineSessionSubsystem& session )
+    {
+        (void)session.get<EconomyClient>().call<EconomyMethod::GetStash>( OnlineNoBody{}, SW_DELEGATE_METHOD( OnlineReplyDelegate<EconomyMethod::GetStash>, &HubOnlineFlow::onStashReply, this ) );
+    }
+
+    void HubOnlineFlow::requestStashMove( OnlineSessionSubsystem& session, int64 amount, bool bDeposit )
+    {
+        const string& currency = session.getGameSettings()._onlineSoftCurrency;
+        if ( requireSetting( currency, "onlineSoftCurrency" ) == false )
+            return;
+        const EconomyStashMoveRequest request{ LedgerAssetID::parseOrEmpty( currency ), amount }; // 규칙 밖 설정은 서버가 거절한다
+        if ( bDeposit )
+            (void)session.get<EconomyClient>().call<EconomyMethod::StashDeposit>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<EconomyMethod::StashDeposit>, &HubOnlineFlow::onStashReply, this ) );
+        else
+            (void)session.get<EconomyClient>().call<EconomyMethod::StashWithdraw>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<EconomyMethod::StashWithdraw>, &HubOnlineFlow::onStashReply, this ) );
+    }
+
+    void HubOnlineFlow::requestStashExpand( OnlineSessionSubsystem& session )
+    {
+        (void)session.get<EconomyClient>().call<EconomyMethod::StashExpand>( OnlineNoBody{}, SW_DELEGATE_METHOD( OnlineReplyDelegate<EconomyMethod::StashExpand>, &HubOnlineFlow::onStashReply, this ) );
+    }
+
+    void HubOnlineFlow::onStashReply( const OnlineResult<EconomyStashReply>& result )
+    {
+        if ( result.isOk() && result._reply._result == EconomyResult::Ok )
+        {
+            ++_stashDoneCount;
+            return;
+        }
+        ++_stashRefusedCount;
+        SW_LOG_INFO_ID( "Hub.OnlineStashRefused", "[Hub] stash request refused (error %#, result %#)", result._errorCode, static_cast<int32>( result._reply._result ) );
     }
 } // namespace sw

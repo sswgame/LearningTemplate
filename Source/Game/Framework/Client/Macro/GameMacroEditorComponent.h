@@ -37,7 +37,10 @@ namespace sw
         DelayLonger,
         RemoveStep,
         AddStep, ///< `_argument` 는 퀵슬롯 번호
-        AssignQuickSlot
+        AssignQuickSlot,
+        CycleStepHealth,
+        CycleStopHealth,
+        CycleStepAttribute
     };
 
     /**

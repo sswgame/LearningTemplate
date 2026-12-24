@@ -78,6 +78,8 @@ namespace sw
         hashed_string _jumpAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Lock Action", Tooltip = "InputMap action that locks on or picks the next target (required)" )
         hashed_string _lockAction{};
+        PROPERTY( Category = "Input", DisplayName = "Develop Action", Tooltip = "InputMap action that develops the next mech of the development tree; empty = none" )
+        hashed_string _developAction{};
         PROPERTY( Category = "Scene", DisplayName = "Pilots", Tooltip = "Objects shown as the mechs, in pilot order (player, allies, enemies)" )
         vector<GameObjectHandle> _listPilotBody{};
         PROPERTY( Category = "Look", DisplayName = "Mech Height", Min = 0.1, Units = m )
@@ -142,6 +144,9 @@ namespace sw
         const bool bDestroyed = director.findPlayerState() == MechPilotState::Destroyed;
         if ( bDestroyed && input._bSpecial == SW_TRUE )
             (void)director.requestNextMech();
+        // 트리가 없거나 포인트가 모자라면 디렉터가 거절한다 — 누름 하나에 한 번이다.
+        if ( _developAction.empty() == false && view.wasActionTriggered( _developAction ) )
+            (void)director.developNextMech();
         (void)director.submitPlayerInput( input );
     }
 

@@ -63,6 +63,7 @@ namespace sw
     class MaterialInstance;
     class MeshComponent;
     class ShooterPlayerComponent;
+    struct LockOnCandidate;
 
     /** @brief 이번 프레임의 살아 있는 적 하나입니다. 디렉터가 `PrePhysics` 에서 기록하고 다른 그룹이 읽습니다. 히트박스는 발에서 `_height` 까지의 캡슐입니다. */
     struct ShooterEnemyView
@@ -215,6 +216,11 @@ namespace sw
         /** @brief 바닥 @p floorNumber(1 부터)의 그 시각 자세(절대)입니다. 없거나 사라졌으면 false 입니다. */
         [[nodiscard]] bool              computeFloorPose( uint8 floorNumber, float64 seconds, float3& outPosition, float32& outYaw ) const;
         const vector<ShooterEnemyView>& getEnemyViews() const { return _listEnemyView; }
+        /**
+         * @brief 산 적을 조준 후보로 냅니다(자동 플레이 AI · 조준 보조). 자리는 키의 @p heightFraction 높이(절대), id 는 적 오브젝트 핸들 값입니다.
+         * @details 절대 눈 자리 @p eye 에서 막는 상자에 가리면 `_bVisible` 이 꺼집니다. 상자는 정적 강체를 만든 목록이라 물리 질의와 같은 벽이고, 틱(워커)에서도 부를 수 있습니다.
+         */
+        void collectAimCandidates( const float3& eye, float32 heightFraction, vector<LockOnCandidate>& outListCandidate ) const;
         /** @brief 복제 객체 번호 @p netObjectID 의 적 오브젝트입니다 — 쓰러졌지만 아직 거두지 않은 적도 든다(`getEnemyViews` 는 산 적만). 없으면 빈 핸들입니다. */
         [[nodiscard]] GameObjectHandle findEnemyObject( uint32 netObjectID ) const;
         /** @brief @p from 에서 가장 가까운 산 플레이어입니다(적이 이쪽으로 온다). 산 사람이 없으면 가장 가까운 쓰러진 사람이고, 판을 두는 사람이 없으면 nullptr 입니다. */
@@ -232,6 +238,8 @@ namespace sw
         /** @brief 스폰한 적 @p index 의 오브젝트입니다(스폰 순서). */
         GameObjectHandle getEnemyObject( uint32 index ) const { return _listEnemy[index]._object; }
         float32          getArenaHalfSize() const { return _arenaHalfSize; }
+        /** @brief 콘텐츠 규칙 `difficulty` 값마다 사람이 받는 피해 배율입니다. */
+        const vector<float32>& getDifficultyScales() const { return _listDifficultyScale; }
         /** @brief 현재 웨이브입니다. 감독이 쌓기 단계로 돌아온 횟수에 1 을 더한 값입니다. */
         uint32            getWave() const { return static_cast<uint32>( _director.getCycle() + 1 ); }
         const AIDirector& getPacingDirector() const { return _director; }
@@ -359,6 +367,8 @@ namespace sw
         vector<GameObjectHandle> _listSpawnPoint{};
         PROPERTY( Category = "Arena", DisplayName = "Arena Half Size", Min = 1.0, Units = m )
         float32 _arenaHalfSize{ 20.0f };
+        PROPERTY( Category = "Arena", DisplayName = "Difficulty Scale", Tooltip = "Player damage taken per value of the content rule difficulty (empty: difficulty has no effect)" )
+        vector<float32> _listDifficultyScale{};
         PROPERTY( Category = "Pacing", DisplayName = "Pacing Profile", Tooltip = "AI director profile (*.director.xml): intensity, phases, encounter and reward pools" )
         AssetRef<AIDirectorProfile> _pacingProfile;
         PROPERTY( Category = "Pacing", DisplayName = "Spawn Table", Tooltip = "Enemy spawn budget (*.spawns.xml) the director scales per phase" )

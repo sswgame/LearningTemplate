@@ -80,6 +80,7 @@ namespace sw
         const IAccountExternalLinks* _pExternalLinks{ nullptr };   ///< 영수증 구매자를 외부 로그인으로 묶는 제공자(`ReceiptBuyerBinding::LinkedLogin`)가 있으면 필수다. 없으면 기동 실패다
         uint8                        _bAcceptSandboxReceipts{ SW_FALSE };
         EconomyRefundRecoveryMode    _refundRecovery{ EconomyRefundRecoveryMode::Count }; ///< 지급 뒤 온 환불의 회수 정책(키트 설정 `_refundRecovery`). 정하지 않으면 기동 실패다
+        EconomyStashPolicy           _stash{};                                            ///< 계정 공유 창고(키트 설정 `_stash`). 비어 있으면 칸이 0 이라 넣을 수 없다
     };
 } // namespace sw
 
@@ -99,14 +100,15 @@ namespace sw
     struct EconomyCall
     {
 
-        EconomyPurchaseRequest _purchase{};
-        EconomyRedeemRequest   _redeem{};
-        EconomyWithdrawRequest _withdraw{};
-        EconomyHistoryRequest  _history{};
-        NetIdempotencyKey      _idempotencyKey{};
-        AccountID              _accountID{ kInvalidAccountID };
-        UnixMilliseconds       _now;
-        uint16                 _method{ 0 };
+        EconomyPurchaseRequest  _purchase{};
+        EconomyRedeemRequest    _redeem{};
+        EconomyWithdrawRequest  _withdraw{};
+        EconomyHistoryRequest   _history{};
+        EconomyStashMoveRequest _stashMove{};
+        NetIdempotencyKey       _idempotencyKey{};
+        AccountID               _accountID{ kInvalidAccountID };
+        UnixMilliseconds        _now;
+        uint16                  _method{ 0 };
         /** @param now 요청의 시각(서버 루프의 유닉스 밀리초)입니다. 필수입니다 — 서비스가 다른 시각으로 메우지 않습니다. */
         explicit EconomyCall( UnixMilliseconds now )
             : _now{ now }
@@ -126,8 +128,11 @@ namespace sw
         vector<LedgerBalance>       _listBalance{};
         vector<EconomyHistoryEntry> _listHistory{};
         vector<LedgerBalance>       _listWithdrawn{};
+        vector<LedgerBalance>       _listStash{};
         string                      _productID{};
         string                      _nextCursor{};
+        int32                       _slotCount{ 0 };
+        int32                       _expansionCount{ 0 };
         EconomyResult               _result{ EconomyResult::Ok };
         uint8                       _bReplayed{ SW_FALSE };
 
@@ -156,6 +161,15 @@ namespace sw
             _listWithdrawn = reply._listWithdrawn;
             _result        = reply._result;
             _bReplayed     = reply._bReplayed;
+        }
+        void assign( const EconomyStashReply& reply )
+        {
+            _listBalance    = reply._listBalance;
+            _listStash      = reply._listStash;
+            _slotCount      = reply._slotCount;
+            _expansionCount = reply._expansionCount;
+            _result         = reply._result;
+            _bReplayed      = reply._bReplayed;
         }
     };
 } // namespace sw
@@ -212,6 +226,10 @@ namespace sw
         void handleCall( OnlineServerCall<EconomyMethod::Purchase> call, const OnlineCallContext& context, const EconomyPurchaseRequest& request );
         void handleCall( OnlineServerCall<EconomyMethod::RedeemReceipt> call, const OnlineCallContext& context, const EconomyRedeemRequest& request );
         void handleCall( OnlineServerCall<EconomyMethod::WithdrawPurchase> call, const OnlineCallContext& context, const EconomyWithdrawRequest& request );
+        void handleCall( OnlineServerCall<EconomyMethod::GetStash> call, const OnlineCallContext& context, const OnlineNoBody& request );
+        void handleCall( OnlineServerCall<EconomyMethod::StashDeposit> call, const OnlineCallContext& context, const EconomyStashMoveRequest& request );
+        void handleCall( OnlineServerCall<EconomyMethod::StashWithdraw> call, const OnlineCallContext& context, const EconomyStashMoveRequest& request );
+        void handleCall( OnlineServerCall<EconomyMethod::StashExpand> call, const OnlineCallContext& context, const OnlineNoBody& request );
 
         // IOnlineServerService
         void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;

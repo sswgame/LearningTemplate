@@ -100,6 +100,8 @@ namespace sw
                     continue; // 늦게 읽은 옛 명단이다(목록은 새 기록부터 나온다) — 받는지는 새 자리가 정했다
                 if ( seat._matchID != match._matchID || seat._ticketID != ticketID )
                     seat._bTaken = SW_FALSE; // 새 자리다
+                if ( match._listSetting.empty() == false || seat._matchID != match._matchID )
+                    seat._listSetting = match._listSetting; // 백필 명단은 방 설정을 싣지 않는다
                 seat._modeID        = match._modeID;
                 seat._matchID       = match._matchID;
                 seat._ticketID      = ticketID;
@@ -168,15 +170,21 @@ namespace sw
         } );
     }
 
+    const MatchSeat* MatchServerAgent::findSeat( AccountID accountID ) const
+    {
+        const auto seatIt = _mapAccountToSeat.find( accountID );
+        return seatIt == _mapAccountToSeat.end() ? nullptr : &seatIt->second;
+    }
+
     bool MatchServerAgent::isMatchOwner( AccountID callerID, AccountID targetID ) const
     {
-        const auto callerIt = _mapAccountToSeat.find( callerID );
-        const auto targetIt = _mapAccountToSeat.find( targetID );
-        const bool bNoSeat  = callerIt == _mapAccountToSeat.end() || targetIt == _mapAccountToSeat.end() || callerIt->second._bTaken != SW_FALSE;
+        const MatchSeat* const pCaller = findSeat( callerID );
+        const MatchSeat* const pTarget = findSeat( targetID );
+        const bool             bNoSeat = pCaller == nullptr || pTarget == nullptr || pCaller->_bTaken != SW_FALSE;
         if ( bNoSeat )
             return false;
         // 방장은 요청자의 자리에서 읽는다 — 백필로 채운 사람의 자리는 방장을 싣지 않는다
-        return callerIt->second._ownerID == callerID && callerIt->second._matchID == targetIt->second._matchID;
+        return pCaller->_ownerID == callerID && pCaller->_matchID == pTarget->_matchID;
     }
 
     bool MatchServerAgent::takeSeat( AccountID accountID, MatchSeat& outSeat )
