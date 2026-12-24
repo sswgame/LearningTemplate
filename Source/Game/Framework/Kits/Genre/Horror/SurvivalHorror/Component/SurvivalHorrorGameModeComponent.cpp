@@ -20,7 +20,7 @@ namespace sw
     {
         struct SurvivalHorrorGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "SHGM", 2 }; ///< 2: 가방 슬롯에 진화 기록. 옛 판은 읽지 않는다
+            static constexpr FormatDesc kStateFormat{ "SHGM", 3 }; ///< 3: 가방 슬롯에 부옵션. 옛 판은 읽지 않는다
         };
     } // namespace
 

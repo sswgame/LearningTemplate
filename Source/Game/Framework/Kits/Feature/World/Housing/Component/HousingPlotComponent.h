@@ -59,7 +59,7 @@ namespace sw
         SW_REGISTERED_COMPONENT( HousingPlotComponent );
         friend class HousingNetSessionComponent; ///< 세션이 틱 뒤에 요청을 꺼내 보내고 판정 · 주인을 돌려준다
 
-        static constexpr FormatDesc kStateFormat{ "HPLT" };
+        static constexpr FormatDesc kStateFormat{ "HPLT", 1 }; ///< 1: 보관함 가구의 가방 슬롯에 부옵션. 옛 판은 읽지 않는다
 
         explicit HousingPlotComponent( GameObject& owner );
         ~HousingPlotComponent() override;

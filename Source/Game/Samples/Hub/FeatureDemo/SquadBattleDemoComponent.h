@@ -96,6 +96,8 @@ namespace sw
 
     private:
         void startRound();
+        /** @brief 낀 장비의 부옵션(`squadDamage` · `squadCover` · `squadBurst`, 백분율)을 이번 판의 배율에 곱합니다. */
+        void applyGear( SquadModifiers& inoutModifiers );
         void finishRound();
         void changeMode();
         void pick( int32 index );
@@ -136,9 +138,11 @@ namespace sw
         BoundAssetRef<RunUpgradeCatalog> _pBoons{};
 
         // 판 안의 상태는 저장하지 않는다. 복원하면 `startGame` 이 새 판을 연다(`WeaponState` 의 정의를 다시 묶지 않는다).
-        SquadBattle     _battle{};
-        float32         _elapsed{ 0.0f };
-        bool            _bRunning{ false };  // NOLINT(sw-bool-flag): 저장하지 않는 판 상태다
+        SquadBattle _battle{};
+        float32     _elapsed{ 0.0f };
+        bool        _bRunning{ false }; // NOLINT(sw-bool-flag): 저장하지 않는 판 상태다
+        PROPERTY( Transient, ReadOnly, Watch = "Squad.GearDamage", Tooltip = "Damage bonus percent the worn gear gave the current round" )
+        int32           _gearDamagePercent{ 0 };
         vector<float3>  _listBasePosition{}; ///< 분대원 모형 자리, 마지막은 일러스트
         vector<float3>  _listBaseScale{};
         vector<float32> _listSpringOffset{}; ///< `_listBasePosition` 과 같은 차례의 가로 변위(m)

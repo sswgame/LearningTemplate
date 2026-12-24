@@ -16,6 +16,7 @@
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
 #include "Game/Framework/Runtime/Character/Combat/SquadBurst.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemOptionDef.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/DrawHistory.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/JobTree.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LiveProgress.h"

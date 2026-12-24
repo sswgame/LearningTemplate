@@ -23,7 +23,8 @@ namespace sw
     {
         struct InventoryInternal
         {
-            static constexpr uint32 kValueStateMinBytes = 24; ///< 꾸미기 값 하나 — 이름 두 개(8) + 숫자 네 개(16)
+            static constexpr uint32 kValueStateMinBytes  = 24; ///< 꾸미기 값 하나 — 이름 두 개(8) + 숫자 네 개(16)
+            static constexpr uint32 kOptionStateMinBytes = 8;  ///< 부옵션 하나 — 이름(4) + 값(4)
         };
     } // namespace
 
@@ -599,6 +600,11 @@ namespace sw
         io.value( slot._enhanceLevel );
         io.list( slot._listSocketed );
         io.list( slot._evolution._listPastForm );
+        io.list( slot._listOption, InventoryInternal::kOptionStateMinBytes, [&io]( RolledOption& option )
+        {
+            io.value( option._id );
+            io.value( option._value );
+        } );
         if ( io.isReading() )
         {
             if ( values.isEmpty() == false )

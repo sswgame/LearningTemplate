@@ -56,6 +56,12 @@
 						<ButtonWidget _name="ActDevolve" _command="ActDevolve">
 							<TextWidget _text="Revert" />
 						</ButtonWidget>
+						<ButtonWidget _name="ActNextLock" _command="ActNextLock">
+							<TextWidget _text="Lock lines" />
+						</ButtonWidget>
+						<ButtonWidget _name="ActReroll" _command="ActReroll">
+							<TextWidget _text="Reroll" />
+						</ButtonWidget>
 						<ButtonWidget _name="ActClose" _command="ActClose">
 							<TextWidget _text="Cancel" />
 						</ButtonWidget>

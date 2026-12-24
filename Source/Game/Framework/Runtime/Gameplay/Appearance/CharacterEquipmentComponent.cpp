@@ -386,14 +386,29 @@ namespace sw
         if ( checked != InventoryCommandResult::Ok )
             return checked;
         const EnhanceLevelDef* const pNext = ItemWorkshop::findNextEnhanceLevel( *_bag, *_equipment, command._equipSlot, command._toSlot );
-        if ( pNext->_gold > 0 )
-        {
-            // 강화 비용은 게임 안 돈(기본 화폐)만 받는다 — 유료 화폐와 잇지 않는다.
-            WalletComponent* const pWallet = PlayerComponentUtil::findOpen<WalletComponent>( getOwner().getMutableManager() );
-            if ( pWallet == nullptr || pWallet->getWallet().trySpend( Wallet::getDefaultCurrency(), pNext->_gold ) == false )
-                return InventoryCommandResult::Refused;
-        }
+        if ( trySpendGold( pNext->_gold ) == false )
+            return InventoryCommandResult::Refused;
         return ItemWorkshop::enhance( *_bag, *_equipment, command._equipSlot, command._toSlot, _enhanceRandom, _lastEnhance );
+    }
+
+    InventoryCommandResult CharacterEquipmentComponent::rerollItem( const InventoryCommand& command )
+    {
+        const InventoryCommandResult checked = command.validate( *_bag, *_equipment );
+        if ( checked != InventoryCommandResult::Ok )
+            return checked;
+        const InventorySlot* const pTarget = ItemWorkshop::findTarget( *_bag, *_equipment, command._equipSlot, command._toSlot );
+        if ( trySpendGold( _bag->getCatalog().find( pTarget->_itemID )->_rerollGold ) == false )
+            return InventoryCommandResult::Refused;
+        return ItemWorkshop::reroll( *_bag, *_equipment, command._equipSlot, command._toSlot, command._count, _enhanceRandom );
+    }
+
+    bool CharacterEquipmentComponent::trySpendGold( int32 gold )
+    {
+        if ( gold <= 0 )
+            return true;
+        // 강화 · 재설정 비용은 게임 안 돈(기본 화폐)만 받는다 — 유료 화폐와 잇지 않는다.
+        WalletComponent* const pWallet = PlayerComponentUtil::findOpen<WalletComponent>( getOwner().getMutableManager() );
+        return pWallet != nullptr && pWallet->getWallet().trySpend( Wallet::getDefaultCurrency(), gold );
     }
 
     void CharacterEquipmentComponent::rebuildCharacter( const TagContainer& ownerTags )
@@ -456,7 +471,9 @@ namespace sw
         }
         vector<InventorySlot>        listDropped;
         const uint32                 equipmentRevision = _equipment->getRevision();
-        const InventoryCommandResult result            = command._kind == InventoryCommandKind::Enhance ? enhanceItem( command ) : command.apply( *_bag, *_equipment, listDropped );
+        const InventoryCommandResult result            = command._kind == InventoryCommandKind::Enhance ? enhanceItem( command )
+                                                       : command._kind == InventoryCommandKind::Reroll  ? rerollItem( command )
+                                                                                                        : command.apply( *_bag, *_equipment, listDropped );
         if ( pUseEffect != nullptr && result == InventoryCommandResult::Ok )
             (void)pAbility->applyGameplayEffectSpecToSelf( pAbility->makeOutgoingSpec( pUseEffect ) ); // 대상 태그에 막히면 쓰고도 효과가 없다(언리얼 GAS 와 같다)
         if ( _equipment->getRevision() != equipmentRevision )

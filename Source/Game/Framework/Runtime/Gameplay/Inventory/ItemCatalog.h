@@ -22,6 +22,7 @@
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/EquipmentCondition.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/GridInventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemOptionDef.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/EvolutionDef.h"
 
@@ -211,9 +212,14 @@ namespace sw
         hashed_string _socketKind{}; ///< 칸에 끼우는 아이템(보석 · 룬 · 전기)의 종류
         PROPERTY( Name = "enhance" )
         hashed_string _enhanceTableID{}; ///< 강화 표(`<EnhanceTable>`). 비면 강화할 수 없다
+        PROPERTY( Name = "options", Min = 0 )
+        int32 _optionCount{ 0 }; ///< 재설정이 붙이는 부옵션 줄 수. 0 이면 부옵션이 없는 아이템이다
+        PROPERTY( Name = "rerollGold", Min = 0 )
+        int32 _rerollGold{ 0 }; ///< 재설정 한 번의 게임 안 통화 비용
         PROPERTY( Name = "bound" )
         bool                       _bBound{ false };      ///< 귀속. 버리거나 거래할 수 없다
         vector<EvolutionDef>       _listEvolution{};      ///< 진화 분기(`<Evolve>`). 레벨 조건은 강화 단계다
+        vector<ItemOptionDef>      _listOption{};         ///< 부옵션 후보(`<Option id weight min max/>`)
         ItemStackList              _salvage{};            ///< 분해하면 나오는 재료(`<Salvage item count/>`). 없으면 분해할 수 없다
         vector<ItemFragmentSlot>   _listFragment{};       ///< 키트가 붙인 조각(`<Item>` 의 자식 원소, 형식마다 하나까지)
         vector<ItemOpaqueFragment> _listOpaqueFragment{}; ///< 키트가 올라오지 않아 읽지 못한 조각의 원문

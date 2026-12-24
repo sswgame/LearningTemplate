@@ -210,6 +210,17 @@ namespace sw
                 return runAndReply( listArgument[0], command );
             }
 
+            /** @brief `equipment.reroll <object> <slot|bagSlot> <lockedCount>` */
+            static DevCommandResult runReroll( const vector<string>& listArgument )
+            {
+                InventoryCommand command{};
+                command._kind = InventoryCommandKind::Reroll;
+                setTarget( command, listArgument[1] );
+                if ( StringUtil::parseInt( listArgument[2], command._count ) == false )
+                    return DevCommandFailure::invalidArguments();
+                return runAndReply( listArgument[0], command );
+            }
+
             /** @brief `equipment.evolve <object> <slot|bagSlot> <item>` */
             static DevCommandResult runEvolve( const vector<string>& listArgument )
             {
@@ -278,6 +289,8 @@ namespace sw
                     &CharacterEquipmentComponentDevCommandsInternal::runUnsocket );
     SW_DEV_COMMAND( EquipmentEnhance, "equipment.enhance", "equipment.enhance <object> <slot|bagSlot>", "Try one enhancement step on the target equipment (materials, gold, roll)",
                     &CharacterEquipmentComponentDevCommandsInternal::runEnhance );
+    SW_DEV_COMMAND( EquipmentReroll, "equipment.reroll", "equipment.reroll <object> <slot|bagSlot> <lockedCount>", "Reroll the gear options of the target equipment, keeping the first locked lines (gold)",
+                    &CharacterEquipmentComponentDevCommandsInternal::runReroll );
     SW_DEV_COMMAND( EquipmentDisassemble, "equipment.disassemble", "equipment.disassemble <object> <bagSlot>", "Turn the equipment of a bag slot into its salvage materials",
                     &CharacterEquipmentComponentDevCommandsInternal::runDisassemble );
     SW_DEV_COMMAND( EquipmentEvolve, "equipment.evolve", "equipment.evolve <object> <slot|bagSlot> <item>", "Evolve the target equipment into an item (condition item and materials from the bag)",
