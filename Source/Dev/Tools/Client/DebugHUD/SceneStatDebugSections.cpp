@@ -252,6 +252,18 @@ namespace sw
                 DebugSceneStatLines::writeTickCost( writer, profiler, bCount ? countScene( writer.getSceneIterationKey(), *pManager )._listType : listNone, kMaxTickTypes );
             }
 
+            /** @brief 메시 · 머티리얼별 배치 합을 앞에서부터 `kMaxMeshes` 줄까지 `<@p pKind> <이름>` 줄로 적습니다. */
+            static void writeBatches( DebugHUDSectionWriter& writer, const utf8* pKind, const vector<RenderBatchStats>& listBatch )
+            {
+                for ( size_t index = 0; index < listBatch.size() && index < kMaxMeshes; ++index )
+                {
+                    const RenderBatchStats&                 batch = listBatch[index];
+                    fixed_string<constant::buffer::kMax256> label;
+                    formatTruncated( label, "%# %#", pKind, batch._name.c_str() );
+                    writer.addLineFormat( label.view(), "%# tris in %# batches", batch._triangleCount, batch._batchCount );
+                }
+            }
+
             /** @brief 주 시점 씬 드로우의 패스별 합입니다. 처음 부른 뒤 몇 프레임은 비어 있다(렌더러가 원할 때만 센다). */
             static void writeRenderStats( DebugHUDSectionWriter& writer )
             {
@@ -266,20 +278,8 @@ namespace sw
                     const RenderPassStats& pass = stats._listPass[index];
                     writer.addLineFormat( pass._passName, "%# draws, %# tris", pass._drawCount, pass._triangleCount );
                 }
-                for ( size_t index = 0; index < stats._listMesh.size() && index < kMaxMeshes; ++index )
-                {
-                    const RenderBatchStats&                 mesh = stats._listMesh[index];
-                    fixed_string<constant::buffer::kMax256> label;
-                    formatTruncated( label, "mesh %#", mesh._name.c_str() );
-                    writer.addLineFormat( label.view(), "%# tris in %# batches", mesh._triangleCount, mesh._batchCount );
-                }
-                for ( size_t index = 0; index < stats._listMaterial.size() && index < kMaxMeshes; ++index )
-                {
-                    const RenderBatchStats&                 material = stats._listMaterial[index];
-                    fixed_string<constant::buffer::kMax256> label;
-                    formatTruncated( label, "material %#", material._name.c_str() );
-                    writer.addLineFormat( label.view(), "%# tris in %# batches", material._triangleCount, material._batchCount );
-                }
+                writeBatches( writer, "mesh", stats._listMesh );
+                writeBatches( writer, "material", stats._listMaterial );
                 // 묶음이 끊긴 까닭(0 인 까닭은 적지 않는다)
                 for ( uint32 reason = 0; reason < static_cast<uint32>( DrawGroupBreak::Count ); ++reason )
                 {

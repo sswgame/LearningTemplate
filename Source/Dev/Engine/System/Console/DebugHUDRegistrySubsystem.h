@@ -9,6 +9,7 @@
 #include "Core/Base/DevSourcePath.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -229,6 +230,8 @@ namespace sw
         void setBudget( string_view section, string_view label, float32 maxValue );
         /** @brief 건 예산을 모두 지웁니다. */
         void clearBudgets();
+        /** @brief 줄 값의 첫 낱말이 수면 그 수입니다(`20.00 ms` → 20). 예산 판정과 값 정렬이 같은 규칙으로 읽는다. */
+        static optional<float32> parseValueNumber( string_view value );
         /** @brief 줄 값 @p value 의 첫 낱말이 수이고 건 상한보다 크면 true 입니다. */
         bool isOverBudget( string_view section, string_view label, string_view value ) const;
 
