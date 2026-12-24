@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 잔디 바닥 — 월드 좌표로 반복해 늘인 상자 · 평면에 붙인다(ambientCG Grass001). -->
+<MaterialDef formatVersion="0" name="GroundGrass" _base="guid:fccdbe62f6e4804ccde68cd398d3273f">
+	<_properties>
+		<item name="_worldTileSize" defaultValue="2.0" />
+		<item name="_albedoMap" assetPath="guid:966dc25dd4d5eb3af5ff5ad1ad3fcacf" />
+		<item name="_roughness" defaultValue="0.95" />
+		<item name="_metallic" defaultValue="0" />
+	</_properties>
+</MaterialDef>

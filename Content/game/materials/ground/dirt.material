@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 흙 · 낙엽 바닥 — 월드 좌표 반복(Poly Haven brown_mud_leaves_01). -->
+<MaterialDef formatVersion="0" name="GroundDirt" _base="guid:fccdbe62f6e4804ccde68cd398d3273f">
+	<_properties>
+		<item name="_worldTileSize" defaultValue="3.0" />
+		<item name="_albedoMap" assetPath="guid:10914b9991d26e39a108766518682b33" />
+		<item name="_roughness" defaultValue="0.95" />
+		<item name="_metallic" defaultValue="0" />
+	</_properties>
+</MaterialDef>
