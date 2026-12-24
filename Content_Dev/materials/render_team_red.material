@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<MaterialDef formatVersion="0" name="RenderTeamRed" _base="guid:3135fb910e7bd32be0a6e7e383afe675">
+	<_properties>
+		<item name="_color" defaultValue="0.9 0.1 0.1 1"/>
+	</_properties>
+</MaterialDef>
