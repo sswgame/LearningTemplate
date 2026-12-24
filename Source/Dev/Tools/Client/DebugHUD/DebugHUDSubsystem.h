@@ -169,6 +169,7 @@ namespace sw
         uint32                                     _seenSectionStateGeneration; ///< `refreshSectionCache` 가 마지막으로 본 `gv_debugHUDSections` 의 세대입니다(프레임마다 글을 복사하지 않는다).
         uint8                                      _bSectionsNeedProfiler : 1;  ///< 켜진 섹션 중 프로파일러를 쓰는 것이 있는지의 캐시입니다(판 번호 · 상태 글이 같으면 다시 세지 않습니다).
         uint8                                      _bRunVisibilityRead    : 1;  ///< `readRunVisibility` 가 읽었다
-        uint8                                      _bOffScreenRun         : 1;  ///< 창을 띄우지 않는 무인 실행이다 — 실행 상태 섹션을 그리지 않는다        [[maybe_unused]] uint8                     _reserved              : 4;
+        uint8                                      _bOffScreenRun         : 1;  ///< 창을 띄우지 않는 무인 실행이다 — 실행 상태 섹션을 그리지 않는다
+        [[maybe_unused]] uint8                     _reserved              : 5;
     };
 } // namespace sw

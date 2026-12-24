@@ -623,7 +623,7 @@ namespace sw
             const bool        bPressesAction = pRegistration != nullptr && pRegistration->_bPressesAction;
             const string_view pressKey       = atNode.getAttributeText( bPressesAction ? "name" : "slot" );
             // 프레임 · 횟수 속성이다. 틀린 값은 단계의 시작 검사가 거절하므로 여기서는 @p fallback 으로 센다.
-            const auto readCount = [&atNode]( string_view attribute, uint32 fallback )
+            const auto readCount = [&atNode]( const utf8* attribute, uint32 fallback )
             {
                 const string_view text  = atNode.getAttributeText( attribute );
                 int32             value = 0;
