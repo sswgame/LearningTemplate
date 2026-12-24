@@ -19,7 +19,8 @@
 	<Variable name="gv_timeScale" value="1"/>
 
 	<DevCommand line="object.place Player 8 1 -16"/>
-	<WaitUntil watch="Object.X" target="Player" near="8" tolerance="0.2" timeoutFrames="60"/>
+	<!-- 옮긴 Player 자리는 바로 읽혀 프레임이 가지 않는다. 그리는 카메라(PlayerCamera)가 따라온 것을 기다린다 -->
+	<WaitUntil watch="Object.X" target="PlayerCamera" near="8" tolerance="0.2" timeoutFrames="60"/>
 	<Variable name="gv_timeScale" value="0"/>
 	<DevCommand line="camera.cut"/>
 	<Screenshot file="pane_inside.ppm"/>
