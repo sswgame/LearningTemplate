@@ -123,7 +123,8 @@ SW_TEST_CASE( ShaderCookCoverageTest, DisplacementRequestsSkipFormatsWithoutMate
     vector<ShaderCookRequest> listRequest;
     const AbsolutePath        displacementRoot = AssetPaths::joinContentPath( engine::getSubsystem<AssetPaths>().getRootFolderPath(), "dev/materials/displacement" );
     SW_REQUIRE_TRUE( ShaderCookRequestCollector::collectAllRequests( displacementRoot, listRequest ) );
-    uint32 tessellatedVertexCount = 0;
+    uint32         tessellatedVertexCount = 0;
+    vector<string> listTessellatedShader;
     for ( const ShaderCookRequest& request : listRequest )
     {
         if ( request._bMaterialTessellation == SW_FALSE )
@@ -135,8 +136,16 @@ SW_TEST_CASE( ShaderCookCoverageTest, DisplacementRequestsSkipFormatsWithoutMate
         SW_EXPECT_FALSE( RHIBackendInfoTable::canCreatePipeline( RHIBackend::WebGPU, stages, true ) );
         if ( request._stage == ShaderStage::Vertex )
             ++tessellatedVertexCount;
+        VectorUtil::addUnique( listTessellatedShader, request._shaderPath );
     }
     SW_EXPECT_TRUE( tessellatedVertexCount > 0u );
+    // 같은 머티리얼 셰이더의 변위 VS 는 리플렉션용 레이아웃 변형까지 모두 표시를 든다.
+    for ( const ShaderCookRequest& request : listRequest )
+    {
+        const bool bDisplacementVertex = request._stage == ShaderStage::Vertex && MaterialPermutation::hasDefineName( request._listPermutation, kMaterialDisplacementDefine );
+        if ( bDisplacementVertex && VectorUtil::contains( listTessellatedShader, request._shaderPath ) )
+            SW_EXPECT_TRUE( request._bMaterialTessellation != SW_FALSE );
+    }
 }
 
 /**

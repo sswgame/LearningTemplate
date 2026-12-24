@@ -590,7 +590,12 @@ namespace sw
                 // 레이아웃 변형도 굽는다. 머티리얼이 원소 레이아웃을 읽는 리플렉션(`Material::reflectMaterialSchema`)이 이 define 으로 찾는다.
                 // 쿠킹하지 않으면 Shipping 에서 매니페스트를 못 찾아 머티리얼 바이트가 비워진다. 빈 목록으로 구우면 웹 머티리얼 셰이더가 칸 수 없이 #error 로 진다.
                 const vector<string> listLayoutDefine = material.getShaderLayoutDefines();
-                outListRequest.appendDefaultGraphics( variant._shaderPath, listLayoutDefine, variant._listOrigin );
+                // 변위 머티리얼의 레이아웃 VS 도 변형 VS 처럼 SV_Position 이 없어 테셀레이션 없는 형식에는 굽지 않는다. 스키마를 읽는 PS 는 모든 형식에 굽는다.
+                PipelineUse layoutVertexUse;
+                layoutVertexUse._bMaterialTessellation = RenderPassKindInfo::hasMaterialDefine( &listLayoutDefine, kMaterialDisplacementDefine );
+                outListRequest.appendRequestUnique( variant._shaderPath, ShaderStageInfo::find( ShaderStage::Vertex )._pEntryPoint, ShaderStage::Vertex, listLayoutDefine, variant._listOrigin,
+                                                    RenderPassKindInfo::kAnyRoleMask, layoutVertexUse );
+                outListRequest.appendRequestUnique( variant._shaderPath, ShaderStageInfo::find( ShaderStage::Pixel )._pEntryPoint, ShaderStage::Pixel, listLayoutDefine, variant._listOrigin );
                 // 후처리 머티리얼은 define 없는 풀스크린 PSO 로 그린다(`FramePostProcessMaterials` 의 확장 프로그램 PSO). 메시 패스와 곱하지 않으므로 그 VS · PS 는 여기서 굽는다.
                 if ( material.getPermutations().hasAlwaysDefine( kMaterialDomainPostProcessDefine ) )
                     outListRequest.appendDefaultGraphics( variant._shaderPath, {}, variant._listOrigin );

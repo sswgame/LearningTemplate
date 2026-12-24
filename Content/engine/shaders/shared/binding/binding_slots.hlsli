@@ -213,9 +213,6 @@
 #define SW_SLOT_MATERIAL_TEX14         30
 #define SW_SLOT_MATERIAL_TEX15         31
 #define SW_MATERIAL_TEXTURE_SLOT_COUNT 16
-// 머티리얼 텍스처와 같은 단계에 패스가 거는 엔진 텍스처 몫(그림자 아틀라스 둘, 접촉 그림자, 장면 색, 깊이 사본, 2D 쿠키로 여섯까지).
-// 단계 텍스처 한도가 있는 형식(CookContract stage_texture_unit_limit)에서는 한도에서 이 몫을 뺀 수가 머티리얼 변형의 칸 상한이다. 넘으면 쿠킹이 #error 로 멈춘다(binding_texture.hlsli).
-#define SW_MATERIAL_STAGE_ENGINE_TEXTURE_RESERVE 6
 // 머티리얼 데이터의 텍스처 번호에 얹는 표지. 켜지면 그 텍스처는 표시 신호를 담은 렌더 타깃(월드 UI Canvas 대상 · 위젯 컴포넌트)이라 샘플한 뒤 sRGB 를 푼다.
 // 번호(bindless 번호 · 에뮬 칸 서수)는 이 비트 아래에 든다. 배열 칸 수(아래 5)가 2^30 보다 작아 Bindless::textureSlot 의 마스크가 비트를 지운다.
 // C++ 는 Texture2D::isSampledLinear 로 정하고(ShaderBindingSlots.h kMaterialTextureDisplaySignalBit), 셰이더는 MaterialTexture 가 푼다(binding_texture.hlsli).
@@ -358,7 +355,7 @@
 // 조명 채널(언리얼 Lighting Channels · 유니티 HDRP Light Layers · Godot light cull_mask)은 12 절의 SW_LIGHTING_CHANNEL_* 비트다. 빛과 받는 쪽의 비트가 겹치면 비춘다.
 // 확장 원소가 없는 빛은 채널 0 이다.
 // LTC 표(면광원) — 지각 거칠기 × sqrt(1 - N·V) 가 SW_LTC_TABLE_SIZE² 칸이고, 칸 하나가 float4 SW_LTC_FLOAT4_PER_CELL 개다(C++ LTCTable.h 머리 주석).
-// 프로브 버퍼(t13)에 반사 프로브 텍셀처럼 붙는다. 엔진 텍스처 칸을 늘리지 않으려는 것이다(웹 포워드는 단계 텍스처 16 이 이미 찼다 — SW_MATERIAL_STAGE_ENGINE_TEXTURE_RESERVE).
+// 프로브 버퍼(t13)에 반사 프로브 텍셀처럼 붙는다. 엔진 텍스처 칸을 늘리지 않으려는 것이다(웹 포워드는 단계 텍스처 한도 16 에 거의 찼다).
 #define SW_LTC_TABLE_SIZE      64u
 #define SW_LTC_FLOAT4_PER_CELL 2u
 // IES 광도 표(C++ IESProfile::bakeTable). 수직각(0° = 빛 축 ~ 180°, 양 끝 포함) SW_LIGHT_PROFILE_VERTICAL_COUNT 칸 × 수평각(0° ~ 360°, 끝 뺌) SW_LIGHT_PROFILE_HORIZONTAL_COUNT 칸이고

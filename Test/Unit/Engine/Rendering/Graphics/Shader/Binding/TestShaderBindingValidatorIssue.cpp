@@ -1024,6 +1024,17 @@ SW_TEST_CASE( ShaderBindingValidatorTest, StageTextureUnitLimit )
     SW_REQUIRE_TRUE( wgpuLimit.has_value() );
     SW_EXPECT_EQUAL( shaderslot::wgpu::kStageTextureBudget, *wgpuLimit );
     SW_EXPECT_EQUAL( 16u, *wgpuLimit );
+
+    // WGSL 은 텍스처와 샘플러를 따로 센다 — 텍스처가 한도를 채워도 샘플러는 단위를 늘리지 않는다.
+    ShaderReflectionData separate;
+    for ( uint32 unit = 0; unit < *wgpuLimit; ++unit )
+    {
+        fixed_string<constant::buffer::kMax32> name;
+        formatstring( name, "g_TestTex%#", unit );
+        Util::addResource( separate, name.c_str(), "Texture", 0, 100 + unit );
+    }
+    Util::addResource( separate, "g_TestSampler", "Sampler", 0, 200 ); // 텍스처와 겹치지 않는 자리
+    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( separate, RHIBackend::WebGPU, "", "Test" ) );
 }
 
 /**

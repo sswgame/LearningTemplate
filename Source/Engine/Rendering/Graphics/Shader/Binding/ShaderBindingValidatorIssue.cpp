@@ -768,7 +768,7 @@ namespace sw
                 const optional<uint32> limit = ShaderBindingValidatorIssue::findStageTextureUnitLimit( _targetFormat );
                 if ( limit.has_value() == false )
                     return;
-                const bool     bCombined = Internal::isSPIRV( _targetFormat );
+                const bool     bCombined = _targetFormat == RHIBackend::OpenGL; // WebGPU 도 SPIR-V 를 거치지만 WGSL 은 샘플러를 따로 센다
                 vector<uint32> listUnit;
                 for ( const ShaderReflectedBinding& reflected : listReflected )
                 {
