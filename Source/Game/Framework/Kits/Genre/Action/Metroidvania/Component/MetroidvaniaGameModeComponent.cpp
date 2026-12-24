@@ -624,6 +624,8 @@ namespace sw
         (void)populateEnemies( _listEnemy ); // 카탈로그 규칙은 판을 열 때 받아들여졌다
         _phase = MetroidvaniaPhase::Dead;
         _respawnDelay.start( _respawnDelayDuration );
+        _heavyCharge.clear();
+        _bChargingHeavy = SW_FALSE; // 모으던 강공은 부활 뒤에 나가지 않는다
     }
 
     void MetroidvaniaGameModeComponent::respawnPlayer()

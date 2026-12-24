@@ -37,8 +37,5 @@
 		</Strike>
 	</Enemy>
 	<Enemy id="sentry" guard="true" guardCostScale="0.25"/>
-	<!-- 문지기: 강인도는 강공으로만 무너지고, 무너진 것을 두 번 끝장내야 쓰러진다(첫 번째는 체력 · 게이지를 채우고 다시 선다). -->
-	<Enemy id="warden" boss="true" flag="boss_warden" currency="60">
-		<Strike breakNeedsHeavy="true" executionMarks="2"/>
-	</Enemy>
+	<Enemy id="warden" boss="true" flag="boss_warden" currency="60"/>
 </Metroidvania>
