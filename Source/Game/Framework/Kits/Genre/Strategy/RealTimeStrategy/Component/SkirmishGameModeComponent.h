@@ -59,7 +59,7 @@ namespace sw
         const SkirmishMatch& getMatch() const { return _match; }
         /** @brief `IBehaviorTreeDebugSource` 포트의 몸통입니다 — 컴퓨터 상대(`SkirmishMatch::findAI`)마다 실행기 하나를 @p outList 에 더합니다. 행동 트리 창이 `findInterface` 로 찾는다. */
         void collectBehaviorTreeRunners( vector<BehaviorTreeDebugRunner>& outList ) const;
-        bool isLocalPlayerHuman() const override { return _match.isHumanPlayer( getLocalPlayer() ); }
+        bool isLocalPlayerHuman() const override { return _match.isReplaying() == false && _match.isHumanPlayer( getLocalPlayer() ); } ///< 리플레이는 구경이다
         /** @brief 두 진영의 유닛 · 건물 수의 합입니다(AI 가 일꾼 · 군대를 늘리는지 본다). */
         FUNCTION( Watch = "Skirmish.UnitCount", Tooltip = "Units and buildings of both players" )
         optional<uint32> findUnitCount() const;
@@ -96,6 +96,14 @@ namespace sw
         /** @brief 터진 임무 트리거 수입니다. */
         FUNCTION( Watch = "Skirmish.TriggerCount", Tooltip = "Mission triggers that fired" )
         optional<uint32> findTriggerCount() const;
+        /** @brief 리플레이 중이면 1 입니다. */
+        FUNCTION( Watch = "Skirmish.Replaying", Tooltip = "1 while a replay runs" )
+        optional<uint32> findReplaying() const;
+        /** @brief 리플레이에서 아직 내지 않은 명령 수입니다. */
+        FUNCTION( Watch = "Skirmish.PendingReplayCount", Tooltip = "Replay commands not issued yet" )
+        optional<uint32> findPendingReplayCount() const;
+        /** @brief 지금 판을 처음부터 다시 돌리며 낸 명령을 그대로 냅니다(구경). 처음부터 적지 못한 판 · 네트워크 대전은 false 입니다. */
+        [[nodiscard]] bool startReplay();
         /** @brief 컴퓨터가 맡은 플레이어 수입니다.자동 플레이로 열렸으면 지도의 플레이어 수다. */
         FUNCTION( Watch = "Skirmish.AIPlayerCount", Tooltip = "Players the AI commander plays - every player of the map when the match opened in autoplay" )
         int32 countAIPlayers() const;
@@ -135,6 +143,8 @@ namespace sw
          * @details 2 인 대전 파생이 덮어 대전 링크를 열고 두 플레이어를 낸다. 없음(nullopt)이면 판을 열지 않는다 — 까닭은 덮은 쪽이 남긴다.
          */
         [[nodiscard]] virtual optional<uint8> openPlayers( bool bAutoPlay );
+        /** @brief 이 판을 다시 열어 리플레이할 수 있는지입니다. 네트워크 대전 파생은 아니라고 답합니다. */
+        virtual bool isReplayAllowed() const { return true; }
         /** @brief 한 프레임만큼 판을 진행합니다. 여기서는 일시정지가 아니면 배속대로 한 번이고, 2 인 대전 파생은 모인 락스텝 틱만큼이다. */
         virtual void   stepMatch( GameSeconds frameTime );
         SkirmishMatch& getMutableMatch() { return _match; }

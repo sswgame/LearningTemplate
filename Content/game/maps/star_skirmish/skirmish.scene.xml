@@ -189,6 +189,7 @@
 						                          _formationAction="Skirmish.Formation"
 							                          _unloadAction="Skirmish.Unload"
 							                          _gateAction="Skirmish.Gate"
+							                          _replayAction="Skirmish.Replay"
 					                          _fasterAction="Faster"
 					                          _slowerAction="Slower"
 					                          _pauseAction="Pause"

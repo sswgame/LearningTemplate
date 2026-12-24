@@ -335,9 +335,35 @@ namespace sw
             _match.update( frameTime, _speed.getTimeScale() );
     }
 
+    bool SkirmishGameModeComponent::startReplay()
+    {
+        if ( _match.canReplay() == false || isReplayAllowed() == false )
+            return false;
+        vector<SkirmishReplayEntry> listEntry = _match.takeReplayLog();
+        if ( resetAndStartGame() == false )
+            return false; // 까닭은 남았다
+        _match.playReplay( std::move( listEntry ) );
+        SW_LOG_INFO_ID( "SkirmishGameMode.ReplayStarted", "[Skirmish] replay started - %# commands", _match.countPendingReplay() );
+        return true;
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findReplaying() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        return _match.isReplaying() ? 1u : 0u;
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findPendingReplayCount() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        return static_cast<uint32>( _match.countPendingReplay() );
+    }
+
     int32 SkirmishGameModeComponent::submitCommand( RTSCommand&& command )
     {
-        return isMatchInProgress() ? _match.getWorld().applyCommand( getLocalPlayer(), command ) : 0;
+        return isMatchInProgress() ? _match.applyCommand( getLocalPlayer(), command ) : 0;
     }
 
     bool SkirmishGameModeComponent::submitTimeInput( GameSpeedCommand command )

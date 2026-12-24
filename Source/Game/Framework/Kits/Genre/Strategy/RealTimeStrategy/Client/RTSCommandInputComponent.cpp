@@ -139,6 +139,8 @@ namespace sw
         inputMap.submitSpeedActions( director, _pauseAction, _fasterAction, _slowerAction );
         if ( inputMap.wasActionTriggered( _statusAction ) )
             director.getMatch().logStatus();
+        if ( inputMap.wasActionTriggered( _replayAction ) && director.startReplay() == false )
+            SW_LOG_INFO_ID( "RTSCommandInput.ReplayRefused", "[Skirmish] this match cannot be replayed (loaded from a save or played over the network)" );
         if ( director.isLocalPlayerHuman() && director.isMatchEnded() == false )
             updateHumanCommands( inputMap.getManager(), director, inputMap );
     }
@@ -219,7 +221,7 @@ namespace sw
         bValid                   = inputMap.hasAllActions( { &_selectAction, &_orderAction, &_addToSelectionAction, &_groupModifierAction, &_attackMoveAction, &_holdAction,
                                                              &_stopAction, &_cancelTrainAction, &_jumpToSelectionAction, &_fasterAction, &_slowerAction, &_pauseAction, &_statusAction,
                                                              &_playerPanAction, &_spectatorPanAction, &_patrolAction, &_stanceAction, &_formationAction,
-                                                             &_unloadAction, &_gateAction },
+                                                             &_unloadAction, &_gateAction, &_replayAction },
                                                            kOwner ) &&
                  bValid;
         bValid = inputMap.hasAllActions( _listGroupAction, static_cast<size_t>( RTSSelection::kGroupCount ), kOwner ) && bValid;

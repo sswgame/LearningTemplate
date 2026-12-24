@@ -350,4 +350,43 @@ SW_TEST_CASE( SkirmishMatchTest, MissionTriggersFireOnceAndDeclareTheWinner )
     SW_EXPECT_TRUE( won.getWorld().getWinningTeam() == optional<int32>( 0 ) );
 }
 
+/**
+ * @brief [SkirmishMatchTest] 리플레이는 적어 둔 명령을 같은 걸음에 내 원래 판과 같은 상태가 되고, 그동안 새 명령은 받지 않는다. 세이브를 읽은 판은 리플레이하지 못한다
+ */
+SW_TEST_CASE( SkirmishMatchTest, ReplayReproducesTheMatch )
+{
+    RTSCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSkirmishUnitXML, "SkirmishMatchTest" ) );
+    const SkirmishTestMap map;
+    SkirmishMatch         played;
+    SW_REQUIRE_TRUE( map.open( played, catalog, kBothHuman, makeSettings() ) );
+    run( played, 40 );
+    vector<RTSUnitID> listWorker;
+    played.getWorld().collectUnits( []( const RTSUnit& unit )
+    { return unit._owner == 0 && unit.isMobile(); }, listWorker );
+    RTSCommand command;
+    command._kind     = RTSCommandKind::GroupMove;
+    command._listUnit = listWorker;
+    command._target   = float3{ 14.0f, 0.0f, 14.0f };
+    SW_REQUIRE_TRUE( played.applyCommand( 0, command ) > 0 );
+    run( played, 60 );
+    SW_REQUIRE_TRUE( played.canReplay() );
+
+    SkirmishMatch replayed;
+    SW_REQUIRE_TRUE( map.open( replayed, catalog, kBothHuman, makeSettings() ) );
+    replayed.playReplay( played.takeReplayLog() );
+    SW_EXPECT_EQUAL( 0, replayed.applyCommand( 0, command ) );
+    run( replayed, 100 );
+    SW_EXPECT_EQUAL( 0, replayed.countPendingReplay() );
+    SW_EXPECT_EQUAL( played.computeChecksum(), replayed.computeChecksum() );
+
+    Archive written;
+    played.writeState( written );
+    SkirmishMatch loaded;
+    SW_REQUIRE_TRUE( map.open( loaded, catalog, kBothHuman, makeSettings() ) );
+    Archive reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( loaded.readState( reading ) );
+    SW_EXPECT_FALSE( loaded.canReplay() );
+}
+
 SW_TEST_FILE_END()

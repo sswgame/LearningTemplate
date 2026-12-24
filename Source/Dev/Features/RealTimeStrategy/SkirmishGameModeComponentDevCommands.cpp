@@ -137,6 +137,16 @@ namespace sw
                 return DevCommandReply::okFormat( "skirmish: placed enemy %# at (%#, %#)", listArgument[0].c_str(), x, z );
             }
 
+            static DevCommandResult runReplay( const vector<string>& /*listArgument*/ )
+            {
+                const expected<SkirmishGameModeComponent*, DevCommandFailure> director = findOpenDirector();
+                if ( director.has_value() == false )
+                    return DevCommandFailure::make( director.error() );
+                if ( ( *director )->startReplay() == false )
+                    return DevCommandFailure::make( "skirmish: this match cannot be replayed" );
+                return DevCommandReply::okFormat( "skirmish: replay started" );
+            }
+
             /** @brief 이 화면 플레이어의 @p defID 유닛 전부에게 명령을 내립니다. 대상은 그 좌표의 유닛입니다. */
             static DevCommandResult runUnitCommand( const vector<string>& listArgument )
             {
@@ -175,6 +185,8 @@ namespace sw
                     &SkirmishGameModeComponentDevCommandsInternal::runSpawnEnemy );
     SW_DEV_COMMAND( SkirmishCommand, "skirmish.command", "skirmish.command <smart|unload|gate> <unit> <x> <z>", "Order every unit of one kind of this screen's player; the target is the unit at the point",
                     &SkirmishGameModeComponentDevCommandsInternal::runUnitCommand );
+    SW_DEV_COMMAND( SkirmishReplay, "skirmish.replay", "skirmish.replay", "Restart the match and play this screen's commands again",
+                    &SkirmishGameModeComponentDevCommandsInternal::runReplay );
     SW_DEV_COMMAND( SkirmishResearch, "skirmish.research", "skirmish.research <id>", "Finish a research for this screen's player (single screen only)",
                     &SkirmishGameModeComponentDevCommandsInternal::runResearch );
     SW_DEV_COMMAND( SkirmishLaunch, "skirmish.launch", "skirmish.launch <x> <z>", "Fire every charged superweapon of this screen's player at the map point",

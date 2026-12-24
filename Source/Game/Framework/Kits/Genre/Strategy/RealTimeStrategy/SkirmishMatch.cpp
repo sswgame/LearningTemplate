@@ -35,7 +35,12 @@ namespace sw
             return false;
         _listEvent.clear();
         _listFrameEvent.clear();
-        _listTrigger   = map._listTrigger;
+        _listTrigger = map._listTrigger;
+        _listReplay.clear();
+        _replayCursor  = 0;
+        _stepIndex     = 0;
+        _bReplaying    = SW_FALSE;
+        _bLogComplete  = SW_TRUE;
         _firedTriggers = 0;
         _statusTimer.start( _settings._statusInterval ); // 첫 로그 · 첫 사냥도 한 간격 뒤다
         _huntTimer.start( _settings._huntInterval );
@@ -259,6 +264,34 @@ namespace sw
         {
             _listEvent.clear();
             _listFrameEvent.clear();
+            // 읽은 판은 앞부분의 명령이 없어 리플레이할 수 없다.
+            _listReplay.clear();
+            _bReplaying   = SW_FALSE;
+            _bLogComplete = SW_FALSE;
+        }
+    }
+
+    int32 SkirmishMatch::applyCommand( int32 player, const RTSCommand& command )
+    {
+        if ( isReplaying() )
+            return 0;
+        _listReplay.push_back( SkirmishReplayEntry{ _stepIndex, player, command } );
+        return getWorld().applyCommand( player, command );
+    }
+
+    void SkirmishMatch::playReplay( vector<SkirmishReplayEntry>&& listEntry )
+    {
+        _listReplay   = std::move( listEntry );
+        _replayCursor = 0;
+        _bReplaying   = SW_TRUE;
+    }
+
+    void SkirmishMatch::applyReplayEntries()
+    {
+        for ( ; _replayCursor < _listReplay.size() && _listReplay[_replayCursor]._step <= _stepIndex; ++_replayCursor )
+        {
+            const SkirmishReplayEntry& entry = _listReplay[_replayCursor];
+            (void)getWorld().applyCommand( entry._player, entry._command ); // 받은 수는 쓰지 않는다
         }
     }
 
@@ -269,7 +302,10 @@ namespace sw
         const int32 stepCount = getWorld().beginFrame( frameTime, timeScale );
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
+            if ( isReplaying() )
+                applyReplayEntries();
             getWorld().stepOnce();
+            ++_stepIndex;
             updateAfterWorldStep( getWorld().getStep() );
         }
     }

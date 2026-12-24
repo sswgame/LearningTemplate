@@ -23,6 +23,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/TileMap/TileMapXMLData.h"
 
+#include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommand.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommanderAI.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSSimulation.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
@@ -202,6 +203,14 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 리플레이 한 줄입니다. 월드가 `_step` 걸음을 돈 뒤에 `_player` 가 낸 명령입니다. */
+    struct SkirmishReplayEntry
+    {
+        uint64     _step{ 0 };
+        int32      _player{ 0 };
+        RTSCommand _command{};
+    };
+
     /**
      * @class SkirmishMatch
      * @brief 교전 한 판입니다. 크기 · 절벽 · 플레이어 수 · 시작 지점 · 처음 놓이는 것은 지도(`SkirmishMap`)가 정합니다.
@@ -236,6 +245,20 @@ namespace sw
                                        int32 startMinerals, const BehaviorTreeAsset* pCommanderTree );
         /** @brief 월드를 배속 @p timeScale 로 걸음마다 돌리고, 걸음마다 AI 를 돌려 알림을 넘기고 사냥을 판정합니다. 상태는 간격마다, 승패는 한 번 로그로 남깁니다. */
         void update( GameSeconds frameTime, float32 timeScale );
+        /**
+         * @brief 플레이어의 명령을 월드에 넣고 리플레이에 적습니다. 리플레이 중에는 받지 않고 0 입니다.
+         * @details 컴퓨터 상대의 명령은 적지 않는다 — 같은 시작 상태와 같은 입력이면 AI 가 같은 명령을 다시 낸다.
+         */
+        int32 applyCommand( int32 player, const RTSCommand& command );
+        /** @brief 판을 처음부터 적었으면 true 입니다(세이브를 읽은 판은 앞부분이 없다). */
+        bool canReplay() const { return isOpen() && _bLogComplete != SW_FALSE; }
+        /** @brief 적어 둔 명령 목록을 내줍니다(리플레이를 시작할 때). */
+        vector<SkirmishReplayEntry> takeReplayLog() { return std::move( _listReplay ); }
+        /** @brief 방금 연 판에서 @p listEntry 를 같은 걸음에 다시 냅니다. `initialize` 바로 뒤에 부릅니다. */
+        void playReplay( vector<SkirmishReplayEntry>&& listEntry );
+        bool isReplaying() const { return _bReplaying != SW_FALSE; }
+        /** @brief 리플레이에서 아직 내지 않은 명령 수입니다. */
+        int32 countPendingReplay() const { return isReplaying() ? static_cast<int32>( _listReplay.size() - _replayCursor ) : 0; }
         /** @brief 이번까지 쌓인 월드 알림(화면용 사본)을 꺼냅니다. */
         void pollEvents( vector<RTSEvent>& outListEvent );
 
@@ -291,6 +314,8 @@ namespace sw
         void updateTriggers();
         bool isTriggerMet( const SkirmishTrigger& trigger ) const;
         void fireTrigger( const SkirmishTrigger& trigger );
+        /** @brief 지금 걸음에 낼 리플레이 명령을 냅니다. */
+        void applyReplayEntries();
         /** @brief 월드 걸음 하나(@p worldDelta) 뒤의 AI · 알림 · 승패 로그 · 사냥 · 상태 타이머입니다. */
         void updateAfterWorldStep( GameSeconds worldDelta );
 
@@ -305,7 +330,12 @@ namespace sw
         PROPERTY( Transient )
         vector<RTSEvent> _listFrameEvent;
         PROPERTY( Transient )
-        SkirmishMatchRules _settings;
+        SkirmishMatchRules          _settings;
+        vector<SkirmishReplayEntry> _listReplay{};      ///< 적는 중이면 낸 명령, 리플레이 중이면 낼 명령
+        size_t                      _replayCursor{ 0 }; ///< 리플레이에서 다음에 낼 줄
+        uint64                      _stepIndex{ 0 };    ///< 판을 연 뒤 돈 월드 걸음 수
+        uint8                       _bReplaying{ SW_FALSE };
+        uint8                       _bLogComplete{ SW_TRUE };
         PROPERTY( Transient )
         vector<SkirmishTrigger> _listTrigger; ///< 판을 열 때 지도에서 받는다
         PROPERTY( RuntimeState )
