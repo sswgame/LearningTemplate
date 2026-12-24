@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 잔디 바닥 — 월드 좌표 반복, ORM 맵(R 가림 · G 거칠기 · B 금속도)을 그대로 쓴다(Poly Haven leafy_grass). -->
+<MaterialDef formatVersion="0" name="GroundGrass" _base="guid:fccdbe62f6e4804ccde68cd398d3273f">
+	<_properties>
+		<item name="_worldTileSize" defaultValue="2.0" />
+		<item name="_albedoMap" assetPath="guid:fcf87dd9f3d345f7af2fc5e294397c8d" />
+		<item name="_normalMap" assetPath="guid:02a219145f47480db8aa7d3a167417d3" />
+		<item name="_ormMap" assetPath="guid:e0eb09e3231f4722bb58fbc63bd8d32f" />
+		<item name="_color" defaultValue="1.0 1.0 1.0 1.0" />
+	</_properties>
+</MaterialDef>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 아스팔트 바닥 — 월드 좌표 반복, ORM 맵(R 가림 · G 거칠기 · B 금속도)을 그대로 쓴다(Poly Haven asphalt_02). -->
+<MaterialDef formatVersion="0" name="GroundAsphalt" _base="guid:fccdbe62f6e4804ccde68cd398d3273f">
+	<_properties>
+		<item name="_worldTileSize" defaultValue="3.0" />
+		<item name="_albedoMap" assetPath="guid:3713b92b5fbb486a9b04588aff1e2a41" />
+		<item name="_normalMap" assetPath="guid:f37e081b78754745a20e272def3ede29" />
+		<item name="_ormMap" assetPath="guid:36a729e8f9994b8bb74e11307c4a7698" />
+		<item name="_color" defaultValue="1.0 1.0 1.0 1.0" />
+	</_properties>
+</MaterialDef>

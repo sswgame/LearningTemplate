@@ -25,7 +25,7 @@
 		<entity id="2" name="Floor">
 			<GameObject _schemaVersion="0" _name="Floor" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.25,0" _localRotation="0,0,0" _localScale="30,0.5,30" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.25,0" _localRotation="0,0,0" _localScale="30,0.5,30" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:7f65eed56e2b728e068074b8080fa1f3" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>

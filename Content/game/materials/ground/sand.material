@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 모래 바닥 — 월드 좌표 반복, ORM 맵(R 가림 · G 거칠기 · B 금속도)을 그대로 쓴다(Poly Haven sand_01). -->
+<MaterialDef formatVersion="0" name="GroundSand" _base="guid:fccdbe62f6e4804ccde68cd398d3273f">
+	<_properties>
+		<item name="_worldTileSize" defaultValue="3.0" />
+		<item name="_albedoMap" assetPath="guid:353b3d9c60324fb3afd5652af9551c44" />
+		<item name="_normalMap" assetPath="guid:6e0b1c3a7c4f46a0aec7fc57daf44cde" />
+		<item name="_ormMap" assetPath="guid:6f918da67aa042f384bc994c1ceef918" />
+		<item name="_color" defaultValue="1.0 1.0 1.0 1.0" />
+	</_properties>
+</MaterialDef>

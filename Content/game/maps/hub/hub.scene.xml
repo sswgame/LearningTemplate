@@ -289,7 +289,7 @@
 							</PhysicsShapeDesc3D>
 						</_listShape>
 					</RigidBodyComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,0.2,4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,0.2,4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:471ecd88027d1667ea6c02debed07f69" _boundsRadius="0.866" />
 					<InterpToMovementComponent _localID="1626856420196830213" _segment="4" _loopMode="PingPong" _turnRate="0">
 						<_listWaypoint>
 							<item>4,0,0</item>
@@ -309,7 +309,7 @@
 							</PhysicsShapeDesc3D>
 						</_listShape>
 					</RigidBodyComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,0.2,4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,0.2,4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:471ecd88027d1667ea6c02debed07f69" _boundsRadius="0.866" />
 					<InterpToMovementComponent _localID="1626856420196830213" _segment="4" _loopMode="PingPong" _turnRate="0">
 						<_listWaypoint>
 							<item>0,3,0</item>
@@ -329,7 +329,7 @@
 							</PhysicsShapeDesc3D>
 						</_listShape>
 					</RigidBodyComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,0.2,4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,0.2,4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:471ecd88027d1667ea6c02debed07f69" _boundsRadius="0.866" />
 					<InterpToMovementComponent _localID="1626856420196830213" _segment="2" _loopMode="PingPong" _turnRate="30">
 						<_listWaypoint />
 					</InterpToMovementComponent>

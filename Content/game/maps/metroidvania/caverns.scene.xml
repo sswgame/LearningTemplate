@@ -22,42 +22,42 @@
 		<entity id="3" name="Backdrop">
 			<GameObject _schemaVersion="0" _name="Backdrop" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="20,5,2" _localRotation="0,0,0" _localScale="44,12,0.2" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _localPosition="20,5,2" _localRotation="0,0,0" _localScale="44,12,0.2" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:3c4b210b64d238a9209edfa65506848d" _boundsRadius="0.866" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="30" name="TerrainFloor">
 			<GameObject _schemaVersion="0" _name="TerrainFloor" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="20.0,0.5,0" _localRotation="0,0,0" _localScale="40,1,2" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _localPosition="20.0,0.5,0" _localRotation="0,0,0" _localScale="40,1,2" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:b40d20fc956f018cc08d16769c506176" _boundsRadius="0.866" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="31" name="TerrainCeiling">
 			<GameObject _schemaVersion="0" _name="TerrainCeiling" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="20.0,9.5,0" _localRotation="0,0,0" _localScale="40,1,2" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _localPosition="20.0,9.5,0" _localRotation="0,0,0" _localScale="40,1,2" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:b40d20fc956f018cc08d16769c506176" _boundsRadius="0.866" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="32" name="TerrainLeft">
 			<GameObject _schemaVersion="0" _name="TerrainLeft" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="0.5,5.0,0" _localRotation="0,0,0" _localScale="1,8,2" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0.5,5.0,0" _localRotation="0,0,0" _localScale="1,8,2" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:b40d20fc956f018cc08d16769c506176" _boundsRadius="0.866" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="33" name="TerrainRight">
 			<GameObject _schemaVersion="0" _name="TerrainRight" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="39.5,5.0,0" _localRotation="0,0,0" _localScale="1,8,2" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _localPosition="39.5,5.0,0" _localRotation="0,0,0" _localScale="1,8,2" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:b40d20fc956f018cc08d16769c506176" _boundsRadius="0.866" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="34" name="TerrainLedge">
 			<GameObject _schemaVersion="0" _name="TerrainLedge" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="24.5,3.0,0" _localRotation="0,0,0" _localScale="1,4,2" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _localPosition="24.5,3.0,0" _localRotation="0,0,0" _localScale="1,4,2" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:b40d20fc956f018cc08d16769c506176" _boundsRadius="0.866" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>

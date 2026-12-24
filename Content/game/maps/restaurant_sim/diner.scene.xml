@@ -23,7 +23,7 @@
 			<GameObject _schemaVersion="0" _name="Floor" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="2.5,0,0" _localRotation="0,0,0" _localScale="12,1,9" _attachOwner="None" _attachComponent="None"
-					               _meshID="Plane" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+					               _meshID="Plane" _materialPath="guid:7f65eed56e2b728e068074b8080fa1f3" _boundsRadius="0.866" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
