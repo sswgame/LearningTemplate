@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — 볼륨 경계 시각화(gameplay.volumes): 기본은 꺼져 있고 뷰포트 표시 메뉴에서 켜고 끈다. 그린 상자는 캡처로 본다.
+  실행: App -EnableEditor -scenario=dev/automation/engine/editor/volume_bounds.scenario.xml -unattended
+-->
+<Scenario name="editor.volume_bounds" fixedDelta="0.0166667" timeoutFrames="600" startAfter="Immediately" input="exclusive">
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<ResizeWindow width="1920" height="1080"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<Variable name="gv_editorWatchVisualizer" value="gameplay.volumes"/>
+	<Expect watch="Editor.VisualizerOn" equals="0"/>
+	<EditorClick mark="viewport.visualizer.gameplay.volumes"/>
+	<WaitUntil watch="Editor.VisualizerOn" equals="1" timeoutFrames="60"/>
+	<CaptureEditorUI file="volumebounds/on.png"/>
+	<EditorClick mark="viewport.visualizer.gameplay.volumes"/>
+	<WaitUntil watch="Editor.VisualizerOn" equals="0" timeoutFrames="60"/>
+	<Variable name="gv_editorUiScale" value="0"/>
+	<Pass/>
+</Scenario>

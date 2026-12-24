@@ -493,6 +493,17 @@
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/World/SplineVisualizer.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdPluginVisualizer.VolumesLabel" source="Volumes">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/VolumeBoundsVisualizer.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPluginVisualizer.VolumesTip"
+		       source="Bounds of zones, post-process volumes and reverb zones (blend radius included)">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/VolumeBoundsVisualizer.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdPluginWidget.From" source="From">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>

@@ -166,6 +166,10 @@
 		<entry key="EdPluginVisualizer.SplinesTip"
 		       text="씬의 스플라인마다 곡선 - 고른 스플라인은 조절점 손잡이를 끈다(Shapes)"
 		       sourceHash="f23fe5163d0d582d" />
+		<entry key="EdPluginVisualizer.VolumesLabel" text="볼륨 경계" sourceHash="3982328498d235d4" />
+		<entry key="EdPluginVisualizer.VolumesTip"
+		       text="지역 · 후처리 · 리버브 볼륨의 경계 상자(블렌드 반경 포함)"
+		       sourceHash="cec8b3d7cedcc0c5" />
 		<entry key="EdPluginWidget.From" text="보내는 곳" sourceHash="a6ab5184d6315895" />
 		<entry key="EdPluginWidget.Problems" text="문제" sourceHash="0e6bbd9fe1101fbd" />
 		<entry key="EdPluginWidget.To" text="받는 곳" sourceHash="09353907b5c79284" />

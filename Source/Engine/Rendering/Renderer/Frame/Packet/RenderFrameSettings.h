@@ -70,6 +70,14 @@ namespace sw
         uint8                   _bRHIImmediateSubmit{ SW_FALSE };                 ///< 커맨드 리스트를 잘릴 때마다 바로 제출(`-gv_rhiImmediateSubmit`, 디버깅용)
         uint8                   _bSerializePasses{ SW_FALSE };                    ///< 렌더 그래프가 패스마다 앞에 전역 장벽을 넣는다(`-gv_serializePasses`, 장벽 누락 찾기 — 배포는 끔)
         uint8                   _bScreenshotFromBackBuffer{ SW_FALSE };           ///< 패킷 사진을 화면 출력 뒤의 스왑체인 이미지(실제 방향)에서 뜬다(`-gv_screenshotBackBuffer`, 회전 시험 — 배포는 끔)
+        uint8                   _bFreezeCulling{ SW_FALSE };                      ///< 주 시점의 컬링 절두체를 붙잡는다(`-gv_freezeCulling`, 컬링 확인용 — 배포는 끔)
+
+        /**
+         * @brief 이 프레임에 주 시점의 컬링 절두체를 지난 것으로 붙잡는지입니다(언리얼 `FreezeRendering` 자리).
+         * @details 기록을 버리는 프레임(@p bMainViewHistoryReset — 처음 · 컷)은 붙잡을 지난 절두체가 없어 새로 뽑고, 다음 프레임부터 붙잡는다.
+         *          붙잡는 동안 가림 판정은 끈다(지난 깊이는 지금 카메라의 것이라 붙잡은 절두체와 맞지 않는다).
+         */
+        [[nodiscard]] bool shouldHoldCulling( bool bMainViewHistoryReset ) const { return _bFreezeCulling != SW_FALSE && bMainViewHistoryReset == false; }
 
         /**
          * @brief 이 프레임에 그릴 안티에일리어싱입니다. TAA 를 골랐는데 파이프라인에 지터 패스가 없으면(@p bPipelineHasTemporalPass 거짓, 모바일 · 2D) FXAA 입니다.

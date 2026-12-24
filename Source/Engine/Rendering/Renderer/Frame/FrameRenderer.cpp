@@ -997,7 +997,8 @@ namespace sw
         // 주 시점의 첨부만 렌더 타깃 목록(에디터 패널)에 싣는다 — 가리키는 곳이 바뀌거나 타깃을 만들고 놓았을 때만 다시 싣는다.
         // 주 시점만 컬링 되읽기로 숨은 배치 종류(굴절 · 왜곡)의 패스를 뺀다(추가 뷰는 되읽기가 없어 씬에 있는지만 본다). 절두체는 주 시점 컬링과 같은 지터 없는 행렬이다(`FrameRecorder::applyViewProjection`).
         // 데칼 · 접촉 그림자는 CPU 가 그 프레임에 아는 경계로 좁힌다(`narrowSceneStateToView` — 추가 뷰도 같다).
-        const Frustum                          mainFrustum    = Frustum::fromViewProjection( mainViewProj );
+        const bool                             bHoldCulling   = _state._settings.shouldHoldCulling( _state.getMainView()._bHistoryReset == SW_TRUE );
+        const Frustum                          mainFrustum    = bHoldCulling ? _state.getMainView()._cullInput._frustum : Frustum::fromViewProjection( mainViewProj );
         FrameViewResources::ViewPassSceneState mainSceneState = narrowSceneStateToView( sceneState, mainFrustum, _state.getMainView()._settings._renderLayerMask );
         if ( _pDevice != nullptr )
         {

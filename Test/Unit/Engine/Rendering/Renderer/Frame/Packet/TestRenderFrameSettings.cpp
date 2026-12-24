@@ -115,4 +115,17 @@ SW_TEST_CASE( RenderFrameSettingsTest, AntiAliasingResolvesTAAWithoutTemporalPas
     SW_EXPECT_TRUE( RenderFrameSettings::capture().resolveAntiAliasing( false ) == AntiAliasingMethod::None );
 }
 
+/**
+ * @brief [RenderFrameSettingsTest] 컬링 고정은 켠 프레임만 붙잡고, 기록을 버리는 프레임(처음 · 컷)은 새 절두체를 뽑는다
+ * @details 변이: 기록 리셋을 보지 않으면 첫 프레임이 빈 절두체를 붙잡아 셋째 기대가 진다.
+ */
+SW_TEST_CASE( RenderFrameSettingsTest, FrozenCullingHoldsOnlyWithAPreviousFrustum )
+{
+    RenderFrameSettings settings{};
+    SW_EXPECT_FALSE( settings.shouldHoldCulling( false ) );
+    settings._bFreezeCulling = SW_TRUE;
+    SW_EXPECT_TRUE( settings.shouldHoldCulling( false ) );
+    SW_EXPECT_FALSE( settings.shouldHoldCulling( true ) );
+}
+
 SW_TEST_FILE_END()
