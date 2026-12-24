@@ -106,11 +106,16 @@ namespace sw
         return listMark;
     }
 
-    int32 CoopGroupComponent::countMarks() const
+    vector<CoopMark> CoopGroupComponent::gatherVisibleMarks() const
     {
         const GameObjectManager* const pManager   = findManager();
         const bool                     bAuthority = pManager != nullptr && GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager );
-        return static_cast<int32>( bAuthority ? gatherMarks().size() : _listReplicatedMark.size() );
+        return bAuthority ? gatherMarks() : _listReplicatedMark;
+    }
+
+    int32 CoopGroupComponent::countMarks() const
+    {
+        return static_cast<int32>( gatherVisibleMarks().size() );
     }
 
     bool CoopGroupComponent::markByName( int32 connectionID, const hashed_string& kindName, const hashed_string& targetName )

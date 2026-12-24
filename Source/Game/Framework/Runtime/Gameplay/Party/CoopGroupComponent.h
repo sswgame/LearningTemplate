@@ -98,6 +98,8 @@ namespace sw
         void takeOutgoingMarks( vector<CoopMark>& outListMark );
         /** @brief 권위 월드에서 모든 자리의 표식입니다(자리 · 세운 차례). */
         [[nodiscard]] vector<CoopMark> gatherMarks() const;
+        /** @brief 이 월드에서 보이는 팀 표식입니다(권위면 자리의 것, 클라이언트면 받은 것). */
+        [[nodiscard]] vector<CoopMark> gatherVisibleMarks() const;
         /** @brief 서버가 보낸 팀의 표식입니다(클라이언트 월드). */
         const vector<CoopMark>& getReplicatedMarks() const { return _listReplicatedMark; }
         void                    setReplicatedMarks( const vector<CoopMark>& listMark ) { _listReplicatedMark = listMark; }

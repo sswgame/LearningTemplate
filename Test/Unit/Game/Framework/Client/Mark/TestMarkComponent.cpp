@@ -7,7 +7,10 @@
 
 #include "Game/Framework/Client/Mark/MarkComponent.h"
 
+#include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
+
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
 SW_TEST_FILE_BEGIN( TestMarkComponent )
 
@@ -36,6 +39,31 @@ SW_TEST_CASE( MarkComponentTest, TaggedTargetIsOutlinedUntilTheMarkExpires )
     }
     SW_EXPECT_EQUAL( 0, pMarks->countMarks() );
     SW_EXPECT_TRUE( pMesh->getHighlight() == InstanceHighlight{} );
+}
+
+/** @brief [MarkComponentTest] 협동 파티의 클라이언트는 표식을 자기 보드에 세우지 않고 서버에 청하며, 돌아온 팀 표식을 그린다 */
+SW_TEST_CASE( MarkComponentTest, CoopClientAsksTheServerAndDrawsTeamMarks )
+{
+    GameObjectManager             manager;
+    const SceneNetLinkTestBinding clientLink{ manager, NetPeerRole::Client };
+    CoopGroupComponent* const     pGroup = manager.createGameObject( hashed_string( "Group" ) )->addComponent<CoopGroupComponent>();
+    MarkComponent* const          pMarks = manager.createGameObject( hashed_string( "Owner" ) )->addComponent<MarkComponent>();
+    SW_REQUIRE_NOT_NULL( pGroup );
+    SW_REQUIRE_NOT_NULL( pMarks );
+    manager.mergePendingAdds();
+    manager.beginPlay();
+
+    SW_REQUIRE_TRUE( pMarks->markAt( MarkKind::Danger, float3{ 1.0f, 0.0f, 0.0f } ) );
+    SW_EXPECT_EQUAL( 0, pMarks->countMarks() );
+    vector<CoopMark> listSent;
+    pGroup->takeOutgoingMarks( listSent );
+    SW_EXPECT_TRUE( listSent.size() == 1 && listSent[0]._kind == MarkKind::Danger );
+
+    pGroup->setReplicatedMarks( listSent );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    manager.update( GameSeconds{ 1.0f / 60.0f } ); // 틱 뒤에 만든 표시 오브젝트가 다음 틱에 이름 조회에 선다
+    SW_EXPECT_EQUAL( 1, pMarks->countTeamMarks() );
+    SW_EXPECT_TRUE( manager.findGameObjectByName( hashed_string( "PingMark" ) ) != nullptr );
 }
 
 SW_TEST_FILE_END()
