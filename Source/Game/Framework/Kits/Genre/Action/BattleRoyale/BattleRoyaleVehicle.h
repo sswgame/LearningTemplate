@@ -13,7 +13,7 @@
 
 namespace sw
 {
-    class DeterministicRandom32;
+    struct DeterministicRandom32;
     struct BattleRoyaleVehicleDef;
 
     /** @brief 차 한 대의 상태입니다. 좌석은 운전석(`_driver`) 하나와 승객석입니다. */

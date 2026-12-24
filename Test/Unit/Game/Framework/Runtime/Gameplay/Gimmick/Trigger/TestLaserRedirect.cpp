@@ -16,10 +16,10 @@ namespace
     /** @brief +Z 로 쏜 광선은 큐브에, +X 로 쏜 광선은 `_bWall` 일 때만 벽에 맞습니다. */
     struct CubeThenWallQuery final : sw::IRaycastQuery
     {
-        sw::uint64 _cubeID{ 0 };
+        uint64 _cubeID{ 0 };
         bool       _bWall{ false };
 
-        bool raycast( const sw::float3& from, const sw::float3& to, sw::uint64, sw::WorldRayHit& outHit ) const override
+        bool raycast( const sw::float3& from, const sw::float3& to, uint64, sw::WorldRayHit& outHit ) const override
         {
             const sw::float3 delta = to - from;
             outHit                 = sw::WorldRayHit{};

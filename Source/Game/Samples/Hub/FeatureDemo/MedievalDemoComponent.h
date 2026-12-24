@@ -75,8 +75,8 @@ namespace sw
         int32 _slotCount{ 24 };
         PROPERTY( Category = "Bag", DisplayName = "Start Items", Tooltip = "One of each entry is put in a new game's bag" )
         vector<hashed_string> _listStartItem{};
-        PROPERTY( Category = "Armor", DisplayName = "Slot Layout", Tooltip = "Equipment slot layout of the worn layers" )
-        string _slotLayout{ "Gambeson,Mail,Plate,Coat" };
+        PROPERTY( Required, Category = "Armor", DisplayName = "Slot Layout", Tooltip = "Equipment slot layout of the worn layers" )
+        string _slotLayout{};
         PROPERTY( Category = "Armor", DisplayName = "Outfit", Tooltip = "Items put on by the Med.Dress button" )
         vector<hashed_string> _listOutfit{};
 
@@ -126,10 +126,15 @@ namespace sw
         BoundAssetRef<RecipeCatalog> _pRecipes{};
         PROPERTY( CustomState )
         optional<Crafter> _crafter{};
-        DefenseRules      _defenseRules{};
-        CommandMoveRunner _moveRunner{}; // 진행 중인 기술은 저장하지 않는다
-        FixedStepTimer    _moveTimer{};
-        uint16            _pendingButtons{ 0 };
+        // 아래 넷은 싣지 않는다 — `startGame` 이 PROPERTY 에서 다시 채우거나 비운다(진행 중인 기술도 저장하지 않는다).
+        PROPERTY( Transient )
+        DefenseRules _defenseRules{};
+        PROPERTY( Transient )
+        CommandMoveRunner _moveRunner{};
+        PROPERTY( Transient )
+        FixedStepTimer _moveTimer{};
+        PROPERTY( Transient )
+        uint16 _pendingButtons{ 0 };
 
         PROPERTY( RuntimeState )
         DefenseState _defense{};

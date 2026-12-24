@@ -9,6 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -112,9 +113,9 @@ namespace sw
         float32 _range{ 8.0f };
         PROPERTY( Category = "Spell", DisplayName = "Cast Action", Tooltip = "Input action that casts the inscribed spell" )
         hashed_string _castAction{};
-        PROPERTY( Category = "Spell", DisplayName = "Mana Attribute" )
+        PROPERTY( DefaultName, Category = "Spell", DisplayName = "Mana Attribute" )
         hashed_string _manaAttribute{ "Mana" };
-        PROPERTY( Category = "Spell", DisplayName = "Mana Cost Effect", Tooltip = "Instant effect that adds the SetByCaller Data.Mana to the mana attribute" )
+        PROPERTY( DefaultName, Category = "Spell", DisplayName = "Mana Cost Effect", Tooltip = "Instant effect that adds the SetByCaller Data.Mana to the mana attribute" )
         hashed_string _manaCostEffect{ "GE_SpellManaCost" };
 
         PROPERTY( RuntimeState )

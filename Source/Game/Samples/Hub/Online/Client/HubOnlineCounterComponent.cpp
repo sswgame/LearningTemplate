@@ -604,5 +604,3 @@ namespace sw
         }
     }
 } // namespace sw
-
-#include "HubOnlineCounterComponent.cpp.gen.inl"

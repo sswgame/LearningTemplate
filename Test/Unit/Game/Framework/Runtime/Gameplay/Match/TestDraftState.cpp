@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Game/Framework/Runtime/Gameplay/Match/DraftState.h"
+#include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestDraftState )
 
@@ -31,7 +32,7 @@ SW_TEST_CASE( DraftStateTest, AlternatingBanPick )
 SW_TEST_CASE( DraftStateTest, TimeoutIsDeterministic )
 {
     sw::DraftRules rules;
-    rules._turnDuration = Duration::fromSeconds( 1 );
+    rules._turnDuration = sw::Duration::fromSeconds( 1 );
     SW_EXPECT_TRUE( rules.parseTurns( "b0 p0 p1" ) );
     const sw::vector<sw::hashed_string> listPool{ "a", "b", "c" };
     sw::DraftState                      first;
@@ -54,7 +55,7 @@ SW_TEST_CASE( DraftStateTest, TurnSeatsAndSwapTime )
 {
     sw::DraftRules rules;
     rules._seatsPerTeam = 2;
-    rules._swapDuration = Duration::fromSeconds( 2 );
+    rules._swapDuration = sw::Duration::fromSeconds( 2 );
     SW_EXPECT_TRUE( rules.parseTurns( "b0 b1 p0 p1 p1 p0" ) );
     const sw::vector<sw::hashed_string> listPool{ "a", "b", "c", "d", "e", "f" };
     sw::DraftState                      draft;

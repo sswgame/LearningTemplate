@@ -57,7 +57,7 @@
 	<Setting id="controls.skirmishBuildMarket" category="controls" type="KeyBinding" action="Skirmish.Build.Market" bindIndex="0" default=""/>
 	<Setting id="controls.skirmishTrade" category="controls" type="KeyBinding" action="Skirmish.Trade" bindIndex="0" default=""/>
 	<Setting id="controls.skirmishReplay" category="controls" type="KeyBinding" action="Skirmish.Replay" bindIndex="0" default=""/>
-	<Setting id="controls.skirmishJumpToSelection"category="controls" type="KeyBinding" action="Skirmish.JumpToSelection" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishJumpToSelection" category="controls" type="KeyBinding" action="Skirmish.JumpToSelection" bindIndex="0" default=""/>
 	<Setting id="controls.nilePlace" category="controls" type="KeyBinding" action="Nile.Place" bindIndex="0" default=""/>
 	<Setting id="controls.nileDemolish" category="controls" type="KeyBinding" action="Nile.Demolish" bindIndex="0" default=""/>
 	<Setting id="controls.nileNextTool" category="controls" type="KeyBinding" action="Nile.NextTool" bindIndex="0" default=""/>

@@ -351,7 +351,7 @@ namespace sw
     void ShooterNetPawnComponent::stepServer( GameObjectManager& manager, INetPeers& peers, const ShooterGameModeComponent& gameMode )
     {
         _session.getServer().beginTick( _tick ); // 입력을 꺼내기 전에 — 보던 틱은 서버의 지금 틱으로 자른다
-        assignSeats( peers );
+        assignSeats( manager, peers );
         for ( ServerPawn& pawn : _listServerPawn )
         {
             stepServerPawn( manager, pawn, gameMode );
@@ -365,7 +365,7 @@ namespace sw
         _session.getServer().sendSnapshots();
     }
 
-    void ShooterNetPawnComponent::assignSeats( INetPeers& peers )
+    void ShooterNetPawnComponent::assignSeats( GameObjectManager& manager, INetPeers& peers )
     {
         bool bFreeSeat = false;
         for ( ServerPawn& pawn : _listServerPawn )
@@ -419,7 +419,7 @@ namespace sw
             }
             // 받은 사람만 방 규칙을 정한다 — 거절한 접속의 명단은 적용하지 않는다
             if ( bArenaEmpty )
-                _bCustomRoom = ShooterNetPawnComponentInternal::applyRoomRules( *getOwner().getManager(), accountID, _bCustomRoom == SW_TRUE ) ? SW_TRUE : SW_FALSE;
+                _bCustomRoom = ShooterNetPawnComponentInternal::applyRoomRules( manager, accountID, _bCustomRoom == SW_TRUE ) ? SW_TRUE : SW_FALSE;
             bArenaEmpty                        = false;
             pFree->_connectionID               = connectionID;
             pFree->_accountID                  = accountID;

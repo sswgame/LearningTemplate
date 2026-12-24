@@ -332,7 +332,8 @@ namespace sw
         BoundAssetRef<AdventureWorldMap>       _pWorldMap; ///< 탑 · 사당 정의(진행은 `_worldMap` 사본이 가진다)
         BoundAssetRef<AdventureDungeonCatalog> _pDungeonCatalog;
         BoundAssetRef<ScheduleCatalog>         _pVillagerCatalog;
-        ScheduleSimulation                     _villagers; ///< `_pVillagerCatalog` 를 빌린다 — 그 뒤에 선언한다. 상태는 유물 시각에서 다시 세우므로 저장하지 않는다
+        PROPERTY( Transient )
+        ScheduleSimulation _villagers; ///< `_pVillagerCatalog` 를 빌린다 — 그 뒤에 선언한다. 상태는 유물 시각에서 다시 세우므로 저장하지 않는다
         PROPERTY( CustomState )
         AreaGraph _graph; ///< 이 판의 방문 · 발견. 공유 에셋의 사본이라 `resetState` 로 비우고 `serializeGameState` 가 방문 · 발견 방을 싣는다
         PROPERTY( CustomState )

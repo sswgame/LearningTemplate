@@ -108,7 +108,7 @@ namespace sw
             return;
         for ( const MissionDef& def : rules._listMission )
         {
-            if ( def._stat != stat )
+            if ( def._statID != stat )
                 continue;
             int32& progress = NamedCount::edit( _listProgress, def._id );
             progress        = MathUtil::min( def._goal, progress + MathUtil::min( def._goal, amount ) );

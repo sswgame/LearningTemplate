@@ -81,7 +81,7 @@ namespace sw
                 const expected<SkirmishGameModeComponent*, DevCommandFailure> director = findOpenDirector();
                 if ( director.has_value() == false )
                     return DevCommandFailure::make( director.error() );
-                const RTSUnitID unitID = ( *director )->getWorld().spawnUnit( hashed_string( listArgument[0].c_str() ), ( *director )->getLocalPlayer(), float3{ x, 0.0f, z } );
+                const RTSUnitID unitID = ( *director )->getMutableMatch().getWorld().spawnUnit( hashed_string( listArgument[0].c_str() ), ( *director )->getLocalPlayer(), float3{ x, 0.0f, z } );
                 if ( unitID.isValid() == false )
                     return DevCommandFailure::make( "skirmish: cannot place that unit there" );
                 return DevCommandReply::okFormat( "skirmish: placed %# at (%#, %#)", listArgument[0].c_str(), x, z );
@@ -108,7 +108,7 @@ namespace sw
                 const expected<SkirmishGameModeComponent*, DevCommandFailure> director = findOpenDirector();
                 if ( director.has_value() == false )
                     return DevCommandFailure::make( director.error() );
-                if ( ( *director )->getWorld().grantResearch( ( *director )->getLocalPlayer(), hashed_string( listArgument[0].c_str() ) ) == false )
+                if ( ( *director )->getMutableMatch().getWorld().grantResearch( ( *director )->getLocalPlayer(), hashed_string( listArgument[0].c_str() ) ) == false )
                     return DevCommandFailure::make( "skirmish: not a research of the unit catalog" );
                 return DevCommandReply::okFormat( "skirmish: researched %#", listArgument[0].c_str() );
             }
@@ -148,7 +148,7 @@ namespace sw
                 if ( director.has_value() == false )
                     return DevCommandFailure::make( director.error() );
                 const int32     enemy  = ( *director )->getLocalPlayer() == 0 ? 1 : 0;
-                const RTSUnitID unitID = ( *director )->getWorld().spawnUnit( hashed_string( listArgument[0].c_str() ), enemy, float3{ x, 0.0f, z } );
+                const RTSUnitID unitID = ( *director )->getMutableMatch().getWorld().spawnUnit( hashed_string( listArgument[0].c_str() ), enemy, float3{ x, 0.0f, z } );
                 if ( unitID.isValid() == false )
                     return DevCommandFailure::make( "skirmish: cannot place that unit there" );
                 return DevCommandReply::okFormat( "skirmish: placed enemy %# at (%#, %#)", listArgument[0].c_str(), x, z );

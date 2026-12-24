@@ -34,8 +34,8 @@ SW_TEST_CASE( ActionHookTest, PicksTheNearestTargetAhead )
     const sw::ActionHookDef      def = ActionHookTestUtil::makeDef();
     const sw::vector<sw::float2> listPosition{ sw::float2{ -1.0f, 0.0f }, sw::float2{ 5.0f, 0.0f }, sw::float2{ 3.0f, 0.0f }, sw::float2{ 2.0f, 4.0f }, sw::float2{ 9.0f, 0.0f } };
     const sw::optional<int32>    picked = sw::ActionHook::findTarget( sw::float2{ 0.0f, 0.0f }, 1, def, listPosition );
-    SW_ASSERT_TRUE( picked.has_value() );
-    SW_EXPECT_EQ( 2, *picked );
+    SW_REQUIRE_TRUE( picked.has_value() );
+    SW_EXPECT_EQUAL( 2, *picked );
     SW_EXPECT_FALSE( sw::ActionHook::findTarget( sw::float2{ 0.0f, 0.0f }, -1, def, { sw::float2{ 3.0f, 0.0f } } ).has_value() );
 }
 
@@ -73,7 +73,7 @@ SW_TEST_CASE( ActionHookTest, DashStopsShortAndThrownBodyEndsOnHitWallOrRange )
     SW_EXPECT_NEAR( 4.5f, sw::ActionHook::computeDashPosition( sw::float2{ 5.0f, 1.0f }, 1, def )._x, kHookTolerance );
 
     sw::PlatformTileMap map;
-    SW_ASSERT_TRUE( map.initialize( 10, 3, 1.0f, sw::float2{ 0.0f, 0.0f } ) );
+    SW_REQUIRE_TRUE( map.initialize( 10, 3, 1.0f, sw::float2{ 0.0f, 0.0f } ) );
     map.setTile( 5, 1, sw::PlatformTile::Solid );
 
     const sw::ActionThrowStep flying = sw::ActionHook::stepThrow( sw::float2{ 1.5f, 1.5f }, 0.5f, 10.0f, 0.4f, {}, map );
@@ -81,7 +81,7 @@ SW_TEST_CASE( ActionHookTest, DashStopsShortAndThrownBodyEndsOnHitWallOrRange )
     SW_EXPECT_NEAR( 2.0f, flying._position._x, kHookTolerance );
 
     const sw::ActionThrowStep hit = sw::ActionHook::stepThrow( sw::float2{ 1.5f, 1.5f }, 0.5f, 10.0f, 0.4f, { sw::float2{ 2.5f, 1.5f } }, map );
-    SW_ASSERT_TRUE( hit._hitIndex.has_value() );
+    SW_REQUIRE_TRUE( hit._hitIndex.has_value() );
     SW_EXPECT_TRUE( hit._bEnded );
 
     const sw::ActionThrowStep wall = sw::ActionHook::stepThrow( sw::float2{ 4.4f, 1.5f }, 0.5f, 10.0f, 0.4f, {}, map );

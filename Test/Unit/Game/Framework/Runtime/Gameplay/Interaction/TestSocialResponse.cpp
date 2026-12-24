@@ -14,7 +14,7 @@ SW_TEST_FILE_BEGIN( TestSocialResponse )
 SW_TEST_CASE( SocialResponseTest, ProvokingAngersAndCalmingOnlyLiftsABadMood )
 {
     using Component = sw::SocialResponseComponent;
-    sw::int32 mood = Component::computeMood( 0, sw::SocialVerb::Provoke, -40 );
+    int32 mood = Component::computeMood( 0, sw::SocialVerb::Provoke, -40 );
     SW_EXPECT_TRUE( Component::computeState( mood ) == sw::SocialMood::Annoyed );
     mood = Component::computeMood( mood, sw::SocialVerb::Provoke, -40 );
     SW_EXPECT_TRUE( Component::computeState( mood ) == sw::SocialMood::Angry );
@@ -40,8 +40,8 @@ SW_TEST_CASE( SocialResponseTest, FilthSoursTheImpressionAndPersuasion )
     sw::SocialResponseComponent* pDirty = manager.createGameObject( sw::hashed_string( "Dirty" ) )->addComponent<sw::SocialResponseComponent>();
 
     // 기본 가중치: 때 10, 피 20
-    const sw::float32 clean = pClean->computeAppearanceScore( 0.0f, 0.0f, 6.0f );
-    const sw::float32 dirty = pDirty->computeAppearanceScore( 0.5f, 0.5f, 6.0f );
+    const float32 clean = pClean->computeAppearanceScore( 0.0f, 0.0f, 6.0f );
+    const float32 dirty = pDirty->computeAppearanceScore( 0.5f, 0.5f, 6.0f );
     SW_EXPECT_NEAR( 6.0f, clean, 0.0001f );
     SW_EXPECT_NEAR( -9.0f, dirty, 0.0001f );
 

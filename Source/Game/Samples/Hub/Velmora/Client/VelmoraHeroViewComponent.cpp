@@ -52,6 +52,15 @@ namespace sw
         static constexpr float32 kBenchWeapon   = 1.0f;
         static constexpr float32 kSpinPerFrame  = 0.1f;
 
+        // 임시 공 그림의 색. 서로 구별만 되면 된다.
+        static constexpr SRGBColor kCompanionColor{ 0.30f, 0.75f, 0.45f };
+        static constexpr SRGBColor kBenchColor{ 0.55f, 0.38f, 0.22f };
+        static constexpr SRGBColor kLeverColor{ 0.60f, 0.60f, 0.65f };
+        static constexpr SRGBColor kItemColor{ 1.00f, 0.82f, 0.25f };
+        static constexpr SRGBColor kHeardColor{ 0.40f, 0.90f, 1.00f };
+        static constexpr SRGBColor kHoverColor{ 1.00f, 0.55f, 0.15f };
+        static constexpr SRGBColor kWeaponColor{ 0.85f, 0.20f, 0.20f };
+
         void updateView( GameObjectManager& manager, VelmoraHeroGameModeComponent& hero );
         void submitInput( const GameModeInput& input, VelmoraHeroGameModeComponent& hero );
         void showHero( const VelmoraHeroGameModeComponent& hero, GameObjectManager& manager );
