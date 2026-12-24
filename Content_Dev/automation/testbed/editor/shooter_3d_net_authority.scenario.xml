@@ -37,10 +37,12 @@
 	<WaitUntil watch="Editor.NetSimValue" target="1" key="HitCount" atLeast="1" timeoutFrames="60"/>
 	<Expect watch="Editor.NetSimValue" target="0" key="RewindTicks" atLeast="2"/>
 	<Expect watch="Editor.NetSimValue" target="0" key="RewindTicks" atMost="33"/>
-	<!-- ③-2 날아가는 탄: 서버 몸에 탄속이 있는 탄을 장전하면 비행하는 탄이 되감은 몸에 맞는다 -->
+	<!-- ③-2 날아가는 탄: 서버 몸에 탄속이 있는 탄을 장전하면 비행하는 탄이 되감은 몸에 맞는다. 자동 플레이는 가까우면 산탄총이라 소총만 쓰게 한다 -->
+	<Variable name="gv_shooterAutoRifle" value="1"/>
 	<Variable name="gv_shooterNetSimProjectile" value="1"/>
 	<WaitUntil watch="Editor.NetSimValue" target="0" key="BulletHits" atLeast="1" timeoutFrames="2400"/>
 	<Variable name="gv_shooterNetSimProjectile" value="0"/>
+	<Variable name="gv_shooterAutoRifle" value="0"/>
 	<!-- ④ 근접: 서버 스윕이 적히고 예측 맞음의 주장이 인정된다 -->
 	<Variable name="gv_shooterAutoMelee" value="1"/>
 	<WaitUntil watch="Editor.NetSimValue" target="0" key="MeleeSweeps" atLeast="1" timeoutFrames="2400"/>
