@@ -180,6 +180,18 @@ namespace sw
         return nullptr;
     }
 
+    void GameMacroComponent::replaceAbility( const hashed_string& fromID, const hashed_string& toID )
+    {
+        for ( GameMacro& macro : _listMacro )
+        {
+            for ( GameMacroStep& step : macro._listStep )
+            {
+                if ( step._action._kind == QuickSlotKind::Ability && step._action._entryID == fromID )
+                    step._action._entryID = toID;
+            }
+        }
+    }
+
     bool GameMacroComponent::addStepFromSlot( const hashed_string& name, int32 slot )
     {
         const QuickSlotComponent* const pQuickSlot = getOwner().getComponent<QuickSlotComponent>();

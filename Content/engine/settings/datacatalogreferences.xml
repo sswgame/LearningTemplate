@@ -27,6 +27,7 @@
 	</Catalog>
 	<Catalog root="ItemCatalog">
 		<Reference owner="Item" attribute="enhance" target="EnhanceTable"/>
+		<Reference owner="Item/Evolve" attribute="to" target="Item"/>
 	</Catalog>
 	<Catalog root="QuestCatalog">
 		<Reference owner="Quest/Stage" attribute="next" target="Stage" inEntry="true"/>
@@ -87,6 +88,9 @@
 		<Reference owner="Species" attribute="trait" target="Trait"/>
 		<Reference owner="Species/Evolve" attribute="to" target="Species"/>
 		<Reference owner="Encounter/Slot" attribute="species" target="Species"/>
+	</Catalog>
+	<Catalog root="Taming">
+		<Reference owner="Species/Evolve" attribute="to" target="Species"/>
 	</Catalog>
 	<Catalog root="CreatureLifeCatalog">
 		<Reference owner="Species" attribute="habitats" target="Habitat"/>
@@ -289,6 +293,7 @@
 	<Element type="TamingSpeciesDef" catalog="Taming" path="Species"/>
 	<Field owner="TamingSpeciesDef" field="food" tag="ItemDef"/>
 	<Field owner="TamingSpeciesDef" field="tool" tag="ItemDef"/>
+	<Element type="EvolutionDef" catalog="Taming" path="Species/Evolve"/>
 	<Field owner="ItemBoxChoice" field="_item" tag="ItemDef"/>
 	<Field owner="RestaurantGameModeComponent" field="_listIngredient" tag="ItemDef"/>
 	<Field owner="SurvivalHorrorSpot" field="_item" tag="ItemDef"/>
@@ -317,6 +322,7 @@
 	     field 는 리플렉션 칸 이름이다 — PROPERTY( Name = "projectile" ) 으로 바꾼 칸은 그 이름(멤버 이름이 아니다). 카탈로그 속성 이름도 같은 이름이다. -->
 	<CatalogKey tag="ItemDef" catalog="ItemCatalog" entry="Item"/>
 	<Element type="ItemDef" catalog="ItemCatalog" path="Item"/>
+	<Element type="EvolutionDef" catalog="ItemCatalog" path="Item/Evolve"/>
 	<Field owner="ItemDef" field="_useEffect" tag="AbilityEffectDef"/>
 	<Field owner="ItemDef" field="wornEffects" tag="AbilityEffectDef"/>
 	<Element type="EquipmentSetBonusDef" catalog="EquipmentSetCatalog" path="Set/Bonus"/>
@@ -374,6 +380,7 @@
 	<Field owner="QuestObjective" field="item" tag="ItemDef"/>
 	<Element type="EvolutionDef" catalog="MonsterCollectorCatalog" path="Species/Evolve"/>
 	<Field owner="EvolutionDef" field="item" tag="ItemDef"/>
+	<Field owner="EvolutionDef" field="material" tag="ItemDef"/>
 	<!-- 전리품 줄의 통화(currency)는 아이템이 아니라 지갑 통화 이름이라 줄이 없다. -->
 	<Element type="LootEntryRowDef" catalog="LootCatalog" path="Table/Entry"/>
 	<Element type="LootEntryRowDef" catalog="LootCatalog" path="Table/Always"/>
@@ -396,9 +403,11 @@
 	<CatalogKey tag="MonsterHuntSignDef" catalog="MonsterHuntCatalog" entry="Sign"/>
 	<CatalogKey tag="MonsterHuntMutagenDef" catalog="MonsterHuntCatalog" entry="Mutagen"/>
 	<CatalogKey tag="SkillTreeDef" catalog="SkillTreeCatalog" entry="Tree"/>
+	<Element type="EvolutionDef" catalog="SkillTreeCatalog" path="Tree/Skill/Evolve"/>
 	<Field owner="MonsterHuntGameModeComponent" field="_contract" tag="MonsterHuntContractDef"/>
 	<Field owner="MonsterHuntGameModeComponent" field="_skillTree" tag="SkillTreeDef"/>
 	<Field owner="CharacterGrowthComponent" field="_skillTree" tag="SkillTreeDef"/>
+	<Field owner="CharacterGrowthComponent" field="_listExtraSkillTree" tag="SkillTreeDef"/>
 	<CatalogKey tag="RecipeDef" catalog="RecipeCatalog" entry="Recipe"/>
 	<Field owner="MonsterHuntGameModeComponent" field="_brewRecipe" tag="RecipeDef"/>
 	<Field owner="MonsterHuntGameModeComponent" field="_listBrewItem" tag="ItemDef"/>

@@ -8,10 +8,12 @@
  *                maxHealthRatio="0.5" baseChance="0.2" chancePerAffinity="0.01" affinityPerAttempt="20"
  *                startLoyalty="50" loyaltyPerFeed="10" fightLoyalty="30" experiencePerFeed="100">
  *         <Evolve to="direwolf" level="2" friendship="60"/>
+ *         <Evolve to="dire_wolf" friendship="60" material="taming_meat" materialCount="2" revertible="true"/>
  *       </Species>
  *     </Taming>
  * @endcode
- *          `<Evolve>` 는 레벨(같은 오브젝트의 `CharacterGrowthComponent`)과 친밀도(충성도) 조건만 받는다. `to` 는 같은 파일의 종이어야 한다.
+ *          `<Evolve>` 는 공용 진화 분기(`EvolutionDef`)이고 `to` 는 같은 파일의 종이어야 한다. `level` 은 같은 오브젝트의 `CharacterGrowthComponent`, `friendship` 은 충성도다.
+ *          펫은 아이템 · 레벨 · 충성도 · 재료 조건만 쓴다. 아이템 · 재료가 드는 분기는 저절로 진화하지 않고 보관함(`TamingRosterComponent::evolve`)에서 주인의 가방으로 치른다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -95,7 +97,7 @@ namespace sw
 
         /** @brief 호감 @p affinity 일 때의 성공 확률(0..1)입니다. */
         float32 computeChance( int32 affinity ) const;
-        /** @brief 레벨 @p level · 충성도 @p loyalty 에서 조건이 맞는 첫 진화 분기입니다. 없으면 nullptr 입니다. */
+        /** @brief 레벨 @p level · 충성도 @p loyalty 만으로 저절로 진화하는 첫 분기입니다(아이템 · 재료가 드는 분기는 아니다). 없으면 nullptr 입니다. */
         const EvolutionDef* findEvolution( int32 level, int32 loyalty ) const;
         /** @brief 난수를 쓰기 전의 조건 판정입니다. 모두 맞으면 비어 있습니다 — 거절은 난수와 먹이를 쓰지 않는다. */
         [[nodiscard]] optional<TamingResult> findRejection( float32 healthRatio, float32 distance, bool bHasTool, bool bHasFood ) const;

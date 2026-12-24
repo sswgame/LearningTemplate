@@ -776,7 +776,8 @@ namespace sw
         StateEnvelopeInternal::Header header;
         if ( StateEnvelopeInternal::readHeader( pInBuffer, size, arch, header ) == false )
             return nullopt;
-        return SaveHeader{ std::move( header._sceneID ), std::move( header._minigameBytes ), header._playTime, UnixMilliseconds{ static_cast<int64>( header._savedTime ) } };
+        return SaveHeader{ std::move( header._sceneID ), std::move( header._minigameBytes ), header._playTime, UnixMilliseconds{ static_cast<int64>( header._savedTime ) },
+                           header._processToken == ObjectStateSerializer::getProcessToken() };
     }
 
     string GameStateSnapshot::findActiveSceneID()

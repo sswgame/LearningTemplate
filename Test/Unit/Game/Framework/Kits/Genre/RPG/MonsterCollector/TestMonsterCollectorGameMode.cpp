@@ -218,6 +218,43 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, CampStoneAndTrainerCommandsFollowThe
     fixture._manager.endPlay();
 }
 
+/** @brief [MonsterCollectorGameModeTest] 돌 분기가 여럿이면 고를 때까지 기다리고(취소하면 돌이 남는다), 되돌릴 수 있는 분기는 쉼터에서 앞 종으로 돌아간다 */
+SW_TEST_CASE( MonsterCollectorGameModeTest, StoneWithTwoBranchesWaitsForAChoiceAndDevolves )
+{
+    constexpr const utf8* kBranchXML = R"(<MonsterCollectorCatalog>
+  <Move id="leafslap" name="Leaf Slap" type="Moss" power="40" accuracy="0" pp="30"/>
+  <Species id="fernling" name="Fernling" types="Moss" stats="50 90 50 50 50 100"><Learn level="1" move="leafslap"/><Evolve to="fernwarden" item="leaf_stone" revertible="true"/><Evolve to="fernbloom" item="leaf_stone" revertible="true"/></Species>
+  <Species id="fernwarden" name="Fernwarden" types="Moss" stats="70 110 70 60 70 100"><Learn level="1" move="leafslap"/></Species>
+  <Species id="fernbloom" name="Fernbloom" types="Moss" stats="60 80 80 80 80 80"><Learn level="1" move="leafslap"/></Species>
+  <Species id="glintbug" name="Glintbug" types="Spark" stats="40 30 30 30 30 30" catchRate="255" baseExp="56"><Learn level="1" move="leafslap"/></Species>
+  <Encounter id="glade" area="glade"><Slot species="glintbug" min="3" max="3" weight="1"/></Encounter>
+</MonsterCollectorCatalog>)";
+
+    const test::ScopedScratchDomain domain;
+    MonsterCollectorGameModeFixture fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain, "_restPosition=\"0,0\" _useRadius=\"1\" _stoneItem=\"leaf_stone\" _stoneCount=\"1\" ", "", kBranchXML ) );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture.beginPlay();
+    SW_REQUIRE_TRUE( fixture._pGameMode->isStarted() );
+
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitUseStone() );
+    SW_EXPECT_EQUAL( 2, fixture._pGameMode->getPendingBranchCount() );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitRest() ); // 고르는 동안 쉼터 명령은 받지 않는다
+    SW_EXPECT_FALSE( fixture._pGameMode->submitEvolve( 2 ) );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitCancelEvolution() );
+    SW_EXPECT_TRUE( fixture._pGameMode->findLead()->_speciesID == hashed_string( "fernling" ) );
+
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitUseStone() ); // 취소한 돌은 남았다
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitEvolve( 1 ) );
+    SW_EXPECT_TRUE( fixture._pGameMode->findLead()->_speciesID == hashed_string( "fernbloom" ) );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitUseStone() ); // 돌이 없다
+
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitDevolve() );
+    SW_EXPECT_TRUE( fixture._pGameMode->findLead()->_speciesID == hashed_string( "fernling" ) );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitDevolve() );
+    fixture._manager.endPlay();
+}
+
 /** @brief [MonsterCollectorGameModeTest] 보이는 야생은 사거리 안에서만 던져 잡고, 등 뒤에서 잡으면 전투 없이 파티에 들어온다 */
 SW_TEST_CASE( MonsterCollectorGameModeTest, ThrowFromBehindCatchesTheVisibleWildMonster )
 {

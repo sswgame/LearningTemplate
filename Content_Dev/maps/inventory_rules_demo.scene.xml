@@ -97,5 +97,18 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<!-- 조준선(ViewCamera 앞)의 전투원 — 표식의 적 태그 대상. -->
+		<entity id="4" name="MarkTarget">
+			<GameObject _schemaVersion="0" _name="MarkTarget" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7310146000000000011" _localPosition="0,1.1,4" _localRotation="0,0,0" _bodyType="Static">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" />
+						</_listShape>
+					</RigidBodyComponent>
+					<AbilitySystemComponent _localID="7310146000000000012" _abilitySetID="InventoryWalker" _healthAttribute="Health" _maxHealthAttribute="MaxHealth" _bShowDamageNumbers="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 	</entities>
 </Scene>

@@ -20,7 +20,7 @@ namespace sw
     {
         struct ScavengerGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "SCGM", 1 }; ///< 1: 가방 슬롯에 강화 단계 · 어빌리티 칸. 옛 판은 읽지 않는다
+            static constexpr FormatDesc kStateFormat{ "SCGM", 2 }; ///< 2: 가방 슬롯에 진화 기록. 옛 판은 읽지 않는다
             static constexpr int32      kPlayer = 0;               ///< 늘 사람이 잡는 승무원(카메라 · 감시 값의 주인)
             /** @brief 축 방향과 이웃 방향이 이만큼은 맞아야 그 이웃으로 본다(내적). */
             static constexpr float32 kNeighborAlignment = 0.5f;

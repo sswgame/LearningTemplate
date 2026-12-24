@@ -87,5 +87,23 @@
 	<Expect watch="Taming.Tamed" target="Summoned" equals="1"/>
 	<Expect watch="Taming.Loyalty" target="Summoned" equals="60"/>
 	<WaitUntil watch="Taming.Driven" target="Summoned" equals="1" timeoutFrames="120"/>
+
+	<!-- ⑺ 진화와 되돌리기(보관한 생물) -->
+	<DevCommand line="taming.store Player Summoned"/>
+	<WaitUntil watch="Object.Exists" target="Summoned" equals="0" timeoutFrames="10"/>
+	<!-- 고기가 없어 거절 -->
+	<DevCommand line="taming.evolve Player 0 dire_wolf" expect="Failed"/>
+	<DevCommand line="cheat.give taming_meat 2"/>
+	<DevCommand line="taming.evolve Player 0 dire_wolf"/>
+	<Expect watch="Inventory.ItemCount" target="Player" key="taming_meat" equals="0"/>
+	<DevCommand line="taming.summon Player 0"/>
+	<Expect watch="Taming.Species" target="Summoned" is="dire_wolf"/>
+	<Expect watch="Taming.Affinity" target="Summoned" equals="25"/>
+	<DevCommand line="taming.store Player Summoned"/>
+	<WaitUntil watch="Object.Exists" target="Summoned" equals="0" timeoutFrames="10"/>
+	<DevCommand line="taming.devolve Player 0"/>
+	<DevCommand line="taming.devolve Player 0" expect="Failed"/>
+	<DevCommand line="taming.summon Player 0"/>
+	<Expect watch="Taming.Species" target="Summoned" is="wolf"/>
 	<Pass/>
 </Scenario>
