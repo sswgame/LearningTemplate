@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  벨모라의 영웅(VelmoraHeroGameModeComponent) — 수집품 · 매복(시야 · 외침 · 시체) · 듣기 · 회수 무기 · 분노 · 동행 제압 · 처형 · 원테이크 카메라 ·
+  분사 · 늘어나는 팔 · 동행 퍼즐 · 작업대 개조 · 현장 제작 · 폭발 통과 파편. 플레이어와 같은 입력 맵 액션만 쓰고 값으로 판정한다(골든 없음).
+  자리: 난롯마을(0,0) → 수집품(-6,6) → 북 (0,11.5). 껍질 병사 셋은 (0,16) · (3,16) · (8,16) 에 서 있다가 첫째는 보고, 둘째는 외침을 듣고, 셋째는 첫째의 시체를 보고 깨어난다.
+  병사는 0.3 m/s 로 다가오므로 처형은 둘째가 닿은 것(Adventure.Health 감소)을 기다려 거리를 맞춘다.
+  실행: ctest -R Scenario.hub · App -scenario=dev/automation/testbed/velmora_hero.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.velmora_hero" fixedDelta="0.0166667" timeoutFrames="4500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="velmora"/>
+	<WaitUntil watch="Adventure.Region" is="hearth" timeoutFrames="120"/>
+	<Expect watch="VelmoraHero.Weapon" is="Held"/>
+	<Expect watch="VelmoraHero.Collected" equals="0"/>
+
+	<!-- 수집품 -->
+	<ActionAxis name="Move" x="-1" holdTime="1"/>
+	<WaitUntil watch="Adventure.PlayerX" near="-6" tolerance="0.15" timeout="2"/>
+	<ActionAxis name="Move" y="1" holdTime="1"/>
+	<WaitUntil watch="VelmoraHero.Collected" equals="1" timeout="2"/>
+	<Expect watch="VelmoraHero.Line" is="반짝이는 걸 찾았네."/>
+	<WaitUntil watch="Adventure.PlayerZ" near="6" tolerance="0.15" timeout="1"/>
+	<ActionAxis name="Move" x="1" holdTime="1"/>
+	<WaitUntil watch="Adventure.PlayerX" near="0" tolerance="0.15" timeout="2"/>
+
+	<!-- 매복: 하나는 보고, 하나는 외침을 듣고 깨어난다. 셋째는 아직 모른다 -->
+	<ActionAxis name="Move" y="1" holdTime="0.9167"/>
+	<WaitUntil watch="Adventure.PlayerZ" near="11.5" tolerance="0.15" timeout="2"/>
+	<WaitUntil watch="VelmoraHero.Calls" equals="1" timeoutFrames="60"/>
+	<Expect watch="Velmora.Alive" equals="3"/>
+	<Expect watch="VelmoraHero.Awake" equals="2"/>
+
+	<!-- 듣기: 누르고 있는 동안 셋이 드러난다 -->
+	<Action name="Velmora.Listen" holdTime="1.5"/>
+	<WaitUntil watch="VelmoraHero.Heard" equals="3" timeoutFrames="80"/>
+	<WaitUntil watch="VelmoraHero.Heard" equals="0" timeoutFrames="120"/>
+
+	<!-- 던지고(가는 길 30) 불러들인다(오는 길 45): 첫째가 쓰러지고 셋째가 그 시체를 본다 -->
+	<Action name="Velmora.Throw"/>
+	<WaitUntil watch="VelmoraHero.Weapon" is="Stuck" timeoutFrames="90"/>
+	<Action name="Velmora.Throw"/>
+	<WaitUntil watch="VelmoraHero.Weapon" is="Held" timeoutFrames="90"/>
+	<Expect watch="VelmoraHero.WeaponHits" equals="2"/>
+	<WaitUntil watch="VelmoraHero.Bodies" equals="1" timeoutFrames="10"/>
+	<Expect watch="Velmora.Alive" equals="2"/>
+
+	<!-- 분노 중 동행이 붙잡은 적을 처형한다: 회복하고, 카메라는 컷 없이 다가간다 -->
+	<WaitUntil watch="Adventure.Health" atMost="11" timeoutFrames="1200"/>
+	<Action name="Velmora.Rage"/>
+	<WaitUntil watch="VelmoraHero.Enraged" equals="1" timeoutFrames="10"/>
+	<Action name="Velmora.Assist"/>
+	<WaitUntil watch="VelmoraHero.Line" is="내가 붙잡을게!" timeoutFrames="10"/>
+	<Action name="Velmora.Finish"/>
+	<WaitUntil watch="VelmoraHero.Finishers" equals="1" timeoutFrames="10"/>
+	<Expect watch="Adventure.Health" equals="12"/>
+	<Expect watch="Velmora.Alive" equals="1"/>
+	<WaitUntil watch="CameraDirector.ActivePreset" target="GameCamera" is="finisher" timeoutFrames="10"/>
+	<Expect watch="CameraDirector.BlendWeight" target="GameCamera" atMost="0.9"/> <!-- 컷이면 1 이다 -->
+	<WaitUntil watch="CameraDirector.ActivePreset" target="GameCamera" is="follow" timeoutFrames="180"/>
+
+	<!-- 분사: 누르는 동안 뜨고 놓으면 내려온다 -->
+	<Action name="Velmora.GadgetSwap"/>
+	<WaitUntil watch="VelmoraHero.Gadget" is="Jet" timeoutFrames="10"/>
+	<Action name="Velmora.GadgetHold" holdTime="1"/>
+	<WaitUntil watch="VelmoraHero.Height" atLeast="2" timeoutFrames="90"/>
+	<WaitUntil watch="VelmoraHero.Height" atMost="0.01" timeoutFrames="180"/>
+
+	<!-- 늘어나는 팔, 남은 적은 회수 무기로 -->
+	<Action name="Velmora.GadgetSwap"/>
+	<WaitUntil watch="VelmoraHero.Gadget" is="ExtendArm" timeoutFrames="10"/>
+	<Action name="Velmora.Gadget"/>
+	<WaitUntil watch="VelmoraHero.Punches" equals="1" timeoutFrames="10"/>
+	<Action name="Velmora.Throw"/>
+	<WaitUntil watch="VelmoraHero.Weapon" is="Stuck" timeoutFrames="90"/>
+	<Action name="Velmora.Throw"/>
+	<WaitUntil watch="Velmora.Phase" is="Explore" timeoutFrames="180"/>
+	<Expect watch="Session.Flag" key="velmora.cleared.duskhollow" atLeast="1"/>
+	<WaitUntil watch="VelmoraHero.Weapon" is="Held" timeoutFrames="90"/>
+	<Expect watch="Inventory.ItemCount" target="PlayerController" key="iron_shard" equals="3"/>
+
+	<!-- 싸움이 없으면 동행이 레버를 맡는다 -->
+	<ActionAxis name="Move" x="1" holdTime="0.5"/>
+	<WaitUntil watch="Adventure.PlayerX" near="3" tolerance="0.15" timeout="1.5"/>
+	<Action name="Velmora.Assist"/>
+	<WaitUntil watch="Session.Flag" key="velmora.hero.lever" atLeast="1" timeoutFrames="240"/>
+	<Expect watch="Session.Money" equals="15"/>
+
+	<!-- 작업대에서 개조(파편 2) 뒤 현장 제작(파편 1) -->
+	<ActionAxis name="Move" x="-1" holdTime="1.5"/>
+	<WaitUntil watch="Adventure.PlayerX" near="-6" tolerance="0.15" timeout="2.5"/>
+	<Action name="Velmora.Craft"/>
+	<WaitUntil watch="VelmoraHero.Mods" equals="1" timeoutFrames="150"/>
+	<Action name="Velmora.Craft"/>
+	<WaitUntil watch="VelmoraHero.Crafted" equals="1" timeoutFrames="10"/>
+	<Expect watch="Inventory.ItemCount" target="PlayerController" key="iron_shard" equals="0"/>
+	<Expect watch="Inventory.ItemCount" target="PlayerController" key="potion_health" equals="1"/>
+
+	<!-- 폭발 통: 북쪽을 보고 던지면 파편이 흩어진다 -->
+	<Expect watch="Object.DistanceTo" target="Scrap00" key="Barrel" atMost="1.6"/>
+	<ActionAxis name="Move" x="-1" holdTime="0.3333"/>
+	<WaitUntil watch="Adventure.PlayerX" near="-8" tolerance="0.15" timeout="1"/>
+	<ActionAxis name="Move" y="1" holdTime="0.0833"/>
+	<WaitUntil watch="Adventure.PlayerZ" near="12" tolerance="0.15" timeout="1"/>
+	<Action name="Velmora.Throw"/>
+	<WaitUntil watch="Object.Property" target="Barrel" key="ExplosiveBarrelComponent._bExploded" equals="1" timeoutFrames="90"/>
+	<WaitUntil watch="Object.DistanceTo" target="Scrap00" key="Barrel" atLeast="2.5" timeoutFrames="180"/>
+	<Action name="Velmora.Throw"/>
+	<WaitUntil watch="VelmoraHero.Weapon" is="Held" timeoutFrames="90"/>
+
+	<!-- 골짜기 끝의 수집품 -->
+	<ActionAxis name="Move" y="1" holdTime="2.3333"/>
+	<WaitUntil watch="VelmoraHero.Collected" equals="2" timeout="3.5"/>
+	<WaitUntil watch="Session.Money" equals="45" timeoutFrames="10"/> <!-- 모두 모은 보상 30 -->
+	<Pass/>
+</Scenario>

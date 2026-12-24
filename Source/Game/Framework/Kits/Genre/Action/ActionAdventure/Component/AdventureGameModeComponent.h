@@ -115,6 +115,8 @@ namespace sw
         void announceBoss();
         /** @brief 4분의 1 하트 단위 피해입니다. 이번에 쓰러졌으면 true 이고, 전투를 닫고 일어설 지역의 자리에서 일어서 있습니다. */
         [[nodiscard]] bool applyPlayerDamage( int32 quarters );
+        /** @brief 4분의 1 하트 단위로 회복합니다(처형 회복). 가득 찬 몫은 버립니다. */
+        void healPlayer( int32 quarters ) { (void)_campaign.getVitals().heal( quarters ); }
         /** @brief 열린 전투를 깼습니다. 클리어 깃발 · 퀘스트(`Clear` · `Defeat`)를 알리고 그 보상까지 준 뒤 게이트를 엽니다. 열린 전투가 없으면 아무것도 하지 않습니다. */
         void finishEncounter();
         /** @brief 깨지 않고 열린 전투를 닫습니다(전투 지역이 다시 읽은 표에서 빠진 때). 다시 들어서면 다시 기다린다. */
