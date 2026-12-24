@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Ray.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Data/Asset/AssetManager.h"
@@ -15,6 +16,7 @@
 #include "Engine/Rendering/Visual/2D/SpriteRenderUtil.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
+#include "Engine/UI/Animation/UIAnimatedProperty.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Render/UICanvasPaintState.h"
@@ -24,6 +26,7 @@
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/World/UIWidgetComponentSubsystem.h"
 #include "Engine/UI/World/WorldWidgetHit.h"
+#include "Engine/World/Object/Component/AnimatedValue.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -66,6 +69,37 @@ namespace sw
                 {
                     clearNames( *child );
                 }
+            }
+
+            static constexpr string_view kContentPrefix = "content";
+
+            /** @brief @p widget 과 그 아래에서 이름이 @p name 인 위젯입니다. */
+            static Widget* findByName( Widget& widget, const hashed_string& name )
+            {
+                if ( widget.getName() == name )
+                    return &widget;
+                for ( const unique_ptr<Widget>& child : widget.getChildren() )
+                {
+                    if ( Widget* pFound = findByName( *child, name ) )
+                        return pFound;
+                }
+                return nullptr;
+            }
+
+            /** @brief `content[/<이름>].<프로퍼티>` 의 위젯과 실수 프로퍼티를 찾습니다. 섞을 수 없는(글 · 정수) 프로퍼티면 nullptr 입니다. */
+            static Widget* findContentProperty( Widget* pContent, const string_view path, UIAnimatedProperty& outProperty )
+            {
+                const size_t dot = path.find( '.' );
+                if ( pContent == nullptr || dot == string_view::npos )
+                    return nullptr;
+                const string_view target  = path.substr( 0, dot ).substr( kContentPrefix.size() );
+                Widget*           pWidget = pContent;
+                if ( target.empty() == false )
+                    pWidget = target.front() == '/' ? findByName( *pContent, hashed_string( target.substr( 1 ) ) ) : nullptr;
+                if ( pWidget == nullptr || pWidget->getTypeInfo() == nullptr )
+                    return nullptr;
+                const expected<void> resolved = UIAnimatedProperty::resolve( *pWidget->getTypeInfo(), path.substr( dot + 1 ), outProperty );
+                return resolved.has_value() && outProperty._componentCount > 0 ? pWidget : nullptr;
             }
 
             /**
@@ -208,6 +242,40 @@ namespace sw
         if ( _worldTree != nullptr )
             return _worldTree->getRoot();
         return _pUIService != nullptr ? _pUIService->findScreenMarker( _markerWidget ) : nullptr;
+    }
+
+    bool WidgetComponent::readAnimatedValue( const string_view path, AnimatedValue& outValue ) const
+    {
+        if ( StringUtil::startsWith( path, WidgetComponentInternal::kContentPrefix ) == false )
+            return SceneComponent::readAnimatedValue( path, outValue );
+        UIAnimatedProperty property;
+        const Widget*      pWidget = WidgetComponentInternal::findContentProperty( getContent(), path, property );
+        if ( pWidget == nullptr )
+            return false;
+        const UIAnimatedValue value = property.readValue( *pWidget );
+        outValue                    = AnimatedValue{};
+        for ( uint32 index = 0; index < property._componentCount; ++index )
+        {
+            outValue._arrChannel[index] = static_cast<float64>( value._arrComponent[index] );
+        }
+        outValue._channelCount = property._componentCount;
+        return true;
+    }
+
+    bool WidgetComponent::writeAnimatedValue( const string_view path, const AnimatedValue& value )
+    {
+        if ( StringUtil::startsWith( path, WidgetComponentInternal::kContentPrefix ) == false )
+            return SceneComponent::writeAnimatedValue( path, value );
+        UIAnimatedProperty property;
+        Widget*            pWidget = WidgetComponentInternal::findContentProperty( getContent(), path, property );
+        if ( pWidget == nullptr )
+            return false;
+        UIAnimatedValue widgetValue = property.readValue( *pWidget );
+        for ( uint32 index = 0; index < property._componentCount && index < value._channelCount; ++index )
+        {
+            widgetValue._arrComponent[index] = static_cast<float32>( value._arrChannel[index] );
+        }
+        return property.writeValue( *pWidget, widgetValue );
     }
 
     void WidgetComponent::setScaleWithDistance( bool bScale, float32 referenceDistance )

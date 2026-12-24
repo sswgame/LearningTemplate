@@ -25,6 +25,7 @@
 
 namespace sw
 {
+    struct AnimatedValue;
     class GameObject;
     class GameObjectManager;
     struct InstanceCustomData;
@@ -120,6 +121,9 @@ namespace sw
          * @details 값을 얹는 쪽(외형 · 얼굴 주름 · 벨트 흐름)이 모두 이 하나를 나눠 쓴다. 게임 스레드에서 부릅니다.
          */
         MaterialInstance* getOrCreateMaterialInstance();
+        /** @brief `material.<파라미터>` 는 머티리얼 인스턴스의 실수 파라미터입니다(덮어쓰지 않던 값은 `_bUnset`). 그 밖은 리플렉션 경로입니다. */
+        [[nodiscard]] bool readAnimatedValue( string_view path, AnimatedValue& outValue ) const override;
+        bool               writeAnimatedValue( string_view path, const AnimatedValue& value ) override;
         /** @brief 원시 머티리얼 인스턴스 포인터를 반환합니다. */
         MaterialInstance* getRawMaterialInstance() const { return _materialInstance.get(); }
 

@@ -23,6 +23,7 @@
 
 namespace sw
 {
+    struct AnimatedValue;
     struct VFXEffectDef;
     struct GPULight;
 
@@ -121,6 +122,9 @@ namespace sw
          * @return 효과에 없는 이름이면 오류를 남기고 false 이고 값을 남기지 않습니다.
          */
         bool setUserParameter( string_view name, const float4& value );
+        /** @brief `parameter.<이름>` 은 사용자 파라미터(성분 4)입니다(덮어쓰지 않던 값은 `_bUnset`). 그 밖은 리플렉션 경로입니다. */
+        [[nodiscard]] bool readAnimatedValue( string_view path, AnimatedValue& outValue ) const override;
+        bool               writeAnimatedValue( string_view path, const AnimatedValue& value ) override;
         /** @brief 재생 중이면 true 입니다. */
         bool isPlaying() const { return _bPlaying; }
         /**

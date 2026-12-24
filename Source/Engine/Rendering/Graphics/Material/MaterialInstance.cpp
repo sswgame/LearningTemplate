@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
@@ -26,6 +27,26 @@ namespace sw
     {
         struct MaterialInstanceInternal
         {
+            /** @brief 실수 칸의 성분 수입니다. 실수가 아니면 0 입니다. */
+            static uint32 getFloatComponentCount( MaterialPropertyKind type )
+            {
+                switch ( type )
+                {
+                    case MaterialPropertyKind::Float:
+                    case MaterialPropertyKind::Range:
+                        return 1;
+                    case MaterialPropertyKind::Float2:
+                        return 2;
+                    case MaterialPropertyKind::Float3:
+                        return 3;
+                    case MaterialPropertyKind::Float4:
+                    case MaterialPropertyKind::Color:
+                        return 4;
+                    default:
+                        return 0;
+                }
+            }
+
             /**
              * @brief 부모의 매개변수 모양(셰이더 타입)이 쓰려는 값의 모양과 맞는지 봅니다. 어긋나면 로그 id 와 함께 false 입니다.
              * @details float4 글("0.5 0 0 0")을 스칼라(Float/Range)에 쓰면 패킹이 못 읽는 글로 거절한다. 부모에 없는 이름은 다른 변형이 쓸 수 있어 통과시킨다.
@@ -531,6 +552,61 @@ namespace sw
             pSwitch->_bEnabled = keywordOverride.second ? 1 : 0;
         }
         return permutations;
+    }
+
+    uint32 MaterialInstance::readFloatParameter( const Material& parent, const MaterialInstance* pInstance, hashed_string name, float4& outValue, bool& outOverridden )
+    {
+        outValue                      = float4{ 0.0f, 0.0f, 0.0f, 0.0f };
+        outOverridden                 = false;
+        const MaterialProperty* pProp = parent.findProperty( name );
+        const uint32            count = pProp != nullptr ? MaterialInstanceInternal::getFloatComponentCount( pProp->_type ) : 0;
+        if ( count == 0 )
+            return 0;
+        const ValueOverride* pOverride = pInstance != nullptr ? pInstance->findValueOverride( name ) : nullptr;
+        outOverridden                  = pOverride != nullptr;
+        float32 arrValue[4]{};
+        if ( pOverride != nullptr && pOverride->_kind != ValueKind::Text )
+        {
+            Memory::copy( arrValue, pOverride->_arrValue, sizeof( arrValue ) );
+        }
+        else
+        {
+            const string&     parentText = pProp->_value.empty() == false ? pProp->_value : pProp->_defaultValue;
+            const string_view text       = pOverride != nullptr ? string_view{ pOverride->_text } : string_view{ parentText };
+            StringSplitParams params{};
+            params._bDropEmpty = true;
+            size_t      cursor = 0;
+            string_view token;
+            for ( uint32 index = 0; index < count && StringUtil::takeToken( text, cursor, " ,", params, token ); ++index )
+            {
+                if ( StringUtil::parseFloat( token, arrValue[index] ) == false )
+                    return 0;
+            }
+        }
+        outValue = float4{ arrValue[0], arrValue[1], arrValue[2], arrValue[3] };
+        return count;
+    }
+
+    void MaterialInstance::writeFloatParameter( hashed_string name, const float4& value, uint32 count )
+    {
+        const ValueOverride* pOverride = findValueOverride( name );
+        if ( count == 1 )
+            setScalarParameter( name, value._x );
+        else if ( pOverride != nullptr && pOverride->_kind == ValueKind::LinearColor )
+            setLinearColorParameter( name, value );
+        else
+            setVectorParameter( name, value );
+    }
+
+    void MaterialInstance::clearParameter( hashed_string name )
+    {
+        ValueOverride* pOverride = findValueOverride( name );
+        if ( pOverride == nullptr )
+            return;
+        VectorUtil::removeIf( _listValueOverride, [name]( const ValueOverride& valueOverride )
+        { return valueOverride._name == name; } );
+        _bRebuildAll = SW_TRUE; // 지운 칸의 바이트는 통째로 다시 지어야 부모 값이 된다
+        markRenderDirty();
     }
 
     bool MaterialInstance::getParameter( hashed_string name, string& outValue ) const

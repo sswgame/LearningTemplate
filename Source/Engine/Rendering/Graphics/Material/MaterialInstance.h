@@ -110,6 +110,17 @@ namespace sw
          */
         void setTextureParameter( hashed_string name, string_view textureAssetPath );
 
+        /**
+         * @brief 실수 파라미터(Float ~ Float4 · Range · Color)의 지금 값입니다(게임 스레드). 덮어쓰기가 없으면 부모 값입니다.
+         * @param pInstance 아직 인스턴스가 없으면 nullptr 입니다 — 읽기만으로 인스턴스를 만들지 않는다.
+         * @return 성분 수입니다. 부모에 그런 실수 칸이 없으면 0 입니다.
+         */
+        [[nodiscard]] static uint32 readFloatParameter( const Material& parent, const MaterialInstance* pInstance, hashed_string name, float4& outValue, bool& outOverridden );
+        /** @brief `readFloatParameter` 의 짝입니다. 스칼라 칸이면 스칼라, 아니면 벡터(선형 색으로 덮어 둔 칸은 선형 색)로 덮어씁니다. */
+        void writeFloatParameter( hashed_string name, const float4& value, uint32 count );
+        /** @brief 값 덮어쓰기 하나를 지워 부모 값으로 돌립니다. 없으면 아무것도 하지 않습니다. */
+        void clearParameter( hashed_string name );
+
         /** @brief 부모 머티리얼을 반환합니다. */
         Material* getParent() const { return _pParentMaterial; }
         /** @brief 이름으로 찾은 파라미터 텍스트를 읽습니다. */
