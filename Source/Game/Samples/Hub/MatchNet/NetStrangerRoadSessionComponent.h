@@ -98,7 +98,7 @@ namespace sw
         explicit NetStrangerRoadSessionComponent( GameObject& owner );
         ~NetStrangerRoadSessionComponent() override = default;
 
-        /** @brief 짝에게 신호를 냅니다(클라이언트). shortcut: 입력 키 · HUD 는 없고 개발 명령만 부른다, 플레이 UI 를 만들 때 잇는다. */
+        /** @brief 짝에게 신호를 냅니다(클라이언트). 플레이 입력은 `Client/StrangerRoadViewComponent` 가 부르고, 개발 명령은 테스트용이다. */
         FUNCTION( DevCommand = "stranger.ping", Tooltip = "Sends a ping to the paired stranger (client)" )
         bool ping();
 

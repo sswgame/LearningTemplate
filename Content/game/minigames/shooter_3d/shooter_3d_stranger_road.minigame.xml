@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   낯선 플레이어 동행 — 줄을 선 두 사람이 전용 서버(서버 종류 road)에서 만나 적 없는 아레나를 걷는다. 서버가 가까운 둘을 짝지어 동행 에너지를 채우고 신호(ping)를 옮긴다. 이름 · 계정은 서로에게 보내지 않는다.
-  허브 입구는 없다. `py -3 -m Scripts online-service-session stranger_road` 가 본다(automation/testbed/net_pair/stranger_first · stranger_second).
+  허브 입구는 자리 62 이다(automation/hub/hub_portals, 매치형이라 로그인해야 들어간다). `py -3 -m Scripts online-service-session stranger_road` 가 두 사람의 동행을 본다(automation/testbed/net_pair/stranger_first · stranger_second).
 -->
-<Minigame name="shooter3d_stranger_road" map="guid:c95490976ab84440846523bc6a225ec5" entry="SceneSwitch" saveAllowed="false" matchMode="stranger_duo" matchBoard="stranger_road_kills" matchScore="kills" inputContexts="Movement,Traversal,Look,Camera,CameraOrbit,Shooter"/>
+<Minigame name="shooter3d_stranger_road" map="guid:c95490976ab84440846523bc6a225ec5" entry="SceneSwitch" portalSlot="62" saveAllowed="false" matchMode="stranger_duo" matchBoard="stranger_road_kills" matchScore="kills" inputContexts="Movement,Traversal,Look,Camera,CameraOrbit,Shooter"/>

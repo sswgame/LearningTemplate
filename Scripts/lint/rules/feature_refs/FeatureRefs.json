@@ -23,7 +23,8 @@
         "replay.diff": "시나리오는 단계 ExpectReplayHashes 를 쓴다. 이 명령은 손으로 두 기록을 견주는 길이다",
         "renderdoc.capture":"RenderDoc 이 붙은 실행에서만 뜻이 있다",
         "renderdoc.ui": "RenderDoc 이 붙은 실행에서만 뜻이 있다",
-        "scene.leakcurve": "씬을 여러 번 다시 읽는 측정 - 체인 시간을 크게 늘리고 씬을 바꾼다"
+        "scene.leakcurve": "씬을 여러 번 다시 읽는 측정 - 체인 시간을 크게 늘리고 씬을 바꾼다",
+        "stranger.ping": "입력 없이 신호를 내는 손 테스트용 - 시나리오는 플레이 입력 `Stranger.Ping`(키 · 패드)을 누른다"
     },
     "_logIDs": {}
 }

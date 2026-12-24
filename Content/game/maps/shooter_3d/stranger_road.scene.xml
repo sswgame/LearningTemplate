@@ -20,6 +20,8 @@
 					<NetStrangerRoadSessionComponent _localID="7310150000000000201">
 						<_rules _pairRange="30" _warmRange="3" _energyMax="100" _warmPerSecond="20" _pingBonus="10" />
 					</NetStrangerRoadSessionComponent>
+					<HUDControllerComponent _localID="7310150000000000202" _documentPath="guid:ec9be13ac9e941948218cde6226e3e82" />
+					<StrangerRoadViewComponent _localID="7310150000000000203" _pingAction="Stranger.Ping" />
 				</_listComponent>
 			</GameObject>
 		</entity>
