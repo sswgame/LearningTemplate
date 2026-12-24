@@ -196,9 +196,7 @@ namespace sw
         optional<int32> findToday() const;
         /** @brief 조종자 파티의 일원을 보고 지금 사는 입주 NPC 를 셈합니다. */
         void computeResidents( vector<const HousingResidentDef*>& outListResident ) const;
-        bool isBed( uint32 placementID ) const;
-        /** @brief 쉰 몫의 호감(`restAffinity`)을 사는 NPC 모두에게 더합니다. */
-        void shareRestWithResidents();
+
         /** @brief 가구 일의 결과를 남기고 뷰 맞추기를 잡습니다. */
         HousingUseResult finishUse( HousingUseResult result );
 

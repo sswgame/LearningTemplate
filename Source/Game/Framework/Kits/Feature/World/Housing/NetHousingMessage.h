@@ -121,7 +121,7 @@ namespace sw
     /** @brief 하우징 키트의 메시지 표입니다. 종류 · 마스크 · 와이어 버전은 표에서 나온다(`NetMessageTable`). */
     struct NetHousingMessage
     {
-        /** @brief 클라이언트 → 서버. 편집 요청 — 요청 번호(varuint) · 부지 id 해시(varuint) · 종류(3 비트) · 종류마다의 날 값. */
+        /** @brief 클라이언트 → 서버. 편집 요청 — 요청 번호(varuint) · 부지 id 해시(varuint) · 종류(4 비트) · 종류마다의 날 값. */
         using Edit = NetLimitedMessageDesc<NetMessageDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, 1>, NetRequestLimit::kBurst>; ///< 변환을 칸 선언(`HousingTransformNetState`)으로 쓴다
         /** @brief 서버 → 요청한 클라이언트. 판정(`HousingReplyBody`). */
         using Reply = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, HousingReplyBody>;
@@ -147,7 +147,7 @@ namespace sw
         static constexpr int32 kMaxSnapshotBytes   = static_cast<int32>( 4 * constant::memory::kBytesPerMegabyte ); ///< 부지 상태 하나의 상한(64 x 64 칸 · 8 층을 꽉 채워도 들어간다). 넘는 전체 크기는 깨진 메시지다
     };
 
-    /** @brief 편집 요청의 종류입니다. 값은 와이어 형식(`Edit` 의 3 비트)이라 바꾸면 `Edit` 의 본문 판을 올린다. */
+    /** @brief 편집 요청의 종류입니다. 값은 와이어 형식(`Edit` 의 4 비트)이라 바꾸면 `Edit` 의 본문 판을 올린다. */
     enum class HousingEditOp : uint8
     {
         Claim = 0, ///< 주인 없는 부지를 차지한다

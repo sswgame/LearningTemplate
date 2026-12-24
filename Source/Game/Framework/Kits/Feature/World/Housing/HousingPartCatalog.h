@@ -162,7 +162,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _restDecorPerDay{ 10 }; ///< 방 꾸밈 점수 이만큼마다 휴식 날 수가 하루 는다
         PROPERTY( Min = 0 )
-        int32 _restAffinity{ 0 }; ///< 쉴 때마다 입주 NPC 의 호감에 더하는 값(한 지붕 아래서 지낸 몫)
+        int32 _restAffinity{ 0 }; ///< 휴식 버프: 쉰 몫이 남은 동안 입주 NPC 와의 활동에 더하는 호감
     };
 } // namespace sw
 

@@ -233,17 +233,7 @@ namespace sw
                              _settings._plotID.c_str() );
             return finishUse( HousingUseResult::Refused );
         }
-        const HousingUseResult result = _furnitureState.use( _layout, placementID, *today );
-        if ( result == HousingUseResult::Ok && isBed( placementID ) )
-            shareRestWithResidents();
-        return finishUse( result );
-    }
-
-    bool HousingPlotComponent::isBed( uint32 placementID ) const
-    {
-        const HousingPlacement* pPlacement = _layout.findPlacement( placementID );
-        const HousingPartDef*   pPart      = pPlacement != nullptr ? _pCatalog->findPart( pPlacement->_partID ) : nullptr;
-        return pPart != nullptr && pPart->_function == HousingFurnitureFunction::Bed;
+        return finishUse( _furnitureState.use( _layout, placementID, *today ) );
     }
 
     void HousingPlotComponent::computeResidents( vector<const HousingResidentDef*>& outListResident ) const
@@ -258,21 +248,6 @@ namespace sw
             }
         }
         _layout.computeResidents( listPetID, outListResident );
-    }
-
-    void HousingPlotComponent::shareRestWithResidents()
-    {
-        ReputationComponent* pReputation = findOnPlayerState<ReputationComponent>();
-        const int32          affinity    = _pCatalog->getRoot()._restAffinity;
-        const bool           bCanShare   = pReputation != nullptr && pReputation->isOpen();
-        if ( affinity == 0 || bCanShare == false )
-            return;
-        vector<const HousingResidentDef*> listResident;
-        computeResidents( listResident );
-        for ( const HousingResidentDef* pResident : listResident )
-        {
-            (void)pReputation->requireReputation().changeValue( pResident->_id, affinity ); // 범위에 잘린 양은 쓰지 않는다
-        }
     }
 
     HousingUseResult HousingPlotComponent::visitResident( const hashed_string& residentID, const hashed_string& activityID, const hashed_string& giftItemID )
@@ -304,6 +279,9 @@ namespace sw
                 return finishUse( HousingUseResult::Refused );
         }
         (void)reputation.perform( residentID, activityID, *today, giftItemID ); // 위에서 Ok 를 확인했다
+        const int32 restBonus = getRestedDays() > 0 ? _pCatalog->getRoot()._restAffinity : 0;
+        if ( restBonus != 0 )
+            (void)reputation.changeValue( residentID, restBonus ); // 범위에 잘린 양은 쓰지 않는다
         PartyComponent* pParty    = findOnPlayerState<PartyComponent>();
         const bool      bJoinable = pResident->_bCompanion && pParty != nullptr;
         if ( bJoinable && pParty->findMember( residentID ) == nullptr )

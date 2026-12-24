@@ -240,6 +240,21 @@
 							<MeadowBuildStep _partID="table" _position="2,0.5" _level="0" _yaw="0" />
 						</_listStep>
 					</MeadowHomeGameModeComponent>
+					<MeadowHomeInputComponent _localID="7311429580164239917" _componentName="MeadowHomeInputComponent" _bActive="true">
+						<_listAction>
+							<MeadowHomeAction _action="Housing.Claim" _command="Claim" />
+							<MeadowHomeAction _action="Housing.Expand" _command="Expand" />
+							<MeadowHomeAction _action="Housing.Open" _command="ToggleVisit" />
+							<MeadowHomeAction _action="Housing.Light" _command="Use" _part="lamp" />
+							<MeadowHomeAction _action="Housing.Sit" _command="Use" _part="chair" />
+							<MeadowHomeAction _action="Housing.Rest" _command="Use" _part="bed" />
+							<MeadowHomeAction _action="Housing.Deposit" _command="Deposit" _part="chest" _item="wood_log" />
+							<MeadowHomeAction _action="Housing.Withdraw" _command="Withdraw" _part="chest" _item="wood_log" />
+							<MeadowHomeAction _action="Housing.Craft" _command="Craft" _part="workbench" _targetID="wood_plank" />
+							<MeadowHomeAction _action="Housing.Talk" _command="Resident" _targetID="resident.willow" _activity="talk" />
+							<MeadowHomeAction _action="Housing.Gift" _command="Resident" _targetID="resident.willow" _activity="gift" _item="herb_wild" />
+						</_listAction>
+					</MeadowHomeInputComponent>
 					<HousingNetSessionComponent _localID="9837538470771312631" _componentName="HousingNetSessionComponent" _bActive="true" _maxRequestsPerTick="8" />
 					<!-- 마을 어른 새싹 — 육성 계승의 상대(raise.inherit) -->
 					<RaisingComponent _localID="6630914582207734519" _componentName="RaisingComponent" _bActive="true" />

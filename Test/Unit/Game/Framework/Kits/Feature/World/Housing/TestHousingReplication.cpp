@@ -240,7 +240,7 @@ SW_TEST_CASE( HousingReplicationTest, ClientKnowsItsServerIsLost )
  */
 SW_TEST_CASE( HousingReplicationTest, VisitsAreCountedOncePerGuestAndReplicated )
 {
-    HousingNetRig rig;
+    HousingNetRig rig( 100 );
     rig.connect();
     rig.connect();
     rig.send( 0, HousingNetRig::makeOp( HousingEditOp::Claim ) );
@@ -262,8 +262,7 @@ SW_TEST_CASE( HousingReplicationTest, VisitsAreCountedOncePerGuestAndReplicated 
     SW_EXPECT_TRUE( rig._listClient[1]->_pPlot->_layout.isOpenToVisitors() );
     SW_EXPECT_EQUAL( 1, rig._listClient[1]->_pPlot->_layout.getVisitCount() );
     rig.disconnect( 0 ); // 세션 주인이 나가면 닫힌다
-    rig._listClient[0]->_peers.takeSent();
-    rig._server.update( vector<HousingNetPlotRef>{ rig._pServerPlot->makeNetPlot() } );
+    rig.update();
     SW_EXPECT_FALSE( rig._pServerPlot->_layout.isOpenToVisitors() );
 }
 

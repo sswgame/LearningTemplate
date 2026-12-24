@@ -69,6 +69,8 @@ namespace sw
                     outValue.setNumber( pPlot->getLayout().getPlacements().size() );
                 else if ( key == "ViewCount" )
                     outValue.setNumber( pPlot->getViewCount() );
+                else if ( key == "VisitCount" )
+                    outValue.setNumber( pPlot->getVisitCount() );
                 else if ( key == "Funds" )
                     outValue.setNumber( pPlot->getFunds() );
                 else if ( key == "Owned" )
