@@ -71,6 +71,7 @@ namespace sw
 
     private:
         bool hasWorldAuthority() const;
+        FUNCTION( DevOnly )
         void mirrorFlags();
 
     private:

@@ -9,11 +9,15 @@
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/Condition/IGameFlagsOwner.h"
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 namespace sw
 {
@@ -93,6 +97,28 @@ SW_TEST_CASE( GameStateOpenTest, SecondOpenFlagsOwnerIsAnError )
     SW_EXPECT_NULL( IGameFlagsOwner::findOpen( &manager ) );
     SW_REQUIRE_TRUE( pLevel->removeComponent( pLoose ) );
     SW_EXPECT_TRUE( IGameFlagsOwner::findOpen( &manager ) == &pScene->getFlags() );
+}
+
+/** @brief [GameStateOpenTest] `_flag` 를 적은 콘텐츠 규칙의 적용 값은 월드 플래그가 되어 조건식이 읽고, 값이 바뀌면 따라간다 */
+SW_TEST_CASE( GameStateOpenTest, ContentRuleFlagMirrorsIntoWorldFlags )
+{
+    GameObjectManager         manager;
+    GameStateComponent* const pState = manager.createGameObject( hashed_string( "Town" ) )->addComponent<GameStateComponent>();
+    SW_REQUIRE_NOT_NULL( pState );
+    SW_REQUIRE_TRUE( pState->initialize( GameStateDesc{} ) == GameStateInitResult::Fresh );
+    ContentRulesComponent* const pRules = manager.createGameObject( hashed_string( "Rules" ) )->addComponent<ContentRulesComponent>();
+    SW_REQUIRE_NOT_NULL( pRules );
+    ContentRuleDef rule;
+    rule._id           = hashed_string( "mirrored" );
+    rule._defaultValue = 1;
+    rule._flag         = test::declareTestFlag( "rules.mirrored" );
+    test::ReflectedFieldRead::edit<vector<ContentRuleDef>>( *pRules, "_listRule" ).push_back( rule );
+
+    test::ReflectedMethod<void()>::call( *pRules, "mirrorFlags" );
+    SW_EXPECT_EQUAL( 1, pState->getFlags().getFlag( rule._flag ) );
+    SW_EXPECT_TRUE( pRules->setRule( rule._id, 0 ) );
+    test::ReflectedMethod<void()>::call( *pRules, "mirrorFlags" );
+    SW_EXPECT_EQUAL( 0, pState->getFlags().getFlag( rule._flag ) );
 }
 
 SW_TEST_FILE_END()

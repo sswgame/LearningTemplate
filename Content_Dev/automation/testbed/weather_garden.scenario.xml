@@ -14,6 +14,7 @@
 	<!-- 콘텐츠 규칙: 시각 · 날씨를 붙든다. 6 시에서 240 프레임(게임 4 분) 흘러도 시계가 그대로다. 날씨는 아래 치트가 바꾸니 끝까지 붙든다 -->
 	<DevCommand line="exec Rules setRule world.timeCycle 0"/>
 	<DevCommand line="exec Rules setRule world.weatherCycle 0"/>
+	<Expect watch="ContentRules.Value" target="Rules" key="world.weatherCycle" equals="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<AdvanceSimulation frames="240"/>
 	<Expect watch="Clock.Hour" atMost="6.03"/>

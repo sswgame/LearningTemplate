@@ -17,6 +17,10 @@
 	<Launch variable="gv_firstScene" value="game/maps/hub/hub.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 
+	<!-- 게임 설정 스키마의 덮기(hub.settings.xml 의 Override): 엔진은 110 도까지 받지만 마을은 100 도로 맞춘다 -->
+	<DevCommand line="settings.apply gameplay.fieldOfView=110"/>
+	<Expect watch="GlobalVariable.Value" key="gv_cameraFieldOfView" near="100" tolerance="0.001"/>
+
 	<!-- ① 마을 — 미니게임 없음 -->
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<Expect watch="Minigame.Active" is="none"/>

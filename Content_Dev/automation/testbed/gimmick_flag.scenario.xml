@@ -12,5 +12,9 @@
 	<WaitUntil watch="Session.Flag" key="showcase.flip" equals="0" timeoutFrames="240"/>
 	<WaitUntil watch="Session.Flag" key="showcase.flip" equals="1" timeoutFrames="240"/>
 	<ExpectLog id="GimmickComponent.FlagOwnerMissing" count="0"/>
+	<!-- 콘텐츠 규칙 showcase.rule 의 `_flag`: 값이 바뀌면 월드 플래그가 따라간다 -->
+	<WaitUntil watch="Session.Flag" key="showcase.rule" equals="1" timeoutFrames="60"/>
+	<DevCommand line="exec ShowcaseLogic setRule showcase.rule 0"/>
+	<WaitUntil watch="Session.Flag" key="showcase.rule" equals="0" timeoutFrames="60"/>
 	<Pass/>
 </Scenario>
