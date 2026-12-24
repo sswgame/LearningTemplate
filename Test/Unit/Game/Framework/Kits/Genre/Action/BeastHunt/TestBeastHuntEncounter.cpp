@@ -24,8 +24,8 @@ namespace
         <Table id="capture" rolls="1"><Entry item="scale" weight="1"/></Table>
     </LootCatalog>)";
 
-    /** @brief 괴물 하나짜리 수렵 데이터입니다. @p rival 은 `<Rival>` 원소, @p extra 는 괴물에 더하는 원소입니다(없으면 빈 글). */
-    string makeHuntXML( const utf8* rival, int32 faints, float32 attackDamage, const utf8* extra )
+    /** @brief 괴물 하나짜리 수렵 데이터입니다. @p rival 은 `<Rival>` 원소, @p extra 는 괴물에 더하는 원소, @p catalogExtra 는 카탈로그에 더하는 원소입니다(없으면 빈 글). */
+    string makeHuntXML( const utf8* rival, int32 faints, float32 attackDamage, const utf8* extra, const utf8* catalogExtra )
     {
         StringBuilder<constant::buffer::kMax4096> xml;
         xml.appendFormat( "<BeastHuntCatalog faints=\"%#\" maxAllies=\"3\">", faints );
@@ -52,7 +52,7 @@ namespace
             <Party members="2" healthScale="1.5"/>
             <Party members="3" healthScale="2"/>
             <Party members="4" healthScale="2.5"/>
-            <Element id="fire" effect="Burn" threshold="50" gaugePerHit="30" ammo="2" duration="1" strength="100"/>
+            <Element id="fire" effect="Burn" threshold="50" thresholdGrowth="20" gaugePerHit="30" ammo="2" duration="1" strength="100"/>
             <Water id="pool" x="-4" z="0" radius="3" table="capture"/>
             <Monster id="beast" speed="3" turnRate="2" startX="8" nestX="0" nestZ="14" fleeBelow="0.3" captureBelow="0.3" nestRegen="100"
                      nestWakeRatio="0.6" mountNeed="30" mountAttacks="3" shakeInterval="2" shakeDamage="20" trapDuration="6"
@@ -66,7 +66,9 @@ namespace
         xml.appendFormat( "<Attack id=\"sweep\" damage=\"%#\" reach=\"3\" halfAngle=\"180\" windup=\"0.5\" interval=\"1\"/>", attackDamage );
         xml.append( rival );
         xml.append( extra );
-        xml.append( "</Monster></BeastHuntCatalog>" );
+        xml.append( "</Monster>" );
+        xml.append( catalogExtra );
+        xml.append( "</BeastHuntCatalog>" );
         return xml.toString();
     }
 
@@ -76,9 +78,9 @@ namespace
         LootCatalog        _loot;
         BeastHuntEncounter _encounter;
 
-        [[nodiscard]] bool open( const BeastHuntBuild& build, const utf8* rival = "", int32 faints = 2, float32 attackDamage = 15.0f, const utf8* extra = "" )
+        [[nodiscard]] bool open( const BeastHuntBuild& build, const utf8* rival = "", int32 faints = 2, float32 attackDamage = 15.0f, const utf8* extra = "", const utf8* catalogExtra = "" )
         {
-            const string xml = makeHuntXML( rival, faints, attackDamage, extra );
+            const string xml = makeHuntXML( rival, faints, attackDamage, extra, catalogExtra );
             if ( _catalog.loadFromDetachedText( xml.c_str(), "BeastHuntTest" ) == false || _loot.loadFromDetachedText( kLootXML, "BeastHuntTest" ) == false )
                 return false;
             return _encounter.start( _catalog, _loot, hashed_string( "beast" ), build, 7 );
@@ -335,6 +337,7 @@ SW_TEST_CASE( BeastHuntEncounterTest, ElementRoundsBuildUpAndTripwiresCatchTheBe
     { return encounter.getElementProcs() == 1; } );
     SW_REQUIRE_TRUE( encounter.getElementProcs() == 1 );
     SW_EXPECT_EQUAL( 0, encounter.getElementAmmo() );
+    SW_EXPECT_NEAR( 70.0f, encounter.getElementThreshold(), 0.001f ); // 한 번 난 뒤에는 내성이 붙는다
     const float32 burning = encounter.getQuarryHealth().getHealth();
     hunt.wait( 0.5f );
     SW_EXPECT_TRUE( encounter.getQuarryHealth().getHealth() < burning );
@@ -346,6 +349,36 @@ SW_TEST_CASE( BeastHuntEncounterTest, ElementRoundsBuildUpAndTripwiresCatchTheBe
     hunt.step( wire );
     hunt.wait( 0.1f );
     SW_EXPECT_EQUAL( 1, encounter.getWireTriggers() );
+}
+
+SW_TEST_CASE( BeastHuntEncounterTest, ShockLastsLongerOnAWetBeast )
+{
+    constexpr const utf8* kDry = R"(<Element id="shock" effect="Stun" threshold="30" gaugePerHit="30" ammo="2" duration="1" wetScale="3"/>)";
+    constexpr const utf8* kWet   = R"(<Element id="shock" effect="Stun" threshold="30" gaugePerHit="30" ammo="2" duration="1" wetScale="3"/>
+        <Water id="puddle" x="8" z="0" radius="2"/>)";
+    for ( const bool bWet : { false, true } )
+    {
+        Hunt           hunt;
+        BeastHuntBuild build;
+        build._weapon = 1;
+        SW_REQUIRE_TRUE( hunt.open( build, "", 2, 15.0f, "", bWet ? kWet : kDry ) );
+        BeastHuntEncounter& encounter = hunt._encounter;
+        encounter.setPacified( true );
+        encounter.placeHunter( HitZone::Front );
+        BeastHuntCommand element;
+        element._bElement = true;
+        hunt.step( element );
+        hunt.step( BeastHuntCommand{} );
+        hunt.step( element );
+        SW_REQUIRE_TRUE( encounter.getElement() == 2 );
+        BeastHuntCommand attack;
+        attack._bAttack = true;
+        hunt.run( 5.0f, attack, [&encounter]()
+        { return encounter.getElementProcs() == 1; } );
+        SW_REQUIRE_TRUE( encounter.getElementProcs() == 1 );
+        hunt.wait( 1.5f );
+        SW_EXPECT_TRUE( ( encounter.getStunRemaining() > 0.0f ) == bWet );
+    }
 }
 
 SW_TEST_CASE( BeastHuntEncounterTest, PatrollingBeastIgnoresTheHunterUntilSeen )

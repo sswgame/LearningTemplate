@@ -258,12 +258,21 @@ SW_TEST_CASE( SurvivorsRunTest, AccountProgressRoundTripAndRefusal )
     SW_REQUIRE_TRUE( read.fromText( catalog, saved.toText() ) );
     SurvivorsRun reopened;
     SW_REQUIRE_TRUE( reopened.initialize( catalog, rules, 2 ) );
-    reopened.applyProgress( read );
+    reopened.applyProgress( catalog, read );
     SW_EXPECT_EQUAL( 4, reopened.getGold() );
     SW_EXPECT_EQUAL( 2, reopened.getHeat( catalog ) );
     SW_EXPECT_EQUAL( 1, reopened.getKeepsakeRank() );
     SW_REQUIRE_TRUE( reopened.choose( catalog, rules, 2 ) ); // 최대 랭크에서 다시 고르면 끈다
     SW_EXPECT_EQUAL( 0, reopened.getHeat( catalog ) );
+
+    // 영구 강화는 값 그대로 물린다: 4 금화에서 1 을 내고 샀다가 돌려받는다
+    SW_REQUIRE_TRUE( reopened.choose( catalog, rules, 3 ) );
+    SW_EXPECT_EQUAL( 3, reopened.getGold() );
+    SW_REQUIRE_TRUE( reopened.getChoices().size() == 5 ); // [시작, bell, horde, lamp, 환불]
+    SW_REQUIRE_TRUE( reopened.choose( catalog, rules, 4 ) );
+    SW_EXPECT_EQUAL( 4, reopened.getGold() );
+    SW_EXPECT_EQUAL( 0, reopened.getPermanent().getRank( hashed_string( "lamp" ) ) );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 4 ), reopened.getChoices().size() );
 
     for ( const utf8* pBad : { "permanent=lamp:4", "permanent=horde:1", "permanent=ghost:1", "gold=-1", "keepsake=bell", "nonsense" } )
     {

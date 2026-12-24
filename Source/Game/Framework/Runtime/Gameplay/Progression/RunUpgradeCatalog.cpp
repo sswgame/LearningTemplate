@@ -185,6 +185,20 @@ namespace sw
         return true;
     }
 
+    bool RunBuild::refund( const RunUpgradeCatalog& catalog, int32& inoutGold )
+    {
+        if ( _listRank.empty() )
+            return false;
+        for ( const SkillRank& rank : _listRank )
+        {
+            const RunUpgradeDef* pDef = catalog.find( rank._id );
+            if ( pDef != nullptr )
+                inoutGold += pDef->_price * rank._rank;
+        }
+        clear();
+        return true;
+    }
+
     int32 RunBuild::getCurseRooms( const hashed_string& id ) const
     {
         const SkillRank* pCurse = VectorUtil::findBy<&SkillRank::_id>( _listCurse, id );

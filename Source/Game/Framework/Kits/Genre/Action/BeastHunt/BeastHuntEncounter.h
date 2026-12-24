@@ -190,6 +190,10 @@ namespace sw
         int32 getElement() const { return _element; }
         /** @brief 고른 속성의 남은 탄입니다. 보통 탄이면 0 입니다. */
         int32 getElementAmmo() const;
+        /** @brief 고른 속성의 지금 게이지와 문턱입니다(보통 탄이면 0). 문턱은 효과가 날 때마다 오른다. */
+        float32 getElementGauge() const;
+        float32 getElementThreshold() const;
+        float32 getStunRemaining() const { return _stun.getRemaining(); }
         /** @brief 고른 속성의 데이터입니다. 보통 탄이면 nullptr 입니다. */
         const BeastHuntElementDef* findElement() const;
 
@@ -322,6 +326,8 @@ namespace sw
         vector<int32> _listElementAmmo{};
         PROPERTY( RuntimeState )
         vector<float32> _listGauge{};
+        PROPERTY( RuntimeState )
+        vector<int32> _listElementProcCount{}; ///< 속성마다 효과가 난 횟수
         PROPERTY( RuntimeState )
         vector<hashed_string> _listLootedWater{}; ///< 건진 웅덩이
         PROPERTY( RuntimeState )

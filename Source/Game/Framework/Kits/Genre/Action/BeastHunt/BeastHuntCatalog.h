@@ -52,6 +52,8 @@ namespace sw
         PROPERTY( Min = 1.0 )
         float32 _threshold{ 100.0f }; ///< 게이지가 여기 차면 효과가 난다
         PROPERTY( Min = 0.0 )
+        float32 _thresholdGrowth{ 0.0f }; ///< 효과가 날 때마다 문턱에 더한다(괴물의 내성)
+        PROPERTY( Min = 0.0 )
         float32 _gaugePerHit{ 30.0f }; ///< 탄 하나가 채우는 게이지(괴물 약점 배율을 곱한다)
         PROPERTY( Min = 0 )
         int32 _ammo{ 6 };
@@ -59,6 +61,8 @@ namespace sw
         Duration _duration{ Duration::fromSeconds( 5 ) };
         PROPERTY( Min = 0.0 )
         float32 _strength{ 0.0f };
+        PROPERTY( Min = 1.0 )
+        float32 _wetScale{ 1.0f }; ///< 괴물이 물웅덩이에 서 있으면 지속에 곱한다
     };
 
     /** @brief 괴물의 속성 약점 하나입니다(`<Weakness element scale/>`, 적지 않은 속성은 1 배). */

@@ -150,7 +150,7 @@ namespace sw
 
     /**
      * @brief 한 판(죽음과 영구 강화를 넘어 이어지는)의 상태와 규칙입니다. 카탈로그 · 설정은 부르는 쪽이 넘깁니다.
-     * @details 선택은 모두 `choose(자리)` 하나다: 준비는 [시작, 인연 장신구 …, 난이도 조건 …, 영구 강화 …], 레벨 업은 뽑은 선택지, 갈림길은 노드, 죽음 · 승리는 [계속].
+     * @details 선택은 모두 `choose(자리)` 하나다: 준비는 [시작, 인연 장신구 …, 난이도 조건 …, 영구 강화 …, (산 것이 있으면) 환불], 레벨 업은 뽑은 선택지, 갈림길은 노드, 죽음 · 승리는 [계속].
      */
     REFLECT()
     class SW_KIT_API SurvivorsRun
@@ -200,7 +200,7 @@ namespace sw
         /** @brief 죽음을 넘어 남는 것(영구 강화 · 난이도 조건 · 인연 · 금화 · 횟수)입니다. */
         RunAccountProgress captureProgress() const;
         /** @brief 저장한 진행을 얹습니다. `initialize` 뒤, 준비 단계에서 부릅니다. */
-        void applyProgress( const RunAccountProgress& progress );
+        void applyProgress( const RunUpgradeCatalog& catalog, const RunAccountProgress& progress );
 
         SW_DECLARE_STATE_IO();
 

@@ -381,10 +381,13 @@ namespace sw
             supply.append( encounter.findMonster()->_heavy._name.c_str() ).append( ' ' ).append( encounter.getHeavyAmmo() );
         else if ( pElement != nullptr )
             supply.append( pElement->_name.c_str() ).append( "탄 " ).append( encounter.getAmmo() ).append( '/' ).append( encounter.getElementAmmo() );
+        supply.append( " 누적 " ).append( static_cast<int32>( encounter.getElementGauge() ) ).append( '/' ).append( static_cast<int32>( encounter.getElementThreshold() ) );
         else if ( encounter.findWeapon()->isRanged() )
-            supply.append( "탄 " ).append( encounter.getAmmo() ).append( '/' ).append( encounter.getReserve() );
-        else
-            supply.append( "예리도 " ).append( encounter.getSharpness() );
+            supply.append( "탄 " )
+                .append( encounter.getAmmo() )
+                .append( '/' )
+                .append( encounter.getReserve() );
+        else supply.append( "예리도 " ).append( encounter.getSharpness() );
         supply.append( "  함정 " ).append( encounter.getTraps() ).append( "  마취 " ).append( encounter.getTranqBombs() ).append( "  회복약 " ).append( encounter.getPotions() );
         supply.append( "  인계선 " ).append( encounter.getWires() );
         supply.append( "  전리품 " ).append( static_cast<int32>( encounter.getHaul().size() ) );

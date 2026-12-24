@@ -19,6 +19,7 @@ namespace sw
         {
             static constexpr const utf8* kStart            = "start";    ///< 준비의 시작 자리
             static constexpr const utf8* kContinue         = "continue"; ///< 죽음 · 승리 뒤의 한 자리
+            static constexpr const utf8* kRefund           = "refund";   ///< 준비의 영구 강화 환불 자리
             static constexpr const utf8* kHorde            = "Horde";
             static constexpr const utf8* kElite            = "Elite";
             static constexpr const utf8* kShrine           = "Shrine";
@@ -84,6 +85,13 @@ namespace sw
                     startRun( catalog, rules );
                     return true;
                 }
+                if ( id == hashed_string( SurvivorsRunInternal::kRefund ) )
+                {
+                    if ( _permanent.refund( catalog, _gold ) == false )
+                        return false;
+                    buildPrepareChoices( catalog );
+                    return true;
+                }
                 const RunUpgradeDef* pDef = catalog.find( id );
                 if ( pDef == nullptr )
                     return false;
@@ -95,8 +103,11 @@ namespace sw
                     return true;
                 }
                 if ( pDef->_kind == RunUpgradeKind::Condition )
-                    return _conditions.cycle( catalog, id ); // 최대 랭크에서 다시 고르면 끈다
-                return _permanent.buy( catalog, id, _gold ); // 영구 강화는 금화를 낸다
+                    return _conditions.cycle( catalog, id );         // 최대 랭크에서 다시 고르면 끈다
+                if ( _permanent.buy( catalog, id, _gold ) == false ) // 영구 강화는 금화를 낸다
+                    return false;
+                buildPrepareChoices( catalog ); // 처음 사면 환불 자리가 생긴다
+                return true;
             }
             case SurvivorsPhase::LevelUp:
             {
@@ -177,6 +188,8 @@ namespace sw
                     _listChoice.push_back( def._id );
             }
         }
+        if ( _permanent._listRank.empty() == false )
+            _listChoice.push_back( hashed_string( SurvivorsRunInternal::kRefund ) );
     }
 
     void SurvivorsRun::startRun( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules )
@@ -546,7 +559,7 @@ namespace sw
         return progress;
     }
 
-    void SurvivorsRun::applyProgress( const RunAccountProgress& progress )
+    void SurvivorsRun::applyProgress( const RunUpgradeCatalog& catalog, const RunAccountProgress& progress )
     {
         _permanent   = progress._permanent;
         _conditions  = progress._conditions;
@@ -555,6 +568,8 @@ namespace sw
         _gold        = progress._gold;
         _deathCount  = progress._deathCount;
         _heatCleared = progress._heatCleared;
+        if ( _phase == SurvivorsPhase::Prepare )
+            buildPrepareChoices( catalog );
     }
 
     void SurvivorsRun::serializeState( StateIO& io )

@@ -110,6 +110,7 @@ namespace sw
         {
             _listElementAmmo.push_back( element._ammo );
             _listGauge.push_back( 0.0f );
+            _listElementProcCount.push_back( 0 );
         }
 
         HealthRules allyRules;
@@ -134,7 +135,8 @@ namespace sw
         const bool                       bShape = pDef != nullptr && 0 <= _weapon && _weapon < static_cast<int32>( catalog.getWeapons().size() ) &&
                             static_cast<int32>( _listAlly.size() ) <= catalog.getRules()._maxAllies && _strike.getPartCount() == pDef->_strike._listPart.size();
         const size_t elementCount = catalog.getElements().size();
-        const bool   bElement     = _listElementAmmo.size() == elementCount && _listGauge.size() == elementCount;
+        const bool   bGauge       = _listGauge.size() == elementCount && _listElementProcCount.size() == elementCount;
+        const bool   bElement     = _listElementAmmo.size() == elementCount && bGauge;
         const bool   bChoice      = 0 <= _element && _element <= static_cast<int32>( elementCount );
         const bool   bTool        = bElement && bChoice;
         if ( bShape == false || bTool == false )
@@ -1060,31 +1062,35 @@ namespace sw
                 scale = weakness._scale;
         }
         _listGauge[index] += pElement->_gaugePerHit * scale;
-        if ( _listGauge[index] >= pElement->_threshold )
+        if ( _listGauge[index] >= getElementThreshold() )
             triggerElement( *pElement );
     }
 
     void BeastHuntEncounter::triggerElement( const BeastHuntElementDef& element )
     {
-        _listGauge[static_cast<size_t>( _element - 1 )] = 0.0f;
+        const size_t index = static_cast<size_t>( _element - 1 );
+        _listGauge[index]  = 0.0f;
+        ++_listElementProcCount[index];
         ++_elementProcs;
+        const bool     bWet     = findWaterAt( _quarryPosition ) != nullptr;
+        const Duration duration = bWet ? element._duration.scaledBy( element._wetScale ) : element._duration;
         switch ( element._effect )
         {
             case BeastHuntElementEffect::Burn:
             {
-                _burn.start( element._duration );
+                _burn.start( duration );
                 _burnDamage = element._strength;
                 break;
             }
             case BeastHuntElementEffect::Slow:
             {
-                _slow.start( element._duration );
+                _slow.start( duration );
                 _slowScale = MathUtil::saturate( element._strength );
                 break;
             }
             case BeastHuntElementEffect::Stun:
             {
-                _stun.start( element._duration );
+                _stun.start( duration );
                 _windup.clear();
                 break;
             }
@@ -1125,6 +1131,20 @@ namespace sw
     {
         const size_t index = static_cast<size_t>( _element - 1 );
         return _element > 0 && index < _listElementAmmo.size() ? _listElementAmmo[index] : 0;
+    }
+
+    float32 BeastHuntEncounter::getElementGauge() const
+    {
+        return findElement() != nullptr ? _listGauge[static_cast<size_t>( _element - 1 )] : 0.0f;
+    }
+
+    float32 BeastHuntEncounter::getElementThreshold() const
+    {
+        const BeastHuntElementDef* const pElement = findElement();
+        if ( pElement == nullptr )
+            return 0.0f;
+        const int32 procs = _listElementProcCount[static_cast<size_t>( _element - 1 )];
+        return pElement->_threshold + pElement->_thresholdGrowth * static_cast<float32>( procs );
     }
 
     const BeastHuntElementDef* BeastHuntEncounter::findElement() const

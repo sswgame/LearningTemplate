@@ -178,7 +178,7 @@ namespace sw
     {
         RunAccountProgress progress;
         _bKeepProgress = progress.load( *_pCatalog, SurvivorsGameModeComponentInternal::kProgressFile ) ? SW_TRUE : SW_FALSE;
-        _run.applyProgress( progress );
+        _run.applyProgress( *_pCatalog, progress );
     }
 
     void SurvivorsGameModeComponent::saveProgress() const

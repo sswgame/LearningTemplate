@@ -165,6 +165,8 @@ namespace sw
         [[nodiscard]] bool cycle( const RunUpgradeCatalog& catalog, const hashed_string& id );
         /** @brief 값(`price`)을 내고 랭크를 하나 올립니다(영구 강화). 돈이 모자라거나 고를 수 없으면 false 이고 바뀌지 않습니다. */
         [[nodiscard]] bool buy( const RunUpgradeCatalog& catalog, const hashed_string& id, int32& inoutGold );
+        /** @brief 산 것을 모두 물리고 낸 값을 돌려받습니다(영구 강화). 산 것이 없으면 false 입니다. */
+        [[nodiscard]] bool refund( const RunUpgradeCatalog& catalog, int32& inoutGold );
         /** @brief 이 판에서 다시 나오지 않게 합니다. */
         void banish( const hashed_string& id );
         /** @brief 고른 모든 선택지의 값을 더합니다. */

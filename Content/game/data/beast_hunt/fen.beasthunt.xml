@@ -51,9 +51,9 @@
 	<Meal id="roast" name="구운 고기"><Stats attack="2"/></Meal>
 
 	<!-- 속성 탄(쇠뇌)과 인계선. 게이지가 threshold 에 차면 효과가 난다 -->
-	<Element id="fire" name="화염" effect="Burn" threshold="60" gaugePerHit="30" ammo="6" duration="6" strength="15"/>
-	<Element id="frost" name="서리" effect="Slow" threshold="60" gaugePerHit="30" ammo="6" duration="6" strength="0.5"/>
-	<Element id="shock" name="번개" effect="Stun" threshold="90" gaugePerHit="30" ammo="4" duration="3"/>
+	<Element id="fire" name="화염" effect="Burn" threshold="60" thresholdGrowth="30" gaugePerHit="30" ammo="6" duration="6" strength="15"/>
+	<Element id="frost" name="서리" effect="Slow" threshold="60" thresholdGrowth="30" gaugePerHit="30" ammo="6" duration="6" strength="0.5"/>
+	<Element id="shock" name="번개" effect="Stun" threshold="90" thresholdGrowth="30" gaugePerHit="30" ammo="4" duration="3" wetScale="2"/>
 
 	<!-- 늪의 웅덩이: 회피 버튼으로 잠수하고(괴물이 못 본다) 갈무리 버튼으로 바닥을 건진다 -->
 	<Water id="pool" x="-4" z="0" radius="2.5" table="fen_water"/>
