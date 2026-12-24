@@ -330,6 +330,8 @@ namespace sw
          *          같은 것을 본다(PlayFab Economy v2 · Steam Inventory).
          */
         virtual bool isTransferable( string_view assetID ) const = 0;
+        /** @brief 발행처(Mint)에서 수량으로 내보낼 수 없고 개체로만 발행하는 자산이면 true 입니다(장비). 원장이 그 수량 다리를 `Invalid` 로 거절한다. 아이템 정의를 모르는 정책은 false. */
+        virtual bool needsInstance( string_view /*assetID*/ ) const { return false; }
     };
 } // namespace sw
 

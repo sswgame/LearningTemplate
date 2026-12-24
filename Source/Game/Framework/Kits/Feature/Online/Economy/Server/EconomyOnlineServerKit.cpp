@@ -39,6 +39,7 @@ namespace sw
                 : _pCurrencyCatalog{}
                 , _pOfferCatalog{}
                 , _pItemCatalog{}
+                , _ledgerPolicy{}
                 , _receiptProviders{}
                 , _receiptRegistry{}
                 , _service{}
@@ -106,9 +107,10 @@ namespace sw
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the economy service refused its settings (see the error above)" } );
                 }
                 // 원장 정책은 우편함 · GM · 거래가, 잔액 변경 알림은 GM 키트가 지급 · 회수 뒤에 쓴다.
-                expected<void> exposed = registerServerService( context, entry, &service )
+                EconomyLedgerPolicy& ledgerPolicy = _ledgerPolicy.emplace( _pCurrencyCatalog->getLedgerPolicy(), _pItemCatalog.get() );
+                expected<void>       exposed      = registerServerService( context, entry, &service )
                                              .and_then( [&]
-                { return exposeInterface<const ILedgerPolicy>( context, entry, _pCurrencyCatalog->getLedgerPolicy() ); } )
+                { return exposeInterface<const ILedgerPolicy>( context, entry, ledgerPolicy ); } )
                                              .and_then( [&]
                 { return exposeInterface<IBalanceChangedListener>( context, entry, service.getBalanceNotification() ); } );
                 if ( exposed.has_value() == false )
@@ -175,6 +177,7 @@ namespace sw
             shared_ptr<const CurrencyCatalog>                                                                   _pCurrencyCatalog; ///< 공유 캐시의 한 벌
             SharedAssetRef<OfferCatalog>                                                                        _pOfferCatalog;    ///< 공유 캐시의 한 벌
             shared_ptr<const ItemCatalog>                                                                       _pItemCatalog;     ///< 공유 캐시의 한 벌. 설정 `_itemCatalog` 를 비우면 없다
+            optional<EconomyLedgerPolicy>                                                                       _ledgerPolicy;     ///< 다른 키트에 내놓는 정책. 위 두 카탈로그를 빌린다
             OnlineProviderGroup<ReceiptProviderConfig>                                                          _receiptProviders; ///< 레지스트리보다 오래 산다(먼저 선언)
             ReceiptValidatorRegistry                                                                            _receiptRegistry;
             optional<EconomyService>                                                                            _service; ///< 지표 레지스트리는 `initialize` 의 문맥에서야 받는다 — 그때 만든다

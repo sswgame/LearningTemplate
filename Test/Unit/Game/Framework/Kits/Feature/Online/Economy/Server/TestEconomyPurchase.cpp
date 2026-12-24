@@ -407,6 +407,29 @@ SW_TEST_CASE( EconomyPurchaseTest, EquipmentTransferLimit )
     SW_EXPECT_TRUE( handOver( kOtherAccount, kBuyer, "test/hand/2" ) == LedgerResult::Invalid );
 }
 
+/** @brief [EconomyPurchaseTest] 다른 키트에 내놓는 정책으로는 장비를 수량으로 발행하지 못한다(우편 · GM 지급). 상태 없는 아이템은 그대로 받는다 */
+SW_TEST_CASE( EconomyPurchaseTest, EquipmentIsNeverIssuedAsStack )
+{
+    Fixture     fixture;
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText(
+        R"(<ItemCatalog><Item id="core" category="Armor" slot="Head" transferLimit="1"/><Item id="ore" category="Material" stack="99"/></ItemCatalog>)", "test" ) );
+    const EconomyLedgerPolicy policy{ fixture.currencies.getLedgerPolicy(), &items };
+
+    const auto grant = [&]( string_view assetID, uint64 sequence )
+    {
+        LedgerTransferRequest request{ policy };
+        request._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( kBuyer ), 9, sequence );
+        request._reason     = "test.grant";
+        request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( kBuyer ), LedgerAssetID::parseOrEmpty( assetID ), 1 );
+        ServiceTransaction   transaction;
+        LedgerTransferResult result;
+        return Ledger::stageTransfer( fixture.database, request, transaction, result );
+    };
+    SW_EXPECT_TRUE( grant( "item.core", 1 ) == LedgerResult::Invalid );
+    SW_EXPECT_TRUE( grant( "item.ore", 2 ) == LedgerResult::Ok );
+}
+
 /** @brief [EconomyPurchaseTest] 장비를 주는 상품은 서버가 개체를 발행한다 — 카탈로그의 상태를 싣고, 같은 멱등 키의 재시도는 둘째 개체를 만들지 않는다. 환불 · 선물 상품은 기동 검사가 거절한다 */
 SW_TEST_CASE( EconomyPurchaseTest, PurchaseIssuesEquipmentInstance )
 {

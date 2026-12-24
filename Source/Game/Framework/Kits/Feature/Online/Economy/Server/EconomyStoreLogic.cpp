@@ -660,6 +660,16 @@ namespace sw
 
 namespace sw
 {
+    bool EconomyLedgerPolicy::needsInstance( string_view assetID ) const
+    {
+        const optional<LedgerAssetID> parsed     = LedgerAssetID::tryParse( assetID );
+        const bool                    bItemStack = parsed.has_value() && parsed->getKind() == LedgerAssetKind::Item;
+        if ( _pItemCatalog == nullptr || bItemStack == false )
+            return false;
+        const ItemDef* const pDef = _pItemCatalog->find( hashed_string( parsed->getName() ) );
+        return pDef != nullptr && pDef->hasInstanceData();
+    }
+
     const ServiceRecordTable<EconomyPurchaseCountRecord>& EconomyStoreLogic::getPurchaseCountTable()
     {
         static const ServiceRecordTable<EconomyPurchaseCountRecord> s_table{ "econ_purchase" };
