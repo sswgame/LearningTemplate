@@ -123,7 +123,7 @@ def collect_unused_kits(list_active: list[str], map_by_name: dict[str, ModuleMan
 
 
 def deactivate_extensions(map_by_name: dict[str, ModuleManifest], resolution: BuildModuleResolution) -> None:
-    """의존(EditorModule · 키트)이 꺼진 에디터 확장 · 개발 기능(FOLLOWER_KINDS)을 끈다(오류가 아니다, ). 의존이 쓰지 않아 뺀 키트면
+    """의존(EditorModule · 키트)이 꺼진 에디터 확장 · 개발 기능(FOLLOWER_KINDS)을 끈다(오류가 아니다). 의존이 쓰지 않아 뺀 키트면
     확장도 뺀 목록에 든다. 확장이 확장에 의존할 수 있어 바뀌는 것이 없을 때까지 돈다."""
     changed = True
     while changed:

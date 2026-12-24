@@ -24,7 +24,7 @@ from pathlib import Path
 from common.config_file import ConfigError, require_config, require_table, require_value
 from common.cpp_text import strip_code
 from common.include_closure import ANY_INCLUDE_PATTERN
-from common.layer_boundary import IMGUI_HEADER_NODE, IMGUI_INCLUDE, LayerBoundaryRules
+from common.layer_boundary import IMGUI_HEADER_NODE, IMGUI_INCLUDE, LayerBoundaryRules, find_owner
 from common.module_manifest import ModuleManifest, collect_dependency_closure, read_module_manifests
 from common.project_constants import CPP_HEADER_SUFFIXES
 from common.project_paths import SOURCE_ROOT, is_test_path, list_files_under, to_source_form
@@ -103,11 +103,6 @@ def compute_closure(module: ModuleManifest, map_by_name: dict[str, ModuleManifes
     """@p module 이 볼 수 있는 모듈 폴더 — 자기와 `_listDependency` 의 전이 폐쇄. 없는 모듈은 매니페스트 해석(`sw_resolve_module_manifests`)이 멈추므로 여기서는 건너뛴다."""
     set_name = collect_dependency_closure(module.list_dependency, map_by_name, include_kit_pairs=False)
     return {module.folder} | {map_by_name[name].folder for name in set_name if name in map_by_name}
-
-
-def find_owner(header: str, list_folder: Sequence[str]) -> str | None:
-    """헤더를 가진 모듈 폴더 — 가장 긴 접두어가 이긴다(`NetSimulation/Editor` 는 `NetSimulation` 안이지만 따로다). @p list_folder 는 긴 것부터 정렬돼 있다."""
-    return next((folder for folder in list_folder if header.startswith(folder + "/")), None)
 
 
 def collect_header_owners(list_header: Sequence[str], list_module: list[ModuleManifest]) -> dict[str, str]:
@@ -190,14 +185,15 @@ class TargetRules:
             if guard_name == NO_GUARD_NAME:
                 return (), set()
             list_guard = [guard_name]
+        b_dev_file = is_test_path(path) or "Dev" in path.split("/")[:-1]
         for config_guard, target in CONFIG_GUARD_TARGET.items():   # 그 구성이 짓는 파일만 구성 가드를 받는다
-            if config_guard == "clientbuild" and (is_test_path(path) or "Dev" in path.split("/")[:-1]):
+            if config_guard == "clientbuild" and b_dev_file:
                 continue   # 클라이언트 구성은 배포뿐이라 테스트 · `Dev/` 를 짓지 않는다
             b_excluded = (any(is_blocked_by(relative, config_guard, prefix) for prefix in (*self.map_rule[config_guard], *self.map_not_built[config_guard]))
                           or is_under_folder_name(relative, set(self.map_folder.get(config_guard, []))))
             if not b_excluded and (module is None or target in module.list_target):
                 list_guard.append(config_guard)
-        key = (tuple(list_guard), is_test_path(path) or "Dev" in path.split("/")[:-1])
+        key = (tuple(list_guard), b_dev_file)
         if key not in self.map_union:   # 같은 타깃의 파일 수천 개가 같은 합집합을 쓴다
             set_denied: set[str] = set().union(*(self.map_guard[guard] for guard in list_guard))
             if key[1]:

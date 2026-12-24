@@ -23,6 +23,7 @@ from assets.asset_guid import (
     read_output_ids, read_worktree_texts,
 )
 from common.content_roots import DEVELOPMENT
+from common.cpp_text import get_line_of
 from common.project_constants import CONTENT_FOLDERS_FILE, DIR_CONFIG
 from assets.asset_reference_scan import (CONFIG_PATH, MISSING_TABLE_MESSAGE, Reference, collect_pattern_problems, collect_reference_problems, collect_undeclared_problems,
                                          extract_config_patterns, extract_references, find_undeclared_path_values, is_checked_path, is_config_referrer, list_pattern_files,
@@ -157,7 +158,7 @@ def find_opened_folder_references(relative_path: str, text: str) -> list[Referen
         tag = step.group(1)
         if tag is None:
             continue   # 주석
-        line = text.count("\n", 0, step.start()) + 1
+        line = get_line_of(text, step.start())
         for attribute in STEP_ATTRIBUTE.finditer(step.group(2)):
             name, value = attribute.group(1), attribute.group(2)
             if tag == "DevCommand" and name == "line" and value.startswith(CONTENT_OPEN):

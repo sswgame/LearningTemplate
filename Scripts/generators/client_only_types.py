@@ -21,6 +21,7 @@ import re
 from pathlib import Path
 from typing import Sequence
 
+from common.cpp_text import get_line_of  # noqa: E402
 from common.script_command import Command, CommandError, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 
@@ -41,7 +42,7 @@ def collect_type_names(list_header: Sequence[Path]) -> list[str]:
         set_read = {match.start() + len(match.group()) - len(match.group().lstrip()) for match in list_match}
         for match in REFLECT_LINE.finditer(text):
             if match.start() + len(match.group()) - len(match.group().lstrip()) not in set_read:
-                raise CommandError(f"{header}:{text.count(chr(10), 0, match.start()) + 1} 의 REFLECT 다음에서 형식 이름을 읽지 못했다 - client_only_types.py 의 REFLECTED_TYPE 이 아는 꼴로 적거나 꼴을 더한다")
+                raise CommandError(f"{header}:{get_line_of(text, match.start())} 의 REFLECT 다음에서 형식 이름을 읽지 못했다 - client_only_types.py 의 REFLECTED_TYPE 이 아는 꼴로 적거나 꼴을 더한다")
         set_name.update(match.group(1) for match in list_match)
     return sorted(set_name)
 
