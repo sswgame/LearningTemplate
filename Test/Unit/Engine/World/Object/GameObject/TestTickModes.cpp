@@ -210,6 +210,35 @@ SW_TEST_CASE( TickModesTest, BatchListsStayInPoolOrder )
 }
 
 /**
+ * @brief [TickModesTest] 칸 참조(`SceneTransformSlotRef`)의 틱 중 쓰기는 세터와 같은 값을 남긴다 — 남의 오브젝트는 쓰기 큐로 가고, 파괴된 대상은 칸을 새 주인이 받아도 건드리지 않는다
+ */
+SW_TEST_CASE( TickModesTest, SlotRefWritesLikeTheSetterAndDropsDestroyedTarget )
+{
+    GameObjectManager     manager{ SceneEngineSubsystems::makeFromBoundEngine() };
+    GameObject*           pOwnObject   = manager.createGameObject( hashed_string( "Own" ) );
+    SceneComponent* const pOwnRoot     = pOwnObject->addComponent<SceneComponent>();
+    GameObject*           pTarget      = manager.createGameObject( hashed_string( "Target" ) );
+    SceneComponent* const pTargetRoot  = pTarget->addComponent<SceneComponent>();
+    TickSlotWriteTestComponent* pOwnWriter   = pOwnObject->addComponent<TickSlotWriteTestComponent>();
+    TickSlotWriteTestComponent* pOtherWriter = manager.createGameObject( hashed_string( "Other" ) )->addComponent<TickSlotWriteTestComponent>();
+    pOwnWriter->_target.link( *pOwnRoot );
+    pOtherWriter->_target.link( *pTargetRoot );
+    manager.beginPlay();
+    manager.update( GameSeconds{ TickModeRig::kDeltaTime } );
+    SW_EXPECT_EQUAL( pOwnWriter->_elapsed, pOwnRoot->getLocalPosition()._x );
+    SW_EXPECT_EQUAL( pOtherWriter->_elapsed, pTargetRoot->getLocalPosition()._x );
+
+    const uint32 targetSlot = pTargetRoot->getTransformSlot();
+    manager.destroyGameObject( pTarget );
+    manager.processDeferredDestruction();
+    const SceneComponent* const pReused = manager.createGameObject( hashed_string( "Reused" ) )->addComponent<SceneComponent>();
+    SW_EXPECT_EQUAL( targetSlot, pReused->getTransformSlot() ); // 놓인 칸을 다시 받았다
+    manager.update( GameSeconds{ TickModeRig::kDeltaTime } );
+    SW_EXPECT_EQUAL( 0.0f, pReused->getLocalPosition()._x );
+    SW_EXPECT_EQUAL( pOwnWriter->_elapsed, pOwnRoot->getLocalPosition()._x );
+}
+
+/**
  * @brief [TickModesTest] 등록한 타입은 자기 일괄 함수로, Main 모드 타입(과 등록 없는 파생)은 게임 스레드에서 돈다 — 상태는 기준 길과 같다
  */
 SW_TEST_CASE( TickModesTest, DeclaredModesRunWhereDeclared )

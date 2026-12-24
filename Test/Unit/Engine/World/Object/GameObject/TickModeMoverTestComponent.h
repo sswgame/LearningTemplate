@@ -111,6 +111,26 @@ namespace sw
         }
     };
 
+    /** @brief `TickOrderBenchTestComponent` 와 같은 값을 칸 참조(`SceneTransformSlotRef`)로 씁니다. 대상은 테스트가 `_target.link` 로 정한다. */
+    REFLECT( HideInMenu )
+    struct TickSlotWriteTestComponent : public Component
+    {
+        REFLECT_BODY();
+        float32               _elapsed = 0.0f;
+        SceneTransformSlotRef _target{};
+
+        explicit TickSlotWriteTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
+
+        void onTick( TickContext& context ) override
+        {
+            _elapsed += context.getDeltaTime().count();
+            _target.setLocalPosition( float3{ _elapsed, 0.0f, 0.0f } );
+        }
+    };
+
     /** @brief 리더의 주 틱을 선행 조건으로 기다리는 서브틱 하나로, 같은 프레임에 리더가 옮긴 자리를 읽는 컴포넌트입니다(선행 조건 스테이지). */
     REFLECT( HideInMenu )
     struct TickModeFollowerTestComponent : public Component

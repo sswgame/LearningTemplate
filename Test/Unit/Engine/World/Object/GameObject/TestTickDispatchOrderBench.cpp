@@ -4,6 +4,7 @@
  * @details 재는 법: Release `App --test --test-run-disabled --test-filter=TickDispatchOrderBench.*` 5 번, 줄마다 중앙값.
  *          - `ElementOrder`: 같은 컴포넌트를 같은 일괄 함수에 흩은 순서와 만든 순서로 넘긴다(순서만의 비용).
  *          - `FrameAfterChurn`: 갓 만든 씬과, 절반을 지우고 다시 만들기를 되풀이한 씬의 `update` 한 번.
+ *          - `SlotWrite`: 자기 루트를 오브젝트를 거쳐 쓰는 무버와 `SceneTransformSlotRef` 로 쓰는 무버의 `update` 한 번.
  */
 #include "pch.h"
 
@@ -134,6 +135,26 @@ SW_TEST_CASE( TickDispatchOrderBench, FrameAfterChurn, ._tags = "bench", ._disab
     }
     const int64 rebuiltNanos = Internal::measureUpdate( manager );
     SW_LOG_INFO_ID( "TickDispatchOrderBench.Cost", "%# movers per update: fresh %# ns, after churn %# ns", Internal::kObjectCount, freshNanos, rebuiltNanos );
+}
+
+/** @brief [TickDispatchOrderBench] 자기 루트를 오브젝트를 거쳐 쓸 때와 칸 참조로 쓸 때의 프레임 비용 */
+SW_TEST_CASE( TickDispatchOrderBench, SlotWrite, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+{
+    using Internal = TickDispatchOrderBenchInternal;
+    GameObjectManager chained{ SceneEngineSubsystems::makeFromBoundEngine() };
+    GameObjectManager direct{ SceneEngineSubsystems::makeFromBoundEngine() };
+    for ( uint32 index = 0; index < Internal::kObjectCount; ++index )
+    {
+        (void)Internal::addMover( chained );
+        GameObject*           pObject = direct.createGameObject( hashed_string( "BenchMover" ) );
+        SceneComponent* const pRoot   = pObject->addComponent<SceneComponent>();
+        pObject->addComponent<TickSlotWriteTestComponent>()->_target.link( *pRoot );
+    }
+    chained.beginPlay();
+    direct.beginPlay();
+    const int64 chainedNanos = Internal::measureUpdate( chained );
+    const int64 directNanos  = Internal::measureUpdate( direct );
+    SW_LOG_INFO_ID( "TickDispatchOrderBench.Cost", "%# movers per update: through owner %# ns, slot ref %# ns", Internal::kObjectCount, chainedNanos, directNanos );
 }
 
 SW_TEST_FILE_END()

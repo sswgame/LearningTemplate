@@ -12,13 +12,12 @@
 #include "Core/Math/Math.h"
 
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    class SceneComponent;
-
     /**
      * @class StressTestMoverComponent
      * @brief 틱마다 같은 오브젝트의 씬 컴포넌트에 위치·스케일 세터를 부릅니다.
@@ -38,7 +37,7 @@ namespace sw
         void onTick( TickContext& context ) override;
 
     private:
-        SceneComponent* _pTarget;
+        SceneTransformSlotRef _target;
         PROPERTY( Transient )
         float3 _basePosition;
         PROPERTY( Transient )

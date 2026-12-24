@@ -27,6 +27,7 @@ namespace sw
     struct SceneTransformWrite;
 
     class GameObjectManager;
+    struct WorldOrigin;
 
     /**
      * @struct SceneAttachReference
@@ -77,6 +78,7 @@ namespace sw
         friend class GameObjectRegistry; ///< 해체할 때 `unlinkFromManager`
         friend class SceneMoveConsumer;
         friend class SceneMoveDispatch; ///< 움직임 줄 — 칸의 관심 · 줄 비트
+        friend class SceneTransformSlotRef;
 
     public:
         REFLECT_BODY();
@@ -451,5 +453,41 @@ namespace sw
          */
         PROPERTY( Transient )
         uint32 _childIndex;
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @class SceneTransformSlotRef
+     * @brief 자기 씬 컴포넌트를 틱마다 쓰는 컴포넌트가 들고 있는 트랜스폼 칸 참조입니다.
+     * @details 세터는 컴포넌트 → 오브젝트 → 씬 컴포넌트를 거치지 않고 `SceneTransformPage` 의 대기 칸에 바로 쓴다. 대상 오브젝트를 틱하는 스레드가 아니면
+     *          (틱 밖, 남의 틱) 씬 컴포넌트의 세터로 간다. 대상이 파괴되면 칸 세대가 달라져 쓰기를 버린다(`SceneComponent*` 를 들면 매달린 포인터다).
+     */
+    class SW_API SceneTransformSlotRef
+    {
+    public:
+        /** @brief 대상이 없는 참조입니다. 세터는 아무것도 하지 않습니다. */
+        SceneTransformSlotRef();
+
+        /** @brief @p target 의 칸을 가리킵니다. */
+        void link( SceneComponent& target );
+        /** @brief `SceneComponent::setLocalPosition` 과 같습니다. */
+        void setLocalPosition( const float3& position ) const;
+        /** @brief `SceneComponent::setLocalScale` 과 같습니다. */
+        void setLocalScale( const float3& scale ) const;
+        /** @brief `SceneComponent::setZeroOriginPosition` 과 같습니다. */
+        void setZeroOriginPosition( const float3& position ) const;
+
+    private:
+        bool isTargetAlive() const;
+        void write( uint8 bit, const float3& value ) const;
+
+    private:
+        SceneTransformPage* _pPage;
+        const GameObject*   _pOwner; ///< 주소 비교만 한다
+        const WorldOrigin*  _pWorldOrigin;
+        uint32              _slot;
+        uint32              _generation;
     };
 } // namespace sw

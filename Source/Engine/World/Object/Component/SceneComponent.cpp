@@ -168,25 +168,9 @@ namespace sw
         // 이 스레드 하나다. 틱 뒤 적용은 칸 번호 목록을 따라 배열만 읽는다.
         const GameObject&      owner       = getOwner();
         const TickThreadState& threadState = StructuralChangeBuffer::getThreadState();
-        if ( threadState._pTickingObject == &owner )
-        {
-            const uint32 pageIndex   = getPageIndex();
-            uint8&       pendingMask = _pTransformPage->_arrPendingMask[pageIndex];
-            // 칸이 처음 대기에 들 때만 번호를 올린다. 목록은 틱 디스패치가 청크마다 스레드 상태에 넣어 둔 것이다(세터마다 스레드 슬롯을 묻지
-            // 않는다). 없으면(도우미 칸이 다 찬 드문 경우) 아래 큐로 간다.
-            bool bPending = pendingMask != 0;
-            if ( bPending == false && threadState._pPendingSlotList != nullptr )
-            {
-                threadState._pPendingSlotList->push_back( _transformSlot );
-                bPending = true;
-            }
-            if ( bPending )
-            {
-                pendingMask |= bit;
-                _pTransformPage->getPendingValueRef( pageIndex, bit ) = value;
-                return;
-            }
-        }
+        const bool             bOwnTick    = threadState._pTickingObject == &owner;
+        if ( bOwnTick && _pTransformPage->tryWritePending( _transformSlot, bit, value, threadState._pPendingSlotList ) )
+            return;
 
         // 다른 오브젝트의 컴포넌트에 쓰는 것은 두 스레드가 한 칸에 쓸 수 있으므로 쓰기 큐로 간다.
         SceneTransformWrite write{};
@@ -276,6 +260,60 @@ namespace sw
     {
         const GameObjectManager* const pManager = _pParent == nullptr ? findManager() : nullptr;
         setLocalPosition( pManager != nullptr ? pManager->getWorldOrigin().toLocal( position ) : position );
+    }
+
+    SceneTransformSlotRef::SceneTransformSlotRef()
+        : _pPage{ nullptr }
+        , _pOwner{ nullptr }
+        , _pWorldOrigin{ nullptr }
+        , _slot{ 0 }
+        , _generation{ 0 }
+    {
+    }
+
+    void SceneTransformSlotRef::link( SceneComponent& target )
+    {
+        const GameObjectManager* const pManager = target.findManager();
+        _pPage                                  = target._pTransformPage;
+        _pOwner                                 = &target.getOwner();
+        _pWorldOrigin                           = pManager != nullptr ? &pManager->getWorldOrigin() : nullptr;
+        _slot                                   = target._transformSlot;
+        _generation                             = _pPage->_arrGeneration[target.getPageIndex()];
+    }
+
+    void SceneTransformSlotRef::setLocalPosition( const float3& position ) const
+    {
+        write( SceneTransformPage::kLocalPosition, position );
+    }
+
+    void SceneTransformSlotRef::setLocalScale( const float3& scale ) const
+    {
+        write( SceneTransformPage::kLocalScale, scale );
+    }
+
+    void SceneTransformSlotRef::setZeroOriginPosition( const float3& position ) const
+    {
+        if ( isTargetAlive() == false )
+            return;
+        const bool bRoot = ( _pPage->_arrFlag[_slot & SceneTransformPage::kSlotMask] & SceneTransformPage::kHasParent ) == 0;
+        setLocalPosition( bRoot && _pWorldOrigin != nullptr ? _pWorldOrigin->toLocal( position ) : position );
+    }
+
+    bool SceneTransformSlotRef::isTargetAlive() const
+    {
+        return _pPage != nullptr && _pPage->_arrGeneration[_slot & SceneTransformPage::kSlotMask] == _generation;
+    }
+
+    void SceneTransformSlotRef::write( uint8 bit, const float3& value ) const
+    {
+        if ( isTargetAlive() == false )
+            return;
+        const TickThreadState& threadState = StructuralChangeBuffer::getThreadState();
+        // 유한하지 않은 값은 세터로 보내 NaN 진단을 한 곳에 둔다.
+        const bool bOwnTick = threadState._pTickingObject == _pOwner && value.isFinite();
+        if ( bOwnTick && _pPage->tryWritePending( _slot, bit, value, threadState._pPendingSlotList ) )
+            return;
+        _pPage->_arrOwner[_slot & SceneTransformPage::kSlotMask]->setLocalValue( bit, value );
     }
 
     void SceneComponent::teleportTo( const float3& worldPosition, TeleportType type )
