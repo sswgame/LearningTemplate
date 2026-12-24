@@ -59,11 +59,16 @@ namespace sw
         return nullopt;
     }
 
+    bool ContentRulesComponent::isRuleOn( const GameObjectManager* pManager, const hashed_string& id )
+    {
+        const optional<int32> value = readRule( pManager, id );
+        return value.has_value() == false || *value != 0;
+    }
+
     bool ContentRulesComponent::isBloodShown( const GameObjectManager* pManager )
     {
         static const hashed_string s_bloodRule( "content.blood" );
-        const optional<int32>      value = readRule( pManager, s_bloodRule );
-        return value.has_value() == false || *value != 0;
+        return isRuleOn( pManager, s_bloodRule );
     }
 
     const ContentRuleDef* ContentRulesComponent::findRule( const hashed_string& id ) const

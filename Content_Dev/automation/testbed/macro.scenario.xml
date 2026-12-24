@@ -26,7 +26,16 @@
 	<DevCommand line="exec Player pickMacroRow 13"/>
 	<Expect watch="QuickSlot.Entry" target="Player" key="3" is="Macro:combo"/>
 
-	<!-- 줄 16(맨 끝 조건 줄): 첫 단계(포션)를 "HP 0.75 이하" 로 바꾸면 체력이 가득할 때 포션을 쓰지 않는다 -->
+	<!-- 줄 18(자원 조건 줄): 첫 단계를 "Mana 75 이상" 으로 바꾸면 Mana 70 에서는 체력이 가득해도 포션을 쓰지 않는다. 한 번 더 누르면 조건이 없다 -->
+	<DevCommand line="exec Player pickMacroRow 18"/>
+	<DevCommand line="exec Player pickMacroRow 18"/>
+	<DevCommand line="exec Player pickMacroRow 18"/>
+	<DevCommand line="exec Player run combo"/>
+	<WaitUntil watch="Macro.Running" target="Player" is="-" timeoutFrames="120"/>
+	<Expect watch="Equipment.ItemCount" target="Player" key="potion_health" equals="1"/>
+	<DevCommand line="exec Player pickMacroRow 18"/>
+
+	<!-- 줄 16(체력 조건 줄):첫 단계(포션)를 "HP 0.75 이하" 로 바꾸면 체력이 가득할 때 포션을 쓰지 않는다 -->
 	<DevCommand line="exec Player pickMacroRow 16"/>
 	<DevCommand line="exec Player run combo"/>
 	<WaitUntil watch="Macro.Running" target="Player" is="-" timeoutFrames="120"/>

@@ -74,6 +74,8 @@ namespace sw
         [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool cycleStepHealth( const hashed_string& name, int32 index );
         /** @brief 매크로의 "체력이 이 비율 아래면 중단" 값을 0(끔) → 0.25 → 0.5 순으로 돌립니다. */
         [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool cycleStopHealth( const hashed_string& name );
+        /** @brief 단계의 자원 조건(`GameMacroPolicy::_stepAttribute`)을 없음 → 25 → 50 → 75 순으로 돌립니다. 정책에 속성이 없으면 false 입니다. */
+        [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool cycleStepAttribute( const hashed_string& name, int32 index );
 
         /** @brief 화면이 이 컴포넌트를 약하게 빌리는 출처입니다(`WeakRef`). */
         WeakRefSource& getWeakRefSource() { return _weakRefSource; }

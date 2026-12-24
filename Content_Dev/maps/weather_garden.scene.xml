@@ -232,6 +232,8 @@
 					<ContentRulesComponent _localID="7310147000000000001">
 						<_listRule>
 							<ContentRuleDef _id="content.blood" _name="Blood" _category="Content" _minValue="0" _maxValue="1" _defaultValue="1" />
+								<ContentRuleDef _id="world.timeCycle" _name="Time passes" _category="World" _minValue="0" _maxValue="1" _defaultValue="1" />
+								<ContentRuleDef _id="world.weatherCycle" _name="Weather changes" _category="World" _minValue="0" _maxValue="1" _defaultValue="1" />
 						</_listRule>
 					</ContentRulesComponent>
 				</_listComponent>

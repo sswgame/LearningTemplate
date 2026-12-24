@@ -41,6 +41,7 @@
 						</_listDefault>
 					</QuickSlotComponent>
 					<GameMacroComponent _localID="7310146000000000004">
+						<_policy _stepAttribute="Mana" />
 						<_listDefault>
 							<GameMacro _name="combo" _mode="Sequence" _repeat="1">
 								<_listStep>

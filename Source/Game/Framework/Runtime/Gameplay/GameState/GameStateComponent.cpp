@@ -18,6 +18,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -120,10 +121,19 @@ namespace sw
         _listClockEvent.clear();
         if ( _restore.isOpen() == false )
             return;
-        _clock.update( context.getDeltaTime().count() );
+        // 콘텐츠 규칙(마인크래프트 doDaylightCycle · doWeatherCycle 자리): 0 이면 시각 · 날씨가 바뀌지 않는다
+        static const hashed_string     s_timeRule( "world.timeCycle" );
+        static const hashed_string     s_weatherRule( "world.weatherCycle" );
+        const GameObjectManager* const pRuleWorld = getOwner().getManager();
+        if ( ContentRulesComponent::isRuleOn( pRuleWorld, s_timeRule ) )
+            _clock.update( context.getDeltaTime().count() );
         _clock.pollEvents( _listClockEvent ); // 날이 넘어가면 평판 컴포넌트가 이 알림을 읽고 평판을 식힌다(`ReputationComponent::onTick`)
         if ( findWeather() != nullptr && _clock.isPaused() == false )
-            (void)_weather.update( context.getDeltaTime().count() * _clock.getTimeScale() * static_cast<float32>( constant::time::kSecondsPerDay ) / _clock.getSettings()._dayLength.toSecondsFloat32(), _clock.getSeasonName() );
+        {
+            const float32 gameSeconds  = context.getDeltaTime().count() * _clock.getTimeScale() * static_cast<float32>( constant::time::kSecondsPerDay ) / _clock.getSettings()._dayLength.toSecondsFloat32();
+            const bool    bHoldWeather = ContentRulesComponent::isRuleOn( pRuleWorld, s_weatherRule ) == false;
+            (void)_weather.update( gameSeconds, _clock.getSeasonName(), bHoldWeather );
+        }
         _weatherCatalog.deferRelinkWhenStale<&GameStateComponent::relinkWeatherCatalog>( context, *this );
         // 묶음 · 다른 컴포넌트의 배율 · 소리는 게임 스레드만 고친다 — 쓰기는 틱 뒤에 한다(씬에 하나인 컴포넌트라 큐에 일 하나다).
         if ( _weatherMaterial.isOpen() || _weatherScene.isOpen() )

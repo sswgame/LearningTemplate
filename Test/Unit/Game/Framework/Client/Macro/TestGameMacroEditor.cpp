@@ -98,6 +98,11 @@ SW_TEST_CASE( GameMacroEditorTest, CyclesHealthConditions )
     const optional<GameMacro> shared = GameMacro::fromText( rig._pMacros->findMacro( name )->toText() );
     SW_REQUIRE_TRUE( shared.has_value() );
     SW_EXPECT_EQUAL( 0.75f, shared->_listStep.front()._maxHealthRatio );
+    // 정책에 자원 속성이 없으면 자원 줄이 없다
+    vector<PanelRow> listRow;
+    rig._pEditor->buildRows( listRow );
+    SW_EXPECT_TRUE( rig.findRow( GameMacroEditorVerb::CycleStepAttribute ) == static_cast<int32>( listRow.size() ) );
+    SW_EXPECT_FALSE( rig._pMacros->cycleStepAttribute( name, 0 ) );
 }
 
 SW_TEST_FILE_END()

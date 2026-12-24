@@ -145,6 +145,14 @@ namespace sw
         builder.clear();
         builder.appendFormat( "Stop macro below HP %#", pMacro->_stopHealthRatio );
         outListRow.push_back( Internal::makeRow( builder.view(), GameMacroEditorVerb::CycleStopHealth ) );
+        const hashed_string& attribute = pMacros->getPolicy()._stepAttribute;
+        if ( stepCount > 0 && attribute.empty() == false )
+        {
+            const GameMacroStep& step = pMacro->_listStep[static_cast<size_t>( _selectedStep )];
+            builder.clear();
+            builder.appendFormat( "Step only with %# >= %#", attribute.c_str(), step._attribute.empty() ? 0.0f : step._minAttribute );
+            outListRow.push_back( Internal::makeRow( builder.view(), GameMacroEditorVerb::CycleStepAttribute ) );
+        }
     }
 
     bool GameMacroEditorComponent::pickMacroRow( int32 row )
@@ -246,6 +254,10 @@ namespace sw
             case GameMacroEditorVerb::CycleStopHealth:
             {
                 return pMacros->cycleStopHealth( name );
+            }
+            case GameMacroEditorVerb::CycleStepAttribute:
+            {
+                return pMacros->cycleStepAttribute( name, _selectedStep );
             }
         }
         return false;

@@ -237,7 +237,7 @@ namespace sw
 
         void initialize( const WeatherCatalog* pCatalog, uint32 seed, const hashed_string& season );
         /** @brief 시간을 흘립니다. 날씨가 바뀌었으면(날씨 없음에서 시작한 경우 포함) true 입니다. */
-        bool update( float32 gameSeconds, const hashed_string& season );
+        bool update( float32 gameSeconds, const hashed_string& season, bool bHoldWeather = false ); // 붙들면 남은 시간이 줄지 않고 전환 섞기만 간다
         /** @brief 날씨를 정합니다. 이벤트와 퀘스트가 씁니다. @p duration 이 0 이면 정의의 범위에서 고릅니다. */
         void forceWeather( const hashed_string& weatherID, Duration duration = Duration::zero(), bool bImmediate = false );
         /** @brief 앞으로 올 날씨 @p count 개를 미리 봅니다. 일기 예보이며 상태는 바꾸지 않습니다. */

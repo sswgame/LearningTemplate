@@ -39,7 +39,8 @@ namespace sw
         AddStep, ///< `_argument` 는 퀵슬롯 번호
         AssignQuickSlot,
         CycleStepHealth,
-        CycleStopHealth
+        CycleStopHealth,
+        CycleStepAttribute
     };
 
     /**

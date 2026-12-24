@@ -251,6 +251,23 @@ namespace sw
         return true;
     }
 
+    bool GameMacroComponent::cycleStepAttribute( const hashed_string& name, int32 index )
+    {
+        constexpr float32 kAttributeStep = 25.0f;
+        constexpr float32 kMaxAttribute  = 75.0f;
+        GameMacro* const  pMacro         = editMacro( name );
+        const bool        bHasStep       = pMacro != nullptr && 0 <= index && index < static_cast<int32>( pMacro->_listStep.size() );
+        const bool        bCanCycle      = bHasStep && _policy._stepAttribute.empty() == false;
+        if ( bCanCycle == false )
+            return false;
+        GameMacroStep& step   = pMacro->_listStep[static_cast<size_t>( index )];
+        const float32  higher = ( step._attribute.empty() ? 0.0f : step._minAttribute ) + kAttributeStep;
+        const bool     bOff   = higher > kMaxAttribute;
+        step._attribute       = bOff ? hashed_string{} : _policy._stepAttribute;
+        step._minAttribute    = bOff ? 0.0f : higher;
+        return true;
+    }
+
     string GameMacroComponent::describeRunning() const
     {
         return _runner.isRunning() ? string( _runner._running.c_str() ) : string( "-" );

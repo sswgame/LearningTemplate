@@ -45,7 +45,9 @@ namespace sw
 
         /** @brief 씬에서 규칙 @p id 를 선언한 컴포넌트의 적용 값입니다. 선언한 게임이 없으면 비어 있고, 읽는 쪽은 자기 설정을 그대로 씁니다. */
         static optional<int32> readRule( const GameObjectManager* pManager, const hashed_string& id );
-        /** @brief 혈흔(`content.blood`)을 그려도 되는지입니다. 규칙 값 0(끔)만 false 입니다. 피 데칼 · 몸의 피 칠이 읽습니다. */
+        /** @brief 규칙 @p id 가 켜져 있는지입니다. 값 0(끔)만 false 이고, 선언하지 않은 게임은 켠 것입니다. */
+        static bool isRuleOn( const GameObjectManager* pManager, const hashed_string& id );
+        /** @brief 혈흔(`content.blood`)을 그려도 되는지입니다. 피 데칼 · 몸의 피 칠 · 절단면의 피가 읽습니다. */
         static bool isBloodShown( const GameObjectManager* pManager );
 
         const vector<ContentRuleDef>& getRules() const { return _listRule; }
