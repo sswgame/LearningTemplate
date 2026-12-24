@@ -140,7 +140,8 @@ SW_TEST_CASE_F( CardBattleGameModeTest, AutoPlayedBattleIsWonWithTheReward )
 /** @brief [CardBattleGameModeTest] 카드 효과 · 상대 의도의 음수 양은 `_amount` 의 Min 밖이라 카탈로그를 읽지 않는다(음수 공격은 방어를 채우고, 음수 방어 · 기력은 상태 읽기가 거절한다) */
 SW_TEST_CASE( CardBattleGameModeTest, NegativeEffectAmountIsRefused )
 {
-    SW_EXPECT_LOG( "CardBattle.CardUnreadableEffect" );
+    SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     CardBattleCatalog negativeCard;
     SW_EXPECT_FALSE( negativeCard.loadFromDetachedText( R"(<CardBattleCatalog><Card id="strike" name="Strike" cost="1" effects="Damage:6"/>
         <Card id="leech" name="Leech" cost="0" effects="Block:-5"/></CardBattleCatalog>)",

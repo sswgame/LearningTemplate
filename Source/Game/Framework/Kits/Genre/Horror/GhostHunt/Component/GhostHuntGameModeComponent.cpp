@@ -212,7 +212,8 @@ namespace sw
                 continue;
             ItemStackList           loot;
             const uint32            walletRevision = _wallet.getRevision();
-            const GhostSearchResult result         = requireMansion().searchFurniture( furniture._id, furniture._bShake ? GhostSearchMode::Shake : GhostSearchMode::Vacuum, loot ); // 동전 줄은 저택이 지갑에 넣는다
+            const GhostSearchMode   mode           = furniture.allowsSearch( GhostSearchMode::Shake ) ? GhostSearchMode::Shake : GhostSearchMode::Vacuum;
+            const GhostSearchResult result         = requireMansion().searchFurniture( furniture._id, mode, loot ); // 동전 줄은 저택이 지갑에 넣는다
             if ( loot.getItems().empty() == false || _wallet.getRevision() != walletRevision )
                 getSoundQueue().queueEvent( _coinsSound );
             for ( const ItemStack& stack : loot.getItems() )

@@ -322,13 +322,12 @@ namespace sw
 
         static constexpr const utf8* kFragmentName = "WesternHuntWeapon";
 
-        uint8 _sizeMask{ 0x7 }; ///< 알맞은 크기(비트는 `WesternAnimalSize`)이며, 아니면 한 단계 떨어진다. 읽기가 `_listSize` 에서 만든다
         PROPERTY( Name = "sizes" )
-        vector<WesternAnimalSize> _listSize{}; ///< 알맞은 크기 이름 목록(`sizes="Small,Medium"`). 비면 모든 크기다
+        vector<WesternAnimalSize> _listSize{ WesternAnimalSize::Small, WesternAnimalSize::Medium, WesternAnimalSize::Large }; ///< 알맞은 크기(`sizes="Small,Medium"`)이며, 아니면 한 단계 떨어진다
         PROPERTY()
         bool _bRuinsPelt{ false }; ///< 폭발물이라 가죽을 못 쓴다
 
-        /** @brief 스키마 칸을 읽고 크기 목록을 비트로 접습니다. 모르는 크기는 오류이고 false 입니다. */
+        /** @brief 스키마 칸을 읽습니다. 모르는 크기 · 빈 크기 목록은 오류이고 false 입니다. */
         [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context );
     };
 } // namespace sw
@@ -350,6 +349,16 @@ namespace sw
 
 namespace sw
 {
+    /** @brief `<PeltGrade>` 의 칸입니다. */
+    REFLECT()
+    struct WesternPeltGradeParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "scales" )
+        vector<float32> _listScale{}; ///< 0..3 성의 값 배율 넷
+    };
+
     /** @brief `<WesternCatalog>` 루트 속성의 스키마입니다. */
     REFLECT()
     struct WesternCatalogRootDef

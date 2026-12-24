@@ -139,11 +139,13 @@ namespace sw
          * @details 건너뛸 칸을 이름 목록으로 적으면 칸 이름을 바꿀 때 목록이 따라오지 않는다(언리얼 `UPROPERTY( SkipSerialization )` 자리).
          */
         static constexpr uint32 kHandRead = 1u << 16;
+        /** @brief 선언하지 않은 이름의 속성을 모두 받는 목록 칸입니다(`PROPERTY( ExtraAttributes )`). 원소 구조체의 첫 칸이 속성 이름, 둘째 칸이 값이다(`XMLFields::readProperties`). */
+        static constexpr uint32 kExtraAttributes = 1u << 17;
 
         /** @brief 비트 자리(`1u << 자리`)마다 플래그 이름입니다. 진단 · 문서가 이 표 하나를 읽는다. */
         static constexpr const utf8* kArrName[] = { "HasMinRange", "HasMaxRange", "ReadOnly", "XMLAttribute", "AssetPath", "Transient", "SkipIfEmpty", "Replicated", "Required",
-                                                    "InheritKey", "SaveGame", "Interp", "RuntimeState", "RequiredAtRoot", "InheritParent", "LooseNumber", "HandRead" };
-        static_assert( ( kHandRead << 1 ) == ( 1u << SW_COUNT_OF( kArrName ) ), "kArrName must have one name per flag bit" );
+                                                    "InheritKey", "SaveGame", "Interp", "RuntimeState", "RequiredAtRoot", "InheritParent", "LooseNumber", "HandRead", "ExtraAttributes" };
+        static_assert( ( kExtraAttributes << 1 ) == ( 1u << SW_COUNT_OF( kArrName ) ), "kArrName must have one name per flag bit" );
     };
 
     /// @brief `PROPERTY()` 에 적은 런타임 메타데이터입니다. 기본값, 범위, 직렬화 · 복제 · 세이브 플래그를 담습니다.

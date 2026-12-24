@@ -79,21 +79,17 @@ namespace sw
 
     bool LootCatalog::loadTable( const XMLNode& node, ValidationContext& context )
     {
-        // 테이블 판정은 문맥에 적는다.
-        const utf8* pID = XMLReadUtil::findRequiredID( node, context );
-        if ( pID == nullptr )
-            return false;
         // 기본값 · 범위는 스키마(LootTableRowDef · LootEntryRowDef)가 정한다. 오류가 있는 테이블 · 항목은 넣지 않는다(오류는 readProperties 가 남긴다).
         auto [row, bRowRead] = XMLFields::readProperties<LootTableRowDef>( node, context );
         if ( bRowRead == false )
             return false;
         if ( row._rollsMax.has_value() && *row._rollsMax < row._rolls )
         {
-            context.addError( "LootTable.TableRollsMaxLessRolls", "table '%#' rollsMax=\"%#\" is less than rolls=\"%#\"", pID, *row._rollsMax, row._rolls );
+            context.addError( "LootTable.TableRollsMaxLessRolls", "table '%#' rollsMax=\"%#\" is less than rolls=\"%#\"", row._id.c_str(), *row._rollsMax, row._rolls );
             return false;
         }
         LootTableDef table;
-        table._id            = hashed_string( pID );
+        table._id            = row._id;
         table._minRolls      = row._rolls;
         table._maxRolls      = row._rollsMax.value_or( row._rolls );
         table._noneWeight    = row._none;

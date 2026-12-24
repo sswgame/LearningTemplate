@@ -16,7 +16,6 @@
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -501,13 +500,13 @@ namespace sw
             /** @brief 상태가 바꾼 부품 배치입니다. 상태가 없거나 그 부품의 배치가 없으면 부품의 기본 배치입니다. */
             static AppearancePlacement findPartPlacement( const AppearanceStateDef* pState, const AppearancePartDef& part )
             {
-                AppearancePlacement placement = part._placement;
+                AppearancePlacement placement = part.makePlacement();
                 if ( pState == nullptr )
                     return placement;
-                for ( const AppearanceStateDef::Placement& statePlacement : pState->_listPlacement )
+                for ( const AppearanceStatePlacementDef& statePlacement : pState->_listPlacement )
                 {
                     if ( statePlacement._part == part._name )
-                        placement = statePlacement._placement;
+                        placement = statePlacement.makePlacement();
                 }
                 return placement;
             }
@@ -519,9 +518,9 @@ namespace sw
                 const bool            bHitOff    = entry._pRequest != nullptr && VectorUtil::contains( entry._pRequest->_listDetachedPart, part._name );
                 const optional<int32> breakIndex = part._breakStage.empty() ? optional<int32>{} : visual.findDamageStageIndex( part._breakStage );
                 const bool            bStageOff  = breakIndex.has_value() && stageIndex >= *breakIndex;
-                if ( bHitOff && part._bBreakable == SW_FALSE )
+                if ( bHitOff && part.isBreakable() == false )
                     addTrace( out, AppearanceTraceStep::Damage, entry._owner, "part '%#' is not breakable - detach request ignored", part._name.c_str() );
-                const bool bDetached = part._bBreakable == SW_TRUE && ( bHitOff || bStageOff );
+                const bool bDetached = part.isBreakable() && ( bHitOff || bStageOff );
                 if ( bDetached == false )
                     return false;
                 ResolvedDetachedPart detached;
@@ -581,7 +580,7 @@ namespace sw
                 resolved._layer        = part._layer;
                 resolved._lodDetail    = part._lodDetail;
                 resolved._lodDropLevel = part._lodDropLevel;
-                resolved._bDeforms     = part._bDeforms;
+                resolved._bDeforms     = part.canDeform() ? SW_TRUE : SW_FALSE;
                 resolved._state        = entry._state;
                 resolved._placement    = placement;
                 resolved._damageStage  = pStage != nullptr ? pStage->_name : hashed_string{};
@@ -589,7 +588,7 @@ namespace sw
                 hashed_string variant = entry._customVariant;
                 if ( pStage != nullptr )
                 {
-                    for ( const AppearanceDamageStageDef::PartVariant& stageVariant : pStage->_listVariant )
+                    for ( const AppearanceStageVariantDef& stageVariant : pStage->_listVariant )
                     {
                         if ( stageVariant._part == part._name )
                             variant = stageVariant._variant;

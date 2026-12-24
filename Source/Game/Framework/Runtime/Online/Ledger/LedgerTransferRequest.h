@@ -157,6 +157,15 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 데이터 원소의 `asset` 속성 글입니다. 원장 자산 id 는 글에서 만드는 검사(`LedgerAssetID::tryParse`)가 있어 카탈로그가 글로 받아 넘깁니다. */
+    REFLECT()
+    struct SW_GAME_API LedgerAssetAttribute
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        string _asset{};
+    };
+
     /** @brief 이동 한 다리입니다. @p _from 에서 @p _to 로 @p _assetID 를 @p _amount(1 이상)만큼 옮깁니다. */
     REFLECT()
     struct SW_GAME_API LedgerPosting

@@ -10,10 +10,23 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
+
+namespace sw
+{
+    /** @brief 함께 못 끼는 묶음(`<Exclusive items/>`)의 칸입니다. */
+    REFLECT()
+    struct EquipmentSetExclusiveParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "items" )
+        vector<hashed_string> _listItem{}; ///< `items="a,b"`
+    };
+} // namespace sw
 
 namespace sw
 {
@@ -25,8 +38,7 @@ namespace sw
             /** @brief `<Piece>` 하나를 읽어 @p inoutListPiece 에 더합니다(세트 · 체형 변형이 함께 쓴다). 한 목록의 같은 슬롯 둘은 오류로 남는다(뒤 것이 말없이 이기지 않게). */
             static void readPieceInto( const XMLNode& node, vector<EquipmentSetPieceDef>& inoutListPiece, ValidationContext& context, const XMLSourceText& source, const hashed_string& setID )
             {
-                EquipmentSetPieceDef piece = GameDataXML::readDef<EquipmentSetPieceDef>( node, source, context )._value; // 오류는 보고서에 쌓인다
-                AppearanceXMLUtil::readNameList( node, "items", piece._listItem, context );
+                const EquipmentSetPieceDef piece = GameDataXML::readDef<EquipmentSetPieceDef>( node, source, context )._value; // 오류는 보고서에 쌓인다
                 if ( piece._slot.empty() || piece._listItem.empty() )
                 {
                     context.addError( "Appearance.SetPieceShape", "%#: set '%#' <Piece> needs a slot and items", source._path, setID.c_str() );
@@ -85,7 +97,7 @@ namespace sw
                 {
                     EquipmentSetCompleteParams complete = GameDataXML::readDef<EquipmentSetCompleteParams>( node, _source, context )._value;
                     _set._completeVisual                = complete._visual;
-                    AppearanceXMLUtil::readNameList( node, "slots", _set._listCompleteSlot, context );
+                    _set._listCompleteSlot              = std::move( complete._listSlot );
                     if ( _set._completeVisual.empty() || _set._listCompleteSlot.empty() )
                         context.addError( "Appearance.SetCompleteShape", "%#: set '%#' <Complete> needs a visual and slots", _source._path, _set._id.c_str() );
                     return true;
@@ -111,12 +123,11 @@ namespace sw
                 bool readSet( const XMLNode& node, ValidationContext& context ) { return readEntry( _entry, node, context ); }
                 bool readExclusive( const XMLNode& node, ValidationContext& context )
                 {
-                    vector<hashed_string> listItem;
-                    AppearanceXMLUtil::readNameList( node, "items", listItem, context );
-                    if ( listItem.size() < 2 )
+                    EquipmentSetExclusiveParams exclusive = GameDataXML::readDef<EquipmentSetExclusiveParams>( node, _entry._source, context )._value;
+                    if ( exclusive._listItem.size() < 2 )
                         context.addError( "Appearance.ExclusiveShape", "%#: <Exclusive> needs two items or more", _entry._source._path );
                     else
-                        _listExclusive.push_back( std::move( listItem ) );
+                        _listExclusive.push_back( std::move( exclusive._listItem ) );
                     return true;
                 }
             };
@@ -171,7 +182,7 @@ namespace sw
     {
         clear();
         const size_t errorCountBefore = context.getIssues().size();
-        (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, source );
+        GameDataXML::reportRootAttributes( root, source, context );
         using RootReader                       = EquipmentSetCatalogInternal::RootReader;
         using Element                          = XMLCatalogElement<RootReader>;
         static constexpr Element kArrElement[] = {
@@ -264,3 +275,5 @@ namespace sw
         }
     }
 } // namespace sw
+
+#include "EquipmentSetCatalog.cpp.gen.inl"

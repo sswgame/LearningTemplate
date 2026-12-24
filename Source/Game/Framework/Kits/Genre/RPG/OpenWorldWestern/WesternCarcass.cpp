@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCarcass.h"
 
-#include "Core/Base/EnumUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
@@ -24,8 +24,7 @@ namespace sw
         {
             if ( pWeapon->_bRuinsPelt != SW_FALSE )
                 return 0;
-            const uint8 sizeBit = EnumUtil::bit<uint8>( pAnimal->_size );
-            if ( ( pWeapon->_sizeMask & sizeBit ) == 0 )
+            if ( VectorUtil::contains( pWeapon->_listSize, pAnimal->_size ) == false )
                 --stars;
         }
         const WesternHitZoneDef* pZone = catalog.findHitZone( kill._zoneID );

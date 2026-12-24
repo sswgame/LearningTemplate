@@ -6,7 +6,7 @@
  *          커맨드 표기 · 자세 목록 · 프레임 데이터처럼 칸 하나로 담지 않는 값은 손으로 읽는다.
  */
 #pragma once
-#include "Core/Base/EnumUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -32,7 +32,7 @@ namespace sw
     class XMLCatalogRoot;
     class XMLNode;
 
-    /** @brief 기술을 낼 수 있는 자세입니다. 순서가 비트 번호입니다(`FighterMove::_postureMask`). */
+    /** @brief 기술을 낼 수 있는 자세입니다. */
     ENUM()
     enum class FighterPosture : uint8
     {
@@ -55,21 +55,23 @@ namespace sw
         PROPERTY()
         hashed_string _enterStance{}; ///< 기술이 끝나면 이 자세로 들어간다(비어 있으면 서기나 앉기)
         PROPERTY( Min = 0.0 )
-        float32 _pushback{ 0.1f }; ///< 맞거나 막은 쪽이 밀려나는 거리
-        PROPERTY( HandRead )
-        uint16 _breakButtons{ 0 }; ///< 잡기 기술에서 이 버튼을 풀기 창 안에 누르면 풀린다(속성 `breakButtons`, 커맨드 표기라 손으로 읽는다)
-        uint8  _postureMask{ 1 };  ///< `1 << FighterPosture` 값의 합(기본은 서기). 읽기가 `_listFrom` · `_stance` 에서 만든다
-        // 커맨드 표기와 기반 프레임 데이터 이름은 반사 형식이 아닌 `_command` · `_frame` 에 손으로 읽는다. 아래 칸은 그 속성 이름의 선언이다.
-        PROPERTY( HandRead, Name = "command" )
+        float32 _pushback{ 0.1f };  ///< 맞거나 막은 쪽이 밀려나는 거리
+        uint16  _breakButtons{ 0 }; ///< 잡기 기술에서 이 버튼을 풀기 창 안에 누르면 풀린다(`_breakButtonsNotation` 에서 만든다)
+        // 아래 칸은 데이터 속성이다. 읽기가 `_command` · `_frame` · `_breakButtons` 로 옮긴다.
+        PROPERTY( Required, Name = "id" )
+        hashed_string _moveID{};
+        PROPERTY( Name = "command" )
         string _commandNotation{};
-        PROPERTY( HandRead, Name = "frames" )
-        hashed_string _framesID{};
-        PROPERTY( HandRead, Name = "priority" )
-        int32 _commandPriority{ 0 };
-        PROPERTY( HandRead, Name = "maxGap" )
-        int32 _commandMaxGap{ 0 };
+        PROPERTY( Name = "frames" )
+        hashed_string _framesID{}; ///< 기반 프레임 데이터 id. 비면 기술 id 다
+        PROPERTY( Name = "priority", Min = 0 )
+        int32 _commandPriority{ InputCommand{}._priority };
+        PROPERTY( Name = "maxGap", Min = 1 )
+        int32 _commandMaxGap{ InputCommand{}._maxGap };
+        PROPERTY( Name = "breakButtons" )
+        string _breakButtonsNotation{}; ///< 커맨드 표기("1" 또는 "1+2")
         PROPERTY( Name = "from" )
-        vector<FighterPosture> _listFrom{}; ///< 기술을 낼 수 있는 자세 이름 목록(`from="Standing,Crouching"`). 비면 `_postureMask` 의 기본값이다
+        vector<FighterPosture> _listFrom{ FighterPosture::Standing }; ///< 기술을 낼 수 있는 자세(`from="Standing,Crouching"`). `_stance` 를 적은 기술은 읽기가 `Stance` 하나로 바꾼다
         PROPERTY()
         bool _bStringOnly{ false }; ///< 스트링의 뒷부분이라 앞 기술의 캔슬 창 안에서만 나간다
         PROPERTY()
@@ -88,7 +90,7 @@ namespace sw
         bool _bHeatBurst{ false }; ///< 히트 발동 기술이다. 히트가 켜진 대전에서 라운드마다 한 번 쓴다
 
         /** @brief @p posture 에서 낼 수 있는지 반환합니다. 자세 이름은 따로 확인합니다. */
-        bool allowsPosture( FighterPosture posture ) const { return ( _postureMask & EnumUtil::bit<uint32>( posture ) ) != 0; }
+        bool allowsPosture( FighterPosture posture ) const { return VectorUtil::contains( _listFrom, posture ); }
     };
 } // namespace sw
 
@@ -115,12 +117,12 @@ namespace sw
          *          다른 장비를 들었고 전환 쿨다운(`switchCooldown`)이 끝났을 때 나갑니다. 지금 기술의 캔슬 창에 진입 기술이 있으면 전환으로 캔슬합니다.
          */
         vector<MoveComboDef> _listWeapon{};
-        // 세 이동 커맨드는 반사 형식이 아닌 `InputCommand` 에 손으로 읽는다. 아래 칸은 그 속성 이름의 선언이다.
-        PROPERTY( HandRead, Name = "sidestep" )
+        // 세 이동 커맨드의 표기입니다. 읽기가 `InputCommand` 로 옮긴다.
+        PROPERTY( Name = "sidestep" )
         string _sidestepUpNotation{};
-        PROPERTY( HandRead, Name = "sidestepDown" )
+        PROPERTY( Name = "sidestepDown" )
         string _sidestepDownNotation{};
-        PROPERTY( HandRead, Name = "jump" )
+        PROPERTY( Name = "jump" )
         string _jumpNotation{};
         PROPERTY( Min = 1 )
         int32 _health{ 170 };

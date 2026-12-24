@@ -1229,7 +1229,8 @@ SW_TEST_CASE_F( SkillTreeStateTest, InitializeStartsOver )
  */
 SW_TEST_CASE( SkillTreeCatalogTest, ReportsBrokenSkills )
 {
-    SW_EXPECT_LOG( "SkillTree.SkillInvalidRequirement" );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "SkillTree.SkillInvalidFieldsSkipped" );
     SW_EXPECT_LOG( "SkillTree.SkillDuplicateSkipped" );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );

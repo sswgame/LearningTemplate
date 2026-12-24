@@ -291,9 +291,9 @@ SW_TEST_CASE_F( GhostHuntTest, CatalogReadsEveryElement )
     const GhostFurnitureDef* pDresser = _catalog.findFurniture( "dresser" );
     const GhostFurnitureDef* pDesk    = _catalog.findFurniture( "desk" );
     SW_REQUIRE_TRUE( pDresser != nullptr && pDesk != nullptr );
-    SW_EXPECT_FALSE( pDresser->_bVacuum );
-    SW_EXPECT_TRUE( pDresser->_bShake );
-    SW_EXPECT_TRUE( pDesk->_bVacuum && pDesk->_bShake );
+    SW_EXPECT_FALSE( pDresser->allowsSearch( GhostSearchMode::Vacuum ) );
+    SW_EXPECT_TRUE( pDresser->allowsSearch( GhostSearchMode::Shake ) );
+    SW_EXPECT_TRUE( pDesk->allowsSearch( GhostSearchMode::Vacuum ) && pDesk->allowsSearch( GhostSearchMode::Shake ) );
     SW_EXPECT_EQUAL( 1, _catalog.findBooIndex( "booB" ).value() );
     SW_EXPECT_FALSE( _catalog.findBooIndex( "nobody" ).has_value() );
 }

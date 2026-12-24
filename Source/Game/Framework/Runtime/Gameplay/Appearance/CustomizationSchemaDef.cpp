@@ -12,16 +12,84 @@
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearancePartDef.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
+
+namespace sw
+{
+    /** @brief `<Swatch name color>` 의 칸입니다. */
+    REFLECT()
+    struct CustomizationSwatchParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _name{};
+        PROPERTY( Required )
+        float4 _color{};
+    };
+
+    /** @brief `<Palette id>` 의 칸입니다. */
+    REFLECT()
+    struct CustomizationPaletteParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+    };
+
+    /** @brief `<Migration toVersion>` 의 칸입니다. 빠졌거나 차례가 아닌 판은 읽는 쪽이 한 오류(`Appearance.MigrationOrder`)로 알린다. */
+    REFLECT()
+    struct CustomizationMigrationParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        int32 _toVersion{ 0 };
+    };
+
+    /** @brief `<Rename from to>` · `<Split from to>` 의 칸입니다. 새 이름의 개수는 단계 종류가 정한다(`Appearance.MigrationTargets`). */
+    REFLECT()
+    struct CustomizationMigrationMoveParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _from{};
+        PROPERTY( Name = "to" )
+        vector<hashed_string> _listTo{};
+    };
+
+    /** @brief `<Remove parameter>` 의 칸입니다. */
+    REFLECT()
+    struct CustomizationMigrationRemoveParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _parameter{};
+    };
+
+    /** @brief `<PaletteIndexToColor parameter palette>` 의 칸입니다. */
+    REFLECT()
+    struct CustomizationMigrationPaletteParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _parameter{};
+        PROPERTY( Required )
+        hashed_string _palette{};
+    };
+} // namespace sw
 
 namespace sw
 {
@@ -39,12 +107,6 @@ namespace sw
     {
         struct CustomizationSchemaInternal
         {
-            static constexpr const utf8* kArrSwatchAttribute[]           = { "name", "color" };
-            static constexpr const utf8* kArrMigrationAttribute[]        = { "toVersion" };
-            static constexpr const utf8* kArrMigrationMoveAttribute[]    = { "from", "to" };
-            static constexpr const utf8* kArrMigrationParamAttribute[]   = { "parameter" };
-            static constexpr const utf8* kArrMigrationPaletteAttribute[] = { "parameter", "palette" };
-
             static bool isSliderDrive( CustomizationDriveKind kind )
             {
                 return kind == CustomizationDriveKind::Morph || kind == CustomizationDriveKind::BoneProportion || kind == CustomizationDriveKind::MaterialScalar;
@@ -53,7 +115,6 @@ namespace sw
             /** @brief 매개변수 원소의 칸을 종류 @p kind 의 칸 구조체로 읽어 @p outParam 에 옮깁니다. 그 종류가 받지 않는 칸은 칸 읽기가 오류로 낸다. */
             static void readParameterParams( const XMLNode& node, CustomizationKind kind, CustomizationParamDef& outParam, ValidationContext& context, const XMLSourceText& source )
             {
-                // 기본값은 종류마다 꼴이 달라 readParameter 가 손으로 읽는다.
                 const auto read = [&]( auto& params )
                 {
                     params             = GameDataXML::readDef<std::decay_t<decltype( params )>>( node, source, context )._value; // 오류는 보고서에 쌓인다
@@ -61,33 +122,47 @@ namespace sw
                     outParam._category = params._category;
                     outParam._symmetry = params._symmetry;
                 };
+                const auto takeDefaultOption = [&]( const CustomizationChoiceParams& params )
+                {
+                    outParam._defaultOption = params._default.value_or( hashed_string{} ); // 적지 않으면 readParameter 가 첫 선택지로 채운다
+                    if ( params._default.has_value() && params._default->empty() )
+                        (void)source.addErrorFormat( context, "Appearance.DefaultNotAnOption", node, "<%#> '%#' default names no option", node.getName(), params._name.c_str() );
+                };
                 switch ( kind )
                 {
                     case CustomizationKind::Slider:
                     {
                         CustomizationSliderParams params;
                         read( params );
-                        outParam._min = params._min;
-                        outParam._max = params._max;
+                        outParam._min     = params._min;
+                        outParam._max     = params._max;
+                        outParam._default = params._default.value_or( params._min );
+                        // 범위 밖 기본값은 자르지 않고 오류다.
+                        const bool bInRange = params._min <= outParam._default && outParam._default <= params._max;
+                        if ( params._default.has_value() && bInRange == false )
+                            (void)source.addErrorFormat( context, "Appearance.SliderRange", node, "<Slider> '%#' default %# is outside [%#, %#]", params._name.c_str(), outParam._default, params._min, params._max );
                         return;
                     }
                     case CustomizationKind::Color:
                     {
                         CustomizationColorParams params;
                         read( params );
-                        outParam._palette = params._palette; // 견본은 카탈로그가 스키마를 다 읽은 뒤 채운다(`load`)
+                        outParam._palette      = params._palette; // 견본은 카탈로그가 스키마를 다 읽은 뒤 채운다(`load`)
+                        outParam._defaultColor = params._default;
                         return;
                     }
                     case CustomizationKind::Choice:
                     {
-                        CustomizationParamEntryParams params;
+                        CustomizationChoiceParams params;
                         read( params );
+                        takeDefaultOption( params );
                         return;
                     }
                     case CustomizationKind::Attachment:
                     {
                         CustomizationAttachmentParams params;
                         read( params );
+                        takeDefaultOption( params );
                         outParam._socket = params._socket; // 부착 매개변수만 필수라 readParameter 가 확인한다
                         return;
                     }
@@ -102,8 +177,6 @@ namespace sw
                 drive._to   = inoutParam._max;
                 if ( GameDataXML::overlayProperties( node, drive, source, context ) == false )
                     return;
-                AppearanceXMLUtil::readNameList( node, "include", drive._listInclude, context );
-                AppearanceXMLUtil::readNameList( node, "exclude", drive._listExclude, context );
                 if ( drive.isSectionTargeted() && drive.isMaterialDrive() == false )
                 {
                     context.addError( "Appearance.DriveSectionTargetInvalid", "%#: schema '%#' parameter '%#' drive %# cannot name sections (include/exclude is for material drives)", source._path, schemaID.c_str(),
@@ -155,10 +228,10 @@ namespace sw
 
             static void readCondition( const XMLNode& node, const CustomizationSchemaDef& schema, CustomizationParamDef& inoutParam, ValidationContext& context, const XMLSourceText& source )
             {
-                CustomizationConditionDef    condition;
-                CustomizationConditionParams params = GameDataXML::readDef<CustomizationConditionParams>( node, source, context )._value; // 구간은 대상을 안 뒤에 다시 읽는다
-                condition._parameter                = params._parameter;
-                AppearanceXMLUtil::readNameList( node, "options", condition._listOption, context );
+                const CustomizationConditionParams params = GameDataXML::readDef<CustomizationConditionParams>( node, source, context )._value; // 구간은 대상을 안 뒤에 채운다
+                CustomizationConditionDef          condition;
+                condition._parameter  = params._parameter;
+                condition._listOption = params._listOption;
                 // 조건은 앞에 선언한 매개변수만 가리킬 수 있다. 아직 목록에 들어가지 않은 자기 자신도 가리킬 수 없으므로 순환이 생길 수 없다.
                 const CustomizationParamDef* pTarget = schema.findParameter( condition._parameter );
                 if ( pTarget == nullptr )
@@ -240,12 +313,6 @@ namespace sw
                     context.addError( "Appearance.SliderRange", "%#: schema '%#' slider '%#' needs min < max", source._path, inoutSchema._id.c_str(), param._name.c_str() );
                 if ( kind == CustomizationKind::Attachment && param._socket.empty() )
                     context.addError( "Appearance.AttachmentNeedsSocket", "%#: schema '%#' attachment '%#' needs a socket", source._path, inoutSchema._id.c_str(), param._name.c_str() );
-                // 슬라이더 기본값을 적지 않으면 범위의 아래 끝이다. 범위 밖 기본값은 자르지 않고 오류다.
-                param._default = param._min;
-                if ( kind == CustomizationKind::Slider )
-                    AppearanceXMLUtil::readAttributeInRange( node, "default", Requirement::Optional, param._min, param._max, param._default, context, source );
-                if ( kind == CustomizationKind::Color )
-                    AppearanceXMLUtil::readAttribute( node, "default", Requirement::Optional, param._defaultColor, context, source );
                 // 고르기 · 부착은 선택지를, 슬라이더 · 색은 드라이브를 받는다.
                 using Element                                = XMLCatalogElement<ParameterReader>;
                 static constexpr Element kArrOptionElement[] = {
@@ -264,7 +331,6 @@ namespace sw
                     (void)XMLElementReadResult::readChildren( reader, node, context, kArrDriveElement, source );
                 if ( bOptionKind )
                 {
-                    (void)XMLReadUtil::readAttribute( node, "default", Requirement::Optional, context, param._defaultOption ); // 적지 않으면 첫 선택지(오류는 문맥에 남는다)
                     if ( param._listOption.empty() )
                     {
                         context.addError( "Appearance.ParameterNoOption", "%#: schema '%#' parameter '%#' has no <Option>", source._path, inoutSchema._id.c_str(), param._name.c_str() );
@@ -290,16 +356,12 @@ namespace sw
 
                 bool readSwatch( const XMLNode& node, ValidationContext& context )
                 {
-                    (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrSwatchAttribute, context, _source );
-                    hashed_string name;
-                    AppearanceXMLUtil::readAttribute( node, "name", Requirement::Required, name, context, _source );
-                    float4 color{};
-                    AppearanceXMLUtil::readAttribute( node, "color", Requirement::Required, color, context, _source );
-                    if ( name.empty() )
+                    const CustomizationSwatchParams params = GameDataXML::readDef<CustomizationSwatchParams>( node, _source, context )._value;
+                    if ( params._name.empty() )
                         return true; // 빠진 이름은 위 읽기가 보고서에 남겼다
                     // 색 목록은 이름 목록과 순서가 같다. 이름을 더했을 때만 색을 더한다.
-                    if ( GameDataXML::addUnique<nullptr>( name, node, _source, context, _palette._listSwatchName, _palette._id.c_str() ) )
-                        _palette._listSwatch.push_back( color );
+                    if ( GameDataXML::addUnique<nullptr>( params._name, node, _source, context, _palette._listSwatchName, _palette._id.c_str() ) )
+                        _palette._listSwatch.push_back( params._color );
                     return true;
                 }
             };
@@ -308,8 +370,7 @@ namespace sw
             static void readPalette( const XMLNode& node, GameCatalog<CustomizationSchemaCatalog::Palette>& inoutPaletteCatalog, ValidationContext& context, const XMLSourceText& source )
             {
                 CustomizationSchemaCatalog::Palette palette;
-                (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrIDAttribute, context, source );
-                AppearanceXMLUtil::readAttribute( node, "id", Requirement::Required, palette._id, context, source );
+                palette._id                            = GameDataXML::readDef<CustomizationPaletteParams>( node, source, context )._value._id;
                 using Element                          = XMLCatalogElement<PaletteReader>;
                 static constexpr Element kArrElement[] = {
                     Element::of<&PaletteReader::readSwatch>( "Swatch" ),
@@ -337,11 +398,11 @@ namespace sw
                 bool readSplit( const XMLNode& node, ValidationContext& context ) { return readMove( node, CustomizationMigrationKind::Split, context ); }
                 bool readMove( const XMLNode& node, CustomizationMigrationKind kind, ValidationContext& context )
                 {
-                    (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrMigrationMoveAttribute, context, _source );
-                    CustomizationMigrationOp op;
-                    op._kind = kind;
-                    AppearanceXMLUtil::readAttribute( node, "from", Requirement::Required, op._from, context, _source );
-                    AppearanceXMLUtil::readNameList( node, "to", op._listTo, context );
+                    const CustomizationMigrationMoveParams params = GameDataXML::readDef<CustomizationMigrationMoveParams>( node, _source, context )._value;
+                    CustomizationMigrationOp               op;
+                    op._kind              = kind;
+                    op._from              = params._from;
+                    op._listTo            = params._listTo;
                     const bool bCountFits = kind == CustomizationMigrationKind::Rename ? op._listTo.size() == 1 : op._listTo.size() >= 2;
                     if ( bCountFits == false || VectorUtil::contains( op._listTo, op._from ) )
                     {
@@ -353,19 +414,18 @@ namespace sw
                 }
                 bool readPaletteIndexToColor( const XMLNode& node, ValidationContext& context )
                 {
-                    (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrMigrationPaletteAttribute, context, _source );
-                    CustomizationMigrationOp op;
-                    op._kind = CustomizationMigrationKind::PaletteIndexToColor;
-                    AppearanceXMLUtil::readAttribute( node, "parameter", Requirement::Required, op._from, context, _source );
-                    AppearanceXMLUtil::readAttribute( node, "palette", Requirement::Required, op._palette, context, _source );
+                    const CustomizationMigrationPaletteParams params = GameDataXML::readDef<CustomizationMigrationPaletteParams>( node, _source, context )._value;
+                    CustomizationMigrationOp                  op;
+                    op._kind    = CustomizationMigrationKind::PaletteIndexToColor;
+                    op._from    = params._parameter;
+                    op._palette = params._palette;
                     return add( op );
                 }
                 bool readRemove( const XMLNode& node, ValidationContext& context )
                 {
-                    (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrMigrationParamAttribute, context, _source );
                     CustomizationMigrationOp op;
                     op._kind = CustomizationMigrationKind::Remove;
-                    AppearanceXMLUtil::readAttribute( node, "parameter", Requirement::Required, op._from, context, _source );
+                    op._from = GameDataXML::readDef<CustomizationMigrationRemoveParams>( node, _source, context )._value._parameter;
                     return add( op );
                 }
                 bool add( const CustomizationMigrationOp& op )
@@ -382,12 +442,10 @@ namespace sw
              */
             static void readMigration( const XMLNode& node, CustomizationSchemaDef& inoutSchema, ValidationContext& context, const XMLSourceText& source )
             {
-                (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrMigrationAttribute, context, source );
                 CustomizationMigrationDef migration;
                 const int32               expectedVersion = static_cast<int32>( inoutSchema._listMigration.size() + CustomizationMigrationDef::kFirstVersion );
-                int32                     toVersion       = 0;
-                AppearanceXMLUtil::readAttributeInRange( node, "toVersion", Requirement::Optional, static_cast<int32>( CustomizationMigrationDef::kFirstVersion ), inoutSchema._version, toVersion, context, source );
-                if ( toVersion != expectedVersion )
+                const int32               toVersion       = GameDataXML::readDef<CustomizationMigrationParams>( node, source, context )._value._toVersion;
+                if ( toVersion != expectedVersion || toVersion > inoutSchema._version )
                 {
                     context.addError( "Appearance.MigrationOrder", "%#: schema '%#' <Migration> needs toVersion=%# (steps go 1, 2, ... up to the schema version %# with no gap)", source._path, inoutSchema._id.c_str(),
                                       expectedVersion, inoutSchema._version );
@@ -469,8 +527,7 @@ namespace sw
                 }
             }
 
-            static constexpr const utf8* kArrIDAttribute[]      = { "id" };
-            static constexpr int32       kHashPlaceholderDigits = 8; ///< 32 비트 해시의 16 진 자리 수
+            static constexpr int32 kHashPlaceholderDigits = 8; ///< 32 비트 해시의 16 진 자리 수
         };
     } // namespace
 } // namespace sw
@@ -517,7 +574,7 @@ namespace sw
     {
         clear();
         const size_t errorCountBefore = context.getIssues().size();
-        (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, source );
+        GameDataXML::reportRootAttributes( root, source, context );
         /** 비공개 목록에 더하므로 함수 안의 형식으로 둔다. 견본 묶음과 스키마는 파일 어디에 적어도 된다. */
         struct CatalogReader
         {
@@ -820,3 +877,5 @@ namespace sw
         return drive._from + ( drive._to - drive._from ) * unit;
     }
 } // namespace sw
+
+#include "CustomizationSchemaDef.cpp.gen.inl"

@@ -23,6 +23,7 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
+#include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
 
 // 접근자 프로퍼티 샘플의 바깥 저장소(헤더의 inline 정의는 모듈마다 사본이 생긴다 — 정의는 여기 한 곳). `sw` 의 정의라 감싸개 밖이다.
 sw::float3 sw::ExternalStorageTestSubject::s_arrExternalPosition[4]{};
@@ -1040,6 +1041,85 @@ SW_TEST_CASE( ReflectionContainersTest, HandReadFieldIsAcceptedButLeftToTheOwner
     SW_REQUIRE_TRUE( sw::JSONFields::readProperties( json.getRoot(), &jsonRead, &defaults, typeInfo, "Row" ) );
     SW_EXPECT_EQUAL( 7, jsonRead._layout );
     SW_EXPECT_EQUAL( 4, jsonRead._count );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 속성 하나에 적는 목록이 구조체 원소(`이름:수`) · 벡터 원소 · 고정 배열 · 목록 하나뿐인 구조체를 읽는다
+ * @details 결함이면 데이터마다 손 파서가 다시 생긴다. 틀린 글(값이 넘침 · 빈 이름 · 성분이나 칸 수가 안 맞음 · 범위 밖)은 기본값으로 메우지 않고 오류다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, AttributeTextListReadsStructsVectorsAndFixedArrays )
+{
+    sw::XMLDocument   document;
+    const sw::XMLNode root = document.appendRoot( "Row" );
+    root.setAttribute( "units", "spearman:3, archer" );
+    root.setAttribute( "points", "0,1; 2 3" );
+    root.setAttribute( "slots", "4 5 6" );
+    root.setAttribute( "names", "red, blue" );
+    root.setAttribute( "waits", "1.5 2" );
+    sw::ValidationContext context( "Row" );
+    const auto [read, bRead] = sw::XMLFields::readProperties<sw::TextListSubject>( root, context );
+    SW_REQUIRE_TRUE( bRead );
+    SW_REQUIRE_EQUAL( size_t( 2 ), read._listUnit.size() );
+    SW_EXPECT_TRUE( read._listUnit[0]._id == sw::hashed_string( "spearman" ) && read._listUnit[0]._count == 3 );
+    SW_EXPECT_TRUE( read._listUnit[1]._id == sw::hashed_string( "archer" ) && read._listUnit[1]._count == 1 );
+    SW_REQUIRE_EQUAL( size_t( 2 ), read._listPoint.size() );
+    SW_EXPECT_NEAR( 2.0f, read._listPoint[1]._x, 1e-6f );
+    SW_EXPECT_NEAR( 3.0f, read._listPoint[1]._y, 1e-6f );
+    SW_EXPECT_TRUE( read._arrSlot[0] == 4 && read._arrSlot[1] == 5 && read._arrSlot[2] == 6 );
+    SW_REQUIRE_EQUAL( size_t( 2 ), read._names._listName.size() );
+    SW_EXPECT_TRUE( read._names._listName[1] == sw::hashed_string( "blue" ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), read._listWait.size() );
+    SW_EXPECT_TRUE( read._listWait[0] == sw::Duration::fromMilliseconds( 1500 ) );
+
+    struct BadCase
+    {
+        const utf8* _pName;
+        const utf8* _pText;
+    };
+    static constexpr BadCase kArrBad[] = {
+        {  "units",   "archer:x" },
+        {  "units", "archer:1:2" },
+        {  "units",         ":2" },
+        {  "units",     "none:2" },
+        {  "units",  "archer:-1" },
+        { "points",      "0,1 2" },
+        { "points", "0; 1 2 3" },
+        {  "slots",        "4 5" },
+        {  "slots",    "4 5 6 7" },
+        {  "slots",     "4 5 -6" },
+    };
+    for ( const BadCase& bad : kArrBad )
+    {
+        sw::XMLDocument   badDocument;
+        const sw::XMLNode badRoot = badDocument.appendRoot( "Row" );
+        badRoot.setAttribute( bad._pName, bad._pText );
+        sw::ValidationContext badContext( "Row" );
+        SW_EXPECT_FALSE_MSG( sw::XMLFields::readProperties<sw::TextListSubject>( badRoot, badContext )._bValid, bad._pText );
+    }
+}
+
+/**
+ * @brief [ReflectionContainersTest] 선언하지 않은 이름의 속성은 `PROPERTY( ExtraAttributes )` 목록이 적은 차례대로 받는다
+ * @details 선언한 칸이 먼저다. 못 읽은 값은 오류이고 목록에 남지 않으며, 다른 스키마가 맡은 이름은 들지 않는다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, ExtraAttributesCollectUndeclaredNames )
+{
+    sw::XMLDocument   document;
+    const sw::XMLNode root = document.appendRoot( "Row" );
+    root.setAttribute( "wood", "2" );
+    root.setAttribute( "limit", "7" );
+    root.setAttribute( "stone", "many" );
+    root.setAttribute( "kind", "4" );
+    root.setAttribute( "other", "text" );
+    const auto            claimsOther = []( const utf8* pName ) { return sw::XMLNode::isSameName( pName, "other" ); };
+    sw::ValidationContext context( "Row" );
+    const auto [read, bRead] = sw::XMLFields::readProperties<sw::ExtraAttributesSubject>( root, context, +claimsOther );
+    SW_EXPECT_FALSE( bRead );
+    SW_EXPECT_EQUAL( 1u, sw::ValidationContextTestAccess::countWithLogID( context, "XMLFields.ValueUnreadable" ) );
+    SW_EXPECT_EQUAL( 7, read._limit );
+    SW_REQUIRE_EQUAL( size_t( 2 ), read._listEntry.size() );
+    SW_EXPECT_TRUE( read._listEntry[0]._id == sw::hashed_string( "wood" ) && read._listEntry[0]._count == 2 );
+    SW_EXPECT_TRUE( read._listEntry[1]._id == sw::hashed_string( "kind" ) && read._listEntry[1]._count == 4 );
 }
 
 /**

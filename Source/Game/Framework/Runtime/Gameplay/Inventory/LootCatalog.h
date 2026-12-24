@@ -70,7 +70,7 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief `<Table>` 속성의 스키마입니다(`id` 는 `XMLReadUtil::findRequiredID` 가 따로 읽는다).
+     * @brief `<Table>` 속성의 스키마입니다.
      * @details `rollsMax` 를 적지 않으면 `rolls` 와 같습니다.
      */
     REFLECT()
@@ -78,6 +78,8 @@ namespace sw
     {
         REFLECT_BODY();
 
+        PROPERTY( Required )
+        hashed_string _id{};
         PROPERTY( Min = 0 )
         int32 _rolls{ 1 };
         PROPERTY( Min = 0 )

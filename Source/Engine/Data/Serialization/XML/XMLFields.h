@@ -89,10 +89,12 @@ namespace sw
          *          적지 않은 칸은 형식의 기본값(@p pDefaults, 타입 지정 버전은 `TDef{}`)으로 되돌린다. 미리 채운 값이나 앞서 읽은 값 위에 읽어도 옛 값이 남지 않는다
          *          (언리얼 CDO · 유니티 필드 초기값과 같은 뜻, XMLSerializer · JSONSerializer 의 `applyPropertyDefault` 와 같은 규칙). 손 읽기 속성 · 컨테이너 칸은 되돌리지 않는다.
          *          적지 않은 칸이 지금 값을 지켜야 하면(물려받기 · 부르는 쪽이 정한 기본값) `overlayProperties` 다.
-         *          `PROPERTY( Required )` 칸이 빠지면 오류다. 모르는 속성 · 읽지 못한 값 · `Min`/`Max` 밖 값도 이름과 함께 오류다.
+         *          목록 칸은 속성 하나에 낱말을 잇는다: 구조체 원소는 `:` 로 칸을 가르고(`archer:2`), 벡터 원소는 성분 수만큼이 하나고(`0,0 1,0`), 고정 배열은 칸 수가 맞아야 한다.
+         *          칸이 하나뿐인 구조체 값(`TagContainer` · `LedgerAssetID`)은 그 칸의 글로 읽는다(`Required` 면 빈 글은 오류).`PROPERTY( Required )` 칸이 빠지면 오류다. 모르는 속성 · 읽지 못한 값 · `Min`/`Max` 밖 값도 이름과 함께 오류다.
          *          읽는 코드가 리터럴로 기본값을 채우거나 범위를 조용히 자르지 않게 하는 창구다(언리얼 DataTable 행 구조체 · Godot Resource 의 export 칸 자리).
          *          손으로 읽는 속성은 그 값을 담는 칸에 `PROPERTY( HandRead )` 를 달아 선언한다(읽기는 그 이름을 받고 값은 건너뛴다). 공용 머리(`isCommonHeaderName`)도 받는다.
-         *          @p pfnHandRead 는 열린 이름 묶음(일정 조건 속성 · 능력치 이름 표처럼 다른 읽기가 맡는 이름)을 답한다.
+         *          이름의 종류를 데이터가 정하는 원소(능력치 표 · 노드 매개변수)는 `PROPERTY( ExtraAttributes )` 목록 칸이 나머지 이름을 모두 받는다(원소의 첫 칸이 이름, 둘째 칸이 값).
+         *          @p pfnHandRead 는 한 원소를 함께 읽는 다른 스키마의 이름을 답한다(그 이름은 열린 이름 목록에도 들지 않는다).
          *          오류(id 와 글)는 @p context 에 적는다. 로그는 읽기를 끝낸 자리의 `report` 다(글 머리의 출처 이름도 report 가 붙인다).
          * @return 오류가 하나도 없으면 true 입니다. 오류가 있어도 읽을 수 있는 칸은 채웁니다.
          */

@@ -3,11 +3,9 @@
 #include "Game/Framework/Kits/Genre/Simulation/Farming/CropCatalog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
@@ -16,35 +14,6 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
 #include <algorithm>
-
-namespace sw
-{
-    namespace
-    {
-        /** @brief "Spring, Summer" 를 이름 목록으로 읽습니다. 알려 둔 계절이 있으면 모르는 이름은 오류이고 false 를 반환합니다. */
-        [[nodiscard]] bool parseSeasons( string_view text, const vector<hashed_string>& listKnown, ValidationContext& context, const utf8* pCropID,
-                                         vector<hashed_string>& outListSeason )
-        {
-            outListSeason.clear();
-            bool bValid = true;
-            StringUtil::forEachToken( text, XMLReadUtil::kListSeparators, [&]( string_view token )
-            {
-                const hashed_string season( token );
-                const bool          bKnown = listKnown.empty() || VectorUtil::contains( listKnown, season );
-                if ( bKnown )
-                {
-                    outListSeason.push_back( season );
-                }
-                else
-                {
-                    context.addError( "CropCatalog.CropNamesUnknownSeason", "crop '%#' names an unknown season '%#'", pCropID, season.c_str() );
-                    bValid = false;
-                }
-            } );
-            return bValid;
-        }
-    } // namespace
-} // namespace sw
 
 namespace sw
 {
@@ -103,15 +72,12 @@ namespace sw
     XMLElementReadResult CropCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
-        _listKnownSeason.clear();
-        const utf8* pKnownSeasons = root.findAttribute( "seasons" );
-        if ( pKnownSeasons != nullptr )
-        {
-            StringUtil::forEachToken( string_view( pKnownSeasons ), XMLReadUtil::kListSeparators, [this]( string_view token )
-            { _listKnownSeason.push_back( hashed_string( token ) ); } );
-        }
-        const utf8* pCurrency                  = root.findAttribute( "currency" );
-        _currency                              = pCurrency != nullptr ? hashed_string( pCurrency ) : Wallet::getDefaultCurrency();
+        CropCatalogRootParams rootParams;
+        rootParams._currency = Wallet::getDefaultCurrency();
+        if ( root.overlayProperties( rootParams, context ) == false )
+            return XMLElementReadResult::makeFailed();
+        _listKnownSeason                       = std::move( rootParams._listKnownSeason );
+        _currency                              = rootParams._currency;
         using Element                          = XMLCatalogElement<CropCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&CropCatalog::loadCrop>( "Crop" ),
@@ -124,17 +90,15 @@ namespace sw
     {
         auto [crop, bValid] = XMLFields::readProperties<CropDef>( node, context );
         // 자라는 계절은 반드시 적는다 — 적지 않은 작물을 봄 작물로 읽지 않는다.
-        const utf8* pSeasons = node.findAttribute( "seasons" );
-        if ( pSeasons == nullptr )
+        for ( const hashed_string& season : crop._listSeason )
         {
-            context.addError( "CropCatalog.CropNeedsSeasons", "crop '%#' needs seasons=\"...\"", crop._id.c_str() );
-            bValid = false;
+            if ( _listKnownSeason.empty() == false && VectorUtil::contains( _listKnownSeason, season ) == false )
+            {
+                context.addError( "CropCatalog.CropNamesUnknownSeason", "crop '%#' names an unknown season '%#'", crop._id.c_str(), season.c_str() );
+                bValid = false;
+            }
         }
-        else if ( parseSeasons( string_view( pSeasons ), _listKnownSeason, context, crop._id.c_str(), crop._listSeason ) == false )
-        {
-            bValid = false;
-        }
-        else if ( crop._listSeason.empty() )
+        if ( bValid && crop._listSeason.empty() )
         {
             context.addError( "CropCatalog.CropGrowsNoSeason", "crop '%#' grows in no season", crop._id.c_str() );
             bValid = false;

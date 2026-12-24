@@ -411,6 +411,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, ListPicksDialectFileAndNormalizesLineEnds 
 
 SW_TEST_CASE( SQLMigrationRunnerTest, ListRejectsBadShapes )
 {
+    SW_EXPECT_LOG( "Serialization.UnknownEnumerator" ); // 모르는 호환성 `Maybe`
     MigrationFolderFixture fixture;
     fixture.write( "0000_a.sql", "A" );
     string               error;

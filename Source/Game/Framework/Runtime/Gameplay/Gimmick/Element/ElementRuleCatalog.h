@@ -71,19 +71,24 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 재질의 이름 붙은 수치 하나입니다. */
+    REFLECT()
+    struct SW_GAME_API ElementMaterialParam
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _name{};
+        PROPERTY()
+        int32 _value{ 0 };
+    };
+
     /** @brief 재질 하나입니다. 플래그 비트와 이름 붙은 수치(다 타는 스텝 수 등)를 담습니다. */
     struct SW_GAME_API ElementMaterialDef
     {
-        /** @brief 이름 붙은 수치 하나입니다. */
-        struct Param
-        {
-            hashed_string _name{};
-            int32         _value{ 0 };
-        };
-
-        hashed_string _id{};
-        vector<Param> _listParam{};
-        uint32        _flags{ 0 };
+        hashed_string                _id{};
+        vector<ElementMaterialParam> _listParam{};
+        uint32                       _flags{ 0 };
 
         /** @brief 이름에 해당하는 수치입니다. 이 재질이 적지 않은 이름이면 비어 있습니다(부르는 쪽이 그 뜻을 정한다). */
         [[nodiscard]] optional<int32> getParam( const hashed_string& name ) const;
@@ -114,6 +119,20 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
+    };
+
+    /** @brief `<Material>` 의 칸입니다. id · flags 말고는 모두 이름 붙은 정수 수치입니다. */
+    REFLECT()
+    struct SW_GAME_API ElementMaterialParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _id{};
+        PROPERTY()
+        vector<hashed_string> _flags{};
+        PROPERTY( ExtraAttributes )
+        vector<ElementMaterialParam> _listParam{};
     };
 
     /** @brief 규칙표 루트(`<ElementRules stepTime>`)의 칸입니다. 적지 않은 칸은 이 선언의 기본값이다(`XMLFields::readProperties`). */

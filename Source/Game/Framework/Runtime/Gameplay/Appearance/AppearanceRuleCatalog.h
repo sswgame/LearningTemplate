@@ -125,26 +125,25 @@ namespace sw
 
     /**
      * @brief 규칙 조건(`<When …/>`)의 칸입니다. `tag` · `characterTag` · `occupied` · `bodyShape` · `bodyType` 중 정확히 하나를 적는다(읽기가 본다).
-     * @details 몸 모양 · 몸 종류는 이름 목록이라 손으로 푼다. `target` 은 `tag` 와만 쓴다.
+     * @details 몸 모양 · 몸 종류는 이름 목록이다. `target` 은 `tag` 와만 쓴다.
      */
     REFLECT()
     struct SW_GAME_API AppearanceRuleWhenParams
     {
         REFLECT_BODY();
 
-        // 몸 이름 목록은 `AppearanceXMLUtil::readNameList` 가 손으로 푼다.
-        PROPERTY( HandRead )
-        string _bodyShape{};
-        PROPERTY( HandRead )
-        string _bodyType{};
+        PROPERTY( Name = "bodyShape" )
+        vector<hashed_string> _listBodyShape{};
+        PROPERTY( Name = "bodyType" )
+        vector<hashed_string> _listBodyType{};
         PROPERTY( Name = "not" )
         bool _bNot{ false };
         PROPERTY()
         hashed_string _target{};
         PROPERTY()
-        optional<string> _tag{};
+        optional<TagID> _tag{};
         PROPERTY()
-        optional<string> _characterTag{};
+        optional<TagID> _characterTag{};
         PROPERTY()
         optional<hashed_string> _occupied{};
     };
@@ -163,7 +162,7 @@ namespace sw
         PROPERTY()
         hashed_string _part{};
         PROPERTY()
-        optional<string> _itemTag{};
+        optional<TagID> _itemTag{};
         PROPERTY()
         optional<hashed_string> _region{};
     };
@@ -224,31 +223,16 @@ namespace sw
         float32 _weight{ 1.0f }; ///< 적지 않으면 모프를 다 건다
     };
 
-    /** @brief `<OverrideSocket>` 의 칸입니다. 배치(`parent` · `offset` · `rotation`)는 손으로 푼다. */
-    REFLECT()
-    struct SW_GAME_API AppearanceRuleOverrideSocketParams
-    {
-        REFLECT_BODY();
+    // `<OverrideSocket>` 의 칸은 프리셋의 `<SocketOverride>` 와 같은 `AppearanceSocketOverrideParams` 다.
 
-        PROPERTY()
-        hashed_string _name{};
-        // 배치 글은 `AppearanceXMLUtil` 이 단위 · 각도 규칙으로 푼다.
-        PROPERTY( HandRead )
-        string _parent{};
-        PROPERTY( HandRead )
-        string _offset{};
-        PROPERTY( HandRead )
-        string _rotation{};
-    };
-
-    /** @brief `<MaterialValue>` 의 칸입니다. 값(`value`, 스칼라 · 벡터 네 모양)은 손으로 푼다. */
+    /** @brief `<MaterialValue>` 의 칸입니다. 값의 성분은 1~4 개다(`AppearanceMaterialValueDef::makeValue`). */
     REFLECT()
     struct SW_GAME_API AppearanceRuleMaterialValueParams
     {
         REFLECT_BODY();
 
-        PROPERTY( HandRead )
-        string _value{}; ///< 스칼라 · 벡터 네 모양 글이라 손으로 푼다
+        PROPERTY( Required, Name = "value" )
+        vector<float32> _listValue{};
         PROPERTY()
         hashed_string _target{};
         PROPERTY()

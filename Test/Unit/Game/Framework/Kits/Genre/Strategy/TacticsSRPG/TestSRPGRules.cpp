@@ -49,8 +49,8 @@ namespace
   <PilotCurve base="100" exponent="0" maxLevel="30"/>
   <UnitCurve base="10" exponent="0" maxLevel="10"/>
   <Terrain id="plain" name="Plain"/>
-  <Terrain id="forest" name="Forest" cost="2 1 - -" defense="20" evasion="10"/>
-  <Terrain id="wall" name="Wall" cost="- - - -"/>
+  <Terrain id="forest" name="Forest" cost="2 1 -1 -1" defense="20" evasion="10"/>
+  <Terrain id="wall" name="Wall" cost="-1 -1 -1 -1"/>
   <Terrain id="lake" name="Lake" domain="Water"/>
   <Terrain id="void" name="Void" domain="Space"/>
   <Weapon id="rifle" name="Rifle" minRange="1" maxRange="3" power="2000" hit="10" crit="5" en="10" ammo="2"/>
@@ -63,7 +63,7 @@ namespace
   <Weapon id="long" name="Long" maxRange="6" power="2000" hit="999" crit="-999" counter="false"/>
   <Weapon id="pea" name="Pea" maxRange="3" power="100" hit="999" crit="-999"/>
   <Weapon id="fixed" name="Fixed" maxRange="2" power="2000" hit="999" crit="-999" postMove="false"/>
-  <Unit id="gm" name="GM" hp="3000" en="100" move="3" armor="500" mobility="10" aptitude="A A - B" weapons="rifle,saber,cannon,beam,bomb" developsTo="gundam:2"/>
+  <Unit id="gm" name="GM" hp="3000" en="100" move="3" armor="500" mobility="10" aptitude="A A None B" weapons="rifle,saber,cannon,beam,bomb" developsTo="gundam:2"/>
   <Unit id="gundam" name="Gundam" hp="5000" en="200" move="4" armor="800" weapons="sure"/>
   <Unit id="striker" name="Striker" hp="3000" en="50" move="3" armor="500" weapons="sure,surecrit,long"/>
   <Unit id="runner" name="Runner" hp="3000" en="50" move="3" armor="500" weapons="sure"/>
@@ -1666,21 +1666,10 @@ SW_TEST_CASE_F( SRPGRulesTest, CommanderRunsPhase )
 }
 
 /**
- * @brief [SRPGCatalogTest] 적성과 파일럿 능력치: 글자 · 숫자 · 깨진 값, 레벨 성장, 범위 밖 능력치
+ * @brief [SRPGCatalogTest] 파일럿 능력치: 레벨 성장, 범위 밖 능력치
  */
-SW_TEST_CASE( SRPGCatalogTest, AptitudeAndStats )
+SW_TEST_CASE( SRPGCatalogTest, PilotStats )
 {
-    int32 aptitude = -7;
-    SW_REQUIRE_TRUE( sw::SRPGCatalog::parseAptitude( "S", aptitude ) );
-    SW_EXPECT_EQUAL( 120, aptitude );
-    SW_REQUIRE_TRUE( sw::SRPGCatalog::parseAptitude( "-", aptitude ) );
-    SW_EXPECT_EQUAL( 0, aptitude );
-    SW_REQUIRE_TRUE( sw::SRPGCatalog::parseAptitude( "75", aptitude ) );
-    SW_EXPECT_EQUAL( 75, aptitude );
-    SW_EXPECT_FALSE( sw::SRPGCatalog::parseAptitude( "Z", aptitude ) );
-    SW_EXPECT_FALSE( sw::SRPGCatalog::parseAptitude( "-5", aptitude ) );
-    SW_EXPECT_EQUAL( 75, aptitude ); // 실패는 바꾸지 않는다
-
     sw::SRPGPilotDef pilot;
     pilot._stats._shooting  = 20;
     pilot._growth._shooting = 3;
@@ -1695,11 +1684,11 @@ SW_TEST_CASE( SRPGCatalogTest, AptitudeAndStats )
  */
 SW_TEST_CASE( SRPGCatalogTest, ReportsBrokenElements )
 {
-    SW_EXPECT_LOG( "Xml.AttributeShapeMismatch" );
+    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
+    SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     SW_EXPECT_LOG( "SRPGCatalog.MAPWeaponNeedsPattern" );
-    SW_EXPECT_LOG( "SRPGCatalog.MAPWeaponBadPattern" );
     SW_EXPECT_LOG( "SRPGCatalog.WeaponPatternButNo" );
-    SW_EXPECT_LOG( "SRPGCatalog.UnitBadDevelopLevel" );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SW_EXPECT_LOG( "Xml.UnknownElement" );
@@ -1707,7 +1696,7 @@ SW_TEST_CASE( SRPGCatalogTest, ReportsBrokenElements )
   <Rules baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="50" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="true" supportDefense="true" syncAttack="false" moveDodge="false" mapFriendlyFire="false" heightHitBonus="10" climbLimit="1" fallDamage="300" surfaceDamage="200"/>
   <Terrain id="short" name="Short" cost="1 1 1"/>
   <Terrain id="long" name="Long" cost="1 1 1 1 1"/>
-  <Terrain id="fine" name="Fine" cost="1 - 2 0"/>
+  <Terrain id="fine" name="Fine" cost="1 -1 2 0"/>
   <Weapon id="nopattern" name="A" map="Self"/>
   <Weapon id="badpattern" name="B" map="Target" pattern="x"/>
   <Weapon id="stray" name="C" pattern="1,0"/>
@@ -1718,7 +1707,7 @@ SW_TEST_CASE( SRPGCatalogTest, ReportsBrokenElements )
 </SRPGCatalog>)";
     constexpr const utf8* kCleanXML  = R"(<SRPGCatalog>
   <Rules baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="50" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="true" supportDefense="true" syncAttack="false" moveDodge="false" mapFriendlyFire="false" heightHitBonus="10" climbLimit="1" fallDamage="300" surfaceDamage="200"/>
-  <Terrain id="fine" name="Fine" cost="1 - 2 0"/>
+  <Terrain id="fine" name="Fine" cost="1 -1 2 0"/>
   <Weapon id="good" name="D" map="Self" pattern="1,0" counter="true"/>
 </SRPGCatalog>)";
     sw::SRPGCatalog       catalog;

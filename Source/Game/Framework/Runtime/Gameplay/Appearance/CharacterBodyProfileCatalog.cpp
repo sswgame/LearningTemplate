@@ -6,16 +6,13 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Data/Reflection/InstancedStruct.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/Rendering/VFX/VFXEffectDef.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -25,19 +22,6 @@ namespace sw
     {
         struct BodyProfileInternal
         {
-            /** @brief `"u v; u v; …"` 경로를 읽습니다. 점이 둘 미만이거나 숫자가 깨졌으면 false 입니다. */
-            static bool readPath( string_view text, vector<float2>& outListPoint )
-            {
-                for ( const string_view pointText : InstancedStructText::splitList( text, ';' ) )
-                {
-                    float2 point{};
-                    if ( XMLReadUtil::parseFloat2( pointText, point ) == false )
-                        return false;
-                    outListPoint.push_back( point );
-                }
-                return outListPoint.size() >= 2;
-            }
-
             static void readFluid( const XMLNode& node, CharacterBodyProfileDef& inoutProfile, ValidationContext& context, const XMLSourceText& source )
             {
                 auto [fluid, bFluidRead] = GameDataXML::readDef<BodyFluidDef>( node, source, context );
@@ -49,7 +33,7 @@ namespace sw
                                       fluid._name.c_str() );
                     return;
                 }
-                if ( readPath( node.getAttributeText( "path" ), fluid._listPathPoint ) == false )
+                if ( fluid._listPathPoint.size() < 2 )
                 {
                     context.addError( "Appearance.FluidPathInvalid", "%#: body profile '%#' fluid '%#' needs a 'path' of two or more 'u v' points separated by ';'", source._path, inoutProfile._id.c_str(), fluid._name.c_str() );
                     return;
@@ -71,10 +55,8 @@ namespace sw
                 (void)GameDataXML::addUnique<&WrinkleRegionDef::_region>( region, node, source, context, inoutProfile._listWrinkle, inoutProfile._id.c_str() ); // 겹친 영역은 오류로 남는다
             }
 
-            static void readProfile( const XMLNode& node, CharacterBodyProfileDef& outProfile, ValidationContext& context, const XMLSourceText& source )
+            static void readProfileChildren( const XMLNode& node, CharacterBodyProfileDef& inoutProfile, ValidationContext& context, const XMLSourceText& source )
             {
-                // 부르는 쪽이 손 읽기 칸(id)만 넣은 새 값이라 덮어쓰기로 읽는다. 오류는 보고서에 남는다.
-                (void)GameDataXML::overlayProperties( node, outProfile, source, context );
                 // 동공은 하나다. 두 번 적으면 표가 알린다(뒤의 것이 앞의 것을 말없이 덮지 않게).
                 using Element                          = XMLCatalogElement<ProfileReader>;
                 static constexpr Element kArrElement[] = {
@@ -85,7 +67,7 @@ namespace sw
                     Element::of<&ProfileReader::readPupil>( "Pupil" ).once(),
                     Element::of<&ProfileReader::readFluid>( "Fluid" ),
                 };
-                ProfileReader reader{ outProfile, source };
+                ProfileReader reader{ inoutProfile, source };
                 (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, source );
             }
 
@@ -156,11 +138,10 @@ namespace sw
             /** @brief `<BodyProfile>` 하나를 읽어 카탈로그에 더합니다. 줄은 늘 true 다(위와 같은 까닭). */
             static bool readEntry( XMLCatalogEntryReader<CharacterBodyProfileDef>& reader, const XMLNode& node, ValidationContext& context )
             {
-                CharacterBodyProfileDef profile;
-                AppearanceXMLUtil::readAttribute( node, "id", Requirement::Required, profile._id, context, reader._source );
+                CharacterBodyProfileDef profile = GameDataXML::readDef<CharacterBodyProfileDef>( node, reader._source, context )._value; // 오류는 보고서에 쌓인다
                 if ( profile._id.empty() )
                     return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
-                readProfile( node, profile, context, reader._source );
+                readProfileChildren( node, profile, context, reader._source );
                 (void)GameDataXML::addUnique( profile, node, reader._source, context, reader._catalog ); // 겹친 id 는 더하지 않고 오류로 남는다
                 return true;
             }
@@ -235,7 +216,7 @@ namespace sw
     {
         clear();
         const size_t errorCountBefore = context.getIssues().size();
-        (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, source );
+        GameDataXML::reportRootAttributes( root, source, context );
         (void)XMLCatalogEntryReader<CharacterBodyProfileDef>::readRoot<&BodyProfileInternal::readEntry>( _profileCatalog, root, "BodyProfile", context, source );
         return context.getIssues().size() == errorCountBefore;
     }

@@ -1,7 +1,7 @@
 /**
  * @file GameDataXML.h
  * @brief 게임 데이터 카탈로그의 읽기 묶음 — 파일 · 글을 열어 카탈로그의 루트 읽기에 넘기는 것과 리플렉션 Def 로 원소를 읽는 것입니다.
- * @details 속성 하나하나의 손 읽기(이름 · 이름 목록 · 실수 묶음 · 범위 숫자 · 불리언 · 커브 · id)는 엔진의 `XMLReadUtil` 이 정본이다 — 여기에 별칭을 두지 않는다.
+ * @details 속성은 `PROPERTY` 구조체로만 읽는다(`XMLFields`). 이름을 데이터가 정하는 속성은 `PROPERTY( ExtraAttributes )` 목록이 받는다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -88,10 +88,7 @@ namespace sw
             } );
         }
 
-        /**
-         * @brief 원소 하나를 새 @p TDef 로 읽어 돌려줍니다. 스스로 읽는 정의(`load` 멤버, 예: `LockDef`)는 그 읽기를, 아니면 스키마 읽기를 부릅니다.
-         * @details 부르는 쪽이 따로 읽는 속성(이름 목록 · 배치)은 그 칸의 `PROPERTY( HandRead )` 로 선언한다.
-         */
+        /** @brief 원소 하나를 새 @p TDef 로 읽어 돌려줍니다. 스스로 읽는 정의(`load` 멤버, 예: `LockDef`)는 그 읽기를, 아니면 스키마 읽기를 부릅니다. */
         template <typename TDef>
         [[nodiscard]] static PropertyReadResult<TDef> readDef( const XMLNode& node, ValidationContext& context )
         {
@@ -117,6 +114,8 @@ namespace sw
             return relayIssuesErased( source, node, context, static_cast<void*>( &read ), []( void* pRead, ValidationContext& issues ) -> bool
             { return ( *static_cast<std::remove_reference_t<TRead>*>( pRead ) )( issues ); } );
         }
+        /** @brief 속성을 갖지 않는 루트 @p root 에 적힌 속성마다 오류(`Xml.UnknownAttribute`)를 적습니다. 오류는 `relayIssues` 처럼 @p source 의 경로를 단다. */
+        static void reportRootAttributes( const XMLNode& root, const XMLSourceText& source, ValidationContext& context );
         /** @brief `readDef` 의 다른 파일 판입니다. 오류는 `relayIssues` 처럼 @p source 의 경로를 단다. */
         template <typename TDef>
         [[nodiscard]] static PropertyReadResult<TDef> readDef( const XMLNode& node, const XMLSourceText& source, ValidationContext& context )

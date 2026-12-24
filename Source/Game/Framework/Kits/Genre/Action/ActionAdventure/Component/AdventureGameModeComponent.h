@@ -124,7 +124,7 @@ namespace sw
         /** @brief 깨지 않고 열린 전투를 닫습니다(전투 지역이 다시 읽은 표에서 빠진 때). 다시 들어서면 다시 기다린다. */
         void cancelEncounter() { _encounterRegion = hashed_string{}; }
         /**
-         * @brief 쓰러뜨린 몬스터의 처치 보상 한 줄(`gold` · `heart` · 가방의 아이템 id)을 줍니다 — 몬스터 표는 전투 키트의 것이라 전투를 도는 쪽이 `<Drop>` 을 한 줄씩 넘긴다.
+         * @brief 쓰러뜨린 몬스터의 처치 보상 한 줄(`gold` · `heart` · 가방의 아이템 id)을 줍니다 — 몬스터 표는 전투 키트의 것이라 전투를 도는 쪽이 `drop` 목록을 한 항목씩 넘긴다.
          * @param sourceID 경고에 붙일 몬스터 종 id 입니다. 지갑이 없으면(판이 열리지 않음) 주지 않는다. 아이템은 가방에 다 들어가지 않으면 경고하고 넘치는 몫을 버린다.
          */
         void grantReward( const hashed_string& rewardID, int32 amount, const hashed_string& sourceID );

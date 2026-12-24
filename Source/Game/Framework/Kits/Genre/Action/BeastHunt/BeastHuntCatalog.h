@@ -239,6 +239,16 @@ namespace sw
         StatBlock _points{};
     };
 
+    /** @brief `<Loadout>` 의 `<Piece>` 한 줄입니다. */
+    REFLECT()
+    struct BeastHuntPieceParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _armor{};
+    };
+
     /** @brief 장비 한 벌(방어구 조각 묶음)입니다. */
     REFLECT()
     struct BeastHuntLoadoutDef

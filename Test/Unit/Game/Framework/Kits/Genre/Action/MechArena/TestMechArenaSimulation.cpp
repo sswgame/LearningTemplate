@@ -45,8 +45,8 @@ namespace
 </MoveCatalog>)";
 
     constexpr const utf8* kMechCatalogXML = R"(<MechCatalog deckCostLimit="2000">
-  <Class id="Near" melee="2" shot="0.5"/>
-  <Class id="Far" down="2"/>
+  <Class id="Near" modifier="melee:2 shot:0.5"/>
+  <Class id="Far" modifier="down:2"/>
   <Mech id="gunner" name="Gunner" cost="300" hp="100" down="100" downRecovery="0" downTime="1" wakeInvulnerable="1" boostRegen="0" overheatPenalty="0" dashSpeed="20" dashTime="0.1" dashCost="25" jumpCost="15" jumpSpeed="10" hoverPerSecond="30" lockOnBreak="1.2">
     <Weapon id="rifle" kind="Shot" weapon="rifle" down="10" stagger="0.2" knockback="1"/>
     <Weapon id="missile" kind="Special" projectile="missile" homing="90" cooldown="1" down="0" stagger="0"/>
@@ -1039,7 +1039,8 @@ SW_TEST_CASE( MechArenaTest, CatalogRefusesBrokenElements )
     SW_EXPECT_LOG( "MechCatalog.MechIdErrorsNot" );
     SW_EXPECT_LOG( "MechCatalog.MechIdSpeedBelongs" );
     SW_EXPECT_LOG( "MechCatalog.MechWeaponOutsideMode" );
-    SW_EXPECT_LOG( "MechCatalog.UnknownMechClassNear" );
+    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" ); // 모르는 분류
+    SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
     SW_EXPECT_LOG( "Xml.UnknownElement" );
     MechCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MechCatalog>
@@ -1048,7 +1049,7 @@ SW_TEST_CASE( MechArenaTest, CatalogRefusesBrokenElements )
   <Mech id="noprojectile" name="D" lockOnBreak="1.2"><Weapon id="x" kind="Special" cooldown="1"/></Mech>
   <Mech id="speedy" name="B" speed="3" lockOnBreak="1.2"><Mode id="ms"/></Mech>
   <Mech id="mixed" name="C" lockOnBreak="1.2"><Mode id="ms"/><Weapon id="x" kind="Shot"/></Mech>
-  <Class id="Space" melee="2"/>
+  <Class id="Space" modifier="melee:2"/>
   <Pilot id="who"/>
 </MechCatalog>)",
                                                    "MechArenaTest" ) );

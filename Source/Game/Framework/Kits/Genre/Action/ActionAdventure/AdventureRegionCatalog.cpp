@@ -7,7 +7,6 @@
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
@@ -131,15 +130,13 @@ namespace sw
 
     bool AdventureRegionCatalog::loadRegion( const XMLNode& node, ValidationContext& context )
     {
-        using Internal  = AdventureRegionCatalogInternal;
-        const utf8* pID = XMLReadUtil::findRequiredID( node, context );
-        if ( pID == nullptr )
-            return false;
+        using Internal = AdventureRegionCatalogInternal;
         // 속성은 리플렉션 칸이다 — 빠진 경계 · 일어설 자리는 XMLFields.RequiredFieldMissing, 깨진 `x,z` 는 XMLFields.ValueUnreadable 로 이름과 함께 알린다.
         // 이 지역의 결과는 글에 지역 id 를 단다(출처 이름은 파일이다).
         PropertyReadResult<AdventureRegionDef> read   = XMLFields::readProperties<AdventureRegionDef>( node, context ); // 아래 람다가 잡으므로 구조적 바인딩으로 받지 않는다
         AdventureRegionDef&                    region = read._value;
         bool                                   bValid = read._bValid;
+        const utf8* const                      pID    = region._id.c_str();
         if ( region._name.empty() )
             region._name = pID;
         const bool bEmptyBounds = region._min._x >= region._max._x || region._min._y >= region._max._y;
@@ -148,10 +145,7 @@ namespace sw
             context.addError( "Adventure.RegionEmptyBounds", "<Region id=\"%#\">: min must be below max on both axes", pID );
             bValid = false;
         }
-        bValid                  = bValid && Internal::validateInside( region, region._respawn, "respawn", context );
-        const utf8* pStartQuest = node.findAttribute( "startQuest" );
-        if ( pStartQuest != nullptr )
-            XMLReadUtil::parseNameList( pStartQuest, context, region._listStartQuest );
+        bValid = bValid && Internal::validateInside( region, region._respawn, "respawn", context );
 
         using Element                          = XMLCatalogElement<Internal::RegionReader>;
         static constexpr Element kArrElement[] = {

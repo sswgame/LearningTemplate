@@ -59,8 +59,8 @@ namespace sw
         hashed_string _behavior{}; ///< 무기의 행동 이름(서바이버 시뮬레이션이 읽는다)
         PROPERTY()
         hashed_string _replaces{}; ///< 진화가 대신하는 선택지
-        PROPERTY( HandRead, Name = "requires" )
-        vector<SkillRank> _listRequirement{}; ///< `requires="whip:8,area:1"`
+        PROPERTY( Name = "requires" )
+        vector<SkillRank> _listRequirement{}; ///< `requires="whip:8,area:1"`(랭크를 빼면 1)
         PROPERTY( Name = "excludes" )
         vector<hashed_string> _listExclude{}; ///< 하나라도 가졌으면 나오지 않는다
         PROPERTY( Min = 0.0 )

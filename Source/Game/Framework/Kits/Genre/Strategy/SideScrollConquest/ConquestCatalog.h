@@ -107,15 +107,15 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 거점에 처음 배치하는 주둔군 한 줄입니다. */
+    /** @brief 거점에 처음 배치하는 주둔군 한 줄입니다(`garrison="spearman:3,ram"`, 수를 빼면 하나). */
     REFLECT()
     struct ConquestGarrisonDef
     {
         REFLECT_BODY();
 
-        PROPERTY()
+        PROPERTY( Required )
         hashed_string _unitID{};
-        PROPERTY()
+        PROPERTY( Min = 0 )
         int32 _count{ 1 };
     };
 } // namespace sw
@@ -131,8 +131,8 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         StatBlock     _income{}; ///< 수입 주기마다 주인에게 준다(경제가 있는 쪽은 플레이어뿐이다)
-        PROPERTY( HandRead, Name = "garrison" )
-        vector<ConquestGarrisonDef> _listGarrison{}; ///< `병종:수` 목록 글이라 카탈로그가 손으로 푼다
+        PROPERTY( Name = "garrison" )
+        vector<ConquestGarrisonDef> _listGarrison{};
         PROPERTY()
         float32 _x{ 0.0f };
         PROPERTY( Min = 0.5 )

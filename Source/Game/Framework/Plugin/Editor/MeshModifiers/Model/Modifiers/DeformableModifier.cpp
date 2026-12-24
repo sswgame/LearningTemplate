@@ -7,8 +7,24 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/DeformableModifier.h"
 
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/JSON/JSONFields.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw::editor
+{
+    /** @brief 묶음 모디파이어의 추가 상태(`extra`)입니다. 비면 하위 스택이 없는 묶음입니다. */
+    REFLECT()
+    struct DeformableExtraParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _stack{}; ///< 하위 스택 문서의 글(`MeshModifierStack::makeJSONText`)
+    };
+} // namespace sw::editor
 
 namespace sw::editor
 {
@@ -61,13 +77,13 @@ namespace sw::editor
     bool DeformableModifier::readExtraJSON( const JSONValue& object )
     {
         _stack.clear();
-        if ( object.has( "stack" ) == false )
-            return true; // 하위 스택이 없는 문서 — 빈 묶음
-        const JSONValue stackText = object.get( "stack" );
-        if ( stackText.isString() == false )
+        const auto [extra, bExtraRead] = JSONFields::readProperties<DeformableExtraParams>( object, "deformable extra" );
+        if ( bExtraRead == false )
             return false;
-        return _stack.readJSONText( stackText.asString() );
+        return extra._stack.empty() || _stack.readJSONText( extra._stack );
     }
 
     SW_MESH_MODIFIER( DeformableModifier, "deformable", "Deformable", "Group", nullopt );
 } // namespace sw::editor
+
+#include "DeformableModifier.cpp.gen.inl"

@@ -73,13 +73,13 @@ namespace sw
         PROPERTY()
         hashed_string _owner{};
         /**
-         * @brief 머티리얼 드라이브(`MaterialScalar` · `MaterialColor` · `DyeChannel`)가 건드릴 구간입니다(`include="cloth" exclude="buckle"` — 구간의 날 이름 · 별칭 · 묶음). 손으로 읽는다.
+         * @brief 머티리얼 드라이브(`MaterialScalar` · `MaterialColor` · `DyeChannel`)가 건드릴 구간입니다(`include="cloth" exclude="buckle"` — 구간의 날 이름 · 별칭 · 묶음).
          * @details 둘 다 비어 있으면 주인의 모든 구간이다. 염색은 `dyeable="false"` 구간을 늘 건너뛴다. 외형에 없는 이름은 로드 오류다(`Appearance.SectionTagUnknown`).
          *          한 구간 안의 마스크 염색 채널(`channel`)은 그대로 쓴다 — 별칭은 어느 구간에 채널을 거는지만 고른다(오른눈 · 왼눈 홍채를 따로 칠하는 이색증도 이 길이다).
          */
-        PROPERTY( HandRead, Name = "include" )
+        PROPERTY( Name = "include" )
         vector<hashed_string> _listInclude{};
-        PROPERTY( HandRead, Name = "exclude" )
+        PROPERTY( Name = "exclude" )
         vector<hashed_string> _listExclude{};
 
         bool isMaterialDrive() const { return _kind == CustomizationDriveKind::MaterialScalar || _kind == CustomizationDriveKind::MaterialColor || _kind == CustomizationDriveKind::DyeChannel; }
@@ -90,16 +90,13 @@ namespace sw
     };
 
     /**
-     * @brief 매개변수 원소(`<Slider>` · `<Color>` · `<Choice>` · `<Attachment>`)가 모두 받는 칸이고, `<Choice>` 의 칸 구조체입니다. `default` 는 종류마다 꼴이 달라 손으로 푼다.
-     * @details 종류마다 받는 칸은 아래 파생 구조체가 정한다. 받지 않는 칸은 칸 읽기가 오류로 낸다(언리얼의 기반 USTRUCT 와 파생 USTRUCT, Godot 의 Resource 상속과 같은 자리).
+     * @brief 매개변수 원소(`<Slider>` · `<Color>` · `<Choice>` · `<Attachment>`)가 모두 받는 칸입니다.
+     * @details `default` 는 종류마다 꼴이 달라(수 · 색 · 선택지 이름) 파생 구조체가 저마다 갖는다. 받지 않는 칸은 칸 읽기가 오류로 낸다(언리얼의 기반 USTRUCT 와 파생 USTRUCT, Godot 의 Resource 상속과 같은 자리).
      */
     REFLECT()
     struct SW_GAME_API CustomizationParamEntryParams
     {
         REFLECT_BODY();
-
-        PROPERTY( HandRead )
-        string _default{}; ///< 종류마다 꼴이 달라(수 · 색 · 이름) `readParameter` 가 손으로 푼다
 
         PROPERTY( Required )
         hashed_string _name{};
@@ -119,6 +116,8 @@ namespace sw
         float32 _min{ 0.0f };
         PROPERTY()
         float32 _max{ 1.0f };
+        PROPERTY()
+        optional<float32> _default{}; ///< 적지 않으면 범위의 아래 끝
     };
 
     /** @brief `<Color>` 의 칸입니다. */
@@ -129,11 +128,23 @@ namespace sw
 
         PROPERTY()
         hashed_string _palette{}; ///< 고를 수 있는 견본 묶음(`<Palette id>`). 비어 있으면 자유 색
+        PROPERTY()
+        float4 _default{ 1.0f, 1.0f, 1.0f, 1.0f };
+    };
+
+    /** @brief `<Choice>` 의 칸입니다. */
+    REFLECT()
+    struct SW_GAME_API CustomizationChoiceParams : public CustomizationParamEntryParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        optional<hashed_string> _default{}; ///< 선택지 이름. 적지 않으면 첫 선택지
     };
 
     /** @brief `<Attachment>` 의 칸입니다. */
     REFLECT()
-    struct SW_GAME_API CustomizationAttachmentParams : public CustomizationParamEntryParams
+    struct SW_GAME_API CustomizationAttachmentParams : public CustomizationChoiceParams
     {
         REFLECT_BODY();
 
@@ -168,7 +179,7 @@ namespace sw
         EulerAngles _rotation{};
     };
 
-    /** @brief 조건(`<Condition parameter options min max/>`)의 칸입니다. 선택지 목록은 손으로 푼다. 구간은 적지 않으면 대상 슬라이더의 범위다. */
+    /** @brief 조건(`<Condition parameter options min max/>`)의 칸입니다. 구간은 적지 않으면 대상 슬라이더의 범위다. */
     REFLECT()
     struct SW_GAME_API CustomizationConditionParams
     {
@@ -180,8 +191,8 @@ namespace sw
         optional<float32> _min{};
         PROPERTY()
         optional<float32> _max{};
-        PROPERTY( HandRead, Name = "options" )
-        vector<hashed_string> _listOption{}; ///< 선택지 이름 목록(대상 매개변수의 항목인지 보며 손으로 푼다)
+        PROPERTY( Name = "options" )
+        vector<hashed_string> _listOption{}; ///< 선택지 이름 목록(대상 매개변수의 항목인지는 읽은 뒤 본다)
     };
 } // namespace sw
 

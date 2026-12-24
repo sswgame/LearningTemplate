@@ -151,10 +151,10 @@ namespace sw
         vector<hashed_string>     _listEggGroup{}; ///< 알 그룹(포켓몬). 하나라도 겹치는 둘이 알을 낳고, 없으면 낳지 못한다
         vector<MonsterLearnEntry> _listLearn{};    ///< 레벨 오름차순
         vector<EvolutionDef>      _listEvolution{};
-        // 능력치 여섯 칸은 `hp,atk,…` 순서 글이라 카탈로그가 손으로 읽는다.
-        PROPERTY( HandRead, Name = "stats" )
+        // 능력치 여섯 칸은 HP · 공격 · 방어 · 특공 · 특방 · 스피드 차례다(`MonsterStat`).
+        PROPERTY( Required, Name = "stats", Min = 1 )
         int32 _arrBaseStat[kMonsterStatCount]{ 50, 50, 50, 50, 50, 50 };
-        PROPERTY( HandRead, Name = "evYield" )
+        PROPERTY( Name = "evYield", Min = 0 )
         int32 _arrEvYield[kMonsterStatCount]{ 0, 0, 0, 0, 0, 0 }; ///< 쓰러뜨린 쪽이 받는 노력치
         PROPERTY( Min = 1, Max = 255 )
         int32 _catchRate{ 45 }; ///< 1..255

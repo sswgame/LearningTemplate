@@ -4,11 +4,11 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 
@@ -84,29 +84,11 @@ namespace sw
         }
     }
 
-    bool StatBlock::readAttributes( const XMLNode& node, ValidationContext& context, std::initializer_list<string_view> listSkipName )
+    bool StatBlock::readAttributes( const XMLNode& node, ValidationContext& context )
     {
-        bool bValid = true;
-        for ( XMLAttribute attribute = node.getFirstAttribute(); attribute; attribute = attribute.getNext() )
-        {
-            const string_view name( attribute.getName() );
-            bool              bSkip = false;
-            for ( const string_view skipName : listSkipName )
-            {
-                bSkip = bSkip || StringUtil::equals( skipName, name, TextCase::IgnoreCase );
-            }
-            if ( bSkip )
-                continue;
-            float32 statValue = 0.0f;
-            if ( StringUtil::parseFloat( string_view( attribute.getValue() ), statValue ) == false || MathUtil::isFinite( statValue ) == false )
-            {
-                context.addError( "StatBlock.AttributeNotNumber", "<%# %#=\"%#\"> is not a finite number", node.getName(), attribute.getName(), attribute.getValue() );
-                bValid = false;
-                continue;
-            }
-            addValue( hashed_string( attribute.getName() ), statValue );
-        }
-        return bValid;
+        const auto [stats, bRead] = XMLFields::readProperties<StatBlock>( node, context );
+        merge( stats );
+        return bRead;
     }
 
     void StatBlock::serializeState( StateIO& io )

@@ -2,8 +2,6 @@
 
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlockCatalog.h"
 
-#include "Core/String/StringUtil.h"
-
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
@@ -19,16 +17,6 @@ namespace sw
         {
             /** @brief 블록 번호의 상한입니다(`VoxelBlockIndex` 가 uint8). */
             static constexpr size_t kMaxBlockCount = 255;
-
-            /** @brief 면 칸 속성 @p pName 을 정수로 읽어 @p outTile 에 넣습니다. 적었으면 true, 없으면 false 이고, 정수가 아니면 오류를 남기고 @p inoutbValid 를 false 로 바꿉니다. */
-            [[nodiscard]] static bool readTile( const XMLNode& node, const utf8* pName, ValidationContext& context, int32& outTile, bool& inoutbValid )
-            {
-                optional<int32> tile;
-                inoutbValid = node.readAttribute( pName, Requirement::Optional, tile, context ) && inoutbValid;
-                if ( tile.has_value() )
-                    outTile = *tile;
-                return tile.has_value();
-            }
         };
     } // namespace
 } // namespace sw
@@ -145,26 +133,26 @@ namespace sw
 
     bool VoxelBlockCatalog::loadBlock( const XMLNode& node, ValidationContext& context )
     {
-        using Internal       = VoxelBlockInternal;
         auto [block, bValid] = XMLFields::readProperties<VoxelBlockDef>( node, context );
         // 면은 `tile` 하나 또는 `top` · `bottom` · `side` 셋이다. 빠진 면을 다른 면 값으로 채우지 않는다.
-        int32      tile      = 0;
         int32      top       = 0;
         int32      bottom    = 0;
         int32      side      = 0;
-        const bool bTile     = Internal::readTile( node, "tile", context, tile, bValid );
-        const bool bTop      = Internal::readTile( node, "top", context, top, bValid );
-        const bool bBottom   = Internal::readTile( node, "bottom", context, bottom, bValid );
-        const bool bSide     = Internal::readTile( node, "side", context, side, bValid );
-        const bool bAnyFace  = bTop || bBottom || bSide;
-        const bool bAllFaces = bTop && bBottom && bSide;
-        if ( bTile && bAnyFace == false )
+        const bool bAnyFace  = block._top.has_value() || block._bottom.has_value() || block._side.has_value();
+        const bool bAllFaces = block._top.has_value() && block._bottom.has_value() && block._side.has_value();
+        if ( block._tile.has_value() && bAnyFace == false )
         {
-            top    = tile;
-            bottom = tile;
-            side   = tile;
+            top    = *block._tile;
+            bottom = *block._tile;
+            side   = *block._tile;
         }
-        else if ( bTile || bAllFaces == false )
+        else if ( block._tile.has_value() == false && bAllFaces )
+        {
+            top    = *block._top;
+            bottom = *block._bottom;
+            side   = *block._side;
+        }
+        else
         {
             context.addError( "VoxelBlockCatalog.BlockNeedsEitherTile", "block '%#' needs either tile=\"...\" alone or all of top, bottom and side", block._id.c_str() );
             bValid = false;
@@ -172,7 +160,7 @@ namespace sw
         const int32 tileCount = _rootDef._atlasColumns * _rootDef._atlasRows;
         for ( const int32 faceTile : { top, bottom, side } )
         {
-            if ( faceTile < 0 || faceTile >= tileCount )
+            if ( faceTile >= tileCount )
             {
                 context.addError( "VoxelBlockCatalog.BlockUsesTileOutside", "block '%#' uses tile %# outside the %#x%# atlas", block._id.c_str(), faceTile, _rootDef._atlasColumns, _rootDef._atlasRows );
                 bValid = false;

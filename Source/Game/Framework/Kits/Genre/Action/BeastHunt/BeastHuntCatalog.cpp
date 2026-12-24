@@ -137,7 +137,9 @@ namespace sw
         auto [def, bValid] = XMLFields::readProperties<BeastHuntLoadoutDef>( node, context );
         for ( const XMLNode armorNode : node.children( "Piece" ) )
         {
-            const hashed_string armorID( armorNode.getAttributeText( "armor" ) );
+            auto [piece, bPiece]        = XMLFields::readProperties<BeastHuntPieceParams>( armorNode, context );
+            bValid                      = bPiece && bValid;
+            const hashed_string armorID = piece._armor;
             if ( _catalogArmor.find( armorID ) == nullptr )
             {
                 context.addError( "BeastHunt.UnknownArmor", "<Loadout id=\"%#\"> wears unknown armor '%#' (write <Armor> first)", def._id.c_str(), armorID.c_str() );

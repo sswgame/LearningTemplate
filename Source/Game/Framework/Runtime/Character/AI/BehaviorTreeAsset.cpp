@@ -29,22 +29,16 @@ namespace sw
     {
         struct BehaviorTreeAssetInternal
         {
-            /** @brief 원소에 적을 수 있는 공통 속성입니다. 칸 구조체가 아니라 노드가 직접 듭니다. */
-            static bool isHandRead( const utf8* pName )
-            {
-                return XMLNode::isSameName( pName, "id" ) || XMLNode::isSameName( pName, "name" );
-            }
-
             /** @brief 작업 노드에서 동작 칸이 아닌 속성입니다. */
             static bool isTaskOwnAttribute( const utf8* pName )
             {
-                return isHandRead( pName ) || XMLNode::isSameName( pName, "task" );
+                return XMLFields::isFieldName<BehaviorNodeHeadParams>( pName ) || XMLFields::isFieldName<BehaviorActionParams>( pName );
             }
 
-            /** @brief 작업 노드의 스키마를 읽을 때 `task` 말고는 모두 동작의 칸이다. */
-            static bool isNotTaskField( const utf8* pName )
+            /** @brief 공통 칸 · `task` 를 읽을 때 나머지 이름은 모두 같은 원소를 읽는 다음 스키마가 판정한다. */
+            static bool isLeftToNextSchema( const utf8* )
             {
-                return XMLNode::isSameName( pName, "task" ) == false;
+                return true;
             }
 
             /** @brief 종류와 스키마의 짝은 이 switch 하나다 — 읽기 · 쓰기 · 인스펙터가 모두 이것을 지난다. */
@@ -309,12 +303,14 @@ namespace sw
     {
         using Internal = BehaviorTreeAssetInternal;
         resetNodeProperties( type, inoutData );
-        inoutData._inheritID = string( node.getAttributeText( "id" ) );
-        inoutData._name      = string( node.getAttributeText( "name" ) );
+        auto [head, bHead]   = XMLFields::readProperties<BehaviorNodeHeadParams>( node, context, &Internal::isLeftToNextSchema );
+        inoutData._inheritID = head._inheritID;
+        inoutData._name      = head._name;
         const InstancedStruct defaults( *inoutData._params.getOps() );
         if ( type != BehaviorNodeKind::Action )
-            return XMLFields::readProperties( node, inoutData._params.getInstance(), defaults.getInstance(), *inoutData._params.getType(), context, &Internal::isHandRead );
-        bool                     bValid = XMLFields::readProperties( node, inoutData._params.getInstance(), defaults.getInstance(), *inoutData._params.getType(), context, &Internal::isNotTaskField );
+            return XMLFields::readProperties( node, inoutData._params.getInstance(), defaults.getInstance(), *inoutData._params.getType(), context, &XMLFields::isFieldName<BehaviorNodeHeadParams> ) && bHead;
+        const bool               bTask  = XMLFields::readProperties( node, inoutData._params.getInstance(), defaults.getInstance(), *inoutData._params.getType(), context, &Internal::isLeftToNextSchema );
+        const bool               bValid = bTask && bHead;
         const ActionEntry* const pEntry = ActionRegistry::find( inoutData._params.find<BehaviorActionParams>()->_task );
         if ( pEntry != nullptr )
         {
@@ -323,12 +319,9 @@ namespace sw
             return XMLFields::readProperties( node, inoutData._actionParams.getInstance(), actionDefaults.getInstance(), *inoutData._actionParams.getType(), context, &Internal::isTaskOwnAttribute ) &&
                    bValid;
         }
-        for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
-        {
-            if ( Internal::isTaskOwnAttribute( attribute.getName() ) == false )
-                inoutData._listRawParam.push_back( BehaviorRawParam{ string( attribute.getName() ), string( attribute.getValue() ) } );
-        }
-        return bValid;
+        auto [rawParams, bRaw]  = XMLFields::readProperties<BehaviorRawActionParams>( node, context, &Internal::isTaskOwnAttribute );
+        inoutData._listRawParam = rawParams._listParam;
+        return bValid && bRaw;
     }
 
     void BehaviorTreeXML::writeNodeProperties( const XMLNode& node, const BehaviorTreeNodeData& data )

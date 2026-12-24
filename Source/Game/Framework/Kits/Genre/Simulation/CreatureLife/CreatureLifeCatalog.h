@@ -27,6 +27,28 @@ namespace sw
     class XMLNode;
     struct ItemDef;
 
+    /** @brief 서식지의 `<Key>` 한 줄입니다(패턴 기호의 뜻). */
+    REFLECT()
+    struct HabitatKeyParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _symbol{}; ///< 한 글자(`.` 제외)
+        PROPERTY()
+        string _object{}; ///< `empty` 나 빈 값은 빈 셀이다
+    };
+
+    /** @brief 서식지의 `<Row>` 한 줄입니다. */
+    REFLECT()
+    struct HabitatRowParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _cells{};
+    };
+
     /** @brief 서식지 패턴의 셀 하나입니다. */
     struct HabitatCell
     {

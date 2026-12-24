@@ -4,9 +4,6 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/String/StringUtil.h"
-
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 namespace sw
 {
@@ -113,24 +110,5 @@ namespace sw
             }
         }
         return true;
-    }
-
-    bool ClueBoard::parseLinks( string_view text, vector<ClueLink>& outListLink, string_view& outBadToken )
-    {
-        outListLink.clear();
-        outBadToken = string_view{};
-        StringUtil::forEachToken( text, XMLReadUtil::kListSeparators, [&]( string_view token )
-        {
-            const size_t dash       = token.find( '-' );
-            const bool   bMalformed = dash == string_view::npos || dash == 0 || dash + 1 >= token.size();
-            // 자기 자신과의 연결은 보드가 받지 않으므로 그런 결론은 낼 수 없다.
-            if ( bMalformed || token.substr( 0, dash ) == token.substr( dash + 1 ) )
-            {
-                outBadToken = token;
-                return;
-            }
-            outListLink.push_back( ClueLink{ hashed_string( token.substr( 0, dash ) ), hashed_string( token.substr( dash + 1 ) ) } );
-        } );
-        return outBadToken.empty();
     }
 } // namespace sw

@@ -6,7 +6,6 @@
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/ValueNoise.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -420,23 +419,21 @@ namespace sw
 
     bool CameraPresetCatalog::loadBlendRule( const XMLNode& node, ValidationContext& context )
     {
-        const utf8* pFrom = node.findAttribute( "from" );
-        const utf8* pTo   = node.findAttribute( "to" );
-        if ( StringUtil::isNullOrEmpty( pFrom ) || StringUtil::isNullOrEmpty( pTo ) )
+        CameraBlendRuleParams row;
+        static_cast<BlendCurveDef&>( row ) = _defaultBlend;
+        const bool bRowRead                = CameraPresetInternal::readBlend( node, row, context );
+        if ( row._from.empty() || row._to.empty() )
         {
             context.addError( "CameraPreset.BlendNeedsBothSkipped", "<Blend> needs both from and to - skipped" );
             return false;
         }
-        CameraBlendRuleParams row;
-        static_cast<BlendCurveDef&>( row ) = _defaultBlend;
-        const bool      bRowRead           = CameraPresetInternal::readBlend( node, row, context );
         CameraBlendRule rule;
         rule._from  = row._from;
         rule._to    = row._to;
         rule._blend = row;
         if ( bRowRead == false )
         {
-            context.addError( "CameraPreset.BlendInvalidFieldsSkipped", "<Blend from=\"%#\" to=\"%#\"> has invalid fields - skipped", pFrom, pTo );
+            context.addError( "CameraPreset.BlendInvalidFieldsSkipped", "<Blend from=\"%#\" to=\"%#\"> has invalid fields - skipped", row._from.c_str(), row._to.c_str() );
             return false;
         }
         addBlendRule( rule );

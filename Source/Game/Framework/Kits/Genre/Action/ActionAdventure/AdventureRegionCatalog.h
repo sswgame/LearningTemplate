@@ -95,7 +95,7 @@ namespace sw
         float2 _max{ 0.0f, 0.0f }; ///< 큰 쪽(포함)
         PROPERTY( Required )
         float2 _respawn{ 0.0f, 0.0f };
-        PROPERTY( HandRead, Name = "startQuest" )
+        PROPERTY( Name = "startQuest" )
         vector<hashed_string> _listStartQuest{}; ///< 들어설 때마다 받기를 시도하는 퀘스트(`a, b`, 조건이 맞을 때 받는다)
         PROPERTY( Required )
         FlagName _visitedFlag{}; ///< 처음 들어서면 켠다

@@ -46,10 +46,29 @@ namespace sw
     class XMLNode;
 
     /** @brief 매개변수 하나입니다. 이름과 적힌 문자열을 그대로 담으며, 숫자, 벡터, 이름으로 해석하는 것은 노드 종류가 정합니다. */
-    struct GimmickParamDef
+    REFLECT()
+    struct SW_GAME_API GimmickParamDef
     {
+        REFLECT_BODY();
+
+        PROPERTY()
         hashed_string _name{};
-        string        _text{};
+        PROPERTY()
+        string _text{};
+    };
+
+    /** @brief `<Node>` 의 칸입니다. id · kind 말고는 모두 노드 종류의 매개변수입니다. */
+    REFLECT()
+    struct SW_GAME_API GimmickNodeParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _id{};
+        PROPERTY()
+        hashed_string _kind{};
+        PROPERTY( ExtraAttributes )
+        vector<GimmickParamDef> _listParam{};
     };
 } // namespace sw
 

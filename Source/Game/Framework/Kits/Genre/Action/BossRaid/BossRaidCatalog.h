@@ -47,6 +47,16 @@ namespace sw
         Around     ///< 보스를 가운데에 둔다
     };
 
+    /** @brief `<Skill>` 의 `<Tripod>` 한 줄입니다. */
+    REFLECT()
+    struct BossRaidTripodParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _node{};
+    };
+
     /** @brief 스킬 하나입니다. `<Skill>` 아래의 `<Tripod node="…"/>` 는 스킬 트리 마디입니다. */
     REFLECT()
     struct BossRaidSkillDef

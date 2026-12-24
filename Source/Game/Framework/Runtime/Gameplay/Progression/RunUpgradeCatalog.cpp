@@ -7,7 +7,6 @@
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
@@ -48,25 +47,9 @@ namespace sw
 
     bool RunUpgradeCatalog::loadUpgrade( const XMLNode& node, ValidationContext& context )
     {
-        PropertyReadResult<RunUpgradeDef> read   = XMLFields::readProperties<RunUpgradeDef>( node, context );
-        RunUpgradeDef&                    def    = read._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
-        bool                              bValid = read._bValid;
+        auto [def, bValid] = XMLFields::readProperties<RunUpgradeDef>( node, context );
         if ( def._name.empty() )
             def._name = def._id.c_str();
-        XMLReadUtil::forEachNamedNumber( node.getAttributeText( "requires" ), SkillRank{}._rank, XMLReadUtil::MissingValue::UseDefault,
-                                         [&]( string_view token, string_view name, int32 rank, bool bNumberValid )
-        {
-            if ( bNumberValid == false || rank < 1 )
-            {
-                context.addError( "RunUpgrade.InvalidRequirement", "upgrade '%#' has an invalid requirement '%#'", def._id.c_str(), token );
-                bValid = false;
-                return;
-            }
-            SkillRank requirement;
-            requirement._id   = hashed_string( name );
-            requirement._rank = rank;
-            def._listRequirement.push_back( requirement );
-        } );
         const XMLNode statNode = node.findChild( "Stats" );
         if ( statNode && def._baseStats.readAttributes( statNode, context ) == false )
             bValid = false;

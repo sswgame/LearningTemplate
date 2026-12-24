@@ -188,6 +188,7 @@ namespace sw
         , _bInheritParent{ SW_FALSE }
         , _bLooseNumber{ SW_FALSE }
         , _bHandRead{ SW_FALSE }
+        , _bExtraAttributes{ SW_FALSE }
         , _bHideInInspector{ SW_FALSE }
         , _bInspectorExtension{ SW_FALSE }
         , _bIsAccessor{ SW_FALSE }

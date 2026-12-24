@@ -13,7 +13,6 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -261,7 +260,7 @@ namespace sw
     {
         clear();
         const size_t errorCountBefore = context.getIssues().size();
-        (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, source );
+        GameDataXML::reportRootAttributes( root, source, context );
         (void)XMLCatalogEntryReader<SkinLayerDef>::readRoot<&SkinLayerInternal::readEntry>( _layerCatalog, root, "SkinLayer", context, source );
         return context.getIssues().size() == errorCountBefore;
     }

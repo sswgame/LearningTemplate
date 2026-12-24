@@ -33,6 +33,7 @@ SW_TEST_CASE( LeaderboardCatalogTest, ReadsSeasonBoardWithRewardTiers )
     SW_EXPECT_EQUAL( 1u, arena._listSeason[0]._seasonID );
     SW_REQUIRE_EQUAL( size_t( 2 ), arena._listSeason[0]._listRewardTier.size() );
     SW_EXPECT_EQUAL( 10, arena._listSeason[0]._listRewardTier[1]._rankTo );
+    SW_EXPECT_EQUAL( string( "cur.gem" ), arena._listSeason[0]._listRewardTier[1]._assetID.getText() );
     const LeaderboardDef& daily = listBoard[1];
     SW_EXPECT_TRUE( daily._order == LeaderboardOrder::Ascending );
     SW_EXPECT_TRUE( daily._reset == LeaderboardReset::Daily );
@@ -44,7 +45,9 @@ SW_TEST_CASE( LeaderboardCatalogTest, RejectsBoardsWithBadRewardTiers )
 {
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
-    SW_EXPECT_LOG( "LeaderboardCatalog.AssetMissing" ); // asset 은 원장 자산 id 라 손으로 읽는다(`readDefWithAsset`)
+    SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
+    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" ); // 빈 asset
+    SW_EXPECT_LOG( "XMLFields.ReadCheckFailed" ); // 원장 글자 규칙 밖(대문자)
     LeaderboardCatalog catalog;
     const bool bLoaded = catalog.loadFromDetachedText( R"(<LeaderboardCatalog>
   <Board id="reversed" reset="Season">
@@ -53,6 +56,10 @@ SW_TEST_CASE( LeaderboardCatalogTest, RejectsBoardsWithBadRewardTiers )
   <Board id="no_asset" reset="Season">
     <Season id="1"><Reward mailTitle="t" amount="1" from="1" to="1"/></Season>
   </Board>
+  <Board id="empty_asset" reset="Season">
+    <Season id="1"><Reward asset="" mailTitle="t" amount="1" from="1" to="1"/></Season>
+  </Board>
+  <Achievement id="upper_case" stat="kills" rewardAsset="Cur.Gold" rewardAmount="1"/>
   <Board id="good"/>
 </LeaderboardCatalog>)",
                                                        "test" );
