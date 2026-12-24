@@ -1082,11 +1082,6 @@
           "name": "1_stage_1.ogg",
           "member": "Juhani Junkala [Chiptune Adventures] 1. Stage 1.ogg",
           "sha256": "cd35b9cf8929352d60b79fdedbe43f7fab3e6e0c228b22970851c542a89f0531"
-        },
-        {
-          "name": "3_boss_fight.ogg",
-          "member": "Juhani Junkala [Chiptune Adventures] 3. Boss Fight.ogg",
-          "sha256": "1c5521a07cf503b79cc0ff8f6c031d5a9c213e9c31f27bcc614883b092ee0b7a"
         }
       ]
     },
@@ -1109,442 +1104,10 @@
       },
       "files": [
         {
-          "name": "death_screams/alien/sfx_death_scream_alien1.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Death Screams/Alien/sfx_deathscream_alien1.wav",
-          "source_sha256": "c0b1dc56047812dbc389b06126b744709180c52bcdf690800f40edbee99f01ad",
-          "sha256": "165e52529187656c9e38eaa1d78190a4a1dc9fdacf6be6cd6e2062d298283022"
-        },
-        {
-          "name": "death_screams/alien/sfx_death_scream_alien2.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Death Screams/Alien/sfx_deathscream_alien2.wav",
-          "source_sha256": "6bdcc474bf2aad646e50f771bcc86b41c59dcff38d6173d397335e8fc15ef857",
-          "sha256": "85e17c3176aaa6c7e6f6d29a6fc231a348956ec3e9f012a2b041022650e1b2a0"
-        },
-        {
-          "name": "death_screams/alien/sfx_death_scream_alien3.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Death Screams/Alien/sfx_deathscream_alien3.wav",
-          "source_sha256": "7a562eb90caef2484b65214445d81b11ba579fd0148127c73d888bb7685e0062",
-          "sha256": "6bc455f61766e5abcc361ef2a2c56353342e7d79f1f5dab334dff3b3bc9b129c"
-        },
-        {
-          "name": "death_screams/human/sfx_death_scream_human1.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Death Screams/Human/sfx_deathscream_human1.wav",
-          "source_sha256": "d5518f1e04056397278731aed053576e6cff83738b86de9bb99df01778981d8b",
-          "sha256": "0831f3744d60c8303a32f2ca7ec86b72be449517e05b28fe8b7bac4d8a763346"
-        },
-        {
-          "name": "death_screams/human/sfx_death_scream_human2.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Death Screams/Human/sfx_deathscream_human2.wav",
-          "source_sha256": "65818407a84b5999da7de7e8cce1faaed6585e4c0eb9d0b296e6d931733b18f1",
-          "sha256": "73d7ed46b5e4b55fe70b2ad681600b43e94ceb4bbed5a7620bdd31aa0e45ddd7"
-        },
-        {
-          "name": "death_screams/human/sfx_death_scream_human3.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Death Screams/Human/sfx_deathscream_human3.wav",
-          "source_sha256": "c1ff655b577bc4b48384148910f262c8372c911ebfbeec3df6a9e6944c346339",
-          "sha256": "bc266dbcdb8aec7be87149d6d21d77fa4187007eca951e3fc58636e7c8a64051"
-        },
-        {
-          "name": "death_screams/human/sfx_death_scream_human4.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Death Screams/Human/sfx_deathscream_human4.wav",
-          "source_sha256": "937a3e54f89ea36809b21fc47ce4efba490abd0049f3cec08cb40b75973dee80",
-          "sha256": "ab2df6fa9061dcf26db253db236529550c242c6b52044888bda5872f0fd53ba5"
-        },
-        {
-          "name": "explosions/medium_length/sfx_exp_medium1.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Explosions/Medium Length/sfx_exp_medium1.wav",
-          "source_sha256": "b07044452a498157efbfa56b10790d3c4442c831ea36f7ae4af895f46848d0c0",
-          "sha256": "2b0598277866dc34622e43397c5a3fa1eb1e3d1b125e9d18759cbf82fd34e376"
-        },
-        {
-          "name": "general_sounds/coins/sfx_coin_cluster1.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Coins/sfx_coin_cluster1.wav",
-          "source_sha256": "9b5555421a4327b7633b56307d3077722e79ab19311ee55fe523aee68b1dee24",
-          "sha256": "3da7c87663644c18517db015e8062c8a338efc22cef1278fd7a51c9fe5e5361e"
-        },
-        {
-          "name": "general_sounds/coins/sfx_coin_double1.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Coins/sfx_coin_double1.wav",
-          "source_sha256": "28d47ccf536b5f98b2eac2b839f4f532ca07b64d57bf668a9441dcae6833cf45",
-          "sha256": "89bd5bfd693ab486107f4289085240a36e0974b6426239fd776d96031d6d5d62"
-        },
-        {
-          "name": "general_sounds/coins/sfx_coin_single1.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Coins/sfx_coin_single1.wav",
-          "source_sha256": "5db3c16ed50acd8fb02525caf5446402910fd3fb61071ae9098ac232e22a63aa",
-          "sha256": "457ad36f0552a66966bac4089128aa76f2cac3343585c75521728425ca57c43c"
-        },
-        {
-          "name": "general_sounds/fanfares/sfx_sounds_fanfare1.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Fanfares/sfx_sounds_fanfare1.wav",
-          "source_sha256": "f66509a79af67f2cc3efd3c524d54809c2be2235bf27562e5d6fd0542c2fcad3",
-          "sha256": "4bcd58a58060afece73599f962646e395c44d7fd3a44aa7326f3f763417975fc"
-        },
-        {
-          "name": "general_sounds/fanfares/sfx_sounds_fanfare2.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Fanfares/sfx_sounds_fanfare2.wav",
-          "source_sha256": "8fcc77be85e2640efaf92f8850266ab214b036a9c26f015aa478819d98944ca6",
-          "sha256": "0759b4dfbb2b3bcef4db6fbcf256d868bfa62c7057dd8a3cc0f2658fcffd34a8"
-        },
-        {
-          "name": "general_sounds/fanfares/sfx_sounds_fanfare3.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Fanfares/sfx_sounds_fanfare3.wav",
-          "source_sha256": "08e8f0377e0a820d158728c0cfdf7a0e6da77888fefb83ff20d40bf40f98ce94",
-          "sha256": "514c27aa985baccbf7799ba1a985d4cf1db0fe3788d29fbd062503f17c9cabc0"
-        },
-        {
-          "name": "general_sounds/negative_sounds/sfx_sounds_damage1.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Negative Sounds/sfx_sounds_damage1.wav",
-          "source_sha256": "3a485537ac7232e2a097744562bdd4779aa88e9f4e836165e7986db3687aad67",
-          "sha256": "7fe973bb60ce253fef83d71af5abc7536825962ef22034bca74547707d9176eb"
-        },
-        {
-          "name": "general_sounds/negative_sounds/sfx_sounds_damage2.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Negative Sounds/sfx_sounds_damage2.wav",
-          "source_sha256": "9f29c1f689806cd0182b01f7b2c64743b1fde16f97b4a8a7d8db2d975a820404",
-          "sha256": "7ddfb7b69830fd8f806645e0eede0b1128f0518379874221c744d48a67a4646b"
-        },
-        {
-          "name": "general_sounds/negative_sounds/sfx_sounds_error1.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Negative Sounds/sfx_sounds_error1.wav",
-          "source_sha256": "04088388f3fb97ac2d1c8268f6dcb003fd5cf8a62b4246be3af5f5818b3add39",
-          "sha256": "967e8eb61151c072ec528878f610d406355851ad58e39606cd74fe8dc8a36464"
-        },
-        {
-          "name": "general_sounds/negative_sounds/sfx_sounds_error2.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Negative Sounds/sfx_sounds_error2.wav",
-          "source_sha256": "2574b33389f6d462875f223f8e5ab020284548c0fab31cdec53b6fe0e4aaf5a4",
-          "sha256": "82dec572932c902e47e6d637e686652badfa7b4a765eaf9c9fcc77a67b3e8a9c"
-        },
-        {
-          "name": "general_sounds/negative_sounds/sfx_sounds_error3.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Negative Sounds/sfx_sounds_error3.wav",
-          "source_sha256": "b1d49574020a176280562871a6f5aa42293a2d24a50290f301a0bd76bc1a08a5",
-          "sha256": "6596579cb517cf85e9474e4d47549f6456ff2793a99d48b606be267eee94f536"
-        },
-        {
-          "name": "general_sounds/negative_sounds/sfx_sounds_error4.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Negative Sounds/sfx_sounds_error4.wav",
-          "source_sha256": "754cd59baa703508b1c01c931dbda2fc192ac256eb4dc906012f4e044fc97b40",
-          "sha256": "0b76561c6105feff6d091862b8aaba71e886b5686f587b217d9cae5fd42ff71c"
-        },
-        {
-          "name": "general_sounds/negative_sounds/sfx_sounds_error5.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Negative Sounds/sfx_sounds_error5.wav",
-          "source_sha256": "7fa23d778b7254cef829b054cdcaea734ecfa6548e0747c059f51edbafbedd8c",
-          "sha256": "8cdb896505c32d6d1418a99b00264261336dde8729d47eb8ee254e79ac1063a4"
-        },
-        {
-          "name": "general_sounds/negative_sounds/sfx_sounds_error6.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Negative Sounds/sfx_sounds_error6.wav",
-          "source_sha256": "7259af6d96f39bb993add7edb2d6866ba97cb86b5b01c4a0c62280689cf4b5e0",
-          "sha256": "20033efc9efcb8a7aa570e5dbbc86c3d92b9bc0a6961dae56c1a125f155236c2"
-        },
-        {
-          "name": "general_sounds/negative_sounds/sfx_sounds_error7.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Negative Sounds/sfx_sounds_error7.wav",
-          "source_sha256": "2fd8c4a1a24eb8e08593375c534950b9d5234848b7fc4e945022956eb1a698fe",
-          "sha256": "754bb78bbeea1f09921c2bce689066f220dbff26015783980d165c81fa5aec2c"
-        },
-        {
-          "name": "general_sounds/negative_sounds/sfx_sounds_error8.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Negative Sounds/sfx_sounds_error8.wav",
-          "source_sha256": "5d53ebf6d381197b750230d252ab03cc4e27ffb5cf756032f681e97a8d30515a",
-          "sha256": "bc6d029afe7fbfd20f94926bfcaf3ce41f4cec9d3e406b2c891e4e966cf570c0"
-        },
-        {
-          "name": "general_sounds/negative_sounds/sfx_sounds_error9.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Negative Sounds/sfx_sounds_error9.wav",
-          "source_sha256": "6d437f4acfd1d98bed1b2018f047f2e7e16d5c71cdbd3780758f2d0565dcb00c",
-          "sha256": "759ea6272d3013f0b3cd6029506822f16571672372691cac18c8f14d76b87cc4"
-        },
-        {
-          "name": "general_sounds/negative_sounds/sfx_sounds_negative1.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Negative Sounds/sfx_sounds_negative1.wav",
-          "source_sha256": "a6cc77a4d6f7bb201e678ef199caa8b3882e8241ec182e8f8fafa4f8a2b69f0e",
-          "sha256": "37d7380ab769e5941a1188ca4a1d95365312a7a2931286d148b460015b9c5f4a"
-        },
-        {
-          "name": "general_sounds/negative_sounds/sfx_sounds_negative2.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Negative Sounds/sfx_sounds_negative2.wav",
-          "source_sha256": "9dd9051f33e4e3e92ca57b7d15f41fcc7607e64989dba5fe8d4376d34d13361d",
-          "sha256": "1b421fc61e022327160499d0e331789cd4eb6471f04dba7caf6363ee5dbd62c0"
-        },
-        {
-          "name": "general_sounds/neutral_sounds/sfx_sound_neutral1.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Neutral Sounds/sfx_sound_neutral1.wav",
-          "source_sha256": "7e9e6a8b72cbc2d6b53cb39cd819e3990f59a847caaa5a0fc9de4c7d298c7882",
-          "sha256": "d876a9fb02c04a2632e299fb6f8acf7aedab9ce3ed7c1a51082003984e467d2a"
-        },
-        {
           "name": "general_sounds/neutral_sounds/sfx_sound_neutral2.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Neutral Sounds/sfx_sound_neutral2.wav",
           "source_sha256": "0f3905c70a393a383cbbef11b82cf669ad50032afd795ecbb57a5c0f53afba3b",
           "sha256": "bd30480af1c50b214aed69a0b11d2a5dd28eead9a69b1897b758a9f51a5516d8"
-        },
-        {
-          "name": "general_sounds/neutral_sounds/sfx_sound_neutral5.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Neutral Sounds/sfx_sound_neutral5.wav",
-          "source_sha256": "ac7f140651d64f2c2433dda7708a4bebc2f782e56c26fc5ed7379e4706c54e78",
-          "sha256": "2ce74430fb1d36280cb146cdaf3446e5c3fe90cedebf6586fb8a0a3818852f00"
-        },
-        {
-          "name": "general_sounds/positive_sounds/sfx_sounds_power_up1.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup1.wav",
-          "source_sha256": "ded83f9452006571efa231e3be8a0a0cc9c48d4b316df204417e02c0e54c538b",
-          "sha256": "09a8148bdf6bb40c140553dab7098cef8ffdd8b34c14efe4f02022a53ca62d37"
-        },
-        {
-          "name": "general_sounds/positive_sounds/sfx_sounds_power_up10.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup10.wav",
-          "source_sha256": "c558f38e4b6c39a4948b2b8a5659294a7dc62bbd34e75b1243799309f38b1a07",
-          "sha256": "a47fd268b59ab3768d99c37a1cadacd0d049ee7f3c6695a70d4209b1a5316339"
-        },
-        {
-          "name": "general_sounds/positive_sounds/sfx_sounds_power_up11.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup11.wav",
-          "source_sha256": "4f927db8f6648bb5594798aacc26fafdff031526e617011d0aa2d832594a61dc",
-          "sha256": "767bf51b0c9d535de2c63c9ed1f927b617f3d6bf2a2d3058d5466878f669c002"
-        },
-        {
-          "name": "general_sounds/positive_sounds/sfx_sounds_power_up12.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup12.wav",
-          "source_sha256": "dbdfd1627bf9b9021916eba0b949e660217f98aee06ead551b76d8865cb7abdf",
-          "sha256": "40671254feae864674f1f4a24b28ce80f2d74b18c95fecbfab37d672549a09ee"
-        },
-        {
-          "name": "general_sounds/positive_sounds/sfx_sounds_power_up13.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup13.wav",
-          "source_sha256": "1b9ae042852ab549a82aaf660806f63b03bf05dcde84450572624cedc67e87a6",
-          "sha256": "7b2bd5da2abc1da4f8ce6a5a8d847eefc53d1a5320a9b7616cc12b8464849f49"
-        },
-        {
-          "name": "general_sounds/positive_sounds/sfx_sounds_power_up14.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup14.wav",
-          "source_sha256": "f09bd7d41ec8b34c13a63d0b1294ab8f8c7c57128ab430747489fc7809661b9e",
-          "sha256": "4ef6c2da1870d037805193fc495be3c672e70dff25e1ba405a0f4bda8c9f49c1"
-        },
-        {
-          "name": "general_sounds/positive_sounds/sfx_sounds_power_up15.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup15.wav",
-          "source_sha256": "433d39eeb8c0a97c7e8d674885da6abfc6f0c40952b9d2bf235568ff2cac0383",
-          "sha256": "6bdfa183f1f56115fe83b94164c8512e7ed5acfc91a7210cbe1501d30893424a"
-        },
-        {
-          "name": "general_sounds/positive_sounds/sfx_sounds_power_up16.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup16.wav",
-          "source_sha256": "2780e2f9b436fea9528eba103480972d10b81669551c638b6f7a1772e913e77b",
-          "sha256": "cc4d530caa1fe4cadd5e3bec07bf83dfe3f9d1e4dbd8c3066917167bc62b2979"
-        },
-        {
-          "name": "general_sounds/positive_sounds/sfx_sounds_power_up17.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup17.wav",
-          "source_sha256": "6da5d9fec8949546f0cceaf1be4fdc4c1adc80bdf2aa375d32acefa44f4c997e",
-          "sha256": "5c39bd1174ba48c922d91a7e973b16544ced58d791acd5c8298d20342c3d52e4"
-        },
-        {
-          "name": "general_sounds/positive_sounds/sfx_sounds_power_up18.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup18.wav",
-          "source_sha256": "ecca2965069fa96babf2f8e5124855976843f0275e652adbb9cea3cf3ecb0a55",
-          "sha256": "0d475b2fa8d3c860ae42d73eb8fe92158b96f323baf1889d67692dea77cf9f55"
-        },
-        {
-          "name": "general_sounds/positive_sounds/sfx_sounds_power_up2.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup2.wav",
-          "source_sha256": "14e1dff8518ff2e9de8e03c7971a98d30812b012ae54cd24456bb1f682b04708",
-          "sha256": "3188f1fcf317d57a5257f04736c69d6a531916d83937aa1639293a322c38793b"
-        },
-        {
-          "name": "general_sounds/positive_sounds/sfx_sounds_power_up3.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup3.wav",
-          "source_sha256": "ba1231c9791ae933faffb1d01899c5d205a234e0e25e8c28653588431a7f3014",
-          "sha256": "41bc8e594e51ae2b07b486062631dac468a85b179e19598a07c053b7b80e795f"
-        },
-        {
-          "name": "general_sounds/positive_sounds/sfx_sounds_power_up4.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup4.wav",
-          "source_sha256": "50011dea630c05d56ce5415ad3ffe41924a089ee701337705adff1ae3cfbeb38",
-          "sha256": "e5a04e051acaf7735d41bed08d4dd4167446d7cf6832c97fedc554aae862cb67"
-        },
-        {
-          "name": "general_sounds/positive_sounds/sfx_sounds_power_up5.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup5.wav",
-          "source_sha256": "51f0aacc4429a58f0bf4a497237b6fb063502eea9b25cb84304c14916d25c13b",
-          "sha256": "8c7d8c9c373bfcd3643cb99c2ed35614cb192d2c7a484478c714c8eb893aa69e"
-        },
-        {
-          "name": "general_sounds/positive_sounds/sfx_sounds_power_up6.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup6.wav",
-          "source_sha256": "5633b54fccf3e573032548876a1e6c06d374731e6370bae162bd81263f59ebb6",
-          "sha256": "63bb28d05c7cbaa11012d35d61a21718064287f78989da642dcd94c99e7614bc"
-        },
-        {
-          "name": "general_sounds/positive_sounds/sfx_sounds_power_up7.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup7.wav",
-          "source_sha256": "09830a5f4d2ee511613451aeee2d40eeb5bde46330df82550957b7ef9aea0321",
-          "sha256": "8803cb517714ead55b0a5c50a7ac9c954df1c5226f8b211fe35fab10e426581c"
-        },
-        {
-          "name": "general_sounds/positive_sounds/sfx_sounds_power_up8.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup8.wav",
-          "source_sha256": "8d3fbcacc162719fb18404a22c2e205c0ef73a84cc604aec9efc88129c8e6a64",
-          "sha256": "1bc86a5df209fa5b8fdb3951cb41ef4260b7d50bca40f0df03aeb8c384be3ef3"
-        },
-        {
-          "name": "general_sounds/positive_sounds/sfx_sounds_power_up9.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup9.wav",
-          "source_sha256": "c369ad7680bc8aa93d46b266f39aefc059afd589fff1ccbc5da5ac034688602e",
-          "sha256": "aa6ed014d9ac9f4af58eb1c2966719aa94b399939fe87599c1e7369f62909ce0"
-        },
-        {
-          "name": "movement/falling_sounds/sfx_sounds_falling1.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Movement/Falling Sounds/sfx_sounds_falling1.wav",
-          "source_sha256": "67d93617612facbc4faf5244b8cfbe3321c5ac93bbb29776d86eebbe1a93bc92",
-          "sha256": "8d06ad0958ff2931cc60acdd4ff08fdb20c6ac9dd12c65a964f85b99a6c35972"
-        },
-        {
-          "name": "movement/falling_sounds/sfx_sounds_falling2.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Movement/Falling Sounds/sfx_sounds_falling2.wav",
-          "source_sha256": "f60a50044b35e8d4cf5a3d78d410eee434f7089f8d05e3092040d9f1024daee9",
-          "sha256": "5d139c7b1f9cc5cd7a1cddcc0ba1837f1c4c5a48e25fb9f3848cf829a90d9657"
-        },
-        {
-          "name": "movement/falling_sounds/sfx_sounds_falling3.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Movement/Falling Sounds/sfx_sounds_falling3.wav",
-          "source_sha256": "f09da184f5a375fccfab4e7229fc40dc8aec46dc054f5bb301a1e86e3c2c6223",
-          "sha256": "839500a1692edcaf2a0b01e9dffb8060e17f92f431028be71e2f4dd14c1ed09b"
-        },
-        {
-          "name": "movement/falling_sounds/sfx_sounds_falling4.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Movement/Falling Sounds/sfx_sounds_falling4.wav",
-          "source_sha256": "7dadb1be5af5d31cc61e6c1eef59042726388868498899f76e980200b776cb3b",
-          "sha256": "8fdfcbf073f91073b4faa16cd5e15b283b28fc22cd587ee44187080e6c1c8113"
-        },
-        {
-          "name": "movement/falling_sounds/sfx_sounds_falling5.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Movement/Falling Sounds/sfx_sounds_falling5.wav",
-          "source_sha256": "2ac4cfca0facc4deb91b94217c77d4ffbaac7c26bcbde14a80afe41830e91e00",
-          "sha256": "ebcb5410c2f9dd32dee8d3d3f81095cb1ff9936e3f9d89e1e69ff59548824153"
-        },
-        {
-          "name": "movement/jumping_and_landing/sfx_movement_jump9_landing.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Movement/Jumping and Landing/sfx_movement_jump9_landing.wav",
-          "source_sha256": "24ce5f5d7b0b3ea0f333e83672032203f053b90addf4ef41f22c07841766740d",
-          "sha256": "f505d2b435eff13e90d99cbe9271b70885eb55075ae3634967c57b7c3be4e36d"
-        },
-        {
-          "name": "weapons/grenade_whistles/sfx_wpn_missile_launch.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Weapons/Grenade Whistles/sfx_wpn_missilelaunch.wav",
-          "source_sha256": "35c9c654a34f414524e80f18d1cafbc8e0c6b478f7ec51c37cfe94e97df41acd",
-          "sha256": "a11c8e7cbe241803e28a42cd299e1c8cd36706a5e81316aae11ea59d60f5efab"
-        },
-        {
-          "name": "weapons/melee/sfx_wpn_punch3.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Weapons/Melee/sfx_wpn_punch3.wav",
-          "source_sha256": "4fe8e0e5c987a954bf7de33173fb4a48022f7f23e9a45dc349ebdb385534bf99",
-          "sha256": "b77138418ad1ea5d2ffb425170398b4ce588d660a13efa80c4314a456883a3fc"
-        },
-        {
-          "name": "weapons/melee/sfx_wpn_punch4.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Weapons/Melee/sfx_wpn_punch4.wav",
-          "source_sha256": "924bdca54c2b7e8d070e119f6828d2807d444de6b6dcb876ea13f94884198dd1",
-          "sha256": "e729d827848633f4f664b1c11e8411dbfe4c7dc729f659aef2e640c10bab71b8"
-        },
-        {
-          "name": "weapons/melee/sfx_wpn_sword1.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Weapons/Melee/sfx_wpn_sword1.wav",
-          "source_sha256": "2e21c1d5a09ef753d1e2f50d41549a93cea4d7f5bf80ec6b82b6327f6b5f788b",
-          "sha256": "d07f95ad08a59609abde8986dbb6b34950d73f3dc7a97def60a20c627831b5f3"
-        },
-        {
-          "name": "weapons/melee/sfx_wpn_sword2.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Weapons/Melee/sfx_wpn_sword2.wav",
-          "source_sha256": "96e0a4d21f785251660fd33b1feb7995d71848b4c7a90680ca077c0fd6c8b462",
-          "sha256": "57701210bbd1c7ebabf25611b1acaf5ce6998de60fd604a9ab974a9a872cac6c"
-        },
-        {
-          "name": "weapons/melee/sfx_wpn_sword3.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Weapons/Melee/sfx_wpn_sword3.wav",
-          "source_sha256": "cb11e32087310ff94540342cc0fe2c6a52bfb9f764a7433ab9c52d9d97450022",
-          "sha256": "cede08770eef2499a1539bbf4675bb27694ba97eb46cbb2040f29aad3d577219"
-        },
-        {
-          "name": "weapons/out_of_ammo/sfx_wpn_no_ammo1.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Weapons/Out of Ammo/sfx_wpn_noammo1.wav",
-          "source_sha256": "2e3403bb976843198f8a2c9b646453bbcc030d32db682d51eddec120fc1b7ae2",
-          "sha256": "9df399da1d0cbaebc2c0c174a6e3588e2dc374c1aa417f7553b4bab58e96e9a1"
-        },
-        {
-          "name": "weapons/out_of_ammo/sfx_wpn_no_ammo2.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Weapons/Out of Ammo/sfx_wpn_noammo2.wav",
-          "source_sha256": "7603e7166ec4808bfc07ef35c6422a9476eff2dbea764543181a5c99373e9226",
-          "sha256": "f5011197a0495e1d5f19ecb441ebc18942766e88276c52efbd19904d2b498b3b"
-        },
-        {
-          "name": "weapons/out_of_ammo/sfx_wpn_no_ammo3.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Weapons/Out of Ammo/sfx_wpn_noammo3.wav",
-          "source_sha256": "fd200835babcdaefb3103947b5d752db1f6ace5410d6df3193b9dbade93d92da",
-          "sha256": "5968ca9bce99201ff8a643c08f0d8827d80bc96aa39688c9c85e0f5a33eb0910"
-        },
-        {
-          "name": "weapons/out_of_ammo/sfx_wpn_reload.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Weapons/Out of Ammo/sfx_wpn_reload.wav",
-          "source_sha256": "39ff5e91b2af436cb3a13a2d84827214a7323fbd7444bbd06de4a4be6c38f866",
-          "sha256": "8ed46b5e0a675c1f69d683008179343b97bdf758dc3f25281e5b5b746efc2c6d"
-        },
-        {
-          "name": "weapons/shotgun/sfx_weapon_shotgun1.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Weapons/Shotgun/sfx_weapon_shotgun1.wav",
-          "source_sha256": "c70844fbb8554af28a7a06effafb314e656c9028f1e3d74cb6a30ffcd44b4b1f",
-          "sha256": "ad14f24a16f7088e47e4539be3157069da78302888643a99a324627cfd520454"
-        },
-        {
-          "name": "weapons/shotgun/sfx_weapon_shotgun2.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Weapons/Shotgun/sfx_weapon_shotgun2.wav",
-          "source_sha256": "1d62dfdd3770f427f97380312f9f79fb20f352fc98eb4664ca2c50abc1a19c4a",
-          "sha256": "bdaf54aa9f8388ad28e95a2a26ad8188bde9896ce6c9a73972e26c0654c71492"
-        },
-        {
-          "name": "weapons/shotgun/sfx_weapon_shotgun3.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Weapons/Shotgun/sfx_weapon_shotgun3.wav",
-          "source_sha256": "2ba62ce5fb779f8e7d1fd24d48f5fbc7ae4ccbe808625dbfa66042230986ed54",
-          "sha256": "d4c9324b53d918bf38d1dac2679a4812c1e63a2441f1e74c0d08770b4422c5e0"
-        },
-        {
-          "name": "weapons/single_shot_sounds/sfx_weapon_single_shot1.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Weapons/Single Shot Sounds/sfx_weapon_singleshot1.wav",
-          "source_sha256": "dd4dac63bfd5ee179796ba0171c225f7bf53a9ef083896c263d6f1ef29cea07e",
-          "sha256": "5a9f779b7abec8e621fb948aff0cbd725606f482fe3fc952f97fc621b5dccc91"
-        },
-        {
-          "name": "weapons/single_shot_sounds/sfx_weapon_single_shot2.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Weapons/Single Shot Sounds/sfx_weapon_singleshot2.wav",
-          "source_sha256": "70bf43267ba89688019b07ba6ec8fbc210d64add8481810dbb0b7410082a639c",
-          "sha256": "78fd58718ec90a8c1c56cdc1bca8167cdc731edadfc5ae7acb0c279538fe708a"
-        },
-        {
-          "name": "weapons/single_shot_sounds/sfx_weapon_single_shot3.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Weapons/Single Shot Sounds/sfx_weapon_singleshot3.wav",
-          "source_sha256": "5500825adc2a65fb3bc8e3f6a597bdef5d09fd7fb1add909497ef596026b7f0c",
-          "sha256": "0e728e71cfaa5a8da936835a550d105ed8072f3383b21ef551c042f6cead895b"
-        },
-        {
-          "name": "weapons/single_shot_sounds/sfx_weapon_single_shot7.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Weapons/Single Shot Sounds/sfx_weapon_singleshot7.wav",
-          "source_sha256": "2c3bcfb14afa96de9b3ef19e00ed1237d508fac72394cf9085e7ea61209ae550",
-          "sha256": "d91f01a00d922e1508d5ed8929da36d9765ddaae1b85a66837fd2170d45cbca1"
-        },
-        {
-          "name": "weapons/single_shot_sounds/sfx_weapon_single_shot8.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Weapons/Single Shot Sounds/sfx_weapon_singleshot8.wav",
-          "source_sha256": "4d384453229833d8010080db0f883bb744fc93dfc68cbf3fcb5f52862841785d",
-          "sha256": "b40f75ee4bab28f9aa05c683cfa231bcc9130606d710700c997b69a55e1eceb9"
-        },
-        {
-          "name": "weapons/single_shot_sounds/sfx_weapon_single_shot9.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Weapons/Single Shot Sounds/sfx_weapon_singleshot9.wav",
-          "source_sha256": "96817463555da0681140bd55025a378f31f33b8a81282875c57a657589047194",
-          "sha256": "1b09914d50077b2fe8f60f36b6894523ee58883ad17ffd8fe48553d21c791050"
         }
       ]
     },
@@ -1643,6 +1206,756 @@
         "fade_seconds": 0.01,
         "peak": 0.6
       }
+    },
+    {
+      "folder": "sounds/kenney_music_jingles",
+      "page": "https://opengameart.org/content/85-short-music-jingles",
+      "page_license_marker": "license-name'>CC0<",
+      "download": "https://opengameart.org/sites/default/files/jingleSounds_Kenney.zip",
+      "download_sha256": "be324b6cf26e35c95c2a344569a2470512819d0246cc81328bef3499de3682e5",
+      "license": "CC0 1.0",
+      "license_source": "license.txt",
+      "license_quote": "License (CC0) http://creativecommons.org/publicdomain/zero/1.0/ You may use these graphics in personal and commercial projects.",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6,
+        "channels": 1,
+        "fade_out_seconds": 0.03,
+        "level": "옛 클립 RMS 에 맞추고 피크 0.95 이하"
+      },
+      "files": [
+        {
+          "name": "jingles_hit11.ogg",
+          "member": "OGG/jingles_HIT/jingles_HIT11.ogg",
+          "source_sha256": "40d6f3fb92225d039a9196c5cda98c9366efdc837c10b9b6d01d94dfafae8ec9",
+          "sha256": "e2ecdeaf5ecd28afd31b1568bb2d875f0252ee899001dffa51862e8a3b6ed67d",
+          "gain": 1.498
+        },
+        {
+          "name": "jingles_hit12.ogg",
+          "member": "OGG/jingles_HIT/jingles_HIT12.ogg",
+          "source_sha256": "4ef863027af0574b7f2e83a48d9cb67922a72f3ea1b361a0f767630e135fb3af",
+          "sha256": "7b515f5c38c2a0cb11cee76e4ec83db187a45df782f70ba0cff6e082bf6d6b9f",
+          "gain": 1.512
+        },
+        {
+          "name": "jingles_hit13.ogg",
+          "member": "OGG/jingles_HIT/jingles_HIT13.ogg",
+          "source_sha256": "6673791db0a0ba935f49381ad60008092a4662440c2a973510c440d0a98c1996",
+          "sha256": "bb4e3a304ced78f628f99af05d857e4f7f3a22f3233ce050f65093ee82528f6a",
+          "gain": 1.519
+        },
+        {
+          "name": "jingles_pizza00.ogg",
+          "member": "OGG/jingles_PIZZA/jingles_PIZZA00.ogg",
+          "source_sha256": "b442ade3308a2bbda4b8c572c86f9f1071c7bdbcfb1e6f915d35c605b61bd475",
+          "sha256": "13199cfdde1a530c379e88a1793247d09658c2e94fc543518c0d6a2e65d2bd20",
+          "gain": 1.613
+        },
+        {
+          "name": "jingles_pizza02.ogg",
+          "member": "OGG/jingles_PIZZA/jingles_PIZZA02.ogg",
+          "source_sha256": "4967dc3cd31257716f455ef50f8980378726ce086954c7a5563c0c57ee129e3e",
+          "sha256": "14068e0c13745998f75044b93a88839c25c345daf625a9133b07a5d6aaa183cf",
+          "gain": 1.009
+        },
+        {
+          "name": "jingles_pizza04.ogg",
+          "member": "OGG/jingles_PIZZA/jingles_PIZZA04.ogg",
+          "source_sha256": "f98fa4af012d443da636a2d90f2926adc2384ec833851918f88426be9a25acf9",
+          "sha256": "6f2c8ebc939c82a055aef673ca4dc463edbe518cb27c99fb9c94c7b981e301b9",
+          "gain": 1.323
+        },
+        {
+          "name": "jingles_pizza05.ogg",
+          "member": "OGG/jingles_PIZZA/jingles_PIZZA05.ogg",
+          "source_sha256": "017e600a154f504039b302b4848a5ad5870248280b4320b037f1d82324988bf5",
+          "sha256": "bde9238241eff1b2af86eaf4e5b9d4bfc652117045ea76571660f931d567c1a4",
+          "gain": 0.559
+        },
+        {
+          "name": "jingles_pizza06.ogg",
+          "member": "OGG/jingles_PIZZA/jingles_PIZZA06.ogg",
+          "source_sha256": "6389d8d473c7d82375396da01584f12459039be0e709be0265ef9bda7a1ebb0c",
+          "sha256": "e6097777b72d27abd677e32eaa274265f4471d2ec846c9713b3cb50127203ce6",
+          "gain": 1.534
+        },
+        {
+          "name": "jingles_pizza07.ogg",
+          "member": "OGG/jingles_PIZZA/jingles_PIZZA07.ogg",
+          "source_sha256": "91870588924e0e498c6eb8d4f4ccf8595c9e7dc51fb553797b551062e642ce7c",
+          "sha256": "dc4435d2ed01575227187013bb0053e27053e442f673ef01156970c15d299633",
+          "gain": 0.997
+        },
+        {
+          "name": "jingles_pizza08.ogg",
+          "member": "OGG/jingles_PIZZA/jingles_PIZZA08.ogg",
+          "source_sha256": "b3cb6e790980c68be38e8d5cd2e50c408a1c9d8a7aa46ca855ab9b36c6be12c4",
+          "sha256": "afaa22dff9a740baaa552fda7870b178c243a1917d9ebfa9e5d60bd13ae8e0bd",
+          "gain": 1.651
+        },
+        {
+          "name": "jingles_pizza09.ogg",
+          "member": "OGG/jingles_PIZZA/jingles_PIZZA09.ogg",
+          "source_sha256": "582b561bcfc53c90ef3fef8549829d3be8e01dcd9a0312363d8ed9ca83ed2565",
+          "sha256": "cb7f0cc72c2f76946ff591f0f9efe5f56f225f56a19abb218f35d6a7f5889970",
+          "gain": 1.7
+        },
+        {
+          "name": "jingles_pizza10.ogg",
+          "member": "OGG/jingles_PIZZA/jingles_PIZZA10.ogg",
+          "source_sha256": "baf50beffc4cc2dbb92c9d596a22732a8b5249c7648b681c0df6d0af6c561478",
+          "sha256": "9a8ec7197fe26131fd900eaf54da507469ddd9aed4e860940926854df11fd7d8",
+          "gain": 1.606
+        },
+        {
+          "name": "jingles_pizza11.ogg",
+          "member": "OGG/jingles_PIZZA/jingles_PIZZA11.ogg",
+          "source_sha256": "072fe661c6ce8c7672afaf0af51e27533d6effe99d35584b01d864bde800ecc1",
+          "sha256": "5e202c116d9a19e28666ef12d972cc4fde328bcee7e4bb2fae8783507671a772",
+          "gain": 0.816
+        },
+        {
+          "name": "jingles_pizza12.ogg",
+          "member": "OGG/jingles_PIZZA/jingles_PIZZA12.ogg",
+          "source_sha256": "f5fc4c01b106e6317acaee1bffb51704e41c85b0fa7529dff86b447bdabf150c",
+          "sha256": "4ee24efc070141f1dfbb853d09a8bf195366bcbc1cea909450d110d28db1628d",
+          "gain": 1.345
+        },
+        {
+          "name": "jingles_pizza13.ogg",
+          "member": "OGG/jingles_PIZZA/jingles_PIZZA13.ogg",
+          "source_sha256": "44f5b9d0d3ed9835a015e72199b4b82acc2e7f322c342c4f8f8bf1abd3537214",
+          "sha256": "5b95942351036bd9ecfdb3ca7780696e1ca66628222eb3cee82a6b493b893061",
+          "gain": 1.945
+        },
+        {
+          "name": "jingles_pizza14.ogg",
+          "member": "OGG/jingles_PIZZA/jingles_PIZZA14.ogg",
+          "source_sha256": "b6c0e64f9e69883e411e1b7595db5b516019a6e5b720c360bec8f75977549b28",
+          "sha256": "7c3cc8759ef93d4e36913736759fb7925c9517f9736807049945205a476019fb",
+          "gain": 1.565
+        },
+        {
+          "name": "jingles_pizza15.ogg",
+          "member": "OGG/jingles_PIZZA/jingles_PIZZA15.ogg",
+          "source_sha256": "ae6c65768979a16ec802e8fb911c362a6b1423e92302d59d35dab10407324bc3",
+          "sha256": "9bbd3fa64692d0df99ab93561799407cbf3d976598d82dc6670cba908f2dda05",
+          "gain": 1.447
+        },
+        {
+          "name": "jingles_pizza16.ogg",
+          "member": "OGG/jingles_PIZZA/jingles_PIZZA16.ogg",
+          "source_sha256": "1b1211b6360aae37ea685fee057bcabd034a749c1dfac6a9d643086d96e9b9aa",
+          "sha256": "e3dfcfa5ac32d43fe50e1c7e3773c8d45605552b673fbf893a9639f4d5fe6b3e",
+          "gain": 1.77
+        },
+        {
+          "name": "jingles_sax00.ogg",
+          "member": "OGG/jingles_SAX/jingles_SAX00.ogg",
+          "source_sha256": "f87605d2a3c717e6a26e584f57d24eac44e47f5a01470dad18809e5d6c9eb618",
+          "sha256": "87774788eb29342572a991d4dc27edf8a78bf8b41bf17241e99f151a676ef85b",
+          "gain": 2.373
+        },
+        {
+          "name": "jingles_sax01.ogg",
+          "member": "OGG/jingles_SAX/jingles_SAX01.ogg",
+          "source_sha256": "272b8160616d0f924f447df3f8543ab83440c5e41168107bd5abe1140894122b",
+          "sha256": "c8337c7f999da18e5b322564e67f207ed2162f40739702b9b6bcaa7fd8a2f009",
+          "gain": 0.995
+        },
+        {
+          "name": "jingles_sax02.ogg",
+          "member": "OGG/jingles_SAX/jingles_SAX02.ogg",
+          "source_sha256": "70a6c8cf7d2d391eededdb6121371e01f859130595da08413a28ea0608a82e3f",
+          "sha256": "246c3613a1ac822ee636864879e2f6379c7f6dc56ae62b50be9b8f89749e1c5a",
+          "gain": 1.398
+        },
+        {
+          "name": "jingles_sax04.ogg",
+          "member": "OGG/jingles_SAX/jingles_SAX04.ogg",
+          "source_sha256": "94eeaa26800f6a04eb71b9d9e4f25c19d779109f6903d17811d2a881d2f5614d",
+          "sha256": "b75e762d0db19112d24bb571becc38d656f1b43e2ed86fae08eeb4aa78b115da",
+          "gain": 3.046
+        },
+        {
+          "name": "jingles_sax05.ogg",
+          "member": "OGG/jingles_SAX/jingles_SAX05.ogg",
+          "source_sha256": "de8be60bc25c74e9c7dcf10bbca8e1fed1ec90efd555bb74080c756591622817",
+          "sha256": "857f766fb65920a2d2169f2d85fd8e83b3e8e5c324375c8492218434c733928d",
+          "gain": 1.6
+        },
+        {
+          "name": "jingles_sax06.ogg",
+          "member": "OGG/jingles_SAX/jingles_SAX06.ogg",
+          "source_sha256": "f2dd409878c90e435da196108658d6efda598afec0a1b8994a2ffb5dcaaa5bf6",
+          "sha256": "4ad003b7cb971dc2fa2005bbf22e5067e16f9c48f594e4ba48562105624f75f5",
+          "gain": 3.157
+        },
+        {
+          "name": "jingles_sax08.ogg",
+          "member": "OGG/jingles_SAX/jingles_SAX08.ogg",
+          "source_sha256": "2c1fbd5088016bbf264f01daaead97a58153493891ae226611c0239830e1cf0c",
+          "sha256": "66da0900b2ec383dc520609140e6615f0576ebc118e733e0cdd42ceb379476e7",
+          "gain": 3.081
+        },
+        {
+          "name": "jingles_sax09.ogg",
+          "member": "OGG/jingles_SAX/jingles_SAX09.ogg",
+          "source_sha256": "dc8022ce4257957c0e7bcbd7504a2ea49b8c05df9f61f822ce85277e87e5ba8a",
+          "sha256": "01252a55ba87a73bd753c10ee96e8cfecd878ecb921e14b00571840183b21c56",
+          "gain": 3.226
+        },
+        {
+          "name": "jingles_sax10.ogg",
+          "member": "OGG/jingles_SAX/jingles_SAX10.ogg",
+          "source_sha256": "ee9092e858526e3638f7a639f25c2218f14432466c3e4dd7e1e84073925390ae",
+          "sha256": "cde6d6944a53a2db7d80756c6a38caae93f60b0b05370fc8ffea4f8be075c24b",
+          "gain": 1.549
+        },
+        {
+          "name": "jingles_sax12.ogg",
+          "member": "OGG/jingles_SAX/jingles_SAX12.ogg",
+          "source_sha256": "be483e806ae449c37d21f192921c4bb382a19b8739b2dc2c9c4bed15b34f2dd9",
+          "sha256": "7aefc318400f1283c06ab1f83852122c5e6c2ed9b55bd24d448980867c6028b9",
+          "gain": 3.175
+        },
+        {
+          "name": "jingles_sax13.ogg",
+          "member": "OGG/jingles_SAX/jingles_SAX13.ogg",
+          "source_sha256": "9a7d20a4e7d3196cded11bac0de584f230264a4bdb695a8b136493dff8f273d8",
+          "sha256": "9af7d9234682e29c0e271061b98f3b0f66f11f70a64f7d5119a8e580f0f5b9e7",
+          "gain": 3.141
+        },
+        {
+          "name": "jingles_sax15.ogg",
+          "member": "OGG/jingles_SAX/jingles_SAX15.ogg",
+          "source_sha256": "9bf90fa491bd9aa868ba735f76f3ffb8bf15e1b9d4a0bd5236cb91cd770dd38a",
+          "sha256": "9cf505d24546bfe8420aebeecb61c1625bd8a258322bc64695b189ddfa66e510",
+          "gain": 0.879
+        },
+        {
+          "name": "jingles_sax16.ogg",
+          "member": "OGG/jingles_SAX/jingles_SAX16.ogg",
+          "source_sha256": "4d18848cf2d60c39d80808efa747386e329cca246381fc2ee32d16bba915f8b0",
+          "sha256": "9b901a13c60a50bbac1de10ca570ecd7974252fcb48b1aa5482cbf191e2e2c5d",
+          "gain": 2.627
+        },
+        {
+          "name": "jingles_steel00.ogg",
+          "member": "OGG/jingles_STEEL/jingles_STEEL00.ogg",
+          "source_sha256": "8799eb726d784ae0aa1a9df80648a873ac60015bc00aea12c8e2dd1431a2bd7d",
+          "sha256": "8fe729c9a35ef6d038b12bd619c2384067c39f9e6f729234d9e0509fc575d580",
+          "gain": 1.285
+        },
+        {
+          "name": "jingles_steel05.ogg",
+          "member": "OGG/jingles_STEEL/jingles_STEEL05.ogg",
+          "source_sha256": "7e1f170ee00a8265723342c8d30e797a64641603a2c59c2316d3357b8c5f60d6",
+          "sha256": "50325eccc3323d0f003cada4c024c1ef54c7efe8fc01aa0dd3cdbe84392aa693",
+          "gain": 1.227
+        },
+        {
+          "name": "jingles_steel10.ogg",
+          "member": "OGG/jingles_STEEL/jingles_STEEL10.ogg",
+          "source_sha256": "88a6645658b15dc327a2377ca7354e364625f081cd6ff9fda0b46dc54f664b71",
+          "sha256": "a96086e6d26a6c66f7e7590e06a4bea4f6e7b520bdf390ca64b8d7dae64eb0a9",
+          "gain": 1.102
+        }
+      ]
+    },
+    {
+      "folder": "sounds/rubber_duck_rpg_sfx",
+      "page": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "page_license_marker": "license-name'>CC0<",
+      "download": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip",
+      "download_sha256": "1c2f06ff4e8563b5b8b745b23cf213c1474142a69bb82bd8f5e10d9b3f7a7bbd",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "License(s): CC0",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6,
+        "channels": 1,
+        "fade_out_seconds": 0.03,
+        "level": "옛 클립 RMS 에 맞추고 피크 0.95 이하"
+      },
+      "files": [
+        {
+          "name": "creature_die_01.ogg",
+          "member": "creature_die_01.ogg",
+          "source_sha256": "b34a816a401c5d80c77a61dabbedef7d1918a01320bbb67286c70f22db4acd43",
+          "sha256": "a93c54e036890f6eb76d7ce73a1a36e843f7ec2779b96b451f45ffe8e75877d9",
+          "gain": 0.353
+        },
+        {
+          "name": "creature_roar_01.ogg",
+          "member": "creature_roar_01.ogg",
+          "source_sha256": "ca1b9198490f29037e6e6487dd6db6165ca8b2583a445c0edd6b9f474d2d1f5f",
+          "sha256": "6b6d980d55e3e564f526d0e3b48470055e02170a0996c5693e6194b5f9ac5af7",
+          "gain": 0.235
+        },
+        {
+          "name": "item_coins_01.ogg",
+          "member": "item_coins_01.ogg",
+          "source_sha256": "4e701b281a4f88768beccbe87af4574d13ac5a4bc5cab6c522f0e79823d6e428",
+          "sha256": "deeaca44c130b23d1c2b35fa8a9fcc222decec6db9275614eb20b5b91575af3e",
+          "gain": 0.946
+        },
+        {
+          "name": "item_coins_02.ogg",
+          "member": "item_coins_02.ogg",
+          "source_sha256": "c1124868c928ef06e9b95fd9bd314eb3aa9a2869cbfde7f5aadcc341fe3edca0",
+          "sha256": "3b2036706c9d82ee5e901fc8b063f1ea12ac071d8fbc3b6a6cec801264cdbd4e",
+          "gain": 1.06
+        },
+        {
+          "name": "item_coins_03.ogg",
+          "member": "item_coins_03.ogg",
+          "source_sha256": "cd89cae2221ab5e911f93c208e8b905290f695eea3b1830bc9012cc46f6c047b",
+          "sha256": "dc08dd1dd4831991b216ae4a14e1ffa9cedf0aeacb8e95594d75f128c0662c07",
+          "gain": 1.147
+        },
+        {
+          "name": "lock_01.ogg",
+          "member": "lock_01.ogg",
+          "source_sha256": "e828ad2a936e34a0212f3309c5ac706c0ded412b9b383a87f10bcfa1d1445271",
+          "sha256": "a51cdfae1813b8ba75b70a1c001e531656d209d028dde4dbb4f7330d3483a9a1",
+          "cut": 0.4,
+          "gain": 1.017
+        },
+        {
+          "name": "lock_02.ogg",
+          "member": "lock_02.ogg",
+          "source_sha256": "e183464a4e28c1764c70e980465faaf6ea8c33c8ea4a2b636a3ae2c58e8740f5",
+          "sha256": "20e1708763d7b9e409544b0e844e821838ba219c616d0574168a688680b1af67",
+          "cut": 0.4,
+          "gain": 0.632
+        },
+        {
+          "name": "lock_03.ogg",
+          "member": "lock_03.ogg",
+          "source_sha256": "5fdb74f95dc42dfd06eb89c548c2ab6a3c008a3c9ce3badcdb0e51409e0a4f44",
+          "sha256": "f175be59ac6037595da3cf8400741ae4d4485b14e803d8ee1b7b724e7ed66988",
+          "cut": 0.4,
+          "gain": 1.308
+        },
+        {
+          "name": "metal_01.ogg",
+          "member": "metal_01.ogg",
+          "source_sha256": "433d7adf123f9de425047f6dec3f7b4da510c0fd0208d4893a22be8bd22d9e34",
+          "sha256": "4d67ef83c88f6bbc72b093bd9833afc3fed9d46812377fb4f02d5fc7bf9b2cda",
+          "cut": 1.0,
+          "gain": 1.101
+        }
+      ]
+    },
+    {
+      "folder": "sounds/rubber_duck_bang_sfx",
+      "page": "https://opengameart.org/content/25-cc0-bang-firework-sfx",
+      "page_license_marker": "license-name'>CC0<",
+      "download": "https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip",
+      "download_sha256": "c0c9ecc11e2dc0d190f0cced755569858234b8528286bc83becb6314c663407f",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "License(s): CC0",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6,
+        "channels": 1,
+        "fade_out_seconds": 0.03,
+        "level": "옛 클립 RMS 에 맞추고 피크 0.95 이하"
+      },
+      "files": [
+        {
+          "name": "cannon_02.ogg",
+          "member": "cannon_02.ogg",
+          "source_sha256": "716392af61b29dabe637c2616091207f390d25357aae3d4c625df5dfea7e961d",
+          "sha256": "c9f7453a19a084a490ec0cbc8f7f268f1cde38664f5fa912a21df3b267b77e91",
+          "gain": 0.944
+        },
+        {
+          "name": "fw_01.ogg",
+          "member": "fw_01.ogg",
+          "source_sha256": "1c8a6053433cd682a65665780ead9dfadc14c9442337e6d54469100bcb743694",
+          "sha256": "f70c2b0f00bec9f469c0871691d19d48432f2e17e6a12ae425c5a50f13d7dcf9",
+          "gain": 0.947
+        }
+      ]
+    },
+    {
+      "folder": "sounds/rubber_duck_breaking_sfx",
+      "page": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+      "page_license_marker": "license-name'>CC0<",
+      "download": "https://opengameart.org/sites/default/files/sfx_breaking_and_falling.zip",
+      "download_sha256": "e6ee04d91c5f4d30cfda1260d2c9d1faf96fda36319287215fbd07bcb1a80451",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "License(s): CC0",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6,
+        "channels": 1,
+        "fade_out_seconds": 0.03,
+        "level": "옛 클립 RMS 에 맞추고 피크 0.95 이하"
+      },
+      "files": [
+        {
+          "name": "falling_01.ogg",
+          "member": "bfh1_falling_01.ogg",
+          "source_sha256": "98dd38f5684f635755645aeb8e2cd2fd04e65913b35588a5e9444c351b56e2c2",
+          "sha256": "15db1ad60775952eaf243e1b77dce3be8e8c8f0d2e03f701ccad05b4e0497808",
+          "gain": 1.068
+        },
+        {
+          "name": "falling_02.ogg",
+          "member": "bfh1_falling_02.ogg",
+          "source_sha256": "1d4d3def96f410f5af2681357e0dd198502549dbc82637bfdeafbe59ada7d006",
+          "sha256": "7c8f6460853bd58caf993f87be8f50d3125f024585e470baf9e949dff657292c",
+          "gain": 1.189
+        },
+        {
+          "name": "falling_05.ogg",
+          "member": "bfh1_falling_05.ogg",
+          "source_sha256": "b27b77d60c971c7064496a124b0aa91087fd602186f63ba31fca2e98949871f6",
+          "sha256": "647758336a23cbe083f4b4c0ba84a771b18d66e5c1cb5c43095b8f2f9509d527",
+          "gain": 1.21
+        },
+        {
+          "name": "falling_06.ogg",
+          "member": "bfh1_falling_06.ogg",
+          "source_sha256": "9950100a25a6771513d405be0d37e52a50837e12b2865a6c2a9f9622598736a6",
+          "sha256": "06c7abf6ea08167fa47b768d5d5eba899403fb9f5087a5e36b1dc4b240091332",
+          "cut": 0.5,
+          "gain": 0.363
+        }
+      ]
+    },
+    {
+      "folder": "sounds/star_ninjas_sword",
+      "page": "https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes",
+      "page_license_marker": "license-name'>CC0<",
+      "download": "https://opengameart.org/sites/default/files/sword_-_starninjas_1.zip",
+      "download_sha256": "87a1fe1cfeee5f282fe06a7a9c25ab9ebf24b7674fe19171b7f2762dffb628c1",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "License(s): CC0",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6,
+        "channels": 1,
+        "fade_out_seconds": 0.03,
+        "level": "옛 클립 RMS 에 맞추고 피크 0.95 이하"
+      },
+      "files": [
+        {
+          "name": "sword_1.ogg",
+          "member": "sword - StarNinjas/sword.1.ogg",
+          "source_sha256": "4a3e80705619cbd7500682ab51004011ddf67e14ccf1818ceb9e5b539fe42b75",
+          "sha256": "f82a0d4621440e015dcdccfffeebeea915dd8bf9aa9e47e4934658311ee328f0",
+          "gain": 0.8
+        },
+        {
+          "name": "sword_2.ogg",
+          "member": "sword - StarNinjas/sword.2.ogg",
+          "source_sha256": "e74221f6cec0acaa7c19095618c683c3cdc1741f02193b61cb28a2ec56cbfce2",
+          "sha256": "e463bc7f51451e4e823871e9862b057b8921e789ac28d3c4c08f25e5947c2e15",
+          "gain": 0.503
+        },
+        {
+          "name": "sword_3.ogg",
+          "member": "sword - StarNinjas/sword.3.ogg",
+          "source_sha256": "ce09eb2987531d1323415065d7811a9cf0ea8639766d9fa77655d602e7e14989",
+          "sha256": "83170bd9aa3598a1ff04946758d79d053827b7099cefa92cf653b65c15ee08d9",
+          "gain": 0.656
+        }
+      ]
+    },
+    {
+      "folder": "sounds/artisticdude_swishes",
+      "page": "https://opengameart.org/content/swishes-sound-pack",
+      "page_license_marker": "license-name'>CC0<",
+      "download": "https://opengameart.org/sites/default/files/swishes.zip",
+      "download_sha256": "7980215241b739a787dcf26f660ce510bb237900968789395a86911619795693",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "License(s): CC0",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6,
+        "channels": 1,
+        "fade_out_seconds": 0.03,
+        "level": "옛 클립 RMS 에 맞추고 피크 0.95 이하"
+      },
+      "files": [
+        {
+          "name": "swish_07.ogg",
+          "member": "swishes/swish-7.wav",
+          "source_sha256": "e6de737a34de16afed094d6170d7679149022f149e0a8356d2f029b0e8f4a4d7",
+          "sha256": "23a2af2beca25df5aab18c0f407323ceb6c7fd0f739a61d321bacfe4fb177dfc",
+          "gain": 0.649
+        },
+        {
+          "name": "swish_09.ogg",
+          "member": "swishes/swish-9.wav",
+          "source_sha256": "123883f006ce55feecbff11eea5f87c4493df4399989983037144570a23723c1",
+          "sha256": "8b1c9e96e17d776c03f7c4f50c3615c2c0cfef2ace5606a3bd246a903d58f178",
+          "gain": 0.957
+        }
+      ]
+    },
+    {
+      "folder": "sounds/independent_nu_hits",
+      "page": "https://opengameart.org/content/37-hitspunches",
+      "page_license_marker": "license-name'>CC0<",
+      "download": "https://opengameart.org/sites/default/files/independent_nu_ljudbank-hits_and_punches.7z",
+      "download_sha256": "641c65d2e1a00002171c23e2c6fa14e925ae4c12db09d3f79d130a4538916032",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "License(s): CC0",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6,
+        "channels": 1,
+        "fade_out_seconds": 0.03,
+        "level": "옛 클립 RMS 에 맞추고 피크 0.95 이하"
+      },
+      "files": [
+        {
+          "name": "hit01.ogg",
+          "member": "hits/hit01.mp3.flac",
+          "source_sha256": "bdab6cd6c1d261efc363da24e205372daa88718b98bb149677d74459b24245d8",
+          "sha256": "ff761e0ca5eccde03b33906ece02ae4678fd4ed236588d86283a8eec18d7126e",
+          "gain": 1.139
+        },
+        {
+          "name": "hit05.ogg",
+          "member": "hits/hit05.mp3.flac",
+          "source_sha256": "f4185c56500bfdd48a09c1606d87a2262a90907e95f7d2a37000746bbb0f2cbf",
+          "sha256": "86f4ba00cdd0dae1989f4cdbfb33e483e01016f00a4b0222de31719a4a91408f",
+          "gain": 1.453
+        }
+      ]
+    },
+    {
+      "folder": "sounds/hael_db_yells",
+      "page": "https://opengameart.org/content/male-gruntyelling-sounds",
+      "page_license_marker": "license-name'>CC0<",
+      "download": "https://opengameart.org/sites/default/files/yelling%20sounds.zip",
+      "download_sha256": "e9100a4e3b9dcd146993089970dc6097dcf9935fa4683b196040012bad65d67a",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "License(s): OGA-BY 3.0, CC0",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6,
+        "channels": 1,
+        "fade_out_seconds": 0.03,
+        "level": "옛 클립 RMS 에 맞추고 피크 0.95 이하"
+      },
+      "files": [
+        {
+          "name": "yell_3grunt3.ogg",
+          "member": "yelling sounds/3grunt3.wav",
+          "source_sha256": "6006516ae7979896a4053cfc88f26ef575a67133fa0c51de5d9a893498960cc9",
+          "sha256": "88f6e4d750a19a71c13605fc3e40d95e98aa77469fabf4a3159993b914d49ed1",
+          "cut": 0.5,
+          "gain": 2.114
+        },
+        {
+          "name": "yell_3grunt4.ogg",
+          "member": "yelling sounds/3grunt4.wav",
+          "source_sha256": "4ba97adf030acefa10195f88c3fb329ebbea2c9638bd412896e1b4fc0ca35404",
+          "sha256": "b7c70322bac70c203f32445c10d22614906e3fc8778f79b79bcee06e8b8a3470",
+          "cut": 0.5,
+          "gain": 2.948
+        },
+        {
+          "name": "yell_3grunt6.ogg",
+          "member": "yelling sounds/3grunt6.wav",
+          "source_sha256": "c334b34e7a64d67f226cd0a54fb237b8fbcc09e5ac6258a32fafcecc2c2e0857",
+          "sha256": "419821de20af89a5c35c07802783a920652f46b412548f8b4c2134a482225900",
+          "cut": 1.2,
+          "gain": 3.103
+        },
+        {
+          "name": "yell_3yell12.ogg",
+          "member": "yelling sounds/3yell12.wav",
+          "source_sha256": "24d232e83d15537868a849328e367f6e8fb0028b6825d67637515ff350817056",
+          "sha256": "97b281df59358a520d27177e30b63ffd206b9a45c87681c94c49584a44880bbe",
+          "cut": 1.2,
+          "gain": 0.49
+        },
+        {
+          "name": "yell_3yell15.ogg",
+          "member": "yelling sounds/3yell15.wav",
+          "source_sha256": "4a4a26e7c717c4c56e9ef8d7d62cebdde5718506064e508fa31b88346545c9d1",
+          "sha256": "9866de7cfd8f429cf7f665a2f24fc729f6335dd26edd828235e81b645ec7ff80",
+          "cut": 1.2,
+          "gain": 0.507
+        },
+        {
+          "name": "yell_yell12.ogg",
+          "member": "yelling sounds/yell12.wav",
+          "source_sha256": "7bc85e86d21552e525d2ffa82dd4276f2d46828593993018d4646ac68e4b1108",
+          "sha256": "92310a2177afa0466a8de654712f576423382929791969d39edc72b11b422835",
+          "cut": 1.2,
+          "gain": 0.721
+        }
+      ]
+    },
+    {
+      "folder": "sounds/free_firearm_library",
+      "page": "https://opengameart.org/content/the-free-firearm-sound-library",
+      "page_license_marker": "license-name'>CC0<",
+      "download": "https://opengameart.org/sites/default/files/Prepared%20SFX%20Library.7z",
+      "download_sha256": "cc1ab5a99a0a365105c7c5dd783f4b0b1fe90938114d3ceec53856bfe005f7d6",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "License(s): CC0",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6,
+        "channels": 1,
+        "fade_out_seconds": 0.03,
+        "level": "옛 클립 RMS 에 맞추고 피크 0.95 이하"
+      },
+      "files": [
+        {
+          "name": "pistol_1911_a.ogg",
+          "member": "Prepared SFX Library/1911/A_34P.wav",
+          "source_sha256": "df95fc52049f3d1e4cf0a8c018fc0f0b4abded12de1d615a279422206c415935",
+          "sha256": "2bb770fac538b3f4661d82cfbf573cc8d5ae1beda8708c974dd63bd205bd1e25",
+          "cut": "shot1",
+          "gain": 0.944
+        },
+        {
+          "name": "pistol_1911_b.ogg",
+          "member": "Prepared SFX Library/1911/A_34P.wav",
+          "source_sha256": "df95fc52049f3d1e4cf0a8c018fc0f0b4abded12de1d615a279422206c415935",
+          "sha256": "cd900c394a0c3707e25533764fdaedd679464412dfe11bd8398b0a974846462d",
+          "cut": "shot2",
+          "gain": 0.945
+        },
+        {
+          "name": "pistol_1911_c.ogg",
+          "member": "Prepared SFX Library/1911/A_42P.wav",
+          "source_sha256": "8e84438e771c157155a6a1ff47a6a7a7d81b6f39b185d41e426c57337a82254a",
+          "sha256": "a38fc6afefee6eb0fd52789bca93d920cbe118e00cdfb64df2573e9834009ce9",
+          "cut": "shot1",
+          "gain": 0.943
+        },
+        {
+          "name": "rifle_ar15_a.ogg",
+          "member": "Prepared SFX Library/AR-15/D_24P.wav",
+          "source_sha256": "4c6a54ca0583150bbb32b7f658bc64da9ad9ba42fd3aca769c6120b44af8d3f0",
+          "sha256": "36399856241ad5b39e6fb8f49abd2bb35c6894830e9938ea59fb6ca41384c3af",
+          "cut": "shot1",
+          "gain": 0.937
+        },
+        {
+          "name": "rifle_ar15_b.ogg",
+          "member": "Prepared SFX Library/AR-15/D_24P.wav",
+          "source_sha256": "4c6a54ca0583150bbb32b7f658bc64da9ad9ba42fd3aca769c6120b44af8d3f0",
+          "sha256": "64f49560078d68a2ab57320e68195a6975ab0b9f300a37054e3ef22fb19653f7",
+          "cut": "shot2",
+          "gain": 0.919
+        },
+        {
+          "name": "rifle_ar15_c.ogg",
+          "member": "Prepared SFX Library/AR-15/D_32P.wav",
+          "source_sha256": "acee9d2106b68fe5956225a19d7aedf943d97793817f9bda9d486a2b74b0a812",
+          "sha256": "c534f2460e9c72469421ab5da7b698095ad9ce161c62e53d688190b906da4992",
+          "cut": "shot1",
+          "gain": 1.037
+        },
+        {
+          "name": "shotgun_mossberg_a.ogg",
+          "member": "Prepared SFX Library/Mossberg/N_26P.wav",
+          "source_sha256": "311a5b016bebc21e7d812ef0756174fbdc77454229512bd5a64101ec055e8807",
+          "sha256": "de02a4ad848b59b212185fcd2852796313fe874fe93875bb8ad5eaee9dde64ab",
+          "cut": "shot1",
+          "gain": 0.893
+        },
+        {
+          "name": "shotgun_mossberg_b.ogg",
+          "member": "Prepared SFX Library/Mossberg/N_26P.wav",
+          "source_sha256": "311a5b016bebc21e7d812ef0756174fbdc77454229512bd5a64101ec055e8807",
+          "sha256": "c8b0951f51e9acfa7955d567dfc7aaa2165f23193fb3edd0e7ab6be01340c6ac",
+          "cut": "shot2",
+          "gain": 0.889
+        },
+        {
+          "name": "shotgun_mossberg_c.ogg",
+          "member": "Prepared SFX Library/Mossberg/N_26P.wav",
+          "source_sha256": "311a5b016bebc21e7d812ef0756174fbdc77454229512bd5a64101ec055e8807",
+          "sha256": "bd8f2e39057af9b0a443b20c22c032e0a3e4b94235814030093eee8547adffa9",
+          "cut": "shot3",
+          "gain": 0.926
+        }
+      ]
+    },
+    {
+      "folder": "music/cynicmusic_battle_theme",
+      "page": "https://opengameart.org/content/battle-theme-a",
+      "page_license_marker": "license-name'>CC0<",
+      "download": "https://opengameart.org/sites/default/files/battleThemeA.mp3",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "License(s): CC0",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6
+      },
+      "files": [
+        {
+          "name": "battle_theme_a.ogg",
+          "member": "battleThemeA.mp3",
+          "source_sha256": "6042399782e581d753d616bc703e66483d5eccb5fb687a20c9a552d68c49e620",
+          "sha256": "5f6cf15deb044e3167d2a7d51d6254d429f1cdb5407a37ff74fb476f0d14798c",
+          "gain": 0.961
+        }
+      ]
     }
   ]
 }
