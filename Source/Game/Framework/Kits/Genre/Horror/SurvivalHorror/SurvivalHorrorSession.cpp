@@ -31,14 +31,31 @@ namespace sw
             /// @brief 순서 퍼즐 하나의 상태 바이트 최소 크기입니다. id(4) + 회로(스텝 번호 · 누적 시간 · 노드 수 4 바이트씩)
             static constexpr uint32 kSequenceStateMinBytes = 16;
 
-            static RegenGaugeRules makeSanitySettings( const SurvivalHorrorRules& rules )
+            static const hashed_string& getSanityName()
             {
-                RegenGaugeRules settings;
-                settings._max            = rules._maxSanity;
-                settings._regenRate      = rules._sanityRegen;
-                settings._regenDelay     = rules._sanityRegenDelay;
-                settings._drainPerSecond = rules._darknessDrain;
-                return settings;
+                static const hashed_string name( "sanity" );
+                return name;
+            }
+
+            static const hashed_string& getDarknessName()
+            {
+                static const hashed_string name( "darkness" );
+                return name;
+            }
+
+            /** @brief 정신력은 밝은 곳에서 지연 뒤에 차고 어둠(환경 값 `darkness`)이 깎는 욕구 수치입니다. */
+            [[nodiscard]] static bool buildNeedCatalog( const SurvivalHorrorRules& rules, NeedCatalog& outCatalog )
+            {
+                NeedStressDef darkness{};
+                darkness._input = getDarknessName();
+                darkness._rate  = rules._darknessDrain;
+                NeedDef sanity{};
+                sanity._id                 = getSanityName();
+                sanity._max                = rules._maxSanity;
+                sanity._rate               = rules._sanityRegen;
+                sanity._recoveryDelayUnits = rules._sanityRegenDelay.toSecondsFloat32();
+                sanity._listStress.push_back( darkness );
+                return outCatalog.addNeed( sanity );
             }
 
             static RegenGaugeRules makeBatterySettings( const SurvivalHorrorRules& rules )
@@ -136,9 +153,9 @@ namespace sw
             return nullopt;
         const SurvivalHorrorRules& rules = catalog.getRules();
         // 따로 만들어 둘 다 받아들여질 때만 바꾼다 — 하나라도 거절되면 아무것도 돌려주지 않는다.
-        RegenGauge sanity;
-        RegenGauge battery;
-        if ( sanity.initialize( SurvivalHorrorSessionInternal::makeSanitySettings( rules ) ) == false || battery.initialize( SurvivalHorrorSessionInternal::makeBatterySettings( rules ) ) == false )
+        NeedCatalog needCatalog;
+        RegenGauge  battery;
+        if ( SurvivalHorrorSessionInternal::buildNeedCatalog( rules, needCatalog ) == false || battery.initialize( SurvivalHorrorSessionInternal::makeBatterySettings( rules ) ) == false )
             return nullopt;
         if ( inventory.initialize( items.makeShapeLookup(), rules._gridWidth, rules._gridHeight ) == false )
             return nullopt;
@@ -180,7 +197,8 @@ namespace sw
             runtime._listFlag = std::move( *listFlag );
         }
         SurvivalHorrorSession session{ catalog, areaGraph, flags, inventory, itemBox };
-        session._sanity       = sanity;
+        session._needCatalog = std::move( needCatalog );
+        session._needs.reset( session._needCatalog );
         session._battery      = battery;
         session._listSequence = std::move( listSequence );
         session._health       = rules._maxHealth;
@@ -201,11 +219,10 @@ namespace sw
             pushEvent( SurvivalHorrorEvent::Kind::FlashlightDied, hashed_string() );
         }
         // 어둠은 매 프레임 조금씩 깎이므로 이벤트를 내지 않는다(환각 시작과 끝만 알린다).
-        // 회복은 밝은 곳에서만 돈다. 회복 지연이 걸음보다 짧으면 어둠 속에서도 찼다.
-        if ( bInDarkness && _bFlashlightOn == SW_FALSE )
-            (void)_sanity.drain( deltaTime ); // 0 에 붙어 있어도 계속 깎는 중이므로 회복 지연이 다시 센다
-        else
-            _sanity.update( frameTime );
+        // 깎이는 동안(0 에 붙어 있어도)에는 차지 않고 회복 지연을 다시 센다.
+        NeedEnvironment environment{};
+        environment.set( SurvivalHorrorSessionInternal::getDarknessName(), bInDarkness && _bFlashlightOn == SW_FALSE ? 1.0f : 0.0f );
+        _needs.advance( _needCatalog, deltaTime, environment );
         _battery.update( frameTime );
         refreshHallucination();
     }
@@ -283,7 +300,7 @@ namespace sw
         const float32 maxHealth = _pCatalog->getRules()._maxHealth;
         _health                 = MathUtil::min( maxHealth, _health + pDef->_healAmount );
         if ( pDef->_sanityAmount > 0.0f )
-            _sanity.restore( pDef->_sanityAmount );
+            (void)_needs.change( _needCatalog, SurvivalHorrorSessionInternal::getSanityName(), pDef->_sanityAmount );
         if ( pDef->_batteryAmount > 0.0f )
             _battery.restore( pDef->_batteryAmount );
         (void)_pInventory->takeFromInstance( instanceID, 1 );
@@ -338,24 +355,36 @@ namespace sw
             return 0.0f;
         const bool    bFirstSight = _uniqueSeenMonster.insert( monsterID ).second;
         const float32 loss        = bFirstSight ? pMonster->_sanityLoss : pMonster->_sanityLoss * _pCatalog->getRules()._repeatSightingScale;
-        const float32 before      = _sanity.getValue();
+        const float32 before      = getSanity();
         loseSanity( loss, monsterID );
-        return before - _sanity.getValue();
+        return before - getSanity();
     }
 
     void SurvivalHorrorSession::loseSanity( float32 amount, const hashed_string& cause )
     {
-        const float32 lost = _sanity.reduce( amount );
+        if ( amount <= 0.0f )
+            return;
+        const float32 lost = -_needs.change( _needCatalog, SurvivalHorrorSessionInternal::getSanityName(), -amount );
         if ( lost <= 0.0f )
             return;
         pushEvent( SurvivalHorrorEvent::Kind::SanityLost, cause, lost );
         refreshHallucination();
     }
 
+    float32 SurvivalHorrorSession::getSanity() const
+    {
+        return _needs.getValue( SurvivalHorrorSessionInternal::getSanityName() );
+    }
+
+    float32 SurvivalHorrorSession::getSanityRatio() const
+    {
+        return _needs.getRatio( _needCatalog, SurvivalHorrorSessionInternal::getSanityName() );
+    }
+
     float32 SurvivalHorrorSession::computeAimSwayScale() const
     {
         const float32 maxSway = _pCatalog->getRules()._maxAimSway;
-        return 1.0f + ( 1.0f - MathUtil::saturate( _sanity.getRatio() ) ) * maxSway;
+        return 1.0f + ( 1.0f - MathUtil::saturate( getSanityRatio() ) ) * maxSway;
     }
 
     SurvivalHorrorPuzzleResult SurvivalHorrorSession::useKey( const hashed_string& lockID )
@@ -577,7 +606,7 @@ namespace sw
         const SurvivalHorrorRules& rules          = _pCatalog->getRules();
         const bool                 bLimitedOver   = rules._saveMode == SurvivalHorrorSaveMode::Limited && _saveCount > rules._maxSaves;
         const bool                 bCountsInvalid = _health < 0.0f || _health > rules._maxHealth || _saveCount < 0 || _wrongDeductionCount < 0 || bLimitedOver;
-        if ( bCountsInvalid )
+        if ( bCountsInvalid || _needs.isMatching( _needCatalog ) == false )
             return false;
         for ( const hashed_string& monsterID : _uniqueSeenMonster )
         {
@@ -619,7 +648,7 @@ namespace sw
     void SurvivalHorrorSession::refreshHallucination()
     {
         const float32 threshold = _pCatalog->getRules()._hallucinationThreshold;
-        const bool    bNow      = _sanity.getRatio() < threshold;
+        const bool    bNow      = getSanityRatio() < threshold;
         if ( bNow == ( _bHallucinating == SW_TRUE ) )
             return;
         _bHallucinating = bNow ? SW_TRUE : SW_FALSE;

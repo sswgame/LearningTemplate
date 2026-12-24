@@ -47,7 +47,7 @@ namespace sw
     /**
      * @class Wallet
      * @brief 통화 여러 개(이름 → int64)를 담습니다. 통화 이름은 데이터이므로 장르마다 정합니다("Gold", "Credits", "Souls", "Tickets").
-     * @details 잔액이 음수(빚)가 되는 것은 `charge` 로만 가능하다. 쓰기는 `trySpend` 로 하고, 잔액이 모자라거나 빚이 있으면 아무것도 바꾸지 않는다. 통화 순서는 처음 만난 순서이다. 화면과 세이브가 같은 순서를 쓰도록 결정적으로 정한 것이다.
+     * @details 잔액이 음수(빚)가 되는 것은 `charge` 로만 가능하다. 쓰기는 `trySpend` 로 하고, 잔액이 모자라거나 빚이 있으면 아무것도 바꾸지 않는다(0 을 쓰는 것은 빚이 있어도 된다). 통화 순서는 처음 만난 순서이다. 화면과 세이브가 같은 순서를 쓰도록 결정적으로 정한 것이다.
      */
     REFLECT( ReadValidate = validateRead )
     class SW_GAME_API Wallet
@@ -81,8 +81,10 @@ namespace sw
         /** @brief 상태를 읽은 뒤 처리기(`SW_SERIALIZE_POST_READ`)가 부릅니다. 읽기 전 알림을 버리고 판을 올린다. */
         void finishStateRead();
 
-        int64                        getBalance( const hashed_string& currency ) const;
-        bool                         canAfford( const hashed_string& currency, int64 amount ) const { return amount <= getBalance( currency ); }
+        int64 getBalance( const hashed_string& currency ) const;
+        bool  canAfford( const hashed_string& currency, int64 amount ) const { return isCovered( getBalance( currency ), amount ); }
+        /** @brief 잔액 @p balance 로 @p amount 를 낼 수 있는지입니다. 공짜는 빚(음수 잔액)이 있어도 됩니다. 지갑 없이 잔액만 받은 쪽(상점 화면)도 이 판정을 씁니다. */
+        static bool                  isCovered( int64 balance, int64 amount ) { return amount == 0 || amount <= balance; }
         const vector<WalletBalance>& getBalances() const { return _listBalance; }
         uint32                       getRevision() const { return _revision; }
 

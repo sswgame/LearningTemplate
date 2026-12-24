@@ -28,28 +28,32 @@ namespace sw
             {
                 // 줄 순서는 `ShopResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
                 static constexpr auto kArrStatus = makeKeyedEnumTable<ShopResult, ShopPurchaseStatus>( {
-                    {            ShopResult::Ok,      ShopPurchaseStatus::Succeeded},
+                    {             ShopResult::Ok,      ShopPurchaseStatus::Succeeded},
                     // Ok
-                    {   ShopResult::UnknownShop,       ShopPurchaseStatus::Rejected},
+                    {    ShopResult::UnknownShop,       ShopPurchaseStatus::Rejected},
                     // UnknownShop
-                    {   ShopResult::UnknownItem,       ShopPurchaseStatus::Rejected},
+                    {    ShopResult::UnknownItem,       ShopPurchaseStatus::Rejected},
                     // UnknownItem
-                    {  ShopResult::InvalidCount,       ShopPurchaseStatus::Rejected},
+                    {   ShopResult::InvalidCount,       ShopPurchaseStatus::Rejected},
                     // InvalidCount
-                    {        ShopResult::Locked,       ShopPurchaseStatus::Rejected},
+                    {         ShopResult::Locked,       ShopPurchaseStatus::Rejected},
                     // Locked
-                    {    ShopResult::OutOfStock,     ShopPurchaseStatus::OutOfStock},
+                    {     ShopResult::OutOfStock,     ShopPurchaseStatus::OutOfStock},
                     // OutOfStock
-                    {ShopResult::NotEnoughMoney, ShopPurchaseStatus::NotEnoughMoney},
+                    { ShopResult::NotEnoughMoney, ShopPurchaseStatus::NotEnoughMoney},
                     // NotEnoughMoney
-                    {        ShopResult::NoRoom,         ShopPurchaseStatus::NoRoom},
+                    {         ShopResult::NoRoom,         ShopPurchaseStatus::NoRoom},
                     // NoRoom
-                    {       ShopResult::Refused,       ShopPurchaseStatus::Rejected},
+                    {        ShopResult::Refused,       ShopPurchaseStatus::Rejected},
                     // Refused
-                    {      ShopResult::NotOwned,       ShopPurchaseStatus::Rejected},
+                    {       ShopResult::NotOwned,       ShopPurchaseStatus::Rejected},
                     // NotOwned
-                    {    ShopResult::WalletFull,       ShopPurchaseStatus::Rejected},
-                } ); // WalletFull
+                    {     ShopResult::WalletFull,       ShopPurchaseStatus::Rejected},
+                    // WalletFull
+                    {   ShopResult::NotOnDisplay,     ShopPurchaseStatus::OutOfStock},
+                    // NotOnDisplay
+                    {ShopResult::MissingMaterial, ShopPurchaseStatus::NotEnoughMoney},
+                } ); // MissingMaterial
                 return kArrStatus[result];
             }
         };
@@ -104,12 +108,15 @@ namespace sw
         const hashed_string currency = _shop.getCurrency( _shopID );
         for ( const ShopStockDef& stock : pShop->_listStock )
         {
-            const hashed_string&  itemID  = stock._itemID.key();
-            const ItemDef*        pItem   = _items.find( itemID );
-            const optional<int32> price   = _shop.computeBuyPrice( _shopID, itemID );
-            const bool            bPriced = pItem != nullptr && price.has_value();
-            if ( bPriced == false || _shop.isUnlocked( stock ) == false )
-                continue; // 잠긴 진열은 보이지 않는다(가게 규칙과 같은 판정)
+            const hashed_string&  itemID   = stock._itemID.key();
+            const ItemDef*        pItem    = _items.find( itemID );
+            const optional<int32> price    = _shop.computeBuyPrice( _shopID, itemID );
+            const bool            bPriced  = pItem != nullptr && price.has_value();
+            const bool            bOffered = bPriced && _shop.isUnlocked( stock );
+            if ( bOffered == false || _shop.isOnDisplay( _shopID, itemID ) == false )
+                continue; // 잠긴 · 이번 회차에 빠진 진열은 보이지 않는다(가게 규칙과 같은 판정)
+            if ( stock._cost.isEmpty() == false )
+                continue; // 화면에 재료 값을 보일 칸이 없다 — 모르는 재료를 내게 하지 않게 뺀다(재료 지불은 `ShopManager::buyCart`)
             ShopOffer offer{};
             offer._offerID     = itemID.c_str();
             offer._displayName = pItem->_name.empty() ? string( itemID.c_str() ) : pItem->_name;

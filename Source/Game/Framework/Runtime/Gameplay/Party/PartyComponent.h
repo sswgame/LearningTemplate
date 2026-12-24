@@ -21,6 +21,7 @@
 namespace sw
 {
     struct AbilityEffectDef;
+    struct QuestDef;
 
     /** @brief 편성 대상의 종류입니다. */
     ENUM()
@@ -48,7 +49,9 @@ namespace sw
         Reserved,        ///< 영입했지만 편성 칸이 차 대기한다
         Unknown,         ///< 정의에 없는 id
         AlreadyMember,   ///< 이미 일원이다
-        ConditionFailed, ///< 영입 조건(`_recruitWhen`)이 거짓
+        ConditionFailed, ///< 영입 조건(`_recruitWhen`)이 거짓이거나 이탈 조건(`_leaveWhen`)이 참
+        QuestRequired,   ///< 선행 퀘스트(`_recruitQuest`)를 아직 끝내지 않았다. 실패했어도 재도전할 수 있다
+        QuestLost,       ///< 선행 퀘스트에 실패했고 재도전할 수 없어 영영 영입할 수 없다
         Count
     };
 
@@ -66,6 +69,8 @@ namespace sw
         string _recruitWhen{};
         PROPERTY( Tooltip = "While true the member leaves the party; empty is never" )
         string _leaveWhen{};
+        PROPERTY( Tooltip = "Quest to complete before this member can be recruited; failing it follows the quest retry policy" )
+        CatalogKey<QuestDef> _recruitQuest{};
         PROPERTY( Tooltip = "Body spawned by the game mode" )
         AssetRef<PrefabAsset> _bodyPrefab;
         PROPERTY( Tooltip = "AI controller that possesses the body" )
@@ -103,13 +108,15 @@ namespace sw
 
         /** @brief 일원 목록을 코덱 상태 바이트로만 싣습니다(`io.reflected`). */
         static constexpr bool kStateBytesRoot = true;
+        /** @brief 평판이 날짜 감쇠를 한 뒤(`PostPhysics`)에 함께 지낸 호감을 더합니다. */
+        static constexpr TickGroup kTickGroup = TickGroup::PostPhysics;
 
         explicit PartyComponent( GameObject& owner );
         ~PartyComponent() override = default;
 
         /** @brief 조건 글을 컴파일합니다. 틀린 글은 오류 로그를 남기고 그 일원은 영입할 수 없습니다. */
         void onBeginPlay() override;
-        /** @brief 이탈 조건이 참인 일원이 있으면 틱 뒤에 내보냅니다. */
+        /** @brief 날이 바뀌면 편성에 든 일원과의 호감 활동을 하고, 이탈 조건이 참인 일원이 있으면 틱 뒤에 내보냅니다. */
         void onTick( TickContext& context ) override;
 
         /** @brief @p id 를 영입합니다. 편성 칸(`_maxActive`, 동료만 센다)이 차면 대기로 듭니다. 게임 스레드에서 부른다. */
@@ -137,6 +144,11 @@ namespace sw
         bool dismissByName( const hashed_string& id ) { return dismiss( id ); }
         /** @brief 이탈 조건이 참인 일원을 내보냅니다. 내보낸 수를 돌려줍니다. */
         int32 evaluateLeave();
+        /**
+         * @brief 편성에 든 일원마다 일원 id 와 같은 세력의 `together` 활동을 @p day 날에 합니다(Dragon Age 의 동행 승인처럼 함께 다니면 쌓인다).
+         * @details 평판 컴포넌트가 없거나 그 일원의 세력 · 활동이 데이터에 없으면 아무것도 하지 않습니다. 게임 스레드에서 부릅니다.
+         */
+        void shareDay( int32 day );
 
         const PartyMemberDef*      findDefinition( const hashed_string& id ) const;
         const PartyMember*         findMember( const hashed_string& id ) const;

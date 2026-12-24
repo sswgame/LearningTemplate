@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 모래 — 흐르는 물결 무늬와 시선을 따라 반짝이는 낱알. 부모(gimmick_surface.material)의 값만 바꾼 프리셋이다. -->
+<MaterialDef formatVersion="0" name="Sand" _base="guid:8a294f6743a2c3d9e9b1df598f2575d5">
+	<_properties>
+		<item name="_effect" defaultValue="8"/>
+		<item name="_baseColor" defaultValue="0.80 0.62 0.36 1"/>
+		<item name="_emissiveColor" defaultValue="1 0.92 0.7 1"/>
+		<item name="_emissiveStrength" defaultValue="6"/>
+		<item name="_roughness" defaultValue="0.85"/>
+		<item name="_flowSpeed" defaultValue="0.15"/>
+		<item name="_patternScale" defaultValue="0.015 0.35 0.25 0"/>
+	</_properties>
+</MaterialDef>

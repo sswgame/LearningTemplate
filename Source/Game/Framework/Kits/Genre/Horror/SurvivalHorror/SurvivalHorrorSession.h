@@ -20,6 +20,8 @@
 #include "Game/Framework/Runtime/Character/Combat/Health/RegenGauge.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Gimmick.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -182,7 +184,9 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
 
-        const RegenGauge&    getSanity() const { return _sanity; }
+        /** @brief 남은 정신력(욕구 수치 "sanity")입니다. */
+        float32              getSanity() const;
+        float32              getSanityRatio() const;
         const RegenGauge&    getBattery() const { return _battery; }
         const hashed_string& getCurrentArea() const { return _currentArea; }
         float32              getHealth() const { return _health; }
@@ -243,8 +247,10 @@ namespace sw
         uint8 _bFlashlightOn{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bHallucinating{ SW_FALSE };
+        PROPERTY( Transient )
+        NeedCatalog _needCatalog{}; ///< 규칙 값으로 판을 열 때 짓는 욕구 표(정신력 하나, 시간 단위는 초). 싣지 않는다
         PROPERTY( RuntimeState )
-        RegenGauge _sanity{};
+        NeedSet _needs{};
         PROPERTY( RuntimeState )
         RegenGauge _battery{};
     };

@@ -16,9 +16,9 @@
 	<Expect watch="Object.X" target="Crate" near="2.1" tolerance="0.1"/>
 	<Expect watch="Object.Y" target="Crate" near="1.4" tolerance="0.1"/>
 	<!-- 벨트 그림이 흐른다: 영역은 상자가 없는 왼쪽 벨트 윗면. 7 프레임 = 무늬 주기와 겹치지 않는 0.23 m -->
-	<Screenshot file="belt_a.ppm" stability="assets"/>
+	<Screenshot file="belt_a.ppm"/>
 	<AdvanceSimulation frames="7" render="true"/>
-	<Screenshot file="belt_b.ppm" stability="assets"/>
+	<Screenshot file="belt_b.ppm"/>
 	<ExpectImagesDiffer first="belt_a.ppm" second="belt_b.ppm" region="0.22,0.565,0.29,0.61" minDiffering="0.02"/>
 
 	<!-- ② 도르래: 무거운 짐이 바닥에 닿으면(y 0.5) 로프 6.5 m 가운데 가벼운 쪽이 2 m(y 3)다 -->

@@ -6,6 +6,7 @@
 		<item name="_albedoMap" type="Texture2D" displayName="Sprite Texture" group="Sprite"/>
 		<item name="_pointFilter" type="Bool" defaultValue="0" displayName="Point Filter (pixel art)" group="Sprite"/>
 		<item name="_premultipliedTexture" type="Bool" defaultValue="0" displayName="Premultiplied Texture (world UI render target)" group="Sprite"/>
+		<item name="_blurRadius" type="Float" defaultValue="0.0" displayName="Blur Radius (fraction of frame)" group="Sprite"/>
 	</_properties>
 	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
 		<_alwaysDefines>

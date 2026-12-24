@@ -1,6 +1,6 @@
 /**
  * @file WesternOutlaw.h
- * @brief 플레이어 한 명의 서부극 삶입니다. 명예(`WesternHonor`), 법(`WesternLawState`), 생존(`WesternSurvival`), 사냥한 사체와 가죽을 한 지역에 묶어 시계로 흘리고, 행동(`WesternDeed`) 하나를 규칙들에 나눠 줍니다.
+ * @brief 플레이어 한 명의 서부극 삶입니다. 명예(`WesternHonor`), 법(`LawState`), 생존(`WesternSurvival`), 사냥한 사체와 가죽을 한 지역에 묶어 시계로 흘리고, 행동(`WesternDeed`) 하나를 규칙들에 나눠 줍니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -15,8 +15,8 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCarcass.h"
-#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternLawState.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternSurvival.h"
+#include "Game/Framework/Runtime/Gameplay/Law/LawState.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -142,9 +142,9 @@ namespace sw
          */
         void update( GameSeconds frameTime, bool bMounted = false );
         /** @brief 행동을 규칙에 넘깁니다. @p listCandidate 는 범죄를 볼 수 있는 후보입니다. 받아들였으면 true 입니다(모르는 id · 벗길 사체 없음 · 낼 현상금 없음 · 돈 모자람은 false). */
-        [[nodiscard]] bool commitDeed( const WesternDeed& deed, const vector<WesternWitness>& listCandidate );
+        [[nodiscard]] bool commitDeed( const WesternDeed& deed, const vector<LawWitness>& listCandidate );
         /** @brief 법이 지금 플레이어를 보는지 알립니다(보는 동안 수배가 식지 않는다). 후보 가운데 보안관이 플레이어 자리 @p position 을 보면 그렇습니다. */
-        void updateSeenByLaw( const float3& position, const vector<WesternWitness>& listCandidate );
+        void updateSeenByLaw( const float3& position, const vector<LawWitness>& listCandidate );
 
         int32                  getHonorValue() const { return _honor.getValue(); }
         hashed_string          getHonorTierName() const { return _honor.getTierName(); }
@@ -163,7 +163,7 @@ namespace sw
         /** @brief 데드아이 켜기 · 끄기 · 표시처럼 생존 상태를 바꾸는 쪽(디렉터)이 씁니다. */
         WesternSurvival& getMutableSurvival() { return _survival; }
         /** @brief 법 쪽에서 생긴 일을 꺼냅니다(로그는 `update` 가 남겼다). 디렉터가 소리로 알린다. */
-        void pollLawEvents( vector<WesternLawEvent>& outListEvent ) { _lawEventBuffer.moveAllTo( outListEvent ); }
+        void pollLawEvents( vector<LawEvent>& outListEvent ) { _lawEventBuffer.moveAllTo( outListEvent ); }
 
         /**
          * @brief 법 · 생존 · 사체 · 가죽 · 넘긴 센트 · 전리품 난수 · 지난 `update` 의 시계를 씁니다. 지갑 · 평판 · 시계는 판 상태가 싣는다.
@@ -176,7 +176,7 @@ namespace sw
                        WeatherState& weather, Inventory* pInventory, const hashed_string& regionID, float32 regionBaseTemperature, const AIPerceptionSettings& sight,
                        WesternSurvival&& survival );
 
-        [[nodiscard]] bool commitCrime( const WesternDeed& deed, const vector<WesternWitness>& listCandidate );
+        [[nodiscard]] bool commitCrime( const WesternDeed& deed, const vector<LawWitness>& listCandidate );
         [[nodiscard]] bool hunt( const WesternDeed& deed );
         [[nodiscard]] bool skinCarcasses();
         [[nodiscard]] bool sellPelts();
@@ -190,13 +190,13 @@ namespace sw
         PROPERTY( Transient )
         WesternHonor _honor;
         PROPERTY( RuntimeState )
-        WesternLawState _law; ///< 읽기 전에 카탈로그로 새로 만든다. 카탈로그 검사는 그 형식의 `validateRead` 다
+        LawState _law; ///< 읽기 전에 카탈로그로 새로 만든다. 카탈로그 검사는 그 형식의 `validateRead` 다
         PROPERTY( Transient )
-        NotificationBuffer<WesternLawEvent> _lawEventBuffer; ///< `pollLawEvents`
+        NotificationBuffer<LawEvent> _lawEventBuffer; ///< `pollLawEvents`
         PROPERTY( RuntimeState )
         WesternSurvival _survival; ///< 법과 같다
         PROPERTY( Transient )
-        WesternPerceptionSight _sight;
+        LawPerceptionSight _sight;
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{}; ///< 전리품 난수
         PROPERTY( RuntimeState )

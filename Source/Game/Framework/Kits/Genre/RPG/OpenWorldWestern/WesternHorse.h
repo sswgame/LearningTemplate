@@ -14,7 +14,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Character/Combat/Health/RegenGauge.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/BondRules.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -110,7 +110,7 @@ namespace sw
         /** @brief 지금 유대 단계를 반환합니다(카탈로그의 `level`). */
         int32 getBondLevel() const;
         /** @brief 모은 유대 경험치를 반환합니다(정수 경험치에 아직 1이 안 된 소수를 더한 값). */
-        float32           getBondExperience() const { return static_cast<float32>( _bond.getTotalXP() ) + _bondXPCarry; }
+        float32           getBondExperience() const { return static_cast<float32>( _bond._value ) + _bondXPCarry; }
         bool              hasAbility( const hashed_string& abilityID ) const;
         float32           getFear() const { return _fear; }
         const RegenGauge& getStamina() const { return _stamina; }
@@ -126,6 +126,8 @@ namespace sw
 
         void    applyBondLevel( int32 level );
         float32 computeFearResist() const;
+        /** @brief 마지막 단계의 누적 경험치입니다(유대 값의 상한). */
+        int32 computeMaxBondXP() const;
         /** @brief @p foodID 한 몫이 낭비 없이 들어갈 만큼 코어나 게이지가 비었으면 true 입니다(먹이의 코어 · 게이지 값이 0 인 칸은 보지 않는다). 모르는 먹이면 false 입니다. */
         [[nodiscard]] bool canUseFood( const hashed_string& foodID ) const;
         /** @brief 읽은 능력이 겹치지 않고 모두 지금 유대 단계까지 열린 것인지 반환합니다. 능력 목록은 `applyBondLevel` 만 채웁니다. */
@@ -145,7 +147,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0, Max = WesternHorse::kCoreMax )
         float32 _staminaCore{ kCoreMax };
         PROPERTY( RuntimeState )
-        LevelProgress _bond{}; ///< 유대 단계다. 레벨 L 은 카탈로그 단계의 L − 1 번째다(`WesternCatalog::getBondCurve`)
+        BondValue _bond{}; ///< 값은 누적 유대 경험치다. 레벨은 `WesternCatalog::getBondCurve` 의 역이고 레벨 L 은 카탈로그 단계의 L − 1 번째다
         PROPERTY( RuntimeState, Min = 0 )
         float32 _bondXPCarry{ 0.0f }; ///< 아직 1이 안 된 유대 경험치(타기는 초당 소수로 쌓인다)
         PROPERTY( RuntimeState, Min = 0 )

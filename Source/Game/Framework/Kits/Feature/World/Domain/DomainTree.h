@@ -124,9 +124,10 @@ namespace sw
         bool isAncestor( uint32 ancestorSerial, uint32 serial ) const;
 
     private:
-        PROPERTY( RuntimeState )
+        // 핸들을 든 형식이라 상태 바이트 역할을 두지 않는다. 저장은 이 형식을 든 컴포넌트 칸(`RuntimeState`)이 맡는다.
+        PROPERTY()
         vector<DomainState> _listDomain{};
-        PROPERTY( RuntimeState )
+        PROPERTY()
         uint32 _lastSerial{ 0 };
     };
 } // namespace sw
