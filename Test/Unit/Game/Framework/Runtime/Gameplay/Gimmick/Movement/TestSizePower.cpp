@@ -8,6 +8,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/SizePowerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -38,6 +39,27 @@ SW_TEST_CASE( SizePowerTest, GrowThenHitShrinksOnce )
     SW_EXPECT_TRUE( pPower->grow() );
     CharacterRayHit::deliverHit( *pObject, hit ); // 막 작아진 뒤라 잠시 맞지 않는다
     SW_EXPECT_TRUE( pPower->isGrown() );
+}
+
+SW_TEST_CASE( SizePowerTest, HitTakesTheGlideAbilityBeforeTheSize )
+{
+    GameObjectManager                 manager;
+    GameObject* const                 pObject = manager.createGameObject( hashed_string( "Player" ) );
+    SceneComponent* const             pRoot   = pObject->addComponent<SceneComponent>();
+    CharacterMovementComponent* const pMove   = pObject->addComponent<CharacterMovementComponent>();
+    SizePowerComponent* const         pPower  = pObject->addComponent<SizePowerComponent>();
+    manager.beginPlay();
+
+    SW_EXPECT_TRUE( pPower->grow() );
+    SW_EXPECT_TRUE( pPower->grantGlide() );
+    SW_EXPECT_TRUE( pMove->getTraversalTuning()._bGlide );
+
+    HitInfo hit;
+    hit._damage = 1.0f;
+    CharacterRayHit::deliverHit( *pObject, hit );
+    SW_EXPECT_FALSE( pPower->hasGlide() );
+    SW_EXPECT_FALSE( pMove->getTraversalTuning()._bGlide );
+    SW_EXPECT_NEAR( 1.4f, pRoot->getLocalScale()._y, 1.0e-4f ); // 크기는 남는다
 }
 
 SW_TEST_FILE_END()

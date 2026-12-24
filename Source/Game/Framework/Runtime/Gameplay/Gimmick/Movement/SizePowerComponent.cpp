@@ -12,12 +12,14 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Object/GameObject/Tick/TickTurn.h"
 
+#include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 
 namespace sw
 {
     SizePowerComponent::SizePowerComponent( GameObject& owner )
         : Component{ owner }
+        , _bGlide{ SW_FALSE }
         , _hitSubscription{}
     {
     }
@@ -63,11 +65,46 @@ namespace sw
         return true;
     }
 
+    bool SizePowerComponent::grantGlide()
+    {
+        if ( _bGlide == SW_TRUE || applyGlide( true ) == false )
+            return false;
+        _bGlide = SW_TRUE;
+        ++_glideCount;
+        return true;
+    }
+
+    void SizePowerComponent::onStateApplied( bool bRestored )
+    {
+        Component::onStateApplied( bRestored );
+        if ( _glideCount > 0 )
+            (void)applyGlide( _bGlide == SW_TRUE ); // 이동이 없는 몸은 능력을 받은 적이 없다
+    }
+
+    bool SizePowerComponent::applyGlide( bool bGlide )
+    {
+        CharacterMovementComponent* const pMovement = getOwner().getComponent<CharacterMovementComponent>();
+        if ( pMovement == nullptr )
+            return false;
+        CharacterTraversalDef tuning = pMovement->getTraversalTuning();
+        tuning._bGlide               = bGlide;
+        pMovement->setTraversalTuning( tuning );
+        return true;
+    }
+
     void SizePowerComponent::handleHit( const HitInfo& /*hit*/ )
     {
-        SceneComponent* const pRoot  = findOwnerScene();
-        const bool            bSmall = isGrown() == false || _invulnerableStepsLeft > 0;
-        if ( pRoot == nullptr || bSmall )
+        if ( _invulnerableStepsLeft > 0 )
+            return;
+        if ( _bGlide == SW_TRUE )
+        {
+            _bGlide = SW_FALSE;
+            (void)applyGlide( false ); // 능력을 줄 때 이동이 있었다
+            _invulnerableStepsLeft = TickTurn::countIntervals( kTickInterval, _invulnerableTime, 1 );
+            return;
+        }
+        SceneComponent* const pRoot = findOwnerScene();
+        if ( pRoot == nullptr || isGrown() == false )
             return;
         pRoot->setLocalScale( pRoot->getLocalScale() * ( 1.0f / _grownScale ) );
         ++_shrinkCount;
@@ -79,6 +116,7 @@ namespace sw
 {
     SizePowerItemComponent::SizePowerItemComponent( GameObject& owner )
         : TriggerComponent( owner, GameplayAuthority::Server )
+        , _bGrantsGlide{ SW_FALSE }
     {
     }
 
@@ -86,7 +124,10 @@ namespace sw
     {
         GameObject* const         pTarget = resolveMutableActivator( activator );
         SizePowerComponent* const pPower  = pTarget != nullptr ? pTarget->getComponent<SizePowerComponent>() : nullptr;
-        if ( pPower == nullptr || pPower->grow() == false )
+        if ( pPower == nullptr )
+            return false;
+        const bool bGiven = _bGrantsGlide == SW_TRUE ? pPower->grantGlide() : pPower->grow();
+        if ( bGiven == false )
             return false;
         GimmickUtil::setBodyActive( getOwner(), false, this );
         return true;
