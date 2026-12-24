@@ -65,6 +65,7 @@ namespace sw
         PROPERTY( Category = "Portal Gun", DisplayName = "Muzzle Height", Tooltip = "Height of the ray origin above the object position (a pawn's position is at its feet)", Units = m )
         float32 _muzzleHeight{ 0.0f };
         // shortcut: 벽에 구멍을 내지 않으므로 경계를 면에서 띄운다(몸 중심이 경계를 넘어야 옮긴다). 면 충돌을 뚫는 일이 생기면 0 으로.
+        // 보이는 자리는 바디보다 한 스텝 늦으므로 몸 반 크기 + 두 스텝에 가는 거리보다 커야 한다. 작으면 빠른 몸이 옮겨지기 전에 면에 닿아 속도를 잃는다.
         PROPERTY( Category = "Portal Gun", DisplayName = "Surface Offset", Min = 0.0, Units = m )
         float32 _surfaceOffset{ 0.5f };
         PROPERTY( Category = "Input", DisplayName = "Fire A Button" )
