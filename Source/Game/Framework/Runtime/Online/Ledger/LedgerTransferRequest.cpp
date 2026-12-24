@@ -329,6 +329,16 @@ namespace sw
         return definition;
     }
 
+    optional<uint64> LedgerAssetID::getInstanceID() const
+    {
+        if ( getKind() != LedgerAssetKind::ItemInstance )
+            return nullopt;
+        const string_view name       = getName();
+        uint64            instanceID = 0;
+        const bool        bRead      = ServiceKeyUtil::parseHex64( name.substr( name.size() - ServiceKeyUtil::kHexWidth ), instanceID );
+        return bRead ? optional<uint64>{ instanceID } : nullopt;
+    }
+
     bool LedgerAssetID::isValidAmount( int64 amount ) const
     {
         if ( _text.empty() )

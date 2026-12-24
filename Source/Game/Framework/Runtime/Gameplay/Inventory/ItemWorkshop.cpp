@@ -22,6 +22,9 @@ namespace sw
             /** @brief 대상이 없을 때의 까닭입니다. */
             static InventoryCommandResult explainMissingTarget( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot )
             {
+                const InventorySlot* const pHeld = equipSlot.empty() ? bag.findFilledSlot( bagSlot ) : equipment.findEquipped( equipSlot );
+                if ( pHeld != nullptr )
+                    return InventoryCommandResult::Refused; // 서버 개체(`findTarget` 이 거른다) — 여기서 바꿔도 다음 지갑 반영이 되돌린다
                 const bool bKnownSlot = equipSlot.empty() ? 0 <= bagSlot && bagSlot < bag.getSlotCount() : equipment.hasSlot( equipSlot );
                 return bKnownSlot ? InventoryCommandResult::EmptySlot : InventoryCommandResult::InvalidSlot;
             }
@@ -164,7 +167,8 @@ namespace sw
 
     const InventorySlot* ItemWorkshop::findTarget( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot )
     {
-        return equipSlot.empty() ? bag.findFilledSlot( bagSlot ) : equipment.findEquipped( equipSlot );
+        const InventorySlot* const pTarget = equipSlot.empty() ? bag.findFilledSlot( bagSlot ) : equipment.findEquipped( equipSlot );
+        return pTarget != nullptr && pTarget->_instanceID == 0 ? pTarget : nullptr; // 서버 개체는 서버만 바꾼다
     }
 
     InventoryCommandResult ItemWorkshop::evaluateSocket( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 gemSlot, int32 socket )

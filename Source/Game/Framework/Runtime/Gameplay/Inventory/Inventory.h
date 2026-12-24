@@ -45,14 +45,15 @@ namespace sw
         int32                 _enhanceFailCount{ 0 }; ///< 지난 성공 뒤로 강화에 실패한 수(`EnhanceLevelDef::computeChance`)
         float32               _durability{ 0.0f };    ///< 닳는 아이템에만 쓴다(겹치지 않음)
         float32               _damage{ 0.0f };        ///< 맞아서 입은 외형 피해(0..1). 내구도와 별개로 쌓으며, 외형 피해 단계는 둘 중 큰 쪽을 따른다
+        uint64                _instanceID{ 0 };       ///< 서버 원장의 장비 개체 id(`item.<id>-<16 진>`). 0 이면 서버 개체가 아니다. 상태는 서버가 원본이라 `ItemWorkshop` 이 바꾸지 않는다
 
         bool isEmpty() const { return _count <= 0; }
         /** @brief 겹치면 잃게 되는 인스턴스 상태가 있으면 true 입니다. */
-        bool hasInstanceState() const { return _customization.isEmpty() == false || _listDetachedPart.empty() == false || _listSocketed.empty() == false || _enhanceLevel > 0 || _enhanceFailCount > 0 || _damage > 0.0f || _listOption.empty() == false || _evolution.canRevert(); }
+        bool hasInstanceState() const { return _instanceID != 0 || _customization.isEmpty() == false || _listDetachedPart.empty() == false || _listSocketed.empty() == false || _enhanceLevel > 0 || _enhanceFailCount > 0 || _damage > 0.0f || _listOption.empty() == false || _evolution.canRevert(); }
         /** @brief id · 개수 · 개체 상태가 모두 같으면 true 입니다. 칸을 더하면 이것과 `copyInstanceState` 를 함께 고친다(바깥에서 칸을 나열하지 않는다). */
         bool isSameContent( const InventorySlot& other ) const
         {
-            return _itemID == other._itemID && _count == other._count && _enhanceLevel == other._enhanceLevel && _enhanceFailCount == other._enhanceFailCount && _durability == other._durability && _damage == other._damage &&
+            return _itemID == other._itemID && _count == other._count && _instanceID == other._instanceID && _enhanceLevel == other._enhanceLevel && _enhanceFailCount == other._enhanceFailCount && _durability == other._durability && _damage == other._damage &&
                    _evolution._listPastForm == other._evolution._listPastForm && _listDetachedPart == other._listDetachedPart && _listSocketed == other._listSocketed && _listOption == other._listOption && _customization.isEquivalent( other._customization );
         }
         /** @brief id · 개수는 두고 개체 상태(내구도 · 피해 · 뗀 부품 · 끼운 것 · 강화 단계 · 실패 누적 · 부옵션 · 진화 기록 · 꾸미기)만 @p source 에서 옮깁니다. */
@@ -66,6 +67,7 @@ namespace sw
             _evolution        = source._evolution;
             _durability       = source._durability;
             _damage           = source._damage;
+            _instanceID       = source._instanceID;
             _customization    = source._customization; // 슬롯이 지킨 값이라 판이 찍혀 있다
         }
 

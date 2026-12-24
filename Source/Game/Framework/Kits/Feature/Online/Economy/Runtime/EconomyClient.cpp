@@ -25,7 +25,7 @@ namespace sw
 
     void EconomyClient::onPush( EconomyMethod::BalanceChanged, const EconomyBalanceChanged& body )
     {
-        applyBalances( body._listBalance, EconomyBalanceUpdate::Changed );
+        applyChangedBalances( body._listBalance );
     }
 
     void EconomyClient::onClientAccountChanged( OnlineServiceClient& /*client*/ )
@@ -84,6 +84,12 @@ namespace sw
         EconomyClientState::applyToWallet( _listBalance, true, inoutWallet );
     }
 
+    int32 EconomyClient::applyLedgerInventory( Inventory& inoutBag, Equipment* pEquipment ) const
+    {
+        const int32 overflowCount = EconomyClientState::applyToInventory( _listBalance, true, inoutBag );
+        return overflowCount + EconomyClientState::applyItemsToInventory( _listBalance, _listItem, true, inoutBag, pEquipment );
+    }
+
     int64 EconomyClient::getBalance( string_view assetID ) const
     {
         const LedgerBalance* pBalance = VectorUtil::findIf( _listBalance, [assetID]( const LedgerBalance& balance )
@@ -93,8 +99,17 @@ namespace sw
 
     void EconomyClient::applyChangedBalances( const vector<LedgerBalance>& listBalance )
     {
-        if ( listBalance.empty() == false )
-            applyBalances( listBalance, EconomyBalanceUpdate::Changed );
+        if ( listBalance.empty() )
+            return;
+        applyBalances( listBalance, EconomyBalanceUpdate::Changed );
+        // 잔액에는 개체 상태가 없다 — 처음 보는 장비 개체가 들어오면 지갑을 다시 받는다
+        const LedgerBalance* const pUnknown = VectorUtil::findIf( listBalance, [this]( const LedgerBalance& balance )
+        {
+            const bool bInstance = balance._assetID.getKind() == LedgerAssetKind::ItemInstance && balance._amount > 0;
+            return bInstance && VectorUtil::findBy<&LedgerItem::_assetID>( _listItem, balance._assetID ) == nullptr;
+        } );
+        if ( pUnknown != nullptr )
+            (void)call<EconomyMethod::GetWallet>( OnlineReplyDelegate<EconomyMethod::GetWallet>{} );
     }
 
     void EconomyClient::onCallSucceeded( EconomyMethod::GetWallet, const OnlineNoBody&, const EconomyWalletReply& reply )

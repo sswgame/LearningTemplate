@@ -628,6 +628,7 @@ namespace sw
         io.list( slot._listDetachedPart );
         io.value( slot._enhanceLevel );
         io.value( slot._enhanceFailCount );
+        io.value( slot._instanceID );
         io.list( slot._listSocketed );
         io.list( slot._evolution._listPastForm );
         io.list( slot._listOption, InventoryInternal::kOptionStateMinBytes, [&io]( RolledOption& option )

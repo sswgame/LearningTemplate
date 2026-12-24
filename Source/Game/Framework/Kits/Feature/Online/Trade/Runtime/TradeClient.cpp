@@ -174,14 +174,16 @@ namespace sw
             const InventorySlot& stack = inventory.getSlot( slot );
             if ( stack.isEmpty() )
                 return TradeServiceResult::fail( OnlineError::kInvalidRequest );
-            const bool bBound  = inventory.getCatalog().isBound( stack._itemID );      // 화면이 미리 거른다. 서버의 판정은 원장 정책(`isTradable`)이다
-            const bool bUnique = stack.hasInstanceState() || stack._durability > 0.0f; // 원장은 id 와 수량만 옮긴다
-            if ( bBound || bUnique )
+            const bool bBound      = inventory.getCatalog().isBound( stack._itemID );                                  // 화면이 미리 거른다. 서버의 판정은 원장 정책(`isTradable`)이다
+            const bool bServerItem = stack._instanceID != 0;                                                           // 상태는 원장 개체 레코드가 함께 옮긴다
+            const bool bLocalState = bServerItem == false && ( stack.hasInstanceState() || stack._durability > 0.0f ); // 원장은 id 와 수량만 옮긴다
+            if ( bBound || bLocalState )
                 return TradeResult::NotTradable;
             string assetText;
             if ( pAssetIDFromItem( stack._itemID, assetText ) == false )
                 return TradeResult::NotTradable;
-            const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( assetText );
+            const optional<LedgerAssetID> assetID = bServerItem ? LedgerAssetID::makeItemInstance( LedgerAssetID::parseOrEmpty( assetText ).getName(), stack._instanceID )
+                                                                : LedgerAssetID::tryParse( assetText );
             if ( assetID.has_value() == false )
                 return TradeResult::NotTradable;
             LedgerAssetAmount* pLeg = VectorUtil::findBy<&LedgerAssetAmount::_assetID>( outListLeg, *assetID );

@@ -19,6 +19,8 @@
 
 namespace sw
 {
+    class Equipment;
+    class Inventory;
     class Wallet;
 
     /** @brief 받은 잔액 목록이 캐시의 무엇을 바꾸는지입니다. */
@@ -41,6 +43,8 @@ namespace sw
         void applyBalances( const vector<LedgerBalance>& listBalance, EconomyBalanceUpdate update );
         /** @brief 캐시(원장 사본)로 @p inoutWallet 을 덮어씁니다. 캐시에 없는 통화는 0이 되고 빚은 음수 그대로 둡니다. 화면 이벤트는 차이만큼 발생합니다. */
         void applyLedgerBalances( Wallet& inoutWallet ) const;
+        /** @brief 캐시(원장 사본)로 가방 @p inoutBag 과 장비 @p pEquipment(없으면 nullptr)의 아이템을 맞춥니다. 수량 아이템과 장비 개체를 함께 맞춥니다. @return 넣지 못한 수입니다. */
+        int32 applyLedgerInventory( Inventory& inoutBag, Equipment* pEquipment ) const;
 
         int64  getBalance( string_view assetID ) const;
         uint32 getRevision() const { return _revision; }
@@ -84,7 +88,7 @@ namespace sw
         void onClientAccountChanged( OnlineServiceClient& client ) override;
 
     private:
-        /** @brief 응답이 바뀐 잔액을 실었으면 캐시에 넣습니다(구매 · 영수증 · 회수 응답). */
+        /** @brief 응답 · 알림이 바뀐 잔액을 실었으면 캐시에 넣습니다. 상태를 모르는 장비 개체가 들어왔으면 지갑을 다시 받습니다. */
         void applyChangedBalances( const vector<LedgerBalance>& listBalance );
         /** @brief 구매류 응답이 바꾼 잔액을 캐시에 넣습니다. */
         void applyTradeReply( const EconomyPurchaseReply& reply );
