@@ -70,6 +70,7 @@ namespace sw
         uint8                   _bMotionBlur{ SW_TRUE };                          ///< 모션 블러(사용자 설정 graphics.motionBlur, 설정 층이 끄면 끔 — `RenderSettings::isFeatureScaledOff`)
         uint8                   _bDepthOfField{ SW_TRUE };                        ///< 피사계 심도(설정 층이 끄면 끔 — `RenderSettings::isFeatureScaledOff`). 켜져도 렌즈 조리개가 0 이면 돌지 않는다
         uint8                   _bCloudShadows{ SW_TRUE };                        ///< 볼륨 구름의 그림자 맵(`-gv_cloudShadows`) — 끄면 CloudShadow 패스가 빠지고 지면이 구름 그늘을 받지 않는다
+        uint8                   _bCloudFarBake{ SW_FALSE };                       ///< 먼 구름 맵(`-gv_cloudFarBake`) — 켜면 낮은 시선의 구름을 한 번 구워 다시 읽는다(CloudFarBake 패스)
         uint8                   _bRHIImmediateSubmit{ SW_FALSE };                 ///< 커맨드 리스트를 잘릴 때마다 바로 제출(`-gv_rhiImmediateSubmit`, 디버깅용)
         uint8                   _bSerializePasses{ SW_FALSE };                    ///< 렌더 그래프가 패스마다 앞에 전역 장벽을 넣는다(`-gv_serializePasses`, 장벽 누락 찾기 — 배포는 끔)
         uint8                   _bScreenshotFromBackBuffer{ SW_FALSE };           ///< 패킷 사진을 화면 출력 뒤의 스왑체인 이미지(실제 방향)에서 뜬다(`-gv_screenshotBackBuffer`, 회전 시험 — 배포는 끔)

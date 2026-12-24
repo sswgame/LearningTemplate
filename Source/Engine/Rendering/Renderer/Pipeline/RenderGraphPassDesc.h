@@ -228,6 +228,11 @@ namespace sw
          */
         CloudShadow,
         /**
+         * @brief 먼 구름 맵입니다(volumetric_clouds.hlsl 의 `SW_PASS_CLOUD_FAR_BAKE`). 층까지의 거리가 `SW_CLOUD_FAR_START_KM` 보다 먼 낮은 시선의 구름을 방위 × 높이 맵(CloudFarMap)에 굽는다.
+         *        볼륨 구름 패스가 선택 입력으로 읽어 그 시선을 걷지 않는다. 구름 · 빛 값과 바람이 흘린 칸이 그대로면 남은 맵을 다시 읽는다(`CloudFarInputs`). `gv_cloudFarBake` 가 끄면(기본) 돌지 않는다.
+         */
+        CloudFarBake,
+        /**
          * @brief 볼륨 안개의 froxel 주입입니다(volumetric_fog.hlsl — 언리얼 Volumetric Fog 의 Light Scattering 단계와 같은 자리). 고정 크기 첨부(froxel 아틀라스: 화면 칸 X × (Y × 깊이 조각))의
          *        텍셀마다 지터한 자리의 안개 소멸 계수와 빛(앰비언트 + 해 × 그림자 맵 + 라이트 그리드의 점광 · 스폿)을 구해, 지난 froxel 을 재투영한 기록과 섞는다.
          *        그림자 맵(`ShadowMap`)을 선택 입력으로 읽으므로 그림자 패스 뒤에 둔다. 주 시점이고 볼륨 안개를 켠 씬만 돈다(`kCullWhenUnconsumed` 고르기 — 출력 · 기록이 없다).

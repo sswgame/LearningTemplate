@@ -189,6 +189,9 @@ namespace sw
     SW_AUTOMATION_WATCH( renderSkyLUTBakedPasses, "Render.SkyLUTBakedPasses",
                          "Atmosphere LUT passes the main view baked last frame (0..4; 0 while the atmosphere, sun and camera stay the same)",
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedSkyLUTBakedPasses>, Render );
+    SW_AUTOMATION_WATCH( renderCloudFarBakes, "Render.CloudFarBakes",
+                         "Distant cloud map bakes by the main view so far (flat while the clouds, lights and quantized wind stay the same; 0 while gv_cloudFarBake is off)",
+                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedCloudFarBakes>, Render );
     SW_AUTOMATION_WATCH( renderCullFrustumCulled, "Render.CullFrustumCulled", "Main view instances the GPU cull dropped as outside the frustum (read back a few frames late; reading asks the cull to count)",
                          &RendererWatchesInternal::tryGetCullFrustumCulled, Render );
     SW_AUTOMATION_WATCH( renderCullOccluded, "Render.CullOccluded", "Main view instances the GPU cull dropped as occluded by the HZB (final test of two-phase occlusion)",

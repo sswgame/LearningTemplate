@@ -66,6 +66,8 @@ namespace sw
                                   std::numeric_limits<float32>::max() );
         /** @brief `-gv_cloudShadows=0`: 볼륨 구름의 그림자 맵(CloudShadow 패스)을 끕니다 — 지면이 구름 그늘을 받지 않는다(언리얼 `r.VolumetricCloud.ShadowMap` 자리, 품질 설정이라 배포에도 있다). */
         SW_GLOBAL_VARIABLE( bool, gv_cloudShadows, kDefaultSettings._bCloudShadows != SW_FALSE, "볼륨 구름의 그림자 맵 — 끄면 지면 · 볼륨 안개가 구름 그늘을 받지 않는다 (CloudShadow 패스)" );
+        /** @brief `-gv_cloudFarBake=1`: 볼륨 구름의 먼 부분을 맵에 구워 다시 읽습니다(CloudFarBake 패스, 품질 설정이라 배포에도 있다). 켜면 낮은 시선의 걸음 잡음이 고정됩니다. */
+        SW_GLOBAL_VARIABLE( bool, gv_cloudFarBake, kDefaultSettings._bCloudFarBake != SW_FALSE, "먼 볼륨 구름을 맵에 구워 다시 읽는다 — 구름 · 빛 값이 그대로인 프레임은 먼 시선을 걷지 않는다 (CloudFarBake 패스)" );
 
         // --- 사용자 설정(Config 의 사용자 설정 스키마가 이름으로 쓴다 — `UserSettingsVariables.h` 의 다른 사용자 설정과 같은 값 경로) ---
 
@@ -120,6 +122,7 @@ namespace sw
         settings._bMotionBlur           = gv_motionBlur ? SW_TRUE : SW_FALSE;
         settings._antiAliasing          = gv_antiAliasing;
         settings._bCloudShadows         = gv_cloudShadows ? SW_TRUE : SW_FALSE;
+        settings._bCloudFarBake         = gv_cloudFarBake ? SW_TRUE : SW_FALSE;
         // 설정 층(플랫폼 · 품질 단계)이 끈 기능은 파이프라인에 패스가 있어도 돌리지 않는다. 씬 쿠킹의 대조와 같은 판정이다(언리얼 r.DepthOfFieldQuality · r.MotionBlurQuality).
         // 렌더러 기동 때(엔진 서비스가 묶이기 전) 뜬 사본은 기본값(켬)이다. 패킷은 패킷마다 다시 뜬 사본을 쓴다.
         if ( engine::isEveryEngineSubsystemBound() )

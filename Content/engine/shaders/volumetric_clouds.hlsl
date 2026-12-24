@@ -16,7 +16,10 @@
  *     해 투과율(g_SkyCloudSun) · 하늘빛(g_SkyCloudAmbient) · 땅 반사(g_SkyCloudGround)는 C++ 가 프레임에 한 번 구한다(`SkyGradient::computeCloudLighting`).
  * 누적: 층을 무한히 먼 것으로 보고 시선 방향만 지난 뷰-투영으로 옮긴다(카메라를 따라오는 층이라 이동은 시차가 없다). 프레임마다 텍셀 안 자리와 걸음 시작을 비켜 기록이 모은다.
  * 하늘이 보이지 않는 텍셀은 걷지 않는다 — 불투명도에 작은 음수를 적어 다음 프레임이 기록으로 쓰지 않는다.
- * 같은 파일의 `SW_PASS_CLOUD_SHADOW` 퍼뮤테이션이 같은 밀도로 구름 그림자 맵을 굽는다(파일 끝).
+ * 같은 파일의 `SW_PASS_CLOUD_SHADOW` 퍼뮤테이션이 같은 밀도로 구름 그림자 맵을, `SW_PASS_CLOUD_FAR_BAKE` 퍼뮤테이션이 먼 구름 맵을 굽는다(파일 끝).
+ * 먼 구름 맵(원본 역할, 켠 뷰만): 층까지가 SW_CLOUD_FAR_START_KM 보다 먼 낮은 시선(y < 층 고도 / 거리)은 방위(u) × 높이(v, 지평선 쪽이 촘촘) 맵을 읽고 걷지 않는다. 층은 카메라를 따라오므로
+ *     맵은 시선 방향과 구름 · 빛 값만의 함수다(언리얼이 먼 구름을 스카이 캡처에, 호라이즌 제로 던이 파노라마에 굽는 것과 같은 갈래). 걸음 시작을 고정해 굽고 걸음을 늘린다(한 번 구워 여러 프레임이 읽는다).
+ *     shortcut: 한 프레임에 통째로 굽는다. 다시 굽는 프레임의 스파이크가 보이면 열 단위로 나눠 굽는다.
  */
 
 static const float kCloudHorizonFadeStart   = SW_CLOUD_HORIZON_FADE_START; // sky.hlsl 과 같은 값 — 이 y 아래는 구름이 없다
@@ -41,6 +44,8 @@ static const float kCloudBackwardLobe       = -0.2f;
 static const float kCloudLobeBlend          = 0.5f;
 static const int   kCloudDepthProbeStride   = 2;     // 하늘이 보이는지 텍셀 둘레 깊이를 이 간격으로 본다
 static const float kCloudMinHistoryWeight   = 0.05f; // 쓸 수 있는 기록 이웃의 가중 합이 이보다 작으면 이번 값만 쓴다
+static const float kCloudFarBlendShare      = 0.2f;  // 먼 구름 맵과 걷기를 섞는 띠 — 맵의 위 끝에서 이 비율 아래까지
+static const float kCloudFarStepScale       = 2.0f;  // 맵은 가끔 구우므로 걸음을 늘려 고정 시작의 띠 무늬를 줄인다
 
 /** @brief 볼륨 구름의 밀도 · 빛 · 기록 읽기 묶음입니다. */
 struct VolumetricClouds
@@ -54,8 +59,13 @@ struct VolumetricClouds
     static float3 computeAmbient( float3 positionKm );
     static float3 computeViewDirection( float2 uv );
     static bool   isSkyVisible( int2 texel );
-    static float4 marchLayer( float3 direction, float3 toSun, float stepOffset );
+    static float3 computeToSun();
+    static float4 marchLayer( float3 direction, float3 toSun, float viewStepCount, float stepOffset );
     static float4 loadHistory( float3 direction, out float outWeight );
+    static float  computeFarTopElevation();
+    static float3 computeFarDirection( float2 uv );
+    static float  computeFarWeight( float3 direction );
+    static float4 loadFarMap( float3 direction );
 };
 
 static float VolumetricClouds::hashCell( int3 cell )
@@ -186,15 +196,23 @@ static bool VolumetricClouds::isSkyVisible( int2 texel )
     return farthest >= 1.0f;
 }
 
-/** @brief 층을 걸어 (산란 rgb — 불투명도 곱함, 불투명도 a)를 냅니다. */
-static float4 VolumetricClouds::marchLayer( float3 direction, float3 toSun, float stepOffset )
+/** @brief 눈에서 해 쪽 방향입니다. 키 라이트가 없으면 위입니다. */
+static float3 VolumetricClouds::computeToSun()
+{
+    const float3 lightTravel  = g_KeyLightDirIntensity.xyz;
+    const float  travelLength = length( lightTravel );
+    return travelLength > 1.0e-6f ? -lightTravel / travelLength : float3( 0.0f, 1.0f, 0.0f );
+}
+
+/** @brief 층을 @p viewStepCount 걸음으로 걸어 (산란 rgb — 불투명도 곱함, 불투명도 a)를 냅니다. */
+static float4 VolumetricClouds::marchLayer( float3 direction, float3 toSun, float viewStepCount, float stepOffset )
 {
     const float horizonFade = saturate( ( direction.y - kCloudHorizonFadeStart ) / kCloudHorizonFadeRange );
     const float inverseY    = 1.0f / max( direction.y, kCloudHorizonFadeStart );
     const float marchStart  = g_SkyCloudShape.y * inverseY;
     const float marchLength = min( g_SkyCloudVolume.x * inverseY, kCloudMaxMarchKm );
-    const uint  stepCount   = horizonFade > 0.0f ? (uint)( g_SkyCloudVolume.w + 0.5f ) : 0u;
-    const float stepLength  = marchLength / max( g_SkyCloudVolume.w, 1.0f );
+    const uint  stepCount   = horizonFade > 0.0f ? (uint)( viewStepCount + 0.5f ) : 0u;
+    const float stepLength  = marchLength / max( viewStepCount, 1.0f );
     const float cosine      = dot( direction, toSun );
     // 해 복사휘도 — 대기 모드는 g_SkyCloudSun 이 해 배율 · 투과율을 들고, 그 밖은 키 라이트 세기를 곱한다(sky.hlsl 의 두 갈래와 같다).
     const bool   bAtmosphere = g_SkyAtmosphereRayleigh.w > 0.5f && g_SkyAtmosphereRayleigh.w < 1.5f;
@@ -259,6 +277,56 @@ static float4 VolumetricClouds::loadHistory( float3 direction, out float outWeig
     return sum / max( weightSum, 1.0e-4f );
 }
 
+/** @brief 이 높이(y) 아래 시선은 층까지가 SW_CLOUD_FAR_START_KM 보다 멉니다. 맵이 덮는 위 끝입니다. */
+static float VolumetricClouds::computeFarTopElevation()
+{
+    return min( g_SkyCloudShape.y / SW_CLOUD_FAR_START_KM, 1.0f );
+}
+
+/** @brief 맵 UV 의 시선 방향입니다 — `loadFarMap` 의 자리 식의 역입니다. */
+static float3 VolumetricClouds::computeFarDirection( float2 uv )
+{
+    const float top       = max( VolumetricClouds::computeFarTopElevation(), kCloudHorizonFadeStart );
+    const float elevation = lerp( kCloudHorizonFadeStart, top, uv.y * uv.y );
+    const float azimuth   = ( uv.x - 0.5f ) * ( 2.0f * kPi );
+    const float radius    = sqrt( saturate( 1.0f - elevation * elevation ) );
+    return float3( radius * cos( azimuth ), elevation, radius * sin( azimuth ) );
+}
+
+/** @brief 이 시선이 맵을 읽는 비율입니다. 맵이 걸리지 않은 뷰 · 맵 위 시선은 0 입니다. */
+static float VolumetricClouds::computeFarWeight( float3 direction )
+{
+    const float top    = VolumetricClouds::computeFarTopElevation();
+    float       weight = 0.0f;
+    SW_BRANCH if ( g_SourceColorIndex != kInvalidIndex && top > kCloudHorizonFadeStart )
+    {
+        weight = saturate( ( top - direction.y ) / ( top * kCloudFarBlendShare ) );
+    }
+    return weight;
+}
+
+/** @brief 먼 구름 맵을 쌍선형으로 읽습니다. 방위(u)는 감깁니다. */
+static float4 VolumetricClouds::loadFarMap( float3 direction )
+{
+    const float  top       = max( VolumetricClouds::computeFarTopElevation(), kCloudHorizonFadeStart + 1.0e-4f );
+    const float  elevation = saturate( ( direction.y - kCloudHorizonFadeStart ) / ( top - kCloudHorizonFadeStart ) );
+    const float2 uv        = float2( atan2( direction.z, direction.x ) / ( 2.0f * kPi ) + 0.5f, sqrt( elevation ) );
+    const int2   size      = int2( Bindless::getEngineTextureSize( SW_ENGINE_ROLE( SourceColor ) ) );
+    const float2 texelUv   = uv * float2( size ) - 0.5f;
+    const int2   base      = int2( floor( texelUv ) );
+    const float2 blend     = texelUv - floor( texelUv );
+    float4       sum       = float4( 0.0f, 0.0f, 0.0f, 0.0f );
+    SW_UNROLL for ( int neighbor = 0; neighbor < 4; ++neighbor )
+    {
+        const int2   offset = int2( neighbor % 2, neighbor / 2 );
+        const uint   column = (uint)( base.x + offset.x + size.x ) % (uint)size.x; // base.x >= -1 이라 음수가 없다(정수 나머지는 FXC X3556)
+        const int2   texel  = int2( (int)column, clamp( base.y + offset.y, 0, size.y - 1 ) );
+        const float2 axis   = lerp( 1.0f - blend, blend, float2( offset ) );
+        sum += Bindless::loadEngineTexel( SW_ENGINE_ROLE( SourceColor ), texel ) * ( axis.x * axis.y );
+    }
+    return sum;
+}
+
 #if defined( SW_PASS_CLOUD_SHADOW )
 /**
  * 구름 그림자 맵 굽기(RenderPassKind::CloudShadow — 언리얼 Volumetric Cloud 의 Cloud Shadow 자리). 텍셀 하나가 눈을 가운데 둔 층 가운데 평면의 자리(반폭 kCloudShadowHalfExtentKm)이고,
@@ -270,9 +338,7 @@ static const float kCloudShadowMaxPathKm = 12.0f; // 낮은 해에서 층을 비
 
 float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
-    const float3 lightTravel   = g_KeyLightDirIntensity.xyz;
-    const float  travelLength  = length( lightTravel );
-    const float3 toSun         = travelLength > 1.0e-6f ? -lightTravel / travelLength : float3( 0.0f, 1.0f, 0.0f );
+    const float3 toSun         = VolumetricClouds::computeToSun();
     float        transmittance = 1.0f;
     SW_BRANCH if ( toSun.y >= kCloudShadowMinSunY )
     {
@@ -289,6 +355,13 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
     }
     return float4( transmittance, 0.0f, 0.0f, 1.0f );
 }
+#elif defined( SW_PASS_CLOUD_FAR_BAKE )
+/** 먼 구름 맵 굽기(RenderPassKind::CloudFarBake). 텍셀 하나가 방향 하나이고, 걸음 시작을 고정해 다시 구워도 무늬가 같다. */
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
+{
+    const float3 direction = VolumetricClouds::computeFarDirection( input._uv );
+    return VolumetricClouds::marchLayer( direction, VolumetricClouds::computeToSun(), g_SkyCloudVolume.w * kCloudFarStepScale, 0.5f );
+}
 #else
 float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
@@ -297,13 +370,19 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
     float4       result  = float4( 0.0f, 0.0f, 0.0f, kCloudSkippedAlpha );
     SW_BRANCH if ( VolumetricClouds::isSkyVisible( int2( input._position.xy ) ) )
     {
-        const float3 lightTravel  = g_KeyLightDirIntensity.xyz;
-        const float  travelLength = length( lightTravel );
-        const float3 toSun        = travelLength > 1.0e-6f ? -lightTravel / travelLength : float3( 0.0f, 1.0f, 0.0f );
         // 텍셀 안 자리(xy)와 걸음 시작(z)을 프레임마다 비킨다 — 기록이 모은다.
-        const float3 direction  = VolumetricClouds::computeViewDirection( input._uv + g_TemporalSample.xy * texelUv );
-        const float  stepOffset = frac( CommonMath::computeInterleavedGradientNoise( input._position.xy ) + g_TemporalSample.z );
-        result                  = VolumetricClouds::marchLayer( direction, toSun, stepOffset );
+        const float3 direction = VolumetricClouds::computeViewDirection( input._uv + g_TemporalSample.xy * texelUv );
+        const float  farWeight = VolumetricClouds::computeFarWeight( direction );
+        result                 = float4( 0.0f, 0.0f, 0.0f, 0.0f );
+        SW_BRANCH if ( farWeight < 1.0f )
+        {
+            const float stepOffset = frac( CommonMath::computeInterleavedGradientNoise( input._position.xy ) + g_TemporalSample.z );
+            result                 = VolumetricClouds::marchLayer( direction, VolumetricClouds::computeToSun(), g_SkyCloudVolume.w, stepOffset );
+        }
+        SW_BRANCH if ( farWeight > 0.0f )
+        {
+            result = lerp( result, VolumetricClouds::loadFarMap( direction ), farWeight );
+        }
         SW_BRANCH if ( g_SkyCloudVolume.z > 0.0f )
         {
             float        historyWeight = 0.0f;

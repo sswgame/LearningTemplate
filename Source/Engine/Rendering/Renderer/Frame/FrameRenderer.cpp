@@ -95,6 +95,7 @@ namespace sw
         , _publishedVisibilitySkippedPasses{ 0 }
         , _publishedUnreadCulledPasses{ 0 }
         , _publishedSkyLUTBakedPasses{ 0 }
+        , _publishedCloudFarBakes{ 0 }
         , _publishedMeshletDraws{ 0 }
         , _publishedVirtualShadowPages{ 0 }
         , _publishedVirtualShadowPagesDrawn{ 0 }
@@ -973,6 +974,8 @@ namespace sw
         sceneState._skyLUTInputs._arrAtmosphere[2] = _state._frameSky._atmosphereGeometry;
         sceneState._skyLUTInputs._arrAtmosphere[3] = _state._frameSky._groundIntensity;
         sceneState._skyLUTInputs._toLight          = float4{ lightDir._x, lightDir._y, lightDir._z, 0.0f };
+        const Duration materialClock               = Duration::fromSeconds( _state._gpuScene.getVertexAnimationTime() ); // 셰이더의 g_SwMaterialTime 과 같은 값
+        sceneState._cloudFarInputs                 = CloudFarInputs::make( _state._frameSky, _state._frameLight._colorAmbient, lightDir, materialClock );
         // 볼륨 안개 — 파이프라인의 froxel 패스와 그 PSO 가 있어야 켠다(없으면 상태가 이유를 낸다). 추가 뷰는 고르기에서 뺀다(`prepareExtraView`).
         const RenderGraphPassDesc* pFogVolumePass = _pipelineResource.findUniquePass<RenderPassKind::VolumetricFog>();
         const bool                 bFogPassReady  = pFogVolumePass != nullptr && _psoManager.getPassPSO( *pFogVolumePass ) != nullptr;
@@ -1019,6 +1022,7 @@ namespace sw
         _publishedVisibilitySkippedPasses.store( selection._visibilitySkippedCount );
         _publishedUnreadCulledPasses.store( selection._unreadCulledCount );
         _publishedSkyLUTBakedPasses.store( selection._skyLUTBakedCount );
+        _publishedCloudFarBakes.fetch_add( selection._cloudFarBakedCount );
         if ( selection._bTargetsRebound == SW_TRUE || selection._bTargetsChanged == SW_TRUE )
             publishRenderTargets();
         if ( selection._bTargetsChanged == SW_TRUE )

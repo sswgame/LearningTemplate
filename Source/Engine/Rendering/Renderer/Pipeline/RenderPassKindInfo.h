@@ -97,6 +97,8 @@ namespace sw
     inline constexpr const utf8* kPassSkyAerialPerspectiveDefine  = "SW_PASS_SKY_AERIAL_PERSPECTIVE=1";
     /// @brief 볼륨 구름 셰이더(volumetric_clouds.hlsl)를 구름 그림자 맵 굽기로 만드는 define 입니다(`RenderPassKind::CloudShadow`).
     inline constexpr const utf8* kPassCloudShadowDefine = "SW_PASS_CLOUD_SHADOW=1";
+    /// @brief 볼륨 구름 셰이더(volumetric_clouds.hlsl)를 먼 구름 맵 굽기로 만드는 define 입니다(`RenderPassKind::CloudFarBake`).
+    inline constexpr const utf8* kPassCloudFarBakeDefine = "SW_PASS_CLOUD_FAR_BAKE=1";
 
     /** @brief FSR 1 의 RCAS 단계가 fsr1.hlsl 에 추가하는 define 입니다. 없으면 같은 파일이 EASU 단계입니다. */
     inline constexpr const utf8* kPassFSRRcasDefine = "SW_PASS_FSR_RCAS=1";
@@ -334,8 +336,8 @@ namespace sw
     /**
      * @enum RenderPassCacheInputs
      * @brief 지난 프레임에 구운 출력을 다시 읽어도 되는 패스가 기대는 프레임 값입니다(패스 종류 표의 칸 `_cacheInputs`). 그 값이 지난번과 같으면 뷰 패스 고르기가 패스를 빼고 남은 출력을 읽힌다.
-     * @details 뒤 값은 앞 값을 모두 포함한다(차례로 견준다 — `FrameViewResources::applyViewPassSelection`). 값은 대기 LUT 넷이 읽는 `SkyLUTInputs` · 뷰-투영이다.
-     *          언리얼은 대기 LUT 를 프레임마다 굽는다. 여기서는 모바일 타일 GPU 의 패스 수 · 대역폭 때문에 값이 그대로인 프레임을 건너뛴다.
+     * @details `AtmosphereLightView` 까지는 뒤 값이 앞 값을 모두 포함한다(차례로 견준다 — `FrameViewResources::applyViewPassSelection`). 값은 대기 LUT 넷이 읽는 `SkyLUTInputs` · 뷰-투영이다.
+     *          `CloudLayer` 는 차례에 들지 않고 `CloudFarInputs` 를 따로 견준다. 언리얼은 대기 LUT 를 프레임마다 굽는다. 여기서는 모바일 타일 GPU 의 패스 수 · 대역폭 때문에 값이 그대로인 프레임을 건너뛴다.
      */
     ENUM()
     enum class RenderPassCacheInputs : uint8
@@ -344,6 +346,7 @@ namespace sw
         Atmosphere,          ///< 대기 칸(`SkyLUTInputs::_arrAtmosphere`)만 본다(전달률 · 다중 산란 LUT)
         AtmosphereLight,     ///< 대기 칸과 해 방향(하늘 보기 LUT)
         AtmosphereLightView, ///< 대기 칸 · 해 방향 · 뷰-투영(공중 원근 LUT)
+        CloudLayer,          ///< 차례 밖 — 구름 · 빛 값과 바람이 흘린 칸(`CloudFarInputs`)만 본다. 시선 · 카메라는 보지 않는다(먼 구름 맵)
     };
 
     struct RenderPassKindTable;

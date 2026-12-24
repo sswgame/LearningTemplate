@@ -614,8 +614,10 @@
 // 깊이 클리어 값(아무것도 그리지 않은 픽셀 — 모션 블러 · TAA).
 #define SW_CLOUD_HORIZON_FADE_START 0.02f
 #define SW_CLOUD_HORIZON_FADE_RANGE 0.18f
-#define SW_MOTION_BLUR_MAX_UV       0.05f
-#define SW_DEPTH_CLEAR_FAR          1.0f
+// 층까지의 거리가 이보다 먼 시선은 먼 구름 맵을 읽는다(volumetric_clouds.hlsl). C++ `CloudFarInputs::make` 는 같은 거리로 바람의 다시 굽기 칸을 정한다.
+#define SW_CLOUD_FAR_START_KM 6.0f
+#define SW_MOTION_BLUR_MAX_UV 0.05f
+#define SW_DEPTH_CLEAR_FAR    1.0f
 // 셰이더와 그 CPU 짝(굽기 · 기준 구현 · 같은 판정)이 같은 식을 돌려야 맞는 값이다. 짝은 줄마다 적는다.
 // 가림 판정의 클립 w 하한(gpu_cull.hlsl · C++ HZBScreenRect::projectBox) — 이보다 작으면 카메라 뒤 · 눈 가까이로 본다.
 #define SW_OCCLUSION_MIN_CLIP_W 1.0e-4f

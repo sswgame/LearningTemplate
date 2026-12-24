@@ -1,9 +1,12 @@
 #include "pch.h"
 
+#include "Core/Base/Duration.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Rendering/Renderer/Extension/FrameExtensionHost.h"
+#include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFrameSettings.h"
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameAutoExposure.h"
@@ -65,6 +68,12 @@ namespace
         uint32 selectSkyLUTBakeCount( const FrameViewResources::ViewPassSceneState& sceneState )
         {
             return _viewResources.applyViewPassSelection( _view, float4x4::Identity, sceneState, _aliasPlan, {} )._skyLUTBakedCount;
+        }
+
+        /** @brief 이번 프레임에 구운 먼 구름 맵 패스 수입니다. */
+        uint32 selectCloudFarBakeCount( const FrameViewResources::ViewPassSceneState& sceneState, const float4x4& viewProj )
+        {
+            return _viewResources.applyViewPassSelection( _view, viewProj, sceneState, _aliasPlan, {} )._cloudFarBakedCount;
         }
 
         bool has( const utf8* pName ) const { return _view._transientPool.contains( hashed_string( pName ) ); }
@@ -232,6 +241,49 @@ SW_TEST_CASE( FrameViewResourcesTest, SkyLUTsBakeOnlyWhenInputsChange )
     SW_EXPECT_EQUAL( fixture.selectSkyLUTBakeCount( sceneState ), 0u );
     sceneState._bSkyAtmosphere = SW_TRUE;
     SW_EXPECT_EQUAL( fixture.selectSkyLUTBakeCount( sceneState ), firstBaked );
+}
+
+/**
+ * @brief [FrameViewResourcesTest] 먼 구름 맵은 구름 값이 바뀐 프레임만 굽는다 — 시선이 바뀌어도 다시 굽지 않고, 끄면 맵이 빠지고 다시 켜면 굽는다
+ * @details 변이: 맵을 뷰-투영까지 읽는 차례(`AtmosphereLightView`) 뒤에 두면 카메라를 돌린 프레임이 다시 굽는다.
+ */
+SW_TEST_CASE( FrameViewResourcesTest, CloudFarMapBakesOnlyWhenCloudInputsChange )
+{
+    ViewSelectionFixture fixture;
+    SW_REQUIRE_TRUE( fixture.load() );
+    fixture._settings._bCloudFarBake = SW_TRUE;
+    FrameViewResources::ViewPassSceneState sceneState{};
+    sceneState._bVolumetricClouds     = SW_TRUE;
+    sceneState._cloudFarInputs._shape = float4{ 0.5f, 2.0f, 0.4f, 0.9f };
+    SW_EXPECT_EQUAL( fixture.selectCloudFarBakeCount( sceneState, float4x4::Identity ), 1u );
+    SW_EXPECT_EQUAL( fixture.selectCloudFarBakeCount( sceneState, float4x4::Identity ), 0u );
+    SW_EXPECT_EQUAL( fixture.selectCloudFarBakeCount( sceneState, float4x4::makeRotationY( 1.0f ) ), 0u );
+    SW_EXPECT_TRUE( fixture.has( "CloudFarMap" ) );
+
+    sceneState._cloudFarInputs._shape._x = 0.7f;
+    SW_EXPECT_EQUAL( fixture.selectCloudFarBakeCount( sceneState, float4x4::Identity ), 1u );
+
+    fixture._settings._bCloudFarBake = SW_FALSE;
+    SW_EXPECT_EQUAL( fixture.selectCloudFarBakeCount( sceneState, float4x4::Identity ), 0u );
+    fixture._settings._bCloudFarBake = SW_TRUE;
+    SW_EXPECT_EQUAL( fixture.selectCloudFarBakeCount( sceneState, float4x4::Identity ), 1u ); // 빠진 프레임 뒤에는 첨부가 놓였을 수 있다
+}
+
+/** @brief [FrameViewResourcesTest] 먼 구름 맵의 키는 기록 비율을 읽지 않고, 바람은 맵 텍셀 폭을 넘게 흘러야 바뀐다. */
+SW_TEST_CASE( FrameViewResourcesTest, CloudFarKeyQuantizesWindAndIgnoresHistoryWeight )
+{
+    FrameSkyState sky{};
+    sky._cloudShape  = float4{ 0.5f, 2.0f, 0.4f, 0.9f };
+    sky._cloudWind   = float4{ 1.0f, 0.0f, 0.01f, 0.15f }; // 10 m/s
+    sky._cloudVolume = float4{ 1.5f, 18.0f, 0.9f, 48.0f };
+    const float4         lightColor{ 1.0f, 1.0f, 1.0f, 0.0f };
+    const float4         light{ 0.0f, -1.0f, 0.0f, 3.0f };
+    const CloudFarInputs first = CloudFarInputs::make( sky, lightColor, light, Duration{} );
+    sky._cloudVolume._z        = 0.1f;
+    const CloudFarInputs soon  = CloudFarInputs::make( sky, lightColor, light, Duration::fromSeconds( 1 ) ); // 10 m — 텍셀 폭(약 37 m) 안
+    SW_EXPECT_EQUAL( Memory::compare( &first, &soon, sizeof( CloudFarInputs ) ), 0 );
+    const CloudFarInputs later = CloudFarInputs::make( sky, lightColor, light, Duration::fromSeconds( 10 ) ); // 100 m
+    SW_EXPECT_TRUE( Memory::compare( &first, &later, sizeof( CloudFarInputs ) ) != 0 );
 }
 
 /** @brief [FrameViewResourcesTest] 모듈 확장 패스가 선언한 첨부도 같은 규칙이다 — 쓰는 첨부는 만들고, 읽는 첨부의 쓰는 패스(읽는 쪽이 없어 빠지던 장면 깊이 사본)는 돈다. */

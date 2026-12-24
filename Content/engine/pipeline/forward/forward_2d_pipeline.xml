@@ -48,6 +48,7 @@
 		<RenderGraphPassDesc _name="SkyViewLUT" _op="Remove" />
 		<RenderGraphPassDesc _name="SkyAerialPerspective" _op="Remove" />
 		<RenderGraphPassDesc _name="CloudShadow" _op="Remove" />
+		<RenderGraphPassDesc _name="CloudFarBake" _op="Remove" />
 		<RenderGraphPassDesc _name="HighlightOccluded" _op="Remove" />
 		<RenderGraphPassDesc _name="HighlightOccludedMask" _op="Remove" />
 		<RenderGraphPassDesc _name="HighlightOutline" _op="Remove" />

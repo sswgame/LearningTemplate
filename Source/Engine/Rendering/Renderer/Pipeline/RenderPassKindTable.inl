@@ -474,8 +474,17 @@ namespace sw
                 Row( RenderPassKind::VolumetricClouds )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderVolumetricClouds )
-                    .contract( makeContract( { Role::SceneDepth }, {} ) )
+                    // 먼 구름 맵(CloudFarBake 출력)은 원본 역할로 읽는다. 구름 패스 둘만 읽어 엔진 칸을 따로 두지 않는다.
+                    .contract( makeContract( { Role::SceneDepth }, { Role::SourceColor } ) )
                     .historyRole( Role::GBufferAlbedo )
+                    .flags( Flag::kGenericFullscreen | Flag::kCullWhenUnconsumed ),
+                // 입력 없이 구름 상수로 굽는다. 값(`CloudFarInputs`)이 그대로면 남은 맵을 읽힌다.
+                Row( RenderPassKind::CloudFarBake )
+                    .scope( Scope::View )
+                    .shader( &EngineDefaultAssets::_shaderVolumetricClouds )
+                    .passDefine( kPassCloudFarBakeDefine )
+                    .contract( makeContract( {}, {} ) )
+                    .cacheInputs( RenderPassCacheInputs::CloudLayer )
                     .flags( Flag::kGenericFullscreen | Flag::kCullWhenUnconsumed ),
                 // 대기 LUT 넷은 하늘 셰이더의 퍼뮤테이션이고 고정 크기 첨부에 쓰는 일반 풀스크린 패스다. 컴퓨트가 아닌 까닭: 텍셀마다 따로 적분해 그룹 공유가 얻을 것이 없고,
                 // 에뮬 백엔드(DX11 · GL)의 컴퓨트는 샘플 텍스처를 읽지 못해 앞 LUT 를 읽는 셋이 돌 수 없다. 픽셀 패스는 다섯 백엔드 · 웹에서 같은 길이다.
