@@ -552,15 +552,12 @@ namespace sw
                     ally._health.respawn();
                 continue;
             }
-            const float2 move = ( arrStand[index % SW_COUNT_OF( arrStand )] - ally._position ).normalizeOr( float2::Zero, Internal::kArriveDistance );
-            ally._position    = Internal::clampToArena( ally._position + move * ( rules._hunterSpeed * frameTime.count() ) );
-            (void)ally._attack.update( frameTime );
+            const float2 move   = ( arrStand[index % SW_COUNT_OF( arrStand )] - ally._position ).normalizeOr( float2::Zero, Internal::kArriveDistance );
+            ally._position      = Internal::clampToArena( ally._position + move * ( rules._hunterSpeed * frameTime.count() ) );
             const bool bHold    = _mood == BeastHuntMood::Sleep || _mood == BeastHuntMood::TurfWar;
             const bool bInReach = float2::getDistance( ally._position, _quarryPosition ) <= Internal::kAllyStand + Internal::kQuarryRadius;
-            const bool bWait    = bHold || ally._attack.isActive();
-            if ( bWait || bInReach == false )
+            if ( ally._attack.updateRepeat( frameTime, rules._allyInterval, bHold == false && bInReach ) == false )
                 continue;
-            ally._attack.start( rules._allyInterval );
             strikeQuarry( rules._allyDamage, 0.0f, findZone( ally._position ), StrikeKind::Blunt, false );
             if ( _stage != BeastHuntStage::Hunt )
                 return;

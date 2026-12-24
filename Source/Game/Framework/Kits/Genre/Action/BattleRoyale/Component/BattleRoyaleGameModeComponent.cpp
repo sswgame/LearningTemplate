@@ -391,12 +391,8 @@ namespace sw
         using Internal          = BattleRoyaleGameModeComponentInternal;
         Person&      entry      = _listPerson[static_cast<size_t>( person )];
         const float2 position   = requireMatch().findPlayer( person )->_position;
-        (void)entry._routeHold.update( step ); // 끝났는지는 바로 아래에서 본다
-        if ( entry._routeHold.isActive() == false )
-        {
+        if ( entry._routeHold.updateRepeat( step, _botRouteInterval, true ) )
             _terrain.findRoute( position, goal, entry._listRoute );
-            entry._routeHold.start( _botRouteInterval );
-        }
         while ( entry._listRoute.size() > 1 && float2::getDistance( position, entry._listRoute.front() ) <= Internal::kRouteReach )
         {
             entry._listRoute.erase( entry._listRoute.begin() );
@@ -836,13 +832,14 @@ namespace sw
 
     void BattleRoyaleGameModeComponent::updateMatch( GameSeconds frameTime )
     {
-        const int32 stepCount = _timer.consume( frameTime );
-        for ( int32 step = 0; step < stepCount && _phase != BattleRoyalePhase::Ended; ++step )
+        for ( const StepSeconds stepTime : _timer.consume( frameTime ) )
         {
+            if ( _phase == BattleRoyalePhase::Ended )
+                break;
             if ( _phase == BattleRoyalePhase::Drop )
-                stepDrop( _timer.getStep() );
+                stepDrop( stepTime );
             else
-                stepBattle( _timer.getStep() );
+                stepBattle( stepTime );
             settle();
         }
     }

@@ -937,7 +937,7 @@ namespace sw
         applyPendingSimulationState();
         sweepContinuousColliders2D();
 
-        const uint32  stepCount = static_cast<uint32>( _stepTimer.consume( frameTime ) );
+        const uint32  stepCount = static_cast<uint32>( _stepTimer.consume( frameTime ).getCount() );
         const float32 fixedStep = _stepTimer.getStep().count();
         for ( uint32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {

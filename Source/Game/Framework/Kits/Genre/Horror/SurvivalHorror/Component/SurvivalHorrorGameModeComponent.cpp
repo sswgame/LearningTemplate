@@ -311,9 +311,8 @@ namespace sw
 
     void SurvivalHorrorGameModeComponent::updateEncounter( GameSeconds frameTime )
     {
-        if ( _turn.update( frameTime ) == false )
+        if ( _turn.updateRepeat( frameTime, _turnDuration, true ) == false )
             return;
-        _turn.restart( _turnDuration );
         const SurvivalHorrorTurnResult turn = _encounter.playNextTurn();
         requireSession().applyDamage( static_cast<float32>( turn._healthLoss ) * _damagePerPoint );
         if ( turn._healthLoss > 0 )

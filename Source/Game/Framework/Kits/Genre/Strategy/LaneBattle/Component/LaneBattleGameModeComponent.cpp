@@ -122,7 +122,7 @@ namespace sw
     {
         // 자동 플레이는 판 도중에도 켜고 끈다. 꺼진 동안 밴픽 차례는 그 자리의 것이라 봇이 대신하지 않는다.
         (void)applyPlayerBot(); // 끝난 판만 거절하고 그때는 이 함수가 오지 않는다
-        const int32 stepCount = _timer.consume( frameTime );
+        const int32 stepCount = _timer.consume( frameTime ).getCount();
         for ( int32 step = 0; step < stepCount; ++step )
         {
             _match.step();

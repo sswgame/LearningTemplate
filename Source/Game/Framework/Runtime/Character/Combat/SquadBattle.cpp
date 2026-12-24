@@ -65,11 +65,8 @@ namespace sw
         }
         if ( _result != SquadResult::Ongoing )
             return;
-        if ( _attack.update( frameTime ) )
-        {
+        if ( _attack.updateRepeat( frameTime, setup._bossAttackInterval, true ) )
             attackSquad( setup );
-            _attack.start( setup._bossAttackInterval );
-        }
     }
 
     void SquadBattle::updateMember( const SquadSetup& setup, const ElementChart* pChart, int32 member, bool bFire, GameSeconds frameTime )

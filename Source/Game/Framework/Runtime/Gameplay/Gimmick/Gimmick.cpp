@@ -445,7 +445,7 @@ namespace sw
     {
         if ( isBuilt() == false )
             return 0;
-        const int32 stepCount = _timer.consume( frameTime );
+        const int32 stepCount = _timer.consume( frameTime ).getCount();
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             step();
@@ -455,7 +455,7 @@ namespace sw
 
     int32 Gimmick::consumeTime( GameSeconds frameTime )
     {
-        return isBuilt() ? _timer.consume( frameTime ) : 0;
+        return isBuilt() ? _timer.consume( frameTime ).getCount() : 0;
     }
 
     void Gimmick::resetToInitial()

@@ -1082,12 +1082,8 @@ namespace sw::editor
             bAnyActive = bAnyActive || bActive;
         }
         EditorAutomationMarks::record( "charactereditor.body.actionTest" );
-        (void)_bodyStepTimer.update( RealSeconds{ ImGui::GetIO().DeltaTime } ); // 남았는지는 아래 isActive 로 본다
-        if ( bAnyActive && _bodyStepTimer.isActive() == false )
-        {
+        if ( _bodyStepTimer.updateRepeat( RealSeconds{ ImGui::GetIO().DeltaTime }, BodyCustomizationViewModel::kPreviewStepSeconds, bAnyActive ) )
             postBodyPreview( { PreviewAction::Step, {}, SW_FALSE } );
-            _bodyStepTimer.start( BodyCustomizationViewModel::kPreviewStepSeconds );
-        }
         if ( const EditorTableScope table = EditorWidgets::beginTable( "##BodyDynamicsValues", 2, ImGuiTableFlags_SizingStretchProp ) )
         {
             const auto drawValue = []( const utf8* pLabel, float32 value )

@@ -174,10 +174,8 @@ namespace sw
             _move               = float2{ MathUtil::cos( angle ), MathUtil::sin( angle ) };
             return;
         }
-        if ( _autoPlayTimer.update( frameTime ) == false )
-            return;
-        _autoPlayTimer.start( _autoPlayInterval );
-        (void)_run.choose( *_pCatalog, _rules, 0 );
+        if ( _autoPlayTimer.updateRepeat( frameTime, _autoPlayInterval, true ) )
+            (void)_run.choose( *_pCatalog, _rules, 0 );
     }
 
     void SurvivorsGameModeComponent::updateMatch( GameSeconds frameTime )

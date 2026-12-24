@@ -38,6 +38,8 @@
 | --- | --- | --- | --- |
 | 지역 시각을 글로(파일 · 폴더 이름 `yyyyMMdd-HHmmss`, 로그 줄 · 보고 `yyyy-MM-dd HH:mm:ss`) | `LocalCalendarTime::writeFileNameText` · `writeDisplayText`(받는 배열 형식이 길이를 정한다, 칸마다 0 채움) | Core/Time/WallClock.h | 쓰는 곳마다 `"%04d%02d%02d-%02d%02d%02d"` 서식 사본, 0 을 채우지 않는 `"%#-%#-%# %#:%#:%#"`(글자 차례가 시간 차례와 어긋난다) |
 | 게임 시간 쿨다운 · 지속 · 반복 간격 · 진행률 | `Countdown`(= `CountdownT<GameClockTag>`), 진행률은 `getProgress( 정의의 전체 길이 )` | Core/Time/Countdown.h | 맨 `float += dt` · `x -= dt` 손 루프, 전체 길이를 상태에 다시 적고 `getRemaining() / total` 을 손으로 쓰기 |
+| 조건이 맞는 동안 간격마다 한 번(자동 발사 · 회복 · 자동 플레이 걸음) | `Countdown::updateRepeat( delta, interval, bWant )`(끝나면 true 를 내고 늦은 만큼을 다음 간격에 잇는다). 간격을 끝난 뒤에 뽑거나 일이 성공했을 때만 다시 거는 자리는 `update` · `restart` 를 따로 부른다 | Core/Time/Countdown.h | `update` → `isFinished` → `start( 간격 )` 손 반복(늦음을 버려 빈도가 프레임률에 매인다) |
+| 고정 스텝 시뮬레이션 돌기 | `for ( const StepSeconds stepTime : _timer.consume( frameTime ) )`(`FixedStepRange`, 수만 쓰면 `getCount()`) | Core/Time/FixedStepTimer.h | 스텝 수를 받아 도는 번호 `for` 와 안에서 다시 읽는 스텝 길이 |
 | 판 경과 · "N 걸음 전" · 마지막으로 받은 걸음 | `StepCount<TTag>`(uint64 걸음 수, 초는 `getElapsed( step )`, 쿨다운 · 만료는 `getElapsedSince( 그 걸음, step )`), "아직 없음" 은 `optional<StepCount<TTag>>`(상태 코덱 `StateIO::value( optional<T>& )`) | Core/Time/StepCount.h | 맨 `float32 _time += dt` · `rebase` · `-1e9` 같은 "아직 없음" 마법값 |
 | 실제 시간 간격(입력 · UI) | `RealCountdown`(= `CountdownT<RealClockTag>`) | Core/Time/Countdown.h | `Countdown` 에 실제 시간을 넣기 |
 | 프레임 관찰자(훅)가 받는 이번 프레임 시간 | `EngineFrameContext::_deltaTime`(`GameSeconds`) · `_unscaledDeltaTime`(`RealSeconds`) | Engine/Base/EngineFrameHooks.h | 맨 `float32` 시간 칸, 훅 안에서 `GameTimeScaleSubsystem` 을 다시 읽기 |

@@ -112,10 +112,9 @@ namespace sw
         const float32 deltaTime = frameTime.count();
         if ( _pTrack == nullptr || deltaTime <= 0.0f )
             return;
-        const int32 stepCount = _stepTimer.consume( frameTime );
-        for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
+        for ( const StepSeconds stepTime : _stepTimer.consume( frameTime ) )
         {
-            integrate( _stepTimer.getStep() );
+            integrate( stepTime );
         }
     }
 

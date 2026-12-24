@@ -495,13 +495,11 @@ namespace sw
         // 방어하는 갑판이 어느 쪽이든 아군과 적의 목록만 바뀐다.
         vector<SeaFighter>& listAlly = isRaided() ? player._listCrew : _listBoarder;
         vector<SeaFighter>& listFoe  = isRaided() ? _listBoarder : enemy._listCrew;
-        (void)_strikeCooldown.update( GameSeconds{ deltaTime } ); // 끝난 걸음인지는 아래 isActive 로 본다
-        if ( orders._bAttack == SW_TRUE && _strikeCooldown.isActive() == false )
+        if ( _strikeCooldown.updateRepeat( GameSeconds{ deltaTime }, kStrikeTime, orders._bAttack == SW_TRUE ) )
         {
             const int32 foe = Internal::findNearest( listFoe, _player._deck );
             if ( foe >= 0 && float2::getDistance( _player._deck, listFoe[foe]._deck ) <= kMeleeRange + Internal::kStrikeReach )
                 (void)DepletingValue::take( listFoe[foe]._health, kPlayerStrike ); // 쓰러진 사람은 아래에서 뺀다
-            _strikeCooldown.start( kStrikeTime );
         }
         const float32 stepLength = kWalkSpeed * Internal::kBoarderSpeedRatio * deltaTime;
         for ( SeaFighter& ally : listAlly )

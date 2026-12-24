@@ -186,12 +186,8 @@ namespace sw
         }
         // 도망 방향 바꾸기는 흡입이 이 타이머를 가지고 있다(update 는 흡입 중인 유령을 건너뛴다).
         GhostInstance* pStill = findGhostMutable( ghostID );
-        pStill->_timer.update( frameTime );
-        if ( pStill->_timer.isActive() == false )
-        {
-            pStill->_timer.restart( pStill->_pDef->_fleeInterval );
+        if ( pStill->_timer.updateRepeat( frameTime, pStill->_pDef->_fleeInterval, true ) )
             chooseFleeDirection( *pStill );
-        }
         return result;
     }
 

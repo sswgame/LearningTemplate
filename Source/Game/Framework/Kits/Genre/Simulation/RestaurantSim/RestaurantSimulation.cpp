@@ -198,7 +198,7 @@ namespace sw
     void RestaurantSimulation::update( GameSeconds frameTime, float32 minutesPerSecond )
     {
         constexpr int32 kMaxStepsPerFrame = static_cast<int32>( constant::time::kMinutesPerDay / kStepMinutes ); // 한 프레임에 하루까지
-        const int32     stepCount         = _stepTimer.consumeScaled( frameTime, minutesPerSecond, kMaxStepsPerFrame );
+        const int32     stepCount         = _stepTimer.consumeScaled( frameTime, minutesPerSecond, kMaxStepsPerFrame ).getCount();
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             stepFixed();

@@ -572,7 +572,7 @@ namespace sw
         _body.update( _map, _terrain, input, worldTime );
         if ( _combat.has_value() )
         {
-            const int32 stepCount = _combatTimer.consume( worldTime );
+            const int32 stepCount = _combatTimer.consume( worldTime ).getCount();
             for ( int32 step = 0; step < stepCount; ++step )
             {
                 stepCombat();

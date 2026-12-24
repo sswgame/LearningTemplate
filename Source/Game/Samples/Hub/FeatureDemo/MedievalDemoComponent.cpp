@@ -168,7 +168,7 @@ namespace sw
             _pendingButtons = static_cast<uint16>( _pendingButtons | MedievalDemoComponentInternal::kPunchButton );
         if ( isPressed( s_heavyButton ) && bHasStamina )
             _pendingButtons = static_cast<uint16>( _pendingButtons | MedievalDemoComponentInternal::kHeavyButton );
-        const int32 stepCount = _moveTimer.consume( frameTime );
+        const int32 stepCount = _moveTimer.consume( frameTime ).getCount();
         for ( int32 step = 0; step < stepCount; ++step )
         {
             InputFrame frame;

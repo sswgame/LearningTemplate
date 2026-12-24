@@ -370,7 +370,7 @@ namespace sw
 
     int32 ElementGrid::update( GameSeconds frameTime )
     {
-        const int32 stepCount = _timer.consume( frameTime );
+        const int32 stepCount = _timer.consume( frameTime ).getCount();
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             step();

@@ -27,11 +27,7 @@ namespace sw
 
     bool FogOfWar::updateRepaintTimer( GameSeconds frameTime, Duration interval )
     {
-        _repaintTimer.update( frameTime );
-        if ( _repaintTimer.isActive() )
-            return false;
-        _repaintTimer.start( interval );
-        return true;
+        return _repaintTimer.updateRepeat( frameTime, interval, true );
     }
 
     void FogOfWar::beginRepaint()
