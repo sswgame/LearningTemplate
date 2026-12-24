@@ -94,6 +94,8 @@ namespace sw
         /** @brief 끝난 전투를 판에 넘기고, 판이 끝났으면 결과를 보이기 시작합니다. */
         void settle();
         void stepAutoPlay();
+        /** @brief 카드의 표시 이름입니다. */
+        string findCardName( const hashed_string& cardID ) const;
 
     private:
         PROPERTY( Category = "Run", DisplayName = "Run", Required, Tooltip = "Run id in the catalog" )
