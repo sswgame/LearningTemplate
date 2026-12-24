@@ -7,6 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
@@ -69,7 +70,8 @@ namespace sw
         GuildJoin,
         GuildTurnIn,
         OpenBox,
-        Transfer
+        Transfer,
+        MoveCargo
     };
 
     /** @brief 시연 명령 하나입니다. 인자의 뜻은 종류마다 다릅니다(`CommerceDemoComponent` 의 개발 명령). */
@@ -116,6 +118,8 @@ namespace sw
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool claimParcel( const hashed_string& place, int32 parcelID );
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool acceptJob();
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool damageCargo( int32 percent );
+        /** @brief 화물을 지는 동료를 움직입니다(`DeliveryMovement`: 0 멈춤 · 1 걷기 · 2 달리기). */
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool moveCargo( int32 movement );
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool completeJob( const hashed_string& place );
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool listStall( int32 bagSlot, int32 count, int32 price );
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool collectStall();
@@ -190,6 +194,8 @@ namespace sw
         int64 getNPCGold() const { return _npcWallet.getBalance( _currency ); }
         FUNCTION( Watch = "Commerce.CargoPercent", Tooltip = "Condition of the carried cargo (0 without a job)" )
         int32 getCargoPercent() const;
+        FUNCTION( Watch = "Commerce.CargoProgress", Tooltip = "Route covered by the cargo carrier in percent" )
+        int32 getCargoProgress() const;
         FUNCTION( Watch = "Commerce.LastResult", Tooltip = "Result name of the last commerce command" )
         string describeLastResult() const { return string( _lastResult.view() ); }
 
@@ -221,6 +227,8 @@ namespace sw
         void addCommandRow( string label, CommerceOp op, const hashed_string& name, int32 first, int32 second, int32 third );
         /** @brief 진열대 · 종이가방 · 화물 메시의 보임을 재고 · 의뢰에 맞춥니다. */
         void refreshShelves();
+        /** @brief 화물 · 짐 나르는 동료 메시를 간 거리만큼 옮깁니다. */
+        void placeCargo();
 
         template <typename TResult>
         void setResult( TResult result )
@@ -273,6 +281,18 @@ namespace sw
         int32 _jobReward{ 0 };
         PROPERTY( Category = "Job", DisplayName = "Days Limit", Min = 1 )
         int32 _jobDays{ 1 };
+        PROPERTY( Category = "Job", DisplayName = "Distance", Min = 0 )
+        float32 _jobDistance{ 0.0f };
+        PROPERTY( Category = "Job", DisplayName = "Walk Speed", Min = 0 )
+        float32 _jobWalkSpeed{ 2.0f };
+        PROPERTY( Category = "Job", DisplayName = "Run Speed", Min = 0 )
+        float32 _jobRunSpeed{ 4.0f };
+        PROPERTY( Category = "Job", DisplayName = "Run Impact Per Meter", Min = 0 )
+        float32 _jobRunImpact{ 0.0f };
+        PROPERTY( Category = "Job", DisplayName = "Cargo Start", Tooltip = "Cargo position when the job is taken" )
+        float3 _cargoStart{};
+        PROPERTY( Category = "Job", DisplayName = "Cargo End", Tooltip = "Cargo position on arrival" )
+        float3 _cargoEnd{};
         PROPERTY( Category = "Stall", DisplayName = "Max Listings", Min = 1 )
         int32 _maxListings{ 1 };
         PROPERTY( Category = "Stall", DisplayName = "Commission Percent", Min = 0, Max = 100 )

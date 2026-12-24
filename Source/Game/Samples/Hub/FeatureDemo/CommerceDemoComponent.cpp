@@ -56,7 +56,9 @@ namespace sw
             static constexpr int32       kMaxNameBytes       = 64;
             static constexpr float32     kPercent            = 100.0f;
             static constexpr const utf8* kPaperBagName       = "PaperBag";
-            static constexpr const utf8* kCargoName          = "CargoCrate"; ///< 동료가 지는 배달 화물
+            static constexpr const utf8* kCargoName          = "CargoCrate";   ///< 동료가 지는 배달 화물
+            static constexpr const utf8* kCarrierName        = "CargoCarrier"; ///< 화물을 지는 동료
+            static constexpr float32     kCrateAboveCarrier  = 0.4f;           ///< 화물 상자가 동료 몸통 위에 얹힌 높이
             static constexpr const utf8* kShopPanel          = "Shop";
             static constexpr const utf8* kStoragePanel       = "Storage";
             static constexpr const utf8* kPostPanel          = "Post";
@@ -284,6 +286,11 @@ namespace sw
             line.clear();
             line.appendFormat( "Cargo %# percent on carrier   days left %#   to %#", getCargoPercent(), _contract.getDaysLeft(), _contract.getJob()._destination.c_str() );
             addCommandRow( string( line.view() ), CommerceOp::CompleteJob, _counterPlace, 0, 0, 0 );
+            line.clear();
+            line.appendFormat( "Walk the carrier   route %# percent", getCargoProgress() );
+            addCommandRow( string( line.view() ), CommerceOp::MoveCargo, hashed_string{}, static_cast<int32>( DeliveryMovement::Walk ), 0, 0 );
+            addCommandRow( "Run the carrier (damages cargo)", CommerceOp::MoveCargo, hashed_string{}, static_cast<int32>( DeliveryMovement::Run ), 0, 0 );
+            addCommandRow( "Stop the carrier", CommerceOp::MoveCargo, hashed_string{}, static_cast<int32>( DeliveryMovement::Stop ), 0, 0 );
         }
         else
         {
@@ -610,7 +617,19 @@ namespace sw
                 job._currency    = _currency;
                 job._reward      = _jobReward;
                 job._daysLimit   = _jobDays;
+                job._distance    = _jobDistance;
+                job._walkSpeed   = _jobWalkSpeed;
+                job._runSpeed    = _jobRunSpeed;
+                job._runImpact   = _jobRunImpact;
                 setResult( _contract.accept( job ) );
+                break;
+            }
+            case CommerceOp::MoveCargo:
+            {
+                const bool bValid = _contract.isActive() && 0 <= command._first && command._first < static_cast<int32>( DeliveryMovement::Count );
+                if ( bValid )
+                    _contract.setMovement( static_cast<DeliveryMovement>( command._first ) );
+                _lastResult = hashed_string( bValid ? "Ok" : "Refused" );
                 break;
             }
             case CommerceOp::DamageCargo:
@@ -753,6 +772,7 @@ namespace sw
             case CommerceOp::AuctionCancel:
             case CommerceOp::GuildJoin:
             case CommerceOp::Transfer:
+            case CommerceOp::MoveCargo:
             {
                 break; // 가방이 필요 없는 명령은 `run` 이 처리한다
             }
@@ -832,6 +852,11 @@ namespace sw
     bool CommerceDemoComponent::damageCargo( int32 percent )
     {
         return submit( CommerceOp::DamageCargo, hashed_string{}, percent, 0, 0 );
+    }
+
+    bool CommerceDemoComponent::moveCargo( int32 movement )
+    {
+        return submit( CommerceOp::MoveCargo, hashed_string{}, movement, 0, 0 );
     }
 
     bool CommerceDemoComponent::completeJob( const hashed_string& place )
@@ -952,8 +977,39 @@ namespace sw
         _bShelvesDirty = SW_TRUE;
     }
 
-    void CommerceDemoComponent::updateGame( GameSeconds /*frameTime*/ )
+    int32 CommerceDemoComponent::getCargoProgress() const
     {
+        return static_cast<int32>( _contract.getProgress() * CommerceDemoInternal::kPercent );
+    }
+
+    void CommerceDemoComponent::placeCargo()
+    {
+        GameObjectManager* const pManager = findMutableManager();
+        if ( pManager == nullptr )
+            return;
+        const float32 progress = _contract.getProgress();
+        const float3  crate    = _cargoStart + ( _cargoEnd - _cargoStart ) * progress;
+        for ( const utf8* const name : { CommerceDemoInternal::kCargoName, CommerceDemoInternal::kCarrierName } )
+        {
+            GameObject* const    pObject = pManager->findGameObjectByName( hashed_string( name ) );
+            MeshComponent* const pMesh   = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
+            if ( pMesh == nullptr )
+                continue;
+            const bool bCarrier = name == CommerceDemoInternal::kCarrierName;
+            pMesh->setLocalPosition( bCarrier ? float3( crate._x, crate._y - CommerceDemoInternal::kCrateAboveCarrier, crate._z ) : crate );
+            pMesh->setVisible( _contract.isActive() );
+        }
+    }
+
+    void CommerceDemoComponent::updateGame( GameSeconds frameTime )
+    {
+        // 화물을 지는 동료는 게임 시간으로 걷는다. 빠르기만 명령이라 재생은 같은 시간으로 같은 길을 간다
+        const bool bCarrying = _contract.isActive() && _contract.getMovement() != DeliveryMovement::Stop;
+        if ( bCarrying )
+        {
+            _contract.advance( frameTime.count() );
+            placeCargo();
+        }
         // 시계에서 온 날 넘김은 명령 입구를 지나지 않는다 — 재생의 시계가 같은 날을 다시 낸다
         const GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
         if ( pState != nullptr )
@@ -990,10 +1046,7 @@ namespace sw
                 pMesh->setVisible( displayed < 0 || index < displayed ); // 무한 재고(-1)는 늘 찬 진열이다
             }
         }
-        GameObject* const    pCargo     = pManager->findGameObjectByName( hashed_string( CommerceDemoInternal::kCargoName ) );
-        MeshComponent* const pCargoMesh = pCargo != nullptr ? pCargo->getComponent<MeshComponent>() : nullptr;
-        if ( pCargoMesh != nullptr )
-            pCargoMesh->setVisible( _contract.isActive() );
+        placeCargo();
         GameObject* const    pBagObject = pManager->findGameObjectByName( hashed_string( CommerceDemoInternal::kPaperBagName ) );
         MeshComponent* const pBagMesh   = pBagObject != nullptr ? pBagObject->getComponent<MeshComponent>() : nullptr;
         if ( pBagMesh != nullptr )

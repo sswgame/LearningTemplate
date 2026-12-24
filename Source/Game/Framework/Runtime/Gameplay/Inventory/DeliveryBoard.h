@@ -101,6 +101,16 @@ namespace sw
         int32                  _nextID;
     };
 
+    /** @brief 화물을 지고 가는 빠르기입니다. 달리면 화물이 상합니다. */
+    ENUM()
+    enum class DeliveryMovement : uint8
+    {
+        Stop = 0,
+        Walk,
+        Run,
+        Count
+    };
+
     /** @brief 배달 의뢰 하나의 조건입니다. */
     struct DeliveryJobDef
     {
@@ -109,6 +119,10 @@ namespace sw
         int64         _reward{ 0 };
         int32         _daysLimit{ 1 };
         float32       _fragility{ 1.0f }; ///< 충격 1 이 화물 상태를 깎는 비율
+        float32       _distance{ 0.0f };  ///< 도착지까지 거리(m). 0 이면 맡는 즉시 도착해 있다
+        float32       _walkSpeed{ 0.0f }; ///< 걷는 속도(m/s)
+        float32       _runSpeed{ 0.0f };  ///< 달리는 속도(m/s)
+        float32       _runImpact{ 0.0f }; ///< 달릴 때 1 m 마다 화물이 받는 충격
     };
 
     /**
@@ -118,29 +132,38 @@ namespace sw
     class SW_GAME_API DeliveryContract
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "DLVJ" };
+        static constexpr FormatDesc kStateFormat{ "DLVJ", 1 };
 
         DeliveryContract();
 
         DeliveryResult accept( const DeliveryJobDef& job );
         /** @brief 화물이 받은 충격입니다(부딪힘 · 떨어짐). 음수 · 유한하지 않은 값은 버립니다. */
         void damage( float32 impact );
+        /** @brief 화물을 지는 쪽(동료 · 탈것)의 빠르기를 정합니다. 의뢰가 없으면 아무것도 하지 않습니다. */
+        void setMovement( DeliveryMovement movement );
+        /** @brief @p seconds 만큼 나아갑니다. 달리면 간 거리만큼 화물이 상하고, 다 상한 화물은 멈춥니다. */
+        void advance( float32 seconds );
         /** @brief 하루를 넘깁니다. 기한이 지나면 다음 `complete` 가 `Expired` 입니다. */
         void advanceDay();
-        /** @brief @p place 에 넘깁니다. 성공 · 기한 지남 · 다 상함은 의뢰를 끝내고, `NotHere` 는 남깁니다. @p outPaid 는 성공했을 때 낸 보수입니다. */
+        /** @brief @p place 에 넘깁니다. 성공 · 기한 지남 · 다 상함은 의뢰를 끝내고, `NotHere` · 가는 중(`InTransit`)은 남깁니다. @p outPaid 는 성공했을 때 낸 보수입니다. */
         DeliveryResult complete( const hashed_string& place, Wallet& wallet, int64& outPaid );
 
         bool                  isActive() const { return _bActive == SW_TRUE; }
         float32               getCondition() const { return _condition; }
         int32                 getDaysLeft() const { return _daysLeft; }
         const DeliveryJobDef& getJob() const { return _job; }
+        DeliveryMovement      getMovement() const { return _movement; }
+        /** @brief 간 거리의 비율(0 ~ 1)입니다. 의뢰가 없으면 0 입니다. */
+        float32 getProgress() const;
 
         SW_DECLARE_STATE_IO();
 
     private:
-        DeliveryJobDef _job;
-        float32        _condition;
-        int32          _daysLeft;
-        uint8          _bActive;
+        DeliveryJobDef   _job;
+        float32          _condition;
+        float32          _travelled;
+        int32            _daysLeft;
+        DeliveryMovement _movement;
+        uint8            _bActive;
     };
 } // namespace sw

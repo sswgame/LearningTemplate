@@ -391,6 +391,34 @@ SW_TEST_CASE( CommerceTest, JobPaysByCargoConditionAndExpires )
     SW_EXPECT_EQUAL( 115, fixture._wallet.getBalance( CommerceFixture::gold() ) );
 }
 
+SW_TEST_CASE( CommerceTest, JobCargoTravelsAndRunningDamagesIt )
+{
+    CommerceFixture    fixture;
+    sw::DeliveryJobDef job{};
+    job._destination = CommerceFixture::name( "Harbor" );
+    job._currency    = CommerceFixture::gold();
+    job._reward      = 20;
+    job._distance    = 8.0f;
+    job._walkSpeed   = 2.0f;
+    job._runSpeed    = 4.0f;
+    job._runImpact   = 0.125f;
+    sw::DeliveryContract contract;
+    int64                paid = 0;
+
+    SW_EXPECT_TRUE( contract.accept( job ) == sw::DeliveryResult::Ok );
+    contract.advance( 1.0f ); // 멈춰 있으면 가지 않는다
+    SW_EXPECT_TRUE( contract.complete( job._destination, fixture._wallet, paid ) == sw::DeliveryResult::InTransit );
+    contract.setMovement( sw::DeliveryMovement::Walk );
+    contract.advance( 2.0f ); // 4 m, 화물은 그대로다
+    SW_EXPECT_NEAR( 0.5f, contract.getProgress(), 1e-4f );
+    SW_EXPECT_NEAR( 1.0f, contract.getCondition(), 1e-4f );
+    contract.setMovement( sw::DeliveryMovement::Run );
+    contract.advance( 5.0f ); // 남은 4 m 만 간다: 4 × 0.125 = 0.5 가 깎인다
+    SW_EXPECT_NEAR( 0.5f, contract.getCondition(), 1e-4f );
+    SW_EXPECT_TRUE( contract.complete( job._destination, fixture._wallet, paid ) == sw::DeliveryResult::Ok );
+    SW_EXPECT_EQUAL( 10, paid );
+}
+
 SW_TEST_CASE( CommerceTest, StallSellsAtValueAndExpiresOverpriced )
 {
     CommerceFixture fixture;
