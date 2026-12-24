@@ -1,8 +1,8 @@
 /**
  * @file HideSeekNetSessionComponent.h
  * @brief 숨바꼭질의 서버 권위 여러 사람 플레이입니다. 같은 오브젝트의 `HideSeekComponent` 한 판을 복제합니다.
- * @details 참가자 차례(오브젝트 번호 차례)가 자리 번호입니다. 서버는 원격 입력을 `RemoteControllerComponent` 로 폰에 넣고, 클라이언트는 자기 자리의 폰을 조종하며
- *          판 규칙을 돌리지 않고 받은 상태를 적용합니다. 사용자 맵 저장 · 불러오기는 서버의 로컬 저장소를 쓰므로 원격 입력에서 뺍니다.
+ * @details 처음 모은 참가자 차례(오브젝트 번호 차례)가 자리 번호이고, 판 도중에 반지름을 나가도 바뀌지 않습니다. 서버는 원격 입력을 `RemoteControllerComponent` 로 폰에 넣고, 클라이언트는 자기 자리의 폰을 조종하며
+ *          판 규칙을 돌리지 않고 받은 상태를 적용합니다. 한 번뿐인 버튼은 신뢰 행동 메시지로, 누르고 있는 버튼은 입력으로 보냅니다. 사용자 맵 저장 · 불러오기는 서버의 로컬 저장소를 쓰므로 원격 입력에서 뺍니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -37,20 +37,26 @@ namespace sw
 
     private:
         /** @brief 자리 @p seat 의 입력을 그 참가자 폰의 원격 조종자에 넣습니다. 사람이 없으면 조종자를 거둡니다. */
-        void driveRemoteSeat( GameObjectManager& manager, const HideSeekComponent& game, SeatSessionServer& server, int32 seat );
-        /** @brief 참가자 · 복제의 바탕색과 붓 자국 레코드를 냅니다. */
-        void publishPaint( GameObjectManager& manager, const HideSeekComponent& game, SeatSessionServer& server );
+        void driveRemoteSeat( GameObjectManager& manager, SeatSessionServer& server, int32 seat );
+        /** @brief 새로 보이는 참가자를 자리 명단 뒤에 붙입니다. 빼지 않습니다. */
+        void updateRoster( const HideSeekComponent& game );
+        /** @brief 자리 @p seat 의 참가자입니다. 없으면 nullptr 입니다. */
+        GameObject* findSeatPlayer( GameObjectManager& manager, size_t seat ) const;
+        /** @brief 참가자 · 복제의 붓칠과 놓은 소품 목록 레코드를 냅니다. */
+        void publishRecords( GameObjectManager& manager, const HideSeekComponent& game, SeatSessionServer& server );
         /** @brief 붓칠 레코드 키 @p key 가 가리키는 몸의 색 컴포넌트입니다. 아직 없으면 nullptr 입니다. */
-        PaintColorComponent* findPaintTarget( GameObjectManager& manager, const HideSeekComponent& game, uint32 key ) const;
+        PaintColorComponent* findPaintTarget( GameObjectManager& manager, uint32 key ) const;
         void                 applyState( GameObjectManager& manager, HideSeekComponent& game, const HideSeekNetState& state, int32 localSeat );
 
     private:
         PROPERTY( Category = "Network", DisplayName = "Seat Count", Min = 2, Max = 16 )
         int32 _seatCount{ 4 };
 
-        // 서버: 자리마다 앞에 본 버튼, 보낸 의도 번호, 조종자를 세운 연결 + 1(0 은 없음)입니다.
         PROPERTY( Transient )
-        vector<uint32> _listButtonMask{};
+        vector<uint64> _listRoster{}; ///< 자리 번호 → 참가자 오브젝트 번호
+        // 서버: 자리마다 받은 버튼 행동(비트), 보낸 의도 번호, 조종자를 세운 연결 + 1(0 은 없음)입니다.
+        PROPERTY( Transient )
+        vector<uint32> _listPendingButton{};
         PROPERTY( Transient )
         vector<uint32> _listIntentTick{};
         PROPERTY( Transient )
@@ -58,5 +64,7 @@ namespace sw
         // 클라이언트: 받은 붓칠 레코드입니다. 몸(복제)이 레코드보다 늦게 생길 수 있어 들고 있다가 겁니다.
         PROPERTY( Transient )
         vector<SeatRecord> _listPaintRecord{};
+        PROPERTY( Transient )
+        uint32 _inputTick{ 0 }; ///< 클라이언트: 행동을 보낸 마지막 조종 틱
     };
 } // namespace sw

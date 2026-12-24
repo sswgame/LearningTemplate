@@ -28,10 +28,12 @@ namespace sw
     {
         struct HideSeekNetSessionComponentInternal
         {
-            static constexpr uint32      kClonePerPlayerCount = 3;                             ///< 복제 레코드 키가 드는 참가자당 칸
-            static constexpr uint32      kCloneKeyBase        = HideSeekNetState::kMaxPlayers; ///< 키 0.. 은 참가자, 그 뒤는 복제
-            static constexpr float32     kLocalTolerance      = 0.5f;                          ///< 내 폰은 이보다 어긋날 때만 서버 자리로 옮긴다(m)
-            static constexpr float32     kOtherTolerance      = 0.05f;                         ///< 남의 폰(m)
+            static constexpr uint32 kClonePerPlayerCount = 3;                                                    ///< 복제 레코드 키가 드는 참가자당 칸
+            static constexpr uint32 kCloneKeyBase        = HideSeekNetState::kMaxPlayers;                        ///< 키 0.. 은 참가자, 그 뒤는 복제
+            static constexpr uint32 kPropKey             = kCloneKeyBase + kCloneKeyBase * kClonePerPlayerCount; ///< 놓은 소품 목록(`HideSeekUserMap`)
+            static_assert( kPropKey < SeatSessionMessage::kMaxRecordKeys );
+            static constexpr float32     kLocalTolerance      = 0.5f;  ///< 내 폰은 이보다 어긋날 때만 서버 자리로 옮긴다(m)
+            static constexpr float32     kOtherTolerance      = 0.05f; ///< 남의 폰(m)
             static constexpr const utf8* kArrHostOnlyButton[] = { "HS.SaveMap", "HS.LoadMap" };
 
             static bool isHostOnlyButton( const hashed_string& name )
@@ -110,25 +112,50 @@ namespace sw
         const HideSeekComponent* pGame = getOwner().getComponent<HideSeekComponent>();
         if ( pGame == nullptr )
             return;
-        _listButtonMask.resize( SeatSessionMessage::kMaxSeatCount, 0u );
+        updateRoster( *pGame );
+        _listPendingButton.resize( SeatSessionMessage::kMaxSeatCount, 0u );
         _listIntentTick.resize( SeatSessionMessage::kMaxSeatCount, 0u );
         _listConnectionKey.resize( SeatSessionMessage::kMaxSeatCount, 0 );
         const int32 seatCount = MathUtil::min( _seatCount, SeatSessionMessage::kMaxSeatCount );
+        for ( const SeatAction& action : server.takeActions() )
+        {
+            const bool bKnownSeat = kHostSeat < action._seat && action._seat < seatCount;
+            if ( bKnownSeat && action._action < static_cast<uint32>( ControlIntent::kButtonCount ) )
+                _listPendingButton[static_cast<size_t>( action._seat )] |= 1u << action._action;
+        }
+        // 접속한 사람이 있으면 호스트는 0 번 자리의 폰을 쥔다(원격 자리의 폰을 쥐고 있었어도 원격 조종자가 가져간다).
+        GameObject*    pHost     = server.getRemoteMask() != 0 ? findSeatPlayer( manager, kHostSeat ) : nullptr;
+        PawnComponent* pHostPawn = pHost != nullptr ? pHost->getComponent<PawnComponent>() : nullptr;
+        if ( pHostPawn != nullptr )
+            (void)ControlSystem::returnPawnToPlayer( manager, *pHostPawn, GameObjectHandle{} );
         for ( int32 seat = kHostSeat + 1; seat < seatCount; ++seat )
         {
-            driveRemoteSeat( manager, *pGame, server, seat );
+            driveRemoteSeat( manager, server, seat );
         }
-        // 행동 메시지는 이 게임이 쓰지 않는다(버튼이 입력에 실린다). 받은 것은 비운다.
-        (void)server.takeActions();
         if ( server.getRemoteMask() != 0 )
-            publishPaint( manager, *pGame, server );
+            publishRecords( manager, *pGame, server );
     }
 
-    void HideSeekNetSessionComponent::driveRemoteSeat( GameObjectManager& manager, const HideSeekComponent& game, SeatSessionServer& server, int32 seat )
+    void HideSeekNetSessionComponent::updateRoster( const HideSeekComponent& game )
+    {
+        for ( const GameObject* pPlayer : game._listPlayer )
+        {
+            const uint64 id = pPlayer->getObjectID();
+            if ( _listRoster.size() < HideSeekNetState::kMaxPlayers && VectorUtil::contains( _listRoster, id ) == false )
+                _listRoster.push_back( id );
+        }
+    }
+
+    GameObject* HideSeekNetSessionComponent::findSeatPlayer( GameObjectManager& manager, size_t seat ) const
+    {
+        return seat < _listRoster.size() ? manager.findGameObjectByID( _listRoster[seat] ) : nullptr;
+    }
+
+    void HideSeekNetSessionComponent::driveRemoteSeat( GameObjectManager& manager, SeatSessionServer& server, int32 seat )
     {
         using Internal                     = HideSeekNetSessionComponentInternal;
         const size_t          slot         = static_cast<size_t>( seat );
-        GameObject*           pPlayer      = slot < game._listPlayer.size() ? game._listPlayer[slot] : nullptr;
+        GameObject*           pPlayer      = findSeatPlayer( manager, slot );
         PawnComponent*        pPawn        = pPlayer != nullptr ? pPlayer->getComponent<PawnComponent>() : nullptr;
         const SeatInput*      pInput       = server.findInput( seat );
         const optional<int32> connectionID = server.findConnection( seat );
@@ -147,13 +174,14 @@ namespace sw
             _listConnectionKey[slot] = 0;
             return; // 새 조종자는 다음 프레임에 세운다(같은 이름의 오브젝트가 지워진 뒤)
         }
+        const uint32 pending     = _listPendingButton[slot];
+        _listPendingButton[slot] = 0; // 조종할 수 없는 자리의 행동은 버린다
         if ( bReady == false )
             return;
         if ( pRemote == nullptr )
         {
             pRemote                  = RemoteControllerComponent::spawnForConnection( manager, name, *connectionID, *pPawn );
             _listConnectionKey[slot] = key;
-            _listButtonMask[slot]    = 0;
         }
         if ( pRemote == nullptr )
             return;
@@ -166,26 +194,24 @@ namespace sw
         const int32                  count      = MathUtil::min( static_cast<int32>( listButton.size() ), ControlIntent::kButtonCount );
         for ( int32 button = 0; button < count; ++button )
         {
-            const uint32 bit      = 1u << button;
-            const bool   bPressed = ( pInput->_buttonMask & bit ) != 0;
-            if ( bPressed == false || Internal::isHostOnlyButton( listButton[static_cast<size_t>( button )] ) )
+            const uint32 bit = 1u << button;
+            if ( Internal::isHostOnlyButton( listButton[static_cast<size_t>( button )] ) )
                 continue;
-            intent.setButton( button, true );
-            if ( ( _listButtonMask[slot] & bit ) == 0 )
-                (void)intent.addTrigger( button, pInput->_yaw, pInput->_pitch, ControlViewTick::makePresent() ); // 누름이 6 개를 넘으면 나머지는 누름만 남는다
+            if ( ( pInput->_buttonMask & bit ) != 0 )
+                intent.setButton( button, true );
+            if ( ( pending & bit ) != 0 )
+                (void)intent.addTrigger( button, pInput->_yaw, pInput->_pitch, ControlViewTick::makePresent() ); // 한 프레임에 6 개를 넘는 행동은 버린다
         }
-        _listButtonMask[slot] = pInput->_buttonMask;
         pRemote->receiveIntent( ++_listIntentTick[slot], intent );
     }
 
-    void HideSeekNetSessionComponent::publishPaint( GameObjectManager& manager, const HideSeekComponent& game, SeatSessionServer& server )
+    void HideSeekNetSessionComponent::publishRecords( GameObjectManager& manager, const HideSeekComponent& game, SeatSessionServer& server )
     {
-        using Internal           = HideSeekNetSessionComponentInternal;
-        const size_t playerCount = MathUtil::min( game._listPlayer.size(), static_cast<size_t>( HideSeekNetState::kMaxPlayers ) );
-        const uint32 keyCount    = Internal::kCloneKeyBase + static_cast<uint32>( playerCount ) * Internal::kClonePerPlayerCount;
+        using Internal        = HideSeekNetSessionComponentInternal;
+        const uint32 keyCount = Internal::kCloneKeyBase + static_cast<uint32>( _listRoster.size() ) * Internal::kClonePerPlayerCount;
         for ( uint32 key = 0; key < keyCount; ++key )
         {
-            const PaintColorComponent* pPaint = findPaintTarget( manager, game, key );
+            const PaintColorComponent* pPaint = findPaintTarget( manager, key );
             if ( pPaint == nullptr )
                 continue;
             HideSeekNetPaint paint;
@@ -195,20 +221,38 @@ namespace sw
             if ( StateIO::writeBytes( paint, bytes ) )
                 server.publishRecord( key, bytes );
         }
+
+        const SceneComponent* pOrigin = getOwner().getPrimarySceneComponent();
+        if ( pOrigin == nullptr )
+            return;
+        HideSeekUserMap props;
+        for ( const uint64 propID : game._listPlaced )
+        {
+            const GameObject*          pProp  = manager.findGameObjectByID( propID );
+            const PaintColorComponent* pPaint = pProp != nullptr ? pProp->getComponent<PaintColorComponent>() : nullptr;
+            const SceneComponent*      pScene = pProp != nullptr ? pProp->getPrimarySceneComponent() : nullptr;
+            const bool                 bWhole = pPaint != nullptr && pScene != nullptr;
+            if ( bWhole == false || props._listProp.size() >= HideSeekUserMap::kMaxProps )
+                continue;
+            props._listProp.push_back( HideSeekUserMapProp{ pScene->getWorldPosition() - pOrigin->getWorldPosition(), pPaint->getBaseColor() } );
+        }
+        vector<uint8> bytes;
+        if ( StateIO::writeBytes( props, bytes ) )
+            server.publishRecord( Internal::kPropKey, bytes );
     }
 
-    PaintColorComponent* HideSeekNetSessionComponent::findPaintTarget( GameObjectManager& manager, const HideSeekComponent& game, uint32 key ) const
+    PaintColorComponent* HideSeekNetSessionComponent::findPaintTarget( GameObjectManager& manager, uint32 key ) const
     {
         using Internal = HideSeekNetSessionComponentInternal;
         if ( key < Internal::kCloneKeyBase )
         {
-            const GameObject* pPlayer = key < game._listPlayer.size() ? game._listPlayer[key] : nullptr;
+            const GameObject* pPlayer = findSeatPlayer( manager, key );
             return pPlayer != nullptr ? pPlayer->getComponent<PaintColorComponent>() : nullptr;
         }
         const uint32                   offset      = key - Internal::kCloneKeyBase;
         const size_t                   playerIndex = offset / Internal::kClonePerPlayerCount;
         const size_t                   cloneIndex  = offset % Internal::kClonePerPlayerCount;
-        const GameObject*              pPlayer     = playerIndex < game._listPlayer.size() ? game._listPlayer[playerIndex] : nullptr;
+        const GameObject*              pPlayer     = findSeatPlayer( manager, playerIndex );
         const HideSeekAvatarComponent* pAvatar     = pPlayer != nullptr ? pPlayer->getComponent<HideSeekAvatarComponent>() : nullptr;
         if ( pAvatar == nullptr || cloneIndex >= pAvatar->_listClone.size() )
             return nullptr;
@@ -227,11 +271,16 @@ namespace sw
         state._round          = pGame->_round;
         state._winner         = pGame->_winner;
         state._wrongPickCount = pGame->_wrongPickCount;
-        for ( const GameObject* pPlayer : pGame->_listPlayer )
+        for ( size_t index = 0; index < _listRoster.size(); ++index )
         {
-            if ( state._listPlayer.size() >= HideSeekNetState::kMaxPlayers )
-                break;
-            HideSeekNetBody body;
+            HideSeekNetBody   body;
+            const GameObject* pPlayer = findSeatPlayer( manager, index );
+            if ( pPlayer == nullptr )
+            {
+                body._bAbsent = SW_TRUE;
+                state._listPlayer.push_back( body );
+                continue;
+            }
             Internal::readBody( *pPlayer, body );
             body._bSeeker = pGame->isSeeker( pPlayer->getObjectID() ) ? SW_TRUE : SW_FALSE;
             if ( const HideSeekAvatarComponent* pAvatar = pPlayer->getComponent<HideSeekAvatarComponent>() )
@@ -254,17 +303,6 @@ namespace sw
             }
             state._listPlayer.push_back( body );
         }
-        for ( const uint64 propID : pGame->_listPlaced )
-        {
-            const GameObject*          pProp  = manager.findGameObjectByID( propID );
-            const PaintColorComponent* pPaint = pProp != nullptr ? pProp->getComponent<PaintColorComponent>() : nullptr;
-            if ( pPaint == nullptr || state._listProp.size() >= HideSeekUserMap::kMaxProps )
-                continue;
-            HideSeekNetBody body;
-            Internal::readBody( *pProp, body );
-            body._color = pPaint->getBaseColor();
-            state._listProp.push_back( body );
-        }
         if ( StateIO::writeBytes( state, outBytes ) == false )
             outBytes.clear();
     }
@@ -274,10 +312,10 @@ namespace sw
         HideSeekComponent* pGame = getOwner().getComponent<HideSeekComponent>();
         if ( pGame == nullptr )
             return;
-        const int32    seat    = client.getSeat();
-        const bool     bSeated = seat != SeatSessionMessage::kNoSeat && static_cast<size_t>( seat ) < pGame->_listPlayer.size();
-        GameObject*    pLocal  = bSeated ? pGame->_listPlayer[static_cast<size_t>( seat )] : nullptr;
-        PawnComponent* pPawn   = pLocal != nullptr ? pLocal->getComponent<PawnComponent>() : nullptr;
+        updateRoster( *pGame );
+        const int32    seat   = client.getSeat();
+        GameObject*    pLocal = seat != SeatSessionMessage::kNoSeat ? findSeatPlayer( manager, static_cast<size_t>( seat ) ) : nullptr;
+        PawnComponent* pPawn  = pLocal != nullptr ? pLocal->getComponent<PawnComponent>() : nullptr;
         if ( pPawn != nullptr )
         {
             (void)ControlSystem::returnPawnToPlayer( manager, *pPawn, GameObjectHandle{} ); // 남이 쥔 폰이면 그대로 둔다
@@ -289,14 +327,32 @@ namespace sw
             const int32 count = MathUtil::min( static_cast<int32>( pPawn->getButtonNames().size() ), ControlIntent::kButtonCount );
             for ( int32 button = 0; button < count; ++button )
             {
-                if ( intent.isDown( button ) || intent.wasTriggered( button ) )
+                if ( intent.isDown( button ) )
                     input._buttonMask |= 1u << button;
             }
             client.sendInput( input );
+            // 눌린 순간은 조종 틱마다 한 번만 신뢰 채널로 보낸다(입력은 잃거나 순서가 바뀔 수 있다).
+            const ControlSystem* pControl = manager.findFrameSystem<ControlSystem>();
+            if ( pControl != nullptr && pControl->getTick() != _inputTick )
+            {
+                _inputTick = pControl->getTick();
+                for ( int32 button = 0; button < count; ++button )
+                {
+                    if ( intent.wasTriggered( button ) )
+                        client.sendAction( static_cast<uint32>( button ), 0 );
+                }
+            }
         }
 
         for ( SeatRecord& record : client.takeRecords() )
         {
+            if ( record._key == Internal::kPropKey )
+            {
+                HideSeekUserMap props;
+                if ( StateIO::readBytes( record._bytes.data(), record._bytes.size(), props ) )
+                    pGame->_loadedMap = std::move( props ); // 다음 `advancePending` 이 놓은 소품을 이것으로 바꾼다
+                continue;
+            }
             SeatRecord* pKept = VectorUtil::findBy<&SeatRecord::_key>( _listPaintRecord, record._key );
             if ( pKept != nullptr )
                 *pKept = std::move( record );
@@ -314,7 +370,7 @@ namespace sw
         }
         for ( const SeatRecord& record : _listPaintRecord )
         {
-            PaintColorComponent* pPaint = findPaintTarget( manager, *pGame, record._key );
+            PaintColorComponent* pPaint = findPaintTarget( manager, record._key );
             HideSeekNetPaint     paint;
             if ( pPaint == nullptr || StateIO::readBytes( record._bytes.data(), record._bytes.size(), paint ) == false )
                 continue;
@@ -332,12 +388,15 @@ namespace sw
         game._winner         = state._winner;
         game._wrongPickCount = state._wrongPickCount;
         game._listSeeker.clear();
-        const size_t playerCount = MathUtil::min( state._listPlayer.size(), game._listPlayer.size() );
+        const size_t playerCount = MathUtil::min( state._listPlayer.size(), _listRoster.size() );
         for ( size_t index = 0; index < playerCount; ++index )
         {
-            const HideSeekNetBody& body   = state._listPlayer[index];
-            GameObject&            player = *game._listPlayer[index];
-            const bool             bLocal = static_cast<int32>( index ) == localSeat;
+            const HideSeekNetBody& body    = state._listPlayer[index];
+            GameObject*            pPlayer = findSeatPlayer( manager, index );
+            if ( pPlayer == nullptr || body._bAbsent == SW_TRUE )
+                continue;
+            GameObject& player = *pPlayer;
+            const bool  bLocal = static_cast<int32>( index ) == localSeat;
             Internal::placeAt( player, body, bLocal ? Internal::kLocalTolerance : Internal::kOtherTolerance );
             SceneComponent* pScene = player.getPrimarySceneComponent();
             if ( bLocal == false && pScene != nullptr )
@@ -364,6 +423,5 @@ namespace sw
             Internal::syncObjects( manager, game._clonePrefab, "HideSeekClone", listClone, pAvatar->_listClone );
         }
         game._seekerCount = static_cast<int32>( game._listSeeker.size() );
-        Internal::syncObjects( manager, game._propPrefab, "HideSeekProp", state._listProp, game._listPlaced );
     }
 } // namespace sw

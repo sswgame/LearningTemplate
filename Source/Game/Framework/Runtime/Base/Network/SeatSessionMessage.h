@@ -11,7 +11,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/optional.h"
+#include "Core/Base/optional.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
@@ -79,7 +79,7 @@ namespace sw
         static constexpr uint32  kMaxQueuedVoice     = 64;
         static constexpr float32 kVoiceBurstBlocks   = 8.0f;  ///< 한 자리가 몰아 보낼 수 있는 블록(400 ms)
         static constexpr float32 kVoiceBlocksPerSec  = 25.0f; ///< 채우는 빠르기 — 실제 음성은 초당 20 블록이라 그 위는 버린다
-        static constexpr uint32  kMaxRecordKeys      = 64;
+        static constexpr uint32  kMaxRecordKeys      = 80;    ///< 숨바꼭질이 65 개를 쓴다(몸 64 + 소품 목록 1)
         static constexpr uint8   kFullGainByte       = 255;
         static constexpr float32 kMaxAimAngle        = 100.0f; ///< 라디안 — 조준각으로 말이 되는 상한
     };

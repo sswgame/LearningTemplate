@@ -16,7 +16,7 @@
 
 namespace sw
 {
-    /** @brief 참가자 · 복제 · 놓은 소품 하나의 자리와 모습입니다. */
+    /** @brief 참가자 · 복제 하나의 자리와 모습입니다. */
     struct HideSeekNetBody
     {
         static constexpr float32 kMaxPosition = 100000.0f; ///< 이보다 먼 자리는 거절한다(m)
@@ -24,12 +24,13 @@ namespace sw
 
         float3  _position{ 0.0f, 0.0f, 0.0f };
         float3  _scale{ 1.0f, 1.0f, 1.0f };
-        float3  _color{ 1.0f, 1.0f, 1.0f }; ///< 참가자는 스포이트 색, 복제 · 소품은 몸 색
+        float3  _color{ 1.0f, 1.0f, 1.0f }; ///< 참가자는 스포이트 색, 복제는 몸 색
         float32 _yaw{ 0.0f };
         uint32  _owner{ 0 }; ///< 복제의 주인(참가자 차례)
         int32   _pose{ 0 };
         uint8   _bRevealed{ SW_FALSE };
         uint8   _bSeeker{ SW_FALSE };
+        uint8   _bAbsent{ SW_FALSE }; ///< 자리의 참가자가 씬에서 사라졌다(자리 번호를 지키려고 칸은 남긴다)
 
         static bool isValid( const float3& value, float32 limit )
         {
@@ -52,13 +53,14 @@ namespace sw
             io.value( _pose );
             io.flag( _bRevealed );
             io.flag( _bSeeker );
+            io.flag( _bAbsent );
             const bool bPlaced = isValid( _position, kMaxPosition ) && isValid( _scale, kMaxScale );
             const bool bLook   = isValid( _color, 1.0f ) && HideSeekUserMap::isInRange( _yaw, -kMaxPosition, kMaxPosition );
             io.check( bPlaced && bLook );
         }
     };
 
-    /** @brief 판 하나의 스냅샷입니다. */
+    /** @brief 판 하나의 스냅샷입니다. 참가자는 자리 차례이고, 놓은 소품은 여기 싣지 않고 `HideSeekUserMap` 레코드로 보냅니다(상태 상한). */
     struct HideSeekNetState
     {
         static constexpr FormatDesc kFormat{ "HSNT" };
@@ -67,7 +69,6 @@ namespace sw
 
         vector<HideSeekNetBody> _listPlayer{};
         vector<HideSeekNetBody> _listClone{};
-        vector<HideSeekNetBody> _listProp{};
         float32                 _elapsed{ 0.0f };
         int32                   _round{ 0 };
         int32                   _winner{ kNoTeam };
@@ -80,13 +81,11 @@ namespace sw
             { body.serializeState( entry ); };
             io.list( _listPlayer, readBody );
             io.list( _listClone, readBody );
-            io.list( _listProp, readBody );
             io.value( _elapsed );
             io.value( _round );
             io.value( _winner );
             io.value( _wrongPickCount );
-            const bool bBodies = _listPlayer.size() <= kMaxPlayers && _listClone.size() <= kMaxCloneTotal;
-            io.check( bBodies && _listProp.size() <= HideSeekUserMap::kMaxProps );
+            io.check( _listPlayer.size() <= kMaxPlayers && _listClone.size() <= kMaxCloneTotal );
             io.end();
         }
     };

@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Game/Framework/Runtime/Base/Network/SeatSessionMessage.h"
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeekNetState.h"
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeekState.h"
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeekUserMap.h"
@@ -98,6 +99,18 @@ SW_TEST_CASE( HideSeekTest, NetStateRoundTripAndRejection )
     SW_EXPECT_EQUAL( size_t{ 1 }, read._listPlayer.size() );
     SW_EXPECT_EQUAL( 2, read._round );
     SW_EXPECT_FALSE( sw::StateIO::readBytes( bytes.data(), bytes.size() - 1, read ) );
+
+    // 가장 큰 판(참가자 · 복제를 꽉 채움)과 소품 64 개 목록이 각각 전송 상한에 든다.
+    sw::HideSeekNetState full;
+    full._listPlayer.resize( sw::HideSeekNetState::kMaxPlayers, body );
+    full._listClone.resize( sw::HideSeekNetState::kMaxCloneTotal, body );
+    sw::vector<uint8> fullBytes;
+    SW_EXPECT_TRUE( sw::StateIO::writeBytes( full, fullBytes ) );
+    SW_EXPECT_TRUE( fullBytes.size() <= static_cast<size_t>( sw::SeatSessionMessage::kMaxStateBytes ) );
+    sw::HideSeekUserMap props;
+    props._listProp.resize( sw::HideSeekUserMap::kMaxProps );
+    SW_EXPECT_TRUE( sw::StateIO::writeBytes( props, fullBytes ) );
+    SW_EXPECT_TRUE( fullBytes.size() <= static_cast<size_t>( sw::SeatSessionMessage::kMaxRecordBytes ) );
 
     state._listPlayer.resize( sw::HideSeekNetState::kMaxPlayers + 1, body );
     SW_EXPECT_TRUE( sw::StateIO::writeBytes( state, bytes ) );
