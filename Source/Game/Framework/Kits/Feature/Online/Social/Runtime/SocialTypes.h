@@ -45,9 +45,10 @@ namespace sw
         GuildLevelTooLow,
         BuffActive,       ///< 그 버프가 이미 켜져 있다
         BuffLimit,        ///< 동시에 켤 수 있는 버프 수다
-        AlreadyHoldsBase, ///< 길드는 거점 하나만 갖거나 노린다
+        AlreadyHoldsBase, ///< 길드는 거점을 단계(`GuildBaseTier`)마다 하나만 갖거나 노린다
         BaseProtected,    ///< 전쟁 직후 보호 기간이다
         WarInProgress,    ///< 그 거점은 이미 전쟁 중이다
+        NodeRequired,     ///< 성은 거점(Node)을 가진 길드만 노린다
         Count
     };
 
@@ -352,6 +353,15 @@ namespace sw
         UnixMilliseconds _activeUntil{}; ///< 0 이면 꺼져 있다
     };
 
+    /** @brief 거점의 단계입니다. 와이어 값입니다. 성의 선전포고가 공성전입니다. */
+    ENUM()
+    enum class GuildBaseTier : uint8
+    {
+        Node = 0, ///< 거점전의 대상
+        Castle,   ///< 공성전의 대상. 거점을 가진 길드만 노린다
+        Count
+    };
+
     /** @brief 거점 하나의 정의와 점유 · 전쟁 상태입니다. */
     REFLECT()
     struct GuildBaseView
@@ -377,6 +387,8 @@ namespace sw
         int64 _attackerScore{ 0 };
         PROPERTY( Name = "_warEndsMs" )
         UnixMilliseconds _warEnds{};
+        PROPERTY()
+        GuildBaseTier _tier{ GuildBaseTier::Node };
     };
 
     /** @brief 내 길드의 활동(자금 · 퀘스트 · 버프 · 거점)입니다. 값은 요청을 처리한 시각 기준입니다. */

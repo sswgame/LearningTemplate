@@ -438,7 +438,7 @@ namespace sw
                     const GuildBaseDef&         def  = policy._listBase[index];
                     const GuildBaseStoreRecord& base = state._listBase[index];
                     view._listBase.push_back( GuildBaseView{ def._id, def._effect, def._percent, def._cost, def._minLevel, base._ownerID, base._attackerID, base._ownerScore,
-                                                             base._attackerScore, base._warEnds } );
+                                                             base._attackerScore, base._warEnds, def._tier } );
                 }
                 return view;
             }
@@ -1644,7 +1644,7 @@ namespace sw
                 return ServiceStoreResult::Ok;
             }
 
-            /** @brief 빈 거점은 점령하고, 남의 거점은 선전포고합니다. 길드 하나는 거점 하나(점유 또는 도전)만 가집니다. */
+            /** @brief 빈 거점은 점령하고, 남의 거점은 선전포고합니다. 길드 하나는 단계마다 하나(점유 또는 도전)만 가지며, 성은 거점을 가진 길드만 노립니다. */
             ServiceStoreResult claimBase( GuildActivityState& inoutState, const GuildInfo& info, GuildRole role )
             {
                 const GuildActivityPolicy& rules = _policy._activity;
@@ -1655,11 +1655,18 @@ namespace sw
                     return fail( SocialServiceResult::fail( OnlineError::kNotFound ) );
                 if ( _levelCurve.computeLevel( info._experience ) < pDef->_minLevel )
                     return fail( SocialResult::GuildLevelTooLow );
-                for ( const GuildBaseStoreRecord& base : inoutState._listBase )
+                bool bHoldsNode = false;
+                for ( size_t other = 0; other < inoutState._listBase.size(); ++other )
                 {
-                    if ( base._ownerID == info._guildID || base._attackerID == info._guildID )
+                    const GuildBaseStoreRecord& base  = inoutState._listBase[other];
+                    const GuildBaseTier         tier  = rules._listBase[other]._tier;
+                    const bool                  bMine = base._ownerID == info._guildID || base._attackerID == info._guildID;
+                    if ( bMine && tier == pDef->_tier )
                         return fail( SocialResult::AlreadyHoldsBase );
+                    bHoldsNode = bHoldsNode || ( tier == GuildBaseTier::Node && base._ownerID == info._guildID );
                 }
+                if ( pDef->_tier == GuildBaseTier::Castle && bHoldsNode == false )
+                    return fail( SocialResult::NodeRequired );
                 const size_t          index = static_cast<size_t>( pDef - rules._listBase.data() );
                 GuildBaseStoreRecord& base  = inoutState._listBase[index];
                 if ( _request._now < base._protectedUntil )

@@ -1627,7 +1627,7 @@ SW_TEST_CASE( GuildLogicTest, BaseWarGoesToTheHigherScoreThenIsProtected )
     SW_EXPECT_TRUE( rig.act( GuildOperation::ClaimBase, kMaster, "harbor" )._result == SocialResult::AlreadyHoldsBase );
     const GuildCompletion declared = rig.act( GuildOperation::ClaimBase, kOutside, "harbor" );
     SW_REQUIRE_TRUE( declared._result == SocialResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 2 ), declared._activity._listBase.size() );
+    SW_REQUIRE_EQUAL( size_t( 3 ), declared._activity._listBase.size() );
     SW_EXPECT_EQUAL( guildID, declared._activity._listBase[0]._ownerGuildID );
     SW_EXPECT_EQUAL( otherID, declared._activity._listBase[0]._attackerGuildID );
 
@@ -1645,6 +1645,23 @@ SW_TEST_CASE( GuildLogicTest, BaseWarGoesToTheHigherScoreThenIsProtected )
     SW_REQUIRE_TRUE( rig.act( GuildOperation::ClaimBase, kMaster, "harbor", later )._result == SocialResult::Ok );
     const GuildCompletion tied = rig.act( GuildOperation::ViewActivity, kMaster, "", later + Duration::fromSeconds( 11 ) );
     SW_EXPECT_EQUAL( otherID, tied._activity._listBase[0]._ownerGuildID ); // 아무도 점수를 못 냈다
+}
+
+/** @brief [GuildLogicTest] 성은 거점을 가진 길드만 노리고, 거점과 성은 함께 가진다 */
+SW_TEST_CASE( GuildLogicTest, CastleNeedsAHeldNode )
+{
+    GuildFixture rig;
+    const uint64 guildID = rig.makeGuild();
+    rig.grant( kMaster, 200 );
+    SW_REQUIRE_TRUE( rig.donate( kMaster, 120, "test/siege.a" )._result == SocialResult::Ok );
+
+    SW_EXPECT_TRUE( rig.act( GuildOperation::ClaimBase, kMaster, "castle" )._result == SocialResult::NodeRequired );
+    SW_REQUIRE_TRUE( rig.act( GuildOperation::ClaimBase, kMaster, "harbor" )._result == SocialResult::Ok );
+    const GuildCompletion both = rig.act( GuildOperation::ClaimBase, kMaster, "castle" );
+    SW_REQUIRE_TRUE( both._result == SocialResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 3 ), both._activity._listBase.size() );
+    SW_EXPECT_EQUAL( guildID, both._activity._listBase[0]._ownerGuildID );
+    SW_EXPECT_EQUAL( guildID, both._activity._listBase[2]._ownerGuildID );
 }
 
 /** @brief [GuildLogicTest] 해산한 길드의 거점은 빈 거점이 된다 */
