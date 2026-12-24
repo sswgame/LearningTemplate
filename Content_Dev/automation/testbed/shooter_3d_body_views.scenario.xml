@@ -18,7 +18,7 @@
 	<AdvanceSimulation frames="40"/> <!-- 보폭 적용이 쌓인 뒤 사진(시간이 내용) -->
 	<Expect watch="Shooter.StrideAppliedCount" atLeast="10"/>
 	<Screenshot file="firstperson_level.ppm"/>
-	<!-- 1인칭은 머리 · 머리카락 · 손 무기 부품을 주 화면에서만 감춘다(그림자는 남는다 — 3인칭에서 0). 사진 뒤에 보아 사진의 프레임이 그대로다 -->
+	<!-- 1인칭은 머리 · 머리카락 · 손 무기 부품을 주 화면에서만 감춘다(3인칭에서 0). 손 무기는 시점 무기가 대신하므로 그림자도 뺀다 — 남기면 firstperson_level 의 총 윗면이 어두워져 골든에서 진다. 확인은 사진 뒤에 둔다(진행과 사진 사이에 두면 사진이 한 프레임 밀린다) -->
 	<Expect watch="Appearance.FirstPersonHiddenParts" target="PlayerBody" atLeast="1"/>
 	<Expect watch="Shooter.HandReachError" atMost="0.03"/>
 	<AdvanceSimulation frames="10"/>
@@ -35,8 +35,8 @@
 	<AdvanceSimulation frames="10"/>
 	<Tap slot="Key.C" hold="1"/>
 	<AdvanceSimulation frames="30"/>
-	<Expect watch="Appearance.FirstPersonHiddenParts" target="PlayerBody" equals="0"/>
 	<Screenshot file="cycled_a.ppm"/>
+	<Expect watch="Appearance.FirstPersonHiddenParts" target="PlayerBody" equals="0"/>
 	<AdvanceSimulation frames="5"/>
 	<Tap slot="Key.C" hold="1"/>
 	<AdvanceSimulation frames="30"/>
