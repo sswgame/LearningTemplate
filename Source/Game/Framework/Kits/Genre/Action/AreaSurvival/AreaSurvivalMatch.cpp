@@ -369,15 +369,7 @@ namespace sw
 
     void AreaSurvivalMatch::moveToward( float2& inoutPosition, const float2& goal ) const
     {
-        const float32 distance = float2::getDistance( inoutPosition, goal );
-        const float32 travel   = _pCatalog->getRules()._speed * kStep;
-        if ( distance <= travel )
-        {
-            inoutPosition = goal;
-            return;
-        }
-        inoutPosition._x += ( goal._x - inoutPosition._x ) / distance * travel;
-        inoutPosition._y += ( goal._y - inoutPosition._y ) / distance * travel;
+        inoutPosition = float2::moveToward( inoutPosition, goal, _pCatalog->getRules()._speed * kStep );
     }
 
     void AreaSurvivalMatch::stepSurvivor( int32 index )

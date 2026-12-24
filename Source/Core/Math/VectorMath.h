@@ -190,6 +190,15 @@ namespace sw
             { return MathUtil::clamp( value, low, high ); }, self(), minValue, maxValue );
         }
 
+        /** @brief @p from 에서 @p to 쪽으로 @p maxDistance 만큼 옮긴 점입니다. 지나치지 않습니다(유니티 `Vector3.MoveTowards`). */
+        [[nodiscard]] static TVector moveToward( const TVector& from, const TVector& to, TScalar maxDistance ) noexcept
+        {
+            const TScalar distance = getDistance( from, to );
+            if ( distance <= maxDistance )
+                return to;
+            return from + ( to - from ) * ( maxDistance / distance );
+        }
+
         /** @brief 길이가 @p maxLength 를 넘으면 그 길이로 줄인 사본이고, 아니면 그대로입니다(언리얼 `GetClampedToMaxSize`). 입력 축 · 조종 방향을 단위 원 안에 둘 때 씁니다. */
         [[nodiscard]] TVector clampedToLength( TScalar maxLength ) const noexcept
         {

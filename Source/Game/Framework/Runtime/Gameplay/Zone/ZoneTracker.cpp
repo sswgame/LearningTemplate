@@ -43,12 +43,6 @@ namespace sw
                 return tags;
             }
 
-            static float3 findPosition( const GameObject& object )
-            {
-                const SceneComponent* pScene = object.getPrimarySceneComponent();
-                return pScene != nullptr ? pScene->getWorldPosition() : float3{};
-            }
-
             /** @brief 대상을 쥔 AI 조종자입니다 — 조종자는 폰과 따로 자기 오브젝트에 산다(언리얼 AController). 같은 오브젝트에 있으면 그것이다. 없으면 nullptr 입니다. */
             static AIControllerComponent* findAIController( GameObjectManager& manager, GameObject& target )
             {
@@ -349,14 +343,14 @@ namespace sw
             {
                 const optional<uint32>& radiusParam = module._nearbyRadiusParam;
                 const float32           radius      = radiusParam.has_value() ? ZoneCompiledModule::evaluateNumber( module._listParam[*radiusParam], GameplayContext{} ) : kDefaultNearbyRadius;
-                const float3            center      = ZoneTrackerInternal::findPosition( occupant );
+                const float3            center      = occupant.findWorldPosition().value_or( float3{} );
                 // 근처는 물리로 움직이는 개체(캐릭터 · 움직이는 강체)다 — 씬을 훑지 않고 씬 공간 색인의 물리 층에서 고른다(지역 볼륨 · 표면 지역이 그 층의 사용자다).
                 ZoneOccupantIndex::queryCandidates( manager, radius * 2.0f, center._x - radius, center._z - radius, center._x + radius, center._z + radius, _listKeyScratch, _listCandidateScratch );
                 for ( const ZoneOccupantCandidate& candidate : _listCandidateScratch )
                 {
                     GameObject* const pObject     = candidate._pObject;
                     const bool        bOtherAlive = pObject != &occupant && pObject->isPendingDestroy() == false;
-                    if ( bOtherAlive == false || ( ZoneTrackerInternal::findPosition( *pObject ) - center ).getLength() > radius )
+                    if ( bOtherAlive == false || ( pObject->findWorldPosition().value_or( float3{} ) - center ).getLength() > radius )
                         continue;
                     VectorUtil::addUnique( outListTarget, pObject );
                 }

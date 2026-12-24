@@ -21,11 +21,10 @@ namespace sw
         /** @brief @p manager 에서 이름이 @p name 인 오브젝트의 자리입니다. 없거나 자리가 없으면 nullopt 입니다. */
         optional<float3> findNamedPosition( const GameObjectManager& manager, const string& name )
         {
-            const GameObject* const     pObject = manager.findGameObjectByName( hashed_string{ name.c_str() } );
-            const SceneComponent* const pScene  = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
-            if ( pScene == nullptr )
+            const GameObject* const pObject = manager.findGameObjectByName( hashed_string{ name.c_str() } );
+            if ( pObject == nullptr )
                 return nullopt;
-            return pScene->getWorldPosition();
+            return pObject->findWorldPosition();
         }
     } // namespace
 

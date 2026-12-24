@@ -29,16 +29,6 @@ namespace sw
             static constexpr float32     kChoiceWeight     = 2.0f;
             static constexpr int32       kLastFloor        = -1; ///< 음수 층 번호는 끝에서 센다
 
-            /** @brief @p from 에서 @p to 쪽으로 @p distance 만큼 옮긴 자리입니다. 지나치지 않습니다. */
-            static float2 moveToward( const float2& from, const float2& to, float32 distance )
-            {
-                const float32 length = float2::getDistance( from, to );
-                if ( length <= distance )
-                    return to;
-                const float32 scale = distance / length;
-                return float2{ from._x + ( to._x - from._x ) * scale, from._y + ( to._y - from._y ) * scale };
-            }
-
             static RunNodeRule makeNodeRule( const utf8* pKind, float32 weight )
             {
                 RunNodeRule rule;
@@ -351,7 +341,7 @@ namespace sw
         // shortcut: 한 스레드 반복. 적이 만 단위가 되면 자리 갱신을 `engine::parallelFor` 로 나눈다(쓰는 것은 제 칸뿐).
         for ( SurvivorsEnemy& enemy : _listEnemy )
         {
-            enemy._position = SurvivorsRunInternal::moveToward( enemy._position, _playerPosition, speed * kStepSeconds );
+            enemy._position = float2::moveToward( enemy._position, _playerPosition, speed * kStepSeconds );
             if ( float2::getDistanceSquared( enemy._position, _playerPosition ) <= contactSquare )
                 ++contactCount;
         }
@@ -466,7 +456,7 @@ namespace sw
                 continue;
             }
             if ( distance <= magnetSquare )
-                gem._position = SurvivorsRunInternal::moveToward( gem._position, _playerPosition, rules._gemSpeed * kStepSeconds );
+                gem._position = float2::moveToward( gem._position, _playerPosition, rules._gemSpeed * kStepSeconds );
             ++index;
         }
     }

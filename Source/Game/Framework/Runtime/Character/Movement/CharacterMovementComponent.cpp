@@ -41,13 +41,8 @@ namespace sw
             /** @brief @p current 를 @p target 으로 최대 @p maxDelta 만큼 옮긴 수평 속도입니다. */
             static float3 moveTowards( const float3& current, const float3& target, float32 maxDelta )
             {
-                const float32 deltaX = target._x - current._x;
-                const float32 deltaZ = target._z - current._z;
-                const float32 length = float2{ deltaX, deltaZ }.getLength();
-                if ( length <= maxDelta || length <= 0.0f )
-                    return float3{ target._x, 0.0f, target._z };
-                const float32 scale = maxDelta / length;
-                return float3{ current._x + deltaX * scale, 0.0f, current._z + deltaZ * scale };
+                const float2 planar = float2::moveToward( float2{ current._x, current._z }, float2{ target._x, target._z }, maxDelta );
+                return float3{ planar._x, 0.0f, planar._y };
             }
 
             /** @brief 물리 씬의 광선을 이동 방식 계산의 세계로 보입니다. 제 오브젝트의 바디와 걷지 못하는 층은 보지 않는다. */

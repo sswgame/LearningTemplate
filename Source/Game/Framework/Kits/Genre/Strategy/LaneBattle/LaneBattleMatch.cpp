@@ -695,15 +695,7 @@ namespace sw
 
     void LaneBattleMatch::moveToward( LaneUnit& unit, const float2& goal, float32 speed )
     {
-        const float32 distance = float2::getDistance( unit._position, goal );
-        const float32 travel   = speed * kStep;
-        if ( distance <= travel )
-        {
-            unit._position = goal;
-            return;
-        }
-        unit._position._x += ( goal._x - unit._position._x ) / distance * travel;
-        unit._position._y += ( goal._y - unit._position._y ) / distance * travel;
+        unit._position = float2::moveToward( unit._position, goal, speed * kStep );
     }
 
     void LaneBattleMatch::attackOrChase( int32 attacker, int32 target, bool bChase )
