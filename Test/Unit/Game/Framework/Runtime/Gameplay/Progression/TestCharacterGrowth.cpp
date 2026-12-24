@@ -13,6 +13,7 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/CharacterGrowthComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/SkillTreeCatalog.h"
 
@@ -39,6 +40,10 @@ namespace
         <Tree id="hero">
             <Skill id="toughness" ability="GA_Tough" maxRank="3"/>
             <Skill id="patience" ability="GA_Wait" maxRank="2"/>
+        </Tree>
+        <Tree id="scout" resetCost="30">
+            <Skill id="sprint" maxRank="2"/>
+            <Skill id="dash" requires="sprint"/>
         </Tree>
     </SkillTreeCatalog>)";
 
@@ -294,6 +299,36 @@ SW_TEST_CASE( CharacterGrowthTest, SaveRoundTripGivesTheSameBytesAndAttributes )
     SW_EXPECT_EQUAL( 2, pTargetGrowth->findProficiencyLevel( hashed_string( "GA_Wait" ) ) );
     SW_EXPECT_TRUE( Rig::isSameBytes( ability, Rig::write( *pTarget ) ) );
     SW_EXPECT_TRUE( Rig::isSameBytes( growth, Rig::write( *pTargetGrowth ) ) );
+}
+
+/** @brief [CharacterGrowthTest] 트리 둘이 점수를 나눠 쓰고, 되돌리기 비용을 못 내면 그대로이며, 프리셋 적용도 랭크를 내리면 같은 비용을 낸다 */
+SW_TEST_CASE( CharacterGrowthTest, ExtraTreeResetCostAndPresets )
+{
+    Rig                             rig;
+    AbilitySystemComponent* const   pHero   = rig.makeHero( "Hero" );
+    CharacterGrowthComponent* const pGrowth = rig.addGrowth( *pHero );
+    pGrowth->addExtraSkillTreeID( hashed_string( "scout" ) );
+    WalletComponent* const pWallet = pHero->getOwner().addComponent<WalletComponent>();
+    (void)pGrowth->addExperience( 300 );
+    SW_REQUIRE_TRUE( pGrowth->rankUpSkill( hashed_string( "sprint" ) ) == SkillResult::Ok );
+    SW_REQUIRE_TRUE( pGrowth->rankUpSkill( hashed_string( "dash" ) ) == SkillResult::Ok );
+    SW_EXPECT_EQUAL( 1, pGrowth->acquireSkillTree( 1 )->computeDepth( hashed_string( "dash" ) ) );
+    SW_REQUIRE_TRUE( pGrowth->saveSkillPreset( 0 ) );
+
+    SW_EXPECT_FALSE( pGrowth->resetSkills( 1 ) ); // 지갑이 비었다
+    SW_EXPECT_EQUAL( 1, pGrowth->findSkillRank( hashed_string( "dash" ) ) );
+    pWallet->getWallet().setBalance( Wallet::getDefaultCurrency(), 50 );
+    SW_REQUIRE_TRUE( pGrowth->resetSkills( 1 ) );
+    SW_EXPECT_EQUAL( 0, pGrowth->findSkillRank( hashed_string( "sprint" ) ) );
+    SW_EXPECT_EQUAL( 20, static_cast<int32>( pWallet->getWallet().getBalance( Wallet::getDefaultCurrency() ) ) );
+
+    SW_REQUIRE_TRUE( pGrowth->applySkillPreset( 0 ) ); // 올리기만 하면 거저다
+    SW_EXPECT_EQUAL( 1, pGrowth->findSkillRank( hashed_string( "dash" ) ) );
+    SW_REQUIRE_TRUE( pGrowth->rankDownSkill( hashed_string( "dash" ) ) == SkillResult::Ok );
+    SW_REQUIRE_TRUE( pGrowth->saveSkillPreset( 1 ) );
+    SW_REQUIRE_TRUE( pGrowth->applySkillPreset( 0 ) );
+    SW_EXPECT_FALSE( pGrowth->applySkillPreset( 1 ) ); // dash 를 내려야 해 30 이 드는데 20 뿐이다
+    SW_EXPECT_EQUAL( 1, pGrowth->findSkillRank( hashed_string( "dash" ) ) );
 }
 
 SW_TEST_FILE_END()

@@ -21,6 +21,19 @@ namespace sw
         return VectorUtil::findBy<&SkillDef::_id>( _listSkill, skillID );
     }
 
+    int32 SkillTreeDef::computeDepth( const hashed_string& skillID ) const
+    {
+        const SkillDef* const pSkill = findSkill( skillID );
+        if ( pSkill == nullptr )
+            return 0;
+        int32 depth = 0;
+        for ( const SkillRequirement& requirement : pSkill->_listRequirement )
+        {
+            depth = MathUtil::max( depth, computeDepth( requirement._skillID ) + 1 );
+        }
+        return depth;
+    }
+
     vector<hashed_string> SkillTreeDef::collectUnlearnableSkills() const
     {
         // 배울 수 있는 스킬에서 넓혀 간다. 끝까지 남는 것은 선행이 없거나, 도달 못 할 랭크를 요구하거나, 순환이다.
@@ -76,6 +89,7 @@ namespace sw
             return false;
         SkillTreeDef tree;
         tree._id        = head._id;
+        tree._resetCost = head._resetCost;
         bool bTreeValid = true; // 틀린 스킬이 하나라도 있으면 트리를 넣지 않는다(빠진 스킬은 영원히 배울 수 없는 칸이 된다)
         for ( const XMLNode node : treeNode.children( "Skill" ) )
         {

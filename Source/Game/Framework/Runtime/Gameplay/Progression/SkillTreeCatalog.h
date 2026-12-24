@@ -86,6 +86,8 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
+        PROPERTY( Name = "resetCost", Min = 0 )
+        int64 _resetCost{ 0 }; ///< 랭크를 되돌릴 때 내는 기본 화폐(디아블로 · WoW 의 특성 초기화 비용)
     };
 } // namespace sw
 
@@ -96,8 +98,11 @@ namespace sw
     {
         hashed_string    _id{};
         vector<SkillDef> _listSkill{};
+        int64            _resetCost{ 0 };
 
         const SkillDef* findSkill( const hashed_string& skillID ) const;
+        /** @brief 선행 사슬의 가장 긴 깊이입니다(선행이 없으면 0). 화면이 연결선 들여쓰기에 씁니다. 선행이 순환하는 트리는 카탈로그가 거절합니다. */
+        int32 computeDepth( const hashed_string& skillID ) const;
         /** @brief 영원히 배울 수 없는 스킬의 id 입니다. 선행이 없거나, 선행의 최대 랭크보다 높은 랭크를 요구하거나, 순환이거나, 그런 스킬에 기대는 경우입니다. */
         vector<hashed_string> collectUnlearnableSkills() const;
     };

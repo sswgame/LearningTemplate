@@ -5,4 +5,9 @@
 		<Skill id="toughness" ability="GA_HeroToughness" maxRank="3"/>
 		<Skill id="focus" ability="GA_HeroFocus" maxRank="2"/>
 	</Tree>
+	<!-- 둘째 트리: 되돌리기에 골드 30 을 받는다(한 랭크씩 거저 내리지 못한다). -->
+	<Tree id="zone_scout" resetCost="30">
+		<Skill id="sprint" maxRank="2"/>
+		<Skill id="dash" requires="sprint"/>
+	</Tree>
 </SkillTreeCatalog>

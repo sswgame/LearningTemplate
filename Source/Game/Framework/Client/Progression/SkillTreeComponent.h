@@ -29,9 +29,12 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( SkillTreeComponent );
 
-        static constexpr int32 kRankUp   = 1;
-        static constexpr int32 kRankDown = 2;
-        static constexpr int32 kReset    = 3;
+        static constexpr int32 kRankUp          = 1;
+        static constexpr int32 kRankDown        = 2;
+        static constexpr int32 kReset           = 3;
+        static constexpr int32 kSavePreset      = 4;
+        static constexpr int32 kLoadPreset      = 5;
+        static constexpr int32 kPresetSlotCount = 2;
 
         explicit SkillTreeComponent( GameObject& owner );
         ~SkillTreeComponent() override;

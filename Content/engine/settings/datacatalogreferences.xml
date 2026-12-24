@@ -385,6 +385,7 @@
 	<Field owner="MonsterHuntGameModeComponent" field="_contract" tag="MonsterHuntContractDef"/>
 	<Field owner="MonsterHuntGameModeComponent" field="_skillTree" tag="SkillTreeDef"/>
 	<Field owner="CharacterGrowthComponent" field="_skillTree" tag="SkillTreeDef"/>
+	<Field owner="CharacterGrowthComponent" field="_listExtraSkillTree" tag="SkillTreeDef"/>
 	<CatalogKey tag="RecipeDef" catalog="RecipeCatalog" entry="Recipe"/>
 	<Field owner="MonsterHuntGameModeComponent" field="_brewRecipe" tag="RecipeDef"/>
 	<Field owner="MonsterHuntGameModeComponent" field="_listBrewItem" tag="ItemDef"/>

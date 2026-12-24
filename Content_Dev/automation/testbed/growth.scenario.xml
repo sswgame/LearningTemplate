@@ -45,19 +45,33 @@
 	<Expect watch="Ability.Attribute" target="Walker" key="Armor" equals="0"/>
 	<Expect watch="Growth.SkillPoints" target="Walker" equals="3"/>
 
-	<!-- ⑦ 스킬 트리 화면의 줄: 0 점수 · 1 toughness 올리기 · 2 focus 올리기 · 3 focus 내리기. 올리면 내리기 줄이 2 에 생긴다. -->
+	<!-- ⑦ 스킬 트리 화면의 줄: 0 점수 · 1 [zone_hero] · 2 toughness · 3 focus · 4 focus 내리기 · 5 되돌리기 · 6 [zone_scout] …. 올리면 내리기 줄이 3 에 생긴다. -->
 	<DevCommand line="exec Walker openSkillTree"/>
 	<Expect watch="SkillTree.Open" target="Walker" equals="1"/>
-	<DevCommand line="exec Walker pickSkillRow 1"/>
+	<DevCommand line="exec Walker pickSkillRow 2"/>
 	<Expect watch="Growth.SkillRank" target="Walker" key="toughness" equals="1"/>
 	<Expect watch="Ability.Attribute" target="Walker" key="Armor" equals="5"/>
-	<DevCommand line="exec Walker pickSkillRow 2"/>
+	<DevCommand line="exec Walker pickSkillRow 3"/>
 	<Expect watch="Growth.SkillRank" target="Walker" key="toughness" equals="0"/>
 	<Expect watch="Growth.SkillPoints" target="Walker" equals="3"/>
-	<!-- ⑧ 맨 아래 줄(4)은 모두 되돌리기 -->
-	<DevCommand line="exec Walker pickSkillRow 4"/>
+	<!-- ⑧ 줄 5 는 zone_hero 되돌리기(값 없음) -->
+	<DevCommand line="exec Walker pickSkillRow 5"/>
 	<Expect watch="Growth.SkillRank" target="Walker" key="focus" equals="0"/>
 	<Expect watch="Growth.SkillPoints" target="Walker" equals="4"/>
 	<Expect watch="Ability.Level" target="Walker" key="GA_HeroFocus" equals="0"/>
+
+	<!-- ⑨ 둘째 트리와 프리셋. 줄: 6 sprint · 7 dash · 8 zone_scout 되돌리기(30 골드) · 9 프리셋 1 저장 · 10 프리셋 1 적용. -->
+	<DevCommand line="exec Walker pickSkillRow 6"/>
+	<DevCommand line="exec Walker pickSkillRow 7"/>
+	<Expect watch="Growth.SkillRank" target="Walker" key="dash" equals="1"/>
+	<Expect watch="Growth.SkillPoints" target="Walker" equals="2"/>
+	<DevCommand line="exec Walker pickSkillRow 9"/>
+	<DevCommand line="cheat.money 50"/>
+	<DevCommand line="exec Walker pickSkillRow 8"/>
+	<Expect watch="Growth.SkillRank" target="Walker" key="sprint" equals="0"/>
+	<Expect watch="Session.Money" equals="20"/>
+	<DevCommand line="exec Walker pickSkillRow 10"/>
+	<Expect watch="Growth.SkillRank" target="Walker" key="dash" equals="1"/>
+	<Expect watch="Session.Money" equals="20"/>
 	<Pass/>
 </Scenario>
