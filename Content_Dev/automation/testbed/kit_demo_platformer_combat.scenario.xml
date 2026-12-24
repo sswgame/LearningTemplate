@@ -68,21 +68,21 @@
 	<WaitUntil watch="ActionPlatformer.EnemiesAlive" equals="0" timeoutFrames="120"/>
 	<Expect watch="ActionPlatformer.State" is="Playing"/>
 	<Expect watch="ActionPlatformer.Lives" equals="3"/>
-	<!-- 무기 전환(Key.Q): 쉬는 중에는 바로 창으로 바뀌고, 찌르기의 캔슬 창에서 다시 누르면 검의 진입 공격으로 잇는다 -->
+	<!-- 무기 전환(KitDemo.Switch — Key.Comma): 쉬는 중에는 바로 창으로 바뀌고, 찌르기의 캔슬 창에서 다시 누르면 검의 진입 공격으로 잇는다 -->
 	<Expect watch="ActionPlatformer.ComboSlot" equals="0"/>
 	<AdvanceSimulation frames="40"/>
-	<Press slot="Key.Q"/>
+	<Press slot="Key.Comma"/>
 	<AdvanceSimulation frames="3"/>
-	<Release slot="Key.Q"/>
+	<Release slot="Key.Comma"/>
 	<WaitUntil watch="ActionPlatformer.ComboSlot" equals="1" timeoutFrames="10"/>
 	<AdvanceSimulation frames="40"/> <!-- 전환 쿨다운 30 프레임 -->
 	<Press slot="Key.J"/>
 	<AdvanceSimulation frames="3"/>
 	<Release slot="Key.J"/>
 	<AdvanceSimulation frames="8"/> <!-- 찌르기의 캔슬 창 6 ~ 22 -->
-	<Press slot="Key.Q"/>
+	<Press slot="Key.Comma"/>
 	<AdvanceSimulation frames="3"/>
-	<Release slot="Key.Q"/>
+	<Release slot="Key.Comma"/>
 	<WaitUntil watch="ActionPlatformer.ComboSlot" equals="0" timeoutFrames="10"/>
 	<ExpectLog id="ActionPlatformer.ComboSwitched" count="2"/>
 	<ExpectLog id="ActionPlatformer.MoveStarted" atLeast="2"/>
