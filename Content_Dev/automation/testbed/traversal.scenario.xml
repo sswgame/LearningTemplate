@@ -152,5 +152,10 @@
 	<Expect watch="Winch.Hooked" target="DragWinch" equals="1"/>
 	<DevCommand line="winch.hook DragWinch"/>
 	<Expect watch="Winch.Hooked" target="DragWinch" equals="0"/>
+
+	<!-- ⑩ 모래 비탈 — 단추를 누르지 않아도 미끄러져 내려가고, 맨땅에 닿으면 선다 -->
+	<DevCommand line="object.place Player -72 3.9 -4"/>
+	<WaitUntil watch="Traversal.Mode" target="Player" is="Slide" timeoutFrames="180"/>
+	<WaitUntil watch="Traversal.Mode" target="Player" is="None" timeoutFrames="600"/>
 	<Pass/>
 </Scenario>

@@ -71,8 +71,16 @@ namespace sw
     {
         if ( day <= _day )
             return;
-        const int64 previous = _day;
-        _day                 = day;
+        const int64 previous  = _day;
+        _day                  = day;
+        const bool  bInSeason = rules._seasonDays > 0 && day >= rules._seasonFirstDay;
+        const int64 season    = bInSeason ? ( day - rules._seasonFirstDay ) / rules._seasonDays : kNever;
+        if ( season != _season )
+        {
+            _season            = season;
+            _seasonPoints      = 0;
+            _seasonClaimedRank = 0;
+        }
         for ( const AllowanceDef& def : rules._listAllowance )
         {
             if ( LiveProgressInternal::isExpired( def._period, previous, day ) )
@@ -151,6 +159,27 @@ namespace sw
         if ( amount > 0 )
             _idleClaimedAt = unixSeconds;
         return static_cast<int32>( MathUtil::min<int64>( amount, MathUtil::kMaxInt32 ) );
+    }
+
+    void LiveProgress::addSeasonPoints( const LiveProgressRules& rules, int32 amount )
+    {
+        if ( _season == kNever || amount <= 0 )
+            return;
+        const int32 cap = static_cast<int32>( rules._listSeasonReward.size() ) * rules._seasonPointsPerRank;
+        _seasonPoints   = MathUtil::min( cap, _seasonPoints + MathUtil::min( cap, amount ) );
+    }
+
+    int32 LiveProgress::getSeasonRank( const LiveProgressRules& rules ) const
+    {
+        const int32 lastRank = static_cast<int32>( rules._listSeasonReward.size() );
+        return rules._seasonPointsPerRank > 0 ? MathUtil::min( lastRank, _seasonPoints / rules._seasonPointsPerRank ) : 0;
+    }
+
+    optional<hashed_string> LiveProgress::tryClaimSeasonReward( const LiveProgressRules& rules )
+    {
+        if ( _seasonClaimedRank >= getSeasonRank( rules ) )
+            return nullopt;
+        return rules._listSeasonReward[static_cast<size_t>( _seasonClaimedRank++ )];
     }
 
     bool LiveProgress::hasTitle( const hashed_string& title ) const

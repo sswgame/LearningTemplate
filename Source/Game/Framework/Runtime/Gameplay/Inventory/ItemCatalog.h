@@ -212,6 +212,8 @@ namespace sw
         int32 _value{ 0 }; ///< 팔 때 값
         PROPERTY()
         int32 _rarity{ 0 };
+        PROPERTY( Name = "uniqueEquip" )
+        hashed_string _uniqueEquipGroup{}; ///< 같은 값의 장비는 하나만 낀다(데스티니 2 의 경이 무기 · 방어구). 비면 제한이 없다
         PROPERTY( Name = "contentRule" )
         hashed_string _contentRule{}; ///< 연령 등급 규칙 id(`content.alcoholTobacco`). 규칙이 꺼진 기기는 사기 · 쓰기 · 끼기를 거절한다
         PROPERTY()

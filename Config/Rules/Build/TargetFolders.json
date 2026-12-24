@@ -11,7 +11,8 @@
         "Source/Game/Samples/Hub/Client/": "Hub 의 화면 시연(인벤토리 · 상점 데모 컴포넌트)",
         "Source/Game/Samples/Hub/Online/Client/": "Hub 온라인 상점의 개발 전용 클라이언트 몫(Dev/OnlineShop)",
         "Source/Game/Samples/Hub/Velmora/Client/": "Velmora 조우의 보이는 컴포넌트",
-        "Source/Game/Samples/Hub/MeadowVillage/Client/": "Meadow Village 집의 입력 컴포넌트(GameModeViewComponent — GameFramework 의 Client 몫 위에 선다)"
+        "Source/Game/Samples/Hub/MeadowVillage/Client/": "Meadow Village 집의 입력 컴포넌트(GameModeViewComponent — GameFramework 의 Client 몫 위에 선다)",
+        "Source/Game/Samples/Hub/MatchNet/Client/": "낯선 사람과 동행의 신호 입력 · HUD 컴포넌트(StrangerRoadViewComponent) — 입력 · HUD 는 창이 있는 프로세스만 가진다"
     },
     "_serverOnlyFolders": {
         "Source/Engine/System/Config/Server/": "서버 비밀(ServerSecret) — 클라이언트 배포본에 들면 안 된다",

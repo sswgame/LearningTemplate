@@ -69,6 +69,11 @@
 	<action name="WardHarvest" layer="Shooter" trigger="Pressed">
 		<bind source="Key" code="K"/>
 	</action>
+	<!-- 낯선 플레이어 동행(minigames/shooter3d_stranger_road): 짝에게 신호 -->
+	<action name="Stranger.Ping" layer="Shooter" trigger="Pressed">
+		<bind source="Key" code="M"/>
+		<bind source="Gamepad" code="Y"/>
+	</action>
 	<action name="Cover" layer="Shooter" trigger="Pressed">
 		<bind source="Key" code="Z"/>
 	</action>

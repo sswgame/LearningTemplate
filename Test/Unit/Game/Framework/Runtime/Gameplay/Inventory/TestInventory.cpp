@@ -53,6 +53,28 @@ namespace
 } // namespace
 
 /**
+ * @brief [InventoryTest] `uniqueEquip` 값이 같은 장비는 하나만 낀다
+ */
+SW_TEST_CASE( InventoryTest, AllowsOnePerUniqueEquipGroup )
+{
+    sw::ItemCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog>
+  <Item id="exotic_blade" slot="MainHand" uniqueEquip="exoticWeapon"/>
+  <Item id="exotic_bow" slot="OffHand" uniqueEquip="exoticWeapon"/>
+  <Item id="exotic_helm" slot="Head" uniqueEquip="exoticArmor"/>
+</ItemCatalog>)", "InventoryTest" ) );
+    sw::Equipment equipment{ catalog, "Head,MainHand,OffHand", nullptr, nullptr };
+    sw::Inventory inventory{ catalog, 3 };
+    SW_REQUIRE_EQUAL( 1, inventory.addItem( sw::hashed_string( "exotic_blade" ), 1 ) );
+    SW_REQUIRE_EQUAL( 1, inventory.addItem( sw::hashed_string( "exotic_bow" ), 1 ) );
+    SW_REQUIRE_EQUAL( 1, inventory.addItem( sw::hashed_string( "exotic_helm" ), 1 ) );
+
+    SW_EXPECT_TRUE( equipment.equipFromInventory( inventory, 0 ) == sw::EquipResult::Ok );
+    SW_EXPECT_TRUE( equipment.equipFromInventory( inventory, 1 ) == sw::EquipResult::Excluded );
+    SW_EXPECT_TRUE( equipment.equipFromInventory( inventory, 2 ) == sw::EquipResult::Ok );
+}
+
+/**
  * @brief [InventoryTest] 같은 아이템이 든 슬롯을 먼저 채우고, 넘치는 만큼 빈 슬롯으로 간다. 슬롯이 모자라면 넣은 수만 돌려준다
  */
 SW_TEST_CASE( InventoryTest, FillsMatchingStacksFirst )

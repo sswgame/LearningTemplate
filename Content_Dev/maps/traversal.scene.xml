@@ -126,6 +126,19 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<!-- 모래 비탈(20 도) — 플레이어의 `_listSlipSurface` 가 단추 없는 미끄럼을 본다 -->
+		<entity id="45" name="SandSlope">
+			<GameObject _schemaVersion="0" _name="SandSlope" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-72,2,0" _localRotation="0.35,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Sand" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="3,0.2,8" _material="Sand" />
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="6,0.4,16" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="10" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 		<entity id="41" name="DragWinch">
 			<GameObject _schemaVersion="0" _name="DragWinch" _bActive="true">
 				<_listComponent>
@@ -193,6 +206,7 @@
 					<CharacterMovementComponent _localID="16355992322027375659" _sprintButton="Sprint" _jumpButton="Jump" _walkSpeed="4" _sprintSpeed="7" _acceleration="30" _deceleration="40" _jumpSpeed="5" _swimSpeed="2.5" _climbPushOffSpeed="3" _climbRelease="0.3" _turnRate="12" _facingMode="MoveDirection" _ropeButton="Traversal.Rope" _zipButton="Traversal.Zip" _slideButton="Traversal.Slide" _rideButton="Traversal.Ride" _gearButton="Traversal.Gear">
 						<_traversalDef _bParkour="true" _bParachute="true" _bSkyline="true">
 							<_skydive _autoOpenHeight="10" />
+							<_listSlipSurface><item surface="Sand" friction="0.5" /></_listSlipSurface>
 							<_rideGear name="Skateboard" footLift="0.1">
 								<surfaces><item surface="Sand" friction="6" /><item surface="Ice" friction="0.6" /></surfaces>
 							</_rideGear>
