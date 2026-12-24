@@ -1,6 +1,6 @@
 /**
  * @file SceneStatDebugSections.cpp
- * @brief 디버그 HUD 의 씬 통계(`levels` · `components`)와 대상 위에 글을 적는 `labels` 섹션입니다.
+ * @brief 디버그 HUD 의 씬 통계(`levels` · `components` · `renderstats`)와 대상 위에 글을 적는 `labels` 섹션입니다.
  */
 #include "pch.h"
 
@@ -13,7 +13,9 @@
 #include "Dev/Engine/System/Console/GameplayDebugTarget.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/DebugDraw/IDebugDrawQueue.h"
+#include "Engine/Rendering/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -35,6 +37,7 @@ namespace sw
             static constexpr int32   kRenderSectionOrder    = 43;
             static constexpr int32   kLabelSectionOrder     = 225;
             static constexpr size_t  kMaxComponentTypes     = 12;
+            static constexpr size_t  kMaxPasses             = 12;
             static constexpr float32 kLabelHeight           = 2.0f; ///< 대상 자리 위(m)에 글을 띄운다
             static constexpr float32 kLabelBlue             = 0.3f; ///< 노란 글자의 파랑 성분
 
@@ -135,6 +138,8 @@ namespace sw
                 writer.addLineFormat( "components", "%#", count._componentCount );
                 writer.addLineFormat( "sublevels loaded", "%#", subLevels.getLoadedSubLevelCount() );
                 writer.addLineFormat( "sublevels total", "%#", subLevels.getSubLevelCount() );
+                writer.addLineFormat( "spawned last frame", "%#", findLastFrameCount( "Scene.ObjectsSpawned" ) );
+                writer.addLineFormat( "destroyed last frame", "%#", findLastFrameCount( "Scene.ObjectsDestroyed" ) );
                 for ( const LevelCount& level : count._listLevel )
                 {
                     SubLevelState state{};
@@ -163,7 +168,56 @@ namespace sw
                 writer.addLineFormat( "types", "%#", static_cast<uint32>( count._listType.size() ) );
                 for ( size_t index = 0; index < count._listType.size() && index < kMaxComponentTypes; ++index )
                 {
-                    writer.addLineFormat( count._listType[index]._name.c_str(), "%#", count._listType[index]._count );
+                    const TypeCount& type = count._listType[index];
+                    // 일괄 틱 구간의 이름이 타입 이름이다. 구간이 없는 타입(틱 없음 · 가상 틱)은 수만 적는다.
+                    const uint64 tickNanos = findLastFrameNanos( type._name.c_str() );
+                    if ( tickNanos == 0 )
+                        writer.addLineFormat( type._name.c_str(), "%#", type._count );
+                    else
+                        writer.addLineFormat( type._name.c_str(), "%# (tick %.3f ms)", type._count, static_cast<float64>( tickNanos ) / constant::time::kNanosecondsPerMillisecond );
+                }
+            }
+
+            /** @brief 이름이 @p name 인 프로파일러 구간의 번호입니다. */
+            static optional<uint32> findScope( const FrameProfilerSubsystem& profiler, string_view name )
+            {
+                const uint32 count = profiler.getScopeCount();
+                for ( uint32 slot = 0; slot < count; ++slot )
+                {
+                    const utf8* const pName = profiler.findScopeName( slot );
+                    if ( pName != nullptr && name == string_view( pName ) )
+                        return slot;
+                }
+                return nullopt;
+            }
+
+            static uint64 findLastFrameCount( string_view name )
+            {
+                const FrameProfilerSubsystem& profiler = engine::getSubsystem<FrameProfilerSubsystem>();
+                const optional<uint32>        slot     = findScope( profiler, name );
+                return slot.has_value() ? profiler.getLastFrameCount( *slot ) : 0;
+            }
+
+            static uint64 findLastFrameNanos( string_view name )
+            {
+                const FrameProfilerSubsystem& profiler = engine::getSubsystem<FrameProfilerSubsystem>();
+                const optional<uint32>        slot     = findScope( profiler, name );
+                return slot.has_value() ? profiler.getLastFrameNanos( *slot ) : 0;
+            }
+
+            /** @brief 주 시점 씬 드로우의 패스별 합입니다. 처음 부른 뒤 몇 프레임은 비어 있다(렌더러가 원할 때만 센다). */
+            static void writeRenderStats( DebugHUDSectionWriter& writer )
+            {
+                RenderDebugRegistrySubsystem* const pDebug = engine::findSubsystem<RenderDebugRegistrySubsystem>();
+                if ( pDebug == nullptr )
+                    return;
+                pDebug->requestStats();
+                const RenderFrameStats stats = pDebug->getStats();
+                writer.addLineFormat( "passes", "%#", static_cast<uint32>( stats._listPass.size() ) );
+                for ( size_t index = 0; index < stats._listPass.size() && index < kMaxPasses; ++index )
+                {
+                    const RenderPassStats& pass = stats._listPass[index];
+                    writer.addLineFormat( pass._passName, "%# draws, %# tris", pass._drawCount, pass._triangleCount );
                 }
             }
 
@@ -209,10 +263,10 @@ namespace sw
         };
     } // namespace
 
-    SW_DEBUG_HUD_SECTION( levels, "levels", "Levels and sublevels", SceneStatDebugSectionsInternal::kLevelSectionOrder, DebugHUDSectionFlag::kNone, &SceneStatDebugSectionsInternal::writeLevels );
-    SW_DEBUG_HUD_SECTION( components, "components", "Component types", SceneStatDebugSectionsInternal::kComponentSectionOrder, DebugHUDSectionFlag::kNone, &SceneStatDebugSectionsInternal::writeComponents );
+    SW_DEBUG_HUD_SECTION( levels, "levels", "Levels and sublevels", SceneStatDebugSectionsInternal::kLevelSectionOrder, DebugHUDSectionFlag::kUsesFrameProfiler, &SceneStatDebugSectionsInternal::writeLevels );
+    SW_DEBUG_HUD_SECTION( components, "components", "Component types", SceneStatDebugSectionsInternal::kComponentSectionOrder, DebugHUDSectionFlag::kUsesFrameProfiler, &SceneStatDebugSectionsInternal::writeComponents );
     SW_DEBUG_HUD_CATEGORY( labels, "labels", "Debug target labels (world text)", SceneStatDebugSectionsInternal::kLabelSectionOrder, DebugHUDSectionFlag::kNone, &SceneStatDebugSectionsInternal::writeLabels,
                            &SceneStatDebugSectionsInternal::drawLabels, nullptr );
-    // 줄 본문 없이 감시 값 묶음만 보인다(묶음에 값이 늘면 섹션에도 는다)
-    SW_DEBUG_HUD_CATEGORY( renderstats, "renderstats", "Renderer counters", SceneStatDebugSectionsInternal::kRenderSectionOrder, DebugHUDSectionFlag::kNone, nullptr, nullptr, "Render" );
+    // 패스별 합 뒤에 감시 값 묶음이 붙는다(묶음에 값이 늘면 섹션에도 는다)
+    SW_DEBUG_HUD_CATEGORY( renderstats, "renderstats", "Renderer counters", SceneStatDebugSectionsInternal::kRenderSectionOrder, DebugHUDSectionFlag::kNone, &SceneStatDebugSectionsInternal::writeRenderStats, nullptr, "Render" );
 } // namespace sw

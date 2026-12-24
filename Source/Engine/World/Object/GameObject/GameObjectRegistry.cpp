@@ -16,6 +16,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -168,6 +169,7 @@ namespace sw
 
         _listPendingAdd.push_back( pTarget );
         notifyStructureChanged();
+        SW_PROFILE_COUNT( "Scene.ObjectsSpawned", 1 );
         return pTarget;
     }
 
@@ -485,6 +487,7 @@ namespace sw
         }
         if ( listMarked.empty() )
             return;
+        SW_PROFILE_COUNT( "Scene.ObjectsDestroyed", listMarked.size() );
 
         {
             // 표시한 차례를 거꾸로 넣는다. 그러면 자손이 조상보다 앞서고 형제는 붙은 순서다(재귀의 후위 순서와 같다 — 지연 파괴가 자식을 부모보다 먼저 해체한다).

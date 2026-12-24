@@ -141,6 +141,8 @@ namespace sw
         {
             ++_frameDrawCount;
             _frameTriangleCount += triangleCount;
+            ++pass._issuedCount;
+            pass._triangleCount += triangleCount;
         }
         if ( _frameSettings._bEnabled == SW_FALSE )
             return bAllowed;
@@ -187,7 +189,12 @@ namespace sw
             ScopedLock<mutex> lock{ _frameMutex };
             stats._drawCount     = _frameDrawCount;
             stats._triangleCount = _frameTriangleCount;
-            bPublishEvents       = _frameSettings._bEnabled != SW_FALSE;
+            for ( const auto& [passName, pass] : _mapPass )
+            {
+                if ( pass._issuedCount > 0 )
+                    stats._listPass.push_back( RenderPassStats{ passName.c_str(), pass._issuedCount, pass._triangleCount } );
+            }
+            bPublishEvents = _frameSettings._bEnabled != SW_FALSE;
             if ( bPublishEvents )
             {
                 listEvent = std::move( _listFrameEvent );
@@ -197,6 +204,8 @@ namespace sw
         // 병렬 기록 워커가 패스마다 따로 적었다 — 실행 순서 · 패스 안 번호로 다시 줄 세운다(그래프에 없는 패스는 끝).
         VectorUtil::sort<SortStability::Stable>( listEvent, []( const FrameDebugDrawEvent& lhs, const FrameDebugDrawEvent& rhs )
         { return lhs._passOrder != rhs._passOrder ? lhs._passOrder < rhs._passOrder : lhs._drawIndex < rhs._drawIndex; } );
+        VectorUtil::sort( stats._listPass, []( const RenderPassStats& lhs, const RenderPassStats& rhs )
+        { return lhs._triangleCount != rhs._triangleCount ? lhs._triangleCount > rhs._triangleCount : lhs._passName < rhs._passName; } );
         {
             ScopedLock<mutex> lock{ _mutex };
             stats._serial = _stats._serial + 1;

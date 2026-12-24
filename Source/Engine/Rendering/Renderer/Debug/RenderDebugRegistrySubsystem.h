@@ -246,8 +246,10 @@ namespace sw
         /// @brief 패스 하나의 이 프레임 상태입니다. 순서가 없는 패스는 주 시점 뷰 그래프에 없다.
         struct PassFrame
         {
-            optional<uint32> _order;          ///< 주 시점 뷰 그래프 실행 순서(멈춤 지점을 켠 프레임만 채운다)
-            uint32           _drawCount{ 0 }; ///< 이 프레임에 본 드로우 수
+            optional<uint32> _order;            ///< 주 시점 뷰 그래프 실행 순서(멈춤 지점을 켠 프레임만 채운다)
+            uint32           _drawCount{ 0 };   ///< 이 프레임에 본 드로우 수
+            uint32           _issuedCount{ 0 }; ///< 그 가운데 낸 드로우 수(멈춤 지점 앞)
+            uint64           _triangleCount{ 0 };
         };
         unordered_map<hashed_string, PassFrame> _mapPass                       SW_GUARDED_BY( _frameMutex );
         unordered_map<uint64, shared_ptr<const vector<string>>> _mapPSOBinding SW_GUARDED_BY( _frameMutex ); ///< PSO 마다 바인딩 글(한 프레임 안 재사용, 이벤트가 나눠 든다)
