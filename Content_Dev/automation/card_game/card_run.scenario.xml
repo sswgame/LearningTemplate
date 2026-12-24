@@ -23,6 +23,7 @@
 	<WaitUntil watch="CardRun.Step" is="Altar" timeoutFrames="30"/>
 	<Expect watch="CardRun.Floor" equals="1"/>
 	<Action name="Card.Confirm"/>
+	<AdvanceSimulation frames="2"/> <!-- 같은 프레임이면 뷰가 칸 이동을 먼저 읽어 둘째 카드를 바친다 -->
 	<ActionAxis name="Move" x="1" holdTime="0.1"/>
 	<WaitUntil watch="CardRun.SelectedSlot" equals="1" timeoutFrames="30"/>
 	<Action name="Card.Confirm"/>

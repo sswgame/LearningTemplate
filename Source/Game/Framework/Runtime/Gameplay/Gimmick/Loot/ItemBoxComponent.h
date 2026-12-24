@@ -58,7 +58,7 @@ namespace sw
      *          뽑기는 시드(`_seed`)와 지금까지 연 횟수로 정한다. 같은 순서로 열면 같은 아이템이 나오므로 리플레이와 롤백에 쓸 수 있다. 순위 가중치 같은 게임 규칙은
      *          게임의 아이템 규칙(카트 경기 `KartRace` 의 아이템)이 자기 상자로 정한다.
      */
-    REFLECT( Category = "Gimmick", DisplayName = "Item Box", Tooltip = "Gives a seeded weighted item on touch or use (item box, chest, fishing spot), hides and respawns" )
+    REFLECT( TickMode = Main, Category = "Gimmick", DisplayName = "Item Box", Tooltip = "Gives a seeded weighted item on touch or use (item box, chest, fishing spot), hides and respawns" )
     class SW_GAME_API ItemBoxComponent : public TriggerComponent
     {
     public:

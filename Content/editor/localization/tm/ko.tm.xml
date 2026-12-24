@@ -1824,6 +1824,7 @@
 		       text="에셋, 씬, 스크립트를 빠르게 검색하여 엽니다" />
 		<entry source="RHI {backend} | {framerate} FPS" text="RHI {backend} | {framerate} FPS" />
 		<entry source="RPC not routed" text="RPC 전달 안 됨" />
+		<entry source="RTS Map" text="RTS 지도" />
 		<entry source="Radius" text="반경" />
 		<entry source="Ragdoll" text="래그돌" />
 		<entry source="Ragdoll Preview" text="래그돌 미리보기" />

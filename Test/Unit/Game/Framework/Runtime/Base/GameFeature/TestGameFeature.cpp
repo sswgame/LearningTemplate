@@ -193,6 +193,20 @@ SW_TEST_CASE( GameFeatureTest, LeakCheckCatchesBindingsOutsideScope )
     fixture._gameScope.unregisterBorrowed<TestOtherService>();
 }
 
+/** @brief [GameFeatureTest] 해제 검사: 켠 뒤에 범위 밖(빙의한 폰)이 같은 이름의 레이어를 밀어도 범위의 누수가 아니다. 누수는 이름이 아니라 push 요청으로 센다 */
+SW_TEST_CASE( GameFeatureTest, LeakCheckIgnoresSameNameLayerPushedByOthers )
+{
+    GameFeatureScopeFixture            fixture;
+    const hashed_string                movement( "movement" );
+    const unique_ptr<GameFeatureScope> pScope   = fixture.makeScope( "shared" );
+    InputMap&                          inputMap = fixture._inputMap;
+    pScope->holdSubscription( inputMap.pushLayer( movement ) );
+    pScope->finishActivation();
+    const Subscription pawnLayer = inputMap.pushLayer( movement );
+
+    SW_EXPECT_EQUAL( 0u, pScope->deactivate() );
+}
+
 /** @brief [GameFeatureTest] 해제 검사(음성 대조): 스택에는 없는데 켜진 레이어(push 없이 켜고 되돌릴 일을 걸지 않았다)도 끈 뒤 남으면 알린다 — 빈 스택이 그 레이어를 살린다 */
 SW_TEST_CASE( GameFeatureTest, LeakCheckCatchesLayersEnabledOutsideTheStack )
 {

@@ -134,10 +134,10 @@ SW_TEST_CASE( ControlIntentTest, ButtonsAreBitsAndOutOfRangeIsIgnored )
     intent.setButton( -1, true );
     intent.setButton( ControlIntent::kButtonCount, true );
     intent.addTrigger( -1, 0.0f, 0.0f, ControlViewTick::makePresent() );
-    intent.addTrigger( ControlIntent::kButtonCount, 0.0f, 0.0f, ControlViewTick::makePresent() );
+    intent.addTrigger( ControlIntent::kTriggerIndexCount, 0.0f, 0.0f, ControlViewTick::makePresent() );
     SW_EXPECT_TRUE( intent == before );
     SW_EXPECT_FALSE( intent.isDown( -1 ) );
-    SW_EXPECT_FALSE( intent.wasTriggered( 32 ) );
+    SW_EXPECT_FALSE( intent.wasTriggered( ControlIntent::kTriggerIndexCount ) );
 }
 
 // 누른 채 두면 한 칸만 내고, 놓거나 반대로 기울여야 다음 칸을 낸다. hold 는 지금 축을 이미 읽은 것으로 둔다.

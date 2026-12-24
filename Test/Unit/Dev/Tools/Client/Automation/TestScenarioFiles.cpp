@@ -161,7 +161,19 @@ SW_TEST_CASE( ScenarioFilesTest, HeldTapPushesLaterStepsPastTheRelease )
                          .has_value() );
     SW_REQUIRE_EQUAL( size_t{ 4 }, scenario.getSteps().size() );
     SW_EXPECT_TRUE( scenario.getSteps()[1]._frameIndex > scenario.getSteps()[0]._frameIndex + 6u ); // 첫 탭이 뗀(+6) 뒤에 누른다
-    SW_EXPECT_EQUAL( scenario.getSteps()[1]._frameIndex, scenario.getSteps()[2]._frameIndex );      // hold 1 은 지금처럼 다음 단계를 밀지 않는다
+    SW_EXPECT_EQUAL( scenario.getSteps()[1]._frameIndex, scenario.getSteps()[2]._frameIndex );      // hold 1 은 다른 슬롯의 다음 단계를 밀지 않는다
+}
+
+// 연달은 같은 슬롯의 `<Tap>` 은 떼는 프레임 뒤에 다시 누른다 - 한 프레임에 겹치면 아홉 번이 한 번의 누름이었다(복셀 가방 넘기기).
+SW_TEST_CASE( ScenarioFilesTest, RepeatedTapsOfOneSlotPressOnSeparateFrames )
+{
+    AutomationScenario scenario;
+    SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.repeat\"><Tap slot=\"Key.B\"/><Tap slot=\"Key.B\"/><Expect watch=\"Scene.Transitioning\" equals=\"0\"/><Tap slot=\"Key.B\"/><Pass/></Scenario>",
+                                     "test.scenario.xml" )
+                         .has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 5 }, scenario.getSteps().size() );
+    SW_EXPECT_EQUAL( scenario.getSteps()[0]._frameIndex + 2u, scenario.getSteps()[1]._frameIndex ); // 누름 · 뗌 · 다음 누름
+    SW_EXPECT_EQUAL( scenario.getSteps()[1]._frameIndex + 2u, scenario.getSteps()[3]._frameIndex );
 }
 
 // `<AdvanceSimulation frames>` 는 고정 프레임 시간을 적은 시나리오에서만 받는다 - 벽시계로 도는 시나리오에서 N 프레임은 길이가 없다. 받으면 뒤 단계가 N 프레임 뒤에 돈다.
@@ -309,6 +321,8 @@ SW_TEST_CASE( ScenarioFilesTest, EngineStepsDeclareTheirTraits )
     SW_EXPECT_TRUE( find( "Tap" )->_bPressDuration );
     SW_EXPECT_FALSE( find( "Press" )->_bPressDuration );
     SW_EXPECT_TRUE( find( "Pass" )->_bEndsWithPass );
+    SW_REQUIRE_TRUE( find( "ExpectExitWithin" ) != nullptr );
+    SW_EXPECT_TRUE( find( "ExpectExitWithin" )->_bEndsWithPass );
     SW_REQUIRE_TRUE( find( "Screenshot" ) != nullptr && find( "WaitRenderStable" ) != nullptr && find( "ExpectImagesDiffer" ) != nullptr );
     SW_EXPECT_TRUE( find( "Screenshot" )->_bWritesImage );
     SW_EXPECT_TRUE( find( "ExpectImagesDiffer" )->_bImageComparison );

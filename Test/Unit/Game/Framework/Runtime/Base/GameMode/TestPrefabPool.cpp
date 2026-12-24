@@ -1,10 +1,12 @@
 #include "pch.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/Component/SceneWorldMemberComponent.h"
 #include "Engine/World/Object/Component/TagComponent.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
 
@@ -217,6 +219,61 @@ SW_TEST_CASE( PrefabPoolTest, ComponentWithoutSpawnStateResetRefusesThePool )
     SW_EXPECT_EQUAL( uint64{ 0 }, pool.getCreatedCount().get() );
     SW_EXPECT_EQUAL( 0u, pool.getBusyCount() );
     SW_EXPECT_EQUAL( 0u, pool.prewarm( manager, 2, "Bare" ) );
+}
+
+/** @brief [PrefabPoolTest] 링크를 넘어 세계가 적힌 몸도 풀이 돌려받아 바탕 씬에서 다시 내준다 */
+SW_TEST_CASE( PrefabPoolTest, ReleasedInstanceForgetsTheLinkedWorld )
+{
+    GameObjectManager manager;
+    PrefabPool        pool    = PrefabPoolComponentSpawner<>::makePool( 1 );
+    GameObject*       pObject = pool.acquire( manager, "Traveller" );
+    SW_REQUIRE_TRUE( pObject != nullptr );
+    SceneWorldMemberComponent::assign( *pObject, "Interior" );
+    pool.release( manager, pObject->getHandle() );
+
+    SW_REQUIRE_TRUE( pool.acquire( manager, "Traveller" ) == pObject );
+    const SceneWorldMemberComponent* pMember = pObject->getComponent<SceneWorldMemberComponent>();
+    SW_REQUIRE_TRUE( pMember != nullptr );
+    SW_EXPECT_TRUE( pMember->getWorldName().empty() );
+}
+
+/**
+ * @brief [PrefabPoolTest] 풀에 드는 콘텐츠 프리팹의 컴포넌트는 모두 되돌리기(`resetToSpawnState`)를 구현한다
+ * @details 빠지면 그 풀은 첫 생성에서 막혀 적 · 탄 · 이펙트가 나오지 않는다(`PrefabPool.ComponentNotPoolable`). 풀에 새 프리팹을 걸면 이 목록에도 더한다.
+ */
+SW_TEST_CASE( PrefabPoolTest, EveryComponentOfAPooledContentPrefabCanReset )
+{
+    if constexpr ( build::kWithClientCode == false )
+        return; // 보기 컴포넌트는 서버 구성에 없다
+    static constexpr const utf8* kPooledPrefab[] = {
+        "common/prefabs/unit.prefab.xml",
+        "game/prefabs/ability_arena/caster.prefab.xml",
+        "game/prefabs/ability_arena/caster_ai.prefab.xml",
+        "game/prefabs/ability_arena/grunt.prefab.xml",
+        "game/prefabs/ability_arena/grunt_ai.prefab.xml",
+        "game/prefabs/ability_arena/projectile.prefab.xml",
+        "game/prefabs/battle_royale/item.prefab.xml",
+        "game/prefabs/mech_arena/projectile.prefab.xml",
+        "game/prefabs/shooter_3d/effect.prefab.xml",
+        "game/prefabs/shooter_3d/quad_shell.prefab.xml",
+        "game/prefabs/shooter_3d/skeleton.prefab.xml",
+        "game/prefabs/shooter_3d/tracer.prefab.xml",
+        "game/prefabs/shooter_3d/trilobite.prefab.xml",
+    };
+    for ( const utf8* pPath : kPooledPrefab )
+    {
+        PrefabAsset prefab;
+        SW_REQUIRE_TRUE( prefab.loadFromSourceFile( AssetID{ pPath } ) );
+        GameObjectManager manager( GameObjectManager::TransientTag{} ); // 컴포넌트만 짓는다(훅 · 에셋 해석 없음)
+        PrefabPool        pool{ string{ pPath }, 1, SpawnLifetime::Persistent };
+        pool.setSpawner( SW_DELEGATE_LAMBDA( PrefabPool::SpawnDelegate, [&prefab]( GameObjectManager& target, const utf8* pName )
+        {
+            GameObject* pObject = target.createGameObject( hashed_string( pName ) );
+            return prefab.applyStateTo( pObject ) ? pObject : nullptr;
+        } ) );
+        // 빠진 형식은 `PrefabPool.ComponentNotPoolable` 로그가 프리팹 · 컴포넌트 이름을 적는다
+        SW_EXPECT_EQUAL( 1u, pool.prewarm( manager, 1, "Pooled" ) );
+    }
 }
 
 SW_TEST_FILE_END()

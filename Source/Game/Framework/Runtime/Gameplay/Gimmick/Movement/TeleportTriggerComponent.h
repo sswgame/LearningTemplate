@@ -40,7 +40,7 @@ namespace sw
      *          같은 오브젝트에 `SceneLinkComponent` 가 있으면 링크 모드다. 들어온 순간이 아니라 링크 경계를 넘을 때 링크의 출구로 옮기며 운동량을 잇는다(`GameObjectManager::traverseLink`).
      *          `_destination` 은 비워 두고 `_bMatchFacing` 은 보지 않는다(링크가 돌린다). 겹침 볼륨은 경계 앞으로 한 프레임에 가는 거리보다 넉넉히 나와 있어야 한다.
      */
-    REFLECT( Category = "Gimmick", DisplayName = "Teleport Trigger", Tooltip = "Moves what enters to the destination object (portal, floor door); with a Scene Link it moves what crosses the boundary" )
+    REFLECT( TickMode = Main, Category = "Gimmick", DisplayName = "Teleport Trigger", Tooltip = "Moves what enters to the destination object (portal, floor door); with a Scene Link it moves what crosses the boundary" )
     class SW_GAME_API TeleportTriggerComponent : public TriggerComponent
     {
     public:

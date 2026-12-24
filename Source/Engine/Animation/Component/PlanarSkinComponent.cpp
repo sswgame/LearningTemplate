@@ -55,7 +55,8 @@ namespace sw
         pMesh->setSkinSourceMesh( std::move( mesh ) );
         const hashed_string name = PlanarSkinComponentInternal::getClipName();
         pAnimator->setClip( name, std::move( clip ) );
-        (void)pAnimator->play( name, LoopMode::Loop ); // 못 틀면 애니메이터가 오류를 남긴다
+        if ( pAnimator->getCurrentStateName() != name )    // 되살린 애니메이터는 `setClip` 이 저장한 시각에서 이미 잇는다
+            (void)pAnimator->play( name, LoopMode::Loop ); // 못 틀면 애니메이터가 오류를 남긴다
     }
 
     float32 PlanarSkinComponent::computeTipOffsetX() const

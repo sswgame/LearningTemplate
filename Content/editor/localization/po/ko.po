@@ -11208,6 +11208,12 @@ msgstr "에셋, 씬, 스크립트를 빠르게 검색하여 엽니다"
 
 #. Context: EditorPanelTitles._label
 #: editor/panels/editor.panels.xml
+msgctxt "RTS Map"
+msgid "RTS Map"
+msgstr "RTS 지도"
+
+#. Context: EditorPanelTitles._label
+#: editor/panels/editor.panels.xml
 msgctxt "Ragdoll Preview"
 msgid "Ragdoll Preview"
 msgstr "래그돌 미리보기"

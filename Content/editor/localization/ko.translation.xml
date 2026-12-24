@@ -4294,6 +4294,7 @@
 		<entry key="Quickly searches for and opens assets, scenes and scripts"
 		       text="에셋, 씬, 스크립트를 빠르게 검색하여 엽니다"
 		       sourceHash="d7bf4597bf29bb73" />
+		<entry key="RTS Map" text="RTS 지도" sourceHash="bd644866fc96c416" />
 		<entry key="Ragdoll Preview" text="래그돌 미리보기" sourceHash="a7b97f03c28bbd5c" />
 		<entry key="Rebakes the navmesh of the active scene for every agent type (the Nav visualizer shows polygon edges)"
 		       text="활성 씬의 내비메시를 에이전트 종류마다 다시 베이크합니다(Nav 시각화로 폴리곤 테두리를 봅니다)"

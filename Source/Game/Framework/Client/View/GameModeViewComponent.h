@@ -43,7 +43,7 @@ namespace sw
      *          재생 중인 기록의 그 틱 의도다. 디렉터 명령은 이 답으로만 만들어지므로 의도를 리플레이 `Intent` 덩이에 실으면 재생이 같은 틱에 같은 명령을 낸다
      *          (언리얼 데모는 입력 RPC 를, 락스텝 게임은 틱에 묶은 명령 큐를 싣는다. 여기는 뷰마다 명령 형식이 달라 그 앞의 답을 싣는다).
      *          의도 칸은 한 번의 입력 함수 안에서 처음 읽은 차례로 정한다: 같은 상태 · 같은 앞선 답이면 뷰 코드가 같은 차례로 읽으므로 기록과 재생이 같은 칸을 고른다.
-     *          칸 수: 발동(`wasActionTriggered` · `wasActionPressed`) 32, 누름(`isActionDown`) 32, 2D 축은 첫째가 이동 칸 나머지가 값 칸 둘, 1D 축은 값 칸 하나(값 칸 5).
+     *          칸 수: 발동(`wasActionTriggered` · `wasActionPressed`) `ControlIntent::kTriggerIndexCount`, 누름(`isActionDown`) 32, 2D 축은 첫째가 이동 칸 나머지가 값 칸 둘, 1D 축은 값 칸 하나(값 칸 5).
      *          한 틱에 참인 발동은 `ControlIntent::kMaxTriggers` 까지다. 넘는 칸 · 발동은 누르지 않은 것으로 답한다(실제 플레이와 재생이 같은 답).
      *          포인터도 같은 길이다(`tryFindCursorPoint`). 뷰는 장치를 받지 않으므로 재생 중에 실제 마우스를 읽을 길이 없다.
      */
