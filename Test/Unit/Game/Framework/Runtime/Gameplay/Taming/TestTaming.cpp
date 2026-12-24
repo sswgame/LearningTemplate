@@ -14,6 +14,7 @@
 #include "Game/Framework/Runtime/Gameplay/Taming/TameableComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Taming/TamingCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Taming/TamingRosterComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -163,7 +164,7 @@ SW_TEST_CASE( TamingTest, EvolutionSelectionAndRejectedData )
     {
         static constexpr const utf8* kPrefabs = "creaturePrefab=\"dev/prefabs/taming_wolf.prefab.xml\" controllerPrefab=\"dev/prefabs/tamed_controller.prefab.xml\" food=\"taming_meat\"";
         fixed_string<1024> text;
-        formatstring( text, "<Taming><Species id=\"cub\" %#>%#</Species><Species id=\"grown\" %#/></Taming>", kPrefabs, pEvolve, kPrefabs );
+        (void)formatTruncated( text, "<Taming><Species id=\"cub\" %#>%#</Species><Species id=\"grown\" %#/></Taming>", kPrefabs, pEvolve, kPrefabs );
         return text;
     };
 
@@ -181,6 +182,24 @@ SW_TEST_CASE( TamingTest, EvolutionSelectionAndRejectedData )
     SW_EXPECT_FALSE( unknown.loadFromDetachedText( makeText( "<Evolve to=\"dragon\" level=\"2\"/>" ).c_str(), "test" ) );
     TamingCatalog unsupported;
     SW_EXPECT_FALSE( unsupported.loadFromDetachedText( makeText( "<Evolve to=\"grown\" trade=\"true\"/>" ).c_str(), "test" ) );
+}
+
+/** @brief [TamingTest] 야생 생물의 좌석에는 아무도 못 앉고, 길든 뒤에는 주인만 앉는다 */
+SW_TEST_CASE( TamingTest, SeatsBelongToTheOwner )
+{
+    GameObjectManager           manager;
+    const GameObjectHandle      owner     = manager.createGameObject( hashed_string( "Owner" ) )->getHandle();
+    const GameObjectHandle      stranger  = manager.createGameObject( hashed_string( "Stranger" ) )->getHandle();
+    GameObject* const           pCreature = manager.createGameObject( hashed_string( "Creature" ) );
+    VehicleSeatComponent* const pSeat     = pCreature->addComponent<VehicleSeatComponent>();
+    TameableComponent* const    pTameable = pCreature->addComponent<TameableComponent>();
+    manager.beginPlay();
+    SW_EXPECT_FALSE( pSeat->allowsRider( owner ) );
+
+    pTameable->restoreTamed( owner, Util::makeRecord( 0, 50 ) );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_TRUE( pSeat->allowsRider( owner ) );
+    SW_EXPECT_FALSE( pSeat->allowsRider( stranger ) );
 }
 
 SW_TEST_FILE_END()

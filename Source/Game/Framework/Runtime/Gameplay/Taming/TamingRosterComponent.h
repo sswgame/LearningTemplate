@@ -33,7 +33,7 @@ namespace sw
         explicit TamingRosterComponent( GameObject& owner );
         ~TamingRosterComponent() override = default;
 
-        /** @brief 이 주인의 길든 생물 @p creature 를 기록으로 바꾸고 오브젝트를 지웁니다. 남의 것 · 쓰러진 것 · 자리 없음 · 상태를 정하는 월드가 아니면 false 입니다. */
+        /** @brief 이 주인의 길든 생물 @p creature 를 기록으로 바꾸고 오브젝트를 지웁니다. 남의 것 · 쓰러진 것 · 타는 중 · 자리 없음 · 상태를 정하는 월드가 아니면 false 입니다. */
         [[nodiscard]] bool store( GameObject& creature );
         /** @brief 개발 명령 — 이름의 생물을 `store` 합니다. */
         [[nodiscard]] FUNCTION( DevCommand = "taming.store", Tooltip = "Store the named tamed creature of this owner" ) bool storeByName( const hashed_string& creatureName );

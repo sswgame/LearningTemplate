@@ -19,6 +19,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/CharacterGrowthComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Taming/TamedFollowerAIControllerComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -40,7 +41,34 @@ namespace sw
         , _bPendingHealth{ SW_FALSE }
         , _bDowned{ SW_FALSE }
         , _bControlRefused{ SW_FALSE }
+        , _bSeatsReserved{ SW_FALSE }
     {
+    }
+
+    void TameableComponent::onBeginPlay()
+    {
+        Component::onBeginPlay();
+        reserveSeats();
+    }
+
+    void TameableComponent::reserveSeats()
+    {
+        // 접속한 클라이언트는 서버의 탑승을 따라 태우고 길든 상태를 모르므로 막지 않는다.
+        if ( hasAuthority() == false )
+            return;
+        const GameObjectHandle rider = _bTamed == SW_TRUE ? _tamer : GameObjectHandle{};
+        getOwner().forEachComponentOfType<VehicleSeatComponent>( [&rider]( VehicleSeatComponent* pSeat )
+        { pSeat->setReservedRider( rider ); } );
+        _reservedRider  = rider;
+        _bSeatsReserved = SW_TRUE;
+    }
+
+    bool TameableComponent::isRidden() const
+    {
+        bool bRidden = false;
+        getOwner().forEachComponentOfType<VehicleSeatComponent>( [&bRidden]( const VehicleSeatComponent* pSeat )
+        { bRidden = bRidden || pSeat->isFree() == false; } );
+        return bRidden;
     }
 
     bool TameableComponent::tame( GameObject& tamer )
@@ -234,8 +262,13 @@ namespace sw
         const bool              bPending     = _bPendingHealth == SW_TRUE || _pendingExperience > 0;
         const bool              bGrown       = _bTamed == SW_TRUE && ( getGrowthLevel() != _checkedLevel || _loyalty != _checkedLoyalty );
         const bool              bRestore     = bPending || bDownChanged;
-        const bool              bEvolve      = bGrown && hasAuthority();
-        const bool              bIdle        = bRestore == false && bEvolve == false;
+        const bool              bFreeToGrow  = bGrown && isRidden() == false;
+        const bool              bEvolve      = bFreeToGrow && hasAuthority();
+        const GameObjectHandle  seatRider    = _bTamed == SW_TRUE ? _tamer : GameObjectHandle{};
+        const bool              bSeatMoved   = _bSeatsReserved == SW_FALSE || _reservedRider != seatRider;
+        const bool              bSeatStale   = bSeatMoved && hasAuthority();
+        const bool              bRuleDue     = bEvolve || bSeatStale;
+        const bool              bIdle        = bRestore == false && bRuleDue == false;
         if ( bControlStale == false && bIdle )
             return;
         context.deferPostTickOnComponent( *this, []( TameableComponent& self, GameObjectManager& manager )
@@ -244,6 +277,15 @@ namespace sw
 
     void TameableComponent::syncTamedState( GameObjectManager& manager )
     {
+        if ( _pendingExperience > 0 )
+        {
+            CharacterGrowthComponent* const pGrowth = getOwner().getComponent<CharacterGrowthComponent>();
+            if ( pGrowth != nullptr )
+                (void)pGrowth->addExperience( _pendingExperience ); // 오른 레벨 수는 아래 진화 판정이 레벨로 본다
+            else
+                SW_LOG_ERROR_ID( "Taming.GrowthMissing", "'%#': 경험치를 받을 CharacterGrowthComponent 가 없다", getOwner().getName().c_str() );
+            _pendingExperience = 0;
+        }
         if ( _bPendingHealth == SW_TRUE )
         {
             AbilitySystemComponent* const pAbility = getOwner().getComponent<AbilitySystemComponent>();
@@ -254,15 +296,7 @@ namespace sw
                     _bPendingHealth = pAbility->setAttributeBaseValue( pAbility->getHealthAttribute(), reading._maxHealth * _pendingHealthRatio ) ? SW_FALSE : SW_TRUE;
             }
         }
-        if ( _pendingExperience > 0 )
-        {
-            CharacterGrowthComponent* const pGrowth = getOwner().getComponent<CharacterGrowthComponent>();
-            if ( pGrowth != nullptr )
-                (void)pGrowth->addExperience( _pendingExperience ); // 오른 레벨 수는 아래 진화 판정이 레벨로 본다
-            else
-                SW_LOG_ERROR_ID( "Taming.GrowthMissing", "'%#': 경험치를 받을 CharacterGrowthComponent 가 없다", getOwner().getName().c_str() );
-            _pendingExperience = 0;
-        }
+        reserveSeats();
         if ( _bTamed == SW_FALSE )
             return;
         if ( hasAuthority() )
@@ -329,6 +363,8 @@ namespace sw
 
     bool TameableComponent::evolveIfReady( GameObjectManager& manager )
     {
+        if ( isRidden() )
+            return false; // 내린 뒤의 틱이 다시 본다
         _checkedLevel                            = getGrowthLevel();
         _checkedLoyalty                          = _loyalty;
         const auto                    pCatalog   = _catalogPath.acquire();

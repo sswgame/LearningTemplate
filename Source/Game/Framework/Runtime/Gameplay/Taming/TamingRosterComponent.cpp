@@ -40,9 +40,11 @@ namespace sw
         const TamingSpeciesDef* const pSpecies   = bMine && pCatalog != nullptr ? pCatalog->findSpecies( pTameable->getSpeciesID() ) : nullptr;
         const optional<float32>       ratio      = pSpecies != nullptr ? pTameable->findHealthRatio() : nullopt;
         const bool                    bDead      = ratio.has_value() == false || *ratio <= 0.0f;
-        if ( bDead || getStoredCount() >= _capacity )
+        const bool                    bRidden    = pSpecies != nullptr && pTameable->isRidden();
+        const bool                    bRefused   = bDead || bRidden;
+        if ( bRefused || getStoredCount() >= _capacity )
         {
-            SW_LOG_WARNING_ID( "Taming.StoreRefused", "'%#' 은 '%#' 를 보관할 수 없다(자기 것이 아니거나 쓰러졌거나 자리가 없다)", getOwner().getName().c_str(), creature.getName().c_str() );
+            SW_LOG_INFO_ID( "Taming.StoreRefused", "'%#' 은 '%#' 를 보관할 수 없다(자기 것이 아니거나 쓰러졌거나 타는 중이거나 자리가 없다)", getOwner().getName().c_str(), creature.getName().c_str() );
             return false;
         }
         _listRecord.push_back( pTameable->makeRecord( *ratio ) );

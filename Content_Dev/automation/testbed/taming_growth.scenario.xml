@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   테이밍 성장 · 진화(무대 maps/taming_growth, 규칙 data/taming_demo.taming.xml 의 cub · direwolf).
-  길들인 새끼에게 먹이를 주면 레벨 2 · 충성도 60 이 되어 direwolf 프리팹으로 바뀌고, 경험치 · 충성도 · 주인이 이어진다.
+  길들인 새끼에게 먹이를 주면 레벨 2 · 충성도 60 이 되어 direwolf 프리팹으로 바뀌고, 경험치 · 충성도 · 주인이 이어진다. 진화한 direwolf 를 타고 내린다.
   실행: ctest -R Scenario.hub (체인)
 -->
 <Scenario name="game.testbed.taming_growth" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -26,5 +26,16 @@
 	<WaitUntil watch="Object.Exists" target="Summoned" equals="1" timeoutFrames="30"/>
 	<Expect watch="Taming.Species" target="Summoned" is="direwolf"/>
 	<WaitUntil watch="Growth.Level" target="Summoned" equals="2" timeoutFrames="30"/>
+	<WaitUntil watch="Taming.Driven" target="Summoned" equals="1" timeoutFrames="60"/>
+	<!-- 탈것: 주인이 타면 조종이 넘어가고, 타는 동안은 보관하지 않으며, 내리면 길든 조종자가 다시 쥔다.
+	     타기는 Mount 단계다(Intent 는 폰을 잠깐 빌린 조종자로 누르므로 그 조종자가 탈것에 넘어간다). -->
+	<Mount rider="Player" vehicle="Summoned"/>
+	<WaitUntil watch="Pawn.Seat" target="Player" is="Summoned" timeoutFrames="30"/>
+	<Expect watch="Pawn.Controller" target="Summoned" is="PlayerController"/>
+	<Expect watch="Taming.Driven" target="Summoned" equals="0"/>
+	<DevCommand line="taming.store Player Summoned" expect="Failed"/>
+	<Dismount rider="Player"/>
+	<WaitUntil watch="Pawn.Seat" target="Player" is="none" timeoutFrames="30"/>
+	<WaitUntil watch="Taming.Driven" target="Summoned" equals="1" timeoutFrames="60"/>
 	<Pass/>
 </Scenario>

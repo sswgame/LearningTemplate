@@ -104,6 +104,8 @@
   <inputMap path="guid:6daddf826b0f060c7432f01d06267673"/>
   <!-- 퀵슬롯 휠 열기 · 쪽 넘기기(maps/inventory_rules_demo 의 폰) -->
   <inputMap path="guid:7f2b91c04d5e4a86b3c19a5d60e8f417"/>
+  <!-- 테이밍(maps/taming_demo · taming_growth 의 TamerComponent) -->
+  <inputMap path="guid:5e0a7c93d1b84f26a3c9e4b17f6d02a8"/>
   <!-- 표식(핑) 휠 · 이동 표식 -->
   <inputMap path="guid:c9a35e1d7b2f4068a4d9136e8f50b2a3"/>
   <!-- 온라인 세션(OnlineSessionSubsystem) — 연결은 게임이 connect 로 연다(접속하지 않으면 혼자 하는 허브다). 서버 설정은 Config/Server/Online/Hub.json.

@@ -4,6 +4,7 @@
  * @details 시도 · 먹이 · 명령은 상태를 정하는 월드(혼자 하는 판 · 서버)가 판정합니다. 접속한 클라이언트는 `TamerComponent` 의 버튼 의도만 보냅니다.
  *          길든 사실(`_bTamed` · 주인 · 호감 · 충성도)만 상태이고, 팀과 조종자는 거기서 다시 세운다(세이브를 읽은 뒤에도 같다). 규칙은 `TamingCatalog` 데이터입니다.
  *          보관 · 소환은 주인의 `TamingRosterComponent` 가 합니다.
+ *          탈것은 같은 오브젝트의 `VehicleSeatComponent` 입니다. 야생은 아무도, 길든 뒤에는 주인만 앉고, 타고 있는 동안은 보관 · 진화하지 않습니다.
  *          성장은 같은 오브젝트의 `CharacterGrowthComponent` 이고, 진화 조건이 맞으면 대상 종의 프리팹으로 바꿔 세웁니다(보관 · 소환과 같은 기록).
  */
 #pragma once
@@ -119,6 +120,10 @@ namespace sw
         /** @brief 지금 체력 비율(0..1)입니다. 체력이 없으면 비어 있습니다. */
         [[nodiscard]] optional<float32> findHealthRatio() const;
 
+        /** @brief 누가 타고 있으면 true 입니다. */
+        bool isRidden() const;
+
+        void onBeginPlay() override;
         void onTick( TickContext& context ) override;
 
     private:
@@ -126,6 +131,8 @@ namespace sw
         void syncTamedState( GameObjectManager& manager );
         void syncTeam( const GameObjectManager& manager ) const;
         void syncController( GameObjectManager& manager );
+        /** @brief 상태를 정하는 월드에서 좌석을 주인에게만(야생이면 아무에게도) 내줍니다. */
+        void reserveSeats();
         /** @brief 진화 조건이 맞으면 대상 종의 생물로 바꿔 세우고 이 오브젝트를 지웁니다. 바꿨으면 true 이고 그 뒤에는 멤버를 만지지 않는다. */
         bool evolveIfReady( GameObjectManager& manager );
         /** @brief 같은 오브젝트의 성장 레벨입니다. 성장 컴포넌트가 없으면 0 입니다. */
@@ -172,11 +179,15 @@ namespace sw
         uint8 _bDowned : 1; ///< 쓰러진 벌을 이미 매겼다
         PROPERTY( Transient )
         uint8 _bControlRefused : 1; ///< 조종자 프리팹이 조종자를 세우지 못했다. 프레임마다 다시 시도하지 않는다
+        PROPERTY( Transient )
+        uint8 _bSeatsReserved : 1;
 
         PROPERTY( Transient )
         int32 _checkedLevel{ 0 }; ///< 진화를 마지막으로 본 레벨 · 충성도. 달라지면 다시 본다
         PROPERTY( Transient )
         int32 _checkedLoyalty{ 0 };
+        PROPERTY( Transient )
+        GameObjectHandle _reservedRider{}; ///< 좌석을 마지막으로 내준 탑승자
         PROPERTY( Transient )
         GameObjectHandle _controller{}; ///< 세운 길든 조종자 오브젝트(파생 — 세이브에 없다)
         PROPERTY( Transient )
