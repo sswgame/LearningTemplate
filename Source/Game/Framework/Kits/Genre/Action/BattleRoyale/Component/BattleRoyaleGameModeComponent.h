@@ -106,6 +106,9 @@ namespace sw
         /** @brief 플레이어의 체력 비율(0..1, 기절 중이면 0)입니다. */
         float32 computePlayerHealthRatio() const;
         bool    isPlayerDowned() const;
+        /** @brief 카메라가 따라가는 사람입니다. 플레이어가 죽으면 관전 대상(쓰기를 누를 때마다 다음 사람)입니다. */
+        FUNCTION( Watch = "BattleRoyale.CameraPerson", Tooltip = "Person the camera follows (the player until dead, then the spectated person)" )
+        int32 getCameraPerson() const;
         /** @brief 플레이어가 든 총의 아이템입니다(표시 이름의 원본). 판이 열리기 전이면 nullptr 입니다. */
         const ItemDef* findPlayerWeaponItem() const;
         FUNCTION( Watch = "BattleRoyale.PlayerMagazine", Tooltip = "Rounds in the player weapon" )
@@ -292,6 +295,8 @@ namespace sw
         vector<BattleRoyaleZoneEvent> _listZoneEvent;
         PROPERTY( RuntimeState, Min = 0 )
         float32 _flightTime{ 0.0f };
+        PROPERTY( Transient )
+        int32 _spectatorTarget{ constant::invalid_index::kInt32 }; ///< 죽은 뒤 고른 관전 대상(없음 값이면 아직 고르지 않음). 클라이언트의 화면 선택이라 싣지 않는다
         PROPERTY( RuntimeState )
         BattleRoyalePhase _phase{ BattleRoyalePhase::Drop };
         PROPERTY( Transient )

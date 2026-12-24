@@ -174,6 +174,14 @@ namespace sw
             return false;
         if ( bFireHeld && _bFireHeld == SW_FALSE )
             _bFireQueued = SW_TRUE;
+        const BattleRoyalePlayer* const pPlayer = requireMatch().findPlayer( kPlayer );
+        const bool                      bDead   = pPlayer != nullptr && pPlayer->isDead();
+        if ( bUsePressed && bDead )
+        {
+            const optional<int32> next = requireMatch().findSpectatorTarget( kPlayer, getCameraPerson() );
+            if ( next.has_value() )
+                _spectatorTarget = *next;
+        }
         _commandMove = move;
         _bFireHeld   = bFireHeld ? SW_TRUE : SW_FALSE;
         _bUseHeld    = bUseHeld ? SW_TRUE : SW_FALSE;
@@ -223,7 +231,21 @@ namespace sw
 
     bool BattleRoyaleGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        return answerCameraFocus( getPersonPosition( kPlayer )._value, outFocusObject, outFocusPosition );
+        return answerCameraFocus( getPersonPosition( getCameraPerson() )._value, outFocusObject, outFocusPosition );
+    }
+
+    int32 BattleRoyaleGameModeComponent::getCameraPerson() const
+    {
+        if ( _match.has_value() == false )
+            return kPlayer;
+        const BattleRoyalePlayer* const pPlayer = requireMatch().findPlayer( kPlayer );
+        if ( pPlayer == nullptr || pPlayer->isDead() == false )
+            return kPlayer;
+        const BattleRoyalePlayer* const pTarget = requireMatch().findPlayer( _spectatorTarget );
+        if ( pTarget != nullptr && pTarget->isDead() == false )
+            return _spectatorTarget;
+        const optional<int32> next = requireMatch().findSpectatorTarget( kPlayer, _spectatorTarget );
+        return next.has_value() ? *next : kPlayer;
     }
 
     void BattleRoyaleGameModeComponent::landPerson( int32 person )

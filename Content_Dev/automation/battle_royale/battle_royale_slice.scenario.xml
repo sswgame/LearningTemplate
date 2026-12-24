@@ -19,6 +19,8 @@
 	<Expect watch="BattleRoyale.ZoneRadius" near="70.71" tolerance="0.1"/>
 	<AdvanceSimulation frames="96"/> <!-- 뛰어내릴 수 있는 구간(비행 1.6 초 — 시간이 내용) -->
 	<Expect watch="BattleRoyale.PlayerDropStage" is="OnPlane"/>
+	<!-- 살아 있는 동안 카메라는 플레이어를 따른다(죽은 뒤의 관전 대상 고르기는 단위 테스트) -->
+	<Expect watch="BattleRoyale.CameraPerson" equals="0"/>
 	<Action name="BattleRoyale.Use"/>
 	<WaitUntil watch="BattleRoyale.PlayerDropStage" is="Falling" timeoutFrames="10"/>
 	<WaitUntil watch="BattleRoyale.PlayerDropStage" is="Landed" timeoutFrames="600"/>

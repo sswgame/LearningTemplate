@@ -158,7 +158,12 @@ namespace sw
         BattleRoyalePlayer*       findPlayerMutable( int32 player );
         int32                     getPlayerCount() const { return static_cast<int32>( _listPlayer.size() ); }
         /** @brief 죽지 않은 사람(기절 포함)의 수입니다. */
-        int32                                 countRemainingPlayers() const;
+        int32 countRemainingPlayers() const;
+        /**
+         * @brief 죽은 @p viewer 가 볼 다음 사람입니다. @p after 다음 번호부터 돌며 살아 있는(기절 포함) 팀원을 고르고, 팀원이 없으면 살아 있는 아무나입니다.
+         * @param after 지금 보는 사람입니다. 처음이면 `constant::invalid_index::kInt32` 입니다.
+         */
+        optional<int32>                       findSpectatorTarget( int32 viewer, int32 after ) const;
         const BattleRoyaleZone&               getZone() const { return _zone; }
         BattleRoyaleZone&                     getZoneMutable() { return _zone; }
         const MatchState&                     getMatchState() const { return _matchState; }
