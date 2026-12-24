@@ -79,6 +79,29 @@ SW_TEST_CASE( ChannelLogicTest, FullChannelQueuesInOrder )
     SW_EXPECT_EQUAL( 0u, logic.getQueuedChannel( 4 ) ); // 대기 시한
 }
 
+/** @brief [ChannelLogicTest] 사람끼리의 피해는 둘이 같은 PK 채널에 앉아 있을 때만이다. 채널이 꺼진 서버는 막지 않는다 */
+SW_TEST_CASE( ChannelLogicTest, PlayerKillNeedsSameKillChannel )
+{
+    sw::ChannelPolicy policy             = makePolicy();
+    policy._listChannel[1]._bPlayerKill  = true;
+    sw::ChannelLogic logic;
+    SW_REQUIRE_TRUE( logic.initialize( policy ).has_value() );
+    int32 position = 0;
+    SW_EXPECT_TRUE( logic.enter( { 1, 2 }, 1, kNow, position ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( logic.isPlayerKillAllowed( 1, 2 ) == false ); // 평화 채널
+    SW_EXPECT_TRUE( logic.enter( { 1 }, 2, kNow, position ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( logic.isPlayerKillAllowed( 1, 2 ) == false ); // 다른 채널
+    SW_EXPECT_TRUE( logic.isPlayerKillAllowed( 2, 1 ) == false );
+    SW_EXPECT_TRUE( logic.enter( { 2 }, 2, kNow, position ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( logic.isPlayerKillAllowed( 1, 2 ) );
+    SW_EXPECT_TRUE( logic.isPlayerKillAllowed( 1, 3 ) == false ); // 채널 밖 대상
+    SW_EXPECT_TRUE( logic.isPlayerKillAllowed( 3, 4 ) == false );
+
+    sw::ChannelLogic off;
+    SW_REQUIRE_TRUE( off.initialize( sw::ChannelPolicy{} ).has_value() );
+    SW_EXPECT_TRUE( off.isPlayerKillAllowed( 1, 2 ) );
+}
+
 /** @brief [ChannelLogicTest] 추방한 계정은 그 채널에만 시한까지 못 들어온다. 점검으로 닫으면 사람이 열린 채널로 옮겨지고 닫힌 채널은 받지 않는다 */
 SW_TEST_CASE( ChannelLogicTest, KickAndDrain )
 {

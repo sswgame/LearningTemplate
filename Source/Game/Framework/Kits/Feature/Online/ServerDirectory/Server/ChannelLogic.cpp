@@ -379,6 +379,15 @@ namespace sw
         return false;
     }
 
+    bool ChannelLogic::isPlayerKillAllowed( AccountID attackerID, AccountID victimID ) const
+    {
+        if ( _policy._listChannel.empty() )
+            return true;
+        const uint32            number = getChannelOf( attackerID );
+        const ChannelDef* const pDef   = findDef( number );
+        return pDef != nullptr && pDef->_bPlayerKill && getChannelOf( victimID ) == number;
+    }
+
     void ChannelLogic::getSeatedAccounts( vector<AccountID>& outListAccount ) const
     {
         for ( const auto& [accountID, channel] : _mapAccountToChannel )
@@ -404,6 +413,7 @@ namespace sw
             entry._experiencePercent = def._experiencePercent;
             entry._level             = static_cast<uint8>( ( bBusy ? 1 : 0 ) + ( bCrowded ? 1 : 0 ) );
             entry._bOpen             = channel._bClosed == SW_TRUE ? SW_FALSE : SW_TRUE;
+            entry._bPlayerKill       = def._bPlayerKill ? SW_TRUE : SW_FALSE;
             outListEntry.push_back( std::move( entry ) );
         }
     }

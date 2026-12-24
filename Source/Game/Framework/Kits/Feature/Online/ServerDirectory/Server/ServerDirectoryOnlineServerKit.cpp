@@ -8,6 +8,7 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IGroupChannelMembership.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IPartyQuery.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IStaffDirectory.h"
+#include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/IChannelRules.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Server/ServerDirectoryKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Server/ServerDirectoryLogic.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Server/ServerDirectoryService.h"
@@ -39,6 +40,21 @@ namespace sw
             const ServerDirectoryService* _pServer;
         };
 
+        /** @brief 채널 규칙을 게임 서버에 내놓는 창입니다. */
+        class ChannelRules final : public IChannelRules
+        {
+        public:
+            explicit ChannelRules( const ServerDirectoryService* pServer )
+                : _pServer{ pServer }
+            {
+            }
+
+            bool isPlayerKillAllowed( AccountID attackerID, AccountID victimID ) const override { return _pServer->getChannelLogic().isPlayerKillAllowed( attackerID, victimID ); }
+
+        private:
+            const ServerDirectoryService* _pServer;
+        };
+
         /**
          * @class ServerDirectoryOnlineServerKit
          * @brief 서버 디렉터리 키트의 서버 조립입니다.
@@ -52,6 +68,7 @@ namespace sw
                 : _service{}
                 , _server{}
                 , _experienceRate{ &_server }
+                , _channelRules{ &_server }
                 , _settings{}
                 , _channelPolicy{}
             {
@@ -73,6 +90,8 @@ namespace sw
                 { return exposeInterface<IServerDirectoryControl>( context, entry, _service ); } )
                     .and_then( [&]
                 { return exposeInterface<IExperienceRate>( context, entry, _experienceRate ); } )
+                    .and_then( [&]
+                { return exposeInterface<IChannelRules>( context, entry, _channelRules ); } )
                     .and_then( [&]
                 { return exposeInterface<IConnectAdmission>( context, entry, _service.getConnectAdmission() ); } )
                     .and_then( [&]
@@ -135,6 +154,7 @@ namespace sw
             ServerDirectoryLogic     _service;
             ServerDirectoryService   _server;
             ChannelExperienceRate    _experienceRate;
+            ChannelRules             _channelRules;
             ServerDirectoryLogicDesc _settings;
             ChannelPolicy            _channelPolicy;
         };

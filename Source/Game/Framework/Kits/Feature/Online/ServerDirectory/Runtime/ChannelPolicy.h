@@ -58,6 +58,8 @@ namespace sw
         string _requiredStat{}; ///< 비면 조건 없음. 순위표 통계 이름
         PROPERTY()
         int64 _requiredStatValue{ 0 };
+        PROPERTY()
+        bool _bPlayerKill{ false }; ///< 이 채널 안의 사람끼리 피해를 줄 수 있다
     };
 
     /** @brief 채널 묶음의 서버 설정입니다. 채널 목록이 비면 채널 기능이 꺼집니다. */
@@ -106,6 +108,8 @@ namespace sw
         uint8 _level{ 0 }; ///< 0 원활 · 1 보통 · 2 혼잡
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bOpen{ SW_TRUE };
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bPlayerKill{ SW_FALSE };
     };
 
     /** @brief `EnterChannel` 의 요청입니다. */

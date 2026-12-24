@@ -61,6 +61,8 @@ namespace sw
         /** @brief 대기 중이면 그 채널 번호, 아니면 0 입니다. */
         uint32 getQueuedChannel( AccountID accountID ) const;
         bool   isKicked( AccountID accountID, uint32 number, UnixMilliseconds now ) const;
+        /** @brief 채널이 꺼져 있으면 true(제한 없음), 켜져 있으면 둘이 같은 PK 채널에 앉아 있을 때만 true 입니다. */
+        bool isPlayerKillAllowed( AccountID attackerID, AccountID victimID ) const;
         /**
          * @brief 저장소를 읽기 전의 운영자 조치 검사입니다. 둘 다 그 채널에 앉아 있어야 하고(NotInChannel), 자기 자신 · 모르는 조치 · 상한 밖 채팅 금지 시간은 NotAllowed 입니다.
          * @details 운영자 지정 · 대상 등급은 `ChannelModeration` 이 저장소에서 본다.
