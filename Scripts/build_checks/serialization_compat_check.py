@@ -1,5 +1,5 @@
 """
-저장 형식 출시 대조 — 판을 올리지 않고 저장 배치를 바꾼 것을 마지막 출시 스냅숏(`Config/Rules/Build/Release/FormatSnapshot.json`)과 견주어 잡는다. 두 가지를 본다:
+저장 형식 출시 대조 — 판을 올리지 않고 저장 배치를 바꾼 것을 마지막 출시 스냅숏(`Config/Build/Release/FormatSnapshot.json`)과 견주어 잡는다. 두 가지를 본다:
 
   꾸미기 스키마(`<CustomizationSchemaCatalog>` — 콘텐츠 글): 판 올림 단계(`<Migration toVersion>`)가 빠진 바뀜
   상태 배치(`PROPERTY( RuntimeState )` 칸 — `App --write-state-layouts=<파일>` 이 쓴 글): `REFLECT( Version )` 을 올리지 않은 칸 더하기 · 빼기 · 이름 · 형식 · 차례 바꾸기.
@@ -43,7 +43,7 @@ from common.config_file import read_json, require_config
 from common.script_command import Command, ScriptContext  # noqa: E402
 
 #: 출시 스냅숏 — `released`(출시 전이면 false) · `customization`(스키마마다 판과 매개변수 이름 → 종류) · `states`(상태 타입마다 판과 칸 배치). `accept` 가 쓴다.
-SNAPSHOT_PATH = Path("Config/Rules/Build/Release/FormatSnapshot.json")
+SNAPSHOT_PATH = Path("Config/Build/Release/FormatSnapshot.json")
 #: 꾸미기 스키마가 있는 외형 데이터 폴더(`<게임>/data/appearance/*.xml`).
 CONTENT_GLOB = "**/data/appearance/*.xml"
 CATALOG_TAG = "CustomizationSchemaCatalog"

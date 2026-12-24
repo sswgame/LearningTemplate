@@ -109,7 +109,7 @@ class TableReachTest(unittest.TestCase):
                 clear_read_cache()
 
             baseline = "Scripts/lint/rules/probe_rule/ProbeRuleBaseline.json"
-            banned = "Config/Rules/Lint/NamingWordsBannedNames.json"
+            banned = "Config/Lint/NamingWordsBannedNames.json"
             git("init", "-q", "-b", "main")
             write(baseline, {"_comment": "t", "_files": {"a.h": {"k": 1}, "b.h": {"k": 1}, "gone.h": {"k": 1}}})
             write(banned, {"_comment": "t", "_bannedNames": {"OldA": "NewA", "OldB": "NewB"}})

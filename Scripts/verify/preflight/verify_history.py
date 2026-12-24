@@ -2,7 +2,7 @@
 Scripts/verify/preflight/verify_history.py
 
 시나리오 단계 보고(테스트 보고 공통 형식을 편 사전 — `name` · `result` · `backend` · `game` · `startedAtUnixMs` · `milliseconds`)를 sqlite 에 쌓고,
-테스트마다 흔들림 지수와 걸린 시간 p95 추세를 낸다. 격리 표(`Config/Rules/TestSelection/Quarantine.json`)는 사유 · 만료가 필수이고 지난 만료는 오류다.
+테스트마다 흔들림 지수와 걸린 시간 p95 추세를 낸다. 격리 표(`Config/Verify/Quarantine.json`)는 사유 · 만료가 필수이고 지난 만료는 오류다.
 
 왜 따로 쌓는가. 한 번의 실행 보고는 "졌다" 만 말한다. 같은 테스트가 실행마다 이겼다 졌다 하는지(흔들림), 점점 느려지는지(p95 추세)는
 여러 묶음 검증을 모아야 보인다 — 언리얼 Gauntlet · Horde 의 테스트 이력, 크로미움 Flakiness Dashboard 와 같은 자리를 저장소 안 sqlite 하나로 둔다.
@@ -29,7 +29,7 @@ Scripts/verify/preflight/verify_history.py
 실행기에 표지 인자를 주는 길도 있지만 그러면 손 실행도 같은 값을 줄 수 있다 — 시각 표지는 검증 스크립트만 만든다.
 
 흔들림 판정(`flaky`). 최근 검증 커밋 `_flakyCommitWindow` 개에서 같은 (테스트, 백엔드, 커밋)에 통과와 실패가 함께 있는 묶음을 센다. 격리 표에 없는 것의 비율이
-`_flakyRateLimit`(`Config/Dev/Verify.json`)를 넘으면 진다 — 흔들리는 테스트는 "다시 돌리니 통과" 로 넘기지 않고 격리 + 만료로 다룬다(Google 의 흔들림 격리, 자동 재시도는
+`_flakyRateLimit`(`Config/Verify/Verify.json`)를 넘으면 진다 — 흔들리는 테스트는 "다시 돌리니 통과" 로 넘기지 않고 격리 + 만료로 다룬다(Google 의 흔들림 격리, 자동 재시도는
 대리물을 통과시키는 모양이라 하지 않는다). 격리 표의 `test` 는 ctest 이름이고 보고의 `name` 은 시나리오 이름이라, 흔들림 줄의 이름을 그대로 격리 표에 적어도 이 판정에서 빠진다.
 
 """

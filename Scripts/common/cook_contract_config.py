@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-쿠킹 표(`Config/Engine/CookContract.json`)를 읽은 결과 — RHI 백엔드 표 · 쿡 접미사 표 · 빌드 타깃별 제외 에셋 종류 표.
+쿠킹 표(`Config/Build/CookContract.json`)를 읽은 결과 — RHI 백엔드 표 · 쿡 접미사 표 · 빌드 타깃별 제외 에셋 종류 표.
 
 C++(쿠커 `PackCooker` · `ShaderCooker` 포함)은 같은 파일에서 생성한 X-macro(`sw/config/CookContract.gen.h`, `cook_contract_header.py`)로 읽고,
 파이썬 도구(패키징 · 쿠킹 도구)는 이 객체에 묻는다. 파이썬에서 표를 읽고 검증하는 일은 여기 한 곳이다 — 헤더 생성기와 도구가 같은 객체를 쓴다.
@@ -17,7 +17,7 @@ from .config_file import require_config
 from .project_paths import get_project_root
 
 #: 계약 파일 (저장소 기준 경로).
-COOK_CONTRACT_CONFIG_RELATIVE = "Config/Engine/CookContract.json"
+COOK_CONTRACT_CONFIG_RELATIVE = "Config/Build/CookContract.json"
 
 #: 열거자 · 명령줄 인자 이름으로 쓸 수 있는 철자(C++ 식별자).
 _IDENTIFIER_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")

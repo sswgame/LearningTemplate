@@ -1,7 +1,7 @@
 """
 Scripts/lint/rules/folder_layout/folder_layout.py
 
-파일 자리 규칙(`docs/agents/FolderLayout.md` 4 절)을 경로로 막는다 — 표는 `Config/Rules/Lint/FolderLayout.json`.
+파일 자리 규칙(`docs/agents/FolderLayout.md` 4 절)을 경로로 막는다 — 표는 `Config/Lint/FolderLayout.json`.
   1. 잡동사니 폴더 이름(`Util` · `Utility` · `Helpers` · `Misc` …) 금지 — 하는 일(Encoding · Algorithm · Hash …)로 묶는다.
      최상위 층 이름(`_layerOnlyFolderNames` — Foundation)도 층 안 폴더 이름으로 쓰지 않는다(`Runtime` 안의 `Foundation` 폴더가 층 `Foundation` 과 겹쳤다).
   2. 기능 폴더의 `Component/` 에는 컴포넌트(`*Component` · 허용 끝말)만 — 씬 서비스 · 질의 · 검사는 `<기능>/Scene/`.
@@ -13,7 +13,7 @@ Scripts/lint/rules/folder_layout/folder_layout.py
 왜 린트인가. 폴더 자리는 형식이 말하지 못한다. 기준표 없이 "처음 쓰는 쪽" · 이름 낱말로 자리를 정해 RegistrationList(String 폴더) · StringUtil(Container) 같은
 어긋남이 쌓였다(FolderMoves 13 절, 2026-11-08 전수 조사). 1 · 2 · 3 은 경로만, 4 는 헤더 · .cpp 글을 본다.
 3 · 4 의 지금 위반은 기준선(`Scripts/lint/rules/folder_layout/FolderLayoutBaseline.json`, 파일 → 종류 → 수)에 두고 새 파일만 멈춘다. 줄면 `--ratchet`, 올리는 것은 통합의 `--accept` 뿐이다.
-  5. 구성이 빼는 폴더의 자리 표(`Config/Rules/Build/DevFolders.json` · `TargetFolders.json`)가 실제 폴더와 맞는다: `Source/` 의 `Dev/` · `Client/` · `Server/` · `Headless/` 는
+  5. 구성이 빼는 폴더의 자리 표(`Config/Build/DevFolders.json` · `TargetFolders.json`)가 실제 폴더와 맞는다: `Source/` 의 `Dev/` · `Client/` · `Server/` · `Headless/` 는
      표가 연 자리에만 있고, 표의 줄은 있는 폴더를 가리킨다. CMake(`ExcludedSources.cmake`)는 같은 표로 빼는 정규식만 만든다. 표 밖 `Dev/` 를 배포가 조용히 짓지 않게
      커밋에서 막는다(구성마다 소스 트리 전체를 다시 훑지 않는다). 표 줄 검사는 저장소 전체 · 표를 고친 커밋 · `Source/` 에서 지운 파일이 있는 커밋에서 돈다.
   6. `Engine`(과 `Dev/Engine` · 테스트 거울) 최상위에는 분류 폴더만, 형제 폴더 이름에 `Core` · `Notify` 를 붙인 평행 폴더 금지(`AnimationCore` 가 `Animation` 곁에 섰다).
@@ -46,7 +46,7 @@ USING_ALIAS = re.compile(r"\busing\s+(\w+)\s*=")
 TRAILING_ALIAS = re.compile(r"\btypedef\b[^;]*?\b(\w+)\s*;")
 CONSTANT_NAMESPACE = re.compile(r"\bnamespace\s+(?:\w+::)*constant\b")
 MEMBER_OWNER = re.compile(r"\b(\w+)::")
-TARGET_FOLDER_TABLE = "Config/Rules/Build/TargetFolders.json"
+TARGET_FOLDER_TABLE = "Config/Build/TargetFolders.json"
 #: (표, 칸, 그 칸이 여는 폴더 이름) — ExcludedSources.cmake 의 `sw_read_source_folder_table`(SourceFolderTable.cmake) 호출과 같은 넷
 SOURCE_FOLDER_SECTIONS = ((DEV_FOLDERS_FILE, "_devFolderAllowed", "Dev"), (TARGET_FOLDER_TABLE, "_clientOnlyFolders", "Client"),
                           (TARGET_FOLDER_TABLE, "_serverOnlyFolders", "Server"), (TARGET_FOLDER_TABLE, "_dedicatedServerOnlyFolders", "Headless"))

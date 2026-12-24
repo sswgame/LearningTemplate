@@ -11,7 +11,7 @@ model: sonnet
 
 ## 이 저장소에서 더 볼 것
 
-- 스레드 소유와 층 의존(`Config/Rules/Layers/*.toml`)
+- 스레드 소유와 층 의존(`Config/Build/Layers/*.toml`)
 - 같은 규칙 · 모델이 한 층에 둘이 되지 않았는가(합쳐 단일화가 기본)
 - 리플레이 · 골든 결정성, 배포에 안 쓰는 코드가 배포에 컴파일되지 않는가
 - docs/agents/CppStyle.md · NamingCpp.md 위반, 형식으로 막을 결함을 주석에 맡기지 않았는가

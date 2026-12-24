@@ -25,7 +25,7 @@
 - 키트 · 에디터 확장에 기대는 시나리오는 루트에 `needsModule="Game_EditorPlugin_Admin"`(쉼표로 여럿)을 적는다. 그 모듈이 꺼진 빌드에서는 건너뛰고 정적 검사도 이름을 보지 않는다.
 - 단계 종류는 그 기능의 모듈이 제 .cpp 에서 `SW_AUTOMATION_STEP` 로 등록한다(키트 · 게임 포함). 모듈을 내리면 빠지고 핫 리로드는 같은 이름을 갈아 끼운다.
 - 판정 색: 스테이지가 돌았는지 보는 클리어 · 표시 색에 마젠타를 쓰지 않는다(마젠타는 오류 · 빠진 텍스처 표시다). 지오메트리 · 테셀레이션 시나리오는 청록.
-- 종료 코드: 0 통과 · 10 실패 · 11 읽기 오류 · 12 시간 초과 · 13 건너뜀 · 15 처리하지 않은 로그. 표 하나 `Config/Engine/ProcessExitCodes.json` → C++ `ProcessExitCode` · CMake `SW_EXIT_CODE_<이름>`.
+- 종료 코드: 0 통과 · 10 실패 · 11 읽기 오류 · 12 시간 초과 · 13 건너뜀 · 15 처리하지 않은 로그. 표 하나 `Config/Build/ProcessExitCodes.json` → C++ `ProcessExitCode` · CMake `SW_EXIT_CODE_<이름>`.
 
 ## 대기
 
@@ -92,7 +92,7 @@
 | 항목 | 무엇 |
 |---|---|
 | `Scenario.<게임>` | `Content_Dev/automation/<묶음>/*.scenario.xml` 모두와 `dev/automation/engine/` · `dev/automation/engine/render/` 체인. `<게임>` 은 게임 이름의 소문자(`Scenario.hub`) |
-| `Scenario.<게임>.<묶음>` | `Config/Rules/TestSelection/ScenarioChains.json` 의 `_sequentialChains` — 게임 체인에서 떼어 백엔드를 차례로 돈다 |
+| `Scenario.<게임>.<묶음>` | `Config/Verify/ScenarioChains.json` 의 `_sequentialChains` — 게임 체인에서 떼어 백엔드를 차례로 돈다 |
 | `Scenario.engine.rhiswap.<이름>` | `rhiswap/` — 네 백엔드가 있는 Windows |
 | `Scenario.engine.negative.capturewindowminimized` | 일부러 지는 판정을 보는 음성 시나리오(Windows) |
 | `Net.<세션>.<하위 명령>` | `net_pair/`(라벨 `net`) — 실행기(`Scripts/network_sessions`)의 `CTEST_ITEMS` |
@@ -103,8 +103,8 @@
 | `Scenario.editor.statedir.<묶음>` | `dev/automation/engine/editor/state_dir/<묶음>.1` · `.2` — 같은 편집기 상태 폴더로 두 번 기동 |
 | `Scenario.<팩>.load.<이름>` · `Scenario.engine.[editor.]load.<이름>` | 팩의 `load/` · `dev/automation/engine/[editor/]load/` — `<Load duration="N"/>` 부하, 라벨 `load` 하나라 `ctest -L load` |
 
-- 어느 항목도 띄우지 않는 시나리오가 있으면 Windows Release 구성이 멈춘다. 항목이 띄울 수 없는 것(디버거 · 브라우저)만 까닭 · 명령과 함께 `Config/Rules/TestSelection/ManualScenarios.json` 에 적는다.
-- 게임 체인에서 떼어 백엔드를 차례로 도는 무거운 시나리오와 체인 맨 뒤에 둘 시나리오(모듈 리로드)는 `Config/Rules/TestSelection/ScenarioChains.json` 에 적는다. 시나리오 이름 · 접두로 고르지 않는다.
+- 어느 항목도 띄우지 않는 시나리오가 있으면 Windows Release 구성이 멈춘다. 항목이 띄울 수 없는 것(디버거 · 브라우저)만 까닭 · 명령과 함께 `Config/Verify/ManualScenarios.json` 에 적는다.
+- 게임 체인에서 떼어 백엔드를 차례로 도는 무거운 시나리오와 체인 맨 뒤에 둘 시나리오(모듈 리로드)는 `Config/Verify/ScenarioChains.json` 에 적는다. 시나리오 이름 · 접두로 고르지 않는다.
 - 체인 하나가 시나리오 모두를 `-scenario=a,b,c -scenario-keep-going` 으로 돌리고, `-scenario-backends=all` 이 백엔드마다 자식 App 하나를 띄운다(창은 2×2 바둑판). 단계마다 세션이 빈 씬 → 전역 변수 되돌리기 → `<Launch>` → 게임 인스턴스를 새로 세운다(`AutomationSessionSubsystem::startStage`). 단계별 결과는 `Testing/Logs/<체인 이름>.<백엔드>.log` 의 `chain stage i/n`.
 - 무거운 장면 체인은 `-scenario-backend-slots=1`(이 폴더 `CMakeLists.txt` 의 `sw_add_scenario_chain_internal( … SLOTS 1 )`)로 차례로 돈다.
 - 넷 시나리오: 값 판정은 클라이언트 시나리오의 `<Expect>` · `<WaitUntil watch>`, 두 프로세스 비교는 `<Record>`, 서버 사건은 로그 id 의 수다. 로그 글을 정규식으로 판정하지 않는다(`Scripts/common/log_lines.py` 가 id · 수준 · JSON 본문만 낸다). 주소는 개발 명령 줄이 `{gv_onlineServerAddress}` · `{gv_gameServerAddress}` 로 받는다.

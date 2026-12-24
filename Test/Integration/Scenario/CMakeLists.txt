@@ -8,10 +8,10 @@
 #        자식 하나가 시나리오를 차례로 돌고, 단계마다 전역 변수를 되돌리고 `<Launch>` 값을 건 뒤 게임을 처음부터 다시 세운다(`AutomationSessionSubsystem::startStage` — 언리얼 PIE 가
 #        플레이마다 새 GameInstance 를 만들고 CVar 를 되돌리는 것과 같다). 첫 씬을 정하는 것은 게임의 기동 흐름이라 벤치(`gv_stressTest*`)도 체인에 든다. 프로세스는 백엔드 수 + 부모 하나다. 시나리오 하나만 돌리려면 `App -scenario=<경로>` 를 직접 띄운다.
 #        골든이 백엔드별이라 자식마다 제 골든과 견준다. 이 PC 에서 못 도는 백엔드는 그 백엔드만 건너뛴다.
-# @details 종료 코드는 표 하나(`Config/Engine/ProcessExitCodes.json` → `SW_EXIT_CODE_<이름>`)다 — 건너뜀(`SW_EXIT_CODE_Skipped`)은 CTest 의 건너뜀이다. 행렬은 첫 실패 백엔드의 코드를 낸다.
+# @details 종료 코드는 표 하나(`Config/Build/ProcessExitCodes.json` → `SW_EXIT_CODE_<이름>`)다 — 건너뜀(`SW_EXIT_CODE_Skipped`)은 CTest 의 건너뜀이다. 행렬은 첫 실패 백엔드의 코드를 낸다.
 #          단계별 결과는 `<빌드>/Testing/Logs/Scenario.<게임>.<백엔드>.log` 의 `chain stage i/n` 줄에 있다.
 #          하위 폴더는 조건이 붙은 시나리오라 체인이 줍지 않고 폴더마다 제 항목이 있다(`rhi_swap/` — 네 백엔드가 있는 Windows, `net_pair/` — 여러 프로세스, Test/Integration/Net).
-#          어느 항목도 띄우지 않는 시나리오가 있으면 구성이 선다(이 파일 끝) — 돌릴 수 없는 것(디버거 · 브라우저)만 까닭과 함께 `Config/Rules/TestSelection/ManualScenarios.json` 에 둔다.
+#          어느 항목도 띄우지 않는 시나리오가 있으면 구성이 선다(이 파일 끝) — 돌릴 수 없는 것(디버거 · 브라우저)만 까닭과 함께 `Config/Verify/ManualScenarios.json` 에 둔다.
 #          게임의 하위 폴더 다섯은 따로 항목이 된다: `showcase/`(쇼케이스 체인 `Scenario.<게임>.showcase`), `desktop/`(혼자 도는 데스크톱 시나리오),
 #          `sequence/`(두 번 기동 쌍), `editor/`(그 게임의 편집기 체인 `Scenario.<게임>.editor`), `load/`(부하 측정 — 라벨 load, 엔진 폴더도).
 #          항목이 GPU 자식을 백엔드 수만큼 띄우므로 그 수를 슬롯으로 선언한다(`PROCESSORS`) — `ctest -j` 의 다른 항목(단위 테스트)과 겹쳐도 GPU 자식이 늘지 않는다.
@@ -22,7 +22,7 @@ if(NOT TARGET App)
 endif()
 
 if(NOT DEFINED SW_RHI_SCENARIO_BACKENDS_${SW_PLATFORM_NAME})
-	sw_log(Test FATAL_ERROR "Scenario: Config/Engine/CookContract.json platform_rhi_backends has no scenario_backends for '${SW_PLATFORM_NAME}'")
+	sw_log(Test FATAL_ERROR "Scenario: Config/Build/CookContract.json platform_rhi_backends has no scenario_backends for '${SW_PLATFORM_NAME}'")
 endif()
 list(LENGTH SW_RHI_SCENARIO_BACKENDS_${SW_PLATFORM_NAME} scenario_backend_count) # `-scenario-backends=all` 이 이 플랫폼에서 띄우는 자식 수(쿠킹 표 scenario_backends)
 
@@ -64,7 +64,7 @@ function(sw_read_scenario_launch_internal scenario_path out)
 endfunction()
 
 # 체인 구성의 선언 표 — 차례로 도는 체인(`_sequentialChains`)과 맨 뒤에 둘 시나리오(`_runLast`). 이름 · 접두로 고르면 이름을 바꾼 시나리오가 조용히 다른 체인 · 다른 차례로 간다.
-set(scenario_chains_file "${CMAKE_SOURCE_DIR}/Config/Rules/TestSelection/ScenarioChains.json")
+set(scenario_chains_file "${CMAKE_SOURCE_DIR}/Config/Verify/ScenarioChains.json")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${scenario_chains_file}")
 sw_require_json_value(run_last_count "${scenario_chains_file}" LENGTH _runLast)
 set(list_run_last_scenario "")
@@ -143,7 +143,7 @@ endfunction()
 
 # 부하 시나리오 하나 — 측정 창(`<Load duration="N"/>`)이 끝내는 성능 측정이라 체인에 넣지 않고 기본 백엔드 한 프로세스로 혼자 돈다
 # (RUN_SERIAL — 다른 항목이 CPU · GPU 를 나눠 쓰면 잰 값이 흔들린다). 라벨은 `load` 하나라 기본 실행(`-L hostgpu` · `-L nogpu`)에 들지 않고
-# `ctest -L load` 로 돈다. 묶음 검증의 gpu-release 에서 빠지고 바로 뒤 load 단계가 따로 돌려 보고를 예산(Config/Dev/LoadBudgets.json)과 견준다(언리얼 Gauntlet 의 성능 테스트가 따로 도는 것과 같다). 시한은 측정 창 + 기동 여유다. 이름은 Scenario.<팩>.load.<이름> · Scenario.engine.load.<이름>.
+# `ctest -L load` 로 돈다. 묶음 검증의 gpu-release 에서 빠지고 바로 뒤 load 단계가 따로 돌려 보고를 예산(Config/Verify/LoadBudgets.json)과 견준다(언리얼 Gauntlet 의 성능 테스트가 따로 도는 것과 같다). 시한은 측정 창 + 기동 여유다. 이름은 Scenario.<팩>.load.<이름> · Scenario.engine.load.<이름>.
 function(sw_add_load_scenario_internal load_path)
 	sw_get_scenario_file_internal("${load_path}" load_file)
 	file(STRINGS "${load_file}" list_load_line REGEX "<Load ")
@@ -333,7 +333,7 @@ if(WIN32 AND TARGET EditorModule AND TARGET Server AND CMAKE_BUILD_TYPE STREQUAL
 	sw_glob_scenarios_internal(list_unregistered RECURSE ${list_all_scenario_glob})
 	get_property(list_registered GLOBAL PROPERTY SW_REGISTERED_SCENARIOS)
 	list(REMOVE_ITEM list_unregistered ${list_registered})
-	set(manual_scenarios_file "${CMAKE_SOURCE_DIR}/Config/Rules/TestSelection/ManualScenarios.json")
+	set(manual_scenarios_file "${CMAKE_SOURCE_DIR}/Config/Verify/ManualScenarios.json")
 	set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${manual_scenarios_file}")
 	sw_require_json_value(manual_count "${manual_scenarios_file}" LENGTH _scenarios)
 	if(manual_count GREATER 0)

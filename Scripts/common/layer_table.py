@@ -1,7 +1,7 @@
 """
 Scripts/common/layer_table.py
 
-층 표(`Config/Rules/Layers/<모듈>Layers.toml`) 읽기와 "이 파일은 몇 층인가" 판정 — CMake 목록 생성기(`generators/module_layers.py` ·
+층 표(`Config/Build/Layers/<모듈>Layers.toml`) 읽기와 "이 파일은 몇 층인가" 판정 — CMake 목록 생성기(`generators/module_layers.py` ·
 `generators/editor_layers.py`)와 린트(`layers`)가 함께 쓴다. 규칙이 한 곳이라 CMake 부분 나누기와 린트 판정이 어긋나지 않는다
 (언리얼 UBT 가 `ModuleRules` 한 모델로 검사와 생성을 함께 내는 자리).
 
@@ -35,7 +35,7 @@ MODULE_RELATIVE_SECTIONS = {"Core": ("layer", "sublayer"), "Engine": ("layer", "
 
 
 def get_layer_table_path(module: str, project_root: Path | None = None) -> Path:
-    return (project_root or get_project_root()) / "Config" / "Rules" / "Layers" / f"{module}Layers.toml"
+    return (project_root or get_project_root()) / "Config" / "Build" / "Layers" / f"{module}Layers.toml"
 
 
 def read_layer_table(module: str, project_root: Path | None = None) -> dict:
@@ -89,7 +89,7 @@ def get_editor_layer_name(relative: str) -> str:
     return EDITOR_COMMON_FOLDER if len(list_part) == 2 else f"{EDITOR_COMMON_FOLDER}/{list_part[1]}"
 
 
-GRID_FILE = "Config/Rules/Layers/LayerGrid.toml"
+GRID_FILE = "Config/Build/Layers/LayerGrid.toml"
 # DevFolders.json 칸 → 그 칸이 여는 폴더 이름(그 이름이 곧 종류다)
 FOLDER_SECTIONS = (("_devFolderAllowed", "Dev"), ("_editorFolderAllowed", "Editor"))
 

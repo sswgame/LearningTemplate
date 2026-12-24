@@ -1,7 +1,7 @@
 """
 Scripts/generators/exit_codes_header.py
 
-Config/Engine/ProcessExitCodes.json(프로세스 종료 코드 표의 단일 출처)을 읽어 C++ 헤더(sw/config/ProcessExitCodes.gen.h)와
+Config/Build/ProcessExitCodes.json(프로세스 종료 코드 표의 단일 출처)을 읽어 C++ 헤더(sw/config/ProcessExitCodes.gen.h)와
 CMake 표(ProcessExitCodes.cmake — `SW_EXIT_CODE_<name>`)를 생성합니다. 숫자는 JSON 에만 있다.
 
 Usage:
@@ -17,7 +17,7 @@ from common.config_file import ConfigError, require_config
 from common.project_paths import get_project_root
 
 TAG = "ProcessExitCodes"
-CONFIG_RELATIVE = "Config/Engine/ProcessExitCodes.json"
+CONFIG_RELATIVE = "Config/Build/ProcessExitCodes.json"
 
 
 #: 쓸 수 있는 코드 — POSIX 종료 상태(8 비트)에서 셸(126 · 127)과 시그널(128 이상)의 몫을 뺀 것이다.

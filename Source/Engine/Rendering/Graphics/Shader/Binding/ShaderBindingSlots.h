@@ -718,11 +718,11 @@ namespace sw
              * @details 데스크톱 드라이버(NVIDIA · AMD)와 Mesa(d3d12 · llvmpipe) 모두 단계당 32 다. 계약 전체(kFragmentTextureUnitCount)는 이보다 커서
              *          셰이더 하나가 모든 칸을 함께 선언하면 Mesa 의 SPIR-V 링크가 "Too many fragment shader texture samplers" 로 진다 — 장치 검사를 계약 전체로
              *          올리면 32 인 모든 드라이버에서 GL 이 꺼지므로, 장치는 이 예산으로 검사하고 셰이더가 예산 안에 머문다.
-             *          값은 Config/Engine/CookContract.json 의 OpenGL stage_texture_unit_limit 하나다 — 쿠킹의 계약 검사(ShaderBindingValidatorIssue)가 같은 값으로
+             *          값은 Config/Build/CookContract.json 의 OpenGL stage_texture_unit_limit 하나다 — 쿠킹의 계약 검사(ShaderBindingValidatorIssue)가 같은 값으로
              *          예산을 넘는 바이너리를 오류로 멈춰, Windows(NVIDIA 는 넘겨도 링크한다)에서 쿠킹할 때 드러난다.
              */
 #if !defined( SW_STAGE_TEXTURE_UNIT_LIMIT_OpenGL )
-    #error "Config/Engine/CookContract.json: the OpenGL row needs stage_texture_unit_limit (the GL fragment texture unit budget)"
+    #error "Config/Build/CookContract.json: the OpenGL row needs stage_texture_unit_limit (the GL fragment texture unit budget)"
 #endif
             inline constexpr uint32 kFragmentTextureUnitBudget = SW_STAGE_TEXTURE_UNIT_LIMIT_OpenGL;
             static_assert( kMaterialTextureCount <= kFragmentTextureUnitBudget && kCombinedTextureUnitCount <= kTextureUnitLimit, "GL 텍스처 유닛 예산이 칸 계약보다 작다" );
@@ -769,18 +769,18 @@ namespace sw
 
             /**
              * @brief 셰이더 단계 하나가 선언해도 되는 샘플 텍스처 수 — 장치가 어댑터에 요구하는 maxSampledTexturesPerShaderStage 의 하한입니다.
-             * @details 값은 Config/Engine/CookContract.json 의 WebGPU stage_texture_unit_limit 하나다(WebGPU 명세의 기본 한도 16 — 모든 어댑터가 준다).
+             * @details 값은 Config/Build/CookContract.json 의 WebGPU stage_texture_unit_limit 하나다(WebGPU 명세의 기본 한도 16 — 모든 어댑터가 준다).
              *          칸 에뮬 전체(머티리얼 16 + 엔진 32)는 이보다 커서 셰이더가 쓰는 칸만 남는 것이 전제다 — 쿠킹의 계약 검사가 넘는 바이너리를
              *          오류로 멈추고(ShaderBindingValidatorIssue), 장치 생성이 한도가 이보다 작은 어댑터를 거절한다(WebGPURHIDevice). GL 의 kFragmentTextureUnitBudget 과 같은 모양이다.
              */
 #if !defined( SW_STAGE_TEXTURE_UNIT_LIMIT_WebGPU )
-    #error "Config/Engine/CookContract.json: the WebGPU row needs stage_texture_unit_limit (maxSampledTexturesPerShaderStage the cooked shaders fit in)"
+    #error "Config/Build/CookContract.json: the WebGPU row needs stage_texture_unit_limit (maxSampledTexturesPerShaderStage the cooked shaders fit in)"
 #endif
             inline constexpr uint32 kStageTextureBudget = SW_STAGE_TEXTURE_UNIT_LIMIT_WebGPU;
             static_assert( kMaterialTextureCount <= kStageTextureBudget, "WebGPU 단계 텍스처 예산이 머티리얼 칸 수보다 작다" );
             /** @brief 셰이더 단계 하나가 선언해도 되는 저장 버퍼 수입니다. 장치가 어댑터의 maxStorageBuffersPerShaderStage 와 대조한다(값은 CookContract.json 의 WebGPU stage_storage_buffer_limit, 명세 기본 한도 8). */
 #if !defined( SW_STAGE_STORAGE_BUFFER_LIMIT_WebGPU )
-    #error "Config/Engine/CookContract.json: the WebGPU row needs stage_storage_buffer_limit (maxStorageBuffersPerShaderStage the cooked shaders fit in)"
+    #error "Config/Build/CookContract.json: the WebGPU row needs stage_storage_buffer_limit (maxStorageBuffersPerShaderStage the cooked shaders fit in)"
 #endif
             inline constexpr uint32 kStageStorageBufferBudget = SW_STAGE_STORAGE_BUFFER_LIMIT_WebGPU;
             /**

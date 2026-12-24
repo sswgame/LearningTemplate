@@ -39,7 +39,7 @@ from lint.rule_tables import RULE_FOLDER
 from common.project_constants import DIR_DERIVED_DATA, DIR_LOCAL_STATE
 
 #: 입력 세기에서 뺄 폴더 머리 — 규칙의 표, 프로젝트 루트의 쓰는 폴더 둘(캐시 · 상태), git 자신.
-NOT_COUNTED_PREFIXES = ("Config/Rules/", f"{DIR_DERIVED_DATA}/", f"{DIR_LOCAL_STATE}/", ".git/")
+NOT_COUNTED_PREFIXES = ("Config/Build/", "Config/Lint/", f"{DIR_DERIVED_DATA}/", f"{DIR_LOCAL_STATE}/", ".git/")
 
 def select_rule_scope(rule: LintRule, scope: LintScope) -> LintScope:
     """
@@ -89,7 +89,7 @@ def find_read_bound_problems(project_root: Path) -> list[str]:
 
     사실 캐시 파일(메인 작업 폴더의 `build/DerivedData/Lint/<저장소>/<판>/`)도 센다: 저장소마다 manifest 하나와 조각 하나까지 — 판정에 전체가 필요한 규칙은 요약(manifest)만 읽어야 한다.
     git 으로 읽는 블롭(`cat-file --batch` · `show`, `list_blob_reads`)도 센다 — 인덱스 블롭은 그 파일을 연 것과 같고, 다른 판(HEAD)의 블롭은 스테이지 파일 자신의 옛 판만 된다.
-    세지 않는 것: 규칙의 표(`Config/Rules/` · 규칙 폴더, `LintRule.list_tables`), 규칙 코드(Scripts 모듈 — 사실 캐시의 판), 그 밖의 `build/DerivedData/` · `build/LocalState/`, `.git/`.
+    세지 않는 것: 규칙의 표(`Config/Build/` · `Config/Lint/` · 규칙 폴더, `LintRule.list_tables`), 규칙 코드(Scripts 모듈 — 사실 캐시의 판), 그 밖의 `build/DerivedData/` · `build/LocalState/`, `.git/`.
     """
     map_rule = find_rules(project_root)
     set_code = {path for rule in map_rule.values() for path in list_imported_module_files(type(rule).__module__)}
@@ -214,7 +214,7 @@ def run_lint(project_root: Path, scope: LintScope) -> int:
                 print(f"  - {line}")
 
     # 린트 코드(규칙 · 도우미 · 이 파일) · 린트 표 폴더가 바뀌면 커밋 훅의 모양(스테이지 비례 읽기)과 린트 표마다 읽는 규칙이 하나인지를 다시 본다 — 시간을 재지 않고 연 파일을 센다.
-    if scope.whole_repo or scope.touches(roots=("Scripts/lint/", "Config/Rules/Lint/")) or (
+    if scope.whole_repo or scope.touches(roots=("Scripts/lint/", "Config/Lint/")) or (
             scope.touches(roots=("Scripts/",)) and scope.touches(roots=sorted({path for rule in map_rule.values() for path in rule.list_inputs() if path.startswith("Scripts/")}))):
         list_shape = find_read_bound_problems(project_root) + find_orphan_tables(project_root)
         if list_shape:

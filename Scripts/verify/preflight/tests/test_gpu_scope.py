@@ -1,7 +1,7 @@
 """
 gpu-release 범위 판정(`gpu_scope.py`)과 changed 가 통과시킨 항목 · 시나리오의 기록(`changed_tests.accumulate_passed`).
 
-실행: python -X utf8 Scripts/verify/preflight/tests/test_gpu_scope.py (CTest `Scripts.GpuScope`). git · ctest 를 띄우지 않는다(Config/Dev/Verify.json 만 읽는다).
+실행: python -X utf8 Scripts/verify/preflight/tests/test_gpu_scope.py (CTest `Scripts.GpuScope`). git · ctest 를 띄우지 않는다(Config/Verify/Verify.json 만 읽는다).
 """
 
 from __future__ import annotations
@@ -54,8 +54,8 @@ class GpuScopeTest(unittest.TestCase):
     def test_engine_code_runs_units_only(self) -> None:
         """엔진 · 코어 · RHI 코드, 공용 셰이더, 빌드 설정만 바뀌면 시나리오 항목은 돌지 않는다(바뀐 것만 — 전체는 --full)."""
         for path in ("Source/Engine/Render/Renderer.cpp", "Source/Core/Container/vector.h", "Source/RHI/Vulkan/Device.cpp", "CMakeLists.txt",
-                     "cmake/Modules/Build/SourceTree.cmake", "Test/Integration/Scenario/CMakeLists.txt", "Config/Engine/CookContract.json",
-                     "Config/Dev/LoadBudgets.json"):   # 예산 표만 바뀌어도 Scripts.LoadBudget(nogpu)은 돈다
+                     "cmake/Modules/Build/SourceTree.cmake", "Test/Integration/Scenario/CMakeLists.txt", "Config/Build/CookContract.json",
+                     "Config/Verify/LoadBudgets.json"):   # 예산 표만 바뀌어도 Scripts.LoadBudget(nogpu)은 돈다
             with self.subTest(path=path):
                 self.assertEqual(scope(path)[:2], (["UnitTests.0", "Import.Assets"], []))
 

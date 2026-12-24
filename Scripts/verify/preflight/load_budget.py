@@ -1,7 +1,7 @@
 """
 Scripts/verify/preflight/load_budget.py
 
-부하 시나리오(`<Load>`, ctest 라벨 load)의 측정 보고(`profile.report.json`)를 예산 표(`Config/Dev/LoadBudgets.json`)와 견준다. 묶음 검증의 load 단계가 부른다.
+부하 시나리오(`<Load>`, ctest 라벨 load)의 측정 보고(`profile.report.json`)를 예산 표(`Config/Verify/LoadBudgets.json`)와 견준다. 묶음 검증의 load 단계가 부른다.
 
 예산은 통합이 이 기계에서 `fill` 로 여러 번 돌린 중앙값이다. 유니티 Performance Testing 이 기준선을 따로 두고 견주는 것, 언리얼 Gauntlet 성능 보고의
 예산 문턱과 같은 자리다. 판정은 예산 대비 비율이다. p95 프레임 시간과 메모리 태그 최고치(엔진 설정 `_memoryBudget` 의 태그 모두)가
@@ -31,7 +31,7 @@ from common.project_paths import get_bin_dir, get_build_dir
 from common.run_process import run_process
 from common.script_command import Command, CommandError, ScriptContext
 
-BUDGETS_PATH = Path("Config/Dev/LoadBudgets.json")
+BUDGETS_PATH = Path("Config/Verify/LoadBudgets.json")
 ENGINE_CONFIG_PATH = Path("Config/Engine/EngineConfig.json")
 REPORT_NAME = "profile.report.json"
 OVER_BUDGET_LINE = "LOAD_OVER_BUDGET="
@@ -203,7 +203,7 @@ def make_filled_table(table: Mapping[str, Any], list_scenario: Sequence[LoadScen
 
 class LoadBudgetCommand(Command):
     name = "load-budget"
-    help = "부하 시나리오의 profile.report.json 을 예산(Config/Dev/LoadBudgets.json)과 견준다(check) · 여러 번 돌린 중앙값으로 예산을 채운다(fill)"
+    help = "부하 시나리오의 profile.report.json 을 예산(Config/Verify/LoadBudgets.json)과 견준다(check) · 여러 번 돌린 중앙값으로 예산을 채운다(fill)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("action", choices=("check", "fill"))

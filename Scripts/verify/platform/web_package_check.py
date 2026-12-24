@@ -14,7 +14,7 @@
 판정(모두 지나야 통과): `navigator.gpu` 가 있다, 오류 줄(printErr · 창 오류 · 처리 안 된 거부)이 없다, 앱이 확인 전에 끝나지 않았고 시한 안에 확인을 마쳤다, 화면 PNG 를 받았다,
 오디오 워클릿이 링에서 샘플을 꺼내기 시작했다(`AUDIO_STARTED_LINE` — 브라우저는 자동 재생 정책을 끄고 띄운다), run 2 가 run 1 의 표지를 읽었다. 로그 · 화면은 `<묶음>/check/` 에 남는다(`run1.log` · `run2.log` · `screen.png`).
 입력은 `--scenario` 로 본다 — 배포 빌드에는 시나리오 실행기가 없어 개발 빌드(Web-Release, 시나리오를 담아 쿠킹한 팩)를 한 번 띄우고, 시나리오가 DOM 이벤트(`DispatchDOMEvent`)를 내
-감시 값으로 판정한다. 앱의 종료 코드(`Config/Engine/ProcessExitCodes.json`)가 0 이고 오류 줄이 없으면 통과다(건너뜀 13 도 실패 — 웹에서 볼 수 없었다는 뜻이다).
+감시 값으로 판정한다. 앱의 종료 코드(`Config/Build/ProcessExitCodes.json`)가 0 이고 오류 줄이 없으면 통과다(건너뜀 13 도 실패 — 웹에서 볼 수 없었다는 뜻이다).
 브라우저는 헤드리스(--headless=new --enable-unsafe-webgpu)로 띄운다. 페이지가 WebGPU 어댑터를 받았는지 알리고(`adapter` 보고), 헤드리스에서 못 받는 기계면
 창을 띄워(headed) 처음부터 다시 돈다 — 손으로 `--headed` 를 고를 일이 없다(`--headed` 는 처음부터 창을 띄운다).
 
@@ -269,7 +269,7 @@ def evaluate_scenario(report: RunReport) -> list[str]:
     if report.gpu != "yes" or report.adapter != "yes":
         list_failure.append(f"scenario: no WebGPU adapter (navigator.gpu {report.gpu or 'no report'}, adapter {report.adapter or 'no report'})")
     if report.exit != "exit 0":
-        list_failure.append(f"scenario: the app ended with '{report.exit or 'no report'}' (Config/Engine/ProcessExitCodes.json)")
+        list_failure.append(f"scenario: the app ended with '{report.exit or 'no report'}' (Config/Build/ProcessExitCodes.json)")
     list_failure.extend(f"scenario: {line[2:]}" for line in report.list_line if line.startswith("E "))
     return list_failure
 

@@ -187,7 +187,7 @@ class ToolPolicyTest(unittest.TestCase):
         self.assertIn("codegraph-before-reading-source-file", self.find_refusal("Read", {"file_path": "D:/P/Source/Engine/Net/Network/A.inl"}))
 
     def test_hook_call_latency_is_reported(self):
-        """통과하는 Bash 호출 하나의 지연(20 번의 p95)을 찍고 예산(Config/Dev/Verify.json 의 _hookBudgetMilliseconds)을 넘으면 경고한다. 기계 · 부하마다 달라
+        """통과하는 Bash 호출 하나의 지연(20 번의 p95)을 찍고 예산(Config/Verify/Verify.json 의 _hookBudgetMilliseconds)을 넘으면 경고한다. 기계 · 부하마다 달라
         판정은 바꾸지 않는다. 넘으면 `-X importtime` 으로 판정 경로에 re · json 이 다시 들어왔는지 본다(hook_policy 머리 주석)."""
         here = os.path.dirname(os.path.abspath(__file__))
         budget = read_verify_number("_hookBudgetMilliseconds")

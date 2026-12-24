@@ -1,7 +1,7 @@
 /**
  * @file RHIBackendInfo.h
  * @brief RHI 백엔드마다 한 줄인 기술자 테이블(이름, 모듈, 플랫폼, 프로파일러 API, 능력)과 그 테이블을 읽는 가용성 조회입니다.
- * @details 줄은 쿠킹 테이블(`Config/Engine/CookContract.json`)의 생성 X-macro(`SW_RHI_BACKEND_TABLE`)가 만든다(이름 · 모듈).
+ * @details 줄은 쿠킹 테이블(`Config/Build/CookContract.json`)의 생성 X-macro(`SW_RHI_BACKEND_TABLE`)가 만든다(이름 · 모듈).
  *          손으로 정하는 것은 백엔드마다의 능력과 프로파일러 API(`RHIStaticCapabilities`)뿐이다. 백엔드를 더하면 거기에 `make<백엔드>Capabilities` 와 `findProfilerAPI` 의 갈래를 더한다.
  *          장치 모듈(`RHI_*`)도 이 헤더를 읽으므로 테이블은 `inline constexpr` 다(엔진 DLL 함수를 부르지 않는다).
  */
@@ -310,7 +310,7 @@ namespace sw
             return true;
         }
     };
-    static_assert( RHIBackendInfoTable::isOrderedByBackend(), "Config/Engine/CookContract.json rhi_backends needs one row per RHIBackend, in enumerator order" );
+    static_assert( RHIBackendInfoTable::isOrderedByBackend(), "Config/Build/CookContract.json rhi_backends needs one row per RHIBackend, in enumerator order" );
     // 하한(쿠커가 허락한 groupshared 등)을 지킨 요청은 어느 백엔드의 팩터리 입구도 거절하지 않아야 한다. 표를 돌아 새 백엔드도 자동으로 검사한다.
     static_assert( RHIBackendInfoTable::isEveryLimitAboveFloor(), "a static capability table is below the device limit floor (RHIDeviceLimits::kMin*)" );
 } // namespace sw
@@ -342,7 +342,7 @@ namespace sw
 // 플랫폼 백엔드 목록 X 매크로(`X( Backend )`) 둘을 열거자 배열로 펼친다. 두 함수 뒤에서 #undef 한다.
 #define SW_RHI_BACKEND_ENUMERATOR_ROW( Backend ) RHIBackend::Backend,
 
-        /** @brief 이 플랫폼에서 만들 수 있는 백엔드입니다(건너갈 순서). 원본은 `Config/Engine/CookContract.json` 의 `platform_rhi_backends` 입니다. */
+        /** @brief 이 플랫폼에서 만들 수 있는 백엔드입니다(건너갈 순서). 원본은 `Config/Build/CookContract.json` 의 `platform_rhi_backends` 입니다. */
         static span<const RHIBackend> getPlatformBackendOrder() noexcept
         {
 #if defined( SW_PLATFORM_WINDOWS )

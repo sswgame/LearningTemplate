@@ -3,7 +3,7 @@ Scripts/lint/rules/code_patterns/domain_names.py
 
 id 도메인 이름(`scratch` · 원본 뿌리 · `saved` · `autosave`)을 코드가 글자로 적은 자리를 찾는다.
 
-왜 린트인가. 이름은 `Config/Rules/Lint/ContentFolders.json` 의 `_roots` · `_domainRoles` 표 하나가 정하고, C++ 은 `AssetPaths::getDomainName( AssetDomainRole::… )`,
+왜 린트인가. 이름은 `Config/Build/ContentFolders.json` 의 `_roots` · `_domainRoles` 표 하나가 정하고, C++ 은 `AssetPaths::getDomainName( AssetDomainRole::… )`,
 파이썬은 `common.content_roots.load_domain_roles` 로만 묻는다. 그래도 문자열 리터럴 `"scratch/…"` 는 형식이 막지 못한다(어느 글이 도메인 이름인지 컴파일러는 모른다).
 상수 이름은 금지 이름 표가 막고, 이 갈래는 리터럴 글을 막는다.
 
@@ -84,7 +84,7 @@ def find_python_literals(text: str, exact: frozenset[str], prefixes: tuple[str, 
 
 def find_problems(found: Mapping[str, list[tuple[int, str]]], table: ExceptionTable, whole_repo: bool = True) -> list[str]:
     list_problem = [f"{path}:{line}: 도메인 이름 '{hit}' 를 글자로 적었다 — C++ 은 `AssetPaths::getDomainName( AssetDomainRole::… )`, 파이썬은 "
-                    f"`common.content_roots.load_domain_roles` 로 묻는다(이름은 Config/Rules/Lint/ContentFolders.json 의 _roots · _domainRoles 하나다."
+                    f"`common.content_roots.load_domain_roles` 로 묻는다(이름은 Config/Build/ContentFolders.json 의 _roots · _domainRoles 하나다."
                     f" 같은 낱말의 다른 뜻이면 {table.hint('_domainName')})"
                     for path, list_hit in found.items() for line, hit in list_hit if not table.allows("_domainName", f"{path}|{hit}")]
     return list_problem + table.list_problems(whole_repo)

@@ -14,7 +14,7 @@ move-source: 경로는 `Source/` 기준(폴더면 안의 파일 전부, 하위 �
   4. 폴더 없이 적은 옛 파일 이름(설명 글의 `X.h` — 옮긴 뒤 같은 이름 파일이 없을 때만)과 CMake 파일이 제 폴더 기준으로 적은 상대 경로(`${CMAKE_CURRENT_SOURCE_DIR}/Resources/App.rc` · `Resources/App.rc`)를 새 자리로(`rewrite_cmake_relative`)
   5. 고친 C++ 파일을 clang-format 으로(include 순서 · 묶음 · 정렬 칸)
   6. `--base .` 에서 include 뿌리(`Source/` · `Test/`)를 건너는 헤더는 include 글도 바꾼다(`Core/<옛 폴더>/<파일>` → `<새 폴더>/<파일>`, `map_include_paths`)
-  7. 층 표(`Config/Rules/Layers/*.toml`)의 모듈 폴더 기준 키(EngineLayers 의 `Reflection/X.h`)와 한 마디 폴더 이름(TargetLayers · LayerGrid 의 `App`)을
+  7. 층 표(`Config/Build/Layers/*.toml`)의 모듈 폴더 기준 키(EngineLayers 의 `Reflection/X.h`)와 한 마디 폴더 이름(TargetLayers · LayerGrid 의 `App`)을
      새 자리로(`rewrite_layer_tables`). 새 자리가 표의 기준 폴더 밖이면 경고한다. 파이썬 표의 한 마디 폴더 이름(`MODULE_ROOT_FOLDER` 값 · `NAME_GUARDS` 키)도 같이 바꾼다
   `--dry-run` 은 옮기지 않고 위 고치기를 메모리에서 돌려, 고칠 글 파일 수와 고친 뒤에도 옛 폴더 이름이 남는 줄(손으로 볼 곳)을 찍는다
   8. 최상위 폴더를 옮기면 `.clang-format` 의 include 묶음(`'^"App/'`)을 새 최상위 이름으로. 그 이름의 묶음이 이미 있으면 경고한다
@@ -291,7 +291,7 @@ def rewrite_layer_table(text: str, spec: dict[str, tuple[str, str]], list_move: 
 
 
 def rewrite_layer_tables(root: Path, list_move: list[tuple[str, str | None]], map_pending: dict[Path, str] | None = None) -> list[str]:
-    """층 표(`Config/Rules/Layers/*.toml`)의 모듈 기준 키와 한 마디 폴더 이름을 옮긴 자리로 고친다. 경고 줄을 돌려준다.
+    """층 표(`Config/Build/Layers/*.toml`)의 모듈 기준 키와 한 마디 폴더 이름을 옮긴 자리로 고친다. 경고 줄을 돌려준다.
     @p map_pending 을 주면 파일에 쓰지 않고 고친 글을 거기 담는다(미리보기)."""
     list_warning: list[str] = []
     for path, spec in list_layer_table_rules(root):
@@ -492,6 +492,9 @@ class MoveSourceCommand(Command):
         list_folder_move = to_source_moves([(old, new) for old, new in list_folder_prefix], base_prefix)
         list_table_move = sorted([*to_source_moves(list(map_file.items()), base_prefix), *list_folder_move], key=lambda move: -len(move[0]))
         list_warning = find_split_view_folders(root, to_source_moves(list(map_file.items()), base_prefix))   # 옛 폴더에 남는 파일은 옮기기 전에 센다
+        # 층 표의 모듈 기준 키는 아래 경로 규칙이 보지 못한다. 경로 규칙보다 먼저 옛 글에서 한 번만 바꾼다. 파일을 옮기기 전이라야 표 자신을 옮길 때도 옛 자리에서 읽는다.
+        list_warning += rewrite_layer_tables(root, list_table_move)
+        list_warning += rewrite_python_folder_tables(root, list_table_move)
 
         for old, new in map_file.items():
             move_tracked_file(root, f"{base_prefix}{old}", f"{base_prefix}{new}")
@@ -505,9 +508,6 @@ class MoveSourceCommand(Command):
                 folder.rmdir()
                 folder = folder.parent
 
-        # 층 표의 모듈 기준 키는 아래 경로 규칙이 보지 못한다. 경로 규칙보다 먼저 옛 글에서 한 번만 바꾼다.
-        list_warning += rewrite_layer_tables(root, list_table_move)
-        list_warning += rewrite_python_folder_tables(root, list_table_move)
         list_warning += rewrite_clang_format(root / ".clang-format", list_folder_move)
 
         list_rule = make_text_rules(map_file, map_include, list_folder_prefix, list_stem, base_prefix == "", {path.name for path in list_tracked_text(root, CPP_SUFFIX)})

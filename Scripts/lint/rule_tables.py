@@ -7,7 +7,7 @@ Scripts/lint/rule_tables.py
 예전에는 규칙 모듈마다 표 읽기 · "까닭이 비었다" · 낡은 예외 · 기준선 래칫을 손으로 다시 짜, 표 모양이 규칙마다 달라졌다(목록 · 사전 · `_why` · `_reason`).
 
 경로: 규칙 id 하나에 표 하나 — 규칙 폴더 `Scripts/lint/rules/<규칙>/<규칙 id 의 PascalCase>.json`(`code-patterns` → `code_patterns/CodePatterns.json`), 린트 밖에서도 읽는
-표(`SHARED_TABLES`)만 `Config/Rules/Lint/`. 경로는 `get_table_path` 만 짓는다.
+표(`SHARED_TABLES`)만 `Config/Lint/`. 경로는 `get_table_path` 만 짓는다.
 기계가 통째로 다시 쓰는 표는 같은 머리에 종류를 붙인 다른 파일이다(`MagicLiteralsBaseline.json` · `NamingWordsBannedNames.json`) — 사람이 까닭을 적는
 예외와 `--ratchet` 이 다시 쓰는 수를 한 파일에 두면 갈래마다 병합이 부딪힌다(ESLint 설정과 `eslint-suppressions.json`, PHPStan `phpstan-baseline.neon` 이 나눈 것과 같다).
 
@@ -29,7 +29,7 @@ from typing import Callable, Iterable, Mapping, Sequence
 
 from common.config_file import require_table, require_table_head
 
-TABLE_FOLDER = "Config/Rules/Lint/"   # 린트 밖에서도 읽는 표
+TABLE_FOLDER = "Config/Lint/"   # 린트 밖에서도 읽는 표
 RULE_FOLDER = "Scripts/lint/rules/"   # 규칙마다 폴더 하나 — 린트만 읽는 표는 그 안에 둔다
 #: 린트 밖에서 읽는 표 — 낱말 · 폴더 배치 표는 도구 정책 훅이, 이름 이력은 개명 도구가 읽고 쓴다.
 SHARED_TABLES = frozenset({"FolderLayout.json", "NamingWords.json", "NamingWordsBannedNames.json"})

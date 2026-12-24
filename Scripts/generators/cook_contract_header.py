@@ -1,7 +1,7 @@
 """
 Scripts/generators/cook_contract_header.py
 
-Config/Engine/CookContract.json(쿠킹 표의 단일 출처)을 읽어 C++ 헤더(sw/config/CookContract.gen.h)를 생성합니다.
+Config/Build/CookContract.json(쿠킹 표의 단일 출처)을 읽어 C++ 헤더(sw/config/CookContract.gen.h)를 생성합니다.
 
 생성물은 X-macro 들이다 — `SW_RHI_BACKEND_TABLE( X )` · `SW_RHI_BACKEND_ORDER_<플랫폼>( X )` · `SW_RHI_SCENARIO_BACKENDS_<플랫폼>( X )` · `SW_TARGET_EXCLUDED_GROUP_TABLE( X )` · `SW_BUILD_TARGET_TABLE( X )`, 상수 `SW_RHI_PLATFORM_DEFAULT_BACKEND_<플랫폼>`. 쓰는 쪽(ArgumentList.xxx ·
 RHIBackendInfo.h 의 기술자 표, 빌드 타깃 표는 그 쓰는 쪽)이 X 를 정의해 펼치므로, 줄이 늘면 그 자리들이 같이 늘어난다. 백엔드 열을 읽는 C++ 는

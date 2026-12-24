@@ -74,11 +74,11 @@ endif()
 # 개발 · 배포 차이가 값뿐인 곳은 `build::kShipping`(Core/Base/BuildConfig.h)을 읽는다 — 규칙은 docs/agents/CppStyle.md "Build configuration switches".
 
 # ------------------------------------------------------------------------------
-# 1-1) 층 — 파일마다 층(Config/Rules/Layers/EngineLayers.toml → configure 가 EngineLayers.cmake 로)을 정하고, 층의 .cpp 는 아래 11) 의
+# 1-1) 층 — 파일마다 층(Config/Build/Layers/EngineLayers.toml → configure 가 EngineLayers.cmake 로)을 정하고, 층의 .cpp 는 아래 11) 의
 #      층 부분(`EngineLayer<N>`)이 짓는다. Engine 타깃 자신은 헤더 · 리플렉션 산출물 · Core/Jolt 오브젝트만 든다.
 # ------------------------------------------------------------------------------
 include("${CMAKE_BINARY_DIR}/intermediate/config/EngineLayers.cmake")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Config/Rules/Layers/EngineLayers.toml")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Config/Build/Layers/EngineLayers.toml")
 set(list_engine_layer_source "")
 foreach(layer IN LISTS SW_ENGINE_LAYER_LIST)
 	# 이 구성이 짓는 것(ENGINE_SOURCES — 짓지 않는 폴더 · RHI 백엔드 · Jolt 를 뺀 것)만 남긴다.
@@ -142,10 +142,10 @@ endif()
 add_custom_command(
 	OUTPUT "${cook_code_header}"
 	COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" cook-code-digest
-		--root "${CMAKE_SOURCE_DIR}" --inputs "${CMAKE_SOURCE_DIR}/Config/Dev/CookCodeInputs.json"
+		--root "${CMAKE_SOURCE_DIR}" --inputs "${CMAKE_SOURCE_DIR}/Config/Build/CookCodeInputs.json"
 		--vcpkg-status "${cook_vcpkg_status}" --vcpkg-triplet "${cook_vcpkg_triplet}" --out "${cook_code_header}"
 		--cache "${CMAKE_BINARY_DIR}/intermediate/engineabi/CookCodeDigest.cache.json" # 파일 지문 캐시 — 바뀐 소스만 다시 읽는다
-	DEPENDS ${cook_code_inputs} "${CMAKE_SOURCE_DIR}/Config/Dev/CookCodeInputs.json" "${cook_vcpkg_status}"
+	DEPENDS ${cook_code_inputs} "${CMAKE_SOURCE_DIR}/Config/Build/CookCodeInputs.json" "${cook_vcpkg_status}"
 		"${CMAKE_SOURCE_DIR}/Scripts/generators/cook_code_digest.py" "${CMAKE_SOURCE_DIR}/Scripts/generators/vcpkg_status.py"
 	COMMENT "Hashing cooker code"
 	VERBATIM
@@ -300,7 +300,7 @@ if(SW_STATIC_MODULES AND SW_TARGET_TYPE STREQUAL "Server")
 	sw_log(Module STATUS "Engine: Dedicated server: no RHI backend linked")
 	sw_declare_excluded_sources(${list_rhi_backend_source})
 elseif(SW_STATIC_MODULES) # 정적 모듈 구성(배포 · 웹 · Android 개발) — 백엔드 하나(SW_SHIPPING_RHI_BACKEND)를 Engine 에 링크한다
-	# 이름 · 별칭은 쿠킹 표(`Config/Engine/CookContract.json` `rhi_backends`)가 풀고, 이 플랫폼에 없는 백엔드면 구성을 세운다(sw_resolve_shipping_rhi_backend).
+	# 이름 · 별칭은 쿠킹 표(`Config/Build/CookContract.json` `rhi_backends`)가 풀고, 이 플랫폼에 없는 백엔드면 구성을 세운다(sw_resolve_shipping_rhi_backend).
 	# 주의: 여기서 백엔드를 못 고른 채 지나가면 Engine 은 백엔드 없이 링크되고 실행에서야 "백엔드 없음" 으로 진다(실행하면 등록표가 "백엔드 없음 · 있는 것" 을 알린다).
 	sw_resolve_shipping_rhi_backend("${SW_SHIPPING_RHI_BACKEND}" shipping_backend)
 	# EngineConfig 가 다른 백엔드를 고르면 알린다 — 배포본은 링크한 하나만 띄운다.

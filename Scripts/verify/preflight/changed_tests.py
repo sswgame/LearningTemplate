@@ -7,7 +7,7 @@
       (`UnitTests` · `UnitTests.OnlineKits` — ctest 의 명령을 `ctest --show-only=json-v1` 에서 읽는다)에 `--test-source=` 로 좁혀 돈다.
       에디터 쪽(`/Editor/` 소스 · 그 소스가 닿는 에디터 테스트 · 편집기 시나리오 · `Content/editor` 데이터)이나 리플렉션 선언(`REFLECT` 이 있는 헤더: 메타 `Icon=` · 분류 · 표시 이름)이 바뀌었으면 에디터 단위 테스트(`UnitTests.Editor`, 창 · GPU 없는 `App --test-editor`)를 돈다. 단위라 시나리오보다 먼저다.
   (b) 더해지거나 바뀐 `*.scenario.xml`(골든이 바뀌면 그 시나리오)을 그 시나리오가 든 ctest 항목의 백엔드마다 돈다. 같은 항목의 시나리오는 `_changedScenarioBatch`
-      (Config/Dev/Verify.json) 개씩 한 프로세스(체인과 같은 `-scenario=a,b,c`)로 묶고, 표 · Crash 판정은 시나리오마다 낸다.
+      (Config/Verify/Verify.json) 개씩 한 프로세스(체인과 같은 `-scenario=a,b,c`)로 묶고, 표 · Crash 판정은 시나리오마다 낸다.
   돌 것이 있으면 먼저 프리셋을 증분 빌드한다 — HEAD 와 다른 옛 바이너리로 판정하지 않는다(지면 `CHANGED_FAILED`).
   둘 다 없는 기준 파일만 쓴다(`--record-missing-snapshots` · `-scenario-record-missing-golden`) — 쓴 케이스 · 시나리오는 `MissingBaseline` 으로 지고, 쓴 파일(추적 안 된
   `Test/Integration/Scenario/Fixtures/golden/` · `Snapshots/`)이 있으면 목록을 내고 멈춘다. 통합 담당이 보고 커밋한 뒤 `--from changed` 로 다시 돌려 기록 없이 통과해야 한다.
@@ -409,8 +409,8 @@ def make_retry_batches(batch: ScenarioBatch) -> list[ScenarioBatch]:
 
 
 def read_manual_scenarios(project_root: Path) -> dict[str, str]:
-    """ctest 가 띄울 수 없는 시나리오 → 까닭과 명령(`Config/Rules/TestSelection/ManualScenarios.json`)."""
-    table = require_table(project_root / "Config" / "Rules" / "TestSelection" / "ManualScenarios.json")
+    """ctest 가 띄울 수 없는 시나리오 → 까닭과 명령(`Config/Verify/ManualScenarios.json`)."""
+    table = require_table(project_root / "Config" / "Verify" / "ManualScenarios.json")
     return {entry["path"]: f"손으로 돈다: {entry['reason']} — `{entry['command']}`" for entry in table["_scenarios"]}
 
 
@@ -454,7 +454,7 @@ def make_scenario_runs(list_item: Sequence[CtestItem], map_scenario: dict[str, l
                                            folder, net_item.timeout_seconds, whole_test=net_item.name))
             continue
         manual = (map_manual or {}).get(scenario)
-        list_row.append(ChangedRow(scenario, describe_change(list_changed), "" if manual else "NotRun", manual or "어느 ctest 항목도 띄우지 않는다 — 항목을 만들거나 Config/Rules/TestSelection/ManualScenarios.json 에 까닭을 적는다",
+        list_row.append(ChangedRow(scenario, describe_change(list_changed), "" if manual else "NotRun", manual or "어느 ctest 항목도 띄우지 않는다 — 항목을 만들거나 Config/Verify/ManualScenarios.json 에 까닭을 적는다",
                                    find_branch(list_changed[0].path)))
     list_batch = [batch for item, list_entry in map_item_scenario.values() for batch in make_scenario_batches(item, list_entry, output / "scenario", batch_size)]
     return list_run, list_batch, list_row

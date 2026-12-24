@@ -10,7 +10,7 @@ description: "이 저장소의 묶음 끝 전체 검증과 push 절차: Windows 
 ## 순서
 
 1. 커밋이 다 됐는지 `git status` 와 HEAD 로 본다. 훅이 커밋을 막을 수 있으니 메시지만 믿지 않는다.
-   - **새 이름 검토:** `py -3 -m Scripts new-api-names --base <묶음 시작 커밋> [작업자 브랜치 …]` 가 낸 새 함수 이름을 언리얼 · 유니티 · Godot 의 같은 일 이름과 대조한다. 이름만으로 하는 일을 모르는 것(`allowsOneMore` · `finishGraceFind`)은 검증 전에 바꾸고, 옛 이름은 `Config/Rules/Lint/NamingWordsBannedNames.json` 의 `_bannedNames` 에 올린다. `naming-words` 는 낱말이 표에 있는지만 보므로 이 단계를 건너뛰지 않는다. 브랜치를 둘 이상 주면 두 갈래가 각자 더한 같은 이름 · Config 키를 `겹침` 으로 내고 실패한다 — 병합 전에 한 갈래로 모은다. <!-- keep-old-name -->
+   - **새 이름 검토:** `py -3 -m Scripts new-api-names --base <묶음 시작 커밋> [작업자 브랜치 …]` 가 낸 새 함수 이름을 언리얼 · 유니티 · Godot 의 같은 일 이름과 대조한다. 이름만으로 하는 일을 모르는 것(`allowsOneMore` · `finishGraceFind`)은 검증 전에 바꾸고, 옛 이름은 `Config/Lint/NamingWordsBannedNames.json` 의 `_bannedNames` 에 올린다. `naming-words` 는 낱말이 표에 있는지만 보므로 이 단계를 건너뛰지 않는다. 브랜치를 둘 이상 주면 두 갈래가 각자 더한 같은 이름 · Config 키를 `겹침` 으로 내고 실패한다 — 병합 전에 한 갈래로 모은다. <!-- keep-old-name -->
    - **생성물 · 골든을 다시 뜨는 큰 통합:** 메인 폴더에서 Release · Server 빌드 → 생성물 다시 만들기(.gen.inl 전체, `--gather-text` 번역 sourceHash, 셰이더 쿠킹 전체, 임포트 스탬프, magic-literals 기준선) → 전체 쿠킹 → 대표 장면 전후 사진 확인 → 골든 일괄 새로 뜨기(사용자가 승인한 묶음만. 옛 골든을 지우고 `-scenario-record-missing-golden`, 뜬 그림은 보고 커밋) → 2 단계 preflight → new-api-names 이름 검토 · folder-layout 데이터 넓히기.
    - **미룬 지름길:** `git diff origin/main..HEAD` 에 새로 든 `shortcut:` 주석을 본다. 올릴 조건이 없으면 적고, 이미 조건이 맞으면 작업자에게 맡긴다.
    - 갈래를 합치는 차례와 합친 뒤의 증분 빌드는 [Integration](../../../docs/agents/Integration.md) · 에이전트 `integrator` 가 정한다(병합 담당은 컴파일 오류 · 경고까지 맞추고 테스트는 하지 않는다).
@@ -22,9 +22,9 @@ description: "이 저장소의 묶음 끝 전체 검증과 push 절차: Windows 
    - `lint --all` 이 지면(낡은 예외 · 기준선 줄은 여기서 처음 걸린다) 표를 고쳐 커밋하고 다시 돌린다.
    - tidy 는 기다리지 않는다. 시작 줄 `[tidy] 지난 결과:` 에 진단이 있으면 그 줄의 명령으로 보고 이번 묶음에서 고친다.
    - `changed` 표의 줄마다 실패 종류 · 까닭 · 갈래가 있으니 그 갈래 몫으로 고친다(`전제` 는 시나리오의 가정, `백엔드 <이름>` 은 그 백엔드). 골든 · 스냅숏(`MissingBaseline` · 골든 불일치 · `golden-review` · `regen-goldens`)은 `scenario-debug` 5 절이 정본이다. 맞으면 커밋하고 `--from changed` 로 잇는다.
-   - 격리 표(`Config/Rules/TestSelection/Quarantine.json`)의 만료가 지났으면 처음에 진다 — 고쳐서 빼거나 사유 · 새 만료를 적는다. 끝 줄 `FLAKY=` 로 지면 다시 돌려 넘기지 않는다: `py -3 -m Scripts verify-history report` 를 근거로 고치거나 격리 표에 적는다. 느려짐 경고는 판정을 바꾸지 않지만 원인을 본다.
+   - 격리 표(`Config/Verify/Quarantine.json`)의 만료가 지났으면 처음에 진다 — 고쳐서 빼거나 사유 · 새 만료를 적는다. 끝 줄 `FLAKY=` 로 지면 다시 돌려 넘기지 않는다: `py -3 -m Scripts verify-history report` 를 근거로 고치거나 격리 표에 적는다. 느려짐 경고는 판정을 바꾸지 않지만 원인을 본다.
    - 한 단계가 지면 처음부터 돌리지 않는다. 고친 것이 앞 단계에 영향을 주지 않으면 `--from changed|cpu|gpu-release|load|linux` 로 그 단계부터.
-   - `load` 단계가 "예산 값이 비었거나" · "조건 … 이 예산의 조건 … 과 다르다" 로 지면 결함이 아니라 예산 표가 이 기계 · 시나리오와 맞지 않는 것이다. 메인 폴더에서 `py -3 -m Scripts load-budget fill` 로 채운 `Config/Dev/LoadBudgets.json` 을 커밋하고 `--from load` 로 잇는다. 퇴행(p95 · 메모리 태그가 예산의 허용을 넘음)은 단계가 이미 두 번 더 돌려 본 중앙값이라 코드에서 원인을 찾는다. 의도한 비용 증가면 fill 로 예산을 다시 채우고 커밋 본문에 전 · 후 값을 적는다.
+   - `load` 단계가 "예산 값이 비었거나" · "조건 … 이 예산의 조건 … 과 다르다" 로 지면 결함이 아니라 예산 표가 이 기계 · 시나리오와 맞지 않는 것이다. 메인 폴더에서 `py -3 -m Scripts load-budget fill` 로 채운 `Config/Verify/LoadBudgets.json` 을 커밋하고 `--from load` 로 잇는다. 퇴행(p95 · 메모리 태그가 예산의 허용을 넘음)은 단계가 이미 두 번 더 돌려 본 중앙값이라 코드에서 원인을 찾는다. 의도한 비용 증가면 fill 로 예산을 다시 채우고 커밋 본문에 전 · 후 값을 적는다.
    - 단위 테스트(nogpu)가 모두 Not Run 이면 앞 준비 테스트 `Import.assets` 부터 본다.
    - 단계가 시한(`Timeout`)으로 지면 멈춘 자식을 먼저 찾고, 일이 늘어 정상으로 넘긴 것이 `verify-history` 단계 시간으로 확인될 때만 `TimeLimits.json` 칸을 올린다.
 3. **로그 분류:** `build/<프리셋>/Testing/Logs/*.log` 의 Error · Warning 을 id 별로 모아 테스트가 선언한 것인지 본다. 통과만 보지 않는다.

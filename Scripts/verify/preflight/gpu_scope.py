@@ -173,7 +173,7 @@ def merge_pending(list_run: Sequence[str], list_skip: Sequence[str], list_pendin
 
 def read_gpu_plan(project_root: Path, preset: str, sha: str, base: str | None, list_pending: Sequence[str] = ()) -> GpuPlan:
     """
-    `decide_scope` · `apply_changed_passed` 를 git · 빌드 폴더 · Config/Dev/Verify.json 으로 부른다. @p base 가 None 이면 전체(`--full`)다. 읽지 못하면 RuntimeError.
+    `decide_scope` · `apply_changed_passed` 를 git · 빌드 폴더 · Config/Verify/Verify.json 으로 부른다. @p base 가 None 이면 전체(`--full`)다. 읽지 못하면 RuntimeError.
     @p list_pending 은 앞 실행이 진 항목이다: 비어 있지 않으면 @p base 는 그 진 커밋이고, 이번 범위는 그 뒤 바뀐 것이 닿는 시나리오 항목 + 진 항목뿐이다
     (단위 · 임포트 항목은 진 것만 다시 돈다).
     빌드 폴더는 메인 작업 폴더의 것이다(빌드는 그 폴더에서만 한다) — 워크트리의 `--dry-run` 도 같은 항목으로 찍는다.

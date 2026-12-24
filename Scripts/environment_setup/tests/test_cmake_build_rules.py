@@ -8,7 +8,7 @@ CMake 빌드 규칙 함수 검사 — 구성 없이 `cmake -P` 로 함수만 부
 - `read_enum_names`(`Scripts/common/module_manifest.py`): 매니페스트 낱말을 `ModuleCatalog.h` 의 열거자 이름에서 읽는다.
   열거자 뒤의 리플렉션 메타 `ENUMERATOR( ... )` · 값 · 줄 주석을 건너뛰고, 실제 헤더에서 CMake 가 쓰는 낱말(Editor · Kit · RHI · Android · Dev · Client …)이 나온다
   — 메타를 붙이자 이름을 하나도 못 읽어 모든 구성이 선 회귀.
-- 쿠킹 표(`Config/Engine/CookContract.json` rhi_backends → `Scripts/generators/cook_contract_header.py` 가 쓴 CookContract.cmake → cmake/Modules/Build/RHIBackends.cmake):
+- 쿠킹 표(`Config/Build/CookContract.json` rhi_backends → `Scripts/generators/cook_contract_header.py` 가 쓴 CookContract.cmake → cmake/Modules/Build/RHIBackends.cmake):
   configure 와 같은 생성기로 표를 쓰고 include 하면 백엔드마다 모듈 · 소스 폴더 · 명령줄 이름이 서고 기본 백엔드가 표에 있다. 명령줄 이름(dx12)은 구성을 세운다.
   표 규칙이 어긋나면(기본 백엔드가 표에 없다 · 명령줄 이름이 겹친다) 생성기가 멈춘다.
 - `Scripts/generators/project_constants_cmake.py`(ConfigVars.cmake): 파이썬 상수를 CMake 가 같은 값으로 읽는다. 따옴표 · 역슬래시와 리스트(`;` 로 이은 칸)도 그대로 돌아온다.
@@ -233,7 +233,7 @@ class CookContractTableTest(unittest.TestCase):
     def test_every_backend_has_module_source_folder_and_command_name(self) -> None:
         table = rhi_backend_table()
         names = table["names"].split(";")
-        default = json.loads((PROJECT_ROOT / "Config/Engine/CookContract.json").read_text(encoding="utf-8"))["default_rhi_backend"]
+        default = json.loads((PROJECT_ROOT / "Config/Build/CookContract.json").read_text(encoding="utf-8"))["default_rhi_backend"]
         self.assertIn(default, names)
         for name in names:
             with self.subTest(backend=name):
@@ -273,7 +273,7 @@ def dev_kind_links(graph: dict[str, tuple[str, list[str]]], roots: list[str]) ->
     for target, (folder, links) in graph.items():
         lines.append(f'set(SW_LINK_GRAPH_{target}_DIR "{folder}")')
         lines.append(f'set(SW_LINK_GRAPH_{target}_LINKS {" ".join(f"[[{link}]]" for link in links)})')
-    lines.append(f'sw_find_dev_kind_links_internal(found "{(PROJECT_ROOT / "Config/Rules/Build/DevFolders.json").as_posix()}" {" ".join(roots)})')
+    lines.append(f'sw_find_dev_kind_links_internal(found "{(PROJECT_ROOT / "Config/Build/DevFolders.json").as_posix()}" {" ".join(roots)})')
     lines.append('string(REPLACE ";" "|" found "${found}")')
     lines.append('message(NOTICE "found=[${found}]")')
     found = run_cmake_script("\n".join(lines) + "\n")["found"]

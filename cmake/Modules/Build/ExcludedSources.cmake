@@ -15,14 +15,14 @@ include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/PlatformFolders.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/SourceFolderTable.cmake")
 
-set(SW_DEV_FOLDER_TABLE "${CMAKE_SOURCE_DIR}/Config/Rules/Build/DevFolders.json")
-set(SW_TARGET_FOLDER_TABLE "${CMAKE_SOURCE_DIR}/Config/Rules/Build/TargetFolders.json")
+set(SW_DEV_FOLDER_TABLE "${CMAKE_SOURCE_DIR}/Config/Build/DevFolders.json")
+set(SW_TARGET_FOLDER_TABLE "${CMAKE_SOURCE_DIR}/Config/Build/TargetFolders.json")
 set_property(DIRECTORY "${CMAKE_SOURCE_DIR}" APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${SW_DEV_FOLDER_TABLE}" "${SW_TARGET_FOLDER_TABLE}")
 
 # 배포 구성이 짓지 않는 개발 전용 단위 폴더(`Dev/` — 호스트의 개발 계층 · 서버 개발 조종 · 에디터 모듈 개발 경로). 테스트는 여기 없다 — 배포 구성은 `Test/` 뿌리를 훑지 않는다(SourceTree.cmake).
 # 파일 이름 꼬리로 빼지 않는다: 개발 명령 · 캐시 리로드 · 온라인 개발 대체물은 기능 파일에 두고 등록 매크로가 배포에서 등록하지 않는다(`docs/agents/CppStyle.md "Build configuration switches"`).
 #
-# `Dev/` 는 아무 폴더에나 붙는 패턴이 아니라 표(`Config/Rules/Build/DevFolders.json`)에 적은 자리만이다 — 예전 `/Dev/` 한 줄은 어디든 `Dev/` 를 만들면 배포에서 빠지는
+# `Dev/` 는 아무 폴더에나 붙는 패턴이 아니라 표(`Config/Build/DevFolders.json`)에 적은 자리만이다 — 예전 `/Dev/` 한 줄은 어디든 `Dev/` 를 만들면 배포에서 빠지는
 # 편의라 개발 기능이 DevTools 대신 엔진 곳곳에 쌓였다. 표 밖 `Source/` 의 `Dev/` 폴더는 린트 `folder-layout` 이 멈춘다. 언리얼이 개발 코드를 Developer 모듈 단위로만 빼는 자리다.
 sw_read_source_folder_table("${SW_DEV_FOLDER_TABLE}" _devFolderAllowed Dev "/" dev_folder_patterns)
 set(SW_DEV_ONLY_SOURCE_PATTERNS ${dev_folder_patterns})

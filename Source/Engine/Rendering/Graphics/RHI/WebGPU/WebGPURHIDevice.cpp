@@ -626,7 +626,7 @@ namespace sw
         // 명세의 기본 한도가 16 이라(https://www.w3.org/TR/webgpu/#limits) 명세를 지키는 어댑터는 늘 지난다 — 계약 값을 올리면 여기서 드러난다.
         if ( _limits.maxSampledTexturesPerShaderStage < shaderslot::wgpu::kStageTextureBudget )
         {
-            SW_LOG_ERROR_ID( "WebGPU.StageTextureLimit", "WebGPU: the adapter gives %# sampled textures per shader stage, the cooked shaders need %# (Config/Engine/CookContract.json stage_texture_unit_limit)",
+            SW_LOG_ERROR_ID( "WebGPU.StageTextureLimit", "WebGPU: the adapter gives %# sampled textures per shader stage, the cooked shaders need %# (Config/Build/CookContract.json stage_texture_unit_limit)",
                              _limits.maxSampledTexturesPerShaderStage, shaderslot::wgpu::kStageTextureBudget );
             _initResult = RHIInitResult::DriverUnsupported;
             return false;
@@ -634,7 +634,7 @@ namespace sw
         // 저장 버퍼: 셰이더가 칸을 빼는 기준 값(명세 기본 한도 maxStorageBuffersPerShaderStage 8, read-only storage 도 센다)보다 작은 어댑터는 그 패스도 못 만든다.
         if ( _limits.maxStorageBuffersPerShaderStage < shaderslot::wgpu::kStageStorageBufferBudget )
         {
-            SW_LOG_ERROR_ID( "WebGPU.StageStorageBufferLimit", "WebGPU: the adapter gives %# storage buffers per shader stage, the cooked shaders need %# (Config/Engine/CookContract.json stage_storage_buffer_limit)",
+            SW_LOG_ERROR_ID( "WebGPU.StageStorageBufferLimit", "WebGPU: the adapter gives %# storage buffers per shader stage, the cooked shaders need %# (Config/Build/CookContract.json stage_storage_buffer_limit)",
                              _limits.maxStorageBuffersPerShaderStage, shaderslot::wgpu::kStageStorageBufferBudget );
             _initResult = RHIInitResult::DriverUnsupported;
             return false;

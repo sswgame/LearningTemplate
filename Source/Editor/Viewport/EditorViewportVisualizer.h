@@ -183,5 +183,5 @@ namespace sw::editor
  */
 #define SW_EDITOR_VISUALIZER_TOOL( name, pID, order, pIcon, pToggleLabel, pTooltip, bDefaultOn, pTool, pGather )                                            \
     static_assert( SW_EDITOR_PANEL_VIEW, "SW_EDITOR_VISUALIZER_TOOL: a viewport tool draws values and sends commands - register it from an MVVM View file " \
-                                         "(not in [panelViewExempt] or [extensionViewExempt] of Config/Rules/Layers/EditorLayers.toml)" );                  \
+                                         "(not in [panelViewExempt] or [extensionViewExempt] of Config/Build/Layers/EditorLayers.toml)" );                  \
     SW_EDITOR_REGISTER( ::sw::editor::EditorVisualizerRegistration, Visualizer_##name, { pID, order }, pIcon, pToggleLabel, pTooltip, bDefaultOn, pTool, pGather )

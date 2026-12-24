@@ -77,7 +77,7 @@ test('makeGlobRegExp handles **, * and braces', () => {
     assert.equal(globRe.test('Source/x/a.inl'), false);
     assert.equal(globRe.test('Other/a.cpp'), false);
     assert.equal(CatalogProfile.getGlobBaseFolder('Source/**/*.cpp'), 'Source');
-    assert.equal(CatalogProfile.getGlobBaseFolder('Config/Engine/CookContract.json'), 'Config/Engine');
+    assert.equal(CatalogProfile.getGlobBaseFolder('Config/Build/CookContract.json'), 'Config/Build');
 });
 
 test('the SW profile on this repository: every macro call under Source is in the catalog', async () => {

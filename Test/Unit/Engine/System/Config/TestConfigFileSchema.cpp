@@ -161,8 +161,8 @@ namespace
             {              "Config/Engine/EngineConfig.json",                                                                                     "", &loadBaseLayer<sw::EngineConfig>},
             {                "Config/Engine/PackConfig.json",                                                                                     "",   &loadBaseLayer<sw::PackConfig>},
             {             "Config/Engine/RenderQuality.json",                                                                                     "",               &loadRenderQuality},
-            {              "Config/Engine/CookContract.json",                                       "Scripts/generators/run_generators.py (configure)",                          nullptr},
-            {          "Config/Engine/ProcessExitCodes.json",                                       "Scripts/generators/exit_codes_header.py (configure)",                          nullptr},
+            {              "Config/Build/CookContract.json",                                       "Scripts/generators/run_generators.py (configure)",                          nullptr},
+            {          "Config/Build/ProcessExitCodes.json",                                       "Scripts/generators/exit_codes_header.py (configure)",                          nullptr},
             {                             "Config/Platform/",                                                                                     "",            &loadPlatformOverride},
             {                                 "Config/Game/",                                                                                     "",      &loadStrict<sw::GameConfig>},
             {          "Config/Server/Online/ChatBannedWords.txt",                                               "chat word filter (word list, not keys)",                          nullptr},
@@ -174,7 +174,9 @@ namespace
             {                          "Config/Environment/",                                   "setup · packaging scripts and ReflectionParser read them, not the engine",                          nullptr},
             {                               "Config/Editor/",                "EditorConfigFileSchemaTest (editor types are not in the Engine image)",                          nullptr},
             {                                  "Config/Dev/",              "EditorConfigFileSchemaTest (DevTools types are not in the Engine image)",                          nullptr},
-            {                                "Config/Rules/",      "code rule tables: the build (layers) and Scripts/lint read them, not the engine",                          nullptr},
+            {                                "Config/Build/",                   "configure reads them (code generators · folder and layer tables), not the engine",                          nullptr},
+            {                               "Config/Verify/",                                    "Scripts/verify and the test CMake read them, not the engine",                          nullptr},
+            {                                 "Config/Lint/",                          "Scripts/lint, tool hooks and rename tools read them, not the engine",                          nullptr},
         };
 
         static const ConfigKind* findKind( sw::string_view relativePath )

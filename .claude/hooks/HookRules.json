@@ -553,7 +553,7 @@
         "Edit",
         "Write"
       ],
-      "path": "/(Config/Rules/Lint|Scripts/lint/rules/\\w+)/\\w+Baseline\\.json$",
+      "path": "/Scripts/lint/rules/\\w+/\\w+Baseline\\.json$",
       "requiresAny": [
         "never"
       ],
@@ -598,12 +598,12 @@
       "newFileOnly": true,
       "stemTables": [
         {
-          "table": "Config/Rules/Lint/FolderLayout.json",
+          "table": "Config/Lint/FolderLayout.json",
           "key": "_bannedFileStems",
           "match": "lastWord"
         },
         {
-          "table": "Config/Rules/Lint/NamingWords.json",
+          "table": "Config/Lint/NamingWords.json",
           "key": "_bannedPhrases",
           "match": "phrase"
         }

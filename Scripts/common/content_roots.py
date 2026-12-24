@@ -1,7 +1,7 @@
 """
 Scripts/common/content_roots.py
 
-Config/Rules/Lint/ContentFolders.json 의 `_roots`(콘텐츠 뿌리 셋: 폴더 · 종류 · id 도메인)와 `_domainRoles`(역할로 묻는 id 도메인 이름)를 읽는다.
+Config/Build/ContentFolders.json 의 `_roots`(콘텐츠 뿌리 셋: 폴더 · 종류 · id 도메인)와 `_domainRoles`(역할로 묻는 id 도메인 이름)를 읽는다.
 C++ 생성 헤더(`generate/content_roots.py`)와 `assets/asset_guid.py` 가 이 표 하나를 읽어 뿌리 폴더 · 도메인 이름을 두 곳에 적지 않는다.
 임포트 산출물은 따로 뿌리를 두지 않고 원본과 같은 상대 경로의 `Content` 에 둔다(언리얼 .uasset 처럼 커밋한다).
 """

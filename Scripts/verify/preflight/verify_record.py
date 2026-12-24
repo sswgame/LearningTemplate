@@ -5,7 +5,7 @@ Scripts/verify/preflight/verify_record.py
 
 묶음 검증(`preflight.sh`)의 통과 기록과 push 게이트. 기록은 메인 작업 폴더의 `build/` 에 둔다(빌드 · 검증은 그 폴더 하나).
 
-- `build/Verify/stages.json`: 단계 → 마지막으로 통과한 sha. 다음 실행에서 그 sha 뒤 바뀐 파일이 모두 입력이 아닌 경로(`Config/Dev/Verify.json` 의
+- `build/Verify/stages.json`: 단계 → 마지막으로 통과한 sha. 다음 실행에서 그 sha 뒤 바뀐 파일이 모두 입력이 아닌 경로(`Config/Verify/Verify.json` 의
   `_nonInputPaths`)면 그 단계를 건너뛴다. 거꾸로 적는 목록이다 — 단계마다 입력 경로를 적으면 git 밖 입력(도구 · 드라이버 · 임포트 산출물 · 셰이더 요청 기록)까지
   닫지 못해 빠진 경로가 "검증 안 된 단계 건너뛰기" 가 된다. 이 목록에서 빠뜨리면 더 돌 뿐이다(Bazel 은 샌드박스가 입력을 강제하지만 여기는 강제할 것이 없다).
   일부 단계만 읽지 않는 파일(부하 예산 표)은 `_stageNonInputPaths` 에 경로마다 건너뛸 단계를 적는다. push 게이트는 이 표를 보지 않는다.
@@ -337,7 +337,7 @@ def run_pre_push(project_root: Path, list_line: Sequence[str]) -> int:
 
 def read_skip_decision(project_root: Path, stage: str, sha: str) -> tuple[bool, str]:
     """
-    `decide_skip` 을 기록 파일 · git · Config/Dev/Verify.json 으로 부른다 — (통과 기록 @p stage 가 @p sha 를 덮나, 까닭).
+    `decide_skip` 을 기록 파일 · git · Config/Verify/Verify.json 으로 부른다 — (통과 기록 @p stage 가 @p sha 를 덮나, 까닭).
     입력이 아닌 경로는 `_nonInputPaths` 에 `_stageNonInputPaths` 가운데 이 단계(`build.shipping` 은 build)의 경로를 더한 것이다.
     """
     main_tree = get_main_working_tree(project_root)

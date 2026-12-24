@@ -1,6 +1,6 @@
 /**
  * @file CookCodeDigest.h
- * @brief 쿠커 코드의 내용 지문입니다. 빌드가 소스를 해시해 만듭니다(`Scripts/generators/cook_code_digest.py`, 입력 목록 `Config/Dev/CookCodeInputs.json`).
+ * @brief 쿠커 코드의 내용 지문입니다. 빌드가 소스를 해시해 만듭니다(`Scripts/generators/cook_code_digest.py`, 입력 목록 `Config/Build/CookCodeInputs.json`).
  * @details 쿠킹 재사용 판단에 쿠커 번호를 사람이 올리지 않는다 — 언리얼 DDC 의 손 버전(`DDC_VER`)은 올리는 것을 잊으면 옛 결과를 쓴다. 코드가 바뀌면 지문이 바뀌어 저절로 다시 굽는다.
  */
 #pragma once
@@ -59,7 +59,7 @@ namespace sw
     {
         /** @brief @p cooker 의 이름입니다(작업 키의 쿠커 이름 · 쿠킹 변환 표의 이름). */
         [[nodiscard]] static const utf8* getName( CookerID cooker );
-        /** @brief @p cooker 의 코드 지문입니다(입력 목록 `Config/Dev/CookCodeInputs.json` 의 그 키). 목록에 없으면 0 입니다(`CookJobDesc` 가 0 을 받지 않는다). */
+        /** @brief @p cooker 의 코드 지문입니다(입력 목록 `Config/Build/CookCodeInputs.json` 의 그 키). 목록에 없으면 0 입니다(`CookJobDesc` 가 0 을 받지 않는다). */
         [[nodiscard]] static uint64 find( CookerID cooker );
         /** @brief 설치된 셰이더 도구의 버전 글입니다(`directx-dxc <판>; dawn <판>` — DXC 와 Tint, vcpkg 설치 기록에서 읽는다). 도구 지문이 섞는다. */
         [[nodiscard]] static const utf8* getShaderCompilerVersion();

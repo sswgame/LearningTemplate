@@ -97,7 +97,7 @@ namespace sw
         const uint64 codeDigest = CookCodeDigest::find( cooker );
         // 표에 없으면(입력 목록에 올리지 않음) 만드는 자리에서 멈춘다 — 키를 지을 때 멈추면 어느 쿠커인지 멀다.
         if ( codeDigest == 0 )
-            internal::reportContractViolation( "CookJobDesc::make got a cooker that Config/Dev/CookCodeInputs.json does not list" );
+            internal::reportContractViolation( "CookJobDesc::make got a cooker that Config/Build/CookCodeInputs.json does not list" );
         return CookJobDesc{ cooker, codeDigest, target, settingsHash };
     }
 

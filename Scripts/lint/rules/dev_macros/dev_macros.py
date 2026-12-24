@@ -10,7 +10,7 @@ Scripts/lint/rules/dev_macros/dev_macros.py
 옮기기 전까지 수가 기준선(`Scripts/lint/rules/dev_macros/DevMacrosBaseline.json`)보다 늘면 커밋이 멈추고, 줄면 `--ratchet` 으로 낮춘다(`magic-literals` 와 같은 `Baseline` 형식).
 `#if SW_DO_CHECKS` 와 `SW_PROFILE_*` 는 세지 않는다. 핫 경로에서 지우는 검사 · 계측이라 매크로로 남긴다(언리얼 `DO_CHECK` · `STATS` 자리).
 
-Dev · Editor 종류 판정은 `Config/Rules/Build/DevFolders.json` 하나를 읽는다(배포가 짓지 않는 자리와 같은 표). 경로를 여기 다시 적지 않는다.
+Dev · Editor 종류 판정은 `Config/Build/DevFolders.json` 하나를 읽는다(배포가 짓지 않는 자리와 같은 표). 경로를 여기 다시 적지 않는다.
 
     py -3 -m Scripts lint dev-macros                    # 래칫 검사
     py -3 -m Scripts lint dev-macros --ratchet          # 줄어든 파일의 기준선을 낮춘다

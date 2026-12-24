@@ -137,10 +137,7 @@ namespace
             {                 "Config/Dev/AssetIdentity.json",                      "AssetIdentityRules::load (AssetDatabaseTest reads it)",                  nullptr},
             {          "Config/Dev/AssetReferenceFields.json",                     "AssetReferenceFieldsTest reads it with the field rules",                  nullptr},
             {          "Config/Dev/AutomationReportKeys.json", "Scripts/generators/report_keys_header.py (configure) and Scripts read it",                  nullptr},
-            {                "Config/Dev/CookCodeInputs.json",              "Scripts/generators/cook_code_digest.py (configure) reads it",                  nullptr},
             {                    "Config/Dev/TimeLimits.json", "Scripts/generators/time_limits_header.py (configure) and Scripts read it",                  nullptr},
-            {                        "Config/Dev/Verify.json",                                                  "Scripts/verify reads it",                  nullptr},
-            {                   "Config/Dev/LoadBudgets.json",  "Scripts/verify/preflight/load_budget.py reads it (preflight load stage)",                  nullptr},
         };
     };
 } // namespace

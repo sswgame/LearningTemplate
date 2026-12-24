@@ -13,7 +13,7 @@
         "name_prefix": "gv_",
         "type_map": { "sw::GlobalString": "string", "sw::GlobalDiskPath": "string", "sw::GlobalSecret": "string" },
         "default_value_macros": {
-            "SW_RHI_BACKEND_DEFAULT": { "file": "Config/Engine/CookContract.json", "key": "default_rhi_backend" }
+            "SW_RHI_BACKEND_DEFAULT": { "file": "Config/Build/CookContract.json", "key": "default_rhi_backend" }
         }
     },
     "argument": {
@@ -33,7 +33,7 @@
                 "id": "rhi",
                 "label": "RHI 백엔드",
                 "table_macro": "SW_RHI_BACKEND_TABLE",
-                "file": "Config/Engine/CookContract.json",
+                "file": "Config/Build/CookContract.json",
                 "rows_key": "rhi_backends",
                 "name_key": "command_line_argument",
                 "label_key": "name",

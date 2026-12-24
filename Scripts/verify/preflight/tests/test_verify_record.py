@@ -63,8 +63,8 @@ class VerifyRecordTest(unittest.TestCase):
         record = {"build.Ninja-Release": "a" * 40}
         assert decide_skip("build.Ninja-Release", "b" * 40, record, ["Scripts/lint/rules/magic_literals/MagicLiteralsBaseline.json"], list_real)[0]
         assert not decide_skip("build.Ninja-Release", "b" * 40, record, ["Scripts/lint/rules/magic_literals/MagicLiteralsBaseline.json", "Source/a.cpp"], list_real)[0]
-        assert not decide_skip("build.Ninja-Release", "b" * 40, record, ["Config/Rules/Layers/EngineLayers.toml"], list_real)[0], "구성이 읽는 표는 입력이다"
-        assert not decide_skip("build.Ninja-Release", "b" * 40, record, ["Config/Rules/Lint/ContentFolders.json"], list_real)[0], "구성이 생성 헤더를 짓는 표다"
+        assert not decide_skip("build.Ninja-Release", "b" * 40, record, ["Config/Build/Layers/EngineLayers.toml"], list_real)[0], "구성이 읽는 표는 입력이다"
+        assert not decide_skip("build.Ninja-Release", "b" * 40, record, ["Config/Build/ContentFolders.json"], list_real)[0], "구성이 생성 헤더를 짓는 표다"
         assert decide_skip("build.Ninja-Release", "b" * 40, record, ["Content/common/credits.md", "Test/Integration/README.md"], list_real)[0], "문서는 어느 폴더든 입력이 아니다"
         protected = ["refs/heads/main"]
         good, bad = "a" * 40, "b" * 40
@@ -113,7 +113,7 @@ class VerifyRecordTest(unittest.TestCase):
         self.assertEqual(failure.rerun, "App.exe \"-log-file=D:/nowhere/s.log\" -vk", "다시 돌릴 명령은 보고의 재현 명령")
         self.assertEqual(VerifyFailure.from_report("linux", {"name": "s", "result": "Failed"}, "py -3 -m Scripts linux-verify rerun editor").rerun, "py -3 -m Scripts linux-verify rerun editor")
         [quarantine] = VerifyFailure.from_quarantine_problems("quarantine", ["Net.x: 만료 2026-11-01 이 지났다"])
-        self.assertEqual((quarantine.item, quarantine.rerun), ("Config/Rules/TestSelection/Quarantine.json", "bash Scripts/verify/preflight/preflight.sh --dry-run"))
+        self.assertEqual((quarantine.item, quarantine.rerun), ("Config/Verify/Quarantine.json", "bash Scripts/verify/preflight/preflight.sh --dry-run"))
         self.assertEqual([format_duration(seconds) for seconds in (5, 65, 3725)], ["5초", "1분 05초", "1시간 02분"])
         self.assertEqual((format_remaining(0, 4, 10), format_remaining(1, 4, 10), format_remaining(4, 4, 10)), ("", "30초", ""))
 

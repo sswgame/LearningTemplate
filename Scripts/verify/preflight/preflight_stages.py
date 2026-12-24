@@ -373,7 +373,7 @@ class GpuReleaseStage(Stage):
 
 class LoadStage(Stage):
     """부하 측정 시나리오(ctest 라벨 load, 하나씩 RUN_SERIAL) — 묶음마다 gpu-release 뒤에 돈다. 시나리오는 값만 기록하고(`profile.report.json`), 판정은
-    `load-budget check` 가 예산 표(Config/Dev/LoadBudgets.json)와 비율로 한다. 언리얼 Gauntlet 성능 보고의 예산 문턱 · 유니티 Performance Testing 의 기준선과 같은 자리다.
+    `load-budget check` 가 예산 표(Config/Verify/LoadBudgets.json)와 비율로 한다. 언리얼 Gauntlet 성능 보고의 예산 문턱 · 유니티 Performance Testing 의 기준선과 같은 자리다.
     예산을 넘은 시나리오만 두 번 더 돌려 세 보고의 중앙값으로 다시 본다(한 번의 흔들림으로 지지 않게, docs/agents/Testing.md). 표 · 보고 결함(빈 예산 · 표에 없는
     시나리오 · 조건 다름)은 다시 돌려도 같아 곧바로 진다."""
 
