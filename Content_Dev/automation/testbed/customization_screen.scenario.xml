@@ -74,6 +74,40 @@
 	<WaitUntil watch="UI.FocusedWidget" is="ArmLength" timeoutFrames="10"/>
 	<Tap slot="Gamepad.DPadDown" hold="1"/>
 	<WaitUntil watch="UI.FocusedWidget" is="LegLength" timeoutFrames="10"/>
+	<!-- 종족 부위 · 눈 · 염색 · 목소리 줄(조건이 꺼진 색 줄은 초점이 건너뛴다) -->
+	<Tap slot="Gamepad.DPadDown" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Horns" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadRight" hold="1"/> <!-- None → Straight -->
+	<WaitUntil watch="Appearance.PartCount" target="Player" key="Horns" equals="2" timeoutFrames="60"/>
+	<Tap slot="Gamepad.DPadDown" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Ears" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadDown" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Tail" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadDown" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="EyeColor" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadDown" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Dyed" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadDown" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Voice" timeoutFrames="10"/>
+	<!-- 문신 · 흉터 배치: 꺼진 층의 배치 줄은 초점이 건너뛴다 -->
+	<Tap slot="Gamepad.DPadDown" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Mark.scar_cheek" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadRight" hold="1"/> <!-- Off → On -->
+	<WaitUntil watch="Appearance.SkinLayer" target="Player" key="count" equals="1" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadDown" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Mark.scar_cheek.u" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadRight" hold="1"/> <!-- 0.5 → 0.75 -->
+	<WaitUntil watch="Appearance.SkinLayer" target="Player" key="scar_cheek.u" near="0.75" tolerance="0.01" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadDown" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Mark.scar_cheek.v" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadDown" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Mark.scar_cheek.size" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadDown" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Mark.scar_cheek.angle" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadDown" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Mark.tattoo_rose" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadDown" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Mark.paint_war" timeoutFrames="10"/>
 	<Tap slot="Gamepad.DPadDown" hold="1"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Apply" timeoutFrames="10"/>
 	<Tap slot="Gamepad.A" hold="1"/>
@@ -101,6 +135,13 @@
 	<Expect watch="Appearance.Value" target="Player" key="ShoulderWidth" near="0.5" tolerance="0.01"/>
 	<Expect watch="Appearance.Value" target="Player" key="HairRoot.r" near="0.75" tolerance="0.01"/>
 	<Expect watch="Appearance.Value" target="Player" key="HairHighlightAmount" near="0.25" tolerance="0.01"/>
+	<Expect watch="Appearance.SkinLayer" target="Player" key="scar_cheek.u" near="0.75" tolerance="0.01"/> <!-- 흉터 배치도 세이브에 실린다 -->
 	<WaitUntil watch="Appearance.PartCount" target="Player" key="Hair" equals="3" timeoutFrames="60"/>
+
+	<!-- ⑷ 고른 목소리가 대사 타자음이 된다 -->
+	<Expect watch="Dialogue.VoicedTypeSounds" target="Talk" equals="0"/>
+	<DevCommand line="exec Player applyOptionValue Voice Deep"/>
+	<DevCommand line="dialogue.start Talk"/>
+	<WaitUntil watch="Dialogue.VoicedTypeSounds" target="Talk" atLeast="1" timeoutFrames="120"/>
 	<Pass/>
 </Scenario>

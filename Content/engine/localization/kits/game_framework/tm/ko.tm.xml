@@ -4,7 +4,9 @@
 		<entry source="Apply" text="적용" />
 		<entry source="Arm length" text="팔 길이" />
 		<entry source="Bearded" text="수염" />
+		<entry source="Boot dye" text="신발 염색" />
 		<entry source="Bought." text="구매했습니다." />
+		<entry source="Bright" text="밝은 목소리" />
 		<entry source="Buns" text="쪽머리" />
 		<entry source="Buy" text="구매" />
 		<entry source="Buy {item} for {price} {currency}?" text="{item}을(를) {price} {currency}에 구매할까요?" />
@@ -12,53 +14,82 @@
 		<entry source="Cancel" text="취소" />
 		<entry source="Canter" text="구보" />
 		<entry source="Choose where to put it." text="놓을 곳을 고르세요." />
+		<entry source="Cloth dye" text="천 염색" />
 		<entry source="Color {index} of {count}" text="색 {index} / {count}" />
 		<entry source="Confirm Purchase" text="구매 확인" />
 		<entry source="Could not reach the store. The wallet shows what the server holds."
 		       text="상점에 연결하지 못했습니다. 지갑에는 서버가 가진 값이 보입니다." />
+		<entry source="Deep" text="낮은 목소리" />
+		<entry source="Default" text="기본" />
 		<entry source="Disassemble" text="분해" />
 		<entry source="Disassemble item?" text="아이템을 분해할까요?" />
 		<entry source="Done." text="완료했습니다." />
 		<entry source="Drop how many?" text="몇 개를 버릴까요?" />
+		<entry source="Dye clothes" text="옷 염색" />
+		<entry source="Ears" text="귀" />
 		<entry source="Enhancement failed and the level dropped." text="강화에 실패해 단계가 내려갔습니다." />
 		<entry source="Enhancement failed. The level is unchanged."
 		       text="강화에 실패했습니다. 단계는 그대로입니다." />
 		<entry source="Enhancement succeeded." text="강화에 성공했습니다." />
+		<entry source="Eye color" text="눈 색 방식" />
 		<entry source="Gallop" text="질주" />
 		<entry source="Game saved" text="게임을 저장했습니다" />
 		<entry source="Hair length" text="머리 길이" />
 		<entry source="Hairstyle" text="머리 모양" />
+		<entry source="Heterochromia" text="오드아이" />
 		<entry source="Highlight amount" text="하이라이트 세기" />
 		<entry source="Highlight color" text="하이라이트 색" />
 		<entry source="Hood" text="두건" />
 		<entry source="Hood up" text="두건 착용" />
+		<entry source="Horns" text="뿔" />
+		<entry source="Iris color" text="눈동자 색" />
 		<entry source="Keep" text="그대로 두기" />
 		<entry source="Keep the first {count} lines" text="앞의 {count} 줄을 잠금" />
+		<entry source="Leather dye" text="가죽 염색" />
 		<entry source="Leg length" text="다리 길이" />
+		<entry source="Legwear dye" text="하의 염색" />
 		<entry source="Load Failed" text="불러오기 실패" />
 		<entry source="Loading Failed" text="불러오기 실패" />
 		<entry source="Long" text="긴 머리" />
+		<entry source="Mark angle" text="각도" />
+		<entry source="Mark position across" text="가로 위치" />
+		<entry source="Mark position down" text="세로 위치" />
+		<entry source="Mark size" text="크기" />
+		<entry source="Metal dye" text="금속 염색" />
 		<entry source="Name" text="이름" />
+		<entry source="Natural" text="원래 색" />
 		<entry source="No enhancement yet." text="강화한 적이 없습니다." />
 		<entry source="No hood" text="두건 없음" />
+		<entry source="None" text="없음" />
 		<entry source="Not available for your age." text="연령 제한으로 이용할 수 없습니다." />
 		<entry source="Not enough money." text="돈이 부족합니다." />
+		<entry source="Off" text="끔" />
+		<entry source="On" text="켬" />
 		<entry source="Outfit" text="옷" />
 		<entry source="Pause" text="일시정지" />
 		<entry source="Peasant clothes" text="평민 옷" />
 		<entry source="Play" text="재생" />
+		<entry source="Pointed" text="뾰족한 귀" />
 		<entry source="Purchasing..." text="구매 중..." />
 		<entry source="Ranger gear" text="레인저 장비" />
 		<entry source="Reload" text="다시 불러오기" />
 		<entry source="Remove" text="지우기" />
+		<entry source="Right iris color" text="오른눈 색" />
 		<entry source="Root color" text="뿌리 색" />
+		<entry source="Rough" text="거친 목소리" />
+		<entry source="Round" text="둥근 귀" />
 		<entry source="Save" text="저장" />
 		<entry source="Save Failed" text="저장 실패" />
+		<entry source="Scar" text="흉터" />
 		<entry source="Shoulder width" text="어깨 너비" />
 		<entry source="Side part" text="가르마" />
 		<entry source="Sold out." text="품절입니다." />
 		<entry source="Split how many?" text="몇 개를 나눌까요?" />
 		<entry source="Standing" text="서 있음" />
+		<entry source="Straight" text="곧은 뿔" />
+		<entry source="Swept" text="뒤로 휜 뿔" />
+		<entry source="Tail" text="꼬리" />
+		<entry source="Tattoo" text="문신" />
 		<entry source="That amount is not possible." text="그 수량은 안 됩니다." />
 		<entry source="That slot cannot take it." text="그 칸에는 넣을 수 없습니다." />
 		<entry source="The game could not be saved. Try again, or keep playing without saving."
@@ -73,12 +104,19 @@
 		<entry source="The scene could not be opened. Try again, or stay here."
 		       text="장면을 열지 못했습니다. 다시 시도하거나 지금 자리에 머무르세요." />
 		<entry source="The slot is empty." text="빈 칸입니다." />
+		<entry source="Thick" text="굵은 꼬리" />
+		<entry source="Thin" text="가는 꼬리" />
 		<entry source="This cannot be bought now." text="지금은 구매할 수 없습니다." />
 		<entry source="This cannot be used." text="사용할 수 없습니다." />
+		<entry source="Tinted" text="색 바꿈" />
 		<entry source="Tip color" text="끝 색" />
+		<entry source="Top dye" text="상의 염색" />
+		<entry source="Trim dye" text="장식 염색" />
 		<entry source="Trot" text="속보" />
 		<entry source="Try Again" text="다시 시도" />
+		<entry source="Voice" text="목소리" />
 		<entry source="Walk" text="평보" />
+		<entry source="War paint" text="전투 도색" />
 		<entry source="Wardrobe" text="옷장" />
 		<entry source="You cannot buy this any more." text="더 이상 구매할 수 없습니다." />
 		<entry source="You cannot equip this there." text="그 자리에는 장착할 수 없습니다." />

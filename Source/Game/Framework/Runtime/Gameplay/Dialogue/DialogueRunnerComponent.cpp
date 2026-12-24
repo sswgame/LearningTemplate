@@ -27,6 +27,7 @@
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
 
@@ -593,10 +594,22 @@ namespace sw
         _revealProgress += deltaTime.count() * speed * ( _bPerceiving ? Internal::kPerceiveSpeed : 1.0f );
         if ( isRevealing() == false )
             revealAll();
-        const bool bTicked       = static_cast<uint32>( _revealProgress ) / Internal::kCharsPerTypeSound != before / Internal::kCharsPerTypeSound;
-        const bool bHasTypeSound = pSpeaker != nullptr && pSpeaker->_typeSound.empty() == false;
-        if ( bTicked && bHasTypeSound )
+        const bool bTicked = static_cast<uint32>( _revealProgress ) / Internal::kCharsPerTypeSound != before / Internal::kCharsPerTypeSound;
+        if ( bTicked == false )
+            return;
+        // 화자 오브젝트의 외형이 고른 목소리가 있으면 그래프 화자의 타자음을 덮는다(발더스 게이트 3 의 캐릭터 목소리 고르기 자리).
+        GameObject* const                         pObject     = findSpeakerObject( _currentSpeakerID );
+        const CharacterAppearanceComponent* const pAppearance = pObject != nullptr ? pObject->getComponent<CharacterAppearanceComponent>() : nullptr;
+        const hashed_string                       voiceSound  = pAppearance != nullptr ? pAppearance->findVoiceSound() : hashed_string{};
+        if ( voiceSound.empty() == false )
+        {
+            ++_voicedTypeSoundCount;
+            (void)GameSound::postEvent( voiceSound );
+        }
+        else if ( pSpeaker != nullptr && pSpeaker->_typeSound.empty() == false )
+        {
             (void)GameSound::postEvent( pSpeaker->_typeSound );
+        }
     }
 
     void DialogueRunnerComponent::enterLine( const DialogueAssetNode& node )

@@ -74,6 +74,9 @@ namespace sw
         , _pilotCurve{}
         , _unitCurve{}
         , _rules{}
+        , _pElementRules{}
+        , _listSurfaceName{}
+        , _listElementName{}
     {
     }
 
@@ -127,8 +130,39 @@ namespace sw
             context.addError( "SRPGCatalog.RulesMoraleOutOfOrder", "<Rules> needs moraleMin <= moraleStart <= moraleMax (got %# / %# / %#)", _rules._moraleMin, _rules._moraleStart, _rules._moraleMax );
             return XMLElementReadResult::makeFailed();
         }
+        if ( bindElementRules( context ) == false )
+            return XMLElementReadResult::makeFailed();
         // 서로 가리키는 id 는 데이터 표(`engine/settings/datacatalogreferences.xml`)가 정하고 카탈로그 읽기가 이 뒤에 본다 — 쿠커도 같은 표로 본다.
         return result;
+    }
+
+    bool SRPGCatalog::bindElementRules( ValidationContext& context )
+    {
+        const bool bUsesSurface = _listSurfaceName.empty() == false || _listElementName.empty() == false;
+        if ( _rules._elementTable.empty() )
+        {
+            if ( bUsesSurface )
+                context.addError( "SRPGCatalog.ElementTableMissing", "a terrain writes surface or a weapon writes element, but <Rules> has no elementTable" );
+            return bUsesSurface == false;
+        }
+        _pElementRules = _rules._elementTable.acquire();
+        if ( _pElementRules == nullptr )
+        {
+            context.addError( "SRPGCatalog.ElementTableNotLoaded", "element table '%#' did not load", _rules._elementTable.path().c_str() );
+            return false;
+        }
+        bool bValid = _pElementRules->findStatus( hashed_string( kBurningStatus ) ).has_value();
+        for ( const hashed_string& surface : _listSurfaceName )
+        {
+            bValid = _pElementRules->findMaterial( surface ).has_value() && bValid;
+        }
+        for ( const hashed_string& element : _listElementName )
+        {
+            bValid = _pElementRules->findStimulus( element ).has_value() && bValid;
+        }
+        if ( bValid == false )
+            context.addError( "SRPGCatalog.ElementNameUnknown", "element table '%#' needs status Burning and every surface material and weapon element", _rules._elementTable.path().c_str() );
+        return bValid;
     }
 
     bool SRPGCatalog::loadTerrain( const XMLNode& node, ValidationContext& context )
@@ -136,6 +170,8 @@ namespace sw
         auto [def, bValid] = XMLFields::readProperties<SRPGTerrainDef>( node, context );
         bValid             = XMLReadUtil::readIntArray( node, "cost", Requirement::Optional, SRPGCatalogInternal::kMoveTypeShape, context, &SRPGCatalogInternal::parseMoveCost, def._arrMoveCost ) &&
                  bValid;
+        if ( def._surface.empty() == false )
+            _listSurfaceName.push_back( def._surface );
         return bValid && GameDataXML::addUnique( def, context, _terrainCatalog );
     }
 
@@ -172,6 +208,8 @@ namespace sw
             context.addError( "SRPGCatalog.WeaponPatternButNo", "weapon '%#' has a pattern but no map=\"Self|Target\"", def._id.c_str() );
             bValid = false;
         }
+        if ( def._element.empty() == false )
+            _listElementName.push_back( def._element );
         return bValid && GameDataXML::addUnique( def, context, _weaponCatalog );
     }
 

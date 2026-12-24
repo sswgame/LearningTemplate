@@ -96,7 +96,7 @@ namespace sw
 
             static void readDrive( const XMLNode& node, CustomizationParamDef& inoutParam, ValidationContext& context, const XMLSourceText& source, const hashed_string& schemaID )
             {
-                // 구간을 적지 않으면 매개변수의 범위다(이 데이터의 값). 깨진 값 · 모르는 종류 · 채널 0..3 밖은 오류다(PROPERTY 가 본다).
+                // 구간을 적지 않으면 매개변수의 범위다(이 데이터의 값). 깨진 값 · 모르는 종류 · 채널 0..2 밖은 오류다(PROPERTY 가 본다).
                 CustomizationDriveDef drive;
                 drive._from = inoutParam._min;
                 drive._to   = inoutParam._max;
@@ -134,12 +134,13 @@ namespace sw
                 option._visual             = params._visual;
                 option._variant            = params._variant;
                 option._materialVariant    = params._materialVariant;
+                option._voiceSound         = params._voiceSound;
                 const hashed_string prefab = params._prefab.key();
                 const hashed_string sprite = params._sprite;
                 option._asset              = prefab.empty() ? sprite : prefab;
                 option._offset             = params._offset;
                 option._rotation           = params._rotation;
-                const bool bChoiceOnly     = option._visual.empty() == false || option._variant.empty() == false || option._materialVariant.empty() == false;
+                const bool bChoiceOnly     = option._visual.empty() == false || option._variant.empty() == false || option._materialVariant.empty() == false || option._voiceSound.empty() == false;
                 if ( option._name.empty() || inoutParam.findOption( option._name ) != nullptr )
                     context.addError( "Appearance.OptionNameInvalid", "%#: schema '%#' parameter '%#' has an option without a name ('None' reads as no name) or a duplicate option '%#'", source._path, schemaID.c_str(), inoutParam._name.c_str(), option._name.c_str() );
                 else if ( inoutParam._kind == CustomizationKind::Attachment && bChoiceOnly )

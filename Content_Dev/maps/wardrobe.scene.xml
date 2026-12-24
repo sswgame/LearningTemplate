@@ -43,5 +43,17 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<!-- 고른 목소리가 대사 타자음이 되는지 보는 러너(화자 1 = Player) -->
+		<entity id="5" name="Talk">
+			<GameObject _schemaVersion="0" _name="Talk" _bActive="true">
+				<_listComponent>
+					<DialogueRunnerComponent _localID="9113502774608215302" _graphPath="guid:8c5518377589d9766d254c8ac69e0a34">
+						<_listSpeakerSlot>
+							<DialogueSpeakerSlot _speaker="1" _object="3" />
+						</_listSpeakerSlot>
+					</DialogueRunnerComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
 	</entities>
 </Scene>

@@ -94,6 +94,8 @@ namespace sw
             (void)director.endPlayerPhase();
         if ( input.wasActionTriggered( _developAction ) )
             (void)director.developSelected();
+        if ( input.wasActionTriggered( _shoveAction ) )
+            (void)director.shoveCell( _cursor );
     }
 
     void SRPGCursorComponent::showField( const SRPGGameModeComponent& director, GameObjectManager& manager )
@@ -126,12 +128,14 @@ namespace sw
         {
             for ( int32 x = 0; x < width; ++x )
             {
-                const bool bThreat = _listThreatMark[static_cast<size_t>( y * width + x )] != SW_FALSE;
-                (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( static_cast<float32>( x ), -_tileHalfExtent._y, static_cast<float32>( y ) ) }, tileScale, 0.0f,
-                                       bThreat ? _threatColor : _tileColor );
+                const bool      bThreat = _listThreatMark[static_cast<size_t>( y * width + x )] != SW_FALSE;
+                const SRGBColor color   = field.isBurning( int2{ x, y } ) ? _burningColor : ( bThreat ? _threatColor : _tileColor );
+                const float32   lift    = static_cast<float32>( field.computeHeight( int2{ x, y } ) ) * _heightStep;
+                (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( static_cast<float32>( x ), lift - _tileHalfExtent._y, static_cast<float32>( y ) ) }, tileScale, 0.0f, color );
             }
         }
-        (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( static_cast<float32>( _cursor._x ), _cursorHeight, static_cast<float32>( _cursor._y ) ) }, _cursorHalfExtent * 2.0f, 0.0f,
+        const float32 cursorLift = static_cast<float32>( field.computeHeight( _cursor ) ) * _heightStep;
+        (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( static_cast<float32>( _cursor._x ), cursorLift + _cursorHeight, static_cast<float32>( _cursor._y ) ) }, _cursorHalfExtent * 2.0f, 0.0f,
                                _cursorColor );
 
         const float3 unitScale{ _unitRadius * 2.0f };
@@ -142,7 +146,8 @@ namespace sw
                 continue;
             const bool      bSelected = static_cast<int32>( index ) == director.getSelectedUnit();
             const SRGBColor color     = unit._team == kSRPGPlayerTeam ? ( bSelected ? _selectedColor : _playerColor ) : _enemyColor;
-            (void)_unitViews.show( manager, _spherePrefab, AbsolutePosition{ float3( static_cast<float32>( unit._cell._x ), _unitHeight, static_cast<float32>( unit._cell._y ) ) }, unitScale, 0.0f, color );
+            const float32   unitLift  = static_cast<float32>( field.computeHeight( unit._cell ) ) * _heightStep;
+            (void)_unitViews.show( manager, _spherePrefab, AbsolutePosition{ float3( static_cast<float32>( unit._cell._x ), unitLift + _unitHeight, static_cast<float32>( unit._cell._y ) ) }, unitScale, 0.0f, color );
         }
     }
 } // namespace sw

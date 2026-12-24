@@ -9,6 +9,7 @@
  */
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
@@ -244,6 +245,45 @@ namespace sw
                 return true;
             }
 
+            /** @brief 피부 층(@p query 의 key — `count`, 또는 `<층>.<u|v|size|angle>`)입니다. 지금 입히려는 선택의 배치를 읽습니다. */
+            [[nodiscard]] static bool tryGetSkinLayer( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            {
+                const CharacterAppearanceComponent* pAppearance = query.findTargetComponent<CharacterAppearanceComponent>( outValue );
+                if ( pAppearance == nullptr )
+                    return false;
+                AppearanceSelection selection;
+                pAppearance->captureSelection( selection );
+                if ( query._key == "count" )
+                {
+                    outValue.setNumber( static_cast<float64>( selection._listSkinLayer.size() ) );
+                    return true;
+                }
+                string_view layerName;
+                string_view field;
+                if ( StringUtil::trySplitOnce( query._key, '.', layerName, field ) == false )
+                {
+                    outValue.setText( "key must be 'count' or '<layer>.<u|v|size|angle>'" );
+                    return false;
+                }
+                const SkinLayerValue* pValue = VectorUtil::findBy<&SkinLayerValue::_layer>( selection._listSkinLayer, hashed_string( layerName ) );
+                if ( pValue == nullptr )
+                {
+                    outValue.setText( "(absent)" );
+                    return true;
+                }
+                const bool    bU     = field == "u";
+                const bool    bV     = field == "v";
+                const bool    bSize  = field == "size";
+                const bool    bAngle = field == "angle";
+                const float32 value  = bU ? pValue->_offset._x : ( bV ? pValue->_offset._y : ( bSize ? pValue->_scale._x : pValue->_rotation.degrees() ) );
+                const bool    bKnown = bU || bV || bSize || bAngle;
+                if ( bKnown )
+                    outValue.setNumber( value );
+                else
+                    outValue.setText( "unknown skin layer field" );
+                return bKnown;
+            }
+
             /**
              * @brief 칸(@p query 의 key — `<칸>.<매개변수>`, 예: `Head._color`)에 소켓으로 붙인 첫 부품의 머티리얼 인스턴스가 지금 가진 그 매개변수의 글입니다(덮어쓰지 않았으면 머티리얼의 값).
              * @details 염색이 실제 부품 인스턴스에 닿았는지 본다 — 같은 아이템을 입은 두 캐릭터 · 풀에서 다시 꺼낸 부품이 앞 인스턴스의 색을 남기지 않는지(`sameAs` · `differsFrom`).
@@ -296,6 +336,8 @@ namespace sw
                                &AppearanceWatchesInternal::tryGetHiddenBy, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( appearanceValue, "Appearance.Value", "Normalized customization value named key (a colour takes '<name>.<r|g|b|a>'); options read as text",
                                &AppearanceWatchesInternal::tryGetValue, true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( appearanceSkinLayer, "Appearance.SkinLayer", "Placed skin layers of the appearance, key 'count' or '<layer>.<u|v|size|angle>' ('(absent)' when not placed)",
+                               &AppearanceWatchesInternal::tryGetSkinLayer, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( appearanceSocketOffset, "Appearance.SocketOffset", "World offset from the character to the socket named by key '<socket>.<x|y|z>' (last frame's pose)",
                                &AppearanceWatchesInternal::tryGetSocketOffset, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( appearanceSlotPartOffset, "Appearance.SlotPartOffset", "World offset from the character to the first socket part of the slot named by key '<slot>.<x|y|z>'",

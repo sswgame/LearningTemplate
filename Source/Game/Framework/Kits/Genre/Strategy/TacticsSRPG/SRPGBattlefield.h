@@ -18,6 +18,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Element/ElementGrid.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TurnOrder.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
@@ -77,6 +78,7 @@ namespace sw
         uint8                        _bActed{ SW_FALSE };
         uint8                        _bCommander{ SW_FALSE };
         uint8                        _bSupportUsed{ SW_FALSE }; ///< 이번 차례에 지원 공격이나 지원 방어를 했다
+        uint8                        _bShoveUsed{ SW_FALSE };   ///< 이번 차례에 밀치기(보조 행동)를 했다
 
         int32 computeStat( SRPGPilotStat stat ) const { return _pPilot != nullptr ? _pPilot->computeStat( stat, _pilotLevel.getLevel() ) : 0; }
     };
@@ -97,6 +99,9 @@ namespace sw
         PilotLevelUp,     ///< `_unit` 의 파일럿이 올랐고 `_value` 는 새 레벨이다
         UnitLevelUp,      ///< `_unit` 의 기체가 올랐고 `_value` 는 새 기체 레벨이다
         Developed,        ///< `_unit` 이 개발되었다
+        Shoved,           ///< `_unit` 이 `_other` 를 한 칸 밀었다
+        Fell,             ///< `_unit` 이 밀려 떨어졌고 `_value` 는 낙하 피해이다
+        Burned,           ///< `_unit` 이 불타는 칸에서 `_value` 피해를 입었다
         Count
     };
 
@@ -166,6 +171,18 @@ namespace sw
         void computeMoveRange( int32 unitIndex, GridReachability& outReach ) const;
         /** @brief 유닛을 이동합니다(차례이고, 아직 움직이지 않았고, 범위 안이어야 함). 걸은 셀 수만큼 이동 회피가 쌓입니다. */
         [[nodiscard]] bool moveUnit( int32 unitIndex, const int2& cell );
+        /**
+         * @brief 이웃한 유닛을 반대쪽으로 한 칸 밉니다(발더스 게이트 3 의 밀치기 — 보조 행동이라 행동을 끝내지 않고 차례당 한 번).
+         * @details 자기보다 큰 유닛은 밀지 못한다. 갈 칸이 격자 밖 · 점유 · 진입 불가 · 더 높으면 아무것도 쓰지 않고 false 다. 낮은 칸으로 떨어지면 낙하 피해를 받는다(비행은 받지 않는다).
+         */
+        [[nodiscard]] bool shoveUnit( int32 unitIndex, int32 targetIndex );
+
+        // --- 지형 높이 · 표면 ---
+        /** @brief 그 셀의 높이 단입니다. 격자 밖은 0 입니다. */
+        int32 computeHeight( const int2& cell ) const;
+        bool  isBurning( const int2& cell ) const;
+        int32 countBurningCells() const;
+
         /** @brief 위협 범위("빨간 칸")를 모읍니다. 이동 후 쓸 수 있는 무기는 갈 수 있는 모든 셀에서, 나머지는 지금 셀에서 닿는 셀을 기준으로 합니다. */
         void collectThreatCells( int32 unitIndex, vector<int2>& outListCell ) const;
 
@@ -184,7 +201,7 @@ namespace sw
 
         // --- 상태 변화(전투 계산이 호출한다) ---
         /** @brief 피해를 줍니다. 격파하면 true 를 반환합니다. */
-        [[nodiscard]] bool applyDamage( int32 unitIndex, int32 amount, int32 attackerIndex );
+        [[nodiscard]] bool applyDamage( int32 unitIndex, int32 amount, optional<int32> attackerIndex );
         void               addMorale( int32 unitIndex, int32 delta );
         /** @brief 파일럿과 기체에 경험치를 줍니다. */
         void addXP( int32 unitIndex, int64 amount );
@@ -260,6 +277,10 @@ namespace sw
 
     private:
         void startPhase( int32 team );
+        /** @brief 턴이 오를 때 불타는 칸의 유닛에 피해를 주고 원소 격자를 한 스텝 진행합니다. */
+        void stepSurfaces();
+        /** @brief 무기의 원소를 셀들의 표면에 가합니다. 원소 없는 무기면 아무것도 하지 않습니다. */
+        void applyElement( const SRPGWeaponDef& weapon, const vector<int2>& listCell );
         void advancePhase();
         void activateNextUnit();
         void resetUnitTurn( SRPGUnit& unit );
@@ -278,6 +299,8 @@ namespace sw
         PROPERTY( Transient )
         SRPGRules          _settings;
         const SRPGCatalog* _pCatalog;
+        PROPERTY( CustomState )
+        optional<ElementGrid> _surfaces; ///< 표면 원소 격자. 원소 표가 없는 카탈로그는 비어 있다
         PROPERTY( CustomState )
         GridTopology _topology; ///< 설정 값 — 읽기는 같은 크기인지만 본다(io.expect)
         PROPERTY( Transient )

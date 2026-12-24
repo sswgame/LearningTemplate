@@ -23,7 +23,7 @@ namespace sw
     {
         struct SRPGBattlefieldInternal
         {
-            static constexpr int32 kUnitStateBytes = 87; ///< 유닛 하나의 저장 크기이다(아래 칸 설명의 합)
+            static constexpr int32 kUnitStateBytes = 88; ///< 유닛 하나의 저장 크기이다(아래 칸 설명의 합)
 
             /** @brief 동쪽(+x)을 보는 패턴 셀을 @p direction 쪽으로 돌립니다. */
             static int2 rotateOffset( const int2& offset, const int2& direction )
@@ -61,10 +61,14 @@ namespace sw
         , _cellMarks{}
         , _settings{ catalog.getRules() }
         , _pCatalog{ &catalog }
+        , _surfaces{}
         , _topology{ width, height } // 음수는 0 셀로 처리한다
         , _land{}
     {
         _random.setSeed( seed );
+        const ElementRuleCatalog* pElementRules = catalog.findElementRules();
+        if ( pElementRules != nullptr && _topology.getCellCount() > 0 )
+            _surfaces = ElementGrid::make( _topology._width, _topology._height, *pElementRules );
         const SRPGTerrainDef* pTerrain = catalog.findTerrain( defaultTerrain );
         if ( pTerrain == nullptr )
             SW_LOG_WARNING_ID( "SRPGBattlefield.UnknownDefaultTerrainCells", "unknown default terrain '%#' - cells are impassable until painted", defaultTerrain.c_str() );
@@ -78,6 +82,11 @@ namespace sw
         if ( pTerrain == nullptr || cellIndex.has_value() == false )
             return false;
         _listTerrain[*cellIndex] = pTerrain;
+        if ( _surfaces.has_value() )
+        {
+            const optional<int32> material = _surfaces->getTable().findMaterial( pTerrain->_surface );
+            _surfaces->setMaterial( cell, material.has_value() ? *material : 0 ); // 0 번 재질이 맨땅(Empty)이다
+        }
         ++_revision;
         return true;
     }
@@ -240,7 +249,12 @@ namespace sw
         {
             team = ( team + 1 ) % kSRPGTeamCount;
             if ( team == 0 )
+            {
                 ++_turn;
+                stepSurfaces();
+                if ( isBattleDecided() )
+                    return;
+            }
             if ( countAlive( team ) > 0 )
             {
                 startPhase( team );
@@ -270,7 +284,15 @@ namespace sw
             const int32 unitIndex = _turnOrder.next().value(); // 행위자가 있는 동안만 돈다
             SRPGUnit*   pUnit     = editUnit( unitIndex );
             if ( _turnOrder.getRound() > _turn )
-                _turn = _turnOrder.getRound();
+            {
+                const bool bNewRound = _turn > 0; // 첫 라운드는 전투 시작이라 표면이 돌지 않는다
+                _turn                = _turnOrder.getRound();
+                if ( bNewRound )
+                    stepSurfaces();
+                if ( isBattleDecided() )
+                    return;
+                pUnit = editUnit( unitIndex );
+            }
             if ( pUnit == nullptr || pUnit->_bAlive == SW_FALSE )
             {
                 _turnOrder.removeCombatant( unitIndex );
@@ -290,6 +312,7 @@ namespace sw
         unit._bAttacked    = SW_FALSE;
         unit._bActed       = SW_FALSE;
         unit._bSupportUsed = SW_FALSE;
+        unit._bShoveUsed   = SW_FALSE;
         unit._dodge        = 0;
     }
 
@@ -361,6 +384,9 @@ namespace sw
             const bool bZocStop = bZoc && fromCell != start && isInEnemyZone( unit, fromCell );
             if ( bZocStop )
                 return kSRPGBlockedCost; // 적과 이웃한 셀에 들어오면 거기서 멈춘다
+            const bool bOverClimbLimit = unit._pDef->_moveType != SRPGMoveKind::Air && MathUtil::abs( computeHeight( toCell ) - computeHeight( fromCell ) ) > _settings._climbLimit;
+            if ( bOverClimbLimit )
+                return kSRPGBlockedCost;
             return computeTerrainCost( unit, toCell );
         },
             [&]( const int2& cell )
@@ -392,6 +418,89 @@ namespace sw
             unit._dodge = MathUtil::min( _settings._dodgeMax, steps * _settings._dodgePerCell );
         pushEvent( SRPGEvent{ unitIndex, nullopt, steps, SRPGEvent::Kind::Moved, unit._team } );
         return true;
+    }
+
+    bool SRPGBattlefield::shoveUnit( int32 unitIndex, int32 targetIndex )
+    {
+        const SRPGUnit* pPusher = findUnit( unitIndex );
+        const SRPGUnit* pTarget = findUnit( targetIndex );
+        const bool      bNoAct  = canAct( unitIndex ) == false || pPusher->_bShoveUsed == SW_TRUE || pTarget == nullptr || pTarget->_bAlive == SW_FALSE;
+        if ( bNoAct )
+            return false;
+        const bool bCannotReach = GridTopology::getManhattanDistance( pPusher->_cell, pTarget->_cell ) != 1 || pTarget->_pDef->_size > pPusher->_pDef->_size;
+        if ( bCannotReach )
+            return false;
+        const int2 from     = pTarget->_cell;
+        const int2 to       = from + int2{ from._x - pPusher->_cell._x, from._y - pPusher->_cell._y };
+        const bool bBlocked = isInside( to ) == false || findUnitAt( to ).has_value() || computeTerrainCost( *pTarget, to ) < 0 || computeHeight( to ) > computeHeight( from );
+        if ( bBlocked )
+            return false;
+        const bool  bFlying                = pTarget->_pDef->_moveType == SRPGMoveKind::Air;
+        const int32 drop                   = bFlying ? 0 : computeHeight( from ) - computeHeight( to );
+        const int32 team                   = pTarget->_team;
+        editUnit( unitIndex )->_bShoveUsed = SW_TRUE;
+        editUnit( targetIndex )->_cell     = to;
+        pushEvent( SRPGEvent{ unitIndex, targetIndex, 1, SRPGEvent::Kind::Shoved, pPusher->_team } );
+        if ( drop > 0 )
+        {
+            const int32 damage = drop * _settings._fallDamage;
+            pushEvent( SRPGEvent{ targetIndex, unitIndex, damage, SRPGEvent::Kind::Fell, team } );
+            (void)applyDamage( targetIndex, damage, unitIndex ); // 격파는 Destroyed 이벤트가 알린다
+        }
+        return true;
+    }
+
+    int32 SRPGBattlefield::computeHeight( const int2& cell ) const
+    {
+        const SRPGTerrainDef* pTerrain = findTerrainAt( cell );
+        return pTerrain != nullptr ? pTerrain->_height : 0;
+    }
+
+    bool SRPGBattlefield::isBurning( const int2& cell ) const
+    {
+        if ( _surfaces.has_value() == false )
+            return false;
+        const optional<int32> burning = _surfaces->getTable().findStatus( hashed_string( SRPGCatalog::kBurningStatus ) );
+        return burning.has_value() && _surfaces->hasStatus( cell, *burning );
+    }
+
+    int32 SRPGBattlefield::countBurningCells() const
+    {
+        int32 count = 0;
+        for ( int32 index = 0; index < _topology.getCellCount(); ++index )
+        {
+            count += isBurning( _topology.toCell( index ) ) ? 1 : 0;
+        }
+        return count;
+    }
+
+    void SRPGBattlefield::stepSurfaces()
+    {
+        if ( _surfaces.has_value() == false )
+            return;
+        for ( int32 index = 0; index < static_cast<int32>( _listUnit.size() ); ++index )
+        {
+            const SRPGUnit& unit    = _listUnit[static_cast<size_t>( index )];
+            const bool      bBurned = unit._bAlive == SW_TRUE && unit._pDef->_moveType != SRPGMoveKind::Air && isBurning( unit._cell );
+            if ( bBurned == false )
+                continue;
+            pushEvent( SRPGEvent{ index, nullopt, _settings._surfaceDamage, SRPGEvent::Kind::Burned, unit._team } );
+            (void)applyDamage( index, _settings._surfaceDamage, nullopt ); // 격파는 Destroyed 이벤트가 알린다
+        }
+        _surfaces->step();
+        ++_revision;
+    }
+
+    void SRPGBattlefield::applyElement( const SRPGWeaponDef& weapon, const vector<int2>& listCell )
+    {
+        if ( _surfaces.has_value() == false || weapon._element.empty() )
+            return;
+        const int32 stimulus = _surfaces->getTable().findStimulus( weapon._element ).value(); // 카탈로그 읽기가 있음을 보았다
+        for ( const int2& cell : listCell )
+        {
+            (void)_surfaces->applyStimulus( cell, stimulus ); // 맞는 규칙이 없는 셀(맨땅)은 그대로다
+        }
+        ++_revision;
     }
 
     void SRPGBattlefield::collectThreatCells( int32 unitIndex, vector<int2>& outListCell ) const
@@ -507,7 +616,7 @@ namespace sw
         return true;
     }
 
-    bool SRPGBattlefield::applyDamage( int32 unitIndex, int32 amount, int32 attackerIndex )
+    bool SRPGBattlefield::applyDamage( int32 unitIndex, int32 amount, optional<int32> attackerIndex )
     {
         SRPGUnit* pUnit = editUnit( unitIndex );
         if ( pUnit == nullptr || pUnit->_bAlive == SW_FALSE )
@@ -546,6 +655,8 @@ namespace sw
         io.reflected( *this ); // 난수 · 턴 · 차례 유닛 · 국면 팀 · 턴 순서 — 나머지는 리플렉션 밖 값(지형 · 기체 · 파일럿 포인터, 셀)이다
         io.expect( _topology._width );
         io.expect( _topology._height );
+        if ( _surfaces.has_value() )
+            io.value( *_surfaces ); // 표면 상태(불)는 지형에서 다시 칠하지 않고 바이트로 되돌린다
         for ( const SRPGTerrainDef*& pTerrain : _listTerrain )
         {
             io.reference( pTerrain, [this]( const hashed_string& terrainID )
@@ -590,6 +701,7 @@ namespace sw
             io.flag( unit._bActed );
             io.flag( unit._bCommander );
             io.flag( unit._bSupportUsed );
+            io.flag( unit._bShoveUsed );
             io.check( 0 <= unit._hp && 0 <= unit._en && 0 <= unit._morale && 0 <= unit._dodge && constant::invalid_index::kInt32 <= unit._rosterIndex && isInside( unit._cell ) && 0 <= unit._team && unit._team < kSRPGTeamCount );
         } );
         io.check( _activeUnit < static_cast<int32>( _listUnit.size() ) ); // 칸 사이 검사만 손으로
@@ -899,6 +1011,11 @@ namespace sw
         int32 hit = settings._baseHit + pWeapon->_hitBonus + attacker.computeStat( SRPGPilotStat::Reaction ) - defender.computeStat( SRPGPilotStat::Reaction ) +
                     ( static_cast<int32>( defender._pDef->_size ) - static_cast<int32>( attacker._pDef->_size ) ) * settings._sizeHitStep - ( pTerrain != nullptr ? pTerrain->_evasionBonus : 0 ) -
                     defender._pDef->_mobility - defender._dodge;
+        const int32 rise = computeHeight( attackerCell ) - computeHeight( defenderCell );
+        if ( rise > 0 )
+            hit += settings._heightHitBonus;
+        else if ( rise < 0 )
+            hit -= settings._heightHitBonus;
         hit = hit * aptitude / kPercent<int32>;
         const int32 crit =
             settings._baseCrit + pWeapon->_critBonus + MathUtil::max( 0, attacker.computeStat( SRPGPilotStat::Awaken ) - defender.computeStat( SRPGPilotStat::Awaken ) ) / 2;
@@ -998,7 +1115,9 @@ namespace sw
         if ( outResult._status != SRPGWeaponStatus::Ok )
             return outResult._status;
 
+        const vector<int2> listTargetCell{ findUnit( defenderIndex )->_cell };
         SRPGCombatInternal::commitAttack( *this, attackerIndex, weaponIndex );
+        applyElement( *findWeapon( *findUnit( attackerIndex ), weaponIndex ), listTargetCell );
         if ( forecast._supportDefender.has_value() )
             editUnit( *forecast._supportDefender )->_bSupportUsed = SW_TRUE;
 
@@ -1049,6 +1168,7 @@ namespace sw
             return outResult._status = SRPGWeaponStatus::InvalidTarget;
 
         SRPGCombatInternal::commitAttack( *this, attackerIndex, weaponIndex );
+        applyElement( *findWeapon( *findUnit( attackerIndex ), weaponIndex ), listCell );
         for ( const SRPGStrikePreview& strike : listStrike )
         {
             SRPGCombatInternal::resolveStrike( *this, strike, SRPGStrikeRole::Map, outResult );

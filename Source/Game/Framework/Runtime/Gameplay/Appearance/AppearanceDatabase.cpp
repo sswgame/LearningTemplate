@@ -507,6 +507,11 @@ namespace sw
                     if ( option._variant.empty() == false && isVariantDeclared( option._variant ) == false )
                         _content._loadIssues.addError( "Appearance.VisualUndeclared", "schema '%#' option '%#.%#' names variant '%#' no visual declares", schema._id.c_str(), param._name.c_str(), option._name.c_str(), option._variant.c_str() );
                 }
+                for ( const CustomizationDriveDef& drive : param._listDrive )
+                {
+                    if ( drive._owner.empty() == false )
+                        validateOwnerSectionTags( schema, param, drive );
+                }
             }
         }
     }
@@ -544,6 +549,8 @@ namespace sw
         {
             for ( const CustomizationDriveDef& drive : param._listDrive )
             {
+                if ( drive._owner.empty() == false )
+                    continue; // 구간은 주인 고르기가 낸 외형의 것이다(validateOwnerSectionTags 가 본다)
                 for ( const vector<hashed_string>* pList : { &drive._listInclude, &drive._listExclude } )
                 {
                     for ( const hashed_string& tag : *pList )
@@ -554,6 +561,30 @@ namespace sw
                                                            tag.c_str(), visual._id.c_str() );
                         }
                     }
+                }
+            }
+        }
+    }
+
+    void AppearanceDatabase::validateOwnerSectionTags( const CustomizationSchemaDef& schema, const CustomizationParamDef& param, const CustomizationDriveDef& drive )
+    {
+        // 주인이 슬롯이면 입은 아이템마다 외형이 달라 로드 때 알 수 없다. 고르기 매개변수가 주인이면 그 선택지 외형 중 하나는 태그를 가져야 한다.
+        const CustomizationParamDef* pOwner = schema.findParameter( drive._owner );
+        if ( pOwner == nullptr )
+            return;
+        for ( const vector<hashed_string>* pList : { &drive._listInclude, &drive._listExclude } )
+        {
+            for ( const hashed_string& tag : *pList )
+            {
+                const bool bListed = ContainerUtil::containsIf( pOwner->_listOption, [this, &tag]( const CustomizationOptionDef& option )
+                {
+                    const ItemVisualDef* pVisual = _content._visuals.findVisual( option._visual );
+                    return pVisual != nullptr && pVisual->hasSectionTag( tag );
+                } );
+                if ( bListed == false )
+                {
+                    _content._loadIssues.addError( "Appearance.SectionTagUnknown", "schema '%#' parameter '%#' names section alias/group '%#' no option visual of '%#' lists", schema._id.c_str(), param._name.c_str(),
+                                                   tag.c_str(), drive._owner.c_str() );
                 }
             }
         }
