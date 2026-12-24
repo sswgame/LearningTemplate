@@ -14,10 +14,11 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountExternalLinks.h"
-#include "Game/Framework/Runtime/Online/Security/NetSecurity.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
+
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 
 // 경제 키트의 서버 조립 — 화폐 · 상품 · 아이템 카탈로그를 읽어 경제 서비스를 만들고, 화폐 카탈로그를 원장 정책(계정 잔액 상한)으로 문맥에 내놓는다(우편함 · GM · 거래가 쓴다).
 // 설정은 `EconomyKitConfig` 이다.
