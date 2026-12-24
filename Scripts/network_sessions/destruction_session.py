@@ -4,7 +4,7 @@
   py -3 -m Scripts destruction-session run --preset Ninja-Release
   py -3 -m Scripts destruction-session compare <서버 로그> <클라이언트 로그>   # 다른 기계(다른 컴파일러 · 플랫폼)에서 띄운 두 로그를 맞댄다
 
-해시 로그 한 줄은 id 가 `DestructionNetSession.HashLine` 이고 본문이 JSON(`side` · `id` · `events` · `hash` · `name`)이다(`DestructionNetSession::formatHashLine`).
+해시 로그 한 줄은 id 가 `DestructionNetSession.HashLine` 이고 본문이 JSON(`side` · `netID` · `events` · `hash` · `name`)이다(`DestructionNetSession::formatHashLine`).
 같은 그래프에 같은 사건을 같은 순서로 적용하면 같은 해시이므로, 서버와 클라이언트가 같은 (번호, 사건 수) 에서 같은 해시를 남겨야 한다.
 줄은 갱신마다 하나다 — 서버는 한 틱에 난 사건 여럿을 모두 적용한 뒤 한 줄을 남기고, 클라이언트는 그 사건들을 패킷 · 프레임이 가른 만큼 나눠 적용한다. 그래서 한쪽에만 있는 중간 사건 수는 틀린 것이 아니다.
 틀린 것: (1) 같은 (번호, 사건 수) 의 해시가 다름, (2) 클라이언트가 서버가 낸 적 없는 사건을 적용함(그 번호의 서버 마지막 사건 수를 넘거나 서버에 없는 번호), (3) 클라이언트가 아는 번호의 마지막 상태가 서버와 다름
@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from common.script_command import Command, ScriptContext
+from common.script_read_keys import DestructionHashLineKey
 from common import app_arguments
 from common.exit_code import ExitCode
 from common.time_limits import read_script_time_limit
@@ -48,13 +49,13 @@ def parse_hash_log(text: str, side: str) -> HashRecords:
     """`side` 줄만 읽는다. 같은 (번호, 사건 수) 가 다른 해시로 두 번 나오면 그 쪽 로그가 스스로 어긋난 것이라 따로 모은다."""
     records = HashRecords()
     for line in payloads(text, _HASH_LOG_ID):
-        if line["side"] != side:
+        if line[DestructionHashLineKey.side] != side:
             continue
-        key = (line["id"], line["events"])
+        key = (line[DestructionHashLineKey.netID], line[DestructionHashLineKey.events])
         previous = records.by_key.get(key)
-        if previous is not None and previous[0] != line["hash"]:
+        if previous is not None and previous[0] != line[DestructionHashLineKey.hash]:
             records.conflicting_keys.append(key)
-        records.by_key[key] = (line["hash"], line["name"])
+        records.by_key[key] = (line[DestructionHashLineKey.hash], line[DestructionHashLineKey.name])
     return records
 
 

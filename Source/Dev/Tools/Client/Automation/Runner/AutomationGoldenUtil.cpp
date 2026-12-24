@@ -20,6 +20,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 
 #include "sw/config/AutomationReportKeys.gen.h"
+#include "sw/config/ScriptReadKeys.gen.h"
 
 namespace sw
 {
@@ -163,7 +164,7 @@ namespace sw
         string     text;
         JSONWriter writer( text, AutomationGoldenUtilInternal::kMetaIndent );
         writer.beginObject();
-        writer.key( "scenario" );
+        writer.key( GoldenMetaKey::kScenario );
         writer.valueString( meta._scenarioID );
         writer.key( "backend" );
         writer.valueString( meta._backendTag );

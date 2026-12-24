@@ -20,6 +20,8 @@
 #include "Engine/Gameplay/UserSettings/HardwareDetectionResult.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 
+#include "sw/config/ScriptReadKeys.gen.h"
+
 #include <algorithm>
 #include <cstdio>
 
@@ -87,8 +89,8 @@ namespace sw
             {
                 const JSONValue entry = files.pushBack();
                 entry.setObject();
-                entry.set( "name" ).setString( pName );
-                entry.set( "bytes" ).setUint( byteCount );
+                entry.set( CrashReportManifestKey::kName ).setString( pName );
+                entry.set( CrashReportManifestKey::kBytes ).setUint( byteCount );
             }
 
             /** @brief 컨텍스트 파일 이름이면 세션 id 를 꺼냅니다(`crash_<세션>.txt` — `.stack.txt` · `.breadcrumbs.txt` 는 아니다). */
@@ -147,11 +149,11 @@ namespace sw
             static CrashReportState getState( const JSONDocument& manifest )
             {
                 CrashReportState state = CrashReportState::Local;
-                (void)parseName( kArrStateName, manifest.getRoot().get( "state" ).asString(), state ); // 모르는 이름이면 Local 로 둔다 — 보내지 않는 쪽이 안전하다
+                (void)parseName( kArrStateName, manifest.getRoot().get( CrashReportManifestKey::kState ).asString(), state ); // 모르는 이름이면 Local 로 둔다 — 보내지 않는 쪽이 안전하다
                 return state;
             }
 
-            static void setState( const JSONDocument& manifest, CrashReportState state ) { manifest.getRoot().set( "state" ).setString( toString( state ) ); }
+            static void setState( const JSONDocument& manifest, CrashReportState state ) { manifest.getRoot().set( CrashReportManifestKey::kState ).setString( toString( state ) ); }
 
             /** @brief 묶음 폴더들(이름 `crash_*`)입니다. */
             static void collectReportFolders( const AbsolutePath& reportsFolder, vector<AbsolutePath>& outListFolder )
@@ -338,15 +340,15 @@ namespace sw
 
         JSONDocument    manifest;
         const JSONValue root = manifest.makeObject();
-        root.set( "schema" ).setInt( 1 );
-        root.set( "session" ).setString( sessionID );
+        root.set( CrashReportManifestKey::kSchema ).setInt( 1 );
+        root.set( CrashReportManifestKey::kSession ).setString( sessionID );
         uint64   crashTime = 0; // 초(파일 시계)
         FileStat contextStat{};
         if ( FileUtil::getFileStat( contextPath, contextStat, FileStatTarget::FileOrFolder ) )
             crashTime = contextStat._writeTime / static_cast<uint64>( FileUtil::kFileTimeTicksPerSecond );
         else
             SW_LOG_WARNING_ID( "CrashReport.CrashReportCannotRead", "Crash report: cannot read the time of %# - the bundle carries crashTime 0", contextPath.str() );
-        root.set( "crashTime" ).setUint( crashTime );
+        root.set( CrashReportManifestKey::kCrashTime ).setUint( crashTime );
         root.set( "bundledBy" ).setString( _currentSessionID );
         const string    contextText = Internal::readText( contextPath );
         const JSONValue context     = root.set( "context" );
@@ -378,7 +380,7 @@ namespace sw
                                    sessionID, _crashFolder.str() );
             }
         }
-        root.set( "reason" ).setString( reason );
+        root.set( CrashReportManifestKey::kReason ).setString( reason );
         root.set( "buildID" ).setString( buildID );
         root.set( "build" ).setString( build );
         root.set( "platform" ).setString( platform );
@@ -393,7 +395,7 @@ namespace sw
 
         // 크래시 파일은 묶음에 복사하고, 원본은 매니페스트를 쓴 뒤에 지운다(다시 묶지 않게). 먼저 지우면 매니페스트 쓰기가 질 때 크래시가 사라진다.
         // 로그는 복사만 한다. 로그 폴더의 것은 로그 정리가 맡는다.
-        const JSONValue files = root.set( "files" );
+        const JSONValue files = root.set( CrashReportManifestKey::kFiles );
         files.setArray();
         uint32                  breadcrumbCount = 0;
         vector<FileWriteTarget> listCopiedSource; // 지울 원본은 가둔 판정 때 연 폴더로 지운다(판정 뒤 링크를 바꿔도 밖을 지우지 않는다)
@@ -428,8 +430,8 @@ namespace sw
         const string log = bCarryLog ? Internal::collectSessionLog( _crashFolder, sessionID, fixedLogPath, kMaxLogBytes ) : string{};
         if ( log.empty() == false && FileUtil::writeFile( reportFolder.join( Internal::kLogFileName ), log ).has_value() )
             Internal::appendFileEntry( files, Internal::kLogFileName, log.size() );
-        root.set( "breadcrumbCount" ).setUint( breadcrumbCount );
-        root.set( "attempts" ).setUint( 0 );
+        root.set( CrashReportManifestKey::kBreadcrumbCount ).setUint( breadcrumbCount );
+        root.set( CrashReportManifestKey::kAttempts ).setUint( 0 );
         CrashReportState state = CrashReportState::Local;
         if ( _consent == CrashReportConsent::Ask )
             state = CrashReportState::AwaitingDecision;
@@ -488,7 +490,7 @@ namespace sw
             // 매니페스트를 읽지 못한 묶음은 가장 오래된 것으로 쳐 먼저 지운다(보낼 수 없는 묶음이다).
             JSONDocument manifest;
             uint64       crashTime = 0;
-            const bool   bRead     = Internal::loadManifest( folder, manifest ) && manifest.getRoot().readMember( "crashTime", Requirement::Required, crashTime );
+            const bool   bRead     = Internal::loadManifest( folder, manifest ) && manifest.getRoot().readMember( CrashReportManifestKey::kCrashTime, Requirement::Required, crashTime );
             listByTime.push_back( { bRead ? crashTime : 0u, folder } );
         }
         VectorUtil::sort( listByTime );
@@ -522,12 +524,12 @@ namespace sw
             const JSONValue root      = manifest.getRoot();
             uint64          crashTime = 0;
             uint32          attempts  = 0;
-            if ( root.readMember( "crashTime", Requirement::Required, crashTime ) == false || root.readMember( "attempts", Requirement::Required, attempts ) == false )
+            if ( root.readMember( CrashReportManifestKey::kCrashTime, Requirement::Required, crashTime ) == false || root.readMember( CrashReportManifestKey::kAttempts, Requirement::Required, attempts ) == false )
                 continue; // 깨진 매니페스트 — 읽기가 키와 함께 알렸다
             CrashReportSummary summary;
-            summary._sessionID = root.get( "session" ).asString();
+            summary._sessionID = root.get( CrashReportManifestKey::kSession ).asString();
             summary._folder    = folder.str();
-            summary._reason    = root.get( "reason" ).asString();
+            summary._reason    = root.get( CrashReportManifestKey::kReason ).asString();
             summary._buildID   = root.get( "buildID" ).asString();
             summary._crashTime = crashTime;
             summary._attempts  = attempts;
@@ -590,11 +592,11 @@ namespace sw
                 continue;
             const JSONValue root     = manifest.getRoot();
             uint64          attempts = 0;
-            if ( root.readMember( "attempts", Requirement::Required, attempts ) == false || attempts >= kMaxAttempts )
+            if ( root.readMember( CrashReportManifestKey::kAttempts, Requirement::Required, attempts ) == false || attempts >= kMaxAttempts )
                 continue; // 깨진 매니페스트는 보내지 않는다(읽기가 알렸다)
             CrashReportPayload report;
             report._folder                = folder.str();
-            report._sessionID             = root.get( "session" ).asString();
+            report._sessionID             = root.get( CrashReportManifestKey::kSession ).asString();
             expected<string> manifestText = manifest.dump( -1 );
             if ( manifestText.has_value() == false )
             {
@@ -603,11 +605,11 @@ namespace sw
             }
             report._manifest = std::move( *manifestText );
             // 매니페스트는 디스크의 글이다. 묶기가 쓰는 이름만 받고, 링크를 푼 실제 경로도 묶음 폴더 안이어야 읽어 올린다.
-            const JSONValue files       = root.get( "files" );
+            const JSONValue files       = root.get( CrashReportManifestKey::kFiles );
             bool            bFilesValid = true;
             for ( size_t index = 0; index < files.size() && bFilesValid; ++index )
             {
-                const string       name = files.at( index ).get( "name" ).asString();
+                const string       name = files.at( index ).get( CrashReportManifestKey::kName ).asString();
                 const AbsolutePath path = folder.join( name );
                 bFilesValid             = Internal::isReportFileName( name ) && FileUtil::isPathUnderFolder( folder, path );
                 if ( bFilesValid )
@@ -644,7 +646,7 @@ namespace sw
                 ++sentCount;
                 continue;
             }
-            latest.getRoot().set( "attempts" ).setUint( attempts + 1 );
+            latest.getRoot().set( CrashReportManifestKey::kAttempts ).setUint( attempts + 1 );
             (void)Internal::saveManifest( folder, latest ); // 못 쓰면 옛 시도 수로 남아 다음 보내기가 다시 시도한다
         }
         return sentCount;

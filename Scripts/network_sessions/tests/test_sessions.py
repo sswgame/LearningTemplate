@@ -18,6 +18,7 @@ SCRIPTS_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SCRIPTS_ROOT))
 
 from common.golden_names import make_scenario_path  # noqa: E402
+from common.script_read_keys import DestructionHashLineKey  # noqa: E402
 from network_sessions import login_connect_session, process_session, telemetry_session  # noqa: E402
 from network_sessions.network_test_items import read_items  # noqa: E402
 from network_sessions.destruction_session import compare_logs  # noqa: E402
@@ -25,7 +26,8 @@ from network_sessions.online_service_session import write_server_config  # noqa:
 
 
 def _hash_line(side: str, events: int, value: str) -> str:
-    return f'[t] [Game] [Info] [tick=3] - [id:DestructionNetSession.HashLine] {{"side":"{side}","id":1,"events":{events},"hash":"{value}","name":"Wall \\"A\\""}}\n'
+    body = {DestructionHashLineKey.side: side, DestructionHashLineKey.netID: 1, DestructionHashLineKey.events: events, DestructionHashLineKey.hash: value, DestructionHashLineKey.name: 'Wall "A"'}
+    return f"[t] [Game] [Info] [tick=3] - [id:DestructionNetSession.HashLine] {json.dumps(body, separators=(',', ':'))}\n"
 
 
 class NetChecks(unittest.TestCase):

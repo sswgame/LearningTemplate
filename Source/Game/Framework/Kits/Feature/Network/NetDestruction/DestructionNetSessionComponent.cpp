@@ -24,6 +24,8 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/ExplosiveBarrelComponent.h"
 
+#include "sw/config/ScriptReadKeys.gen.h"
+
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetMessageRouter.h"
 
@@ -258,8 +260,9 @@ namespace sw
         StringBuilder<constant::buffer::kMax256> text;
         string                                   escapedName;
         StringUtil::appendJSONEscaped( escapedName, objectName );
-        text.appendFormat( "{\"side\":\"%#\",\"id\":%#,\"events\":%#,\"hash\":\"%#\",\"name\":\"%#\"}", side == NetPeerRole::Server ? "server" : "client", record._netID, record._eventCount,
-                           Fmt( record._hash, Format( kHashHexDigits, Format::Padding::Zero ).hex() ), escapedName );
+        text.appendFormat( "{\"%#\":\"%#\",\"%#\":%#,\"%#\":%#,\"%#\":\"%#\",\"%#\":\"%#\"}", DestructionHashLineKey::kSide, side == NetPeerRole::Server ? "server" : "client", DestructionHashLineKey::kNetID,
+                           record._netID, DestructionHashLineKey::kEvents, record._eventCount, DestructionHashLineKey::kHash,
+                           Fmt( record._hash, Format( kHashHexDigits, Format::Padding::Zero ).hex() ), DestructionHashLineKey::kName, escapedName );
         return string( text.c_str(), text.size() );
     }
 

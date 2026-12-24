@@ -56,6 +56,8 @@
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 
+#include "sw/config/ScriptReadKeys.gen.h"
+
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 #include <algorithm>
@@ -865,7 +867,7 @@ namespace sw
         writer.key( "contentRoot" );
         writer.valueString( contentRoot.str() );
         // include 검색 순서의 루트 도메인(소스 폴더 다음) — 콘텐츠 루트 기준 상대 경로라 워크트리의 같은 자리로 옮겨 읽는다.
-        writer.key( "includeRoots" );
+        writer.key( ShaderPlanKey::kIncludeRoots );
         writer.beginArray();
         for ( const ShaderIncludeRootDomain& rootDomain : resolver->getIncludeResolver().getRootDomains() )
         {
@@ -880,18 +882,18 @@ namespace sw
         writer.endArray();
         vector<ShaderMacroDefine> listEngineDefine;
         ShaderCompiler::appendEngineDefines( listEngineDefine, enginePolicy );
-        writer.key( "engineDefines" );
+        writer.key( ShaderPlanKey::kEngineDefines );
         ShaderBatchCookerInternal::writeDefineArray( writer, listEngineDefine );
-        writer.key( "stages" );
+        writer.key( ShaderPlanKey::kStages );
         writer.beginObject();
         for ( const ShaderStage stage : EnumRange<ShaderStage>{} )
         {
             const ShaderStageInfo& info = ShaderStageInfo::find( stage );
             writer.key( info._pTag );
             writer.beginObject();
-            writer.key( "macro" );
+            writer.key( ShaderPlanKey::kMacro );
             writer.valueString( info._pStageMacro );
-            writer.key( "entry" );
+            writer.key( ShaderPlanKey::kEntry );
             writer.valueString( info._pEntryPoint );
             writer.endObject();
         }
@@ -903,7 +905,7 @@ namespace sw
             if ( ShaderBackendCall::makeCommandLineArguments( ShaderStage::Vertex, format ).empty() == false )
                 listFormat.push_back( format );
         }
-        writer.key( "formats" );
+        writer.key( ShaderPlanKey::kFormats );
         writer.beginObject();
         for ( const RHIBackend format : listFormat )
         {
@@ -922,7 +924,7 @@ namespace sw
             writer.endObject();
         }
         writer.endObject();
-        writer.key( "formatDefines" );
+        writer.key( ShaderPlanKey::kFormatDefines );
         writer.beginObject();
         for ( const RHIBackend format : listFormat )
         {
@@ -932,9 +934,12 @@ namespace sw
             ShaderBatchCookerInternal::writeDefineArray( writer, listTargetDefine );
         }
         writer.endObject();
-        writer.key( "wgslFormat" );
+        writer.key( ShaderPlanKey::kWgslFormat );
         writer.valueString( ShaderCooker::getSubfolderForFormat( RHIBackend::WebGPU ) );
-        writer.key( "tint" );
+        // 헤더 단독 검사(shader-syntax-check --headers)가 빈 진입점을 컴파일하는 스테이지
+        writer.key( ShaderPlanKey::kPixelStage );
+        writer.valueString( ShaderStageInfo::find( ShaderStage::Pixel )._pTag );
+        writer.key( ShaderPlanKey::kTint );
         writer.beginArray();
         for ( const string& argument : ShaderBackendCall::makeTintArguments() )
         {
@@ -943,22 +948,22 @@ namespace sw
         writer.endArray();
         // define 은 쿠커가 컴파일에 넣는 것 그대로다(`ShaderCooker::makeCompileDesc`, 엔진 define · 스테이지 매크로 · 형식 define 은 위 칸).
         // 요청의 `formats` 는 쿠커가 그 요청을 굽는 형식 폴더다(`findBinarySlot`). shader-syntax-check 는 거기 없는 형식으로 컴파일하지 않는다.
-        writer.key( "requests" );
+        writer.key( ShaderPlanKey::kRequests );
         writer.beginArray();
         for ( const ShaderCookRequest& request : listRequest )
         {
             const ShaderCompileDesc desc = ShaderCooker::makeCompileDesc( ShaderSourceID{ request._shaderPath }, request._entryPoint, request._stage, RHIBackend::DirectX12, enginePolicy,
                                                                           request._listPermutation );
             writer.beginObject();
-            writer.key( "source" );
+            writer.key( ShaderPlanKey::kSource );
             writer.valueString( desc._source.str() );
-            writer.key( "entry" );
+            writer.key( ShaderPlanKey::kEntry );
             writer.valueString( desc._entryPoint );
-            writer.key( "stage" );
+            writer.key( ShaderPlanKey::kStage );
             writer.valueString( ShaderStageInfo::find( desc._stage )._pTag );
-            writer.key( "defines" );
+            writer.key( ShaderPlanKey::kDefines );
             ShaderBatchCookerInternal::writeDefineArray( writer, desc._listDefine );
-            writer.key( "formats" );
+            writer.key( ShaderPlanKey::kFormats );
             writer.beginArray();
             for ( const RHIBackend format : listFormat )
             {

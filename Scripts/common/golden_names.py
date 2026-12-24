@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from .content_roots import SCENARIO_FIXTURE, SOURCE, load_content_roots, load_domain_roles, make_content_path
 from .project_paths import get_project_root
+from .script_read_keys import GoldenMetaKey
 
 SCENARIO_SUFFIX = ".scenario.xml"
 #: 시나리오 XML 이 감시 값을 쓰는 자리(`<Expect watch="…">` · `<WaitUntil watch="…">`). 린트 feature-refs 와 바뀐 시나리오 고르기가 함께 읽는다
@@ -32,8 +33,6 @@ GOLDEN_FOLDER = "golden"
 GOLDEN_ROOT = f"{FIXTURE_FOLDER}/{GOLDEN_FOLDER}"
 IMAGE_SUFFIX = ".ppm"
 META_SUFFIX = ".golden.json"
-#: 메타에서 시나리오 에셋 id 를 적는 칸(C++ `AutomationGoldenUtil::makeMetaText`)
-META_SCENARIO_KEY = "scenario"
 #: 플랫폼 꼬리(`AutomationGoldenUtil::getPlatformTag`). 골든을 뜨는 플랫폼은 이 둘이다(Android · 웹은 아직 체인이 없다).
 PLATFORM_SUFFIX = {"Windows": "", "Linux": ".linux"}
 SCENARIO_NAME = re.compile(r"<Scenario\b[^>]*?\bname\s*=\s*[\"']([^\"']+)[\"']")
@@ -121,11 +120,11 @@ class GoldenMetaError(ValueError):
 def read_meta_scenario(meta_text: str, meta_path: str) -> str:
     """메타 글의 `scenario` 칸(시나리오 에셋 id). 글이 JSON 이 아니거나 칸이 비면 GoldenMetaError."""
     try:
-        value = json.loads(meta_text).get(META_SCENARIO_KEY)
+        value = json.loads(meta_text).get(GoldenMetaKey.scenario)
     except (ValueError, AttributeError) as problem:
         raise GoldenMetaError(f"{meta_path}: 골든 메타를 읽지 못했다 - {problem}") from problem
     if not isinstance(value, str) or not value:
-        raise GoldenMetaError(f"{meta_path}: 골든 메타에 시나리오 칸 '{META_SCENARIO_KEY}' 가 없다 - 기록 실행으로 다시 뜨거나 그 칸을 적는다")
+        raise GoldenMetaError(f"{meta_path}: 골든 메타에 시나리오 칸 '{GoldenMetaKey.scenario}' 가 없다 - 기록 실행으로 다시 뜨거나 그 칸을 적는다")
     return value
 
 
@@ -133,7 +132,7 @@ def read_golden_scenario_id(root: Path, golden_path: str) -> str:
     """골든(그림 · 메타) 저장소 경로의 시나리오 에셋 id — 그 메타의 `scenario` 칸이다. 메타가 없거나 칸이 없으면 GoldenMetaError."""
     meta_path = golden_path if golden_path.endswith(META_SUFFIX) else make_meta_path(golden_path)
     if not (root / meta_path).is_file():
-        raise GoldenMetaError(f"{meta_path}: 골든 메타가 없다 - 메타의 '{META_SCENARIO_KEY}' 칸이 골든의 시나리오를 정한다")
+        raise GoldenMetaError(f"{meta_path}: 골든 메타가 없다 - 메타의 '{GoldenMetaKey.scenario}' 칸이 골든의 시나리오를 정한다")
     return read_meta_scenario((root / meta_path).read_text(encoding="utf-8"), meta_path)
 
 

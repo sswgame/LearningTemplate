@@ -56,6 +56,16 @@ def _make_namespace(names: list[str]) -> SimpleNamespace:
 _map_key, _map_member = read_script_read_keys()
 #: `--write-state-layouts` 글(와 출시 스냅숏의 `states` · `records`)의 키.
 StateLayoutKey = _make_namespace(_map_key["StateLayoutKey"])
+#: 파괴 해시 로그 줄 본문(C++ `DestructionNetSession::formatHashLine`)의 키.
+DestructionHashLineKey = _make_namespace(_map_key["DestructionHashLineKey"])
+#: 셰이더 컴파일 계획(C++ `ShaderBatchCooker::writeCompilePlan`)의 키.
+ShaderPlanKey = _make_namespace(_map_key["ShaderPlanKey"])
+#: 크래시 묶음을 보낸 로그 줄 본문(C++ `TelemetryUploadSubsystem::uploadCrashReports`)의 키.
+CrashReportsSentKey = _make_namespace(_map_key["CrashReportsSentKey"])
+#: 크래시 묶음 매니페스트(C++ `CrashReportSubsystem`)의 키. 스크립트가 써서 C++ 가 읽는다.
+CrashReportManifestKey = _make_namespace(_map_key["CrashReportManifestKey"])
+#: 골든 메타(C++ `AutomationGoldenUtil::makeMetaText`)의 키.
+GoldenMetaKey = _make_namespace(_map_key["GoldenMetaKey"])
 #: `-gv_profileReportPath` 보고의 칸(C++ `FrameProfileReport` · `FrameProfileMemoryTag` 멤버 이름).
 FrameProfileReportKey = _make_namespace(_map_member["FrameProfileReport"].fields)
 FrameProfileMemoryTagKey = _make_namespace(_map_member["FrameProfileMemoryTag"].fields)

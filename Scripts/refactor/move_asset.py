@@ -42,8 +42,9 @@ from common.cpp_text import CPP_TOKEN
 from common.exit_code import ExitCode
 from common.git import list_tracked_files, run_git
 from common.project_constants import CPP_TEXT_SUFFIXES
-from common.golden_names import (GOLDEN_ROOT, IMAGE_SUFFIX, META_SCENARIO_KEY, META_SUFFIX, SCENARIO_SUFFIX, is_golden_path, make_golden_folder, read_golden_scenario_id,
+from common.golden_names import (GOLDEN_ROOT, IMAGE_SUFFIX, META_SUFFIX, SCENARIO_SUFFIX, is_golden_path, make_golden_folder, read_golden_scenario_id,
                                  read_scenario_name_text)
+from common.script_read_keys import GoldenMetaKey
 from assets.asset_guid import (CONTENT_FOLDERS, CONTENT_ROOTS, META_EXTENSION, find_asset_id, find_import_source_content_id, make_import_source_id, make_meta_text, make_output_id,
                                make_source_disk_path, parse_meta)
 from assets.gltf_links import GLTF_SUFFIXES, find_missing_targets, rewrite_links
@@ -62,7 +63,7 @@ SCENARIO_NAME_FILE = ("CMakeLists.txt",)
 REWRITE_ONLY_CODE_FOLDERS = ("Source/", "Test/", "Scripts/")
 # C++ 은 `cpp_text.CPP_TOKEN` 으로 리터럴을 고른다. 파이썬 삼중 따옴표(독스트링)는 설명 글이라 고치지 않는다.
 # 골든 메타의 시나리오 칸 줄(C++ `AutomationGoldenUtil::makeMetaText` 가 한 줄에 쓴다)
-META_SCENARIO_LINE = re.compile(r'(?P<head>"' + META_SCENARIO_KEY + r'"\s*:\s*")(?P<id>[^"]*)(?P<tail>")')
+META_SCENARIO_LINE = re.compile(r'(?P<head>"' + GoldenMetaKey.scenario + r'"\s*:\s*")(?P<id>[^"]*)(?P<tail>")')
 PYTHON_LITERAL = re.compile(r"#[^\n]*|\"\"\"[\s\S]*?\"\"\"|'''[\s\S]*?'''|(?P<quote>[\"'])(?P<body>(?:(?!(?P=quote))[^\\\n]|\\.)*)(?P=quote)")
 
 
