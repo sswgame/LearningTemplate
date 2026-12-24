@@ -94,7 +94,7 @@ namespace sw
         [[nodiscard]] optional<InventoryCommandResult> applyCommand( const InventoryCommand& command );
         /**
          * @brief 다른 가방 @p source 의 @p item 하나를 개체 상태(부옵션 · 내구도)째 꺼내 받는 칸에 낍니다. 벗은 것은 @p source 로 돌아갑니다.
-         * @details 행동 `equipment.wear(item)` 의 몸통이다. 시뮬레이션이 낸 일이라 명령을 기록하지 않는다(재생은 행동을 다시 내므로 기록하면 두 번 낀다).
+         * @details 행동 `equipment.wear(item)` 의 몸통이다. 시뮬레이션이 낸 일이라 명령 입구(`applyCommand`)를 지나지 않는다 — 입구는 재생 중에 거절해 행동이 실패한다.
          */
         [[nodiscard]] bool wearFrom( Inventory& source, const hashed_string& item );
 
