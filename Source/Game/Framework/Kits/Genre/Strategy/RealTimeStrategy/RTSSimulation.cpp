@@ -2117,10 +2117,43 @@ namespace sw
             if ( state != PathRequestState::Ready || unit._bAlive == SW_FALSE )
                 continue;
             if ( job._result == GridPathResult::Found || job._result == GridPathResult::Partial )
+            {
+                if ( job._result == GridPathResult::Partial )
+                    retargetBlockingWall( unit, job._listPoint.back() );
                 unit._agent.followPath( std::move( job._listPoint ) ); // 작업은 이 반복 안의 지역이다
+            }
             else
+            {
                 snapToWalkable( unit );
+            }
         }
+    }
+
+    void RTSSimulation::retargetBlockingWall( RTSUnit& unit, const float3& pathEnd )
+    {
+        const RTSOrder* pOrder        = unit.findOrder();
+        const RTSUnit*  pTarget       = findUnit( unit._attackTarget );
+        const bool      bAutoTargeted = pTarget != nullptr && pTarget->_pDef->_bWall == false && ( pOrder == nullptr || pOrder->_type != RTSOrderKind::Attack );
+        if ( bAutoTargeted == false )
+            return;
+        const auto computeGap = [this, &pathEnd]( const RTSUnit& target )
+        {
+            return target.isMobile() ? float3::getHorizontalDistance( pathEnd, target._position ) - target._pDef->_radius
+                                     : computeRectDistance( pathEnd, target._cell, target._pDef->_footprint );
+        };
+        if ( computeGap( *pTarget ) - unit._pDef->_radius <= unit._pDef->_range )
+            return; // 길 끝에서 닿는다
+        queryUnits( pathEnd, unit._pDef->_sight, _listQueryScratch );
+        NearestTracker<RTSUnitID, NearestTie::First> nearest;
+        for ( const RTSUnitID candidateID : _listQueryScratch )
+        {
+            const RTSUnit* pCandidate = findUnit( candidateID );
+            const bool     bEnemyWall = pCandidate != nullptr && pCandidate->_pDef->_bWall && canAttack( unit, *pCandidate );
+            if ( bEnemyWall )
+                nearest.offer( computeGap( *pCandidate ), candidateID );
+        }
+        if ( nearest.getBest().has_value() )
+            unit._attackTarget = *nearest.getBest();
     }
 
     void RTSSimulation::snapToWalkable( RTSUnit& unit )

@@ -1107,6 +1107,37 @@ SW_TEST_CASE( RTSSimulationTest, GarrisonTransportAndGate )
     SW_EXPECT_TRUE( world->findUnit( second ) == nullptr );
 }
 
+/** @brief [RTSSimulationTest] 성벽에 막혀 닿지 못하는 목표를 고른 유닛은 벽을 부수고 들어간다. */
+SW_TEST_CASE( RTSSimulationTest, AttackersBreakTheBlockingWall )
+{
+    constexpr const utf8* kWallXML = R"(<RTSCatalog supplyMax="200">
+  <Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" resources="Minerals"/>
+  <Unit id="hall" name="hall" kind="Building" hp="200" footprint="2" producedBy="worker" cost="Minerals:50"/>
+  <Unit id="wall" name="wall" kind="Building" wall="true" hp="40" footprint="1" producedBy="worker" cost="Minerals:50"/>
+  <Unit id="fighter" name="fighter" hp="400" speed="3" damage="20" range="1" cooldown="0.5" sight="10" producedBy="hall" cost="Minerals:50"/>
+</RTSCatalog>)";
+    sw::RTSCatalog        catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kWallXML, "RTSSimulationTest" ) );
+    sw::optional<sw::RTSSimulation> world;
+    SW_REQUIRE_TRUE( sw::RTSSimulation::tryEmplace( world, catalog, 16, 16 ) );
+    sw::Wallet  arrWallet[2];
+    const int32 owner = world->addPlayer( 0, arrWallet[0], sw::float3{} );
+    const int32 enemy = world->addPlayer( 1, arrWallet[1], sw::float3{} );
+    for ( int32 x = 0; x < 16; ++x )
+    {
+        SW_REQUIRE_TRUE( world->spawnUnit( sw::hashed_string( "wall" ), enemy, sw::float3{ static_cast<float32>( x ) + 0.5f, 0.0f, 8.5f } ).isValid() );
+    }
+    const sw::RTSUnitID hall    = world->spawnUnit( sw::hashed_string( "hall" ), enemy, sw::float3{ 8.0f, 0.0f, 12.0f } );
+    const sw::RTSUnitID fighter = world->spawnUnit( sw::hashed_string( "fighter" ), owner, sw::float3{ 8.5f, 0.0f, 4.5f } );
+    SW_REQUIRE_TRUE( world->issueAttackMove( fighter, sw::float3{ 8.0f, 0.0f, 12.0f }, false ) == sw::RTSCommandResult::Ok );
+    for ( int32 tick = 0; tick < 900; ++tick )
+    {
+        (void)world->update( sw::GameSeconds{ 1.0f / 30.0f }, 1.0f );
+    }
+    const sw::RTSUnit* pHall = world->findUnit( hall );
+    SW_EXPECT_TRUE( pHall == nullptr || pHall->_hp < 200.0f ); // 벽 너머까지 갔다
+}
+
 /**
  * @brief [RTSSimulationTest] 공병은 적 건물과 그 생산을 빼앗고, 첩보원은 본진에서 자원을 훔치고 발전소에서 전력을 잠깐 끊는다.
  */

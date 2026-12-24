@@ -511,8 +511,10 @@ namespace sw
         void     beginOrder( RTSUnit& unit );
         void     releaseOrder( RTSUnit& unit, RTSOrder& order );
         /** @brief 명령마다 잡은 경로 · 흐름장을 놓고 명령 목록을 비웁니다. 다음 명령은 시작하지 않는다. */
-        void      releaseAllOrders( RTSUnit& unit );
-        void      snapToWalkable( RTSUnit& unit );
+        void releaseAllOrders( RTSUnit& unit );
+        void snapToWalkable( RTSUnit& unit );
+        /** @brief 길이 끊겨(성벽) 자동 목표에 닿지 못하면 길 끝에 가장 가까운 적 성벽 · 성문을 목표로 바꿉니다. */
+        void      retargetBlockingWall( RTSUnit& unit, const float3& pathEnd );
         float32   computeRectDistance( const float3& position, const int2& cell, int32 footprint ) const;
         RTSUnitID allocateUnit();
         void      stepFixed( StepSeconds step );
