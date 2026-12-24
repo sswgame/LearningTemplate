@@ -71,6 +71,7 @@
 #include "Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterHUDViewModel.h"
+#include "Game/Samples/Hub/Shooter3D/ShooterInvasionComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterNetPawnComponent.h"
 
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -1905,6 +1906,8 @@ namespace sw
         _listThrownObject.clear();
         if ( ShooterDeployComponent* const pDeploy = getOwner().getComponent<ShooterDeployComponent>() )
             pDeploy->clearPlacements();
+        if ( ShooterInvasionComponent* const pInvasion = getOwner().getComponent<ShooterInvasionComponent>() )
+            pInvasion->reset();
         for ( int32& count : _arrThrowCount )
         {
             count = _listThrowableID.empty() ? 0 : _throwsPerKind;

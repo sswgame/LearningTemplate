@@ -31,6 +31,7 @@
                 "dev/automation/testbed/shooter_3d_hair_shading.scenario.xml",
                 "dev/automation/testbed/shooter_3d_hit_decal_body.scenario.xml",
                 "dev/automation/testbed/shooter_3d_hit_decals.scenario.xml",
+                "dev/automation/testbed/shooter_3d_invasion.scenario.xml",
                 "dev/automation/testbed/shooter_3d_killcam.scenario.xml",
                 "dev/automation/testbed/shooter_3d_moving_floor.scenario.xml",
                 "dev/automation/testbed/shooter_3d_online_match.scenario.xml",

@@ -261,7 +261,7 @@ namespace sw
             io.value( record._appearanceSeed );
             io.value( record._kindIndex );
             io.flag( record._bCounted );
-            io.check( record._kindIndex == kEliteKindIndex || record._kindIndex < _listEnemyKind.size() );
+            io.check( isKnownKind( record._kindIndex ) );
             uint8 bHasView = enemy._view.has_value() ? SW_TRUE : SW_FALSE;
             io.flag( bHasView );
             if ( bHasView == SW_TRUE )
@@ -838,43 +838,87 @@ namespace sw
     void ShooterGameModeComponent::spawnEnemy( GameObjectManager& manager, const EnemyRequest& request )
     {
         // 종류는 정예면 정예, 나머지는 목록을 차례로 쓴다. 시드는 스폰 순번이라 같은 판은 같은 얼굴이 나온다.
-        const uint8            kindIndex   = request._bElite == SW_TRUE ? kEliteKindIndex : static_cast<uint8>( request._slot % static_cast<uint32>( _listEnemyKind.size() ) );
-        const uint32           seed        = static_cast<uint32>( _pacingSeed ) * 7919u + request._slot;
-        const uint32           netObjectID = _enemyNetIDAllocator.allocate(); // 늘기만 하는 번호라 짝 열쇠로도 쓴다. 세우지 못하면 번호 하나를 버린다
-        ShooterEnemyComponent* pEnemy      = spawnEnemyObject( manager, kindIndex, seed, netObjectID );
-        if ( pEnemy == nullptr )
-        {
-            releaseSpawnSlot( request._spawnID );
-            return;
-        }
-        GameObjectHandle handle = pEnemy->getOwner().getHandle();
+        const uint8  kindIndex = request._bElite == SW_TRUE ? kEliteKindIndex : static_cast<uint8>( request._slot % static_cast<uint32>( _listEnemyKind.size() ) );
+        const uint32 seed      = static_cast<uint32>( _pacingSeed ) * 7919u + request._slot;
         // 스폰 위치를 차례로 돈다. 한 바퀴를 돌 때마다 옆으로 1.2m 비켜서 같은 위치에 겹쳐 스폰하지 않게 한다.
         float3 position{ 0.0f, 0.0f, 0.0f };
         if ( _listSpawnPoint.empty() == false )
         {
-            const uint32          pointCount = static_cast<uint32>( _listSpawnPoint.size() );
-            const GameObject*     pPoint     = manager.resolveGameObject( _listSpawnPoint[request._slot % pointCount] );
-            const SceneComponent* pScene     = pPoint != nullptr ? pPoint->getPrimarySceneComponent() : nullptr;
-            const float3          base       = pScene != nullptr ? manager.getWorldOrigin().toAbsolute( pScene->getWorldPosition() ) : float3{ 0.0f, 0.0f, 0.0f };
-            position                         = float3{ base._x + static_cast<float32>( request._slot / pointCount % 3u ) * 1.2f, 0.0f, base._z };
+            const uint32 pointCount = static_cast<uint32>( _listSpawnPoint.size() );
+            const float3 base       = findSpawnPoint( manager, request._slot % pointCount );
+            position                = float3{ base._x + static_cast<float32>( request._slot / pointCount % 3u ) * 1.2f, 0.0f, base._z };
         }
+        (void)standEnemy( manager, kindIndex, seed, position, request._health, request._speed, request._spawnID );
+    }
+
+    float3 ShooterGameModeComponent::findSpawnPoint( const GameObjectManager& manager, uint32 index ) const
+    {
+        const GameObject*     pPoint = manager.resolveGameObject( _listSpawnPoint[index] );
+        const SceneComponent* pScene = pPoint != nullptr ? pPoint->getPrimarySceneComponent() : nullptr;
+        return pScene != nullptr ? manager.getWorldOrigin().toAbsolute( pScene->getWorldPosition() ) : float3{ 0.0f, 0.0f, 0.0f };
+    }
+
+    GameObjectHandle ShooterGameModeComponent::spawnInvader( GameObjectManager& manager, const AbsolutePosition& watcherEye, float32 health, float32 speed )
+    {
+        if ( _invaderKind._prefab.empty() || _listSpawnPoint.empty() )
+        {
+            SW_LOG_ERROR_ID( "ShooterGameMode.InvaderNotSet", "[Shooter] 난입 저격수 종류(`_invaderKind`)나 스폰 자리가 비었다" );
+            return GameObjectHandle{};
+        }
+        // 눈이 보이는 자리가 먼저고 그중 가장 먼 곳이다. 모두 가려졌으면 가장 먼 곳에서 기다린다.
+        float3  best{ 0.0f, 0.0f, 0.0f };
+        float32 bestDistance = 0.0f;
+        bool    bBestClear   = false;
+        for ( uint32 index = 0; index < static_cast<uint32>( _listSpawnPoint.size() ); ++index )
+        {
+            const float3  point    = findSpawnPoint( manager, index );
+            const float32 distance = float3::getDistance( point, watcherEye._value );
+            const bool    bClear   = hasClearLine( float3{ point._x, watcherEye._value._y, point._z }, watcherEye._value );
+            const bool    bFarther = bClear == bBestClear && distance > bestDistance;
+            const bool    bBetter  = index == 0 || ( bClear && bBestClear == false ) || bFarther;
+            if ( bBetter )
+            {
+                best         = float3{ point._x, 0.0f, point._z };
+                bestDistance = distance;
+                bBestClear   = bClear;
+            }
+        }
+        return standEnemy( manager, kInvaderKindIndex, static_cast<uint32>( _pacingSeed ), best, health, speed, 0 );
+    }
+
+    bool ShooterGameModeComponent::hasClearLine( const float3& from, const float3& to ) const
+    {
+        return ShooterGameModeComponentInternal::isVisible( from, to, _listBox );
+    }
+
+    GameObjectHandle ShooterGameModeComponent::standEnemy( GameObjectManager& manager, uint8 kindIndex, uint32 seed, const float3& position, float32 health, float32 speed, uint32 spawnID )
+    {
+        const uint32           netObjectID = _enemyNetIDAllocator.allocate(); // 늘기만 하는 번호라 짝 열쇠로도 쓴다. 세우지 못하면 번호 하나를 버린다
+        ShooterEnemyComponent* pEnemy      = spawnEnemyObject( manager, kindIndex, seed, netObjectID );
+        if ( pEnemy == nullptr )
+        {
+            releaseSpawnSlot( spawnID );
+            return GameObjectHandle{};
+        }
+        GameObjectHandle handle = pEnemy->getOwner().getHandle();
         // 처음에는 아레나 가운데를 본다.
         const float32 yaw = OrientationUtil::computeYaw( position * -1.0f );
-        if ( pEnemy->launch( getOwner().getHandle(), AbsolutePosition{ position }, yaw, request._health, request._speed ) == false )
+        if ( pEnemy->launch( getOwner().getHandle(), AbsolutePosition{ position }, yaw, health, speed ) == false )
         {
             // 체력 설정이 거절됐다(이유는 HealthStateMachine 가 남겼다) — 올려서 대신 세우지 않고 정리한다.
             retireEnemy( manager, kindIndex, handle );
-            releaseSpawnSlot( request._spawnID );
-            return;
+            releaseSpawnSlot( spawnID );
+            return GameObjectHandle{};
         }
         EnemyRecord record;
         record._object         = handle;
-        record._spawnID        = request._spawnID;
+        record._spawnID        = spawnID;
         record._netObjectID    = netObjectID;
         record._appearanceSeed = seed;
         record._kindIndex      = kindIndex;
         pEnemy->setNetObjectID( record._netObjectID );
         _listEnemy.push_back( record );
+        return handle;
     }
 
     ShooterEnemyComponent* ShooterGameModeComponent::spawnEnemyObject( GameObjectManager& manager, uint8 kindIndex, uint32 seed, uint32 netObjectID )
@@ -972,7 +1016,7 @@ namespace sw
 
     void ShooterGameModeComponent::spawnReplicaEnemy( GameObjectManager& manager, const ShooterReplicatedEnemy& replica )
     {
-        const bool bKnownKind = replica._kindIndex == kEliteKindIndex || replica._kindIndex < _listEnemyKind.size();
+        const bool bKnownKind = isKnownKind( replica._kindIndex );
         if ( bKnownKind == false )
         {
             SW_LOG_ERROR_ID( "ShooterGameMode.ReplicaEnemyKindUnknown", "[Shooter] the server sent enemy kind %# but this scene has %# kinds - the enemy is not drawn", static_cast<int32>( replica._kindIndex ),

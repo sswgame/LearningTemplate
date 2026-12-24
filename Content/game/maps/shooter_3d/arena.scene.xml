@@ -658,6 +658,11 @@
 					                        _gameMode="51"
 					                        _minePrefab="guid:3a7d51c98e2f4b06a9d1f4c7b28e60a5"
 					                        _tripwirePrefab="guid:c5e08b214d9a47f3b6820a1e9f5d73c4" />
+					<!-- 난입: 한 판에서 40 명을 쓰러뜨리면 상대 저격수가 들어와 조준선을 비추다 쏜다. -->
+					<ShooterInvasionComponent _localID="7013000000000000560" _componentName="ShooterInvasionComponent"
+					                          _bActive="true"
+					                          _gameMode="51"
+					                          _killsToInvade="40" />
 					<!-- 쌍안경 표시: 누른 동안 4 배로 보고 시선에 든 적에 30 초 표식을 단다(화면 · 미니맵). -->
 					<MarkComponent _localID="7013000000000000540" _componentName="MarkComponent" _bActive="true" _spotButton="Spot" _spotMagnification="4">
 						<_rules _lifetime="30" _cooldown="0.2" _maxMarks="8" _toggleRadius="1.5" _reach="8" _aimDistance="80" />
@@ -717,6 +722,9 @@
 						<_eliteEnemyKind _prefab="guid:487e9f4458a7d6ecf66c371db3a72749" _preset="Trilobite">
 							<_pool _maxIdleCount="8" />
 						</_eliteEnemyKind>
+						<_invaderKind _prefab="guid:d09c50d9428157b3c1ac9ebde784336d" _preset="SkeletonMinion">
+							<_pool _maxIdleCount="1" />
+						</_invaderKind>
 						<_enemyGrowth _baseHealth="30" _healthPerWave="10" _minHealthScale="0.1" _baseSpeed="2.2" _speedPerWave="0.3" _maxSpeed="5.5" />
 						<_listSpawnPoint>
 							<item>42</item>
