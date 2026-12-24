@@ -74,6 +74,8 @@ namespace sw
         uint64 getRevision() const { return _revision; }
 
     private:
+        /** @brief 내 길드가 주인이거나 공격 쪽인 거점 전쟁이면 true 입니다. */
+        bool isMyWar( const GuildBaseView& base ) const;
         template <typename TReply>
         void onAction( const OnlineResult<TReply>& result );
         void onBrowse( const OnlineResult<GuildBrowseReply>& result );

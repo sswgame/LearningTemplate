@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -27,22 +28,12 @@ namespace sw
 
     const NeedDef* NeedCatalog::findNeed( const hashed_string& needID ) const
     {
-        for ( const NeedDef& def : _listNeed )
-        {
-            if ( def._id == needID )
-                return &def;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&NeedDef::_id>( _listNeed, needID );
     }
 
     const NeedActionDef* NeedCatalog::findAction( const hashed_string& actionID ) const
     {
-        for ( const NeedActionDef& def : _listAction )
-        {
-            if ( def._id == actionID )
-                return &def;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&NeedActionDef::_id>( _listAction, actionID );
     }
 
     const utf8* NeedCatalog::findProblem( const NeedDef& def ) const
