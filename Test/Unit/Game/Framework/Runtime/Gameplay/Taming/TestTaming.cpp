@@ -1,6 +1,8 @@
 // TamingTest — 테이밍의 거절 차례 · 확률 · 카탈로그 읽기, 등록된 자극 원천의 팀 옮기기, 조종자의 주인 바꾸기(nogpu).
 #include "pch.h"
 
+#include "Core/String/fixed_string.h"
+
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -26,6 +28,14 @@ namespace
         static constexpr const utf8* kCatalogText =
             "<Taming><Species id=\"wolf\" creaturePrefab=\"dev/prefabs/taming_wolf.prefab.xml\" controllerPrefab=\"dev/prefabs/tamed_controller.prefab.xml\" "
             "food=\"taming_meat\" tool=\"taming_rope\" maxHealthRatio=\"0.5\" baseChance=\"0.25\" chancePerAffinity=\"0.01\"/></Taming>";
+
+        static TamedCreatureRecord makeRecord( int32 affinity, int32 loyalty )
+        {
+            TamedCreatureRecord record;
+            record._affinity = affinity;
+            record._loyalty  = loyalty;
+            return record;
+        }
 
         /** @brief @p ownTeam 이 아닌 팀의 원천 수입니다(원점 둘레). */
         static size_t countStimuli( const GameObjectManager& manager, uint8 ownTeam )
@@ -104,8 +114,9 @@ SW_TEST_CASE( TamingTest, OwnerChangeMovesFollowIndex )
 SW_TEST_CASE( TamingTest, WildCreatureRefusesOrder )
 {
     GameObjectManager        manager;
+    GameObject* const        pOwner    = manager.createGameObject( hashed_string( "Owner" ) );
     TameableComponent* const pTameable = manager.createGameObject( hashed_string( "Wolf" ) )->addComponent<TameableComponent>();
-    SW_EXPECT_FALSE( pTameable->cycleOrder() );
+    SW_EXPECT_FALSE( pTameable->cycleOrder( *pOwner ) );
     SW_EXPECT_TRUE( pTameable->getOrder() == PartyOrder::Attack );
 }
 
@@ -117,7 +128,7 @@ SW_TEST_CASE( TamingTest, WorldWithoutAuthorityDoesNotJudge )
     GameObject* const        pCreature = manager.createGameObject( hashed_string( "Creature" ) );
     TameableComponent* const pTameable = pCreature->addComponent<TameableComponent>();
     TamingRosterComponent* const pRoster = pOwner->addComponent<TamingRosterComponent>();
-    pTameable->restoreTamed( pOwner->getHandle(), 10, 50, 1.0f, PartyOrder::Attack );
+    pTameable->restoreTamed( pOwner->getHandle(), Util::makeRecord( 10, 50 ) );
     manager.getSubsystem<SceneNetLinkSubsystem>().markServerWorld();
 
     SW_EXPECT_FALSE( pTameable->tame( *pOwner ) );
@@ -137,12 +148,39 @@ SW_TEST_CASE( TamingTest, OnlyOwnerFeedsAndOrders )
     GameObject* const        pOwner    = manager.createGameObject( hashed_string( "Owner" ) );
     GameObject* const        pStranger = manager.createGameObject( hashed_string( "Stranger" ) );
     TameableComponent* const pTameable = manager.createGameObject( hashed_string( "Creature" ) )->addComponent<TameableComponent>();
-    pTameable->restoreTamed( pOwner->getHandle(), 0, 50, 1.0f, PartyOrder::Attack );
+    pTameable->restoreTamed( pOwner->getHandle(), Util::makeRecord( 0, 50 ) );
 
     SW_EXPECT_FALSE( pTameable->feed( *pStranger ) );
     SW_EXPECT_TRUE( pTameable->describeLastResult() == "NotTamed" );
     SW_EXPECT_FALSE( pTameable->cycleOrder( *pStranger ) );
     SW_EXPECT_TRUE( pTameable->getOrder() == PartyOrder::Attack );
+}
+
+/** @brief [TamingTest] 진화 분기는 레벨 · 친밀도를 모두 채운 첫 줄이고, 모르는 대상 종 · 받지 않는 조건은 카탈로그 읽기가 진다 */
+SW_TEST_CASE( TamingTest, EvolutionSelectionAndRejectedData )
+{
+    const auto makeText = []( const utf8* pEvolve )
+    {
+        static constexpr const utf8* kPrefabs = "creaturePrefab=\"dev/prefabs/taming_wolf.prefab.xml\" controllerPrefab=\"dev/prefabs/tamed_controller.prefab.xml\" food=\"taming_meat\"";
+        fixed_string<1024> text;
+        formatstring( text, "<Taming><Species id=\"cub\" %#>%#</Species><Species id=\"grown\" %#/></Taming>", kPrefabs, pEvolve, kPrefabs );
+        return text;
+    };
+
+    TamingCatalog catalog;
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( makeText( "<Evolve to=\"grown\" level=\"2\" friendship=\"60\"/>" ).c_str(), "test" ) );
+    const TamingSpeciesDef* pYoung = catalog.findSpecies( hashed_string( "cub" ) );
+    SW_EXPECT_TRUE( pYoung != nullptr );
+    if ( pYoung == nullptr )
+        return;
+    SW_EXPECT_TRUE( pYoung->findEvolution( 1, 100 ) == nullptr );
+    SW_EXPECT_TRUE( pYoung->findEvolution( 2, 59 ) == nullptr );
+    SW_EXPECT_TRUE( pYoung->findEvolution( 2, 60 ) != nullptr );
+
+    TamingCatalog unknown;
+    SW_EXPECT_FALSE( unknown.loadFromDetachedText( makeText( "<Evolve to=\"dragon\" level=\"2\"/>" ).c_str(), "test" ) );
+    TamingCatalog unsupported;
+    SW_EXPECT_FALSE( unsupported.loadFromDetachedText( makeText( "<Evolve to=\"grown\" trade=\"true\"/>" ).c_str(), "test" ) );
 }
 
 SW_TEST_FILE_END()

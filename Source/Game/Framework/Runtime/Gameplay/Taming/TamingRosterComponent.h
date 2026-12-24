@@ -11,7 +11,7 @@
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/World/Object/Component/Component.h"
 
-#include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Taming/TameableComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Taming/TamingCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -20,27 +20,6 @@ namespace sw
 {
     class GameObject;
 
-    /** @brief 보관한 생물 하나입니다. 오브젝트 핸들이 아니라 값이라 세이브에 그대로 실린다. */
-    REFLECT()
-    struct SW_GAME_API TamedCreatureRecord
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        hashed_string _speciesID{};
-        PROPERTY( Min = 0.0, Max = 1.0 )
-        float32 _healthRatio{ 1.0f };
-        PROPERTY( Min = 0 )
-        int32 _affinity{ 0 };
-        PROPERTY( Min = 0 )
-        int32 _loyalty{ 0 };
-        PROPERTY()
-        PartyOrder _order{ PartyOrder::Attack };
-    };
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class TamingRosterComponent
      * @brief 보관 · 소환은 상태를 정하는 월드가 하고 게임 스레드, 틱 밖에서만 부른다(`TamerComponent` · 개발 명령).
