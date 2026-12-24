@@ -55,19 +55,22 @@ namespace sw
         PROPERTY()
         hashed_string _enterStance{}; ///< 기술이 끝나면 이 자세로 들어간다(비어 있으면 서기나 앉기)
         PROPERTY( Min = 0.0 )
-        float32 _pushback{ 0.1f }; ///< 맞거나 막은 쪽이 밀려나는 거리
-        PROPERTY( HandRead )
-        uint16 _breakButtons{ 0 }; ///< 잡기 기술에서 이 버튼을 풀기 창 안에 누르면 풀린다(속성 `breakButtons`, 커맨드 표기라 손으로 읽는다)
-        uint8  _postureMask{ 1 };  ///< `1 << FighterPosture` 값의 합(기본은 서기). 읽기가 `_listFrom` · `_stance` 에서 만든다
-        // 커맨드 표기와 기반 프레임 데이터 이름은 반사 형식이 아닌 `_command` · `_frame` 에 손으로 읽는다. 아래 칸은 그 속성 이름의 선언이다.
-        PROPERTY( HandRead, Name = "command" )
+        float32 _pushback{ 0.1f };  ///< 맞거나 막은 쪽이 밀려나는 거리
+        uint16  _breakButtons{ 0 }; ///< 잡기 기술에서 이 버튼을 풀기 창 안에 누르면 풀린다(`_breakButtonsNotation` 에서 만든다)
+        uint8   _postureMask{ 1 };  ///< `1 << FighterPosture` 값의 합(기본은 서기). 읽기가 `_listFrom` · `_stance` 에서 만든다
+        // 아래 칸은 데이터 속성이다. 읽기가 `_command` · `_frame` · `_breakButtons` 로 옮긴다.
+        PROPERTY( Required, Name = "id" )
+        hashed_string _moveID{};
+        PROPERTY( Name = "command" )
         string _commandNotation{};
-        PROPERTY( HandRead, Name = "frames" )
-        hashed_string _framesID{};
-        PROPERTY( HandRead, Name = "priority" )
-        int32 _commandPriority{ 0 };
-        PROPERTY( HandRead, Name = "maxGap" )
-        int32 _commandMaxGap{ 0 };
+        PROPERTY( Name = "frames" )
+        hashed_string _framesID{}; ///< 기반 프레임 데이터 id. 비면 기술 id 다
+        PROPERTY( Name = "priority", Min = 0 )
+        int32 _commandPriority{ InputCommand{}._priority };
+        PROPERTY( Name = "maxGap", Min = 1 )
+        int32 _commandMaxGap{ InputCommand{}._maxGap };
+        PROPERTY( Name = "breakButtons" )
+        string _breakButtonsNotation{}; ///< 커맨드 표기("1" 또는 "1+2")
         PROPERTY( Name = "from" )
         vector<FighterPosture> _listFrom{}; ///< 기술을 낼 수 있는 자세 이름 목록(`from="Standing,Crouching"`). 비면 `_postureMask` 의 기본값이다
         PROPERTY()
@@ -109,12 +112,12 @@ namespace sw
         InputCommand          _sidestepUp{};   ///< 화면 안쪽 횡이동(속성 `sidestep`, 반드시 적는다 — 보통 "u")
         InputCommand          _sidestepDown{}; ///< 화면 바깥쪽 횡이동(속성 `sidestepDown`, 반드시 적는다 — 보통 "d,n")
         InputCommand          _jump{};         ///< 앞 점프(속성 `jump`, 반드시 적는다 — 보통 "u/f")
-        // 세 이동 커맨드는 반사 형식이 아닌 `InputCommand` 에 손으로 읽는다. 아래 칸은 그 속성 이름의 선언이다.
-        PROPERTY( HandRead, Name = "sidestep" )
+        // 세 이동 커맨드의 표기입니다. 읽기가 `InputCommand` 로 옮긴다.
+        PROPERTY( Name = "sidestep" )
         string _sidestepUpNotation{};
-        PROPERTY( HandRead, Name = "sidestepDown" )
+        PROPERTY( Name = "sidestepDown" )
         string _sidestepDownNotation{};
-        PROPERTY( HandRead, Name = "jump" )
+        PROPERTY( Name = "jump" )
         string _jumpNotation{};
         PROPERTY( Min = 1 )
         int32 _health{ 170 };

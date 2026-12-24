@@ -2,8 +2,6 @@
 
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchModeCatalog.h"
 
-#include "Core/String/StringUtil.h"
-
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
@@ -26,21 +24,18 @@ namespace sw
 
     bool MatchModeCatalog::loadMode( const XMLNode& node, ValidationContext& context )
     {
-        // 정의의 id 필드(`_modeID`)은 와이어 · 저장 이름이라 데이터의 `id` 속성은 손으로 읽는다.
         auto [mode, bValid] = XMLFields::readProperties<MatchModeDef>( node, context );
-        const utf8* pID     = node.findAttribute( "id" );
-        if ( StringUtil::isNullOrEmpty( pID ) )
+        if ( mode._modeID.empty() )
         {
             context.addError( "MatchModeCatalog.ModeNeedsId", "<Mode> needs id=\"...\"" );
             return false;
         }
-        mode._modeID = pID;
         if ( bValid && mode._roomRules.empty() == false )
         {
             const SharedAssetRef<ContentRuleCatalog> pRules = mode._roomRules.acquire();
             if ( pRules == nullptr )
             {
-                context.addError( "MatchModeCatalog.RoomRulesUnreadable", "mode '%#' cannot read its room rules", pID );
+                context.addError( "MatchModeCatalog.RoomRulesUnreadable", "mode '%#' cannot read its room rules", mode._modeID.c_str() );
                 return false;
             }
             mode._listRoomRule = pRules->getAll();

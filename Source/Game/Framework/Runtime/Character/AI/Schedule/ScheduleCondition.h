@@ -10,6 +10,7 @@
 #include "Core/Base/EnumUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Serialization/ByteOrderCodec.h"
@@ -115,6 +116,45 @@ namespace sw
 
 namespace sw
 {
+    /**
+     * @brief 조건 속성의 칸입니다(`ScheduleCondition::load`). 조건을 든 원소의 칸 구조체를 읽는 쪽은 이 이름들을 `&XMLFields::isFieldName<ScheduleConditionParams>` 로 넘깁니다.
+     * @details 날 목록 · 날짜 · 때 이름 · 플래그 식은 고유 문법이라 글로 받아 `load` 가 풉니다.
+     */
+    REFLECT()
+    struct SW_GAME_API ScheduleConditionParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        vector<hashed_string> _days{};
+        PROPERTY()
+        vector<hashed_string> _seasons{};
+        PROPERTY()
+        vector<hashed_string> _weathers{};
+        PROPERTY()
+        string _daysOfSeason{};
+        PROPERTY( Name = "weeks" )
+        string _week{};
+        PROPERTY()
+        string _from{};
+        PROPERTY()
+        string _to{};
+        PROPERTY()
+        string _phases{};
+        PROPERTY()
+        string _flags{};
+        PROPERTY()
+        vector<string> _tags{};
+        PROPERTY()
+        vector<string> _notTags{};
+        PROPERTY()
+        optional<int32> _minAffinity{};
+        PROPERTY()
+        optional<int32> _maxAffinity{};
+        PROPERTY( Min = 0, Max = 1 )
+        float32 _chance{ 1.0f }; ///< 적지 않으면 늘 맞는다
+    };
+
     /** @brief 때 목록을 받는 조건의 칸입니다(`phase(Dawn, Day)`). */
     REFLECT()
     struct SW_GAME_API ScheduleDayPhaseArgs
@@ -175,11 +215,8 @@ namespace sw
     {
         vector<ScheduleConditionClauseExpr> _listClause{}; ///< 적은 절만 든다. 비면 늘 참이다
 
-        /** @brief 조건 속성 이름이면 true 입니다. 읽는 쪽이 모르는 속성을 가려낼 때 씁니다. */
-        static bool isConditionAttribute( const utf8* pName );
-
         /**
-         * @brief 조건 속성을 모두 읽습니다. 이름 표에 없는 이름은 경고합니다(데이터 검사가 잡는다).
+         * @brief 조건 속성(`ScheduleConditionParams`)을 모두 읽습니다. 다른 속성은 원소의 칸 구조체를 읽는 쪽이 검사한다. 이름 표에 없는 이름은 경고합니다(데이터 검사가 잡는다).
          * @return 깨진 숫자 · 날 목록 · 날짜 · 모르는 때 이름 · 범위 밖 확률 · 뒤집힌 호감도 범위 · 틀린 식이 있으면 오류를 남기고 false 입니다.
          */
         [[nodiscard]] bool load( const XMLNode& node, const ScheduleConditionSchema& conditionSchema, ValidationContext& context, string_view ownerName );

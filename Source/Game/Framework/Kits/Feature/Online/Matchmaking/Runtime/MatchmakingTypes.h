@@ -82,7 +82,7 @@ namespace sw
     struct SW_KIT_API MatchModeDef
     {
         REFLECT_BODY();
-        PROPERTY()
+        PROPERTY( Name = "id" )
         string _modeID{}; ///< `[0-9a-z_]` 형식이며 32바이트 이하이다. 버스 주제와 캐시 키에 들어간다
         PROPERTY()
         string _liveEvent{}; ///< 라이브 이벤트 id. 적으면 그 이벤트가 열린 동안에만 줄을 받는다(월드 보스 · 기간 한정 던전). 로비 경기는 받지 않는다

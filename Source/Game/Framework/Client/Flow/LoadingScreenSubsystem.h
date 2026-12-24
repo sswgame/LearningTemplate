@@ -23,8 +23,19 @@
 #include "Game/Framework/Runtime/Base/Flow/ILoadingScreen.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
+    /** @brief 팁 파일의 `<Tip>` 한 줄입니다. */
+    REFLECT()
+    struct LoadingTipParams
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        string _text{};
+    };
+
     struct SaveGameLoadedEvent;
     struct SaveGameSavedEvent;
     struct SceneLoadCompletedEvent;

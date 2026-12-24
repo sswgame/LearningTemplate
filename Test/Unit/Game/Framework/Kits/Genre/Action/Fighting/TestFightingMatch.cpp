@@ -938,7 +938,8 @@ SW_TEST_CASE( FightingTest, BrokenMoveFailsTheWholeCatalog )
     SW_EXPECT_LOG( "XMLFields.ValueUnreadable" ); // 모르는 자세 이름(`from` 은 `FighterPosture` 목록 칸이다)
     SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
     SW_EXPECT_LOG( "FighterCatalog.IdNeedsReadableCommand" );
-    SW_EXPECT_LOG( "Xml.AttributeOutOfRange" );
+    SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" ); // priority="-1"
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     SW_EXPECT_LOG( "FighterCatalog.MoveUnreadableBreakButtonsOne" );
     SW_EXPECT_LOG( "FighterCatalog.FighterMoveNotRead" );
     MoveCatalog moves;

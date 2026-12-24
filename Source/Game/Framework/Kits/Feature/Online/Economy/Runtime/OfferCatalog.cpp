@@ -22,7 +22,11 @@ namespace sw
 {
     namespace
     {
-        constexpr const utf8* kAssetAttribute = "asset";
+        /** @brief `asset` 을 읽는 둘째 스키마가 넘기는 이름입니다. 모르는 속성은 첫 스키마 읽기가 이미 알린다. */
+        bool acceptAnyName( const utf8* )
+        {
+            return true;
+        }
 
         struct OfferCatalogInternal
         {
@@ -53,19 +57,18 @@ namespace sw
             }
         };
 
-        /** @brief 확률 항목 하나를 읽습니다. 자산은 원장 형식이라 손으로 검증합니다. */
+        /** @brief 확률 항목 하나를 읽습니다. 자산 글은 원장 형식으로 검사합니다. */
         PropertyReadResult<OfferDrop> readOfferDrop( const XMLNode& node, ValidationContext& context )
         {
-            PropertyReadResult<OfferDrop> read    = XMLFields::readProperties<OfferDrop>( node, context, []( const utf8* pName )
-               { return XMLNode::isSameName( pName, kAssetAttribute ); } );
-            const utf8* const             pText   = node.findAttribute( kAssetAttribute );
-            const optional<LedgerAssetID> assetID = pText != nullptr ? LedgerAssetID::tryParse( pText ) : nullopt;
+            PropertyReadResult<OfferDrop> read    = XMLFields::readProperties<OfferDrop>( node, context, &XMLFields::isFieldName<LedgerAssetAttribute> );
+            const auto                    asset   = XMLFields::readProperties<LedgerAssetAttribute>( node, context, &acceptAnyName );
+            const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( asset._value._asset );
             const bool                    bAsset  = assetID.has_value() && assetID->isEmpty() == false;
             const bool                    bAmount = 1 <= read._value._amount && read._value._amount <= LedgerConstant::kMaxAmount;
             if ( bAsset == false || bAmount == false )
             {
-                context.addError( "OfferCatalog.DropInvalid", "<%# %#=\"%#\" amount=\"%#\"> needs a ledger asset id and an amount in 1..%#", node.getName(), kAssetAttribute,
-                                  pText != nullptr ? pText : "", read._value._amount, LedgerConstant::kMaxAmount );
+                context.addError( "OfferCatalog.DropInvalid", "<%# asset=\"%#\" amount=\"%#\"> needs a ledger asset id and an amount in 1..%#", node.getName(),
+                                  asset._value._asset.c_str(), read._value._amount, LedgerConstant::kMaxAmount );
                 read._bValid = false;
                 return read;
             }
@@ -74,20 +77,18 @@ namespace sw
         }
 
         /**
-         * @brief 가격 · 지급 원소 하나(자산과 양)를 읽습니다. 양은 반사 읽기이고, 자산 속성은 원장 형식(`LedgerAssetID`)이라 손으로 읽어 검증합니다.
+         * @brief 가격 · 지급 원소 하나(자산과 양)를 읽습니다. 자산 속성은 글로 받아 원장 형식(`LedgerAssetID`)으로 검사합니다.
          * @details 자산이 빠졌거나 규칙 밖이면 오류다. 빈 id 로 넣어 두면 구매 · 영수증 지급 때에야 원장 거절로 드러난다.
          *          양의 상한(원장 다리 하나, `LedgerConstant::kMaxAmount`)은 float32 로 정확히 적을 수 없어 `PROPERTY( Max )` 대신 여기서 원장 상수로 본다.
          */
         PropertyReadResult<LedgerAssetAmount> readOfferLeg( const XMLNode& node, ValidationContext& context )
         {
-            PropertyReadResult<LedgerAssetAmount> read    = XMLFields::readProperties<LedgerAssetAmount>( node, context, []( const utf8* pName )
-               { return XMLNode::isSameName( pName, kAssetAttribute ); } );
-            const utf8* const                     pText   = node.findAttribute( kAssetAttribute );
-            const optional<LedgerAssetID>         assetID = pText != nullptr ? LedgerAssetID::tryParse( pText ) : nullopt;
+            PropertyReadResult<LedgerAssetAmount> read    = XMLFields::readProperties<LedgerAssetAmount>( node, context, &XMLFields::isFieldName<LedgerAssetAttribute> );
+            const auto                            asset   = XMLFields::readProperties<LedgerAssetAttribute>( node, context, &acceptAnyName );
+            const optional<LedgerAssetID>         assetID = LedgerAssetID::tryParse( asset._value._asset );
             if ( assetID.has_value() == false || assetID->isEmpty() )
             {
-                context.addError( "OfferCatalog.LegAssetInvalid", "<%# %#=\"%#\"> needs a ledger asset id ([0-9a-z_.-], lowercase)", node.getName(), kAssetAttribute,
-                                  pText != nullptr ? pText : "" );
+                context.addError( "OfferCatalog.LegAssetInvalid", "<%# asset=\"%#\"> needs a ledger asset id ([0-9a-z_.-], lowercase)", node.getName(), asset._value._asset.c_str() );
                 read._bValid = false;
                 return read;
             }

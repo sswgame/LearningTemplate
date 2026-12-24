@@ -27,11 +27,22 @@
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardTypes.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class XMLNode;
     template <typename TDef>
     struct PropertyReadResult;
+
+    /** @brief `<Achievement>` 의 `rewardAsset` 속성 글입니다(`LedgerAssetID::tryParse` 로 검사해 정의에 넣는다). */
+    REFLECT()
+    struct LeaderboardAchievementAsset
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        string _rewardAsset{};
+    };
 
     /**
      * @class LeaderboardCatalog

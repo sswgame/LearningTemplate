@@ -8,6 +8,7 @@
 
 #include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/Text/Localization/LocalizedText.h"
@@ -64,14 +65,15 @@ namespace sw
             /** @brief `<Tip text="원문"/>` 하나를 읽습니다. `text` 가 없거나 빈 팁은 읽기 오류입니다(조용히 건너뛰지 않는다). */
             bool readTip( const XMLNode& node, ValidationContext& context )
             {
-                const utf8* pText = node.findAttribute( "text" );
-                if ( pText == nullptr || pText[0] == '\0' )
+                auto [tip, bRead] = XMLFields::readProperties<LoadingTipParams>( node, context );
+                if ( tip._text.empty() )
                 {
                     context.addError( "LoadingScreen.TipNeedsNonEmpty", "<Tip> needs a non-empty text" );
                     return false;
                 }
-                _listTip.push_back( pText );
-                return true;
+                if ( bRead )
+                    _listTip.push_back( std::move( tip._text ) );
+                return bRead;
             }
         };
 

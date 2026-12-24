@@ -10,7 +10,6 @@
 
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
@@ -24,14 +23,15 @@ namespace sw
     {
         struct FighterCatalogInternal
         {
-            /** @brief 반드시 적는 커맨드 속성 @p pName 을 읽습니다. 없거나 읽지 못하면 오류입니다. */
-            [[nodiscard]] static bool readRequiredCommand( const InputCommandParser& parser, const XMLNode& node, const utf8* pName, ValidationContext& context,
-                                                           InputCommand& outCommand )
+            /** @brief 반드시 적는 커맨드 칸 @p notation(@p def 의 PROPERTY)을 읽습니다. 없거나 읽지 못하면 오류입니다. */
+            template <typename TDef>
+            [[nodiscard]] static bool readRequiredCommand( const InputCommandParser& parser, const XMLNode& node, const TDef& def, const hashed_string& id,
+                                                           const string& notation, ValidationContext& context, InputCommand& outCommand )
             {
-                const string_view notation = node.getAttributeText( pName );
                 if ( notation.empty() == false && parser.parse( notation, outCommand ) )
                     return true;
-                context.addError( "FighterCatalog.IdNeedsReadableCommand", "<%# id=\"%#\"> needs a readable %#=\"...\" command", node.getName(), node.getAttributeText( "id" ), pName );
+                context.addError( "FighterCatalog.IdNeedsReadableCommand", "<%# id=\"%#\"> needs a readable %#=\"...\" command", node.getName(), id.c_str(),
+                                  XMLFields::getFieldAttributeName( def, notation ).c_str() );
                 return false;
             }
 
@@ -46,25 +46,24 @@ namespace sw
             [[nodiscard]] static bool readMove( const XMLNode& node, const InputCommandParser& parser, const MoveCatalog& moveCatalog, ValidationContext& context,
                                                 FighterMove& outMove )
             {
-                const utf8* pMoveID = XMLReadUtil::findRequiredID( node, context );
-                if ( pMoveID == nullptr )
+                auto [move, bValid] = XMLFields::readProperties<FighterMove>( node, context );
+                const bool bRead    = bValid; // 칸 읽기의 결과(모르는 자세 이름은 여기서 이미 오류다)
+                if ( move._moveID.empty() )
                     return false;
-                auto [move, bValid]                      = XMLFields::readProperties<FighterMove>( node, context );
-                const bool                      bRead    = bValid; // 칸 읽기의 결과(모르는 자세 이름은 여기서 이미 오류다)
-                const string_view               framesID = node.getAttributeText( "frames" );
-                const CatalogKey<MoveFrameData> frameKey{ hashed_string( framesID.empty() ? string_view( pMoveID ) : framesID ) };
+                const utf8* const               pMoveID = move._moveID.c_str();
+                const CatalogKey<MoveFrameData> frameKey{ move._framesID.empty() ? move._moveID : move._framesID };
                 const MoveFrameData*            pFrame = moveCatalog.find( frameKey );
                 if ( pFrame == nullptr )
                 {
                     context.addError( "FighterCatalog.MoveNoFrameData", "move '%#' has no frame data in the MoveCatalog", pMoveID );
                     return false;
                 }
-                move._frame       = *pFrame;
-                move._frame._id   = hashed_string( pMoveID );
-                bValid            = readRequiredCommand( parser, node, "command", context, move._command ) && bValid;
-                move._command._id = move._frame._id;
-                bValid            = node.readAttributeInRange( "priority", Requirement::Optional, 0, MathUtil::kMaxInt32, move._command._priority, context ) && bValid;
-                bValid            = node.readAttributeInRange( "maxGap", Requirement::Optional, 1, MathUtil::kMaxInt32, move._command._maxGap, context ) && bValid;
+                move._frame             = *pFrame;
+                move._frame._id         = move._moveID;
+                bValid                  = readRequiredCommand( parser, node, move, move._moveID, move._commandNotation, context, move._command ) && bValid;
+                move._command._id       = move._frame._id;
+                move._command._priority = move._commandPriority;
+                move._command._maxGap   = move._commandMaxGap;
                 // 구분자만 적은 목록만 따로 거절한다. 읽지 못한 이름이 있으면 목록 칸 읽기가 비워 두고 그 이름으로 이미 알렸다.
                 const bool bFromWritten = node.findAttribute( XMLFields::getFieldAttributeName( move, move._listFrom ).c_str() ) != nullptr;
                 const bool bFromEmpty   = bFromWritten && move._listFrom.empty();
@@ -85,7 +84,7 @@ namespace sw
                         move._postureMask = static_cast<uint8>( move._postureMask | EnumUtil::bit<uint32>( posture ) );
                     }
                 }
-                const string_view breakButtons = node.getAttributeText( "breakButtons" );
+                const string& breakButtons = move._breakButtonsNotation;
                 if ( breakButtons.empty() == false )
                 {
                     InputCommand breakCommand;
@@ -95,7 +94,7 @@ namespace sw
                     }
                     else
                     {
-                        context.addError( "FighterCatalog.MoveUnreadableBreakButtonsOne", "move '%#' has unreadable breakButtons '%#' (one step such as \"1\" or \"1+2\")", pMoveID, breakButtons );
+                        context.addError( "FighterCatalog.MoveUnreadableBreakButtonsOne", "move '%#' has unreadable breakButtons '%#' (one step such as \"1\" or \"1+2\")", pMoveID, breakButtons.c_str() );
                         bValid = false;
                     }
                 }
@@ -203,9 +202,9 @@ namespace sw
                 // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
                 // 캐릭터 하나의 판정은 문맥에 적고 캐릭터를 끝내는 자리에서 낸다.
                 auto [fighter, bValid] = XMLFields::readProperties<FighterDef>( node, context );
-                bValid                 = Internal::readRequiredCommand( _parser, node, "sidestep", context, fighter._sidestepUp ) && bValid;
-                bValid                 = Internal::readRequiredCommand( _parser, node, "sidestepDown", context, fighter._sidestepDown ) && bValid;
-                bValid                 = Internal::readRequiredCommand( _parser, node, "jump", context, fighter._jump ) && bValid;
+                bValid                 = Internal::readRequiredCommand( _parser, node, fighter, fighter._id, fighter._sidestepUpNotation, context, fighter._sidestepUp ) && bValid;
+                bValid                 = Internal::readRequiredCommand( _parser, node, fighter, fighter._id, fighter._sidestepDownNotation, context, fighter._sidestepDown ) && bValid;
+                bValid                 = Internal::readRequiredCommand( _parser, node, fighter, fighter._id, fighter._jumpNotation, context, fighter._jump ) && bValid;
                 if ( bValid == false )
                 {
                     context.addError( "FighterCatalog.FighterIdErrorsNot", "<Fighter id=\"%#\"> has errors - not added", fighter._id.c_str() );

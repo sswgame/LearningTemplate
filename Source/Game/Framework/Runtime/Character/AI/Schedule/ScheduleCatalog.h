@@ -100,6 +100,24 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 원소의 `id` 글만 읽는 칸입니다(항목 읽기가 실패해도 오류 문장에 이름을 적는다). */
+    REFLECT()
+    struct ScheduleElementIDParams
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        string _id{};
+    };
+
+    /** @brief `<Block>` 의 활동 이름만 읽는 칸입니다(로드 실패 판정이 모든 깊이를 다시 본다). */
+    REFLECT()
+    struct ScheduleBlockActivityParams
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        string _activity{};
+    };
+
     /** @brief 일정 블록 하나입니다. 그 시간에 할 활동을 담습니다. */
     REFLECT()
     struct ScheduleBlockDef
@@ -109,12 +127,12 @@ namespace sw
         ScheduleCondition _condition{};
         GameActionCall    _onStart{}; ///< 도착해 활동을 시작할 때 부르는 동작(`onStart="flag.set(open)"`)
         GameActionCall    _onEnd{};   ///< 활동을 끝낼 때 부르는 동작(`onEnd`)
-        // 동작 호출 글(`GameActionCall` 은 반사 형식이 아니다)과 시각 · 밤샘은 카탈로그가 손으로 읽는다. 아래 칸은 그 속성 이름의 선언이다.
-        PROPERTY( HandRead, Name = "onStart" )
+        // 동작 호출 글 · 시각 글은 읽기가 `_onStart` · `_startMinute` 로 옮긴다.
+        PROPERTY( Name = "onStart" )
         string _onStartText{};
-        PROPERTY( HandRead, Name = "onEnd" )
+        PROPERTY( Name = "onEnd" )
         string _onEndText{};
-        PROPERTY( HandRead )
+        PROPERTY()
         bool _bOvernight{ false };
         PROPERTY()
         hashed_string _activity{};
@@ -126,10 +144,12 @@ namespace sw
         hashed_string _appointment{}; ///< `Meet` 가 쓰는 약속. 시간과 장소는 약속의 것을 쓴다
         PROPERTY()
         hashed_string _animation{}; ///< 비면 활동 종류의 기본 애니메이션
-        PROPERTY( HandRead, Name = "start" )
-        int32 _startMinute{ 0 }; ///< `HH:MM` 글이라 손으로 읽는다
-        PROPERTY( HandRead, Name = "end" )
-        int32 _endMinute{ 0 };
+        PROPERTY( Name = "start" )
+        string _startText{}; ///< `HH:MM`
+        PROPERTY( Name = "end" )
+        string _endText{};
+        int32  _startMinute{ 0 }; ///< 읽을 때 `_startText` 에서 만든다
+        int32  _endMinute{ 0 };
         PROPERTY( Name = "every", Min = 1 )
         int32 _wanderMinutes{ 20 }; ///< `Wander` 가 한 위치에 머무는 분
         PROPERTY( Min = 0 )
@@ -231,10 +251,12 @@ namespace sw
         hashed_string         _place{};
         ScheduleCondition     _condition{};
         vector<hashed_string> _listAttendee{}; ///< 읽을 때 채운다(읽은 순서)
-        PROPERTY( HandRead, Name = "start" )
-        int32 _startMinute{ 0 }; ///< `HH:MM` 글이라 손으로 읽는다
-        PROPERTY( HandRead, Name = "end" )
-        int32 _endMinute{ 0 };
+        PROPERTY( Name = "start" )
+        string _startText{}; ///< `HH:MM`
+        PROPERTY( Name = "end" )
+        string _endText{};
+        int32  _startMinute{ 0 }; ///< 읽을 때 `_startText` 에서 만든다
+        int32  _endMinute{ 0 };
         PROPERTY( Name = "wait", Min = 0 )
         int32 _waitMinutes{ 30 }; ///< 시작 뒤 이만큼 기다려도 모두 오지 않으면 그날 약속은 깨진다
         PROPERTY()
