@@ -36,6 +36,8 @@ namespace sw
         {
             static constexpr FormatDesc kStateFormat{ "PLYR" };
             static constexpr float32    kCreativeBreakTime = 0.25f; ///< 창작 모드에서 블록 하나를 부수는 초(마인크래프트의 5 틱)
+            static constexpr int32      kBlueprintRadius   = 2;     ///< 설계도가 뜨는 상자의 옆 반경(5 x 5)
+            static constexpr int32      kBlueprintHeight   = 4;     ///< 겨눈 블록부터 위로 뜨는 칸 수
 
             /** @brief 폰에서 버튼 @p name 의 칸을 찾습니다. 없으면 오류를 적고 @p outResolved 를 false 로 둡니다(true 로 되돌리지는 않는다). */
             static optional<int32> resolveButton( const PawnComponent& pawn, const hashed_string& name, const utf8* pRole, bool& outResolved )
@@ -84,6 +86,7 @@ namespace sw
         , _hotbar{}
         , _target{}
         , _listPendingEdit{}
+        , _blueprint{}
         , _soundQueue{}
         , _restore{}
         , _intentSlots{}
@@ -224,6 +227,7 @@ namespace sw
         // 버튼을 누르고 있으면 간격마다 하나씩 놓습니다. 지나간 시간을 이어서 세므로 놓기 빈도가 프레임 시간에 좌우되지 않습니다(`Countdown::updateRepeat`).
         if ( _placeCooldown.updateRepeat( stepTime, _placeInterval, bPlace ) )
             placeBlock( *pGameMode, *pCatalog );
+        updateBlueprint( *pPawn, *pGameMode );
         if ( _listPendingEdit.empty() == false || _soundQueue.isEmpty() == false )
             scheduleFlush();
     }
@@ -282,6 +286,8 @@ namespace sw
         _intentSlots._sprint       = VoxelPlayerComponentInternal::resolveButton( pawn, _sprintButton, "sprint", bResolved );
         _intentSlots._break        = VoxelPlayerComponentInternal::resolveButton( pawn, _breakButton, "break", bResolved );
         _intentSlots._place        = VoxelPlayerComponentInternal::resolveButton( pawn, _placeButton, "place", bResolved );
+        _intentSlots._copy         = VoxelPlayerComponentInternal::resolveButton( pawn, _copyButton, "copy", bResolved );
+        _intentSlots._paste        = VoxelPlayerComponentInternal::resolveButton( pawn, _pasteButton, "paste", bResolved );
         _intentSlots._hotbarScroll = pawn.findAnalog( _hotbarScrollAnalog );
         if ( _intentSlots._hotbarScroll.has_value() == false )
         {
@@ -407,6 +413,29 @@ namespace sw
         _listPendingEdit.push_back( BlockEdit{ cell, block } );
         _soundQueue.queueEvent( _placeSound );
         ++_placedCount;
+    }
+
+    void VoxelPlayerComponent::updateBlueprint( const PawnComponent& pawn, const VoxelGameModeComponent& gameMode )
+    {
+        // 설계도는 재료를 쓰지 않으므로 창작 모드의 도구다(마인크래프트의 구조 블록 · WorldEdit 와 같은 자리).
+        if ( gv_voxelCreative == 0 || _bHasTarget == SW_FALSE )
+            return;
+        const VoxelWorld& world = gameMode.getWorld();
+        if ( pawn.wasButtonTriggered( _intentSlots._copy ) )
+        {
+            const uint32 copiedCount = _blueprint.capture( world, _target._block, VoxelPlayerComponentInternal::kBlueprintRadius, VoxelPlayerComponentInternal::kBlueprintHeight );
+            SW_LOG_INFO_ID( "VoxelPlayer.BlueprintCopied", "[Voxel] copied %# blocks", copiedCount );
+        }
+        if ( pawn.wasButtonTriggered( _intentSlots._paste ) == false )
+            return;
+        for ( const VoxelBlueprintCell& cell : _blueprint.getCells() )
+        {
+            const VoxelCoord coord = _target._previous + cell._offset;
+            if ( world.isInside( coord._x, coord._y, coord._z ) == false || _body.overlapsBlock( coord ) )
+                continue;
+            _listPendingEdit.push_back( BlockEdit{ coord, cell._block } );
+            ++_placedCount;
+        }
     }
 
     // ------------------------------------------------------------------------------

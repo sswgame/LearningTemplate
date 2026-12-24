@@ -18,6 +18,12 @@
 	<WaitUntil watch="Voxel.FlowingCells" atLeast="1" timeoutFrames="240"/>
 	<Expect watch="Voxel.FlowingCells" atLeast="1"/>
 
+	<!-- 겨눈 땅 둘레를 떠서 다시 붙여넣는다(창작 모드 설계도). -->
+	<Tap slot="Key.C" hold="1"/>
+	<WaitUntil watch="Voxel.BlueprintCells" atLeast="1" timeoutFrames="30"/>
+	<Expect watch="Voxel.BlueprintCells" atLeast="1"/>
+	<Tap slot="Key.V" hold="1"/>
+
 	<Variable name="gv_voxelCreative" value="0"/>
 	<Pass/>
 </Scenario>

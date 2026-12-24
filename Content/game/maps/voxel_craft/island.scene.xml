@@ -55,6 +55,8 @@
 							<item>Sprint</item>
 							<item>Voxel.Break</item>
 							<item>Voxel.Place</item>
+							<item>Voxel.Copy</item>
+							<item>Voxel.Paste</item>
 							<item>Voxel.Slot1</item>
 							<item>Voxel.Slot2</item>
 							<item>Voxel.Slot3</item>
@@ -97,6 +99,8 @@
 					                      _sprintButton="Sprint"
 					                      _breakButton="Voxel.Break"
 					                      _placeButton="Voxel.Place"
+					                      _copyButton="Voxel.Copy"
+					                      _pasteButton="Voxel.Paste"
 					                      _landSound="VoxelLand"
 					                      _breakSound="VoxelBlockBreak"
 					                      _placeSound="VoxelBlockPlace"

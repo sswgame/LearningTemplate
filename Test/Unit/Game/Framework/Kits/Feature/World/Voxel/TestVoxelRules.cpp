@@ -7,6 +7,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlockCatalog.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlueprint.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBody.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelFluid.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelHotbar.h"
@@ -1153,6 +1154,17 @@ SW_TEST_CASE( VoxelFluidTest, LavaHardensNextToWaterAndFallsFirst )
     fluid.notifyEdit( VoxelCoord{ 10, 1, 10 } );
     (void)fluid.step( rig._world );
     SW_EXPECT_EQUAL( rig._stone, rig._world.getBlock( 10, 1, 10 ) );
+}
+
+SW_TEST_CASE( VoxelBlueprintTest, CapturesSolidCellsRelativeToTheAnchor )
+{
+    VoxelFixture rig;
+    SW_REQUIRE_TRUE( rig._world.setBlock( 8, 1, 8, rig._stone ) );
+    SW_REQUIRE_TRUE( rig._world.setBlock( 9, 2, 8, rig._glass ) );
+    VoxelBlueprint blueprint;
+    SW_EXPECT_EQUAL( uint32( 2 ), blueprint.capture( rig._world, VoxelCoord{ 8, 1, 8 }, 2, 4 ) );
+    SW_EXPECT_TRUE( blueprint.getCells()[0]._offset == ( VoxelCoord{ 0, 0, 0 } ) );
+    SW_EXPECT_TRUE( blueprint.getCells()[1]._offset == ( VoxelCoord{ 1, 1, 0 } ) );
 }
 
 SW_TEST_FILE_END()
