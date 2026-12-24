@@ -170,7 +170,18 @@ namespace sw
         const PartyOrder order = static_cast<PartyOrder>( next );
         for ( PartyMember& member : _listMember )
         {
-            member._order = order;
+            member._order   = order;
+            member._bPosted = false;
+        }
+    }
+
+    void PartyComponent::sendTo( const float3& point )
+    {
+        for ( PartyMember& member : _listMember )
+        {
+            member._order   = PartyOrder::Wait;
+            member._bPosted = true;
+            member._post    = point;
         }
     }
 

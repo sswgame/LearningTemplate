@@ -2,11 +2,15 @@
 // 저장 막기 · 장치 밖 씬 이동 비우기), 결과 통로(값 목록 · 디렉터 계약 ③ · 매치 점수 빼기), 넷 세션의 씬 전환 거절(nogpu).
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -536,6 +540,35 @@ SW_TEST_CASE( MinigameTest, AnchorPlacementIsAbsolute )
     SW_EXPECT_EQUAL( 1010.0f, placement->_position._x );
     SW_EXPECT_EQUAL( 2.0f, placement->_position._y );
     SW_EXPECT_EQUAL( 520.0f, placement->_position._z );
+}
+
+/** @brief [MinigameTest] 게임의 미니게임 정의 파일은 팩 매니페스트가 모두 선언한다 — 줄이 없으면 진입 · 허브 입구 · 시나리오가 돌려야 "선언되지 않았다" 로 진다 */
+SW_TEST_CASE( MinigameTest, EveryGameDefinitionFileIsDeclaredInThePack )
+{
+    const AbsolutePath&                                 contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
+    const expected<shared_ptr<const ContentPackList>> packs       = ContentPackList::loadCached( "game" );
+    SW_REQUIRE_TRUE( packs.has_value() );
+    vector<string> listOwner;
+    ( *packs )->collectOwners( MinigameDefinition::kDataKind, listOwner );
+    vector<AbsolutePath> listDeclared;
+    for ( const string& owner : listOwner )
+    {
+        const expected<string> assetID = ( *packs )->resolveKind( MinigameDefinition::kDataKind, owner );
+        SW_REQUIRE_TRUE( assetID.has_value() );
+        listDeclared.push_back( AssetPaths::joinContentPath( contentRoot, *assetID ) );
+        // 런타임이 읽는 길로 읽는다 — 깨진 XML · 모르는 속성 · 소유와 다른 이름도 여기서 진다
+        const SharedAssetRef<MinigameDefinition> pDefinition = SharedAssetCache<MinigameDefinition>::acquire( *assetID );
+        const bool                               bNamed      = pDefinition != nullptr && pDefinition->_name == hashed_string( owner );
+        SW_EXPECT_EQUAL( string(), bNamed ? string() : *assetID );
+    }
+    vector<AbsolutePath> listFile;
+    SW_REQUIRE_TRUE( FileUtil::collectFiles( AssetPaths::joinContentPath( contentRoot, "game" ), ".minigame.xml", listFile, ScanDepth::Recursive ) );
+    SW_REQUIRE_TRUE( listFile.empty() == false ); // 하나도 못 모으면 아래 검사가 빈 채로 지나간다
+    for ( const AbsolutePath& file : listFile )
+    {
+        if ( VectorUtil::contains( listDeclared, file ) == false )
+            SW_EXPECT_EQUAL( string(), string( file.str() ) ); // 선언이 빠진 파일이 실패 글에 보인다
+    }
 }
 
 SW_TEST_FILE_END()

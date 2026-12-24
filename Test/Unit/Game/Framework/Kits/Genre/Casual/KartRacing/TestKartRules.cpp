@@ -160,6 +160,7 @@ namespace
             writer.writeFloat( step );
             writer.writeFloat( finishTime );
             writer.writeVarUint( frameCount );
+            writer.writeVarUint( 0 ); // 부스트 수
             return writer.releaseBytes();
         }
     };
@@ -446,6 +447,103 @@ SW_TEST_CASE( KartTrackTest, SpeedScaleZones )
     const sw::float3 outZone = KartTestUtil::makeOffsetPoint( full, full.getLength() * 0.5f, -3.0f );
     SW_EXPECT_NEAR( 0.75f, full.sampleSurface( inZone._x, inZone._z )._speedScale, kKartTolerance );
     SW_EXPECT_NEAR( 1.0f, full.sampleSurface( outZone._x, outZone._z )._speedScale, kKartTolerance );
+}
+
+/**
+ * @brief [KartTrackTest] 구간 종류는 자리로 찾고, 수중 구간은 낙하 중력을 줄여 같은 점프가 더 오래 뜬다
+ */
+SW_TEST_CASE( KartTrackTest, ZoneKindsAndWaterFall )
+{
+    sw::KartSurfaceZoneDef water;
+    water._from         = 0.4f;
+    water._to           = 0.6f;
+    water._kind         = sw::KartZoneKind::Water;
+    water._gravityScale = 0.35f;
+    sw::KartTrackDef def = KartTestUtil::makeRingDef( 3, {} );
+    def._listSurfaceZone.push_back( water );
+    sw::KartTrack track;
+    SW_REQUIRE_TRUE( track.initialize( def ) );
+    const sw::float3 wet = KartTestUtil::makeOffsetPoint( track, track.getLength() * 0.5f, 0.0f );
+    const sw::float3 dry = KartTestUtil::makeOffsetPoint( track, 0.0f, 0.0f );
+    SW_EXPECT_NOT_NULL( track.findZoneAt( wet, sw::KartZoneKind::Water ) );
+    SW_EXPECT_NULL( track.findZoneAt( wet, sw::KartZoneKind::AntiGravity ) );
+    SW_EXPECT_NULL( track.findZoneAt( dry, sw::KartZoneKind::Water ) );
+    SW_EXPECT_NEAR( 0.35f, track.sampleSurface( wet._x, wet._z )._gravityScale, kKartTolerance );
+    SW_EXPECT_NEAR( 1.0f, track.sampleSurface( dry._x, dry._z )._gravityScale, kKartTolerance );
+
+    const auto countAirSteps = [&track]( const sw::float3& start )
+    {
+        sw::KinematicVehicleMotor motor;
+        motor.setGround( &track );
+        motor.reset( start, 0.0f );
+        sw::KinematicVehicleInput jump;
+        jump._bJumpPressed = SW_TRUE;
+        motor.update( jump, sw::StepSeconds{ 1.0f / 60.0f } );
+        int32 steps = 0;
+        for ( ; steps < 600 && motor.isAirborne(); ++steps )
+        {
+            motor.update( sw::KinematicVehicleInput{}, sw::StepSeconds{ 1.0f / 60.0f } );
+        }
+        return steps;
+    };
+    const int32 drySteps = countAirSteps( dry );
+    SW_EXPECT_TRUE( drySteps > 0 );
+    SW_EXPECT_TRUE( countAirSteps( wet ) > drySteps * 2 );
+}
+
+/**
+ * @brief [KartRaceTest] 반중력 구간에서 맞닿은 두 차는 함께 가속한다(구간 밖이나 떨어져 있으면 아니다)
+ */
+SW_TEST_CASE_F( KartRaceTest, AntiGravityContactBoostsBoth )
+{
+    sw::KartSurfaceZoneDef anti;
+    anti._from      = 0.4f;
+    anti._to        = 0.6f;
+    anti._kind      = sw::KartZoneKind::AntiGravity;
+    anti._spinBoost = sw::Duration::fromSeconds( 1 );
+    sw::KartTrackDef def = KartTestUtil::makeRingDef( 3, {} );
+    def._listSurfaceZone.push_back( anti );
+    open( def, 2 );
+    const sw::float3 outside = KartTestUtil::makeOffsetPoint( _track, _track.getLength() * 0.2f, 0.0f );
+    _race.placeRacer( 0, outside, 0.0f );
+    _race.placeRacer( 1, outside, 0.0f );
+    stepTimes( 2 ); // 첫 걸음은 카운트다운을 끝낸다
+    SW_EXPECT_FALSE( racer( 0 )._motor.isBoosting() );
+    const sw::float3 inside = KartTestUtil::makeOffsetPoint( _track, _track.getLength() * 0.5f, 0.0f );
+    _race.placeRacer( 0, inside, 0.0f );
+    _race.placeRacer( 1, inside, 0.0f );
+    stepTimes( 1 );
+    SW_EXPECT_TRUE( racer( 0 )._motor.isBoosting() );
+    SW_EXPECT_TRUE( racer( 1 )._motor.isBoosting() );
+}
+
+/**
+ * @brief [KartRaceTest] 배틀은 맞을 때마다 풍선을 잃고, 다 잃은 차는 뒤 순위로 빠지며, 혼자 남으면 끝난다
+ */
+SW_TEST_CASE_F( KartRaceTest, BalloonBattleRanksByBalloonsAndEndsWithOneLeft )
+{
+    _settings._balloonCount = 2;
+    _settings._battleTime   = sw::Duration::fromSeconds( 60 );
+    _settings._countdown    = sw::Duration::fromSeconds( 0.01 );
+    open( KartTestUtil::makeRingDef( 3, {} ), 3 );
+    SW_EXPECT_FALSE( _race.setKnockoutPerCut( 1 ) ); // 출발 전이어도 배틀은 탈락 경주가 되지 않는다
+    stepTimes( 2 );
+    sw::KartItemFragment shell;
+    shell._spinTime = sw::Duration::fromSeconds( 1 );
+    SW_EXPECT_EQUAL( 2, racer( 1 )._balloonCount );
+    SW_EXPECT_TRUE( _race.applyHit( 1, 0, sw::hashed_string( "shell" ), shell ) );
+    SW_EXPECT_EQUAL( 1, racer( 1 )._balloonCount );
+    SW_EXPECT_TRUE( _race.applyHit( 1, 0, sw::hashed_string( "shell" ), shell ) );
+    SW_EXPECT_EQUAL( 3, racer( 1 )._finishPlace );
+    SW_EXPECT_TRUE( racer( 1 )._bEliminated == SW_TRUE );
+    SW_EXPECT_EQUAL( 1, _race.getFinishedCount() );
+    SW_EXPECT_FALSE( _race.applyHit( 1, 0, sw::hashed_string( "shell" ), shell ) ); // 빠진 차는 맞지 않는다
+    SW_EXPECT_TRUE( _race.applyHit( 2, 0, sw::hashed_string( "shell" ), shell ) );
+    SW_EXPECT_TRUE( _race.applyHit( 2, 0, sw::hashed_string( "shell" ), shell ) );
+    stepTimes( 1 );
+    SW_EXPECT_EQUAL( sw::MatchPhase::Ended, _race.getPhase() );
+    SW_EXPECT_EQUAL( 1, racer( 0 )._finishPlace );
+    SW_EXPECT_EQUAL( 2, racer( 2 )._finishPlace );
 }
 
 /**
@@ -1262,6 +1360,7 @@ SW_TEST_CASE_F( KartRaceTest, PlacesAndFinishTimeout )
  */
 SW_TEST_CASE_F( KartRaceTest, KnockoutDropsTheLastCarEachLap )
 {
+    _settings._countdown = sw::Duration::fromSeconds( 0.01 ); // 카운트다운이 없으면 `start` 가 바로 출발해 켤 수 없다
     open( KartTestUtil::makeRingDef( 2, {} ), 3 );
     SW_EXPECT_TRUE( _race.setKnockoutPerCut( 1 ) );
     _race.step();
@@ -1286,6 +1385,7 @@ SW_TEST_CASE_F( KartRaceTest, CheckpointKnockoutCutsAtEveryGate )
 {
     sw::KartTrackDef def    = KartTestUtil::makeRingDef( 1, { 0.25f, 0.5f, 0.75f } );
     def._bCheckpointKnockout = true;
+    _settings._countdown     = sw::Duration::fromSeconds( 0.01 );
     open( def, 4 );
     SW_EXPECT_TRUE( _race.setKnockoutPerCut( 1 ) );
     for ( int32 index = 3; index >= 1; --index )
@@ -1891,6 +1991,146 @@ SW_TEST_CASE_F( KartRaceTest, AIDrivingValuesAreRequired )
     SW_REQUIRE_TRUE( _race.addRacer( sw::KinematicVehicleSettings{}, true ) == 0 );
     SW_REQUIRE_TRUE( _race.findRacer( 0 ) != nullptr );
     SW_EXPECT_NEAR( 12.0f, getAISettings( _race.findRacer( 0 )->_ai )._shellRange, kKartTolerance );
+}
+
+SW_TEST_CASE_F( KartRaceTest, ThrottlePressedLateInTheCountdownBoostsTheStart )
+{
+    _settings._countdown   = sw::Duration::fromSeconds( 1 );
+    _settings._startWindow = sw::Duration::fromSeconds( 0.5 );
+    _settings._startBoost  = sw::Duration::fromSeconds( 1 );
+    open( KartTestUtil::makeRingDef( 3, {} ), 2 );
+
+    sw::KartRacerInput press;
+    press._vehicle._throttle = 1.0f;
+    _race.setInput( 0, press ); // 처음부터 누른다: 너무 이르다
+    for ( int32 step = 0; step < 120; ++step )
+    {
+        if ( step == 45 )
+            _race.setInput( 1, press ); // 끝 0.25 초에 누른다
+        (void)_race.update( sw::GameSeconds{ _settings._step } );
+    }
+    SW_EXPECT_EQUAL( 0, _race.findRacer( 0 )->_startBoostCount );
+    SW_EXPECT_EQUAL( 1, _race.findRacer( 1 )->_startBoostCount );
+}
+
+SW_TEST_CASE_F( KartRaceTest, KartBehindAnotherGetsASlipstreamBoost )
+{
+    _settings._slipstreamDistance = 10.0f;
+    _settings._slipstreamTime     = sw::Duration::fromSeconds( 0.5 );
+    _settings._slipstreamBoost    = sw::Duration::fromSeconds( 0.5 );
+    open( KartTestUtil::makeRingDef( 3, {} ), 3 ); // 셋째 차는 첫째 차 바로 뒤 줄이다
+
+    sw::KartRacerInput press;
+    press._vehicle._throttle = 1.0f;
+    for ( int32 step = 0; step < 90; ++step )
+    {
+        for ( int32 racer = 0; racer < 3; ++racer )
+        {
+            _race.setInput( racer, press );
+        }
+        (void)_race.update( sw::GameSeconds{ _settings._step } );
+    }
+    SW_EXPECT_TRUE( _race.findRacer( 2 )->_slipstreamCount >= 1 );
+    SW_EXPECT_EQUAL( 0, _race.findRacer( 0 )->_slipstreamCount );
+}
+
+/**
+ * @brief [KartRaceTest] 결함: 고스트가 입력만 되살려 출발 부스트 · 슬립스트림을 받은 판의 기록이 다른 길로 갔다. 저장했다 읽어도 같은 경로다
+ */
+SW_TEST_CASE_F( KartRaceTest, GhostReplaysStartBoostAndSlipstream )
+{
+    _settings._countdown          = sw::Duration::fromSeconds( 1 );
+    _settings._startWindow        = sw::Duration::fromSeconds( 0.5 );
+    _settings._startBoost         = sw::Duration::fromSeconds( 1 );
+    _settings._slipstreamDistance = 10.0f;
+    _settings._slipstreamTime     = sw::Duration::fromSeconds( 0.5 );
+    _settings._slipstreamBoost    = sw::Duration::fromSeconds( 0.5 );
+    SW_REQUIRE_TRUE( _track.initialize( KartTestUtil::makeRingDef( 3, {} ) ) );
+    initializeRace( _race, _settings );
+    for ( int32 index = 0; index < 3; ++index )
+    {
+        SW_REQUIRE_TRUE( _race.addRacer( sw::KinematicVehicleSettings{}, false ) == index );
+    }
+    sw::KartGhost ghost;
+    _race.startGhostRecording( 2, ghost ); // 셋째 차는 첫째 차 바로 뒤 줄이다
+    _race.start();
+
+    sw::KartRacerInput press;
+    press._vehicle._throttle = 1.0f;
+    for ( int32 step = 0; step < 240; ++step )
+    {
+        if ( step >= 45 )
+        {
+            _race.setInput( 0, press );
+            _race.setInput( 2, press );
+        }
+        (void)_race.update( sw::GameSeconds{ _settings._step } );
+    }
+    SW_REQUIRE_EQUAL( 1, _race.findRacer( 2 )->_startBoostCount );
+    SW_REQUIRE_TRUE( _race.findRacer( 2 )->_slipstreamCount >= 1 );
+    SW_EXPECT_TRUE( ghost.getBoostList().size() >= 2 );
+
+    sw::vector<uint8> bytes;
+    SW_REQUIRE_TRUE( ghost.serialize( bytes ) );
+    sw::KartGhost restored;
+    SW_REQUIRE_TRUE( restored.deserialize( bytes.data(), static_cast<int32>( bytes.size() ) ) );
+    SW_EXPECT_TRUE( restored.getBoostList().size() == ghost.getBoostList().size() );
+
+    sw::KartGhostPlayer player;
+    player.initialize( restored, sw::KinematicVehicleSettings{}, _track );
+    while ( player.step() )
+    {
+    }
+    SW_EXPECT_NEAR( _race.findRacer( 2 )->_motor.getPosition()._x, player.getMotor().getPosition()._x, kKartTolerance );
+    SW_EXPECT_NEAR( _race.findRacer( 2 )->_motor.getPosition()._z, player.getMotor().getPosition()._z, kKartTolerance );
+}
+
+SW_TEST_CASE_F( KartRaceTest, CoinsRaiseTopSpeedAndTheGhostReplaysThem )
+{
+    sw::KartTrackDef def = KartTestUtil::makeRingDef( 3, {} );
+    sw::KartCoinDef  coin;
+    coin._at = 0.02f;
+    def._listCoin.push_back( coin );
+    def._coinReach = 30.0f;
+    SW_REQUIRE_TRUE( _track.initialize( def ) );
+    initializeRace( _race, _settings );
+    SW_REQUIRE_TRUE( _race.addRacer( sw::KinematicVehicleSettings{}, false ) == 0 );
+    sw::KartGhost ghost;
+    _race.startGhostRecording( 0, ghost );
+    _race.start();
+    for ( int32 step = 0; step < 300; ++step )
+    {
+        sw::KartRacerInput input;
+        input._vehicle._throttle = 1.0f;
+        _race.setInput( 0, input );
+        _race.step();
+    }
+    SW_EXPECT_EQUAL( 1, racer( 0 )._coinCount );
+    SW_EXPECT_TRUE( racer( 0 )._coinScale > 1.0f );
+
+    sw::KartGhostPlayer player;
+    player.initialize( ghost, sw::KinematicVehicleSettings{}, _track );
+    while ( player.step() )
+    {
+    }
+    SW_EXPECT_NEAR( racer( 0 )._motor.getPosition()._x, player.getMotor().getPosition()._x, kKartTolerance );
+    SW_EXPECT_NEAR( racer( 0 )._motor.getPosition()._z, player.getMotor().getPosition()._z, kKartTolerance );
+}
+
+SW_TEST_CASE_F( KartRaceTest, HoldingGuardSpendsTheTrailingItemInsteadOfSpinning )
+{
+    open( KartTestUtil::makeRingDef( 3, {} ), 1 );
+    sw::KartRacerInput guard;
+    guard._bGuardItem = SW_TRUE;
+    _race.giveItem( 0, "banana" );
+    _race.setInput( 0, guard );
+
+    sw::KartItemFragment hit;
+    hit._spinTime = sw::Duration::fromSeconds( 1 );
+    SW_EXPECT_FALSE( _race.applyHit( 0, -1, {}, hit ) );
+    SW_EXPECT_TRUE( racer( 0 )._itemID.empty() );
+    SW_EXPECT_EQUAL( 1, racer( 0 )._guardCount );
+    SW_EXPECT_TRUE( _race.applyHit( 0, -1, {}, hit ) ); // 끌던 것이 없으면 맞는다
 }
 
 SW_TEST_FILE_END()

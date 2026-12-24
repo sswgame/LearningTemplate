@@ -65,7 +65,7 @@ namespace sw
         _timer.reset();
         LaneCommand bot;
         bot._kind  = LaneCommandKind::SetBot;
-        bot._value = _bPlayerBot != 0 || isAutoPlayOn() ? 1 : 0;
+        bot._value = isAutoPlayOn( _bPlayerBot != 0 ) ? 1 : 0;
         return _match.submit( bot );
     }
 
