@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureRelicState.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -95,22 +96,12 @@ namespace sw
 
     const AdventurePropState* AdventureRelicState::findProp( const hashed_string& id ) const
     {
-        for ( const AdventurePropState& prop : _listProp )
-        {
-            if ( prop._id == id )
-                return &prop;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&AdventurePropState::_id>( _listProp, id );
     }
 
     AdventurePropState* AdventureRelicState::findMutableProp( const hashed_string& id )
     {
-        for ( AdventurePropState& prop : _listProp )
-        {
-            if ( prop._id == id )
-                return &prop;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&AdventurePropState::_id>( _listProp, id );
     }
 
     void AdventureRelicState::removeProp( AdventurePropState& prop )

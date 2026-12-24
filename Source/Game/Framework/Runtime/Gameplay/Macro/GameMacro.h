@@ -118,14 +118,13 @@ namespace sw
         [[nodiscard]] bool moveStep( int32 index, int32 direction );
         /** @brief 지연을 @p delta 만큼 바꿉니다. 정책의 지연 하한 아래로는 내려가지 않습니다. */
         [[nodiscard]] bool adjustDelay( int32 index, float32 deltaSeconds, const GameMacroPolicy& policy );
+        /** @brief @p index 번째 단계가 있으면 true 입니다. */
+        bool hasStep( int32 index ) const { return 0 <= index && index < static_cast<int32>( _listStep.size() ); }
 
         /** @brief 저장 · 공유용 한 줄 글입니다(공백 없음). */
         string toText() const;
         /** @brief `toText` 의 글을 읽습니다. 모르는 키 · 틀린 값이 있으면 빈 값입니다(바깥 입력). */
         [[nodiscard]] static optional<GameMacro> fromText( string_view text );
-
-    private:
-        bool hasStep( int32 index ) const { return 0 <= index && index < static_cast<int32>( _listStep.size() ); }
     };
 
     /** @struct GameMacroRunner @brief 매크로 하나의 실행 위치입니다. 한 번 `advance` 에 행동은 하나까지입니다. */

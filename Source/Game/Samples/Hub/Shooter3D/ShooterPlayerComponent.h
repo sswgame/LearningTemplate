@@ -380,6 +380,12 @@ namespace sw
         void strikeProp( GameObjectManager& manager, uint64 objectID, float32 damage ) const;
         /** @brief 불 지대의 적에게 피해를 줍니다. */
         void burnFireZone( GameObjectManager& manager );
+        /** @brief 투척물 @p kind 의 탄 정의입니다. 종류가 범위 밖이거나, 목록이 네 종류가 아니거나, 카탈로그에 없으면 nullptr 입니다. */
+        const ProjectileDef* findThrowableDef( int32 kind ) const;
+        /** @brief 투척물을 판 시작 수량으로 채웁니다(투척물 목록이 비면 0). */
+        void refillThrows();
+        /** @brief 세운 투척물 프리팹을 모두 걷습니다. */
+        void destroyThrownObjects();
         /** @brief @p from ~ @p to 로 날아간 @p weapon 의 탄이 스친 산 적을 제압합니다. */
         void suppressEnemies( GameObjectManager& manager, const float3& from, const float3& to, const WeaponDef& weapon );
         /** @brief 투척물 프리팹(섬광탄 · 연막)을 @p position 에 세웁니다. 판이 다시 시작하면 걷습니다. */

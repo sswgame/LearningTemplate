@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentAgeProfile.h"
 
+#include "Core/Base/CharUtil.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -29,8 +30,7 @@ namespace sw
                     return false;
                 for ( const utf8 c : pin )
                 {
-                    const bool bDigit = '0' <= c && c <= '9';
-                    if ( bDigit == false )
+                    if ( CharUtil::isDigit( c ) == false )
                         return false;
                 }
                 return true;

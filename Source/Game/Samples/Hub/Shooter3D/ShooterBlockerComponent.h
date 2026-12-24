@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/World/Object/Component/Component.h"
@@ -52,8 +53,8 @@ namespace sw
             if ( getTop() < minTop )
                 return false;
             const float3  local    = toBoxSpace( feet );
-            const float32 outsideX = ( local._x < 0.0f ? -local._x : local._x ) - _halfSize._x;
-            const float32 outsideZ = ( local._z < 0.0f ? -local._z : local._z ) - _halfSize._z;
+            const float32 outsideX = MathUtil::abs( local._x ) - _halfSize._x;
+            const float32 outsideZ = MathUtil::abs( local._z ) - _halfSize._z;
             const bool    bNearX   = 0.0f < outsideX && outsideX <= reach;
             const bool    bNearZ   = 0.0f < outsideZ && outsideZ <= reach;
             const bool    bFaceX   = bNearX && outsideZ <= 0.0f;

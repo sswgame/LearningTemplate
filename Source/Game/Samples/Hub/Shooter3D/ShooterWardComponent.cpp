@@ -41,13 +41,6 @@ namespace sw
             static constexpr int32   kHarvestCharge     = 2;      ///< 거두면 한도 위로 더 받는 기력
             static constexpr int32   kPowerCount        = static_cast<int32>( ShooterWardPower::Ice ) + 1;
 
-            /** @brief 높이를 뺀 두 점의 거리(m)입니다. */
-            static float32 computeGroundDistance( const float3& left, const float3& right )
-            {
-                const float3 delta = left - right;
-                return float3{ delta._x, 0.0f, delta._z }.getLength();
-            }
-
             static SceneComponent* findScene( GameObjectManager& manager, GameObjectHandle handle )
             {
                 GameObject* pObject = manager.resolveGameObject( handle );
@@ -150,7 +143,7 @@ namespace sw
         SceneComponent*    pAlly    = pManager != nullptr ? Internal::findScene( *pManager, _ally ) : nullptr;
         if ( pAlly == nullptr )
             return;
-        const float32 distance = Internal::computeGroundDistance( eye, pAlly->getWorldPosition() );
+        const float32 distance = float3::getHorizontalDistance( eye, pAlly->getWorldPosition() );
         if ( _allyHealth.isDowned() )
         {
             if ( _command._bUseHeld && distance <= _reach )
@@ -171,7 +164,7 @@ namespace sw
         SceneComponent*    pTerminal = pManager != nullptr ? Internal::findScene( *pManager, _terminal ) : nullptr;
         if ( pTerminal == nullptr )
             return;
-        const bool bNear       = Internal::computeGroundDistance( eye, pTerminal->getWorldPosition() ) <= _reach;
+        const bool bNear       = float3::getHorizontalDistance( eye, pTerminal->getWorldPosition() ) <= _reach;
         const bool bRunning    = _hack.getState() == ShooterHackState::Running;
         const bool bReviving   = _allyHealth.isDowned() && _allyHealth.isReviving();
         const bool bSelectDial = bNear && bRunning;
@@ -231,10 +224,10 @@ namespace sw
             ElementStatusComponent* pStatus   = pObject != nullptr ? pObject->getComponent<ElementStatusComponent>() : nullptr;
             const SceneComponent*   pScene    = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
             const bool              bNoTarget = pStatus == nullptr || pScene == nullptr;
-            if ( bNoTarget || Internal::computeGroundDistance( eye, pScene->getWorldPosition() ) > _castRange )
+            if ( bNoTarget || float3::getHorizontalDistance( eye, pScene->getWorldPosition() ) > _castRange )
                 continue;
             (void)pStatus->applyStimulus( stimulus ); // 바뀌지 않아도(이미 타는 상자) 아래 반응은 본다
-            const bool bNearGuardian = pGuardian != nullptr && Internal::computeGroundDistance( pScene->getWorldPosition(), pGuardian->getWorldPosition() ) <= _reactionRadius;
+            const bool bNearGuardian = pGuardian != nullptr && float3::getHorizontalDistance( pScene->getWorldPosition(), pGuardian->getWorldPosition() ) <= _reactionRadius;
             if ( bNearGuardian == false )
                 continue;
             const bool bElectric = _power == ShooterWardPower::Electric && pStatus->hasStatus( s_charged );
@@ -275,7 +268,7 @@ namespace sw
         SceneComponent*    pGuardian = pManager != nullptr ? Internal::findScene( *pManager, _guardian ) : nullptr;
         if ( pGuardian == nullptr || _guardianHealth.isAlive() == false )
             return;
-        const float32 distance = Internal::computeGroundDistance( eye, pGuardian->getWorldPosition() );
+        const float32 distance = float3::getHorizontalDistance( eye, pGuardian->getWorldPosition() );
         const float32 ratio    = _guardianHealth.getHealth() / _guardianHealth.getSettings()._maxHealth;
         if ( _finisher.canFinish( ratio, _guardianHealth.isPoiseBroken(), distance ) == false )
             return;
@@ -292,7 +285,7 @@ namespace sw
             return;
         GameObjectManager*    pManager = findMutableManager();
         const SceneComponent* pChild   = pManager != nullptr ? Internal::findScene( *pManager, _child ) : nullptr;
-        if ( pChild == nullptr || Internal::computeGroundDistance( player.getEyePosition(), pChild->getWorldPosition() ) > _reach )
+        if ( pChild == nullptr || float3::getHorizontalDistance( player.getEyePosition(), pChild->getWorldPosition() ) > _reach )
             return;
         if ( _command._bHarvest )
         {
@@ -316,10 +309,10 @@ namespace sw
         _guardianHealth.update( GameSeconds{ _step } );
         (void)_guardianCooldown.update( GameSeconds{ _step } );
         const float3  eye      = player.getEyePosition();
-        const float32 distance = Internal::computeGroundDistance( eye, pGuardian->getWorldPosition() );
+        const float32 distance = float3::getHorizontalDistance( eye, pGuardian->getWorldPosition() );
         const float32 ratio    = _guardianHealth.getHealth() / _guardianHealth.getSettings()._maxHealth;
         _bFinisherReady        = _finisher.canFinish( ratio, _guardianHealth.isPoiseBroken(), distance );
-        if ( ShooterWardRules::shouldTurnHostile( Internal::computeGroundDistance( eye, pChild->getWorldPosition() ), _aggroRadius, player.isFlashlightOut() ) )
+        if ( ShooterWardRules::shouldTurnHostile( float3::getHorizontalDistance( eye, pChild->getWorldPosition() ), _aggroRadius, player.isFlashlightOut() ) )
             _bHostile = SW_TRUE;
         if ( _guardianHealth.isPoiseBroken() )
             return;
