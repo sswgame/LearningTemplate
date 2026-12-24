@@ -76,6 +76,7 @@ namespace sw
         , _offers{}
         , _shopProvider{}
         , _friends{}
+        , _guildModel{}
         , _listTradeReplyScratch{}
         , _listTradeUpdateScratch{}
         , _listNewMailScratch{}
@@ -671,7 +672,7 @@ namespace sw
     {
         const int32 parcel = _parcelSentCount + _parcelClaimedCount + _parcelReturnedCount + _parcelRefusedCount;
         const int32 other  = _stashDoneCount + _stashRefusedCount + _mailListCount;
-        return static_cast<uint64>( parcel ) + static_cast<uint64>( other );
+        return static_cast<uint64>( parcel ) + static_cast<uint64>( other ) + _guildModel.getRevision();
     }
 
     void HubOnlineFlow::requestClaimAll( OnlineSessionSubsystem& session )

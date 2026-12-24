@@ -1,0 +1,150 @@
+#include "pch.h"
+
+#include "Game/Samples/Hub/Online/HubGuildModel.h"
+
+#include "Core/Log/Logger.h"
+
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+
+namespace sw
+{
+    HubGuildModel::HubGuildModel()
+        : _browse{}
+        , _guild{}
+        , _activity{}
+        , _listApplication{}
+        , _listStorage{}
+        , _revision{ 0 }
+        , _doneCount{ 0 }
+        , _refusedCount{ 0 }
+    {
+    }
+
+    void HubGuildModel::refresh( OnlineSessionSubsystem& session )
+    {
+        using Reply = OnlineReplyDelegate<SocialMethod::GuildBrowse>;
+        (void)session.get<SocialClient>().call<SocialMethod::GuildBrowse>( OnlineNoBody{}, SW_DELEGATE_METHOD( Reply, &HubGuildModel::onBrowse, this ) );
+    }
+
+    int64 HubGuildModel::getStorageAmount() const
+    {
+        int64 amount = 0;
+        for ( const GuildStorageItem& item : _listStorage )
+        {
+            amount += item._amount;
+        }
+        return amount;
+    }
+
+    int32 HubGuildModel::countOwnedBases() const
+    {
+        int32 count = 0;
+        for ( const GuildBaseView& base : _activity._listBase )
+        {
+            if ( _browse._myGuildID != 0 && base._ownerGuildID == _browse._myGuildID )
+                ++count;
+        }
+        return count;
+    }
+
+    int32 HubGuildModel::countActiveBuffs() const
+    {
+        int32 count = 0;
+        for ( const GuildBuffView& buff : _activity._listBuff )
+        {
+            if ( buff._activeUntil.count() != 0 )
+                ++count;
+        }
+        return count;
+    }
+
+    int32 HubGuildModel::countWars() const
+    {
+        int32 count = 0;
+        for ( const GuildBaseView& base : _activity._listBase )
+        {
+            const bool bMine = base._ownerGuildID == _browse._myGuildID || base._attackerGuildID == _browse._myGuildID;
+            if ( base._attackerGuildID != 0 && bMine )
+                ++count;
+        }
+        return count;
+    }
+
+    template <typename TReply>
+    void HubGuildModel::onAction( const OnlineResult<TReply>& result )
+    {
+        ++_revision;
+        if ( result.isOk() )
+        {
+            ++_doneCount;
+        }
+        else
+        {
+            ++_refusedCount;
+            SW_LOG_INFO_ID( "Hub.OnlineGuildRefused", "[Hub] guild request refused (error %#, result %#)", result._errorCode, static_cast<int32>( result._reply._result ) );
+        }
+        OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+        if ( pSession != nullptr )
+            refresh( *pSession );
+    }
+
+    void HubGuildModel::onBrowse( const OnlineResult<GuildBrowseReply>& result )
+    {
+        ++_revision;
+        if ( result.isOk() == false )
+            return;
+        _browse                                = result._reply._browse;
+        OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+        if ( _browse._myGuildID == 0 || pSession == nullptr )
+        {
+            _guild    = GuildInfo{};
+            _activity = GuildActivityInfo{};
+            _listApplication.clear();
+            _listStorage.clear();
+            return;
+        }
+        using GetReply          = OnlineReplyDelegate<SocialMethod::GuildGet>;
+        using ActivityReply     = OnlineReplyDelegate<SocialMethod::GuildActivity>;
+        using ApplicationsReply = OnlineReplyDelegate<SocialMethod::GuildApplications>;
+        using StorageReply      = OnlineReplyDelegate<SocialMethod::GuildStorage>;
+        SocialClient& social    = pSession->get<SocialClient>();
+        (void)social.call<SocialMethod::GuildGet>( OnlineNoBody{}, SW_DELEGATE_METHOD( GetReply, &HubGuildModel::onGuild, this ) );
+        (void)social.call<SocialMethod::GuildActivity>( OnlineNoBody{}, SW_DELEGATE_METHOD( ActivityReply, &HubGuildModel::onActivity, this ) );
+        (void)social.call<SocialMethod::GuildApplications>( OnlineNoBody{}, SW_DELEGATE_METHOD( ApplicationsReply, &HubGuildModel::onApplications, this ) );
+        (void)social.call<SocialMethod::GuildStorage>( GuildStoragePageRequest{}, SW_DELEGATE_METHOD( StorageReply, &HubGuildModel::onStorage, this ) );
+    }
+
+    void HubGuildModel::onGuild( const OnlineResult<GuildInfoReply>& result )
+    {
+        ++_revision;
+        if ( result.isOk() )
+            _guild = result._reply._guild;
+    }
+
+    void HubGuildModel::onActivity( const OnlineResult<GuildActivityReply>& result )
+    {
+        ++_revision;
+        if ( result.isOk() )
+            _activity = result._reply._activity;
+    }
+
+    void HubGuildModel::onApplications( const OnlineResult<GuildApplicationsReply>& result )
+    {
+        ++_revision;
+        // 임원이 아니면 NotAllowed 다 — 보일 신청이 없다
+        _listApplication = result.isOk() ? result._reply._listApplication : vector<GuildApplication>{};
+    }
+
+    void HubGuildModel::onStorage( const OnlineResult<GuildStorageReply>& result )
+    {
+        ++_revision;
+        if ( result.isOk() )
+            _listStorage = result._reply._listStorage;
+    }
+
+    // `send` 가 부르는 답 형식이다
+    template void HubGuildModel::onAction<GuildInfoReply>( const OnlineResult<GuildInfoReply>& result );
+    template void HubGuildModel::onAction<SocialResultReply>( const OnlineResult<SocialResultReply>& result );
+    template void HubGuildModel::onAction<GuildStorageReply>( const OnlineResult<GuildStorageReply>& result );
+    template void HubGuildModel::onAction<GuildActivityReply>( const OnlineResult<GuildActivityReply>& result );
+} // namespace sw

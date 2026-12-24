@@ -31,6 +31,7 @@
 #include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeClient.h"
 #include "Game/Framework/Runtime/Base/Minigame/IMinigameMatchmaking.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolClient.h"
+#include "Game/Samples/Hub/Online/HubGuildModel.h"
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/NetConnectionState.h"
@@ -77,6 +78,9 @@ namespace sw
         [[nodiscard]] bool isLocalPlayer( const GameObject& activator ) const override;
 
         // 허브 사람들 — 친구(소셜 키트)와 거래(거래 키트). 개발 명령은 `Dev/OnlinePeopleWatches.cpp` 다.
+        /** @brief 길드 창의 모델입니다(`HubOnlineCounterComponent` 의 `Guild` 창구가 씁니다). */
+        HubGuildModel&       getGuildModel() { return _guildModel; }
+        const HubGuildModel& getGuildModel() const { return _guildModel; }
         /** @brief 친구 목록 모델입니다 — 게임이 게임 범위에 걸어 친구 화면(`social.friendlist`)이 빌린다. 세션의 친구 클라이언트가 서면 `update` 가 붙인다. */
         FriendList&       getFriends() { return _friends; }
         const FriendList& getFriends() const { return _friends; }
@@ -207,6 +211,7 @@ namespace sw
         shared_ptr<const OfferCatalog>          _offers;       ///< 상점 상품(처음 상점을 열 때 읽는다)
         unique_ptr<EconomyShopPurchaseProvider> _shopProvider; ///< 상점 화면의 온라인 공급자(`findShopProvider`)
         FriendList                              _friends;      ///< 친구 목록 모델(`update` 가 친구 클라이언트에 붙인다)
+        HubGuildModel                           _guildModel;   ///< 길드 창의 모델
         vector<TradeClientReply>                _listTradeReplyScratch;
         vector<TradeClientUpdate>               _listTradeUpdateScratch;
         vector<MailboxNewMail>                  _listNewMailScratch;

@@ -1,0 +1,75 @@
+/**
+ * @file HubGuildModel.h
+ * @brief Hub 길드 창의 모델입니다. 친구 키트 클라이언트로 길드 요청을 내고 마지막 답을 듭니다.
+ * @details 값은 모두 서버가 답한 것입니다. 행동의 답이 오면 `refresh` 를 다시 불러 찾기 · 길드 · 활동 · 창고 · 신청을 맞춥니다.
+ */
+#pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
+
+#include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialClient.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.h"
+
+namespace sw
+{
+    /** @brief 길드 창의 모델입니다. 게임 스레드에서 씁니다. `HubOnlineFlow` 가 듭니다. */
+    class HubGuildModel final
+    {
+    public:
+        HubGuildModel();
+
+        /** @brief 내 길드를 다시 읽습니다. 길드가 없으면 공개 길드와 초대만 남습니다. */
+        void refresh( OnlineSessionSubsystem& session );
+        /** @brief 길드를 바꾸는 요청 하나를 보냅니다. 답이 오면 성공 · 거절을 세고 `refresh` 합니다. */
+        template <typename TMethod>
+        void send( OnlineSessionSubsystem& session, const typename TMethod::Request& request )
+        {
+            using Reply = OnlineReplyDelegate<TMethod>;
+            (void)session.get<SocialClient>().call<TMethod>( request, SW_DELEGATE_METHOD( Reply, &HubGuildModel::onAction<typename TMethod::Reply>, this ) );
+        }
+
+        const GuildBrowseInfo&          getBrowse() const { return _browse; }
+        const GuildInfo&                getGuild() const { return _guild; }
+        const GuildActivityInfo&        getActivity() const { return _activity; }
+        const vector<GuildApplication>& getApplications() const { return _listApplication; }
+        const vector<GuildStorageItem>& getStorage() const { return _listStorage; }
+
+        uint64 getGuildID() const { return _browse._myGuildID; }
+        int32  getMemberCount() const { return _guild._memberCount; }
+        int32  getApplicationCount() const { return static_cast<int32>( _listApplication.size() ); }
+        int64  getFunds() const { return _activity._funds; }
+        /** @brief 길드 창고에 든 양의 합입니다. */
+        int64 getStorageAmount() const;
+        /** @brief 내 길드가 가진 거점 수입니다. */
+        int32 countOwnedBases() const;
+        /** @brief 켜져 있는 길드 버프 수입니다. */
+        int32 countActiveBuffs() const;
+        /** @brief 내 길드가 끼인 전쟁 수입니다. */
+        int32 countWars() const;
+        /** @brief 서버가 적용한 행동 수입니다. */
+        int32 getDoneCount() const { return _doneCount; }
+        /** @brief 서버가 거절한 행동 수입니다. */
+        int32 getRefusedCount() const { return _refusedCount; }
+        /** @brief 답을 받을 때마다 커지는 수입니다. 화면이 다시 그릴지 판단합니다. */
+        uint64 getRevision() const { return _revision; }
+
+    private:
+        template <typename TReply>
+        void onAction( const OnlineResult<TReply>& result );
+        void onBrowse( const OnlineResult<GuildBrowseReply>& result );
+        void onGuild( const OnlineResult<GuildInfoReply>& result );
+        void onActivity( const OnlineResult<GuildActivityReply>& result );
+        void onApplications( const OnlineResult<GuildApplicationsReply>& result );
+        void onStorage( const OnlineResult<GuildStorageReply>& result );
+
+    private:
+        GuildBrowseInfo          _browse;
+        GuildInfo                _guild;
+        GuildActivityInfo        _activity;
+        vector<GuildApplication> _listApplication;
+        vector<GuildStorageItem> _listStorage;
+        uint64                   _revision;
+        int32                    _doneCount;
+        int32                    _refusedCount;
+    };
+} // namespace sw
