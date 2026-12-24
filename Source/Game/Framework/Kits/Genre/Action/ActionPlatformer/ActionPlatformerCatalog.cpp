@@ -164,6 +164,14 @@ namespace sw
             context.addError( "ActionPlatformerCatalog.PatternIdNoState", "<Pattern id=\"%#\"> has no <State>", pattern._id.c_str() );
             bValid = false;
         }
+        bValid = GameDataXML::readChildrenInto( node, "Phase", context, pattern._listPhase ) && bValid;
+        for ( size_t index = 1; index < pattern._listPhase.size(); ++index )
+        {
+            if ( pattern._listPhase[index]._below < pattern._listPhase[index - 1]._below )
+                continue;
+            context.addError( "ActionPlatformerCatalog.PhaseOrder", "<Pattern id=\"%#\"> lists <Phase> out of order (below must go down)", pattern._id.c_str() );
+            bValid = false;
+        }
         // 같은 id 의 상태는 뒤의 것에 영영 가지 못한다.
         const ActionPatternStateDef* pDuplicateState = VectorUtil::findDuplicateBy<&ActionPatternStateDef::_id>( pattern._listState );
         if ( pDuplicateState != nullptr )

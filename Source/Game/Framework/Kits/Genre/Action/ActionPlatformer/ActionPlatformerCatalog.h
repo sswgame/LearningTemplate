@@ -199,6 +199,21 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 보스 패턴의 단계 하나(`<Phase below="0.5" start="rage"/>`)입니다. 남은 체력 비율이 `below` 이하로 내려가면 `start` 상태로 갑니다. */
+    REFLECT()
+    struct ActionPatternPhaseDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _start{};
+        PROPERTY( Required, Min = 0.0, Max = 1.0 )
+        float32 _below{ 0.5f };
+    };
+} // namespace sw
+
+namespace sw
+{
     /** @brief 적 패턴 하나입니다. 상태 목록과 시작 상태를 가집니다. */
     REFLECT()
     struct SW_KIT_API ActionPatternDef
@@ -210,6 +225,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string                 _start{}; ///< 상태 목록에 있는 id 여야 한다(참조 표가 본다)
         vector<ActionPatternStateDef> _listState{};
+        vector<ActionPatternPhaseDef> _listPhase{}; ///< 자식 `<Phase>`, `below` 가 큰 것부터 적는다
 
         /** @brief 상태 인덱스를 반환합니다. 없으면 −1 입니다. */
         [[nodiscard]] optional<int32> findStateIndex( const hashed_string& stateID ) const;

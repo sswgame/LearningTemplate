@@ -200,8 +200,9 @@ namespace sw
                 return false;
             }
             ActionPlatformerEnemy enemy{ std::move( brain ) };
-            enemy._position = placement._position;
-            enemy._health   = placement._health;
+            enemy._position  = placement._position;
+            enemy._health    = placement._health;
+            enemy._maxHealth = placement._health;
             _listEnemy.push_back( std::move( enemy ) );
         }
         return true;
@@ -381,7 +382,11 @@ namespace sw
         (void)DepletingValue::take( enemy._health, damage );
         if ( enemy._health > 0 )
         {
-            (void)enemy._brain.notifyHit(); // 맞은 상태가 없는 패턴은 그대로 걷는다
+            // 보스 단계에 들어선 맞음은 경직보다 단계가 먼저다.
+            if ( enemy._brain.enterPhase( DepletingValue::ratio( enemy._health, enemy._maxHealth ) ) )
+                SW_LOG_INFO_ID( "ActionPlatformer.BossPhase", "[ActionPlatformer] enemy entered phase %#", enemy._brain.getPhaseCount() );
+            else
+                (void)enemy._brain.notifyHit(); // 맞은 상태가 없는 패턴은 그대로 걷는다
             return;
         }
         enemy._bAlive = SW_FALSE;

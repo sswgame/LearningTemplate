@@ -99,6 +99,7 @@ namespace sw
         ActionEnemyBrain _brain;
         float2           _position{ 0.0f, 0.0f };
         int32            _health{ 1 };
+        int32            _maxHealth{ 1 };
         uint8            _bAlive{ SW_TRUE };
         float32          _throwSpeed{ 0.0f }; ///< 던져져 나는 가로 속도(0 이면 던져지지 않았다)
         float32          _throwLeft{ 0.0f };  ///< 떨어지기까지 남은 비행 거리
