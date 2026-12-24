@@ -262,8 +262,8 @@
 		<entry key="settings.privacy.crashReports.send" text="自動で送信" sourceHash="9fa9bb8c8057dbfa" />
 		<entry key="settings.privacy.microphone" text="マイク入力" sourceHash="19064f90163a0779" />
 		<entry key="settings.privacy.microphone.description"
-		       text="ゲームが息の入力を聞き取ることを許可します。音声は保存も送信もしません。"
-		       sourceHash="e6132d74a29d15ef" />
+		       text="ゲームがマイクを息の入力とボイスチャットに使うことを許可します。ボイスチャットは他のプレイヤーに送信され、保存しません。"
+		       sourceHash="9f68b8f1292e89ba" />
 		<entry key="settings.privacy.telemetry" text="使用状況データを共有" sourceHash="35369209785d4d0d" />
 		<entry key="settings.privacy.telemetry.description"
 		       text="ゲームの改善に役立てるため、利用データを送信します。"

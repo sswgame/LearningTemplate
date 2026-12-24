@@ -1,0 +1,125 @@
+#include "pch.h"
+
+#include "Game/Framework/Client/View/VoicePlayback.h"
+
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
+
+#include "Engine/Audio/AudioClipData.h"
+#include "Engine/Audio/AudioEngine.h"
+#include "Engine/Audio/AudioMath.h"
+#include "Engine/Audio/AudioSubsystem.h"
+#include "Engine/Base/EngineSubsystems.h"
+
+#include "Game/Framework/Runtime/Base/Network/VoiceCodec.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct VoicePlaybackInternal
+        {
+            static constexpr uint32   kClipSamples = SeatSessionMessage::kVoiceBlockSamples * 2; ///< 100 ms
+            static constexpr uint32   kFadeSamples = SeatSessionMessage::kVoiceSampleRate / 200; ///< 5 ms
+            static constexpr uint32   kSlotCount   = 4;                                          ///< 자리마다 돌려 쓰는 클립 수
+            static constexpr float32  kFullScale   = 32768.0f;
+            static constexpr Duration kFlushDelay  = Duration::fromMilliseconds( 150 ); ///< 이만큼 더 오지 않으면 자투리를 낸다
+
+            /** @brief 쓸 수 있는 오디오 서브시스템입니다. 장치가 없는 프로세스(전용 서버)면 nullptr 입니다. */
+            static AudioSubsystem* findAudio()
+            {
+                AudioSubsystem* pAudio = engine::findSubsystem<AudioSubsystem>();
+                return pAudio != nullptr && pAudio->isInitialized() ? pAudio : nullptr;
+            }
+        };
+    } // namespace
+
+    VoicePlayback::VoicePlayback()
+        : _listStream{}
+        , _listClipPath{}
+    {
+    }
+
+    VoicePlayback::~VoicePlayback()
+    {
+        release();
+    }
+
+    void VoicePlayback::push( const SeatVoiceBlock& block )
+    {
+        Stream* pStream = VectorUtil::findBy<&Stream::_seat>( _listStream, block._seat );
+        if ( pStream == nullptr )
+        {
+            _listStream.push_back( Stream{} );
+            pStream        = &_listStream.back();
+            pStream->_seat = block._seat;
+        }
+        pStream->_gain     = block._gain;
+        pStream->_lastPush = MonotonicClock::now();
+        for ( const uint8 code : block._bytes )
+        {
+            pStream->_listSample.push_back( static_cast<float32>( VoiceCodec::decode( code ) ) / VoicePlaybackInternal::kFullScale );
+        }
+        if ( pStream->_listSample.size() >= VoicePlaybackInternal::kClipSamples )
+            play( *pStream );
+    }
+
+    void VoicePlayback::update()
+    {
+        const MonotonicNanoseconds now = MonotonicClock::now();
+        for ( Stream& stream : _listStream )
+        {
+            if ( stream._listSample.empty() == false && now - stream._lastPush >= VoicePlaybackInternal::kFlushDelay )
+                play( stream );
+        }
+    }
+
+    void VoicePlayback::play( Stream& stream )
+    {
+        using Internal         = VoicePlaybackInternal;
+        AudioSubsystem* pAudio = Internal::findAudio();
+        if ( pAudio == nullptr )
+        {
+            stream._listSample.clear();
+            return;
+        }
+        shared_ptr<AudioClipData> pClip = make_shared<AudioClipData>();
+        pClip->_listSample              = std::move( stream._listSample );
+        pClip->_frameCount              = static_cast<uint32>( pClip->_listSample.size() );
+        pClip->_sampleRate              = SeatSessionMessage::kVoiceSampleRate;
+        pClip->_channelCount            = 1;
+        stream._listSample.clear();
+        const uint32 fadeCount = MathUtil::min( Internal::kFadeSamples, pClip->_frameCount / 2 );
+        for ( uint32 index = 0; index < fadeCount; ++index )
+        {
+            const float32 ramp = static_cast<float32>( index ) / static_cast<float32>( fadeCount );
+            pClip->_listSample[index] *= ramp;
+            pClip->_listSample[pClip->_frameCount - 1 - index] *= ramp;
+        }
+        StringBuilder path;
+        path.append( "voice/stream_" ).append( stream._seat ).append( '_' ).append( stream._nextSlot );
+        stream._nextSlot = ( stream._nextSlot + 1 ) % Internal::kSlotCount;
+        const hashed_string clipPath{ path.toString() };
+        VectorUtil::addUnique( _listClipPath, clipPath );
+        AudioEngine& audio = pAudio->getEngine();
+        audio.getClipStore().addClip( clipPath, std::move( pClip ) );
+        AudioClipPlayParams params;
+        params._volumeDb = AudioMath::linearToDb( stream._gain );
+        (void)audio.playClip( clipPath, hashed_string{ "voice" }, params ); // 끝나면 저절로 멈춘다
+    }
+
+    void VoicePlayback::release()
+    {
+        AudioSubsystem* pAudio = VoicePlaybackInternal::findAudio();
+        if ( pAudio != nullptr )
+        {
+            for ( const hashed_string& path : _listClipPath )
+            {
+                pAudio->getEngine().getClipStore().addClip( path, nullptr ); // 녹음한 목소리를 캐시에 남기지 않는다
+            }
+        }
+        _listClipPath.clear();
+        _listStream.clear();
+    }
+} // namespace sw

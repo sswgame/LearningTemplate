@@ -1,7 +1,8 @@
 /**
  * @file MicrophoneDevice.h
- * @brief 마이크 입력의 세기를 읽는 장치와, 그 세기에서 입김을 가려내는 판정입니다.
- * @details 입력은 플레이어가 설정에서 동의했고 게임이 켜 달라고 할 때만 연다(개인 정보 — 상용 콘솔도 마이크는 명시적으로 켠다). 소리는 세기만 내고 저장 · 전송하지 않는다.
+ * @brief 마이크 입력의 세기 · 표본을 읽는 장치와, 그 세기에서 입김을 가려내는 판정입니다.
+ * @details 입력은 플레이어가 설정에서 동의했고 게임이 켜 달라고 할 때만 연다(개인 정보 — 상용 콘솔도 마이크는 명시적으로 켠다). 장치는 표본을 저장하지 않는다.
+ *          표본을 받는 쪽은 음성 채팅으로 같은 판의 사람에게 보낼 수 있고(동의 문구가 그렇게 말한다) 파일에 쓰지 않는다.
  *          연령 제한은 게임 층의 콘텐츠 규칙(`ContentRulesComponent::isMicrophoneAllowed`)이 더 건다.
  *          Windows(waveIn)와 Linux(ALSA)만 구현한다. Android · 웹은 권한 요청 창구가 없어 `open` 이 false 다.
  */
@@ -9,6 +10,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimeSeconds.h"
 
@@ -67,8 +69,11 @@ namespace sw
         [[nodiscard]] bool open();
         void               close();
         bool               isOpen() const;
-        /** @brief 지난 호출 뒤에 들어온 표본의 RMS(0 ~ 1)입니다. 닫혀 있거나 새 표본이 없으면 앞 값(닫혔으면 0)입니다. */
-        float32 pollLevel();
+        /**
+         * @brief 지난 호출 뒤에 들어온 표본의 RMS(0 ~ 1)입니다. 닫혀 있거나 새 표본이 없으면 앞 값(닫혔으면 0)입니다.
+         * @param pOutSamples 주면 그 표본(16 kHz 모노)을 녹음 순서대로 끝에 붙입니다. 세기와 표본은 같은 한 번의 읽기에서 나온다.
+         */
+        float32 pollLevel( vector<int16>* pOutSamples = nullptr );
 
     private:
         unique_ptr<MicrophoneDeviceImpl> _impl;

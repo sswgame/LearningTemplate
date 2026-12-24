@@ -1091,7 +1091,7 @@
 			</origins>
 		</entry>
 		<entry key="settings.privacy.microphone.description"
-		       source="Let the game listen for breath input. Sound is not saved or sent."
+		       source="Let the game use the microphone for breath input and voice chat. Voice chat is sent to other players and is never saved."
 		       context="Options menu description">
 			<origins>
 				<item>engine/settings/engine.settings.xml</item>
