@@ -826,7 +826,7 @@ namespace sw
         const float32 size     = static_cast<float32>( footprint ) * cellSize;
         const float32 dx       = MathUtil::max( 0.0f, MathUtil::max( minX - position._x, position._x - ( minX + size ) ) );
         const float32 dz       = MathUtil::max( 0.0f, MathUtil::max( minZ - position._z, position._z - ( minZ + size ) ) );
-        return MathUtil::sqrt( dx * dx + dz * dz );
+        return float2{ dx, dz }.getLength();
     }
 
     float32 RTSSimulation::computeGap( const float3& position, const RTSUnit& target ) const

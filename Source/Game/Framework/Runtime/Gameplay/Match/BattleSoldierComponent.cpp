@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Match/BattleSoldierComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Time/TimeSeconds.h"
 
@@ -351,12 +352,7 @@ namespace sw
 
     const LoadoutPreset* BattleSoldierComponent::findPreset( const hashed_string& classID ) const
     {
-        for ( const LoadoutPreset& preset : _listPreset )
-        {
-            if ( preset._id == classID )
-                return &preset;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&LoadoutPreset::_id>( _listPreset, classID );
     }
 
     float3 BattleSoldierComponent::getPosition() const

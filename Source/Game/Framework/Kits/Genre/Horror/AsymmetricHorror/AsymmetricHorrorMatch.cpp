@@ -1444,14 +1444,14 @@ namespace sw
         io.count( 13, inoutPalletCount );
         for ( uint32 index = 0; index < inoutPalletCount && io.isOk(); ++index )
         {
-            float3 position = io.isWriting() ? _listPallet[index]._position : float3{};
-            uint8  state    = io.isWriting() ? static_cast<uint8>( _listPallet[index]._state ) : uint8( 0 );
+            float3      position = io.isWriting() ? _listPallet[index]._position : float3{};
+            PalletState state    = io.isWriting() ? _listPallet[index]._state : PalletState{};
             io.value( position );
-            io.value( state );
-            if ( io.check( state <= static_cast<uint8>( PalletState::Broken ) ) == false )
+            io.enumValue( state, PalletState::Broken );
+            if ( io.isOk() == false )
                 return;
             if ( io.isReading() )
-                _listPallet[static_cast<size_t>( addPallet( position ) )]._state = static_cast<PalletState>( state );
+                _listPallet[static_cast<size_t>( addPallet( position ) )]._state = state;
         }
         uint32 lockerCount = static_cast<uint32>( _listLocker.size() );
         io.count( 16, lockerCount );

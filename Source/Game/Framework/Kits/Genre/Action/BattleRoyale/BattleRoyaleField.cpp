@@ -129,6 +129,6 @@ namespace sw
         const int32                  count      = static_cast<int32>( SW_COUNT_OF( kArrName ) );
         const float32                sector     = MathUtil::kTwoPi / static_cast<float32>( count );
         const int32                  index      = static_cast<int32>( MathUtil::floor( computeYaw( to - from ) / sector + 0.5f ) );
-        return kArrName[( index % count + count ) % count];
+        return kArrName[MathUtil::wrapIndex( index, count )];
     }
 } // namespace sw

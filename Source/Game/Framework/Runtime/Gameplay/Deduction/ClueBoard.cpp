@@ -14,16 +14,15 @@ namespace sw
     {
         if ( clueID.empty() || revision < 0 )
             return false;
-        for ( ClueEntry& entry : _listClue )
+        ClueEntry* const pEntry = VectorUtil::findBy<&ClueEntry::_id>( _listClue, clueID );
+        if ( pEntry == nullptr )
         {
-            if ( entry._id != clueID )
-                continue;
-            if ( revision <= entry._revision )
-                return false;
-            entry._revision = revision;
+            _listClue.push_back( ClueEntry{ clueID, revision } );
             return true;
         }
-        _listClue.push_back( ClueEntry{ clueID, revision } );
+        if ( revision <= pEntry->_revision )
+            return false;
+        pEntry->_revision = revision;
         return true;
     }
 

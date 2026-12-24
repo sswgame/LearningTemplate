@@ -8,6 +8,7 @@
  *          가운데서 서로 지우기만 하고 끝나지 않는다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
@@ -192,12 +193,8 @@ namespace sw
         /** @brief 진영 @p faction 의 컴퓨터 상대가 쓰는 유닛입니다. 진영 줄이 없으면 `_units` 입니다. */
         const RTSCommanderUnits& findUnitsOf( const hashed_string& faction ) const
         {
-            for ( const SkirmishFactionUnits& entry : _listFactionUnits )
-            {
-                if ( entry._faction == faction )
-                    return entry._units;
-            }
-            return _units;
+            const SkirmishFactionUnits* const pEntry = VectorUtil::findBy<&SkirmishFactionUnits::_faction>( _listFactionUnits, faction );
+            return pEntry != nullptr ? pEntry->_units : _units;
         }
     };
 } // namespace sw

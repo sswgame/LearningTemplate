@@ -34,7 +34,7 @@ namespace sw
             const bool bAlong = 0.0f <= z && z <= _radius;
             return bAlong && MathUtil::abs( x ) <= _width * 0.5f;
         }
-        const float32 distance = MathUtil::sqrt( x * x + z * z );
+        const float32 distance = float2{ x, z }.getLength();
         const bool    bInRing  = _innerRadius <= distance && distance <= _radius;
         if ( bInRing == false || _kind == AreaShapeKind::Circle )
             return bInRing;

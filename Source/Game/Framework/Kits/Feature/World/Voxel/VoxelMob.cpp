@@ -133,7 +133,7 @@ namespace sw
             if ( world.isAwaitingChunk( cell._x, cell._z ) )
                 continue;
             const float3  toTarget    = target - feet;
-            const float32 flatSquared = toTarget._x * toTarget._x + toTarget._z * toTarget._z;
+            const float32 flatSquared = float3::getHorizontalDistanceSquared( feet, target );
             const float32 flatLength  = MathUtil::sqrt( flatSquared );
             const float32 reach       = MathUtil::sqrt( flatSquared + toTarget._y * toTarget._y );
             const bool    bChase      = bHostile && flatLength > _rules._attackRange * VoxelMobInternal::kStopRatio;

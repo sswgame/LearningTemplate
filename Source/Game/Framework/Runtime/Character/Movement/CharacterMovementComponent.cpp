@@ -43,7 +43,7 @@ namespace sw
             {
                 const float32 deltaX = target._x - current._x;
                 const float32 deltaZ = target._z - current._z;
-                const float32 length = MathUtil::sqrt( deltaX * deltaX + deltaZ * deltaZ );
+                const float32 length = float2{ deltaX, deltaZ }.getLength();
                 if ( length <= maxDelta || length <= 0.0f )
                     return float3{ target._x, 0.0f, target._z };
                 const float32 scale = maxDelta / length;

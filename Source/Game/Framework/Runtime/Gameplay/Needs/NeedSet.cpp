@@ -26,12 +26,8 @@ namespace sw
 
     float32 NeedEnvironment::get( const hashed_string& name ) const
     {
-        for ( const NeedInput& input : _listInput )
-        {
-            if ( input._name == name )
-                return input._value;
-        }
-        return 0.0f;
+        const NeedInput* const pInput = VectorUtil::findBy<&NeedInput::_name>( _listInput, name );
+        return pInput != nullptr ? pInput->_value : 0.0f;
     }
 
     void NeedSet::reset( const NeedCatalog& catalog )
@@ -64,12 +60,7 @@ namespace sw
 
     const NeedValue* NeedSet::find( const hashed_string& needID ) const
     {
-        for ( const NeedValue& value : _listValue )
-        {
-            if ( value._id == needID )
-                return &value;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&NeedValue::_id>( _listValue, needID );
     }
 
     NeedValue* NeedSet::findMutable( const hashed_string& needID )

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/Movement/CharacterTraversalDef.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 
@@ -889,12 +890,8 @@ namespace sw
 
     float32 RideGearDef::computeSurfaceFriction( const hashed_string& surface ) const
     {
-        for ( const SurfaceGripDef& grip : _listSurfaceGrip )
-        {
-            if ( grip._surface == surface )
-                return grip._frictionScale;
-        }
-        return 1.0f;
+        const SurfaceGripDef* const pGrip = VectorUtil::findBy<&SurfaceGripDef::_surface>( _listSurfaceGrip, surface );
+        return pGrip != nullptr ? pGrip->_frictionScale : 1.0f;
     }
 
     void CharacterTraversalState::enter( TraversalMode mode )

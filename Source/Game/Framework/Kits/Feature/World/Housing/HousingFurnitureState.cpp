@@ -175,12 +175,7 @@ namespace sw
 
     HousingFurnitureState::Chest* HousingFurnitureState::findChest( uint32 placementID )
     {
-        for ( Chest& chest : _listChest )
-        {
-            if ( chest._placementID == placementID )
-                return &chest;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&Chest::_placementID>( _listChest, placementID );
     }
 
     bool HousingFurnitureState::isEmpty( const Chest& chest )

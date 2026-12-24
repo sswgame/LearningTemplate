@@ -329,7 +329,7 @@ namespace sw
             const SeaSiteDef& site     = sim.getSites()[index];
             const float32     dx       = site._x - here._x;
             const float32     dz       = site._z - here._y;
-            const float32     distance = MathUtil::sqrt( dx * dx + dz * dz );
+            const float32     distance = float2{ dx, dz }.getLength();
             const bool        bCloser  = chart.size() == 0 || distance < nearest;
             if ( sim.isCharted( index ) == false || bCloser == false )
                 continue;
