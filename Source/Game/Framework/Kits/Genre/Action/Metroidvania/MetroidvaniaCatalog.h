@@ -178,6 +178,8 @@ namespace sw
         float32 _flaskHealPerUpgrade{ 10.0f }; ///< 물약을 강화할 때마다 더해지는 회복량
         PROPERTY( Name = "attackStamina", Min = 0.0 )
         float32 _attackStaminaCost{ 15.0f }; ///< 공격 한 번의 스태미나 비용
+        PROPERTY( Name = "heavyAttackStamina", Min = 0.0 )
+        float32 _heavyAttackStaminaCost{ 24.0f }; ///< 강공 한 번의 스태미나 비용
         PROPERTY( Name = "dodgeStamina", Min = 0.0 )
         float32 _dodgeStaminaCost{ 20.0f }; ///< 구르기와 회피의 스태미나 비용
         PROPERTY( Name = "corpseRadius", Min = 0.0 )

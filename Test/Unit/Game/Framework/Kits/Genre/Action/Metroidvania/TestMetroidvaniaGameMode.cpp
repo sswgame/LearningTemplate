@@ -289,6 +289,45 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, RefusedDashKeepsStamina )
     test._manager.endPlay();
 }
 
+/** @brief [MetroidvaniaGameModeTest] 강공은 누르는 동안 모으고 떼는 순간 치며, 다 모았을 때만 차지 수를 센다. 약공이 못 무너뜨리는 자세를 강공이 무너뜨린다 */
+SW_TEST_CASE( MetroidvaniaGameModeTest, ChargedHeavyAttackSwingsOnReleaseAndBreaksPosture )
+{
+    MetroidvaniaDirectorTest test;
+    string                   directorXML( kMetroidvaniaDirectorXML );
+    directorXML.replace( directorXML.find( "_playerDamage=\"10\"" ), string( "_playerDamage=\"10\"" ).size(), "_playerDamage=\"1\" _playerPoiseDamage=\"100\"" );
+    directorXML.insert( directorXML.find( "_enemyStartup=" ), "_enemyReach=\"0.1\" " );
+    SW_REQUIRE_TRUE( test.open( directorXML.c_str() ) );
+    string catalogXML( kMetroidvaniaDirectorCatalogXML );
+    catalogXML.replace( catalogXML.find( "maxHealth=\"10\"" ), string( "maxHealth=\"10\"" ).size(), "maxHealth=\"10\" poiseMax=\"40\" poiseBreakDuration=\"5\"" );
+    const size_t enemyEnd = catalogXML.find( "/>", catalogXML.find( "boss=\"true\"" ) );
+    catalogXML.replace( enemyEnd, 2, "><Strike breakNeedsHeavy=\"true\" executionMarks=\"1\"/></Enemy>" );
+    SW_REQUIRE_TRUE( test._catalog.loadFromDetachedText( catalogXML, "MetroidvaniaGameModeTest" ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    test.run( 2 );
+
+    MetroidvaniaPlayerCommand light;
+    light._bAttackPressed = SW_TRUE;
+    for ( int32 swing = 0; swing < 2; ++swing )
+    {
+        SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( light ) );
+        test.run( 30 );
+    }
+    SW_EXPECT_FALSE( test._pGameMode->getEnemies()[0]._duelist.getHealthMachine().isPoiseBroken() );
+
+    MetroidvaniaPlayerCommand heavy;
+    heavy._bHeavyHeld = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( heavy ) );
+    test.run( 60 );
+    SW_EXPECT_EQUAL( 0, test._pGameMode->getChargedSwingCount() ); // 아직 쥐고 있다
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( MetroidvaniaPlayerCommand{} ) );
+    test.run( 3 );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getChargedSwingCount() );
+    SW_EXPECT_TRUE( test._pGameMode->getEnemies()[0]._duelist.getHealthMachine().isPoiseBroken() );
+    test._manager.endPlay();
+}
+
 /** @brief [MetroidvaniaGameModeTest] 가드하는 적(`guard`)은 준비 동작이 없는 동안 막아 한 방에 쓰러지지 않는다 */
 SW_TEST_CASE( MetroidvaniaGameModeTest, GuardingEnemyBlocksTheSwing )
 {

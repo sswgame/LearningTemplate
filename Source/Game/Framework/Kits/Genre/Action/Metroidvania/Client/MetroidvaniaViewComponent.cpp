@@ -61,6 +61,8 @@ namespace sw
         hashed_string _dashAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Attack Action", Tooltip = "InputMap action of the attack (required)" )
         hashed_string _attackAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Heavy Attack Action", Tooltip = "InputMap action that charges a heavy attack while held and swings it when released (required)" )
+        hashed_string _heavyAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Guard Action", Tooltip = "InputMap action that parries when pressed and guards while held (required)" )
         hashed_string _guardAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Use Action", Tooltip = "InputMap action that uses a site (required)" )
@@ -111,6 +113,7 @@ namespace sw
         command._bJumpPressed   = input.wasActionPressed( _jumpAction ) ? SW_TRUE : SW_FALSE;
         command._bDashPressed   = input.wasActionTriggered( _dashAction ) ? SW_TRUE : SW_FALSE;
         command._bAttackPressed = input.wasActionTriggered( _attackAction ) ? SW_TRUE : SW_FALSE;
+        command._bHeavyHeld     = input.isActionDown( _heavyAction ) ? SW_TRUE : SW_FALSE;
         command._bGuardHeld     = input.isActionDown( _guardAction ) ? SW_TRUE : SW_FALSE;
         command._bParryPressed  = input.wasActionPressed( _guardAction ) ? SW_TRUE : SW_FALSE;
         command._bUsePressed    = input.wasActionTriggered( _useAction ) ? SW_TRUE : SW_FALSE;

@@ -15,6 +15,10 @@
 		<bind source="Key" code="J"/>
 		<bind source="Gamepad" code="X"/>
 	</action>
+	<action name="Metroidvania.HeavyAttack" layer="Metroidvania" trigger="Down">
+		<bind source="Key" code="L"/>
+		<bind source="Gamepad" code="RightThumb"/>
+	</action>
 	<action name="Metroidvania.Guard" layer="Metroidvania" trigger="Down">
 		<bind source="Key" code="K"/>
 		<bind source="Gamepad" code="LeftShoulder"/>
