@@ -5,6 +5,7 @@
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
+#include "Game/Framework/Kits/Feature/World/Housing/HousingFurnitureState.h"
 #include "Game/Framework/Kits/Feature/World/Housing/HousingLayout.h"
 #include "Game/Framework/Kits/Feature/World/Housing/HousingPartCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -523,6 +524,47 @@ SW_TEST_CASE( HousingLayoutTest, MaterialsAreSpentRefundedAndUndone )
     SW_EXPECT_EQUAL( 2, bag.getItemCount( hashed_string( "wood" ) ) );
     SW_REQUIRE_TRUE( layout.undo() == HousingPlaceResult::Ok ); // 놓기의 역 — 낸 3 을 모두 돌려받는다
     SW_EXPECT_EQUAL( 5, bag.getItemCount( hashed_string( "wood" ) ) );
+}
+
+/** @brief [HousingFurnitureStateTest] 조명은 켜고 끄고, 앉은 좌석 · 내용 있는 보관함은 치우지 못하며, 침대는 닫힌 방 안에서만 쉰다 */
+SW_TEST_CASE( HousingFurnitureStateTest, FurnitureDoesItsJobAndBlocksRemovalWhileInUse )
+{
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="wood" name="Wood" maxStack="20"/></ItemCatalog>)", "test" ) );
+    HousingFixture rig( false, R"(<HousingPartCatalog currency="Gold">
+        <Part id="floor" name="Floor" prefab="p.prefab.xml" layer="Floor"/>
+        <Part id="lamp" name="Lamp" prefab="p.prefab.xml" prefabOn="q.prefab.xml" function="Light"/>
+        <Part id="chair" name="Chair" prefab="p.prefab.xml" function="Seat"/>
+        <Part id="chest" name="Chest" prefab="p.prefab.xml" function="Storage" storageSlots="2"/>
+        <Part id="bed" name="Bed" prefab="p.prefab.xml" function="Bed"/>
+    </HousingPartCatalog>)" );
+    rig.layFloors( 2 );
+    uint32 lampID  = 0;
+    uint32 seatID = 0;
+    uint32 chestID = 0;
+    uint32 bedID   = 0;
+    SW_REQUIRE_TRUE( rig._layout.place( HousingFixture::makeCandidate( "lamp", 0.5f, 0.5f, 0, 0.0f ), lampID ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( rig._layout.place( HousingFixture::makeCandidate( "chair", 1.5f, 0.5f, 0, 0.0f ), seatID ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( rig._layout.place( HousingFixture::makeCandidate( "chest", 0.5f, 1.5f, 0, 0.0f ), chestID ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( rig._layout.place( HousingFixture::makeCandidate( "bed", 1.5f, 1.5f, 0, 0.0f ), bedID ) == HousingPlaceResult::Ok );
+    HousingFurnitureState furnitureState;
+    SW_EXPECT_TRUE( furnitureState.use( rig._layout, lampID, 1 ) == HousingUseResult::Ok );
+    SW_EXPECT_TRUE( rig._layout.findPlacement( lampID )->_bSwitchedOn );
+    SW_EXPECT_TRUE( furnitureState.use( rig._layout, bedID, 1 ) == HousingUseResult::NotInRoom ); // 벽이 없다
+
+    SW_EXPECT_TRUE( furnitureState.use( rig._layout, seatID, 1 ) == HousingUseResult::Ok );
+    SW_EXPECT_TRUE( rig._layout.remove( seatID ) == HousingPlaceResult::InUse );
+    SW_EXPECT_TRUE( furnitureState.use( rig._layout, seatID, 1 ) == HousingUseResult::Ok ); // 일어난다
+    SW_EXPECT_TRUE( rig._layout.remove( seatID ) == HousingPlaceResult::Ok );
+
+    Inventory bag{ items, 4 };
+    SW_EXPECT_EQUAL( 5, bag.addItem( hashed_string( "wood" ), 5 ) );
+    SW_EXPECT_TRUE( furnitureState.deposit( rig._layout, items, chestID, bag, hashed_string( "wood" ), 4 ) == HousingUseResult::Ok );
+    SW_EXPECT_EQUAL( 4, furnitureState.getStoredItemCount() );
+    SW_EXPECT_TRUE( rig._layout.remove( chestID ) == HousingPlaceResult::InUse );
+    SW_EXPECT_TRUE( furnitureState.withdraw( rig._layout, chestID, bag, hashed_string( "wood" ), 4 ) == HousingUseResult::Ok );
+    SW_EXPECT_EQUAL( 5, bag.getItemCount( hashed_string( "wood" ) ) );
+    SW_EXPECT_TRUE( rig._layout.remove( chestID ) == HousingPlaceResult::Ok );
 }
 
 SW_TEST_FILE_END()

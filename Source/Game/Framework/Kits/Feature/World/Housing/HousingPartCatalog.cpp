@@ -55,6 +55,16 @@ namespace sw
                 bValid = false;
             }
         }
+        // 기능마다 필수 칸이 있다 — 없으면 쓸 때 조용히 아무 일도 하지 않는 가구가 된다.
+        const bool bLightIncomplete     = part._function == HousingFurnitureFunction::Light && part._switchedOnPrefabPath.empty();
+        const bool bWorkbenchIncomplete = part._function == HousingFurnitureFunction::Workbench && part._station.empty();
+        const bool bStorageIncomplete   = part._function == HousingFurnitureFunction::Storage && part._storageSlots == 0;
+        const bool bPlacedIncomplete    = bLightIncomplete || bWorkbenchIncomplete;
+        if ( bPlacedIncomplete || bStorageIncomplete )
+        {
+            context.addError( "HousingPartCatalog.PartInvalid", "part '%#' lacks the field its function needs (Light: prefabOn, Workbench: station, Storage: storageSlots)", part._id.c_str() );
+            bValid = false;
+        }
         if ( part._snapKind.empty() == false )
         {
             const bool bKnownKind = ContainerUtil::containsIf( getParts(), [&part]( const HousingPartDef& other )

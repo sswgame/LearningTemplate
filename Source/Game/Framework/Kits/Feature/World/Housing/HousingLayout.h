@@ -57,7 +57,8 @@ namespace sw
         RateLimited,        ///< 네트워크: 연결의 틱당 요청 상한을 넘었다 — 판정하지 않았다
         Pending,            ///< 네트워크 클라이언트: 요청을 보냈고 서버의 답을 기다린다(아무것도 바뀌지 않았다)
         NotEnoughMaterials, ///< 부품의 재료가 가방에 없다
-        NoRoomForRefund     ///< 돌려받을 재료가 가방에 들어가지 않는다
+        NoRoomForRefund,    ///< 돌려받을 재료가 가방에 들어가지 않는다
+        InUse               ///< 쓰고 있는 가구(내용 있는 보관함 · 앉은 좌석)는 치우지 못한다
     };
 
     /** @brief 부지 안의 변환입니다. 자리는 부지 원점 기준 XZ(m, 점유 칸의 가운데), 층은 0 부터, 요는 라디안(0 ~ 2π)입니다. */
@@ -93,6 +94,8 @@ namespace sw
         int32 _partVersion{ 0 };
         PROPERTY()
         HousingTransform _transform{};
+        PROPERTY()
+        bool _bSwitchedOn{ false }; ///< 켠 조명
     };
 
     /** @brief 놓으려는 것입니다. 변환은 조준 · 지면 투영의 날 값이고 스냅은 레이아웃이 합니다. */
@@ -201,6 +204,10 @@ namespace sw
         HousingPlaceResult move( uint32 placementID, const HousingTransform& rawTransform, HousingPlacementMode mode );
         HousingPlaceResult undo();
         HousingPlaceResult redo();
+        /** @brief 배치의 켬 상태를 바꿉니다(이력에 남기지 않는다). 없는 배치면 아무것도 하지 않습니다. */
+        void setSwitched( uint32 placementID, bool bSwitchedOn );
+        /** @brief 치울 수 없는 배치(`InUse`)를 통째로 바꿉니다. 가구 상태(`HousingFurnitureState`)가 알린다. */
+        void setLockedPlacements( vector<uint32> listPlacementID ) { _listLockedID = std::move( listPlacementID ); }
         /** @brief 되돌리기 이력을 비웁니다. 부지의 주인이 바뀌면 앞 주인의 편집을 되돌리지 못하게 한다. */
         void clearHistory();
         /**
@@ -299,6 +306,8 @@ namespace sw
         vector<HousingPlacement> _listPlacement{}; ///< id 오름차순. 세이브 · 네트워크 델타가 목록째 바꾸고(`applyPlacements`, 순서는 `validatePlacements` 가 본다) 하나씩 끼우는 곳은 `tryInsert` 뿐이라 `sw::map` 으로 옮겨도 읽는 개념이 줄지 않는다
         PROPERTY( Transient )
         vector<uint32> _listCellOwner; ///< [층(바닥 · 구조물 · 가구)][층수][z][x] 의 배치 id(0 은 빈 칸)
+        PROPERTY( Transient )
+        vector<uint32> _listLockedID;
         PROPERTY( Transient )
         vector<Edit> _listEdit;
         PROPERTY( Transient )

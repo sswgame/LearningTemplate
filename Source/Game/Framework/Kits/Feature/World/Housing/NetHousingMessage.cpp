@@ -77,7 +77,7 @@ namespace sw
 
             static bool isSamePlacement( const HousingPlacement& lhs, const HousingPlacement& rhs )
             {
-                return lhs._partID == rhs._partID && lhs._partVersion == rhs._partVersion && lhs._transform == rhs._transform;
+                return lhs._partID == rhs._partID && lhs._partVersion == rhs._partVersion && lhs._transform == rhs._transform && lhs._bSwitchedOn == rhs._bSwitchedOn;
             }
         };
     } // namespace
@@ -362,6 +362,7 @@ namespace sw
                     writer.writeVarUint( pPlacement->_placementID );
                     writer.writeVarUint( Internal::computeIDHash( pPlacement->_partID ) );
                     writer.writeVarInt( pPlacement->_partVersion );
+                    writer.writeBool( pPlacement->_bSwitchedOn );
                     if ( Internal::writeTransform( writer, pPlacement->_transform ) == false )
                         bTransformsWritten = false;
                 }
@@ -764,6 +765,7 @@ namespace sw
             placement._placementID = body.readVarUint<uint32>();
             placement._partHash    = body.readVarUint();
             placement._partVersion = body.readVarInt<int32>();
+            placement._bSwitchedOn = body.readBool();
             if ( Internal::readTransform( body, placement._transform ) == false )
                 return NetHandleResult::Malformed;
             op._listUpsert.push_back( placement );
@@ -791,6 +793,7 @@ namespace sw
             placement._partID      = pPart->_id;
             placement._partVersion = received._partVersion;
             placement._transform   = received._transform;
+            placement._bSwitchedOn = received._bSwitchedOn;
             const size_t slot      = HousingLayout::computePlacementInsertIndex( listNext, placement._placementID );
             if ( slot < listNext.size() && listNext[slot]._placementID == placement._placementID )
                 listNext[slot] = placement;

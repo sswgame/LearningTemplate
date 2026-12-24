@@ -109,6 +109,13 @@ namespace sw
         hashed_string _snapKind{}; ///< 가까이 있으면 붙을 소켓 종류(비면 격자만)
         PROPERTY()
         HousingFurnitureFunction _function{ HousingFurnitureFunction::None };
+        /** @brief 켠 조명이 세우는 프리팹입니다(`_function` 이 `Light` 면 필수). */
+        PROPERTY( Name = "prefabOn" )
+        AssetRef<PrefabAsset> _switchedOnPrefabPath;
+        PROPERTY()
+        hashed_string _station{}; ///< 작업대 이름(`Workbench` 면 필수) — 레시피의 `station` 과 같은 것을 만든다
+        PROPERTY( Min = 0, Max = 256 )
+        int32 _storageSlots{ 0 }; ///< 보관함 칸 수(`Storage` 면 1 이상)
         PROPERTY()
         bool                     _bFreePlacement{ false }; ///< 자유 배치(격자 · 90 도 밖)를 허락한다. 부지도 허락해야 한다
         vector<HousingSocketDef> _listSocket{};            ///< `<Socket>` 자식(손으로 읽는다)
@@ -132,6 +139,10 @@ namespace sw
         float32 _levelHeight{ 3.0f }; ///< 층 높이(m)
         PROPERTY( Min = 0.0 )
         float32 _socketSnapRadius{ 0.5f }; ///< 소켓에 붙는 거리(m)
+        PROPERTY( Min = 1 )
+        int32 _restBaseDays{ 1 }; ///< 방 안 침대에서 쉬면 받는 휴식 버프의 기본 날 수(발하임의 편안함)
+        PROPERTY( Min = 1 )
+        int32 _restDecorPerDay{ 10 }; ///< 방 꾸밈 점수 이만큼마다 휴식 날 수가 하루 는다
     };
 } // namespace sw
 

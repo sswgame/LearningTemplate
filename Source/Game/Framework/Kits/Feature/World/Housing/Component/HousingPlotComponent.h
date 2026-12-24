@@ -21,11 +21,13 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/AssetRef.h"
 
+#include "Game/Framework/Kits/Feature/World/Housing/HousingFurnitureState.h"
 #include "Game/Framework/Kits/Feature/World/Housing/HousingLayout.h"
 #include "Game/Framework/Kits/Feature/World/Housing/NetHousingMessage.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/SimulationViewSync.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
@@ -87,6 +89,25 @@ namespace sw
         /** @brief 부지 원점(이 오브젝트 루트의 월드 자리)입니다. 루트가 없으면 0 입니다. */
         float3 getPlotOrigin() const;
 
+        /** @brief 가구를 씁니다(`HousingFurnitureState::use`). 조명 상태 외에는 네트워크로 가지 않는다 — 클라이언트는 `ServerOnly` 다. */
+        HousingUseResult use( uint32 placementID );
+        /** @brief 조종자 가방과 보관함 사이로 아이템을 옮깁니다. */
+        HousingUseResult deposit( uint32 placementID, const hashed_string& itemID, int32 count );
+        HousingUseResult withdraw( uint32 placementID, const hashed_string& itemID, int32 count );
+        /** @brief 작업대 배치에서 그 작업대 이름의 레시피를 조종자 가방으로 만듭니다. */
+        HousingUseResult craft( uint32 placementID, const hashed_string& recipeID );
+        /** @brief 켜 둔 조명 수입니다. */
+        FUNCTION( Watch = "Housing.LitCount", Tooltip = "Lights switched on on the target housing plot" )
+        uint32 getLitCount() const;
+        FUNCTION( Watch = "Housing.SeatPlacement", Tooltip = "Placement id of the seat in use on the target housing plot (0 none)" )
+        uint32 getSeatPlacement() const { return _furnitureState.getSeatPlacement(); }
+        FUNCTION( Watch = "Housing.RestedDays", Tooltip = "Days left of the rest bonus from a bed on the target housing plot" )
+        int32 getRestedDays() const;
+        FUNCTION( Watch = "Housing.StoredItemCount", Tooltip = "Items held by the storage furniture of the target housing plot" )
+        int32 getStoredItemCount() const { return _furnitureState.getStoredItemCount(); }
+        FUNCTION( Watch = "Housing.LastUse", Tooltip = "Result of the target housing plot's last furniture use" )
+        HousingUseResult getLastUse() const { return _lastUse; }
+
         const HousingLayout& getLayout() const { return _layout; }
         FUNCTION( Watch = "Housing.Funds", Tooltip = "Balance of the target housing plot's wallet" )
         int64 getFunds() const;
@@ -132,14 +153,20 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
-        /** @brief 배치 하나가 지금 보이는 것(부품과 변환)입니다. 둘 중 하나가 바뀌면 다시 세운다. 놓인 배치는 부품 id 가 비지 않아 빈 값(`PartLook{}`)이 "없음" 이다. */
+        /** @brief 배치 하나가 지금 보이는 것(부품 · 변환 · 켬)입니다. 하나라도 바뀌면 다시 세운다. 놓인 배치는 부품 id 가 비지 않아 빈 값(`PartLook{}`)이 "없음" 이다. */
         struct PartLook
         {
             hashed_string    _partID{};
             HousingTransform _transform{};
+            bool             _bSwitchedOn{ false };
 
-            bool operator==( const PartLook& other ) const { return _partID == other._partID && _transform == other._transform; }
+            bool operator==( const PartLook& other ) const { return _partID == other._partID && _transform == other._transform && _bSwitchedOn == other._bSwitchedOn; }
         };
+
+        /** @brief 판의 날짜입니다. 판 상태가 없으면 값이 없습니다. */
+        optional<int32> findToday() const;
+        /** @brief 가구 일의 결과를 남기고 뷰 맞추기를 잡습니다. */
+        HousingUseResult finishUse( HousingUseResult result );
 
         /** @brief 결과를 남기고 뷰 맞추기를 잡습니다. */
         HousingPlaceResult finishEdit( HousingPlaceResult result );
@@ -180,7 +207,15 @@ namespace sw
         PROPERTY( Category = "Housing", DisplayName = "Ghost Blocked Prefab", Tooltip = "Unit box (1 m, base at y 0) shown where a part cannot go" )
         AssetRef<PrefabAsset> _ghostBlockedPrefab;
 
+        PROPERTY( Category = "Housing", DisplayName = "Recipes", Tooltip = "*.recipes.xml the plot's workbenches craft from (needed once a workbench is used)" )
+        AssetRef<RecipeCatalog> _recipeCatalog{};
+
         BoundAssetRef<HousingPartCatalog> _pCatalog;
+        BoundAssetRef<RecipeCatalog>      _pRecipes;
+        PROPERTY( CustomState )
+        HousingFurnitureState _furnitureState;
+        PROPERTY( Transient )
+        HousingUseResult _lastUse;
         PROPERTY( CustomState )
         HousingLayout _layout;
         PROPERTY( RuntimeState )

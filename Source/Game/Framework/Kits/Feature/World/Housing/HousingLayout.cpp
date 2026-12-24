@@ -95,6 +95,7 @@ namespace sw
         , _pMaterialBag{ nullptr }
         , _land{}
         , _listCellOwner{}
+        , _listLockedID{}
         , _listEdit{}
         , _editCursor{ 0 }
         , _revision{ 0 }
@@ -107,6 +108,7 @@ namespace sw
         _pCatalog = &catalog;
         _pWallet  = &wallet;
         _listPlacement.clear();
+        _listLockedID.clear();
         _listCellOwner.assign( MathUtil::multiplySize( kEnumCount<HousingPartLayer>, settings._levelCount, settings._sizeX, settings._sizeZ ), 0u );
         clearHistory();
         _placementIDAllocator.restore( 1 );
@@ -505,6 +507,8 @@ namespace sw
             return HousingPlaceResult::UnknownPart;
         if ( supportsOthers( *pPlacement ) )
             return HousingPlaceResult::SupportsOthers;
+        if ( ContainerUtil::contains( _listLockedID, placementID ) )
+            return HousingPlaceResult::InUse;
         if ( materials.isEmpty() == false )
         {
             vector<InventorySlot> listStack;
@@ -547,6 +551,15 @@ namespace sw
         occupy( moved, placementID );
         ++_revision;
         return HousingPlaceResult::Ok;
+    }
+
+    void HousingLayout::setSwitched( uint32 placementID, bool bSwitchedOn )
+    {
+        const HousingPlacement* pPlacement = findPlacement( placementID );
+        if ( pPlacement == nullptr || pPlacement->_bSwitchedOn == bSwitchedOn )
+            return;
+        _listPlacement[static_cast<size_t>( pPlacement - _listPlacement.data() )]._bSwitchedOn = bSwitchedOn;
+        ++_revision;
     }
 
     void HousingLayout::recordEdit( const Edit& edit )

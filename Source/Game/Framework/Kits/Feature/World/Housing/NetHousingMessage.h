@@ -407,6 +407,7 @@ namespace sw
             uint64           _partHash{ 0 };
             uint32           _placementID{ 0 };
             int32            _partVersion{ 0 };
+            bool             _bSwitchedOn{ false };
         };
 
         ENUM()

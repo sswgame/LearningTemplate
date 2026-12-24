@@ -180,6 +180,54 @@ namespace sw
                 return makeResult( *pPlot, result );
             }
 
+            /** @brief 가구 일의 결과 한 줄입니다. Ok 가 아니면 실패다(거절을 보는 시나리오는 expect="Failed" 와 `Housing.LastUse`). */
+            static DevCommandResult makeUseResult( HousingUseResult result ) { return DevCommandReply::okOrFailure( result == HousingUseResult::Ok, StringUtil::toString( getEnumName( result ) ) ); }
+
+            /** @brief `<plot> <placementID>` 를 읽어 시작한 부지와 배치 id 를 냅니다. */
+            [[nodiscard]] static expected<HousingPlotComponent*, DevCommandFailure> readFurniture( const vector<string>& listArgument, uint32& outPlacementID )
+            {
+                if ( readPlacementID( listArgument[1], outPlacementID ) == false )
+                    return DevCommandFailure::invalidArguments();
+                const expected<HousingPlotComponent*> plot = AutomationTarget::findStartedComponentInActiveScene<HousingPlotComponent>( listArgument[0] );
+                if ( plot.has_value() == false )
+                    return DevCommandFailure::make( plot.error() );
+                return *plot;
+            }
+
+            /** @brief `housing.use <plot> <placementID>` */
+            static DevCommandResult runUse( const vector<string>& listArgument )
+            {
+                uint32                                                   placementID = 0;
+                const expected<HousingPlotComponent*, DevCommandFailure> plot        = readFurniture( listArgument, placementID );
+                if ( plot.has_value() == false )
+                    return DevCommandFailure::make( plot.error() );
+                return makeUseResult( ( *plot )->use( placementID ) );
+            }
+
+            /** @brief `housing.deposit <plot> <placementID> <item> <count>` · `housing.withdraw …` */
+            template <HousingUseResult ( HousingPlotComponent::*Transfer )( uint32, const hashed_string&, int32 )>
+            static DevCommandResult runTransfer( const vector<string>& listArgument )
+            {
+                int32 count = 0;
+                if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[3], 1, MathUtil::kMaxInt32, count ) == false )
+                    return DevCommandFailure::invalidArguments();
+                uint32                                                   placementID = 0;
+                const expected<HousingPlotComponent*, DevCommandFailure> plot        = readFurniture( listArgument, placementID );
+                if ( plot.has_value() == false )
+                    return DevCommandFailure::make( plot.error() );
+                return makeUseResult( ( ( *plot )->*Transfer )( placementID, hashed_string( listArgument[2] ), count ) );
+            }
+
+            /** @brief `housing.craft <plot> <placementID> <recipe>` */
+            static DevCommandResult runCraft( const vector<string>& listArgument )
+            {
+                uint32                                                   placementID = 0;
+                const expected<HousingPlotComponent*, DevCommandFailure> plot        = readFurniture( listArgument, placementID );
+                if ( plot.has_value() == false )
+                    return DevCommandFailure::make( plot.error() );
+                return makeUseResult( ( *plot )->craft( placementID, hashed_string( listArgument[2] ) ) );
+            }
+
             /** @brief `housing.save <plot> <file>` — 부지 상태를 절대 경로(시나리오의 `{out}/…`)에 쓴다. */
             static DevCommandResult runSave( const vector<string>& listArgument )
             {
@@ -362,6 +410,12 @@ namespace sw
     SW_DEV_COMMAND( HousingFill, "housing.fill", "housing.fill <plot> <part> <level>", "Try a part at the centre of every cell of one level (bulk furniture load)", &HousingPlotComponentDevCommandsInternal::runFill );
     SW_DEV_COMMAND( HousingRemove, "housing.remove", "housing.remove <plot> <placementID>", "Remove a placement from a housing plot and refund it", &HousingPlotComponentDevCommandsInternal::runRemove );
     SW_DEV_COMMAND( HousingMove, "housing.move", "housing.move <plot> <placementID> <x> <z> <level> <yawDegrees> [free]", "Move a placement on a housing plot", &HousingPlotComponentDevCommandsInternal::runMove );
+    SW_DEV_COMMAND( HousingUse, "housing.use", "housing.use <plot> <placementID>", "Use a piece of furniture: light on/off, sit/stand, rest in a bed, open storage or workbench", &HousingPlotComponentDevCommandsInternal::runUse );
+    SW_DEV_COMMAND( HousingDeposit, "housing.deposit", "housing.deposit <plot> <placementID> <item> <count>", "Put bag items into a storage furniture",
+                    &HousingPlotComponentDevCommandsInternal::runTransfer<&HousingPlotComponent::deposit> );
+    SW_DEV_COMMAND( HousingWithdraw, "housing.withdraw", "housing.withdraw <plot> <placementID> <item> <count>", "Take items out of a storage furniture",
+                    &HousingPlotComponentDevCommandsInternal::runTransfer<&HousingPlotComponent::withdraw> );
+    SW_DEV_COMMAND( HousingCraft, "housing.craft", "housing.craft <plot> <placementID> <recipe>", "Craft a recipe at a workbench with the player's bag", &HousingPlotComponentDevCommandsInternal::runCraft );
     SW_DEV_COMMAND( HousingSave, "housing.save", "housing.save <plot> <file>", "Write a housing plot's layout and funds to a file", &HousingPlotComponentDevCommandsInternal::runSave );
     SW_DEV_COMMAND( HousingLoad, "housing.load", "housing.load <plot> <file>", "Replace a housing plot's layout and funds from a file and rebuild its parts", &HousingPlotComponentDevCommandsInternal::runLoad );
     SW_AUTOMATION_QUERY_WATCH( housingPlacement, "Housing.Placement", "\"xCm zCm level yawDegrees\" of placement id key on the target housing plot", &HousingPlotComponentDevCommandsInternal::readPlacement, true, true, Simulation );
