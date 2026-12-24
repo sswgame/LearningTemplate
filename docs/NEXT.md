@@ -5,7 +5,7 @@
 ## 00. 진행 중인 물결
 
 - 게임 요소 줄을 모두 구현한다(사용자 지시 2026-12-24). 기능마다 단위 테스트 · 콘텐츠 연결 · `Expect` 시나리오를 만들고, 마지막에 preflight 를 돌린다. 갈래는 게임이 아니라 공용 시스템(욕구 · 관계 · 수배 · 체간 · 총기 · 로그라이트 · 렌더 …)으로 나눈다. 착수할 때 사용자가 말한 게임들에 그 시스템과 이어지는 특이 요소가 더 있는지 웹에서 검색해 빌릴 것을 함께 넣는다(사용자 지시 2026-12-24).
-- 끝난 갈래를 `reviewfix` → `pulley` → `taming` → `reviewfix2` → `equip` → `vehicle` → `worlds` → `ui-paint` → `editor-rate` 차례로 합치고 묶음마다 빌드 · 단위 테스트 · 시나리오를 본다. `equip` 는 저장 · 불러오기 결함을 고친 뒤 합친다.
+- 진행 중(2026-12-24, 이 세션만 작업자 15명): 게임 요소 · 디버거 줄을 갈래 `w3-{debug,social,meta,online,skill,survival,sequencer,world,rpg,action,shooter,render,cards,env}` 와 `w-clangd-assist2` 에 맡겼다. 끝난 갈래부터 main 을 갈래에 합친 뒤 main 에 합치고, 묶음마다 빌드 · 단위 테스트 · 시나리오를 본다. 평행세계 · 성능 측정 · 차량 · 이펙트 물리 줄은 다음 차례다.
 
 - 서드파티 · 도구를 최신 판으로 올린다(vcpkg 기준선 · overlay 포트 · 벤더링 · `SearchPaths.defaults.json` 도구 · Android SDK/NDK/Gradle, 사용자 지시 2026-12-24). vcpkg 최신 기준선보다 상류 안정 릴리스가 새로우면 overlay 포트로 상류 판까지 올린다(OpenSSL 처럼 기준선이 내려가는 것도 상류 최신으로). 기준선 밖 대상: OpenSSL 4.1.1 · glad 2.0.8 · Tracy 0.15.1(뷰어 포함) · Vulkan 1.4.370 · Dawn 20261222 · HarfBuzz 15.2.0 · mimalloc 3.7.3 · ACL 2.2.0 · RTM 2.4.0 · libpq 19.0 · imgui-node-editor 0.9.4. 판 고정은 그대로 두고 해시를 함께 바꾸며, 성능 갈래의 전 · 후를 잰 뒤에 빌드해 섞이지 않게 한다.
 
