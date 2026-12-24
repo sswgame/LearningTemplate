@@ -424,6 +424,11 @@ SW_TEST_CASE( GamepadGyroTest, EvdevCodesMapByVendor )
     SW_EXPECT_TRUE( EvdevGamepadLayout::mapButton( 0x13B, EvdevGamepadLayout::kNintendoVendorID ) == GamepadButton::Start );
     SW_EXPECT_TRUE( EvdevGamepadLayout::mapTriggerButton( 0x138 ) == GamepadDevice::Axis::LeftTrigger );
     SW_EXPECT_TRUE( EvdevGamepadLayout::mapAxis( 3 ) == GamepadDevice::Axis::RightX );
+
+    // 커널 자이로 축: Sony 는 센서 좌표 그대로, 닌텐도는 Switch 순서를 옮긴다(Linux · Android 가 함께 쓴다)
+    const float3 kernelAxes{ 1.0f, 2.0f, 3.0f };
+    SW_EXPECT_EQUAL( 2.0f, EvdevGamepadLayout::toSensorGyro( kernelAxes, EvdevGamepadLayout::kSonyVendorID )._y );
+    SW_EXPECT_EQUAL( -2.0f, EvdevGamepadLayout::toSensorGyro( kernelAxes, EvdevGamepadLayout::kNintendoVendorID )._x );
 }
 
 /** @brief [GamepadGyroTest] 기기 센서 좌표는 화면 회전만큼 X · Y 가 돌고 Z 는 그대로다 */
