@@ -114,8 +114,8 @@
 	<Expect watch="Adventure.DishTier" equals="0"/>
 	<ActionAxis name="Move" x="-1" holdTime="1.75"/>
 	<WaitUntil watch="Adventure.PlayerX" near="20" tolerance="0.05" timeout="3"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
-	<ActionAxis name="Move" y="-1" holdTime="0.6667"/>
-	<WaitUntil watch="Adventure.PlayerZ" near="-4" tolerance="0.05" timeout="1.5"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
+	<ActionAxis name="Move" y="-1" holdTime="0.5833"/>
+	<WaitUntil watch="Adventure.PlayerZ" near="-3.5" tolerance="0.05" timeout="1.5"/> <!-- 누른 이동이 끝나 그 자리에 섰다. 풀 칸 행의 가운데다(-4 는 물 · 쇠 행과의 경계) -->
 	<Action name="Velmora.Cook"/>
 	<WaitUntil watch="Adventure.DishTier" equals="2" timeoutFrames="10"/>
 	<ExpectLog id="Adventure.Cooked" count="1"/>
@@ -124,7 +124,7 @@
 	<WaitUntil watch="Adventure.Hearts" equals="5" timeoutFrames="10"/>
 	<ExpectLog id="Adventure.OrbsExchanged" count="1"/>
 	<Expect watch="Adventure.Orbs" equals="0"/>
-	<!-- 왼쪽(19,-4)의 풀밭(14..20 × -6..-2)에 횃불을 댄다 — 불이 옮겨 붙어 타다가 다 타서 사라진다 -->
+	<!-- 왼쪽(19,-3.5)의 풀밭(14..20 × -6..-2)에 횃불을 댄다 — 불이 옮겨 붙어 타다가 다 타서 사라진다 -->
 	<Expect watch="Adventure.BurningCells" equals="0"/>
 	<Action name="Velmora.Torch"/>
 	<WaitUntil watch="Adventure.BurningCells" atLeast="1" timeoutFrames="30"/>

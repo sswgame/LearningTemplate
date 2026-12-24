@@ -229,7 +229,7 @@ namespace sw
     } // namespace
 
     // 액션 단계는 입력 단계처럼 시작할 때 가상 입력으로 옮겨진다(프레임에 할 일이 없다).
-    SW_AUTOMATION_STEP( actionTap, "Action", nullptr, &ActionAutomationStepsInternal::validateAction, AutomationStepDesc{}.withPrepare( &ActionAutomationStepsInternal::prepareAction ), Simulation );
+    SW_AUTOMATION_STEP( actionTap, "Action", nullptr, &ActionAutomationStepsInternal::validateAction, AutomationStepDesc{}.withPrepare( &ActionAutomationStepsInternal::prepareAction ).withActionPress(), Simulation );
     SW_AUTOMATION_STEP( actionPress, "ActionPress", nullptr, &AutomationStep::validateProperties<AutomationActionButtonParams>, AutomationStepDesc{}.withPrepare( &ActionAutomationStepsInternal::prepareButtonEdge<true> ), Simulation );
     SW_AUTOMATION_STEP( actionRelease, "ActionRelease", nullptr, &AutomationStep::validateProperties<AutomationActionButtonParams>, AutomationStepDesc{}.withPrepare( &ActionAutomationStepsInternal::prepareButtonEdge<false> ), Simulation );
     SW_AUTOMATION_STEP( actionAxis, "ActionAxis", nullptr, &ActionAutomationStepsInternal::validateAxis, AutomationStepDesc{}.withPrepare( &ActionAutomationStepsInternal::prepareAxis ), Simulation );

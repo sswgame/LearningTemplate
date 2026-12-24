@@ -81,6 +81,15 @@ SW_TEST_CASE( HiddenRoleTest, WitnessTellsOthersAndVoteEjectsTheImpostor )
     SW_EXPECT_FALSE( round.isWinner( HiddenRoleRound::kLocalPlayer ) );
 }
 
+SW_TEST_CASE( HiddenRoleTest, BotsLeavingSpawnDoNotCallAnEmergencyMeeting )
+{
+    const HiddenRoleRules rules = makeRules();
+    HiddenRoleRound       round;
+    SW_REQUIRE_TRUE( round.start( rules, HiddenRoleRole::Crew, 3 ) );
+    round.update( rules, kStep, false ); // 봇은 버튼 곁의 시작 자리에서 임무로 걸어간다
+    SW_EXPECT_TRUE( round.getPhase() == HiddenRolePhase::Playing );
+}
+
 SW_TEST_CASE( HiddenRoleTest, GhostsFinishTasksForTheCrew )
 {
     const HiddenRoleRules rules = makeRules();

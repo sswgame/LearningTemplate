@@ -176,6 +176,16 @@ SW_TEST_CASE( ScenarioFilesTest, RepeatedTapsOfOneSlotPressOnSeparateFrames )
     SW_EXPECT_EQUAL( scenario.getSteps()[1]._frameIndex + 2u, scenario.getSteps()[3]._frameIndex );
 }
 
+// `<Action>` 도 같은 액션을 연달아 적으면 뗀 다음에 다시 누른다 - velmora_relics 의 붙이기 · 올라타기 두 번이 한 번이었다.
+SW_TEST_CASE( ScenarioFilesTest, RepeatedActionsOfOneNamePressOnSeparateFrames )
+{
+    AutomationScenario scenario;
+    SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.action\"><Action name=\"Use\"/><Action name=\"Use\"/><Action name=\"Jump\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, scenario.getSteps().size() );
+    SW_EXPECT_EQUAL( scenario.getSteps()[0]._frameIndex + 2u, scenario.getSteps()[1]._frameIndex );
+    SW_EXPECT_EQUAL( scenario.getSteps()[1]._frameIndex, scenario.getSteps()[2]._frameIndex ); // 다른 액션은 함께 든다
+}
+
 // `<AdvanceSimulation frames>` 는 고정 프레임 시간을 적은 시나리오에서만 받는다 - 벽시계로 도는 시나리오에서 N 프레임은 길이가 없다. 받으면 뒤 단계가 N 프레임 뒤에 돈다.
 SW_TEST_CASE( ScenarioFilesTest, AdvanceSimulationNeedsAFixedFrameTime )
 {

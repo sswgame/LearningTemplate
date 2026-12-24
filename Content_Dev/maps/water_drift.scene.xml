@@ -44,7 +44,7 @@
 		<entity id="13" name="BareApple">
 			<GameObject _schemaVersion="0" _name="BareApple" _bActive="true">
 				<_listComponent>
-					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-12,0.3,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="None" _mass="5">
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-11,0.3,2.96" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="None" _mass="5">
 						<_listShape>
 							<PhysicsShapeDesc3D _type="Sphere" _halfExtents="0.5,0.5,0.5" _radius="0.15" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
 								<_listPoint />

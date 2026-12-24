@@ -68,6 +68,22 @@ namespace sw::test
         return true;
     }
 
+    /** @brief @p scenario 가 스스로 끝나면 true 입니다(`<Pass/>` · 종료 대기 · `<Load>` 측정 창). 아니면 확인이 모두 맞아도 `timeoutFrames` 로 진다. */
+    inline bool isSelfEnding( const AutomationScenario& scenario )
+    {
+        if ( scenario.getTestParams()._load.has_value() )
+            return true;
+        for ( const AutomationStep& step : scenario.getSteps() )
+        {
+            if ( step._kind == "ExpectExitWithin" || step._kind == "CloseWindow" )
+                return true;
+            const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
+            if ( pRegistration != nullptr && pRegistration->_bEndsWithPass )
+                return true;
+        }
+        return false;
+    }
+
     /**
      * @brief 한 폴더의 시나리오를 실행기와 같은 읽기 · 단계 검사에 넣습니다. 폴더에 시나리오가 있으면 true 입니다.
      * @param pModuleLoader 호스트의 모듈 창구 — `needsModule` 의 모듈이 꺼진 시나리오는 이름 검사를 건너뛴다. 엔진 · 편집기가 저마다의 창구로 찾아 넘긴다.
@@ -92,6 +108,7 @@ namespace sw::test
             SW_EXPECT_EQUAL( string(), makeScenarioFailureText( bParsed, path, parseError.view() ) );
             if ( bParsed == false )
                 continue;
+            SW_EXPECT_EQUAL( string(), makeScenarioFailureText( isSelfEnding( scenario ), path, "the scenario never ends - add <Pass/>" ) );
             SW_EXPECT_EQUAL( string(), makeScenarioFailureText( AutomationStepValidation::validateDesktopSteps( scenario ), path ) );
             SW_EXPECT_EQUAL( string(), makeScenarioFailureText( AutomationStepValidation::validateScreenshotFiles( scenario ), path ) );
             SW_EXPECT_EQUAL( string(), makeScenarioFailureText( AutomationStepValidation::validateStepPhaseOrder( scenario ), path ) );

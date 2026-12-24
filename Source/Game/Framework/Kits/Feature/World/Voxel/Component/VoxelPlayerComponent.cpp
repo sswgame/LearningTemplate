@@ -252,8 +252,11 @@ namespace sw
         }
         const bool bPressedUse = toggled.has_value() == false && pPawn->wasButtonTriggered( _intentSlots._place );
         const bool bUsed       = bPressedUse && ( useCart( *pGameMode, *pCamera ) || useTargetOrFood( *pCatalog ) );
-        const bool bPlaceDue   = _placeCooldown.updateRepeat( stepTime, _placeInterval, bPlace );
-        const bool bTaken      = toggled.has_value() || bUsed; // 스위치 · 침대 · 음식이 우클릭을 썼다
+        // 간격은 누르고 있을 때의 반복에만 든다. 새로 누른 것은 바로 놓는다(남은 간격에 걸리면 그 누름이 버려진다).
+        if ( bPressedUse )
+            _placeCooldown.clear();
+        const bool bPlaceDue = _placeCooldown.updateRepeat( stepTime, _placeInterval, bPlace );
+        const bool bTaken    = toggled.has_value() || bUsed; // 스위치 · 침대 · 음식이 우클릭을 썼다
         if ( bPlaceDue && bTaken == false )
             placeBlock( *pGameMode, *pCatalog );
         updateBlueprint( *pPawn, *pGameMode );
