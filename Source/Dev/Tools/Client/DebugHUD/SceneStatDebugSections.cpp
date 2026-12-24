@@ -13,11 +13,14 @@
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/System/Console/DebugHUDSectionFormat.h"
 #include "Dev/Engine/System/Console/GameplayDebugTarget.h"
+#include "Dev/Engine/World/Object/GameObject/Serialization/SceneValidationIssuesSubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/DebugDraw/IDebugDrawQueue.h"
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Renderer/Debug/RenderDebugRegistrySubsystem.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -26,6 +29,7 @@
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
@@ -129,6 +133,82 @@ namespace sw
                 listType.push_back( TypeCount{ name, 1 } );
             }
 
+            /** @brief 레벨 하나가 그리는 몫입니다(컬링 전 상한). */
+            struct LevelCost
+            {
+                string              _name;
+                vector<const Mesh*> _listMesh; ///< 겹치지 않는 메시(메모리를 한 번만 센다)
+                uint64              _triangleCount{ 0 };
+                uint64              _meshBytes{ 0 };
+                uint32              _meshComponentCount{ 0 };
+                uint32              _errorCount{ 0 };
+            };
+
+            /** @brief @p objectID 가 든 하위 레벨의 번호입니다. 어느 하위 레벨도 아니면 0(영속 레벨)입니다. */
+            static size_t findLevelIndex( const SceneSubLevelSubsystem& subLevels, const vector<LevelCost>& listCost, uint64 objectID )
+            {
+                for ( size_t index = 1; index < listCost.size(); ++index )
+                {
+                    if ( subLevels.isObjectInSubLevel( listCost[index]._name, objectID ) )
+                        return index;
+                }
+                return 0;
+            }
+
+            /**
+             * @brief 레벨마다 메시 컴포넌트 · 삼각형(LOD 0, 컬링 전) · 메시 메모리(CPU 정점 + 인덱스) · 검증 오류를 적습니다.
+             * @details 메시는 늦게 도착해 씬 구조 판으로 캐시하지 않고 갱신(4 Hz)마다 센다.
+             */
+            static void writeLevelCosts( DebugHUDSectionWriter& writer, const GameObjectManager& manager, const SceneCount& count )
+            {
+                const SceneSubLevelSubsystem& subLevels = manager.getSubsystem<SceneSubLevelSubsystem>();
+                vector<LevelCost>             listCost;
+                listCost.push_back( { "persistent", {}, 0, 0, 0, 0 } );
+                for ( const LevelCount& level : count._listLevel )
+                {
+                    listCost.push_back( { level._name, {}, 0, 0, 0, 0 } );
+                }
+                manager.forEachComponentOfType<MeshComponent>( writer.getSceneIterationKey(), [&subLevels, &listCost]( const MeshComponent* pComponent )
+                {
+                    const Mesh* const pMesh = pComponent->getRawMesh();
+                    if ( pMesh == nullptr )
+                        return;
+                    LevelCost& cost = listCost[findLevelIndex( subLevels, listCost, pComponent->getOwner().getObjectID() )];
+                    ++cost._meshComponentCount;
+                    cost._triangleCount += pMesh->getIndexCount() / 3u;
+                    if ( VectorUtil::contains( cost._listMesh, pMesh ) )
+                        return;
+                    cost._listMesh.push_back( pMesh );
+                    cost._meshBytes += pMesh->getCPUVertexBytes() + static_cast<uint64>( pMesh->getDrawIndexCount() ) * sizeof( uint32 );
+                } );
+                const SceneValidationIssuesSubsystem* const pIssues = manager.getSceneScope().find<SceneValidationIssuesSubsystem>();
+                if ( pIssues != nullptr )
+                {
+                    vector<ValidationIssue> listIssue;
+                    pIssues->collectIssues( listIssue );
+                    for ( const ValidationIssue& issue : listIssue )
+                    {
+                        if ( issue._severity == LogLevel::Error )
+                            ++listCost[findLevelIndex( subLevels, listCost, issue._sourceID )]._errorCount;
+                    }
+                }
+                for ( const LevelCost& cost : listCost )
+                {
+                    string label = cost._name;
+                    label += " mesh components";
+                    writer.addLineFormat( label, "%#", cost._meshComponentCount );
+                    label = cost._name;
+                    label += " triangles";
+                    writer.addLineFormat( label, "%#", cost._triangleCount );
+                    label = cost._name;
+                    label += " mesh KiB";
+                    writer.addLineFormat( label, "%#", cost._meshBytes / constant::memory::kBytesPerKilobyte );
+                    label = cost._name;
+                    label += " validation errors";
+                    writer.addLineFormat( label, "%#", cost._errorCount );
+                }
+            }
+
             static void writeLevels( DebugHUDSectionWriter& writer )
             {
                 const GameObjectManager* const pManager = engine::findActiveObjectManager();
@@ -156,7 +236,17 @@ namespace sw
                     label = level._name;
                     label += " components";
                     writer.addLineFormat( label, "%#", level._componentCount );
+#if defined( SW_DO_CHECKS )
+                    const optional<Duration> loadDuration = subLevels.findSubLevelLoadDuration( level._name );
+                    if ( loadDuration.has_value() )
+                    {
+                        label = level._name;
+                        label += " load ms";
+                        writer.addLineFormat( label, "%.1f", loadDuration->toSeconds() * constant::time::kMillisecondsPerSecond );
+                    }
+#endif
                 }
+                writeLevelCosts( writer, *pManager, count );
             }
 
             static void writeComponents( DebugHUDSectionWriter& writer )
