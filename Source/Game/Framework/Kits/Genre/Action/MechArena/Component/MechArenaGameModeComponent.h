@@ -196,7 +196,7 @@ namespace sw
         BoundAssetRef<MoveCatalog>         _pMoves;
         shared_ptr<const SkillTreeCatalog> _pHangarCatalog; ///< `_hangar` 가 가리키는 트리의 주인
         MechHangar                         _hangar;
-        vector<hashed_string>              _listSortie; ///< 이번 판의 출격 덱. 판 상태와 함께 싣는다(`serializeGameState`)
+        vector<hashed_string>              _listSortie; ///< 판을 열 때 정한 출격 덱. 판 상태는 덱을 기체 id 로 따로 싣는다
         PROPERTY( CustomState )
         optional<MechArenaSimulation> _world; ///< 열린 판만 있다. 읽을 때는 같은 설정 · 카탈로그로 다시 연 판에 읽는다(`valueMade`)
         PROPERTY( RuntimeState )

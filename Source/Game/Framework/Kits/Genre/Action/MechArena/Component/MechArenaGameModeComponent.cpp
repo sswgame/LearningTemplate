@@ -26,7 +26,7 @@ namespace sw
     {
         struct MechArenaGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "MAGM", 2 };
+            static constexpr FormatDesc kStateFormat{ "MAGM", 1 };
 
             static constexpr uint32      kBotSalt      = 1; ///< 판 씨앗에서 컴퓨터 손놀림의 수열을 뽑는 소금
             static constexpr float32     kEvenChance   = 0.5f;
@@ -374,7 +374,6 @@ namespace sw
         if ( io.validateFilled( _world ) == false )
             return;
         // 판은 같은 설정 · 카탈로그로 새로 열어 읽는다(키트 계약). 타이머 · 난수 · 컴퓨터 손놀림은 상태 칸이고, 손놀림 수는 판의 조종사 수와 견준다. 입력 명령은 싣지 않는다.
-        io.list( _listSortie ); // 판을 다시 여는 덱이라 판보다 앞이다(판 뒤에 개발한 기체가 저장돼 있어도 같은 덱으로 연다)
         if ( io.valueMade( _world, [this]()
         { return makeWorld(); } ) == false )
             return;
