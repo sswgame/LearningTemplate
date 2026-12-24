@@ -453,7 +453,9 @@ namespace sw
             return false;
         const optional<uint32> ownerSeat      = findSeatOfController( logOwner );
         const optional<uint32> instigatorSeat = findSeatOfController( *pController );
-        const bool             bSameSide      = ownerSeat.has_value() && instigatorSeat.has_value() && *ownerSeat != *instigatorSeat;
+        // 빈 자리의 플레이어 오브젝트가 폰을 쥐고 있어도 세지 않는다 - 지금 그 자리를 쥔 조종자(`findControllerOf`)만 센다
+        const bool bHolding  = instigatorSeat.has_value() && findControllerOf( *instigatorSeat ) == pController->getHandle();
+        const bool bSameSide = ownerSeat.has_value() && bHolding && *ownerSeat != *instigatorSeat;
         if ( bSameSide == false )
             return false;
         if ( _questShareRange <= 0.0f )
