@@ -599,6 +599,31 @@ SW_TEST_CASE( ScavengerCatalogUnlockFlagsTest, LockedFacilityNeedsDeclaredFlagFo
 }
 
 /**
+ * @brief [ScavengerFacilityTest] 원격 조작은 보안 문만 여닫는다. `lockOne` 이면 확률이 낮아도 보안 문이 하나는 생긴다
+ */
+SW_TEST_CASE_F( ScavengerFacilityTest, RemoteDoorToggle )
+{
+    sw::test::declareTestFlags( { "scavengerTest.unlocked.room1", "scavengerTest.unlocked.room2" } );
+    sw::ScavengerCatalog locked;
+    SW_REQUIRE_TRUE( locked.loadFromDetachedText( R"(<ScavengerCatalog>
+  <Facility rooms="3" roomsMax="3" lockedChance="0.000001" lockOne="true" loopChance="0" fireExits="0" unlockFlags="scavengerTest.unlocked.room1,scavengerTest.unlocked.room2"/>
+  <Moon id="rust" name="Rust" scrap="0" scrapMax="0"/>
+</ScavengerCatalog>)",
+                                                  "ScavengerLockOne" ) );
+    sw::GameFlags         flags;
+    sw::ScavengerFacility facility{ locked, flags };
+    SW_REQUIRE_TRUE( facility.createLayout( *locked.findMoon( "rust" ), 7u, 1.0f ) );
+
+    SW_EXPECT_TRUE( facility.getFirstSecurityDoor() == sw::hashed_string( "room2" ) );
+    SW_EXPECT_FALSE( facility.toggleDoor( "room1" ) );
+    SW_EXPECT_TRUE( facility.toggleDoor( "room2" ) );
+    SW_EXPECT_EQUAL( 1, facility.getOpenDoorCount() );
+    SW_EXPECT_TRUE( facility.toggleDoor( "room2" ) );
+    SW_EXPECT_EQUAL( 0, facility.getOpenDoorCount() );
+    SW_EXPECT_FALSE( flags.hasFlag( sw::test::declareTestFlag( "scavengerTest.unlocked.room2" ) ) );
+}
+
+/**
  * @brief [ScavengerFacilityUnknownScrapTest] 결함: 위성 목록의 모르는 고철은 읽을 때 오류만 내고 남아, 내리는 순간 빈 포인터를 읽었다. 로드가 실패하고 그 위성은 카탈로그에 남지 않는다
  */
 SW_TEST_CASE( ScavengerFacilityUnknownScrapTest, UnknownMoonScrapIsNeverPicked )

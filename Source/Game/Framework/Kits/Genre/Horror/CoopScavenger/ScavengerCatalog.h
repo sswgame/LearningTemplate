@@ -131,6 +131,8 @@ namespace sw
         vector<FlagName> _listUnlockFlag{}; ///< 방 1 번부터 차례로 그 방으로 들어가는 잠긴 문을 여는 플래그다(0 번 방은 정문이라 잠기지 않는다)
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _lockedChance{ 0.0f }; ///< 방으로 들어가는 문이 잠겨 있을 확률. 0 보다 크면 `_listUnlockFlag` 가 모든 방을 덮어야 한다
+        PROPERTY()
+        bool _bLockOne{ false }; ///< 확률로 하나도 안 잠기면 마지막 방의 문을 잠근다(원격 문 조작의 대상). `_lockedChance` 가 0 보다 클 때만
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _loopChance{ 0.15f }; ///< 나무 구조에 더하는 고리 통로의 확률이다(방마다 적용)
         PROPERTY( Name = "rooms", Min = 1, Max = 256 )

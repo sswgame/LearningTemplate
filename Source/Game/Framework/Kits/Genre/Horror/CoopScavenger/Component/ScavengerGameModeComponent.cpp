@@ -122,6 +122,8 @@ namespace sw
         pending._moveTo           = command._moveTo;
         if ( command._buyItemID.empty() == false )
             pending._buyItemID = command._buyItemID;
+        if ( command._toggleDoorID.empty() == false )
+            pending._toggleDoorID = command._toggleDoorID;
         if ( command._bUseTriggered == SW_TRUE )
             pending._bUseTriggered = SW_TRUE;
         if ( command._bLeverTriggered == SW_TRUE )
@@ -320,8 +322,24 @@ namespace sw
         }
         if ( command._bUseTriggered == SW_TRUE && requireExpedition().getPhase() == ScavengerPhase::Landed )
             use( player );
+        // 문 조작은 우주선에 남은 사람만 한다(리썰 컴퍼니의 터미널 역할).
+        const bool bAtConsole   = pMember->_areaID == ScavengerFacility::getShipAreaID() && requireExpedition().getPhase() == ScavengerPhase::Landed;
+        const bool bDoorCommand = bAtConsole && command._toggleDoorID.empty() == false;
+        if ( bDoorCommand && requireExpedition().toggleDoor( command._toggleDoorID ) )
+            getSoundQueue().queueEvent( _unlockedSound );
         if ( command._bLeverTriggered == SW_TRUE )
             pullLever( player );
+    }
+
+    hashed_string ScavengerGameModeComponent::findRemoteDoor() const
+    {
+        const ScavengerFacility& facility = requireExpedition().getFacility();
+        for ( const ScavengerThreat& threat : _listThreat )
+        {
+            if ( facility.isSecurityDoor( threat._areaID ) )
+                return threat._areaID;
+        }
+        return facility.getFirstSecurityDoor();
     }
 
     void ScavengerGameModeComponent::updateThreats( float32 deltaTime )

@@ -114,6 +114,7 @@
 					                          _moveAction="Move"
 					                          _useAction="CoopScavenger.Use"
 					                          _leverAction="CoopScavenger.Lever"
+					                          _doorAction="CoopScavenger.Door"
 					                          _markerPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
 					                          _shipColor="0.75,0.75,0.8,1"
 					                          _outsideColor="0.35,0.3,0.25,1"

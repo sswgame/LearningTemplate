@@ -134,7 +134,10 @@ namespace sw
             bLinksValid = Internal::addLink( _graph, outside, Internal::makeRoomID( 0 ), "MainEntrance", nullptr ) && bLinksValid;
             for ( int32 room = 1; room < _roomCount; ++room )
             {
-                const bool bLocked = random.nextChance( settings._lockedChance );
+                const bool bRolled = random.nextChance( settings._lockedChance ); // 늘 굴린다(난수 순서를 지킨다)
+                const bool bLast   = room + 1 == _roomCount && _listLockedDoor.empty();
+                const bool bForced = bLast && settings._bLockOne && settings._lockedChance > 0.0f;
+                const bool bLocked = bRolled || bForced;
                 // 카탈로그가 읽을 때 잠길 수 있는 방마다 플래그가 있는지 봤다(`hasUnlockFlagForEveryRoom`).
                 const FlagName* pUnlockFlag = bLocked ? &settings._listUnlockFlag[static_cast<size_t>( room - 1 )] : nullptr;
                 if ( pUnlockFlag != nullptr )
@@ -212,6 +215,28 @@ namespace sw
         _pFlags->setFlag( pDoor->_unlockFlag );
         _listUnlockedFlag.push_back( pDoor->_unlockFlag );
         return true;
+    }
+
+    bool ScavengerFacility::toggleDoor( const hashed_string& roomID )
+    {
+        const LockedDoor* pDoor = VectorUtil::findBy<&LockedDoor::_roomID>( _listLockedDoor, roomID );
+        if ( pDoor == nullptr )
+            return false;
+        if ( _pFlags->clearFlag( pDoor->_unlockFlag ) == false )
+            return unlockDoor( roomID );
+        VectorUtil::removeIf( _listUnlockedFlag, [pDoor]( const FlagName& flag )
+        { return flag == pDoor->_unlockFlag; } );
+        return true;
+    }
+
+    bool ScavengerFacility::isSecurityDoor( const hashed_string& roomID ) const
+    {
+        return VectorUtil::findBy<&LockedDoor::_roomID>( _listLockedDoor, roomID ) != nullptr;
+    }
+
+    hashed_string ScavengerFacility::getFirstSecurityDoor() const
+    {
+        return _listLockedDoor.empty() ? hashed_string{} : _listLockedDoor.front()._roomID;
     }
 
     bool ScavengerFacility::canTraverse( const hashed_string& fromID, const hashed_string& toID ) const

@@ -175,6 +175,8 @@ namespace sw
         int32 depositToShip( int32 player );
         /** @brief 잠긴 문을 엽니다(열쇠와 자물쇠 따개를 쓸지는 게임이 판단합니다). */
         bool unlockDoor( const hashed_string& roomID ) { return _facility.unlockDoor( roomID ); }
+        /** @brief 보안 문을 원격으로 여닫습니다(우주선에서 조작하는지는 게임이 판단합니다). */
+        bool toggleDoor( const hashed_string& roomID ) { return _facility.toggleDoor( roomID ); }
         /** @brief 피해를 주고, 체력이 실제로 받은 양을 반환합니다. */
         float32 applyDamage( int32 player, float32 amount );
         void    killPlayer( int32 player );

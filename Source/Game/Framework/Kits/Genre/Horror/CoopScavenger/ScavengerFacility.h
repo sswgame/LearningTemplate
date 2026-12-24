@@ -86,7 +86,14 @@ namespace sw
 
         /** @brief 잠긴 문(그 방으로 들어가는 문)을 엽니다. 잠겨 있었으면 true 를 반환합니다. */
         bool unlockDoor( const hashed_string& roomID );
-        bool canTraverse( const hashed_string& fromID, const hashed_string& toID ) const;
+        /** @brief 보안 문(잠긴 채 생성된 문)을 원격으로 여닫습니다. 그 방에 보안 문이 없으면 false 를 반환합니다. */
+        bool toggleDoor( const hashed_string& roomID );
+        bool isSecurityDoor( const hashed_string& roomID ) const;
+        /** @brief 만든 순서의 첫 보안 문이 있는 방입니다. 없으면 빈 이름입니다. */
+        hashed_string getFirstSecurityDoor() const;
+        /** @brief 지금 열려 있는 보안 문의 수입니다. */
+        int32 getOpenDoorCount() const { return static_cast<int32>( _listUnlockedFlag.size() ); }
+        bool  canTraverse( const hashed_string& fromID, const hashed_string& toID ) const;
         /** @brief 바닥에 놓고 새 고유 번호를 반환합니다. */
         uint32 placeScrap( const ScavengerScrap& scrap, const hashed_string& areaID );
         /** @brief 바닥에서 집어 올립니다. 그 방에 없으면 false 를 반환합니다. */

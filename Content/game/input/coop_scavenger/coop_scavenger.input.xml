@@ -17,4 +17,9 @@
 		<bind source="Key" code="Q"/>
 		<bind source="Gamepad" code="Y"/>
 	</action>
+	<!-- 우주선에서 보안 문 여닫기 -->
+	<action name="CoopScavenger.Door" layer="CoopScavenger" trigger="Pressed">
+		<bind source="Key" code="F"/>
+		<bind source="Gamepad" code="X"/>
+	</action>
 </InputMap>
