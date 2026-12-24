@@ -20,7 +20,7 @@ namespace sw
         Constant, ///< 다음 키까지 이 키의 값
         Linear,   ///< 직선
         Cubic,    ///< 에르미트 — 이 키의 나가는 접선과 다음 키의 들어오는 접선
-        Eased,    ///< 다음 키까지 이 키의 이징 곡선(`FloatCurveKey::_easing`, `BlendCurve`)으로 섞는다 — 값은 두 키 사이를 넘지 않는다(언리얼 섹션 Easing · 트윈의 키 사이 이징)
+        Eased,    ///< 다음 키까지 이 키의 이징 곡선(`FloatCurveKey::_easing`, `BlendCurve`)으로 섞는다 — `Back` · `Elastic` 은 두 키 사이를 넘는다(언리얼 섹션 Easing · 트윈의 키 사이 이징)
     };
 } // namespace sw
 

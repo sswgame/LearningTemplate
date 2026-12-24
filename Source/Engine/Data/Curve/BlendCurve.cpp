@@ -37,6 +37,71 @@ namespace sw
                 return computeSpringPosition( normalizedTime * durationSeconds, angularFrequency, dampingRatio ) / endPosition;
             }
 
+            /** @brief 앞 · 뒤 절반이 각각 t^exponent 모양인 ease-in-out 입니다. */
+            static float32 evaluatePowerInOut( float32 time, float32 exponent )
+            {
+                if ( time < 0.5f )
+                    return 0.5f * MathUtil::pow( time * 2.0f, exponent );
+                return 1.0f - 0.5f * MathUtil::pow( 2.0f - time * 2.0f, exponent );
+            }
+
+            // Back · Elastic · Bounce 는 Robert Penner 이징 식이다(상수는 https://easings.net 과 같다).
+            static constexpr float32 kBackOvershoot      = 1.70158f;
+            static constexpr float32 kBackInOutOvershoot = kBackOvershoot * 1.525f;
+            static constexpr float32 kElasticPeriod      = MathUtil::kTwoPi / 3.0f;
+            static constexpr float32 kElasticInOutPeriod = MathUtil::kTwoPi / 4.5f;
+            static constexpr float32 kBounceGain         = 7.5625f;
+            static constexpr float32 kBounceSpan         = 2.75f;
+            static constexpr float32 kElasticRamp        = 10.0f; ///< 지수 감쇠의 세기(2^(±10t))
+            static constexpr float32 kElasticShift       = 10.75f;
+            static constexpr float32 kElasticInOutRamp   = 20.0f;
+            static constexpr float32 kElasticInOutShift  = 11.125f;
+            static constexpr float32 kBounceCenter1      = 1.5f; ///< 둘째 · 셋째 · 넷째 포물선의 중심(구간 수 kBounceSpan 안)
+            static constexpr float32 kBounceCenter2      = 2.25f;
+            static constexpr float32 kBounceCenter3      = 2.625f;
+            static constexpr float32 kBounceFloor1       = 0.75f; ///< 그 포물선의 바닥 높이
+            static constexpr float32 kBounceFloor2       = 0.9375f;
+            static constexpr float32 kBounceFloor3       = 0.984375f;
+            static constexpr float32 kBounceLimit3       = 2.5f;
+            static constexpr float32 kCubicPower         = 3.0f;
+            static constexpr float32 kQuartPower         = 4.0f;
+            static constexpr float32 kQuintPower         = 5.0f;
+
+            static float32 evaluateElasticIn( float32 time )
+            {
+                if ( time <= 0.0f || time >= 1.0f )
+                    return time <= 0.0f ? 0.0f : 1.0f;
+                return -MathUtil::pow( 2.0f, kElasticRamp * time - kElasticRamp ) * MathUtil::sin( ( time * kElasticRamp - kElasticShift ) * kElasticPeriod );
+            }
+
+            static float32 evaluateElasticInOut( float32 time )
+            {
+                if ( time <= 0.0f || time >= 1.0f )
+                    return time <= 0.0f ? 0.0f : 1.0f;
+                const float32 phase = MathUtil::sin( ( kElasticInOutRamp * time - kElasticInOutShift ) * kElasticInOutPeriod );
+                if ( time < 0.5f )
+                    return -0.5f * MathUtil::pow( 2.0f, kElasticInOutRamp * time - kElasticRamp ) * phase;
+                return 0.5f * MathUtil::pow( 2.0f, kElasticRamp - kElasticInOutRamp * time ) * phase + 1.0f;
+            }
+
+            /** @brief 튀어 오르는 포물선 넷 중 @p time 이 속한 것의 값입니다. */
+            static float32 evaluateBounceArc( float32 time, float32 center, float32 floorValue )
+            {
+                const float32 shifted = time - center / kBounceSpan;
+                return kBounceGain * shifted * shifted + floorValue;
+            }
+
+            static float32 evaluateBounceOut( float32 time )
+            {
+                if ( time < 1.0f / kBounceSpan )
+                    return evaluateBounceArc( time, 0.0f, 0.0f );
+                if ( time < 2.0f / kBounceSpan )
+                    return evaluateBounceArc( time, kBounceCenter1, kBounceFloor1 );
+                if ( time < kBounceLimit3 / kBounceSpan )
+                    return evaluateBounceArc( time, kBounceCenter2, kBounceFloor2 );
+                return evaluateBounceArc( time, kBounceCenter3, kBounceFloor3 );
+            }
+
             static float32 evaluateCustom( const vector<BlendCurveKey>& listKey, float32 normalizedTime )
             {
                 return listKey.empty() ? normalizedTime : MathUtil::lerpKeys( listKey, normalizedTime );
@@ -48,6 +113,11 @@ namespace sw
 namespace sw
 {
     float32 BlendCurveDef::evaluateWeight( float32 normalizedTime ) const
+    {
+        return MathUtil::saturate( evaluateEasing( normalizedTime ) );
+    }
+
+    float32 BlendCurveDef::evaluateEasing( float32 normalizedTime ) const
     {
         const BlendCurveDef& curveDef = *this;
         const float32        time     = MathUtil::saturate( normalizedTime );
@@ -72,9 +142,7 @@ namespace sw
             }
             case BlendCurve::EaseInOut:
             {
-                if ( time < 0.5f )
-                    return 0.5f * MathUtil::pow( time * 2.0f, exponent );
-                return 1.0f - 0.5f * MathUtil::pow( 2.0f - time * 2.0f, exponent );
+                return BlendCurveInternal::evaluatePowerInOut( time, exponent );
             }
             case BlendCurve::SmoothStep:
             {
@@ -94,6 +162,93 @@ namespace sw
             case BlendCurve::Spring:
             {
                 return BlendCurveInternal::evaluateSpring( curveDef, time );
+            }
+            case BlendCurve::CubicIn:
+            {
+                return time * time * time;
+            }
+            case BlendCurve::CubicOut:
+            {
+                return 1.0f - MathUtil::pow( 1.0f - time, BlendCurveInternal::kCubicPower );
+            }
+            case BlendCurve::QuartIn:
+            {
+                return MathUtil::pow( time, BlendCurveInternal::kQuartPower );
+            }
+            case BlendCurve::QuartOut:
+            {
+                return 1.0f - MathUtil::pow( 1.0f - time, BlendCurveInternal::kQuartPower );
+            }
+            case BlendCurve::QuartInOut:
+            {
+                return BlendCurveInternal::evaluatePowerInOut( time, BlendCurveInternal::kQuartPower );
+            }
+            case BlendCurve::QuintIn:
+            {
+                return MathUtil::pow( time, BlendCurveInternal::kQuintPower );
+            }
+            case BlendCurve::QuintOut:
+            {
+                return 1.0f - MathUtil::pow( 1.0f - time, BlendCurveInternal::kQuintPower );
+            }
+            case BlendCurve::QuintInOut:
+            {
+                return BlendCurveInternal::evaluatePowerInOut( time, BlendCurveInternal::kQuintPower );
+            }
+            case BlendCurve::SineIn:
+            {
+                return 1.0f - MathUtil::cos( time * MathUtil::kHalfPi );
+            }
+            case BlendCurve::SineOut:
+            {
+                return MathUtil::sin( time * MathUtil::kHalfPi );
+            }
+            case BlendCurve::SineInOut:
+            {
+                return 0.5f - 0.5f * MathUtil::cos( time * MathUtil::kPi );
+            }
+            case BlendCurve::BackIn:
+            {
+                return time * time * ( ( BlendCurveInternal::kBackOvershoot + 1.0f ) * time - BlendCurveInternal::kBackOvershoot );
+            }
+            case BlendCurve::BackOut:
+            {
+                const float32 rest = time - 1.0f;
+                return 1.0f + rest * rest * ( ( BlendCurveInternal::kBackOvershoot + 1.0f ) * rest + BlendCurveInternal::kBackOvershoot );
+            }
+            case BlendCurve::BackInOut:
+            {
+                constexpr float32 kOvershoot = BlendCurveInternal::kBackInOutOvershoot;
+                if ( time < 0.5f )
+                    return 2.0f * time * time * ( ( kOvershoot + 1.0f ) * 2.0f * time - kOvershoot );
+                const float32 rest = 2.0f * time - 2.0f;
+                return 0.5f * ( rest * rest * ( ( kOvershoot + 1.0f ) * rest + kOvershoot ) + 2.0f );
+            }
+            case BlendCurve::ElasticIn:
+            {
+                return BlendCurveInternal::evaluateElasticIn( time );
+            }
+            case BlendCurve::ElasticOut:
+            {
+                return 1.0f - BlendCurveInternal::evaluateElasticIn( 1.0f - time );
+            }
+            case BlendCurve::ElasticInOut:
+            {
+                return BlendCurveInternal::evaluateElasticInOut( time );
+            }
+            case BlendCurve::BounceIn:
+            {
+                return 1.0f - BlendCurveInternal::evaluateBounceOut( 1.0f - time );
+            }
+            case BlendCurve::BounceOut:
+            {
+                return BlendCurveInternal::evaluateBounceOut( time );
+            }
+            case BlendCurve::BounceInOut:
+            {
+                if ( time < 0.5f )
+                    return 0.5f - 0.5f * BlendCurveInternal::evaluateBounceOut( 1.0f - 2.0f * time );
+                return 0.5f + 0.5f * BlendCurveInternal::evaluateBounceOut( 2.0f * time - 1.0f );
             }
             case BlendCurve::Custom:
             {

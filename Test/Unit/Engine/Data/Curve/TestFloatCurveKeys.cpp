@@ -118,4 +118,23 @@ SW_TEST_CASE( FloatCurveKeysTest, EasedSegmentFollowsTheBlendCurve )
     SW_EXPECT_NEAR( 10.0f, *curve.evaluate( 0.0f ), 1e-4f );
 }
 
+/** @brief [FloatCurveKeysTest] 모든 이징은 0 에서 0, 1 에서 1 이고, 넘치는 곡선은 값 비율만 넘고 섞기 가중치는 0..1 에 남는다 */
+SW_TEST_CASE( FloatCurveKeysTest, EveryEasingStartsAtZeroAndEndsAtOne )
+{
+    BlendCurveDef curveDef;
+    for ( int32 index = 0; index < static_cast<int32>( BlendCurve::Custom ); ++index )
+    {
+        curveDef._curve = static_cast<BlendCurve>( index );
+        SW_EXPECT_NEAR( 0.0f, curveDef.evaluateEasing( 0.0f ), 1e-4f );
+        SW_EXPECT_NEAR( 1.0f, curveDef.evaluateEasing( 1.0f ), 1e-4f );
+    }
+    curveDef._curve = BlendCurve::BackOut;
+    SW_EXPECT_TRUE( curveDef.evaluateEasing( 0.6f ) > 1.0f );
+    SW_EXPECT_NEAR( 1.0f, curveDef.evaluateWeight( 0.6f ), 1e-5f );
+    curveDef._curve = BlendCurve::BounceOut;
+    SW_EXPECT_NEAR( 0.765625f, curveDef.evaluateEasing( 0.5f ), 1e-4f ); // 7.5625 × (0.5 - 1.5 / 2.75)² + 0.75
+    curveDef._curve = BlendCurve::SineInOut;
+    SW_EXPECT_NEAR( 0.5f, curveDef.evaluateEasing( 0.5f ), 1e-4f );
+}
+
 SW_TEST_FILE_END()

@@ -243,6 +243,6 @@ namespace sw
         BlendCurveDef curveDef{};
         curveDef._curve    = curve;
         curveDef._duration = Duration::fromSeconds( 1 );
-        return curveDef.evaluateWeight( normalizedTime );
+        return curveDef.evaluateEasing( normalizedTime );
     }
 } // namespace sw

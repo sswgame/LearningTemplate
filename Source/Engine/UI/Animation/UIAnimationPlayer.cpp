@@ -284,7 +284,9 @@ namespace sw
             const bool    bFinished       = pWidget == nullptr || bReduceMotion || tween._elapsed >= durationSeconds;
             if ( pWidget != nullptr )
             {
-                const float32 weight = bFinished ? 1.0f : evaluateUICurve( tween._curve, tween._elapsed / durationSeconds );
+                const float32 progress = bFinished ? 1.0f : tween._elapsed / durationSeconds;
+                const bool    bEased   = bFinished == false && tween._property._kind == UIAnimatedValueKind::Float;
+                const float32 weight   = bEased ? evaluateUICurve( tween._curve, progress ) : progress;
                 // false 는 값이 같거나 경로가 사라진 경우이므로 쓸 것이 없다
                 (void)tween._property.writeValue( *pWidget, UIAnimatedValue::blend( tween._from, tween._to, weight, tween._property._componentCount ) );
             }
@@ -449,7 +451,8 @@ namespace sw
                 continue;
             const UIAnimationKey& previous = listKey[index - 1];
             const float32         span     = next._time - previous._time;
-            const float32         weight   = span > 0.0f ? evaluateUICurve( next._curve, ( time - previous._time ) / span ) : 1.0f;
+            const float32         progress = span > 0.0f ? ( time - previous._time ) / span : 1.0f;
+            const float32         weight   = track._property._kind == UIAnimatedValueKind::Float ? evaluateUICurve( next._curve, progress ) : progress;
             return UIAnimatedValue::blend( track._listValue[index - 1], track._listValue[index], weight, track._property._componentCount );
         }
         return track._listValue.back();
