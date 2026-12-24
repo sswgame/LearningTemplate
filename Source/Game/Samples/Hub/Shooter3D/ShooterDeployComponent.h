@@ -100,6 +100,8 @@ namespace sw
         float32 _carrySpeedScale{ 0.5f };
         PROPERTY( Category = "Deploy", DisplayName = "Corpse Find Radius", Min = 0.0, Units = m, Tooltip = "A living enemy this close with a clear line finds a lying corpse and calls the sniper (0 = never)" )
         float32 _corpseFindRadius{ 0.0f };
+        PROPERTY( Category = "Deploy", DisplayName = "Call Corpse Count", Min = 1, Tooltip = "Found corpses in one round before the enemy sniper is called" )
+        int32 _callCorpseCount{ 1 };
         PROPERTY( Category = "Deploy", DisplayName = "Corpse Find Delay", Min = 0.0, Units = s, Tooltip = "Time the player has to hide a fresh corpse before it can be found" )
         Duration _corpseFindDelay{ Duration::fromMilliseconds( 1500 ) };
 

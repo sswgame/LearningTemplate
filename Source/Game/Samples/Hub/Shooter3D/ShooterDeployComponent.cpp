@@ -199,7 +199,8 @@ namespace sw
                     continue;
                 pCorpse->markCorpseFound();
                 ++_foundCorpseCount;
-                pInvasion->callInvasion();
+                if ( _foundCorpseCount >= _callCorpseCount )
+                    pInvasion->callInvasion();
                 break;
             }
         }

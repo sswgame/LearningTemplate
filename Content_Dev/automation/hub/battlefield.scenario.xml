@@ -54,8 +54,12 @@
 	<Expect watch="Battle.SquadSpawns" target="AssaultA" equals="1"/>
 	<!-- 쓰러진 아군: 구조 명령이 분대원을 보내 살린다 -->
 	<AdvanceSimulation frames="90"/> <!-- 부활 직후의 무적이 끝난다(일어나지 않음 — 시간이 내용) -->
+	<!-- 지원병이 곁에 서 있으면 명령 없이 살린다 — 지원병이 없는 사이에 쓰러뜨리고, 본진(4 m 밖)에서 나오기를 기다린다. -->
+	<DevCommand line="exec SupportA eliminate"/>
 	<DevCommand line="exec AssaultA wound"/>
 	<WaitUntil watch="Battle.Downed" target="Commander" equals="1" timeoutFrames="30"/>
+	<AdvanceSimulation frames="180"/> <!-- 지원병이 본진에서 나오고도 살리지 못한다(일어나지 않음 — 시간이 내용) -->
+	<Expect watch="Battle.Revives" target="AssaultA" equals="0"/>
 	<ActionPress name="BattleRescue"/>
 	<AdvanceSimulation frames="3"/>
 	<ActionRelease name="BattleRescue"/>

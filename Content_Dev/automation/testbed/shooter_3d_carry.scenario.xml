@@ -21,14 +21,15 @@
 	<AdvanceSimulation frames="4"/>
 	<ActionRelease name="Fire"/>
 	<Expect watch="Shooter.ShotCount" equals="0"/>
+	<!-- 든 시체는 걷히지 않는다 — 산 적이 다가온 뒤 내려놓아야 발견할 사람이 있다. -->
+	<WaitUntil watch="Shooter.NearestEnemyDistance" atMost="4" timeout="30"/>
 	<ActionPress name="CarryBody"/>
 	<WaitUntil watch="Shooter.CarryingBody" equals="0" timeoutFrames="10"/>
 	<ActionRelease name="CarryBody"/>
+	<!-- 내려놓은 시체를 산 적이 본다(1.5 초 뒤 ~ 시체가 걷히는 3 초 사이). -->
+	<WaitUntil watch="Shooter.CorpsesFound" atLeast="1" timeoutFrames="200"/>
 	<ActionPress name="Fire"/>
 	<WaitUntil watch="Shooter.ShotCount" atLeast="1" timeoutFrames="30"/>
 	<ActionRelease name="Fire"/>
-	<!-- 내려놓은 시체를 산 적이 보면 저격수를 부른다. -->
-	<WaitUntil watch="Shooter.CorpsesFound" atLeast="1" timeoutFrames="600"/>
-	<WaitUntil watch="Shooter.InvasionState" atLeast="1" timeoutFrames="10"/>
 	<Pass/>
 </Scenario>

@@ -659,8 +659,9 @@
 					                        _gameMode="51"
 					                        _minePrefab="guid:3a7d51c98e2f4b06a9d1f4c7b28e60a5"
 					                        _tripwirePrefab="guid:c5e08b214d9a47f3b6820a1e9f5d73c4"
-					                        _corpseFindRadius="6" />
-					<!-- 난입: 한 판에서 40 명을 쓰러뜨리면 상대 저격수가 들어와 조준선을 비추다 쏜다. -->
+					                        _corpseFindRadius="6"
+					                        _callCorpseCount="5" />
+					<!-- 난입: 한 판에서 40 명을 쓰러뜨리거나, 산 적이 드러난 시체를 5 구 보면 상대 저격수가 들어와 조준선을 비추다 쏜다. -->
 					<ShooterInvasionComponent _localID="7013000000000000560" _componentName="ShooterInvasionComponent"
 					                          _bActive="true"
 					                          _gameMode="51"
