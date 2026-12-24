@@ -224,6 +224,38 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, PickupsUpgradeTheRunAndCharmsToggleAtThe
     test._manager.endPlay();
 }
 
+/** @brief [MetroidvaniaGameModeTest] 공중에서 아래를 누르고 치면 발밑의 적을 치고 튀어 오르며 영혼이 찬다 */
+SW_TEST_CASE( MetroidvaniaGameModeTest, DownSlashBouncesOffTheEnemy )
+{
+    MetroidvaniaDirectorTest test;
+    SW_REQUIRE_TRUE( test.open( kMetroidvaniaDirectorXML ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    test.run( 3 ); // 바닥에 선다
+
+    MetroidvaniaPlayerCommand jump;
+    jump._bJumpPressed = SW_TRUE;
+    jump._bJumpHeld    = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( jump ) );
+    test.run( 10 );
+    SW_REQUIRE_TRUE( test._pGameMode->getMotor().isGrounded() == false );
+
+    MetroidvaniaPlayerCommand slash;
+    slash._move           = float2{ 0.0f, -1.0f };
+    slash._bAttackPressed = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( slash ) );
+    // 튀어 오른 걸음에서 멈춘다 — 방이 낮아 다음 걸음은 천장에 닿아 위 속도가 0 이 된다.
+    for ( int32 frame = 0; frame < 3 && test._pGameMode->getPogoCount() == 0; ++frame )
+    {
+        test.run( 1 );
+    }
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getPogoCount() );
+    SW_EXPECT_TRUE( test._pGameMode->getMotor().getVelocity()._y > 0.0f );
+    SW_EXPECT_EQUAL( test._catalog.getRules()._soulPerHit, test._pGameMode->getSoul() );
+    test._manager.endPlay();
+}
+
 /** @brief [MetroidvaniaGameModeTest] 보스에게 맞아 죽으면 기다린 뒤 쉰 곳에서 되살아나고 보스는 그대로 서 있다 */
 SW_TEST_CASE( MetroidvaniaGameModeTest, DeathReturnsToTheRestedSite )
 {
@@ -286,6 +318,45 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, RefusedDashKeepsStamina )
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( dash ) ); // 쿨다운(지속 0.15 + 0.3 초) 안
     test.run( 3 );
     SW_EXPECT_TRUE( test._pGameMode->getPlayer().getStamina().getValue() > afterFirst - 1.0f );
+    test._manager.endPlay();
+}
+
+/** @brief [MetroidvaniaGameModeTest] 강공은 누르는 동안 모으고 떼는 순간 치며, 다 모았을 때만 차지 수를 센다. 약공이 못 무너뜨리는 자세를 강공이 무너뜨린다 */
+SW_TEST_CASE( MetroidvaniaGameModeTest, ChargedHeavyAttackSwingsOnReleaseAndBreaksPosture )
+{
+    MetroidvaniaDirectorTest test;
+    string                   directorXML( kMetroidvaniaDirectorXML );
+    directorXML.replace( directorXML.find( "_playerDamage=\"10\"" ), string( "_playerDamage=\"10\"" ).size(), "_playerDamage=\"1\" _playerPoiseDamage=\"100\"" );
+    directorXML.insert( directorXML.find( "_enemyStartup=" ), "_enemyReach=\"0.1\" " );
+    SW_REQUIRE_TRUE( test.open( directorXML.c_str() ) );
+    string catalogXML( kMetroidvaniaDirectorCatalogXML );
+    catalogXML.replace( catalogXML.find( "maxHealth=\"10\"" ), string( "maxHealth=\"10\"" ).size(), "maxHealth=\"10\" poiseMax=\"40\" poiseBreakDuration=\"5\"" );
+    const size_t enemyEnd = catalogXML.find( "/>", catalogXML.find( "boss=\"true\"" ) );
+    catalogXML.replace( enemyEnd, 2, "><Strike breakNeedsHeavy=\"true\" executionMarks=\"1\"/></Enemy>" );
+    SW_REQUIRE_TRUE( test._catalog.loadFromDetachedText( catalogXML, "MetroidvaniaGameModeTest" ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    test.run( 2 );
+
+    MetroidvaniaPlayerCommand light;
+    light._bAttackPressed = SW_TRUE;
+    for ( int32 swing = 0; swing < 2; ++swing )
+    {
+        SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( light ) );
+        test.run( 30 );
+    }
+    SW_EXPECT_FALSE( test._pGameMode->getEnemies()[0]._duelist.getHealthMachine().isPoiseBroken() );
+
+    MetroidvaniaPlayerCommand heavy;
+    heavy._bHeavyHeld = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( heavy ) );
+    test.run( 60 );
+    SW_EXPECT_EQUAL( 0, test._pGameMode->getChargedSwingCount() ); // 아직 쥐고 있다
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( MetroidvaniaPlayerCommand{} ) );
+    test.run( 3 );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getChargedSwingCount() );
+    SW_EXPECT_TRUE( test._pGameMode->getEnemies()[0]._duelist.getHealthMachine().isPoiseBroken() );
     test._manager.endPlay();
 }
 

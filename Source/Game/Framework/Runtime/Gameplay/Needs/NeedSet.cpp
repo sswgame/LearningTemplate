@@ -108,8 +108,9 @@ namespace sw
             const NeedDef* pDef  = catalog.findNeed( value._id );
             if ( pDef == nullptr )
                 continue;
-            const float32 baseRate = pDef->_rate + listDrift[index];
-            float32       loss     = baseRate < 0.0f ? -baseRate : 0.0f;
+            const bool    bUntouched = pDef->_bProgressOnceHurt && value._value >= pDef->_max;
+            const float32 baseRate   = ( bUntouched ? 0.0f : pDef->_rate ) + listDrift[index];
+            float32       loss       = baseRate < 0.0f ? -baseRate : 0.0f;
             for ( const NeedStressDef& stress : pDef->_listStress )
             {
                 loss += stress._rate * environment.get( stress._input );

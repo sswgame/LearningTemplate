@@ -67,8 +67,10 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
+#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/AsyncLoadSlot.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
@@ -172,6 +174,7 @@ namespace sw
             vector<SceneDocument::SceneObjectNode> _listArrivedNode; ///< 다른 셀에서 들어와 아직 짓지 않은 씬 오브젝트
             bool                                   _bContentHeld{ false };
             bool                                   _bLoaded{ false }; ///< 찍을 때 올라 있었다 — 복원이 다음 갱신을 기다리지 않고 짓는다(`buildRestoredCells`)
+            Duration                               _awayTime{};       ///< 찍을 때 상태를 뜬 채 내려가 있던 세계 시간
 
             void serializeState( StateIO& io );
         };
@@ -304,6 +307,9 @@ namespace sw
             bool                                   _bContentHeld{ SW_FALSE };                        ///< `_listNode` 를 짓고 나서도 든다(메모리 문서의 셀 · 떠 둔 상태) — 아니면 지은 뒤 버리고 다시 올릴 때 다시 읽는다
             bool                                   _bFromDocument{ SW_FALSE };                       ///< 문서(쿠킹본)의 조각이다 — 바닥이 될 정적 바디가 있을 수 있다. 옮겨 온 오브젝트를 받으려 만든 조각은 아니다
 
+            /** @brief 상태를 뜨고 내려간 때의 세계 시계 때입니다. 다시 지으면 그 차이만큼 따라잡습니다(`ITimeCatchUp`). */
+            optional<Duration> _heldSince{};
+
             /** @brief 올랐거나 짓지 못해 더 나아가지 않는 단계면 true 입니다(바닥 쥐기 · 보류 판정의 끝남). */
             bool isDone() const { return _state == CellState::Loaded || _state == CellState::Failed; }
             /** @brief 들지 않는 내용(파일에서 읽은 것)을 버립니다. 다시 올리면 다시 읽는다(색인만 상주). */
@@ -316,6 +322,10 @@ namespace sw
             }
         };
 
+        /** @brief 씬 세계 시계가 흐른 시간입니다. */
+        Duration getWorldTime() const;
+        /** @brief 지은 조각의 오브젝트에 내려가 있던 시간 @p away 를 넘깁니다. */
+        void catchUpObjects( const CellSlot& slot, GameSeconds away ) const;
         /** @brief 번호의 조각입니다(`_listCell` 은 조각을 따로 들어, 조각을 더해도 짓는 중인 조각의 주소가 흔들리지 않는다 — `Scene::CellBuild` 가 `_listNode` 를 가리킨다). */
         CellSlot&       getSlot( uint32 slotIndex ) { return *_listCell[slotIndex]; }
         const CellSlot& getSlot( uint32 slotIndex ) const { return *_listCell[slotIndex]; }

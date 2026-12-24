@@ -236,7 +236,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, DevPropertiesAreFoundOnlyByRequireProperty
         { "value", "int32", 8u, &kMeta },
     };
     const sw::TypeInfo info{ sw::TypeDesc::makePrimitive( "DevTableTest", "DevTableTestModule", 16 ).withProperties( kProperties ).withDevProperties( kDevProperties ) };
-    SW_EXPECT_EQUAL( size_t{ 1 }, info.getPropertiesWithBase().size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, info.getProperties().size() );
     SW_EXPECT_NULL( info.findProperty( sw::hashed_string( "cache" ) ) );
     SW_EXPECT_EQUAL( size_t{ 4 }, info.requireCodeProperty( sw::hashed_string( "cache" ) ).getOffset() );
     SW_EXPECT_EQUAL( size_t{ 0 }, info.requireCodeProperty( sw::hashed_string( "value" ) ).getOffset() );
@@ -553,7 +553,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, ForEachMethodVisitsDeclaredOrder )
     empty.forEachMethod( [&]( const sw::FunctionInfo& )
     {
         ++emptyCount;
-    } );
+    }, sw::TypeScope::Own );
     SW_EXPECT_EQUAL( 0u, emptyCount );
 
     sw::TypeInfo info;
@@ -568,14 +568,14 @@ SW_TEST_CASE( ReflectionTypeInfoTest, ForEachMethodVisitsDeclaredOrder )
     info.forEachMethod( [&]( const sw::FunctionInfo& method )
     {
         listVisited.push_back( method._hashName );
-    } );
+    }, sw::TypeScope::Own );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listVisited.size() );
     SW_EXPECT_TRUE( listVisited[0] == sw::hashed_string( "addScore" ) );
     SW_EXPECT_TRUE( listVisited[1] == sw::hashed_string( "resetScore" ) );
 }
 
 /**
- * @brief [ReflectionTypeRegistryTest] 서술자로 등록한 타입은 옛 이름으로도 찾고, `forEachMethodWithBase` 는 기반부터 한 번씩 · 파생이 다시 선언한 것은 파생 것만 넘긴다
+ * @brief [ReflectionTypeRegistryTest] 서술자로 등록한 타입은 옛 이름으로도 찾고, `forEachMethod` 는 기반부터 한 번씩 · 파생이 다시 선언한 것은 파생 것만 넘긴다
  */
 SW_TEST_CASE( ReflectionTypeRegistryTest, RegisterTypeDescAliasesAndInheritedMethods )
 {
@@ -607,7 +607,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, RegisterTypeDescAliasesAndInheritedMet
     SW_EXPECT_EQUAL( size_t{ 8 }, pDerived->_size );
 
     sw::vector<const sw::FunctionInfo*> listVisited;
-    pDerived->forEachMethodWithBase( [&listVisited]( const sw::FunctionInfo& method )
+    pDerived->forEachMethod( [&listVisited]( const sw::FunctionInfo& method )
     { listVisited.push_back( &method ); } );
     SW_REQUIRE_EQUAL( size_t{ 3 }, listVisited.size() );
     SW_EXPECT_TRUE( listVisited[0]->_hashName == sw::hashed_string( "stop" ) );
@@ -736,8 +736,8 @@ SW_TEST_CASE( ReflectionTypeInfoTest, ReflectCtorPlacementNew )
     SW_REQUIRE_TRUE( typeInfo != nullptr );
     SW_EXPECT_TRUE( typeInfo->canConstruct() );
 
-    const sw::FunctionInfo* defaultCtor = typeInfo->findMethod( sw::hashed_string( "$ctor" ) );
-    const sw::FunctionInfo* valueCtor   = typeInfo->findMethod( sw::hashed_string( "$ctor(int32)" ) );
+    const sw::FunctionInfo* defaultCtor = typeInfo->findMethod( sw::hashed_string( "$ctor" ), sw::TypeScope::Own );
+    const sw::FunctionInfo* valueCtor   = typeInfo->findMethod( sw::hashed_string( "$ctor(int32)" ), sw::TypeScope::Own );
     SW_REQUIRE_TRUE( defaultCtor != nullptr );
     SW_REQUIRE_TRUE( valueCtor != nullptr );
     SW_EXPECT_TRUE( defaultCtor->_metadata->hasFlag( sw::FunctionMetadataFlag::kConstructor ) );
@@ -835,7 +835,7 @@ SW_TEST_CASE( ReflectionMetadataTest, FunctionMetadataQuery )
     const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::MetaTestSubject>();
     SW_REQUIRE_NOT_NULL( pType );
 
-    const sw::FunctionInfo* pMethod = pType->findMethod( sw::hashed_string( "resetHealth" ) );
+    const sw::FunctionInfo* pMethod = pType->findMethod( sw::hashed_string( "resetHealth" ), sw::TypeScope::Own );
     SW_REQUIRE_NOT_NULL( pMethod );
 
     SW_EXPECT_TRUE( pMethod->_metadata->getEditor()._bCallInEditor == SW_TRUE );
@@ -967,7 +967,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, LookupCachesAreBuiltAfterRegistrationB
  *          검사하지 않는다.** 모듈이 따로따로 등록되는 핫리로드에서는 A→B→A 가 만들어질 수
  *          있으므로, 부모 체인을 거는 곳은 모두 그것을 대비해야 한다:
  *          `isDerivedFrom`(루프, 행), `findProperty`(재귀, 스택 오버플로),
- *          `getPropertiesWithBase`(재귀 — 스택 오버플로).
+ *          `getProperties`(재귀 — 스택 오버플로).
  */
 SW_TEST_CASE( ReflectionTypeRegistryTest, ParentChainLoopDoesNotHang )
 {
@@ -998,7 +998,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ParentChainLoopDoesNotHang )
     SW_EXPECT_FALSE( pLoopA->isDerivedFrom( sw::hashed_string( "swtest::NotThere" ) ) );
     // 재귀였던 둘은 스택을 넘긴다.
     SW_EXPECT_TRUE( pLoopA->findProperty( sw::hashed_string( "nope" ) ) == nullptr );
-    SW_EXPECT_TRUE( pLoopA->getPropertiesWithBase().empty() );
+    SW_EXPECT_TRUE( pLoopA->getProperties().empty() );
 
     // 순환이어도 실제로 답이 있는 질문에는 맞게 답해야 한다.
     SW_EXPECT_TRUE( pLoopA->isDerivedFrom( sw::hashed_string( "swtest::LoopB" ) ) );
@@ -1247,7 +1247,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, AncestorDisplayMatchesTraversalAndFoll
 
 /**
  * @brief [ReflectionTypeInfoTest] 계층 프로퍼티 조회는 병합 목록과 같은 답을 낸다 — 이름 · 별칭 · 실패
- * @details `findProperty` 는 `getPropertiesWithBase()` 가 지어 둔 맵 하나로 답한다. 병합 목록의 모든 항목이
+ * @details `findProperty` 는 `getProperties()` 가 지어 둔 맵 하나로 답한다. 병합 목록의 모든 항목이
  *          이름으로 그 항목 자신을 내고, 별칭도 같은 항목을 내며, 없는 이름은
  *          nullptr 여야 한다. 부모가 없는 타입은 자기 목록으로 답한다.
  */
@@ -1259,7 +1259,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, FindPropertyInHierarchyMatchesMergedList )
     SW_REQUIRE_NOT_NULL( pSubject );
     SW_REQUIRE_NOT_NULL( pBase );
 
-    const sw::PropertyListView listMerged = pSubject->getPropertiesWithBase();
+    const sw::PropertyListView listMerged = pSubject->getProperties();
     SW_EXPECT_TRUE( listMerged.size() >= pSubject->_listProperty.size() );
     uint32 checkedCount = 0;
     for ( const sw::PropertyInfo& prop : listMerged )
@@ -1278,9 +1278,9 @@ SW_TEST_CASE( ReflectionTypeInfoTest, FindPropertyInHierarchyMatchesMergedList )
     SW_EXPECT_NULL( pSubject->findProperty( sw::hashed_string( "_noSuchPropertyAnywhere" ) ) );
 
     // 부모가 없는 기반은 자기 목록으로 답한다 — 병합 목록이 곧 자기 목록이다.
-    for ( const sw::PropertyInfo& prop : pBase->getPropertiesWithBase() )
+    for ( const sw::PropertyInfo& prop : pBase->getProperties() )
     {
-        SW_EXPECT_TRUE( pBase->findProperty( prop._name ) == pBase->findOwnProperty( prop._name ) );
+        SW_EXPECT_TRUE( pBase->findProperty( prop._name ) == pBase->findProperty( prop._name, sw::TypeScope::Own ) );
     }
 }
 
@@ -1319,7 +1319,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, FindPropertyInHierarchyUsesMergedMapWhenLa
 
     const sw::TypeInfo* pLeaf = registry.findType( sw::hashed_string( "swtest::MapLeaf" ) );
     SW_REQUIRE_NOT_NULL( pLeaf );
-    const sw::PropertyListView listMerged = pLeaf->getPropertiesWithBase();
+    const sw::PropertyListView listMerged = pLeaf->getProperties();
     SW_EXPECT_EQUAL( size_t( 5 ), listMerged.size() ); // 3 + 3 - 겹친 이름 1
     SW_EXPECT_TRUE( listMerged.size() > sw::constant::reflection::kLinearSearchThreshold );
 
@@ -1751,7 +1751,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, EveryReflectedParentIsRegistered )
 
 /**
  * @brief [ReflectionTypeRegistryTest] 기반을 다시 등록 · 해제하면 파생 타입의 상속 포함 목록이 따라 바뀐다
- * @details 파생 타입의 `getPropertiesWithBase` 는 부모 프로퍼티를 복사해 캐시한다. 재등록 · 해제가 그 타입 자신의 캐시나 부모 포인터 · 조상 표만
+ * @details 파생 타입의 `getProperties` 는 부모 프로퍼티를 복사해 캐시한다. 재등록 · 해제가 그 타입 자신의 캐시나 부모 포인터 · 조상 표만
  *          비우면, 다른 모듈의 파생 타입은 핫 리로드 뒤에도 옛 기반의 프로퍼티(옛 오프셋 · 내려간 모듈의 접근자)로 직렬화한다.
  */
 SW_TEST_CASE( ReflectionTypeRegistryTest, DerivedPropertyListFollowsItsBase )
@@ -1783,21 +1783,82 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, DerivedPropertyListFollowsItsBase )
     registry.registerClass( derived );
     const sw::TypeInfo* pDerived = registry.findType( sw::hashed_string( "swtest::MergeDerived" ) );
     SW_REQUIRE_NOT_NULL( pDerived );
-    SW_EXPECT_EQUAL( 2u, pDerived->getPropertiesWithBase().size() );
+    SW_EXPECT_EQUAL( 2u, pDerived->getProperties().size() );
 
     // 기반이 바뀌어 다시 올라온다(핫 리로드). 파생 모듈은 그대로다 — 파생 쪽 목록 · 배치 해시가 새 기반을 본다.
     const uint32 layoutHashBefore = pDerived->getSchemaLayoutHash();
     base._listProperty            = { makeProperty( "_a", 0 ), makeProperty( "_c", 4 ) };
     registry.registerClass( base );
-    SW_EXPECT_EQUAL( 3u, pDerived->getPropertiesWithBase().size() );
+    SW_EXPECT_EQUAL( 3u, pDerived->getProperties().size() );
     SW_EXPECT_TRUE( layoutHashBefore != pDerived->getSchemaLayoutHash() );
     SW_EXPECT_NOT_NULL( pDerived->findProperty( sw::hashed_string( "_c" ) ) );
 
     // 기반 모듈만 내려간다 — 파생 쪽 목록에 내려간 모듈의 프로퍼티가 남지 않는다.
     registry.unregisterTypesByModule( "TestMergeBase" );
-    SW_EXPECT_EQUAL( 1u, pDerived->getPropertiesWithBase().size() );
+    SW_EXPECT_EQUAL( 1u, pDerived->getProperties().size() );
     SW_EXPECT_NULL( pDerived->findProperty( sw::hashed_string( "_a" ) ) );
     registry.unregisterTypesByModule( "TestMergeDerived" );
+}
+
+/** @brief [ReflectionTypeRegistryTest] `TypeScope::Own` 은 선언한 것만, 기본(`WithBase`)은 기반의 프로퍼티 · 메서드 · 이벤트까지 본다 */
+SW_TEST_CASE( ReflectionTypeRegistryTest, TypeScopeSeparatesOwnFromInherited )
+{
+    const sw::test::ScopedTestModule scopedModule( "TestTypeScope" );
+    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const auto                       addMembers = []( sw::TypeInfo& info, const utf8* pProperty, const utf8* pMethod, const utf8* pEvent )
+    {
+        info._moduleName = sw::hashed_string( "TestTypeScope" );
+        info._size       = 8;
+        info._listProperty.push_back( sw::PropertyInfo{ sw::hashed_string( pProperty ), sw::hashed_string( "int32" ), 0u } );
+        sw::FunctionInfo method;
+        method._name     = pMethod;
+        method._hashName = sw::hashed_string( pMethod );
+        info._listMethod.push_back( method );
+        sw::EventInfo event;
+        event._name = sw::hashed_string( pEvent );
+        info._listEvent.push_back( event );
+    };
+
+    sw::TypeInfo base;
+    base._name               = sw::hashed_string( "ScopeBase" );
+    base._fullyQualifiedName = sw::hashed_string( "swtest::ScopeBase" );
+    addMembers( base, "_a", "baseMethod", "_onBase" );
+    sw::TypeInfo derived;
+    derived._name               = sw::hashed_string( "ScopeDerived" );
+    derived._fullyQualifiedName = sw::hashed_string( "swtest::ScopeDerived" );
+    derived._parentFQN          = base._fullyQualifiedName;
+    addMembers( derived, "_b", "derivedMethod", "_onDerived" );
+    registry.registerClass( base );
+    registry.registerClass( derived );
+    const sw::TypeInfo* pType = registry.findType( sw::hashed_string( "swtest::ScopeDerived" ) );
+    SW_REQUIRE_NOT_NULL( pType );
+
+    SW_EXPECT_NOT_NULL( pType->findProperty( sw::hashed_string( "_a" ) ) );
+    SW_EXPECT_NULL( pType->findProperty( sw::hashed_string( "_a" ), sw::TypeScope::Own ) );
+    SW_EXPECT_NOT_NULL( pType->findProperty( sw::hashed_string( "_b" ), sw::TypeScope::Own ) );
+    SW_EXPECT_NOT_NULL( pType->findMethod( sw::hashed_string( "baseMethod" ) ) );
+    SW_EXPECT_NULL( pType->findMethod( sw::hashed_string( "baseMethod" ), sw::TypeScope::Own ) );
+    SW_EXPECT_NOT_NULL( pType->findMethod( sw::hashed_string( "derivedMethod" ), sw::TypeScope::Own ) );
+    SW_EXPECT_NOT_NULL( pType->findEvent( sw::hashed_string( "_onBase" ) ) );
+    SW_EXPECT_NULL( pType->findEvent( sw::hashed_string( "_onBase" ), sw::TypeScope::Own ) );
+    SW_EXPECT_NOT_NULL( pType->findEvent( sw::hashed_string( "_onDerived" ), sw::TypeScope::Own ) );
+
+    SW_EXPECT_EQUAL( size_t{ 2 }, pType->getProperties().size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, pType->getProperties( sw::TypeScope::Own ).size() );
+    uint32     ownCount = 0;
+    uint32     allCount = 0;
+    const auto countOwn = [&ownCount]( const auto& )
+    { ++ownCount; };
+    const auto countAll = [&allCount]( const auto& )
+    { ++allCount; };
+    pType->forEachProperty( countOwn, sw::TypeScope::Own );
+    pType->forEachMethod( countOwn, sw::TypeScope::Own );
+    pType->forEachEvent( countOwn, sw::TypeScope::Own );
+    pType->forEachProperty( countAll );
+    pType->forEachMethod( countAll );
+    pType->forEachEvent( countAll );
+    SW_EXPECT_EQUAL( 3u, ownCount );
+    SW_EXPECT_EQUAL( 6u, allCount );
 }
 
 /**
@@ -2319,7 +2380,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, InheritedPropertiesStayReadableWhileDe
     sw::TypeRegistry&         registry = sw::engine::getSubsystem<sw::TypeRegistry>();
     const sw::TypeInfo* const pDerived = registry.findType<sw::DummySubject>();
     SW_REQUIRE_NOT_NULL( pDerived );
-    const size_t propertyCount = pDerived->getPropertiesWithBase().size();
+    const size_t propertyCount = pDerived->getProperties().size();
     SW_REQUIRE_EQUAL( size_t( 3 ), propertyCount );
     sw::atomic<bool> bStop{ false };
     sw::thread       writer( sw::ThreadTestAccess::getKey(), "TestWorker", [&registry, &bStop]()
@@ -2333,7 +2394,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, InheritedPropertiesStayReadableWhileDe
     uint32           brokenCount = 0;
     for ( uint32 round = 0; round < 20000; ++round )
     {
-        const bool bListIntact = pDerived->getPropertiesWithBase().size() == propertyCount;
+        const bool bListIntact = pDerived->getProperties().size() == propertyCount;
         const bool bFound      = pDerived->findProperty( sw::hashed_string( "_hp" ) ) != nullptr;
         brokenCount += bListIntact && bFound ? 0u : 1u;
     }
@@ -2392,7 +2453,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ReregisteringSwapsInANewTypeInfoAndRet
     // 옛 판 — 죽었고, 든 포인터로 읽으면 옛 내용이 온전히 보인다.
     SW_EXPECT_FALSE( pOld->isAlive() );
     SW_EXPECT_EQUAL( size_t( 2 ), pOld->_listProperty.size() );
-    SW_EXPECT_EQUAL( size_t( 2 ), pOld->getPropertiesWithBase().size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), pOld->getProperties().size() );
 }
 
 /**

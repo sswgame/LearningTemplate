@@ -343,6 +343,9 @@ namespace sw
                 lobby._lobbyID = _request._lobbyID;
                 lobby._state   = LobbyState::Open;
                 lobby._listMember.clear();
+                lobby._listKickVote.clear(); // 만들기 요청이 적어 온 서버 칸은 버린다
+                lobby._listBannedID.clear();
+                lobby._removedReason = LobbyKickReason::None;
                 lobby._listMember.push_back( LobbyMember{ _request._instigatorID, 0, SW_FALSE } );
                 _snapshot = lobby;
                 return PartyLobbyLogicInternal::encodeSnapshot( lobby, outNewValue );
@@ -363,6 +366,8 @@ namespace sw
                         outNewValue = oldValue; // 이미 들어 있으므로 같은 값으로 쓴다. 만료를 연장하는 효과가 있다
                         return MatchmakingResult::Ok;
                     }
+                    if ( lobby.isBanned( _request._instigatorID ) )
+                        return MatchmakingResult::BannedFromLobby;
                     if ( lobby._state != LobbyState::Open )
                         return MatchmakingServiceResult::fail( OnlineError::kInvalidRequest );
                     if ( static_cast<int32>( lobby._listMember.size() ) >= lobby._maxMemberCount )
@@ -373,11 +378,32 @@ namespace sw
                 case PartyLobbyOperation::LobbyLeave:
                 {
                     // 순서를 지킨다. 방장이 나가면 다음 사람이 방장이 된다
-                    if ( VectorUtil::removeSingleBy<&LobbyMember::_accountID>( lobby._listMember, _request._instigatorID ) == 0 )
+                    if ( lobby.removeMember( _request._instigatorID ) == false )
                         return MatchmakingResult::NotInLobby;
                     _removedID = _request._instigatorID;
                     outbRemove = lobby._listMember.empty();
                     _bErased   = outbRemove ? SW_TRUE : SW_FALSE;
+                    break;
+                }
+                case PartyLobbyOperation::LobbyKick:
+                case PartyLobbyOperation::LobbyVoteKick:
+                {
+                    const bool      bVote    = _request._operation == PartyLobbyOperation::LobbyVoteKick;
+                    const AccountID targetID = _request._targetID;
+                    if ( bVote && lobby.hasMember( _request._instigatorID ) == false )
+                        return MatchmakingResult::NotInLobby;
+                    if ( bVote == false && lobby.getOwnerID() != _request._instigatorID )
+                        return MatchmakingResult::NotLobbyOwner;
+                    const bool bProtected = targetID == _request._instigatorID || targetID == lobby.getOwnerID();
+                    if ( bProtected || lobby._state != LobbyState::Open )
+                        return MatchmakingServiceResult::fail( OnlineError::kInvalidRequest );
+                    if ( lobby.hasMember( targetID ) == false )
+                        return MatchmakingResult::NotInLobby;
+                    if ( bVote && lobby.castKickVote( _request._instigatorID, targetID ) == false )
+                        break; // 표만 남긴다
+                    if ( lobby.kickMember( targetID ) == false )
+                        return MatchmakingResult::NotInLobby;
+                    _removedID = targetID;
                     break;
                 }
                 case PartyLobbyOperation::LobbyReady:
@@ -700,6 +726,24 @@ namespace sw
         startLobbyMutation( request );
     }
 
+    void PartyLobbyLogic::kickFromLobby( AccountID ownerID, uint64 lobbyID, AccountID targetID, LobbyKickReason reason, uint64 requestTag )
+    {
+        Request request     = PartyLobbyLogicInternal::makeRequest( PartyLobbyOperation::LobbyKick, ownerID, requestTag );
+        request._lobbyID    = lobbyID;
+        request._targetID   = targetID;
+        request._kickReason = reason;
+        startLobbyMutation( request );
+    }
+
+    void PartyLobbyLogic::voteKickFromLobby( AccountID voterID, uint64 lobbyID, AccountID targetID, LobbyKickReason reason, uint64 requestTag )
+    {
+        Request request     = PartyLobbyLogicInternal::makeRequest( PartyLobbyOperation::LobbyVoteKick, voterID, requestTag );
+        request._lobbyID    = lobbyID;
+        request._targetID   = targetID;
+        request._kickReason = reason;
+        startLobbyMutation( request );
+    }
+
     void PartyLobbyLogic::reopenLobby( uint64 lobbyID )
     {
         Request request  = PartyLobbyLogicInternal::makeRequest( PartyLobbyOperation::LobbyReopen, kInvalidAccountID, 0 );
@@ -945,6 +989,7 @@ namespace sw
         LobbySnapshot lobby;
         if ( reply._result == ServiceStoreResult::Ok && CacheRecordTable<LobbySnapshot>{}.decode( reply, lobby ) )
         {
+            lobby.clearServerData();
             list._listLobby[index] = std::move( lobby );
             list._listFound[index] = SW_TRUE;
         }
@@ -1039,8 +1084,9 @@ namespace sw
     void PartyLobbyLogic::finishLobby( const Request& request, MatchmakingServiceResult result, const LobbySnapshot& lobby, AccountID removedID, bool bErased )
     {
         // NotInLobby 인 떠나기(로비가 시한으로 사라졌거나 이미 빠졌다)도 계정은 그 로비에 없다. 표에 남기면 로그아웃 뒤에도 남고 다음 로비로 옮길 때 헛 떠나기를 또 보낸다.
-        const bool bLeft   = request._operation == PartyLobbyOperation::LobbyLeave && ( result == MatchmakingResult::Ok || result == MatchmakingResult::NotInLobby );
-        const auto lobbyIt = bLeft ? _mapAccountToLobby.find( request._instigatorID ) : _mapAccountToLobby.end();
+        const bool      bLeft   = request._operation == PartyLobbyOperation::LobbyLeave && ( result == MatchmakingResult::Ok || result == MatchmakingResult::NotInLobby );
+        const AccountID goneID  = bLeft ? request._instigatorID : removedID; // 내보낸 계정도 이 서버의 표에서 지운다
+        const auto      lobbyIt = goneID != kInvalidAccountID ? _mapAccountToLobby.find( goneID ) : _mapAccountToLobby.end();
         if ( lobbyIt != _mapAccountToLobby.end() && lobbyIt->second == request._lobbyID )
             _mapAccountToLobby.erase( lobbyIt );
         if ( result == MatchmakingResult::Ok )
@@ -1065,6 +1111,12 @@ namespace sw
                     if ( bErased )
                         submitFireAndForget( CacheRequest::makeScoreRemove( LobbyListKey{ lobby._modeID }.view(), ServiceKeyUtil::makeHex64( request._lobbyID ) ) );
                     notifyLobby( lobby, removedID );
+                    break;
+                }
+                case PartyLobbyOperation::LobbyKick:
+                case PartyLobbyOperation::LobbyVoteKick:
+                {
+                    notifyLobby( lobby, removedID, removedID != kInvalidAccountID ? request._kickReason : LobbyKickReason::None );
                     break;
                 }
                 case PartyLobbyOperation::LobbyStart:
@@ -1111,7 +1163,7 @@ namespace sw
         PartyLobbyLogicInternal::pushNotifications<&PartyLobbyNotification::_party>( _notificationBuffer, MatchmakingPushName::Party, party, party._listMemberID, removedID, removed );
     }
 
-    void PartyLobbyLogic::notifyLobby( const LobbySnapshot& lobby, AccountID removedID )
+    void PartyLobbyLogic::notifyLobby( const LobbySnapshot& lobby, AccountID removedID, LobbyKickReason removedReason )
     {
         vector<AccountID> listRecipientID;
         listRecipientID.reserve( lobby._listMember.size() );
@@ -1120,8 +1172,11 @@ namespace sw
             listRecipientID.push_back( member._accountID );
         }
         LobbySnapshot removed;
-        removed._lobbyID = lobby._lobbyID;
-        PartyLobbyLogicInternal::pushNotifications<&PartyLobbyNotification::_lobby>( _notificationBuffer, MatchmakingPushName::Lobby, lobby, std::move( listRecipientID ), removedID, removed );
+        removed._lobbyID       = lobby._lobbyID;
+        removed._removedReason = removedReason;
+        LobbySnapshot visible  = lobby;
+        visible.clearServerData();
+        PartyLobbyLogicInternal::pushNotifications<&PartyLobbyNotification::_lobby>( _notificationBuffer, MatchmakingPushName::Lobby, visible, std::move( listRecipientID ), removedID, removed );
     }
 
     void PartyLobbyLogic::completeParty( const Request& request, MatchmakingServiceResult result, const PartySnapshot& party )
@@ -1131,6 +1186,8 @@ namespace sw
 
     void PartyLobbyLogic::completeLobby( const Request& request, MatchmakingServiceResult result, const LobbySnapshot& lobby )
     {
-        _completionBuffer.push( PartyLobbyLogicInternal::makeCompletion<&PartyLobbyCompletion::_lobby>( request, result, lobby ) );
+        PartyLobbyCompletion completion = PartyLobbyLogicInternal::makeCompletion<&PartyLobbyCompletion::_lobby>( request, result, lobby );
+        completion._lobby.clearServerData();
+        _completionBuffer.push( std::move( completion ) );
     }
 } // namespace sw

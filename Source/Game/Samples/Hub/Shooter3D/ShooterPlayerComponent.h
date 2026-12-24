@@ -191,6 +191,12 @@ namespace sw
         bool isFlashlightOut() const { return _bFlashlight == SW_TRUE; }
         FUNCTION( Watch = "Shooter.InCover", Tooltip = "1 while the player is snapped to cover" )
         bool isInCover() const { return _bInCover == SW_TRUE; }
+        FUNCTION( Watch = "Shooter.ThrownObjects", Tooltip = "Flash and smoke prefabs spawned this round" )
+        int32 getThrownObjectCount() const { return static_cast<int32>( _listThrownObject.size() ); }
+        FUNCTION( Watch = "Shooter.Lean", Tooltip = "Lean of the first shooter player (-1 left, 1 right)" )
+        float32 getLeanBlend() const { return _handling.getLeanBlend(); }
+        FUNCTION( Watch = "Shooter.HeartRate", Tooltip = "Heart rate of the first shooter player (beats per minute)" )
+        float32 getHeartRate() const { return _handling.getHeartRate(); }
 
         // ---- 디렉터, 몸, 조종자가 읽는 것(이 컴포넌트가 쓰지 않는 그룹) ----
         /** @brief 눈 자리입니다(씬 자리 — 카메라와 물리 질의가 그대로 쓴다). */
@@ -343,6 +349,10 @@ namespace sw
         bool hurtEnemies( GameObjectManager& manager, const float3& center, float32 radius, float32 damage );
         /** @brief 불 지대의 적에게 피해를 줍니다. */
         void burnFireZone( GameObjectManager& manager );
+        /** @brief @p from ~ @p to 로 날아간 @p weapon 의 탄이 스친 산 적을 제압합니다. */
+        void suppressEnemies( GameObjectManager& manager, const float3& from, const float3& to, const WeaponDef& weapon );
+        /** @brief 투척물 프리팹(섬광탄 · 연막)을 @p position 에 세웁니다. 판이 다시 시작하면 걷습니다. */
+        void spawnThrown( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const float3& position );
         /** @brief 손전등 광원을 켜고 끕니다. */
         void applyFlashlight();
         /** @brief 상태를 읽은 뒤 부착물 id 로 정의를 다시 묶습니다. */
@@ -445,6 +455,18 @@ namespace sw
         Duration _fireDuration{ Duration::fromSeconds( 6 ) };
         PROPERTY( Category = "Throwables", DisplayName = "Smoke Duration", Tooltip = "Seconds a smoke screen stays", Min = 0.0, Units = s )
         Duration _smokeDuration{ Duration::fromSeconds( 8 ) };
+        PROPERTY( Category = "Throwables", DisplayName = "Flash Prefab", Tooltip = "Spawned where a flash grenade bursts (FlashbangComponent)" )
+        AssetRef<PrefabAsset> _flashPrefab;
+        PROPERTY( Category = "Throwables", DisplayName = "Smoke Prefab", Tooltip = "Spawned where a smoke grenade bursts (SmokeCloudComponent)" )
+        AssetRef<PrefabAsset> _smokePrefab;
+        // shortcut: 던져 세운 것은 상태에 싣지 않는다 — 판 중간에 되살리면 연막이 사라진다. 저장이 필요해지면 `SpawnLifetime::Persistent` 로 세운다.
+        PROPERTY( Transient )
+        vector<GameObjectHandle> _listThrownObject;
+        PROPERTY( RuntimeState, Watch = "Shooter.ShotNoise", Category = "Ballistics", DisplayName = "Shot Noise", Units = m )
+        float32 _shotNoiseRadius{ 0.0f }; ///< 마지막 총성의 청각 반경
+        PROPERTY( RuntimeState, Watch = "Shooter.AimDistance", Category = "Ballistics", DisplayName = "Aim Distance", Units = m )
+        float32 _aimDistance{ 0.0f }; ///< 정조준한 곳까지의 거리(거리 측정기). 조준하지 않거나 닿는 것이 없으면 0
+
         PROPERTY( Category = "Ballistics", DisplayName = "Wind Influence", Tooltip = "Acceleration of a flying bullet per m/s of scene wind", Min = 0.0 )
         float32 _windInfluence{ 0.4f };
         PROPERTY( Category = "Cover", DisplayName = "Cover Reach", Tooltip = "Distance from a box face that still snaps to it", Min = 0.0, Units = m )
@@ -576,7 +598,8 @@ namespace sw
         PROPERTY( RuntimeState )
         uint8 _bFlashlight : 1; ///< 총 대신 손전등을 들었다(둠 3 — 쏘거나 비추거나 하나)
         PROPERTY( RuntimeState )
-        uint8                  _bInCover : 1; ///< 상자 옆면에 붙었다
-        [[maybe_unused]] uint8 _reserved : 1;
+        uint8 _bInCover : 1; ///< 상자 옆면에 붙었다
+        PROPERTY( RuntimeState )
+        uint8 _bNoiseHeld : 1; ///< 지난 틱에 총성을 냈다 — 다음 틱에 거둔다
     };
 } // namespace sw

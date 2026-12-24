@@ -61,6 +61,8 @@ namespace sw
         hashed_string _dashAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Attack Action", Tooltip = "InputMap action of the attack (required)" )
         hashed_string _attackAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Heavy Attack Action", Tooltip = "InputMap action that charges a heavy attack while held and swings it when released (required)" )
+        hashed_string _heavyAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Guard Action", Tooltip = "InputMap action that parries when pressed and guards while held (required)" )
         hashed_string _guardAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Use Action", Tooltip = "InputMap action that uses a site (required)" )
@@ -69,6 +71,8 @@ namespace sw
         hashed_string _flaskAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Charm Action", Tooltip = "InputMap action that wears or takes off the charms beside a rest site (required)" )
         hashed_string _charmAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Focus Action", Tooltip = "InputMap action held on the ground to heal with soul (required)" )
+        hashed_string _focusAction{};
         PROPERTY( Category = "Scene", DisplayName = "Player Body", Tooltip = "Object shown as the player" )
         GameObjectHandle _playerBody{};
         PROPERTY( Category = "Scene", DisplayName = "Corpse Body", Tooltip = "Object shown where the dropped currency lies" )
@@ -111,11 +115,13 @@ namespace sw
         command._bJumpPressed   = input.wasActionPressed( _jumpAction ) ? SW_TRUE : SW_FALSE;
         command._bDashPressed   = input.wasActionTriggered( _dashAction ) ? SW_TRUE : SW_FALSE;
         command._bAttackPressed = input.wasActionTriggered( _attackAction ) ? SW_TRUE : SW_FALSE;
+        command._bHeavyHeld     = input.isActionDown( _heavyAction ) ? SW_TRUE : SW_FALSE;
         command._bGuardHeld     = input.isActionDown( _guardAction ) ? SW_TRUE : SW_FALSE;
         command._bParryPressed  = input.wasActionPressed( _guardAction ) ? SW_TRUE : SW_FALSE;
         command._bUsePressed    = input.wasActionTriggered( _useAction ) ? SW_TRUE : SW_FALSE;
         command._bFlaskPressed  = input.wasActionTriggered( _flaskAction ) ? SW_TRUE : SW_FALSE;
         command._bCharmPressed  = input.wasActionTriggered( _charmAction ) ? SW_TRUE : SW_FALSE;
+        command._bFocusHeld     = input.isActionDown( _focusAction ) ? SW_TRUE : SW_FALSE;
         // 이겼으면 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
         (void)director.submitPlayerInput( command );
     }

@@ -249,6 +249,33 @@ namespace sw
         return true;
     }
 
+    uint32 VoxelWorld::dropFallingBlocks( int32 x, int32 y, int32 z )
+    {
+        const bool bColumnLoaded = isInside( x, 0, z ) && isChunkResident( toChunkCoord( x ), toChunkCoord( z ) );
+        if ( _pCatalog == nullptr || bColumnLoaded == false )
+            return 0;
+        uint32 movedCount = 0;
+        // 아래에서 위로 훑어 쌓인 모래가 차례로 내려앉는다.
+        for ( int32 row = MathUtil::max( y, 1 ); row < getSizeY(); ++row )
+        {
+            const VoxelBlockIndex      block  = getBlock( x, row, z );
+            const VoxelBlockDef* const pBlock = _pCatalog->findBlock( block );
+            if ( pBlock == nullptr || pBlock->_bFalls == SW_FALSE )
+                continue;
+            int32 landing = row;
+            while ( landing > 0 && isSolid( x, landing - 1, z ) == false )
+            {
+                --landing;
+            }
+            if ( landing == row )
+                continue;
+            const bool bMoved = setBlock( x, landing, z, block ) && setBlock( x, row, z, kVoxelAirBlock );
+            SW_ASSERT( bMoved ); // 상주 청크의 같은 기둥이다
+            movedCount += bMoved ? 1 : 0;
+        }
+        return movedCount;
+    }
+
     bool VoxelWorld::isSolid( int32 x, int32 y, int32 z ) const
     {
         return _pCatalog != nullptr && _pCatalog->isSolid( getBlock( x, y, z ) );

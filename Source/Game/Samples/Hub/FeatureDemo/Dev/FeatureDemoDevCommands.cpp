@@ -18,7 +18,9 @@
 #include "Game/Framework/Runtime/Gameplay/Interaction/HidingSpotComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Stealth/Component/StealthObserverComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/BarricadeComponent.h"
 #include "Game/Samples/Hub/FeatureDemo/CraftingDemoComponent.h"
 #include "Game/Samples/Hub/FeatureDemo/GuardDemoComponent.h"
 #include "Game/Samples/Hub/FeatureDemo/SmartObjectDemoComponent.h"
@@ -237,6 +239,33 @@ namespace sw
             }
         };
 
+        struct SurvivalDemoDevCommandsInternal
+        {
+            /** @brief `survival.act <object> <action>` — 그 오브젝트의 욕구 행동(붕대 · 항생제)을 합니다. */
+            static DevCommandResult runAct( const vector<string>& listArgument )
+            {
+                const expected<NeedsComponent*> needs = AutomationTarget::findComponentInActiveScene<NeedsComponent>( listArgument[0] );
+                if ( needs.has_value() == false )
+                    return DevCommandFailure::make( needs.error() );
+                if ( ( *needs )->applyAction( hashed_string{ listArgument[1] } ) == false )
+                    return DevCommandFailure::make( "unknown action" );
+                return DevCommandReply::okFormat( "%# did %#", listArgument[0], listArgument[1] );
+            }
+
+            /** @brief `survival.repair <object> <amount>` — 바리케이드를 고칩니다. */
+            static DevCommandResult runRepair( const vector<string>& listArgument )
+            {
+                int32 amount = 0;
+                if ( StringUtil::parseInt( listArgument[1], amount ) == false )
+                    return DevCommandFailure::invalidArguments();
+                const expected<BarricadeComponent*> barricade = AutomationTarget::findComponentInActiveScene<BarricadeComponent>( listArgument[0] );
+                if ( barricade.has_value() == false )
+                    return DevCommandFailure::make( barricade.error() );
+                ( *barricade )->repair( static_cast<float32>( amount ) );
+                return DevCommandReply::okFormat( "%# repaired", listArgument[0] );
+            }
+        };
+
         struct StealthDemoDevCommandsInternal
         {
             /** @brief `stealth.crime <demo object> <crime>` 등 시연 하나를 고르는 명령이 함께 쓰는 답입니다. */
@@ -354,6 +383,8 @@ namespace sw
     SW_DEV_COMMAND( StealthUse, "stealth.use", "stealth.use <object> <user>", "Finish the interaction of an object (hacking a camera)", &StealthDemoDevCommandsInternal::runUse );
     SW_DEV_COMMAND( StealthGive, "stealth.give", "stealth.give <object> <item>", "Put one item into the bag of an object", &StealthDemoDevCommandsInternal::runGive );
     SW_DEV_COMMAND( StealthHide, "stealth.hide", "stealth.hide <spot object> <object>", "Put an object into a hiding spot", &StealthDemoDevCommandsInternal::runHide );
+    SW_DEV_COMMAND( SurvivalAct, "survival.act", "survival.act <object> <action>", "Apply a needs action (bandage, antibiotic) to an object", &SurvivalDemoDevCommandsInternal::runAct );
+    SW_DEV_COMMAND( SurvivalRepair, "survival.repair", "survival.repair <object> <amount>", "Repair a barricade", &SurvivalDemoDevCommandsInternal::runRepair );
     SW_DEV_COMMAND( TurnNext, "turn.next", "turn.next <demo object>", "Give the turn to the next actor of a turn order demo", &TurnOrderDemoDevCommandsInternal::runNext );
     SW_DEV_COMMAND( TurnDelay, "turn.delay", "turn.delay <demo object> <actor> <turns>", "Delay an actor of a timeline turn order demo", &TurnOrderDemoDevCommandsInternal::runDelay );
     SW_DEV_COMMAND( TurnPriority, "turn.priority", "turn.priority <demo object> <actor> <priority>", "Set an actor's priority and restart the round of a turn order demo", &TurnOrderDemoDevCommandsInternal::runPriority );

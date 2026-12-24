@@ -18,7 +18,7 @@ from common import HOOK_GIT_ENVIRONMENT  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from environment_setup.git_hooks import install_pre_commit_hook  # noqa: E402
 
-HOOK_NAMES = ("pre-commit", "pre-merge-commit", "commit-msg", "pre-push")
+HOOK_NAMES = ("pre-commit", "pre-merge-commit", "commit-msg", "pre-push", "post-checkout")
 
 
 class GitHooksTest(unittest.TestCase):

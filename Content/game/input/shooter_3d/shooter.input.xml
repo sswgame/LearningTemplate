@@ -47,6 +47,12 @@
 	<action name="Cover" layer="Shooter" trigger="Pressed">
 		<bind source="Key" code="Z"/>
 	</action>
+	<action name="LeanLeft" layer="Shooter" trigger="Down">
+		<bind source="Key" code="B"/>
+	</action>
+	<action name="LeanRight" layer="Shooter" trigger="Down">
+		<bind source="Key" code="N"/>
+	</action>
 	<action name="SwitchWeapon" layer="Shooter" trigger="Pressed">
 		<axis1d negative="Q" positive="E"/>
 	</action>

@@ -32,6 +32,14 @@
 	<Species id="ripplet" name="Ripplet" types="Tide" stats="40 30 30 30 30 30" catchRate="255" baseExp="56">
 		<Learn level="1" move="splash_jab"/>
 	</Species>
+	<!-- 교환 상대만 주는 종. 교환하면 바로 진화한다 -->
+	<Species id="ambermite" name="Ambermite" types="Spark" stats="50 40 40 40 40 40" catchRate="45" baseExp="60">
+		<Learn level="1" move="nudge"/>
+		<Evolve to="amberwing" trade="true"/>
+	</Species>
+	<Species id="amberwing" name="Amberwing" types="Spark" stats="70 80 60 60 60 90" catchRate="45" baseExp="130">
+		<Learn level="1" move="nudge"/>
+	</Species>
 	<Encounter id="glade_day" area="glade" time="Day">
 		<Slot species="glintbug" min="3" max="3" weight="2"/>
 		<Slot species="ripplet" min="3" max="3" weight="1"/>

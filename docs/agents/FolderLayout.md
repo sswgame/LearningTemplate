@@ -60,7 +60,7 @@
 | `Audio` · `UI` | 그 기능 |
 | `Text` | 글자 · `Text/Localization` |
 | `World` | `Object` · `Scene` · `TileMap` · `Environment` · `Destruction` · `Navigation` · `Replay` · `Physics`(`Physics/Cloth`) · `Character` · `Significance` |
-| `Gameplay` | `Behavior` · `Dialogue` · `Sequencer` · `UserSettings` |
+| `Gameplay` | `Behavior` · `Dialogue` · `Sequencer` · `Time` · `UserSettings` |
 | `Diagnostics` | `Profiling` · `Observability` · `Telemetry` · `Automation` |
 | `Net` | `Network` · `Server` |
 

@@ -44,6 +44,16 @@
 				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Ambermite" source="Ambermite" context="Monster name">
+			<origins>
+				<item>game/data/monster_collector/glade.monstercollector.xml</item>
+			</origins>
+		</entry>
+		<entry key="Amberwing" source="Amberwing" context="Monster name">
+			<origins>
+				<item>game/data/monster_collector/glade.monstercollector.xml</item>
+			</origins>
+		</entry>
 		<entry key="Another player wins" source="Another player wins" context="TextWidget._text">
 			<origins>
 				<item>game/ui/party_arena/hud.ui.xml</item>
@@ -229,6 +239,11 @@
 		<entry key="Days left" source="Days left" context="TextWidget._text">
 			<origins>
 				<item>game/ui/coop_scavenger/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Dex" source="Dex" context="TextWidget._text">
+			<origins>
+				<item>game/ui/monster_collector/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Double K.O. - the bout is a draw" source="Double K.O. - the bout is a draw" context="TextWidget._text">
@@ -1305,6 +1320,11 @@
 		<entry key="Toxicity" source="Toxicity" context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_hunt_rpg/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Trade with the collector (Y)" source="Trade with the collector (Y)" context="TextWidget._text">
+			<origins>
+				<item>game/ui/monster_collector/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Travel Cape" source="Travel Cape" context="Item name">

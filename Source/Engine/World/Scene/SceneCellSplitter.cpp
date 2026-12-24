@@ -648,7 +648,7 @@ namespace sw
     {
         const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
         const XMLNode           node    = component.appendChild( "_renderFlags" );
-        for ( const PropertyInfo& flagProp : PrimitiveRenderFlags::StaticType()->getPropertiesWithBase() )
+        for ( const PropertyInfo& flagProp : PrimitiveRenderFlags::StaticType()->getProperties() )
         {
             node.setAttribute( flagProp._name.c_str(), string_view( PropertySerializer::formatPropertyText( flagProp, ObjectAddress{ &renderFlags }, context ) ) );
         }

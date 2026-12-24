@@ -93,7 +93,11 @@ namespace sw
          *          속도 · 충격량이 한 프레임 늦고, 키 복원이 되돌린 속도를 다음 프레임에 덮는다.
          */
         Scene* beginFrame( ScenePhysicsSubsystem& physics, span<const ShapeDesc> listShape );
-        /** @brief 쌓인 명령(속도 설정 · 충격량 · 깨우기)을 바디에 주고 명령 칸을 비웁니다. @p bKeepAwake 면 깨운다(잠든 바디는 힘을 받지 않는다). */
+        /**
+         * @brief 쌓인 명령(속도 설정 · 충격량 · 깨우기)을 바디에 주고 명령 칸을 비웁니다. @p bKeepAwake 면 깨운다(잠든 바디는 힘을 받지 않는다).
+         * @details 먼저 오브젝트 배속(`GameObject::computeTimeScale`)을 바디에 옮긴다: 속도 · 충격량은 배속만큼, 힘 · 중력은 제곱만큼이면 같은 궤적을 느리게(빠르게)
+         *          간다. 0 이면 속도를 쥐고 키네마틱으로 세우며 명령은 쌓아 둔다(풀리면 한꺼번에 받는다).
+         */
         void applyPendingCommand( Scene& scene, bool bKeepAwake );
         /** @brief 스텝 앞입니다. 키네마틱이면 이번 스텝 목표로 옮기고 nullptr 를, 동적 바디면 힘을 줄 씬(`pushDynamic`)을 돌려줍니다. */
         Scene* stepKinematic( const FixedStepContext& context );
@@ -109,6 +113,11 @@ namespace sw
         void releaseBody( ScenePhysicsSubsystem& physics );
 
     private:
+        /** @brief 바디에 든 배속을 지금 오브젝트 배속으로 바꿉니다. */
+        void applyTimeScale( Scene& scene, PhysicsBodyHandle body );
+        /** @brief 배속을 곱하지 않은(오브젝트 시간의) 선속도 · 각속도입니다. */
+        Vector  getLocalLinearVelocity() const;
+        Angular getLocalAngularVelocity() const;
         /** @brief 강체 칸의 페이지 안 자리입니다. */
         uint32 getPoseIndex() const;
         /** @brief 트랜스폼에서 월드 자세를 읽어 `_world*` 에 두고 바디 자세를 돌려줍니다. 배율 축이 0 이면 false 입니다(`PhysicsComponent::readWorldPose`). */
@@ -132,6 +141,9 @@ namespace sw
         float3                       _worldScale;    ///< 마지막으로 읽은 월드 배율
         Vector                       _kinematicStartPosition;
         Vector                       _kinematicTargetPosition;
+        Vector                       _heldLinearVelocity;   ///< 시간이 멈춘 동안 쥔 오브젝트 시간의 선속도
+        Angular                      _heldAngularVelocity;  ///< 위와 같은 각속도
+        float32                      _timeScale;            ///< 바디에 든 오브젝트 배속
         uint32                       _poseSlot;             ///< 강체 칸 번호
         PhysicsBodyType              _appliedBodyType;      ///< 바디에 든 종류(`_bodyType` 이 바뀌면 다음 프레임에 맞춘다)
         uint8                        _bRestPoseWritten : 1; ///< 잠든 자세를 트랜스폼에 이미 썼다. 깨기 전까지 다시 쓰지 않는다

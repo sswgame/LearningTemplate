@@ -24,7 +24,7 @@ namespace sw
     {
         struct ActionPlatformerGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "KDAP", 2 }; ///< 2: 전투 시뮬레이션의 방어 상태가 DefenseState. 옛 판은 읽지 않는다
+            static constexpr FormatDesc kStateFormat{ "KDAP", 3 }; ///< 3: 전투 시뮬레이션의 이어 낸 기술 수 · 전환 쿨다운. 옛 판은 읽지 않는다
 
             static constexpr const utf8* kStartPointID = "start";
 
@@ -164,6 +164,11 @@ namespace sw
         if ( combat->initialize( _comboID ) == false )
         {
             SW_LOG_ERROR_ID( "ActionPlatformer.UnknownCombo", "Action platformer game mode: combo '%#' is not in the catalog or lists a move the move table lacks - the stage does not open", _comboID.c_str() );
+            return nullopt;
+        }
+        if ( _switchComboID.empty() == false && combat->canPlayCombo( _switchComboID ) == false )
+        {
+            SW_LOG_ERROR_ID( "ActionPlatformer.UnknownSwitchCombo", "Action platformer game mode: switch combo '%#' is not in the catalog or lists a move the move table lacks - the stage does not open", _switchComboID.c_str() );
             return nullopt;
         }
         if ( _weaponID.empty() )
@@ -347,6 +352,7 @@ namespace sw
         {
             _command._bAttackPressed = SW_FALSE; // 싸움이 없는 판은 공격 · 패리를 받지 않는다
             _command._bParryPressed  = SW_FALSE;
+            _command._bSwitchPressed = SW_FALSE;
         }
         run.update( deltaTime );
         applyMarkers();
@@ -423,6 +429,10 @@ namespace sw
     {
         ActionPlatformerCombatSimulation& combat         = *_combat;
         const float2                      playerPosition = _body.getPosition();
+        const bool                        bSwitch        = _command._bSwitchPressed == SW_TRUE && _switchComboID.empty() == false;
+        if ( bSwitch )
+            (void)combat.switchCombo( combat.getComboID() == _switchComboID ? _comboID : _switchComboID ); // 창이 닫혔거나 쿨다운이면 누름을 버린다
+        _command._bSwitchPressed = SW_FALSE;
         if ( _command._bAttackPressed == SW_TRUE )
             combat.pressAttack();
         if ( _command._bParryPressed == SW_TRUE )
@@ -493,6 +503,11 @@ namespace sw
                 case ActionPlatformerCombatEventKind::ProjectileReflected:
                 {
                     SW_LOG_INFO_ID( "ActionPlatformer.ProjectileReflected", "[ActionPlatformer] shot %# reflected", event._value );
+                    break;
+                }
+                case ActionPlatformerCombatEventKind::ComboSwitched:
+                {
+                    SW_LOG_INFO_ID( "ActionPlatformer.ComboSwitched", "[ActionPlatformer] switched to combo '%#' after %# moves", event._id.c_str(), event._value );
                     break;
                 }
                 case ActionPlatformerCombatEventKind::HitstopStarted:

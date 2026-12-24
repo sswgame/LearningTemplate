@@ -733,7 +733,7 @@ namespace sw
                         StringBuilder<constant::buffer::kMax256> context; // 번역 표에 남는 맥락이라 자르지 않는다
                         context.appendFormat( "%#.%#", pEntry->_pName, param._name.c_str() );
                         gatherValue( param, text, context.view(), false, originName, gatherer );
-                    }, true );
+                    } );
                 }
             }
 
@@ -761,7 +761,7 @@ namespace sw
                         StringBuilder<constant::buffer::kMax256> context; // 번역 표에 남는 맥락이라 자르지 않는다
                         context.appendFormat( "%#.%#", pType->_name.c_str(), property._name.c_str() );
                         gatherValue( property, value, context.view(), isTurnedOff( node, *pType, property ), originName, gatherer );
-                    }, true );
+                    } );
                 }
                 for ( const XMLNode child : node.children() )
                 {

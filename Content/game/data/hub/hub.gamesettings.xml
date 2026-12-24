@@ -38,6 +38,8 @@
   <inputMap path="guid:571a8d2965e699bc57a96a8e7be01bd4"/>
   <!-- 몸 이동(점프 · 달리기) — 서부 평원의 질주와 야외 활동 장소(maps/outdoors)의 점프가 함께 쓴다. Traversal 레이어라 시연 점프(Gameplay) · 상호작용(Interaction)의 Space 와 겹치지 않는다. -->
   <inputMap path="guid:822cfbe204ffa909045f4e7b99be6b7a"/>
+  <!-- 항공기의 스로틀 · 콜렉티브 · 방향타(maps/aircraft). -->
+  <inputMap path="guid:d2a6c81f4e7b4a0395cd1f60b8e24973"/>
   <!-- 야외 활동 장소의 위아래(헤엄 · 사다리) · 이모트. -->
   <inputMap path="guid:3540b4e29d394c97aa8bd78a7959cc72"/>
   <!-- 서부 평원(maps/prairie · 마을 maps/hub)의 조작 — 휘파람 · 행동 · 들기와 말의 질주(공통 Sprint). -->

@@ -95,7 +95,7 @@ namespace sw
                     pType->forEachProperty( [&reply, &context, pComponent]( const PropertyInfo& prop )
                     {
                         reply.appendFormat( "  %# = %#\n", prop._name.c_str(), PropertySerializer::formatPropertyText( prop, ObjectAddress{ pComponent }, context ) );
-                    }, true );
+                    } );
                 } );
                 return reply;
             }

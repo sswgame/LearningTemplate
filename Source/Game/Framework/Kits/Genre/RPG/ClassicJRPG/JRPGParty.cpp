@@ -28,6 +28,12 @@ namespace sw
                 return s_name;
             }
 
+            static const hashed_string& getGuardWindowName()
+            {
+                static const hashed_string s_name{ "guardWindow" };
+                return s_name;
+            }
+
             static const hashed_string& getDefenseName()
             {
                 static const hashed_string s_name{ "defense" };
@@ -341,6 +347,13 @@ namespace sw
             return 0;
         const JRPGMember& member = _listMember[static_cast<size_t>( memberIndex )];
         return member.getStat( JRPGStat::Vitality ) / 2 + static_cast<int32>( member.requireEquipment().sumStat( JRPGPartyInternal::getDefenseName() ) );
+    }
+
+    float32 JRPGParty::computeGuardWindowScale( int32 memberIndex ) const
+    {
+        if ( VectorUtil::isValidIndex( _listMember, memberIndex ) == false )
+            return 1.0f;
+        return 1.0f + _listMember[static_cast<size_t>( memberIndex )].requireEquipment().sumStat( JRPGPartyInternal::getGuardWindowName() );
     }
 
     int32 JRPGParty::countAlive() const

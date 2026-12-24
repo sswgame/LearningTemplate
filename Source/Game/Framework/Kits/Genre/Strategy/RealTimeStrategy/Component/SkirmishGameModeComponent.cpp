@@ -27,7 +27,7 @@ namespace sw
     {
         struct SkirmishGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "RTMS" };
+            static constexpr FormatDesc kStateFormat{ "RTMS", 1 };
         };
     } // namespace
 } // namespace sw
@@ -96,6 +96,19 @@ namespace sw
         getWorld().forEachUnit( [&count]( const RTSUnit& /*unit*/ )
         {
             ++count;
+        } );
+        return count;
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findVeteranCount() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        const RTSRules& rules = getWorld().getCatalog().getRules();
+        uint32          count = 0;
+        getWorld().forEachUnit( [&]( const RTSUnit& unit )
+        {
+            count += rules.computeVeteranRank( unit._kills ) > 0 ? 1u : 0u;
         } );
         return count;
     }

@@ -20,10 +20,10 @@ namespace
         sw::optional<float32> getHealthRatio() const override { return _health; }
         sw::optional<float32> getAttribute( const sw::hashed_string& /*attribute*/ ) const override { return 0.0f; }
         bool                      hasTarget() const override { return false; }
-        bool                      canPerform( const sw::QuickSlotEntry& action ) const override { return action._id != _blocked; }
+        bool                      canPerform( const sw::QuickSlotEntry& action ) const override { return action._entryID != _blocked; }
         bool                      perform( const sw::QuickSlotEntry& action ) override
         {
-            _listAction.push_back( action._id );
+            _listAction.push_back( action._entryID );
             return true;
         }
     };

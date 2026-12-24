@@ -214,6 +214,29 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 적 연속 공격의 한 타가 어떤 공격인지입니다. 받는 방법이 다르다(33 원정대). */
+    ENUM()
+    enum class JRPGHitKind : uint8
+    {
+        Strike = 0, ///< 패리(피해 없음 · 반격 조건)나 회피(넉넉한 창)로 받는다
+        Sweep       ///< 바닥을 쓰는 공격이라 점프로만 받는다
+    };
+
+    /** @brief 적 연속 공격의 한 타입니다. 피해는 같은 적의 보통 공격 × `_scale` 입니다. */
+    REFLECT()
+    struct JRPGEnemyHit
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        JRPGHitKind _kind{ JRPGHitKind::Strike };
+        PROPERTY( Min = 0.0, Max = 1.0, Units = ratio )
+        float32 _scale{ 1.0f };
+    };
+} // namespace sw
+
+namespace sw
+{
     /** @brief 적 하나입니다. */
     REFLECT()
     struct JRPGEnemyDef
@@ -232,6 +255,7 @@ namespace sw
         vector<hashed_string> _listWeakness{};
         PROPERTY( Name = "locks" )
         vector<hashed_string> _listLock{};                    ///< 시전 중에 적용되는 잠금(피해 유형 하나씩이며, 같은 유형이 여럿일 수 있다)
+        vector<JRPGEnemyHit>  _listHit{};                     ///< `<Hit>` 자식들. 있으면 보통 공격이 이 연속 공격이다
         JRPGStats             _stats{ 10, 0, 5, 5, 5, 5, 5 }; ///< 원소의 속성
         PROPERTY( Min = 0 )
         int32 _exp{ 1 };

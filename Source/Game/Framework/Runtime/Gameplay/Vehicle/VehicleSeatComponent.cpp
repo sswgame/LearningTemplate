@@ -6,6 +6,7 @@
 #include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
+#include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
 #include "Engine/World/Character/Socket/SocketBindingComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -23,6 +24,7 @@
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/ControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Character/Movement/CharacterTraversalDef.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/DismountOnDeathComponent.h"
 
@@ -236,7 +238,42 @@ namespace sw
             return;
         _bRidePending = 0;
         applyRiderLean( manager );
+        applyRiderLimbContacts( manager );
         applyRideFeedback();
+    }
+
+    void VehicleSeatComponent::setLimbPoints( const float3& handPoint, float32 handSpread, const float3& footPoint, float32 footSpread )
+    {
+        _handGripPoint  = handPoint;
+        _handGripSpread = handSpread;
+        _footRestPoint  = footPoint;
+        _footRestSpread = footSpread;
+    }
+
+    TraversalContacts VehicleSeatComponent::computeLimbContacts( const float4x4& vehicleWorld ) const
+    {
+        const float3      right = VehicleSeatComponentInternal::makeAxis( vehicleWorld, float3{ 1.0f, 0.0f, 0.0f } );
+        const float3      hands = float3::transform( _handGripPoint, vehicleWorld );
+        const float3      feet  = float3::transform( _footRestPoint, vehicleWorld );
+        TraversalContacts contacts;
+        contacts._leftHand  = hands - right * _handGripSpread;
+        contacts._rightHand = hands + right * _handGripSpread;
+        contacts._bHands    = _handGripSpread > 0.0f;
+        contacts._leftFoot  = feet - right * _footRestSpread;
+        contacts._rightFoot = feet + right * _footRestSpread;
+        contacts._bFeet     = _footRestSpread > 0.0f;
+        return contacts;
+    }
+
+    void VehicleSeatComponent::applyRiderLimbContacts( GameObjectManager& manager )
+    {
+        GameObject*           pRider = manager.resolveGameObject( _occupant );
+        const SceneComponent* pRoot  = findOwnerScene();
+        if ( pRider == nullptr || pRoot == nullptr )
+            return;
+        PoseModifierComponent* pModifier = pRider->getComponent<PoseModifierComponent>();
+        if ( pModifier != nullptr )
+            computeLimbContacts( pRoot->getWorldMatrix() ).applyTo( *pModifier );
     }
 
     void VehicleSeatComponent::applyRiderLean( GameObjectManager& manager )

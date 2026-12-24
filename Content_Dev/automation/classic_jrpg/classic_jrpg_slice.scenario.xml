@@ -80,13 +80,16 @@
 	<WaitUntil watch="JRPG.TimingStep" equals="2" timeoutFrames="30"/> <!-- 방어한 멤버는 누를 때가 없다 — 바로 막기 차례(멤버 수)다 -->
 	<WaitUntil watch="JRPG.TimingElapsed" atLeast="0.3" timeoutFrames="60"/>
 	<Action name="JRPG.Attack"/>
-	<WaitUntil watch="JRPG.BattleRound" equals="1" timeoutFrames="30"/>
-	<Expect watch="JRPG.Phase" is="Battle"/>
-	<Expect watch="JRPG.TimedCount" equals="2"/>
+	<!-- 보스의 보통 공격은 두 타 — 첫 타(치기)는 패리, 둘째 타(바닥 쓸기)는 점프. 다 받으면 맞은 멤버가 반격하고 보스가 쓰러진다 -->
+	<WaitUntil watch="JRPG.TimingStep" equals="3" timeoutFrames="30"/>
+	<WaitUntil watch="JRPG.TimingElapsed" atLeast="0.3" timeoutFrames="60"/>
 	<Action name="JRPG.Attack"/>
-	<WaitUntil watch="JRPG.CommandMember" equals="1" timeoutFrames="30"/>
-	<Action name="JRPG.Attack"/>
+	<WaitUntil watch="JRPG.TimingStep" equals="4" timeoutFrames="30"/>
+	<WaitUntil watch="JRPG.TimingElapsed" atLeast="0.3" timeoutFrames="60"/>
+	<Action name="JRPG.Jump"/>
 	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="240"/>
+	<Expect watch="JRPG.CounterCount" equals="1"/>
+	<Expect watch="JRPG.TimedCount" equals="1"/>
 	<ExpectLog id="JRPG.Victory" count="1"/>
 	<Expect watch="JRPG.Gold" equals="46"/>
 	<!-- 결과를 보여 준 뒤 스스로 끝난다 — 돌아올 씬이 없으니(첫 진입) 입구 씬(허브)으로 간다 -->

@@ -21,6 +21,9 @@ namespace sw
         bool _bAim{ false };        ///< 정조준 버튼
         bool _bHoldBreath{ false }; ///< 숨 참기 버튼
         bool _bMoving{ false };     ///< 걷고 있다(흔들림이 커진다)
+        bool _bRested{ false };     ///< 총을 엄폐물에 올려 뒀다(거치)
+        bool _bLeanLeft{ false };   ///< 왼쪽 기울이기 버튼
+        bool _bLeanRight{ false };  ///< 오른쪽 기울이기 버튼
     };
 
     /**
@@ -39,6 +42,11 @@ namespace sw
         float32 getAimBlend() const { return _aimBlend; }
         float32 getBreath() const { return _breath; }
         bool    isExhausted() const { return _bExhausted; }
+        bool    isRested() const { return _bRested; }
+        /** @brief 기울기입니다(-1 왼쪽 ~ 1 오른쪽). 0.2 초에 다 기운다(배틀그라운드 Q/E). */
+        float32 getLeanBlend() const { return _leanBlend; }
+        /** @brief 심박(분당)입니다. 걷거나 숨이 다하면 올라 천천히 내려오고, 높을수록 조준선이 더 흔들립니다(스나이퍼 엘리트). */
+        float32 getHeartRate() const { return _heartRate; }
         /** @brief 지금 정조준 정도의 퍼짐 배율입니다. */
         float32 getSpreadScale( const WeaponDef& weapon ) const;
         /** @brief 조준선이 흔들린 각(라디안, x 오른쪽 · y 위)입니다. 정조준하지 않으면 0 입니다. */
@@ -57,5 +65,11 @@ namespace sw
         bool _bHolding{ false };
         PROPERTY( RuntimeState )
         bool _bMoving{ false };
+        PROPERTY( RuntimeState )
+        bool _bRested{ false };
+        PROPERTY( RuntimeState )
+        float32 _leanBlend{ 0.0f };
+        PROPERTY( RuntimeState, Min = 0 )
+        float32 _heartRate{ 60.0f };
     };
 } // namespace sw

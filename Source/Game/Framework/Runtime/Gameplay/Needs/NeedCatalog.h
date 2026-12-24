@@ -96,6 +96,9 @@ namespace sw
         float32 _recoveryDelayUnits{ 0.0f }; ///< 마지막으로 깎인 뒤 저절로 차기까지의 시간 단위
         PROPERTY( Min = 0.0 )
         float32 _bufferMax{ 0.0f }; ///< 먼저 깎이는 여분(마인크래프트 포만도)의 최대
+        /** @brief 상처 · 감염처럼 가득 차 있으면 `rate` 가 멈추고, 한 번 깎인 뒤에만 진행합니다(치료 행동이 가득 채우면 멈춘다). */
+        PROPERTY()
+        bool _bProgressOnceHurt{ false };
 
         vector<NeedStageDef>  _listStage;
         vector<NeedStressDef> _listStress;

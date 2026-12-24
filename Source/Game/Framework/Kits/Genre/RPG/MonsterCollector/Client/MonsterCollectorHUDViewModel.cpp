@@ -47,4 +47,15 @@ namespace sw
     {
         (void)SW_SET_VIEW_MODEL_SHOWN( _restVisibility, bShown );
     }
+
+    void MonsterCollectorHUDViewModel::setDex( int32 seenCount, int32 caughtCount )
+    {
+        (void)SW_SET_VIEW_MODEL_FIELD( _dexSeenCount, seenCount );
+        (void)SW_SET_VIEW_MODEL_FIELD( _dexCaughtCount, caughtCount );
+    }
+
+    void MonsterCollectorHUDViewModel::setTradeShown( bool bShown )
+    {
+        (void)SW_SET_VIEW_MODEL_SHOWN( _tradeVisibility, bShown );
+    }
 } // namespace sw

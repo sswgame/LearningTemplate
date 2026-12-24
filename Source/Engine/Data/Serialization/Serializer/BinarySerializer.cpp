@@ -161,7 +161,7 @@ namespace sw
                     return FieldReadResult::FieldFailed;
 
                 // 지금 이름을 먼저, 없을 때만 옛 이름(Alias)을 본다. Transient 칸을 가리키는 태그는 모르는 칸과 같다.
-                const PropertyListView listProp     = state._typeInfo.getPropertiesWithBase();
+                const PropertyListView listProp     = state._typeInfo.getProperties();
                 const optional<uint32> matchedIndex = PropertySerializer::findPropertyIndexByNameHash( listProp, tagHash, state._expectedIndex );
                 if ( matchedIndex.has_value() )
                     state._expectedIndex = *matchedIndex + 1;
@@ -524,7 +524,7 @@ namespace sw
         if ( params.hasVersionHeader() )
             writer.writePod( params.getVersion() );
 
-        const PropertyListView listProp = typeInfo.getPropertiesWithBase();
+        const PropertyListView listProp = typeInfo.getProperties();
         // 다시 싣는 칸은 이 빌드가 모르는 칸(읽을 때 이름이 없었다)이고 같은 와이어 버전으로 적힌 것뿐이다. 아는 칸이나 다른 버전의 값을 그대로 실으면
         // 같은 이름이 두 번 적히거나 읽는 쪽이 값의 뜻을 잘못 안다 — 고쳐 싣지 않고 쓰기를 멈춘다.
         for ( const SchemaOrphanValue& unknown : listUnknown )

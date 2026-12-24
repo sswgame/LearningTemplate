@@ -159,6 +159,21 @@ namespace sw
         hashed_string _mineralCurrency{}; ///< 플레이어 지갑에서 광물로 쓰는 통화
         PROPERTY( Required )
         hashed_string _gasCurrency{}; ///< 플레이어 지갑에서 가스로 쓰는 통화
+        PROPERTY( Min = 0 )
+        int32 _veteranKills{ 0 }; ///< 진급 한 단계에 드는 처치 수(0 은 진급 없음)
+        PROPERTY( Min = 0 )
+        int32 _veteranMaxRank{ 0 }; ///< 최고 계급
+        PROPERTY( Min = 0.0 )
+        float32 _veteranDamageBonus{ 0.0f }; ///< 계급 하나마다 늘어나는 피해 비율
+
+        /** @brief 처치 수 @p kills 의 계급(0 = 신병)입니다. 레드얼렛의 진급과 같고, 값은 처치 수에서 바로 나오므로 따로 저장하지 않는다. */
+        int32 computeVeteranRank( int32 kills ) const
+        {
+            if ( _veteranKills <= 0 )
+                return 0;
+            const int32 rank = kills / _veteranKills;
+            return rank < _veteranMaxRank ? rank : _veteranMaxRank;
+        }
     };
 
 } // namespace sw

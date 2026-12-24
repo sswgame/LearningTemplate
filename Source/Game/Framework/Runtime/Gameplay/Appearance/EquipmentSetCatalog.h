@@ -9,6 +9,8 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
+
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/EquipmentCondition.h"
 
@@ -19,6 +21,7 @@ namespace sw
     class ValidationContext;
     class XMLNode;
     struct XMLSourceText;
+    struct AbilityEffectDef;
 
     /** @brief 세트 조각입니다. 슬롯 하나와, 그 슬롯에서 조각으로 인정하는 아이템 목록을 담습니다. 목록의 첫 아이템이 세트를 입힐 때 고르는 아이템입니다. */
     REFLECT()
@@ -55,8 +58,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( HandRead, Name = "effects" )
-        vector<hashed_string> _listEffect{}; ///< 어빌리티 카탈로그의 지속 이펙트 id(`effects="a,b"`)
+        PROPERTY( Name = "effects" )
+        vector<CatalogKey<AbilityEffectDef>> _listEffect{}; ///< 어빌리티 카탈로그의 지속 이펙트 id(`effects="a,b"`)
         PROPERTY( Required, Min = 1 )
         int32 _pieces{ 1 };
     };

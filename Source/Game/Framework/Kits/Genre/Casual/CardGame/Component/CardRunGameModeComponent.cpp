@@ -141,15 +141,15 @@ namespace sw
             }
             case CardRunStep::Reward:
             {
-                return string( _run->getRewards()[index].c_str() );
+                return findCardName( _run->getRewards()[index] );
             }
             case CardRunStep::Rest:
             {
-                return slot == 0 ? string( "Heal" ) : string( _run->getDeck()[index - 1].c_str() );
+                return slot == 0 ? string( "Heal" ) : findCardName( _run->getDeck()[index - 1] );
             }
             case CardRunStep::Altar:
             {
-                return string( _run->getDeck()[index].c_str() );
+                return findCardName( _run->getDeck()[index] );
             }
             case CardRunStep::Finished:
             {
@@ -157,6 +157,12 @@ namespace sw
             }
         }
         return string{};
+    }
+
+    string CardRunGameModeComponent::findCardName( const hashed_string& cardID ) const
+    {
+        const CardBattleCardDef* const pDef = _pCatalog->find( cardID ); // 덱의 id 는 카탈로그를 읽을 때 참조 표가 확인했다
+        return pDef != nullptr ? pDef->_name : string( cardID.c_str() );
     }
 
     optional<int32> CardRunGameModeComponent::findPlayerHP() const

@@ -142,6 +142,31 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<entity id="11" name="PlayerRope">
+			<GameObject _schemaVersion="0" _name="PlayerRope" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="Player" _attachOwnerID="9" _attachComponent="#19b3407eb1f9cd74" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="1" />
+					<RopeLineComponent _localID="3030" _thickness="0.03" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 조수석 있는 탈것 — 앉은 캐릭터의 손 · 발 IK 를 본다(Mount 명령으로 태운다) -->
+		<entity id="12" name="Cart">
+			<GameObject _schemaVersion="0" _name="Cart" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="30,0.2,-8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.6,0.15,0.9" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.2,0.3,1.8" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="2" />
+					<VehicleSeatComponent _localID="3031" _bDriverSeat="false" _enterDistance="80" _handGripPoint="0,1,0.4" _handGripSpread="0.25" _footRestPoint="0,0.1,0.5" _footRestSpread="0.2" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 		<entity id="10" name="PlayerController">
 			<GameObject _schemaVersion="0" _name="PlayerController" _bActive="true">
 				<_listComponent>
