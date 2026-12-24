@@ -126,6 +126,31 @@ SW_TEST_CASE( HubSessionKickTest, NoReasonAndDepartedVotesDoNotCount )
     SW_EXPECT_FALSE( rig._server.isBanned( HubKickRig::getAccountID( kTargetIndex ) ) );
 }
 
+/** @brief [HubSessionKickTest] 방장의 요청은 한 표로 내보내고, 방장 아닌 사람의 요청은 표 하나다. */
+SW_TEST_CASE( HubSessionKickTest, OwnerRemovesAloneOthersOnlyVote )
+{
+    struct OwnerCheck
+    {
+        AccountID _ownerID{ kInvalidAccountID };
+
+        bool isOwner( AccountID callerID, AccountID /*targetID*/ ) const { return callerID == _ownerID; }
+    };
+
+    HubKickRig       rig( 2 );
+    const OwnerCheck owner{ HubKickRig::getAccountID( 0 ) };
+    rig._server.setOwnerCheck( SW_DELEGATE_METHOD( Delegate<bool( AccountID, AccountID )>, &OwnerCheck::isOwner, &owner ) );
+    rig.acceptEveryClient();
+
+    SW_REQUIRE_TRUE( rig.request( 1, 1, KickReason::Abuse ) );
+    rig.run();
+    SW_EXPECT_FALSE( rig._server.isBanned( HubKickRig::getAccountID( kTargetIndex ) ) );
+
+    SW_REQUIRE_TRUE( rig.request( 0, 1, KickReason::Abuse ) );
+    rig.run();
+    SW_EXPECT_TRUE( rig._server.isBanned( HubKickRig::getAccountID( kTargetIndex ) ) );
+    SW_EXPECT_TRUE( rig._arrClient[kTargetIndex].getRemovedReason() == KickReason::Abuse );
+}
+
 /** @brief [HubSessionKickTest] 하한 0 은 추방을 쓰지 않는 게임이다 — 세지도 거절하지도 않는다. */
 SW_TEST_CASE( HubSessionKickTest, ZeroFloorTurnsItOff )
 {

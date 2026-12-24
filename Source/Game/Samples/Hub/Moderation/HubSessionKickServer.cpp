@@ -26,6 +26,7 @@ namespace sw
         , _mapBannedToReason{}
         , _writer{}
         , _handlerSubscription{}
+        , _ownerCheck{}
         , _pPeers{ nullptr }
         , _minVoteCount{ 0 }
         , _maxBanCount{ 0 }
@@ -108,7 +109,8 @@ namespace sw
         const Member* const pTarget = VectorUtil::findBy<&Member::_accountID>( _listMember, body._targetID );
         if ( pTarget == nullptr || body._targetID == voterID )
             return NetHandleResult::Handled;
-        if ( _ballot.cast( voterID, body._targetID, getMemberCount() - 1, _minVoteCount ) )
+        const bool bOwner = _ownerCheck.isBound() && _ownerCheck( voterID, body._targetID );
+        if ( bOwner || _ballot.cast( voterID, body._targetID, getMemberCount() - 1, _minVoteCount ) )
             kick( pTarget->_connectionID, body._targetID, body._reason );
         return NetHandleResult::Handled;
     }

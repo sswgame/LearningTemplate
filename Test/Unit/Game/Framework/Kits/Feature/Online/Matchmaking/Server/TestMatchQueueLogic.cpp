@@ -1481,6 +1481,47 @@ SW_TEST_CASE( MatchQueueLogicTest, LeftPlayerSeatIsBackfilledOnce )
     agent.shutdown();
 }
 
+/** @brief [MatchQueueLogicTest] 게임 서버의 방장 판정: 로비 경기의 명단은 방장을 싣고, 방장은 자기 경기의 사람에게만 방장이다. 방장이 자리를 내놓으면 방장이 아니다 */
+SW_TEST_CASE( MatchQueueLogicTest, LobbyOwnerIsOwnerOnlyInItsOwnMatch )
+{
+    SoloWorld world;
+    world.startWithGameServer( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
+    MatchServerAgent agent;
+    agent.initialize( kGameID, 100, test::MatchmakingTestPolicy::makeAgent() );
+    agent.startReading( &world._server._router );
+    ServerDescriptor descriptor;
+    descriptor._serverID  = kGameID;
+    descriptor._kind      = "game";
+    descriptor._region    = "kr";
+    descriptor._address   = "10.0.0.9";
+    descriptor._port      = 7000;
+    descriptor._portCount = 1;
+    MatchBackfillSink sender;
+    sender.initialize( &world._server._queue, &agent, descriptor );
+
+    LobbySnapshot first;
+    first._modeID     = MatchQueueTestUtil::makeMode()._modeID;
+    first._lobbyID    = 1;
+    first._listMember = { LobbyMember{ kAlice, 0 }, LobbyMember{ kBob, 1 } };
+    LobbySnapshot second = first;
+    second._lobbyID      = 2;
+    second._listMember   = { LobbyMember{ kCarol, 0 }, LobbyMember{ kDave, 1 } };
+    world._server._queue.placeLobby( first, kNow );
+    world._server._queue.placeLobby( second, kNow );
+    world._server.update( kNow );
+    agent.update( kNow + Duration::fromMilliseconds( 1 ) ); // 명단 기록을 읽는다
+    world._server.poll( kNow + Duration::fromMilliseconds( 1 ) );
+
+    SW_EXPECT_TRUE( sender.isMatchOwner( kAlice, kBob ) );
+    SW_EXPECT_FALSE( sender.isMatchOwner( kBob, kAlice ) );
+    SW_EXPECT_FALSE( sender.isMatchOwner( kAlice, kDave ) ); // 다른 경기의 사람
+    SW_EXPECT_TRUE( sender.isMatchOwner( kCarol, kDave ) );
+    MatchSeat seat;
+    SW_REQUIRE_TRUE( agent.takeSeat( kAlice, seat ) );
+    SW_EXPECT_FALSE( sender.isMatchOwner( kAlice, kBob ) );
+    agent.shutdown();
+}
+
 /** @brief [MatchQueueLogicTest] 자리가 하나인 서버에는 한 사람만 배정한다 — 앞사람이 예약 · 접속해 있는 동안 다음 경기는 기다리고, 나가 자리가 비면 간다(결함: 둘째 사람이 몸 없이 같은 서버에 배정됐다) */
 SW_TEST_CASE( MatchQueueLogicTest, SingleSeatServerTakesOneMatchAtATime )
 {

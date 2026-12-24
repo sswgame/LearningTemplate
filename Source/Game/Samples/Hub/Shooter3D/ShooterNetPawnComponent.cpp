@@ -24,6 +24,7 @@
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/GimmickSnapshotCodec.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/ILeaderboardScoreSink.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/IMatchBackfillSink.h"
+#include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -150,6 +151,7 @@ namespace sw
         , _pendingStepCount{ 0 }
         , _bSeatsReported{ SW_FALSE }
         , _reserved{ 0 }
+        , _sessionKick{}
     {
     }
 
@@ -225,6 +227,7 @@ namespace sw
     {
         const bool bServer = _session.isServer();
         _session.stop();
+        _sessionKick.close();
         GameObjectManager* const pManager = findMutableManager(); // 아래에서 원격 폰을 지우므로 어차피 쓰기 매니저가 필요하다
         if ( bServer && pManager != nullptr )
             MeleeSweepHistory::release( *pManager );
@@ -298,6 +301,7 @@ namespace sw
         {
             _bSeatsReported = SW_TRUE;
             reportSeatCapacity();
+            openSessionKick( *pLink->_pPeers, *pLink->_pRouter );
         }
         // 월드의 서버 시계가 지난 이 컴포넌트의 틱을 차례로 돈다 — 번호를 따로 세지 않는다(시계가 한 프레임에 흐르는 상한을 갖는다).
         const uint32 presentTick = pLink->_pRouter->getWorldClock().getWholeTick( _stride );
@@ -342,6 +346,7 @@ namespace sw
             {
                 // 나감 처리(점수 · 빈 자리)는 이 프레임의 걸음 뒤다 — 끊긴 연결의 주체는 이미 0 이라 앉을 때 적어 둔 계정을 쓴다
                 _session.getInterest().removeObserver( pawn._connectionID );
+                _sessionKick.leave( pawn._connectionID );
                 pawn._leftAccountID = pawn._accountID;
                 pawn._accountID     = 0;
                 pawn._connectionID  = constant::invalid_index::kInt32;
@@ -364,12 +369,21 @@ namespace sw
         {
             const uint64 accountID       = peers.getConnectionPrincipal( connectionID );
             const bool   bAccountMissing = bAccountRequired && accountID == 0;
-            if ( bAccountMissing || VectorUtil::findBy<&ServerPawn::_connectionID>( _listServerPawn, connectionID ) != nullptr )
+            const bool   bClosing        = peers.getConnectionState( connectionID ) != NetConnectionState::Connected; // 내보낸 연결이 사유를 비우는 중
+            const bool   bSeated         = VectorUtil::findBy<&ServerPawn::_connectionID>( _listServerPawn, connectionID ) != nullptr;
+            const bool   bRefused        = bAccountMissing || bClosing;
+            if ( bRefused || bSeated )
                 continue;
             ServerPawn* const pFree = VectorUtil::findIf( _listServerPawn, []( const ServerPawn& pawn )
             { return pawn.isFreeSeat(); } );
             if ( pFree == nullptr )
                 return;
+            if ( _sessionKick.accept( connectionID, static_cast<AccountID>( accountID ) ) == false )
+            {
+                // 내보낸 사람이 백필로 다시 배정됐다 — 받지 않고 그 자리를 다시 맡긴다(두면 자리가 시한까지 잡힌다)
+                ShooterNetPawnComponentInternal::reportPlayerLeft( accountID );
+                continue;
+            }
             pFree->_connectionID               = connectionID;
             pFree->_accountID                  = accountID;
             pFree->_nextInputTick              = kInputTickUnknown;
@@ -922,6 +936,20 @@ namespace sw
         IMatchBackfillSink* const pSender = ShooterNetPawnComponentInternal::findBackfillSink();
         if ( pSender != nullptr )
             pSender->setSeatCapacity( static_cast<int32>( _listServerPawn.size() ) ); // 관전 · 공동 조종이 없다 — 자리 수가 정원이다
+    }
+
+    void ShooterNetPawnComponent::openSessionKick( INetPeers& peers, NetMessageRouter& router )
+    {
+        const GameSettings* const pSettings = game::findSubsystem<GameSettings>();
+        if ( pSettings == nullptr || _sessionKick.open( peers, router, pSettings->_minSessionKickVote, pSettings->_maxSessionKickBan ) == false )
+            return;
+        _sessionKick.setOwnerCheck( SW_DELEGATE_METHOD( Delegate<bool( AccountID, AccountID )>, &ShooterNetPawnComponent::isSessionOwner, this ) );
+    }
+
+    bool ShooterNetPawnComponent::isSessionOwner( AccountID callerID, AccountID targetID ) const
+    {
+        const IMatchBackfillSink* const pSink = ShooterNetPawnComponentInternal::findBackfillSink();
+        return pSink != nullptr && pSink->isMatchOwner( callerID, targetID );
     }
 
     void ShooterNetPawnComponent::resolveClaims( GameObjectManager& manager, ServerPawn& pawn )

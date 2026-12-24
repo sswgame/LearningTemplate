@@ -44,6 +44,7 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/TickedFloorStep.h"
 #include "Game/Samples/Hub/HubNetIDs.h"
 #include "Game/Samples/Hub/HubPawnNetSession.h"
+#include "Game/Samples/Hub/Moderation/HubSessionKickServer.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
 
@@ -58,6 +59,7 @@ namespace sw
     class GameObject;
     class GameObjectManager;
     class INetPeers;
+    class NetMessageRouter;
     class PawnComponent;
     class RemoteControllerComponent;
     class ShooterPlayerComponent;
@@ -335,6 +337,10 @@ namespace sw
         void resolveClaims( GameObjectManager& manager, ServerPawn& pawn );
         /** @brief 매칭에 이 맵의 자리 수를 알립니다 — 넘는 사람을 같은 서버에 배정하지 않는다. */
         void reportSeatCapacity();
+        /** @brief 게임 설정의 추방 정책으로 세션 내보내기를 엽니다(투표 · 방장 추방 · 방 단위 재입장 차단). */
+        void openSessionKick( INetPeers& peers, NetMessageRouter& router );
+        /** @brief 매칭 명단으로 @p callerID 가 @p targetID 가 든 로비 경기의 방장인지 답합니다. 매칭 없는 서버는 false 입니다. */
+        bool isSessionOwner( AccountID callerID, AccountID targetID ) const;
         /** @brief 계정 @p accountID 의 매치 점수를 정의의 순위표에 냅니다(서버 권위 제출 — `ILeaderboardScoreSink`). 매치가 아니거나 이미 냈으면 아무 일도 없다. */
         void reportMatchScore( ServerPawn& pawn, const ShooterPlayerComponent& player, uint64 accountID );
         /** @brief 적 @p object 의 히트박스 바디 자세를 지금 물리 씬에서 읽습니다(절대 자리, 에셋 바디 순서). 바디가 아직 없으면 비웁니다. */
@@ -415,5 +421,6 @@ namespace sw
         PROPERTY( Transient )
         uint8                  _bSeatsReported : 1; ///< 서버 — 자리 수를 매칭에 알렸다
         [[maybe_unused]] uint8 _reserved       : 7;
+        HubSessionKickServer   _sessionKick; ///< 서버 — 이 판의 내보내기. 역할을 놓을 때 닫는다
     };
 } // namespace sw

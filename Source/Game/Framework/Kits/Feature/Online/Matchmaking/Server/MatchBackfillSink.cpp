@@ -62,4 +62,10 @@ namespace sw
         _pDescriptor->_capacity = seatCount;              // 런타임이 다음 갱신에 디렉터리에 올린다
         _pAgent->setSeatCapacity( seatCount );
     }
+
+    bool MatchBackfillSink::isMatchOwner( AccountID callerID, AccountID targetID ) const
+    {
+        SW_ASSERT( _pAgent != nullptr ); // `initialize` 전에 부르지 않는다
+        return _pAgent->isMatchOwner( callerID, targetID );
+    }
 } // namespace sw

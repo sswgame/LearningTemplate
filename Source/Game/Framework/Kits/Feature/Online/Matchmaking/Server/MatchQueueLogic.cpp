@@ -820,6 +820,7 @@ namespace sw
         MatchFormed match;
         match._modeID  = lobby._modeID;
         match._matchID = allocateID();
+        match._ownerID = lobby.getOwnerID();
         match._listTeam.resize( static_cast<size_t>( PartyLobbyLimit::kLobbyTeamCount ) );
         const MatchModeDef* pMode       = findMode( lobby._modeID );
         const int32         lobbyRating = pMode != nullptr ? pMode->_initialRating : 0; // 모르는 모드는 아래 배치가 거절한다

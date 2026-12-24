@@ -91,10 +91,14 @@ namespace sw
         /** @brief 정산된 거래 수입니다(서버 원장이 한 번에 옮겼다). */
         int32 getTradeSettledCount() const { return _tradeSettledCount; }
         // 허브 로비(매칭 키트) — 만들기 · 들어가기 · 내보내기(방장, 투표) · 나가기. 개발 명령은 `Dev/OnlinePeopleWatches.cpp` 다.
-        /** @brief 매칭 모드 @p modeID 의 로비를 만듭니다. */
-        void requestCreateLobby( OnlineSessionSubsystem& session, string_view modeID );
-        /** @brief 모드 @p modeID 의 로비 목록에서 첫 로비에 들어갑니다. 목록이 비었으면 거절로 셉니다(`getLastLobbyRefusal`). */
-        void requestJoinFirstLobby( OnlineSessionSubsystem& session, string_view modeID );
+        /** @brief 매칭 모드 @p modeID 의 로비를 만듭니다. @p minigame 은 로비 경기가 배정되면 들어갈 매치형 미니게임입니다(비면 로비만). */
+        void requestCreateLobby( OnlineSessionSubsystem& session, string_view modeID, string_view minigame );
+        /** @brief 모드 @p modeID 의 로비 목록에서 첫 로비에 들어갑니다. 목록이 비었으면 거절로 셉니다(`getLastLobbyRefusal`). @p minigame 은 만들기와 같습니다. */
+        void requestJoinFirstLobby( OnlineSessionSubsystem& session, string_view modeID, string_view minigame );
+        /** @brief 지금 로비에서 준비를 알립니다. */
+        void requestReadyLobby( OnlineSessionSubsystem& session );
+        /** @brief 지금 로비를 시작합니다(방장). 배정은 멤버마다 알림으로 옵니다. */
+        void requestStartLobby( OnlineSessionSubsystem& session );
         /** @brief 지금 로비의 멤버 @p memberIndex(0 이 방장)를 내보냅니다. @p bVote 면 투표 추방의 한 표입니다. 그 번호의 멤버가 없으면 false 입니다. */
         [[nodiscard]] bool requestKickMember( OnlineSessionSubsystem& session, int32 memberIndex, KickReason reason, bool bVote );
         void               requestLeaveLobby( OnlineSessionSubsystem& session );
@@ -174,6 +178,8 @@ namespace sw
         /** @brief 서버가 보낸 로비 스냅샷(응답 · 알림)을 반영합니다. 내 계정이 빠졌으면 로비를 비우고 사유를 적습니다. */
         void applyLobby( const LobbySnapshot& lobby );
         void onQueueJoined( const OnlineResult<MatchmakingTicketReply>& result );
+        /** @brief 지금 허브를 떠나 매치 @p minigame 에 갈 수 있는지입니다. 갈 수 없으면 까닭을 남기고 false 입니다. */
+        [[nodiscard]] bool canLeaveForMatch( OnlineSessionSubsystem& session, string_view minigame ) const;
         /** @brief 매칭 클라이언트의 배정 알림을 꺼냅니다. 처음 부를 때 알림 표를 받습니다. */
         void pollMatches( OnlineSessionSubsystem& session );
         /** @brief 배정된 매치로 옮기기 시작합니다 — 지금 허브를 적어 두고 매치 서버의 티켓을 청합니다. */
@@ -220,6 +226,7 @@ namespace sw
         MatchAssignment                         _assignment;          ///< 받은 배정(`_matchID` 가 0 이면 없다)
         optional<NetGameTicket>                 _pendingTicket;       ///< 받은 접속 티켓 — 앞 세션의 처리기가 내려간 다음 프레임에 연다
         hashed_string                           _matchMinigame;       ///< 줄에 선 매치형 미니게임
+        hashed_string                           _lobbyMinigame;       ///< 만들거나 들어간 로비의 매치형 미니게임(로비 경기 배정이 오면 여기로 간다)
         NetAddress                              _hubAddress;          ///< 매치로 옮기며 떠나온 허브 서버(혼자 하는 허브면 빈 주소)
         MonotonicNanoseconds                    _reconnectDeadline;   ///< 허브에 다시 붙기를 그만둘 시각(엔진 시계). 다시 붙는 중이 아니면 기준점(틱 0)
         uint64                                  _shownFriendRevision; ///< 로그에 남긴 친구 목록의 판

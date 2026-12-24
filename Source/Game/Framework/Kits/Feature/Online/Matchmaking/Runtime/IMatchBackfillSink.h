@@ -56,5 +56,7 @@ namespace sw
          *          몸 수를 아는 쪽이 정한다 — 설정에 손으로 적으면 맵과 어긋난 서버가 몸 없는 사람을 배정받는다(Agones SDK `SetPlayerCapacity`).
          */
         virtual void setSeatCapacity( int32 seatCount ) = 0;
+        /** @brief 이 서버의 명단으로 @p callerID 가 @p targetID 가 든 경기(로비)의 방장이면 true 입니다. 게임 서버의 방장 추방이 묻습니다. */
+        virtual bool isMatchOwner( AccountID callerID, AccountID targetID ) const = 0;
     };
 } // namespace sw

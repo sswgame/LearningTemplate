@@ -5,6 +5,7 @@
  */
 #include "pch.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -109,13 +110,23 @@ namespace sw
                     return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
                 const string& verb          = listArgument[0];
                 const bool    bRemoveMember = verb == "kick" || verb == "vote";
-                if ( verb == "create" && listArgument.size() == 2 )
+                const bool    bEnterLobby   = listArgument.size() == 2 || listArgument.size() == 3; // 셋째는 로비 경기의 미니게임
+                const string  minigame      = listArgument.size() == 3 ? listArgument[2] : string{};
+                if ( verb == "create" && bEnterLobby )
                 {
-                    pFlow->requestCreateLobby( *pSession, listArgument[1] );
+                    pFlow->requestCreateLobby( *pSession, listArgument[1], minigame );
                 }
-                else if ( verb == "join" && listArgument.size() == 2 )
+                else if ( verb == "join" && bEnterLobby )
                 {
-                    pFlow->requestJoinFirstLobby( *pSession, listArgument[1] );
+                    pFlow->requestJoinFirstLobby( *pSession, listArgument[1], minigame );
+                }
+                else if ( verb == "ready" && listArgument.size() == 1 )
+                {
+                    pFlow->requestReadyLobby( *pSession );
+                }
+                else if ( verb == "start" && listArgument.size() == 1 )
+                {
+                    pFlow->requestStartLobby( *pSession );
                 }
                 else if ( verb == "leave" && listArgument.size() == 1 )
                 {
@@ -141,6 +152,16 @@ namespace sw
             {
                 return tryGetFlow( outValue, []( OnlineSessionSubsystem& /*session*/, HubOnlineFlow& flow )
                 { return flow.getLobby()._listMember.size(); } );
+            }
+
+            [[nodiscard]] static bool tryGetLobbyReadyCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                return HubOnlineDevParts::tryGetCount( outValue, []( const HubOnlineFlow& flow )
+                {
+                    const vector<LobbyMember>& listMember = flow.getLobby()._listMember;
+                    return ContainerUtil::countIf( listMember, []( const LobbyMember& member )
+                    { return member._bReady == SW_TRUE; } );
+                } );
             }
 
             [[nodiscard]] static bool tryGetLobbyRemovedReason( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
@@ -255,10 +276,11 @@ namespace sw
                     &OnlinePeopleInternal::runFriend );
     SW_DEV_COMMAND( HubOnlineTrade, "hub.online.trade", "hub.online.trade invite <display name> | accept | offer <gold> | lock | confirm | cancel", "Run one step of a gold trade with a player who is online",
                     &OnlinePeopleInternal::runTrade );
-    SW_DEV_COMMAND( HubOnlineLobby, "hub.online.lobby", "hub.online.lobby create <mode> | join <mode> | leave | kick <member> <reason> | vote <member> <reason>",
-                    "Create or join a lobby, leave it, or remove a member as its owner or by vote", &OnlinePeopleInternal::runLobby );
+    SW_DEV_COMMAND( HubOnlineLobby, "hub.online.lobby", "hub.online.lobby create <mode> [minigame] | join <mode> [minigame] | ready | start | leave | kick <member> <reason> | vote <member> <reason>",
+                    "Create or join a lobby, get ready, start its match, leave it, or remove a member as its owner or by vote", &OnlinePeopleInternal::runLobby );
 
     SW_AUTOMATION_WATCH( hubLobbyMemberCount, "Hub.LobbyMemberCount", "Members of the lobby this player is in (0 when in none)", &OnlinePeopleInternal::tryGetLobbyMemberCount, Simulation );
+    SW_AUTOMATION_WATCH( hubLobbyReadyCount, "Hub.LobbyReadyCount", "Members of the lobby who said they are ready", &OnlinePeopleInternal::tryGetLobbyReadyCount, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubLobbyRemovedReason, "Hub.LobbyRemovedReason", "Why this player was last removed from a lobby (None unless kicked)", &OnlinePeopleInternal::tryGetLobbyRemovedReason, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubLobbyResult, "Hub.LobbyResult", "Result of the last lobby request: a MatchmakingResult name or an OnlineError name", &OnlinePeopleInternal::tryGetLobbyResult, false, false, Simulation );
 

@@ -98,6 +98,7 @@ namespace sw
         , _assignment{}
         , _pendingTicket{}
         , _matchMinigame{}
+        , _lobbyMinigame{}
         , _hubAddress{}
         , _reconnectDeadline{}
         , _shownFriendRevision{ 0 }
@@ -132,24 +133,8 @@ namespace sw
             SW_LOG_WARNING_ID( "Hub.MatchNeedsLogin", "[Hub] match '%#' needs an online login - the player stays in the hub", definition._name.c_str() );
             return false;
         }
-        if ( _matchState != HubMatchState::None )
-        {
-            SW_LOG_WARNING_ID( "Hub.MatchBusy", "[Hub] match '%#' is refused - another match is queued or running (step %#)", definition._name.c_str(), static_cast<int32>( _matchState ) );
+        if ( canLeaveForMatch( *pSession, definition._name.c_str() ) == false )
             return false;
-        }
-        const NetSessionSubsystem& netSession = game::getSubsystem<NetSessionSubsystem>();
-        if ( netSession.getRole() == NetSessionRole::Server )
-        {
-            SW_LOG_WARNING_ID( "Hub.MatchHostCannotLeave", "[Hub] match '%#' is refused - this process hosts the session its players are in", definition._name.c_str() );
-            return false;
-        }
-        const bool bTicketHub = netSession.getRole() == NetSessionRole::Client && netSession.isTicketBound();
-        if ( bTicketHub && pSession->getGameSettings()._onlineHubServerID.empty() )
-        {
-            // 돌아올 길 없이 허브를 떠나지 않는다 — 티켓은 되쓰지 않으므로 허브 서버 이름이 있어야 새 티켓을 청한다.
-            SW_LOG_ERROR_ID( "Hub.MatchNoHubServerID", "[Hub] match '%#' is refused - GameSettings onlineHubServerID is empty, the client could not return to the hub server", definition._name.c_str() );
-            return false;
-        }
         const string& region = pSession->getGameSettings()._onlineRegion;
         if ( requireSetting( region, "onlineRegion" ) == false )
             return false;
@@ -159,6 +144,30 @@ namespace sw
         _matchMinigame  = definition._name;
         _matchState     = HubMatchState::Queued;
         (void)pSession->get<MatchmakingClient>().call<MatchmakingMethod::QueueJoin>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::QueueJoin>, &HubOnlineFlow::onQueueJoined, this ) );
+        return true;
+    }
+
+    bool HubOnlineFlow::canLeaveForMatch( OnlineSessionSubsystem& session, string_view minigame ) const
+    {
+        const string minigameName{ minigame };
+        if ( _matchState != HubMatchState::None )
+        {
+            SW_LOG_WARNING_ID( "Hub.MatchBusy", "[Hub] match '%#' is refused - another match is queued or running (step %#)", minigameName.c_str(), static_cast<int32>( _matchState ) );
+            return false;
+        }
+        const NetSessionSubsystem& netSession = game::getSubsystem<NetSessionSubsystem>();
+        if ( netSession.getRole() == NetSessionRole::Server )
+        {
+            SW_LOG_WARNING_ID( "Hub.MatchHostCannotLeave", "[Hub] match '%#' is refused - this process hosts the session its players are in", minigameName.c_str() );
+            return false;
+        }
+        const bool bTicketHub = netSession.getRole() == NetSessionRole::Client && netSession.isTicketBound();
+        if ( bTicketHub && session.getGameSettings()._onlineHubServerID.empty() )
+        {
+            // 돌아올 길 없이 허브를 떠나지 않는다 — 티켓은 되쓰지 않으므로 허브 서버 이름이 있어야 새 티켓을 청한다.
+            SW_LOG_ERROR_ID( "Hub.MatchNoHubServerID", "[Hub] match '%#' is refused - GameSettings onlineHubServerID is empty, the client could not return to the hub server", minigameName.c_str() );
+            return false;
+        }
         return true;
     }
 
@@ -209,6 +218,8 @@ namespace sw
             _sessionKick.open( netSession.getRouter() ); // 처리기가 내려갔으면 다시 단다
         else if ( netSession.getRole() == NetSessionRole::Server )
             _sessionKick.close();
+        if ( netSession.getConnectedCount() == 0 )
+            _sessionKick.clearRoster();
         updateHubLoss( session, instance ); // 계정 없이 붙은 허브(실행 인자 · 개발 명령)도 잃는다
         if ( pAccount == nullptr )
             return;
@@ -264,8 +275,9 @@ namespace sw
         (void)session.get<AccountClient>().submitAppeal( kind, text );
     }
 
-    void HubOnlineFlow::requestCreateLobby( OnlineSessionSubsystem& session, string_view modeID )
+    void HubOnlineFlow::requestCreateLobby( OnlineSessionSubsystem& session, string_view modeID, string_view minigame )
     {
+        _lobbyMinigame = hashed_string( minigame );
         LobbySnapshot request;
         request._name   = "hub";
         request._modeID = string( modeID );
@@ -273,8 +285,9 @@ namespace sw
                                                                                      NetIdempotencyKey::create() );
     }
 
-    void HubOnlineFlow::requestJoinFirstLobby( OnlineSessionSubsystem& session, string_view modeID )
+    void HubOnlineFlow::requestJoinFirstLobby( OnlineSessionSubsystem& session, string_view modeID, string_view minigame )
     {
+        _lobbyMinigame = hashed_string( minigame );
         MatchmakingModeRequest request;
         request._modeID = string( modeID );
         (void)session.get<MatchmakingClient>().call<MatchmakingMethod::LobbyList>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::LobbyList>, &HubOnlineFlow::onLobbyList, this ) );
@@ -296,8 +309,26 @@ namespace sw
         return true;
     }
 
+    void HubOnlineFlow::requestReadyLobby( OnlineSessionSubsystem& session )
+    {
+        MatchmakingReadyRequest request;
+        request._lobbyID = _lobby._lobbyID;
+        request._bReady  = SW_TRUE;
+        (void)session.get<MatchmakingClient>().call<MatchmakingMethod::LobbyReady>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::LobbyReady>, &HubOnlineFlow::onLobbyReply, this ),
+                                                                                    NetIdempotencyKey::create() );
+    }
+
+    void HubOnlineFlow::requestStartLobby( OnlineSessionSubsystem& session )
+    {
+        MatchmakingIDRequest request;
+        request._id = _lobby._lobbyID;
+        (void)session.get<MatchmakingClient>().call<MatchmakingMethod::LobbyStart>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::LobbyStart>, &HubOnlineFlow::onLobbyReply, this ),
+                                                                                    NetIdempotencyKey::create() );
+    }
+
     void HubOnlineFlow::requestLeaveLobby( OnlineSessionSubsystem& session )
     {
+        _lobbyMinigame = hashed_string{};
         MatchmakingIDRequest request;
         request._id = _lobby._lobbyID;
         (void)session.get<MatchmakingClient>().call<MatchmakingMethod::LobbyLeave>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::LobbyLeave>, &HubOnlineFlow::onLobbyReply, this ),
@@ -365,6 +396,8 @@ namespace sw
             return; // 앞서 떠난 로비의 늦은 알림
         _lobby              = LobbySnapshot{};
         _lobbyRemovedReason = lobby._removedReason;
+        if ( lobby._removedReason != KickReason::None )
+            _lobbyMinigame = hashed_string{}; // 내보내진 로비의 경기로 옮기지 않는다
         SW_LOG_INFO_ID( "Hub.LobbyRemoved", "[Hub] removed from lobby %# (reason %#)", lobby._lobbyID, getEnumName( lobby._removedReason ) );
     }
 
@@ -391,8 +424,17 @@ namespace sw
             }
             SW_LOG_INFO_ID( "Hub.OnlineMatchFound", "[Hub] online match found (match %#, mode %#, server %#:%#)", assignment._matchID, assignment._modeID.c_str(),
                             assignment._address.c_str(), assignment._port );
-            if ( _matchState != HubMatchState::Queued )
+            // 로비 경기의 배정은 티켓이 없고 이 흐름이 줄을 서지 않았다 — 만들거나 들어간 로비의 미니게임으로 간다
+            const bool bLobbyMatch = assignment._ticketID == 0 && _lobbyMinigame.empty() == false;
+            if ( bLobbyMatch && canLeaveForMatch( session, _lobbyMinigame.c_str() ) )
+            {
+                _matchMinigame = _lobbyMinigame;
+                _lobbyMinigame = hashed_string{};
+            }
+            else if ( _matchState != HubMatchState::Queued )
+            {
                 continue; // 이 흐름이 서지 않은 줄(다시 연결 뒤 늦게 온 배정)이다 — 옮기지 않는다
+            }
             _assignment = assignment;
             startMatch( session );
         }
@@ -524,7 +566,10 @@ namespace sw
             _matchState = HubMatchState::Leaving;
         }
         if ( _matchState == HubMatchState::Leaving && minigames.isLeaving() == false )
+        {
+            (void)_sessionKick.consumeRemoval(); // 매치에서 내보내진 것은 허브 접속을 막지 않는다(사유는 남는다)
             reconnectHub( session );
+        }
     }
 
     bool HubOnlineFlow::shouldReconnectHub( NetDisconnectReason reason, const optional<GameShutdownNotification>& notification )

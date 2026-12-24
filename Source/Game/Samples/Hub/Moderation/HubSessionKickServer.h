@@ -12,6 +12,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
 
 #include "Engine/Net/Network/NetMessageBodyCodec.h"
@@ -92,6 +93,8 @@ namespace sw
         [[nodiscard]] bool open( INetPeers& peers, NetMessageRouter& router, int32 minVoteCount, int32 maxBanCount );
         void               close();
         bool               isOpen() const { return _pPeers != nullptr; }
+        /** @brief 요청자가 대상의 방장인지 묻는 창구입니다. true 면 표를 세지 않고 바로 내보냅니다. 걸지 않으면(허브 월드) 투표뿐입니다. */
+        void setOwnerCheck( const Delegate<bool( AccountID, AccountID )>& ownerCheck ) { _ownerCheck = ownerCheck; }
 
         /**
          * @brief 인증한 연결을 멤버로 들입니다. 차단된 계정이면 사유를 알리고 끊은 뒤 false 입니다. 열지 않았거나 계정이 없으면(0) 세지 않고 true 입니다.
@@ -119,14 +122,15 @@ namespace sw
         void          sendRoster();
 
     private:
-        KickBallot                           _ballot;
-        vector<Member>                       _listMember;        ///< 들어온 차례(명단의 차례)
-        unordered_map<AccountID, KickReason> _mapBannedToReason; ///< 다시 들어온 사람에게 알릴 사유
-        NetMessageWriter                     _writer;
-        Subscription                         _handlerSubscription;
-        INetPeers*                           _pPeers;
-        int32                                _minVoteCount;
-        int32                                _maxBanCount;
+        KickBallot                             _ballot;
+        vector<Member>                         _listMember;        ///< 들어온 차례(명단의 차례)
+        unordered_map<AccountID, KickReason>   _mapBannedToReason; ///< 다시 들어온 사람에게 알릴 사유
+        NetMessageWriter                       _writer;
+        Subscription                           _handlerSubscription;
+        Delegate<bool( AccountID, AccountID )> _ownerCheck;
+        INetPeers*                             _pPeers;
+        int32                                  _minVoteCount;
+        int32                                  _maxBanCount;
     };
 } // namespace sw
 
@@ -147,6 +151,8 @@ namespace sw
         /** @brief 아직 달지 않았으면 @p router 에 답니다. 프레임마다 불러도 됩니다. */
         void open( NetMessageRouter& router );
         void close() { _handlerSubscription.reset(); }
+        /** @brief 연결이 없을 때 부릅니다 — 앞 세션의 명단을 다음 세션의 것으로 읽지 않는다. */
+        void clearRoster() { _listMemberID.clear(); }
         /** @brief 명단의 @p memberIndex 번째를 내보내 달라고 청합니다. 그런 멤버가 없으면 false 입니다. */
         [[nodiscard]] bool request( INetPeers& peers, int32 memberIndex, KickReason reason );
 

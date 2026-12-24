@@ -164,6 +164,8 @@ namespace sw
         UnixMilliseconds _placed{}; ///< 이 명단을 서버에 배정한 시각(UTC 밀리초)이다. 게임 서버가 같은 계정의 두 명단 중 새것을 고른다. 이 칸이 없는 빌드의 명단은 0 이라 가장 오래된 것이 된다
         PROPERTY()
         int32 _averageRating{ 0 };
+        PROPERTY()
+        AccountID _ownerID{ kInvalidAccountID }; ///< 로비 경기의 방장이다. 게임 서버가 방장 추방을 판정한다. 큐 경기 · 백필 명단은 0 이다
     };
 } // namespace sw
 

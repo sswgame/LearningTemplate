@@ -103,6 +103,7 @@ namespace sw
                 seat._modeID        = match._modeID;
                 seat._matchID       = match._matchID;
                 seat._ticketID      = ticketID;
+                seat._ownerID       = match._ownerID;
                 seat._expires       = seat._expires > expires ? seat._expires : expires;
                 seat._placed        = match._placed;
                 seat._team          = static_cast<int32>( team );
@@ -165,6 +166,17 @@ namespace sw
             const MatchSeat& seat = seatEntry.second;
             return seat._matchID == matchID && seat._bTaken == SW_FALSE && seat._expires > _now;
         } );
+    }
+
+    bool MatchServerAgent::isMatchOwner( AccountID callerID, AccountID targetID ) const
+    {
+        const auto callerIt = _mapAccountToSeat.find( callerID );
+        const auto targetIt = _mapAccountToSeat.find( targetID );
+        const bool bNoSeat  = callerIt == _mapAccountToSeat.end() || targetIt == _mapAccountToSeat.end() || callerIt->second._bTaken != SW_FALSE;
+        if ( bNoSeat )
+            return false;
+        // 방장은 요청자의 자리에서 읽는다 — 백필로 채운 사람의 자리는 방장을 싣지 않는다
+        return callerIt->second._ownerID == callerID && callerIt->second._matchID == targetIt->second._matchID;
     }
 
     bool MatchServerAgent::takeSeat( AccountID accountID, MatchSeat& outSeat )
