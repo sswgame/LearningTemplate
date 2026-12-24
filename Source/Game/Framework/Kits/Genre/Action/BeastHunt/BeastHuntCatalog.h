@@ -16,6 +16,7 @@
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 
+#include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntBoard.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
@@ -472,11 +473,13 @@ namespace sw
 
         BeastHuntCatalog();
 
-        const BeastHuntRules&               getRules() const { return _rules; }
-        const vector<BeastHuntWeaponDef>&   getWeapons() const { return _catalogWeapon.getAll(); }
-        const vector<BeastHuntLoadoutDef>&  getLoadouts() const { return _catalogLoadout.getAll(); }
-        const vector<BeastHuntMealDef>&     getMeals() const { return _catalogMeal.getAll(); }
-        const vector<BeastHuntElementDef>&  getElements() const { return _catalogElement.getAll(); }
+        const BeastHuntRules&              getRules() const { return _rules; }
+        const vector<BeastHuntWeaponDef>&  getWeapons() const { return _catalogWeapon.getAll(); }
+        const vector<BeastHuntLoadoutDef>& getLoadouts() const { return _catalogLoadout.getAll(); }
+        const vector<BeastHuntMealDef>&    getMeals() const { return _catalogMeal.getAll(); }
+        const vector<BeastHuntElementDef>& getElements() const { return _catalogElement.getAll(); }
+        /** @brief 캠프 말판입니다. `<Board>` 가 없으면 `_size` 가 0 입니다. */
+        const BeastHuntBoardDef&            getBoard() const { return _board; }
         const vector<BeastHuntWaterDef>&    getWaterPools() const { return _catalogWater.getAll(); }
         const BeastHuntWaterDef*            findWater( const hashed_string& id ) const { return _catalogWater.find( id ); }
         const vector<BeastHuntSkillDef>&    getSkills() const { return _catalogSkill.getAll(); }
@@ -498,11 +501,13 @@ namespace sw
         [[nodiscard]] bool           loadMeal( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadParty( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadElement( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadBoard( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadWater( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadMonster( const XMLNode& node, ValidationContext& context );
 
     private:
         BeastHuntRules                   _rules;
+        BeastHuntBoardDef                _board;
         GameCatalog<BeastHuntWeaponDef>  _catalogWeapon;
         GameCatalog<BeastHuntArmorDef>   _catalogArmor;
         GameCatalog<BeastHuntSkillDef>   _catalogSkill;

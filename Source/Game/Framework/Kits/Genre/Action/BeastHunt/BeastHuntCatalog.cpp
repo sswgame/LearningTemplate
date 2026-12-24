@@ -29,6 +29,7 @@ namespace sw
 
     BeastHuntCatalog::BeastHuntCatalog()
         : _rules{}
+        , _board{}
         , _catalogWeapon{}
         , _catalogArmor{}
         , _catalogSkill{}
@@ -69,6 +70,7 @@ namespace sw
             Element::of<&BeastHuntCatalog::loadMeal>( "Meal" ),
             Element::of<&BeastHuntCatalog::loadParty>( "Party" ),
             Element::of<&BeastHuntCatalog::loadElement>( "Element" ),
+            Element::of<&BeastHuntCatalog::loadBoard>( "Board" ),
             Element::of<&BeastHuntCatalog::loadWater>( "Water" ),
             Element::of<&BeastHuntCatalog::loadMonster>( "Monster" ),
         };
@@ -161,6 +163,23 @@ namespace sw
     {
         auto [def, bValid] = XMLFields::readProperties<BeastHuntElementDef>( node, context );
         return bValid && GameDataXML::addUnique( def, context, _catalogElement );
+    }
+
+    bool BeastHuntCatalog::loadBoard( const XMLNode& node, ValidationContext& context )
+    {
+        auto [def, bValid] = XMLFields::readProperties<BeastHuntBoardDef>( node, context );
+        bValid             = GameDataXML::readChildrenInto( node, "Piece", context, def._listPiece ) && bValid;
+        bValid             = GameDataXML::readChildrenInto( node, "Place", context, def._listPlacement ) && bValid;
+        if ( bValid == false )
+            return false;
+        const utf8* const pProblem = def._size > 0 ? def.findProblem() : "size is missing";
+        if ( pProblem[0] != '\0' )
+        {
+            context.addError( "BeastHunt.BadBoard", "<Board>: %#", pProblem );
+            return false;
+        }
+        _board = std::move( def );
+        return true;
     }
 
     bool BeastHuntCatalog::loadWater( const XMLNode& node, ValidationContext& context )

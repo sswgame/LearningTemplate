@@ -16,6 +16,7 @@
 
 #include "Engine/Data/Asset/AssetRef.h"
 
+#include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntBoard.h"
 #include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntEncounter.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
@@ -55,6 +56,12 @@ namespace sw
         void cycleChoice( BeastHuntChoice choice );
         /** @brief 고른 것으로 사냥을 시작합니다. */
         void startHunt();
+        /** @brief 준비 중에 캠프 말판을 폅니다. 끝난 판이면 새로 놓습니다. */
+        void openBoard();
+        void closeBoard() { _bBoard = SW_FALSE; }
+        void moveBoardCursor( int32 stepX, int32 stepY );
+        void confirmBoard();
+        void endBoardTurn();
         /** @brief 이번 걸음의 명령입니다. 누름은 다음 갱신 한 번에만 씁니다. */
         void setCommand( const BeastHuntCommand& command ) { _command = command; }
 
@@ -66,6 +73,17 @@ namespace sw
         const BeastHuntEncounter& getEncounter() const { return _encounter; }
         const BeastHuntCatalog*   findCatalog() const { return _pCatalog.get(); }
         const BeastHuntBuild&     getBuild() const { return _build; }
+        bool                      isBoardOpen() const { return isPreparing() && _bBoard == SW_TRUE; }
+        const BeastHuntBoard&     getBoard() const { return _board; }
+
+        FUNCTION( Watch = "BeastHunt.Board", Tooltip = "1 while the camp board game is open" )
+        optional<int32> findBoardOpen() const;
+        FUNCTION( Watch = "BeastHunt.BoardCursor", Tooltip = "Board cursor cell: row times size plus column" )
+        optional<int32> findBoardCursor() const;
+        FUNCTION( Watch = "BeastHunt.BoardSelected", Tooltip = "1 while a piece is picked" )
+        optional<int32> findBoardSelected() const;
+        FUNCTION( Watch = "BeastHunt.BoardTurns", Tooltip = "Finished board turns" )
+        optional<int32> findBoardTurnCount() const;
 
         FUNCTION( Watch = "BeastHunt.Preparing", Tooltip = "1 while the gear is being chosen" )
         optional<int32> findPreparing() const;
@@ -187,6 +205,8 @@ namespace sw
         BeastHuntEncounter _encounter;
         PROPERTY( CustomState )
         BeastHuntBuild _build;
+        PROPERTY( CustomState )
+        BeastHuntBoard _board;
         PROPERTY( RuntimeState )
         Countdown _autoPlayTimer{};
         PROPERTY( Transient )
@@ -194,7 +214,9 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bReady : 1;
         PROPERTY( CustomState )
-        uint8                  _bPreparing : 1;
-        [[maybe_unused]] uint8 _reserved   : 6;
+        uint8 _bPreparing : 1;
+        PROPERTY( CustomState )
+        uint8                  _bBoard   : 1;
+        [[maybe_unused]] uint8 _reserved : 5;
     };
 } // namespace sw

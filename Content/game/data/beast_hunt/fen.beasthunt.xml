@@ -58,6 +58,19 @@
 	<!-- 늪의 웅덩이: 회피 버튼으로 잠수하고(괴물이 못 본다) 갈무리 버튼으로 바닥을 건진다 -->
 	<Water id="pool" x="-4" z="0" radius="2.5" table="fen_water"/>
 
+	<!-- 캠프 말판 놀이. 지형 글의 첫 줄이 내 쪽(y 0)이다. ^ 높은 곳 +1, ~ 늪 -1 -->
+	<Board size="6" victory="3" movesPerTurn="2" terrain="....../.^..~./..^~../..~^../.~..^./......">
+		<Piece id="scout" name="살피개" attack="2" health="4" move="3" range="1" points="1"/>
+		<Piece id="archer" name="쏘개" attack="2" health="3" move="2" range="2" points="1"/>
+		<Piece id="brute" name="들이개" attack="3" health="6" move="2" range="1" points="2"/>
+		<Place piece="scout" x="1" y="0" side="Hunter"/>
+		<Place piece="archer" x="3" y="0" side="Hunter"/>
+		<Place piece="brute" x="4" y="0" side="Hunter"/>
+		<Place piece="scout" x="4" y="5" side="Beast"/>
+		<Place piece="archer" x="2" y="5" side="Beast"/>
+		<Place piece="brute" x="1" y="5" side="Beast"/>
+	</Board>
+
 	<Party members="1" healthScale="1"/>
 	<Party members="2" healthScale="1.5"/>
 	<Party members="3" healthScale="2"/>

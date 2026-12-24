@@ -15,6 +15,7 @@
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Client/View/PrefabViewBatch.h"
 #include "Game/Framework/Client/View/RunHUDViewModel.h"
+#include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntBoard.h"
 #include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/BeastHunt/Component/BeastHuntGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -44,6 +45,13 @@ namespace sw
         static constexpr float32 kDiveDepth    = -0.6f;
         static constexpr float32 kDownScale    = 0.4f; ///< 쓰러진 괴물의 높이 비율
         static constexpr float32 kPercent      = 100.0f;
+        static constexpr float32 kCellSize     = 1.5f; ///< 말판 한 칸(m)
+        static constexpr float32 kCursorStep   = 0.5f; ///< 축이 이보다 기울면 커서가 한 칸 간다
+        static constexpr float32 kCellFill     = 0.9f;
+        static constexpr float32 kPickedLift   = 0.4f;
+        static constexpr float32 kHealthHeight = 0.3f;
+        static constexpr float32 kCursorDepth  = 0.2f;
+        static constexpr float32 kHalf         = 0.5f;
         static constexpr int32   kWireSegments = 8; ///< 인계선을 그리는 점 수
 
     public:
@@ -61,6 +69,8 @@ namespace sw
         void updateView( GameObjectManager& manager, BeastHuntGameModeComponent& director );
         void submitInput( const GameModeInput& input, BeastHuntGameModeComponent& director );
         void showHunt( GameObjectManager& manager, const BeastHuntGameModeComponent& director );
+        void showBoard( GameObjectManager& manager, const BeastHuntBoard& board );
+        void submitBoardInput( const GameModeInput& input, BeastHuntGameModeComponent& director );
         void updateHUD( const BeastHuntGameModeComponent& director );
 
     private:
@@ -122,6 +132,10 @@ namespace sw
         PROPERTY( Transient )
         PrefabViewBatch _blockViews;
         PROPERTY( Transient )
+        AxisStepEdge _boardEdgeX;
+        PROPERTY( Transient )
+        AxisStepEdge _boardEdgeY;
+        PROPERTY( Transient )
         unique_ptr<RunHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
     };
 
@@ -129,6 +143,8 @@ namespace sw
         : GameModeViewComponent( owner, GameModeViewBinding::of<&BeastHuntViewComponent::updateView, &BeastHuntViewComponent::submitInput>() )
         , _fighterViews{}
         , _blockViews{}
+        , _boardEdgeX{}
+        , _boardEdgeY{}
         , _hudViewModel{}
     {
     }
@@ -153,8 +169,15 @@ namespace sw
 
     void BeastHuntViewComponent::submitInput( const GameModeInput& input, BeastHuntGameModeComponent& director )
     {
+        if ( director.isBoardOpen() )
+        {
+            submitBoardInput( input, director );
+            return;
+        }
         if ( director.isPreparing() )
         {
+            if ( input.wasActionTriggered( _potionAction ) )
+                director.openBoard();
             if ( input.wasActionTriggered( _weaponAction ) )
                 director.cycleChoice( BeastHuntChoice::Weapon );
             if ( input.wasActionTriggered( _loadoutAction ) )
@@ -185,8 +208,63 @@ namespace sw
         director.setCommand( command );
     }
 
+    void BeastHuntViewComponent::submitBoardInput( const GameModeInput& input, BeastHuntGameModeComponent& director )
+    {
+        // 말판: 걷기 축 = 커서, 공격 = 고르기 · 두기, 회피 = 차례 넘기기, 회복약 = 덮기
+        const float2 move  = input.getVector2D( _moveAction );
+        const int32  stepX = _boardEdgeX.consume( move._x, kCursorStep );
+        const int32  stepY = _boardEdgeY.consume( move._y, kCursorStep );
+        if ( stepX != 0 || stepY != 0 )
+            director.moveBoardCursor( stepX, stepY );
+        if ( input.wasActionTriggered( _attackAction ) )
+            director.confirmBoard();
+        if ( input.wasActionTriggered( _dodgeAction ) )
+            director.endBoardTurn();
+        if ( input.wasActionTriggered( _potionAction ) )
+            director.closeBoard();
+    }
+
+    void BeastHuntViewComponent::showBoard( GameObjectManager& manager, const BeastHuntBoard& board )
+    {
+        const BeastHuntBoardDef& def       = *board.findDef();
+        const float32            origin    = -kHalf * kCellSize * static_cast<float32>( def._size - 1 );
+        const auto               showBlock = [&]( int32 x, int32 y, float32 height, const float3& scale, const SRGBColor& color )
+        {
+            const AbsolutePosition position{
+                float3{ origin + kCellSize * static_cast<float32>( x ), height, origin + kCellSize * static_cast<float32>( y ) }
+            };
+            (void)_blockViews.show( manager, _blockPrefab, position, scale, 0.0f, color );
+        };
+        for ( int32 cell = 0; cell < def._size * def._size; ++cell )
+        {
+            const int32 x       = cell % def._size;
+            const int32 y       = cell / def._size;
+            const int32 terrain = def.findTerrain( x, y );
+            SRGBColor   color   = _nestColor;
+            if ( terrain > 0 )
+                color = _brokenColor;
+            else if ( terrain < 0 )
+                color = _waterColor;
+            showBlock( x, y, 0.0f, float3{ kCellSize * kCellFill, kFlatHeight, kCellSize * kCellFill }, color );
+        }
+        const optional<int32> selected = board.findSelected();
+        for ( size_t index = 0; index < board.getPieces().size(); ++index )
+        {
+            const BeastHuntBoardPiece& piece = board.getPieces()[index];
+            if ( piece._health <= 0 )
+                continue;
+            const bool       bHunter = def._listPlacement[index]._side == BeastHuntBoardSide::Hunter;
+            const float32    lift    = selected == static_cast<int32>( index ) ? kPickedLift : kFlatHeight;
+            const SRGBColor& color   = bHunter ? _hunterColor : _beastColor;
+            showBlock( piece._x, piece._y, lift, float3{ kMarkerScale, kMarkerScale * static_cast<float32>( piece._health ) * kHealthHeight, kMarkerScale }, color );
+        }
+        showBlock( board.getCursorX(), board.getCursorY(), kFlatHeight, float3{ kCellSize, kFlatHeight, kCellSize * kCursorDepth }, _trapColor );
+    }
+
     void BeastHuntViewComponent::showHunt( GameObjectManager& manager, const BeastHuntGameModeComponent& director )
     {
+        if ( director.isBoardOpen() )
+            showBoard( manager, director.getBoard() );
         if ( director.isHunting() == false )
             return;
         const BeastHuntEncounter&        encounter = director.getEncounter();
@@ -264,6 +342,20 @@ namespace sw
     {
         const BeastHuntCatalog* const pCatalog = director.findCatalog();
         RunHUDViewModel&              hud      = ensureHUDViewModel( _hudViewModel );
+        if ( director.isBoardOpen() )
+        {
+            const BeastHuntBoard& board = director.getBoard();
+            StringBuilder         score;
+            score.append( "나 " ).append( board.getPoints( BeastHuntBoardSide::Hunter ) ).append( " : 괴물 " ).append( board.getPoints( BeastHuntBoardSide::Beast ) );
+            score.append( "  (먼저 " ).append( pCatalog->getBoard()._victory ).append( "점)" );
+            const utf8* pState = "공격: 고르기 · 두기  회피: 차례 넘기기  회복약: 덮기";
+            if ( board.getResult() == BeastHuntBoardResult::Won )
+                pState = "이겼다";
+            else if ( board.getResult() == BeastHuntBoardResult::Lost )
+                pState = "졌다";
+            hud.setLines( string{ "말판 놀이" }, score.toString(), string{ pState } );
+            return;
+        }
         if ( director.isPreparing() )
         {
             const BeastHuntBuild& build = director.getBuild();
@@ -273,7 +365,7 @@ namespace sw
             StringBuilder party;
             party.append( "식사 " ).append( pCatalog->getMeals()[static_cast<size_t>( build._meal )]._name.c_str() );
             party.append( "  동행 " ).append( build._allies );
-            hud.setLines( string{ "출발 준비" }, gear.toString(), party.toString() );
+            hud.setLines( string{ "출발 준비 (회복약 버튼: 말판 놀이)" }, gear.toString(), party.toString() );
             return;
         }
 

@@ -3,6 +3,7 @@
 #include "Core/Container/string.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntBoard.h"
 #include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntEncounter.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
@@ -411,6 +412,47 @@ SW_TEST_CASE( BeastHuntEncounterTest, EvadingAfterAJumpGlidesOnTheShield )
     SW_EXPECT_EQUAL( 1, encounter.getGlideCount() );
     hunt.wait( 2.0f );
     SW_EXPECT_TRUE( encounter.isGliding() == false );
+}
+
+SW_TEST_CASE( BeastHuntBoardTest, PiecesMoveStrikeAndScore )
+{
+    BeastHuntBoardDef def;
+    def._size    = 3;
+    def._victory = 1;
+    def._terrain = "^../.../...";
+    BeastHuntPieceDef piece;
+    piece._id     = hashed_string( "scout" );
+    piece._attack = 2;
+    piece._health = 3;
+    piece._move   = 1;
+    def._listPiece.push_back( piece );
+    BeastHuntPlacementDef placement;
+    placement._piece = piece._id;
+    def._listPlacement.push_back( placement );
+    placement._y    = 2;
+    placement._side = BeastHuntBoardSide::Beast;
+    def._listPlacement.push_back( placement );
+
+    BeastHuntBoard board;
+    SW_REQUIRE_TRUE( board.start( def ) );
+    board.confirm(); // (0, 0) 의 내 말을 고른다
+    SW_REQUIRE_TRUE( board.findSelected().has_value() );
+    board.moveCursor( 0, 2 );
+    board.confirm(); // 두 칸은 못 간다
+    SW_EXPECT_EQUAL( 0, board.getPieces()[0]._y );
+    SW_EXPECT_EQUAL( 0, board.getTurnCount() );
+
+    // 높은 곳(+1)에 선 내 말이 (0, 2) 를 칠 거리는 아니다. 차례를 넘기면 상대가 다가와 친다
+    board.endTurn();
+    SW_EXPECT_EQUAL( 1, board.getTurnCount() );
+    SW_EXPECT_EQUAL( 1, board.getPieces()[1]._y );
+    SW_EXPECT_EQUAL( 2, board.getPieces()[0]._health ); // 2 - 1(높은 곳) = 1 피해
+
+    board.moveCursor( 0, -2 );
+    board.confirm();
+    board.confirm(); // 제자리에서 친다: 2 + 1 = 3, 남은 체력 3 을 부순다
+    SW_EXPECT_EQUAL( 1, board.getPoints( BeastHuntBoardSide::Hunter ) );
+    SW_EXPECT_TRUE( board.getResult() == BeastHuntBoardResult::Won );
 }
 
 SW_TEST_FILE_END()
