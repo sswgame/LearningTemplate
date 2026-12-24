@@ -117,22 +117,22 @@ namespace sw
                              move._startup, move._active, move._recovery );
             return false;
         }
-        _move             = move;
-        _frame            = 1;
-        _hitstopRemaining = 0;
-        _bPlaying         = SW_TRUE;
-        _bContact         = SW_FALSE;
-        _bBlocked         = SW_FALSE;
+        _move  = move;
+        _frame = 1;
+        _hitStop.clear();
+        _bPlaying = SW_TRUE;
+        _bContact = SW_FALSE;
+        _bBlocked = SW_FALSE;
         return true;
     }
 
     void MoveTimeline::cancel()
     {
-        _frame            = 0;
-        _hitstopRemaining = 0;
-        _bPlaying         = SW_FALSE;
-        _bContact         = SW_FALSE;
-        _bBlocked         = SW_FALSE;
+        _frame = 0;
+        _hitStop.clear();
+        _bPlaying = SW_FALSE;
+        _bContact = SW_FALSE;
+        _bBlocked = SW_FALSE;
     }
 
     bool MoveTimeline::restoreState( const MoveFrameData& move, int32 frame, int32 hitstopRemaining, bool bContact, bool bBlocked )
@@ -144,11 +144,11 @@ namespace sw
             return false;
         if ( frame > restored._move.getTotalFrames() )
             return false;
-        restored._frame            = frame;
-        restored._hitstopRemaining = hitstopRemaining;
-        restored._bContact         = bContact ? SW_TRUE : SW_FALSE;
-        restored._bBlocked         = bContact && bBlocked ? SW_TRUE : SW_FALSE;
-        *this                      = std::move( restored );
+        restored._frame = frame;
+        (void)restored._hitStop.request( hitstopRemaining ); // 시작이 비운 시계라 그대로 든다
+        restored._bContact = bContact ? SW_TRUE : SW_FALSE;
+        restored._bBlocked = bContact && bBlocked ? SW_TRUE : SW_FALSE;
+        *this              = std::move( restored );
         return true;
     }
 
@@ -156,11 +156,8 @@ namespace sw
     {
         if ( _bPlaying == SW_FALSE )
             return false;
-        if ( _hitstopRemaining > 0 )
-        {
-            --_hitstopRemaining;
+        if ( _hitStop.consumeFrame() )
             return false;
-        }
         ++_frame;
         if ( _frame > _move.getTotalFrames() )
             _bPlaying = SW_FALSE; // Finished — 프레임 번호는 남겨 둔다
@@ -173,12 +170,7 @@ namespace sw
             return;
         _bContact = SW_TRUE;
         _bBlocked = bBlocked ? SW_TRUE : SW_FALSE;
-        applyHitstop( _move._hitstop );
-    }
-
-    void MoveTimeline::applyHitstop( int32 frames )
-    {
-        _hitstopRemaining = MathUtil::max( _hitstopRemaining, frames );
+        (void)_hitStop.request( _move._hitstop );
     }
 
     MovePhase MoveTimeline::getPhase() const
@@ -243,7 +235,7 @@ namespace sw
         }
         hashed_string moveID           = _move._id;
         int32         frame            = _frame;
-        int32         hitstopRemaining = _hitstopRemaining;
+        int32         hitstopRemaining = _hitStop.getRemaining();
         uint8         bContact         = _bContact;
         uint8         bBlocked         = _bBlocked;
         io.value( moveID );

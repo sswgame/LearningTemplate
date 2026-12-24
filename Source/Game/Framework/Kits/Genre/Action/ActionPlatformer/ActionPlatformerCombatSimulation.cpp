@@ -96,7 +96,7 @@ namespace sw
         _comboIndex         = constant::invalid_index::kInt32;
         _attackBufferFrames = 0;
         _defense            = DefenseState{};
-        _hitstopFrames      = 0;
+        _hitStop.clear();
         return _pCombo != nullptr;
     }
 
@@ -175,9 +175,8 @@ namespace sw
     void ActionPlatformerCombatSimulation::advanceFrame( const PlatformTileMap& map, const float2& playerPosition )
     {
         // 히트스톱은 세상을 멈춘다. 기술은 자기 히트스톱만 같이 줄인다(남은 수가 같으면 함께 풀린다).
-        if ( _hitstopFrames > 0 )
+        if ( _hitStop.consumeFrame() )
         {
-            --_hitstopFrames;
             if ( _timeline.isInHitstop() )
                 (void)_timeline.advanceFrame();
             return;
@@ -268,9 +267,8 @@ namespace sw
 
     void ActionPlatformerCombatSimulation::startHitstop( int32 frames )
     {
-        if ( frames <= _hitstopFrames )
+        if ( _hitStop.request( frames ) == false )
             return;
-        _hitstopFrames = frames;
         pushEvent( ActionPlatformerCombatEventKind::HitstopStarted, hashed_string{}, frames );
     }
 

@@ -50,8 +50,8 @@ namespace
 
     struct ActionCombatSimulationTestUtil
     {
-        /** @brief `PROPERTY( RuntimeState )` 칸(`_hitstopFrames` · `_comboIndex` · `_gun`)을 읽습니다. */
-        static int32 getHitstopFrames( const sw::ActionPlatformerCombatSimulation& sim ) { return sw::test::ReflectedFieldRead::read<int32>( sim, "_hitstopFrames" ); }
+        /** @brief `PROPERTY( RuntimeState )` 칸(`_hitStop` · `_comboIndex` · `_gun`)을 읽습니다. */
+        static int32 getHitstopFrames( const sw::ActionPlatformerCombatSimulation& sim ) { return sw::test::ReflectedFieldRead::read<sw::HitStopClock>( sim, "_hitStop" ).getRemaining(); }
         static bool  isParryActive( const sw::ActionPlatformerCombatSimulation& sim ) { return sim.getDefense().isReflectActive(); }
         static int32 getComboIndex( const sw::ActionPlatformerCombatSimulation& sim ) { return sw::test::ReflectedFieldRead::read<int32>( sim, "_comboIndex" ); }
         static const sw::WeaponState& getGun( const sw::ActionPlatformerCombatSimulation& sim ) { return sw::test::ReflectedFieldRead::readReference<sw::WeaponState>( sim, "_gun" ); }

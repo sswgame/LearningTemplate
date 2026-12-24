@@ -15,6 +15,7 @@
 #include "Engine/World/Object/Component/SceneTransformHierarchy.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Object/GameObject/Tick/StructuralChangeBuffer.h"
 #include "Engine/World/Object/GameObject/Tick/TickBatchRegistrySubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
@@ -35,12 +36,13 @@ namespace sw
             static void dispatch( uint32 count, const ParallelBlockDelegate& body ) { engine::parallelFor( count, ParallelSchedule::serialBelow( kParallelThreshold ), body ); }
 
             /** @brief 항목 하나를 일괄 길과 같은 검사(`tickElement`)로 돌립니다. 소유 오브젝트는 보지 않습니다(레지스트리 칸 설명). */
-            static void runTickItemIfLive( const TickFrameTime& time, const TickItem& item )
+            static void runTickItemIfLive( const TickDispatch& dispatch, const TickItem& item )
             {
                 Component* const pComp = item._pComponent;
                 if ( pComp == nullptr )
                     return;
-                (void)tickElement<ReflectAccess<ComponentTickAccessTag>>( *pComp, pComp->getOwner(), TickBatchCall{ time, item._subTickID, item._interval } );
+                (void)tickElement<ReflectAccess<ComponentTickAccessTag>>( *pComp, pComp->getOwner(),
+                                                                          TickBatchCall{ dispatch._time, item._subTickID, item._interval, dispatch._clockTimes } );
             }
 
             /**
@@ -49,14 +51,14 @@ namespace sw
              *          뒤로 미뤄지며, 파괴는 컴포넌트마다 삭제 표시를 세웁니다 — 그래서 컴포넌트의 표시만 보면 됩니다. 언리얼 틱 함수가 대상
              *          컴포넌트만 보고 액터는 보지 않는 것과 같습니다(오브젝트를 읽으면 큐브 8000 개 프로파일에서 틱 CPU 의 절반이 이 루프다).
              */
-            static void tickEntry( TickThreadState& threadState, const TickFrameTime& time, const TickObjectEntry& entry )
+            static void tickEntry( TickThreadState& threadState, const TickDispatch& dispatch, const TickObjectEntry& entry )
             {
                 // 이 오브젝트의 항목은 이 스레드만 돈다. 그동안 그 씬 컴포넌트의 세터는 칸에 바로 쓴다(`SceneComponent::writeTickTransform`).
                 threadState._pTickingObject = entry._pObject;
                 threadState._pTickWriter    = entry._pObject;
                 for ( uint32 index = 0; index < entry._itemCount; ++index )
                 {
-                    runTickItemIfLive( time, entry._pItem[index] );
+                    runTickItemIfLive( dispatch, entry._pItem[index] );
                 }
             }
 
@@ -110,7 +112,7 @@ namespace sw
                         {
                             const ScopedFrameProfile typeScope{ batchList._scopeID };
                             batchList._pFunction( scope._threadState, batchList._listElement.data() + ( cursor - _pBatchStart[listIndex] ), rangeEnd - cursor,
-                                                  TickBatchCall{ _dispatch._time, batchList._subTickID, batchList._interval } );
+                                                  TickBatchCall{ _dispatch._time, batchList._subTickID, batchList._interval, _dispatch._clockTimes } );
                         }
                         cursor = MathUtil::max( cursor, rangeEnd );
                     }
@@ -126,7 +128,7 @@ namespace sw
     {
         SW_PROFILE_SCOPE( "GT.Scene.tick.taskEntry" );
         const SceneTickSchedulerInternal::TickThreadScope scope{ _dispatch };
-        SceneTickSchedulerInternal::tickEntry( scope._threadState, _dispatch._time, *_pEntry );
+        SceneTickSchedulerInternal::tickEntry( scope._threadState, _dispatch, *_pEntry );
     }
 
     void SceneTickScheduler::EntryTask::tickRange( uint32 start, uint32 end ) const
@@ -137,7 +139,7 @@ namespace sw
         uint32                                            itemCount = 0;
         for ( uint32 index = start; index < end; ++index )
         {
-            SceneTickSchedulerInternal::tickEntry( scope._threadState, _dispatch._time, _pEntry[index] );
+            SceneTickSchedulerInternal::tickEntry( scope._threadState, _dispatch, _pEntry[index] );
             itemCount += _pEntry[index]._itemCount;
         }
         SW_PROFILE_COUNT_VERBOSE( "GT.Scene.tick.virtualTicks", itemCount ); // 칸 길은 항목마다 가상 호출이다
@@ -151,7 +153,7 @@ namespace sw
         if ( batchList._listElement.empty() == false )
         {
             batchList._pFunction( scope._threadState, batchList._listElement.data(), static_cast<uint32>( batchList._listElement.size() ),
-                                  TickBatchCall{ _dispatch._time, batchList._subTickID, batchList._interval } );
+                                  TickBatchCall{ _dispatch._time, batchList._subTickID, batchList._interval, _dispatch._clockTimes } );
         }
     }
 
@@ -162,6 +164,7 @@ namespace sw
         , _pPrimitiveRegistry{ &primitiveRegistry }
         , _pStructuralChangeBuffer{ &structuralChangeBuffer }
         , _frameTime{}
+        , _clockTimes{}
         , _tickRegistry{}
         , _fixedStepTickList{}
         , _listBatchStart{}
@@ -171,11 +174,10 @@ namespace sw
     {
     }
 
-    void SceneTickScheduler::advanceTime( GameSeconds deltaTime )
+    void SceneTickScheduler::setFrameTimes( span<const TickFrameTime> clockTimes )
     {
-        _frameTime._startSeconds = _frameTime._endSeconds;
-        _frameTime._endSeconds += deltaTime > GameSeconds{} ? static_cast<float64>( deltaTime.count() ) : 0.0; // NaN · 음수는 쌓지 않는다(`FixedStepTimer` 와 같다) — 한 번 섞이면 모든 주기가 멈춘다
-        _frameTime._deltaTime = deltaTime;
+        _clockTimes = clockTimes;
+        _frameTime  = clockTimes[SceneTimeClocks::kWorldClock];
     }
 
     void SceneTickScheduler::tickPhase( uint32 firstGroup, uint32 endGroup )
