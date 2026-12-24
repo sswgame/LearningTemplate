@@ -420,7 +420,7 @@ namespace sw
     {
         MetroidvaniaRun& run = requireRun();
         // 넘겨 낀 부적의 대가(아니면 1) x 난이도
-        run._player.setDamageTakenScale( run._loadout.computeDamageTakenScale() * computeDifficultyScale( getOwner().getManager(), _listDifficultyScale ) );
+        run._player.setDamageTakenScale( run._loadout.computeDamageTakenScale() * ContentRulesComponent::computeDifficultyScale( getOwner().getManager(), _listDifficultyScale ) );
         run._player.setGuarding( _command._bGuardHeld == SW_TRUE );
         if ( _command._bParryPressed == SW_TRUE )
             run._player.pressGuard();
@@ -645,16 +645,6 @@ namespace sw
             SW_LOG_INFO_ID( "Metroidvania.FastTravel", "[Metroidvania] travelled from '%#' to '%#'", siteID.c_str(), next._siteID.c_str() );
             return;
         }
-    }
-
-    float32 MetroidvaniaGameModeComponent::computeDifficultyScale( const GameObjectManager* pManager, const vector<float32>& listScale )
-    {
-        static const hashed_string s_difficultyRule( "difficulty" );
-        const optional<int32>      value     = ContentRulesComponent::readRule( pManager, s_difficultyRule );
-        const bool                 bDeclared = value.has_value() && *value >= 0;
-        if ( bDeclared == false || listScale.empty() )
-            return 1.0f;
-        return listScale[MathUtil::min( static_cast<size_t>( *value ), listScale.size() - 1 )];
     }
 
     bool MetroidvaniaGameModeComponent::killPlayer()

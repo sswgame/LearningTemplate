@@ -12,6 +12,7 @@
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/Condition/IGameFlagsOwner.h"
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRuleCatalog.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 
@@ -26,11 +27,42 @@ namespace sw
 
     ContentRulesComponent::ContentRulesComponent( GameObject& owner )
         : Component{ owner }
+        , _bRoomDraft{ SW_FALSE }
     {
         setCanEverTick( true );
     }
 
     ContentRulesComponent::~ContentRulesComponent() = default;
+
+    void ContentRulesComponent::onBeginPlay()
+    {
+        Component::onBeginPlay();
+        if ( _catalog.empty() )
+            return;
+        if ( _listRule.empty() == false )
+            SW_LOG_ERROR_ID( "ContentRules.TwoRuleSources", "'%#' declares inline rules and a rule catalog - the inline rules are not used", getOwner().getName().c_str() );
+        _pCatalog = _catalog.acquire(); // 읽지 못하면 캐시가 오류를 남기고 이 컴포넌트는 인라인 선언을 본다
+    }
+
+    const vector<ContentRuleDef>& ContentRulesComponent::getRules() const
+    {
+        return _pCatalog != nullptr ? _pCatalog->getAll() : _listRule;
+    }
+
+    void ContentRulesComponent::resetRules()
+    {
+        if ( hasWorldAuthority() )
+            _overrides.clear();
+    }
+
+    float32 ContentRulesComponent::computeDifficultyScale( const GameObjectManager* pManager, const vector<float32>& listScale )
+    {
+        static const hashed_string s_difficultyRule( "difficulty" );
+        const optional<int32>      difficulty = readRule( pManager, s_difficultyRule );
+        if ( difficulty.has_value() == false || listScale.empty() )
+            return 1.0f;
+        return listScale[static_cast<size_t>( MathUtil::clamp( *difficulty, 0, static_cast<int32>( listScale.size() ) - 1 ) )];
+    }
 
     void ContentRulesComponent::onTick( TickContext& context )
     {
@@ -52,7 +84,7 @@ namespace sw
             return nullopt;
         for ( const ContentRulesComponent* const pRules : pManager->getComponentRegistry().getAll<ContentRulesComponent>() )
         {
-            const ContentRuleDef* const pDef = pRules->findRule( id );
+            const ContentRuleDef* const pDef = pRules->isRoomDraft() ? nullptr : pRules->findRule( id );
             if ( pDef != nullptr )
                 return pRules->getEffectiveValue( *pDef );
         }
@@ -73,7 +105,7 @@ namespace sw
 
     const ContentRuleDef* ContentRulesComponent::findRule( const hashed_string& id ) const
     {
-        for ( const ContentRuleDef& rule : _listRule )
+        for ( const ContentRuleDef& rule : getRules() )
         {
             if ( rule._id == id )
                 return &rule;
@@ -105,7 +137,7 @@ namespace sw
         if ( bInRange == false )
             return false;
         StringBuilder<constant::buffer::kMax4096> builder;
-        for ( const ContentRuleDef& rule : _listRule )
+        for ( const ContentRuleDef& rule : getRules() )
         {
             const int32 chosen = rule._id == id ? value : getChosenValue( rule );
             if ( chosen != rule._defaultValue )
@@ -143,15 +175,16 @@ namespace sw
     bool ContentRulesComponent::hasWorldAuthority() const
     {
         const GameObjectManager* const pManager = getOwner().getManager();
-        return pManager == nullptr || GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager );
+        // 방 설정 초안은 이 클라이언트의 것이다 — 값은 매치 서버가 다시 검사한다.
+        return _bRoomDraft || pManager == nullptr || GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager );
     }
 
     void ContentRulesComponent::mirrorFlags()
     {
         GameFlags* const pFlags = IGameFlagsOwner::findOpen( getOwner().getManager() );
-        if ( pFlags == nullptr )
+        if ( pFlags == nullptr || _bRoomDraft )
             return;
-        for ( const ContentRuleDef& rule : _listRule )
+        for ( const ContentRuleDef& rule : getRules() )
         {
             if ( rule._flag.isValid() )
                 pFlags->setFlag( rule._flag, getEffectiveValue( rule ) );

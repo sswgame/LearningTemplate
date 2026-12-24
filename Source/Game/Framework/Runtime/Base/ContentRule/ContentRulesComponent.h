@@ -11,6 +11,8 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"
 
@@ -20,6 +22,7 @@
 
 namespace sw
 {
+    class ContentRuleCatalog;
     class GameObjectManager;
 
     /**
@@ -39,6 +42,7 @@ namespace sw
         explicit ContentRulesComponent( GameObject& owner );
         ~ContentRulesComponent() override;
 
+        void onBeginPlay() override;
         void onTick( TickContext& context ) override;
 
         SW_DECLARE_STATE_IO_IN_PLACE();
@@ -49,9 +53,16 @@ namespace sw
         static bool isRuleOn( const GameObjectManager* pManager, const hashed_string& id );
         /** @brief 혈흔(`content.blood`)을 그려도 되는지입니다. 피 데칼 · 몸의 피 칠 · 절단면의 피가 읽습니다. */
         static bool isBloodShown( const GameObjectManager* pManager );
+        /** @brief 규칙 `difficulty` 의 값으로 @p listScale 에서 고른 배율입니다(범위 밖 값은 끝 항목). 선언이 없거나 표가 비면 1 입니다. */
+        static float32 computeDifficultyScale( const GameObjectManager* pManager, const vector<float32>& listScale );
 
-        const vector<ContentRuleDef>& getRules() const { return _listRule; }
-        const ContentRuleDef*         findRule( const hashed_string& id ) const;
+        /** @brief 선언한 규칙입니다. `_catalog` 를 지정하면 그 카탈로그의 것입니다. */
+        const vector<ContentRuleDef>& getRules() const;
+        /** @brief 방 설정 초안입니다. 이 세계의 규칙이 아니라 로비에 보낼 값이라 `readRule` · 플래그 반영에서 빠지고 클라이언트도 바꿉니다. */
+        bool isRoomDraft() const { return _bRoomDraft; }
+        /** @brief 고른 값을 모두 선언 기본값으로 되돌립니다. 권한 있는 월드만 바꿉니다. */
+        void                  resetRules();
+        const ContentRuleDef* findRule( const hashed_string& id ) const;
         /** @brief 고른 값(없으면 선언 기본값)입니다. 나이 제한 전입니다. */
         int32 getChosenValue( const ContentRuleDef& rule ) const;
         /** @brief 나이 제한을 건 적용 값입니다. */
@@ -79,6 +90,10 @@ namespace sw
     private:
         PROPERTY( Category = "Rules", DisplayName = "Rules" )
         vector<ContentRuleDef> _listRule{};
+        PROPERTY( Category = "Rules", DisplayName = "Rule Catalog", Tooltip = "Shared rule declarations; used instead of the inline rules" )
+        AssetRef<ContentRuleCatalog> _catalog;
+        PROPERTY( Category = "Rules", DisplayName = "Room Draft", Tooltip = "Holds the room settings of a lobby instead of this world's rules" )
+        uint8 _bRoomDraft : 1;
         PROPERTY( Category = "Rating", DisplayName = "Region Ratings" )
         vector<ContentRegionRating> _listRating{};
         PROPERTY( Category = "Rating", DisplayName = "Region", Tooltip = "Region of this build, matched against the ratings" )
@@ -88,6 +103,7 @@ namespace sw
         PROPERTY( RuntimeState, Replicated )
         int32 _playerAge{ ContentRegionRating::kUnknownAge };
         PROPERTY( RuntimeState, Replicated )
-        int32 _lockAge{ ContentRegionRating::kUnknownAge };
+        int32                              _lockAge{ ContentRegionRating::kUnknownAge };
+        SharedAssetRef<ContentRuleCatalog> _pCatalog; ///< `_catalog` 를 `onBeginPlay` 에서 받는다
     };
 } // namespace sw

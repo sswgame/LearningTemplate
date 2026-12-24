@@ -701,7 +701,14 @@
 							<item>48</item>
 							<item>49</item>
 						</_listSpawnPoint>
+						<_listDifficultyScale>
+							<item>0.5</item>
+							<item>1</item>
+							<item>1.5</item>
+						</_listDifficultyScale>
 					</ShooterGameModeComponent>
+					<!-- 콘텐츠 규칙 — 방 설정(arena_room)의 값을 첫 사람이 앉을 때 전용 서버가 적용한다. 선언은 hub.contentrules.xml -->
+					<ContentRulesComponent _localID="7310150000000000001" _catalog="guid:e6569d409087448eaa7a96e9dc1443aa"/>
 				</_listComponent>
 			</GameObject>
 		</entity>

@@ -250,7 +250,7 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, DifficultyRuleSelectsTheDamageScale )
 {
     sw::GameObjectManager         manager;
     const sw::vector<sw::float32> listScale{ 0.5f, 1.0f, 1.5f };
-    SW_EXPECT_NEAR( 1.0f, sw::MetroidvaniaGameModeComponent::computeDifficultyScale( &manager, listScale ), kDuelTolerance );
+    SW_EXPECT_NEAR( 1.0f, sw::ContentRulesComponent::computeDifficultyScale( &manager, listScale ), kDuelTolerance );
 
     sw::ContentRulesComponent* const pRules = manager.createGameObject( sw::hashed_string( "Rules" ) )->addComponent<sw::ContentRulesComponent>();
     SW_REQUIRE_NOT_NULL( pRules );
@@ -259,7 +259,17 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, DifficultyRuleSelectsTheDamageScale )
     rule._maxValue     = 2;
     rule._defaultValue = 2;
     sw::test::ReflectedFieldRead::edit<sw::vector<sw::ContentRuleDef>>( *pRules, "_listRule" ).push_back( rule );
-    SW_EXPECT_NEAR( 1.5f, sw::MetroidvaniaGameModeComponent::computeDifficultyScale( &manager, listScale ), kDuelTolerance );
+    SW_EXPECT_NEAR( 1.5f, sw::ContentRulesComponent::computeDifficultyScale( &manager, listScale ), kDuelTolerance );
+
+    // 고른 값을 되돌리면 다시 선언 기본값이다
+    SW_EXPECT_TRUE( pRules->setRule( rule._id, 0 ) );
+    SW_EXPECT_NEAR( 0.5f, sw::ContentRulesComponent::computeDifficultyScale( &manager, listScale ), kDuelTolerance );
+    pRules->resetRules();
+    SW_EXPECT_NEAR( 1.5f, sw::ContentRulesComponent::computeDifficultyScale( &manager, listScale ), kDuelTolerance );
+
+    // 방 설정 초안은 이 세계의 규칙이 아니다
+    sw::test::ReflectedFieldRead::write( *pRules, "_bRoomDraft", true );
+    SW_EXPECT_NEAR( 1.0f, sw::ContentRulesComponent::computeDifficultyScale( &manager, listScale ), kDuelTolerance );
 }
 
 /**
