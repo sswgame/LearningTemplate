@@ -134,6 +134,27 @@ namespace
         }
         return count;
     }
+
+    /** @brief 그룹의 일괄 목록이 정렬 키 순이고 빈 자리 · 병합 전 원소가 없는지 보고, 키를 파도 · 목록 순으로 이어 돌려줍니다. */
+    vector<uint64> collectSortedKeys( const TickRegistry& registry, uint32 group )
+    {
+        vector<uint64> listAllKey;
+        for ( const TickWave& wave : registry.getWaves( group ) )
+        {
+            for ( const TickBatchList& batchList : wave._listBatch )
+            {
+                SW_EXPECT_TRUE( batchList._listPending.empty() );
+                SW_EXPECT_EQUAL( batchList._listElement.size(), batchList._listSortKey.size() );
+                for ( size_t index = 0; index < batchList._listSortKey.size(); ++index )
+                {
+                    SW_EXPECT_TRUE( batchList._listElement[index]._pComponent != nullptr );
+                    SW_EXPECT_TRUE( index == 0 || batchList._listSortKey[index - 1] < batchList._listSortKey[index] );
+                    listAllKey.push_back( batchList._listSortKey[index] );
+                }
+            }
+        }
+        return listAllKey;
+    }
 } // namespace
 
 /**
@@ -154,6 +175,38 @@ SW_TEST_CASE( TickModesTest, WavePathMatchesObjectEntryPath )
     SW_EXPECT_TRUE( registry.getEntries( group ).empty() );
     SW_EXPECT_TRUE( countWaveElements( registry, group ) >= TickModeRig::kMoverCount * 3 );
     SW_EXPECT_TRUE( reference._manager.getTickRegistry().getWaves( group ).empty() );
+}
+
+/**
+ * @brief [TickModesTest] 일괄 목록은 풀 칸 번호 순이다 — 파괴 · 재생성 · 다시 짓기를 거쳐도 순서가 유지되고, 같은 이력의 두 씬은 같은 키 열을 낸다
+ */
+SW_TEST_CASE( TickModesTest, BatchListsStayInPoolOrder )
+{
+    const SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
+    TickModeRig                 first{ services, true };
+    TickModeRig                 second{ services, true };
+    const uint32                group = static_cast<uint32>( TickGroup::DuringPhysics );
+    for ( TickModeRig* pRig : { &first, &second } )
+    {
+        pRig->run( 2 );
+        // 팔로워가 기다리지 않는 무버(5 의 배수가 아닌 칸)를 지우고 새로 만든다. 남은 무버 하나는 다시 짓게 표시한다.
+        for ( const uint32 index : { 7u, 2u, 31u } )
+        {
+            pRig->_manager.destroyGameObject( &pRig->_listMover[index]->getOwner() );
+        }
+        pRig->_manager.processDeferredDestruction();
+        for ( uint32 index = 0; index < 2; ++index )
+        {
+            GameObject* pObject = pRig->_manager.createGameObject( hashed_string( "Late" ) );
+            (void)pObject->addComponent<SceneComponent>();
+            (void)pObject->addComponent<TickModeMoverTestComponent>();
+        }
+        pRig->_manager.getTickRegistry().markObjectDirty( &pRig->_listMover[13]->getOwner() );
+        pRig->_manager.update( GameSeconds{ TickModeRig::kDeltaTime } );
+    }
+    const vector<uint64> listFirstKey = collectSortedKeys( first._manager.getTickRegistry(), group );
+    SW_EXPECT_FALSE( listFirstKey.empty() );
+    SW_EXPECT_TRUE( listFirstKey == collectSortedKeys( second._manager.getTickRegistry(), group ) );
 }
 
 /**
