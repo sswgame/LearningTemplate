@@ -7,6 +7,8 @@ export interface Host {
     request<T>(method: string, params: unknown): Promise<T>;
     /** 문서를 열고(clangd 에 didOpen) 지금 글을 준다. textDocument/ast 는 열린 문서에만 답한다. */
     open(uri: string): Promise<string>;
+    /** clangd 에 열지 않고 글만 읽는다(작업 영역 전체를 훑을 때). */
+    read(uri: string): Promise<string>;
     /**
      * 같은 파일의 URI 를 한 가지 꼴로. clangd 와 VS Code 는 Windows 드라이브를 다르게 적고(`file:///C:/…` · `file:///c%3A/…`),
      * clangd 는 열린 문서를 글자 그대로 찾으므로 요청에도 이 꼴을 쓴다.
@@ -36,6 +38,8 @@ export interface FeatureResult {
     /** uri → 겹치지 않는 편집(원문 오프셋) */
     edits: Map<string, { text: string; edits: OffsetEdit[] }>;
     unresolved: Unresolved[];
+    /** 편집을 적용한 뒤 옮길 파일(URI) */
+    rename?: { from: string; to: string };
     /** 아무것도 하지 않은 까닭 */
     message?: string;
 }
