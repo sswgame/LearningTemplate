@@ -11,7 +11,6 @@
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
-#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/Ability.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
@@ -442,18 +441,33 @@ namespace sw
     {
         if ( cost <= 0 )
             return true;
-        const GameObjectManager* const pManager     = findManager();
-        GameObject*                    pWalletOwner = pManager != nullptr ? PawnComponent::findControllerObject( *pManager, getOwner() ) : nullptr;
-        if ( pWalletOwner == nullptr )
-            pWalletOwner = &getOwner(); // 조종자가 없는 캐릭터(NPC · 무대)는 자기 지갑이다
-        WalletComponent* const pWallet = pWalletOwner->getComponent<WalletComponent>();
+        WalletComponent* const pWallet = WalletComponent::findForObject( findManager(), getOwner() );
         if ( pWallet == nullptr )
         {
-            SW_LOG_ERROR_ID( "CharacterGrowthComponent.NoWallet", "Character growth of '%#': resetting skills costs %# but '%#' has no WalletComponent", getOwnerName().c_str(), cost,
-                             pWalletOwner->getName().c_str() );
+            SW_LOG_ERROR_ID( "CharacterGrowthComponent.NoWallet", "Character growth of '%#': resetting skills costs %# but there is no WalletComponent to pay it", getOwnerName().c_str(), cost );
             return false;
         }
         return pWallet->getWallet().trySpend( Wallet::getDefaultCurrency(), cost );
+    }
+
+    bool CharacterGrowthComponent::grantSkill( const hashed_string& skillID )
+    {
+        if ( findSkillRank( skillID ) > 0 )
+            return false;
+        for ( int32 treeIndex = 0; treeIndex < getSkillTreeCount(); ++treeIndex )
+        {
+            const SkillTreeDef* const pTree  = acquireSkillTree( treeIndex );
+            const SkillDef* const     pSkill = pTree != nullptr ? pTree->findSkill( skillID ) : nullptr;
+            if ( pSkill == nullptr )
+                continue;
+            const int32 pointsBefore = _state._skillPoints;
+            _state._skillPoints += pSkill->_cost;
+            if ( rankUpSkill( skillID ) == SkillResult::Ok )
+                return true;
+            _state._skillPoints = pointsBefore;
+            return false;
+        }
+        return false;
     }
 
     void CharacterGrowthComponent::syncEffect( AbilitySystemComponent& ability, const hashed_string& effectID, int32 level ) const

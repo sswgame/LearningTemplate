@@ -1,0 +1,254 @@
+#include "pch.h"
+
+#include "Game/Framework/Runtime/Gameplay/Progression/TrainingComponent.h"
+
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/Math/VectorMath.h"
+
+#include "Engine/Gameplay/Behavior/ActionRegistry.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
+
+#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/CharacterGrowthComponent.h"
+
+#include "Foundation/Reflection/TypeFqn.h"
+
+namespace sw
+{
+    namespace
+    {
+        const StatefulComponentRegistrar<TrainingComponent> s_trainingStateRegistration{ "TrainingComponent" };
+
+        struct TrainingComponentInternal
+        {
+            static ActionResult runStart( ActionContext& context, const TrainingStartParams& params )
+            {
+                GameObject* const        pTarget   = context._world.find<ActionTargetSlot>();
+                TrainingComponent* const pTraining = pTarget != nullptr ? pTarget->getComponent<TrainingComponent>() : nullptr;
+                return pTraining != nullptr && pTraining->start( params._drill ) == TrainingResult::Started ? ActionResult::Succeeded : ActionResult::Failed;
+            }
+        };
+    } // namespace
+
+    SW_GAME_ACTION( TrainingStart, "training.start", TrainingStartParams, &TrainingComponentInternal::runStart );
+} // namespace sw
+
+namespace sw
+{
+    TrainingDummyComponent::TrainingDummyComponent( GameObject& owner )
+        : Component{ owner }
+    {
+    }
+
+    void TrainingDummyComponent::onBeginPlay()
+    {
+        Component::onBeginPlay();
+        AbilitySystemComponent* const pAbility = getOwner().getComponent<AbilitySystemComponent>();
+        if ( pAbility == nullptr )
+        {
+            SW_LOG_ERROR_ID( "TrainingDummyComponent.NoAbilitySystem", "Training dummy '%#': no AbilitySystemComponent, nothing is measured", getOwnerName().c_str() );
+            return;
+        }
+        _healthSubscription = pAbility->registerAttributeChanged( pAbility->getHealthAttribute(),
+                                                                  SW_DELEGATE_METHOD( AbilitySystemComponent::AttributeChangedDelegate, &TrainingDummyComponent::onHealthChanged, this ) );
+    }
+
+    void TrainingDummyComponent::onEndPlay()
+    {
+        _healthSubscription = Subscription{};
+        Component::onEndPlay();
+    }
+
+    void TrainingDummyComponent::onTick( TickContext& context )
+    {
+        Component::onTick( context );
+        _sinceHit += context.getDeltaTime().count();
+        if ( _sinceHit > _comboWindow.toSecondsFloat32() )
+            _record._combo = 0;
+
+        AbilitySystemComponent* const pAbility = getOwner().getComponent<AbilitySystemComponent>();
+        if ( pAbility == nullptr )
+            return;
+        // 연습 표적은 죽지 않게 틱마다 되채운다. shortcut: 한 대가 최대 체력보다 크면 쓰러진다, 데이터의 최대 체력을 크게 둔다
+        const optional<float32> health    = pAbility->getAttributeBaseValue( pAbility->getHealthAttribute() );
+        const optional<float32> maxHealth = pAbility->getAttributeValue( pAbility->getMaxHealthAttribute() );
+        const bool              bHurt     = health.has_value() && maxHealth.has_value() && *health < *maxHealth;
+        if ( bHurt )
+            (void)pAbility->setAttributeBaseValue( pAbility->getHealthAttribute(), *maxHealth );
+    }
+
+    bool TrainingDummyComponent::resetRecord()
+    {
+        _record   = TrainingRecord{};
+        _sinceHit = 0.0f;
+        return true;
+    }
+
+    bool TrainingDummyComponent::strike( float32 amount )
+    {
+        AbilitySystemComponent* const pAbility = getOwner().getComponent<AbilitySystemComponent>();
+        if ( pAbility == nullptr || amount <= 0.0f )
+            return false;
+        const optional<float32> health = pAbility->getAttributeBaseValue( pAbility->getHealthAttribute() );
+        return health.has_value() && pAbility->setAttributeBaseValue( pAbility->getHealthAttribute(), *health - amount );
+    }
+
+    void TrainingDummyComponent::onHealthChanged( const AttributeChangeData& change )
+    {
+        const float32 damage = change._oldValue - change._newValue;
+        if ( damage <= 0.0f )
+            return; // 되채움
+        const bool bFirst   = _record._hitCount == 0;
+        const bool bChained = bFirst == false && _sinceHit <= _comboWindow.toSecondsFloat32();
+        if ( bFirst == false )
+            _record._span += _sinceHit;
+        _record._combo     = bChained ? _record._combo + 1 : 1;
+        _record._bestCombo = MathUtil::max( _record._bestCombo, _record._combo );
+        _record._damage += damage;
+        ++_record._hitCount;
+        _sinceHit = 0.0f;
+    }
+
+    TrainingComponent::TrainingComponent( GameObject& owner )
+        : Component{ owner }
+        , _bRepeat{ SW_FALSE }
+        , _bLastPassed{ SW_FALSE }
+    {
+    }
+
+    void TrainingComponent::serializeState( StateIO& io )
+    {
+        io.reflected( *this );
+        io.end();
+    }
+
+    void TrainingComponent::onTick( TickContext& context )
+    {
+        Component::onTick( context );
+        const float32 deltaTime = context.getDeltaTime().count();
+        if ( isTraining() == false )
+        {
+            _fatigue = MathUtil::max( 0.0f, _fatigue - _recoveryPerSecond * deltaTime );
+            return;
+        }
+        const TrainingDrillDef* const pDrill = findDrill( _drill );
+        if ( pDrill == nullptr )
+        {
+            _drill = hashed_string{}; // 씬 데이터에서 과정이 빠졌다
+            return;
+        }
+        _elapsed += deltaTime;
+        if ( _elapsed < pDrill->_duration.toSecondsFloat32() )
+            return;
+        complete( *pDrill );
+        if ( _bRepeat == SW_TRUE )
+            (void)start( pDrill->_id ); // 비용 · 피로가 안 되면 그대로 쉰다
+    }
+
+    TrainingResult TrainingComponent::start( const hashed_string& drillID )
+    {
+        const TrainingDrillDef* const pDrill = findDrill( drillID );
+        if ( pDrill == nullptr )
+            return TrainingResult::UnknownDrill;
+        if ( isTraining() )
+            return TrainingResult::Busy;
+        if ( _fatigue + static_cast<float32>( pDrill->_fatigue ) > static_cast<float32>( kMaxFatigue ) )
+            return TrainingResult::Tired;
+        if ( _rank < pDrill->_requiresRank )
+            return TrainingResult::RankTooLow;
+        if ( isTrainerNear( *pDrill ) == false )
+            return TrainingResult::NoTrainer;
+        TrainingDummyComponent* const pDummy = findTrialDummy( *pDrill );
+        if ( pDrill->_trialDummy.empty() == false && pDummy == nullptr )
+            return TrainingResult::NoTrialDummy;
+        if ( pDrill->_cost > 0 )
+        {
+            WalletComponent* const pWallet = WalletComponent::findForObject( findManager(), getOwner() );
+            const bool             bPaid   = pWallet != nullptr && pWallet->getWallet().trySpend( Wallet::getDefaultCurrency(), pDrill->_cost );
+            if ( bPaid == false )
+                return TrainingResult::NotEnoughMoney;
+        }
+        if ( pDummy != nullptr )
+            (void)pDummy->resetRecord(); // 시험은 이 과정 동안의 기록으로 판정한다
+        _drill   = pDrill->_id;
+        _elapsed = 0.0f;
+        return TrainingResult::Started;
+    }
+
+    bool TrainingComponent::cancel()
+    {
+        if ( isTraining() == false )
+            return false;
+        _drill   = hashed_string{};
+        _elapsed = 0.0f;
+        return true;
+    }
+
+    const TrainingDrillDef* TrainingComponent::findDrill( const hashed_string& drillID ) const
+    {
+        return VectorUtil::findBy<&TrainingDrillDef::_id>( _listDrill, drillID );
+    }
+
+    TrainingDummyComponent* TrainingComponent::findTrialDummy( const TrainingDrillDef& drill ) const
+    {
+        const GameObjectManager* const pManager = findManager();
+        const GameObject* const        pObject  = pManager != nullptr && drill._trialDummy.empty() == false ? pManager->findGameObjectByName( drill._trialDummy ) : nullptr;
+        return pObject != nullptr ? pObject->getComponent<TrainingDummyComponent>() : nullptr;
+    }
+
+    bool TrainingComponent::isTrainerNear( const TrainingDrillDef& drill ) const
+    {
+        if ( drill._trainer.empty() )
+            return true;
+        const GameObjectManager* const pManager = findManager();
+        const GameObject* const        pTrainer = pManager != nullptr ? pManager->findGameObjectByName( drill._trainer ) : nullptr;
+        const SceneComponent* const    pThere   = pTrainer != nullptr ? pTrainer->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* const    pHere    = getOwner().getPrimarySceneComponent();
+        const bool                     bPlaced  = pThere != nullptr && pHere != nullptr;
+        return bPlaced && float3::getDistance( pThere->getWorldPosition(), pHere->getWorldPosition() ) <= drill._trainerRange;
+    }
+
+    void TrainingComponent::complete( const TrainingDrillDef& drill )
+    {
+        const TrainingDummyComponent* const pDummy  = findTrialDummy( drill );
+        bool                                bPassed = true;
+        if ( drill._trialDummy.empty() == false )
+        {
+            const bool bCombo  = pDummy != nullptr && pDummy->getRecord()._bestCombo >= drill._trialCombo;
+            const bool bDamage = pDummy != nullptr && pDummy->getRecord()._damage >= drill._trialDamage;
+            bPassed            = bCombo && bDamage;
+        }
+        _drill       = hashed_string{};
+        _elapsed     = 0.0f;
+        _bLastPassed = bPassed ? SW_TRUE : SW_FALSE;
+        _fatigue     = MathUtil::min( static_cast<float32>( kMaxFatigue ), _fatigue + static_cast<float32>( drill._fatigue ) );
+        ++_completedCount;
+        if ( bPassed == false )
+            return;
+        if ( drill._bPromote )
+            ++_rank;
+        CharacterGrowthComponent* const pGrowth = getOwner().getComponent<CharacterGrowthComponent>();
+        const bool                      bGrows  = drill._experience > 0 || drill._ability.empty() == false || drill._skill.empty() == false;
+        if ( bGrows == false )
+            return;
+        if ( pGrowth == nullptr )
+        {
+            SW_LOG_ERROR_ID( "TrainingComponent.NoGrowth", "Training of '%#': drill '%#' rewards growth but there is no CharacterGrowthComponent", getOwnerName().c_str(), drill._id.c_str() );
+            return;
+        }
+        if ( drill._experience > 0 )
+            (void)pGrowth->addExperience( drill._experience ); // 오른 레벨 수는 쓰지 않는다
+        if ( drill._ability.empty() == false )
+            (void)pGrowth->addAbilityExperience( drill._ability, drill._abilityExperience ); // 숙련 대상이 아니면 아무것도 늘지 않는다
+        if ( drill._skill.empty() == false )
+            (void)pGrowth->grantSkill( drill._skill ); // 이미 익혔으면 그대로다
+    }
+} // namespace sw

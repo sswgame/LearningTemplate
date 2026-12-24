@@ -2,10 +2,12 @@
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
 
+#include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 
@@ -32,6 +34,14 @@ namespace sw
             return;
         io.reflected( *this );
         io.end();
+    }
+
+    WalletComponent* WalletComponent::findForObject( const GameObjectManager* pManager, GameObject& object )
+    {
+        GameObject* pOwner = pManager != nullptr ? PawnComponent::findControllerObject( *pManager, object ) : nullptr;
+        if ( pOwner == nullptr )
+            pOwner = &object;
+        return pOwner->getComponent<WalletComponent>();
     }
 
     optional<int64> WalletComponent::findSoleDefaultBalance() const

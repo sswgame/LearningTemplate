@@ -73,5 +73,26 @@
 	<DevCommand line="exec Walker pickSkillRow 10"/>
 	<Expect watch="Growth.SkillRank" target="Walker" key="dash" equals="1"/>
 	<Expect watch="Session.Money" equals="20"/>
+
+	<!-- ⑩ 수련: 허수아비를 두 번 때려 승급 시험을 통과하고, 승급한 뒤의 수업(10 골드)이 경험치를 준다. -->
+	<DevCommand line="train.start Walker spar"/>
+	<DevCommand line="train.cancel Walker"/>
+	<Expect watch="Training.Busy" target="Walker" equals="0"/>
+	<DevCommand line="dummy.reset PracticeDummy"/>
+	<DevCommand line="train.start Walker spar"/>
+	<Expect watch="Training.Busy" target="Walker" equals="1"/>
+	<DevCommand line="dummy.strike PracticeDummy 5"/>
+	<DevCommand line="dummy.strike PracticeDummy 5"/>
+	<Expect watch="Dummy.BestCombo" target="PracticeDummy" equals="2"/>
+	<Expect watch="Dummy.Hits" target="PracticeDummy" equals="2"/>
+	<Expect watch="Dummy.Damage" target="PracticeDummy" equals="10"/>
+	<Expect watch="Dummy.DamagePerSecond" target="PracticeDummy" atLeast="10"/>
+	<WaitUntil watch="Training.Rank" target="Walker" equals="1" timeoutFrames="120"/>
+	<DevCommand line="train.start Walker lesson"/>
+	<WaitUntil watch="Growth.Level" target="Walker" equals="4" timeoutFrames="120"/>
+	<Expect watch="Session.Money" equals="10"/>
+	<Expect watch="Training.Completed" target="Walker" equals="2"/>
+	<Expect watch="Training.Passed" target="Walker" equals="1"/>
+	<Expect watch="Training.Fatigue" target="Walker" atMost="30"/>
 	<Pass/>
 </Scenario>

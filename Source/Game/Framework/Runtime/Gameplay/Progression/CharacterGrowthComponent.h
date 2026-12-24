@@ -148,6 +148,8 @@ namespace sw
         [[nodiscard]] bool applySkillPreset( int32 slot );
         /** @brief 트리 수입니다(직업 트리 `_skillTree` 하나와 더 가진 `_listExtraSkillTree`). 스킬 점수는 함께 씁니다. */
         int32 getSkillTreeCount() const { return 1 + static_cast<int32>( _listExtraSkillTree.size() ); }
+        /** @brief 점수를 쓰지 않고 스킬 랭크 1 을 전수합니다(비급 · 스승). 선행 · 레벨 조건은 그대로 봅니다. 이미 익혔거나 트리에 없거나 조건이 안 되면 false 입니다. */
+        [[nodiscard]] bool grantSkill( const hashed_string& skillID );
         /** @brief 어빌리티 숙련 경험치를 더합니다(사용 · 아이템). 숙련 대상(`_listProficiencyAbility`)이 아니면 false 입니다. */
         bool addAbilityExperience( const hashed_string& abilityID, int64 amount );
 
