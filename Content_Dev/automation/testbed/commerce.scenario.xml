@@ -94,6 +94,7 @@
 	<DevCommand line="exec CommerceDemo damageCargo 25"/>
 	<Expect watch="Commerce.CargoPercent" target="CommerceDemo" equals="75"/>
 	<!-- 동료가 걸어 도착지까지 가야 넘긴다(걸으면 화물이 상하지 않는다) -->
+	<DevCommand line="exec CommerceDemo loadCargo CargoCarrier"/>
 	<DevCommand line="exec CommerceDemo moveCargo 1"/>
 	<WaitUntil watch="Commerce.CargoProgress" target="CommerceDemo" equals="100" timeoutFrames="600"/>
 	<DevCommand line="exec CommerceDemo completeJob Harbor"/>

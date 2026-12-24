@@ -157,6 +157,7 @@ namespace sw
 
     DeliveryContract::DeliveryContract()
         : _job{}
+        , _carrier{}
         , _condition{ 1.0f }
         , _travelled{ 0.0f }
         , _daysLeft{ 0 }
@@ -170,6 +171,7 @@ namespace sw
         if ( isActive() )
             return DeliveryResult::Busy;
         _job       = job;
+        _carrier   = DeliveryCarrierDef{};
         _condition = 1.0f;
         _daysLeft  = job._daysLimit;
         _travelled = 0.0f;
@@ -186,25 +188,38 @@ namespace sw
         _condition = MathUtil::max( 0.0f, _condition - impact * _job._fragility );
     }
 
+    DeliveryResult DeliveryContract::load( const DeliveryCarrierDef& carrier )
+    {
+        if ( isActive() == false )
+            return DeliveryResult::NoContract;
+        if ( isLoaded() )
+            return DeliveryResult::Busy;
+        if ( carrier._name.empty() )
+            return DeliveryResult::NotOwned;
+        _carrier = carrier;
+        return DeliveryResult::Ok;
+    }
+
     void DeliveryContract::setMovement( DeliveryMovement movement )
     {
-        if ( isActive() )
+        if ( isLoaded() )
             _movement = movement;
     }
 
-    void DeliveryContract::advance( float32 seconds )
+    void DeliveryContract::advance( GameSeconds elapsed )
     {
-        const bool bTimeValid = MathUtil::isFinite( seconds ) && seconds > 0.0f;
-        const bool bMoving    = isActive() && _movement != DeliveryMovement::Stop && _condition > 0.0f;
+        const float32 seconds    = elapsed.count();
+        const bool    bTimeValid = MathUtil::isFinite( seconds ) && seconds > 0.0f;
+        const bool    bMoving    = isLoaded() && _movement != DeliveryMovement::Stop && _condition > 0.0f;
         if ( bTimeValid == false || bMoving == false )
             return;
-        const float32 speed = _movement == DeliveryMovement::Run ? _job._runSpeed : _job._walkSpeed;
+        const float32 speed = _movement == DeliveryMovement::Run ? _carrier._runSpeed : _carrier._walkSpeed;
         const float32 moved = MathUtil::min( speed * seconds, _job._distance - _travelled );
         if ( moved <= 0.0f )
             return;
         _travelled += moved;
         if ( _movement == DeliveryMovement::Run )
-            damage( moved * _job._runImpact );
+            damage( moved * _carrier._runImpact );
     }
 
     float32 DeliveryContract::getProgress() const
@@ -253,14 +268,15 @@ namespace sw
         io.value( _job._daysLimit );
         io.value( _job._fragility );
         io.value( _job._distance );
-        io.value( _job._walkSpeed );
-        io.value( _job._runSpeed );
-        io.value( _job._runImpact );
+        io.value( _carrier._name );
+        io.value( _carrier._walkSpeed );
+        io.value( _carrier._runSpeed );
+        io.value( _carrier._runImpact );
         io.value( _travelled );
         io.value( _movement );
         const bool bCargoValid = MathUtil::isFinite( _condition ) && 0.0f <= _condition && _condition <= 1.0f && 0 <= _job._reward && MathUtil::isFinite( _job._fragility );
         const bool bRouteValid = MathUtil::isFinite( _job._distance ) && 0.0f <= _travelled && _travelled <= _job._distance && _movement < DeliveryMovement::Count;
-        const bool bSpeedValid = MathUtil::isFinite( _job._walkSpeed ) && MathUtil::isFinite( _job._runSpeed ) && MathUtil::isFinite( _job._runImpact );
+        const bool bSpeedValid = MathUtil::isFinite( _carrier._walkSpeed ) && MathUtil::isFinite( _carrier._runSpeed ) && MathUtil::isFinite( _carrier._runImpact );
         (void)io.check( bCargoValid && bRouteValid && bSpeedValid );
     }
 } // namespace sw

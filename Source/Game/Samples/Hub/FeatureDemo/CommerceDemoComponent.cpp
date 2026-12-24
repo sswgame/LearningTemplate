@@ -42,6 +42,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShoppingBasket.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/StorageVault.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Samples/Hub/FeatureDemo/DeliveryCarrierComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -56,9 +57,8 @@ namespace sw
             static constexpr int32       kMaxNameBytes       = 64;
             static constexpr float32     kPercent            = 100.0f;
             static constexpr const utf8* kPaperBagName       = "PaperBag";
-            static constexpr const utf8* kCargoName          = "CargoCrate";   ///< 동료가 지는 배달 화물
-            static constexpr const utf8* kCarrierName        = "CargoCarrier"; ///< 화물을 지는 동료
-            static constexpr float32     kCrateAboveCarrier  = 0.4f;           ///< 화물 상자가 동료 몸통 위에 얹힌 높이
+            static constexpr const utf8* kCargoName          = "CargoCrate"; ///< 동료가 지는 배달 화물
+            static constexpr float32     kCrateAboveCarrier  = 0.4f;         ///< 화물 상자가 운반자 위에 얹힌 높이
             static constexpr const utf8* kShopPanel          = "Shop";
             static constexpr const utf8* kStoragePanel       = "Storage";
             static constexpr const utf8* kPostPanel          = "Post";
@@ -286,11 +286,23 @@ namespace sw
             line.clear();
             line.appendFormat( "Cargo %# percent on carrier   days left %#   to %#", getCargoPercent(), _contract.getDaysLeft(), _contract.getJob()._destination.c_str() );
             addCommandRow( string( line.view() ), CommerceOp::CompleteJob, _counterPlace, 0, 0, 0 );
-            line.clear();
-            line.appendFormat( "Walk the carrier   route %# percent", getCargoProgress() );
-            addCommandRow( string( line.view() ), CommerceOp::MoveCargo, hashed_string{}, static_cast<int32>( DeliveryMovement::Walk ), 0, 0 );
-            addCommandRow( "Run the carrier (damages cargo)", CommerceOp::MoveCargo, hashed_string{}, static_cast<int32>( DeliveryMovement::Run ), 0, 0 );
-            addCommandRow( "Stop the carrier", CommerceOp::MoveCargo, hashed_string{}, static_cast<int32>( DeliveryMovement::Stop ), 0, 0 );
+            if ( _contract.isLoaded() )
+            {
+                line.clear();
+                line.appendFormat( "Walk %#   route %# percent", _contract.getCarrier()._name.c_str(), getCargoProgress() );
+                addCommandRow( string( line.view() ), CommerceOp::MoveCargo, hashed_string{}, static_cast<int32>( DeliveryMovement::Walk ), 0, 0 );
+                addCommandRow( "Run (damages cargo)", CommerceOp::MoveCargo, hashed_string{}, static_cast<int32>( DeliveryMovement::Run ), 0, 0 );
+                addCommandRow( "Stop", CommerceOp::MoveCargo, hashed_string{}, static_cast<int32>( DeliveryMovement::Stop ), 0, 0 );
+            }
+            else
+            {
+                for ( const hashed_string& carrierName : { _companionName, _cartName } )
+                {
+                    line.clear();
+                    line.appendFormat( "Load cargo on %#", carrierName.c_str() );
+                    addCommandRow( string( line.view() ), CommerceOp::LoadCargo, carrierName, 0, 0, 0 );
+                }
+            }
         }
         else
         {
@@ -554,7 +566,7 @@ namespace sw
         command._third     = reader.readVarInt<int32>();
         vector<uint8> nameBytes;
         const bool    bNameRead = reader.readBlob( nameBytes, CommerceDemoInternal::kMaxNameBytes );
-        const bool    bBroken   = bNameRead == false || reader.hasFailed() || op > static_cast<uint32>( CommerceOp::OpenBox );
+        const bool    bBroken   = bNameRead == false || reader.hasFailed() || op >= static_cast<uint32>( CommerceOp::Count );
         if ( bBroken || isStarted() == false )
         {
             SW_LOG_ERROR_ID( "CommerceDemo.RecordedCommandSkipped", "A recorded commerce command could not be replayed (broken bytes or the demo has not started)" );
@@ -618,15 +630,20 @@ namespace sw
                 job._reward      = _jobReward;
                 job._daysLimit   = _jobDays;
                 job._distance    = _jobDistance;
-                job._walkSpeed   = _jobWalkSpeed;
-                job._runSpeed    = _jobRunSpeed;
-                job._runImpact   = _jobRunImpact;
                 setResult( _contract.accept( job ) );
+                break;
+            }
+            case CommerceOp::LoadCargo:
+            {
+                GameObjectManager* const              pManager = findMutableManager();
+                GameObject* const                     pObject  = pManager != nullptr ? pManager->findGameObjectByName( command._name ) : nullptr;
+                const DeliveryCarrierComponent* const pCarrier = pObject != nullptr ? pObject->getComponent<DeliveryCarrierComponent>() : nullptr;
+                setResult( _contract.load( pCarrier != nullptr ? pCarrier->makeDef() : DeliveryCarrierDef{} ) );
                 break;
             }
             case CommerceOp::MoveCargo:
             {
-                const bool bValid = _contract.isActive() && 0 <= command._first && command._first < static_cast<int32>( DeliveryMovement::Count );
+                const bool bValid = _contract.isLoaded() && 0 <= command._first && command._first < static_cast<int32>( DeliveryMovement::Count );
                 if ( bValid )
                     _contract.setMovement( static_cast<DeliveryMovement>( command._first ) );
                 _lastResult = hashed_string( bValid ? "Ok" : "Refused" );
@@ -695,6 +712,10 @@ namespace sw
                 else
                     runWithBag( command, *pBag );
                 break;
+            }
+            case CommerceOp::Count:
+            {
+                break; // 명령이 아니다
             }
         }
     }
@@ -773,6 +794,8 @@ namespace sw
             case CommerceOp::GuildJoin:
             case CommerceOp::Transfer:
             case CommerceOp::MoveCargo:
+            case CommerceOp::LoadCargo:
+            case CommerceOp::Count:
             {
                 break; // 가방이 필요 없는 명령은 `run` 이 처리한다
             }
@@ -852,6 +875,11 @@ namespace sw
     bool CommerceDemoComponent::damageCargo( int32 percent )
     {
         return submit( CommerceOp::DamageCargo, hashed_string{}, percent, 0, 0 );
+    }
+
+    bool CommerceDemoComponent::loadCargo( const hashed_string& carrierName )
+    {
+        return submit( CommerceOp::LoadCargo, carrierName, 0, 0, 0 );
     }
 
     bool CommerceDemoComponent::moveCargo( int32 movement )
@@ -987,18 +1015,20 @@ namespace sw
         GameObjectManager* const pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
-        const float32 progress = _contract.getProgress();
-        const float3  crate    = _cargoStart + ( _cargoEnd - _cargoStart ) * progress;
-        for ( const utf8* const name : { CommerceDemoInternal::kCargoName, CommerceDemoInternal::kCarrierName } )
+        const float32        progress = _contract.getProgress();
+        const float3         crate    = _cargoStart + ( _cargoEnd - _cargoStart ) * progress;
+        GameObject* const    pCargo   = pManager->findGameObjectByName( hashed_string( CommerceDemoInternal::kCargoName ) );
+        MeshComponent* const pMesh    = pCargo != nullptr ? pCargo->getComponent<MeshComponent>() : nullptr;
+        if ( pMesh != nullptr )
         {
-            GameObject* const    pObject = pManager->findGameObjectByName( hashed_string( name ) );
-            MeshComponent* const pMesh   = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
-            if ( pMesh == nullptr )
-                continue;
-            const bool bCarrier = name == CommerceDemoInternal::kCarrierName;
-            pMesh->setLocalPosition( bCarrier ? float3( crate._x, crate._y - CommerceDemoInternal::kCrateAboveCarrier, crate._z ) : crate );
+            pMesh->setLocalPosition( crate );
             pMesh->setVisible( _contract.isActive() );
         }
+        // 실은 운반자만 화물 밑에서 같이 간다
+        GameObject* const    pCarrier     = _contract.isLoaded() ? pManager->findGameObjectByName( _contract.getCarrier()._name ) : nullptr;
+        MeshComponent* const pCarrierMesh = pCarrier != nullptr ? pCarrier->getComponent<MeshComponent>() : nullptr;
+        if ( pCarrierMesh != nullptr )
+            pCarrierMesh->setLocalPosition( float3( crate._x, crate._y - CommerceDemoInternal::kCrateAboveCarrier, crate._z ) );
     }
 
     void CommerceDemoComponent::updateGame( GameSeconds frameTime )
@@ -1007,7 +1037,7 @@ namespace sw
         const bool bCarrying = _contract.isActive() && _contract.getMovement() != DeliveryMovement::Stop;
         if ( bCarrying )
         {
-            _contract.advance( frameTime.count() );
+            _contract.advance( frameTime );
             placeCargo();
         }
         // 시계에서 온 날 넘김은 명령 입구를 지나지 않는다 — 재생의 시계가 같은 날을 다시 낸다

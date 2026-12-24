@@ -399,21 +399,28 @@ SW_TEST_CASE( CommerceTest, JobCargoTravelsAndRunningDamagesIt )
     job._currency    = CommerceFixture::gold();
     job._reward      = 20;
     job._distance    = 8.0f;
-    job._walkSpeed   = 2.0f;
-    job._runSpeed    = 4.0f;
-    job._runImpact   = 0.125f;
+    sw::DeliveryCarrierDef carrier{};
+    carrier._name      = CommerceFixture::name( "Cart" );
+    carrier._walkSpeed = 2.0f;
+    carrier._runSpeed  = 4.0f;
+    carrier._runImpact = 0.125f;
     sw::DeliveryContract contract;
     int64                paid = 0;
 
+    SW_EXPECT_TRUE( contract.load( carrier ) == sw::DeliveryResult::NoContract );
     SW_EXPECT_TRUE( contract.accept( job ) == sw::DeliveryResult::Ok );
-    contract.advance( 1.0f ); // 멈춰 있으면 가지 않는다
+    contract.setMovement( sw::DeliveryMovement::Walk ); // 싣기 전에는 움직이지 않는다
+    contract.advance( sw::GameSeconds{ 1.0f } );
+    SW_EXPECT_NEAR( 0.0f, contract.getProgress(), 1e-4f );
     SW_EXPECT_TRUE( contract.complete( job._destination, fixture._wallet, paid ) == sw::DeliveryResult::InTransit );
+    SW_EXPECT_TRUE( contract.load( carrier ) == sw::DeliveryResult::Ok );
+    SW_EXPECT_TRUE( contract.load( carrier ) == sw::DeliveryResult::Busy );
     contract.setMovement( sw::DeliveryMovement::Walk );
-    contract.advance( 2.0f ); // 4 m, 화물은 그대로다
+    contract.advance( sw::GameSeconds{ 2.0f } ); // 4 m, 화물은 그대로다
     SW_EXPECT_NEAR( 0.5f, contract.getProgress(), 1e-4f );
     SW_EXPECT_NEAR( 1.0f, contract.getCondition(), 1e-4f );
     contract.setMovement( sw::DeliveryMovement::Run );
-    contract.advance( 5.0f ); // 남은 4 m 만 간다: 4 × 0.125 = 0.5 가 깎인다
+    contract.advance( sw::GameSeconds{ 5.0f } ); // 남은 4 m 만 간다: 4 × 0.125 = 0.5 가 깎인다
     SW_EXPECT_NEAR( 0.5f, contract.getCondition(), 1e-4f );
     SW_EXPECT_TRUE( contract.complete( job._destination, fixture._wallet, paid ) == sw::DeliveryResult::Ok );
     SW_EXPECT_EQUAL( 10, paid );

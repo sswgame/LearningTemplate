@@ -12,14 +12,27 @@
 	<!-- ⑴ 도착 전에는 넘기지 못한다 -->
 	<DevCommand line="exec CommerceDemo completeJob Harbor"/>
 	<Expect watch="Commerce.LastResult" target="CommerceDemo" is="InTransit"/>
-	<!-- ⑵ 달려가면 6 m × 0.04 = 0.24 가 깎여 보수는 15 -->
+	<!-- 싣기 전에는 움직이지 않는다 -->
+	<DevCommand line="exec CommerceDemo moveCargo 2"/>
+	<Expect watch="Commerce.LastResult" target="CommerceDemo" is="Refused"/>
+	<!-- ⑵ 동료에 싣고 달려가면 6 m × 0.04 = 0.24 가 깎여 보수는 15 -->
+	<DevCommand line="exec CommerceDemo loadCargo CargoCarrier"/>
+	<Expect watch="Commerce.LastResult" target="CommerceDemo" is="Ok"/>
 	<DevCommand line="exec CommerceDemo moveCargo 2"/>
 	<WaitUntil watch="Commerce.CargoProgress" target="CommerceDemo" equals="100" timeoutFrames="300"/>
 	<Expect watch="Commerce.CargoPercent" target="CommerceDemo" equals="76"/>
 	<DevCommand line="exec CommerceDemo completeJob Harbor"/>
 	<Expect watch="Commerce.LastResult" target="CommerceDemo" is="Ok"/>
 	<Expect watch="Commerce.Gold" target="CommerceDemo" equals="115"/>
-	<!-- ⑶ 기한(3 일)을 넘기면 보수 없이 끝난다 -->
+	<!-- ⑶ 수레는 덜 흔들린다: 6 m × 0.02 = 0.12 가 깎여 보수는 17 -->
+	<DevCommand line="exec CommerceDemo acceptJob"/>
+	<DevCommand line="exec CommerceDemo loadCargo CargoCart"/>
+	<DevCommand line="exec CommerceDemo moveCargo 2"/>
+	<WaitUntil watch="Commerce.CargoProgress" target="CommerceDemo" equals="100" timeoutFrames="300"/>
+	<Expect watch="Commerce.CargoPercent" target="CommerceDemo" equals="88"/>
+	<DevCommand line="exec CommerceDemo completeJob Harbor"/>
+	<Expect watch="Commerce.Gold" target="CommerceDemo" equals="132"/>
+	<!-- ⑷ 기한(3 일)을 넘기면 보수 없이 끝난다 -->
 	<DevCommand line="exec CommerceDemo acceptJob"/>
 	<DevCommand line="exec CommerceDemo advanceDay"/>
 	<DevCommand line="exec CommerceDemo advanceDay"/>
@@ -27,5 +40,5 @@
 	<DevCommand line="exec CommerceDemo advanceDay"/>
 	<DevCommand line="exec CommerceDemo completeJob Harbor"/>
 	<Expect watch="Commerce.LastResult" target="CommerceDemo" is="Expired"/>
-	<Expect watch="Commerce.Gold" target="CommerceDemo" equals="115"/>
+	<Expect watch="Commerce.Gold" target="CommerceDemo" equals="132"/>
 </Scenario>

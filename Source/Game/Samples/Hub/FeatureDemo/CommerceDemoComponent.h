@@ -71,7 +71,9 @@ namespace sw
         GuildTurnIn,
         OpenBox,
         Transfer,
-        MoveCargo
+        MoveCargo,
+        LoadCargo,
+        Count ///< 명령 종류 수. 기록된 명령은 이 값보다 작아야 읽는다
     };
 
     /** @brief 시연 명령 하나입니다. 인자의 뜻은 종류마다 다릅니다(`CommerceDemoComponent` 의 개발 명령). */
@@ -118,7 +120,9 @@ namespace sw
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool claimParcel( const hashed_string& place, int32 parcelID );
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool acceptJob();
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool damageCargo( int32 percent );
-        /** @brief 화물을 지는 동료를 움직입니다(`DeliveryMovement`: 0 멈춤 · 1 걷기 · 2 달리기). */
+        /** @brief 출발지의 화물을 운반자 오브젝트 @p carrierName(`DeliveryCarrierComponent`)에 싣습니다. */
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool loadCargo( const hashed_string& carrierName );
+        /** @brief 화물을 실은 운반자를 움직입니다(`DeliveryMovement`: 0 멈춤 · 1 걷기 · 2 달리기). */
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool moveCargo( int32 movement );
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool completeJob( const hashed_string& place );
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool listStall( int32 bagSlot, int32 count, int32 price );
@@ -227,7 +231,7 @@ namespace sw
         void addCommandRow( string label, CommerceOp op, const hashed_string& name, int32 first, int32 second, int32 third );
         /** @brief 진열대 · 종이가방 · 화물 메시의 보임을 재고 · 의뢰에 맞춥니다. */
         void refreshShelves();
-        /** @brief 화물 · 짐 나르는 동료 메시를 간 거리만큼 옮깁니다. */
+        /** @brief 화물 상자와 실은 운반자 메시를 간 거리만큼 옮깁니다. */
         void placeCargo();
 
         template <typename TResult>
@@ -283,12 +287,10 @@ namespace sw
         int32 _jobDays{ 1 };
         PROPERTY( Category = "Job", DisplayName = "Distance", Min = 0 )
         float32 _jobDistance{ 0.0f };
-        PROPERTY( Category = "Job", DisplayName = "Walk Speed", Min = 0 )
-        float32 _jobWalkSpeed{ 2.0f };
-        PROPERTY( Category = "Job", DisplayName = "Run Speed", Min = 0 )
-        float32 _jobRunSpeed{ 4.0f };
-        PROPERTY( Category = "Job", DisplayName = "Run Impact Per Meter", Min = 0 )
-        float32 _jobRunImpact{ 0.0f };
+        PROPERTY( Category = "Job", DisplayName = "Companion", Tooltip = "Companion object that can carry the cargo" )
+        hashed_string _companionName{};
+        PROPERTY( Category = "Job", DisplayName = "Cart", Tooltip = "Cart object that can carry the cargo" )
+        hashed_string _cartName{};
         PROPERTY( Category = "Job", DisplayName = "Cargo Start", Tooltip = "Cargo position when the job is taken" )
         float3 _cargoStart{};
         PROPERTY( Category = "Job", DisplayName = "Cargo End", Tooltip = "Cargo position on arrival" )
