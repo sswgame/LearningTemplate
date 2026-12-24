@@ -59,4 +59,15 @@ SW_TEST_CASE( BombRoundTest, DefuseAndTimeOut )
     SW_EXPECT_EQUAL( 1, idle.getWinner() );
 }
 
+/** @brief [BombRoundTest] 정한 라운드 뒤에 공수가 바뀌고, 바뀐 라운드의 승자는 반대 팀이다 */
+SW_TEST_CASE( BombRoundTest, SidesSwapAfterRounds )
+{
+    SW_EXPECT_FALSE( sw::BombSides::isSwapped( 0, 1 ) );
+    SW_EXPECT_TRUE( sw::BombSides::isSwapped( 1, 1 ) );
+    SW_EXPECT_FALSE( sw::BombSides::isSwapped( 5, 0 ) );
+    SW_EXPECT_EQUAL( 0, sw::BombSides::toTeam( 1, true ) );
+    SW_EXPECT_EQUAL( 1, sw::BombSides::toTeam( 1, false ) );
+    SW_EXPECT_EQUAL( sw::kNoTeam, sw::BombSides::toTeam( sw::kNoTeam, true ) );
+}
+
 SW_TEST_FILE_END()

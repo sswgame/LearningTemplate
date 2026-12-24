@@ -12,6 +12,7 @@
 #include "Engine/World/Object/Component/TagContainer.h"
 
 #include "Game/Framework/Runtime/Gameplay/Match/BombRoundState.h"
+#include "Game/Framework/Runtime/Gameplay/Match/RoundSeries.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -38,12 +39,15 @@ namespace sw
         explicit BombSiteComponent( GameObject& owner );
         ~BombSiteComponent() override = default;
 
+        void onBeginPlay() override;
         void onTick( TickContext& context ) override;
 
     private:
         void queueStep() { ++_pendingStepCount; }
         /** @brief 쌓인 걸음만큼 라운드를 흘립니다. 게임 스레드, 틱 밖. */
         void advance( GameObjectManager& manager );
+        /** @brief 한 걸음입니다. 라운드 중이면 지점 규칙을, 대기 중이면 대기를 흘립니다. */
+        void advanceStep( bool bAttackerTagged, bool bDefenderTagged );
         /** @brief @p tags 를 가진 켜진 오브젝트가 지점 안에 하나라도 있으면 true 입니다. */
         bool pollPresence( const GameObjectManager& manager, const TagContainer& tags );
 
@@ -62,10 +66,20 @@ namespace sw
         TagContainer _attackerTags{};
         PROPERTY( Category = "Bomb Site", DisplayName = "Defender Tags" )
         TagContainer _defenderTags{};
+        PROPERTY( Category = "Bomb Site", DisplayName = "Rounds To Win", Min = 1 )
+        int32 _roundsToWin{ 1 };
+        PROPERTY( Category = "Bomb Site", DisplayName = "Swap After", Tooltip = "Sides swap after this many rounds (0 never)", Min = 0 )
+        int32 _swapAfter{ 0 };
+        PROPERTY( Category = "Bomb Site", DisplayName = "Intermission", Min = 0.0, Units = s )
+        Duration _intermission{ Duration::fromSeconds( 5 ) };
 
+        PROPERTY( RuntimeState )
+        RoundSeries _series{};
+        PROPERTY( RuntimeState, Category = "Bomb Site", DisplayName = "Match Winner", Tooltip = "Runtime, team 0 or 1, -1 none" )
+        int32 _matchWinner{ kNoTeam };
         PROPERTY( RuntimeState, Category = "Bomb Site", DisplayName = "Phase", Tooltip = "Runtime, BombRoundPhase" )
         BombRoundPhase _phase{ BombRoundPhase::Waiting };
-        PROPERTY( RuntimeState, Category = "Bomb Site", DisplayName = "Winner", Tooltip = "Runtime, 0 attackers, 1 defenders, -1 none" )
+        PROPERTY( RuntimeState, Category = "Bomb Site", DisplayName = "Winner", Tooltip = "Runtime, team that won the last round (0 or 1), -1 none" )
         int32 _winner{ kNoTeam };
         PROPERTY( RuntimeState )
         float32 _elapsed{ 0.0f };

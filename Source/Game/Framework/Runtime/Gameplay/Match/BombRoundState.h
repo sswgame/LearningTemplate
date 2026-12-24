@@ -33,6 +33,20 @@ namespace sw
         float32 _defuse{ 0.0f }; ///< 해체에 드는 시간
     };
 
+    /** @brief 여러 라운드의 편 바꿈입니다. 팀 0 은 처음에 공격, 팀 1 은 처음에 방어입니다. */
+    struct BombSides
+    {
+        /** @brief @p roundIndex(0 부터)에서 공수가 바뀌었으면 true 입니다. @p swapAfter 가 0 이하이면 바꾸지 않습니다. */
+        static bool isSwapped( int32 roundIndex, int32 swapAfter ) { return swapAfter > 0 && roundIndex >= swapAfter; }
+        /** @brief 라운드의 편(0 공격, 1 방어)이 어느 팀인지입니다. `kNoTeam` 은 그대로입니다. */
+        static int32 toTeam( int32 side, bool bSwapped )
+        {
+            if ( side == kNoTeam || bSwapped == false )
+                return side;
+            return 1 - side;
+        }
+    };
+
     /** @brief 라운드 상태입니다. 설치 · 해체는 끊기면 처음부터다. */
     struct BombRoundState
     {

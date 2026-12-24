@@ -8,5 +8,7 @@
 	<WaitUntil watch="Object.Property" target="SiteDefused" key="BombSiteComponent._winner" equals="1" timeoutFrames="300"/>
 	<WaitUntil watch="Object.Property" target="SiteBlown" key="BombSiteComponent._winner" equals="0" timeoutFrames="300"/>
 	<WaitUntil watch="Object.Property" target="SiteEmpty" key="BombSiteComponent._winner" equals="1" timeoutFrames="300"/>
+	<!-- SiteDefused 는 두 번 이겨야 끝나고 1 라운드 뒤 공수를 바꾼다. 바꾸지 않으면 팀 1 이 이긴다. -->
+	<WaitUntil watch="Object.Property" target="SiteDefused" key="BombSiteComponent._matchWinner" equals="0" timeoutFrames="300"/>
 	<Pass/>
 </Scenario>
