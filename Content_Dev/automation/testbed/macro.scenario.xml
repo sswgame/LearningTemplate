@@ -20,10 +20,6 @@
 	<Expect watch="Equipment.ItemCount" target="Player" key="potion_health" equals="1"/>
 	<Expect watch="Ability.Attribute" target="Player" key="Mana" equals="70"/>
 
-	<DevCommand line="exec Player run combo"/>
-	<DevCommand line="exec Player run combo"/>
-	<Expect watch="Macro.Running" target="Player" is="-"/>
-
 	<!-- 편집 화면: 줄 0 머리 · 1 다음 · 2 방식 · 3 반복 · 4~5 단계 · 6~10 단계 동작 · 11~12 퀵슬롯에서 추가 · 13 퀵슬롯에 올리기 -->
 	<DevCommand line="exec Player openGameMacroEditor"/>
 	<Expect watch="GameMacroEditor.Open" target="Player" equals="1"/>
@@ -35,6 +31,11 @@
 	<DevCommand line="exec Player run combo"/>
 	<WaitUntil watch="Macro.Running" target="Player" is="-" timeoutFrames="120"/>
 	<Expect watch="Equipment.ItemCount" target="Player" key="potion_health" equals="1"/>
+
+	<!-- ⑵ 다시 누르면 멈춘다 -->
+	<DevCommand line="exec Player run combo"/>
+	<DevCommand line="exec Player run combo"/>
+	<Expect watch="Macro.Running" target="Player" is="-"/>
 
 	<!-- ⑶ 배낭을 메면 가방 칸이 4 개 늘고 벗으면 돌아온다 -->
 	<DevCommand line="equipment.give Player backpack_travel"/>

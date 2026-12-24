@@ -15,6 +15,12 @@
 	<!-- 곁의 열쇠 -->
 	<Action name="SurvivalHorror.Use"/>
 	<WaitUntil watch="SurvivalHorror.Items" equals="1" timeoutFrames="10"/>
+	<!-- 곁의 힙 파우치 — 가방에 담기지 않고 줄이 2 에서 3 으로 는다 -->
+	<Expect watch="SurvivalHorror.BagRows" equals="2"/>
+	<AdvanceSimulation frames="12"/> <!-- 앞 누름이 놓인 뒤에 다시 누른다(프레임 경계) -->
+	<Action name="SurvivalHorror.Use"/>
+	<WaitUntil watch="SurvivalHorror.BagRows" equals="3" timeoutFrames="10"/>
+	<Expect watch="SurvivalHorror.Items" equals="1"/>
 	<!-- 일기 -->
 	<ActionAxis name="Move" x="1" holdTime="0.75"/>
 	<WaitUntil watch="SurvivalHorror.PlayerX" near="8" tolerance="0.1" timeout="3"/>
