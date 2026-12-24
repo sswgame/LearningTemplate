@@ -1340,6 +1340,13 @@
 							<item>TownsfolkMale</item>
 							<item>TownsfolkFemale</item>
 						</_listVillagerPreset>
+						<_villagerSignificance _hysteresis="3">
+							<_listTier>
+								<SignificanceTier _maxDistance="40" _framePeriod="1" />
+								<SignificanceTier _maxDistance="80" _framePeriod="4" />
+								<SignificanceTier _framePeriod="15" />
+							</_listTier>
+						</_villagerSignificance>
 					</FarmVillageGameModeComponent>
 				</_listComponent>
 			</GameObject>

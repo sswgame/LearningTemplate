@@ -62,6 +62,26 @@ namespace sw
         return screenSize;
     }
 
+    float32 LODViewSet::computeShadowScreenSize( const float3& center, float32 radius, const float3& shadowEnd, float32 endRadius ) const
+    {
+        float32    screenSize = 0.0f;
+        const auto measure    = [&]( const LODView& view )
+        {
+            if ( view._frustum.overlapsSweptSphere( center, radius, shadowEnd, endRadius ) == false )
+                return;
+            const LODViewInternal::SphereProjection projection = LODViewInternal::projectSphere( view, center, radius );
+            const float32                           depth      = projection._bMeasurable ? projection._clipW : MathUtil::max( ( center - view._position ).getLength(), radius );
+            screenSize                                         = MathUtil::max( screenSize, depth > MathUtil::kEpsilon ? radius * projection._scaleY / depth : 1.0f );
+        };
+        for ( const LODView& view : _listView )
+        {
+            measure( view );
+        }
+        if ( _pendingView.has_value() )
+            measure( *_pendingView );
+        return screenSize;
+    }
+
     float32 LODViewSet::computeAllowedError( const float3& center, float32 radius, float32 errorNDC ) const
     {
         float32 allowed = MathUtil::kMaxFloat;

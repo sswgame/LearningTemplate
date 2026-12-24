@@ -47,6 +47,12 @@ namespace sw
             return ( static_cast<float64>( slot ) + kSlotCenter ) / static_cast<float64>( kPhaseCount );
         }
 
+        /**
+         * @brief 프레임 번호로 정하는 차례입니다(시간 예산이 아니라 결정적). 위상 @p phase 를 더해 같은 주기의 것이 한 프레임에 몰리지 않게 합니다.
+         *        애니메이션 LOD 의 갱신 주기와 중요도 단계의 주기가 같이 씁니다.
+         */
+        static constexpr bool isOnFrame( uint64 frameIndex, uint32 phase, uint32 period ) { return period <= 1 || ( ( frameIndex + phase ) % period ) == 0; }
+
         /** @brief 주기 @p interval 인 틱이 이번 프레임에 돌 차례인지, 돌면 얼마만큼인지 셉니다. 주기가 0 이면 늘 한 번(프레임 델타)입니다. */
         static TickTurn compute( Duration interval, uint64 tickKey, const TickFrameTime& time )
         {
