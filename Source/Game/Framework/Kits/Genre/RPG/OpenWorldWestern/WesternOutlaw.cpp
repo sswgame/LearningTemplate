@@ -231,7 +231,11 @@ namespace sw
             }
             case WesternDeedKind::Surrender:
             {
-                return surrender();
+                if ( surrender() == false )
+                    return false;
+                if ( pStore != nullptr )
+                    (void)pStore->commitDeed( WesternDeedKind::ReturnGoods, hashed_string{} ); // 갇힌 채로는 절도가 성립하지 않으므로 장바구니를 비운다
+                return true;
             }
             case WesternDeedKind::ServeSentence:
             {

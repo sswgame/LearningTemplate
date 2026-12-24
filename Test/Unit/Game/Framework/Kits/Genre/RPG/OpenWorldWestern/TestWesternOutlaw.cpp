@@ -270,7 +270,10 @@ SW_TEST_CASE( WesternOutlawTest, SurrenderServeBailAndEscape )
     SW_EXPECT_EQUAL( 30, rig._outlaw->getBounty() );
     SW_EXPECT_TRUE( rig._outlaw->commitDeed( pick, {}, &store ) );
 
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Surrender ) );
+    WesternDeed surrender;
+    surrender._kind = WesternDeedKind::Surrender;
+    SW_REQUIRE_TRUE( rig._outlaw->commitDeed( surrender, {}, &store ) );
+    SW_EXPECT_TRUE( store.getBasketItems().isEmpty() ); // 갇히면 계산 안 한 물건은 진열로 돌아간다(갇힌 채 들고 나갈 수 없다)
     SW_REQUIRE_EQUAL( 2, rig._outlaw->getSentenceDays() );
     reload();
     SW_EXPECT_EQUAL( 2, rig._outlaw->getSentenceDays() );
