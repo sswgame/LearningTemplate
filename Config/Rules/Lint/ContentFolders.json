@@ -101,6 +101,7 @@
         ".shops.xml": "data",
         ".skilltrees.xml": "data",
         ".spawns.xml": "data",
+        ".runupgrades.xml": "data",
         ".views.xml": "data",
         ".interactions.xml": "data",
         ".taming.xml": "data",

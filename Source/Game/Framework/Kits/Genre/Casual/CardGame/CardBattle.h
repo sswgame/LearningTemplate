@@ -21,6 +21,7 @@
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchResult.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/RunMap.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -70,6 +71,20 @@ namespace sw
         int32 _cost{ 1 };
         PROPERTY()
         bool _bExhaust{ false }; ///< 쓰면 소멸 더미로 간다(이번 전투에서 다시 나오지 않는다)
+        PROPERTY( Min = 0 )
+        int32 _tribute{ 0 }; ///< 낼 때 제물로 바치는 손의 다른 패 장수(Inscryption). 바친 패는 소멸 더미로 간다
+    };
+
+    /** @brief 덱의 한 장(덱 index)에 새긴 효과 하나입니다(각인 합치기). 카드를 낼 때 카드의 효과 뒤에 적용한다. */
+    REFLECT()
+    struct CardBattleImprint
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0 )
+        int32 _deckIndex{ 0 };
+        PROPERTY()
+        CardBattleEffect _effect{};
     };
 } // namespace sw
 
@@ -109,6 +124,51 @@ namespace sw
 
 namespace sw
 {
+    /** @brief `<Encounter kind="Battle" enemy="slime"/>` — 노드 종류에서 나오는 상대 하나입니다. */
+    REFLECT()
+    struct CardRunEncounterDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _kind{};
+        PROPERTY( Required )
+        hashed_string _enemy{};
+    };
+
+    /**
+     * @brief 갈림길 한 판(`<Run id="descent" deck="starter" maxHP="40" restHeal="12" floors="4" columns="1" paths="1" rewards="strike,bite">`)입니다.
+     * @details 자식은 `RunMap` 의 `<Node>` · `<Floor>` 와 `<Encounter>` 이다. 노드 종류 `Rest` · `Altar` 는 상대가 없고 그 밖의 종류는 `<Encounter>` 가 있어야 한다.
+     */
+    REFLECT()
+    struct CardRunDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Name = "deck", Required )
+        hashed_string _deckID{};
+        PROPERTY( Name = "maxHP", Required, Min = 1 )
+        int32 _maxHP{ 1 };
+        PROPERTY( Name = "restHeal", Min = 0 )
+        int32 _restHeal{ 0 };
+        PROPERTY( Name = "floors", Min = 2 )
+        int32 _floorCount{ 2 };
+        PROPERTY( Name = "columns", Min = 1 )
+        int32 _columnCount{ 1 };
+        PROPERTY( Name = "paths", Min = 1 )
+        int32 _pathCount{ 1 };
+        PROPERTY( Name = "rewards" )
+        vector<hashed_string>       _listReward{}; ///< 전투를 이기면 이 가운데 셋까지 보여 준다
+        vector<RunNodeRule>         _listNodeRule{};
+        vector<RunForcedFloorDef>   _listForcedFloor{};
+        vector<CardRunEncounterDef> _listEncounter{};
+
+        /** @brief 이 판의 지도 설정입니다(음수 층 번호는 끝에서 센다). */
+        RunMapRules buildMapRules() const;
+    };
+
     /**
      * @class CardBattleCatalog
      * @brief `<CardBattleCatalog><Card id="strike" name="Strike" cost="1" effects="Damage:6"/><Deck id="starter" cards="strike,strike"/>
@@ -134,16 +194,19 @@ namespace sw
 
         const CardBattleDeckDef*  findDeck( const CatalogKey<CardBattleDeckDef>& key ) const { return _deckCatalog.find( key ); }
         const CardBattleEnemyDef* findEnemy( const CatalogKey<CardBattleEnemyDef>& key ) const { return _enemyCatalog.find( key ); }
+        const CardRunDef*         findRun( const CatalogKey<CardRunDef>& key ) const { return _runCatalog.find( key ); }
 
     private:
         static constexpr const utf8* kXMLRootName = "CardBattleCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadCard( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadEnemy( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadRun( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<CardBattleDeckDef>  _deckCatalog;
         GameCatalog<CardBattleEnemyDef> _enemyCatalog;
+        GameCatalog<CardRunDef>         _runCatalog;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<CardBattleCatalog>::acquire` 로 한 벌을 받습니다. */
@@ -211,10 +274,13 @@ namespace sw
          * @details `Abstract`: 카탈로그를 빌려야 서므로 리플렉션이 만들지 않는다(`$ctor` 를 내지 않는다). 카탈로그 없는 전투가 형식으로 없어 메서드가 널을 검사하지 않는다(상태 읽기가 복사 · 이동 대입을 하므로 참조가 아닌 포인터로 든다).
          */
         [[nodiscard]] static optional<CardBattle> make( const CardBattleCatalog& catalog, const CardBattleRules& settings, const vector<hashed_string>& listDeckCardID,
-                                                        const CardBattleEnemy& enemy, uint32 seed );
-        /** @brief 손의 @p handIndex 번째 패를 씁니다. 에너지가 모자라거나 내 턴이 아니면 false 를 반환합니다. */
-        [[nodiscard]] bool playCard( int32 handIndex );
-        /** @brief 손의 @p handIndex 번째 패를 지금 낼 수 있는지(진행 중 · 손 안 · 에너지 충분)입니다. */
+                                                        const CardBattleEnemy& enemy, uint32 seed, const vector<CardBattleImprint>& listImprint = {} );
+        /**
+         * @brief 손의 @p handIndex 번째 패를 씁니다. 에너지가 모자라거나 내 턴이 아니면 false 를 반환합니다.
+         * @param listTributeHandIndex 제물로 바칠 손의 다른 패입니다. 장수가 카드의 `tribute` 와 다르거나, 겹치거나, 낼 패 자신이면 false 입니다.
+         */
+        [[nodiscard]] bool playCard( int32 handIndex, const vector<int32>& listTributeHandIndex = {} );
+        /** @brief 손의 @p handIndex 번째 패를 지금 낼 수 있는지(진행 중 · 손 안 · 에너지 · 바칠 패 충분)입니다. */
         bool canPlay( int32 handIndex ) const;
         /** @brief 턴을 마칩니다. 손을 버리고, 적이 의도를 실행하고, 살아 있으면 다음 턴을 시작합니다(방어 초기화, 에너지, 뽑기). */
         void endTurn();
@@ -250,8 +316,10 @@ namespace sw
         PROPERTY( RuntimeState )
         CardBattleEnemy _enemy{};
         PROPERTY( Transient )
-        CardBattleRules          _settings; ///< 만들 때 받는 설정이라 싣지 않는다
-        const CardBattleCatalog* _pCatalog;
+        CardBattleRules _settings; ///< 만들 때 받는 설정이라 싣지 않는다
+        PROPERTY( Transient )
+        vector<CardBattleImprint> _listImprint; ///< 만들 때 받는 각인이라 싣지 않는다
+        const CardBattleCatalog*  _pCatalog;
         PROPERTY( RuntimeState, Min = 0 )
         int32 _playerHP{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
