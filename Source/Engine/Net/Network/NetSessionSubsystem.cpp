@@ -9,8 +9,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/IClock.h"
-#include "Core/Time/MonotonicClock.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineFrameHooks.h"
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
@@ -48,6 +48,9 @@ namespace sw
     {
         struct NetSessionInternal
         {
+            /** @brief 라우터 보류 시한의 시계(`NetMessageRouter::ClockFunction`) — 프레임 장벽으로 도는 동안은 엔진 시계다. */
+            static MonotonicNanoseconds readRunClock() { return engine::getRunPolicy().getClock().now(); }
+
             /**
              * @brief 샤드 배치가 열 수 있는 모양인가입니다. 틀리면 오류 로그와 false 입니다(다른 배치로 대신 열지 않는다).
              * @details 클라이언트는 샤드 하나에 포트 나누기 · 스트림 포트가 없다. 서버 배치 규칙은 서버 설정 읽기와 같은 `ServerConfig::validateShardLayout` 하나가 본다.
@@ -691,6 +694,7 @@ namespace sw
     {
         if ( _state._role == NetSessionRole::None )
             return;
+        pollTransport(); // 장벽이 풀린 뒤에 받는다 — 상대가 이 시각까지 보낸 것이 소켓에 있다
         reportConnectResult();
         _listEventScratch.clear();
         (void)_router.poll( _peers, nullptr, &_listEventScratch ); // 처리기가 없는 메시지는 버린다(맡은 키트가 없다)
@@ -698,6 +702,20 @@ namespace sw
         logEvents( EventPhase::Running );
         recordMetrics();
         updateAssetDigest();
+    }
+
+    void NetSessionSubsystem::pollTransport()
+    {
+        const DeterministicRunPolicy& policy = engine::getRunPolicy();
+        if ( policy.getFrameBarrier() == nullptr )
+            return;
+        _router.setClock( &NetSessionInternal::readRunClock );
+        const MonotonicNanoseconds now = policy.getClock().now();
+        for ( const unique_ptr<Shard>& shard : _listShard )
+        {
+            shard->_thread.stop(); // 장벽을 걸기 전에 연 세션의 스레드도 여기서 멈춘다. 멈춰 있으면 아무것도 하지 않는다
+            shard->_host.update( now );
+        }
     }
 
     void NetSessionSubsystem::recordServerLoss()
@@ -967,7 +985,7 @@ namespace sw
         }
         vector<AssetDigestMismatch> listMismatch;
         const float32               graceSeconds = gv_netAssetDigestGraceSeconds;
-        _digestComparer.update( MonotonicClock::now(), Duration::fromSeconds( static_cast<float64>( graceSeconds ) ), listMismatch );
+        _digestComparer.update( engine::getRunPolicy().getClock().now(), Duration::fromSeconds( static_cast<float64>( graceSeconds ) ), listMismatch );
         for ( const AssetDigestMismatch& mismatch : listMismatch )
         {
             // 게임플레이 값이 클라이언트마다 다르면 판정이 어긋난다 — 받지 않는다(`docs/agents/DataInheritance.md` 조건 절의 네트워크).
@@ -1025,7 +1043,7 @@ namespace sw
         AssetDigestEntry entry;
         entry._assetID = std::move( *assetID );
         entry._hash    = body._hash;
-        if ( _digestComparer.addPeerLine( context._connectionID, entry, MonotonicClock::now() ) == false )
+        if ( _digestComparer.addPeerLine( context._connectionID, entry, engine::getRunPolicy().getClock().now() ) == false )
         {
             SW_LOG_ERROR_ID( "Net.AssetDigestFlood", "Net session client %# sent more than %# asset composition lines - disconnecting it", context._connectionID, AssetDigestComparer::kMaxLinesPerPeer );
             _peers.disconnect( context._connectionID, NetLinger::none() );

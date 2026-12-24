@@ -98,7 +98,7 @@ namespace sw
             /**
              * @brief `<AdvanceSimulation frames="N" [render="true"]/>` 를 읽습니다. 시뮬레이션을 고정 프레임 N 개 진행합니다 — 시간 자체가 테스트 내용인 구간(누른 채인 구간 · 이동 거리 ·
              *        "다음 프레임에" 단언 · 프레임 경계 맞추기 · 사진 앞 진행 · "아무 일도 안 일어난다" 를 본 뒤의 `<Expect>`)에만 쓴다. 무엇이 끝나기를 기다리는 것은 `<WaitUntil>`(시한은 넘으면 실패)이다.
-             * @details 고정 프레임 시간이 있는 시나리오(루트 `fixedDelta`)만 받는다 — 벽시계로 도는 시나리오에서 N 프레임은 몇 초인지 정해지지 않는다.
+             * @details 고정 프레임 시간을 적은 시나리오(루트 `fixedDelta`)만 받는다 — N 프레임이 몇 초인지 파일에서 읽혀야 한다.
              *          기본은 그리지 않고 진행하고 마지막 몇 프레임만 그린다(수는 `Config/Dev/DevConfig.json:_goldenImage` 의 `_advanceDrawnFrames` — 실행기가 정한다, TAA 기록 · 노출 적응 · GPU 입자가 사진 전에 자리 잡게).
              *          `render="true"` 는 모든 프레임을 그린다 — 그린 프레임 자체가 내용인 구간(프레임 시간 측정 · 부하 측정 창 · 그리지 않는 진행과 견줄 기준 · 에디터 UI 가 그려야 도는 입력).
              *          언리얼 기능 테스트의 `FWaitForFrames` 잠복 명령 · 유니티 테스트의 `yield return new WaitForFixedUpdate()` 반복 · Godot GUT 의 `simulate( obj, N, delta )` 와 같은 자리다.
@@ -107,7 +107,7 @@ namespace sw
             [[nodiscard]] static expected<AutomationAdvanceSimulationParams> readAdvanceSimulation( const XMLNode& node, bool bFixedDeltaDeclared )
             {
                 if ( bFixedDeltaDeclared == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "<AdvanceSimulation> needs a fixed frame time - set fixedDelta on <Scenario> without realTime (frames on the wall clock have no fixed length)" } );
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "<AdvanceSimulation> needs a fixed frame time - set fixedDelta on <Scenario>" } );
                 return readElement<AutomationAdvanceSimulationParams>( node );
             }
 
@@ -357,7 +357,6 @@ namespace sw
         , _startCondition{ AutomationStartCondition::ScenePlaying }
         , _inputMode{ VirtualInputMode::Exclusive }
         , _bFixedDeltaDeclared{ SW_FALSE }
-        , _bRealTime{ SW_FALSE }
         , _bLoadWindowByStep{ SW_FALSE }
         , _reservedScenario{ 0 }
     {
@@ -446,8 +445,6 @@ namespace sw
             _fixedDelta          = *attributes._fixedDelta;
             _bFixedDeltaDeclared = SW_TRUE;
         }
-        if ( attributes._bRealTime.has_value() )
-            _bRealTime = *attributes._bRealTime ? SW_TRUE : SW_FALSE;
         _timeoutFrames      = attributes._timeoutFrames.value_or( _timeoutFrames );
         _startTimeoutFrames = attributes._startTimeoutFrames.value_or( _startTimeoutFrames );
         if ( attributes._wallTimeout.has_value() )
@@ -570,7 +567,7 @@ namespace sw
             }
             if ( atNode.isNamed( "AdvanceSimulation" ) )
             {
-                const expected<AutomationAdvanceSimulationParams> advance = Internal::readAdvanceSimulation( atNode, _bFixedDeltaDeclared == SW_TRUE && _bRealTime == SW_FALSE );
+                const expected<AutomationAdvanceSimulationParams> advance = Internal::readAdvanceSimulation( atNode, _bFixedDeltaDeclared == SW_TRUE );
                 if ( advance.has_value() == false )
                     return unexpected( advance.error() );
                 // 진행 구간은 앞 단계가 돈 프레임 뒤부터 다음 단계가 도는 프레임 앞까지다 — 단계가 도는 프레임(판정 · 사진)은 늘 보통 프레임이다.

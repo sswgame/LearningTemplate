@@ -234,8 +234,6 @@ namespace sw
         string _name{};
         PROPERTY( Min = 0, Units = s, Tooltip = "Fixed simulation step in seconds, more than zero; declaring it enables <AdvanceSimulation>" )
         optional<float32> _fixedDelta{};
-        PROPERTY( Tooltip = "true runs on the wall clock (frames last the real elapsed time)" )
-        optional<bool> _bRealTime{};
         PROPERTY( Min = 0, Max = 2147483647, Tooltip = "Frame limit of the written frames" )
         optional<uint32> _timeoutFrames{};
         PROPERTY( Min = 0, Max = 2147483647, Tooltip = "Frames to wait for the start condition" )
@@ -322,11 +320,6 @@ namespace sw
         const string& getName() const { return _name; }
         const string& getSourcePath() const { return _sourcePath; }
         float32       getFixedDelta() const { return _fixedDelta; }
-        /**
-         * @brief 벽시계로 도는 시나리오(`realTime="true"`)이면 true 입니다 — 프레임 시간은 실제 경과이고 초당 프레임은 1 / `fixedDelta` 를 넘지 않는다.
-         * @details 다른 프로세스(전용 서버)와 함께 도는 시나리오다. 고정 시간으로 전속이면 이쪽 시뮬레이션이 상대보다 몇 배 빨라 명령이 쌓이고, 예측 · 반동 · 바닥의 틱이 서버와 어긋난다.
-         */
-        bool isRealTime() const { return _bRealTime == SW_TRUE; }
         /** @brief `<Load>` 의 측정 창을 시작 프레임이 아니라 단계(`<BeginLoadWindow/>`, `AutomationStepDesc::_bLoadWindowBegin`)가 여는 시나리오면 true 입니다 — 씬을 짓는 준비 구간을 창에서 뺀다. */
         bool   usesLoadWindowStep() const { return _bLoadWindowByStep == SW_TRUE; }
         uint32 getTimeoutFrames() const { return _timeoutFrames; }
@@ -389,8 +382,7 @@ namespace sw
         AutomationStartCondition _startCondition;
         VirtualInputMode         _inputMode;
         uint8                    _bFixedDeltaDeclared : 1; ///< 루트에 `fixedDelta` 를 적었다(`<AdvanceSimulation>` 은 이것이 있어야 받는다)
-        uint8                    _bRealTime           : 1; ///< 벽시계로 돈다(`isRealTime`)
         uint8                    _bLoadWindowByStep   : 1; ///< 측정 창을 단계가 연다(`usesLoadWindowStep`)
-        [[maybe_unused]] uint8   _reservedScenario    : 5;
+        [[maybe_unused]] uint8   _reservedScenario    : 6;
     };
 } // namespace sw

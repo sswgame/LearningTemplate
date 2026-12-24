@@ -11,6 +11,7 @@
  *          같은 개발 스위치(`DeterministicRunSwitchSubsystem`)가 기동 때 옮긴다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
@@ -18,13 +19,15 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Time/IClock.h"
 
+#include "Engine/Base/IFrameBarrier.h"
+
 namespace sw
 {
     /**
      * @struct DeterministicRunPolicy
      * @brief 결정적 실행의 칸들입니다. 기본(생성자)은 모두 꺼짐 — 배포본과 평소 실행의 동작입니다.
      * @details 채우는 쪽은 setter 를 부르고, 읽는 쪽은 그때마다 `engine::getRunPolicy()` 의 getter 를 부른다(사본을 두면 프레임 사이에 바뀐 정책을 놓친다).
-     *          게임 시한의 시계는 `DeterministicRunSubsystem::getClock` 이 읽는다.
+     *          게임 · 네트워크 시한의 시계는 `getClock` 이다.
      */
     struct SW_API DeterministicRunPolicy
     {
@@ -38,10 +41,17 @@ namespace sw
         [[nodiscard]] bool shouldFreezeEnvironmentTime() const noexcept { return _bFreezeEnvironmentTime == SW_TRUE; }
         /** @brief 로딩 화면의 최소 표시 시간을 건너뛰고 로드가 끝나면 바로 닫아야 하면 true 입니다. */
         [[nodiscard]] bool shouldSkipLoadingScreenMinimum() const noexcept { return _bSkipLoadingScreenMinimum == SW_TRUE; }
-        /** @brief 프레임마다 흘릴 고정 시간입니다. 0 이면 벽시계입니다(언리얼 `FApp::GetFixedDeltaTime`). */
-        [[nodiscard]] Duration getFixedFrameDelta() const noexcept { return _fixedFrameDelta; }
-        /** @brief 벽시계 실행의 초당 프레임 상한입니다. 0 이면 상한이 없습니다. */
-        [[nodiscard]] int32 getRealTimeFrameRate() const noexcept { return _realTimeFrameRate; }
+        /** @brief 프레임마다 흘릴 고정 시간입니다. 0 이면 벽시계입니다(언리얼 `FApp::GetFixedDeltaTime`). 프레임 장벽이 있으면 0 이 아니다 — 벽시계로 흐르는 참가자는 시각을 맞출 수 없다. */
+        [[nodiscard]] Duration getFixedFrameDelta() const noexcept
+        {
+            if ( _pFrameBarrier != nullptr && _fixedFrameDelta <= Duration::zero() )
+                return Duration::fromSeconds( constant::time::kDefaultFixedStepSeconds );
+            return _fixedFrameDelta;
+        }
+        /** @brief 여러 프로세스가 프레임을 맞추는 장벽입니다. 없으면 nullptr 입니다. */
+        [[nodiscard]] IFrameBarrier* getFrameBarrier() const noexcept { return _pFrameBarrier; }
+        /** @brief 게임 · 네트워크 시한이 읽는 시계입니다. 빌려준 시계는 정책을 되돌릴 때까지 살아야 합니다. */
+        [[nodiscard]] const IClock& getClock() const noexcept { return *_pClock; }
 
         /** @brief 프레임 경계마다 걸린 에셋 로드 · IO · 업로드 · PSO · 컴포넌트 등록을 끝낼지 정합니다(도착이 벽시계 · 워커 순서에 달리지 않게). */
         void setFinishAssetJobsEachFrame( const bool bFinish ) { _bFinishAssetJobsEachFrame = bFinish ? SW_TRUE : SW_FALSE; }
@@ -53,8 +63,8 @@ namespace sw
         void setSkipLoadingScreenMinimum( const bool bSkip ) { _bSkipLoadingScreenMinimum = bSkip ? SW_TRUE : SW_FALSE; }
         /** @brief 0 보다 크면 프레임마다 벽시계 대신 이 시간을 흘립니다(시나리오 · 픽셀 비교 · 재현). 0 이하면 벽시계이고, 배포본은 늘 0 입니다. */
         void setFixedFrameDelta( const Duration delta ) { _fixedFrameDelta = delta > Duration::zero() ? delta : Duration::zero(); }
-        /** @brief 0 보다 크면 벽시계로 흐르되 초당 이 프레임을 넘지 않습니다(`realTime` 시나리오에서 시한의 프레임 환산이 초와 맞게). 이때 고정 시간은 0 이다. */
-        void setRealTimeFrameRate( const int32 framesPerSecond ) { _realTimeFrameRate = framesPerSecond > 0 ? framesPerSecond : 0; }
+        /** @brief 프레임 장벽을 겁니다(빌려 쓴다, nullptr 은 뗀다). 장벽은 정책에서 뗄 때까지 살아야 합니다. */
+        void setFrameBarrier( IFrameBarrier* pBarrier ) { _pFrameBarrier = pBarrier; }
         /** @brief 게임 시한이 읽을 시계를 빌려줍니다(테스트 · 자동화의 `ManualClock`). 시계는 정책을 되돌릴 때까지 살아야 합니다. */
         void setClock( const IClock& clock ) { _pClock = &clock; }
 
@@ -62,14 +72,14 @@ namespace sw
         [[nodiscard]] uint64 makeHash() const;
 
     private:
-        friend class DeterministicRunSubsystem; ///< 엔진 시계(`getClock` · `advanceFrameClock`)
+        friend class DeterministicRunSubsystem; ///< 엔진 시계(`advanceFrameClock`)
 
-        uint8    _bFinishAssetJobsEachFrame : 1;
-        uint8    _bWaitForAnimationClips    : 1;
-        uint8    _bFreezeEnvironmentTime    : 1;
-        uint8    _bSkipLoadingScreenMinimum : 1;
-        int32    _realTimeFrameRate;
-        Duration _fixedFrameDelta;
+        uint8          _bFinishAssetJobsEachFrame : 1;
+        uint8          _bWaitForAnimationClips    : 1;
+        uint8          _bFreezeEnvironmentTime    : 1;
+        uint8          _bSkipLoadingScreenMinimum : 1;
+        Duration       _fixedFrameDelta;
+        IFrameBarrier* _pFrameBarrier;
         /// 게임 · 키트의 시한(준비 · 재연결 · 턴 릴레이)이 읽는 시계. 널이 아니다. 기본은 운영 시계(`SystemMonotonicClock::get()`)
         /// (게임 코드는 OS 시계 헤더를 볼 수 없다 — TargetLayers.toml 가드). 언리얼 `FApp::GetCurrentTime` 이 고정 스텝(`FApp::UseFixedTimeStep`)과 한 자리에 있는 것과 같다.
         const IClock* _pClock;
@@ -96,18 +106,21 @@ namespace sw
         [[nodiscard]] const DeterministicRunPolicy& getPolicy() const { return _policy; }
         /** @brief 정책을 통째로 바꿉니다. 한 칸만 바꾸는 쪽은 `getPolicy` 의 사본을 고쳐 넘긴다. 게임 스레드에서만 부릅니다. */
         void setPolicy( const DeterministicRunPolicy& policy ) { _policy = policy; }
-        /** @brief 게임 시한이 읽는 시계입니다(`DeterministicRunPolicy::_pClock`). 빌려준 시계는 정책을 되돌릴 때까지 살아야 합니다. */
-        [[nodiscard]] const IClock& getClock() const { return *_policy._pClock; }
+        /** @brief 게임 시한이 읽는 시계입니다(`DeterministicRunPolicy::getClock`). 빌려준 시계는 정책을 되돌릴 때까지 살아야 합니다. */
+        [[nodiscard]] const IClock& getClock() const { return _policy.getClock(); }
         /**
-         * @brief 프레임 시작에 한 번 부릅니다(App). 고정 프레임 시간(`_fixedFrameDelta`)이 있으면 엔진 시계를 이 서브시스템의 수동 시계로 두고 그 시간만큼 밉니다.
+         * @brief 프레임 시작에 한 번 부릅니다(App · 장벽이 있는 서버). 고정 프레임 시간(`getFixedFrameDelta`)이 있으면 엔진 시계를 이 서브시스템의 수동 시계로 두고 그 시간만큼 밉니다.
          * @details 프레임 시계(`FrameClock::advance`)와 같은 박자라 게임 시한이 벽시계가 아니라 프레임 수로 끝난다. 고정 시간이 0 이 되면 운영 시계로 돌아간다.
          *          테스트가 다른 시계를 빌려줬으면 그대로 둔다. 채우는 쪽(자동화 실행기 · 재생기 · 개발 스위치)마다 시계를 두지 않고 고정 시간을 읽는 이 한 곳이 민다.
+         *          프레임 장벽이 있으면 끝낸 프레임을 알리고, 다른 참가자가 그 시각을 끝낼 때까지 false 를 반환한다(잠깐 잠든 뒤). false 면 이번에는 프레임을 돌지 않고 다시 부른다.
          */
-        void advanceFrameClock();
+        [[nodiscard]] bool advanceFrameClock();
 
     private:
         DeterministicRunPolicy _policy;
-        ManualClock            _fixedStepClock; ///< 고정 프레임 시간으로 도는 동안의 엔진 시계
+        ManualClock            _fixedStepClock;     ///< 고정 프레임 시간으로 도는 동안의 엔진 시계
+        Duration               _pendingDelta;       ///< 지난 장벽 보고 뒤 흘린 시뮬레이션 시간
+        uint8                  _bFrameReported : 1; ///< 보고하고 해제를 기다리는 중
 
         SW_SUBSYSTEM_SLOT( DeterministicRunSubsystem, Required, GameVisible );
     };

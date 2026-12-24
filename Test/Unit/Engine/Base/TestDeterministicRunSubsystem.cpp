@@ -9,6 +9,22 @@ SW_TEST_FILE_BEGIN( TestDeterministicRunSubsystem )
 
 using namespace sw;
 
+/** @brief 풀어 주기를 손으로 정하고 받은 보고를 적는 장벽입니다. */
+class ManualFrameBarrier final : public IFrameBarrier
+{
+public:
+    Duration _lastReport{};
+    int32    _reportCount{ 0 };
+    bool     _bRelease{ false };
+
+    void reportFrame( Duration elapsed ) override
+    {
+        _lastReport = elapsed;
+        ++_reportCount;
+    }
+    bool tryWaitForRelease( Duration /*maxWait*/ ) override { return _bRelease; }
+};
+
 SW_TEST_CASE( DeterministicRunSubsystemTest, FixedFrameDeltaAdvancesClockByFrames )
 {
     DeterministicRunSubsystem deterministicRun;
@@ -16,14 +32,14 @@ SW_TEST_CASE( DeterministicRunSubsystemTest, FixedFrameDeltaAdvancesClockByFrame
     policy.setFixedFrameDelta( Duration::fromSeconds( 1.0 / 60.0 ) );
     deterministicRun.setPolicy( policy );
 
-    deterministicRun.advanceFrameClock();
+    SW_EXPECT_TRUE( deterministicRun.advanceFrameClock() );
     const MonotonicNanoseconds start = deterministicRun.getClock().now();
     SW_EXPECT_TRUE( &deterministicRun.getClock() != &SystemMonotonicClock::get() );
 
     constexpr int64 kFrameCount = 120;
     for ( int64 frame = 0; frame < kFrameCount; ++frame )
     {
-        deterministicRun.advanceFrameClock();
+        SW_EXPECT_TRUE( deterministicRun.advanceFrameClock() );
     }
     const int64 frameNanoseconds = policy.getFixedFrameDelta().toNanoseconds();
     SW_EXPECT_EQUAL( kFrameCount * frameNanoseconds, ( deterministicRun.getClock().now() - start ).toNanoseconds() );
@@ -32,7 +48,7 @@ SW_TEST_CASE( DeterministicRunSubsystemTest, FixedFrameDeltaAdvancesClockByFrame
     policy = deterministicRun.getPolicy();
     policy.setFixedFrameDelta( Duration::zero() );
     deterministicRun.setPolicy( policy );
-    deterministicRun.advanceFrameClock();
+    SW_EXPECT_TRUE( deterministicRun.advanceFrameClock() );
     SW_EXPECT_TRUE( &deterministicRun.getClock() == &SystemMonotonicClock::get() );
 }
 
@@ -45,9 +61,34 @@ SW_TEST_CASE( DeterministicRunSubsystemTest, TestClockIsKept )
     policy.setClock( testClock );
     deterministicRun.setPolicy( policy );
 
-    deterministicRun.advanceFrameClock();
+    SW_EXPECT_TRUE( deterministicRun.advanceFrameClock() );
     SW_EXPECT_TRUE( &deterministicRun.getClock() == &testClock );
     SW_EXPECT_EQUAL( int64( 5 ), deterministicRun.getClock().nowMilliseconds().count() );
+}
+
+// 장벽이 풀기 전에는 시계가 서고 보고는 한 번이다. 첫 보고는 참가(0)이고 다음 보고가 앞 프레임의 길이다.
+SW_TEST_CASE( DeterministicRunSubsystemTest, FrameBarrierHoldsTheClockUntilReleased )
+{
+    ManualFrameBarrier        barrier;
+    DeterministicRunSubsystem deterministicRun;
+    DeterministicRunPolicy    policy = deterministicRun.getPolicy();
+    policy.setFrameBarrier( &barrier );
+    deterministicRun.setPolicy( policy );
+    const Duration step = deterministicRun.getPolicy().getFixedFrameDelta(); // 적지 않아도 벽시계가 아니다
+    SW_EXPECT_TRUE( step > Duration::zero() );
+
+    SW_EXPECT_FALSE( deterministicRun.advanceFrameClock() );
+    SW_EXPECT_FALSE( deterministicRun.advanceFrameClock() );
+    SW_EXPECT_EQUAL( 1, barrier._reportCount );
+    SW_EXPECT_TRUE( barrier._lastReport == Duration::zero() );
+
+    barrier._bRelease = true;
+    SW_EXPECT_TRUE( deterministicRun.advanceFrameClock() );
+    const MonotonicNanoseconds first = deterministicRun.getClock().now();
+    SW_EXPECT_TRUE( deterministicRun.advanceFrameClock() );
+    SW_EXPECT_EQUAL( 2, barrier._reportCount );
+    SW_EXPECT_TRUE( barrier._lastReport == step );
+    SW_EXPECT_TRUE( deterministicRun.getClock().now() - first == step );
 }
 
 SW_TEST_FILE_END()

@@ -109,7 +109,7 @@ def _finish(server: ChildProcess, list_client: list[ChildProcess], problems: lis
 
 def _run(argument: argparse.Namespace) -> int:
     problems: list[str] = []
-    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun", budget_seconds=_RUN_ITEM.session_seconds) as group:
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun", budget_seconds=_RUN_ITEM.session_seconds, frame_barrier_paced=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -133,7 +133,7 @@ def _run(argument: argparse.Namespace) -> int:
 
 def _run_people(argument: argparse.Namespace) -> int:
     problems: list[str] = []
-    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/people", budget_seconds=_PEOPLE_ITEM.session_seconds) as group:
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/people", budget_seconds=_PEOPLE_ITEM.session_seconds, frame_barrier_paced=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -159,7 +159,7 @@ def _run_people(argument: argparse.Namespace) -> int:
 
 def _run_lobby(argument: argparse.Namespace) -> int:
     problems: list[str] = []
-    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/lobby", budget_seconds=_LOBBY_ITEM.session_seconds) as group:
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/lobby", budget_seconds=_LOBBY_ITEM.session_seconds, frame_barrier_paced=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -187,7 +187,7 @@ def _run_lobby(argument: argparse.Namespace) -> int:
 
 def _run_appeal(argument: argparse.Namespace) -> int:
     problems: list[str] = []
-    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/appeal", budget_seconds=_APPEAL_ITEM.session_seconds) as group:
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/appeal", budget_seconds=_APPEAL_ITEM.session_seconds, frame_barrier_paced=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -211,7 +211,7 @@ def _run_appeal(argument: argparse.Namespace) -> int:
 
 def _run_room(argument: argparse.Namespace) -> int:
     problems: list[str] = []
-    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/room", budget_seconds=_ROOM_ITEM.session_seconds) as group:
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/room", budget_seconds=_ROOM_ITEM.session_seconds, frame_barrier_paced=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -230,7 +230,7 @@ def _run_room(argument: argparse.Namespace) -> int:
 
 
 def _run_channels(argument: argparse.Namespace) -> int:
-    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/channels", budget_seconds=_CHANNEL_ITEM.session_seconds) as group:
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/channels", budget_seconds=_CHANNEL_ITEM.session_seconds, frame_barrier_paced=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -246,7 +246,7 @@ def _run_channels(argument: argparse.Namespace) -> int:
 
 def _run_channel_kick(argument: argparse.Namespace) -> int:
     problems: list[str] = []
-    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/channelkick", budget_seconds=_CHANNEL_KICK_ITEM.session_seconds) as group:
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/channelkick", budget_seconds=_CHANNEL_KICK_ITEM.session_seconds, frame_barrier_paced=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -276,7 +276,7 @@ def _run_channel_kick(argument: argparse.Namespace) -> int:
 
 def _run_raid(argument: argparse.Namespace) -> int:
     problems: list[str] = []
-    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/raid", budget_seconds=_RAID_ITEM.session_seconds) as group:
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/raid", budget_seconds=_RAID_ITEM.session_seconds, frame_barrier_paced=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -300,7 +300,7 @@ def _run_raid(argument: argparse.Namespace) -> int:
 
 def _run_world_boss(argument: argparse.Namespace) -> int:
     problems: list[str] = []
-    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/world_boss", budget_seconds=_WORLD_BOSS_ITEM.session_seconds) as group:
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/world_boss", budget_seconds=_WORLD_BOSS_ITEM.session_seconds, frame_barrier_paced=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)

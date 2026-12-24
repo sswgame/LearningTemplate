@@ -544,7 +544,11 @@ namespace sw
 
         // 결정적 실행의 프레임 고정 시간(0 이면 벽시계) — 채우는 쪽(자동화 · 개발 스위치)이 없는 배포본은 늘 0 이다.
         // 엔진 시계(게임 시한)도 같은 고정 시간만큼 민다.
-        engine::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock();
+        // 프레임 장벽(여러 프로세스 실행)이 있으면 지난 프레임의 패킷을 소켓에 실은 뒤 알리고, 다른 프로세스가 같은 시각을 끝낼 때까지 프레임을 돌지 않는다.
+        if ( NetSessionSubsystem* const pSession = engine::findSubsystem<NetSessionSubsystem>() )
+            pSession->pollTransport();
+        if ( engine::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock() == false )
+            return true;
         const FrameTime frameTime =
             _frameClock.advance( engine::getSubsystem<GameTimeScaleSubsystem>().get(), RealSeconds{ engine::getRunPolicy().getFixedFrameDelta().toSecondsFloat32() } );
 

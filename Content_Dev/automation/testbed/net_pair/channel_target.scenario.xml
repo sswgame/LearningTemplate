@@ -2,7 +2,7 @@
 <!--
   채널 추방 대상 — `channel_operator` 의 짝. 채널 1 에 들어가 있다가 내보내지고, 다시 들어가려다 거절된다.
 -->
-<Scenario name="game.testbed.netpair.channel_target" fixedDelta="0.0166667" realTime="true" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
+<Scenario name="game.testbed.netpair.channel_target" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login hub_chan2 hub_chan2_pw_1"/>

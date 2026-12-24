@@ -665,6 +665,11 @@ namespace sw
     {
         // 그리지 않고 고정 걸음만 진행한다 — 결과(게임 상태)는 그리며 진행한 것과 같아야 한다(`game.testbed.advance_simulation` 이 두 길의 변환 해시를 견준다).
         // 마지막 몇 프레임은 그린다 — 렌더 프레임에 묶인 기록(TAA · 노출 적응 · GPU 입자)이 사진 전에 자리 잡게. 수는 정책 파일의 칸이고 없으면 멈춘다(기본값이 없다).
+        if ( engine::getRunPolicy().getFrameBarrier() != nullptr )
+        {
+            finish( AutomationRunResult::failed( AutomationFailureKind::Assertion, "<AdvanceSimulation> cannot run under a frame barrier: its frames do not wait for the other processes", {} ) );
+            return;
+        }
         const expected<AutomationGoldenPolicy>& policy = _evaluator.getGoldenPolicy();
         if ( policy.has_value() == false )
         {
@@ -1197,7 +1202,9 @@ namespace sw
         const bool                         bReadsState   = pRegistration != nullptr && pRegistration->_source == AutomationReadSource::Simulation;
         // 벽시계 실행(고정 델타 없음)에서 그리기를 건너뛰면 프레임 시간이 바뀌어 결과가 달라진다. 부하 시나리오는 그린 프레임의 시간을 잰다.
         const bool bWallClockOrLoad = engine::getRunPolicy().getFixedFrameDelta() <= Duration::zero() || _scenario.getTestParams()._load.has_value();
-        if ( bReadsState == false || bWallClockOrLoad )
+        // 프레임 장벽에서 그리지 않는 프레임은 장벽 밖에서 시각을 밀어 상대와 어긋난다.
+        const bool bMustDraw = bWallClockOrLoad || engine::getRunPolicy().getFrameBarrier() != nullptr;
+        if ( bReadsState == false || bMustDraw )
             return false;
         const vector<AutomationStep>& listStep = _scenario.getSteps();
         bool                          bStable  = false;

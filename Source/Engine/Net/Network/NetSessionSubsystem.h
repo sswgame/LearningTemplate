@@ -353,6 +353,11 @@ namespace sw
         void shutdown();
         /** @brief 쌓인 연결 이벤트와 받은 메시지를 처리기에 나눠 주고, 연결과 끊김을 로그에 남깁니다. 게임 스레드에서 프레임마다 부릅니다. */
         void update();
+        /**
+         * @brief 프레임 장벽이 있으면 네트워크 스레드 대신 게임 스레드가 엔드포인트를 엔진 시계로 돌립니다(재전송 · 타임아웃 · 유지가 시뮬레이션 시간을 읽는다). 장벽이 없으면 아무것도 하지 않습니다.
+         * @details 호스트가 장벽 보고 앞에서 부르고(지난 프레임의 보낼 것을 소켓에 싣는다) `update` 가 받기 앞에서 부른다.
+         */
+        void pollTransport();
 
         bool           isActive() const { return _state._role != NetSessionRole::None; }
         NetSessionRole getRole() const { return _state._role; }
