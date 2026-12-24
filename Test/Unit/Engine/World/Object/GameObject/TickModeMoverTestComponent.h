@@ -277,6 +277,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( TickStepRecorderTestComponent );
 
         vector<float32>                _listDeltaSeconds;
         vector<uint32>                 _listLeaderTickCount; ///< 틱마다 본 `_pLeader` 의 틱 수
@@ -284,6 +285,9 @@ namespace sw
         uint32                         _repeatTickCount    = 0; ///< `GameObject::isRepeatTick` 이 참인 틱 수
         uint32                         _deferredCount      = 0; ///< 틱이 미룬 일이 돈 수
         uint32                         _deferredFirstCount = 0; ///< 그중 `isRepeatTick` 이 거짓일 때 돈 수
+        uint32                         _framePassCount     = 0; ///< 컴포넌트 프레임 시스템이 부른 수
+
+        void countFramePass( GameObjectManager& ) { ++_framePassCount; }
 
         explicit TickStepRecorderTestComponent( GameObject& owner )
             : Component{ owner }

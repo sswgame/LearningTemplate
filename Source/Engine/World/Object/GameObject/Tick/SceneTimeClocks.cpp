@@ -173,6 +173,15 @@ namespace sw
         }
     }
 
+    void SceneTimeClocks::endUpdate()
+    {
+        _bExtraStep = SW_FALSE;
+        for ( TickFrameTime& time : _listFrameTime )
+        {
+            time._bDone = false;
+        }
+    }
+
     void SceneTimeClocks::beginStep( uint32 stepIndex )
     {
         SW_ASSERT( stepIndex < _totalStepCount );

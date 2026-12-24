@@ -528,6 +528,9 @@ namespace sw
         }
         _steppedDeltaTime += deltaTime;
         _steppedFrameEvents.consume( _pInputManager, engine::getSubsystem<GameTimeScaleSubsystem>() );
+        Scene* const pScene = _pSceneManager != nullptr ? _pSceneManager->getActiveScene() : nullptr;
+        if ( pScene != nullptr && pScene->getObjectManager() != nullptr )
+            pScene->getObjectManager()->continueFrame(); // 다음 걸음은 같은 호스트 프레임이다(카메라 컷)
     }
 
     void Engine::updateScenes( GameSeconds deltaTime, const FrameViewports& views, uint32 vpWidth, uint32 vpHeight, SceneTick sceneTick )

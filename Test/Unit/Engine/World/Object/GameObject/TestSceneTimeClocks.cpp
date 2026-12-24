@@ -4,7 +4,9 @@
  */
 #include "pch.h"
 
+#include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Tick/ComponentFrameSystem.h"
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Object/GameObject/Tick/TickTurn.h"
 
@@ -14,6 +16,13 @@
 SW_TEST_FILE_BEGIN( TestSceneTimeClocks )
 
 using namespace sw;
+
+/** @brief `ComponentFrameSystem` 이 걸음마다 도는 컴포넌트를 세는 시스템입니다. */
+class RecorderPassSystem final : public ComponentFrameSystem<RecorderPassSystem, TickStepRecorderTestComponent, &TickStepRecorderTestComponent::countFramePass>
+{
+public:
+    static constexpr const utf8* kFrameSystemKey = "test.recorderPass";
+};
 
 /** @brief 루트를 받은 시간만큼 옮기는 기록 컴포넌트를 가진 오브젝트를 만듭니다. */
 static GameObject* spawnRecordingMover( GameObjectManager& manager )
@@ -143,6 +152,55 @@ SW_TEST_CASE( SceneTimeClocksTest, FasterClockTicksInOneTimesSteps )
     SW_EXPECT_EQUAL( size_t{ 1 }, pNormal->_listDeltaSeconds.size() );
     SW_EXPECT_EQUAL( 0u, pNormal->_repeatTickCount );
     SW_EXPECT_FALSE( clocks.isExtraStep() ); // 프레임 사이의 게임 코드는 추가 걸음이 아니다
+    SW_EXPECT_FALSE( clocks.isSteppedOut( SceneTimeClocks::kWorldClock ) );
+}
+
+/** @brief [SceneTimeClocksTest] 컴포넌트 프레임 시스템은 걸음마다 그 걸음에 드는 시계의 컴포넌트만 돈다 */
+SW_TEST_CASE( SceneTimeClocksTest, FramePassRunsOncePerStepOfTheOwnersClock )
+{
+    GameObjectManager manager;
+    SceneTimeClocks&  clocks = manager.getTimeClocks();
+    const uint16      fast   = clocks.addClock( SceneTimeClocks::kDefaultGroupClock );
+    SW_EXPECT_TRUE( clocks.setScale( fast, 4.0f ) );
+    GameObject* const pFastObject = manager.createGameObject( hashed_string( "Fast" ) );
+    pFastObject->setTimeClock( fast );
+    TickStepRecorderTestComponent* const pFast   = pFastObject->addComponent<TickStepRecorderTestComponent>();
+    TickStepRecorderTestComponent* const pNormal = manager.createGameObject( hashed_string( "Normal" ) )->addComponent<TickStepRecorderTestComponent>();
+    manager.beginPlay();
+    (void)RecorderPassSystem::getOrCreate( manager );
+
+    manager.update( GameSeconds{ 1.0f / 64.0f } );
+
+    SW_EXPECT_EQUAL( 4u, pFast->_framePassCount );
+    SW_EXPECT_EQUAL( 1u, pNormal->_framePassCount );
+}
+
+/**
+ * @brief [SceneTimeClocksTest] 배속으로 걸음을 나눈 프레임은 씬 프레임 번호를 한 번만 올린다 — 첫 걸음에 세운 카메라 컷을 프레임 끝의 렌더가 본다
+ * @details 변이: 걸음마다 번호가 오르면 컷이 "두 프레임 지난 것" 이 되어 버려진다.
+ */
+SW_TEST_CASE( SceneTimeClocksTest, SteppedFrameCountsAsOneSceneFrame )
+{
+    GameObjectManager manager;
+    CameraComponent*  pCamera = manager.createGameObject( hashed_string( "Camera" ) )->addComponent<CameraComponent>();
+    manager.beginPlay();
+    manager.update( GameSeconds{ 1.0f / 64.0f } );
+
+    // 전역 배속: 호스트가 걸음마다 update 를 부르고, 앞 걸음 뒤에 `continueFrame` 을 부른다(`Engine::advanceGameStep`).
+    pCamera->markCut();
+    for ( uint32 step = 1; step < 4; ++step )
+    {
+        manager.continueFrame();
+        manager.update( GameSeconds{ 1.0f / 64.0f } );
+    }
+    SW_EXPECT_TRUE( pCamera->consumeCut( CameraCutReader::Render ) );
+
+    // 배속 시계: update 안의 걸음
+    const uint16 fast = manager.getTimeClocks().addClock( SceneTimeClocks::kDefaultGroupClock );
+    SW_EXPECT_TRUE( manager.getTimeClocks().setScale( fast, 4.0f ) );
+    const uint64 frameNumber = manager.getFrameNumber();
+    manager.update( GameSeconds{ 1.0f / 64.0f } );
+    SW_EXPECT_EQUAL( frameNumber + 1, manager.getFrameNumber() );
 }
 
 /**

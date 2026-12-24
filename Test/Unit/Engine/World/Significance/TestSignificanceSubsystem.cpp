@@ -6,6 +6,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Significance/Component/SignificanceComponent.h"
 #include "Engine/World/Significance/Component/SignificanceSourceComponent.h"
 #include "Engine/World/Significance/SignificanceSubsystem.h"
@@ -131,6 +132,43 @@ SW_TEST_CASE( SignificanceTest, TurnsCarryTheSkippedTime )
     SW_EXPECT_EQUAL( 0u, pTarget->getTier() );
     SW_EXPECT_TRUE( pTarget->getTurnDuration() > Duration::zero() );
     SW_EXPECT_NEAR( 17.0f * SignificanceTestInternal::kFrameSeconds, given, 1.0e-4f );
+}
+
+/**
+ * @brief [SignificanceTest] 4 배속 시계의 먼 오브젝트 4 프레임은 1 배속 16 프레임과 같은 걸음에 같은 시간의 차례를 받는다
+ * @details 차례는 걸음마다 `_onAssigned` 가 본다. 변이: 델타를 네 배로 키우거나 걸음 번호를 세계 번호로만 매기면 차례 · 시간이 어긋난다.
+ */
+SW_TEST_CASE( SignificanceTest, FasterClockGetsTheSameTurns )
+{
+    vector<float32> arrTurnSeconds[2];
+    for ( uint32 run = 0; run < 2; ++run )
+    {
+        GameObjectManager  manager;
+        vector<float32>&   listTurn = arrTurnSeconds[run];
+        SignificancePolicy policy   = SignificanceTestInternal::makePolicy( 0 );
+        policy._onAssigned          = SW_DELEGATE_LAMBDA( Delegate<void( SignificanceComponent& )>, [&listTurn]( SignificanceComponent& component )
+        { listTurn.push_back( component.getTurnDuration().toSecondsFloat32() ); } );
+        const Subscription subscription = manager.getSubsystem<SignificanceSubsystem>().registerPolicy( policy );
+        SignificanceTestInternal::createSource( manager );
+        SignificanceComponent* const pTarget = SignificanceTestInternal::createTarget( manager, "Far", 50.0f );
+        if ( run == 1 )
+        {
+            const uint16 fast = manager.getTimeClocks().addClock( SceneTimeClocks::kDefaultGroupClock );
+            SW_EXPECT_TRUE( manager.getTimeClocks().setScale( fast, 4.0f ) );
+            pTarget->getOwner().setTimeClock( fast );
+        }
+        for ( uint32 frame = 0; frame < ( run == 0 ? 16u : 4u ); ++frame )
+        {
+            SignificanceTestInternal::step( manager );
+        }
+    }
+
+    SW_REQUIRE_EQUAL( size_t{ 16 }, arrTurnSeconds[0].size() );
+    SW_REQUIRE_EQUAL( arrTurnSeconds[0].size(), arrTurnSeconds[1].size() );
+    for ( size_t index = 0; index < arrTurnSeconds[0].size(); ++index )
+    {
+        SW_EXPECT_EQUAL( arrTurnSeconds[0][index], arrTurnSeconds[1][index] );
+    }
 }
 
 /** @brief [SignificanceTest] 같은 입력이면 컴포넌트 id · 생성 차례가 달라도 단계(수 제한의 동점 포함)와 차례가 같다 */

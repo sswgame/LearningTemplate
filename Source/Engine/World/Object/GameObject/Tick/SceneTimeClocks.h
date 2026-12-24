@@ -75,8 +75,8 @@ namespace sw
         uint32 beginUpdate( GameSeconds hostDeltaTime );
         /** @brief `beginUpdate` 뒤 @p stepIndex 번째(0 부터, 차례대로) 걸음의 시계별 시간을 채웁니다. 도중에 배속이 바뀐 시계는 남은 걸음에 들지 않습니다. */
         void beginStep( uint32 stepIndex );
-        /** @brief 걸음을 다 돌았습니다. 프레임 사이의 게임 코드가 추가 걸음으로 보이지 않게 합니다. */
-        void endUpdate() { _bExtraStep = SW_FALSE; }
+        /** @brief 걸음을 다 돌았습니다. 프레임 사이에 도는 코드(`runFramePass` 직접 호출 · 게임 갱신)가 추가 걸음 · 빠진 시계로 보이지 않게 합니다. */
+        void endUpdate();
         /** @brief 지금 걸음이 세계 시계가 들지 않는 추가 걸음(빠른 시계만 도는 걸음)인가입니다. */
         bool isExtraStep() const { return _bExtraStep != SW_FALSE; }
         /** @brief 지금 걸음에 그 시계가 들지 않는가입니다. 그 시계의 오브젝트는 이 걸음에 돌지 않습니다. */

@@ -314,6 +314,8 @@ namespace sw
         , _bPhysicsStepEnabled{ SW_TRUE }
         , _bTransient{ SW_FALSE }
         , _bBuiltOnWorker{ static_cast<uint8>( TaskSubsystem::isOnPoolWorkerThread() ? SW_TRUE : SW_FALSE ) }
+        , _bContinueFrame{ SW_FALSE }
+        , _frameNumber{ 0 }
         , _updateCount{ 0 }
         , _runningUpdateCount{ 0 }
         , _deferredRegistrationDepth{ 0 }
@@ -1113,6 +1115,9 @@ namespace sw
 
     void GameObjectManager::update( GameSeconds hostDeltaTime )
     {
+        if ( _bContinueFrame == SW_FALSE )
+            ++_frameNumber;
+        _bContinueFrame                   = SW_FALSE;
         SceneTimeClocks&       clocks     = _pState->_timeClocks;
         const float32          worldScale = clocks.computeScale( SceneTimeClocks::kWorldClock );
         const uint32           stepCount  = clocks.beginUpdate( hostDeltaTime );
