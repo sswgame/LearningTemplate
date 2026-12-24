@@ -135,6 +135,16 @@ namespace sw
         Internal::appendSlotRows( *pQuickSlot, GameMacroEditorVerb::AddStep, "Add", outListRow );
         outListRow.push_back( Internal::makeRow( "Put on quick slot", GameMacroEditorVerb::AssignQuickSlot ) );
         Internal::appendSlotRows( *pQuickSlot, GameMacroEditorVerb::NewMacro, "New macro from", outListRow );
+        // 조건 줄은 맨 끝에 둔다 — 앞 줄 번호가 그대로다. 비율 1 · 0 은 끔이다.
+        if ( stepCount > 0 )
+        {
+            builder.clear();
+            builder.appendFormat( "Step only at HP <= %#", pMacro->_listStep[static_cast<size_t>( _selectedStep )]._maxHealthRatio );
+            outListRow.push_back( Internal::makeRow( builder.view(), GameMacroEditorVerb::CycleStepHealth ) );
+        }
+        builder.clear();
+        builder.appendFormat( "Stop macro below HP %#", pMacro->_stopHealthRatio );
+        outListRow.push_back( Internal::makeRow( builder.view(), GameMacroEditorVerb::CycleStopHealth ) );
     }
 
     bool GameMacroEditorComponent::pickMacroRow( int32 row )
@@ -228,6 +238,14 @@ namespace sw
             case GameMacroEditorVerb::AssignQuickSlot:
             {
                 return assignToQuickSlot( name );
+            }
+            case GameMacroEditorVerb::CycleStepHealth:
+            {
+                return pMacros->cycleStepHealth( name, _selectedStep );
+            }
+            case GameMacroEditorVerb::CycleStopHealth:
+            {
+                return pMacros->cycleStopHealth( name );
             }
         }
         return false;

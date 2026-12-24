@@ -226,6 +226,31 @@ namespace sw
         return true;
     }
 
+    bool GameMacroComponent::cycleStepHealth( const hashed_string& name, int32 index )
+    {
+        constexpr float32 kHealthStep = 0.25f;
+        GameMacro* const  pMacro      = editMacro( name );
+        const bool        bHasStep    = pMacro != nullptr && 0 <= index && index < static_cast<int32>( pMacro->_listStep.size() );
+        if ( bHasStep == false )
+            return false;
+        float32&      maxRatio = pMacro->_listStep[static_cast<size_t>( index )]._maxHealthRatio;
+        const float32 lower    = maxRatio - kHealthStep;
+        maxRatio               = lower < kHealthStep ? 1.0f : lower;
+        return true;
+    }
+
+    bool GameMacroComponent::cycleStopHealth( const hashed_string& name )
+    {
+        constexpr float32 kHealthStep = 0.25f;
+        constexpr float32 kMaxStop    = 0.5f;
+        GameMacro* const  pMacro      = editMacro( name );
+        if ( pMacro == nullptr )
+            return false;
+        const float32 higher     = pMacro->_stopHealthRatio + kHealthStep;
+        pMacro->_stopHealthRatio = higher > kMaxStop ? 0.0f : higher;
+        return true;
+    }
+
     string GameMacroComponent::describeRunning() const
     {
         return _runner.isRunning() ? string( _runner._running.c_str() ) : string( "-" );

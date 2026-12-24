@@ -70,6 +70,10 @@ namespace sw
         [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool toggleMode( const hashed_string& name );
         /** @brief 반복 수를 1 → 2 → 3 → 0(멈출 때까지) 순으로 돌립니다. */
         [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool cycleRepeat( const hashed_string& name );
+        /** @brief 단계의 "체력이 이 비율 이하일 때" 조건을 1(끔) → 0.75 → 0.5 → 0.25 순으로 돌립니다. */
+        [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool cycleStepHealth( const hashed_string& name, int32 index );
+        /** @brief 매크로의 "체력이 이 비율 아래면 중단" 값을 0(끔) → 0.25 → 0.5 순으로 돌립니다. */
+        [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool cycleStopHealth( const hashed_string& name );
 
         /** @brief 화면이 이 컴포넌트를 약하게 빌리는 출처입니다(`WeakRef`). */
         WeakRefSource& getWeakRefSource() { return _weakRefSource; }

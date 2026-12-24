@@ -30,6 +30,12 @@
 	<DevCommand line="exec Player pickMacroRow 13"/>
 	<Expect watch="QuickSlot.Entry" target="Player" key="3" is="Macro:combo"/>
 
+	<!-- 줄 16(맨 끝 조건 줄): 첫 단계(포션)를 "HP 0.75 이하" 로 바꾸면 체력이 가득할 때 포션을 쓰지 않는다 -->
+	<DevCommand line="exec Player pickMacroRow 16"/>
+	<DevCommand line="exec Player run combo"/>
+	<WaitUntil watch="Macro.Running" target="Player" is="-" timeoutFrames="120"/>
+	<Expect watch="Equipment.ItemCount" target="Player" key="potion_health" equals="1"/>
+
 	<!-- ⑶ 배낭을 메면 가방 칸이 4 개 늘고 벗으면 돌아온다 -->
 	<DevCommand line="equipment.give Player backpack_travel"/>
 	<DevCommand line="exec Player assignItem 3 backpack_travel"/>
