@@ -158,8 +158,10 @@ namespace sw
         int32 _pendingStepCount{ 0 };
         PROPERTY( RuntimeState )
         uint32 _inputTick{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( RuntimeState )
         int32 _savedCount{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _writingCount{ 0 };
         PROPERTY( Transient )
         vector<GameObject*> _listPlayer{};
         PROPERTY( Transient )
@@ -167,11 +169,10 @@ namespace sw
         PROPERTY( Transient )
         vector<GameObject*> _listSurface{};
 
+        // 저장소 읽기의 결과다. 시뮬레이션 상태가 아니라 되감아도 디스크 읽기는 되돌지 않으므로 싣지 않는다.
         PROPERTY( Transient )
         optional<HideSeekUserMap> _loadedMap{};
-        PROPERTY( Transient )
-        int32        _writingCount{ 0 };
-        Subscription _mapReadRequest{};
-        Subscription _mapWriteRequest{};
+        Subscription              _mapReadRequest{};
+        Subscription              _mapWriteRequest{};
     };
 } // namespace sw

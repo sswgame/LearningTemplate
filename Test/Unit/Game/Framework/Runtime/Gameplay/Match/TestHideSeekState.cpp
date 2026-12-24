@@ -46,8 +46,8 @@ SW_TEST_CASE( HideSeekTest, WhistleRevealsAndResets )
 {
     const sw::Duration interval   = sw::Duration::fromSeconds( 2 );
     const sw::Duration revealTime = sw::Duration::fromSeconds( 1 );
-    sw::float32        quiet      = 0.0f;
-    sw::float32        revealLeft = 0.0f;
+    float32            quiet      = 0.0f;
+    float32            revealLeft = 0.0f;
     sw::HideSeekState::advanceWhistle( interval, revealTime, 1.0f, quiet, revealLeft );
     SW_EXPECT_TRUE( revealLeft <= 0.0f );
     sw::HideSeekState::advanceWhistle( interval, revealTime, 1.0f, quiet, revealLeft );
@@ -65,7 +65,7 @@ SW_TEST_CASE( HideSeekTest, UserMapRoundTripAndRejection )
 {
     sw::HideSeekUserMap map;
     map._listProp.push_back( sw::HideSeekUserMapProp{ sw::float3{ 1.0f, 0.0f, -2.0f }, sw::float3{ 0.0f, 0.5f, 1.0f } } );
-    sw::vector<sw::uint8> bytes;
+    sw::vector<uint8> bytes;
     SW_EXPECT_TRUE( sw::StateIO::writeBytes( map, bytes ) );
 
     sw::HideSeekUserMap read;
@@ -75,7 +75,7 @@ SW_TEST_CASE( HideSeekTest, UserMapRoundTripAndRejection )
     SW_EXPECT_FALSE( sw::StateIO::readBytes( bytes.data(), bytes.size() - 1, read ) );
 
     map._listProp[0]._color._x = 2.0f;
-    sw::vector<sw::uint8> badBytes;
+    sw::vector<uint8> badBytes;
     SW_EXPECT_TRUE( sw::StateIO::writeBytes( map, badBytes ) );
     SW_EXPECT_FALSE( sw::StateIO::readBytes( badBytes.data(), badBytes.size(), read ) );
 }
