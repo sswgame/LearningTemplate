@@ -146,16 +146,20 @@ namespace sw
         MinigameDefinition definition{};
         if ( MinigameSubsystem::loadDefinitionFile( packConfig, minigame, definition ) == false )
             return false; // 이유는 읽기가 남겼다
-        const string& scenePath = definition._map.get();
+        return instantiateScene( definition._map.get() );
+    }
+
+    bool NetSimWorld::instantiateScene( string_view scenePath )
+    {
         SceneDocument document{};
         if ( document.load( AssetID{ scenePath } ) == false )
         {
-            SW_LOG_ERROR_ID( "NetSimHarness.MinigameMapNotLoaded", "넷 시뮬 월드 %#: 미니게임 '%#' 의 맵 '%#' 을 읽지 못했다 - 월드는 빈 채로 남는다", _worldIndex, minigame, scenePath );
+            SW_LOG_ERROR_ID( "NetSimHarness.SceneNotLoaded", "넷 시뮬 월드 %#: 맵 '%#' 을 읽지 못했다 - 월드는 빈 채로 남는다", _worldIndex, scenePath );
             return false;
         }
         if ( _pScene->instantiate( document ) == false )
         {
-            SW_LOG_ERROR_ID( "NetSimHarness.MinigameMapNotInstantiated", "넷 시뮬 월드 %#: 미니게임 '%#' 의 맵 '%#' 을 풀지 못했다 - 월드는 덜 찬 채로 남는다", _worldIndex, minigame, scenePath );
+            SW_LOG_ERROR_ID( "NetSimHarness.SceneNotInstantiated", "넷 시뮬 월드 %#: 맵 '%#' 을 풀지 못했다 - 월드는 덜 찬 채로 남는다", _worldIndex, scenePath );
             return false;
         }
         return true;

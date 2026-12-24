@@ -56,6 +56,10 @@ namespace sw
         int32 getPlacedCount() const { return static_cast<int32>( _listPlaced.size() ); }
         FUNCTION( Watch = "HideSeek.Saved", Tooltip = "Props written by the last finished user map save of the match on target" )
         int32 getSavedCount() const { return _savedCount; }
+        /** @brief 잡혀 술래가 된 사람을 포함한 술래 수입니다. */
+        int32 getSeekerCount() const { return _seekerCount; }
+        /** @brief 이긴 편(`HideSeekState::kSeekerTeam` · `kHiderTeam`)입니다. 판이 안 끝났으면 `kNoTeam` 입니다. */
+        int32 getWinner() const { return _winner; }
 
     private:
         friend class HideSeekNetSessionComponent;
