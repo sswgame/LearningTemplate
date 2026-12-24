@@ -48,6 +48,10 @@ namespace sw
         static void computePlacement( const float3& point, const float3& normal, float32 offset, const float3& aimDirection, float3& outPosition, float3& outRotation );
 
     private:
+        /** @brief 폰의 지금 조종 시선으로 @p portal 을 쏩니다(틱 뒤). */
+        void shootAimed( int32 portal );
+
+    private:
         PROPERTY( Category = "Portal Gun", DisplayName = "Portal A" )
         GameObjectHandle _portalA{};
         PROPERTY( Category = "Portal Gun", DisplayName = "Portal B" )

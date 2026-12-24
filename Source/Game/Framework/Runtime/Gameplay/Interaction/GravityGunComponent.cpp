@@ -20,6 +20,7 @@ namespace sw
     GravityGunComponent::GravityGunComponent( GameObject& owner )
         : Component{ owner }
         , _useIndex{}
+        , _stepSeconds{ 0.0f }
     {
     }
 
@@ -35,14 +36,20 @@ namespace sw
         const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
         if ( pPawn != nullptr && pPawn->wasButtonTriggered( _useIndex ) )
         {
-            const float3 direction = OrientationUtil::computeLookDirection( pPawn->getIntent()._controlYaw, pPawn->getIntent()._controlPitch );
-            context.deferPostTickOnComponent( *this, [direction]( GravityGunComponent& gun )
-            { (void)gun.useDirection( direction ); } );
+            context.deferPostTickOnComponent( *this, []( GravityGunComponent& gun )
+            { gun.useAimed(); } );
         }
         if ( hasPullTarget() == false )
             return;
-        context.deferPostTickOnComponent( *this, [stepSeconds = context.getDeltaTime().count()]( GravityGunComponent& gun )
-        { gun.pull( stepSeconds ); } );
+        _stepSeconds = context.getDeltaTime().count(); // 틱 뒤 일은 캡처할 수 없다
+        context.deferPostTickOnComponent( *this, []( GravityGunComponent& gun )
+        { gun.pull( gun._stepSeconds ); } );
+    }
+
+    void GravityGunComponent::useAimed()
+    {
+        if ( const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>() )
+            (void)useDirection( OrientationUtil::computeLookDirection( pPawn->getIntent()._controlYaw, pPawn->getIntent()._controlPitch ) );
     }
 
     bool GravityGunComponent::use( float32 yawDegree, float32 pitchDegree )

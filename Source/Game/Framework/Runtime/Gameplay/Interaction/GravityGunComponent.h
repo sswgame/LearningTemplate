@@ -44,6 +44,8 @@ namespace sw
         static float3 computePullVelocity( const float3& from, const float3& to, float32 speed, float32 stepSeconds );
 
     private:
+        /** @brief 폰의 지금 조종 시선으로 한 번 씁니다(틱 뒤). */
+        void useAimed();
         /** @brief 끄는 대상을 한 걸음 당기고, `_catchDistance` 안이면 쥡니다(게임 스레드, 틱 밖). */
         void pull( float32 stepSeconds );
 
@@ -62,5 +64,6 @@ namespace sw
         GameObjectHandle _pullTarget{};
         PROPERTY( Transient )
         optional<int32> _useIndex;
+        float32         _stepSeconds; ///< 이번 틱의 걸음(틱 뒤 `pull` 이 읽는다)
     };
 } // namespace sw

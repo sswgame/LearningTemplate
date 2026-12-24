@@ -8,6 +8,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
@@ -17,6 +18,7 @@ namespace sw
 {
     LightBridgeComponent::LightBridgeComponent( GameObject& owner )
         : Component{ owner }
+        , _targetLength{ 0.0f }
     {
     }
 
@@ -33,8 +35,9 @@ namespace sw
         const float32 length = bHit ? _maxLength * hit._fraction : _maxLength;
         if ( MathUtil::abs( length - _length ) <= kResizeTolerance )
             return;
-        context.deferPostTickOnComponent( *this, [length]( LightBridgeComponent& bridge )
-        { bridge.resize( length ); } );
+        _targetLength = length; // 틱 뒤 일은 캡처할 수 없다
+        context.deferPostTickOnComponent( *this, []( LightBridgeComponent& bridge )
+        { bridge.resize( bridge._targetLength ); } );
     }
 
     void LightBridgeComponent::computeSlab( float32 length, float32 width, float32 thickness, float3& outHalfExtents, float3& outCenter )

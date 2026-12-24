@@ -38,13 +38,23 @@ namespace sw
         const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
         if ( pPawn == nullptr )
             return;
-        const bool bFireA = pPawn->wasButtonTriggered( _fireAIndex );
-        const bool bFireB = pPawn->wasButtonTriggered( _fireBIndex );
-        if ( bFireA == false && bFireB == false )
-            return;
-        const float3 direction = OrientationUtil::computeLookDirection( pPawn->getIntent()._controlYaw, pPawn->getIntent()._controlPitch );
-        context.deferPostTickOnComponent( *this, [portal = bFireA ? 0 : 1, direction]( PortalGunComponent& gun )
-        { (void)gun.shootDirection( portal, direction ); } );
+        // 틱 뒤 일은 캡처할 수 없어 포털마다 람다를 둔다.
+        if ( pPawn->wasButtonTriggered( _fireAIndex ) )
+        {
+            context.deferPostTickOnComponent( *this, []( PortalGunComponent& gun )
+            { gun.shootAimed( 0 ); } );
+        }
+        else if ( pPawn->wasButtonTriggered( _fireBIndex ) )
+        {
+            context.deferPostTickOnComponent( *this, []( PortalGunComponent& gun )
+            { gun.shootAimed( 1 ); } );
+        }
+    }
+
+    void PortalGunComponent::shootAimed( int32 portal )
+    {
+        if ( const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>() )
+            (void)shootDirection( portal, OrientationUtil::computeLookDirection( pPawn->getIntent()._controlYaw, pPawn->getIntent()._controlPitch ) );
     }
 
     bool PortalGunComponent::shoot( int32 portal, float32 yawDegree, float32 pitchDegree )
