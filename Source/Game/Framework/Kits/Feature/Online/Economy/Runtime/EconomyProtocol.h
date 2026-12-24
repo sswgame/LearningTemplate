@@ -34,6 +34,12 @@ namespace sw
         StashDeposit,
         StashWithdraw,
         StashExpand,
+        RefundPurchase,
+        GiftPurchase,
+        SellOnMarket,
+        BuyFromMarket,
+        CancelListing,
+        BrowseMarket,
         Count,
     };
 
@@ -70,6 +76,17 @@ namespace sw
         StashFull,         ///< 계정 창고의 칸(자산 종류)이 가득 찼다
         ExpansionLimit,    ///< 창고를 더 늘릴 수 없다
         NotTransferable,   ///< 계정 사이로 옮길 수 없는 자산(유료 재화)이라 창고에 넣을 수 없다
+        NotRefundable,     ///< 환불할 수 없는 구매이다(확률 상품 · 환불 기한이 없는 상품 · 상점 구매가 아닌 기록)
+        RefundExpired,     ///< 상품의 환불 기한이 지났다
+        RecipientNotFound, ///< 선물 받을 이름의 접속한 계정이 없다
+        NotGiftable,       ///< 선물할 수 없는 상품이거나 자기 자신에게 선물했다
+        ListingGone,       ///< 거래소 등록이 팔렸거나 거뒀거나 다른 판매처의 것이다
+        ListingExpired,    ///< 판매 기간이 끝난 등록이다. 판 사람만 거둘 수 있다
+        ListingLimit,      ///< 한 계정의 등록 상한에 닿았다
+        PriceOutOfRange,   ///< 등록 가격이 거래소 상 · 하한 밖이다
+        OwnListing,        ///< 자기 등록은 살 수 없다
+        NotListable,       ///< 거래소에 올릴 수 없는 자산(화폐 · 양도 불가)이다
+        MarketClosed,      ///< 이 서버는 거래소를 열지 않았다(설정 `_market`)
         Count
     };
 
@@ -89,6 +106,17 @@ namespace sw
     struct OnlineResultRetry<EconomyResult>
     {
         [[nodiscard]] static constexpr bool isRetryable( EconomyResult result ) { return result == EconomyResult::ReceiptPending; }
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 거래소 메시지의 상한입니다. 메시지 형식이 `EconomyProtocol` 보다 먼저 선언돼 따로 둡니다. */
+    struct EconomyListingLimit
+    {
+        static constexpr int32 kMaxListingIDSize = 48; ///< 등록 id 는 판 사람 id 와 멱등 키 128 비트의 16 진이다
+        static constexpr int32 kMaxCursorSize    = 512;
+        static constexpr int32 kMaxPageCount     = 100;
     };
 } // namespace sw
 
@@ -150,6 +178,84 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 상점 구매 환불 요청입니다. 내역 항목의 `_purchaseKey` 를 그대로 보냅니다. */
+    REFLECT()
+    struct EconomyRefundRequest
+    {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = LedgerConstant::kMaxJournalKeySize )
+        string _purchaseKey{};
+    };
+
+    /** @brief 선물 요청입니다. 값은 보내는 계정이 치르고 지급 자산은 받는 계정의 우편함에 갑니다. */
+    REFLECT()
+    struct EconomyGiftRequest
+    {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = EconomyProtocol::kMaxOfferIDSize )
+        string _offerID{};
+        PROPERTY( MaxCount = OnlineLimit::kMaxDisplayNameSize )
+        string _recipientName{};
+        PROPERTY( Min = 1, Max = 1000 )
+        int32 _count{ 1 };
+    };
+
+    /** @brief 거래소 등록(위탁 판매) 요청입니다. 올린 자산은 팔리거나 거둘 때까지 맡겨 둡니다. 가격 화폐는 서버 설정이 정합니다. */
+    REFLECT()
+    struct EconomySellRequest
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        LedgerAssetID _assetID{};
+        PROPERTY( Min = 1 )
+        int64 _amount{ 1 };
+        PROPERTY( Min = 1 )
+        int64 _price{ 1 }; ///< 묶음 전체의 값
+    };
+
+    /** @brief 거래소 등록 하나를 사거나 거두는 요청입니다. */
+    REFLECT()
+    struct EconomyListingRequest
+    {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = EconomyListingLimit::kMaxListingIDSize )
+        string _listingID{};
+    };
+
+    /** @brief 거래소 목록 요청입니다. 이 서버의 판매처 범위 안의 것만 옵니다. */
+    REFLECT()
+    struct EconomyMarketRequest
+    {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = EconomyListingLimit::kMaxCursorSize )
+        string _cursor{};
+        PROPERTY( Min = 1, Max = EconomyListingLimit::kMaxPageCount )
+        int32 _maxCount{ 20 };
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bMineOnly{ SW_FALSE }; ///< 내 등록만(기간이 끝난 것 포함)
+    };
+
+    /** @brief 거래소 등록 한 줄입니다. */
+    REFLECT()
+    struct EconomyListingView
+    {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = EconomyListingLimit::kMaxListingIDSize )
+        string _listingID{};
+        PROPERTY()
+        LedgerAssetID _assetID{};
+        PROPERTY()
+        LedgerAssetID _currencyID{};
+        PROPERTY()
+        int64 _amount{ 0 };
+        PROPERTY()
+        int64 _price{ 0 };
+        PROPERTY( Name = "_expiresMs" )
+        UnixMilliseconds _expires{};
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bMine{ SW_FALSE };
+    };
+
     /** @brief 계정 창고에 넣기 · 빼기 요청입니다. 옮길 상대 계정은 없고 요청한 계정의 창고만 만집니다. */
     REFLECT()
     struct EconomyStashMoveRequest
@@ -178,6 +284,8 @@ namespace sw
         string _memo{}; ///< 상한은 `LedgerConstant::kMaxMemoSize` 와 같다
         PROPERTY( Name = "_timeMs" )
         UnixMilliseconds _time{};
+        PROPERTY( MaxCount = LedgerConstant::kMaxJournalKeySize )
+        string _purchaseKey{}; ///< 환불 요청에 보낼 키. 상점 구매(`shop.buy`) 줄만 채운다
     };
 } // namespace sw
 
@@ -190,6 +298,8 @@ namespace sw
         REFLECT_BODY();
         PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
         vector<LedgerBalance> _listBalance{}; ///< 상한은 `OnlineLimit::kMaxBalanceCount` 와 같다
+        PROPERTY()
+        int64 _monthPaid{ 0 }; ///< 이번 달(UTC)에 결제한 금액(상품 `payAmount` 의 합). 미성년 월 한도는 클라이언트가 이 값으로 판정한다
     };
 
     /** @brief 내역(`GetHistory`)의 응답입니다. */
@@ -228,7 +338,20 @@ namespace sw
         PROPERTY()
         EconomyResult _result{ EconomyResult::Ok };
         PROPERTY( Min = 0, Max = 1 )
-        uint8 _bReplayed{ SW_FALSE }; ///< 같은 영수증의 지난 결과이다
+        uint8 _bReplayed{ SW_FALSE }; ///< 같은 영수증의 지난 결과이다. 이번 달 결제 금액은 지갑(`GetWallet`)을 다시 읽어 안다
+    };
+
+    /** @brief 거래소 목록(`BrowseMarket`)의 응답입니다. */
+    REFLECT()
+    struct EconomyMarketReply
+    {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = EconomyListingLimit::kMaxPageCount )
+        vector<EconomyListingView> _listListing{};
+        PROPERTY( MaxCount = EconomyListingLimit::kMaxCursorSize )
+        string _nextCursor{};
+        PROPERTY()
+        EconomyResult _result{ EconomyResult::Ok };
     };
 
     /** @brief 청약철회(`WithdrawPurchase`)의 응답입니다. */
@@ -295,6 +418,13 @@ namespace sw
         using StashDeposit  = Method<MethodName::StashDeposit, EconomyStashMoveRequest, EconomyStashReply, OnlineMethodFlag::RequiresIdempotencyKey>;
         using StashWithdraw = Method<MethodName::StashWithdraw, EconomyStashMoveRequest, EconomyStashReply, OnlineMethodFlag::RequiresIdempotencyKey>;
         using StashExpand   = Method<MethodName::StashExpand, OnlineNoBody, EconomyStashReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 값은 서버 설정이 정한다
+        // 상점 환불 · 선물, 거래소(위탁 판매) — 결과와 바뀐 잔액은 구매와 같은 응답이다
+        using RefundPurchase = Method<MethodName::RefundPurchase, EconomyRefundRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using GiftPurchase   = Method<MethodName::GiftPurchase, EconomyGiftRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using SellOnMarket   = Method<MethodName::SellOnMarket, EconomySellRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using BuyFromMarket  = Method<MethodName::BuyFromMarket, EconomyListingRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using CancelListing  = Method<MethodName::CancelListing, EconomyListingRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using BrowseMarket   = Method<MethodName::BrowseMarket, EconomyMarketRequest, EconomyMarketReply, OnlineMethodFlag::ReadOnly>;
     };
 } // namespace sw
 
@@ -316,7 +446,7 @@ namespace sw
      */
     struct SW_KIT_API EconomyProtocol
     {
-        using Table        = OnlineProtocolTable<EconomyMethod, OnlineMethodList<EconomyMethod::GetWallet, EconomyMethod::GetHistory, EconomyMethod::Purchase, EconomyMethod::RedeemReceipt, EconomyMethod::WithdrawPurchase, EconomyMethod::GetStash, EconomyMethod::StashDeposit, EconomyMethod::StashWithdraw, EconomyMethod::StashExpand>, OnlinePushList<EconomyMethod::BalanceChanged>>;
+        using Table        = OnlineProtocolTable<EconomyMethod, OnlineMethodList<EconomyMethod::GetWallet, EconomyMethod::GetHistory, EconomyMethod::Purchase, EconomyMethod::RedeemReceipt, EconomyMethod::WithdrawPurchase, EconomyMethod::GetStash, EconomyMethod::StashDeposit, EconomyMethod::StashWithdraw, EconomyMethod::StashExpand, EconomyMethod::RefundPurchase, EconomyMethod::GiftPurchase, EconomyMethod::SellOnMarket, EconomyMethod::BuyFromMarket, EconomyMethod::CancelListing, EconomyMethod::BrowseMarket>, OnlinePushList<EconomyMethod::BalanceChanged>>;
         using MessageTypes = Table::MessageTypes;
         using ResultName   = EconomyResult;
 

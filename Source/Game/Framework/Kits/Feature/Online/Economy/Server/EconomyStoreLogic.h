@@ -59,6 +59,28 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 상점 구매 환불 입력입니다. */
+    struct EconomyRefundInput
+    {
+        string           _purchaseKey{}; ///< 환불할 구매의 분개 키(내역 항목의 `_purchaseKey`)
+        uint64           _accountID{ 0 };
+        UnixMilliseconds _now{};
+    };
+
+    /** @brief 선물 입력입니다. 받는 계정은 서비스가 이름으로 찾아 넣습니다. */
+    struct EconomyGiftInput
+    {
+        string           _offerID{};
+        string           _journalKey{};
+        uint64           _accountID{ 0 };
+        uint64           _recipientID{ 0 };
+        UnixMilliseconds _now{};
+        int32            _count{ 1 };
+    };
+} // namespace sw
+
+namespace sw
+{
     /** @brief 영수증 지급 입력입니다. 검증이 끝난 결과를 담습니다. */
     struct EconomyRedeemInput
     {
@@ -122,7 +144,19 @@ namespace sw
         [[nodiscard]] static constexpr bool isValidRefundRetention( int32 retentionDays ) { return retentionDays == 0 || retentionDays >= kMinRefundJournalRetentionDays; }
 
         static const ServiceRecordTable<EconomyPurchaseCountRecord>& getPurchaseCountTable(); ///< "econ_purchase" — 키 `<계정 16 진>/<상품 id>`
-        static const ServiceRecordTable<EconomyRefundCursorRecord>&  getRefundCursorTable();  ///< "econ_refund_cursor" — 키는 스토어 이름, 값은 환불 조회의 기준 시각
+        static const ServiceRecordTable<EconomyPurchaseCountRecord>& getPaidTable();          ///< "econ_paid" — 키 `<계정 16 진>`. 수는 이번 달 결제 금액, 주기 번호는 UTC 달
+        /** @brief 이번 달 결제 금액을 읽습니다. 레코드가 없거나 지난 달이면 0 이고, 읽지 못하면 false 입니다. */
+        [[nodiscard]] static bool readMonthPaid( IServiceStoreConnection& connection, uint64 accountID, UnixMilliseconds now, int64& outAmount );
+        /**
+         * @brief 상점 구매를 환불합니다. 상품의 `refundDays` 안이고 확정 상품일 때만 구매 분개를 거꾸로 냅니다. 받은 것을 이미 써서 모자라면 `kInsufficientFunds` 입니다.
+         * @details 분개 키는 구매 키에서 만들어(`shop.refund/<구매 키의 16 진>`) 한 번만 적용된다. 구매 한도의 산 수는 같은 주기 안의 환불만 되돌린다.
+         */
+        static EconomyServiceResult refundPurchase( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferCatalog& offers, const EconomyRefundInput& input,
+                                                    EconomyPurchaseReply& outReply );
+        /** @brief 값을 치르고 지급 자산을 받는 계정의 우편함에 넣습니다. 값 · 우편 · 구매 한도가 한 트랜잭션이며 사유는 "shop.gift" 입니다. */
+        static EconomyServiceResult                                 giftPurchase( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferCatalog& offers, const EconomyGiftInput& input,
+                                                                                  EconomyPurchaseReply& outReply );
+        static const ServiceRecordTable<EconomyRefundCursorRecord>& getRefundCursorTable(); ///< "econ_refund_cursor" — 키는 스토어 이름, 값은 환불 조회의 기준 시각
         /**
          * @brief 영수증 상태 표입니다(키 = 지급 분개 키 `rcpt.<스토어>/<거래 id>`). 보존 정리가 지우지 않는다.
          * @details 거래 하나의 상태(지급 · 지급 전 환불 · 환불 회수 · 청약철회)가 레코드 하나라서 지급과 환불 · 철회가 서로 이 레코드의 버전을 커밋 조건으로 건다 —

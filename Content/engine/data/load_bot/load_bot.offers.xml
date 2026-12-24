@@ -5,7 +5,7 @@
     <Price asset="cur.gold" amount="10"/>
     <Grant asset="cur.gem" amount="1"/>
   </Offer>
-  <Offer id="gold_pack">
+  <Offer id="gold_pack" payAmount="1000">
     <Product store="fake" id="loadbot.gold_pack"/>
     <Grant asset="cur.gold" amount="1000"/>
   </Offer>

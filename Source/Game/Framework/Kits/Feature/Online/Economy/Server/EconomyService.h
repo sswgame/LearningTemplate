@@ -60,6 +60,7 @@ namespace sw
 
     class CurrencyCatalog;
     class IAccountExternalLinks;
+    class IAccountNameIndex;
     class ItemCatalog;
     class INetSecurityProvider;
     class AccountPresence;
@@ -83,6 +84,8 @@ namespace sw
         uint8                        _bAcceptSandboxReceipts{ SW_FALSE };
         EconomyRefundRecoveryMode    _refundRecovery{ EconomyRefundRecoveryMode::Count }; ///< 지급 뒤 온 환불의 회수 정책(키트 설정 `_refundRecovery`). 정하지 않으면 기동 실패다
         EconomyStashPolicy           _stash{};                                            ///< 계정 공유 창고(키트 설정 `_stash`). 비어 있으면 칸이 0 이라 넣을 수 없다
+        EconomyMarketPolicy          _market{};                                           ///< 거래소(키트 설정 `_market`). 비어 있으면 `MarketClosed`
+        const IAccountNameIndex*     _pNameIndex{ nullptr };                              ///< 선물 받는 사람을 이름으로 찾는다(접속하지 않아도). 없으면 선물은 `NotGiftable`
     };
 } // namespace sw
 
@@ -107,6 +110,11 @@ namespace sw
         EconomyWithdrawRequest  _withdraw{};
         EconomyHistoryRequest   _history{};
         EconomyStashMoveRequest _stashMove{};
+        EconomyRefundRequest    _refund{};
+        EconomyGiftRequest      _gift{};
+        EconomySellRequest      _sell{};
+        EconomyListingRequest   _listing{}; ///< 구매 · 거두기
+        EconomyMarketRequest    _market{};
         NetIdempotencyKey       _idempotencyKey{};
         AccountID               _accountID{ kInvalidAccountID };
         UnixMilliseconds        _now;
@@ -137,8 +145,20 @@ namespace sw
         int32                       _expansionCount{ 0 };
         EconomyResult               _result{ EconomyResult::Ok };
         uint8                       _bReplayed{ SW_FALSE };
+        vector<EconomyListingView>  _listListing{};
+        int64                       _monthPaid{ 0 };
 
-        void assign( const EconomyWalletReply& reply ) { _listBalance = reply._listBalance; }
+        void assign( const EconomyWalletReply& reply )
+        {
+            _listBalance = reply._listBalance;
+            _monthPaid   = reply._monthPaid;
+        }
+        void assign( const EconomyMarketReply& reply )
+        {
+            _listListing = reply._listListing;
+            _nextCursor  = reply._nextCursor;
+            _result      = reply._result;
+        }
         void assign( const EconomyHistoryReply& reply )
         {
             _listHistory = reply._listHistory;
@@ -232,6 +252,12 @@ namespace sw
         void handleCall( OnlineServerCall<EconomyMethod::StashDeposit> call, const OnlineCallContext& context, const EconomyStashMoveRequest& request );
         void handleCall( OnlineServerCall<EconomyMethod::StashWithdraw> call, const OnlineCallContext& context, const EconomyStashMoveRequest& request );
         void handleCall( OnlineServerCall<EconomyMethod::StashExpand> call, const OnlineCallContext& context, const OnlineNoBody& request );
+        void handleCall( OnlineServerCall<EconomyMethod::RefundPurchase> call, const OnlineCallContext& context, const EconomyRefundRequest& request );
+        void handleCall( OnlineServerCall<EconomyMethod::GiftPurchase> call, const OnlineCallContext& context, const EconomyGiftRequest& request );
+        void handleCall( OnlineServerCall<EconomyMethod::SellOnMarket> call, const OnlineCallContext& context, const EconomySellRequest& request );
+        void handleCall( OnlineServerCall<EconomyMethod::BuyFromMarket> call, const OnlineCallContext& context, const EconomyListingRequest& request );
+        void handleCall( OnlineServerCall<EconomyMethod::CancelListing> call, const OnlineCallContext& context, const EconomyListingRequest& request );
+        void handleCall( OnlineServerCall<EconomyMethod::BrowseMarket> call, const OnlineCallContext& context, const EconomyMarketRequest& request );
 
         // IOnlineServerService
         void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;
@@ -294,6 +320,8 @@ namespace sw
         };
 
         void startCall( const EconomyCall& call, uint64 callID );
+        /** @brief 거래소 요청(등록 · 구매 · 거두기 · 목록)을 저장소에 맡깁니다. 구매는 판 사람에게도 잔액 알림을 보냅니다. */
+        void startMarketCall( const EconomyCall& call, uint64 callID );
         /** @brief 창을 지난 영수증 지급 요청을 레지스트리에 맡깁니다. 검증 결과는 `pollReceipts` 가 거둔다. */
         void submitRedeem( uint64 callID, AccountID accountID, UnixMilliseconds now, const EconomyRedeemRequest& redeem );
         /** @brief 창 한도를 넘은 지급 요청의 거절 감사 줄(`economy.redeem.denied`, 대상은 계정)을 맡깁니다. 서버 요청 한도가 이 쓰기의 빈도를 묶는다. */

@@ -13,6 +13,8 @@ namespace sw
     EconomyClient::EconomyClient()
         : _listBalance{}
         , _listStash{}
+        , _listListing{}
+        , _monthPaid{}
         , _stashSlotCount{ 0 }
         , _revision{ 0 }
     {
@@ -27,6 +29,8 @@ namespace sw
     {
         _listBalance.clear();
         _listStash.clear();
+        _listListing.clear();
+        _monthPaid.reset();
         _stashSlotCount = 0;
         ++_revision;
     }
@@ -89,7 +93,18 @@ namespace sw
 
     void EconomyClient::onCallSucceeded( EconomyMethod::GetWallet, const OnlineNoBody&, const EconomyWalletReply& reply )
     {
+        _monthPaid = reply._monthPaid;
         applyBalances( reply._listBalance, EconomyBalanceUpdate::Snapshot ); // 지갑 응답은 전체 스냅샷이다
+    }
+
+    void EconomyClient::onCallSucceeded( EconomyMethod::BrowseMarket, const EconomyMarketRequest& request, const EconomyMarketReply& reply )
+    {
+        if ( reply._result != EconomyResult::Ok )
+            return;
+        if ( request._cursor.empty() )
+            _listListing.clear();
+        _listListing.insert( _listListing.end(), reply._listListing.begin(), reply._listListing.end() );
+        ++_revision;
     }
 
     void EconomyClient::onCallSucceeded( EconomyMethod::Purchase, const EconomyPurchaseRequest&, const EconomyPurchaseReply& reply )
@@ -99,6 +114,9 @@ namespace sw
 
     void EconomyClient::onCallSucceeded( EconomyMethod::RedeemReceipt, const EconomyRedeemRequest&, const EconomyRedeemReply& reply )
     {
+        // 지급 응답은 이번 달 결제 금액을 싣지 않는다 — 지갑을 다시 받을 때까지 "모름" 이다
+        if ( reply._result == EconomyResult::Ok )
+            _monthPaid.reset();
         applyChangedBalances( reply._listBalance );
     }
 

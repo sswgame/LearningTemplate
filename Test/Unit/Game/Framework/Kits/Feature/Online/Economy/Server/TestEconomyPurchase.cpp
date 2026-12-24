@@ -208,7 +208,7 @@ SW_TEST_CASE( EconomyPurchaseTest, OfferWithUndefinedAssetFailsTheStartupCheck )
 
     OfferCatalog undefinedGrant;
     SW_REQUIRE_TRUE( undefinedGrant.loadFromDetachedText(
-        R"(<OfferCatalog><Offer id="gems"><Product store="apple" id="com.x.gem"/><Grant asset="cur.gem_paid" amount="100"/></Offer></OfferCatalog>)", "test" ) );
+        R"(<OfferCatalog><Offer id="gems" payAmount="1200"><Product store="apple" id="com.x.gem"/><Grant asset="cur.gem_paid" amount="100"/></Offer></OfferCatalog>)", "test" ) );
     const optional<string> description = undefinedGrant.findUndefinedAsset( currencies, &items );
     SW_REQUIRE_TRUE( description.has_value() );
     SW_EXPECT_TRUE( description->find( "gems" ) != string::npos && description->find( "cur.gem_paid" ) != string::npos );
@@ -421,7 +421,7 @@ SW_TEST_CASE( EconomyPurchaseTest, BadRandomAndPeriodOffersAreRefused )
     OfferCatalog offers;
     SW_EXPECT_FALSE( offers.loadFromDetachedText( R"(<OfferCatalog><Offer id="box" maxCount="5"><Price asset="cur.gold" amount="1"/><Drop asset="item.hat" amount="1" weight="1"/></Offer></OfferCatalog>)", "test" ) );
     OfferCatalog store;
-    SW_EXPECT_FALSE( store.loadFromDetachedText( R"(<OfferCatalog><Offer id="box"><Product store="apple" id="a"/><Drop asset="item.hat" amount="1" weight="1"/></Offer></OfferCatalog>)", "test" ) );
+    SW_EXPECT_FALSE( store.loadFromDetachedText( R"(<OfferCatalog><Offer id="box" payAmount="1200"><Product store="apple" id="a"/><Drop asset="item.hat" amount="1" weight="1"/></Offer></OfferCatalog>)", "test" ) );
     OfferCatalog period;
     SW_EXPECT_FALSE( period.loadFromDetachedText( R"(<OfferCatalog><Offer id="daily" period="Day"><Price asset="cur.gold" amount="1"/><Grant asset="item.hat" amount="1"/></Offer></OfferCatalog>)", "test" ) );
 }

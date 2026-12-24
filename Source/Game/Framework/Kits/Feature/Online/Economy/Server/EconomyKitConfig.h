@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
@@ -86,6 +87,51 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 거래소 판매처의 범위입니다. 같은 저장소를 쓰는 서버들 가운데 누구까지 같은 목록을 보는지 정합니다. */
+    ENUM()
+    enum class EconomyMarketScope : uint8
+    {
+        Channel = 0, ///< 같은 월드의 같은 채널
+        Server,      ///< 같은 월드(서버)의 모든 채널
+        Global       ///< 모든 월드(통합 거래소)
+    };
+
+    /** @brief 거래소(위탁 판매)의 운영 값입니다. `_priceCurrency` 가 비면(설정에 `_market` 이 없으면) 거래소를 열지 않습니다. */
+    REFLECT()
+    struct SW_KIT_SERVER_API EconomyMarketPolicy
+    {
+        REFLECT_BODY();
+        static constexpr int64 kPercentScale = 100;
+
+        PROPERTY()
+        EconomyMarketScope _scope{ EconomyMarketScope::Server };
+        PROPERTY()
+        string _worldName{}; ///< 이 서버의 월드 이름(`[0-9a-z_.]`). `Channel` · `Server` 범위에 필요합니다
+        PROPERTY()
+        string _channelName{}; ///< 이 서버의 채널 이름. `Channel` 범위에 필요합니다
+        PROPERTY()
+        string _priceCurrency{}; ///< 값을 치르는 화폐(가상 화폐가 아닌 것)
+        PROPERTY( Min = 0, Max = 50 )
+        int32 _feePercent{ 0 }; ///< 판 값에서 소각하는 수수료
+        PROPERTY( Min = 0 )
+        int64 _minPrice{ 0 };
+        PROPERTY( Min = 0 )
+        int64 _maxPrice{ 0 };
+        PROPERTY( Min = 0, Max = 100 )
+        int32 _maxListingCount{ 0 }; ///< 계정 하나가 동시에 올릴 수 있는 수
+        PROPERTY( Min = 0, Units = ms )
+        Duration _listingDuration{}; ///< 판매 기간. 끝난 등록은 살 수 없고 판 사람이 거둡니다
+
+        bool isEnabled() const { return _priceCurrency.empty() == false; }
+        /** @brief 이 서버의 판매처 키입니다. 설정이 틀리면(이름 · 값 · 기간) 비어 있습니다. */
+        [[nodiscard]] optional<string> makeScopeKey() const;
+        /** @brief 수수료입니다(내림). */
+        int64 computeFee( int64 price ) const { return price * _feePercent / kPercentScale; }
+    };
+} // namespace sw
+
+namespace sw
+{
     /** @brief 경제 키트의 서버 설정입니다. 파일 경로는 프로젝트 루트 기준이고, 기동 때 절대 경로로 풀며 못 풀면 기동 실패입니다. */
     REFLECT()
     struct EconomyKitConfig
@@ -121,5 +167,8 @@ namespace sw
         /** @brief 계정 공유 창고의 칸과 확장 값입니다. */
         PROPERTY( Required )
         EconomyStashPolicy _stash{};
+        /** @brief 거래소(위탁 판매)입니다. 없으면 거래소를 열지 않습니다. */
+        PROPERTY()
+        EconomyMarketPolicy _market{};
     };
 } // namespace sw

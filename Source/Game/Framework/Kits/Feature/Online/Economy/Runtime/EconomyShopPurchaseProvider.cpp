@@ -123,6 +123,17 @@ namespace sw
                     {        EconomyResult::StashFull,     ShopPurchaseStatus::Rejected},
                     {   EconomyResult::ExpansionLimit,     ShopPurchaseStatus::Rejected},
                     {  EconomyResult::NotTransferable,     ShopPurchaseStatus::Rejected},
+                    {    EconomyResult::NotRefundable,     ShopPurchaseStatus::Rejected},
+                    {    EconomyResult::RefundExpired,     ShopPurchaseStatus::Rejected},
+                    {EconomyResult::RecipientNotFound,     ShopPurchaseStatus::Rejected},
+                    {      EconomyResult::NotGiftable,     ShopPurchaseStatus::Rejected},
+                    {      EconomyResult::ListingGone,     ShopPurchaseStatus::Rejected},
+                    {   EconomyResult::ListingExpired,     ShopPurchaseStatus::Rejected},
+                    {     EconomyResult::ListingLimit, ShopPurchaseStatus::LimitReached},
+                    {  EconomyResult::PriceOutOfRange,     ShopPurchaseStatus::Rejected},
+                    {       EconomyResult::OwnListing,     ShopPurchaseStatus::Rejected},
+                    {      EconomyResult::NotListable,     ShopPurchaseStatus::Rejected},
+                    {     EconomyResult::MarketClosed,     ShopPurchaseStatus::Rejected},
                 } );
                 return kArrStatus[result];
             }

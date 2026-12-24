@@ -14,6 +14,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountExternalLinks.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
@@ -31,7 +32,7 @@ namespace sw
          * @class EconomyOnlineServerKit
          * @brief 경제 키트의 서버 조립입니다. 카탈로그는 저장소 스레드가 읽으므로 서비스보다 오래 살고 읽은 뒤 바꾸지 않습니다.
          */
-        class EconomyOnlineServerKit final : public OnlineServerKit<OnlineKitRequired<>, OnlineKitOptional<AccountPresence, const IAccountExternalLinks>>
+        class EconomyOnlineServerKit final : public OnlineServerKit<OnlineKitRequired<>, OnlineKitOptional<AccountPresence, const IAccountExternalLinks, const IAccountNameIndex>>
         {
         public:
             EconomyOnlineServerKit()
@@ -65,6 +66,14 @@ namespace sw
                 const bool bStashPriceDefined = _pCurrencyCatalog->findCurrency( kitConfig._stash._expansionCurrency ) != nullptr;
                 if ( bStashPriceDefined == false || kitConfig._stash.isValidTotalSlotCount() == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "_stash needs an _expansionCurrency of the currency catalog and a total slot count within the reply list limit", kitConfig._stash._expansionCurrency } );
+                const EconomyMarketPolicy& market = kitConfig._market;
+                if ( market.isEnabled() )
+                {
+                    const CurrencyDef* pPrice = _pCurrencyCatalog->findCurrency( market._priceCurrency );
+                    const bool         bPrice = pPrice != nullptr && pPrice->_bPaid == false; // 유료 재화는 계정 사이로 옮길 수 없다
+                    if ( bPrice == false || market.makeScopeKey().has_value() == false )
+                        return unexpected( Error{ ErrorKind::InvalidArgument, "_market needs an unpaid _priceCurrency of the currency catalog, 1 <= _minPrice <= _maxPrice, a listing count and duration, and the names its _scope uses", market._priceCurrency } );
+                }
                 // 여기부터 실패하면 세운 것을 스스로 내린다 — 초기화에 실패한 키트는 stop · shutdown 을 받지 않는다.
                 expected<void> providers = createReceiptProviders( entry, context, kitConfig ).and_then( [&]
                 { return validateRefundRetention( *context._pConfig, _receiptProviders.getProviderCount() > 0 ); } );
@@ -87,6 +96,8 @@ namespace sw
                 settings._bAcceptSandboxReceipts        = kitConfig._bAcceptSandboxReceipts ? SW_TRUE : SW_FALSE;
                 settings._refundRecovery                = kitConfig._refundRecovery;
                 settings._stash                         = kitConfig._stash;
+                settings._market                        = kitConfig._market;
+                settings._pNameIndex                    = interfaces.find<const IAccountNameIndex>(); // 계정 키트(선물 받는 사람을 이름으로 찾는다)
                 EconomyService& service                 = _service.emplace( context._metricRegistry );
                 if ( service.initialize( *context._pStore, settings ) == false )
                 {

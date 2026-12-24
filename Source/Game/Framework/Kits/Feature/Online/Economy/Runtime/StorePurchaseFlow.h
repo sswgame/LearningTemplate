@@ -12,6 +12,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -23,6 +24,7 @@
 namespace sw
 {
     class EconomyClient;
+    class OfferCatalog;
 
     /** @brief 스토어 결제 하나의 끝 상태입니다. */
     enum class StoreBillingStatus : uint8
@@ -103,19 +105,30 @@ namespace sw
     public:
         using ReportDelegate = Delegate<void( const StorePurchaseReport& )>;
 
-        StorePurchaseFlow( IStoreBillingBridge& bridge, EconomyClient& client, const ReportDelegate& onReport );
+        /** @param offers 결제 상품의 금액(`payAmount`)을 읽는 카탈로그입니다. 이 객체보다 오래 살아야 합니다. */
+        StorePurchaseFlow( IStoreBillingBridge& bridge, EconomyClient& client, const OfferCatalog& offers, const ReportDelegate& onReport );
 
         StorePurchaseFlow( const StorePurchaseFlow& )            = delete;
         StorePurchaseFlow& operator=( const StorePurchaseFlow& ) = delete;
 
-        /** @brief 계정 @p accountID 로 @p productID 의 결제를 시작합니다. 로그인 전(계정 0) · 빈 상품이면 경고와 false 입니다 — 토큰 없이 결제하면 돈만 나가고 지급되지 않는다. */
+        /**
+         * @brief 계정 @p accountID 로 @p productID 의 결제를 시작합니다. 로그인 전(계정 0) · 카탈로그에 없는 상품이면 경고와 false 입니다 — 토큰 없이 결제하면 돈만 나가고 지급되지 않는다.
+         * @details 연령 규칙 `commerce.purchase`(결제 가능 여부)와 `commerce.monthlyPayLimit`(월 결제 한도, 원)를 이 기기의 연령 기록으로 판정합니다.
+         *          월 한도가 걸리는데 이번 달 결제 금액을 아직 모르면 지갑을 요청하고 false 입니다(답을 받은 뒤 다시 누른다). 등급 규칙을 읽지 못해도 false 입니다.
+         *          앞 결제가 끝나기 전(취소 · 실패 · 서버의 마지막 답 전)에는 새 결제를 열지 않습니다.
+         */
         [[nodiscard]] bool begin( uint64 accountID, string_view productID );
+
+        /** @brief 이번 달 결제 금액 @p monthPaid 에 @p payAmount 를 더해도 한도 @p limit 안이면 true 입니다. 한도가 없으면 언제나, 한도가 있는데 금액을 모르면 false 입니다. */
+        [[nodiscard]] static bool isWithinMonthlyLimit( const optional<int64>& monthPaid, int64 payAmount, const optional<int32>& limit );
         /** @brief 프레임마다 부릅니다. 다리의 결과를 거두어 영수증을 서버에 내고, 나머지는 바로 알립니다. */
         void update();
         /** @brief 다시 낼 수 있는 결과(`_bRetryable`)의 영수증을 같은 멱등 키로 다시 냅니다. 아니면 아무것도 하지 않습니다. */
         void retryRedeem( const StorePurchaseReport& finished );
 
     private:
+        /** @brief 지갑을 다시 읽어 이번 달 결제 금액을 새로 받습니다. */
+        void requestWallet();
         void redeem( const EconomyRedeemRequest& request, const NetIdempotencyKey& key );
         void onRedeemReply( const EconomyRedeemRequest& request, const OnlineResult<EconomyRedeemReply>& reply );
         void notifyReport( const StorePurchaseReport& finished );
@@ -124,5 +137,7 @@ namespace sw
         ReportDelegate       _onReport;
         IStoreBillingBridge& _bridge;
         EconomyClient&       _client;
+        const OfferCatalog&  _offers;
+        uint8                _bPurchaseOpen; ///< 결제 화면을 열었고 끝을 아직 못 봤다
     };
 } // namespace sw

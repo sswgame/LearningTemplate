@@ -10,6 +10,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
@@ -47,6 +48,10 @@ namespace sw
         const vector<LedgerBalance>& getStash() const { return _listStash; }
         int64                        getStashAmount( string_view assetID ) const;
         int32                        getStashSlotCount() const { return _stashSlotCount; }
+        /** @brief 이번 달(UTC) 결제 금액입니다. 지갑을 아직 받지 못했으면 비어 있습니다(월 한도는 모르면 막는다). */
+        const optional<int64>& getMonthPaid() const { return _monthPaid; }
+        /** @brief 마지막 거래소 목록 응답입니다(`call<EconomyMethod::BrowseMarket>` 뒤). */
+        const vector<EconomyListingView>& getListings() const { return _listListing; }
 
         // OnlineProtocolClient 의 훅 - 잔액을 싣는 메서드만 캐시를 고친다
         using OnlineProtocolClient::onCallSucceeded;
@@ -58,6 +63,12 @@ namespace sw
         void onCallSucceeded( EconomyMethod::StashDeposit, const EconomyStashMoveRequest&, const EconomyStashReply& reply ) { applyStash( reply ); }
         void onCallSucceeded( EconomyMethod::StashWithdraw, const EconomyStashMoveRequest&, const EconomyStashReply& reply ) { applyStash( reply ); }
         void onCallSucceeded( EconomyMethod::StashExpand, const OnlineNoBody&, const EconomyStashReply& reply ) { applyStash( reply ); }
+        void onCallSucceeded( EconomyMethod::RefundPurchase, const EconomyRefundRequest&, const EconomyPurchaseReply& reply ) { applyChangedBalances( reply._listBalance ); }
+        void onCallSucceeded( EconomyMethod::GiftPurchase, const EconomyGiftRequest&, const EconomyPurchaseReply& reply ) { applyChangedBalances( reply._listBalance ); }
+        void onCallSucceeded( EconomyMethod::SellOnMarket, const EconomySellRequest&, const EconomyPurchaseReply& reply ) { applyChangedBalances( reply._listBalance ); }
+        void onCallSucceeded( EconomyMethod::BuyFromMarket, const EconomyListingRequest&, const EconomyPurchaseReply& reply ) { applyChangedBalances( reply._listBalance ); }
+        void onCallSucceeded( EconomyMethod::CancelListing, const EconomyListingRequest&, const EconomyPurchaseReply& reply ) { applyChangedBalances( reply._listBalance ); }
+        void onCallSucceeded( EconomyMethod::BrowseMarket, const EconomyMarketRequest& request, const EconomyMarketReply& reply );
         /** @brief 잔액 변경 알림을 받으면 바뀐 잔액을 캐시에 넣습니다. */
         void onPush( EconomyMethod::BalanceChanged, const EconomyBalanceChanged& body );
         // OnlineClientService
@@ -70,9 +81,11 @@ namespace sw
         void applyStash( const EconomyStashReply& reply );
 
     private:
-        vector<LedgerBalance> _listBalance;
-        vector<LedgerBalance> _listStash;
-        int32                 _stashSlotCount;
-        uint32                _revision;
+        vector<LedgerBalance>      _listBalance;
+        vector<LedgerBalance>      _listStash;
+        vector<EconomyListingView> _listListing;
+        optional<int64>            _monthPaid;
+        int32                      _stashSlotCount;
+        uint32                     _revision;
     };
 } // namespace sw

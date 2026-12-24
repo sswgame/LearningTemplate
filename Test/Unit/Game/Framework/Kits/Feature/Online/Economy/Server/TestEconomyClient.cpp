@@ -5,6 +5,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClientState.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyProtocol.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/ReceiptBuyerToken.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/StorePurchaseFlow.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -51,7 +52,9 @@ namespace
         void onServiceRequest( OnlineServiceHost& host, const OnlineCallContext& context, BitReader& body ) override
         {
             _listMethod.push_back( context._method );
-            _listKey.push_back( context._idempotencyKey );
+            // 지갑 읽기는 키가 없고, 결제 흐름이 지급 뒤에 스스로 보낸다 — 키 목록은 바꾸는 요청만
+            if ( context._method != EconomyMethod::GetWallet::kID )
+                _listKey.push_back( context._idempotencyKey );
             if ( context._method == EconomyMethod::RedeemReceipt::kID )
             {
                 EconomyRedeemRequest request;
@@ -188,11 +191,14 @@ namespace
         EconomyClientFixture        _client{};
         FakeBillingBridge           _bridge{};
         vector<StorePurchaseReport> _listReport{};
+        OfferCatalog                _offers{};
         StorePurchaseFlow           _flow;
 
         PurchaseFlowFixture()
-            : _flow{ _bridge, _client._economy, SW_DELEGATE_METHOD( StorePurchaseFlow::ReportDelegate, &PurchaseFlowFixture::onReport, this ) }
+            : _flow{ _bridge, _client._economy, _offers, SW_DELEGATE_METHOD( StorePurchaseFlow::ReportDelegate, &PurchaseFlowFixture::onReport, this ) }
         {
+            SW_EXPECT_TRUE( _offers.loadFromDetachedText(
+                R"(<OfferCatalog><Offer id="gem100" payAmount="1200"><Product store="google" id="gem100"/><Grant asset="cur.gem_paid" amount="100"/></Offer></OfferCatalog>)", "test" ) );
         }
 
         void onReport( const StorePurchaseReport& report ) { _listReport.push_back( report ); }
@@ -404,6 +410,31 @@ SW_TEST_CASE( EconomyClientStateTest, InventoryFollowsTheLedger )
     SW_EXPECT_EQUAL( 3, inventory.getItemCount( arrow ) );
 }
 
+/** @brief [StorePurchaseFlowTest] 월 결제 한도: 딱 한도까지는 열고 1 원이라도 넘으면 막는다. 이번 달 금액을 모르면 막고, 한도가 없으면 언제나 연다 */
+SW_TEST_CASE( StorePurchaseFlowTest, MonthlyLimitBoundary )
+{
+    const optional<int32> limit{ 70000 };
+    SW_EXPECT_TRUE( StorePurchaseFlow::isWithinMonthlyLimit( optional<int64>{ 68800 }, 1200, limit ) );
+    SW_EXPECT_FALSE( StorePurchaseFlow::isWithinMonthlyLimit( optional<int64>{ 68801 }, 1200, limit ) );
+    SW_EXPECT_FALSE( StorePurchaseFlow::isWithinMonthlyLimit( optional<int64>{}, 1200, limit ) );
+    SW_EXPECT_TRUE( StorePurchaseFlow::isWithinMonthlyLimit( optional<int64>{}, 1200, optional<int32>{} ) );
+}
+
+/** @brief [StorePurchaseFlowTest] 앞 결제가 끝나기 전에는 새 결제를 열지 않고, 카탈로그에 없는 상품은 열지 않는다 */
+SW_TEST_CASE( StorePurchaseFlowTest, OneOpenPurchaseAtATime )
+{
+    SW_EXPECT_LOG( "StorePurchaseFlow.PurchaseOpen" );
+    SW_EXPECT_LOG( "StorePurchaseFlow.UnknownProduct" );
+    PurchaseFlowFixture rig;
+    SW_EXPECT_FALSE( rig._flow.begin( kAccount, "gem999" ) );
+    SW_EXPECT_TRUE( rig._flow.begin( kAccount, "gem100" ) );
+    SW_EXPECT_FALSE( rig._flow.begin( kAccount, "gem100" ) );
+    rig._bridge._listResult.emplace_back()._status = StoreBillingStatus::Cancelled;
+    rig.poll();
+    SW_EXPECT_TRUE( rig._flow.begin( kAccount, "gem100" ) );
+    SW_EXPECT_EQUAL( size_t( 2 ), rig._bridge._listRequest.size() );
+}
+
 /** @brief [StorePurchaseFlowTest] 구매 요청에 그 계정의 토큰이 실린다 — UUID 모양(애플)이고 64 자 이하(구글)다. 로그인 전 · 빈 상품은 스토어를 열지 않는다 */
 SW_TEST_CASE( StorePurchaseFlowTest, BeginCarriesTheBuyerToken )
 {
@@ -419,6 +450,8 @@ SW_TEST_CASE( StorePurchaseFlowTest, BeginCarriesTheBuyerToken )
     SW_EXPECT_FALSE( rig._flow.begin( kAccount, "" ) );
     SW_EXPECT_EQUAL( size_t( 1 ), rig._bridge._listRequest.size() );
 
+    rig._bridge._listResult.emplace_back()._status = StoreBillingStatus::Cancelled; // 앞 결제를 끝낸다
+    rig.poll();
     rig._bridge._bAvailable = SW_FALSE;
     SW_EXPECT_FALSE( rig._flow.begin( kAccount, "gem100" ) ); // 스토어를 쓸 수 없다
 }
