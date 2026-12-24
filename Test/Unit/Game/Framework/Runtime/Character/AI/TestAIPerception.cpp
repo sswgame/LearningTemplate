@@ -116,7 +116,7 @@ SW_TEST_CASE( AIPerceptionTest, SharedQueryFindsRegisteredSources )
 SW_TEST_CASE( AIPerceptionTest, SeesSourcesThroughAnOpenLink )
 {
     GameObjectManager          manager;
-    AIStimulusSourceComponent* pSource = Util::makeSource( manager, "Beyond", float3{ 20.0f, 0.0f, -3.0f } );
+    AIStimulusSourceComponent* pSource = Util::makeSource( manager, "Beyond", float3{ 20.0f, 0.0f, 3.0f } );
     SceneLinkComponent*        pLink   = manager.createGameObject( hashed_string( "Door" ) )->addComponent<SceneLinkComponent>();
     GameObject*                pExit   = manager.createGameObject( hashed_string( "Exit" ) );
     pExit->addComponent<SceneComponent>()->setLocalPosition( float3{ 20.0f, 0.0f, 0.0f } );

@@ -358,6 +358,7 @@ namespace sw
                 // 자리는 `computeEmitterMotion` 이 같은 순서로 채운 칸이다
                 const float3&                 emitter = _listEmitterMotion[index]._position;
                 const optional<SceneLinkPath> path    = SceneLinkComponent::findShortestPath( _manager, _primaryListenerPosition, emitter );
+                pEmitter->setHeardThroughLink( path.has_value() );
                 if ( path.has_value() == false )
                 {
                     audioEngine.setEmitterPropagation( pEmitter->getEmitterID(), pQuery->computePropagation( _primaryListenerPosition, emitter ) );

@@ -110,7 +110,7 @@ SW_TEST_CASE( SceneLinkTest, PathThroughAnOpenDoorLooksStraightBeyondIt )
     pLink->setDestination( pExit->getHandle() );
 
     const float3 from{ 0.0f, 0.0f, 2.0f };
-    const float3 target{ 20.0f, 0.0f, -3.0f };
+    const float3 target{ 20.0f, 0.0f, 3.0f }; // 입구 뒤는 출구 앞이다(사각형 링크는 뒤집는다)
     SW_EXPECT_FALSE( SceneLinkComponent::findShortestPath( manager, from, target ).has_value() ); // 닫힌 문
 
     test::ReflectedFieldRead::write( *pLink, "_state", SceneLinkState::Open );
@@ -121,7 +121,7 @@ SW_TEST_CASE( SceneLinkTest, PathThroughAnOpenDoorLooksStraightBeyondIt )
     SW_EXPECT_NEAR( 0.0f, path->_entryPoint._z, 1.0e-3f );
     SW_EXPECT_NEAR( 20.0f, path->_exitPoint._x, 1.0e-3f );
     SW_EXPECT_NEAR( 5.0f, path->_length, 1.0e-3f );
-    SW_EXPECT_FALSE( SceneLinkComponent::findShortestPath( manager, float3{ 3.0f, 0.0f, 2.0f }, float3{ 23.0f, 0.0f, -3.0f } ).has_value() );
+    SW_EXPECT_FALSE( SceneLinkComponent::findShortestPath( manager, float3{ 3.0f, 0.0f, 2.0f }, float3{ 17.0f, 0.0f, 3.0f } ).has_value() );
 }
 
 SW_TEST_FILE_END()

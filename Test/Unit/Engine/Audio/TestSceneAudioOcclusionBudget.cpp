@@ -167,7 +167,7 @@ SW_TEST_CASE( SceneAudioOcclusionBudgetTest, OcclusionThroughALinkMeasuresBothSi
 
         AudioEmitterComponent* pEmitter = manager.createGameObject( hashed_string( "Emitter" ) )->addComponent<AudioEmitterComponent>();
         pEmitter->setOcclusion( true );
-        pEmitter->setWorldPosition( float3{ 20.0f, 0.0f, -3.0f } );
+        pEmitter->setWorldPosition( float3{ 20.0f, 0.0f, 3.0f } );
         manager.mergePendingAdds();
         manager.beginPlay();
         manager.flushSceneTransforms();
