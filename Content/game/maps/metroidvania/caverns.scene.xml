@@ -275,28 +275,28 @@
 		<entity id="40" name="RushOpponent">
 			<GameObject _schemaVersion="0" _name="RushOpponent" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="8.4,1.5,0" _localRotation="0,0,0" _localScale="0.9,1,0.9" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" _bVisible="false" />
+					<MeshComponent _localID="163493842152903304" _localPosition="8.4,1.5,0" _localRotation="0,0,0" _localScale="0.9,1,0.9" _attachOwner="None" _attachComponent="None" _meshID="guid:d6f6da1ea32b305d76d809bc9d8188a6" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="false" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="41" name="ThrownTool1">
 			<GameObject _schemaVersion="0" _name="ThrownTool1" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="2.5,1.5,0" _localRotation="0,0,0" _localScale="0.3,0.15,0.15" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" _bVisible="false" />
+					<MeshComponent _localID="163493842152903304" _localPosition="2.5,1.5,0" _localRotation="0,0,0" _localScale="0.3,0.3,0.06" _attachOwner="None" _attachComponent="None" _meshID="guid:88c1c3aad7fd4838079aea39f33e070e" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="false" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="42" name="ThrownTool2">
 			<GameObject _schemaVersion="0" _name="ThrownTool2" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="2.5,1.5,0" _localRotation="0,0,0" _localScale="0.3,0.15,0.15" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" _bVisible="false" />
+					<MeshComponent _localID="163493842152903304" _localPosition="2.5,1.5,0" _localRotation="0,0,0" _localScale="0.3,0.3,0.06" _attachOwner="None" _attachComponent="None" _meshID="guid:88c1c3aad7fd4838079aea39f33e070e" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="false" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="43" name="ThrownTool3">
 			<GameObject _schemaVersion="0" _name="ThrownTool3" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="2.5,1.5,0" _localRotation="0,0,0" _localScale="0.3,0.15,0.15" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" _bVisible="false" />
+					<MeshComponent _localID="163493842152903304" _localPosition="2.5,1.5,0" _localRotation="0,0,0" _localScale="0.3,0.3,0.06" _attachOwner="None" _attachComponent="None" _meshID="guid:88c1c3aad7fd4838079aea39f33e070e" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="false" />
 				</_listComponent>
 			</GameObject>
 		</entity>

@@ -16,7 +16,7 @@
 		<entity id="2" name="Deck">
 			<GameObject _schemaVersion="0" _name="Deck" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="-0.5,-0.15,3" _localRotation="0,0,0" _localScale="0.3,0.1,0.45" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="-0.5,-0.15,3" _localRotation="0,0,0" _localScale="0.32,0.1,0.45" _attachOwner="None" _attachComponent="None" _meshID="guid:22b01794d4ec43359435a06beca868d8" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 				</_listComponent>
 			</GameObject>
 		</entity>

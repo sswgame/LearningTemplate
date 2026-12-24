@@ -119,28 +119,28 @@
 		<entity id="70" name="Dial_0">
 			<GameObject _schemaVersion="0" _name="Dial_0" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="1.6,1,-1.8" _localRotation="0,0,0" _localScale="0.15,0.15,0.15" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _localPosition="1.6,1,-1.8" _localRotation="0,0,0" _localScale="0.15,0.158,0.04" _attachOwner="None" _attachComponent="None" _meshID="guid:bc7754460742472b98beb6640560d24c" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="71" name="Dial_1">
 			<GameObject _schemaVersion="0" _name="Dial_1" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="1.85,1,-1.8" _localRotation="0,0,0" _localScale="0.15,0.15,0.15" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _localPosition="1.85,1,-1.8" _localRotation="0,0,0" _localScale="0.15,0.158,0.04" _attachOwner="None" _attachComponent="None" _meshID="guid:bc7754460742472b98beb6640560d24c" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="72" name="Dial_2">
 			<GameObject _schemaVersion="0" _name="Dial_2" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="2.1,1,-1.8" _localRotation="0,0,0" _localScale="0.15,0.15,0.15" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _localPosition="2.1,1,-1.8" _localRotation="0,0,0" _localScale="0.15,0.158,0.04" _attachOwner="None" _attachComponent="None" _meshID="guid:bc7754460742472b98beb6640560d24c" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="73" name="Dial_3">
 			<GameObject _schemaVersion="0" _name="Dial_3" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="2.35,1,-1.8" _localRotation="0,0,0" _localScale="0.15,0.15,0.15" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _localPosition="2.35,1,-1.8" _localRotation="0,0,0" _localScale="0.15,0.158,0.04" _attachOwner="None" _attachComponent="None" _meshID="guid:bc7754460742472b98beb6640560d24c" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>

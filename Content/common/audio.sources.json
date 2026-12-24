@@ -1277,12 +1277,6 @@
           "sha256": "d876a9fb02c04a2632e299fb6f8acf7aedab9ce3ed7c1a51082003984e467d2a"
         },
         {
-          "name": "general_sounds/neutral_sounds/sfx_sound_neutral2.ogg",
-          "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Neutral Sounds/sfx_sound_neutral2.wav",
-          "source_sha256": "0f3905c70a393a383cbbef11b82cf669ad50032afd795ecbb57a5c0f53afba3b",
-          "sha256": "bd30480af1c50b214aed69a0b11d2a5dd28eead9a69b1897b758a9f51a5516d8"
-        },
-        {
           "name": "general_sounds/neutral_sounds/sfx_sound_neutral5.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Neutral Sounds/sfx_sound_neutral5.wav",
           "source_sha256": "ac7f140651d64f2c2433dda7708a4bebc2f782e56c26fc5ed7379e4706c54e78",
@@ -1643,6 +1637,33 @@
         "fade_seconds": 0.01,
         "peak": 0.6
       }
+    },
+    {
+      "folder": "sounds/usc_optical_skids",
+      "page": "https://archive.org/details/SSE_Library_VEHICLES",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://archive.org/download/SSE_Library_VEHICLES/SKID/VEHSkid_Classic%20car%20skid_CS_USC.wav",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "CC0 1.0 Universal",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6,
+        "edit": "17.95~19.35 초를 잘라 모노로 합치고 100 Hz 아래를 거른 뒤 앞뒤를 페이드"
+      },
+      "files": [
+        {
+          "name": "classic_car_skid.ogg",
+          "member": "SKID/VEHSkid_Classic car skid_CS_USC.wav",
+          "source_sha256": "aefa0b532f938a4096e9e8e7b227a052e0cf0f50ae4c36c066b9a194cabff0e0",
+          "sha256": "5b2867f01532cbf9f39a7de5832d3d858f07529039235b23abdc1c8ba55e39e8",
+          "gain": 0.858
+        }
+      ]
     }
   ]
 }

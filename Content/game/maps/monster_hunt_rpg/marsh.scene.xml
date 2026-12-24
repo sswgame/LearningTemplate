@@ -182,6 +182,7 @@
 						                            _unequipAction="MonsterHunt.Unequip"
 						                            _jobAction="MonsterHunt.Job"
 					                            _bodyPrefab="guid:56ef54f8e64fa9dfc3af2e669052ff87"
+					                            _monsterPrefab="guid:f1a5ddfa957d46d9ae41f62fdfe05b59"
 					                            _markerPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
 					                            _hunterColor="0.2,0.6,1,1"
 					                            _monsterColor="0.85,0.15,0.2,1"
