@@ -68,6 +68,7 @@ Tools/Ninja/
 Tools/LLVM/
 Tools/_cache/
 Tools/_deps/
+Tools/Python/
 
 # vcpkg
 /vcpkg/

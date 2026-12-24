@@ -47,6 +47,7 @@ from common.parallel import map_in_threads  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.run_process import run_process, spawn_process  # noqa: E402
 from common.time_limits import read_script_time_limit  # noqa: E402
+from common.tool_download import DOWNLOAD_STALL_TIMEOUT_SECONDS  # noqa: E402
 from common.wsl_path import to_wsl_path  # noqa: E402
 from common import app_arguments  # noqa: E402
 from common.stage_report import PASSED_RESULTS  # noqa: E402
@@ -267,10 +268,14 @@ class Xvfb:
         self.process.wait()
 
 
+# apt 문서는 Acquire::http::Timeout 의 기본값을 적지 않아 여기서 정한다. https://manpages.debian.org/trixie/apt/apt-transport-http.1.en.html
+APT_DOWNLOAD = f'apt-get -o Acquire::http::Timeout={DOWNLOAD_STALL_TIMEOUT_SECONDS} -o Acquire::https::Timeout={DOWNLOAD_STALL_TIMEOUT_SECONDS} download'
+
+
 def install_dependencies():
     os.makedirs(f'{HOME}/lt-deps/xvfb', exist_ok=True)
     for package in XVFB_DEBS:
-        if run_in_shell(f'cd ~/lt-deps/xvfb && apt-get download {package}', stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
+        if run_in_shell(f'cd ~/lt-deps/xvfb && {APT_DOWNLOAD} {package}', stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
             print('내려받지 못함:', package)
     run_in_shell('cd ~/lt-deps/xvfb && mkdir -p root && for d in *.deb; do dpkg -x "$d" root; done', check=True)
     binary = pathlib.Path(f'{XVFB_ROOT}/usr/bin/Xvfb').read_bytes()
@@ -281,7 +286,7 @@ def install_dependencies():
     patched.chmod(0o755)
     os.makedirs(FONT_DIR, exist_ok=True)
     os.makedirs(f'{HOME}/lt-deps/fontdeb', exist_ok=True)
-    run_in_shell('cd ~/lt-deps/fontdeb && apt-get download fonts-liberation fonts-noto-cjk && mkdir -p root && for d in *.deb; do dpkg -x "$d" root; done', check=True, stdout=subprocess.DEVNULL)
+    run_in_shell(f'cd ~/lt-deps/fontdeb && {APT_DOWNLOAD} fonts-liberation fonts-noto-cjk && mkdir -p root && for d in *.deb; do dpkg -x "$d" root; done', check=True, stdout=subprocess.DEVNULL)
     run_in_shell(f'find ~/lt-deps/fontdeb/root \\( -name "LiberationSans-*.ttf" -o -name "NotoSansCJK-Regular.ttc" \\) -exec cp -f {{}} {FONT_DIR}/ \\; && fc-cache -f', check=True)
     print(sorted(os.listdir(FONT_DIR)))
     return 0
@@ -864,12 +869,12 @@ def setup_dzn():
     """dzn(Mesa microsoft-experimental Vulkan)을 sudo 없이 짓는다: 빌드 의존 deb 를 풀고 Mesa 소스를 받아 meson 으로 ~/lt-deps/dzn/install 에 설치한다."""
     os.makedirs(f'{DZN}/deb', exist_ok=True)
     for package in DZN_DEBS:
-        if run_in_shell(f'cd {DZN}/deb && apt-get download {package}', stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
+        if run_in_shell(f'cd {DZN}/deb && {APT_DOWNLOAD} {package}', stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
             print('내려받지 못함:', package)
     run_in_shell(f'cd {DZN}/deb && mkdir -p {DZN}/root && for d in *.deb; do dpkg -x "$d" {DZN}/root; done', check=True)
     source = f'{DZN}/src/mesa-{DZN_MESA_VERSION}'
     if not pathlib.Path(source).is_dir():
-        run_in_shell(f'mkdir -p {DZN}/src && cd {DZN}/src && curl -sSLO https://archive.mesa3d.org/mesa-{DZN_MESA_VERSION}.tar.xz && tar xf mesa-{DZN_MESA_VERSION}.tar.xz', check=True)
+        run_in_shell(f'mkdir -p {DZN}/src && cd {DZN}/src && curl -sSfLO --connect-timeout {DOWNLOAD_STALL_TIMEOUT_SECONDS} --speed-limit 1 --speed-time {DOWNLOAD_STALL_TIMEOUT_SECONDS} https://archive.mesa3d.org/mesa-{DZN_MESA_VERSION}.tar.xz && tar xf mesa-{DZN_MESA_VERSION}.tar.xz', check=True)
     root = f'{DZN}/root/usr'
     env = dict(os.environ, PATH=f'{root}/bin:{PATH_LINUX}', PYTHONPATH=f'{root}/lib/python3/dist-packages',
                PKG_CONFIG_PATH=f'{root}/lib/x86_64-linux-gnu/pkgconfig:{root}/share/pkgconfig', CPATH=f'{root}/include',

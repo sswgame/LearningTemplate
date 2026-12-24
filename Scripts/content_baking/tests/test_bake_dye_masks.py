@@ -13,12 +13,13 @@ import unittest
 import zlib
 from pathlib import Path
 
-import numpy as np
-
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from common.png import read_png  # noqa: E402
 from content_baking.bake_dye_masks import bake_mask, rasterize  # noqa: E402
+
+# numpy 는 common 뒤에 — common 이 `setup --install` 이 깐 패키지 폴더를 sys.path 에 올린다
+import numpy as np  # noqa: E402
 
 
 class BakeDyeMasksTest(unittest.TestCase):

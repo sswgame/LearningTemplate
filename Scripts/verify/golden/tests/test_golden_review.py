@@ -12,14 +12,15 @@ import unittest
 import zlib
 from pathlib import Path
 
-import numpy as np
-
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))   # Scripts
 
 from common.script_command import CommandError  # noqa: E402
 from common.golden_names import GOLDEN_ROOT, make_meta_path, parse_mismatched_goldens, parse_mismatched_shots  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from verify.golden.golden_review import Region, find_expect_image, make_row, read_golden_source, read_ppm, reduce_box, to_golden_path, write_png  # noqa: E402
+
+# numpy 는 common 뒤에 — common 이 `setup --install` 이 깐 패키지 폴더를 sys.path 에 올린다
+import numpy as np  # noqa: E402
 
 GOLDEN = "fixture/golden/dev/automation/p/game.p.view.sky.dx12.ppm"
 GOLDEN_PATH = f"{GOLDEN_ROOT}/dev/automation/p/game.p.view.sky.dx12.ppm"
