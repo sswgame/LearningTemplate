@@ -55,6 +55,7 @@ namespace
     }
 
     constexpr const utf8* kMonsterXML = R"(<MonsterCollectorCatalog>
+  <Friendship><Activity id="levelUp" points="5"/></Friendship>
   <Move id="tackle" name="Tackle" type="Normal" power="40" accuracy="0" pp="2"/>
   <Move id="strike" name="Strike" type="Normal" power="40" accuracy="0" pp="30"/>
   <Move id="ember" name="Ember" type="Fire" category="Special" power="40" accuracy="0" pp="25"/>
@@ -169,7 +170,10 @@ namespace
             sw::MonsterInstance          monster;
             monster._speciesID = speciesID;
             monster._level     = level;
-            monster._nickname  = pSpecies != nullptr ? pSpecies->_name : sw::string{};
+
+            monster._friendship._value = _catalog.getFriendshipRules()._startValue;
+
+            monster._nickname = pSpecies != nullptr ? pSpecies->_name : sw::string{};
             monster._exp       = pSpecies != nullptr ? _catalog.getXPCurve( pSpecies->_expGroup ).computeTotalXP( level ) : 0;
             sw::MonsterInstance::computeStats( _catalog, monster );
             if ( moveA.empty() == false )
@@ -386,6 +390,28 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, GainExp )
 }
 
 /**
+ * @brief [MonsterCollectorRulesTest] 친밀도: 시작값 · 범위 · 레벨업 점수는 카탈로그의 `<Friendship>` 이 정한다
+ */
+SW_TEST_CASE( MonsterCollectorRulesTest, FriendshipRulesFromData )
+{
+    sw::MonsterCollectorCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCollectorCatalog>
+  <Friendship max="100" start="90"><Activity id="levelUp" points="8"/></Friendship>
+  <Move id="tap" name="Tap" type="Normal" power="10" pp="5"/>
+  <Species id="pip" name="Pip" types="Normal" stats="10 10 10 10 10 10"><Learn level="1" move="tap"/></Species>
+</MonsterCollectorCatalog>)",
+                                                   "MonsterCollectorRulesTest" ) );
+    sw::DeterministicRandom32 random{ 1 };
+    sw::MonsterInstance       monster = sw::MonsterInstance::createMonster( catalog, "pip", 2, random );
+    SW_EXPECT_EQUAL( 90, monster._friendship._value );
+    sw::vector<sw::MonsterGrowthEvent> listEvent;
+    SW_EXPECT_EQUAL( 1, sw::MonsterInstance::addXP( catalog, monster, 19, listEvent ) );
+    SW_EXPECT_EQUAL( 98, monster._friendship._value );
+    SW_EXPECT_TRUE( sw::MonsterInstance::addXP( catalog, monster, 100, listEvent ) > 0 );
+    SW_EXPECT_EQUAL( 100, monster._friendship._value ); // 상한
+}
+
+/**
  * @brief [MonsterCollectorRulesTest] 기술 배우기: 빈 슬롯, 찬 슬롯의 교체 번호, 이미 아는 기술 · 모르는 기술 거절, 교체하면 PP 가 찬다
  */
 SW_TEST_CASE_F( MonsterCollectorRulesTest, LearnMove )
@@ -559,10 +585,6 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, InstanceStateRange )
     SW_EXPECT_TRUE( bad( []( sw::MonsterInstance& monster )
     { monster._level = sw::MonsterCollectorCatalog::kMaxLevel + 1; } ) );
     SW_EXPECT_TRUE( bad( []( sw::MonsterInstance& monster )
-    { monster._friendship._value = -1; } ) );
-    SW_EXPECT_TRUE( bad( []( sw::MonsterInstance& monster )
-    { monster._friendship._value = sw::MonsterInstance::kMaxFriendship + 1; } ) );
-    SW_EXPECT_TRUE( bad( []( sw::MonsterInstance& monster )
     { monster._statusTurns = -1; } ) );
     SW_EXPECT_TRUE( bad( []( sw::MonsterInstance& monster )
     { monster._statusTurns = sw::MonsterInstance::kMaxStatusTurns + 1; } ) );
@@ -572,7 +594,12 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, InstanceStateRange )
     { monster._status = static_cast<sw::MonsterStatus>( 9 ); } ) );
 
     SW_EXPECT_TRUE( keeps.isKnownTo( _catalog ) );
-    keeps._natureID = "nope";
+    keeps._friendship._value = -1;
+    SW_EXPECT_FALSE( keeps.isKnownTo( _catalog ) );
+    keeps._friendship._value = 256; // 기본 상한 255
+    SW_EXPECT_FALSE( keeps.isKnownTo( _catalog ) );
+    keeps._friendship._value = 70;
+    keeps._natureID          = "nope";
     SW_EXPECT_FALSE( keeps.isKnownTo( _catalog ) );
     keeps._natureID           = sw::hashed_string{};
     keeps._arrMove[2]._moveID = "nope";

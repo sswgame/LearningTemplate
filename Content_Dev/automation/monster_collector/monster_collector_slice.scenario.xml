@@ -14,6 +14,7 @@
 	<Expect watch="MonsterCollector.Phase" is="Explore"/>
 	<Expect watch="MonsterCollector.PartySize" equals="1"/>
 	<Expect watch="MonsterCollector.LeaderXP" equals="1000"/>
+	<Expect watch="MonsterCollector.LeaderFriendship" equals="90"/> <!-- glade 의 Friendship 시작값 -->
 	<!-- 첫 조우(x 4) — 볼로 잡는다 -->
 	<ActionAxis name="Move" x="1" holdTime="1.2"/>
 	<WaitUntil watch="MonsterCollector.Phase" is="Battle" timeoutFrames="120"/>

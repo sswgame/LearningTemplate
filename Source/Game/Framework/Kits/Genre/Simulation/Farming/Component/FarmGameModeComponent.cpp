@@ -17,6 +17,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmAutoFarmerAIComponent.h"
+#include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmVillageGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
@@ -75,6 +76,7 @@ namespace sw
                 {        FarmButton::Ship,                 "Farm.Ship"},
                 {         FarmButton::Buy,                  "Farm.Buy"},
                 {       FarmButton::Sleep,                "Farm.Sleep"},
+                {        FarmButton::Talk,                 "Farm.Talk"},
                 {      FarmButton::Status, CommonInputActions::kStatus},
             } );
         };
@@ -382,6 +384,13 @@ namespace sw
             (void)buySelectedSeed();
         if ( wasTriggered( FarmButton::Sleep ) )
             finishDay( false );
+        if ( wasTriggered( FarmButton::Talk ) )
+        {
+            // 마을 디렉터는 같은 오브젝트다. 마을이 없는 농장이면 말을 걸 사람도 없다.
+            FarmVillageGameModeComponent* const pVillage = getOwner().getComponent<FarmVillageGameModeComponent>();
+            if ( pVillage != nullptr )
+                (void)pVillage->talkToVillager( _playerPosition ); // 아무도 없으면 아무 일도 없다
+        }
         if ( wasTriggered( FarmButton::Status ) )
             logFarmStatus( true );
     }

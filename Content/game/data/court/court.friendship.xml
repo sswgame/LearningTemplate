@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 법정 데모의 호감도 — 판사 한 명이 세력 하나(court.judge). 선택지의 동작(reputation.add)이 올리고 내린다. -->
+<ReputationCatalog>
+  <Faction id="court.judge" min="0" max="100" start="50">
+    <Tier name="Cold" min="0"/><Tier name="Fair" min="40"/><Tier name="Warm" min="60"/>
+  </Faction>
+</ReputationCatalog>

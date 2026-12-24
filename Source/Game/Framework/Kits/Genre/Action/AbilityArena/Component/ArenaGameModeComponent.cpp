@@ -789,6 +789,10 @@ namespace sw
                 {
                     ++_killCount;
                     getSoundQueue().queueEvent( _enemyFellSound );
+                    // 함께 싸운 웨이브 하나가 함께 지낸 하루다(하루 횟수는 데이터의 `together perDay`). 이 그룹에서는 디렉터만 돌아 바로 쓴다.
+                    PartyComponent* const pParty = findOnPlayerState<PartyComponent>();
+                    if ( pParty != nullptr )
+                        pParty->shareDay( static_cast<int32>( _wave ) );
                 }
             }
             if ( unit._death.has_value() )

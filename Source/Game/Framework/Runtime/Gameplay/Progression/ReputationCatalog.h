@@ -26,6 +26,7 @@
 namespace sw
 {
     class Archive;
+    class ScheduleSimulation;
     class ValidationContext;
     class XMLNode;
 } // namespace sw
@@ -156,6 +157,8 @@ namespace sw
          */
         optional<int32> getTierIndex( const hashed_string& factionID ) const;
         void            pollEvents( vector<ReputationEvent>& outListEvent );
+        /** @brief id 가 NPC id 와 같은 세력의 단계 번호를 그 NPC 의 일정 호감도(`minAffinity`)에 넣습니다. 세력이 없는 NPC 의 호감도는 그대로 둡니다. */
+        void writeScheduleAffinity( ScheduleSimulation& schedule ) const;
         /**
          * @brief 세력마다 id 와 값을 처음 만난 순서로 씁니다(리플렉션 상태 칸).
          *        `writeState` 가 쓴 바이트로 모두 복원합니다. 알림은 없습니다. 세력 id 가 비어 있으면 false 를 반환하고 상태는 바뀌지 않습니다.

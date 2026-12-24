@@ -24,6 +24,7 @@
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeFqn.h"
@@ -182,8 +183,12 @@ namespace sw
 
     GameplayContext DialogueRunnerComponent::makeWorld( uint32 nodeID ) const
     {
-        GameplayContext world  = _world;
-        GameFlags*      pFlags = findFlags();
+        GameplayContext          world    = _world;
+        GameObjectManager* const pManager = findMutableManager();
+        GameObject* const        pPlayer  = pManager != nullptr && _listener.isValid() ? pManager->resolveGameObject( _listener ) : nullptr;
+        if ( pPlayer != nullptr )
+            PlayerConditions::fillForActions( *pPlayer, pManager, world );
+        GameFlags* pFlags = findFlags(); // 러너에 준 플래그(`setFlags`)가 플레이어 문맥의 것을 덮는다
         world.set<GameFlagsSlot>( pFlags );
         world.set<GameFlagsWriteSlot>( pFlags );
         world.setSeed( GameConditions::makeSeed( static_cast<int32>( _transitionSerial ), static_cast<int32>( nodeID ) ) );

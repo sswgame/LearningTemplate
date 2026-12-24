@@ -59,7 +59,10 @@ namespace sw
         GameObject* pOwner = getOwnerObject().isValid() ? pManager->resolveGameObject( getOwnerObject() ) : nullptr;
         if ( pOwner == nullptr )
             return;
-        keepBuff( *pDef, *pOwner );
+        keepEffect( pDef->_buffEffect.key(), *pOwner );
+        // 협동 기술은 조건(호감 단계)이 참인 동안만 다시 건다 — 거짓이 되거나 몸이 걷히면 효과의 지속 시간 뒤에 거둬진다.
+        if ( pParty->isCoopReady( _memberID ) )
+            keepEffect( pDef->_coopEffect.key(), *pOwner );
         const SceneComponent* pPawnRoot  = pawn.findOwnerScene();
         const SceneComponent* pOwnerRoot = pOwner->getPrimarySceneComponent();
         const bool            bHasRoots  = pPawnRoot != nullptr && pOwnerRoot != nullptr;
@@ -89,15 +92,15 @@ namespace sw
         }
     }
 
-    void CompanionAIControllerComponent::keepBuff( const PartyMemberDef& def, GameObject& owner )
+    void CompanionAIControllerComponent::keepEffect( const hashed_string& effectID, GameObject& owner )
     {
-        if ( def._buffEffect.empty() )
+        if ( effectID.empty() )
             return;
         AbilitySystemComponent* pAbility = owner.getComponent<AbilitySystemComponent>();
         const AbilityCatalog*   pCatalog = pAbility != nullptr ? pAbility->findCatalog() : nullptr;
-        if ( pCatalog == nullptr || pAbility->countEffectStacks( def._buffEffect.key() ) > 0 )
+        if ( pCatalog == nullptr || pAbility->countEffectStacks( effectID ) > 0 )
             return;
-        const shared_ptr<const AbilityEffectDef> pEffect = pCatalog->findEffect( def._buffEffect.key() );
+        const shared_ptr<const AbilityEffectDef> pEffect = pCatalog->findEffect( effectID );
         if ( pEffect != nullptr )
             (void)pAbility->applyGameplayEffectSpecToSelf( pAbility->makeOutgoingSpec( pEffect ) ); // 주인 태그에 막히면 안 걸리는 것이 규칙이다
     }

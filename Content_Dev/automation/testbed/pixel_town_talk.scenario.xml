@@ -60,6 +60,13 @@
 	<Tap slot="Key.Space" hold="1"/>
 	<WaitUntil watch="Overworld.Talking" equals="0" timeoutFrames="30"/>
 	<Expect watch="Overworld.FinishedTalks" equals="1"/>
+	<!-- 끝까지 들은 대화가 촌장의 호감을 올려(Friend 단계) 다음 말은 친근한 한 줄이다. -->
+	<Expect watch="Reputation.Value" target="npc.elder" equals="10"/>
+	<Tap slot="Key.Space" hold="1"/>
+	<WaitUntil watch="Overworld.ShownLines" equals="3" timeoutFrames="30"/>
+	<Tap slot="Key.Space" hold="1"/>
+	<WaitUntil watch="Overworld.Talking" equals="0" timeoutFrames="30"/>
+	<Expect watch="Overworld.FinishedTalks" equals="2"/>
 	<!-- 대화가 끝나면 다시 걷는다 — 대화를 닫은 직후의 상호작용 동안은 걷기 입력을 받지 않으니, 닿을 때까지 누르고 있다. -->
 	<Press slot="Key.D"/>
 	<WaitUntil watch="Overworld.HeroTileX" equals="13" timeoutFrames="30"/>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  허브 농장 마을 사람 호감도 — 세력 id 는 일정의 NPC id 다(ai/harvest_valley/villagers.schedules.xml). 단계 번호가 일정의 minAffinity 로 들어간다.
+  말 걸기(Farm.Talk)는 하루 한 번만 오르고(15 지만 하루 상한 12 에서 잘린다), 말을 걸지 않은 날에는 1 씩 식는다.
+-->
+<ReputationCatalog>
+  <Faction id="pierre" min="0" max="100" start="0" decay="1" idleOnly="true" dailyCap="12">
+    <Tier name="Stranger" min="0"/><Tier name="Friend" min="10"/>
+    <Activity id="talk" points="15" perDay="1"/>
+  </Faction>
+  <Faction id="harvey" min="0" max="100" start="0" decay="1" idleOnly="true" dailyCap="12">
+    <Tier name="Stranger" min="0"/><Tier name="Friend" min="10"/>
+    <Activity id="talk" points="15" perDay="1"/>
+  </Faction>
+  <Faction id="linus" min="0" max="100" start="0" decay="1" idleOnly="true" dailyCap="12">
+    <Tier name="Stranger" min="0"/><Tier name="Friend" min="10"/>
+    <Activity id="talk" points="15" perDay="1"/>
+  </Faction>
+</ReputationCatalog>

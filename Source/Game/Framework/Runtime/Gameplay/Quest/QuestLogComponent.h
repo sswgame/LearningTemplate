@@ -25,17 +25,9 @@ namespace sw
     class GameObjectManager;
     class QuestCatalog;
     class ReputationComponent;
-    class ReputationState;
     struct AbilityOwnerDiedEvent;
     struct GimmickCueEvent;
     struct InteractionCompletedEvent;
-
-    /** @brief 동작(`reputation.add`)이 쓰는 그 플레이어의 평판입니다. 일지 컴포넌트가 형제 `ReputationComponent` 로 채운다. */
-    struct ReputationSlot
-    {
-        using Type                      = ReputationState;
-        static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "REPW" );
-    };
 
     /**
      * @class QuestLogComponent
