@@ -8,14 +8,11 @@ namespace sw
 {
     float32 DrawBannerDef::computeChance( const hashed_string& id ) const
     {
-        int32 total = 0;
-        int32 match = 0;
-        for ( const DrawEntryDef& entry : _listEntry )
-        {
-            total += entry._weight;
-            match += entry._id == id ? entry._weight : 0;
-        }
-        return total > 0 ? static_cast<float32>( match ) / static_cast<float32>( total ) : 0.0f;
+        return DeterministicRandom32::computeWeightedChance(
+            _listEntry, []( const DrawEntryDef& entry )
+        { return entry._weight; },
+            [&id]( const DrawEntryDef& entry )
+        { return entry._id == id; } );
     }
 
     optional<hashed_string> DrawHistory::draw( const DrawBannerDef& banner )

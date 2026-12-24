@@ -100,6 +100,19 @@ namespace sw
             }
             return true;
         }
+        /** @brief 길이가 1..@p maxSize 이고 모든 글자가 @p isAllowed 이면 true 입니다. 바깥에서 온 id · 토큰의 모양 검사입니다. */
+        template <typename TIsAllowed>
+        [[nodiscard]] static constexpr bool isBoundedText( string_view text, size_t maxSize, TIsAllowed isAllowed ) noexcept
+        {
+            if ( text.empty() || text.size() > maxSize )
+                return false;
+            for ( const utf8 character : text )
+            {
+                if ( isAllowed( character ) == false )
+                    return false;
+            }
+            return true;
+        }
         /** @brief 공백 · 탭 · 줄 바꿈(`\r` · `\n`)인지입니다. JSON · XML 이 공백으로 보는 네 글자다(`\f` · `\v` 는 넣지 않는다). */
         template <typename CharT>
         [[nodiscard]] static constexpr bool isSpace( const CharT ch ) noexcept

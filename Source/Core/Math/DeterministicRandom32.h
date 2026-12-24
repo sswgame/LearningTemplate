@@ -131,6 +131,18 @@ namespace sw
             return total;
         }
 
+        /** @brief 가중치 합에서 @p isMatch 인 원소의 몫(0~1)입니다. 음수는 0 으로 치고 합이 0 이하이면 0 입니다. */
+        template <typename TList, typename TGetWeight, typename TIsMatch>
+        [[nodiscard]] static float32 computeWeightedChance( const TList& list, TGetWeight&& getWeight, TIsMatch&& isMatch )
+        {
+            const auto total = sumWeights( list, getWeight );
+            if ( total <= 0 )
+                return 0.0f;
+            const auto match = sumWeights( list, [&getWeight, &isMatch]( const auto& element )
+            { return isMatch( element ) ? getWeight( element ) : 0; } );
+            return static_cast<float32>( match ) / static_cast<float32>( total );
+        }
+
         /**
          * @brief 누적 가중치 구간이 @p roll 을 담는 원소를 찾습니다. 음수 · 0 가중치는 구간이 없습니다.
          * @details @p roll 이 [0, 합) 이면 그 원소이고, 합 이상이면 비어 있다. 난수 대신 값을 받는 쪽(실험 버킷 해시)이 부른다.
