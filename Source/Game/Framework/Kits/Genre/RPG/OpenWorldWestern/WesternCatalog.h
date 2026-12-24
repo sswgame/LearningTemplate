@@ -254,8 +254,6 @@ namespace sw
         PROPERTY( Name = "exhaustRatio", Required, Min = 0.0, Max = 1.0 )
         float32 _exhaustRatio{ 0.0f }; ///< 바닥난 스태미나가 이 비율까지 차야 다시 달린다
 
-        /** @brief @p value 를 코어 범위 0..`WesternSurvival::kCoreMax` 로 자릅니다. 플레이어와 말이 함께 쓴다. */
-        static float32 clampCore( float32 value );
         /** @brief 코어 @p core 일 때의 게이지 회복 배율입니다(0 이면 `_minRegenScale`, 가득이면 1). 플레이어와 말이 함께 쓴다. */
         float32 computeRegenScale( float32 core ) const;
     };

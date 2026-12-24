@@ -14,6 +14,8 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Character/Combat/Health/RegenGauge.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/BondRules.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -116,9 +118,12 @@ namespace sw
         /** @brief 지금 유대 단계를 반환합니다(카탈로그의 `level`). */
         int32 getBondLevel() const;
         /** @brief 모은 유대 경험치를 반환합니다(정수 경험치에 아직 1이 안 된 소수를 더한 값). */
-        float32           getBondExperience() const { return static_cast<float32>( _bond._value ) + _bondXPCarry; }
-        bool              hasAbility( const hashed_string& abilityID ) const;
-        float32           getFear() const { return _fear; }
+        float32 getBondExperience() const { return static_cast<float32>( _bond._value ) + _bondXPCarry; }
+        bool    hasAbility( const hashed_string& abilityID ) const;
+        float32 getFear() const { return _fear; }
+        /** @brief 체력 · 스태미나 코어(0..`kCoreMax`)입니다. 게이지 회복 배율을 정하고 게임 시간으로 줍니다. */
+        float32           getHealthCore() const;
+        float32           getStaminaCore() const;
         const RegenGauge& getStamina() const { return _stamina; }
         void              pollEvents( vector<WesternHorseEvent>& outListEvent );
         /**
@@ -128,7 +133,7 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        WesternHorse( const WesternCatalog& catalog, const ItemCatalog& items, const WesternHorseDef& def, const RegenGauge& health, const RegenGauge& stamina, uint32 seed );
+        WesternHorse( const WesternCatalog& catalog, const ItemCatalog& items, const WesternHorseDef& def, NeedCatalog coreNeeds, const RegenGauge& health, const RegenGauge& stamina, uint32 seed );
 
         void    applyBondLevel( int32 level );
         float32 computeFearResist() const;
@@ -147,11 +152,10 @@ namespace sw
         const WesternCatalog* _pCatalog;
         const ItemCatalog*    _pItemCatalog; ///< 먹이 조각
         PROPERTY( Transient )
-        const WesternHorseDef* _pDef; ///< 개발 구성의 칸은 테스트가 읽는다
-        PROPERTY( RuntimeState, Min = 0, Max = WesternHorse::kCoreMax )
-        float32 _healthCore{ kCoreMax };
-        PROPERTY( RuntimeState, Min = 0, Max = WesternHorse::kCoreMax )
-        float32 _staminaCore{ kCoreMax };
+        const WesternHorseDef* _pDef;      ///< 개발 구성의 칸은 테스트가 읽는다
+        NeedCatalog            _coreNeeds; ///< 코어 둘의 수치 표(품종의 감소 속도로 만든다)
+        PROPERTY( RuntimeState )
+        NeedSet _needs{}; ///< 코어 값
         PROPERTY( RuntimeState )
         BondValue _bond{}; ///< 값은 누적 유대 경험치다. 레벨은 `WesternCatalog::getBondCurve` 의 역이고 레벨 L 은 카탈로그 단계의 L − 1 번째다
         PROPERTY( RuntimeState, Min = 0 )

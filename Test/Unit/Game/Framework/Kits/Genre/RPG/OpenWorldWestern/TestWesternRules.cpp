@@ -122,13 +122,11 @@ namespace
     /** @brief 말의 비공개 규칙 상태를 리플렉션 칸으로 읽습니다(테스트만 부르는 getter 를 두지 않는다). */
     struct WesternHorseTestAccess
     {
-        static constexpr const utf8* kHealthCoreField  = "_healthCore";
-        static constexpr const utf8* kStaminaCoreField = "_staminaCore";
         static constexpr const utf8* kHealthField      = "_health";
         static constexpr const utf8* kDefField         = "_pDef";
 
-        static float32                    getHealthCore( const sw::WesternHorse& horse ) { return sw::test::ReflectedFieldRead::read<float32>( horse, kHealthCoreField ); }
-        static float32                    getStaminaCore( const sw::WesternHorse& horse ) { return sw::test::ReflectedFieldRead::read<float32>( horse, kStaminaCoreField ); }
+        static float32 getHealthCore( const sw::WesternHorse& horse ) { return horse.getHealthCore(); }
+        static float32 getStaminaCore( const sw::WesternHorse& horse ) { return horse.getStaminaCore(); }
         static const sw::RegenGauge&      getHealth( const sw::WesternHorse& horse ) { return sw::test::ReflectedFieldRead::readReference<sw::RegenGauge>( horse, kHealthField ); }
         static const sw::WesternHorseDef& getDef( const sw::WesternHorse& horse ) { return *sw::test::ReflectedFieldRead::readReference<const sw::WesternHorseDef*>( horse, kDefField ); }
     };
@@ -250,8 +248,9 @@ namespace
             sw::WesternHorse          reflected = requireHorse( _catalog, _items, "steady", 7 );
             sw::test::ReflectedFieldRead::edit<sw::DeterministicRandom32>( reflected, "_random" ).setSeed( 7 );
             sw::test::ReflectedFieldRead::edit<sw::vector<sw::hashed_string>>( reflected, "_listAbility" ) = listAbility;
-            sw::test::ReflectedFieldRead::edit<float32>( reflected, "_healthCore" )                        = healthCore;
-            sw::test::ReflectedFieldRead::edit<float32>( reflected, "_staminaCore" )                       = staminaCore;
+            sw::NeedSet& needs         = sw::test::ReflectedFieldRead::edit<sw::NeedSet>( reflected, "_needs" );
+            needs._listValue[0]._value = healthCore;
+            needs._listValue[1]._value = staminaCore;
             sw::test::ReflectedFieldRead::edit<float32>( reflected, "_hoursSinceBrush" )                   = hoursSinceBrush;
             sw::BondValue bond;
             bond._value                                                                      = static_cast<int32>( _catalog.getBondCurve().computeTotalXP( bondLevel ) );

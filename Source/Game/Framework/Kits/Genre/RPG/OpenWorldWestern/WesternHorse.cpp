@@ -10,25 +10,70 @@
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternSurvival.h"
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {
+    namespace
+    {
+        struct WesternHorseInternal
+        {
+            static const hashed_string& getHealthName()
+            {
+                static const hashed_string s_name( "health" );
+                return s_name;
+            }
+
+            static const hashed_string& getStaminaName()
+            {
+                static const hashed_string s_name( "stamina" );
+                return s_name;
+            }
+
+            /** @brief 질주한 걸음에 1 인 환경 값입니다. */
+            static const hashed_string& getGallopName()
+            {
+                static const hashed_string s_name( "gallop" );
+                return s_name;
+            }
+
+            /** @brief 코어 둘은 게임 시간으로 줄고, 질주한 걸음에는 더 줍니다. */
+            [[nodiscard]] static bool buildCoreNeeds( const WesternHorseDef& def, NeedCatalog& outCatalog )
+            {
+                for ( const hashed_string* pName : { &getHealthName(), &getStaminaName() } )
+                {
+                    NeedDef need{};
+                    need._id   = *pName;
+                    need._max  = WesternHorse::kCoreMax;
+                    need._rate = -def._coreDrainPerHour;
+                    NeedStressDef gallop{};
+                    gallop._input = getGallopName();
+                    gallop._rate  = def._gallopCoreDrainPerHour;
+                    need._listStress.push_back( gallop );
+                    if ( outCatalog.addNeed( need ) == false )
+                        return false;
+                }
+                return true;
+            }
+        };
+    } // namespace
+
     // 코어 자르기 · 회복 배율(`WesternSurvivalDef`)을 플레이어와 함께 쓰므로 상한이 같아야 한다.
     static_assert( WesternHorse::kCoreMax == WesternSurvival::kCoreMax, "말과 플레이어의 코어 상한이 다르다" );
 
-    WesternHorse::WesternHorse( const WesternCatalog& catalog, const ItemCatalog& items, const WesternHorseDef& def, const RegenGauge& health, const RegenGauge& stamina, uint32 seed )
+    WesternHorse::WesternHorse( const WesternCatalog& catalog, const ItemCatalog& items, const WesternHorseDef& def, NeedCatalog coreNeeds, const RegenGauge& health, const RegenGauge& stamina, uint32 seed )
         : _eventBuffer{}
         , _pCatalog{ &catalog }
         , _pItemCatalog{ &items }
         , _pDef{ &def }
+        , _coreNeeds{ std::move( coreNeeds ) }
         , _hoursSinceBrush{ catalog.getBondExperience()._brushCooldownHours }
         , _health{ health }
         , _stamina{ stamina }
     {
+        _needs.reset( _coreNeeds );
         _random.setSeed( seed );
         applyBondLevel( getBondLevel() );
         _eventBuffer.clear(); // 첫 단계는 알리지 않는다
@@ -53,7 +98,10 @@ namespace sw
         RegenGauge stamina;
         if ( health.initialize( healthSettings ) == false || stamina.initialize( staminaSettings ) == false )
             return nullopt; // 게이지 설정이 거절된 말은 서지 않는다
-        return WesternHorse{ catalog, items, *pDef, health, stamina, seed };
+        NeedCatalog coreNeeds;
+        if ( WesternHorseInternal::buildCoreNeeds( *pDef, coreNeeds ) == false )
+            return nullopt;
+        return WesternHorse{ catalog, items, *pDef, std::move( coreNeeds ), health, stamina, seed };
     }
 
     void WesternHorse::update( GameSeconds frameTime, float32 gameHours )
@@ -61,8 +109,8 @@ namespace sw
         const float32 deltaTime = frameTime.count();
         if ( deltaTime > 0.0f )
         {
-            _health.setRegenScale( _pCatalog->getSurvival().computeRegenScale( _healthCore ) );
-            _stamina.setRegenScale( _pCatalog->getSurvival().computeRegenScale( _staminaCore ) );
+            _health.setRegenScale( _pCatalog->getSurvival().computeRegenScale( getHealthCore() ) );
+            _stamina.setRegenScale( _pCatalog->getSurvival().computeRegenScale( getStaminaCore() ) );
             _health.update( frameTime );
             _stamina.update( frameTime );
             _fear = MathUtil::max( 0.0f, _fear - _pDef->_fearDecayPerSecond * deltaTime );
@@ -71,9 +119,9 @@ namespace sw
         }
         if ( gameHours > 0.0f )
         {
-            const float32 drain = ( _pDef->_coreDrainPerHour + ( _bGalloping != SW_FALSE ? _pDef->_gallopCoreDrainPerHour : 0.0f ) ) * gameHours;
-            DepletingValue::take( _healthCore, drain );
-            DepletingValue::take( _staminaCore, drain );
+            NeedEnvironment environment{};
+            environment.set( WesternHorseInternal::getGallopName(), _bGalloping != SW_FALSE ? 1.0f : 0.0f );
+            _needs.advance( _coreNeeds, gameHours, environment );
             _hoursSinceBrush += gameHours;
         }
         _bGalloping = SW_FALSE;
@@ -108,8 +156,8 @@ namespace sw
         const WesternFoodFragment* pFood = _pItemCatalog->findFragment<WesternFoodFragment>( foodID );
         if ( pFood == nullptr )
             return false;
-        _healthCore  = WesternSurvivalDef::clampCore( _healthCore + pFood->_healthCore );
-        _staminaCore = WesternSurvivalDef::clampCore( _staminaCore + pFood->_staminaCore );
+        (void)_needs.change( _coreNeeds, WesternHorseInternal::getHealthName(), pFood->_healthCore ); // 바뀐 양은 쓰지 않는다
+        (void)_needs.change( _coreNeeds, WesternHorseInternal::getStaminaName(), pFood->_staminaCore );
         _health.restore( pFood->_health );
         _stamina.restore( pFood->_stamina );
         addBondXP( pFood->_bond > 0.0f ? pFood->_bond : _pCatalog->getBondExperience()._feed );
@@ -162,8 +210,8 @@ namespace sw
         const WesternFoodFragment* pFood = _pItemCatalog->findFragment<WesternFoodFragment>( foodID );
         if ( pFood == nullptr )
             return false;
-        const bool bHealthCore  = pFood->_healthCore > 0.0f && _healthCore + pFood->_healthCore <= kCoreMax;
-        const bool bStaminaCore = pFood->_staminaCore > 0.0f && _staminaCore + pFood->_staminaCore <= kCoreMax;
+        const bool bHealthCore  = pFood->_healthCore > 0.0f && getHealthCore() + pFood->_healthCore <= kCoreMax;
+        const bool bStaminaCore = pFood->_staminaCore > 0.0f && getStaminaCore() + pFood->_staminaCore <= kCoreMax;
         const bool bHealth      = pFood->_health > 0.0f && _health.getValue() + pFood->_health <= _health.getMax();
         const bool bStamina     = pFood->_stamina > 0.0f && _stamina.getValue() + pFood->_stamina <= _stamina.getMax();
         return bHealthCore || bStaminaCore || bHealth || bStamina;
@@ -240,6 +288,16 @@ namespace sw
         return VectorUtil::contains( _listAbility, abilityID );
     }
 
+    float32 WesternHorse::getHealthCore() const
+    {
+        return _needs.getValue( WesternHorseInternal::getHealthName() );
+    }
+
+    float32 WesternHorse::getStaminaCore() const
+    {
+        return _needs.getValue( WesternHorseInternal::getStaminaName() );
+    }
+
     void WesternHorse::pollEvents( vector<WesternHorseEvent>& outListEvent )
     {
         _eventBuffer.moveAllTo( outListEvent );
@@ -266,6 +324,7 @@ namespace sw
         const bool bBondInRange = 0 <= _bond._value && _bond._value <= computeMaxBondXP();
         io.check( _bondXPCarry < 1.0f && bBondInRange );
         io.check( hasUnlockedAbilities() );
+        io.check( _needs.isMatching( _coreNeeds ) );
         _eventBuffer.clear();
     }
 
