@@ -687,7 +687,7 @@
 					                          _spawnTable="guid:12cb4974b26306129fddf631e4704b55"
 					                          _pacingSeed="1"
 					                          _effectPoolSize="32"
-					                          _tracerPoolSize="24"
+					                          _tracerPoolSize="96"
 					                          _matchDownLimit="3"
 					                          _enemyDownSound="ShooterEnemyDown"
 					                          _bAutoPlay="false">
@@ -1789,6 +1789,14 @@
 					<KillcamComponent _localID="10692615545484929260" _componentName="KillcamComponent" _bActive="true" _shotCapacity="8">
 						<_settings _bulletSpeed="12" _followDistance="1.2" _followHeight="0.25" _hitHold="0.6" _closeUpDistance="2" _max="4" />
 					</KillcamComponent>
+					<!-- X선 킬캠: 명중에서 멈춘 동안 뼈대와 장기를 보인다(잔혹 표현을 끄면 끔). -->
+					<ShooterXrayComponent _localID="7013000000000000530" _componentName="ShooterXrayComponent" _bActive="true" _gameMode="51">
+						<_listOrgan>
+							<ShooterXrayOrgan _zone="Head" _radius="0.08" _color="5,1.2,2,1" />
+							<ShooterXrayOrgan _zone="Torso" _radius="0.14" _color="6,0.3,0.3,1" />
+							<ShooterXrayOrgan _zone="Pelvis" _radius="0.1" _color="4,2,0.4,1" />
+						</_listOrgan>
+					</ShooterXrayComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>

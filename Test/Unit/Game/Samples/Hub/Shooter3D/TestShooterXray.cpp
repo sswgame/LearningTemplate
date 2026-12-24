@@ -1,0 +1,41 @@
+#include "pch.h"
+
+#include "Game/Framework/Runtime/Character/Combat/Killcam/KillcamShot.h"
+#include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
+#include "Game/Samples/Hub/Shooter3D/ShooterXrayComponent.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+SW_TEST_FILE_BEGIN( TestShooterXray )
+
+using namespace sw;
+
+/** @brief [ShooterXrayTest] 조준경으로 먼 거리를 맞힌 혼자 하는 처치만 바로 다시 보입니다 */
+SW_TEST_CASE( ShooterXrayTest, OnlyAimedLongSoloKillsReplayAtOnce )
+{
+    SW_EXPECT_TRUE( ShooterPlayerComponent::isKillcamWorthy( true, 1.0f, 20.0f, 12.0f ) );
+    SW_EXPECT_FALSE( ShooterPlayerComponent::isKillcamWorthy( false, 1.0f, 20.0f, 12.0f ) ); // 네트 · 자동 플레이
+    SW_EXPECT_FALSE( ShooterPlayerComponent::isKillcamWorthy( true, 0.0f, 20.0f, 12.0f ) );  // 지향 사격
+    SW_EXPECT_FALSE( ShooterPlayerComponent::isKillcamWorthy( true, 1.0f, 5.0f, 12.0f ) );   // 가까운 난전
+}
+
+/** @brief [ShooterXrayTest] 탄이 지난 자리 가까운 뼈만 부서지고, 기록한 뼈대는 월드 원점과 함께 옮겨진다 */
+SW_TEST_CASE( ShooterXrayTest, BonesNearTheHitBreakAndFollowTheOrigin )
+{
+    const float3 hit{ 0.0f, 1.5f, 10.0f };
+    SW_EXPECT_TRUE( ShooterXrayComponent::isBroken( hit, float3{ 0.0f, 1.0f, 10.0f }, float3{ 0.0f, 2.0f, 10.0f }, 0.1f ) );
+    SW_EXPECT_FALSE( ShooterXrayComponent::isBroken( hit, float3{ 0.5f, 1.0f, 10.0f }, float3{ 0.5f, 2.0f, 10.0f }, 0.1f ) );
+
+    KillcamShot shot;
+    shot.begin( float3{}, float3{ 0.0f, 0.0f, 1.0f }, 0.0 );
+    KillcamHit killcamHit;
+    killcamHit._position        = hit;
+    killcamHit._distance        = 10.0f;
+    killcamHit._listBoneSegment = { float3{ 0.0f, 1.0f, 10.0f }, float3{ 0.0f, 2.0f, 10.0f } };
+    SW_REQUIRE_TRUE( shot.addHit( killcamHit ) );
+    shot.applyWorldOffset( float3{ 100.0f, 0.0f, 0.0f } );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, shot.getHits()[0]._listBoneSegment.size() );
+    SW_EXPECT_NEAR( 100.0f, shot.getHits()[0]._listBoneSegment[1]._x, 1e-5f );
+}
+
+SW_TEST_FILE_END()

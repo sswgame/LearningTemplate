@@ -45,6 +45,7 @@ namespace sw
     struct AbsolutePosition;
     class FirstPersonCameraComponent;
     class GameObjectManager;
+    class KillcamShot;
     class PawnComponent;
     class ShooterBodyMovementComponent;
     class ShooterGameModeComponent;
@@ -115,6 +116,14 @@ namespace sw
          * @details 혼자 하는 몸은 보이는 몸의 눈 소켓(@p bodyEyeHeight — 조립 전이면 0)에 다리 올림을 더한 값입니다.
          */
         [[nodiscard]] static float32 chooseEyeHeight( float32 settingHeight, float32 bodyEyeHeight, float32 bodyLegLift, bool bNetDriven );
+        /**
+         * @brief 방금 쓰러뜨린 발을 바로 X선 킬캠으로 보일지 고릅니다(스나이퍼 엘리트). 이 화면의 사람이 혼자 하는 판에서 조준경으로 먼 거리를 맞힌 처치만입니다.
+         * @details 가까운 난전의 처치마다 카메라를 뺏지 않고, 자동 플레이 · 네트 판은 멈추지 않는다.
+         */
+        [[nodiscard]] static bool isKillcamWorthy( bool bLocalSolo, float32 adsBlend, float32 distance, float32 minDistance )
+        {
+            return bLocalSolo && adsBlend >= 0.5f && distance >= minDistance;
+        }
 
         explicit ShooterPlayerComponent( GameObject& owner );
         ~ShooterPlayerComponent() override;
@@ -369,6 +378,8 @@ namespace sw
          * @details 질의 거리는 막는 상자까지라 엄폐물 뒤의 적은 맞지 않는다. 피해 배율은 맞은 바디의 히트 존(머리 ×2 등)이 정한다(`CharacterRayHit::makeHitInfo`).
          */
         void resolveShots( GameObjectManager& manager );
+        /** @brief 판정이 끝난 발 @p record 를 킬캠에 남기고, 볼 만한 처치면 바로 재생합니다(`isKillcamWorthy`, 게임 스레드). */
+        void recordKillcamShot( GameObjectManager& manager, const KillcamShot& record );
         /** @brief 다른 플레이어 @p inoutVictim 을 때립니다(서버, 틱 뒤 · 게임 스레드). 쓰러뜨렸으면 처치로 셉니다. 산 사람을 때렸으면 true 입니다. */
         bool strikePlayer( ShooterPlayerComponent& inoutVictim, float32 damage );
         /** @brief 근접 창의 이번 프레임 칼날을 쓸어 맞힙니다(틱 뒤 · 게임 스레드). 클라이언트는 맞음을 서버에 주장합니다. */
@@ -480,6 +491,8 @@ namespace sw
 
         PROPERTY( Category = "Ballistics", DisplayName = "Wind Influence", Tooltip = "Acceleration of a flying bullet per m/s of scene wind", Min = 0.0 )
         float32 _windInfluence{ 0.4f };
+        PROPERTY( Category = "Ballistics", DisplayName = "Killcam Distance", Tooltip = "An aimed kill at least this far replays at once with the X-ray killcam", Min = 0.0, Units = m )
+        float32 _killcamDistance{ 12.0f };
         PROPERTY( Category = "Cover", DisplayName = "Cover Reach", Tooltip = "Distance from a box face that still snaps to it", Min = 0.0, Units = m )
         float32 _coverReach{ 1.2f };
 
@@ -614,5 +627,7 @@ namespace sw
         uint8 _bInCover : 1; ///< 상자 옆면에 붙었다
         PROPERTY( RuntimeState )
         uint8 _bNoiseHeld : 1; ///< 지난 틱에 총성을 냈다 — 다음 틱에 거둔다
+        PROPERTY( Transient )
+        uint8 _bKillcamTriggered : 1; ///< 처치가 저절로 켠 킬캠이 있다 — 맞으면 거둔다
     };
 } // namespace sw

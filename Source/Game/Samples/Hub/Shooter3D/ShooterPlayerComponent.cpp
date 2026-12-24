@@ -30,6 +30,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 #include "Engine/World/Physics/PhysicsFieldSample.h"
 #include "Engine/World/Physics/PhysicsSettings.h"
@@ -334,6 +335,7 @@ namespace sw
         , _bFlashlight{ SW_FALSE }
         , _bInCover{ SW_FALSE }
         , _bNoiseHeld{ SW_FALSE }
+        , _bKillcamTriggered{ SW_FALSE }
     {
     }
 
@@ -654,6 +656,14 @@ namespace sw
         if ( result._bIgnored == SW_TRUE )
             return;
         ++_hitReactionCount;
+        if ( _bKillcamTriggered == SW_TRUE && pManager != nullptr )
+        {
+            // 맞는 중에는 처치 연출을 보지 않는다(스나이퍼 엘리트는 세상을 멈춘다 — 여기는 멈추지 않으므로 카메라를 돌려준다).
+            KillcamComponent* pKillcam = KillcamComponent::findInScene( *pManager );
+            if ( pKillcam != nullptr )
+                pKillcam->skip();
+            _bKillcamTriggered = SW_FALSE;
+        }
         // 렌즈에 피 — 화면 값 · 시간은 씬의 `Screen Reaction` 데이터가 정한다.
         TagPostProcessComponent* const pHurtScreen = getOwner().getComponent<TagPostProcessComponent>();
         if ( pHurtScreen != nullptr )
@@ -1152,6 +1162,22 @@ namespace sw
                 ++_hitCount;
                 showEnemyHit();
                 raiseMarker( pEnemy->isDead() ? kMarkerKill : ( hit._damageMultiplier > 1.0f ? kMarkerHead : kMarkerHit ) );
+                if ( pEnemy->isDead() )
+                {
+                    // 날아간 탄의 처치 — 곧은 탄도선으로 기록한다(낙차는 연출에 싣지 않는다).
+                    KillcamHit killcamHit;
+                    killcamHit._position = event._hit._position;
+                    killcamHit._target   = rayHit._pObject->getHandle();
+                    killcamHit._zone     = hit._zone;
+                    killcamHit._distance = projectile._travelled;
+                    killcamHit._bKilled  = SW_TRUE;
+                    killcamHit.captureSkeleton( *rayHit._pObject );
+                    KillcamShot record;
+                    record.begin( event._hit._position - direction * projectile._travelled, direction, static_cast<float64>( _shotCount ) );
+                    (void)record.addHit( killcamHit );
+                    record.finish( event._hit._position );
+                    recordKillcamShot( manager, record );
+                }
             }
             // 걸음마다 날아간 선분이 연막에 구멍을 내고 근처 적을 제압한다
             for ( const ProjectileState& projectile : _bullets.getProjectiles() )
@@ -1435,7 +1461,6 @@ namespace sw
         ShooterNetPawnComponent* pNetPawn   = findNetPawn( manager );
         const bool               bRewound   = pNetPawn != nullptr && pNetPawn->isServer();
         const bool               bPredicted = pNetPawn != nullptr && pNetPawn->isClient();
-        KillcamComponent*        pKillcam   = KillcamComponent::findInScene( manager ); // 씬에 킬캠이 없으면 기록하지 않는다
         size_t                   shotHead   = 0;
         while ( shotHead < _listPendingShot.size() )
         {
@@ -1506,9 +1531,14 @@ namespace sw
                         killcamHit._zone    = hit._zone;
                         killcamHit._bKilled = bAlive && pEnemy->isDead() ? SW_TRUE : SW_FALSE;
                         if ( killcamHit._bKilled == SW_TRUE )
+                        {
                             raiseMarker( kMarkerKill );
+                            killcamHit.captureSkeleton( *rayHit._pObject ); // 래그돌이 자세를 바꾸기 전 — X선 연출이 그린다
+                        }
                         else if ( bAlive && hit._damageMultiplier > 1.0f )
+                        {
                             raiseMarker( kMarkerHead );
+                        }
                         // 탄의 맞음 동작은 맞은 적의 태그 문맥으로 부른다(상태 이상 · 표시 같은 탄 고유 반응).
                         const GameObject& enemyObject   = pEnemy->getOwner();
                         const bool        bHasHitAction = pProjectile != nullptr && pProjectile->_listHitAction.empty() == false;
@@ -1531,8 +1561,7 @@ namespace sw
                     ignoreID                      = rayHit._pObject->getObjectID();
                 }
                 record.finish( shot._ray.getPoint( distance ) );
-                if ( pKillcam != nullptr && record.getHits().empty() == false )
-                    pKillcam->recordShot( record );
+                recordKillcamShot( manager, record );
                 const float3 end = shot._ray.getPoint( distance );
                 SmokeHoleSubsystem::addHole( manager, SmokeHole::makeTracer( shot._ray._origin, end ) ); // 탄도가 지난 자리의 연막이 잠시 걷힌다
                 if ( bPredicted == false )
@@ -1583,6 +1612,22 @@ namespace sw
             }
         }
         _listPendingShot.clear();
+    }
+
+    void ShooterPlayerComponent::recordKillcamShot( GameObjectManager& manager, const KillcamShot& record )
+    {
+        KillcamComponent* pKillcam = record.getHits().empty() ? nullptr : KillcamComponent::findInScene( manager ); // 씬에 킬캠이 없으면 기록하지 않는다
+        if ( pKillcam == nullptr )
+            return;
+        pKillcam->recordShot( record );
+        const bool bLocalSolo = findControllerKind() == PawnControllerKind::Player && SceneNetLinkSubsystem::findBoundFor( *this ) == nullptr;
+        for ( const KillcamHit& hit : record.getHits() )
+        {
+            if ( hit._bKilled == SW_FALSE || isKillcamWorthy( bLocalSolo, getAdsBlend(), hit._distance, _killcamDistance ) == false )
+                continue;
+            _bKillcamTriggered = pKillcam->play( record ) ? SW_TRUE : SW_FALSE;
+            return;
+        }
     }
 
     void ShooterPlayerComponent::resolveMelee( GameObjectManager& manager )
