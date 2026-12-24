@@ -2,7 +2,7 @@
 <!--
   생존 시연(maps/survival_demo)의 몸 상태 표다. 시간 단위는 1 초(시연용).
   wound · infection · health 는 가득 찬 것이 멀쩡함이다. wound 와 infection 은 progressOnceHurt 라 한 번 다친 뒤에만 나빠지고, 붕대 · 항생제가 가득 채우면 멈춘다
-  (좀보이드의 상처 · 감염). breath 는 물속(underwater)에서만 줄고 다 떨어지면 익사가 시작된다(INSIDE).
+  (좀보이드의 상처 · 감염).
 -->
 <NeedCatalog>
 	<Need id="health" max="100" rate="1" recoveryDelayUnits="10">
@@ -23,12 +23,6 @@
 			<Modifier name="moveSpeed" value="0.8"/>
 			<Drift need="health" rate="-1"/>
 		</Stage>
-	</Need>
-	<Need id="breath" max="100" rate="25">
-		<Stage id="drowning" from="0" to="0.01">
-			<Drift need="health" rate="-20"/>
-		</Stage>
-		<Stress input="underwater" rate="10"/>
 	</Need>
 
 	<Action id="bitten">
