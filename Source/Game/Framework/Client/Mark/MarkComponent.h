@@ -99,7 +99,7 @@ namespace sw
         MarkBoard _board;
         PROPERTY( Transient )
         vector<GameObjectHandle> _listMarker;
-        PROPERTY( Transient )
+        PROPERTY( RuntimeState )
         uint8                  _bSpotting : 1; ///< 지난번에 쌍안경을 들었다 — 내릴 때 화각을 되돌린다
         [[maybe_unused]] uint8 _reserved  : 7;
     };

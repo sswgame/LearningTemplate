@@ -637,7 +637,7 @@ namespace sw
         uint8 _bInCover : 1; ///< 상자 옆면에 붙었다
         PROPERTY( RuntimeState )
         uint8 _bNoiseHeld : 1; ///< 지난 틱에 총성을 냈다 — 다음 틱에 거둔다
-        PROPERTY( Transient )
+        PROPERTY( RuntimeState )
         uint8 _bKillcamTriggered : 1; ///< 처치가 저절로 켠 킬캠이 있다 — 맞으면 거둔다
     };
 } // namespace sw
