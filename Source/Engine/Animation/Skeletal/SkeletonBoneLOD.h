@@ -68,6 +68,18 @@ namespace sw
         PROPERTY( HandRead )
         vector<SkeletonBoneLODLevel> _levels{};
     };
+
+    /** @brief 본 LOD 파일의 목록 안에 되풀이하는 줄 원소 이름입니다(`<coreBones><bone>` · `<levels><level>`). */
+    REFLECT()
+    struct SW_API SkeletonBoneLODRowShape
+    {
+        REFLECT_BODY();
+
+        PROPERTY( HandRead )
+        vector<SkeletonBoneLODCoreBone> _bone{};
+        PROPERTY( HandRead )
+        vector<SkeletonBoneLODLevel> _level{};
+    };
 } // namespace sw
 
 namespace sw

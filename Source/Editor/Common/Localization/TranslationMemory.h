@@ -34,6 +34,16 @@ namespace sw
         string _text{};
     };
 
+    /** @brief `<entries>` 안에 되풀이하는 줄 원소의 이름입니다. */
+    REFLECT()
+    struct TranslationMemoryEntryListShape
+    {
+        REFLECT_BODY();
+
+        PROPERTY( HandRead )
+        vector<TranslationMemoryEntryShape> _entry{};
+    };
+
     /** @brief 번역 메모리 파일 루트(`<TranslationMemory culture><entries>`)의 모양입니다. 항목 목록은 원문마다 손으로 읽는다. */
     REFLECT()
     struct TranslationMemoryFileShape
@@ -43,7 +53,7 @@ namespace sw
         PROPERTY( Required )
         string _culture{};
         PROPERTY( HandRead )
-        vector<TranslationMemoryEntryShape> _entries{};
+        vector<TranslationMemoryEntryShape> _entries{}; ///< 줄은 `<entry>`(`TranslationMemoryEntryListShape`)다
     };
 
     /** @brief 번역 메모리에서 찾은 것입니다. */

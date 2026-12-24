@@ -1066,20 +1066,30 @@ SW_TEST_CASE( ReflectionContainersTest, FieldNameWinsOverOtherReaderPredicate )
 }
 
 /**
- * @brief [ReflectionContainersTest] 손 XML 형식의 자식 원소는 형식의 칸 이름만 받는다(`XMLFields::hasOnlyFieldChildren`)
- * @details 결함이면 철자가 틀린 자식 원소가 읽히지 않은 채 지나가 그 내용이 조용히 빠진다.
+ * @brief [ReflectionContainersTest] 손 XML 형식의 자식 원소는 자식으로 받는 칸(`HandRead`)의 이름만 받는다(`XMLFields::hasOnlyFieldChildren`)
+ * @details 결함이면 철자가 틀린 자식 원소나 자식으로 적은 속성 칸이 읽히지 않은 채 지나가 그 내용이 조용히 빠진다.
  */
 SW_TEST_CASE( ReflectionContainersTest, FieldChildrenAcceptOnlyDeclaredNames )
 {
     SW_EXPECT_LOG( "Xml.UnknownElement" );
     sw::XMLDocument   document;
     const sw::XMLNode root = document.appendRoot( "Row" );
-    (void)root.appendChild( "layout" );
-    (void)root.appendChild( "count" );
+    const sw::HandReadSubject subject{};
+    SW_EXPECT_FALSE( sw::XMLFields::findFieldChild( root, subject, subject._layout ).isValid() );
+    const sw::XMLNode layout = sw::XMLFields::appendFieldChild( root, subject, subject._layout );
+    SW_EXPECT_TRUE( layout.isNamed( "layout" ) );
+    SW_EXPECT_TRUE( sw::XMLFields::findFieldChild( root, subject, subject._layout ).isValid() );
     sw::ValidationContext context( "Row" );
     SW_EXPECT_TRUE( sw::XMLFields::hasOnlyFieldChildren<sw::HandReadSubject>( root, context ) );
     SW_EXPECT_TRUE( sw::XMLFields::isFieldName<sw::HandReadSubject>( "layout" ) );
     SW_EXPECT_FALSE( sw::XMLFields::isFieldName<sw::HandReadSubject>( "layuot" ) );
+
+    // `count` 는 속성 칸이라 자식 원소로 적으면 아무도 읽지 않는다.
+    const sw::XMLNode attributeAsChild = root.appendChild( "Row" );
+    (void)attributeAsChild.appendChild( "count" );
+    sw::ValidationContext attributeContext( "Row" );
+    SW_EXPECT_FALSE( sw::XMLFields::hasOnlyFieldChildren<sw::HandReadSubject>( attributeAsChild, attributeContext ) );
+    (void)attributeContext.report();
 
     (void)root.appendChild( "layuot" );
     sw::ValidationContext typoContext( "Row" );

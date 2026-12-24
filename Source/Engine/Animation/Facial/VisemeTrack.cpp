@@ -326,27 +326,28 @@ namespace sw
     bool VisemeTrack::loadFromRoot( const XMLNode& root, ValidationContext& context )
     {
         // 판정은 문맥에 적고 트랙을 버리는 자리에서 낸다.
-        const bool bShapeRead = XMLFields::readProperties<VisemeTrackFileShape>( root, context )._bValid;
+        const auto [shape, bShapeRead] = XMLFields::readProperties<VisemeTrackFileShape>( root, context );
         if ( XMLFields::hasOnlyFieldChildren<VisemeTrackFileShape>( root, context ) == false || bShapeRead == false )
             return false;
-        const XMLNode     visemes = root.findChild( "_listViseme" );
-        const XMLNode     frames  = root.findChild( "_listFrame" );
-        optional<float32> frameRate;
-        const bool        bFrameRate               = root.readAttribute( "_frameRate", Requirement::Required, frameRate, context );
-        const bool        bMissingVisemeProperties = bFrameRate == false || visemes.isValid() == false || visemes.findChild().isValid() == false || frames.isValid() == false;
-        if ( bMissingVisemeProperties )
+        const XMLNode visemes        = XMLFields::findFieldChild( root, shape, shape._listViseme );
+        const XMLNode frames         = XMLFields::findFieldChild( root, shape, shape._listFrame );
+        const bool    bMissingViseme = visemes.isValid() == false || visemes.findChild().isValid() == false || frames.isValid() == false;
+        if ( bMissingViseme )
         {
-            context.addError( "LipSync.VisemeTrackNeedsFrameRate", "the viseme track needs _frameRate, _listViseme and _listFrame" );
+            context.addError( "LipSync.VisemeTrackNeedsLists", "the viseme track needs _listViseme (not empty) and _listFrame" );
             return false;
         }
-        if ( *frameRate <= 0.0f )
+        if ( XMLFields::hasOnlyFieldChildren<VisemeTrackFrameListShape>( frames, context ) == false )
+            return false;
+        const float32 frameRate = shape._frameRate; // 람다가 잡는다(바인딩 잡기는 C++20)
+        if ( frameRate <= 0.0f )
         {
             context.addError( "LipSync.VisemeTrackFrameRate", "_frameRate must be positive" );
             return false;
         }
         return StagedRead::into( *this, [&]( VisemeTrack& staged )
         {
-            staged._frameRate = *frameRate;
+            staged._frameRate = frameRate;
             for ( const XMLNode viseme : visemes.children() )
             {
                 staged._listViseme.push_back( hashed_string( string_view{ viseme.getText() } ) );
@@ -374,17 +375,20 @@ namespace sw
 
     string VisemeTrack::toXML() const
     {
-        XMLDocument   document;
-        const XMLNode root = document.appendRoot( "VisemeTrack" );
-        root.setAttribute( "_frameRate", _frameRate );
-        const XMLNode visemes = root.appendChild( "_listViseme" );
+        XMLDocument          document;
+        const XMLNode        root = document.appendRoot( "VisemeTrack" );
+        VisemeTrackFileShape shape;
+        shape._frameRate = _frameRate;
+        XMLFields::writeProperties( root, shape );
+        const XMLNode visemes = XMLFields::appendFieldChild( root, shape, shape._listViseme );
         for ( const hashed_string& name : _listViseme )
         {
             (void)visemes.appendChild( kXMLItemTag, string_view{ name.c_str() } );
         }
-        const XMLNode   frames      = root.appendChild( "_listFrame" );
-        const uint32    visemeCount = getVisemeCount();
-        vector<float32> listFrame( visemeCount );
+        const XMLNode                   frames      = XMLFields::appendFieldChild( root, shape, shape._listFrame );
+        const uint32                    visemeCount = getVisemeCount();
+        vector<float32>                 listFrame( visemeCount );
+        const VisemeTrackFrameListShape rows{};
         for ( uint32 frameIndex = 0; frameIndex < getFrameCount(); ++frameIndex )
         {
             // 소수 셋째 자리로 줄인다. 파일이 짧아지고 비교가 안정된다(가중치 정밀도로는 충분하다).
@@ -393,7 +397,7 @@ namespace sw
                 const float32 weight   = _listWeight[static_cast<size_t>( frameIndex ) * visemeCount + visemeIndex];
                 listFrame[visemeIndex] = MathUtil::round( weight * 1000.0f ) / 1000.0f;
             }
-            (void)frames.appendChild( "Frame", string_view{ XMLReadUtil::makeFloatListText( listFrame.data(), visemeCount ) } );
+            XMLFields::appendFieldChild( frames, rows, rows._listFrame ).setValue( string_view{ XMLReadUtil::makeFloatListText( listFrame.data(), visemeCount ) } );
         }
         return document.saveToString();
     }

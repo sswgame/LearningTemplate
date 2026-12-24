@@ -61,19 +61,18 @@ namespace sw
         _bOk = SW_FALSE;
     }
 
-    XMLNode RigXMLReader::readObject( string_view key, Requirement requirement )
+    XMLNode RigXMLReader::readObject( const string& key, Requirement requirement )
     {
-        _listUsedKey.push_back( string{ key } );
+        _listUsedKey.push_back( key );
         if ( _element.isValid() == false )
             return XMLNode{};
-        const string  keyText{ key };
-        const XMLNode child = _element.findChild( keyText.c_str() );
+        const XMLNode child = _element.findChild( key.c_str() );
         if ( child.isValid() == false && requirement == Requirement::Required )
             failFormat( "missing required key '%#'", key );
         return child;
     }
 
-    bool RigXMLReader::readNameList( string_view key, Requirement requirement, vector<hashed_string>& outListValue )
+    bool RigXMLReader::readNameList( const string& key, vector<hashed_string>& outListValue, Requirement requirement )
     {
         const XMLNode listNode = readObject( key, requirement );
         if ( listNode.isValid() == false )
@@ -99,7 +98,7 @@ namespace sw
         return true;
     }
 
-    RigXMLList RigXMLReader::readArray( string_view key, Requirement requirement )
+    RigXMLList RigXMLReader::readArray( const string& key, Requirement requirement )
     {
         const XMLNode listNode = readObject( key, requirement );
         for ( const XMLNode element : listNode.children() )

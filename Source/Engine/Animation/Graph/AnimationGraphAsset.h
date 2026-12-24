@@ -168,7 +168,7 @@ namespace sw
      * @details XML 형식은 `<pose_node type="BlendPoses" weight="WaveWeight"><inputs><item>Idle</item><item>Wave</item></inputs></pose_node>` 이다.
      *          종류는 포즈 노드 표(`AnimationPoseNodeRegistrySubsystem`)의 이름이고, 입력 수와 종류가 요구하는 칸(`BlendPoses` 의 weight, `Mirror` 의 mirror_axis, `Montage` 의 sections)은
      *          그 종류의 계약이다(`AnimationPoseNodeType::_validate`). 모르는 종류 · 계약 위반은 로드 오류다(기본값으로 채우지 않는다).
-     *          PROPERTY 가 `<pose_node>` 속성의 정본이다. 입력(`<inputs><item>`)과 섹션(`<sections>`)은 자식 원소라 손으로 읽는다.
+     *          PROPERTY 가 `<pose_node>` 속성의 정본이다. 입력(`<inputs><item>`)과 섹션(`<sections>`)은 자식 원소라 `PROPERTY( HandRead )` 칸이고 `AnimationGraphAsset` 이 채운다.
      */
     REFLECT()
     struct SW_API AnimationGraphPoseNodeDef
@@ -176,13 +176,15 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string         _type{};    /**< 노드 종류 이름(`AnimationPoseNodeRegistrySubsystem`)입니다. 비면 포즈 노드 상태가 아닙니다. */
+        hashed_string _type{}; /**< 노드 종류 이름(`AnimationPoseNodeRegistrySubsystem`)입니다. 비면 포즈 노드 상태가 아닙니다. */
+        PROPERTY( HandRead, Name = "inputs" )
         vector<hashed_string> _listInput; /**< 입력 클립 이름입니다(그래프 플레이어의 클립 풀이로 찾습니다). */
         PROPERTY( Name = "weight" )
         hashed_string _weightParameter; /**< 섞기 가중치 파라미터 이름(`AnimationParameterSet`)입니다. */
         PROPERTY( Name = "mirror_axis" )
-        AnimationMirrorAxis             _mirrorAxis{ AnimationMirrorAxis::None }; /**< `Mirror` 가 뒤집는 축입니다. */
-        vector<AnimationMontageSection> _listSection;                             /**< `Montage` 의 섹션입니다(XML `<sections>`, 적은 순서 = 시작 시각 순서). */
+        AnimationMirrorAxis _mirrorAxis{ AnimationMirrorAxis::None }; /**< `Mirror` 가 뒤집는 축입니다. */
+        PROPERTY( HandRead, Name = "sections" )
+        vector<AnimationMontageSection> _listSection; /**< `Montage` 의 섹션입니다(XML `<sections>`, 적은 순서 = 시작 시각 순서). */
     };
 } // namespace sw
 
@@ -256,7 +258,7 @@ namespace sw
 {
     /**
      * @brief 애니메이션 그래프 링크(상태 전이)입니다.
-     * @details PROPERTY 가 `<link>` 속성의 정본이다(칸 순서가 쓰는 속성 순서다). 조건은 자식 원소(`<condition>` · `<trigger>`)라 손으로 읽는다.
+     * @details PROPERTY 가 `<link>` 속성의 정본이다(칸 순서가 쓰는 속성 순서다). 조건은 자식 원소(`<condition>` · `<trigger>`, `AnimationGraphLinkShape`)에서 옮겨 담는다.
      */
     REFLECT()
     struct SW_API AnimationGraphLink

@@ -1051,12 +1051,13 @@ namespace sw::editor
         }
 
         // 물성 옮기기의 스텝은 리그 사슬의 고정 스텝 기본값 하나다(RigSpringSettings).
-        const float32 step = RigSpringSettings{}._fixedStep.toSecondsFloat32();
-        XMLDocument   document;
-        const XMLNode root           = document.appendRoot( "RigAsset" );
-        const XMLNode nodes          = root.appendChild( "nodes" );
-        uint32        previousSpring = MathUtil::kMaxUInt32;
-        uint32        partIndex      = 0;
+        const float32            step = RigSpringSettings{}._fixedStep.toSecondsFloat32();
+        XMLDocument              document;
+        const XMLNode            root = document.appendRoot( "RigAsset" );
+        const RigAssetRootParams rootParams{};
+        const XMLNode            nodes          = XMLFields::appendFieldChild( root, rootParams, rootParams._listNode );
+        uint32                   previousSpring = MathUtil::kMaxUInt32;
+        uint32                   partIndex      = 0;
         for ( const Internal::SpringChainDesc& chain : listChain )
         {
             const VrmSpring& spring = _listSpring[chain._springIndex];
@@ -1083,9 +1084,11 @@ namespace sw::editor
                 ModelImportJSON::addIgnored( pOutListIgnored, ignoredBuilder.toString() );
                 continue;
             }
-            // 칸 이름은 읽기(`RigXMLReader::readProperties`)가 쓰는 PROPERTY(RigNodeParams.h) 하나다. 손으로 적는 것은 읽기도 손으로 읽는 키뿐이다(type · gravity · bones · joints · colliders).
-            const XMLNode node = nodes.appendChild( kXMLItemTag );
-            node.setAttribute( "type", "SpringChain" );
+            // 속성 · 자식 원소의 이름은 읽기(`RigXMLReader`)가 쓰는 PROPERTY(RigNodeParams.h) 하나다.
+            const XMLNode     node = nodes.appendChild( kXMLItemTag );
+            RigNodeTypeParams nodeType;
+            nodeType._type = hashed_string( "SpringChain" );
+            XMLFields::writeProperties( node, nodeType );
             StringBuilder<constant::buffer::kMax256> textBuilder;
             textBuilder.appendFormat( "Spring%#", chain._springIndex );
             if ( partIndex > 0 )
@@ -1104,14 +1107,15 @@ namespace sw::editor
             chainSpring._damping        = MathUtil::saturate( first._dragForce );
             chainSpring._particleRadius = first._hitRadius;
             XMLFields::writeProperties( node, chainSpring );
-            const float3 gravity = first._gravityDirection * ( first._gravityPower / step );
-            node.setAttribute( "gravity", string_view{ XMLReadUtil::makeFloatListText( &gravity._x, 3 ) } );
-            const XMLNode bones = node.appendChild( "bones" );
+            RigSpringChainParams chainParams;
+            chainParams._gravity = first._gravityDirection * ( first._gravityPower / step );
+            XMLFields::writeProperties( node, chainParams );
+            const XMLNode bones = XMLFields::appendFieldChild( node, chainParams, chainParams._listBone );
             for ( const string& bone : chain._listBone )
             {
                 (void)bones.appendChild( kXMLItemTag, string_view{ bone } );
             }
-            const XMLNode joints = node.appendChild( "joints" );
+            const XMLNode joints = XMLFields::appendFieldChild( node, chainParams, chainParams._listJoint );
             for ( size_t boneIndex = 0; boneIndex + 1 < chain._listBone.size(); ++boneIndex )
             {
                 const VrmSpringJoint&     joint = *Internal::findJoint( spring, chain._listBone[boneIndex], chain._listBone[boneIndex + 1] );
@@ -1140,7 +1144,7 @@ namespace sw::editor
                     VectorUtil::addUnique( listCollider, colliderIndex );
                 }
             }
-            const XMLNode colliders = node.appendChild( "colliders" );
+            const XMLNode colliders = XMLFields::appendFieldChild( node, chainParams, chainParams._listCollider );
             for ( const uint32 colliderIndex : listCollider )
             {
                 if ( colliderIndex >= _listCollider.size() )

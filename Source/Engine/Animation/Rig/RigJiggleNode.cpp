@@ -32,10 +32,11 @@ namespace sw
 
     bool RigJiggleNode::parse( RigXMLReader& reader )
     {
-        const auto [params, bParamsRead] = reader.readProperties<RigJiggleNodeParams>();
-        _group                           = params._group;
-        _bUseSharedColliders             = params._bUseSharedColliders ? SW_TRUE : SW_FALSE;
-        const bool bOk                   = reader.readNameList( "bones", Requirement::Required, _listBoneName ) && bParamsRead;
+        auto [params, bParamsRead] = reader.readProperties<RigJiggleNodeParams>();
+        _group                     = params._group;
+        _bUseSharedColliders       = params._bUseSharedColliders ? SW_TRUE : SW_FALSE;
+        const bool bOk             = reader.readNameList( params, params._listBone, Requirement::Required ) && bParamsRead;
+        _listBoneName              = params._listBone;
         if ( bOk && _listBoneName.size() < 2 )
         {
             reader.fail( "'bones' needs at least two bones (root and tip)" );

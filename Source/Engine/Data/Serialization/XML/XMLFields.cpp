@@ -72,11 +72,14 @@ namespace sw
 
     bool XMLFields::hasOnlyFieldChildren( const XMLNode& node, const TypeInfo& typeInfo, ValidationContext& context )
     {
+        const auto isChildField = [&typeInfo]( const utf8* pName )
+        { return ContainerUtil::containsIf( typeInfo.getProperties(), [pName]( const PropertyInfo& prop )
+          { return prop._metadata->hasFlag( PropertyMetadataFlag::kHandRead ) && hashed_string::matchesWrittenName( pName, getAttributeName( prop ) ); } ); };
         bool bKnown = true;
         for ( const XMLNode child : node.children() )
         {
             // 이름 없는 `findChild` 는 글 · 주석 노드도 준다. 원소의 글 내용(`<Pack>a.pack</Pack>`)은 자식 원소가 아니다.
-            if ( child.isElement() == false || isFieldName( typeInfo, child.getName() ) )
+            if ( child.isElement() == false || isChildField( child.getName() ) )
                 continue;
             context.addError( "Xml.UnknownElement", "<%#> has unknown element <%#>", node.getName(), child.getName() );
             bKnown = false;
@@ -98,6 +101,21 @@ namespace sw
     const utf8* XMLFields::findFieldText( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField )
     {
         return node.findAttribute( getFieldAttributeName( pInstance, typeInfo, pField ).c_str() );
+    }
+
+    XMLNode XMLFields::findFieldChild( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField )
+    {
+        return node.findChild( getFieldAttributeName( pInstance, typeInfo, pField ).c_str() );
+    }
+
+    XMLNode XMLFields::appendFieldChild( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField )
+    {
+        return node.appendChild( getFieldAttributeName( pInstance, typeInfo, pField ).c_str() );
+    }
+
+    bool XMLFields::isField( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField )
+    {
+        return hashed_string::matchesWrittenName( node.getName(), getFieldAttributeName( pInstance, typeInfo, pField ) );
     }
 
     bool XMLFields::readProperties( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, ValidationContext& context,

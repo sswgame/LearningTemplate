@@ -235,12 +235,28 @@ namespace sw
     public:
         RigXMLReader( const XMLNode& element, ValidationContext& issues );
 
-        /** @brief 칸 이름의 자식 요소 안에 `<item>` 으로 늘어놓은 이름 목록을 읽습니다. 비었거나 빈 이름(철자 `none` 포함)이 있으면 실패입니다. */
-        [[nodiscard]] bool readNameList( string_view key, Requirement requirement, vector<hashed_string>& outListValue );
-        /** @brief 객체 목록을 꺼냅니다. 없으면 무효 목록입니다. 원소가 `<item>` 이 아니면 실패입니다. */
-        RigXMLList readArray( string_view key, Requirement requirement );
-        /** @brief 객체 하나(칸 이름의 자식 요소)를 꺼내고 칸 이름을 읽은 것으로 기록합니다. 없으면 무효 노드이고 필수면 실패로 둡니다. */
-        XMLNode readObject( string_view key, Requirement requirement );
+        /**
+         * @brief 칸 @p outListValue(@p def 의 `PROPERTY( HandRead )` 칸) 이름의 자식 요소 안에 `<item>` 으로 늘어놓은 이름 목록을 그 칸에 읽습니다.
+         *        비었거나 빈 이름(철자 `none` 포함)이 있으면 실패입니다.
+         * @details 자식 이름을 글자로 받지 않는다 — 이름은 칸 구조체(RigNodeParams.h)의 PROPERTY 하나다. `readArray` · `readObject` 도 같다.
+         */
+        template <typename TParams>
+        [[nodiscard]] bool readNameList( const TParams& def, vector<hashed_string>& outListValue, Requirement requirement )
+        {
+            return readNameList( XMLFields::getFieldAttributeName( def, outListValue ), outListValue, requirement );
+        }
+        /** @brief 칸 @p field(@p def 의 멤버) 이름의 객체 목록을 꺼냅니다. 없으면 무효 목록입니다. 원소가 `<item>` 이 아니면 실패입니다. */
+        template <typename TParams, typename TField>
+        RigXMLList readArray( const TParams& def, const TField& field, Requirement requirement )
+        {
+            return readArray( XMLFields::getFieldAttributeName( def, field ), requirement );
+        }
+        /** @brief 칸 @p field(@p def 의 멤버) 이름의 자식 요소 하나를 꺼내고 칸 이름을 읽은 것으로 기록합니다. 없으면 무효 노드이고 필수면 실패로 둡니다. */
+        template <typename TParams, typename TField>
+        XMLNode readObject( const TParams& def, const TField& field, Requirement requirement )
+        {
+            return readObject( XMLFields::getFieldAttributeName( def, field ), requirement );
+        }
         /**
          * @brief 이 요소의 속성을 리플렉션 칸 구조체(@p pInstance, @p typeInfo) 하나로 읽습니다(`XMLFields::readProperties` — RigNodeParams.h). 칸의 키는 읽은 것으로 기록합니다.
          * @details 모르는 키는 `finish` 가 손으로 읽은 키와 함께 한 번에 낸다. 칸 오류(필수 · 값 · 범위)는 이 리더의 오류(`Rig.Rig`)로 남고 리더는 실패 상태가 된다.
@@ -280,6 +296,14 @@ namespace sw
         [[nodiscard]] bool finish();
         bool               isOk() const { return _bOk == SW_TRUE; }
         ValidationContext& getIssues() const { return _issues; }
+
+    private:
+        /** @brief 공개 `readNameList` 의 몸통입니다. */
+        [[nodiscard]] bool readNameList( const string& key, vector<hashed_string>& outListValue, Requirement requirement );
+        /** @brief 공개 `readArray` 의 몸통입니다. */
+        RigXMLList readArray( const string& key, Requirement requirement );
+        /** @brief 공개 `readObject` 의 몸통입니다. */
+        XMLNode readObject( const string& key, Requirement requirement );
 
     private:
         XMLNode            _element; ///< 값으로 보관한다. 핸들이라 복사가 싸다.

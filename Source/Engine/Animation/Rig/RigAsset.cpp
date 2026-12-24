@@ -175,8 +175,8 @@ namespace sw
         if ( bRootRead == false )
             return false;
         _bPlanar                 = rootParams._bPlanar ? SW_TRUE : SW_FALSE;
-        const RigXMLList targets = reader.readArray( "targets", Requirement::Optional );
-        const RigXMLList nodes   = reader.readArray( "nodes", Requirement::Required );
+        const RigXMLList targets = reader.readArray( rootParams, rootParams._listTarget, Requirement::Optional );
+        const RigXMLList nodes   = reader.readArray( rootParams, rootParams._listNode, Requirement::Required );
         if ( reader.finish() == false )
             return false;
         if ( nodes.size() == 0 )

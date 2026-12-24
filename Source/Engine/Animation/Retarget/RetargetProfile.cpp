@@ -192,20 +192,20 @@ namespace sw
         XMLFields::writeProperties( root, rootParams ); // 기본값과 같은 칸은 적지 않는다
         // 아직 고르지 않은 쌍(새 문서)은 적지 않는다 — 적으면 빈 이름이 필수 칸 검사에 걸려 되돌리기 스냅샷이 다시 읽히지 않는다. 쓰는 쪽(`PoseRetargeter`)이 없는 뼈를 오류로 낸다.
         if ( _sourceRoot.empty() == false || _targetRoot.empty() == false )
-            Internal::writePair( root.appendChild( "root" ), _sourceRoot, _targetRoot );
+            Internal::writePair( XMLFields::appendFieldChild( root, rootParams, rootParams._root ), _sourceRoot, _targetRoot );
         if ( _sourcePelvis.empty() == false || _targetPelvis.empty() == false )
-            Internal::writePair( root.appendChild( "pelvis" ), _sourcePelvis, _targetPelvis );
-        const XMLNode chains = root.appendChild( "chains" );
+            Internal::writePair( XMLFields::appendFieldChild( root, rootParams, rootParams._pelvis ), _sourcePelvis, _targetPelvis );
+        const XMLNode chains = XMLFields::appendFieldChild( root, rootParams, rootParams._listChain );
         for ( const RetargetChain& chain : _listChain )
         {
             const XMLNode entry = chains.appendChild( kXMLItemTag );
             XMLFields::writeProperties( entry, chain );
-            Internal::writeNames( entry.appendChild( "source" ), chain._listSourceBone );
-            Internal::writeNames( entry.appendChild( "target" ), chain._listTargetBone );
+            Internal::writeNames( XMLFields::appendFieldChild( entry, chain, chain._listSourceBone ), chain._listSourceBone );
+            Internal::writeNames( XMLFields::appendFieldChild( entry, chain, chain._listTargetBone ), chain._listTargetBone );
         }
         if ( _listBonePair.empty() == false )
         {
-            const XMLNode boneMap = root.appendChild( "bone_map" );
+            const XMLNode boneMap = XMLFields::appendFieldChild( root, rootParams, rootParams._listBonePair );
             for ( const RetargetBonePair& pair : _listBonePair )
             {
                 Internal::writePair( boneMap.appendChild( kXMLItemTag ), pair._source, pair._target );
@@ -213,7 +213,7 @@ namespace sw
         }
         if ( _listTargetPose.empty() == false )
         {
-            const XMLNode targetPose = root.appendChild( "target_pose" );
+            const XMLNode targetPose = XMLFields::appendFieldChild( root, rootParams, rootParams._listTargetPose );
             for ( const RetargetPoseBone& poseBone : _listTargetPose )
             {
                 XMLFields::writeProperties( targetPose.appendChild( kXMLItemTag ), poseBone );
@@ -236,10 +236,11 @@ namespace sw
         _targetSkeletonPath    = rootParams._targetSkeleton.path();
         _translationMode       = rootParams._translation;
 
-        const XMLNode    arrPair[2] = { reader.readObject( "root", Requirement::Optional ), reader.readObject( "pelvis", Requirement::Optional ) }; // 없으면 아직 고르지 않은 쌍이다(새 문서)
-        const RigXMLList chains     = reader.readArray( "chains", Requirement::Required );
-        const RigXMLList boneMap    = reader.readArray( "bone_map", Requirement::Optional );
-        const RigXMLList targetPose = reader.readArray( "target_pose", Requirement::Optional );
+        // 없으면 아직 고르지 않은 쌍이다(새 문서)
+        const XMLNode    arrPair[2] = { reader.readObject( rootParams, rootParams._root, Requirement::Optional ), reader.readObject( rootParams, rootParams._pelvis, Requirement::Optional ) };
+        const RigXMLList chains     = reader.readArray( rootParams, rootParams._listChain, Requirement::Required );
+        const RigXMLList boneMap    = reader.readArray( rootParams, rootParams._listBonePair, Requirement::Optional );
+        const RigXMLList targetPose = reader.readArray( rootParams, rootParams._listTargetPose, Requirement::Optional );
         bOk                         = reader.finish() && bOk;
         if ( bOk == false )
             return false;
@@ -289,8 +290,8 @@ namespace sw
         {
             RigXMLReader chainReader( chains.at( index ), issues );
             auto [chain, bChainRead] = chainReader.readProperties<RetargetChain>();
-            bOk                      = chainReader.readNameList( "source", Requirement::Required, chain._listSourceBone ) && bChainRead;
-            bOk                      = chainReader.readNameList( "target", Requirement::Required, chain._listTargetBone ) && bOk;
+            bOk                      = chainReader.readNameList( chain, chain._listSourceBone, Requirement::Required ) && bChainRead;
+            bOk                      = chainReader.readNameList( chain, chain._listTargetBone, Requirement::Required ) && bOk;
             if ( ( chainReader.finish() && bOk ) == false )
                 return false;
             if ( uniqueChain.insert( chain._name ).second == false )
