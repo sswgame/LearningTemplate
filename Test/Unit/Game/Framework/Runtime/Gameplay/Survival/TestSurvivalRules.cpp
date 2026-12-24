@@ -270,6 +270,29 @@ SW_TEST_CASE( SurvivalRulesTest, TrapIsSetAndRearmedWithMaterials )
     SW_EXPECT_FALSE( pTrap->isArmed() );
 }
 
+/** @brief [SurvivalRulesTest] 원판 함정은 가운데까지, 인계철선은 로컬 X 로 뻗은 선까지의 평면 거리로 감지한다(메시 배율은 길이에 들지 않는다) */
+SW_TEST_CASE( SurvivalRulesTest, TripwireSensesAlongItsLength )
+{
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Wire" ) );
+    SceneComponent*   pScene  = pObject->addComponent<SceneComponent>();
+    pScene->setLocalPosition( float3{ 10.0f, 0.25f, 0.0f } );
+    pScene->setLocalScale( float3{ 3.0f, 0.02f, 0.02f } );
+    TrapComponent* pTrap = pObject->addComponent<TrapComponent>();
+    test::ReflectedFieldRead::write( *pTrap, "_radius", 0.4f );
+
+    const float3 besideEnd{ 11.4f, 1.0f, 0.3f };
+    const float3 across{ 10.0f, 0.0f, 1.0f };
+    SW_EXPECT_FALSE( pTrap->isTouching( pScene->getWorldMatrix(), besideEnd ) ); // 원판: 가운데에서 1.4 m
+    test::ReflectedFieldRead::write( *pTrap, "_wireLength", 3.0f );
+    SW_EXPECT_TRUE( pTrap->isTouching( pScene->getWorldMatrix(), besideEnd ) );
+    SW_EXPECT_FALSE( pTrap->isTouching( pScene->getWorldMatrix(), across ) );
+
+    pScene->setLocalRotation( float3{ 0.0f, MathUtil::kHalfPi, 0.0f } ); // 선이 Z 로 돈다
+    SW_EXPECT_TRUE( pTrap->isTouching( pScene->getWorldMatrix(), across ) );
+    SW_EXPECT_FALSE( pTrap->isTouching( pScene->getWorldMatrix(), besideEnd ) );
+}
+
 /** @brief [SurvivalRulesTest] 동료는 둘레의 감염체를 치운 뒤에만 구해지고, 구한 사람을 주인으로 따른다 */
 SW_TEST_CASE( SurvivalRulesTest, StrandedCompanionFollowsOnceTheAreaIsClear )
 {

@@ -1,0 +1,90 @@
+/**
+ * @file ShooterDeployComponent.h
+ * @brief 플레이어가 놓는 지뢰 · 인계철선입니다. 발밑에 놓고, 적이 감지 범위에 들면 터집니다. 곁에 적의 시체가 있으면 그 시체에 겁니다(부비트랩).
+ */
+#pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
+
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/World/Object/Prefab/PrefabAsset.h"
+
+#include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    class GameObjectManager;
+
+    /**
+     * @class ShooterDeployComponent
+     * @brief 플레이어 오브젝트에 함께 붙어 설치물을 놓고 감지합니다.
+     * @details 설치물 프리팹은 `TrapComponent`(감지 범위 · 횟수) · `GimmickTriggerComponent` · `ExplosiveBarrelComponent`(폭발)를 가진다 — 폭발 · 연쇄 · 피해는 드럼통과 같은 길이다.
+     *          혼자 하는 판에서만 놓는다(설치물은 복제하지 않는다 — 네트 판에 놓으면 보는 사람마다 다른 것이 된다).
+     */
+    REFLECT( Category = "Shooter", DisplayName = "Shooter Deploy", Tooltip = "Mines and tripwires the player places at their feet or on a corpse" )
+    class ShooterDeployComponent : public GameComponent
+    {
+    public:
+        REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( ShooterDeployComponent );
+
+        explicit ShooterDeployComponent( GameObject& owner );
+        ~ShooterDeployComponent() override = default;
+
+        void onBeginPlay() override;
+        void onEndPlay() override;
+        void onTick( TickContext& context ) override;
+
+        /** @brief 놓은 것을 모두 걷고 남은 수를 처음으로 돌립니다(판 다시 시작, 틱 뒤). */
+        void clearPlacements();
+
+        FUNCTION( Watch = "Shooter.MineCount", Tooltip = "Mines the first shooter player can still place" )
+        int32 getMineCount() const { return _mineLeft; }
+        FUNCTION( Watch = "Shooter.TripwireCount", Tooltip = "Tripwires the first shooter player can still place" )
+        int32 getTripwireCount() const { return _tripwireLeft; }
+
+    private:
+        struct Placement
+        {
+            GameObjectHandle _object;
+            GameObjectHandle _corpse; ///< 부비트랩이 걸린 적(없으면 빈 핸들)
+            bool             _bSpent{ false };
+        };
+
+        void flushDeploy();
+        /** @brief 발 앞 @p ahead m(곁에 시체가 있으면 시체)에 @p prefab 을 @p pName 으로 놓습니다. */
+        void deploy( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName, float32 ahead, int32& left );
+        void stepPlacements( GameObjectManager& manager );
+        void releaseCorpse( GameObjectManager& manager, Placement& placement ) const;
+
+    private:
+        PROPERTY( Category = "Deploy", DisplayName = "Mine Prefab", Tooltip = "Round trap with an explosive barrel" )
+        AssetRef<PrefabAsset> _minePrefab{};
+        PROPERTY( Category = "Deploy", DisplayName = "Tripwire Prefab", Tooltip = "Wire trap with an explosive barrel" )
+        AssetRef<PrefabAsset> _tripwirePrefab{};
+        PROPERTY( Category = "Deploy", DisplayName = "Mines", Min = 0, Tooltip = "Mines carried at the start of a round" )
+        int32 _mineCapacity{ 3 };
+        PROPERTY( Category = "Deploy", DisplayName = "Tripwires", Min = 0, Tooltip = "Tripwires carried at the start of a round" )
+        int32 _tripwireCapacity{ 2 };
+        PROPERTY( Category = "Deploy", DisplayName = "Tripwire Ahead", Min = 0.0, Units = m, Tooltip = "A tripwire is strung this far ahead of the player, across the view" )
+        float32 _tripwireAhead{ 2.5f };
+        PROPERTY( Category = "Deploy", DisplayName = "Corpse Reach", Min = 0.0, Units = m, Tooltip = "A dead enemy within this distance takes the placed trap" )
+        float32 _corpseReach{ 1.5f };
+
+        PROPERTY( Transient )
+        int32 _mineLeft{ 0 };
+        PROPERTY( Transient )
+        int32 _tripwireLeft{ 0 };
+
+        // shortcut: 놓은 것은 상태에 싣지 않는다 — 판 중간에 되살리면 사라진다. 저장이 필요해지면 `SpawnLifetime::Persistent` 로 세운다.
+        PROPERTY( Transient )
+        vector<Placement> _listPlacement;
+        PROPERTY( Transient )
+        uint8 _bMineRequested{ SW_FALSE };
+        PROPERTY( Transient )
+        uint8 _bTripwireRequested{ SW_FALSE };
+    };
+} // namespace sw

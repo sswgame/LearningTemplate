@@ -6,6 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Subscription.h"
+#include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/World/Object/Component/Component.h"
@@ -42,6 +43,11 @@ namespace sw
         bool    isSet() const { return _bStartsAsSite == SW_FALSE || _bSet == SW_TRUE; }
         bool    isArmed() const { return isSet() && _usedCount < _charges; }
         float32 getRadius() const { return _radius; }
+        /**
+         * @brief 평면에서 @p point 가 함정의 감지 범위 안인지입니다 — 원판(지뢰 · 덫)은 가운데까지, 인계철선(`_wireLength` > 0)은 로컬 X 로 뻗은 선분까지의 거리가 `_radius` 이하.
+         * @param world 함정 오브젝트의 월드 행렬(@p point 와 같은 공간).
+         */
+        bool    isTouching( const float4x4& world, const float3& point ) const;
         float32 getDamage() const { return _damage; }
         float32 getLegDamage() const { return _legDamage; }
 
@@ -63,6 +69,8 @@ namespace sw
         uint8 _bSet{ SW_FALSE };
         PROPERTY( Category = "Trap", DisplayName = "Radius", Min = 0.0, Units = m )
         float32 _radius{ 0.6f };
+        PROPERTY( Category = "Trap", DisplayName = "Wire Length", Min = 0.0, Units = m, Tooltip = "Length of a tripwire along the object's X axis, centred on it (0 = a round trap)" )
+        float32 _wireLength{ 0.0f };
         PROPERTY( Category = "Trap", DisplayName = "Damage", Min = 0.0 )
         float32 _damage{ 0.0f };
         PROPERTY( Category = "Trap", DisplayName = "Leg Damage", Min = 0.0 )

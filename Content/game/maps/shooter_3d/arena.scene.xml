@@ -572,6 +572,8 @@
 							<item>LeanRight</item>
 							<item>AimSwitch</item>
 							<item>Menu.Achievements</item>
+							<item>PlaceMine</item>
+							<item>PlaceTripwire</item>
 						</_listButton>
 						<_listAnalog>
 							<item>SwitchWeapon</item>
@@ -648,6 +650,12 @@
 							<item>smoke_grenade</item>
 						</_listThrowableID>
 					</ShooterPlayerComponent>
+					<!-- 지뢰 · 인계철선 · 부비트랩 — 4 · 5 키로 발밑에 놓는다. -->
+					<ShooterDeployComponent _localID="7013000000000000520" _componentName="ShooterDeployComponent"
+					                        _bActive="true"
+					                        _gameMode="51"
+					                        _minePrefab="guid:3a7d51c98e2f4b06a9d1f4c7b28e60a5"
+					                        _tripwirePrefab="guid:c5e08b214d9a47f3b6820a1e9f5d73c4" />
 					<!-- 총성을 AI 청각에 내는 원천(보이지는 않는다)과 섬광탄에 눈머는 눈. 오브젝트 자리가 눈이라 눈높이는 0 이다. -->
 					<AIStimulusSourceComponent _localID="4410872236019485077" _componentName="AIStimulusSourceComponent" _bActive="true" _team="0" _bVisible="false" />
 					<FlashReactionComponent _localID="2295718840663109341" _componentName="FlashReactionComponent" _bActive="true" _eyeHeight="0" />

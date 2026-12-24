@@ -70,7 +70,7 @@ namespace sw
         , _bAttackHitEvent{ SW_FALSE }
         , _bHitEventMissingReported{ SW_FALSE }
         , _bReplica{ SW_FALSE }
-        , _reserved{ 0 }
+        , _bCorpseHeld{ SW_FALSE }
     {
     }
 
@@ -194,6 +194,7 @@ namespace sw
         _restore.reset();
         _phase                    = ShooterEnemyPhase::Rising;
         _bLaunched                = SW_FALSE;
+        _bCorpseHeld              = SW_FALSE;
         _bHitPending              = SW_FALSE;
         _bAttackLanded            = SW_FALSE;
         _bAttackStarting          = SW_FALSE;

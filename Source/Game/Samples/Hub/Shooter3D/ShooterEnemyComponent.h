@@ -117,7 +117,9 @@ namespace sw
         /** @brief 탄이 스쳐 갔습니다(제압 사격). 쫓는 중이면 움찔해 멈춥니다. 게임 스레드, 틱 밖. */
         void suppress();
         /** @brief 쓰러진 뒤 시체 시간이 지나 걷어도 되면 true 입니다. */
-        bool              isRemovable() const { return isDead() && _phaseTime >= _corpse.toSecondsFloat32(); }
+        bool isRemovable() const { return isDead() && _bCorpseHeld == SW_FALSE && _phaseTime >= _corpse.toSecondsFloat32(); }
+        /** @brief 시체를 쥡니다(부비트랩을 건 시체 · 옮기는 중인 시체). 쥔 동안에는 걷지 않습니다. 게임 스레드, 틱 밖. */
+        void              setCorpseHeld( bool bHeld ) { _bCorpseHeld = bHeld ? SW_TRUE : SW_FALSE; }
         ShooterEnemyPhase getPhase() const { return _phase; }
         float32           getYaw() const { return _yaw; }
         /** @brief 발 위치입니다(몸 이동의 위치 — 틱마다 옮겨 적는다). */
@@ -227,8 +229,9 @@ namespace sw
         PROPERTY( RuntimeState )
         uint8 _bHitEventMissingReported : 1; ///< 맞는 알림 없이 끝난 휘두름을 이미 오류로 알렸다(한 번만)
         PROPERTY( Transient )
-        uint8                  _bReplica : 1; ///< 네트 클라이언트의 복제 모습이다(규칙이 돌지 않는다). 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
-        [[maybe_unused]] uint8 _reserved : 1;
+        uint8 _bReplica : 1; ///< 네트 클라이언트의 복제 모습이다(규칙이 돌지 않는다). 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
+        PROPERTY( Transient )
+        uint8 _bCorpseHeld : 1; ///< 시체를 쥐어 걷지 않는다
 
     private:
         PROPERTY( Interface = IHealthSource )

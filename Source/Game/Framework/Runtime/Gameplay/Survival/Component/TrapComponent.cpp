@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/TrapComponent.h"
 
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -43,6 +44,19 @@ namespace sw
         _usedCount = 0;
         showState();
         return true;
+    }
+
+    bool TrapComponent::isTouching( const float4x4& world, const float3& point ) const
+    {
+        float3 offset{ point._x - world._41, 0.0f, point._z - world._43 };
+        if ( _wireLength > 0.0f )
+        {
+            const float3  forward = float3::transformVector( float3{ 1.0f, 0.0f, 0.0f }, world );
+            const float3  axis    = float3{ forward._x, 0.0f, forward._z }.normalize(); // 메시 배율은 길이에 들지 않는다
+            const float32 half    = _wireLength * 0.5f;
+            offset                = offset - axis * MathUtil::clamp( offset.dot( axis ), -half, half );
+        }
+        return offset.getLength() <= _radius;
     }
 
     bool TrapComponent::trigger()

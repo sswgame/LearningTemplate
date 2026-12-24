@@ -486,27 +486,34 @@ namespace sw
                 listExploded.push_back( pBarrel );
         }
         collectBoxes();
-        collectPlayerObjects();
         for ( const ExplosiveBarrelComponent* pBarrel : listExploded )
         {
-            const SceneComponent* pScene = pBarrel->getOwner().getPrimarySceneComponent();
-            const float32         radius = pBarrel->getRadius();
-            if ( pScene == nullptr || radius <= 0.0f )
+            presentBlast( *pBarrel );
+        }
+    }
+
+    void ShooterGameModeComponent::presentBlast( const ExplosiveBarrelComponent& barrel )
+    {
+        GameObjectManager*    pManager = findMutableManager();
+        const SceneComponent* pScene   = barrel.getOwner().getPrimarySceneComponent();
+        const float32         radius   = barrel.getRadius();
+        const bool            bNoBlast = pManager == nullptr || pScene == nullptr || radius <= 0.0f;
+        if ( bNoBlast )
+            return;
+        const float3 center = pScene->getWorldPosition();
+        spawnEffect( center, radius * ShooterGameModeComponentInternal::kBlastFlashSize, _blastFlashColor, ShooterGameModeComponentInternal::kBlastFlashTime );
+        collectPlayerObjects();
+        for ( const GameObjectHandle object : _listPlayerScratch )
+        {
+            GameObject*             pPlayerObject = pManager->resolveGameObject( object );
+            ShooterPlayerComponent* pPlayer       = pPlayerObject != nullptr ? pPlayerObject->getComponent<ShooterPlayerComponent>() : nullptr;
+            const SceneComponent*   pBody         = pPlayerObject != nullptr ? pPlayerObject->getPrimarySceneComponent() : nullptr;
+            const bool              bNoTarget     = pPlayer == nullptr || pBody == nullptr;
+            if ( bNoTarget || _bReplica == SW_TRUE )
                 continue;
-            const float3 center = pScene->getWorldPosition();
-            spawnEffect( center, radius * ShooterGameModeComponentInternal::kBlastFlashSize, _blastFlashColor, ShooterGameModeComponentInternal::kBlastFlashTime );
-            for ( const GameObjectHandle object : _listPlayerScratch )
-            {
-                GameObject*             pPlayerObject = pManager->resolveGameObject( object );
-                ShooterPlayerComponent* pPlayer       = pPlayerObject != nullptr ? pPlayerObject->getComponent<ShooterPlayerComponent>() : nullptr;
-                const SceneComponent*   pBody         = pPlayerObject != nullptr ? pPlayerObject->getPrimarySceneComponent() : nullptr;
-                const bool              bNoTarget     = pPlayer == nullptr || pBody == nullptr;
-                if ( bNoTarget || _bReplica == SW_TRUE )
-                    continue;
-                const float32 distance = float3::getDistance( pBody->getWorldPosition(), center );
-                if ( distance < radius )
-                    pPlayer->takeDamage( pBarrel->getDamage() * ( 1.0f - distance / radius ) );
-            }
+            const float32 distance = float3::getDistance( pBody->getWorldPosition(), center );
+            if ( distance < radius )
+                pPlayer->takeDamage( barrel.getDamage() * ( 1.0f - distance / radius ) );
         }
     }
 

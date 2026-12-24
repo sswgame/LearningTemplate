@@ -66,6 +66,7 @@
 #include "Game/Framework/Runtime/Gameplay/Zone/Reaction/TagPostProcessComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterAvatarComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
+#include "Game/Samples/Hub/Shooter3D/ShooterDeployComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterHUDViewModel.h"
@@ -1857,6 +1858,8 @@ namespace sw
         if ( pManager != nullptr )
             pManager->destroyGameObjects( _listThrownObject );
         _listThrownObject.clear();
+        if ( ShooterDeployComponent* const pDeploy = getOwner().getComponent<ShooterDeployComponent>() )
+            pDeploy->clearPlacements();
         for ( int32& count : _arrThrowCount )
         {
             count = _listThrowableID.empty() ? 0 : _throwsPerKind;

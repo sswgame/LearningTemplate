@@ -1,0 +1,16 @@
+<Prefab formatVersion="0" name="Mine">
+	<GameObject _schemaVersion="0" _name="Mine" _bActive="true">
+		<_listComponent>
+			<MeshComponent _localID="7013000000000000501" _componentName="MeshComponent"
+			               _bActive="true"
+			               _localPosition="0,0.04,0"
+			               _localScale="0.3,0.08,0.3"
+			               _meshID="Cube"
+			               _materialPath="guid:8365a6f57d7b62f860ace2599e5c2888"
+			               _boundsRadius="0.866" />
+			<TrapComponent _localID="7013000000000000502" _radius="1.6" _damage="1" _charges="1" />
+			<GimmickTriggerComponent _localID="7013000000000000503" />
+			<ExplosiveBarrelComponent _localID="7013000000000000504" _health="1" _radius="3.5" _damage="90" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

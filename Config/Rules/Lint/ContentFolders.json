@@ -207,7 +207,7 @@
     },
     "_singleWords": {
         "_comment": "낱말 둘로 나뉘어 보여도 한 낱말인 이름 토막(lint assets 의 snakeCase). 사전 · 업계에서 붙여 쓰는 낱말과 바깥 제품 이름만 까닭 아래에 적는다. 두 낱말이면 여기 올리지 않고 파일을 `_` 로 나눈다.",
-        "영어 사전의 한 낱말": ["aircraft", "antigravity", "breakdown", "breakpoint", "campfire", "cardboard","carpet", "carrot", "charcoal", "crossbow", "doorway","everyday", "fishnet", "handcart", "minecart", "moonless", "outfits", "overcast", "reptile", "rowboat", "sailboat", "sandstorm","showcase", "sinking", "superhero", "waterfall", "wireless"],
+        "영어 사전의 한 낱말": ["aircraft", "antigravity", "breakdown", "breakpoint", "campfire", "cardboard","carpet", "carrot", "charcoal", "crossbow", "doorway","everyday", "fishnet", "handcart", "minecart", "moonless", "outfits", "overcast", "reptile", "rowboat", "sailboat", "sandstorm","showcase", "sinking", "superhero", "tripwire", "waterfall", "wireless"],
         "업계에서 붙여 쓰는 낱말": ["chiptune", "clearcoat", "colormap", "frontend", "sublevel", "tilemap", "tileset", "tilesets", "timezones"],
         "바깥 제품 · 원본 배포처의 이름": ["playstation", "puresky", "renderdoc", "subspaceaudio"],
         "생성 셰이더 폴더 이름 — 생성물 규칙과 그래프 경로 해시가 이 이름을 쓴다": ["matgraph"]

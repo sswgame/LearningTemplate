@@ -61,6 +61,7 @@ namespace sw
     class Archive;
     class GameObjectManager;
     class MaterialInstance;
+    class ExplosiveBarrelComponent;
     class MeshComponent;
     class ShooterPlayerComponent;
     struct LockOnCandidate;
@@ -204,6 +205,8 @@ namespace sw
         void reportPlayerDamage( float32 amount );
         /** @brief 탄착과 총구 섬광 구 하나를 풀에서 꺼내 보입니다(게임 스레드). @p linearColor 는 선형 HDR 색이라 1 을 넘으면 빛난다. */
         void spawnEffect( const float3& position, float32 size, const float4& linearColor, Duration lifetimeSeconds );
+        /** @brief 터진 드럼통 · 설치물 @p barrel 의 섬광을 보이고 반경 안의 플레이어에게 거리 감쇠 피해를 줍니다(틱 뒤). */
+        void presentBlast( const ExplosiveBarrelComponent& barrel );
         /** @brief 탄도선 하나(@p from 에서 @p to 까지, 굵기 @p width 의 길쭉한 상자)를 풀에서 꺼내 보입니다(게임 스레드). 에디터 없이도 보입니다. 색은 `spawnEffect` 처럼 선형 HDR 이다. */
         void spawnTracer( const float3& from, const float3& to, float32 width, const float4& linearColor, Duration lifetimeSeconds );
 
