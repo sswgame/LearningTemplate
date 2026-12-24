@@ -125,6 +125,20 @@ def platform_key() -> str:
     return HOST.key
 
 
+#: Linux 의 CPU(`uname -m`) → 받는 도구 표의 열쇠. 표에 없는 CPU 는 x64 판으로 대신하지 않고 멈춘다.
+MAP_LINUX_DOWNLOAD_KEY: dict[str, str] = {"x86_64": "linux", "amd64": "linux", "aarch64": "linux-arm64", "arm64": "linux-arm64"}
+
+
+def download_key() -> str:
+    """받는 도구(LLVM · Ninja) 표의 열쇠입니다. Linux 는 CPU 마다 판이 갈리고(`linux` = x86_64, `linux-arm64`), Windows 는 `windows` 하나입니다(Windows ARM 은 대상이 아니다)."""
+    if is_windows_host():
+        return HOST.key
+    machine = host_machine()
+    if machine not in MAP_LINUX_DOWNLOAD_KEY:
+        raise RuntimeError(f"[HostPlatform] 지원하지 않는 Linux CPU '{machine}' — Scripts/common/host_platform.py MAP_LINUX_DOWNLOAD_KEY")
+    return MAP_LINUX_DOWNLOAD_KEY[machine]
+
+
 def shared_library_names(base_name: str) -> list[str]:
     """
     플랫폼별 동적 라이브러리 파일명 목록을 반환합니다 (.dll, .so).

@@ -5,7 +5,10 @@
 #
 # 운영 설정(포트 · 접속 문자열)은 이미지에 굽지 않는다 — `/etc/swserver/server.json` 으로 마운트한다(`deploy/kubernetes/server.yaml` 의 ConfigMap).
 # 비밀(DB · 캐시 비밀번호, TLS 개인키 암호)은 환경 변수로, TLS 인증서 · 키 파일은 비밀 저장소 볼륨으로 준다(`deploy/README.md`). 이미지에는 비밀이 없다.
-FROM debian:bookworm-slim
+# 플랫폼(linux/amd64 · linux/arm64)은 패키지 바이너리의 CPU 와 같아야 한다 — `server-image --image` 가 ELF 에서 읽어 `--platform` 으로 준다.
+# 바탕의 glibc 는 서버를 지은 배포판 이상이어야 뜬다. 더 새 배포판에서 지었으면 `--base-image`(`--build-arg BASE_IMAGE=…`)로 그 배포판을 준다.
+ARG BASE_IMAGE=debian:bookworm-slim
+FROM ${BASE_IMAGE}
 
 # 서버는 TLS(OpenSSL)와 libstdc++ 를 동적으로 쓴다. 필요한 최소만 둔다.
 RUN apt-get update \

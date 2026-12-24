@@ -147,6 +147,7 @@ add_custom_command(
 		--cache "${CMAKE_BINARY_DIR}/intermediate/engineabi/CookCodeDigest.cache.json" # 파일 지문 캐시 — 바뀐 소스만 다시 읽는다
 	DEPENDS ${cook_code_inputs} "${CMAKE_SOURCE_DIR}/Config/Dev/CookCodeInputs.json" "${cook_vcpkg_status}"
 		"${CMAKE_SOURCE_DIR}/Scripts/generators/cook_code_digest.py" "${CMAKE_SOURCE_DIR}/Scripts/generators/vcpkg_status.py"
+		"${CMAKE_SOURCE_DIR}/Scripts/generators/vcpkg_manifest.py" "${CMAKE_SOURCE_DIR}/vcpkg.json"
 	COMMENT "Hashing cooker code"
 	VERBATIM
 )

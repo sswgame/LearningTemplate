@@ -37,7 +37,7 @@ from common.project_constants import (
     KEY_LLVM_SHA256,
     KEY_LLVM_TOOLS_SUBDIR,
 )
-from common.host_platform import platform_key, shared_library_names
+from common.host_platform import download_key, shared_library_names
 from common.project_paths import get_project_root, normalize_path
 from common.host_platform import is_windows_host
 from environment_setup.tool_search import find_first_existing_file, find_first_existing_file_recursive
@@ -408,8 +408,8 @@ def _ensure_bin_from_archive(root: Path, search: dict, file_name: str, debugger:
 @contextlib.contextmanager
 def _extract_from_kit_archive(root: Path, search: dict, select: Callable[[str], bool], debugger: bool = False) -> Iterator[Path]:
     """키트를 만든 압축본(@p debugger 면 lldb 압축본 — 공식 Windows 22 판에는 lldb 가 없다)에서 @p select 가 고른 항목만 임시 폴더에 풀어 넘기고, 끝나면 그 폴더를 지운다."""
-    url = search[KEY_LLDB_ARCHIVE_URL] if debugger else search[KEY_LLVM_DOWNLOAD_URLS][platform_key()]
-    sha256 = search[KEY_LLDB_ARCHIVE_SHA256] if debugger else search[KEY_LLVM_SHA256][platform_key()]
+    url = search[KEY_LLDB_ARCHIVE_URL] if debugger else search[KEY_LLVM_DOWNLOAD_URLS][download_key()]
+    sha256 = search[KEY_LLDB_ARCHIVE_SHA256] if debugger else search[KEY_LLVM_SHA256][download_key()]
     archive = ensure_cached_download(url, tools_cache_dir() / url.rsplit("/", 1)[-1], sha256, label="Llvm")
     staging = root.parent / f".{root.name}_add_{os.getpid()}"
     shutil.rmtree(staging, ignore_errors=True)
@@ -502,7 +502,7 @@ def setup_llvm(allow_bootstrap: bool = False) -> str:
         )
         return ""
 
-    url = search[KEY_LLVM_DOWNLOAD_URLS][platform_key()]   # SearchPaths.defaults 의 필수 키 — 없으면 KeyError
+    url = search[KEY_LLVM_DOWNLOAD_URLS][download_key()]   # SearchPaths.defaults 의 필수 키 — 없으면 KeyError
 
     filename = url.rsplit("/", 1)[-1]
     if filename.lower().endswith(".exe") or not filename.endswith(
@@ -519,7 +519,7 @@ def setup_llvm(allow_bootstrap: bool = False) -> str:
     print(f"[Llvm] Bootstrapping minimal kit into {tools}")
     tools.parent.mkdir(parents=True, exist_ok=True)
     archive = ensure_cached_download(
-        url, tools_cache_dir() / filename, search[KEY_LLVM_SHA256][platform_key()], label="Llvm"
+        url, tools_cache_dir() / filename, search[KEY_LLVM_SHA256][download_key()], label="Llvm"
     )
     _extract_tar_minimal(archive, tools)
     print(f"[Llvm] Pruning to clang-cl/libclang kit under {tools}")

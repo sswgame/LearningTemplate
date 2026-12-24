@@ -93,6 +93,8 @@ class LinuxVerifyTest(unittest.TestCase):
             ("sanitize", [], {"sync_clone": RuntimeError("git")}, ("RuntimeError", "SANITIZE_FAILED")),
             ("fuzz", ["A"], {"configure_and_build": 1}, (1, "FUZZ_FAILED")),
             ("fuzz", ["A"], {"sync_clone": RuntimeError("git")}, ("RuntimeError", "FUZZ_FAILED")),
+            ("server", [], {"run_process": ProcessResult(return_code=0), "run_cmake": ProcessResult(return_code=0)}, (0, "SERVER_OK=abc")),
+            ("server", [], {"run_process": ProcessResult(return_code=0), "run_cmake": ProcessResult(return_code=3)}, (3, "SERVER_FAILED")),
         ):
             with self.subTest(action=action, fakes=fakes):
                 self.assertEqual(self.run_action(action, arguments, **fakes), want)

@@ -18,6 +18,10 @@ Linux 검증은 사용자가 요청할 때만 돌린다. 아래는 요청받았�
 5. 퍼징: `sanitize`(address) 끝에 퍼저 타깃(`Test/Integration/Fuzz`, 프리셋 `Linux-Fuzz`)을 타깃마다 30 초 돌린다 — 크래시 · 새니타이저 보고, 또는 시작 줄 `Loaded N modules` 가 2 미만(커버리지가 실행 파일에만 닿는 심볼 숨김 결함)이면 `SANITIZE_FAILED=fuzz`. 오래 돌릴 때는 `fuzz [이름…] --minutes N`(끝 줄 `FUZZ_OK`). 찾은 크래시 입력은 그 테스트 옆 `Snapshots/` 에 넣고 단위 테스트 케이스로 남긴다(위치는 docs/agents/FolderLayout.md 3 절).
 6. 골든을 새로 뜰 때(판정은 `scenario-debug` 5 절): `chain --record <이름…>` → `goldens`(메인 작업 폴더로 복사, 한 색 사진 경고) → 표본을 눈으로 본다 → 커밋 → `build`(HEAD 가 옮겨졌다) → `--record` 없이 다시 `chain`.
 
+## 서버 장비(Linux ARM64 · GPU 없음)
+
+`python3 Scripts linux-verify server` 를 그 장비의 체크아웃에서 돌린다(설치 → 서버 빌드 → 단위 → 기동, 끝 줄 `SERVER_OK=<sha>`). WSL 클론 · Xvfb 를 쓰지 않는다. 요구 판은 docs/agents/Platform.md.
+
 ## 지킬 것
 
 - 시나리오 드라이버는 기본이 WSL GPU 다(Vulkan 은 dzn, GL 은 d3d12, 처음 한 번 `setup-dzn`). 소프트웨어(lavapipe · llvmpipe)는 명령 앞에 `--gpu software`. `.linux` 골든은 dzn 으로 뜬다.

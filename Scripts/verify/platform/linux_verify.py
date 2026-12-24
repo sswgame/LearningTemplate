@@ -18,6 +18,8 @@ Windows 의 하드웨어 GPU 테스트와 함께 돌려도 된다. 체인은 저
   stop                   돌고 있는 실행을 끝낸다(체인 · 게임 · Xvfb). 게임 프로세스는 이름이 GameThread 로 바뀌어 있다
   all [--record] [--only=이름,…]  build → (Release 단위 ‖ 서버 빌드 · 기동 · 단위) → 모든 체인(병렬, Release · Vulkan). 끝 줄 LINUX_OK=<sha> 가 나와야 그 커밋을 push 한다(어디서 지든 LINUX_FAILED).
                          빌드 뒤 지면 LINUX_FAILED_TESTS= 줄에 통과하지 못한 이름(unit · server · 체인)을 찍는다. --only 는 빌드 뒤 그 이름만 돈다
+  server                 전용 서버 장비(Linux x64 · ARM64, GPU 없음)의 이 체크아웃에서 setup --install → Ninja-Release-Server 구성 · 빌드 → 단위 → 기동.
+                         WSL 클론을 쓰지 않는다(python3 Scripts linux-verify server). 끝 줄 SERVER_OK=<sha>
   sanitize [address|thread]  새니타이저 Debug(프리셋 Linux-Debug-ASan · Linux-Debug-TSan)로 App 을 짓고 단위 테스트를 돈다. address 는 끝에 퍼저를 타깃마다 30 초. 끝 줄 SANITIZE_OK=<종류>
   fuzz [이름…] [--minutes N]  퍼저(프리셋 Linux-Fuzz, Test/Integration/Fuzz)를 짓고 타깃마다 N 분(기본 0.5) 돌린다. 이름이 없으면 Test/Integration/Fuzz/Seeds 의 모든 타깃. 끝 줄 FUZZ_OK
 """
@@ -37,6 +39,8 @@ import sys
 import time
 
 from common.automation_report_keys import ReportKey, ReportKind, StaleReportError, read_test_report  # noqa: E402
+from common.cmake_build import run_cmake  # noqa: E402
+from common.project_constants import RELEASE_SERVER_PRESET  # noqa: E402
 from common.script_command import Command, ScriptContext  # noqa: E402
 from common.condition_wait import wait_until  # noqa: E402
 from common.git import read_head_commit, run_git_or_raise  # noqa: E402
@@ -710,6 +714,31 @@ def verify_all(run, arguments):
     return 0, f'LINUX_OK={head}'
 
 
+def verify_server(run, arguments):
+    """
+    `server` — 전용 서버 장비(ARM64 포함, GPU · 화면 없음)에서 이 체크아웃 그대로 setup → 서버 구성 → 빌드 → 단위 → 기동. 클론 · WSL · Xvfb 를 쓰지 않고 첫 실패에서 멈춘다.
+    메모리가 적은 장비는 환경 변수 CMAKE_BUILD_PARALLEL_LEVEL 로 동시 컴파일 수를 줄인다.
+    """
+    build_dir = REPO / 'build' / RELEASE_SERVER_PRESET
+    server = build_dir / 'Bin' / 'Server'
+    steps = (
+        ('setup', lambda: run_process([sys.executable, REPO / 'Scripts', 'setup', '--install'], cwd=REPO, capture=False)),
+        ('서버 구성', lambda: run_cmake(['--preset', RELEASE_SERVER_PRESET], cwd=REPO, capture=False)),
+        ('서버 빌드', lambda: run_cmake(['--build', '--preset', RELEASE_SERVER_PRESET], cwd=REPO, capture=False)),
+        ('서버 단위', lambda: run_process([server, '--test', f'--test-report={build_dir / "server.unit.json"}'], cwd=build_dir, capture=False,
+                                      timeout_seconds=read_script_time_limit('_linuxServerUnitSeconds'))),
+        ('서버 기동', lambda: run_process([server, '-gv_serverExitAfterTicks=60'], cwd=build_dir, capture=False,
+                                      timeout_seconds=read_script_time_limit('_linuxServerStartSeconds'))),
+    )
+    for title, step in steps:
+        print(f'== {title}', flush=True)
+        result = step()
+        if not result.succeeded:
+            record_failure(run, title, 'Exit', f'exit={result.return_code}{" 시간 초과" if result.timed_out else ""} {result.stderr.strip()[:200]}')
+            return result.return_code or 1, 'SERVER_FAILED'
+    return 0, f'SERVER_OK={read_head_commit(REPO)}'
+
+
 def sanitize(run, arguments):
     """새니타이저 Debug 로 단위 테스트를 돈다(감사 P-8). ASan 은 묶음마다 한 번, TSan 은 주기로 — 수명 · 경쟁 결함의 자동 그물이다."""
     kind = arguments[0] if arguments else 'address'
@@ -898,6 +927,7 @@ ACTIONS = {
     'goldens': lambda run, arguments: goldens(),
     'stop': lambda run, arguments: stop_runs(),
     'all': lambda run, arguments: finish_with_result_line(run, 'LINUX_FAILED', verify_all, arguments),
+    'server': lambda run, arguments: finish_with_result_line(run, 'SERVER_FAILED', verify_server, arguments),
     'sanitize': lambda run, arguments: finish_with_result_line(run, 'SANITIZE_FAILED', sanitize, arguments),
     'fuzz': lambda run, arguments: finish_with_result_line(run, 'FUZZ_FAILED', fuzz, arguments),
 }
@@ -905,7 +935,7 @@ ACTIONS = {
 
 class LinuxVerifyCommand(Command):
     name = "linux-verify"
-    help = "Linux(WSL 클론) 빌드 · 체인 · 새니타이저 · 골든 입구(setup · all · build · chain · stages · rerun · sanitize · goldens …)"
+    help = "Linux 빌드 · 체인 · 새니타이저 · 골든 입구(WSL 클론: setup · all · build · chain · stages · rerun · sanitize · goldens …, 서버 장비: server)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument('--gpu', choices=('dzn', 'software'), default=DEFAULT_GPU, help='시나리오 드라이버 — WSL GPU(dzn · d3d12) 또는 소프트웨어(lavapipe · llvmpipe)')
@@ -915,6 +945,10 @@ class LinuxVerifyCommand(Command):
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         if args.action in ('stages', 'bisect') and not args.arguments:
             self.parser.error(f'{args.action} 는 단계 이름을 받는다')
+        if args.action == 'server':   # 이 체크아웃에서 돈다 — WSL 로 넘기지 않고, 클론 폴더 · 리눅스 PATH 고정(사용자가 둔 cmake 를 잃는다)도 쓰지 않는다
+            if is_windows_host():
+                self.parser.error('server 는 리눅스 서버 장비에서 돌린다(python3 Scripts linux-verify server). Windows 의 서버 검증은 preflight 다')
+            return ACTIONS[args.action](LinuxRun.for_action(args.gpu, args.action, args.arguments), args.arguments)
         if is_windows_host():
             return run_in_wsl(args.gpu, args.action, args.arguments)
         os.makedirs(VERIFY_LOGS, exist_ok=True)
