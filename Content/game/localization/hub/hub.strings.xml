@@ -447,6 +447,11 @@
 				<item>game/ui/card_game/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Enemy sniper incoming" source="Enemy sniper incoming" context="TextWidget._text">
+			<origins>
+				<item>game/ui/shooter_3d/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Enemy strength" source="Enemy strength" context="TextWidget._text">
 			<origins>
 				<item>game/ui/mech_arena/hud.ui.xml</item>

@@ -85,6 +85,20 @@ SW_TEST_CASE( ShooterFloorStepTest, StandingBodiesAreCarried )
     SW_EXPECT_TRUE( walker._state._bOnGround == SW_FALSE );
 }
 
+/** @brief [ShooterFloorStepTest] 걸음의 빠르기 배율(시체 옮기기)은 같은 입력의 이동 거리를 그 비율로 줄인다 */
+SW_TEST_CASE( ShooterFloorStepTest, SpeedScaleSlowsTheWalk )
+{
+    FloorWalker      walker;
+    ShooterMoveInput input;
+    input._move             = float3{ 1.0f, 0.0f, 0.0f };
+    bool          bLanded   = false;
+    const float32 fullStep  = walker._movement.simulate( {}, {}, {}, input, kFloorTestStep, bLanded )._position._x;
+    input._speedScale       = 0.5f;
+    const float32 slowStep  = walker._movement.simulate( {}, {}, {}, input, kFloorTestStep, bLanded )._position._x;
+    SW_EXPECT_TRUE( fullStep > 0.0f );
+    SW_EXPECT_NEAR( fullStep * 0.5f, slowStep, 1.0e-4f );
+}
+
 /** @brief [ShooterFloorStepTest] 낮은 바닥에 걸어 올라서고, 옆 바닥으로 옮겨 타고, 끝에서 내려서며, 바닥이 사라지면 떨어져 아레나 바닥에 선다 */
 SW_TEST_CASE( ShooterFloorStepTest, BodiesStepOnAcrossAndOff )
 {

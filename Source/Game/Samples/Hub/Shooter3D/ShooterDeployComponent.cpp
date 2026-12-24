@@ -20,6 +20,7 @@
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/TrapComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
+#include "Game/Samples/Hub/Shooter3D/ShooterInvasionComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
 
 namespace sw
@@ -31,6 +32,8 @@ namespace sw
             static constexpr const utf8* kPlaceMineButton     = "PlaceMine";
             static constexpr const utf8* kPlaceTripwireButton = "PlaceTripwire";
             static constexpr const utf8* kCarryBodyButton     = "CarryBody";
+
+            static constexpr float32 kCorpseHeight = 0.3f; ///< 누운 몸의 높이(시선이 닿는 점)
 
             static const hashed_string& getTripKind()
             {
@@ -64,7 +67,8 @@ namespace sw
             _bCarryRequested            = intent.wasTriggered( pPawn->findButton( hashed_string( Internal::kCarryBodyButton ) ) ) ? SW_TRUE : SW_FALSE;
         }
         const bool bRequested = _bMineRequested == SW_TRUE || _bTripwireRequested == SW_TRUE || _bCarryRequested == SW_TRUE;
-        if ( bRequested || _listPlacement.empty() == false )
+        const bool bWatching  = _corpseFindRadius > 0.0f || _listPlacement.empty() == false;
+        if ( bRequested || bWatching )
         {
             // 놓기(구조 변경)와 감지(남의 오브젝트에 쓰기)는 틱 뒤 게임 스레드에서 한다.
             context.deferPostTickOnComponent( *this, []( ShooterDeployComponent& self )
@@ -87,6 +91,7 @@ namespace sw
         _bTripwireRequested = SW_FALSE;
         _bCarryRequested    = SW_FALSE;
         stepPlacements( *pManager );
+        updateFoundCorpse( *pManager );
     }
 
     void ShooterDeployComponent::deploy( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName, float32 ahead, int32& used, int32 capacity )
@@ -165,6 +170,41 @@ namespace sw
         }
     }
 
+    void ShooterDeployComponent::updateFoundCorpse( GameObjectManager& manager )
+    {
+        ShooterGameModeComponent* const pGame     = findMutableGameMode<ShooterGameModeComponent>( manager );
+        ShooterInvasionComponent* const pInvasion = getOwner().getComponent<ShooterInvasionComponent>();
+        const bool                      bIdle     = _corpseFindRadius <= 0.0f || pGame == nullptr || pInvasion == nullptr;
+        if ( bIdle || SceneNetLinkSubsystem::findBoundFor( *this ) != nullptr )
+            return;
+        const auto enemyAt = [&manager, pGame]( uint32 index ) -> ShooterEnemyComponent*
+        {
+            GameObject* const pObject = manager.resolveGameObject( pGame->getEnemyObject( index ) );
+            return pObject != nullptr ? pObject->getComponent<ShooterEnemyComponent>() : nullptr;
+        };
+        for ( uint32 corpseIndex = 0; corpseIndex < pGame->getEnemyCount(); ++corpseIndex )
+        {
+            ShooterEnemyComponent* const pCorpse = enemyAt( corpseIndex );
+            if ( pCorpse == nullptr || pCorpse->canFindCorpse( _corpseFindDelay ) == false )
+                continue;
+            const float3 body = pCorpse->getPosition()._value + float3{ 0.0f, ShooterDeployComponentInternal::kCorpseHeight, 0.0f };
+            for ( uint32 index = 0; index < pGame->getEnemyCount(); ++index )
+            {
+                const ShooterEnemyComponent* const pEnemy = enemyAt( index );
+                if ( pEnemy == nullptr || pEnemy->isAlive() == false )
+                    continue;
+                const float3 eye      = pEnemy->getPosition()._value + float3{ 0.0f, pEnemy->getHeight(), 0.0f };
+                const bool   bInSight = float3::getDistance( eye, body ) <= _corpseFindRadius && pGame->hasClearLine( eye, body );
+                if ( bInSight == false )
+                    continue;
+                pCorpse->markCorpseFound();
+                ++_foundCorpseCount;
+                pInvasion->callInvasion();
+                break;
+            }
+        }
+    }
+
     void ShooterDeployComponent::releaseCorpse( GameObjectManager& manager, ShooterPlacement& placement ) const
     {
         ShooterEnemyComponent* const pEnemy = findEnemy( manager, placement._corpseNetID );
@@ -237,7 +277,8 @@ namespace sw
             }
         }
         _listPlacement.clear();
-        _mineUsed     = 0;
-        _tripwireUsed = 0;
+        _mineUsed         = 0;
+        _tripwireUsed     = 0;
+        _foundCorpseCount = 0;
     }
 } // namespace sw

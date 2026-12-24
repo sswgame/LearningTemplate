@@ -119,6 +119,7 @@
 		<entry key="Ember Tome" text="잉걸의 책" sourceHash="093cdb520ac886e7" />
 		<entry key="Enemy health" text="상대 체력" sourceHash="0d8b794c5bf4bf63" />
 		<entry key="Enemy intent" text="상대가 할 일" sourceHash="edcc8c6379d35fef" />
+		<entry key="Enemy sniper incoming" text="적 저격수가 다가옵니다" sourceHash="64f72719201bb396" />
 		<entry key="Enemy strength" text="적군 전력" sourceHash="b5143e5e2a708834" />
 		<entry key="Enemy strength broken - you win"
 		       text="적군 전력이 바닥났습니다 - 승리"

@@ -590,6 +590,8 @@ namespace sw
         // 발동은 사건마다 누른 순간의 시선 · 보던 시각으로 쏜다(서브틱). 누르고 있는 연사는 이 의도의 시선 · 시각이다.
         const optional<int32> fireButton  = pawn.findButton( hashed_string( Internal::kFireButton ) );
         const optional<int32> meleeButton = pawn.findButton( hashed_string( Internal::kMeleeButton ) );
+        const bool            bHandsFull  = isHandsFull();
+        const bool            bCanShoot   = _bFlashlight == SW_FALSE && bHandsFull == false;
         bool                  bPressed    = false;
         bool                  bMelee      = false;
         for ( const ControlTrigger& trigger : intent._listTrigger )
@@ -598,17 +600,17 @@ namespace sw
             if ( fireButton.has_value() == false || trigger.getButton() != *fireButton )
                 continue;
             bPressed = true;
-            if ( _bFlashlight == SW_FALSE )
+            if ( bCanShoot )
                 fireWeapon( gameMode, camera, computeAimDirection( trigger.getYaw(), trigger.getPitch() ), trigger.getViewTick(), true );
         }
         const bool bHeld = bPressed == false && intent.isDown( fireButton );
-        if ( bHeld && _bFlashlight == SW_FALSE )
+        if ( bHeld && bCanShoot )
             fireWeapon( gameMode, camera, computeAimDirection( intent._controlYaw, intent._controlPitch ), intent._viewTick, false );
         if ( _bMeleeActive == SW_TRUE )
         {
             _meleeElapsed += step;
         }
-        else if ( bMelee )
+        else if ( bMelee && bHandsFull == false )
         {
             _bMeleeActive = SW_TRUE;
             _meleeElapsed = 0.0f;
@@ -626,6 +628,18 @@ namespace sw
         swing._step         = commandTick;
         if ( swing._fraction >= 1.0f )
             _bMeleeActive = SW_FALSE;
+    }
+
+    bool ShooterPlayerComponent::isHandsFull() const
+    {
+        const ShooterDeployComponent* const pDeploy = getOwner().getComponent<ShooterDeployComponent>();
+        return pDeploy != nullptr && pDeploy->isCarryingBody();
+    }
+
+    void ShooterPlayerComponent::announceInvasion()
+    {
+        _soundQueue.queueEvent( _invasionSound );
+        scheduleFlush();
     }
 
     void ShooterPlayerComponent::stepNetCommand( GameObjectManager& manager, const ControlIntent& intent, StepSeconds commandStep, uint32 commandTick )
@@ -989,7 +1003,7 @@ namespace sw
             _bFlashlight = _bFlashlight == SW_TRUE ? SW_FALSE : SW_TRUE;
         if ( triggered( Internal::kCycleThrowButton ) )
             _throwKind = ( _throwKind + 1 ) % kThrowCount;
-        if ( triggered( Internal::kThrowButton ) )
+        if ( triggered( Internal::kThrowButton ) && isHandsFull() == false )
             throwItem( OrientationUtil::computeLookDirection( intent._controlYaw, intent._controlPitch + Internal::kThrowLift ) );
         if ( triggered( Internal::kCoverButton ) )
             toggleCover( gameMode );
@@ -1844,6 +1858,8 @@ namespace sw
         pViewModel->setHitMarkerShown( bMarker );
         pViewModel->setHeadMarkerShown( bMarker && _markerKind == kMarkerHead );
         pViewModel->setKillMarkerShown( bMarker && _markerKind == kMarkerKill );
+        const ShooterInvasionComponent* const pInvasion = owner.getComponent<ShooterInvasionComponent>();
+        pViewModel->setInvasionWarningShown( pInvasion != nullptr && pInvasion->isWarning() );
         if ( _bServerHealth == SW_TRUE )
             pViewModel->setHealth( _serverHealth, _maxHealth > 0.0f ? _serverHealth / _maxHealth : 0.0f );
         else

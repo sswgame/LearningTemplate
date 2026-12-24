@@ -511,6 +511,12 @@ msgid "Enemy intent"
 msgstr "상대가 할 일"
 
 #. Context: TextWidget._text
+#: game/ui/shooter_3d/hud.ui.xml
+msgctxt "Enemy sniper incoming"
+msgid "Enemy sniper incoming"
+msgstr "적 저격수가 다가옵니다"
+
+#. Context: TextWidget._text
 #: game/ui/mech_arena/hud.ui.xml
 msgctxt "Enemy strength"
 msgid "Enemy strength"

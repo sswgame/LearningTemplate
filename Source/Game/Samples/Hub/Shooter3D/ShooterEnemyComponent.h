@@ -129,6 +129,9 @@ namespace sw
         bool isRemovable() const { return isDead() && _corpseGrip == ShooterCorpseGrip::Free && _phaseTime >= _corpse.toSecondsFloat32(); }
         /** @brief 아직 아무도 쥐지 않은 시체면 true 입니다. */
         bool isLooseCorpse() const { return isDead() && _corpseGrip == ShooterCorpseGrip::Free && isRemovable() == false; }
+        /** @brief 쓰러진 지 @p delay 가 지났고 아직 아무도 보지 못한 드러난 시체면 true 입니다. */
+        bool canFindCorpse( const Duration& delay ) const { return isLooseCorpse() && _bCorpseFound == SW_FALSE && _phaseTime >= delay.toSecondsFloat32(); }
+        void markCorpseFound() { _bCorpseFound = SW_TRUE; }
         /** @brief 몸을 선 자리에 묶습니다(난입 저격수). 풀에 돌려줄 때 풉니다. 게임 스레드, 틱 밖. */
         void holdPosition();
         /** @brief 시체에 부비트랩을 겁니다. 게임 스레드, 틱 밖. */
@@ -255,6 +258,8 @@ namespace sw
         [[maybe_unused]] uint8 _reserved : 1;
         PROPERTY( RuntimeState )
         ShooterCorpseGrip _corpseGrip{ ShooterCorpseGrip::Free };
+        PROPERTY( RuntimeState )
+        uint8 _bCorpseFound{ SW_FALSE };
 
     private:
         PROPERTY( Interface = IHealthSource )

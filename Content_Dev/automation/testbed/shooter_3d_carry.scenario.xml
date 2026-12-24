@@ -16,9 +16,19 @@
 	<ActionPress name="CarryBody"/>
 	<WaitUntil watch="Shooter.CarryingBody" equals="1" timeoutFrames="10"/>
 	<ActionRelease name="CarryBody"/>
-	<AdvanceSimulation frames="2"/>
+	<!-- 옮기는 동안은 쏘지 못한다. -->
+	<ActionPress name="Fire"/>
+	<AdvanceSimulation frames="4"/>
+	<ActionRelease name="Fire"/>
+	<Expect watch="Shooter.ShotCount" equals="0"/>
 	<ActionPress name="CarryBody"/>
 	<WaitUntil watch="Shooter.CarryingBody" equals="0" timeoutFrames="10"/>
 	<ActionRelease name="CarryBody"/>
+	<ActionPress name="Fire"/>
+	<WaitUntil watch="Shooter.ShotCount" atLeast="1" timeoutFrames="30"/>
+	<ActionRelease name="Fire"/>
+	<!-- 내려놓은 시체를 산 적이 보면 저격수를 부른다. -->
+	<WaitUntil watch="Shooter.CorpsesFound" atLeast="1" timeoutFrames="600"/>
+	<WaitUntil watch="Shooter.InvasionState" atLeast="1" timeoutFrames="10"/>
 	<Pass/>
 </Scenario>

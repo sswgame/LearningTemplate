@@ -3,6 +3,7 @@
  * @brief 플레이어가 놓는 지뢰 · 인계철선입니다. 발밑에 놓고, 적이 감지 범위에 들면 터집니다. 곁에 적의 시체가 있으면 그 시체에 겁니다(부비트랩).
  */
 #pragma once
+#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
@@ -54,7 +55,11 @@ namespace sw
         void clearPlacements();
 
         FUNCTION( Watch = "Shooter.CarryingBody", Tooltip = "True while the first shooter player carries an enemy body" )
-        bool isCarryingBody() const { return _carriedNetID != 0; }
+        bool    isCarryingBody() const { return _carriedNetID != 0; }
+        float32 getCarrySpeedScale() const { return _carrySpeedScale; }
+
+        FUNCTION( Watch = "Shooter.CorpsesFound", Tooltip = "Corpses a living enemy has come across this round" )
+        int32 getFoundCorpseCount() const { return _foundCorpseCount; }
 
         FUNCTION( Watch = "Shooter.MineCount", Tooltip = "Mines the first shooter player can still place" )
         int32 getMineCount() const { return _mineCapacity - _mineUsed; }
@@ -66,6 +71,8 @@ namespace sw
         /** @brief 발 앞 @p ahead m(곁에 시체가 있으면 시체)에 @p prefab 을 @p pName 으로 놓습니다. */
         void deploy( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName, float32 ahead, int32& used, int32 capacity );
         void stepPlacements( GameObjectManager& manager );
+        /** @brief 드러난 시체를 본 산 적이 있으면 저격수를 부릅니다(시체를 숨길 까닭). */
+        void updateFoundCorpse( GameObjectManager& manager );
         void releaseCorpse( GameObjectManager& manager, ShooterPlacement& placement ) const;
         /** @brief 감독이 세운 적 가운데 복제 객체 번호가 @p netObjectID 인 적입니다. 없으면 nullptr 입니다. */
         ShooterEnemyComponent* findEnemy( GameObjectManager& manager, uint32 netObjectID ) const;
@@ -89,12 +96,20 @@ namespace sw
         float32 _tripwireAhead{ 2.5f };
         PROPERTY( Category = "Deploy", DisplayName = "Corpse Reach", Min = 0.0, Units = m, Tooltip = "A dead enemy within this distance can be carried or takes the placed trap" )
         float32 _corpseReach{ 2.0f };
+        PROPERTY( Category = "Deploy", DisplayName = "Carry Speed Scale", Min = 0.0, Max = 1.0, Tooltip = "Walk speed multiplier while carrying a body" )
+        float32 _carrySpeedScale{ 0.5f };
+        PROPERTY( Category = "Deploy", DisplayName = "Corpse Find Radius", Min = 0.0, Units = m, Tooltip = "A living enemy this close with a clear line finds a lying corpse and calls the sniper (0 = never)" )
+        float32 _corpseFindRadius{ 0.0f };
+        PROPERTY( Category = "Deploy", DisplayName = "Corpse Find Delay", Min = 0.0, Units = s, Tooltip = "Time the player has to hide a fresh corpse before it can be found" )
+        Duration _corpseFindDelay{ Duration::fromMilliseconds( 1500 ) };
 
         // 남은 수 대신 쓴 수를 싣는다 — 첫 값을 `onBeginPlay` 에서 두면 읽은 값을 덮는다.
         PROPERTY( RuntimeState )
         int32 _mineUsed{ 0 };
         PROPERTY( RuntimeState )
         int32 _tripwireUsed{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _foundCorpseCount{ 0 };
         PROPERTY( RuntimeState )
         vector<ShooterPlacement> _listPlacement{};
         PROPERTY( Transient )

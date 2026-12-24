@@ -68,6 +68,11 @@ namespace sw
         _baseKillCount     = MathUtil::min( _baseKillCount, kills ); // 감독이 처치 수를 처음부터 다시 셀 수 있다
         if ( _killsToInvade > 0 && kills - _baseKillCount >= static_cast<uint32>( _killsToInvade ) )
             _invasion.call();
+        if ( isWarning() && _warningCount == 0 )
+        {
+            ++_warningCount;
+            pPlayer->announceInvasion();
+        }
 
         GameObject* const                  pObject = manager.resolveGameObject( pGame->findEnemyObject( _invaderNetID ) );
         const ShooterEnemyComponent* const pEnemy  = pObject != nullptr ? pObject->getComponent<ShooterEnemyComponent>() : nullptr;
@@ -113,6 +118,7 @@ namespace sw
         _invasion                                   = ShooterInvasion{};
         _invaderNetID                               = 0;
         _shotCount                                  = 0;
+        _warningCount                               = 0;
         const ShooterGameModeComponent* const pGame = findGameMode<ShooterGameModeComponent>();
         _baseKillCount                              = pGame != nullptr ? pGame->getKillCount() : 0u;
     }

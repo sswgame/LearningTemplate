@@ -11,6 +11,7 @@
 	<Expect watch="Shooter.InvasionState" equals="0"/>
 	<DevCommand line="cheat.shooter.invade"/>
 	<WaitUntil watch="Shooter.InvasionState" equals="1" timeoutFrames="10"/>
+	<WaitUntil watch="Shooter.InvasionWarnings" equals="1" timeoutFrames="10"/>
 	<WaitUntil watch="Shooter.InvasionState" equals="2" timeoutFrames="360"/>
 	<WaitUntil watch="Shooter.InvaderShots" atLeast="1" timeoutFrames="1800"/>
 	<Pass/>

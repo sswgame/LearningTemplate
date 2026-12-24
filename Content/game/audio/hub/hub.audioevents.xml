@@ -308,6 +308,11 @@
 				<AudioClipEntry _path="guid:3037ce5d66d92b235f62c20ef22d7f98" />
 			</_listClip>
 		</AudioEventDef>
+		<AudioEventDef _name="ShooterInvasionWarning" _bus="sfx" _priority="85" _maxInstances="1" _steal="Oldest" _pitchMin="-5" _pitchMax="-5">
+			<_listClip>
+				<AudioClipEntry _path="guid:bdffc329a25334c5b1a3349779c664aa" />
+			</_listClip>
+		</AudioEventDef>
 		<AudioEventDef _name="ShooterLand"
 		                _bus="sfx"
 		                _container="Random"

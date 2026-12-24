@@ -637,6 +637,7 @@
 					                        _regenPerSecond="6"
 					                        _landSound="ShooterLand"
 					                        _hitEnemySound="ShooterHitEnemy"
+					                        _invasionSound="ShooterInvasionWarning"
 					                        _hitCoverSound="ShooterHitCover"
 					                        _flashPrefab="guid:7c1f4a9d2e6b4385a0d9c3e8175b62f4"
 					                        _smokePrefab="guid:b84e0d1c5a37f296c4d1a8059e2b7f43">
@@ -657,7 +658,8 @@
 					                        _bActive="true"
 					                        _gameMode="51"
 					                        _minePrefab="guid:3a7d51c98e2f4b06a9d1f4c7b28e60a5"
-					                        _tripwirePrefab="guid:c5e08b214d9a47f3b6820a1e9f5d73c4" />
+					                        _tripwirePrefab="guid:c5e08b214d9a47f3b6820a1e9f5d73c4"
+					                        _corpseFindRadius="6" />
 					<!-- 난입: 한 판에서 40 명을 쓰러뜨리면 상대 저격수가 들어와 조준선을 비추다 쏜다. -->
 					<ShooterInvasionComponent _localID="7013000000000000560" _componentName="ShooterInvasionComponent"
 					                          _bActive="true"

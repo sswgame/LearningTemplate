@@ -158,6 +158,8 @@ namespace sw
          * @param commandTick 이 명령의 입력 틱입니다(근접 주장을 맞추는 번호).
          */
         void stepNetCommand( GameObjectManager& manager, const ControlIntent& intent, StepSeconds commandStep, uint32 commandTick );
+        /** @brief 난입 예고 소리를 냅니다(틱 뒤에 재생). */
+        void announceInvasion();
         /** @brief 이 플레이어의 몸 프리팹을 하나 세웁니다(게임 스레드, 틱 밖) — 자기 몸과 남의 모습이 같은 몸이다. 프리팹에 `ShooterAvatarComponent` 가 없으면 오류를 남기고 빈 핸들입니다. */
         GameObjectHandle spawnBodyObject( GameObjectManager& manager, const utf8* pName ) const;
         /** @brief `spawnBodyObject` 로 세운 몸을 외형 부품까지 지웁니다. 이미 없으면 아무 일도 없습니다. */
@@ -412,6 +414,8 @@ namespace sw
         ShooterNetPawnComponent* findNetPawn( GameObjectManager& manager ) const;
         /** @brief 조준 보조(`AimAssistComponent`)를 사람이 쥔 폰의 이번 의도에 적용합니다. 적의 자리를 읽고 조종 회전을 더하므로 틱 뒤(게임 스레드)에 부릅니다. */
         void applyAimAssist();
+        /** @brief 두 손이 시체를 옮기는 중이면 true 입니다(쏘기 · 근접 · 투척 금지). */
+        bool isHandsFull() const;
         void scheduleFlush();
         void flushPending();
         /** @brief 몸을 스폰합니다(게임 스레드, 틱 밖). */
@@ -464,6 +468,8 @@ namespace sw
         float4 _muzzleFlashColor{ 4.0f, 2.8f, 0.8f, 1.0f };
         PROPERTY( Required, Category = "Sound", DisplayName = "Land Sound" )
         hashed_string _landSound{};
+        PROPERTY( Category = "Sound", DisplayName = "Invasion Sound", Tooltip = "Warning cue when an enemy sniper is coming (empty = silent)" )
+        hashed_string _invasionSound{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Hit Enemy Sound" )
         hashed_string _hitEnemySound{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Hit Cover Sound" )

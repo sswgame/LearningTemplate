@@ -201,6 +201,7 @@ namespace sw
         if ( _corpseGrip == ShooterCorpseGrip::Carried )
             setMeshesVisible( true ); // 풀에 돌아가는 몸은 감춘 메시를 되돌린다
         _corpseGrip               = ShooterCorpseGrip::Free;
+        _bCorpseFound             = SW_FALSE;
         _bHitPending              = SW_FALSE;
         _bAttackLanded            = SW_FALSE;
         _bAttackStarting          = SW_FALSE;

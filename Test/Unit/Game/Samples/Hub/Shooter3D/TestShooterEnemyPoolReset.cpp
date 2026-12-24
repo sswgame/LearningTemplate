@@ -128,6 +128,10 @@ SW_TEST_CASE( ShooterEnemyPoolResetTest, CarriedCorpseIsDroppedAtTheNewPlace )
     pEnemy->dropCorpse( AbsolutePosition{ float3{ 4.0f, 0.0f, -3.0f } } );
     SW_EXPECT_TRUE( pEnemy->isLooseCorpse() );
     SW_EXPECT_TRUE( pEnemy->getPosition()._value == float3( 4.0f, 0.0f, -3.0f ) );
+    SW_EXPECT_FALSE( pEnemy->canFindCorpse( Duration::fromSeconds( 1 ) ) ); // 방금 내려놓은 시체는 숨길 시간이 남았다
+    SW_EXPECT_TRUE( pEnemy->canFindCorpse( Duration::fromSeconds( 0 ) ) );
+    pEnemy->markCorpseFound();
+    SW_EXPECT_FALSE( pEnemy->canFindCorpse( Duration::fromSeconds( 0 ) ) ); // 한 번 본 시체는 다시 부르지 않는다
     SW_EXPECT_TRUE( pRagdoll->getState() == RagdollState::Ragdoll );
 }
 

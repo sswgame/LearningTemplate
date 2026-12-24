@@ -73,9 +73,10 @@ namespace sw
     /** @brief 몸 이동 한 걸음의 입력입니다. 폰 의도에서 만드는 모터 형식이다(`ShooterBodyMovementComponent::makeInput`) — 선에는 의도(`ControlIntent`)가 간다. */
     struct ShooterMoveInput
     {
-        float3 _move{ 0.0f, 0.0f, 0.0f }; ///< 월드 XZ 이동(길이 1 이하)
-        uint8  _bSprint{ SW_FALSE };
-        uint8  _bJump{ SW_FALSE };
+        float3  _move{ 0.0f, 0.0f, 0.0f }; ///< 월드 XZ 이동(길이 1 이하)
+        uint8   _bSprint{ SW_FALSE };
+        uint8   _bJump{ SW_FALSE };
+        float32 _speedScale{ 1.0f }; ///< 걷기 빠르기 배율(시체를 옮기는 동안 느리다)
     };
 } // namespace sw
 

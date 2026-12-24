@@ -10,6 +10,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Samples/Hub/Shooter3D/ShooterDeployComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
 
 namespace sw
@@ -65,9 +66,15 @@ namespace sw
         const float32 length = move.getLength();
         if ( length > 1.0f )
             move = move * ( 1.0f / length );
-        input._move    = move;
-        input._bSprint = _sprintButton.empty() == false && intent.isDown( pPawn->findButton( _sprintButton ) ) ? SW_TRUE : SW_FALSE;
-        input._bJump   = _jumpButton.empty() == false && intent.wasTriggered( pPawn->findButton( _jumpButton ) ) ? SW_TRUE : SW_FALSE;
+        input._move                                 = move;
+        input._bSprint                              = _sprintButton.empty() == false && intent.isDown( pPawn->findButton( _sprintButton ) ) ? SW_TRUE : SW_FALSE;
+        input._bJump                                = _jumpButton.empty() == false && intent.wasTriggered( pPawn->findButton( _jumpButton ) ) ? SW_TRUE : SW_FALSE;
+        const ShooterDeployComponent* const pDeploy = getOwner().getComponent<ShooterDeployComponent>();
+        if ( pDeploy != nullptr && pDeploy->isCarryingBody() )
+        {
+            input._speedScale = pDeploy->getCarrySpeedScale();
+            input._bSprint    = SW_FALSE;
+        }
         return input;
     }
 
@@ -76,7 +83,7 @@ namespace sw
     {
         outbLanded             = false;
         ShooterMoveState next  = state;
-        const float32    speed = input._bSprint == SW_TRUE ? _sprintSpeed : _walkSpeed;
+        const float32    speed = ( input._bSprint == SW_TRUE ? _sprintSpeed : _walkSpeed ) * input._speedScale;
         const float3     start = ShooterFloorStep::carryStanding( listFloor, state._position, state._bOnGround == SW_TRUE ); // 딛은 바닥이 먼저 실어 나른다
         float3           feet  = start + input._move * ( speed * deltaTime );
         if ( input._bJump == SW_TRUE && next._bOnGround == SW_TRUE )

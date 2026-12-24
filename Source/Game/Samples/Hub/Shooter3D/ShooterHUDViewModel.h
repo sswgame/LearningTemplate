@@ -41,6 +41,8 @@ namespace sw
         /** @brief 머리 맞음 · 처치 표시입니다(맞음 표시 위에 겹친다). */
         void setHeadMarkerShown( bool bShown );
         void setKillMarkerShown( bool bShown );
+        /** @brief 난입 예고 경고입니다. */
+        void setInvasionWarningShown( bool bShown );
 
         int32   getHealth() const { return _health; }
         float32 getHealthRatio() const { return _healthRatio; }
@@ -68,5 +70,7 @@ namespace sw
         WidgetVisibility _headMarkerVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Kill Marker Visibility" )
         WidgetVisibility _killMarkerVisibility{ WidgetVisibility::Collapsed };
+        PROPERTY( DisplayName = "Invasion Warning Visibility" )
+        WidgetVisibility _invasionWarningVisibility{ WidgetVisibility::Collapsed };
     };
 } // namespace sw

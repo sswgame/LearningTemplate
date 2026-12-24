@@ -103,6 +103,7 @@
 		<entry source="Ember Tome" text="잉걸의 책" />
 		<entry source="Enemy health" text="상대 체력" />
 		<entry source="Enemy intent" text="상대가 할 일" />
+		<entry source="Enemy sniper incoming" text="적 저격수가 다가옵니다" />
 		<entry source="Enemy strength" text="적군 전력" />
 		<entry source="Enemy strength broken - you win" text="적군 전력이 바닥났습니다 - 승리" />
 		<entry source="Energy" text="에너지" />

@@ -19,6 +19,9 @@
 				<_slot _anchorMin="0.5,0.5" _anchorMax="0.5,0.5" _offsetMin="-40,-40" _offsetMax="40,40" />
 				<_brush _color="1,0.1,0.1,1" />
 			</ImageWidget>
+			<TextWidget _name="InvasionWarning" _text="Enemy sniper incoming" _styleClass="hud" _visibility="{bind:_invasionWarningVisibility}">
+				<_slot _anchorMin="0.5,0" _anchorMax="0.5,0" _offsetMin="-240,96" _offsetMax="240,132" />
+			</TextWidget>
 			<TextWidget _name="Health" _text="{bind:_health}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
 				<_slot _anchorMin="0,1" _anchorMax="0,1" _offsetMin="48,-120" _offsetMax="368,-84" />
 			</TextWidget>

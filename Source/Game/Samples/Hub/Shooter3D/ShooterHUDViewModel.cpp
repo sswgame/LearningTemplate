@@ -47,4 +47,9 @@ namespace sw
     {
         (void)SW_SET_VIEW_MODEL_SHOWN( _killMarkerVisibility, bShown );
     }
+
+    void ShooterHUDViewModel::setInvasionWarningShown( bool bShown )
+    {
+        (void)SW_SET_VIEW_MODEL_SHOWN( _invasionWarningVisibility, bShown );
+    }
 } // namespace sw
