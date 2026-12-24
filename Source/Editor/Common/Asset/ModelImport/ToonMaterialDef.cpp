@@ -518,7 +518,6 @@ namespace sw::editor
         setValue( "_outlineMaxDistance", ModelImportUtil::formatMaterialNumber( desc._outlineMaxDistance ) );
         setValue( MaterialStandardPropertyInfo::getName( MaterialStandardProperty::AlphaCutoff ), ModelImportUtil::formatMaterialNumber( desc._alphaCutoff ) );
         setValue( MaterialStandardPropertyInfo::getName( MaterialStandardProperty::NormalScale ), ModelImportUtil::formatMaterialNumber( desc._normalScale ) );
-        setValue( "_shadingShiftTextureScale", ModelImportUtil::formatMaterialNumber( desc._shadingShiftTextureScale ) );
         setValue( "_uvAnimationScrollSpeedX", ModelImportUtil::formatMaterialNumber( desc._uvAnimationScrollXSpeed ) );
         setValue( "_uvAnimationScrollSpeedY", ModelImportUtil::formatMaterialNumber( desc._uvAnimationScrollYSpeed ) );
         setValue( "_uvAnimationRotationSpeed", ModelImportUtil::formatMaterialNumber( desc._uvAnimationRotationSpeed ) );
@@ -527,10 +526,35 @@ namespace sw::editor
         setTexture( "_emissiveMap", desc._emissiveTexture );
         setTexture( "_matcapMap", desc._matcapTexture );
         setTexture( MaterialStandardPropertyInfo::getName( MaterialStandardProperty::NormalMap ), desc._normalTexture );
-        setTexture( "_shadingShiftMap", desc._shadingShiftTexture );
         setTexture( "_rimMultiplyMap", desc._rimMultiplyTexture );
-        setTexture( "_outlineWidthMap", desc._outlineWidthTexture );
-        setTexture( "_uvAnimationMaskMap", desc._uvAnimationMaskTexture );
+        // 시프트(r) · 외곽선 두께(g) · UV 마스크(b)는 엔진 마스크 한 장(`_maskMap`)의 채널이다. MToon 은 셋을 한 텍스처에 담게 정했으나 따로 둔 파일도 있다 —
+        // 앞 채널과 다른 텍스처는 옮기지 않고 알린다(glTF 의 차폐가 ORM 과 다른 텍스처일 때와 같다). 쓰지 않는 채널은 세기 0 이다.
+        struct MaskChannel
+        {
+            const utf8*      _pStrengthName;
+            optional<uint32> _texture;
+            float32          _strength;
+        };
+        const MaskChannel arrMaskChannel[] = {
+            {"_shadingShiftTextureScale",    desc._shadingShiftTexture, desc._shadingShiftTextureScale},
+            {"_outlineWidthMaskStrength",    desc._outlineWidthTexture,                           1.0f},
+            { "_uvAnimationMaskStrength", desc._uvAnimationMaskTexture,                           1.0f},
+        };
+        string_view maskPath;
+        for ( const MaskChannel& channel : arrMaskChannel )
+        {
+            const string_view path = channel._texture.has_value() && *channel._texture < listTexturePath.size() ? string_view( listTexturePath[*channel._texture] ) : string_view{};
+            if ( maskPath.empty() )
+                maskPath = path;
+            const bool bPacked = path.empty() == false && path == maskPath;
+            if ( path.empty() == false && bPacked == false )
+            {
+                SW_LOG_WARNING_ID( "ModelImporter.ToonMaskTextureNotPacked", "Toon material '%#': the texture of '%#' (%#) is not the mask texture %# - pack r/g/b into one texture, the channel is ignored",
+                                   desc._name, channel._pStrengthName, path, maskPath );
+            }
+            setValue( channel._pStrengthName, ModelImportUtil::formatMaterialNumber( bPacked ? channel._strength : 0.0f ) );
+        }
+        editor.setProperty( "_maskMap", "assetPath", maskPath );
         if ( editor._bMissingProperty )
             return {};
 

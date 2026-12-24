@@ -50,24 +50,28 @@ SW_MATERIAL_BEGIN
     float  _outlineMaxDistance;       // 화면 모드 두께가 거리와 무관하게 유지되는 거리 상한(0.x _OutlineScaledMaxDistance). 넘으면 멀수록 가늘어진다
     float  _alphaCutoff;              // MATERIAL_ALPHA_CUTOFF 일 때 이 값보다 작은 알파를 버린다(alphaCutoff · 0.x _Cutoff)
     float  _normalScale;              // 노멀 맵 xy 배율(normalTexture.scale · 0.x _BumpScale)
-    float  _shadingShiftTextureScale; // 셰이딩 시프트 텍스처 배율(shadingShiftTexture.scale) — 시프트 += r × 배율
+    float  _shadingShiftTextureScale; // 셰이딩 시프트 텍스처 배율(shadingShiftTexture.scale) — 시프트 += 마스크 r × 배율. 0 이면 마스크의 r 을 쓰지 않는다
     uint   _baseColorMap;             // 기본 텍스처(baseColorTexture · 0.x _MainTex)
     uint   _shadeMap;                 // 그림자 텍스처(shadeMultiplyTexture · 0.x _ShadeTexture)
     uint   _emissiveMap;              // 발광 텍스처(emissiveTexture · 0.x _EmissionMap)
     uint   _matcapMap;                // 맷캡 텍스처(matcapTexture · 0.x _SphereAdd)
     uint   _normalMap;                // 탄젠트 공간 노멀 맵(normalTexture · 0.x _BumpMap) — glTF 규약(초록이 위). 없으면 정점 노멀 그대로
-    uint   _shadingShiftMap;          // 셰이딩 시프트 텍스처(shadingShiftTexture) — r 을 쓴다. 없으면 0 을 더한다
-    uint   _rimMultiplyMap;           // 림 곱 텍스처(rimMultiplyTexture · 0.x _RimTexture) — 림(프레넬 + 맷캡)에 rgb 를 곱한다
-    uint   _outlineWidthMap;          // 외곽선 두께 곱 텍스처(outlineWidthMultiplyTexture · 0.x _OutlineWidthTexture) — 정점에서 g 를 두께에 곱한다
-    float  _uvAnimationScrollSpeedX;  // UV 스크롤 u 속도(uvAnimationScrollXSpeedFactor, UV / 초)
-    float  _uvAnimationScrollSpeedY;  // UV 스크롤 v 속도(uvAnimationScrollYSpeedFactor, glTF UV — v 는 아래가 +)
-    float  _uvAnimationRotationSpeed; // UV 회전 속도(uvAnimationRotationSpeedFactor, 라디안 / 초, 중심 (0.5, 0.5))
-    uint   _uvAnimationMaskMap;       // UV 애니메이션 마스크(uvAnimationMaskTexture · 0.x _UvAnimMaskTexture) — b 를 쓴다. 없으면 흰색이라 전체가 움직인다
-    float  _hairBandHeight;           // 띠 중심 — 시선 공간 노멀의 세로 성분(-1 ~ 1)
-    float  _hairBandWidth;            // 띠 반폭(같은 단위)
-    float  _faceShadowSoftness;       // 얼굴 그림자 경계의 반폭
-    uint   _rampMap;                  // 램프 텍스처 — 있으면 그늘색 대신 u = 셰이딩 값으로 읽은 색을 기본색에 곱한다
-    uint   _faceShadowMap;            // 얼굴 그림자 문턱 지도(r) — 있으면 노멀 대신 빛의 수평 각으로 계단을 정한다. 오른쪽(+X)에서 오는 빛 기준으로 그린다
+    // 마스크 한 장(선형) — r 셰이딩 시프트(shadingShiftTexture) · g 외곽선 두께 곱(outlineWidthMultiplyTexture) · b UV 애니메이션(uvAnimationMaskTexture).
+    // 웹은 머티리얼 텍스처가 10 장까지라(WebGPU 단계 한도 16 에서 엔진 몫 6 을 뺀 값, ShaderBindingSlots.h kMaterialTextureBudget) 세 장을 따로 두면 넘친다. MToon 1.0 이 채널을 갈라
+    // 한 텍스처에 담게 정했고, 언리얼 · 유니티도 단계 한도를 채널 묶기(ORM · Mask Map)로 푼다. 배열은 크기 · 형식이 같아야 하고, 아틀라스는 UV 반복이 깨지고, 패스 분리는 그리기가 는다.
+    // 출처: https://github.com/vrm-c/vrm-specification/blob/master/specification/VRMC_materials_mtoon-1.0/README.md
+    uint  _maskMap;
+    uint  _rimMultiplyMap;           // 림 곱 텍스처(rimMultiplyTexture · 0.x _RimTexture) — 림(프레넬 + 맷캡)에 rgb 를 곱한다
+    float _outlineWidthMaskStrength; // 마스크 g 를 외곽선 두께에 곱하는 정도 — 0 이면 쓰지 않는다
+    float _uvAnimationScrollSpeedX;  // UV 스크롤 u 속도(uvAnimationScrollXSpeedFactor, UV / 초)
+    float _uvAnimationScrollSpeedY;  // UV 스크롤 v 속도(uvAnimationScrollYSpeedFactor, glTF UV — v 는 아래가 +)
+    float _uvAnimationRotationSpeed; // UV 회전 속도(uvAnimationRotationSpeedFactor, 라디안 / 초, 중심 (0.5, 0.5))
+    float _uvAnimationMaskStrength;  // 마스크 b 를 UV 애니메이션에 곱하는 정도 — 0 이면 쓰지 않아 전체가 움직인다
+    float _hairBandHeight;           // 띠 중심 — 시선 공간 노멀의 세로 성분(-1 ~ 1)
+    float _hairBandWidth;            // 띠 반폭(같은 단위)
+    float _faceShadowSoftness;       // 얼굴 그림자 경계의 반폭
+    uint  _rampMap;                  // 램프 텍스처 — 있으면 그늘색 대신 u = 셰이딩 값으로 읽은 색을 기본색에 곱한다
+    uint  _faceShadowMap;            // 얼굴 그림자 문턱 지도(r) — 있으면 노멀 대신 빛의 수평 각으로 계단을 정한다. 오른쪽(+X)에서 오는 빛 기준으로 그린다
     // 원소 크기를 16 의 배수로 — DX 의 촘촘한 간격과 GL std430 배열 간격이 같아야 한다(ShaderBindingValidator::validateStructuredElementLayouts). 머티리얼 속성이 아니다
     SW_MATERIAL_PADDING( 0 );
 }
@@ -220,7 +224,7 @@ float2 computeAnimatedUv( MaterialData material, float2 uv )
 {
     // VRMC_materials_mtoon-1.0 "Transform Order" 의 식 그대로다(three-vrm mtoon.frag 와 같다): 먼저 (0.5, 0.5) 중심으로 돌리고 그 뒤에 스크롤한다.
     // 회전 행렬은 [ cos sin ; -sin cos ] — U 오른쪽 · V 아래 공간에서 반시계(KHR_texture_transform 과 같은 방향)다. 마스크는 각과 스크롤 양 모두에 곱한다.
-    const float  mask     = MaterialTexture::sampleIndex( material._uvAnimationMaskMap, uv ).b;
+    const float  mask     = lerp( 1.0f, MaterialTexture::sampleIndex( material._maskMap, uv ).b, material._uvAnimationMaskStrength );
     const float  angle    = material._uvAnimationRotationSpeed * g_SwMaterialTime * mask;
     const float  cosAngle = cos( angle );
     const float  sinAngle = sin( angle );
@@ -242,8 +246,9 @@ float2 computeAnimatedUv( MaterialData material, float2 uv )
  */
 OutlineOffset computeMaterialOutline( VertexContext context )
 {
-    // 두께 곱 텍스처(MToon outlineWidthMultiplyTexture)는 g 를 쓴다. 정점이라 밉 0 으로 읽는다. 없으면 흰색이라 1 이다.
-    const float   outlineWidth = context._material._outlineWidth * MaterialTexture::sampleLevel( context._material._outlineWidthMap, context._input._uv, 0.0f ).g;
+    // 두께 곱은 마스크의 g 다. 정점이라 밉 0 으로 읽는다. 마스크가 없으면 흰색이라 1 이다.
+    const float   widthMask    = MaterialTexture::sampleLevel( context._material._maskMap, context._input._uv, 0.0f ).g;
+    const float   outlineWidth = context._material._outlineWidth * lerp( 1.0f, widthMask, context._material._outlineWidthMaskStrength );
     const bool    bScreenWidth = context._material._outlineWidthMode > 0.5f;
     OutlineOffset offset;
     offset._worldOffset = bScreenWidth ? float3( 0.0f, 0.0f, 0.0f ) : context._worldNormal * outlineWidth;
@@ -373,8 +378,8 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
     const MaterialData material = context._material;
     const float2       uv       = computeAnimatedUv( material, context._uv );
     float4             litColor = surface._albedo;
-    // 셰이딩 시프트 텍스처(MToon shadingShiftTexture) — 없으면 더하지 않는다(흰색을 더하면 배율만큼 밀린다).
-    const float shadingShift = material._shadingShift + ( ( material._shadingShiftMap == kInvalidIndex ) ? 0.0f : MaterialTexture::sampleIndex( material._shadingShiftMap, uv ).r * material._shadingShiftTextureScale );
+    // 셰이딩 시프트는 마스크의 r 이다. 마스크가 없으면 더하지 않는다(흰색을 더하면 배율만큼 밀린다).
+    const float shadingShift = material._shadingShift + ( ( material._maskMap == kInvalidIndex ) ? 0.0f : MaterialTexture::sampleIndex( material._maskMap, uv ).r * material._shadingShiftTextureScale );
     // 보기 모드 LightingOnly 는 계단 셰이딩은 그대로 두고 기본색 · 그늘색만 회색으로 바꾼다(Lighting::shadeLights 를 쓰지 않으므로 여기서).
     litColor.rgb            = ViewMode::overrideLightingAlbedo( litColor.rgb );
     const float3 shadeColor = computeShadeColor( context, material, uv );

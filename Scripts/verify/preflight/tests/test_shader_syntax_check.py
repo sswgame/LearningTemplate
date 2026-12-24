@@ -20,7 +20,7 @@ from common.fixture_files import write_fixture_file as write  # noqa: E402
 from common.git import get_main_working_tree  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from verify.preflight.shader_syntax_check import (DXC_TOOL_PATH, ShaderSyntaxCommand, ShaderVariant, cover_variants, find_disallowed_warnings, is_standalone_header,  # noqa: E402
-                                  make_compile_command, read_dependency_dump, read_variants, select_variants, write_header_probes)
+                                  make_compile_command, read_dependency_dump, read_problems, read_variants, select_variants, write_header_probes)
 
 MAIN_ROOT = get_main_working_tree(get_project_root())   # 워크트리에는 build 가 없다
 DXC = MAIN_ROOT / "build/vcpkg_installed/x64-windows" / DXC_TOOL_PATH
@@ -159,6 +159,12 @@ class ResultCacheTest(unittest.TestCase):
                 result, output = run(variant)
                 self.assertEqual(result, ExitCode.FAILURE)
                 self.assertIn("캐시 적중 0/1", output)   # 진 것은 적지 않는다
+
+
+class ReadProblemsTest(unittest.TestCase):
+    def test_error_line_before_a_long_shutdown_log_is_kept(self) -> None:
+        shutdown = [f"[Info] shutdown stage {index}" for index in range(100)]
+        self.assertEqual(read_problems("\n".join(["[Error] module load failed", *shutdown])), ["[Error] module load failed"])
 
 
 class DependencyDumpTest(unittest.TestCase):

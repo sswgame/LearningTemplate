@@ -28,15 +28,15 @@
 		<item name="_emissiveMap" type="Texture2D" displayName="Emissive" group="Emission" bSrgb="1"/>
 		<item name="_matcapMap" type="Texture2D" displayName="MatCap" group="Rim" bSrgb="1"/>
 		<item name="_normalScale" type="Range" defaultValue="1" min="0.0" max="4.0" displayName="Normal Scale" group="Surface"/>
-		<item name="_shadingShiftTextureScale" type="Range" defaultValue="1" min="-2.0" max="2.0" displayName="Shading Shift Texture Scale" group="Shading"/>
+		<item name="_shadingShiftTextureScale" type="Range" defaultValue="0" min="-2.0" max="2.0" displayName="Shading Shift Mask Scale (mask r)" group="Shading"/>
 		<item name="_normalMap" type="Texture2D" displayName="Normal" group="Surface" bSrgb="0"/>
-		<item name="_shadingShiftMap" type="Texture2D" displayName="Shading Shift" group="Shading" bSrgb="0"/>
+		<item name="_maskMap" type="Texture2D" displayName="Mask (r shading shift, g outline width, b UV animation)" group="Surface" bSrgb="0"/>
 		<item name="_rimMultiplyMap" type="Texture2D" displayName="Rim Multiply" group="Rim" bSrgb="1"/>
-		<item name="_outlineWidthMap" type="Texture2D" displayName="Outline Width Multiply" group="Outline" bSrgb="0"/>
+		<item name="_outlineWidthMaskStrength" type="Range" defaultValue="0" min="0.0" max="1.0" displayName="Outline Width Mask Strength (mask g)" group="Outline"/>
 		<item name="_uvAnimationScrollSpeedX" type="Range" defaultValue="0" min="-10.0" max="10.0" displayName="UV Scroll X Speed (UV/s)" group="UV Animation"/>
 		<item name="_uvAnimationScrollSpeedY" type="Range" defaultValue="0" min="-10.0" max="10.0" displayName="UV Scroll Y Speed (UV/s)" group="UV Animation"/>
 		<item name="_uvAnimationRotationSpeed" type="Range" defaultValue="0" min="-10.0" max="10.0" displayName="UV Rotation Speed (rad/s)" group="UV Animation"/>
-		<item name="_uvAnimationMaskMap" type="Texture2D" displayName="UV Animation Mask" group="UV Animation" bSrgb="0"/>
+		<item name="_uvAnimationMaskStrength" type="Range" defaultValue="0" min="0.0" max="1.0" displayName="UV Animation Mask Strength (mask b)" group="UV Animation"/>
 		<item name="_hairBandColor" type="Color" defaultValue="1 1 1 0" displayName="Hair Band Color (a = strength)" group="Hair" bHdr="1" bSrgb="1"/>
 		<item name="_faceForward" type="Vector4" defaultValue="0 0 1 0" displayName="Face Forward (object space)" group="Face"/>
 		<item name="_hairBandHeight" type="Range" defaultValue="0.45" min="-1.0" max="1.0" displayName="Hair Band Height" group="Hair"/>

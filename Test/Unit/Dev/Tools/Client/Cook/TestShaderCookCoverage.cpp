@@ -14,6 +14,7 @@
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
@@ -143,7 +144,8 @@ SW_TEST_CASE( ShaderCookCoverageTest, DisplacementRequestsSkipFormatsWithoutMate
  * @brief [ShaderCookCoverageTest] 머티리얼이 출처인 요청은 모두 텍스처 칸 수(`MATERIAL_TEXTURE_COUNT`)를 든다. 레이아웃 리플렉션 변형도 같다.
  * @details 칸 수가 없는 머티리얼 셰이더는 웹에서 material_shader.hlsli 의 #error 로 진다(`--cook-shaders -wgpu` 가 24 개 셰이더에서 멈췄다).
  *          레이아웃 변형은 런타임 리플렉션(`Material::reflectMaterialSchema`)과 같은 목록(`Material::getShaderLayoutDefines`)이어야 Shipping 이 매니페스트를 찾는다.
- *          변이: 쿠커의 레이아웃 변형을 빈 목록으로 되돌리면 두 단언이 함께 진다.
+ *          변위 머티리얼의 레이아웃 VS 는 그리기 변형처럼 테셀레이션 요청이다 — 아니면 SV_Position 없는 VS 를 웹에 구워 tint 가 거절한다.
+ *          변이: 쿠커의 레이아웃 변형을 빈 목록으로 되돌리면 칸 수 · 레이아웃 단언이 함께 지고, VS 요청에서 PSO 모양을 빼면 마지막 단언이 진다.
  */
 SW_TEST_CASE( ShaderCookCoverageTest, MaterialRequestsCarryTextureCount )
 {
@@ -167,6 +169,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, MaterialRequestsCarryTextureCount )
     vector<AbsolutePath> listMaterialFile;
     SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( displacementRoot, ".material", listMaterialFile ) );
     SW_REQUIRE_TRUE( listMaterialFile.empty() == false );
+    uint32 displacementLayoutCount = 0;
     for ( const AbsolutePath& materialFile : listMaterialFile )
     {
         const shared_ptr<Material> material = Material::create();
@@ -177,6 +180,30 @@ SW_TEST_CASE( ShaderCookCoverageTest, MaterialRequestsCarryTextureCount )
         const bool           bLayoutCooked    = ContainerUtil::containsIf( listRequest, [&material, &listLayoutDefine]( const ShaderCookRequest& request )
                                                                { return request._shaderPath == material->getShaderPath() && request._stage == ShaderStage::Pixel && request._listPermutation == listLayoutDefine; } );
         SW_EXPECT_TRUE_MSG( bLayoutCooked, materialFile.str().c_str() );
+        if ( MaterialPermutation::hasDefineName( listLayoutDefine, kMaterialDisplacementDefine ) == false )
+            continue;
+        ++displacementLayoutCount;
+        const bool bVertexTessellated = ContainerUtil::containsIf( listRequest, [&material, &listLayoutDefine]( const ShaderCookRequest& request )
+                                                                   { return request._shaderPath == material->getShaderPath() && request._stage == ShaderStage::Vertex && request._listPermutation == listLayoutDefine && request._bMaterialTessellation == SW_TRUE; } );
+        SW_EXPECT_TRUE_MSG( bVertexTessellated, materialFile.str().c_str() );
+    }
+    SW_EXPECT_TRUE( displacementLayoutCount > 0u );
+}
+
+/**
+ * @brief [ShaderCookCoverageTest] 엔진 머티리얼의 텍스처 칸 수는 모두 웹 예산(`kMaterialTextureBudget`) 안이다.
+ * @details 넘으면 그 머티리얼의 웹 변형이 모두 #error 로 지는데 웹 쿠킹 전에는 드러나지 않는다(툰이 램프 · 얼굴 그림자 지도로 9 칸에서 11 칸이 됐다).
+ */
+SW_TEST_CASE( ShaderCookCoverageTest, EngineMaterialsFitWebTextureBudget )
+{
+    vector<AbsolutePath> listMaterialFile;
+    SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( engine::getSubsystem<AssetPaths>().getRootFolderPath().join( "engine" ), ".material", listMaterialFile ) );
+    SW_REQUIRE_TRUE( listMaterialFile.empty() == false );
+    for ( const AbsolutePath& materialFile : listMaterialFile )
+    {
+        const shared_ptr<Material> material = Material::create();
+        SW_REQUIRE_TRUE_MSG( material->loadFromDiskFile( materialFile ), materialFile.str().c_str() );
+        SW_EXPECT_TRUE_MSG( material->getTextureSlotCount() <= shaderslot::wgpu::kMaterialTextureBudget, materialFile.str().c_str() );
     }
 }
 
