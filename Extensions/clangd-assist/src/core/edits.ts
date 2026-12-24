@@ -9,7 +9,8 @@ export interface OffsetEdit { start: number; end: number; newText: string }
 
 /** 겹치는 편집을 바깥 것 하나로 합친다. 결과는 서로 겹치지 않는다. */
 export function composeEdits(text: string, edits: NestedEdit[]): OffsetEdit[] {
-    const sorted = [...edits].sort((a, b) => a.start - b.start || b.end - a.end);
+    // 같은 자리의 삽입(길이 0)은 그 자리에서 시작하는 교체보다 앞이다
+    const sorted = [...edits].sort((a, b) => a.start - b.start || Number(b.start === b.end) - Number(a.start === a.end) || b.end - a.end);
     const render = (from: number, to: number, inside: NestedEdit[]): string => {
         let out = '';
         let at = from;
@@ -28,6 +29,13 @@ export function composeEdits(text: string, edits: NestedEdit[]): OffsetEdit[] {
         const previous = result[result.length - 1];
         if (previous && edit.start < previous.end) {
             if (edit.end > previous.end) throw new Error('편집 범위가 서로 걸칩니다. 아무것도 바꾸지 않았습니다.');
+            continue;
+        }
+        if (edit.start === edit.end) {
+            const newText = edit.build(() => '');
+            // 같은 자리의 삽입 둘은 적은 순서대로 잇는다(따로 두면 적용 순서가 뒤집힌다)
+            if (previous && previous.start === edit.start && previous.end === edit.end) previous.newText += newText;
+            else result.push({ start: edit.start, end: edit.end, newText });
             continue;
         }
         const newText = render(edit.start, edit.end, sorted.slice(i));

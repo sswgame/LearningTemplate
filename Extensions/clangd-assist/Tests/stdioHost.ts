@@ -92,6 +92,10 @@ export class StdioHost implements Host {
         return text;
     }
 
+    async read(uri: string): Promise<string> {
+        return readFileSync(fileURLToPath(normalizeUri(uri)), 'utf8');
+    }
+
     readonly referenceLimit = 1000;
 
     canonical(uri: string): string {
