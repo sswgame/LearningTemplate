@@ -82,6 +82,7 @@
 		<Reference owner="Manual/Stage" attribute="technique" target="Spell"/>
 		<Reference owner="Area/Group" attribute="enemies" target="Enemy"/>
 		<Reference owner="Class/Require" attribute="job" target="Class"/>
+		<Reference owner="Passive" attribute="class" target="Class"/>
 	</Catalog>
 	<Catalog root="MonsterCollectorCatalog">
 		<Reference owner="Move" attribute="weather" target="Weather"/>
@@ -400,6 +401,8 @@
 	<Field owner="JRPGGameModeComponent" field="_listDungeon" tag="JRPGEnemyDef"/>
 	<Field owner="JRPGChapterDef" field="_listBoss" tag="JRPGEnemyDef"/>
 	<Field owner="JRPGClassDef" field="requires" tag="ItemDef"/>
+	<Element type="JRPGPassiveDef" catalog="JRPGCatalog" path="Passive"/>
+	<Field owner="JRPGPassiveDef" field="item" tag="ItemDef"/>
 	<Element type="ShopStockDef" catalog="ShopCatalog" path="Shop/Stock"/>
 	<Field owner="ShopStockDef" field="item" tag="ItemDef"/>
 	<Element type="ItemStackParams" catalog="QuestCatalog" path="Quest/Stage/Reward/Item"/>

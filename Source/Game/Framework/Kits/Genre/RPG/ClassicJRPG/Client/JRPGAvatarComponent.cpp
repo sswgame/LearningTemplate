@@ -8,6 +8,7 @@
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/Rendering/Visual/2D/SpriteComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
@@ -40,7 +41,6 @@ namespace sw
         // 모습의 크기(m)와 입력 문턱입니다.
         static constexpr float3  kGoalSize        = float3( 1.0f, 1.6f, 1.0f );
         static constexpr float3  kRestSize        = float3( 1.2f, 0.3f, 1.2f );
-        static constexpr float3  kBodyScale       = float3( 1.2f, 1.2f, 1.2f );
         static constexpr float32 kRowSpacing      = 1.0f; ///< 한 줄에 선 몸 사이
         static constexpr float32 kBattleDistance  = 3.0f; ///< 전투 중 파티와 적 줄 사이
         static constexpr float32 kTargetThreshold = 0.5f; ///< 축이 이보다 기울어야 고른 적을 옮긴다(스틱 떨림을 고르기로 읽지 않게)
@@ -104,6 +104,8 @@ namespace sw
         void updateHUD( const JRPGGameModeComponent& director );
         /** @brief 길 · 파티 · 적을 그립니다. */
         void draw( const JRPGGameModeComponent& director, GameObjectManager& manager );
+        /** @brief 도트 스프라이트 몸 하나를 @p foot 에 @p tint 로 세웁니다. */
+        void showSprite( GameObjectManager& manager, const AbsolutePosition& foot, const SRGBColor& tint );
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action that walks the party and cycles the battle target (required)" )
@@ -138,10 +140,20 @@ namespace sw
         hashed_string _heroAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Dungeon Action", Tooltip = "InputMap action that enters the instance dungeon at its gate (required)" )
         hashed_string _dungeonAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Skill Action", Tooltip = "InputMap action that casts the resource technique of the command member (required)" )
+        hashed_string _skillAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Sub Job Action", Tooltip = "InputMap action that gives the class change member the next sub job at the inn (required)" )
+        hashed_string _subJobAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Equip Passive Action", Tooltip = "InputMap action that equips every learned passive (required)" )
+        hashed_string _equipPassiveAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Field Command Action", Tooltip = "InputMap action that uses the story hero's field command on a nearby NPC (required)" )
+        hashed_string _fieldAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Party Chat Action", Tooltip = "InputMap action that plays a party chat at the inn (required)" )
+        hashed_string _chatAction{};
         PROPERTY( Category = "Input", DisplayName = "Class Change Member", Tooltip = "Party member whose class the action changes", Min = 0 )
         int32 _classChangeMember{ 0 };
 
-        PROPERTY( Required, Category = "View", DisplayName = "Body Prefab", Tooltip = "Prefab with one mesh, feet at its origin and one metre tall, spawned for every body the view shows" )
+        PROPERTY( Required, Category = "View", DisplayName = "Body Prefab", Tooltip = "Prefab with a sprite on its root, feet at its origin, spawned for every body the view shows" )
         AssetRef<PrefabAsset> _bodyPrefab{};
         PROPERTY( Required, Category = "View", DisplayName = "Marker Prefab", Tooltip = "One-metre cube prefab, spawned for every marker the view shows" )
         AssetRef<PrefabAsset> _markerPrefab{};
@@ -157,6 +169,8 @@ namespace sw
         SRGBColor _goalColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Rest Color" )
         SRGBColor _restColor{};
+        PROPERTY( Required, Category = "Look", DisplayName = "NPC Color" )
+        SRGBColor _npcColor{};
 
         PROPERTY( Transient )
         PrefabViewBatch _bodies;
@@ -244,6 +258,14 @@ namespace sw
             (void)director.submitNextHero();
         if ( input.wasActionTriggered( _dungeonAction ) )
             (void)director.submitDungeon();
+        if ( input.wasActionTriggered( _subJobAction ) )
+            (void)director.submitSubJob( _classChangeMember );
+        if ( input.wasActionTriggered( _equipPassiveAction ) )
+            (void)director.submitEquipPassive();
+        if ( input.wasActionTriggered( _fieldAction ) )
+            (void)director.submitFieldCommand();
+        if ( input.wasActionTriggered( _chatAction ) )
+            (void)director.submitPartyChat();
     }
 
     void JRPGAvatarComponent::updateTarget( const JRPGGameModeComponent& director, float32 axis )
@@ -340,6 +362,10 @@ namespace sw
         {
             castFirstSpell( director, *member );
         }
+        else if ( input.wasActionTriggered( _skillAction ) )
+        {
+            (void)director.submitSkill( _target );
+        }
         else if ( input.wasActionTriggered( _comboAction ) )
         {
             (void)director.submitCombo( _target );
@@ -366,6 +392,7 @@ namespace sw
         _hudViewModel->setTiming( director.computeTimingRatio(), director.getTimingStep() >= party.getMemberCount() );
         _hudViewModel->setLeaderAttack( director.getLeaderAttack() );
         _hudViewModel->setRestShown( director.getPhase() == JRPGGamePhase::Explore && director.isNearRest() );
+        _hudViewModel->setMessage( director.getMessage() );
         const JRPGMember&   member = party.getMember( director.findCommandMember().value_or( 0 ) ); // 열린 판의 파티는 비지 않는다 — 걷는 동안은 맨 앞 멤버를 보인다
         const JRPGClassDef* pClass = pCatalog->findClass( member._classID );
         _hudViewModel->setMember( pClass != nullptr ? string_view{ pClass->_name } : string_view{}, member._hp, member.getStat( JRPGStat::MaxHP ), member._mp );
@@ -382,6 +409,11 @@ namespace sw
     {
         _markers.showStanding( manager, _markerPrefab, director.getGoalPosition(), kGoalSize, _goalColor );
         _markers.showStanding( manager, _markerPrefab, director.getRestPosition(), kRestSize, _restColor );
+        for ( const JRPGFieldNPCDef& npc : director.getNPCList() )
+        {
+            if ( director.isNPCDone( npc._id ) == false )
+                showSprite( manager, AbsolutePosition::fromGround( npc._position ), _npcColor );
+        }
         const AbsolutePosition player      = director.getPlayerPosition();
         const JRPGParty&       party       = director.getParty();
         const size_t           memberCount = static_cast<size_t>( party.getMemberCount() );
@@ -389,7 +421,7 @@ namespace sw
         {
             const bool   bAlive = party.getMember( static_cast<int32>( memberIndex ) ).isAlive();
             const float3 offset( 0.0f, 0.0f, computeRowOffset( memberIndex, memberCount ) );
-            (void)_bodies.show( manager, _bodyPrefab, player + offset, kBodyScale, 0.0f, bAlive ? _partyColor : _fallenColor ); // 실패는 배치가 한 번 알린다
+            showSprite( manager, player + offset, bAlive ? _partyColor : _fallenColor );
         }
         if ( director.isInBattle() == false )
             return;
@@ -399,8 +431,19 @@ namespace sw
             if ( listEnemy[enemyIndex].isAlive() == false )
                 continue;
             const float3 offset( kBattleDistance, 0.0f, computeRowOffset( enemyIndex, listEnemy.size() ) );
-            (void)_bodies.show( manager, _bodyPrefab, player + offset, kBodyScale, 0.0f, static_cast<int32>( enemyIndex ) == _target ? _targetColor : _enemyColor );
+            showSprite( manager, player + offset, static_cast<int32>( enemyIndex ) == _target ? _targetColor : _enemyColor );
         }
+    }
+
+    void JRPGAvatarComponent::showSprite( GameObjectManager& manager, const AbsolutePosition& foot, const SRGBColor& tint )
+    {
+        // 색은 머티리얼 인스턴스가 아니라 스프라이트에 건다 — 인스턴스를 바꾸면 도트 텍스처가 빠진다. 실패는 배치가 한 번 알린다.
+        GameObject* const pBody = _bodies.showBody( manager, _bodyPrefab, foot, 0.0f );
+        if ( pBody == nullptr )
+            return;
+        SpriteComponent* const pSprite = pBody->getComponent<SpriteComponent>();
+        if ( pSprite != nullptr )
+            pSprite->setTint( tint );
     }
 } // namespace sw
 

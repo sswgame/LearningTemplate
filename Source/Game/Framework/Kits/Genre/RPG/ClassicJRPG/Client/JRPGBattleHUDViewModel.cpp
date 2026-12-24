@@ -49,4 +49,9 @@ namespace sw
     {
         (void)SW_SET_VIEW_MODEL_SHOWN( _restVisibility, bShown );
     }
+
+    void JRPGBattleHUDViewModel::setMessage( string_view message )
+    {
+        (void)SW_SET_VIEW_MODEL_FIELD( _message, message );
+    }
 } // namespace sw

@@ -6,13 +6,16 @@
 -->
 <JRPGCatalog>
 	<ExperienceCurve base="60" exponent="1.5" maxLevel="20"/>
-	<Class id="lantern_guard" name="Lantern Guard" hp="100" mp="0" str="80" agi="50" vit="20" intellect="5" luck="5" attackSound="JRPGBlade" attackType="Sword">
+	<!-- 캐릭터별 전투 자원(resourceMax): 등불지기는 공격으로, 심지술사는 자원을 안 쓰는 주문으로 쌓고, resource 가 있는 주문이 쌓인 것을 모두 써 점마다 resourceBonus 만큼 세진다. -->
+	<Class id="lantern_guard" name="Lantern Guard" hp="100" mp="0" str="80" agi="50" vit="20" intellect="5" luck="5" attackSound="JRPGBlade" attackType="Sword" resourceMax="3" resourceOnAttack="1" fieldCommand="Challenge">
 		<Growth hp="12" mp="0" str="4" agi="2" vit="3" intellect="1" luck="1"/>
+		<Learn level="1" spell="lantern_overcharge"/>
 	</Class>
-	<Class id="wick_mage" name="Wick Mage" hp="80" mp="24" str="60" agi="40" vit="12" intellect="40" luck="5" attackSound="JRPGStaff" attackType="Blunt">
+	<Class id="wick_mage" name="Wick Mage" hp="80" mp="24" str="60" agi="40" vit="12" intellect="40" luck="5" attackSound="JRPGStaff" attackType="Blunt" resourceMax="3" resourceOnSpell="1" fieldCommand="Ask">
 		<Growth hp="7" mp="4" str="2" agi="2" vit="2" intellect="5" luck="1"/>
 		<Learn level="1" spell="spark"/>
 		<Learn level="3" spell="balm"/>
+		<Learn level="1" spell="wick_flare"/>
 	</Class>
 	<!-- 쉼터가 가르치는 직업 — 잉걸의 책(common/data/common.items.xml)이 있어야 한다. 전직하면 능력치가 절반에서 다시 자란다. -->
 	<Class id="ember_sage" name="Ember Sage" hp="70" mp="30" str="30" agi="36" vit="10" intellect="50" luck="5" attackSound="JRPGStaff" attackType="Blunt" requires="tome_ember" manual="ember_lore">
@@ -24,6 +27,11 @@
 	<Spell id="cinder_wave" name="Cinder Wave" mp="6" power="24" type="Fire" target="All" castSound="JRPGSpark"/>
 	<Spell id="balm" name="Balm" kind="Heal" mp="3" power="30" castSound="JRPGBalm"/>
 	<Spell id="gloom" name="Gloom" power="24" type="Dark" target="All"/>
+	<Spell id="lantern_overcharge" name="Lantern Overcharge" power="20" type="Sword" resource="1" resourceBonus="0.5" castSound="JRPGBlade"/>
+	<Spell id="wick_flare" name="Wick Flare" mp="2" power="20" type="Fire" resource="2" resourceBonus="0.5" castSound="JRPGSpark"/>
+	<!-- 패시브: 장신구(item)나 직업(class)이 주고, 단 채로(직업 것은 그 직업으로) battles 번 이기면 영구히 익혀 cost 만큼 예산(디렉터 _passiveBudget) 안에서 단다. -->
+	<Passive id="gale_chase" name="Gale Chase" effect="FollowUp" value="0.5" cost="3" battles="1" item="charm_gale"/>
+	<Passive id="kindled_start" name="Kindled Start" effect="BoostStart" value="1" cost="2" battles="2" class="wick_mage"/>
 	<!-- 잉걸현자가 되면 익히는 비급(JRPGParty::learnManual) — 초식은 쓸 때마다 숙련이 3 씩 오르고, 숙련 6 이면 둘째 초식이 열린다. 위력 · MP 는 슬라이스 시나리오의 수치(보스 두 라운드째에 쓰러짐)에 들지 않는다 -->
 	<Manual id="ember_lore" name="Ember Lore">
 		<Stage proficiency="0" technique="ember_lash"/>

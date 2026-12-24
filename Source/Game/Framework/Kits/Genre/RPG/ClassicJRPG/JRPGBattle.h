@@ -331,6 +331,8 @@ namespace sw
         int32 getBoostPoint( int32 memberIndex ) const;
         /** @brief 멤버의 궁극기 게이지입니다. */
         int32 getGauge( int32 memberIndex ) const;
+        /** @brief 멤버가 모은 직업 고유 자원입니다(`JRPGClassDef::_resourceMax`). */
+        int32 getResource( int32 memberIndex ) const;
         /**
          * @brief 도망칩니다. 성공하면 전투가 끝나고(Fled), 실패하면 이번 라운드의 멤버 명령을 모두 버리고 적만 행동합니다. 보스가 있으면 항상 실패합니다.
          * @return 도망쳤으면 true 입니다.
@@ -378,6 +380,11 @@ namespace sw
         void breakShield( int32 memberIndex, int32 enemyIndex );
         void addBoostPoint( int32 memberIndex, int32 amount );
         void addGauge( int32 memberIndex );
+        void addResource( int32 memberIndex, int32 amount );
+        /** @brief 실드가 깨져 있는 적의 번호입니다. */
+        vector<int32> collectBrokenEnemies() const;
+        /** @brief 방금 행동한 멤버가 새로 브레이크한 적에게 추가 공격 패시브(`JRPGPassiveEffect::FollowUp`)를 냅니다. 궁극기 · 반격의 브레이크는 세지 않는다. */
+        void executeFollowUp( int32 memberIndex, const vector<int32>& listBrokenBefore );
         /** @brief 적에게 피해를 주고 잠금을 깹니다. 유형이 약점이면 배율을 곱합니다. */
         void hitEnemy( int32 memberIndex, int32 enemyIndex, int32 damage, const vector<hashed_string>& listDamageType );
         /** @brief 전체면 산 적 모두, 아니면 @p preferred(쓰러졌으면 산 첫 적)에게 편차를 굴린 피해를 줍니다. */
@@ -410,6 +417,8 @@ namespace sw
         vector<int32> _listBoostPoint{}; ///< 멤버 인덱스마다 모은 부스트 점수
         PROPERTY( RuntimeState, Min = 0 )
         vector<int32> _listGauge{}; ///< 멤버 인덱스마다의 궁극기 게이지
+        PROPERTY( RuntimeState, Min = 0 )
+        vector<int32> _listResource{}; ///< 멤버 인덱스마다의 직업 고유 자원
         PROPERTY( Transient )
         NotificationBuffer<JRPGBattleEvent> _eventBuffer;
         PROPERTY( Transient )

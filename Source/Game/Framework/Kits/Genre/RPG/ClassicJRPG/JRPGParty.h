@@ -56,6 +56,10 @@ namespace sw
         PROPERTY()
         hashed_string _classID{};
         PROPERTY()
+        hashed_string _subClassID{}; ///< 부직업. 비면 없음. 부직업이 익힌 주문과 기본 공격 피해 유형을 함께 쓴다(옥토패스)
+        PROPERTY()
+        vector<hashed_string> _listPassive{}; ///< 배워서 끼운 패시브(영구 숙련은 `JRPGStoryProgress` 가 갖고, 판을 열 때 · 끼울 때 여기로 옮긴다)
+        PROPERTY()
         string _name{};
         PROPERTY()
         vector<hashed_string> _listSpell{}; ///< 배운 주문(전직해도 남는다)
@@ -154,6 +158,14 @@ namespace sw
          * @param minLevel 전직할 수 있는 최소 레벨
          */
         JRPGClassChangeResult changeClass( int32 memberIndex, const hashed_string& classID, int32 minLevel = kClassChangeMinLevel );
+        /** @brief 부직업을 정합니다. 본직업과 같으면 `SameClass` 이고, 전직 아이템과 선행 직업 조건은 전직과 같이 봅니다. 능력치와 레벨은 그대로입니다. */
+        JRPGClassChangeResult setSubClass( int32 memberIndex, const hashed_string& classID );
+        /** @brief 끼운 패시브를 갈아 끼웁니다(숙련 · 비용 상한은 `PassiveLoadout` 이 본다). */
+        void setPassive( int32 memberIndex, const vector<hashed_string>& listPassiveID );
+        /** @brief 전투를 마칠 때 숙련이 오르는 패시브입니다(낀 장비 · 본직업 · 부직업이 주는 것). */
+        void collectTrainingPassive( int32 memberIndex, vector<hashed_string>& outListPassive ) const;
+        /** @brief 효과가 나는 패시브(낀 장비가 주는 것과 배워 끼운 것) 가운데 @p effect 인 것의 `_value` 합입니다. 같은 패시브는 한 번만 셉니다. */
+        float32 sumPassive( int32 memberIndex, JRPGPassiveEffect effect ) const;
         /** @brief 경험치를 더하고 오른 레벨 수를 반환합니다. 레벨마다 직업 성장치를 더하고 그 레벨의 주문을 배웁니다. */
         int32 addXP( int32 memberIndex, int64 amount );
         /** @brief 전투 보상을 나눕니다. 살아 있는 멤버가 경험치를 똑같이 나눠 받고(나머지는 버림), 골드는 지갑으로 갑니다. 한 멤버가 받은 경험치를 반환합니다. */

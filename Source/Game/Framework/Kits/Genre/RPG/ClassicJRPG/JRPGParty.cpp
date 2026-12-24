@@ -62,6 +62,14 @@ namespace sw
         const bool bKnownAndUnique = bKnown && VectorUtil::findDuplicate( _listSpell ) == nullptr && VectorUtil::findDuplicateBy<&JRPGManualProgress::_manualID>( _listManual ) == nullptr;
         if ( bKnownAndUnique == false )
             return false;
+        const bool bSubClassValid = _subClassID.empty() || ( _subClassID != _classID && catalog.findClass( _subClassID ) != nullptr );
+        if ( bSubClassValid == false || VectorUtil::findDuplicate( _listPassive ) != nullptr )
+            return false;
+        for ( const hashed_string& passiveID : _listPassive )
+        {
+            if ( catalog.findPassive( passiveID ) == nullptr )
+                return false;
+        }
         for ( const hashed_string& spellID : _listSpell )
         {
             if ( catalog.findSpell( spellID ) == nullptr )
@@ -154,6 +162,8 @@ namespace sw
 
         member._listPastClass = std::move( listPastClass );
         member._classID       = classID;
+        if ( member._subClassID == classID )
+            member._subClassID = hashed_string{};
         for ( int32 index = 0; index < kJRPGStatCount; ++index )
         {
             member._arrStat[index] /= 2;
@@ -167,6 +177,78 @@ namespace sw
         if ( pClass->_manualID.empty() == false )
             learnManual( memberIndex, pClass->_manualID );
         return JRPGClassChangeResult::Ok;
+    }
+
+    JRPGClassChangeResult JRPGParty::setSubClass( int32 memberIndex, const hashed_string& classID )
+    {
+        if ( VectorUtil::isValidIndex( _listMember, memberIndex ) == false )
+            return JRPGClassChangeResult::UnknownMember;
+        const JRPGClassDef* pClass = _pCatalog->findClass( classID );
+        if ( pClass == nullptr )
+            return JRPGClassChangeResult::UnknownClass;
+        JRPGMember& member = _listMember[static_cast<size_t>( memberIndex )];
+        if ( member._classID == classID || member._subClassID == classID )
+            return JRPGClassChangeResult::SameClass;
+        if ( member.isAlive() == false )
+            return JRPGClassChangeResult::Dead;
+        if ( pClass->_requiredItem.empty() == false && _pInventory->hasItem( pClass->_requiredItem.key() ) == false )
+            return JRPGClassChangeResult::MissingItem;
+        vector<NamedCount> listPastClass = member._listPastClass;
+        int32&             mainLevel     = NamedCount::edit( listPastClass, member._classID );
+        mainLevel                        = MathUtil::max( mainLevel, member._level.getLevel() );
+        if ( JobTree::isMet( pClass->_listRequire, listPastClass ) == false )
+            return JRPGClassChangeResult::MissingRequirement;
+        member._subClassID = classID;
+        pushEvent( JRPGPartyEvent::Kind::ClassChanged, memberIndex, 1, classID );
+        return JRPGClassChangeResult::Ok;
+    }
+
+    void JRPGParty::setPassive( int32 memberIndex, const vector<hashed_string>& listPassiveID )
+    {
+        if ( VectorUtil::isValidIndex( _listMember, memberIndex ) )
+            _listMember[static_cast<size_t>( memberIndex )]._listPassive = listPassiveID;
+    }
+
+    void JRPGParty::collectTrainingPassive( int32 memberIndex, vector<hashed_string>& outListPassive ) const
+    {
+        if ( VectorUtil::isValidIndex( _listMember, memberIndex ) == false )
+            return;
+        const JRPGMember& member = _listMember[static_cast<size_t>( memberIndex )];
+        for ( const PassiveDef& rule : _pCatalog->getPassiveRules()._listPassive )
+        {
+            const JRPGPassiveDef& passive = *_pCatalog->findPassive( rule._id ); // 표와 정의는 같은 읽기가 채운다
+            bool                  bGiven  = passive._classID == member._classID || ( member._subClassID.empty() == false && passive._classID == member._subClassID );
+            for ( const EquipmentSlot& slot : member.requireEquipment().getSlots() )
+            {
+                bGiven = bGiven || ( passive._item.empty() == false && slot._item.isEmpty() == false && slot._item._itemID == passive._item.key() );
+            }
+            if ( bGiven )
+                outListPassive.push_back( passive._id );
+        }
+    }
+
+    float32 JRPGParty::sumPassive( int32 memberIndex, JRPGPassiveEffect effect ) const
+    {
+        if ( VectorUtil::isValidIndex( _listMember, memberIndex ) == false )
+            return 0.0f;
+        const JRPGMember&     member = _listMember[static_cast<size_t>( memberIndex )];
+        vector<hashed_string> listActive;
+        collectTrainingPassive( memberIndex, listActive );
+        // 직업이 주는 것은 끼우기 전에는 효과가 없다(옥토패스 서포트 어빌리티). 장비가 주는 것만 남긴다.
+        VectorUtil::removeIf( listActive, [this]( const hashed_string& passiveID )
+        { return _pCatalog->findPassive( passiveID )->_item.empty(); } );
+        for ( const hashed_string& passiveID : member._listPassive )
+        {
+            if ( VectorUtil::contains( listActive, passiveID ) == false )
+                listActive.push_back( passiveID );
+        }
+        float32 sum = 0.0f;
+        for ( const hashed_string& passiveID : listActive )
+        {
+            const JRPGPassiveDef* pPassive = _pCatalog->findPassive( passiveID );
+            sum += pPassive != nullptr && pPassive->_effect == effect ? pPassive->_value : 0.0f;
+        }
+        return sum;
     }
 
     int32 JRPGParty::addXP( int32 memberIndex, int64 amount )
@@ -325,7 +407,19 @@ namespace sw
     {
         if ( VectorUtil::isValidIndex( _listMember, memberIndex ) == false )
             return false;
-        return _listMember[static_cast<size_t>( memberIndex )].hasLearnedSpell( spellID ) || isTechniqueUnlocked( memberIndex, spellID );
+        const JRPGMember& member = _listMember[static_cast<size_t>( memberIndex )];
+        if ( member.hasLearnedSpell( spellID ) || isTechniqueUnlocked( memberIndex, spellID ) )
+            return true;
+        const JRPGClassDef* pSubClass = member._subClassID.empty() ? nullptr : _pCatalog->findClass( member._subClassID );
+        if ( pSubClass == nullptr )
+            return false;
+        const int32 subLevel = MathUtil::max( 1, NamedCount::get( member._listPastClass, member._subClassID ) ); // 거친 적 없는 부직업은 1 레벨 주문까지
+        for ( const JRPGLearnEntry& learn : pSubClass->_listLearn )
+        {
+            if ( learn._spellID == spellID && learn._level <= subLevel )
+                return true;
+        }
+        return false;
     }
 
     bool JRPGParty::isTechniqueUnlocked( int32 memberIndex, const hashed_string& techniqueID ) const

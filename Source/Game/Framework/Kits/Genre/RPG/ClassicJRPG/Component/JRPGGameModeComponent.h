@@ -15,6 +15,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Time/Countdown.h"
@@ -61,6 +62,46 @@ namespace sw
         hashed_string _id{};
         PROPERTY()
         vector<CatalogKey<JRPGEnemyDef>> _listBoss{};
+    };
+
+    /** @brief 길가의 사람 하나입니다. 겨루기 상대(`_duelEnemy`)나 캐묻기 보상(`_item` · `_gold`)을 적은 커맨드만 받고, 한 번 끝내면 사라진다. */
+    REFLECT()
+    struct SW_KIT_API JRPGFieldNPCDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _id{};
+        PROPERTY()
+        float2 _position{ 0.0f, 0.0f };
+        PROPERTY()
+        CatalogKey<JRPGEnemyDef> _duelEnemy{};
+        PROPERTY()
+        CatalogKey<ItemDef> _item{};
+        PROPERTY( Min = 0 )
+        int32 _gold{ 0 };
+        PROPERTY()
+        string _line{}; ///< 커맨드를 끝낼 때 HUD 에 보이는 글(현지화 키 · 원문)
+
+        /** @brief @p command 를 받는지입니다. */
+        bool supports( JRPGFieldCommand command ) const
+        {
+            if ( command == JRPGFieldCommand::Challenge )
+                return _duelEnemy.empty() == false;
+            return command == JRPGFieldCommand::Ask && ( _item.empty() == false || _gold > 0 );
+        }
+    };
+
+    /** @brief 파티 대화 하나의 글입니다. id 는 `StoryRules::_listChat` 의 것입니다. */
+    REFLECT()
+    struct SW_KIT_API JRPGChatLineDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _id{};
+        PROPERTY()
+        string _line{};
     };
 
     /**
@@ -131,6 +172,27 @@ namespace sw
         [[nodiscard]] FUNCTION( DevCommand = "jrpg.shot", Tooltip = "Aimed shot at the given enemy (costs one boost point)" ) bool submitShot( int32 target );
         /** @brief 게이지가 찬 @p memberIndex 가 차례를 쓰지 않고 궁극기를 씁니다. 명령을 고르던 자리는 그대로입니다. */
         [[nodiscard]] FUNCTION( DevCommand = "jrpg.ultimate", Tooltip = "Fire the ultimate of a member whose gauge is full" ) bool submitUltimate( int32 memberIndex, int32 target );
+        /** @brief 명령을 기다리는 멤버가 모은 직업 자원을 모두 쓰는 기술(`resource` 주문)을 @p target 번 적에게 씁니다. 없거나 자원이 모자라면 false 입니다. */
+        [[nodiscard]] FUNCTION( DevCommand = "jrpg.skill", Tooltip = "Cast the resource technique of the awaited member" ) bool submitSkill( int32 target );
+
+        // ---- 부직업 · 패시브 ----
+        /** @brief 쉼터에서 @p memberIndex 의 부직업을 다음 후보(영웅 직업 · 쉼터 직업 차례)로 바꿉니다. 조건을 채운 후보가 없으면 false 입니다. */
+        [[nodiscard]] FUNCTION( DevCommand = "jrpg.subJob", Tooltip = "Give a member the next eligible sub job at the inn" ) bool submitSubJob( int32 memberIndex );
+        /** @brief 걷는 동안 배운 패시브를 비용 상한 안에서 모두 끼웁니다. 새로 끼운 것이 없으면 false 입니다. */
+        [[nodiscard]] FUNCTION( DevCommand = "jrpg.equipPassive", Tooltip = "Equip every learned passive that fits the budget" ) bool submitEquipPassive();
+        /** @brief 영구히 배운 패시브의 수(멤버 모두 합)입니다. */
+        FUNCTION( Watch = "JRPG.LearnedPassives", Tooltip = "Passives the party learned for good" )
+        int32 getLearnedPassiveCount() const;
+        /** @brief 끼운 패시브의 수(멤버 모두 합)입니다. */
+        FUNCTION( Watch = "JRPG.EquippedPassives", Tooltip = "Learned passives equipped by the party" )
+        int32 getEquippedPassiveCount() const;
+        /** @brief 부직업이 있는 멤버의 수입니다. */
+        FUNCTION( Watch = "JRPG.SubJobs", Tooltip = "Party members with a sub job" )
+        int32 getSubJobCount() const;
+        /** @brief 맨 앞 멤버의 직업 자원입니다. 열린 판에서만 부른다. */
+        int32 getLeaderResource() const { return getBattle().getResource( 0 ); }
+        FUNCTION( Watch = "JRPG.LeaderResource", Tooltip = "Class resource of the first party member in the current or last battle" )
+        optional<int32> findLeaderResource() const { return _run.transformWith( *this, &JRPGGameModeComponent::getLeaderResource ); }
 
         // ---- 챕터 · 인스턴스 던전 ----
         /** @brief 걷는 동안 조종하는 주인공을 바꿉니다. 챕터는 주인공마다 따로 남고, 길 끝의 보스는 그 주인공의 다음 챕터가 정합니다. */
@@ -150,6 +212,19 @@ namespace sw
         int32 getStoryHeroIndex() const;
         FUNCTION( Watch = "JRPG.DungeonEntries", Tooltip = "Dungeon entries left in this period" )
         int32 getDungeonEntries() const;
+
+        // ---- 필드 커맨드 · 파티 대화 ----
+        /** @brief 반지름 안의 가장 가까운 NPC 에게 조종하는 주인공의 커맨드(직업의 `_fieldCommand`)를 씁니다. 받는 NPC 가 없으면 false 입니다. */
+        [[nodiscard]] FUNCTION( DevCommand = "jrpg.field", Tooltip = "Use the story hero's field command on the nearest NPC" ) bool submitFieldCommand();
+        /** @brief 쉼터에서 아직 안 본 파티 대화 하나를 봅니다. 볼 것이 없으면 false 입니다. */
+        [[nodiscard]] FUNCTION( DevCommand = "jrpg.partyChat", Tooltip = "Play the next party chat at the inn" ) bool submitPartyChat();
+        /** @brief 커맨드를 끝낸 NPC 수입니다. */
+        FUNCTION( Watch = "JRPG.FieldDone", Tooltip = "NPCs whose field command is finished" )
+        int32                          getFieldDoneCount() const { return static_cast<int32>( _progress._listNPCDone.size() ); }
+        const vector<JRPGFieldNPCDef>& getNPCList() const { return _listNPC; }
+        bool                           isNPCDone( const hashed_string& npcID ) const;
+        /** @brief 마지막 필드 커맨드 · 파티 대화의 글입니다. 전투가 열리면 비운다. */
+        const string& getMessage() const { return _message; }
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 이 판의 카탈로그입니다. 열기 전이면 nullptr 입니다. */
@@ -238,6 +313,14 @@ namespace sw
         void openProgress();
         void saveProgress() const;
         void advanceDungeonDay();
+        /** @brief @p npc 의 커맨드를 끝냅니다: 진행에 적고 글을 보인다. */
+        void finishFieldCommand( const JRPGFieldNPCDef& npc );
+        /** @brief 카탈로그의 패시브 표에 이 판의 비용 상한을 얹은 것입니다. */
+        PassiveRules makePassiveRules() const;
+        /** @brief 진행에 끼워 둔 패시브를 파티 멤버에게 옮깁니다. 카탈로그에서 빠진 id 는 옮기지 않는다. */
+        void applyPassive();
+        /** @brief 이긴 전투 하나를 패시브 숙련에 셉니다. */
+        void trainPassive();
         /** @brief 길 끝의 보스입니다. 챕터 규칙이 있으면 조종 주인공의 다음 챕터(다 마쳤으면 마지막 챕터)의 것입니다. */
         const vector<CatalogKey<JRPGEnemyDef>>& findTrailBoss() const;
         bool                                    isNear( const float2& target ) const;
@@ -284,6 +367,10 @@ namespace sw
         float2 _dungeonPosition{ 0.0f, -2.0f };
         PROPERTY( Category = "Dungeon", DisplayName = "Entry Rules", Tooltip = "Allowance 'jrpg_dungeon' limits how often the dungeon opens in a day or week" )
         LiveProgressRules _dungeonRules{};
+        PROPERTY( Category = "Story", DisplayName = "Party Chat Lines", Tooltip = "Text of each party chat of Story" )
+        vector<JRPGChatLineDef> _listChatLine{};
+        PROPERTY( Category = "Trail", DisplayName = "NPCs", Tooltip = "People on the trail that answer a field command" )
+        vector<JRPGFieldNPCDef> _listNPC{};
         PROPERTY( Category = "Trail", DisplayName = "Start", Tooltip = "Absolute ground-plane position (X, Z) the party starts at" )
         float2 _startPosition{ 0.0f, 0.0f };
         PROPERTY( Category = "Trail", DisplayName = "Goal", Tooltip = "Absolute ground-plane position (X, Z) of the boss" )
@@ -327,6 +414,8 @@ namespace sw
         CatalogKey<JRPGComboDef> _combo{};
         PROPERTY( Category = "Class", DisplayName = "Class Change Level", Tooltip = "Lowest level that may change class", Min = 1 )
         int32 _classChangeLevel{ JRPGParty::kClassChangeMinLevel };
+        PROPERTY( Category = "Class", DisplayName = "Passive Budget", Tooltip = "Cost points a member may spend on learned passives", Min = 0 )
+        int32 _passiveBudget{ 6 };
         PROPERTY( Required, Category = "Sound", DisplayName = "JRPGBattleEventKind Sounds", Tooltip = "Sound event per JRPGBattleEventKind; an empty value is silent (every key must be written)" )
         EnumArray<JRPGBattleEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Hurt Sound", Tooltip = "Sound event when an enemy damages the party" )
@@ -397,6 +486,12 @@ namespace sw
         JRPGGamePhase _phase{ JRPGGamePhase::Explore };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bBossBattle{ SW_FALSE };
+        PROPERTY( RuntimeState )
+        hashed_string _duelNPCID{}; ///< 지금 전투가 겨루기면 그 NPC
+        PROPERTY( RuntimeState, Min = 0, Watch = "JRPG.PartyChats", Tooltip = "Party chats played in this run" )
+        int32 _chatCount{ 0 };
+        PROPERTY( Transient )
+        string _message{};
 
     private:
         PROPERTY( Interface = ICameraFocusSource )

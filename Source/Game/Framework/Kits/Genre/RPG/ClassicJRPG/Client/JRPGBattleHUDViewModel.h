@@ -41,8 +41,12 @@ namespace sw
         void setLeaderAttack( int32 attack );
         /** @brief 쉼터 안내를 보이거나 숨깁니다. */
         void setRestShown( bool bShown );
+        /** @brief 필드 커맨드 · 파티 대화의 글(현지화 키 · 원문)입니다. 빈 글이면 줄이 비어 보입니다. */
+        void setMessage( string_view message );
 
     private:
+        PROPERTY( DisplayName = "Message", Tooltip = "Localization key (the source text when the table has no entry)" )
+        string _message{};
         PROPERTY( DisplayName = "Member Name", Tooltip = "Localization key (the source text when the table has no entry)" )
         string _memberName{};
         PROPERTY( DisplayName = "Target Name", Tooltip = "Localization key (the source text when the table has no entry)" )

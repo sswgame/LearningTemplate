@@ -134,6 +134,29 @@ namespace sw
                 }
             }
         }
+        for ( const PartyChatDef& chat : _storyRules._listChat )
+        {
+            if ( VectorUtil::findBy<&JRPGChatLineDef::_id>( _listChatLine, chat._id ) != nullptr )
+                continue;
+            SW_LOG_ERROR_ID( "JRPG.ChatLineMissing", "JRPG 판: 파티 대화 '%#' 의 글이 없다", chat._id.c_str() );
+            return false;
+        }
+        for ( const JRPGFieldNPCDef& npc : _listNPC )
+        {
+            const bool bKnownEnemy = npc._duelEnemy.empty() || isKnownEnemy( npc._duelEnemy );
+            const bool bKnownItem  = npc._item.empty() || _pItemCatalog->find( npc._item.key() ) != nullptr;
+            const bool bUsable     = npc.supports( JRPGFieldCommand::Challenge ) || npc.supports( JRPGFieldCommand::Ask );
+            const bool bValid      = bKnownEnemy && bKnownItem;
+            if ( bValid && bUsable )
+                continue;
+            SW_LOG_ERROR_ID( "JRPG.NPCInvalid", "JRPG 판: NPC '%#' 은 카탈로그의 상대나 보상이 있어야 한다", npc._id.c_str() );
+            return false;
+        }
+        if ( VectorUtil::findDuplicateBy<&JRPGFieldNPCDef::_id>( _listNPC ) != nullptr )
+        {
+            SW_LOG_ERROR_ID( "JRPG.NPCDuplicate", "JRPG 판: NPC id 가 겹친다" );
+            return false;
+        }
         if ( _listDungeon.empty() )
             return true;
         const bool bDungeonUsable = ContainerUtil::countIf( _listDungeon, isKnownEnemy ) == static_cast<int32>( _listDungeon.size() ) &&
@@ -239,6 +262,84 @@ namespace sw
         return true;
     }
 
+    bool JRPGGameModeComponent::isNPCDone( const hashed_string& npcID ) const
+    {
+        return VectorUtil::contains( _progress._listNPCDone, npcID );
+    }
+
+    bool JRPGGameModeComponent::submitFieldCommand()
+    {
+        const bool bExplorePhase = isMatchInProgress() && _phase == JRPGGamePhase::Explore;
+        if ( bExplorePhase == false )
+            return false;
+        // 챕터 규칙이 없는 판은 맨 앞 멤버의 커맨드다
+        const hashed_string       heroID = _progress._roster.getCurrent().empty() ? getParty().getMember( 0 )._id : _progress._roster.getCurrent();
+        const JRPGClassDef* const pHero  = _pCatalog->findClass( heroID );
+        if ( pHero == nullptr || pHero->_fieldCommand == JRPGFieldCommand::None )
+            return false;
+        const JRPGFieldNPCDef* pNearest = nullptr;
+        float32                nearest  = 0.0f;
+        for ( const JRPGFieldNPCDef& npc : _listNPC )
+        {
+            const bool bOpen = isNPCDone( npc._id ) == false && npc.supports( pHero->_fieldCommand );
+            if ( bOpen == false || isNear( npc._position ) == false )
+                continue;
+            const float32 distance = float2::getDistanceSquared( npc._position, _playerPosition );
+            if ( pNearest != nullptr && distance >= nearest )
+                continue;
+            pNearest = &npc;
+            nearest  = distance;
+        }
+        if ( pNearest == nullptr )
+            return false;
+        if ( pHero->_fieldCommand == JRPGFieldCommand::Challenge )
+        {
+            vector<hashed_string> listEnemyID;
+            listEnemyID.push_back( pNearest->_duelEnemy.key() );
+            startBattle( listEnemyID, false );
+            if ( _phase != JRPGGamePhase::Battle )
+                return false;
+            _duelNPCID = pNearest->_id;
+            SW_LOG_INFO_ID( "JRPG.Duel", "[JRPG] '%#' 에게 겨루기를 청한다", pNearest->_id.c_str() );
+            return true;
+        }
+        if ( pNearest->_item.empty() == false && _bag->addItem( pNearest->_item.key(), 1 ) != 1 )
+            return false; // 가방이 차면 다음에 다시 묻는다
+        if ( pNearest->_gold > 0 )
+            _wallet.add( Wallet::getDefaultCurrency(), pNearest->_gold );
+        finishFieldCommand( *pNearest );
+        return true;
+    }
+
+    void JRPGGameModeComponent::finishFieldCommand( const JRPGFieldNPCDef& npc )
+    {
+        _progress._listNPCDone.push_back( npc._id );
+        _message = npc._line;
+        saveProgress();
+        SW_LOG_INFO_ID( "JRPG.FieldDone", "[JRPG] '%#': %#", npc._id.c_str(), npc._line.c_str() );
+    }
+
+    bool JRPGGameModeComponent::submitPartyChat()
+    {
+        const bool bAtInn = isMatchInProgress() && _phase == JRPGGamePhase::Explore && isNearRest();
+        if ( bAtInn == false )
+            return false;
+        const JRPGParty&      party = getParty();
+        vector<hashed_string> listParty;
+        for ( int32 memberIndex = 0; memberIndex < party.getMemberCount(); ++memberIndex )
+        {
+            listParty.push_back( party.getMember( memberIndex )._id );
+        }
+        const optional<hashed_string> chatID = _progress._roster.playPartyChat( _storyRules, listParty );
+        if ( chatID.has_value() == false )
+            return false;
+        _message = VectorUtil::findBy<&JRPGChatLineDef::_id>( _listChatLine, *chatID )->_line; // `validateStory` 가 글이 있음을 보았다
+        ++_chatCount;
+        saveProgress();
+        SW_LOG_INFO_ID( "JRPG.PartyChat", "[JRPG] 파티 대화 '%#': %#", chatID->c_str(), _message.c_str() );
+        return true;
+    }
+
     void JRPGGameModeComponent::resetStory()
     {
         _progress = JRPGStoryProgress{};
@@ -246,6 +347,148 @@ namespace sw
             (void)_progress._roster.switchTo( _storyRules, _storyRules._listCharacter.front()._id );
         advanceDungeonDay();
         saveProgress();
+        if ( _run.has_value() )
+            applyPassive();
+    }
+
+    PassiveRules JRPGGameModeComponent::makePassiveRules() const
+    {
+        PassiveRules rules = _pCatalog->getPassiveRules();
+        rules._budget      = _passiveBudget;
+        return rules;
+    }
+
+    void JRPGGameModeComponent::applyPassive()
+    {
+        JRPGParty& party = requireRun()._party;
+        for ( int32 memberIndex = 0; memberIndex < party.getMemberCount(); ++memberIndex )
+        {
+            const hashed_string   memberID = party.getMember( memberIndex )._id;
+            vector<hashed_string> listPassive;
+            for ( const PassiveDef& rule : _pCatalog->getPassiveRules()._listPassive )
+            {
+                if ( _progress.editLoadout( memberID ).isEquipped( rule._id ) )
+                    listPassive.push_back( rule._id );
+            }
+            party.setPassive( memberIndex, listPassive );
+        }
+    }
+
+    void JRPGGameModeComponent::trainPassive()
+    {
+        const PassiveRules rules = makePassiveRules();
+        const JRPGParty&   party = getParty();
+        for ( int32 memberIndex = 0; memberIndex < party.getMemberCount(); ++memberIndex )
+        {
+            vector<hashed_string> listWorn;
+            party.collectTrainingPassive( memberIndex, listWorn );
+            _progress.editLoadout( party.getMember( memberIndex )._id ).finishBattle( rules, listWorn );
+        }
+        saveProgress();
+    }
+
+    bool JRPGGameModeComponent::submitEquipPassive()
+    {
+        if ( isMatchInProgress() == false || _phase != JRPGGamePhase::Explore )
+            return false;
+        const PassiveRules rules     = makePassiveRules();
+        const JRPGParty&   party     = getParty();
+        bool               bAnyAdded = false;
+        for ( int32 memberIndex = 0; memberIndex < party.getMemberCount(); ++memberIndex )
+        {
+            PassiveLoadout& loadout = _progress.editLoadout( party.getMember( memberIndex )._id );
+            for ( const PassiveDef& rule : rules._listPassive )
+            {
+                bAnyAdded = loadout.equip( rules, rule._id ) || bAnyAdded; // 못 배웠거나 상한을 넘으면 거절된다
+            }
+        }
+        if ( bAnyAdded == false )
+            return false;
+        applyPassive();
+        saveProgress();
+        SW_LOG_INFO_ID( "JRPG.PassiveEquipped", "[JRPG] 배운 패시브를 끼웠다(끼운 수 %#)", getEquippedPassiveCount() );
+        return true;
+    }
+
+    int32 JRPGGameModeComponent::getLearnedPassiveCount() const
+    {
+        if ( _run.has_value() == false )
+            return 0;
+        const PassiveRules rules = makePassiveRules();
+        int32              count = 0;
+        for ( const JRPGPassiveMastery& mastery : _progress._listMastery )
+        {
+            for ( const PassiveDef& rule : rules._listPassive )
+            {
+                count += mastery._loadout.isLearned( rules, rule._id ) ? 1 : 0;
+            }
+        }
+        return count;
+    }
+
+    int32 JRPGGameModeComponent::getEquippedPassiveCount() const
+    {
+        int32 count = 0;
+        for ( int32 memberIndex = 0; _run.has_value() && memberIndex < getParty().getMemberCount(); ++memberIndex )
+        {
+            count += static_cast<int32>( getParty().getMember( memberIndex )._listPassive.size() );
+        }
+        return count;
+    }
+
+    int32 JRPGGameModeComponent::getSubJobCount() const
+    {
+        int32 count = 0;
+        for ( int32 memberIndex = 0; _run.has_value() && memberIndex < getParty().getMemberCount(); ++memberIndex )
+        {
+            count += getParty().getMember( memberIndex )._subClassID.empty() ? 0 : 1;
+        }
+        return count;
+    }
+
+    bool JRPGGameModeComponent::submitSubJob( int32 memberIndex )
+    {
+        const bool bAtInn = isMatchInProgress() && _phase == JRPGGamePhase::Explore && isNearRest();
+        if ( bAtInn == false )
+            return false;
+        const bool bMember = 0 <= memberIndex && memberIndex < getParty().getMemberCount();
+        if ( bMember == false )
+            return false;
+        vector<hashed_string> listCandidate;
+        for ( const CatalogKey<JRPGClassDef>& hero : _listHero )
+        {
+            listCandidate.push_back( hero.key() );
+        }
+        if ( _restClass.empty() == false )
+            listCandidate.push_back( _restClass.key() );
+        const int32            count   = static_cast<int32>( listCandidate.size() );
+        const optional<size_t> current = VectorUtil::findIndex( listCandidate, getParty().getMember( memberIndex )._subClassID );
+        const int32            first   = current.has_value() ? static_cast<int32>( *current ) + 1 : 0;
+        for ( int32 step = 0; step < count; ++step )
+        {
+            const size_t candidate = static_cast<size_t>( MathUtil::wrapIndex( first + step, count ) );
+            if ( requireRun()._party.setSubClass( memberIndex, listCandidate[candidate] ) != JRPGClassChangeResult::Ok )
+                continue;
+            reportPartyEvents();
+            return true;
+        }
+        return false;
+    }
+
+    bool JRPGGameModeComponent::submitSkill( int32 target )
+    {
+        const optional<int32> member = findCommandMember();
+        if ( member.has_value() == false )
+            return false;
+        const JRPGMember&   caster = getParty().getMember( *member );
+        const JRPGClassDef* pClass = _pCatalog->findClass( caster._classID );
+        for ( const JRPGLearnEntry& learn : pClass->_listLearn )
+        {
+            const JRPGSpellDef* pSpell = _pCatalog->findSpell( learn._spellID );
+            if ( pSpell != nullptr && pSpell->_resourceCost > 0 )
+                return submitCommand( JRPGCommand::makeSpell( learn._spellID, target ) );
+        }
+        return false;
     }
 
     optional<JRPGParty> JRPGGameModeComponent::makeParty()
@@ -292,6 +535,7 @@ namespace sw
         _playerPosition = _startPosition;
         _commandMove    = float2{ 0.0f, 0.0f };
         openProgress();
+        applyPassive();
         return true;
     }
 
@@ -615,6 +859,8 @@ namespace sw
     {
         _commandMove = float2{ 0.0f, 0.0f };
         _stride.reset();
+        _duelNPCID = hashed_string{};
+        _message.clear();
         ++_battleCount;
         JRPGRun& run = requireRun();
         run._battle  = JRPGBattle{ *_pCatalog, *_pChart, _judge, _battleSettings, DeterministicRandom32::deriveSeed( _seed, static_cast<uint32>( _battleCount ) ) };
@@ -720,6 +966,7 @@ namespace sw
             }
             case MatchResult::Win:
             {
+                trainPassive();
                 if ( _bBossBattle == SW_TRUE )
                 {
                     if ( _progress._roster.completeChapter( _storyRules ).has_value() ) // 챕터 규칙이 없거나 다 마친 주인공은 빈 값이다
@@ -728,7 +975,10 @@ namespace sw
                     return;
                 }
                 SW_LOG_INFO_ID( "JRPG.BattleWon", "[JRPG] won in %# rounds - %# experience, %# gold", battle.getRound(), battle.getRewardXP(), battle.getRewardGold() );
-                _phase = JRPGGamePhase::Explore;
+                _phase                                   = JRPGGamePhase::Explore;
+                const JRPGFieldNPCDef* const pDuelTarget = VectorUtil::findBy<&JRPGFieldNPCDef::_id>( _listNPC, _duelNPCID );
+                if ( pDuelTarget != nullptr )
+                    finishFieldCommand( *pDuelTarget );
                 return;
             }
             case MatchResult::Lose:
