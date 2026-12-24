@@ -309,6 +309,7 @@ namespace sw
 
     void HideSeekNetSessionComponent::updateClientGame( GameObjectManager& manager, SeatSessionClient& client )
     {
+        using Internal           = HideSeekNetSessionComponentInternal;
         HideSeekComponent* pGame = getOwner().getComponent<HideSeekComponent>();
         if ( pGame == nullptr )
             return;
