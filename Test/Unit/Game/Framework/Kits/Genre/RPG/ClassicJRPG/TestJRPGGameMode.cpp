@@ -1,4 +1,5 @@
 // JRPGGameModeTest — 클래식 JRPG 디렉터(타이밍 · 장비 · 전직 · 자동 플레이 포함): 명령은 판이 열린 동안만 받고, 씬 데이터가 비었으면 판을 열지 않으며, 걸음 조우 → 멤버마다 명령 → 승리 → 보스 → 승리와 상태 왕복(nogpu, 에셋 없음).
+#define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "pch.h"
 
 #include "Core/Subsystem/SubsystemCollection.h"

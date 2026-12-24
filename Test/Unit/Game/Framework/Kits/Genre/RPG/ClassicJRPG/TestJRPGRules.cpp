@@ -1492,7 +1492,7 @@ SW_TEST_CASE_F( JRPGRulesTest, BattleDeterminism )
         run._party.emplace( _catalog, _itemCatalog, *run._inventory, run._wallet );
         if ( run._party->addMember( "hero", "Hero", "hero" ) != 0 || run._party->addMember( "mage", "Mage", "mage" ) != 1 )
             return false;
-        run._battle.emplace( _catalog, _judge, _settings, 7 );
+        run._battle.emplace( _catalog, _chart, _judge, _settings, 7 );
         run._battle->setTimingInput( &_timing );
         const sw::vector<sw::hashed_string> listEnemy{ sw::hashed_string( "slime" ), sw::hashed_string( "brittle" ) };
         return run._battle->start( *run._party, listEnemy );
@@ -1520,8 +1520,9 @@ SW_TEST_CASE_F( JRPGRulesTest, BattleDeterminism )
 SW_TEST_CASE( JRPGTest, SurvivesSeedEqualToMixConstant )
 {
     const sw::JRPGCatalog catalog{};
-    const sw::TimingJudge judge{};
-    const sw::JRPGBattle  battle{ catalog, judge, sw::JRPGBattleRules{}, 0x27d4eb2fu };
+    const sw::ElementChart chart{};
+    const sw::TimingJudge  judge{};
+    const sw::JRPGBattle   battle{ catalog, chart, judge, sw::JRPGBattleRules{}, 0x27d4eb2fu };
     SW_EXPECT_TRUE( battle.getResult() == sw::MatchResult::Ongoing );
 }
 
