@@ -731,10 +731,7 @@ namespace sw
 
     const MetroidvaniaCrestDef* MetroidvaniaGameModeComponent::findCurrentCrest() const
     {
-        const vector<MetroidvaniaCrestDef>* pList = _pCatalog.get() != nullptr ? &_pCatalog->getCrests() : nullptr;
-        if ( pList == nullptr || static_cast<size_t>( _crest ) >= pList->size() )
-            return nullptr;
-        return &( *pList )[static_cast<size_t>( _crest )];
+        return _pCatalog.get() != nullptr ? VectorUtil::findAt( _pCatalog->getCrests(), _crest ) : nullptr;
     }
 
     hashed_string MetroidvaniaGameModeComponent::findCompassRoom() const
