@@ -47,8 +47,8 @@ namespace sw
         bool isVisible() const { return _bVisible; }
         /** @brief 소리를 냅니다. 반경 안의 다른 팀 감각이 듣습니다. 다시 부르면 반경을 바꾸고, `clearNoise` 까지 남습니다. */
         void reportNoise( float32 radius );
-        /** @brief 소리를 거둡니다. */
-        void clearNoise() { reportNoise( 0.0f ); }
+        /** @brief 소리를 거둡니다. 틱 안에서 부르면 틱 뒤 큐에서 거두므로, 그 큐에 먼저 선 감각(프레임 시스템)은 이번 프레임까지 듣습니다. */
+        void clearNoise();
         /** @brief 지금 내는 소리의 반경(m)입니다. 0 이면 조용합니다. */
         float32 getNoiseRadius() const { return _noiseRadius; }
 
@@ -70,12 +70,15 @@ namespace sw
         /** @brief 지금 팀의 시야 · 청각 층에 오릅니다. 씬 컴포넌트가 없거나 팀이 범위 밖이면 오르지 않습니다. */
         void addToIndex( GameObjectManager& manager );
         void removeFromIndex( GameObjectManager& manager );
+        /** @brief 청각 층 항목의 반 크기를 지금 소리 반경으로 맞춥니다(틱 안이면 틱 뒤에). */
+        void applyHearingExtent();
 
     private:
         PROPERTY( Category = "AI", DisplayName = "Team", Min = 0, Max = 3, Tooltip = "Team index; AI senses only look at teams other than their own" )
         uint8 _team{ 0 };
         PROPERTY( Category = "AI", DisplayName = "Visible", Tooltip = "Registers the body for sight; turn off for sources that are only heard" )
-        uint8 _bVisible : 1;
+        uint8 _bVisible      : 1;
+        uint8 _bClearPending : 1; ///< 미룬 거두기가 아직 유효한지
 
         PROPERTY( Transient )
         float32 _noiseRadius;

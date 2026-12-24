@@ -30,6 +30,7 @@ namespace sw
     AIStimulusSourceComponent::AIStimulusSourceComponent( GameObject& owner )
         : Component{ owner }
         , _bVisible{ SW_TRUE }
+        , _bClearPending{ SW_FALSE }
         , _noiseRadius{ 0.0f }
         , _arrEntry{}
     {
@@ -107,7 +108,30 @@ namespace sw
 
     void AIStimulusSourceComponent::reportNoise( float32 radius )
     {
-        _noiseRadius                      = MathUtil::max( radius, 0.0f );
+        _bClearPending = SW_FALSE; // 거두기를 미룬 뒤에 새로 낸 소리는 남는다
+        _noiseRadius   = MathUtil::max( radius, 0.0f );
+        applyHearingExtent();
+    }
+
+    void AIStimulusSourceComponent::clearNoise()
+    {
+        _bClearPending                    = SW_TRUE;
+        const GameObjectManager* pManager = findManager();
+        if ( pManager == nullptr )
+        {
+            reportNoise( 0.0f );
+            return;
+        }
+        // 틱 안에서 바로 0 으로 만들면, 색인 반 크기는 틱 뒤에야 서므로 틱 뒤 큐의 프레임 시스템(`ThreatSystem`)이 한 번도 듣지 못한다. 미룬 일은 그 뒤에 돈다.
+        pManager->executeOrDeferPostTickOnComponent( *this, []( AIStimulusSourceComponent& component )
+        {
+            if ( component._bClearPending == SW_TRUE )
+                component.reportNoise( 0.0f );
+        } );
+    }
+
+    void AIStimulusSourceComponent::applyHearingExtent()
+    {
         const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr || _arrEntry[static_cast<size_t>( AIStimulusKind::Hearing )].isValid() == false )
             return;
