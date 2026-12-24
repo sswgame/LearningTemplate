@@ -111,6 +111,11 @@
 				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Boast about your cases." source="Boast about your cases." context="Dialogue choice">
+			<origins>
+				<item>game/dialogue/court/porter.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="Bone Axe" source="Bone Axe" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
@@ -811,6 +816,13 @@
 				<item>game/ui/asymmetric_horror/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Nobody reads the gate ledger. What do you want?"
+		       source="Nobody reads the gate ledger. What do you want?"
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/porter.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="Notched Blade" source="Notched Blade" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
@@ -893,6 +905,16 @@
 		<entry key="Population cap" source="Population cap" context="TextWidget._text">
 			<origins>
 				<item>game/ui/side_scroll_conquest/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Porter" source="Porter" context="Dialogue speaker name">
+			<origins>
+				<item>game/dialogue/court/porter.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Praise his watch." source="Praise his watch." context="Dialogue choice">
+			<origins>
+				<item>game/dialogue/court/porter.dialogue.xml</item>
 			</origins>
 		</entry>
 		<entry key="Press J as the bar fills to block" source="Press J as the bar fills to block" context="TextWidget._text">
@@ -1225,6 +1247,11 @@
 				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Tell a joke." source="Tell a joke." context="Dialogue choice">
+			<origins>
+				<item>game/dialogue/court/porter.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="The beast fears the right oil" source="The beast fears the right oil" context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_hunt_rpg/hud.ui.xml</item>
@@ -1336,6 +1363,11 @@
 				<item>game/ui/coop_scavenger/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Threaten him." source="Threaten him." context="Dialogue choice">
+			<origins>
+				<item>game/dialogue/court/porter.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="Time left" source="Time left" context="TextWidget._text">
 			<origins>
 				<item>game/ui/party_arena/hud.ui.xml</item>
@@ -1397,6 +1429,13 @@
 		       context="TextWidget._text">
 			<origins>
 				<item>game/ui/survival_horror/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Very well. The witness left by the side gate at eleven."
+		       source="Very well. The witness left by the side gate at eleven."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/porter.dialogue.xml</item>
 			</origins>
 		</entry>
 		<entry key="Walk the glade to meet wild monsters"

@@ -134,6 +134,12 @@ msgctxt "Bandana"
 msgid "Bandana"
 msgstr "반다나"
 
+#. Context: Dialogue choice
+#: game/dialogue/court/porter.dialogue.xml
+msgctxt "Boast about your cases."
+msgid "Boast about your cases."
+msgstr "맡았던 사건을 자랑한다."
+
 #. Context: Item name
 #: common/data/common.items.xml
 msgctxt "Bone Axe"
@@ -936,6 +942,12 @@ msgctxt "No one wins"
 msgid "No one wins"
 msgstr "비겼습니다"
 
+#. Context: Dialogue line
+#: game/dialogue/court/porter.dialogue.xml
+msgctxt "Nobody reads the gate ledger. What do you want?"
+msgid "Nobody reads the gate ledger. What do you want?"
+msgstr "문지기 장부는 아무도 안 보여 줍니다. 무슨 일이오?"
+
 #. Context: Item name
 #: common/data/common.items.xml
 msgctxt "Notched Blade"
@@ -1031,6 +1043,18 @@ msgstr "인구"
 msgctxt "Population cap"
 msgid "Population cap"
 msgstr "인구 한도"
+
+#. Context: Dialogue speaker name
+#: game/dialogue/court/porter.dialogue.xml
+msgctxt "Porter"
+msgid "Porter"
+msgstr "문지기"
+
+#. Context: Dialogue choice
+#: game/dialogue/court/porter.dialogue.xml
+msgctxt "Praise his watch."
+msgid "Praise his watch."
+msgstr "그의 야경을 칭찬한다."
 
 #. Context: TextWidget._text
 #: game/ui/classic_jrpg/hud.ui.xml
@@ -1416,6 +1440,12 @@ msgctxt "Tattered Cape"
 msgid "Tattered Cape"
 msgstr "해진 망토"
 
+#. Context: Dialogue choice
+#: game/dialogue/court/porter.dialogue.xml
+msgctxt "Tell a joke."
+msgid "Tell a joke."
+msgstr "농담을 건넨다."
+
 #. Context: TextWidget._text
 #: game/ui/monster_hunt_rpg/hud.ui.xml
 msgctxt "The beast fears the right oil"
@@ -1542,6 +1572,12 @@ msgctxt "Threat in this weather (%)"
 msgid "Threat in this weather (%)"
 msgstr "이 날씨의 위협(%)"
 
+#. Context: Dialogue choice
+#: game/dialogue/court/porter.dialogue.xml
+msgctxt "Threaten him."
+msgid "Threaten him."
+msgstr "을러댄다."
+
 #. Context: TextWidget._text
 #: game/ui/party_arena/hud.ui.xml
 msgctxt "Time left"
@@ -1607,6 +1643,12 @@ msgstr "쓰기: 수리 · 문 열기 · 구출 · 치료 - 누르고 있으면 �
 msgctxt "Use: take, read, unlock, fight - Light: flashlight - Heal: use or mix"
 msgid "Use: take, read, unlock, fight - Light: flashlight - Heal: use or mix"
 msgstr "쓰기: 줍기 · 읽기 · 풀기 · 싸우기 - 손전등 - 회복: 쓰거나 섞기"
+
+#. Context: Dialogue line
+#: game/dialogue/court/porter.dialogue.xml
+msgctxt "Very well. The witness left by the side gate at eleven."
+msgid "Very well. The witness left by the side gate at eleven."
+msgstr "좋소. 증인은 열한 시에 옆문으로 나갔소."
 
 #. Context: TextWidget._text
 #: game/ui/monster_collector/hud.ui.xml
