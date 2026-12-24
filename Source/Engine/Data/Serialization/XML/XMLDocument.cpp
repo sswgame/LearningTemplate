@@ -14,6 +14,7 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetReadOrigin.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Data/Serialization/XML/XMLBinary.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -1198,6 +1199,27 @@ namespace sw
             context.addErrorAtLine( pLogID, findLine( node ), message );
         else
             context.addError( pLogID, "%#", XMLDocument::makeSourceError( _path, findLine( node ), message ) );
+    }
+
+    bool XMLSourceReporter::validateSchemaVersion( ValidationContext& context, const XMLNode& root, uint32 expectedVersion ) const
+    {
+        bool bVersioned{ false };
+        bool bValid{ true };
+        for ( XMLAttribute attribute = root.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+        {
+            if ( attribute.isNamed( kSchemaVersionKey ) == false )
+            {
+                bValid = failFormat( context, root, "%# has unknown attribute '%#'", root.getName(), attribute.getName() );
+                continue;
+            }
+            bVersioned = true;
+            int32 version{ 0 };
+            if ( StringUtil::parseInt( attribute.getValue(), version ) == false || version != static_cast<int32>( expectedVersion ) )
+                bValid = failFormat( context, root, "%# '%#' is not supported (expected %#)", kSchemaVersionKey, attribute.getValue(), expectedVersion );
+        }
+        if ( bVersioned == false )
+            bValid = failFormat( context, root, "%# needs %#", root.getName(), kSchemaVersionKey );
+        return bValid;
     }
 
     void XMLSourceText::addIssues( ValidationContext& context, const XMLNode& node, const ValidationContext& issues ) const

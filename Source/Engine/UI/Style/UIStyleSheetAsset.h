@@ -15,6 +15,7 @@
 #include "Engine/UI/Style/WidgetStyle.h"
 
 #include "Foundation/Reflection/PropertyHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -74,6 +75,42 @@ namespace sw
 
 namespace sw
 {
+    // 시트 원소의 속성 스키마다. 파일의 이름은 멤버 이름 그대로다(위젯 · 스타일 PROPERTY 와 같은 철자).
+
+    /** @brief `<Variable _name _value/>` 입니다. */
+    REFLECT()
+    struct UIStyleVariableDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, ExternalKey = "_name" )
+        string _name{};
+        PROPERTY( Required, ExternalKey = "_value" )
+        string _value{}; ///< 빈 글도 값이다
+    };
+
+    /** @brief `<TypeVariation _name _extends/>` 입니다. */
+    REFLECT()
+    struct UIStyleTypeVariationDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, ExternalKey = "_name" )
+        hashed_string _name{};
+        PROPERTY( Required, ExternalKey = "_extends" )
+        hashed_string _extends{};
+    };
+
+    /** @brief `<Rule _selector …>` 에서 스타일 필드가 아닌 칸입니다. 나머지 속성은 `WidgetStyle` 의 PROPERTY 이름이다. */
+    REFLECT()
+    struct UIStyleRuleDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, ExternalKey = "_selector" )
+        string _selector{};
+    };
+
     /** @struct UIStyleRule @brief 선택자 하나와 필드들입니다. */
     struct UIStyleRule
     {

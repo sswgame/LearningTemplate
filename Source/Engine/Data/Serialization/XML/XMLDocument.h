@@ -600,5 +600,8 @@ namespace sw
         {
             return _source.addErrorFormat( context, _pLogID, node, format, std::forward<Args>( args )... );
         }
+
+        /** @brief 루트가 스키마 판(`_schemaVersion`) 하나만 적었고 그 값이 @p expectedVersion 인지 봅니다. 아니면 까닭마다 오류를 적고 false 입니다. 이전 형식 리더는 없다(UI 문서 · 스타일 시트). */
+        SW_API bool validateSchemaVersion( ValidationContext& context, const XMLNode& root, uint32 expectedVersion ) const;
     };
 } // namespace sw
