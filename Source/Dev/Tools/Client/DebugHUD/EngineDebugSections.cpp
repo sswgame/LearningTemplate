@@ -6,12 +6,13 @@
  */
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/MemoryTag.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/fixed_string.h"
+#include "Core/String/formatString.h"
 
 #include "Dev/Engine/Diagnostics/Automation/IAutomationRuntime.h"
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
@@ -59,8 +60,6 @@ namespace sw
         {
             /** @brief 그래프 막대 높이의 상한(밀리초)입니다. 30 FPS 의 두 배이며, 넘는 프레임은 상한에 붙입니다. */
             static constexpr float32 kGraphMaxMilliseconds = 66.7f;
-            /** @brief 이보다 긴 프레임(30 FPS 아래)은 끊김(hitch)으로 셉니다. */
-            static constexpr Duration kHitchDuration = Duration::fromMicroseconds( 33400 );
             /** @brief 메모리 섹션이 보이는 태그 수입니다(살아 있는 바이트가 큰 순). */
             static constexpr uint32 kMemoryTagLineCount = 4;
             /** @brief Scenario 섹션의 긴 값(첫 실패 · 앞 단계) 줄 길이의 위쪽 한계(바이트)입니다 — HUD 패널이 화면을 가로지르지 않게. */
@@ -101,29 +100,29 @@ namespace sw
 
             static void writeFPS( DebugHUDSectionWriter& writer )
             {
-                const uint32 count = writer.getFrameHistoryCount();
+                const DebugHUDRegistrySubsystem& registry = engine::getSubsystem<DebugHUDRegistrySubsystem>();
+                float32                          arrSecond[DebugHUDRegistrySubsystem::kFrameHistoryCount];
+                const uint32                     count = registry.copyFrameHistory( arrSecond );
                 if ( count == 0 )
                     return;
-                const float32* pSeconds = writer.getFrameHistory();
-                float32        total    = 0.0f;
-                float32        worst    = 0.0f;
-                float32        arrMillisecond[DebugHUDSectionWriter::kFrameHistoryCount];
+                float32 total = 0.0f;
+                float32 worst = 0.0f;
+                float32 arrMillisecond[DebugHUDRegistrySubsystem::kFrameHistoryCount];
                 for ( uint32 index = 0; index < count; ++index )
                 {
-                    total += pSeconds[index];
-                    worst                 = MathUtil::max( worst, pSeconds[index] );
-                    arrMillisecond[index] = pSeconds[index] * constant::time::kMillisecondsPerSecond;
+                    total += arrSecond[index];
+                    worst                 = MathUtil::max( worst, arrSecond[index] );
+                    arrMillisecond[index] = arrSecond[index] * constant::time::kMillisecondsPerSecond;
                 }
                 const float32 average = total / static_cast<float32>( count );
                 writer.addLineFormat( "FPS", "%.1f", average > 0.0f ? 1.0f / average : 0.0f );
                 writer.addLineFormat( "frame", "%.2f ms (worst %.2f)", average * constant::time::kMillisecondsPerSecond, worst * constant::time::kMillisecondsPerSecond );
-                uint32 hitchCount = 0;
-                for ( uint32 index = 0; index < count; ++index )
+                for ( const DebugHUDRegistrySubsystem::FrameHitch& hitch : registry.getHitches() )
                 {
-                    if ( pSeconds[index] > kHitchDuration.toSecondsFloat32() )
-                        ++hitchCount;
+                    fixed_string<constant::buffer::kMax32> label;
+                    formatstring( label, "hitch frame %#", hitch._frameNumber );
+                    writer.addLineFormat( label.view(), "%.2f ms", hitch._seconds * constant::time::kMillisecondsPerSecond );
                 }
-                writer.addLineFormat( "hitches", "%#", hitchCount );
                 writer.addGraph( arrMillisecond, count, kGraphMaxMilliseconds );
             }
 

@@ -53,9 +53,6 @@ namespace sw
     class SW_DEV_ENGINE_API DebugHUDSectionWriter
     {
     public:
-        /** @brief 프레임 시간 기록의 길이(프레임)입니다. */
-        static constexpr uint32 kFrameHistoryCount = 120;
-
         /** @brief HUD 틀(레지스트리 · HUD · 에디터 HUD 뷰 · 테스트)만 만든다 — 열쇠를 받아 섹션 본문에 넘긴다(`getSceneIterationKey`). */
         explicit DebugHUDSectionWriter( const SceneIterationKey& key );
 
@@ -79,12 +76,6 @@ namespace sw
         /** @brief 막대 그래프를 겁니다(섹션마다 하나 — 다시 부르면 바꾼다). 값은 복사합니다. @p maxValue 가 막대 높이의 끝입니다. */
         void addGraph( const float32* pValue, uint32 count, float32 maxValue );
 
-        /** @brief 지난 프레임들의 실제 프레임 시간(초, 오래된 것부터)입니다. HUD 가 프레임마다 모은다. */
-        const float32* getFrameHistory() const { return _arrFrameSecond; }
-        uint32         getFrameHistoryCount() const { return _frameHistoryCount; }
-        /** @brief 프레임 시간 하나를 기록합니다(HUD 가 부른다 — 꽉 차면 가장 오래된 것을 민다). */
-        void recordFrameSeconds( float32 seconds );
-
         /** @brief 이번 갱신에 적힌 줄입니다(`getLineCount` 개만 유효). */
         const DebugHUDLine&    getLineAt( uint32 index ) const { return _listLine[index]; }
         uint32                 getLineCount() const { return _lineCount; }
@@ -107,12 +98,10 @@ namespace sw
     private:
         vector<DebugHUDLine> _listLine;
         vector<float32>      _listGraph;
-        float32              _arrFrameSecond[kFrameHistoryCount];
         float32              _graphMax;
         uint32               _lineCount;
         uint32               _lineLimit;        ///< 이 수 이상의 줄은 남은 수로만 센다(`setRemainingLineLimit`)
         uint32               _skippedLineCount; ///< 상한을 넘어 적지 않은 줄 수
-        uint32               _frameHistoryCount;
     };
 } // namespace sw
 
@@ -181,6 +170,25 @@ namespace sw
     class SW_DEV_ENGINE_API DebugHUDRegistrySubsystem final : public Subsystem
     {
     public:
+        /** @brief 프레임 시간 기록의 길이(프레임)입니다. */
+        static constexpr uint32 kFrameHistoryCount = 120;
+        /** @brief 남기는 끊김 기록 수입니다(넘으면 오래된 것부터 버린다). */
+        static constexpr uint32 kMaxHitchCount = 8;
+
+        /** @brief 끊긴 프레임 하나입니다. */
+        struct FrameHitch
+        {
+            uint64  _frameNumber{ 0 };
+            float32 _seconds{ 0.0f };
+        };
+
+        /** @brief 프레임 시간 하나를 기록합니다(게임 HUD 가 프레임마다 부른다). 30 FPS 보다 느린 프레임은 끊김 기록에도 남습니다. */
+        void recordFrameSeconds( float32 seconds );
+        /** @brief 지난 프레임 시간(초, 오래된 것부터)을 @p arrSecond 에 채우고 수를 돌려줍니다. */
+        uint32 copyFrameHistory( float32 ( &arrSecond )[kFrameHistoryCount] ) const;
+        /** @brief 끊김 기록(오래된 것부터)의 복사본입니다. */
+        vector<FrameHitch> getHitches() const;
+
         static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
         SW_SUBSYSTEM_NAME( "DebugHUDRegistrySubsystem" );
 
@@ -234,10 +242,13 @@ namespace sw
         void releaseEntry( const DebugHUDSectionRegistration* pRegistration ) SW_EXCLUDES_LOCK( _mutex );
 
     private:
-        mutable mutex              _mutex; ///< 등록 목록 · 판 번호를 지킨다(본문 호출은 잠금 밖)
-        uint64 _revision           SW_GUARDED_BY( _mutex );
-        GameObjectHandle _target   SW_GUARDED_BY( _mutex ); ///< `setTarget` 이 정한 대상(무효면 없음)
-        vector<Budget> _listBudget SW_GUARDED_BY( _mutex );
+        mutable mutex                    _mutex; ///< 등록 목록 · 판 번호를 지킨다(본문 호출은 잠금 밖)
+        uint64 _revision                 SW_GUARDED_BY( _mutex );
+        GameObjectHandle _target         SW_GUARDED_BY( _mutex ); ///< `setTarget` 이 정한 대상(무효면 없음)
+        vector<Budget> _listBudget       SW_GUARDED_BY( _mutex );
+        vector<float32> _listFrameSecond SW_GUARDED_BY( _mutex );
+        vector<FrameHitch> _listHitch    SW_GUARDED_BY( _mutex );
+        uint64 _frameNumber              SW_GUARDED_BY( _mutex );
         /** @brief (순서, 이름) 순 · 이름은 대소문자 무시. 해제가 `_mutex` · `_revision` 을 쓰므로 그 뒤에 두어 먼저 닫는다. */
         RegistrationList<const DebugHUDSectionRegistration> _registration SW_GUARDED_BY( _mutex );
 

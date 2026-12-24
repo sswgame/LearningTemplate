@@ -10,6 +10,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Tools/Client/DevOverlay/DevOverlayScreensSubsystem.h"
 
@@ -160,6 +161,7 @@ namespace sw
         hashed_string                              _toggleAction;
         DevOverlayOwnedScreen                      _screen;                     ///< HUD 화면입니다(개발 화면 목록이 들고 있으며, 없으면 무효).
         UIOwnedScreen                              _window;                     ///< 설정 창입니다(모달이며, 없으면 무효).
+        MonotonicNanoseconds                       _lastFrame;                  ///< 지난 `update` 시각입니다(프레임 시간 기록).
         uint64                                     _seenSectionRevision;        ///< `refreshSectionCache` 가 마지막으로 본 레지스트리 판 번호입니다(처음은 아무 판과도 다른 값).
         vector<const DebugHUDSectionRegistration*> _listShownSection;           ///< 켜진 사용자 섹션입니다(`refreshSectionCache`).
         vector<const DebugHUDSectionRegistration*> _listHiddenSection;          ///< 꺼졌지만 걷는 부름을 받는 섹션입니다(`DebugHUDSectionFlag::kDrawsWhileHidden`).

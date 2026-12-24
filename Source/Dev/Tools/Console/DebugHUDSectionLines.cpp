@@ -131,7 +131,10 @@ namespace sw
                 float32 maxValue{ 0.0f };
                 if ( listArgument.size() != 3 || StringUtil::parseFloat( listArgument[2], maxValue ) == false )
                     return DevCommandFailure::invalidArguments();
-                pRegistry->setBudget( listArgument[0], listArgument[1], maxValue );
+                const DebugHUDSectionRegistration* const pSection = pRegistry->findSection( listArgument[0] );
+                if ( pSection == nullptr )
+                    return DevCommandFailure::makeFormat( "hud.budget: no section '%#' (hud list)", listArgument[0] );
+                pRegistry->setBudget( pSection->_pName, listArgument[1], maxValue );
                 return DevCommandReply::okFormat( "hud.budget: %# %# <= %#", listArgument[0], listArgument[1], maxValue );
             }
         };

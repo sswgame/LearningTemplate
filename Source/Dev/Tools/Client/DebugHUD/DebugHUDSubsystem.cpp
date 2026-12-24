@@ -13,6 +13,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/Diagnostics/Automation/IAutomationRuntime.h"
@@ -347,7 +348,6 @@ namespace sw
 
             void onTick( float32 deltaSeconds ) override
             {
-                _writer.recordFrameSeconds( deltaSeconds );
                 applyPlacement();
                 _sinceRefresh += Duration::fromSeconds( deltaSeconds );
                 const DebugHUDRegistrySubsystem& registry        = engine::getSubsystem<DebugHUDRegistrySubsystem>();
@@ -651,6 +651,7 @@ namespace sw
         , _toggleAction{ kToggleActionName }
         , _screen{}
         , _window{}
+        , _lastFrame{}
         , _seenSectionRevision{ ~uint64{ 0 } }
         , _listShownSection{}
         , _listHiddenSection{}
@@ -692,6 +693,11 @@ namespace sw
     void DebugHUDSubsystem::update( const InputMap* pShellMap )
     {
         SW_PROFILE_SCOPE( "GT.DebugHUDSubsystem" ); // 꺼진 상태의 비용을 측정하는 구간이다(검증과 측정 2절). 섹션 본문은 GT.DebugHUDSubsystem.Sections 에서 측정한다
+        // HUD 가 꺼져 있어도 남긴다 — `hud.print fps` 와 끊김 기록이 읽는다
+        const MonotonicNanoseconds now = MonotonicClock::now();
+        if ( _lastFrame != MonotonicNanoseconds{} )
+            engine::getSubsystem<DebugHUDRegistrySubsystem>().recordFrameSeconds( ( now - _lastFrame ).toSecondsFloat32() );
+        _lastFrame = now;
         if ( _pUI == nullptr )
             return;
         if ( pShellMap != nullptr && pShellMap->wasActionTriggered( _toggleAction ) )

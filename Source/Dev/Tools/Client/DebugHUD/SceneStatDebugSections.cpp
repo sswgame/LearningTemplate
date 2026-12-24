@@ -56,6 +56,7 @@ namespace sw
                 uint64             _structureGeneration{ 0 };
                 uint32             _objectCount{ 0 };
                 uint32             _componentCount{ 0 };
+                uint32             _loadedLevelCount{ 0 }; ///< 다 선 레벨이 늘면 그 레벨의 오브젝트를 다시 센다
                 vector<LevelCount> _listLevel;
                 vector<TypeCount>  _listType;
             };
@@ -67,12 +68,14 @@ namespace sw
                 const uint64                   generation = manager.getStructureGeneration();
                 vector<string>                 listLevelName;
                 subLevels.collectSubLevelNames( listLevelName );
-                const bool bSameLevels = s_count._listLevel.size() == listLevelName.size();
+                const uint32 loadedCount = subLevels.getLoadedSubLevelCount();
+                const bool   bSameLevels = s_count._listLevel.size() == listLevelName.size() && s_count._loadedLevelCount == loadedCount;
                 if ( s_count._structureGeneration == generation && bSameLevels )
                     return s_count;
 
                 s_count                      = SceneCount{};
                 s_count._structureGeneration = generation;
+                s_count._loadedLevelCount    = loadedCount;
                 for ( const string& name : listLevelName )
                 {
                     s_count._listLevel.push_back( LevelCount{ name, 0, 0 } );

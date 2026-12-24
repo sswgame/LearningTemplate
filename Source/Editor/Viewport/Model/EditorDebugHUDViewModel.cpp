@@ -42,10 +42,6 @@ namespace sw::editor
             rebuildSlots();
             _refreshTimer = Duration::zero();
         }
-        for ( SectionSlot& slot : _listSlot )
-        {
-            slot._pWriter->recordFrameSeconds( deltaSeconds );
-        }
         _refreshTimer -= Duration::fromSeconds( deltaSeconds );
         if ( _refreshTimer <= Duration::zero() )
         {
@@ -56,7 +52,7 @@ namespace sw::editor
 
     void EditorDebugHUDViewModel::rebuildSlots()
     {
-        // 기록(프레임 시간)은 섹션마다 따로 들므로, 남는 섹션의 쓰개는 그대로 옮긴다.
+        // 남는 섹션의 쓰개(줄 문자열 용량)는 그대로 옮긴다.
         vector<SectionSlot> listOld;
         listOld.swap( _listSlot );
         for ( const DebugHUDSectionRegistration* pSection : editor::getSubsystem<DebugHUDRegistrySubsystem>().getSections() )

@@ -2,6 +2,8 @@
 
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Registry/RegistrationList.h"
@@ -20,6 +22,8 @@ namespace sw
     {
         struct DebugHUDRegistryInternal
         {
+            /** @brief 이보다 긴 프레임(30 FPS 아래)은 끊김으로 남깁니다. */
+            static constexpr Duration kHitchDuration = Duration::fromMicroseconds( 33400 );
             /** @brief 명령 `hud` 의 낱말이라 섹션 이름으로 쓰지 않는 것입니다(켬 · 끔 철자는 `isReservedName` 이 불리언 표로 따로 막는다). */
             static constexpr const utf8* kArrReservedName[] = { "list", "corner", "opacity", "window" };
 
@@ -45,12 +49,10 @@ namespace sw
     DebugHUDSectionWriter::DebugHUDSectionWriter( const SceneIterationKey& /*key*/ )
         : _listLine{}
         , _listGraph{}
-        , _arrFrameSecond{}
         , _graphMax{ 0.0f }
         , _lineCount{ 0 }
         , _lineLimit{ kNoLineLimit }
         , _skippedLineCount{ 0 }
-        , _frameHistoryCount{ 0 }
     {
     }
 
@@ -105,21 +107,6 @@ namespace sw
         _listGraph.assign( pValue, pValue + count );
         _graphMax = maxValue;
     }
-
-    void DebugHUDSectionWriter::recordFrameSeconds( float32 seconds )
-    {
-        if ( _frameHistoryCount < kFrameHistoryCount )
-        {
-            _arrFrameSecond[_frameHistoryCount] = seconds;
-            ++_frameHistoryCount;
-            return;
-        }
-        for ( uint32 index = 1; index < kFrameHistoryCount; ++index )
-        {
-            _arrFrameSecond[index - 1] = _arrFrameSecond[index];
-        }
-        _arrFrameSecond[kFrameHistoryCount - 1] = seconds;
-    }
 } // namespace sw
 
 namespace sw
@@ -128,6 +115,10 @@ namespace sw
         : _mutex{}
         , _revision{ 0 }
         , _target{}
+        , _listBudget{}
+        , _listFrameSecond{}
+        , _listHitch{}
+        , _frameNumber{ 0 }
         , _registration{ "DebugHUDRegistrySubsystem", RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase,
                          SW_DELEGATE_METHOD( RegistrationList<const DebugHUDSectionRegistration>::ReleaseFunction, &DebugHUDRegistrySubsystem::releaseEntry, this ) }
     {
@@ -215,6 +206,36 @@ namespace sw
         return _target;
     }
 
+    void DebugHUDRegistrySubsystem::recordFrameSeconds( float32 seconds )
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        ++_frameNumber;
+        if ( _listFrameSecond.size() >= kFrameHistoryCount )
+            VectorUtil::removeAt( _listFrameSecond, 0 );
+        _listFrameSecond.push_back( seconds );
+        if ( seconds <= DebugHUDRegistryInternal::kHitchDuration.toSecondsFloat32() )
+            return;
+        if ( _listHitch.size() >= kMaxHitchCount )
+            VectorUtil::removeAt( _listHitch, 0 );
+        _listHitch.push_back( FrameHitch{ _frameNumber, seconds } );
+    }
+
+    uint32 DebugHUDRegistrySubsystem::copyFrameHistory( float32 ( &arrSecond )[kFrameHistoryCount] ) const
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        for ( size_t index = 0; index < _listFrameSecond.size(); ++index )
+        {
+            arrSecond[index] = _listFrameSecond[index];
+        }
+        return static_cast<uint32>( _listFrameSecond.size() );
+    }
+
+    vector<DebugHUDRegistrySubsystem::FrameHitch> DebugHUDRegistrySubsystem::getHitches() const
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        return _listHitch;
+    }
+
     void DebugHUDRegistrySubsystem::setBudget( string_view section, string_view label, float32 maxValue )
     {
         ScopedLock<mutex> lock{ _mutex };
@@ -243,7 +264,7 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         for ( const Budget& budget : _listBudget )
         {
-            if ( string_view( budget._section ) == section && string_view( budget._label ) == label )
+            if ( string_view( budget._section ) == section && StringUtil::equals( budget._label, label, TextCase::IgnoreCase ) )
                 return number > budget._maxValue;
         }
         return false;
