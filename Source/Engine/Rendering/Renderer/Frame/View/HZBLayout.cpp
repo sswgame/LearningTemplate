@@ -4,7 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "hzb.hlsli" // 밉 크기 · 픽셀 · 밉 고르기는 셰이더와 같은 글 한 벌(sw::shadermath::HZBMath)
+#include "shared/hzb_math.hlsli" // 밉 크기 · 픽셀 · 밉 고르기는 셰이더와 같은 글 한 벌(sw::shadermath::HZBMath)
 
 namespace sw
 {

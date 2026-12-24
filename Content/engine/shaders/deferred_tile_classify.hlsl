@@ -9,8 +9,8 @@
  * C++: FrameRecorder::executeTiledLighting — 조명 패스의 렌더 패스를 열기 전.
  */
 #include "binding/binding.hlsli"
-#include "deferred_tile_class.hlsli"
-#include "root_constant_blocks.hlsli"
+#include "shared/deferred_tile_class.hlsli"
+#include "shared/root_constant_blocks.hlsli"
 SW_ROOT_CONSTANTS_BEGIN
 {
     DeferredTileRootConstants g_Root;

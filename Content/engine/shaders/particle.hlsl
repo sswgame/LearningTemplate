@@ -16,7 +16,7 @@
     #error "MATERIAL_TEXTURE_COUNT from the compile defines differs from this shader's material texture slots"
 #endif
 #include "binding/binding.hlsli"
-#include "vfx/vfx_simulate.hlsli" // 입자 원소 GPUParticle · 그리기 기록 ParticleDrawData(C++ 와 함께 컴파일하는 선언)
+#include "shared/vfx/vfx_simulate.hlsli" // 입자 원소 GPUParticle · 그리기 기록 ParticleDrawData(C++ 와 함께 컴파일하는 선언)
 
 SW_DECLARE_STRUCTURED_BUFFER( GPUParticle, g_SwParticles, SW_SLOT_PASS_SRV );
 SW_DECLARE_STRUCTURED_BUFFER( uint, g_SwParticleOrder, SW_SLOT_PARTICLE_ORDER_SRV ); // 입자 번호 순서 목록(C++ GPUSceneSnapshot::_listParticleOrder)
@@ -24,7 +24,7 @@ SW_DECLARE_STRUCTURED_BUFFER( uint, g_SwParticleOrder, SW_SLOT_PARTICLE_ORDER_SR
 SW_DECLARE_STRUCTURED_BUFFER( ParticleDrawData, g_SwParticleDraws, SW_SLOT_MATERIAL_BUFFER );
 
 // 선언은 C++ VFXParticleRenderer 와 함께 쓴다. 벡터 칸(열 셋)은 16 바이트 경계에서 시작해 DX12 루트 상수 · Vulkan 푸시 상수 · UBO 에뮬의 채움 규칙이 같다.
-#include "root_constant_blocks.hlsli"
+#include "shared/root_constant_blocks.hlsli"
 SW_ROOT_CONSTANTS_BEGIN
 {
     ParticleRootConstants g_Root;

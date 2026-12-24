@@ -9,7 +9,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 
-#include "vfx/vfx_simulate.hlsli"
+#include "shared/vfx/vfx_simulate.hlsli"
 
 #include <cstddef>
 

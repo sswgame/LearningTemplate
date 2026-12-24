@@ -22,8 +22,8 @@
 #define SW_ENGINE_MATERIALFUNCTIONS_HLSLI
 
 #include "binding/binding.hlsli"
-#include "hash.hlsli"
-#include "terrain_layer_math.hlsli"
+#include "shared/hash.hlsli"
+#include "shared/terrain_layer_math.hlsli"
 
 // 3 축 축 성분의 아래 한계(pow( 0, s ) 의 log( 0 ) 을 피한다) · 날카로움의 아래 한계 — C++ 와 같다.
 static const float kMinTriplanarAxis      = SW_TRIPLANAR_MIN_AXIS;

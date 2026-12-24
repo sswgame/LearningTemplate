@@ -10,8 +10,8 @@
 #include "Engine/Rendering/VFX/VFXCPUSimulation.h"
 #include "Engine/Rendering/VFX/VFXEffectDef.h"
 
-#include "curve_math.hlsli"
-#include "vfx/vfx_module_math.hlsli"
+#include "shared/curve_math.hlsli"
+#include "shared/vfx/vfx_module_math.hlsli"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"

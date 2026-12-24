@@ -21,7 +21,7 @@
 #define SW_OWN_ROOT_CONSTANTS 1
 #include "binding/binding.hlsli"
 #include "fullscreen.hlsli"
-#include "root_constant_blocks.hlsli"
+#include "shared/root_constant_blocks.hlsli"
 SW_ROOT_CONSTANTS_BEGIN
 {
     FSRRootConstants g_Root;

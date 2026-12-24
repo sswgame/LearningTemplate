@@ -2,7 +2,7 @@
 
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 
-#include "vfx/vfx_simulate.hlsli"
+#include "shared/vfx/vfx_simulate.hlsli"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/EngineShaderText.h"
@@ -50,7 +50,7 @@ SW_TEST_CASE( VFXGPUInstanceSlotsTest, EmptyFlagIsWrittenByMeshPassAndCulled )
     SW_EXPECT_EQUAL( sizeof( GPUInstance ) - sizeof( uint32 ), offsetof( GPUInstance, _instanceFlags ) );
     SW_EXPECT_EQUAL( 0u, GPUInstance{}._instanceFlags & static_cast<uint32>( GPUInstance::Flag::Empty ) );
 
-    const string instanceText = test::EngineShaderText::read( "instance/instance_data.hlsli" );
+    const string instanceText = test::EngineShaderText::read( "shared/instance/instance_data.hlsli" );
     const string meshText     = test::EngineShaderText::read( "vfx/vfx_mesh_instance.hlsl" );
     const string cullText     = test::EngineShaderText::read( "gpu/gpu_cull.hlsl" );
     const string simulateText = test::EngineShaderText::read( "vfx/vfx_simulate.hlsl" );

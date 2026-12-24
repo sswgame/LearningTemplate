@@ -4,7 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "mesh/mesh_modifier_math.hlsli" // 상자 좌표 식은 GPU 실행기와 한 벌
+#include "shared/mesh/mesh_modifier_math.hlsli" // 상자 좌표 식은 GPU 실행기와 한 벌
 
 namespace sw
 {

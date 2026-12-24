@@ -5,7 +5,6 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Rendering/Graphics/Lighting/ShadingMath.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Lighting/GPULightBuffer.h"
@@ -17,6 +16,8 @@
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/World/Scene/Scene.h"
+
+#include "shared/shading_math.hlsli"
 
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/TypeInfo.h"

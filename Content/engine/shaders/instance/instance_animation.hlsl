@@ -1,5 +1,5 @@
 #include "common.hlsli"
-#include "hash.hlsli"
+#include "shared/hash.hlsli"
 
 /**
  * instance_animation.hlsl — GPUScene 인스턴스 애니메이션 (컴퓨트).
@@ -16,10 +16,10 @@
 
 // 인스턴스 원소(InstanceData)는 그래픽스와 같은 정의 하나를 쓴다 — 고쳐 쓴 원소가 그대로 다시 그려지므로 원소를 통째로 옮긴다.
 // spinSeed 가 0 인 인스턴스는 건드리지 않는다.
-#include "instance/instance_data.hlsli"
+#include "shared/instance/instance_data.hlsli"
 
 // 디스패치 상수(GPUAnimationParams)는 C++ 가 함께 컴파일하는 선언 하나다.
-#include "scene/scene_compute_params.hlsli"
+#include "shared/scene/scene_compute_params.hlsli"
 
 SW_DECLARE_CBUFFER( AnimationParams, SW_SLOT_COMPUTE_CB )
 {

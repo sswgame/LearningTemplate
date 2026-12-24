@@ -1,7 +1,8 @@
 #include "common.hlsli"
-#include "instance/instance_data.hlsli"
+#include "pack.hlsli"
+#include "shared/instance/instance_data.hlsli"
+#include "shared/vfx/vfx_simulate.hlsli"
 #include "vfx/vfx_args.hlsli"
-#include "vfx/vfx_simulate.hlsli"
 
 /**
  * vfx_mesh_instance.hlsl — GPU 메시 입자의 인스턴스 쓰기 (컴퓨트). 시뮬레이션(vfx_simulate.hlsl)이 쓴 렌더 입력을 메시 인스턴스 배치의 인스턴스 칸으로 옮긴다

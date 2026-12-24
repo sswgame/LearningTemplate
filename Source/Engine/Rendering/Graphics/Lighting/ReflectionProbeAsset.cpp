@@ -12,7 +12,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Content/AssetIO.h"
 
-#include "binding/binding_slots.hlsli"
+#include "shared/binding/binding_slots.hlsli"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

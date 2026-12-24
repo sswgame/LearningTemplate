@@ -14,7 +14,7 @@
 #define SW_ENGINE_FOGCOMMON_HLSLI
 
 #include "common.hlsli"
-#include "fog_height_math.hlsli"
+#include "shared/fog_height_math.hlsli"
 
 struct FogMath
 {

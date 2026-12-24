@@ -26,7 +26,7 @@
 #include "Engine/Rendering/Graphics/RHI/AsyncBufferReadback.h"
 #include "Engine/Rendering/Graphics/RHI/RHIStructuredBuffer.h"
 
-#include "gpu/gpu_message_ids.hlsli"
+#include "shared/gpu/gpu_message_ids.hlsli"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 

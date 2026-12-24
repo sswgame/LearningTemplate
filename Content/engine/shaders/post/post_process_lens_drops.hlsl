@@ -3,8 +3,8 @@
  * 머티리얼은 engine/materials/post_process/{lens_blood,lens_water,lens_leak}.material 이다. 블렌더블 무게가 양을 정해 게임이 0 → 1 로 켜고 시간에 따라 줄인다.
  * 방울은 화면 격자 칸마다 해시로 하나씩 만든다(텍스처 없음). 굴절은 방울 안에서 장면 색 UV 를 방울 가운데 너머로 당긴다.
  */
-#include "hash.hlsli"
 #include "lighting.hlsli"
+#include "shared/hash.hlsli"
 
 // *.material 의 프로퍼티 순서 · 타입과 1:1 이다.
 SW_MATERIAL_BEGIN

@@ -24,8 +24,8 @@
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSlotBuffer.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 
-#include "batch_data.hlsli"
-#include "binding/binding_slots.hlsli"
+#include "shared/batch_data.hlsli"
+#include "shared/binding/binding_slots.hlsli"
 
 namespace sw
 {

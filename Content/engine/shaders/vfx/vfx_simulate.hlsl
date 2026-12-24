@@ -1,11 +1,11 @@
 #define SW_RW_SLOT0_GL_FORMAT  "r32f" // 슬롯 0 은 R32F 깊이 히스토리다 — GL 은 묶은 포맷과 선언 포맷이 같아야 읽는다
 #define SW_VFX_ARGS_READ_WRITE        // 간접 인자를 읽고 쓴다(vfx_args.hlsli)
 #include "binding/binding.hlsli"
-#include "curve_math.hlsli"
-#include "light_data.hlsli"
+#include "shared/curve_math.hlsli"
+#include "shared/light_data.hlsli"
+#include "shared/vfx/vfx_module_math.hlsli"
+#include "shared/vfx/vfx_simulate.hlsli"
 #include "vfx/vfx_args.hlsli"
-#include "vfx/vfx_module_math.hlsli"
-#include "vfx/vfx_simulate.hlsli"
 
 /**
  * vfx_simulate.hlsl — 입자 시뮬레이션의 GPU 쪽 (컴퓨트). CPU `VFXCPUSimulation` 과 같은 모듈 의미로 돌린다(언리얼 Niagara GPU Compute Sim).
@@ -60,7 +60,7 @@ SW_DECLARE_RW_STRUCTURED_BUFFER( VFXParticleState, g_VFXStateRW, 0 );
 SW_DECLARE_RW_STRUCTURED_BUFFER( GPUParticle, g_VFXParticlesRW, 1 );
 SW_DECLARE_RW_STRUCTURED_BUFFER( LightData, g_VFXLightsRW, 3 );
 
-#include "root_constant_blocks.hlsli"
+#include "shared/root_constant_blocks.hlsli"
 SW_ROOT_CONSTANTS_BEGIN
 {
     VFXSimulateRootConstants g_Root;

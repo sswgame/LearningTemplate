@@ -5,7 +5,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/Material/MaterialProjection.h"
 
-#include "hash.hlsli"
+#include "shared/hash.hlsli"
 
 SW_TEST_FILE_BEGIN( TestMaterialProjection )
 

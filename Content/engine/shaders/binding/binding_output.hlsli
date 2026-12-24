@@ -28,8 +28,8 @@
 // 양쪽 다 **구조체**다. 포워드 쪽을 `float4` 로 두면 `SurfaceOutput PSMain(...)` 에 반환
 // 시맨틱이 사라져 DXC 가 "Semantic must be defined for all outputs" 로 거절한다 — 그러면 머티리얼
 // 셰이더가 통째로 컴파일되지 않아 화면이 빈다(실제로 한 번 그랬다).
-#include "shading_math.hlsli" // 셰이딩 모델 칸 묶기 · 풀기(ShadingMath::encodeShadingModel — C++ GBufferLayout 과 같은 글)
-#include "shading_model_ids.hlsli"
+#include "shared/shading_math.hlsli" // 셰이딩 모델 칸 묶기 · 풀기(ShadingMath::encodeShadingModel — C++ GBufferLayout 과 같은 글)
+#include "shared/shading_model_ids.hlsli"
 
 /**
  * @brief G버퍼 사용자 칸에 실을 엽 값. 겹 셰이딩(appearance_lit) · 머티리얼 그래프 · 환경 표면이 채우고 SurfaceShading::makeLayered 하나가 묶는다.

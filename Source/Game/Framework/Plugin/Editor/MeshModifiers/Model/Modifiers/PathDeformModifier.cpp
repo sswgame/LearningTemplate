@@ -17,7 +17,7 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 #include "Game/Framework/Runtime/World/Spline/SplinePath.h"
 
-#include "mesh/mesh_modifier_math.hlsli" // 점 변형 식 · 호 길이 감기(GPU mesh_modifier.hlsli 와 한 벌)
+#include "shared/mesh/mesh_modifier_math.hlsli" // 점 변형 식 · 호 길이 감기(GPU mesh_modifier.hlsli 와 한 벌)
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 

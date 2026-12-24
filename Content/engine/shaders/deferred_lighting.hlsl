@@ -1,6 +1,6 @@
 // 디퍼드는 셰이딩 모델 번호마다 겹 BRDF 의 엽을 켠다 — 모든 엽을 컴파일하고 번호가 무게를 정한다(꺼진 엽은 무게 0 이라 PBR 과 같다).
 // 타일 분류 변형(SW_DEFERRED_TILE_CLASS — deferred_tile_class.hlsli)은 그 종류의 엽만 컴파일한다: SIMPLE 은 엽 없는 PBR, COMPLEX 와 풀스크린 한 장(정의 없음)은 모든 엽.
-#include "deferred_tile_class.hlsli"
+#include "shared/deferred_tile_class.hlsli"
 #if !defined( SW_DEFERRED_TILE_CLASS ) || SW_DEFERRED_TILE_CLASS == SW_DEFERRED_TILE_CLASS_COMPLEX
     #define SW_DEFERRED_LIGHTING_LOBES 1
     #define SW_SHADING_MODEL_LAYERED

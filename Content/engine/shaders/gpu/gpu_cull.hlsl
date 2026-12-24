@@ -1,6 +1,6 @@
-#include "batch_data.hlsli"
 #include "common.hlsli"
 #include "gpu/gpu_message.hlsli"
+#include "shared/batch_data.hlsli"
 
 /**
  * gpu_cull.hlsl — GPU 컬링 + **드로우 커맨드 생성** (언리얼 FInstanceCullingContext 와 같은 자리).
@@ -48,7 +48,7 @@
  */
 
 // 인스턴스 원소(InstanceData)는 그래픽스와 같은 정의 하나를 쓴다(베낀 구조체는 계약 검사가 보지 않는다).
-#include "instance/instance_data.hlsli"
+#include "shared/instance/instance_data.hlsli"
 
 // 간접 인자 원소(SceneDrawArgs)의 바이트 배치도 같은 정의 하나다 — C++ RHIDrawIndexedIndirectCommand 와 같다. 버퍼는 원시 버퍼다(그 파일 머리말).
 #include "scene/scene_draw_args.hlsli"
@@ -65,7 +65,7 @@
 
 // 디스패치 상수와 뷰 표의 행(GPUCullView)은 C++ 가 함께 컴파일하는 선언 하나다. 디스패치 한 번이 여러 컬링 슬롯을 거른다(스레드 그룹의 y 가 행,
 // 언리얼 FInstanceCullingManager 가 뷰들을 한 번에 거르는 자리). 슬롯의 산출물은 모든 슬롯이 나눠 쓰는 버퍼의 구간이고(C++ GPUCullLayout) _segment 가 그 시작이다.
-#include "scene/scene_compute_params.hlsli"
+#include "shared/scene/scene_compute_params.hlsli"
 
 SW_DECLARE_CBUFFER( CullParams, SW_SLOT_COMPUTE_CB )
 {

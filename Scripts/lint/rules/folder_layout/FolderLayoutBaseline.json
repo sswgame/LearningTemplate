@@ -37,7 +37,7 @@
     "Source/Engine/Base/Module/EngineABIDigest.h": {"main-type": 1},
     "Source/Engine/Base/Module/EngineABIDigestMarker.h": {"main-type": 1},
     "Source/Engine/Platform/Input/Map/InputMapParams.h": {"main-type": 1},
-    "Source/Engine/Rendering/Graphics/Lighting/ShadingMath.h": {"main-type": 1},
+    "Source/Engine/Rendering/Graphics/Shader/ShaderInterop.h": {"main-type": 1},
     "Source/Engine/Rendering/Graphics/RHI/DX/DXGIAdapter.h": {"main-type": 1},
     "Source/Engine/Rendering/Graphics/RHI/DX/DXGITearing.h": {"main-type": 1},
     "Source/Engine/Rendering/Graphics/RHI/DX/RHIDxResultCheck.h": {"main-type": 1},

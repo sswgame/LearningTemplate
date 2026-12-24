@@ -11,8 +11,8 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Physics/Lattice/LatticeDeformComponent.h"
 
-#include "binding/binding_slots.hlsli"
-#include "mesh/mesh_modifier_math.hlsli"
+#include "shared/binding/binding_slots.hlsli"
+#include "shared/mesh/mesh_modifier_math.hlsli"
 
 #include "Framework/TestCaseRegistration.h"
 

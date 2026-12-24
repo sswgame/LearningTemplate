@@ -1,7 +1,7 @@
 """
 Scripts/lint/rules/shaders/shaders.py
 
-셰이더(`.hlsl` · `.hlsli`, Content · Source)의 모양 — 두 갈래는 같은 셰이더 글(주석 · 전처리 줄을 같은 길이의 공백으로 지운 코드, `common/cpp_text.strip_code`)을 본다.
+셰이더(`.hlsl` · `.hlsli`, Content · Source)의 모양 — 1 · 2 번 갈래는 같은 셰이더 글(주석 · 전처리 줄을 같은 길이의 공백으로 지운 코드, `common/cpp_text.strip_code`)을 본다.
 
 1. 겹친 조건 사슬(`branchChains`): `if ( a && b ) { … } else if ( a ) { … }` 처럼 앞 갈래의 `&&` 조건과 같은 항을 뒤 `else if` 가 다시 묻는 사슬.
    NVIDIA GL(ARB_gl_spirv)은 DXC 가 낸 이 모양의 SPIR-V 를 잘못 컴파일해 a 가 거짓인 점도 a 쪽 갈래를 탔다 — 캐스케이드 상자 밖 바닥이 어두웠고 같은 SPIR-V 의
@@ -11,7 +11,10 @@ Scripts/lint/rules/shaders/shaders.py
    1.3 의 demote 를 요구하지 않으려고 순서로 막는다. 미분 · 버리기를 부르는 함수는 셰이더 전체의 호출 닫힘이라 저장소 전체 색인(바뀐 파일만 다시 뽑는다)으로 판정한다.
    이름은 `::` 뒤의 마지막 이름으로 본다 — 같은 이름의 정의가 여럿(`#if` 갈래)이면 하나라도 쓰면 쓴다고 본다. 전처리 갈래는 보지 않는다(보수적).
 
-왜 형식이 아니라 린트인가. HLSL 에는 분기 모양 · "이 함수는 미분을 쓴다" 를 형식으로 적을 자리가 없다.
+3. C++ · 셰이더 경계(`includeBoundary`): C++ 와 함께 컴파일하는 셰이더 헤더는 `Content/engine/shaders/shared/` 에만 둔다(언리얼의 Shaders/Shared 와 같은 자리).
+   C++ 는 `"shared/…"` 의 .hlsli 만 include 하고, shared 의 파일은 shared 만 include 하며, .h 를 include 하는 셰이더 파일은 바닥 파일(`shader_shared.hlsli`) 하나다.
+
+왜 형식이 아니라 린트인가. HLSL 에는 분기 모양 · "이 함수는 미분을 쓴다" 를 형식으로 적을 자리가 없고, C++ 와 셰이더가 include 디렉터리 하나를 함께 써 컴파일러는 경계를 모른다.
 
   py -3 -m Scripts lint shaders [--self-check]
 """
@@ -352,9 +355,52 @@ class KillOrderPart(RulePart):
         assert list_read == ["p.hlsl"] and len(list_problem) == 1, (list_read, list_problem)   # 미분 닫힘에서 빠진 이름을 부르는 함수의 파일만 다시 읽는다
 
 
+INCLUDE_PATTERN = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"([^"]+)"', re.M)
+SHARED_FOLDER = "Content/engine/shaders/shared/"
+SHARED_FLOOR = SHARED_FOLDER + "shader_shared.hlsli"
+
+
+def find_boundary_problems(path: str, text: str) -> list[str]:
+    """include 줄 하나마다 경계를 본다. 주석 처리한 include 는 줄 머리가 `#` 이 아니라 걸리지 않는다."""
+    is_shader = path.endswith(EXTENSIONS)
+    list_problem: list[str] = []
+    for match in INCLUDE_PATTERN.finditer(text):
+        target = match.group(1)
+        line = get_line_of(text, match.start())
+        if target.endswith(".hlsli") and not target.startswith("shared/") and (not is_shader or path.startswith(SHARED_FOLDER)):
+            who = "shared 헤더" if is_shader else "C++"
+            list_problem.append(f'{path}:{line}: {who} 가 shared 밖의 셰이더 헤더 `{target}` 을 include 한다 — 함께 컴파일하는 선언 · 식은 {SHARED_FOLDER} 에 두고 "shared/…" 로 include 한다')
+        elif is_shader and target.endswith(".h") and path != SHARED_FLOOR:
+            list_problem.append(f"{path}:{line}: 셰이더가 C++ 헤더 `{target}` 를 include 한다 — C++ 판 형식 · 내장 함수는 ShaderInterop.h 에 두고 {SHARED_FLOOR} 만 include 한다")
+    return list_problem
+
+
+class IncludeBoundaryPart(RulePart):
+    key = "includeBoundary"
+    roots = ("Content/", "Content_Dev/", "Source/", "Test/")
+    suffixes = EXTENSIONS + (".h", ".cpp", ".inl")
+    skip_parts = SKIP_THIRD_PARTY
+
+    def inspect(self, file: SourceFile) -> list[str]:
+        return find_boundary_problems(file.path, file.text)
+
+    def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
+        return [problem for list_found in found.values() for problem in list_found]
+
+    def self_check(self) -> None:
+        include = '#include "{}"\n'.format
+        for path, target in (("Source/a.cpp", "light_data.hlsli"), ("Test/a.h", "binding/binding.hlsli"), (SHARED_FOLDER + "a.hlsli", "common.hlsli"),
+                             (SHARED_FOLDER + "a.hlsli", "Core/Math/VectorMath.h"), ("Content/engine/shaders/a.hlsl", "Core/Base/TypeAliases.h")):
+            assert len(find_boundary_problems(path, include(target))) == 1, (path, target)
+        for path, target in (("Source/a.cpp", "shared/light_data.hlsli"), ("Source/a.cpp", "Core/Math/VectorMath.h"), (SHARED_FOLDER + "a.hlsli", "shared/hash.hlsli"),
+                             (SHARED_FLOOR, "Engine/Rendering/Graphics/Shader/ShaderInterop.h"), ("Content/engine/shaders/a.hlsl", "common.hlsli")):
+            assert find_boundary_problems(path, include(target)) == [], (path, target)
+        assert find_boundary_problems("Source/a.cpp", '// #include "light_data.hlsli"\n') == []
+
+
 class ShadersRule(LintRule):
     id = "shaders"
     group = "셰이더"
-    blocks = "`if ( a && b ) … else if ( a )` 사슬(NVIDIA GL 오컴파일) · 픽셀 버리기(clip · discard) 뒤의 미분 읽기"
-    why_not_type = "HLSL 에 분기 모양 · 미분을 쓰는 함수를 적을 형식이 없다"
-    parts = (BranchChainPart, KillOrderPart)
+    blocks = "`if ( a && b ) … else if ( a )` 사슬(NVIDIA GL 오컴파일) · 픽셀 버리기(clip · discard) 뒤의 미분 읽기 · shared 밖 셰이더 헤더의 C++ include · 바닥 파일 밖 셰이더의 .h include"
+    why_not_type = "HLSL 에 분기 모양 · 미분을 쓰는 함수를 적을 형식이 없고, C++ 와 셰이더가 include 디렉터리를 함께 쓴다"
+    parts = (BranchChainPart, KillOrderPart, IncludeBoundaryPart)

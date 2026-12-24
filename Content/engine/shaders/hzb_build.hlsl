@@ -7,7 +7,7 @@
 #define SW_RW_SLOT0_GL_FORMAT "r32f" // 슬롯 0 은 R32F 깊이 사본이다 — GL 은 묶은 포맷과 선언 포맷이 같아야 읽는다
 #include "binding/binding.hlsli"
 #include "hzb.hlsli"
-#include "root_constant_blocks.hlsli"
+#include "shared/root_constant_blocks.hlsli"
 SW_ROOT_CONSTANTS_BEGIN
 {
     HZBBuildRootConstants g_Root;
