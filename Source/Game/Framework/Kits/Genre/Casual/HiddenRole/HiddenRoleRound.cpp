@@ -208,7 +208,7 @@ namespace sw
             player._position = next;
     }
 
-    bool HiddenRoleRound::interact( const HiddenRoleRules& rules, int32 playerIndex )
+    bool HiddenRoleRound::interact( const HiddenRoleRules& rules, int32 playerIndex, bool bMayCallMeeting )
     {
         if ( _phase != HiddenRolePhase::Playing || isValidPlayer( playerIndex ) == false )
             return false;
@@ -236,8 +236,9 @@ namespace sw
                 return true;
             }
             const bool bAtButton = HiddenRoleRoundInternal::computeDistance( player._position, rules._buttonPosition ) <= rules._interactRange;
-            const bool bCanCall  = player._emergencyLeft > 0 && _bLightsOut == false;
-            if ( bAtButton && bCanCall )
+            const bool bCanCall  = bMayCallMeeting && player._emergencyLeft > 0;
+            const bool bButtonOn = bAtButton && _bLightsOut == false;
+            if ( bButtonOn && bCanCall )
             {
                 --player._emergencyLeft;
                 callMeeting( rules, playerIndex, HiddenRoleEvent::EmergencyCalled );
@@ -644,7 +645,7 @@ namespace sw
             if ( bReporter && canSee( rules, playerIndex, _listPlayer[static_cast<size_t>( *body )]._bodyPosition ) )
             {
                 walkTo( rules, playerIndex, _listPlayer[static_cast<size_t>( *body )]._bodyPosition, deltaTime );
-                (void)interact( rules, playerIndex );
+                (void)interact( rules, playerIndex, false );
                 return;
             }
             if ( bot._role == HiddenRoleRole::Impostor )
@@ -699,7 +700,7 @@ namespace sw
             if ( _bLightsOut && HiddenRoleRoundInternal::isCrewSide( bot._role ) )
             {
                 walkTo( rules, playerIndex, rules._lightPanelPosition, deltaTime );
-                (void)interact( rules, playerIndex );
+                (void)interact( rules, playerIndex, false );
                 return;
             }
         }
@@ -707,7 +708,7 @@ namespace sw
         const optional<int32> nextTask  = findNextTask( playerIndex );
         const int32           task      = nextTask.has_value() ? *nextTask : playerIndex % taskCount; // 할 일이 없으면 임무 자리를 서성인다
         walkTo( rules, playerIndex, rules._listTaskPosition[static_cast<size_t>( task )], deltaTime );
-        (void)interact( rules, playerIndex );
+        (void)interact( rules, playerIndex, false );
     }
 
     void HiddenRoleRound::callMeeting( const HiddenRoleRules& rules, int32 callerIndex, HiddenRoleEvent event )
