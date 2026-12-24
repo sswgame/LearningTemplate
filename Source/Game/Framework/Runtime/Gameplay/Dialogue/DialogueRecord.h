@@ -109,6 +109,7 @@ namespace sw
         void  addWrongPresent( int32 penalty );
         int32 getLostTrust() const { return _lostTrust; }
         void  resetLostTrust() { _lostTrust = 0; }
+        void  restoreTrust( int32 amount ) { _lostTrust = amount < _lostTrust ? _lostTrust - amount : 0; }
         /** @brief 다른 증언과 맞대려고 붙잡은 증언 문장의 노드 id 입니다(0: 없음). */
         uint32 getMarkedStatement() const { return _markedStatement; }
         void   setMarkedStatement( uint32 nodeID ) { _markedStatement = nodeID; }

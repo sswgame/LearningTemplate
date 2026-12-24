@@ -1,0 +1,16 @@
+<UIDocument _schemaVersion="0">
+	<!-- 추리 사건의 할 일 · 법정 기록 · 지난 대화 메뉴(`RowPanelScreen`). 늘 떠 있는 조작이라 닫기 단추와 모달이 없다. -->
+	<UIScreenDef _defaultFocus="Rows" _bModal="false" _bPausesGame="false" />
+	<SafeZonePanel _visibility="SelfHitTestInvisible">
+		<CanvasPanel _visibility="SelfHitTestInvisible">
+			<BorderPanel _name="Window" _styleClass="window">
+				<_slot _anchorMin="0.62,0" _anchorMax="1,1" _offsetMin="0,40" _offsetMax="-40,-40" />
+				<BoxPanel _spacing="12" _orientation="Vertical">
+					<ListViewWidget _name="Rows" _rowHeight="36">
+						<_slot _sizeRule="Fill" />
+					</ListViewWidget>
+				</BoxPanel>
+			</BorderPanel>
+		</CanvasPanel>
+	</SafeZonePanel>
+</UIDocument>
