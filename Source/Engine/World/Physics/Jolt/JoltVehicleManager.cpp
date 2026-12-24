@@ -18,6 +18,8 @@ namespace sw
         {
             /** @brief 바퀴 충돌 원기둥의 볼록 반지름 비율입니다(Jolt 권장값). */
             static constexpr float32 kCylinderConvexRadiusFraction = 0.1f;
+            /** @brief 이륜차 기울임 감쇠의 상한(1/초)입니다. 감쇠 / 구름 관성이 이 값이면 60Hz 스텝 한 번에 각속도의 절반을 줄인다. */
+            static constexpr float32 kMaxLeanDampingRate = 30.0f;
         };
     } // namespace
 
@@ -48,11 +50,13 @@ namespace sw
             settings.mWheels.push_back( pWheel );
         }
         JPH::WheeledVehicleControllerSettings* pController = nullptr;
+        JPH::MotorcycleControllerSettings*     pLean       = nullptr;
         if ( desc._maxLeanAngle > 0.0f )
         {
             auto* pMotorcycle          = JoltUtil::createObject<JoltBeltVehicleSettings<JPH::MotorcycleControllerSettings, JPH::MotorcycleController>>( _mapSurfaceVelocity );
             pMotorcycle->mMaxLeanAngle = desc._maxLeanAngle;
             pController                = pMotorcycle;
+            pLean                      = pMotorcycle;
         }
         else
         {
@@ -100,6 +104,14 @@ namespace sw
             JPH::BodyLockWrite lock( _system.GetBodyLockInterface(), chassisBodyID );
             if ( lock.Succeeded() == false )
                 return PhysicsVehicleHandle{};
+            // Jolt 기울임 제어는 속도 반복마다 "감쇠 × dt / 구름 관성" 을 되먹여, 1 을 넘으면 반복이 발산해 차체가 튕겨 나간다. 기본 감쇠는 무게 중심을
+            // 낮춘(평행축만큼 관성이 큰) 차체에 맞춘 값이라 상자 차체에서는 관성에 맞춰 줄인다.
+            if ( pLean != nullptr )
+            {
+                const float32 inverseRollInertia = lock.GetBody().GetMotionProperties()->GetLocalSpaceInverseInertia().GetAxisZ().GetZ();
+                if ( inverseRollInertia > 0.0f )
+                    pLean->mLeanSpringDamping = MathUtil::min( pLean->mLeanSpringDamping, JoltVehicleManagerInternal::kMaxLeanDampingRate / inverseRollInertia );
+            }
             record._pConstraint = JoltUtil::createObject<JPH::VehicleConstraint>( lock.GetBody(), settings );
         }
         record._pTester = JoltUtil::createObject<JPH::VehicleCollisionTesterCastCylinder>( testerLayer, JoltVehicleManagerInternal::kCylinderConvexRadiusFraction );
