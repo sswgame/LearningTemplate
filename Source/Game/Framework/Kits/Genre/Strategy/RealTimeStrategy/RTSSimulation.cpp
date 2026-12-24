@@ -95,6 +95,7 @@ namespace sw
                 io.value( unit._resourceLeft );
                 io.value( unit._cargoAmount );
                 io.value( unit._supplyReserved );
+                io.value( unit._kills );
                 io.enumValue( unit._cargoType, RTSResourceKind::None );
                 io.enumValue( unit._gatherPhase, RTSGatherPhase::Returning );
                 io.value( unit._bAlive );
@@ -136,7 +137,7 @@ namespace sw
                 const bool bIDValid       = unit._id.isValid() && unit._id.index() == slot && unit._id.generation() == generation;
                 const bool bHPValid       = 0.0f <= unit._hp && unit._hp <= unit._pDef->_hp;
                 const bool bProgressValid = 0.0f <= unit._buildProgress && unit._buildProgress <= 1.0f && 0.0f <= unit._productionTimer && 0.0f <= unit._gatherTimer;
-                const bool bAmountValid   = 0 <= unit._resourceLeft && 0 <= unit._cargoAmount && 0 <= unit._supplyReserved;
+                const bool bAmountValid   = 0 <= unit._resourceLeft && 0 <= unit._cargoAmount && 0 <= unit._supplyReserved && 0 <= unit._kills;
                 const bool bCellValid     = unit.isMobile() || grid.isInside( unit._cell );
                 return bIDValid && bHPValid && bProgressValid && bAmountValid && bCellValid;
             }
@@ -1660,7 +1661,8 @@ namespace sw
 
     void RTSSimulation::dealDamage( RTSUnit& attacker, RTSUnit& target )
     {
-        const float32 damage    = MathUtil::max( _settings._minimumDamage, attacker._pDef->_damage - target._pDef->_armor );
+        const float32 rankScale = 1.0f + _settings._veteranDamageBonus * static_cast<float32>( _settings.computeVeteranRank( attacker._kills ) );
+        const float32 damage    = MathUtil::max( _settings._minimumDamage, attacker._pDef->_damage * rankScale - target._pDef->_armor );
         const bool    bDepleted = DepletingValue::take( target._hp, damage )._bDepleted == SW_TRUE;
         if ( target._owner != kNoOwner )
         {
@@ -1677,8 +1679,17 @@ namespace sw
         const bool bShouldRetaliate = target.isMobile() && target._listOrder.empty() && target._attackTarget.isValid() == false && canAttack( target, attacker );
         if ( bShouldRetaliate )
             target._attackTarget = attacker._id;
-        if ( bDepleted )
-            killUnit( target, attacker._id );
+        if ( bDepleted == false )
+            return;
+        const bool bEnemyKill = target._owner != kNoOwner && target._owner != attacker._owner;
+        killUnit( target, attacker._id );
+        if ( bEnemyKill == false )
+            return;
+        const int32 previousRank = _settings.computeVeteranRank( attacker._kills );
+        ++attacker._kills;
+        const int32 rank = _settings.computeVeteranRank( attacker._kills );
+        if ( rank > previousRank )
+            pushEvent( RTSEvent::Kind::Promoted, attacker._owner, attacker._id, attacker._pDef->_id, rank );
     }
 
     void RTSSimulation::killUnit( RTSUnit& unit, RTSUnitID killerID )

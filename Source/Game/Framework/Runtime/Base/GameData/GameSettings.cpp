@@ -67,7 +67,7 @@ namespace sw
         // 손 읽기: 원소 이름이 리플렉션 칸 표에서 나오고 다른 읽는 쪽(엔진 설정 · 입력 맵)의 원소를 건너뛴다 — 고정 원소 표로 적을 수 없다.
         const XMLNode&              rootNode     = root.getRawNode();
         const SerializeContext&     context      = SerializeContext::getDefault( SerializePurpose::Authoring );
-        const PropertyListView      listProperty = StaticType()->getPropertiesWithBase();
+        const PropertyListView      listProperty = StaticType()->getProperties();
         vector<const PropertyInfo*> listWritten; // 같은 칸을 두 번 적으면 뒤의 것이 앞의 것을 말없이 덮는다(목록 칸은 앞 목록을 비운다) — 겹침은 오류다
         bool                        bOk = true;
         for ( const XMLNode child : rootNode.children() )

@@ -385,7 +385,7 @@ namespace
         if ( pType != nullptr && pType->isPrimitive() == false )
         {
             // 상태가 싣는 안쪽 칸(Transient 가 아닌 칸) 가운데 바꿀 수 있는 첫 칸이다. 첫 칸이 바꿀 수 없는 형식이어도 구조체는 바뀐다.
-            for ( const PropertyInfo& inner : pType->getPropertiesWithBase() )
+            for ( const PropertyInfo& inner : pType->getProperties() )
             {
                 if ( inner._metadata->hasFlag( PropertyMetadataFlag::kTransient ) == false && changeStateValue( registry, inner, pValue, inner._typeName, inner.getRawPointer( pValue ) ) )
                     return true;
@@ -444,7 +444,7 @@ SW_TEST_CASE( StateHashTest, EveryStateFieldChangesTheHash )
         const bool bAddableComponent = type.hasFlag( TypeDescFlag::kAbstract ) == false && type.isDerivedFrom( pComponent ) && type._addComponent != nullptr;
         if ( bAddableComponent == false )
             return;
-        for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
+        for ( const PropertyInfo& prop : type.getProperties() )
         {
             if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRuntimeState ) )
             {
@@ -458,7 +458,7 @@ SW_TEST_CASE( StateHashTest, EveryStateFieldChangesTheHash )
     for ( const hashed_string& typeName : listStateType )
     {
         const TypeInfo& type = *registry.findType( typeName );
-        for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
+        for ( const PropertyInfo& prop : type.getProperties() )
         {
             if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRuntimeState ) == false )
                 continue;

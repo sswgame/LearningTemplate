@@ -390,6 +390,88 @@ SW_TEST_CASE( WeaponTest, HandlingAimAndBreath )
     SW_EXPECT_FALSE( handling.isExhausted() );
 }
 
+/**
+ * @brief [WeaponTest] 거치는 흔들림을 줄이고, 걸은 뒤에는 심박이 남아 흔들림이 크며, 기울기는 0.2 초에 다 기울고 놓으면 돌아온다
+ */
+SW_TEST_CASE( WeaponTest, RestedSwayHeartRateAndLean )
+{
+    WeaponDef weapon        = WeaponTestUtil::makeRifle();
+    weapon._swayAngle       = Radians::fromRadians( 0.01f );
+    weapon._restedSwayScale = 0.5f;
+
+    WeaponHandling      standing;
+    WeaponHandling      rested;
+    WeaponHandlingInput input;
+    input._bAim = true;
+    standing.update( GameSeconds{ 1.0f }, weapon, input );
+    input._bRested = true;
+    rested.update( GameSeconds{ 1.0f }, weapon, input );
+    SW_EXPECT_TRUE( rested.isRested() );
+    SW_EXPECT_FALSE( standing.isRested() );
+    SW_EXPECT_EQUAL( standing.computeSway( weapon )._x * 0.5f, rested.computeSway( weapon )._x );
+
+    input._bRested = false;
+    input._bMoving = true;
+    standing.update( GameSeconds{ 1.0f }, weapon, input );
+    SW_EXPECT_EQUAL( 85.0f, standing.getHeartRate() ); // 초당 25 씩 오른다
+    input._bMoving = false;
+    standing.update( GameSeconds{ 1.0f }, weapon, input );
+    SW_EXPECT_EQUAL( 75.0f, standing.getHeartRate() ); // 내려올 때는 초당 10
+
+    input._bLeanRight = true;
+    standing.update( GameSeconds{ 0.1f }, weapon, input );
+    SW_EXPECT_EQUAL( 0.5f, standing.getLeanBlend() );
+    standing.update( GameSeconds{ 0.5f }, weapon, input );
+    SW_EXPECT_EQUAL( 1.0f, standing.getLeanBlend() );
+    input._bLeanRight = false;
+    standing.update( GameSeconds{ 0.5f }, weapon, input );
+    SW_EXPECT_EQUAL( 0.0f, standing.getLeanBlend() );
+}
+
+/**
+ * @brief [WeaponTest] 부착물이 총성 반경과 거치 배율을 곱한다(소음기 · 양각대)
+ */
+SW_TEST_CASE( WeaponTest, AttachmentScalesNoiseAndRest )
+{
+    WeaponDef weapon          = WeaponTestUtil::makeRifle();
+    weapon._noiseRadius       = 40.0f;
+    weapon._restedRecoilScale = 0.8f;
+    WeaponState state;
+    SW_REQUIRE_TRUE( state.equip( weapon, WeaponTestUtil::makeRound(), 0, WorldSeed::makeFixed( 1u ) ) );
+
+    WeaponAttachmentDef suppressor;
+    suppressor._id         = hashed_string( "suppressor" );
+    suppressor._slot       = hashed_string( "Muzzle" );
+    suppressor._noiseScale = 0.25f;
+    SW_REQUIRE_TRUE( suppressor.compileFits( "test" ) );
+    WeaponAttachmentDef bipod;
+    bipod._id                = hashed_string( "bipod" );
+    bipod._slot              = hashed_string( "Grip" );
+    bipod._restedRecoilScale = 0.5f;
+    SW_REQUIRE_TRUE( bipod.compileFits( "test" ) );
+
+    SW_REQUIRE_TRUE( state.attach( suppressor ) );
+    SW_REQUIRE_TRUE( state.attach( bipod ) );
+    SW_EXPECT_EQUAL( 10.0f, state.getDef()._noiseRadius );
+    SW_EXPECT_EQUAL( 0.4f, state.getDef()._restedRecoilScale );
+}
+
+/**
+ * @brief [WeaponTest] 제압은 탄이 지난 선분에서 잰다 — 반경 안을 스치면 참, 총구 뒤 · 반경 밖 · 반경 0 은 거짓
+ */
+SW_TEST_CASE( WeaponTest, SuppressionMeasuresTheFlownSegment )
+{
+    WeaponDef weapon       = WeaponTestUtil::makeRifle();
+    weapon._suppressRadius = 1.0f;
+    const float3 from{ 0.0f, 0.0f, 0.0f };
+    const float3 to{ 0.0f, 0.0f, 10.0f };
+    SW_EXPECT_TRUE( weapon.isSuppressing( from, to, float3{ 0.5f, 0.0f, 5.0f } ) );
+    SW_EXPECT_FALSE( weapon.isSuppressing( from, to, float3{ 1.5f, 0.0f, 5.0f } ) );
+    SW_EXPECT_FALSE( weapon.isSuppressing( from, to, float3{ 0.0f, 0.0f, -2.0f } ) );
+    weapon._suppressRadius = 0.0f;
+    SW_EXPECT_FALSE( weapon.isSuppressing( from, to, float3{ 0.0f, 0.0f, 5.0f } ) );
+}
+
 SW_TEST_CASE( WeaponTest, SoundQueueTakesNamesInOrder )
 {
     RecordingSoundPlayer player;

@@ -71,6 +71,8 @@ namespace sw
         hashed_string _flaskAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Charm Action", Tooltip = "InputMap action that wears or takes off the charms beside a rest site (required)" )
         hashed_string _charmAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Focus Action", Tooltip = "InputMap action held on the ground to heal with soul (required)" )
+        hashed_string _focusAction{};
         PROPERTY( Category = "Scene", DisplayName = "Player Body", Tooltip = "Object shown as the player" )
         GameObjectHandle _playerBody{};
         PROPERTY( Category = "Scene", DisplayName = "Corpse Body", Tooltip = "Object shown where the dropped currency lies" )
@@ -119,6 +121,7 @@ namespace sw
         command._bUsePressed    = input.wasActionTriggered( _useAction ) ? SW_TRUE : SW_FALSE;
         command._bFlaskPressed  = input.wasActionTriggered( _flaskAction ) ? SW_TRUE : SW_FALSE;
         command._bCharmPressed  = input.wasActionTriggered( _charmAction ) ? SW_TRUE : SW_FALSE;
+        command._bFocusHeld     = input.isActionDown( _focusAction ) ? SW_TRUE : SW_FALSE;
         // 이겼으면 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
         (void)director.submitPlayerInput( command );
     }

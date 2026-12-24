@@ -81,6 +81,7 @@ namespace sw
         _nitroCount     = 0;
         _driftDirection = 0;
         _bAirborne      = SW_FALSE;
+        _glideGravity   = 0.0f;
         _bBoostQueued   = SW_FALSE;
         _bJumpQueued    = SW_FALSE;
         _timer.reset();
@@ -108,6 +109,16 @@ namespace sw
         }
         _boost.extendTo( duration );
         pushEvent( KinematicVehicleEvent::Kind::BoostStarted, source );
+    }
+
+    void KinematicVehicleMotor::launch( float32 verticalSpeed, float32 glideGravity )
+    {
+        if ( _settings._hover._bEnabled || _settings._rail._bEnabled )
+            return;
+        _velocity._y  = verticalSpeed;
+        _glideGravity = glideGravity;
+        _bAirborne    = SW_TRUE;
+        pushEvent( KinematicVehicleEvent::Kind::LeftGround, 0 );
     }
 
     void KinematicVehicleMotor::update( const KinematicVehicleInput& input, const StepSeconds step )
@@ -439,13 +450,15 @@ namespace sw
                 return;
             }
         }
-        _velocity._y -= ( air._bEnabled ? air._fallGravity : _settings._inertia._gravity ) * deltaTime;
+        const float32 fallGravity = air._bEnabled ? air._fallGravity : _settings._inertia._gravity;
+        _velocity._y -= ( _glideGravity > 0.0f ? _glideGravity : fallGravity ) * deltaTime;
         _position._y += _velocity._y * deltaTime;
         if ( _position._y <= groundHeight && _velocity._y <= 0.0f )
         {
-            _position._y = groundHeight;
-            _velocity._y = 0.0f;
-            _bAirborne   = SW_FALSE;
+            _position._y  = groundHeight;
+            _velocity._y  = 0.0f;
+            _bAirborne    = SW_FALSE;
+            _glideGravity = 0.0f;
             pushEvent( KinematicVehicleEvent::Kind::Landed, 0 );
         }
     }

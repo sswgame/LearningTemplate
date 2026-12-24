@@ -224,6 +224,38 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, PickupsUpgradeTheRunAndCharmsToggleAtThe
     test._manager.endPlay();
 }
 
+/** @brief [MetroidvaniaGameModeTest] 공중에서 아래를 누르고 치면 발밑의 적을 치고 튀어 오르며 영혼이 찬다 */
+SW_TEST_CASE( MetroidvaniaGameModeTest, DownSlashBouncesOffTheEnemy )
+{
+    MetroidvaniaDirectorTest test;
+    SW_REQUIRE_TRUE( test.open( kMetroidvaniaDirectorXML ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    test.run( 3 ); // 바닥에 선다
+
+    MetroidvaniaPlayerCommand jump;
+    jump._bJumpPressed = SW_TRUE;
+    jump._bJumpHeld    = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( jump ) );
+    test.run( 10 );
+    SW_REQUIRE_TRUE( test._pGameMode->getMotor().isGrounded() == false );
+
+    MetroidvaniaPlayerCommand slash;
+    slash._move           = float2{ 0.0f, -1.0f };
+    slash._bAttackPressed = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( slash ) );
+    // 튀어 오른 걸음에서 멈춘다 — 방이 낮아 다음 걸음은 천장에 닿아 위 속도가 0 이 된다.
+    for ( int32 frame = 0; frame < 3 && test._pGameMode->getPogoCount() == 0; ++frame )
+    {
+        test.run( 1 );
+    }
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getPogoCount() );
+    SW_EXPECT_TRUE( test._pGameMode->getMotor().getVelocity()._y > 0.0f );
+    SW_EXPECT_EQUAL( test._catalog.getRules()._soulPerHit, test._pGameMode->getSoul() );
+    test._manager.endPlay();
+}
+
 /** @brief [MetroidvaniaGameModeTest] 보스에게 맞아 죽으면 기다린 뒤 쉰 곳에서 되살아나고 보스는 그대로 서 있다 */
 SW_TEST_CASE( MetroidvaniaGameModeTest, DeathReturnsToTheRestedSite )
 {

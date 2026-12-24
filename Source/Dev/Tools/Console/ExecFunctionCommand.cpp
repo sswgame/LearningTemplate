@@ -40,7 +40,7 @@ namespace sw
             if ( pComponent == nullptr || pComponent->isPendingDestroy() )
                 continue;
             const TypeInfo*     pType     = pComponent->findCachedTypeInfo();
-            const FunctionInfo* pFunction = pType != nullptr ? pType->findMethodInHierarchy( name ) : nullptr;
+            const FunctionInfo* pFunction = pType != nullptr ? pType->findMethod( name ) : nullptr;
             if ( pFunction == nullptr || pFunction->_metadata->getEditor()._bExec == SW_FALSE )
                 continue;
             ReflectedValue          returned;

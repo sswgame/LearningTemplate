@@ -525,6 +525,11 @@ namespace sw
                     SW_LOG_INFO_ID( "RTSCommandInput.WeUnderAttack", "[Skirmish] we are under attack at (%#, %#)", static_cast<int32>( event._position._x ), static_cast<int32>( event._position._z ) );
                     break;
                 }
+                case RTSEvent::Kind::Promoted:
+                {
+                    SW_LOG_INFO_ID( "RTSCommandInput.Promoted", "[Skirmish] %# promoted to rank %#", pName, event._value );
+                    break;
+                }
                 case RTSEvent::Kind::UnitCreated:
                 case RTSEvent::Kind::UnitDied:
                 case RTSEvent::Kind::ResourceDepleted:

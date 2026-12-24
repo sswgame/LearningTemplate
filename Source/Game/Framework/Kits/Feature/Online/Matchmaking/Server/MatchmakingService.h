@@ -65,6 +65,8 @@ namespace sw
         void handleCall( OnlineServerCall<MatchmakingMethod::LobbyLeave> call, const OnlineCallContext& context, const MatchmakingIDRequest& request );
         void handleCall( OnlineServerCall<MatchmakingMethod::LobbyReady> call, const OnlineCallContext& context, const MatchmakingReadyRequest& request );
         void handleCall( OnlineServerCall<MatchmakingMethod::LobbyStart> call, const OnlineCallContext& context, const MatchmakingIDRequest& request );
+        void handleCall( OnlineServerCall<MatchmakingMethod::LobbyKick> call, const OnlineCallContext& context, const MatchmakingKickRequest& request );
+        void handleCall( OnlineServerCall<MatchmakingMethod::LobbyVoteKick> call, const OnlineCallContext& context, const MatchmakingKickRequest& request );
         void handleCall( OnlineServerCall<MatchmakingMethod::QueueJoin> call, const OnlineCallContext& context, const MatchmakingModeRequest& request );
         void handleCall( OnlineServerCall<MatchmakingMethod::QueueLeave> call, const OnlineCallContext& context, const OnlineNoBody& request );
 

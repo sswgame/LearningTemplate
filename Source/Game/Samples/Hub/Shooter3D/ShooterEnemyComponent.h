@@ -114,6 +114,8 @@ namespace sw
          * @brief 무기 판정이 맞혔습니다(`IHittable` 포트의 몸통, 틱 밖 · 게임 스레드). 기본 피해 × 히트 존 배율을 깎고, 쓰러지면 치명 사건을 내 래그돌로 넘깁니다.
          */
         void receiveHit( const HitInfo& hit );
+        /** @brief 탄이 스쳐 갔습니다(제압 사격). 쫓는 중이면 움찔해 멈춥니다. 게임 스레드, 틱 밖. */
+        void suppress();
         /** @brief 쓰러진 뒤 시체 시간이 지나 걷어도 되면 true 입니다. */
         bool              isRemovable() const { return isDead() && _phaseTime >= _corpse.toSecondsFloat32(); }
         ShooterEnemyPhase getPhase() const { return _phase; }

@@ -538,7 +538,7 @@ namespace sw
                         arrDrawnSceneKey[drawnSceneCount++] = request._sceneKey;
                 }
                 // 시간은 실제 경과다 — 게임 시간 배율 · 정지(멈춘 편집기에서는 게임의 로딩 화면이 정지를 쥐어 0)를 곱하면 미리보기가 멈췄다(VFX 미리보기의 입자 0).
-                // 미리보기마다의 배율은 정책(`ScenePreviewPolicy::_timeScale`)이 곱한다.
+                // 미리보기마다의 배속은 그 씬의 세계 시계(`SceneTimeClocks`)가 곱한다.
                 _pSceneManager->updatePreviewScenes( engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime(), vector_reference<const SceneKey>( arrDrawnSceneKey, drawnSceneCount ) );
             }
         }

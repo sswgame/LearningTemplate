@@ -76,6 +76,16 @@ namespace sw
         }
     }
 
+    uint32 ParkGameModeComponent::getBreakdownCount() const
+    {
+        uint32 count = 0;
+        for ( const ParkRide& ride : _simulation.getRides() )
+        {
+            count += ride._breakdownCount;
+        }
+        return count;
+    }
+
     const CoasterTrain* ParkGameModeComponent::findCoasterTrain( int32 coasterIndex ) const
     {
         if ( VectorUtil::isValidIndex( _listCoaster, coasterIndex ) == false )

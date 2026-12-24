@@ -118,6 +118,10 @@ namespace sw
         vector<hashed_string> _listMove{}; ///< 속성 `moves`(하나 이상)
         PROPERTY( Name = "buffer", Min = 0 )
         int32 _attackBufferFrames{ 8 }; ///< 공격 버튼을 이 프레임 수만큼 기억한다(콤보를 미리 누를 수 있다)
+        PROPERTY( Name = "switchMove" )
+        hashed_string _switchMove{}; ///< 기술 중 이 콤보로 전환할 때 내는 진입 공격. 비면 쉬는 중에만 전환한다
+        PROPERTY( Name = "switchCooldown", Min = 0 )
+        int32 _switchCooldownFrames{ 0 }; ///< 이 콤보로 전환한 뒤 다시 전환하지 못하는 프레임 수
     };
 } // namespace sw
 

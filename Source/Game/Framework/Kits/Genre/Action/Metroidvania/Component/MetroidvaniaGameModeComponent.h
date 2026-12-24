@@ -38,6 +38,7 @@
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
+#include "Game/Framework/Runtime/Character/Combat/HitStopClock.h"
 #include "Game/Framework/Runtime/Character/Movement/PlatformerMotor2D.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
@@ -116,6 +117,8 @@ namespace sw
         uint8 _bFlaskPressed{ SW_FALSE }; ///< 물약을 마신다
         PROPERTY()
         uint8 _bCharmPressed{ SW_FALSE }; ///< 쉬는 곳 곁에서 부적을 모두 끼거나 벗는다
+        PROPERTY()
+        uint8 _bFocusHeld{ SW_FALSE }; ///< 영혼으로 집중 회복(땅에서 누른 채)
 
         /** @brief 앞 입력 @p queued 가 아직 쓰이지 않은 누름을 이 입력의 누름에 합칩니다(이동 · 든 상태는 이 입력이 이긴다). */
         void mergeQueuedPresses( const MetroidvaniaPlayerCommand& queued )
@@ -271,6 +274,12 @@ namespace sw
             return _run.transform( []( const MetroidvaniaRun& run )
             { return run._loadout.getNotchCount(); } );
         }
+        FUNCTION( Watch = "Metroidvania.Soul", Tooltip = "Soul gathered by hits (spent by focusing)" )
+        int32 getSoul() const { return _soul; }
+        FUNCTION( Watch = "Metroidvania.Focuses", Tooltip = "Focus heals completed" )
+        int32 getFocusCount() const { return _focusCount; }
+        FUNCTION( Watch = "Metroidvania.Pogos", Tooltip = "Down slashes that bounced the player off an enemy" )
+        int32 getPogoCount() const { return _pogoCount; }
         FUNCTION( Watch = "Metroidvania.Parries", Tooltip = "Attacks the player parried" )
         int32 getParryCount() const { return _parryCount; }
         FUNCTION( Watch = "Metroidvania.Blocks", Tooltip = "Attacks the player blocked (guard or just guard)" )
@@ -450,7 +459,7 @@ namespace sw
         PROPERTY( RuntimeState )
         Countdown _respawnDelay{};
         PROPERTY( RuntimeState )
-        Countdown _hitstop{}; ///< 남아 있는 동안 걸음을 건너뛴다(누름은 멈춤이 끝난 걸음이 쓴다)
+        HitStopClock _hitStop{}; ///< 남아 있는 동안 걸음을 건너뛴다(누름은 멈춤이 끝난 걸음이 쓴다)
         PROPERTY( RuntimeState )
         int32 _parryCount{ 0 };
         PROPERTY( RuntimeState )
@@ -463,6 +472,14 @@ namespace sw
         int32 _executionCount{ 0 };
         PROPERTY( RuntimeState )
         int32 _carveCount{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _soul{ 0 };
+        PROPERTY( RuntimeState, Units = s )
+        Duration _focusedDuration{}; ///< 지금 집중을 누른 채 버틴 시간
+        PROPERTY( RuntimeState )
+        int32 _focusCount{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _pogoCount{ 0 };
         /// 읽는 중 씬의 적 생성점에서 다시 채우고(`populateEnemies`) 수를 `expect` 로 맞추므로 손 본문이 싣는다.
         PROPERTY( CustomState )
         vector<MetroidvaniaEnemy> _listEnemy;

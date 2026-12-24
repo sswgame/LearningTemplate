@@ -105,6 +105,9 @@ namespace sw
         , _worldScale{ 1.0f, 1.0f, 1.0f }
         , _kinematicStartPosition{}
         , _kinematicTargetPosition{}
+        , _heldLinearVelocity{}
+        , _heldAngularVelocity{}
+        , _timeScale{ 1.0f }
         , _poseSlot{ PhysicsPoseStorageSubsystem::kInvalidSlot }
         , _appliedBodyType{ PhysicsBodyType::Dynamic }
         , _bRestPoseWritten{ SW_FALSE }
@@ -231,8 +234,8 @@ namespace sw
     template <typename TDimension>
     void RigidBodyMotion<TDimension>::serializeState( StateIO& io, const FormatDesc& format )
     {
-        Vector     linear      = getLinearVelocity();
-        Angular    angular     = getAngularVelocity();
+        Vector     linear      = getLocalLinearVelocity(); // 싣는 값은 오브젝트 시간의 속도다 — 읽은 뒤의 배속이 다시 곱해진다
+        Angular    angular     = getLocalAngularVelocity();
         const bool bAtRest     = linear.getLengthSquared() == 0.0f && RigidBodyBaseComponentInternal::isAngularAtRest( angular );
         const bool bNoVelocity = _owner._bodyType != PhysicsBodyType::Dynamic || bAtRest;
         if ( io.isWriting() && bNoVelocity )
@@ -376,8 +379,11 @@ namespace sw
     template <typename TDimension>
     void RigidBodyMotion<TDimension>::applyPendingCommand( Scene& scene, const bool bKeepAwake )
     {
-        const uint32                   index = getPoseIndex();
-        const PhysicsBodyHandle        body  = _pPosePage->_arrBody[index];
+        const uint32            index = getPoseIndex();
+        const PhysicsBodyHandle body  = _pPosePage->_arrBody[index];
+        applyTimeScale( scene, body );
+        if ( _timeScale == 0.0f )
+            return; // 멈춘 동안 명령은 칸에 쌓인다
         PhysicsBodyCommand<TDimension> command;
         _pPosePage->editCommand( index, [&command]( PhysicsBodyCommand<TDimension>& pending )
         {
@@ -389,14 +395,14 @@ namespace sw
         } );
         const bool bSurfaceMoving = command._surfaceVelocity.getLengthSquared() > 0.0f;
         if ( bSurfaceMoving || _bSurfaceMoving )
-            scene.setBodySurfaceVelocity( body, command._surfaceVelocity ); // 흐르는 동안은 프레임마다 준다 — 셰이프를 다시 짓거나 돌려도 따라간다
+            scene.setBodySurfaceVelocity( body, command._surfaceVelocity * _timeScale ); // 흐르는 동안은 프레임마다 준다 — 셰이프를 다시 짓거나 돌려도 따라간다
         _bSurfaceMoving = bSurfaceMoving ? SW_TRUE : SW_FALSE;
         if ( command._bSetLinearVelocity )
-            scene.setLinearVelocity( body, command._linearVelocity );
+            scene.setLinearVelocity( body, command._linearVelocity * _timeScale );
         if ( command._bSetAngularVelocity )
-            scene.setAngularVelocity( body, command._angularVelocity );
+            scene.setAngularVelocity( body, command._angularVelocity * _timeScale );
         if ( command._impulse.getLengthSquared() > 0.0f )
-            scene.addImpulse( body, command._impulse );
+            scene.addImpulse( body, command._impulse * _timeScale );
         if ( command._bWake || bKeepAwake )
             scene.wakeBody( body ); // 잠든 바디는 힘을 받지 않는다
     }
@@ -425,7 +431,8 @@ namespace sw
             pScene->moveKinematic( body, target, rotation, context.getFixedDeltaTime().count() );
             return nullptr;
         }
-        return _owner._bodyType == PhysicsBodyType::Dynamic ? pScene : nullptr;
+        const bool bPushed = _owner._bodyType == PhysicsBodyType::Dynamic && _timeScale > 0.0f;
+        return bPushed ? pScene : nullptr;
     }
 
     template <typename TDimension>
@@ -442,10 +449,58 @@ namespace sw
         }
         if ( pExtraForce != nullptr )
             force = force + *pExtraForce;
+        if ( _timeScale != 1.0f )
+        {
+            // 시간을 s 배로 흐르게 하면 가속은 s² 배다. 백엔드 중력은 1 배로 들어가므로 모자란 몫을 힘으로 보탠다(감쇠는 배속하지 않는다).
+            // shortcut: 감쇠 · 마찰 · 접촉 해소는 세계 시간이다. 슬로 안의 적재물이 눈에 띄게 다르면 물리 씬을 나눈다.
+            const float32 squared = _timeScale * _timeScale;
+            force                 = force * squared + scene.getGravity() * ( getBodyMass() * _owner._gravityFactor * ( squared - 1.0f ) );
+            torque                = torque * squared;
+        }
         if ( force.getLengthSquared() > 0.0f )
             scene.addForce( body, force );
         if ( RigidBodyBaseComponentInternal::hasTorque( torque ) )
             scene.addTorque( body, torque );
+    }
+
+    template <typename TDimension>
+    void RigidBodyMotion<TDimension>::applyTimeScale( Scene& scene, const PhysicsBodyHandle body )
+    {
+        // 언리얼 CustomTimeDilation 은 시뮬레이션 바디를 늦추지 않는다(포럼 보고). 객체 정지 · 감속이 강체에도 보이게 속도 · 힘에 배율을 건다.
+        // 키네마틱 · 정적 바디는 트랜스폼이 운동이라 틱 델타가 이미 배속을 건다.
+        const float32 scale = _owner._bodyType == PhysicsBodyType::Dynamic ? _owner.getOwner().computeTimeScale() : 1.0f;
+        if ( scale == _timeScale )
+            return;
+        const Vector  linear  = getLocalLinearVelocity();
+        const Angular angular = getLocalAngularVelocity();
+        if ( scale == 0.0f )
+        {
+            _heldLinearVelocity  = linear;
+            _heldAngularVelocity = angular;
+            scene.setLinearVelocity( body, Vector{} );
+            scene.setAngularVelocity( body, Angular{} );
+            scene.setBodyType( body, PhysicsBodyType::Kinematic ); // 멈춘 것은 밀리지 않는다
+        }
+        else
+        {
+            if ( _timeScale == 0.0f )
+                scene.setBodyType( body, _owner._bodyType );
+            scene.setLinearVelocity( body, linear * scale );
+            scene.setAngularVelocity( body, angular * scale );
+        }
+        _timeScale = scale;
+    }
+
+    template <typename TDimension>
+    typename RigidBodyMotion<TDimension>::Vector RigidBodyMotion<TDimension>::getLocalLinearVelocity() const
+    {
+        return _timeScale == 0.0f ? _heldLinearVelocity : getLinearVelocity() * ( 1.0f / _timeScale );
+    }
+
+    template <typename TDimension>
+    typename RigidBodyMotion<TDimension>::Angular RigidBodyMotion<TDimension>::getLocalAngularVelocity() const
+    {
+        return _timeScale == 0.0f ? _heldAngularVelocity : getAngularVelocity() * ( 1.0f / _timeScale );
     }
 
     template <typename TDimension>
@@ -560,6 +615,7 @@ namespace sw
             _owner.markBodyCreated();
         _pPosePage->resetPose( index, position, rotation );
         _appliedBodyType = _owner._bodyType;
+        _timeScale       = 1.0f; // 새 바디에는 아직 배속이 들지 않았다 — 다음 `applyPendingCommand` 가 옮긴다
         resetKinematic( position, rotation );
         _bRestPoseWritten = false;
         _bSurfaceMoving   = false; // 새 바디에는 면 속도가 없다

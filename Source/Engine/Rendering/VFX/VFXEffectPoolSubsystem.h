@@ -20,6 +20,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 
 #include "Foundation/Object/ComponentHandle.h"
 
@@ -51,9 +52,10 @@ namespace sw
         /**
          * @brief 효과 @p effectPath 를 @p position 에서 처음부터 한 번 틉니다. 틱 중이면 틱 뒤 게임 스레드에서 튼다(파일 머리말).
          * @param poolLimit 이 효과를 한꺼번에 틀 수 있는 수(1 이상) — 넘으면 가장 오래 전에 튼 것을 옮겨 다시 튼다
+         * @param timeClock 효과가 따를 시계 — 효과를 낸 오브젝트의 것(`GameObject::getTimeClock`)을 넘기면 그 배속 · 정지를 따른다. 낸 쪽이 없는 월드 반응은 비운다.
          * @return 받았으면 true 입니다(전용 서버 · 빈 경로 · 상한 0 이면 false). 튼 수는 실제로 튼 때 오른다(`getPlayCount`).
          */
-        bool play( const hashed_string& effectPath, const float3& position, uint32 poolLimit ) const;
+        bool play( const hashed_string& effectPath, const float3& position, uint32 poolLimit, uint16 timeClock = SceneTimeClocks::kInheritClock ) const;
 
         /** @brief 효과 @p effectPath 를 이 씬에서 튼 수입니다(누적). */
         uint32 getPlayCount( const hashed_string& effectPath ) const;
@@ -62,7 +64,7 @@ namespace sw
 
     private:
         /** @brief 지금 바로 틉니다 — 구조 변경이 열린 때(틱 밖 · 틱 뒤 게임 스레드)에만 부른다(`play` 의 명령). */
-        void playNow( const hashed_string& effectPath, const float3& position, uint32 poolLimit );
+        void playNow( const hashed_string& effectPath, const float3& position, uint32 poolLimit, uint16 timeClock );
 
         /** @brief 효과 하나의 풀입니다. */
         struct EffectPool

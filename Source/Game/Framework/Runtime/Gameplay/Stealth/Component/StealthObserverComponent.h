@@ -11,6 +11,7 @@
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"
 
 #include "Game/Framework/Runtime/Character/AI/AIPerception.h"
@@ -55,6 +56,9 @@ namespace sw
         /** @brief 씬에 발각한 관찰자가 있으면 true 입니다(법 · 전투 음악이 묻는다). */
         static bool isAnyAlerted( const GameObjectManager& manager );
 
+        /** @brief 순찰 시작점 · 마지막 감지 자리를 절대 자리로 싣습니다(저장한 때와 불러온 때의 월드 원점이 다를 수 있다). */
+        SW_DECLARE_STATE_IO_IN_PLACE();
+
     private:
         /** @brief 한 걸음입니다(틱 뒤 — 남의 오브젝트를 읽고 고친다). */
         void observe( GameObjectManager& manager );
@@ -93,13 +97,13 @@ namespace sw
         PROPERTY( Category = "Search", DisplayName = "Alarm Radius", Min = 0.0, Units = m )
         float32 _alarmRadius{ 15.0f };
 
-        PROPERTY( RuntimeState )
-        AwarenessState _awareness{};
+        PROPERTY( CustomState )
+        AwarenessState _awareness{}; ///< 마지막 자리가 있어 손으로 절대 자리를 싣는다(`serializeState`)
         PROPERTY( RuntimeState, DefaultName )
         hashed_string _stageName{ "Unaware" }; ///< 감시 · 시나리오가 읽는 단계 이름
         PROPERTY( RuntimeState )
         hashed_string _targetName{}; ///< 지금 보는 대상(없으면 빈 이름)
-        PROPERTY( RuntimeState )
+        PROPERTY( CustomState )
         float3 _homePosition{}; ///< 순찰의 시작점(처음 감지한 자리)
         PROPERTY( RuntimeState, Min = 0 )
         int32 _patrolIndex{ 0 };

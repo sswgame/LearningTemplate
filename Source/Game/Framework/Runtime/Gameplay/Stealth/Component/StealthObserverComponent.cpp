@@ -4,6 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/TagContainer.h"
@@ -13,6 +14,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/HidingSpotComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
@@ -24,13 +26,16 @@ namespace sw
 {
     namespace
     {
+        const StatefulComponentRegistrar<StealthObserverComponent> s_stealthObserverStateRegistration{ "StealthObserverComponent" };
+
         struct StealthObserverComponentInternal
         {
-            static constexpr float32 kArrivalDistance  = 0.2f;     ///< 이 안이면 순찰 · 수색 지점에 닿았다
-            static constexpr float32 kGoldenAngle      = 2.39996f; ///< 수색 지점을 마지막 자리 둘레에 고르게 흩는 각(라디안)
-            static constexpr int32   kSearchPointCount = 6;
-            static constexpr float3  kCautionColor{ 1.0f, 0.8f, 0.1f }; ///< 의심 · 수색 외곽선
-            static constexpr float3  kAlertColor{ 1.0f, 0.15f, 0.1f };  ///< 발각 외곽선
+            static constexpr FormatDesc kStateFormat{ "STOB" };
+            static constexpr float32    kArrivalDistance  = 0.2f;     ///< 이 안이면 순찰 · 수색 지점에 닿았다
+            static constexpr float32    kGoldenAngle      = 2.39996f; ///< 수색 지점을 마지막 자리 둘레에 고르게 흩는 각(라디안)
+            static constexpr int32      kSearchPointCount = 6;
+            static constexpr float3     kCautionColor{ 1.0f, 0.8f, 0.1f }; ///< 의심 · 수색 외곽선
+            static constexpr float3     kAlertColor{ 1.0f, 0.15f, 0.1f };  ///< 발각 외곽선
 
             static float32 computeFlatDistance( const float3& from, const float3& to )
             {
@@ -53,6 +58,28 @@ namespace sw
         : Component{ owner }
         , _perception{}
     {
+    }
+
+    void StealthObserverComponent::serializeState( StateIO& io )
+    {
+        const GameObjectManager* const pManager = findManager();
+        if ( pManager == nullptr )
+            return;
+        const WorldOrigin& origin       = pManager->getWorldOrigin();
+        AwarenessState     awareness    = _awareness;
+        float3             homePosition = origin.toAbsolute( _homePosition );
+        awareness._lastKnownPosition    = origin.toAbsolute( awareness._lastKnownPosition );
+        io.header( StealthObserverComponentInternal::kStateFormat );
+        io.reflected( awareness );
+        io.value( homePosition );
+        if ( io.isWriting() )
+            return;
+        io.end();
+        if ( io.isOk() == false )
+            return;
+        awareness._lastKnownPosition = origin.toLocal( awareness._lastKnownPosition );
+        _awareness                   = awareness;
+        _homePosition                = origin.toLocal( homePosition );
     }
 
     void StealthObserverComponent::onBeginPlay()

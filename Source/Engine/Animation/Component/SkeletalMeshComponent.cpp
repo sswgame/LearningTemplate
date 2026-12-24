@@ -818,7 +818,10 @@ namespace sw
 
     void SkeletalMeshComponent::updateCrowdState( AnimationCrowd& crowd )
     {
-        if ( _bShareCrowdPose == SW_FALSE || _skinSourceMesh == nullptr )
+        // 묶음 · VAT 는 세계 시계 하나로 흐른다 — 배속이 다른 유닛(슬로 · 정지 · 되감기)은 혼자 평가한다.
+        const bool bOwnTime     = getOwner().computeTimeScale() != 1.0f;
+        const bool bCannotShare = _bShareCrowdPose == SW_FALSE || _skinSourceMesh == nullptr;
+        if ( bCannotShare || bOwnTime )
         {
             // 판정은 입력(공유 깃발)을 바꾸지 않는다 — 원본이 잠시 없어도 다시 오면 다음 평가가 묶는다.
             if ( _crowdMode != AnimationCrowdMode::Own )

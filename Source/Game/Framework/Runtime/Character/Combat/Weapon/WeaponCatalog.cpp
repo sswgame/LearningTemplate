@@ -88,6 +88,16 @@ namespace sw
         return ConditionExpr::compile( _accepts, sourceName, _acceptsExpr, GameFlags::makeNameResolver() ); // 탄 태그는 `tag(Ammo.Rifle)` 로 적는다
     }
 
+    bool WeaponDef::isSuppressing( const float3& from, const float3& to, const float3& target ) const
+    {
+        const float3  segment  = to - from;
+        const float32 lengthSq = segment.getLengthSquared();
+        if ( _suppressRadius <= 0.0f || lengthSq <= MathUtil::kEpsilon )
+            return false;
+        const float32 along = MathUtil::saturate( ( target - from ).dot( segment ) / lengthSq );
+        return ( from + segment * along - target ).getLength() <= _suppressRadius;
+    }
+
     bool WeaponDef::canAccept( const ProjectileDef& projectile ) const
     {
         GameplayContext context;
@@ -304,6 +314,9 @@ namespace sw
             _def._reloadTime      = _def._reloadTime.scaledBy( attachment._reloadScale );
             _def._emptyReloadTime = _def._emptyReloadTime.scaledBy( attachment._reloadScale );
             _def._swayAngle       = _def._swayAngle * attachment._swayScale;
+            _def._noiseRadius *= attachment._noiseScale;
+            _def._restedSwayScale *= attachment._restedSwayScale;
+            _def._restedRecoilScale *= attachment._restedRecoilScale;
             _def._magazineSize += attachment._magazineBonus;
             if ( attachment._fireSound.empty() == false )
                 _def._fireSound = attachment._fireSound;

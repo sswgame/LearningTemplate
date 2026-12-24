@@ -148,6 +148,31 @@ SW_TEST_CASE_F( ThemeParkReadStateTest, RealAndCraftedStatesRead )
     SW_EXPECT_EQUAL( size_t( 2 ), _park.getGuests().size() );
 }
 
+SW_TEST_CASE( ThemeParkSimulationTest, BrokenRideStopsBoardingAndCostsRepair )
+{
+    sw::ThemeParkRules settings   = sw::ThemeParkTestRules::make();
+    settings._rideBreakdownChance = 1.0f;
+    settings._rideRepairTime      = sw::Duration::fromSeconds( 10000 );
+    settings._rideRepairCost      = 100;
+    ThemeParkRun run;
+    run._wallet.add( settings._currency, 100000 );
+    SW_REQUIRE_TRUE( run._park.initialize( settings, run._wallet, run._walkGrid ) );
+    sw::ParkRide wheel;
+    wheel._id        = "wheel";
+    wheel._cycleTime = sw::Duration::fromSeconds( 2 );
+    wheel._entrance  = sw::float3{ 10.0f, 0.0f, 0.0f };
+    SW_REQUIRE_TRUE( run._park.buildRide( wheel, 0 ) == 0 );
+    SW_REQUIRE_TRUE( run._park.admitGuest( 50, 0.0f, 10.0f, 1.0f ) );
+    for ( int32 step = 0; step < 400; ++step )
+    {
+        run._park.update( sw::GameSeconds{ 0.5f } );
+    }
+
+    const sw::ParkRide& ride = run._park.getRides()[0];
+    SW_EXPECT_EQUAL( uint32( 1 ), ride._breakdownCount ); // 정비가 끝나기 전에는 다시 태우지 않아 한 번뿐이다
+    SW_EXPECT_TRUE( ride.isBroken() );
+}
+
 /**
  * @brief [ThemeParkReadStateTest] 결정성: 놀이기구 둘에 손님 도착(난수) · 직접 입장 · 줄 · 탑승 · 가격 바꾸기 · 닫고 열기를 걸음 번호로 돌린 공원은 같은 바이트를 내고, 중간에 쓰고 읽은 공원도 같게 이어 돈다
  */

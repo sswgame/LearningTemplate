@@ -43,4 +43,23 @@ SW_TEST_CASE( VFXEffectPoolTest, PlaysUpToTheLimitThenReusesTheOldest )
     SW_EXPECT_EQUAL( 0u, pool.getPlayCount( splashKey ) );
 }
 
+/**
+ * @brief [VFXEffectPoolTest] 낸 쪽의 시계를 따르고, 돌려 쓰는 칸에 앞 시계가 남지 않는다
+ */
+SW_TEST_CASE( VFXEffectPoolTest, FollowsTheGivenClockAndResetsItOnReuse )
+{
+    if constexpr ( build::kWithClientCode == false )
+        return;
+    GameObjectManager       manager;
+    VFXEffectPoolSubsystem& pool  = manager.getSubsystem<VFXEffectPoolSubsystem>();
+    const uint16            clock = manager.getTimeClocks().addClock( SceneTimeClocks::kDefaultGroupClock );
+    const hashed_string     effect( "engine/vfx/footstep/splash.vfx.xml" );
+    SW_EXPECT_TRUE( pool.play( effect, float3{ 0.0f, 0.0f, 0.0f }, 1, clock ) );
+    GameObject* pObject = manager.findGameObjectByName( hashed_string( "VFXPooledEffect" ) );
+    SW_REQUIRE_TRUE( pObject != nullptr );
+    SW_EXPECT_EQUAL( clock, pObject->getTimeClock() );
+    SW_EXPECT_TRUE( pool.play( effect, float3{ 0.0f, 0.0f, 0.0f }, 1 ) );
+    SW_EXPECT_EQUAL( SceneTimeClocks::kDefaultGroupClock, pObject->getTimeClock() );
+}
+
 SW_TEST_FILE_END()

@@ -103,6 +103,8 @@ namespace sw
         hashed_string _stoneAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Replace Move Action", Tooltip = "InputMap action that makes the monster forget the move slot picked in the last battle and learn the move it could not (required)" )
         hashed_string _replaceMoveAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Trade Action", Tooltip = "InputMap action that trades the lead with the trading partner (required)" )
+        hashed_string _tradeAction{};
 
         PROPERTY( Required, Category = "View", DisplayName = "Body Prefab", Tooltip = "Prefab with one mesh, feet at its origin and one metre tall, spawned for every body the view shows" )
         AssetRef<PrefabAsset> _bodyPrefab{};
@@ -187,6 +189,8 @@ namespace sw
             (void)director.submitChallenge();
         if ( input.wasActionTriggered( _stoneAction ) )
             (void)director.submitUseStone();
+        if ( input.wasActionTriggered( _tradeAction ) )
+            (void)director.submitTrade();
         if ( input.wasActionTriggered( _replaceMoveAction ) )
             (void)director.submitReplaceMove( _moveSlot );
     }
@@ -242,6 +246,8 @@ namespace sw
         _hudViewModel->setLead( findSpeciesName( *pCatalog, *pLead ), pLead->_level, pLead->_hp, pLead->getMaxHP() );
         _hudViewModel->setCapture( director.getRemainingBallCount(), director.getCaptureCount(), director.getCaptureGoal() );
         _hudViewModel->setRestShown( director.getPhase() == MonsterCollectorPhase::Explore && director.isNearRest() );
+        _hudViewModel->setDex( director.getStorage().getSeenCount(), director.getStorage().getCaughtCount() );
+        _hudViewModel->setTradeShown( director.isTradeReady() );
         if ( bBattle == false )
             return;
         const MonsterInstance& foe = director.getBattle().getActive( MonsterBattle::kFoeTeam );

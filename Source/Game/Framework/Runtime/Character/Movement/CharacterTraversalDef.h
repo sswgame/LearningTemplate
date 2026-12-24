@@ -229,7 +229,7 @@ namespace sw
         PROPERTY( Replicated, Min = 0, Max = 100000 )
         float32 _airTime{ 0.0f }; ///< 보드가 땅을 뜬 시간(0 = 딛고 있다) — 착지 판정
         PROPERTY( Replicated, Min = -100000, Max = 100000 )
-        float32 _trickAngle{ 0.0f }; ///< 보드를 돌린 누적 각
+        float32 _trickSpin{ 0.0f }; ///< 보드를 돌린 누적 회전량(라디안) — 여러 바퀴라 2π 를 넘는다
         PROPERTY( Replicated, Min = -10, Max = 10 )
         float32 _balance{ 0.0f }; ///< 레일 균형(±1 을 넘으면 떨어진다)
         PROPERTY( Replicated, Min = 0, Max = 1000000 )

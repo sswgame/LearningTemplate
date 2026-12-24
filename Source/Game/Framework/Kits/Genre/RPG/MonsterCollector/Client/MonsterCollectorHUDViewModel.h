@@ -39,6 +39,10 @@ namespace sw
         void setCapture( int32 remainingBallCount, int32 captureCount, int32 captureGoal );
         /** @brief 쉼터 안내를 보이거나 숨깁니다. */
         void setRestShown( bool bShown );
+        /** @brief 도감의 만난 종 · 가진 적 있는 종 수입니다. */
+        void setDex( int32 seenCount, int32 caughtCount );
+        /** @brief 교환 안내를 보이거나 숨깁니다. */
+        void setTradeShown( bool bShown );
 
     private:
         PROPERTY( DisplayName = "Lead Name", Tooltip = "Localization key (the source text when the table has no entry)" )
@@ -63,6 +67,12 @@ namespace sw
         int32 _captureCount{ 0 };
         PROPERTY( DisplayName = "Capture Goal" )
         int32 _captureGoal{ 0 };
+        PROPERTY( DisplayName = "Dex Seen" )
+        int32 _dexSeenCount{ 0 };
+        PROPERTY( DisplayName = "Dex Caught" )
+        int32 _dexCaughtCount{ 0 };
+        PROPERTY( DisplayName = "Trade Visibility" )
+        WidgetVisibility _tradeVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Explore Visibility" )
         WidgetVisibility _exploreVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Rest Visibility" )

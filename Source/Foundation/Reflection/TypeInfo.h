@@ -22,8 +22,15 @@ namespace sw
         void ( *_pInvoke )( void* pObject, void* const* ppArgument, void* pResult );
     };
 
+    /** @brief `TypeInfo` 의 조회 · 순회가 보는 범위입니다. */
+    enum class TypeScope : uint8
+    {
+        Own,      ///< 이 타입이 선언한 것만
+        WithBase, ///< 상속한 기반까지(파생이 같은 이름을 다시 선언하면 파생이 이긴다)
+    };
+
     /**
-     * @brief 상속 포함 프로퍼티 목록의 읽기 뷰입니다(`TypeInfo::getPropertiesWithBase`). 원소는 그 프로퍼티를 선언한 타입의 `_listProperty` 에 있습니다.
+     * @brief 상속 포함 프로퍼티 목록의 읽기 뷰입니다(`TypeInfo::getProperties`). 원소는 그 프로퍼티를 선언한 타입의 `_listProperty` 에 있습니다.
      * @details 상속된 프로퍼티는 선언 타입의 원소를 가리키므로, 다른 타입의 등록이나 해제에 영향을 받지 않습니다.
      *          포인터는 선언 타입이 다시 등록되거나 해제될 때까지 유효합니다. 부모가 없으면 포인터 배열을 만들지 않고 `_listProperty`를 그대로 씁니다.
      */
@@ -200,7 +207,7 @@ namespace sw
      * @class TypeInheritedPropertySlot
      * @brief 상속 병합 목록과 그 이름 맵의 발행된 판입니다(RCU). 읽고 쓰는 것은 `TypeInfo` 만이다(friend — `TypeParentLink` 와 같은 이유).
      * @details 쓰는 쪽(`TypeRegistry` 의 독점 잠금 안 `TypeInfo::rebuildDerivedCaches`)은 새 판을 다 지은 뒤 원자 포인터 하나로 바꿔 끼우고, 옛 판은 지우지 않고
-     *          이 칸이 사는 동안(레지스트리 수명) 들고 있다 — 잠금 없이 판을 든 읽기(`getPropertiesWithBase` · `findProperty`)가 끝까지 산 배열을 본다.
+     *          이 칸이 사는 동안(레지스트리 수명) 들고 있다 — 잠금 없이 판을 든 읽기(`getProperties` · `findProperty`)가 끝까지 산 배열을 본다.
      *          예전에는 같은 벡터를 잠금 밖에서 비우고 다시 채워(`clearInheritedProperties` → `rebuildDerivedCaches`), 별칭 · 모듈 등록이 자손을 다시 잇는 동안
      *          다른 스레드의 읽기가 반쯤 찬 벡터를 보거나 "짓지 않았다" 로 멈췄다. 내용이 같은 판은 새로 두지 않아(`publish`) 옛 판은 실제로 바뀐 횟수만큼만 쌓인다.
      *          언리얼 `UStruct` 의 `PropertyLink` 는 링크 때만 바뀌고 GC 가 옛 것을 거두며, 여기는 그 거두기 대신 레지스트리 수명으로 둔다(에디터 메타데이터의 옛 판과 같은 규칙).
@@ -375,14 +382,14 @@ namespace sw
         hashed_string           _moduleName;
         vector<PropertyInfo>    _listProperty;
         vector<FunctionInfo>    _listMethod;
-        vector<EventInfo>       _listEvent; ///< 이 타입이 선언한 이벤트다. 기반 타입의 이벤트는 `findEventInHierarchy` 가 따라 올라가며 찾는다
+        vector<EventInfo>       _listEvent; ///< 이 타입이 선언한 이벤트다. 기반 타입의 이벤트는 `findEvent` 가 따라 올라가며 찾는다
         /// @brief `REFLECT( RemovedField = … )` 로 적은 지운 필드 이름입니다. 옛 세이브에는 이 이름의 해시가 남아 있어 새 필드가 그 이름 · 해시를 쓰면 등록이 오류를 남긴다
         ///        (`TypeRegistry::reportFieldNameHashClashes`, 언리얼 CoreRedirects 의 지운 프로퍼티 기록과 같은 자리).
         vector<hashed_string> _listRemovedField;
         /**
          * @brief 개발 구성 칸입니다 — 혼자 적은 `PROPERTY( Transient )` · `PROPERTY( CustomState )` 멤버(생성 코드 `TypeDesc::withDevProperties`). 평범한 값이 아닌 멤버는
          *        이름 · 형식 글 · 자리만 든 칸이라 `getValuePointer<T>` 로만 읽는다(형식 검사 없음).
-         * @details 병합 목록(`getPropertiesWithBase`)에 넣지 않는다. 직렬화 · 인스펙터 · 되돌리기 · 섞기 같은 칸 걷기는 배포와 같은 칸만 보고, 테스트 · 개발 코드의
+         * @details 병합 목록(`getProperties`)에 넣지 않는다. 직렬화 · 인스펙터 · 되돌리기 · 섞기 같은 칸 걷기는 배포와 같은 칸만 보고, 테스트 · 개발 코드의
          *          `requireCodeProperty` 만 이 목록을 찾는다(사용자 결정 2026-12-20: 배포 성능 비용 없이 friend · getter 를 줄인다). 배포 구성은 생성 코드가 표를 내지 않아
          *          늘 비어 있다 — 분기는 생성 코드에만 둔다(린트 `dev-macros`).
          */
@@ -394,7 +401,7 @@ namespace sw
          */
         vector<DevMethodInfo> _listDevMethod;
         /**
-         * @brief 이 형식이 선언한 인터페이스 표입니다(`PROPERTY( Interface = I )` 한 줄 = 한 칸, 생성 코드가 채운다). 조상까지 합친 표는 `getInterfacesWithBase`.
+         * @brief 이 형식이 선언한 인터페이스 표입니다(`PROPERTY( Interface = I )` 한 줄 = 한 칸, 생성 코드가 채운다). 조상까지 합친 표는 `getInterfaces`.
          * @details 직렬화하지 않는다 — 형식의 성질이다(언리얼 `UClass::Interfaces` 와 같은 자리).
          */
         TypeInterfaceTable               _ownInterfaces;
@@ -551,16 +558,16 @@ namespace sw
         void clearContent();
 
         /**
-         * @brief 자신과 상속한 기반의 프로퍼티입니다(단일 부모 체인). 원소는 선언한 타입의 것입니다(`PropertyListView`).
-         * @details 자식의 이름이 부모를 제자리에서 덮어쓴다. 단일 상속에서만 안전하다. 부모가 있는 타입은 `rebuildDerivedCaches` 가 지은 뒤에만 부를 수 있다 —
+         * @brief 선언한 프로퍼티입니다. `WithBase` 는 단일 부모 체인의 기반 것까지이고 원소는 선언한 타입의 것입니다(`PropertyListView`).
+         * @details 자식의 이름이 부모를 제자리에서 덮어쓴다. 단일 상속에서만 안전하다. 부모가 있는 타입의 `WithBase` 는 `rebuildDerivedCaches` 가 지은 뒤에만 부를 수 있다 —
          *          레지스트리에 든 타입은 등록이 짓는다. 짓지 않은 사본(레지스트리 밖에서 손으로 만든 파생 타입)에 부르면 조용히 자기 목록만 주지 않고 멈춘다.
          */
-        PropertyListView getPropertiesWithBase() const;
+        PropertyListView getProperties( TypeScope scope = TypeScope::WithBase ) const;
         /**
-         * @brief 조상까지 합친 인터페이스 표입니다(기반 먼저). 부모가 없으면 자기 표(`_ownInterfaces`)입니다.
-         * @details 부모가 있는 형식은 `rebuildDerivedCaches` 가 지은 판에서 읽는다. 판이 없는 레지스트리 밖 사본은 자기 표다(상속한 표를 지은 적이 없다).
+         * @brief 인터페이스 표입니다. `WithBase` 는 조상까지 합친 표(기반 먼저), `Own` 은 자기 표(`_ownInterfaces`)입니다.
+         * @details 부모가 있는 형식의 합친 표는 `rebuildDerivedCaches` 가 지은 판에서 읽는다. 판이 없는 레지스트리 밖 사본은 자기 표다(상속한 표를 지은 적이 없다).
          */
-        const TypeInterfaceTable& getInterfacesWithBase() const;
+        const TypeInterfaceTable& getInterfaces( TypeScope scope = TypeScope::WithBase ) const;
         /**
          * @brief 조상부터 자신까지 씬 레지스트리 목록을 가지는 형식(`SW_REGISTERED_COMPONENT`)의 FQN 입니다 — 이 형식의 인스턴스가 오르는 목록들이다.
          * @details `ComponentRegistry::addComponent` 가 등록마다 읽는다(지어 둔 판 하나 — 사슬을 걷지 않는다).
@@ -572,34 +579,16 @@ namespace sw
          */
         const PropertyInfo* findPropertyByNameText( string_view nameText ) const;
 
-        /** @brief 이 타입이 선언한 저장 칸만 이름이나 별칭으로 찾습니다(기반 제외). 선언한 타입을 가릴 때만 쓰고 보통은 `findProperty` 다. 맵을 짓지 않은 사본은 선형으로 찾습니다. */
-        const PropertyInfo* findOwnProperty( const hashed_string& propertyNameOrAlias ) const
-        {
-            if ( _derived._bIsCacheBuilt == SW_FALSE || _listProperty.size() <= constant::reflection::kLinearSearchThreshold )
-            {
-                return VectorUtil::findIf( _listProperty, [&]( const PropertyInfo& propertyInfo )
-                { return propertyInfo.matchesName( propertyNameOrAlias ); } );
-            }
-
-            auto it = _derived._mapNameToProperty.find( propertyNameOrAlias );
-            return it != _derived._mapNameToProperty.end() ? it->second : nullptr;
-        }
-
-        /** @brief 이름으로 메서드를 찾습니다. 맵을 짓지 않은 사본은 선형으로 찾습니다. */
-        const FunctionInfo* findMethod( const hashed_string& methodName ) const
-        {
-            if ( _derived._bIsCacheBuilt == SW_FALSE || _listMethod.size() <= constant::reflection::kLinearSearchThreshold )
-                return VectorUtil::findBy<&FunctionInfo::_hashName>( _listMethod, methodName );
-
-            auto it = _derived._mapNameToMethod.find( methodName );
-            return it != _derived._mapNameToMethod.end() ? it->second : nullptr;
-        }
-
         /**
-         * @brief 현재 클래스와 부모 상속 체인에서 프로퍼티를 찾습니다. 계층 병합 목록과 함께 만든 맵 하나로 찾습니다.
-         * @details `getPropertiesWithBase()` 가 만들어 둔 맵을 한 번 조회한다. 파생 타입이 기반과 같은 이름을 다시 적으면 파생 타입이 이긴다(병합 규칙과 같다).
+         * @brief 저장 칸을 이름이나 별칭으로 찾습니다. 맵을 짓지 않은 사본의 자기 칸은 선형으로 찾습니다.
+         * @details `WithBase` 는 상속 병합 목록과 함께 만든 맵 하나로 답한다. 파생 타입이 기반과 같은 이름을 다시 적으면 파생 타입이 이긴다(병합 규칙과 같다).
+         *          `Own` 은 선언한 타입을 가릴 때만 쓴다.
          */
-        const PropertyInfo* findProperty( const hashed_string& propertyNameOrAlias ) const;
+        const PropertyInfo* findProperty( const hashed_string& propertyNameOrAlias, TypeScope scope = TypeScope::WithBase ) const;
+        /** @brief 메서드를 이름으로 찾습니다. `WithBase` 는 자기부터 기반으로 올라가며 파생이 우선합니다. 맵을 짓지 않은 사본의 자기 메서드는 선형으로 찾습니다. */
+        const FunctionInfo* findMethod( const hashed_string& methodName, TypeScope scope = TypeScope::WithBase ) const;
+        /** @brief 이벤트를 이름으로 찾습니다. `WithBase` 는 자기부터 기반으로 올라가며 파생이 우선합니다. */
+        const EventInfo* findEvent( const hashed_string& eventName, TypeScope scope = TypeScope::WithBase ) const;
         /**
          * @brief 코드가 이름을 적어 읽는 프로퍼티입니다(`findProperty`, 개발 구성은 없으면 사슬의 `_listDevProperty` 도 찾는다). 없으면 치명 오류로 멈춘다.
          * @details 도구가 런타임 형식의 private PROPERTY 를 getter 없이 읽고 쓸 때 쓴다(베이커 · 에디터, 언리얼 `FindFProperty` + check). 이름이 틀리면 데이터 문제가 아니라 코드 결함이라 폴백하지 않는다.
@@ -612,76 +601,48 @@ namespace sw
         const DevMethodInfo& requireDevMethod( const hashed_string& methodName, uint64 signatureKey ) const;
 
         /**
-         * @brief 프로퍼티를 순회합니다. bIncludeBase 가 true 이면 상속 체인을 포함합니다.
-         * @details 직렬화는 true 를 써야 합니다. 기본값 false 로 부르면 **상속된 PROPERTY 를 저장도 로드도 하지
-         *          않는다.** 컴포넌트에서는 그것이 곧 `SceneComponent` 의 트랜스폼이라, 씬, 프리팹, Undo 스냅샷에서
-         *          메시, 스프라이트, 카메라의 위치가 사라진다.
-         *          `getPropertiesWithBase()` 는 기반 타입 먼저, 파생 타입이 같은 이름을 덮어쓰는 순서로
-         *          평탄화하고 캐시하므로 중복으로 방출하지 않는다.
-         * @note 상속 체인을 부르는 쪽이 직접 순회하는 코드(`ReflectionDocWriter` 가 타입마다 제 칸만 적는다)는
-         *       false 가 맞다. true 를 주면 같은 칸을 단계마다 거듭 돈다.
+         * @brief 프로퍼티를 순회합니다(`getProperties( scope )`).
+         * @details `Own` 은 **상속된 PROPERTY 를 빼므로** 저장 · 로드에 쓰지 않는다(컴포넌트에서는 그것이 `SceneComponent` 의 트랜스폼이다).
+         *          타입마다 제 칸만 등록하는 곳이 `Own` 이다 — `WithBase` 면 같은 칸을 단계마다 거듭 돈다.
          */
         template <typename Func>
-        void forEachProperty( Func&& func, bool bIncludeBase = false ) const
+        void forEachProperty( Func&& func, TypeScope scope = TypeScope::WithBase ) const
         {
-            if ( bIncludeBase == false )
+            for ( const PropertyInfo& propertyInfo : getProperties( scope ) )
             {
-                for ( const PropertyInfo& propertyInfo : _listProperty )
-                {
-                    func( propertyInfo );
-                }
-            }
-            else
-            {
-                for ( const PropertyInfo& propertyInfo : getPropertiesWithBase() )
-                {
-                    func( propertyInfo );
-                }
+                func( propertyInfo );
             }
         }
 
-        /** @brief 메서드를 순회합니다. */
+        /** @brief 메서드를 순회합니다. `WithBase` 는 기반부터 파생 순서이고, 파생이 같은 찾는 이름(`_hashName`)을 다시 선언한 기반 메서드는 건너뜁니다(`findMethod` 와 같은 우선). */
         template <typename Func>
-        void forEachMethod( Func&& func ) const
+        void forEachMethod( Func&& func, TypeScope scope = TypeScope::WithBase ) const
         {
-            for ( const FunctionInfo& method : _listMethod )
+            if ( scope == TypeScope::Own )
             {
-                func( method );
+                for ( const FunctionInfo& method : _listMethod )
+                {
+                    func( method );
+                }
+                return;
             }
-        }
-
-        /** @brief 기반부터 파생 순서로 메서드를 순회합니다. 파생이 같은 찾는 이름(`_hashName`)을 다시 선언한 기반 메서드는 건너뜁니다(`findMethodInHierarchy` 와 같은 우선). */
-        template <typename Func>
-        void forEachMethodWithBase( Func&& func ) const
-        {
             const TypeChain chain = getTypeChain();
             for ( uint32 depth = chain.size(); depth > 0; --depth )
             {
                 for ( const FunctionInfo& method : chain[depth - 1]->_listMethod )
                 {
-                    if ( findMethodInHierarchy( method._hashName ) == &method )
+                    if ( findMethod( method._hashName ) == &method )
                         func( method );
                 }
             }
         }
 
-        /** @brief 이 타입이 선언한 이벤트를 이름으로 찾습니다. */
-        const EventInfo* findEvent( const hashed_string& eventName ) const
-        {
-            return VectorUtil::findBy<&EventInfo::_name>( _listEvent, eventName );
-        }
-
-        /** @brief 자기부터 기반으로 올라가며 이벤트를 이름으로 찾습니다. 파생 타입이 우선합니다. */
-        const EventInfo* findEventInHierarchy( const hashed_string& eventName ) const;
-        /** @brief 자기부터 기반으로 올라가며 메서드를 이름으로 찾습니다. 파생 타입이 우선합니다. */
-        const FunctionInfo* findMethodInHierarchy( const hashed_string& methodName ) const;
-
-        /** @brief 기반부터 파생 순서로 이벤트를 순회합니다. */
+        /** @brief 이벤트를 순회합니다. `WithBase` 는 기반부터 파생 순서입니다. */
         template <typename Func>
-        void forEachEventWithBase( Func&& func ) const
+        void forEachEvent( Func&& func, TypeScope scope = TypeScope::WithBase ) const
         {
             const TypeChain chain = getTypeChain();
-            for ( uint32 depth = chain.size(); depth > 0; --depth )
+            for ( uint32 depth = scope == TypeScope::Own ? 1 : chain.size(); depth > 0; --depth )
             {
                 for ( const EventInfo& event : chain[depth - 1]->_listEvent )
                 {

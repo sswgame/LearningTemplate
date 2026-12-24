@@ -670,7 +670,7 @@ namespace sw
         void dispatchPostLoad();
         /**
          * @brief 이 컴포넌트가 (형식 사슬로) 내보내는 리플렉션 인터페이스 @p pInterface 의 포트 주소입니다(`PROPERTY( Interface = I )`). 내보내지 않으면 nullptr 입니다.
-         * @details 형식의 합친 인터페이스 표(`TypeInfo::getInterfacesWithBase`)에서 오프셋 하나를 찾는다 — 사슬 걷기가 없다. 형식이 있는 찾기는
+         * @details 형식의 합친 인터페이스 표(`TypeInfo::getInterfaces`)에서 오프셋 하나를 찾는다 — 사슬 걷기가 없다. 형식이 있는 찾기는
          *          `GameObject::findInterface<I>()` · `ComponentRegistry::getAllInterfaces<I>()` 다(이 함수는 그 둘의 바탕이라 형식을 지운 `void*`).
          */
         void* findInterfacePort( const TypeInfo* pInterface ) const;

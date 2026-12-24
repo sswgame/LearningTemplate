@@ -13,6 +13,8 @@
 		<entry source="Allied strength" text="아군 전력" />
 		<entry source="Allied strength broken - you lose" text="아군 전력이 바닥났습니다 - 패배" />
 		<entry source="Amber Tonic" text="호박빛 토닉" />
+		<entry source="Ambermite" text="호박벌레" />
+		<entry source="Amberwing" text="호박날개" />
 		<entry source="Another player wins" text="다른 사람이 우승했다" />
 		<entry source="Anvil" text="모루" />
 		<entry source="ArrivalCutA" text="도착 컷 A" />
@@ -56,6 +58,7 @@
 		<entry source="Day" text="날" />
 		<entry source="Days left" text="남은 날" />
 		<entry source="Defeated" text="쓰러짐" />
+		<entry source="Dex" text="도감" />
 		<entry source="Double K.O. - the bout is a draw" text="더블 K.O. 시합이 무승부입니다" />
 		<entry source="Draw pile" text="뽑을 더미" />
 		<entry source="Dubious Food" text="수상한 음식" />
@@ -284,6 +287,7 @@
 		<entry source="Threat in this weather (%)" text="이 날씨의 위협(%)" />
 		<entry source="Time left" text="남은 시간" />
 		<entry source="Toxicity" text="독성" />
+		<entry source="Trade with the collector (Y)" text="수집가와 교환 (Y)" />
 		<entry source="Travel Cape" text="여행 망토" />
 		<entry source="Trout" text="송어" />
 		<entry source="Turn" text="턴" />

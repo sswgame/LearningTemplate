@@ -77,7 +77,7 @@ namespace sw
                     if ( isLevelChecked( *pLevel ) )
                         return true;
                 }
-                for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
+                for ( const PropertyInfo& prop : type.getProperties() )
                 {
                     if ( isPropertyChecked( prop ) )
                         return true;

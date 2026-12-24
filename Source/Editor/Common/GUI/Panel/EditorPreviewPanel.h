@@ -123,7 +123,7 @@ namespace sw::editor
     private:
         /**
          * @brief 뷰포트 위 재생 막대입니다 — 재생/멈춤 · 한 프레임 · 속도 · 문지르기 · 맞춤 · 바닥 · 축(언리얼 애셋 편집기 뷰포트 툴바 · Persona 재생 막대).
-         * @details 재생과 속도는 미리보기 씬의 시간 배율(`ScenePreviewPolicy::_timeScale`)로 건다 — 애니메이션 · 파티클 · 물리가 한 번에 따른다.
+         * @details 재생과 속도는 미리보기 씬의 세계 시계(`SceneTimeClocks`) 배속으로 건다 — 애니메이션 · 파티클 · 물리가 한 번에 따른다.
          */
         void drawPreviewBar( const float2& origin, const float2& size );
         /**

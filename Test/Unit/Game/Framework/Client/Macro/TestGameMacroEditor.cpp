@@ -61,7 +61,7 @@ SW_TEST_CASE( GameMacroEditorTest, CreatesAndReordersSteps )
     SW_REQUIRE_TRUE( rig._pMacros->findMacro( name )->_listStep.size() == 2 );
     SW_EXPECT_FALSE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorVerb::MoveUp ) ) ); // 첫 단계는 위로 못 간다
     SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorVerb::MoveDown ) ) );
-    SW_EXPECT_TRUE( rig._pMacros->findMacro( name )->_listStep.front()._action._id == hashed_string( "GA_Heal" ) );
+    SW_EXPECT_TRUE( rig._pMacros->findMacro( name )->_listStep.front()._action._entryID == hashed_string( "GA_Heal" ) );
 
     SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorVerb::RemoveStep ) ) );
     SW_EXPECT_TRUE( rig._pMacros->findMacro( name )->_listStep.size() == 1 );
