@@ -26,6 +26,7 @@
   <Item id="furnace" name="Furnace" category="Block" maxStack="64"/>
   <Item id="brewing_stand" name="Brewing Stand" category="Block" maxStack="64"/>
   <Item id="enchant_table" name="Enchanting Table" category="Block" maxStack="64"/>
+  <Item id="bed" name="Bed" category="Block" maxStack="64"/>
   <Item id="rail" name="Rail" category="Block" maxStack="64"/>
   <Item id="wood_pickaxe" name="Wooden Pickaxe" category="Pickaxe" slot="Tool" durability="60" maxStack="1" enhance="voxel_tool"><Stats tier="1" speed="2"/></Item>
   <Item id="stone_pickaxe" name="Stone Pickaxe" category="Pickaxe" slot="Tool" durability="132" maxStack="1" enhance="voxel_tool"><Stats tier="2" speed="4"/></Item>

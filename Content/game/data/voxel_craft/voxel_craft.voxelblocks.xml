@@ -34,4 +34,5 @@
   <Block id="brewing_stand" name="Brewing Stand" tool="Pickaxe" station="brewing_stand" tile="5" hardness="0.8" color="0.55,0.75,0.55,1"/>
   <Block id="enchant_table" name="Enchanting Table" tool="Pickaxe" tier="1" station="enchant_table" tile="5" hardness="2.5" color="0.55,0.35,0.75,1"/>
   <Block id="rail" name="Rail" tile="5" solid="false" opaque="false" hardness="0.4" color="0.5,0.45,0.4,1"/>
+	<Block id="bed" name="Bed" tile="12" hardness="0.4" color="0.8,0.15,0.15,1" station="bed"/>
 </VoxelBlockCatalog>

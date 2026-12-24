@@ -27,6 +27,7 @@ namespace sw
         struct VoxelGameModeComponentInternal
         {
             static constexpr FormatDesc kStateFormat{ "VOXL" };
+            static constexpr float32    kWakeHour = 6.0f; ///< 침대에서 일어나는 시각
         };
     } // namespace
 } // namespace sw
@@ -64,6 +65,9 @@ namespace sw
     {
         // 상주 갱신은 몸 자리만 본다
         updateResidency();
+        const GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
+        if ( pState != nullptr && pState->isInitialized() )
+            _hourOfDay = pState->getClock().getHour();
         if ( _fluidTimer.updateRepeat( frameTime, _fluidStep, true ) )
             (void)_fluid.step( _world );
         if ( _signalTimer.updateRepeat( frameTime, _fluidStep, true ) )
@@ -121,6 +125,17 @@ namespace sw
         _world.dropFallingBlocks( coord._x, coord._y, coord._z );
         _fluid.notifyEdit( coord );
         _signal.notifyEdit( _world, coord );
+        return true;
+    }
+
+    bool VoxelGameModeComponent::sleepUntilMorning()
+    {
+        GameStateComponent* const pState    = GameStateComponent::findOnOwner( *this );
+        const bool                bHasClock = pState != nullptr && pState->isInitialized();
+        if ( bHasClock == false || isNight() == false )
+            return false;
+        pState->getClock().advanceToHour( VoxelGameModeComponentInternal::kWakeHour );
+        _hourOfDay = pState->getClock().getHour();
         return true;
     }
 

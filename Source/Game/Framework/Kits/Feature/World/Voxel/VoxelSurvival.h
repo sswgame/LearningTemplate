@@ -1,6 +1,6 @@
 /**
  * @file VoxelSurvival.h
- * @brief 플레이어 한 사람의 가방 · 핫바 · 제작 대기열 · 도구 규칙입니다. 가방 · 제작 · 강화는 공용 `Inventory` · `Crafter` · `ItemWorkshop` 을 씁니다.
+ * @brief 플레이어 한 사람의 가방 · 핫바 · 제작 대기열 · 도구 · 몸 상태 규칙입니다. 가방 · 제작 · 강화 · 허기는 공용 `Inventory` · `Crafter` · `ItemWorkshop` · `NeedSet` 을 씁니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -15,11 +15,13 @@
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
 
 namespace sw
 {
     class Archive;
     class ItemCatalog;
+    class NeedCatalog;
     struct ItemDef;
     struct VoxelBlockDef;
 
@@ -33,7 +35,7 @@ namespace sw
 
     /**
      * @class VoxelSurvival
-     * @brief 가방 36 칸(앞 9 칸이 핫바)과 고른 칸, 제작 대기열, 고른 레시피를 가집니다. 카탈로그는 빌리며 이 객체보다 오래 살아야 합니다.
+     * @brief 가방 36 칸(앞 9 칸이 핫바)과 고른 칸, 제작 대기열, 고른 레시피, 체력 · 허기를 가집니다. 카탈로그는 빌리며 이 객체보다 오래 살아야 합니다.
      */
     class SW_KIT_API VoxelSurvival
     {
@@ -44,8 +46,8 @@ namespace sw
 
         VoxelSurvival();
 
-        /** @brief 가방 · 대기열을 비우고 카탈로그를 겁니다. */
-        void initialize( const ItemCatalog& items, const RecipeCatalog& recipes );
+        /** @brief 가방 · 대기열을 비우고 몸 상태를 처음으로 두고 카탈로그를 겁니다. 수치 표에는 `health` · `hunger` 가 있어야 합니다. */
+        void initialize( const ItemCatalog& items, const RecipeCatalog& recipes, const NeedCatalog& needs );
         bool isInitialized() const { return _bag.has_value(); }
 
         /** @brief 넣고 넣은 개수를 반환합니다(가득 차면 덜 들어간다). */
@@ -80,6 +82,17 @@ namespace sw
         /** @brief 가방의 첫 강화할 수 있는 장비를 한 단계 강화합니다(재료가 있어야 한다). 대상이 없으면 `NotUsable` 입니다. */
         InventoryCommandResult enchant();
 
+        // ---- 몸 상태(허기 · 체력). 수치 표의 시간 단위는 1 초다 ----
+        /** @brief 시간을 흘립니다. 허기가 줄고, 다 떨어지면 체력이 깎입니다(창작 모드에서는 부르지 않는다). */
+        void advanceNeeds( float32 deltaTime );
+        /** @brief 고른 칸이 먹을 것(수치 표에 그 아이템 이름의 행동)이고 체력이나 허기가 덜 찼으면 하나를 먹습니다. */
+        [[nodiscard]] bool eatSelected();
+        void               damage( float32 amount );
+        /** @brief 쓰러진 뒤 몸 상태만 처음으로 되돌립니다(가방은 그대로 — 마인크래프트의 keepInventory). */
+        void    revive();
+        float32 getHealth() const;
+        float32 getHunger() const;
+
         SW_DECLARE_STATE_IO();
 
     private:
@@ -90,6 +103,8 @@ namespace sw
         optional<Crafter>     _crafter;
         const ItemCatalog*    _pItems;
         const RecipeCatalog*  _pRecipes;
+        const NeedCatalog*    _pNeeds;
+        NeedSet               _needs;
         DeterministicRandom32 _random;
         hashed_string         _recipeID;
         int32                 _selectedIndex;

@@ -20,6 +20,9 @@
 					                           _shadowExtent="60"
 					                           _shadowDistance="120"
 					                           _bCastShadow="true" />
+					<DaylightComponent _localID="5190374628150937461" _componentName="DaylightComponent" _bActive="true" _gameMode="5"
+					                   _nightIntensity="0.15" _sunriseHour="5" _sunsetHour="20" _nightEndHour="5" _horizonIntensity="0.3" _noonIntensity="1.4"
+					                   _horizonPitch="14.323945" _noonPitch="77.349304" _morningYaw="-68.75494" _eveningYaw="68.75494" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -112,6 +115,8 @@
 					                      _itemCatalog="guid:a149ac37185b39f49b7891f23c9833ed"
 					                      _recipeCatalog="guid:e41c225d0eae009856516e86fbecd5d8"
 					                      _enchantStation="enchant_table"
+					                      _bedStation="bed"
+					                      _needCatalog="guid:7f1c2a9e4b6d4c0f9a3e8d5b2c1a0f47"
 					                      _landSound="VoxelLand"
 					                      _breakSound="VoxelBlockBreak"
 					                      _placeSound="VoxelBlockPlace"
@@ -151,6 +156,7 @@
 							<item>apple</item>
 							<item>iron_ingot</item>
 							<item>iron_ore</item>
+								<item>bed</item>
 						</_listStartItem>
 					</VoxelPlayerComponent>
 				</_listComponent>
@@ -183,7 +189,9 @@
 				<_listComponent>
 					<!-- 공유 땅 128 x 128 칸(칸 1 m = 청크 8 x 8 의 블록 발자국). 월드 전체를 땅 칸 0,0 부터 차지한다(`VoxelGameModeComponent::startGame` 이 땅 원점 칸을 쓴다) -->
 					<GameStateComponent _localID="6673597520240684436" _componentName="GameStateComponent" _bActive="true" _bOpenAtBeginPlay="true">
-						<_openSettings _landWidth="128" _landHeight="128" _landCellSize="1" _landOrigin="0,0,0" />
+						<_openSettings _landWidth="128" _landHeight="128" _landCellSize="1" _landOrigin="0,0,0">
+							<_clock _dayLength="600" _startHour="9" />
+						</_openSettings>
 					</GameStateComponent>
 					<VoxelGameModeComponent _localID="6698898816640166858" _componentName="VoxelGameModeComponent"
 					                        _bActive="true"

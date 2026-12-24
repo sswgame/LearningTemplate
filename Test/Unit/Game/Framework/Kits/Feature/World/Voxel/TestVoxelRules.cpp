@@ -18,6 +18,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -805,7 +806,7 @@ namespace
 {
     constexpr const utf8* kSurvivalItemXML = R"(<ItemCatalog>
   <Item id="stone" maxStack="64"/><Item id="cobblestone" maxStack="64"/><Item id="log" maxStack="64"/><Item id="planks" maxStack="64"/>
-  <Item id="ore" maxStack="64"/><Item id="ingot" maxStack="64"/>
+  <Item id="ore" maxStack="64"/><Item id="ingot" maxStack="64"/><Item id="apple" category="Food" maxStack="64"/>
   <Item id="pick" category="Pickaxe" slot="Tool" durability="2" maxStack="1" enhance="tool"><Stats tier="2" speed="4"/></Item>
   <EnhanceTable id="tool"><Level success="1"><Stats speed="4"/><Material item="ingot" count="1"/></Level></EnhanceTable>
 </ItemCatalog>)";
@@ -815,20 +816,49 @@ namespace
   <Recipe id="ingot" station="furnace" time="2" known="true"><In item="ore" count="1"/><Out item="ingot" count="1"/></Recipe>
 </RecipeCatalog>)";
 
+    constexpr const utf8* kSurvivalNeedXML = R"(<NeedCatalog>
+  <Need id="health" max="20" rate="0.25" recoveryDelayUnits="8"/>
+  <Need id="hunger" max="20" rate="-1"><Stage id="starving" from="0" to="0.01"><Drift need="health" rate="-1"/></Stage></Need>
+  <Action id="apple"><Change need="hunger" amount="4"/></Action>
+</NeedCatalog>)";
+
     struct VoxelSurvivalFixture
     {
         ItemCatalog   _items;
         RecipeCatalog _recipes;
+        NeedCatalog   _needs;
         VoxelSurvival _survival;
 
         VoxelSurvivalFixture()
         {
             SW_REQUIRE_TRUE( _items.loadFromDetachedText( kSurvivalItemXML, "VoxelSurvivalTest" ) );
             SW_REQUIRE_TRUE( _recipes.loadFromDetachedText( kSurvivalRecipeXML, "VoxelSurvivalTest" ) );
-            _survival.initialize( _items, _recipes );
+            SW_REQUIRE_TRUE( _needs.loadFromDetachedText( kSurvivalNeedXML, "VoxelSurvivalTest" ) );
+            _survival.initialize( _items, _recipes, _needs );
         }
     };
 } // namespace
+
+SW_TEST_CASE( VoxelSurvivalTest, StarvingDrainsHealthAndEatingStopsIt )
+{
+    VoxelSurvivalFixture rig;
+    VoxelSurvival&       survival = rig._survival;
+    SW_EXPECT_EQUAL( 2, survival.give( hashed_string( "apple" ), 2 ) );
+    SW_EXPECT_FALSE( survival.eatSelected() ); // 가득 차 있으면 먹지 않는다
+    survival.advanceNeeds( 25.0f ); // 허기가 바닥난다
+    SW_EXPECT_NEAR( 0.0f, survival.getHunger(), 0.001f );
+    survival.advanceNeeds( 5.0f );
+    const float32 starved = survival.getHealth();
+    SW_EXPECT_TRUE( starved < 20.0f ); // 저절로 차는 속도보다 굶주림이 크다
+    SW_REQUIRE_TRUE( survival.eatSelected() );
+    SW_EXPECT_EQUAL( 1, survival.countItem( hashed_string( "apple" ) ) );
+    SW_EXPECT_NEAR( 4.0f, survival.getHunger(), 0.001f );
+    survival.damage( 100.0f );
+    SW_EXPECT_NEAR( 0.0f, survival.getHealth(), 0.001f );
+    survival.revive();
+    SW_EXPECT_NEAR( 20.0f, survival.getHealth(), 0.001f );
+    SW_EXPECT_NEAR( 20.0f, survival.getHunger(), 0.001f );
+}
 
 SW_TEST_CASE( VoxelSurvivalTest, BagSwapBringsStoredStacksToTheSelectedSlot )
 {
@@ -863,13 +893,13 @@ SW_TEST_CASE( VoxelSurvivalTest, ToolTierDecidesDropAndSpeedAndWearsTheTool )
 
     const VoxelMining hand = survival.evaluateMining( stone );
     SW_EXPECT_FALSE( hand._bDrops );
-    SW_EXPECT_FALSE( hand._bWearsTool );
+    SW_EXPECT_FALSE( hand._bUsesDurability );
     SW_EXPECT_NEAR( 6.0f, hand._seconds, 0.001f );
 
     SW_EXPECT_EQUAL( 1, survival.give( hashed_string( "pick" ), 1 ) );
     const VoxelMining tool = survival.evaluateMining( stone );
     SW_EXPECT_TRUE( tool._bDrops );
-    SW_EXPECT_TRUE( tool._bWearsTool );
+    SW_EXPECT_TRUE( tool._bUsesDurability );
     SW_EXPECT_NEAR( 0.5f, tool._seconds, 0.001f );
 
     stone._toolTier = 3; // 곡괭이 등급(2)보다 높다
@@ -924,7 +954,7 @@ SW_TEST_CASE( VoxelSurvivalTest, EnchantNeedsMaterialAndStateRoundTrips )
     const vector<uint8> listSaved( writing.getData(), writing.getData() + writing.getSize() );
 
     VoxelSurvival restored;
-    restored.initialize( rig._items, rig._recipes );
+    restored.initialize( rig._items, rig._recipes, rig._needs );
     Archive reading( listSaved.data(), listSaved.size() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_EQUAL( 3, restored.getSelectedIndex() );
@@ -1207,6 +1237,12 @@ SW_TEST_CASE( VoxelLightTest, RoofedCellsDarkenAndTorchesLight )
     light.compute( rig._world, 0, 0, 32, 32 );
     SW_EXPECT_EQUAL( uint8( 14 ), light.getLevel( 8, 1, 8 ) );
     SW_EXPECT_EQUAL( uint8( 13 ), light.getLevel( 9, 1, 8 ) );
+
+    // 밤의 트인 하늘에서도 횃불은 하늘빛보다 밝다.
+    light.compute( rig._world, 0, 0, 32, 32, VoxelLight::computeSkyLevel( 22.0f ) );
+    SW_EXPECT_EQUAL( VoxelLight::kNightSkyLevel, light.getLevel( 30, 1, 30 ) );
+    SW_EXPECT_EQUAL( uint8( 14 ), light.getLevel( 8, 1, 8 ) );
+    SW_EXPECT_EQUAL( VoxelLight::kMaxLevel, VoxelLight::computeSkyLevel( 12.0f ) );
 }
 
 SW_TEST_CASE( VoxelSignalTest, LeverPowersWireAndStickyPistonLiftsTheBlockAbove )

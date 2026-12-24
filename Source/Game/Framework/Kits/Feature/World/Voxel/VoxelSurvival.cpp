@@ -12,6 +12,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/IItemCollector.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
 
 namespace sw
 {
@@ -45,6 +46,8 @@ namespace sw
         , _crafter{}
         , _pItems{ nullptr }
         , _pRecipes{ nullptr }
+        , _pNeeds{ nullptr }
+        , _needs{}
         , _random{ VoxelSurvivalInternal::kRandomSeed }
         , _recipeID{}
         , _selectedIndex{ 0 }
@@ -52,13 +55,15 @@ namespace sw
     {
     }
 
-    void VoxelSurvival::initialize( const ItemCatalog& items, const RecipeCatalog& recipes )
+    void VoxelSurvival::initialize( const ItemCatalog& items, const RecipeCatalog& recipes, const NeedCatalog& needs )
     {
         *this     = VoxelSurvival{};
         _pItems   = &items;
         _pRecipes = &recipes;
         _bag.emplace( items, kSlotCount );
         _crafter.emplace( recipes );
+        _pNeeds = &needs;
+        _needs.reset( needs );
     }
 
     int32 VoxelSurvival::give( const hashed_string& itemID, int32 count )
@@ -231,6 +236,46 @@ namespace sw
         return InventoryCommandResult::NotUsable;
     }
 
+    void VoxelSurvival::advanceNeeds( float32 deltaTime )
+    {
+        if ( _pNeeds != nullptr )
+            _needs.advance( *_pNeeds, deltaTime, NeedEnvironment{} );
+    }
+
+    bool VoxelSurvival::eatSelected()
+    {
+        if ( _pNeeds == nullptr || getSelectedSlot().isEmpty() )
+            return false;
+        const hashed_string itemID = getSelectedSlot()._itemID;
+        const bool          bFull  = _needs.getRatio( *_pNeeds, hashed_string( "health" ) ) >= 1.0f && _needs.getRatio( *_pNeeds, hashed_string( "hunger" ) ) >= 1.0f;
+        const bool          bFood  = bFull == false && _pNeeds->findAction( itemID ) != nullptr;
+        if ( bFood == false || consumeSelected() == false )
+            return false;
+        return _needs.applyAction( *_pNeeds, itemID );
+    }
+
+    void VoxelSurvival::damage( float32 amount )
+    {
+        if ( _pNeeds != nullptr && amount > 0.0f )
+            (void)_needs.change( *_pNeeds, hashed_string( "health" ), -amount );
+    }
+
+    void VoxelSurvival::revive()
+    {
+        if ( _pNeeds != nullptr )
+            _needs.reset( *_pNeeds );
+    }
+
+    float32 VoxelSurvival::getHealth() const
+    {
+        return _needs.getValue( hashed_string( "health" ) );
+    }
+
+    float32 VoxelSurvival::getHunger() const
+    {
+        return _needs.getValue( hashed_string( "hunger" ) );
+    }
+
     void VoxelSurvival::serializeState( StateIO& io )
     {
         io.header( kStateFormat );
@@ -244,6 +289,8 @@ namespace sw
         io.value( _recipeID );
         io.value( _selectedIndex );
         io.value( _bagCursor );
+        io.value( _needs );
+        io.check( _needs.isMatching( *_pNeeds ) );
         io.check( 0 <= _selectedIndex && _selectedIndex < kHotbarSlotCount );
         io.check( kHotbarSlotCount - 1 <= _bagCursor && _bagCursor < kSlotCount );
     }

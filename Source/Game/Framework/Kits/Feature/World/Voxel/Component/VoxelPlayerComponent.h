@@ -1,6 +1,6 @@
 /**
  * @file VoxelPlayerComponent.h
- * @brief 복셀 월드의 1인칭 몸과 손(폰 쪽)입니다. 걷기, 점프, 헤엄(몸 충돌), 바라보는 블록 부수기(단단할수록 오래 걸립니다), 블록 놓기, 가방 · 제작(`VoxelSurvival`)을 맡습니다. 같은 오브젝트에 있는 폰의 의도만 읽습니다.
+ * @brief 복셀 월드의 1인칭 몸과 손(폰 쪽)입니다. 걷기, 점프, 헤엄(몸 충돌), 바라보는 블록 부수기(단단할수록 오래 걸립니다), 블록 놓기, 가방 · 제작 · 허기(`VoxelSurvival`)를 맡습니다. 같은 오브젝트에 있는 폰의 의도만 읽습니다.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -38,6 +38,7 @@ namespace sw
     class Archive;
     class FirstPersonCameraComponent;
     class ItemCatalog;
+    class NeedCatalog;
     class RecipeCatalog;
     class PawnComponent;
     class VoxelBlockCatalog;
@@ -103,6 +104,10 @@ namespace sw
         FUNCTION( Watch = "Voxel.CraftQueue", Tooltip = "Jobs waiting in the furnace / brewing queue" )
         int32 getCraftQueueSize() const { return _survival.getQueueSize(); }
         bool  isCreative() const { return _bCreative; }
+        FUNCTION( Watch = "Voxel.Health", Tooltip = "Player health (0 to 20)" )
+        float32 getHealth() const { return _survival.getHealth(); }
+        FUNCTION( Watch = "Voxel.Hunger", Tooltip = "Player hunger (20 is full)" )
+        float32 getHunger() const { return _survival.getHunger(); }
         /** @brief 몸이 땅을 딛고 있으면 true 입니다(첫 놓기 뒤 떨어져 자리를 잡았다). */
         FUNCTION( Watch = "Voxel.OnGround", Tooltip = "1 while the player body stands on ground (it has landed after being placed)" )
         bool isBodyOnGround() const { return _body.isOnGround(); }
@@ -155,6 +160,10 @@ namespace sw
         void updateTarget( const VoxelGameModeComponent& gameMode, const FirstPersonCameraComponent& camera );
         void updateBreaking( float32 deltaTime, const VoxelBlockCatalog& catalog, bool bBreakHeld );
         void placeBlock( const VoxelGameModeComponent& gameMode, const VoxelBlockCatalog& catalog );
+        /** @brief 우클릭을 누른 순간의 일입니다. 침대에서 자거나 든 것을 먹었으면 true 입니다(그때는 놓지 않는다). */
+        [[nodiscard]] bool useTargetOrFood( const VoxelBlockCatalog& catalog );
+        /** @brief 허기를 흘리고, 체력이 다하면 처음 위치에서 다시 시작합니다. */
+        void updateNeeds( float32 deltaTime, const VoxelGameModeComponent& gameMode );
         /** @brief 창작 모드에서 복사(겨눈 블록 둘레를 뜬다) · 붙여넣기(겨눈 면 앞에 놓는다)를 처리합니다. */
         void updateBlueprint( const PawnComponent& pawn, const VoxelGameModeComponent& gameMode );
         void scheduleFlush();
@@ -207,6 +216,10 @@ namespace sw
         AssetRef<RecipeCatalog> _recipeCatalog{};
         PROPERTY( Category = "Items", DisplayName = "Enchant Station", Tooltip = "Station name whose craft button enhances a tool" )
         hashed_string _enchantStation{};
+        PROPERTY( Required, Category = "Items", DisplayName = "Need Catalog", Tooltip = "Health and hunger; an action per edible item id" )
+        AssetRef<NeedCatalog> _needCatalog{};
+        PROPERTY( Category = "Items", DisplayName = "Bed Station", Tooltip = "Station name of the block that skips the night on right click" )
+        hashed_string _bedStation{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Land Sound" )
         hashed_string _landSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Break Sound" )
@@ -222,6 +235,8 @@ namespace sw
         shared_ptr<const ItemCatalog> _pItems;
         PROPERTY( Transient )
         shared_ptr<const RecipeCatalog> _pRecipes;
+        PROPERTY( Transient )
+        shared_ptr<const NeedCatalog> _pNeeds;
         PROPERTY( Transient )
         VoxelRayHit _target;
         PROPERTY( Transient )
@@ -249,11 +264,13 @@ namespace sw
         PROPERTY( RuntimeState, Watch = "Voxel.Creative", Tooltip = "1 in creative mode" )
         bool _bCreative{ false }; // NOLINT(sw-bool-flag): 리플렉션 상태 칸 · 감시 값이 주소를 읽는다
         PROPERTY( Transient )
+        uint8 _bSleepRequested : 1;
+        PROPERTY( Transient )
         uint8 _bHasTarget : 1;
         PROPERTY( CustomState )
         uint8 _bBodyPlaced : 1; ///< 월드가 생성된 뒤 첫 땅에 몸을 놓았는지입니다.
         PROPERTY( Transient )
         uint8                  _bFlushScheduled : 1;
-        [[maybe_unused]] uint8 _reserved        : 5;
+        [[maybe_unused]] uint8 _reserved        : 4;
     };
 } // namespace sw

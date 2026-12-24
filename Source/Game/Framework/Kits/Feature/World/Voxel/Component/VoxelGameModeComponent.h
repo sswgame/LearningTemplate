@@ -25,12 +25,14 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelFluid.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelLight.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelSignal.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelTerrainRules.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Control/AutoPlayPossession.h"
+#include "Game/Framework/Runtime/World/Environment/IHourOfDaySource.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -67,7 +69,20 @@ namespace sw
          */
         [[nodiscard]] bool applyBlockEdit( const VoxelCoord& coord, VoxelBlockIndex block );
 
+        /** @brief 잠을 잡니다. 밤이면 판 시계를 다음 아침 6 시로 넘깁니다. `applyBlockEdit` 처럼 틱이 끝난 뒤에만 부릅니다. */
+        [[nodiscard]] bool sleepUntilMorning();
+
         // ---- 다른 컴포넌트가 읽는 값입니다(PrePhysics 뒤의 그룹에서 읽습니다) ----
+        /** @brief 지금 시각(0 ~ 24)입니다. 판 시계가 없으면 낮 12 시입니다. */
+        float32 getHourOfDay() const { return _hourOfDay; }
+        /** @brief 해(`DaylightComponent`)가 묻는 시각입니다. */
+        [[nodiscard]] bool readHourOfDay( float32& outHourOfDay ) const
+        {
+            outHourOfDay = _hourOfDay;
+            return true;
+        }
+        FUNCTION( Watch = "Voxel.IsNight", Tooltip = "1 from 20:00 until 05:00 on the game clock" )
+        bool              isNight() const { return VoxelLight::computeSkyLevel( _hourOfDay ) < VoxelLight::kMaxLevel; }
         const VoxelWorld& getWorld() const { return _world; }
         /** @brief 상주 범위의 가운데 청크(몸이 든 청크)입니다. */
         int32 getCenterChunkX() const { return _centerChunkX; }
@@ -134,6 +149,11 @@ namespace sw
         Countdown _signalTimer;
         PROPERTY( Category = "Debug", DisplayName = "Status Log Interval", Tooltip = "Seconds between status log lines", Min = 0.1, Units = s )
         Duration _statusLogInterval{ Duration::fromSeconds( 5 ) };
+
+        PROPERTY( Interface = IHourOfDaySource )
+        HourOfDayPort<VoxelGameModeComponent> _hourOfDayPort{ *this };
+        PROPERTY( Transient )
+        float32 _hourOfDay{ VoxelLight::kNoonHour }; ///< 걸음마다 판 시계에서 옮겨 적는다(다른 틱이 판 상태를 직접 읽지 않게)
 
         BoundAssetRef<VoxelBlockCatalog> _pCatalog; ///< 게임 기능 Voxel 이 건 블록 카탈로그 — 월드가 빌린다
         PROPERTY( CustomState )

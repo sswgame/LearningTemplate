@@ -18,4 +18,5 @@
   <Recipe id="coal" station="furnace" time="2" known="true"><In item="coal_ore" count="1"/><Out item="coal" count="2"/></Recipe>
   <Recipe id="baked_apple" station="furnace" time="3" known="true"><In item="apple" count="1"/><In item="coal" count="1"/><Out item="baked_apple" count="1"/></Recipe>
   <Recipe id="healing_potion" station="brewing_stand" time="5" known="true"><In item="apple" count="1"/><In item="coal" count="1"/><Out item="healing_potion" count="1"/></Recipe>
+  <Recipe id="bed" station="crafting_table" known="true"><In item="planks" count="3"/><Out item="bed" count="1"/></Recipe>
 </RecipeCatalog>

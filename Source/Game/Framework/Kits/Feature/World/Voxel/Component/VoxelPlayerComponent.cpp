@@ -29,6 +29,7 @@
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
 
 namespace sw
 {
@@ -82,6 +83,7 @@ namespace sw
         , _survival{}
         , _pItems{}
         , _pRecipes{}
+        , _pNeeds{}
         , _target{}
         , _listPendingEdit{}
         , _blueprint{}
@@ -91,6 +93,7 @@ namespace sw
         , _startPosition{}
         , _breakProgress{ 0.0f }
         , _placeCooldown{}
+        , _bSleepRequested{ SW_FALSE }
         , _bHasTarget{ SW_FALSE }
         , _bBodyPlaced{ SW_FALSE }
         , _bFlushScheduled{ SW_FALSE }
@@ -153,8 +156,9 @@ namespace sw
             return;
         // 앞 판에서 쌓은 편집을 플러시가 읽은 판에 쓰지 않게 한다. 다시 지은 인스턴스(처음 값)와 같다.
         _listPendingEdit.clear();
-        _breakProgress = 0.0f;
-        _bHasTarget    = SW_FALSE;
+        _bSleepRequested = SW_FALSE;
+        _breakProgress   = 0.0f;
+        _bHasTarget      = SW_FALSE;
         _placeCooldown.clear();
     }
 
@@ -223,6 +227,7 @@ namespace sw
         updateBreaking( step, *pCatalog, bBreak );
         updateCrafting( *pPawn, *pCatalog );
         _survival.update( step );
+        updateNeeds( step, *pGameMode );
         // 버튼을 누르고 있으면 간격마다 하나씩 놓습니다. 지나간 시간을 이어서 세므로 놓기 빈도가 프레임 시간에 좌우되지 않습니다(`Countdown::updateRepeat`).
         // 겨눈 것이 스위치면 놓지 않고, 누른 순간에만 켜고 끈다(마인크래프트의 레버).
         const optional<VoxelBlockIndex> toggled = _bHasTarget == SW_TRUE ? VoxelSignal::findToggled( *pCatalog, _target._blockIndex ) : nullopt;
@@ -231,10 +236,15 @@ namespace sw
             _listPendingEdit.push_back( BlockEdit{ _target._block, *toggled } );
             _soundQueue.queueEvent( _placeSound );
         }
-        if ( _placeCooldown.updateRepeat( stepTime, _placeInterval, bPlace ) && toggled.has_value() == false )
+        const bool bPressedUse = toggled.has_value() == false && pPawn->wasButtonTriggered( _intentSlots._place );
+        const bool bUsed       = bPressedUse && useTargetOrFood( *pCatalog );
+        const bool bPlaceDue   = _placeCooldown.updateRepeat( stepTime, _placeInterval, bPlace );
+        const bool bTaken      = toggled.has_value() || bUsed; // 스위치 · 침대 · 음식이 우클릭을 썼다
+        if ( bPlaceDue && bTaken == false )
             placeBlock( *pGameMode, *pCatalog );
         updateBlueprint( *pPawn, *pGameMode );
-        if ( _listPendingEdit.empty() == false || _soundQueue.isEmpty() == false )
+        const bool bPendingChange = _listPendingEdit.empty() == false || _bSleepRequested == SW_TRUE;
+        if ( bPendingChange || _soundQueue.isEmpty() == false )
             scheduleFlush();
     }
 
@@ -318,14 +328,24 @@ namespace sw
 
     bool VoxelPlayerComponent::applyStartData( const VoxelBlockCatalog& catalog )
     {
-        _pItems   = _itemCatalog.acquire().snapshot();
-        _pRecipes = _recipeCatalog.acquire().snapshot();
-        if ( _pItems == nullptr || _pRecipes == nullptr )
+        _pItems             = _itemCatalog.acquire().snapshot();
+        _pRecipes           = _recipeCatalog.acquire().snapshot();
+        _pNeeds             = _needCatalog.acquire().snapshot();
+        const bool bBagData = _pItems != nullptr && _pRecipes != nullptr;
+        if ( bBagData == false || _pNeeds == nullptr )
         {
-            SW_LOG_ERROR_ID( "VoxelPlayer.ItemCatalogNotLoaded", "[Voxel] item catalog '%#' or recipe catalog '%#' did not load", _itemCatalog.path(), _recipeCatalog.path() );
+            SW_LOG_ERROR_ID( "VoxelPlayer.ItemCatalogNotLoaded", "[Voxel] item catalog '%#', recipe catalog '%#' or need catalog '%#' did not load", _itemCatalog.path(), _recipeCatalog.path(), _needCatalog.path() );
             return false;
         }
         bool bKnown = true;
+        for ( const hashed_string needID : { hashed_string( "health" ), hashed_string( "hunger" ) } )
+        {
+            if ( _pNeeds->findNeed( needID ) == nullptr )
+            {
+                SW_LOG_ERROR_ID( "VoxelPlayer.NeedMissing", "[Voxel] the need catalog has no '%#'", needID.c_str() );
+                bKnown = false;
+            }
+        }
         if ( const optional<VoxelBlockIndex> water = VoxelPlayerComponentInternal::findBlockOrReport( catalog, _waterBlock.key(), bKnown ) )
             _body.setWaterBlock( *water );
         // 부수면 얻는 것은 아이템이다. 아이템 표에 없는 블록은 캐는 순간 사라지므로 시작에서 멈춘다.
@@ -338,7 +358,7 @@ namespace sw
                 bKnown = false;
             }
         }
-        _survival.initialize( *_pItems, *_pRecipes );
+        _survival.initialize( *_pItems, *_pRecipes, *_pNeeds );
         for ( const CatalogKey<ItemDef>& itemID : _listStartItem )
         {
             if ( _pItems->find( itemID.key() ) == nullptr )
@@ -465,6 +485,33 @@ namespace sw
         ++_placedCount;
     }
 
+    bool VoxelPlayerComponent::useTargetOrFood( const VoxelBlockCatalog& catalog )
+    {
+        const VoxelBlockDef* const pTarget       = _bHasTarget == SW_TRUE ? catalog.findBlock( _target._blockIndex ) : nullptr;
+        const bool                 bStationBlock = pTarget != nullptr && _bedStation.empty() == false;
+        if ( bStationBlock && pTarget->_station == _bedStation )
+        {
+            _bSleepRequested = SW_TRUE;
+            return true;
+        }
+        if ( _bCreative || _survival.eatSelected() == false )
+            return false;
+        _soundQueue.queueEvent( _placeSound );
+        return true;
+    }
+
+    void VoxelPlayerComponent::updateNeeds( float32 deltaTime, const VoxelGameModeComponent& gameMode )
+    {
+        if ( _bCreative )
+            return;
+        _survival.advanceNeeds( deltaTime );
+        if ( _survival.getHealth() > 0.0f )
+            return;
+        SW_LOG_INFO_ID( "VoxelPlayer.Died", "[Voxel] the player died and starts again" );
+        _survival.revive();
+        _body.setPosition( gameMode.findSpawnPosition()._value );
+    }
+
     int32 VoxelPlayerComponent::computeBodyLight() const
     {
         const VoxelGameModeComponent* pGameMode = findGameMode<VoxelGameModeComponent>();
@@ -473,7 +520,7 @@ namespace sw
         const float3&    position = _body.getPosition();
         const VoxelCoord eye{ GridTopology::floorToCoordinate( position._x ), GridTopology::floorToCoordinate( position._y ) + 1, GridTopology::floorToCoordinate( position._z ) };
         VoxelLight       light;
-        light.compute( pGameMode->getWorld(), eye._x, eye._z, 1, 1 );
+        light.compute( pGameMode->getWorld(), eye._x, eye._z, 1, 1, VoxelLight::computeSkyLevel( pGameMode->getHourOfDay() ) );
         return light.getLevel( eye._x, eye._y, eye._z );
     }
 
@@ -524,6 +571,10 @@ namespace sw
                 (void)pGameMode->applyBlockEdit( edit._coord, edit._block ); // 월드 밖의 좌표는 앞에서 이미 걸러졌습니다.
         }
         _listPendingEdit.clear();
+        const bool bSleep = _bSleepRequested == SW_TRUE && pGameMode != nullptr;
+        if ( bSleep && pGameMode->sleepUntilMorning() == false )
+            SW_LOG_INFO_ID( "VoxelPlayer.CannotSleep", "[Voxel] you can only sleep at night" );
+        _bSleepRequested = SW_FALSE;
         _soundQueue.playAll();
     }
 } // namespace sw
