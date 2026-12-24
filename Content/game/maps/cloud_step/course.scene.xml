@@ -54,6 +54,7 @@
 						</_tags>
 					</TagComponent>
 					<InventoryComponent _localID="6041785841110900339" _openSlotCount="8" />
+					<SizePowerComponent _localID="6041785841110900340" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -227,6 +228,33 @@
 						</_listShape>
 					</RigidBodyComponent>
 					<TeleportTriggerComponent _localID="3391175520117733802" _destination="14" _enterButton="Duck" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="16" name="Mushroom">
+			<GameObject _schemaVersion="0" _name="Mushroom" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0.6,-7.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.4,0.4,0.4" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.5,0.5,0.5" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Sphere" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<SizePowerItemComponent _localID="3391175520117733803" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="17" name="Spiny">
+			<GameObject _schemaVersion="0" _name="Spiny" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,0.35,-10.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.9,0.6,0.9" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
+					<KickShellComponent _localID="6620183055930117402">
+						<_touchTags><_listTag><item>Player</item></_listTag></_touchTags>
+					</KickShellComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>
