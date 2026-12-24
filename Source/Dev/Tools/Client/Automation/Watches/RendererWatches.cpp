@@ -219,8 +219,8 @@ namespace sw
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedOcclusionTwoPhase>, Render );
     SW_AUTOMATION_WATCH( renderOcclusionLatePhase, "Render.OcclusionLatePhase", "1 when the main view recorded the two-phase late occlusion cull last frame (after the depth prepass)",
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedOcclusionLatePhase>, Render );
-    SW_AUTOMATION_WATCH( renderMeshletBatches, "Render.MeshletBatches", "Main view batches drawn from meshlet cull arguments last frame (0 = off, unsupported backend or no eligible mesh)",
-                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedMeshletBatches>, Render );
+    SW_AUTOMATION_WATCH( renderMeshletDraws, "Render.MeshletDraws", "Main view indirect draws issued from meshlet cull arguments last frame, one per batch per pass (0 = off, unsupported backend or no eligible mesh)",
+                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedMeshletDraws>, Render );
     SW_AUTOMATION_WATCH( renderMeshletsCulled, "Render.MeshletsCulled", "Main view (instance, meshlet) pairs the meshlet cull dropped (read back a few frames late; reading asks the cull to count)",
                          &RendererWatchesInternal::tryGetMeshletsCulled, Render );
     SW_AUTOMATION_WATCH( renderViewOverflowCount, "RenderView.OverflowCount", "Extra views that got no view slot last frame (more cameras than EngineConfig _render._maxExtraViewCount)",

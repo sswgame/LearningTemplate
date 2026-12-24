@@ -261,6 +261,7 @@ namespace sw
         , _pendingPSOBatchCount{ 0 }
         , _fallbackPSOBatchCount{ 0 }
         , _baseFallbackPSOBatchCount{ 0 }
+        , _meshletDrawCount{ 0 }
         , _disabledInputRoleMask{ 0 }
         , _bHasExecutedDepthPrepass{ 0 }
     {
@@ -346,6 +347,7 @@ namespace sw
         _pendingPSOBatchCount.store( 0, std::memory_order_relaxed );
         _fallbackPSOBatchCount.store( 0, std::memory_order_relaxed );
         _baseFallbackPSOBatchCount.store( 0, std::memory_order_relaxed );
+        _meshletDrawCount.store( 0, std::memory_order_relaxed );
 
         // 프레임의 첫 GPU 명령 위치다(Shipping 포함 — 자동 렌더 배율의 입력). 패스 시간 합과 이 값의 차이가 "패스 밖의 GPU 시간"(컴퓨트
         // 프리패스, 업로드, 배리어)이다. 쓸지는 시계가 정한다(`GPUFrameClock::readBack`).
@@ -2624,6 +2626,7 @@ namespace sw
             const GPUMeshletDrawJob& job          = _state._gpuScene.getMeshletCulling().getJobs()[headBinding._meshletJob];
             const uint32             countElement = _state._gpuScene.getMeshletArgsBase() + job._argsOffset;
             context._pCmd->drawIndexedIndirect( inoutState._argsBuffer, ( countElement + 1u ) * kStride, job.getMaxDrawCount(), inoutState._argsBuffer, countElement * kStride );
+            _meshletDrawCount.fetch_add( 1, std::memory_order_relaxed );
             return true;
         }
         if ( inoutState._listShadowTile.empty() )

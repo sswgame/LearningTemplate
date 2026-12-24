@@ -364,8 +364,8 @@ namespace sw
         uint32 getPublishedOcclusionTwoPhase() const { return _publishedOcclusionTwoPhase.load(); }
         /** @brief 마지막 프레임에 2 단계 가림의 뒤 단계 컬링을 기록했으면 1 입니다(감시 값 `Render.OcclusionLatePhase`). */
         uint32 getPublishedOcclusionLatePhase() const { return _publishedOcclusionLatePhase.load(); }
-        /** @brief 마지막 프레임에 주 시점이 meshlet 인자로 그린 배치 수입니다(감시 값 `Render.MeshletBatches`). */
-        uint32 getPublishedMeshletBatches() const { return _publishedMeshletBatches.load(); }
+        /** @brief 마지막 프레임에 주 시점이 meshlet 인자로 낸 간접 드로우 수입니다(감시 값 `Render.MeshletDraws`, 패스마다 셉니다). */
+        uint32 getPublishedMeshletDraws() const { return _publishedMeshletDraws.load(); }
         /** @brief 마지막 프레임에 머티리얼 변형 PSO 가 준비 전이라 기본 변형으로 대신 그린 배치 묶음 수와 그 누적입니다(감시 값 `Render.PSOBaseFallbackBatches*`). */
         uint32            getPublishedPSOBaseFallbackBatches() const { return _publishedPSOBaseFallbackBatches.load(); }
         const DevCounter& getPublishedPSOBaseFallbackBatchesTotal() const { return _publishedPSOBaseFallbackBatchesTotal; }
@@ -638,7 +638,7 @@ namespace sw
         atomic<uint32> _publishedVisibilitySkippedPasses; ///< 마지막 프레임 주 시점에서 화면에 없는 배치 종류 때문에 뺀 패스 수(`Render.VisibilitySkippedPasses`)
         atomic<uint32> _publishedUnreadCulledPasses;      ///< 마지막 프레임 주 시점에서 출력을 읽는 쪽이 없어 뺀 패스 수(`Render.UnreadCulledPasses`)
         atomic<uint32> _publishedSkyLUTBakedPasses;       ///< 마지막 프레임 주 시점에서 구운 대기 LUT 패스 수(`Render.SkyLUTBakedPasses`)
-        atomic<uint32> _publishedMeshletBatches;          ///< 마지막 프레임 주 시점에서 meshlet 인자로 그린 배치 수(`Render.MeshletBatches`)
+        atomic<uint32> _publishedMeshletDraws;            ///< 마지막 프레임 주 시점에서 meshlet 인자로 낸 간접 드로우 수(`Render.MeshletDraws`)
         DevCounter     _publishedViewTransientRebuildCount;
         DevCounter     _publishedPSOBaseFallbackBatchesTotal; ///< 기동 뒤 기본 변형으로 대신 그린 묶음의 누적 수(`Render.PSOBaseFallbackBatchesTotal`)
         atomic<uint8>  _publishedOcclusionTilesBuilt;

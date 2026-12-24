@@ -95,7 +95,7 @@ namespace sw
         , _publishedVisibilitySkippedPasses{ 0 }
         , _publishedUnreadCulledPasses{ 0 }
         , _publishedSkyLUTBakedPasses{ 0 }
-        , _publishedMeshletBatches{ 0 }
+        , _publishedMeshletDraws{ 0 }
         , _publishedViewTransientRebuildCount{}
         , _publishedPSOBaseFallbackBatchesTotal{}
         , _publishedOcclusionTilesBuilt{ 0 }
@@ -843,8 +843,7 @@ namespace sw
         _publishedOcclusionTilesBuilt.store( _state.getMainView()._bOcclusionTilesThisFrame == SW_TRUE ? 1u : 0u );
         _publishedOcclusionTwoPhase.store( _passExecutor.getFramePassRecorder().isTwoPhaseOcclusionEnabled() ? 1u : 0u );
         _publishedOcclusionLatePhase.store( _passExecutor.getFramePassRecorder().hasLatePhaseRun() ? 1u : 0u );
-        const bool bMeshletDrawn = _passExecutor.getFramePassRecorder().hasMeshletDrawArgs();
-        _publishedMeshletBatches.store( bMeshletDrawn ? static_cast<uint32>( _state._gpuScene.getMeshletCulling().getJobs().size() ) : 0u );
+        _publishedMeshletDraws.store( _passExecutor.getMeshletDrawCount() );
         _lastPendingPSOBatchCount = _passExecutor.getPendingPSOBatchCount();
         _publishedPSOBaseFallbackBatches.store( _passExecutor.getBaseFallbackPSOBatchCount() );
         _publishedPSOBaseFallbackBatchesTotal.add( _passExecutor.getBaseFallbackPSOBatchCount() );
