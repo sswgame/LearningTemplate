@@ -269,8 +269,9 @@ namespace sw
         float32     nearest  = _smellRange;
         for ( NeedsComponent* pNeeds : manager.getComponentRegistry().getAll<NeedsComponent>() )
         {
-            const SceneComponent* pScene = pNeeds->getOwner().getPrimarySceneComponent();
-            if ( pScene == nullptr || pNeeds->getRatio( _smellNeed ) >= 1.0f )
+            const SceneComponent* pScene   = pNeeds->getOwner().getPrimarySceneComponent();
+            const bool            bNoSmell = pScene == nullptr || pNeeds->getRatio( _smellNeed ) >= 1.0f;
+            if ( bNoSmell || ThreatComponentInternal::isCaught( pNeeds->getOwner() ) )
                 continue;
             const ThreatComponent* pOther = pNeeds->getOwner().getComponent<ThreatComponent>();
             if ( pOther != nullptr && pOther->isDormant() == false )
