@@ -14,6 +14,7 @@
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
+#include "Engine/Rendering/Graphics/RHI/RHICompiledGraphicsStages.h"
 #include "Engine/Rendering/Graphics/RHI/RHIRenderResource.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanPhysicalDeviceProbe.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanPhysicalDeviceRank.h"
@@ -520,6 +521,97 @@ SW_TEST_CASE( RHIPipelineCacheFileTest, PeriodicSaveNeedsIntervalAndGrowth )
     SW_EXPECT_FALSE( RHIPipelineCacheFile::isPeriodicSaveDue( MonotonicNanoseconds{ 999 }, kZero, kInterval, 200u, 100u ) );         // 주기 전
     SW_EXPECT_FALSE( RHIPipelineCacheFile::isPeriodicSaveDue( MonotonicNanoseconds{ 5000 }, kZero, kInterval, 100u, 100u ) );        // 새 파이프라인 없음
     SW_EXPECT_FALSE( RHIPipelineCacheFile::isPeriodicSaveDue( MonotonicNanoseconds{ 5000 }, kZero, Duration::zero(), 200u, 100u ) ); // 주기 없음(설정 누락은 초기화가 막는다)
+}
+
+/**
+ * @brief [RHIProgramBinaryTableTest] 프로그램 키는 드라이버(세 글) · 스테이지 자리 · 진입점 · 바이트코드 가운데 하나만 달라도 다르다
+ * @details 같은 키가 다른 셰이더 · 드라이버의 바이너리를 꺼내면 옛 셰이더가 조용히 돈다.
+ */
+SW_TEST_CASE( RHIProgramBinaryTableTest, KeyFollowsDriverStagesAndBytecode )
+{
+    const uint64 driver = RHIProgramBinaryTable::computeDriverHash( "NVIDIA", "RTX 3070", "4.6.0 NVIDIA 560.00" );
+    SW_EXPECT_FALSE( driver == RHIProgramBinaryTable::computeDriverHash( "NVIDIA", "RTX 3070", "4.6.0 NVIDIA 561.00" ) );
+    SW_EXPECT_FALSE( driver == RHIProgramBinaryTable::computeDriverHash( "NVIDIA", "RTX 4070", "4.6.0 NVIDIA 560.00" ) );
+
+    RHICompiledShaderStage vertex;
+    vertex._bytecode   = { 1u, 2u, 3u, 4u };
+    vertex._entryPoint = "VSMain";
+    const RHICompiledShaderStage empty{};
+    const uint64                 key = RHIProgramBinaryTable::computeProgramKey( driver, { &vertex, &empty } );
+    SW_EXPECT_EQUAL( key, RHIProgramBinaryTable::computeProgramKey( driver, { &vertex, &empty } ) );
+    SW_EXPECT_FALSE( key == RHIProgramBinaryTable::computeProgramKey( driver + 1u, { &vertex, &empty } ) );
+    SW_EXPECT_FALSE( key == RHIProgramBinaryTable::computeProgramKey( driver, { &empty, &vertex } ) );
+
+    RHICompiledShaderStage changed = vertex;
+    changed._bytecode[3]           = 5u;
+    SW_EXPECT_FALSE( key == RHIProgramBinaryTable::computeProgramKey( driver, { &changed, &empty } ) );
+    changed             = vertex;
+    changed._entryPoint = "VSShadow";
+    SW_EXPECT_FALSE( key == RHIProgramBinaryTable::computeProgramKey( driver, { &changed, &empty } ) );
+}
+
+/**
+ * @brief [RHIProgramBinaryTableTest] 저장한 표는 같은 드라이버에서 그대로 읽히고, 손상 · 잘림 · 다른 판은 거절, 다른 드라이버는 빈 표다
+ */
+SW_TEST_CASE( RHIProgramBinaryTableTest, FileRoundTripAndRejection )
+{
+    RHIProgramBinaryTable table;
+    table.store( 7u, 0x87u, vector<uint8>{ 1u, 2u, 3u } );
+    table.store( 9u, 0x88u, vector<uint8>{ 4u } );
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( table.serialize( 100u, bytes ) );
+
+    RHIProgramBinaryTable loaded;
+    SW_REQUIRE_TRUE( loaded.load( bytes, 100u ).has_value() );
+    uint32        binaryFormat{ 0 };
+    vector<uint8> binary;
+    SW_REQUIRE_TRUE( loaded.tryFind( 7u, binaryFormat, binary ) );
+    SW_EXPECT_EQUAL( 0x87u, binaryFormat );
+    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( binary.size() ) );
+    SW_EXPECT_EQUAL( 4u, static_cast<uint32>( loaded.getByteCount() ) );
+    vector<uint8> again;
+    SW_REQUIRE_TRUE( loaded.serialize( 100u, again ) );
+    SW_EXPECT_TRUE( again == bytes ); // 같은 내용은 같은 바이트다 — 다시 쓰지 않는 판정이 이것에 기댄다
+
+    SW_EXPECT_TRUE( loaded.load( bytes, 101u ).has_value() ); // 다른 드라이버
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( loaded.getByteCount() ) );
+
+    vector<uint8> damaged = bytes;
+    damaged.back() = static_cast<uint8>( damaged.back() ^ 0xFFu );
+    SW_EXPECT_FALSE( loaded.load( damaged, 100u ).has_value() );
+    vector<uint8> truncated = bytes;
+    truncated.pop_back();
+    SW_EXPECT_FALSE( loaded.load( truncated, 100u ).has_value() );
+    vector<uint8> newerVersion = bytes;
+    ++newerVersion[sizeof( uint32 )]; // 머리의 판 칸
+    SW_EXPECT_FALSE( loaded.load( newerVersion, 100u ).has_value() );
+    SW_EXPECT_FALSE( loaded.load( vector<uint8>{ 1u, 2u }, 100u ).has_value() );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( loaded.getByteCount() ) );
+    SW_EXPECT_TRUE( loaded.load( vector<uint8>{}, 100u ).has_value() ); // 파일이 아직 없다
+}
+
+/**
+ * @brief [RHIProgramBinaryTableTest] 거절한 항목은 지우고 새 바이너리로 바꾸며, 상한을 넘으면 통째로 비운다
+ */
+SW_TEST_CASE( RHIProgramBinaryTableTest, ReplacesRemovesAndStaysWithinTheLimit )
+{
+    RHIProgramBinaryTable table{ 8u };
+    table.store( 1u, 1u, vector<uint8>( 4u, uint8{ 1 } ) );
+    table.store( 1u, 2u, vector<uint8>( 6u, uint8{ 2 } ) );
+    SW_EXPECT_EQUAL( 6u, static_cast<uint32>( table.getByteCount() ) );
+    table.remove( 1u );
+    uint32        binaryFormat{ 0 };
+    vector<uint8> binary;
+    SW_EXPECT_FALSE( table.tryFind( 1u, binaryFormat, binary ) );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( table.getByteCount() ) );
+
+    table.store( 2u, 1u, vector<uint8>( 5u, uint8{ 1 } ) );
+    table.store( 3u, 1u, vector<uint8>( 5u, uint8{ 1 } ) ); // 10 > 8 — 앞 항목을 비운다
+    SW_EXPECT_FALSE( table.tryFind( 2u, binaryFormat, binary ) );
+    SW_EXPECT_TRUE( table.tryFind( 3u, binaryFormat, binary ) );
+    table.store( 4u, 1u, vector<uint8>( 9u, uint8{ 1 } ) ); // 상한보다 큰 한 장은 넣지 않는다
+    SW_EXPECT_FALSE( table.tryFind( 4u, binaryFormat, binary ) );
+    SW_EXPECT_TRUE( table.tryFind( 3u, binaryFormat, binary ) );
 }
 
 /** @brief [RHIAvailabilityTest] 다른 백엔드: 지금 것이 아니고 이 플랫폼에서 되는 것이다. Windows 는 DX12 ↔ DX11, Linux 는 Vulkan ↔ OpenGL 이다 */
