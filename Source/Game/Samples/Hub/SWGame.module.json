@@ -71,6 +71,9 @@
             "_name": "Game_BossRaid"
         },
         {
+            "_name": "Game_BeastHunt"
+        },
+        {
             "_name": "Game_KartRacing"
         },
         {

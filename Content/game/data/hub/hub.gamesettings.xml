@@ -104,6 +104,8 @@
   <inputMap path="guid:30db7f5e06da4313bc9649323618f5ea"/>
   <!-- 잿불 성채 레이드 미니게임(minigames/ember_keep)의 준비 확인 · 스킬 · 직업 · 소환 · 전투 물품 — 꺼진 레이어 BossRaid(미니게임이 켠다). 걷기는 공통. -->
   <inputMap path="guid:b83e5f17c2a94d0e9f6a4c1d7e25b098"/>
+  <!-- 대형 괴물 수렵 미니게임(minigames/beast_hunt)의 준비 · 공격 · 올라타기 · 함정 · 갈무리 — 꺼진 레이어 BeastHunt(미니게임이 켠다). 걷기는 공통. -->
+  <inputMap path="guid:ebd6d4d50de4460abee8c7b8c9b95440"/>
   <!-- 등불 길 미니게임(minigames/classic_jrpg)의 공격 · 주문 · 방어 · 도망 · 쉬기 — 꺼진 레이어 JRPG(미니게임이 켠다). -->
   <inputMap path="guid:ba657f7694adfc4d129184809dde6004"/>
   <!-- 풀밭 수집 미니게임(minigames/monster_collector)의 기술 · 볼 · 교체 · 도망 · 쉬기 — 꺼진 레이어 MonsterCollector(미니게임이 켠다). -->
