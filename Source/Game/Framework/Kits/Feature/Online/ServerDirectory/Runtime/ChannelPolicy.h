@@ -114,6 +114,9 @@ namespace sw
         uint8 _bOpen{ SW_TRUE };
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bPlayerKill{ SW_FALSE };
+
+        /** @brief 이 채널로 옮길 수 있는지(열려 있고 지금 채널이 아니다). 가득 찬 채널은 대기열에 서므로 막지 않습니다. */
+        bool canEnterFrom( uint32 currentNumber ) const { return _bOpen == SW_TRUE && _number != currentNumber; }
     };
 
     /** @brief `EnterChannel` 의 요청입니다. */

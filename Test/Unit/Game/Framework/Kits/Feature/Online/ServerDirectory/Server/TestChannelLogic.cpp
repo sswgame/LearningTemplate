@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ILiveEventQuery.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IStaffDirectory.h"
+#include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryClient.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Server/ChannelLogic.h"
 #include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
@@ -65,6 +66,36 @@ namespace
         sw::AccountID _staffID;
     };
 } // namespace
+
+/** @brief [ChannelLogicTest] 채널 화면이 읽는 클라이언트 상태는 목록 · 이동 응답마다 판이 오르고, 닫힌 채널과 지금 채널은 고를 수 없다 */
+SW_TEST_CASE( ChannelLogicTest, ClientChannelStateForScreen )
+{
+    sw::ServerDirectoryClient client;
+    sw::ChannelListReply      list;
+    for ( uint32 number = 1; number <= 3; ++number )
+    {
+        sw::ChannelEntry entry;
+        entry._number = number;
+        entry._bOpen  = number == 3 ? SW_FALSE : SW_TRUE;
+        list._listChannel.push_back( entry );
+    }
+    list._currentNumber = 1;
+
+    const uint64 before = client.getChannelRevision();
+    client.onCallSucceeded( sw::ServerDirectoryMethod::ListChannels{}, sw::OnlineNoBody{}, list );
+    SW_EXPECT_TRUE( client.getChannelRevision() > before );
+    SW_EXPECT_FALSE( client.getChannelList()._listChannel[0].canEnterFrom( client.getChannelNumber() ) );
+    SW_EXPECT_TRUE( client.getChannelList()._listChannel[1].canEnterFrom( client.getChannelNumber() ) );
+    SW_EXPECT_FALSE( client.getChannelList()._listChannel[2].canEnterFrom( client.getChannelNumber() ) );
+
+    sw::ChannelReply moved;
+    moved._number        = 2;
+    moved._channelResult = sw::ChannelResult::Ok;
+    const uint64 listed  = client.getChannelRevision();
+    client.onCallSucceeded( sw::ServerDirectoryMethod::EnterChannel{}, sw::ChannelRequest{}, moved );
+    SW_EXPECT_TRUE( client.getChannelRevision() > listed );
+    SW_EXPECT_EQUAL( uint32{ 2 }, client.getChannelNumber() );
+}
 
 /** @brief [ChannelLogicTest] 가득 찬 채널은 대기열에 서고, 자리가 나면 먼저 선 사람이 앉는다. 대기열 상한을 넘으면 거절한다 */
 SW_TEST_CASE( ChannelLogicTest, FullChannelQueuesInOrder )
