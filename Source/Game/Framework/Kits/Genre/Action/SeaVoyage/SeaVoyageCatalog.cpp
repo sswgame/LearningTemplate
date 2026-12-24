@@ -12,6 +12,7 @@ namespace sw
         : _ships{}
         , _sites{}
         , _islands{}
+        , _upgrades{}
     {
     }
 
@@ -22,6 +23,7 @@ namespace sw
             Element::of<&SeaVoyageCatalog::_ships>( "Ship" ),
             Element::of<&SeaVoyageCatalog::_sites>( "Site" ),
             Element::of<&SeaVoyageCatalog::_islands>( "Island" ),
+            Element::of<&SeaVoyageCatalog::_upgrades>( "Upgrade" ),
         };
         return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement ); // 틀린 항목이 하나라도 있으면 로드 실패다
     }

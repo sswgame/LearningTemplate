@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  항해 갑판. 갑판을 걷고(W), 닻을 내리고, 낚싯줄을 던져 입질에 챈 뒤, 시작 자리의 난파선에 잠수해 보물을 건진다. 폭풍을 걸면 파도 진폭이 커진다.
+  항해 갑판. 갑판을 걷고(W) 두 발이 갑판에 닿는지 보고(발 IK), 닻을 내리고, 낚싯줄을 던져 입질에 챈 뒤, 시작 자리의 난파선에 잠수해 보물을 건진다. 폭풍을 걸면 파도 진폭이 커진다.
   실행: App -scenario=dev/automation/sea_voyage/deck.scenario.xml -unattended
 -->
 <Scenario name="game.sea_voyage.deck" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -11,6 +11,7 @@
 	<WaitUntil watch="SeaVoyage.DeckForward" atLeast="1.5" timeoutFrames="240"/>
 	<Release slot="Key.W"/>
 	<Expect watch="SeaVoyage.Depth" atMost="10"/>
+	<WaitUntil watch="SeaVoyage.GroundedFeet" atLeast="2" timeoutFrames="240"/>
 	<Action name="SeaVoyage.Anchor"/>
 	<WaitUntil watch="Boat.ForwardSpeed" target="PlayerShip" near="0" tolerance="0.7" timeoutFrames="600"/>
 	<Action name="SeaVoyage.Fish"/>

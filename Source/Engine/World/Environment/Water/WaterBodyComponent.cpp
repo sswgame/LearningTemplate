@@ -54,6 +54,8 @@ namespace sw
                 hashed_string _deepColor{ "_deepColor" };
                 hashed_string _skyColor{ "_skyColor" };
                 hashed_string _waveParams{ "_waveParams" };
+                hashed_string _arrShore[WaterBodyComponent::kMaxShoreCircleCount]{ hashed_string( "_shore0" ), hashed_string( "_shore1" ),
+                                                                                   hashed_string( "_shore2" ), hashed_string( "_shore3" ) };
             };
 
             static const MaterialNames& getMaterialNames()
@@ -207,6 +209,7 @@ namespace sw
         , _waveAmplitudeScale{ 1.0f }
         , _boundsWaveScale{ 1.0f }
         , _surfaceBoundsRadius{ 0.0f }
+        , _arrShoreCircle{}
         , _spatialEntry{}
         , _bOriginDirty{ false }
         , _bBuiltOnTerrain{ SW_FALSE }
@@ -319,6 +322,13 @@ namespace sw
     {
         _surfaceOrigin += delta;
         _drawCenter += delta;
+        for ( uint32 index = 0; index < _shoreCircleCount; ++index )
+        {
+            _arrShoreCircle[index]._x += delta._x;
+            _arrShoreCircle[index]._y += delta._z; // y 칸이 월드 z 다
+        }
+        if ( _shoreCircleCount > 0 )
+            writeMaterialValues();
         if ( _batch != nullptr )
             _batch->setWorld( 0, float4x4::makeTranslation( _drawCenter ) );
         if ( getWorldPosition() == _surfaceOrigin )
@@ -370,6 +380,21 @@ namespace sw
         _flowSpeed     = speed;
         _flowDirection = Radians::fromRadians( direction );
         writeMaterialValues(); // 틱이 멈춘 동안(일시 정지 · 에디터)에도 화면이 질의(부력)와 같은 흐름을 그린다
+    }
+
+    void WaterBodyComponent::setShoreCircle( const vector<float4>& listCircle )
+    {
+        if ( listCircle.size() > kMaxShoreCircleCount )
+        {
+            SW_LOG_ERROR( "[Water] '%#' 는 물가 원을 %# 개까지 그립니다(%# 개를 받음)", getOwnerName().c_str(), kMaxShoreCircleCount,
+                          static_cast<uint32>( listCircle.size() ) );
+        }
+        _shoreCircleCount = static_cast<uint32>( MathUtil::min( listCircle.size(), static_cast<size_t>( kMaxShoreCircleCount ) ) );
+        for ( uint32 index = 0; index < kMaxShoreCircleCount; ++index )
+        {
+            _arrShoreCircle[index] = index < _shoreCircleCount ? listCircle[index] : float4{};
+        }
+        writeMaterialValues();
     }
 
     void WaterBodyComponent::setRiverPath( const vector<float3>& listPoint, float32 width )
@@ -461,6 +486,10 @@ namespace sw
         const float3  lakeVelocity = bRiver ? float3{} : computeLakeFlowVelocity();
         const float32 riverSpeed   = bRiver ? _flowSpeed : 0.0f;
         _material.setVector( names._waveParams, float4{ PhysicsSubsystem::getConfiguredGravityMagnitude(), riverSpeed, lakeVelocity._x, lakeVelocity._z } );
+        for ( uint32 index = 0; index < kMaxShoreCircleCount; ++index )
+        {
+            _material.setVector( names._arrShore[index], _arrShoreCircle[index] );
+        }
     }
 
     void WaterBodyComponent::queueRebuild( const GameObjectManager& manager )

@@ -7,9 +7,11 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
 #include "Engine/World/Environment/Water/WaterBodyComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -31,16 +33,14 @@ namespace sw
     /**
      * @class SeaVoyageViewComponent
      * @brief 항해 한 판의 클라이언트 쪽입니다. 갑판 위의 것은 배의 기준 틀에 얹어 보이고, 카메라는 배를 따라가며 잠수하면 물 아래로 내려갑니다.
-     * @details 다른 파일이 이름을 부르지 않아 헤더 없이 이 .cpp 에 둔다. 사람은 상자 모습이라 발 IK 가 없다.
+     * @details 다른 파일이 이름을 부르지 않아 헤더 없이 이 .cpp 에 둔다. 사람은 배 틀에 얹은 스켈레탈 몸이라 발 디딤 IK(`PoseModifier` 의 `Feet`)가 흔들리는 갑판을 딛는다.
+     *          걷는 속도는 갑판 로컬 속도를 애니메이터에 넣는다 — 월드 속도(`MoveAnimationComponent`)면 배가 달릴 때 서 있는 사람이 뛴다.
      */
     REFLECT( Category = "SeaVoyage", DisplayName = "Sea Voyage View", Tooltip = "Client side of a sea voyage: sends input to the director, shows deck crew, cannon balls, wake, chart sites and the HUD, and carries the camera on the ship" )
     class SeaVoyageViewComponent : public GameModeViewComponent
     {
     private:
         static constexpr float32 kDeckHeight       = 0.35f; ///< 선체 원점에서 갑판까지(m)
-        static constexpr float32 kBodyWidth        = 0.35f;
-        static constexpr float32 kBodyHeight       = 0.9f;
-        static constexpr float32 kPlayerHeight     = 1.1f;
         static constexpr float32 kBallSize         = 0.3f;
         static constexpr float32 kBallArc          = 4.0f; ///< 포물선 꼭대기 높이(m)
         static constexpr float32 kFoamWidth        = 0.8f;
@@ -70,16 +70,19 @@ namespace sw
         explicit SeaVoyageViewComponent( GameObject& owner );
         ~SeaVoyageViewComponent() override;
 
+        FUNCTION( Watch = "SeaVoyage.GroundedFeet", Tooltip = "Feet of the player's deck body whose foot IK ray hits the deck" )
+        optional<int32> findGroundedFeet() const;
+
     protected:
         void destroyViews( GameObjectManager& manager ) override;
 
     private:
-        void updateView( GameObjectManager& manager, SeaVoyageGameModeComponent& director );
-        void submitInput( const GameModeInput& input, SeaVoyageGameModeComponent& director );
-        void showVoyage( GameObjectManager& manager, const SeaVoyageGameModeComponent& director );
-        void showPerson( GameObjectManager& manager, const SeaShipFrame& frame, const float2& deck, float32 height, const SRGBColor& color );
-        void updateCamera( GameObjectManager& manager, const SeaVoyageGameModeComponent& director );
-        void updateHUD( const SeaVoyageGameModeComponent& director );
+        void        updateView( GameObjectManager& manager, SeaVoyageGameModeComponent& director );
+        void        submitInput( const GameModeInput& input, SeaVoyageGameModeComponent& director );
+        void        showVoyage( GameObjectManager& manager, const SeaVoyageGameModeComponent& director );
+        GameObject* showPerson( GameObjectManager& manager, PrefabViewBatch& views, const AssetRef<PrefabAsset>& prefab, const SeaShipFrame& frame, const SeaFighter& fighter );
+        void        updateCamera( GameObjectManager& manager, const SeaVoyageGameModeComponent& director );
+        void        updateHUD( const SeaVoyageGameModeComponent& director );
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Walk Action", Tooltip = "InputMap 2D action that walks on the deck" )
@@ -100,16 +103,18 @@ namespace sw
         hashed_string _fishAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Trim Action", Tooltip = "InputMap 2D action: y lets the sail boom out or hauls it in" )
         hashed_string _trimAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Upgrade Action", Tooltip = "InputMap action that buys the next ship upgrade in a harbour" )
+        hashed_string _upgradeAction{};
         PROPERTY( Required, Category = "Scene", DisplayName = "Camera", Tooltip = "Camera object carried by the ship" )
         GameObjectHandle _camera{};
-        PROPERTY( Required, Category = "View", DisplayName = "Box Prefab", Tooltip = "Unit cube used for people, balls, foam and markers" )
+        PROPERTY( Required, Category = "View", DisplayName = "Box Prefab", Tooltip = "Unit cube used for balls, foam and markers" )
         AssetRef<PrefabAsset> _boxPrefab;
-        PROPERTY( Required, Category = "View", DisplayName = "Player Color" )
-        SRGBColor _playerColor{};
-        PROPERTY( Required, Category = "View", DisplayName = "Crew Color" )
-        SRGBColor _crewColor{};
-        PROPERTY( Required, Category = "View", DisplayName = "Enemy Color" )
-        SRGBColor _enemyColor{};
+        PROPERTY( Required, Category = "View", DisplayName = "Player Body", Tooltip = "Skeletal character with foot IK shown for the player" )
+        AssetRef<PrefabAsset> _playerBody;
+        PROPERTY( Required, Category = "View", DisplayName = "Crew Body" )
+        AssetRef<PrefabAsset> _crewBody;
+        PROPERTY( Required, Category = "View", DisplayName = "Enemy Body" )
+        AssetRef<PrefabAsset> _enemyBody;
         PROPERTY( Required, Category = "View", DisplayName = "Ball Color" )
         SRGBColor _ballColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Foam Color" )
@@ -124,12 +129,23 @@ namespace sw
         PROPERTY( Transient )
         PrefabViewBatch _boxViews;
         PROPERTY( Transient )
+        PrefabViewBatch _playerViews;
+        PROPERTY( Transient )
+        PrefabViewBatch _crewViews;
+        PROPERTY( Transient )
+        PrefabViewBatch _enemyViews;
+        PROPERTY( Transient )
+        GameObjectHandle _playerObject{}; ///< 지금 보이는 플레이어 몸(발 IK 감시 값)
+        PROPERTY( Transient )
         unique_ptr<RunHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
     };
 
     SeaVoyageViewComponent::SeaVoyageViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&SeaVoyageViewComponent::updateView, &SeaVoyageViewComponent::submitInput>() )
         , _boxViews{}
+        , _playerViews{}
+        , _crewViews{}
+        , _enemyViews{}
         , _hudViewModel{}
     {
     }
@@ -138,8 +154,21 @@ namespace sw
 
     void SeaVoyageViewComponent::destroyViews( GameObjectManager& manager )
     {
-        _boxViews.destroyAll( manager );
+        for ( PrefabViewBatch* pViews : { &_boxViews, &_playerViews, &_crewViews, &_enemyViews } )
+        {
+            pViews->destroyAll( manager );
+        }
         _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
+    }
+
+    optional<int32> SeaVoyageViewComponent::findGroundedFeet() const
+    {
+        const GameObjectManager* const     pManager  = getOwner().getManager();
+        const GameObject* const            pObject   = pManager != nullptr ? pManager->resolveGameObject( _playerObject ) : nullptr;
+        const PoseModifierComponent* const pModifier = pObject != nullptr ? pObject->getComponent<PoseModifierComponent>() : nullptr;
+        float32                            hits      = 0.0f;
+        const bool                         bRead     = pModifier != nullptr && pModifier->getNodeOutputValue( hashed_string( "Feet" ), hashed_string( "ground_hits" ), hits );
+        return bRead ? optional<int32>{ static_cast<int32>( hits ) } : nullopt;
     }
 
     void SeaVoyageViewComponent::updateView( GameObjectManager& manager, SeaVoyageGameModeComponent& director )
@@ -147,7 +176,7 @@ namespace sw
         if ( director.hasVoyage() == false )
             return;
         dispatchInput( manager, director );
-        drawFrame( std::tie( _boxViews ), manager, &SeaVoyageViewComponent::showVoyage, manager, director );
+        drawFrame( std::tie( _boxViews, _playerViews, _crewViews, _enemyViews ), manager, &SeaVoyageViewComponent::showVoyage, manager, director );
         updateCamera( manager, director );
         updateHUD( director );
     }
@@ -170,12 +199,20 @@ namespace sw
             director.requestDive();
         if ( input.wasActionTriggered( _fishAction ) )
             director.requestFish();
+        if ( input.wasActionTriggered( _upgradeAction ) )
+            director.requestUpgrade();
     }
 
-    void SeaVoyageViewComponent::showPerson( GameObjectManager& manager, const SeaShipFrame& frame, const float2& deck, float32 height, const SRGBColor& color )
+    GameObject* SeaVoyageViewComponent::showPerson( GameObjectManager& manager, PrefabViewBatch& views, const AssetRef<PrefabAsset>& prefab, const SeaShipFrame& frame, const SeaFighter& fighter )
     {
-        const float32 yaw = OrientationUtil::computeYaw( frame._forward );
-        (void)_boxViews.show( manager, _boxPrefab, AbsolutePosition{ frame.toWorld( deck, kDeckHeight + height * 0.5f ) }, float3{ kBodyWidth, height, kBodyWidth }, yaw, color );
+        // 몸은 요만 돌려 세운다 — 기울어진 갑판은 발 디딤 IK 가 맞춘다.
+        const float3      facing  = frame._right * fighter._facing._x + frame._forward * fighter._facing._y;
+        GameObject* const pObject = views.showBody( manager, prefab, AbsolutePosition{ frame.toWorld( fighter._deck, kDeckHeight ) }, OrientationUtil::computeYaw( facing ) );
+        if ( pObject == nullptr )
+            return nullptr;
+        if ( SkeletalAnimatorComponent* const pAnimator = pObject->getComponent<SkeletalAnimatorComponent>() )
+            (void)pAnimator->getParameters().setNumberByName( hashed_string( "Speed" ), MathUtil::sqrt( fighter._velocity._x * fighter._velocity._x + fighter._velocity._y * fighter._velocity._y ) );
+        return pObject;
     }
 
     void SeaVoyageViewComponent::showVoyage( GameObjectManager& manager, const SeaVoyageGameModeComponent& director )
@@ -192,7 +229,7 @@ namespace sw
             {
                 for ( const SeaFighter& crew : state._listCrew )
                 {
-                    showPerson( manager, *frame, crew._deck, kBodyHeight, bOwn ? _crewColor : _enemyColor );
+                    (void)showPerson( manager, bOwn ? _crewViews : _enemyViews, bOwn ? _crewBody : _enemyBody, *frame, crew );
                 }
             }
             for ( const SeaWakePoint& point : state._listWake )
@@ -210,13 +247,15 @@ namespace sw
             }
         }
         const optional<SeaShipFrame> deckFrame = director.findShipFrame( manager, sim.getPlayerDeck() );
+        _playerObject                          = GameObjectHandle{};
         if ( deckFrame.has_value() && sim.isDiving() == false )
         {
-            showPerson( manager, *deckFrame, sim.getPlayer()._deck, kPlayerHeight, _playerColor );
+            if ( GameObject* const pPlayer = showPerson( manager, _playerViews, _playerBody, *deckFrame, sim.getPlayer() ) )
+                _playerObject = pPlayer->getHandle();
             for ( const SeaFighter& boarder : sim.getBoarders() )
             {
                 if ( sim.isBoarding() )
-                    showPerson( manager, *deckFrame, boarder._deck, kBodyHeight, sim.isRaided() ? _enemyColor : _crewColor );
+                    (void)showPerson( manager, sim.isRaided() ? _enemyViews : _crewViews, sim.isRaided() ? _enemyBody : _crewBody, *deckFrame, boarder );
             }
         }
         for ( const SeaBall& ball : sim.getBalls() )
@@ -317,6 +356,9 @@ namespace sw
                 line.append( "  BITE!" );
             if ( sim.isAground( SeaVoyageSim::kPlayerShip ) )
                 line.append( "  AGROUND" );
+            const SeaUpgradeDef* const pUpgrade = sim.findNextUpgrade();
+            if ( sim.isInPort() && pUpgrade != nullptr )
+                line.append( "  UPGRADE " ).append( pUpgrade->_name.c_str() ).append( ' ' ).append( pUpgrade->_cost ).append( 'G' );
         }
         hud.setLines( status.toString(), chart.toString(), line.toString() );
     }

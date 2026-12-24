@@ -21,6 +21,7 @@
 namespace sw
 {
     class GameObjectManager;
+    struct SeaVoyageSnapshot;
 
     /** @brief 배의 월드 기준 틀입니다(갑판 위의 것을 흔들리는 배에 얹는다). */
     struct SeaShipFrame
@@ -60,6 +61,7 @@ namespace sw
         void requestDock() { _orders._bDock = SW_TRUE; }
         void requestDive() { _orders._bDive = SW_TRUE; }
         void requestFish() { _orders._bFish = SW_TRUE; }
+        void requestUpgrade() { _orders._bUpgrade = SW_TRUE; }
         void toggleAnchor() { _bAnchorToggled = SW_TRUE; }
         /** @brief 돛 활대를 @p delta 만큼 더 풉니다(0..1 안). */
         void adjustSailTrim( float32 delta );
@@ -85,6 +87,12 @@ namespace sw
         optional<int32> findBoarding() const;
         FUNCTION( Watch = "SeaVoyage.Gold", Tooltip = "Gold salvaged from wrecks" )
         optional<int32> findGold() const;
+        FUNCTION( Watch = "SeaVoyage.InPort", Tooltip = "1 while the player ship is inside a harbour" )
+        optional<int32> findInPort() const;
+        FUNCTION( Watch = "SeaVoyage.Docks", Tooltip = "Times the ship was repaired in a harbour" )
+        optional<int32> findDockCount() const;
+        FUNCTION( Watch = "SeaVoyage.Upgrades", Tooltip = "Ship upgrades bought in harbours" )
+        optional<int32> findUpgradeCount() const;
         FUNCTION( Watch = "SeaVoyage.Fish", Tooltip = "Fish caught from the deck" )
         optional<int32> findFishCount() const;
         FUNCTION( Watch = "SeaVoyage.Biting", Tooltip = "1 while a fish is on the hook and can be pulled" )
@@ -98,12 +106,21 @@ namespace sw
         [[nodiscard]] bool startGame() override;
         void               updateMatch( GameSeconds frameTime ) override;
         void               serializeGameState( StateIO& io ) override;
+        /**
+         * @brief 규칙을 돌리는 대신 호스트가 보낸 상태를 덮습니다(클라이언트). 배 두 척을 그 자세로 옮기고 침수를 폰툰에 싣고, 판이 끝났으면 결과를 냅니다.
+         * @return 칸 수가 이 판과 맞지 않으면 false 입니다.
+         */
+        [[nodiscard]] bool applyHostSnapshot( const SeaVoyageSnapshot& snapshot, GameSeconds frameTime );
 
     private:
         /** @brief 두 배의 자세를 규칙에 넣습니다. 배가 없으면 false 입니다. */
         [[nodiscard]] bool readShips( const GameObjectManager& manager );
         /** @brief 규칙의 조타 · 침수를 물리 배에 돌려줍니다. */
         void writeShips( GameObjectManager& manager );
+        /** @brief 선체 칸의 물을 폰툰에 싣습니다. */
+        void writeFlood( GameObjectManager& manager ) const;
+        /** @brief 승패가 났으면 판을 끝냅니다. */
+        void finishIfDecided();
 
     private:
         PROPERTY( Required, Category = "Ships", DisplayName = "Player Ship", Tooltip = "Object with BoatComponent and BuoyancyComponent the player sails" )

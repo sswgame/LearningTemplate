@@ -117,6 +117,8 @@ namespace sw
         static constexpr uint32 kOceanInnerHalfCells = 32;
         /** @brief 바다 LOD 단 수의 상한입니다(반 변 = 32 × 셀 × 128). */
         static constexpr uint32 kOceanMaxLevelCount = 8;
+        /** @brief 물가 원의 상한입니다(머티리얼 칸 `_shore0` ~ `_shore3`). */
+        static constexpr uint32 kMaxShoreCircleCount = 4;
 
         explicit WaterBodyComponent( GameObject& owner );
         ~WaterBodyComponent() override;
@@ -217,6 +219,14 @@ namespace sw
         /** @brief 흐름을 정하고 머티리얼에 바로 싣습니다. @p direction 은 호수만 읽습니다(라디안, +x 에서 +z 쪽으로). */
         void setFlow( float32 speed, float32 direction );
         void setRiverPath( const vector<float3>& listPoint, float32 width );
+        /**
+         * @brief 지형 없이 놓인 물가(섬 · 암초)를 원으로 알립니다. 항목은 (월드 x, 월드 z, 반지름, 물가에서 1 m 멀어질 때의 깊이)이고 `kMaxShoreCircleCount` 를 넘는 항목은 오류를 남기고 버립니다.
+         * @details 그리기만 바꾼다(얕은 색 · 물가 거품). 깊이는 원 밖 거리 × 기울기와 정점에 구운 지형 깊이 중 작은 값이다. 저장하지 않는 값이라 쓰는 쪽이 판을 열 때마다 넣는다.
+         */
+        void setShoreCircle( const vector<float4>& listCircle );
+        /** @brief 물가 원을 모두 지웁니다. 시나리오가 원이 그림에 닿는지 견줄 때 씁니다. */
+        FUNCTION( DevCommand = "water.clearShore", Tooltip = "Remove the shore circles of the target's water body" )
+        void clearShoreCircle() { setShoreCircle( {} ); }
         /**
          * @brief 강 경로를 다른 곳(스플라인 어댑터, GameFramework `SplineRiverPathComponent`)이 정한 값으로 덮고 수면을 다시 만듭니다.
          * @details 경로의 정본이 그 어댑터 하나가 되도록 `_bRiverPathDriven` 을 켠다 — 직렬화된 점 목록 `_listRiverPoint` 는 인스펙터가 막고 어댑터가 읽을 때마다 덮는다.
@@ -339,7 +349,10 @@ namespace sw
         PROPERTY( Transient )
         float32 _boundsWaveScale; ///< 지금 바운드가 든 진폭 배율. 배율이 바뀌면 틱이 바운드를 고친다
         PROPERTY( Transient )
-        float32 _surfaceBoundsRadius; ///< 파도를 뺀 수면 바운드 반지름(메시를 만들 때)
+        float32 _surfaceBoundsRadius;                  ///< 파도를 뺀 수면 바운드 반지름(메시를 만들 때)
+        float4  _arrShoreCircle[kMaxShoreCircleCount]; ///< 물가 원(x, z, 반지름, 기울기). 반지름 0 은 빈 칸(`setShoreCircle`)
+        PROPERTY( Transient, ReadOnly, Watch = "Water.ShoreCircleCount", Tooltip = "Shore circles the target's water body draws foam around" )
+        uint32 _shoreCircleCount{ 0 };
         PROPERTY( Transient )
         SlotHandle _spatialEntry; ///< 위치 질의 색인 항목(`findWaterAt` · `findUnderwaterFog`, 등록 ~ 해제)
         PROPERTY( Transient )

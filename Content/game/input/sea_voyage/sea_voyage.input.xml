@@ -27,6 +27,10 @@
 		<bind source="Key" code="E"/>
 		<bind source="Gamepad" code="A"/>
 	</action>
+	<action name="SeaVoyage.Upgrade" layer="SeaVoyage" trigger="Pressed">
+		<bind source="Key" code="B"/>
+		<bind source="Gamepad" code="DPadUp"/>
+	</action>
 	<action name="SeaVoyage.Dive" layer="SeaVoyage" trigger="Pressed">
 		<bind source="Key" code="Q"/>
 		<bind source="Gamepad" code="B"/>

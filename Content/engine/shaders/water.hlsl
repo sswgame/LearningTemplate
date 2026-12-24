@@ -72,6 +72,10 @@ SW_MATERIAL_BEGIN
     float4 _deepColor;
     float4 _skyColor;
     float4 _waveParams; // x = 파도 분산의 중력(m/s²) — 컴포넌트가 설정된 물리 중력을 싣는다, y = 강의 흐름 속력(m/s), zw = 호수의 흐름 속도(x · z, m/s)
+    float4 _shore0;     // 물가 원: x = 월드 x, y = 월드 z, z = 반지름(0 이면 빈 칸), w = 원에서 1 m 멀어질 때의 깊이
+    float4 _shore1;
+    float4 _shore2;
+    float4 _shore3;
 }
 SW_MATERIAL_END
 
@@ -87,7 +91,7 @@ SW_MATERIAL_END
 struct MaterialVaryings
 {
     float4 _waterColor : TEXCOORD8; // rgb = 깊이로 섞은 물 색, a = 불투명도
-    float3 _toView : TEXCOORD9;     // 표면에서 카메라 쪽(정규화 전)
+    float4 _toView : TEXCOORD9;     // xyz = 표면에서 카메라 쪽(정규화 전), w = 물가 원의 거품 양(0..1 로 자르기 전 — 거리에 선형이라 보간이 맞다)
     float4 _shading : TEXCOORD10;   // x = 거품, y = 파도 시간, z = 잔물결 세기, w = 깊이(m)
     float3 _skyColor : TEXCOORD11;
     float4 _flow : TEXCOORD12;       // xy = 한 주기에 흐르는 거리(m), z = 파도 시간 / 흐름 주기, w = 옆 가장자리 흩어짐(0..1)
@@ -113,6 +117,15 @@ float3 computeWorldPositionOffset( VertexContext context )
     return Gerstner::computeDisplacement( context._worldPosition.xz, context._material._waterParams.x, context._material._waveParams.x, loadWaves( context._material ) );
 }
 
+// 물가 원이 없는 자리의 깊이(m). 어떤 거품 폭 · 깊은 색 깊이보다 크다.
+static const float kNoShoreDepth = 10000.0f;
+
+/** @brief 원 @p circle 이 만드는 @p position 의 깊이(m). 원 안은 음수이고 빈 칸은 `kNoShoreDepth` 다. */
+float computeShoreDepth( float2 position, float4 circle )
+{
+    return circle.z > 0.0f ? ( length( position - circle.xy ) - circle.z ) * circle.w : kNoShoreDepth;
+}
+
 MaterialVaryings computeMaterialVaryings( VertexContext context )
 {
     const MaterialData  material = context._material;
@@ -126,11 +139,15 @@ MaterialVaryings computeMaterialVaryings( VertexContext context )
     Gerstner::computeTangents( context._worldPosition.xz, time, material._waveParams.x, waves, tangentX, tangentZ );
     varyings._waveNormal = Gerstner::computeNormalFromTangents( tangentX, tangentZ );
 
-    const float depth       = max( context._input._color.a, 0.0f );
-    const float depthFactor = saturate( depth / max( material._waterParams.y, 1e-3f ) );
-    varyings._waterColor    = lerp( material._shallowColor, material._deepColor, depthFactor );
-    const float foamWidth   = material._waterParams.z;
-    const float shoreFoam   = ( foamWidth > 0.0f ) ? saturate( 1.0f - depth / foamWidth ) : 0.0f;
+    const float2 shorePosition = context._worldPosition.xz;
+    const float  shoreDepth    = min( min( computeShoreDepth( shorePosition, material._shore0 ), computeShoreDepth( shorePosition, material._shore1 ) ),
+                                      min( computeShoreDepth( shorePosition, material._shore2 ), computeShoreDepth( shorePosition, material._shore3 ) ) );
+    const float  depth         = max( min( context._input._color.a, shoreDepth ), 0.0f );
+    const float  depthFactor   = saturate( depth / max( material._waterParams.y, 1e-3f ) );
+    varyings._waterColor       = lerp( material._shallowColor, material._deepColor, depthFactor );
+    const float foamWidth      = material._waterParams.z;
+    // 지형 물가의 거품이다. 원의 물가는 아래 `shoreRamp` 가 픽셀에서 자른다.
+    const float shoreFoam = ( foamWidth > 0.0f ) ? saturate( 1.0f - max( context._input._color.a, 0.0f ) / foamWidth ) : 0.0f;
     // 물마루 거품: 수평 변위가 면을 모으는 곳(야코비안이 작다). 거품 폭이 0 인 물은 거품을 끈 저작이라 물마루 거품도 없다.
     const float crestFoam = ( foamWidth > 0.0f ) ? saturate( ( kCrestFoamStart - Gerstner::computeFolding( tangentX, tangentZ ) ) / ( kCrestFoamStart - kCrestFoamFull ) ) : 0.0f;
     // 급류 · 낙수(정점 색 b)도 거품을 끈 저작이면 거품이 없다. 잔물결은 거친 만큼 두 배까지 커진다.
@@ -148,7 +165,9 @@ MaterialVaryings computeMaterialVaryings( VertexContext context )
     const float2 ndc       = context._clipPosition.xy / max( context._clipPosition.w, 1e-5f );
     const float4 nearPoint = mul( float4( ndc, 0.0f, 1.0f ), g_InvViewProj );
     const float4 farPoint  = mul( float4( ndc, 1.0f, 1.0f ), g_InvViewProj );
-    varyings._toView       = nearPoint.xyz / nearPoint.w - farPoint.xyz / farPoint.w;
+    // 원의 물가 거품은 픽셀에서 자른다. 정점(2 m 간격)에서 자르면 1 m 안팎의 띠가 끊긴다.
+    const float shoreRamp = ( foamWidth > 0.0f ) ? 1.0f - shoreDepth / foamWidth : 0.0f;
+    varyings._toView      = float4( nearPoint.xyz / nearPoint.w - farPoint.xyz / farPoint.w, shoreRamp );
     return varyings;
 }
 
@@ -333,7 +352,7 @@ float4 traceSceneReflection( float3 origin, float3 direction, float3 toView, flo
 float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
 {
     const float3 normal = surface._normal;
-    const float3 toView = normalize( context._user._toView );
+    const float3 toView = normalize( context._user._toView.xyz );
 
     // 프레넬(슐릭, 물 F0) — 비스듬히 볼수록 하늘이 비친다. 거울면이라 환경 반사율이 곧 F(N·V)이고 다중 산란 배율은 1 이다.
     const float fresnel = ShadingMath::computeFresnelSchlick( kWaterF0, dot( normal, toView ) );
@@ -358,7 +377,7 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
 
     // 거품(물가 + 물마루) — 정점이 낸 거품 양을 흐르는 3 차원 노이즈로 끊는다. 양이 많은 곳은 다 덮고 적은 가장자리부터 조각난다
     // (언리얼 Water 의 거품 텍스처 마스크 · Godot 물 예제의 노이즈 텍스처 문턱과 같은 모양, 텍스처 대신 머티리얼 라이브러리 노이즈).
-    const float foamAmount = context._user._shading.x;
+    const float foamAmount = max( context._user._shading.x, saturate( context._user._toView.w ) );
     float       foam       = 0.0f;
     SW_BRANCH if ( foamAmount > 0.0f )
     {

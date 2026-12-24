@@ -14,9 +14,12 @@
 #include "Core/Time/Countdown.h"
 
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
 namespace sw
 {
+    struct SeaVoyageSnapshot;
+
     /** @brief 배의 자세입니다(수평면, x · z). */
     struct SeaPose
     {
@@ -29,6 +32,8 @@ namespace sw
     struct SeaFighter
     {
         float2  _deck{};
+        float2  _velocity{};           ///< 갑판 로컬 걷는 속도(m/s). 배가 달리는 속도는 들지 않아 애니메이션이 이 값을 쓴다
+        float2  _facing{ 0.0f, 1.0f }; ///< 갑판 로컬 바라보는 쪽
         float32 _health{ 0.0f };
     };
 
@@ -63,12 +68,13 @@ namespace sw
     /** @brief 이번 걸음의 플레이어 명령입니다. */
     struct SeaOrders
     {
-        float2 _move;        ///< 갑판 로컬 걷기(길이 1 이하)
-        uint8  _bAttack : 1; ///< 이번 걸음에 칼을 휘두른다
-        uint8  _bFire   : 1; ///< 겨눠지는 현측을 쏜다
-        uint8  _bDock   : 1; ///< 항구에 정박한다
-        uint8  _bDive   : 1; ///< 잠수하거나 올라온다
-        uint8  _bFish   : 1; ///< 낚싯줄을 던지거나 챈다
+        float2 _move;         ///< 갑판 로컬 걷기(길이 1 이하)
+        uint8  _bAttack  : 1; ///< 이번 걸음에 칼을 휘두른다
+        uint8  _bFire    : 1; ///< 겨눠지는 현측을 쏜다
+        uint8  _bDock    : 1; ///< 항구에 정박한다
+        uint8  _bDive    : 1; ///< 잠수하거나 올라온다
+        uint8  _bFish    : 1; ///< 낚싯줄을 던지거나 챈다
+        uint8  _bUpgrade : 1; ///< 항구에서 다음 강화를 산다
 
         SeaOrders()
             : _move{}
@@ -77,6 +83,7 @@ namespace sw
             , _bDock{ SW_FALSE }
             , _bDive{ SW_FALSE }
             , _bFish{ SW_FALSE }
+            , _bUpgrade{ SW_FALSE }
         {
         }
     };
@@ -95,8 +102,11 @@ namespace sw
         vector<SeaFighter>   _listCrew{};                   ///< 선원(쓰러지면 뺀다)
         SeaCrewTasks         _tasks{};
         vector<SeaWakePoint> _listWake{};
-        float32              _rudder{ 0.0f };   ///< 조타 AI 가 낸 키(-1..1)
-        float32              _throttle{ 0.0f }; ///< 조타 AI 가 낸 추력(-1..1)
+        float32              _rudder{ 0.0f };      ///< 조타 AI 가 낸 키(-1..1)
+        float32              _throttle{ 0.0f };    ///< 조타 AI 가 낸 추력(-1..1)
+        float32              _damageBonus{ 0.0f }; ///< 항구에서 산 함포 강화(포탄 피해에 더한다)
+        float32              _leakScale{ 1.0f };   ///< 항구에서 산 선체 강화(새는 속도의 배율)
+        int32                _crewBonus{ 0 };      ///< 항구에서 고용한 선원
 
         float32 computeFlood() const;
         float32 computeHull() const; ///< 남은 선체(1 = 온전)
@@ -133,7 +143,17 @@ namespace sw
         static constexpr int32 kNone = -1; ///< 겨누는 현 · 지점이 없다
 
         /** @brief 두 배와 해도를 놓습니다. 선원은 갑판에 고르게 선다. */
-        void initialize( const SeaShipDef& playerShip, const SeaShipDef& enemyShip, const vector<SeaSiteDef>& listSite, const vector<SeaIslandDef>& listIsland = {} );
+        void initialize( const SeaShipDef& playerShip, const SeaShipDef& enemyShip, const vector<SeaSiteDef>& listSite, const vector<SeaIslandDef>& listIsland = {},
+                         const vector<SeaUpgradeDef>& listUpgrade = {} );
+        /** @brief 지금 판의 상태를 와이어 형식으로 냅니다(호스트). */
+        void makeSnapshot( SeaVoyageSnapshot& outSnapshot ) const;
+        /**
+         * @brief 호스트가 보낸 상태를 덮어씁니다(클라이언트). 두 배의 정의 · 지점 · 섬 · 강화 목록은 양쪽 카탈로그가 같다고 봅니다.
+         * @return 칸 수나 강화 수가 이 판과 맞지 않으면 아무것도 바꾸지 않고 false 입니다.
+         */
+        [[nodiscard]] bool applySnapshot( const SeaVoyageSnapshot& snapshot );
+        /** @brief 규칙을 돌리지 않는 쪽(클라이언트)이 항적만 흘립니다. */
+        void stepWake( float32 deltaTime );
         /** @brief 그 자리의 수심(m)입니다. 섬 안은 0 입니다. */
         float32 computeDepth( const float2& position ) const;
         /** @brief 배 @p ship 이 흘수보다 얕은 곳에 얹혔습니다. */
@@ -161,12 +181,17 @@ namespace sw
         bool                        isDiving() const { return _bDiving == SW_TRUE; }
         float32                     getBreath() const { return _breath; }
         float32                     getDiveDepth() const { return _diveDepth; }
-        int32                       getGold() const { return _gold; }
-        int32                       getHitCount() const { return _hitCount; }
-        int32                       getDockCount() const { return _dockCount; }
-        bool                        isCharted( size_t site ) const { return site < _listCharted.size() && _listCharted[site] != 0; }
-        int32                       getChartedCount() const;
-        const vector<SeaSiteDef>&   getSites() const { return _listSite; }
+        int32                       getGold() const { return static_cast<int32>( _wallet.getBalance( Wallet::getDefaultCurrency() ) ); }
+        int32                       getUpgradeCount() const { return _upgradeCount; } ///< 산 강화 수(목록 순서대로 산다)
+        /** @brief 다음에 살 강화입니다. 다 샀으면 nullptr 입니다. */
+        const SeaUpgradeDef* findNextUpgrade() const;
+        /** @brief 플레이어 배가 항구(보물 없는 지점) 반경 안입니다. */
+        bool                      isInPort() const;
+        int32                     getHitCount() const { return _hitCount; }
+        int32                     getDockCount() const { return _dockCount; }
+        bool                      isCharted( size_t site ) const { return site < _listCharted.size() && _listCharted[site] != 0; }
+        int32                     getChartedCount() const;
+        const vector<SeaSiteDef>& getSites() const { return _listSite; }
         /** @brief 플레이어 배에서 반경의 @p radiusScale 곱 안인 가장 가까운 지점입니다. 없으면 -1 입니다. */
         int32 findSiteAround( float32 radiusScale ) const;
 
@@ -190,31 +215,34 @@ namespace sw
         void stepSites( const SeaOrders& orders, float32 deltaTime );
         void walkPlayer( const float2& move, const SeaShipDef& deck, float32 deltaTime );
         void stepFishing( const SeaOrders& orders, float32 deltaTime );
+        void buyNextUpgrade();
 
     private:
-        SeaShip              _arrShip[2]{};
-        vector<SeaBall>      _listBall{};
-        vector<SeaFighter>   _listBoarder{};
-        vector<SeaSiteDef>   _listSite{};
-        vector<uint8>        _listCharted{};
-        vector<uint8>        _listLooted{};
-        vector<SeaIslandDef> _listIsland{};
-        SeaFighter           _player{};
-        Countdown            _strikeCooldown{};
-        Countdown            _fishTimer{}; ///< 입질까지, 입질 중이면 챌 수 있는 남은 시간
-        int32                _fishCount{ 0 };
-        float32              _engageTime{ 0.0f }; ///< 판이 열린 뒤 지난 시간(초)
-        uint8                _bRaided{ SW_FALSE };
-        uint8                _bFishing{ SW_FALSE };
-        uint8                _bBiting{ SW_FALSE };
-        float32              _breath{ 1.0f };
-        float32              _diveDepth{ 0.0f };
-        int32                _gold{ 0 };
-        int32                _hitCount{ 0 };
-        int32                _dockCount{ 0 };
-        uint8                _bBoarding{ SW_FALSE };
-        uint8                _bCaptured{ SW_FALSE };
-        uint8                _bDiving{ SW_FALSE };
-        uint8                _bAnchorDown{ SW_FALSE };
+        SeaShip               _arrShip[2]{};
+        vector<SeaBall>       _listBall{};
+        vector<SeaFighter>    _listBoarder{};
+        vector<SeaSiteDef>    _listSite{};
+        vector<uint8>         _listCharted{};
+        vector<uint8>         _listLooted{};
+        vector<SeaIslandDef>  _listIsland{};
+        SeaFighter            _player{};
+        Countdown             _strikeCooldown{};
+        Countdown             _fishTimer{}; ///< 입질까지, 입질 중이면 챌 수 있는 남은 시간
+        int32                 _fishCount{ 0 };
+        float32               _engageTime{ 0.0f }; ///< 판이 열린 뒤 지난 시간(초)
+        uint8                 _bRaided{ SW_FALSE };
+        uint8                 _bFishing{ SW_FALSE };
+        uint8                 _bBiting{ SW_FALSE };
+        float32               _breath{ 1.0f };
+        float32               _diveDepth{ 0.0f };
+        Wallet                _wallet{};
+        vector<SeaUpgradeDef> _listUpgrade{};
+        int32                 _upgradeCount{ 0 };
+        int32                 _hitCount{ 0 };
+        int32                 _dockCount{ 0 };
+        uint8                 _bBoarding{ SW_FALSE };
+        uint8                 _bCaptured{ SW_FALSE };
+        uint8                 _bDiving{ SW_FALSE };
+        uint8                 _bAnchorDown{ SW_FALSE };
     };
 } // namespace sw

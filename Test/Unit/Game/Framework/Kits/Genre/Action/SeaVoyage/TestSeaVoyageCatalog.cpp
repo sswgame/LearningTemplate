@@ -4,6 +4,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageSim.h"
+#include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageSnapshot.h"
 
 SW_TEST_FILE_BEGIN( TestSeaVoyageCatalog )
 
@@ -236,6 +237,93 @@ SW_TEST_CASE( SeaVoyageSimTest, HelmApproachesThenTurnsBroadside )
     sw::SeaVoyageSim::computeHelm( self, SeaVoyageTestInternal::makePose( 1.0f, 10.0f ), 40.0f, rudder, throttle );
     SW_EXPECT_TRUE( rudder < 0.0f );
     SW_EXPECT_TRUE( throttle < 1.0f );
+}
+
+/**
+ * @brief [SeaVoyageSimTest] 강화는 정박한 항구에서 골드가 될 때만 목록 순서대로 사고, 골드가 빠지고 효과가 붙는다
+ */
+SW_TEST_CASE( SeaVoyageSimTest, UpgradeNeedsPortAndGold )
+{
+    sw::SeaShipDef    ship;
+    sw::SeaSiteDef    port;
+    sw::SeaIslandDef  island; // 닻이 닿는 얕은 바다
+    sw::SeaUpgradeDef guns;
+    island._x          = 20.0f;
+    island._radius     = 10.0f;
+    guns._cost         = 80;
+    guns._cannonDamage = 0.1f;
+    sw::SeaVoyageSim sim;
+    sim.initialize( ship, ship, { port }, { island }, { guns } );
+    sim.setPose( sw::SeaVoyageSim::kEnemyShip, SeaVoyageTestInternal::makePose( 500.0f, 0.0f ) );
+    sw::SeaVoyageSnapshot snapshot;
+    sim.makeSnapshot( snapshot );
+    snapshot._gold = 100;
+    SW_REQUIRE_TRUE( sim.applySnapshot( snapshot ) );
+
+    sw::SeaOrders upgrade;
+    upgrade._bUpgrade = SW_TRUE;
+    sim.step( upgrade, SeaVoyageTestInternal::kStep ); // 닻을 내리지 않았다
+    SW_EXPECT_TRUE( sim.getUpgradeCount() == 0 );
+
+    sim.setAnchorDown( true );
+    sim.step( upgrade, SeaVoyageTestInternal::kStep );
+    SW_EXPECT_TRUE( sim.getUpgradeCount() == 1 );
+    SW_EXPECT_TRUE( sim.getGold() == 20 );
+    SW_EXPECT_TRUE( sim.findNextUpgrade() == nullptr );
+
+    sim.step( upgrade, SeaVoyageTestInternal::kStep ); // 더 살 것이 없다
+    SW_EXPECT_TRUE( sim.getGold() == 20 );
+}
+
+/**
+ * @brief [SeaVoyageSimTest] 호스트 상태는 다른 판에 그대로 옮겨 가고, 규칙에 맞지 않는 스냅숏은 거절한다
+ */
+SW_TEST_CASE( SeaVoyageSimTest, SnapshotRoundTripsAndRejectsBadShape )
+{
+    sw::SeaShipDef ship;
+    ship._crewCount = 3;
+    sw::SeaVoyageSim host;
+    host.initialize( ship, ship, {} );
+    host.setPose( sw::SeaVoyageSim::kEnemyShip, SeaVoyageTestInternal::makePose( 20.0f, 0.0f ) );
+    sw::SeaOrders fire;
+    fire._bFire = SW_TRUE;
+    SeaVoyageTestInternal::run( host, fire, 30 );
+    sw::SeaVoyageSnapshot snapshot;
+    host.makeSnapshot( snapshot );
+
+    sw::SeaVoyageSim client;
+    client.initialize( ship, ship, {} );
+    SW_REQUIRE_TRUE( client.applySnapshot( snapshot ) );
+    SW_EXPECT_TRUE( client.getShip( sw::SeaVoyageSim::kEnemyShip ).computeHull() == host.getShip( sw::SeaVoyageSim::kEnemyShip ).computeHull() );
+    SW_EXPECT_TRUE( client.getShip( sw::SeaVoyageSim::kPlayerShip )._listCrew.size() == host.getShip( sw::SeaVoyageSim::kPlayerShip )._listCrew.size() );
+
+    sw::SeaVoyageSnapshot unknownUpgrade = snapshot;
+    unknownUpgrade._upgradeCount         = 1; // 카탈로그에 없는 강화
+    SW_EXPECT_FALSE( client.applySnapshot( unknownUpgrade ) );
+    sw::SeaVoyageSnapshot shortHull = snapshot;
+    shortHull._enemy._listSection.clear();
+    SW_EXPECT_FALSE( client.applySnapshot( shortHull ) );
+}
+
+/**
+ * @brief [SeaVoyageSimTest] 갑판에서 걷는 속도는 배의 속력과 섞이지 않는다(캐릭터 애니메이션이 읽는 값)
+ */
+SW_TEST_CASE( SeaVoyageSimTest, DeckVelocityIgnoresShipSpeed )
+{
+    sw::SeaShipDef   ship;
+    sw::SeaVoyageSim still;
+    sw::SeaVoyageSim moving;
+    still.initialize( ship, ship, {} );
+    moving.initialize( ship, ship, {} );
+    sw::SeaPose fast = SeaVoyageTestInternal::makePose( 0.0f, 0.0f );
+    fast._speed      = 5.0f;
+    moving.setPose( sw::SeaVoyageSim::kPlayerShip, fast );
+    sw::SeaOrders walk;
+    walk._move = sw::float2{ 1.0f, 0.0f };
+    still.step( walk, SeaVoyageTestInternal::kStep );
+    moving.step( walk, SeaVoyageTestInternal::kStep );
+    SW_EXPECT_TRUE( still.getPlayer()._velocity._x > 0.0f );
+    SW_EXPECT_TRUE( still.getPlayer()._velocity._x == moving.getPlayer()._velocity._x );
 }
 
 SW_TEST_FILE_END()

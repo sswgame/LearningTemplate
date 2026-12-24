@@ -345,6 +345,41 @@ SW_TEST_CASE( WaterTest, SetFlowReachesShaderValuesImmediately )
     SW_EXPECT_TRUE( afterFullWrite == afterSetFlow );
 }
 
+/**
+ * @brief [WaterTest] 물가 원은 셰이더 값(`_shore0`)에 실리고 원점 이동을 따라가며, 빈 목록이면 0 으로 돌아온다
+ */
+SW_TEST_CASE( WaterTest, ShoreCirclesReachShaderValues )
+{
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Sea" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    WaterBodyComponent* pWater = pObject->addComponent<WaterBodyComponent>();
+    SW_REQUIRE_NOT_NULL( pWater );
+    pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
+    pWater->rebuildSurface();
+    const shared_ptr<MaterialInstance>& instance = test::ReflectedFieldRead::readReference<EnvironmentMaterial>( *pWater, "_material" ).getInstance();
+    SW_REQUIRE_TRUE( instance != nullptr );
+
+    const hashed_string name( "_shore0" );
+    string              empty;
+    string              placed;
+    string              shifted;
+    string              cleared;
+    SW_REQUIRE_TRUE( instance->getParameter( name, empty ) );
+    pWater->setShoreCircle( {
+        float4{ -30.0f, 0.0f, 14.0f, 0.5f }
+    } );
+    SW_EXPECT_TRUE( test::ReflectedFieldRead::read<uint32>( *pWater, "_shoreCircleCount" ) == 1 );
+    SW_REQUIRE_TRUE( instance->getParameter( name, placed ) );
+    pWater->onWorldOriginShifted( float3{ 100.0f, 0.0f, 0.0f } );
+    SW_REQUIRE_TRUE( instance->getParameter( name, shifted ) );
+    pWater->setShoreCircle( {} );
+    SW_REQUIRE_TRUE( instance->getParameter( name, cleared ) );
+    SW_EXPECT_TRUE( placed != empty );
+    SW_EXPECT_TRUE( shifted != placed );
+    SW_EXPECT_TRUE( cleared == empty );
+}
+
 namespace
 {
     /** @brief @p manager 에 한 변 @p count 개씩 20 m 간격으로 10 m 호수를 깝니다(파도 하나, 흐름 있음). 생성 순서로 담습니다. */

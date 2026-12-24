@@ -83,6 +83,26 @@ namespace sw
         float32 _slope{ 0.5f };
     };
 
+    /** @brief 항구에서 골드로 사는 배 강화 하나입니다. 카탈로그에 적은 순서대로 하나씩 산다. */
+    REFLECT()
+    struct SeaUpgradeDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required )
+        string _name{};
+        PROPERTY( Min = 1, Tooltip = "Gold the harbor asks" )
+        int32 _cost{ 1 };
+        PROPERTY( Min = 0.0, Tooltip = "Added to the section damage of one cannon ball" )
+        float32 _cannonDamage{ 0.0f };
+        PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Multiplies the water a broken section takes in (1: no change)" )
+        float32 _leakScale{ 1.0f };
+        PROPERTY( Min = 0, Max = 16, Tooltip = "Crew hired into the ship" )
+        int32 _crew{ 0 };
+    };
+
     /** @brief 해도의 한 지점입니다. 보물이 있으면 잠수하는 난파선, 없으면 항구입니다. */
     REFLECT()
     struct SeaSiteDef
@@ -121,18 +141,20 @@ namespace sw
 
         SeaVoyageCatalog();
 
-        const SeaShipDef*           findShip( const hashed_string& id ) const { return _ships.find( CatalogKey<SeaShipDef>( id ) ); }
-        const vector<SeaSiteDef>&   getSites() const { return _sites.getAll(); }
-        const vector<SeaIslandDef>& getIslands() const { return _islands.getAll(); }
+        const SeaShipDef*            findShip( const hashed_string& id ) const { return _ships.find( CatalogKey<SeaShipDef>( id ) ); }
+        const vector<SeaSiteDef>&    getSites() const { return _sites.getAll(); }
+        const vector<SeaIslandDef>&  getIslands() const { return _islands.getAll(); }
+        const vector<SeaUpgradeDef>& getUpgrades() const { return _upgrades.getAll(); }
 
     private:
         static constexpr const utf8* kXMLRootName = "SeaVoyageCatalog"; ///< 루트 요소(`XMLCatalog`)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
 
     private:
-        GameCatalog<SeaShipDef>   _ships;
-        GameCatalog<SeaSiteDef>   _sites;
-        GameCatalog<SeaIslandDef> _islands;
+        GameCatalog<SeaShipDef>    _ships;
+        GameCatalog<SeaSiteDef>    _sites;
+        GameCatalog<SeaIslandDef>  _islands;
+        GameCatalog<SeaUpgradeDef> _upgrades;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 `SharedAssetCache<SeaVoyageCatalog>::acquire` 로 한 벌을 받습니다. */
