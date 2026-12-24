@@ -19,6 +19,7 @@ namespace sw
         : _listElement{}
         , _mapRule{}
         , _listStatusChance{}
+        , _listReaction{}
     {
     }
 
@@ -27,6 +28,24 @@ namespace sw
         _listElement.clear();
         _mapRule.clear();
         _listStatusChance.clear();
+        _listReaction.clear();
+    }
+
+    ElementReactionResult ElementChart::applyElement( hashed_string& inoutAura, const hashed_string& trigger ) const
+    {
+        ElementReactionResult result;
+        if ( trigger.empty() )
+            return result;
+        for ( const ElementReactionParams& reaction : _listReaction )
+        {
+            if ( reaction._aura != inoutAura || reaction._trigger != trigger )
+                continue;
+            result    = ElementReactionResult{ reaction._id, reaction._status, reaction._multiplier };
+            inoutAura = hashed_string{};
+            return result;
+        }
+        inoutAura = trigger;
+        return result;
     }
 
     void ElementChart::addElement( const hashed_string& element )
@@ -96,6 +115,7 @@ namespace sw
             Element::of<&ElementChart::loadElement>( "Element" ),
             Element::of<&ElementChart::loadRule>( "Rule" ).uncounted(),
             Element::of<&ElementChart::loadStatus>( "Status" ).uncounted(),
+            Element::of<&ElementChart::loadReaction>( "Reaction" ).uncounted(),
         };
         return XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement ); // 틀린 규칙 · 상태가 하나라도 있으면 파일째 읽지 않는다
     }
@@ -135,6 +155,19 @@ namespace sw
             return false;
         }
         addStatusChance( entry );
+        return true;
+    }
+
+    bool ElementChart::loadReaction( const XMLNode& node, ValidationContext& context )
+    {
+        auto [reaction, bRead] = XMLFields::readProperties<ElementReactionParams>( node, context );
+        const bool bValid      = bRead && hasElement( reaction._aura ) && hasElement( reaction._trigger );
+        if ( bValid == false )
+        {
+            context.addError( "ElementChart.ReactionInvalid", "reaction '%#' is invalid or names an undeclared element", reaction._id.c_str() );
+            return false;
+        }
+        addReaction( reaction );
         return true;
     }
 } // namespace sw

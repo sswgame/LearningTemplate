@@ -66,6 +66,38 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 원소 반응(`<Reaction aura trigger id multiplier status/>`)입니다. 붙어 있는 속성에 다른 속성이 닿으면 일어납니다(순서를 가린다 — 증발 2 배와 1.5 배). */
+    REFLECT()
+    struct SW_GAME_API ElementReactionParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _aura{};
+        PROPERTY( Required )
+        hashed_string _trigger{};
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY()
+        hashed_string _status{}; ///< 반응이 거는 상태(없으면 빈 이름)
+        PROPERTY( Min = 0.0 )
+        float32 _multiplier{ 1.0f }; ///< 방아쇠 피해에 곱한다
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 속성 피해 한 번의 반응 결과입니다. */
+    struct ElementReactionResult
+    {
+        hashed_string _reaction{}; ///< 일어나지 않았으면 빈 이름
+        hashed_string _status{};
+        float32       _multiplier{ 1.0f };
+    };
+} // namespace sw
+
+namespace sw
+{
     /**
      * @class ElementChart
      * @brief `<ElementChart><Element id="Fire"/>...<Rule attack="Water" defend="Fire" multiplier="2"/>...<Status element="Fire" status="Burn" chance="0.1"/></ElementChart>`
@@ -93,6 +125,10 @@ namespace sw
         [[nodiscard]] bool setMultiplier( const hashed_string& attack, const hashed_string& defend, float32 multiplier );
         /** @brief 상태이상 확률을 더합니다. 한 속성에 여럿을 둘 수 있고, 적은 순서대로 굴립니다. */
         void addStatusChance( const ElementStatusChance& statusChance );
+        /** @brief 원소 반응을 더합니다. */
+        void addReaction( const ElementReactionParams& reaction ) { _listReaction.push_back( reaction ); }
+        /** @brief @p inoutAura 에 붙은 속성에 @p trigger 가 닿은 결과입니다. 반응하면 붙은 속성이 사라지고, 아니면 @p trigger 가 붙습니다. */
+        ElementReactionResult applyElement( hashed_string& inoutAura, const hashed_string& trigger ) const;
 
         /** @brief 쌍 하나의 배율입니다. 규칙이 없으면 1 입니다. */
         float32 getMultiplier( const hashed_string& attack, const hashed_string& defend ) const;
@@ -113,11 +149,13 @@ namespace sw
         [[nodiscard]] bool           loadElement( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadRule( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadStatus( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadReaction( const XMLNode& node, ValidationContext& context );
 
     private:
         vector<hashed_string>                                               _listElement;      ///< 읽은 순서
         unordered_map<hashed_string, unordered_map<hashed_string, float32>> _mapRule;          ///< 공격 → 방어 → 배율
         vector<ElementStatusChance>                                         _listStatusChance; ///< 적은 순서
+        vector<ElementReactionParams>                                       _listReaction;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<ElementChart>::acquire` 로 한 벌을 받습니다. */
