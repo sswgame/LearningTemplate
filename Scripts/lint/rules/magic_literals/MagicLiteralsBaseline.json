@@ -438,7 +438,7 @@
     "Source/Game/Framework/Kits/Feature/World/Voxel/Client/VoxelMesher.cpp": {"float": 4},
     "Source/Game/Framework/Kits/Feature/World/Voxel/Component/VoxelAutoPlayControllerComponent.cpp": {"float": 1},
     "Source/Game/Framework/Kits/Feature/World/Voxel/Component/VoxelGameModeComponent.cpp": {"float": 1},
-    "Source/Game/Framework/Kits/Feature/World/Voxel/Component/VoxelPlayerComponent.cpp": {"float": 3},
+    "Source/Game/Framework/Kits/Feature/World/Voxel/Component/VoxelPlayerComponent.cpp": {"float": 2},
     "Source/Game/Framework/Kits/Feature/World/Voxel/VoxelBlockCatalog.cpp": {"minus-one": 3},
     "Source/Game/Framework/Kits/Feature/World/Voxel/VoxelBody.cpp": {"float": 4},
     "Source/Game/Framework/Kits/Feature/World/Voxel/VoxelRayHit.cpp": {"float": 2},

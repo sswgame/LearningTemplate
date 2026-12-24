@@ -7,8 +7,9 @@
 <Scenario name="game.testbed.voxel_craft_sandbox" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="voxelcraft"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
-	<Variable name="gv_voxelCreative" value="1"/>
 	<WaitUntil watch="Voxel.OnGround" equals="1" timeoutFrames="120"/>
+	<Tap slot="Key.M" hold="1"/>
+	<WaitUntil watch="Voxel.Creative" equals="1" timeoutFrames="30"/>
 	<MouseDelta x="0" y="300"/>
 	<WaitUntil watch="Voxel.ControlPitch" atMost="-0.6" timeoutFrames="30"/>
 
@@ -42,6 +43,7 @@
 	<Expect watch="Voxel.BlueprintCells" atLeast="1"/>
 	<Tap slot="Key.V" hold="1"/>
 
-	<Variable name="gv_voxelCreative" value="0"/>
+	<Tap slot="Key.M" hold="1"/>
+	<WaitUntil watch="Voxel.Creative" equals="0" timeoutFrames="30"/>
 	<Pass/>
 </Scenario>

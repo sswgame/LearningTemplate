@@ -11,11 +11,13 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBody.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelLight.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelFluid.h"
-#include "Game/Framework/Kits/Feature/World/Voxel/VoxelHotbar.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelRayHit.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelSignal.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelSurvival.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelTerrainRules.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -797,135 +799,140 @@ SW_TEST_CASE( VoxelBodyTest, OverlapIgnoresTheTouchingFace )
     SW_EXPECT_FALSE( body.overlapsBlock( VoxelCoord{ 1, 1, 0 } ) );
 }
 
-// ---- 핫바 ----
+// ---- 가방 · 도구 · 제작 ----
 
-SW_TEST_CASE( VoxelHotbarTest, AddFillsSameBlockThenEmptySlotsAndReturnsTheRest )
+namespace
 {
-    VoxelFixture rig;
-    VoxelHotbar  hotbar;
-    hotbar.initialize( rig._catalog );
-    SW_EXPECT_EQUAL( 0, hotbar.addBlock( rig._stone, 60 ) );
-    SW_EXPECT_EQUAL( 0, hotbar.addBlock( rig._glass, 1 ) );
-    SW_EXPECT_EQUAL( 0, hotbar.addBlock( rig._stone, 10 ) ); // 첫 칸을 64 로 채우고 나머지 6 은 빈 칸으로
-    SW_EXPECT_EQUAL( 64, hotbar.getSlot( 0 )._count );
-    SW_EXPECT_EQUAL( 6, hotbar.getSlot( 2 )._count );
-    SW_EXPECT_EQUAL( 70, hotbar.countBlock( rig._stone ) );
+    constexpr const utf8* kSurvivalItemXML = R"(<ItemCatalog>
+  <Item id="stone" maxStack="64"/><Item id="cobblestone" maxStack="64"/><Item id="log" maxStack="64"/><Item id="planks" maxStack="64"/>
+  <Item id="ore" maxStack="64"/><Item id="ingot" maxStack="64"/>
+  <Item id="pick" category="Pickaxe" slot="Tool" durability="2" maxStack="1" enhance="tool"><Stats tier="2" speed="4"/></Item>
+  <EnhanceTable id="tool"><Level success="1"><Stats speed="4"/><Material item="ingot" count="1"/></Level></EnhanceTable>
+</ItemCatalog>)";
 
-    SW_EXPECT_EQUAL( 0, hotbar.addBlock( kVoxelAirBlock, 5 ) );
-    SW_EXPECT_EQUAL( 0, hotbar.addBlock( rig._water, -5 ) );
-    SW_EXPECT_EQUAL( 0, hotbar.countBlock( rig._water ) );
+    constexpr const utf8* kSurvivalRecipeXML = R"(<RecipeCatalog>
+  <Recipe id="planks" known="true"><In item="log" count="1"/><Out item="planks" count="4"/></Recipe>
+  <Recipe id="ingot" station="furnace" time="2" known="true"><In item="ore" count="1"/><Out item="ingot" count="1"/></Recipe>
+</RecipeCatalog>)";
 
-    VoxelHotbar full;
-    full.initialize( rig._catalog );
-    const int32 capacity = VoxelHotbar::kSlotCount * VoxelHotbar::kMaxStack;
-    SW_EXPECT_EQUAL( 5, full.addBlock( rig._stone, capacity + 5 ) );
-    SW_EXPECT_EQUAL( capacity, full.countBlock( rig._stone ) );
-}
-
-SW_TEST_CASE( VoxelHotbarTest, ConsumeEmptiesTheSlotAndSelectWraps )
-{
-    VoxelFixture rig;
-    VoxelHotbar  hotbar;
-    hotbar.initialize( rig._catalog );
-    VoxelBlockIndex block = kVoxelAirBlock;
-    SW_EXPECT_FALSE( hotbar.consumeSelected( block ) );
-    SW_EXPECT_EQUAL( 0, hotbar.addBlock( rig._glass, 1 ) );
-    SW_REQUIRE_TRUE( hotbar.consumeSelected( block ) );
-    SW_EXPECT_TRUE( block == rig._glass );
-    SW_EXPECT_TRUE( hotbar.getSelectedSlot().isEmpty() );
-    SW_EXPECT_FALSE( hotbar.consumeSelected( block ) );
-
-    hotbar.selectRelative( -1 );
-    SW_EXPECT_EQUAL( VoxelHotbar::kSlotCount - 1, hotbar.getSelectedIndex() );
-    hotbar.selectRelative( 1 );
-    SW_EXPECT_EQUAL( 0, hotbar.getSelectedIndex() );
-    hotbar.selectRelative( VoxelHotbar::kSlotCount * 3 + 2 );
-    SW_EXPECT_EQUAL( 2, hotbar.getSelectedIndex() );
-    hotbar.select( 99 );
-    SW_EXPECT_EQUAL( VoxelHotbar::kSlotCount - 1, hotbar.getSelectedIndex() );
-    SW_EXPECT_TRUE( hotbar.getSlot( -5 ).isEmpty() ); // 범위 밖 번호도 끝 칸으로 읽는다
-}
-
-SW_TEST_CASE( VoxelHotbarTest, StateRoundTripsAndRefusesBadCounts )
-{
-    VoxelFixture rig;
-    VoxelHotbar  hotbar;
-    hotbar.initialize( rig._catalog );
-    SW_EXPECT_EQUAL( 0, hotbar.addBlock( rig._glass, 12 ) );
-    hotbar.select( 3 );
-    Archive writing;
-    hotbar.writeState( writing );
-    const vector<uint8> listSaved( writing.getData(), writing.getData() + writing.getSize() );
-
-    VoxelHotbar restored;
-    restored.initialize( rig._catalog );
-    Archive reading( listSaved.data(), listSaved.size() );
-    SW_REQUIRE_TRUE( restored.readState( reading ) );
-    SW_EXPECT_EQUAL( 12, restored.countBlock( rig._glass ) );
-    SW_EXPECT_EQUAL( 3, restored.getSelectedIndex() );
-
-    // 첫 슬롯은 머리 뒤 블록 id 글 + 개수 int32 다. 같은 칸 함수로 자리를 재고 첫 개수의 높은 바이트를 부풀린다.
-    Archive       prefix;
-    StateIO       prefixIO( prefix );
-    hashed_string glassID = hashed_string( "glass" );
-    prefixIO.header( VoxelHotbar::kStateFormat );
-    prefixIO.value( glassID );
-    vector<uint8> listBadCount                           = listSaved;
-    listBadCount[prefix.getSize() + sizeof( int32 ) - 1] = 0x7f;
-    VoxelHotbar target;
-    target.initialize( rig._catalog );
-    Archive badCount( listBadCount.data(), listBadCount.size() );
-    SW_EXPECT_FALSE( target.readState( badCount ) );
-    SW_EXPECT_EQUAL( 0, target.countBlock( rig._glass ) );
-
-    vector<uint8> listBadSelect             = listSaved;
-    listBadSelect[listBadSelect.size() - 1] = 0x7f; // 고른 칸의 높은 바이트
-    Archive badSelect( listBadSelect.data(), listBadSelect.size() );
-    SW_EXPECT_FALSE( target.readState( badSelect ) );
-
-    SW_EXPECT_LOG( "FormatUpgrade.NewerThanSupported" );
-    vector<uint8> listNewerVersion     = listSaved;
-    listNewerVersion[sizeof( uint32 )] = 1; // 머리의 판 칸(태그 uint32 뒤)
-    Archive newerVersion( listNewerVersion.data(), listNewerVersion.size() );
-    SW_EXPECT_FALSE( target.readState( newerVersion ) );
-}
-
-// 핫바도 블록을 id 로 적는다 — 카탈로그 순서가 바뀌어도 같은 블록이고, 없는 블록은 거절한다.
-SW_TEST_CASE( VoxelHotbarTest, SaveSurvivesCatalogReorder )
-{
-    VoxelFixture rig;
-    VoxelHotbar  hotbar;
-    hotbar.initialize( rig._catalog );
-    SW_EXPECT_EQUAL( 0, hotbar.addBlock( rig._glass, 5 ) );
-    Archive writing;
-    hotbar.writeState( writing );
-    const vector<uint8> listSaved( writing.getData(), writing.getData() + writing.getSize() );
-
-    VoxelBlockCatalog reordered;
-    for ( const utf8* pID : { "sand", "glass" } )
+    struct VoxelSurvivalFixture
     {
-        VoxelBlockDef block;
-        block._id   = hashed_string( pID );
-        block._name = pID;
-        SW_REQUIRE_TRUE( reordered.addBlock( block ).has_value() );
+        ItemCatalog   _items;
+        RecipeCatalog _recipes;
+        VoxelSurvival _survival;
+
+        VoxelSurvivalFixture()
+        {
+            SW_REQUIRE_TRUE( _items.loadFromDetachedText( kSurvivalItemXML, "VoxelSurvivalTest" ) );
+            SW_REQUIRE_TRUE( _recipes.loadFromDetachedText( kSurvivalRecipeXML, "VoxelSurvivalTest" ) );
+            _survival.initialize( _items, _recipes );
+        }
+    };
+} // namespace
+
+SW_TEST_CASE( VoxelSurvivalTest, BagSwapBringsStoredStacksToTheSelectedSlot )
+{
+    VoxelSurvivalFixture rig;
+    VoxelSurvival&       survival = rig._survival;
+    SW_EXPECT_EQUAL( 0, survival.getSelectedIndex() );
+    SW_EXPECT_FALSE( survival.swapSelectedWithBag() ); // 가방이 비었다
+    for ( int32 slot = 0; slot < VoxelSurvival::kHotbarSlotCount; ++slot )
+    {
+        SW_EXPECT_EQUAL( 64, survival.give( hashed_string( "stone" ), 64 ) );
     }
-    const VoxelBlockIndex glass = reordered.findBlockIndex( hashed_string( "glass" ) ).value();
-    SW_REQUIRE_TRUE( glass != rig._glass );
-    VoxelHotbar restored;
-    restored.initialize( reordered );
+    SW_EXPECT_EQUAL( 1, survival.give( hashed_string( "pick" ), 1 ) );
+    SW_REQUIRE_TRUE( survival.swapSelectedWithBag() );
+    SW_EXPECT_TRUE( survival.getSelectedSlot()._itemID == hashed_string( "pick" ) );
+    SW_EXPECT_EQUAL( 9 * 64, survival.countItem( hashed_string( "stone" ) ) );
+
+    survival.selectRelative( -1 );
+    SW_EXPECT_EQUAL( VoxelSurvival::kHotbarSlotCount - 1, survival.getSelectedIndex() );
+    survival.select( 99 );
+    SW_EXPECT_EQUAL( VoxelSurvival::kHotbarSlotCount - 1, survival.getSelectedIndex() );
+}
+
+SW_TEST_CASE( VoxelSurvivalTest, ToolTierDecidesDropAndSpeedAndWearsTheTool )
+{
+    VoxelSurvivalFixture rig;
+    VoxelSurvival&       survival = rig._survival;
+    VoxelBlockDef        stone;
+    stone._id       = hashed_string( "stone" );
+    stone._hardness = 2.0f;
+    stone._tool     = hashed_string( "Pickaxe" );
+    stone._toolTier = 1;
+
+    const VoxelMining hand = survival.evaluateMining( stone );
+    SW_EXPECT_FALSE( hand._bDrops );
+    SW_EXPECT_FALSE( hand._bWearsTool );
+    SW_EXPECT_NEAR( 6.0f, hand._seconds, 0.001f );
+
+    SW_EXPECT_EQUAL( 1, survival.give( hashed_string( "pick" ), 1 ) );
+    const VoxelMining tool = survival.evaluateMining( stone );
+    SW_EXPECT_TRUE( tool._bDrops );
+    SW_EXPECT_TRUE( tool._bWearsTool );
+    SW_EXPECT_NEAR( 0.5f, tool._seconds, 0.001f );
+
+    stone._toolTier = 3; // 곡괭이 등급(2)보다 높다
+    SW_EXPECT_FALSE( survival.evaluateMining( stone )._bDrops );
+
+    survival.applyMining( tool, hashed_string( "cobblestone" ) );
+    SW_EXPECT_NEAR( 1.0f, survival.getSelectedSlot()._durability, 0.001f );
+    SW_EXPECT_EQUAL( 1, survival.countItem( hashed_string( "cobblestone" ) ) );
+    survival.applyMining( tool, hashed_string( "cobblestone" ) ); // 마지막 내구 — 도구가 부서진다
+    SW_EXPECT_EQUAL( 0, survival.countItem( hashed_string( "pick" ) ) );
+}
+
+SW_TEST_CASE( VoxelSurvivalTest, HandCraftIsImmediateAndFurnaceWaitsInTheQueue )
+{
+    VoxelSurvivalFixture rig;
+    VoxelSurvival&       survival = rig._survival;
+    SW_EXPECT_EQUAL( 1, survival.give( hashed_string( "log" ), 1 ) );
+    SW_EXPECT_EQUAL( 2, survival.give( hashed_string( "ore" ), 2 ) );
+    SW_EXPECT_TRUE( survival.craft( hashed_string{} ) == CraftResult::Ok );
+    SW_EXPECT_EQUAL( 4, survival.countItem( hashed_string( "planks" ) ) );
+    SW_EXPECT_EQUAL( 0, survival.getQueueSize() );
+
+    SW_EXPECT_TRUE( survival.craft( hashed_string( "furnace" ) ) == CraftResult::Ok );
+    SW_EXPECT_EQUAL( 1, survival.getQueueSize() );
+    SW_EXPECT_EQUAL( 0, survival.countItem( hashed_string( "ingot" ) ) );
+    survival.update( 1.0f );
+    SW_EXPECT_EQUAL( 0, survival.countItem( hashed_string( "ingot" ) ) );
+    survival.update( 1.5f );
+    SW_EXPECT_EQUAL( 1, survival.countItem( hashed_string( "ingot" ) ) );
+    SW_EXPECT_EQUAL( 0, survival.getQueueSize() );
+    SW_EXPECT_TRUE( survival.craft( hashed_string( "anvil" ) ) == CraftResult::WrongStation );
+}
+
+SW_TEST_CASE( VoxelSurvivalTest, EnchantNeedsMaterialAndStateRoundTrips )
+{
+    VoxelSurvivalFixture rig;
+    VoxelSurvival&       survival = rig._survival;
+    SW_EXPECT_EQUAL( 1, survival.give( hashed_string( "pick" ), 1 ) );
+    SW_EXPECT_TRUE( survival.enchant() != InventoryCommandResult::Ok ); // 재료가 없다
+    SW_EXPECT_EQUAL( 1, survival.give( hashed_string( "ingot" ), 1 ) );
+    SW_EXPECT_TRUE( survival.enchant() == InventoryCommandResult::Ok );
+    SW_EXPECT_EQUAL( 1, survival.getSelectedSlot()._enhanceLevel );
+    SW_EXPECT_EQUAL( 0, survival.countItem( hashed_string( "ingot" ) ) );
+    VoxelBlockDef stone;
+    stone._hardness = 2.0f;
+    stone._tool     = hashed_string( "Pickaxe" );
+    SW_EXPECT_NEAR( 0.25f, survival.evaluateMining( stone )._seconds, 0.001f ); // 속도 4 + 강화 4
+
+    survival.select( 3 );
+    Archive writing;
+    survival.writeState( writing );
+    const vector<uint8> listSaved( writing.getData(), writing.getData() + writing.getSize() );
+
+    VoxelSurvival restored;
+    restored.initialize( rig._items, rig._recipes );
     Archive reading( listSaved.data(), listSaved.size() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
-    SW_EXPECT_EQUAL( 5, restored.countBlock( glass ) );
+    SW_EXPECT_EQUAL( 3, restored.getSelectedIndex() );
+    SW_EXPECT_EQUAL( 1, restored.countItem( hashed_string( "pick" ) ) );
 
-    VoxelBlockCatalog onlySand;
-    VoxelBlockDef     sand;
-    sand._id   = hashed_string( "sand" );
-    sand._name = "sand";
-    SW_REQUIRE_TRUE( onlySand.addBlock( sand ).has_value() );
-    VoxelHotbar missing;
-    missing.initialize( onlySand );
-    Archive readingMissing( listSaved.data(), listSaved.size() );
-    SW_EXPECT_FALSE( missing.readState( readingMissing ) );
+    VoxelSurvival unopened;
+    Archive       readingUnopened( listSaved.data(), listSaved.size() );
+    SW_EXPECT_FALSE( unopened.readState( readingUnopened ) );
 }
 
 // ---- 지형 ----

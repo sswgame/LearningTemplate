@@ -250,9 +250,10 @@ namespace sw
         const VoxelPlayerComponent* pPlayer = findOn<VoxelPlayerComponent>( _player );
         if ( pPlayer == nullptr )
             return;
-        const VoxelBody& body = pPlayer->getBody();
+        const VoxelBody&     body = pPlayer->getBody();
+        const InventorySlot& hand = pPlayer->getSurvival().getSelectedSlot();
         SW_LOG_INFO_ID( "VoxelGameMode.BrokenPlacedHandX", "[Voxel] at (%#, %#, %#)%#%# · broken %# · placed %# · hand %# x%#", static_cast<int32>( body.getPosition()._x ), static_cast<int32>( body.getPosition()._y ),
                         static_cast<int32>( body.getPosition()._z ), body.isOnGround() ? " on ground" : "", body.isInWater() ? " swimming" : "", pPlayer->getBrokenCount(),
-                        pPlayer->getPlacedCount(), _world.getCatalog()->getBlockLogName( pPlayer->getHotbar().getSelectedSlot()._block ), pPlayer->getHotbar().getSelectedSlot()._count );
+                        pPlayer->getPlacedCount(), hand._itemID.c_str(), hand._count );
     }
 } // namespace sw

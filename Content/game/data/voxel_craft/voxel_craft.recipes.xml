@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 복셀 광산의 레시피. station 이 없으면 맨손 제작, 있으면 그 블록(voxelblocks 의 station)을 조준하고 만든다. time(초)이 있으면 화로 · 양조처럼 대기열에서 만든다. -->
+<RecipeCatalog>
+  <Recipe id="planks" known="true"><In item="log" count="1"/><Out item="planks" count="4"/></Recipe>
+  <Recipe id="stick" known="true"><In item="planks" count="2"/><Out item="stick" count="4"/></Recipe>
+  <Recipe id="crafting_table" known="true"><In item="planks" count="4"/><Out item="crafting_table" count="1"/></Recipe>
+  <Recipe id="torch" known="true"><In item="coal" count="1"/><In item="stick" count="1"/><Out item="torch" count="4"/></Recipe>
+  <Recipe id="wood_pickaxe" station="crafting_table" known="true"><In item="planks" count="3"/><In item="stick" count="2"/><Out item="wood_pickaxe" count="1"/></Recipe>
+  <Recipe id="stone_pickaxe" station="crafting_table" known="true"><In item="cobblestone" count="3"/><In item="stick" count="2"/><Out item="stone_pickaxe" count="1"/></Recipe>
+  <Recipe id="iron_pickaxe" station="crafting_table" known="true"><In item="iron_ingot" count="3"/><In item="stick" count="2"/><Out item="iron_pickaxe" count="1"/></Recipe>
+  <Recipe id="furnace" station="crafting_table" known="true"><In item="cobblestone" count="8"/><Out item="furnace" count="1"/></Recipe>
+  <Recipe id="brewing_stand" station="crafting_table" known="true"><In item="cobblestone" count="3"/><In item="iron_ingot" count="1"/><Out item="brewing_stand" count="1"/></Recipe>
+  <Recipe id="enchant_table" station="crafting_table" known="true"><In item="iron_ingot" count="2"/><In item="cobblestone" count="4"/><Out item="enchant_table" count="1"/></Recipe>
+  <Recipe id="rail" station="crafting_table" known="true"><In item="iron_ingot" count="6"/><In item="stick" count="1"/><Out item="rail" count="16"/></Recipe>
+  <Recipe id="rail_cart" station="crafting_table" known="true"><In item="iron_ingot" count="5"/><Out item="rail_cart" count="1"/></Recipe>
+  <Recipe id="iron_ingot" station="furnace" time="4" known="true"><In item="iron_ore" count="1"/><In item="coal" count="1"/><Out item="iron_ingot" count="1"/></Recipe>
+  <Recipe id="stone" station="furnace" time="3" known="true"><In item="cobblestone" count="1"/><In item="coal" count="1"/><Out item="stone" count="1"/></Recipe>
+  <Recipe id="coal" station="furnace" time="2" known="true"><In item="coal_ore" count="1"/><Out item="coal" count="2"/></Recipe>
+  <Recipe id="baked_apple" station="furnace" time="3" known="true"><In item="apple" count="1"/><In item="coal" count="1"/><Out item="baked_apple" count="1"/></Recipe>
+  <Recipe id="healing_potion" station="brewing_stand" time="5" known="true"><In item="apple" count="1"/><In item="coal" count="1"/><Out item="healing_potion" count="1"/></Recipe>
+</RecipeCatalog>

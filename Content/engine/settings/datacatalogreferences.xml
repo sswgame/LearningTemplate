@@ -269,7 +269,7 @@
 	<Field owner="VoxelOreLayer" field="_block" tag="VoxelBlockDef"/>
 	<Struct owner="VoxelGameModeComponent" field="_terrain" type="VoxelTerrainRules"/>
 	<Field owner="VoxelPlayerComponent" field="_waterBlock" tag="VoxelBlockDef"/>
-	<Field owner="VoxelPlayerComponent" field="_listStartBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelPlayerComponent" field="_listStartItem" tag="ItemDef"/>
 	<CatalogKey tag="CharacterAppearanceDef" catalog="CharacterAppearanceCatalog" entry="CharacterAppearance"/>
 	<Field owner="FarmVillageGameModeComponent" field="_listVillagerPreset" tag="CharacterAppearanceDef"/>
 	<Field owner="CharacterAppearanceComponent" field="_presetID" tag="CharacterAppearanceDef"/>

@@ -57,6 +57,10 @@
 							<item>Voxel.Place</item>
 							<item>Voxel.Copy</item>
 							<item>Voxel.Paste</item>
+							<item>Voxel.Recipe</item>
+							<item>Voxel.Craft</item>
+							<item>Voxel.Bag</item>
+							<item>Voxel.Mode</item>
 							<item>Voxel.Slot1</item>
 							<item>Voxel.Slot2</item>
 							<item>Voxel.Slot3</item>
@@ -101,6 +105,13 @@
 					                      _placeButton="Voxel.Place"
 					                      _copyButton="Voxel.Copy"
 					                      _pasteButton="Voxel.Paste"
+					                      _recipeButton="Voxel.Recipe"
+					                      _craftButton="Voxel.Craft"
+					                      _bagButton="Voxel.Bag"
+					                      _modeButton="Voxel.Mode"
+					                      _itemCatalog="guid:a149ac37185b39f49b7891f23c9833ed"
+					                      _recipeCatalog="guid:e41c225d0eae009856516e86fbecd5d8"
+					                      _enchantStation="enchant_table"
 					                      _landSound="VoxelLand"
 					                      _breakSound="VoxelBlockBreak"
 					                      _placeSound="VoxelBlockPlace"
@@ -118,7 +129,8 @@
 							<item>Voxel.Slot8</item>
 							<item>Voxel.Slot9</item>
 						</_listSlotButton>
-						<_listStartBlock>
+						<!-- 앞 아홉 칸이 핫바, 나머지는 가방(B 로 고른 칸과 맞바꾼다) -->
+						<_listStartItem>
 							<item>planks</item>
 							<item>cobblestone</item>
 							<item>piston</item>
@@ -128,7 +140,18 @@
 							<item>water</item>
 							<item>lava</item>
 							<item>torch</item>
-						</_listStartBlock>
+							<item>stone_pickaxe</item>
+							<item>furnace</item>
+							<item>crafting_table</item>
+							<item>brewing_stand</item>
+							<item>enchant_table</item>
+							<item>rail</item>
+							<item>rail_cart</item>
+							<item>coal</item>
+							<item>apple</item>
+							<item>iron_ingot</item>
+							<item>iron_ore</item>
+						</_listStartItem>
 					</VoxelPlayerComponent>
 				</_listComponent>
 			</GameObject>
