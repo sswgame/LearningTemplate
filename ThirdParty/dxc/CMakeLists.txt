@@ -143,10 +143,11 @@ function(sw_find_dxc_runtime_dlls_internal OUT_DXC OUT_DXIL)
 
 	# DXC 는 vcpkg 의 directx-dxc 하나만 쓴다 — 예전에는 여기서 못 찾으면 Windows SDK 를 재귀로 훑은 경로(ToolchainConfig.json)로 넘어갔는데,
 	# 그 탐색이 amd64 호스트에서 `Redist/D3D/arm64/` 를 먼저 집었다(폴백이 판 · 아키텍처를 고르지 못한다). vcpkg 가 이 플랫폼(vcpkg.json 의
-	# "windows | linux")에 까는데 없으면 구성을 세운다. 다른 플랫폼(웹 · Android · macOS)은 실행 파일 옆에 DXC 를 두지 않는다(쿠킹은 호스트 빌드가 한다).
+	# "windows | (linux & x64)")에 까는데 없으면 구성을 세운다. 다른 플랫폼(웹 · Android · macOS)은 실행 파일 옆에 DXC 를 두지 않는다(쿠킹은 호스트 빌드가 한다).
+	# Linux ARM64 는 전용 서버뿐이라 이 함수에 닿지 않는다(App 이 서버에서 런타임 복사를 하지 않는다).
 	if(CMAKE_SYSTEM_NAME MATCHES "^(Windows|Linux)$" AND (dxc STREQUAL "" OR dxil STREQUAL ""))
 		sw_log(ThirdParty FATAL_ERROR "dxc: ${dxc_names} / ${dxil_names} not found in the vcpkg install (${search_dirs}) - "
-			"install the vcpkg port directx-dxc (vcpkg.json, platform \"windows | linux\") by re-running the configure preset with vcpkg manifest install, "
+			"install the vcpkg port directx-dxc (vcpkg.json, platform \"windows | (linux & x64)\") by re-running the configure preset with vcpkg manifest install, "
 			"or check VCPKG_INSTALLED_DIR / VCPKG_TARGET_TRIPLET")
 	endif()
 

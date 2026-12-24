@@ -5,7 +5,7 @@
   "dependencies": [
     {
       "name": "astc-encoder",
-      "platform": "windows | linux"
+      "platform": "windows | (linux & x64)"
     },
     "box2d",
     "cgltf",
@@ -34,20 +34,20 @@
           "platform": "linux"
         }
       ],
-      "platform": "(windows & !uwp) | linux | emscripten"
+      "platform": "(windows & !uwp) | (linux & x64) | emscripten"
     },
     {
       "name": "directx-dxc",
-      "platform": "windows | linux"
+      "platform": "windows | (linux & x64)"
     },
     {
       "name": "directxtex",
       "default-features": false,
-      "platform": "windows | linux"
+      "platform": "windows | (linux & x64)"
     },
     {
       "name": "etcpak",
-      "platform": "windows | linux"
+      "platform": "windows | (linux & x64)"
     },
     "freetype",
     {
@@ -113,7 +113,7 @@
           "platform": "linux"
         }
       ],
-      "platform": "!android & !emscripten"
+      "platform": "!android & !emscripten & !(linux & arm64)"
     },
     {
       "name": "vulkan-memory-allocator",

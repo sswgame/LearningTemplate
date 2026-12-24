@@ -57,25 +57,30 @@ function(sw_write_vcpkg_overlay_triplets OUT_DIR)
 	file(MAKE_DIRECTORY "${dir}")
 
 	# OpenGLRHI 는 core 4.6 컨텍스트를 쓰므로 glad 도 core 로 생성한다(GLAD_PROFILE).
-	set(linux_common
-		"set(VCPKG_CMAKE_SYSTEM_NAME Linux)"
-		"set(VCPKG_TARGET_ARCHITECTURE x64)"
-		"set(VCPKG_CRT_LINKAGE dynamic)"
-		"set(VCPKG_LIBRARY_LINKAGE static)"
-		"set(GLAD_PROFILE core)"
-	)
 	# 리눅스 포트 컴파일러는 프리셋 환경의 CC · CXX(clang)가 정한다 — 설치 스탬프가 그 값을 센다(Vcpkg.cmake 1 절).
-	sw_write_vcpkg_file_if_changed_internal("${dir}/x64-linux.cmake" ${linux_common})
-	# ThreadSanitizer 구성(SW_SANITIZER_KIND=thread): 원자 연산으로 스스로 동기화하는 포트만 계측한다(계측 없이 링크하면 그 동기화가 안 보여 거짓 경쟁이 난다).
-	# joltphysics — 잡 의존 · 장벽 · 잡 풀 · 임시 할당자, 접촉 콜백이 그 잡 스레드에서 불린다. box2d — 엔진 스레드끼리 월드를 만지는 경쟁이 라이브러리 안 접근이다.
-	# 나머지는 스레드를 만들지 않고, 셰이더 컴파일러 · 압축을 계측하면 TSan 감속이 테스트 시한에 닿는다. 새로 들인 포트가 원자 연산으로 동기화하면 목록에 더한다.
-	sw_write_vcpkg_file_if_changed_internal("${dir}/x64-linux-tsan.cmake" ${linux_common}
-		"if(PORT MATCHES \"^(joltphysics|box2d)$\")"
-		"set(VCPKG_C_FLAGS \"-fsanitize=thread -fno-omit-frame-pointer\")"
-		"set(VCPKG_CXX_FLAGS \"-fsanitize=thread -fno-omit-frame-pointer\")"
-		"set(VCPKG_LINKER_FLAGS \"-fsanitize=thread\")"
-		"endif()"
-	)
+	# arm64 는 전용 서버만이다 — 서버에 필요 없는 포트는 vcpkg.json 의 platform 식이 뺀다.
+	foreach(linux_arch IN ITEMS x64 arm64)
+		set(linux_common
+			"set(VCPKG_CMAKE_SYSTEM_NAME Linux)"
+			"set(VCPKG_TARGET_ARCHITECTURE ${linux_arch})"
+			"set(VCPKG_CRT_LINKAGE dynamic)"
+			"set(VCPKG_LIBRARY_LINKAGE static)"
+			"set(GLAD_PROFILE core)"
+		)
+		sw_write_vcpkg_file_if_changed_internal("${dir}/${linux_arch}-linux.cmake" ${linux_common})
+		# ThreadSanitizer 구성(SW_SANITIZER_KIND=thread, x64 만): 원자 연산으로 스스로 동기화하는 포트만 계측한다(계측 없이 링크하면 그 동기화가 안 보여 거짓 경쟁이 난다).
+		# joltphysics — 잡 의존 · 장벽 · 잡 풀 · 임시 할당자, 접촉 콜백이 그 잡 스레드에서 불린다. box2d — 엔진 스레드끼리 월드를 만지는 경쟁이 라이브러리 안 접근이다.
+		# 나머지는 스레드를 만들지 않고, 셰이더 컴파일러 · 압축을 계측하면 TSan 감속이 테스트 시한에 닿는다. 새로 들인 포트가 원자 연산으로 동기화하면 목록에 더한다.
+		if(linux_arch STREQUAL "x64")
+			sw_write_vcpkg_file_if_changed_internal("${dir}/x64-linux-tsan.cmake" ${linux_common}
+				"if(PORT MATCHES \"^(joltphysics|box2d)$\")"
+				"set(VCPKG_C_FLAGS \"-fsanitize=thread -fno-omit-frame-pointer\")"
+				"set(VCPKG_CXX_FLAGS \"-fsanitize=thread -fno-omit-frame-pointer\")"
+				"set(VCPKG_LINKER_FLAGS \"-fsanitize=thread\")"
+				"endif()"
+			)
+		endif()
+	endforeach()
 
 	if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
 		sw_resolve_vcpkg_windows_port_tools_internal(tools)

@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from environment_setup.tool_search import find_first_valid_root, natural_version_key, platform_search_roots, select_latest_version
-from common.host_platform import platform_key
+from common.host_platform import download_key, platform_key
 from common.project_paths import normalize_path
 from common.host_platform import is_windows_host
 from common.project_constants import KEY_NINJA_DOWNLOAD_URLS, KEY_NINJA_PATH, KEY_NINJA_SEARCH_ROOTS, KEY_NINJA_SHA256, KEY_NINJA_TOOLS_SUBDIR
@@ -205,12 +205,12 @@ def _setup_build_tool(tool_name: str,
         resolved_exe = found if found.is_file() else (found / exe_name if (found / exe_name).is_file() else found)
         return record_engine_path(path_key, resolved_exe)
 
-    url = search[download_urls_key][platform_key()]   # SearchPaths.defaults 의 필수 키 — 없으면 KeyError
+    url = search[download_urls_key][download_key()]   # SearchPaths.defaults 의 필수 키 — 없으면 KeyError
 
     logger.info(f"[{tool_name}] Downloading into {tools_dir}")
     tools_dir.mkdir(parents=True, exist_ok=True)
     archive_name = url.rsplit("/", 1)[-1]
-    archive_path = ensure_cached_download(url, tools_cache_dir() / archive_name, search[sha256_key][platform_key()], label=tool_name)
+    archive_path = ensure_cached_download(url, tools_cache_dir() / archive_name, search[sha256_key][download_key()], label=tool_name)
 
     # 받은 압축을 풀다 실패하면 "도구 없음" 이 아니라 오류다 — 예외 그대로 멈춘다. 빈 임시 폴더에 푼 뒤 실행 파일을 한 번에 옮긴다:
     # 제자리에 풀다 끊기면 반쯤 쓴 실행 파일이 남고, 다음 실행의 탐색(`_is_usable` — 파일이 있는가)이 그것을 쓴다.

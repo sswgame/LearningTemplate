@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from generators.cook_code_digest import _make_header_text, _make_tool_version_text  # noqa: E402
 
 TRIPLET = "x64-windows"
+MANIFEST = Path(__file__).resolve().parents[3] / "vcpkg.json"   # 실제 매니페스트 — 어느 트리플릿에 셰이더 도구를 까는지가 답이다
 STATUS_TEXT = (
     "Package: directx-dxc\nVersion: 2025-02-20\nArchitecture: x64-windows\nStatus: install ok installed\n\n"
     "Package: dawn\nVersion: 20250621.085109\nArchitecture: x64-windows\nStatus: install ok installed\n\n"
@@ -39,22 +40,27 @@ def write_status(folder: str, text: str) -> Path:
 class CookCodeDigestTest(unittest.TestCase):
     def test_tool_version_carries_dxc_and_tint(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            version = _make_tool_version_text(write_status(folder, STATUS_TEXT), TRIPLET)
+            version = _make_tool_version_text(write_status(folder, STATUS_TEXT), TRIPLET, MANIFEST)
         self.assertEqual("directx-dxc 2025-02-20; dawn 20250621.085109", version)
         self.assertIn(f'kShaderCompilerVersion = "{version}"', _make_header_text({}, version))
 
     def test_reads_only_the_installed_paragraph_of_the_cooking_triplet(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            version = _make_tool_version_text(write_status(folder, NOISY_STATUS_TEXT), TRIPLET)
+            version = _make_tool_version_text(write_status(folder, NOISY_STATUS_TEXT), TRIPLET, MANIFEST)
         self.assertEqual("directx-dxc 2025-02-20#2; dawn 20250621.085109", version)
 
     def test_missing_tint_fails(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             status_path = write_status(folder, "Package: directx-dxc\nVersion: 2025-02-20\nArchitecture: x64-windows\nStatus: install ok installed\n")
             with self.assertRaises(ValueError):
-                _make_tool_version_text(status_path, TRIPLET)
+                _make_tool_version_text(status_path, TRIPLET, MANIFEST)
             with self.assertRaises(ValueError):   # 다른 트리플릿에만 깔렸으면 없는 것이다
-                _make_tool_version_text(write_status(folder, STATUS_TEXT), "arm64-android")
+                _make_tool_version_text(write_status(folder, STATUS_TEXT), "x64-linux", MANIFEST)
+
+    def test_package_the_manifest_leaves_out_reads_none(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            version = _make_tool_version_text(write_status(folder, STATUS_TEXT), "arm64-linux", MANIFEST)
+        self.assertEqual("directx-dxc none; dawn none", version)
 
 
 if __name__ == "__main__":

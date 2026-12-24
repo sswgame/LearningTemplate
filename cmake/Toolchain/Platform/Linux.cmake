@@ -14,6 +14,11 @@ endif()
 add_library(sw_platform_linux INTERFACE)
 target_compile_definitions(sw_platform_linux INTERFACE SW_PLATFORM_LINUX SW_PLATFORM_POSIX SW_PLATFORM_NAME="Linux")  # 이름은 sw::build::kPlatformName
 
+# arm64 리눅스는 전용 서버만 지원한다 — vcpkg.json 이 DXC · Dawn · Vulkan 로더 · 텍스처 코덱을 arm64-linux 에 깔지 않는다(directx-dxc 는 x64 만 지어진다).
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$" AND NOT SW_TARGET_TYPE STREQUAL "Server")
+	sw_log(Toolchain FATAL_ERROR "Linux ARM64 builds the dedicated server only - use a server preset (cmake --preset Ninja-Release-Server) or -DSW_TARGET_TYPE=Server")
+endif()
+
 # 전용 서버(SW_TARGET_TYPE=Server)는 창이 없다 — X11 · xcb 를 찾지도 링크하지도 않는다. 서버 기계에는 X 가 없고, 링크해 두면 동적 링커가
 # main 전에 libX11.so 를 찾다 실패한다. X11 을 쓰는 .cpp(Window · Input 의 Linux 폴더)는 서버가 폴더째 짓지 않는다(`SW_EXCLUDED_ENGINE_FOLDERS`).
 if(NOT SW_TARGET_TYPE STREQUAL "Server")
@@ -124,61 +129,61 @@ if(NOT SW_TARGET_TYPE STREQUAL "Server")
 		target_compile_definitions(sw_platform_linux INTERFACE SW_WITH_WAYLAND)
 		sw_log(Toolchain STATUS "Linux: Wayland window layer enabled (protocols from ${SW_WAYLAND_PROTOCOLS_DIR}: xdg-shell, fractional-scale, cursor-shape, tablet, pointer-constraints, relative-pointer, text-input)")
 	endif()
-endif()
 
-# ------------------------------------------------------------------------------
-# 2) GPU — OpenGL/GLX + Vulkan 로더 → sw_graphics_*_libs / sw_graphics_libs
-# Engine PUBLIC 링크로만 전파 (tools/tests는 미링크)
-# Vulkan: vcpkg vulkan-loader[wayland,xcb,xlib], 없으면 시스템 폴백
-# ------------------------------------------------------------------------------
-if(NOT TARGET sw_graphics_gl_libs)
-	add_library(sw_graphics_gl_libs INTERFACE)
-endif()
-
-# GL · Vulkan 로더는 필수다 — 못 찾으면 구성을 세운다(예전에는 경고만 남기고 RHI 링크에서야 섰다). 아래 갈래는 폴백이 아니라
-# FindOpenGL · FindVulkan 이 시스템마다 다른 모양(타깃 · 변수 · GLVND)으로 답하는 것을 받는 자리다.
-find_package(OpenGL REQUIRED)
-
-if(OpenGL_FOUND)
-	if(TARGET OpenGL::GL)
-		target_link_libraries(sw_graphics_gl_libs INTERFACE OpenGL::GL)
-	elseif(OPENGL_gl_LIBRARY)
-		target_link_libraries(sw_graphics_gl_libs INTERFACE ${OPENGL_gl_LIBRARY})
+	# ------------------------------------------------------------------------------
+	# 2) GPU — OpenGL/GLX + Vulkan 로더 → sw_graphics_*_libs / sw_graphics_libs (전용 서버는 RHI 가 없어 찾지 않는다 — GPU 없는 기계에서도 구성된다)
+	# Engine PUBLIC 링크로만 전파 (tools/tests는 미링크)
+	# Vulkan: vcpkg vulkan-loader[wayland,xcb,xlib], 없으면 시스템 폴백
+	# ------------------------------------------------------------------------------
+	if(NOT TARGET sw_graphics_gl_libs)
+		add_library(sw_graphics_gl_libs INTERFACE)
 	endif()
 
-	if(TARGET OpenGL::GLX)
-		target_link_libraries(sw_graphics_gl_libs INTERFACE OpenGL::GLX)
-	elseif(OPENGL_opengl_LIBRARY AND NOT TARGET OpenGL::GL)
-		target_link_libraries(sw_graphics_gl_libs INTERFACE ${OPENGL_opengl_LIBRARY})
+	# GL · Vulkan 로더는 필수다 — 못 찾으면 구성을 세운다(예전에는 경고만 남기고 RHI 링크에서야 섰다). 아래 갈래는 폴백이 아니라
+	# FindOpenGL · FindVulkan 이 시스템마다 다른 모양(타깃 · 변수 · GLVND)으로 답하는 것을 받는 자리다.
+	find_package(OpenGL REQUIRED)
+
+	if(OpenGL_FOUND)
+		if(TARGET OpenGL::GL)
+			target_link_libraries(sw_graphics_gl_libs INTERFACE OpenGL::GL)
+		elseif(OPENGL_gl_LIBRARY)
+			target_link_libraries(sw_graphics_gl_libs INTERFACE ${OPENGL_gl_LIBRARY})
+		endif()
+
+		if(TARGET OpenGL::GLX)
+			target_link_libraries(sw_graphics_gl_libs INTERFACE OpenGL::GLX)
+		elseif(OPENGL_opengl_LIBRARY AND NOT TARGET OpenGL::GL)
+			target_link_libraries(sw_graphics_gl_libs INTERFACE ${OPENGL_opengl_LIBRARY})
+		else()
+			find_library(SW_GLX_LIBRARY NAMES GLX glx REQUIRED)
+			target_link_libraries(sw_graphics_gl_libs INTERFACE ${SW_GLX_LIBRARY})
+		endif()
+	endif()
+
+	if(NOT TARGET sw_graphics_vulkan_libs)
+		add_library(sw_graphics_vulkan_libs INTERFACE)
+	endif()
+
+	find_package(Vulkan QUIET)
+
+	if(TARGET Vulkan::Vulkan)
+		target_link_libraries(sw_graphics_vulkan_libs INTERFACE Vulkan::Vulkan)
+	elseif(Vulkan_LIBRARIES)
+		target_link_libraries(sw_graphics_vulkan_libs INTERFACE ${Vulkan_LIBRARIES})
 	else()
-		find_library(SW_GLX_LIBRARY NAMES GLX glx REQUIRED)
-		target_link_libraries(sw_graphics_gl_libs INTERFACE ${SW_GLX_LIBRARY})
+		# FindVulkan 은 헤더까지 찾아야 답한다 — 헤더는 vcpkg 가 주고 로더만 시스템에 있는 경우 라이브러리를 직접 찾는다.
+		find_library(SW_SYSTEM_VULKAN_LIBRARY NAMES vulkan REQUIRED)
+		target_link_libraries(sw_graphics_vulkan_libs INTERFACE ${SW_SYSTEM_VULKAN_LIBRARY})
+		sw_log(Toolchain STATUS "Linux: Vulkan loader (system): ${SW_SYSTEM_VULKAN_LIBRARY}")
 	endif()
-endif()
 
-if(NOT TARGET sw_graphics_vulkan_libs)
-	add_library(sw_graphics_vulkan_libs INTERFACE)
-endif()
-
-find_package(Vulkan QUIET)
-
-if(TARGET Vulkan::Vulkan)
-	target_link_libraries(sw_graphics_vulkan_libs INTERFACE Vulkan::Vulkan)
-elseif(Vulkan_LIBRARIES)
-	target_link_libraries(sw_graphics_vulkan_libs INTERFACE ${Vulkan_LIBRARIES})
-else()
-	# FindVulkan 은 헤더까지 찾아야 답한다 — 헤더는 vcpkg 가 주고 로더만 시스템에 있는 경우 라이브러리를 직접 찾는다.
-	find_library(SW_SYSTEM_VULKAN_LIBRARY NAMES vulkan REQUIRED)
-	target_link_libraries(sw_graphics_vulkan_libs INTERFACE ${SW_SYSTEM_VULKAN_LIBRARY})
-	sw_log(Toolchain STATUS "Linux: Vulkan loader (system): ${SW_SYSTEM_VULKAN_LIBRARY}")
-endif()
-
-if(NOT TARGET sw_graphics_libs)
-	add_library(sw_graphics_libs INTERFACE)
-	target_link_libraries(sw_graphics_libs INTERFACE
-		sw_graphics_gl_libs
-		sw_graphics_vulkan_libs
-	)
+	if(NOT TARGET sw_graphics_libs)
+		add_library(sw_graphics_libs INTERFACE)
+		target_link_libraries(sw_graphics_libs INTERFACE
+			sw_graphics_gl_libs
+			sw_graphics_vulkan_libs
+		)
+	endif()
 endif()
 
 # ------------------------------------------------------------------------------

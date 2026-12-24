@@ -28,6 +28,7 @@ from common.project_paths import is_test_path
 from common.script_command import Command, ScriptContext  # noqa: E402
 from generators.file_digest_cache import FileDigestCache  # noqa: E402
 from generators.generator_output import GeneratorError, make_generated_header, write_generated_file  # noqa: E402
+from generators.vcpkg_manifest import read_manifest_ports  # noqa: E402
 from generators.vcpkg_status import read_installed_status  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 
@@ -73,10 +74,15 @@ def _read_installed_version(list_paragraph: list[dict[str, str]], package_name: 
     return list_version[0]
 
 
-def _make_tool_version_text(status_path: Path, triplet: str) -> str:
-    """셰이더 도구 꾸러미마다 `<이름> <판>` 을 `; ` 로 이은 글입니다. @p triplet 에 깔린 단락만 봅니다. 하나라도 설치 기록에 없으면 오류입니다."""
+def _make_tool_version_text(status_path: Path, triplet: str, manifest_path: Path) -> str:
+    """
+    셰이더 도구 꾸러미마다 `<이름> <판>` 을 `; ` 로 이은 글입니다. @p triplet 에 깔린 단락만 봅니다. 매니페스트(@p manifest_path)가 그 트리플릿에
+    까는 꾸러미가 설치 기록에 없으면 오류이고, 깔지 않는 꾸러미(arm64 리눅스 서버 — 셰이더를 굽지 않는다)는 `<이름> none` 입니다.
+    """
     list_paragraph = read_installed_status(status_path, triplet)
-    return "; ".join(f"{name} {_read_installed_version(list_paragraph, name, status_path)}" for name in LIST_SHADER_TOOL_PACKAGE)
+    set_port = read_manifest_ports(manifest_path, triplet)
+    return "; ".join(f"{name} {_read_installed_version(list_paragraph, name, status_path) if name in set_port else 'none'}"
+                     for name in LIST_SHADER_TOOL_PACKAGE)
 
 
 def _make_header_text(map_digest: dict[str, int], compiler_version: str) -> str:
@@ -110,7 +116,7 @@ class CookCodeDigestCommand(Command):
             cache = FileDigestCache(Path(args.cache))
             map_digest = {name: _compute_digest(repository_root, list_input, cache) for name, list_input in map_input.items()}
             cache.save()
-            compiler_version = _make_tool_version_text(Path(args.vcpkg_status), args.vcpkg_triplet)
+            compiler_version = _make_tool_version_text(Path(args.vcpkg_status), args.vcpkg_triplet, repository_root / "vcpkg.json")
         except (OSError, ValueError, TypeError, AttributeError) as error:
             raise GeneratorError(Path(args.inputs), f"쿡 코드 입력을 읽지 못했다({error})") from error
         # 빌드마다 도는 단계라 바뀐 때만 한 줄 찍는다. 내용이 같으면 파일을 다시 쓰지 않아 Ninja 의 restat 이 그 뒤를 멈춘다.

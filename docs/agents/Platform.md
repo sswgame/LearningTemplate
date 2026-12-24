@@ -20,10 +20,18 @@ Vulkan 하한은 1.2 다. 1.3 코어 · 확장(sync2 · dynamic rendering)은 �
 - 셰이더 쿠커는 Tint 를 라이브러리로 링크하지 않고 `dawn[tint-tools]` 실행 파일만 쓴다(`sw_copy_tint_tool`). SDK 판은 `SearchPaths.defaults.json` · `vcpkg.json` 이 정본이다(`platform_sdk.py web` · `android`).
 - APK: `py -3 -m Scripts build-package --platform Android`(값은 `Config/Environment/AndroidPackage.json`). Android 명령줄: `adb shell am start -n <패키지>/android.app.NativeActivity --es args "-scenario=dev/automation/testbed/no_idle_wait.scenario.xml"`.
 
+## Linux ARM64 전용 서버
+
+- ARM64 Linux 는 전용 서버만 짓는다(GPU · 화면 없음). 그 밖의 타깃은 configure 가 멈춘다. Windows ARM 은 대상이 아니다.
+- 서버가 쓰지 않는 그래픽 · 셰이더 · 텍스처 포트는 `vcpkg.json` 의 `platform` 식(`linux & x64`)으로 arm64-linux 에서 뺀다. 새 포트가 x64 만 지어지면 같은 식을 쓴다.
+- 받는 도구(LLVM · Ninja)는 `SearchPaths.defaults.json` 의 `linux-arm64` 줄이다. 판을 올리면 `linux` 와 함께 바꾼다.
+- 빌드 · 검증은 장비에서 `python3 Scripts linux-verify server`. 배포 패키지는 장비에서 `python3 Scripts build-package --target Server`(호스트 빌드 `Ninja-Release-Server` 가 먼저 있어야 한다), 컨테이너는 `server-image --image` 다. 플랫폼은 바이너리에서 읽는다. ARM64 장비에서는 `--base-image` 에 빌드한 배포판(`ubuntu:24.04` · `debian:trixie-slim`)을 꼭 준다 — 기본 `debian:bookworm-slim` 의 glibc 는 장비 하한보다 낡았다.
+
 ## 요구 판
 
 | 대상 | 요구 |
 |---|---|
+| Linux ARM64 서버 | armv8.0 이상, Ubuntu 24.04 · Debian 13 이상, CMake 3.28 이상(`CMakePresets.json` 판 8. Debian 12 의 3.25 로는 안 된다), Python 3.11 이상, git · git-lfs · curl · zip · unzip · tar · build-essential(g++ · make · 커널 헤더) · perl · bison · flex(openssl · libpq 포트) · pkg-config |
 | Android | Vulkan 1.2(`constant::render::kVulkanRequiredMinor`), API 29 이상, NDK `libvulkan.so` 링크 |
 | 웹 | WebGPU(`navigator.gpu`), Chrome · Edge 121+, Firefox 141+(Windows), Safari 26+(붙이기 전에 명세로 다시 확인). 데스크톱에서 Dawn(vcpkg `dawn`)으로 같은 API 를 돌려 본다 |
 
