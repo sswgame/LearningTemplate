@@ -65,6 +65,9 @@
             "_name": "Game_Survivors"
         },
         {
+            "_name": "Game_BossRaid"
+        },
+        {
             "_name": "Game_KartRacing"
         },
         {

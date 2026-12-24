@@ -1,0 +1,212 @@
+#include "pch.h"
+
+#include "Core/Container/string.h"
+
+#include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidBuild.h"
+#include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidCatalog.h"
+#include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidEncounter.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/SkillTreeCatalog.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+SW_TEST_FILE_BEGIN( TestBossRaidEncounter )
+
+using namespace sw;
+
+namespace
+{
+    constexpr float32 kStep = 1.0f / 60.0f;
+
+    constexpr const utf8* kTreeXML = R"(<SkillTreeCatalog>
+        <Tree id="t">
+            <Skill id="strong" group="hit"><Stats damage="0.5"/></Skill>
+            <Skill id="swift" group="hit"><Stats cooldown="-0.5"/></Skill>
+            <Skill id="deep" group="counter" spent="1" cost="3"><Stats stagger="1"/></Skill>
+        </Tree>
+    </SkillTreeCatalog>)";
+
+    /** @brief 직업 하나 · 각인 하나에 관문 하나를 끼운 데이터입니다. @p gate 는 `<Gate>` 하나입니다. */
+    string makeRaidXML( const utf8* gate )
+    {
+        string xml = R"(<BossRaidCatalog skillPoints="2" engravingPoints="2" gemCount="1">)";
+        xml += gate;
+        xml += R"(<Class id="a" name="a" tripodTree="t" maxHealth="200" speed="5">
+                <Skill id="hit" damage="30" stagger="10" range="8" cooldown="1" destruction="0"><Tripod node="strong"/><Tripod node="swift"/></Skill>
+                <Skill id="counter" damage="10" stagger="5" range="8" cooldown="1" destruction="0" bCounter="true"><Tripod node="deep"/></Skill>
+            </Class>
+            <Engraving id="grudge" maxLevel="3"><Stats damage="0.1"/></Engraving>
+        </BossRaidCatalog>)";
+        return xml;
+    }
+
+    struct Raid
+    {
+        BossRaidCatalog   _catalog;
+        SkillTreeCatalog  _trees;
+        BossRaidBuild     _build;
+        BossRaidEncounter _encounter;
+
+        [[nodiscard]] bool open( const utf8* gate )
+        {
+            const string xml = makeRaidXML( gate );
+            if ( _catalog.loadFromDetachedText( xml.c_str(), "BossRaidTest" ) == false || _trees.loadFromDetachedText( kTreeXML, "BossRaidTest" ) == false )
+                return false;
+            _build.reset( _catalog );
+            return _encounter.start( _catalog, _trees, _build, 0, 5 );
+        }
+
+        /** @brief @p seconds 동안, 또는 판이 끝나거나 @p stop 이 참이 될 때까지 돌립니다. */
+        template <typename TStop>
+        void run( float32 seconds, bool bAutoPlay, TStop&& stop )
+        {
+            const int32 steps = static_cast<int32>( seconds / kStep );
+            for ( int32 step = 0; step < steps && stop() == false; ++step )
+            {
+                _encounter.update( kStep, BossRaidCommand{}, bAutoPlay );
+            }
+        }
+    };
+
+    constexpr const utf8* kShortGate = R"(<Gate id="g" turnRate="2" enrageTime="300" patternInterval="1" revives="1">
+        <Health maxHealth="900" poiseMax="60" poiseBreakDuration="2"/>
+        <Strike counterWindow="0.6"><Part name="horn" zone="High" breakHealth="40"/></Strike>
+        <Pattern id="slam" aim="Front" shape="Sector" radius="6" halfAngle="55" windup="1.4" damage="10" bCounterable="true"/>
+        <Gimmick id="shelter" kind="Position" healthBelow="0.5" duration="8" radius="1.8"/>
+    </Gate>)";
+} // namespace
+
+SW_TEST_CASE( BossRaidEncounterTest, BuildKeepsPointAndGemBudgets )
+{
+    Raid raid;
+    SW_REQUIRE_TRUE( raid.open( kShortGate ) );
+    const SkillTreeDef* const pTree = raid._trees.find( hashed_string( "t" ) );
+    SW_REQUIRE_TRUE( pTree != nullptr );
+
+    SW_REQUIRE_TRUE( raid._build.cycleTripod( raid._catalog, *pTree, 0, hashed_string( "hit" ) ) );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( raid._build.getTripods().size() ) );
+    // 같은 묶음은 하나만 고른다
+    SW_REQUIRE_TRUE( raid._build.cycleTripod( raid._catalog, *pTree, 0, hashed_string( "hit" ) ) );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( raid._build.getTripods().size() ) );
+    // 점수 3 짜리 마디는 상한 2 를 넘어 고를 수 없다
+    SW_EXPECT_FALSE( raid._build.cycleTripod( raid._catalog, *pTree, 1, hashed_string( "counter" ) ) );
+
+    for ( int32 index = 0; index < 2; ++index )
+    {
+        raid._build.cycleEngraving( raid._catalog, 0 );
+    }
+    SW_EXPECT_EQUAL( 2, raid._build.getEngravingLevel( 0 ) );
+    raid._build.cycleEngraving( raid._catalog, 0 );
+    SW_EXPECT_EQUAL( 0, raid._build.getEngravingLevel( 0 ) );
+
+    raid._build.cycleGem( raid._catalog, 0 );
+    raid._build.cycleGem( raid._catalog, 1 );
+    SW_EXPECT_TRUE( raid._build.getGem( 0 ) == BossRaidGemKind::Damage );
+    SW_EXPECT_TRUE( raid._build.getGem( 1 ) == BossRaidGemKind::None );
+}
+
+SW_TEST_CASE( BossRaidEncounterTest, AutoPlayClearsTheGateTheSameWayTwice )
+{
+    Raid first;
+    Raid second;
+    for ( Raid* pRaid : { &first, &second } )
+    {
+        SW_REQUIRE_TRUE( pRaid->open( kShortGate ) );
+        pRaid->run( 120.0f, true, [pRaid]()
+        { return pRaid->_encounter.getStage() == BossRaidStage::Cleared; } );
+    }
+    SW_REQUIRE_TRUE( first._encounter.getStage() == BossRaidStage::Cleared );
+    SW_EXPECT_EQUAL( 1, first._encounter.getPassedGimmickCount() );
+    SW_EXPECT_TRUE( first._encounter.getStaggerCount() >= 1 );
+    SW_EXPECT_EQUAL( first._encounter.getElapsed(), second._encounter.getElapsed() );
+    const int32 mvp = first._encounter.findMvpIndex();
+    SW_EXPECT_TRUE( 0 <= mvp && mvp < BossRaidEncounter::kPartySize );
+    SW_EXPECT_TRUE( first._encounter.computeDamageRank( 0 ) >= 1 );
+}
+
+SW_TEST_CASE( BossRaidEncounterTest, CounterInTheWindowCancelsTheAttack )
+{
+    constexpr const utf8* kCounterGate = R"(<Gate id="g" turnRate="2" enrageTime="300" patternInterval="1">
+        <Health maxHealth="100000"/>
+        <Strike counterWindow="0.6"/>
+        <Pattern id="slam" aim="Front" shape="Sector" radius="6" halfAngle="55" windup="1.4" damage="0" bCounterable="true"/>
+    </Gate>)";
+    Raid raid;
+    SW_REQUIRE_TRUE( raid.open( kCounterGate ) );
+    raid.run( 30.0f, true, [&raid]()
+    { return raid._encounter.getCounterCount() > 0; } );
+    SW_REQUIRE_TRUE( raid._encounter.getCounterCount() > 0 );
+    SW_EXPECT_TRUE( raid._encounter.findPattern() == nullptr );
+}
+
+SW_TEST_CASE( BossRaidEncounterTest, StandingStillFailsTheGimmickAndWipes )
+{
+    constexpr const utf8* kGimmickGate = R"(<Gate id="g" turnRate="2" enrageTime="300" patternInterval="1">
+        <Health maxHealth="200"/>
+        <Strike/>
+        <Pattern id="slam" aim="Front" shape="Sector" radius="6" halfAngle="55" windup="1.4" damage="0"/>
+        <Gimmick id="shelter" kind="Position" healthBelow="0.99" duration="8" radius="1.5"/>
+    </Gate>)";
+    Raid raid;
+    SW_REQUIRE_TRUE( raid.open( kGimmickGate ) );
+    raid.run( 30.0f, false, [&raid]()
+    { return raid._encounter.getStage() == BossRaidStage::Wiped; } );
+    SW_EXPECT_TRUE( raid._encounter.getStage() == BossRaidStage::Wiped );
+    SW_EXPECT_EQUAL( 0, raid._encounter.getPassedGimmickCount() );
+    // 기믹 동안 체력은 기믹 선에서 멈춰 있었다
+    SW_EXPECT_TRUE( raid._encounter.getBossHealth().isAlive() );
+}
+
+SW_TEST_CASE( BossRaidEncounterTest, BombBreaksThePartAndItsAttackStops )
+{
+    constexpr const utf8* kPartGate = R"(<Gate id="g" turnRate="0" enrageTime="300" patternInterval="1">
+        <Health maxHealth="100000"/>
+        <Strike><Part name="horn" zone="High" breakHealth="40"/></Strike>
+        <Pattern id="charge" aim="Target" shape="Line" radius="9" width="2" windup="1.4" damage="0" part="horn"/>
+    </Gate>)";
+    Raid raid;
+    SW_REQUIRE_TRUE( raid.open( kPartGate ) );
+    BossRaidCommand approach;
+    approach._move = float2{ 0.4f, 0.9f };
+    for ( int32 step = 0; step < 20; ++step )
+    {
+        raid._encounter.update( kStep, approach, false );
+    }
+    BossRaidCommand bomb;
+    bomb._itemSlot = 2;
+    raid._encounter.update( kStep, bomb, false );
+    SW_REQUIRE_TRUE( raid._encounter.getBrokenPartCount() == 1 );
+
+    bool bSeen = false;
+    raid.run( 5.0f, false, [&raid, &bSeen]()
+    {
+        bSeen = bSeen || raid._encounter.findPattern() != nullptr;
+        return false;
+    } );
+    // 부수기 전에 시작한 예고는 끝까지 간다 — 그 뒤 5 초 안에 새 돌진은 없다
+    bSeen = false;
+    raid.run( 5.0f, false, [&raid, &bSeen]()
+    {
+        bSeen = bSeen || raid._encounter.findPattern() != nullptr;
+        return false;
+    } );
+    SW_EXPECT_FALSE( bSeen );
+}
+
+SW_TEST_CASE( BossRaidEncounterTest, EnrageAfterTheTimeLimit )
+{
+    constexpr const utf8* kEnrageGate = R"(<Gate id="g" turnRate="2" enrageTime="1" patternInterval="1">
+        <Health maxHealth="100000"/>
+        <Strike/>
+        <Pattern id="slam" aim="Front" shape="Sector" radius="6" halfAngle="55" windup="1.4" damage="0"/>
+    </Gate>)";
+    Raid raid;
+    SW_REQUIRE_TRUE( raid.open( kEnrageGate ) );
+    raid.run( 0.5f, false, []()
+    { return false; } );
+    SW_EXPECT_FALSE( raid._encounter.isEnraged() );
+    raid.run( 1.0f, false, []()
+    { return false; } );
+    SW_EXPECT_TRUE( raid._encounter.isEnraged() );
+}
+
+SW_TEST_FILE_END()
