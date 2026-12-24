@@ -4,6 +4,7 @@
 
 #include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -106,6 +107,12 @@ namespace sw
                         outSlot                  = InputSlot::fromMouseButton( button );
                         return button != MouseButton::Count;
                     }
+                    case InputBindSource::Touch:
+                    {
+                        string text{ "Touch." };
+                        text.append( name.data(), name.size() );
+                        return InputSlot::tryParse( text, outSlot );
+                    }
                 }
                 return false;
             }
@@ -133,6 +140,15 @@ namespace sw
                     {
                         outSource = InputBindSource::Mouse;
                         outName   = getEnumName( static_cast<MouseButton>( slot._controlIndex ) );
+                        outPad    = 0;
+                        return true;
+                    }
+                    case InputDeviceKind::Touch:
+                    {
+                        StringBuilder<constant::buffer::kMax64> builder;
+                        builder.appendFormat( "%#", static_cast<uint32>( slot._controlIndex ) );
+                        outSource = InputBindSource::Touch;
+                        outName   = builder.toString();
                         outPad    = 0;
                         return true;
                     }
@@ -434,8 +450,7 @@ namespace sw
                         params._deadzone = binding._deadzone;
                         params._pad      = static_cast<int32>( binding._deviceIndex );
                         params._layer    = binding._layer;
-                        if ( binding._arrSlot[0]._deviceKind == InputDeviceKind::Gamepad )
-                            params._hold = static_cast<GamepadButton>( binding._arrSlot[0]._controlIndex );
+                        params._hold     = binding._holdAction;
                         XMLFields::writeProperties( actionNode.appendChild( pElementName ), params );
                         return true;
                     }

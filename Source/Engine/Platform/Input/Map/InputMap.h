@@ -327,9 +327,9 @@ namespace sw
         /**
          * @brief 패드 자이로를 2D 이동량으로 등록합니다. 값은 이번 프레임에 돈 각(도)에 @p scale 을 곱한 것이라 마우스 이동과 같은 액션에 합쳐집니다.
          * @param deadzone 이 각속도(도/초)보다 느린 움직임은 0 입니다(손 떨림 · 센서 바이어스).
-         * @param holdButton 조준 중(`GyroAimMode::WhileAiming`)을 판정할 패드 버튼입니다. 없으면 늘 읽습니다.
+         * @param holdAction 조준 중(`GyroAimMode::WhileAiming`)을 판정할 액션입니다. 비면 늘 읽습니다. 이 액션을 자이로보다 앞에 두면 같은 프레임에 판정합니다.
          */
-        void bindGamepadGyro( const hashed_string& action, float32 scale, float32 deadzone, optional<GamepadButton> holdButton, const hashed_string& layer, uint8 padIndex = 0 );
+        void bindGamepadGyro( const hashed_string& action, float32 scale, float32 deadzone, const hashed_string& holdAction, const hashed_string& layer, uint8 padIndex = 0 );
         /** @brief 마우스 휠을 1D 축으로 등록합니다. 값은 이번 프레임 휠 이동량(한 칸 = 1, 위가 +)에 @p scale 을 곱한 값이며, 휠을 굴린 프레임에만 0 이 아닙니다. */
         void bindMouseWheel( const hashed_string& action, float32 scale, const hashed_string& layer );
         /** @brief 마우스 드래그로 움직이는 가상 조이스틱 2D 축 바인딩을 등록합니다(앵커는 activationButton 을 누른 지점에 놓입니다). */
@@ -760,6 +760,8 @@ namespace sw
         [[nodiscard]] uint32 countSameLayerInputConflicts( string_view sourceName, const hashed_string& action ) const;
         /** @brief 맵 전체의 같은 레이어 겹침을 짝마다 한 번 알리고 그 수를 반환합니다(`loadSources`). */
         [[nodiscard]] uint32 countAllSameLayerInputConflicts( string_view sourceName ) const;
+        /** @brief 없는 액션을 조준 중 판정(자이로의 hold)에 적은 바인딩을 알리고 그 수를 반환합니다. */
+        [[nodiscard]] uint32 countUnknownHoldActions( string_view sourceName ) const;
         /** @brief 차이 원소(`<override>` · `<remove>`)가 가리키는 액션을 찾습니다. 앞 파일에 없거나 이미 덮였거나 이 파일의 것이면 알리고 nullptr 입니다. */
         [[nodiscard]] ActionEntry* findDiffTarget( const XMLNode& node, const hashed_string& action, ValidationContext& context );
         /** @brief 지금 정의를 정의한 파일의 기록에 남깁니다(뒤 파일이 덮거나 지우기 직전). */

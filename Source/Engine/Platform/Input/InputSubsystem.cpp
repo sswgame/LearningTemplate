@@ -562,7 +562,7 @@ namespace sw
             pUserMap->update( unscaledDeltaSeconds );
         }
 
-        // 자이로 조준을 끄지 않았을 때만 기기 센서를 원한다. 설정 적용이 창보다 먼저일 수 있어 적용 시점이 아니라 프레임마다 맞춘다(같은 값이면 창이 아무것도 하지 않는다).
+        // 자이로 조준을 끄지 않았을 때만 기기 · 패드 센서를 원한다. 설정 적용이 창보다 먼저일 수 있어 적용 시점이 아니라 프레임마다 맞춘다(같은 값이면 창이 아무것도 하지 않는다).
         GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
         if ( pWindow != nullptr && _pInputMap != nullptr )
             pWindow->requestMotionSensor( _pInputMap->getAccessibilitySettings()._gyroMode != GyroAimMode::Off );
@@ -1420,6 +1420,7 @@ namespace sw
             case PlatformInputKind::GamepadConnected:
             case PlatformInputKind::GamepadDisconnected:
             case PlatformInputKind::DeviceGyro:
+            case PlatformInputKind::GamepadGyro:
             {
                 break; // 부르는 쪽이 맡는다
             }

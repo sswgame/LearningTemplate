@@ -203,13 +203,18 @@ namespace sw
                     }
                     case BindingKind::GamepadGyro2D:
                     {
-                        // 값은 도/초이고 방향은 마우스와 같다(x 오른쪽, y 아래). 조준 버튼이 걸린 바인딩은 그 버튼을 함께 누른다.
+                        // 값은 도/초이고 방향은 마우스와 같다(x 오른쪽, y 아래). 조준 액션이 걸린 바인딩은 그 액션의 패드 버튼을 함께 누른다.
                         const uint8 pad = pBinding->_deviceIndex;
                         script.addGamepadConnection( first, pad );
                         script.addGamepadAxisHold( first, frames, static_cast<uint16>( GamepadDevice::Axis::GyroYaw ), valueX, pad );
                         script.addGamepadAxisHold( first, frames, static_cast<uint16>( GamepadDevice::Axis::GyroPitch ), -valueY, pad );
-                        if ( pBinding->_arrSlot[0]._deviceKind == InputDeviceKind::Gamepad )
-                            bOk = script.addTap( first, pBinding->_arrSlot[0], frames );
+                        if ( pBinding->_holdAction.empty() == false )
+                        {
+                            // 바인딩을 찾은 맵이라 입력 관리자는 있다
+                            const InputMap&            inputMap = runner.findInputManager()->getInputMap();
+                            const ActionBinding* const pHold    = inputMap.findFirstBinding( pBinding->_holdAction, &ActionBinding::isButton, InputDeviceKind::Gamepad );
+                            bOk                                 = pHold != nullptr && script.addTap( first, pHold->_arrSlot[0], frames );
+                        }
                         break;
                     }
                     default:

@@ -29,6 +29,12 @@ namespace sw
         /** @brief 축 코드의 엔진 스틱 · 방아쇠 축입니다. 해트(`ABS_HAT0X/Y`)와 그 밖은 없음입니다. */
         [[nodiscard]] static optional<GamepadDevice::Axis> mapAxis( uint8 code );
 
+        /**
+         * @brief 커널 패드 드라이버의 자이로 축 순서를 센서 좌표(`GamepadDevice::setSensorGyro`)로 옮깁니다. Linux 의 evdev 모션 노드와 Android 의 패드 센서가 씁니다.
+         * @details `hid-playstation` 은 센서 좌표 그대로이고 `hid-nintendo` 는 Switch 의 축 순서입니다.
+         */
+        static float3 toSensorGyro( const float3& kernelAxes, uint16 vendorID );
+
         static constexpr uint8 kHatX = 0x10; ///< `ABS_HAT0X`
         static constexpr uint8 kHatY = 0x11; ///< `ABS_HAT0Y`
     };

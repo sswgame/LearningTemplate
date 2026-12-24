@@ -144,6 +144,7 @@ namespace sw
         , _gamepadScanCountdown{ 0 }
         , _pInputView{}
         , _gyroSensor{}
+        , _arrPadGyro{}
         , _displayQuarterTurns{ 0 }
     {
         for ( int32& deviceId : _arrGamepadDeviceID )
@@ -245,9 +246,45 @@ namespace sw
         queueInput( input );
     }
 
+    void AndroidWindow::queueGamepadGyro()
+    {
+        for ( uint32 slot = 0; slot < kMaxGamepadSlot; ++slot )
+        {
+            float3 rate;
+            if ( _arrPadGyro[slot].read( rate ) )
+                queueGamepadGyroRate( slot, rate );
+        }
+    }
+
+    void AndroidWindow::queueGamepadGyroRate( uint32 slot, const float3& rate )
+    {
+        PlatformInputEvent input{};
+        input._kind         = PlatformInputKind::GamepadGyro;
+        input._pointerIndex = static_cast<uint16>( slot );
+        input._keyCode      = _arrPadGyro[slot].getVendorID();
+        input._relativeX    = MathUtil::toDegree( rate._x );
+        input._relativeY    = MathUtil::toDegree( rate._y );
+        input._wheel        = MathUtil::toDegree( rate._z );
+        queueInput( input );
+    }
+
+    void AndroidWindow::syncPadGyro( uint32 slot )
+    {
+        const bool bPresent = _arrGamepadDeviceID[slot] != AndroidWindowInternal::kEmptyGamepadSlot;
+        const bool bWanted  = isMotionSensorWanted() && hasFocus();
+        if ( bPresent && bWanted )
+            _arrPadGyro[slot].open( _arrGamepadDeviceID[slot] );
+        else if ( _arrPadGyro[slot].close() )
+            queueGamepadGyroRate( slot, float3{} );
+    }
+
     void AndroidWindow::destroy()
     {
         _gyroSensor.setEnabled( false );
+        for ( AndroidPadGyro& padGyro : _arrPadGyro )
+        {
+            (void)padGyro.close();
+        }
         _pInputView.reset(); // Java 뷰를 떼고 파이프를 닫는다 — 아래에서 콜백을 풀기 전에
         android_app* const pApp = AndroidWindowInternal::s_pApp;
         if ( pApp != nullptr && AndroidWindowInternal::s_pWindow == this )
@@ -274,6 +311,7 @@ namespace sw
         }
         --_gamepadScanCountdown;
         queueDeviceGyro();
+        queueGamepadGyro();
         return CallbackInputWindow::processMessages();
     }
 
@@ -303,6 +341,7 @@ namespace sw
         connected._kind         = PlatformInputKind::GamepadConnected;
         connected._pointerIndex = static_cast<uint16>( *emptySlot );
         queueInput( connected );
+        syncPadGyro( *emptySlot );
         return emptySlot;
     }
 
@@ -317,6 +356,7 @@ namespace sw
             if ( deviceId == AndroidWindowInternal::kEmptyGamepadSlot || VectorUtil::contains( listPresentID, deviceId ) )
                 continue;
             _arrGamepadDeviceID[slot] = AndroidWindowInternal::kEmptyGamepadSlot;
+            syncPadGyro( slot ); // 끊김보다 먼저 0 을 싣는다
             PlatformInputEvent disconnected{};
             disconnected._kind         = PlatformInputKind::GamepadDisconnected;
             disconnected._pointerIndex = static_cast<uint16>( slot );
@@ -383,6 +423,10 @@ namespace sw
     void AndroidWindow::applyMotionSensorWanted( bool bWanted )
     {
         _gyroSensor.setEnabled( bWanted && hasFocus() ); // 안 보는 동안에는 센서를 끈다(전력)
+        for ( uint32 slot = 0; slot < kMaxGamepadSlot; ++slot )
+        {
+            syncPadGyro( slot );
+        }
     }
 
     void AndroidWindow::pollInputView()

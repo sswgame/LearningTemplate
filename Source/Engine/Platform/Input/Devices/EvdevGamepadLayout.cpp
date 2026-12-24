@@ -3,6 +3,7 @@
 #include "Engine/Platform/Input/Devices/EvdevGamepadLayout.h"
 
 #include "Engine/Platform/Input/Core/GamepadButton.h"
+#include "Engine/Platform/Input/Core/SwitchPadProtocol.h"
 
 namespace sw
 {
@@ -36,6 +37,11 @@ namespace sw
             static constexpr uint8 kAbsRightTrigger = 0x05; // ABS_RZ
         };
     } // namespace
+
+    float3 EvdevGamepadLayout::toSensorGyro( const float3& kernelAxes, uint16 vendorID )
+    {
+        return vendorID == kNintendoVendorID ? SwitchPadProtocol::toSensorGyro( kernelAxes ) : kernelAxes;
+    }
 
     GamepadButton EvdevGamepadLayout::mapButton( uint16 code, uint16 vendorID )
     {

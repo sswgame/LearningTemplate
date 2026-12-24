@@ -8,7 +8,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Platform/Input/Core/GamepadButton.h"
-#include "Engine/Platform/Input/Core/SwitchPadProtocol.h"
 #include "Engine/Platform/Input/Devices/EvdevGamepadLayout.h"
 
 namespace sw
@@ -250,7 +249,7 @@ namespace sw
             arrRate[axisIndex] = static_cast<float32>( info.value ) / static_cast<float32>( info.resolution );
         }
         const float3 rate{ arrRate[0], arrRate[1], arrRate[2] };
-        pad.setSensorGyro( _vendorID == EvdevGamepadLayout::kNintendoVendorID ? SwitchPadProtocol::toSensorGyro( rate ) : rate );
+        pad.setSensorGyro( EvdevGamepadLayout::toSensorGyro( rate, _vendorID ) );
     }
 
     void LinuxGamepadBackend::closeJoystick()

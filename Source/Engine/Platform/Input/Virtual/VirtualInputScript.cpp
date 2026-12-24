@@ -4,6 +4,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
+#include "Engine/Platform/Input/Core/Key.h"
+
 namespace sw
 {
     VirtualInputScript::VirtualInputScript()
@@ -71,6 +73,14 @@ namespace sw
                     return false;
                 const GamepadButton button = static_cast<GamepadButton>( slot._controlIndex );
                 outEvent                   = bDown ? RawInputEvent::makeGamepadButtonDown( button, slot._deviceIndex ) : RawInputEvent::makeGamepadButtonUp( button, slot._deviceIndex );
+                return true;
+            }
+            case InputDeviceKind::Touch:
+            {
+                if ( slot._controlIndex >= kMaxTouchPointerCount )
+                    return false;
+                const int2 pointer = getPointerPosition( frameIndex );
+                outEvent           = RawInputEvent::makeTouch( bDown ? RawInputEventKind::TouchDown : RawInputEventKind::TouchUp, slot._controlIndex, pointer._x, pointer._y );
                 return true;
             }
             default:
