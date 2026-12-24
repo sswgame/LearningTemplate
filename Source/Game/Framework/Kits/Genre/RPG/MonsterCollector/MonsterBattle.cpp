@@ -102,6 +102,11 @@ namespace sw
                 }
             }
         }
+        for ( int32 position = 0; position < kTeamCount * _slotCount; ++position )
+        {
+            if ( isStanding( position ) )
+                applyEnterTrait( position );
+        }
     }
 
     void MonsterBattle::setWeather( const hashed_string& weatherID, int32 turns )
@@ -433,7 +438,7 @@ namespace sw
             input._bCritical         = _random.nextInt( 1, computeCriticalDivisor( getRules(), pMove->_critStage ) ) == 1;
             input._randomPercent     = _random.nextInt( getRules()._rollMinPercent, MonsterBattleInternal::kPercent );
             input._level             = attacker._level;
-            input._power             = pMove->_power;
+            input._power             = computePower( attacker, *pMove );
             input._attack            = computeStatWithStage( position, attacker, bPhysical ? MonsterStat::Attack : MonsterStat::SpecialAttack, input._bCritical, true );
             input._defense           = computeStatWithStage( foePosition, defender, bPhysical ? MonsterStat::Defense : MonsterStat::SpecialDefense, input._bCritical, false );
             input._typeMultiplier    = typeMultiplier;
@@ -442,8 +447,7 @@ namespace sw
             input._bBurned           = bPhysical && attacker._status == MonsterStatus::Burn;
             if ( input._bCritical )
                 pushEvent( MonsterBattleEvent::Kind::Critical, position, 0, pMove->_id );
-            applyDamage( foePosition, computeDamage( getRules(), input ), MonsterBattleEvent::Kind::Damage, pMove->_id );
-            _eventBuffer.getLast()._multiplier = typeMultiplier;
+            applyDamage( foePosition, computeDamage( getRules(), input ), MonsterBattleEvent::Kind::Damage, pMove->_id, typeMultiplier );
             if ( getActive( foePosition ).isFainted() )
             {
                 // 쓰는 쪽 능력 변화(인파이트의 방어 하락)는 상대가 쓰러져도 건다(3 세대 이후). 상대 대상 효과만 건너뛴다.
@@ -519,6 +523,7 @@ namespace sw
         entry._activeIndex  = partyIndex;
         entry._bNeedsSwitch = false;
         pushEvent( MonsterBattleEvent::Kind::Switched, position, partyIndex, getActive( position )._speciesID );
+        applyEnterTrait( position );
     }
 
     bool MonsterBattle::switchFainted( int32 position, int32 partyIndex )
@@ -559,11 +564,64 @@ namespace sw
                    hashed_string( getEnumName( stat ) ) );
     }
 
-    void MonsterBattle::applyDamage( int32 position, int32 amount, MonsterBattleEvent::Kind kind, const hashed_string& id )
+    void MonsterBattle::applyDamage( int32 position, int32 amount, MonsterBattleEvent::Kind kind, const hashed_string& id, float32 multiplier )
     {
         MonsterInstance& target = getActiveMutable( position );
         const int32      dealt  = DepletingValue::take( target._hp, amount )._taken;
-        pushEvent( kind, position, dealt, id );
+        pushEvent( kind, position, dealt, id, multiplier );
+
+        const MonsterTraitDef* const pHeld    = _pCatalog->findTrait( target._heldItemID );
+        const bool                   bLowHeal = pHeld != nullptr && pHeld->_effect == MonsterTraitEffect::LowHPHeal;
+        const bool                   bLowHP   = target.isFainted() == false && target._hp * MonsterBattleInternal::kHalf <= target.getMaxHP();
+        if ( bLowHeal && bLowHP )
+        {
+            healByTrait( position, *pHeld );
+            target._heldItemID = hashed_string{};
+        }
+    }
+
+    const MonsterTraitDef* MonsterBattle::findActiveTrait( const MonsterInstance& monster, MonsterTraitEffect effect, const hashed_string& type ) const
+    {
+        const MonsterSpeciesDef* const pSpecies = _pCatalog->findSpecies( monster._speciesID );
+        const hashed_string            arrTraitID[]{ pSpecies != nullptr ? pSpecies->_traitID : hashed_string{}, monster._heldItemID };
+        for ( const hashed_string& traitID : arrTraitID )
+        {
+            const MonsterTraitDef* const pTrait = _pCatalog->findTrait( traitID );
+            const bool                   bMatch = pTrait != nullptr && pTrait->_effect == effect && ( pTrait->_type.empty() || pTrait->_type == type );
+            if ( bMatch )
+                return pTrait;
+        }
+        return nullptr;
+    }
+
+    int32 MonsterBattle::computePower( const MonsterInstance& attacker, const MonsterMoveDef& move ) const
+    {
+        const MonsterTraitDef* const pBoost = findActiveTrait( attacker, MonsterTraitEffect::PowerBoost, move._type );
+        return pBoost != nullptr ? move._power * pBoost->_value / MonsterBattleInternal::kPercent : move._power;
+    }
+
+    void MonsterBattle::applyEnterTrait( int32 position )
+    {
+        const MonsterTraitDef* const pTrait = findActiveTrait( getActive( position ), MonsterTraitEffect::EnterStatChange, hashed_string{} );
+        if ( pTrait == nullptr )
+            return;
+        pushEvent( MonsterBattleEvent::Kind::TraitTriggered, position, 0, pTrait->_id );
+        const int32 foeTeam = 1 - computeTeam( position );
+        for ( int32 slot = 0; slot < _slotCount; ++slot )
+        {
+            if ( isStanding( computePosition( foeTeam, slot ) ) )
+                applyStatChange( computePosition( foeTeam, slot ), pTrait->_stat, pTrait->_stages );
+        }
+    }
+
+    void MonsterBattle::healByTrait( int32 position, const MonsterTraitDef& trait )
+    {
+        MonsterInstance& monster = getActiveMutable( position );
+        const int32      healed  = MathUtil::min( monster.getMaxHP() - monster._hp, MathUtil::max( 1, monster.getMaxHP() / trait._value ) );
+        if ( healed <= 0 )
+            return;
+        monster._hp += healed;
+        pushEvent( MonsterBattleEvent::Kind::TraitTriggered, position, healed, trait._id );
     }
 
     void MonsterBattle::handleFaint( int32 position )
@@ -665,7 +723,13 @@ namespace sw
                     applyDamage( position, MathUtil::max( 1, *statusDamage ), MonsterBattleEvent::Kind::StatusDamage, hashed_string( getEnumName( monster._status ) ) );
             }
             if ( getActive( position ).isFainted() )
+            {
                 handleFaint( position );
+                continue;
+            }
+            const MonsterTraitDef* const pHeal = findActiveTrait( getActive( position ), MonsterTraitEffect::EndOfRoundHeal, hashed_string{} );
+            if ( pHeal != nullptr )
+                healByTrait( position, *pHeal );
         }
 
         if ( _weatherTurns > 0 && --_weatherTurns == 0 )
@@ -751,6 +815,8 @@ namespace sw
     {
         if ( moveType.empty() )
             return 1.0f;
+        if ( findActiveTrait( defender, MonsterTraitEffect::TypeImmunity, moveType ) != nullptr )
+            return 0.0f;
         return _pChart->computeMultiplier( moveType, MonsterBattleInternal::findTypes( *_pCatalog, defender ) );
     }
 
@@ -763,7 +829,7 @@ namespace sw
         const bool         bPhysical = pMove->_category == MonsterMoveCategory::Physical;
         MonsterDamageInput input;
         input._level                          = attacker._level;
-        input._power                          = pMove->_power;
+        input._power                          = computePower( attacker, *pMove );
         input._attack                         = computeStatWithStage( attackerPosition, attacker, bPhysical ? MonsterStat::Attack : MonsterStat::SpecialAttack, false, true );
         input._defense                        = computeStatWithStage( defenderPosition, defender, bPhysical ? MonsterStat::Defense : MonsterStat::SpecialDefense, false, false );
         input._typeMultiplier                 = computeTypeMultiplier( pMove->_type, defender );

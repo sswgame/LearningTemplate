@@ -288,6 +288,22 @@ namespace sw
         return true;
     }
 
+    bool MonsterCollectorGameModeComponent::submitGiveItem()
+    {
+        if ( isCampUsable() == false || _givenItemCount >= static_cast<int32>( _listHeldItem.size() ) )
+            return false;
+        MonsterInstance&                   lead  = requireRun()._storage.getParty().front(); // 열린 판의 파티는 비지 않는다
+        const CatalogKey<MonsterTraitDef>& item  = _listHeldItem[static_cast<size_t>( _givenItemCount )];
+        const MonsterTraitDef* const       pItem = _pCatalog->findTrait( item.key() );
+        const bool                         bItem = pItem != nullptr && pItem->_bItem;
+        if ( bItem == false || lead._heldItemID.empty() == false )
+            return false;
+        lead._heldItemID = item.key();
+        ++_givenItemCount;
+        SW_LOG_INFO_ID( "MonsterCollector.ItemGiven", "[MonsterCollector] '%#' now holds '%#'", lead._speciesID.c_str(), item.c_str() );
+        return true;
+    }
+
     bool MonsterCollectorGameModeComponent::submitBreed()
     {
         if ( isCampUsable() == false || _eggCount > 0 )
@@ -477,6 +493,10 @@ namespace sw
             if ( event._kind == MonsterBattleEvent::Kind::Fainted )
             {
                 SW_LOG_INFO_ID( "MonsterCollector.Fainted", "[MonsterCollector] '%#' of team %# fainted", event._id.c_str(), MonsterBattle::computeTeam( event._position ) );
+            }
+            else if ( event._kind == MonsterBattleEvent::Kind::TraitTriggered )
+            {
+                SW_LOG_INFO_ID( "MonsterCollector.TraitTriggered", "[MonsterCollector] '%#' took effect at position %#", event._id.c_str(), event._position );
             }
             else if ( event._kind == MonsterBattleEvent::Kind::LevelUp )
             {

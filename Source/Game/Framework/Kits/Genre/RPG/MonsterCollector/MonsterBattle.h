@@ -124,6 +124,7 @@ namespace sw
         BrokeFree,
         Escaped,
         EscapeFailed,
+        TraitTriggered, ///< `_id` 는 특성 · 지닌 물건, `_value` 는 회복량
         Count
     };
 
@@ -277,13 +278,19 @@ namespace sw
         [[nodiscard]] bool resolveStatusBeforeAct( int32 position );
         void               applyStatus( int32 targetPosition, MonsterStatus status );
         void               applyStatChange( int32 targetPosition, MonsterStat stat, int32 stages );
-        void               applyDamage( int32 position, int32 amount, MonsterBattleEvent::Kind kind, const hashed_string& id );
-        void               handleFaint( int32 position );
-        void               awardXP( int32 position, const MonsterInstance& defeated );
-        void               applyEndOfRound();
-        int32              computeStatWithStage( int32 position, const MonsterInstance& monster, MonsterStat stat, bool bCritical, bool bAttacker ) const;
-        float32            computeWeatherMultiplier( const hashed_string& moveType ) const;
-        optional<int32>    findFirstUsable( int32 team ) const;
+        void               applyDamage( int32 position, int32 amount, MonsterBattleEvent::Kind kind, const hashed_string& id, float32 multiplier = 1.0f );
+        /** @brief 개체의 특성 · 지닌 물건 가운데 @p effect 이고 타입이 @p type 에 맞는(타입이 빈 것은 모두) 첫 정의입니다. 없으면 nullptr 입니다. */
+        const MonsterTraitDef* findActiveTrait( const MonsterInstance& monster, MonsterTraitEffect effect, const hashed_string& type ) const;
+        /** @brief 특성을 반영한 기술 위력입니다. 실제 피해와 AI 의 기대 피해가 함께 씁니다. */
+        int32           computePower( const MonsterInstance& attacker, const MonsterMoveDef& move ) const;
+        void            applyEnterTrait( int32 position );
+        void            healByTrait( int32 position, const MonsterTraitDef& trait );
+        void            handleFaint( int32 position );
+        void            awardXP( int32 position, const MonsterInstance& defeated );
+        void            applyEndOfRound();
+        int32           computeStatWithStage( int32 position, const MonsterInstance& monster, MonsterStat stat, bool bCritical, bool bAttacker ) const;
+        float32         computeWeatherMultiplier( const hashed_string& moveType ) const;
+        optional<int32> findFirstUsable( int32 team ) const;
         /** @brief @p partyIndex 가 팀 안의 쓰러지지 않았고 어느 자리에도 서 있지 않은 개체인지입니다(교체 대상 검사). */
         bool  isSwitchTarget( int32 team, int32 partyIndex ) const;
         int32 countSwitchTargets( int32 team ) const;

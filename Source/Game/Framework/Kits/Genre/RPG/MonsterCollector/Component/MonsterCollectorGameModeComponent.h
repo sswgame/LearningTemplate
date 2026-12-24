@@ -108,6 +108,8 @@ namespace sw
         // 쌍둥이(2:2 트레이너)도 `submitChallenge` 가 연다. 싸울 수 있는 개체가 둘 있어야 받는다.
         /** @brief 진화석(`Stone Item`)을 파티 맨 앞 개체에 씁니다. 진화하지 않으면 돌을 쓰지 않고 false 입니다. */
         [[nodiscard]] bool submitUseStone();
+        /** @brief 쉼터에서 다음 지닌 물건(`Held Items`)을 파티 맨 앞 개체에 들립니다. 남은 것이 없거나 이미 들고 있으면 false 입니다. */
+        [[nodiscard]] bool submitGiveItem();
         /** @brief 쉼터에서 파티 맨 앞 둘로 알을 받습니다(`MonsterInstance::breed`). 판마다 한 번이고, 종이 맞지 않거나 둘 곳이 없으면 false 입니다. */
         [[nodiscard]] bool submitBreed();
         /** @brief 교환 상대 곁에서 파티 맨 앞(`Trade Want`)을 `Trade Give` 종(같은 레벨)과 바꿉니다. 받은 개체는 교환 진화 조건을 봅니다. 판마다 한 번이고, 바꿀 수 없으면 false 입니다. */
@@ -259,6 +261,8 @@ namespace sw
         CatalogKey<ItemDef> _stoneItem{};
         PROPERTY( Category = "Capture", DisplayName = "Stones", Tooltip = "Evolution stones carried at the start and after a rest", Min = 0 )
         int32 _stoneCount{ 0 };
+        PROPERTY( Category = "Capture", DisplayName = "Held Items", Tooltip = "Traits with item=true (catalog) handed to the lead at the camp, one per command in this order" )
+        vector<CatalogKey<MonsterTraitDef>> _listHeldItem{};
         PROPERTY( Category = "Trainer", DisplayName = "Trainer Position", Tooltip = "Absolute ground-plane position (X, Z) of the trainer; challenged within Use Radius" )
         float2 _trainerPosition{ 0.0f, 0.0f };
         PROPERTY( Category = "Trainer", DisplayName = "Trainer Team", Tooltip = "Species ids (catalog) of the trainer team; empty: no trainer in this outing" )
@@ -323,6 +327,8 @@ namespace sw
         int32 _trainerWinCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _twinWinCount{ 0 };
+        PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.ItemsGiven", Tooltip = "Held items handed out in this outing" )
+        int32 _givenItemCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.Trades", Tooltip = "Trades done in this outing" )
         int32 _tradeCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.Eggs", Tooltip = "Eggs hatched in this outing" )

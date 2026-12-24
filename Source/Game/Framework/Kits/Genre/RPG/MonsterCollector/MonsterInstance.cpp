@@ -96,6 +96,10 @@ namespace sw
         const bool       bUnknown           = catalog.findSpecies( _speciesID ) == nullptr || bUnknownNature;
         if ( bUnknown || bFriendshipOutside )
             return false;
+        const MonsterTraitDef* const pHeld        = catalog.findTrait( _heldItemID );
+        const bool                   bUnknownItem = _heldItemID.empty() == false && ( pHeld == nullptr || pHeld->_bItem == false );
+        if ( bUnknownItem )
+            return false;
         for ( const MonsterMoveSlot& slot : _arrMove )
         {
             if ( slot.isEmpty() == false && catalog.findMove( slot._moveID ) == nullptr )

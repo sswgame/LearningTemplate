@@ -93,6 +93,7 @@ namespace sw
         , _natureCatalog{}
         , _weatherCatalog{}
         , _encounterCatalog{}
+        , _traitCatalog{}
         , _listStatusImmunity{}
         , _battleRules{}
         , _friendshipRules{ MonsterCollectorCatalogInternal::makeFriendshipRules() }
@@ -125,6 +126,7 @@ namespace sw
         _natureCatalog.clear();
         _weatherCatalog.clear();
         _encounterCatalog.clear();
+        _traitCatalog.clear();
         _listStatusImmunity.clear();
         _battleRules     = MonsterBattleRules{};
         _friendshipRules = MonsterCollectorCatalogInternal::makeFriendshipRules();
@@ -184,6 +186,7 @@ namespace sw
             Element::of<&MonsterCollectorCatalog::_natureCatalog>( "Nature" ), // up 과 down 이 같으면(적지 않으면 둘 다 Attack) 보정이 없는 성격이다
             Element::of<&MonsterCollectorCatalog::_weatherCatalog>( "Weather" ),
             Element::of<&MonsterCollectorCatalog::loadEncounter>( "Encounter" ),
+            Element::of<&MonsterCollectorCatalog::loadTrait>( "Trait" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
 
@@ -238,6 +241,48 @@ namespace sw
             return false;
         }
         return GameDataXML::addUnique( def, context, _moveCatalog );
+    }
+
+    bool MonsterCollectorCatalog::loadTrait( const XMLNode& node, ValidationContext& context )
+    {
+        auto [def, bDefRead] = XMLFields::readProperties<MonsterTraitDef>( node, context );
+        if ( bDefRead == false )
+            return false;
+        bool bComplete = false;
+        switch ( def._effect )
+        {
+            case MonsterTraitEffect::PowerBoost:
+            {
+                bComplete = def._value > 0;
+                break;
+            }
+            case MonsterTraitEffect::TypeImmunity:
+            {
+                bComplete = def._type.empty() == false;
+                break;
+            }
+            case MonsterTraitEffect::EnterStatChange:
+            {
+                bComplete = def._stages != 0 && def._stat != MonsterStat::HP;
+                break;
+            }
+            case MonsterTraitEffect::EndOfRoundHeal:
+            {
+                bComplete = def._value > 0;
+                break;
+            }
+            case MonsterTraitEffect::LowHPHeal:
+            {
+                bComplete = def._value > 0 && def._bItem;
+                break;
+            }
+        }
+        if ( bComplete == false )
+        {
+            context.addError( "MonsterCollectorCatalog.TraitIncomplete", "trait '%#' lacks what its effect %# needs", def._id.c_str(), getEnumName( def._effect ) );
+            return false;
+        }
+        return GameDataXML::addUnique( def, context, _traitCatalog );
     }
 
     bool MonsterCollectorCatalog::loadSpecies( const XMLNode& node, ValidationContext& context )

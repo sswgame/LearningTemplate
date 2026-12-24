@@ -108,6 +108,8 @@ namespace sw
         hashed_string _stoneAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Replace Move Action", Tooltip = "InputMap action that makes the monster forget the move slot picked in the last battle and learn the move it could not (required)" )
         hashed_string _replaceMoveAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Give Item Action", Tooltip = "InputMap action that hands the next held item to the lead at the camp (required)" )
+        hashed_string _giveItemAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Trade Action", Tooltip = "InputMap action that trades the lead with the trading partner (required)" )
         hashed_string _tradeAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Breed Action", Tooltip = "InputMap action that asks the first two party monsters for an egg at the camp (required)" )
@@ -202,6 +204,8 @@ namespace sw
             (void)director.submitUseStone();
         if ( input.wasActionTriggered( _tradeAction ) )
             (void)director.submitTrade();
+        if ( input.wasActionTriggered( _giveItemAction ) )
+            (void)director.submitGiveItem();
         if ( input.wasActionTriggered( _breedAction ) )
             (void)director.submitBreed();
         if ( input.wasActionTriggered( _replaceMoveAction ) )

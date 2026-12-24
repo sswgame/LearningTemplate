@@ -76,6 +76,11 @@ namespace
   <Species id="flamo" name="Flamo" eggGroups="Field" types="Fire"stats="50 50 50 50 50 50" evYield="0 2 0 0 0 1" catchRate="255" baseExp="70">
     <Learn level="1" move="strike"/><Learn level="3" move="growl"/><Evolve to="flamor" level="3"/><Evolve to="flamox" item="stone"/>
   </Species>
+  <Trait id="veil" effect="TypeImmunity" type="Fire"/>
+  <Trait id="charm" effect="EnterStatChange" stat="Attack" stages="-1" item="true"/>
+  <Trait id="snack" effect="EndOfRoundHeal" value="16" item="true"/>
+  <Trait id="berry" effect="LowHPHeal" value="4" item="true"/>
+  <Species id="warded" name="Warded" types="Normal" stats="50 50 50 50 50 50" trait="veil"/>
   <Species id="flamor" name="Flamor" eggGroups="Field"types="Fire" stats="80 80 80 80 80 80"/>
   <Species id="flamox" name="Flamox" types="Fire,Rock" stats="60 60 60 60 60 60"/>
   <Species id="pal" name="Pal" types="Normal" stats="50 50 50 50 50 50"><Evolve to="flamor" friendship="220"/></Species>
@@ -1659,6 +1664,40 @@ SW_TEST_CASE( MonsterCollectorTest, SurvivesSeedEqualToMixConstant )
     const sw::ElementChart            chart{};
     const sw::MonsterBattle           battle{ catalog, chart, 0x5bd1e995u };
     SW_EXPECT_TRUE( battle.getResult() == sw::MatchResult::Ongoing );
+}
+
+/**
+ * @brief [MonsterCollectorRulesTest] 특성 · 지닌 물건: 타입 면역은 실제 피해와 기대 피해가 같고, 나설 때 효과 · 턴 끝 회복 · 절반 이하 회복(한 번)이 돈다
+ */
+SW_TEST_CASE_F( MonsterCollectorRulesTest, TraitsAndHeldItemsTakeEffect )
+{
+    const int32 player = sw::MonsterBattle::kPlayerTeam;
+    const int32 foe    = sw::MonsterBattle::kFoeTeam;
+
+    sw::MonsterInstance holder = make( "normie", 50, "ember" );
+    holder._heldItemID         = "charm";
+    open( holder, make( "warded", 50 ) );
+    SW_EXPECT_EQUAL( -1, _battle.getStage( foe, sw::MonsterStat::Attack ) );
+    SW_EXPECT_NEAR( 0.0, _battle.computeExpectedDamage( player, _battle.getActive( player ), "ember", foe, _battle.getActive( foe ) ), 1.0e-5 );
+    SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeMove( 0 ) ) );
+    _battle.resolveRound();
+    SW_EXPECT_EQUAL( 110, _battle.getActive( foe )._hp );
+
+    sw::MonsterInstance lowHolder = make( "normie", 50 );
+    lowHolder._heldItemID         = "berry";
+    lowHolder._hp                 = 56;
+    open( lowHolder, make( "normie", 50, "strike" ) );
+    SW_EXPECT_TRUE( _battle.setAction( foe, sw::MonsterAction::makeMove( 0 ) ) );
+    _battle.resolveRound();
+    SW_EXPECT_TRUE( _battle.getActive( player )._heldItemID.empty() ); // 한 번 먹고 사라진다
+    SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Kind::TraitTriggered ) );
+
+    sw::MonsterInstance healHolder = make( "normie", 50 );
+    healHolder._heldItemID         = "snack";
+    healHolder._hp                 = 50;
+    open( healHolder, make( "normie", 50 ) );
+    _battle.resolveRound();
+    SW_EXPECT_EQUAL( 56, _battle.getActive( player )._hp ); // 110 / 16 = 6
 }
 
 /**
