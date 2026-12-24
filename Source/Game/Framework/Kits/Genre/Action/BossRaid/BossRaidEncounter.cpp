@@ -270,7 +270,9 @@ namespace sw
             else if ( attackSlot < 0 || value._damage > member._listSkill[static_cast<size_t>( attackSlot )]._damage )
                 attackSlot = slot;
         }
-        command._skillSlot = attackSlot >= 0 ? attackSlot : counterSlot;
+        // 선두의 카운터 스킬은 전투 중엔 카운터 창에만 쓴다(채움 공격으로 쓰면 장판이 뜰 때 늘 재사용 대기다). 기믹 중엔 패턴이 없어 무력화에 쓴다.
+        const bool bKeepCounter = bLeader && pGimmick == nullptr;
+        command._skillSlot      = attackSlot >= 0 ? attackSlot : ( bKeepCounter ? BossRaidCommand::kNoSlot : counterSlot );
 
         const BossRaidPatternDef* const pPattern        = findPattern();
         const bool                      bCounterPlan    = bLeader && counterSlot >= 0;
