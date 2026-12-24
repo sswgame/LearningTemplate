@@ -27,6 +27,9 @@
 	<DevCommand line="stealth.crime Stealth theft"/>
 	<Expect watch="Object.Property" target="Stealth" key="StealthDemoComponent._bounty" equals="50"/>
 	<Expect watch="Object.Property" target="Stealth" key="StealthDemoComponent._wantedLevel" equals="1"/>
+	<!-- 추적 세력: 초소에서 두 명이 나와 쫓아온다 -->
+	<WaitUntil watch="Object.Property" target="Post" key="LawPursuitComponent._sentCount" equals="2" timeoutFrames="10"/>
+	<WaitUntil watch="Object.DistanceTo" target="Deputy" key="Intruder" atMost="8" timeoutFrames="300"/>
 
 	<!-- ③ 감금: 체포 → 압송 → 수감(압수) → 형기 → 탈옥 → 보석(압수품 반환) -->
 	<DevCommand line="stealth.give Intruder potion_health"/>
@@ -34,6 +37,7 @@
 	<Expect watch="Object.Property" target="Stealth" key="StealthDemoComponent._custodyName" is="Arrested"/>
 	<Expect watch="Object.Property" target="Stealth" key="StealthDemoComponent._remainingDays" equals="2"/>
 	<Expect watch="Object.Property" target="Stealth" key="StealthDemoComponent._bounty" equals="0"/>
+	<WaitUntil watch="Object.Property" target="Post" key="LawPursuitComponent._sentCount" equals="0" timeoutFrames="10"/> <!-- 수배가 풀리면 거둔다 -->
 	<DevCommand line="stealth.escort Stealth Cell"/>
 	<Expect watch="Object.Property" target="Stealth" key="StealthDemoComponent._custodyName" is="Arrested"/> <!-- 걷는 동안은 압송 중 -->
 	<WaitUntil watch="Object.Property" target="Stealth" key="StealthDemoComponent._custodyName" is="Jailed" timeoutFrames="600"/>

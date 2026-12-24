@@ -4,5 +4,5 @@
 	<Crime id="theft" bounty="50" wanted="1"/>
 	<Crime id="jailbreak" bounty="30" wanted="1"/>
 	<Region id="Keep" wantedCooldown="600" bountyPerJailDay="25" maxJailDays="7" bailScale="1.5" escapeCrime="jailbreak"/>
-	<Pursuit name="guards" level="1" lawmen="2"/>
+	<Pursuit name="guards" level="1" lawmen="2"/> <!-- Guard 다음으로 초소(Post)의 Deputy 가 나선다 -->
 </LawCatalog>

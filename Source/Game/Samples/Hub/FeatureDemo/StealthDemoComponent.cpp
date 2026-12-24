@@ -10,9 +10,11 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Gameplay/Law/HoldingCellComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Law/LawPursuitComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawWitnessComponent.h"
 
 namespace sw
@@ -66,6 +68,7 @@ namespace sw
             return;
         updateLawSight();
         _pLaw->update( frameTime );
+        dispatchPursuit();
         advanceEscort( frameTime );
         refreshRecord();
     }
@@ -82,6 +85,22 @@ namespace sw
         else
             LawWitnessComponent::collect( *pManager, _listWitness );
         _pLaw->updateSeenByLaw( _regionID, pScene->getWorldPosition(), _listWitness, LawPerceptionSight{ AIPerceptionSettings{}, nullptr } );
+    }
+
+    void StealthDemoComponent::dispatchPursuit()
+    {
+        GameObjectManager*    pManager = findMutableManager();
+        const GameObject*     pPlayer  = findPlayer();
+        const SceneComponent* pScene   = pPlayer != nullptr ? pPlayer->getPrimarySceneComponent() : nullptr;
+        if ( pManager == nullptr || pScene == nullptr )
+            return;
+        const LawPursuitDef* pPursuit    = _pLaw->findPursuit( _regionID );
+        const int32          lawmanCount = pPursuit != nullptr ? pPursuit->_lawmen : 0;
+        const bool           bSeen       = _pLaw->isSeenByLaw( _regionID );
+        for ( LawPursuitComponent* pPost : pManager->getComponentRegistry().getAll<LawPursuitComponent>() )
+        {
+            pPost->update( *pManager, lawmanCount, pScene->getWorldPosition(), bSeen );
+        }
     }
 
     void StealthDemoComponent::advanceEscort( GameSeconds frameTime )

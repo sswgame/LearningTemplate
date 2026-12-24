@@ -137,6 +137,17 @@ namespace sw
         showStage();
     }
 
+    void StealthObserverComponent::chase( const float3& position )
+    {
+        if ( _bDisabled != SW_FALSE )
+            return;
+        if ( _awareness._stage == AwarenessStage::Searching )
+            _awareness._lastKnownPosition = position;
+        else
+            _awareness.investigate( _awarenessSettings, position );
+        _stageName = _awareness.getStageName();
+    }
+
     void StealthObserverComponent::observe( GameObjectManager& manager )
     {
         GameObject&     owner  = getOwner();

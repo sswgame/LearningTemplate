@@ -55,6 +55,11 @@ namespace sw
         const AwarenessState& getAwareness() const { return _awareness; }
         /** @brief 꺼진 눈입니다. 범죄의 목격자(`LawWitnessComponent`)도 되지 못합니다. */
         bool isDisabled() const { return _bDisabled != SW_FALSE; }
+        /**
+         * @brief 추적 세력이 쫓을 자리를 알립니다. 수색 · 발각 중이 아니면 수색을 시작합니다.
+         * @details 수색 중에는 자리만 새로 적습니다(매 프레임 불려도 의심도가 되돌아가지 않아 직접 보면 발각까지 오릅니다).
+         */
+        void chase( const float3& position );
 
         /** @brief 순찰 시작점 · 마지막 감지 자리를 절대 자리로 싣습니다(저장한 때와 불러온 때의 월드 원점이 다를 수 있다). */
         SW_DECLARE_STATE_IO_IN_PLACE();
