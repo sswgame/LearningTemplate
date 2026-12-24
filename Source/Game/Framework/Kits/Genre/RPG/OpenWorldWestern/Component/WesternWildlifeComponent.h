@@ -49,7 +49,7 @@ namespace sw
         int32 _minLiving{ 2 };
 
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _lastDay{ 0 };
+        int32 _seenDay{ 0 }; ///< 마지막으로 본 날 + 1(0 은 아직 없음 — 시계는 0 일부터다)
         PROPERTY( RuntimeState, Min = 0 )
         int32 _progressDays{ 0 };
     };

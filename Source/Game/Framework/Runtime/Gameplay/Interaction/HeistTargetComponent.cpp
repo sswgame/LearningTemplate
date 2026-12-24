@@ -46,7 +46,7 @@ namespace sw
             PlayerConditions::compileCalls( bSuccess ? approach._successActions : approach._failActions, pSource, listCall );
             if ( bSuccess == false )
                 flags.setFlag( approach._flag, 0 ); // 다시 계획해야 한다
-            PlayerConditions::invokeForPlayer( *pPlayer, &getOwner().getManager(), listCall );
+            PlayerConditions::invokeForPlayer( *pPlayer, getOwner().getManager(), listCall );
             return bSuccess;
         }
         return false;

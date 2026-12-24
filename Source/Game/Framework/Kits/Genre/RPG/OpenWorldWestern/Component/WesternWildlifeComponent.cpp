@@ -25,7 +25,7 @@ namespace sw
     {
         Component::onTick( context );
         const int32 day = GameStateComponent::readDay( getOwner().getManager() );
-        if ( day == _lastDay )
+        if ( day + 1 == _seenDay )
             return;
         context.deferPostTickOnComponent( *this, [day]( WesternWildlifeComponent& self, GameObjectManager& manager )
         { self.advanceTo( manager, day ); } );
@@ -49,8 +49,11 @@ namespace sw
 
     int32 WesternWildlifeComponent::getLivingCount() const
     {
+        const GameObjectManager* const pManager = getOwner().getManager();
+        if ( pManager == nullptr )
+            return 0;
         int32 living = 0;
-        for ( const WesternDeedComponent* pDeed : getOwner().getManager().getComponentRegistry().getAll<WesternDeedComponent>() )
+        for ( const WesternDeedComponent* pDeed : pManager->getComponentRegistry().getAll<WesternDeedComponent>() )
         {
             if ( pDeed->isHuntOf( _animal.key() ) && pDeed->canUse() )
                 ++living;
@@ -60,8 +63,8 @@ namespace sw
 
     void WesternWildlifeComponent::advanceTo( GameObjectManager& manager, int32 day )
     {
-        const int32 elapsed = _lastDay > 0 ? day - _lastDay : 0;
-        _lastDay            = day;
+        const int32 elapsed = _seenDay > 0 ? day + 1 - _seenDay : 0;
+        _seenDay            = day + 1;
         vector<WesternDeedComponent*> listUsed;
         for ( WesternDeedComponent* pDeed : manager.getComponentRegistry().getAll<WesternDeedComponent>() )
         {
