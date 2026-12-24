@@ -61,6 +61,8 @@ namespace sw
          */
         void damage( GameObjectManager& manager, float32 amount, float32 legAmount );
         bool isDead() const { return _damageTaken >= _maxHealth; }
+        /** @brief 아직 변하지 않은 몸(감염된 사람)이면 true 입니다. `_turnNeed` 수치가 0 이 되면 감염체로 일어납니다. */
+        bool isDormant() const { return _turnNeed.empty() == false && _bTurned == SW_FALSE; }
         /** @brief 다리가 부서져 기어 오는 중이면 true 입니다(`_legHealth` 가 0 인 종류는 다리가 부서지지 않는다). */
         bool isCrawling() const { return _legHealth > 0.0f && _legDamageTaken >= _legHealth; }
 
@@ -75,6 +77,8 @@ namespace sw
         GameObject* pickGoal( GameObjectManager& manager, const float3& eye );
         /** @brief 감지한 대상 가운데 나를 보고 있는 것이 있으면 true 입니다. */
         bool isWatched( const GameObjectManager& manager, const float3& eye ) const;
+        /** @brief 변할 몸이면 수치가 다 떨어졌는지 보고 자극 원천의 팀을 옮깁니다. 아직 사람이면 false 입니다. */
+        bool updateTurn();
         /** @brief `_lightRange` 안에서 눈에 보이는 가장 가까운 켜진 점 · 원뿔 조명 자리입니다. */
         optional<float3> findLight( const GameObjectManager& manager, const float3& eye ) const;
         /** @brief 다음 걸음이 서 있는 바리케이드에 막히면 기어오르기 시작하거나 치고 true 를 반환합니다. */
@@ -142,6 +146,8 @@ namespace sw
         float32 _pileStep{ 0.0f };
         PROPERTY( Category = "Move", DisplayName = "Climb Time", Min = 0.1, Units = s )
         Duration _climbDuration{ Duration::fromSeconds( 1 ) };
+        PROPERTY( Category = "Rule", DisplayName = "Turn Need", Tooltip = "A person who rises as this threat once the need of this name runs out (infection); empty for a born threat" )
+        hashed_string _turnNeed{};
         PROPERTY( Category = "Spit", DisplayName = "Spit Range", Min = 0.0, Units = m, Tooltip = "Spits an acid pool at a seen target this close; 0 does not spit" )
         float32 _spitRange{ 0.0f };
         PROPERTY( Category = "Spit", DisplayName = "Pool Radius", Min = 0.0, Units = m )
@@ -171,6 +177,8 @@ namespace sw
         float32 _climbLeft{ 0.0f };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bOnPile{ SW_FALSE };
+        PROPERTY( RuntimeState, Min = 0, Max = 1 )
+        uint8 _bTurned{ SW_FALSE };
         PROPERTY( CustomState )
         float3 _climbTo{}; ///< 벽을 넘어 내릴 자리(기어오르는 중에만 뜻이 있다)
         PROPERTY( RuntimeState, Min = 0.0 )

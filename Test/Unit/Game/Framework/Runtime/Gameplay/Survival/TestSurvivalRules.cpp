@@ -11,6 +11,7 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/NoiseEmitterComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedStationComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Stealth/Component/StealthObserverComponent.h"
 
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -267,6 +268,43 @@ SW_TEST_CASE( SurvivalRulesTest, FootstepsAreLoudOnlyWhenFast )
     pScene->setLocalPosition( float3{ 3.2f, 0.0f, 0.0f } );
     stride();
     SW_EXPECT_EQ( 1, pNoise->getEmitCount() );
+}
+
+/** @brief [SurvivalRulesTest] 구급함은 쓴 몸에 행동을 걸고, 수치가 다 떨어진 감염자만 감염체로 일어나 팀을 옮긴다 */
+SW_TEST_CASE( SurvivalRulesTest, UntreatedBodyTurnsAndTreatedStaysHuman )
+{
+    NeedCatalog catalog{};
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kWoundXML, "TurnTest" ) );
+    GameObjectManager manager;
+    GameObject*       pBody = manager.createGameObject( hashed_string( "Patient" ) );
+    (void)pBody->addComponent<SceneComponent>();
+    AIStimulusSourceComponent* pStimulus = pBody->addComponent<AIStimulusSourceComponent>();
+    NeedsComponent*            pNeeds    = pBody->addComponent<NeedsComponent>();
+    pNeeds->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &catalog ) );
+    ThreatComponent* pThreat = pBody->addComponent<ThreatComponent>();
+    test::ReflectedFieldRead::write( *pThreat, "_turnNeed", hashed_string( "wound" ) );
+    test::ReflectedFieldRead::write( *pThreat, "_frameTime", 1.0f );
+
+    GameObject*           pShelf   = manager.createGameObject( hashed_string( "Shelf" ) );
+    NeedStationComponent* pStation = pShelf->addComponent<NeedStationComponent>();
+    test::ReflectedFieldRead::write( *pStation, "_action", hashed_string( "bandage" ) );
+
+    for ( int32 bite = 0; bite < 3; ++bite )
+    {
+        SW_REQUIRE_TRUE( pNeeds->applyAction( hashed_string( "bitten" ) ) );
+    }
+    SW_EXPECT_TRUE( pStation->applyTo( *pBody ) );
+    pThreat->update( manager );
+    SW_EXPECT_TRUE( pThreat->isDormant() );
+    SW_EXPECT_EQ( 0, static_cast<int32>( pStimulus->getTeam() ) );
+
+    for ( int32 bite = 0; bite < 4; ++bite )
+    {
+        SW_REQUIRE_TRUE( pNeeds->applyAction( hashed_string( "bitten" ) ) );
+    }
+    pThreat->update( manager );
+    SW_EXPECT_FALSE( pThreat->isDormant() );
+    SW_EXPECT_EQ( 1, static_cast<int32>( pStimulus->getTeam() ) );
 }
 
 SW_TEST_FILE_END()

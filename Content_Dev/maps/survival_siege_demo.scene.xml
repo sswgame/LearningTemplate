@@ -1,6 +1,6 @@
 <Scene formatVersion="0" name="SurvivalSiegeDemo">
 	<!-- 감염체의 벽 · 문 · 종류 규칙 시나리오(automation/testbed/survival_siege)의 무대. 감염체(팀 1)가 팀 0 의 표적을 쫓는다. 표적과 감염체는 60 m 씩 떨어진 줄에 선다.
-	     x=0 정적 충돌체를 가진 문, x=60 혼자서는 못 넘는 벽과 벽타기 둘, x=120 탱커와 바리케이드, x=180 침 뱉는 종류, x=240 등과 빛에 모이는 감염체, x=300 발소리와 눈먼 감염체. -->
+	     x=0 정적 충돌체를 가진 문, x=60 혼자서는 못 넘는 벽과 벽타기 둘, x=120 탱커와 바리케이드, x=180 침 뱉는 종류, x=240 등과 빛에 모이는 감염체, x=300 발소리와 눈먼 감염체, x=360 감염과 치료. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
@@ -190,6 +190,47 @@
 					<ThreatComponent _localID="8802144070180014010" _moveSpeed="2">
 						<_senses _sightRange="0" _loseSightRange="0" _sightHalfAngle="60" _peripheralRange="0" _hearingScale="1" _memoryDuration="3" />
 					</ThreatComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- x=360: 감염 · 치료 · 변이 — 오염된 바늘로 물림을 걸고, 구급함을 쓴 쪽만 사람으로 남는다 -->
+		<entity id="19" name="DirtyNeedle">
+			<GameObject _schemaVersion="0" _name="DirtyNeedle" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="360,0,-20" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<NeedStationComponent _localID="8802144070180019001" _action="bitten" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="20" name="MedicineCabinet">
+			<GameObject _schemaVersion="0" _name="MedicineCabinet" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="360,0,-25" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,1.2,0.3" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<NeedStationComponent _localID="8802144070180019002" _action="antibiotic" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="21" name="Turner">
+			<GameObject _schemaVersion="0" _name="Turner" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="360,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,1.6,0.6" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
+					<NeedsComponent _localID="8802144070180012001" _catalog="guid:3b8e1f6a2c9d4750a4f10d7e9c52b813" _secondsPerUnit="0.1" />
+					<ThreatComponent _localID="8802144070180019003" _turnNeed="infection" _moveSpeed="2" _biteAction="bitten" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="22" name="Cured">
+			<GameObject _schemaVersion="0" _name="Cured" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="360,0,5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
+					<NeedsComponent _localID="8802144070180012001" _catalog="guid:3b8e1f6a2c9d4750a4f10d7e9c52b813" _secondsPerUnit="0.1" />
+					<ThreatComponent _localID="8802144070180019004" _turnNeed="infection" _biteAction="bitten" />
 				</_listComponent>
 			</GameObject>
 		</entity>

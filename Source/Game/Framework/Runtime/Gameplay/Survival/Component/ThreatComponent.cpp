@@ -20,6 +20,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/BarricadeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/RetryPointComponent.h"
@@ -178,7 +179,7 @@ namespace sw
         if ( pScene == nullptr || _frameTime <= 0.0f )
             return;
         updatePool( manager );
-        if ( isDead() )
+        if ( isDead() || updateTurn() == false )
             return;
         const float3 eye     = pScene->getWorldPosition();
         const float3 forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pScene->getWorldMatrix() );
@@ -246,6 +247,9 @@ namespace sw
             const SceneComponent* pScene = pNeeds->getOwner().getPrimarySceneComponent();
             if ( pScene == nullptr || pNeeds->getRatio( _smellNeed ) >= 1.0f )
                 continue;
+            const ThreatComponent* pOther = pNeeds->getOwner().getComponent<ThreatComponent>();
+            if ( pOther != nullptr && pOther->isDormant() == false )
+                continue; // 이미 감염체인 몸의 피 냄새는 좇지 않는다
             const float3  position = pScene->getWorldPosition();
             const float32 distance = float3{ position._x - eye._x, 0.0f, position._z - eye._z }.getLength();
             if ( distance <= nearest )
@@ -290,6 +294,23 @@ namespace sw
         const bool  bClear  = pObject != nullptr &&
                             ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( eye, _goal, getOwner().getObjectID(), pObject->getObjectID() );
         return bClear ? pObject : nullptr;
+    }
+
+    bool ThreatComponent::updateTurn()
+    {
+        if ( _turnNeed.empty() )
+            return true;
+        if ( _bTurned == SW_FALSE )
+        {
+            const NeedsComponent* pNeeds = getOwner().getComponent<NeedsComponent>();
+            if ( pNeeds == nullptr || pNeeds->getRatio( _turnNeed ) > 0.0f )
+                return false;
+            _bTurned = SW_TRUE;
+        }
+        // 팀은 저장 상태가 아니라 되살린 뒤에도 다시 옮긴다(같으면 아무 일도 없다).
+        if ( AIStimulusSourceComponent* pStimulus = getOwner().getComponent<AIStimulusSourceComponent>() )
+            pStimulus->setTeam( _team );
+        return true;
     }
 
     optional<float3> ThreatComponent::findLight( const GameObjectManager& manager, const float3& eye ) const
