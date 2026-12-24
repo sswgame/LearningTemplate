@@ -425,6 +425,24 @@ SW_TEST_CASE( VoxelWorldTest, IslandBytesLoadOnlyOnTheSameSeed )
     SW_EXPECT_TRUE( restored._world.getBlock( 20, 9, 20 ) == restored._glass );
 }
 
+SW_TEST_CASE( VoxelWorldTest, IslandSlotsCycleBackToTheFirst )
+{
+    SW_EXPECT_EQUAL( VoxelGameModeComponent::computeNextIslandSlot( 0 ), 1 );
+    SW_EXPECT_EQUAL( VoxelGameModeComponent::computeNextIslandSlot( VoxelGameModeComponent::kIslandSlotCount - 1 ), 0 );
+}
+
+SW_TEST_CASE( VoxelBodyTest, BuriedBodyIsLiftedOnTopOfTheBlocks )
+{
+    VoxelFixture rig;
+    SW_REQUIRE_TRUE( rig._world.setBlock( 5, 3, 5, rig._stone ) );
+    SW_REQUIRE_TRUE( rig._world.setBlock( 5, 4, 5, rig._stone ) );
+    VoxelBody body = VoxelBodyTestUtil::makeBody();
+    body.setPosition( float3{ 5.5f, 3.2f, 5.5f } );
+    body.liftOutOfBlocks( rig._world );
+    SW_EXPECT_NEAR( 5.0f, body.getPosition()._y, 0.01f );
+    SW_EXPECT_FALSE( body.isBlockedAt( rig._world, body.getPosition() ) );
+}
+
 SW_TEST_CASE( VoxelWorldTest, CraftedStateLeavesTheWorldAlone )
 {
     VoxelFixture rig;

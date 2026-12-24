@@ -119,7 +119,12 @@ namespace sw
         FUNCTION( Watch = "Voxel.PoweredCells", Tooltip = "Switched-on levers, sensors, wires and pistons" )
         uint32 getPoweredCellCount() const { return _signal.getPoweredCount(); }
 
-        // ---- 만든 섬. 게임 세이브와 따로 두는 슬롯 하나다(포트나이트 크리에이티브의 섬 저장) ----
+        // ---- 만든 섬. 게임 세이브와 따로 두는 저장 칸 여럿이다(포트나이트 크리에이티브의 섬 저장) ----
+        static constexpr int32 kIslandSlotCount = 3;
+        /** @brief 다음 저장 칸입니다(0 → 1 → 2 → 0). */
+        static int32 computeNextIslandSlot( int32 slot ) { return ( slot + 1 ) % kIslandSlotCount; }
+        FUNCTION( Watch = "Voxel.IslandSlot", Tooltip = "Selected island slot (0-based); save and load use it" )
+        int32 getIslandSlot() const { return _islandSlot; }
         /** @brief 지금 섬을 지형 시드와 함께 로컬 저장에 씁니다. 틱이 끝난 뒤에만 부릅니다. */
         FUNCTION( Category = "Voxel", Exec )
         void saveIsland();
@@ -227,6 +232,10 @@ namespace sw
         hashed_string _saveIslandButton{};
         PROPERTY( Category = "Island", DisplayName = "Load Island Button", Tooltip = "Player pawn button that loads the saved island (empty: code only)" )
         hashed_string _loadIslandButton{};
+        PROPERTY( Category = "Island", DisplayName = "Next Island Slot Button", Tooltip = "Player pawn button that selects the next island slot (empty: code only)" )
+        hashed_string _nextIslandSlotButton{};
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _islandSlot{ 0 };
         PROPERTY( Transient )
         vector<uint8> _listLoadedByte{};
         PROPERTY( Transient )

@@ -99,6 +99,20 @@ namespace sw
         return false;
     }
 
+    void VoxelBody::liftOutOfBlocks( const VoxelWorld& world )
+    {
+        float3 position = _position;
+        bool   bLifted  = false;
+        // 월드 높이 위는 비어 있어(`VoxelWorld::isSolid`) 반드시 끝난다
+        while ( isBlockedAt( world, position ) )
+        {
+            position._y = MathUtil::floor( position._y ) + 1.0f + VoxelBodyInternal::kSkin * 0.5f;
+            bLifted     = true;
+        }
+        if ( bLifted )
+            setPosition( position );
+    }
+
     void VoxelBody::integrate( const VoxelWorld& world, const float3& wishDirection, bool bJump, bool bSprint, float32 deltaTime )
     {
         const int32 waistY = GridTopology::floorToCoordinate( _position._y + _settings._height * 0.4f );

@@ -46,6 +46,10 @@
 		<bind source="Key" code="L"/>
 	</action>
 
+	<action name="Voxel.IslandSlot" layer="Voxel" trigger="Pressed">
+		<bind source="Key" code="J"/>
+	</action>
+
 	<action name="Voxel.Mode" layer="Voxel" trigger="Pressed">
 		<bind source="Key" code="M"/>
 	</action>
