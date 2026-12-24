@@ -6,6 +6,7 @@
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -18,6 +19,7 @@
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/BarricadeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/RetryPointComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/TrapComponent.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 
 namespace sw
@@ -95,10 +97,66 @@ namespace sw
         return dot >= MathUtil::cos( halfAngle.radians() ) * lengths;
     }
 
+    void ThreatComponent::onBeginPlay()
+    {
+        Component::onBeginPlay();
+        showState();
+    }
+
+    void ThreatComponent::showState()
+    {
+        const bool bVisible = isDead() == false;
+        getOwner().forEachComponentOfType<MeshComponent>( [bVisible]( MeshComponent* pMesh )
+        { pMesh->setVisible( bVisible ); } );
+    }
+
+    void ThreatComponent::damage( GameObjectManager& manager, float32 amount, float32 legAmount )
+    {
+        if ( isDead() )
+            return;
+        _damageTaken    = MathUtil::min( _maxHealth, _damageTaken + amount );
+        _legDamageTaken = MathUtil::min( _legHealth, _legDamageTaken + legAmount );
+        if ( isDead() == false )
+            return;
+        showState();
+        const SceneComponent* pScene    = getOwner().getPrimarySceneComponent();
+        const bool            bHasBlast = _blastRadius > 0.0f && _blastAction.empty() == false;
+        if ( pScene == nullptr || bHasBlast == false )
+            return;
+        const float3 center = pScene->getWorldPosition();
+        for ( NeedsComponent* pNeeds : manager.getComponentRegistry().getAll<NeedsComponent>() )
+        {
+            const SceneComponent* pVictim = pNeeds->getOwner().getPrimarySceneComponent();
+            if ( pVictim == nullptr )
+                continue;
+            const float3 position = pVictim->getWorldPosition();
+            if ( float3{ position._x - center._x, 0.0f, position._z - center._z }.getLength() <= _blastRadius )
+                (void)pNeeds->applyAction( _blastAction ); // 실패는 컴포넌트가 알린다
+        }
+    }
+
+    void ThreatComponent::stepOnTrap( GameObjectManager& manager, const float3& from, const float3& to )
+    {
+        for ( TrapComponent* pTrap : manager.getComponentRegistry().getAll<TrapComponent>() )
+        {
+            const SceneComponent* pScene = pTrap->getOwner().getPrimarySceneComponent();
+            if ( pScene == nullptr || pTrap->isArmed() == false )
+                continue;
+            const float3  center = pScene->getWorldPosition();
+            const float32 before = float3{ center._x - from._x, 0.0f, center._z - from._z }.getLength();
+            const float32 after  = float3{ center._x - to._x, 0.0f, center._z - to._z }.getLength();
+            // 들어서는 걸음만 밟은 것이다 — 안에 서 있는 동안 횟수를 다 쓰지 않는다.
+            const bool bEntered = before > pTrap->getRadius() && after <= pTrap->getRadius();
+            if ( bEntered && pTrap->trigger() )
+                damage( manager, pTrap->getDamage(), pTrap->getLegDamage() );
+        }
+    }
+
     void ThreatComponent::update( GameObjectManager& manager )
     {
         SceneComponent* pScene = getOwner().getPrimarySceneComponent();
-        if ( pScene == nullptr || _frameTime <= 0.0f )
+        const bool      bIdle  = _frameTime <= 0.0f || isDead();
+        if ( pScene == nullptr || bIdle )
             return;
         const float3 eye     = pScene->getWorldPosition();
         const float3 forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pScene->getWorldMatrix() );
@@ -130,10 +188,43 @@ namespace sw
         if ( _moveSpeed <= 0.0f )
             return;
         // shortcut: 직선으로 간다. 벽을 돌아가야 하는 무대가 생기면 NavAgent 로 옮긴다.
-        const float3 next = eye + toGoal * ( MathUtil::min( distance, _moveSpeed * _frameTime ) / distance );
+        float32 speed = _moveSpeed;
+        if ( isCrawling() )
+            speed *= _crawlSpeedRatio;
+        else if ( distance <= _chargeRange )
+            speed *= _chargeSpeedScale;
+        const float3 next = eye + toGoal * ( MathUtil::min( distance, speed * _frameTime ) / distance );
         pScene->setLocalRotation( float3{ 0.0f, MathUtil::atan2( toGoal._x, toGoal._z ), 0.0f } );
-        if ( attackBarrier( manager, eye, next ) == false )
-            pScene->setWorldPosition( next );
+        if ( attackBarrier( manager, eye, next ) )
+            return;
+        pScene->setWorldPosition( next );
+        stepOnTrap( manager, eye, next );
+    }
+
+    GameObject* ThreatComponent::pickSmell( GameObjectManager& manager, const float3& eye )
+    {
+        if ( _smellNeed.empty() || _smellRange <= 0.0f )
+            return nullptr;
+        GameObject* pNearest = nullptr;
+        float32     nearest  = _smellRange;
+        for ( NeedsComponent* pNeeds : manager.getComponentRegistry().getAll<NeedsComponent>() )
+        {
+            const SceneComponent* pScene = pNeeds->getOwner().getPrimarySceneComponent();
+            if ( pScene == nullptr || pNeeds->getRatio( _smellNeed ) >= 1.0f )
+                continue;
+            const float3  position = pScene->getWorldPosition();
+            const float32 distance = float3{ position._x - eye._x, 0.0f, position._z - eye._z }.getLength();
+            if ( distance <= nearest )
+            {
+                pNearest  = &pNeeds->getOwner();
+                nearest   = distance;
+                _goal     = position;
+                _bHasGoal = SW_TRUE;
+            }
+        }
+        const bool bReachable = pNearest != nullptr && nearest <= _attackRange &&
+                                ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( eye, _goal, getOwner().getObjectID(), pNearest->getObjectID() );
+        return bReachable ? pNearest : nullptr;
     }
 
     GameObject* ThreatComponent::pickGoal( GameObjectManager& manager, const float3& eye )
@@ -156,7 +247,7 @@ namespace sw
             }
         }
         if ( pBest == nullptr )
-            return nullptr;
+            return pickSmell( manager, eye );
         _goal     = pBest->_lastKnownPosition;
         _bHasGoal = SW_TRUE;
         if ( pBest->_bSeen == SW_FALSE || nearest > _attackRange )

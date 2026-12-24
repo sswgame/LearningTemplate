@@ -43,8 +43,18 @@ namespace sw
         void onTick( TickContext& context ) override;
         void onWorldOriginShifted( const float3& delta ) override { _goal += delta; }
 
+        void onBeginPlay() override;
+
         /** @brief 감지 · 이동 · 공격 한 걸음입니다. 게임 스레드, 틱 밖(프레임 시스템 · 테스트). */
         void update( GameObjectManager& manager );
+
+        /**
+         * @brief 체력을 @p amount, 다리를 @p legAmount 만큼 깎습니다(게임 스레드, 틱 밖). 이번에 죽었으면 메시를 숨기고, 터지는 종류면 반경 안의 몸에 폭발 행동을 겁니다.
+         */
+        void damage( GameObjectManager& manager, float32 amount, float32 legAmount );
+        bool isDead() const { return _damageTaken >= _maxHealth; }
+        /** @brief 다리가 부서져 기어 오는 중이면 true 입니다(`_legHealth` 가 0 인 종류는 다리가 부서지지 않는다). */
+        bool isCrawling() const { return _legHealth > 0.0f && _legDamageTaken >= _legHealth; }
 
         /** @brief @p watcher 가 @p watcherForward 를 볼 때 @p target 이 시야 반각 @p halfAngle 안이면 true 입니다(수평). */
         static bool isFacing( const float3& watcher, const float3& watcherForward, const float3& target, Radians halfAngle );
@@ -60,6 +70,12 @@ namespace sw
         /** @brief 다음 걸음이 서 있는 바리케이드에 막히면 그것을 치고 true 를 반환합니다. */
         bool attackBarrier( GameObjectManager& manager, const float3& position, const float3& next );
         void bite( GameObject& victim );
+        /** @brief 보지도 듣지도 못했을 때 냄새(`_smellNeed` 가 가득 차 있지 않은 몸 — 피 흘리는 상처)를 따라갑니다. 물 수 있으면 그 오브젝트입니다. */
+        GameObject* pickSmell( GameObjectManager& manager, const float3& eye );
+        /** @brief @p from 에서 @p to 로 걸어 새로 밟은 함정의 피해를 받습니다. */
+        void stepOnTrap( GameObjectManager& manager, const float3& from, const float3& to );
+        /** @brief 살아 있는지에 맞춰 메시를 보이거나 숨깁니다. */
+        void showState();
 
     private:
         PROPERTY( Category = "Senses", DisplayName = "Team", Min = 0, Max = 3 )
@@ -84,7 +100,29 @@ namespace sw
         float32 _barrierDamage{ 10.0f };
         PROPERTY( Category = "Attack", DisplayName = "Sends Back", Min = 0, Max = 1, Tooltip = "A caught victim restarts at its retry point" )
         uint8 _bSendsBack{ SW_FALSE };
+        PROPERTY( Category = "Body", DisplayName = "Max Health", Min = 1.0 )
+        float32 _maxHealth{ 100.0f };
+        PROPERTY( Category = "Body", DisplayName = "Leg Health", Min = 0.0, Tooltip = "Damage the legs take before it only crawls; 0 means the legs cannot be broken" )
+        float32 _legHealth{ 0.0f };
+        PROPERTY( Category = "Body", DisplayName = "Crawl Speed Ratio", Min = 0.0, Max = 1.0, Units = ratio )
+        float32 _crawlSpeedRatio{ 0.25f };
+        PROPERTY( Category = "Move", DisplayName = "Charge Range", Min = 0.0, Units = m, Tooltip = "Runs faster while the goal is this close; 0 never charges" )
+        float32 _chargeRange{ 0.0f };
+        PROPERTY( Category = "Move", DisplayName = "Charge Speed Scale", Min = 1.0 )
+        float32 _chargeSpeedScale{ 1.0f };
+        PROPERTY( Category = "Attack", DisplayName = "Blast Radius", Min = 0.0, Units = m, Tooltip = "Explodes when it dies; 0 does not explode" )
+        float32 _blastRadius{ 0.0f };
+        PROPERTY( Category = "Attack", DisplayName = "Blast Action", Tooltip = "Needs action applied to everyone in the blast radius" )
+        hashed_string _blastAction{};
+        PROPERTY( Category = "Senses", DisplayName = "Smell Need", Tooltip = "Follows anyone whose need of this name is not full (bleeding); empty for no sense of smell" )
+        hashed_string _smellNeed{};
+        PROPERTY( Category = "Senses", DisplayName = "Smell Range", Min = 0.0, Units = m )
+        float32 _smellRange{ 0.0f };
 
+        PROPERTY( RuntimeState, Min = 0.0 )
+        float32 _damageTaken{ 0.0f };
+        PROPERTY( RuntimeState, Min = 0.0 )
+        float32 _legDamageTaken{ 0.0f };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bFrozen{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0 )

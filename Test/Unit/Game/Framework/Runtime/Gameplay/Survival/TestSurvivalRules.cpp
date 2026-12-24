@@ -7,6 +7,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Stealth/Component/StealthObserverComponent.h"
 
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -124,4 +125,38 @@ SW_TEST_CASE( SurvivalRulesTest, SensedPositionsSurviveRestoreAcrossOrigin )
     SW_EXPECT_NEAR( 20.0f, test::ReflectedFieldRead::edit<float3>( *pRestored, "_homePosition" )._x, 1.0e-3f );
     SW_EXPECT_NEAR( 30.0f, test::ReflectedFieldRead::edit<float3>( *pRestoredThreat, "_goal" )._x, 1.0e-3f );
 }
+/** @brief [SurvivalRulesTest] 다리가 부서지면 기고, 죽으면 더 맞지 않으며, 터지는 종류는 반경 안의 몸에만 폭발 행동을 건다 */
+SW_TEST_CASE( SurvivalRulesTest, DamageCripplesKillsAndBlasts )
+{
+    NeedCatalog catalog{};
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kWoundXML, "BlastTest" ) );
+    GameObjectManager manager;
+    GameObject*       pThreatObject = manager.createGameObject( hashed_string( "Bloater" ) );
+    (void)pThreatObject->addComponent<SceneComponent>();
+    ThreatComponent* pThreat = pThreatObject->addComponent<ThreatComponent>();
+    test::ReflectedFieldRead::write( *pThreat, "_legHealth", 40.0f );
+    test::ReflectedFieldRead::write( *pThreat, "_blastRadius", 3.0f );
+    test::ReflectedFieldRead::write( *pThreat, "_blastAction", hashed_string( "bitten" ) );
+
+    NeedsComponent* arrNeeds[2]{};
+    for ( int32 index = 0; index < 2; ++index )
+    {
+        GameObject*     pObject = manager.createGameObject( hashed_string( index == 0 ? "Near" : "Far" ) );
+        SceneComponent* pScene  = pObject->addComponent<SceneComponent>();
+        pScene->setLocalPosition( float3{ index == 0 ? 2.0f : 10.0f, 0.0f, 0.0f } );
+        arrNeeds[index] = pObject->addComponent<NeedsComponent>();
+        arrNeeds[index]->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &catalog ) );
+    }
+
+    pThreat->damage( manager, 10.0f, 50.0f );
+    SW_EXPECT_TRUE( pThreat->isCrawling() );
+    SW_EXPECT_FALSE( pThreat->isDead() );
+    pThreat->damage( manager, 90.0f, 0.0f );
+    SW_EXPECT_TRUE( pThreat->isDead() );
+    pThreat->damage( manager, 90.0f, 0.0f ); // 두 번 터지지 않는다
+    const hashed_string wound( "wound" );
+    SW_EXPECT_NEAR( 0.7f, arrNeeds[0]->getRatio( wound ), kSurvivalTolerance );
+    SW_EXPECT_NEAR( 1.0f, arrNeeds[1]->getRatio( wound ), kSurvivalTolerance );
+}
+
 SW_TEST_FILE_END()
