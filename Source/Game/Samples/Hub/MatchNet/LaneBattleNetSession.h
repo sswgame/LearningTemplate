@@ -15,6 +15,7 @@
 #include "Core/Delegate/Subscription.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/LaneBattle/LaneBattleMatch.h"
+#include "Game/Samples/Hub/HubNetMessageRange.h"
 
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetMessageTable.h"
@@ -36,7 +37,7 @@ namespace sw
         using Command = NetLimitedMessageDesc<NetMessageDesc<1, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, kBodyRevision>, NetRequestLimit::kCommand>;
         using Applied = NetMessageDesc<2, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, kBodyRevision>;
         using Step    = NetMessageDesc<3, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, kBodyRevision>;
-        using Table   = NetWorldMessageTable<static_cast<uint8>( NetMessageRange::kGame + 2 * NetMessageRange::kSize ), Join, Command, Applied, Step>;
+        using Table   = NetWorldMessageTable<HubNetMessageRange::kLaneBattle, Join, Command, Applied, Step>;
     };
 
     /**

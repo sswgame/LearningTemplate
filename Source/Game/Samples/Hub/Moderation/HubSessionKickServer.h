@@ -18,6 +18,7 @@
 #include "Engine/Net/Network/NetMessageBodyCodec.h"
 
 #include "Game/Framework/Runtime/Online/Moderation/KickBallot.h"
+#include "Game/Samples/Hub/HubNetMessageRange.h"
 
 #include "Foundation/Network/Message/NetMessageWriter.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -67,7 +68,7 @@ namespace sw
         using Request = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, HubKickRequestBody>, kMaxRequestPerPoll>;
         using Kicked  = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, HubKickedBody>;
         using Roster  = NetMessageBodyDesc<2, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, HubSessionRosterBody>;
-        using Table   = NetMessageTable<static_cast<uint8>( NetMessageRange::kGame + 2 * NetMessageRange::kSize ), Request, Kicked, Roster>;
+        using Table   = NetMessageTable<HubNetMessageRange::kSessionKick, Request, Kicked, Roster>;
     };
 } // namespace sw
 
