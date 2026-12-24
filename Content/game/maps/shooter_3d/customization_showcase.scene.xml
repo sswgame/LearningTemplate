@@ -62,5 +62,15 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<!-- 긴 머리(hair_2)를 흔드는 바람. 풍속 0 이라 천 · 돛은 밀지 않는다. -->
+		<entity id="7" name="Wind">
+			<GameObject _schemaVersion="0" _name="Wind" _bActive="true">
+				<_listComponent>
+					<WindComponent _localID="486898894148715097" _direction="0">
+						<_settings _strength="0.25" _gustStrength="0" _gustFrequency="0.25" _swayFrequency="1.2" _speed="0" />
+					</WindComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
 	</entities>
 </Scene>

@@ -58,7 +58,7 @@
 		<entity id="7" name="HairCards" layers="Hair">
 			<GameObject _schemaVersion="0" _name="HairCards" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="0,-1.8,0" _localRotation="0,0,0" _localScale="1.5,1.5,1.5" _attachOwner="None" _attachComponent="None" _meshID="guid:42e9e184fc86eeac849da37e4a7a14ef" _materialPath="guid:0ce7ebadacf3e963f227506afd1fa9cd" _boundsRadius="3" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-1.8,0" _localRotation="0,0,0" _localScale="1.5,1.5,1.5" _attachOwner="None" _attachComponent="None" _meshID="guid:42e9e184fc86eeac849da37e4a7a14ef" _materialPath="guid:d23db9d78fcff06250df9abaa7540b48" _boundsRadius="3" />
 				</_listComponent>
 			</GameObject>
 		</entity>
