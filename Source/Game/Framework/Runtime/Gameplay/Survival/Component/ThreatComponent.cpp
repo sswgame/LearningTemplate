@@ -21,6 +21,7 @@
 
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Dismemberment/SkeletalDismembermentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/BarricadeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/RetryPointComponent.h"
@@ -52,6 +53,7 @@ namespace sw
             static constexpr float32    kLandingMargin   = 0.2f; ///< 벽 너머에 내릴 때 벽 반경에 더하는 여유(m)
             static constexpr float32    kPoolPulsePeriod = 1.0f; ///< 웅덩이가 행동을 거는 간격(초)
             static constexpr uint32     kPoolEffectCount = 4;    ///< 한꺼번에 트는 웅덩이 효과 수
+            static constexpr float32    kSeverImpulse    = 2.0f; ///< 떨어지는 부위를 위로 튕기는 충격(N s)
 
             /** @brief @p center 에서 수평 거리 @p radius 안의 몸 모두에 @p action 을 겁니다(폭발 · 산성 웅덩이). */
             static void applyInRadius( GameObjectManager& manager, const float3& center, float32 radius, const hashed_string& action )
@@ -144,16 +146,34 @@ namespace sw
     {
         if ( isDead() )
             return;
-        _damageTaken    = MathUtil::min( _maxHealth, _damageTaken + amount );
-        _legDamageTaken = MathUtil::min( _legHealth, _legDamageTaken + legAmount );
+        const bool bWasCrawling = isCrawling();
+        _damageTaken            = MathUtil::min( _maxHealth, _damageTaken + amount );
+        _legDamageTaken         = MathUtil::min( _legHealth, _legDamageTaken + legAmount );
+        if ( bWasCrawling == false && isCrawling() )
+            severRegion( _legRegion );
         if ( isDead() == false )
             return;
+        severRegion( _deathRegion );
         showState();
         const SceneComponent* pScene    = getOwner().getPrimarySceneComponent();
         const bool            bHasBlast = _blastRadius > 0.0f && _blastAction.empty() == false;
         if ( pScene == nullptr || bHasBlast == false )
             return;
         ThreatComponentInternal::applyInRadius( manager, pScene->getWorldPosition(), _blastRadius, _blastAction );
+    }
+
+    void ThreatComponent::severRegion( const hashed_string& region )
+    {
+        if ( region.empty() )
+            return;
+        SkeletalDismembermentComponent* pBody = getOwner().getComponent<SkeletalDismembermentComponent>();
+        if ( pBody == nullptr )
+        {
+            SW_LOG_ERROR_ID( "Threat.NoDismemberment", "'%#': region '%#' needs a SkeletalDismembermentComponent on the same object", getOwnerName().c_str(), region.c_str() );
+            return;
+        }
+        // false 는 연령 설정 · 이미 잘림 · 몸 메시 전이다. 없는 영역은 절단 컴포넌트가 알린다.
+        (void)pBody->severRegion( region, float3{ 0.0f, ThreatComponentInternal::kSeverImpulse, 0.0f } );
     }
 
     void ThreatComponent::stepOnTrap( GameObjectManager& manager, const float3& from, const float3& to )

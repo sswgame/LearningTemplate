@@ -1010,6 +1010,13 @@ msgstr "시야각"
 #. Context: Options menu label
 #. Max length: 32
 #: engine/settings/engine.settings.xml
+msgctxt "settings.gameplay.gore"
+msgid "Gore"
+msgstr "신체 훼손 표현"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
 msgctxt "settings.gameplay.headBob"
 msgid "Head Bob"
 msgstr "걸음 흔들림"

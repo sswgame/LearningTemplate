@@ -53,5 +53,14 @@
 	<WaitUntil watch="Object.Property" target="Turner" key="ThreatComponent._bTurned" equals="1" timeoutFrames="900"/>
 	<Expect watch="Object.Property" target="Cured" key="ThreatComponent._bTurned" equals="0"/>
 	<WaitUntil watch="Needs.ActionCount" target="Cured" atLeast="3" timeoutFrames="600"/>
+
+	<!-- ⑧ 절단 모습(연령 설정 gameplay.gore 기본 켬): 다리가 부서지면 다리가, 죽으면 머리가 떨어진다 -->
+	<WaitUntil watch="SkeletalDismemberment.MeshLODCount" target="Rotter" atLeast="1" timeoutWall="60"/>
+	<DevCommand line="survival.hit Rotter 0 40"/>
+	<WaitUntil watch="SkeletalDismemberment.SeveredCount" target="Rotter" equals="1" timeoutFrames="5"/>
+	<Expect watch="Object.Exists" target="Rotter_Leg_L" equals="1"/>
+	<DevCommand line="survival.hit Rotter 100 0"/>
+	<WaitUntil watch="SkeletalDismemberment.SeveredCount" target="Rotter" equals="2" timeoutFrames="5"/>
+	<Expect watch="Object.Exists" target="Rotter_Head" equals="1"/>
 	<Pass/>
 </Scenario>

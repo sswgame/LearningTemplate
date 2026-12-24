@@ -104,6 +104,8 @@ namespace sw
         void stepOnTrap( GameObjectManager& manager, const float3& from, const float3& to );
         /** @brief 살아 있는지에 맞춰 메시를 보이거나 숨깁니다. */
         void showState();
+        /** @brief 같은 오브젝트의 절단 컴포넌트로 몸 영역 @p region 을 떨어뜨립니다. 빈 이름이면 아무것도 하지 않습니다. */
+        void severRegion( const hashed_string& region );
 
     private:
         PROPERTY( Category = "Senses", DisplayName = "Team", Min = 0, Max = 3 )
@@ -136,6 +138,10 @@ namespace sw
         float32 _legHealth{ 0.0f };
         PROPERTY( Category = "Body", DisplayName = "Crawl Speed Ratio", Min = 0.0, Max = 1.0, Units = ratio )
         float32 _crawlSpeedRatio{ 0.25f };
+        PROPERTY( Category = "Body", DisplayName = "Leg Region", Tooltip = "Body region severed when the legs break (needs a Skeletal Dismemberment); empty for none" )
+        hashed_string _legRegion{};
+        PROPERTY( Category = "Body", DisplayName = "Death Region", Tooltip = "Body region severed when it dies (needs a Skeletal Dismemberment); empty for none" )
+        hashed_string _deathRegion{};
         PROPERTY( Category = "Move", DisplayName = "Charge Range", Min = 0.0, Units = m, Tooltip = "Runs faster while the goal is this close; 0 never charges" )
         float32 _chargeRange{ 0.0f };
         PROPERTY( Category = "Move", DisplayName = "Charge Speed Scale", Min = 1.0 )

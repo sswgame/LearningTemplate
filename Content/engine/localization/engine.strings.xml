@@ -596,7 +596,10 @@
 				<item>engine/settings/engine.settings.xml</item>
 			</origins>
 		</entry>
-		<entry key="settings.accessibility.flashIntensity" source="Flash Intensity" context="Options menu label" maxLength="32">
+		<entry key="settings.accessibility.flashIntensity"
+		       source="Flash Intensity"
+		       context="Options menu label"
+		       maxLength="32">
 			<origins>
 				<item>engine/settings/engine.settings.xml</item>
 			</origins>
@@ -890,6 +893,11 @@
 			</origins>
 		</entry>
 		<entry key="settings.gameplay.fieldOfView" source="Field of View" context="Options menu label" maxLength="32">
+			<origins>
+				<item>engine/settings/engine.settings.xml</item>
+			</origins>
+		</entry>
+		<entry key="settings.gameplay.gore" source="Gore" context="Options menu label" maxLength="32">
 			<origins>
 				<item>engine/settings/engine.settings.xml</item>
 			</origins>

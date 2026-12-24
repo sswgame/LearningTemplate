@@ -234,5 +234,21 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<entity id="23" name="Rotter">
+			<GameObject _schemaVersion="0" _name="Rotter" _bActive="true">
+				<_listComponent>
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="420,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="" _materialPath="" _boundsRadius="2" _visibilityBasedTickOption="AlwaysTickPoseAndRefreshBones" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:8d5a84b9050b8cadf1d06d0d49363c85" _animationSetPath="guid:f16f0881b585be5590c84b56aa39346f" _initialState="Idle_Combat" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="SkeletonWarrior" _seed="0" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
+					<SkeletalDismembermentComponent _localID="12034596935017574515" _severedSurfaceChannel="Blood" _regionTablePath="guid:9fb8f706daaf99963cf9c891924fce5a">
+						<_listSeverableRegion>
+							<item>Head</item>
+							<item>Leg_L</item>
+						</_listSeverableRegion>
+					</SkeletalDismembermentComponent>
+					<ThreatComponent _localID="8802144070180019005" _legHealth="40" _legRegion="Leg_L" _deathRegion="Head" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 	</entities>
 </Scene>

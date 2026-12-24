@@ -213,6 +213,7 @@
 		<entry source="Finished" text="끝남" />
 		<entry source="Fit check (view only)" text="맞춤 검사(보기만)" />
 		<entry source="Fit to Bounds" text="경계 상자에 맞추기" />
+		<entry source="Flash Intensity" text="섬광 세기" />
 		<entry source="Fluid paths" text="체액 경로" />
 		<entry source="Focus gate" text="정문 보기" />
 		<entry source="Foliage Density" text="초목 밀도" />
@@ -232,6 +233,7 @@
 		<entry source="Gamepad Sensitivity" text="게임패드 감도" />
 		<entry source="Gameplay" text="게임플레이" />
 		<entry source="Go" text="가기" />
+		<entry source="Gore" text="신체 훼손 표현" />
 		<entry source="Got away safely!" text="무사히 도망쳤다!" />
 		<entry source="Grant" text="지급" />
 		<entry source="Grant / Revoke" text="지급 / 회수" />
