@@ -1,0 +1,120 @@
+/**
+ * @file SeaVoyageGameModeComponent.h
+ * @brief 항해 키트(`Game_SeaVoyage`)의 디렉터 — 씬의 물리 배 두 척과 규칙(`SeaVoyageSim`)을 잇고 판을 돌립니다.
+ * @details 배의 움직임은 `BoatComponent` · `BuoyancyComponent` 가 내고, 디렉터는 자세를 읽어 규칙에 넣은 뒤 조타 · 돛 · 닻 · 칸 침수를 돌려줍니다.
+ *          적선을 가라앉히거나 빼앗으면 이기고, 내 배가 가라앉거나 플레이어가 쓰러지면 집니다. 시나리오: `dev/automation/sea_voyage/voyage.scenario.xml`.
+ */
+#pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/optional.h"
+#include "Core/Math/Math.h"
+#include "Core/Time/TimeSeconds.h"
+
+#include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageSim.h"
+#include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
+#include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    class GameObjectManager;
+
+    /** @brief 배의 월드 기준 틀입니다(갑판 위의 것을 흔들리는 배에 얹는다). */
+    struct SeaShipFrame
+    {
+        float3 _origin{};
+        float3 _right{ 1.0f, 0.0f, 0.0f };
+        float3 _up{ 0.0f, 1.0f, 0.0f };
+        float3 _forward{ 0.0f, 0.0f, 1.0f };
+
+        /** @brief 갑판 로컬 (@p deck.x 우현, @p height 위, @p deck.y 선수)의 월드 자리입니다. */
+        float3 toWorld( const float2& deck, float32 height ) const { return _origin + _right * deck._x + _up * height + _forward * deck._y; }
+    };
+
+    /**
+     * @class SeaVoyageGameModeComponent
+     * @brief 파일 머리말 참고.
+     */
+    REFLECT( Category = "SeaVoyage", DisplayName = "Sea Voyage Game Mode", Tooltip = "Runs a naval match on two physics boats: hull damage and flooding, broadsides, boarding, sea chart, docking and diving" )
+    class SW_KIT_API SeaVoyageGameModeComponent : public MatchGameModeComponent
+    {
+    public:
+        REFLECT_BODY();
+
+        explicit SeaVoyageGameModeComponent( GameObject& owner );
+        ~SeaVoyageGameModeComponent() override;
+
+        // ---- 명령(게임 스레드) ----
+        /** @brief 걷기 · 조타 입력(길이 1 이하)입니다. 다음 갱신까지 유지합니다. @p helm 은 x 키, y 추력입니다. */
+        void setMoveInput( const float2& walk, const float2& helm )
+        {
+            _walk = walk;
+            _helm = helm;
+        }
+        /** @brief 이번 걸음에 할 일을 겁니다. 다음 갱신이 쓰고 지웁니다. */
+        void requestAttack() { _orders._bAttack = SW_TRUE; }
+        void requestFire() { _orders._bFire = SW_TRUE; }
+        void requestDock() { _orders._bDock = SW_TRUE; }
+        void requestDive() { _orders._bDive = SW_TRUE; }
+        void toggleAnchor() { _bAnchorToggled = SW_TRUE; }
+        /** @brief 돛 활대를 @p delta 만큼 더 풉니다(0..1 안). */
+        void adjustSailTrim( float32 delta );
+
+        // ---- 읽기 ----
+        bool                isAcceptingInput() const override { return isStarted() && isMatchEnded() == false && isAutoPlayOn() == false; }
+        bool                hasVoyage() const { return _bReady == SW_TRUE; }
+        const SeaVoyageSim& getSim() const { return _sim; }
+        /** @brief 배 @p ship 의 지금 기준 틀입니다. 배 오브젝트가 없으면 비어 있습니다. */
+        optional<SeaShipFrame> findShipFrame( const GameObjectManager& manager, int32 ship ) const;
+
+        FUNCTION( Watch = "SeaVoyage.Hits", Tooltip = "Cannon balls that hit the enemy ship" )
+        optional<int32> findHitCount() const;
+        FUNCTION( Watch = "SeaVoyage.EnemyHull", Tooltip = "Remaining hull of the enemy ship (1 = intact)" )
+        optional<float32> findEnemyHull() const;
+        FUNCTION( Watch = "SeaVoyage.PlayerFlood", Tooltip = "Average water in the player ship (0..1)" )
+        optional<float32> findPlayerFlood() const;
+        FUNCTION( Watch = "SeaVoyage.Charted", Tooltip = "Sites already on the sea chart" )
+        optional<int32> findChartedCount() const;
+        FUNCTION( Watch = "SeaVoyage.Wake", Tooltip = "Wake points behind both ships" )
+        optional<int32> findWakeCount() const;
+
+    protected:
+        [[nodiscard]] bool startGame() override;
+        void               updateMatch( GameSeconds frameTime ) override;
+        void               serializeGameState( StateIO& io ) override;
+
+    private:
+        /** @brief 두 배의 자세를 규칙에 넣습니다. 배가 없으면 false 입니다. */
+        [[nodiscard]] bool readShips( const GameObjectManager& manager );
+        /** @brief 규칙의 조타 · 침수를 물리 배에 돌려줍니다. */
+        void writeShips( GameObjectManager& manager );
+
+    private:
+        PROPERTY( Required, Category = "Ships", DisplayName = "Player Ship", Tooltip = "Object with BoatComponent and BuoyancyComponent the player sails" )
+        GameObjectHandle _playerShip{};
+        PROPERTY( Required, Category = "Ships", DisplayName = "Enemy Ship" )
+        GameObjectHandle _enemyShip{};
+        PROPERTY( Required, Category = "Ships", DisplayName = "Player Ship Kind", Tooltip = "Ship entry of the sea voyage catalog" )
+        hashed_string _playerShipKind{};
+        PROPERTY( Required, Category = "Ships", DisplayName = "Enemy Ship Kind" )
+        hashed_string _enemyShipKind{};
+
+        BoundAssetRef<SeaVoyageCatalog> _pCatalog;
+        SeaVoyageSim                    _sim; // shortcut: 판 상태는 저장하지 않는다(다시 열면 새 판), 항해를 저장해야 할 때 StateIO 로 싣는다
+        PROPERTY( Transient )
+        float2 _walk{};
+        PROPERTY( Transient )
+        float2    _helm{};
+        SeaOrders _orders{};
+        float32   _sailTrim{ 0.5f };
+        PROPERTY( Transient )
+        uint8 _bReady : 1;
+        PROPERTY( Transient )
+        uint8 _bAnchorToggled : 1;
+        PROPERTY( Transient )
+        uint8 _bAnchored : 1;
+    };
+} // namespace sw

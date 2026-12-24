@@ -103,6 +103,7 @@
         ".skilltrees.xml": "data",
         ".spawns.xml": "data",
         ".runupgrades.xml": "data",
+        ".seavoyage.xml": "data",
         ".views.xml": "data",
         ".interactions.xml": "data",
         ".taming.xml": "data",
