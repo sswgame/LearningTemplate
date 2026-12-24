@@ -40,7 +40,7 @@ namespace sw
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
         void onStateApplied( bool bRestored ) override;
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 배속을 바꿉니다(음수는 되감기 — `RewindComponent`). 범위 밖이면 그대로 두고 false 입니다. 게임 스레드, 틱 밖. */
         [[nodiscard]] FUNCTION( DevCommand = "time.scale", Tooltip = "Set an object's time scale (negative rewinds)" ) bool setTimeScale( float32 scale );

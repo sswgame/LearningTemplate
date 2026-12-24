@@ -141,11 +141,10 @@ namespace sw
         loadGraphFromPath();
     }
 
-    void DialogueRunnerComponent::onPropertyChanged( hashed_string propertyName )
+    void DialogueRunnerComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
-        static const hashed_string s_graphPathName( "_graphPath" );
-        if ( propertyName == s_graphPathName )
+        if ( propertyName == SW_PROPERTY_NAME( DialogueRunnerComponent, _graphPath ) )
             loadGraphFromPath();
     }
 

@@ -59,7 +59,7 @@ namespace sw
         void onBeginPlay() override;
         /** @brief 도착했는데 겹침이 생기지 않은 것과 거리로 재어 나간 것을 도착에서 빼고, 링크 모드면 경계를 넘은 것을 옮깁니다. */
         void onTick( TickContext& context ) override;
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
     protected:
         [[nodiscard]] bool onVolumeActivated( const GameObject& activator ) override;

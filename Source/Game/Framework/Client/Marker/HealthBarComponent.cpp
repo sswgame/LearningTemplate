@@ -115,7 +115,7 @@ namespace sw
             scheduleRefresh();
     }
 
-    void HealthBarComponent::onPropertyChanged( hashed_string propertyName )
+    void HealthBarComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
         if ( hasBegunPlay() )

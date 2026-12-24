@@ -13,6 +13,7 @@
 
 #include "Editor/Common/EditorExtensionRegistration.h"
 #include "Editor/Common/EditorSubsystem.h"
+#include "Editor/Panels/Inspector/Model/IComponentInspector.h"
 
 namespace sw
 {
@@ -21,8 +22,6 @@ namespace sw
 
 namespace sw::editor
 {
-    class IComponentInspector;
-
     /**
      * @struct EditorInspectorRegistration
      * @brief 컴포넌트 인스펙터 확장 하나의 등록 항목입니다. 확장의 .cpp 가 `SW_EDITOR_INSPECTOR` 로 둡니다.
@@ -81,10 +80,11 @@ namespace sw::editor
         /**
          * @brief 이 타입과 그 기반 타입들에 등록된 확장을 기반에서 파생 순서로 모읍니다.
          * @details 언리얼의 `IDetailCustomization` 처럼 하위 타입에도 적용된다. 게임이 만든 SceneComponent 파생에도 트랜스폼 항목이 그려진다.
+         *          확장이 걸린 단계의 타입이 `PROPERTY( InspectorExtension )` 으로 선언한 칸도 함께 모은다 — 그 타입의 확장이 등록되지 않았으면 칸은 반사로 그려진다.
          *          타입마다 한 번 모아 두고 확장 목록이 바뀌거나(`resetTypeCache`) 타입 레지스트리 세대가 바뀔 때만 다시 모은다 — 인스펙터가 매 프레임 컴포넌트마다 부른다.
          *          돌려준 목록은 다음 확장 목록 변경(프레임 앞의 `syncWithRegistry`, 모듈 언로드)까지 유효하다.
          */
-        const vector<IComponentInspector*>& getInspectorsForType( const TypeInfo& type );
+        const ComponentInspectorSet& getInspectorsForType( const TypeInfo& type );
         /** @brief `SW_EDITOR_INSPECTOR` 로 등록된 확장을 모두 만들어 둡니다. */
         void registerDefaults();
         /** @brief 등록 목록과 맞춥니다. 새 항목은 만들고 사라진 항목의 확장은 지웁니다. 세대가 같으면 바로 반환합니다. */
@@ -97,10 +97,10 @@ namespace sw::editor
         void resetTypeCache( uint32 typeGeneration );
 
     private:
-        vector<InspectorComponentEntry>                              _listEntry;           ///< 확장은 열 개 안팎이므로 선형 탐색으로 충분하다
-        unordered_map<const TypeInfo*, vector<IComponentInspector*>> _mapTypeInspector;    ///< 타입 → 기반에서 파생 순서의 확장(`getInspectorsForType`)
-        uint32                                                       _syncedGeneration;    ///< 마지막으로 맞춘 등록 세대
-        uint32                                                       _cacheTypeGeneration; ///< `_mapTypeInspector` 를 모은 타입 레지스트리 세대
+        vector<InspectorComponentEntry>                       _listEntry;           ///< 확장은 열 개 안팎이므로 선형 탐색으로 충분하다
+        unordered_map<const TypeInfo*, ComponentInspectorSet> _mapTypeInspector;    ///< 타입 → 걸리는 확장과 그 확장이 그리는 칸(`getInspectorsForType`)
+        uint32                                                _syncedGeneration;    ///< 마지막으로 맞춘 등록 세대
+        uint32                                                _cacheTypeGeneration; ///< `_mapTypeInspector` 를 모은 타입 레지스트리 세대
     };
 } // namespace sw::editor
 

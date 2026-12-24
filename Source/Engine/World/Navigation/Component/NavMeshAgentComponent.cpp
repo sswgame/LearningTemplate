@@ -230,7 +230,7 @@ namespace sw
         return params;
     }
 
-    void NavMeshAgentComponent::onPropertyChanged( hashed_string propertyName )
+    void NavMeshAgentComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
         _bParamsDirty = SW_TRUE;

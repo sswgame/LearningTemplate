@@ -301,7 +301,7 @@ namespace sw::editor
             _grid.drawProperties( target, nullptr, {} );
         }
 
-        // 라이브러리의 파라미터 · 감쇠 프리셋 — 이벤트 목록은 위에서 고르고 고치므로 이 그리드에서 뺀다.
+        // 라이브러리의 파라미터 · 감쇠 프리셋 — 이벤트 목록은 위에서 고르고 고치므로 `HideInInspector` 다.
         if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EditorAudioEvents", "LibrarySettings" ) } ) )
         {
             EditorPropertyGridTarget target{};
@@ -309,7 +309,7 @@ namespace sw::editor
             target._pType     = AudioEventLibrary::StaticType();
             target._onEdited  = onEdited;
             const EditorIDScope idScope( "##AudioLibraryGrid" );
-            _libraryGrid.drawProperties( target, nullptr, { hashed_string( "_listEvent" ) } );
+            _libraryGrid.drawProperties( target, nullptr, {} );
         }
         EditorAutomationMarks::record( "audioevents.librarySettings" );
     }

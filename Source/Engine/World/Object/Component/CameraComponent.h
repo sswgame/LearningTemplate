@@ -280,13 +280,13 @@ namespace sw
         void recordSelectionInputChanged() const;
 
     private:
-        PROPERTY( Category = "Projection", DisplayName = "Field Of View", Tooltip = "Vertical FOV", Min = CameraFieldOfView::kMinDegrees, Max = CameraFieldOfView::kMaxDegrees )
+        PROPERTY( InspectorExtension, Category = "Projection", DisplayName = "Field Of View", Tooltip = "Vertical FOV", Min = CameraFieldOfView::kMinDegrees, Max = CameraFieldOfView::kMaxDegrees )
         Radians _fovY{ Radians::fromRadians( kDefaultFOVY ) };
-        PROPERTY( Category = "Clipping", DisplayName = "Near Plane", Tooltip = "Near clipping distance", Min = 0.01, Max = 1000.0, Units = m )
+        PROPERTY( InspectorExtension, Category = "Clipping", DisplayName = "Near Plane", Tooltip = "Near clipping distance", Min = 0.01, Max = 1000.0, Units = m )
         float32 _nearZ{ kDefaultNearZ };
-        PROPERTY( Category = "Clipping", DisplayName = "Far Plane", Tooltip = "Far clipping distance", Min = 1.0, Max = 100000.0, Units = m )
+        PROPERTY( InspectorExtension, Category = "Clipping", DisplayName = "Far Plane", Tooltip = "Far clipping distance", Min = 1.0, Max = 100000.0, Units = m )
         float32 _farZ{ kDefaultFarZ };
-        PROPERTY( Category = "Projection", DisplayName = "Ortho Height", Tooltip = "Orthographic view height", Min = 0.1, Max = 1000.0 )
+        PROPERTY( InspectorExtension, Category = "Projection", DisplayName = "Ortho Height", Tooltip = "Orthographic view height", Min = 0.1, Max = 1000.0 )
         float32 _orthoHeight{ kDefaultOrthoHeight };
         PROPERTY( Transient )
         float3 _viewOffset; ///< 그리기 전용 눈 위치 오프셋(월드). 저장하지 않습니다
@@ -306,7 +306,7 @@ namespace sw
         float2 _lensShift{ 0.0f, 0.0f };
         PROPERTY( Transient )
         float4 _occlusionHole; ///< 카메라 가림 구멍(저장하지 않는다, `setOcclusionHole`)
-        PROPERTY( Category = "Projection", DisplayName = "Orthographic", Tooltip = "Toggle orthographic projection" )
+        PROPERTY( InspectorExtension, Category = "Projection", DisplayName = "Orthographic", Tooltip = "Toggle orthographic projection" )
         uint8 _bOrthographic : 1;
         PROPERTY( Transient )
         uint64 _cutFrame; ///< 마지막 `markCut` 의 씬 프레임 번호입니다(저장하지 않는다)

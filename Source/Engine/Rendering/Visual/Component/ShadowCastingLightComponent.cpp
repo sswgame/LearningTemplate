@@ -16,12 +16,12 @@ namespace sw
     void ShadowCastingLightComponent::setShadowSettings( const LightShadowSettings& settings )
     {
         _shadowSettings = settings.makeClamped();
-        onPropertyChanged( hashed_string( "_shadowSettings" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( ShadowCastingLightComponent, _shadowSettings ) );
     }
 
     void ShadowCastingLightComponent::setCastShadow( bool bCastShadow )
     {
         _bCastShadow = bCastShadow ? SW_TRUE : SW_FALSE;
-        onPropertyChanged( hashed_string( "_bCastShadow" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( ShadowCastingLightComponent, _bCastShadow ) );
     }
 } // namespace sw

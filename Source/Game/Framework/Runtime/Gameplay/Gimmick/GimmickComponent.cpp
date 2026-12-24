@@ -370,7 +370,7 @@ namespace sw
             applySavedState( _state );
     }
 
-    void GimmickComponent::onPropertyChanged( hashed_string propertyName )
+    void GimmickComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
         (void)rebuild();

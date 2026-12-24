@@ -170,7 +170,7 @@ namespace sw
         }
     }
 
-    void GameObject::onPropertyChanged( hashed_string /*propertyName*/ )
+    void GameObject::onPropertyChanged( PropertyName /*propertyName*/ )
     {
         // 인스펙터는 `_bActive` 를 세터가 아니라 멤버에 직접 쓴다. setActive 가 해 주던 계층 전파를
         // 여기서 해 줘야 자식들의 isActiveInHierarchy 가 따라온다. 렌더 더티도 그 안에서 표시된다.
@@ -234,9 +234,8 @@ namespace sw
         // 컴포넌트의 자기 비트는 건드리지 않는다. 이 비트를 소유 컴포넌트마다 복사하면 꺼 둔 컴포넌트가 오브젝트를 껐다 켤 때
         // 다시 켜진다(로드, 되돌리기, 시퀀서 트랙, 에디터 계층 토글마다). `Component::isActiveInHierarchy` 가 이미 소유 오브젝트의 계층 활성을
         // 함께 본다. 유니티의 SetActive 와 enabled 를 나눈 것과 같다. 같은 값이어도 계층은 다시 맞춘다(로드가 그것에 기댄다).
-        static const hashed_string s_activeName( "_bActive" );
         _bActive.store( bActive, std::memory_order_relaxed );
-        onPropertyChanged( s_activeName );
+        onPropertyChanged( SW_PROPERTY_NAME( GameObject, _bActive ) );
     }
 
     bool GameObject::getWorldBox( AABB& outBox ) const

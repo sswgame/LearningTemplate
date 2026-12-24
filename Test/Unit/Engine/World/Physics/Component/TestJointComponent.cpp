@@ -30,7 +30,7 @@ namespace
         {
             test::ReflectedFieldRead::edit<float3>( joint, kAxisName )       = axis;
             test::ReflectedFieldRead::edit<float3>( joint, kNormalAxisName ) = normalAxis;
-            joint.onPropertyChanged( hashed_string( kNormalAxisName ) );
+            joint.onPropertyChanged( JointComponent::StaticType()->requireCodeProperty( hashed_string( kNormalAxisName ) ).getPropertyName() );
         }
     };
 } // namespace

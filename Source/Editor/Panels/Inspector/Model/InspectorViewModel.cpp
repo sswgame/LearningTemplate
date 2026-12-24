@@ -665,10 +665,10 @@ namespace sw::editor
         return InspectorViewModelInternal::findTargetComponent( target ) != nullptr;
     }
 
-    const vector<IComponentInspector*>& InspectorViewModel::getInspectorsForType( const hashed_string& typeName )
+    const ComponentInspectorSet& InspectorViewModel::getInspectorsForType( const hashed_string& typeName )
     {
-        static const vector<IComponentInspector*> kEmpty{};
-        const TypeInfo*                           pType = editor::getSubsystem<TypeRegistry>().findType( typeName );
+        static const ComponentInspectorSet kEmpty{};
+        const TypeInfo*                    pType = editor::getSubsystem<TypeRegistry>().findType( typeName );
         if ( pType == nullptr )
             return kEmpty;
         return editor::getSubsystem<InspectorComponentSubsystem>().getInspectorsForType( *pType );

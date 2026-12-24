@@ -519,7 +519,7 @@ namespace sw
     {
     }
 
-    void Component::onPropertyChanged( hashed_string /*propertyName*/ )
+    void Component::onPropertyChanged( PropertyName /*propertyName*/ )
     {
     }
 
@@ -535,7 +535,7 @@ namespace sw
         hashed_string   rootName;
         if ( pTypeInfo == nullptr || ReflectedAnimation::write( *pTypeInfo, this, path, value, rootName ) == false )
             return false;
-        onPropertyChanged( rootName );
+        onPropertyChanged( PropertyName::fromData( rootName ) );
         return true;
     }
 
@@ -545,7 +545,7 @@ namespace sw
         if ( pTypeInfo != nullptr )
         {
             pTypeInfo->forEachProperty( [this]( const PropertyInfo& prop )
-            { onPropertyChanged( prop._name ); } );
+            { onPropertyChanged( prop.getPropertyName() ); } );
         }
         onPostLoad();
     }
@@ -559,10 +559,9 @@ namespace sw
         onPropertyChanged( getActivePropertyName() );
     }
 
-    const hashed_string& Component::getActivePropertyName()
+    const PropertyName& Component::getActivePropertyName()
     {
-        static const hashed_string s_activeName( "_bActive" );
-        return s_activeName;
+        return SW_PROPERTY_NAME( Component, _bActive );
     }
 
     void Component::setCanEverTick( bool bCanEverTick )

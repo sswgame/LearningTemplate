@@ -154,11 +154,10 @@ namespace sw
         loadSequenceFromPath();
     }
 
-    void SequencePlayerComponent::onPropertyChanged( hashed_string propertyName )
+    void SequencePlayerComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
-        static const hashed_string s_sequencePathName( "_sequencePath" );
-        if ( propertyName == s_sequencePathName )
+        if ( propertyName == SW_PROPERTY_NAME( SequencePlayerComponent, _sequencePath ) )
             loadSequenceFromPath();
     }
 

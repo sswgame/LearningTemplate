@@ -137,7 +137,7 @@ namespace sw
         /** @brief 다음 물리 프레임에 바디를 그 자리로 순간이동시키고 보간을 끊습니다. `ResetPhysics` 면 운동도 지웁니다(`resetMotion`). */
         void onTeleported( TeleportType type ) override;
         /** @brief 값이 바뀌면(에디터 · 코드) 다음 물리 프레임에 백엔드 객체를 다시 만듭니다. */
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 등록된 씬의 물리입니다(등록 전이면 nullptr). */
         ScenePhysicsSubsystem* getScenePhysics() const { return _pScenePhysics; }

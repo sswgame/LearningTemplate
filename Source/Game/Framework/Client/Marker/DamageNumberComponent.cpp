@@ -81,7 +81,7 @@ namespace sw
         scheduleRefresh();
     }
 
-    void DamageNumberComponent::onPropertyChanged( hashed_string propertyName )
+    void DamageNumberComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
         if ( hasBegunPlay() )

@@ -41,6 +41,7 @@ namespace sw
     class TypeRegistry;
     struct TypeDesc;
     struct EnumInfoDesc;
+    class PropertyName; // 정의는 ReflectionMacros.h
 
     template <typename TDesc>
     struct DescRegistrar;

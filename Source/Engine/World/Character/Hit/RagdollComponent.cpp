@@ -131,11 +131,10 @@ namespace sw
         PhysicsComponent::onEndPlay();
     }
 
-    void RagdollComponent::onPropertyChanged( hashed_string propertyName )
+    void RagdollComponent::onPropertyChanged( PropertyName propertyName )
     {
         PhysicsComponent::onPropertyChanged( propertyName );
-        static const hashed_string s_pathName( "_physicsAssetPath" );
-        if ( propertyName == s_pathName )
+        if ( propertyName == SW_PROPERTY_NAME( RagdollComponent, _physicsAssetPath ) )
             loadAsset();
     }
 

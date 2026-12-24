@@ -189,6 +189,7 @@ namespace sw
         , _bLooseNumber{ SW_FALSE }
         , _bHandRead{ SW_FALSE }
         , _bHideInInspector{ SW_FALSE }
+        , _bInspectorExtension{ SW_FALSE }
         , _bIsAccessor{ SW_FALSE }
         , _bReplicated{ SW_FALSE }
         , _bSaveGame{ SW_FALSE }

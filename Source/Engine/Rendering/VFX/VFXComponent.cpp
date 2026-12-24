@@ -263,20 +263,16 @@ namespace sw
         loadEffect();
     }
 
-    void VFXComponent::onPropertyChanged( hashed_string propertyName )
+    void VFXComponent::onPropertyChanged( PropertyName propertyName )
     {
         SceneComponent::onPropertyChanged( propertyName );
-        static const hashed_string s_effectPathName( "_effectPath" );
-        static const hashed_string s_seedName( "_seed" );
-        static const hashed_string s_userParameterName( "_listUserParameter" );
-        static const hashed_string s_renderFlagsName( "_renderFlags" );
-        if ( propertyName == s_effectPathName )
+        if ( propertyName == SW_PROPERTY_NAME( VFXComponent, _effectPath ) )
             loadEffect();
-        else if ( propertyName == s_seedName )
+        else if ( propertyName == SW_PROPERTY_NAME( VFXComponent, _seed ) )
             rebuildSimulations();
-        else if ( propertyName == s_userParameterName )
+        else if ( propertyName == SW_PROPERTY_NAME( VFXComponent, _listUserParameter ) )
             applyUserParameters();
-        else if ( propertyName == s_renderFlagsName )
+        else if ( propertyName == SW_PROPERTY_NAME( VFXComponent, _renderFlags ) )
             setRenderFlags( _renderFlags );
     }
 

@@ -27,11 +27,10 @@ namespace sw
         loadSocketSet();
     }
 
-    void SocketSetComponent::onPropertyChanged( hashed_string propertyName )
+    void SocketSetComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
-        static const hashed_string s_pathName( "_socketSetPath" );
-        if ( propertyName == s_pathName )
+        if ( propertyName == SW_PROPERTY_NAME( SocketSetComponent, _socketSetPath ) )
             loadSocketSet();
     }
 

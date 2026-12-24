@@ -115,7 +115,7 @@ namespace sw
         /** @brief 씬 · 프리팹에서 읽은 뒤 간격을 프로브 상한에 맞추고(`fitSpacingToProbeLimit`) 베이크 데이터를 읽습니다. */
         void onPostLoad() override;
         /** @brief 크기 · 간격이 바뀌면 간격을 프로브 상한에 맞추고, 경로가 바뀌면 베이크 데이터를 다시 읽습니다. */
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
     private:
         /**

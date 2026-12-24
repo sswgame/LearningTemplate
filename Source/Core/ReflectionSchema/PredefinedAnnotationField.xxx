@@ -104,6 +104,9 @@ REGISTER_ANNOTATION_FIELD( Property, Multiline, _bMultiline, Editor )
 REGISTER_ANNOTATION_FIELD( Property, FileFilter, _fileFilter, Editor )
 // 이 이름의 자동화 감시 값이다(`Watch = "Save.Written"`). 수 · bool 필드를 getter 없이 그대로 읽는다(언리얼 감시 창이 UPROPERTY 를 읽는 자리). 찾는 대상은 FUNCTION( Watch ) 와 같다. 에디터 메타데이터라 배포에는 없다
 REGISTER_ANNOTATION_FIELD( Property, Watch, _watch, Editor )
+// 인스펙터 확장(`IComponentInspector::drawSection`)이 직접 그리는 칸이다. 확장이 그려지는 단일 선택에서만 반사 칸에서 빼고, 다중 선택에서는 반사 칸으로 그린다(언리얼 `HideProperty`).
+// 늘 숨길 칸은 HideInInspector 다
+REGISTER_ANNOTATION_FIELD( Property, InspectorExtension, _bInspectorExtension, Editor )
 REGISTER_ANNOTATION_FIELD( Property, Default, _defaultValue, Runtime )
 // 에셋 칸의 대상 종류입니다. 파서가 `AssetRef<T>` 칸에 스스로 적는다(손으로 적으면 파서 오류)
 REGISTER_ANNOTATION_FIELD( Property, AssetType, _assetType, Runtime )

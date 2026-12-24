@@ -22,6 +22,7 @@
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
@@ -220,7 +221,7 @@ namespace sw
     {
         refreshDisplay();
         _onTextChanged.broadcast( _text );
-        notifyValueEdited( "_text" );
+        notifyValueEdited( SW_PROPERTY_NAME( TextInputWidget, _text ) );
     }
 
     int32 TextInputWidget::resolveHorizontalStep( bool bScreenLeft ) const

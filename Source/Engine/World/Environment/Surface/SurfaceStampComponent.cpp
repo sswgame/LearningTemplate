@@ -25,7 +25,7 @@ namespace sw
     {
     }
 
-    void SurfaceStampComponent::onPropertyChanged( hashed_string propertyName )
+    void SurfaceStampComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
         _bStampChecked = SW_FALSE;

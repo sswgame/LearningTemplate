@@ -55,19 +55,6 @@ namespace sw
              */
             static constexpr SpatialGridLayerDesc kSpatialLayer{ "Terrain", WorldPlane::XZ, 8u };
 
-            /** @brief 머티리얼 값에만 닿는 칸이면 true 입니다(지형을 다시 읽지 않고 `writeMaterialParameters` 만 한다). */
-            static bool isMaterialValueProperty( const hashed_string& propertyName )
-            {
-                static const hashed_string s_arrName[] = { hashed_string( "_detailTiling" ), hashed_string( "_heightBlendDepth" ), hashed_string( "_puddleScale" ),
-                                                           hashed_string( "_sparkleDensity" ), hashed_string( "_snowSparkle" ) };
-                for ( const hashed_string& name : s_arrName )
-                {
-                    if ( propertyName == name )
-                        return true;
-                }
-                return false;
-            }
-
             /** @brief 색인 항목의 반 크기입니다. 항목은 오너 자리(지형 모서리) 둘레 상자라 크기의 긴 변만큼 덮어야 지형 전체가 든다. */
             static float32 computeSpatialExtent( const float2& size ) { return MathUtil::max( MathUtil::max( size._x, size._y ), 0.0f ); }
 
@@ -261,7 +248,7 @@ namespace sw
         (void)reloadTerrain(); // 경로가 없으면 지형 없이 남고, 읽기 실패는 HeightfieldAsset 가 오류로 남긴다
     }
 
-    void TerrainComponent::onPropertyChanged( hashed_string propertyName )
+    void TerrainComponent::onPropertyChanged( PropertyName propertyName )
     {
         SceneComponent::onPropertyChanged( propertyName );
         // 패스 · 레이어 값은 지금 청크에 바로 싣는다. 같은 에셋의 다시 읽기는 청크를 그대로 둔다.
@@ -277,12 +264,14 @@ namespace sw
             return;
         }
         // 그리기 깃발은 위에서 실었다. LOD 거리는 `updateLODs` 가 틱마다 읽는다(지오모프는 메시가 거리를 담아 다시 만든다).
-        static const hashed_string s_renderFlagsName( "_renderFlags" );
-        static const hashed_string s_lodDistanceName( "_lodDistance" );
-        const bool                 bLODOnly = propertyName == s_lodDistanceName && _bGeomorph == SW_FALSE;
-        if ( propertyName == s_renderFlagsName || bLODOnly )
+        const bool bLODOnly = propertyName == SW_PROPERTY_NAME( TerrainComponent, _lodDistance ) && _bGeomorph == SW_FALSE;
+        if ( propertyName == SW_PROPERTY_NAME( TerrainComponent, _renderFlags ) || bLODOnly )
             return;
-        if ( TerrainComponentInternal::isMaterialValueProperty( propertyName ) )
+        // 머티리얼 값에만 닿는 칸은 지형을 다시 읽지 않는다.
+        const bool bDetailValue  = propertyName == SW_PROPERTY_NAME( TerrainComponent, _detailTiling ) || propertyName == SW_PROPERTY_NAME( TerrainComponent, _heightBlendDepth );
+        const bool bWeatherValue = propertyName == SW_PROPERTY_NAME( TerrainComponent, _puddleScale ) || propertyName == SW_PROPERTY_NAME( TerrainComponent, _sparkleDensity ) ||
+                                   propertyName == SW_PROPERTY_NAME( TerrainComponent, _snowSparkle );
+        if ( bDetailValue || bWeatherValue )
         {
             writeMaterialParameters();
             return;

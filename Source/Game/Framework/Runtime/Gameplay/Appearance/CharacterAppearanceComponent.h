@@ -109,7 +109,7 @@ namespace sw
 
         void onBeginPlay() override;
         void onEndPlay() override;
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
         /**
          * @brief 표면 상태를 감쇠시키고 피부 층을 굽습니다. 그런 일이 없으면(`isTickNeeded`) 주 틱에서 빠지고, 조립 · 시작 · 풀 반환 · 표면 채널 바꾸기가 다시 켭니다.
          * @details 에셋 핫 리로드 대조는 틱이 아니라 `AppearanceReloadSystem` 이 다시 읽기 판이 오른 뒤에만 한다(`updateReloadedAssets`).

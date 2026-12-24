@@ -72,7 +72,8 @@ namespace sw
         uint8                  _bColorHDR           : 1; ///< 색을 HDR 로 편집한다. 1 을 넘는 값을 허용한다
         uint8                  _bMultiline          : 1; ///< 여러 줄 텍스트 필드
         uint8                  _bHideInInspector    : 1; ///< 에디터 인스펙터에서 숨긴다(`HideInInspector`)
-        [[maybe_unused]] uint8 _reservedDisplay     : 2;
+        uint8                  _bInspectorExtension : 1; ///< 인스펙터 확장이 그리는 칸이라 확장이 그려질 때만 반사 칸에서 뺀다(`InspectorExtension`)
+        [[maybe_unused]] uint8 _reservedDisplay     : 1;
 
         PropertyEditorMetadata() noexcept;
 
@@ -150,6 +151,7 @@ namespace sw
         EditorPreview,
         HideInMenu,
         HideInInspector,
+        InspectorExtension,
         EditConditionHides,
         ColorHDR,
         Multiline,

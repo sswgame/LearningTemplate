@@ -339,7 +339,7 @@ namespace sw
         { foliage.rebuildFoliage(); } );
     }
 
-    void FoliageComponent::onPropertyChanged( hashed_string propertyName )
+    void FoliageComponent::onPropertyChanged( PropertyName propertyName )
     {
         SceneComponent::onPropertyChanged( propertyName );
         // 패스 · 레이어 값은 지금 셀에 바로 싣는다. 다시 짓기는 내용이 같은 셀을 그대로 둔다.
@@ -357,12 +357,9 @@ namespace sw
             return;
         }
         // 그리기 깃발은 위에서 실었고 다시 자라는 시간은 벨 때 읽는다.
-        static const hashed_string s_renderFlagsName( "_renderFlags" );
-        static const hashed_string s_regrowName( "_regrow" );
-        static const hashed_string s_layerName( "_listLayer" );
-        if ( propertyName == s_renderFlagsName || propertyName == s_regrowName )
+        if ( propertyName == SW_PROPERTY_NAME( FoliageComponent, _renderFlags ) || propertyName == SW_PROPERTY_NAME( FoliageComponent, _regrow ) )
             return;
-        if ( propertyName == s_layerName && tryApplyLayerValues() )
+        if ( propertyName == SW_PROPERTY_NAME( FoliageComponent, _listLayer ) && tryApplyLayerValues() )
             return;
         rebuildFoliage();
     }

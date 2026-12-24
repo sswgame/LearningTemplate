@@ -44,7 +44,7 @@ namespace sw
         ~SurfaceStampComponent() override = default;
 
         /** @brief 칸이 바뀌면 붙잡은 도장을 놓고 다음 찍기 전에 도장을 다시 검사합니다. */
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
         /** @brief 지나온 길의 끝을 옮깁니다 — 옛 원점에서 지금 자리까지 한 번에 찍지 않게. */
         void onWorldOriginShifted( const float3& delta ) override;
 

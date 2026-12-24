@@ -33,7 +33,7 @@ namespace sw
     void PointLightComponent::setRadius( float32 radius )
     {
         _radius = MathUtil::max( radius, kMinRadius );
-        onPropertyChanged( hashed_string( "_radius" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( PointLightComponent, _radius ) );
     }
 
     void PointLightComponent::writeGPULightKindProperties( GPULight& outLight ) const

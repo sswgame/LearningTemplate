@@ -68,10 +68,10 @@ namespace sw
         reloadProbeData();
     }
 
-    void ReflectionProbeComponent::onPropertyChanged( hashed_string propertyName )
+    void ReflectionProbeComponent::onPropertyChanged( PropertyName propertyName )
     {
         SceneComponent::onPropertyChanged( propertyName );
-        if ( propertyName == hashed_string( "_probeDataPath" ) )
+        if ( propertyName == SW_PROPERTY_NAME( ReflectionProbeComponent, _probeDataPath ) )
             reloadProbeData();
     }
 

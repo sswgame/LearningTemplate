@@ -62,7 +62,7 @@ namespace sw
         /** @brief 씬 · 프리팹에서 읽은 뒤 베이크 데이터를 읽습니다. */
         void onPostLoad() override;
         /** @brief 경로가 바뀌면 베이크 데이터를 다시 읽습니다. */
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
     private:
         /** @brief `_probeDataPath` 의 데이터를 읽습니다. 경로가 비면 데이터를 비웁니다. 읽지 못하면 오류를 남기고 비웁니다. */

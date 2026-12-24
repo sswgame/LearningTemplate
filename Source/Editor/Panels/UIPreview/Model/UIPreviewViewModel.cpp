@@ -36,6 +36,7 @@
 #include "Engine/UI/Widgets/TextWidget.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
@@ -482,7 +483,7 @@ namespace sw::editor
     {
         if ( ordinal.has_value() == false || newText == oldText )
             return false;
-        pushPropertyEdit( PendingPropertyEdit{ "_slot", oldText, newText, *ordinal, _generation } );
+        pushPropertyEdit( PendingPropertyEdit{ Widget::getLayoutSlotPropertyName().get().c_str(), oldText, newText, *ordinal, _generation } );
         setDirty( true );
         _baselineWidget = kInvalidWidgetID; // 인스펙터의 기준 값을 다시 잡는다
         return true;
@@ -490,7 +491,7 @@ namespace sw::editor
 
     void UIPreviewViewModel::pushPropertyEdit( const PendingPropertyEdit& edit )
     {
-        if ( edit._name == "_slot" )
+        if ( PropertyName::fromData( hashed_string( edit._name.c_str() ) ) == Widget::getLayoutSlotPropertyName() )
             ++_slotEditCount;
         // 단계는 늘 적용한 것으로 답한다. 화면을 다시 지어 세대가 바뀌었으면 적용 함수가 아무것도 하지 않는데, 그 단계는 새 트리에 얹을 것이 없어 건너뛰는 것이 맞다.
         // 두 단계가 한 상태를 함께 쥔다(글 셋은 델리게이트 인라인 버퍼 40 B 에 들지 않는다).
@@ -657,7 +658,7 @@ namespace sw::editor
             return;
         }
         const GridPanel*    pGrid     = castTo<const GridPanel>( pParent );
-        const PropertyInfo* pSlotProp = UIPreviewLogic::findWidgetProperty( widget, "_slot" );
+        const PropertyInfo* pSlotProp = UIPreviewLogic::findWidgetProperty( widget, Widget::getLayoutSlotPropertyName().get() );
         if ( pGrid == nullptr || pSlotProp == nullptr )
             return;
         // 격자: 슬롯 편집이라 캔버스 손잡이와 같이 `_slot` 텍스트 전후를 남긴다.
@@ -731,7 +732,7 @@ namespace sw::editor
         Widget* pWidget = pScreen->getTree().findWidgetByID( UIPreviewLogic::findWidgetByOrdinal( pScreen->getTree(), ordinal ) );
         if ( pWidget == nullptr )
             return;
-        const PropertyInfo* pProp = UIPreviewLogic::findWidgetProperty( *pWidget, propertyName );
+        const PropertyInfo* pProp = UIPreviewLogic::findWidgetProperty( *pWidget, hashed_string( propertyName.c_str() ) );
         if ( pProp == nullptr || UIPreviewLogic::applyWidgetProperty( *pWidget, *pProp, text ) == false )
         {
             SW_LOG_WARNING_ID( "UIPreviewViewModel.UIPreviewCouldNot2", "UI Preview: '%#' could not be restored to '%#'", propertyName.c_str(), text.c_str() );

@@ -105,6 +105,11 @@ namespace sw
                         outMetadata._bHideInInspector = SW_TRUE;
                         break;
                     }
+                    case EditorMetadataField::InspectorExtension:
+                    {
+                        outMetadata._bInspectorExtension = SW_TRUE;
+                        break;
+                    }
                     case EditorMetadataField::EditConditionHides:
                     {
                         outMetadata._bEditConditionHides = SW_TRUE;
@@ -224,6 +229,7 @@ namespace sw
         , _bColorHDR{ SW_FALSE }
         , _bMultiline{ SW_FALSE }
         , _bHideInInspector{ SW_FALSE }
+        , _bInspectorExtension{ SW_FALSE }
         , _reservedDisplay{ 0 }
     {
     }

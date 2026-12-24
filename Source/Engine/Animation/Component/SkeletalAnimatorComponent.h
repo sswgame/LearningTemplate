@@ -237,7 +237,7 @@ namespace sw
         SW_DEFERRED_STATE_RESTORE( _restore );
         /** @brief 시작 뒤에 받은 재생 상태로 플레이어 · 레이어를 되돌립니다. 클립을 읽는 중이면 읽힌 뒤에 한다. 시작 안에서 연 상태는 시작이 그래프를 지은 뒤 되돌린다. */
         void onStateApplied( bool bRestored ) override;
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
         /**
          * @brief 풀 반환: 게임플레이가 쓴 파라미터(`Dead` · 트리거)와 코드 레이어(맞음 움찔)를 걷고 시작 상태(`_initialState`)부터 다시 재생합니다(지난 포즈에서 섞지 않는다).
          * @details 시작 전(갓 스폰)이면 파라미터 · 레이어만 비운다 — 시작 상태는 `onBeginPlay` 가 튼다. 클립을 읽는 중이면 읽힌 뒤 시작 상태를 튼다(`_bStartPending`).

@@ -354,10 +354,10 @@ namespace sw::editor
         return ordinal < listWidget.size() ? listWidget[ordinal]->getID() : kInvalidWidgetID;
     }
 
-    const PropertyInfo* UIPreviewLogic::findWidgetProperty( const Widget& widget, string_view name )
+    const PropertyInfo* UIPreviewLogic::findWidgetProperty( const Widget& widget, const hashed_string& name )
     {
         const TypeInfo* pType = widget.getTypeInfo();
-        return pType != nullptr ? pType->findProperty( hashed_string( name ) ) : nullptr;
+        return pType != nullptr ? pType->findProperty( name ) : nullptr;
     }
 
     string UIPreviewLogic::formatWidgetProperty( const Widget& widget, const PropertyInfo& prop )

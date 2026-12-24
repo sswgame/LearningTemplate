@@ -245,7 +245,7 @@ SW_TEST_CASE( NavAgentCrowdSyncTest, ParamsUpdateKeepsQueryRanges )
     SW_EXPECT_EQUAL( added._collisionQueryRange, pCrowd->_receivedParams._collisionQueryRange );
     SW_EXPECT_EQUAL( added._pathOptimizationRange, pCrowd->_receivedParams._pathOptimizationRange );
 
-    pAgent->onPropertyChanged( hashed_string( "_maxAcceleration" ) );
+    pAgent->onPropertyChanged( pAgent->getTypeInfo()->requireCodeProperty( hashed_string( "_maxAcceleration" ) ).getPropertyName() );
     NavAgentCrowdSync::syncAgentIntoCrowd( *pAgent, runtime, listRuntime );
     SW_EXPECT_EQUAL( 2u, pCrowd->_paramsUpdateCount );
 }

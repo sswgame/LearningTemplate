@@ -336,7 +336,7 @@ namespace sw
         /** @brief 건 메시의 정점을 제자리에서 바꾼 뒤 부릅니다(`Mesh::setDynamicVertices`). 그 메시를 따라 그리는 구간 컴포넌트도 바운드를 다시 읽습니다. */
         void markMeshGeometryDirty();
         /** @brief 인스펙터나 직렬화가 PROPERTY 를 바꾸면 렌더 상태를 더티로 표시합니다. */
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
         /**
          * @brief 쓰지 않습니다(`final`). 메시는 월드가 바뀌면 트랜스폼 슬롯에 적힌 프리미티브 번호로 레지스트리에 바로 더티를 기록합니다.
          * @details 생성자에서 이 훅의 알림을 끈다. 틱 뒤 적용이 움직인 메시마다 컴포넌트를 일일이 거치지 않게 하려는 것이다. 파생 타입이

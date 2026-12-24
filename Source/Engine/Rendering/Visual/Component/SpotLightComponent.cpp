@@ -39,14 +39,14 @@ namespace sw
     void SpotLightComponent::setRadius( float32 radius )
     {
         _radius = MathUtil::max( radius, kMinRadius );
-        onPropertyChanged( hashed_string( "_radius" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( SpotLightComponent, _radius ) );
     }
 
     void SpotLightComponent::setInnerConeAngle( float32 radians )
     {
         // 안쪽이 바깥쪽보다 크면 감쇠 분모가 음수가 되어 원뿔이 뒤집힌다. 여기서 자른다.
         _innerConeAngle = Radians::fromRadians( MathUtil::clamp( radians, 0.0f, _outerConeAngle.radians() ) );
-        onPropertyChanged( hashed_string( "_innerConeAngle" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( SpotLightComponent, _innerConeAngle ) );
     }
 
     void SpotLightComponent::setOuterConeAngle( float32 radians )
@@ -54,7 +54,7 @@ namespace sw
         _outerConeAngle = Radians::fromRadians( MathUtil::clamp( radians, 0.0f, SpotLightComponentInternal::kMaxConeAngle ) );
         if ( _innerConeAngle > _outerConeAngle )
             _innerConeAngle = _outerConeAngle;
-        onPropertyChanged( hashed_string( "_outerConeAngle" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( SpotLightComponent, _outerConeAngle ) );
     }
 
     void SpotLightComponent::writeGPULightKindProperties( GPULight& outLight ) const

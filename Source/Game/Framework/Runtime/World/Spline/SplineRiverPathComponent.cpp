@@ -31,7 +31,7 @@ namespace sw
 
         void onBeginPlay() override;
         void onPostLoad() override;
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
         /** @brief 스플라인 곡선 번호나 물 위치가 바뀌었으면 다시 샘플해 넘깁니다. */
         void onTick( TickContext& context ) override;
 
@@ -90,7 +90,7 @@ namespace sw
         (void)refreshRiverPath( true ); // 실패는 refreshRiverPath 가 오류로 남겼다 — 틱이 다시 시도한다
     }
 
-    void SplineRiverPathComponent::onPropertyChanged( hashed_string propertyName )
+    void SplineRiverPathComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
         (void)refreshRiverPath( true ); // 실패는 refreshRiverPath 가 오류로 남겼다 — 틱이 다시 시도한다

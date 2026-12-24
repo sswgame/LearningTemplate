@@ -58,7 +58,7 @@ namespace sw
         {
             if ( write( component, pName, value ) == false )
                 return false;
-            component.onPropertyChanged( hashed_string( pName ) );
+            component.onPropertyChanged( component.getTypeInfo()->requireCodeProperty( hashed_string( pName ) ).getPropertyName() );
             return true;
         }
     };

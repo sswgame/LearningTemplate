@@ -56,7 +56,7 @@ namespace sw
     void LightComponent::setColor( const SRGBColor& color )
     {
         _color = color;
-        onPropertyChanged( hashed_string( "_color" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( LightComponent, _color ) );
     }
 
     float3 LightComponent::getLinearColor() const
@@ -68,19 +68,19 @@ namespace sw
     void LightComponent::setTemperature( float32 kelvin )
     {
         _temperature = MathUtil::clamp( kelvin, LightComponentInternal::kMinTemperature, LightComponentInternal::kMaxTemperature );
-        onPropertyChanged( hashed_string( "_temperature" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( LightComponent, _temperature ) );
     }
 
     void LightComponent::setUseTemperature( bool bUseTemperature )
     {
         _bUseTemperature = bUseTemperature ? SW_TRUE : SW_FALSE;
-        onPropertyChanged( hashed_string( "_bUseTemperature" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( LightComponent, _bUseTemperature ) );
     }
 
     void LightComponent::setIESProfilePath( string_view path )
     {
         _iesProfile = path;
-        onPropertyChanged( hashed_string( "_iesProfile" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( LightComponent, _iesProfile ) );
     }
 
     void LightComponent::setIntensity( float32 intensity )
@@ -89,7 +89,7 @@ namespace sw
         if ( clamped == _intensity ) // 틱마다 같은 값을 다시 쓰는 호출자(낮 · 깜빡임)가 변경 알림 · 이름 생성을 매번 치르지 않게 한다
             return;
         _intensity = clamped;
-        onPropertyChanged( hashed_string( "_intensity" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( LightComponent, _intensity ) );
     }
 
     void LightComponent::setIntensityScale( float32 scale )
@@ -137,7 +137,7 @@ namespace sw
         if ( LightComponentInternal::reportOutOfRangeChannels( getOwnerName(), channels ) )
             return false;
         _lightingChannels = channels;
-        onPropertyChanged( hashed_string( "_lightingChannels" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( LightComponent, _lightingChannels ) );
         return true;
     }
 
@@ -147,10 +147,10 @@ namespace sw
         dropOutOfRangeLightingChannels();
     }
 
-    void LightComponent::onPropertyChanged( hashed_string propertyName )
+    void LightComponent::onPropertyChanged( PropertyName propertyName )
     {
         SceneComponent::onPropertyChanged( propertyName );
-        if ( propertyName == hashed_string( "_lightingChannels" ) )
+        if ( propertyName == SW_PROPERTY_NAME( LightComponent, _lightingChannels ) )
             dropOutOfRangeLightingChannels();
     }
 

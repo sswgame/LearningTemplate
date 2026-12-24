@@ -80,7 +80,7 @@ namespace sw
         void onPostLoad() override;
         void onBeginPlay() override;
         void onTick( TickContext& context ) override;
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
         /** @brief 스트리밍으로 내려가 있던 세계 시간만큼 쿨다운을 한 번에 흘립니다(`_bCooldownCatchUp` 일 때). */
         void catchUpTime( GameSeconds away );
 

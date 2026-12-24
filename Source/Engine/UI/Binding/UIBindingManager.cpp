@@ -16,10 +16,13 @@
 #include "Engine/UI/Interface/UIViewModel.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/WidgetTree/Widget.h"
+#include "Engine/UI/Widgets/ChoiceButtonWidget.h"
+#include "Engine/UI/Widgets/SliderWidget.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectValueBinding.h"
 #include "Foundation/Reflection/ReflectedValue.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
@@ -46,14 +49,6 @@ namespace sw
                     arguments.addText( kFormatArgumentName, LocalizedText::resolve( pLocalization, value.toText() ) ); // 값이 키면(무기 이름) 함께 푼다 — 글 위젯은 포맷한 글 안의 키를 알 수 없다
                 return arguments;
             }
-
-            /** @brief 설정 바인딩이 범위와 선택지를 채우는 위젯 필드 이름입니다(슬라이더와 콤보의 PROPERTY 이며, 이름이 같은 위젯이면 모두 해당합니다). */
-            static constexpr utf8 kValueProperty[]         = "_value";
-            static constexpr utf8 kMinValueProperty[]      = "_minValue";
-            static constexpr utf8 kMaxValueProperty[]      = "_maxValue";
-            static constexpr utf8 kStepProperty[]          = "_step";
-            static constexpr utf8 kSelectedIndexProperty[] = "_selectedIndex";
-            static constexpr utf8 kOptionListProperty[]    = "_listOption";
 
             /** @brief 위젯 타입에 그 필드가 있으면 경로를 해석합니다(없으면 무효 경로이며 오류가 아닙니다). */
             static UIPropertyPath findOptionalPath( const TypeInfo& type, const utf8* pName )
@@ -360,22 +355,22 @@ namespace sw
             case UserSettingKind::Float:
             {
                 outSourceKind = ReflectBuiltinClass::Number;
-                if ( leafName == hashed_string( UIBindingManagerInternal::kValueProperty ) )
+                if ( leafName == SliderWidget::getValuePropertyName().get() )
                 {
-                    binding._rangeMin  = UIBindingManagerInternal::findOptionalPath( type, UIBindingManagerInternal::kMinValueProperty );
-                    binding._rangeMax  = UIBindingManagerInternal::findOptionalPath( type, UIBindingManagerInternal::kMaxValueProperty );
-                    binding._rangeStep = UIBindingManagerInternal::findOptionalPath( type, UIBindingManagerInternal::kStepProperty );
+                    binding._rangeMin  = UIBindingManagerInternal::findOptionalPath( type, SliderWidget::getMinValuePropertyName().get().c_str() );
+                    binding._rangeMax  = UIBindingManagerInternal::findOptionalPath( type, SliderWidget::getMaxValuePropertyName().get().c_str() );
+                    binding._rangeStep = UIBindingManagerInternal::findOptionalPath( type, SliderWidget::getStepPropertyName().get().c_str() );
                 }
                 break;
             }
             case UserSettingKind::Enum:
             {
                 // 콤보에서 고른 항목이면 선택지 순번을, 아니면 보일 텍스트(텍스트 키)를 쓴다.
-                const bool bIndex = leafName == hashed_string( UIBindingManagerInternal::kSelectedIndexProperty ) &&
+                const bool bIndex = leafName == ChoiceButtonWidget::getSelectedIndexPropertyName().get() &&
                                     binding._target._kind == ReflectBuiltinClass::Number;
                 outSourceKind = bIndex ? ReflectBuiltinClass::Number : ReflectBuiltinClass::Text;
                 if ( bIndex )
-                    binding._optionList = UIBindingManagerInternal::findOptionalPath( type, UIBindingManagerInternal::kOptionListProperty );
+                    binding._optionList = UIBindingManagerInternal::findOptionalPath( type, ChoiceButtonWidget::getChoicesPropertyName().get().c_str() );
                 break;
             }
             case UserSettingKind::KeyBinding:

@@ -106,7 +106,7 @@ namespace sw
          * @brief 그래프 경로(`_animationGraphPath`)가 바뀌면(인스펙터, 에셋 핫 리로드 알림. 값이 같아도) 그래프를 다시 읽습니다.
          * @details 재생 중이면 현재 애니메이션이 새 그래프에도 있을 때 그대로 이어 가고, 없으면 시작 애니메이션(`findStartAnimation`)을 처음부터 재생한다.
          */
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 이름이 일치하는 구간을 처음부터 재생합니다. 반복 여부는 클립의 구간이 정합니다(구간 이름이 없는 클립은 반복합니다). */
         void play( const string& animationName );

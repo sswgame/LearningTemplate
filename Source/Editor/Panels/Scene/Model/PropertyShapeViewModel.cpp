@@ -734,7 +734,7 @@ namespace sw::editor
         if ( pType == nullptr || applyDragTo( MutableObjectAddress{ &component }, *pType, handle, ray, registry ) == false )
             return false;
         // 인스펙터의 쓰기 길(`PropertyGridViewModel` 의 씬 편집 적용)과 같다 — 알림을 빠뜨리면 값에 반응하는 상태(렌더 · 물리)가 어긋난다.
-        component.onPropertyChanged( handle.getRootProperty() );
+        component.onPropertyChanged( PropertyName::fromData( handle.getRootProperty() ) );
         (void)ObjectValidation::reportGameObject( component.getOwner(), false );
         return true;
     }

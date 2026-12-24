@@ -69,7 +69,7 @@ namespace sw
         /** @brief 읽어 들인 `_sequencePath` 로 시퀀스를 다시 엽니다. 플레이 전(에디터)에도 Play 가 그 시퀀스를 돌립니다. */
         void onPostLoad() override;
         /** @brief `_sequencePath` 가 바뀌면 그 시퀀스를 다시 엽니다. */
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief @p direction 의 처음(역방향이면 끝)에서 틉니다(언리얼 `Play` · `PlayReverse`). */
         FUNCTION( Category = "Playback", DisplayName = "Play", CallInEditor )

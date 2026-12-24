@@ -92,7 +92,7 @@ namespace sw
         void                          onEndPlay() override;
         /** @brief 열린 구간의 지난 칼날 자리를 옮깁니다 — 옮기지 않으면 다음 판정이 옛 원점에서 새 원점까지 쓴다. */
         void onWorldOriginShifted( const float3& delta ) override;
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 알림 테이블 경로를 바꾸고 다시 받습니다. */
         void setNotifyTablePath( string_view path );

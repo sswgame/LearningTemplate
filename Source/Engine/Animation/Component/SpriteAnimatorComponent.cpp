@@ -207,11 +207,10 @@ namespace sw
         applyTransformKeys( pSprite );
     }
 
-    void SpriteAnimatorComponent::onPropertyChanged( hashed_string propertyName )
+    void SpriteAnimatorComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
-        static const hashed_string s_graphPathName( "_animationGraphPath" );
-        if ( propertyName != s_graphPathName )
+        if ( propertyName != SW_PROPERTY_NAME( SpriteAnimatorComponent, _animationGraphPath ) )
             return;
 
         const float32 resumeTime  = _graphPlayer.getPlayer().getCurrentTime();

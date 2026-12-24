@@ -61,7 +61,7 @@ namespace sw
         Component::onUnregister( manager );
     }
 
-    void NavMeshLinkComponent::onPropertyChanged( hashed_string propertyName )
+    void NavMeshLinkComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
         invalidateLinkArea();

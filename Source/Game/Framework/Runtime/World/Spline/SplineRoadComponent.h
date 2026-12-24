@@ -180,7 +180,7 @@ namespace sw
         ~SplineRoadComponent() override;
 
         void onPostLoad() override;
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
         /** @brief 구운 메시를 같은 오브젝트의 메시 컴포넌트에 겁니다. 쿠킹이 씬을 지을 때는 시작하지 않으므로 아직 없는 구운 파일을 읽지 않는다. */
         void onBeginPlay() override;
         /** @brief 구운 메시가 없으면 미리보기의 틱입니다(스플라인 곡선 번호 비교). */

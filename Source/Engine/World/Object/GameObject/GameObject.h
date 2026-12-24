@@ -81,7 +81,7 @@ namespace sw
         const TypeInfo* getTypeInfo() const;
 
         /** @brief 에디터 · 직렬화가 프로퍼티를 바꿀 때 불리는 콜백입니다. */
-        void onPropertyChanged( hashed_string propertyName );
+        void onPropertyChanged( PropertyName propertyName );
 
         /**
          * @brief 프레임이 끝날 때 안전하게 파괴되도록 미룹니다(`GameObjectManager::destroyGameObject`).

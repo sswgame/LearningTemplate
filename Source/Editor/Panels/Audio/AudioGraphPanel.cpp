@@ -340,7 +340,7 @@ namespace sw::editor
         graphTarget._onEdited  = onEdited;
         {
             const EditorIDScope idScope( "##AudioGraphSettings" );
-            _graphGrid.drawProperties( graphTarget, nullptr, { hashed_string( "_listNode" ) } );
+            _graphGrid.drawProperties( graphTarget, nullptr, {} );
         }
 
         AudioGraphNodeDef* pNode = _model.editSelectedNode();
@@ -357,7 +357,7 @@ namespace sw::editor
             nodeTarget._onEdited  = onEdited;
             {
                 const EditorIDScope idScope( "##AudioGraphNode" );
-                _nodeGrid.drawProperties( nodeTarget, nullptr, { hashed_string( "_editorPosition" ) } );
+                _nodeGrid.drawProperties( nodeTarget, nullptr, {} );
             }
             _model.followSelectedRename( previousName );
         }

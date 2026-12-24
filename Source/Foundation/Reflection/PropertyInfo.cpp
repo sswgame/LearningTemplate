@@ -16,6 +16,7 @@
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectValueBinding.h"
 #include "Foundation/Reflection/ReflectedValue.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeDesc.h"
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -109,6 +110,11 @@ namespace sw
         , _offset{ 0 }
         , _bitMask{ MathUtil::kMaxUInt8 }
     {
+    }
+
+    PropertyName PropertyInfo::getPropertyName() const
+    {
+        return PropertyName::fromData( _name );
     }
 
     int64 PropertyInfo::getDurationKeyUnit() const noexcept

@@ -261,17 +261,14 @@ namespace sw
         MeshComponent::onUnregister( manager );
     }
 
-    void SkeletalMeshComponent::onPropertyChanged( hashed_string propertyName )
+    void SkeletalMeshComponent::onPropertyChanged( PropertyName propertyName )
     {
         MeshComponent::onPropertyChanged( propertyName );
-        static const hashed_string s_skeletonPathName( "_skeletonPath" );
-        static const hashed_string s_divisorName( "_updateRateDivisor" );
-        static const hashed_string s_shareCrowdName( "_bShareCrowdPose" );
-        if ( propertyName == s_skeletonPathName )
+        if ( propertyName == SW_PROPERTY_NAME( SkeletalMeshComponent, _skeletonPath ) )
             resolveSkeleton();
-        else if ( propertyName == s_divisorName )
+        else if ( propertyName == SW_PROPERTY_NAME( SkeletalMeshComponent, _updateRateDivisor ) )
             setUpdateRateDivisor( _updateRateDivisor );
-        else if ( propertyName == s_shareCrowdName )
+        else if ( propertyName == SW_PROPERTY_NAME( SkeletalMeshComponent, _bShareCrowdPose ) )
             setShareCrowdPose( _bShareCrowdPose == SW_TRUE );
     }
 

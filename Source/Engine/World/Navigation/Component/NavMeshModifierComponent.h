@@ -37,7 +37,7 @@ namespace sw
         }
         ~NavMeshModifierComponent() override = default;
 
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
         bool                 isIgnoredFromBuild() const { return _bIgnoreFromBuild; }
         void                 setIgnoreFromBuild( bool bIgnore );

@@ -84,7 +84,7 @@ namespace sw
             resolveDefinition();
     }
 
-    void SmartObjectComponent::onPropertyChanged( hashed_string propertyName )
+    void SmartObjectComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
         resolveDefinition();

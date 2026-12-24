@@ -94,7 +94,7 @@ namespace sw::editor
                     SW_LOG_WARNING_ID( "MapCheckFixCommands.ValueRejected", "Fix skipped - '%#' could not be written to %#.%#", issue._fix._valueText, issue._typeName.c_str(), pProp->_name.c_str() );
                     return false;
                 }
-                pComponent->onPropertyChanged( pProp->_name );
+                pComponent->onPropertyChanged( pProp->getPropertyName() );
                 return true;
             }
         };

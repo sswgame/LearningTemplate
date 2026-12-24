@@ -21,13 +21,6 @@ namespace sw::editor
         class CameraComponentInspector final : public IComponentInspector
         {
         public:
-            void collectDrawnProperties( vector<hashed_string>& outListName ) const override
-            {
-                static const hashed_string s_arrName[] = { hashed_string( "_fovY" ), hashed_string( "_nearZ" ), hashed_string( "_farZ" ),
-                                                           hashed_string( "_bOrthographic" ), hashed_string( "_orthoHeight" ) };
-                outListName.insert( outListName.end(), std::begin( s_arrName ), std::end( s_arrName ) );
-            }
-
             void drawSection( const EditorPropertyGridTarget& target ) override
             {
                 CameraSectionValues values;

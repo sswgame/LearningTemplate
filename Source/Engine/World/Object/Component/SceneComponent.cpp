@@ -20,6 +20,7 @@
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {
@@ -138,15 +139,12 @@ namespace sw
         _pManager = nullptr;
     }
 
-    void SceneComponent::onPropertyChanged( hashed_string propertyName )
+    void SceneComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
-        // 이름은 한 번만 만든다(알림마다 셋을 intern 하던 것).
-        static const hashed_string s_positionName( "_localPosition" );
-        static const hashed_string s_rotationName( "_localRotation" );
-        static const hashed_string s_scaleName( "_localScale" );
-        const bool                 bTransformProperty = propertyName == s_positionName || propertyName == s_rotationName || propertyName == s_scaleName;
-        if ( bTransformProperty )
+        // 로컬 TRS 는 값이 트랜스폼 페이지에 있어 접근자로 반사한다. 이 형식이 선언한 접근자 프로퍼티가 곧 로컬 TRS 라 이름을 적지 않는다.
+        const PropertyInfo* pProperty = StaticType()->findProperty( propertyName.get(), TypeScope::Own );
+        if ( pProperty != nullptr && pProperty->hasValueAccessor() )
             markTransformDirty();
     }
 

@@ -49,7 +49,7 @@ namespace sw
         /** @brief 떠오르고 흐려지며, 수명이 다하면 오브젝트를 지웁니다. 틱 뒤에 글 위젯 값을 넣게 합니다. */
         void onTick( TickContext& context ) override;
         /** @brief 값이나 색 필드를 고치면 글 위젯을 다시 채웁니다. */
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 보일 값을 정합니다. 데미지 이벤트의 입력이며, 음수면 '-' 가 붙습니다. 시작 전이면 시작할 때 그립니다. */
         void setDamageValue( int32 value );

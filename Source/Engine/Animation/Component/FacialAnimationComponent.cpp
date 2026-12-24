@@ -215,11 +215,10 @@ namespace sw
         Component::onEndPlay();
     }
 
-    void FacialAnimationComponent::onPropertyChanged( hashed_string propertyName )
+    void FacialAnimationComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
-        static const hashed_string s_rigPathName( "_facialRigPath" );
-        if ( propertyName == s_rigPathName )
+        if ( propertyName == SW_PROPERTY_NAME( FacialAnimationComponent, _facialRigPath ) )
             loadRig();
     }
 

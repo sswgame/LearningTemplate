@@ -12,6 +12,6 @@ namespace sw
     void LocalShadowLightComponent::setCookieTexturePath( string_view path )
     {
         _cookieTexturePath = path;
-        onPropertyChanged( hashed_string( "_cookieTexturePath" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( LocalShadowLightComponent, _cookieTexturePath ) );
     }
 } // namespace sw
