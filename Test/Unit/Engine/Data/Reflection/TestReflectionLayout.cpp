@@ -1052,7 +1052,7 @@ SW_TEST_CASE( ReflectionContainersTest, AttributeTextListReadsStructsVectorsAndF
     sw::XMLDocument   document;
     const sw::XMLNode root = document.appendRoot( "Row" );
     root.setAttribute( "units", "spearman:3, archer" );
-    root.setAttribute( "points", "0,1 2,3" );
+    root.setAttribute( "points", "0,1; 2 3" );
     root.setAttribute( "slots", "4 5 6" );
     root.setAttribute( "names", "red, blue" );
     root.setAttribute( "waits", "1.5 2" );
@@ -1083,6 +1083,7 @@ SW_TEST_CASE( ReflectionContainersTest, AttributeTextListReadsStructsVectorsAndF
         {  "units",     "none:2" },
         {  "units",  "archer:-1" },
         { "points",      "0,1 2" },
+        { "points", "0; 1 2 3" },
         {  "slots",        "4 5" },
         {  "slots",    "4 5 6 7" },
         {  "slots",     "4 5 -6" },

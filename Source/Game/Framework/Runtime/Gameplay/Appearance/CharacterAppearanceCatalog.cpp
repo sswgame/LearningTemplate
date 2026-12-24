@@ -8,14 +8,11 @@
 #include "Core/Math/PackedValues.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Data/Reflection/InstancedStruct.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/EquipmentSetCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
@@ -23,18 +20,75 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    /** @brief 프리셋의 `<Value>` 의 칸입니다. `value` · `min` + `max` · `option` · `color` 중 정확히 하나를 적는다(읽기가 본다). */
+    REFLECT()
+    struct CharacterAppearanceValueParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "option" )
+        vector<hashed_string> _listOption{}; ///< 후보(`option="a,b"`)
+        PROPERTY( Name = "color" )
+        vector<float4> _listColor{}; ///< 후보(`color="r g b a; r g b a"`)
+        PROPERTY( Required )
+        hashed_string _name{};
+        PROPERTY()
+        optional<float32> _value{};
+        PROPERTY()
+        optional<float32> _min{};
+        PROPERTY()
+        optional<float32> _max{};
+    };
+
+    /** @brief `<Equip>` 안의 `<Value>`(아이템 인스턴스의 꾸미기 값)의 칸입니다. `value` · `color` · `option` 중 정확히 하나를 적는다(읽기가 본다). */
+    REFLECT()
+    struct CharacterAppearanceItemValueParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _name{};
+        PROPERTY()
+        optional<float32> _value{};
+        PROPERTY()
+        optional<float4> _color{};
+        PROPERTY()
+        optional<hashed_string> _option{};
+    };
+
+    /** @brief `<Equip>` 의 칸입니다. `set` 과 `slot` 중 하나를 적고(읽기가 본다), 나머지 칸은 `slot` 의 것입니다. */
+    REFLECT()
+    struct CharacterAppearanceEquipParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "item" )
+        vector<hashed_string> _listItem{}; ///< 후보(하나면 고정)
+        PROPERTY()
+        hashed_string _set{};
+        PROPERTY()
+        optional<hashed_string> _slot{};
+        PROPERTY()
+        hashed_string _visible{}; ///< 형상 변경 외형
+        PROPERTY()
+        hashed_string _state{};
+        PROPERTY( Min = 0, Max = 1 )
+        float32 _damage{ 0.0f };
+        PROPERTY()
+        bool _bClear{ false }; ///< 부모가 채운 슬롯을 비운다. `item` 과 함께 적지 않는다
+    };
+} // namespace sw
+
 namespace sw
 {
     namespace
     {
         struct CharacterAppearanceInternal
         {
-            // 목록 칸(`option` · `color` · `item`)은 하나도 여럿도 한 이름으로 적는다(`a,b` · `r g b a; r g b a`).
-            static constexpr const utf8* kArrValueAttribute[]     = { "name", "value", "min", "max", "color", "option" };
-            static constexpr const utf8* kArrItemValueAttribute[] = { "name", "value", "color", "option" };
-            static constexpr const utf8* kArrEquipAttribute[]     = { "set", "slot", "item", "visible", "state", "damage" };
-            static constexpr const utf8* kArrSocketAttribute[]    = { "name", "parent", "offset", "rotation" };
-
             // 뽑기 키: 슬롯이나 매개변수 이름 해시와 섞어서 키마다 다른 난수열을 쓴다.
             static constexpr uint64 kKeyBodyType  = 0x51ed2701a3c1b5e7ull;
             static constexpr uint64 kKeyBodyShape = 0x8b1f0e3d77c2a941ull;
@@ -45,44 +99,24 @@ namespace sw
             /** @brief 64 비트 뽑기 키를 32 비트로 접습니다(위 절반을 섞어 아래 절반과 XOR 한다). */
             static uint32 foldKey( uint64 keyHash ) { return static_cast<uint32>( keyHash ) ^ RandomMix::mix32( static_cast<uint32>( keyHash >> 32 ) ); }
 
-            /** @brief ";" 로 나뉜 "r g b a" 색 목록을 읽습니다. 정확히 네 실수가 아닌 색은 @p context 에 오류를 더하고 목록에 넣지 않습니다. */
-            static void readColors( string_view text, vector<float4>& outListColor, ValidationContext& context, const XMLSourceText& source )
-            {
-                for ( const string_view token : InstancedStructText::splitList( text, ';' ) )
-                {
-                    float4 color{};
-                    if ( XMLReadUtil::parseFloat4( token, color ) )
-                        outListColor.push_back( color );
-                    else
-                        context.addError( "Appearance.ColorShape", "%#: color '%#' must be four numbers \"r g b a\"", source._path, token );
-                }
-            }
-
             static void readValue( const XMLNode& node, CharacterAppearanceDef& inoutDef, ValidationContext& context, const XMLSourceText& source )
             {
-                (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrValueAttribute, context, source );
+                auto [params, bRead] = GameDataXML::readDef<CharacterAppearanceValueParams>( node, source, context );
+                if ( bRead == false )
+                    return; // 빠진 이름 · 깨진 값은 위 읽기가 보고서에 남겼다
                 CharacterAppearanceValueDef value;
-                AppearanceXMLUtil::readAttribute( node, "name", Requirement::Required, value._parameter, context, source );
-                AppearanceXMLUtil::readNameList( node, "option", value._listOption, context );
-                readColors( node.getAttributeText( "color" ), value._listColor, context, source );
-                const bool bFixed = node.findAttribute( "value" ) != nullptr;
-                const bool bRange = node.findAttribute( "min" ) != nullptr && node.findAttribute( "max" ) != nullptr;
-                value._bHasNumber = bFixed || bRange ? SW_TRUE : SW_FALSE;
-                // 고정값이면 min = max = value 이다. 어느 모양도 아니면 아래의 모양 검사가 오류로 남긴다.
-                constexpr float32 kAnyFloat = MathUtil::kMaxFloat;
-                if ( bFixed )
-                {
-                    AppearanceXMLUtil::readAttributeInRange( node, "value", Requirement::Optional, -kAnyFloat, kAnyFloat, value._min, context, source );
-                    value._max = value._min;
-                }
-                else if ( bRange )
-                {
-                    AppearanceXMLUtil::readAttributeInRange( node, "min", Requirement::Optional, -kAnyFloat, kAnyFloat, value._min, context, source );
-                    AppearanceXMLUtil::readAttributeInRange( node, "max", Requirement::Optional, -kAnyFloat, kAnyFloat, value._max, context, source );
-                }
-                const int32 shapeCount         = ( value._bHasNumber == SW_TRUE ? 1 : 0 ) + ( value._listOption.empty() ? 0 : 1 ) + ( value._listColor.empty() ? 0 : 1 );
-                const bool  bInvalidValueShape = value._parameter.empty() || shapeCount != 1 || value._max < value._min;
-                if ( bInvalidValueShape )
+                value._parameter  = params._name;
+                value._listOption = params._listOption;
+                value._listColor  = params._listColor;
+                // 고정값이면 min = max = value 이다. 구간은 두 끝을 함께 적고, 고정값과 섞지 않는다.
+                value._min                   = params._min.value_or( params._value.value_or( 0.0f ) );
+                value._max                   = params._max.value_or( params._value.value_or( 0.0f ) );
+                const bool  bRangeGiven      = params._min.has_value() || params._max.has_value();
+                const bool  bRangeIncomplete = params._min.has_value() != params._max.has_value();
+                const int32 shapeCount       = ( params._value.has_value() ? 1 : 0 ) + ( bRangeGiven ? 1 : 0 ) + ( value._listOption.empty() ? 0 : 1 ) + ( value._listColor.empty() ? 0 : 1 );
+                value._bHasNumber            = params._value.has_value() || bRangeGiven ? SW_TRUE : SW_FALSE;
+                const bool bBadRange         = bRangeIncomplete || value._max < value._min;
+                if ( shapeCount != 1 || bBadRange )
                 {
                     context.addError( "Appearance.PresetValueShape", "%#: preset '%#' <Value name='%#'> needs exactly one of value / min+max / option / color", source._path, inoutDef._id.c_str(), value._parameter.c_str() );
                     return;
@@ -92,32 +126,27 @@ namespace sw
 
             static void readItemValue( const XMLNode& node, CharacterAppearanceSlotDef& inoutSlot, ValidationContext& context, const XMLSourceText& source, const hashed_string& presetID )
             {
-                (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrItemValueAttribute, context, source );
-                hashed_string parameter;
-                AppearanceXMLUtil::readAttribute( node, "name", Requirement::Required, parameter, context, source );
-                if ( node.findAttribute( "option" ) != nullptr )
+                auto [params, bRead] = GameDataXML::readDef<CharacterAppearanceItemValueParams>( node, source, context );
+                if ( bRead == false )
+                    return; // 빠진 이름 · 깨진 값은 위 읽기가 보고서에 남겼다
+                const int32 shapeCount   = ( params._value.has_value() ? 1 : 0 ) + ( params._color.has_value() ? 1 : 0 ) + ( params._option.has_value() ? 1 : 0 );
+                const bool  bEmptyOption = params._option.has_value() && params._option->empty();
+                if ( shapeCount != 1 || bEmptyOption )
                 {
-                    hashed_string option;
-                    AppearanceXMLUtil::readAttribute( node, "option", Requirement::Required, option, context, source );
-                    inoutSlot._customization.setOption( parameter, option );
+                    context.addError( "Appearance.PresetItemValueShape", "%#: preset '%#' slot '%#' item value '%#' needs exactly one of value / color / option", source._path, presetID.c_str(), inoutSlot._slot.c_str(),
+                                      params._name.c_str() );
                 }
-                else if ( node.findAttribute( "color" ) != nullptr )
+                else if ( params._option.has_value() )
                 {
-                    float4 color{};
-                    AppearanceXMLUtil::readAttribute( node, "color", Requirement::Required, color, context, source );
-                    inoutSlot._customization.setColor( parameter, color );
+                    inoutSlot._customization.setOption( params._name, *params._option );
                 }
-                else if ( node.findAttribute( "value" ) != nullptr )
+                else if ( params._color.has_value() )
                 {
-                    float32 number = 0.0f;
-                    if ( XMLReadUtil::readAttribute( node, "value", Requirement::Required, context, number ) )
-                        inoutSlot._customization.setNumber( parameter, number );
-                    else
-                        context.addError( "Appearance.ValueInvalid", "%#: preset '%#' slot '%#' item value '%#' has an invalid value", source._path, presetID.c_str(), inoutSlot._slot.c_str(), parameter.c_str() );
+                    inoutSlot._customization.setColor( params._name, *params._color );
                 }
                 else
                 {
-                    context.addError( "Appearance.PresetItemValueShape", "%#: preset '%#' slot '%#' item value '%#' needs value / color / option", source._path, presetID.c_str(), inoutSlot._slot.c_str(), parameter.c_str() );
+                    inoutSlot._customization.setNumber( params._name, *params._value );
                 }
             }
 
@@ -160,10 +189,8 @@ namespace sw
                 }
                 bool readSocketOverride( const XMLNode& node, ValidationContext& context )
                 {
-                    (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrSocketAttribute, context, _source );
-                    AppearanceSocketOverride socketOverride;
-                    AppearanceXMLUtil::readAttribute( node, "name", Requirement::Required, socketOverride._name, context, _source );
-                    AppearanceXMLUtil::readPlacement( node, "parent", socketOverride._placement, context, _source );
+                    const AppearanceSocketOverrideParams params = GameDataXML::readDef<AppearanceSocketOverrideParams>( node, _source, context )._value;
+                    const AppearanceSocketOverride       socketOverride{ params.makePlacement(), params._name };
                     if ( socketOverride._name.empty() || socketOverride._placement.isEmpty() )
                         context.addError( "Appearance.SocketOverrideInvalid", "%#: preset '%#' <SocketOverride> needs a name and a parent", _source._path, _def._id.c_str() );
                     else
@@ -174,23 +201,23 @@ namespace sw
 
             static void readEquip( const XMLNode& node, CharacterAppearanceDef& inoutDef, ValidationContext& context, const XMLSourceText& source )
             {
-                (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrEquipAttribute, context, source );
-                hashed_string setID;
-                (void)XMLReadUtil::readAttribute( node, "set", Requirement::Optional, context, setID ); // 세트 또는 슬롯 중 하나라 아래에서 확인한다(오류는 문맥에 남는다)
-                if ( setID.empty() == false )
+                const CharacterAppearanceEquipParams params = GameDataXML::readDef<CharacterAppearanceEquipParams>( node, source, context )._value; // 오류는 보고서에 쌓인다
+                if ( params._set.empty() == false )
                 {
-                    if ( node.findAttribute( "slot" ) != nullptr )
+                    if ( params._slot.has_value() )
                         context.addError( "Appearance.EquipmentSetAndSlot", "%#: preset '%#' <Equip> names both a set and a slot", source._path, inoutDef._id.c_str() );
-                    inoutDef._listSet.push_back( setID );
+                    inoutDef._listSet.push_back( params._set );
                     return;
                 }
                 CharacterAppearanceSlotDef slot;
-                (void)XMLReadUtil::readAttribute( node, "slot", Requirement::Optional, context, slot._slot ); // 세트가 없으면 필수 — 아래에서 확인한다
-                AppearanceXMLUtil::readNameList( node, "item", slot._listItem, context );
-                slot._bClear = node.findAttribute( "item" ) != nullptr && slot._listItem.empty() ? SW_TRUE : SW_FALSE;
-                (void)XMLReadUtil::readAttribute( node, "visible", Requirement::Optional, context, slot._visibleVisual );
-                (void)XMLReadUtil::readAttribute( node, "state", Requirement::Optional, context, slot._state );
-                AppearanceXMLUtil::readAttributeInRange( node, "damage", Requirement::Optional, 0.0f, 1.0f, slot._damage, context, source );
+                slot._slot          = params._slot.value_or( hashed_string{} ); // 세트가 없으면 필수 — 아래에서 확인한다
+                slot._listItem      = params._listItem;
+                slot._visibleVisual = params._visible;
+                slot._state         = params._state;
+                slot._damage        = params._damage;
+                slot._bClear        = params._bClear ? SW_TRUE : SW_FALSE;
+                if ( params._bClear && slot._listItem.empty() == false )
+                    context.addError( "Appearance.EquipClearWithItem", "%#: preset '%#' <Equip slot='%#'> has both clear and item", source._path, inoutDef._id.c_str(), slot._slot.c_str() );
                 using Element                          = XMLCatalogElement<SlotReader>;
                 static constexpr Element kArrElement[] = {
                     Element::of<&SlotReader::readValue>( "Value" ),
@@ -205,11 +232,13 @@ namespace sw
                 (void)GameDataXML::addUnique<&CharacterAppearanceSlotDef::_slot>( slot, node, source, context, inoutDef._listSlot, inoutDef._id.c_str() ); // 두 번 채운 슬롯은 오류로 남는다
             }
 
-            static void readPreset( const XMLNode& node, CharacterAppearanceDef& outDef, ValidationContext& context, const XMLSourceText& source )
+            /** @brief 프리셋 하나를 읽습니다. 오류는 보고서에 쌓이고, id 가 빠졌으면 결과의 `_id` 가 비어 있습니다. */
+            static CharacterAppearanceDef readPreset( const XMLNode& node, ValidationContext& context, const XMLSourceText& source )
             {
-                // 부르는 쪽이 칸 밖 값(id · 출처)만 넣은 새 값이라 덮어쓰기로 읽는다. 오류는 보고서에 쌓인다.
-                (void)GameDataXML::overlayProperties( node, outDef, source, context );
-                AppearanceXMLUtil::readTags( node, "tags", outDef._tags, context, source );
+                CharacterAppearanceDef def = GameDataXML::readDef<CharacterAppearanceDef>( node, source, context )._value;
+                if ( def._id.empty() )
+                    return def;
+                def._source                            = string( source._path );
                 using Element                          = XMLCatalogElement<PresetReader>;
                 static constexpr Element kArrElement[] = {
                     Element::of<&PresetReader::readValue>( "Value" ),
@@ -217,20 +246,18 @@ namespace sw
                     Element::of<&PresetReader::readSkinLayer>( "SkinLayer" ),
                     Element::of<&PresetReader::readSocketOverride>( "SocketOverride" ),
                 };
-                PresetReader reader{ outDef, source };
+                PresetReader reader{ def, source };
                 (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, source );
+                return def;
             }
 
             /** @brief 카탈로그 파일의 `<CharacterAppearance>` 하나를 읽어 더합니다. 오류는 문맥에 남아 로드가 지므로 줄은 늘 true 다. */
             static bool readEntry( XMLCatalogEntryReader<CharacterAppearanceDef>& reader, const XMLNode& node, ValidationContext& context )
             {
-                CharacterAppearanceDef def;
-                AppearanceXMLUtil::readAttribute( node, "id", Requirement::Required, def._id, context, reader._source );
-                if ( def._id.empty() )
-                    return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
-                def._source = string( reader._source._path );
-                readPreset( node, def, context, reader._source );
-                (void)GameDataXML::addUnique<&CharacterAppearanceDef::_source>( def, node, reader._source, context, reader._catalog ); // 겹친 id 는 더하지 않고 오류로 남는다
+                const CharacterAppearanceDef def = readPreset( node, context, reader._source );
+                // 빠진 id 는 위 읽기가, 겹친 id 는 더하기가 보고서에 남긴다.
+                if ( def._id.empty() == false )
+                    (void)GameDataXML::addUnique<&CharacterAppearanceDef::_source>( def, node, reader._source, context, reader._catalog );
                 return true;
             }
 
@@ -298,7 +325,7 @@ namespace sw
                 const XMLNode node = parent.appendChild( "Equip" );
                 node.setAttribute( "slot", slot._slot.c_str() );
                 if ( slot._bClear == SW_TRUE )
-                    node.setAttribute( "item", "" );
+                    node.setAttribute( "clear", "true" );
                 else
                     appendNameList( node, "item", slot._listItem );
                 appendName( node, "visible", slot._visibleVisual );
@@ -472,7 +499,7 @@ namespace sw
     {
         clear();
         const size_t errorCountBefore = context.getIssues().size();
-        (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, source );
+        GameDataXML::reportRootAttributes( root, source, context );
         (void)XMLCatalogEntryReader<CharacterAppearanceDef>::readRoot<&CharacterAppearanceInternal::readEntry>( _presetCatalog, root, "CharacterAppearance", context, source );
         return context.getIssues().size() == errorCountBefore;
     }
@@ -485,12 +512,7 @@ namespace sw
             context.addError( "Appearance.RootUnknown", "%#: a preset asset needs a <CharacterAppearance> root, got <%#>", source._path, presetNode.getName() );
             return false;
         }
-        CharacterAppearanceDef def;
-        AppearanceXMLUtil::readAttribute( presetNode, "id", Requirement::Required, def._id, context, source );
-        if ( def._id.empty() )
-            return false; // 빠진 id 는 위 읽기가 보고서에 남겼다
-        def._source = string( source._path );
-        CharacterAppearanceInternal::readPreset( presetNode, def, context, source );
+        const CharacterAppearanceDef def = CharacterAppearanceInternal::readPreset( presetNode, context, source ); // 빠진 id 도 보고서에 남는다
         if ( context.getIssues().size() != errorCountBefore )
             return false;
         // 같은 출처를 다시 읽으면(다시 내보낸 파일) 바꾸고, 다른 출처의 같은 id 는 load 처럼 겹침 오류로 거절해 먼저 것을 둔다.
@@ -655,3 +677,5 @@ namespace sw
         return true;
     }
 } // namespace sw
+
+#include "CharacterAppearanceCatalog.cpp.gen.inl"

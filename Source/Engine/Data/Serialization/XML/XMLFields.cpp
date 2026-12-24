@@ -78,7 +78,7 @@ namespace sw
 
             /**
              * @brief 속성 하나에 이은 낱말을 칸의 목록으로 읽습니다(적은 값으로 바뀐다). 읽지 못한 낱말이 있으면 false 입니다.
-             * @details 벡터 원소(`float2` · `int2` …)는 성분 수만큼의 낱말이 원소 하나다(`0,0 1,0`). 고정 배열은 칸 수만큼 정확히 적어야 한다.
+             * @details 벡터 원소(`float2` · `int2` …)는 성분 수만큼의 낱말이 원소 하나다(`0,0 1,0`). `;` 는 원소의 끝이라 성분이 모자라거나 남은 채 넘을 수 없다(`0 0; 1 0`). 고정 배열은 칸 수만큼 정확히 적어야 한다.
              */
             [[nodiscard]] static bool readTextList( const PropertyInfo& prop, const ISequenceContainerWrapper& sequence, void* pInstance, string_view text, const SerializeContext& context )
             {
@@ -88,13 +88,18 @@ namespace sw
                 void* const                              pContainer      = prop.getRawPointer( pInstance );
                 const size_t                             slotCount       = sequence.isFixedSize() ? sequence.getSize( pContainer ) : 0;
                 size_t                                   elementCount    = 0;
+                size_t                                   tokenEnd        = 0; // 앞 토큰이 끝난 자리
                 uint32                                   pendingCount    = 0; // 아직 원소가 되지 못한 성분 낱말 수
                 bool                                     bValid          = true;
                 StringBuilder<constant::buffer::kMax256> vectorText;
                 sequence.clear( pContainer );
                 StringUtil::forEachToken( text, XMLReadUtil::kListSeparators, [&]( string_view token )
                 {
-                    string_view elementText = token;
+                    // 토큰은 원문의 조각이다 — 앞 토큰과의 사이에 `;` 가 있으면 원소의 경계를 적은 것이다.
+                    const string_view separator = text.substr( tokenEnd, static_cast<size_t>( token.data() - text.data() ) - tokenEnd );
+                    bValid                      = bValid && ( pendingCount == 0 || separator.find( ';' ) == string_view::npos );
+                    tokenEnd                    = static_cast<size_t>( token.data() - text.data() ) + token.size();
+                    string_view elementText     = token;
                     if ( componentCount > 1 )
                     {
                         if ( pendingCount == 0 )

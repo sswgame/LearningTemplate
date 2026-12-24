@@ -40,10 +40,15 @@ namespace sw
      * @details 골격이 다른 몸(KayKit · UBC)은 같은 아이템도 다른 메시 · 리그를 입어야 한다. 몸 종류(Male · Female)는 골격을 가르지 않는다.
      *          WoW 의 종족 · 성별별 아이템 모델, 언리얼의 골격별 메시 변형과 같은 자리다.
      */
-    struct ItemVisualBodyVariant
+    REFLECT()
+    struct SW_GAME_API ItemVisualBodyVariant
     {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "bodies" )
         vector<hashed_string> _listBody{}; ///< 몸 외형 id(`CharacterAppearance` 의 `body`)
-        hashed_string         _visual{};   ///< 그 몸이 입을 외형(자기 `<ForBody>` 가 없어야 한다 — 한 단계만)
+        PROPERTY( Required )
+        hashed_string _visual{}; ///< 그 몸이 입을 외형(자기 `<ForBody>` 가 없어야 한다 — 한 단계만)
     };
 
     /** @brief 아이템 외형 하나입니다. */
@@ -57,8 +62,9 @@ namespace sw
         vector<AppearanceDamageStageDef> _listDamageStage{}; ///< 임계값 오름차순
         vector<BodyChannelLayerDef>      _listBodyChannel{}; ///< 입고 있는 동안 몸 채널에 얹는 층(`<BodyChannel>` — 가슴 조임 · 어깨 폭 · 굽 높이). 뼈 이름은 모른다
         vector<ItemVisualBodyVariant>    _listBodyVariant{}; ///< 몸마다 다른 외형(`<ForBody>`)
-        PROPERTY( HandRead )
-        TagContainer  _tags{}; ///< 외형 규칙이 참조하는 태그(`Helmet.FullFace`, `Sleeve.Long`). 형상 변경이면 보이는 외형의 태그를 쓴다. `AppearanceXMLUtil::readTags` 가 손으로 읽는다
+        PROPERTY()
+        TagContainer _tags{}; ///< 외형 규칙이 참조하는 태그(`Helmet.FullFace`, `Sleeve.Long`). 형상 변경이면 보이는 외형의 태그를 쓴다
+        PROPERTY( Required )
         hashed_string _id{};
         PROPERTY()
         hashed_string _occupancy{}; ///< `SlotCatalog` 의 슬롯 점유 그룹. 비어 있으면 자기 슬롯만 차지한다

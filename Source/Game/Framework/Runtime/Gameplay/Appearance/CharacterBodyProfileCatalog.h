@@ -112,8 +112,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( HandRead, Name = "path" )
-        vector<float2> _listPathPoint{}; ///< UV 경로(출처 → 끝) — 속성 `path` 의 글을 읽개가 푼다
+        PROPERTY( Name = "path" )
+        vector<float2> _listPathPoint{}; ///< UV 경로(출처 → 끝, `"u v; u v; …"`). 점이 둘 이상이어야 한다
         PROPERTY( Required )
         hashed_string _name{};
         PROPERTY( Required )
@@ -154,7 +154,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 몸 프로필 하나입니다. 상속(`_base`)은 읽기 전에 합쳐져 있다. `id` 와 자식 원소는 카탈로그가 읽는다. */
+    /** @brief 몸 프로필 하나입니다. 상속(`_base`)은 읽기 전에 합쳐져 있다. 자식 원소는 카탈로그가 읽는다. */
     REFLECT()
     struct SW_GAME_API CharacterBodyProfileDef
     {
@@ -166,8 +166,9 @@ namespace sw
         vector<WrinkleRegionDef>     _listWrinkle{};
         vector<BodyFluidDef>         _listFluid{};
         BodyPupilDef                 _pupil{};
-        hashed_string                _id{};
-        uint8                        _bHasPupil{ SW_FALSE };
+        PROPERTY( Required )
+        hashed_string _id{};
+        uint8         _bHasPupil{ SW_FALSE };
         PROPERTY( Min = 0.0, Max = 2.0, Tooltip = "Multiplier on every wrinkle weight" )
         float32 _wrinkleIntensity{ 1.0f };
 

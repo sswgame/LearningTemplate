@@ -78,8 +78,9 @@ namespace sw
         vector<hashed_string> _listFace{}; ///< 후보
         PROPERTY( Name = "body" )
         vector<hashed_string> _listBody{}; ///< 몸 외형(ItemVisual id) 후보
-        PROPERTY( HandRead )
-        TagContainer  _tags{}; ///< 선언된 태그인지 보며 `AppearanceXMLUtil::readTags` 가 손으로 읽는다
+        PROPERTY()
+        TagContainer _tags{};
+        PROPERTY( Required )
         hashed_string _id{};
         string        _source{}; ///< 읽은 곳(카탈로그 파일 · 프리셋 에셋 id). 카탈로그가 읽을 때 채운다. 같은 id 를 다른 곳에서 다시 읽으면 이것으로 가려 거절한다
         PROPERTY()

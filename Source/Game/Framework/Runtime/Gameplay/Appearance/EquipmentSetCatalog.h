@@ -29,8 +29,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( HandRead, Name = "items" )
-        vector<hashed_string> _listItem{}; ///< `items="a,b"` — 이름 목록은 손으로 푼다
+        PROPERTY( Name = "items" )
+        vector<hashed_string> _listItem{}; ///< `items="a,b"`
         PROPERTY( Required )
         hashed_string _slot{};
     };
@@ -82,7 +82,7 @@ namespace sw
         hashed_string _completeVisual{}; ///< 세트 완성 표현의 외형. 비어 있으면 없음(`<Complete visual slots>`)
     };
 
-    /** @brief 세트 완성 표현(`<Complete visual slots/>`)의 칸입니다. 슬롯 목록은 손으로 푼다. */
+    /** @brief 세트 완성 표현(`<Complete visual slots/>`)의 칸입니다. */
     REFLECT()
     struct SW_GAME_API EquipmentSetCompleteParams
     {
@@ -90,8 +90,8 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _visual{};
-        PROPERTY( HandRead, Name = "slots" )
-        vector<hashed_string> _listSlot{}; ///< `slots="a,b"` — 이름 목록은 카탈로그가 손으로 푼다
+        PROPERTY( Name = "slots" )
+        vector<hashed_string> _listSlot{}; ///< `slots="a,b"`
     };
 } // namespace sw
 

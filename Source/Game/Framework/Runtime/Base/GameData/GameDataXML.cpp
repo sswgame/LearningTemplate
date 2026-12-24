@@ -48,6 +48,12 @@ namespace sw
         return bRead;
     }
 
+    void GameDataXML::reportRootAttributes( const XMLNode& root, const XMLSourceText& source, ValidationContext& context )
+    {
+        (void)relayIssues( source, root, context, [&root]( ValidationContext& issues )
+        { return root.reportUnknownAttributes( nullptr, 0, issues ); } ); // 오류는 문맥에 남아 로드가 진다
+    }
+
     void GameDataXML::reportEntryAddFailed( const XMLSourceText& source, const XMLNode& node, ValidationContext& context, const string_view key, const string_view ownerID )
     {
         StringBuilder<constant::buffer::kMax256> message;

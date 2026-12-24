@@ -114,6 +114,8 @@ namespace sw
             return relayIssuesErased( source, node, context, static_cast<void*>( &read ), []( void* pRead, ValidationContext& issues ) -> bool
             { return ( *static_cast<std::remove_reference_t<TRead>*>( pRead ) )( issues ); } );
         }
+        /** @brief 속성을 갖지 않는 루트 @p root 에 적힌 속성마다 오류(`Xml.UnknownAttribute`)를 적습니다. 오류는 `relayIssues` 처럼 @p source 의 경로를 단다. */
+        static void reportRootAttributes( const XMLNode& root, const XMLSourceText& source, ValidationContext& context );
         /** @brief `readDef` 의 다른 파일 판입니다. 오류는 `relayIssues` 처럼 @p source 의 경로를 단다. */
         template <typename TDef>
         [[nodiscard]] static PropertyReadResult<TDef> readDef( const XMLNode& node, const XMLSourceText& source, ValidationContext& context )
