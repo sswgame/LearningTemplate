@@ -39,6 +39,8 @@ namespace sw
         ~HologramComponent() override = default;
 
         void onTick( TickContext& context ) override;
+        /** @brief 몸의 켜짐은 상태에 싣지 않는다. 되돌린 보임 정도에서 다시 세웁니다. */
+        void onStateApplied( bool bRestored ) override;
 
         /** @brief 보임 정도(0..1)를 목표 쪽으로 @p step 만큼 옮깁니다. */
         static float32 advanceReveal( float32 reveal, bool bShow, float32 step );

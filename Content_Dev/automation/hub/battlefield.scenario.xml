@@ -20,6 +20,11 @@
 	<DevCommand line="exec DuelistA push"/>
 	<Expect watch="Force.Moved" target="DuelistA" equals="1"/>
 	<WaitUntil watch="Object.Z" target="ForceCrate" atLeast="-3" timeoutFrames="120"/>
+	<!-- 가드 게이지: 비용이 게이지보다 크면 가드가 깨진다 -->
+	<AdvanceSimulation frames="60"/> <!-- 앞 휘두르기가 끝난다(일어나지 않음 — 시간이 내용) -->
+	<DevCommand line="exec SparringA guard"/>
+	<DevCommand line="exec DuelistA swing"/>
+	<Expect watch="Blade.GuardBreaks" target="SparringA" equals="1"/>
 	<!-- 병과 -->
 	<WaitUntil watch="Inventory.ItemCount" target="AssaultA" key="scifi_rifle" equals="1" timeoutFrames="120"/>
 	<DevCommand line="exec AssaultA selectClass support"/>
@@ -67,8 +72,8 @@
 	<!-- 6 자유도 우주선: 앞 · 옆 · 위로 병진하고 손을 놓으면 선다(중력에 떨어지지 않는다) -->
 	<Intent pawn="Fighter" move="0,1" frames="90"/>
 	<WaitUntil watch="Object.Z" target="Fighter" atLeast="-12" timeoutFrames="180"/>
-	<Intent pawn="Fighter" move="1,0" up="1" frames="90"/>
-	<WaitUntil watch="Object.X" target="Fighter" atLeast="20" timeoutFrames="180"/>
+	<Intent pawn="Fighter" move="-1,0" up="1" frames="90"/>
+	<WaitUntil watch="Object.X" target="Fighter" atMost="16" timeoutFrames="180"/>
 	<WaitUntil watch="Object.Y" target="Fighter" atLeast="5" timeoutFrames="180"/>
 	<AdvanceSimulation frames="240"/> <!-- 비행 보조가 속도를 죽인다(일어나지 않음 — 시간이 내용) -->
 	<Expect watch="Aircraft.Airspeed" target="Fighter" atMost="0.5"/>

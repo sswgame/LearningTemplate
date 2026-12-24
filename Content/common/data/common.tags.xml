@@ -61,6 +61,12 @@
 	</Tag>
 	<Tag name="Character" />
 	<Tag name="Cloth" />
+	<!-- 붕괴(무너지는 건물 · 추격 장면)의 조각 · 받침 · 달아나는 쪽 -->
+	<Tag name="Collapse">
+		<Tag name="Piece" />
+		<Tag name="Support" />
+		<Tag name="Runner" />
+	</Tag>
 	<Tag name="Cooldown">
 		<Tag name="Melee" />
 		<Tag name="Skill">

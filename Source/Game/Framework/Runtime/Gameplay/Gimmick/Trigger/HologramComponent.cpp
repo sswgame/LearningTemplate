@@ -26,6 +26,12 @@ namespace sw
         return MathUtil::clamp( bShow ? reveal + step : reveal - step, 0.0f, 1.0f );
     }
 
+    void HologramComponent::onStateApplied( bool /*bRestored*/ )
+    {
+        if ( _bCaptured == SW_TRUE )
+            GimmickUtil::setBodyActive( getOwner(), _reveal > 0.0f, this );
+    }
+
     void HologramComponent::onTick( TickContext& context )
     {
         Component::onTick( context );

@@ -15,6 +15,7 @@
 
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/IHealthSource.h"
+#include "Game/Framework/Runtime/Character/Combat/Health/RegenGauge.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 #include "Game/Framework/Runtime/Gameplay/Defense/DefenseState.h"
 
@@ -82,11 +83,15 @@ namespace sw
         PROPERTY( RuntimeState )
         HealthStateMachine _health{};
         PROPERTY( RuntimeState )
+        RegenGauge _guardGauge{}; ///< 막을 때 피해 × 가드 비용만큼 줄고 바닥나면 가드가 깨진다(비용 0 이면 쓰지 않는다)
+        PROPERTY( RuntimeState )
         Countdown _swingWait{};
         PROPERTY( RuntimeState, Watch = "Blade.Reflects", Tooltip = "Shots sent back" )
         int32 _reflectCount{ 0 };
         PROPERTY( RuntimeState, Watch = "Blade.Blocks", Tooltip = "Hits taken on the guard" )
         int32 _blockCount{ 0 };
+        PROPERTY( RuntimeState, Watch = "Blade.GuardBreaks", Tooltip = "Times the guard gauge ran out" )
+        int32 _guardBreakCount{ 0 };
         PROPERTY( RuntimeState, Watch = "Blade.Clashes", Tooltip = "Swings met by another blade" )
         int32 _clashCount{ 0 };
         PROPERTY( RuntimeState )

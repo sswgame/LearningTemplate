@@ -35,12 +35,6 @@
 		<Tag name="Body" />
 		<Tag name="Shooter" />
 	</Tag>
-	<!-- 붕괴(무너지는 건물 · 추격 장면)의 조각 · 받침 · 달아나는 쪽 -->
-	<Tag name="Collapse">
-		<Tag name="Piece" />
-		<Tag name="Support" />
-		<Tag name="Runner" />
-	</Tag>
 	<!-- 점령 거점 · 화물 호위 테스트베드의 두 편 -->
 	<Tag name="Objective">
 		<Tag name="TeamA" />

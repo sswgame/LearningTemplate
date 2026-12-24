@@ -44,6 +44,7 @@ namespace sw
             const GameSeconds stepTime{ kTickInterval.toSecondsFloat32() };
             _health.update( stepTime );
             _defense.update( _rules, stepTime );
+            _guardGauge.update( stepTime );
             if ( _swingWait.isActive() )
                 (void)_swingWait.update( stepTime );
             if ( _defense.isReflectActive() && _health.isAlive() )
@@ -88,8 +89,10 @@ namespace sw
             attack._facingDot    = forward.dot( toward );
         }
 
-        const DefenseResult result = _defense.resolve( _rules, attack, nullptr );
-        if ( result._kind != DefenseKind::Hit )
+        const DefenseResult result = _defense.resolve( _rules, attack, &_guardGauge );
+        if ( result._kind == DefenseKind::GuardBroken )
+            ++_guardBreakCount;
+        else if ( result._kind != DefenseKind::Hit )
             ++_blockCount;
         (void)_health.applyDamage( hit._damage * result._damageScale );
         if ( _health.isAlive() == false )
