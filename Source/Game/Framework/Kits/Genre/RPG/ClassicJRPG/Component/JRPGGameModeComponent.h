@@ -110,6 +110,12 @@ namespace sw
          *        이어서 명령을 기다리는 참여 멤버의 차례는 빈 명령으로 넘깁니다. 합동기가 없거나 콤보 포인트가 모자라거나 참여 멤버가 쓰러졌으면 아무것도 바꾸지 않고 false 입니다.
          */
         [[nodiscard]] bool submitCombo( int32 target );
+        /** @brief 명령을 기다리는 멤버가 부스트 점수 @p boost 를 써 @p target 번 적을 칩니다. 점수가 모자라면 false 입니다. */
+        [[nodiscard]] FUNCTION( DevCommand = "jrpg.boost", Tooltip = "Attack the given enemy spending boost points" ) bool submitBoostAttack( int32 target, int32 boost );
+        /** @brief 명령을 기다리는 멤버가 @p target 번 적을 조준 사격합니다. */
+        [[nodiscard]] FUNCTION( DevCommand = "jrpg.shot", Tooltip = "Aimed shot at the given enemy (costs one boost point)" ) bool submitShot( int32 target );
+        /** @brief 게이지가 찬 @p memberIndex 가 차례를 쓰지 않고 궁극기를 씁니다. 명령을 고르던 자리는 그대로입니다. */
+        [[nodiscard]] FUNCTION( DevCommand = "jrpg.ultimate", Tooltip = "Fire the ultimate of a member whose gauge is full" ) bool submitUltimate( int32 memberIndex, int32 target );
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 이 판의 카탈로그입니다. 열기 전이면 nullptr 입니다. */
@@ -148,6 +154,10 @@ namespace sw
         optional<int32> findLeaderAttack() const { return _run.transformWith( *this, &JRPGGameModeComponent::getLeaderAttack ); }
         /** @brief 이 판에서 전직한 수입니다. */
         int32 getClassChangeCount() const { return _classChangeCount; }
+        /** @brief 맨 앞 멤버의 부스트 점수입니다. 열린 판에서만 부른다. */
+        int32 getLeaderBoostPoint() const { return getBattle().getBoostPoint( 0 ); }
+        FUNCTION( Watch = "JRPG.LeaderBoostPoint", Tooltip = "Boost points of the first party member in the current or last battle" )
+        optional<int32> findLeaderBoostPoint() const { return _run.transformWith( *this, &JRPGGameModeComponent::getLeaderBoostPoint ); }
         FUNCTION( Watch = "JRPG.Gold", Tooltip = "Gold held by the party" )
         int32 getGold() const;
         /** @brief 파티 맨 앞 멤버의 HP · 경험치입니다. 열린 판에서만 부른다(열린 판의 파티는 비지 않는다). */
@@ -322,6 +332,10 @@ namespace sw
         int32 _counterCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "JRPG.ClassChanges", Tooltip = "Class changes in this run" )
         int32 _classChangeCount{ 0 };
+        PROPERTY( RuntimeState, Min = 0, Watch = "JRPG.BreakCount", Tooltip = "Enemy shields broken in this run" )
+        int32 _breakCount{ 0 };
+        PROPERTY( RuntimeState, Min = 0, Watch = "JRPG.UltimateCount", Tooltip = "Ultimates fired in this run" )
+        int32 _ultimateCount{ 0 };
         PROPERTY( RuntimeState )
         JRPGGamePhase _phase{ JRPGGamePhase::Explore };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
