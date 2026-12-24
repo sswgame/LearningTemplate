@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Ray.h"
@@ -90,12 +91,9 @@ namespace sw
 
     bool WeaponDef::isSuppressing( const float3& from, const float3& to, const float3& target ) const
     {
-        const float3  segment  = to - from;
-        const float32 lengthSq = segment.getLengthSquared();
-        if ( _suppressRadius <= 0.0f || lengthSq <= MathUtil::kEpsilon )
+        if ( _suppressRadius <= 0.0f || float3::getDistanceSquared( from, to ) <= MathUtil::kEpsilon )
             return false;
-        const float32 along = MathUtil::saturate( ( target - from ).dot( segment ) / lengthSq );
-        return ( from + segment * along - target ).getLength() <= _suppressRadius;
+        return float3::getDistanceSquaredToSegment( target, from, to ) <= _suppressRadius * _suppressRadius;
     }
 
     bool WeaponDef::canAccept( const ProjectileDef& projectile ) const
@@ -115,12 +113,7 @@ namespace sw
 
     const WeaponAttachmentDef* WeaponCatalog::findAttachment( const hashed_string& id ) const
     {
-        for ( const WeaponAttachmentDef& attachment : _listAttachment )
-        {
-            if ( attachment._id == id )
-                return &attachment;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&WeaponAttachmentDef::_id>( _listAttachment, id );
     }
 
     bool WeaponCatalog::loadAttachment( const XMLNode& node, ValidationContext& context )

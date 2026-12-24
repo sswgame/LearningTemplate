@@ -327,16 +327,12 @@ namespace sw
         for ( int32 index = 0; index < static_cast<int32>( match.getUnits().size() ); ++index )
         {
             const LaneUnit& unit    = match.getUnits()[static_cast<size_t>( index )];
-            const float32   fromX   = unit._position._x - origin._x;
-            const float32   fromY   = unit._position._y - origin._y;
-            const bool      bReach  = fromX * fromX + fromY * fromY <= kAimRange * kAimRange;
+            const bool      bReach  = float2::getDistanceSquared( origin, unit._position ) <= kAimRange * kAimRange;
             const bool      bEnemy  = unit.isAlive() && unit._team != team;
             const bool      bTarget = bEnemy && bReach;
             if ( bTarget == false || match.isVisible( team, index ) == false )
                 continue;
-            const float32 dx       = unit._position._x - point._x;
-            const float32 dy       = unit._position._y - point._y;
-            const float32 distance = dx * dx + dy * dy;
+            const float32 distance = float2::getDistanceSquared( point, unit._position );
             if ( distance >= best )
                 continue;
             target = index;

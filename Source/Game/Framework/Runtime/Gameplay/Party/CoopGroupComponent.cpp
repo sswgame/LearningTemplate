@@ -411,17 +411,16 @@ namespace sw
 
     bool CoopGroupComponent::useByConnection( int32 connectionID, const hashed_string& targetName )
     {
-        GameObjectManager* const         pManager    = findMutableManager();
-        const optional<uint32>           seat        = findSeatOf( connectionID );
-        const GameObject* const          pPlayer     = pManager != nullptr && seat.has_value() ? pManager->resolveGameObject( findPlayerHandle( *seat ) ) : nullptr;
-        const ControllerComponent* const pController = pPlayer != nullptr ? pPlayer->getComponent<ControllerComponent>() : nullptr;
-        const PawnComponent* const       pPawn       = pController != nullptr ? pController->findPawn() : nullptr;
-        const GameObject* const          pTarget     = pPawn != nullptr ? pManager->findGameObjectByName( targetName ) : nullptr;
-        InteractableComponent* const     pUsable     = pTarget != nullptr ? pTarget->getComponent<InteractableComponent>() : nullptr;
-        const InteractionDef* const      pDef        = pUsable != nullptr ? pUsable->getDefinition() : nullptr;
-        const SceneComponent* const      pFrom       = pDef != nullptr ? pPawn->findOwnerScene() : nullptr;
-        const SceneComponent* const      pTo         = pFrom != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
-        const bool                       bInside     = pTo != nullptr && float3::getDistance( pFrom->getWorldPosition(), pTo->getWorldPosition() ) <= pDef->_maxDistance;
+        GameObjectManager* const     pManager = findMutableManager();
+        const optional<uint32>       seat     = findSeatOf( connectionID );
+        const bool                   bSeated  = pManager != nullptr && seat.has_value();
+        const PawnComponent* const   pPawn    = bSeated ? CoopGroupComponentInternal::findPawnOf( *pManager, findPlayerHandle( *seat ) ) : nullptr;
+        const GameObject* const      pTarget  = pPawn != nullptr ? pManager->findGameObjectByName( targetName ) : nullptr;
+        InteractableComponent* const pUsable  = pTarget != nullptr ? pTarget->getComponent<InteractableComponent>() : nullptr;
+        const InteractionDef* const  pDef     = pUsable != nullptr ? pUsable->getDefinition() : nullptr;
+        const SceneComponent* const  pFrom    = pDef != nullptr ? pPawn->findOwnerScene() : nullptr;
+        const SceneComponent* const  pTo      = pFrom != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
+        const bool                   bInside  = pTo != nullptr && float3::getDistance( pFrom->getWorldPosition(), pTo->getWorldPosition() ) <= pDef->_maxDistance;
         if ( bInside == false )
             return false;
         pUsable->completeInteraction( pPawn->getOwner() );

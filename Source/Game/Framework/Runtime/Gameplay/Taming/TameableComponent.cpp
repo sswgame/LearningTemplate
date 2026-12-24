@@ -142,7 +142,7 @@ namespace sw
             return finish( TamingResult::NotAuthorized );
         if ( tamer.getHandle() != _tamer || isObedient() == false )
             return false;
-        _order = static_cast<PartyOrder>( ( static_cast<uint32>( _order ) + 1 ) % static_cast<uint32>( PartyOrder::Count ) );
+        _order = computeNextPartyOrder( _order );
         SW_LOG_INFO_ID( "Taming.OrderChanged", "'%#' 명령 %#", getOwner().getName().c_str(), getEnumName( _order ) );
         return true;
     }

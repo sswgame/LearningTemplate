@@ -253,8 +253,8 @@ namespace sw
                 return DevCommandReply::okFormat( "%# did %#", listArgument[0], listArgument[1] );
             }
 
-            /** @brief `survival.repair <object> <amount>` — 바리케이드를 고칩니다. */
-            static DevCommandResult runRepair( const vector<string>& listArgument )
+            /** @brief 인자의 바리케이드에 양을 @p apply 로 적용합니다. */
+            static DevCommandResult applyToBarricade( const vector<string>& listArgument, void ( BarricadeComponent::*apply )( float32 ), const utf8* pDone )
             {
                 int32 amount = 0;
                 if ( StringUtil::parseInt( listArgument[1], amount ) == false )
@@ -262,22 +262,15 @@ namespace sw
                 const expected<BarricadeComponent*> barricade = AutomationTarget::findComponentInActiveScene<BarricadeComponent>( listArgument[0] );
                 if ( barricade.has_value() == false )
                     return DevCommandFailure::make( barricade.error() );
-                ( *barricade )->repair( static_cast<float32>( amount ) );
-                return DevCommandReply::okFormat( "%# repaired", listArgument[0] );
+                ( ( *barricade )->*apply )( static_cast<float32>( amount ) );
+                return DevCommandReply::okFormat( "%# %#", listArgument[0], pDone );
             }
 
+            /** @brief `survival.repair <object> <amount>` — 바리케이드를 고칩니다. */
+            static DevCommandResult runRepair( const vector<string>& listArgument ) { return applyToBarricade( listArgument, &BarricadeComponent::repair, "repaired" ); }
+
             /** @brief `survival.damage <object> <amount>` — 바리케이드를 상하게 합니다(시나리오의 수리 준비). */
-            static DevCommandResult runDamage( const vector<string>& listArgument )
-            {
-                int32 amount = 0;
-                if ( StringUtil::parseInt( listArgument[1], amount ) == false )
-                    return DevCommandFailure::invalidArguments();
-                const expected<BarricadeComponent*> barricade = AutomationTarget::findComponentInActiveScene<BarricadeComponent>( listArgument[0] );
-                if ( barricade.has_value() == false )
-                    return DevCommandFailure::make( barricade.error() );
-                ( *barricade )->damage( static_cast<float32>( amount ) );
-                return DevCommandReply::okFormat( "%# damaged", listArgument[0] );
-            }
+            static DevCommandResult runDamage( const vector<string>& listArgument ) { return applyToBarricade( listArgument, &BarricadeComponent::damage, "damaged" ); }
 
             /** @brief `survival.hit <object> <damage> <legDamage>` — 위협을 때립니다(무기 판정이 없는 시연용). */
             static DevCommandResult runHit( const vector<string>& listArgument )

@@ -155,8 +155,7 @@ namespace sw
         io.value( stepCount );
         io.list( listLog, sizeof( uint32 ), [&io]( LaneCommand& command )
         {
-            uint8 kind = static_cast<uint8>( command._kind );
-            io.value( kind );
+            io.enumValue( command._kind, LaneCommandKind::SetBot );
             io.value( command._champion );
             io.value( command._slot );
             io.value( command._value );
@@ -164,8 +163,6 @@ namespace sw
             io.value( command._point._y );
             io.value( command._id );
             io.value( command._step );
-            io.check( kind <= static_cast<uint8>( LaneCommandKind::SetBot ) );
-            command._kind = static_cast<LaneCommandKind>( kind );
         } );
         if ( io.isOk() && io.isWriting() == false )
             io.check( _pCatalog != nullptr && _match.replay( *_pCatalog, seed, listLog, stepCount ) );

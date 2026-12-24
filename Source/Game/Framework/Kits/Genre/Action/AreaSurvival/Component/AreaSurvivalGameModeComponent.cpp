@@ -88,16 +88,13 @@ namespace sw
         io.value( stepCount );
         io.list( listLog, sizeof( uint32 ), [&io]( SurvivalCommand& command )
         {
-            uint8 kind = static_cast<uint8>( command._kind );
-            io.value( kind );
+            io.enumValue( command._kind, SurvivalCommandKind::SetBot );
             io.value( command._survivor );
             io.value( command._value );
             io.value( command._point._x );
             io.value( command._point._y );
             io.value( command._id );
             io.value( command._step );
-            io.check( kind <= static_cast<uint8>( SurvivalCommandKind::SetBot ) );
-            command._kind = static_cast<SurvivalCommandKind>( kind );
         } );
         if ( io.isOk() && io.isWriting() == false )
         {

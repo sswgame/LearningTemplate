@@ -222,27 +222,21 @@ namespace sw
 
     SkillResult CharacterGrowthComponent::rankUpSkill( const hashed_string& skillID )
     {
-        const optional<int32>    treeIndex = acquireSkillTreeIndex( skillID );
-        optional<SkillTreeState> skills    = treeIndex.has_value() ? makeSkillState( _state, *treeIndex ) : nullopt;
-        if ( skills.has_value() == false )
-            return SkillResult::UnknownSkill;
-        const SkillResult result = skills->rankUp( skillID, getLevel() );
-        if ( result != SkillResult::Ok )
-            return result;
-        storeSkillRankList( *skills );
-        const hashed_string abilityID = SkillForm::findAbility( _state._listSkillForm, *skills->getTree()->findSkill( skillID ) );
-        if ( abilityID.empty() == false )
-            syncOrRemoveAbility( abilityID );
-        return result;
+        return changeSkillRank( skillID, true );
     }
 
     SkillResult CharacterGrowthComponent::rankDownSkill( const hashed_string& skillID )
+    {
+        return changeSkillRank( skillID, false );
+    }
+
+    SkillResult CharacterGrowthComponent::changeSkillRank( const hashed_string& skillID, bool bUp )
     {
         const optional<int32>    treeIndex = acquireSkillTreeIndex( skillID );
         optional<SkillTreeState> skills    = treeIndex.has_value() ? makeSkillState( _state, *treeIndex ) : nullopt;
         if ( skills.has_value() == false )
             return SkillResult::UnknownSkill;
-        const SkillResult result = skills->rankDown( skillID );
+        const SkillResult result = bUp ? skills->rankUp( skillID, getLevel() ) : skills->rankDown( skillID );
         if ( result != SkillResult::Ok )
             return result;
         storeSkillRankList( *skills );

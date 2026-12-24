@@ -1599,10 +1599,8 @@ namespace sw
                     outState._guild._questPeriod = period;
                     outState._guild._listQuest.clear();
                 }
-                vector<GuildBuffState>& listBuff = outState._guild._listBuff;
-                listBuff.erase( std::remove_if( listBuff.begin(), listBuff.end(), [this]( const GuildBuffState& buff )
-                { return buff._expires <= _request._now; } ),
-                                listBuff.end() );
+                VectorUtil::removeIf( outState._guild._listBuff, [this]( const GuildBuffState& buff )
+                { return buff._expires <= _request._now; } );
                 return ServiceStoreResult::Ok;
             }
 
