@@ -143,6 +143,14 @@ namespace sw
         [[nodiscard]] static bool evolve( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const hashed_string& targetSpeciesID );
         /** @brief HP, PP, 상태이상을 모두 회복합니다(포켓몬 센터). */
         static void restore( MonsterInstance& inoutMonster );
+
+        static constexpr int32 kInheritedIvCount = 3; ///< 부모에게서 물려받는 개체값 수(포켓몬 X · Y 이후의 기본)
+        /**
+         * @brief 두 개체의 알입니다(포켓몬 육아집). 알 그룹(`eggGroups`)이 겹치는 종끼리만 되고, 첫 부모 종의 진화 전 형태가 레벨 1 로 태어납니다.
+         * @details 개체값 `kInheritedIvCount` 칸은 부모 가운데 하나에게서 받고 나머지는 새로 굴린다. 성격은 부모 하나의 것이다. 맞지 않으면 빈 값입니다.
+         */
+        [[nodiscard]] static optional<MonsterInstance> breed( const MonsterCollectorCatalog& catalog, const MonsterInstance& first, const MonsterInstance& second,
+                                                              DeterministicRandom32& random );
     };
 } // namespace sw
 

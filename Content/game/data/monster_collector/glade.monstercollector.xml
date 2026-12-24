@@ -14,7 +14,7 @@
 	<Move id="thorn_burst" name="Thorn Burst" type="Moss" power="55" accuracy="0" pp="15" useSound="MonsterCollectorMove"/>
 	<Nature id="brisk" up="Speed" down="SpecialDefense" upPercent="110" downPercent="90"/>
 	<Nature id="stout" up="SpecialDefense" down="SpecialAttack" upPercent="110" downPercent="90"/>
-	<Species id="fernling" name="Fernling" types="Moss" stats="50 90 50 50 50 100" catchRate="45" baseExp="64">
+	<Species id="fernling" eggGroups="Field" name="Fernling" types="Moss" stats="50 90 50 50 50 100" catchRate="45" baseExp="64">
 		<Learn level="1" move="leafslap"/>
 		<Learn level="5" move="rootgrip"/>
 		<Learn level="7" move="nudge"/>
@@ -23,21 +23,21 @@
 		<Evolve to="fernwarden" level="16"/>
 		<Evolve to="fernwarden" item="leaf_stone"/>
 	</Species>
-	<Species id="fernwarden" name="Fernwarden" types="Moss" stats="70 110 70 60 70 100" catchRate="45" baseExp="140">
+	<Species id="fernwarden" eggGroups="Field" name="Fernwarden" types="Moss" stats="70 110 70 60 70 100" catchRate="45" baseExp="140">
 		<Learn level="1" move="leafslap"/>
 	</Species>
-	<Species id="glintbug" name="Glintbug" types="Spark" stats="40 30 30 30 30 30" catchRate="255" baseExp="56">
+	<Species id="glintbug" eggGroups="Bug" name="Glintbug" types="Spark" stats="40 30 30 30 30 30" catchRate="255" baseExp="56">
 		<Learn level="1" move="nudge"/>
 	</Species>
-	<Species id="ripplet" name="Ripplet" types="Tide" stats="40 30 30 30 30 30" catchRate="255" baseExp="56">
+	<Species id="ripplet" eggGroups="Bug" name="Ripplet" types="Tide" stats="40 30 30 30 30 30" catchRate="255" baseExp="56">
 		<Learn level="1" move="splash_jab"/>
 	</Species>
 	<!-- 교환 상대만 주는 종. 교환하면 바로 진화한다 -->
-	<Species id="ambermite" name="Ambermite" types="Spark" stats="50 40 40 40 40 40" catchRate="45" baseExp="60">
+	<Species id="ambermite" eggGroups="Bug" name="Ambermite" types="Spark" stats="50 40 40 40 40 40" catchRate="45" baseExp="60">
 		<Learn level="1" move="nudge"/>
 		<Evolve to="amberwing" trade="true"/>
 	</Species>
-	<Species id="amberwing" name="Amberwing" types="Spark" stats="70 80 60 60 60 90" catchRate="45" baseExp="130">
+	<Species id="amberwing" eggGroups="Bug" name="Amberwing" types="Spark" stats="70 80 60 60 60 90" catchRate="45" baseExp="130">
 		<Learn level="1" move="nudge"/>
 	</Species>
 	<Encounter id="glade_day" area="glade" time="Day">

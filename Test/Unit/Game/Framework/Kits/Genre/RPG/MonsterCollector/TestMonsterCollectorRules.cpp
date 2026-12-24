@@ -72,10 +72,10 @@ namespace
   <Weather id="Rain" boost="Water" weaken="Fire" turns="2"/>
   <Weather id="Sand" chip="16" immune="Rock" turns="5"/>
   <StatusImmunity status="Burn" types="Fire"/>
-  <Species id="flamo" name="Flamo" types="Fire" stats="50 50 50 50 50 50" evYield="0 2 0 0 0 1" catchRate="255" baseExp="70">
+  <Species id="flamo" name="Flamo" eggGroups="Field" types="Fire"stats="50 50 50 50 50 50" evYield="0 2 0 0 0 1" catchRate="255" baseExp="70">
     <Learn level="1" move="strike"/><Learn level="3" move="growl"/><Evolve to="flamor" level="3"/><Evolve to="flamox" item="stone"/>
   </Species>
-  <Species id="flamor" name="Flamor" types="Fire" stats="80 80 80 80 80 80"/>
+  <Species id="flamor" name="Flamor" eggGroups="Field"types="Fire" stats="80 80 80 80 80 80"/>
   <Species id="flamox" name="Flamox" types="Fire,Rock" stats="60 60 60 60 60 60"/>
   <Species id="pal" name="Pal" types="Normal" stats="50 50 50 50 50 50"><Evolve to="flamor" friendship="220"/></Species>
   <Species id="normie" name="Normie" types="Normal" stats="50 50 50 50 50 50" evYield="0 2 0 0 0 1" baseExp="70">
@@ -407,7 +407,34 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, LearnMove )
 }
 
 /**
- * @brief [MonsterCollectorRulesTest] 노력치: 능력치 하나 252, 합 510 에서 멈추고 능력치를 다시 계산한다
+ * @brief [MonsterCollectorRulesTest] 알: 알 그룹이 겹치는 둘만 낳고, 첫 부모의 진화 전 형태가 레벨 1 로 개체값 셋 이상을 물려받는다
+ */
+SW_TEST_CASE_F( MonsterCollectorRulesTest, Breed )
+{
+    sw::DeterministicRandom32 random{};
+    random.setSeed( 11 );
+    sw::MonsterInstance first  = make( "flamor", 20 );
+    sw::MonsterInstance second = make( "flamo", 20 );
+    for ( int32 index = 0; index < sw::kMonsterStatCount; ++index )
+    {
+        first._arrIv[index]  = 31;
+        second._arrIv[index] = 31;
+    }
+    const sw::optional<sw::MonsterInstance> egg = sw::MonsterInstance::breed( _catalog, first, second, random );
+    SW_EXPECT_TRUE( egg.has_value() );
+    SW_EXPECT_TRUE( egg->_speciesID == sw::hashed_string( "flamo" ) );
+    SW_EXPECT_EQUAL( 1, egg->_level );
+    int32 inherited = 0;
+    for ( int32 index = 0; index < sw::kMonsterStatCount; ++index )
+    {
+        inherited += egg->_arrIv[index] == 31 ? 1 : 0;
+    }
+    SW_EXPECT_TRUE( inherited >= sw::MonsterInstance::kInheritedIvCount );
+    SW_EXPECT_FALSE( sw::MonsterInstance::breed( _catalog, first, make( "rocky", 20 ), random ).has_value() );
+}
+
+/**
+ * @brief [MonsterCollectorRulesTest] 노력치:능력치 하나 252, 합 510 에서 멈추고 능력치를 다시 계산한다
  */
 SW_TEST_CASE_F( MonsterCollectorRulesTest, EffortValueCaps )
 {

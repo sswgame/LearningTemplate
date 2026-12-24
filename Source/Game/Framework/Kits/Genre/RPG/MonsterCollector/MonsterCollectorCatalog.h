@@ -109,8 +109,10 @@ namespace sw
         PROPERTY( Required )
         string _name{};
         PROPERTY( Name = "types" )
-        vector<hashed_string>     _listType{};  ///< 1~2개
-        vector<MonsterLearnEntry> _listLearn{}; ///< 레벨 오름차순
+        vector<hashed_string> _listType{}; ///< 1~2개
+        PROPERTY( Name = "eggGroups" )
+        vector<hashed_string>     _listEggGroup{}; ///< 알 그룹(포켓몬). 하나라도 겹치는 둘이 알을 낳고, 없으면 낳지 못한다
+        vector<MonsterLearnEntry> _listLearn{};    ///< 레벨 오름차순
         vector<EvolutionDef>      _listEvolution{};
         // 능력치 여섯 칸은 `hp,atk,…` 순서 글이라 카탈로그가 손으로 읽는다.
         PROPERTY( HandRead, Name = "stats" )
@@ -401,10 +403,11 @@ namespace sw
         /** @brief @p type 이 @p status 에 면역인지 반환합니다(불꽃은 화상, 전기는 마비 등). */
         bool isStatusImmune( MonsterStatus status, const vector<hashed_string>& listType ) const;
 
-        const MonsterSpeciesDef* findSpecies( const hashed_string& id ) const { return _speciesCatalog.find( id ); }
-        const MonsterMoveDef*    findMove( const hashed_string& id ) const { return _moveCatalog.find( id ); }
-        const MonsterNatureDef*  findNature( const hashed_string& id ) const { return _natureCatalog.find( id ); }
-        const MonsterWeatherDef* findWeather( const hashed_string& id ) const { return _weatherCatalog.find( id ); }
+        const MonsterSpeciesDef*         findSpecies( const hashed_string& id ) const { return _speciesCatalog.find( id ); }
+        const vector<MonsterSpeciesDef>& getSpecies() const { return _speciesCatalog.getAll(); }
+        const MonsterMoveDef*            findMove( const hashed_string& id ) const { return _moveCatalog.find( id ); }
+        const MonsterNatureDef*          findNature( const hashed_string& id ) const { return _natureCatalog.find( id ); }
+        const MonsterWeatherDef*         findWeather( const hashed_string& id ) const { return _weatherCatalog.find( id ); }
         /** @brief 전투 규칙의 수치입니다(`<Rules>` 가 없으면 초기값). */
         const MonsterBattleRules&       getBattleRules() const { return _battleRules; }
         const vector<MonsterNatureDef>& getNatures() const { return _natureCatalog.getAll(); }
