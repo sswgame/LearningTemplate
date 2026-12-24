@@ -359,8 +359,8 @@
 	<Element type="ItemStackParams" catalog="QuestCatalog" path="Quest/Stage/Reward/Item"/>
 	<Element type="QuestObjective" catalog="QuestCatalog" path="Quest/Stage/Objective"/>
 	<Field owner="QuestObjective" field="item" tag="ItemDef"/>
-	<Element type="MonsterEvolutionDef" catalog="MonsterCollectorCatalog" path="Species/Evolve"/>
-	<Field owner="MonsterEvolutionDef" field="item" tag="ItemDef"/>
+	<Element type="EvolutionDef" catalog="MonsterCollectorCatalog" path="Species/Evolve"/>
+	<Field owner="EvolutionDef" field="item" tag="ItemDef"/>
 	<!-- 전리품 줄의 통화(currency)는 아이템이 아니라 지갑 통화 이름이라 줄이 없다. -->
 	<Element type="LootEntryRowDef" catalog="LootCatalog" path="Table/Entry"/>
 	<Element type="LootEntryRowDef" catalog="LootCatalog" path="Table/Always"/>

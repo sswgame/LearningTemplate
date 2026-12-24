@@ -135,10 +135,10 @@ namespace sw
         [[nodiscard]] static bool learnMove( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const hashed_string& moveID,
                                              int32 replaceSlot = constant::invalid_index::kInt32 );
         /**
-         * @brief 맞는 진화 분기의 종을 반환합니다. 없으면 빈 이름을 반환합니다.
-         * @param itemID 비어 있으면 레벨업 진화(레벨과 친밀도 조건만 있는 분기)를, 비어 있지 않으면 그 아이템 분기를 봅니다.
+         * @brief 맞는 첫 진화 분기의 종을 반환합니다. 없으면 빈 이름을 반환합니다.
+         * @param context 계기(아이템 · 교환 · 없으면 성장)와 시간대 · 장소. 레벨 · 친밀도는 개체의 값을 씁니다(`EvolutionDef`).
          */
-        static hashed_string findEvolution( const MonsterCollectorCatalog& catalog, const MonsterInstance& monster, const hashed_string& itemID );
+        static hashed_string findEvolution( const MonsterCollectorCatalog& catalog, const MonsterInstance& monster, EvolutionContext context );
         /** @brief 종을 바꾸고 능력치를 다시 계산합니다(개체값, 노력치, 성격, 기술, 경험치는 그대로 둡니다). */
         [[nodiscard]] static bool evolve( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const hashed_string& targetSpeciesID );
         /** @brief HP, PP, 상태이상을 모두 회복합니다(포켓몬 센터). */

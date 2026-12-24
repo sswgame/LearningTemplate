@@ -435,16 +435,16 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, EffortValueCaps )
 SW_TEST_CASE_F( MonsterCollectorRulesTest, Evolution )
 {
     sw::MonsterInstance monster = make( "flamo", 2 );
-    SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, monster, sw::hashed_string{} ).empty() );
+    SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, monster, {} ).empty() );
     monster._level = 3;
-    SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, monster, sw::hashed_string{} ) == sw::hashed_string( "flamor" ) );
-    SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, monster, "stone" ) == sw::hashed_string( "flamox" ) );
-    SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, monster, "moon" ).empty() );
+    SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, monster, {} ) == sw::hashed_string( "flamor" ) );
+    SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, monster, sw::EvolutionContext{ "stone" } ) == sw::hashed_string( "flamox" ) );
+    SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, monster, sw::EvolutionContext{ "moon" } ).empty() );
 
     sw::MonsterInstance pal = make( "pal", 5 );
-    SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, pal, sw::hashed_string{} ).empty() );
+    SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, pal, {} ).empty() );
     pal._friendship._value = 220;
-    SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, pal, sw::hashed_string{} ) == sw::hashed_string( "flamor" ) );
+    SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, pal, {} ) == sw::hashed_string( "flamor" ) );
 
     sw::MonsterInstance adult = make( "flamo", 50 );
     SW_EXPECT_FALSE( sw::MonsterInstance::evolve( _catalog, adult, "nope" ) );

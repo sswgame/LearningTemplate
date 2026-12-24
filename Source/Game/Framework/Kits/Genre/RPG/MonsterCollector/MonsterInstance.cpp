@@ -225,7 +225,7 @@ namespace sw
         }
         if ( gained > 0 )
         {
-            const hashed_string evolution = findEvolution( catalog, inoutMonster, hashed_string{} );
+            const hashed_string evolution = findEvolution( catalog, inoutMonster, EvolutionContext{} );
             if ( evolution.empty() == false )
                 outListEvent.push_back( MonsterGrowthEvent{ evolution, inoutMonster._level, MonsterGrowthEvent::Kind::CanEvolve } );
         }
@@ -256,22 +256,17 @@ namespace sw
         return true;
     }
 
-    hashed_string MonsterInstance::findEvolution( const MonsterCollectorCatalog& catalog, const MonsterInstance& monster, const hashed_string& itemID )
+    hashed_string MonsterInstance::findEvolution( const MonsterCollectorCatalog& catalog, const MonsterInstance& monster, EvolutionContext context )
     {
         const MonsterSpeciesDef* pSpecies = catalog.findSpecies( monster._speciesID );
         if ( pSpecies == nullptr )
             return hashed_string{};
-        for ( const MonsterEvolutionDef& evolution : pSpecies->_listEvolution )
+        context._level      = monster._level;
+        context._friendship = monster._friendship._value;
+        for ( const EvolutionDef& evolution : pSpecies->_listEvolution )
         {
-            if ( evolution._itemID.key() != itemID )
-                continue;
-            if ( evolution._level > 0 && monster._level < evolution._level )
-                continue;
-            if ( evolution._friendship > 0 && monster._friendship._value < evolution._friendship )
-                continue;
-            if ( catalog.findSpecies( evolution._targetID ) == nullptr )
-                continue;
-            return evolution._targetID;
+            if ( evolution.isMet( context ) && catalog.findSpecies( evolution._targetID ) != nullptr )
+                return evolution._targetID;
         }
         return hashed_string{};
     }

@@ -240,7 +240,7 @@ namespace sw
         if ( bInExplore == false || _remainingStoneCount <= 0 )
             return false;
         MonsterInstance&    lead     = requireRun()._storage.getParty().front(); // 열린 판의 파티는 비지 않는다
-        const hashed_string targetID = MonsterInstance::findEvolution( *_pCatalog, lead, _stoneItem.key() );
+        const hashed_string targetID = MonsterInstance::findEvolution( *_pCatalog, lead, makeEvolutionContext( _stoneItem.key() ) );
         if ( targetID.empty() || MonsterInstance::evolve( *_pCatalog, lead, targetID ) == false )
         {
             SW_LOG_INFO_ID( "MonsterCollector.StoneRefused", "[MonsterCollector] the stone '%#' does nothing to '%#'", _stoneItem.c_str(), lead._speciesID.c_str() );
@@ -404,11 +404,20 @@ namespace sw
             finishGame( MatchResult::Win );
     }
 
+    EvolutionContext MonsterCollectorGameModeComponent::makeEvolutionContext( const hashed_string& itemID ) const
+    {
+        EvolutionContext context{};
+        context._itemID    = itemID;
+        context._timeOfDay = _timeOfDay;
+        context._place     = _area;
+        return context;
+    }
+
     void MonsterCollectorGameModeComponent::evolveParty()
     {
         for ( MonsterInstance& monster : requireRun()._storage.getParty() )
         {
-            const hashed_string targetID = MonsterInstance::findEvolution( *_pCatalog, monster, hashed_string{} );
+            const hashed_string targetID = MonsterInstance::findEvolution( *_pCatalog, monster, makeEvolutionContext( hashed_string{} ) );
             if ( targetID.empty() || MonsterInstance::evolve( *_pCatalog, monster, targetID ) == false )
                 continue;
             getSoundQueue().queueEvent( _evolvedSound );

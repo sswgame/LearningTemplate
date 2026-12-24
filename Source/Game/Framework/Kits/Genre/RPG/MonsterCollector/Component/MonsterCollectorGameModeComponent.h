@@ -184,6 +184,8 @@ namespace sw
         void settleBattle();
         /** @brief 전투가 끝난 뒤 진화 조건이 맞은 파티 개체를 진화시킵니다. */
         void evolveParty();
+        /** @brief 이 판의 시간대 · 지역에서 @p itemID(없으면 비어 있다) 계기의 진화 조건입니다. */
+        EvolutionContext makeEvolutionContext( const hashed_string& itemID ) const;
         /** @brief 판을 @p result(`Win` · `Lose`)로 끝내고 결과를 보여 주는 시간을 셉니다. */
         void finishGame( MatchResult result );
 
