@@ -15,6 +15,7 @@
 			               _gpuSpinSeed="0"
 			               _bVisible="false" />
 			<ShooterEffectComponent _localID="16051758424760315970" _componentName="ShooterEffectComponent" _bActive="true" />
+			<PoolableComponent _localID="5210987134600000007" _componentName="PoolableComponent" _bActive="true" />
 		</_listComponent>
 	</GameObject>
 </Prefab>

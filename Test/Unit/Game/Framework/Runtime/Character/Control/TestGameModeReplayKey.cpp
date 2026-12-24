@@ -272,9 +272,9 @@ SW_TEST_CASE( GameModeReplayKeyTest, PooledBodyAndControllerStateFollowTheKey )
     constexpr float32               kStep      = 1.0f / 60.0f;
     const test::ScopedScratchDomain domain;
     const string                    bodyPrefab( "<Prefab formatVersion=\"0\" name=\"Body\"><GameObject _schemaVersion=\"0\" _name=\"Body\" _bActive=\"true\"><_listComponent>"
-                                                                   "<GameModeBodyCounterTestComponent _localID=\"7002\"/></_listComponent></GameObject></Prefab>" );
+                                                                   "<GameModeBodyCounterTestComponent _localID=\"7002\"/><PoolableComponent _localID=\"7010\"/></_listComponent></GameObject></Prefab>" );
     const string                    controllerPrefab( "<Prefab formatVersion=\"0\" name=\"Controller\"><GameObject _schemaVersion=\"0\" _name=\"Controller\" _bActive=\"true\"><_listComponent>"
-                                                                         "<GameModeBodyCounterTestComponent _localID=\"7003\"/></_listComponent></GameObject></Prefab>" );
+                                                                         "<GameModeBodyCounterTestComponent _localID=\"7003\"/><PoolableComponent _localID=\"7011\"/></_listComponent></GameObject></Prefab>" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "body.prefab.xml" ), bodyPrefab ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "controller.prefab.xml" ), controllerPrefab ).has_value() );
 
@@ -438,9 +438,9 @@ SW_TEST_CASE( GameModeReplayKeyTest, DerivedWithoutBodyMapsToRespawnedObject )
 {
     const test::ScopedScratchDomain domain;
     const string                    bodyPrefab( "<Prefab formatVersion=\"0\" name=\"Body\"><GameObject _schemaVersion=\"0\" _name=\"Body\" _bActive=\"true\"><_listComponent>"
-                                                                   "<GameModeBodyCounterTestComponent _localID=\"7002\"/></_listComponent></GameObject></Prefab>" );
+                                                                   "<GameModeBodyCounterTestComponent _localID=\"7002\"/><PoolableComponent _localID=\"7010\"/></_listComponent></GameObject></Prefab>" );
     const string                    controllerPrefab( "<Prefab formatVersion=\"0\" name=\"Controller\"><GameObject _schemaVersion=\"0\" _name=\"Controller\" _bActive=\"true\"><_listComponent>"
-                                                                         "</_listComponent></GameObject></Prefab>" );
+                                                                         "<PoolableComponent _localID=\"7011\"/></_listComponent></GameObject></Prefab>" );
     const string                    effectPrefab( "<Prefab formatVersion=\"0\" name=\"Effect\"><GameObject _schemaVersion=\"0\" _name=\"Effect\" _bActive=\"true\"><_listComponent>"
                                                                      "</_listComponent></GameObject></Prefab>" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "body.prefab.xml" ), bodyPrefab ).has_value() );
