@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  구한 동료(FollowOwnerAIControllerComponent)의 판단. 주인이 없으면(구하기 전) 제자리, 3 m 넘게 멀어지면 오고 2.5 m 안에서 멈춘다.
+-->
+<BehaviorTree>
+	<Selector id="root" name="Rescued">
+		<Sequence id="noOwner" name="NoOwner">
+			<Condition test="!hasBlackboard(FollowPosition)"/>
+			<Action name="Wait" task="ai.stop"/>
+		</Sequence>
+		<Sequence id="arrived" name="Arrived">
+			<Condition test="blackboard(OwnerDistance) &lt;= 2.5"/>
+			<Action task="blackboard.clear" key="Called"/>
+			<Action name="Rest" task="ai.stop"/>
+		</Sequence>
+		<Sequence id="follow" name="Follow">
+			<Condition test="blackboard(Called) || blackboard(OwnerDistance) > 3 || aiHasDestination"/>
+			<Action name="Follow" task="ai.moveTo" key="FollowPosition"/>
+		</Sequence>
+	</Selector>
+</BehaviorTree>

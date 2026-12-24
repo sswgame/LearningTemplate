@@ -8,6 +8,9 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
+#include "Game/Framework/Runtime/Character/Control/Controller/FollowOwnerAIControllerComponent.h"
+#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/RescueComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/NoiseEmitterComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
@@ -216,6 +219,33 @@ SW_TEST_CASE( SurvivalRulesTest, BarricadeIsBuiltAndRepairedWithMaterials )
     pSite->damage( 10.0f );
     SW_EXPECT_FALSE( pSite->buildOrRepair( *pWorker ) ); // 재료가 다 떨어졌다
     SW_EXPECT_EQUAL( 0, pBag->countItem( wood ) );
+}
+
+/** @brief [SurvivalRulesTest] 동료는 둘레의 감염체를 치운 뒤에만 구해지고, 구한 사람을 주인으로 따른다 */
+SW_TEST_CASE( SurvivalRulesTest, StrandedCompanionFollowsOnceTheAreaIsClear )
+{
+    GameObjectManager manager;
+    const auto        makeAt = [&manager]( const utf8* pName, float32 x ) -> GameObject*
+    {
+        GameObject*     pObject = manager.createGameObject( hashed_string( pName ) );
+        SceneComponent* pScene  = pObject->addComponent<SceneComponent>();
+        pScene->setLocalPosition( float3{ x, 0.0f, 0.0f } );
+        return pObject;
+    };
+    GameObject*                       pCompanion  = makeAt( "Companion", 0.0f );
+    PawnComponent*                    pPawn       = pCompanion->addComponent<PawnComponent>();
+    RescueComponent*                  pRescue     = pCompanion->addComponent<RescueComponent>();
+    FollowOwnerAIControllerComponent* pController = manager.createGameObject( hashed_string( "Controller" ) )->addComponent<FollowOwnerAIControllerComponent>();
+    pController->possess( *pPawn );
+    ThreatComponent* pThreat  = makeAt( "Guard", 4.0f )->addComponent<ThreatComponent>();
+    GameObject*      pRescuer = makeAt( "Rescuer", -2.0f );
+
+    SW_EXPECT_FALSE( pRescue->rescue( *pRescuer ) );
+    SW_EXPECT_FALSE( pRescue->isFollowing() );
+    pThreat->damage( manager, 100.0f, 0.0f );
+    SW_EXPECT_TRUE( pRescue->rescue( *pRescuer ) );
+    SW_EXPECT_TRUE( pRescue->isFollowing() );
+    SW_EXPECT_TRUE( pController->getOwnerObject() == pRescuer->getHandle() );
 }
 
 /** @brief [SurvivalRulesTest] 산성 웅덩이는 1 초마다 안의 몸에만 걸리고, 시간이 다 되면 멈추며, 뱉은 쪽이 죽어도 남는다 */

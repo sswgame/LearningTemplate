@@ -71,5 +71,14 @@
 	<DevCommand line="stealth.use Site Builder"/>
 	<WaitUntil watch="Object.Property" target="Site" key="BarricadeComponent._bBuilt" equals="1" timeoutFrames="30"/>
 	<Expect watch="Inventory.ItemCount" target="Builder" key="wood_log" equals="0"/>
+
+	<!-- ⑩ 동료 구출: 감염체가 곁에 있으면 구하지 못하고, 치운 뒤 구하면 따라온다 -->
+	<DevCommand line="stealth.use Stranded Rescuer"/>
+	<Expect watch="Rescue.Following" target="Stranded" equals="0"/>
+	<DevCommand line="survival.hit Guard 100 0"/>
+	<DevCommand line="stealth.use Stranded Rescuer"/>
+	<WaitUntil watch="Rescue.Following" target="Stranded" equals="1" timeoutFrames="30"/>
+	<DevCommand line="object.move Rescuer 540 0 -10"/>
+	<WaitUntil watch="Object.Z" target="Stranded" atMost="-5" timeoutFrames="900"/>
 	<Pass/>
 </Scenario>
