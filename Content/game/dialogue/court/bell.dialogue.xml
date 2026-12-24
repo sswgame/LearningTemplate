@@ -85,7 +85,7 @@
 		</DialogueAssetNode>
 		<DialogueAssetNode _id="45" _type="Dialogue" _speaker="3" _text="His hand shook at the word evening. The bell will be searched for in the workshop." _shout="There!" _position="400,560" />
 		<DialogueAssetNode _id="46" _type="End" _position="580,560" />
-		<DialogueAssetNode _id="50" _type="Dialogue" _speaker="3" _text="Enough guessing. The court cannot hear you any further." _position="760,560" />
+		<DialogueAssetNode _id="50" _type="Dialogue" _speaker="3" _text="Enough guessing. The court cannot hear you any further." _trustRestore="3"_position="760,560" />
 	</_listNode>
 	<_listLink>
 		<DialogueAssetLink _id="1" _fromPin="102" _toPin="201" />
