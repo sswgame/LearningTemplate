@@ -51,6 +51,8 @@ namespace sw
 
             static DevCommandResult runLogin( const vector<string>& listArgument )
             {
+                // 인자 둘이면 이름 · 비밀번호를 그대로 쓴다(실행기가 그 실행의 서버 설정 사본에만 넣은 계정 — 저장소 설정에 계정을 더하지 않는다).
+                const bool bGiven     = listArgument.size() == 2;
                 int32      number     = 1;
                 const bool bBadNumber = listArgument.size() == 1 && DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, 2, number ) == false;
                 if ( bBadNumber )
@@ -59,11 +61,19 @@ namespace sw
                 HubOnlineFlow*          pFlow    = nullptr;
                 if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
                     return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
-                string               loginName;
-                string               password;
-                const expected<void> read = readSeedAccount( number, loginName, password );
-                if ( read.has_value() == false )
-                    return DevCommandFailure::makeFormat( "hub.online: %#", read.error() );
+                string loginName;
+                string password;
+                if ( bGiven )
+                {
+                    loginName = listArgument[0];
+                    password  = listArgument[1];
+                }
+                else
+                {
+                    const expected<void> read = readSeedAccount( number, loginName, password );
+                    if ( read.has_value() == false )
+                        return DevCommandFailure::makeFormat( "hub.online: %#", read.error() );
+                }
                 (void)pSession->get<AccountClient>().login( loginName, password );
                 return DevCommandReply::ok( "hub.online: login sent" );
             }
@@ -174,7 +184,7 @@ namespace sw
         };
     } // namespace
 
-    SW_DEV_COMMAND( HubOnlineLogin, "hub.online.login", "hub.online.login [1|2]", "Log the online session in with a development account (first by default) of Config/Server/Online/Hub.online.json", &HubOnlineDevCommandsInternal::runLogin );
+    SW_DEV_COMMAND( HubOnlineLogin, "hub.online.login", "hub.online.login [1|2 | <name> <password>]", "Log the online session in with a development account (first by default) of Config/Server/Online/Hub.online.json, or with the given account", &HubOnlineDevCommandsInternal::runLogin );
     SW_DEV_COMMAND( HubOnlineListMail, "hub.online.listmail", "hub.online.listmail", "Ask the mailbox kit for the first mail page",
                     (&HubOnlineDevCommandsInternal::runRequest<&HubOnlineFlow::requestMailList, HubOnlineDevCommandsInternal::kListMailReply>));
     SW_DEV_COMMAND( HubOnlineClaimAll, "hub.online.claimall", "hub.online.claimall", "Claim all mail (the economy client follows the server's balance push)",

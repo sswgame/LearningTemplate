@@ -87,6 +87,11 @@ namespace sw
         , _listTradeReplyScratch{}
         , _listTradeUpdateScratch{}
         , _matchLease{}
+        , _listLobbyScratch{}
+        , _lobbyLease{}
+        , _lobby{}
+        , _lastLobbyResult{ MatchmakingResult::Ok }
+        , _lobbyRemovedReason{ KickReason::None }
         , _assignment{}
         , _pendingTicket{}
         , _matchMinigame{}
@@ -219,9 +224,114 @@ namespace sw
                 onGameTicket( reply._ticket );
             }
         }
+        pollLobby( session );
         pollMatches( session );
         updateMatchConnect( session );
         updateMatchExit( session );
+    }
+
+    void HubOnlineFlow::requestCreateLobby( OnlineSessionSubsystem& session, string_view modeID )
+    {
+        LobbySnapshot request;
+        request._name   = "hub";
+        request._modeID = string( modeID );
+        (void)session.get<MatchmakingClient>().call<MatchmakingMethod::LobbyCreate>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::LobbyCreate>, &HubOnlineFlow::onLobbyReply, this ),
+                                                                                     NetIdempotencyKey::create() );
+    }
+
+    void HubOnlineFlow::requestJoinFirstLobby( OnlineSessionSubsystem& session, string_view modeID )
+    {
+        MatchmakingModeRequest request;
+        request._modeID = string( modeID );
+        (void)session.get<MatchmakingClient>().call<MatchmakingMethod::LobbyList>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::LobbyList>, &HubOnlineFlow::onLobbyList, this ) );
+    }
+
+    bool HubOnlineFlow::requestKickMember( OnlineSessionSubsystem& session, int32 memberIndex, KickReason reason, bool bVote )
+    {
+        if ( memberIndex < 0 || static_cast<int32>( _lobby._listMember.size() ) <= memberIndex )
+            return false;
+        MatchmakingKickRequest request;
+        request._lobbyID          = _lobby._lobbyID;
+        request._targetID         = _lobby._listMember[memberIndex]._accountID;
+        request._reason           = reason;
+        MatchmakingClient& client = session.get<MatchmakingClient>();
+        if ( bVote )
+            (void)client.call<MatchmakingMethod::LobbyVoteKick>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::LobbyVoteKick>, &HubOnlineFlow::onLobbyReply, this ), NetIdempotencyKey::create() );
+        else
+            (void)client.call<MatchmakingMethod::LobbyKick>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::LobbyKick>, &HubOnlineFlow::onLobbyReply, this ), NetIdempotencyKey::create() );
+        return true;
+    }
+
+    void HubOnlineFlow::requestLeaveLobby( OnlineSessionSubsystem& session )
+    {
+        MatchmakingIDRequest request;
+        request._id = _lobby._lobbyID;
+        (void)session.get<MatchmakingClient>().call<MatchmakingMethod::LobbyLeave>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::LobbyLeave>, &HubOnlineFlow::onLobbyReply, this ),
+                                                                                    NetIdempotencyKey::create() );
+    }
+
+    void HubOnlineFlow::onLobbyList( const OnlineResult<MatchmakingLobbyListReply>& result )
+    {
+        OnlineSessionSubsystem* const pSession  = game::findSubsystem<OnlineSessionSubsystem>();
+        const bool                    bHasLobby = result.isOk() && result._reply._listLobby.empty() == false;
+        if ( bHasLobby == false || pSession == nullptr )
+        {
+            _lastLobbyResult = result._errorCode != OnlineError::kOk ? MatchmakingServiceResult::fail( result._errorCode ) : MatchmakingServiceResult{ MatchmakingResult::NotInLobby };
+            SW_LOG_WARNING_ID( "Hub.LobbyNotFound", "[Hub] no lobby to join (error %#)", result._errorCode );
+            return;
+        }
+        MatchmakingIDRequest request;
+        request._id = result._reply._listLobby.front()._lobbyID;
+        (void)pSession->get<MatchmakingClient>().call<MatchmakingMethod::LobbyJoin>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::LobbyJoin>, &HubOnlineFlow::onLobbyReply, this ),
+                                                                                     NetIdempotencyKey::create() );
+    }
+
+    void HubOnlineFlow::onLobbyReply( const OnlineResult<MatchmakingLobbyReply>& result )
+    {
+        _lastLobbyResult = result._errorCode != OnlineError::kOk ? MatchmakingServiceResult::fail( result._errorCode ) : MatchmakingServiceResult{ result._reply._result };
+        if ( result.isOk() == false )
+        {
+            SW_LOG_INFO_ID( "Hub.LobbyRefused", "[Hub] lobby call refused (error %#, result %#)", result._errorCode, static_cast<int32>( result._reply._result ) );
+            return;
+        }
+        applyLobby( result._reply._lobby );
+    }
+
+    void HubOnlineFlow::pollLobby( OnlineSessionSubsystem& session )
+    {
+        MatchmakingClient* const pMatchmaking = session.find<MatchmakingClient>();
+        if ( pMatchmaking == nullptr || pMatchmaking->acquireLobbyPoller().claim( _lobbyLease ) == false )
+            return;
+        _listLobbyScratch.clear();
+        pMatchmaking->acquireLobbyPoller().moveAllTo( _lobbyLease, _listLobbyScratch );
+        for ( const LobbySnapshot& lobby : _listLobbyScratch )
+        {
+            applyLobby( lobby );
+        }
+    }
+
+    void HubOnlineFlow::applyLobby( const LobbySnapshot& lobby )
+    {
+        const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+        const AccountClient* const          pAccount = pSession != nullptr ? pSession->find<AccountClient>() : nullptr;
+        if ( pAccount == nullptr )
+            return;
+        if ( lobby.hasMember( pAccount->getIdentity()._accountID ) )
+        {
+            const bool bEntered = _lobby._lobbyID != lobby._lobbyID;
+            _lobby              = lobby;
+            if ( bEntered )
+            {
+                _lobbyRemovedReason = KickReason::None;
+                SW_LOG_INFO_ID( "Hub.LobbyEntered", "[Hub] entered lobby %#", lobby._lobbyID );
+            }
+            return;
+        }
+        if ( _lobby._lobbyID != lobby._lobbyID )
+            return; // 앞서 떠난 로비의 늦은 알림
+        _lobby              = LobbySnapshot{};
+        _lobbyRemovedReason = lobby._removedReason;
+        SW_LOG_INFO_ID( "Hub.LobbyRemoved", "[Hub] removed from lobby %# (reason %#)", lobby._lobbyID, getEnumName( lobby._removedReason ) );
     }
 
     void HubOnlineFlow::pollMatches( OnlineSessionSubsystem& session )

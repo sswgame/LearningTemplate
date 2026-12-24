@@ -89,8 +89,23 @@ namespace sw
         const TradeServiceResult& getLastTradeRefusal() const { return _lastTradeRefusal; }
         /** @brief 정산된 거래 수입니다(서버 원장이 한 번에 옮겼다). */
         int32 getTradeSettledCount() const { return _tradeSettledCount; }
-        void  requestMailList( OnlineSessionSubsystem& session );
-        void  requestClaimAll( OnlineSessionSubsystem& session );
+        // 허브 로비(매칭 키트) — 만들기 · 들어가기 · 내보내기(방장, 투표) · 나가기. 개발 명령은 `Dev/OnlinePeopleWatches.cpp` 다.
+        /** @brief 매칭 모드 @p modeID 의 로비를 만듭니다. */
+        void requestCreateLobby( OnlineSessionSubsystem& session, string_view modeID );
+        /** @brief 모드 @p modeID 의 로비 목록에서 첫 로비에 들어갑니다. 목록이 비었으면 거절로 셉니다(`getLastLobbyRefusal`). */
+        void requestJoinFirstLobby( OnlineSessionSubsystem& session, string_view modeID );
+        /** @brief 지금 로비의 멤버 @p memberIndex(0 이 방장)를 내보냅니다. @p bVote 면 투표 추방의 한 표입니다. 그 번호의 멤버가 없으면 false 입니다. */
+        [[nodiscard]] bool requestKickMember( OnlineSessionSubsystem& session, int32 memberIndex, KickReason reason, bool bVote );
+        void               requestLeaveLobby( OnlineSessionSubsystem& session );
+        /** @brief 지금 든 로비입니다. 멤버가 비어 있으면 로비에 없습니다. */
+        const LobbySnapshot& getLobby() const { return _lobby; }
+        /** @brief 마지막으로 로비에서 빠지며 받은 사유입니다. 내보내진 것이 아니면 None 입니다. */
+        KickReason getLobbyRemovedReason() const { return _lobbyRemovedReason; }
+        /** @brief 마지막 로비 요청의 결과입니다(업무 결과 또는 공통 범주). */
+        const MatchmakingServiceResult& getLastLobbyResult() const { return _lastLobbyResult; }
+
+        void requestMailList( OnlineSessionSubsystem& session );
+        void requestClaimAll( OnlineSessionSubsystem& session );
         /** @brief 허브 서버 @p address 에 접속 티켓(gamesettings `onlineHubServerID`)으로 붙습니다 — 티켓을 청하고 답이 오면 세션을 엽니다. 허브 이름이 없거나 매치 중이면 알리고 false 입니다. */
         [[nodiscard]] bool requestJoinHub( OnlineSessionSubsystem& session, const NetAddress& address );
         /** @brief gamesettings 의 온라인 칸 @p value(이름 @p pField)가 비었으면 오류(`Hub.OnlineSettingMissing`)를 남기고 false 입니다 — 빈 id 로 요청을 내지 않는다. */
@@ -137,6 +152,12 @@ namespace sw
         void onLinksToAccept( const OnlineResult<SocialLinksReply>& result );
         /** @brief 친구 알림을 모델에 반영하고 거래의 답 · 알림을 꺼냅니다. */
         void updatePeople( OnlineSessionSubsystem& session );
+        void onLobbyReply( const OnlineResult<MatchmakingLobbyReply>& result );
+        void onLobbyList( const OnlineResult<MatchmakingLobbyListReply>& result );
+        /** @brief 로비 알림을 꺼냅니다. 처음 부를 때 알림 표를 받습니다. */
+        void pollLobby( OnlineSessionSubsystem& session );
+        /** @brief 서버가 보낸 로비 스냅샷(응답 · 알림)을 반영합니다. 내 계정이 빠졌으면 로비를 비우고 사유를 적습니다. */
+        void applyLobby( const LobbySnapshot& lobby );
         void onQueueJoined( const OnlineResult<MatchmakingTicketReply>& result );
         /** @brief 매칭 클라이언트의 배정 알림을 꺼냅니다. 처음 부를 때 알림 표를 받습니다. */
         void pollMatches( OnlineSessionSubsystem& session );
@@ -172,7 +193,12 @@ namespace sw
         FriendList                              _friends;      ///< 친구 목록 모델(`update` 가 친구 클라이언트에 붙인다)
         vector<TradeClientReply>                _listTradeReplyScratch;
         vector<TradeClientUpdate>               _listTradeUpdateScratch;
-        ConsumerLease                           _matchLease;          ///< 매칭 클라이언트의 알림 표(세션의 클라이언트가 먼저 사라지면 게이트가 표를 놓는다)
+        ConsumerLease                           _matchLease; ///< 매칭 클라이언트의 알림 표(세션의 클라이언트가 먼저 사라지면 게이트가 표를 놓는다)
+        vector<LobbySnapshot>                   _listLobbyScratch;
+        ConsumerLease                           _lobbyLease; ///< 매칭 클라이언트의 로비 알림 표
+        LobbySnapshot                           _lobby;      ///< 지금 든 로비(멤버가 비어 있으면 없다)
+        MatchmakingServiceResult                _lastLobbyResult;
+        KickReason                              _lobbyRemovedReason;
         MatchAssignment                         _assignment;          ///< 받은 배정(`_matchID` 가 0 이면 없다)
         optional<NetGameTicket>                 _pendingTicket;       ///< 받은 접속 티켓 — 앞 세션의 처리기가 내려간 다음 프레임에 연다
         hashed_string                           _matchMinigame;       ///< 줄에 선 매치형 미니게임
