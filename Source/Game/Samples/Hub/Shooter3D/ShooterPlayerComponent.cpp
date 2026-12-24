@@ -1312,7 +1312,8 @@ namespace sw
         }
         // 반동은 위로 튀고 옆으로 살짝 흔든다.
         const float32 recoilScale = _handling.isRested() ? def._restedRecoilScale : 1.0f;
-        camera.addRecoil( shot._recoilPitch.radians() * recoilScale, shot._recoilYaw.radians() * recoilScale );
+        _lastShotRecoil           = shot._recoilPitch.radians() * recoilScale;
+        camera.addRecoil( _lastShotRecoil, shot._recoilYaw.radians() * recoilScale );
         // 총성 — 같은 오브젝트의 AI 자극 원천으로 낸다(다음 틱에 거둔다). 원천이 없는 플레이어는 소리를 내지 않는다.
         _shotNoiseRadius                     = def._noiseRadius;
         AIStimulusSourceComponent* pStimulus = getOwner().getComponent<AIStimulusSourceComponent>();
@@ -1469,6 +1470,7 @@ namespace sw
                     effect._color    = pImpact->_effectColor;
                     effect._lifetime = _hitEffectLifetime;
                     _listPendingEffect.push_back( effect );
+                    ++_impactCount;
                     if ( pImpact->_decal.empty() == false )
                         Internal::placeHitDecal( manager, *pImpact, end, hitNormal, bHitBody ? hitBodyID : 0, shot._ray._direction, _bodyDecalReach, _listDecalCastScratch );
                 }
@@ -1617,6 +1619,7 @@ namespace sw
         const bool bInvalidWeaponSwitch = weaponIndex == _weaponIndex || weaponIndex < 0 || weaponIndex >= kWeaponCount;
         if ( bInvalidWeaponSwitch )
             return;
+        _arrWeapon[_weaponIndex].cancelReload(); // 넣은 총은 뒤에서 장전되지 않는다. 새 총은 제 연사 간격만 따라 바로 쏜다
         _weaponIndex       = weaponIndex;
         _bWeaponModelDirty = SW_TRUE;
         SW_LOG_INFO_ID( "Shooter.WeaponEquipped", "[Shooter] %# - %#/%#", _arrWeapon[weaponIndex].getDef()._name.c_str(), _arrWeapon[weaponIndex].getMagazineAmmo(),

@@ -181,6 +181,8 @@ namespace sw
         float32 getAdsBlend() const { return _handling.getAimBlend(); }
         FUNCTION( Watch = "Shooter.Breath", Tooltip = "Breath left for holding the sights steady (0..1)" )
         float32 getBreath() const { return _handling.getBreath(); }
+        FUNCTION( Watch = "Shooter.Reloading", Tooltip = "1 while the held weapon is reloading" )
+        int32 getReloadingFlag() const { return getCurrentWeapon().isReloading() ? 1 : 0; }
         FUNCTION( Watch = "Shooter.ZeroDistance", Tooltip = "Zeroed distance of the current weapon in meters (0 = no zeroing)" )
         float32 getZeroDistance() const { return getCurrentWeapon().getZeroDistance(); }
         FUNCTION( Watch = "Shooter.BulletsInFlight", Tooltip = "Ballistic bullets and throwables in flight" )
@@ -464,6 +466,10 @@ namespace sw
         vector<GameObjectHandle> _listThrownObject;
         PROPERTY( RuntimeState, Watch = "Shooter.ShotNoise", Category = "Ballistics", DisplayName = "Shot Noise", Units = m, Tooltip = "Hearing radius of the last shot" )
         float32 _shotNoiseRadius{ 0.0f }; ///< 마지막 총성의 청각 반경
+        PROPERTY( Transient, ReadOnly, Watch = "Shooter.ShotRecoil", Tooltip = "Upward camera kick of the last shot (radians)" )
+        float32 _lastShotRecoil{ 0.0f };
+        PROPERTY( Transient, ReadOnly, Watch = "Shooter.ImpactCount", Tooltip = "Shots that struck a surface or body and raised an impact reaction" )
+        uint32 _impactCount{ 0 };
         PROPERTY( RuntimeState, Watch = "Shooter.AimDistance", Category = "Ballistics", DisplayName = "Aim Distance", Units = m, Tooltip = "Range finder distance to the aimed point, 0 when not aiming" )
         float32 _aimDistance{ 0.0f }; ///< 정조준한 곳까지의 거리(거리 측정기). 조준하지 않거나 닿는 것이 없으면 0
 
