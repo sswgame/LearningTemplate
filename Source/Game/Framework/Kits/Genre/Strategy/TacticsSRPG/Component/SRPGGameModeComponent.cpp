@@ -9,6 +9,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCombatResult.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"

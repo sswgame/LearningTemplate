@@ -615,7 +615,7 @@ SW_TEST_CASE_F( SRPGRulesTest, FriendlyFireRuleOverridesTheCatalog )
     SW_REQUIRE_NOT_NULL( pRules );
     sw::ContentRuleDef rule;
     rule._id = sw::hashed_string( "friendly_fire" );
-    test::ReflectedFieldRead::edit<sw::vector<sw::ContentRuleDef>>( *pRules, "_listRule" ).push_back( rule );
+    sw::test::ReflectedFieldRead::edit<sw::vector<sw::ContentRuleDef>>( *pRules, "_listRule" ).push_back( rule );
     SW_EXPECT_FALSE( sw::SRPGGameModeComponent::isMapFriendlyFire( &manager, _settings ) );
 }
 

@@ -81,6 +81,7 @@ namespace sw
         const ContentRulesComponent* const pRules = getOwner().getComponent<ContentRulesComponent>();
         if ( pRules == nullptr )
             return;
+        const bool                               bCanEdit = pRules->hasWorldAuthority(); // 온라인 클라이언트의 줄은 눌리지 않는다
         StringBuilder<constant::buffer::kMax512> builder;
         for ( const ContentRuleDef& rule : pRules->getRules() )
         {
@@ -94,7 +95,8 @@ namespace sw
                 builder.append( value );
             if ( value != pRules->getChosenValue( rule ) )
                 builder.appendFormat( "   (age limit %#)", pRules->getAllowedAge() );
-            outListRow.push_back( PanelRow{ string( builder.view() ), rule._id } );
+            // `_verb` 0 은 누를 수 없는 머리 줄이라 1 을 준다
+            outListRow.push_back( PanelRow{ string( builder.view() ), rule._id, 1, 0, bCanEdit } );
         }
     }
 

@@ -69,8 +69,10 @@ namespace sw
         FUNCTION( Watch = "ContentRules.AllowedAge", Tooltip = "Age the content is limited to on the target" )
         int32 getAllowedAge() const { return ContentRegionRating::computeAllowedAge( _listRating, _region, _playerAge, _lockAge ); }
 
-    private:
+        /** @brief 이 월드가 규칙을 바꿀 수 있는가(서버 · 단독 실행)입니다. 온라인 클라이언트는 복제받은 값을 읽기만 합니다. */
         bool hasWorldAuthority() const;
+
+    private:
         FUNCTION( DevOnly )
         void mirrorFlags();
 

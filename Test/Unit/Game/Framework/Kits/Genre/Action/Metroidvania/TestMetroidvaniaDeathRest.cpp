@@ -258,7 +258,7 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, DifficultyRuleSelectsTheDamageScale )
     rule._id           = sw::hashed_string( "difficulty" );
     rule._maxValue     = 2;
     rule._defaultValue = 2;
-    test::ReflectedFieldRead::edit<sw::vector<sw::ContentRuleDef>>( *pRules, "_listRule" ).push_back( rule );
+    sw::test::ReflectedFieldRead::edit<sw::vector<sw::ContentRuleDef>>( *pRules, "_listRule" ).push_back( rule );
     SW_EXPECT_NEAR( 1.5f, sw::MetroidvaniaGameModeComponent::computeDifficultyScale( &manager, listScale ), kDuelTolerance );
 }
 
