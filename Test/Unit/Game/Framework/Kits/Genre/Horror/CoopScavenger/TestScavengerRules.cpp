@@ -1114,10 +1114,19 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, RadioReachAndViewCrew )
     SW_EXPECT_TRUE( restored->findCrewMember( 1 )->_warnRemaining.isActive() );
     SW_EXPECT_TRUE( restored->findCrewMember( 1 )->_warnedAreaID == sw::hashed_string( "room1" ) );
 
+    // 죽은 사람에게는 경고가 없다 — 0 번이 살아 있어 원정은 내려 있는 채다
+    SW_EXPECT_TRUE( restored->computeWarningSteps( 1 ).has_value() );
+    restored->killPlayer( 1 );
+    SW_EXPECT_EQUAL( sw::ScavengerPhase::Landed, restored->getPhase() );
+    SW_EXPECT_FALSE( restored->computeWarningSteps( 1 ).has_value() );
+
+    // 경고는 `warnTime`(기본 8 초)이 지나면 사라진다
+    _expedition->update( sw::GameSeconds{ 9.0f } );
+    SW_EXPECT_EQUAL( sw::ScavengerPhase::Landed, _expedition->getPhase() );
+    SW_EXPECT_FALSE( _expedition->computeWarningSteps( 1 ).has_value() );
+
     _expedition->killPlayer( 0 );
     SW_EXPECT_EQUAL( 1, _expedition->findViewCrew( 0, 0 ) ); // 관전
-    _expedition->killPlayer( 1 );
-    SW_EXPECT_FALSE( _expedition->computeWarningSteps( 1 ).has_value() ); // 죽은 사람에게는 경고가 없다
 }
 
 /**

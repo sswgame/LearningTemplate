@@ -35,6 +35,7 @@
 	<Expect watch="Scavenger.ViewCrew" equals="0"/>
 	<Action name="CoopScavenger.View"/>
 	<WaitUntil watch="Scavenger.ViewCrew" equals="1" timeoutFrames="10"/>
+	<AdvanceSimulation frames="8"/> <!-- 누름이 놓여야 다음 누름이 새로 읽힌다(프레임 경계) -->
 	<Action name="CoopScavenger.View"/>
 	<WaitUntil watch="Scavenger.ViewCrew" equals="0" timeoutFrames="10"/>
 	<ActionAxis name="Move" x="1" holdTime="0.05"/>
