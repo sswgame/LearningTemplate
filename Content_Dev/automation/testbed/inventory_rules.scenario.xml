@@ -63,5 +63,16 @@
 	<Tap slot="Gamepad.A" hold="1"/>
 	<WaitUntil watch="UI.ActiveScreen" is="none" timeoutFrames="30"/>
 	<Expect watch="Equipment.ItemCount" target="Player" key="potion_health" equals="7"/>
+
+	<!-- ⑹ 콘텐츠 규칙 · 연령 등급: 규칙 화면 줄 1 이 무게 제한을 끄면 과적 단계가 0, 혈흔은 GRAC 15 라 "줄임" 까지, 확인한 나이 11 이면 꺼짐 -->
+	<Expect watch="ContentRules.AllowedAge" target="Player" equals="15"/>
+	<Expect watch="ContentRules.Value" target="Player" key="content.blood" equals="1"/>
+	<DevCommand line="exec Player openRules"/>
+	<WaitUntil watch="ContentRulesScreen.Open" target="Player" equals="1" timeoutFrames="30"/>
+	<DevCommand line="exec Player pickRuleRow 1"/>
+	<Expect watch="ContentRules.Value" target="Player" key="inventory.weightLimit" equals="0"/>
+	<WaitUntil watch="Inventory.EncumbranceTier" target="Player" equals="0" timeoutFrames="10"/>
+	<DevCommand line="exec Player setAgeLimits 11 -1"/>
+	<Expect watch="ContentRules.Value" target="Player" key="content.blood" equals="0"/>
 	<Pass/>
 </Scenario>

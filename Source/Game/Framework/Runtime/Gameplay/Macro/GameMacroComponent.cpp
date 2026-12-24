@@ -7,6 +7,7 @@
 
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
+#include "Game/Framework/Runtime/Gameplay/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Gameplay/QuickSlot/QuickSlotComponent.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
@@ -136,7 +137,9 @@ namespace sw
             _runner.stop();
             return true;
         }
-        if ( _policy._bAllowed == false || findMacro( name ) == nullptr )
+        const optional<int32> allowed    = ContentRulesComponent::readRule( getOwner().getManager(), hashed_string( kAllowedOption ) );
+        const bool            bForbidden = _policy._bAllowed == false || ( allowed.has_value() && *allowed == 0 );
+        if ( bForbidden || findMacro( name ) == nullptr )
             return false;
         _runner.start( name );
         return true;

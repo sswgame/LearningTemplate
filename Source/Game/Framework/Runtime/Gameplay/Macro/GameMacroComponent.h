@@ -32,6 +32,8 @@ namespace sw
         SW_REGISTERED_COMPONENT( GameMacroComponent );
 
         static constexpr bool kStateBytesRoot = true;
+        /** @brief 콘텐츠 규칙이 이 id 를 0 으로 정하면 매크로를 걸 수 없습니다(대전 방 규칙). */
+        static constexpr const utf8* kAllowedOption = "macro.allowed";
 
         explicit GameMacroComponent( GameObject& owner );
         ~GameMacroComponent() override;
