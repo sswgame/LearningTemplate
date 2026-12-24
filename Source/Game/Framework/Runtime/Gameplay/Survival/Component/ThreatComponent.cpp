@@ -228,7 +228,7 @@ namespace sw
             speed *= _crawlSpeedRatio;
         else if ( distance <= _chargeRange )
             speed *= _chargeSpeedScale;
-        const float3 next = eye + toGoal * ( MathUtil::min( distance, speed * _frameTime ) / distance );
+        const float3 next = pushApart( manager, eye + toGoal * ( MathUtil::min( distance, speed * _frameTime ) / distance ) );
         pScene->setLocalRotation( float3{ 0.0f, MathUtil::atan2( toGoal._x, toGoal._z ), 0.0f } );
         if ( attackBarrier( manager, eye, next ) )
             return;
@@ -294,6 +294,25 @@ namespace sw
         const bool  bClear  = pObject != nullptr &&
                             ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( eye, _goal, getOwner().getObjectID(), pObject->getObjectID() );
         return bClear ? pObject : nullptr;
+    }
+
+    float3 ThreatComponent::pushApart( const GameObjectManager& manager, const float3& next ) const
+    {
+        float3 pushed = next;
+        if ( _spacing <= 0.0f )
+            return pushed;
+        // shortcut: 감염체 쌍을 모두 본다(300 마리에 9 만 번). 천 마리 무대가 생기면 `SceneSpatialGridSubsystem` 층으로 옮긴다.
+        for ( const ThreatComponent* pOther : manager.getComponentRegistry().getAll<ThreatComponent>() )
+        {
+            const SceneComponent* pScene = pOther == this || pOther->isDead() ? nullptr : pOther->getOwner().getPrimarySceneComponent();
+            if ( pScene == nullptr )
+                continue;
+            const float3  away{ pushed._x - pScene->getWorldPosition()._x, 0.0f, pushed._z - pScene->getWorldPosition()._z };
+            const float32 distance = away.getLength();
+            if ( distance < _spacing && distance > MathUtil::kLooseEpsilon )
+                pushed += away * ( ( _spacing - distance ) * 0.5f / distance ); // 상대도 제 몫만큼 물러선다
+        }
+        return pushed;
     }
 
     bool ThreatComponent::updateTurn()

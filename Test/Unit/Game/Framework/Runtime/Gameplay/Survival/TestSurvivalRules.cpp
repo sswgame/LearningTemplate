@@ -17,6 +17,7 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/BarricadeComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/HordeSpawnerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/RetryPointComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/ThreatComponent.h"
 
@@ -305,6 +306,28 @@ SW_TEST_CASE( SurvivalRulesTest, UntreatedBodyTurnsAndTreatedStaysHuman )
     pThreat->update( manager );
     SW_EXPECT_FALSE( pThreat->isDormant() );
     SW_EXPECT_EQ( 1, static_cast<int32>( pStimulus->getTeam() ) );
+}
+
+/** @brief [SurvivalRulesTest] 습격은 생존자가 보지 않는 고리 위 자리에 선다 */
+SW_TEST_CASE( SurvivalRulesTest, HordeSpawnsOutOfView )
+{
+    GameObjectManager manager;
+    GameObject*       pShelter = manager.createGameObject( hashed_string( "Shelter" ) );
+    (void)pShelter->addComponent<SceneComponent>();
+    HordeSpawnerComponent* pSpawner = pShelter->addComponent<HordeSpawnerComponent>();
+    test::ReflectedFieldRead::write( *pSpawner, "_spawnRadius", 10.0f );
+
+    GameObject* pWatcher = manager.createGameObject( hashed_string( "Watcher" ) );
+    (void)pWatcher->addComponent<SceneComponent>(); // 원점에서 +z 를 본다
+    (void)pWatcher->addComponent<NeedsComponent>();
+
+    for ( int32 index = 0; index < 20; ++index )
+    {
+        const optional<float3> point = pSpawner->findSpawnPoint( manager, index );
+        SW_REQUIRE_TRUE( point.has_value() );
+        SW_EXPECT_NEAR( 10.0f, point->getLength(), kSurvivalTolerance );
+        SW_EXPECT_FALSE( ThreatComponent::isFacing( float3{}, float3{ 0.0f, 0.0f, 1.0f }, *point, Radians::fromDegrees( 70.0f ) ) );
+    }
 }
 
 SW_TEST_FILE_END()

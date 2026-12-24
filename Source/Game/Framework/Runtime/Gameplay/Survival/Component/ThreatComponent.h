@@ -63,6 +63,12 @@ namespace sw
         bool isDead() const { return _damageTaken >= _maxHealth; }
         /** @brief 아직 변하지 않은 몸(감염된 사람)이면 true 입니다. `_turnNeed` 수치가 0 이 되면 감염체로 일어납니다. */
         bool isDormant() const { return _turnNeed.empty() == false && _bTurned == SW_FALSE; }
+        /** @brief 감각이 다른 것을 잡기 전까지 @p point 로 갑니다(습격의 거점). */
+        void setGoal( const float3& point )
+        {
+            _goal     = point;
+            _bHasGoal = SW_TRUE;
+        }
         /** @brief 다리가 부서져 기어 오는 중이면 true 입니다(`_legHealth` 가 0 인 종류는 다리가 부서지지 않는다). */
         bool isCrawling() const { return _legHealth > 0.0f && _legDamageTaken >= _legHealth; }
 
@@ -79,6 +85,8 @@ namespace sw
         bool isWatched( const GameObjectManager& manager, const float3& eye ) const;
         /** @brief 변할 몸이면 수치가 다 떨어졌는지 보고 자극 원천의 팀을 옮깁니다. 아직 사람이면 false 입니다. */
         bool updateTurn();
+        /** @brief `_spacing` 안의 다른 감염체에게서 밀려난 @p next 입니다. */
+        float3 pushApart( const GameObjectManager& manager, const float3& next ) const;
         /** @brief `_lightRange` 안에서 눈에 보이는 가장 가까운 켜진 점 · 원뿔 조명 자리입니다. */
         optional<float3> findLight( const GameObjectManager& manager, const float3& eye ) const;
         /** @brief 다음 걸음이 서 있는 바리케이드에 막히면 기어오르기 시작하거나 치고 true 를 반환합니다. */
@@ -140,6 +148,8 @@ namespace sw
         hashed_string _smellNeed{};
         PROPERTY( Category = "Senses", DisplayName = "Smell Range", Min = 0.0, Units = m )
         float32 _smellRange{ 0.0f };
+        PROPERTY( Category = "Move", DisplayName = "Spacing", Min = 0.0, Units = m, Tooltip = "Keeps this far from other threats; 0 lets bodies overlap" )
+        float32 _spacing{ 0.0f };
         PROPERTY( Category = "Move", DisplayName = "Climb Reach", Min = 0.0, Units = m, Tooltip = "Climbs walls up to this height plus the pile; 0 cannot climb" )
         float32 _climbReach{ 0.0f };
         PROPERTY( Category = "Move", DisplayName = "Pile Step", Min = 0.0, Units = m, Tooltip = "Height this body adds to the pile at a wall it cannot climb yet" )
