@@ -5,7 +5,8 @@
  *          - 입력(걸음 · 조준 · 누른 버튼)은 비신뢰 · 최신 값만, 한 번뿐인 행동(투표 · 처치)은 신뢰 순서다.
  *          - 상태는 순번이 붙은 전체 스냅샷이고 한 패킷에 들면 비신뢰, 넘으면 신뢰 조각이다. 낡은 순번은 버린다.
  *          - 레코드(붓칠처럼 가끔 바뀌는 큰 값)는 바뀔 때만 신뢰로 보내고, 늦게 들어온 연결에는 전부 보낸다.
- *          - 음성은 50 ms G.711 µ-law 블록이다. 서버는 저장하지 않고 들을 수 있는 자리에만 감쇠 값을 붙여 넘긴다.
+ *          - 음성은 20 ms Opus 패킷(`VoiceChatFormat.h`)이고 말하는 쪽이 순번을 붙인다. 서버는 풀지도 저장하지도 않고, 낡은 순번 · 상한을 넘는 길이를 버린 뒤
+ *            들을 수 있는 자리에만 감쇠 값과 말한 흐름 번호(`epoch`, 자리에 새 연결이 앉으면 바뀐다)를 붙여 넘긴다.
  *          언리얼은 액터 채널의 `Server` RPC · `COND_OwnerOnly` 복제와 VOIP 채널이 나눠 하는 일이고, 여기서는 자리 수가 작아 표 하나로 둔다.
  */
 #pragma once
@@ -42,12 +43,14 @@ namespace sw
         uint32 _action{ 0 };
     };
 
-    /** @brief 음성 한 블록(µ-law)입니다. 받은 쪽에서 `_seat` 는 말한 자리입니다. */
+    /** @brief 음성 패킷(Opus) 하나입니다. 받은 쪽에서 `_seat` 는 말한 자리입니다. */
     struct SeatVoiceBlock
     {
         vector<uint8> _bytes{};
         float32       _gain{ 1.0f };
         int32         _seat{ 0 };
+        uint32        _epoch{ 0 };    ///< 말한 흐름 — 바뀌면 순번이 처음부터다
+        uint32        _sequence{ 0 }; ///< 흐름 안의 패킷 순번(1 부터)
     };
 
     /** @brief 바뀔 때만 보내는 값 하나입니다. */
@@ -65,21 +68,19 @@ namespace sw
         using Action  = NetLimitedMessageDesc<NetMessageDesc<2, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered>, NetRequestLimit::kCommand>;
         using State   = NetMessageSenderChannelDesc<3, NetMessageDirection::ToClient, NetChannelKind::Unreliable, 1>; ///< 판 1 은 숨바꼭질 상태의 서버 틱 · 입력 확인 번호
         using Record  = NetMessageDesc<4, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>;
-        using Voice   = NetLimitedMessageDesc<NetMessageDesc<5, NetMessageDirection::ToServer, NetChannelKind::Unreliable>, NetRequestLimit::kPerTick>;
-        using Heard   = NetMessageDesc<6, NetMessageDirection::ToClient, NetChannelKind::Unreliable>;
+        using Voice   = NetLimitedMessageDesc<NetMessageDesc<5, NetMessageDirection::ToServer, NetChannelKind::Unreliable, 1>, NetRequestLimit::kPerTick>; // 본문 판 1: 순번 + Opus
+        using Heard   = NetMessageDesc<6, NetMessageDirection::ToClient, NetChannelKind::Unreliable, 1>;                                                   // 본문 판 1: 흐름 · 순번 + Opus
         using Table   = NetWorldMessageTable<NetMessageRange::kSeatSession, Welcome, Input, Action, State, Record, Voice, Heard>;
 
         static constexpr int32   kMaxSeatCount       = 16;
         static constexpr int32   kNoSeat             = -1;
-        static constexpr uint32  kVoiceSampleRate    = 16000;
-        static constexpr uint32  kVoiceBlockSamples  = 800; ///< 50 ms — 블록 하나가 패킷 하나에 든다
         static constexpr int32   kMaxStateBytes      = 4096;
         static constexpr int32   kMaxRecordBytes     = 4096;
         static constexpr int32   kMaxUnreliableState = 1000; ///< 넘으면 신뢰 채널(조각)로 보낸다
         static constexpr uint32  kMaxQueuedActions   = 64;
-        static constexpr uint32  kMaxQueuedVoice     = 64;
-        static constexpr float32 kVoiceBurstBlocks   = 8.0f;  ///< 한 자리가 몰아 보낼 수 있는 블록(400 ms)
-        static constexpr float32 kVoiceBlocksPerSec  = 25.0f; ///< 채우는 빠르기 — 실제 음성은 초당 20 블록이라 그 위는 버린다
+        static constexpr uint32  kMaxQueuedVoice     = 128;   ///< 16 자리가 프레임 하나 동안 낸 패킷보다 넉넉하다
+        static constexpr float32 kVoiceBurstBlocks   = 20.0f; ///< 한 자리가 몰아 보낼 수 있는 패킷(400 ms)
+        static constexpr float32 kVoiceBlocksPerSec  = 60.0f; ///< 채우는 빠르기 — 실제 음성은 초당 50 패킷이라 그 위는 버린다
         static constexpr uint32  kMaxRecordKeys      = 80;    ///< 숨바꼭질이 65 개를 쓴다(몸 64 + 소품 목록 1)
         static constexpr uint8   kFullGainByte       = 255;
         static constexpr float32 kMaxAimAngle        = 100.0f; ///< 라디안 — 조준각으로 말이 되는 상한
@@ -113,7 +114,8 @@ namespace sw
 
         /** @brief 자리 @p seat 의 연결에 상태를 보냅니다. 상한을 넘으면 false 입니다. */
         [[nodiscard]] bool sendState( int32 seat, const vector<uint8>& bytes );
-        void               sendHeard( int32 listenerSeat, int32 speakerSeat, float32 gain, const vector<uint8>& bytes );
+        /** @brief @p block 을 자리 @p listenerSeat 의 연결에 `block._gain` 세기로 넘깁니다. */
+        void sendHeard( int32 listenerSeat, const SeatVoiceBlock& block );
         /** @brief 레코드 @p key 를 바뀌었으면 모두에게 보냅니다. */
         void publishRecord( uint32 key, const vector<uint8>& bytes );
 
@@ -124,6 +126,8 @@ namespace sw
             int32     _connectionID{ 0 };
             int32     _seat{ SeatSessionMessage::kNoSeat };
             uint32    _stateSequence{ 0 };
+            uint32    _voiceSequence{ 0 }; ///< 마지막으로 받은 음성 순번
+            uint32    _voiceEpoch{ 0 };    ///< 이 연결의 말하는 흐름 번호
             float32   _voiceBudget{ SeatSessionMessage::kVoiceBurstBlocks };
             uint8     _bNeedsWelcome{ SW_TRUE };
         };
@@ -141,6 +145,7 @@ namespace sw
         INetPeers*             _pPeers;
         int32                  _seatCount;
         int32                  _firstRemoteSeat;
+        uint32                 _lastVoiceEpoch; ///< 들어온 연결마다 하나씩 올린다(0 은 호스트)
     };
 
     /** @brief 클라이언트 쪽입니다. */
@@ -183,6 +188,7 @@ namespace sw
         int32                  _seat;
         uint32                 _stateSequence;
         uint32                 _inputSequence;
+        uint32                 _voiceSequence; ///< 내가 보낸 마지막 음성 순번
         uint8                  _bHasState;
     };
 } // namespace sw

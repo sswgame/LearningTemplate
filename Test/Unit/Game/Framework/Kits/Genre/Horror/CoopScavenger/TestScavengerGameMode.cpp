@@ -11,6 +11,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/Component/ScavengerGameModeComponent.h"
+#include "Game/Framework/Kits/Genre/Horror/CoopScavenger/Component/ScavengerNetSessionComponent.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
@@ -93,6 +94,20 @@ namespace
         }
     };
 } // namespace
+
+/** @brief [ScavengerGameModeTest] 말은 이웃한 곳까지만 들리고, 무전기는 거리를 없애며, 죽은 이의 말은 죽은 이만 듣는다 */
+SW_TEST_CASE( ScavengerGameModeTest, TalkReachFollowsDistanceRadioAndDeath )
+{
+    using Session = ScavengerNetSessionComponent;
+    SW_EXPECT_EQUAL( 1.0f, Session::computeTalkGain( false, false, false, 0, 0.5f ) );
+    SW_EXPECT_EQUAL( 0.5f, Session::computeTalkGain( false, false, false, 1, 0.5f ) );
+    SW_EXPECT_EQUAL( 0.0f, Session::computeTalkGain( false, false, false, 2, 0.5f ) );
+    SW_EXPECT_EQUAL( 0.0f, Session::computeTalkGain( false, false, false, -1, 0.5f ) );
+    SW_EXPECT_EQUAL( 1.0f, Session::computeTalkGain( false, false, true, -1, 0.5f ) );
+    SW_EXPECT_EQUAL( 0.0f, Session::computeTalkGain( true, false, true, 0, 0.5f ) );
+    SW_EXPECT_EQUAL( 1.0f, Session::computeTalkGain( true, true, false, 3, 0.5f ) );
+    SW_EXPECT_EQUAL( 1.0f, Session::computeTalkGain( false, true, false, 3, 0.5f ) );
+}
 
 /** @brief [ScavengerGameModeTest] 판이 열리기 전의 명령은 거절한다 */
 SW_TEST_CASE( ScavengerGameModeTest, CommandsBeforeTheExpeditionOpensAreRefused )

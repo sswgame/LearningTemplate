@@ -10,6 +10,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Engine/Data/Compression/VoiceChatFormat.h"
+
 #include "Game/Framework/Runtime/Base/Network/NetSessionComponent.h"
 #include "Game/Framework/Runtime/Base/Network/SeatSessionMessage.h"
 
@@ -36,8 +38,8 @@ namespace sw
         /** @brief 내 자리입니다. 클라이언트가 아직 자리를 모르면 `SeatSessionMessage::kNoSeat` 입니다. */
         int32 getLocalSeat() const { return isReplica() ? _client.getSeat() : kHostSeat; }
 
-        /** @brief 내 마이크의 µ-law 블록 하나를 내보냅니다. */
-        void submitVoice( const vector<uint8>& block );
+        /** @brief 내 마이크의 Opus 패킷 하나를 내보냅니다. */
+        void submitVoice( const vector<uint8>& packet );
         /** @brief 지난 호출 뒤에 나에게 들린 블록입니다. 재생하는 쪽이 가져갑니다. */
         vector<SeatVoiceBlock> takeHeard();
 
@@ -62,7 +64,7 @@ namespace sw
         virtual void onVoiceReceived( GameObjectManager& /*manager*/, int32 /*speaker*/ ) {}
 
     private:
-        void routeVoice( GameObjectManager& manager, int32 speaker, const vector<uint8>& block );
+        void routeVoice( GameObjectManager& manager, const SeatVoiceBlock& block );
         void pushHeard( SeatVoiceBlock&& block );
 
     private:
@@ -76,6 +78,12 @@ namespace sw
         MonotonicNanoseconds _lastUpdateTime{};
         PROPERTY( Transient )
         uint32 _sentStateIndex{ 0 }; ///< 서버: 상태를 마지막으로 보낸 `서버 틱 / kStateStride`
+        PROPERTY( Transient )
+        VoiceChatEncoder _toneEncoder{}; ///< 시험음(`seat.voicetone`)의 흐름
+        PROPERTY( Transient )
+        uint32 _hostVoiceSequence{ 0 };
+        PROPERTY( Transient )
+        uint32 _toneSequence{ 0 };
         PROPERTY( Transient, ReadOnly, Watch = "Seat.VoiceHeard", Tooltip = "Voice blocks the local player has heard" )
         int32 _heardCount{ 0 };
     };

@@ -10,7 +10,9 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 
+#include "Game/Framework/Kits/Genre/Horror/CoopScavenger/Component/ScavengerNetSessionComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
@@ -161,11 +163,59 @@ namespace sw
         return true;
     }
 
+    ScavengerCommand ScavengerGameModeComponent::takeCrewCommand( int32 player )
+    {
+        if ( VectorUtil::isValidIndex( _listCommand, player ) == false )
+            return ScavengerCommand{};
+        const ScavengerCommand command              = _listCommand[static_cast<size_t>( player )];
+        _listCommand[static_cast<size_t>( player )] = ScavengerCommand{};
+        return command;
+    }
+
+    void ScavengerGameModeComponent::setRemoteSeats( uint32 mask )
+    {
+        _humanMask &= ~( _remoteMask & ~mask ); // 나간 사람의 승무원은 봇이 이어받는다
+        _remoteMask = mask;
+    }
+
     bool ScavengerGameModeComponent::isHuman( int32 player ) const
     {
         if ( isAutoPlayOn() )
             return false;
-        return player == ScavengerGameModeComponentInternal::kPlayer || ( _humanMask & ( 1u << static_cast<uint32>( player ) ) ) != 0;
+        return player == ScavengerGameModeComponentInternal::kPlayer || ( ( _humanMask | _remoteMask ) & ( 1u << static_cast<uint32>( player ) ) ) != 0;
+    }
+
+    bool ScavengerGameModeComponent::isReplica() const
+    {
+        const ScavengerNetSessionComponent* const pSession = getOwner().getComponent<ScavengerNetSessionComponent>();
+        return pSession != nullptr && pSession->isReplica();
+    }
+
+    int32 ScavengerGameModeComponent::getLocalCrew() const
+    {
+        const ScavengerNetSessionComponent* const pSession = getOwner().getComponent<ScavengerNetSessionComponent>();
+        return pSession != nullptr ? pSession->getLocalSeat() : ScavengerGameModeComponentInternal::kPlayer;
+    }
+
+    int32 ScavengerGameModeComponent::computeCrewSteps( int32 from, int32 to ) const
+    {
+        const ScavengerCrewMember* const pFrom = requireExpedition().findCrewMember( from );
+        const ScavengerCrewMember* const pTo   = requireExpedition().findCrewMember( to );
+        if ( pFrom == nullptr || pTo == nullptr )
+            return kNoPath;
+        if ( pFrom->_areaID == pTo->_areaID )
+            return 0;
+        const ScavengerFacility& facility = requireExpedition().getFacility();
+        vector<hashed_string>    listArea;
+        const bool               bPath = facility.getGraph().findPath( pFrom->_areaID, pTo->_areaID, facility.getFlags(), listArea );
+        return bPath ? static_cast<int32>( listArea.size() ) - 1 : kNoPath;
+    }
+
+    optional<int32> ScavengerGameModeComponent::findCrewSteps() const
+    {
+        if ( _expedition.has_value() == false || _expedition->findCrewMember( 1 ) == nullptr )
+            return nullopt;
+        return computeCrewSteps( ScavengerGameModeComponentInternal::kPlayer, 1 );
     }
 
     hashed_string ScavengerGameModeComponent::findNeighborToward( int32 player, const float2& direction ) const
@@ -534,6 +584,8 @@ namespace sw
 
     void ScavengerGameModeComponent::updateMatch( GameSeconds frameTime )
     {
+        if ( isReplica() )
+            return; // 판은 서버가 돌리고 받은 상태를 읽는다
         const float32 deltaTime = frameTime.count();
         for ( int32 player = 0; player < requireExpedition().getCrewCount(); ++player )
         {

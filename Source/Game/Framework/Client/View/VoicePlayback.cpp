@@ -13,7 +13,6 @@
 #include "Engine/Audio/AudioSubsystem.h"
 #include "Engine/Base/DeterministicRunSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Network/VoiceCodec.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
@@ -22,9 +21,9 @@ namespace sw
     {
         struct VoicePlaybackInternal
         {
-            static constexpr uint32   kClipSamples = SeatSessionMessage::kVoiceBlockSamples * 2; ///< 100 ms
-            static constexpr uint32   kFadeSamples = SeatSessionMessage::kVoiceSampleRate / 200; ///< 5 ms
-            static constexpr uint32   kSlotCount   = 4;                                          ///< 자리마다 돌려 쓰는 클립 수
+            static constexpr uint32   kClipSamples = VoiceChatFormat::kFrameSamples * 5; ///< 100 ms
+            static constexpr uint32   kFadeSamples = VoiceChatFormat::kSampleRate / 200; ///< 5 ms
+            static constexpr uint32   kSlotCount   = 4;                                  ///< 자리마다 돌려 쓰는 클립 수
             static constexpr float32  kFullScale   = 32768.0f;
             static constexpr Duration kFlushDelay  = Duration::fromMilliseconds( 150 ); ///< 이만큼 더 오지 않으면 자투리를 낸다
 
@@ -57,11 +56,16 @@ namespace sw
             pStream        = &_listStream.back();
             pStream->_seat = block._seat;
         }
+        if ( pStream->_decoder == nullptr )
+            pStream->_decoder = make_unique<VoiceChatDecoder>();
+        vector<int16> listDecoded;
+        if ( pStream->_decoder->decode( block._epoch, block._sequence, block._bytes, listDecoded ) != VoiceChatDecoder::Result::Decoded )
+            return;
         pStream->_gain     = block._gain;
         pStream->_lastPush = game::getSubsystem<DeterministicRunSubsystem>().getClock().now();
-        for ( const uint8 code : block._bytes )
+        for ( const int16 sample : listDecoded )
         {
-            pStream->_listSample.push_back( static_cast<float32>( VoiceCodec::decode( code ) ) / VoicePlaybackInternal::kFullScale );
+            pStream->_listSample.push_back( static_cast<float32>( sample ) / VoicePlaybackInternal::kFullScale );
         }
         if ( pStream->_listSample.size() >= VoicePlaybackInternal::kClipSamples )
             play( *pStream );
@@ -89,7 +93,7 @@ namespace sw
         shared_ptr<AudioClipData> pClip = make_shared<AudioClipData>();
         pClip->_listSample              = std::move( stream._listSample );
         pClip->_frameCount              = static_cast<uint32>( pClip->_listSample.size() );
-        pClip->_sampleRate              = SeatSessionMessage::kVoiceSampleRate;
+        pClip->_sampleRate              = VoiceChatFormat::kSampleRate;
         pClip->_channelCount            = 1;
         stream._listSample.clear();
         const uint32 fadeCount = MathUtil::min( Internal::kFadeSamples, pClip->_frameCount / 2 );

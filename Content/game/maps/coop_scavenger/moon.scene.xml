@@ -132,6 +132,7 @@
 							<entry key="QuotaMissed"></entry>
 						</_arrEventSound>
 					</ScavengerGameModeComponent>
+					<ScavengerNetSessionComponent _localID="8301224410557716001" _componentName="ScavengerNetSessionComponent" _bActive="true" />
 					<ScavengerAvatarComponent _localID="2904416683715529087" _componentName="ScavengerAvatarComponent"
 					                          _bActive="true"
 					                          _moveAction="Move"

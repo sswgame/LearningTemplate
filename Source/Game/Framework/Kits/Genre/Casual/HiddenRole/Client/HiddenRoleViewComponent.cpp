@@ -4,7 +4,6 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Platform/Input/Devices/MicrophoneDevice.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
@@ -12,11 +11,10 @@
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Client/View/PrefabViewBatch.h"
 #include "Game/Framework/Client/View/RunHUDViewModel.h"
+#include "Game/Framework/Client/View/VoiceCapture.h"
 #include "Game/Framework/Client/View/VoicePlayback.h"
 #include "Game/Framework/Kits/Genre/Casual/HiddenRole/Component/HiddenRoleGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Casual/HiddenRole/Component/HiddenRoleNetSessionComponent.h"
-#include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
-#include "Game/Framework/Runtime/Base/Network/VoiceCodec.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
 namespace sw
@@ -30,13 +28,11 @@ namespace sw
     class HiddenRoleViewComponent : public GameModeViewComponent
     {
     private:
-        static constexpr float32 kPickThreshold  = 0.5f; ///< 축이 이보다 기울어야 한 자리 옮긴다
-        static constexpr float32 kSpeechLevel    = 0.1f; ///< 마이크 RMS 가 이보다 크면 말하는 것이다
-        static constexpr uint32  kHoldBlockCount = 4;    ///< 말이 끊긴 뒤에도 보내는 블록 수(200 ms, 말끝이 잘리지 않게)
-        static constexpr float32 kWallHeight     = 1.0f; ///< 벽 높이(m)
-        static constexpr float32 kMarkerSize     = 0.4f; ///< 임무 · 버튼 · 환풍구 표지 크기(m)
-        static constexpr float32 kBodyHeight     = 0.3f; ///< 시신은 눕힌 높이로 보인다(m)
-        static constexpr float32 kBodyWidth      = 0.6f; ///< 시신 폭(m)
+        static constexpr float32 kPickThreshold = 0.5f; ///< 축이 이보다 기울어야 한 자리 옮긴다
+        static constexpr float32 kWallHeight    = 1.0f; ///< 벽 높이(m)
+        static constexpr float32 kMarkerSize    = 0.4f; ///< 임무 · 버튼 · 환풍구 표지 크기(m)
+        static constexpr float32 kBodyHeight    = 0.3f; ///< 시신은 눕힌 높이로 보인다(m)
+        static constexpr float32 kBodyWidth     = 0.6f; ///< 시신 폭(m)
 
     public:
         REFLECT_BODY();
@@ -56,7 +52,6 @@ namespace sw
         void submitInput( const GameModeInput& input, HiddenRoleGameModeComponent& director );
         void showRound( GameObjectManager& manager, const HiddenRoleGameModeComponent& director );
         void updateMicrophone( HiddenRoleGameModeComponent& director );
-        void closeMicrophone();
         void updateHUD( const HiddenRoleGameModeComponent& director );
         /** @brief 지금 단계에서 고를 수 있는 자리 수입니다(대기: 희망 역할, 회의: 건너뛰기 + 다른 사람). */
         static int32 findSlotCount( const HiddenRoleGameModeComponent& director );
@@ -102,13 +97,9 @@ namespace sw
         PROPERTY( Transient )
         AxisStepEdge _pickEdge;
         PROPERTY( Transient )
-        MicrophoneDevice _microphone; ///< 장치 핸들 — 다시 켜면 새로 연다
+        VoiceCapture _voiceCapture; ///< 마이크 — 다시 켜면 새로 연다
         PROPERTY( Transient )
         VoicePlayback _voicePlayback;
-        PROPERTY( Transient )
-        vector<int16> _listMicrophoneSample; ///< 블록이 차기 전의 표본(닫으면 비운다)
-        PROPERTY( Transient )
-        uint32 _holdBlockLeft;
     };
 
     HiddenRoleViewComponent::HiddenRoleViewComponent( GameObject& owner )
@@ -117,10 +108,8 @@ namespace sw
         , _blockViews{}
         , _hudViewModel{}
         , _pickEdge{}
-        , _microphone{}
+        , _voiceCapture{}
         , _voicePlayback{}
-        , _listMicrophoneSample{}
-        , _holdBlockLeft{ 0 }
     {
     }
 
@@ -138,7 +127,7 @@ namespace sw
         _playerViews.destroyAll( manager );
         _blockViews.destroyAll( manager );
         _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
-        closeMicrophone();
+        _voiceCapture.close();
         _voicePlayback.release();
     }
 
@@ -184,43 +173,15 @@ namespace sw
             }
         }
         _voicePlayback.update();
-        if ( bTalking == false || ContentRulesComponent::canUseMicrophone( getOwner().getManager() ) == false )
+        vector<vector<uint8>> listPacket;
+        _voiceCapture.update( getOwner().getManager(), bTalking, listPacket );
+        for ( const vector<uint8>& packet : listPacket )
         {
-            closeMicrophone();
-            return;
-        }
-        if ( _microphone.open() == false )
-            return;
-        const bool bSpeech = _microphone.pollLevel( &_listMicrophoneSample ) >= kSpeechLevel;
-        size_t     start   = 0;
-        for ( ; _listMicrophoneSample.size() - start >= SeatSessionMessage::kVoiceBlockSamples; start += SeatSessionMessage::kVoiceBlockSamples )
-        {
-            if ( bSpeech )
-                _holdBlockLeft = kHoldBlockCount;
-            else if ( _holdBlockLeft == 0 )
-                continue;
-            else
-                --_holdBlockLeft;
             if ( pSession == nullptr )
-            {
                 director.speak();
-                continue;
-            }
-            vector<uint8> block( SeatSessionMessage::kVoiceBlockSamples );
-            for ( uint32 index = 0; index < SeatSessionMessage::kVoiceBlockSamples; ++index )
-            {
-                block[index] = VoiceCodec::encode( _listMicrophoneSample[start + index] );
-            }
-            pSession->submitVoice( block );
+            else
+                pSession->submitVoice( packet );
         }
-        _listMicrophoneSample.erase( _listMicrophoneSample.begin(), _listMicrophoneSample.begin() + static_cast<ptrdiff_t>( start ) );
-    }
-
-    void HiddenRoleViewComponent::closeMicrophone()
-    {
-        _microphone.close();
-        _listMicrophoneSample.clear();
-        _holdBlockLeft = 0;
     }
 
     void HiddenRoleViewComponent::submitInput( const GameModeInput& input, HiddenRoleGameModeComponent& director )

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  협동 수집 공포의 근접 음성 — 무전기 없이, 같은 우주선에 있는 동료(승무원 1, 봇)의 말은 들리고 두 곳 이상 떨어지면 들리지 않는다.
+  말은 마이크 대신 시험음(`seat.voicetone 1`, Opus 패킷 하나)으로 낸다. 자물쇠 따개를 사는 것은 봇이 시설 안으로 들어갈 길을 열기 위해서다.
+  감시 값: Seat.VoiceHeard(이 화면의 사람이 들은 패킷 수) · Scavenger.CrewSteps(승무원 0 → 1 걸음 수) · .HasRadio.
+  실행: App -scenario=dev/automation/testbed/coop_scavenger_voice_near.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.coop_scavenger_voice_near" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="coopscavenger"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Scavenger.Quota" equals="30" timeoutFrames="120"/>
+	<!-- 궤도 — 둘 다 우주선이다 -->
+	<Expect watch="Scavenger.CrewSteps" equals="0"/>
+	<Expect watch="Seat.VoiceHeard" equals="0"/>
+	<DevCommand line="seat.voicetone 1"/>
+	<WaitUntil watch="Seat.VoiceHeard" equals="1" timeoutFrames="10"/>
+	<Action name="CoopScavenger.Use"/>
+	<WaitUntil watch="Scavenger.CanUnlock" equals="1" timeoutFrames="10"/>
+	<Expect watch="Scavenger.HasRadio" equals="0"/>
+	<AdvanceSimulation frames="4"/>
+	<!-- 착륙 — 승무원 0 은 우주선에 남고 봇이 고철을 찾아 들어간다 -->
+	<Action name="CoopScavenger.Lever"/>
+	<WaitUntil watch="Scavenger.Phase" is="Landed" timeoutFrames="10"/>
+	<WaitUntil watch="Scavenger.CrewSteps" atLeast="2" timeoutFrames="300"/>
+	<DevCommand line="seat.voicetone 1"/>
+	<AdvanceSimulation frames="4"/>
+	<Expect watch="Seat.VoiceHeard" equals="1"/>
+	<Pass/>
+</Scenario>
