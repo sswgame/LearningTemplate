@@ -140,7 +140,7 @@ namespace sw
                             screenSize = _pViews->computeShadowScreenSize( center, radius, light._position, light._radius );
                             continue;
                         }
-                        const float32 offAxis = MathUtil::acos( float3::dot( toCaster, light._direction ) / distance );
+                        const float32 offAxis = MathUtil::acos( toCaster.dot( light._direction ) / distance );
                         if ( offAxis > light._coneHalfAngle + MathUtil::asin( radius / distance ) )
                             continue;
                         // 그림자는 빛 반대쪽으로 빛의 반지름까지 뻗고, 거리에 비례해 넓어진다

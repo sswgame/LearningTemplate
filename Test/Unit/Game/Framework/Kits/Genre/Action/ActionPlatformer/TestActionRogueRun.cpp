@@ -37,30 +37,30 @@ SW_TEST_CASE( ActionRogueRunTest, RunGoesThroughRoomsAndTurnsTheCurseIntoABoon )
 {
     sw::ActionPlatformerCatalog catalog;
     sw::RunUpgradeCatalog       upgrades;
-    SW_ASSERT_TRUE( catalog.loadFromDetachedText( kRogueXML, "ActionRogueRunTest" ) );
-    SW_ASSERT_TRUE( upgrades.loadFromDetachedText( kUpgradeXML, "ActionRogueRunTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRogueXML, "ActionRogueRunTest" ) );
+    SW_REQUIRE_TRUE( upgrades.loadFromDetachedText( kUpgradeXML, "ActionRogueRunTest" ) );
     const sw::ActionRogueDef& def = *catalog.findRogue( sw::hashed_string( "descent" ) );
 
     sw::ActionRogueRun run;
     run.initialize( def, upgrades, 1 );
     SW_EXPECT_TRUE( run.getPhase() == sw::ActionRoguePhase::Prepare );
-    SW_ASSERT_TRUE( run.choose( def, upgrades, sw::ActionRogueRun::kStartSlot ) );
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, sw::ActionRogueRun::kStartSlot ) );
     SW_EXPECT_TRUE( run.getPhase() == sw::ActionRoguePhase::Path );
     SW_EXPECT_FALSE( run.getComboID().empty() );
     SW_EXPECT_FALSE( run.getSpellID().empty() );
-    SW_ASSERT_TRUE( run.choose( def, upgrades, 0 ) );
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
     SW_EXPECT_EQUAL( sw::hashed_string( "Battle" ), run.getRoomKind() );
 
     run.clearRoom( def, upgrades );
     SW_EXPECT_EQUAL( 10, run.getGold() );
     SW_EXPECT_TRUE( run.getPhase() == sw::ActionRoguePhase::Boon );
-    SW_ASSERT_TRUE( run.choose( def, upgrades, 0 ) );
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
     SW_EXPECT_EQUAL( 1, run.getBuild().getCurseRooms( sw::hashed_string( "glass" ) ) );
     SW_EXPECT_EQUAL( 0, run.getBonus( upgrades, sw::hashed_string( "melee" ) ) );
     run.hurt( upgrades, 1 ); // 저주: 받는 피해 +1
     SW_EXPECT_EQUAL( 8, run.getHealth() );
 
-    SW_ASSERT_TRUE( run.choose( def, upgrades, 0 ) );
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
     SW_EXPECT_EQUAL( sw::hashed_string( "Boss" ), run.getRoomKind() );
     run.clearRoom( def, upgrades );
     SW_EXPECT_TRUE( run.getPhase() == sw::ActionRoguePhase::Won );
@@ -73,32 +73,32 @@ SW_TEST_CASE( ActionRogueRunTest, DeathKeepsGoldAndPermanentUpgrades )
 {
     sw::ActionPlatformerCatalog catalog;
     sw::RunUpgradeCatalog       upgrades;
-    SW_ASSERT_TRUE( catalog.loadFromDetachedText( kRogueXML, "ActionRogueRunTest" ) );
-    SW_ASSERT_TRUE( upgrades.loadFromDetachedText( kUpgradeXML, "ActionRogueRunTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRogueXML, "ActionRogueRunTest" ) );
+    SW_REQUIRE_TRUE( upgrades.loadFromDetachedText( kUpgradeXML, "ActionRogueRunTest" ) );
     const sw::ActionRogueDef& def = *catalog.findRogue( sw::hashed_string( "descent" ) );
 
     sw::ActionRogueRun run;
     run.initialize( def, upgrades, 1 );
     SW_EXPECT_FALSE( run.choose( def, upgrades, 1 ) ); // 금화가 없다
-    SW_ASSERT_TRUE( run.choose( def, upgrades, 0 ) );
-    SW_ASSERT_TRUE( run.choose( def, upgrades, 0 ) );
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
     run.clearRoom( def, upgrades );
-    SW_ASSERT_TRUE( run.choose( def, upgrades, 0 ) );
-    SW_ASSERT_TRUE( run.choose( def, upgrades, 0 ) );
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
     run.fail( upgrades );
     SW_EXPECT_TRUE( run.getPhase() == sw::ActionRoguePhase::Prepare );
     SW_EXPECT_EQUAL( 10, run.getGold() );
     SW_EXPECT_TRUE( run.getBuild()._listRank.empty() );
-    SW_ASSERT_TRUE( run.choose( def, upgrades, 1 ) );
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, 1 ) );
     SW_EXPECT_EQUAL( 0, run.getGold() );
 
     sw::Archive written;
     run.writeState( written );
     sw::Archive        source( written.getData(), written.getSize() );
     sw::ActionRogueRun restored;
-    SW_ASSERT_TRUE( restored.readState( source ) );
+    SW_REQUIRE_TRUE( restored.readState( source ) );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( restored.getPermanent()._listRank.size() ) );
-    SW_ASSERT_TRUE( restored.choose( def, upgrades, 0 ) );
+    SW_REQUIRE_TRUE( restored.choose( def, upgrades, 0 ) );
     SW_EXPECT_EQUAL( 12, restored.getHealth() );
     SW_EXPECT_EQUAL( 2, restored.getRunCount() );
 }
@@ -108,8 +108,8 @@ SW_TEST_CASE( ActionRogueRunTest, LoadoutVariesAndManaIsSpent )
 {
     sw::ActionPlatformerCatalog catalog;
     sw::RunUpgradeCatalog       upgrades;
-    SW_ASSERT_TRUE( catalog.loadFromDetachedText( kRogueXML, "ActionRogueRunTest" ) );
-    SW_ASSERT_TRUE( upgrades.loadFromDetachedText( kUpgradeXML, "ActionRogueRunTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRogueXML, "ActionRogueRunTest" ) );
+    SW_REQUIRE_TRUE( upgrades.loadFromDetachedText( kUpgradeXML, "ActionRogueRunTest" ) );
     const sw::ActionRogueDef& def = *catalog.findRogue( sw::hashed_string( "descent" ) );
 
     sw::ActionRogueRun run;
@@ -117,7 +117,7 @@ SW_TEST_CASE( ActionRogueRunTest, LoadoutVariesAndManaIsSpent )
     int32 slashCount = 0;
     for ( int32 index = 0; index < 16; ++index )
     {
-        SW_ASSERT_TRUE( run.choose( def, upgrades, 0 ) );
+        SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
         slashCount += run.getComboID() == sw::hashed_string( "slash" ) ? 1 : 0;
         run.fail( upgrades );
     }
@@ -133,12 +133,12 @@ SW_TEST_CASE( ActionRogueRunTest, LoadoutVariesAndManaIsSpent )
 SW_TEST_CASE( ActionRogueRunTest, SpellsPickTheirTargets )
 {
     sw::ActionPlatformerCatalog catalog;
-    SW_ASSERT_TRUE( catalog.loadFromDetachedText( kRogueXML, "ActionRogueRunTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRogueXML, "ActionRogueRunTest" ) );
     const sw::vector<sw::float2> listPosition{ sw::float2{ -1.0f, 0.0f }, sw::float2{ 6.0f, 0.0f }, sw::float2{ 3.0f, 0.0f }, sw::float2{ 2.0f, 4.0f } };
     sw::vector<int32>            listTarget;
 
     sw::ActionRogueRun::findSpellTargets( *catalog.findSpell( sw::hashed_string( "bolt" ) ), sw::float2{ 0.0f, 0.0f }, 1, 1.0f, listPosition, listTarget );
-    SW_ASSERT_TRUE( listTarget.size() == 1 );
+    SW_REQUIRE_TRUE( listTarget.size() == 1 );
     SW_EXPECT_EQUAL( 2, listTarget[0] );
 
     sw::ActionRogueRun::findSpellTargets( *catalog.findSpell( sw::hashed_string( "nova" ) ), sw::float2{ 0.0f, 0.0f }, 1, 1.0f, listPosition, listTarget );
@@ -152,9 +152,9 @@ SW_TEST_CASE( ActionRogueRunTest, CutscenePanelsAdvanceWithTime )
     sw::string                  text = kRogueXML;
     const size_t                end  = text.find( "</ActionPlatformer>" );
     text.insert( end, R"(<Cutscene id="intro"><Ink key="r" color="1,0,0,1"/><Panel text="a" time="1"><Row tiles="r."/></Panel><Panel text="b" time="2"/></Cutscene>)" );
-    SW_ASSERT_TRUE( catalog.loadFromDetachedText( text, "ActionRogueRunTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( text, "ActionRogueRunTest" ) );
     const sw::ActionCutsceneDef* pCutscene = catalog.findCutscene( sw::hashed_string( "intro" ) );
-    SW_ASSERT_TRUE( pCutscene != nullptr );
+    SW_REQUIRE_TRUE( pCutscene != nullptr );
 
     SW_EXPECT_EQUAL( 0, pCutscene->findPanelIndex( 0.5f ).value() );
     SW_EXPECT_EQUAL( 1, pCutscene->findPanelIndex( 2.5f ).value() );

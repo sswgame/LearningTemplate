@@ -46,7 +46,8 @@ namespace sw
         Duration _netSendInterval{ Duration::fromMilliseconds( 100 ) };
         PROPERTY( Transient )
         HubMatchNetSession _session; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
-        uint32             _sendTick;
+        PROPERTY( Transient )
+        uint32 _sendTick; ///< 보낸 스냅샷의 걸음 번호. 세션과 함께 `startGame` 이 다시 센다
     };
 } // namespace sw
 

@@ -49,7 +49,7 @@ namespace sw
 
         const size_t cellCount = static_cast<size_t>( _sizeX ) * static_cast<size_t>( _sizeZ ) * static_cast<size_t>( kVoxelChunkHeight );
         _listLevel.assign( cellCount, uint8{} );
-        vector<bool>  listOpaque( cellCount, false );
+        vector<uint8> listOpaque( cellCount, uint8{} );
         vector<int32> arrQueue[kMaxLevel + 1];
         for ( int32 localZ = 0; localZ < _sizeZ; ++localZ )
         {

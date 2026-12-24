@@ -27,14 +27,14 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr int32 kPlayer = 0;
-
         explicit LaneBattleGameModeComponent( GameObject& owner );
         ~LaneBattleGameModeComponent() override;
 
+        /** @brief 이 화면이 모는 챔피언 번호입니다. 혼자 하면 0 번입니다. */
+        virtual int32 getLocalPlayer() const { return 0; }
         /** @brief 플레이어의 명령입니다. 판이 거절하면 false 입니다. */
-        [[nodiscard]] bool submitPlayerCommand( LaneCommand command );
-        bool               isAcceptingInput() const override { return isStarted() && _match.getPhase() != LanePhase::Ended; }
+        [[nodiscard]] virtual bool submitPlayerCommand( LaneCommand command );
+        bool                       isAcceptingInput() const override { return isStarted() && _match.getPhase() != LanePhase::Ended; }
         /** @brief 열린 판입니다. */
         const LaneBattleMatch& getMatch() const { return _match; }
 
@@ -45,16 +45,35 @@ namespace sw
         FUNCTION( Watch = "LaneBattle.Units", Tooltip = "Living units on the field" )
         int32 countLivingUnits() const;
         FUNCTION( Watch = "LaneBattle.PlayerLevel", Tooltip = "Level of the player champion" )
-        int32 getPlayerLevel() const { return _match.getChampions().empty() ? 0 : _match.getChampions()[kPlayer]._level; }
+        int32 getPlayerLevel() const { return _match.getChampions().empty() ? 0 : _match.getChampions()[static_cast<size_t>( getLocalPlayer() )]._progress.getLevel(); }
         FUNCTION( Watch = "LaneBattle.PlayerItems", Tooltip = "Items the player champion holds" )
-        int32 getPlayerItemCount() const { return _match.getChampions().empty() ? 0 : _match.getChampions()[kPlayer]._items.getTotalCount(); }
+        int32 getPlayerItemCount() const { return _match.getChampions().empty() ? 0 : _match.getChampions()[static_cast<size_t>( getLocalPlayer() )]._items.getTotalCount(); }
         FUNCTION( Watch = "LaneBattle.Kills", Tooltip = "Champion kills of both teams" )
         int32 countKills() const;
+        FUNCTION( Watch = "LaneBattle.PlayerPick", Tooltip = "Catalog index of the champion on the player's draft seat, -1 before the pick" )
+        int32 findPlayerPickIndex() const;
+        FUNCTION( Watch = "LaneBattle.DraftPicked", Tooltip = "1 once every seat is picked (the swap time runs)" )
+        int32 getDraftPicked() const { return _match.getDraft().isPicked() ? 1 : 0; }
+        FUNCTION( Watch = "LaneBattle.DraftSwaps", Tooltip = "Seat swaps the match accepted from the local player" )
+        int32 countPlayerSwaps() const { return countPlayerCommands( LaneCommandKind::DraftSwap ); }
+        FUNCTION( Watch = "LaneBattle.PlayerCasts", Tooltip = "Casts the match accepted from the local player's commands" )
+        int32 countPlayerCasts() const { return countPlayerCommands( LaneCommandKind::Cast ); }
+        FUNCTION( Watch = "LaneBattle.LastCastX", Tooltip = "Board x of the local player's last accepted cast, -1 before the first" )
+        float32 findLastCastX() const;
 
     protected:
         [[nodiscard]] bool startGame() override;
         void               updateMatch( GameSeconds frameTime ) override;
         void               serializeGameState( StateIO& io ) override;
+        /** @brief 판을 @p frameTime 만큼 흘립니다. 결과 처리는 `updateMatch` 가 합니다. 넷 클라이언트는 서버가 알린 걸음까지만 흘립니다. */
+        virtual void advanceMatch( GameSeconds frameTime );
+        /** @brief 넷 디렉터가 서버 명령을 다시 넣는 판입니다. */
+        LaneBattleMatch& editMatch() { return _match; }
+
+    private:
+        int32 countPlayerCommands( LaneCommandKind kind ) const;
+        /** @brief 플레이어 챔피언을 봇이 모는지를 설정 · 자동 플레이에 맞춥니다. 판이 거절하면 false 입니다. */
+        [[nodiscard]] bool applyPlayerBot();
 
     private:
         PROPERTY( Required, Category = "Data", DisplayName = "Lane Battle Data", Tooltip = "Champions, abilities, items, units and map placement" )

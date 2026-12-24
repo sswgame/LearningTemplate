@@ -386,8 +386,8 @@ namespace sw
     {
         if ( listCircle.size() > kMaxShoreCircleCount )
         {
-            SW_LOG_ERROR( "[Water] '%#' 는 물가 원을 %# 개까지 그립니다(%# 개를 받음)", getOwnerName().c_str(), kMaxShoreCircleCount,
-                          static_cast<uint32>( listCircle.size() ) );
+            SW_LOG_ERROR_ID( "Water.ShoreCircleLimit", "'%#' 는 물가 원을 %# 개까지 그립니다(%# 개를 받음)", getOwnerName().c_str(), kMaxShoreCircleCount,
+                             static_cast<uint32>( listCircle.size() ) );
         }
         _shoreCircleCount = static_cast<uint32>( MathUtil::min( listCircle.size(), static_cast<size_t>( kMaxShoreCircleCount ) ) );
         for ( uint32 index = 0; index < kMaxShoreCircleCount; ++index )

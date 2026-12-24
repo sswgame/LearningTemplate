@@ -89,7 +89,7 @@ namespace sw
     };
 
     /** @brief 배 한 척의 판 상태입니다. */
-    struct SeaShip
+    struct SW_KIT_API SeaShip
     {
         static constexpr uint32 kSectionCount   = 6; ///< 선체 칸 = 폰툰: [선수 우, 선수 좌, 중앙 우, 중앙 좌, 선미 우, 선미 좌]
         static constexpr uint32 kBroadsideCount = 2; ///< [우현, 좌현]

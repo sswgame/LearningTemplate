@@ -424,7 +424,7 @@ namespace sw
     {
         const float32             step   = VelmoraHeroGameModeComponentInternal::kWalkSpeed * frameTime.count();
         GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
-        const bool                bLever = _bLeverOrdered == SW_TRUE && pState != nullptr && _leverFlag.empty() == false && pState->getFlags().hasFlag( _leverFlag ) == false;
+        const bool                bLever = _bLeverOrdered == SW_TRUE && pState != nullptr && _leverFlag.isValid() && pState->getFlags().hasFlag( _leverFlag ) == false;
         if ( bLever )
         {
             VelmoraHeroGameModeComponentInternal::walk( _companionPosition, _leverPosition, step );
@@ -433,7 +433,7 @@ namespace sw
             pState->getFlags().setFlag( _leverFlag );
             _bLeverOrdered = SW_FALSE;
             static const hashed_string kGold{ "gold" };
-            director.grantReward( kGold, _leverGold, _leverFlag );
+            director.grantReward( kGold, _leverGold, _leverFlag.getName() );
             speak( "puzzle_solved" );
             return;
         }

@@ -104,7 +104,8 @@ namespace sw
         PROPERTY( CustomState )
         unique_ptr<CustodyState> _pCustody; ///< 판을 열 때 카탈로그로 만든다
         PROPERTY( CustomState )
-        Wallet             _wallet;
+        Wallet _wallet;
+        PROPERTY( Transient )
         vector<LawWitness> _listWitness; ///< 프레임마다 쓰는 목격 후보 버퍼(저장하지 않는다)
     };
 } // namespace sw
