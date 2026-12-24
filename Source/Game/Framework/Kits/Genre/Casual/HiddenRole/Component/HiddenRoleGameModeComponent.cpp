@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Casual/HiddenRole/Component/HiddenRoleGameModeComponent.h"
 
+#include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/FormatDesc.h"
