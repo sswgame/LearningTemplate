@@ -6,6 +6,8 @@
 
 SW_TEST_FILE_BEGIN( TestFinisherRule )
 
+using namespace sw;
+
 SW_TEST_CASE( FinisherRuleTest, OnlyStaggeredOrWeakEnemiesInReach )
 {
     const FinisherRule rule{};

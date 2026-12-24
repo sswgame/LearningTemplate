@@ -2,12 +2,14 @@
 
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
+#include "Game/Framework/Client/View/RunHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Action/AreaSurvival/Component/AreaSurvivalGameModeComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -19,7 +21,7 @@ namespace sw
      * @class AreaSurvivalViewComponent
      * @brief 구역 생존의 클라이언트 몫 — 입력 맵 액션을 플레이어 명령으로 바꾸고, 씬의 표지 오브젝트를 생존자 · 야생 동물 자리에 놓습니다.
      * @details 공격은 가장 가까운 적 · 야생, 상호 작용은 손 닿는 상자(없으면 채집), 제작은 지금 만들 수 있는 첫 장비(만들면 장착), 사용은 첫 음식이다.
-     *          shortcut: 가방 · 제작 목록 · 지도 HUD 는 없다. 조작이 늘 때 HUD 뷰모델을 붙인다.
+     *          HUD 세 줄은 상태, 가방 · 지금 만들 수 있는 장비, 지역 지도(금지 `!`, 내 지역 `>`)다.
      */
     REFLECT( Category = "AreaSurvival", DisplayName = "Area Survival View", Tooltip = "Client side of an area survival match: sends input commands to the Area Survival Game Mode on the same object and places marker objects on the units" )
     class AreaSurvivalViewComponent : public GameModeViewComponent
@@ -32,9 +34,16 @@ namespace sw
         explicit AreaSurvivalViewComponent( GameObject& owner );
         ~AreaSurvivalViewComponent() override = default;
 
+        FUNCTION( Watch = "AreaSurvival.HUD", Tooltip = "1 once the HUD lines are written" )
+        int32 getHUDShown() const { return _hudViewModel != nullptr ? 1 : 0; }
+
+    protected:
+        void destroyViews( GameObjectManager& manager ) override;
+
     private:
         void updateView( GameObjectManager& manager, AreaSurvivalGameModeComponent& director );
         void submitInput( const GameModeInput& input, AreaSurvivalGameModeComponent& director ) const;
+        void updateHUD( const AreaSurvivalMatch& match );
 
     private:
         static constexpr float32 kHiddenHeight   = -10.0f; ///< 죽은 것의 표지를 두는 바닥 아래 높이
@@ -58,6 +67,9 @@ namespace sw
         vector<GameObjectHandle> _listSurvivorMarker{};
         PROPERTY( Category = "Scene", DisplayName = "Wild Markers", Tooltip = "Objects shown as the wild animals, in data order" )
         vector<GameObjectHandle> _listWildMarker{};
+
+        PROPERTY( Transient )
+        unique_ptr<RunHUDViewModel> _hudViewModel{}; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
     };
 
     AreaSurvivalViewComponent::AreaSurvivalViewComponent( GameObject& owner )
@@ -65,10 +77,55 @@ namespace sw
     {
     }
 
+    void AreaSurvivalViewComponent::destroyViews( GameObjectManager& /*manager*/ )
+    {
+        _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
+    }
+
+    void AreaSurvivalViewComponent::updateHUD( const AreaSurvivalMatch& match )
+    {
+        const AreaSurvivalCatalog&               catalog  = *match.getCatalog();
+        const Survivor&                          self     = match.getSurvivors()[AreaSurvivalGameModeComponent::kPlayer];
+        const vector<SurvivalAreaDef>&           listArea = catalog.getAreas().getAll();
+        StringBuilder<constant::buffer::kMax512> status;
+        StringBuilder<constant::buffer::kMax512> bag;
+        StringBuilder<constant::buffer::kMax512> map;
+        status.appendFormat( "HP %#/%#  Alive %#  Closed %#/%#", static_cast<int32>( self._health ), static_cast<int32>( self._maxHealth ), match.countLiving(),
+                             match.countRestricted(), static_cast<int32>( listArea.size() ) );
+        const int32 rank = match.getTeamRank( self._team );
+        if ( rank > 0 )
+            status.appendFormat( "  Rank %#", rank );
+        status.appendFormat( "  Weapon %#  Armor %#", self._weapon.empty() ? "-" : self._weapon.c_str(), self._armor.empty() ? "-" : self._armor.c_str() );
+
+        bag.append( "Bag:" );
+        for ( const ItemStack& item : self._bag.getItems() )
+        {
+            bag.appendFormat( " %#x%#", item._itemID.c_str(), item._count );
+        }
+        bag.append( "  Craft:" );
+        for ( const SurvivalGearDef& gear : catalog.getGears().getAll() )
+        {
+            ItemStackList crafted = self._bag;
+            if ( match.tryCraft( crafted, gear._id ) )
+                bag.appendFormat( " %#", gear._id.c_str() );
+        }
+
+        const int32 here = match.findArea( self._position );
+        map.append( "Map:" );
+        for ( int32 area = 0; area < static_cast<int32>( listArea.size() ); ++area )
+        {
+            map.appendFormat( " %#%#%#", area == here ? ">" : "", listArea[static_cast<size_t>( area )]._id.c_str(), match.isAreaRestricted( area ) ? "!" : "" );
+        }
+        ensureHUDViewModel( _hudViewModel ).setLines( status.toString(), bag.toString(), map.toString() );
+    }
+
     void AreaSurvivalViewComponent::updateView( GameObjectManager& manager, AreaSurvivalGameModeComponent& director )
     {
         dispatchInput( manager, director );
         const AreaSurvivalMatch& match = director.getMatch();
+        if ( match.getCatalog() == nullptr || match.getSurvivors().empty() )
+            return;
+        updateHUD( match );
         for ( size_t index = 0; index < match.getSurvivors().size() && index < _listSurvivorMarker.size(); ++index )
         {
             const Survivor& survivor = match.getSurvivors()[index];

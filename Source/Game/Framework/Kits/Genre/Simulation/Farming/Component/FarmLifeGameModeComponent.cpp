@@ -330,7 +330,7 @@ namespace sw
 
     int32 FarmLifeGameModeComponent::getProjectsDone() const
     {
-        if ( _pLife == false )
+        if ( _pLife == nullptr )
             return 0;
         int32 count = 0;
         for ( const FarmProjectDef& project : _pLife->getProjects() )

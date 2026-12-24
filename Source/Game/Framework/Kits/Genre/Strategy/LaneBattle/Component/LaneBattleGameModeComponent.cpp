@@ -29,7 +29,7 @@ namespace sw
 
     bool LaneBattleGameModeComponent::submitPlayerCommand( LaneCommand command )
     {
-        command._champion = kPlayer;
+        command._champion = getLocalPlayer();
         return isAcceptingInput() && _match.submit( command );
     }
 
@@ -53,6 +53,45 @@ namespace sw
         return count;
     }
 
+    int32 LaneBattleGameModeComponent::findPlayerPickIndex() const
+    {
+        const LaneBattleCatalog* const pCatalog = _match.getCatalog();
+        if ( pCatalog == nullptr || _match.getChampions().empty() )
+            return kNoLaneIndex;
+        const int32                    player  = getLocalPlayer();
+        const LaneChampion&            self    = _match.getChampions()[static_cast<size_t>( player )];
+        const hashed_string            pick    = _match.getDraft().findPick( self._team, self._team, player % pCatalog->getRules()._teamSize );
+        const vector<LaneChampionDef>& listDef = pCatalog->getChampions().getAll();
+        for ( int32 index = 0; index < static_cast<int32>( listDef.size() ); ++index )
+        {
+            if ( listDef[static_cast<size_t>( index )]._id == pick )
+                return index;
+        }
+        return kNoLaneIndex;
+    }
+
+    int32 LaneBattleGameModeComponent::countPlayerCommands( LaneCommandKind kind ) const
+    {
+        int32 count = 0;
+        for ( const LaneCommand& command : _match.getCommandLog() )
+        {
+            count += command._kind == kind && command._champion == getLocalPlayer() ? 1 : 0;
+        }
+        return count;
+    }
+
+    float32 LaneBattleGameModeComponent::findLastCastX() const
+    {
+        const vector<LaneCommand>& listCommand = _match.getCommandLog();
+        for ( size_t index = listCommand.size(); index > 0; --index )
+        {
+            const LaneCommand& command = listCommand[index - 1];
+            if ( command._kind == LaneCommandKind::Cast && command._champion == getLocalPlayer() )
+                return command._point._x;
+        }
+        return -1.0f;
+    }
+
     bool LaneBattleGameModeComponent::startGame()
     {
         if ( acquireRequired( _dataPath.path(), _pCatalog ) == false )
@@ -63,25 +102,43 @@ namespace sw
             return false;
         }
         _timer.reset();
-        LaneCommand bot;
-        bot._kind  = LaneCommandKind::SetBot;
-        bot._value = _bPlayerBot != 0 || isAutoPlayOn() ? 1 : 0;
-        return _match.submit( bot );
+        return applyPlayerBot();
     }
 
-    void LaneBattleGameModeComponent::updateMatch( GameSeconds frameTime )
+    bool LaneBattleGameModeComponent::applyPlayerBot()
     {
-        const int32     stepCount = _timer.consume( frameTime );
-        const LanePhase before    = _match.getPhase();
+        const bool bWanted = isAutoPlayOn( _bPlayerBot != 0 );
+        const bool bBot    = _match.getChampions()[static_cast<size_t>( getLocalPlayer() )]._bBot;
+        if ( bWanted == bBot )
+            return true;
+        LaneCommand command;
+        command._champion = getLocalPlayer();
+        command._kind     = LaneCommandKind::SetBot;
+        command._value    = bWanted ? 1 : 0;
+        return _match.submit( command );
+    }
+
+    void LaneBattleGameModeComponent::advanceMatch( GameSeconds frameTime )
+    {
+        // 자동 플레이는 판 도중에도 켜고 끈다. 꺼진 동안 밴픽 차례는 그 자리의 것이라 봇이 대신하지 않는다.
+        (void)applyPlayerBot(); // 끝난 판만 거절하고 그때는 이 함수가 오지 않는다
+        const int32 stepCount = _timer.consume( frameTime );
         for ( int32 step = 0; step < stepCount; ++step )
         {
             _match.step();
         }
+    }
+
+    void LaneBattleGameModeComponent::updateMatch( GameSeconds frameTime )
+    {
+        const LanePhase before = _match.getPhase();
+        advanceMatch( frameTime );
         if ( before == LanePhase::Draft && _match.getPhase() != LanePhase::Draft )
             SW_LOG_INFO_ID( "LaneBattle.DraftFinished", "[LaneBattle] the draft is over - %# bans", getBanCount() );
         if ( _match.getPhase() != LanePhase::Ended )
             return;
-        finishMatch( _match.getWinner() == 0 ? MatchResult::Win : MatchResult::Lose );
+        const int32 localTeam = _match.getChampions()[static_cast<size_t>( getLocalPlayer() )]._team;
+        finishMatch( _match.getWinner() == localTeam ? MatchResult::Win : MatchResult::Lose );
         SW_LOG_INFO_ID( "LaneBattle.Ended", "[LaneBattle] a nexus fell - winner team %#", _match.getWinner() );
     }
 

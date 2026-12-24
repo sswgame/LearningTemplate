@@ -3,6 +3,7 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
 
 #include "Core/File/FileUtil.h"
+#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
@@ -29,6 +30,7 @@
 #include "Game/Framework/Runtime/Instance/GameInstance.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
+#include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
@@ -424,10 +426,15 @@ SW_TEST_CASE( SkeletalDismembermentTest, ThreatLegBreakSeversUnlessGoreIsOff )
     pShown->getComponent<ThreatComponent>()->damage( manager, 0.0f, 10.0f );
     SW_EXPECT_EQUAL( 1u, pShown->getComponent<SkeletalDismembermentComponent>()->getSeveredCount() );
 
-    const bool bPrevious = gv_gore;
-    gv_gore              = false;
-    pHidden->getComponent<ThreatComponent>()->damage( manager, 0.0f, 10.0f );
-    gv_gore = bPrevious;
+    GlobalVariableManager* pVariables = game::findSubsystem<GlobalVariableManager>();
+    SW_REQUIRE_NOT_NULL( pVariables );
+    GlobalVariableInfo* pGore = pVariables->findVariable( "gv_gore" );
+    SW_REQUIRE_NOT_NULL( pGore );
+    {
+        const test::ScopedGlobalVariableValue gore{ *pGore, "false" };
+        SW_REQUIRE_TRUE( gore.isApplied() );
+        pHidden->getComponent<ThreatComponent>()->damage( manager, 0.0f, 10.0f );
+    }
     SW_EXPECT_TRUE( pHidden->getComponent<ThreatComponent>()->isCrawling() );
     SW_EXPECT_EQUAL( 0u, pHidden->getComponent<SkeletalDismembermentComponent>()->getSeveredCount() );
     manager.endPlay();

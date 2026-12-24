@@ -56,6 +56,8 @@ namespace sw
         , _bDragging{ SW_FALSE }
         , _bDragPointValid{ SW_FALSE }
         , _bAttackMovePending{ SW_FALSE }
+        , _bPatrolPending{ SW_FALSE }
+        , _bFormation{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -137,6 +139,8 @@ namespace sw
         inputMap.submitSpeedActions( director, _pauseAction, _fasterAction, _slowerAction );
         if ( inputMap.wasActionTriggered( _statusAction ) )
             director.getMatch().logStatus();
+        if ( inputMap.wasActionTriggered( _replayAction ) && director.startReplay() == false )
+            SW_LOG_INFO_ID( "RTSCommandInput.ReplayRefused", "[Skirmish] this match cannot be replayed (loaded from a save or played over the network)" );
         if ( director.isLocalPlayerHuman() && director.isMatchEnded() == false )
             updateHumanCommands( inputMap.getManager(), director, inputMap );
     }
@@ -216,7 +220,8 @@ namespace sw
         const InputMap& inputMap = pInput->getInputMap();
         bValid                   = inputMap.hasAllActions( { &_selectAction, &_orderAction, &_addToSelectionAction, &_groupModifierAction, &_attackMoveAction, &_holdAction,
                                                              &_stopAction, &_cancelTrainAction, &_jumpToSelectionAction, &_fasterAction, &_slowerAction, &_pauseAction, &_statusAction,
-                                                             &_playerPanAction, &_spectatorPanAction },
+                                                             &_playerPanAction, &_spectatorPanAction, &_patrolAction, &_stanceAction, &_formationAction,
+                                                             &_unloadAction, &_gateAction, &_tradeAction, &_replayAction },
                                                            kOwner ) &&
                  bValid;
         bValid = inputMap.hasAllActions( _listGroupAction, static_cast<size_t>( RTSSelection::kGroupCount ), kOwner ) && bValid;
@@ -248,7 +253,59 @@ namespace sw
             if ( inputMap.wasActionTriggered( _attackMoveAction ) )
             {
                 _bAttackMovePending = SW_TRUE;
+                _bPatrolPending     = SW_FALSE;
                 SW_LOG_INFO_ID( "RTSCommandInput.AttackMoveLeftClick", "[Skirmish] attack-move - left click a target point" );
+            }
+            if ( inputMap.wasActionTriggered( _patrolAction ) )
+            {
+                // 순찰도 같은 왼쪽 클릭 조준을 쓴다 — 취소 규칙을 함께 받는다.
+                _bAttackMovePending = SW_TRUE;
+                _bPatrolPending     = SW_TRUE;
+                SW_LOG_INFO_ID( "RTSCommandInput.PatrolLeftClick", "[Skirmish] patrol - left click the other end" );
+            }
+            if ( inputMap.wasActionTriggered( _stanceAction ) )
+            {
+                const RTSUnit* const pPrimary = world.findUnit( _selection.getPrimary() );
+                if ( pPrimary != nullptr )
+                {
+                    RTSCommand command;
+                    command._kind      = RTSCommandKind::Stance;
+                    command._listUnit  = _selection.getSelected();
+                    command._stance    = pPrimary->_stance == RTSStance::Passive ? RTSStance::Aggressive : static_cast<RTSStance>( static_cast<uint8>( pPrimary->_stance ) + 1 );
+                    const uint8 stance = static_cast<uint8>( command._stance );
+                    (void)director.submitCommand( std::move( command ) );
+                    SW_LOG_INFO_ID( "RTSCommandInput.Stance", "[Skirmish] stance %# (0 aggressive, 1 defensive, 2 passive)", stance );
+                }
+            }
+            if ( inputMap.wasActionTriggered( _formationAction ) )
+            {
+                _bFormation = _bFormation == SW_TRUE ? SW_FALSE : SW_TRUE;
+                SW_LOG_INFO_ID( "RTSCommandInput.Formation", "[Skirmish] formation %#", _bFormation == SW_TRUE ? "on" : "off" );
+            }
+            const bool bUnload = inputMap.wasActionTriggered( _unloadAction );
+            if ( bUnload || inputMap.wasActionTriggered( _gateAction ) )
+            {
+                RTSCommand command;
+                command._kind     = bUnload ? RTSCommandKind::Unload : RTSCommandKind::Gate;
+                command._listUnit = _selection.getSelected();
+                const int32 count = director.submitCommand( std::move( command ) );
+                if ( bUnload )
+                    SW_LOG_INFO_ID( "RTSCommandInput.Unload", "[Skirmish] unloaded %# units", count );
+                else
+                    SW_LOG_INFO_ID( "RTSCommandInput.Gate", "[Skirmish] toggled %# gates", count );
+            }
+            if ( inputMap.wasActionTriggered( _tradeAction ) )
+            {
+                RTSCommand command;
+                command._kind     = RTSCommandKind::Trade;
+                command._listUnit = _selection.getSelected();
+                if ( director.getWorld().tryFindTradeOffer( director.getLocalPlayer(), command._defID, command._boughtResource ) )
+                {
+                    const hashed_string sold   = command._defID;
+                    const hashed_string bought = command._boughtResource;
+                    const int32         count  = director.submitCommand( std::move( command ) );
+                    SW_LOG_INFO_ID( "RTSCommandInput.Trade", "[Skirmish] %# markets sold %# for %#", count, sold.c_str(), bought.c_str() );
+                }
             }
             const bool bHold = inputMap.wasActionTriggered( _holdAction );
             if ( bHold || inputMap.wasActionTriggered( _stopAction ) )
@@ -308,14 +365,24 @@ namespace sw
             {
                 // A 다음 선택(왼쪽 클릭)이면 선택한 병력을 그 위치로 공격 이동시킨다.
                 _bAttackMovePending = SW_FALSE;
-                RTSCommand command;
-                command._kind        = RTSCommandKind::GroupMove;
-                command._listUnit    = _selection.getSelected();
-                command._target      = point;
-                command._bAttackMove = SW_TRUE;
-                command._bQueue      = bShift ? SW_TRUE : SW_FALSE;
-                const int32 count    = director.submitCommand( std::move( command ) );
-                SW_LOG_INFO_ID( "RTSCommandInput.UnitsAttackMove", "[Skirmish] %# units attack-move to (%#, %#)", count, static_cast<int32>( point._x ), static_cast<int32>( point._z ) );
+                // 초무기 건물을 골랐으면 같은 조준이 발사다(레드얼렛의 초무기 커서).
+                const RTSUnit* const pAiming = world.findUnit( _selection.getPrimary() );
+                const bool           bLaunch = pAiming != nullptr && pAiming->_pDef->isSuperweapon();
+                RTSCommand           command;
+                const bool           bPatrol = _bPatrolPending == SW_TRUE;
+                command._kind                = bLaunch ? RTSCommandKind::Launch : ( bPatrol ? RTSCommandKind::Patrol : RTSCommandKind::GroupMove );
+                command._listUnit            = _selection.getSelected();
+                command._target              = point;
+                command._bAttackMove         = SW_TRUE;
+                command._bFormation          = _bFormation;
+                command._bQueue              = bShift ? SW_TRUE : SW_FALSE;
+                const int32 count            = director.submitCommand( std::move( command ) );
+                if ( bLaunch )
+                    SW_LOG_INFO_ID( "RTSCommandInput.Launch", "[Skirmish] launch at (%#, %#): %#", static_cast<int32>( point._x ), static_cast<int32>( point._z ), RTSCommandInputComponentInternal::describeSubmit( count ) );
+                else if ( bPatrol )
+                    SW_LOG_INFO_ID( "RTSCommandInput.UnitsPatrol", "[Skirmish] %# units patrol to (%#, %#)", count, static_cast<int32>( point._x ), static_cast<int32>( point._z ) );
+                else
+                    SW_LOG_INFO_ID( "RTSCommandInput.UnitsAttackMove", "[Skirmish] %# units attack-move to (%#, %#)", count, static_cast<int32>( point._x ), static_cast<int32>( point._z ) );
                 return;
             }
             _bDragging = SW_TRUE;
@@ -377,9 +444,10 @@ namespace sw
         groupMove._kind = RTSCommandKind::GroupMove;
         for ( RTSCommand* pCommand : { &rally, &smart, &groupMove } )
         {
-            pCommand->_target   = point;
-            pCommand->_targetID = targetID;
-            pCommand->_bQueue   = bQueue ? SW_TRUE : SW_FALSE;
+            pCommand->_target     = point;
+            pCommand->_bFormation = _bFormation;
+            pCommand->_targetID   = targetID;
+            pCommand->_bQueue     = bQueue ? SW_TRUE : SW_FALSE;
         }
         for ( const RTSUnitID unitID : _selection.getSelected() )
         {
@@ -469,7 +537,7 @@ namespace sw
     {
         // 카메라 디렉터가 이 프레임의 PostPhysics 틱 뒤에 낸 포즈로 포인터 아래 땅을 찾는다.
         const CameraDirectorComponent* const pRig = findCameraRig( manager );
-        if ( inputMap.findCursorPoint( pRig, outPoint ) == false ) // RTS 월드는 절대 자리다
+        if ( inputMap.tryFindCursorPoint( pRig, outPoint ) == false ) // RTS 월드는 절대 자리다
             return false;
         const NavGrid& grid = director.getWorld().getGrid();
         return 0.0f <= outPoint._x && outPoint._x < static_cast<float32>( grid.getWidth() ) && 0.0f <= outPoint._z && outPoint._z < static_cast<float32>( grid.getHeight() );
@@ -497,10 +565,20 @@ namespace sw
         // 이 화면의 사람에게 알릴 것만 다룬다. 나머지는 판이 로그로 남긴다.
         for ( const RTSEvent& event : director.getStepEvents() )
         {
-            if ( event._player != director.getLocalPlayer() )
-                continue;
             const RTSUnitDef* pDef  = director.findCatalog()->find( event._defID );
             const utf8*       pName = pDef != nullptr ? pDef->_name.c_str() : "?";
+            // 초무기는 전장의 모두에게 알린다(적의 것도).
+            const bool bSuperweaponEvent = event._kind == RTSEvent::Kind::SuperweaponReady || event._kind == RTSEvent::Kind::SuperweaponLaunched;
+            const bool bSuperweaponBuilt = event._kind == RTSEvent::Kind::ConstructionComplete && pDef != nullptr && pDef->isSuperweapon();
+            if ( bSuperweaponEvent || bSuperweaponBuilt )
+            {
+                const utf8* pState = event._kind == RTSEvent::Kind::SuperweaponReady ? "ready" : ( event._kind == RTSEvent::Kind::SuperweaponLaunched ? "launched" : "built" );
+                SW_LOG_INFO_ID( "RTSCommandInput.Superweapon", "[Skirmish] %# %# by player %# (charge %#s)", pName, pState, event._player.value_or( RTSSimulation::kNoOwner ),
+                                static_cast<int32>( pDef != nullptr ? pDef->_chargeTime.toSecondsFloat32() : 0.0f ) );
+                (void)GameSound::postEvent( _blockedSound ); // 경보. 소리가 없는 구성이면 내지 않는다
+            }
+            if ( event._player != director.getLocalPlayer() )
+                continue;
             switch ( event._kind )
             {
                 case RTSEvent::Kind::ConstructionComplete:
@@ -525,11 +603,31 @@ namespace sw
                     SW_LOG_INFO_ID( "RTSCommandInput.WeUnderAttack", "[Skirmish] we are under attack at (%#, %#)", static_cast<int32>( event._position._x ), static_cast<int32>( event._position._z ) );
                     break;
                 }
+                case RTSEvent::Kind::ResearchComplete:
+                {
+                    SW_LOG_INFO_ID( "RTSCommandInput.ResearchComplete", "[Skirmish] research %# complete (age %#)", pName, event._value );
+                    (void)GameSound::postEvent( _builtSound ); // 소리가 없는 구성이면 내지 않는다
+                    break;
+                }
                 case RTSEvent::Kind::Promoted:
                 {
                     SW_LOG_INFO_ID( "RTSCommandInput.Promoted", "[Skirmish] %# promoted to rank %#", pName, event._value );
                     break;
                 }
+                case RTSEvent::Kind::Captured:
+                {
+                    SW_LOG_INFO_ID( "RTSCommandInput.Captured", "[Skirmish] our %# was captured", pName );
+                    (void)GameSound::postEvent( _blockedSound );
+                    break;
+                }
+                case RTSEvent::Kind::Infiltrated:
+                {
+                    SW_LOG_INFO_ID( "RTSCommandInput.Infiltrated", "[Skirmish] a spy got into our %# (stole %# minerals)", pName, event._value );
+                    (void)GameSound::postEvent( _blockedSound );
+                    break;
+                }
+                case RTSEvent::Kind::SuperweaponReady:
+                case RTSEvent::Kind::SuperweaponLaunched:
                 case RTSEvent::Kind::UnitCreated:
                 case RTSEvent::Kind::UnitDied:
                 case RTSEvent::Kind::ResourceDepleted:
@@ -619,7 +717,7 @@ namespace sw
         RTSUnitID         otherUnit{};
         world.forEachUnit( [&]( const RTSUnit& unit )
         {
-            if ( RTSSelectionInternal::isInRect( unit, minCorner, maxCorner ) == false )
+            if ( unit.isContained() || RTSSelectionInternal::isInRect( unit, minCorner, maxCorner ) == false )
                 return;
             const bool bFirstVisibleOtherUnit = unit._owner != _player && otherUnit.isValid() == false && world.isVisibleTo( _player, unit );
             if ( unit._owner == _player && unit.isMobile() )
@@ -696,7 +794,7 @@ namespace sw
         addUnit( unitID );
         world.forEachUnit( [&]( const RTSUnit& unit )
         {
-            const bool bSameDefInRect = unit._owner == _player && unit._pDef->_id == defID && RTSSelectionInternal::isInRect( unit, minCorner, maxCorner );
+            const bool bSameDefInRect = unit._owner == _player && unit.isContained() == false && unit._pDef->_id == defID && RTSSelectionInternal::isInRect( unit, minCorner, maxCorner );
             if ( bSameDefInRect )
                 addUnit( unit._id );
         } );
@@ -735,7 +833,13 @@ namespace sw
     {
         const auto isDead = [&world]( RTSUnitID unitID )
         { return world.findUnit( unitID ) == nullptr; };
-        VectorUtil::removeIf( _listSelected, isDead );
+        // 탄 유닛은 선택에서 빠지고 부대에는 남는다(내리면 다시 부른다).
+        const auto isHidden = [&world]( RTSUnitID unitID )
+        {
+            const RTSUnit* pUnit = world.findUnit( unitID );
+            return pUnit == nullptr || pUnit->isContained();
+        };
+        VectorUtil::removeIf( _listSelected, isHidden );
         for ( vector<RTSUnitID>& listGroup : _arrGroup )
         {
             VectorUtil::removeIf( listGroup, isDead );

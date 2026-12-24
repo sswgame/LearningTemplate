@@ -262,7 +262,8 @@ namespace sw
         PROPERTY( Transient )
         vector<ReputationEvent> _listHonorEvent; ///< `reportEvents` 의 임시 목록(용량만 넘긴다)
         PROPERTY( Transient )
-        vector<LawWitness>   _listWitness;   ///< `updateLawSight` 가 프레임마다 다시 채우는 목격자 목록(용량을 다시 쓴다 — 상태가 아니다)
+        vector<LawWitness> _listWitness; ///< `updateLawSight` 가 프레임마다 다시 채우는 목격자 목록(용량을 다시 쓴다 — 상태가 아니다)
+        PROPERTY( Transient )
         optional<SocialVerb> _requestedVerb; ///< 이번 프레임에 누른 말 걸기(틱 뒤에 쓴다)
         PROPERTY( RuntimeState )
         float3 _lastKnownPosition{}; ///< 법이 마지막으로 확인한 자리(절대 자리)
@@ -271,8 +272,9 @@ namespace sw
         PROPERTY( Transient )
         float32 _frameSeconds{ 0.0f }; ///< 이번 프레임의 게임 시간(초, 틱 뒤의 보안관 걷기가 읽는다)
         PROPERTY( Transient )
-        uint8                  _bAutoMountRequested : 1; ///< 자동 플레이가 기수를 태우라고 한 번 청했다
-        uint8                  _bGoodsDirty         : 1; ///< 진열 메시를 다시 맞춰야 한다
-        [[maybe_unused]] uint8 _reserved            : 6;
+        uint8 _bAutoMountRequested : 1; ///< 자동 플레이가 기수를 태우라고 한 번 청했다
+        PROPERTY( Transient )
+        uint8                  _bGoodsDirty : 1; ///< 진열 메시를 다시 맞춰야 한다
+        [[maybe_unused]] uint8 _reserved    : 6;
     };
 } // namespace sw

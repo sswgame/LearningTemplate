@@ -35,6 +35,11 @@
 		<Tag name="Body" />
 		<Tag name="Shooter" />
 	</Tag>
+	<!-- 점령 거점 · 화물 호위 테스트베드의 두 편 -->
+	<Tag name="Objective">
+		<Tag name="TeamA" />
+		<Tag name="TeamB" />
+	</Tag>
 	<Tag name="Cooldown">
 		<Tag name="Skill">
 			<Tag name="Heal" />

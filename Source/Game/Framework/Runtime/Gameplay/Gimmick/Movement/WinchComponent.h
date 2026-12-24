@@ -7,6 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"
 
 #include "Foundation/Object/GameObjectHandle.h"

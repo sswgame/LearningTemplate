@@ -41,6 +41,7 @@ namespace sw
                 io.flag( kart._input._vehicle._bBoostPressed );
                 io.flag( kart._input._vehicle._bJumpPressed );
                 io.flag( kart._input._bUseItem );
+                io.flag( kart._input._bGuardItem );
                 if ( io.check( -1 <= driftSide && driftSide <= 1 ) == false )
                     return;
                 if ( io.isReading() )
@@ -58,17 +59,26 @@ namespace sw
                 io.value( kart._wrongWaySince );
                 io.value( kart._itemTakenStep );
                 io.value( kart._speedScale );
+                io.value( kart._draftTime );
+                io.value( kart._throttleTime );
+                io.value( kart._slipstreamCount );
+                io.value( kart._startBoostCount );
+                io.value( kart._coinScale );
+                io.value( kart._coinCount );
+                io.value( kart._lastCoin );
+                io.value( kart._guardCount );
                 io.value( kart._lap );
                 io.value( kart._nextCheckpoint );
                 io.value( kart._place );
                 io.value( kart._finishPlace );
+                io.value( kart._balloonCount );
                 io.value( kart._lastBoostPad );
                 io.flag( kart._bFinished );
                 io.flag( kart._bWrongWay );
                 io.flag( kart._bEliminated );
                 if ( io.isWriting() )
                     return;
-                io.check( 0 <= kart._place && kart._place <= racerCount && 0 <= kart._finishPlace && kart._finishPlace <= racerCount );
+                io.check( 0 <= kart._place && kart._place <= racerCount && 0 <= kart._finishPlace && kart._finishPlace <= racerCount && 0 <= kart._balloonCount );
                 // 체크포인트 수는 문 번호로 바로 쓰인다(`computeProgress`). 트랙 데이터가 바뀐 세이브면 문 밖을 읽는다.
                 io.check( 0 <= kart._nextCheckpoint && kart._nextCheckpoint <= pTrack->getCheckpointCount() && 0 <= kart._lap && kart._lap <= pTrack->getLapCount() + 1 );
                 // 비교는 NaN 에서 거짓이다. 기록이 NaN 이면 최고 기록이 줄줄이 깨진다.
@@ -173,6 +183,12 @@ namespace sw
             SW_LOG_ERROR_ID( "KartRace.AISettingsMissing", "KartRace: refused - the AI driving values are not all written" );
             return false;
         }
+        const bool bBattleIncomplete = settings._balloonCount > 0 && ( settings._battleTime <= Duration::zero() || settings._bItems == false );
+        if ( bBattleIncomplete )
+        {
+            SW_LOG_ERROR_ID( "KartRace.BattleUnplayable", "KartRace: refused - a battle needs a time limit and items" );
+            return false;
+        }
         _settings = settings;
         _pTrack   = &track;
         _items.reset();
@@ -270,6 +286,7 @@ namespace sw
             kart._previousPosition = position;
             kart._distance         = _pTrack->project( position )._distance;
             kart._lap              = 0;
+            kart._balloonCount     = _settings._balloonCount;
             kart._nextCheckpoint   = _pTrack->getCheckpointCount(); // 출발선 전에는 "체크포인트를 다 지난" 것으로 본다
             kart._ai.reset();
             kart._progress = computeProgress( kart );
@@ -319,10 +336,12 @@ namespace sw
         const float32     deltaTime = step.count();
         if ( _phase == MatchPhase::Warmup )
         {
+            updateThrottleTime( step );
             _countdown.update( step );
             if ( _countdown.isActive() == false )
             {
                 _phase = MatchPhase::InProgress;
+                applyStartBoost();
                 pushEvent( KartRaceEvent::Kind::RaceStarted, nullopt, nullopt, 0, 0.0f );
             }
             return;
@@ -340,16 +359,21 @@ namespace sw
             bool                        bUseItem = false;
             const KinematicVehicleInput input    = resolveInput( racer, bUseItem );
             const bool                  bRecord  = _pGhost != nullptr && racer == _ghostRacer && kart._bFinished == SW_FALSE;
-            if ( bRecord )
-                _pGhost->record( input, bUseItem );
             if ( bUseItem )
                 (void)useItem( racer );
             updateRubberBand( racer );
+            if ( bRecord )
+                _pGhost->record( input, bUseItem ); // 이 걸음에 앞서 건 아이템 부스트가 이 프레임에 적히도록 움직이기 직전에 기록한다
 
             kart._previousPosition = kart._motor.getPosition();
             kart._motor.update( input, step );
             if ( _pTrack->applyBoostPad( kart._motor, kart._lastBoostPad ) )
                 pushEvent( KartRaceEvent::Kind::BoostPad, racer, nullopt, kart._lastBoostPad, getRaceTime() );
+            if ( const optional<float32> coinScale = _pTrack->collectCoin( kart._motor.getPosition(), kart._lastCoin, kart._coinCount ) )
+            {
+                kart._coinScale = *coinScale;
+                kart.applySpeedScale();
+            }
             pushVehicleEvents( racer );
 
             kart._spinTime.update( step );
@@ -357,11 +381,68 @@ namespace sw
             updateProgress( racer );
         }
 
-        // 2) 상자, 아이템, 순위, 종료 순서로 처리한다.
+        // 2) 맞닿음, 상자, 아이템, 순위, 종료 순서로 처리한다.
+        updateSpinBoost();
+        updateSlipstream( step );
         updateItemBoxes( step );
         updateProjectiles( deltaTime );
         updatePlaces();
         resolveRaceEnd();
+    }
+
+    void KartRace::updateThrottleTime( StepSeconds step )
+    {
+        for ( KartRacer& kart : _listRacer )
+        {
+            const bool bHeld   = kart._bAI == SW_FALSE && kart._input._vehicle._throttle > 0.5f;
+            kart._throttleTime = bHeld ? kart._throttleTime + step.count() : 0.0f;
+        }
+    }
+
+    void KartRace::applyStartBoost()
+    {
+        const float32 window = _settings._startWindow.toSecondsFloat32();
+        for ( KartRacer& kart : _listRacer )
+        {
+            const bool bTimed = 0.0f < kart._throttleTime && kart._throttleTime <= window;
+            if ( bTimed == false )
+                continue;
+            boostKart( kart, _settings._startBoost );
+            ++kart._startBoostCount;
+        }
+    }
+
+    void KartRace::updateSlipstream( StepSeconds step )
+    {
+        constexpr float32 kLineCosine = 0.95f; // 진행 방향에서 약 18 도 안이 "같은 줄" 이다
+        const float32     reach       = _settings._slipstreamDistance;
+        if ( reach <= 0.0f )
+            return;
+        for ( KartRacer& kart : _listRacer )
+        {
+            const float3  position = kart._motor.getPosition();
+            const float32 moveX    = position._x - kart._previousPosition._x;
+            const float32 moveZ    = position._z - kart._previousPosition._z;
+            const float32 moveSq   = moveX * moveX + moveZ * moveZ;
+            bool          bDraft   = false;
+            for ( const KartRacer& other : _listRacer )
+            {
+                const float32 gapX   = other._motor.getPosition()._x - position._x;
+                const float32 gapZ   = other._motor.getPosition()._z - position._z;
+                const float32 gapSq  = gapX * gapX + gapZ * gapZ;
+                const float32 along  = gapX * moveX + gapZ * moveZ;
+                const bool    bNear  = &other != &kart && gapSq <= reach * reach;
+                const bool    bAhead = along > 0.0f && along * along >= kLineCosine * kLineCosine * gapSq * moveSq;
+                bDraft               = bDraft || ( bNear && bAhead );
+            }
+            const bool bRacing = kart._bFinished == SW_FALSE && kart._spinTime.isActive() == false;
+            kart._draftTime    = bDraft && bRacing ? kart._draftTime + step.count() : 0.0f;
+            if ( kart._draftTime <= 0.0f || kart._draftTime < _settings._slipstreamTime.toSecondsFloat32() )
+                continue;
+            kart._draftTime = 0.0f;
+            boostKart( kart, _settings._slipstreamBoost );
+            ++kart._slipstreamCount;
+        }
     }
 
     void KartRace::pushVehicleEvents( int32 racer )
@@ -407,7 +488,8 @@ namespace sw
     {
         KartRacer& kart = _listRacer[static_cast<size_t>( racer )];
         outUseItem      = false;
-        if ( kart._spinTime.isActive() )
+        const bool bOut = isBattle() && kart._bFinished == SW_TRUE; // 빠진 차는 선다
+        if ( bOut || kart._spinTime.isActive() )
         {
             kart._input = KartRacerInput{}; // 도는 동안의 눌림은 버린다
             return KinematicVehicleInput{};
@@ -565,7 +647,7 @@ namespace sw
         ++kart._lap;
         kart._nextCheckpoint = 0;
         kart._lapStartStep   = _raceStep;
-        if ( kart._lap > _pTrack->getLapCount() )
+        if ( kart._lap > _pTrack->getLapCount() && isBattle() == false ) // 배틀은 바퀴로 끝나지 않는다
         {
             finishRacer( racer );
             return;
@@ -577,7 +659,8 @@ namespace sw
     bool KartRace::setKnockoutPerCut( int32 countPerCut )
     {
         const bool bBeforeStart = _phase == MatchPhase::Waiting || _phase == MatchPhase::Warmup;
-        if ( bBeforeStart == false || countPerCut < 0 )
+        const bool bRefused     = countPerCut < 0 || isBattle(); // 배틀의 탈락은 풍선이 정한다
+        if ( bBeforeStart == false || bRefused )
             return false;
         _knockoutPerCut = countPerCut;
         return true;
@@ -615,12 +698,7 @@ namespace sw
             }
             if ( last.has_value() == false )
                 break;
-            KartRacer& kart   = _listRacer[static_cast<size_t>( *last )];
-            kart._bFinished   = SW_TRUE;
-            kart._bEliminated = SW_TRUE;
-            kart._finishPlace = racerCount - _eliminatedCount;
-            ++_eliminatedCount;
-            pushEvent( KartRaceEvent::Kind::Finished, *last, nullopt, kart._finishPlace, getRaceTime() );
+            eliminateRacer( *last );
         }
     }
 
@@ -639,6 +717,16 @@ namespace sw
         pushEvent( KartRaceEvent::Kind::Finished, racer, nullopt, kart._finishPlace, getRaceTime() );
     }
 
+    void KartRace::eliminateRacer( int32 racer )
+    {
+        KartRacer& kart   = _listRacer[static_cast<size_t>( racer )];
+        kart._bFinished   = SW_TRUE;
+        kart._bEliminated = SW_TRUE;
+        kart._finishPlace = static_cast<int32>( _listRacer.size() ) - _eliminatedCount;
+        ++_eliminatedCount;
+        pushEvent( KartRaceEvent::Kind::Finished, racer, nullopt, kart._finishPlace, getRaceTime() );
+    }
+
     float32 KartRace::computeProgress( const KartRacer& kart ) const
     {
         const float32 length          = _pTrack->getLength();
@@ -648,6 +736,37 @@ namespace sw
         const float32 upper = kart._nextCheckpoint >= checkpointCount ? length : _pTrack->getGate( kart._nextCheckpoint + 1 )._distance;
         const float32 along = MathUtil::clamp( kart._distance, lower, upper );
         return static_cast<float32>( kart._lap - 1 ) * length + along;
+    }
+
+    void KartRace::boostKart( KartRacer& kart, Duration duration )
+    {
+        kart._motor.startBoost( duration );
+        const bool bRecord = _pGhost != nullptr && &kart - _listRacer.data() == _ghostRacer && kart._bFinished == SW_FALSE;
+        if ( bRecord )
+            _pGhost->recordBoost( duration );
+    }
+
+    void KartRace::updateSpinBoost()
+    {
+        const float32 reach = _settings._kartRadius * 2.0f;
+        for ( size_t first = 0; first < _listRacer.size(); ++first )
+        {
+            for ( size_t second = first + 1; second < _listRacer.size(); ++second )
+            {
+                KartRacer& left  = _listRacer[first];
+                KartRacer& right = _listRacer[second];
+                if ( left._bFinished == SW_TRUE || right._bFinished == SW_TRUE )
+                    continue;
+                if ( float3::getDistance( left._motor.getPosition(), right._motor.getPosition() ) > reach )
+                    continue;
+                for ( KartRacer* const pKart : { &left, &right } )
+                {
+                    const KartSurfaceZoneDef* const pZone = _pTrack->findZoneAt( pKart->_motor.getPosition(), KartZoneKind::AntiGravity );
+                    if ( pZone != nullptr && pKart->_motor.isBoosting() == false )
+                        boostKart( *pKart, pZone->_spinBoost );
+                }
+            }
+        }
     }
 
     void KartRace::updateItemBoxes( StepSeconds step )
@@ -759,7 +878,7 @@ namespace sw
             }
             case KartItemKind::Booster:
             {
-                kart._motor.startBoost( pItem->_boostTime, -1 );
+                boostKart( kart, pItem->_boostTime );
                 break;
             }
             case KartItemKind::Shield:
@@ -858,6 +977,16 @@ namespace sw
         }
     }
 
+    bool KartRace::isGuarding( const KartRacer& kart ) const
+    {
+        const KartItemFragment* pItem    = findKartItem( kart._itemID );
+        const bool              bHolding = kart._bAI == SW_FALSE && kart._input._bGuardItem != SW_FALSE;
+        if ( pItem == nullptr || bHolding == false )
+            return false;
+        const bool bShell = pItem->_kind == KartItemKind::GreenShell || pItem->_kind == KartItemKind::RedShell;
+        return bShell || pItem->_kind == KartItemKind::Banana;
+    }
+
     bool KartRace::applyHit( int32 victim, int32 attacker, const hashed_string& itemID, const KartItemFragment& def )
     {
         if ( VectorUtil::isValidIndex( _listRacer, victim ) == false )
@@ -872,6 +1001,15 @@ namespace sw
             _eventBuffer.getLast()._itemID = itemID;
             return false;
         }
+        if ( isGuarding( kart ) && def._bIgnoresShield == SW_FALSE )
+        {
+            kart._itemID = hashed_string{};
+            kart._itemTakenStep.reset();
+            ++kart._guardCount;
+            pushEvent( KartRaceEvent::Kind::ShieldBlocked, victim, attacker, 0, getRaceTime() );
+            _eventBuffer.getLast()._itemID = itemID;
+            return false;
+        }
         // 감속은 충격으로 처리하므로 차의 드리프트가 보상 없이 끊긴다.
         const float3& velocity = kart._motor.getVelocity();
         const float32 cut      = 1.0f - MathUtil::saturate( def._hitSpeedScale );
@@ -879,6 +1017,8 @@ namespace sw
         kart._spinTime.extendTo( def._spinTime );
         pushEvent( KartRaceEvent::Kind::Hit, victim, attacker, static_cast<int32>( def._kind ), getRaceTime() );
         _eventBuffer.getLast()._itemID = itemID;
+        if ( isBattle() && --kart._balloonCount <= 0 )
+            eliminateRacer( victim );
         return true;
     }
 
@@ -898,6 +1038,8 @@ namespace sw
             // 탈락한 차는 달리는 차 뒤다(순위는 이미 꼴찌부터 정해졌다).
             if ( left._bEliminated != right._bEliminated )
                 return right._bEliminated == SW_TRUE;
+            if ( left._balloonCount != right._balloonCount )
+                return left._balloonCount > right._balloonCount; // 레이스는 모두 0 이다
             if ( left._finishPlace > 0 || right._finishPlace > 0 )
             {
                 if ( left._finishPlace > 0 && right._finishPlace > 0 )
@@ -960,14 +1102,19 @@ namespace sw
     {
         if ( _phase != MatchPhase::InProgress )
             return;
-        const bool bAllFinished = getFinishedCount() >= static_cast<int32>( _listRacer.size() );
-        const bool bTimedOut    = _firstFinishStep.has_value() && _raceStep.getElapsedSince( *_firstFinishStep, StepSeconds{ _settings._step } ).count() >= _settings._finishTimeout.toSecondsFloat32();
-        if ( bAllFinished == false && bTimedOut == false )
+        const int32 racerCount = static_cast<int32>( _listRacer.size() );
+        const bool  bBattle    = isBattle();
+        // 배틀은 혼자 남거나 시간이 다 되면 끝난다. 레이스는 모두 들어오거나 1등 뒤 시한이 지나면 끝난다.
+        const bool bDecided  = getFinishedCount() >= ( bBattle ? racerCount - 1 : racerCount );
+        const bool bTimedOut = bBattle ? getRaceTime() >= _settings._battleTime.toSecondsFloat32()
+                                       : _firstFinishStep.has_value() && _raceStep.getElapsedSince( *_firstFinishStep, StepSeconds{ _settings._step } ).count() >= _settings._finishTimeout.toSecondsFloat32();
+        if ( bDecided == false && bTimedOut == false )
             return;
-        // 남은 차는 지금 순위대로 확정한다(기록 없음).
-        for ( const int32 racer : _listPlaceOrder )
+        // 남은 차는 지금 순위대로 확정한다(기록 없음). 탈락한 차는 뒤 순위를 이미 받았다.
+        for ( size_t order = 0; order < _listPlaceOrder.size(); ++order )
         {
-            KartRacer& kart = _listRacer[static_cast<size_t>( racer )];
+            const int32 racer = _listPlaceOrder[order];
+            KartRacer&  kart  = _listRacer[static_cast<size_t>( racer )];
             if ( kart._finishPlace > 0 )
                 continue;
             kart._bFinished   = SW_TRUE;
@@ -1089,8 +1236,9 @@ namespace sw
     {
         struct KartGhostInternal
         {
-            static constexpr float32 kAxisScale  = 127.0f;
-            static constexpr int32   kButtonBits = 4;
+            static constexpr float32 kAxisScale    = 127.0f;
+            static constexpr int32   kButtonBits   = 4;
+            static constexpr int32   kMinBoostBits = 16; ///< 부스트 하나는 가변 길이 수 둘이라 적어도 2 바이트다
 
             static int8 encodeAxis( float32 value )
             {
@@ -1107,6 +1255,7 @@ namespace sw
 {
     KartGhost::KartGhost()
         : _listFrame{}
+        , _listBoost{}
         , _startPosition{}
         , _startYaw{ 0.0f }
         , _step{ constant::time::kDefaultFixedStepSeconds }
@@ -1170,6 +1319,7 @@ namespace sw
     void KartGhost::begin( const float3& startPosition, float32 startYaw, float32 step )
     {
         _listFrame.clear();
+        _listBoost.clear();
         _startPosition = startPosition;
         _startYaw      = startYaw;
         _step          = step > 0.0f ? step : constant::time::kDefaultFixedStepSeconds;
@@ -1179,6 +1329,11 @@ namespace sw
     void KartGhost::record( const KinematicVehicleInput& input, bool bUseItem )
     {
         _listFrame.push_back( encodeInput( input, bUseItem ) );
+    }
+
+    void KartGhost::recordBoost( Duration duration )
+    {
+        _listBoost.push_back( KartGhostBoost{ getFrameCount(), duration } );
     }
 
     bool KartGhost::serialize( vector<uint8>& outBuffer ) const
@@ -1194,6 +1349,12 @@ namespace sw
         for ( const KartGhostFrame& frame : _listFrame )
         {
             bFramesWritten = bFramesWritten && writeFrame( writer, frame );
+        }
+        writer.writeVarUint( static_cast<uint64>( _listBoost.size() ) );
+        for ( const KartGhostBoost& boost : _listBoost )
+        {
+            writer.writeVarUint( static_cast<uint64>( boost._frame ) );
+            writer.writeVarUint( static_cast<uint64>( boost._duration.toNanoseconds() ) );
         }
         outBuffer = writer.releaseBytes();
         return bFramesWritten;
@@ -1229,7 +1390,27 @@ namespace sw
                 return false;
             listFrame.push_back( frame );
         }
+        const uint64 boostCount = reader.readVarUint();
+        const bool   bBoostFits = reader.hasFailed() == false && boostCount <= static_cast<uint64>( reader.getBitsRemaining() / KartGhostInternal::kMinBoostBits );
+        if ( bBoostFits == false )
+            return false;
+        vector<KartGhostBoost> listBoost;
+        listBoost.reserve( static_cast<size_t>( boostCount ) );
+        uint64 previousFrame = 0;
+        for ( uint64 boostIndex = 0; boostIndex < boostCount; ++boostIndex )
+        {
+            const uint64 frame       = reader.readVarUint();
+            const uint64 nanoseconds = reader.readVarUint();
+            Duration     duration;
+            const bool   bOrdered = previousFrame <= frame && frame <= frameCount;
+            const bool   bValid   = reader.hasFailed() == false && bOrdered && Duration::fromKeyUnit( nanoseconds, 1, duration );
+            if ( bValid == false )
+                return false;
+            previousFrame = frame;
+            listBoost.push_back( KartGhostBoost{ static_cast<int32>( frame ), duration } );
+        }
         _listFrame.swap( listFrame );
+        _listBoost.swap( listBoost );
         _startPosition = startPosition;
         _startYaw      = startYaw;
         _step          = step;
@@ -1246,7 +1427,11 @@ namespace sw
         , _pGhost{ nullptr }
         , _pTrack{ nullptr }
         , _frameIndex{ 0 }
+        , _boostIndex{ 0 }
         , _lastBoostPad{ constant::invalid_index::kInt32 }
+        , _baseSettings{}
+        , _coinCount{ 0 }
+        , _lastCoin{ constant::invalid_index::kInt32 }
     {
     }
 
@@ -1255,7 +1440,11 @@ namespace sw
         _pGhost       = &ghost;
         _pTrack       = &track;
         _frameIndex   = 0;
+        _boostIndex   = 0;
         _lastBoostPad = constant::invalid_index::kInt32;
+        _baseSettings = settings;
+        _coinCount    = 0;
+        _lastCoin     = constant::invalid_index::kInt32;
         _motor.setSettings( settings );
         _motor.setGround( &track );
         _motor.reset( ghost.getStartPosition(), ghost.getStartYaw() );
@@ -1266,9 +1455,20 @@ namespace sw
     {
         if ( isFinished() )
             return false;
-        const KartGhostFrame& frame = _pGhost->getFrames()[static_cast<size_t>( _frameIndex )];
+        const KartGhostFrame&         frame     = _pGhost->getFrames()[static_cast<size_t>( _frameIndex )];
+        const vector<KartGhostBoost>& listBoost = _pGhost->getBoostList();
+        for ( ; _boostIndex < static_cast<int32>( listBoost.size() ) && listBoost[static_cast<size_t>( _boostIndex )]._frame <= _frameIndex; ++_boostIndex )
+        {
+            _motor.startBoost( listBoost[static_cast<size_t>( _boostIndex )]._duration );
+        }
         _motor.update( KartGhost::decodeInput( frame ), StepSeconds{ _pGhost->getStep() } );
         (void)_pTrack->applyBoostPad( _motor, _lastBoostPad ); // 걸었는지는 쓰지 않는다. 모터가 상태를 가지고 있다
+        if ( const optional<float32> coinScale = _pTrack->collectCoin( _motor.getPosition(), _lastCoin, _coinCount ) )
+        {
+            KinematicVehicleSettings settings = _baseSettings;
+            settings._maxSpeed *= *coinScale;
+            _motor.setSettings( settings );
+        }
         ++_frameIndex;
         return true;
     }

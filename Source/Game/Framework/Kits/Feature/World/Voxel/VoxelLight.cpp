@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelLight.h"
 
 #include "Core/Container/array.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
 
@@ -28,7 +29,7 @@ namespace sw
     {
     }
 
-    void VoxelLight::compute( const VoxelWorld& world, int32 minX, int32 minZ, int32 sizeX, int32 sizeZ )
+    void VoxelLight::compute( const VoxelWorld& world, int32 minX, int32 minZ, int32 sizeX, int32 sizeZ, uint8 skyLevel )
     {
         _originX = minX - kReach;
         _originZ = minZ - kReach;
@@ -48,7 +49,7 @@ namespace sw
 
         const size_t cellCount = static_cast<size_t>( _sizeX ) * static_cast<size_t>( _sizeZ ) * static_cast<size_t>( kVoxelChunkHeight );
         _listLevel.assign( cellCount, uint8{} );
-        vector<bool>  listOpaque( cellCount, false );
+        vector<uint8> listOpaque( cellCount, uint8{} );
         vector<int32> arrQueue[kMaxLevel + 1];
         for ( int32 localZ = 0; localZ < _sizeZ; ++localZ )
         {
@@ -67,7 +68,7 @@ namespace sw
                     const int32           index              = computeIndex( localX, y, localZ );
                     listOpaque[static_cast<size_t>( index )] = arrOpaque[block];
                     bOpenSky                                 = bOpenSky && arrOpaque[block] == false;
-                    const uint8 level                        = bOpenSky ? kMaxLevel : arrEmission[block];
+                    const uint8 level                        = MathUtil::max( bOpenSky ? skyLevel : uint8{}, arrEmission[block] );
                     if ( level == uint8{} )
                         continue;
                     _listLevel[static_cast<size_t>( index )] = level;

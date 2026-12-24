@@ -77,7 +77,7 @@ namespace
         {
             float3     point{};
             const bool bPlace = input.wasActionTriggered( hashed_string( "Place" ) );
-            if ( input.findCursorPoint( nullptr, point ) && bPlace )
+            if ( input.tryFindCursorPoint( nullptr, point ) && bPlace )
                 _pGameMode->_listScore.push_back( static_cast<int32>( MathUtil::floor( point._x ) ) * 1000 + static_cast<int32>( MathUtil::floor( point._z ) ) );
             _manager.update( GameSeconds{ 1.0f / 60.0f } );
         }

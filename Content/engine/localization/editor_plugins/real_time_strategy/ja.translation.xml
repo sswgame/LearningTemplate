@@ -1,0 +1,14 @@
+<TranslationTable culture="ja">
+	<entries>
+		<entry key="EdPluginRTSMap.NoMapHint"
+		       text="タイルマップのある対戦シーンを開くと配置を編集できます"
+		       sourceHash="47ad5c8920de66d0" />
+		<entry key="EdPluginRTSMap.Owner" text="プレイヤー" sourceHash="333dc56ddffd8ea0" />
+		<entry key="EdPluginRTSMap.Reload" text="再読み込み" sourceHash="d5b6130b4937488c" />
+		<entry key="EdPluginRTSMap.Tool" text="ツール" sourceHash="5a71f1fb3a12c6a7" />
+		<entry key="EdPluginRTSMap.ToolErase" text="消去" sourceHash="02014a4443a02bd5" />
+		<entry key="EdPluginRTSMap.ToolPlace" text="配置" sourceHash="13b3f5afa0862d1c" />
+		<entry key="EdPluginRTSMap.ToolStart" text="開始地点" sourceHash="c1fe2d0a3e99d939" />
+		<entry key="EdPluginRTSMap.Unit" text="ユニット" sourceHash="8f26e0f086cc2787" />
+	</entries>
+</TranslationTable>

@@ -7,7 +7,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Base/optional.h"
+#include "Core/Base/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/Time/TimeSeconds.h"
 
@@ -133,13 +133,16 @@ namespace sw
         hashed_string _enemyShipKind{};
 
         BoundAssetRef<SeaVoyageCatalog> _pCatalog;
-        SeaVoyageSim                    _sim; // shortcut: 판 상태는 저장하지 않는다(다시 열면 새 판), 항해를 저장해야 할 때 StateIO 로 싣는다
+        PROPERTY( Transient )
+        SeaVoyageSim _sim; // shortcut: 판 상태는 저장하지 않는다(다시 열면 새 판), 항해를 저장해야 할 때 StateIO 로 싣는다
         PROPERTY( Transient )
         float2 _walk{};
         PROPERTY( Transient )
-        float2    _helm{};
-        SeaOrders _orders{};
-        float32   _sailTrim{ 0.5f };
+        float2 _helm{};
+        PROPERTY( Transient )
+        SeaOrders _orders{}; ///< 입력이 건 요청. 다음 갱신이 쓰고 비운다
+        PROPERTY( RuntimeState )
+        float32 _sailTrim{ 0.5f };
         PROPERTY( Transient )
         uint8 _bReady : 1;
         PROPERTY( Transient )

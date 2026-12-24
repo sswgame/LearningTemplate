@@ -30,6 +30,10 @@ namespace sw
          * @details 꺼진 콜라이더는 겹침에 포함되지 않고, 꺼진 그래픽은 그려지지 않는다. 틱 중이면 틱 뒤로 미룬다.
          */
         static void setBodyActive( GameObject& object, bool bActive, const Component* pKeep );
+        /** @brief 캐릭터 · 강체 몸의 속도입니다. 둘 다 없으면 비어 있습니다. 밟기 · 차기 · 두들기기가 씁니다. */
+        [[nodiscard]] static optional<float3> findBodyVelocity( const GameObject& object );
+        /** @brief 몸을 @p velocity 로 쏩니다(캐릭터 `launch`, 강체 선속도). 몸이 없으면 아무것도 하지 않습니다. */
+        static void launchBody( GameObject& object, const float3& velocity );
         /** @brief 오브젝트의 `InteractableComponent` 를 켜고 끕니다. 다 쓴 채집 지점에 씁니다. 상호작용하는 쪽이 병렬 틱에서 읽으므로 틱 중이면 틱 뒤로 미룹니다. */
         static void setInteractableEnabled( GameObject& object, bool bEnabled );
         /**
