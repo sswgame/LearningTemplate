@@ -193,6 +193,8 @@ namespace sw
          *          요청 즉시 옮기면 등록 순서에 따라 같은 틱에 두 조종자가 같은 폰을 몰거나 아무도 몰지 않게 된다.
          */
         void queuePossess( const TComponentHandle<ControllerComponent>& controller, const TComponentHandle<PawnComponent>& pawn );
+        /** @brief 아직 처리하지 않은 요청 중 @p pawn 의 것과 @p controller 의 놓기를 버립니다. 새 빙의가 앞서 미룬 되돌려주기에 폰을 뺏기지 않게 합니다. */
+        void cancelQueuedPossess( const TComponentHandle<ControllerComponent>& controller, const TComponentHandle<PawnComponent>& pawn );
 
         /**
          * @brief 폰 없이 디렉터 명령으로 조작하는 판의 입력(`GameModeInput` 이 읽은 답) 한 틱을 디렉터 입력 트랙(`ControlIntentTrackKind::GameModeInput`) @p trackName 에 넣습니다. 기록 중이 아니면 할 일이 없습니다.

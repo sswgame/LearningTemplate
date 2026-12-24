@@ -509,6 +509,13 @@ namespace sw
         uint32 frameCursor       = 0;     ///< 지금까지 `<AdvanceSimulation>` 이 흘린 프레임 — 단계는 적은 순서대로 이 프레임에 돈다
         bool   bCursorFrameUsed  = false; ///< 지금 프레임에 이미 단계가 있다
         bool   bFrameEndAtCursor = false; ///< 지금 프레임에 틱 뒤 단계(판정 · 사진)가 이미 있다
+        /// 짧은 `<Tap>` 이 누른 슬롯과 떼는 프레임 — 같은 슬롯의 다음 입력은 그 뒤에 든다
+        struct TappedSlot
+        {
+            string_view _slot{};
+            uint32      _releaseFrame{ 0 };
+        };
+        vector<TappedSlot> listTappedSlot;
         for ( const XMLNode atNode : root.children() )
         {
             const string_view elementName = atNode.getName();
@@ -604,13 +611,27 @@ namespace sw
                 frameCursor       = *nextFrame;
                 bFrameEndAtCursor = false;
             }
+            // 떼기 전(또는 떼는 프레임)의 같은 슬롯 누름은 눌린 채로 합쳐져 새 누름이 되지 않는다 — 떼는 프레임 다음으로 넘긴다. 다른 슬롯은 한 프레임에 함께 든다(조합 키).
+            const string_view slotText = atNode.getAttributeText( "slot" );
+            for ( const TappedSlot& tapped : listTappedSlot )
+            {
+                if ( tapped._slot != slotText || tapped._releaseFrame < frameCursor )
+                    continue;
+                const expected<uint32> nextFrame = Internal::advanceCursor( tapped._releaseFrame, 1 );
+                if ( nextFrame.has_value() == false )
+                    return unexpected( nextFrame.error() );
+                frameCursor       = *nextFrame;
+                bCursorFrameUsed  = false;
+                bFrameEndAtCursor = false;
+            }
             expected<void> parsed = parseStepNode( atNode, frameCursor, orderInFile );
             if ( parsed.has_value() == false )
                 return parsed;
             bCursorFrameUsed  = true;
             bFrameEndAtCursor = bFrameEndAtCursor || ( pRegistration != nullptr && bWaitUntil == false && bRunsAtFrameStart == false );
             // `<Tap hold="N">`(누르는 길이를 받는 단계, `_bPressDuration`)은 누른 프레임부터 N 프레임 뒤에 뗀다 — 뒤 단계를 떼는 프레임으로 넘긴다. 안 넘기면 뒤 단계가
-            // 누르는 동안에 돌고, 같은 슬롯의 다음 `<Tap>` 은 아직 눌린 키를 다시 눌러 새 누름이 되지 않았다(일시정지 메뉴의 둘째 Esc 가 닫지 못함 — cutscene_trigger). hold 1 은 지금처럼 다음 프레임에 뗀다.
+            // 누르는 동안에 돌고, 같은 슬롯의 다음 `<Tap>` 은 아직 눌린 키를 다시 눌러 새 누름이 되지 않았다(일시정지 메뉴의 둘째 Esc 가 닫지 못함 — cutscene_trigger).
+            // hold 1 은 다른 단계를 밀지 않고, 같은 슬롯만 위에서 넘긴다(연달은 `<Tap slot="Key.B">` 아홉 번이 한 번으로 합쳐졌다).
             if ( pRegistration != nullptr && pRegistration->_bPressDuration )
             {
                 const string_view holdText  = atNode.getAttributeText( "hold" );
@@ -625,6 +646,13 @@ namespace sw
                     frameCursor       = *releasedFrame;
                     bCursorFrameUsed  = false;
                     bFrameEndAtCursor = false;
+                }
+                else
+                {
+                    const expected<uint32> releaseFrame = Internal::advanceCursor( frameCursor, 1 );
+                    if ( releaseFrame.has_value() == false )
+                        return unexpected( releaseFrame.error() );
+                    listTappedSlot.push_back( TappedSlot{ slotText, *releaseFrame } );
                 }
             }
             if ( bWaitUntil )

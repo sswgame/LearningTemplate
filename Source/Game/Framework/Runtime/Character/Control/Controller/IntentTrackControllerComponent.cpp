@@ -74,6 +74,11 @@ namespace sw
             _returnController = pawn.getController();
         _bReleaseWhenDone = bReturnWhenDone;
         setTrack( std::move( listIntent ) );
+        // 앞 트랙의 마지막 틱이 미뤄 둔 되돌려주기가 남아 있으면 새 트랙이 한 칸도 내기 전에 폰을 뺏는다(연달은 `<Intent>`).
+        const GameObjectManager* const pManager = findManager();
+        ControlSystem* const           pSystem  = pManager != nullptr ? ControlSystem::find( *pManager ) : nullptr;
+        if ( pSystem != nullptr )
+            pSystem->cancelQueuedPossess( TComponentHandle<ControllerComponent>{ this }, TComponentHandle<PawnComponent>{ &pawn } );
         if ( bAlreadyHeld == false )
             possess( pawn );
     }

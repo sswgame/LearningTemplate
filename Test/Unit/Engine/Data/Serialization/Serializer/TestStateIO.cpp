@@ -376,6 +376,59 @@ namespace
     }
 } // namespace
 
+namespace
+{
+    /** @brief 혼자면 아카이브 하나를 차지해 `end()` 를 부르고, 다른 상태의 칸으로도 실리는 상태입니다. */
+    struct StateIOTestClosedState
+    {
+        SW_DECLARE_STATE_IO();
+
+        int32 _value{ 0 };
+    };
+
+    struct StateIOTestPairState
+    {
+        SW_DECLARE_STATE_IO();
+
+        StateIOTestClosedState _first{};
+        StateIOTestClosedState _second{};
+    };
+
+    void StateIOTestClosedState::serializeState( sw::StateIO& io )
+    {
+        io.value( _value );
+        io.end();
+    }
+
+    void StateIOTestPairState::serializeState( sw::StateIO& io )
+    {
+        io.value( _first );
+        io.valueAtomic( _second );
+        io.end();
+    }
+} // namespace
+
+/**
+ * @brief [StateIOTest] 결함: 안쪽 상태의 `end()` 가 뒤 칸을 남은 바이트로 보아 거절했다(복셀 몹 뒤에 수레). 바깥의 `end()` 와 혼자 읽을 때는 그대로 거절한다
+ */
+SW_TEST_CASE( StateIOTest, NestedStateEndAcceptsTheOuterBytes )
+{
+    StateIOTestPairState state;
+    state._first._value  = 1;
+    state._second._value = 2;
+    sw::Archive written;
+    state.writeState( written );
+
+    sw::Archive          reading( written.getData(), written.getSize() );
+    StateIOTestPairState restored;
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_EXPECT_EQUAL( 2, restored._second._value );
+
+    sw::Archive            trailing( written.getData(), written.getSize() );
+    StateIOTestClosedState alone;
+    SW_EXPECT_FALSE( alone.readState( trailing ) );
+}
+
 /**
  * @brief [StateIOTest] 한 함수가 쓴 바이트가 손으로 놓은 칸 순서 · 폭과 같고, 다시 읽어 같은 상태가 된다
  */

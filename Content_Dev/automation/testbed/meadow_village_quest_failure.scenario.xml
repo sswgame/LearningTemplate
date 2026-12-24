@@ -35,7 +35,7 @@
 	<!-- 재도전 불가 · 실패 결과 -->
 	<WaitUntil watch="Quest.Status" target="meadow_picnic" is="Failed" timeoutFrames="2400"/>
 	<WaitUntil watch="Session.Flag" key="meadow.picnicMissed" equals="1" timeoutFrames="10"/>
-	<Expect watch="Reputation.Value" target="creature.sprout" equals="45"/> <!-- 부탁 50 - 놓친 소풍 5 -->
+	<Expect watch="Reputation.Value" target="creature.sprout" equals="33"/> <!-- 부탁 50(이틀째에 끝남) - 돌보지 않은 6 일 식음 12 - 놓친 소풍 5 -->
 	<WaitUntil watch="Quest.Status" target="meadow_apology" is="Active" timeoutFrames="30"/>
 	<Expect watch="Quest.Stage" target="meadow_apology" is="bring"/>
 	<AdvanceSimulation frames="30"/> <!-- 다시 받지 않는 것을 본다 -->

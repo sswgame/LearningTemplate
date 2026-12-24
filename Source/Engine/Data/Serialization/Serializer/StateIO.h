@@ -134,6 +134,7 @@ namespace sw
             : _pArchive( &archive )
             , _pSourceArchive( &archive )
             , _pUpgradedArchive{}
+            , _nestedDepth{ 0 }
             , _bReading{ static_cast<uint8>( archive.isReadMode() ? SW_TRUE : SW_FALSE ) }
         {
         }
@@ -154,13 +155,23 @@ namespace sw
         {
             static_assert( std::is_enum_v<T> == false, "열거는 enumValue 또는 valueAs 로 저장 폭을 적는다" );
             if constexpr ( HasSerializeState<T>::value )
+            {
+                ++_nestedDepth;
                 inoutValue.serializeState( *this );
+                --_nestedDepth;
+            }
             else if constexpr ( std::is_base_of_v<DeterministicRandom32, T> )
+            {
                 valueRandom( inoutValue ); // 파생 형식(`DeterministicRandom32`)은 템플릿이 겹지기 전에 기반으로 넘긴다
+            }
             else if ( isReading() )
+            {
                 *_pArchive >> inoutValue;
+            }
             else
+            {
                 *_pArchive << static_cast<const T&>( inoutValue );
+            }
         }
         /**
          * @brief 게임 오브젝트 id 입니다. 바이트는 `value` 와 같고, 읽을 때 아카이브의 표(`Archive::setObjectIDRemap`)로 지금 id 로 옮깁니다.
@@ -348,12 +359,15 @@ namespace sw
         template <typename T>
         void valueAtomic( T& inoutValue )
         {
-            if ( isReading() )
+            if ( isWriting() )
             {
-                (void)readAtomic( inoutValue, *_pArchive ); // 실패는 아카이브 오류에 남는다
+                value( inoutValue );
                 return;
             }
-            inoutValue.serializeState( *this );
+            T restored = inoutValue;
+            value( restored ); // 새 `StateIO` 를 열지 않는다 — 열면 이 형식의 `end()` 가 바깥의 남은 칸을 거절한다
+            if ( isOk() )
+                inoutValue = std::move( restored );
         }
 
         /**
@@ -472,8 +486,11 @@ namespace sw
                 fail();
             return slot.has_value();
         }
-        /** @brief 읽을 때 남은 바이트가 없어야 합니다. 상태 하나가 아카이브 하나를 차지하는 최상위 형식이 끝에 부릅니다. */
-        void end() { check( _pArchive->getRemainingBytes() == 0 ); }
+        /**
+         * @brief 읽을 때 남은 바이트가 없어야 합니다. 상태 하나가 아카이브 하나를 차지하는 형식이 끝에 부릅니다.
+         * @details 다른 상태의 칸(`value`)으로 읽히는 중이면 보지 않습니다. 남은 바이트는 바깥 형식의 뒤 칸이고 검사는 바깥의 `end()` 몫입니다.
+         */
+        void end() { check( _nestedDepth != 0 || _pArchive->getRemainingBytes() == 0 ); }
         /** @brief 지금 읽기 · 쓰기를 실패로 남깁니다. */
         void fail() { _pArchive->setError(); }
         /** @brief 읽은 이름 @p name 이 선언 표에 없다고 알리고(`StateIO.UndeclaredName`) 읽기를 거절합니다(`declaredName`). */
@@ -774,6 +791,7 @@ namespace sw
         Archive*            _pArchive;         ///< 지금 읽고 쓰는 아카이브 — 처음엔 받은 것, 판을 올리면 `_pUpgradedArchive`
         Archive*            _pSourceArchive;   ///< 받은 아카이브(빌림)
         unique_ptr<Archive> _pUpgradedArchive; ///< `header` 가 올린 바이트(올리지 않았으면 nullptr)
+        uint32              _nestedDepth;      ///< `value` 로 안쪽 상태를 읽고 쓰는 겹 수
         uint8               _bReading : 1;
     };
 } // namespace sw
