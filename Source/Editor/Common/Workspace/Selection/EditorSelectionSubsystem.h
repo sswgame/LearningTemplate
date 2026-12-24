@@ -187,12 +187,20 @@ namespace sw::editor
         GameObject* findObject( GameObjectHandle handle ) const;
 
     private:
+        /** @brief 지난 답을 낸 때입니다. 선택 차례와 오브젝트 구조 세대가 그대로면 답을 다시 씁니다. */
+        struct AnswerKey
+        {
+            uint64 _revision{ 0 };
+            uint64 _structureGeneration{ 0 }; ///< 0 이면 답이 없다(세대는 0 이 아니다)
+
+            /** @brief 지난 답이 유효하면 true 입니다. 아니면 지금을 적고 false 입니다. */
+            [[nodiscard]] bool matchOrStore( uint64 revision, GameObjectManager* pManager );
+        };
         /** @brief 거르기 하나의 지난 답입니다. */
         struct Candidates
         {
             StructureFilter          _hasParts{ nullptr };
-            uint64                   _revision{ 0 };
-            uint64                   _structureGeneration{ 0 }; ///< 0 이면 답이 없다
+            AnswerKey                _key{};
             vector<GameObjectHandle> _listHandle{};
         };
 
@@ -204,16 +212,14 @@ namespace sw::editor
         UniqueList<GameObjectHandle>     _selectedObject; ///< 선택한 순서(주 선택은 맨 앞). 포함 확인은 상수 시간이다(언리얼은 오브젝트 선택 플래그)
         UniqueList<string>               _selectedAsset;  ///< 고른 순서(주 선택은 맨 앞). 오브젝트 선택과 같은 모양
         Delegate<void()>                 _onSelectionChanged;
-        uint64                           _revision{ 0 };                    ///< `notifyChanged` 마다 오른다(`getRevision`)
-        Scene*                           _pPreviewScene{ nullptr };         ///< 묶인 미리보기 씬(빌림). nullptr 이면 메인 선택이다
-        CommandStack*                    _pPreviewStack{ nullptr };         ///< 묶인 창의 Undo 스택(빌림)
-        Subscription                     _previewRegistration;              ///< 미리보기 목록 등록(`editor::registerPreviewSelection`) — 풀리면 목록 · 대상 선택에서 빠진다
-        mutable uint64                   _parentedRevision{ 0 };            ///< `hasParentedSelectedObject` 답을 낸 선택 차례
-        mutable uint64                   _parentedStructureGeneration{ 0 }; ///< 그때의 오브젝트 구조 세대. 0 이면 답이 없다(세대는 0 이 아니다)
+        uint64                           _revision{ 0 };            ///< `notifyChanged` 마다 오른다(`getRevision`)
+        Scene*                           _pPreviewScene{ nullptr }; ///< 묶인 미리보기 씬(빌림). nullptr 이면 메인 선택이다
+        CommandStack*                    _pPreviewStack{ nullptr }; ///< 묶인 창의 Undo 스택(빌림)
+        Subscription                     _previewRegistration;      ///< 미리보기 목록 등록(`editor::registerPreviewSelection`) — 풀리면 목록 · 대상 선택에서 빠진다
+        mutable AnswerKey                _parentedKey;              ///< `_bHasParented` 를 낸 때
         mutable uint8                    _bHasParented{ SW_FALSE };
-        mutable uint64                   _topLevelRevision{ 0 };            ///< `_listTopLevel` 을 거른 선택 차례
-        mutable uint64                   _topLevelStructureGeneration{ 0 }; ///< 그때의 오브젝트 구조 세대. 0 이면 거른 것이 없다
-        mutable vector<GameObjectHandle> _listTopLevel;                     ///< `getTopLevelObjects` 의 지난 답
-        mutable vector<Candidates>       _listCandidates;                   ///< `findSelectedCandidate` 의 거르기마다 지난 답
+        mutable AnswerKey                _topLevelKey;    ///< `_listTopLevel` 을 거른 때
+        mutable vector<GameObjectHandle> _listTopLevel;   ///< `getTopLevelObjects` 의 지난 답
+        mutable vector<Candidates>       _listCandidates; ///< `findSelectedCandidate` 의 거르기마다 지난 답
     };
 } // namespace sw::editor

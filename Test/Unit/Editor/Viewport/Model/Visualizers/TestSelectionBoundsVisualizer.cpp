@@ -11,10 +11,9 @@
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Scene/Scene.h"
-#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Common/Workspace/EditorTestWorkspace.h"
 #include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
 
 SW_TEST_FILE_BEGIN( TestSelectionBoundsVisualizer )
@@ -24,34 +23,24 @@ SW_TEST_FILE_BEGIN( TestSelectionBoundsVisualizer )
  */
 SW_TEST_CASE( SelectionBoundsSweepTest, ReflectsMovesAtOnceAndHidingWithinOneRound )
 {
-    SW_REQUIRE_NOT_NULL( sw::editor::findEditorScope() );
-    sw::SceneSubsystem* pSceneManager = sw::editor::findSubsystem<sw::SceneSubsystem>();
-    SW_REQUIRE_NOT_NULL( pSceneManager );
-    sw::Scene* pScene = pSceneManager->createPreviewScene( "SelectionBoundsPreview" );
-    SW_REQUIRE_NOT_NULL( pScene );
-    sw::GameObjectManager&                         manager = *pScene->getObjectManager();
-    const sw::test::ScopedDeterministicRunPolicy   budgeted{ false }; // 나눠 도는 것을 본다
-
-    // 한 번 갱신이 보는 수보다 많아야 바퀴가 나뉜다. 메시 없는 MeshComponent 의 월드 상자는 단위 상자다
-    constexpr uint32            kCount = sw::editor::SelectionBoundsSweep::kObjectsPerUpdate + 100;
-    sw::vector<sw::GameObject*> listObject;
-    sw::MeshComponent*          pLastMesh = nullptr;
-    for ( uint32 index = 0; index < kCount; ++index )
+    sw::test::EditorTestWorkspace::runWithPreviewSelection( "SelectionBoundsPreview", []( sw::GameObjectManager& manager, sw::editor::EditorSelectionSubsystem& selection, sw::CommandStack& )
     {
-        sw::GameObject* pObject = manager.createGameObject( sw::hashed_string( "SweepObject" ) );
-        SW_REQUIRE_NOT_NULL( pObject );
-        pLastMesh = pObject->addComponent<sw::MeshComponent>();
-        SW_REQUIRE_NOT_NULL( pLastMesh );
-        pLastMesh->setLocalPosition( sw::float3{ static_cast<float32>( index ), 0.0f, 0.0f } );
-        listObject.push_back( pObject );
-    }
+        const sw::test::ScopedDeterministicRunPolicy   budgeted{ false }; // 나눠 도는 것을 본다
 
-    sw::CommandStack stack{
-        sw::UndoBufferLimit{ 128u, 1ull << 20 }
-    };
-    {
-        sw::editor::EditorSelectionSubsystem selection;
-        selection.linkPreviewScope( *pScene, stack );
+        // 한 번 갱신이 보는 수보다 많아야 바퀴가 나뉜다. 메시 없는 MeshComponent 의 월드 상자는 단위 상자다
+        constexpr uint32            kCount = sw::editor::SelectionBoundsSweep::kObjectsPerUpdate + 100;
+        sw::vector<sw::GameObject*> listObject;
+        sw::MeshComponent*          pLastMesh = nullptr;
+        for ( uint32 index = 0; index < kCount; ++index )
+        {
+            sw::GameObject* pObject = manager.createGameObject( sw::hashed_string( "SweepObject" ) );
+            SW_REQUIRE_NOT_NULL( pObject );
+            pLastMesh = pObject->addComponent<sw::MeshComponent>();
+            SW_REQUIRE_NOT_NULL( pLastMesh );
+            pLastMesh->setLocalPosition( sw::float3{ static_cast<float32>( index ), 0.0f, 0.0f } );
+            listObject.push_back( pObject );
+        }
+
         selection.selectObjects( listObject );
         manager.flushSceneTransforms();
 
@@ -89,8 +78,7 @@ SW_TEST_CASE( SelectionBoundsSweepTest, ReflectsMovesAtOnceAndHidingWithinOneRou
             sweep.update( selection, true );
             SW_EXPECT_EQUAL( 3000.5f, sweep.findRestBox()->_max._x );
         }
-    }
-    SW_EXPECT_TRUE( pSceneManager->destroyPreviewScene( pScene ) );
+    } );
 }
 
 /**
@@ -98,22 +86,13 @@ SW_TEST_CASE( SelectionBoundsSweepTest, ReflectsMovesAtOnceAndHidingWithinOneRou
  */
 SW_TEST_CASE( SelectionBoundsSweepTest, ResolvesHandlesInTheSelectionScene )
 {
-    sw::SceneSubsystem* pSceneManager = sw::editor::findSubsystem<sw::SceneSubsystem>();
-    SW_REQUIRE_NOT_NULL( pSceneManager );
-    sw::Scene* pScene = pSceneManager->createPreviewScene( "SelectionManagerPreview" );
-    SW_REQUIRE_NOT_NULL( pScene );
-    sw::GameObjectManager& manager = *pScene->getObjectManager();
-    sw::GameObject*        pKept   = manager.createGameObject( sw::hashed_string( "Kept" ) );
-    sw::GameObject*        pGone   = manager.createGameObject( sw::hashed_string( "Gone" ) );
-    SW_REQUIRE_NOT_NULL( pKept );
-    SW_REQUIRE_NOT_NULL( pGone );
-
-    sw::CommandStack stack{
-        sw::UndoBufferLimit{ 128u, 1ull << 20 }
-    };
+    sw::test::EditorTestWorkspace::runWithPreviewSelection( "SelectionManagerPreview", []( sw::GameObjectManager& manager, sw::editor::EditorSelectionSubsystem& selection, sw::CommandStack& )
     {
-        sw::editor::EditorSelectionSubsystem selection;
-        selection.linkPreviewScope( *pScene, stack );
+        sw::GameObject*        pKept   = manager.createGameObject( sw::hashed_string( "Kept" ) );
+        sw::GameObject*        pGone   = manager.createGameObject( sw::hashed_string( "Gone" ) );
+        SW_REQUIRE_NOT_NULL( pKept );
+        SW_REQUIRE_NOT_NULL( pGone );
+
         selection.selectObjects( sw::vector<sw::GameObject*>{ pKept, pGone } );
         SW_EXPECT_TRUE( selection.findObjectManager() == &manager );
 
@@ -126,8 +105,7 @@ SW_TEST_CASE( SelectionBoundsSweepTest, ResolvesHandlesInTheSelectionScene )
         SW_EXPECT_TRUE( selection.hasLiveSelectedObject() );
         selection.pruneInvalid();
         SW_EXPECT_EQUAL( size_t{ 1 }, selection.getSelectedObjectCount() );
-    }
-    SW_EXPECT_TRUE( pSceneManager->destroyPreviewScene( pScene ) );
+    } );
 }
 
 SW_TEST_FILE_END()
