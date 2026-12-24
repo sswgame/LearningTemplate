@@ -239,9 +239,11 @@ namespace sw
 
     float32 RigInstance::getTargetWeight( uint32 targetIndex ) const
     {
-        if ( targetIndex >= _listTargetDef.size() || _listTargetDef[targetIndex]._kind != RigTargetKind::Trace )
+        if ( targetIndex >= _listTargetDef.size() )
             return 1.0f;
-        return _listContact[targetIndex]._weight;
+        if ( _listTargetDef[targetIndex]._kind == RigTargetKind::Trace )
+            return _listContact[targetIndex]._weight;
+        return _listTargetValue[targetIndex]._weight;
     }
 
     void RigInstance::traceContacts( const RigPrepareContext& context )

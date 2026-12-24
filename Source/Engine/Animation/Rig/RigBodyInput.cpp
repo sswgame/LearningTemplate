@@ -12,6 +12,7 @@ namespace sw
         , _pendingImpulse{}
         , _frameImpulse{}
         , _footLift{ 0.0f }
+        , _rideFootLift{ 0.0f }
         , _motionScale{ 1.0f }
     {
     }

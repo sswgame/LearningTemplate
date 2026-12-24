@@ -36,6 +36,7 @@
 	<WaitUntil watch="Object.Z" target="Player" atLeast="5.4" timeoutFrames="90"/>
 	<Tap slot="Key.Space" hold="2"/>
 	<WaitUntil watch="Traversal.Mode" target="Player" is="WallClimb" timeoutFrames="30"/>
+	<Expect watch="Traversal.HandContact" target="Player" atLeast="0.5"/>
 	<WaitUntil watch="Object.Y" target="Player" atLeast="3.9" timeoutFrames="240"/>
 	<WaitUntil watch="Traversal.Mode" target="Player" is="None" timeoutFrames="90"/>
 	<Release slot="Key.W"/>
@@ -47,6 +48,7 @@
 	<WaitUntil watch="Traversal.Mode" target="Player" is="Swing" timeoutFrames="20"/>
 	<WaitUntil watch="Object.Z" target="Player" atLeast="5" timeoutFrames="180"/>
 	<Expect watch="Traversal.Speed" target="Player" atLeast="3"/>
+	<Expect watch="Traversal.HandContact" target="Player" atLeast="0.9"/>
 	<Release slot="Key.Q"/>
 	<WaitUntil watch="Traversal.Mode" target="Player" is="None" timeoutFrames="10"/>
 	<WaitUntil watch="Character.MovementMode" target="Player" is="Walking" timeoutFrames="240"/>
@@ -58,6 +60,8 @@
 	<Tap slot="Key.V" hold="2"/>
 	<WaitUntil watch="Traversal.Mode" target="Player" is="Ride" timeoutFrames="20"/>
 	<WaitUntil watch="Traversal.Speed" target="Player" atLeast="5" timeoutFrames="180"/>
+	<Expect watch="Traversal.FootLift" target="Player" atLeast="0.09"/> <!-- 보드 데크 높이 -->
+	<Expect watch="Traversal.HandContact" target="Player" atMost="0.1"/>
 	<Release slot="Key.W"/>
 	<Tap slot="Key.Space" hold="2"/>
 	<Press slot="Key.D"/>

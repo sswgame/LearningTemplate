@@ -106,6 +106,10 @@ namespace sw
         int32 getTraversalTrickCount() const { return _traversal._trickCount; }
         FUNCTION( Watch = "Traversal.Speed", Tooltip = "Speed of the active traversal mode in m/s (0 while walking)" )
         float32 getTraversalSpeed() const { return _traversal._mode == TraversalMode::None ? 0.0f : _traversal._velocity.getLength(); }
+        FUNCTION( Watch = "Traversal.HandContact", Tooltip = "Blend weight of the traversal hand IK target on this character's rig (0 without one)" )
+        float32 getTraversalHandContact() const;
+        FUNCTION( Watch = "Traversal.FootLift", Tooltip = "Foot lift in m the rig's foot placement uses (shoes plus ride gear, 0 without a rig)" )
+        float32 getTraversalFootLift() const;
         /** @brief 지금 수평 속도입니다(애니메이션 · 감시 값이 읽는다). */
         const float3& getHorizontalVelocity() const { return _velocity; }
         /** @brief 몸의 요입니다(라디안). */
@@ -161,6 +165,8 @@ namespace sw
         void applyFacingYaw( float32 facingYaw );
         /** @brief 버튼 이름의 번호를 폰 스키마에서 찾아 둡니다. */
         void resolveButtons();
+        /** @brief 이동 방식의 손 · 발 접점과 타는 장비의 발 높이를 같은 오브젝트의 리그에 넣습니다(표시 전용). */
+        void applyTraversalContacts( float32 deltaTime );
 
     private:
         PROPERTY( Category = "Movement", DisplayName = "Sprint Button", Tooltip = "Intent button that sprints while held (empty: no sprint)" )

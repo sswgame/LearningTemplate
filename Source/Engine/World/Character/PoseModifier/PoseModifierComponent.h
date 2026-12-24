@@ -126,6 +126,10 @@ namespace sw
         void linkRigidComponentUnit( const hashed_string& skeletalMeshName, SceneComponent* pFrame, shared_ptr<const SocketSet> sockets );
         /** @brief 리그의 `object` 이름에 오브젝트를 겁니다. 걸지 않은 이름은 같은 이름의 오브젝트를 찾습니다. */
         void linkObject( const hashed_string& objectName, GameObject* pObject );
+        /** @brief 리그의 점 대상(`point`) @p targetName 에 월드 점을 넣습니다. @p bActive 가 false 면 대상의 `blend_speed` 로 놓습니다. 그 대상이 없는 리그면 아무것도 하지 않습니다. */
+        void setTargetPoint( const hashed_string& targetName, const float3& worldPoint, bool bActive );
+        /** @brief 점 대상의 지금 섞임 비율(0..1)입니다. 없으면 0 입니다. */
+        float32 getTargetPointWeight( const hashed_string& targetName ) const;
         /**
          * @brief 해석된 외형의 소켓 테이블을 연결합니다(참조만 합니다). 소켓 대상의 이름(`MainHand.Grip`)을 이 테이블에서 먼저 찾고, 그 소켓의 유닛을 @p listUnitByIndex
          *        (테이블의 유닛 번호에서 유닛으로 가는 목록)에서 고릅니다. 표면 기준 소켓의 체형 보정은 따르지 않습니다(부모 본 + 소켓 로컬).
@@ -173,6 +177,10 @@ namespace sw
             TComponentHandle<SceneComponent>        _frame{};               ///< 컴포넌트를 대상으로 삼는다(`linkRigidComponentUnit`).
             optional<uint32>                        _skeletalMeshBone{};    ///< 대상 유닛의 본이다(없으면 유닛 원점).
             optional<uint32>                        _spaceBone{};           ///< `space` 에 지정한 내 유닛의 본이다.
+            float3                                  _point{};               ///< 점 대상의 월드 점이다(`setTargetPoint`).
+            float32                                 _pointWeight{ 0.0f };
+            uint8                                   _bHostPoint{ SW_FALSE };
+            uint8                                   _bPointActive{ SW_FALSE };
             uint8                                   _bBound{ SW_FALSE };
             uint8                                   _bLive{ SW_FALSE }; ///< 평가 중(워커)에 대상 유닛의 이번 프레임 포즈를 읽는다(의존을 건 대상)
 

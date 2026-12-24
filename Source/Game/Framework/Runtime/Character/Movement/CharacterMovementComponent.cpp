@@ -7,7 +7,9 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 
+#include "Engine/Animation/Rig/RigInstance.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/SceneLinkTransform.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -35,6 +37,11 @@ namespace sw
             static constexpr float32 kMinFacingSpeed = 0.05f;
             /** @brief 몸 요가 이보다 덜 바뀌면 트랜스폼을 쓰지 않습니다(라디안). */
             static constexpr float32 kMinYawChange = 1.0e-5f;
+            /** @brief 손 · 발 접점을 받는 리그의 점 대상 이름입니다(`knight_traversal.rig.xml`). */
+            inline static const hashed_string kHandTargetL{ "TraversalHandL" };
+            inline static const hashed_string kHandTargetR{ "TraversalHandR" };
+            inline static const hashed_string kFootTargetL{ "TraversalFootL" };
+            inline static const hashed_string kFootTargetR{ "TraversalFootR" };
 
             /** @brief @p current 를 @p target 으로 최대 @p maxDelta 만큼 옮긴 수평 속도입니다. */
             static float3 moveTowards( const float3& current, const float3& target, float32 maxDelta )
@@ -149,6 +156,7 @@ namespace sw
     void CharacterMovementComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
+        applyTraversalContacts( context.getDeltaTime().count() ); // 넷 걸음이 움직이는 몸(`_bNetDriven`)도 표시는 여기서 한다
         if ( _bNetDriven == SW_TRUE )
             return;
         GameObject&                   owner       = getOwner();
@@ -326,6 +334,41 @@ namespace sw
     string CharacterMovementComponent::describeTraversalMode() const
     {
         return string{ getEnumName( _traversal._mode ) };
+    }
+
+    void CharacterMovementComponent::applyTraversalContacts( float32 deltaTime )
+    {
+        using Internal                                  = CharacterPawnMovementComponentInternal;
+        PoseModifierComponent*              pModifier   = getOwner().getComponent<PoseModifierComponent>();
+        const CharacterControllerComponent* pController = getOwner().getComponent<CharacterControllerComponent>();
+        if ( pModifier == nullptr || pController == nullptr )
+            return;
+        // 상태는 지난 걸음의 것이다 — 벽 · 보드 접점은 몸을 따라가므로 이번 걸음만큼 앞당긴다.
+        float3 feet = pController->getMotionState()._position;
+        if ( _traversal._mode != TraversalMode::None )
+            feet += _traversal._velocity * deltaTime;
+        const TraversalContacts contacts = _traversalDef.computeContacts( _traversal, feet, _facingYaw );
+        pModifier->setTargetPoint( Internal::kHandTargetL, contacts._leftHand, contacts._bHands );
+        pModifier->setTargetPoint( Internal::kHandTargetR, contacts._rightHand, contacts._bHands );
+        pModifier->setTargetPoint( Internal::kFootTargetL, contacts._leftFoot, contacts._bFeet );
+        pModifier->setTargetPoint( Internal::kFootTargetR, contacts._rightFoot, contacts._bFeet );
+        if ( pModifier->isRigReady() )
+        {
+            const bool bRiding = _traversal._mode == TraversalMode::Ride || _traversal._mode == TraversalMode::Grind;
+            pModifier->getRigInstance().getBodyInput().setRideFootLift( bRiding ? _traversalDef._rideGear._footLift : 0.0f );
+        }
+    }
+
+    float32 CharacterMovementComponent::getTraversalHandContact() const
+    {
+        const PoseModifierComponent* pModifier = getOwner().getComponent<PoseModifierComponent>();
+        return pModifier != nullptr ? pModifier->getTargetPointWeight( CharacterPawnMovementComponentInternal::kHandTargetL ) : 0.0f;
+    }
+
+    float32 CharacterMovementComponent::getTraversalFootLift() const
+    {
+        const PoseModifierComponent* pModifier = getOwner().getComponent<PoseModifierComponent>();
+        return pModifier != nullptr && pModifier->isRigReady() ? pModifier->getRigInstance().getBodyInput().getFootLift() : 0.0f;
     }
 
     void CharacterMovementComponent::onWorldOriginShifted( const float3& delta )

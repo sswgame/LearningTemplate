@@ -89,6 +89,8 @@ namespace sw
 
         PROPERTY( Name = "name" )
         hashed_string _name{};
+        PROPERTY( Name = "footLift", Min = 0.0, Units = m )
+        float32 _footLift{ 0.1f }; ///< 발바닥이 땅에서 뜨는 높이(데크 · 바퀴 · 날) — 타는 동안 발 디딤 IK 가 쓴다
         PROPERTY( Name = "friction", Min = 0.0 )
         float32 _friction{ 1.0f }; ///< 구르며 줄어드는 가속(m/s²)
         PROPERTY( Name = "slope", Min = 0.0 )

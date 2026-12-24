@@ -57,8 +57,10 @@ namespace sw
         RigBodyInput();
 
         /** @brief 발 들림(m)입니다. 굽 높이만큼 발바닥이 땅 위에 있다 — 발 디딤 IK 가 발 목표를 땅 + 이 값에 둔다. */
-        void    setFootLift( float32 meters ) { _footLift = meters; }
-        float32 getFootLift() const { return _footLift; }
+        void setFootLift( float32 meters ) { _footLift = meters; }
+        /** @brief 타는 장비(보드 데크 · 인라인 바퀴)의 높이(m)입니다. 신발 굽(`setFootLift`)과 쓰는 곳이 달라 따로 받아 더합니다. */
+        void    setRideFootLift( float32 meters ) { _rideFootLift = meters; }
+        float32 getFootLift() const { return _footLift + _rideFootLift; }
 
         /** @brief 동작 배율(0..`kMaxMotionScale`)입니다. 상태 태그(달리기 · 공격)가 정한다. 범위 밖은 자른다. */
         void    setMotionScale( float32 scale );
@@ -82,6 +84,7 @@ namespace sw
         float3                       _pendingImpulse;
         float3                       _frameImpulse;
         float32                      _footLift;
+        float32                      _rideFootLift;
         float32                      _motionScale;
     };
 } // namespace sw
