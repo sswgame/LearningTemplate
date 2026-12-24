@@ -1561,8 +1561,8 @@
 					               _attachOwner="None"
 					               _attachOwnerID="0"
 					               _attachComponent="None"
-					               _meshID="Cube"
-					               _materialPath="guid:9468d91b8166e08eac164caf547c6d95"
+					               _meshID="guid:d0ced433faf8150365a92fab04aba1a9"
+					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
@@ -1582,8 +1582,8 @@
 					               _attachOwner="None"
 					               _attachOwnerID="0"
 					               _attachComponent="None"
-					               _meshID="Cube"
-					               _materialPath="guid:9468d91b8166e08eac164caf547c6d95"
+					               _meshID="guid:31264f595389286011d459ca846c2af8"
+					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />

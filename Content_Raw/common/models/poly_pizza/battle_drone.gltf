@@ -1,0 +1,114 @@
+{
+ "asset": {
+  "version": "2.0"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "battle_drone"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "battle_drone",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "vertex_color",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.8
+   }
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "battle_drone.bin",
+   "byteLength": 200760
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 48744
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 48744,
+   "byteLength": 48744
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 97488,
+   "byteLength": 48744
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 146232,
+   "byteLength": 54528
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 4062,
+   "type": "VEC3",
+   "min": [
+    -0.3120855465415584,
+    -0.5,
+    -0.16324324728973702
+   ],
+   "max": [
+    0.3120855465415584,
+    0.5,
+    0.16324324728973702
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 4062,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 4062,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5125,
+   "count": 13632,
+   "type": "SCALAR"
+  }
+ ]
+}

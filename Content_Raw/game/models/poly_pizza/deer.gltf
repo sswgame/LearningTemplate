@@ -1,0 +1,114 @@
+{
+ "asset": {
+  "version": "2.0"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "deer"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "deer",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "vertex_color",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.8
+   }
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "deer.bin",
+   "byteLength": 179088
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 51312
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 51312,
+   "byteLength": 51312
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 102624,
+   "byteLength": 51312
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 153936,
+   "byteLength": 25152
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 4276,
+   "type": "VEC3",
+   "min": [
+    -0.1658941699416311,
+    -0.5,
+    -0.5
+   ],
+   "max": [
+    0.1658941699416311,
+    -0.06801067008803618,
+    0.5
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 4276,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 4276,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5125,
+   "count": 6288,
+   "type": "SCALAR"
+  }
+ ]
+}

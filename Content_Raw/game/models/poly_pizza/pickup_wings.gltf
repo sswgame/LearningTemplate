@@ -1,0 +1,114 @@
+{
+ "asset": {
+  "version": "2.0"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "pickup_wings"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "pickup_wings",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "vertex_color",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.8
+   }
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "pickup_wings.bin",
+   "byteLength": 10428
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 2364
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 2364,
+   "byteLength": 2364
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 4728,
+   "byteLength": 2364
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 7092,
+   "byteLength": 3336
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 197,
+   "type": "VEC3",
+   "min": [
+    -0.5,
+    -0.5,
+    -0.30589507552624967
+   ],
+   "max": [
+    0.5,
+    -0.24317175277131048,
+    0.30589507552624967
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 197,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 197,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5125,
+   "count": 834,
+   "type": "SCALAR"
+  }
+ ]
+}

@@ -24,6 +24,11 @@
       "importMaterials": false
     },
     {
+      "name": "PolyPizza_VertexColorProps",
+      "filter": { "includePatterns": ["raw/common/models/poly_pizza/**", "raw/game/models/poly_pizza/**"] },
+      "importMaterials": false
+    },
+    {
       "name": "KayKit_Characters",
       "filter": { "includePatterns": ["raw/common/models/kaykit/**"] },
       "importMaterials": false,

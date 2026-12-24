@@ -1,0 +1,114 @@
+{
+ "asset": {
+  "version": "2.0"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "cloud_spiny"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "cloud_spiny",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "vertex_color",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.8
+   }
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "cloud_spiny.bin",
+   "byteLength": 40560
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 9504
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 9504,
+   "byteLength": 9504
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 19008,
+   "byteLength": 9504
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 28512,
+   "byteLength": 12048
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 792,
+   "type": "VEC3",
+   "min": [
+    -0.3301229645989041,
+    -0.5,
+    -0.3301229976542144
+   ],
+   "max": [
+    0.3301229645989041,
+    0.5,
+    0.3301229976542144
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 792,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 792,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5125,
+   "count": 3012,
+   "type": "SCALAR"
+  }
+ ]
+}

@@ -94,3 +94,14 @@
 - Kenney Space Kit 원본 glb(`raw/common/models/kenney/space_kit/` — 유닛 · 건물 16 개)는 내려받은 그대로다(UniGLTF 출력이라 씬 루트로 자식 노드를 적어 glTF 2.0 을 어기지만, 임포터가 맨 위 조상으로 바꿔 읽고 경고한다). 모델 노드마다 키트 배치용 오프셋 (2, 0, 1.5) 이 들어 있어, 임포트 규칙
   (`Config/Editor/ModelImportConfig.json` 의 `StarSkirmish_KitLayoutOffset`, `translation: [-2, 0, -1.5]`)이 그것을 지워 모델 원점(바닥 가운데)이 엔진 원점에 온다. 경계 상자 중심(`recenter: xz`)은 발전기 · 결정 · 포탑처럼
   모양이 치우친 모델을 최대 6 cm 옮기므로 쓰지 않는다. 텍스처가 없고 색은 키트 머티리얼 색을 정점 색으로 굽는다(게임은 주인 색을 곱한다).
+
+## poly.pizza CC0 모델(2026-12-24 받음)
+
+`raw/common/models/poly_pizza/` 다. poly.pizza 모델 페이지가 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 으로 표시한 것만 받았다(GLB 주소는 `https://static.poly.pizza/<id>.glb`). 변환: 노드 · 스킨(Idle 0 초 자세)을 정점에 굽고 머티리얼 색 · 텍스처를 정점 색으로 옮겨 내장 도형의 단위 상자에 맞췄다. KayKit · 저장소 모델도 같은 변환을 거쳤다.
+
+| 파일 | 원본 — 만든 이 | 페이지 | 원본 GLB SHA-256 |
+| --- | --- | --- | --- |
+| `artillery_shell.gltf` | Bomb — Quaternius | <https://poly.pizza/m/qGUAks6IHQ> | `7f72112a995cde6d68c6ae891ba9f4ec292ca0a1c38599c73d851a66e66ddf90` |
+| `battle_drone.gltf` | Robot Enemy Flying — Quaternius | <https://poly.pizza/m/lF3jeRJwiH> | `7e3a27532b43807b375e3d3ad9cbe1f7e20d8bb723f2dcc2a3c9efb38da73a5b` |
+| `lever.gltf` | Lever — Quaternius | <https://poly.pizza/m/KfauRUSZer> | `97e5345e623f3827d4d9962a1924bf98b65e8f9dbafddf2ae28f47a772491936` |
+| `spring.gltf` | Spring — Quaternius | <https://poly.pizza/m/vKySckBbyb> | `5ac89d36b8d748e6b2fe6974d4d8cc19b04682835b38c8b6dd90496e367184e5` |

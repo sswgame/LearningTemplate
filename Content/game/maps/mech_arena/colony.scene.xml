@@ -119,28 +119,28 @@
 		<entity id="20" name="PlayerMech">
 			<GameObject _schemaVersion="0" _name="PlayerMech" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="0,1.2,-18" _localRotation="0,0,0" _localScale="1.8,2.4,1.8" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,1.2,-18" _localRotation="0,0,0" _localScale="1.8,2.4,1.8" _attachOwner="None" _attachComponent="None" _meshID="guid:b100ffd46ab5c2a10f2796336320c777" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="21" name="AllyMech">
 			<GameObject _schemaVersion="0" _name="AllyMech" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="6,1.2,-18" _localRotation="0,0,0" _localScale="1.8,2.4,1.8" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _localPosition="6,1.2,-18" _localRotation="0,0,0" _localScale="1.8,2.4,1.8" _attachOwner="None" _attachComponent="None" _meshID="guid:8e8c16faba77c81b968cb94bb5fb8049" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="22" name="EnemyMech0">
 			<GameObject _schemaVersion="0" _name="EnemyMech0" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="-4,1.2,18" _localRotation="0,0,0" _localScale="1.8,2.4,1.8" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _localPosition="-4,1.2,18" _localRotation="0,0,0" _localScale="1.8,2.4,1.8" _attachOwner="None" _attachComponent="None" _meshID="guid:1369d3296890597f962708b729d81103" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="23" name="EnemyMech1">
 			<GameObject _schemaVersion="0" _name="EnemyMech1" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="6,1.2,18" _localRotation="0,0,0" _localScale="1.8,2.4,1.8" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _localPosition="6,1.2,18" _localRotation="0,0,0" _localScale="1.8,2.4,1.8" _attachOwner="None" _attachComponent="None" _meshID="guid:62639b476c82b581fe72861b5d10a5b9" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>

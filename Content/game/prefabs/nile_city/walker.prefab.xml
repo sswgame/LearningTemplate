@@ -9,9 +9,9 @@
 			               _attachOwner="None"
 			               _attachOwnerID="0"
 			               _attachComponent="None"
-			               _meshID="Capsule"
+			               _meshID="guid:1451add4fcde726d549135e54ec11020"
 			               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
-			               _boundsRadius="0.866"
+			               _boundsRadius="1.225"
 			               _gpuSpinSeed="0"
 			               _bVisible="false" />
 			<CityWalkerViewComponent _localID="17769358192364824167" _componentName="CityWalkerViewComponent"

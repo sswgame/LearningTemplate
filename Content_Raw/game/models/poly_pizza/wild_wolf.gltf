@@ -1,0 +1,114 @@
+{
+ "asset": {
+  "version": "2.0"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "wild_wolf"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "wild_wolf",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "vertex_color",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.8
+   }
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "wild_wolf.bin",
+   "byteLength": 167328
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 47928
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 47928,
+   "byteLength": 47928
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 95856,
+   "byteLength": 47928
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 143784,
+   "byteLength": 23544
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 3994,
+   "type": "VEC3",
+   "min": [
+    -0.10010787078841182,
+    -0.5,
+    -0.5
+   ],
+   "max": [
+    0.10010787078841182,
+    0.006967949888642041,
+    0.5
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 3994,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 3994,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5125,
+   "count": 5886,
+   "type": "SCALAR"
+  }
+ ]
+}

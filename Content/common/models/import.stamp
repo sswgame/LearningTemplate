@@ -190,6 +190,18 @@ e09982fbd866c11b 1fe009ce78708324 kenney/space_kit/turret_single.glb
 @ raw/common/models/kenney_nature_kit/crops_dirt_row.clips.json
 ceb00eea2d960ce2 f01469d26ad73623 kenney_nature_kit/crops_dirt_single.glb
 @ raw/common/models/kenney_nature_kit/crops_dirt_single.clips.json
+306d5e030568f86d 0049fada0f1650d8 poly_pizza/artillery_shell.gltf
+@ raw/common/models/poly_pizza/artillery_shell.bin
+@ raw/common/models/poly_pizza/artillery_shell.clips.json
+e36ad1875e406d19 f0c6e645099558ef poly_pizza/battle_drone.gltf
+@ raw/common/models/poly_pizza/battle_drone.bin
+@ raw/common/models/poly_pizza/battle_drone.clips.json
+c7a43e351d039072 0d3bf9396df9096c poly_pizza/lever.gltf
+@ raw/common/models/poly_pizza/lever.bin
+@ raw/common/models/poly_pizza/lever.clips.json
+4822989e3263dcc0 9cf123901014d2a8 poly_pizza/spring.gltf
+@ raw/common/models/poly_pizza/spring.bin
+@ raw/common/models/poly_pizza/spring.clips.json
 939cb3ade3d79be9 b4c6cf5d1697b63c polyhaven/barrel_03.gltf
 @ raw/common/models/polyhaven/barrel_03.bin
 @ raw/common/models/polyhaven/barrel_03.clips.json

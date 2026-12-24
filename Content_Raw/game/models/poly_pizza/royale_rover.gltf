@@ -1,0 +1,114 @@
+{
+ "asset": {
+  "version": "2.0"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "royale_rover"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "royale_rover",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "vertex_color",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.8
+   }
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "royale_rover.bin",
+   "byteLength": 397608
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 103152
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 103152,
+   "byteLength": 103152
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 206304,
+   "byteLength": 103152
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 309456,
+   "byteLength": 88152
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 8596,
+   "type": "VEC3",
+   "min": [
+    -0.2815562158883737,
+    -0.5,
+    -0.18114367070288526
+   ],
+   "max": [
+    0.2815562158883737,
+    0.5,
+    0.18114367070288526
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 8596,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 8596,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5125,
+   "count": 22038,
+   "type": "SCALAR"
+  }
+ ]
+}
