@@ -58,7 +58,7 @@ namespace sw
         // Shipping 은 쿠킹이 팩의 짝을 지킨다(`EngineDefaultAssets::loadFromAsset` 와 같다).
         bool                bComplete = true;
         const hashed_string dataPathType( DataPath::kTypeName );
-        for ( const PropertyInfo& prop : StaticType()->getPropertiesWithBase() )
+        for ( const PropertyInfo& prop : StaticType()->getProperties() )
         {
             if ( prop._typeName != dataPathType )
                 continue;

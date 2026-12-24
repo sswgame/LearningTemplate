@@ -38,7 +38,7 @@ SW_TEST_CASE( InstancedMeshComponentTest, OnlyBatchPropertiesRebuild )
     {
         ++baseCount;
         SW_EXPECT_FALSE( pInstance->isBatchProperty( property._name ) );
-    }, true );
+    } );
     SW_EXPECT_TRUE( baseCount > 0 );
 }
 

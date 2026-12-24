@@ -419,7 +419,7 @@ namespace sw::editor
         static const hashed_string s_centerKey( "ShapeCenter" );
         static const hashed_string s_rotationKey( "ShapeRotation" );
         static const hashed_string s_selectorKey( "ShapeSelector" );
-        for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
+        for ( const PropertyInfo& prop : type.getProperties() )
         {
             const string* pShape = prop.findCustomMeta( s_shapeKey );
             if ( pShape == nullptr )
@@ -863,7 +863,7 @@ namespace sw::editor
 
         vector<PropertyShapeNestedField> listField;
         const TypeRegistry&              registry = editor::getSubsystem<TypeRegistry>();
-        for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
+        for ( const PropertyInfo& prop : type.getProperties() )
         {
             const ISequenceContainerWrapper* pSequence = prop.findFlatSequence();
             if ( pSequence == nullptr && prop._bIsContainer != SW_FALSE )

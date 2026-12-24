@@ -131,7 +131,7 @@ namespace sw
                         if ( ( slot._states & BitUtil::bit( index ) ) != 0 )
                             builder.appendFormat( ":%#", UIStyleState::kArrName[index] );
                     }
-                    builder.appendFormat( " %#", WidgetStyle::StaticType()->getPropertiesWithBase()[static_cast<size_t>( field )]._name.view() );
+                    builder.appendFormat( " %#", WidgetStyle::StaticType()->getProperties()[static_cast<size_t>( field )]._name.view() );
                     _missing = builder.toString();
                 }
             };

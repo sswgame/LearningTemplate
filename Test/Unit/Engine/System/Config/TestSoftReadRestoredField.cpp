@@ -34,7 +34,7 @@ namespace
     /** @brief @p type 의 프로퍼티 @p pName 의 이름 해시입니다. 없으면 0 입니다. */
     [[nodiscard]] uint32 findNameHash( const TypeInfo& type, const char* pName )
     {
-        for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
+        for ( const PropertyInfo& prop : type.getProperties() )
         {
             if ( prop._name == hashed_string( pName ) )
                 return prop.getNameHash();

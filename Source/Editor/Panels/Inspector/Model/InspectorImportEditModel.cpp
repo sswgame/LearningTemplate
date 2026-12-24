@@ -169,7 +169,7 @@ namespace sw::editor
     void InspectorImportEditModel::appendRows( const TypeInfo& ruleType, const void* pRule, const vector<AssetImportOverride>& listOverride )
     {
         const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
-        for ( const PropertyInfo& prop : ruleType.getPropertiesWithBase() )
+        for ( const PropertyInfo& prop : ruleType.getProperties() )
         {
             InspectorImportRow row;
             row._key = XMLFields::getAttributeName( prop );

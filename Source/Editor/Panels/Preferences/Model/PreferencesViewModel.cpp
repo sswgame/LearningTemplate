@@ -99,7 +99,7 @@ namespace sw::editor
         const bool bShowsModifiedOnly = _bModifiedOnly == SW_TRUE && _pSelected != nullptr && _pSelected->_pfnGetType() != nullptr;
         if ( bShowsModifiedOnly == false )
             return;
-        for ( const PropertyInfo& prop : _pSelected->_pfnGetType()->getPropertiesWithBase() )
+        for ( const PropertyInfo& prop : _pSelected->_pfnGetType()->getProperties() )
         {
             if ( EditorPreferencesStore::isPropertyModified( prop, ObjectAddress{ _pSelected->_pInstance }, ObjectAddress{ _pSelected->_pDefault } ) == false )
                 outListHidden.push_back( prop._name );
