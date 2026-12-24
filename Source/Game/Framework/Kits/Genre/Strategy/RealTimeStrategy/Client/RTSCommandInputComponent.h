@@ -190,6 +190,20 @@ namespace sw
         hashed_string _holdAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Stop" )
         hashed_string _stopAction{};
+        PROPERTY( Category = "Input Actions", DisplayName = "Patrol", Tooltip = "Arms a patrol; the next left click is the other end" )
+        hashed_string _patrolAction{};
+        PROPERTY( Category = "Input Actions", DisplayName = "Stance", Tooltip = "Cycles aggressive, defensive, passive" )
+        hashed_string _stanceAction{};
+        PROPERTY( Category = "Input Actions", DisplayName = "Formation", Tooltip = "Toggles formation moving" )
+        hashed_string _formationAction{};
+        PROPERTY( Category = "Input Actions", DisplayName = "Unload", Tooltip = "Lets out the units inside the selection" )
+        hashed_string _unloadAction{};
+        PROPERTY( Category = "Input Actions", DisplayName = "Gate", Tooltip = "Opens or closes the selected gates" )
+        hashed_string _gateAction{};
+        PROPERTY( Category = "Input Actions", DisplayName = "Trade", Tooltip = "The selected markets sell the most plentiful resource for the scarcest" )
+        hashed_string _tradeAction{};
+        PROPERTY( Category = "Input Actions", DisplayName = "Replay", Tooltip = "Restarts the match and plays the commands again" )
+        hashed_string _replayAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Jump To Selection", Tooltip = "Moves the camera to the primary selected unit" )
         hashed_string _jumpToSelectionAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Faster" )
@@ -240,7 +254,11 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bDragPointValid : 1;
         PROPERTY( Transient )
-        uint8                  _bAttackMovePending : 1;
-        [[maybe_unused]] uint8 _reserved           : 4;
+        uint8 _bAttackMovePending : 1;
+        PROPERTY( Transient )
+        uint8 _bPatrolPending : 1; ///< 조준이 순찰이다(`_bAttackMovePending` 과 함께 켠다)
+        PROPERTY( Transient )
+        uint8                  _bFormation : 1;
+        [[maybe_unused]] uint8 _reserved   : 2;
     };
 } // namespace sw

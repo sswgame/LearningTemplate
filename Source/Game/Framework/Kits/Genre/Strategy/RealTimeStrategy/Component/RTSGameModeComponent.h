@@ -46,13 +46,15 @@ namespace sw
         virtual int32 getLocalPlayer() const { return 0; }
         /** @brief 이 화면의 플레이어를 사람이 맡았으면 true 입니다 — 안개가 남의 유닛을 가리고 명령을 낼 수 있다. 구경(모두 컴퓨터)이면 false 입니다. */
         virtual bool isLocalPlayerHuman() const { return true; }
+        /** @brief 씬이 적은 유닛 카탈로그 경로입니다. 판을 열지 않은 지도 편집 도구가 읽는다. */
+        const utf8* getUnitDataPath() const { return _unitDataPath.c_str(); }
 
     protected:
         /** @brief 씬이 적은 유닛 카탈로그를 받습니다. 비었거나 읽지 못하면 오류를 남기고 false 입니다(판을 열지 않는다). */
         [[nodiscard]] bool acquireCatalog();
         /** @brief 씬 데이터가 준 유닛 id 가 모두 카탈로그에 있으면 true 입니다. 비었거나 없는 것을 모두 오류로 남긴다 — C++ 에 기본 id 가 없다. `acquireCatalog` 뒤에 부른다. */
         [[nodiscard]] bool hasUnits( std::initializer_list<const CatalogKey<RTSUnitDef>*> listUnitID ) const;
-        /** @brief 새 판이 시작할 때의 광물입니다(카탈로그 규칙의 `mineralCurrency`). */
+        /** @brief 새 판이 시작할 때의 기본 자원(카탈로그 규칙 `resources` 의 첫 줄) 양입니다. */
         int32 getStartMinerals() const { return _startMinerals; }
 
     private:

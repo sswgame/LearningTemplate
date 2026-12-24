@@ -43,7 +43,21 @@
 	<Setting id="controls.skirmishBuildFactory" category="controls" type="KeyBinding" action="Skirmish.Build.Factory" bindIndex="0" default=""/>
 	<Setting id="controls.skirmishBuildStarport" category="controls" type="KeyBinding" action="Skirmish.Build.Starport" bindIndex="0" default=""/>
 	<Setting id="controls.skirmishBuildBunker" category="controls" type="KeyBinding" action="Skirmish.Build.Bunker" bindIndex="0" default=""/>
-	<Setting id="controls.skirmishJumpToSelection" category="controls" type="KeyBinding" action="Skirmish.JumpToSelection" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishBuildPowerPlant" category="controls" type="KeyBinding" action="Skirmish.Build.PowerPlant" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishBuildLaserTurret" category="controls" type="KeyBinding" action="Skirmish.Build.LaserTurret" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishBuildMissileSilo" category="controls" type="KeyBinding" action="Skirmish.Build.MissileSilo" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishPatrol" category="controls" type="KeyBinding" action="Skirmish.Patrol" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishStance" category="controls" type="KeyBinding" action="Skirmish.Stance" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishFormation" category="controls" type="KeyBinding" action="Skirmish.Formation" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishUnload" category="controls" type="KeyBinding" action="Skirmish.Unload" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishGate" category="controls" type="KeyBinding" action="Skirmish.Gate" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishBuildWall" category="controls" type="KeyBinding" action="Skirmish.Build.Wall" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishBuildGate" category="controls" type="KeyBinding" action="Skirmish.Build.Gate" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishBuildShipyard" category="controls" type="KeyBinding" action="Skirmish.Build.Shipyard" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishBuildMarket" category="controls" type="KeyBinding" action="Skirmish.Build.Market" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishTrade" category="controls" type="KeyBinding" action="Skirmish.Trade" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishReplay" category="controls" type="KeyBinding" action="Skirmish.Replay" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishJumpToSelection"category="controls" type="KeyBinding" action="Skirmish.JumpToSelection" bindIndex="0" default=""/>
 	<Setting id="controls.nilePlace" category="controls" type="KeyBinding" action="Nile.Place" bindIndex="0" default=""/>
 	<Setting id="controls.nileDemolish" category="controls" type="KeyBinding" action="Nile.Demolish" bindIndex="0" default=""/>
 	<Setting id="controls.nileNextTool" category="controls" type="KeyBinding" action="Nile.NextTool" bindIndex="0" default=""/>

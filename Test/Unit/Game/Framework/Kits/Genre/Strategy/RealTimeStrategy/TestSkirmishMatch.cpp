@@ -16,21 +16,21 @@ using namespace sw;
 namespace
 {
     constexpr const utf8* kSkirmishUnitXML = R"(<RTSCatalog supplyMax="200">
-  <Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" mineralCurrency="Minerals" gasCurrency="Gas"/>
+  <Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" resources="Minerals,Gas"/>
   <Unit id="minerals" name="minerals" kind="Resource" resource="Minerals" amount="1500" footprint="1"/>
   <Unit id="rich_minerals" name="rich_minerals" kind="Resource" resource="Minerals" amount="900" footprint="1"/>
-  <Unit id="geyser" name="geyser" kind="Resource" resource="Gas" amount="2500" footprint="2"/>
-  <Unit id="command_center" name="command_center" kind="Building" hp="1500" armor="1" footprint="4" depot="true" provides="10" producedBy="worker" minerals="400" buildTime="75" sight="10"/>
-  <Unit id="worker" name="worker" hp="60" speed="2.8" radius="0.35" damage="5" range="0.2" cooldown="1.1" worker="true" producedBy="command_center" minerals="50" supply="1" buildTime="13" gatherTime="2.8" cargo="8" sight="7"/>
+  <Unit id="geyser" name="geyser" kind="Resource" resource="Gas" amount="2500" footprint="2" needsExtractor="true"/>
+  <Unit id="command_center" name="command_center" kind="Building" hp="1500" armor="1" footprint="4" depot="true" provides="10" producedBy="worker" buildTime="75" sight="10" cost="Minerals:400"/>
+  <Unit id="worker" name="worker" hp="60" speed="2.8" radius="0.35" damage="5" range="0.2" cooldown="1.1" worker="true" producedBy="command_center" supply="1" buildTime="13" gatherTime="2.8" cargo="8" sight="7" cost="Minerals:50"/>
 </RTSCatalog>)";
 
     /** @brief 간헐천이 없는 카탈로그 — 맵 배치가 놓는 유닛이 빠졌다. */
     constexpr const utf8* kNoGeyserUnitXML = R"(<RTSCatalog supplyMax="200">
-  <Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" mineralCurrency="Minerals" gasCurrency="Gas"/>
+  <Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" resources="Minerals,Gas"/>
   <Unit id="minerals" name="minerals" kind="Resource" resource="Minerals" amount="1500" footprint="1"/>
   <Unit id="rich_minerals" name="rich_minerals" kind="Resource" resource="Minerals" amount="900" footprint="1"/>
-  <Unit id="command_center" name="command_center" kind="Building" hp="1500" armor="1" footprint="4" depot="true" provides="10" producedBy="worker" minerals="400" buildTime="75" sight="10"/>
-  <Unit id="worker" name="worker" hp="60" speed="2.8" radius="0.35" damage="5" range="0.2" cooldown="1.1" worker="true" producedBy="command_center" minerals="50" supply="1" buildTime="13" gatherTime="2.8" cargo="8" sight="7"/>
+  <Unit id="command_center" name="command_center" kind="Building" hp="1500" armor="1" footprint="4" depot="true" provides="10" producedBy="worker" buildTime="75" sight="10" cost="Minerals:400"/>
+  <Unit id="worker" name="worker" hp="60" speed="2.8" radius="0.35" damage="5" range="0.2" cooldown="1.1" worker="true" producedBy="command_center" supply="1" buildTime="13" gatherTime="2.8" cargo="8" sight="7" cost="Minerals:50"/>
 </RTSCatalog>)";
 
     constexpr uint8   kBothHuman      = SkirmishMatch::kHumanPlayer0 | SkirmishMatch::kHumanPlayer1;
@@ -137,7 +137,7 @@ SW_TEST_CASE( SkirmishMatchTest, MatchOpensFromTheMapData )
         SW_EXPECT_EQUAL( kStartWorkers, summary._workers );
         SW_EXPECT_EQUAL( kStartBuildings, summary._buildings );
         SW_EXPECT_EQUAL( 0, summary._army );
-        SW_EXPECT_EQUAL( kStartMinerals, summary._minerals );
+        SW_EXPECT_EQUAL( kStartMinerals, summary._primaryBalance );
         SW_EXPECT_TRUE( match.isHumanPlayer( player ) );
         SW_EXPECT_TRUE( match.findAI( player ) == nullptr );
     }
@@ -295,6 +295,98 @@ SW_TEST_CASE( SkirmishMatchTest, PausedFramesKeepTheChecksum )
         client.update( GameSeconds{ kFrameDelta }, 1.0f );
     }
     SW_EXPECT_EQUAL( host.computeChecksum(), client.computeChecksum() );
+}
+
+/**
+ * @brief [SkirmishMatchTest] 임무 트리거는 사람이 0 번을 맡은 판에서 조건마다 한 번 터진다 — 시간이 지나면 증원이 오고, 적 본진이 없으면 이기며, 상태를 읽은 판은 다시 터뜨리지 않는다
+ */
+SW_TEST_CASE( SkirmishMatchTest, MissionTriggersFireOnceAndDeclareTheWinner )
+{
+    RTSCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSkirmishUnitXML, "SkirmishMatchTest" ) );
+    SkirmishTestMap map;
+    SkirmishTrigger wave;
+    wave._id        = hashed_string( "wave" );
+    wave._condition = SkirmishTriggerCondition::Elapsed;
+    wave._delay     = Duration::fromSeconds( 1 );
+    SkirmishUnitPlacement spawn;
+    spawn._unitID = CatalogKey<RTSUnitDef>{ hashed_string( "worker" ) };
+    spawn._owner  = 0;
+    spawn._cell   = int2{ 12, 6 };
+    wave._listSpawn.push_back( spawn );
+    SkirmishTrigger victory;
+    victory._id          = hashed_string( "victory" );
+    victory._condition   = SkirmishTriggerCondition::AtMost;
+    victory._player      = 0;
+    victory._unitID      = CatalogKey<RTSUnitDef>{ hashed_string( "worker" ) };
+    victory._count       = kStartWorkers + 1;
+    victory._position    = float2{ 8.0f, 8.0f };
+    victory._radius      = 1.0f; // 반지름 안에는 일꾼이 거의 없어 곧 맞는다
+    victory._winningTeam = 0;
+    map._map._listTrigger = { wave };
+
+    SkirmishMatch match;
+    SW_REQUIRE_TRUE( map.open( match, catalog, kBothHuman, makeSettings() ) );
+    run( match, 10 );
+    SW_EXPECT_EQUAL( 0, match.countFiredTriggers() );
+    run( match, 30 );
+    SW_EXPECT_EQUAL( 1, match.countFiredTriggers() );
+    SW_EXPECT_EQUAL( kStartWorkers + 1, match.makeSummary( 0 )._workers );
+
+    Archive written;
+    match.writeState( written );
+    SkirmishMatch restored;
+    SW_REQUIRE_TRUE( map.open( restored, catalog, kBothHuman, makeSettings() ) );
+    Archive reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    run( restored, 40 );
+    SW_EXPECT_EQUAL( kStartWorkers + 1, restored.makeSummary( 0 )._workers );
+
+    map._map._listTrigger = { victory };
+    SkirmishMatch won;
+    SW_REQUIRE_TRUE( map.open( won, catalog, kBothHuman, makeSettings() ) );
+    run( won, 2 );
+    SW_REQUIRE_TRUE( won.isMatchEnded() );
+    SW_EXPECT_TRUE( won.getWorld().getWinningTeam() == optional<int32>( 0 ) );
+}
+
+/**
+ * @brief [SkirmishMatchTest] 리플레이는 적어 둔 명령을 같은 걸음에 내 원래 판과 같은 상태가 되고, 그동안 새 명령은 받지 않는다. 세이브를 읽은 판은 리플레이하지 못한다
+ */
+SW_TEST_CASE( SkirmishMatchTest, ReplayReproducesTheMatch )
+{
+    RTSCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSkirmishUnitXML, "SkirmishMatchTest" ) );
+    const SkirmishTestMap map;
+    SkirmishMatch         played;
+    SW_REQUIRE_TRUE( map.open( played, catalog, kBothHuman, makeSettings() ) );
+    run( played, 40 );
+    vector<RTSUnitID> listWorker;
+    played.getWorld().collectUnits( []( const RTSUnit& unit )
+    { return unit._owner == 0 && unit.isMobile(); }, listWorker );
+    RTSCommand command;
+    command._kind     = RTSCommandKind::GroupMove;
+    command._listUnit = listWorker;
+    command._target   = float3{ 14.0f, 0.0f, 14.0f };
+    SW_REQUIRE_TRUE( played.applyCommand( 0, command ) > 0 );
+    run( played, 60 );
+    SW_REQUIRE_TRUE( played.canReplay() );
+
+    SkirmishMatch replayed;
+    SW_REQUIRE_TRUE( map.open( replayed, catalog, kBothHuman, makeSettings() ) );
+    replayed.playReplay( played.takeReplayLog() );
+    SW_EXPECT_EQUAL( 0, replayed.applyCommand( 0, command ) );
+    run( replayed, 100 );
+    SW_EXPECT_EQUAL( 0, replayed.countPendingReplay() );
+    SW_EXPECT_EQUAL( played.computeChecksum(), replayed.computeChecksum() );
+
+    Archive written;
+    played.writeState( written );
+    SkirmishMatch loaded;
+    SW_REQUIRE_TRUE( map.open( loaded, catalog, kBothHuman, makeSettings() ) );
+    Archive reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( loaded.readState( reading ) );
+    SW_EXPECT_FALSE( loaded.canReplay() );
 }
 
 SW_TEST_FILE_END()

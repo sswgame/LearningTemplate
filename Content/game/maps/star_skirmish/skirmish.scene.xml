@@ -112,8 +112,8 @@
 						<_speedRange _minTimeScale="0.25" _maxTimeScale="8" _stepFactor="2" />
 						<_map _tileMapPath="guid:98c1076f7b3a88ee29dc8e392a310086">
 							<_listPlayerStart>
-								<SkirmishPlayerStart _team="0" _position="10,10" _aiRole="Rush" />
-								<SkirmishPlayerStart _team="1" _position="54,54" _aiRole="Macro" />
+								<SkirmishPlayerStart _team="0" _faction="earth" _position="10,10" _aiRole="Rush" />
+								<SkirmishPlayerStart _team="1" _faction="raider" _position="54,54" _aiRole="Macro" />
 							</_listPlayerStart>
 							<_listPlacement>
 								<SkirmishUnitPlacement _unitID="command_center" _owner="0" _cell="8,8" />
@@ -156,7 +156,22 @@
 								<SkirmishUnitPlacement _unitID="rich_minerals" _owner="-1" _cell="60,21" />
 								<SkirmishUnitPlacement _unitID="geyser" _owner="-1" _cell="6,45" />
 								<SkirmishUnitPlacement _unitID="geyser" _owner="-1" _cell="56,17" />
+								<SkirmishUnitPlacement _unitID="crystal" _owner="-1" _cell="14,4" />
+								<SkirmishUnitPlacement _unitID="crystal" _owner="-1" _cell="14,5" />
+								<SkirmishUnitPlacement _unitID="crystal" _owner="-1" _cell="49,59" />
+								<SkirmishUnitPlacement _unitID="crystal" _owner="-1" _cell="49,58" />
 							</_listPlacement>
+							<!-- 임무(0 번을 사람이 맡을 때만): 적 사령부를 부수면 이긴다. 아카데미를 지으면 화염병 둘이 온다. -->
+							<_listTrigger>
+								<SkirmishTrigger _id="briefing" _condition="Elapsed" _delay="1" _message="destroy the enemy Command Center" />
+								<SkirmishTrigger _id="academy_reward" _condition="AtLeast" _player="0" _unitID="academy" _count="1" _message="reinforcements have arrived">
+									<_listSpawn>
+										<SkirmishUnitPlacement _unitID="firebat" _owner="0" _cell="14,16" />
+										<SkirmishUnitPlacement _unitID="firebat" _owner="0" _cell="15,16" />
+									</_listSpawn>
+								</SkirmishTrigger>
+								<SkirmishTrigger _id="decapitate" _condition="AtMost" _player="1" _unitID="command_center" _count="0" _message="the enemy Command Center is gone" _winningTeam="0" />
+							</_listTrigger>
 						</_map>
 					</LockstepSkirmishGameModeComponent>
 					<RTSCommandInputComponent _localID="3664280858550137328" _componentName="RTSCommandInputComponent"
@@ -173,6 +188,13 @@
 					                          _stopAction="Skirmish.Stop"
 						                          _cancelTrainAction="Skirmish.CancelTrain"
 					                          _jumpToSelectionAction="Skirmish.JumpToSelection"
+						                          _patrolAction="Skirmish.Patrol"
+						                          _stanceAction="Skirmish.Stance"
+						                          _formationAction="Skirmish.Formation"
+							                          _unloadAction="Skirmish.Unload"
+							                          _gateAction="Skirmish.Gate"
+							                          _replayAction="Skirmish.Replay"
+							                          _tradeAction="Skirmish.Trade"
 					                          _fasterAction="Faster"
 					                          _slowerAction="Slower"
 					                          _pauseAction="Pause"
@@ -208,6 +230,13 @@
 							<item>Skirmish.Build.Factory</item>
 							<item>Skirmish.Build.Starport</item>
 							<item>Skirmish.Build.Bunker</item>
+							<item>Skirmish.Build.PowerPlant</item>
+							<item>Skirmish.Build.LaserTurret</item>
+							<item>Skirmish.Build.MissileSilo</item>
+							<item>Skirmish.Build.Wall</item>
+							<item>Skirmish.Build.Gate</item>
+							<item>Skirmish.Build.Shipyard</item>
+							<item>Skirmish.Build.Market</item>
 						</_listBuildAction>
 						<_listBuildUnitID>
 							<item>supply_depot</item>
@@ -217,6 +246,13 @@
 							<item>factory</item>
 							<item>starport</item>
 							<item>bunker</item>
+							<item>power_plant</item>
+							<item>laser_turret</item>
+							<item>missile_silo</item>
+							<item>wall</item>
+							<item>gate</item>
+							<item>shipyard</item>
+							<item>market</item>
 						</_listBuildUnitID>
 					</RTSCommandInputComponent>
 					<RTSBattlefieldViewComponent _localID="14406087344678571906" _componentName="RTSBattlefieldViewComponent"
@@ -227,7 +263,8 @@
 					                             _playerOneColor="0.9,0.25,0.2,1"
 					                             _neutralColor="0.7,0.7,0.7,1"
 					                             _mineralColor="0.35,0.85,1,1"
-					                             _gasColor="0.3,0.8,0.4,1">
+					                             _gasColor="0.3,0.8,0.4,1"
+					                             _waterPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5">
 						<_listCliffPrefab>
 							<item>guid:100b57001482478b413659bf444cf6f2</item>
 							<item>guid:8a422d9b48de45b045eaa505dec644b2</item>

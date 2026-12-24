@@ -484,7 +484,7 @@
     "Source/Game/Framework/Kits/Genre/Strategy/CityBuilder/CitySimulation.cpp": {"minus-one": 7, "float": 1, "integer": 2},
     "Source/Game/Framework/Kits/Genre/Strategy/CityBuilder/Client/CityBuildingViewComponent.cpp": {"minus-one": 2},
     "Source/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Client/RTSUnitViewComponent.cpp": {"float": 4},
-    "Source/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSSimulation.cpp": {"float": 9},
+    "Source/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSSimulation.cpp": {"float": 8},
     "Source/Game/Framework/Kits/Genre/Strategy/SideScrollConquest/ConquestSimulation.cpp": {"integer": 2},
     "Source/Game/Framework/Plugin/Editor/CameraPresets/CameraPresetPanel.cpp": {"float": 2},
     "Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp": {"float": 8},
