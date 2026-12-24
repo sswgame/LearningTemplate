@@ -23,7 +23,7 @@
 			<GameObject _schemaVersion="0" _name="Villager" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="3,0,3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<NeedsComponent _localID="7310452964017823001" _catalog="guid:c8a1974153cc4aa1ab600a3ba368587c" _secondsPerUnit="6" _bCatchUp="true" />
+					<NeedsComponent _localID="7310452964017823001" _catalog="guid:c8a1974153cc4aa1ab600a3ba368587c" _secondsPerUnit="6" _bCatchUp="1" />
 				</_listComponent>
 			</GameObject>
 		</entity>

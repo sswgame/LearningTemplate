@@ -57,7 +57,7 @@
 						<_rageRules _capacity="20" _gainPerHitDealt="10" _duration="60" _damageScale="1.5" />
 					</CinematicActionDemoComponent>
 					<!-- 마이크 연령 제한 — 14 세 미만은 보호자 동의가 필요해(개인정보 보호법) 끈다 -->
-					<ContentRulesComponent _localID="8802144070180012002" _region="kr">
+					<ContentRulesComponent _localID="8802144070180012002">
 						<_listRule>
 							<ContentRuleDef _id="content.microphone" _name="Microphone" _category="Content" _minValue="0" _maxValue="1" _defaultValue="1">
 								<_listAgeLimit>
@@ -65,9 +65,6 @@
 								</_listAgeLimit>
 							</ContentRuleDef>
 						</_listRule>
-						<_listRating>
-							<ContentRegionRating _region="kr" _label="GRAC 15" _age="15" />
-						</_listRating>
 					</ContentRulesComponent>
 				</_listComponent>
 			</GameObject>

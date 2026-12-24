@@ -89,7 +89,7 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.9,0.6,0.9" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
 					<KickShellComponent _localID="6620183055930117401">
 						<_touchTags><_listTag><item>Player</item></_listTag></_touchTags>
-						<_foeTags><_listTag><item>Enemy</item></_listTag></_foeTags>
+						<_foeTags><_listTag><item>Team.Enemy</item></_listTag></_foeTags>
 					</KickShellComponent>
 				</_listComponent>
 			</GameObject>
@@ -102,7 +102,7 @@
 					<TagComponent _localID="5249839963692551013">
 						<_tags>
 							<_listTag>
-								<item>Enemy</item>
+								<item>Team.Enemy</item>
 							</_listTag>
 						</_tags>
 					</TagComponent>

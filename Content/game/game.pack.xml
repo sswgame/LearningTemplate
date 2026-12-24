@@ -127,6 +127,14 @@
   <Data kind="AdventureCooking" owner="velmora" asset="52884f4ad51840ba93438715b5d7d3ed"/>
   <Data kind="RecipeCatalog" owner="velmora" asset="e6fd0ef883a440418ebdb0ad74b68089"/>
   <Data kind="flags" owner="velmora" asset="393d0c685305a1e5981595004b71fcd2"/>
+  <Data kind="friendship" owner="abilityarena" asset="c41e8b07d29a4f6395a2d7e14b0f8c36"/>
+  <Data kind="friendship" owner="court" asset="4b1e7c20a95d4f0c8e63b2d917f5a061"/>
+  <Data kind="friendship" owner="harvestvalley" asset="3f9c2a7b51d84e06a1c4b8d27e5f90a3"/>
+  <Data kind="friendship" owner="pixeltown" asset="c07a5d3e1f2b4968a4d1e8357b90cf2a"/>
+  <Data kind="items" owner="harvestvalley" asset="6b1f4c2d9a7e4f35b8c0d12e3a94f761"/>
+  <Data kind="items" owner="voxelcraft" asset="a149ac37185b39f49b7891f23c9833ed"/>
+  <Data kind="farmlife" owner="harvestvalley" asset="9e4b7c1a2f5d4860b3a7c9d0e1f26b85"/>
+  <Data kind="estate" owner="harvestvalley" asset="f4aedeab23ba4512882d4dfb9495f963"/>
   <Data kind="voxelblocks" owner="voxelcraft" asset="307cdc82cf7c6e90fa03cff885fc5e9b"/>
   <Data kind="minigame" owner="voxelcraft" asset="8940306b8dba02947f6cc74cb4814af6"/>
   <Data kind="western" owner="wildwest" asset="7339dc8b0e2e455adadbf6caa677bfb2"/>
