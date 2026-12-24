@@ -214,7 +214,6 @@ namespace sw
             static constexpr utf8 kReturnParcelReply[]  = "hub.online: parcel return asked";
             static constexpr utf8 kListMailReply[]      = "hub.online: mail list sent";
             static constexpr utf8 kClaimAllReply[]      = "hub.online: claim sent";
-            static constexpr utf8 kTopKillsReply[]      = "hub.online: top scores sent";
             static constexpr utf8 kLiveEventsReply[]    = "hub.online: live events sent";
             static constexpr utf8 kServiceStatusReply[] = "hub.online: service status sent";
 
@@ -244,6 +243,16 @@ namespace sw
                     return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
                 pFlow->requestSubmitKills( *pSession, kills );
                 return DevCommandReply::ok( "hub.online: score sent" );
+            }
+
+            static DevCommandResult runTopKills( const vector<string>& listArgument )
+            {
+                OnlineSessionSubsystem* pSession = nullptr;
+                HubOnlineFlow*          pFlow    = nullptr;
+                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
+                pFlow->requestTopKills( *pSession, listArgument.empty() ? string_view{} : string_view{ listArgument[0] } );
+                return DevCommandReply::ok( "hub.online: top scores sent" );
             }
 
             static DevCommandResult runJoinHub( const vector<string>& listArgument )
@@ -395,8 +404,7 @@ namespace sw
     SW_AUTOMATION_WATCH( hubOnlineGuildWars, "Hub.OnlineGuildWars", "Base wars the own guild takes part in", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::countWars>, Simulation );
     SW_DEV_COMMAND( HubOnlineSubmitKills, "hub.online.submitkills", "hub.online.submitkills <kills>", "Submit kills to the arena_kills leaderboard as a client (the board refuses it - the match server submits)", &HubOnlineDevCommandsInternal::runSubmitKills );
     SW_DEV_COMMAND( HubOnlineJoinHub, "hub.online.joinhub", "hub.online.joinhub <hubHost:port>", "Ask for the hub server ticket (GameSettings onlineHubServerID) and join the hub with it", &HubOnlineDevCommandsInternal::runJoinHub );
-    SW_DEV_COMMAND( HubOnlineTopKills, "hub.online.topkills", "hub.online.topkills", "Ask the arena_kills leaderboard for its top entries",
-                    (&HubOnlineDevCommandsInternal::runRequest<&HubOnlineFlow::requestTopKills, HubOnlineDevCommandsInternal::kTopKillsReply>));
+    SW_DEV_COMMAND( HubOnlineTopKills, "hub.online.topkills", "hub.online.topkills [board]", "Ask a leaderboard (default arena_kills) for its top entries", &HubOnlineDevCommandsInternal::runTopKills );
     SW_DEV_COMMAND( HubOnlineLiveEvents, "hub.online.liveevents", "hub.online.liveevents", "Ask the live-ops kit for the open events of this account",
                     (&HubOnlineDevCommandsInternal::runRequest<&HubOnlineFlow::requestLiveEvents, HubOnlineDevCommandsInternal::kLiveEventsReply>));
     SW_DEV_COMMAND( HubOnlineServiceStatus, "hub.online.servicestatus", "hub.online.servicestatus", "Ask the server directory kit for announcements and maintenance windows",

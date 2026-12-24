@@ -25,6 +25,7 @@
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/GimmickSnapshotCodec.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/ILeaderboardScoreSink.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/IMatchBackfillSink.h"
+#include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/IChannelRules.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
@@ -51,8 +52,8 @@ namespace sw
 {
     namespace
     {
-        /** @brief 슈터 서버가 받는 서버 키트 인터페이스 형식 목록입니다. 백필은 매칭 키트가 `gameServer` 로 선 서버에, 점수 제출은 순위표 키트가 선 서버에만 있어 선택이다. */
-        using ShooterServerKits = ServerKitDependencies<ServerKitRequired<>, ServerKitOptional<IMatchBackfillSink, ILeaderboardScoreSink>>;
+        /** @brief 슈터 서버가 받는 서버 키트 인터페이스 형식 목록입니다. 백필은 매칭 키트가 `gameServer` 로 선 서버에, 점수 제출은 순위표 키트가, 채널 규칙은 디렉터리 키트가 선 서버에만 있어 선택이다. */
+        using ShooterServerKits = ServerKitDependencies<ServerKitRequired<>, ServerKitOptional<IMatchBackfillSink, ILeaderboardScoreSink, IChannelRules>>;
 
         struct ShooterNetPawnComponentInternal
         {
@@ -972,6 +973,20 @@ namespace sw
     {
         const MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
         return _session.isServer() && pFlow != nullptr && pFlow->findMatchScore().has_value();
+    }
+
+    bool ShooterNetPawnComponent::isPlayerDamageAllowed( const GameObject& attacker, const GameObject& victim ) const
+    {
+        if ( isMatchServer() )
+            return true; // 매치 인스턴스의 사람끼리 피해는 모드 규칙이 정한다(채널은 상시 구역의 규칙이다)
+        const optional<ShooterServerKits> kits   = ShooterServerKits::resolve( game::findSubsystem<IServerKitLocator>() );
+        const IChannelRules* const        pRules = kits.has_value() ? kits->find<IChannelRules>() : nullptr;
+        if ( pRules == nullptr )
+            return true; // 디렉터리 키트 없는 서버(개발 접속 · 한 프로세스 재생)는 채널이 없다
+        const ServerPawn* const pAttacker  = VectorUtil::findBy<&ServerPawn::_object>( _listServerPawn, attacker.getHandle() );
+        const ServerPawn* const pVictim    = VectorUtil::findBy<&ServerPawn::_object>( _listServerPawn, victim.getHandle() );
+        const bool              bBothFound = pAttacker != nullptr && pVictim != nullptr;
+        return bBothFound && pRules->isPlayerKillAllowed( static_cast<AccountID>( pAttacker->_accountID ), static_cast<AccountID>( pVictim->_accountID ) );
     }
 
     void ShooterNetPawnComponent::reportSeatCapacity()

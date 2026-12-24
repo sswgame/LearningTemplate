@@ -32,6 +32,20 @@ namespace sw
                 return true;
             }
 
+            static void writeMark( BitWriter& writer, const CoopMark& mark )
+            {
+                writer.writeBits( static_cast<uint32>( mark._kind ), PartyNetMessage::kMarkKindBits );
+                writer.writeFloat3( mark._position );
+            }
+
+            static CoopMark readMark( BitReader& reader )
+            {
+                CoopMark mark;
+                mark._kind     = reader.readEnum<MarkKind>( PartyNetMessage::kMarkKindBits );
+                mark._position = reader.readFiniteFloat3();
+                return mark;
+            }
+
             static vector<PartyNetSeat> gatherSeats( const CoopGroupComponent& group )
             {
                 vector<PartyNetSeat> listSeat( group.getSeatCount() );
@@ -135,6 +149,7 @@ namespace sw
         : _listEvent{}
         , _listSent{}
         , _listJoining{}
+        , _listSentMark{}
         , _writer{}
         , _pPeers{ nullptr }
     {
@@ -146,6 +161,20 @@ namespace sw
         _listEvent.clear();
         _listSent.clear();
         _listJoining.clear();
+        _listSentMark.clear();
+    }
+
+    NetHandleResult PartyReplicationServer::receive( PartyNetMessage::MarkRequest, const NetMessageContext& context, BitReader& body )
+    {
+        Event event;
+        event._mark = PartyNetInternal::readMark( body );
+        if ( body.readEnd() == false )
+            return NetHandleResult::Malformed;
+        event._connectionID = context._connectionID;
+        event._kind         = EventKind::Mark;
+        if ( _listEvent.size() < kMaxQueuedCommand )
+            _listEvent.push_back( std::move( event ) );
+        return NetHandleResult::Handled;
     }
 
     NetHandleResult PartyReplicationServer::receive( PartyNetMessage::Command, const NetMessageContext& context, BitReader& body )
@@ -191,6 +220,11 @@ namespace sw
             (void)VectorUtil::removeSingle( _listJoining, event._connectionID );
             return;
         }
+        if ( event._kind == EventKind::Mark )
+        {
+            (void)group.placeMark( event._connectionID, event._mark._kind, event._mark._position ); // 거절은 조용히 버린다
+            return;
+        }
         const optional<uint32>      seat   = group.findSeatOf( event._connectionID );
         const PartyComponent* const pParty = seat.has_value() ? group.findParty( *seat ) : nullptr;
         if ( pParty == nullptr )
@@ -218,6 +252,29 @@ namespace sw
             apply( group, event );
         }
         _listEvent.clear();
+        // 팀 표식은 자리에 앉은 연결에만 보낸다. 새로 들어온 연결 때문에 `_listJoining` 을 보므로 편성 보내기보다 먼저 돈다.
+        vector<CoopMark> listMark = group.gatherMarks();
+        if ( listMark.size() > PartyNetMessage::kMaxMark )
+            listMark.resize( PartyNetMessage::kMaxMark );
+        const bool    bMarkChanged = ( listMark == _listSentMark ) == false;
+        vector<int32> listMarkTarget;
+        if ( bMarkChanged )
+            _pPeers->collectInWorld( listMarkTarget );
+        else if ( listMark.empty() == false )
+            listMarkTarget = _listJoining;
+        for ( const int32 connectionID : listMarkTarget )
+        {
+            if ( group.findSeatOf( connectionID ).has_value() == false )
+                continue;
+            BitWriter& writer = _writer.beginMessage<PartyNetMessage::Table, PartyNetMessage::MarkState>();
+            writer.writeVarUint( listMark.size() );
+            for ( const CoopMark& mark : listMark )
+            {
+                PartyNetInternal::writeMark( writer, mark );
+            }
+            (void)_writer.send( *_pPeers, NetSendTarget::connection( connectionID ) );
+        }
+        _listSentMark                 = std::move( listMark );
         vector<PartyNetSeat> listSeat = PartyNetInternal::gatherSeats( group );
         const bool           bChanged = ( listSeat == _listSent ) == false;
         if ( bChanged == false && _listJoining.empty() )
@@ -241,18 +298,38 @@ namespace sw
     PartyReplicationClient::PartyReplicationClient()
         : _listSeat{}
         , _listCommand{}
+        , _listMark{}
+        , _listOutgoingMark{}
         , _writer{}
         , _pPeers{ nullptr }
         , _ownSeat{ 0 }
         , _bFresh{ SW_FALSE }
+        , _bFreshMark{ SW_FALSE }
     {
+    }
+
+    NetHandleResult PartyReplicationClient::receive( PartyNetMessage::MarkState, const NetMessageContext& /*context*/, BitReader& body )
+    {
+        const uint32     count = body.readCount( PartyNetMessage::kMaxMark );
+        vector<CoopMark> listMark( count );
+        for ( CoopMark& mark : listMark )
+        {
+            mark = PartyNetInternal::readMark( body );
+        }
+        if ( body.readEnd() == false )
+            return NetHandleResult::Malformed;
+        _listMark   = std::move( listMark );
+        _bFreshMark = SW_TRUE;
+        return NetHandleResult::Handled;
     }
 
     void PartyReplicationClient::initialize( INetPeers* pPeers )
     {
         _pPeers = pPeers;
         _listSeat.clear();
-        _bFresh = SW_FALSE;
+        _bFresh     = SW_FALSE;
+        _bFreshMark = SW_FALSE;
+        _listMark.clear();
     }
 
     NetHandleResult PartyReplicationClient::receive( PartyNetMessage::State, const NetMessageContext& /*context*/, BitReader& body )
@@ -267,6 +344,8 @@ namespace sw
     {
         _listSeat.clear();
         _bFresh = SW_FALSE;
+        _listMark.clear();
+        _bFreshMark = SW_FALSE;
     }
 
     void PartyReplicationClient::update( CoopGroupComponent& group )
@@ -301,6 +380,15 @@ namespace sw
             pParty->applyReplicatedMembers( listMember );
         }
         _bFresh = SW_FALSE;
+        if ( _bFreshMark == SW_TRUE )
+            group.setReplicatedMarks( _listMark );
+        _bFreshMark = SW_FALSE;
+        group.takeOutgoingMarks( _listOutgoingMark );
+        for ( const CoopMark& mark : _listOutgoingMark )
+        {
+            PartyNetInternal::writeMark( _writer.beginMessage<PartyNetMessage::Table, PartyNetMessage::MarkRequest>(), mark );
+            (void)_writer.send( *_pPeers, NetSendTarget::connection( 0 ) );
+        }
         for ( const PartyCommand& command : _listCommand )
         {
             PartyNetCommand::write( _writer.beginMessage<PartyNetMessage::Table, PartyNetMessage::Command>(), command );

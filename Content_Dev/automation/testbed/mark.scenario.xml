@@ -30,7 +30,11 @@
 	<WaitUntil watch="Mark.Count" target="Player" equals="0" timeoutFrames="200"/>
 	<DevCommand line="exec Player markAhead Enemy"/>
 	<Expect watch="Mark.NewestX" target="Player" atMost="1"/>
+	<!-- 태그한 대상은 벽 너머 윤곽을 받고, 표식이 사라지면 걷힌다 -->
+	<WaitUntil watch="Mark.Outlined" target="Player" equals="1" timeoutFrames="10"/>
 	<DevCommand line="object.place MarkTarget 3 1.1 4"/>
 	<WaitUntil watch="Mark.NewestX" target="Player" atLeast="2.5" timeoutFrames="30"/>
+	<WaitUntil watch="Mark.Count" target="Player" equals="0" timeoutFrames="200"/>
+	<Expect watch="Mark.Outlined" target="Player" equals="0"/>
 	<Pass/>
 </Scenario>

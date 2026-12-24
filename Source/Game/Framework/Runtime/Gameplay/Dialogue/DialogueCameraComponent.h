@@ -45,7 +45,7 @@ namespace sw
         /** @brief 틱 뒤에 화자 · 상대를 풀고 디렉터에 시점을 요청합니다. */
         void update( GameObjectManager& manager );
         /** @brief 화자의 상대 오브젝트입니다. 없으면 nullptr 입니다. */
-        GameObject* findCounterpart( const DialogueRunnerComponent& runner, const GameObjectManager& manager, const GameObject& speaker ) const;
+        const GameObject* findCounterpart( const DialogueRunnerComponent& runner, const GameObjectManager& manager, const GameObject& speaker ) const;
 
     private:
         PROPERTY( Category = "Shot", DisplayName = "Listener", Tooltip = "Object the speaker talks to when the graph has no other bound speaker" )

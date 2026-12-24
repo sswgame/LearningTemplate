@@ -166,6 +166,19 @@ namespace sw
         void pollEvents( vector<QuestEvent>& outListEvent );
         /** @brief 퀘스트 정의 카탈로그입니다. */
         const QuestCatalog& getCatalog() const { return *_pCatalog; }
+        /** @brief 같은 카탈로그의 일지 @p source 에서 @p questID 의 진행만 가져옵니다(협동 파티가 함께 하는 퀘스트). @p source 에 진행이 없으면 false 입니다. 알림은 없습니다. */
+        [[nodiscard]] bool copyProgressFrom( const QuestLog& source, const hashed_string& questID )
+        {
+            const QuestProgress* const pSource = source.findProgress( questID );
+            if ( pSource == nullptr )
+                return false;
+            QuestProgress* const pOwn = findProgressMutable( questID );
+            if ( pOwn == nullptr )
+                _listProgress.push_back( *pSource );
+            else
+                *pOwn = *pSource;
+            return true;
+        }
         /**
          * @brief 퀘스트마다 진행 상황(단계, 목표 개수, 단계 시간, 완료 횟수, 상태, 선택 대기)을 씁니다(리플렉션 상태 칸).
          *        `writeState` 가 쓴 바이트로 모두 복원합니다. 알림은 없습니다. 데이터가 깨졌으면 false 를 반환하고 상태는 바뀌지 않습니다.

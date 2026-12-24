@@ -8,6 +8,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ChannelPolicy.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -44,5 +45,8 @@ namespace sw
         /** @brief 서버 목록 · 공지를 읽는 주기와 하트비트 한도입니다. */
         PROPERTY( Required )
         ServerDirectoryPolicy _refresh{};
+        /** @brief 게임 채널 묶음입니다. 채널 목록이 비면 채널 기능이 꺼집니다. */
+        PROPERTY()
+        ChannelPolicy _channel{};
     };
 } // namespace sw

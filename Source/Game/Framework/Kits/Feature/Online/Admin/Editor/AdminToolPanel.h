@@ -43,32 +43,36 @@ namespace sw::editor
         void drawAccountSection( AdminToolSubsystem& session );
         void drawAdjustSection( AdminToolSubsystem& session );
         void drawSanctionSection( AdminToolSubsystem& session );
+        void requestSanctionFromInput( AdminToolSubsystem& session, AccountID accountID, int64 durationSeconds ); ///< 범위 칸이 비면 전체 제재
         void drawAuditSection( AdminToolSubsystem& session );
         void drawReportSection( AdminToolSubsystem& session );
         void drawDirectorySection( AdminToolSubsystem& session );
         void drawLiveEventSection( AdminToolSubsystem& session );
 
     private:
-        string              _gmAddressText;
-        string              _loginNameText;
-        utf8                _arrPassword[kPasswordCapacity]; ///< 입력 중인 GM 비밀번호. 연결을 누르면 지운다
-        string              _accountText;
-        string              _assetText;
-        string              _memoText;
-        string              _reasonText;
-        string              _auditSubjectText;
-        string              _scopeText;
-        string              _maintenanceKeyText;
-        string              _announcementText;
-        string              _eventJSONText;
-        string              _eventIDText;
-        int64               _amount;
-        int64               _sanctionSeconds;
-        int64               _maintenanceSeconds;
-        int64               _announcementSeconds;
-        int64               _announcementID;
-        int32               _announcementPriority;
-        ServiceSanctionKind _sanctionKind;
-        uint8               _bRefund;
+        string                    _gmAddressText;
+        string                    _loginNameText;
+        utf8                      _arrPassword[kPasswordCapacity]; ///< 입력 중인 GM 비밀번호. 연결을 누르면 지운다
+        string                    _accountText;
+        string                    _assetText;
+        string                    _memoText;
+        string                    _reasonText;
+        string                    _auditSubjectText;
+        string                    _scopeText;
+        string                    _sanctionScopeText; ///< 비면 전체 제재
+        string                    _maintenanceKeyText;
+        string                    _announcementText;
+        string                    _eventJSONText;
+        string                    _eventIDText;
+        int64                     _amount;
+        int64                     _sanctionSeconds;
+        int64                     _maintenanceSeconds;
+        int64                     _announcementSeconds;
+        int64                     _announcementID;
+        int32                     _announcementPriority;
+        ServiceSanctionKind       _sanctionKind;
+        uint32                    _channelNumber;
+        ServiceScopedSanctionKind _scopedKind;
+        uint8                     _bRefund;
     };
 } // namespace sw::editor
