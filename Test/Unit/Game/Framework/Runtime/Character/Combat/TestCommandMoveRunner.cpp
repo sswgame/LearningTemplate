@@ -20,7 +20,12 @@ namespace
             rush._id       = sw::hashed_string( "rush" );
             rush._command  = "f,f+1";
             rush._recovery = 20;
-            return { strike, rush };
+            sw::CommandMoveDef awaken;
+            awaken._id      = sw::hashed_string( "awaken" );
+            awaken._command = "1+2";
+            awaken._bAwaken = true;
+            strike._listCancelInto.push_back( sw::hashed_string( "awaken" ) );
+            return { strike, rush, awaken };
         }
 
         static sw::InputFrame makeFrame( uint8 direction, uint16 buttons = 0 )
@@ -52,6 +57,17 @@ SW_TEST_CASE( CommandMoveRunnerTest, RushCancelsStrikeRecovery )
     SW_REQUIRE_TRUE( rush.has_value() );
     SW_EXPECT_TRUE( runner.getMove( *rush )._id == sw::hashed_string( "rush" ) );
     SW_EXPECT_EQUAL( 1, runner.getCancelCount() );
+}
+
+/** @brief [CommandMoveRunnerTest] 결함: 버튼 둘이 한 걸음 어긋나면 평타만 나가고 1+2 가 완성되지 않았다 */
+SW_TEST_CASE( CommandMoveRunnerTest, ButtonsOneStepApartCountAsTogether )
+{
+    sw::CommandMoveRunner runner;
+    SW_REQUIRE_TRUE( runner.setMoves( CommandMoveTestUtil::makeMoves() ) );
+    (void)runner.step( CommandMoveTestUtil::makeFrame( 5, 1 ), 1 );
+    const sw::optional<int32> awaken = runner.step( CommandMoveTestUtil::makeFrame( 5, 2 ), 1 );
+    SW_REQUIRE_TRUE( awaken.has_value() );
+    SW_EXPECT_TRUE( runner.getMove( *awaken )._bAwaken );
 }
 
 /** @brief [CommandMoveRunnerTest] 읽지 못하는 커맨드가 있으면 목록 전체를 거절한다 */

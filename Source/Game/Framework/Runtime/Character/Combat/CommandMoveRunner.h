@@ -78,5 +78,6 @@ namespace sw
         MoveTimeline           _timeline;
         int32                  _playing; ///< `_listMove` 의 순번. 진행 중이 아니면 -1
         int32                  _cancelCount;
+        uint16                 _heldButtons; ///< 지난 걸음의 누름. 한 걸음 어긋난 동시 누름(1+2)을 함께 눌린 것으로 본다
     };
 } // namespace sw

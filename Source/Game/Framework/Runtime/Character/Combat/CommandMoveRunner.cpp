@@ -39,6 +39,7 @@ namespace sw
         , _timeline{}
         , _playing{ CommandMoveRunnerInternal::kIdle }
         , _cancelCount{ 0 }
+        , _heldButtons{ 0 }
     {
     }
 
@@ -71,6 +72,7 @@ namespace sw
         _timeline.cancel();
         _playing     = CommandMoveRunnerInternal::kIdle;
         _cancelCount = 0;
+        _heldButtons = 0;
     }
 
     const CommandMoveDef* CommandMoveRunner::getPlayingMove() const
@@ -80,7 +82,10 @@ namespace sw
 
     optional<int32> CommandMoveRunner::step( const InputFrame& frame, int32 facing )
     {
-        _buffer.push( frame );
+        InputFrame held = frame;
+        held._buttons   = static_cast<uint16>( frame._buttons | _heldButtons );
+        _heldButtons    = frame._buttons;
+        _buffer.push( held );
         if ( _playing != CommandMoveRunnerInternal::kIdle )
         {
             (void)_timeline.advanceFrame();

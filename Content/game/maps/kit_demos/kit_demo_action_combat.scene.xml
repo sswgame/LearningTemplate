@@ -37,6 +37,7 @@
 							<CommandMoveDef _id="strike" _command="1" _startup="1" _active="1" _recovery="15" _damageScale="1">
 								<_listCancelInto>
 									<item>rush</item>
+									<item>awaken</item>
 								</_listCancelInto>
 							</CommandMoveDef>
 							<CommandMoveDef _id="rush" _command="f,f+1" _startup="1" _active="1" _recovery="20" _damageScale="2" />

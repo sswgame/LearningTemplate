@@ -210,6 +210,9 @@ namespace sw
         } );
         if ( bRoom == false )
             return;
+        // 새로 만든 컴포넌트가 상태를 읽는 길에도 기술 목록이 있어야 옛 단일 공격으로 돌아가지 않는다
+        if ( io.isReading() && _moveRunner.setMoves( _listCommandMove ) == false )
+            return;
         // 보스 지연 · 자리 · 방향 · HP · 단계는 상태 칸이다(`GameModeComponent::serializeState`). 손 본문은 룸만.
         io.end();
     }
