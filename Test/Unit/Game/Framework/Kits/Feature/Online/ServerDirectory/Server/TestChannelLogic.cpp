@@ -92,10 +92,31 @@ SW_TEST_CASE( ChannelLogicTest, KickAndDrain )
     SW_EXPECT_FALSE( logic.isKicked( 2, 2, kNow ) );
     SW_EXPECT_FALSE( logic.isKicked( 2, 1, kNow + sw::Duration::fromMilliseconds( 1000 ) ) );
 
-    logic.setClosed( 1, true );
+    logic.setClosed( 1, true, kNow );
     SW_EXPECT_EQUAL( 2u, logic.getChannelOf( 1 ) );
     SW_EXPECT_TRUE( logic.enter( { 3 }, 1, kNow, position ) == sw::ChannelResult::Closed );
     SW_EXPECT_TRUE( logic.enter( { 3 }, 9, kNow, position ) == sw::ChannelResult::UnknownChannel );
+}
+
+/** @brief [ChannelLogicTest] 비우기는 입장 조건이 있는 채널이나 추방당한 채널로 옮기지 않고, 채널마다의 추방은 서로를 지우지 않는다 */
+SW_TEST_CASE( ChannelLogicTest, DrainKeepsEntryChecks )
+{
+    sw::ChannelPolicy policy             = makePolicy();
+    policy._listChannel[1]._requiredStat = "arena_kills";
+    sw::ChannelLogic logic;
+    SW_REQUIRE_TRUE( logic.initialize( policy ).has_value() );
+    int32 position = 0;
+    SW_EXPECT_TRUE( logic.enter( { 1 }, 1, kNow, position ) == sw::ChannelResult::Ok );
+    logic.setClosed( 1, true, kNow );
+    SW_EXPECT_EQUAL( 0u, logic.getChannelOf( 1 ) );
+
+    logic.setClosed( 1, false, kNow );
+    SW_EXPECT_TRUE( logic.enter( { 2 }, 2, kNow, position ) == sw::ChannelResult::Ok );
+    logic.kick( 2, kNow );
+    SW_EXPECT_TRUE( logic.enter( { 2 }, 1, kNow, position ) == sw::ChannelResult::Ok );
+    logic.kick( 2, kNow );
+    SW_EXPECT_TRUE( logic.isKicked( 2, 1, kNow ) );
+    SW_EXPECT_TRUE( logic.isKicked( 2, 2, kNow ) );
 }
 
 /** @brief [ChannelLogicTest] 번호가 겹치거나 시한이 빠진 설정은 받지 않는다 */

@@ -474,7 +474,7 @@ SW_TEST_CASE( ChatLogicTest, MuteBlocksSending )
     SW_EXPECT_TRUE( rig.send( kAlice, "after", kWorld, kNow + Duration::fromMilliseconds( 5002 ) )._result == ChatResult::Muted );
 }
 
-/** @brief [ChatLogicTest] 채널 범위 채팅 금지는 그 채널 대화방에만, 서버 범위 금지는 그 서버의 모든 대화방에 걸린다 */
+/** @brief [ChatLogicTest] 채널 범위 채팅 금지는 그 채널 대화방에만 걸린다 */
 SW_TEST_CASE( ChatLogicTest, ScopedMuteAppliesOnlyToItsScope )
 {
     MemoryServiceDatabase database;

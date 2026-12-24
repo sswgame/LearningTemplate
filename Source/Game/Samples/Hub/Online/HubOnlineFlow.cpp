@@ -93,6 +93,26 @@ namespace sw
                     SW_LOG_WARNING_ID( "Hub.OnlineLiveEventsFailed", "[Hub] online live events failed (error %#)", result._errorCode );
             }
 
+            /** @brief 로그인하면 열려 있고 붐비지 않는 첫 채널에 들어갑니다(상용 게임의 자동 배정). 이미 채널에 있거나 채널이 없으면 아무것도 하지 않습니다. 다른 채널은 플레이어가 옮깁니다. */
+            static void onChannelList( const OnlineResult<ChannelListReply>& result )
+            {
+                OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+                const bool                    bSeated  = result.isOk() && result._reply._currentNumber != 0;
+                const bool                    bSkip    = bSeated || pSession == nullptr;
+                if ( result.isOk() == false || bSkip )
+                    return;
+                for ( const ChannelEntry& entry : result._reply._listChannel )
+                {
+                    const bool bRoomy = entry._level < ChannelEntry::kCrowdedLevel;
+                    if ( entry._bOpen == SW_FALSE || bRoomy == false )
+                        continue;
+                    ChannelRequest request;
+                    request._number = entry._number;
+                    (void)pSession->get<ServerDirectoryClient>().call<ServerDirectoryMethod::EnterChannel>( request, OnlineReplyDelegate<ServerDirectoryMethod::EnterChannel>{} );
+                    return;
+                }
+            }
+
             static void onServiceStatus( const OnlineResult<ServerDirectoryStatus>& result )
             {
                 if ( result.isOk() )
@@ -364,6 +384,7 @@ namespace sw
             else if ( reply._operation == AccountMethodName::Login )
             {
                 SW_LOG_INFO_ID( "Hub.OnlineLoggedIn", "[Hub] online login done" );
+                (void)session.get<ServerDirectoryClient>().call<ServerDirectoryMethod::ListChannels>( SW_DELEGATE_FUNCTION( OnlineReplyDelegate<ServerDirectoryMethod::ListChannels>, &HubOnlineFlowInternal::onChannelList ) );
             }
             else if ( reply._operation == AccountMethodName::IssueGameTicket )
             {

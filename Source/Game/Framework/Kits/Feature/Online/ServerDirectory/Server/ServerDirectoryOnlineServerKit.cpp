@@ -4,6 +4,7 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IAccountStatSource.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IExperienceRate.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IGroupChannelMembership.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IPartyQuery.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IStaffDirectory.h"
@@ -23,6 +24,21 @@ namespace sw
 {
     namespace
     {
+        /** @brief 채널 배율을 경험치를 주는 키트에 내놓는 창입니다. */
+        class ChannelExperienceRate final : public IExperienceRate
+        {
+        public:
+            explicit ChannelExperienceRate( const ServerDirectoryService* pServer )
+                : _pServer{ pServer }
+            {
+            }
+
+            int32 getExperiencePercent( AccountID accountID ) const override { return _pServer->getExperiencePercent( accountID ); }
+
+        private:
+            const ServerDirectoryService* _pServer;
+        };
+
         /**
          * @class ServerDirectoryOnlineServerKit
          * @brief 서버 디렉터리 키트의 서버 조립입니다.
@@ -35,6 +51,7 @@ namespace sw
             ServerDirectoryOnlineServerKit()
                 : _service{}
                 , _server{}
+                , _experienceRate{ &_server }
                 , _settings{}
                 , _channelPolicy{}
             {
@@ -54,6 +71,8 @@ namespace sw
                 return registerServerService( context, entry, &_server )
                     .and_then( [&]
                 { return exposeInterface<IServerDirectoryControl>( context, entry, _service ); } )
+                    .and_then( [&]
+                { return exposeInterface<IExperienceRate>( context, entry, _experienceRate ); } )
                     .and_then( [&]
                 { return exposeInterface<IConnectAdmission>( context, entry, _service.getConnectAdmission() ); } )
                     .and_then( [&]
@@ -115,6 +134,7 @@ namespace sw
         private:
             ServerDirectoryLogic     _service;
             ServerDirectoryService   _server;
+            ChannelExperienceRate    _experienceRate;
             ServerDirectoryLogicDesc _settings;
             ChannelPolicy            _channelPolicy;
         };

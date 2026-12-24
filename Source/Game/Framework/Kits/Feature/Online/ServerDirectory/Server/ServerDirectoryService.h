@@ -54,6 +54,9 @@ namespace sw
     public:
         ServerDirectoryService();
 
+        /** @brief 앉은 채널의 경험치 배율이다. 채널에 없으면 100 이다. */
+        int32 getExperiencePercent( AccountID accountID ) const;
+
         /** @brief @p pService 는 빌려 씁니다. 첫 서비스 틱 전에 지정합니다. */
         void initialize( ServerDirectoryLogic* pService, MetricRegistry& metricRegistry );
         /** @brief 채널 설정을 받습니다. 설정이 틀리면 오류입니다. */

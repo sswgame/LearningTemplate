@@ -41,42 +41,23 @@ namespace sw
         Count
     };
 
-    /** @brief 채널의 정해진 시각 이벤트(월드 보스 등)입니다. 시각은 UTC 하루 안의 분입니다. */
-    REFLECT()
-    struct SW_KIT_API ChannelEventDef
-    {
-        REFLECT_BODY();
-        PROPERTY( Required )
-        string _eventID{};
-        PROPERTY( Required, Min = 0, Max = 1439 )
-        int32 _startMinute{ 0 };
-        PROPERTY( Required, Min = 1, Max = 1440 )
-        int32 _lengthMinutes{ 0 };
-    };
-
     /** @brief 채널 하나의 규칙입니다. */
     REFLECT()
     struct SW_KIT_API ChannelDef
     {
         REFLECT_BODY();
-        static constexpr int32 kMaxEventCount = 16;
-
         PROPERTY( Required, Min = 1, Max = 100000 )
         uint32 _number{ 0 };
         PROPERTY( Required )
         string _nameKey{}; ///< 채널 이름의 로컬라이제이션 키
         PROPERTY( Required, Min = 1, Max = 100000 )
         int32 _capacity{ 0 };
-        PROPERTY( Min = 0, Max = 1 )
-        uint8 _bAllowPlayerAttack{ SW_FALSE }; ///< 플레이어끼리 공격 허용
         PROPERTY( Required, Min = 1, Max = 1000 )
         int32 _experiencePercent{ 0 };
         PROPERTY()
         string _requiredStat{}; ///< 비면 조건 없음. 순위표 통계 이름
         PROPERTY()
         int64 _requiredStatValue{ 0 };
-        PROPERTY( MaxCount = kMaxEventCount )
-        vector<ChannelEventDef> _listEvent{};
     };
 
     /** @brief 채널 묶음의 서버 설정입니다. 채널 목록이 비면 채널 기능이 꺼집니다. */
@@ -109,10 +90,10 @@ namespace sw
     struct ChannelEntry
     {
         REFLECT_BODY();
+        static constexpr uint8 kCrowdedLevel = 2; ///< `_level` 의 혼잡
+
         PROPERTY( MaxCount = 64 )
         string _nameKey{};
-        PROPERTY( MaxCount = 64 )
-        string _activeEventID{}; ///< 지금 열린 일정. 없으면 빈 글
         PROPERTY()
         uint32 _number{ 0 };
         PROPERTY()
@@ -123,8 +104,6 @@ namespace sw
         int32 _experiencePercent{ 0 };
         PROPERTY( Min = 0, Max = 2 )
         uint8 _level{ 0 }; ///< 0 원활 · 1 보통 · 2 혼잡
-        PROPERTY( Min = 0, Max = 1 )
-        uint8 _bAllowPlayerAttack{ SW_FALSE };
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bOpen{ SW_TRUE };
     };

@@ -7,6 +7,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IAccountStatSource.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IExperienceRate.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IGroupChannelMembership.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IPartyQuery.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryProtocol.h"
@@ -135,7 +136,7 @@ namespace sw
     void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryMethod::ListChannels> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
         ChannelListReply reply;
-        _channels.makeEntries( context._now, reply._listChannel );
+        _channels.makeEntries( reply._listChannel );
         reply._currentNumber = _channels.getChannelOf( context._accountID );
         (void)respond( call, reply );
     }
@@ -282,6 +283,8 @@ namespace sw
             if ( bKick && _channels.getChannelOf( request._targetID ) == request._number )
                 _channels.kick( request._targetID, now );
             const bool bMuted = bDone && request._action == ChannelModerateAction::Mute;
+            if ( bMuted && _channelDependencies._pChat != nullptr )
+                _channelDependencies._pChat->refreshSanction( request._targetID );
             if ( bMuted && _channelDependencies._pBus != nullptr )
                 (void)ServiceSanctionBus::kChangedTopic.publish( *_channelDependencies._pBus, ServiceSanctionChanged{ request._targetID } ); // 실패는 발행이 로그로 남겼다
             (void)respond( call, ChannelServiceInternal::makeReply( moderation._result, number ) );
@@ -306,7 +309,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax32> scope;
             scope.appendFormat( "channel-%#", def._number );
-            _channels.setClosed( def._number, _pService->isBlockedByMaintenance( scope.view(), kInvalidAccountID, now ) );
+            _channels.setClosed( def._number, _pService->isBlockedByMaintenance( scope.view(), kInvalidAccountID, now ), now );
         }
         _channels.update( now );
         applyMoves();
@@ -334,6 +337,12 @@ namespace sw
             }
             applyMoves();
         } );
+    }
+
+    int32 ServerDirectoryService::getExperiencePercent( AccountID accountID ) const
+    {
+        const ChannelDef* const pDef = _channels.findDef( _channels.getChannelOf( accountID ) );
+        return pDef != nullptr ? pDef->_experiencePercent : IExperienceRate::kBasePercent;
     }
 
     void ServerDirectoryService::applyMoves()

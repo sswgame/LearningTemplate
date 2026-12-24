@@ -45,8 +45,11 @@ namespace sw
         void leave( AccountID accountID );
         /** @brief 채널에서 내보내고 `_kickBanDuration` 동안 다시 못 들어오게 합니다. */
         void kick( AccountID accountID, UnixMilliseconds now );
-        /** @brief 점검 창에 맞춰 채널을 닫고 엽니다. 닫으면 사람을 가장 한산한 열린 채널로 옮기고(자리가 없으면 밖으로), 그 채널의 대기를 버립니다. */
-        void setClosed( uint32 number, bool bClosed );
+        /**
+         * @brief 점검 창에 맞춰 채널을 닫고 엽니다. 닫으면 사람을 가장 한산한 열린 채널로 옮기고(자리가 없으면 밖으로), 그 채널의 대기를 버립니다.
+         * @details 옮겨 받는 채널은 입장 검사를 지나지 않으므로 입장 조건(`_requiredStat`)이 있는 채널과 그 계정이 추방당한 채널은 고르지 않는다.
+         */
+        void setClosed( uint32 number, bool bClosed, UnixMilliseconds now );
         /** @brief 시한이 지난 대기를 버리고 자리가 난 채널의 대기열 앞부터 앉힙니다. */
         void update( UnixMilliseconds now );
         void takeMoves( vector<ChannelMove>& outListMove );
@@ -65,7 +68,7 @@ namespace sw
         ChannelResult evaluateModeration( AccountID instigatorID, const ChannelModerateRequest& request ) const;
         /** @brief 앉아 있는 모든 계정입니다(제재 다시 읽기). */
         void getSeatedAccounts( vector<AccountID>& outListAccount ) const;
-        void makeEntries( UnixMilliseconds now, vector<ChannelEntry>& outListEntry ) const;
+        void makeEntries( vector<ChannelEntry>& outListEntry ) const;
 
     private:
         struct Channel
@@ -93,12 +96,12 @@ namespace sw
         bool  hasRoom( int32 index, const vector<AccountID>& listMember, uint32 number ) const;
 
     private:
-        ChannelPolicy                    _policy;
-        vector<Channel>                  _listChannel; ///< `_policy._listChannel` 과 같은 순서
-        vector<Waiting>                  _listWaiting; ///< 앞이 먼저 선 것
-        vector<ChannelMove>              _listMove;
-        unordered_map<AccountID, uint32> _mapAccountToChannel;
-        unordered_map<AccountID, Kick>   _mapAccountToKick;
+        ChannelPolicy                          _policy;
+        vector<Channel>                        _listChannel; ///< `_policy._listChannel` 과 같은 순서
+        vector<Waiting>                        _listWaiting; ///< 앞이 먼저 선 것
+        vector<ChannelMove>                    _listMove;
+        unordered_map<AccountID, uint32>       _mapAccountToChannel;
+        unordered_map<AccountID, vector<Kick>> _mapAccountToKick;
     };
 } // namespace sw
 

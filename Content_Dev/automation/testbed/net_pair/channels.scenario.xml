@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  게임 채널 — 목록, 이동, 입장 조건 거절, 모르는 채널 거절, 나가기. 판정은 서버(`online-service-session channels`)가 한다.
+  게임 채널 — 로그인 뒤 자동 배정, 목록, 이동, 입장 조건 거절, 모르는 채널 거절, 나가기. 판정은 서버(`online-service-session channels`)가 한다.
 -->
 <Scenario name="game.testbed.netpair.channels" fixedDelta="0.0166667" realTime="true" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
 	<DevCommand line="online.connect"/>
@@ -9,8 +9,6 @@
 	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
 	<DevCommand line="hub.online.channel list"/>
 	<WaitUntil watch="Hub.ChannelCount" equals="3" timeoutWall="30"/>
-	<Expect watch="Hub.Channel" equals="0"/>
-	<DevCommand line="hub.online.channel enter 1"/>
 	<WaitUntil watch="Hub.Channel" equals="1" timeoutWall="30"/>
 	<DevCommand line="hub.online.channel enter 2"/>
 	<WaitUntil watch="Hub.Channel" equals="2" timeoutWall="30"/>

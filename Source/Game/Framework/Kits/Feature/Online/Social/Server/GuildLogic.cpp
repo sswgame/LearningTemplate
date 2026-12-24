@@ -318,16 +318,17 @@ namespace sw
             }
 
             /** @brief 경험치와 길드 자금을 보너스를 얹어 더합니다. */
-            static void grant( const GuildActivityPolicy& policy, GuildActivityState& inoutState, GuildInfo& inoutInfo, int64 experience, int64 funds )
+            static void grant( const GuildActivityPolicy& policy, GuildActivityState& inoutState, GuildInfo& inoutInfo, int32 experiencePercent, int64 experience, int64 funds )
             {
                 const int32 experienceBonus = computeBonus( policy, inoutState, inoutInfo._guildID, GuildEffect::ExperienceBonus );
                 const int32 fundsBonus      = computeBonus( policy, inoutState, inoutInfo._guildID, GuildEffect::FundsBonus );
-                inoutInfo._experience       = addCapped( inoutInfo._experience, applyBonus( experience, experienceBonus ) );
+                inoutInfo._experience       = addCapped( inoutInfo._experience, applyBonus( experience * experiencePercent / kPercentScale, experienceBonus ) );
                 inoutState._guild._funds    = addCapped( inoutState._guild._funds, applyBonus( funds, fundsBonus ) );
             }
 
             /** @brief @p metric 퀘스트를 @p amount 만큼 진행합니다. 목표에 처음 닿으면 보상합니다. */
-            static void advanceQuests( const GuildActivityPolicy& policy, GuildActivityState& inoutState, GuildInfo& inoutInfo, GuildQuestMetric metric, int64 amount )
+            static void advanceQuests( const GuildActivityPolicy& policy, GuildActivityState& inoutState, GuildInfo& inoutInfo, int32 experiencePercent, GuildQuestMetric metric,
+                                       int64 amount )
             {
                 for ( const GuildQuestDef& def : policy._listQuest )
                 {
@@ -344,7 +345,7 @@ namespace sw
                     if ( pProgress->_bRewarded == SW_TRUE || pProgress->_progress < def._target )
                         continue;
                     pProgress->_bRewarded = SW_TRUE;
-                    grant( policy, inoutState, inoutInfo, def._experience, def._funds );
+                    grant( policy, inoutState, inoutInfo, experiencePercent, def._experience, def._funds );
                 }
             }
 
@@ -1477,8 +1478,8 @@ namespace sw
                         if ( state._account._bCheckedIn == SW_TRUE )
                             return fail( SocialResult::AlreadyCheckedIn );
                         state._account._bCheckedIn = SW_TRUE;
-                        Activity::grant( rules, state, inoutInfo, rules._checkInExperience, rules._checkInFunds );
-                        Activity::advanceQuests( rules, state, inoutInfo, GuildQuestMetric::CheckIn, 1 );
+                        Activity::grant( rules, state, inoutInfo, _request._experiencePercent, rules._checkInExperience, rules._checkInFunds );
+                        Activity::advanceQuests( rules, state, inoutInfo, _request._experiencePercent, GuildQuestMetric::CheckIn, 1 );
                         bAccountChanged = true;
                         bGuildChanged   = true;
                         break;
@@ -1506,8 +1507,8 @@ namespace sw
                         state._account._donated += _request._amount;
                         state._account._contribution = Activity::addCapped( state._account._contribution, _request._amount );
                         addWarScore( state, guildID, Activity::applyBonus( _request._amount, warBonus ) );
-                        Activity::grant( rules, state, inoutInfo, _request._amount * rules._experiencePerCurrency, _request._amount );
-                        Activity::advanceQuests( rules, state, inoutInfo, GuildQuestMetric::Donation, _request._amount );
+                        Activity::grant( rules, state, inoutInfo, _request._experiencePercent, _request._amount * rules._experiencePerCurrency, _request._amount );
+                        Activity::advanceQuests( rules, state, inoutInfo, _request._experiencePercent, GuildQuestMetric::Donation, _request._amount );
                         bAccountChanged = true;
                         bGuildChanged   = true;
                         break;

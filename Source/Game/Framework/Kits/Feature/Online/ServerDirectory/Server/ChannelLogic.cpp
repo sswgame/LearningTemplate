@@ -18,8 +18,7 @@ namespace sw
     {
         struct ChannelLogicInternal
         {
-            static constexpr int32 kPercentScale  = 100;
-            static constexpr int64 kMinutesPerDay = 24 * 60;
+            static constexpr int32 kPercentScale = 100;
 
             /** @brief `ChannelModeration::apply` 의 커밋 시도 하나입니다. */
             static optional<ServiceStoreResult> moderate( ServiceCommitAttempt& attempt, const IStaffDirectory* pStaff, AccountID instigatorID, const ChannelModerateRequest& request,
@@ -264,11 +263,11 @@ namespace sw
     {
         const uint32 number = getChannelOf( accountID );
         if ( number != 0 )
-            _mapAccountToKick[accountID] = Kick{ now + _policy._kickBanDuration, number };
+            _mapAccountToKick[accountID].push_back( Kick{ now + _policy._kickBanDuration, number } );
         leave( accountID );
     }
 
-    void ChannelLogic::setClosed( uint32 number, bool bClosed )
+    void ChannelLogic::setClosed( uint32 number, bool bClosed, UnixMilliseconds now )
     {
         const int32 index = findIndex( number );
         if ( index < 0 || ( _listChannel[index]._bClosed == SW_TRUE ) == bClosed )
@@ -290,12 +289,15 @@ namespace sw
             int32  bestMember = 0;
             for ( size_t other = 0; other < _listChannel.size(); ++other )
             {
-                const Channel& channel   = _listChannel[other];
-                const bool     bOpen     = channel._bClosed == SW_FALSE && channel._memberCount < _policy._listChannel[other]._capacity;
-                const bool     bLessFull = target == 0 || channel._memberCount < bestMember;
-                if ( bOpen && bLessFull )
+                const Channel&    channel   = _listChannel[other];
+                const ChannelDef& def       = _policy._listChannel[other];
+                const bool        bOpen     = channel._bClosed == SW_FALSE && channel._memberCount < def._capacity;
+                const bool        bAllowed  = def._requiredStat.empty() && isKicked( accountID, def._number, now ) == false;
+                const bool        bLessFull = target == 0 || channel._memberCount < bestMember;
+                const bool        bUsable   = bOpen && bAllowed;
+                if ( bUsable && bLessFull )
                 {
-                    target     = _policy._listChannel[other]._number;
+                    target     = def._number;
                     bestMember = channel._memberCount;
                 }
             }
@@ -305,6 +307,15 @@ namespace sw
 
     void ChannelLogic::update( UnixMilliseconds now )
     {
+        for ( auto kickIt = _mapAccountToKick.begin(); kickIt != _mapAccountToKick.end(); )
+        {
+            VectorUtil::removeIf( kickIt->second, [now]( const Kick& kick )
+            { return kick._until <= now; } );
+            if ( kickIt->second.empty() )
+                kickIt = _mapAccountToKick.erase( kickIt );
+            else
+                ++kickIt;
+        }
         VectorUtil::removeIf( _listWaiting, [this, now]( const Waiting& waiting )
         { return waiting._since + _policy._queueTimeout <= now; } );
         vector<uint32> listBlocked; // 앞 묶음이 못 앉은 채널은 뒤 묶음도 기다린다
@@ -360,7 +371,12 @@ namespace sw
         const auto kickIt = _mapAccountToKick.find( accountID );
         if ( kickIt == _mapAccountToKick.end() )
             return false;
-        return kickIt->second._number == number && now < kickIt->second._until;
+        for ( const Kick& kick : kickIt->second )
+        {
+            if ( kick._number == number && now < kick._until )
+                return true;
+        }
+        return false;
     }
 
     void ChannelLogic::getSeatedAccounts( vector<AccountID>& outListAccount ) const
@@ -371,10 +387,8 @@ namespace sw
         }
     }
 
-    void ChannelLogic::makeEntries( UnixMilliseconds now, vector<ChannelEntry>& outListEntry ) const
+    void ChannelLogic::makeEntries( vector<ChannelEntry>& outListEntry ) const
     {
-        constexpr int64 kMinutesPerDay = ChannelLogicInternal::kMinutesPerDay;
-        const int64     minute         = now.count() / ( constant::time::kMillisecondsPerSecond * constant::time::kSecondsPerMinute ) % kMinutesPerDay;
         for ( size_t index = 0; index < _listChannel.size(); ++index )
         {
             const ChannelDef& def      = _policy._listChannel[index];
@@ -383,19 +397,13 @@ namespace sw
             const bool        bBusy    = percent >= _policy._busyPercent;
             const bool        bCrowded = percent >= _policy._crowdedPercent;
             ChannelEntry      entry;
-            entry._nameKey            = def._nameKey;
-            entry._number             = def._number;
-            entry._memberCount        = channel._memberCount;
-            entry._capacity           = def._capacity;
-            entry._experiencePercent  = def._experiencePercent;
-            entry._level              = static_cast<uint8>( ( bBusy ? 1 : 0 ) + ( bCrowded ? 1 : 0 ) );
-            entry._bAllowPlayerAttack = def._bAllowPlayerAttack;
-            entry._bOpen              = channel._bClosed == SW_TRUE ? SW_FALSE : SW_TRUE;
-            for ( const ChannelEventDef& event : def._listEvent )
-            {
-                if ( ( minute - event._startMinute + kMinutesPerDay ) % kMinutesPerDay < event._lengthMinutes )
-                    entry._activeEventID = event._eventID;
-            }
+            entry._nameKey           = def._nameKey;
+            entry._number            = def._number;
+            entry._memberCount       = channel._memberCount;
+            entry._capacity          = def._capacity;
+            entry._experiencePercent = def._experiencePercent;
+            entry._level             = static_cast<uint8>( ( bBusy ? 1 : 0 ) + ( bCrowded ? 1 : 0 ) );
+            entry._bOpen             = channel._bClosed == SW_TRUE ? SW_FALSE : SW_TRUE;
             outListEntry.push_back( std::move( entry ) );
         }
     }
