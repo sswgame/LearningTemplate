@@ -10,6 +10,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestSceneLink )
 
@@ -81,6 +82,46 @@ SW_TEST_CASE( SceneLinkTest, TraverseMovesTheRootOnlyWhenThereIsAnExit )
     SW_EXPECT_NEAR( 20.5f, pRoot->getWorldPosition()._x, 1.0e-3f );
     SW_EXPECT_NEAR( -0.3f, pRoot->getWorldPosition()._z, 1.0e-3f );
     SW_EXPECT_NEAR( MathUtil::kHalfPi, pRoot->getLocalRotation()._y, 1.0e-3f );
+}
+
+/** @brief [SceneLinkTest] 넘는 자리의 비율: 상자는 들어갈 때 처음 면, 나갈 때 나중 면이다 */
+SW_TEST_CASE( SceneLinkTest, CrossingFractionFindsTheBoundaryPoint )
+{
+    const float3 half{ 1.0f, 2.0f, 1.0f };
+    const float3 outside{ 0.0f, 0.0f, 3.0f };
+    const float3 inside{ 0.0f, 0.0f, 0.5f };
+
+    const optional<float32> enter = SceneLinkComponent::findCrossingLocal( SceneLinkBoundary::Box, half, outside, inside );
+    SW_REQUIRE_TRUE( enter.has_value() );
+    SW_EXPECT_NEAR( 0.8f, *enter, 1.0e-2f );
+    const optional<float32> leave = SceneLinkComponent::findCrossingLocal( SceneLinkBoundary::Box, half, inside, outside );
+    SW_REQUIRE_TRUE( leave.has_value() );
+    SW_EXPECT_NEAR( 0.2f, *leave, 1.0e-2f );
+    SW_EXPECT_FALSE( SceneLinkComponent::findCrossingLocal( SceneLinkBoundary::Rectangle, half, inside, outside ).has_value() );
+}
+
+/** @brief [SceneLinkTest] 열린 문 너머의 점은 문 너머에 곧게 있는 것처럼 보이고, 문 옆으로는 길이 없다 */
+SW_TEST_CASE( SceneLinkTest, PathThroughAnOpenDoorLooksStraightBeyondIt )
+{
+    GameObjectManager   manager;
+    SceneLinkComponent* pLink = manager.createGameObject( hashed_string( "Door" ) )->addComponent<SceneLinkComponent>();
+    GameObject*         pExit = manager.createGameObject( hashed_string( "Exit" ) );
+    pExit->addComponent<SceneComponent>()->setLocalPosition( float3{ 20.0f, 0.0f, 0.0f } );
+    pLink->setDestination( pExit->getHandle() );
+
+    const float3 from{ 0.0f, 0.0f, 2.0f };
+    const float3 target{ 20.0f, 0.0f, -3.0f };
+    SW_EXPECT_FALSE( SceneLinkComponent::findShortestPath( manager, from, target ).has_value() ); // 닫힌 문
+
+    test::ReflectedFieldRead::write( *pLink, "_state", SceneLinkState::Open );
+    const optional<SceneLinkPath> path = SceneLinkComponent::findShortestPath( manager, from, target );
+    SW_REQUIRE_TRUE( path.has_value() );
+    SW_EXPECT_NEAR( -3.0f, path->_apparentPosition._z, 1.0e-3f );
+    SW_EXPECT_NEAR( 0.0f, path->_apparentPosition._x, 1.0e-3f );
+    SW_EXPECT_NEAR( 0.0f, path->_entryPoint._z, 1.0e-3f );
+    SW_EXPECT_NEAR( 20.0f, path->_exitPoint._x, 1.0e-3f );
+    SW_EXPECT_NEAR( 5.0f, path->_length, 1.0e-3f );
+    SW_EXPECT_FALSE( SceneLinkComponent::findShortestPath( manager, float3{ 3.0f, 0.0f, 2.0f }, float3{ 23.0f, 0.0f, -3.0f } ).has_value() );
 }
 
 SW_TEST_FILE_END()

@@ -8,6 +8,7 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/Component/SceneLinkComponent.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -200,13 +201,23 @@ namespace sw
             const bool                      bFarther  = input._bSeen != SW_FALSE && distance >= nearestDistance;
             if ( bFooled || bFarther )
                 continue;
-            if ( ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( eye, target._lastKnownPosition, getOwner().getObjectID(), pObject->getObjectID() ) == false )
+            // 링크 너머의 대상은 겉보기 자리에 있다: 가림은 입구까지 보고, 빛은 대상이 선 자리에서 읽는다
+            float3                        sightEnd = target._lastKnownPosition;
+            float3                        litAt    = target._lastKnownPosition;
+            const SceneComponent*         pBody    = pObject->getPrimarySceneComponent();
+            const optional<SceneLinkPath> path     = pBody != nullptr ? SceneLinkComponent::findShortestPath( manager, eye, pBody->getWorldPosition() ) : optional<SceneLinkPath>{};
+            if ( path.has_value() )
+            {
+                sightEnd = path->_entryPoint;
+                litAt    = pBody->getWorldPosition();
+            }
+            if ( ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( eye, sightEnd, getOwner().getObjectID(), pObject->getObjectID() ) == false )
                 continue;
             nearestDistance   = distance;
             input._bSeen      = SW_TRUE;
             input._position   = target._lastKnownPosition;
             input._closeness  = _senses._sightRange > 0.0f ? MathUtil::saturate( 1.0f - distance / _senses._sightRange ) : 0.0f;
-            input._visibility = LightExposure::computeExposure( manager, target._lastKnownPosition, true, pObject->getObjectID() );
+            input._visibility = LightExposure::computeExposure( manager, litAt, true, pObject->getObjectID() );
             _targetName       = pObject->getName();
         }
         return input;

@@ -30,11 +30,14 @@
 	<Expect watch="Scene.SubLevelCount" equals="1"/>
 	<Expect watch="Object.Property" target="DoorCamera" key="SceneLinkViewComponent._bShown" equals="0"/>
 
-	<!-- ③ -->
+	<!-- ③ 문이 열리기 전에는 경비가 건너편을 보지 못한다 -->
+	<Expect watch="Object.Property" target="Guard" key="StealthObserverComponent._stageName" is="Unaware"/>
 	<Press slot="Key.W"/>
 	<WaitUntil watch="Object.Z" target="Player" atLeast="2.5" timeoutFrames="120"/>
 	<Release slot="Key.W"/>
 	<WaitUntil watch="Object.Property" target="Door" key="SceneLinkComponent._state" equals="Open" timeoutFrames="180"/>
+	<!-- 열린 문 너머(200,1,3)의 Stranger 를 경비가 본다 -->
+	<WaitUntil watch="Object.Property" target="Guard" key="StealthObserverComponent._stageName" is="Alerted" timeoutFrames="300"/>
 	<WaitUntil watch="Object.Property" target="DoorCamera" key="SceneLinkViewComponent._bShown" equals="1" timeoutFrames="10"/>
 	<WaitUntil watch="Object.X" target="DoorCamera" near="200" tolerance="2" timeoutFrames="10"/> <!-- 저작 자리는 x 0 — 눈에 맞춰 건너편에 섰다 -->
 

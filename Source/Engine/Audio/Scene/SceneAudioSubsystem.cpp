@@ -18,6 +18,7 @@
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
+#include "Engine/World/Object/Component/SceneLinkComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
@@ -355,7 +356,20 @@ namespace sw
                 if ( pEmitter->usesOcclusion() == false )
                     continue;
                 // 자리는 `computeEmitterMotion` 이 같은 순서로 채운 칸이다
-                audioEngine.setEmitterPropagation( pEmitter->getEmitterID(), pQuery->computePropagation( _primaryListenerPosition, _listEmitterMotion[index]._position ) );
+                const float3&                 emitter = _listEmitterMotion[index]._position;
+                const optional<SceneLinkPath> path    = SceneLinkComponent::findShortestPath( _manager, _primaryListenerPosition, emitter );
+                if ( path.has_value() == false )
+                {
+                    audioEngine.setEmitterPropagation( pEmitter->getEmitterID(), pQuery->computePropagation( _primaryListenerPosition, emitter ) );
+                    continue;
+                }
+                // shortcut: 가림을 재는 에미터(`usesOcclusion`)만 문 쪽으로 돌린다. 가림 없는 소리도 문 너머로 들려야 하면 감쇠 갱신으로 올린다
+                // 링크 너머의 소리는 문 쪽에서 길 길이만큼 떨어져 온다. 문 양쪽을 따로 재어 더 막힌 쪽을 쓴다
+                AudioPropagation propagation  = pQuery->computePropagation( _primaryListenerPosition, path->_entryPoint );
+                propagation._occlusion        = MathUtil::max( propagation._occlusion, pQuery->computePropagation( path->_exitPoint, emitter )._occlusion );
+                propagation._apparentPosition = path->_apparentPosition;
+                propagation._bRedirected      = true;
+                audioEngine.setEmitterPropagation( pEmitter->getEmitterID(), propagation );
             }
             _occlusionCursor = ( _occlusionCursor + checkCount ) % emitterCount;
         }

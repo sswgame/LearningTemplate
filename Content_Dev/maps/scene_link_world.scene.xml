@@ -94,6 +94,14 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<entity id="11" name="Guard">
+			<GameObject _schemaVersion="0" _name="Guard" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="6301528874120931011" _localPosition="0.9,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<StealthObserverComponent _localID="6301528874120931012" _team="1" _moveSpeed="0" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 		<entity id="5" name="Home">
 			<GameObject _schemaVersion="0" _name="Home" _bActive="true">
 				<_listComponent>

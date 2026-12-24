@@ -11,6 +11,7 @@
 #include "Engine/Rendering/Visual/Component/SpotLightComponent.h"
 #include "Engine/World/Environment/Fog/FogComponent.h"
 #include "Engine/World/Environment/Fog/SmokeCloudComponent.h"
+#include "Engine/World/Object/Component/SceneLinkComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
@@ -26,6 +27,7 @@ namespace sw
         : _settings{}
         , _listTarget{}
         , _listCandidate{}
+        , _listThroughLink{}
         , _listQueryKey{}
         , _worldOrigin{}
         , _sightScale{ 1.0f }
@@ -49,6 +51,7 @@ namespace sw
         _sightScale              = pFog != nullptr ? pFog->getSightScale() : 1.0f;
         const float32 range      = MathUtil::max( _settings._sightRange, _settings._loseSightRange );
         AIStimulusSourceComponent::gatherStimuli( manager, ownTeam, eyePosition, range, _settings._hearingScale, _listCandidate, _listQueryKey );
+        reachThroughLinks( manager, ownTeam, eyePosition, range );
         // 연막에 가린 몸과 큰 소음원에 덮인 소리는 뺀다
         VectorUtil::removeIf( _listCandidate, [this, &manager, &eyePosition]( const AIStimulus& stimulus )
         {
@@ -73,10 +76,39 @@ namespace sw
             if ( forwardLength > MathUtil::kEpsilon && toTarget.dot( flatForward ) / ( distance * forwardLength ) < MathUtil::cos( _settings._sightHalfAngle.radians() ) )
                 return false;
         }
+        return hasGridLineOfSight( eyePosition, target, pGrid );
+    }
+
+    bool AIPerception::hasGridLineOfSight( const float3& eyePosition, const float3& target, const NavGrid* pGrid ) const
+    {
         if ( pGrid == nullptr )
             return true;
         const WorldOrigin origin{ _worldOrigin }; // 격자는 절대 자리다(눈 · 대상은 씬 자리)
         return pGrid->hasLineOfSight( pGrid->computeCell( origin.toAbsolute( eyePosition ) ), pGrid->computeCell( origin.toAbsolute( target ) ) );
+    }
+
+    void AIPerception::reachThroughLinks( const GameObjectManager& manager, uint8 ownTeam, const float3& eyePosition, float32 range )
+    {
+        const auto listLink = manager.getComponentRegistry().getAll<SceneLinkComponent>();
+        if ( listLink.empty() )
+            return;
+        for ( const SceneLinkComponent* pLink : listLink )
+        {
+            if ( pLink->getState() != SceneLinkState::Open || pLink->isActiveInHierarchy() == false )
+                continue;
+            const optional<SceneLinkTransform> through = pLink->computeTransform();
+            if ( through.has_value() == false || float3::getDistance( eyePosition, through->_entryPosition ) > range )
+                continue;
+            // 건너편의 원천은 눈을 둔 상자에 없다 — 눈을 출구로 옮긴 자리 둘레에서 고른다. 겹쳐 고른 것은 같은 id 라 기억이 하나다
+            AIStimulusSourceComponent::gatherStimuli( manager, ownTeam, through->mapPoint( eyePosition ), range, _settings._hearingScale, _listThroughLink, _listQueryKey );
+            _listCandidate.insert( _listCandidate.end(), _listThroughLink.begin(), _listThroughLink.end() );
+        }
+        for ( AIStimulus& stimulus : _listCandidate )
+        {
+            const optional<SceneLinkPath> path = SceneLinkComponent::findShortestPath( manager, eyePosition, stimulus.getPosition() );
+            if ( path.has_value() )
+                stimulus = AIStimulus::makeThroughLink( stimulus, path->_apparentPosition, path->_entryPoint );
+        }
     }
 
     void AIPerception::sense( const float3& eyePosition, const float3& forward, const vector<AIStimulus>& listCandidate, const NavGrid* pGrid, float32 deltaTime )
@@ -95,7 +127,7 @@ namespace sw
             if ( ( bSight ? _bBlinded : _bDeafened ) == SW_TRUE )
                 continue;
             const bool bAlreadySeen = pTarget != nullptr && pTarget->_bWasSeen != SW_FALSE;
-            const bool bSeen        = bSight && canSee( eyePosition, forward, stimulus.getPosition(), pGrid, bAlreadySeen );
+            const bool bSeen        = bSight && canSee( eyePosition, forward, stimulus.getPosition(), nullptr, bAlreadySeen ) && hasGridLineOfSight( eyePosition, stimulus.getSightEnd(), pGrid );
             const bool bHeard       = bSight == false && float3::getDistance( eyePosition, stimulus.getPosition() ) <= stimulus.getNoiseRadius() * _settings._hearingScale;
             if ( bSeen == false && bHeard == false )
                 continue;
