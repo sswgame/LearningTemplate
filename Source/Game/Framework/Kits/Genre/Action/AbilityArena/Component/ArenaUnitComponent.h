@@ -88,6 +88,8 @@ namespace sw
     private:
         /** @brief 플레이어의 편성(디렉터의 플레이어 상태 오브젝트)입니다. 없으면 nullptr 입니다. 틱 뒤에 부른다. */
         PartyComponent* findParty( GameObjectManager& manager ) const;
+        /** @brief 명령 · 보내기가 따를 일원을 다음 것(모두 → 나와 있는 일원 차례 → 모두)으로 바꿉니다. 틱 뒤에 부른다. */
+        void selectNextMember( const PartyComponent& party );
         /** @brief 폰 버튼의 발동 · 뗌을 어빌리티 입력 번호의 눌림 · 뗌으로 넘깁니다. */
         void pressAbilityButtons( const PawnComponent& pawn, AbilitySystemComponent& abilitySystem );
         /** @brief 다른 적과 겹친 만큼의 절반을 자기 쪽으로 밀어냅니다(상대도 같은 일을 한다 — 물리 없이, 유닛 수가 적다). 몸 반지름은 탄이 맞는 반지름과 같은 디렉터 값이다. */
@@ -107,6 +109,8 @@ namespace sw
         float32 _deathRemainRatio{ 1.0f }; ///< 쓰러진 뒤 걷기까지 남은 비율(서 있으면 1 — 디렉터의 Death Linger 동안 0 으로 준다)
         PROPERTY( RuntimeState )
         uint32 _previousButtonDown{ 0 }; ///< 지난 틱에 누르고 있던 폰 버튼(뗌을 알아챈다)
+        PROPERTY( RuntimeState )
+        hashed_string _selectedMember{}; ///< 명령 · 보내기가 따를 일원(비면 모두). 플레이어 몸만 쓴다
         PROPERTY( Transient )
         vector<optional<int32>> _listButtonIndex; ///< `_listAbilityButton` 마다 폰 버튼의 인덱스(없으면 비어 있다)
         PROPERTY( Transient )

@@ -17,6 +17,9 @@
 					<ArenaAbilityButton _button="Arena.Melee" _inputID="1" />
 				</_listAbilityButton>
 			</ArenaUnitComponent>
+			<CharacterGrowthComponent _localID="5201000000000000007" _componentName="CharacterGrowthComponent" _bActive="true" _levelEffect="GE_HeroGrowth">
+				<_levelCurve _linear="10" _maxLevel="10" />
+			</CharacterGrowthComponent>
 			<ArenaDeathSquashComponent _localID="5201000000000000005" _componentName="ArenaDeathSquashComponent" _bActive="true" _minSquashRatio="0.05" />
 			<NavMeshModifierComponent _localID="5201000000000000006" _componentName="NavMeshModifierComponent" _bActive="true" _areaName="" _bIgnoreFromBuild="true" />
 		</_listComponent>

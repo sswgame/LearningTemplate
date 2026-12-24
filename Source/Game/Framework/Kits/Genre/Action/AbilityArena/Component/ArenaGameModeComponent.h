@@ -263,6 +263,8 @@ namespace sw
         void updateUnits( float32 deltaTime );
         void updateUnitViews();
         void updatePlayerRespawn( float32 deltaTime );
+        /** @brief 적이 쓰러질 때 나와 있는 동료의 몸에 경험치를 줍니다(디렉터만 도는 그룹). */
+        void grantCompanionExperience( GameObjectManager& manager );
         /** @brief 이번 스냅샷으로 투사체를 한 걸음 돌리고, 맞은 유닛에 실은 스펙을 틱 뒤로 미뤄 겁니다. 끝난 탄의 짐을 지웁니다. */
         void stepProjectiles( float32 deltaTime );
         /** @brief 탄 @p projectileID 의 짐을 지웁니다. */
@@ -315,6 +317,8 @@ namespace sw
         Duration _statusLogInterval{ Duration::fromSeconds( 5.0 ) };
         PROPERTY( Category = "Combat", DisplayName = "Unit Radius", Tooltip = "Body radius of a unit: projectiles start outside it and hit within it plus their own radius", Min = 0.0, Units = m )
         float32 _unitRadius{ 0.5f };
+        PROPERTY( Category = "Party", DisplayName = "Companion Kill Experience", Tooltip = "Experience each companion that is out gets when an enemy falls", Min = 0 )
+        int32 _companionKillExperience{ 0 };
         PROPERTY( Required, Category = "Sound", DisplayName = "Wave Sound" )
         hashed_string _waveSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Player Fell Sound" )

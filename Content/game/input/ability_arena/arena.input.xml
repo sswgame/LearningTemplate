@@ -42,6 +42,11 @@
 		<bind source="Key" code="O"/>
 	</action>
 
+	<!-- 명령 대상 고르기(U): 모두 → 나와 있는 일원 차례 → 모두. O · P 가 고른 일원만 따른다 -->
+	<action name="Arena.Select" layer="Arena" trigger="Pressed">
+		<bind source="Key" code="U"/>
+	</action>
+
 	<!-- 편성 보내기(P): 바라보는 쪽 앞자리로 가서 기다린다 -->
 	<action name="Arena.Send" layer="Arena" trigger="Pressed">
 		<bind source="Key" code="P"/>

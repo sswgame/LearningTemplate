@@ -33,6 +33,7 @@
 #include "Game/Framework/Runtime/Gameplay/AutoHunt/AutoHuntComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/CompanionAIControllerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/CharacterGrowthComponent.h"
 
 namespace sw
 {
@@ -570,6 +571,9 @@ namespace sw
             (void)pAbilitySystem->setAttributeBaseValue( CombatAttributes::attackPower(), *attackPower * levelScale );
         }
 
+        const PartyComponent* const pParty = request._memberID.empty() ? nullptr : findParty();
+        if ( pParty != nullptr )
+            pParty->restoreBody( request._memberID, *pObject ); // 복원한 유닛이면 뒤에 입히는 짝 열쇠 상태가 덮는다
         pMesh->setZeroOriginPosition( request._position );
         // 다시 세운 몸이면 읽은 상태(바라보는 쪽 포함)를 이 꾸미기 뒤, 다음 시작 단계 앞에 입힌다(`GameObjectManager::restoreDerivedStates`).
         pUnitComponent->assignGameMode( getOwner().getHandle(), ( float3{ 0.0f, 0.0f, 0.0f } - request._position ).getHorizontal().normalizeOr( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kLooseEpsilon ) );
@@ -622,9 +626,8 @@ namespace sw
 
     bool ArenaGameModeComponent::isMemberOut( const hashed_string& memberID ) const
     {
-        const PartyComponent* pParty  = findParty();
-        const PartyMember*    pMember = pParty != nullptr ? pParty->findMember( memberID ) : nullptr;
-        return pMember != nullptr && pMember->_bActive;
+        const PartyComponent* pParty = findParty();
+        return pParty != nullptr && pParty->isMemberActive( memberID );
     }
 
     const string& ArenaGameModeComponent::findUnitPrefabPath( ArenaUnitKind kind, const hashed_string& memberID ) const
@@ -672,6 +675,10 @@ namespace sw
 
     void ArenaGameModeComponent::retireUnit( GameObjectManager& manager, ArenaUnit& inoutUnit )
     {
+        PartyComponent* const pParty = inoutUnit._memberID.empty() ? nullptr : findOnPlayerState<PartyComponent>();
+        GameObject* const     pBody  = pParty != nullptr ? manager.resolveGameObject( inoutUnit._object ) : nullptr;
+        if ( pBody != nullptr )
+            pParty->storeBody( inoutUnit._memberID, *pBody ); // 쓰러졌거나 편성에서 뺀 일원의 성장 · 장비는 다음 몸이 잇는다
         // 조종자를 먼저 돌려준다 — 되돌리기가 몸을 놓은 뒤 몸의 폰이 비어 돌아간다.
         if ( inoutUnit._kind != ArenaUnitKind::Player )
             releaseSpawned( manager, findAIPrefabPath( inoutUnit._kind, inoutUnit._memberID ), inoutUnit._controller );
@@ -800,6 +807,7 @@ namespace sw
                     PartyComponent* const pParty = findOnPlayerState<PartyComponent>();
                     if ( pParty != nullptr )
                         pParty->shareDay( static_cast<int32>( _wave ) );
+                    grantCompanionExperience( *pManager );
                 }
             }
             if ( unit._death.has_value() )
@@ -824,6 +832,21 @@ namespace sw
         const bool bWaveCleared = aliveEnemyCount == 0 && bAnyEnemyLingering == false && _listPendingUnit.empty();
         if ( bWaveCleared )
             requestWave( true );
+    }
+
+    void ArenaGameModeComponent::grantCompanionExperience( GameObjectManager& manager )
+    {
+        if ( _companionKillExperience <= 0 )
+            return;
+        for ( const ArenaUnit& unit : _listUnit )
+        {
+            if ( unit._kind != ArenaUnitKind::Companion || unit._death.has_value() )
+                continue;
+            GameObject* const               pBody   = manager.resolveGameObject( unit._object );
+            CharacterGrowthComponent* const pGrowth = pBody != nullptr ? pBody->getComponent<CharacterGrowthComponent>() : nullptr;
+            if ( pGrowth != nullptr )
+                (void)pGrowth->addExperience( _companionKillExperience ); // 오른 레벨 수는 쓰지 않는다
+        }
     }
 
     void ArenaGameModeComponent::updateUnitViews()

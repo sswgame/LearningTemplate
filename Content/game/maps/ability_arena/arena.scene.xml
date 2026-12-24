@@ -6381,7 +6381,7 @@
 					                        _arenaHalfSize="14"
 					                        _waveRadius="11"
 					                        _playerRespawnDelay="2.5"
-					                        _bAutoPlay="false" _waveSound="ArenaWaveStart" _playerFellSound="ArenaPlayerFell" _enemyFellSound="ArenaEnemyFell">
+					                        _bAutoPlay="false" _waveSound="ArenaWaveStart" _playerFellSound="ArenaPlayerFell" _enemyFellSound="ArenaEnemyFell" _companionKillExperience="40">
 						<_arrAbilitySet>
 							<entry key="Player">ArenaPlayer</entry>
 							<entry key="Grunt">ArenaGrunt</entry>
@@ -6451,6 +6451,7 @@
 							<PartyMemberDef _id="squire" _kind="Companion" _bodyPrefab="guid:7262203d847d4544a9d60decb5d7dc7d" _aiPrefab="guid:3dbf27443b474a279f0231f0ce2b8345" _coopWhen="reputationTier(squire) >= 1" _coopEffect="GE_SquireBond" />
 							<PartyMemberDef _id="pup" _kind="Pet" _bodyPrefab="guid:aa5e1123718e4815981aeed218427b6b" _aiPrefab="guid:7872c68b509a4256bf2c95c81b81a6bf" _buffEffect="GE_PetCheer" />
 							<PartyMemberDef _id="veteran" _kind="Companion" _recruitWhen="reputationTier(squire) >= 1" _bodyPrefab="guid:7262203d847d4544a9d60decb5d7dc7d" _aiPrefab="guid:3dbf27443b474a279f0231f0ce2b8345" />
+							<PartyMemberDef _id="cub" _kind="Pet" _bodyPrefab="guid:aa5e1123718e4815981aeed218427b6b" _aiPrefab="guid:7872c68b509a4256bf2c95c81b81a6bf" _buffEffect="GE_PetCheer" />
 						</_listDefinition>
 					</PartyComponent>
 				</_listComponent>
