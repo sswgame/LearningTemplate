@@ -1,6 +1,7 @@
 <TranslationMemory culture="ja">
 	<entries>
 		<entry source="A purchase is still in progress." text="購入処理中です。" />
+		<entry source="Already hired." text="すでに雇っています。" />
 		<entry source="Apply" text="適用" />
 		<entry source="Arm length" text="腕の長さ" />
 		<entry source="Bearded" text="ひげ" />
@@ -41,6 +42,7 @@
 		<entry source="Heterochromia" text="オッドアイ" />
 		<entry source="Highlight amount" text="ハイライトの強さ" />
 		<entry source="Highlight color" text="ハイライトの色" />
+		<entry source="Hired." text="雇いました。" />
 		<entry source="Hood" text="フード" />
 		<entry source="Hood up" text="フード着用" />
 		<entry source="Horns" text="角" />
@@ -64,6 +66,7 @@
 		<entry source="No hood" text="フードなし" />
 		<entry source="None" text="なし" />
 		<entry source="Not available for your age." text="年齢制限により利用できません。" />
+		<entry source="Not enough money to hire." text="雇うお金が足りません。" />
 		<entry source="Not enough money." text="お金が足りません。" />
 		<entry source="Off" text="オフ" />
 		<entry source="On" text="オン" />
@@ -93,12 +96,16 @@
 		<entry source="Tail" text="尻尾" />
 		<entry source="Tattoo" text="タトゥー" />
 		<entry source="That amount is not possible." text="その数量は指定できません。" />
+		<entry source="That member is not part of this job." text="この仕事にはいない仲間です。" />
+		<entry source="That role is already filled." text="その役割はもう埋まっています。" />
 		<entry source="That slot cannot take it." text="そのスロットには入れられません。" />
+		<entry source="The crew's shares would exceed the limit." text="仲間の取り分が上限を超えます。" />
 		<entry source="The game could not be saved. Try again, or keep playing without saving."
 		       text="ゲームをセーブできませんでした。もう一度試すか、セーブせずに続けてください。" />
 		<entry source="The item turns into materials. This cannot be undone."
 		       text="アイテムは素材になります。元に戻せません。" />
 		<entry source="The item was destroyed." text="装備が壊れました。" />
+		<entry source="The job is already over." text="この仕事はもう終わっています。" />
 		<entry source="The purchase reply did not match; your wallet was refreshed."
 		       text="購入の応答が一致しなかったため、ウォレットを更新しました。" />
 		<entry source="The saved game could not be loaded. Try again, or stay here."

@@ -24,11 +24,13 @@
 	<DevCommand line="teleport Player -26 0.05 -16"/>
 	<WaitUntil watch="Object.Z" target="Player" near="-16" tolerance="0.3" timeoutFrames="10"/>
 	<AdvanceSimulation frames="5"/>
+	<WaitUntil watch="UI.NotificationShown" key="Enum.HeistHireResult.RoleTaken" equals="1" timeoutFrames="30"/>
 	<Expect watch="Session.Flag" key="wildwest.crewApprentice" equals="0"/>
 	<Expect watch="Western.Money" target="Ranch" equals="12"/>
 	<DevCommand line="teleport Player -26 0.05 -22"/>
 	<WaitUntil watch="Object.Z" target="Player" near="-22" tolerance="0.3" timeoutFrames="10"/>
 	<AdvanceSimulation frames="5"/>
+	<WaitUntil watch="UI.NotificationShown" key="Enum.HeistHireResult.NotEnoughMoney" equals="1" timeoutFrames="30"/>
 	<Expect watch="Session.Flag" key="wildwest.crewLookout" equals="0"/>
 	<Expect watch="Western.Money" target="Ranch" equals="12"/>
 	<DevCommand line="teleport Player -30 0.05 -16"/>

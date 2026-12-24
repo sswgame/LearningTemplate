@@ -8,6 +8,8 @@
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
 	<WaitUntil watch="Wildlife.Living" target="PronghornHerd" equals="2" timeoutFrames="30"/>
+	<WaitUntil watch="Animation.State" target="Pronghorn" is="idle" timeoutWall="30"/>
+	<WaitUntil watch="Animation.State" target="Wolf" is="wolfarmature_idle" timeoutWall="30"/>
 	<Expect watch="Wildlife.Habitat" target="PronghornHerd" equals="0"/>
 	<AdvanceGameTime hours="24"/>
 	<AdvanceSimulation frames="5"/>

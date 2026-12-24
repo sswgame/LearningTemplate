@@ -9,6 +9,7 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/GameObject/DerivedKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -19,6 +20,7 @@
 #include "Game/Framework/Runtime/Base/Save/Local/ILocalStore.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Control/LocalPlayerNotificationUtil.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 
@@ -235,6 +237,8 @@ namespace sw
         {
             _islandSlot = computeNextIslandSlot( _islandSlot );
             SW_LOG_INFO_ID( "VoxelGameMode.IslandSlotSelected", "[Voxel] 섬 저장 칸 %# 을 골랐다", _islandSlot );
+            const string text = SW_LOCALIZED_MESSAGE( "Voxel", "IslandSlot" ).addInteger( "slot", _islandSlot + 1 ).addInteger( "count", kIslandSlotCount ).str();
+            (void)LocalPlayerNotificationUtil::post( pPawn->getOwner(), text, Duration::fromSeconds( 3 ), PlayerNotificationKind::Info );
         }
         if ( _listLoadedByte.empty() )
             return;

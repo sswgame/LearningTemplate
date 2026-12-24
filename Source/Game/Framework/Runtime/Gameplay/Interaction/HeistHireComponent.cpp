@@ -2,9 +2,13 @@
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/HeistHireComponent.h"
 
+#include "Core/Base/Duration.h"
+
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Runtime/Character/Control/LocalPlayerNotificationUtil.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/HeistTargetComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
@@ -30,13 +34,24 @@ namespace sw
             SW_LOG_ERROR_ID( "Heist.HireNotReady", "Heist hire '%#' needs a heist target, a game state and a player wallet - nobody is hired", getOwnerName().c_str() );
             return false;
         }
+        string refusal;
         if ( pTarget->hasFired() )
-            return false; // 끝난 목표의 동료는 고용해도 쓸 데가 없다
-        const HeistHireResult result = pTarget->hire( pWorld->getFlags(), pWallet->getWallet(), _member );
-        if ( result == HeistHireResult::UnknownMember )
-            SW_LOG_ERROR_ID( "Heist.UnknownMember", "Heist hire '%#' names '%#' which its target does not list", getOwnerName().c_str(), _member.getString() );
-        else if ( result != HeistHireResult::Hired )
-            SW_LOG_INFO( "동료 '%#' 를 고용하지 않았습니다(사유 %#)", _member.getString(), static_cast<int32>( result ) );
-        return result == HeistHireResult::Hired;
+        {
+            refusal = SW_LOCALIZED_MESSAGE( "Heist", "HireJobDone" ).str(); // 끝난 목표의 동료는 고용해도 쓸 데가 없다
+        }
+        else
+        {
+            const HeistHireResult result = pTarget->hire( pWorld->getFlags(), pWallet->getWallet(), _member );
+            if ( result == HeistHireResult::Hired )
+                return true;
+            if ( result == HeistHireResult::UnknownMember )
+            {
+                SW_LOG_ERROR_ID( "Heist.UnknownMember", "Heist hire '%#' names '%#' which its target does not list", getOwnerName().c_str(), _member.getString() );
+                return false;
+            }
+            refusal = LocalizedText::makeEnumKey( result );
+        }
+        (void)LocalPlayerNotificationUtil::post( *pPlayer, refusal, Duration::fromSeconds( 3 ), PlayerNotificationKind::Info );
+        return false;
     }
 } // namespace sw

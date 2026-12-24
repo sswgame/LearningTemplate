@@ -71,14 +71,15 @@ namespace sw
     };
 
     /** @brief 고용 한 번의 결과입니다. `Hired` 가 아니면 플래그 · 지갑을 바꾸지 않았습니다. */
+    ENUM()
     enum class HeistHireResult : uint8
     {
-        Hired,
-        UnknownMember,
-        AlreadyHired,
-        RoleTaken,
-        ShareOverLimit,
-        NotEnoughMoney
+        Hired          ENUMERATOR( DisplayName = "Hired." ),
+        UnknownMember  ENUMERATOR( DisplayName = "That member is not part of this job." ),
+        AlreadyHired   ENUMERATOR( DisplayName = "Already hired." ),
+        RoleTaken      ENUMERATOR( DisplayName = "That role is already filled." ),
+        ShareOverLimit ENUMERATOR( DisplayName = "The crew's shares would exceed the limit." ),
+        NotEnoughMoney ENUMERATOR( DisplayName = "Not enough money to hire." )
     };
 
     /**

@@ -264,6 +264,7 @@
 		<entry source="Interface Volume" text="インターフェースの音量" />
 		<entry source="Invert" text="反転" />
 		<entry source="Invert Vertical Look" text="上下の視点を反転" />
+		<entry source="Island save slot {slot} of {count}" text="島のセーブ枠 {slot} / {count}" />
 		<entry source="Jiggle" text="揺れ" />
 		<entry source="Jiggle (m)" text="揺れ(m)" />
 		<entry source="Keep" text="維持" />

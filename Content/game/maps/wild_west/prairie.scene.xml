@@ -1152,19 +1152,8 @@
 					                _attachOwner="None"
 					                _attachOwnerID="0"
 					                _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
-					               _bActive="true"
-					               _localPosition="0,0.9,0"
-					               _localRotation="0,0,0"
-					               _localScale="0.8,1.8,0.8"
-					               _attachOwner="None"
-					               _attachOwnerID="0"
-					               _attachComponent="#ae80bcb72e918025"
-					               _meshID="Cube"
-					               _materialPath="guid:1869faa8090e21596537ab436c35ea06"
-					               _boundsRadius="0.866"
-					               _gpuSpinSeed="0"
-					               _bVisible="true" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.35,0.35,0.35" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:9efed390dc7741e89569cd1e40f4b6d0" _materialPath="guid:f4a7c0d93e214b6a9d5c8e1f2b7a6035" _boundsRadius="2.4" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="guid:e489f1d7927a4878ba2843b5e6454523" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _componentName="SkeletalAnimatorComponent" _bActive="true" _animationSetPath="guid:94beb5fb7dc54e608e64519824af82af" _initialState="idle" _bPlayOnBegin="true" />
 					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
 					                      _bActive="true"
 					                      _kind="Hunt"
@@ -1308,19 +1297,8 @@
 					                _attachOwner="None"
 					                _attachOwnerID="0"
 					                _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
-					               _bActive="true"
-					               _localPosition="0,0.9,0"
-					               _localRotation="0,0,0"
-					               _localScale="0.8,1.8,0.8"
-					               _attachOwner="None"
-					               _attachOwnerID="0"
-					               _attachComponent="#ae80bcb72e918025"
-					               _meshID="Cube"
-					               _materialPath="guid:1869faa8090e21596537ab436c35ea06"
-					               _boundsRadius="0.866"
-					               _gpuSpinSeed="0"
-					               _bVisible="true" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.35,0.35,0.35" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:9efed390dc7741e89569cd1e40f4b6d0" _materialPath="guid:f4a7c0d93e214b6a9d5c8e1f2b7a6035" _boundsRadius="2.4" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="guid:e489f1d7927a4878ba2843b5e6454523" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _componentName="SkeletalAnimatorComponent" _bActive="true" _animationSetPath="guid:94beb5fb7dc54e608e64519824af82af" _initialState="idle" _bPlayOnBegin="true" />
 					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
 					                      _bActive="true"
 					                      _kind="Hunt"
@@ -2178,7 +2156,8 @@
 			<GameObject _schemaVersion="0" _name="Pronghorn" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="20,0,-50" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.6,0" _localRotation="0,0,0" _localScale="0.6,1.2,0.6" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:9efed390dc7741e89569cd1e40f4b6d0" _materialPath="guid:f4a7c0d93e214b6a9d5c8e1f2b7a6035" _boundsRadius="2.4" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="guid:e489f1d7927a4878ba2843b5e6454523" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _componentName="SkeletalAnimatorComponent" _bActive="true" _animationSetPath="guid:94beb5fb7dc54e608e64519824af82af" _initialState="idle" _bPlayOnBegin="true" />
 					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="Hunt" _animal="pronghorn" _weapon="rifle" _zone="head" _hitCount="1" _reach="2.5" _bOnce="true" _bHideWhenUsed="true" />
 				</_listComponent>
 			</GameObject>
@@ -2187,7 +2166,8 @@
 			<GameObject _schemaVersion="0" _name="PronghornDoe" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="23,0,-50" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.6,0" _localRotation="0,0,0" _localScale="0.6,1.2,0.6" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.27,0.27,0.27" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:9efed390dc7741e89569cd1e40f4b6d0" _materialPath="guid:f4a7c0d93e214b6a9d5c8e1f2b7a6035" _boundsRadius="2.4" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="guid:e489f1d7927a4878ba2843b5e6454523" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _componentName="SkeletalAnimatorComponent" _bActive="true" _animationSetPath="guid:94beb5fb7dc54e608e64519824af82af" _initialState="idle" _bPlayOnBegin="true" />
 					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="Hunt" _animal="pronghorn" _weapon="rifle" _zone="head" _hitCount="1" _reach="2.5" _bOnce="true" _bHideWhenUsed="true" />
 				</_listComponent>
 			</GameObject>
@@ -2196,7 +2176,8 @@
 			<GameObject _schemaVersion="0" _name="Wolf" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="40,0,-50" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.4,0" _localRotation="0,0,0" _localScale="0.5,0.8,1.2" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.15,0.15,0.15" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:ff33c92ec9314d20a0d45921e68cc713" _materialPath="guid:f4a7c0d93e214b6a9d5c8e1f2b7a6035" _boundsRadius="2.4" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="guid:944390f70dd54e73b33e43979222fa16" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _componentName="SkeletalAnimatorComponent" _bActive="true" _animationSetPath="guid:87956771c22c4413917706969fbae2de" _initialState="wolfarmature_idle" _bPlayOnBegin="true" />
 					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="Hunt" _animal="wolf" _weapon="rifle" _zone="head" _hitCount="1" _reach="2.5" _bOnce="true" _bHideWhenUsed="true" />
 				</_listComponent>
 			</GameObject>

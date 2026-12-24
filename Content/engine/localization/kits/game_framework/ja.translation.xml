@@ -72,6 +72,20 @@
 		       sourceHash="25e6fccce85d11f8" />
 		<entry key="Enum.EnhanceResult.None" text="まだ強化していません。" sourceHash="5f2e05dab794c0e8" />
 		<entry key="Enum.EnhanceResult.Success" text="強化に成功しました。" sourceHash="de612b5bd2a0f0b2" />
+		<entry key="Enum.HeistHireResult.AlreadyHired" text="すでに雇っています。" sourceHash="5512fdf913413725" />
+		<entry key="Enum.HeistHireResult.Hired" text="雇いました。" sourceHash="a70a7c3a5f7fe5b5" />
+		<entry key="Enum.HeistHireResult.NotEnoughMoney"
+		       text="雇うお金が足りません。"
+		       sourceHash="5028365ad49c4107" />
+		<entry key="Enum.HeistHireResult.RoleTaken"
+		       text="その役割はもう埋まっています。"
+		       sourceHash="72624fedecbe4e72" />
+		<entry key="Enum.HeistHireResult.ShareOverLimit"
+		       text="仲間の取り分が上限を超えます。"
+		       sourceHash="cb1f694150c6be7a" />
+		<entry key="Enum.HeistHireResult.UnknownMember"
+		       text="この仕事にはいない仲間です。"
+		       sourceHash="49f7415d8076ce3e" />
 		<entry key="Enum.InventoryCommandResult.EmptySlot" text="空きスロットです。" sourceHash="b56cc9d513099dfd" />
 		<entry key="Enum.InventoryCommandResult.InvalidCount"
 		       text="その数量は指定できません。"
@@ -118,6 +132,7 @@
 		<entry key="Enum.ShopPurchaseStatus.Unverified"
 		       text="購入の応答が一致しなかったため、ウォレットを更新しました。"
 		       sourceHash="ccfce3ecd112ddfe" />
+		<entry key="Heist.HireJobDone" text="この仕事はもう終わっています。" sourceHash="525eb422cd972d75" />
 		<entry key="Inventory.DisassembleAccept" text="分解する" sourceHash="5599ca84202a31af" />
 		<entry key="Inventory.DisassembleCancel" text="やめる" sourceHash="d60a7dde73859828" />
 		<entry key="Inventory.DisassembleMessage"

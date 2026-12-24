@@ -72,6 +72,18 @@
 		       sourceHash="25e6fccce85d11f8" />
 		<entry key="Enum.EnhanceResult.None" text="강화한 적이 없습니다." sourceHash="5f2e05dab794c0e8" />
 		<entry key="Enum.EnhanceResult.Success" text="강화에 성공했습니다." sourceHash="de612b5bd2a0f0b2" />
+		<entry key="Enum.HeistHireResult.AlreadyHired" text="이미 고용했습니다." sourceHash="5512fdf913413725" />
+		<entry key="Enum.HeistHireResult.Hired" text="고용했습니다." sourceHash="a70a7c3a5f7fe5b5" />
+		<entry key="Enum.HeistHireResult.NotEnoughMoney"
+		       text="고용할 돈이 모자랍니다."
+		       sourceHash="5028365ad49c4107" />
+		<entry key="Enum.HeistHireResult.RoleTaken" text="그 역할은 이미 찼습니다." sourceHash="72624fedecbe4e72" />
+		<entry key="Enum.HeistHireResult.ShareOverLimit"
+		       text="일행의 몫이 상한을 넘습니다."
+		       sourceHash="cb1f694150c6be7a" />
+		<entry key="Enum.HeistHireResult.UnknownMember"
+		       text="이 일에 없는 동료입니다."
+		       sourceHash="49f7415d8076ce3e" />
 		<entry key="Enum.InventoryCommandResult.EmptySlot" text="빈 칸입니다." sourceHash="b56cc9d513099dfd" />
 		<entry key="Enum.InventoryCommandResult.InvalidCount"
 		       text="그 수량은 안 됩니다."
@@ -116,6 +128,7 @@
 		<entry key="Enum.ShopPurchaseStatus.Unverified"
 		       text="구매 응답이 맞지 않아 지갑을 새로 고쳤습니다."
 		       sourceHash="ccfce3ecd112ddfe" />
+		<entry key="Heist.HireJobDone" text="이미 끝난 일입니다." sourceHash="525eb422cd972d75" />
 		<entry key="Inventory.DisassembleAccept" text="분해" sourceHash="5599ca84202a31af" />
 		<entry key="Inventory.DisassembleCancel" text="그대로 두기" sourceHash="d60a7dde73859828" />
 		<entry key="Inventory.DisassembleMessage"

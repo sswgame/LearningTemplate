@@ -273,6 +273,7 @@
 		<entry source="Interface Volume" text="인터페이스 음량" />
 		<entry source="Invert" text="반전" />
 		<entry source="Invert Vertical Look" text="상하 시점 반전" />
+		<entry source="Island save slot {slot} of {count}" text="섬 저장 칸 {slot} / {count}" />
 		<entry source="Jiggle" text="지글" />
 		<entry source="Jiggle (m)" text="흔들림(m)" />
 		<entry source="Keep" text="유지" />

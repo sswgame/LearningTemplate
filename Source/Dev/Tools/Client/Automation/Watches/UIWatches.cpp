@@ -28,6 +28,7 @@
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/Input/UIInputRouter.h"
+#include "Engine/UI/Overlay/UINotificationSubsystem.h"
 #include "Engine/UI/Overlay/UISubtitleSubsystem.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/UISubsystem.h"
@@ -159,6 +160,38 @@ namespace sw
                 if ( pUISystem == nullptr )
                     return false;
                 outValue.setText( pUISystem->getActionGlyphs().findGlyph( query._key ) );
+                return true;
+            }
+
+            /** @brief @p widget 아래(자기 포함)에 원문(키 · 현지화 메시지)에 @p key 가 든 글 위젯이 있으면 true 입니다. */
+            static bool hasTextContaining( const Widget& widget, string_view key )
+            {
+                const TextWidget* pText = castTo<TextWidget>( &widget );
+                if ( pText != nullptr && StringUtil::contains( pText->getText(), key ) )
+                    return true;
+                for ( const unique_ptr<Widget>& child : widget.getChildren() )
+                {
+                    if ( hasTextContaining( *child, key ) )
+                        return true;
+                }
+                return false;
+            }
+
+            /** @brief 감시 값 `UI.NotificationShown`(key = 현지화 키)입니다. 알림 화면에 그 키의 알림이 떠 있으면 1 입니다(기다리는 알림은 아직 위젯이 없어 0). */
+            [[nodiscard]] static bool tryGetNotificationShown( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            {
+                const UISubsystem* pUISystem = findReadyUI( outValue );
+                if ( pUISystem == nullptr )
+                    return false;
+                const UINotificationSubsystem* pNotifications = engine::findSubsystem<UINotificationSubsystem>();
+                if ( pNotifications == nullptr )
+                {
+                    outValue.setText( "no notification service" );
+                    return false;
+                }
+                UIScreen*     pScreen = pUISystem->findOpenScreen( pNotifications->getScreen() );
+                const Widget* pRoot   = pScreen != nullptr ? pScreen->getTree().getRoot() : nullptr;
+                outValue.setNumber( pRoot != nullptr && hasTextContaining( *pRoot, query._key ) );
                 return true;
             }
 
@@ -390,6 +423,8 @@ namespace sw
                                &UIWatchesInternal::tryGetFocusedComposition, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( uiActionGlyph, "UI.ActionGlyph", "Glyph text of the action named by key for the device in use (the [action=] rich text)", &UIWatchesInternal::tryGetActionGlyph,
                                false, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( uiNotificationShown, "UI.NotificationShown", "1 while a shown notification carries the localization key named by key", &UIWatchesInternal::tryGetNotificationShown, false,
+                               true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( inputGlyphStyle, "Input.GlyphStyle", "InputGlyphStyle name of the button glyphs (follows the last used device)",
                                &UIWatchesInternal::tryGetGlyphStyle, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( uiTextOverflowCount, "UI.TextOverflowCount", "Text widgets on game screens whose desired size is larger than their arranged size",
