@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 분대전(maps/squad_battle)의 탄. 거리 감쇠 · 스위트 구간은 ProjectileDef 의 칸이다(저격탄은 15 ~ 30 m 가 적정 거리). -->
+<ProjectileCatalog>
+  <Projectile id="squad_rifle_round" tags="Ammo.Rifle" damage="10" range="90" speed="0"/>
+  <Projectile id="squad_sniper_round" tags="Ammo.Rifle" damage="40" range="90" speed="0" sweetStart="15" sweetEnd="30" sweetScale="1.3"/>
+  <Projectile id="squad_buckshot" tags="Ammo.Rifle" damage="6" range="28" speed="0"/>
+  <Projectile id="squad_grenade" tags="Ammo.Rifle" damage="60" range="60" speed="0"/>
+</ProjectileCatalog>

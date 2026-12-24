@@ -61,6 +61,9 @@ namespace sw
         /** @brief 빈 이름이 아니면 더하거나 덮습니다. */
         [[nodiscard]] bool store( const GameMacro& macro );
 
+        /** @brief 모든 매크로의 어빌리티 @p fromID 단계를 @p toID 로 바꿉니다. 도는 매크로는 그대로 이어 갑니다. */
+        void replaceAbility( const hashed_string& fromID, const hashed_string& toID );
+
         // 편집: 도는 매크로를 고치면 멈춘다.
         /** @brief 퀵슬롯 전체 번호 @p slot 에 올린 것을 끝 단계로 붙입니다. */
         [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool addStepFromSlot( const hashed_string& name, int32 slot );

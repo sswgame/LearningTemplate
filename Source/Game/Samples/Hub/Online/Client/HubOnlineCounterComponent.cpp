@@ -13,11 +13,14 @@
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Runtime/MailboxClient.h"
+#include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialClient.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 #include "Game/Samples/Hub/Online/HubOnlineFlow.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {
@@ -27,6 +30,12 @@ namespace sw
         {
             static constexpr const utf8* kPostKind  = "Post";
             static constexpr const utf8* kStashKind = "Stash";
+            static constexpr const utf8* kGuildKind = "Guild";
+
+            static const utf8* getRoleName( GuildRole role )
+            {
+                return role == GuildRole::Master ? "Master" : ( role == GuildRole::Officer ? "Officer" : "Member" );
+            }
 
             static bool isLoggedIn( const OnlineSessionSubsystem* pSession )
             {
@@ -41,6 +50,8 @@ namespace sw
         , _listRow{}
         , _listShownParcel{}
         , _listShownRecipient{}
+        , _listShownID{}
+        , _listShownName{}
         , _screen{}
         , _usedSubscription{}
     {
@@ -52,10 +63,10 @@ namespace sw
     void HubOnlineCounterComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _usedSubscription     = InteractableComponent::listenCompleted<&HubOnlineCounterComponent::handleUsed>( *this );
-        const bool bKnownKind = isPost() || _kind == hashed_string( HubOnlineCounterInternal::kStashKind );
-        if ( bKnownKind == false )
-            SW_LOG_ERROR_ID( "HubOnlineCounter.UnknownKind", "Online counter '%#' has the unknown kind '%#' (Post or Stash)", getOwnerName().c_str(), _kind.c_str() );
+        _usedSubscription       = InteractableComponent::listenCompleted<&HubOnlineCounterComponent::handleUsed>( *this );
+        const bool bAccountKind = _kind == hashed_string( HubOnlineCounterInternal::kStashKind ) || _kind == hashed_string( HubOnlineCounterInternal::kGuildKind );
+        if ( isPost() == false && bAccountKind == false )
+            SW_LOG_ERROR_ID( "HubOnlineCounter.UnknownKind", "Online counter '%#' has the unknown kind '%#' (Post, Stash or Guild)", getOwnerName().c_str(), _kind.c_str() );
     }
 
     void HubOnlineCounterComponent::onEndPlay()
@@ -94,8 +105,30 @@ namespace sw
             return;
         if ( isPost() )
             flow.requestMailList( session );
+        else if ( _kind == hashed_string( HubOnlineCounterInternal::kGuildKind ) )
+            flow.getGuildModel().refresh( session );
         else
             flow.requestStash( session );
+    }
+
+    bool HubOnlineCounterComponent::pickAction( const string& action, int32 nth )
+    {
+        const optional<Verb> verb = tryParseEnum<Verb>( action.c_str() );
+        if ( verb.has_value() == false || *verb == Verb::None )
+            return false;
+        vector<PanelRow> listRow;
+        buildRows( listRow );
+        int32 seen = 0;
+        for ( int32 row = 0; row < static_cast<int32>( listRow.size() ); ++row )
+        {
+            if ( listRow[static_cast<size_t>( row )]._verb != static_cast<int32>( *verb ) )
+                continue;
+            if ( seen++ != nth )
+                continue;
+            handleRow( row );
+            return true;
+        }
+        return false;
     }
 
     bool HubOnlineCounterComponent::pickRow( int32 row )
@@ -135,14 +168,227 @@ namespace sw
         _listRow.clear();
         _listShownParcel.clear();
         _listShownRecipient.clear();
+        _listShownID.clear();
+        _listShownName.clear();
         OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
-        if ( HubOnlineCounterInternal::isLoggedIn( pSession ) == false )
+        const HubOnlineFlow* const    pFlow    = game::findSubsystem<HubOnlineFlow>();
+        if ( HubOnlineCounterInternal::isLoggedIn( pSession ) == false || pFlow == nullptr )
             addRow( "Not logged in", Verb::None, 0 );
         else if ( isPost() )
             buildPostRows( *pSession );
+        else if ( _kind == hashed_string( HubOnlineCounterInternal::kGuildKind ) )
+            buildGuildRows( *pSession, pFlow->getGuildModel() );
         else
             buildStashRows( *pSession );
         outListRow = _listRow;
+    }
+
+    void HubOnlineCounterComponent::addTargetRow( string label, Verb verb, uint64 id, string name )
+    {
+        addRow( std::move( label ), verb, static_cast<int32>( _listShownID.size() ) );
+        _listShownID.push_back( id );
+        _listShownName.push_back( std::move( name ) );
+    }
+
+    void HubOnlineCounterComponent::buildGuildRows( OnlineSessionSubsystem& session, const HubGuildModel& model )
+    {
+        addRow( "Refresh guild", Verb::Refresh, 0 );
+        StringBuilder<constant::buffer::kMax256> line;
+        if ( model.getGuildID() == 0 )
+        {
+            line.appendFormat( "Create guild %#", _guildName.c_str() );
+            addRow( string( line.view() ), Verb::GuildCreate, 0 );
+            for ( const GuildListEntry& entry : model.getBrowse()._listInvite )
+            {
+                line.clear();
+                line.appendFormat( "Join %# (invited, %# members)", entry._name.c_str(), entry._memberCount );
+                addTargetRow( string( line.view() ), Verb::GuildAccept, entry._guildID );
+            }
+            for ( const GuildListEntry& entry : model.getBrowse()._listOpen )
+            {
+                line.clear();
+                line.appendFormat( "Apply to %# (%# members)", entry._name.c_str(), entry._memberCount );
+                addTargetRow( string( line.view() ), Verb::GuildApply, entry._guildID );
+            }
+            return;
+        }
+
+        const GuildInfo&         guild    = model.getGuild();
+        const GuildActivityInfo& activity = model.getActivity();
+        const bool               bOfficer = activity._role >= GuildRole::Officer;
+        line.appendFormat( "%#   level %#   funds %#   experience %#   donated %# / %#", guild._name.c_str(), activity._level, activity._funds, activity._experience,
+                           activity._donatedToday, activity._dailyDonationLimit );
+        addRow( string( line.view() ), Verb::None, 0 );
+        addRow( "Check in", Verb::GuildCheckIn, 0 );
+        line.clear();
+        line.appendFormat( "Donate %#", _amount );
+        addRow( string( line.view() ), Verb::GuildDonate, 0 );
+
+        for ( const GuildQuestView& quest : activity._listQuest )
+        {
+            line.clear();
+            line.appendFormat( "Quest %#   %# / %#", quest._id.c_str(), quest._progress, quest._target );
+            addRow( string( line.view() ), Verb::None, 0 );
+        }
+        for ( const GuildBuffView& buff : activity._listBuff )
+        {
+            line.clear();
+            line.appendFormat( "Buff %#   +%#%%   cost %#   level %#%#", buff._id.c_str(), buff._percent, buff._cost, buff._minLevel, buff._activeUntil.count() != 0 ? "   active" : "" );
+            addTargetRow( string( line.view() ), Verb::GuildBuff, 0, buff._id );
+        }
+        for ( const GuildBaseView& base : activity._listBase )
+        {
+            line.clear();
+            line.appendFormat( "Base %#   +%#%%   cost %#   owner %#", base._id.c_str(), base._percent, base._cost, base._ownerGuildID );
+            if ( base._attackerGuildID != 0 )
+                line.appendFormat( "   war %# (%#) vs %# (%#)", base._ownerGuildID, base._ownerScore, base._attackerGuildID, base._attackerScore );
+            if ( base._attackerGuildID != 0 && HubGuildModel::isWarOver( base ) )
+                line.appendFormat( "   ended (refresh to settle)" );
+            addTargetRow( string( line.view() ), Verb::GuildBase, 0, base._id );
+        }
+
+        for ( const GuildMember& member : guild._listMember )
+        {
+            line.clear();
+            line.appendFormat( "Member %#   %#", member._accountID, HubOnlineCounterInternal::getRoleName( member._role ) );
+            addRow( string( line.view() ), Verb::None, 0 );
+            if ( bOfficer == false || member._role >= activity._role ) // 나와 나 이상의 역할에는 할 수 있는 일이 없다
+                continue;
+            if ( activity._role == GuildRole::Master )
+            {
+                const bool bMember = member._role == GuildRole::Member;
+                line.clear();
+                line.appendFormat( "%# %#", bMember ? "Promote" : "Demote", member._accountID );
+                addTargetRow( string( line.view() ), bMember ? Verb::GuildPromote : Verb::GuildDemote, member._accountID );
+            }
+            line.clear();
+            line.appendFormat( "Remove %#", member._accountID );
+            addTargetRow( string( line.view() ), Verb::GuildKick, member._accountID );
+        }
+        for ( const GuildApplication& application : model.getApplications() )
+        {
+            line.clear();
+            line.appendFormat( "Approve application %#", application._accountID );
+            addTargetRow( string( line.view() ), Verb::GuildApprove, application._accountID );
+            line.clear();
+            line.appendFormat( "Reject application %#", application._accountID );
+            addTargetRow( string( line.view() ), Verb::GuildReject, application._accountID );
+        }
+        if ( bOfficer )
+            addRow( guild._bOpenToApply == SW_TRUE ? "Close applications" : "Open applications", Verb::GuildOpen, guild._bOpenToApply == SW_TRUE ? 0 : 1 );
+
+        const string& currency = session.getGameSettings()._onlineSoftCurrency;
+        for ( const GuildStorageItem& item : model.getStorage() )
+        {
+            line.clear();
+            line.appendFormat( "Take %# %# from the guild storage (holds %#)", _amount, item._assetID.getText().c_str(), item._amount );
+            addTargetRow( string( line.view() ), Verb::GuildWithdraw, item._depositorID, item._assetID.getText() );
+        }
+        line.clear();
+        line.appendFormat( "Put %# %# into the guild storage", _amount, currency.c_str() );
+        addTargetRow( string( line.view() ), Verb::GuildDeposit, 0, currency );
+        addRow( "Leave the guild", Verb::GuildLeave, 0 );
+    }
+
+    void HubOnlineCounterComponent::handleGuildRow( OnlineSessionSubsystem& session, HubGuildModel& model, Verb verb, size_t argument )
+    {
+        const uint64 id   = VectorUtil::isValidIndex( _listShownID, static_cast<int32>( argument ) ) ? _listShownID[argument] : 0;
+        const string name = VectorUtil::isValidIndex( _listShownName, static_cast<int32>( argument ) ) ? _listShownName[argument] : string{};
+        switch ( verb )
+        {
+            case Verb::GuildCreate:
+            {
+                model.send<SocialMethod::GuildCreate>( session, SocialTextRequest{ _guildName } );
+                break;
+            }
+            case Verb::GuildAccept:
+            {
+                model.send<SocialMethod::GuildAccept>( session, GuildIDRequest{ id } );
+                break;
+            }
+            case Verb::GuildApply:
+            {
+                model.send<SocialMethod::GuildApply>( session, GuildIDRequest{ id } );
+                break;
+            }
+            case Verb::GuildLeave:
+            {
+                model.send<SocialMethod::GuildLeave>( session, OnlineNoBody{} );
+                break;
+            }
+            case Verb::GuildApprove:
+            {
+                model.send<SocialMethod::GuildApprove>( session, SocialAccountRequest{ id } );
+                break;
+            }
+            case Verb::GuildReject:
+            {
+                model.send<SocialMethod::GuildReject>( session, SocialAccountRequest{ id } );
+                break;
+            }
+            case Verb::GuildPromote:
+            {
+                model.send<SocialMethod::GuildSetRole>( session, GuildRoleRequest{ id, GuildRole::Officer } );
+                break;
+            }
+            case Verb::GuildDemote:
+            {
+                model.send<SocialMethod::GuildSetRole>( session, GuildRoleRequest{ id, GuildRole::Member } );
+                break;
+            }
+            case Verb::GuildKick:
+            {
+                model.send<SocialMethod::GuildKick>( session, SocialAccountRequest{ id } );
+                break;
+            }
+            case Verb::GuildOpen:
+            {
+                model.send<SocialMethod::GuildSetJoinPolicy>( session, GuildJoinPolicyRequest{ static_cast<uint8>( argument != 0 ? SW_TRUE : SW_FALSE ) } );
+                break;
+            }
+            case Verb::GuildDeposit:
+            {
+                model.send<SocialMethod::GuildDeposit>( session, GuildAssetRequest{ LedgerAssetID::parseOrEmpty( name ), _amount, kInvalidAccountID } );
+                break;
+            }
+            case Verb::GuildWithdraw:
+            {
+                model.send<SocialMethod::GuildWithdraw>( session, GuildAssetRequest{ LedgerAssetID::parseOrEmpty( name ), _amount, id } );
+                break;
+            }
+            case Verb::GuildCheckIn:
+            {
+                model.send<SocialMethod::GuildCheckIn>( session, OnlineNoBody{} );
+                break;
+            }
+            case Verb::GuildDonate:
+            {
+                model.send<SocialMethod::GuildDonate>( session, GuildDonateRequest{ _amount } );
+                break;
+            }
+            case Verb::GuildBuff:
+            {
+                model.send<SocialMethod::GuildActivateBuff>( session, GuildNamedRequest{ name } );
+                break;
+            }
+            case Verb::GuildBase:
+            {
+                model.send<SocialMethod::GuildClaimBase>( session, GuildNamedRequest{ name } );
+                break;
+            }
+            case Verb::None:
+            case Verb::Refresh:
+            case Verb::ClaimParcel:
+            case Verb::ReturnParcel:
+            case Verb::Send:
+            case Verb::SendCashOnDelivery:
+            case Verb::StashAdd:
+            case Verb::StashTake:
+            case Verb::StashExpand:
+            {
+                break;
+            }
+        }
     }
 
     void HubOnlineCounterComponent::buildPostRows( OnlineSessionSubsystem& session )
@@ -261,6 +507,27 @@ namespace sw
             }
             case Verb::None:
             {
+                break;
+            }
+            case Verb::GuildCreate:
+            case Verb::GuildAccept:
+            case Verb::GuildApply:
+            case Verb::GuildLeave:
+            case Verb::GuildApprove:
+            case Verb::GuildReject:
+            case Verb::GuildPromote:
+            case Verb::GuildDemote:
+            case Verb::GuildKick:
+            case Verb::GuildOpen:
+            case Verb::GuildDeposit:
+            case Verb::GuildWithdraw:
+            case Verb::GuildCheckIn:
+            case Verb::GuildDonate:
+            case Verb::GuildBuff:
+            case Verb::GuildBase:
+            {
+                // 여는 줄의 `_argument` 는 값(열기 1 · 닫기 0)이고, 나머지 길드 줄은 `_listShownID` 의 자리다
+                handleGuildRow( *pSession, pFlow->getGuildModel(), static_cast<Verb>( pressed._verb ), argument );
                 break;
             }
         }

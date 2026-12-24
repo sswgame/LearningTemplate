@@ -10,17 +10,20 @@
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
+#include "Game/Framework/Client/Mark/MarkComponent.h"
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/Client/BattleRoyaleHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/Component/BattleRoyaleGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Replay/ReplaySubsystem.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -36,10 +39,19 @@ namespace sw
     class BattleRoyaleViewComponent : public GameModeViewComponent
     {
     private:
-        static constexpr float32 kDownedHeightRatio = 0.35f; ///< 기절한 사람의 높이 비율
-        static constexpr float32 kDiscHeight        = 0.02f; ///< 구역 원판 두께(m)
-        static constexpr float32 kNextDiscLift      = 0.02f; ///< 다음 구역 원판을 지금 원판 위로 띄우는 높이(m)
-        static constexpr float32 kItemLift          = 0.4f;  ///< 무더기를 띄우는 높이(m)
+        static constexpr float32 kDownedHeightRatio  = 0.35f; ///< 기절한 사람의 높이 비율
+        static constexpr float32 kDiscHeight         = 0.02f; ///< 구역 원판 두께(m)
+        static constexpr float32 kNextDiscLift       = 0.02f; ///< 다음 구역 원판을 지금 원판 위로 띄우는 높이(m)
+        static constexpr float32 kItemLift           = 0.4f;  ///< 무더기를 띄우는 높이(m)
+        static constexpr float32 kProneHeightRatio   = 0.25f; ///< 엎드린 사람의 높이 비율
+        static constexpr float32 kVehicleHeight      = 1.2f;
+        static constexpr float32 kVehicleWidth       = 2.0f;
+        static constexpr float32 kVehicleLength      = 3.5f;
+        static constexpr float32 kSmokeHeight        = 3.0f; ///< 연막 덩어리 높이(m)
+        static constexpr float32 kFlatHazardHeight   = 0.1f; ///< 화염 · 폭격 표시 두께(m)
+        static constexpr float32 kBlindThreshold     = 0.1f;
+        static constexpr int32   kEyeCameraPriority  = 10; ///< 1인칭 눈 카메라가 따라가기 카메라를 이기는 우선순위
+        static constexpr int32   kIdleCameraPriority = -1; ///< 3인칭일 때는 씬 카메라보다 뒤다
 
         static void placeDisc( GameObjectManager& manager, const GameObjectHandle& disc, const AbsolutePosition& center, float32 radius )
         {
@@ -63,9 +75,14 @@ namespace sw
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 모습 · HUD 를 맞춥니다. */
         void updateView( GameObjectManager& manager, BattleRoyaleGameModeComponent& director );
-        void submitInput( const GameModeInput& input, BattleRoyaleGameModeComponent& director ) const;
+        void submitInput( const GameModeInput& input, BattleRoyaleGameModeComponent& director );
         void updatePeople( GameObjectManager& manager, const BattleRoyaleGameModeComponent& director ) const;
         void updateZone( GameObjectManager& manager, const BattleRoyaleGameModeComponent& director ) const;
+        void updateField( GameObjectManager& manager, const BattleRoyaleGameModeComponent& director ) const;
+        /** @brief 1인칭이면 눈 카메라를 플레이어 눈에 놓고 켭니다. 죽은 뒤와 3인칭은 따라가기 카메라입니다. */
+        void updateEyeCamera( GameObjectManager& manager, const BattleRoyaleGameModeComponent& director ) const;
+        /** @brief 데스캠이 시작하면 기록 중인 리플레이로 죽는 장면을 다시 보입니다(킬캠). */
+        void updateDeathcam( const BattleRoyaleGameModeComponent& director );
         /** @brief 무더기 목록이 바뀌었으면 모습을 다시 세웁니다. */
         void syncGroundItems( GameObjectManager& manager, const BattleRoyaleGameModeComponent& director );
         void updateHUD( const BattleRoyaleGameModeComponent& director );
@@ -77,6 +94,28 @@ namespace sw
         hashed_string _fireAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Use Action", Tooltip = "InputMap action that jumps off the plane, opens the parachute and, held, revives a squad mate (required)" )
         hashed_string _useAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Prone Action" )
+        hashed_string _proneAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Lean Left Action" )
+        hashed_string _leanLeftAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Lean Right Action" )
+        hashed_string _leanRightAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "View Action", Tooltip = "Switches first and third person when the server allows it" )
+        hashed_string _viewAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Throw Action" )
+        hashed_string _throwAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Item Action" )
+        hashed_string _itemAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Seat Action" )
+        hashed_string _seatAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Ping Action", Tooltip = "Marks what the player looks at (Mark Component on the same object)" )
+        hashed_string _pingAction{};
+        PROPERTY( Category = "Scene", DisplayName = "Vehicles", Tooltip = "Objects shown as the vehicles, in vehicle order" )
+        vector<GameObjectHandle> _listVehicleBody{};
+        PROPERTY( Category = "Scene", DisplayName = "Hazards", Tooltip = "Unit objects shown as smoke, fire and bombing areas" )
+        vector<GameObjectHandle> _listHazardBody{};
+        PROPERTY( Category = "Scene", DisplayName = "Eye Camera", Tooltip = "Camera of the first person view" )
+        GameObjectHandle _eyeCamera{};
         PROPERTY( Category = "Scene", DisplayName = "People", Tooltip = "Objects shown as the people, in person order" )
         vector<GameObjectHandle> _listPersonBody{};
         PROPERTY( Category = "Scene", DisplayName = "Zone Disc", Tooltip = "Unit-diameter object scaled to the safe zone" )
@@ -98,6 +137,9 @@ namespace sw
         PrefabPool _itemPool;
         PROPERTY( Transient )
         uint32 _shownItemRevision; ///< 세운 무더기 목록의 번호(0 이면 세운 것이 없다 — 디렉터의 번호는 1 부터다)
+        PROPERTY( Transient )
+        uint8                  _bKillcamTried : 1;
+        [[maybe_unused]] uint8 _reserved      : 7;
     };
 
     BattleRoyaleViewComponent::BattleRoyaleViewComponent( GameObject& owner )
@@ -105,6 +147,8 @@ namespace sw
         , _hudViewModel{}
         , _itemPool{ string{}, 0, SpawnLifetime::Derived }
         , _shownItemRevision{ 0 }
+        , _bKillcamTried{ SW_FALSE }
+        , _reserved{ 0 }
     {
     }
 
@@ -127,14 +171,98 @@ namespace sw
         dispatchInput( manager, director );
         updatePeople( manager, director );
         updateZone( manager, director );
+        updateField( manager, director );
+        updateEyeCamera( manager, director );
+        updateDeathcam( director );
         syncGroundItems( manager, director );
         updateHUD( director );
     }
 
-    void BattleRoyaleViewComponent::submitInput( const GameModeInput& input, BattleRoyaleGameModeComponent& director ) const
+    void BattleRoyaleViewComponent::submitInput( const GameModeInput& input, BattleRoyaleGameModeComponent& director )
     {
+        BattleRoyaleCommand command;
+        command._move           = input.getVector2D( _moveAction );
+        command._bFireHeld      = input.isActionDown( _fireAction );
+        command._bUseHeld       = input.isActionDown( _useAction );
+        command._bLeanLeftHeld  = input.isActionDown( _leanLeftAction );
+        command._bLeanRightHeld = input.isActionDown( _leanRightAction );
+        command._bUsePressed    = input.wasActionTriggered( _useAction );
+        command._bPronePressed  = input.wasActionTriggered( _proneAction );
+        command._bViewPressed   = input.wasActionTriggered( _viewAction );
+        command._bThrowPressed  = input.wasActionTriggered( _throwAction );
+        command._bItemPressed   = input.wasActionTriggered( _itemAction );
+        command._bSeatPressed   = input.wasActionTriggered( _seatAction );
         // 판이 끝났으면 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
-        (void)director.submitPlayerInput( input.getVector2D( _moveAction ), input.isActionDown( _fireAction ), input.isActionDown( _useAction ), input.wasActionTriggered( _useAction ) );
+        if ( director.submitPlayerInput( command ) == false || input.wasActionTriggered( _pingAction ) == false )
+            return;
+        MarkComponent* const pMark = getOwner().getComponent<MarkComponent>();
+        if ( pMark == nullptr )
+            return;
+        MarkKind kind = MarkKind::Move;
+        float3   position{};
+        director.describePing( kind, position );
+        (void)pMark->markAt( kind, position ); // 너무 잦은 핑은 표시판이 거절한다
+    }
+
+    void BattleRoyaleViewComponent::updateField( GameObjectManager& manager, const BattleRoyaleGameModeComponent& director ) const
+    {
+        const vector<BattleRoyaleVehicle>& listVehicle = director.getVehicles();
+        for ( size_t index = 0; index < _listVehicleBody.size(); ++index )
+        {
+            if ( index >= listVehicle.size() )
+            {
+                hideBody( manager, _listVehicleBody[index] );
+                continue;
+            }
+            const float3 lift( 0.0f, kVehicleHeight * 0.5f, 0.0f );
+            (void)placeBody( manager, _listVehicleBody[index], director.toAbsolute( listVehicle[index]._position ) + lift, float3( kVehicleWidth, kVehicleHeight, kVehicleLength ) );
+        }
+        const vector<BattleRoyaleHazard>& listHazard = director.getHazards();
+        for ( size_t index = 0; index < _listHazardBody.size(); ++index )
+        {
+            if ( index >= listHazard.size() )
+            {
+                hideBody( manager, _listHazardBody[index] );
+                continue;
+            }
+            const BattleRoyaleHazard& hazard = listHazard[index];
+            const float32             height = hazard._kind == BattleRoyaleHazardKind::Smoke && hazard.isWaiting() == false ? kSmokeHeight : kFlatHazardHeight;
+            (void)placeBody( manager, _listHazardBody[index], director.toAbsolute( hazard._position ) + float3( 0.0f, height * 0.5f, 0.0f ),
+                             float3( hazard._radius * 2.0f, height, hazard._radius * 2.0f ) );
+        }
+    }
+
+    void BattleRoyaleViewComponent::updateEyeCamera( GameObjectManager& manager, const BattleRoyaleGameModeComponent& director ) const
+    {
+        GameObject* const      pObject = _eyeCamera.isValid() ? manager.resolveGameObject( _eyeCamera ) : nullptr;
+        CameraComponent* const pCamera = pObject != nullptr ? pObject->getComponent<CameraComponent>() : nullptr;
+        if ( pCamera == nullptr )
+            return;
+        const BattleRoyalePlayer* const pPlayer = director.getMatch().findPlayer( BattleRoyaleGameModeComponent::kPlayer );
+        const bool                      bFirst  = director.isFirstPerson() && pPlayer != nullptr && pPlayer->isDead() == false;
+        pCamera->setPriority( bFirst ? kEyeCameraPriority : kIdleCameraPriority );
+        if ( bFirst == false )
+            return;
+        float32                yaw = 0.0f;
+        const AbsolutePosition eye = director.getEyePosition( BattleRoyaleGameModeComponent::kPlayer, yaw );
+        pCamera->setWorldPosition( manager.getWorldOrigin().toLocal( eye ) );
+        pCamera->setLocalRotation( float3{ 0.0f, yaw, 0.0f } );
+    }
+
+    void BattleRoyaleViewComponent::updateDeathcam( const BattleRoyaleGameModeComponent& director )
+    {
+        const bool bDeathcam = director.findDeathcamTarget().has_value();
+        if ( bDeathcam && _bKillcamTried == SW_FALSE )
+        {
+            ReplaySubsystem* const pReplay = game::findSubsystem<ReplaySubsystem>();
+            if ( pReplay != nullptr && pReplay->isRecording() )
+            {
+                const expected<void> started = pReplay->startKillcam( Duration::fromSeconds( 3 ) );
+                if ( started.has_value() == false )
+                    SW_LOG_WARNING_ID( "BattleRoyale.KillcamRefused", "[BattleRoyale] 킬캠을 시작하지 못했다: %#", started.error() );
+            }
+        }
+        _bKillcamTried = bDeathcam ? SW_TRUE : SW_FALSE;
     }
 
     void BattleRoyaleViewComponent::updatePeople( GameObjectManager& manager, const BattleRoyaleGameModeComponent& director ) const
@@ -148,7 +276,9 @@ namespace sw
                 hideBody( manager, _listPersonBody[index] );
                 continue;
             }
-            const float32 height = pPlayer->isDowned() ? _personHeight * kDownedHeightRatio : _personHeight;
+            float32 height = pPlayer->isDowned() ? _personHeight * kDownedHeightRatio : _personHeight;
+            if ( director.isPersonProne( person ) )
+                height = _personHeight * kProneHeightRatio;
             (void)placeBody( manager, _listPersonBody[index], director.getPersonPosition( person ) + float3( 0.0f, height * 0.5f, 0.0f ), float3( _personWidth, height, _personWidth ) );
         }
     }
@@ -189,6 +319,13 @@ namespace sw
         _hudViewModel->setZoneSeconds( director.getMatch().getZone().getStageRemaining() );
         _hudViewModel->setHints( director.getPhase() == BattleRoyalePhase::Drop && director.getPlayerDropStage() == BattleRoyaleDropStage::OnPlane, director.isPlayerDowned() && bEnded == false );
         _hudViewModel->setResult( director.getMatchResult() );
+        fixed_string<constant::buffer::kMax64> heard;
+        director.formatHeard( heard );
+        fixed_string<constant::buffer::kMax128> status;
+        director.formatStatus( status );
+        _hudViewModel->setSense( heard.view(), status.view() );
+        const bool bBlind = director.computeBlindRatio( BattleRoyaleGameModeComponent::kPlayer ) > kBlindThreshold;
+        _hudViewModel->setDeath( director.findDeathcamTarget().value_or( constant::invalid_index::kInt32 ), bBlind );
     }
 } // namespace sw
 

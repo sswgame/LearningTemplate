@@ -12,6 +12,10 @@
 		<item name="_deepColor" type="Vector4" defaultValue="0.01 0.08 0.16 0.92" displayName="Deep Color" group="Water"/>
 		<item name="_skyColor" type="Vector4" defaultValue="0.55 0.70 0.85 1.0" displayName="Sky Color" group="Water"/>
 		<item name="_waveParams" type="Vector4" defaultValue="9.81 0.0 0.0 0.0" displayName="Wave Gravity, River Speed, Lake Velocity (x, z)" group="Waves"/>
+		<item name="_shore0" type="Vector4" defaultValue="0.0 0.0 0.0 0.0" displayName="Shore Circle 0 (x, z, Radius, Slope)" group="Shore"/>
+		<item name="_shore1" type="Vector4" defaultValue="0.0 0.0 0.0 0.0" displayName="Shore Circle 1" group="Shore"/>
+		<item name="_shore2" type="Vector4" defaultValue="0.0 0.0 0.0 0.0" displayName="Shore Circle 2" group="Shore"/>
+		<item name="_shore3" type="Vector4" defaultValue="0.0 0.0 0.0 0.0" displayName="Shore Circle 3" group="Shore"/>
 	</_properties>
 	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
 		<_alwaysDefines>

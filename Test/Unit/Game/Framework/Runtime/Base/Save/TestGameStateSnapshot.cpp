@@ -607,6 +607,20 @@ SW_TEST_CASE( GameStateSnapshotTest, CaptureRefusesWhenAnObjectStateCannotBeWrit
     SW_EXPECT_TRUE( snapshot.beginCapture() );
 }
 
+/** @brief [GameStateSnapshotTest] 게임을 끈 시간은 다른 실행의 세이브만 세고, 이 실행의 세이브 · 시각 없는 세이브 · 거꾸로 간 시계는 0 이다 */
+SW_TEST_CASE( GameStateSnapshotTest, AwayTimeCountsOnlyAcrossRuns )
+{
+    GameStateSnapshot::SaveHeader header;
+    header._savedTime = UnixMilliseconds{ 10000 };
+    SW_EXPECT_NEAR( 5.0, header.computeAwayTime( UnixMilliseconds{ 15000 } ).toSeconds(), 1.0e-9 );
+    SW_EXPECT_NEAR( 0.0, header.computeAwayTime( UnixMilliseconds{ 9000 } ).toSeconds(), 1.0e-9 );
+    header._bSameProcess = true;
+    SW_EXPECT_NEAR( 0.0, header.computeAwayTime( UnixMilliseconds{ 15000 } ).toSeconds(), 1.0e-9 );
+    header._bSameProcess = false;
+    header._savedTime    = UnixMilliseconds{ 0 };
+    SW_EXPECT_NEAR( 0.0, header.computeAwayTime( UnixMilliseconds{ 15000 } ).toSeconds(), 1.0e-9 );
+}
+
 SW_TEST_FILE_END()
 
 #include "TestGameStateSnapshot.cpp.gen.inl"

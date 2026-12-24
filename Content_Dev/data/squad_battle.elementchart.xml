@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 분대전 속성: 불 > 냉기 > 번개 > 불 -->
+<ElementChart>
+  <Element id="Fire"/>
+  <Element id="Frost"/>
+  <Element id="Volt"/>
+  <Rule attack="Fire" defend="Frost" multiplier="1.5"/>
+  <Rule attack="Frost" defend="Volt" multiplier="1.5"/>
+  <Rule attack="Volt" defend="Fire" multiplier="1.5"/>
+  <!-- 원소 반응: 부위에 붙은 속성(aura)에 다른 속성(trigger)이 닿으면 터진다 -->
+  <Reaction aura="Frost" trigger="Fire" id="Melt" multiplier="1.5"/>
+  <Reaction aura="Fire" trigger="Volt" id="Overload" multiplier="1.3"/>
+  <Reaction aura="Volt" trigger="Frost" id="Superconduct" multiplier="1.3"/>
+</ElementChart>

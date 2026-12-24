@@ -123,6 +123,16 @@ namespace sw
         [[nodiscard]] bool submitBreed();
         /** @brief 교환 상대 곁에서 파티 맨 앞(`Trade Want`)을 `Trade Give` 종(같은 레벨)과 바꿉니다. 받은 개체는 교환 진화 조건을 봅니다. 판마다 한 번이고, 바꿀 수 없으면 false 입니다. */
         [[nodiscard]] bool submitTrade();
+        /** @brief 기다리는 진화의 @p branch 번째 대상(`getPendingEvolution`)으로 진화합니다. 기다리는 진화가 없거나 번호가 밖이거나 이제 조건이 안 맞으면 false 입니다. */
+        [[nodiscard]] bool submitEvolve( int32 branch );
+        /** @brief 기다리는 진화를 그만둡니다(포켓몬의 B). 그 개체는 다음 레벨까지 다시 묻지 않고, 돌은 남습니다. 기다리는 것이 없으면 false 입니다. */
+        [[nodiscard]] bool submitCancelEvolution();
+        /** @brief 쉼터에서 파티 맨 앞 개체를 앞 종으로 되돌립니다(`revertible` 분기만). 되돌릴 것이 없으면 false 입니다. */
+        [[nodiscard]] bool submitDevolve();
+        /** @brief 확인 · 취소를 기다리는 진화입니다. 그동안은 걷기 · 던지기 · 쉼터 · 교환 · 도전을 받지 않습니다. */
+        const EvolutionPending& getPendingEvolution() const { return _pendingEvolution; }
+        FUNCTION( Watch = "MonsterCollector.Evolving", Tooltip = "Branches of the evolution waiting for confirm or cancel (0 when none)" )
+        int32 getPendingBranchCount() const { return static_cast<int32>( _pendingEvolution._listTarget.size() ); }
         /** @brief 지금 교환할 수 있으면 true 입니다(거리 · 앞선 개체의 종 · 아직 안 함). */
         bool isTradeReady() const;
         /** @brief 슬롯이 가득 차 못 배운 기술(전투 알림 `MoveLearnBlocked`)을 파티의 그 개체가 @p moveSlot 칸을 잊고 배우게 합니다. 걷는 단계가 아니거나 기다리는 기술이 없거나 슬롯이 범위 밖이면 false 입니다. */
@@ -238,10 +248,16 @@ namespace sw
         void queueBattleSound( const MonsterBattleEvent& event );
         /** @brief 라운드 뒤: 알림을 로그로 내고 전투가 끝났으면 파티를 돌려받아 다음 단계로 넘깁니다. */
         void settleBattle();
-        /** @brief 전투가 끝난 뒤 진화 조건이 맞은 파티 개체를 진화시킵니다. */
+        /** @brief 걷는 중이고 기다리는 진화가 없으면 true 입니다. */
+        [[nodiscard]] bool canWalk() const;
+        /** @brief 진화 조건이 맞은 첫 파티 개체의 진화를 시작합니다(거절한 레벨 이하는 건너뛴다). 이미 기다리면 그대로입니다. */
         void evolveParty();
-        /** @brief 이 판의 시간대 · 지역에서 @p itemID(없으면 비어 있다) 계기의 진화 조건입니다. */
-        EvolutionContext makeEvolutionContext( const hashed_string& itemID ) const;
+        /** @brief 파티의 @p member 진화를 @p context 계기로 시작합니다. 맞는 분기가 없으면 false 입니다. */
+        [[nodiscard]] bool startEvolution( int32 member, const EvolutionContext& context );
+        /** @brief 기다리는 진화를 @p targetID 로 확인합니다. 이제 조건이 안 맞으면 취소하고 false 입니다. */
+        bool completeEvolution( const hashed_string& targetID );
+        /** @brief 이 판의 시간대 · 지역에서 @p monster 가 @p itemID(없으면 비어 있다) · 교환 계기로 보는 진화 조건입니다. */
+        EvolutionContext makeEvolutionContext( const MonsterInstance& monster, const hashed_string& itemID, bool bTrade ) const;
         /** @brief 판을 @p result(`Win` · `Lose`)로 끝내고 결과를 보여 주는 시간을 셉니다. */
         void finishGame( MatchResult result );
 
@@ -274,6 +290,8 @@ namespace sw
         CatalogKey<ItemDef> _stoneItem{};
         PROPERTY( Category = "Capture", DisplayName = "Stones", Tooltip = "Evolution stones carried at the start and after a rest", Min = 0 )
         int32 _stoneCount{ 0 };
+        PROPERTY( Category = "Capture", DisplayName = "Evolution Show", Tooltip = "Time a single-branch evolution plays before it completes; cancel during it", Min = 0.0, Units = s )
+        Duration _evolutionShow{ Duration::fromSeconds( 3 ) };
         PROPERTY( Category = "Field Monster", DisplayName = "Throw Range", Tooltip = "Distance a ball reaches the visible wild monster; 0: none is placed", Min = 0.0, Units = m )
         float32 _throwRange{ 0.0f };
         PROPERTY( Category = "Field Monster", DisplayName = "Field Monster Position", Tooltip = "Absolute ground-plane position (X, Z) of the visible wild monster" )
@@ -364,6 +382,10 @@ namespace sw
         hashed_string _pendingMove{}; ///< 슬롯이 차 못 배운 기술(없으면 비어 있다) — 마지막 한 건만 기다린다. shortcut: 한 레벨업에 둘이 막히면 앞의 것을 잃는다, 레벨 기술이 한 레벨에 둘 넘게 몰리는 데이터가 생기면 목록으로 올린다
         PROPERTY( RuntimeState, Min = 0 )
         int32 _pendingMonster{ 0 }; ///< `_pendingMove` 를 배울 파티 개체의 순서(파티 순서가 바뀌면 기다림을 버린다)
+        PROPERTY( RuntimeState )
+        EvolutionPending _pendingEvolution{};
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _evolutionMember{ 0 }; ///< `_pendingEvolution` 의 파티 순서(기다리는 동안은 파티 순서를 바꾸는 명령을 받지 않는다)
         PROPERTY( RuntimeState )
         MonsterCollectorPhase _phase{ MonsterCollectorPhase::Explore };
         PROPERTY( RuntimeState )

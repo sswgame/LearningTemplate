@@ -157,6 +157,14 @@ namespace sw
         string _name;
         PROPERTY( Required, Meta = "Localizable", Tooltip = "Description per revision; the first is the description when it is first obtained" )
         vector<string> _listDescription;
+        PROPERTY( Tooltip = "3D examine: yaw in degrees at which the hidden detail faces the viewer" )
+        float32 _detailYaw{ 0.0f };
+        PROPERTY( Tooltip = "3D examine: pitch in degrees at which the hidden detail faces the viewer" )
+        float32 _detailPitch{ 0.0f };
+        PROPERTY( Min = 0, Tooltip = "3D examine: how many degrees off still counts (0: no hidden detail)" )
+        float32 _detailTolerance{ 0.0f };
+        PROPERTY( Min = 0, Tooltip = "3D examine: description revision the hidden detail gives" )
+        int32 _detailRevision{ 0 };
     };
 
     /** @brief 대화 그래프 노드입니다. id 와 종류는 파일에 반드시 적습니다(`PROPERTY( Required )`). */
@@ -215,6 +223,16 @@ namespace sw
         hashed_string _expression{};
         PROPERTY( Min = 0, Tooltip = "Camera shake amplitude when the line shows (0: none)" )
         float32 _shake{ 0.0f };
+        PROPERTY( Meta = "Localizable", Tooltip = "Interjection shown big with speed lines when the line shows (empty: none)" )
+        string _shout;
+        PROPERTY( Min = 0, Tooltip = "Statement node: locks of the listener's mind still closed at this line (0: not a mind lock)" )
+        int32 _locks{ 0 };
+        PROPERTY( Min = 0, Tooltip = "Trust restored when the line shows (up to the maximum)" )
+        int32 _trustRestore{ 0 };
+        PROPERTY( Min = 0, Max = 1, Tooltip = "Statement node: the tic starts at this share of the typed line" )
+        float32 _tellFrom{ 0.0f };
+        PROPERTY( Min = 0, Max = 1, Tooltip = "Statement node: the tic ends at this share of the typed line (not above the start: no tic)" )
+        float32 _tellTo{ 0.0f };
         /** @brief 그래프 에디터에서의 노드 위치입니다. */
         PROPERTY( Tooltip = "Node position in the graph editor" )
         float2 _position{ 40.0f, 40.0f };

@@ -59,4 +59,21 @@ SW_TEST_CASE( MarkBoardTest, ExpiresAfterLifetime )
     SW_EXPECT_TRUE( board.getMarks().empty() );
 }
 
+/** @brief [MarkBoardTest] 대상을 건 표식은 자리를 따라 옮기고, 같은 대상을 다시 누르면 거두며, 대상이 사라지면 거둔다 */
+SW_TEST_CASE( MarkBoardTest, TargetMarkFollowsAndDrops )
+{
+    const MarkRules        rules;
+    const GameObjectHandle target = GameObjectHandle::fromValue( 7 );
+    MarkBoard              board;
+    SW_EXPECT_TRUE( board.place( MarkKind::Enemy, float3{ 0.0f, 0.0f, 0.0f }, rules, target ) == MarkResult::Placed );
+    SW_EXPECT_FALSE( board.updateTargetPosition( 0, float3{ 5.0f, 0.0f, 0.0f } ) );
+    SW_EXPECT_NEAR( board.getMarks().front()._position._x, 5.0f, 0.001f );
+    passCooldown( board );
+    SW_EXPECT_TRUE( board.place( MarkKind::Enemy, float3{ 50.0f, 0.0f, 0.0f }, rules, target ) == MarkResult::Removed );
+    passCooldown( board );
+    SW_EXPECT_TRUE( board.place( MarkKind::Enemy, float3{ 0.0f, 0.0f, 0.0f }, rules, target ) == MarkResult::Placed );
+    SW_EXPECT_TRUE( board.updateTargetPosition( 0, nullopt ) );
+    SW_EXPECT_TRUE( board.getMarks().empty() );
+}
+
 SW_TEST_FILE_END()

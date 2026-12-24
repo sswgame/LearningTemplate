@@ -157,6 +157,46 @@ namespace sw
          */
         FUNCTION( DevCommand = "dialogue.contrast", Tooltip = "Compare the held statement with the current one" )
         bool contrast();
+        /** @brief 그래프의 증거 @p evidenceID 를 법정 기록에 더합니다(조사 · 감식). 그래프에 없거나 설명 개정이 없으면 false 입니다. */
+        [[nodiscard]] bool grantEvidence( const hashed_string& evidenceID, int32 revision );
+
+        /** @brief 버릇이 있는 증언에서 집중을 켜고 끕니다(글이 느리게 되풀이된다). 버릇이 없으면 false 입니다. */
+        FUNCTION( DevCommand = "dialogue.perceive", Tooltip = "Watch the current statement slowly for a tic" )
+        bool perceive();
+        /** @brief 집중 중에 버릇 구간에서 부르면 제시 핀으로 갑니다. 구간 밖이면 신뢰를 잃습니다. */
+        FUNCTION( DevCommand = "dialogue.catch", Tooltip = "Call out the tic while it is on screen" )
+        bool catchTic();
+        /** @brief 집중 중이고 글이 버릇 구간을 지나는 중인지입니다. 화면은 이때 증인을 움찔거리게 합니다. */
+        FUNCTION( Watch = "Dialogue.TicShowing", Tooltip = "1 while the tic of the watched statement is on screen" )
+        bool isTicShowing() const;
+        FUNCTION( Watch = "Dialogue.Perceiving", Tooltip = "1 while watching a statement for a tic" )
+        bool isPerceiving() const { return _bPerceiving; }
+        FUNCTION( Watch = "Dialogue.Shouting", Tooltip = "1 while the interjection is on screen" )
+        bool isShouting() const { return _shoutTimer.isActive(); }
+        /** @brief 지금 외침 글입니다(현지화 키이거나 원문). 외침이 없으면 비어 있습니다. */
+        const string& getShoutText() const;
+        FUNCTION( Watch = "Dialogue.Locks", Tooltip = "Mind locks still closed at the current line" )
+        int32 countLocks() const;
+
+        /** @brief 법정 기록의 증거를 3D 로 살피기 시작합니다(방향은 처음으로). 가지지 않았으면 false 입니다. */
+        FUNCTION( DevCommand = "dialogue.inspect", Tooltip = "Examine a court record entry in 3D" )
+        bool inspect( string_view evidenceID );
+        /** @brief 살피는 증거를 돌립니다(도). */
+        FUNCTION( DevCommand = "dialogue.rotate", Tooltip = "Rotate the examined entry by yaw and pitch degrees" )
+        bool rotateEvidence( float32 yawDelta, float32 pitchDelta );
+        /** @brief 살피는 면의 숨은 부분을 확인합니다. 방향이 맞으면 설명이 갱신되고 true 입니다. */
+        FUNCTION( DevCommand = "dialogue.examine", Tooltip = "Check the side of the examined entry that faces you" )
+        bool examineEvidence();
+        /** @brief 3D 살피기를 닫습니다. */
+        void closeInspect() { _inspected = hashed_string{}; }
+        /** @brief 살피는 증거 id 입니다. 없으면 비어 있습니다. */
+        const hashed_string& getInspected() const { return _inspected; }
+        FUNCTION( Watch = "Dialogue.InspectYaw", Tooltip = "Yaw of the examined entry" )
+        float32 getInspectYaw() const { return _inspectYaw; }
+        FUNCTION( Watch = "Dialogue.InspectPitch", Tooltip = "Pitch of the examined entry" )
+        float32                   getInspectPitch() const { return _inspectPitch; }
+        const DialogueGraphAsset& getGraph() const { return _graph; }
+
         /** @brief 넘기기 방식을 `Manual` · `Auto` · `Skip` 이름으로 정합니다. 모르는 이름은 false 입니다. */
         FUNCTION( DevCommand = "dialogue.mode", Tooltip = "Playback mode: Manual, Auto or Skip" )
         bool                 setPlaybackMode( string_view modeName );
@@ -352,5 +392,17 @@ namespace sw
         PROPERTY( Transient )
         float32      _tickDeltaSeconds{ 0.0f }; ///< 이번 틱의 시간(틱 뒤 `update` 가 읽는다)
         Subscription _usedSubscription{};       ///< 같은 오브젝트의 상호작용 완료 구독(말 걸기)
+        PROPERTY( Transient )
+        Countdown _shoutTimer{}; ///< 외침 · 집중선이 화면에 남는 시간
+        PROPERTY( Transient )
+        string _shoutText{};
+        PROPERTY( Transient )
+        bool _bPerceiving{ false }; // NOLINT(sw-bool-flag): 상태 칸이다. 거짓말 버릇 집중
+        PROPERTY( Transient )
+        hashed_string _inspected{};
+        PROPERTY( Transient )
+        float32 _inspectYaw{ 0.0f };
+        PROPERTY( Transient )
+        float32 _inspectPitch{ 0.0f };
     };
 } // namespace sw

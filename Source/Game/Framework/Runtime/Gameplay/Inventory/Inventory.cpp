@@ -598,6 +598,7 @@ namespace sw
         io.list( slot._listDetachedPart );
         io.value( slot._enhanceLevel );
         io.list( slot._listSocketed );
+        io.list( slot._evolution._listPastForm );
         if ( io.isReading() )
         {
             if ( values.isEmpty() == false )

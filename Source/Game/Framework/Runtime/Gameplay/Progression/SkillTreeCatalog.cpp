@@ -21,6 +21,25 @@ namespace sw
         return VectorUtil::findBy<&SkillDef::_id>( _listSkill, skillID );
     }
 
+    int32 SkillTreeDef::computeDepth( const hashed_string& skillID ) const
+    {
+        const SkillDef* const pSkill = findSkill( skillID );
+        if ( pSkill == nullptr )
+            return 0;
+        int32 depth = 0;
+        for ( const SkillRequirement& requirement : pSkill->_listRequirement )
+        {
+            depth = MathUtil::max( depth, computeDepth( requirement._skillID ) + 1 );
+        }
+        return depth;
+    }
+
+    hashed_string SkillForm::findAbility( const vector<SkillForm>& listForm, const SkillDef& skill )
+    {
+        const SkillForm* const pForm = VectorUtil::findBy<&SkillForm::_skillID>( listForm, skill._id );
+        return pForm != nullptr ? pForm->_ability : skill._ability;
+    }
+
     vector<hashed_string> SkillTreeDef::collectUnlearnableSkills() const
     {
         // 배울 수 있는 스킬에서 넓혀 간다. 끝까지 남는 것은 선행이 없거나, 도달 못 할 랭크를 요구하거나, 순환이다.
@@ -76,6 +95,7 @@ namespace sw
             return false;
         SkillTreeDef tree;
         tree._id        = head._id;
+        tree._resetCost = head._resetCost;
         bool bTreeValid = true; // 틀린 스킬이 하나라도 있으면 트리를 넣지 않는다(빠진 스킬은 영원히 배울 수 없는 칸이 된다)
         for ( const XMLNode node : treeNode.children( "Skill" ) )
         {
@@ -114,6 +134,27 @@ namespace sw
             {
                 bTreeValid = false;
                 continue;
+            }
+            if ( GameDataXML::readChildrenInto( node, "Evolve", context, skill._listEvolution ) == false )
+            {
+                bTreeValid = false;
+                continue;
+            }
+            for ( const EvolutionDef& evolution : skill._listEvolution )
+            {
+                // 스킬에는 호감 · 시간대 · 장소 · 교환을 주는 곳이 없고, 어빌리티가 없는 스킬은 바꿀 것이 없다.
+                constexpr uint32  kSupported   = EvolutionDef::kItem | EvolutionDef::kLevel | EvolutionDef::kMaterial;
+                const utf8* const pUnsupported = evolution.findUnsupportedCondition( kSupported );
+                if ( skill._ability.empty() )
+                {
+                    context.addError( "SkillTree.EvolutionNeedsAbility", "skill '%#' has <Evolve> but gives no ability", pID );
+                    bTreeValid = false;
+                }
+                if ( pUnsupported != nullptr )
+                {
+                    context.addError( "SkillTree.EvolutionConditionUnsupported", "skill '%#' cannot evolve by '%#' - skills have no such condition", pID, pUnsupported );
+                    bTreeValid = false;
+                }
             }
             if ( tree.findSkill( skill._id ) != nullptr )
             {
@@ -293,12 +334,12 @@ namespace sw
         }
     }
 
-    void SkillTreeState::collectAbilities( vector<SkillRank>& outListAbility ) const
+    void SkillTreeState::collectAbilities( vector<SkillRank>& outListAbility, const vector<SkillForm>& listForm ) const
     {
         outListAbility.clear();
         for ( size_t index = 0; index < _listRank.size(); ++index )
         {
-            const hashed_string abilityID = _pTree->_listSkill[index]._ability;
+            const hashed_string abilityID = SkillForm::findAbility( listForm, _pTree->_listSkill[index] );
             if ( _listRank[index] <= 0 || abilityID.empty() )
                 continue;
             SkillRank* const pFound = VectorUtil::findBy<&SkillRank::_id>( outListAbility, abilityID );

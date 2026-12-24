@@ -48,6 +48,18 @@
   <Item id="ammo_light" name="Light Ammo" category="Ammo" maxStack="60" weight="0.1"/>
   <Item id="ammo_shell" name="Shotgun Shells" category="Ammo" maxStack="30" weight="0.2"/>
   <Item id="ammo_rifle" name="Rifle Ammo" category="Ammo" maxStack="90" weight="0.1"/>
+  <!-- 배틀로얄의 투척물 · 부착물 · 소모품 — 쓰임은 data/battle_royale/island.battleroyale.xml 과 *.weapons.xml 의 같은 id 다. 외형이 없다. -->
+  <Item id="br_frag" name="Frag Grenade" category="Tool" maxStack="3" weight="0.5"/>
+  <Item id="br_smoke" name="Smoke Grenade" category="Tool" maxStack="3" weight="0.5"/>
+  <Item id="br_flash" name="Flash Grenade" category="Tool" maxStack="3" weight="0.5"/>
+  <Item id="br_molotov" name="Fire Bottle" category="Tool" maxStack="3" weight="0.7"/>
+  <Item id="br_suppressor" name="Suppressor" category="Tool" weight="0.3"/>
+  <Item id="br_scope" name="Rifle Scope" category="Tool" weight="0.4"/>
+  <Item id="br_extmag" name="Extended Magazine" category="Tool" weight="0.3"/>
+  <Item id="br_flare" name="Flare Gun" category="Tool" weight="1"/>
+  <Item id="br_energy" name="Energy Drink" category="Consumable" maxStack="5" weight="0.3"/>
+  <Item id="br_fuel" name="Fuel Can" category="Tool" maxStack="2" weight="3"/>
+
   <!-- 잠긴 문을 여는 도구(gameminigames/coop_scavenger 의 터미널). 외형이 없다. -->
   <Item id="lockpick" name="Lockpick" category="Tool" weight="0.2" value="10"/>
   <!-- 채집 · 낚시가 주는 재료(gamemaps/outdoors). 외형이 없다. -->
@@ -106,7 +118,13 @@
   <Item id="compass" name="Wayward Compass" category="Trinket"><MetroidvaniaTrinket cost="1" compass="true"/></Item>
   <!-- 파수꾼 장비(시연 maps/equipment_demo) — 낀 동안의 효과(wornEffects) · 어빌리티 칸(sockets) · 강화(enhance) · 분해(<Salvage>) · 귀속(bound).
        투구와 장화는 세트 Warden 이다(appearance.equipmentsets.xml). -->
-  <Item id="helm_warden" name="Warden Helm" category="Armor" slot="Head" visual="helmet_knight_gilded" tags="Armor.Heavy" wornEffects="GE_WardenVigor" sockets="Gem" enhance="ForgeArmor"><Stats armor="3"/><Salvage item="iron_shard" count="1"/></Item>
+  <Item id="helm_warden" name="Warden Helm" category="Armor" slot="Head" visual="helmet_knight_gilded" tags="Armor.Heavy" wornEffects="GE_WardenVigor" sockets="Gem" enhance="ForgeArmor"><Stats armor="3"/><Salvage item="iron_shard" count="1"/>
+    <!-- 진화 — 두 단계 강화한 투구는 조각 하나로 정예 투구(되돌릴 수 있다), 수호 보석을 쓰면 현자 투구(되돌릴 수 없다). -->
+    <Evolve to="helm_warden_elite" level="2" material="iron_shard" revertible="true"/>
+    <Evolve to="helm_warden_sage" item="gem_ward"/>
+  </Item>
+  <Item id="helm_warden_elite" name="Elite Warden Helm" category="Armor" slot="Head" visual="helmet_skeleton" tags="Armor.Heavy" wornEffects="GE_WardenVigor" sockets="Gem" enhance="ForgeArmor"><Stats armor="6"/><Salvage item="iron_shard" count="2"/></Item>
+  <Item id="helm_warden_sage" name="Sage Warden Helm" category="Armor" slot="Head" visual="helmet_knight" tags="Armor.Heavy" wornEffects="GE_WardenVigor" sockets="Gem,Gem" enhance="ForgeArmor"><Stats armor="4"/><Salvage item="iron_shard" count="2"/></Item>
   <Item id="boots_warden" name="Warden Boots" category="Armor" slot="Feet" visual="boots_low" tags="Cloth" wornEffects="GE_WardenStride"><Stats armor="1"/></Item>
   <Item id="blade_rune" name="Runed Blade" category="Weapon" slot="Weapon" visual="blade_skeleton" sockets="Gem,Gem" enhance="ForgeWeapon"><Stats attack="6"/><Salvage item="iron_shard" count="2"/></Item>
   <Item id="blade_master" name="Masterwork Blade" category="Weapon" slot="Weapon" visual="blade_skeleton" sockets="Gem,Gem" enhance="ForgeWeapon"><Stats attack="10"/><Salvage item="iron_shard" count="3"/></Item>

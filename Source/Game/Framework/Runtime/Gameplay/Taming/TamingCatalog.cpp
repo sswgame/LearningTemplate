@@ -8,6 +8,7 @@
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
+#include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
@@ -44,7 +45,7 @@ namespace sw
         context._friendship = loyalty;
         for ( const EvolutionDef& evolution : _listEvolution )
         {
-            if ( evolution.isMet( context ) )
+            if ( evolution.isMet( context ) && evolution.hasMaterials( nullptr, false ) )
                 return &evolution;
         }
         return nullptr;
@@ -80,13 +81,15 @@ namespace sw
             Element::of<&TamingSpeciesDef::_listEvolution>( "Evolve" ),
         };
         bool bValid = XMLElementReadResult::readChildren( read._value, node, context, kArrElement, XMLSourceText{} ).isClean() && read._bValid;
+        // 길든 생물에는 시간대 · 장소 · 교환을 주는 곳이 없다.
+        constexpr uint32 kSupported = EvolutionDef::kItem | EvolutionDef::kLevel | EvolutionDef::kFriendship | EvolutionDef::kMaterial;
         for ( const EvolutionDef& evolution : read._value._listEvolution )
         {
-            const bool bItemOrTrade = evolution._itemID.key().empty() == false || evolution._bTrade;
-            const bool bTimeOrPlace = evolution._timeOfDay.empty() == false || evolution._place.empty() == false;
-            if ( bItemOrTrade == false && bTimeOrPlace == false )
+            const utf8* const pUnsupported = evolution.findUnsupportedCondition( kSupported );
+            if ( pUnsupported == nullptr )
                 continue;
-            context.addError( "TamingCatalog.EvolutionConditionUnsupported", "species '%#' <Evolve to='%#'> takes only level and friendship", read._value._id.c_str(), evolution._targetID.c_str() );
+            context.addError( "TamingCatalog.EvolutionConditionUnsupported", "species '%#' <Evolve to='%#'> cannot use '%#' - tamed creatures have no such condition", read._value._id.c_str(),
+                              evolution._targetID.c_str(), pUnsupported );
             bValid = false;
         }
         return GameDataXML::isAdded( _speciesCatalog.tryAdd( read._value ), context ) && bValid;

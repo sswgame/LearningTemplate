@@ -52,6 +52,12 @@ namespace sw
         GuildReject,
         GuildGrantWithdrawal,
         GuildRevokeWithdrawal,
+        GuildBrowse,
+        GuildActivity,
+        GuildCheckIn,
+        GuildDonate,
+        GuildActivateBuff,
+        GuildClaimBase,
         Count,
     };
 
@@ -160,10 +166,50 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bOpen{ SW_FALSE };
     };
+
+    /** @brief 납품(`GuildDonate`)의 요청입니다. 재화 종류는 서버 설정이 정합니다. */
+    REFLECT()
+    struct GuildDonateRequest
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        int64 _amount{ 0 }; ///< 1 이상
+    };
+
+    /** @brief 정의 하나(버프 · 거점)를 가리키는 요청입니다. */
+    REFLECT()
+    struct GuildNamedRequest
+    {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = GuildLimit::kMaxIDSize )
+        string _id{};
+    };
 } // namespace sw
 
 namespace sw
 {
+    /** @brief 길드 활동의 응답입니다(조회 · 출석 · 납품 · 버프 · 거점). 거절이면 `_activity` 는 비어 있습니다. */
+    REFLECT()
+    struct GuildActivityReply
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        GuildActivityInfo _activity{};
+        PROPERTY()
+        SocialResult _result{ SocialResult::Ok };
+    };
+
+    /** @brief 가입할 길드 목록(`GuildBrowse`)의 응답입니다. */
+    REFLECT()
+    struct GuildBrowseReply
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        GuildBrowseInfo _browse{};
+        PROPERTY()
+        SocialResult _result{ SocialResult::Ok };
+    };
+
     /** @brief 결과만 있는 응답입니다(접속 상태 쓰기 · 길드 초대 · 수락 · 탈퇴 · 추방 · 역할 · 공지 · 가입 방식 · 신청 · 승인 · 거절). */
     REFLECT()
     struct SocialResultReply
@@ -296,6 +342,12 @@ namespace sw
         using GuildReject           = Method<MethodName::GuildReject, SocialAccountRequest, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>;                  ///< 신청한 계정의 신청을 지운다. 임원 이상
         using GuildGrantWithdrawal  = Method<MethodName::GuildGrantWithdrawal, GuildWithdrawalGrantRequest, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>;  ///< 내 몫을 다른 멤버가 한도까지 꺼내도록 허용한다
         using GuildRevokeWithdrawal = Method<MethodName::GuildRevokeWithdrawal, GuildWithdrawalGrantRequest, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 내가 준 꺼내기 허용을 거둔다
+        using GuildBrowse           = Method<MethodName::GuildBrowse, OnlineNoBody, GuildBrowseReply, OnlineMethodFlag::ReadOnly>;                                         ///< 공개 길드와 받은 초대
+        using GuildActivity         = Method<MethodName::GuildActivity, OnlineNoBody, GuildActivityReply, OnlineMethodFlag::ReadOnly>;                                     ///< 내 길드의 자금 · 퀘스트 · 버프 · 거점
+        using GuildCheckIn          = Method<MethodName::GuildCheckIn, OnlineNoBody, GuildActivityReply, OnlineMethodFlag::RequiresIdempotencyKey>;                        ///< 하루 한 번
+        using GuildDonate           = Method<MethodName::GuildDonate, GuildDonateRequest, GuildActivityReply, OnlineMethodFlag::RequiresIdempotencyKey>;                   ///< 재화를 태우고 길드 경험치 · 자금 · 전쟁 점수를 올린다
+        using GuildActivateBuff     = Method<MethodName::GuildActivateBuff, GuildNamedRequest, GuildActivityReply, OnlineMethodFlag::RequiresIdempotencyKey>;              ///< 설정의 최소 역할 이상
+        using GuildClaimBase        = Method<MethodName::GuildClaimBase, GuildNamedRequest, GuildActivityReply, OnlineMethodFlag::RequiresIdempotencyKey>;                 ///< 빈 거점은 점령, 남의 거점은 선전포고. 설정의 최소 역할 이상
         using Notification          = Push<PushName::Notification, SocialNotification>;                                                                                    ///< 알림 하나이다
     };
 } // namespace sw
@@ -309,7 +361,7 @@ namespace sw
      */
     struct SW_KIT_API SocialProtocol
     {
-        using Table        = OnlineProtocolTable<SocialMethod, OnlineMethodList<SocialMethod::RequestFriend, SocialMethod::RequestFriendByName, SocialMethod::RespondFriend, SocialMethod::RemoveFriend, SocialMethod::Block, SocialMethod::Unblock, SocialMethod::ListLinks, SocialMethod::SetPresence, SocialMethod::FriendPresence, SocialMethod::GuildCreate, SocialMethod::GuildInvite, SocialMethod::GuildAccept, SocialMethod::GuildLeave, SocialMethod::GuildKick, SocialMethod::GuildSetRole, SocialMethod::GuildSetAnnouncement, SocialMethod::GuildGet, SocialMethod::GuildDeposit, SocialMethod::GuildWithdraw, SocialMethod::GuildStorage, SocialMethod::GuildSetJoinPolicy, SocialMethod::GuildApply, SocialMethod::GuildApplications, SocialMethod::GuildApprove, SocialMethod::GuildReject, SocialMethod::GuildGrantWithdrawal, SocialMethod::GuildRevokeWithdrawal>, OnlinePushList<SocialMethod::Notification>>;
+        using Table        = OnlineProtocolTable<SocialMethod, OnlineMethodList<SocialMethod::RequestFriend, SocialMethod::RequestFriendByName, SocialMethod::RespondFriend, SocialMethod::RemoveFriend, SocialMethod::Block, SocialMethod::Unblock, SocialMethod::ListLinks, SocialMethod::SetPresence, SocialMethod::FriendPresence, SocialMethod::GuildCreate, SocialMethod::GuildInvite, SocialMethod::GuildAccept, SocialMethod::GuildLeave, SocialMethod::GuildKick, SocialMethod::GuildSetRole, SocialMethod::GuildSetAnnouncement, SocialMethod::GuildGet, SocialMethod::GuildDeposit, SocialMethod::GuildWithdraw, SocialMethod::GuildStorage, SocialMethod::GuildSetJoinPolicy, SocialMethod::GuildApply, SocialMethod::GuildApplications, SocialMethod::GuildApprove, SocialMethod::GuildReject, SocialMethod::GuildGrantWithdrawal, SocialMethod::GuildRevokeWithdrawal, SocialMethod::GuildBrowse, SocialMethod::GuildActivity, SocialMethod::GuildCheckIn, SocialMethod::GuildDonate, SocialMethod::GuildActivateBuff, SocialMethod::GuildClaimBase>, OnlinePushList<SocialMethod::Notification>>;
         using MessageTypes = Table::MessageTypes;
         using ResultName   = SocialResult;
 

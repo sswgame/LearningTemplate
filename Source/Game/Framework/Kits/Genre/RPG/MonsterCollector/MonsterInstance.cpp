@@ -293,6 +293,8 @@ namespace sw
             inoutMonster._nickname = pTo->_name;
         inoutMonster._speciesID = targetSpeciesID;
         computeStats( catalog, inoutMonster );
+        vector<MonsterGrowthEvent> listEvent; // 배운 알림은 쓰는 곳이 없다
+        learnLevelMoves( catalog, *pTo, inoutMonster, inoutMonster._level, listEvent );
         return true;
     }
 

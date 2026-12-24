@@ -40,8 +40,20 @@ namespace sw
         /** @brief 기록 @p index 를 주인 곁에 다시 세웁니다. 없는 번호 · 상태를 정하는 월드가 아님 · 프리팹이 생물을 세우지 못하면 false 이고 기록은 남는다. */
         [[nodiscard]] FUNCTION( DevCommand = "taming.summon", Tooltip = "Summon the stored creature at the given index next to this owner" ) bool summon( int32 index );
 
+        /**
+         * @brief 기록 @p index 를 @p targetID 종으로 진화시킵니다. 조건(충성도 · 레벨 · 아이템 · 재료)이 맞는 분기가 없거나 상태를 정하는 월드가 아니면 false 이고 아무것도 바뀌지 않습니다.
+         * @details 아이템 · 재료는 주인의 가방에서 뺍니다. 바뀐 종의 외형 · 능력은 다음 소환의 프리팹이 정합니다.
+         */
+        [[nodiscard]] FUNCTION( DevCommand = "taming.evolve", Tooltip = "Evolve the stored creature at the given index into the target species" ) bool evolve( int32 index, const hashed_string& targetID );
+        /** @brief 기록 @p index 를 앞 종으로 되돌립니다. 되돌릴 것이 없으면 false 입니다. 되돌린 생물은 레벨이 더 오를 때까지 저절로 진화하지 않습니다. */
+        [[nodiscard]] FUNCTION( DevCommand = "taming.devolve", Tooltip = "Revert the stored creature at the given index to its previous species" ) bool devolve( int32 index );
+
         FUNCTION( Watch = "Taming.StoredCount", Tooltip = "Number of creatures stored on target" )
         int32 getStoredCount() const { return static_cast<int32>( _listRecord.size() ); }
+
+    private:
+        /** @brief 이 월드가 상태를 정하는 쪽(혼자 하는 판 · 서버)이면 true 입니다. */
+        bool hasAuthority() const;
 
     private:
         PROPERTY( Category = "Taming", DisplayName = "Catalog", Tooltip = "Taming rules (*.taming.xml)" )

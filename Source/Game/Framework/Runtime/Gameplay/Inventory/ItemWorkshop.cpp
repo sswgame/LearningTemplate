@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/ScopedRollback.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
@@ -88,6 +89,73 @@ namespace sw
                     if ( socketed.empty() == false )
                         outListPiece.push_back( makePiece( socketed, 1 ) );
                 }
+            }
+
+            /** @brief 비용을 셀 가방입니다. 가방에 든 대상 자신은 재료가 아니다. */
+            static Inventory makeCostBag( const Inventory& bag, const hashed_string& equipSlot, int32 bagSlot )
+            {
+                Inventory costBag = bag;
+                if ( equipSlot.empty() )
+                    (void)costBag.takeFromSlot( bagSlot, 1 );
+                return costBag;
+            }
+
+            /** @brief 대상이 @p targetID 로 가는, 지금 맞는 분기입니다. 강화 단계가 레벨 조건이다. */
+            static const EvolutionDef* findEvolution( const Inventory& bag, const InventorySlot& target, const Inventory& costBag, const hashed_string& targetID )
+            {
+                const ItemDef* const pDef = bag.getCatalog().find( target._itemID );
+                if ( pDef == nullptr )
+                    return nullptr;
+                EvolutionContext context;
+                context._level = target._enhanceLevel;
+                return EvolutionDef::findChoice( pDef->_listEvolution, context, targetID, &costBag );
+            }
+
+            /** @brief @p target 을 @p itemID 아이템으로 바꾼 칸입니다. 새 아이템이 지금 상태를 받지 못하면 없음입니다. */
+            static optional<InventorySlot> makeForm( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, const InventorySlot& target,
+                                                     const hashed_string& itemID )
+            {
+                const ItemCatalog&   catalog = bag.getCatalog();
+                const ItemDef* const pOld    = catalog.find( target._itemID );
+                const ItemDef* const pNew    = catalog.find( itemID );
+                const bool           bKnown  = pOld != nullptr && pNew != nullptr;
+                if ( bKnown == false || pNew->_equipSlot != pOld->_equipSlot )
+                    return nullopt;
+                for ( int32 socket = 0; socket < static_cast<int32>( target._listSocketed.size() ); ++socket )
+                {
+                    const hashed_string  socketedID = target.getSocketed( socket );
+                    const ItemDef* const pSocketed  = socketedID.empty() ? nullptr : catalog.find( socketedID );
+                    const bool           bFits      = pSocketed != nullptr && pNew->canSocket( socket, *pSocketed );
+                    if ( socketedID.empty() == false && bFits == false )
+                        return nullopt;
+                }
+                if ( target._enhanceLevel > 0 && catalog.findEnhanceLevel( *pNew, target._enhanceLevel ) == nullptr )
+                    return nullopt;
+                if ( equipSlot.empty() == false && equipment.evaluateEquip( equipSlot, itemID ) != EquipResult::Ok )
+                    return nullopt;
+                InventorySlot form = target;
+                form._itemID       = itemID;
+                form._durability   = pNew->_maxDurability;
+                form._damage       = 0.0f;
+                form._listDetachedPart.clear();
+                (void)form.setCustomization( CustomizationValueSet{} ); // 빈 집합은 늘 받는다
+                return form;
+            }
+
+            /** @brief 대상 자리에 @p form 을 둡니다. 가방 대상은 비운 자리(@p bagSlot)에, 낀 대상은 장비 칸에. */
+            [[nodiscard]] static bool placeForm( Inventory& bag, Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, const InventorySlot& form )
+            {
+                if ( equipSlot.empty() )
+                    return bag.restoreSlot( bagSlot, form );
+                vector<InventorySlot> listRemoved;
+                if ( equipment.equip( equipSlot, form, listRemoved ) != EquipResult::Ok )
+                    return false;
+                // 첫째는 바뀌기 앞의 장비라 사라진다. 새 형태 때문에 조건이 깨진 나머지는 가방으로 간다.
+                for ( size_t index = 1; index < listRemoved.size(); ++index )
+                {
+                    bag.addStackOrOverflow( listRemoved[index] );
+                }
+                return true;
             }
         };
     } // namespace
@@ -256,6 +324,71 @@ namespace sw
         }
         outResult = result;
         return InventoryCommandResult::Ok;
+    }
+
+    void ItemWorkshop::collectEvolveTargets( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, vector<hashed_string>& outListTarget )
+    {
+        outListTarget.clear();
+        const InventorySlot* const pTarget = findTarget( bag, equipment, equipSlot, bagSlot );
+        const ItemDef* const       pDef    = pTarget != nullptr ? bag.getCatalog().find( pTarget->_itemID ) : nullptr;
+        if ( pDef == nullptr )
+            return;
+        for ( const EvolutionDef& evolution : pDef->_listEvolution )
+        {
+            if ( evaluateEvolve( bag, equipment, equipSlot, bagSlot, evolution._targetID ) == InventoryCommandResult::Ok )
+                (void)VectorUtil::addUnique( outListTarget, evolution._targetID ); // 이미 있으면 그대로다
+        }
+    }
+
+    InventoryCommandResult ItemWorkshop::evaluateEvolve( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, const hashed_string& targetID )
+    {
+        const InventorySlot* const pTarget = findTarget( bag, equipment, equipSlot, bagSlot );
+        if ( pTarget == nullptr )
+            return ItemWorkshopInternal::explainMissingTarget( bag, equipment, equipSlot, bagSlot );
+        const Inventory costBag = ItemWorkshopInternal::makeCostBag( bag, equipSlot, bagSlot );
+        if ( ItemWorkshopInternal::findEvolution( bag, *pTarget, costBag, targetID ) == nullptr )
+            return InventoryCommandResult::NotUsable;
+        return ItemWorkshopInternal::makeForm( bag, equipment, equipSlot, *pTarget, targetID ).has_value() ? InventoryCommandResult::Ok : InventoryCommandResult::Refused;
+    }
+
+    InventoryCommandResult ItemWorkshop::evolve( Inventory& bag, Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, const hashed_string& targetID )
+    {
+        const InventoryCommandResult checked = evaluateEvolve( bag, equipment, equipSlot, bagSlot, targetID );
+        if ( checked != InventoryCommandResult::Ok )
+            return checked;
+        const InventorySlot       target  = *findTarget( bag, equipment, equipSlot, bagSlot );
+        const EvolutionDef* const pChoice = ItemWorkshopInternal::findEvolution( bag, target, ItemWorkshopInternal::makeCostBag( bag, equipSlot, bagSlot ), targetID );
+        InventorySlot             form    = *ItemWorkshopInternal::makeForm( bag, equipment, equipSlot, target, targetID );
+        // 가방 대상은 비용을 빼기 전에 꺼낸다 — 자신이 재료로 사라지지 않게.
+        const bool bTaken = equipSlot.empty() == false || bag.takeFromSlot( bagSlot, 1 ).isEmpty() == false;
+        if ( bTaken == false || form._evolution.commit( *pChoice, target._itemID, &bag, true ) == false )
+            return InventoryCommandResult::InvalidSlot; // 위의 검사를 지났으면 오지 않는다
+        return ItemWorkshopInternal::placeForm( bag, equipment, equipSlot, bagSlot, form ) ? InventoryCommandResult::Ok : InventoryCommandResult::InvalidSlot;
+    }
+
+    InventoryCommandResult ItemWorkshop::evaluateDevolve( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot )
+    {
+        const InventorySlot* const pTarget = findTarget( bag, equipment, equipSlot, bagSlot );
+        if ( pTarget == nullptr )
+            return ItemWorkshopInternal::explainMissingTarget( bag, equipment, equipSlot, bagSlot );
+        if ( pTarget->_evolution.canRevert() == false )
+            return InventoryCommandResult::NotUsable;
+        const hashed_string& pastID = pTarget->_evolution._listPastForm.back();
+        return ItemWorkshopInternal::makeForm( bag, equipment, equipSlot, *pTarget, pastID ).has_value() ? InventoryCommandResult::Ok : InventoryCommandResult::Refused;
+    }
+
+    InventoryCommandResult ItemWorkshop::devolve( Inventory& bag, Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot )
+    {
+        const InventoryCommandResult checked = evaluateDevolve( bag, equipment, equipSlot, bagSlot );
+        if ( checked != InventoryCommandResult::Ok )
+            return checked;
+        InventorySlot       target = *findTarget( bag, equipment, equipSlot, bagSlot );
+        const hashed_string pastID = *target._evolution.revert();
+        const InventorySlot form   = *ItemWorkshopInternal::makeForm( bag, equipment, equipSlot, target, pastID );
+        const bool          bTaken = equipSlot.empty() == false || bag.takeFromSlot( bagSlot, 1 ).isEmpty() == false;
+        if ( bTaken == false )
+            return InventoryCommandResult::InvalidSlot;
+        return ItemWorkshopInternal::placeForm( bag, equipment, equipSlot, bagSlot, form ) ? InventoryCommandResult::Ok : InventoryCommandResult::InvalidSlot;
     }
 
     InventoryCommandResult ItemWorkshop::evaluateDisassemble( const Inventory& bag, int32 bagSlot )

@@ -56,7 +56,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "CEQP", 1 }; ///< 1: 슬롯의 강화 단계 · 어빌리티 칸과 강화 난수 상태. 옛 판은 읽지 않는다
+        static constexpr FormatDesc kStateFormat{ "CEQP", 2 }; ///< 2: 가방 슬롯에 진화 기록. 옛 판은 읽지 않는다
 
         explicit CharacterEquipmentComponent( GameObject& owner );
         ~CharacterEquipmentComponent() override;

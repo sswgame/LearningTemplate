@@ -1,0 +1,21 @@
+<!-- UBC 몸의 발 디딤만 — 조준 · 손 IK 가 없는 사람(항해 갑판의 선원)이 쓴다. 발 광선은 물리 바디를 맞히므로 움직이는 배의 갑판(선체 강체)을 딛는다(제 몸 바디는 거른다). -->
+<RigAsset>
+	<targets>
+	</targets>
+	<nodes>
+		<item type="FootPlacement"
+		      name="Feet"
+		      pelvis="pelvis"
+		      trace_up="0.5"
+		      trace_down="0.5"
+		      max_pelvis_drop="0.3"
+		      max_raise="0.35"
+		      interp_speed="12"
+		      max_align_degrees="25">
+			<feet>
+				<item root="thigh_l" mid="calf_l" end="foot_l" />
+				<item root="thigh_r" mid="calf_r" end="foot_r" />
+			</feet>
+		</item>
+	</nodes>
+</RigAsset>

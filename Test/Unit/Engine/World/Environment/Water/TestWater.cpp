@@ -160,6 +160,42 @@ SW_TEST_CASE( WaterTest, LakeQueriesAndUnderwater )
 }
 
 /**
+ * @brief [WaterTest] 바다 — 크기 밖 먼 자리도 덮고, 같은 자리의 호수가 이기며, 그리는 격자 자리는 가장 거친 셀의 배수로 시점을 따른다
+ */
+SW_TEST_CASE( WaterTest, OceanCoversEverywhereAndLakesWin )
+{
+    GameObjectManager   manager;
+    WaterBodyComponent* pLake = manager.createGameObject( hashed_string( "Lake" ) )->addComponent<WaterBodyComponent>();
+    pLake->setLocalPosition( float3{ 0.0f, 5.0f, 0.0f } );
+    pLake->setSize( float2{ 10.0f, 10.0f } );
+    pLake->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
+    pLake->rebuildSurface();
+    WaterBodyComponent* pOcean = manager.createGameObject( hashed_string( "Sea" ) )->addComponent<WaterBodyComponent>();
+    pOcean->setShape( WaterBodyShape::Ocean );
+    pOcean->setSize( float2{ 256.0f, 256.0f } );
+    pOcean->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
+    pOcean->rebuildSurface();
+
+    SW_EXPECT_TRUE( pOcean->containsPosition( 100000.0f, -100000.0f ) );
+    SW_EXPECT_TRUE( WaterBodyComponent::findWaterAt( manager, 100000.0f, -100000.0f ) == pOcean );
+    SW_EXPECT_TRUE( WaterBodyComponent::findWaterAt( manager, 1.0f, 1.0f ) == pLake );
+    float32 height{ 0.0f };
+    float3  flow{};
+    SW_EXPECT_TRUE( WaterBodyComponent::findSurfaceAt( manager, 1.0f, 1.0f, height, flow ) == pLake );
+    SW_EXPECT_NEAR( 5.0f, height, 1.0e-5f );
+    float32 depth{ 0.0f };
+    SW_EXPECT_TRUE( WaterBodyComponent::findUnderwaterAt( manager, float3{ 500.0f, -2.0f, 500.0f }, depth ) == pOcean );
+    SW_EXPECT_NEAR( 2.0f, depth, 1.0e-5f );
+
+    // 기본 셀 1 m · 반 폭 128 m: 안쪽 32 m 가 두 배씩 커져 3 단, 가장 거친 셀은 4 m
+    SW_EXPECT_EQUAL( 3u, WaterBodyComponent::computeOceanLevelCount( 128.0f, 1.0f ) );
+    const float3 center = pOcean->computeOceanCenter( float3{ 10.5f, 30.0f, -3.0f } );
+    SW_EXPECT_NEAR( 8.0f, center._x, 1.0e-5f );
+    SW_EXPECT_NEAR( -4.0f, center._z, 1.0e-5f );
+    SW_EXPECT_NEAR( 0.0f, center._y, 1.0e-5f );
+}
+
+/**
  * @brief [WaterTest] 강 — 경로 띠 안만 덮고, 기준 높이는 경로 점 높이를 따라 보간된다(파도 없이)
  */
 SW_TEST_CASE( WaterTest, RiverFollowsItsPath )
@@ -307,6 +343,41 @@ SW_TEST_CASE( WaterTest, SetFlowReachesShaderValuesImmediately )
     SW_REQUIRE_TRUE( instance->getParameter( name, afterFullWrite ) );
     SW_EXPECT_TRUE( before != afterSetFlow );
     SW_EXPECT_TRUE( afterFullWrite == afterSetFlow );
+}
+
+/**
+ * @brief [WaterTest] 물가 원은 셰이더 값(`_shore0`)에 실리고 원점 이동을 따라가며, 빈 목록이면 0 으로 돌아온다
+ */
+SW_TEST_CASE( WaterTest, ShoreCirclesReachShaderValues )
+{
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Sea" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    WaterBodyComponent* pWater = pObject->addComponent<WaterBodyComponent>();
+    SW_REQUIRE_NOT_NULL( pWater );
+    pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
+    pWater->rebuildSurface();
+    const shared_ptr<MaterialInstance>& instance = test::ReflectedFieldRead::readReference<EnvironmentMaterial>( *pWater, "_material" ).getInstance();
+    SW_REQUIRE_TRUE( instance != nullptr );
+
+    const hashed_string name( "_shore0" );
+    string              empty;
+    string              placed;
+    string              shifted;
+    string              cleared;
+    SW_REQUIRE_TRUE( instance->getParameter( name, empty ) );
+    pWater->setShoreCircle( {
+        float4{ -30.0f, 0.0f, 14.0f, 0.5f }
+    } );
+    SW_EXPECT_TRUE( test::ReflectedFieldRead::read<uint32>( *pWater, "_shoreCircleCount" ) == 1 );
+    SW_REQUIRE_TRUE( instance->getParameter( name, placed ) );
+    pWater->onWorldOriginShifted( float3{ 100.0f, 0.0f, 0.0f } );
+    SW_REQUIRE_TRUE( instance->getParameter( name, shifted ) );
+    pWater->setShoreCircle( {} );
+    SW_REQUIRE_TRUE( instance->getParameter( name, cleared ) );
+    SW_EXPECT_TRUE( placed != empty );
+    SW_EXPECT_TRUE( shifted != placed );
+    SW_EXPECT_TRUE( cleared == empty );
 }
 
 namespace

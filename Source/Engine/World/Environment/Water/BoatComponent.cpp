@@ -30,6 +30,7 @@ namespace sw
         : PhysicsComponent{ owner, PhysicsComponentPhase::Character }
         , _bAnchorSet{ SW_FALSE }
         , _bAnchorDown{ SW_FALSE }
+        , _bManualSailTrim{ SW_FALSE }
         , _input{}
         , _state{}
         , _arrRollPeak{ 0.0f, 0.0f }
@@ -49,6 +50,24 @@ namespace sw
     {
         _input._throttle = MathUtil::clamp( input._throttle, -1.0f, 1.0f );
         _input._rudder   = MathUtil::clamp( input._rudder, -1.0f, 1.0f );
+    }
+
+    void BoatComponent::setSailTrim( float32 trim )
+    {
+        _sailTrim = MathUtil::saturate( trim );
+    }
+
+    void BoatComponent::setSailReef( float32 reef )
+    {
+        _sailReef = MathUtil::saturate( reef );
+    }
+
+    float32 BoatComponent::computeTrimEfficiency( float32 sailAngle, float32 trim )
+    {
+        // 알맞은 활대 각은 겉보기 바람이 이루는 각의 나머지의 절반이다(뒤바람 90 도, 옆바람 45 도, 맞바람 0 도).
+        const float32 ideal = MathUtil::max( 0.0f, 0.5f * ( MathUtil::kPi - sailAngle ) );
+        const float32 boom  = MathUtil::saturate( trim ) * MathUtil::kHalfPi;
+        return MathUtil::max( 0.0f, MathUtil::cos( 2.0f * ( boom - ideal ) ) );
     }
 
     void BoatComponent::setSail( float32 area, const FloatCurve& efficiency )
@@ -224,7 +243,9 @@ namespace sw
                 const optional<float32> efficiency = _sailEfficiency.evaluate( sailAngle ); // 키가 있는 곡선만 여기에 온다
                 if ( efficiency.has_value() )
                 {
-                    _state._sailForce = computeSailForce( _sailArea, float2{ apparentWind._x, apparentWind._z }.getLength(), *efficiency ) * _input._throttle;
+                    const float32 trim = _bManualSailTrim ? computeTrimEfficiency( sailAngle, _sailTrim ) : 1.0f;
+                    const float32 area = _sailArea * ( 1.0f - _sailReef );
+                    _state._sailForce  = computeSailForce( area, float2{ apparentWind._x, apparentWind._z }.getLength(), *efficiency ) * _input._throttle * trim;
                     thrust += _state._sailForce;
                 }
             }

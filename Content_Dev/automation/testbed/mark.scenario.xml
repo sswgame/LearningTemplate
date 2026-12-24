@@ -25,5 +25,12 @@
 	<WaitUntil watch="Mark.Count" target="Player" equals="0" timeoutFrames="200"/>
 	<DevCommand line="exec Player markAhead Item"/>
 	<Expect watch="Mark.Kinds" target="Player" is="Item"/>
+
+	<!-- ⑸ 조준선의 전투원(MarkTarget)에 단 적 태그는 대상을 따라간다. -->
+	<WaitUntil watch="Mark.Count" target="Player" equals="0" timeoutFrames="200"/>
+	<DevCommand line="exec Player markAhead Enemy"/>
+	<Expect watch="Mark.NewestX" target="Player" atMost="1"/>
+	<DevCommand line="object.place MarkTarget 3 1.1 4"/>
+	<WaitUntil watch="Mark.NewestX" target="Player" atLeast="2.5" timeoutFrames="30"/>
 	<Pass/>
 </Scenario>
