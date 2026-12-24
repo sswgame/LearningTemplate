@@ -124,19 +124,28 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
-		<!-- 터치 일러스트 — 그림 한 장을 본 사슬로 휘는 2D 골격 메시. 컴포넌트 차례를 바꾸지 않는다. -->
+		<!-- 터치 일러스트 — 그림 한 장을 본 사슬로 휘는 2D 골격 메시. _listKey 는 대기 반복, _listReactionKey 는 터치 한 번의 반응이다. 컴포넌트 차례를 바꾸지 않는다. -->
 		<entity id="9" name="Iris">
 			<GameObject _schemaVersion="0" _name="Iris" _bActive="true">
 				<_listComponent>
-					<SkeletalMeshComponent _localID="4470911365220184931" _localPosition="-3.5,3,2" _materialPath="guid:36ecd2126b372061c9df0fa34067153e" />
+					<SkeletalMeshComponent _localID="4470911365220184931" _localPosition="-3.5,1.4,2" _materialPath="guid:15a868b8af8f43c7999d591c6f960aa8" />
 					<SkeletalAnimatorComponent _localID="7741820035126630517" _bPlayOnBegin="false" />
-					<PlanarSkinComponent _localID="2906355114780912045" _size="1.2,2.5" _boneCount="5" _segmentsPerBone="3" _boneDelay="0.15">
+					<PlanarSkinComponent _localID="2906355114780912045" _size="1.566,2.5" _boneCount="5" _segmentsPerBone="3" _boneDelay="0.15">
 						<_listKey>
 							<PlanarSkinKey _time="0" _sway="0" />
-							<PlanarSkinKey _time="0.5" _sway="6" />
-							<PlanarSkinKey _time="1.5" _sway="-6" />
-							<PlanarSkinKey _time="2" _sway="0" />
+							<PlanarSkinKey _time="0.75" _sway="1.5" />
+							<PlanarSkinKey _time="2.25" _sway="-1.5" />
+							<PlanarSkinKey _time="3" _sway="0" />
 						</_listKey>
+						<_listReactionKey>
+							<PlanarSkinKey _time="0" _sway="0" />
+							<PlanarSkinKey _time="0.2" _sway="9" />
+							<PlanarSkinKey _time="0.6" _sway="9" />
+							<PlanarSkinKey _time="0.9" _sway="-9" />
+							<PlanarSkinKey _time="1.2" _sway="-9" />
+							<PlanarSkinKey _time="1.5" _sway="0" />
+							<PlanarSkinKey _time="2" _sway="0" />
+						</_listReactionKey>
 					</PlanarSkinComponent>
 					<DialogueRunnerComponent _localID="9113502774608215302" _graphPath="guid:0c6e92a8f45b4d17b3e0a9c5d72f8146" />
 				</_listComponent>

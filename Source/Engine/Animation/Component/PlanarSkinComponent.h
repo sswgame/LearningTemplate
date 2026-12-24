@@ -1,6 +1,7 @@
 /**
  * @file PlanarSkinComponent.h
- * @brief 2D 골격 메시입니다. 세로 본 사슬에 묶은 평면 격자를 데이터(크기 · 본 수 · 흔들림 키)로 지어 같은 오브젝트의 스켈레탈 메시 · 애니메이터에 겁니다(깃발 · 덩굴 · 촉수).
+ * @brief 2D 골격 메시입니다. 세로 본 사슬에 묶은 평면 격자를 데이터(크기 · 본 수 · 흔들림 키)로 지어 같은 오브젝트의 스켈레탈 메시 · 애니메이터에 겁니다(깃발 · 덩굴 · 촉수 · 인물 일러스트).
+ *        반응 키가 있으면 `playReaction()` 이 그 흔들림을 한 번 틀고 대기 반복으로 돌아옵니다.
  * @details 유니티 2D Animation 의 `SpriteSkin` 자리다. 스켈레톤 · 스킨 메시 · 클립을 짓기만 하고 재생 · 스키닝 · 그리기는 3D 와 같은 길을 탄다.
  *          오브젝트의 컴포넌트 차례는 `SkeletalMeshComponent`, `SkeletalAnimatorComponent`(`_bPlayOnBegin=false`), 이 컴포넌트다 — 애니메이터가 시작에서 비운 뒤에 클립을 건다.
  */
@@ -44,12 +45,17 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( PlanarSkinComponent );
 
-        static constexpr uint32 kMaxBoneCount = 32;
+        static constexpr uint32    kMaxBoneCount = 32;
+        static constexpr TickGroup kTickGroup    = TickGroup::PrePhysics;
 
         explicit PlanarSkinComponent( GameObject& owner );
         ~PlanarSkinComponent() override = default;
 
         void onBeginPlay() override;
+        /** @brief 반응이 끝나면 대기 흔들림을 다시 반복합니다. */
+        void onTick( TickContext& context ) override;
+        /** @brief 반응 흔들림을 처음부터 한 번 틉니다(터치 · 피격). 반응 키가 없으면 아무 일도 없습니다. */
+        void playReaction();
         /** @brief 짓는 것은 시작 때 한 번이라 되돌릴 실행 상태가 없습니다. */
         [[nodiscard]] SpawnStateReset resetToSpawnState() override { return SpawnStateReset::Reset; } // shortcut: 풀에서 다시 꺼낸 것은 멈춰 있다, 풀에 넣는 배치가 생기면 다시 튼다
 
@@ -77,5 +83,11 @@ namespace sw
         Duration _boneDelay{ Duration::fromMilliseconds( 150 ) };
         PROPERTY( Category = "Planar Skin", DisplayName = "Keys", Tooltip = "Sway keys in time order; the last key time is the loop length" )
         vector<PlanarSkinKey> _listKey{};
+        PROPERTY( Category = "Planar Skin", DisplayName = "Reaction Keys", Tooltip = "Sway keys played once by playReaction(); the last key time is the reaction length. Empty means no reaction" )
+        vector<PlanarSkinKey> _listReactionKey{};
+        PROPERTY( Transient )
+        float32 _reactionLength{ 0.0f }; ///< 지은 반응 클립의 길이(초). 0 이면 반응이 없다
+        PROPERTY( Transient )
+        float32 _reactionRemaining{ 0.0f };
     };
 } // namespace sw
