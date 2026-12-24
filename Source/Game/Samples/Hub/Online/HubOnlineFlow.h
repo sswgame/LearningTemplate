@@ -164,8 +164,8 @@ namespace sw
         [[nodiscard]] static bool requireSetting( string_view value, const utf8* pField );
         /** @brief 처치 수를 순위표(gamesettings `onlineLeaderboard`)에 클라이언트로서 냅니다 — 그 보드는 서버 제출만 받아 거절된다(거절을 보는 개발 명령이 부른다). */
         void requestSubmitKills( OnlineSessionSubsystem& session, int64 kills );
-        /** @brief 순위표(gamesettings `onlineLeaderboard`)의 상위 줄을 받습니다. */
-        void requestTopKills( OnlineSessionSubsystem& session );
+        /** @brief 보드 @p boardID(비면 gamesettings `onlineLeaderboard`)의 상위 줄을 받습니다. */
+        void requestTopKills( OnlineSessionSubsystem& session, string_view boardID );
         /** @brief 열린 기간 이벤트를 받습니다(로그인 뒤 — 출시 비율이 계정을 본다). 목록은 세션의 라이브 운영 클라이언트가 든다. */
         static void requestLiveEvents( OnlineSessionSubsystem& session );
         /** @brief 서비스 공지와 점검 창을 받습니다(로그인 전에도 된다). 상태는 세션의 서버 디렉터리 클라이언트가 든다. */

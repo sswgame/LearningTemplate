@@ -864,10 +864,11 @@ namespace sw
         SW_LOG_INFO_ID( "Hub.OnlineScoreSubmitted", "[Hub] online score submitted - best %#", result._reply._score );
     }
 
-    void HubOnlineFlow::requestTopKills( OnlineSessionSubsystem& session )
+    void HubOnlineFlow::requestTopKills( OnlineSessionSubsystem& session, string_view boardID )
     {
         const GameSettings& settings = session.getGameSettings();
-        if ( requireSetting( settings._onlineLeaderboard, "onlineLeaderboard" ) == false )
+        const string_view   board    = boardID.empty() ? string_view{ settings._onlineLeaderboard } : boardID;
+        if ( requireSetting( board, "onlineLeaderboard" ) == false )
             return;
         if ( settings._onlineLeaderboardTopCount <= 0 )
         {
@@ -875,7 +876,7 @@ namespace sw
             return;
         }
         LeaderboardTopRequest request;
-        request._boardID = settings._onlineLeaderboard;
+        request._boardID = string( board );
         request._offset  = 0;
         request._count   = settings._onlineLeaderboardTopCount;
         (void)session.get<LeaderboardClient>().call<LeaderboardMethod::GetTop>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<LeaderboardMethod::GetTop>, &HubOnlineFlow::onTopKills, this ) );
