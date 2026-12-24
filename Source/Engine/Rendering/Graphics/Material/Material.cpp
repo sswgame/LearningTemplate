@@ -1167,64 +1167,7 @@ namespace sw
         XMLFields::writeEveryField( root, rootParams );
         MaterialXML::appendRenderProperties( root, _desc );
 
-        XMLNode props = root.appendChild( "_properties" );
-
-        for ( const MaterialProperty& prop : _data._listProperty )
-        {
-            XMLNode item = props.appendChild( kXMLItemTag );
-
-            MaterialXML::appendAttribute( item, "name", prop._name );
-            MaterialXML::appendAttribute( item, "type", MaterialPacking::typeToString( prop._type ) );
-            if ( prop._defaultValue.empty() == false )
-                MaterialXML::appendAttribute( item, "defaultValue", prop._defaultValue );
-            if ( prop._value.empty() == false && prop._value != prop._defaultValue )
-                MaterialXML::appendAttribute( item, "value", prop._value );
-            if ( prop._assetPath.empty() == false )
-                MaterialXML::appendReference( item, "assetPath", prop._assetPath );
-            if ( prop._enumType.empty() == false )
-                MaterialXML::appendAttribute( item, "enumType", prop._enumType );
-            if ( prop._displayName.empty() == false )
-                MaterialXML::appendAttribute( item, "displayName", prop._displayName );
-            if ( prop._group.empty() == false )
-                MaterialXML::appendAttribute( item, "group", prop._group );
-            if ( prop._tooltip.empty() == false )
-                MaterialXML::appendAttribute( item, "tooltip", prop._tooltip );
-            if ( prop._shaderKeyword.empty() == false )
-                MaterialXML::appendAttribute( item, "shaderKeyword", prop._shaderKeyword );
-            if ( prop._collectionPath.empty() == false )
-            {
-                MaterialXML::appendReference( item, "collection", prop._collectionPath );
-                MaterialXML::appendAttribute( item, "collectionParameter", prop._collectionParameter );
-            }
-            if ( prop._type == MaterialPropertyKind::Range )
-            {
-                item.setAttribute( "min", prop._min );
-                item.setAttribute( "max", prop._max );
-            }
-            if ( prop._type == MaterialPropertyKind::Color )
-            {
-                item.setAttribute( "bHdr", prop._bHDR != SW_FALSE ); // 비트 필드는 bool 로 바꿔 넘긴다(정수 오버로드는 "1" 로 쓴다)
-                item.setAttribute( "bSrgb", prop._bSRGB != SW_FALSE );
-            }
-            if ( MaterialPacking::isTextureType( prop._type ) )
-                item.setAttribute( "bSrgb", prop._bSRGB != SW_FALSE );
-            if ( prop._bHidden )
-                item.setAttribute( "bHidden", true );
-            if ( prop._bAdvanced )
-                item.setAttribute( "bAdvanced", true );
-
-            if ( prop._listEnumEntry.empty() == false )
-            {
-                XMLNode list = item.appendChild( "_enumEntries" );
-                for ( const MaterialEnumEntry& enumEntry : prop._listEnumEntry )
-                {
-                    XMLNode eItem = list.appendChild( kXMLItemTag );
-                    MaterialXML::appendAttribute( eItem, "name", enumEntry._name );
-                    eItem.setAttribute( "value", enumEntry._value );
-                }
-            }
-        }
-
+        MaterialXML::appendPropertyNodes( root, _data._listProperty );
         MaterialXML::appendPermutationNode( root, _desc._permutations );
         return doc.saveToString();
     }
@@ -1254,8 +1197,8 @@ namespace sw
             return false;
 
         // 루트 칸(이름 · 셰이더 · 알파 모드)은 스키마로 읽는다 — 적지 않은 알파 모드는 불투명이고, 모르는 이름은 로드 오류다(불투명으로 조용히 가지 않는다). 렌더 상태 칸은 뒤의 `parseRenderProperties` 가 읽는다.
-        const string_view                      sourceName{ root.getAttributeText( "name" ) };
-        PropertyReadResult<MaterialRootParams> rootRead = XMLFields::readPropertiesAndReport<MaterialRootParams>( root, sourceName, &MaterialXML::isRenderStateAttribute );
+        const string_view                      sourceName = MaterialXML::readName( root );
+        PropertyReadResult<MaterialRootParams> rootRead   = XMLFields::readPropertiesAndReport<MaterialRootParams>( root, sourceName, &MaterialXML::isRenderStateAttribute );
         if ( rootRead._bValid == false )
             return false;
         const MaterialRootParams& rootParams = rootRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
@@ -1267,20 +1210,16 @@ namespace sw
             desc._parentPath = parentPath;
             desc._shaderPath = _desc._shaderPath; // 옮긴 뒤 setShaderPath 가 바꾼다. 경로 해시 표시가 함께 가야 한다
 
-            XMLNode props = root.findChild( "_properties" );
-            if ( props.isValid() )
+            for ( const XMLNode item : XMLFields::findFieldChild( root, rootParams, rootParams._listProperty ).children( kXMLItemTag ) )
             {
-                for ( const XMLNode item : props.children( kXMLItemTag ) )
-                {
-                    MaterialProperty prop{};
-                    if ( MaterialXML::parsePropertyNode( item, prop ) == false )
-                        return false;
-                    if ( prop._name.empty() == false )
-                        listProperty.push_back( std::move( prop ) );
-                }
+                MaterialProperty prop{};
+                if ( MaterialXML::parsePropertyNode( item, prop ) == false )
+                    return false;
+                if ( prop._name.empty() == false )
+                    listProperty.push_back( std::move( prop ) );
             }
 
-            if ( MaterialXML::parsePermutationNode( root, desc._permutations ) == false )
+            if ( MaterialXML::parsePermutationNode( root, sourceName, desc._permutations ) == false )
                 return false;
             if ( MaterialXML::parseRenderProperties( root, rootParams, sourceName, desc ) == false )
                 return false;

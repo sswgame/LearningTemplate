@@ -103,6 +103,11 @@ namespace sw
         return node.findAttribute( getFieldAttributeName( pInstance, typeInfo, pField ).c_str() );
     }
 
+    void XMLFields::writeFieldText( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField, string_view text )
+    {
+        node.setAttribute( getFieldAttributeName( pInstance, typeInfo, pField ).c_str(), text );
+    }
+
     XMLNode XMLFields::findFieldChild( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField )
     {
         return node.findChild( getFieldAttributeName( pInstance, typeInfo, pField ).c_str() );

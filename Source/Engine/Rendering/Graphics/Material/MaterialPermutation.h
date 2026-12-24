@@ -139,7 +139,8 @@ namespace sw
         PROPERTY( Required )
         string _name{};
         PROPERTY()
-        string         _selected{};
+        string _selected{};
+        PROPERTY( HandRead, ExternalKey = "_options" )
         vector<string> _listOption{};
     };
 

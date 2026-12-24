@@ -94,6 +94,14 @@ namespace sw
         }
         /** @brief `findFieldText` 의 몸통입니다. */
         [[nodiscard]] static const utf8* findFieldText( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField );
+        /** @brief `findFieldText` 의 짝입니다 — 칸 @p field(@p def 의 멤버) 이름의 속성에 @p text 를 씁니다. 적을지 · 글 꼴을 쓰는 쪽이 정하는 칸이 쓴다(나머지는 `writeProperties`). */
+        template <typename TDef, typename TField>
+        static void writeFieldText( const XMLNode& node, const TDef& def, const TField& field, string_view text )
+        {
+            writeFieldText( node, &def, *TDef::StaticType(), &field, text );
+        }
+        /** @brief `writeFieldText` 의 몸통입니다. */
+        static void writeFieldText( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField, string_view text );
         /**
          * @brief 칸 @p field(@p def 의 멤버) 이름의 첫 자식 원소입니다. 없으면 무효 노드입니다.
          * @details 자식 원소로 적는 칸(`PROPERTY( HandRead )` 목록 · 묶음)을 손으로 풀 때 원소 이름을 글자로 다시 적지 않는다.

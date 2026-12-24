@@ -18,7 +18,11 @@
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Rendering/Graphics/Material/MaterialStandardProperty.h"
+#include "Engine/Rendering/Graphics/Material/MaterialXML.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw::editor
 {
@@ -454,31 +458,48 @@ namespace sw::editor
 
     bool MaterialTemplateEditor::parse( XMLDocument& document, string_view templateText )
     {
+        const MaterialRootParams rootShape{};
         _root       = document.parse( templateText ) ? document.getRoot( "MaterialDef" ) : XMLNode{};
-        _properties = _root.isValid() ? _root.findChild( "_properties" ) : XMLNode{};
+        _properties = _root.isValid() ? XMLFields::findFieldChild( _root, rootShape, rootShape._listProperty ) : XMLNode{};
         return _properties.isValid();
     }
 
-    void MaterialTemplateEditor::setProperty( string_view name, const utf8* pAttribute, string_view value )
+    void MaterialTemplateEditor::setDefaultValue( string_view name, string_view value )
     {
+        const MaterialPropertyParams shape{};
+        setProperty( name, XMLFields::getFieldAttributeName( shape, shape._defaultValue ), value );
+    }
+
+    void MaterialTemplateEditor::setAssetPath( string_view name, string_view path )
+    {
+        const MaterialPropertyParams shape{};
+        setProperty( name, XMLFields::getFieldAttributeName( shape, shape._assetPath ), path );
+    }
+
+    void MaterialTemplateEditor::setProperty( string_view name, const string& attributeName, string_view value )
+    {
+        const MaterialPropertyParams shape{};
+        const string                 nameAttribute = XMLFields::getFieldAttributeName( shape, shape._name );
         for ( const XMLNode item : _properties.children( kXMLItemTag ) )
         {
-            if ( item.getAttributeText( "name" ) != name )
+            if ( item.getAttributeText( nameAttribute.c_str() ) != name )
                 continue;
             if ( value.empty() == false )
-                item.setAttribute( pAttribute, value );
+                item.setAttribute( attributeName.c_str(), value );
             return;
         }
         _bMissingProperty = true;
     }
 
-    void MaterialTemplateEditor::setRenderState( const utf8* pAlphaMode, bool bTwoSided ) const
+    void MaterialTemplateEditor::setRenderState( MaterialAlphaMode alphaMode, bool bTwoSided ) const
     {
-        _root.setAttribute( "alphaMode", pAlphaMode );
+        const MaterialRootParams rootShape{};
+        const FixedRenderState   stateShape{};
+        XMLFields::writeFieldText( _root, rootShape, rootShape._alphaMode, getEnumName( alphaMode ) );
         if ( bTwoSided == false )
             return;
-        _root.setAttribute( "cullMode", "None" );
-        _root.setAttribute( "twoSidedLighting", "true" );
+        XMLFields::writeFieldText( _root, stateShape, stateShape._cullMode, getEnumName( CullMode::None ) );
+        XMLFields::writeFieldText( _root, rootShape, rootShape._bTwoSidedLighting, "true" ); // 글을 바꾸면 공유 머티리얼 파일의 키(내용 해시)가 바뀐다
     }
 
     string ToonMaterialDef::makeMaterialXML( const ToonMaterialDef& desc, const vector<string>& listTexturePath, string_view templateText )
@@ -488,15 +509,20 @@ namespace sw::editor
         if ( editor.parse( document, templateText ) == false )
             return {};
         const XMLNode root = editor._root;
-        root.setAttribute( "name", string_view( desc._name.empty() ? "Toon" : desc._name.c_str() ) );
-        editor.setRenderState( desc._alphaMode == ToonAlphaMode::Transparent ? "Blend" : ( desc._alphaMode == ToonAlphaMode::Cutout ? "Mask" : "Opaque" ), desc._bTwoSided == SW_TRUE );
+        MaterialXML::writeName( root, desc._name.empty() ? string_view{ "Toon" } : string_view{ desc._name } );
+        MaterialAlphaMode alphaMode = MaterialAlphaMode::Opaque;
+        if ( desc._alphaMode == ToonAlphaMode::Transparent )
+            alphaMode = MaterialAlphaMode::Blend;
+        else if ( desc._alphaMode == ToonAlphaMode::Cutout )
+            alphaMode = MaterialAlphaMode::Mask;
+        editor.setRenderState( alphaMode, desc._bTwoSided == SW_TRUE );
 
         auto setValue = [&]( string_view name, const string& value )
-        { editor.setProperty( name, "defaultValue", value ); };
+        { editor.setDefaultValue( name, value ); };
         auto setTexture = [&]( string_view name, optional<uint32> textureIndex )
         {
             const bool bInRange = textureIndex.has_value() && *textureIndex < listTexturePath.size();
-            editor.setProperty( name, "assetPath", bInRange ? string_view( listTexturePath[*textureIndex] ) : string_view{} );
+            editor.setAssetPath( name, bInRange ? string_view( listTexturePath[*textureIndex] ) : string_view{} );
         };
         // 다른 머티리얼과 같은 이름의 칸(발광 · 노멀 · 알파 컷)은 표준 칸 표에서 이름을 얻는다 — 복셀러 · 미리보기가 같은 이름으로 읽는다.
         setValue( MaterialStandardPropertyInfo::getName( MaterialStandardProperty::BaseColor ), ModelImportUtil::formatMaterialColor( desc._baseColor ) );
@@ -534,20 +560,25 @@ namespace sw::editor
         if ( editor._bMissingProperty )
             return {};
 
-        const XMLNode permutations = root.findChild( "_permutations" );
-        const XMLNode switches     = permutations.findChild( "_staticSwitches" );
-        for ( const XMLNode item : switches.children( kXMLItemTag ) )
+        const MaterialRootParams         rootShape{};
+        const MaterialPermutationParams& permutationShape = rootShape._permutations;
+        const MaterialStaticSwitch       switchShape{};
+        const string                     nameAttribute          = XMLFields::getFieldAttributeName( switchShape, switchShape._name );
+        const string                     enabledAttribute       = XMLFields::getFieldAttributeName( switchShape, switchShape._bEnabled );
+        const string                     shaderFeatureAttribute = XMLFields::getFieldAttributeName( switchShape, switchShape._bShaderFeature );
+        const XMLNode                    permutations           = XMLFields::findFieldChild( root, rootShape, permutationShape );
+        for ( const XMLNode item : XMLFields::findFieldChild( permutations, permutationShape, permutationShape._listStaticSwitch ).children( kXMLItemTag ) )
         {
-            const string_view name     = item.getAttributeText( "name" );
+            const string_view name     = item.getAttributeText( nameAttribute.c_str() );
             bool              bEnabled = false;
             if ( name == "Outline" )
                 bEnabled = desc._outlineMode != ToonOutlineMode::None && desc._outlineWidth > 0.0f && desc._alphaMode != ToonAlphaMode::Transparent;
-            item.setAttribute( "bEnabled", bEnabled ? "1" : "0" );
+            item.setAttribute( enabledAttribute.c_str(), bEnabled ? "1" : "0" );
             // 임포트한 머티리얼의 스위치는 에셋이 정한 값이다. 템플릿(engine toon)이 런타임 스위치로 둔 것도 그 상태만 쿠킹한다.
-            item.setAttribute( "bShaderFeature", "1" );
+            item.setAttribute( shaderFeatureAttribute.c_str(), "1" );
         }
         if ( desc._alphaMode == ToonAlphaMode::Transparent )
-            permutations.findChild( "_alwaysDefines" ).appendChild( kXMLItemTag ).setValue( "MATERIAL_BLEND_TRANSLUCENT" );
+            XMLFields::findFieldChild( permutations, permutationShape, permutationShape._listAlwaysDefine ).appendChild( kXMLItemTag ).setValue( kMaterialTranslucentDefine );
         return document.saveToString();
     }
 } // namespace sw::editor

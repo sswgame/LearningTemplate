@@ -16,6 +16,7 @@ namespace sw
 {
     class DataPath;
     class JSONValue;
+    enum class MaterialAlphaMode : uint8;
 } // namespace sw
 
 namespace sw::editor
@@ -121,9 +122,15 @@ namespace sw::editor
 
         /** @brief @p templateText 를 @p document 에 읽고 루트 `MaterialDef` 와 `_properties` 를 잡습니다. 둘 중 하나라도 없으면 false 입니다. */
         bool parse( XMLDocument& document, string_view templateText );
-        /** @brief 이름이 @p name 인 프로퍼티의 @p pAttribute 를 @p value 로 씁니다. 빈 값은 견본 값을 그대로 둡니다. */
-        void setProperty( string_view name, const utf8* pAttribute, string_view value );
-        /** @brief 알파 모드(`Opaque` · `Mask` · `Blend`)와 양면(컬 없음 + 양면 조명)을 루트에 씁니다. */
-        void setRenderState( const utf8* pAlphaMode, bool bTwoSided ) const;
+        /** @brief 이름이 @p name 인 프로퍼티의 기본값(`MaterialPropertyParams::_defaultValue`)을 씁니다. 빈 값은 견본 값을 그대로 둡니다. */
+        void setDefaultValue( string_view name, string_view value );
+        /** @brief 이름이 @p name 인 텍스처 프로퍼티의 에셋 경로(`MaterialPropertyParams::_assetPath`)를 씁니다. 빈 값은 견본 값을 그대로 둡니다. */
+        void setAssetPath( string_view name, string_view path );
+        /** @brief 알파 모드와 양면(컬 없음 + 양면 조명)을 루트에 씁니다. */
+        void setRenderState( MaterialAlphaMode alphaMode, bool bTwoSided ) const;
+
+    private:
+        /** @brief 이름이 @p name 인 프로퍼티의 속성 @p attributeName 을 @p value 로 씁니다. */
+        void setProperty( string_view name, const string& attributeName, string_view value );
     };
 } // namespace sw::editor
