@@ -16,6 +16,9 @@
 	<DevCommand line="beasthunt.pacify Director 1"/>
 	<DevCommand line="beasthunt.stance Director 0"/>
 	<Expect watch="BeastHunt.Ammo" equals="3"/>
+	<!-- 화염탄: 약점 1.5 배라 두 발이면 불이 붙는다 -->
+	<Action name="BeastHunt.Weapon"/>
+	<AdvanceSimulation frames="2"/> <!-- 누름 사이(시간이 내용) -->
 	<!-- 탄창 셋을 비우고 장전한다 -->
 	<Action name="BeastHunt.Attack"/>
 	<WaitUntil watch="BeastHunt.Ammo" equals="2" timeoutFrames="40"/>
@@ -26,6 +29,7 @@
 	<Action name="BeastHunt.Attack"/>
 	<WaitUntil watch="BeastHunt.Ammo" equals="0" timeoutFrames="40"/>
 	<AdvanceSimulation frames="20"/>
+	<Expect watch="BeastHunt.ElementProcs" equals="1"/>
 	<Action name="BeastHunt.Reload"/>
 	<WaitUntil watch="BeastHunt.Reloads" equals="1" timeoutFrames="150"/>
 	<Expect watch="BeastHunt.Ammo" equals="3"/>

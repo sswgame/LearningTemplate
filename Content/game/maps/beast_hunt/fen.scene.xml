@@ -81,7 +81,8 @@
 					                        _brokenColor="0.6,0.55,0.4,1"
 					                        _rivalColor="0.35,0.3,0.5,1"
 					                        _trapColor="0.95,0.8,0.2,1"
-					                        _nestColor="0.4,0.3,0.18,1" />
+					                        _nestColor="0.4,0.3,0.18,1"
+					                        _waterColor="0.2,0.45,0.6,1" />
 					<HUDControllerComponent _localID="1904482037716653189" _componentName="HUDControllerComponent" _bActive="true"
 					                        _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />
 				</_listComponent>

@@ -13,4 +13,7 @@
 		<Entry item="fen_fang" weight="2"/>
 		<Entry item="fen_scale" weight="1"/>
 	</Table>
+	<Table id="fen_water" rolls="1">
+		<Entry item="fen_scale" weight="1"/>
+	</Table>
 </LootCatalog>

@@ -16,6 +16,7 @@
 
 #include "Engine/Data/Asset/AssetRef.h"
 
+#include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntBoard.h"
 #include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntEncounter.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
@@ -55,6 +56,12 @@ namespace sw
         void cycleChoice( BeastHuntChoice choice );
         /** @brief 고른 것으로 사냥을 시작합니다. */
         void startHunt();
+        /** @brief 준비 중에 캠프 말판을 폅니다. 끝난 판이면 새로 놓습니다. */
+        void openBoard();
+        void closeBoard() { _bBoard = SW_FALSE; }
+        void moveBoardCursor( int32 stepX, int32 stepY );
+        void confirmBoard();
+        void endBoardTurn();
         /** @brief 이번 걸음의 명령입니다. 누름은 다음 갱신 한 번에만 씁니다. */
         void setCommand( const BeastHuntCommand& command ) { _command = command; }
 
@@ -66,6 +73,17 @@ namespace sw
         const BeastHuntEncounter& getEncounter() const { return _encounter; }
         const BeastHuntCatalog*   findCatalog() const { return _pCatalog.get(); }
         const BeastHuntBuild&     getBuild() const { return _build; }
+        bool                      isBoardOpen() const { return isPreparing() && _bBoard == SW_TRUE; }
+        const BeastHuntBoard&     getBoard() const { return _board; }
+
+        FUNCTION( Watch = "BeastHunt.Board", Tooltip = "1 while the camp board game is open" )
+        optional<int32> findBoardOpen() const;
+        FUNCTION( Watch = "BeastHunt.BoardCursor", Tooltip = "Board cursor cell: row times size plus column" )
+        optional<int32> findBoardCursor() const;
+        FUNCTION( Watch = "BeastHunt.BoardSelected", Tooltip = "1 while a piece is picked" )
+        optional<int32> findBoardSelected() const;
+        FUNCTION( Watch = "BeastHunt.BoardTurns", Tooltip = "Finished board turns" )
+        optional<int32> findBoardTurnCount() const;
 
         FUNCTION( Watch = "BeastHunt.Preparing", Tooltip = "1 while the gear is being chosen" )
         optional<int32> findPreparing() const;
@@ -126,6 +144,28 @@ namespace sw
         FUNCTION( Watch = "BeastHunt.Haul", Tooltip = "Materials obtained" )
         optional<int32> findHaulCount() const;
 
+        FUNCTION( Watch = "BeastHunt.Alerted", Tooltip = "1 once the beast has noticed the hunter" )
+        optional<int32> findAlerted() const;
+        FUNCTION( Watch = "BeastHunt.Scans", Tooltip = "Times the detector was used" )
+        optional<int32> findScanCount() const;
+        FUNCTION( Watch = "BeastHunt.WireTriggers", Tooltip = "Times the beast ran into a tripwire" )
+        optional<int32> findWireTriggerCount() const;
+        FUNCTION( Watch = "BeastHunt.HeavyAmmo", Tooltip = "Shots left in the torn-off weapon" )
+        optional<int32> findHeavyAmmo() const;
+        FUNCTION( Watch = "BeastHunt.HeavyShots", Tooltip = "Shots fired with torn-off weapons" )
+        optional<int32> findHeavyShotCount() const;
+        FUNCTION( Watch = "BeastHunt.ElementProcs", Tooltip = "Element effects triggered on the beast" )
+        optional<int32> findElementProcCount() const;
+        FUNCTION( Watch = "BeastHunt.ElementThreshold", Tooltip = "Gauge the loaded element needs, rises with each trigger" )
+        optional<float32> findElementThreshold() const;
+        FUNCTION( Watch = "BeastHunt.StunRemaining", Tooltip = "Seconds of stun left on the beast" )
+        optional<float32> findStunRemaining() const;
+
+        FUNCTION( Watch = "BeastHunt.Diving", Tooltip = "1 while the hunter is under water" )
+        optional<int32> findDiving() const;
+        FUNCTION( Watch = "BeastHunt.Glides", Tooltip = "Times the hunter glided on the shield" )
+        optional<int32> findGlideCount() const;
+
         // 시나리오 · 확인용 — 자리 잡기와 긴 싸움을 건너뛴다. 판정은 평소 규칙 그대로다.
         FUNCTION( DevCommand = "beasthunt.stance", Tooltip = "Put the hunter next to the beast: 0 in front, 1 behind" )
         void placeHunterByBeast( int32 bBehind );
@@ -133,6 +173,8 @@ namespace sw
         void setBeastPacified( int32 bPacified );
         FUNCTION( DevCommand = "beasthunt.weaken", Tooltip = "Cut beast health down to this percent" )
         void weakenBeast( int32 percent );
+        FUNCTION( DevCommand = "beasthunt.place", Tooltip = "Move the beast to the arena point x z" )
+        void placeBeast( int32 x, int32 z );
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -169,6 +211,8 @@ namespace sw
         BeastHuntEncounter _encounter;
         PROPERTY( CustomState )
         BeastHuntBuild _build;
+        PROPERTY( CustomState )
+        BeastHuntBoard _board;
         PROPERTY( RuntimeState )
         Countdown _autoPlayTimer{};
         PROPERTY( Transient )
@@ -176,7 +220,9 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bReady : 1;
         PROPERTY( CustomState )
-        uint8                  _bPreparing : 1;
-        [[maybe_unused]] uint8 _reserved   : 6;
+        uint8 _bPreparing : 1;
+        PROPERTY( CustomState )
+        uint8                  _bBoard   : 1;
+        [[maybe_unused]] uint8 _reserved : 5;
     };
 } // namespace sw

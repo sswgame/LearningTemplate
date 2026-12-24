@@ -31,9 +31,11 @@ namespace sw
         , _pLoot{}
         , _encounter{}
         , _build{}
+        , _board{}
         , _command{}
         , _bReady{ SW_FALSE }
         , _bPreparing{ SW_TRUE }
+        , _bBoard{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -54,6 +56,8 @@ namespace sw
         }
         _encounter  = BeastHuntEncounter{};
         _build      = BeastHuntBuild{};
+        _board      = BeastHuntBoard{};
+        _bBoard     = SW_FALSE;
         _command    = BeastHuntCommand{};
         _bPreparing = SW_TRUE;
         _bReady     = SW_TRUE;
@@ -93,6 +97,39 @@ namespace sw
         getSoundQueue().queueEvent( _chooseSound );
     }
 
+    void BeastHuntGameModeComponent::openBoard()
+    {
+        if ( isPreparing() == false )
+            return;
+        const bool bResume = _board.findDef() != nullptr && _board.getResult() == BeastHuntBoardResult::Playing;
+        if ( bResume == false && _board.start( _pCatalog->getBoard() ) == false )
+            return; // 이 사냥터에는 말판이 없다
+        _bBoard = SW_TRUE;
+        getSoundQueue().queueEvent( _chooseSound );
+    }
+
+    void BeastHuntGameModeComponent::moveBoardCursor( int32 stepX, int32 stepY )
+    {
+        if ( isBoardOpen() )
+            _board.moveCursor( stepX, stepY );
+    }
+
+    void BeastHuntGameModeComponent::confirmBoard()
+    {
+        if ( isBoardOpen() == false )
+            return;
+        _board.confirm();
+        getSoundQueue().queueEvent( _chooseSound );
+    }
+
+    void BeastHuntGameModeComponent::endBoardTurn()
+    {
+        if ( isBoardOpen() == false )
+            return;
+        _board.endTurn();
+        getSoundQueue().queueEvent( _chooseSound );
+    }
+
     void BeastHuntGameModeComponent::startHunt()
     {
         if ( hasRun() == false || _bPreparing == SW_FALSE )
@@ -118,7 +155,9 @@ namespace sw
             return;
         if ( _bPreparing == SW_TRUE )
         {
-            if ( isAutoPlayOn() && _autoPlayTimer.update( frameTime ) )
+            // 말판을 펴 둔 동안은 자동 플레이가 출발하지 않는다
+            const bool bIdle = isAutoPlayOn() && _bBoard == SW_FALSE;
+            if ( bIdle && _autoPlayTimer.update( frameTime ) )
                 startHunt();
             return;
         }
@@ -168,6 +207,12 @@ namespace sw
     {
         if ( isHunting() )
             _encounter.weaken( static_cast<float32>( percent ) / BeastHuntGameModeComponentInternal::kPercent );
+    }
+
+    void BeastHuntGameModeComponent::placeBeast( int32 x, int32 z )
+    {
+        if ( isHunting() )
+            _encounter.placeQuarry( float2{ static_cast<float32>( x ), static_cast<float32>( z ) } );
     }
 
     optional<int32> BeastHuntGameModeComponent::findPreparing() const
@@ -315,6 +360,76 @@ namespace sw
         return isHunting() ? optional<int32>{ static_cast<int32>( _encounter.getHaul().size() ) } : nullopt;
     }
 
+    optional<int32> BeastHuntGameModeComponent::findAlerted() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.isAlerted() ? 1 : 0 } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findScanCount() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.getScanCount() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findWireTriggerCount() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.getWireTriggers() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findHeavyAmmo() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.getHeavyAmmo() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findHeavyShotCount() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.getHeavyShots() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findElementProcCount() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.getElementProcs() } : nullopt;
+    }
+
+    optional<float32> BeastHuntGameModeComponent::findElementThreshold() const
+    {
+        return isHunting() ? optional<float32>{ _encounter.getElementThreshold() } : nullopt;
+    }
+
+    optional<float32> BeastHuntGameModeComponent::findStunRemaining() const
+    {
+        return isHunting() ? optional<float32>{ _encounter.getStunRemaining() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findDiving() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.isDiving() ? 1 : 0 } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findGlideCount() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.getGlideCount() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findBoardOpen() const
+    {
+        return hasRun() ? optional<int32>{ isBoardOpen() ? 1 : 0 } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findBoardCursor() const
+    {
+        return isBoardOpen() ? optional<int32>{ _board.getCursorY() * _pCatalog->getBoard()._size + _board.getCursorX() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findBoardSelected() const
+    {
+        return isBoardOpen() ? optional<int32>{ _board.findSelected().has_value() ? 1 : 0 } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findBoardTurnCount() const
+    {
+        return isBoardOpen() ? optional<int32>{ _board.getTurnCount() } : nullopt;
+    }
+
     void BeastHuntGameModeComponent::serializeGameState( StateIO& io )
     {
         io.header( BeastHuntGameModeComponentInternal::kStateFormat );
@@ -323,6 +438,8 @@ namespace sw
         // 사본에 읽고 끝까지 맞을 때만 갈아 끼운다.
         BeastHuntEncounter encounter  = _encounter;
         BeastHuntBuild     build      = _build;
+        BeastHuntBoard     board      = _board;
+        bool               bBoard     = _bBoard == SW_TRUE;
         bool               bPreparing = _bPreparing == SW_TRUE;
         io.reflected( encounter );
         io.value( build._weapon );
@@ -330,6 +447,8 @@ namespace sw
         io.value( build._meal );
         io.value( build._allies );
         io.value( bPreparing );
+        io.reflected( board );
+        io.value( bBoard );
         io.end();
         const bool bLoaded = io.isReading() && io.isOk();
         if ( bLoaded == false || hasRun() == false )
@@ -339,6 +458,13 @@ namespace sw
             SW_LOG_ERROR_ID( "BeastHunt.StateRejected", "[BeastHunt] 저장한 판이 지금 데이터와 맞지 않아 버린다" );
             return;
         }
+        if ( bBoard && board.bind( _pCatalog->getBoard() ) == false )
+        {
+            SW_LOG_ERROR_ID( "BeastHunt.BoardRejected", "[BeastHunt] 저장한 말판이 지금 데이터와 맞지 않아 버린다" );
+            return;
+        }
+        _board      = std::move( board );
+        _bBoard     = bBoard ? SW_TRUE : SW_FALSE;
         _encounter  = std::move( encounter );
         _build      = build;
         _bPreparing = bPreparing ? SW_TRUE : SW_FALSE;

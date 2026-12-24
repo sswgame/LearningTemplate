@@ -161,8 +161,12 @@ namespace sw
         void roll( const RunUpgradeCatalog& catalog, uint32 kindMask, int32 count, DeterministicRandom32& random, vector<hashed_string>& outListID ) const;
         /** @brief 랭크를 하나 올립니다. 진화면 `replaces` 의 선택지를 빼고 다시 나오지 않게 한다. 고를 수 없으면 false 이고 바뀌지 않습니다. */
         [[nodiscard]] bool take( const RunUpgradeCatalog& catalog, const hashed_string& id );
+        /** @brief 랭크를 하나 올리고, 이미 최대면 뺍니다(켜고 끄는 난이도 조건). 고를 수 없으면 false 이고 바뀌지 않습니다. */
+        [[nodiscard]] bool cycle( const RunUpgradeCatalog& catalog, const hashed_string& id );
         /** @brief 값(`price`)을 내고 랭크를 하나 올립니다(영구 강화). 돈이 모자라거나 고를 수 없으면 false 이고 바뀌지 않습니다. */
         [[nodiscard]] bool buy( const RunUpgradeCatalog& catalog, const hashed_string& id, int32& inoutGold );
+        /** @brief 산 것을 모두 물리고 낸 값을 돌려받습니다(영구 강화). 산 것이 없으면 false 입니다. */
+        [[nodiscard]] bool refund( const RunUpgradeCatalog& catalog, int32& inoutGold );
         /** @brief 이 판에서 다시 나오지 않게 합니다. */
         void banish( const hashed_string& id );
         /** @brief 고른 모든 선택지의 값을 더합니다. */

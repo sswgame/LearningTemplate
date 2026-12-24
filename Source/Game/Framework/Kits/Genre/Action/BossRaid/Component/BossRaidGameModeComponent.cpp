@@ -254,18 +254,15 @@ namespace sw
         _progress.reset( *_pCatalog );
         _refusalCount                      = 0;
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        vector<uint8>               bytes;
-        const bool                  bSaved = pStats != nullptr && pStats->readProgressFile( Internal::kProgressFile, bytes );
-        if ( bSaved && _progress.fromText( string_view( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() ) ) == false )
+        if ( pStats != nullptr && pStats->readProgress( Internal::kProgressFile, _progress ) == false )
             SW_LOG_ERROR_ID( "BossRaid.ProgressRefused", "[BossRaid] 저장한 진행 '%#' 을 읽지 못해 처음부터 시작한다", Internal::kProgressFile );
         _progress.advanceTo( *_pCatalog, WallClock::nowUnixMilliseconds().count() / Internal::kMillisecondsPerSecond );
     }
 
     void BossRaidGameModeComponent::saveProgress() const
     {
-        const string                text   = _progress.toText();
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        const bool                  bSaved = pStats != nullptr && pStats->writeProgressFile( BossRaidGameModeComponentInternal::kProgressFile, vector<uint8>( text.begin(), text.end() ) );
+        const bool                  bSaved = pStats != nullptr && pStats->writeProgress( BossRaidGameModeComponentInternal::kProgressFile, _progress );
         if ( bSaved == false )
             SW_LOG_WARNING_ID( "BossRaid.ProgressNotSaved", "[BossRaid] 진행을 저장하지 못했다 — 게임을 끄면 사라진다" );
     }

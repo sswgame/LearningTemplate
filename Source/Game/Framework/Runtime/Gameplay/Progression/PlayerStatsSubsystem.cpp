@@ -8,7 +8,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/System/Config/GameConfig.h"
 
@@ -24,27 +23,6 @@ namespace sw
         struct PlayerStatsSubsystemInternal
         {
             static constexpr const utf8* kPlatformFolderName = "platform";
-
-            /** @brief 상태 하나를 클라우드 파일로 씁니다. */
-            template <typename T>
-            [[nodiscard]] static bool writeCloud( IPlatformServices& platform, const utf8* pFileName, const T& object )
-            {
-                Archive archive;
-                object.writeState( archive );
-                vector<uint8> bytes( archive.getData(), archive.getData() + archive.getSize() );
-                return platform.writeCloudFile( pFileName, std::move( bytes ) );
-            }
-
-            /** @brief 클라우드 파일 하나를 상태로 읽습니다. 없으면 처음 실행이라 true 이고, 깨졌으면 false 입니다(상태는 그대로). */
-            template <typename T>
-            [[nodiscard]] static bool readCloud( IPlatformServices& platform, const utf8* pFileName, T& object )
-            {
-                vector<uint8> bytes;
-                if ( platform.readCloudFile( pFileName, bytes ) == false )
-                    return true;
-                Archive archive( bytes.data(), bytes.size() );
-                return object.readState( archive );
-            }
         };
     } // namespace
 } // namespace sw
@@ -154,10 +132,9 @@ namespace sw
 
     bool PlayerStatsSubsystem::save()
     {
-        using Internal = PlayerStatsSubsystemInternal;
         if ( _pPlatform == nullptr || isActive() == false )
             return false; // 닫힌 동안(거절한 다시 읽기 뒤)은 쓰지 않는다 — 빈 상태가 플랫폼의 진행을 덮는다
-        const bool bSaved = Internal::writeCloud( *_pPlatform, kStatsCloudFile, *_stats ) && Internal::writeCloud( *_pPlatform, kAchievementsCloudFile, *_achievements );
+        const bool bSaved = writeProgress( kStatsCloudFile, *_stats ) && writeProgress( kAchievementsCloudFile, *_achievements );
         if ( bSaved == false )
             SW_LOG_WARNING_ID( "PlayerStatsSubsystem.NotSaved", "Player stats: the progress could not be written to platform '%#'", _pPlatform->getStoreName() );
         return bSaved;
@@ -176,11 +153,10 @@ namespace sw
 
     void PlayerStatsSubsystem::loadFromPlatform()
     {
-        using Internal = PlayerStatsSubsystemInternal;
         // 읽기는 알림을 내지 않는다 - 지난 실행에 푼 업적을 다시 풀지 않고, 플랫폼에는 아래에서 한 번에 다시 알린다.
-        if ( Internal::readCloud( *_pPlatform, kStatsCloudFile, *_stats ) == false )
+        if ( readProgress( kStatsCloudFile, *_stats ) == false )
             SW_LOG_WARNING_ID( "PlayerStatsSubsystem.StatsUnreadable", "Player stats: '%#' on platform '%#' is damaged - the stats start empty", kStatsCloudFile, _pPlatform->getStoreName() );
-        if ( Internal::readCloud( *_pPlatform, kAchievementsCloudFile, *_achievements ) == false )
+        if ( readProgress( kAchievementsCloudFile, *_achievements ) == false )
             SW_LOG_WARNING_ID( "PlayerStatsSubsystem.AchievementsUnreadable", "Player stats: '%#' on platform '%#' is damaged - no achievement is unlocked", kAchievementsCloudFile, _pPlatform->getStoreName() );
         _achievements->syncToPlatform();
     }

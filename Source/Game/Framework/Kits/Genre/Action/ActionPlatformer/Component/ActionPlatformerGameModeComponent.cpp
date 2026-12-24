@@ -18,6 +18,7 @@
 #include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/RunAccountProgress.h"
 
 namespace sw
 {
@@ -25,7 +26,8 @@ namespace sw
     {
         struct ActionPlatformerGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "KDAP", 5 }; ///< 5: 갈림길 판. 옛 판은 읽지 않는다
+            static constexpr const utf8* kRogueProgressFile = "rogue.progress";
+            static constexpr FormatDesc  kStateFormat{ "KDAP", 5 }; ///< 5: 갈림길 판. 옛 판은 읽지 않는다
 
             static constexpr const utf8* kStartPointID = "start";
             static constexpr const utf8* kStatMelee    = "melee";
@@ -60,6 +62,7 @@ namespace sw
         , _bJumpHeldLastFrame{ SW_FALSE }
         , _bGrappleHeldLastFrame{ SW_FALSE }
         , _bFireHeldLastStep{ SW_FALSE }
+        , _bKeepRogueProgress{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -154,7 +157,7 @@ namespace sw
             }
             if ( acquireRequired( _upgradeDataPath, _pUpgrades ) == false )
                 return false;
-            _rogue.initialize( *pRogue, *_pUpgrades, _rogueSeed );
+            openRogue( *pRogue );
         }
         if ( _comboID.empty() == false )
         {
@@ -320,6 +323,7 @@ namespace sw
         const bool             bPressed = slot >= 0 && pRogue != nullptr;
         if ( bPressed == false || _rogue.choose( *pRogue, *_pUpgrades, slot ) == false )
             return;
+        saveRogueProgress(); // 산 강화 · 쓴 금화 · 판 수
         const ActionRoguePhase after = _rogue.getPhase();
         if ( before == ActionRoguePhase::Prepare && after == ActionRoguePhase::Path )
         {
@@ -370,12 +374,37 @@ namespace sw
         }
     }
 
+    void ActionPlatformerGameModeComponent::openRogue( const ActionRogueDef& def )
+    {
+        _rogue.initialize( def, *_pUpgrades, _rogueSeed );
+        RunAccountProgress progress;
+        _bKeepRogueProgress = progress.load( *_pUpgrades, ActionPlatformerGameModeComponentInternal::kRogueProgressFile ) ? SW_TRUE : SW_FALSE;
+        _rogue.applyProgress( progress );
+    }
+
+    void ActionPlatformerGameModeComponent::saveRogueProgress() const
+    {
+        if ( _bKeepRogueProgress == SW_TRUE )
+            _rogue.captureProgress().save( ActionPlatformerGameModeComponentInternal::kRogueProgressFile );
+    }
+
+    void ActionPlatformerGameModeComponent::resetRogueProgress()
+    {
+        const ActionRogueDef* const pRogue = isStarted() && isRogue() ? _pCatalog->findRogue( _rogueID ) : nullptr;
+        if ( pRogue == nullptr )
+            return;
+        _rogue.initialize( *pRogue, *_pUpgrades, _rogueSeed );
+        _bKeepRogueProgress = SW_TRUE;
+        saveRogueProgress();
+    }
+
     void ActionPlatformerGameModeComponent::clearRogueRoom()
     {
         const ActionRogueDef* pRogue = _pCatalog->findRogue( _rogueID );
         if ( pRogue == nullptr )
             return;
         _rogue.clearRoom( *pRogue, *_pUpgrades );
+        saveRogueProgress();
         SW_LOG_INFO_ID( "ActionPlatformer.RogueRoomCleared", "[ActionPlatformer] room cleared - %# gold", _rogue.getGold() );
         if ( _rogue.getPhase() != ActionRoguePhase::Won || requireRun().clearStage() == false )
             return;
@@ -489,6 +518,7 @@ namespace sw
             if ( _rogue.getPhase() != ActionRoguePhase::Room )
                 return false;
             _rogue.fail( *_pUpgrades );
+            saveRogueProgress();
             SW_LOG_INFO_ID( "ActionPlatformer.RogueDied", "[ActionPlatformer] the run ended - %# gold kept", _rogue.getGold() );
             if ( openArea() == false )
                 finishMatch( MatchResult::Lose ); // 까닭은 여는 쪽이 남겼다

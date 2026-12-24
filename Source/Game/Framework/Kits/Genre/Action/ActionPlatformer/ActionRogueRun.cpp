@@ -8,6 +8,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/RunAccountProgress.h"
 
 namespace sw
 {
@@ -37,6 +38,22 @@ namespace sw
         _health = def._health;
         _mana   = def._mana;
         openPrepare( upgrades );
+    }
+
+    RunAccountProgress ActionRogueRun::captureProgress() const
+    {
+        RunAccountProgress progress;
+        progress._permanent = _permanent;
+        progress._gold      = _gold;
+        progress._runCount  = _runCount;
+        return progress;
+    }
+
+    void ActionRogueRun::applyProgress( const RunAccountProgress& progress )
+    {
+        _permanent = progress._permanent;
+        _gold      = progress._gold;
+        _runCount  = progress._runCount;
     }
 
     bool ActionRogueRun::choose( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, int32 slot )

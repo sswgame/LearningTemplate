@@ -24,6 +24,8 @@
 
 namespace sw
 {
+    struct RunAccountProgress;
+
     /** @brief 판이 지금 하는 일입니다. */
     ENUM()
     enum class SurvivorsPhase : uint8
@@ -96,6 +98,8 @@ namespace sw
         int32 _killsPerGold{ 1 };
         PROPERTY( Required, Min = 0.0 )
         float32 _heatGoldBonus{ 0.0f }; ///< 열기 1 마다 금화에 더하는 몫
+        PROPERTY( Required, Min = 0 )
+        int32 _heatBountyGold{ 0 }; ///< 처음 넘긴 열기 1 마다 이긴 판이 더 주는 금화(Hades 의 열기 보상)
         PROPERTY( Required, Min = 0.0 )
         float32 _xpBase{ 0.0f };
         PROPERTY( Required, Min = 0.0 )
@@ -146,7 +150,7 @@ namespace sw
 
     /**
      * @brief 한 판(죽음과 영구 강화를 넘어 이어지는)의 상태와 규칙입니다. 카탈로그 · 설정은 부르는 쪽이 넘깁니다.
-     * @details 선택은 모두 `choose(자리)` 하나다: 준비는 [시작, 인연 장신구 …, 난이도 조건 …, 영구 강화 …], 레벨 업은 뽑은 선택지, 갈림길은 노드, 죽음 · 승리는 [계속].
+     * @details 선택은 모두 `choose(자리)` 하나다: 준비는 [시작, 인연 장신구 …, 난이도 조건 …, 영구 강화 …, (산 것이 있으면) 환불], 레벨 업은 뽑은 선택지, 갈림길은 노드, 죽음 · 승리는 [계속].
      */
     REFLECT()
     class SW_KIT_API SurvivorsRun
@@ -184,14 +188,21 @@ namespace sw
         int32                         getLevel() const { return _level.getLevel(); }
         int32                         getFloor() const;
         int32                         getGold() const { return _gold; }
-        int32                         getDeathCount() const { return _deathCount; }
-        float32                       getElapsed() const { return _runElapsed; }
-        int32                         getHeat( const RunUpgradeCatalog& catalog ) const { return _build.computeHeat( catalog ); }
-        const RunBuild&               getBuild() const { return _build; }
-        const RunBuild&               getConditions() const { return _conditions; }
-        const RunBuild&               getPermanent() const { return _permanent; }
+        /** @brief 금화를 더합니다(시나리오 · 확인용). */
+        void            addGold( int32 amount ) { _gold = MathUtil::max( 0, _gold + amount ); }
+        int32           getDeathCount() const { return _deathCount; }
+        float32         getElapsed() const { return _runElapsed; }
+        int32           getHeat( const RunUpgradeCatalog& catalog ) const { return _build.computeHeat( catalog ); }
+        const RunBuild& getBuild() const { return _build; }
+        const RunBuild& getConditions() const { return _conditions; }
+        const RunBuild& getPermanent() const { return _permanent; }
         /** @brief 지금 건 인연 장신구의 랭크입니다. 걸지 않았으면 0 입니다. */
         int32 getKeepsakeRank() const { return _bondBuild.getRank( _keepsakeID ); }
+
+        /** @brief 죽음을 넘어 남는 것(영구 강화 · 난이도 조건 · 인연 · 금화 · 횟수)입니다. */
+        RunAccountProgress captureProgress() const;
+        /** @brief 저장한 진행을 얹습니다. `initialize` 뒤, 준비 단계에서 부릅니다. */
+        void applyProgress( const RunUpgradeCatalog& catalog, const RunAccountProgress& progress );
 
         SW_DECLARE_STATE_IO();
 
@@ -269,6 +280,8 @@ namespace sw
         int32 _gold{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _deathCount{ 0 };
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _heatCleared{ 0 }; ///< 이긴 판의 가장 높은 열기
         PROPERTY( RuntimeState )
         SurvivorsPhase _phase{ SurvivorsPhase::Prepare };
     };

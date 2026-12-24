@@ -25,8 +25,10 @@ namespace sw
 {
     class BeastHuntCatalog;
     class LootCatalog;
+    struct BeastHuntElementDef;
     struct BeastHuntMonsterDef;
     struct BeastHuntMoveDef;
+    struct BeastHuntWaterDef;
     struct BeastHuntWeaponDef;
 
     /** @brief 판의 단계입니다. */
@@ -63,6 +65,15 @@ namespace sw
         Dodge
     };
 
+    /** @brief 인계선을 놓는 단계입니다. */
+    ENUM()
+    enum class BeastHuntWire : uint8
+    {
+        None = 0,
+        Anchored, ///< 한쪽 끝을 박았다
+        Armed     ///< 괴물이 지나가면 터진다
+    };
+
     /** @brief 플레이어의 이번 걸음 명령입니다. */
     struct BeastHuntCommand
     {
@@ -76,6 +87,9 @@ namespace sw
         bool   _bTranq{ false };
         bool   _bCarve{ false };
         bool   _bPotion{ false };
+        bool   _bScan{ false };    ///< 탐지 장치
+        bool   _bElement{ false }; ///< 속성 탄 바꾸기
+        bool   _bWire{ false };    ///< 인계선 한쪽 끝을 박는다
     };
 
     /** @brief 준비에서 고른 것입니다. */
@@ -150,8 +164,40 @@ namespace sw
         void placeHunter( HitZone zone );
         /** @brief 괴물이 움직이지도 공격하지도 않게 합니다. */
         void setPacified( bool bPacified ) { _bPacified = bPacified; }
+        /** @brief 괴물을 @p point 로 옮깁니다(시나리오 · 확인용: 웅덩이에 세운다). */
+        void placeQuarry( const float2& point );
         /** @brief 괴물 체력을 최대의 @p ratio 로 깎습니다. */
         void weaken( float32 ratio );
+
+        // ---- 도구 읽기 ----
+        bool          isScanning() const { return _scan.isActive(); }
+        bool          isGliding() const { return _glide.isActive(); }
+        bool          isDiving() const { return _bDiving; }
+        float32       getBreath() const { return _breath.getRemaining(); }
+        int32         getGlideCount() const { return _glideCount; }
+        int32         getDiveCount() const { return _diveCount; }
+        bool          isAlerted() const { return _bAlerted; }
+        bool          isHeavyDropped() const { return _bHeavyDropped; }
+        const float2& getHeavyPosition() const { return _heavyPosition; }
+        int32         getHeavyAmmo() const { return _heavyAmmo; }
+        int32         getHeavyShots() const { return _heavyShots; }
+        BeastHuntWire getWire() const { return _wire; }
+        const float2& getWireStart() const { return _wireStart; }
+        const float2& getWireEnd() const { return _wireEnd; }
+        int32         getWires() const { return _wires; }
+        int32         getWireTriggers() const { return _wireTriggers; }
+        int32         getScanCount() const { return _scanCount; }
+        int32         getElementProcs() const { return _elementProcs; }
+        /** @brief 고른 속성 번호입니다. 0 이면 보통 탄, 그 밖은 `getElements()[번호 - 1]` 입니다. */
+        int32 getElement() const { return _element; }
+        /** @brief 고른 속성의 남은 탄입니다. 보통 탄이면 0 입니다. */
+        int32 getElementAmmo() const;
+        /** @brief 고른 속성의 지금 게이지와 문턱입니다(보통 탄이면 0). 문턱은 효과가 날 때마다 오른다. */
+        float32 getElementGauge() const;
+        float32 getElementThreshold() const;
+        float32 getStunRemaining() const { return _stun.getRemaining(); }
+        /** @brief 고른 속성의 데이터입니다. 보통 탄이면 nullptr 입니다. */
+        const BeastHuntElementDef* findElement() const;
 
         // ---- 읽기 ----
         BeastHuntStage               getStage() const { return _stage; }
@@ -218,6 +264,20 @@ namespace sw
         void updateRival( GameSeconds frameTime );
         void hurtHunter( float32 damage );
         void rollHaul( const hashed_string& table );
+        void updateTools( GameSeconds frameTime, const BeastHuntCommand& command );
+        /** @brief 회피 버튼입니다. 처한 자리에 따라 구르기 · 방패 활공 · 잠수 · 물 밖으로 나오기가 됩니다. */
+        void evade();
+        /** @brief 점 @p point 를 품은 물웅덩이입니다. 없으면 nullptr 입니다. */
+        const BeastHuntWaterDef* findWaterAt( const float2& point ) const;
+        /** @brief 잠수한 물의 바닥에서 건집니다(웅덩이마다 한 번). */
+        void lootWater();
+        /** @brief 화상이 괴물의 체력을 깎습니다. */
+        void updateBurn( GameSeconds frameTime );
+        void placeWire();
+        void chargeElement();
+        void triggerElement( const BeastHuntElementDef& element );
+        /** @brief 순찰 중인 괴물이 사냥꾼을 못 봤으면 순찰길을 걷고 true 를 돌려줍니다. */
+        bool updatePatrol( GameSeconds frameTime );
         void finishSlain();
         /** @brief 점 @p point 가 괴물의 어느 쪽인지입니다. */
         HitZone findZone( const float2& point ) const;
@@ -258,6 +318,70 @@ namespace sw
         float2 _trapPosition{ 0.0f, 0.0f };
         PROPERTY( RuntimeState )
         float2 _tailPosition{ 0.0f, 0.0f };
+        PROPERTY( RuntimeState )
+        float2 _heavyPosition{ 0.0f, 0.0f };
+        PROPERTY( RuntimeState )
+        float2 _wireStart{ 0.0f, 0.0f };
+        PROPERTY( RuntimeState )
+        float2 _wireEnd{ 0.0f, 0.0f };
+        PROPERTY( RuntimeState )
+        vector<int32> _listElementAmmo{};
+        PROPERTY( RuntimeState )
+        vector<float32> _listGauge{};
+        PROPERTY( RuntimeState )
+        vector<int32> _listElementProcCount{}; ///< 속성마다 효과가 난 횟수
+        PROPERTY( RuntimeState )
+        vector<hashed_string> _listLootedWater{}; ///< 건진 웅덩이
+        PROPERTY( RuntimeState )
+        hashed_string _water{}; ///< 잠수한 웅덩이
+        PROPERTY( RuntimeState )
+        Countdown _glide{};
+        PROPERTY( RuntimeState )
+        Countdown _breath{};
+        PROPERTY( RuntimeState )
+        int32 _glideCount{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _diveCount{ 0 };
+        PROPERTY( RuntimeState )
+        bool _bDiving{ false };
+        PROPERTY( RuntimeState )
+        Countdown _scan{};
+        PROPERTY( RuntimeState )
+        Countdown _scanCooldown{};
+        PROPERTY( RuntimeState )
+        Countdown _burn{};
+        PROPERTY( RuntimeState )
+        Countdown _slow{};
+        PROPERTY( RuntimeState )
+        Countdown _stun{};
+        PROPERTY( RuntimeState )
+        float32 _burnDamage{ 0.0f }; ///< 초당
+        PROPERTY( RuntimeState )
+        float32 _slowScale{ 0.0f }; ///< 늦추는 비율
+        PROPERTY( RuntimeState )
+        int32 _element{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _heavyAmmo{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _heavyShots{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _wires{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _wireTriggers{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _scanCount{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _elementProcs{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _patrolCursor{ 0 };
+        PROPERTY( RuntimeState )
+        BeastHuntWire _wire{ BeastHuntWire::None };
+        PROPERTY( RuntimeState )
+        bool _bAlerted{ false };
+        PROPERTY( RuntimeState )
+        bool _bHeavyDropped{ false };
+        PROPERTY( RuntimeState )
+        bool _bSwingHeavy{ false };
         PROPERTY( RuntimeState )
         Countdown _actionTimer{};
         PROPERTY( RuntimeState )

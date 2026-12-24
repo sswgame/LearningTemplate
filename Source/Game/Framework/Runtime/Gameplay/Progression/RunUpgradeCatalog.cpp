@@ -165,6 +165,16 @@ namespace sw
         return true;
     }
 
+    bool RunBuild::cycle( const RunUpgradeCatalog& catalog, const hashed_string& id )
+    {
+        const RunUpgradeDef* pDef = catalog.find( id );
+        if ( pDef == nullptr || getRank( id ) < pDef->_maxRank )
+            return take( catalog, id );
+        VectorUtil::removeIf( _listRank, [&id]( const SkillRank& rank )
+        { return rank._id == id; } );
+        return true;
+    }
+
     bool RunBuild::buy( const RunUpgradeCatalog& catalog, const hashed_string& id, int32& inoutGold )
     {
         const RunUpgradeDef* pDef        = catalog.find( id );
@@ -172,6 +182,20 @@ namespace sw
         if ( bAffordable == false || take( catalog, id ) == false )
             return false;
         inoutGold -= pDef->_price;
+        return true;
+    }
+
+    bool RunBuild::refund( const RunUpgradeCatalog& catalog, int32& inoutGold )
+    {
+        if ( _listRank.empty() )
+            return false;
+        for ( const SkillRank& rank : _listRank )
+        {
+            const RunUpgradeDef* pDef = catalog.find( rank._id );
+            if ( pDef != nullptr )
+                inoutGold += pDef->_price * rank._rank;
+        }
+        clear();
         return true;
     }
 

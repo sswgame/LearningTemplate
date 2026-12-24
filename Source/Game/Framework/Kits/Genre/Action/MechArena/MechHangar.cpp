@@ -3,18 +3,9 @@
 #include "Game/Framework/Kits/Genre/Action/MechArena/MechHangar.h"
 
 #include "Core/Container/vector.h"
-#include "Core/String/StringUtil.h"
 
 namespace sw
 {
-    namespace
-    {
-        struct MechHangarInternal
-        {
-            static constexpr const utf8* kPointsKey = "points";
-        };
-    } // namespace
-
     bool MechHangar::isOwned( const hashed_string& mechID ) const
     {
         const SkillTreeDef* const pTree = _state.getTree();
@@ -34,43 +25,31 @@ namespace sw
         return nullopt;
     }
 
-    string MechHangar::toText() const
+    void MechHangar::serializeState( StateIO& io )
     {
-        string text{ MechHangarInternal::kPointsKey };
-        text += "=";
-        StringUtil::appendNumber( text, getPoints() );
-        text += "\n";
-        vector<SkillRank> listRank;
-        _state.captureRankList( listRank );
-        for ( const SkillRank& rank : listRank )
+        int32                 points = getPoints();
+        vector<SkillRank>     listRank;
+        vector<hashed_string> listMechID;
+        if ( io.isWriting() )
         {
-            text += rank._id.c_str();
-            text += "\n";
-        }
-        return text;
-    }
-
-    bool MechHangar::fromText( string_view text )
-    {
-        optional<int32>   points;
-        vector<SkillRank> listRank;
-        for ( const string_view line : StringUtil::split( text, "\n" ) )
-        {
-            if ( line.empty() )
-                continue;
-            string_view key;
-            string_view value;
-            if ( StringUtil::trySplitOnce( line, '=', key, value ) == false )
+            _state.captureRankList( listRank );
+            for ( const SkillRank& rank : listRank )
             {
-                listRank.push_back( SkillRank{ hashed_string( string( line ) ), 1 } );
-                continue;
+                listMechID.push_back( rank._id );
             }
-            int32      number{ 0 };
-            const bool bPointsLine = key == MechHangarInternal::kPointsKey && StringUtil::parseInt( value, number );
-            if ( bPointsLine == false || number < 0 )
-                return false;
-            points = number;
         }
-        return _state.getTree() != nullptr && points.has_value() && _state.restoreRankList( listRank, *points, 0 );
+        io.header( kStateFormat );
+        io.value( points );
+        io.list( listMechID, []( StateIO& element, hashed_string& mechID )
+        { element.value( mechID ); } );
+        io.end();
+        if ( io.isWriting() || io.isOk() == false )
+            return;
+        for ( const hashed_string& mechID : listMechID )
+        {
+            listRank.push_back( SkillRank{ mechID, 1 } );
+        }
+        // 파일은 바깥 입력이다 — 트리의 규칙으로 닿을 수 있는 배치만 받는다.
+        (void)io.check( _state.getTree() != nullptr && points >= 0 && _state.restoreRankList( listRank, points, 0 ) );
     }
 } // namespace sw

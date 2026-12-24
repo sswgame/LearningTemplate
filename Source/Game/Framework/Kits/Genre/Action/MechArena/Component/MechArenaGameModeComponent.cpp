@@ -139,9 +139,7 @@ namespace sw
             }
             _hangar.initialize( pTree );
             PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-            vector<uint8>               bytes;
-            const bool                  bSaved = pStats != nullptr && pStats->readProgressFile( MechArenaGameModeComponentInternal::kHangarFile, bytes );
-            if ( bSaved && _hangar.fromText( string_view( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() ) ) == false )
+            if ( pStats != nullptr && pStats->readProgress( MechArenaGameModeComponentInternal::kHangarFile, _hangar ) == false )
             {
                 SW_LOG_ERROR_ID( "MechArena.HangarSaveRefused", "Mech arena game mode: the saved hangar '%#' does not fit the development tree - it starts empty",
                                  MechArenaGameModeComponentInternal::kHangarFile );
@@ -158,9 +156,8 @@ namespace sw
 
     void MechArenaGameModeComponent::saveHangar() const
     {
-        const string                text   = _hangar.toText();
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats == nullptr || pStats->writeProgressFile( MechArenaGameModeComponentInternal::kHangarFile, vector<uint8>( text.begin(), text.end() ) ) == false )
+        if ( pStats == nullptr || pStats->writeProgress( MechArenaGameModeComponentInternal::kHangarFile, _hangar ) == false )
             SW_LOG_WARNING_ID( "MechArena.HangarNotSaved", "Mech arena game mode: the hangar could not be saved - it is lost when this game ends" );
     }
 

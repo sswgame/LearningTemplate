@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+
 #include "Game/Framework/Kits/Genre/Action/MechArena/MechHangar.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -46,26 +48,47 @@ SW_TEST_CASE_F( MechHangarTest, DevelopNeedsPointsAndParent )
     SW_EXPECT_FALSE( _hangar.developNext().has_value() );
 }
 
-SW_TEST_CASE_F( MechHangarTest, TextRestoresOwnership )
+SW_TEST_CASE_F( MechHangarTest, SavedBytesRestoreOwnership )
 {
     _hangar.earn( 80 );
     SW_EXPECT_TRUE( _hangar.develop( hashed_string( "vanguard" ) ) == SkillResult::Ok );
+    Archive written;
+    _hangar.writeState( written );
     MechHangar restored;
     restored.initialize( &_tree );
-    SW_EXPECT_TRUE( restored.fromText( _hangar.toText() ) );
+    Archive reading( written.getData(), written.getSize() );
+    SW_EXPECT_TRUE( restored.readState( reading ) );
     SW_EXPECT_TRUE( restored.isOwned( hashed_string( "vanguard" ) ) );
-    SW_EXPECT_FALSE( restored.isOwned( hashed_string( "bulwark" ) ) );
+    SW_EXPECT_FALSE( restored.isOwned( hashed_string( "bulwark" ) ) ); // 읽은 뒤에도 트리를 본다
     SW_EXPECT_EQUAL( 30, restored.getPoints() );
 }
 
-SW_TEST_CASE_F( MechHangarTest, BadTextIsRefusedAndKeepsState )
+SW_TEST_CASE_F( MechHangarTest, BadBytesAreRefusedAndKeepState )
 {
+    // 부모 없이 가진 기체, 트리에 없는 기체, 음수 점수를 형식 그대로 꾸민다.
+    const auto isAccepted = [this]( const utf8* pMechID, int32 points )
+    {
+        Archive written;
+        {
+            StateIO io( written );
+            io.header( MechHangar::kStateFormat );
+            vector<hashed_string> listMechID{ hashed_string( pMechID ) };
+            io.value( points );
+            io.list( listMechID, []( StateIO& element, hashed_string& mechID )
+            { element.value( mechID ); } );
+        }
+        Archive reading( written.getData(), written.getSize() );
+        return _hangar.readState( reading );
+    };
     _hangar.earn( 10 );
-    SW_EXPECT_FALSE( _hangar.fromText( "vanguard\n" ) );               // 포인트 줄이 없다
-    SW_EXPECT_FALSE( _hangar.fromText( "points=abc\n" ) );             // 수가 아니다
-    SW_EXPECT_FALSE( _hangar.fromText( "points=0\nbulwark\n" ) );      // 부모 없이 가진 기체
-    SW_EXPECT_FALSE( _hangar.fromText( "points=0\nunknown_mech\n" ) ); // 트리에 없는 기체
+    SW_EXPECT_FALSE( isAccepted( "bulwark", 0 ) );
+    SW_EXPECT_FALSE( isAccepted( "unknown_mech", 0 ) );
+    SW_EXPECT_FALSE( isAccepted( "vanguard", -1 ) );
+    const uint8 empty = 0;
+    Archive     truncated( &empty, 0 );
+    SW_EXPECT_FALSE( _hangar.readState( truncated ) );
     SW_EXPECT_EQUAL( 10, _hangar.getPoints() );
+    SW_EXPECT_TRUE( isAccepted( "vanguard", 5 ) ); // 꾸민 바이트가 형식과 맞다
 }
 
 SW_TEST_FILE_END()
