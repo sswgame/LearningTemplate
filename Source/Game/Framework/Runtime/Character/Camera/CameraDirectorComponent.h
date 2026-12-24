@@ -162,10 +162,11 @@ namespace sw
         void onStateApplied( bool bRestored ) override;
 
         /**
-         * @brief @p manager 에서 화면 시점을 모는 디렉터입니다 — 게임 시점 카메라(`CameraRole::Game`)에 있거나 카메라 매니저의 뷰 타깃인 것(씬에 하나). 없으면 nullptr 입니다.
-         * @details 둘 이상이면 오류를 남기고 nullptr 이다 — 포토 모드 · 개발 명령이 어느 화면을 잡을지 등록 순서로 고르지 않는다(`ComponentRegistry::findUnique`).
+         * @brief @p manager 에서 플레이어 @p playerIndex 의 화면 시점을 모는 디렉터입니다. 없으면 nullptr 입니다.
+         * @details 그 플레이어의 카메라 매니저가 뷰 타깃으로 삼은 디렉터가 먼저다(분할 화면은 플레이어마다 하나). 매니저가 없는 씬의 플레이어 0 은 게임 시점 카메라(`CameraRole::Game`)에 있거나
+         *          어느 매니저의 뷰 타깃인 것 하나를 고른다 — 둘 이상이면 오류를 남기고 nullptr 이다(등록 순서로 고르지 않는다, `ComponentRegistry::findUnique`).
          */
-        static CameraDirectorComponent* findViewDirector( const GameObjectManager& manager );
+        static CameraDirectorComponent* findViewDirector( const GameObjectManager& manager, uint32 playerIndex = 0 );
 
         /** @brief 카메라가 따라갈 오브젝트입니다. 비우면 초점은 `_focusPoint` 이고 요와 피치는 0 입니다. */
         void                    setTarget( const GameObjectHandle& target ) { _target = target; }

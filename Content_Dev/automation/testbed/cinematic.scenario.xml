@@ -24,9 +24,11 @@
 
 	<PlaySequence object="Director"/>
 	<WaitUntil watch="CameraManager.PendingCamera" target="GameCamera" is="CutA" timeout="1.5"/>
+	<WaitUntil watch="Camera.PendingViewObject" is="CutA" timeoutFrames="4"/> <!-- 뷰 목록에도 올라 컷 전에 그 자리를 스트리밍한다 -->
 	<Expect watch="Camera.FrameObject" is="GameCamera"/>
 	<WaitUntil watch="Camera.FrameObject" is="CutA" timeout="1"/>
 	<WaitUntil watch="CameraManager.PendingCamera" target="GameCamera" is="none" timeoutFrames="4"/>
+	<WaitUntil watch="Camera.PendingViewObject" is="none" timeoutFrames="4"/>
 	<Expect watch="Cinematic.CutCamera" target="Director" is="CutA"/>
 	<AdvanceSimulation frames="8"/> <!-- 컷 A 뒤 8 프레임 장면(시퀀스 시각이 사진 내용) -->
 	<Screenshot file="cinematic_a.ppm"/>

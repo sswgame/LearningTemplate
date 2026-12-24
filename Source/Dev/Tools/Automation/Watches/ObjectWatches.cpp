@@ -185,6 +185,18 @@ namespace sw
             outValue.setNumber( static_cast<float64>( query._pManager->getFrameViewCount() ) );
             return true;
         }
+        /** @brief 감시 값 `Camera.PendingViewObject` 입니다. 뷰 목록의 곧 볼 카메라(컷 프리롤 — 스트리밍 원점에 더해진다) 오브젝트 이름이고, 없으면 `none` 입니다. */
+        [[nodiscard]] bool tryGetPendingViewObject( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        {
+            if ( query._pManager == nullptr )
+            {
+                outValue.setText( "no active scene" );
+                return false;
+            }
+            const CameraComponent* pCamera = query._pManager->getPendingViewCamera();
+            outValue.setText( pCamera != nullptr ? pCamera->getOwner().getName().c_str() : "none" );
+            return true;
+        }
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( objectX, "Object.X", "World X of the target object (m)", &tryGetObjectAxis<0>, true, false, Simulation );
@@ -196,4 +208,5 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( objectDistanceTo, "Object.DistanceTo", "World distance from the target object to the object named key (m)", &tryGetObjectDistanceTo, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( cameraFrameObject, "Camera.FrameObject", "Name of the object whose camera draws this frame (a sequencer cut camera while one covers the frame)", &tryGetFrameCameraObject, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( cameraFrameViewCount, "Camera.FrameViewCount", "Screen views this frame (the game camera plus screen-rect cameras; streaming loads around each)", &tryGetFrameViewCount, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( cameraPendingViewObject, "Camera.PendingViewObject", "Name of the object whose camera the view list holds for the next cut; none without one", &tryGetPendingViewObject, false, false, Simulation );
 } // namespace sw
