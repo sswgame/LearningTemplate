@@ -84,6 +84,7 @@ namespace
   <Item id="sagebook" category="Material" maxStack="1" weight="1"/>
   <Item id="blade" category="Weapon" slot="Weapon" maxStack="1" weight="1"><Stats attack="12"/></Item>
   <Item id="mail" category="Armor" slot="Armor" maxStack="1" weight="1"><Stats defense="4"/></Item>
+  <Item id="sash" category="Armor" slot="Armor" maxStack="1" weight="1"><Stats guardWindow="0.5"/></Item>
 </ItemCatalog>)";
 
     /** @brief 타이밍 입력을 정해 둡니다. 0 이면 판정 창 안, 5 면 창 밖입니다. */
@@ -346,6 +347,25 @@ SW_TEST_CASE_F( JRPGRulesTest, EnemyComboIsAnsweredHitByHit )
     _timing._hitOffset      = 0.0f;
     SW_EXPECT_TRUE( resolveAndMeasureHeroLoss() > 0 );
     SW_EXPECT_EQUAL( 0, countBattleEvents( sw::JRPGBattleEvent::Kind::Parried ) );
+}
+
+/** @brief [JRPGRulesTest] 장비의 guardWindow 는 누르는 창을 넓힌다 — 창(±0.1) 밖 0.13 초의 패리가 띠를 두르면 받힌다 */
+SW_TEST_CASE_F( JRPGRulesTest, GearWidensTheGuardWindow )
+{
+    SW_REQUIRE_TRUE( _party.addMember( "hero", "Hero", "hero" ) == 0 );
+    SW_REQUIRE_TRUE( startBattle( "fencer" ) );
+    _timing._hitOffset = 0.13f;
+    SW_EXPECT_TRUE( resolveAndMeasureHeroLoss() > 0 );
+    SW_EXPECT_EQUAL( 0, countBattleEvents( sw::JRPGBattleEvent::Kind::Parried ) );
+    _listBattleEvent.clear();
+
+    sw::InventorySlot belt;
+    belt._itemID = "sash";
+    belt._count  = 1;
+    sw::vector<sw::InventorySlot> listRemoved;
+    SW_REQUIRE_TRUE( _party.getMember( 0 ).requireEquipment().equip( "Armor", belt, listRemoved ) == sw::EquipResult::Ok );
+    SW_EXPECT_EQUAL( 0, resolveAndMeasureHeroLoss() ); // 창 1.5 배(±0.15)
+    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::JRPGBattleEvent::_kind>( _listBattleEvent, sw::JRPGBattleEvent::Kind::Parried ) );
 }
 
 /**

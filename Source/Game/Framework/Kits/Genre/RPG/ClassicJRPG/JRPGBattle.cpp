@@ -520,7 +520,7 @@ namespace sw
             const JRPGEnemyHit& hit = enemy._listHit[static_cast<size_t>( hitIndex )];
             // 받아내도 피해는 굴린다 — 누름에 따라 난수 차례가 달라지지 않는다.
             const int32                         rolled  = computePhysicalDamage( _settings, enemy._stats._strength, _pParty->computeDefense( memberIndex ), _random );
-            const optional<JRPGBattleEventKind> defense = findHitDefense( hit, hitIndex );
+            const optional<JRPGBattleEventKind> defense = findHitDefense( memberIndex, hit, hitIndex );
             if ( defense.has_value() )
             {
                 bAllCountered = bAllCountered && *defense != JRPGBattleEvent::Kind::Dodged;
@@ -540,7 +540,7 @@ namespace sw
         hitEnemy( memberIndex, enemyIndex, static_cast<int32>( static_cast<float32>( damage ) * _settings._counterMultiplier ), listType );
     }
 
-    optional<JRPGBattleEventKind> JRPGBattle::findHitDefense( const JRPGEnemyHit& hit, int32 hitIndex ) const
+    optional<JRPGBattleEventKind> JRPGBattle::findHitDefense( int32 memberIndex, const JRPGEnemyHit& hit, int32 hitIndex ) const
     {
         JRPGDefenseResponse response = JRPGDefenseResponse::Parry;
         float32             offset   = 0.0f;
@@ -550,9 +550,9 @@ namespace sw
             return nullopt;
         DefenseRules rules;
         rules._parry = *_pJudge;
-        DefenseState state;
-        if ( response == JRPGDefenseResponse::Dodge )
-            state.setModifiers( _settings._dodgeWindowScale, 1.0f );
+        DefenseState  state;
+        const float32 responseScale = response == JRPGDefenseResponse::Dodge ? _settings._dodgeWindowScale : 1.0f;
+        state.setModifiers( _pParty->computeGuardWindowScale( memberIndex ) * responseScale, 1.0f );
         state.pressGuard( rules, -offset );
         if ( state.resolve( rules, DefenseAttack{}, nullptr )._kind != DefenseKind::Parried )
             return nullopt;
@@ -623,6 +623,7 @@ namespace sw
         rules._justGuard            = *_pJudge;
         DefenseState guard;
         guard.setStance( _listDefending[static_cast<size_t>( memberIndex )] != SW_FALSE ? DefenseStance::Standing : DefenseStance::None );
+        guard.setModifiers( _pParty->computeGuardWindowScale( memberIndex ), 1.0f ); // 장비가 누르는 창을 넓힌다
         float32    offset     = 0.0f;
         const bool bHasTiming = bAllowTimedBlock && _pTimingInput != nullptr;
         if ( bHasTiming && _pTimingInput->findPressOffset( JRPGTimingKind::Block, memberIndex, offset ) )

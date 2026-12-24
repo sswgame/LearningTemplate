@@ -344,7 +344,7 @@ namespace sw
         /** @brief 연속 공격을 타마다 받고, 모두 패리 · 점프했으면 반격합니다. */
         void executeEnemyCombo( int32 enemyIndex, int32 memberIndex, const JRPGEnemyDef& enemy );
         /** @brief @p hit 를 이번 누름이 받아냈으면 그 알림 종류입니다. */
-        [[nodiscard]] optional<JRPGBattleEventKind> findHitDefense( const JRPGEnemyHit& hit, int32 hitIndex ) const;
+        [[nodiscard]] optional<JRPGBattleEventKind> findHitDefense( int32 memberIndex, const JRPGEnemyHit& hit, int32 hitIndex ) const;
         /** @brief 멤버의 기본 공격 피해 유형을 @p outListType 에 담고 @p enemyIndex 번 적에게 줄 피해를 굴립니다. */
         int32 rollAttackDamage( int32 memberIndex, int32 enemyIndex, vector<hashed_string>& outListType );
         void  addComboPoints( int32 amount );
