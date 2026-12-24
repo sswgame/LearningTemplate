@@ -419,6 +419,18 @@ SW_TEST_CASE( AbilityEffectTest, DurationEffectChangesCurrentUntilItExpires )
     SW_EXPECT_EQUAL( 0u, rig._pAbilities->getActiveEffectCount() );
 }
 
+/** @brief [AbilityEffectTest] 플레이 시작 전에 받은 따라잡을 시간은 시작할 때 흘러 지속 이펙트를 만료시킵니다. */
+SW_TEST_CASE( AbilityEffectTest, CatchUpBeforeBeginPlayExpiresDurationEffects )
+{
+    Rig                          rig;
+    shared_ptr<AbilityEffectDef> pDef   = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
+    const ActiveEffectHandle     handle = rig.apply( pDef );
+    rig._pAbilities->catchUpTime( GameSeconds{ 2.0f } );
+    SW_EXPECT_TRUE( rig._pAbilities->isActiveEffect( handle ) );
+    rig._manager.beginPlay();
+    SW_EXPECT_FALSE( rig._pAbilities->isActiveEffect( handle ) );
+}
+
 SW_TEST_CASE( AbilityEffectTest, InfiniteEffectLastsUntilRemoved )
 {
     Rig  rig;

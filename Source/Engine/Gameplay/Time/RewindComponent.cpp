@@ -37,17 +37,29 @@ namespace sw
         };
     } // namespace
 
+    SW_COMPONENT_STATE_CODEC( RewindComponent )
+
     RewindComponent::RewindComponent( GameObject& owner )
         : Component{ owner }
         , _bUndoDestroy{ SW_FALSE }
         , _bUndoSpawn{ SW_FALSE }
         , _bRetired{ SW_FALSE }
+        , _bRestored{ SW_FALSE }
     {
+    }
+
+    void RewindComponent::serializeState( StateIO& io )
+    {
+        io.reflected( *this );
     }
 
     bool RewindComponent::handleDestroy() const
     {
         if ( _bUndoDestroy == SW_FALSE || _pManager == nullptr )
+            return false;
+        // 틱이 돌지 않으면 요청을 받을 곳이 없어 파괴가 사라진다
+        const bool bWillTick = hasBegunPlay() && isActiveInHierarchy();
+        if ( bWillTick == false )
             return false;
         // 권한이 없는 월드는 되감지 않으므로 평소대로 지운다
         if ( _pManager->getSubsystem<SceneNetLinkSubsystem>().hasAuthority() == false )
@@ -98,6 +110,8 @@ namespace sw
             if ( pChild != nullptr )
                 pChild->setActive( true );
         }
+        _listRetiredComponent.clear();
+        _listRetiredChild.clear();
     }
 
     void RewindComponent::onRegister( GameObjectManager& manager )
@@ -130,6 +144,10 @@ namespace sw
     void RewindComponent::onStateApplied( bool bRestored )
     {
         Component::onStateApplied( bRestored );
+        if ( bRestored )
+            _bRestored = SW_TRUE;
+        if ( _bRetired == SW_FALSE )
+            revive();   // 꺼 두기 전 상태로 제자리 복원했으면 껐던 것을 다시 켠다
         clearHistory(); // 저장 · 스트리밍에서 되살린 상태와 그 전 기록은 이어지지 않는다
     }
 
@@ -162,10 +180,16 @@ namespace sw
         }
         if ( _bRetired == SW_TRUE )
         {
+            // 기록이 없으면(꺼 둔 채 저장해 다시 읽었다) 되돌릴 것이 없다
+            if ( _history.getFrameCount() == 0 )
+            {
+                _pManager->destroyGameObject( &getOwner() );
+                return;
+            }
             if ( rewound <= Duration::zero() )
             {
                 _retiredTime += delta;
-                if ( _retiredTime >= _historyLength || _history.getFrameCount() == 0 )
+                if ( _retiredTime >= _historyLength )
                     _pManager->destroyGameObject( &getOwner() ); // 되감을 수 있는 시간이 지났다
                 return;
             }
@@ -237,9 +261,10 @@ namespace sw
             bRestore = true;
         }
         const bool bAtOldest = bAtRecord && _history.getFrameCount() == 1; // 기록이 끝났다 — 가장 오래된 자리에 머문다
-        // shortcut: 첫 기록을 태어난 때로 본다. 세이브 · 스트리밍으로 되살린 오브젝트는 되살린 때가 첫 기록이다.
+        // 첫 기록을 버리지 않았고 저장에서 되살린 것도 아니면 첫 기록이 태어난 때다
         const bool bAtBirth     = bAtOldest && _history.hasDroppedFrames() == false;
-        const bool bBeforeSpawn = bAtBirth && bRestore == false;
+        const bool bBornHere    = bRestore == false && _bRestored == SW_FALSE;
+        const bool bBeforeSpawn = bAtBirth && bBornHere;
         const bool bMayDestroy  = _bUndoSpawn == SW_TRUE && rewound > Duration::zero(); // 예산이 바닥나면 지우지 않는다
         if ( bBeforeSpawn && bMayDestroy )
         {

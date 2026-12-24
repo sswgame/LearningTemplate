@@ -91,6 +91,7 @@ namespace sw
         , _healthAttribute{ CombatAttributes::health() } // 프레임워크 공용 어트리뷰트 세트의 이름(엔진 상수) — 다른 세트를 쓰는 데이터가 덮는다
         , _maxHealthAttribute{ CombatAttributes::maxHealth() }
         , _bShowDamageNumbers{ SW_FALSE }
+        , _bTimeCatchUp{ SW_TRUE }
     {
         // 결정: 태그가 바뀌는 길(이펙트 · 어빌리티 · 이펙트 없이 붙인 태그)은 여럿이지만 알림은 집합 하나에서 나온다 — 걸린 동안의 조건과
         // 태그로 발동하는 어빌리티는 그 알림 하나에 건다. 소멸자의 `unregisterAllChanged` 가 함께 푼다.
@@ -123,6 +124,8 @@ namespace sw
         if ( _abilitySetID.empty() == false )
             (void)giveAbilitySet( _abilitySetID.key() ); // 실패는 안에서 알린다
         (void)_restore.open( *this );                    // 세트가 어트리뷰트 · 시작 이펙트를 만든 뒤에 덮는다. 없으면 새 판이다
+        advanceTime( _pendingCatchUp );
+        _pendingCatchUp = GameSeconds{};
         IHealthSource::notifyHealthChanged( _healthSourcePort, &getOwner(), true );
     }
 
@@ -146,7 +149,8 @@ namespace sw
         _blockedAbilityTagCounts.removeAll();
         _listAttributeSet.clear();
         _restore.reset();
-        _time = 0.0f;
+        _pendingCatchUp = GameSeconds{};
+        _time           = 0.0f;
         _listEffectLog.clear();
         _blockedHealthDecreaseCount = 0;
         if ( hasBegunPlay() && _abilitySetID.empty() == false )
@@ -229,6 +233,16 @@ namespace sw
         _time += deltaTime;
         updateActiveEffects( deltaTime );
         updateActiveAbilities( frameTime );
+    }
+
+    void AbilitySystemComponent::catchUpTime( GameSeconds away )
+    {
+        if ( _bTimeCatchUp == SW_FALSE )
+            return;
+        if ( hasBegunPlay() )
+            advanceTime( away );
+        else
+            _pendingCatchUp = away;
     }
 
     const AbilityCatalog* AbilitySystemComponent::findCatalog() const

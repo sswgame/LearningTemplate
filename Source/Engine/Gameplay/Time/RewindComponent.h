@@ -12,6 +12,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Gameplay/Time/RewindHistory.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/IDestroyHandler.h"
@@ -51,6 +52,8 @@ namespace sw
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
         void onStateApplied( bool bRestored ) override;
+        /** @brief 세이브 · 스트리밍이 싣는 상태(꺼 둔 채인지)입니다. 읽히면 `onStateApplied` 가 불려 "되살린 오브젝트" 를 안다. */
+        SW_DECLARE_STATE_IO_IN_PLACE();
 
         /** @brief 지금 되감을 수 있는 시간(초)입니다. */
         FUNCTION( Watch = "Rewind.RecordedSeconds", Tooltip = "Seconds that can be rewound right now" )
@@ -105,6 +108,8 @@ namespace sw
         uint8 _bUndoSpawn : 1;
         PROPERTY( RuntimeState, ReadOnly, Watch = "Rewind.Retired", Tooltip = "Destroyed but still rewindable" )
         uint8 _bRetired : 1;
+        PROPERTY( Transient )
+        uint8 _bRestored : 1; ///< 저장 상태를 읽은 오브젝트다 — 첫 기록이 태어난 때가 아니라 `_bUndoSpawn` 이 지우지 않는다
 
         PROPERTY( Interface = IDestroyHandler )
         DestroyHandlerPort<RewindComponent> _destroyPort{ *this };

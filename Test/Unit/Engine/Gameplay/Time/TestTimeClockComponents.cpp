@@ -163,6 +163,20 @@ SW_TEST_CASE( RewindComponentTest, DestroyedObjectComesBackUntilHistoryExpires )
     SW_EXPECT_TRUE( manager.findGameObjectByID( objectID ) == nullptr );
 }
 
+/** @brief [RewindComponentTest] 틱이 돌지 않는 꺼진 오브젝트의 파괴는 맡지 않고 곧바로 지웁니다. */
+SW_TEST_CASE( RewindComponentTest, DestroyOfAnInactiveObjectIsNotSwallowed )
+{
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Crate" ) );
+    pObject->addComponent<RewindComponent>()->setUndoLifetime( true, false );
+    const uint64 objectID = pObject->getObjectID();
+    manager.beginPlay();
+    pObject->setActive( false );
+    pObject->destroy();
+    manager.update( GameSeconds{ 0.1f } );
+    SW_EXPECT_TRUE( manager.findGameObjectByID( objectID ) == nullptr );
+}
+
 /** @brief [RewindComponentTest] `_bUndoSpawn` 은 태어난 때보다 앞으로 되감으면 지웁니다. */
 SW_TEST_CASE( RewindComponentTest, RewindingPastSpawnRemovesTheObject )
 {
