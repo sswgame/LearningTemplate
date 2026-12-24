@@ -8,6 +8,7 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Time/Countdown.h"
 
+#include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -26,6 +27,7 @@ namespace sw
 {
     struct DialogueStepInput;
 
+    class FacialAnimationComponent;
     class GameFlags;
     class GameObject;
     class ISubtitleSink;
@@ -234,8 +236,12 @@ namespace sw
         void showNode( const DialogueAssetNode& node );
         /** @brief 기다리는 노드에 들어갈 때 한 번 하는 일(지난 대화 · 본 노드 · 증거 · 곡 · 외침 · 흔들림)입니다. 복원은 부르지 않는다. */
         void enterLine( const DialogueAssetNode& node );
-        /** @brief 지난 줄의 표정을 되돌리고, @p pNode 가 있으면 그 줄의 표정 · 음성을 화자 얼굴에 겁니다. */
-        void performLine( const DialogueAssetNode* pNode );
+        /** @brief 지난 줄의 음성을 멈추고, @p pNode 가 있으면 그 줄의 음성을 냅니다(화자 얼굴이 있으면 립싱크). 들어갈 때 한 번이다. */
+        void playVoice( const DialogueAssetNode* pNode );
+        /** @brief 지난 줄의 표정을 되돌리고, @p pNode 가 있으면 그 줄의 표정을 겁니다. 줄이 보이는 동안의 상태라 복원도 다시 건다. */
+        void holdExpression( const DialogueAssetNode* pNode );
+        /** @brief @p object 의 얼굴 컴포넌트입니다. 오브젝트나 얼굴이 없으면 nullptr 입니다. */
+        FacialAnimationComponent* findFace( GameObjectHandle object ) const;
         /** @brief 지금 글의 타자 출력을 처음부터 시작합니다. */
         void restartReveal();
         void revealAll() { _revealProgress = static_cast<float32>( _revealTotal ); }
@@ -297,6 +303,9 @@ namespace sw
         /** @brief 노드에 들어가거나 대화를 멈출 때마다 늘어납니다. Action 핸들러가 그 안에서 대화를 옮겼는지 봅니다. */
         PROPERTY( RuntimeState )
         uint32 _transitionSerial{ 0 };
+        PROPERTY( Transient )
+        GameObjectHandle _voiceObject;          ///< 지금 음성을 말하는 화자 얼굴의 오브젝트
+        SoundPlayingID   _narrationPlayingID{}; ///< 얼굴 없는 화자의 음성 재생 번호(반사 안 함)
         PROPERTY( Transient )
         GameObjectHandle _expressionObject; ///< 지난 줄의 표정을 받은 화자 — 다음 줄 · 대화 끝에 되돌린다
         PROPERTY( Transient )

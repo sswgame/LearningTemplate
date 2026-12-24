@@ -16,5 +16,6 @@
 	<!-- ② -->
 	<DevCommand line="dialogue.advance Talk"/>
 	<WaitUntil watch="Animation.MorphWeight" target="Head" key="smile" equals="0" timeoutFrames="10"/>
+	<Expect watch="Facial.Speaking" target="Head" equals="0"/> <!-- 지난 줄의 음성이 넘긴 뒤 남지 않는다 -->
 	<Pass/>
 </Scenario>

@@ -118,7 +118,7 @@ namespace sw::editor
 
     bool AudioMixerViewModel::playClip( string_view clipPath ) const
     {
-        return getAudioSubsystem().play( AssetID{ clipPath } );
+        return getAudioSubsystem().play( AssetID{ clipPath } ).isValid();
     }
 
     void AudioMixerViewModel::setBusVolume( uint32 busIndex, float32 volume ) const

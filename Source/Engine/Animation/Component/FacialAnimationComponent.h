@@ -20,6 +20,7 @@
 #include "Engine/Animation/Facial/WrinkleMap.h"
 #include "Engine/Animation/Scene/AnimationPhaseTaskLink.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
+#include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
@@ -126,6 +127,8 @@ namespace sw
         void loadRig();
         /** @brief 음성 PCM 을 푸는 작업을 워커에 겁니다. 창구나 에셋이 없으면 false 입니다. */
         [[nodiscard]] bool startVoiceDecode( const AssetID& assetID );
+        /** @brief 이 오브젝트가 속한 씬의 소리 창구입니다. 오디오를 짓지 않는 구성은 nullptr 입니다. */
+        ISoundPlayer* findSoundPlayer() const;
         /** @brief 게임 스레드 — 워커가 다 푼 음성이 있으면 표본 말하기로 바꿉니다. */
         void applyDecodedVoice();
         /** @brief 말하는 트랙의 비즘 순서를 지금 리그의 비즘 번호로 잇습니다(`_listTrackToRigViseme`). 리그에 없는 비즘은 경고를 남깁니다. */
@@ -215,7 +218,8 @@ namespace sw
         PROPERTY( Transient )
         float32 _speechTime;
         PROPERTY( Transient )
-        uint32 _speechSampleRate;
+        uint32         _speechSampleRate;
+        SoundPlayingID _voicePlayingID; ///< `speak` 가 낸 음성의 재생 번호(반사 안 함 — 저장할 상태가 아니다)
         PROPERTY( Transient )
         Countdown _blinkTimer; ///< 다음 깜빡임까지 남은 시간
         PROPERTY( Transient )

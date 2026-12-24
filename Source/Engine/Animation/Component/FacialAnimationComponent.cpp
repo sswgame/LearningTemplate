@@ -173,6 +173,7 @@ namespace sw
         , _saccadeOffset{}
         , _speechTime{ 0.0f }
         , _speechSampleRate{ 0 }
+        , _voicePlayingID{}
         , _blinkTimer{ Duration::fromSeconds( 1 ) }
         , _blinkElapsed{ -1.0f }
         , _blinkAmount{ 0.0f }
@@ -334,6 +335,7 @@ namespace sw
     bool FacialAnimationComponent::speak( const AssetID& assetID )
     {
         const string_view audioPath = assetID.view();
+        stopSpeaking(); // 지난 음성의 소리까지 멈춘다 — 두 줄이 겹쳐 들리지 않는다
         if ( _bLipSyncSettingsReady == SW_FALSE )
         {
             const string& lipSyncPath = engine::getSubsystem<EngineDefaultAssets>()._lipSyncSettings.get();
@@ -364,11 +366,16 @@ namespace sw
             return false;
         }
         // 소리는 이 오브젝트가 속한 씬이 받은 엔진 범위의 소리 창구로 낸다(`SceneEngineSubsystems::_pEngineSubsystems` — 전역 표를 다시 찾지 않는다).
-        const GameObjectManager* pManager = findManager();
-        ISoundPlayer*            pSound   = pManager != nullptr ? findSubsystemFrom<ISoundPlayer>( pManager->getSceneEngineSubsystems()._pEngineSubsystems ) : nullptr;
+        ISoundPlayer* pSound = findSoundPlayer();
         if ( pSound != nullptr )
-            (void)pSound->play( assetID, hashed_string{} );
+            _voicePlayingID = pSound->play( assetID, hashed_string{} );
         return true;
+    }
+
+    ISoundPlayer* FacialAnimationComponent::findSoundPlayer() const
+    {
+        const GameObjectManager* pManager = findManager();
+        return pManager != nullptr ? findSubsystemFrom<ISoundPlayer>( pManager->getSceneEngineSubsystems()._pEngineSubsystems ) : nullptr;
     }
 
     bool FacialAnimationComponent::startVoiceDecode( const AssetID& assetID )
@@ -407,7 +414,7 @@ namespace sw
         const shared_ptr<VoiceDecodeJob> pJob = std::move( _pVoiceDecode );
         if ( pJob->_bDecoded == false )
         {
-            stopSpeaking();
+            _bSpeaking = SW_FALSE; // 입만 멈춘다 — 이미 낸 소리는 입 해석 실패와 무관하다
             SW_LOG_ERROR_ID( "FacialAnimation.VoiceDecodeFailed", "'%#': voice audio could not be decoded for lip sync", string( pJob->_assetID.view() ).c_str() );
             return;
         }
@@ -466,6 +473,10 @@ namespace sw
 
     void FacialAnimationComponent::stopSpeaking()
     {
+        ISoundPlayer* pSound = _voicePlayingID.isValid() ? findSoundPlayer() : nullptr;
+        if ( pSound != nullptr )
+            pSound->stop( _voicePlayingID, ISoundPlayer::kEventFade );
+        _voicePlayingID = SoundPlayingID{};
         _pVoiceDecode.reset();
         _bSpeaking   = SW_FALSE;
         _speechTrack = VisemeTrack{};

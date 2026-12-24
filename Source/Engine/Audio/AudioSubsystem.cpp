@@ -490,18 +490,18 @@ namespace sw
         retryOpenOutput( deltaSeconds );
     }
 
-    bool AudioSubsystem::play( const AssetID& assetID, const hashed_string& bus )
+    SoundPlayingID AudioSubsystem::play( const AssetID& assetID, const hashed_string& bus )
     {
         const string_view     path = assetID.view();
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         if ( _bInitialized == false || path.empty() )
-            return false;
+            return SoundPlayingID{};
         if ( AudioSubsystemInternal::hasClipAsset( *_pEngine, assetID ) == false )
         {
             SW_LOG_ERROR_ID( "AudioSubsystem.AudioAssetNotFound", "Audio asset not found: %#", path );
-            return false;
+            return SoundPlayingID{};
         }
-        return _pEngine->playClip( hashed_string( path ), bus, AudioClipPlayParams{} ).isValid();
+        return _pEngine->playClip( hashed_string( path ), bus, AudioClipPlayParams{} );
     }
 
     bool AudioSubsystem::preload( string_view path )
@@ -762,9 +762,9 @@ namespace sw
     {
     }
 
-    bool AudioSoundPlayer::play( const AssetID& assetID, const hashed_string& bus )
+    SoundPlayingID AudioSoundPlayer::play( const AssetID& assetID, const hashed_string& bus )
     {
-        return _audio.isInitialized() && _audio.play( assetID, bus );
+        return _audio.isInitialized() ? _audio.play( assetID, bus ) : SoundPlayingID{};
     }
 
     bool AudioSoundPlayer::playMusic( const AssetID& assetID )
