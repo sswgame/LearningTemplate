@@ -56,9 +56,14 @@
 					</SkillMacroComponent>
 					<MacroEditorComponent _localID="7310146000000000006" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" />
 					<RadialWheelComponent _localID="7310146000000000003" _wheelDocument="guid:9cd6cc7b3ae8bac9e1883bca4ab91e9f" _wheelButton="QuickSlot.Wheel" _pageAnalog="QuickSlot.Page" />
+					<MarkComponent _localID="7310146000000000007" _wheelDocument="guid:9cd6cc7b3ae8bac9e1883bca4ab91e9f" _wheelButton="Mark.Wheel" _pingButton="Mark.Ping">
+						<_rules _lifetime="3" _cooldown="0.2" _maxMarks="2" _toggleRadius="1.5" _reach="6" />
+					</MarkComponent>
 					<PawnComponent _localID="7310146000000000005" _moveAction="None" _lookAction="None" _upAction="None" _autoPossess="Player0">
 						<_listButton>
 							<item>QuickSlot.Wheel</item>
+							<item>Mark.Wheel</item>
+							<item>Mark.Ping</item>
 						</_listButton>
 						<_listAnalog>
 							<item>QuickSlot.Page</item>

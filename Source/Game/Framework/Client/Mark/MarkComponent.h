@@ -1,0 +1,82 @@
+/**
+ * @file MarkComponent.h
+ * @brief 조작 캐릭터의 표식(핑)입니다. 규칙은 `MarkBoard`, 보이기는 미니맵 경유지(`MinimapMarkerComponent`), 고르기는 핑 휠(`RadialMenuScreen`)입니다.
+ */
+#pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
+#include "Core/Container/vector.h"
+#include "Core/String/Name/hashed_string.h"
+
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/UI/Document/UIDocumentAsset.h"
+#include "Engine/UI/Screen/UIOwnedScreen.h"
+#include "Engine/World/Object/Component/Component.h"
+
+#include "Game/Framework/Runtime/Gameplay/Mark/MarkBoard.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    class GameObjectManager;
+
+    /**
+     * @class MarkComponent
+     * @brief 표식을 세우고 만료시키며, 표식마다 가장자리에 붙는 미니맵 점 오브젝트를 둡니다.
+     */
+    REFLECT( Category = "UI", DisplayName = "Mark", Tooltip = "Places ping markers for the character on this object" )
+    class SW_GAME_API MarkComponent : public Component
+    {
+    public:
+        REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( MarkComponent );
+
+        explicit MarkComponent( GameObject& owner );
+        ~MarkComponent() override;
+
+        void onBeginPlay() override;
+        void onEndPlay() override;
+        void onTick( TickContext& context ) override;
+
+        /** @brief 캐릭터 앞 `MarkRules::_reach` 에 @p kindName(`Enemy` · `Danger` · `Move` · `Help`) 표식을 세웁니다. 도배 제한 · 모르는 이름이면 false 입니다. */
+        [[nodiscard]] FUNCTION( Category = "Mark", Exec ) bool markAhead( const hashed_string& kindName );
+        /** @brief 월드 자리에 표식을 세웁니다(같은 자리면 거둔다). */
+        [[nodiscard]] bool markAt( MarkKind kind, const float3& position );
+        /** @brief 핑 휠을 엽니다. */
+        [[nodiscard]] FUNCTION( Category = "Mark", Exec ) bool openMarkWheel();
+        /** @brief 핑 휠의 칸 번호(`MarkKind` 차례)를 고릅니다. */
+        void selectKind( int32 index );
+
+        FUNCTION( Watch = "Mark.Count", Tooltip = "Number of marks placed by the target" )
+        int32 countMarks() const { return static_cast<int32>( _board.getMarks().size() ); }
+        FUNCTION( Watch = "Mark.Kinds", Tooltip = "Kinds of the marks of the target, oldest first" )
+        string describeKinds() const;
+
+    private:
+        /** @brief 표식 목록에 맞춰 미니맵 점 오브젝트를 다시 둡니다(틱 뒤에). */
+        void syncMarkers();
+        void rebuildMarkers( GameObjectManager& manager );
+        void destroyMarkers( GameObjectManager& manager );
+
+    private:
+        PROPERTY( Category = "Mark", DisplayName = "Rules" )
+        MarkRules _rules{};
+        PROPERTY( Category = "UI", DisplayName = "Wheel Document" )
+        AssetRef<UIDocumentAsset> _wheelDocument{};
+        PROPERTY( Category = "Input", DisplayName = "Wheel Button", Tooltip = "Pawn button that opens the ping wheel (empty: none)" )
+        hashed_string _wheelButton{};
+        PROPERTY( Category = "Input", DisplayName = "Ping Button", Tooltip = "Pawn button that places a move mark ahead (empty: none)" )
+        hashed_string _pingButton{};
+        PROPERTY( Transient )
+        UIOwnedScreen _screen;
+        PROPERTY( Transient )
+        optional<int32> _wheelIndex;
+        PROPERTY( Transient )
+        optional<int32>          _pingIndex;
+        MarkBoard                _board;
+        vector<GameObjectHandle> _listMarker;
+    };
+} // namespace sw
