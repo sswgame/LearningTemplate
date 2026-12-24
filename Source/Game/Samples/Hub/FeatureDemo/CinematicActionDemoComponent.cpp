@@ -536,7 +536,7 @@ namespace sw
 
     bool CinematicActionDemoComponent::canUseMicrophone() const
     {
-        return MicrophoneDevice::hasConsent() && ContentRulesComponent::isMicrophoneAllowed( getOwner().getManager() );
+        return ContentRulesComponent::canUseMicrophone( getOwner().getManager() );
     }
 
     void CinematicActionDemoComponent::updateBreath( GameSeconds frameTime, const float3& playerPosition )

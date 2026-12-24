@@ -39,6 +39,7 @@ namespace
   <Item id="rune" socketKind="Rune"/>
   <Item id="stacking" slot="MainHand" enhance="Stack"/>
   <Item id="shard" maxStack="20"/>
+  <Item id="relic" slot="MainHand" options="2" rerollGold="5"><Option id="attack" min="1" max="9"/><Option id="speed" min="1" max="9"/><Option id="luck" min="1" max="9"/></Item>
   <EnhanceTable id="Sure"><Level success="1"><Stats attack="3"/><Material item="shard" count="1"/><Salvage item="shard" count="1"/></Level></EnhanceTable>
   <EnhanceTable id="Glass"><Level success="0" fail="Destroy"/></EnhanceTable>
   <EnhanceTable id="Sliding"><Level success="1"/><Level success="0" fail="Downgrade"/></EnhanceTable>
@@ -106,6 +107,43 @@ SW_TEST_CASE( ItemWorkshopTest, EnhanceLevelAndSocketsAreInstanceState )
     InventorySlot copied = ItemWorkshopTestUtil::makePiece( "blade" );
     copied.copyInstanceState( piece );
     SW_EXPECT_TRUE( copied.isSameContent( piece ) );
+}
+
+/** @brief [ItemWorkshopTest] 부옵션은 개체 상태다 — 잠근 줄은 남고 능력치에 얹히며 상태 · 명령 바이트를 왕복한다 */
+SW_TEST_CASE( ItemWorkshopTest, RerolledOptionLinesStayOnThePiece )
+{
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kItemXML, "ItemWorkshopTest" ) );
+    Inventory bag{ items, 2 };
+    Equipment equipment{ items, "MainHand", nullptr, nullptr };
+    SW_REQUIRE_TRUE( bag.addStack( ItemWorkshopTestUtil::makePiece( "relic" ) ) );
+    SW_REQUIRE_TRUE( bag.addStack( ItemWorkshopTestUtil::makePiece( "blade" ) ) );
+    const int32 relic = ItemWorkshopTestUtil::findSlot( bag, "relic" );
+    const int32 blade = ItemWorkshopTestUtil::findSlot( bag, "blade" );
+
+    SW_EXPECT_TRUE( ItemWorkshop::evaluateReroll( bag, equipment, hashed_string{}, blade, 0 ) == InventoryCommandResult::NotUsable );
+    SW_EXPECT_TRUE( ItemWorkshop::evaluateReroll( bag, equipment, hashed_string{}, relic, 1 ) == InventoryCommandResult::InvalidCount ); // 붙은 줄이 없다
+    DeterministicRandom32 random{ 7u };
+    SW_REQUIRE_TRUE( ItemWorkshop::reroll( bag, equipment, hashed_string{}, relic, 0, random ) == InventoryCommandResult::Ok );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( bag.getSlot( relic )._listOption.size() ) );
+    const RolledOption first = bag.getSlot( relic )._listOption[0];
+    SW_EXPECT_FALSE( first._id == bag.getSlot( relic )._listOption[1]._id );
+    SW_REQUIRE_TRUE( ItemWorkshop::reroll( bag, equipment, hashed_string{}, relic, 1, random ) == InventoryCommandResult::Ok );
+    SW_EXPECT_TRUE( bag.getSlot( relic )._listOption[0] == first );
+    SW_EXPECT_TRUE( ItemWorkshop::evaluateReroll( bag, equipment, hashed_string{}, relic, 2 ) == InventoryCommandResult::InvalidCount );
+    SW_EXPECT_TRUE( ItemWorkshop::evaluateReroll( bag, equipment, hashed_string{}, relic, -1 ) == InventoryCommandResult::InvalidCount );
+
+    const InventorySlot piece = bag.getSlot( relic );
+    SW_EXPECT_TRUE( piece.hasInstanceState() );
+    Archive written;
+    bag.writeState( written );
+    Inventory restored{ items, 2 };
+    Archive   reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_EXPECT_TRUE( restored.getSlot( relic ).isSameContent( piece ) );
+
+    SW_REQUIRE_TRUE( equipment.equipFromInventory( bag, relic, hashed_string( "MainHand" ) ) == EquipResult::Ok );
+    SW_EXPECT_NEAR( static_cast<float32>( first._value ), equipment.sumStat( first._id ), 1.0e-6f );
 }
 
 /** @brief [ItemWorkshopTest] 화면이 고르는 끼우기 칸은 첫 빈 칸이고 빼기 칸은 마지막으로 채운 칸이다 */

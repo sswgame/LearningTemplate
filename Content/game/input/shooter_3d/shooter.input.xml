@@ -50,6 +50,25 @@
 	<action name="CycleThrow" layer="Shooter" trigger="Pressed">
 		<bind source="Key" code="H"/>
 	</action>
+	<!-- 병동(minigames/shooter3d_ward): 쓰기 · 일으키기 · 눈금 돌리기 · 다음 · 초능력 · 처형 · 이면 세계 · 거두기 -->
+	<action name="WardUse" layer="Shooter" trigger="Pressed">
+		<bind source="Key" code="T"/>
+	</action>
+	<action name="WardCycle" layer="Shooter" trigger="Pressed">
+		<bind source="Key" code="Digit5"/>
+	</action>
+	<action name="WardPower" layer="Shooter" trigger="Pressed">
+		<bind source="Key" code="Digit4"/>
+	</action>
+	<action name="WardFinish" layer="Shooter" trigger="Pressed">
+		<bind source="Key" code="I"/>
+	</action>
+	<action name="WardShift" layer="Shooter" trigger="Pressed">
+		<bind source="Key" code="O"/>
+	</action>
+	<action name="WardHarvest" layer="Shooter" trigger="Pressed">
+		<bind source="Key" code="K"/>
+	</action>
 	<action name="Cover" layer="Shooter" trigger="Pressed">
 		<bind source="Key" code="Z"/>
 	</action>

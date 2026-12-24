@@ -98,6 +98,8 @@ namespace sw
         /** @brief 깔아 둔 웅덩이를 1 초마다 그 안의 몸에 겁니다. 뱉은 쪽이 죽어도 남습니다. */
         void updatePool( GameObjectManager& manager );
         void bite( GameObject& victim );
+        /** @brief 잡아 되돌려 보낸 뒤 `_bResetsOnCatch` 면 `_resetPosition` 으로 돌아갑니다. */
+        void resetAfterCatch();
         /** @brief 보지도 듣지도 못했을 때 냄새(`_smellNeed` 가 가득 차 있지 않은 몸 — 피 흘리는 상처)를 따라갑니다. 물 수 있으면 그 오브젝트입니다. */
         GameObject* pickSmell( GameObjectManager& manager, const float3& eye );
         /** @brief @p from 에서 @p to 로 걸어 새로 밟은 함정의 피해를 받습니다. */
@@ -132,6 +134,10 @@ namespace sw
         float32 _barrierDamage{ 10.0f };
         PROPERTY( Category = "Attack", DisplayName = "Sends Back", Min = 0, Max = 1, Tooltip = "A caught victim restarts at its retry point" )
         uint8 _bSendsBack{ SW_FALSE };
+        PROPERTY( Category = "Attack", DisplayName = "Resets On Catch", Min = 0, Max = 1, Tooltip = "After sending a victim back it returns to Reset Position, so a chase starts over" )
+        uint8 _bResetsOnCatch{ SW_FALSE };
+        PROPERTY( Category = "Attack", DisplayName = "Reset Position", Units = m, Tooltip = "Scene position it returns to after a catch when Resets On Catch is on" )
+        float3 _resetPosition{};
         PROPERTY( Category = "Body", DisplayName = "Max Health", Min = 1.0 )
         float32 _maxHealth{ 100.0f };
         PROPERTY( Category = "Body", DisplayName = "Leg Health", Min = 0.0, Tooltip = "Damage the legs take before it only crawls; 0 means the legs cannot be broken" )

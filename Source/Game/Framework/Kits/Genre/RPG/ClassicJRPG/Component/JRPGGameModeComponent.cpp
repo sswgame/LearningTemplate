@@ -6,13 +6,17 @@
 #include "Core/Math/AABB2D.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Time/WallClock.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 
 namespace sw
 {
@@ -20,7 +24,12 @@ namespace sw
     {
         struct JRPGGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "JRGM", 3 }; ///< 3: 가방 슬롯의 진화 기록과 브레이크 · 부스트 · 게이지 · 거쳐 온 직업 칸. 옛 판은 읽지 않는다
+            static constexpr FormatDesc  kStateFormat{ "JRGM", 5 }; ///< 5: 가방 슬롯에 부옵션 · 강화 실패 누적. 3: 가방 슬롯의 진화 기록과 브레이크 · 부스트 · 게이지 · 거쳐 온 직업 칸. 옛 판은 읽지 않는다
+            static constexpr const utf8* kProgressFile          = "classic_jrpg.story";
+            static constexpr const utf8* kDungeonAllowance      = "jrpg_dungeon";
+            static constexpr int64       kMillisecondsPerSecond = 1000;
+
+            static int64 computeUnixSeconds() { return WallClock::nowUnixMilliseconds().count() / kMillisecondsPerSecond; }
         };
     } // namespace
 
@@ -28,11 +37,13 @@ namespace sw
         : MatchGameModeComponent{ owner }
         , _pCatalog{}
         , _pItemCatalog{}
+        , _pChart{}
         , _bag{}
         , _judge{}
         , _run{}
         , _listBattleEvent{}
         , _listPartyEvent{}
+        , _progress{}
         , _commandMove{ 0.0f, 0.0f }
     {
     }
@@ -96,7 +107,145 @@ namespace sw
             SW_LOG_ERROR_ID( "JRPG.UnknownBoss", "JRPG game mode: the catalog has no enemy '%#' - the trail does not open", boss.c_str() );
             return false;
         }
+        return validateStory();
+    }
+
+    bool JRPGGameModeComponent::validateStory() const
+    {
+        const auto isKnownEnemy = [this]( const CatalogKey<JRPGEnemyDef>& enemy )
+        { return _pCatalog->findEnemy( enemy.key() ) != nullptr; };
+        for ( const StoryCharacterDef& character : _storyRules._listCharacter )
+        {
+            const bool bHero = VectorUtil::findIf( _listHero, [&character]( const CatalogKey<JRPGClassDef>& hero )
+            { return hero.key() == character._id; } ) != nullptr;
+            if ( bHero == false || character._listChapter.empty() )
+            {
+                SW_LOG_ERROR_ID( "JRPG.StoryHeroInvalid", "JRPG 판: 챕터의 주인공 '%#' 은 영웅 목록에 있고 챕터가 하나 이상이어야 한다", character._id.c_str() );
+                return false;
+            }
+            for ( const hashed_string& chapterID : character._listChapter )
+            {
+                const JRPGChapterDef* pChapter = VectorUtil::findBy<&JRPGChapterDef::_id>( _listChapter, chapterID );
+                const bool            bUsable  = pChapter != nullptr && pChapter->_listBoss.empty() == false && ContainerUtil::countIf( pChapter->_listBoss, isKnownEnemy ) == static_cast<int32>( pChapter->_listBoss.size() );
+                if ( bUsable == false )
+                {
+                    SW_LOG_ERROR_ID( "JRPG.ChapterBossInvalid", "JRPG 판: 챕터 '%#' 의 보스가 없거나 카탈로그에 없는 적이다", chapterID.c_str() );
+                    return false;
+                }
+            }
+        }
+        if ( _listDungeon.empty() )
+            return true;
+        const bool bDungeonUsable = ContainerUtil::countIf( _listDungeon, isKnownEnemy ) == static_cast<int32>( _listDungeon.size() ) &&
+                                    _dungeonRules.findAllowance( hashed_string( JRPGGameModeComponentInternal::kDungeonAllowance ) ) != nullptr;
+        if ( bDungeonUsable == false )
+            SW_LOG_ERROR_ID( "JRPG.DungeonInvalid", "JRPG 판: 던전의 적이 카탈로그에 없거나 입장 횟수 '%#' 가 없다", JRPGGameModeComponentInternal::kDungeonAllowance );
+        return bDungeonUsable;
+    }
+
+    void JRPGGameModeComponent::openProgress()
+    {
+        _progress                          = JRPGStoryProgress{};
+        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
+        vector<uint8>               bytes;
+        if ( pStats != nullptr && pStats->readProgressFile( JRPGGameModeComponentInternal::kProgressFile, bytes ) )
+        {
+            Archive archive( bytes.data(), bytes.size() );
+            if ( _progress.readState( archive ) == false )
+                SW_LOG_ERROR_ID( "JRPG.ProgressRefused", "JRPG 판: 저장한 진행 '%#' 을 읽지 못해 처음부터 시작한다", JRPGGameModeComponentInternal::kProgressFile );
+        }
+        if ( _progress._roster.getCurrent().empty() && _storyRules._listCharacter.empty() == false )
+            (void)_progress._roster.switchTo( _storyRules, _storyRules._listCharacter.front()._id ); // 목록의 주인공이라 거절되지 않는다
+        advanceDungeonDay();
+    }
+
+    void JRPGGameModeComponent::saveProgress() const
+    {
+        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
+        if ( pStats == nullptr )
+            return; // 플랫폼 저장이 없는 실행(전용 서버 · 테스트)은 이 판 동안만 남긴다
+        Archive archive;
+        _progress.writeState( archive );
+        if ( pStats->writeProgressFile( JRPGGameModeComponentInternal::kProgressFile, vector<uint8>( archive.getData(), archive.getData() + archive.getSize() ) ) == false )
+            SW_LOG_WARNING_ID( "JRPG.ProgressNotSaved", "JRPG 판: 진행을 저장하지 못했다 — 게임을 끄면 사라진다" );
+    }
+
+    void JRPGGameModeComponent::advanceDungeonDay()
+    {
+        _progress._dungeon.advanceDay( _dungeonRules, LiveProgress::computeDay( JRPGGameModeComponentInternal::computeUnixSeconds(), _dungeonRules._resetHour ) );
+    }
+
+    const vector<CatalogKey<JRPGEnemyDef>>& JRPGGameModeComponent::findTrailBoss() const
+    {
+        const StoryCharacterDef* pCharacter = _storyRules.findCharacter( _progress._roster.getCurrent() );
+        if ( pCharacter == nullptr )
+            return _listBoss;
+        const size_t          index    = MathUtil::min( static_cast<size_t>( getHeroChapters() ), pCharacter->_listChapter.size() - 1 );
+        const JRPGChapterDef* pChapter = VectorUtil::findBy<&JRPGChapterDef::_id>( _listChapter, pCharacter->_listChapter[index] );
+        return pChapter->_listBoss; // `validateStory` 가 챕터마다 있음을 보았다
+    }
+
+    int32 JRPGGameModeComponent::getStoryHeroIndex() const
+    {
+        const StoryCharacterDef* pCharacter = _storyRules.findCharacter( _progress._roster.getCurrent() );
+        return pCharacter != nullptr ? static_cast<int32>( pCharacter - _storyRules._listCharacter.data() ) : constant::invalid_index::kInt32;
+    }
+
+    int32 JRPGGameModeComponent::getDungeonEntries() const
+    {
+        return _progress._dungeon.getRemaining( _dungeonRules, hashed_string( JRPGGameModeComponentInternal::kDungeonAllowance ) );
+    }
+
+    bool JRPGGameModeComponent::submitHero( const hashed_string& heroID )
+    {
+        const bool bCannotSwitch = isMatchInProgress() == false || _phase != JRPGGamePhase::Explore;
+        if ( bCannotSwitch || _progress._roster.switchTo( _storyRules, heroID ) == false )
+            return false;
+        saveProgress();
+        SW_LOG_INFO_ID( "JRPG.HeroSwitched", "[JRPG] '%#' 의 이야기로 바꾼다(마친 챕터 %#)", heroID.c_str(), getHeroChapters() );
         return true;
+    }
+
+    bool JRPGGameModeComponent::submitNextHero()
+    {
+        const int32 count = static_cast<int32>( _storyRules._listCharacter.size() );
+        if ( count < 2 )
+            return false;
+        return submitHero( _storyRules._listCharacter[static_cast<size_t>( MathUtil::wrapIndex( getStoryHeroIndex() + 1, count ) )]._id );
+    }
+
+    bool JRPGGameModeComponent::submitDungeon()
+    {
+        const bool bAtGate = isMatchInProgress() && _phase == JRPGGamePhase::Explore && _listDungeon.empty() == false && isNear( _dungeonPosition );
+        if ( bAtGate == false )
+            return false;
+        advanceDungeonDay();
+        if ( getDungeonEntries() <= 0 )
+        {
+            SW_LOG_INFO_ID( "JRPG.DungeonClosed", "[JRPG] 이번 주기의 던전 입장 횟수를 다 썼다" );
+            return false;
+        }
+        vector<hashed_string> listEnemyID;
+        for ( const CatalogKey<JRPGEnemyDef>& enemy : _listDungeon )
+        {
+            listEnemyID.push_back( enemy.key() );
+        }
+        startBattle( listEnemyID, false );
+        if ( _phase != JRPGGamePhase::Battle )
+            return false;                                                                                                         // 전투를 못 열었으면 횟수를 쓰지 않는다
+        (void)_progress._dungeon.trySpend( _dungeonRules, hashed_string( JRPGGameModeComponentInternal::kDungeonAllowance ), 1 ); // 바로 위에서 남음을 보았다
+        saveProgress();
+        SW_LOG_INFO_ID( "JRPG.DungeonEntered", "[JRPG] 던전에 들어간다(남은 횟수 %#)", getDungeonEntries() );
+        return true;
+    }
+
+    void JRPGGameModeComponent::resetStory()
+    {
+        _progress = JRPGStoryProgress{};
+        if ( _storyRules._listCharacter.empty() == false )
+            (void)_progress._roster.switchTo( _storyRules, _storyRules._listCharacter.front()._id );
+        advanceDungeonDay();
+        saveProgress();
     }
 
     optional<JRPGParty> JRPGGameModeComponent::makeParty()
@@ -126,7 +275,8 @@ namespace sw
     bool JRPGGameModeComponent::startGame()
     {
         _run.reset(); // 열지 못하면 열리지 않은 판으로 남는다
-        if ( acquireBoundCatalog( _pCatalog ) == false || acquireBoundCatalog( _pItemCatalog ) == false )
+        const bool bCatalogsBound = acquireBoundCatalog( _pCatalog ) && acquireBoundCatalog( _pItemCatalog );
+        if ( bCatalogsBound == false || acquireRequired( _elementChart.path(), _pChart ) == false )
             return false;
         if ( validateSetup() == false )
             return false;
@@ -137,10 +287,11 @@ namespace sw
         _wallet.clear();
         if ( _startGold > 0 )
             _wallet.add( Wallet::getDefaultCurrency(), _startGold );
-        _run.emplace( std::move( *party ), JRPGEncounterWalker{ *_pCatalog, _seed }, JRPGBattle{ *_pCatalog, _judge, _battleSettings, _seed } );
+        _run.emplace( std::move( *party ), JRPGEncounterWalker{ *_pCatalog, _seed }, JRPGBattle{ *_pCatalog, *_pChart, _judge, _battleSettings, _seed } );
         _run->_walker.restartGrace(); // 첫 걸음에 조우하지 않는다
         _playerPosition = _startPosition;
         _commandMove    = float2{ 0.0f, 0.0f };
+        openProgress();
         return true;
     }
 
@@ -453,7 +604,7 @@ namespace sw
         if ( isNear( _goalPosition ) == false )
             return;
         vector<hashed_string> listEnemyID;
-        for ( const CatalogKey<JRPGEnemyDef>& boss : _listBoss )
+        for ( const CatalogKey<JRPGEnemyDef>& boss : findTrailBoss() )
         {
             listEnemyID.push_back( boss.key() );
         }
@@ -466,7 +617,7 @@ namespace sw
         _stride.reset();
         ++_battleCount;
         JRPGRun& run = requireRun();
-        run._battle  = JRPGBattle{ *_pCatalog, _judge, _battleSettings, DeterministicRandom32::deriveSeed( _seed, static_cast<uint32>( _battleCount ) ) };
+        run._battle  = JRPGBattle{ *_pCatalog, *_pChart, _judge, _battleSettings, DeterministicRandom32::deriveSeed( _seed, static_cast<uint32>( _battleCount ) ) };
         if ( run._battle.start( run._party, listEnemyID ) == false )
             return; // 까닭은 전투가 남겼다
         _bBossBattle   = bBoss ? SW_TRUE : SW_FALSE;
@@ -571,6 +722,8 @@ namespace sw
             {
                 if ( _bBossBattle == SW_TRUE )
                 {
+                    if ( _progress._roster.completeChapter( _storyRules ).has_value() ) // 챕터 규칙이 없거나 다 마친 주인공은 빈 값이다
+                        saveProgress();
                     finishGame( MatchResult::Win );
                     return;
                 }
@@ -689,7 +842,7 @@ namespace sw
         {
             // 규칙 상태는 같은 카탈로그로 새로 만들어 읽고 끝까지 맞을 때만 갈아 끼운다(`StateIO::valueInitialized` 는 기본 생성을 요구해 못 쓴다).
             optional<JRPGRun> made;
-            made.emplace( JRPGParty{ *_pCatalog, *_pItemCatalog, *_bag, _wallet }, JRPGEncounterWalker{ *_pCatalog, _seed }, JRPGBattle{ *_pCatalog, _judge, _battleSettings, _seed } );
+            made.emplace( JRPGParty{ *_pCatalog, *_pItemCatalog, *_bag, _wallet }, JRPGEncounterWalker{ *_pCatalog, _seed }, JRPGBattle{ *_pCatalog, *_pChart, _judge, _battleSettings, _seed } );
             io.value( made->_party );
             io.value( made->_walker );
             if ( bInBattle )

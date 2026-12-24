@@ -69,12 +69,16 @@ namespace sw
             }
 
             /** @brief 툴팁 · 자세히 글입니다: 이름, 설명, 수치(한 줄에 하나). 이름 · 설명은 현지화 키이거나 원문이다. */
-            static string makeDetails( const ItemDef& item, int32 count )
+            static string makeDetails( const ItemDef& item, const InventorySlot& slot )
             {
-                vector<string> listLine{ makeItemLabel( item, count ), item._description };
+                vector<string> listLine{ makeItemLabel( item, slot._count ), item._description };
                 for ( const StatValue& stat : item._stats.getValues() )
                 {
                     listLine.push_back( makeStatLine( stat ) );
+                }
+                for ( const RolledOption& option : slot._listOption )
+                {
+                    listLine.push_back( makeStatLine( StatValue{ option._id, static_cast<float32>( option._value ) } ) );
                 }
                 return LocalizedMessage::join( "\n", listLine );
             }
@@ -92,6 +96,7 @@ namespace sw
         , _menuSlot{ kNoSlot }
         , _gemSlot{ kNoSlot }
         , _formChoice{ 0 }
+        , _lockChoice{ 0 }
         , _shownBagRevision{ 0 }
         , _shownEquipmentRevision{ 0 }
         , _commandCount{}
@@ -187,7 +192,7 @@ namespace sw
             TextWidget*          pText = castTo<TextWidget>( pWidget->getChild( 0 ) );
             if ( pText != nullptr )
                 pText->setText( pDef != nullptr ? InventoryScreenInternal::makeItemLabel( *pDef, item._count ) : string{} );
-            pWidget->setTooltip( pDef != nullptr ? InventoryScreenInternal::makeDetails( *pDef, item._count ) : string{} );
+            pWidget->setTooltip( pDef != nullptr ? InventoryScreenInternal::makeDetails( *pDef, item ) : string{} );
             // 거르기에 맞지 않는 칸은 끈다(빈 칸은 놓을 자리라 켜 둔다). 집은 칸은 선택 표시(중립 단계).
             const bool bFiltered = _filter.empty() == false && pDef != nullptr && pDef->_category != _filter;
             pWidget->setEnabled( bFiltered == false );
@@ -204,7 +209,7 @@ namespace sw
                 TextWidget*               pText  = button.getChildCount() > 0 ? castTo<TextWidget>( button.getChild( 0 ) ) : nullptr;
                 if ( pText != nullptr )
                     pText->setText( SW_LOCALIZED_MESSAGE( "Inventory", "EquipLine" ).addKey( "slot", slot._name.c_str() ).addKey( "item", pDef != nullptr ? InventoryScreenInternal::makeItemLabel( *pDef, 1 ) : string( "-" ) ).str() );
-                button.setTooltip( pDef != nullptr ? InventoryScreenInternal::makeDetails( *pDef, 1 ) : string{} );
+                button.setTooltip( pDef != nullptr ? InventoryScreenInternal::makeDetails( *pDef, slot._item ) : string{} );
             }
         }
         StatBlock stats;
@@ -341,6 +346,7 @@ namespace sw
             return;
         _menuSlot   = bagSlot;
         _formChoice = 0;
+        _lockChoice = 0;
         _gemSlot    = _heldSlot != bagSlot ? _heldSlot : kNoSlot;
         _heldSlot   = kNoSlot;
         pActions->setVisibility( WidgetVisibility::Visible );
@@ -387,6 +393,21 @@ namespace sw
         enable( InventoryScreenCommand::ActNextForm, listForm.size() > 1 );
         enable( InventoryScreenCommand::ActEvolve, listForm.empty() == false );
         enable( InventoryScreenCommand::ActDevolve, bDevolve );
+        const bool bReroll = ItemWorkshop::evaluateReroll( bag, equipment, onBag, _menuSlot, 0 ) == InventoryCommandResult::Ok;
+        enable( InventoryScreenCommand::ActReroll, bReroll );
+        enable( InventoryScreenCommand::ActNextLock, ItemWorkshop::evaluateReroll( bag, equipment, onBag, _menuSlot, 1 ) == InventoryCommandResult::Ok );
+    }
+
+    int32 InventoryScreen::findChosenLock() const
+    {
+        const CharacterEquipmentComponent* const pCharacter = _character.get();
+        if ( pCharacter == nullptr || _menuSlot == kNoSlot )
+            return 0;
+        const InventorySlot& item = pCharacter->requireBag().getSlot( _menuSlot );
+        const ItemDef* const pDef = pCharacter->requireBag().getCatalog().find( item._itemID );
+        if ( pDef == nullptr || pDef->_optionCount <= 0 )
+            return 0;
+        return _lockChoice % ( MathUtil::min( static_cast<int32>( item._listOption.size() ), pDef->_optionCount - 1 ) + 1 );
     }
 
     hashed_string InventoryScreen::findChosenForm() const
@@ -503,6 +524,13 @@ namespace sw
                     setStatus( InventoryScreenInternal::makeItemLabel( *pForm, 1 ) );
                 return true;
             }
+            case InventoryScreenCommand::ActNextLock:
+            {
+                ++_lockChoice;
+                setStatus( SW_LOCALIZED_MESSAGE( "Inventory", "RerollLock" ).addInteger( "count", findChosenLock() ).str() );
+                return true;
+            }
+            case InventoryScreenCommand::ActReroll:
             case InventoryScreenCommand::ActUse:
             case InventoryScreenCommand::ActEquip:
             case InventoryScreenCommand::ActSplit:
@@ -520,6 +548,7 @@ namespace sw
         const int32         slot    = _menuSlot;
         const int32         gemSlot = _gemSlot;
         const hashed_string formID  = findChosenForm();
+        const int32         lock    = findChosenLock();
         closeActions();
         if ( pCharacter == nullptr || slot == kNoSlot )
             return true;
@@ -545,6 +574,13 @@ namespace sw
             action._kind     = InventoryCommandKind::Enhance;
             action._toSlot   = slot;
             action._fromSlot = kNoSlot;
+        }
+        else if ( *parsed == InventoryScreenCommand::ActReroll )
+        {
+            action._kind     = InventoryCommandKind::Reroll;
+            action._toSlot   = slot;
+            action._fromSlot = kNoSlot;
+            action._count    = lock;
         }
         else if ( *parsed == InventoryScreenCommand::ActEvolve || *parsed == InventoryScreenCommand::ActDevolve )
         {

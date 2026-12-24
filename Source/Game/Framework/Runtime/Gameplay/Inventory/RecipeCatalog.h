@@ -134,7 +134,7 @@ namespace sw
     class SW_GAME_API Crafter
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "CRFT", 3 }; ///< 3: 가방 슬롯에 강화 실패 누적. 옛 판은 읽지 않는다
+        static constexpr FormatDesc kStateFormat{ "CRFT", 4 }; ///< 4: 가방 슬롯에 부옵션 · 강화 실패 누적. 옛 판은 읽지 않는다
         /** @brief 한 번에 만드는 횟수의 상한입니다. 횟수는 명령 바이트로 오므로 재료 곱(int64)과 횟수만큼 도는 재료 꺼내기를 묶는다. */
         static constexpr int32 kMaxBatch = 9999;
 

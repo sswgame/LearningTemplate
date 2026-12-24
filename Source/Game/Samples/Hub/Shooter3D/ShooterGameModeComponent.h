@@ -207,6 +207,9 @@ namespace sw
         /** @brief 탄도선 하나(@p from 에서 @p to 까지, 굵기 @p width 의 길쭉한 상자)를 풀에서 꺼내 보입니다(게임 스레드). 에디터 없이도 보입니다. 색은 `spawnEffect` 처럼 선형 HDR 이다. */
         void spawnTracer( const float3& from, const float3& to, float32 width, const float4& linearColor, Duration lifetimeSeconds );
 
+        /** @brief 씬의 상자(`ShooterBlockerComponent`)를 다시 모읍니다. 플레이 시작과, 상자를 옮긴 쪽(병동의 문 · 이면 세계 벽)이 게임 스레드에서 부릅니다. */
+        void collectBoxes();
+
         // ---- 다른 컴포넌트가 읽는 것(PrePhysics 뒤의 그룹) ----
         const vector<ShooterArenaBox>& getBoxes() const { return _listBox; }
         /** @brief 이번 프레임의 움직이는 바닥입니다(네트가 움직이지 않는 몸 — 적 · 혼자 하는 플레이어). */
@@ -310,7 +313,6 @@ namespace sw
             float3           _halfSize{};
         };
 
-        void collectBoxes();
         /** @brief 씬의 움직이는 바닥(`InterpToMovementComponent` 를 가진 상자 강체)을 이름 차례로 모읍니다 — 차례가 곧 복제하는 바닥 번호라 서버 · 클라이언트가 같아야 한다. */
         void collectFloors();
         /** @brief 이번 프레임의 바닥 걸음을 냅니다(`getFloorSteps`). */

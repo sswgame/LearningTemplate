@@ -35,6 +35,7 @@
 		<entry source="Hood" text="フード" />
 		<entry source="Hood up" text="フード着用" />
 		<entry source="Keep" text="やめる" />
+		<entry source="Keep the first {count} lines" text="最初の{count}行を固定" />
 		<entry source="Leg length" text="脚の長さ" />
 		<entry source="Load Failed" text="ロード失敗" />
 		<entry source="Loading Failed" text="読み込み失敗" />
