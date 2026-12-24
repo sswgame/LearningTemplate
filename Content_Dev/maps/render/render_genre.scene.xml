@@ -7,6 +7,8 @@
 			<SceneDataLayerDef _name="TeamRed" _bInitiallyActive="false" />
 			<SceneDataLayerDef _name="TeamBlue" _bInitiallyActive="false" />
 			<SceneDataLayerDef _name="TeamWhole" _bInitiallyActive="false" />
+			<SceneDataLayerDef _name="Hair" _bInitiallyActive="false" />
+			<SceneDataLayerDef _name="HairWind" _bInitiallyActive="false" />
 		</_listDataLayer>
 	</SceneSettings>
 	<entities>
@@ -49,6 +51,23 @@
 			<GameObject _schemaVersion="0" _name="MinerWhole" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="-2,0,-1.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="guid:f4885382ce9e08ebbe6b436e4bfaaa7b" _materialPath="guid:451a801f409433dfa0b65a487c7e929c" _boundsRadius="3" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 긴 머리 카드(바인드 포즈)를 화면 가운데로 내려 둔다 — HairWind 를 켜면 가닥 끝이 바람에 밀린다. -->
+		<entity id="7" name="HairCards" layers="Hair">
+			<GameObject _schemaVersion="0" _name="HairCards" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-1.8,0" _localRotation="0,0,0" _localScale="1.5,1.5,1.5" _attachOwner="None" _attachComponent="None" _meshID="guid:42e9e184fc86eeac849da37e4a7a14ef" _materialPath="guid:0ce7ebadacf3e963f227506afd1fa9cd" _boundsRadius="3" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="8" name="Wind" layers="HairWind">
+			<GameObject _schemaVersion="0" _name="Wind" _bActive="true">
+				<_listComponent>
+					<WindComponent _localID="486898894148715097" _direction="0">
+						<_settings _strength="1.5" _gustStrength="0" _gustFrequency="0.25" _swayFrequency="1.2" _speed="10" />
+					</WindComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>

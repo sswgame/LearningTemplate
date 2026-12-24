@@ -223,6 +223,7 @@ namespace sw
         MaterialGlobalWeather, ///< 전역 머티리얼 값(`MaterialGlobals`)
         MaterialGlobalRain,
         MaterialGlobalEnvironment,
+        MaterialGlobalWind,
         PreviousEnvironmentTime, ///< 지난번 그린 프레임의 환경 시간(`MaterialGlobals::selectPreviousEnvironmentTime`). 정점 변형의 화면 속도가 지난 위치를 다시 푼다
         RainOcclusionViewProj,   ///< 비 가림 맵의 뷰-투영과 (깊이 바이어스 NDC, 노멀 오프셋 m, 1 / 한 변, 켬)(`FrameRainOcclusion`)
         RainOcclusionParams,
@@ -881,6 +882,7 @@ namespace sw
             {       EngineConstant::MaterialGlobalWeather,     { "g_MaterialGlobalWeather", EngineConstantBuffer::Frame }},
             {          EngineConstant::MaterialGlobalRain,        { "g_MaterialGlobalRain", EngineConstantBuffer::Frame }},
             {   EngineConstant::MaterialGlobalEnvironment, { "g_MaterialGlobalEnvironment", EngineConstantBuffer::Frame }},
+            {          EngineConstant::MaterialGlobalWind,        { "g_MaterialGlobalWind", EngineConstantBuffer::Frame }},
             {     EngineConstant::PreviousEnvironmentTime,       { "g_PrevEnvironmentTime", EngineConstantBuffer::Frame }},
             {       EngineConstant::RainOcclusionViewProj,     { "g_RainOcclusionViewProj", EngineConstantBuffer::Frame }},
             {         EngineConstant::RainOcclusionParams,       { "g_RainOcclusionParams", EngineConstantBuffer::Frame }},

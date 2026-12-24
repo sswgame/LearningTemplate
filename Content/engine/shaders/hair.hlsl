@@ -53,6 +53,23 @@ SW_MATERIAL_END
 #include "hair_shading.hlsli"
 #include "material/material_shader.hlsli"
 
+#if defined( MATERIAL_VERTEX_DEFORM )
+/**
+ * @brief 씬 바람(`g_MaterialGlobalWind` — WindComponent)에 머리카락 끝이 흔들리는 월드 오프셋입니다. 천 · 식생 · 파티클과 같은 바람을 읽는다.
+ * @details 머티리얼은 정점에서 읽지 않는다(GL 이 구조버퍼를 두 단계가 읽으면 링크를 거절한다). 그래서 뿌리 → 끝을 V 로 본다(hair.material 의 `_strandAxis` 1 · 뿌리 0 · 끝 1).
+ *          shortcut: 다른 축의 카드는 뿌리도 흔들린다 — 그런 에셋이 생기면 가닥 값을 사용자 보간 칸으로 옮긴다.
+ */
+float3 computeWorldPositionOffset( VertexContext context )
+{
+    const float2 direction = g_MaterialGlobalWind.xy;
+    const float  weight    = saturate( context._input._uv.y ) * saturate( context._input._uv.y );
+    const float  phase     = dot( context._worldPosition.xz, direction ) * 3.0f + context._instance._world[3].x;
+    const float  sway      = sin( context._environmentTime * 2.0f * kTwoPi + phase ) * 0.5f + 0.5f;
+    const float  push      = ( g_MaterialGlobalWind.w * 0.1f * sway + min( g_MaterialGlobalWind.z, 10.0f ) * 0.004f ) * weight;
+    return float3( direction.x, 0.0f, direction.y ) * push;
+}
+#endif
+
 /** @brief 가닥 좌표 s(뿌리 0 → 끝 1)입니다. */
 float computeStrandCoordinate( MaterialData material, float2 uv )
 {
