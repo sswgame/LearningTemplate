@@ -65,13 +65,17 @@ namespace sw
 
     bool Equipment::isExcludedByWorn( const hashed_string& itemID, const vector<EquipmentSlot>& listSlot, int32 selfSlotIndex ) const
     {
-        if ( _pSetLookup == nullptr )
-            return false;
+        const ItemDef* pDef = _pCatalog->find( itemID );
         for ( size_t index = 0; index < listSlot.size(); ++index )
         {
-            const InventorySlot& other      = listSlot[index]._item;
-            const bool           bOtherWorn = static_cast<int32>( index ) != selfSlotIndex && other.isEmpty() == false;
-            if ( bOtherWorn && _pSetLookup->isExclusive( itemID, other._itemID ) )
+            const InventorySlot& other = listSlot[index]._item;
+            if ( static_cast<int32>( index ) == selfSlotIndex || other.isEmpty() )
+                continue;
+            if ( _pSetLookup != nullptr && _pSetLookup->isExclusive( itemID, other._itemID ) )
+                return true;
+            const ItemDef* pOtherDef = _pCatalog->find( other._itemID );
+            const bool     bGrouped  = pDef != nullptr && pOtherDef != nullptr && pDef->_uniqueEquipGroup.empty() == false;
+            if ( bGrouped && pDef->_uniqueEquipGroup == pOtherDef->_uniqueEquipGroup )
                 return true;
         }
         return false;

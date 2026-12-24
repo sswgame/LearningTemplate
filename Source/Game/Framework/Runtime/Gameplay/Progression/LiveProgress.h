@@ -99,6 +99,14 @@ namespace sw
         int32 _idlePerHour{ 0 }; ///< 방치 보상의 시간당 양
         PROPERTY( Min = 0 )
         int32 _idleCapHours{ 24 };
+        PROPERTY( Min = 0, Tooltip = "Days in a season; 0 means no season track" )
+        int32 _seasonDays{ 0 };
+        PROPERTY( Min = 0, Tooltip = "Day number (see computeDay) of the first season" )
+        int64 _seasonFirstDay{ 0 };
+        PROPERTY( Min = 1 )
+        int32 _seasonPointsPerRank{ 100 };
+        PROPERTY( Tooltip = "Reward of each season rank in order; the list length is the last rank" )
+        vector<hashed_string> _listSeasonReward{};
 
         const AllowanceDef* findAllowance( const hashed_string& id ) const;
         const MissionDef*   findMission( const hashed_string& id ) const;
@@ -137,6 +145,15 @@ namespace sw
         /** @brief 지난 수령 뒤 쌓인 방치 보상을 받습니다(상한까지). 처음 부르면 시각만 적고 0 입니다. */
         int32 claimIdle( const LiveProgressRules& rules, int64 unixSeconds );
 
+        /** @brief 지금 시즌에 점수를 더합니다. 시즌이 없는 때(`advanceDay` 전, 첫 시즌 전)면 아무것도 하지 않습니다. */
+        void addSeasonPoints( const LiveProgressRules& rules, int32 amount );
+        /** @brief 지금 시즌 등급입니다(0 = 아직 없음, 마지막 보상 줄에서 멈춘다). */
+        int32 getSeasonRank( const LiveProgressRules& rules ) const;
+        /** @brief 시즌 번호(0 부터)입니다. 시즌이 없으면 `kNever` 입니다. */
+        int64 getSeason() const { return _season; }
+        /** @brief 올랐는데 받지 않은 가장 낮은 등급의 보상을 받습니다. */
+        [[nodiscard]] optional<hashed_string> tryClaimSeasonReward( const LiveProgressRules& rules );
+
         bool  hasTitle( const hashed_string& title ) const;
         int32 getTitleCount() const { return static_cast<int32>( _listTitle.size() ); }
         int32 getAttendanceDays() const { return _attendanceDays; }
@@ -158,5 +175,11 @@ namespace sw
         int64 _idleClaimedAt{ kNever };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _attendanceDays{ 0 };
+        PROPERTY( RuntimeState )
+        int64 _season{ kNever };
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _seasonPoints{ 0 };
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _seasonClaimedRank{ 0 };
     };
 } // namespace sw
