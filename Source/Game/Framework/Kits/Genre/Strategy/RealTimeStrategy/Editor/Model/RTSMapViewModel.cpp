@@ -38,10 +38,7 @@ namespace sw::editor
             /** @brief 왼쪽 아래 칸 @p cell, 한 변 @p size 인 사각형이 배치 @p placement 와 겹치면 true 입니다. */
             static bool overlaps( const RTSCatalog& catalog, const SkirmishUnitPlacement& placement, const int2& cell, int32 size )
             {
-                const int32 other    = computeFootprint( catalog.find( placement._unitID ) );
-                const bool  bAcrossX = cell._x < placement._cell._x + other && placement._cell._x < cell._x + size;
-                const bool  bAcrossY = cell._y < placement._cell._y + other && placement._cell._y < cell._y + size;
-                return bAcrossX && bAcrossY;
+                return RTSSimulation::overlapsFootprint( cell, size, placement._cell, computeFootprint( catalog.find( placement._unitID ) ) );
             }
 
             static bool isMarked( const TileMapXMLData& tileMap, const optional<uint32>& layer, int32 x, int32 y )
@@ -54,15 +51,10 @@ namespace sw::editor
             static bool hasWaterAround( const TileMapXMLData& tileMap, const int2& cell, int32 size )
             {
                 const optional<uint32> water = tileMap.findDataLayer( SkirmishMap::kWaterLayer );
-                for ( int32 y = cell._y - 1; y <= cell._y + size; ++y )
+                return RTSSimulation::hasCellAround( cell, size, [&]( int32 x, int32 y )
                 {
-                    for ( int32 x = cell._x - 1; x <= cell._x + size; ++x )
-                    {
-                        if ( isMarked( tileMap, water, x, y ) )
-                            return true;
-                    }
-                }
-                return false;
+                    return isMarked( tileMap, water, x, y );
+                } );
             }
 
             /** @brief @p cell 에 놓인, 추출기가 올라갈 수 있는 크기 @p size 의 자원 배치입니다. 없으면 nullptr 입니다. */
