@@ -88,12 +88,7 @@ namespace sw
                     return false;
                 if ( pDef->_kind == RunUpgradeKind::Condition )
                     return _conditions.take( catalog, id );
-                // 영구 강화는 금화를 낸다.
-                const bool bAffordable = _gold >= pDef->_price;
-                if ( bAffordable == false || _permanent.take( catalog, id ) == false )
-                    return false;
-                _gold -= pDef->_price;
-                return true;
+                return _permanent.buy( catalog, id, _gold ); // 영구 강화는 금화를 낸다
             }
             case SurvivorsPhase::LevelUp:
             {

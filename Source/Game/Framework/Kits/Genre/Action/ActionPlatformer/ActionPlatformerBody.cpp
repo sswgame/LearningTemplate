@@ -171,12 +171,12 @@ namespace sw
 
     float2 ActionPlatformerBody::getPosition() const
     {
-        return _mode == ActionMoveMode::Grapple || _mode == ActionMoveMode::Drill ? _position : _motor.getPosition();
+        return _mode == ActionMoveMode::Normal || _mode == ActionMoveMode::Glide ? _motor.getPosition() : _position;
     }
 
     float2 ActionPlatformerBody::getVelocity() const
     {
-        return _mode == ActionMoveMode::Grapple || _mode == ActionMoveMode::Drill ? _velocity : _motor.getVelocity();
+        return _mode == ActionMoveMode::Normal || _mode == ActionMoveMode::Glide ? _motor.getVelocity() : _velocity;
     }
 
     void ActionPlatformerBody::update( const PlatformTileMap& map, const ActionTerrainGrid& terrain, const ActionBodyInput& input, GameSeconds frameTime )
@@ -196,8 +196,11 @@ namespace sw
             return;
         }
 
+        if ( _mode == ActionMoveMode::WallRun && updateWallRun( map, input, frameTime ) )
+            return;
+
         // 일반 모드와 활공 모드는 갈고리, 드릴, 활공 순서로 확인한다.
-        if ( input._bGrapplePressed == SW_TRUE && tryAttachGrapple( terrain ) )
+        if ( input._bGrapplePressed == SW_TRUE && tryAttachGrapple( map, terrain, input._motor._move._x ) )
         {
             updateGrapple( map, input, deltaTime );
             return;
@@ -212,7 +215,58 @@ namespace sw
             setGlide( bWantGlide );
         _motor.update( map, input._motor, frameTime );
         if ( _motor.isGrounded() )
+        {
             leaveGlide();
+            _bWallRunSpent = SW_FALSE;
+            return;
+        }
+        tryStartWallRun( map, input );
+    }
+
+    void ActionPlatformerBody::tryStartWallRun( const PlatformTileMap& map, const ActionBodyInput& input )
+    {
+        const float32 push      = input._motor._move._x;
+        const bool    bWants    = _mode == ActionMoveMode::Normal && _settings._wallRunSpeed > 0.0f && _bWallRunSpent == SW_FALSE;
+        const bool    bHolding  = input._motor._bJumpHeld == SW_TRUE && input._motor._bJumpPressed == SW_FALSE;
+        const bool    bMoveHeld = MathUtil::abs( push ) > _motorSettings._moveDeadzone;
+        const bool    bAtApex   = _motor.getVelocity()._y <= _settings._wallRunSpeed; // 점프의 오름이 다했다
+        if ( bWants == false || bHolding == false )
+            return;
+        if ( bMoveHeld == false || bAtApex == false )
+            return;
+        const float2 probe = _motor.getPosition() + float2{ push > 0.0f ? ActionPlatformerBodyInternal::kProbeExtra : -ActionPlatformerBodyInternal::kProbeExtra, 0.0f };
+        if ( ActionPlatformerBodyInternal::isBoxBlocked( map, probe, _motorSettings._halfExtents ) == false )
+            return;
+        _position      = _motor.getPosition();
+        _velocity      = float2{ 0.0f, _settings._wallRunSpeed };
+        _bWallRunSpent = SW_TRUE;
+        _wallRunTimer.start( _settings._wallRunTime );
+        _mode = ActionMoveMode::WallRun;
+        _events |= ActionBodyEvent::kWallRunStarted;
+    }
+
+    bool ActionPlatformerBody::updateWallRun( const PlatformTileMap& map, const ActionBodyInput& input, GameSeconds frameTime )
+    {
+        const float32 push  = input._motor._move._x;
+        const float32 side  = push > 0.0f ? 1.0f : -1.0f;
+        const bool    bHeld = input._motor._bJumpHeld == SW_TRUE && MathUtil::abs( push ) > _motorSettings._moveDeadzone;
+        if ( bHeld == false || input._motor._bJumpPressed == SW_TRUE )
+        {
+            returnToMotor( float2{ 0.0f, 0.0f } );
+            return false;
+        }
+        _wallRunTimer.update( frameTime );
+        const float2 next = _position + _velocity * frameTime.count();
+        if ( _wallRunTimer.isActive() == false || ActionPlatformerBodyInternal::isBoxBlocked( map, next, _motorSettings._halfExtents ) )
+        {
+            returnToMotor( float2{ 0.0f, 0.0f } );
+            return true;
+        }
+        _position = next;
+        // 벽 끝을 넘었으면 벽 위로 올라서게 벽 쪽으로 밀어 준다.
+        if ( ActionPlatformerBodyInternal::isBoxBlocked( map, next + float2{ side * ActionPlatformerBodyInternal::kProbeExtra, 0.0f }, _motorSettings._halfExtents ) == false )
+            returnToMotor( float2{ side * _motorSettings._runSpeed * 0.5f, _settings._wallRunSpeed } );
+        return true;
     }
 
     PlatformerSettings ActionPlatformerBody::makeMotorSettings( bool bGlide ) const
@@ -246,14 +300,41 @@ namespace sw
         _motor.setVelocity( velocity );
     }
 
-    bool ActionPlatformerBody::tryAttachGrapple( const ActionTerrainGrid& terrain )
+    optional<float2> ActionPlatformerBody::findSurfaceAnchor( const PlatformTileMap& map, const float2& position, float32 aimX ) const
+    {
+        const float32 side      = aimX > 0.0f ? 1.0f : ( aimX < 0.0f ? -1.0f : 0.0f );
+        const float2  direction = float2{ side, 1.0f }.normalize();
+        const float32 stride    = map.getTileSize() * kSurfaceProbeTile;
+        float2        previous  = position;
+        for ( float32 distance = stride; distance <= _settings._grappleRange; distance += stride )
+        {
+            const float2 point   = position + direction * distance;
+            const int32  x       = map.computeTileX( point._x );
+            const int32  y       = map.computeTileY( point._y );
+            const bool   bInside = 0 <= x && x < map.getWidth() && 0 <= y && y < map.getHeight();
+            if ( bInside && map.getTile( x, y ) == PlatformTile::Solid )
+            {
+                const bool bFarEnough = float2::getDistance( position, previous ) >= _settings._grappleMinLength;
+                return bFarEnough ? optional<float2>{ previous } : nullopt;
+            }
+            previous = point;
+        }
+        return nullopt;
+    }
+
+    bool ActionPlatformerBody::tryAttachGrapple( const PlatformTileMap& map, const ActionTerrainGrid& terrain, float32 aimX )
     {
         const float2          position = _motor.getPosition();
         const optional<int32> index    = terrain.findGrapplePoint( position, _settings._grappleMinLength, _settings._grappleRange );
-        if ( index.has_value() == false )
+        optional<float2>      anchor;
+        if ( index.has_value() )
+            anchor = terrain.getGrapplePoints()[static_cast<size_t>( *index )];
+        else if ( _settings._bGrappleAnySurface )
+            anchor = findSurfaceAnchor( map, position, aimX );
+        if ( anchor.has_value() == false )
             return false;
         leaveGlide();
-        _anchor     = terrain.getGrapplePoints()[static_cast<size_t>( *index )];
+        _anchor     = *anchor;
         _ropeLength = float2::getDistance( position, _anchor );
         _position   = position;
         _velocity   = _motor.getVelocity();
@@ -290,6 +371,9 @@ namespace sw
             _events |= ActionBodyEvent::kGrappleReleased;
             return;
         }
+        // 점프를 누르고 있으면 줄을 감는다 — 아래의 줄 길이 제약이 몸을 지점 쪽으로 당긴다(당겨 붙기).
+        if ( input._motor._bJumpHeld == SW_TRUE )
+            _ropeLength = MathUtil::max( _settings._grappleMinLength, _ropeLength - _settings._grappleReelSpeed * deltaTime );
         float2 velocity = _velocity;
         velocity._y -= _motor.getGravity() * deltaTime;
         const float2  rope   = _position - _anchor;

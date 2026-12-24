@@ -1,0 +1,22 @@
+<UIDocument _schemaVersion="0">
+	<UIScreenDef _layer="HUD" _bTakesFocus="false" _bShowCursor="false" />
+	<SafeZonePanel _visibility="SelfHitTestInvisible">
+		<CanvasPanel _visibility="SelfHitTestInvisible">
+			<TextWidget _name="Status" _text="{bind:_status}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,40" _offsetMax="908,76" />
+			</TextWidget>
+			<TextWidget _name="Choice1" _text="{bind:_choice1}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,80" _offsetMax="608,116" />
+			</TextWidget>
+			<TextWidget _name="Choice2" _text="{bind:_choice2}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,120" _offsetMax="608,156" />
+			</TextWidget>
+			<TextWidget _name="Choice3" _text="{bind:_choice3}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,160" _offsetMax="608,196" />
+			</TextWidget>
+			<TextWidget _name="CutsceneText" _text="{bind:_cutsceneText}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0.5,1" _anchorMax="0.5,1" _offsetMin="-360,-120" _offsetMax="360,-84" />
+			</TextWidget>
+		</CanvasPanel>
+	</SafeZonePanel>
+</UIDocument>

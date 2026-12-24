@@ -1,0 +1,126 @@
+/**
+ * @file ActionRogueRun.h
+ * @brief 방 갈림길을 도는 판(`<Rogue>`)의 진행입니다. 갈림길(`RunMap`), 대가가 붙는 축복 · 영구 강화(`RunBuild`), 판마다 뽑는 콤보 · 주문, 금화 · 체력 · 마나를 듭니다.
+ * @details 흐름은 준비(영구 강화를 사거나 시작) → 갈림길 → 방 → 축복 → 갈림길 … → 마지막 방(보스)을 지나면 클리어입니다. 쓰러지면 준비로 돌아가고 금화와 영구 강화만 남습니다.
+ *          씬을 모르는 규칙이라 단위 테스트가 그대로 돌립니다. 방의 지형 · 적을 여는 일은 디렉터가 합니다.
+ */
+#pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
+#include "Core/Container/vector.h"
+#include "Core/Math/DeterministicRandom32.h"
+#include "Core/Math/Math.h"
+#include "Core/String/Name/hashed_string.h"
+
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+
+#include "Game/Framework/Runtime/Gameplay/Progression/RunMap.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/RunUpgradeCatalog.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    struct ActionRogueDef;
+    struct ActionSpellDef;
+
+    /** @brief 갈림길 판의 단계입니다. */
+    ENUM()
+    enum class ActionRoguePhase : uint8
+    {
+        Prepare = 0, ///< 0 번은 시작, 그 뒤는 영구 강화
+        Path,        ///< 다음 방을 고른다
+        Room,        ///< 싸우는 중
+        Boon,        ///< 축복 하나를 고른다
+        Won          ///< 마지막 방을 지났다
+    };
+
+    /** @brief 갈림길 판 하나의 상태와 규칙입니다. 카탈로그는 소유하지 않고 부르는 쪽이 넘깁니다. */
+    REFLECT()
+    class SW_KIT_API ActionRogueRun
+    {
+    public:
+        REFLECT_BODY();
+
+        static constexpr int32 kStartSlot = 0; ///< 준비 단계의 시작 칸
+
+        /** @brief 갈림길, 축복 · 영구 강화, 난수, 선택지, 조합, 금화 · 체력 · 마나 · 단계를 싣습니다. */
+        SW_DECLARE_STATE_IO();
+
+        /** @brief 준비 단계로 엽니다. 금화와 영구 강화는 비어 있습니다. */
+        void initialize( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, uint32 seed );
+        /** @brief 지금 단계의 @p slot 번째 선택지를 고릅니다. 없는 칸이거나 고를 수 없으면 false 이고 바뀌지 않습니다. */
+        [[nodiscard]] bool choose( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, int32 slot );
+        /** @brief 방의 적을 다 쓰러뜨렸습니다. 금화를 받고 저주를 한 방 줄이고, 마지막 방이면 `Won`, 아니면 축복을 고릅니다. */
+        void clearRoom( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades );
+        /** @brief 쓰러졌습니다. 이번 판의 축복을 버리고 준비 단계로 돌아갑니다. */
+        void fail( const RunUpgradeCatalog& upgrades );
+
+        /** @brief 맞았습니다(받는 피해에 `taken` 을 더한다). */
+        void hurt( const RunUpgradeCatalog& upgrades, int32 damage );
+        /** @brief 마나 @p cost 를 냅니다. 모자라면 false 이고 그대로입니다. */
+        [[nodiscard]] bool spendMana( int32 cost );
+        /** @brief 적 하나를 쓰러뜨려 마나를 되찾습니다. */
+        void gainMana( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades );
+
+        /** @brief 고른 축복 · 영구 강화의 능력치 @p stat 합(정수부)입니다. */
+        int32 getBonus( const RunUpgradeCatalog& upgrades, const hashed_string& stat ) const;
+        int32 getMaxHealth( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades ) const;
+        int32 getMaxMana( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades ) const;
+
+        /** @brief 지금 단계의 선택지를 화면 글로 적습니다(칸 순서). */
+        void describeChoices( const RunUpgradeCatalog& upgrades, vector<string>& outListText ) const;
+        /** @brief 지금 방의 종류입니다. 갈림길에서 아직 고르지 않았으면 빈 이름입니다. */
+        hashed_string getRoomKind() const;
+        /** @brief 같은 종류의 방 가운데 고르는 번호(층 + 열)입니다. */
+        int32 getRoomVariant() const;
+        /** @brief 갈림길에서 고른 방에 서 있으면 true 입니다(준비 단계와 첫 갈림길은 false). */
+        bool isInDungeon() const { return _phase != ActionRoguePhase::Prepare && getRoomKind().empty() == false; }
+
+        /** @brief 주문이 맞히는 적의 번호(@p listPosition 의 자리)를 담습니다. `Bolt` 는 @p facing 쪽 같은 높이의 가장 가까운 하나, `Nova` 는 범위 안 모두입니다. */
+        static void findSpellTargets( const ActionSpellDef& spell, const float2& origin, int32 facing, float32 height, const vector<float2>& listPosition, vector<int32>& outListIndex );
+
+        ActionRoguePhase     getPhase() const { return _phase; }
+        const RunMap&        getMap() const { return _map; }
+        const RunBuild&      getBuild() const { return _build; }
+        const RunBuild&      getPermanent() const { return _permanent; }
+        const hashed_string& getComboID() const { return _comboID; }
+        const hashed_string& getSpellID() const { return _spellID; }
+        int32                getGold() const { return _gold; }
+        int32                getHealth() const { return _health; }
+        int32                getMana() const { return _mana; }
+        int32                getRunCount() const { return _runCount; }
+
+    private:
+        void startRun( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades );
+        void openPrepare( const RunUpgradeCatalog& upgrades );
+        void openPath();
+
+    private:
+        PROPERTY( RuntimeState )
+        RunMap _map{};
+        PROPERTY( RuntimeState )
+        RunBuild _build{}; ///< 이번 판의 축복
+        PROPERTY( RuntimeState )
+        RunBuild _permanent{}; ///< 판을 넘는 영구 강화
+        PROPERTY( RuntimeState )
+        DeterministicRandom32 _random{};
+        PROPERTY( RuntimeState )
+        vector<hashed_string> _listChoice{}; ///< 준비 · 축복은 선택지 id, 갈림길은 노드 종류
+        PROPERTY( RuntimeState )
+        hashed_string _comboID{};
+        PROPERTY( RuntimeState )
+        hashed_string _spellID{};
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _gold{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _health{ 0 };
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _mana{ 0 };
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _runCount{ 0 };
+        PROPERTY( RuntimeState )
+        ActionRoguePhase _phase{ ActionRoguePhase::Prepare };
+    };
+} // namespace sw
