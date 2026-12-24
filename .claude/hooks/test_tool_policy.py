@@ -468,6 +468,23 @@ class ToolPolicyTest(unittest.TestCase):
         self.post("Skill", {"skill": "ponytail"})
         self.assertIn("doc-cppstyle-before-cpp", self.pre("Edit", {"file_path": "D:/P/Source/Core/A.h"})["hookSpecificOutput"]["permissionDecisionReason"])
 
+    def test_new_cpp_type_declaration_needs_naming_document(self):
+        """새 class · struct · enum · using 을 들이는 C++ 편집만 NamingCpp 를 요구한다. 앞 선언 · 있던 형식의 몸통 고침은 아니다."""
+        self.post("Skill", {"skill": "ponytail"})
+        self.read_docs("CppStyle", "FolderLayout")
+        path = "D:/P/Source/Core/A.h"
+        declaring = ("class SW_API LoadHandle\n{", "    struct Entry : Base\n", "enum class Mode : uint8\n{", "using DrawFunction = void (*)();",
+                     "template <typename T> class Pool final\n", "namespace { struct Local { int _a; }; }",
+                     "template <typename T> using Handle = Slot<T>;")
+        for text in declaring:
+            self.assertIn("doc-naming-before-new-type", self.find_refusal("Edit", {"file_path": path, "old_string": "x", "new_string": text}), text)
+        self.assertIn("doc-naming-before-new-type", self.find_refusal("Write", {"file_path": path, "content": "struct Fresh\n{\n};\n"}))
+        for old, new in (("x", "class IRHIDevice;\nstruct tm value{};\nfriend class Other;\nusing namespace sw;\nusing Base::draw;"),
+                         ("class Kept\n{\n int _a;", "class Kept\n{\n int _b;"), ("int a;", "int b;")):
+            self.assertIsNone(self.pre("Edit", {"file_path": path, "old_string": old, "new_string": new}), new)
+        self.read_docs("NamingCpp")
+        self.assertIsNone(self.pre("Edit", {"file_path": path, "old_string": "x", "new_string": declaring[0]}))
+
     def test_debugger_escape_is_refused(self):
         """MCP 디버거(mcp-windbg)의 명령은 셸 훅을 비켜 간다. 외부 실행 · 붙기 · 확장 · 스크립트 읽기 · 파일 쓰기는 대소문자 · `;` 뒤 이어 쓰기까지 거절한다."""
         for tool in ("mcp__mcp-windbg__run_cdb_command", "mcp__mcp-windbg__run_kd_command"):

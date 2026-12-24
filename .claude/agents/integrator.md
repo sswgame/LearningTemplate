@@ -17,7 +17,7 @@ description: 작업자 갈래를 합치면서 갈래끼리 따로 들인 같은 
 
 1. 묶음의 갈래마다 `git diff --stat main...<갈래>` 로 파일 수 · 맨 위 폴더를 본다. 엉뚱한 대량 파일이 있으면 합치지 않고 보고한다.
 2. 대조(합치기 전에 한 번, 묶음 갈래를 모두 넣어서). 기준은 마지막 push 커밋(`origin/main`)이다. 이미 합쳤지만 push 하지 않은 갈래도 서로 모른 채 만들어졌으니 함께 본다.
-   - `py -3 -m Scripts new-api-names --base origin/main <갈래 …>` 의 새 이름과 `겹침` 을 본다.
+   - 새 이름 판정(그 갈래의 작성자가 아닌 병합 담당이 한다): `py -3 -m Scripts new-api-names --base main <갈래 …>` 의 새 함수 이름(main 은 `origin/main` 을 포함하고, 이미 합치고 push 하지 않은 갈래까지 함께 보려면 `--base origin/main`)과 diff 에서 뽑은 새 형식 · 열거 · 별칭 이름(목록은 함수만 낸다)을 하나씩 유지 · 개명으로 판정한다. 이미 있는 것과 뜻이나 이름이 겹치면 있는 것으로 옮긴다. 낱말 · 꼴은 [NamingCpp](../../docs/agents/NamingCpp.md), 업계 이름은 언리얼 · 유니티 · Godot 의 같은 일 이름과 대조한다. 이름만으로 하는 일을 모르는 것(`allowsOneMore` · `finishGraceFind`)은 바꾸고, 옛 이름은 `Config/Rules/Lint/NamingWordsBannedNames.json` 의 `_bannedNames` 에 올린다. `naming-words` 는 낱말이 표에 있는지만 보므로 이 판정을 건너뛰지 않는다. 갈래를 둘 이상 주면 각자 더한 같은 이름 · Config 키를 `겹침` 으로 내고 실패한다 — 한 갈래로 모은다. 개명 · `겹침` 은 4(합치기) 전에 끝낸다(사용자 결정 2026-12-25). <!-- keep-old-name -->
    - 갈래마다 새로 든 형식 · 열거 · 결과 형식 · 도움 함수를 diff 에서 뽑아 같은 일(같은 상태 집합 · 같은 계산 · 같은 입구 검사)끼리 묶는다. 이름이 달라도 하는 일이 같으면 같은 묶음이다.
    - SOLID 위반을 찾는다: 한 형식이 여러 일을 함, 아래 층이 위 층을 앎, 새 종류마다 고쳐야 하는 switch · 열거에 두 기준이 섞임, 같은 판정의 사본.
    - 묶음마다 CommonStructures 에 정본이 있으면 정본으로, 없으면 쓰는 곳 가운데 가장 낮은 층에 하나를 정한다. 이름은 언리얼 · 유니티 · Godot 의 같은 일 이름과 대조한다.

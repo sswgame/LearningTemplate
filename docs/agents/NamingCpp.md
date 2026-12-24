@@ -207,7 +207,12 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | `Window` 는 OS · UI 창만, 시간 구간은 `Interval` · `Span`. 예외는 업계가 window 라 부르는 판정 구간(`TimingWindow` · `MotionWarpWindow` · `MoveCancelWindow` · `RhythmJudgeWindow` · 알림 `HitWindow`)이다. 순번 · 흐름 제어 창(재전송 방지 · 송신 · 샘플 버퍼), 서버 사이 요청 한도의 셈(`SharedWindowCounter`), 게임 속 창문은 시간 구간이 아니라 `Window` 그대로다. `Stage` 는 셰이더 · 틱 단계만, 판 단계는 `Phase` |
 | 동사 · 명사 한 벌: `require`(멈춤) · `validate`(오류 반환) · `check`(CMake 탐지만), `Schema`(배치 표) · `Codec`(부호화가 있을 때만), `Simulation`(한 판 규칙 — World 는 공간만), `GUID` 하나(글 표기는 소문자 16진 32 자). 금지어와 고른 낱말은 `_bannedTerms` |
 | 에디터 뿌리 이름에 Engine 낱말을 쓰지 않고, `EditorContext` 는 이름 전에 구조부터 본다 |
-| 모든 낱말을 업계 용어와 대조한다(형식 이름은 기전을 말하고 장르 어휘를 쓰지 않는다). 개명이 있는 묶음마다 `new-api-names` 를 돌린다 |
+| 모든 낱말을 업계 용어와 대조한다(형식 이름은 기전을 말하고 장르 어휘를 쓰지 않는다). 갈래마다 합치기 전에 `new-api-names` 로 새 이름을 판정한다(에이전트 `integrator`) |
+| `Lease` 는 만료가 있는 임대(분산 잠금 · 서버 예약)만. 만료 없이 쥐는 것은 `…Handle` · `…Token` · `…Subscription` · `Scoped…` |
+| `Ledger` 는 온라인 재화 원장만(복식 부기의 업계 용어). `Footprint` 는 차지하는 영역 · 샘플 범위만이고 경로 키는 `…Key` · `…Stem` |
+| 함수 형식 별칭의 꼬리는 `…Function` 하나(`Fn` · `Func` 금지), 델리게이트는 `…Delegate` (std::function) |
+| `Source/Game` 의 형식은 `…Stage` 로 끝나지 않는다(판 단계 `…Phase`, 차례 한 칸 `…Step`). 줄임 `Sim` 은 쓰지 않고 `Simulation` 으로 쓴다 |
+| 없으면 만드는 조회는 `getOrCreate` · `acquire` 다. `find…OrCreate` · `OrMake` · `OrInsert` · `OrLoad` 는 쓰지 않는다 |
 | 둔 것: `Editor*` · `Automation*` 접두어, App 폴더, `*Info` 정적 사실 표, 폴더 이름과 같은 접두어 묶음, `GlobalVariable`, `GameObjectManager` · `Kit` · `GameFeature`, Foundation/Reflection 평평한 폴더, Graphics/RHI 뿌리, Window/Windows, RHI/GL · DX, Graphics/DebugDraw, `Content/` 대 `Asset/` |
 
 ## Scripts and shaders

@@ -175,7 +175,7 @@ class RuleTable:
                     keys = json.load(stream)[entry["key"]]
                 stems[(entry["table"], entry["key"])] = [(key, re.findall(WORD, key)) for key in keys]
         patterns = {IDENTIFIER, SOURCE_FILE, WORD, STATE_KEY_UNSAFE}
-        patterns |= {item[name] for item in markers + rules for name in ("tool", "shell", "unlessShell", "path", "exceptPath", "text") if item.get(name)}
+        patterns |= {item[name] for item in markers + rules for name in ("tool", "shell", "unlessShell", "path", "exceptPath", "text", "addedDeclaration") if item.get(name)}
         patterns |= {pattern for rule in rules for pattern in rule.get("argv", {}).values()}
         arguments = {}
         compile_original = _sre.compile
@@ -580,7 +580,23 @@ class ToolPolicy:
             return False
         if rule.get("jsonMarker") and not self.has_json_marker(rule["jsonMarker"]):
             return False
+        if rule.get("addedDeclaration") and not self.adds_declaration(rule["addedDeclaration"]):
+            return False
         return "stemTables" not in rule or self._table.find_stem_hit(self.target_path(), rule["stemTables"]) is not None
+
+    def adds_declaration(self, pattern: str) -> bool:
+        """Edit · Write 가 옛 글에 없던 선언 이름을 들이는가. @p pattern 에서 맞은 무리가 이름이고, 옛 글은 Edit 면 old_string, Write 면 지금 파일이다."""
+        new = self._tool_input.get("new_string", self._tool_input.get("content", ""))
+        old = self._tool_input.get("old_string")
+        if old is None:
+            try:
+                with open(str(self._tool_input.get("file_path", "")), encoding="utf-8", errors="replace") as file:
+                    old = file.read()
+            except OSError:
+                old = ""
+        compiled = self._table.regex(pattern)
+        names = lambda text: {next(filter(None, match.groups())) for match in compiled.finditer(str(text))}
+        return bool(names(new) - names(old))
 
     def has_json_marker(self, key: str) -> bool:
         """고칠 파일이 루트 객체에 칸 @p key 를 든 JSON 인가(생성물 표지 `_generated`). 파일 이름이 아니라 내용으로 가른다. 없거나 읽지 못하면 아니다."""

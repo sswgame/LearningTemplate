@@ -26,7 +26,7 @@
       "5. 자동 요약이나 재개 뒤에는 스킬을 다시 부르고 규칙 문서를 다시 읽는다.",
       "6. 한계가 있는 지름길은 `shortcut: <한계>, <언제 올릴지>` 주석을 달고, 보고 끝에 건너뛴 것 · 확인하지 못한 것 · 위험을 한두 줄로 적는다.",
       "7. 보고 본문은 지시문이 준 파일(없으면 scratchpad `reports/<갈래>.md`)에 쓰고, 돌려주는 것은 5 줄 이내다(find · web 은 파일 없이 5 줄). 중간 보고는 실패로 사용자 결정이 필요할 때만 한다. 셀 수 있는 일(위반 · 호출처 · 파일)은 세는 명령과 `남은 수 / 전체 수` 를 보고에 적는다.",
-      "8. 고칠 경로에 맞는 규칙 문서를 먼저 Read 한다(C++ → CppStyle, Python · CMake · HLSL → NamingCpp, 에디터 → EditorUI, 렌더 → Rendering, Android · 웹 → Platform, 테스트 · 시나리오 → Testing, 새 파일 → FolderLayout, 모두 docs/agents/). 큰 문서는 `## ` 제목을 Grep 해 맡은 절만 읽어도 된다. 표는 AGENTS.md 다.",
+      "8. 고칠 경로에 맞는 규칙 문서를 먼저 Read 한다(C++ → CppStyle(새 형식 · 별칭을 선언하면 NamingCpp 도), Python · CMake · HLSL → NamingCpp, 에디터 → EditorUI, 렌더 → Rendering, Android · 웹 → Platform, 테스트 · 시나리오 → Testing, 새 파일 → FolderLayout, 모두 docs/agents/). 큰 문서는 `## ` 제목을 Grep 해 맡은 절만 읽어도 된다. 표는 AGENTS.md 다.",
       "9. 도구 목록에 `advisor` 가 있으면 두 번 부른다: 접근을 정하기 전(고치는 작업자는 첫 고침 전)과 커밋 · 보고 전. 부르면 전체 기록이 넘어가므로 그 밖에는 막혔을 때만 부른다. 조언과 내가 모은 증거가 어긋나면 조용히 바꾸지 말고 한 번 더 불러 어긋남을 묻는다."
     ],
     "editors": {
@@ -230,6 +230,19 @@
         "doc:CppStyle"
       ],
       "hint": "C++ 를 고치기 전에 docs/agents/CppStyle.md 를 Read 한다. 큰 문서라 `## ` 제목을 Grep 해 맡은 절만 읽어도 된다(include · 앞 선언 · 상수 · 실패 값은 그 절)."
+    },
+    {
+      "name": "doc-naming-before-new-type",
+      "tools": [
+        "Edit",
+        "Write"
+      ],
+      "path": "/(Source|Test|Mods)/.*\\.(h|hpp|inl|cpp|cc|cxx|c|mm)$",
+      "addedDeclaration": "(?m)(?:^|[{};])[ \\t]*(?:template\\s*<[^\\n]*>\\s*)?(?:(?:class|struct|enum(?:[ \\t]+(?:class|struct))?)[ \\t]+(?:(?:SW_\\w+|alignas\\s*\\([^)]*\\)|\\[\\[[^\\]]*\\]\\])[ \\t]+)*([A-Za-z_]\\w*)(?=[ \\t]*(?:final\\b[ \\t]*)?(?:\\{|:(?!:)|$))|using[ \\t]+([A-Za-z_]\\w*)[ \\t]*=)",
+      "requiresAny": [
+        "doc:NamingCpp"
+      ],
+      "hint": "새 class · struct · enum · using 을 선언하기 전에 docs/agents/NamingCpp.md 를 Read 한다(꼬리 · 낱말 · RAII 이름. 큰 문서라 맡은 절만 읽어도 된다)."
     },
     {
       "name": "doc-naming-before-scripts",

@@ -330,6 +330,13 @@ def find_joined_words(meta_path: str, set_single: AbstractSet[str], joined: re.P
     return [token for token in dict.fromkeys(list_token) if token not in set_single and joined.fullmatch(token)]
 
 
+def make_name_words(table: Mapping[str, object]) -> tuple[set[str], set[str]]:
+    """이름 표의 (나누는 데 쓰는 낱말, 그대로 낱말인 것). `_scopedWords` 는 뒤에만 넣는다 — 빠지면 `footprint` 를 `foot` + `print` 로 붙여 썼다고 보고,
+    나누는 낱말에 넣으면 `physicssettings` 같은 지금 이름까지 새로 걸린다."""
+    set_word = {word for key, list_word in table["_words"].items() if key != "_comment" for word in list_word}
+    return set_word, set_word | {word for word in table["_scopedWords"] if word != "_comment"}
+
+
 class SnakeCasePart(RulePart):
     """파일 · 폴더 이름의 낱말 나누기 — 경로만 본다. 기준선 없이 바로 막는다."""
 
@@ -339,14 +346,15 @@ class SnakeCasePart(RulePart):
         list_path = [path for path in scope.select(CONTENT_FOLDERS) if path.endswith(META_SUFFIX)]
         if not list_path:
             return []
-        set_word = {word for key, list_word in read_table(self.root, NAMING_WORDS_FILE)["_words"].items() if key != "_comment" for word in list_word}
+        set_word, set_known = make_name_words(read_table(self.root, NAMING_WORDS_FILE))
         set_single = {word for key, list_word in read_table(self.root, CONTENT_FOLDERS_FILE)["_singleWords"].items() if key != "_comment" for word in list_word}
         joined = make_joined_pattern(set_word)
         return [f"{path.removesuffix(META_SUFFIX)}: 이름의 '{token}' 은 붙여 쓴 낱말이다 — `move-asset` 으로 낱말을 `_` 로 나눈다(한 낱말이면 {CONTENT_FOLDERS_FILE} 의 _singleWords)"
-                for path in list_path for token in find_joined_words(path, set_word | set_single, joined)]
+                for path in list_path for token in find_joined_words(path, set_known | set_single, joined)]
 
     def self_check(self) -> None:
         set_word = {"common", "tree", "hub", "match", "ability", "gate", "data", "break", "point"}
+        assert make_name_words({"_words": {"a": ["foot", "print"]}, "_scopedWords": {"_comment": "", "footprint": {}}}) == ({"foot", "print"}, {"foot", "print", "footprint"})
         joined = make_joined_pattern(set_word)
         map_expected = {"Content_Raw/common/models/commontree_1.gltf.meta": ["commontree"], "Content/game/hubmatch/abilitygate3d.scene.xml.meta": ["hubmatch", "abilitygate3d"],
                         "Content_Raw/common/models/common_tree_1.gltf.meta": [], "Content/game/data/a.datagate.xml.meta": [], "Content/common/models/commontree_1/commontree_1.prefab.xml": [],

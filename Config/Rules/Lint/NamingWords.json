@@ -19,6 +19,7 @@
     "recompute": "compute(값 산출은 다시 셀 때도 compute — 원본에서 다시 읽기는 refresh, 파생 데이터를 처음부터는 rebuild, 조사 D5)"
   },
   "_bannedTerms": {
+    "Sim": "Simulation(한 판 규칙 · 흉내 — NamingCpp 동사 · 명사 한 벌)",
     "Verdict": "Result",
     "Outcome": "Result",
     "Fields": "Params(리플렉션으로 읽는 칸 묶음)",
@@ -131,6 +132,7 @@
     "should"
   ],
   "_keep": {
+    "RestaurantSim": "있던 키트 폴더 이름(금지 명사 Sim 의 예외) — 파일 이름까지 함께 바꾸는 개명은 따로 한다. 폴더에 파일을 더할 때마다 지지 않게 둔다",
     "commit_msg": "git 훅 이름 commit-msg 의 바깥 철자를 그대로 쓴 폴더(Scripts/commit_msg)",
     "DummyType": "리플렉션 테스트의 형식 이름 표본(열거형 끝말 kind 규칙의 예외)",
     "LayoutScalarType": "C++ 수 형식(int32 · float32 …)을 가리킨다 — 값의 갈래가 아니라 형식이다(kind 규칙의 예외)",
@@ -188,6 +190,7 @@
   "_words": {
     "_comment": "낱말 표(word 규칙) — 모든 이름(형식 · 함수 · 멤버 · 상수 · 매크로 · 파일 · 폴더)의 모든 낱말(소문자, 숫자 · 한 글자 · 출력 인자 머리 out · inout 은 뺀다)이 a(업계 · 일반 용어) 나 b(게임 · 도메인) 에 있어야 한다. 새 낱말은 언리얼 · 유니티 · Godot 과 대조한 뒤 올린다. 업계 낱말이 따로 있는 조어는 올리지 않는다(지금 이름은 NamingWordsBaseline.json 의 word, 개명은 이름 전수 대조 목록).",
     "a": [
+      "raii",
       "aabb",
       "aad",
       "ab",
@@ -2323,7 +2326,6 @@
       "equipped",
       "equivalent",
       "era",
-      "erase",
       "erased",
       "error",
       "errors",
@@ -2668,8 +2670,6 @@
       "food",
       "foot",
       "footer",
-      "footprint",
-      "footprints",
       "footstep",
       "for",
       "forbid",
@@ -3625,9 +3625,7 @@
       "learn",
       "learnable",
       "learned",
-      "lease",
       "leased",
-      "leases",
       "leash",
       "least",
       "leather",
@@ -3635,7 +3633,6 @@
       "leaves",
       "leaving",
       "ledge",
-      "ledger",
       "left",
       "leftover",
       "leftovers",
@@ -8198,6 +8195,51 @@
     ]
   },
   "_scopedWords": {
+    "ledger": {
+      "paths": [
+        "Source/Game/Framework/Runtime/Online",
+        "Source/Game/Framework/Kits/Feature/Online",
+        "Source/Game/Samples/Hub/Online",
+        "Source/Programs/OnlineLoadBot"
+      ],
+      "hint": "Ledger 는 온라인 재화 원장만 — 그 밖의 장부 은유는 …Tracker · …Registry · …Allocator · …List(NamingCpp)"
+    },
+    "footprint": {
+      "paths": [
+        "Source/Game/Framework",
+        "Source/Game/Samples",
+        "Source/Engine/Rendering",
+        "Source/Engine/World",
+        "Source/Engine/System/Config",
+        "Source/Editor/Viewport"
+      ],
+      "hint": "Footprint 는 차지하는 영역(건물 · 칸 · 발자국 · 샘플 범위)만 — 경로 · 키는 …Key · …Stem"
+    },
+    "footprints": {
+      "paths": [
+        "Source/Game/Framework",
+        "Source/Game/Samples",
+        "Source/Engine/Rendering",
+        "Source/Engine/World",
+        "Source/Engine/System/Config",
+        "Source/Editor/Viewport"
+      ],
+      "hint": "Footprint 는 차지하는 영역(건물 · 칸 · 발자국 · 샘플 범위)만 — 경로 · 키는 …Key · …Stem"
+    },
+    "lease": {
+      "paths": [
+        "Source/Game/Framework/Runtime/Online",
+        "Source/Game/Framework/Kits/Feature/Online"
+      ],
+      "hint": "Lease 는 만료 있는 임대(분산 잠금 · 서버 예약)만 — 만료 없이 쥐는 것은 …Handle · …Token · …Subscription · Scoped…"
+    },
+    "leases": {
+      "paths": [
+        "Source/Game/Framework/Runtime/Online",
+        "Source/Game/Framework/Kits/Feature/Online"
+      ],
+      "hint": "Lease 는 만료 있는 임대(분산 잠금 · 서버 예약)만 — 만료 없이 쥐는 것은 …Handle · …Token · …Subscription · Scoped…"
+    },
     "driver": {
       "paths": [
         "Source/Game/Framework/Kits/Feature/Storage",
@@ -9115,6 +9157,28 @@
     "DescribeReason": "toString( const Error& ) — 오류 글은 formatString 정본 하나(옛 AutomationStep::describeReason)"
   },
   "_suffixRules": {
+    "Scope": {
+      "raiiPrefix": "Scoped",
+      "hint": "만들 때 걸고 파괴될 때 푸는 RAII 객체는 Scoped…(ScopedLock — 언리얼 FScopeLock) — …Scope 는 적용 범위 개념(PackRuleScope)만"
+    },
+    "Stage": {
+      "bannedUnder": [
+        "Source/Game"
+      ],
+      "keepCompounds": [
+        "TickStage",
+        "ShaderStage"
+      ],
+      "hint": "Stage 는 셰이더 · 틱 단계만 — 판 단계는 …Phase, 차례의 한 칸은 …Step"
+    },
+    "Fn": {
+      "aliasTail": "Function",
+      "hint": "함수 형식 별칭의 꼬리는 …Function 하나(std::function, 델리게이트는 …Delegate)"
+    },
+    "Func": {
+      "aliasTail": "Function",
+      "hint": "함수 형식 별칭의 꼬리는 …Function 하나(std::function, 델리게이트는 …Delegate)"
+    },
     "Subsystem": {
       "baseNeedsName": true,
       "hint": "SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem 으로 끝난다(언리얼 USubsystem). 업계 고유명(AssetManager · InputSubsystem)은 _keep 에 까닭과 함께"
@@ -9172,6 +9236,12 @@
     }
   },
   "_concepts": {
+    "시뮬레이션": {
+      "word": "Simulation",
+      "synonyms": [
+        "Sim"
+      ]
+    },
     "결과": {
       "word": "Result",
       "synonyms": [

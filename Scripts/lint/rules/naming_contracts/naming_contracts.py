@@ -11,7 +11,7 @@ Scripts/lint/rules/naming_contracts/naming_contracts.py
   입출력 인자(`inoutX`)만 있는 것은 고친 여부를 돌려주는 자리라 뺀다.
 - mutable-query — `find` · `is` · `has` · `can` · `compute` · `count` · `get` · `peek` 로 시작하는 비 const 멤버 함수. 규칙이 허용하는 꼴은 `allows_mutable` 이 뺀다.
 - failing-require: `expected` · bool 을 돌려주는 `require*`. `require` 는 멈추고, 오류를 돌려주는 것은 `validate` 다.
-- get-or-create — 이름에 `OrAdd` · `AndCache` 가 있다. 조회 표의 낱말은 `getOrCreate` 와 `acquire` 다.
+- get-or-create — 이름에 `OrAdd` · `AndCache` 가 있거나 `find…Or(Create|Make|Insert|Load)` 다. 조회 표의 낱말은 `getOrCreate` 와 `acquire` 다.
 
 이름은 처음 선언한 자리가 정하므로 `override` · `final` 선언은 세지 않는다. 형식 밖 정의(`형식::함수`)도 선언이 따로 있어 세지 않는다.
 `finish*` 의 `begin*` 짝은 보지 않는다. 짝이 있는 범위는 begin/end 이고 finish 는 start 의 정상 끝이라(NamingCpp 흐름 동사) 짝이 없는 것이 맞다.
@@ -48,7 +48,7 @@ NAME_END = r"(?=[A-Z0-9]|$)"   # `getUp` 은 get 이고 `getaway` 는 아니다
 TRY_VERB = re.compile(rf"(?:get|find|make|compute|resolve|sample){NAME_END}")
 QUERY_VERB = re.compile(rf"(?:find|is|has|can|compute|count|get|peek){NAME_END}")
 REQUIRE_VERB = re.compile(rf"require{NAME_END}")
-GET_OR_CREATE_WORD = re.compile(rf"(?:OrAdd|AndCache){NAME_END}")
+GET_OR_CREATE_WORD = re.compile(rf"(?:OrAdd|AndCache|^find\w*?Or(?:Create|Make|Insert|Load)){NAME_END}")   # find 는 없을 수 있다는 약속이라 만드는 조회가 아니다
 OUTPUT_PARAMETER = re.compile(r"[&*]\s*(?:out[A-Zb]\w*|pp?Out\w*)")   # NamingCpp Parameters 의 출력 인자 이름
 MUTABLE_RESULT = re.compile(r"[iI]terator|_reference\b|\bspan\b|[a-z]View\b|^decltype|^auto\b")   # 값으로 돌려줘도 고칠 자리다(`AudioBlockView`). `string_view` 는 읽기만 한다
 GET_OR_NAME = re.compile(r"(?:get|find)Or[A-Z]")
@@ -131,6 +131,8 @@ class NamingContractsRule(LintRule):
                "bool findHit( const vector<pair<int32, int32>>& listRow, Hit& outHit );\nexpected<void, Error> requireWritable( const Path& path );\nshared_ptr<Foo> loadAndCache( string_view path );\n}\n")
         assert labels(bad) == {("try-out", "Foo::getValue"), ("try-out", "Foo::makeKey"), ("mutable-query", "Foo::isReady"), ("mutable-query", "Foo::getRows"), ("mutable-query", "Foo::countRows"),
                                ("get-or-create", "Foo::findOrAddSlot"), ("try-out", "findHit"), ("failing-require", "requireWritable"), ("get-or-create", "loadAndCache")}, labels(bad)
+        assert labels("Foo* findOrCreateFoo( int32 id );\n") == {("get-or-create", "findOrCreateFoo")}
+        assert labels("Foo* getOrCreateFoo( int32 id );\nbool isFindOrCreate();\nFoo* findOrNull( int32 id );\n") == set()
         clean = ("struct Foo : Base {\n    Foo() : _x{ 1 } { }\n    bool tryGetValue( float3& outValue ) const;\n    bool getValue( float3& outValue ) const override;\n    vector<int32>& getRows();\n    Foo* findFoo();\n"
                  "    iterator find( int32 key );\n    uint32 getOrCreateSlot( int32 id );\n    void computeNormals();\n    bool resolveHit( float3& inoutPosition ) const;\n    static int32 getCount();\n"
                  "    bool issueTicket( Ticket& outTicket );\n    bool requiresLock() const;\n    void requireOpen() const;\n    int32 getSize() const noexcept { if ( isEmpty() ) { return getOther( _x ); } return 0; }\n};\n"
