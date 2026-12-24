@@ -193,6 +193,7 @@ namespace sw
         int32                                    _resourceLeft{ 0 };
         int32                                    _cargoAmount{ 0 };
         int32                                    _supplyReserved{ 0 }; ///< 건물이 쓴다. 생산 중인 유닛이 쓸 보급
+        int32                                    _kills{ 0 };          ///< 죽인 적 유닛 · 건물 수. 계급은 `RTSRules::computeVeteranRank`
         RTSResourceKind                          _cargoType{ RTSResourceKind::None };
         RTSGatherPhase                           _gatherPhase{ RTSGatherPhase::ToResource };
         uint8                                    _bAlive{ SW_TRUE };
@@ -249,7 +250,8 @@ namespace sw
             ResourcesDeposited, ///< _value 가 양이다
             SupplyBlocked,
             UnderAttack,
-            PlayerDefeated ///< 한 플레이어의 탈락이다. 판의 끝은 알림이 아니라 상태(`RTSSimulation::isMatchEnded` · `getWinningTeam`)이고, 디렉터가 그것을 보고 `finishMatch` 한다
+            PlayerDefeated, ///< 한 플레이어의 탈락이다. 판의 끝은 알림이 아니라 상태(`RTSSimulation::isMatchEnded` · `getWinningTeam`)이고, 디렉터가 그것을 보고 `finishMatch` 한다
+            Promoted        ///< 유닛이 진급했다. `_value` 가 새 계급이다
         };
         hashed_string   _defID{};
         float3          _position{};

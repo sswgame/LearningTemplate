@@ -63,7 +63,10 @@ namespace sw
         /** @brief 두 진영의 유닛 · 건물 수의 합입니다(AI 가 일꾼 · 군대를 늘리는지 본다). */
         FUNCTION( Watch = "Skirmish.UnitCount", Tooltip = "Units and buildings of both players" )
         optional<uint32> findUnitCount() const;
-        /** @brief 컴퓨터가 맡은 플레이어 수입니다. 자동 플레이로 열렸으면 지도의 플레이어 수다. */
+        /** @brief 한 단계 넘게 진급한 살아 있는 유닛 수입니다. 판이 열리기 전이면 값이 없다. */
+        FUNCTION( Watch = "Skirmish.VeteranCount", Tooltip = "Living units with at least one veteran rank" )
+        optional<uint32> findVeteranCount() const;
+        /** @brief 컴퓨터가 맡은 플레이어 수입니다.자동 플레이로 열렸으면 지도의 플레이어 수다. */
         FUNCTION( Watch = "Skirmish.AIPlayerCount", Tooltip = "Players the AI commander plays - every player of the map when the match opened in autoplay" )
         int32 countAIPlayers() const;
         /**
