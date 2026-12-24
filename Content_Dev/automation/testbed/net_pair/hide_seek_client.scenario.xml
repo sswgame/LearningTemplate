@@ -1,16 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   칠하기 숨바꼭질 2 인(클라이언트, 1 번 자리 = PaintHider) — `hide_seek_host` 의 짝.
-  ① 호스트의 술래가 -X 로 간 것이 보인다(상태 복제 · 보간). 상태를 받았으니 내 자리를 안다.
+  ① 호스트의 술래가 -X 로 간 것이 보인다(상태 복제). 상태를 받았으니 내 자리를 안다.
   ② +X 로 걷고 붓칠한다. 자국은 서버가 칠해 기록으로 돌려보낸다 — 돌아온 뒤에도 내 몸이 걸은 자리에 있으면 서버가 같은 입력을 받아들인 것이다.
+     여기서 걷기 대기(5 m)는 서버 · 마지막 확인의 문턱(4 m)보다 멀다 — 서버가 입력을 몇 프레임 덜 받아도 넘는다.
+  ③ 그 뒤 호스트가 술래를 다시 걷게 한다 — 접속해 있는 동안 걷는 남의 몸이 따라온다(보간).
 -->
 <Scenario name="game.testbed.netpair.hide_seek_client" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<WaitUntil watch="Object.X" target="PaintSeeker" atMost="-2" timeoutWall="180"/>
 	<Intent pawn="PaintHider" move="1,0" frames="90"/>
-	<WaitUntil watch="Object.X" target="PaintHider" atLeast="4" timeoutFrames="180"/>
+	<WaitUntil watch="Object.X" target="PaintHider" atLeast="5" timeoutFrames="180"/>
 	<Intent pawn="PaintHider" buttons="HS.Brush" frames="4"/>
 	<WaitUntil watch="Paint.Strokes" target="PaintHider" atLeast="1" timeoutWall="60"/>
 	<Expect watch="Object.X" target="PaintHider" atLeast="4"/>
-	<Expect watch="Object.X" target="PaintSeeker" atMost="-2"/>
+	<WaitUntil watch="Object.X" target="PaintSeeker" atMost="-5" timeoutWall="60"/>
 	<Pass/>
 </Scenario>

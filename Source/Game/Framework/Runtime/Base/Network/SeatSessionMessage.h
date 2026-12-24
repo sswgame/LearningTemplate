@@ -61,9 +61,9 @@ namespace sw
     struct SeatSessionMessage
     {
         using Welcome = NetMessageDesc<0, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>;
-        using Input   = NetLimitedMessageDesc<NetMessageDesc<1, NetMessageDirection::ToServer, NetChannelKind::Unreliable>, NetRequestLimit::kPerTick>;
+        using Input   = NetLimitedMessageDesc<NetMessageDesc<1, NetMessageDirection::ToServer, NetChannelKind::Unreliable, 1>, NetRequestLimit::kPerTick>; ///< 판 1 은 입력 번호
         using Action  = NetLimitedMessageDesc<NetMessageDesc<2, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered>, NetRequestLimit::kCommand>;
-        using State   = NetMessageSenderChannelDesc<3, NetMessageDirection::ToClient, NetChannelKind::Unreliable>;
+        using State   = NetMessageSenderChannelDesc<3, NetMessageDirection::ToClient, NetChannelKind::Unreliable, 1>; ///< 판 1 은 숨바꼭질 상태의 서버 틱 · 입력 확인 번호
         using Record  = NetMessageDesc<4, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>;
         using Voice   = NetLimitedMessageDesc<NetMessageDesc<5, NetMessageDirection::ToServer, NetChannelKind::Unreliable>, NetRequestLimit::kPerTick>;
         using Heard   = NetMessageDesc<6, NetMessageDirection::ToClient, NetChannelKind::Unreliable>;

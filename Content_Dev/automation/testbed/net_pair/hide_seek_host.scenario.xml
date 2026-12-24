@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   칠하기 숨바꼭질 2 인(리슨 호스트, 0 번 자리 = PaintSeeker) — `py -3 -m Scripts hide-seek-session run` 이 `hide_seek_client` 와 함께 띄운다.
-  호스트는 술래를 -X 로 걷게 하고(숨는 시간이라 잡지 않는다), 클라이언트의 입력만으로 숨는 몸(PaintHider)이 +X 로 가고 붓 자국이 남는지 본다.
-  클라이언트가 다 보고 나갈 때(로그 id `NetSessionSubsystem.NetSessionClientDisconnected`)까지 판을 이어 준다.
+  호스트는 술래를 -X 로 걷게 하고(숨는 시간 안에 잡는 반지름 밖으로 나간다), 클라이언트의 입력만으로 숨는 몸(PaintHider)이 +X 로 가고 붓 자국이 남는지 본다.
+  클라이언트의 붓 자국이 온 뒤(클라이언트가 월드에 있다) 술래를 한 번 더 걷게 하고, 클라이언트가 다 보고 나갈 때(로그 id `NetSessionSubsystem.NetSessionClientDisconnected`)까지 판을 이어 준다.
 -->
 <Scenario name="game.testbed.netpair.hide_seek_host" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Intent pawn="PaintSeeker" move="-1,0" frames="60"/>
 	<WaitUntil watch="Object.X" target="PaintSeeker" atMost="-2" timeoutFrames="120"/>
 	<WaitUntil watch="Object.X" target="PaintHider" atLeast="4" timeoutWall="180"/>
 	<WaitUntil watch="Paint.Strokes" target="PaintHider" atLeast="1" timeoutWall="60"/>
+	<Intent pawn="PaintSeeker" move="-1,0" frames="45"/>
+	<WaitUntil watch="Object.X" target="PaintSeeker" atMost="-5" timeoutFrames="120"/>
 	<WaitUntil watch="Log.Count" key="NetSessionSubsystem.NetSessionClientDisconnected" atLeast="1" timeoutWall="120"/>
 	<Pass/>
 </Scenario>
