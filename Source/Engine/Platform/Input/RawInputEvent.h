@@ -163,7 +163,35 @@ namespace sw
             , _timeMicroseconds{ 0 }
             , _payload{} {}
 
-        /** @brief 손가락 이벤트입니다. @p type 은 `TouchDown` · `TouchMove` · `TouchUp` 입니다. */
+        /** @brief @p other 가 같은 장치의 같은 키 · 버튼 · 축 · 손가락에 대한 같은 종류의 이벤트인지입니다(값 · 위치는 견주지 않는다). 그 밖의 종류는 false 입니다. */
+        bool isSameControl( const RawInputEvent& other ) const
+        {
+            const bool bSameDevice = _deviceKind == other._deviceKind && _deviceIndex == other._deviceIndex;
+            if ( _type != other._type || bSameDevice == false )
+                return false;
+            switch ( _type )
+            {
+                case RawInputEventKind::KeyDown:
+                case RawInputEventKind::KeyUp:
+                    return _payload._keyData._key == other._payload._keyData._key;
+                case RawInputEventKind::MouseButtonDown:
+                case RawInputEventKind::MouseButtonUp:
+                    return _payload._mouseData._button == other._payload._mouseData._button;
+                case RawInputEventKind::GamepadButtonDown:
+                case RawInputEventKind::GamepadButtonUp:
+                    return _payload._gamepadData._button == other._payload._gamepadData._button;
+                case RawInputEventKind::GamepadAxis:
+                    return _payload._gamepadData._axisIndex == other._payload._gamepadData._axisIndex;
+                case RawInputEventKind::TouchDown:
+                case RawInputEventKind::TouchMove:
+                case RawInputEventKind::TouchUp:
+                    return _payload._touchData._pointerIndex == other._payload._touchData._pointerIndex;
+                default:
+                    return false;
+            }
+        }
+
+        /** @brief 손가락 이벤트입니다. @p type 은`TouchDown` · `TouchMove` · `TouchUp` 입니다. */
         static RawInputEvent makeTouch( RawInputEventKind type, uint16 pointerIndex, int32 x, int32 y )
         {
             RawInputEvent event{};
